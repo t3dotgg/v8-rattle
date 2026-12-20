@@ -8,22 +8,24 @@
 use crate::builtin_definitions::builtin;
 use crate::include::v8_internal::{kHeapObjectTag, kNullAddress, kNullTrustedPointerHandle};
 use crate::include::v8_source_location::SourceLocation;
+use crate::opaque::{HeapObjectSizeTag, JSDispatchHandleAliasTag};
 use crate::src::base::atomicops::{Relaxed_Load_i32, Relaxed_Store_i16, Relaxed_Store_i32};
 use crate::src::base::bit_field::{
     BitField_CodeKind_0_4, BitField_bool_4_1, BitField_bool_5_1, BitField_bool_6_1, BitField_bool_7_1,
-    BitField_bool_8_1, BitField_bool_9_1,
+    BitField_bool_8_1, BitField_bool_9_1, base_kShift_0b8df, base_kShift_148a0, base_kShift_185f4, base_kShift_1b599,
+    base_kShift_20d63, base_kShift_2d3a5, base_kShift_aba77,
 };
-use crate::src::base::logging::V8_Fatal;
-use crate::src::base::memory::Memory_u32;
-use crate::src::base::strong_alias::{JSDispatchHandle, SafeHeapObjectSize, op_eq_JSDispatchHandle_ref};
+use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_f7a63, base_CmpNEImpl_T_T_425_e82cf};
+use crate::src::base::memory::Memory;
+use crate::src::base::strong_alias::{StrongAlias, base_op_eq_T_T_53011};
 use crate::src::baseline::bytecode_offset_iterator::BytecodeOffsetIterator;
 use crate::src::builtins::builtins::{
     Builtin, Builtins, IsBaselineTrampolineBuiltin, IsInterpreterTrampolineBuiltin, tiering_builtin,
 };
 use crate::src::codegen::flush_instruction_cache::FlushInstructionCache;
 use crate::src::codegen::reloc_info::{
-    FLUSH_ICACHE_IF_NEEDED, RelocInfo, RelocIterator, RelocIteratorBase_RelocInfo, RelocIteratorBase_WritableRelocInfo,
-    WritableRelocInfo, WritableRelocIterator,
+    FLUSH_ICACHE_IF_NEEDED, RelocInfo, RelocIterator, RelocIteratorBase, WritableRelocInfo, WritableRelocIterator,
+    kAllModesMask,
 };
 use crate::src::codegen::safepoint_table_base::kSafepointTableStackSlotsOffset;
 use crate::src::codegen::source_position_table::SourcePositionTableIterator;
@@ -33,14 +35,13 @@ use crate::src::common::globals::{
     kIntSize, kJSDispatchHandleSize, kNullJSDispatchHandle, kObjectAlignmentMask, kRelaxedLoad, kRelaxedStore,
     kSystemPointerSize, kTaggedSize, kUInt16Size, kUInt32Size,
 };
-use crate::src::copies::base::logging::{CmpEQImpl_CodeKind_CodeKind, CmpEQImpl_fae9, CmpNEImpl_CodeKind_CodeKind};
+use crate::src::copies::base::logging::CmpEQImpl_CodeKind_CodeKind;
 use crate::src::copies::lib::__algorithm::fill_n::fill_n_u8_ptr_i32_i32;
-use crate::src::copies::lib::__optional::optional::optional_DisallowSandboxAccess;
 use crate::src::deoptimizer::deoptimize_reason::{LazyDeoptimizeReason, lazy_deoptimize_reason};
 use crate::src::deoptimizer::deoptimizer::Deoptimizer;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::v8_flags;
-use crate::src::handles::handles::Handle_BytecodeArray;
+use crate::src::handles::handles::Handle;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::heap::Heap;
 use crate::src::heap::heap_write_barrier::WriteBarrier;
@@ -48,15 +49,18 @@ use crate::src::interpreter::bytecode_array_iterator::BytecodeArrayIterator;
 use crate::src::interpreter::bytecodes::bytecode;
 use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::casting::{
-    Cast_HeapObject_Object_Tagged, Cast_Map_HeapObject_Tagged, Cast_SharedFunctionInfo_Object_Tagged,
-    SbxCast_InterpreterData_4e13, TrustedCast_609a, TrustedCast_adc5, TryCast_BytecodeArray_b8d9, UncheckedCast_4e7d,
-    UncheckedCast_92a8, UncheckedCast_InstructionStream_Object,
+    Cast_HeapObject_Object_Tagged, SbxCast_InterpreterData_4e13, TryCast_Tagged_BytecodeArray_ptr,
+    internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15, internal_Cast_Tagged_Object_SourceLocation_520_19179,
+    internal_TrustedCast_T_SourceLocation_390_46caf, internal_TrustedCast_T_SourceLocation_390_8b37f,
+    internal_UncheckedCast_T_244_a746d, internal_UncheckedCast_Tagged_Object_244_56155,
 };
 use crate::src::objects::code_kind::{
     CodeKind, CodeKindIsOptimizedJSFunction, CodeKindUsesBytecodeOffsetTable, CodeKindUsesDeoptimizationData, code_kind,
 };
 use crate::src::objects::deoptimization_data::{DeoptimizationData, DeoptimizationLiteralArray};
+use crate::src::objects::fixed_array::ProtectedFixedArray;
 use crate::src::objects::fixed_array_base::TrustedFixedArrayBase;
+use crate::src::objects::fixed_primitive_array::TrustedByteArray;
 use crate::src::objects::heap_object::{AllocationWitness, HeapObject};
 use crate::src::objects::instance_type::{IsContext, IsJSReceiver, IsMap, IsPropertyCell};
 use crate::src::objects::instruction_stream::InstructionStream;
@@ -66,16 +70,13 @@ use crate::src::objects::shared_function_info::{InterpreterData, SharedFunctionI
 use crate::src::objects::slots::FullObjectSlot;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::struct_::Struct;
-use crate::src::objects::tagged::{
-    Tagged_5761, Tagged_BytecodeArray, Tagged_Code, Tagged_CodeWrapper, Tagged_DeoptimizationData, Tagged_HeapObject,
-    Tagged_InstructionStream, Tagged_Object, Tagged_ProtectedFixedArray, Tagged_SharedFunctionInfo,
-    Tagged_TrustedByteArray, Tagged_TrustedObject,
-};
+use crate::src::objects::tagged::{Tagged_5761, Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
 use crate::src::objects::tagged_field::{
     TaggedField_CodeWrapper_16, TaggedField_Object_12, TaggedField_Object_20_25a8, TaggedField_e74b,
 };
-use crate::src::objects::tagged_impl::TaggedImpl_1_usize;
+use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::trusted_object::{ExposedTrustedObject, TrustedObject};
+use crate::src::objects::union::internal_Union_e13b5;
 use crate::src::objects::visitors::{RootVisitor, RootVisitor_vtable, root};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::sandbox::code_entrypoint_tag::{
@@ -85,7 +86,7 @@ use crate::src::sandbox::code_entrypoint_tag::{
 use crate::src::sandbox::code_sandboxing_mode::{CodeSandboxingMode, code_sandboxing_mode};
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::sandbox::js_dispatch_table::JSDispatchTable;
-use crate::src::sandbox::trusted_pointer::CodePointerMember;
+use crate::src::sandbox::trusted_pointer::TrustedPointerMember;
 use crate::src::snapshot::embedded::embedded_data::{EmbeddedData, OffHeapInstructionStream};
 use crate::src::utils::utils::BytecodeOffset;
 use rt::offset_of;
@@ -183,7 +184,9 @@ impl GcSafeCode {
         if !Code::uses_deoptimization_data(Self::UnsafeCastToCode(this)) {
             return false;
         }
-        let deopt_data = UncheckedCast_92a8(Code::unchecked_deoptimization_data(Self::UnsafeCastToCode(this)));
+        let deopt_data = internal_UncheckedCast_T_244_a746d::<ProtectedFixedArray, DeoptimizationData>(
+            Code::unchecked_deoptimization_data(Self::UnsafeCastToCode(this)),
+        );
         let code_start_address = Self::instruction_start(this);
         let mut i: u32 = 0;
         while i < DeoptimizationData::DeoptCount(deopt_data.op_arrow()) {
@@ -191,7 +194,7 @@ impl GcSafeCode {
                 if DeoptimizationData::Pc(deopt_data.op_arrow(), i as i32).value() == -1 {
                     break 'next;
                 }
-                let address: usize = code_start_address
+                let address = code_start_address
                     .wrapping_add(DeoptimizationData::Pc(deopt_data.op_arrow(), i as i32).value() as usize);
                 if address == pc
                     && DeoptimizationData::GetBytecodeOffsetOrBuiltinContinuationId(deopt_data.op_arrow(), i as i32)
@@ -209,62 +212,74 @@ impl GcSafeCode {
 impl Code {
     #[inline]
     pub unsafe fn instruction_size(this: *const Self) -> i32 {
-        HeapObject::ReadField_i32(&raw const (*this).base.base.base, Self::kInstructionSizeOffset as usize)
+        HeapObject::ReadField::<i32>(&raw const (*this).base.base.base, Self::kInstructionSizeOffset as usize)
     }
 
     #[inline]
     pub unsafe fn set_instruction_size(this: *mut Self, value: i32) {
-        HeapObject::WriteField_i32(&raw const (*this).base.base.base, Self::kInstructionSizeOffset as usize, value);
+        HeapObject::WriteField::<i32>(&raw const (*this).base.base.base, Self::kInstructionSizeOffset as usize, value);
     }
 
     #[inline]
     pub unsafe fn metadata_size(this: *const Self) -> i32 {
-        HeapObject::ReadField_i32(&raw const (*this).base.base.base, Self::kMetadataSizeOffset as usize)
+        HeapObject::ReadField::<i32>(&raw const (*this).base.base.base, Self::kMetadataSizeOffset as usize)
     }
 
     #[inline]
     pub unsafe fn set_metadata_size(this: *mut Self, value: i32) {
-        HeapObject::WriteField_i32(&raw const (*this).base.base.base, Self::kMetadataSizeOffset as usize, value);
+        HeapObject::WriteField::<i32>(&raw const (*this).base.base.base, Self::kMetadataSizeOffset as usize, value);
     }
 
     #[inline]
     pub unsafe fn handler_table_offset(this: *const Self) -> i32 {
-        HeapObject::ReadField_i32(&raw const (*this).base.base.base, Self::kHandlerTableOffsetOffset as usize)
+        HeapObject::ReadField::<i32>(&raw const (*this).base.base.base, Self::kHandlerTableOffsetOffset as usize)
     }
 
     #[inline]
     pub unsafe fn set_handler_table_offset(this: *mut Self, value: i32) {
-        HeapObject::WriteField_i32(&raw const (*this).base.base.base, Self::kHandlerTableOffsetOffset as usize, value);
+        HeapObject::WriteField::<i32>(
+            &raw const (*this).base.base.base,
+            Self::kHandlerTableOffsetOffset as usize,
+            value,
+        );
     }
 
     #[inline]
     pub unsafe fn code_comments_offset(this: *const Self) -> i32 {
-        HeapObject::ReadField_i32(&raw const (*this).base.base.base, Self::kCodeCommentsOffsetOffset as usize)
+        HeapObject::ReadField::<i32>(&raw const (*this).base.base.base, Self::kCodeCommentsOffsetOffset as usize)
     }
 
     #[inline]
     pub unsafe fn set_code_comments_offset(this: *mut Self, value: i32) {
-        HeapObject::WriteField_i32(&raw const (*this).base.base.base, Self::kCodeCommentsOffsetOffset as usize, value);
+        HeapObject::WriteField::<i32>(
+            &raw const (*this).base.base.base,
+            Self::kCodeCommentsOffsetOffset as usize,
+            value,
+        );
     }
 
     #[inline]
     pub unsafe fn set_unwinding_info_offset(this: *mut Self, value: i32) {
-        HeapObject::WriteField_i32(&raw const (*this).base.base.base, Self::kUnwindingInfoOffsetOffset as usize, value);
+        HeapObject::WriteField::<i32>(
+            &raw const (*this).base.base.base,
+            Self::kUnwindingInfoOffsetOffset as usize,
+            value,
+        );
     }
 
     #[inline]
     pub unsafe fn unwinding_info_offset(this: *const Self) -> i32 {
-        HeapObject::ReadField_i32(&raw const (*this).base.base.base, Self::kUnwindingInfoOffsetOffset as usize)
+        HeapObject::ReadField::<i32>(&raw const (*this).base.base.base, Self::kUnwindingInfoOffsetOffset as usize)
     }
 
     #[inline]
     pub unsafe fn parameter_count(this: *const Self) -> u16 {
-        HeapObject::ReadField_u16(&raw const (*this).base.base.base, Self::kParameterCountOffset as usize)
+        HeapObject::ReadField::<u16>(&raw const (*this).base.base.base, Self::kParameterCountOffset as usize)
     }
 
     #[inline]
     pub unsafe fn set_parameter_count(this: *mut Self, value: u16) {
-        HeapObject::WriteField_u16(&raw const (*this).base.base.base, Self::kParameterCountOffset as usize, value);
+        HeapObject::WriteField::<u16>(&raw const (*this).base.base.base, Self::kParameterCountOffset as usize, value);
     }
 
     #[inline]
@@ -273,15 +288,12 @@ impl Code {
     }
 
     #[inline]
-    pub unsafe fn deoptimization_data(this: *const Self) -> Tagged_DeoptimizationData {
-        let mut no_sandbox_access = optional_DisallowSandboxAccess::new();
-        optional_DisallowSandboxAccess::__Cr_emplace_i8_array_ref_0_i8_array_ref_467_946bd(
-            &raw mut no_sandbox_access,
-            c"No sandbox access during SBXCHECK".as_ptr() as *const [i8; 34],
-        );
+    pub unsafe fn deoptimization_data(
+        this: *const Self,
+    ) -> internal_Tagged_c3d49<DeoptimizationData, Tagged_HeapObject> {
         rt::check!(Self::uses_deoptimization_data(this), V8_Fatal, c"uses_deoptimization_data()");
-        TrustedCast_609a(
-            TrustedObject::ReadProtectedPointerField_TrustedObject(
+        internal_TrustedCast_T_SourceLocation_390_8b37f::<TrustedObject, DeoptimizationData>(
+            TrustedObject::ReadProtectedPointerField::<TrustedObject>(
                 &raw const (*this).base.base,
                 Self::kDeoptimizationDataOrInterpreterDataOffset as i32,
             ),
@@ -290,25 +302,28 @@ impl Code {
     }
 
     #[inline]
-    pub unsafe fn set_deoptimization_data(this: *mut Self, value: Tagged_DeoptimizationData, mode: WriteBarrierMode) {
-        let mut no_sandbox_access = optional_DisallowSandboxAccess::new();
-        optional_DisallowSandboxAccess::__Cr_emplace_i8_array_ref_0_i8_array_ref_467_946bd(
-            &raw mut no_sandbox_access,
-            c"No sandbox access during SBXCHECK".as_ptr() as *const [i8; 34],
-        );
+    pub unsafe fn set_deoptimization_data(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<DeoptimizationData, Tagged_HeapObject>,
+        mode: WriteBarrierMode,
+    ) {
         rt::check!(Self::uses_deoptimization_data(this), V8_Fatal, c"uses_deoptimization_data()");
         TrustedObject::WriteProtectedPointerField(
             &raw mut (*this).base.base,
             Self::kDeoptimizationDataOrInterpreterDataOffset as i32,
-            Tagged_TrustedObject::new_DeoptimizationData(value),
+            internal_Tagged_c3d49::<TrustedObject, Tagged_HeapObject>::internal_new_T_768_2b277::<DeoptimizationData>(
+                value,
+            ),
         );
         WriteBarrier::ForProtectedPointer(
-            Tagged_TrustedObject::new_TrustedObject_ptr(&raw const (*this).base.base),
+            internal_Tagged_c3d49::<TrustedObject, Tagged_HeapObject>::new_T(&raw const (*this).base.base),
             TrustedObject::RawProtectedPointerField(
                 &raw const (*this).base.base,
                 Self::kDeoptimizationDataOrInterpreterDataOffset as i32,
             ),
-            Tagged_TrustedObject::new_DeoptimizationData(value),
+            internal_Tagged_c3d49::<TrustedObject, Tagged_HeapObject>::internal_new_T_768_2b277::<DeoptimizationData>(
+                value,
+            ),
             mode,
         );
     }
@@ -336,15 +351,10 @@ impl Code {
 
     #[inline]
     pub unsafe fn bytecode_or_interpreter_data(this: *const Self) -> Tagged_5761 {
-        let mut no_sandbox_access = optional_DisallowSandboxAccess::new();
-        optional_DisallowSandboxAccess::__Cr_emplace_i8_array_ref_0_i8_array_ref_467_946bd(
-            &raw mut no_sandbox_access,
-            c"No sandbox access during SBXCHECK".as_ptr() as *const [i8; 34],
-        );
         let _cmp = CmpEQImpl_CodeKind_CodeKind(Self::kind(this), code_kind::BASELINE);
         rt::check!(_cmp, V8_Fatal, c"kind() == CodeKind::BASELINE");
-        TrustedCast_adc5(
-            TrustedObject::ReadProtectedPointerField_TrustedObject(
+        internal_TrustedCast_T_SourceLocation_390_46caf::<TrustedObject, BytecodeArray, InterpreterData>(
+            TrustedObject::ReadProtectedPointerField::<TrustedObject>(
                 &raw const (*this).base.base,
                 Self::kDeoptimizationDataOrInterpreterDataOffset as i32,
             ),
@@ -354,114 +364,142 @@ impl Code {
 
     #[inline]
     pub unsafe fn set_bytecode_or_interpreter_data(this: *mut Self, value: Tagged_5761, mode: WriteBarrierMode) {
-        let mut no_sandbox_access = optional_DisallowSandboxAccess::new();
-        optional_DisallowSandboxAccess::__Cr_emplace_i8_array_ref_0_i8_array_ref_467_946bd(
-            &raw mut no_sandbox_access,
-            c"No sandbox access during SBXCHECK".as_ptr() as *const [i8; 34],
-        );
         let _cmp = CmpEQImpl_CodeKind_CodeKind(Self::kind(this), code_kind::BASELINE);
         rt::check!(_cmp, V8_Fatal, c"kind() == CodeKind::BASELINE");
         TrustedObject::WriteProtectedPointerField(
             &raw mut (*this).base.base,
             Self::kDeoptimizationDataOrInterpreterDataOffset as i32,
-            Tagged_TrustedObject::new_2253(value),
+            internal_Tagged_c3d49::<TrustedObject, Tagged_HeapObject>::internal_new_T_768_847ed::<
+                internal_Union_e13b5<BytecodeArray, InterpreterData>,
+            >(value),
         );
         WriteBarrier::ForProtectedPointer(
-            Tagged_TrustedObject::new_TrustedObject_ptr(&raw const (*this).base.base),
+            internal_Tagged_c3d49::<TrustedObject, Tagged_HeapObject>::new_T(&raw const (*this).base.base),
             TrustedObject::RawProtectedPointerField(
                 &raw const (*this).base.base,
                 Self::kDeoptimizationDataOrInterpreterDataOffset as i32,
             ),
-            Tagged_TrustedObject::new_2253(value),
+            internal_Tagged_c3d49::<TrustedObject, Tagged_HeapObject>::internal_new_T_768_847ed::<
+                internal_Union_e13b5<BytecodeArray, InterpreterData>,
+            >(value),
             mode,
         );
     }
 
     #[inline]
-    pub unsafe fn GetBaselineBytecodeArray(this: *const Self) -> Tagged_BytecodeArray {
+    pub unsafe fn GetBaselineBytecodeArray(
+        this: *const Self,
+    ) -> internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject> {
         let data = Self::bytecode_or_interpreter_data(this);
-        let mut bytecode_array = Tagged_BytecodeArray::new();
-        if TryCast_BytecodeArray_b8d9(data, &raw mut bytecode_array) {
+        let mut bytecode_array = internal_Tagged_c3d49::<BytecodeArray, Tagged_HeapObject>::new();
+        if TryCast_Tagged_BytecodeArray_ptr::<BytecodeArray, InterpreterData>(data, &raw mut bytecode_array) {
             return bytecode_array;
         }
         InterpreterData::bytecode_array(SbxCast_InterpreterData_4e13(data, SourceLocation::CurrentIfDebug()).op_arrow())
     }
 
     #[inline]
-    pub unsafe fn source_position_table(this: *const Self) -> Tagged_TrustedByteArray {
-        TrustedObject::ReadProtectedPointerField_TrustedByteArray(
+    pub unsafe fn source_position_table(
+        this: *const Self,
+    ) -> internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject> {
+        TrustedObject::ReadProtectedPointerField::<TrustedByteArray>(
             &raw const (*this).base.base,
             Self::kPositionTableOffset as i32,
         )
     }
 
     #[inline]
-    pub unsafe fn set_source_position_table(this: *mut Self, value: Tagged_TrustedByteArray, mode: WriteBarrierMode) {
+    pub unsafe fn set_source_position_table(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject>,
+        mode: WriteBarrierMode,
+    ) {
         TrustedObject::WriteProtectedPointerField(
             &raw mut (*this).base.base,
             Self::kPositionTableOffset as i32,
-            Tagged_TrustedObject::new_TrustedByteArray(value),
+            internal_Tagged_c3d49::<TrustedObject, Tagged_HeapObject>::internal_new_T_768_2b277::<TrustedByteArray>(
+                value,
+            ),
         );
         WriteBarrier::ForProtectedPointer(
-            Tagged_TrustedObject::new_TrustedObject_ptr(&raw const (*this).base.base),
+            internal_Tagged_c3d49::<TrustedObject, Tagged_HeapObject>::new_T(&raw const (*this).base.base),
             TrustedObject::RawProtectedPointerField(&raw const (*this).base.base, Self::kPositionTableOffset as i32),
-            Tagged_TrustedObject::new_TrustedByteArray(value),
+            internal_Tagged_c3d49::<TrustedObject, Tagged_HeapObject>::internal_new_T_768_2b277::<TrustedByteArray>(
+                value,
+            ),
             mode,
         );
     }
 
     #[inline]
-    pub unsafe fn bytecode_offset_table(this: *const Self) -> Tagged_TrustedByteArray {
-        TrustedObject::ReadProtectedPointerField_TrustedByteArray(
+    pub unsafe fn bytecode_offset_table(
+        this: *const Self,
+    ) -> internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject> {
+        TrustedObject::ReadProtectedPointerField::<TrustedByteArray>(
             &raw const (*this).base.base,
             Self::kPositionTableOffset as i32,
         )
     }
 
     #[inline]
-    pub unsafe fn set_bytecode_offset_table(this: *mut Self, value: Tagged_TrustedByteArray, mode: WriteBarrierMode) {
+    pub unsafe fn set_bytecode_offset_table(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject>,
+        mode: WriteBarrierMode,
+    ) {
         TrustedObject::WriteProtectedPointerField(
             &raw mut (*this).base.base,
             Self::kPositionTableOffset as i32,
-            Tagged_TrustedObject::new_TrustedByteArray(value),
+            internal_Tagged_c3d49::<TrustedObject, Tagged_HeapObject>::internal_new_T_768_2b277::<TrustedByteArray>(
+                value,
+            ),
         );
         WriteBarrier::ForProtectedPointer(
-            Tagged_TrustedObject::new_TrustedObject_ptr(&raw const (*this).base.base),
+            internal_Tagged_c3d49::<TrustedObject, Tagged_HeapObject>::new_T(&raw const (*this).base.base),
             TrustedObject::RawProtectedPointerField(&raw const (*this).base.base, Self::kPositionTableOffset as i32),
-            Tagged_TrustedObject::new_TrustedByteArray(value),
+            internal_Tagged_c3d49::<TrustedObject, Tagged_HeapObject>::internal_new_T_768_2b277::<TrustedByteArray>(
+                value,
+            ),
             mode,
         );
     }
 
     #[inline]
     pub unsafe fn has_source_position_table_or_bytecode_offset_table(this: *const Self) -> bool {
-        TaggedField_Object_12::load(Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base.base), 0)
-            .base
-            .op_ne_1_usize(Smi::zero().base)
+        TaggedField_Object_12::internal_load_Tagged_HeapObject_i32_bd42d::<12>(
+            Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base.base),
+            0,
+        )
+        .base
+        .op_ne::<1>(Smi::zero().base)
     }
 
     #[inline]
     pub unsafe fn has_source_position_table(this: *const Self) -> bool {
-        let has_table: bool = Self::has_source_position_table_or_bytecode_offset_table(this)
+        let has_table = Self::has_source_position_table_or_bytecode_offset_table(this)
             && !CodeKindUsesBytecodeOffsetTable(Self::kind(this));
         has_table
     }
 
     #[inline]
     pub unsafe fn clear_source_position_table_and_bytecode_offset_table(this: *mut Self) {
-        TaggedField_Object_12::store(
+        TaggedField_Object_12::store_Tagged_Object::<12>(
             Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base.base),
             Tagged_Object::new_TaggedImpl_1_usize(Smi::zero().base),
         );
     }
 
     #[inline]
-    pub unsafe fn set_wrapper(this: *mut Self, value: Tagged_CodeWrapper, mode: WriteBarrierMode) {
-        TaggedField_CodeWrapper_16::store(
+    pub unsafe fn set_wrapper(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<CodeWrapper, Tagged_HeapObject>,
+        mode: WriteBarrierMode,
+    ) {
+        TaggedField_CodeWrapper_16::store::<16>(
             Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base.base),
             value,
         );
-        WriteBarrier::ForValue_CodeWrapper(
+        WriteBarrier::ForValue_CompressedMaybeObjectSlot::<CodeWrapper>(
             &raw mut (*this).base.base.base,
             HeapObject::RawMaybeWeakField(&raw const (*this).base.base.base, Self::kWrapperOffset as i32),
             value,
@@ -470,8 +508,8 @@ impl Code {
     }
 
     #[inline]
-    pub unsafe fn wrapper(this: *const Self) -> Tagged_CodeWrapper {
-        let value = TaggedField_CodeWrapper_16::load(
+    pub unsafe fn wrapper(this: *const Self) -> internal_Tagged_c3d49<CodeWrapper, Tagged_HeapObject> {
+        let value = TaggedField_CodeWrapper_16::internal_load_Tagged_HeapObject_i32_bc127::<16>(
             Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base.base),
             0,
         );
@@ -482,15 +520,15 @@ impl Code {
     pub unsafe fn SourcePositionTable(
         this: *const Self,
         isolate: *mut Isolate,
-        sfi: Tagged_SharedFunctionInfo,
-    ) -> Tagged_TrustedByteArray {
+        sfi: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+    ) -> internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject> {
         if Self::kind(this) == code_kind::BASELINE {
             return BytecodeArray::SourcePositionTable(
                 SharedFunctionInfo::GetBytecodeArray_Isolate(sfi.op_arrow(), isolate).op_arrow(),
             );
         }
         if !Self::has_source_position_table(this) {
-            return Factory::empty_trusted_byte_array(Isolate::factory(isolate)).op_deref();
+            return Factory::empty_trusted_byte_array(Isolate::factory(isolate)).internal_op_deref_const_a21ff();
         }
         Self::source_position_table(this)
     }
@@ -530,7 +568,7 @@ impl Code {
 
     #[inline]
     pub unsafe fn GetOffsetFromInstructionStart(this: *const Self, isolate: *mut Isolate, pc: usize) -> i32 {
-        let offset: usize = pc.wrapping_sub(Self::InstructionStart(this, isolate, pc));
+        let offset = pc.wrapping_sub(Self::InstructionStart(this, isolate, pc));
         offset as i32
     }
 
@@ -572,11 +610,15 @@ impl Code {
     pub unsafe fn has_constant_pool(this: *const Self) -> bool { Self::constant_pool_size(this) > 0 }
 
     #[inline]
-    pub unsafe fn unchecked_deoptimization_data(this: *const Self) -> Tagged_ProtectedFixedArray {
-        UncheckedCast_4e7d(TrustedObject::ReadProtectedPointerField_TrustedObject(
-            &raw const (*this).base.base,
-            Self::kDeoptimizationDataOrInterpreterDataOffset as i32,
-        ))
+    pub unsafe fn unchecked_deoptimization_data(
+        this: *const Self,
+    ) -> internal_Tagged_c3d49<ProtectedFixedArray, Tagged_HeapObject> {
+        internal_UncheckedCast_T_244_a746d::<TrustedObject, ProtectedFixedArray>(
+            TrustedObject::ReadProtectedPointerField::<TrustedObject>(
+                &raw const (*this).base.base,
+                Self::kDeoptimizationDataOrInterpreterDataOffset as i32,
+            ),
+        )
     }
 
     #[inline]
@@ -625,33 +667,30 @@ impl Code {
         let mut size = Self::InstructionStreamObjectSize(this);
         size = size.wrapping_add(Self::relocation_size(this));
         if Self::uses_deoptimization_data(this) {
-            size = size.wrapping_add(HeapObject::Size(
-                &raw const (*Self::deoptimization_data(this).op_arrow()).base.base.base.base.base,
-            ));
+            size = size.wrapping_add(HeapObject::Size(Self::deoptimization_data(this).op_arrow() as *const HeapObject));
         }
         size
     }
 
     #[inline]
-    pub unsafe fn kind(this: *const Self) -> CodeKind { BitField_CodeKind_0_4::decode(Self::flags(this, kRelaxedLoad)) }
+    pub unsafe fn kind(this: *const Self) -> CodeKind {
+        BitField_CodeKind_0_4::base_decode_u32_b9b77::<{ BitField_CodeKind_0_4::base_kMask_1c511 }, { base_kShift_185f4 }>(
+            Self::flags(this, kRelaxedLoad),
+        )
+    }
 
     #[inline]
     pub unsafe fn GetBytecodeOffsetForBaselinePC(
         this: *mut Self,
         baseline_pc: usize,
-        bytecodes: Tagged_BytecodeArray,
+        bytecodes: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
     ) -> i32 {
         rt::check!(!Self::is_baseline_trampoline_builtin(this), V8_Fatal, c"!is_baseline_trampoline_builtin()");
         if Self::is_baseline_leave_frame_builtin(this) {
             return kFunctionExitBytecodeOffset;
         }
-        let mut no_sandbox_access = optional_DisallowSandboxAccess::new();
-        optional_DisallowSandboxAccess::__Cr_emplace_i8_array_ref_0_i8_array_ref_467_946bd(
-            &raw mut no_sandbox_access,
-            c"No sandbox access during SBXCHECK".as_ptr() as *const [i8; 34],
-        );
         let a_2 = Self::GetBaselineBytecodeArray(this);
-        let _cmp: bool = CmpEQImpl_fae9(bytecodes, a_2);
+        let _cmp = base_CmpEQImpl_T_T_424_f7a63::<BytecodeArray, BytecodeArray>(bytecodes, a_2);
         rt::check!(_cmp, V8_Fatal, c"bytecodes == GetBaselineBytecodeArray()");
         rt::local!(offset_iterator, BytecodeOffsetIterator);
         BytecodeOffsetIterator::ctor_Tagged_TrustedByteArray(
@@ -660,7 +699,7 @@ impl Code {
             bytecodes,
         );
         let _offset_iterator = rt::guard(offset_iterator);
-        let pc_offset: usize = baseline_pc.wrapping_sub(Self::instruction_start(this));
+        let pc_offset = baseline_pc.wrapping_sub(Self::instruction_start(this));
         BytecodeOffsetIterator::AdvanceToPCOffset(offset_iterator, pc_offset);
         BytecodeOffsetIterator::current_bytecode_offset(offset_iterator)
     }
@@ -670,15 +709,10 @@ impl Code {
         this: *mut Self,
         bytecode_offset: i32,
         position: Code_BytecodeToPCPosition,
-        bytecodes: Tagged_BytecodeArray,
+        bytecodes: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
     ) -> usize {
-        let mut no_sandbox_access = optional_DisallowSandboxAccess::new();
-        optional_DisallowSandboxAccess::__Cr_emplace_i8_array_ref_0_i8_array_ref_467_946bd(
-            &raw mut no_sandbox_access,
-            c"No sandbox access during SBXCHECK".as_ptr() as *const [i8; 34],
-        );
         let a_2 = Self::GetBaselineBytecodeArray(this);
-        let _cmp: bool = CmpEQImpl_fae9(bytecodes, a_2);
+        let _cmp = base_CmpEQImpl_T_T_424_f7a63::<BytecodeArray, BytecodeArray>(bytecodes, a_2);
         rt::check!(_cmp, V8_Fatal, c"bytecodes == GetBaselineBytecodeArray()");
         rt::local!(offset_iterator, BytecodeOffsetIterator);
         BytecodeOffsetIterator::ctor_Tagged_TrustedByteArray(
@@ -700,7 +734,7 @@ impl Code {
     pub unsafe fn GetBaselineStartPCForBytecodeOffset(
         this: *mut Self,
         bytecode_offset: i32,
-        bytecodes: Tagged_BytecodeArray,
+        bytecodes: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
     ) -> usize {
         Self::GetBaselinePCForBytecodeOffset(this, bytecode_offset, Self::kPcAtStartOfBytecode, bytecodes)
     }
@@ -709,7 +743,7 @@ impl Code {
     pub unsafe fn GetBaselineEndPCForBytecodeOffset(
         this: *mut Self,
         bytecode_offset: i32,
-        bytecodes: Tagged_BytecodeArray,
+        bytecodes: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
     ) -> usize {
         Self::GetBaselinePCForBytecodeOffset(this, bytecode_offset, Self::kPcAtEndOfBytecode, bytecodes)
     }
@@ -718,7 +752,7 @@ impl Code {
     pub unsafe fn GetBaselinePCForNextExecutedBytecode(
         this: *mut Self,
         bytecode_offset: i32,
-        mut bytecodes: Tagged_BytecodeArray,
+        mut bytecodes: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
     ) -> usize {
         let _cmp = CmpEQImpl_CodeKind_CodeKind(Self::kind(this), code_kind::BASELINE);
         rt::check!(_cmp, V8_Fatal, c"kind() == CodeKind::BASELINE");
@@ -729,7 +763,7 @@ impl Code {
             bytecodes,
         );
         let _offset_iterator = rt::guard(offset_iterator);
-        let bytecodes_handle = Handle_BytecodeArray::new_usize_ptr(&raw mut bytecodes as *mut usize);
+        let bytecodes_handle = Handle::<BytecodeArray>::new_usize_ptr(&raw mut bytecodes as *mut usize);
         rt::local!(bytecode_iterator, BytecodeArrayIterator);
         BytecodeArrayIterator::ctor(bytecode_iterator, bytecodes_handle, bytecode_offset);
         let _bytecode_iterator = rt::guard(bytecode_iterator);
@@ -759,24 +793,36 @@ impl Code {
 
     #[inline]
     pub unsafe fn is_disabled_builtin(this: *const Self) -> bool {
-        BitField_bool_4_1::decode(Self::flags(this, kRelaxedLoad))
+        BitField_bool_4_1::base_decode_u32_37bc9::<{ BitField_bool_4_1::base_kMask_3af7d }>(Self::flags(
+            this,
+            kRelaxedLoad,
+        ))
     }
 
     #[inline]
     pub unsafe fn set_is_disabled_builtin(this: *mut Self, value: bool) {
         let previous = Self::flags(this, kRelaxedLoad) as i32;
-        let updated = BitField_bool_4_1::update(previous as u32, value) as i32;
+        let updated = BitField_bool_4_1::update_u32_bool::<{ BitField_bool_4_1::base_kMask_3af7d }, { base_kShift_148a0 }>(
+            previous as u32,
+            value,
+        ) as i32;
         Self::set_flags(this, updated as u32, kRelaxedStore);
     }
 
     #[inline]
     pub unsafe fn is_context_specialized(this: *const Self) -> bool {
-        BitField_bool_6_1::decode(Self::flags(this, kRelaxedLoad))
+        BitField_bool_6_1::base_decode_u32_37bc9::<{ BitField_bool_6_1::base_kMask_f0941 }>(Self::flags(
+            this,
+            kRelaxedLoad,
+        ))
     }
 
     #[inline]
     pub unsafe fn is_turbofanned(this: *const Self) -> bool {
-        BitField_bool_5_1::decode(Self::flags(this, kRelaxedLoad))
+        BitField_bool_5_1::base_decode_u32_37bc9::<{ BitField_bool_5_1::base_kMask_1b288 }>(Self::flags(
+            this,
+            kRelaxedLoad,
+        ))
     }
 
     #[inline]
@@ -852,42 +898,60 @@ impl Code {
         if Self::safepoint_table_size(this) == 0 {
             return 0;
         }
-        *Memory_u32(Self::safepoint_table_address(this).wrapping_add(kSafepointTableStackSlotsOffset as usize))
+        *Memory::<u32>(Self::safepoint_table_address(this).wrapping_add(kSafepointTableStackSlotsOffset as usize))
     }
 
     #[inline]
     pub unsafe fn marked_for_deoptimization(this: *const Self) -> bool {
-        BitField_bool_7_1::decode(Self::flags(this, kRelaxedLoad))
+        BitField_bool_7_1::base_decode_u32_37bc9::<{ BitField_bool_7_1::base_kMask_b92b5 }>(Self::flags(
+            this,
+            kRelaxedLoad,
+        ))
     }
 
     #[inline]
     pub unsafe fn set_marked_for_deoptimization(this: *mut Self, flag: bool) {
         let previous = Self::flags(this, kRelaxedLoad) as i32;
-        let updated = BitField_bool_7_1::update(previous as u32, flag) as i32;
+        let updated = BitField_bool_7_1::update_u32_bool::<{ BitField_bool_7_1::base_kMask_b92b5 }, { base_kShift_0b8df }>(
+            previous as u32,
+            flag,
+        ) as i32;
         Self::set_flags(this, updated as u32, kRelaxedStore);
     }
 
     #[inline]
     pub unsafe fn embedded_objects_cleared(this: *const Self) -> bool {
-        BitField_bool_8_1::decode(Self::flags(this, kRelaxedLoad))
+        BitField_bool_8_1::base_decode_u32_37bc9::<{ BitField_bool_8_1::base_kMask_60a10 }>(Self::flags(
+            this,
+            kRelaxedLoad,
+        ))
     }
 
     #[inline]
     pub unsafe fn set_embedded_objects_cleared(this: *mut Self, flag: bool) {
         let previous = Self::flags(this, kRelaxedLoad) as i32;
-        let updated = BitField_bool_8_1::update(previous as u32, flag) as i32;
+        let updated = BitField_bool_8_1::update_u32_bool::<{ BitField_bool_8_1::base_kMask_60a10 }, { base_kShift_20d63 }>(
+            previous as u32,
+            flag,
+        ) as i32;
         Self::set_flags(this, updated as u32, kRelaxedStore);
     }
 
     #[inline]
     pub unsafe fn can_have_weak_objects(this: *const Self) -> bool {
-        BitField_bool_9_1::decode(Self::flags(this, kRelaxedLoad))
+        BitField_bool_9_1::base_decode_u32_37bc9::<{ BitField_bool_9_1::base_kMask_fa0a0 }>(Self::flags(
+            this,
+            kRelaxedLoad,
+        ))
     }
 
     #[inline]
     pub unsafe fn set_can_have_weak_objects(this: *mut Self, value: bool) {
         let previous = Self::flags(this, kRelaxedLoad) as i32;
-        let updated = BitField_bool_9_1::update(previous as u32, value) as i32;
+        let updated = BitField_bool_9_1::update_u32_bool::<{ BitField_bool_9_1::base_kMask_fa0a0 }, { base_kShift_2d3a5 }>(
+            previous as u32,
+            value,
+        ) as i32;
         Self::set_flags(this, updated as u32, kRelaxedStore);
     }
 
@@ -959,7 +1023,7 @@ impl Code {
 
     // static
     #[inline]
-    pub unsafe fn FromTargetAddress(address: usize) -> Tagged_Code {
+    pub unsafe fn FromTargetAddress(address: usize) -> internal_Tagged_c3d49<Self, Tagged_HeapObject> {
         InstructionStream::code(InstructionStream::FromTargetAddress(address).op_arrow(), kAcquireLoad)
     }
 
@@ -977,13 +1041,21 @@ impl Code {
     pub unsafe fn IsWeakObjectInOptimizedCode_Tagged_HeapObject(object: Tagged_HeapObject) -> bool {
         let map_object = HeapObject::map_AcquireLoadTag(object.op_arrow(), kAcquireLoad);
         if IsMap(map_object) {
-            return Map::CanTransition(Cast_Map_HeapObject_Tagged(object, SourceLocation::CurrentIfDebug()).op_arrow());
+            return Map::CanTransition(
+                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Map>(
+                    object,
+                    SourceLocation::CurrentIfDebug(),
+                )
+                .op_arrow(),
+            );
         }
         IsPropertyCell(map_object) || IsJSReceiver(map_object) || IsContext(map_object)
     }
 
     #[inline]
-    pub unsafe fn IsWeakObjectInOptimizedCode(this: *mut Self, p1: JSDispatchHandle) -> bool { true }
+    pub unsafe fn IsWeakObjectInOptimizedCode(this: *mut Self, p1: StrongAlias<JSDispatchHandleAliasTag, u32>) -> bool {
+        true
+    }
 
     #[inline]
     pub unsafe fn IsWeakObjectInDeoptimizationLiteralArray(object: Tagged_Object) -> bool {
@@ -1005,26 +1077,31 @@ impl Code {
             return;
         }
         let deopt_data = Self::deoptimization_data(this);
-        if *SafeHeapObjectSize::base_value_a903e(&mut TrustedFixedArrayBase::ulength(
-            &raw const (*deopt_data.op_arrow()).base.base.base,
+        if *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut TrustedFixedArrayBase::ulength(
+            deopt_data.op_arrow() as *const TrustedFixedArrayBase,
         )) == 0
         {
             return;
         }
         let literals = DeoptimizationData::LiteralArray(deopt_data.op_arrow());
-        let literals_length = *SafeHeapObjectSize::base_value_a903e(&mut TrustedFixedArrayBase::ulength(
-            &raw const (*literals.op_arrow()).base.base.base,
-        ));
+        let literals_length = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(
+            &mut TrustedFixedArrayBase::ulength(literals.op_arrow() as *const TrustedFixedArrayBase),
+        );
         for i in 0..literals_length {
             let maybe_literal = DeoptimizationLiteralArray::get_raw(literals.op_arrow(), i as i32);
             let mut heap_literal = Tagged_HeapObject::new();
-            if maybe_literal.base.GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut heap_literal) {
+            if maybe_literal
+                .base
+                .GetHeapObject_Tagged_HeapObject_ptr_const::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(
+                    &raw mut heap_literal,
+                )
+            {
                 ((**(v as *const *const RootVisitor_vtable)).VisitRootPointer)(
                     v,
                     root::kStackRoots,
                     c"deoptimization literal".as_ptr(),
                     rt::same_bytes(FullObjectSlot::new_TaggedImpl_1_usize_ptr(
-                        &raw mut heap_literal as *mut TaggedImpl_1_usize,
+                        &raw mut heap_literal as *mut TaggedImpl<1, usize>,
                     )),
                 );
             }
@@ -1033,12 +1110,15 @@ impl Code {
 
     #[inline]
     pub unsafe fn raw_instruction_stream(this: *const Self) -> Tagged_Object {
-        TaggedField_Object_20_25a8::load(Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base.base), 0)
+        TaggedField_Object_20_25a8::internal_load_Tagged_HeapObject_i32_7400c(
+            Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base.base),
+            0,
+        )
     }
 
     #[inline]
     pub unsafe fn set_raw_instruction_stream(this: *mut Self, value: Tagged_Object, mode: WriteBarrierMode) {
-        TaggedField_Object_20_25a8::Release_Store(
+        TaggedField_Object_20_25a8::Release_Store_Tagged_Object(
             Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base.base),
             value,
         );
@@ -1053,38 +1133,46 @@ impl Code {
     #[inline]
     pub unsafe fn has_instruction_stream(this: *const Self) -> bool {
         let value =
-            HeapObject::ReadField_u32(&raw const (*this).base.base.base, Self::kInstructionStreamOffset as usize);
+            HeapObject::ReadField::<u32>(&raw const (*this).base.base.base, Self::kInstructionStreamOffset as usize);
         value != 0
     }
 
     #[inline]
-    pub unsafe fn instruction_stream(this: *const Self) -> Tagged_InstructionStream {
-        TaggedField_e74b::load(Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base.base), 0)
+    pub unsafe fn instruction_stream(this: *const Self) -> internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject> {
+        TaggedField_e74b::internal_load_Tagged_HeapObject_i32_3da41(
+            Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base.base),
+            0,
+        )
     }
 
     #[inline]
-    pub unsafe fn unchecked_instruction_stream(this: *const Self) -> Tagged_InstructionStream {
-        UncheckedCast_InstructionStream_Object(Self::raw_instruction_stream(this))
+    pub unsafe fn unchecked_instruction_stream(
+        this: *const Self,
+    ) -> internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject> {
+        internal_UncheckedCast_Tagged_Object_244_56155::<InstructionStream>(Self::raw_instruction_stream(this))
     }
 
     #[inline]
     pub unsafe fn instruction_stream_RelaxedLoadTag(
         this: *const Self,
         tag: RelaxedLoadTag,
-    ) -> Tagged_InstructionStream {
-        TaggedField_e74b::Relaxed_Load(Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base.base), 0)
+    ) -> internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject> {
+        TaggedField_e74b::internal_Relaxed_Load_Tagged_HeapObject_i32_92dae(
+            Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base.base),
+            0,
+        )
     }
 
     #[inline]
     pub unsafe fn instruction_start(this: *const Self) -> usize {
         let tag = Self::entrypoint_tag(this);
-        HeapObject::ReadField_usize(&raw const (*this).base.base.base, Self::kInstructionStartOffset as usize) ^ tag
+        HeapObject::ReadField::<usize>(&raw const (*this).base.base.base, Self::kInstructionStartOffset as usize) ^ tag
     }
 
     #[inline]
     pub unsafe fn set_instruction_start(this: *mut Self, isolate: IsolateForSandbox, value: usize) {
         let tag = Self::entrypoint_tag(this);
-        HeapObject::WriteField_usize(
+        HeapObject::WriteField::<usize>(
             &raw const (*this).base.base.base,
             Self::kInstructionStartOffset as usize,
             value ^ tag,
@@ -1138,7 +1226,7 @@ impl Code {
     pub unsafe fn SetInstructionStreamAndInstructionStart(
         this: *mut Self,
         isolate: IsolateForSandbox,
-        code: Tagged_InstructionStream,
+        code: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
         mode: WriteBarrierMode,
     ) {
         Self::set_raw_instruction_stream(this, Tagged_Object::new_TaggedImpl_1_usize(code.base.base), mode);
@@ -1153,13 +1241,13 @@ impl Code {
     #[inline]
     pub unsafe fn ClearInstructionStartForSerialization(this: *mut Self, isolate: IsolateForSandbox) {
         // The instruction start is stored in this object's code pointer table.
-        HeapObject::WriteField_u32(
+        HeapObject::WriteField::<u32>(
             &raw const (*this).base.base.base,
             offset_of!(ExposedTrustedObject, self_trusted_pointer_),
             kNullTrustedPointerHandle,
         );
         Self::set_instruction_start(this, isolate, kNullAddress);
-        TaggedField_Object_20_25a8::Release_Store(
+        TaggedField_Object_20_25a8::Release_Store_Tagged_Object(
             Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base.base),
             Tagged_Object::new_TaggedImpl_1_usize(Smi::zero().base),
         );
@@ -1169,7 +1257,7 @@ impl Code {
     pub unsafe fn UpdateInstructionStart(
         this: *mut Self,
         isolate: IsolateForSandbox,
-        istream: Tagged_InstructionStream,
+        istream: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
     ) {
         Self::set_instruction_start(this, isolate, InstructionStream::instruction_start(istream.op_arrow()));
     }
@@ -1213,9 +1301,9 @@ impl Code {
         is_context_specialized: bool,
         is_turbofanned: bool,
     ) {
-        let value: u32 = BitField_CodeKind_0_4::encode(kind)
-            | BitField_bool_6_1::encode(is_context_specialized)
-            | BitField_bool_5_1::encode(is_turbofanned);
+        let value = BitField_CodeKind_0_4::base_encode_T_32665::<{ base_kShift_185f4 }>(kind)
+            | BitField_bool_6_1::base_encode_bool_2f93b::<{ base_kShift_1b599 }>(is_context_specialized)
+            | BitField_bool_5_1::base_encode_bool_2f93b::<{ base_kShift_aba77 }>(is_turbofanned);
         Self::set_flags(this, value, kRelaxedStore);
     }
 
@@ -1233,7 +1321,7 @@ impl Code {
         // Rely on sign-extension when converting int16_t to int to preserve
         // kNoBuiltinId value.
         let value =
-            HeapObject::ReadField_i16(&raw const (*this).base.base.base, Self::kBuiltinIdOffset as usize) as i32;
+            HeapObject::ReadField::<i16>(&raw const (*this).base.base.base, Self::kBuiltinIdOffset as usize) as i32;
         value
     }
 
@@ -1259,19 +1347,19 @@ impl Code {
     }
 
     #[inline]
-    pub unsafe fn js_dispatch_handle(this: *const Self) -> JSDispatchHandle {
-        JSDispatchHandle::base_new_u32_ref_ab1dd(HeapObject::ReadField_u32(
+    pub unsafe fn js_dispatch_handle(this: *const Self) -> StrongAlias<JSDispatchHandleAliasTag, u32> {
+        StrongAlias::<JSDispatchHandleAliasTag, u32>::base_new_T_68e01(HeapObject::ReadField::<u32>(
             &raw const (*this).base.base.base,
             Self::kDispatchHandleOffset as usize,
         ))
     }
 
     #[inline]
-    pub unsafe fn set_js_dispatch_handle(this: *mut Self, mut handle: JSDispatchHandle) {
+    pub unsafe fn set_js_dispatch_handle(this: *mut Self, mut handle: StrongAlias<JSDispatchHandleAliasTag, u32>) {
         HeapObject::Relaxed_WriteField_u32(
             &raw mut (*this).base.base.base,
             Self::kDispatchHandleOffset as usize,
-            *JSDispatchHandle::base_value_d5577(&raw mut handle),
+            *StrongAlias::<JSDispatchHandleAliasTag, u32>::base_value_bcff7(&raw mut handle),
         );
     }
 }
@@ -1280,12 +1368,18 @@ impl CodeWrapper {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness) {
         Struct::ctor(this as *mut Struct, AllocationWitness::roots(witness).code_wrapper_map());
-        (*this).code_ = CodePointerMember::new();
+        (*this).code_ = TrustedPointerMember::<Code>::new();
     }
 
     #[inline]
-    pub unsafe fn code(this: *const Self, isolate: IsolateForSandbox) -> Tagged_Code {
-        CodePointerMember::load(&raw const (*this).code_, isolate)
+    pub unsafe fn code(
+        this: *const Self,
+        isolate: IsolateForSandbox,
+    ) -> internal_Tagged_c3d49<Code, Tagged_HeapObject> {
+        TrustedPointerMember::<Code>::internal_load_IsolateForSandbox_const_69df5::<13>(
+            &raw const (*this).code_,
+            isolate,
+        )
     }
 
     #[inline]
@@ -1293,13 +1387,25 @@ impl CodeWrapper {
         this: *const Self,
         isolate: IsolateForSandbox,
         tag: AcquireLoadTag,
-    ) -> Tagged_Code {
-        CodePointerMember::Acquire_Load(&raw const (*this).code_, isolate)
+    ) -> internal_Tagged_c3d49<Code, Tagged_HeapObject> {
+        TrustedPointerMember::<Code>::internal_Acquire_Load_IsolateForSandbox_const_89c8d::<13>(
+            &raw const (*this).code_,
+            isolate,
+        )
     }
 
     #[inline]
-    pub unsafe fn set_code(this: *mut Self, value: Tagged_Code, mode: WriteBarrierMode) {
-        CodePointerMember::store(&raw mut (*this).code_, &raw mut (*this).base.base, value, mode);
+    pub unsafe fn set_code(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        mode: WriteBarrierMode,
+    ) {
+        TrustedPointerMember::<Code>::internal_store_HeapObject_ptr_T_WriteBarrierMode_7faff::<13>(
+            &raw mut (*this).code_,
+            &raw mut (*this).base.base,
+            value,
+            mode,
+        );
     }
 }
 
@@ -1310,13 +1416,13 @@ impl Code {
             Self::kDeoptimizationDataOrInterpreterDataOffset as i32,
         )
         .base
-        .load()
+        .internal_load_const_7596f()
     }
 
     pub unsafe fn raw_position_table(this: *const Self) -> Tagged_Object {
         TrustedObject::RawProtectedPointerField(&raw const (*this).base.base, Self::kPositionTableOffset as i32)
             .base
-            .load()
+            .internal_load_const_7596f()
     }
 
     pub unsafe fn ClearEmbeddedObjectsAndJSDispatchHandles(this: *mut Self, heap: *mut Heap) {
@@ -1328,7 +1434,7 @@ impl Code {
             rt::local!(jit_allocation, WritableJitAllocation);
             ThreadIsolation::LookupJitAllocation(
                 jit_allocation,
-                HeapObject::address(&raw const (*istream.op_arrow()).base.base),
+                HeapObject::address(istream.op_arrow() as *const HeapObject),
                 InstructionStream::Size(istream.op_arrow()) as usize,
                 thread_isolation_jit_allocation_type::kInstructionStream,
                 true,
@@ -1337,13 +1443,15 @@ impl Code {
             {
                 rt::local!(it, WritableRelocIterator);
                 WritableRelocIterator::ctor(it, jit_allocation, istream, Self::constant_pool(this), mode_mask);
-                while !RelocIteratorBase_WritableRelocInfo::done(it as *const RelocIteratorBase_WritableRelocInfo) {
-                    let mode = RelocInfo::rmode(RelocIteratorBase_WritableRelocInfo::rinfo(
-                        it as *mut RelocIteratorBase_WritableRelocInfo,
+                while !RelocIteratorBase::<WritableRelocInfo>::done(it as *const RelocIteratorBase<WritableRelocInfo>) {
+                    let mode = RelocInfo::rmode(RelocIteratorBase::<WritableRelocInfo>::rinfo(
+                        it as *mut RelocIteratorBase<WritableRelocInfo>,
                     ) as *const RelocInfo);
                     if RelocInfo::IsEmbeddedObjectMode(mode) {
                         WritableRelocInfo::set_target_object_Tagged_InstructionStream(
-                            RelocIteratorBase_WritableRelocInfo::rinfo(it as *mut RelocIteratorBase_WritableRelocInfo),
+                            RelocIteratorBase::<WritableRelocInfo>::rinfo(
+                                it as *mut RelocIteratorBase<WritableRelocInfo>,
+                            ),
                             istream,
                             undefined,
                             SKIP_WRITE_BARRIER,
@@ -1351,14 +1459,18 @@ impl Code {
                         );
                     } else {
                         WritableRelocInfo::set_js_dispatch_handle(
-                            RelocIteratorBase_WritableRelocInfo::rinfo(it as *mut RelocIteratorBase_WritableRelocInfo),
+                            RelocIteratorBase::<WritableRelocInfo>::rinfo(
+                                it as *mut RelocIteratorBase<WritableRelocInfo>,
+                            ),
                             istream,
                             kNullJSDispatchHandle,
                             SKIP_WRITE_BARRIER,
                             FLUSH_ICACHE_IF_NEEDED,
                         );
                     }
-                    RelocIteratorBase_WritableRelocInfo::next(it as *mut RelocIteratorBase_WritableRelocInfo);
+                    RelocIteratorBase::<WritableRelocInfo>::internal_next_5a58e(
+                        it as *mut RelocIteratorBase<WritableRelocInfo>,
+                    );
                 }
             }
         }
@@ -1370,7 +1482,7 @@ impl Code {
     }
 
     pub unsafe fn SourcePosition(this: *const Self, mut offset: i32) -> i32 {
-        let _cmp = CmpNEImpl_CodeKind_CodeKind(Self::kind(this), code_kind::BASELINE);
+        let _cmp = base_CmpNEImpl_T_T_425_e82cf(Self::kind(this), code_kind::BASELINE);
         rt::check!(_cmp, V8_Fatal, c"kind() != CodeKind::BASELINE");
         // Subtract one because the current PC is one instruction after the call site.
         offset = offset.wrapping_sub(1);
@@ -1395,7 +1507,7 @@ impl Code {
     }
 
     pub unsafe fn SourceStatementPosition(this: *const Self, mut offset: i32) -> i32 {
-        let _cmp = CmpNEImpl_CodeKind_CodeKind(Self::kind(this), code_kind::BASELINE);
+        let _cmp = base_CmpNEImpl_T_T_425_e82cf(Self::kind(this), code_kind::BASELINE);
         rt::check!(_cmp, V8_Fatal, c"kind() != CodeKind::BASELINE");
         // Subtract one because the current PC is one instruction after the call site.
         offset = offset.wrapping_sub(1);
@@ -1424,18 +1536,22 @@ impl Code {
     pub unsafe fn IsIsolateIndependent(this: *mut Self, isolate: *mut Isolate) -> bool {
         {
             rt::local!(it, RelocIterator);
-            RelocIterator::ctor_Tagged_Code(it, Tagged_Code::new_Code_ptr(this), Code_IsIsolateIndependent_kModeMask);
-            while !RelocIteratorBase_RelocInfo::done(it as *const RelocIteratorBase_RelocInfo) {
+            RelocIterator::ctor_Tagged_Code(
+                it,
+                internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
+                Code_IsIsolateIndependent_kModeMask,
+            );
+            while !RelocIteratorBase::<RelocInfo>::done(it as *const RelocIteratorBase<RelocInfo>) {
                 'next: {
                     // On these platforms we emit relative builtin-to-builtin
                     // jumps for isolate independent builtins in the snapshot. They are later
                     // rewritten as pc-relative jumps to the off-heap instruction stream and are
                     // thus process-independent. See also: FinalizeEmbeddedCodeTargets.
-                    if RelocInfo::IsCodeTargetMode(RelocInfo::rmode(RelocIteratorBase_RelocInfo::rinfo(
-                        it as *mut RelocIteratorBase_RelocInfo,
+                    if RelocInfo::IsCodeTargetMode(RelocInfo::rmode(RelocIteratorBase::<RelocInfo>::rinfo(
+                        it as *mut RelocIteratorBase<RelocInfo>,
                     ))) {
-                        let target_address = RelocInfo::target_address(RelocIteratorBase_RelocInfo::rinfo(
-                            it as *mut RelocIteratorBase_RelocInfo,
+                        let target_address = RelocInfo::target_address(RelocIteratorBase::<RelocInfo>::rinfo(
+                            it as *mut RelocIteratorBase<RelocInfo>,
                         ));
                         if OffHeapInstructionStream::PcIsOffHeap(isolate, target_address) {
                             break 'next;
@@ -1447,7 +1563,7 @@ impl Code {
                     }
                     return false;
                 }
-                RelocIteratorBase_RelocInfo::next(it as *mut RelocIteratorBase_RelocInfo);
+                RelocIteratorBase::<RelocInfo>::internal_next_e2fc6(it as *mut RelocIteratorBase<RelocInfo>);
             }
         }
         true
@@ -1457,27 +1573,27 @@ impl Code {
 pub const Code_IsIsolateIndependent_kModeMask: i32 = 47358;
 
 impl Code {
-    pub unsafe fn Inlines(this: *mut Self, sfi: Tagged_SharedFunctionInfo) -> bool {
+    pub unsafe fn Inlines(this: *mut Self, sfi: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>) -> bool {
         let data = Self::deoptimization_data(this);
-        if *SafeHeapObjectSize::base_value_a903e(&mut TrustedFixedArrayBase::ulength(
-            &raw const (*data.op_arrow()).base.base.base,
+        if *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut TrustedFixedArrayBase::ulength(
+            data.op_arrow() as *const TrustedFixedArrayBase,
         )) == 0
         {
             return false;
         }
-        if DeoptimizationData::GetSharedFunctionInfo(data.op_arrow()).base.base.op_eq_1_usize(sfi.base.base) {
+        if DeoptimizationData::GetSharedFunctionInfo(data.op_arrow()).base.base.op_eq::<1>(sfi.base.base) {
             return true;
         }
         let literals = DeoptimizationData::LiteralArray(data.op_arrow());
-        let inlined_count: i32 = DeoptimizationData::InlinedFunctionCount(data.op_arrow()).value();
+        let inlined_count = DeoptimizationData::InlinedFunctionCount(data.op_arrow()).value();
         for i in 0..inlined_count {
-            if Cast_SharedFunctionInfo_Object_Tagged(
+            if internal_Cast_Tagged_Object_SourceLocation_520_19179::<SharedFunctionInfo>(
                 DeoptimizationLiteralArray::get(literals.op_arrow(), i),
                 SourceLocation::CurrentIfDebug(),
             )
             .base
             .base
-            .op_eq_1_usize(sfi.base.base)
+            .op_eq::<1>(sfi.base.base)
             {
                 return true;
             }
@@ -1498,10 +1614,10 @@ impl Code {
             Self::TraceMarkForDeoptimization(this, isolate, reason);
         }
         let handle = Self::js_dispatch_handle(this);
-        if !op_eq_JSDispatchHandle_ref(handle, kNullJSDispatchHandle) {
-            let jdt: *mut JSDispatchTable = Isolate::js_dispatch_table(isolate);
+        if !base_op_eq_T_T_53011::<JSDispatchHandleAliasTag>(handle, kNullJSDispatchHandle) {
+            let jdt = Isolate::js_dispatch_table(isolate);
             let cur = JSDispatchTable::GetCode(jdt, handle);
-            if Tagged_Code::new_Code_ptr(this).base.base.SafeEquals_1(cur.base.base) {
+            if internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this).base.base.SafeEquals_1(cur.base.base) {
                 if (*v8_flags.p()).reopt_after_lazy_deopts.to_bool()
                     && Isolate::concurrent_recompilation_enabled(isolate)
                 {
@@ -1509,7 +1625,7 @@ impl Code {
                         jdt,
                         handle,
                         Builtins::code_handle(Isolate::builtins(isolate), builtin::InterpreterEntryTrampoline)
-                            .op_deref(),
+                            .internal_op_deref_const_a21ff(),
                         isolate,
                     );
                     // Somewhat arbitrary list of lazy deopt reasons which we expect to be
@@ -1555,7 +1671,8 @@ impl Code {
                     JSDispatchTable::SetCodeNoWriteBarrier(
                         jdt,
                         handle,
-                        Builtins::code_handle(Isolate::builtins(isolate), builtin::CompileLazy).op_deref(),
+                        Builtins::code_handle(Isolate::builtins(isolate), builtin::CompileLazy)
+                            .internal_op_deref_const_a21ff(),
                         isolate,
                     );
                 }
@@ -1575,25 +1692,25 @@ impl Code {
             let mut end = Self::instruction_end(this);
             if Self::uses_deoptimization_data(this) {
                 let data = Self::deoptimization_data(this);
-                if *SafeHeapObjectSize::base_value_a903e(&mut TrustedFixedArrayBase::ulength(
-                    &raw const (*data.op_arrow()).base.base.base,
+                if *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut TrustedFixedArrayBase::ulength(
+                    data.op_arrow() as *const TrustedFixedArrayBase,
                 )) > 0
                 {
                     end = start.wrapping_add(DeoptimizationData::DeoptExitStart(data.op_arrow()).value() as usize);
                 }
             }
             rt::local!(it, RelocIterator);
-            RelocIterator::ctor_Tagged_InstructionStream(
-                it,
-                Self::instruction_stream(this),
-                RelocIteratorBase_RelocInfo::kAllModesMask,
-            );
+            RelocIterator::ctor_Tagged_InstructionStream(it, Self::instruction_stream(this), kAllModesMask);
             Deoptimizer::ZapCode(start, end, it);
         }
     }
 
     pub unsafe fn TraceMarkForDeoptimization(this: *mut Self, isolate: *mut Isolate, reason: LazyDeoptimizeReason) {
-        Deoptimizer::TraceMarkForDeoptimization(isolate, Tagged_Code::new_Code_ptr(this), reason);
+        Deoptimizer::TraceMarkForDeoptimization(
+            isolate,
+            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
+            reason,
+        );
     }
 }
 
@@ -1674,9 +1791,9 @@ impl Code {
     pub const kSizeEnd: Code_Enum = (Code::kSize as usize + 0 - 1) as u32;
 
     // The {marked_for_deoptimization} field is accessed from generated code.
-    pub const kMarkedForDeoptimizationBit: i32 = BitField_bool_7_1::kShift;
+    pub const kMarkedForDeoptimizationBit: i32 = base_kShift_0b8df;
 
-    pub const kIsTurbofannedBit: i32 = BitField_bool_5_1::kShift;
+    pub const kIsTurbofannedBit: i32 = base_kShift_aba77;
 
     pub const kArgumentsBits: i32 = 16;
 
@@ -1702,5 +1819,5 @@ pub struct GcSafeCode {
 #[derive(Clone, Copy)]
 pub struct CodeWrapper {
     pub base: Struct,
-    pub code_: CodePointerMember,
+    pub code_: TrustedPointerMember<Code>,
 }

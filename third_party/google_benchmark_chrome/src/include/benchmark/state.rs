@@ -14,10 +14,10 @@
 //
 // From third_party/google_benchmark_chrome/src/include/benchmark/state.h
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__vector::vector::vector_isize;
+use crate::lib::map::UserCounters;
 use crate::lib::string::string;
-use crate::src::copies::lib::__vector::vector::vector_isize;
-use crate::test_::benchmarks::cpp::copies::lib::map::UserCounters;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::counter::Counter;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::managers::ProfilerManager;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::statistics::{NotSkipped, Skipped};
@@ -54,9 +54,9 @@ impl rt::Destroy for State {
 impl State {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::dtor(&raw mut (*this).name_);
-        UserCounters::dtor(&raw mut (*this).counters);
-        vector_isize::dtor(&raw mut (*this).range_);
+        string::__Cr_dtor_8796b(&raw mut (*this).name_);
+        UserCounters::__Cr_dtor_10063(&raw mut (*this).counters);
+        vector_isize::__Cr_dtor_6810b(&raw mut (*this).range_);
     }
 
     // Only valid while the benchmark loop is running.
@@ -81,7 +81,7 @@ impl State {
         {
             rt::temp!(t_1, string);
             *UserCounters::__Cr_op_index_string_ref_222e3(&raw mut (*this).counters, {
-                string::ctor_0(t_1.p(), c"bytes_per_second".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_1.p(), c"bytes_per_second".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }) = Counter::new(bytes as f64, Counter::kIsRate, Counter::kIs1024);
         }

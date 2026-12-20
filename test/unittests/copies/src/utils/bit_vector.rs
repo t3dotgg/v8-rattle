@@ -19,7 +19,7 @@ impl BitVector {
             return;
         }
         let start_word = Self::word(index);
-        let start_bit: i32 = index & (Self::kDataBits - 1);
+        let start_bit = index & (Self::kDataBits - 1);
         if start_bit.wrapping_add(count) <= Self::kDataBits {
             let mask: usize =
                 (!0usize).wrapping_shr(Self::kDataBits.wrapping_sub(count) as u32).wrapping_shl(start_bit as u32);
@@ -28,9 +28,9 @@ impl BitVector {
         }
         let first_mask: usize = (!0usize).wrapping_shl(start_bit as u32);
         BitVector_CopyFrom_Lambda_220::call(&raw const word_op, start_word, first_mask);
-        let mut remaining: i32 = count.wrapping_sub(Self::kDataBits.wrapping_sub(start_bit));
-        let mut current_word: i32 = start_word.wrapping_add(1);
-        let full_words: i32 = remaining.wrapping_shr(Self::kDataBitShift as u32);
+        let mut remaining = count.wrapping_sub(Self::kDataBits.wrapping_sub(start_bit));
+        let mut current_word = start_word.wrapping_add(1);
+        let full_words = remaining.wrapping_shr(Self::kDataBitShift as u32);
         BitVector_CopyFrom_Lambda_224::call(&raw const full_words_op, current_word, full_words);
         remaining &= Self::kDataBits - 1;
         if remaining > 0 {

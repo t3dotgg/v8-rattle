@@ -10,10 +10,10 @@ use crate::include::v8_cppgc::{CppHeap, CppHeapCreateParams};
 use crate::include::v8_initialization::V8;
 use crate::include::v8_isolate::{Isolate, Isolate_CreateParams};
 use crate::include::v8_platform::Platform;
-use crate::src::copies::lib::__memory::unique_ptr::{
+use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_CppHeap_ec652, __Cr_unique_ptr_Platform_41566, __Cr_unique_ptr_TracingController_f7ec3,
 };
-use crate::src::copies::lib::__vector::vector::vector_unique_ptr_CustomSpaceBase;
+use crate::lib::__vector::vector::vector_unique_ptr_CustomSpaceBase;
 use crate::src::heap::cppgc_internal::object_allocator::AllocationHandle;
 use crate::src::heap::cppgc_internal::platform::ShutdownProcess;
 use crate::src::libplatform::default_platform::NewDefaultPlatform;
@@ -38,7 +38,7 @@ impl BenchmarkWithIsolate {
                 0,
                 idle_task_support::kDisabled,
                 in_process_stack_dumping::kDisabled,
-                __Cr_unique_ptr_TracingController_f7ec3::new_a289(),
+                __Cr_unique_ptr_TracingController_f7ec3::new_157(),
                 priority_mode::kDontApply,
             ))
             .0,

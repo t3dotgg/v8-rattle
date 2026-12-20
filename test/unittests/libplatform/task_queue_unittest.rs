@@ -5,30 +5,27 @@
 // From test/unittests/libplatform/task-queue-unittest.cc
 
 use crate::include::v8_platform::Task;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_Task_abff1, make_unique_T_712, unique_ptr_20ac, unique_ptr_a534};
 use crate::lib::string::string;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::platform::platform::{Thread, Thread_Options};
-use crate::src::copies::lib::__memory::unique_ptr::__Cr_unique_ptr_Task_abff1;
 use crate::src::libplatform::task_queue::TaskQueue;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    make_unique_8c32, make_unique_ae47, unique_ptr_20ac, unique_ptr_a534,
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
+    IsNull, IsNullMatcher, PredicateFormatterFromMatcher, internal_MakePredicateFormatterFromMatcher_T_1737_827cb,
 };
-use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    MakePredicateFormatterFromMatcher_PolymorphicMatcher_IsNullMatcher,
-    PredicateFormatterFromMatcher_PolymorphicMatcher_IsNullMatcher,
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::{
+    FunctionMocker, UntypedFunctionMockerBase,
 };
-use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::internal_FunctionMocker_fn_0e7dd;
-use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::IsNull;
-use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::UntypedFunctionMockerBase;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::PolymorphicMatcher;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetTestTypeId, MakeAndRegisterTestInfo};
 
@@ -36,7 +33,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::{GetTestTypeId,
 #[derive(Clone, Copy)]
 pub struct MockTask {
     pub base: Task,
-    pub gmock00_Run_21: internal_FunctionMocker_fn_0e7dd,
+    pub gmock00_Run_21: FunctionMocker,
 }
 
 #[repr(C)]
@@ -65,13 +62,13 @@ impl MockTask {
     pub unsafe fn ctor(this: *mut Self) {
         *(this as *mut Task) = Task::new();
         (*this).base.vptr = &raw const MockTask_VTABLE.0.0.slots as *const rt::Table;
-        internal_FunctionMocker_fn_0e7dd::ctor(&raw mut (*this).gmock00_Run_21);
+        FunctionMocker::internal_ctor_70130(&raw mut (*this).gmock00_Run_21);
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const MockTask_VTABLE.0.0.slots as *const rt::Table;
-        internal_FunctionMocker_fn_0e7dd::dtor(&raw mut (*this).gmock00_Run_21);
+        FunctionMocker::internal_dtor_d488c(&raw mut (*this).gmock00_Run_21);
         Task::dtor(this as *mut Task);
     }
 
@@ -82,7 +79,7 @@ impl MockTask {
             this as *const rt::c_void,
             c"Run".as_ptr(),
         );
-        internal_FunctionMocker_fn_0e7dd::Invoke(&raw mut (*this).gmock00_Run_21);
+        FunctionMocker::internal_Invoke_cc88f(&raw mut (*this).gmock00_Run_21);
     }
 }
 
@@ -138,9 +135,9 @@ impl TaskQueueThread {
     pub unsafe fn Run(this: *mut Self) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_PolymorphicMatcher_IsNullMatcher::call_unique_ptr_Task(
+            PredicateFormatterFromMatcher::<PolymorphicMatcher<IsNullMatcher>>::call_unique_ptr_Task(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_PolymorphicMatcher_IsNullMatcher(IsNull()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<PolymorphicMatcher<IsNullMatcher>>(IsNull()),
                 c"queue_->GetNext()".as_ptr(),
                 &rt::scoped(TaskQueue::GetNext((*this).queue_)).0,
             );
@@ -213,13 +210,13 @@ impl TaskQueueTest_Basic_Test {
         let p_1 = rt::operator_new(size_of::<MockTask>()) as *mut MockTask;
         *p_1 = rt::zeroed!(MockTask);
         MockTask::ctor(p_1);
-        let mut task = __Cr_unique_ptr_Task_abff1::new_default_delete_Task_0_Task_ptr(p_1 as *mut Task);
+        let mut task = __Cr_unique_ptr_Task_abff1::new_165(p_1 as *mut Task);
         let _task = rt::guard(&raw mut task);
-        let ptr: *mut Task = task.get();
+        let ptr = task.get();
         TaskQueue::Append(queue, __Cr_unique_ptr_Task_abff1::new(&raw mut task));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_Task_ptr_Task_ptr(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Task>(
                 &raw mut gtest_ar,
                 c"ptr".as_ptr(),
                 c"queue.GetNext().get()".as_ptr(),
@@ -247,9 +244,9 @@ impl TaskQueueTest_Basic_Test {
         TaskQueue::Terminate(queue);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_PolymorphicMatcher_IsNullMatcher::call_unique_ptr_Task(
+            PredicateFormatterFromMatcher::<PolymorphicMatcher<IsNullMatcher>>::call_unique_ptr_Task(
                 &raw mut gtest_ar,
-                &MakePredicateFormatterFromMatcher_PolymorphicMatcher_IsNullMatcher(IsNull()),
+                &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<PolymorphicMatcher<IsNullMatcher>>(IsNull()),
                 c"queue.GetNext()".as_ptr(),
                 &rt::scoped(TaskQueue::GetNext(queue)).0,
             );
@@ -282,7 +279,7 @@ pub unsafe fn start_TaskQueueTest_Basic_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_20ac);
-        string::ctor_0(t_1.p(), c"TaskQueueTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TaskQueueTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Basic".as_ptr(),
@@ -295,7 +292,7 @@ pub unsafe fn start_TaskQueueTest_Basic_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/libplatform/task-queue-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -304,16 +301,19 @@ pub unsafe fn start_TaskQueueTest_Basic_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/libplatform/task-queue-unittest.cc".as_ptr(),
                 39,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/libplatform/task-queue-unittest.cc".as_ptr(),
                 39,
             ),
             unique_ptr_20ac::release({
-                *t_4.p() = make_unique_ae47();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TaskQueueTest_Basic_Test>>(TestFactoryImpl::<
+                    TaskQueueTest_Basic_Test,
+                >::internal_new_6fcba(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -393,7 +393,7 @@ pub unsafe fn start_TaskQueueTest_TerminateMultipleReaders_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a534);
-        string::ctor_0(t_1.p(), c"TaskQueueTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TaskQueueTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TerminateMultipleReaders".as_ptr(),
@@ -406,7 +406,7 @@ pub unsafe fn start_TaskQueueTest_TerminateMultipleReaders_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/libplatform/task-queue-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -415,16 +415,18 @@ pub unsafe fn start_TaskQueueTest_TerminateMultipleReaders_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/libplatform/task-queue-unittest.cc".as_ptr(),
                 50,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/libplatform/task-queue-unittest.cc".as_ptr(),
                 50,
             ),
             unique_ptr_a534::release({
-                *t_4.p() = make_unique_8c32();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TaskQueueTest_TerminateMultipleReaders_Test>>(
+                    TestFactoryImpl::<TaskQueueTest_TerminateMultipleReaders_Test>::internal_new_2501d(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

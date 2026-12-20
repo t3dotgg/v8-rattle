@@ -7,10 +7,8 @@
 use crate::instance_types;
 use crate::include::v8_callbacks::kNoGCCallbackFlags;
 use crate::include::v8_context::{Context, Context_Scope};
-use crate::include::v8_local_handle::{LocalVector_Context, Local_Context, Local_Resolver, Local_Value};
-use crate::include::v8_persistent_handle::{
-    Global_Context, Global_Resolver, PersistentBase_Context, PersistentBase_Resolver,
-};
+use crate::include::v8_local_handle::{Local, LocalVector};
+use crate::include::v8_persistent_handle::{Global, PersistentBase};
 use crate::include::v8_platform::{TaskRunner, task_priority};
 use crate::include::v8_promise::Promise_Resolver;
 use crate::include::v8_source_location::SourceLocation;
@@ -18,94 +16,97 @@ use crate::include::v8_statistics::{
     MeasureMemoryDelegate_Result_, MeasureMemoryExecution, MeasureMemoryMode, measure_memory_execution,
     measure_memory_mode,
 };
+use crate::include::v8_value::Value;
 use crate::lib::__functional::function::__Cr_function_fn_d0930;
-use crate::lib::__memory::shared_ptr::shared_ptr_TaskRunner;
-use crate::lib::__utility::pair::pair_const_usize_usize;
-use crate::lib::__vector::vector::vector_usize;
+use crate::lib::__hash_table::{__hash_const_iterator, __hash_node_9506};
+use crate::lib::__memory::shared_ptr::shared_ptr;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_MeasureMemoryDelegate_1f441, __Cr_unique_ptr_Task_abff1, unique_ptr_CancelableTask,
+};
+use crate::lib::__vector::vector::{vector_ElementOfImplCorpusType, vector_Handle_JSObject, vector_Handle_NativeContext};
+use crate::lib::list::{__Cr_op_ne_T_T_62e59, __list_iterator, list_Request};
 use crate::lib::source_location::{
     __Cr_source_location___impl_value_4acbc, __Cr_source_location___impl_value_8f075,
     __Cr_source_location___impl_value_a7434, source_location,
 };
-use crate::lib::unordered_map::{__hash_map_const_iterator_1177, unordered_map_usize_usize};
+use crate::lib::span::{__Cr_span_af3c9, span_const_Local_Context};
+use crate::lib::unordered_map::{__Cr_op_eq_T_T_7a4cb, __hash_map_const_iterator, unordered_map_usize_usize};
 use crate::lib::unordered_set::unordered_set_usize;
-use crate::src::api::api::{ToApiHandle_Object, Utils};
+use crate::opaque::{HeapObjectSizeTag, PerformHeapLimitCheckTag, PerformIneffectiveMarkCompactCheckTag, SharedFlagTag};
+use crate::src::api::api::{ToApiHandle, Utils};
+use crate::src::base::flags::Flags;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::platform::elapsed_timer::ElapsedTimer;
 use crate::src::base::platform::time::TimeDelta;
-use crate::src::base::strong_alias::{
-    PerformHeapLimitCheck, PerformIneffectiveMarkCompactCheck, SafeHeapObjectSize, SharedFlag,
-};
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::common::globals::{
     AllocationHint, OLD_SPACE, PtrComprCageBase, allocation_type, garbage_collection_reason, garbage_collector,
     new_js_object_type,
 };
-use crate::src::copies::base::flags::GCFlags;
-use crate::src::copies::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_MeasureMemoryDelegate_1f441, __Cr_unique_ptr_Task_abff1, make_unique_ca31,
-    unique_ptr_CancelableTask,
-};
-use crate::src::copies::lib::__vector::vector::{vector_Handle_JSObject, vector_Handle_NativeContext};
-use crate::src::copies::lib::list::{
-    __list_iterator_Request_void_ptr, list_Request, op_ne___list_iterator_Request_void_ptr_ref,
-};
-use crate::src::copies::lib::span::{span_const_Local_Context, span_const_usize};
-use crate::src::copies::lib::unordered_map::op_eq___hash_map_const_iterator_1177_ref;
+use crate::src::copies::lib::__memory::unique_ptr::make_unique_MeasureMemoryDelegate_0;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::v8_flags;
 use crate::src::handles::global_handles::GlobalHandles;
-use crate::src::handles::handles::{
-    DirectHandle_FixedArray, DirectHandle_FixedArrayBase, DirectHandle_JSArray, DirectHandle_JSFunction,
-    DirectHandle_JSObject, DirectHandle_Name, DirectHandle_Object, DirectHandle_String_, DirectHandle_WeakFixedArray,
-    HandleScope, Handle_JSObject, Handle_WeakFixedArray, direct_handle_HeapObject,
-};
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, direct_handle_HeapObject};
 use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::heap::{Heap, gc_flag};
 use crate::src::heap::incremental_marking::IncrementalMarking;
 use crate::src::heap::marking_worklist::MarkingWorklists;
 use crate::src::logging::counters::{Counters, Histogram};
 use crate::src::objects::casting::{
-    Cast_ExternalString_HeapObject_Tagged, Cast_JSArrayBuffer_HeapObject_Tagged, Cast_WasmCustomMap_Map_Tagged,
+    internal_Cast_T_SourceLocation_520_d1ea1, internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15,
 };
+use crate::src::objects::contexts::NativeContext;
 use crate::src::objects::elements_kind::TERMINAL_FAST_ELEMENTS_KIND;
-use crate::src::objects::fixed_array::{TaggedArrayBase_FixedArray_Object, TaggedArrayBase_WeakFixedArray_MaybeObject};
+use crate::src::objects::fixed_array::{
+    FixedArray, TaggedArrayBase_FixedArray_Object, TaggedArrayBase_WeakFixedArray_MaybeObject, WeakFixedArray,
+    kDefaultMode,
+};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
+use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::instance_type::IsExternalString_InstanceType;
+use crate::src::objects::js_array::JSArray;
 use crate::src::objects::js_array_buffer::{ArrayBufferExtension, JSArrayBuffer};
+use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::map::{IsMetaMap, Map};
+use crate::src::objects::name::Name;
 use crate::src::objects::object_predicates::IsSmi_Tagged_Object;
+use crate::src::objects::objects::Object;
 use crate::src::objects::oddball_predicates::IsNull;
 use crate::src::objects::property_details::NONE;
-use crate::src::objects::string::ExternalString;
-use crate::src::objects::tagged::{
-    MakeWeak_NativeContext, Tagged_HeapObject, Tagged_Map, Tagged_MaybeObject, Tagged_Object,
-};
+use crate::src::objects::smi::Smi;
+use crate::src::objects::string::{ExternalString, InternalizedString, String_};
+use crate::src::objects::tagged::{MakeWeak, Tagged_HeapObject, Tagged_MaybeObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged_impl::TaggedImpl;
+use crate::src::objects::union::internal_Union_e13b5;
 use crate::src::tasks::task_utils::MakeCancelableTask;
 use crate::src::wasm::wasm_code_manager::WasmCodeManager;
 use crate::src::wasm::wasm_engine::{
     GetWasmCodeManager, GetWasmEngine, GetWasmImportWrapperCache, GetWasmStackEntryWrapperCache, WasmEngine,
 };
+use crate::src::wasm::wasm_import_wrapper_cache::{ImportWrapperCacheKey, ImportWrapperCacheKey_Hash};
 use crate::src::wasm::wasm_objects::WasmCustomMap;
-use crate::src::wasm::wasm_wrapper_cache::{
-    WasmWrapperCache_ImportWrapperCacheKey, WasmWrapperCache_StackEntryWrapperCacheKey,
-};
+use crate::src::wasm::wasm_stack_wrapper_cache::{StackEntryWrapperCacheKey, StackEntryWrapperCacheKey_Hash};
+use crate::src::wasm::wasm_wrapper_cache::WasmWrapperCache;
 
 impl NativeContextInferrer {
     #[inline(always)]
     pub unsafe fn Infer(
         this: *mut Self,
         cage_base: PtrComprCageBase,
-        map: Tagged_Map,
+        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
         object: Tagged_HeapObject,
         native_context: *mut usize,
     ) -> bool {
         let meta_map = HeapObject::map(map.op_arrow() as *const HeapObject);
         if !IsMetaMap(meta_map) {
             *native_context = WasmCustomMap::native_context_for_wrapper(
-                Cast_WasmCustomMap_Map_Tagged(map, SourceLocation::CurrentIfDebug()).op_arrow(),
+                internal_Cast_T_SourceLocation_520_d1ea1::<Map, WasmCustomMap>(map, SourceLocation::CurrentIfDebug())
+                    .op_arrow(),
             )
             .base
             .base
@@ -122,7 +123,7 @@ impl NativeContextInferrer {
 
 impl NativeContextStats {
     #[inline(always)]
-    pub unsafe fn HasExternalBytes(this: *mut Self, map: Tagged_Map) -> bool {
+    pub unsafe fn HasExternalBytes(this: *mut Self, map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
         let instance_type = Map::instance_type(map.op_arrow());
         instance_type == instance_types::JS_ARRAY_BUFFER_TYPE || IsExternalString_InstanceType(instance_type)
     }
@@ -131,11 +132,14 @@ impl NativeContextStats {
     pub unsafe fn IncrementSize(
         this: *mut Self,
         context: usize,
-        map: Tagged_Map,
+        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
         object: Tagged_HeapObject,
         size: usize,
     ) {
-        let p_1 = unordered_map_usize_usize::op_index(&raw mut (*this).size_by_context_, &raw const context);
+        let p_1 = unordered_map_usize_usize::__Cr_op_index_usize_ref_045c2(
+            &raw mut (*this).size_by_context_,
+            &raw const context,
+        );
         *p_1 = (*p_1).wrapping_add(size);
         if Self::HasExternalBytes(this, map) {
             Self::IncrementExternalSize(this, context, map, object);
@@ -153,7 +157,7 @@ impl NativeContextStats {
 pub struct MemoryMeasurementResultBuilder {
     pub isolate_: *mut Isolate,
     pub factory_: *mut Factory,
-    pub result_: Handle_JSObject,
+    pub result_: Handle<JSObject>,
     pub other_: vector_Handle_JSObject,
     pub detailed_: bool,
 }
@@ -165,19 +169,19 @@ impl rt::Destroy for MemoryMeasurementResultBuilder {
 
 impl MemoryMeasurementResultBuilder {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { vector_Handle_JSObject::dtor(&raw mut (*this).other_); }
+    pub unsafe fn dtor(this: *mut Self) { vector_Handle_JSObject::__Cr_dtor_6810b(&raw mut (*this).other_); }
 
     #[inline]
     pub unsafe fn new(isolate: *mut crate::include::v8_isolate::Isolate) -> Self {
         let mut this = Self {
             isolate_: isolate as *mut Isolate,
             factory_: std::ptr::null_mut::<Factory>(),
-            result_: rt::room!(Handle_JSObject),
+            result_: rt::room!(Handle<JSObject>),
             other_: rt::room!(vector_Handle_JSObject),
             detailed_: false,
         };
         this.factory_ = Isolate::factory(this.isolate_);
-        this.result_ = Handle_JSObject::new();
+        this.result_ = Handle::<JSObject>::new();
         this.other_ = vector_Handle_JSObject::new();
         this.detailed_ = false;
         this.result_ = Self::NewJSObject(&raw mut this);
@@ -188,11 +192,16 @@ impl MemoryMeasurementResultBuilder {
     pub unsafe fn AddTotal(this: *mut Self, estimate: usize, lower_bound: usize, upper_bound: usize) {
         Self::AddProperty(
             this,
-            DirectHandle_JSObject::new_JSObject((*this).result_),
-            DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::total_string(
-                (*this).factory_ as *mut FactoryBase_Factory,
+            DirectHandle::<JSObject>::internal_new_T_674_f08ef((*this).result_),
+            DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_total_string_6e95b((*this).factory_ as *mut FactoryBase<Factory>),
+            ),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<JSObject>(Self::NewResult(
+                this,
+                estimate,
+                lower_bound,
+                upper_bound,
             )),
-            DirectHandle_Object::new_JSObject(Self::NewResult(this, estimate, lower_bound, upper_bound)),
         );
     }
 
@@ -201,93 +210,110 @@ impl MemoryMeasurementResultBuilder {
         (*this).detailed_ = true;
         Self::AddProperty(
             this,
-            DirectHandle_JSObject::new_JSObject((*this).result_),
-            DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::current_string(
-                (*this).factory_ as *mut FactoryBase_Factory,
+            DirectHandle::<JSObject>::internal_new_T_674_f08ef((*this).result_),
+            DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_current_string_8b412((*this).factory_ as *mut FactoryBase<Factory>),
+            ),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<JSObject>(Self::NewResult(
+                this,
+                estimate,
+                lower_bound,
+                upper_bound,
             )),
-            DirectHandle_Object::new_JSObject(Self::NewResult(this, estimate, lower_bound, upper_bound)),
         );
     }
 
     #[inline]
     pub unsafe fn AddOther(this: *mut Self, estimate: usize, lower_bound: usize, upper_bound: usize) {
         (*this).detailed_ = true;
-        vector_Handle_JSObject::__Cr_push_back_Handle_JSObject_ref_b1333(
+        vector_Handle_JSObject::__Cr_push_back_T_780bf(
             &raw mut (*this).other_,
-            &mut Self::NewResult(this, estimate, lower_bound, upper_bound),
+            Self::NewResult(this, estimate, lower_bound, upper_bound),
         );
     }
 
     #[inline]
     pub unsafe fn AddWasm(this: *mut Self, code: usize, metadata: usize) {
-        let wasm = DirectHandle_JSObject::new_JSObject(Self::NewJSObject(this));
+        let wasm = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Self::NewJSObject(this));
         Self::AddProperty(
             this,
             wasm,
-            DirectHandle_String_::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
-                (*this).factory_ as *mut FactoryBase_Factory,
-                c"code".as_ptr(),
-                allocation_type::kYoung,
-            )),
+            DirectHandle::<String_>::internal_new_T_674_f08ef(
+                FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                    (*this).factory_ as *mut FactoryBase<Factory>,
+                    c"code".as_ptr(),
+                    allocation_type::kYoung,
+                ),
+            ),
             Self::NewNumber(this, code),
         );
         Self::AddProperty(
             this,
             wasm,
-            DirectHandle_String_::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
-                (*this).factory_ as *mut FactoryBase_Factory,
-                c"metadata".as_ptr(),
-                allocation_type::kYoung,
-            )),
+            DirectHandle::<String_>::internal_new_T_674_f08ef(
+                FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                    (*this).factory_ as *mut FactoryBase<Factory>,
+                    c"metadata".as_ptr(),
+                    allocation_type::kYoung,
+                ),
+            ),
             Self::NewNumber(this, metadata),
         );
         Self::AddProperty(
             this,
-            DirectHandle_JSObject::new_JSObject((*this).result_),
-            DirectHandle_String_::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
-                (*this).factory_ as *mut FactoryBase_Factory,
-                c"WebAssembly".as_ptr(),
-                allocation_type::kYoung,
-            )),
-            DirectHandle_Object::new_JSObject_DirectHandle_JSObject(wasm),
+            DirectHandle::<JSObject>::internal_new_T_674_f08ef((*this).result_),
+            DirectHandle::<String_>::internal_new_T_674_f08ef(
+                FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                    (*this).factory_ as *mut FactoryBase<Factory>,
+                    c"WebAssembly".as_ptr(),
+                    allocation_type::kYoung,
+                ),
+            ),
+            DirectHandle::<Object>::new_T_669::<JSObject>(wasm),
         );
     }
 
     #[inline]
-    pub unsafe fn Build(this: *mut Self) -> DirectHandle_JSObject {
+    pub unsafe fn Build(this: *mut Self) -> DirectHandle<JSObject> {
         if (*this).detailed_ {
             let length = vector_Handle_JSObject::size(&raw const (*this).other_) as u32;
-            let other = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::NewFixedArray(
-                (*this).factory_ as *mut FactoryBase_Factory,
-                length,
-                allocation_type::kYoung,
-                AllocationHint::new(),
-            ));
+            let other = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
+                FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
+                    (*this).factory_ as *mut FactoryBase<Factory>,
+                    length,
+                    allocation_type::kYoung,
+                    AllocationHint::new(),
+                ),
+            );
             for i in 0..length {
-                TaggedArrayBase_FixedArray_Object::set(
-                    other.op_arrow().op_arrow().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                    other.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                        as *mut TaggedArrayBase_FixedArray_Object,
                     i,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        (*vector_Handle_JSObject::op_index(&raw mut (*this).other_, i as usize)).op_deref().base.base,
+                        (*vector_Handle_JSObject::op_index(&raw mut (*this).other_, i as usize))
+                            .internal_op_deref_const_a21ff()
+                            .base
+                            .base,
                     ),
-                    TaggedArrayBase_FixedArray_Object::kDefaultMode,
+                    kDefaultMode,
                 );
             }
             Self::AddProperty(
                 this,
-                DirectHandle_JSObject::new_JSObject((*this).result_),
-                DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::other_string(
-                    (*this).factory_ as *mut FactoryBase_Factory,
-                )),
-                DirectHandle_Object::new_JSArray(Factory::NewJSArrayWithElements(
+                DirectHandle::<JSObject>::internal_new_T_674_f08ef((*this).result_),
+                DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+                    FactoryBase::<Factory>::internal_other_string_a5fa3((*this).factory_ as *mut FactoryBase<Factory>),
+                ),
+                DirectHandle::<Object>::internal_new_T_674_84c5b::<JSArray>(Factory::NewJSArrayWithElements(
                     (*this).factory_,
-                    DirectHandle_FixedArrayBase::new_FixedArray_DirectHandle_FixedArray(other),
+                    DirectHandle::<FixedArrayBase>::new_T_669::<FixedArray>(other),
                     TERMINAL_FAST_ELEMENTS_KIND,
                     allocation_type::kYoung,
                 )),
             );
         }
-        DirectHandle_JSObject::new_JSObject((*this).result_)
+        DirectHandle::<JSObject>::internal_new_T_674_f08ef((*this).result_)
     }
 
     #[inline]
@@ -296,73 +322,77 @@ impl MemoryMeasurementResultBuilder {
         estimate: usize,
         lower_bound: usize,
         upper_bound: usize,
-    ) -> Handle_JSObject {
+    ) -> Handle<JSObject> {
         let result = Self::NewJSObject(this);
         let estimate_obj = Self::NewNumber(this, estimate);
         Self::AddProperty(
             this,
-            DirectHandle_JSObject::new_JSObject(result),
-            DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::jsMemoryEstimate_string(
-                (*this).factory_ as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<JSObject>::internal_new_T_674_f08ef(result),
+            DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_jsMemoryEstimate_string_fa66e(
+                    (*this).factory_ as *mut FactoryBase<Factory>,
+                ),
+            ),
             estimate_obj,
         );
-        let range =
-            DirectHandle_Object::new_JSArray_DirectHandle_JSArray(Self::NewRange(this, lower_bound, upper_bound));
+        let range = DirectHandle::<Object>::new_T_669::<JSArray>(Self::NewRange(this, lower_bound, upper_bound));
         Self::AddProperty(
             this,
-            DirectHandle_JSObject::new_JSObject(result),
-            DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::jsMemoryRange_string(
-                (*this).factory_ as *mut FactoryBase_Factory,
-            )),
+            DirectHandle::<JSObject>::internal_new_T_674_f08ef(result),
+            DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_jsMemoryRange_string_66d31(
+                    (*this).factory_ as *mut FactoryBase<Factory>,
+                ),
+            ),
             range,
         );
         result
     }
 
     #[inline]
-    pub unsafe fn NewNumber(this: *mut Self, value: usize) -> DirectHandle_Object {
-        DirectHandle_Object::new_Number_DirectHandle_Number(FactoryBase_Factory::NewNumberFromSize_0(
-            (*this).factory_ as *mut FactoryBase_Factory,
-            value,
-        ))
+    pub unsafe fn NewNumber(this: *mut Self, value: usize) -> DirectHandle<Object> {
+        DirectHandle::<Object>::new_T_669::<internal_Union_e13b5<Smi, HeapNumber>>(
+            FactoryBase::<Factory>::NewNumberFromSize_0((*this).factory_ as *mut FactoryBase<Factory>, value),
+        )
     }
 
     #[inline]
-    pub unsafe fn NewJSObject(this: *mut Self) -> Handle_JSObject {
+    pub unsafe fn NewJSObject(this: *mut Self) -> Handle<JSObject> {
         Factory::NewJSObject(
             (*this).factory_,
-            DirectHandle_JSFunction::new_JSFunction(Isolate::object_function((*this).isolate_)),
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function((*this).isolate_)),
             allocation_type::kYoung,
             new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
         )
     }
 
     #[inline]
-    pub unsafe fn NewRange(this: *mut Self, lower_bound: usize, upper_bound: usize) -> DirectHandle_JSArray {
+    pub unsafe fn NewRange(this: *mut Self, lower_bound: usize, upper_bound: usize) -> DirectHandle<JSArray> {
         let lower = Self::NewNumber(this, lower_bound);
         let upper = Self::NewNumber(this, upper_bound);
-        let elements = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::NewFixedArray(
-            (*this).factory_ as *mut FactoryBase_Factory,
-            2,
-            allocation_type::kYoung,
-            AllocationHint::new(),
-        ));
-        TaggedArrayBase_FixedArray_Object::set(
-            elements.op_arrow().op_arrow().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        let elements = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
+            FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
+                (*this).factory_ as *mut FactoryBase<Factory>,
+                2,
+                allocation_type::kYoung,
+                AllocationHint::new(),
+            ),
+        );
+        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            elements.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
             0,
-            lower.op_deref(),
-            TaggedArrayBase_FixedArray_Object::kDefaultMode,
+            lower.internal_op_deref_const_1a7e3(),
+            kDefaultMode,
         );
-        TaggedArrayBase_FixedArray_Object::set(
-            elements.op_arrow().op_arrow().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            elements.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
             1,
-            upper.op_deref(),
-            TaggedArrayBase_FixedArray_Object::kDefaultMode,
+            upper.internal_op_deref_const_1a7e3(),
+            kDefaultMode,
         );
-        DirectHandle_JSArray::new_JSArray(Factory::NewJSArrayWithElements(
+        DirectHandle::<JSArray>::internal_new_T_674_f08ef(Factory::NewJSArrayWithElements(
             (*this).factory_,
-            DirectHandle_FixedArrayBase::new_FixedArray_DirectHandle_FixedArray(elements),
+            DirectHandle::<FixedArrayBase>::new_T_669::<FixedArray>(elements),
             TERMINAL_FAST_ELEMENTS_KIND,
             allocation_type::kYoung,
         ))
@@ -371,14 +401,14 @@ impl MemoryMeasurementResultBuilder {
     #[inline]
     pub unsafe fn AddProperty(
         this: *mut Self,
-        object: DirectHandle_JSObject,
-        name: DirectHandle_String_,
-        value: DirectHandle_Object,
+        object: DirectHandle<JSObject>,
+        name: DirectHandle<String_>,
+        value: DirectHandle<Object>,
     ) {
         JSObject::AddProperty_DirectHandle_Name(
             (*this).isolate_,
             object,
-            DirectHandle_Name::new_String__DirectHandle_String_(name),
+            DirectHandle::<Name>::new_T_669::<String_>(name),
             value,
             NONE,
         );
@@ -390,8 +420,8 @@ impl MemoryMeasurementResultBuilder {
 pub struct MeasureMemoryDelegate {
     pub base: crate::include::v8_statistics::MeasureMemoryDelegate,
     pub isolate_: *mut crate::include::v8_isolate::Isolate,
-    pub context_: Global_Context,
-    pub promise_: Global_Resolver,
+    pub context_: Global<Context>,
+    pub promise_: Global<Promise_Resolver>,
     pub mode_: MeasureMemoryMode,
 }
 
@@ -423,8 +453,8 @@ impl MeasureMemoryDelegate {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const MeasureMemoryDelegate_VTABLE.0.0.slots as *const rt::Table;
-        Global_Resolver::dtor(&raw mut (*this).promise_);
-        Global_Context::dtor(&raw mut (*this).context_);
+        Global::<Promise_Resolver>::dtor(&raw mut (*this).promise_);
+        Global::<Context>::dtor(&raw mut (*this).context_);
         crate::include::v8_statistics::MeasureMemoryDelegate::dtor(
             this as *mut crate::include::v8_statistics::MeasureMemoryDelegate,
         );
@@ -433,26 +463,26 @@ impl MeasureMemoryDelegate {
     pub unsafe fn ctor(
         this: *mut Self,
         isolate: *mut crate::include::v8_isolate::Isolate,
-        context: Local_Context,
-        promise: Local_Resolver,
+        context: Local<Context>,
+        promise: Local<Promise_Resolver>,
         mode: MeasureMemoryMode,
     ) {
         *(this as *mut crate::include::v8_statistics::MeasureMemoryDelegate) =
             crate::include::v8_statistics::MeasureMemoryDelegate::new();
         (*this).base.vptr = &raw const MeasureMemoryDelegate_VTABLE.0.0.slots as *const rt::Table;
         (*this).isolate_ = isolate;
-        (*this).context_ = Global_Context::new_Context((*this).isolate_, context);
-        (*this).promise_ = Global_Resolver::new_Resolver((*this).isolate_, promise);
+        (*this).context_ = Global::<Context>::new_Isolate_ptr_T_367((*this).isolate_, context);
+        (*this).promise_ = Global::<Promise_Resolver>::new_Isolate_ptr_T_367((*this).isolate_, promise);
         (*this).mode_ = mode;
     }
 
-    pub unsafe fn ShouldMeasure(this: *mut Self, other_context: Local_Context) -> bool {
-        Local_Value::op_eq_Value(
-            &Context::GetSecurityToken(Local_Context::op_arrow(&PersistentBase_Context::Get(
+    pub unsafe fn ShouldMeasure(this: *mut Self, other_context: Local<Context>) -> bool {
+        Local::<Value>::op_eq::<Value>(
+            &Context::GetSecurityToken(Local::<Context>::op_arrow(&PersistentBase::<Context>::Get(
                 &raw const (*this).context_.base,
                 (*this).isolate_,
             ))),
-            &Context::GetSecurityToken(Local_Context::op_arrow(&raw const other_context)),
+            &Context::GetSecurityToken(Local::<Context>::op_arrow(&raw const other_context)),
         )
     }
 
@@ -460,16 +490,19 @@ impl MeasureMemoryDelegate {
         let shared_size = result.unattributed_size_in_bytes;
         let wasm_code = result.wasm_code_size_in_bytes;
         let wasm_metadata = result.wasm_metadata_size_in_bytes;
-        let v8_context = PersistentBase_Context::Get(&raw const (*this).context_.base, (*this).isolate_);
+        let v8_context = PersistentBase::<Context>::Get(&raw const (*this).context_.base, (*this).isolate_);
         rt::local!(scope, Context_Scope);
         Context_Scope::ctor(scope, v8_context);
         let _scope = rt::guard(scope);
         let mut total_size: usize = 0;
         let mut current_size: usize = 0;
         for i in 0..(*result.contexts).size() {
-            total_size = total_size.wrapping_add(*(*result.sizes_in_bytes).op_index(i));
-            if PersistentBase_Context::op_eq_Context(&raw const (*this).context_.base, (*result.contexts).op_index(i)) {
-                current_size = *(*result.sizes_in_bytes).op_index(i);
+            total_size = total_size.wrapping_add(*(*result.sizes_in_bytes).__Cr_op_index_usize_const_0f167(i));
+            if PersistentBase::<Context>::op_eq_125(
+                &raw const (*this).context_.base,
+                (*result.contexts).__Cr_op_index_usize_const_0f167(i),
+            ) {
+                current_size = *(*result.sizes_in_bytes).__Cr_op_index_usize_const_0f167(i);
             }
         }
         let mut result_builder = MemoryMeasurementResultBuilder::new((*this).isolate_);
@@ -492,11 +525,11 @@ impl MeasureMemoryDelegate {
             );
             let mut i: usize = 0;
             while i < (*result.contexts).size() {
-                if PersistentBase_Context::op_ne_Context(
+                if PersistentBase::<Context>::op_ne(
                     &raw const (*this).context_.base,
-                    (*result.contexts).op_index(i),
+                    (*result.contexts).__Cr_op_index_usize_const_0f167(i),
                 ) {
-                    let other_size = *(*result.sizes_in_bytes).op_index(i);
+                    let other_size = *(*result.sizes_in_bytes).__Cr_op_index_usize_const_0f167(i);
                     MemoryMeasurementResultBuilder::AddOther(
                         &raw mut result_builder,
                         other_size,
@@ -507,16 +540,17 @@ impl MeasureMemoryDelegate {
                 i = i.wrapping_add(1);
             }
         }
-        let v8_result = ToApiHandle_Object(DirectHandle_Object::new_JSObject_DirectHandle_JSObject(
-            MemoryMeasurementResultBuilder::Build(&raw mut result_builder),
-        ));
-        let v8_promise = PersistentBase_Resolver::Get(&raw const (*this).promise_.base, (*this).isolate_);
+        let v8_result =
+            ToApiHandle::<crate::include::v8_object::Object>(DirectHandle::<Object>::new_T_669::<JSObject>(
+                MemoryMeasurementResultBuilder::Build(&raw mut result_builder),
+            ));
+        let v8_promise = PersistentBase::<Promise_Resolver>::Get(&raw const (*this).promise_.base, (*this).isolate_);
         if Promise_Resolver::Resolve(
-            Local_Resolver::op_arrow(&raw const v8_promise),
+            Local::<Promise_Resolver>::op_arrow(&raw const v8_promise),
             v8_context,
-            Local_Value::new_Object(v8_result),
+            Local::<Value>::new_T_373::<crate::include::v8_object::Object>(v8_result),
         )
-        .IsNothing()
+        .v8_IsNothing_const_179c1()
         {
             rt::check!(
                 Isolate::is_execution_terminating((*this).isolate_ as *mut Isolate),
@@ -554,72 +588,80 @@ impl MemoryMeasurement {
     ) -> bool {
         let _delegate = rt::guard(&raw mut delegate);
         let length = vector_Handle_NativeContext::size(contexts) as u32;
-        let weak_contexts = DirectHandle_WeakFixedArray::new_WeakFixedArray(FactoryBase_Factory::NewWeakFixedArray(
-            Isolate::factory((*this).isolate_) as *mut FactoryBase_Factory,
-            length,
-            allocation_type::kYoung,
-        ));
+        let weak_contexts = DirectHandle::<WeakFixedArray>::internal_new_T_674_f08ef(
+            FactoryBase::<Factory>::internal_NewWeakFixedArray_u32_AllocationType_84294(
+                Isolate::factory((*this).isolate_) as *mut FactoryBase<Factory>,
+                length,
+                allocation_type::kYoung,
+            ),
+        );
         for i in 0..length {
-            TaggedArrayBase_WeakFixedArray_MaybeObject::set(
-                weak_contexts.op_arrow().op_arrow().op_arrow() as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
+            TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
+                weak_contexts.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                    as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
                 i,
-                Tagged_MaybeObject::new_Weak_NativeContext(MakeWeak_NativeContext(
-                    (*vector_Handle_NativeContext::op_index(contexts, i as usize)).op_deref(),
+                Tagged_MaybeObject::internal_new_T_674_249b7::<NativeContext>(MakeWeak::<NativeContext>(
+                    (*vector_Handle_NativeContext::op_index_const(contexts, i as usize))
+                        .internal_op_deref_const_a21ff(),
                 )),
-                TaggedArrayBase_WeakFixedArray_MaybeObject::kDefaultMode,
+                kDefaultMode,
             );
         }
-        let global_weak_contexts =
-            GlobalHandles::Create_WeakFixedArray(Isolate::global_handles((*this).isolate_), weak_contexts.op_deref());
+        let global_weak_contexts = GlobalHandles::internal_Create_T_19_50ebd::<WeakFixedArray>(
+            Isolate::global_handles((*this).isolate_),
+            weak_contexts.internal_op_deref_const_6bcd5(),
+        );
         let mut request = rt::room!(MemoryMeasurement_Request);
         request.delegate = __Cr_unique_ptr_MeasureMemoryDelegate_1f441::new(&raw mut delegate);
         request.contexts = global_weak_contexts;
-        vector_usize::ctor(&raw mut request.sizes, length as usize);
+        vector_ElementOfImplCorpusType::__Cr_ctor_usize_62ca4(&raw mut request.sizes, length as usize);
         request.shared = 0;
         request.wasm_code = 0;
         request.wasm_metadata = 0;
         request.timer = ElapsedTimer::new();
         let _request = rt::guard(&raw mut request);
         ElapsedTimer::Start(&raw mut request.timer);
-        list_Request::push_back(&raw mut (*this).received_, &raw mut request);
+        list_Request::push_back_Request_ref(&raw mut (*this).received_, &raw mut request);
         Self::ScheduleGCTask(this, execution);
         true
     }
 
-    pub unsafe fn StartProcessing(ret: *mut vector_usize, this: *mut Self) {
+    pub unsafe fn StartProcessing(ret: *mut vector_ElementOfImplCorpusType, this: *mut Self) {
         if list_Request::empty(&raw const (*this).received_) {
-            *ret = vector_usize::__Cr_new_ed013();
+            *ret = vector_ElementOfImplCorpusType::new();
             return;
         }
         let mut unique_contexts = unordered_set_usize::new();
         let _unique_contexts = rt::guard(&raw mut unique_contexts);
-        list_Request::op_assign(&raw mut (*this).processing_, &raw mut (*this).received_);
+        list_Request::op_assign_list_Request_ref(&raw mut (*this).processing_, &raw mut (*this).received_);
         let mut begin_1 = list_Request::begin(&raw mut (*this).processing_);
         let end_1 = list_Request::end(&raw mut (*this).processing_);
-        while op_ne___list_iterator_Request_void_ptr_ref(begin_1, end_1) {
-            let request: *const MemoryMeasurement_Request = begin_1.op_deref();
-            let contexts = DirectHandle_WeakFixedArray::new_WeakFixedArray((*request).contexts);
-            let contexts_len = *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(
-                &raw const (*contexts.op_arrow().op_arrow().op_arrow()).base.base,
+        while __Cr_op_ne_T_T_62e59::<MemoryMeasurement_Request>(begin_1, end_1) {
+            let request = begin_1.op_deref() as *const MemoryMeasurement_Request;
+            let contexts = DirectHandle::<WeakFixedArray>::internal_new_T_674_f08ef((*request).contexts);
+            let contexts_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
+                contexts.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
             ));
             for i in 0..contexts_len {
                 let mut context = Tagged_HeapObject::new();
-                if TaggedArrayBase_WeakFixedArray_MaybeObject::get(
-                    contexts.op_arrow().op_arrow().op_arrow() as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                if TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+                    contexts.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                        as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
                     i,
                 )
                 .base
-                .GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut context)
-                {
+                .GetHeapObject_Tagged_HeapObject_ptr_const::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(
+                    &raw mut context,
+                ) {
                     unordered_set_usize::__Cr_insert_usize_ref_b7b15(&raw mut unique_contexts, &mut context.base.ptr());
                 }
             }
-            __list_iterator_Request_void_ptr::op_inc(&raw mut begin_1);
+            __list_iterator::<MemoryMeasurement_Request>::op_inc(&raw mut begin_1);
         }
-        vector_usize::ctor_3cc6(
+        vector_ElementOfImplCorpusType::__Cr_ctor_T_T_211_eed57(
             ret,
-            unordered_set_usize::begin(&raw mut unique_contexts),
-            unordered_set_usize::end(&raw mut unique_contexts),
+            unordered_set_usize::__Cr_begin_aca29(&raw mut unique_contexts),
+            unordered_set_usize::__Cr_end_58833(&raw mut unique_contexts),
         );
     }
 
@@ -629,36 +671,32 @@ impl MemoryMeasurement {
         }
         let shared = NativeContextStats::Get(stats, MarkingWorklists::kSharedContext);
         let wasm_code = WasmCodeManager::committed_code_space(GetWasmCodeManager());
-        let wasm_metadata: usize = WasmEngine::EstimateCurrentMemoryConsumption(GetWasmEngine())
-            .wrapping_add(WasmWrapperCache_ImportWrapperCacheKey::EstimateCurrentMemoryConsumption(
-                GetWasmImportWrapperCache() as *const WasmWrapperCache_ImportWrapperCacheKey,
-            ))
-            .wrapping_add(WasmWrapperCache_StackEntryWrapperCacheKey::EstimateCurrentMemoryConsumption(
-                GetWasmStackEntryWrapperCache() as *const WasmWrapperCache_StackEntryWrapperCacheKey,
-            ));
+        let wasm_metadata = WasmEngine::EstimateCurrentMemoryConsumption(GetWasmEngine()).wrapping_add(WasmWrapperCache::<ImportWrapperCacheKey, ImportWrapperCacheKey_Hash>::EstimateCurrentMemoryConsumption(GetWasmImportWrapperCache() as *const WasmWrapperCache<ImportWrapperCacheKey, ImportWrapperCacheKey_Hash>)).wrapping_add(WasmWrapperCache::<StackEntryWrapperCacheKey, StackEntryWrapperCacheKey_Hash>::EstimateCurrentMemoryConsumption(GetWasmStackEntryWrapperCache() as *const WasmWrapperCache<StackEntryWrapperCacheKey, StackEntryWrapperCacheKey_Hash>));
         while !list_Request::empty(&raw const (*this).processing_) {
             let mut request = MemoryMeasurement_Request::new(list_Request::front(&raw mut (*this).processing_));
             let _request = rt::guard(&raw mut request);
-            list_Request::pop_front(&raw mut (*this).processing_);
-            let length = vector_usize::__Cr_size_const_9a6d6(&raw const request.sizes) as u32;
+            list_Request::__Cr_pop_front_de5e0(&raw mut (*this).processing_);
+            let length = vector_ElementOfImplCorpusType::size(&raw const request.sizes) as u32;
             for i in 0..length {
                 let mut context = Tagged_HeapObject::new();
-                if !TaggedArrayBase_WeakFixedArray_MaybeObject::get(
-                    request.contexts.op_arrow().op_arrow() as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                if !TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+                    request.contexts.internal_op_arrow_const_e867b().op_arrow()
+                        as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
                     i,
                 )
                 .base
-                .GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut context)
-                {
+                .GetHeapObject_Tagged_HeapObject_ptr_const::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(
+                    &raw mut context,
+                ) {
                     continue;
                 }
-                *vector_usize::__Cr_op_index_usize_9ebea(&raw mut request.sizes, i as usize) =
+                *vector_ElementOfImplCorpusType::op_index(&raw mut request.sizes, i as usize) =
                     NativeContextStats::Get(stats, context.base.ptr());
             }
             request.shared = shared;
             request.wasm_code = wasm_code;
             request.wasm_metadata = wasm_metadata;
-            list_Request::push_back(&raw mut (*this).done_, &raw mut request);
+            list_Request::push_back_Request_ref(&raw mut (*this).done_, &raw mut request);
         }
         Self::ScheduleReportingTask(this);
     }
@@ -783,7 +821,7 @@ impl MemoryMeasurement_ScheduleGCTask_Lambda {
             if IncrementalMarking::IsStopped(Heap::incremental_marking(heap)) {
                 Heap::StartIncrementalMarking(
                     heap,
-                    GCFlags::new_GCFlag(gc_flag::kNoFlags),
+                    Flags::<u8, u8>::base_new_T_a7beb(gc_flag::kNoFlags),
                     garbage_collection_reason::kMeasureMemory,
                     kNoGCCallbackFlags,
                     garbage_collector::MARK_COMPACTOR,
@@ -801,8 +839,8 @@ impl MemoryMeasurement_ScheduleGCTask_Lambda {
                 OLD_SPACE,
                 garbage_collection_reason::kMeasureMemory,
                 kNoGCCallbackFlags,
-                PerformHeapLimitCheck::new(true),
-                PerformIneffectiveMarkCompactCheck::new(true),
+                StrongAlias::<PerformHeapLimitCheckTag, bool>::base_new_T_68e01(true),
+                StrongAlias::<PerformIneffectiveMarkCompactCheckTag, bool>::base_new_T_68e01(true),
             );
         }
     }
@@ -820,32 +858,35 @@ impl MemoryMeasurement {
         while !list_Request::empty(&raw const (*this).done_) && !Isolate::is_execution_terminating((*this).isolate_) {
             let mut request = MemoryMeasurement_Request::new(list_Request::front(&raw mut (*this).done_));
             let _request = rt::guard(&raw mut request);
-            list_Request::pop_front(&raw mut (*this).done_);
+            list_Request::__Cr_pop_front_de5e0(&raw mut (*this).done_);
             let _handle_scope = rt::scoped(HandleScope::new((*this).isolate_));
-            let mut contexts = LocalVector_Context::new((*this).isolate_ as *mut crate::include::v8_isolate::Isolate);
+            let mut contexts =
+                LocalVector::<Context>::new((*this).isolate_ as *mut crate::include::v8_isolate::Isolate);
             let _contexts = rt::guard(&raw mut contexts);
-            let mut size_in_bytes = vector_usize::__Cr_new_ed013();
+            let mut size_in_bytes = vector_ElementOfImplCorpusType::new();
             let _size_in_bytes = rt::guard(&raw mut size_in_bytes);
-            let contexts_len = *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(
-                &raw const (*request.contexts.op_arrow().op_arrow()).base.base,
+            let contexts_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
+                request.contexts.internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
             ));
             for i in 0..contexts_len {
                 let mut raw_context = Tagged_HeapObject::new();
-                if !TaggedArrayBase_WeakFixedArray_MaybeObject::get(
-                    request.contexts.op_arrow().op_arrow() as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                if !TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+                    request.contexts.internal_op_arrow_const_e867b().op_arrow()
+                        as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
                     i,
                 )
                 .base
-                .GetHeapObject_Tagged_HeapObject_ptr_const(&raw mut raw_context)
-                {
+                .GetHeapObject_Tagged_HeapObject_ptr_const::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(
+                    &raw mut raw_context,
+                ) {
                     continue;
                 }
                 let context =
-                    Utils::Convert_HeapObject_Context(direct_handle_HeapObject(raw_context, (*this).isolate_));
-                LocalVector_Context::push_back(&raw mut contexts, context);
-                vector_usize::__Cr_push_back_usize_ref_dd770(
+                    Utils::Convert::<HeapObject, Context>(direct_handle_HeapObject(raw_context, (*this).isolate_));
+                LocalVector::<Context>::push_back(&raw mut contexts, context);
+                vector_ElementOfImplCorpusType::__Cr_push_back_usize_ref_dd770(
                     &raw mut size_in_bytes,
-                    vector_usize::__Cr_op_index_usize_9ebea(&raw mut request.sizes, i as usize),
+                    *vector_ElementOfImplCorpusType::op_index(&raw mut request.sizes, i as usize),
                 );
             }
             let this_1 = request.delegate.op_arrow();
@@ -853,8 +894,10 @@ impl MemoryMeasurement {
                 .MeasurementComplete)(
                 this_1,
                 MeasureMemoryDelegate_Result_ {
-                    contexts: &span_const_Local_Context::new_LocalVector_Context_ref(&raw mut contexts),
-                    sizes_in_bytes: &span_const_usize::new_vector_usize_ref(&raw mut size_in_bytes),
+                    contexts: &span_const_Local_Context::__Cr_new_T_465_33ddd(&raw mut contexts),
+                    sizes_in_bytes: &__Cr_span_af3c9::<usize, *const usize>::__Cr_new_T_465_12c53(
+                        &raw mut size_in_bytes,
+                    ),
                     unattributed_size_in_bytes: request.shared,
                     wasm_code_size_in_bytes: request.wasm_code,
                     wasm_metadata_size_in_bytes: request.wasm_metadata,
@@ -869,37 +912,51 @@ impl MemoryMeasurement {
 
     pub unsafe fn DefaultDelegate(
         isolate: *mut crate::include::v8_isolate::Isolate,
-        context: Local_Context,
-        promise: Local_Resolver,
+        context: Local<Context>,
+        promise: Local<Promise_Resolver>,
         mode: MeasureMemoryMode,
     ) -> __Cr_unique_ptr_MeasureMemoryDelegate_1f441 {
-        __Cr_unique_ptr_MeasureMemoryDelegate_1f441::new_6b08(
-            &mut rt::scoped(make_unique_ca31(isolate, context, promise, mode)).0,
+        __Cr_unique_ptr_MeasureMemoryDelegate_1f441::__Cr_new_T_192_5224d::<MeasureMemoryDelegate>(
+            &mut rt::scoped(make_unique_MeasureMemoryDelegate_0(isolate, context, promise, mode)).0,
         )
     }
 }
 
 impl NativeContextStats {
-    pub unsafe fn Clear(this: *mut Self) { unordered_map_usize_usize::clear(&raw mut (*this).size_by_context_); }
+    pub unsafe fn Clear(this: *mut Self) {
+        unordered_map_usize_usize::__Cr_clear_8a585(&raw mut (*this).size_by_context_);
+    }
 
     pub unsafe fn Merge(this: *mut Self, other: *const Self) {
-        let mut begin_1 = unordered_map_usize_usize::begin(&raw const (*other).size_by_context_);
+        let mut begin_1 = unordered_map_usize_usize::begin_const(&raw const (*other).size_by_context_);
         let end_1 = unordered_map_usize_usize::end_const(&raw const (*other).size_by_context_);
-        while !op_eq___hash_map_const_iterator_1177_ref(begin_1, end_1) {
-            let it: *const pair_const_usize_usize = begin_1.op_deref();
+        while !__Cr_op_eq_T_T_7a4cb::<usize, usize>(begin_1, end_1) {
+            let it = begin_1.op_deref();
             let v_1 = (*it).second;
-            let p_2 = unordered_map_usize_usize::op_index(&raw mut (*this).size_by_context_, &raw const (*it).first);
+            let p_2 = unordered_map_usize_usize::__Cr_op_index_usize_ref_045c2(
+                &raw mut (*this).size_by_context_,
+                &raw const (*it).first,
+            );
             *p_2 = (*p_2).wrapping_add(v_1);
-            __hash_map_const_iterator_1177::op_inc(&raw mut begin_1);
+            __hash_map_const_iterator::<__hash_const_iterator<*mut __hash_node_9506>>::op_inc(&raw mut begin_1);
         }
     }
 
-    pub unsafe fn IncrementExternalSize(this: *mut Self, context: usize, map: Tagged_Map, object: Tagged_HeapObject) {
+    pub unsafe fn IncrementExternalSize(
+        this: *mut Self,
+        context: usize,
+        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        object: Tagged_HeapObject,
+    ) {
         let instance_type = Map::instance_type(map.op_arrow());
         let mut external_size: usize = 0;
         if instance_type == instance_types::JS_ARRAY_BUFFER_TYPE {
-            let js_array_buffer = Cast_JSArrayBuffer_HeapObject_Tagged(object, SourceLocation::CurrentIfDebug());
-            if !*SharedFlag::to_bool_ref(&JSArrayBuffer::is_shared(js_array_buffer.op_arrow())) {
+            let js_array_buffer = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<JSArrayBuffer>(
+                object,
+                SourceLocation::CurrentIfDebug(),
+            );
+            if !*StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&JSArrayBuffer::is_shared(js_array_buffer.op_arrow()))
+            {
                 // Reading the JS-visible byte length of a non-shared ArrayBuffer during
                 // concurrent marking can cause a data race because the main thread may
                 // update it concurrently (e.g. when materializing an on-heap TypedArray's
@@ -916,10 +973,17 @@ impl NativeContextStats {
             }
         } else {
             external_size = ExternalString::ExternalPayloadSize(
-                Cast_ExternalString_HeapObject_Tagged(object, SourceLocation::CurrentIfDebug()).op_arrow(),
+                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<ExternalString>(
+                    object,
+                    SourceLocation::CurrentIfDebug(),
+                )
+                .op_arrow(),
             ) as usize;
         }
-        let p_1 = unordered_map_usize_usize::op_index(&raw mut (*this).size_by_context_, &raw const context);
+        let p_1 = unordered_map_usize_usize::__Cr_op_index_usize_ref_045c2(
+            &raw mut (*this).size_by_context_,
+            &raw const context,
+        );
         *p_1 = (*p_1).wrapping_add(external_size);
     }
 }
@@ -931,7 +995,7 @@ pub struct MemoryMeasurement {
     pub processing_: list_Request,
     pub done_: list_Request,
     pub isolate_: *mut Isolate,
-    pub task_runner_: shared_ptr_TaskRunner,
+    pub task_runner_: shared_ptr<TaskRunner, *mut TaskRunner>,
     pub reporting_task_pending_: bool,
     pub delayed_gc_task_pending_: bool,
     pub eager_gc_task_pending_: bool,
@@ -941,10 +1005,10 @@ pub struct MemoryMeasurement {
 impl MemoryMeasurement {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        shared_ptr_TaskRunner::dtor(&raw mut (*this).task_runner_);
-        list_Request::dtor(&raw mut (*this).done_);
-        list_Request::dtor(&raw mut (*this).processing_);
-        list_Request::dtor(&raw mut (*this).received_);
+        shared_ptr::<TaskRunner, *mut TaskRunner>::dtor(&raw mut (*this).task_runner_);
+        list_Request::__Cr_dtor_23874(&raw mut (*this).done_);
+        list_Request::__Cr_dtor_23874(&raw mut (*this).processing_);
+        list_Request::__Cr_dtor_23874(&raw mut (*this).received_);
     }
 
     pub const kGCTaskDelayInSeconds: i32 = 10;
@@ -954,8 +1018,8 @@ impl MemoryMeasurement {
 #[derive(Clone, Copy)]
 pub struct MemoryMeasurement_Request {
     pub delegate: __Cr_unique_ptr_MeasureMemoryDelegate_1f441,
-    pub contexts: Handle_WeakFixedArray,
-    pub sizes: vector_usize,
+    pub contexts: Handle<WeakFixedArray>,
+    pub sizes: vector_ElementOfImplCorpusType,
     pub shared: usize,
     pub wasm_code: usize,
     pub wasm_metadata: usize,
@@ -973,7 +1037,7 @@ impl MemoryMeasurement_Request {
         Self {
             delegate: __Cr_unique_ptr_MeasureMemoryDelegate_1f441::new(&raw mut (*p1).delegate),
             contexts: (*p1).contexts,
-            sizes: vector_usize::new_vector_usize_ref(&raw mut (*p1).sizes),
+            sizes: vector_ElementOfImplCorpusType::__Cr_new_T_8c437(&raw mut (*p1).sizes),
             shared: (*p1).shared,
             wasm_code: (*p1).wasm_code,
             wasm_metadata: (*p1).wasm_metadata,
@@ -983,8 +1047,8 @@ impl MemoryMeasurement_Request {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        vector_usize::__Cr_dtor_37e37(&raw mut (*this).sizes);
-        __Cr_unique_ptr_MeasureMemoryDelegate_1f441::dtor(&raw mut (*this).delegate);
+        vector_ElementOfImplCorpusType::__Cr_dtor_6810b(&raw mut (*this).sizes);
+        __Cr_unique_ptr_MeasureMemoryDelegate_1f441::__Cr_dtor_bd4ce(&raw mut (*this).delegate);
     }
 }
 
@@ -1009,17 +1073,20 @@ impl rt::Destroy for NativeContextStats {
 
 impl NativeContextStats {
     #[inline]
-    pub unsafe fn new() -> Self { Self { size_by_context_: unordered_map_usize_usize::__Cr_new_d8524() } }
+    pub unsafe fn new() -> Self { Self { size_by_context_: unordered_map_usize_usize::new() } }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        unordered_map_usize_usize::__Cr_dtor_dd96a(&raw mut (*this).size_by_context_);
+        unordered_map_usize_usize::__Cr_dtor_0fbf7(&raw mut (*this).size_by_context_);
     }
 
     #[inline]
     pub unsafe fn Get(this: *const Self, context: usize) -> usize {
-        let it = unordered_map_usize_usize::find_const(&raw const (*this).size_by_context_, &raw const context);
-        if op_eq___hash_map_const_iterator_1177_ref(
+        let it = unordered_map_usize_usize::__Cr_find_usize_ref_const_47c50(
+            &raw const (*this).size_by_context_,
+            &raw const context,
+        );
+        if __Cr_op_eq_T_T_7a4cb::<usize, usize>(
             it,
             unordered_map_usize_usize::end_const(&raw const (*this).size_by_context_),
         ) {

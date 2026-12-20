@@ -14,14 +14,13 @@ use crate::test_::unittests::heap::concurrent_allocation_unittest::{
 };
 use crate::test_::unittests::heap::heap_allocator_unittest::HeapAllocatorTest_BackgroundLightRetryAtHeapLimit_Test_TestBody_Lambda;
 use crate::test_::unittests::heap::shared_heap_unittest::{
-    ConcurrentThread_StateWithHandle_Run_Lambda, ConcurrentThread_StateWithRawPointer_Run_Lambda,
-    SharedHeapTest_ConcurrentAllocationInSharedLargeOldSpace_Test_TestBody_Lambda,
+    ConcurrentThread_Run_Lambda, SharedHeapTest_ConcurrentAllocationInSharedLargeOldSpace_Test_TestBody_Lambda,
     SharedHeapTest_ConcurrentAllocationInSharedMapSpace_Test_TestBody_Lambda,
     SharedHeapTest_ConcurrentAllocationInSharedOldSpace_Test_TestBody_Lambda,
     SharedHeapTest_ConcurrentAllocationInSharedTrustedLargeObjectSpace_Test_TestBody_Lambda,
     SharedHeapTest_ConcurrentAllocationInSharedTrustedSpace_Test_TestBody_Lambda,
     SharedHeapTest_SharedCollectionWithMultipleClients_Test_TestBody_Lambda,
-    SharedHeapTest_SharedCollectionWithOneClient_Test_TestBody_Lambda,
+    SharedHeapTest_SharedCollectionWithOneClient_Test_TestBody_Lambda, StateWithHandle, StateWithRawPointer,
 };
 use crate::test_::unittests::strings::shared_strings_unittest::{
     IsolateParkOnDisposeWrapper_dtor_Lambda,
@@ -120,7 +119,7 @@ impl LocalIsolate {
     #[inline(always)]
     pub unsafe fn internal_ExecuteMainThreadWhileParked_Lambda_Lambda_53_e3a66(
         this: *mut Self,
-        callback: ConcurrentThread_StateWithHandle_Run_Lambda,
+        callback: ConcurrentThread_Run_Lambda<StateWithHandle>,
     ) {
         LocalHeap::internal_ExecuteMainThreadWhileParked_Lambda_Lambda_94_0dca7(&raw mut (*this).heap_, callback);
     }
@@ -128,7 +127,7 @@ impl LocalIsolate {
     #[inline(always)]
     pub unsafe fn internal_ExecuteMainThreadWhileParked_Lambda_Lambda_53_05077(
         this: *mut Self,
-        callback: ConcurrentThread_StateWithRawPointer_Run_Lambda,
+        callback: ConcurrentThread_Run_Lambda<StateWithRawPointer>,
     ) {
         LocalHeap::internal_ExecuteMainThreadWhileParked_Lambda_Lambda_94_ef5e4(&raw mut (*this).heap_, callback);
     }

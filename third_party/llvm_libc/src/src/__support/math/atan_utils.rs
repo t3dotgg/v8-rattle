@@ -83,15 +83,15 @@ pub static ATAN_I: rt::Const<[NumberPair_f64; 65]> = rt::Const::new([
 pub unsafe fn atan_eval(x: NumberPair_f64) -> NumberPair_f64 {
     let mut p = NumberPair_f64::new();
     p.hi = x.hi;
-    let x_hi_sq: f64 = x.hi * x.hi;
+    let x_hi_sq = x.hi * x.hi;
     // c0 ~ x_hi^2 * 1/5 - 1/3
     let c0 = multiply_add(x_hi_sq, 0.2, -0.3333333333333333);
     // c1 ~ x_hi^2 * 1/9 - 1/7
     let c1 = multiply_add(x_hi_sq, 0.1111111111111111, -0.14285714285714285);
     // x_hi^3
-    let x_hi_3: f64 = x_hi_sq * x.hi;
+    let x_hi_3 = x_hi_sq * x.hi;
     // x_hi^4
-    let x_hi_4: f64 = x_hi_sq * x_hi_sq;
+    let x_hi_4 = x_hi_sq * x_hi_sq;
     // d0 ~ 1/3 - x_hi^2 / 5 + x_hi^4 / 7 - x_hi^6 / 9
     let d0 = multiply_add(x_hi_4, c1, c0);
     // x_lo - x_lo * x_hi^2 + x_lo * x_hi^4

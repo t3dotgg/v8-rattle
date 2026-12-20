@@ -10,12 +10,12 @@ use crate::imports::{
     pthread_attr_getstack, pthread_getattr_np, pthread_self, sysconf,
 };
 use crate::include::v8_platform::PagePermissions;
-use crate::lib::array::array_bool_16;
+use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::x86_64_linux_gnu::bits::confname::_SC_PAGESIZE;
 use crate::lib::x86_64_linux_gnu::bits::pthreadtypes::pthread_attr_t;
 use crate::src::base::address_region::AddressRegion;
 use crate::src::base::logging::{
-    CmpEQImpl_i32_i32, CmpGTImpl_usize_usize, CmpLTImpl_i32_i32, CmpLTImpl_usize_usize, V8_Fatal,
+    CmpGTImpl_usize_usize, CmpLTImpl_i32_i32, CmpLTImpl_usize_usize, V8_Fatal, base_CmpEQImpl_T_T_424_52daf,
 };
 use crate::src::base::macros::RoundUp_usize;
 
@@ -36,7 +36,7 @@ pub unsafe fn GetProtectionFromMemoryPermission(permission: PagePermissions) -> 
 // 16 keys on x64, 8 keys on arm64.
 pub const kMaxAvailableKeys: i32 = 16;
 
-pub static g_active_keys: rt::Global<array_bool_16> = rt::Global::zeroed();
+pub static g_active_keys: rt::Global<__Cr_array_b7f31<bool, 16>> = rt::Global::zeroed();
 
 impl MemoryProtectionKey {
     pub unsafe fn HasMemoryProtectionKeyAPIs() -> bool {
@@ -82,23 +82,23 @@ impl MemoryProtectionKey {
         if key != Self::kNoMemoryProtectionKey {
             let _cmp = CmpLTImpl_i32_i32(key, kMaxAvailableKeys);
             rt::check!(_cmp, V8_Fatal, c"key < kMaxAvailableKeys");
-            *array_bool_16::op_index(g_active_keys.p(), key as usize) = true;
+            *__Cr_array_b7f31::<bool, 16>::op_index(g_active_keys.p(), key as usize) = true;
         }
         key
     }
 
     // static
     pub unsafe fn FreeKey(key: i32) {
-        let _cmp = CmpEQImpl_i32_i32(pkey_free(key), 0);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(pkey_free(key), 0);
         rt::check!(_cmp, V8_Fatal, c"pkey_free(key) == 0");
-        *array_bool_16::op_index(g_active_keys.p(), key as usize) = false;
+        *__Cr_array_b7f31::<bool, 16>::op_index(g_active_keys.p(), key as usize) = false;
     }
 
     // static
     pub unsafe fn RegisterExternallyAllocatedKey(key: i32) {
         let _cmp = CmpLTImpl_i32_i32(key, kMaxAvailableKeys);
         rt::check!(_cmp, V8_Fatal, c"key < kMaxAvailableKeys");
-        *array_bool_16::op_index(g_active_keys.p(), key as usize) = true;
+        *__Cr_array_b7f31::<bool, 16>::op_index(g_active_keys.p(), key as usize) = true;
     }
 
     // static
@@ -113,16 +113,16 @@ impl MemoryProtectionKey {
             c"(pkey_mprotect) != nullptr"
         );
         let address = region.begin() as *mut rt::c_void;
-        let size: usize = region.size();
+        let size = region.size();
         let protection = GetProtectionFromMemoryPermission(permissions);
-        let success: bool = pkey_mprotect(address, size, protection, key) == 0;
+        let success = pkey_mprotect(address, size, protection, key) == 0;
         rt::check!(success || *__errno_location() == 12, V8_Fatal, c"success || errno == ENOMEM");
         success
     }
 
     // static
     pub unsafe fn SetPermissionsForKey(key: i32, permissions: MemoryProtectionKey_Permission) {
-        let _cmp = CmpEQImpl_i32_i32(0, pkey_set(key, permissions));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, pkey_set(key, permissions));
         rt::check!(_cmp, V8_Fatal, c"0 == pkey_set(key, permissions)");
     }
 
@@ -153,7 +153,7 @@ impl MemoryProtectionKey {
         let permission: MemoryProtectionKey_Permission =
             if needs_full_access { Self::kNoRestrictions } else { Self::kDisableWrite };
         for key in 0..kMaxAvailableKeys {
-            if *array_bool_16::op_index(g_active_keys.p(), key as usize) {
+            if *__Cr_array_b7f31::<bool, 16>::op_index(g_active_keys.p(), key as usize) {
                 Self::SetPermissionsForKey(key, permission);
             }
         }
@@ -163,15 +163,15 @@ impl MemoryProtectionKey {
         rt::local!(attr, pthread_attr_t);
         let mut stackaddr = std::ptr::null_mut::<rt::c_void>();
         let mut stacksize: usize = 0;
-        let _cmp = CmpEQImpl_i32_i32(pthread_getattr_np(pthread_self(), attr), 0);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(pthread_getattr_np(pthread_self(), attr), 0);
         rt::check!(_cmp, V8_Fatal, c"pthread_getattr_np(pthread_self(), &attr) == 0");
-        let _cmp = CmpEQImpl_i32_i32(pthread_attr_getstack(attr, &raw mut stackaddr, &raw mut stacksize), 0);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(pthread_attr_getstack(attr, &raw mut stackaddr, &raw mut stacksize), 0);
         rt::check!(_cmp, V8_Fatal, c"pthread_attr_getstack(&attr, &stackaddr, &stacksize) == 0");
-        let _cmp = CmpEQImpl_i32_i32(pthread_attr_destroy(attr), 0);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(pthread_attr_destroy(attr), 0);
         rt::check!(_cmp, V8_Fatal, c"pthread_attr_destroy(&attr) == 0");
         if !limit_address.is_null() {
             let start = stackaddr as usize;
-            let end: usize = start.wrapping_add(stacksize);
+            let end = start.wrapping_add(stacksize);
             let kPageSize = sysconf(_SC_PAGESIZE as i32) as usize;
             let limit = RoundUp_usize(limit_address as usize, kPageSize as isize);
             let _cmp = CmpGTImpl_usize_usize(limit, start);
@@ -181,7 +181,7 @@ impl MemoryProtectionKey {
             stacksize = limit.wrapping_sub(start);
         }
         let mut flags: i32 = 1 | 2;
-        let mut success: bool = pkey_mprotect(stackaddr, stacksize, flags, key) == 0;
+        let mut success = pkey_mprotect(stackaddr, stacksize, flags, key) == 0;
         if !success {
             // Retry with PROT_GROWSDOWN. This is typically required for the main
             // thread's stack.

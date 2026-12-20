@@ -29,30 +29,43 @@
 
 use crate::include::v8_container::Array;
 use crate::include::v8_context::{Context, Context_Scope, ExtensionConfiguration};
+use crate::include::v8_data::Data;
 use crate::include::v8_fast_api_calls::CFunction;
 use crate::include::v8_function::Function;
-use crate::include::v8_function_callback::{FunctionCallbackInfo_Value, ReturnValue_Value};
+use crate::include::v8_function_callback::{FunctionCallbackInfo, ReturnValue};
 use crate::include::v8_isolate::Isolate;
-use crate::include::v8_local_handle::{
-    HandleScope, Local_Array, Local_Context, Local_Data, Local_Function, Local_FunctionTemplate, Local_Object,
-    Local_ObjectTemplate, Local_Signature, Local_Value, MaybeLocal_ObjectTemplate, MaybeLocal_Value,
-};
-use crate::include::v8_maybe::{Maybe_bool, Maybe_i32};
+use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
+use crate::include::v8_maybe::Maybe;
 use crate::include::v8_microtask_queue::MicrotaskQueue;
 use crate::include::v8_object::{None_, Object, side_effect_type};
-use crate::include::v8_primitive::{Integer, Number};
+use crate::include::v8_primitive::{Integer, Number, String_};
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
-use crate::include::v8_template::{FunctionTemplate, ObjectTemplate, Template, constructor_behavior};
+use crate::include::v8_template::{FunctionTemplate, ObjectTemplate, Signature, Template, constructor_behavior};
 use crate::include::v8_value::Value;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_11d0_311d0, __Cr_unique_ptr_6a49_f6a49, __Cr_unique_ptr_c0e9_3c0e9, make_unique_T_712,
+    unique_ptr_03a5, unique_ptr_0426, unique_ptr_0a34, unique_ptr_1139, unique_ptr_13b5, unique_ptr_16a2,
+    unique_ptr_1ed1, unique_ptr_20d9, unique_ptr_254f, unique_ptr_28b8, unique_ptr_3aa7, unique_ptr_47bf,
+    unique_ptr_4cd0, unique_ptr_5708, unique_ptr_5c3a, unique_ptr_5e3f, unique_ptr_783a, unique_ptr_7eb3,
+    unique_ptr_814b, unique_ptr_88e5, unique_ptr_8fa1, unique_ptr_9038, unique_ptr_AssemblerBuffer, unique_ptr_a14e,
+    unique_ptr_a2d9, unique_ptr_a883, unique_ptr_a8aa, unique_ptr_aa57, unique_ptr_ab03, unique_ptr_af9f,
+    unique_ptr_b319, unique_ptr_b8ca, unique_ptr_bd3d, unique_ptr_c6a6, unique_ptr_ca6c, unique_ptr_cc20,
+    unique_ptr_d3ea, unique_ptr_d484, unique_ptr_d54c, unique_ptr_d7ce, unique_ptr_db91, unique_ptr_e3eb,
+    unique_ptr_e8f9, unique_ptr_ee83, unique_ptr_ef7c, unique_ptr_f778, unique_ptr_fb04,
+};
 use crate::lib::string::string;
+use crate::opaque::CodeObjectRequiredTag;
 use crate::src::api::api::ValidateCallbackInfo_Value;
-use crate::src::base::logging::{CmpEQImpl_i32_i32, CmpEQImpl_i32_usize, CmpEQImpl_usize_usize, V8_Fatal};
+use crate::src::base::logging::{
+    CmpEQImpl_i32_usize, CmpEQImpl_usize, CmpEQImpl_usize_usize, V8_Fatal, base_CmpEQImpl_T_T_424_52daf,
+    base_CmpEQImpl_T_T_424_88ed3,
+};
 use crate::src::base::numbers::double::uint64_to_double;
 use crate::src::base::platform::platform::OS;
-use crate::src::base::strong_alias::CodeObjectRequired;
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::codegen::assembler::{AssemblerBase, AssemblerOptions, ExternalAssemblerBuffer, builtin_call_jump_mode};
 use crate::src::codegen::code_desc::CodeDesc;
@@ -71,51 +84,29 @@ use crate::src::codegen::x64::register_x64::{
     ymm14, ymm15, ymm2, ymm3, ymm4, ymm5, ymm6, ymm7, ymm8, ymm9,
 };
 use crate::src::common::globals::{kDoubleSize, kSimd128Size};
-use crate::src::copies::base::logging::{CmpEQImpl_u32_u32, CmpEQImpl_u32_usize};
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_AssemblerBuffer;
+use crate::src::execution::simulator::{
+    GeneratedCode_f32_f32_f32, GeneratedCode_i32_f32_f32, GeneratedCode_i32_f32_f32_f32, GeneratedCode_i32_f64_f64_f64,
+    GeneratedCode_i32_isize, GeneratedCode_i32_isize_isize, GeneratedCode_u16_u16_ptr, GeneratedCode_u32_f64,
+    GeneratedCode_usize_usize, GeneratedCode_usize_usize_ptr_usize_ptr, internal_GeneratedCode_f6563,
+};
 use crate::src::flags::flags::FlagValues;
-use crate::src::handles::handles::DirectHandle_Code;
+use crate::src::handles::handles::DirectHandle;
 use crate::src::heap::factory::Factory_CodeBuilder;
+use crate::src::objects::code::Code;
 use crate::src::objects::code_kind::code_kind;
 use crate::src::utils::allocation::jit_permission;
 use crate::src::utils::utils::PrintF;
 use crate::test_::common::assembler_tester::{AllocateAssemblerBuffer, TestingAssemblerBuffer};
-use crate::test_::common::copies::src::execution::simulator::GeneratedCode_i32;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_0ef6_712_80ef6, __Cr_make_unique_3ab0_712_a3ab0, __Cr_make_unique_4f23_712_24f23,
-    __Cr_make_unique_8840_712_a8840, __Cr_make_unique_92d8_712_592d8, __Cr_make_unique_c9f7_712_6c9f7,
-    __Cr_unique_ptr_11d0_311d0, __Cr_unique_ptr_6a49_f6a49, make_unique_076a, make_unique_0f1d, make_unique_0f47,
-    make_unique_1113, make_unique_118a, make_unique_19cc, make_unique_1c20, make_unique_1d20, make_unique_1ea5,
-    make_unique_2948, make_unique_3679, make_unique_3e74, make_unique_40c3, make_unique_4755, make_unique_4777,
-    make_unique_48ae, make_unique_5036, make_unique_50b2, make_unique_5257, make_unique_5d12, make_unique_5dbb,
-    make_unique_6397, make_unique_64fc, make_unique_762d, make_unique_76c0, make_unique_8762, make_unique_9027,
-    make_unique_97d7, make_unique_9856, make_unique_a4d9, make_unique_a50b, make_unique_a60c, make_unique_ac4d,
-    make_unique_cae8, make_unique_da4f, make_unique_dcf2, make_unique_dd86, make_unique_ddd0, make_unique_e9e4,
-    make_unique_eb65, make_unique_eeea, make_unique_efde, make_unique_fa6a, unique_ptr_03a5, unique_ptr_0426,
-    unique_ptr_0a34, unique_ptr_1139, unique_ptr_13b5, unique_ptr_16a2, unique_ptr_1ed1, unique_ptr_20d9,
-    unique_ptr_254f, unique_ptr_28b8, unique_ptr_3aa7, unique_ptr_47bf, unique_ptr_4cd0, unique_ptr_5708,
-    unique_ptr_5c3a, unique_ptr_5e3f, unique_ptr_783a, unique_ptr_7eb3, unique_ptr_814b, unique_ptr_88e5,
-    unique_ptr_8fa1, unique_ptr_9038, unique_ptr_a14e, unique_ptr_a2d9, unique_ptr_a883, unique_ptr_a8aa,
-    unique_ptr_aa57, unique_ptr_ab03, unique_ptr_af9f, unique_ptr_b319, unique_ptr_b8ca, unique_ptr_bd3d,
-    unique_ptr_c0e9, unique_ptr_c6a6, unique_ptr_ca6c, unique_ptr_cc20, unique_ptr_d3ea, unique_ptr_d484,
-    unique_ptr_d54c, unique_ptr_d7ce, unique_ptr_db91, unique_ptr_e3eb, unique_ptr_e8f9, unique_ptr_ee83,
-    unique_ptr_ef7c, unique_ptr_f778, unique_ptr_fb04,
-};
 use crate::test_::unittests::copies::src::base::logging::{CmpEQImpl_f64_f32, CmpEQImpl_isize_usize, CmpEQImpl_u32_u16};
-use crate::test_::unittests::copies::src::execution::simulator::{
-    GeneratedCode_f32_f32_f32, GeneratedCode_i32_f32_f32, GeneratedCode_i32_f32_f32_f32, GeneratedCode_i32_f64_f64_f64,
-    GeneratedCode_i32_isize, GeneratedCode_i32_isize_isize, GeneratedCode_u16_u16_ptr, GeneratedCode_u32_f64,
-    GeneratedCode_usize_usize, GeneratedCode_usize_usize_ptr_usize_ptr,
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::internal_GetTypeId_TestWithIsolate_417_06a64;
+use crate::test_::unittests::test_utils::{
+    WithInternalIsolateMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
 };
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    internal_GetTypeId_TestWithIsolate_417_06a64, internal_SuiteApiResolver_TestWithIsolate_ac8b2,
-};
-use crate::test_::unittests::test_utils::{WithIsolateMixin_TestWithPlatform, internal_TestWithIsolate, v8_TestWithIsolate};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver_TestWithIsolate, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -126,7 +117,7 @@ pub const arg2: Register = rsi;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerX64Test_AssemblerX64ReturnOperation_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -162,7 +153,9 @@ pub static AssemblerX64Test_AssemblerX64ReturnOperation_Test_VTABLE: rt::Const<(
 impl AssemblerX64Test_AssemblerX64ReturnOperation_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const AssemblerX64Test_AssemblerX64ReturnOperation_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -197,18 +190,26 @@ impl AssemblerX64Test_AssemblerX64ReturnOperation_Test {
         Assembler::nop(masm);
         Assembler::ret_(masm, 0);
         let mut desc = CodeDesc::new();
-        Assembler::GetCode(masm, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), &raw mut desc);
+        Assembler::GetCode(
+            masm,
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+            &raw mut desc,
+        );
         TestingAssemblerBuffer::MakeExecutable(buffer.op_arrow());
         // Call the function from C++.
-        let mut f = GeneratedCode_i32_isize_isize::FromBuffer(
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+        let mut f = GeneratedCode_i32_isize_isize::internal_FromBuffer_Isolate_ptr_u8_ptr_455fc(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             {
                 let this_1 = buffer.op_arrow() as *const TestingAssemblerBuffer;
                 TestingAssemblerBuffer::start(this_1)
             },
         );
-        let result = GeneratedCode_i32_isize_isize::Call(&raw mut f, 3, 2);
-        let _cmp = CmpEQImpl_i32_i32(2, result);
+        let result = GeneratedCode_i32_isize_isize::internal_Call_isize_isize_f4acb(&raw mut f, 3, 2);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(2, result);
         rt::check!(_cmp, V8_Fatal, c"2 == result");
     }
 }
@@ -221,7 +222,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64ReturnOperation_Test_test_info_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_88e5);
-        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AssemblerX64ReturnOperation".as_ptr(),
@@ -234,7 +235,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64ReturnOperation_Test_test_info_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -243,16 +244,18 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64ReturnOperation_Test_test_info_
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 77,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 77,
             ),
             unique_ptr_88e5::release({
-                *t_4.p() = __Cr_make_unique_8840_712_a8840();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AssemblerX64Test_AssemblerX64ReturnOperation_Test>>(
+                    TestFactoryImpl::<AssemblerX64Test_AssemblerX64ReturnOperation_Test>::internal_new_cf24e(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -261,13 +264,17 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64ReturnOperation_Test_test_info_
 
 impl AssemblerX64Test_AssemblerX64ReturnOperation_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerX64Test_AssemblerX64StackOperations_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -303,7 +310,9 @@ pub static AssemblerX64Test_AssemblerX64StackOperations_Test_VTABLE: rt::Const<(
 impl AssemblerX64Test_AssemblerX64StackOperations_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const AssemblerX64Test_AssemblerX64StackOperations_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -346,18 +355,26 @@ impl AssemblerX64Test_AssemblerX64StackOperations_Test {
         Assembler::nop(masm);
         Assembler::ret_(masm, 0);
         let mut desc = CodeDesc::new();
-        Assembler::GetCode(masm, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), &raw mut desc);
+        Assembler::GetCode(
+            masm,
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+            &raw mut desc,
+        );
         TestingAssemblerBuffer::MakeExecutable(buffer.op_arrow());
         // Call the function from C++.
-        let mut f = GeneratedCode_i32_isize_isize::FromBuffer(
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+        let mut f = GeneratedCode_i32_isize_isize::internal_FromBuffer_Isolate_ptr_u8_ptr_455fc(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             {
                 let this_1 = buffer.op_arrow() as *const TestingAssemblerBuffer;
                 TestingAssemblerBuffer::start(this_1)
             },
         );
-        let result = GeneratedCode_i32_isize_isize::Call(&raw mut f, 3, 2);
-        let _cmp = CmpEQImpl_i32_i32(2, result);
+        let result = GeneratedCode_i32_isize_isize::internal_Call_isize_isize_f4acb(&raw mut f, 3, 2);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(2, result);
         rt::check!(_cmp, V8_Fatal, c"2 == result");
     }
 }
@@ -370,7 +387,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64StackOperations_Test_test_info_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_814b);
-        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AssemblerX64StackOperations".as_ptr(),
@@ -383,7 +400,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64StackOperations_Test_test_info_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -392,16 +409,18 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64StackOperations_Test_test_info_
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 95,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 95,
             ),
             unique_ptr_814b::release({
-                *t_4.p() = make_unique_e9e4();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AssemblerX64Test_AssemblerX64StackOperations_Test>>(
+                    TestFactoryImpl::<AssemblerX64Test_AssemblerX64StackOperations_Test>::internal_new_e30b5(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -410,13 +429,17 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64StackOperations_Test_test_info_
 
 impl AssemblerX64Test_AssemblerX64StackOperations_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerX64Test_AssemblerX64ArithmeticOperations_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -453,7 +476,9 @@ pub static AssemblerX64Test_AssemblerX64ArithmeticOperations_Test_VTABLE: rt::Co
 impl AssemblerX64Test_AssemblerX64ArithmeticOperations_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const AssemblerX64Test_AssemblerX64ArithmeticOperations_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -488,18 +513,26 @@ impl AssemblerX64Test_AssemblerX64ArithmeticOperations_Test {
         Assembler::addq_Register_Register(masm, rax, arg1);
         Assembler::ret_(masm, 0);
         let mut desc = CodeDesc::new();
-        Assembler::GetCode(masm, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), &raw mut desc);
+        Assembler::GetCode(
+            masm,
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+            &raw mut desc,
+        );
         TestingAssemblerBuffer::MakeExecutable(buffer.op_arrow());
         // Call the function from C++.
-        let mut f = GeneratedCode_i32_isize_isize::FromBuffer(
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+        let mut f = GeneratedCode_i32_isize_isize::internal_FromBuffer_Isolate_ptr_u8_ptr_455fc(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             {
                 let this_1 = buffer.op_arrow() as *const TestingAssemblerBuffer;
                 TestingAssemblerBuffer::start(this_1)
             },
         );
-        let result = GeneratedCode_i32_isize_isize::Call(&raw mut f, 3, 2);
-        let _cmp = CmpEQImpl_i32_i32(5, result);
+        let result = GeneratedCode_i32_isize_isize::internal_Call_isize_isize_f4acb(&raw mut f, 3, 2);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(5, result);
         rt::check!(_cmp, V8_Fatal, c"5 == result");
     }
 }
@@ -513,7 +546,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64ArithmeticOperations_Test_test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4cd0);
-        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AssemblerX64ArithmeticOperations".as_ptr(),
@@ -526,7 +559,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64ArithmeticOperations_Test_test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -535,16 +568,18 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64ArithmeticOperations_Test_test_
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 123,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 123,
             ),
             unique_ptr_4cd0::release({
-                *t_4.p() = make_unique_a50b();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AssemblerX64Test_AssemblerX64ArithmeticOperations_Test>>(
+                    TestFactoryImpl::<AssemblerX64Test_AssemblerX64ArithmeticOperations_Test>::internal_new_837bd(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -553,13 +588,17 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64ArithmeticOperations_Test_test_
 
 impl AssemblerX64Test_AssemblerX64ArithmeticOperations_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerX64Test_AssemblerX64CmpbOperation_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -595,7 +634,9 @@ pub static AssemblerX64Test_AssemblerX64CmpbOperation_Test_VTABLE: rt::Const<(
 impl AssemblerX64Test_AssemblerX64CmpbOperation_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const AssemblerX64Test_AssemblerX64CmpbOperation_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -634,21 +675,29 @@ impl AssemblerX64Test_AssemblerX64CmpbOperation_Test {
         Assembler::bind(masm, &raw mut done);
         Assembler::ret_(masm, 0);
         let mut desc = CodeDesc::new();
-        Assembler::GetCode(masm, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), &raw mut desc);
+        Assembler::GetCode(
+            masm,
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+            &raw mut desc,
+        );
         TestingAssemblerBuffer::MakeExecutable(buffer.op_arrow());
         // Call the function from C++.
-        let mut f = GeneratedCode_i32_isize_isize::FromBuffer(
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+        let mut f = GeneratedCode_i32_isize_isize::internal_FromBuffer_Isolate_ptr_u8_ptr_455fc(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             {
                 let this_1 = buffer.op_arrow() as *const TestingAssemblerBuffer;
                 TestingAssemblerBuffer::start(this_1)
             },
         );
-        let mut result = GeneratedCode_i32_isize_isize::Call(&raw mut f, 0x1002, 0x2002);
-        let _cmp = CmpEQImpl_i32_i32(1, result);
+        let mut result = GeneratedCode_i32_isize_isize::internal_Call_isize_isize_f4acb(&raw mut f, 0x1002, 0x2002);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(1, result);
         rt::check!(_cmp, V8_Fatal, c"1 == result");
-        result = GeneratedCode_i32_isize_isize::Call(&raw mut f, 0x1002, 0x2003);
-        let _cmp = CmpEQImpl_i32_i32(0, result);
+        result = GeneratedCode_i32_isize_isize::internal_Call_isize_isize_f4acb(&raw mut f, 0x1002, 0x2003);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, result);
         rt::check!(_cmp, V8_Fatal, c"0 == result");
     }
 }
@@ -661,7 +710,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64CmpbOperation_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_db91);
-        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AssemblerX64CmpbOperation".as_ptr(),
@@ -674,7 +723,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64CmpbOperation_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -683,16 +732,18 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64CmpbOperation_Test_test_info_()
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 141,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 141,
             ),
             unique_ptr_db91::release({
-                *t_4.p() = make_unique_5257();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AssemblerX64Test_AssemblerX64CmpbOperation_Test>>(
+                    TestFactoryImpl::<AssemblerX64Test_AssemblerX64CmpbOperation_Test>::internal_new_261fc(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -701,13 +752,17 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64CmpbOperation_Test_test_info_()
 
 impl AssemblerX64Test_AssemblerX64CmpbOperation_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerX64Test_AssemblerX64ImulOperation_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -743,7 +798,9 @@ pub static AssemblerX64Test_AssemblerX64ImulOperation_Test_VTABLE: rt::Const<(
 impl AssemblerX64Test_AssemblerX64ImulOperation_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const AssemblerX64Test_AssemblerX64ImulOperation_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -779,24 +836,36 @@ impl AssemblerX64Test_AssemblerX64ImulOperation_Test {
         Assembler::movq_Register_Register(masm, rax, rdx);
         Assembler::ret_(masm, 0);
         let mut desc = CodeDesc::new();
-        Assembler::GetCode(masm, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), &raw mut desc);
+        Assembler::GetCode(
+            masm,
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+            &raw mut desc,
+        );
         TestingAssemblerBuffer::MakeExecutable(buffer.op_arrow());
         // Call the function from C++.
-        let mut f = GeneratedCode_i32_isize_isize::FromBuffer(
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+        let mut f = GeneratedCode_i32_isize_isize::internal_FromBuffer_Isolate_ptr_u8_ptr_455fc(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             {
                 let this_1 = buffer.op_arrow() as *const TestingAssemblerBuffer;
                 TestingAssemblerBuffer::start(this_1)
             },
         );
-        let mut result = GeneratedCode_i32_isize_isize::Call(&raw mut f, 3, 2);
-        let _cmp = CmpEQImpl_i32_i32(0, result);
+        let mut result = GeneratedCode_i32_isize_isize::internal_Call_isize_isize_f4acb(&raw mut f, 3, 2);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, result);
         rt::check!(_cmp, V8_Fatal, c"0 == result");
-        result = GeneratedCode_i32_isize_isize::Call(&raw mut f, 0x100000000, 0x100000000);
-        let _cmp = CmpEQImpl_i32_i32(1, result);
+        result = GeneratedCode_i32_isize_isize::internal_Call_isize_isize_f4acb(&raw mut f, 0x100000000, 0x100000000);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(1, result);
         rt::check!(_cmp, V8_Fatal, c"1 == result");
-        result = GeneratedCode_i32_isize_isize::Call(&raw mut f, 0x100000000isize.wrapping_neg(), 0x100000000);
-        let _cmp = CmpEQImpl_i32_i32(-1, result);
+        result = GeneratedCode_i32_isize_isize::internal_Call_isize_isize_f4acb(
+            &raw mut f,
+            0x100000000isize.wrapping_neg(),
+            0x100000000,
+        );
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(-1, result);
         rt::check!(_cmp, V8_Fatal, c"-1 == result");
     }
 }
@@ -809,7 +878,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64ImulOperation_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_aa57);
-        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AssemblerX64ImulOperation".as_ptr(),
@@ -822,7 +891,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64ImulOperation_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -831,16 +900,18 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64ImulOperation_Test_test_info_()
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 168,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 168,
             ),
             unique_ptr_aa57::release({
-                *t_4.p() = __Cr_make_unique_c9f7_712_6c9f7();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AssemblerX64Test_AssemblerX64ImulOperation_Test>>(
+                    TestFactoryImpl::<AssemblerX64Test_AssemblerX64ImulOperation_Test>::internal_new_3f06e(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -849,13 +920,17 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64ImulOperation_Test_test_info_()
 
 impl AssemblerX64Test_AssemblerX64ImulOperation_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerX64Test_AssemblerX64testbwqOperation_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -891,7 +966,9 @@ pub static AssemblerX64Test_AssemblerX64testbwqOperation_Test_VTABLE: rt::Const<
 impl AssemblerX64Test_AssemblerX64testbwqOperation_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const AssemblerX64Test_AssemblerX64testbwqOperation_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1059,18 +1136,26 @@ impl AssemblerX64Test_AssemblerX64testbwqOperation_Test {
         Assembler::popq_Register(masm, rbx);
         Assembler::ret_(masm, 0);
         let mut desc = CodeDesc::new();
-        Assembler::GetCode(masm, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), &raw mut desc);
+        Assembler::GetCode(
+            masm,
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+            &raw mut desc,
+        );
         TestingAssemblerBuffer::MakeExecutable(buffer.op_arrow());
         // Call the function from C++.
-        let mut f = GeneratedCode_i32_isize_isize::FromBuffer(
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+        let mut f = GeneratedCode_i32_isize_isize::internal_FromBuffer_Isolate_ptr_u8_ptr_455fc(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             {
                 let this_1 = buffer.op_arrow() as *const TestingAssemblerBuffer;
                 TestingAssemblerBuffer::start(this_1)
             },
         );
-        let result = GeneratedCode_i32_isize_isize::Call(&raw mut f, 0, 0);
-        let _cmp = CmpEQImpl_i32_i32(1, result);
+        let result = GeneratedCode_i32_isize_isize::internal_Call_isize_isize_f4acb(&raw mut f, 0, 0);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(1, result);
         rt::check!(_cmp, V8_Fatal, c"1 == result");
     }
 }
@@ -1083,7 +1168,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64testbwqOperation_Test_test_info
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_11d0_311d0);
-        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AssemblerX64testbwqOperation".as_ptr(),
@@ -1096,7 +1181,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64testbwqOperation_Test_test_info
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1105,16 +1190,18 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64testbwqOperation_Test_test_info
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 192,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 192,
             ),
             __Cr_unique_ptr_11d0_311d0::release({
-                *t_4.p() = make_unique_48ae();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AssemblerX64Test_AssemblerX64testbwqOperation_Test>>(
+                    TestFactoryImpl::<AssemblerX64Test_AssemblerX64testbwqOperation_Test>::internal_new_4a200(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1123,13 +1210,17 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64testbwqOperation_Test_test_info
 
 impl AssemblerX64Test_AssemblerX64testbwqOperation_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerX64Test_AssemblerX64XchglOperations_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -1165,7 +1256,9 @@ pub static AssemblerX64Test_AssemblerX64XchglOperations_Test_VTABLE: rt::Const<(
 impl AssemblerX64Test_AssemblerX64XchglOperations_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const AssemblerX64Test_AssemblerX64XchglOperations_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1227,19 +1320,27 @@ impl AssemblerX64Test_AssemblerX64XchglOperations_Test {
         );
         Assembler::ret_(masm, 0);
         let mut desc = CodeDesc::new();
-        Assembler::GetCode(masm, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), &raw mut desc);
+        Assembler::GetCode(
+            masm,
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+            &raw mut desc,
+        );
         TestingAssemblerBuffer::MakeExecutable(buffer.op_arrow());
         // Call the function from C++.
         let mut left: usize = 0x1000_0000_2000_0000;
         let mut right: usize = 0x3000_0000_4000_0000;
-        let mut f = GeneratedCode_usize_usize_ptr_usize_ptr::FromBuffer(
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+        let mut f = GeneratedCode_usize_usize_ptr_usize_ptr::internal_FromBuffer_Isolate_ptr_u8_ptr_48740(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             {
                 let this_5 = buffer.op_arrow() as *const TestingAssemblerBuffer;
                 TestingAssemblerBuffer::start(this_5)
             },
         );
-        GeneratedCode_usize_usize_ptr_usize_ptr::Call(&raw mut f, &raw mut left, &raw mut right);
+        GeneratedCode_usize_usize_ptr_usize_ptr::Call_usize_ptr(&raw mut f, &raw mut left, &raw mut right);
         let _cmp = CmpEQImpl_i32_usize(0x0000_0000_4000_0000, left);
         rt::check!(_cmp, V8_Fatal, c"0x0000'0000'4000'0000 == left");
         let _cmp = CmpEQImpl_i32_usize(0x0000_0000_2000_0000, right);
@@ -1255,7 +1356,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64XchglOperations_Test_test_info_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1ed1);
-        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AssemblerX64XchglOperations".as_ptr(),
@@ -1268,7 +1369,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64XchglOperations_Test_test_info_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1277,16 +1378,18 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64XchglOperations_Test_test_info_
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 356,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 356,
             ),
             unique_ptr_1ed1::release({
-                *t_4.p() = make_unique_40c3();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AssemblerX64Test_AssemblerX64XchglOperations_Test>>(
+                    TestFactoryImpl::<AssemblerX64Test_AssemblerX64XchglOperations_Test>::internal_new_f41c5(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1295,13 +1398,17 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64XchglOperations_Test_test_info_
 
 impl AssemblerX64Test_AssemblerX64XchglOperations_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerX64Test_AssemblerX64OrlOperations_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -1337,7 +1444,9 @@ pub static AssemblerX64Test_AssemblerX64OrlOperations_Test_VTABLE: rt::Const<(
 impl AssemblerX64Test_AssemblerX64OrlOperations_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const AssemblerX64Test_AssemblerX64OrlOperations_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1384,19 +1493,27 @@ impl AssemblerX64Test_AssemblerX64OrlOperations_Test {
         );
         Assembler::ret_(masm, 0);
         let mut desc = CodeDesc::new();
-        Assembler::GetCode(masm, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), &raw mut desc);
+        Assembler::GetCode(
+            masm,
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+            &raw mut desc,
+        );
         TestingAssemblerBuffer::MakeExecutable(buffer.op_arrow());
         // Call the function from C++.
         let mut left: usize = 0x1000_0000_2000_0000;
         let mut right: usize = 0x3000_0000_4000_0000;
-        let mut f = GeneratedCode_usize_usize_ptr_usize_ptr::FromBuffer(
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+        let mut f = GeneratedCode_usize_usize_ptr_usize_ptr::internal_FromBuffer_Isolate_ptr_u8_ptr_48740(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             {
                 let this_3 = buffer.op_arrow() as *const TestingAssemblerBuffer;
                 TestingAssemblerBuffer::start(this_3)
             },
         );
-        GeneratedCode_usize_usize_ptr_usize_ptr::Call(&raw mut f, &raw mut left, &raw mut right);
+        GeneratedCode_usize_usize_ptr_usize_ptr::Call_usize_ptr(&raw mut f, &raw mut left, &raw mut right);
         let _cmp = CmpEQImpl_isize_usize(0x1000_0000_6000_0000, left);
         rt::check!(_cmp, V8_Fatal, c"0x1000'0000'6000'0000 == left");
     }
@@ -1410,7 +1527,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64OrlOperations_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_28b8);
-        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AssemblerX64OrlOperations".as_ptr(),
@@ -1423,7 +1540,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64OrlOperations_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1432,16 +1549,18 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64OrlOperations_Test_test_info_()
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 380,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 380,
             ),
             unique_ptr_28b8::release({
-                *t_4.p() = make_unique_9856();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AssemblerX64Test_AssemblerX64OrlOperations_Test>>(
+                    TestFactoryImpl::<AssemblerX64Test_AssemblerX64OrlOperations_Test>::internal_new_951e9(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1450,13 +1569,17 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64OrlOperations_Test_test_info_()
 
 impl AssemblerX64Test_AssemblerX64OrlOperations_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerX64Test_AssemblerX64RollOperations_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -1492,7 +1615,9 @@ pub static AssemblerX64Test_AssemblerX64RollOperations_Test_VTABLE: rt::Const<(
 impl AssemblerX64Test_AssemblerX64RollOperations_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const AssemblerX64Test_AssemblerX64RollOperations_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1527,17 +1652,27 @@ impl AssemblerX64Test_AssemblerX64RollOperations_Test {
         Assembler::roll_Register(masm, rax, Immediate::new(1));
         Assembler::ret_(masm, 0);
         let mut desc = CodeDesc::new();
-        Assembler::GetCode(masm, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), &raw mut desc);
+        Assembler::GetCode(
+            masm,
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+            &raw mut desc,
+        );
         TestingAssemblerBuffer::MakeExecutable(buffer.op_arrow());
         // Call the function from C++.
         let src: usize = 0x1000_0000_C000_0000;
-        let mut f =
-            GeneratedCode_usize_usize::FromBuffer(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), {
+        let mut f = GeneratedCode_usize_usize::internal_FromBuffer_Isolate_ptr_u8_ptr_1f94f(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+            {
                 let this_1 = buffer.op_arrow() as *const TestingAssemblerBuffer;
                 TestingAssemblerBuffer::start(this_1)
-            });
-        let result = GeneratedCode_usize_usize::Call(&raw mut f, src);
-        let _cmp = CmpEQImpl_u32_usize(0x0000_0000_8000_0001, result);
+            },
+        );
+        let result = GeneratedCode_usize_usize::internal_Call_usize_5756e(&raw mut f, src);
+        let _cmp = CmpEQImpl_usize(0x0000_0000_8000_0001, result);
         rt::check!(_cmp, V8_Fatal, c"0x0000'0000'8000'0001 == result");
     }
 }
@@ -1550,7 +1685,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64RollOperations_Test_test_info_(
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ab03);
-        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AssemblerX64RollOperations".as_ptr(),
@@ -1563,7 +1698,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64RollOperations_Test_test_info_(
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1572,16 +1707,18 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64RollOperations_Test_test_info_(
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 400,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 400,
             ),
             unique_ptr_ab03::release({
-                *t_4.p() = make_unique_19cc();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AssemblerX64Test_AssemblerX64RollOperations_Test>>(
+                    TestFactoryImpl::<AssemblerX64Test_AssemblerX64RollOperations_Test>::internal_new_9f8ee(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1590,13 +1727,17 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64RollOperations_Test_test_info_(
 
 impl AssemblerX64Test_AssemblerX64RollOperations_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerX64Test_AssemblerX64SublOperations_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -1632,7 +1773,9 @@ pub static AssemblerX64Test_AssemblerX64SublOperations_Test_VTABLE: rt::Const<(
 impl AssemblerX64Test_AssemblerX64SublOperations_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const AssemblerX64Test_AssemblerX64SublOperations_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1679,19 +1822,27 @@ impl AssemblerX64Test_AssemblerX64SublOperations_Test {
         );
         Assembler::ret_(masm, 0);
         let mut desc = CodeDesc::new();
-        Assembler::GetCode(masm, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), &raw mut desc);
+        Assembler::GetCode(
+            masm,
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+            &raw mut desc,
+        );
         TestingAssemblerBuffer::MakeExecutable(buffer.op_arrow());
         // Call the function from C++.
         let mut left: usize = 0x1000_0000_2000_0000;
         let mut right: usize = 0x3000_0000_4000_0000;
-        let mut f = GeneratedCode_usize_usize_ptr_usize_ptr::FromBuffer(
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+        let mut f = GeneratedCode_usize_usize_ptr_usize_ptr::internal_FromBuffer_Isolate_ptr_u8_ptr_48740(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             {
                 let this_3 = buffer.op_arrow() as *const TestingAssemblerBuffer;
                 TestingAssemblerBuffer::start(this_3)
             },
         );
-        GeneratedCode_usize_usize_ptr_usize_ptr::Call(&raw mut f, &raw mut left, &raw mut right);
+        GeneratedCode_usize_usize_ptr_usize_ptr::Call_usize_ptr(&raw mut f, &raw mut left, &raw mut right);
         let _cmp = CmpEQImpl_isize_usize(0x1000_0000_E000_0000, left);
         rt::check!(_cmp, V8_Fatal, c"0x1000'0000'E000'0000 == left");
     }
@@ -1705,7 +1856,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64SublOperations_Test_test_info_(
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a8aa);
-        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AssemblerX64SublOperations".as_ptr(),
@@ -1718,7 +1869,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64SublOperations_Test_test_info_(
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1727,16 +1878,18 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64SublOperations_Test_test_info_(
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 418,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 418,
             ),
             unique_ptr_a8aa::release({
-                *t_4.p() = __Cr_make_unique_4f23_712_24f23();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AssemblerX64Test_AssemblerX64SublOperations_Test>>(
+                    TestFactoryImpl::<AssemblerX64Test_AssemblerX64SublOperations_Test>::internal_new_5ff5e(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1745,13 +1898,17 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64SublOperations_Test_test_info_(
 
 impl AssemblerX64Test_AssemblerX64SublOperations_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerX64Test_AssemblerX64TestlOperations_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -1787,7 +1944,9 @@ pub static AssemblerX64Test_AssemblerX64TestlOperations_Test_VTABLE: rt::Const<(
 impl AssemblerX64Test_AssemblerX64TestlOperations_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const AssemblerX64Test_AssemblerX64TestlOperations_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1840,20 +1999,28 @@ impl AssemblerX64Test_AssemblerX64TestlOperations_Test {
         Assembler::bind(masm, &raw mut done);
         Assembler::ret_(masm, 0);
         let mut desc = CodeDesc::new();
-        Assembler::GetCode(masm, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), &raw mut desc);
+        Assembler::GetCode(
+            masm,
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+            &raw mut desc,
+        );
         TestingAssemblerBuffer::MakeExecutable(buffer.op_arrow());
         // Call the function from C++.
         let mut left: usize = 0x1000_0000_2000_0000;
         let mut right: usize = 0x3000_0000_0000_0000;
-        let mut f = GeneratedCode_usize_usize_ptr_usize_ptr::FromBuffer(
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+        let mut f = GeneratedCode_usize_usize_ptr_usize_ptr::internal_FromBuffer_Isolate_ptr_u8_ptr_48740(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             {
                 let this_3 = buffer.op_arrow() as *const TestingAssemblerBuffer;
                 TestingAssemblerBuffer::start(this_3)
             },
         );
-        let result = GeneratedCode_usize_usize_ptr_usize_ptr::Call(&raw mut f, &raw mut left, &raw mut right);
-        let _cmp = CmpEQImpl_u32_usize(1, result);
+        let result = GeneratedCode_usize_usize_ptr_usize_ptr::Call_usize_ptr(&raw mut f, &raw mut left, &raw mut right);
+        let _cmp = CmpEQImpl_usize(1, result);
         rt::check!(_cmp, V8_Fatal, c"1u == result");
     }
 }
@@ -1866,7 +2033,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64TestlOperations_Test_test_info_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d3ea);
-        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AssemblerX64TestlOperations".as_ptr(),
@@ -1879,7 +2046,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64TestlOperations_Test_test_info_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1888,16 +2055,18 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64TestlOperations_Test_test_info_
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 438,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 438,
             ),
             unique_ptr_d3ea::release({
-                *t_4.p() = make_unique_762d();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AssemblerX64Test_AssemblerX64TestlOperations_Test>>(
+                    TestFactoryImpl::<AssemblerX64Test_AssemblerX64TestlOperations_Test>::internal_new_2ed9b(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1906,13 +2075,17 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64TestlOperations_Test_test_info_
 
 impl AssemblerX64Test_AssemblerX64TestlOperations_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerX64Test_AssemblerX64TestwOperations_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -1948,7 +2121,9 @@ pub static AssemblerX64Test_AssemblerX64TestwOperations_Test_VTABLE: rt::Const<(
 impl AssemblerX64Test_AssemblerX64TestwOperations_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const AssemblerX64Test_AssemblerX64TestwOperations_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1996,16 +2171,26 @@ impl AssemblerX64Test_AssemblerX64TestwOperations_Test {
         Assembler::bind(masm, &raw mut done);
         Assembler::ret_(masm, 0);
         let mut desc = CodeDesc::new();
-        Assembler::GetCode(masm, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), &raw mut desc);
+        Assembler::GetCode(
+            masm,
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+            &raw mut desc,
+        );
         TestingAssemblerBuffer::MakeExecutable(buffer.op_arrow());
         // Call the function from C++.
         let mut operand: u16 = 0x8000;
-        let mut f =
-            GeneratedCode_u16_u16_ptr::FromBuffer(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), {
+        let mut f = GeneratedCode_u16_u16_ptr::internal_FromBuffer_Isolate_ptr_u8_ptr_2f361(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+            {
                 let this_2 = buffer.op_arrow() as *const TestingAssemblerBuffer;
                 TestingAssemblerBuffer::start(this_2)
-            });
-        let result = GeneratedCode_u16_u16_ptr::Call(&raw mut f, &raw mut operand);
+            },
+        );
+        let result = GeneratedCode_u16_u16_ptr::Call_u16_ptr(&raw mut f, &raw mut operand);
         let _cmp = CmpEQImpl_u32_u16(1, result);
         rt::check!(_cmp, V8_Fatal, c"1u == result");
     }
@@ -2019,7 +2204,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64TestwOperations_Test_test_info_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3aa7);
-        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AssemblerX64TestwOperations".as_ptr(),
@@ -2032,7 +2217,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64TestwOperations_Test_test_info_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2041,16 +2226,18 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64TestwOperations_Test_test_info_
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 463,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 463,
             ),
             unique_ptr_3aa7::release({
-                *t_4.p() = __Cr_make_unique_3ab0_712_a3ab0();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AssemblerX64Test_AssemblerX64TestwOperations_Test>>(
+                    TestFactoryImpl::<AssemblerX64Test_AssemblerX64TestwOperations_Test>::internal_new_8efd3(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2059,13 +2246,17 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64TestwOperations_Test_test_info_
 
 impl AssemblerX64Test_AssemblerX64TestwOperations_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerX64Test_AssemblerX64XorlOperations_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -2101,7 +2292,9 @@ pub static AssemblerX64Test_AssemblerX64XorlOperations_Test_VTABLE: rt::Const<(
 impl AssemblerX64Test_AssemblerX64XorlOperations_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const AssemblerX64Test_AssemblerX64XorlOperations_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2148,19 +2341,27 @@ impl AssemblerX64Test_AssemblerX64XorlOperations_Test {
         );
         Assembler::ret_(masm, 0);
         let mut desc = CodeDesc::new();
-        Assembler::GetCode(masm, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), &raw mut desc);
+        Assembler::GetCode(
+            masm,
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+            &raw mut desc,
+        );
         TestingAssemblerBuffer::MakeExecutable(buffer.op_arrow());
         // Call the function from C++.
         let mut left: usize = 0x1000_0000_2000_0000;
         let mut right: usize = 0x3000_0000_6000_0000;
-        let mut f = GeneratedCode_usize_usize_ptr_usize_ptr::FromBuffer(
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+        let mut f = GeneratedCode_usize_usize_ptr_usize_ptr::internal_FromBuffer_Isolate_ptr_u8_ptr_48740(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             {
                 let this_3 = buffer.op_arrow() as *const TestingAssemblerBuffer;
                 TestingAssemblerBuffer::start(this_3)
             },
         );
-        GeneratedCode_usize_usize_ptr_usize_ptr::Call(&raw mut f, &raw mut left, &raw mut right);
+        GeneratedCode_usize_usize_ptr_usize_ptr::Call_usize_ptr(&raw mut f, &raw mut left, &raw mut right);
         let _cmp = CmpEQImpl_isize_usize(0x1000_0000_4000_0000, left);
         rt::check!(_cmp, V8_Fatal, c"0x1000'0000'4000'0000 == left");
     }
@@ -2174,7 +2375,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64XorlOperations_Test_test_info_(
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1139);
-        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AssemblerX64XorlOperations".as_ptr(),
@@ -2187,7 +2388,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64XorlOperations_Test_test_info_(
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2196,16 +2397,18 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64XorlOperations_Test_test_info_(
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 488,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 488,
             ),
             unique_ptr_1139::release({
-                *t_4.p() = make_unique_eb65();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AssemblerX64Test_AssemblerX64XorlOperations_Test>>(
+                    TestFactoryImpl::<AssemblerX64Test_AssemblerX64XorlOperations_Test>::internal_new_ae39f(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2214,13 +2417,17 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64XorlOperations_Test_test_info_(
 
 impl AssemblerX64Test_AssemblerX64XorlOperations_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerX64Test_AssemblerX64MemoryOperands_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -2256,7 +2463,9 @@ pub static AssemblerX64Test_AssemblerX64MemoryOperands_Test_VTABLE: rt::Const<(
 impl AssemblerX64Test_AssemblerX64MemoryOperands_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const AssemblerX64Test_AssemblerX64MemoryOperands_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2305,18 +2514,26 @@ impl AssemblerX64Test_AssemblerX64MemoryOperands_Test {
         Assembler::nop(masm);
         Assembler::ret_(masm, 0);
         let mut desc = CodeDesc::new();
-        Assembler::GetCode(masm, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), &raw mut desc);
+        Assembler::GetCode(
+            masm,
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+            &raw mut desc,
+        );
         TestingAssemblerBuffer::MakeExecutable(buffer.op_arrow());
         // Call the function from C++.
-        let mut f = GeneratedCode_i32_isize_isize::FromBuffer(
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+        let mut f = GeneratedCode_i32_isize_isize::internal_FromBuffer_Isolate_ptr_u8_ptr_455fc(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             {
                 let this_2 = buffer.op_arrow() as *const TestingAssemblerBuffer;
                 TestingAssemblerBuffer::start(this_2)
             },
         );
-        let result = GeneratedCode_i32_isize_isize::Call(&raw mut f, 3, 2);
-        let _cmp = CmpEQImpl_i32_i32(3, result);
+        let result = GeneratedCode_i32_isize_isize::internal_Call_isize_isize_f4acb(&raw mut f, 3, 2);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(3, result);
         rt::check!(_cmp, V8_Fatal, c"3 == result");
     }
 }
@@ -2329,7 +2546,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64MemoryOperands_Test_test_info_(
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a2d9);
-        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AssemblerX64MemoryOperands".as_ptr(),
@@ -2342,7 +2559,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64MemoryOperands_Test_test_info_(
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2351,16 +2568,18 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64MemoryOperands_Test_test_info_(
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 508,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 508,
             ),
             unique_ptr_a2d9::release({
-                *t_4.p() = make_unique_a4d9();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AssemblerX64Test_AssemblerX64MemoryOperands_Test>>(
+                    TestFactoryImpl::<AssemblerX64Test_AssemblerX64MemoryOperands_Test>::internal_new_26ad7(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2369,13 +2588,17 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64MemoryOperands_Test_test_info_(
 
 impl AssemblerX64Test_AssemblerX64MemoryOperands_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerX64Test_AssemblerX64ControlFlow_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -2410,7 +2633,9 @@ pub static AssemblerX64Test_AssemblerX64ControlFlow_Test_VTABLE: rt::Const<(
 impl AssemblerX64Test_AssemblerX64ControlFlow_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const AssemblerX64Test_AssemblerX64ControlFlow_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2451,18 +2676,26 @@ impl AssemblerX64Test_AssemblerX64ControlFlow_Test {
         Assembler::popq_Register(masm, rbp);
         Assembler::ret_(masm, 0);
         let mut desc = CodeDesc::new();
-        Assembler::GetCode(masm, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), &raw mut desc);
+        Assembler::GetCode(
+            masm,
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+            &raw mut desc,
+        );
         TestingAssemblerBuffer::MakeExecutable(buffer.op_arrow());
         // Call the function from C++.
-        let mut f = GeneratedCode_i32_isize_isize::FromBuffer(
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+        let mut f = GeneratedCode_i32_isize_isize::internal_FromBuffer_Isolate_ptr_u8_ptr_455fc(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             {
                 let this_1 = buffer.op_arrow() as *const TestingAssemblerBuffer;
                 TestingAssemblerBuffer::start(this_1)
             },
         );
-        let result = GeneratedCode_i32_isize_isize::Call(&raw mut f, 3, 2);
-        let _cmp = CmpEQImpl_i32_i32(3, result);
+        let result = GeneratedCode_i32_isize_isize::internal_Call_isize_isize_f4acb(&raw mut f, 3, 2);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(3, result);
         rt::check!(_cmp, V8_Fatal, c"3 == result");
     }
 }
@@ -2475,7 +2708,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64ControlFlow_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_13b5);
-        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AssemblerX64ControlFlow".as_ptr(),
@@ -2488,7 +2721,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64ControlFlow_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2497,16 +2730,18 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64ControlFlow_Test_test_info_() {
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 538,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 538,
             ),
             unique_ptr_13b5::release({
-                *t_4.p() = make_unique_5d12();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AssemblerX64Test_AssemblerX64ControlFlow_Test>>(
+                    TestFactoryImpl::<AssemblerX64Test_AssemblerX64ControlFlow_Test>::internal_new_95258(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2515,13 +2750,17 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64ControlFlow_Test_test_info_() {
 
 impl AssemblerX64Test_AssemblerX64ControlFlow_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerX64Test_AssemblerX64LoopImmediates_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -2557,7 +2796,9 @@ pub static AssemblerX64Test_AssemblerX64LoopImmediates_Test_VTABLE: rt::Const<(
 impl AssemblerX64Test_AssemblerX64LoopImmediates_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const AssemblerX64Test_AssemblerX64LoopImmediates_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2618,15 +2859,27 @@ impl AssemblerX64Test_AssemblerX64LoopImmediates_Test {
         Assembler::movq_Register_Immediate(masm, rax, Immediate::new(0));
         Assembler::ret_(masm, 0);
         let mut desc = CodeDesc::new();
-        Assembler::GetCode(masm, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), &raw mut desc);
+        Assembler::GetCode(
+            masm,
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+            &raw mut desc,
+        );
         TestingAssemblerBuffer::MakeExecutable(buffer.op_arrow());
         // Call the function from C++.
-        let mut f = GeneratedCode_i32::FromBuffer(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), {
-            let this_1 = buffer.op_arrow() as *const TestingAssemblerBuffer;
-            TestingAssemblerBuffer::start(this_1)
-        });
-        let result = GeneratedCode_i32::Call(&raw mut f);
-        let _cmp = CmpEQImpl_i32_i32(1, result);
+        let mut f =
+            internal_GeneratedCode_f6563::<i32, unsafe fn() -> i32>::internal_FromBuffer_Isolate_ptr_u8_ptr_57fbe(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
+                {
+                    let this_1 = buffer.op_arrow() as *const TestingAssemblerBuffer;
+                    TestingAssemblerBuffer::start(this_1)
+                },
+            );
+        let result = internal_GeneratedCode_f6563::<i32, unsafe fn() -> i32>::internal_Call_4eda5(&raw mut f);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(1, result);
         rt::check!(_cmp, V8_Fatal, c"1 == result");
     }
 }
@@ -2639,7 +2892,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64LoopImmediates_Test_test_info_(
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_03a5);
-        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AssemblerX64LoopImmediates".as_ptr(),
@@ -2652,7 +2905,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64LoopImmediates_Test_test_info_(
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2661,16 +2914,18 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64LoopImmediates_Test_test_info_(
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 563,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 563,
             ),
             unique_ptr_03a5::release({
-                *t_4.p() = make_unique_ac4d();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AssemblerX64Test_AssemblerX64LoopImmediates_Test>>(
+                    TestFactoryImpl::<AssemblerX64Test_AssemblerX64LoopImmediates_Test>::internal_new_f63a0(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2679,13 +2934,17 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64LoopImmediates_Test_test_info_(
 
 impl AssemblerX64Test_AssemblerX64LoopImmediates_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerX64Test_OperandRegisterDependency_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -2721,7 +2980,9 @@ pub static AssemblerX64Test_OperandRegisterDependency_Test_VTABLE: rt::Const<(
 impl AssemblerX64Test_OperandRegisterDependency_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const AssemblerX64Test_OperandRegisterDependency_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3003,7 +3264,7 @@ pub unsafe fn start_AssemblerX64Test_OperandRegisterDependency_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b319);
-        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OperandRegisterDependency".as_ptr(),
@@ -3016,7 +3277,7 @@ pub unsafe fn start_AssemblerX64Test_OperandRegisterDependency_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3025,16 +3286,18 @@ pub unsafe fn start_AssemblerX64Test_OperandRegisterDependency_Test_test_info_()
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 610,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 610,
             ),
             unique_ptr_b319::release({
-                *t_4.p() = make_unique_eeea();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AssemblerX64Test_OperandRegisterDependency_Test>>(
+                    TestFactoryImpl::<AssemblerX64Test_OperandRegisterDependency_Test>::internal_new_9f7a9(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3043,13 +3306,17 @@ pub unsafe fn start_AssemblerX64Test_OperandRegisterDependency_Test_test_info_()
 
 impl AssemblerX64Test_OperandRegisterDependency_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerX64Test_AssemblerX64LabelChaining_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -3085,7 +3352,9 @@ pub static AssemblerX64Test_AssemblerX64LabelChaining_Test_VTABLE: rt::Const<(
 impl AssemblerX64Test_AssemblerX64LabelChaining_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const AssemblerX64Test_AssemblerX64LabelChaining_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3107,7 +3376,7 @@ impl AssemblerX64Test_AssemblerX64LabelChaining_Test {
                 emit_code_comments: FlagValues::code_comments.to_bool(),
                 is_wasm: false,
             },
-            unique_ptr_AssemblerBuffer::new_default_delete_AssemblerBuffer_0(),
+            unique_ptr_AssemblerBuffer::new_157(),
         );
         let _masm = rt::guard(masm);
         let mut target = Label::new();
@@ -3126,7 +3395,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64LabelChaining_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_47bf);
-        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AssemblerX64LabelChaining".as_ptr(),
@@ -3139,7 +3408,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64LabelChaining_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3148,16 +3417,18 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64LabelChaining_Test_test_info_()
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 652,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 652,
             ),
             unique_ptr_47bf::release({
-                *t_4.p() = make_unique_8762();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AssemblerX64Test_AssemblerX64LabelChaining_Test>>(
+                    TestFactoryImpl::<AssemblerX64Test_AssemblerX64LabelChaining_Test>::internal_new_26204(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3166,13 +3437,17 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64LabelChaining_Test_test_info_()
 
 impl AssemblerX64Test_AssemblerX64LabelChaining_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerX64Test_AssemblerMultiByteNop_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -3207,14 +3482,18 @@ pub static AssemblerX64Test_AssemblerMultiByteNop_Test_VTABLE: rt::Const<(
 impl AssemblerX64Test_AssemblerMultiByteNop_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const AssemblerX64Test_AssemblerMultiByteNop_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(buffer, [u8; 1024]);
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         rt::local!(masm, Assembler);
         Assembler::ctor(
             masm,
@@ -3248,8 +3527,10 @@ impl AssemblerX64Test_AssemblerMultiByteNop_Test {
         for i in 0..16i32 {
             let before = AssemblerBase::pc_offset(masm as *const AssemblerBase);
             Assembler::Nop(masm, i);
-            let _cmp =
-                CmpEQImpl_i32_i32(AssemblerBase::pc_offset(masm as *const AssemblerBase).wrapping_sub(before), i);
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(
+                AssemblerBase::pc_offset(masm as *const AssemblerBase).wrapping_sub(before),
+                i,
+            );
             rt::check!(_cmp, V8_Fatal, c"masm.pc_offset() - before == i");
         }
         let mut fail = Label::new();
@@ -3282,14 +3563,18 @@ impl AssemblerX64Test_AssemblerMultiByteNop_Test {
         Assembler::ret_(masm, 0);
         let mut desc = CodeDesc::new();
         Assembler::GetCode(masm, isolate, &raw mut desc);
-        let code: DirectHandle_Code = {
+        let code: DirectHandle<Code> = {
             rt::local!(t_1, Factory_CodeBuilder);
             Factory_CodeBuilder::ctor(t_1, isolate, &raw const desc, code_kind::FOR_TESTING);
-            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(t_1))
+            DirectHandle::<Code>::internal_new_T_674_f08ef(Factory_CodeBuilder::Build(t_1))
         };
-        let mut f = GeneratedCode_i32::FromCode(isolate, code.op_deref());
-        let res = GeneratedCode_i32::Call(&raw mut f);
-        let _cmp = CmpEQImpl_i32_i32(42, res);
+        let mut f =
+            internal_GeneratedCode_f6563::<i32, unsafe fn() -> i32>::internal_FromCode_Isolate_ptr_Tagged_Code_be08f(
+                isolate,
+                code.internal_op_deref_const_6bcd5(),
+            );
+        let res = internal_GeneratedCode_f6563::<i32, unsafe fn() -> i32>::internal_Call_4eda5(&raw mut f);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(42, res);
         rt::check!(_cmp, V8_Fatal, c"42 == res");
     }
 }
@@ -3302,7 +3587,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerMultiByteNop_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_af9f);
-        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AssemblerMultiByteNop".as_ptr(),
@@ -3315,7 +3600,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerMultiByteNop_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3324,16 +3609,18 @@ pub unsafe fn start_AssemblerX64Test_AssemblerMultiByteNop_Test_test_info_() {
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 664,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 664,
             ),
             unique_ptr_af9f::release({
-                *t_4.p() = make_unique_64fc();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AssemblerX64Test_AssemblerMultiByteNop_Test>>(
+                    TestFactoryImpl::<AssemblerX64Test_AssemblerMultiByteNop_Test>::internal_new_5d4b8(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3342,22 +3629,34 @@ pub unsafe fn start_AssemblerX64Test_AssemblerMultiByteNop_Test_test_info_() {
 
 impl AssemblerX64Test_AssemblerMultiByteNop_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
-pub unsafe fn DoSSE2(info: *const FunctionCallbackInfo_Value) {
+pub unsafe fn DoSSE2(info: *const FunctionCallbackInfo<Value>) {
     rt::check!(ValidateCallbackInfo_Value(info), V8_Fatal, c"i::ValidateCallbackInfo(info)");
-    let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
+    let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
+        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+    >(info);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let context = Isolate::GetCurrentContext(isolate);
     rt::local!(buffer, [u8; 1024]);
     rt::check!(
-        Value::IsArray(Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0))),
+        Value::IsArray(Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info, 0))),
         V8_Fatal,
         c"info[0]->IsArray()"
     );
-    let vec = Local_Array::Cast_Value(FunctionCallbackInfo_Value::op_index(info, 0));
-    let _cmp = CmpEQImpl_u32_u32(4, Array::Length(Local_Array::op_arrow(&raw const vec)));
+    let vec = Local::<Array>::v8_Cast_T_416_d5435::<Value>(FunctionCallbackInfo::<Value>::op_index::<
+        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+    >(info, 0));
+    let _cmp = base_CmpEQImpl_T_T_424_88ed3(4, Array::Length(Local::<Array>::op_arrow(&raw const vec)));
     rt::check!(_cmp, V8_Fatal, c"4u == vec->Length()");
     let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
     rt::local!(masm, Assembler);
@@ -3386,9 +3685,9 @@ pub unsafe fn DoSSE2(info: *const FunctionCallbackInfo_Value) {
         Assembler::movl_Register_Immediate(
             masm,
             rax,
-            Immediate::new(Maybe_i32::FromJust(&mut Value::Int32Value(
-                Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Object::Get(
-                    Local_Array::op_arrow(&raw const vec) as *mut Object,
+            Immediate::new(Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+                Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get(
+                    Local::<Array>::op_arrow(&raw const vec) as *mut Object,
                     context,
                     i,
                 ))),
@@ -3400,9 +3699,9 @@ pub unsafe fn DoSSE2(info: *const FunctionCallbackInfo_Value) {
         Assembler::orq_Register_Immediate(
             masm,
             rax,
-            Immediate::new(Maybe_i32::FromJust(&mut Value::Int32Value(
-                Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Object::Get(
-                    Local_Array::op_arrow(&raw const vec) as *mut Object,
+            Immediate::new(Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+                Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get(
+                    Local::<Array>::op_arrow(&raw const vec) as *mut Object,
                     context,
                     i,
                 ))),
@@ -3424,20 +3723,29 @@ pub unsafe fn DoSSE2(info: *const FunctionCallbackInfo_Value) {
     Assembler::ret_(masm, 0);
     let mut desc = CodeDesc::new();
     Assembler::GetCode(masm, i_isolate, &raw mut desc);
-    let code: DirectHandle_Code = {
+    let code: DirectHandle<Code> = {
         rt::local!(t_2, Factory_CodeBuilder);
         Factory_CodeBuilder::ctor(t_2, i_isolate, &raw const desc, code_kind::FOR_TESTING);
-        DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(t_2))
+        DirectHandle::<Code>::internal_new_T_674_f08ef(Factory_CodeBuilder::Build(t_2))
     };
-    let mut f = GeneratedCode_i32::FromCode(i_isolate, code.op_deref());
-    let res = GeneratedCode_i32::Call(&raw mut f);
-    ReturnValue_Value::Set_Integer(&mut FunctionCallbackInfo_Value::GetReturnValue(info), Integer::New(isolate, res));
+    let mut f =
+        internal_GeneratedCode_f6563::<i32, unsafe fn() -> i32>::internal_FromCode_Isolate_ptr_Tagged_Code_be08f(
+            i_isolate,
+            code.internal_op_deref_const_6bcd5(),
+        );
+    let res = internal_GeneratedCode_f6563::<i32, unsafe fn() -> i32>::internal_Call_4eda5(&raw mut f);
+    ReturnValue::<Value>::Set_T::<Integer>(
+        &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+        >(info),
+        Integer::New(isolate, res),
+    );
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerX64Test_StackAlignmentForSSE2_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -3472,26 +3780,28 @@ pub static AssemblerX64Test_StackAlignmentForSSE2_Test_VTABLE: rt::Const<(
 impl AssemblerX64Test_StackAlignmentForSSE2_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const AssemblerX64Test_StackAlignmentForSSE2_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _cmp = CmpEQImpl_i32_i32(0, OS::ActivationFrameAlignment() % 16);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, OS::ActivationFrameAlignment() % 16);
         rt::check!(_cmp, V8_Fatal, c"0 == v8::base::OS::ActivationFrameAlignment() % 16");
         let isolate = WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
-        let global_template = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
+        let global_template = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
         Template::Set_Isolate_ptr(
-            Local_ObjectTemplate::op_arrow(&raw const global_template) as *mut Template,
+            Local::<ObjectTemplate>::op_arrow(&raw const global_template) as *mut Template,
             isolate,
             c"do_sse2".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 Some(DoSSE2),
-                Local_Data::new(),
-                Local_Signature::new(),
+                Local::<Data>::new(),
+                Local::<Signature>::new(),
                 0,
                 constructor_behavior::kAllow,
                 side_effect_type::kHasSideEffect,
@@ -3505,8 +3815,8 @@ impl AssemblerX64Test_StackAlignmentForSSE2_Test {
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new_ObjectTemplate(global_template),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::v8_new_T_741_65e77(global_template),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -3515,41 +3825,50 @@ impl AssemblerX64Test_StackAlignmentForSSE2_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        v8_TestWithIsolate::TryRunJS(
-            this as *mut v8_TestWithIsolate,
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             c"function foo(vec) {  return do_sse2(vec);}".as_ptr(),
         );
-        let global_object = Context::Global(Local_Context::op_arrow(&raw const context));
-        let foo =
-            Local_Function::Cast_Value(MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-                Local_Object::op_arrow(&raw const global_object),
+        let global_object = Context::Global(Local::<Context>::op_arrow(&raw const context));
+        let foo = Local::<Function>::v8_Cast_T_416_d5435::<Value>(MaybeLocal::<Value>::ToLocalChecked(
+            &mut Object::Get_Local_Context_Local_Value(
+                Local::<Object>::op_arrow(&raw const global_object),
                 context,
-                Local_Value::new_String_(v8_TestWithIsolate::NewString(
-                    this as *mut v8_TestWithIsolate,
-                    c"foo".as_ptr(),
-                )),
-            )));
+                Local::<Value>::new_T_373::<String_>(
+                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
+                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        c"foo".as_ptr(),
+                    ),
+                ),
+            ),
+        ));
         let mut vec: [i32; 4] = [-1, 1, 1, 1];
         let v8_vec = Array::New(isolate, 4);
         for i in 0..4u32 {
-            Maybe_bool::FromJust(&mut Object::Set(
-                Local_Array::op_arrow(&raw const v8_vec) as *mut Object,
+            Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set(
+                Local::<Array>::op_arrow(&raw const v8_vec) as *mut Object,
                 context,
                 i,
-                Local_Value::new_Number(Number::New_i32(isolate, *(&raw mut vec as *mut i32).offset(i as isize))),
+                Local::<Value>::new_T_373::<Number>(Number::New_i32(
+                    isolate,
+                    *(&raw mut vec as *mut i32).offset(i as isize),
+                )),
             ));
         }
-        let mut args: [Local_Value; 1] = [Local_Value::new_Array(v8_vec)];
-        let result = MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
-            Local_Function::op_arrow(&raw const foo),
+        let mut args: [Local<Value>; 1] = [Local::<Value>::new_T_373::<Array>(v8_vec)];
+        let result = MaybeLocal::<Value>::ToLocalChecked(&mut Function::Call(
+            Local::<Function>::op_arrow(&raw const foo),
             context,
-            Local_Value::new_Object(global_object),
+            Local::<Value>::new_T_373::<Object>(global_object),
             1,
-            &raw mut args as *mut Local_Value,
+            &raw mut args as *mut Local<Value>,
         ));
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             8,
-            Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), context)),
+            Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+                Local::<Value>::op_arrow(&raw const result),
+                context,
+            )),
         );
         rt::check!(_cmp, V8_Fatal, c"8 == result->Int32Value(context).FromJust()");
     }
@@ -3563,7 +3882,7 @@ pub unsafe fn start_AssemblerX64Test_StackAlignmentForSSE2_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7eb3);
-        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StackAlignmentForSSE2".as_ptr(),
@@ -3576,7 +3895,7 @@ pub unsafe fn start_AssemblerX64Test_StackAlignmentForSSE2_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3585,16 +3904,18 @@ pub unsafe fn start_AssemblerX64Test_StackAlignmentForSSE2_Test_test_info_() {
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 783,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 783,
             ),
             unique_ptr_7eb3::release({
-                *t_4.p() = __Cr_make_unique_92d8_712_592d8();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AssemblerX64Test_StackAlignmentForSSE2_Test>>(
+                    TestFactoryImpl::<AssemblerX64Test_StackAlignmentForSSE2_Test>::internal_new_108d7(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3603,13 +3924,17 @@ pub unsafe fn start_AssemblerX64Test_StackAlignmentForSSE2_Test_test_info_() {
 
 impl AssemblerX64Test_StackAlignmentForSSE2_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerX64Test_AssemblerX64Extractps_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -3644,7 +3969,9 @@ pub static AssemblerX64Test_AssemblerX64Extractps_Test_VTABLE: rt::Const<(
 impl AssemblerX64Test_AssemblerX64Extractps_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const AssemblerX64Test_AssemblerX64Extractps_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3654,7 +3981,9 @@ impl AssemblerX64Test_AssemblerX64Extractps_Test {
             return;
         }
         rt::local!(buffer, [u8; 256]);
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         rt::local!(masm, Assembler);
         Assembler::ctor(
             masm,
@@ -3678,17 +4007,26 @@ impl AssemblerX64Test_AssemblerX64Extractps_Test {
         Assembler::ret_(masm, 0);
         let mut desc = CodeDesc::new();
         Assembler::GetCode(masm, isolate, &raw mut desc);
-        let code: DirectHandle_Code = {
+        let code: DirectHandle<Code> = {
             rt::local!(t_1, Factory_CodeBuilder);
             Factory_CodeBuilder::ctor(t_1, isolate, &raw const desc, code_kind::FOR_TESTING);
-            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(t_1))
+            DirectHandle::<Code>::internal_new_T_674_f08ef(Factory_CodeBuilder::Build(t_1))
         };
-        let mut f = GeneratedCode_u32_f64::FromCode(isolate, code.op_deref());
+        let mut f = GeneratedCode_u32_f64::internal_FromCode_Isolate_ptr_Tagged_Code_7aeca(
+            isolate,
+            code.internal_op_deref_const_6bcd5(),
+        );
         let value1: usize = 0x1234_5678_8765_4321;
-        let _cmp = CmpEQImpl_u32_u32(0x12345678, GeneratedCode_u32_f64::Call(&raw mut f, uint64_to_double(value1)));
+        let _cmp = base_CmpEQImpl_T_T_424_88ed3(
+            0x12345678,
+            GeneratedCode_u32_f64::internal_Call_f64_c68d4(&raw mut f, uint64_to_double(value1)),
+        );
         rt::check!(_cmp, V8_Fatal, c"0x12345678u == f.Call(base::uint64_to_double(value1))");
         let value2: usize = 0x8765_4321_1234_5678;
-        let _cmp = CmpEQImpl_u32_u32(0x87654321, GeneratedCode_u32_f64::Call(&raw mut f, uint64_to_double(value2)));
+        let _cmp = base_CmpEQImpl_T_T_424_88ed3(
+            0x87654321,
+            GeneratedCode_u32_f64::internal_Call_f64_c68d4(&raw mut f, uint64_to_double(value2)),
+        );
         rt::check!(_cmp, V8_Fatal, c"0x87654321u == f.Call(base::uint64_to_double(value2))");
     }
 }
@@ -3701,7 +4039,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64Extractps_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5708);
-        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AssemblerX64Extractps".as_ptr(),
@@ -3714,7 +4052,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64Extractps_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3723,16 +4061,18 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64Extractps_Test_test_info_() {
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 822,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 822,
             ),
             unique_ptr_5708::release({
-                *t_4.p() = make_unique_dcf2();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AssemblerX64Test_AssemblerX64Extractps_Test>>(
+                    TestFactoryImpl::<AssemblerX64Test_AssemblerX64Extractps_Test>::internal_new_fbe6c(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3741,13 +4081,17 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64Extractps_Test_test_info_() {
 
 impl AssemblerX64Test_AssemblerX64Extractps_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerX64Test_AssemblerX64SSE_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -3782,20 +4126,24 @@ pub static AssemblerX64Test_AssemblerX64SSE_Test_VTABLE: rt::Const<(
 impl AssemblerX64Test_AssemblerX64SSE_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const AssemblerX64Test_AssemblerX64SSE_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
         rt::local!(buffer, [u8; 256]);
         rt::local!(masm, MacroAssembler);
         MacroAssembler::ctor(
             masm,
             isolate,
-            CodeObjectRequired::new(true),
+            StrongAlias::<CodeObjectRequiredTag, bool>::base_new_T_68e01(true),
             ExternalAssemblerBuffer(buffer as *mut rt::c_void, size_of::<[u8; 256]>() as i32),
         );
         let _masm = rt::guard(masm);
@@ -3810,13 +4158,19 @@ impl AssemblerX64Test_AssemblerX64SSE_Test {
         Assembler::ret_(masm as *mut Assembler, 0);
         let mut desc = CodeDesc::new();
         Assembler::GetCode(masm as *mut Assembler, isolate, &raw mut desc);
-        let code: DirectHandle_Code = {
+        let code: DirectHandle<Code> = {
             rt::local!(t_1, Factory_CodeBuilder);
             Factory_CodeBuilder::ctor(t_1, isolate, &raw const desc, code_kind::FOR_TESTING);
-            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(t_1))
+            DirectHandle::<Code>::internal_new_T_674_f08ef(Factory_CodeBuilder::Build(t_1))
         };
-        let mut f = GeneratedCode_i32_f32_f32::FromCode(isolate, code.op_deref());
-        let _cmp = CmpEQImpl_i32_i32(2, GeneratedCode_i32_f32_f32::Call(&raw mut f, 1.0f64 as f32, 2.0f64 as f32));
+        let mut f = GeneratedCode_i32_f32_f32::internal_FromCode_Isolate_ptr_Tagged_Code_1302f(
+            isolate,
+            code.internal_op_deref_const_6bcd5(),
+        );
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            2,
+            GeneratedCode_i32_f32_f32::internal_Call_f32_f32_85934(&raw mut f, 1.0f64 as f32, 2.0f64 as f32),
+        );
         rt::check!(_cmp, V8_Fatal, c"2 == f.Call(1.0, 2.0)");
     }
 }
@@ -3829,7 +4183,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64SSE_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_20d9);
-        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AssemblerX64SSE".as_ptr(),
@@ -3842,7 +4196,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64SSE_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3851,16 +4205,20 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64SSE_Test_test_info_() {
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 852,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 852,
             ),
             unique_ptr_20d9::release({
-                *t_4.p() = make_unique_fa6a();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<AssemblerX64Test_AssemblerX64SSE_Test>>(TestFactoryImpl::<
+                        AssemblerX64Test_AssemblerX64SSE_Test,
+                    >::internal_new_ef09b(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3869,13 +4227,17 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64SSE_Test_test_info_() {
 
 impl AssemblerX64Test_AssemblerX64SSE_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerX64Test_AssemblerX64SSE3_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -3910,7 +4272,9 @@ pub static AssemblerX64Test_AssemblerX64SSE3_Test_VTABLE: rt::Const<(
 impl AssemblerX64Test_AssemblerX64SSE3_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const AssemblerX64Test_AssemblerX64SSE3_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3919,14 +4283,16 @@ impl AssemblerX64Test_AssemblerX64SSE3_Test {
         if !CpuFeatures::IsSupported(SSE3) {
             return;
         }
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
         rt::local!(buffer, [u8; 256]);
         rt::local!(masm, MacroAssembler);
         MacroAssembler::ctor(
             masm,
             isolate,
-            CodeObjectRequired::new(true),
+            StrongAlias::<CodeObjectRequiredTag, bool>::base_new_T_68e01(true),
             ExternalAssemblerBuffer(buffer as *mut rt::c_void, size_of::<[u8; 256]>() as i32),
         );
         let _masm = rt::guard(masm);
@@ -3937,13 +4303,19 @@ impl AssemblerX64Test_AssemblerX64SSE3_Test {
         Assembler::ret_(masm as *mut Assembler, 0);
         let mut desc = CodeDesc::new();
         Assembler::GetCode(masm as *mut Assembler, isolate, &raw mut desc);
-        let code: DirectHandle_Code = {
+        let code: DirectHandle<Code> = {
             rt::local!(t_1, Factory_CodeBuilder);
             Factory_CodeBuilder::ctor(t_1, isolate, &raw const desc, code_kind::FOR_TESTING);
-            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(t_1))
+            DirectHandle::<Code>::internal_new_T_674_f08ef(Factory_CodeBuilder::Build(t_1))
         };
-        let mut f = GeneratedCode_i32_f32_f32::FromCode(isolate, code.op_deref());
-        let _cmp = CmpEQImpl_i32_i32(4, GeneratedCode_i32_f32_f32::Call(&raw mut f, 1.0f64 as f32, 2.0f64 as f32));
+        let mut f = GeneratedCode_i32_f32_f32::internal_FromCode_Isolate_ptr_Tagged_Code_1302f(
+            isolate,
+            code.internal_op_deref_const_6bcd5(),
+        );
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            4,
+            GeneratedCode_i32_f32_f32::internal_Call_f32_f32_85934(&raw mut f, 1.0f64 as f32, 2.0f64 as f32),
+        );
         rt::check!(_cmp, V8_Fatal, c"4 == f.Call(1.0, 2.0)");
     }
 }
@@ -3951,58 +4323,65 @@ impl AssemblerX64Test_AssemblerX64SSE3_Test {
 pub static AssemblerX64Test_AssemblerX64SSE3_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_AssemblerX64Test_AssemblerX64SSE3_Test_test_info_() {
-    *AssemblerX64Test_AssemblerX64SSE3_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_f778);
-        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"AssemblerX64SSE3".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *AssemblerX64Test_AssemblerX64SSE3_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_f778);
+            string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"AssemblerX64SSE3".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        883,
+                    );
+                    t_2.live()
+                },
+                internal_GetTypeId_TestWithIsolate_417_06a64(),
+                SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                     883,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
-                c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                883,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
-                c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                883,
-            ),
-            unique_ptr_f778::release({
-                *t_4.p() = make_unique_5036();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
+                    883,
+                ),
+                unique_ptr_f778::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<AssemblerX64Test_AssemblerX64SSE3_Test>>(
+                        TestFactoryImpl::<AssemblerX64Test_AssemblerX64SSE3_Test>::internal_new_37720(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl AssemblerX64Test_AssemblerX64SSE3_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerX64Test_AssemblerX64FMA_sd_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -4037,7 +4416,9 @@ pub static AssemblerX64Test_AssemblerX64FMA_sd_Test_VTABLE: rt::Const<(
 impl AssemblerX64Test_AssemblerX64FMA_sd_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const AssemblerX64Test_AssemblerX64FMA_sd_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -4046,14 +4427,16 @@ impl AssemblerX64Test_AssemblerX64FMA_sd_Test {
         if !CpuFeatures::IsSupported(FMA3) {
             return;
         }
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
         rt::local!(buffer, [u8; 1024]);
         rt::local!(masm, MacroAssembler);
         MacroAssembler::ctor(
             masm,
             isolate,
-            CodeObjectRequired::new(true),
+            StrongAlias::<CodeObjectRequiredTag, bool>::base_new_T_68e01(true),
             ExternalAssemblerBuffer(buffer as *mut rt::c_void, size_of::<[u8; 1024]>() as i32),
         );
         let _masm = rt::guard(masm);
@@ -4357,15 +4740,18 @@ impl AssemblerX64Test_AssemblerX64FMA_sd_Test {
         Assembler::ret_(masm as *mut Assembler, 0);
         let mut desc = CodeDesc::new();
         Assembler::GetCode(masm as *mut Assembler, isolate, &raw mut desc);
-        let code: DirectHandle_Code = {
+        let code: DirectHandle<Code> = {
             rt::local!(t_25, Factory_CodeBuilder);
             Factory_CodeBuilder::ctor(t_25, isolate, &raw const desc, code_kind::FOR_TESTING);
-            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(t_25))
+            DirectHandle::<Code>::internal_new_T_674_f08ef(Factory_CodeBuilder::Build(t_25))
         };
-        let mut f = GeneratedCode_i32_f64_f64_f64::FromCode(isolate, code.op_deref());
-        let _cmp = CmpEQImpl_i32_i32(
+        let mut f = GeneratedCode_i32_f64_f64_f64::internal_FromCode_Isolate_ptr_Tagged_Code_8aba7(
+            isolate,
+            code.internal_op_deref_const_6bcd5(),
+        );
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             0,
-            GeneratedCode_i32_f64_f64_f64::Call(
+            GeneratedCode_i32_f64_f64_f64::Call_f64(
                 &raw mut f,
                 0.000092662107262076,
                 -2.460774966188315,
@@ -4379,58 +4765,65 @@ impl AssemblerX64Test_AssemblerX64FMA_sd_Test {
 pub static AssemblerX64Test_AssemblerX64FMA_sd_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_AssemblerX64Test_AssemblerX64FMA_sd_Test_test_info_() {
-    *AssemblerX64Test_AssemblerX64FMA_sd_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_ca6c);
-        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"AssemblerX64FMA_sd".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *AssemblerX64Test_AssemblerX64FMA_sd_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_ca6c);
+            string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"AssemblerX64FMA_sd".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        914,
+                    );
+                    t_2.live()
+                },
+                internal_GetTypeId_TestWithIsolate_417_06a64(),
+                SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                     914,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
-                c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                914,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
-                c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                914,
-            ),
-            unique_ptr_ca6c::release({
-                *t_4.p() = make_unique_3e74();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
+                    914,
+                ),
+                unique_ptr_ca6c::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<AssemblerX64Test_AssemblerX64FMA_sd_Test>>(
+                        TestFactoryImpl::<AssemblerX64Test_AssemblerX64FMA_sd_Test>::internal_new_a5eae(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl AssemblerX64Test_AssemblerX64FMA_sd_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerX64Test_AssemblerX64FMA_ss_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -4465,7 +4858,9 @@ pub static AssemblerX64Test_AssemblerX64FMA_ss_Test_VTABLE: rt::Const<(
 impl AssemblerX64Test_AssemblerX64FMA_ss_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const AssemblerX64Test_AssemblerX64FMA_ss_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -4474,14 +4869,16 @@ impl AssemblerX64Test_AssemblerX64FMA_ss_Test {
         if !CpuFeatures::IsSupported(FMA3) {
             return;
         }
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
         rt::local!(buffer, [u8; 1024]);
         rt::local!(masm, MacroAssembler);
         MacroAssembler::ctor(
             masm,
             isolate,
-            CodeObjectRequired::new(true),
+            StrongAlias::<CodeObjectRequiredTag, bool>::base_new_T_68e01(true),
             ExternalAssemblerBuffer(buffer as *mut rt::c_void, size_of::<[u8; 1024]>() as i32),
         );
         let _masm = rt::guard(masm);
@@ -4785,13 +5182,16 @@ impl AssemblerX64Test_AssemblerX64FMA_ss_Test {
         Assembler::ret_(masm as *mut Assembler, 0);
         let mut desc = CodeDesc::new();
         Assembler::GetCode(masm as *mut Assembler, isolate, &raw mut desc);
-        let code: DirectHandle_Code = {
+        let code: DirectHandle<Code> = {
             rt::local!(t_25, Factory_CodeBuilder);
             Factory_CodeBuilder::ctor(t_25, isolate, &raw const desc, code_kind::FOR_TESTING);
-            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(t_25))
+            DirectHandle::<Code>::internal_new_T_674_f08ef(Factory_CodeBuilder::Build(t_25))
         };
-        let mut f = GeneratedCode_i32_f32_f32_f32::FromCode(isolate, code.op_deref());
-        let _cmp = CmpEQImpl_i32_i32(
+        let mut f = GeneratedCode_i32_f32_f32_f32::internal_FromCode_Isolate_ptr_Tagged_Code_ba543(
+            isolate,
+            code.internal_op_deref_const_6bcd5(),
+        );
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             0,
             GeneratedCode_i32_f32_f32_f32::Call(&raw mut f, 9.26621069e-05, -2.4607749, -1.09587872),
         );
@@ -4802,58 +5202,65 @@ impl AssemblerX64Test_AssemblerX64FMA_ss_Test {
 pub static AssemblerX64Test_AssemblerX64FMA_ss_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_AssemblerX64Test_AssemblerX64FMA_ss_Test_test_info_() {
-    *AssemblerX64Test_AssemblerX64FMA_ss_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_0426);
-        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"AssemblerX64FMA_ss".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *AssemblerX64Test_AssemblerX64FMA_ss_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_0426);
+            string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"AssemblerX64FMA_ss".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        1136,
+                    );
+                    t_2.live()
+                },
+                internal_GetTypeId_TestWithIsolate_417_06a64(),
+                SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                     1136,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
-                c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                1136,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
-                c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                1136,
-            ),
-            unique_ptr_0426::release({
-                *t_4.p() = make_unique_0f1d();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
+                    1136,
+                ),
+                unique_ptr_0426::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<AssemblerX64Test_AssemblerX64FMA_ss_Test>>(
+                        TestFactoryImpl::<AssemblerX64Test_AssemblerX64FMA_ss_Test>::internal_new_6ef04(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl AssemblerX64Test_AssemblerX64FMA_ss_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerX64Test_AssemblerX64SSE_ss_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -4888,13 +5295,17 @@ pub static AssemblerX64Test_AssemblerX64SSE_ss_Test_VTABLE: rt::Const<(
 impl AssemblerX64Test_AssemblerX64SSE_ss_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const AssemblerX64Test_AssemblerX64SSE_ss_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
         rt::local!(buffer, [u8; 1024]);
         rt::local!(masm, Assembler);
@@ -4960,15 +5371,18 @@ impl AssemblerX64Test_AssemblerX64SSE_ss_Test {
         Assembler::ret_(masm, 0);
         let mut desc = CodeDesc::new();
         Assembler::GetCode(masm, isolate, &raw mut desc);
-        let code: DirectHandle_Code = {
+        let code: DirectHandle<Code> = {
             rt::local!(t_1, Factory_CodeBuilder);
             Factory_CodeBuilder::ctor(t_1, isolate, &raw const desc, code_kind::FOR_TESTING);
-            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(t_1))
+            DirectHandle::<Code>::internal_new_T_674_f08ef(Factory_CodeBuilder::Build(t_1))
         };
-        let mut f = GeneratedCode_i32_f32_f32_f32::FromCode(isolate, code.op_deref());
+        let mut f = GeneratedCode_i32_f32_f32_f32::internal_FromCode_Isolate_ptr_Tagged_Code_ba543(
+            isolate,
+            code.internal_op_deref_const_6bcd5(),
+        );
         let res = GeneratedCode_i32_f32_f32_f32::Call(&raw mut f, 1.0, 2.0, 3.0);
         PrintF(c"f(1,2,3) = %d\n".as_ptr(), rt::va!(res));
-        let _cmp = CmpEQImpl_i32_i32(6, res);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(6, res);
         rt::check!(_cmp, V8_Fatal, c"6 == res");
     }
 }
@@ -4976,58 +5390,65 @@ impl AssemblerX64Test_AssemblerX64SSE_ss_Test {
 pub static AssemblerX64Test_AssemblerX64SSE_ss_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_AssemblerX64Test_AssemblerX64SSE_ss_Test_test_info_() {
-    *AssemblerX64Test_AssemblerX64SSE_ss_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_d54c);
-        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"AssemblerX64SSE_ss".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *AssemblerX64Test_AssemblerX64SSE_ss_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_d54c);
+            string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"AssemblerX64SSE_ss".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        1356,
+                    );
+                    t_2.live()
+                },
+                internal_GetTypeId_TestWithIsolate_417_06a64(),
+                SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                     1356,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
-                c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                1356,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
-                c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                1356,
-            ),
-            unique_ptr_d54c::release({
-                *t_4.p() = make_unique_efde();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
+                    1356,
+                ),
+                unique_ptr_d54c::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<AssemblerX64Test_AssemblerX64SSE_ss_Test>>(
+                        TestFactoryImpl::<AssemblerX64Test_AssemblerX64SSE_ss_Test>::internal_new_bf44b(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl AssemblerX64Test_AssemblerX64SSE_ss_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerX64Test_AssemblerX64AVX_ss_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -5062,7 +5483,9 @@ pub static AssemblerX64Test_AssemblerX64AVX_ss_Test_VTABLE: rt::Const<(
 impl AssemblerX64Test_AssemblerX64AVX_ss_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const AssemblerX64Test_AssemblerX64AVX_ss_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -5071,7 +5494,9 @@ impl AssemblerX64Test_AssemblerX64AVX_ss_Test {
         if !CpuFeatures::IsSupported(AVX) {
             return;
         }
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
         rt::local!(buffer, [u8; 1024]);
         rt::local!(masm, Assembler);
@@ -5154,15 +5579,18 @@ impl AssemblerX64Test_AssemblerX64AVX_ss_Test {
         Assembler::ret_(masm, 0);
         let mut desc = CodeDesc::new();
         Assembler::GetCode(masm, isolate, &raw mut desc);
-        let code: DirectHandle_Code = {
+        let code: DirectHandle<Code> = {
             rt::local!(t_3, Factory_CodeBuilder);
             Factory_CodeBuilder::ctor(t_3, isolate, &raw const desc, code_kind::FOR_TESTING);
-            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(t_3))
+            DirectHandle::<Code>::internal_new_T_674_f08ef(Factory_CodeBuilder::Build(t_3))
         };
-        let mut f = GeneratedCode_i32_f32_f32_f32::FromCode(isolate, code.op_deref());
+        let mut f = GeneratedCode_i32_f32_f32_f32::internal_FromCode_Isolate_ptr_Tagged_Code_ba543(
+            isolate,
+            code.internal_op_deref_const_6bcd5(),
+        );
         let res = GeneratedCode_i32_f32_f32_f32::Call(&raw mut f, 1.0, 2.0, 3.0);
         PrintF(c"f(1,2,3) = %d\n".as_ptr(), rt::va!(res));
-        let _cmp = CmpEQImpl_i32_i32(6, res);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(6, res);
         rt::check!(_cmp, V8_Fatal, c"6 == res");
     }
 }
@@ -5170,58 +5598,65 @@ impl AssemblerX64Test_AssemblerX64AVX_ss_Test {
 pub static AssemblerX64Test_AssemblerX64AVX_ss_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_AssemblerX64Test_AssemblerX64AVX_ss_Test_test_info_() {
-    *AssemblerX64Test_AssemblerX64AVX_ss_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_ef7c);
-        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"AssemblerX64AVX_ss".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *AssemblerX64Test_AssemblerX64AVX_ss_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_ef7c);
+            string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"AssemblerX64AVX_ss".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        1431,
+                    );
+                    t_2.live()
+                },
+                internal_GetTypeId_TestWithIsolate_417_06a64(),
+                SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                     1431,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
-                c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                1431,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
-                c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                1431,
-            ),
-            unique_ptr_ef7c::release({
-                *t_4.p() = make_unique_da4f();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
+                    1431,
+                ),
+                unique_ptr_ef7c::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<AssemblerX64Test_AssemblerX64AVX_ss_Test>>(
+                        TestFactoryImpl::<AssemblerX64Test_AssemblerX64AVX_ss_Test>::internal_new_d6bdb(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl AssemblerX64Test_AssemblerX64AVX_ss_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerX64Test_AssemblerX64AVX_sd_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -5256,7 +5691,9 @@ pub static AssemblerX64Test_AssemblerX64AVX_sd_Test_VTABLE: rt::Const<(
 impl AssemblerX64Test_AssemblerX64AVX_sd_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const AssemblerX64Test_AssemblerX64AVX_sd_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -5265,7 +5702,9 @@ impl AssemblerX64Test_AssemblerX64AVX_sd_Test {
         if !CpuFeatures::IsSupported(AVX) {
             return;
         }
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
         rt::local!(buffer, [u8; 1024]);
         rt::local!(masm, Assembler);
@@ -5561,15 +6000,18 @@ impl AssemblerX64Test_AssemblerX64AVX_sd_Test {
         Assembler::ret_(masm, 0);
         let mut desc = CodeDesc::new();
         Assembler::GetCode(masm, isolate, &raw mut desc);
-        let code: DirectHandle_Code = {
+        let code: DirectHandle<Code> = {
             rt::local!(t_17, Factory_CodeBuilder);
             Factory_CodeBuilder::ctor(t_17, isolate, &raw const desc, code_kind::FOR_TESTING);
-            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(t_17))
+            DirectHandle::<Code>::internal_new_T_674_f08ef(Factory_CodeBuilder::Build(t_17))
         };
-        let mut f = GeneratedCode_i32_f64_f64_f64::FromCode(isolate, code.op_deref());
-        let res = GeneratedCode_i32_f64_f64_f64::Call(&raw mut f, 1.0, 2.0, 3.0);
+        let mut f = GeneratedCode_i32_f64_f64_f64::internal_FromCode_Isolate_ptr_Tagged_Code_8aba7(
+            isolate,
+            code.internal_op_deref_const_6bcd5(),
+        );
+        let res = GeneratedCode_i32_f64_f64_f64::Call_f64(&raw mut f, 1.0, 2.0, 3.0);
         PrintF(c"f(1,2,3) = %d\n".as_ptr(), rt::va!(res));
-        let _cmp = CmpEQImpl_i32_i32(6, res);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(6, res);
         rt::check!(_cmp, V8_Fatal, c"6 == res");
     }
 }
@@ -5577,58 +6019,65 @@ impl AssemblerX64Test_AssemblerX64AVX_sd_Test {
 pub static AssemblerX64Test_AssemblerX64AVX_sd_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_AssemblerX64Test_AssemblerX64AVX_sd_Test_test_info_() {
-    *AssemblerX64Test_AssemblerX64AVX_sd_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_cc20);
-        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"AssemblerX64AVX_sd".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *AssemblerX64Test_AssemblerX64AVX_sd_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_cc20);
+            string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"AssemblerX64AVX_sd".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        1515,
+                    );
+                    t_2.live()
+                },
+                internal_GetTypeId_TestWithIsolate_417_06a64(),
+                SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                     1515,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
-                c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                1515,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
-                c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                1515,
-            ),
-            unique_ptr_cc20::release({
-                *t_4.p() = make_unique_2948();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
+                    1515,
+                ),
+                unique_ptr_cc20::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<AssemblerX64Test_AssemblerX64AVX_sd_Test>>(
+                        TestFactoryImpl::<AssemblerX64Test_AssemblerX64AVX_sd_Test>::internal_new_b7621(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl AssemblerX64Test_AssemblerX64AVX_sd_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerX64Test_AssemblerX64BMI1_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -5663,7 +6112,9 @@ pub static AssemblerX64Test_AssemblerX64BMI1_Test_VTABLE: rt::Const<(
 impl AssemblerX64Test_AssemblerX64BMI1_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const AssemblerX64Test_AssemblerX64BMI1_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -5672,14 +6123,16 @@ impl AssemblerX64Test_AssemblerX64BMI1_Test {
         if !CpuFeatures::IsSupported(BMI1) {
             return;
         }
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
         rt::local!(buffer, [u8; 1024]);
         rt::local!(masm, MacroAssembler);
         MacroAssembler::ctor(
             masm,
             isolate,
-            CodeObjectRequired::new(true),
+            StrongAlias::<CodeObjectRequiredTag, bool>::base_new_T_68e01(true),
             ExternalAssemblerBuffer(buffer as *mut rt::c_void, size_of::<[u8; 1024]>() as i32),
         );
         let _masm = rt::guard(masm);
@@ -5872,13 +6325,20 @@ impl AssemblerX64Test_AssemblerX64BMI1_Test {
         Assembler::ret_(masm as *mut Assembler, 0);
         let mut desc = CodeDesc::new();
         Assembler::GetCode(masm as *mut Assembler, isolate, &raw mut desc);
-        let code: DirectHandle_Code = {
+        let code: DirectHandle<Code> = {
             rt::local!(t_13, Factory_CodeBuilder);
             Factory_CodeBuilder::ctor(t_13, isolate, &raw const desc, code_kind::FOR_TESTING);
-            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(t_13))
+            DirectHandle::<Code>::internal_new_T_674_f08ef(Factory_CodeBuilder::Build(t_13))
         };
-        let mut f = GeneratedCode_i32::FromCode(isolate, code.op_deref());
-        let _cmp = CmpEQImpl_i32_i32(0, GeneratedCode_i32::Call(&raw mut f));
+        let mut f =
+            internal_GeneratedCode_f6563::<i32, unsafe fn() -> i32>::internal_FromCode_Isolate_ptr_Tagged_Code_be08f(
+                isolate,
+                code.internal_op_deref_const_6bcd5(),
+            );
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            0,
+            internal_GeneratedCode_f6563::<i32, unsafe fn() -> i32>::internal_Call_4eda5(&raw mut f),
+        );
         rt::check!(_cmp, V8_Fatal, c"0 == f.Call()");
     }
 }
@@ -5886,58 +6346,65 @@ impl AssemblerX64Test_AssemblerX64BMI1_Test {
 pub static AssemblerX64Test_AssemblerX64BMI1_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_AssemblerX64Test_AssemblerX64BMI1_Test_test_info_() {
-    *AssemblerX64Test_AssemblerX64BMI1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_6a49_f6a49);
-        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"AssemblerX64BMI1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *AssemblerX64Test_AssemblerX64BMI1_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, __Cr_unique_ptr_6a49_f6a49);
+            string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"AssemblerX64BMI1".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        1753,
+                    );
+                    t_2.live()
+                },
+                internal_GetTypeId_TestWithIsolate_417_06a64(),
+                SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                     1753,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
-                c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                1753,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
-                c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                1753,
-            ),
-            __Cr_unique_ptr_6a49_f6a49::release({
-                *t_4.p() = make_unique_a60c();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
+                    1753,
+                ),
+                __Cr_unique_ptr_6a49_f6a49::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<AssemblerX64Test_AssemblerX64BMI1_Test>>(
+                        TestFactoryImpl::<AssemblerX64Test_AssemblerX64BMI1_Test>::internal_new_cb444(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl AssemblerX64Test_AssemblerX64BMI1_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerX64Test_AssemblerX64LZCNT_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -5972,7 +6439,9 @@ pub static AssemblerX64Test_AssemblerX64LZCNT_Test_VTABLE: rt::Const<(
 impl AssemblerX64Test_AssemblerX64LZCNT_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const AssemblerX64Test_AssemblerX64LZCNT_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -5981,14 +6450,16 @@ impl AssemblerX64Test_AssemblerX64LZCNT_Test {
         if !CpuFeatures::IsSupported(LZCNT) {
             return;
         }
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
         rt::local!(buffer, [u8; 256]);
         rt::local!(masm, MacroAssembler);
         MacroAssembler::ctor(
             masm,
             isolate,
-            CodeObjectRequired::new(true),
+            StrongAlias::<CodeObjectRequiredTag, bool>::base_new_T_68e01(true),
             ExternalAssemblerBuffer(buffer as *mut rt::c_void, size_of::<[u8; 256]>() as i32),
         );
         let _masm = rt::guard(masm);
@@ -6029,13 +6500,20 @@ impl AssemblerX64Test_AssemblerX64LZCNT_Test {
         Assembler::ret_(masm as *mut Assembler, 0);
         let mut desc = CodeDesc::new();
         Assembler::GetCode(masm as *mut Assembler, isolate, &raw mut desc);
-        let code: DirectHandle_Code = {
+        let code: DirectHandle<Code> = {
             rt::local!(t_3, Factory_CodeBuilder);
             Factory_CodeBuilder::ctor(t_3, isolate, &raw const desc, code_kind::FOR_TESTING);
-            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(t_3))
+            DirectHandle::<Code>::internal_new_T_674_f08ef(Factory_CodeBuilder::Build(t_3))
         };
-        let mut f = GeneratedCode_i32::FromCode(isolate, code.op_deref());
-        let _cmp = CmpEQImpl_i32_i32(0, GeneratedCode_i32::Call(&raw mut f));
+        let mut f =
+            internal_GeneratedCode_f6563::<i32, unsafe fn() -> i32>::internal_FromCode_Isolate_ptr_Tagged_Code_be08f(
+                isolate,
+                code.internal_op_deref_const_6bcd5(),
+            );
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            0,
+            internal_GeneratedCode_f6563::<i32, unsafe fn() -> i32>::internal_Call_4eda5(&raw mut f),
+        );
         rt::check!(_cmp, V8_Fatal, c"0 == f.Call()");
     }
 }
@@ -6043,58 +6521,65 @@ impl AssemblerX64Test_AssemblerX64LZCNT_Test {
 pub static AssemblerX64Test_AssemblerX64LZCNT_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_AssemblerX64Test_AssemblerX64LZCNT_Test_test_info_() {
-    *AssemblerX64Test_AssemblerX64LZCNT_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_783a);
-        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"AssemblerX64LZCNT".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *AssemblerX64Test_AssemblerX64LZCNT_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_783a);
+            string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"AssemblerX64LZCNT".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        1941,
+                    );
+                    t_2.live()
+                },
+                internal_GetTypeId_TestWithIsolate_417_06a64(),
+                SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                     1941,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
-                c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                1941,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
-                c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                1941,
-            ),
-            unique_ptr_783a::release({
-                *t_4.p() = make_unique_1d20();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
+                    1941,
+                ),
+                unique_ptr_783a::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<AssemblerX64Test_AssemblerX64LZCNT_Test>>(
+                        TestFactoryImpl::<AssemblerX64Test_AssemblerX64LZCNT_Test>::internal_new_b346a(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl AssemblerX64Test_AssemblerX64LZCNT_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerX64Test_AssemblerX64POPCNT_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -6129,7 +6614,9 @@ pub static AssemblerX64Test_AssemblerX64POPCNT_Test_VTABLE: rt::Const<(
 impl AssemblerX64Test_AssemblerX64POPCNT_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const AssemblerX64Test_AssemblerX64POPCNT_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -6138,14 +6625,16 @@ impl AssemblerX64Test_AssemblerX64POPCNT_Test {
         if !CpuFeatures::IsSupported(POPCNT) {
             return;
         }
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
         rt::local!(buffer, [u8; 256]);
         rt::local!(masm, MacroAssembler);
         MacroAssembler::ctor(
             masm,
             isolate,
-            CodeObjectRequired::new(true),
+            StrongAlias::<CodeObjectRequiredTag, bool>::base_new_T_68e01(true),
             ExternalAssemblerBuffer(buffer as *mut rt::c_void, size_of::<[u8; 256]>() as i32),
         );
         let _masm = rt::guard(masm);
@@ -6186,13 +6675,20 @@ impl AssemblerX64Test_AssemblerX64POPCNT_Test {
         Assembler::ret_(masm as *mut Assembler, 0);
         let mut desc = CodeDesc::new();
         Assembler::GetCode(masm as *mut Assembler, isolate, &raw mut desc);
-        let code: DirectHandle_Code = {
+        let code: DirectHandle<Code> = {
             rt::local!(t_3, Factory_CodeBuilder);
             Factory_CodeBuilder::ctor(t_3, isolate, &raw const desc, code_kind::FOR_TESTING);
-            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(t_3))
+            DirectHandle::<Code>::internal_new_T_674_f08ef(Factory_CodeBuilder::Build(t_3))
         };
-        let mut f = GeneratedCode_i32::FromCode(isolate, code.op_deref());
-        let _cmp = CmpEQImpl_i32_i32(0, GeneratedCode_i32::Call(&raw mut f));
+        let mut f =
+            internal_GeneratedCode_f6563::<i32, unsafe fn() -> i32>::internal_FromCode_Isolate_ptr_Tagged_Code_be08f(
+                isolate,
+                code.internal_op_deref_const_6bcd5(),
+            );
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            0,
+            internal_GeneratedCode_f6563::<i32, unsafe fn() -> i32>::internal_Call_4eda5(&raw mut f),
+        );
         rt::check!(_cmp, V8_Fatal, c"0 == f.Call()");
     }
 }
@@ -6200,58 +6696,65 @@ impl AssemblerX64Test_AssemblerX64POPCNT_Test {
 pub static AssemblerX64Test_AssemblerX64POPCNT_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_AssemblerX64Test_AssemblerX64POPCNT_Test_test_info_() {
-    *AssemblerX64Test_AssemblerX64POPCNT_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_fb04);
-        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"AssemblerX64POPCNT".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *AssemblerX64Test_AssemblerX64POPCNT_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_fb04);
+            string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"AssemblerX64POPCNT".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        1999,
+                    );
+                    t_2.live()
+                },
+                internal_GetTypeId_TestWithIsolate_417_06a64(),
+                SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                     1999,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
-                c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                1999,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
-                c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                1999,
-            ),
-            unique_ptr_fb04::release({
-                *t_4.p() = make_unique_50b2();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
+                    1999,
+                ),
+                unique_ptr_fb04::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<AssemblerX64Test_AssemblerX64POPCNT_Test>>(
+                        TestFactoryImpl::<AssemblerX64Test_AssemblerX64POPCNT_Test>::internal_new_09996(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl AssemblerX64Test_AssemblerX64POPCNT_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerX64Test_AssemblerX64BMI2_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -6286,7 +6789,9 @@ pub static AssemblerX64Test_AssemblerX64BMI2_Test_VTABLE: rt::Const<(
 impl AssemblerX64Test_AssemblerX64BMI2_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const AssemblerX64Test_AssemblerX64BMI2_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -6295,14 +6800,16 @@ impl AssemblerX64Test_AssemblerX64BMI2_Test {
         if !CpuFeatures::IsSupported(BMI2) {
             return;
         }
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
         rt::local!(buffer, [u8; 2048]);
         rt::local!(masm, MacroAssembler);
         MacroAssembler::ctor(
             masm,
             isolate,
-            CodeObjectRequired::new(true),
+            StrongAlias::<CodeObjectRequiredTag, bool>::base_new_T_68e01(true),
             ExternalAssemblerBuffer(buffer as *mut rt::c_void, size_of::<[u8; 2048]>() as i32),
         );
         let _masm = rt::guard(masm);
@@ -6610,13 +7117,20 @@ impl AssemblerX64Test_AssemblerX64BMI2_Test {
         Assembler::ret_(masm as *mut Assembler, 0);
         let mut desc = CodeDesc::new();
         Assembler::GetCode(masm as *mut Assembler, isolate, &raw mut desc);
-        let code: DirectHandle_Code = {
+        let code: DirectHandle<Code> = {
             rt::local!(t_17, Factory_CodeBuilder);
             Factory_CodeBuilder::ctor(t_17, isolate, &raw const desc, code_kind::FOR_TESTING);
-            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(t_17))
+            DirectHandle::<Code>::internal_new_T_674_f08ef(Factory_CodeBuilder::Build(t_17))
         };
-        let mut f = GeneratedCode_i32::FromCode(isolate, code.op_deref());
-        let _cmp = CmpEQImpl_i32_i32(0, GeneratedCode_i32::Call(&raw mut f));
+        let mut f =
+            internal_GeneratedCode_f6563::<i32, unsafe fn() -> i32>::internal_FromCode_Isolate_ptr_Tagged_Code_be08f(
+                isolate,
+                code.internal_op_deref_const_6bcd5(),
+            );
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            0,
+            internal_GeneratedCode_f6563::<i32, unsafe fn() -> i32>::internal_Call_4eda5(&raw mut f),
+        );
         rt::check!(_cmp, V8_Fatal, c"0 == f.Call()");
     }
 }
@@ -6624,58 +7138,65 @@ impl AssemblerX64Test_AssemblerX64BMI2_Test {
 pub static AssemblerX64Test_AssemblerX64BMI2_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_AssemblerX64Test_AssemblerX64BMI2_Test_test_info_() {
-    *AssemblerX64Test_AssemblerX64BMI2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_c0e9);
-        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"AssemblerX64BMI2".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *AssemblerX64Test_AssemblerX64BMI2_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, __Cr_unique_ptr_c0e9_3c0e9);
+            string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"AssemblerX64BMI2".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        2057,
+                    );
+                    t_2.live()
+                },
+                internal_GetTypeId_TestWithIsolate_417_06a64(),
+                SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                     2057,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
-                c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                2057,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
-                c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                2057,
-            ),
-            unique_ptr_c0e9::release({
-                *t_4.p() = make_unique_97d7();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
+                    2057,
+                ),
+                __Cr_unique_ptr_c0e9_3c0e9::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<AssemblerX64Test_AssemblerX64BMI2_Test>>(
+                        TestFactoryImpl::<AssemblerX64Test_AssemblerX64BMI2_Test>::internal_new_0d662(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl AssemblerX64Test_AssemblerX64BMI2_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerX64Test_AssemblerX64JumpTables1_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -6710,20 +7231,24 @@ pub static AssemblerX64Test_AssemblerX64JumpTables1_Test_VTABLE: rt::Const<(
 impl AssemblerX64Test_AssemblerX64JumpTables1_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const AssemblerX64Test_AssemblerX64JumpTables1_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
         rt::local!(masm, MacroAssembler);
         MacroAssembler::ctor(
             masm,
             isolate,
-            CodeObjectRequired::new(true),
-            unique_ptr_AssemblerBuffer::new_default_delete_AssemblerBuffer_0(),
+            StrongAlias::<CodeObjectRequiredTag, bool>::base_new_T_68e01(true),
+            unique_ptr_AssemblerBuffer::new_157(),
         );
         let _masm = rt::guard(masm);
         let kNumCases: i32 = 512;
@@ -6768,16 +7293,19 @@ impl AssemblerX64Test_AssemblerX64JumpTables1_Test {
         Assembler::ret_(masm as *mut Assembler, 0);
         let mut desc = CodeDesc::new();
         Assembler::GetCode(masm as *mut Assembler, isolate, &raw mut desc);
-        let code: DirectHandle_Code = {
+        let code: DirectHandle<Code> = {
             rt::local!(t_4, Factory_CodeBuilder);
             Factory_CodeBuilder::ctor(t_4, isolate, &raw const desc, code_kind::FOR_TESTING);
-            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(t_4))
+            DirectHandle::<Code>::internal_new_T_674_f08ef(Factory_CodeBuilder::Build(t_4))
         };
-        let mut f = GeneratedCode_i32_isize::FromCode(isolate, code.op_deref());
+        let mut f = GeneratedCode_i32_isize::internal_FromCode_Isolate_ptr_Tagged_Code_d62c1(
+            isolate,
+            code.internal_op_deref_const_6bcd5(),
+        );
         for i in 0..kNumCases {
-            let res = GeneratedCode_i32_isize::Call(&raw mut f, i as isize);
+            let res = GeneratedCode_i32_isize::internal_Call_isize_70ad3(&raw mut f, i as isize);
             PrintF(c"f(%d) = %d\n".as_ptr(), rt::va!(i, res));
-            let _cmp = CmpEQImpl_i32_i32(*(values as *mut i32).offset(i as isize), res);
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(*(values as *mut i32).offset(i as isize), res);
             rt::check!(_cmp, V8_Fatal, c"values[i] == res");
         }
     }
@@ -6791,7 +7319,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64JumpTables1_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e8f9);
-        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AssemblerX64JumpTables1".as_ptr(),
@@ -6804,7 +7332,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64JumpTables1_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6813,16 +7341,18 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64JumpTables1_Test_test_info_() {
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 2318,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 2318,
             ),
             unique_ptr_e8f9::release({
-                *t_4.p() = make_unique_9027();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AssemblerX64Test_AssemblerX64JumpTables1_Test>>(
+                    TestFactoryImpl::<AssemblerX64Test_AssemblerX64JumpTables1_Test>::internal_new_31c06(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6831,13 +7361,17 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64JumpTables1_Test_test_info_() {
 
 impl AssemblerX64Test_AssemblerX64JumpTables1_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerX64Test_AssemblerX64JumpTables2_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -6872,20 +7406,24 @@ pub static AssemblerX64Test_AssemblerX64JumpTables2_Test_VTABLE: rt::Const<(
 impl AssemblerX64Test_AssemblerX64JumpTables2_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const AssemblerX64Test_AssemblerX64JumpTables2_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
         rt::local!(masm, MacroAssembler);
         MacroAssembler::ctor(
             masm,
             isolate,
-            CodeObjectRequired::new(true),
-            unique_ptr_AssemblerBuffer::new_default_delete_AssemblerBuffer_0(),
+            StrongAlias::<CodeObjectRequiredTag, bool>::base_new_T_68e01(true),
+            unique_ptr_AssemblerBuffer::new_157(),
         );
         let _masm = rt::guard(masm);
         let kNumCases: i32 = 512;
@@ -6930,16 +7468,19 @@ impl AssemblerX64Test_AssemblerX64JumpTables2_Test {
         }
         let mut desc = CodeDesc::new();
         Assembler::GetCode(masm as *mut Assembler, isolate, &raw mut desc);
-        let code: DirectHandle_Code = {
+        let code: DirectHandle<Code> = {
             rt::local!(t_4, Factory_CodeBuilder);
             Factory_CodeBuilder::ctor(t_4, isolate, &raw const desc, code_kind::FOR_TESTING);
-            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(t_4))
+            DirectHandle::<Code>::internal_new_T_674_f08ef(Factory_CodeBuilder::Build(t_4))
         };
-        let mut f = GeneratedCode_i32_isize::FromCode(isolate, code.op_deref());
+        let mut f = GeneratedCode_i32_isize::internal_FromCode_Isolate_ptr_Tagged_Code_d62c1(
+            isolate,
+            code.internal_op_deref_const_6bcd5(),
+        );
         for i in 0..kNumCases {
-            let res = GeneratedCode_i32_isize::Call(&raw mut f, i as isize);
+            let res = GeneratedCode_i32_isize::internal_Call_isize_70ad3(&raw mut f, i as isize);
             PrintF(c"f(%d) = %d\n".as_ptr(), rt::va!(i, res));
-            let _cmp = CmpEQImpl_i32_i32(*(values as *mut i32).offset(i as isize), res);
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(*(values as *mut i32).offset(i as isize), res);
             rt::check!(_cmp, V8_Fatal, c"values[i] == res");
         }
     }
@@ -6953,7 +7494,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64JumpTables2_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d484);
-        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AssemblerX64JumpTables2".as_ptr(),
@@ -6966,7 +7507,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64JumpTables2_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6975,16 +7516,18 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64JumpTables2_Test_test_info_() {
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 2364,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 2364,
             ),
             unique_ptr_d484::release({
-                *t_4.p() = make_unique_dd86();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AssemblerX64Test_AssemblerX64JumpTables2_Test>>(
+                    TestFactoryImpl::<AssemblerX64Test_AssemblerX64JumpTables2_Test>::internal_new_c1752(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6993,13 +7536,17 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64JumpTables2_Test_test_info_() {
 
 impl AssemblerX64Test_AssemblerX64JumpTables2_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerX64Test_AssemblerX64PslldWithXmm15_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -7035,7 +7582,9 @@ pub static AssemblerX64Test_AssemblerX64PslldWithXmm15_Test_VTABLE: rt::Const<(
 impl AssemblerX64Test_AssemblerX64PslldWithXmm15_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const AssemblerX64Test_AssemblerX64PslldWithXmm15_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -7071,14 +7620,24 @@ impl AssemblerX64Test_AssemblerX64PslldWithXmm15_Test {
         Assembler::movq_Register_XMMRegister(masm, rax, xmm15);
         Assembler::ret_(masm, 0);
         let mut desc = CodeDesc::new();
-        Assembler::GetCode(masm, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), &raw mut desc);
+        Assembler::GetCode(
+            masm,
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+            &raw mut desc,
+        );
         TestingAssemblerBuffer::MakeExecutable(buffer.op_arrow());
-        let mut f =
-            GeneratedCode_usize_usize::FromBuffer(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), {
+        let mut f = GeneratedCode_usize_usize::internal_FromBuffer_Isolate_ptr_u8_ptr_1f94f(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+            {
                 let this_1 = buffer.op_arrow() as *const TestingAssemblerBuffer;
                 TestingAssemblerBuffer::start(this_1)
-            });
-        let result = GeneratedCode_usize_usize::Call(&raw mut f, 0x1122334455667788);
+            },
+        );
+        let result = GeneratedCode_usize_usize::internal_Call_usize_5756e(&raw mut f, 0x1122334455667788);
         let _cmp = CmpEQImpl_usize_usize(0x22446688AACCEF10, result);
         rt::check!(_cmp, V8_Fatal, c"uint64_t{0x22446688AACCEF10} == result");
     }
@@ -7092,7 +7651,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64PslldWithXmm15_Test_test_info_(
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_16a2);
-        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AssemblerX64PslldWithXmm15".as_ptr(),
@@ -7105,7 +7664,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64PslldWithXmm15_Test_test_info_(
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7114,16 +7673,18 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64PslldWithXmm15_Test_test_info_(
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 2411,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 2411,
             ),
             unique_ptr_16a2::release({
-                *t_4.p() = make_unique_1ea5();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AssemblerX64Test_AssemblerX64PslldWithXmm15_Test>>(
+                    TestFactoryImpl::<AssemblerX64Test_AssemblerX64PslldWithXmm15_Test>::internal_new_272c4(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7132,13 +7693,17 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64PslldWithXmm15_Test_test_info_(
 
 impl AssemblerX64Test_AssemblerX64PslldWithXmm15_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerX64Test_AssemblerX64vmovups_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -7173,7 +7738,9 @@ pub static AssemblerX64Test_AssemblerX64vmovups_Test_VTABLE: rt::Const<(
 impl AssemblerX64Test_AssemblerX64vmovups_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const AssemblerX64Test_AssemblerX64vmovups_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -7182,14 +7749,16 @@ impl AssemblerX64Test_AssemblerX64vmovups_Test {
         if !CpuFeatures::IsSupported(AVX) {
             return;
         }
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
         rt::local!(buffer, [u8; 256]);
         rt::local!(masm, MacroAssembler);
         MacroAssembler::ctor(
             masm,
             isolate,
-            CodeObjectRequired::new(true),
+            StrongAlias::<CodeObjectRequiredTag, bool>::base_new_T_68e01(true),
             ExternalAssemblerBuffer(buffer as *mut rt::c_void, size_of::<[u8; 256]>() as i32),
         );
         let _masm = rt::guard(masm);
@@ -7214,13 +7783,19 @@ impl AssemblerX64Test_AssemblerX64vmovups_Test {
         Assembler::ret_(masm as *mut Assembler, 0);
         let mut desc = CodeDesc::new();
         Assembler::GetCode(masm as *mut Assembler, isolate, &raw mut desc);
-        let code: DirectHandle_Code = {
+        let code: DirectHandle<Code> = {
             rt::local!(t_3, Factory_CodeBuilder);
             Factory_CodeBuilder::ctor(t_3, isolate, &raw const desc, code_kind::FOR_TESTING);
-            DirectHandle_Code::new_Code(Factory_CodeBuilder::Build(t_3))
+            DirectHandle::<Code>::internal_new_T_674_f08ef(Factory_CodeBuilder::Build(t_3))
         };
-        let mut f = GeneratedCode_f32_f32_f32::FromCode(isolate, code.op_deref());
-        let _cmp = CmpEQImpl_f64_f32(-1.5, GeneratedCode_f32_f32_f32::Call(&raw mut f, 1.5f64 as f32, -1.5f64 as f32));
+        let mut f = GeneratedCode_f32_f32_f32::internal_FromCode_Isolate_ptr_Tagged_Code_a8015(
+            isolate,
+            code.internal_op_deref_const_6bcd5(),
+        );
+        let _cmp = CmpEQImpl_f64_f32(
+            -1.5,
+            GeneratedCode_f32_f32_f32::internal_Call_f32_f32_91499(&raw mut f, 1.5f64 as f32, -1.5f64 as f32),
+        );
         rt::check!(_cmp, V8_Fatal, c"-1.5 == f.Call(1.5, -1.5)");
     }
 }
@@ -7228,58 +7803,65 @@ impl AssemblerX64Test_AssemblerX64vmovups_Test {
 pub static AssemblerX64Test_AssemblerX64vmovups_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_AssemblerX64Test_AssemblerX64vmovups_Test_test_info_() {
-    *AssemblerX64Test_AssemblerX64vmovups_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_d7ce);
-        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"AssemblerX64vmovups".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *AssemblerX64Test_AssemblerX64vmovups_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_d7ce);
+            string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"AssemblerX64vmovups".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        2429,
+                    );
+                    t_2.live()
+                },
+                internal_GetTypeId_TestWithIsolate_417_06a64(),
+                SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                     2429,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
-                c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                2429,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
-                c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                2429,
-            ),
-            unique_ptr_d7ce::release({
-                *t_4.p() = make_unique_ddd0();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
+                    2429,
+                ),
+                unique_ptr_d7ce::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<AssemblerX64Test_AssemblerX64vmovups_Test>>(
+                        TestFactoryImpl::<AssemblerX64Test_AssemblerX64vmovups_Test>::internal_new_db6a9(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl AssemblerX64Test_AssemblerX64vmovups_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerX64Test_AssemblerX64Regmove256bit_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -7315,7 +7897,9 @@ pub static AssemblerX64Test_AssemblerX64Regmove256bit_Test_VTABLE: rt::Const<(
 impl AssemblerX64Test_AssemblerX64Regmove256bit_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const AssemblerX64Test_AssemblerX64Regmove256bit_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -7330,7 +7914,9 @@ impl AssemblerX64Test_AssemblerX64Regmove256bit_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         rt::local!(masm, Assembler);
         Assembler::ctor(
             masm,
@@ -7414,7 +8000,7 @@ impl AssemblerX64Test_AssemblerX64Regmove256bit_Test {
             0x8b, 0x10, 0x27, 0, 0, 0xc5, 0xff, 0x12, 0xda, 0xc5, 0xff, 0x12, 0xa4, 0x8b, 0x10, 0x27, 0, 0, 0xc5, 0xfe,
             0x16, 0xca,
         ];
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             0,
             rt::memcmp(
                 &raw mut expected as *const rt::c_void,
@@ -7434,7 +8020,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64Regmove256bit_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c6a6);
-        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AssemblerX64Regmove256bit".as_ptr(),
@@ -7447,7 +8033,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64Regmove256bit_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7456,16 +8042,18 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64Regmove256bit_Test_test_info_()
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 2463,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 2463,
             ),
             unique_ptr_c6a6::release({
-                *t_4.p() = make_unique_76c0();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AssemblerX64Test_AssemblerX64Regmove256bit_Test>>(
+                    TestFactoryImpl::<AssemblerX64Test_AssemblerX64Regmove256bit_Test>::internal_new_f6d54(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7474,13 +8062,17 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64Regmove256bit_Test_test_info_()
 
 impl AssemblerX64Test_AssemblerX64Regmove256bit_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerX64Test_AssemblerX64AVX2Op256bit_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -7516,7 +8108,9 @@ pub static AssemblerX64Test_AssemblerX64AVX2Op256bit_Test_VTABLE: rt::Const<(
 impl AssemblerX64Test_AssemblerX64AVX2Op256bit_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const AssemblerX64Test_AssemblerX64AVX2Op256bit_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -7531,7 +8125,9 @@ impl AssemblerX64Test_AssemblerX64AVX2Op256bit_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         rt::local!(masm, Assembler);
         Assembler::ctor(
             masm,
@@ -7656,7 +8252,7 @@ impl AssemblerX64Test_AssemblerX64AVX2Op256bit_Test {
             0x10, 0x27, 0, 0, 0xc4, 0x62, 0x7d, 0x31, 0xf6, 0xc4, 0xe2, 0x7d, 0x33, 0xbc, 0x8b, 0x10, 0x27, 0, 0, 0xc4,
             0x62, 0x7d, 0x35, 0xc6,
         ];
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             0,
             rt::memcmp(
                 &raw mut expected as *const rt::c_void,
@@ -7676,7 +8272,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64AVX2Op256bit_Test_test_info_() 
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ee83);
-        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AssemblerX64AVX2Op256bit".as_ptr(),
@@ -7689,7 +8285,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64AVX2Op256bit_Test_test_info_() 
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7698,16 +8294,18 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64AVX2Op256bit_Test_test_info_() 
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 2534,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 2534,
             ),
             unique_ptr_ee83::release({
-                *t_4.p() = make_unique_5dbb();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AssemblerX64Test_AssemblerX64AVX2Op256bit_Test>>(
+                    TestFactoryImpl::<AssemblerX64Test_AssemblerX64AVX2Op256bit_Test>::internal_new_9c44a(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7716,13 +8314,17 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64AVX2Op256bit_Test_test_info_() 
 
 impl AssemblerX64Test_AssemblerX64AVX2Op256bit_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerX64Test_AssemblerX64FloatingPoint256bit_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -7759,7 +8361,9 @@ pub static AssemblerX64Test_AssemblerX64FloatingPoint256bit_Test_VTABLE: rt::Con
 impl AssemblerX64Test_AssemblerX64FloatingPoint256bit_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const AssemblerX64Test_AssemblerX64FloatingPoint256bit_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -7774,7 +8378,9 @@ impl AssemblerX64Test_AssemblerX64FloatingPoint256bit_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         rt::local!(masm, Assembler);
         Assembler::ctor(
             masm,
@@ -7864,7 +8470,7 @@ impl AssemblerX64Test_AssemblerX64FloatingPoint256bit_Test {
             0x27, 0, 0, 0xC5, 0xFE, 0x5B, 0xDA, 0xC5, 0xFE, 0x5B, 0x9C, 0x8B, 0x10, 0x27, 0, 0, 0xc4, 0xe3, 0x6d, 6,
             0xcb, 2,
         ];
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             0,
             rt::memcmp(
                 &raw mut expected as *const rt::c_void,
@@ -7885,7 +8491,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64FloatingPoint256bit_Test_test_i
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5e3f);
-        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AssemblerX64FloatingPoint256bit".as_ptr(),
@@ -7898,7 +8504,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64FloatingPoint256bit_Test_test_i
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7907,16 +8513,16 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64FloatingPoint256bit_Test_test_i
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 2628,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 2628,
             ),
             unique_ptr_5e3f::release({
-                *t_4.p() = make_unique_0f47();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AssemblerX64Test_AssemblerX64FloatingPoint256bit_Test>>(TestFactoryImpl::<AssemblerX64Test_AssemblerX64FloatingPoint256bit_Test>::internal_new_9a0590c72cd865aa());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7925,13 +8531,17 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64FloatingPoint256bit_Test_test_i
 
 impl AssemblerX64Test_AssemblerX64FloatingPoint256bit_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerX64Test_AssemblerX64Integer256bit_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -7967,7 +8577,9 @@ pub static AssemblerX64Test_AssemblerX64Integer256bit_Test_VTABLE: rt::Const<(
 impl AssemblerX64Test_AssemblerX64Integer256bit_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const AssemblerX64Test_AssemblerX64Integer256bit_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -7982,7 +8594,9 @@ impl AssemblerX64Test_AssemblerX64Integer256bit_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         rt::local!(masm, Assembler);
         Assembler::ctor(
             masm,
@@ -8065,7 +8679,7 @@ impl AssemblerX64Test_AssemblerX64Integer256bit_Test {
             0x84, 0x8B, 0x10, 0x27, 0, 0, 0xC4, 0xE2, 0x5D, 0x3C, 0xDF, 0xC4, 0xE2, 0x55, 0x40, 0xF3, 0xC4, 0xE2, 0x6D,
             0x37, 0xD8, 0xC4, 0x63, 0xFD, 0, 0x84, 0x8B, 0x10, 0x27, 0, 0, 0x1E, 0xC4, 0xE3, 0xFD, 0, 0xEB, 0xD8,
         ];
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             0,
             rt::memcmp(
                 &raw mut expected as *const rt::c_void,
@@ -8085,7 +8699,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64Integer256bit_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9038);
-        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AssemblerX64Integer256bit".as_ptr(),
@@ -8098,7 +8712,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64Integer256bit_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -8107,16 +8721,18 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64Integer256bit_Test_test_info_()
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 2725,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 2725,
             ),
             unique_ptr_9038::release({
-                *t_4.p() = make_unique_1c20();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AssemblerX64Test_AssemblerX64Integer256bit_Test>>(
+                    TestFactoryImpl::<AssemblerX64Test_AssemblerX64Integer256bit_Test>::internal_new_d6fae(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -8125,13 +8741,17 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64Integer256bit_Test_test_info_()
 
 impl AssemblerX64Test_AssemblerX64Integer256bit_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerX64Test_AssemblerX64CmpOperations256bit_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -8168,7 +8788,9 @@ pub static AssemblerX64Test_AssemblerX64CmpOperations256bit_Test_VTABLE: rt::Con
 impl AssemblerX64Test_AssemblerX64CmpOperations256bit_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const AssemblerX64Test_AssemblerX64CmpOperations256bit_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -8183,7 +8805,9 @@ impl AssemblerX64Test_AssemblerX64CmpOperations256bit_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         rt::local!(masm, Assembler);
         Assembler::ctor(
             masm,
@@ -8241,7 +8865,7 @@ impl AssemblerX64Test_AssemblerX64CmpOperations256bit_Test {
             0xC2, 0x94, 0x9C, 0x10, 0x27, 0, 0, 5, 0xC4, 1, 0x24, 0xC2, 0x8C, 0xCA, 0x10, 0x27, 0, 0, 6, 0xC4, 0x41,
             0x65, 0xC2, 0xEC, 0x0D, 0xc4, 0xe2, 0x7d, 0x17, 0xf9, 0xc4, 0x62, 0x7d, 0x17, 0x94, 0x8b, 0x10, 0x27, 0, 0,
         ];
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             0,
             rt::memcmp(&raw mut expected as *const rt::c_void, desc.buffer as *const rt::c_void, size_of::<[u8; 81]>()),
         );
@@ -8258,7 +8882,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64CmpOperations256bit_Test_test_i
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_254f);
-        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AssemblerX64CmpOperations256bit".as_ptr(),
@@ -8271,7 +8895,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64CmpOperations256bit_Test_test_i
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -8280,16 +8904,18 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64CmpOperations256bit_Test_test_i
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 2841,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 2841,
             ),
             unique_ptr_254f::release({
-                *t_4.p() = make_unique_cae8();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AssemblerX64Test_AssemblerX64CmpOperations256bit_Test>>(
+                    TestFactoryImpl::<AssemblerX64Test_AssemblerX64CmpOperations256bit_Test>::internal_new_d441b(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -8298,13 +8924,17 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64CmpOperations256bit_Test_test_i
 
 impl AssemblerX64Test_AssemblerX64CmpOperations256bit_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerX64Test_AssemblerX64FMA256bit_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -8339,7 +8969,9 @@ pub static AssemblerX64Test_AssemblerX64FMA256bit_Test_VTABLE: rt::Const<(
 impl AssemblerX64Test_AssemblerX64FMA256bit_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const AssemblerX64Test_AssemblerX64FMA256bit_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -8354,7 +8986,9 @@ impl AssemblerX64Test_AssemblerX64FMA256bit_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         rt::local!(masm, Assembler);
         Assembler::ctor(
             masm,
@@ -8460,7 +9094,7 @@ impl AssemblerX64Test_AssemblerX64FMA256bit_Test {
             0x9C, 0x8C, 0x91, 0x10, 0x27, 0, 0, 0xC4, 0x82, 0xD5, 0xAC, 0x9C, 0xD8, 0x10, 0x27, 0, 0, 0xC4, 0x82, 0xE5,
             0xBC, 0x8C, 0x9C, 0x10, 0x27, 0, 0,
         ];
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             0,
             rt::memcmp(
                 &raw mut expected as *const rt::c_void,
@@ -8480,7 +9114,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64FMA256bit_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a14e);
-        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AssemblerX64FMA256bit".as_ptr(),
@@ -8493,7 +9127,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64FMA256bit_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -8502,16 +9136,18 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64FMA256bit_Test_test_info_() {
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 2893,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 2893,
             ),
             unique_ptr_a14e::release({
-                *t_4.p() = make_unique_6397();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AssemblerX64Test_AssemblerX64FMA256bit_Test>>(
+                    TestFactoryImpl::<AssemblerX64Test_AssemblerX64FMA256bit_Test>::internal_new_8d58f(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -8520,13 +9156,17 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64FMA256bit_Test_test_info_() {
 
 impl AssemblerX64Test_AssemblerX64FMA256bit_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerX64Test_AssemblerX64ShiftImm128bit_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -8562,7 +9202,9 @@ pub static AssemblerX64Test_AssemblerX64ShiftImm128bit_Test_VTABLE: rt::Const<(
 impl AssemblerX64Test_AssemblerX64ShiftImm128bit_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const AssemblerX64Test_AssemblerX64ShiftImm128bit_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -8577,7 +9219,9 @@ impl AssemblerX64Test_AssemblerX64ShiftImm128bit_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         rt::local!(masm, Assembler);
         Assembler::ctor(
             masm,
@@ -8612,7 +9256,7 @@ impl AssemblerX64Test_AssemblerX64ShiftImm128bit_Test {
             0xE0, 4, 0xC5, 0xC9, 0x72, 0xE7, 4, 0xC5, 0xF1, 0x71, 0xF4, 4, 0xC5, 0xE1, 0x72, 0xF2, 4, 0xC4, 0xC1, 0x49,
             0x73, 0xF1, 4,
         ];
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             0,
             rt::memcmp(&raw mut expected as *const rt::c_void, desc.buffer as *const rt::c_void, size_of::<[u8; 42]>()),
         );
@@ -8628,7 +9272,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64ShiftImm128bit_Test_test_info_(
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bd3d);
-        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AssemblerX64ShiftImm128bit".as_ptr(),
@@ -8641,7 +9285,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64ShiftImm128bit_Test_test_info_(
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -8650,16 +9294,18 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64ShiftImm128bit_Test_test_info_(
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 2990,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 2990,
             ),
             unique_ptr_bd3d::release({
-                *t_4.p() = make_unique_3679();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AssemblerX64Test_AssemblerX64ShiftImm128bit_Test>>(
+                    TestFactoryImpl::<AssemblerX64Test_AssemblerX64ShiftImm128bit_Test>::internal_new_16667(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -8668,13 +9314,17 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64ShiftImm128bit_Test_test_info_(
 
 impl AssemblerX64Test_AssemblerX64ShiftImm128bit_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerX64Test_AssemblerX64ShiftImm256bit_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -8710,7 +9360,9 @@ pub static AssemblerX64Test_AssemblerX64ShiftImm256bit_Test_VTABLE: rt::Const<(
 impl AssemblerX64Test_AssemblerX64ShiftImm256bit_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const AssemblerX64Test_AssemblerX64ShiftImm256bit_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -8725,7 +9377,9 @@ impl AssemblerX64Test_AssemblerX64ShiftImm256bit_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         rt::local!(masm, Assembler);
         Assembler::ctor(
             masm,
@@ -8760,7 +9414,7 @@ impl AssemblerX64Test_AssemblerX64ShiftImm256bit_Test {
             0xE0, 4, 0xC5, 0xCD, 0x72, 0xE7, 4, 0xC5, 0xF5, 0x71, 0xF4, 4, 0xC5, 0xE5, 0x72, 0xF2, 4, 0xC4, 0xC1, 0x4D,
             0x73, 0xF1, 4,
         ];
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             0,
             rt::memcmp(&raw mut expected as *const rt::c_void, desc.buffer as *const rt::c_void, size_of::<[u8; 42]>()),
         );
@@ -8776,7 +9430,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64ShiftImm256bit_Test_test_info_(
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5c3a);
-        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AssemblerX64ShiftImm256bit".as_ptr(),
@@ -8789,7 +9443,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64ShiftImm256bit_Test_test_info_(
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -8798,16 +9452,18 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64ShiftImm256bit_Test_test_info_(
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 3035,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 3035,
             ),
             unique_ptr_5c3a::release({
-                *t_4.p() = make_unique_4777();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AssemblerX64Test_AssemblerX64ShiftImm256bit_Test>>(
+                    TestFactoryImpl::<AssemblerX64Test_AssemblerX64ShiftImm256bit_Test>::internal_new_788ac(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -8816,13 +9472,17 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64ShiftImm256bit_Test_test_info_(
 
 impl AssemblerX64Test_AssemblerX64ShiftImm256bit_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerX64Test_AssemblerX64BinOp256bit_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -8857,7 +9517,9 @@ pub static AssemblerX64Test_AssemblerX64BinOp256bit_Test_VTABLE: rt::Const<(
 impl AssemblerX64Test_AssemblerX64BinOp256bit_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const AssemblerX64Test_AssemblerX64BinOp256bit_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -8873,7 +9535,9 @@ impl AssemblerX64Test_AssemblerX64BinOp256bit_Test {
                 jit_permission::kMapAsJittable,
             );
             let _buffer = rt::guard(&raw mut buffer);
-            let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+            let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            );
             rt::local!(masm, Assembler);
             Assembler::ctor(
                 masm,
@@ -8907,7 +9571,7 @@ impl AssemblerX64Test_AssemblerX64BinOp256bit_Test {
                 0xc5, 0xf4, 0x58, 0xc2, 0xc5, 0xdd, 0x58, 0xdd, 0xc5, 0xf4, 0x5c, 0xc2, 0xc5, 0xdd, 0x5c, 0xdd, 0xc5,
                 0xf4, 0x59, 0xc2, 0xc5, 0xdd, 0x59, 0xdd, 0xc5, 0xf4, 0x5e, 0xc2, 0xc5, 0xdd, 0x5e, 0xdd,
             ];
-            let _cmp = CmpEQImpl_i32_i32(
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(
                 0,
                 rt::memcmp(
                     &raw mut expected as *const rt::c_void,
@@ -8927,7 +9591,9 @@ impl AssemblerX64Test_AssemblerX64BinOp256bit_Test {
                 jit_permission::kMapAsJittable,
             );
             let _buffer_2 = rt::guard(&raw mut buffer);
-            let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+            let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            );
             rt::local!(masm, Assembler);
             Assembler::ctor(
                 masm,
@@ -8964,7 +9630,7 @@ impl AssemblerX64Test_AssemblerX64BinOp256bit_Test {
                 0xd4, 0xfa, 0xc4, 0xc1, 0x45, 0xf8, 0xf0, 0xc4, 0x41, 0x2d, 0xf9, 0xcb, 0xc4, 0x41, 0x15, 0xfa, 0xe6,
                 0xc5, 0x75, 0xfb, 0xfa, 0xc4, 0xc1, 0x45, 0xd5, 0xf0, 0xc4, 0x62, 0x75, 0x40, 0xfa,
             ];
-            let _cmp = CmpEQImpl_i32_i32(
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(
                 0,
                 rt::memcmp(
                     &raw mut expected as *const rt::c_void,
@@ -8985,7 +9651,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64BinOp256bit_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e3eb);
-        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AssemblerX64BinOp256bit".as_ptr(),
@@ -8998,7 +9664,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64BinOp256bit_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -9007,16 +9673,18 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64BinOp256bit_Test_test_info_() {
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 3080,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 3080,
             ),
             unique_ptr_e3eb::release({
-                *t_4.p() = make_unique_076a();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AssemblerX64Test_AssemblerX64BinOp256bit_Test>>(
+                    TestFactoryImpl::<AssemblerX64Test_AssemblerX64BinOp256bit_Test>::internal_new_72e34(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -9025,13 +9693,17 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64BinOp256bit_Test_test_info_() {
 
 impl AssemblerX64Test_AssemblerX64BinOp256bit_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerX64Test_F16C_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -9065,7 +9737,9 @@ pub static AssemblerX64Test_F16C_Test_VTABLE: rt::Const<(rt::VTable<AssemblerX64
 impl AssemblerX64Test_F16C_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) = &raw const AssemblerX64Test_F16C_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
@@ -9079,7 +9753,9 @@ impl AssemblerX64Test_F16C_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         rt::local!(masm, Assembler);
         Assembler::ctor(
             masm,
@@ -9109,7 +9785,7 @@ impl AssemblerX64Test_F16C_Test {
             0xc4, 0xe2, 0x7d, 0x13, 0xc1, 0xc4, 0xe2, 0x79, 0x13, 0xd3, 0xc4, 0xe3, 0x7d, 0x1d, 0xec, 0, 0xc4, 0xe3,
             0x79, 0x1d, 0xfe, 0,
         ];
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             0,
             rt::memcmp(&raw mut expected as *const rt::c_void, desc.buffer as *const rt::c_void, size_of::<[u8; 22]>()),
         );
@@ -9125,7 +9801,7 @@ pub unsafe fn start_AssemblerX64Test_F16C_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b8ca);
-        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"F16C".as_ptr(),
@@ -9138,7 +9814,7 @@ pub unsafe fn start_AssemblerX64Test_F16C_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -9147,16 +9823,19 @@ pub unsafe fn start_AssemblerX64Test_F16C_Test_test_info_() {
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 3191,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 3191,
             ),
             unique_ptr_b8ca::release({
-                *t_4.p() = make_unique_118a();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AssemblerX64Test_F16C_Test>>(TestFactoryImpl::<
+                    AssemblerX64Test_F16C_Test,
+                >::internal_new_01bb1(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -9165,13 +9844,17 @@ pub unsafe fn start_AssemblerX64Test_F16C_Test_test_info_() {
 
 impl AssemblerX64Test_F16C_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerX64Test_AssemblerX64AVXVNNI_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -9206,7 +9889,9 @@ pub static AssemblerX64Test_AssemblerX64AVXVNNI_Test_VTABLE: rt::Const<(
 impl AssemblerX64Test_AssemblerX64AVXVNNI_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const AssemblerX64Test_AssemblerX64AVXVNNI_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -9221,7 +9906,9 @@ impl AssemblerX64Test_AssemblerX64AVXVNNI_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         rt::local!(masm, Assembler);
         Assembler::ctor(
             masm,
@@ -9246,7 +9933,7 @@ impl AssemblerX64Test_AssemblerX64AVXVNNI_Test {
         let mut desc = CodeDesc::new();
         Assembler::GetCode(masm, isolate, &raw mut desc);
         let mut expected: [u8; 10] = [0xc4, 0xe2, 0x69, 0x50, 0xcb, 0xc4, 0x42, 0x25, 0x50, 0xc1];
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             0,
             rt::memcmp(&raw mut expected as *const rt::c_void, desc.buffer as *const rt::c_void, size_of::<[u8; 10]>()),
         );
@@ -9257,58 +9944,65 @@ impl AssemblerX64Test_AssemblerX64AVXVNNI_Test {
 pub static AssemblerX64Test_AssemblerX64AVXVNNI_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_AssemblerX64Test_AssemblerX64AVXVNNI_Test_test_info_() {
-    *AssemblerX64Test_AssemblerX64AVXVNNI_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_0a34);
-        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"AssemblerX64AVXVNNI".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *AssemblerX64Test_AssemblerX64AVXVNNI_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_0a34);
+            string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"AssemblerX64AVXVNNI".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        3218,
+                    );
+                    t_2.live()
+                },
+                internal_GetTypeId_TestWithIsolate_417_06a64(),
+                SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                     3218,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
-                c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                3218,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
-                c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                3218,
-            ),
-            unique_ptr_0a34::release({
-                *t_4.p() = make_unique_4755();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
+                    3218,
+                ),
+                unique_ptr_0a34::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<AssemblerX64Test_AssemblerX64AVXVNNI_Test>>(
+                        TestFactoryImpl::<AssemblerX64Test_AssemblerX64AVXVNNI_Test>::internal_new_b0af3(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl AssemblerX64Test_AssemblerX64AVXVNNI_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerX64Test_AssemblerX64AVXVNNIINT8_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -9343,7 +10037,9 @@ pub static AssemblerX64Test_AssemblerX64AVXVNNIINT8_Test_VTABLE: rt::Const<(
 impl AssemblerX64Test_AssemblerX64AVXVNNIINT8_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const AssemblerX64Test_AssemblerX64AVXVNNIINT8_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -9358,7 +10054,9 @@ impl AssemblerX64Test_AssemblerX64AVXVNNIINT8_Test {
             jit_permission::kMapAsJittable,
         );
         let _buffer = rt::guard(&raw mut buffer);
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         rt::local!(masm, Assembler);
         Assembler::ctor(
             masm,
@@ -9383,7 +10081,7 @@ impl AssemblerX64Test_AssemblerX64AVXVNNIINT8_Test {
         let mut desc = CodeDesc::new();
         Assembler::GetCode(masm, isolate, &raw mut desc);
         let mut expected: [u8; 10] = [0xc4, 0x42, 0x13, 0x50, 0xe6, 0xc4, 0x42, 0x17, 0x50, 0xe6];
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             0,
             rt::memcmp(&raw mut expected as *const rt::c_void, desc.buffer as *const rt::c_void, size_of::<[u8; 10]>()),
         );
@@ -9399,7 +10097,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64AVXVNNIINT8_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a883);
-        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AssemblerX64AVXVNNIINT8".as_ptr(),
@@ -9412,7 +10110,7 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64AVXVNNIINT8_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -9421,16 +10119,18 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64AVXVNNIINT8_Test_test_info_() {
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 3245,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 3245,
             ),
             unique_ptr_a883::release({
-                *t_4.p() = make_unique_1113();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AssemblerX64Test_AssemblerX64AVXVNNIINT8_Test>>(
+                    TestFactoryImpl::<AssemblerX64Test_AssemblerX64AVXVNNIINT8_Test>::internal_new_57e75(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -9439,13 +10139,17 @@ pub unsafe fn start_AssemblerX64Test_AssemblerX64AVXVNNIINT8_Test_test_info_() {
 
 impl AssemblerX64Test_AssemblerX64AVXVNNIINT8_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssemblerX64Test_CpuFeatures_ProbeImpl_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -9480,7 +10184,9 @@ pub static AssemblerX64Test_CpuFeatures_ProbeImpl_Test_VTABLE: rt::Const<(
 impl AssemblerX64Test_CpuFeatures_ProbeImpl_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const AssemblerX64Test_CpuFeatures_ProbeImpl_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -9577,7 +10283,7 @@ pub unsafe fn start_AssemblerX64Test_CpuFeatures_ProbeImpl_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8fa1);
-        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AssemblerX64Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CpuFeatures_ProbeImpl".as_ptr(),
@@ -9590,7 +10296,7 @@ pub unsafe fn start_AssemblerX64Test_CpuFeatures_ProbeImpl_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -9599,16 +10305,18 @@ pub unsafe fn start_AssemblerX64Test_CpuFeatures_ProbeImpl_Test_test_info_() {
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 3929,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/assembler/assembler-x64-unittest.cc".as_ptr(),
                 3929,
             ),
             unique_ptr_8fa1::release({
-                *t_4.p() = __Cr_make_unique_0ef6_712_80ef6();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AssemblerX64Test_CpuFeatures_ProbeImpl_Test>>(
+                    TestFactoryImpl::<AssemblerX64Test_CpuFeatures_ProbeImpl_Test>::internal_new_59d0f(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -9617,5 +10325,9 @@ pub unsafe fn start_AssemblerX64Test_CpuFeatures_ProbeImpl_Test_test_info_() {
 
 impl AssemblerX64Test_CpuFeatures_ProbeImpl_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }

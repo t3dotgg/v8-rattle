@@ -23,7 +23,6 @@
 // From third_party/abseil-cpp/absl/base/internal/hardening.h
 
 use crate::lib::third_party::abseil_cpp::absl::base::macros::HardeningAbort;
-use crate::src::regexp::regexp_flags::Flag;
 
 #[inline]
 pub unsafe fn HardeningAssertGT_usize_usize(val1: usize, val2: usize) {
@@ -33,29 +32,8 @@ pub unsafe fn HardeningAssertGT_usize_usize(val1: usize, val2: usize) {
 }
 
 #[inline]
-pub unsafe fn HardeningAssertGE_const_u8_ptr_const_u8_ptr(val1: *const u8, val2: *const u8) {
-    if val1 < val2 {
-        HardeningAbort();
-    }
-}
-
-#[inline]
 pub unsafe fn HardeningAssertGE_usize_usize(val1: usize, val2: usize) {
     if val1 < val2 {
-        HardeningAbort();
-    }
-}
-
-#[inline]
-pub unsafe fn HardeningAssertLE_const_u8_ptr_const_u8_ptr(val1: *const u8, val2: *const u8) {
-    if val1 > val2 {
-        HardeningAbort();
-    }
-}
-
-#[inline]
-pub unsafe fn HardeningAssertLE_const_Flag_ptr_const_Flag_ptr(val1: *const Flag, val2: *const Flag) {
-    if val1 > val2 {
         HardeningAbort();
     }
 }

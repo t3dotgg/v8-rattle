@@ -37,17 +37,20 @@
 //
 // From third_party/abseil-cpp/absl/container/node_hash_map.h
 
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::allocator_traits::allocator_traits;
+use crate::lib::__utility::pair::pair_61bd;
 use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
-use crate::lib::tuple::tuple;
-use crate::src::torque::copies::lib::__memory::allocator::allocator_e390;
-use crate::src::torque::copies::lib::__memory::allocator_traits::allocator_traits_d7e2;
-use crate::src::torque::copies::lib::__utility::pair::pair_61bd;
-use crate::src::torque::copies::lib::set::set_const_Item_ptr;
-use crate::src::torque::copies::lib::tuple::tuple_pair_usize_Symbol_ptr_ref;
+use crate::lib::set::set_const_Item_ptr;
+use crate::lib::tuple::{__Cr_tuple_ae173, tuple_pair_usize_Symbol_ptr_ref};
+use crate::src::base::hashing::hash_pair_usize_Symbol_ptr;
 use crate::src::torque::copies::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    DecomposePair_2599, DecomposePair_bc10, EqualElement_9964, HashElement_hash_pair_usize_Symbol_ptr_0_8,
+    DecomposePair_2599, DecomposePair_bc10,
 };
-use crate::src::torque::copies::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map_b601;
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
+    EqualElement_9964, HashElement_hash_pair_usize_Symbol_ptr_0_8,
+};
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::container_internal_raw_hash_map_e1163;
 
 // -----------------------------------------------------------------------------
 // absl::node_hash_map
@@ -115,7 +118,7 @@ use crate::src::torque::copies::third_party::abseil_cpp::absl::container::intern
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct node_hash_map_3b20 {
-    pub base: raw_hash_map_b601,
+    pub base: container_internal_raw_hash_map_e1163<NodeHashMapPolicy_5927, hash_pair_usize_Symbol_ptr>,
 }
 
 impl rt::Destroy for node_hash_map_3b20 {
@@ -125,7 +128,9 @@ impl rt::Destroy for node_hash_map_3b20 {
 
 impl node_hash_map_3b20 {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { raw_hash_map_b601::dtor(this as *mut raw_hash_map_b601); }
+    pub unsafe fn dtor(this: *mut Self) {
+        container_internal_raw_hash_map_e1163::<NodeHashMapPolicy_5927, hash_pair_usize_Symbol_ptr>::container_internal_dtor_31a7a(this as *mut container_internal_raw_hash_map_e1163<NodeHashMapPolicy_5927, hash_pair_usize_Symbol_ptr>);
+    }
 
     // Constructors and Assignment Operators
     //
@@ -180,7 +185,9 @@ impl node_hash_map_3b20 {
     //   std::vector<std::pair<int, std::string>> v = {{1, "a"}, {2, "b"}};
     //   absl::node_hash_map<int, std::string> map8(std::from_range, v);
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: raw_hash_map_b601::new() } }
+    pub unsafe fn new() -> Self {
+        Self { base: container_internal_raw_hash_map_e1163::<NodeHashMapPolicy_5927, hash_pair_usize_Symbol_ptr>::container_internal_new_2edac() }
+    }
 }
 
 #[repr(C)]
@@ -192,22 +199,23 @@ pub struct NodeHashMapPolicy_5927 {
 impl NodeHashMapPolicy_5927 {
     #[inline]
     pub unsafe fn new_element_32a3(
-        alloc_: *mut allocator_e390,
+        alloc_: *mut allocator<pair_61bd>,
         args: piecewise_construct_t,
         args_3: tuple_pair_usize_Symbol_ptr_ref,
-        args_4: tuple,
+        args_4: __Cr_tuple_ae173,
     ) -> *mut pair_61bd {
         let mut pair_alloc = *alloc_;
-        let res = allocator_traits_d7e2::allocate(&raw mut pair_alloc, 1);
-        allocator_traits_d7e2::construct_55c0(pair_alloc, res, args, args_3, args_4);
+        let res: *mut pair_61bd =
+            allocator_traits::<allocator<pair_61bd>>::__Cr_allocate_T_usize_3aed9(&raw mut pair_alloc, 1);
+        allocator_traits::<allocator<pair_61bd>>::construct_55c0(pair_alloc, res, args, args_3, args_4);
         res
     }
 
     #[inline]
-    pub unsafe fn delete_element_e3e2(alloc_: *mut allocator_e390, pair: *mut pair_61bd) {
+    pub unsafe fn delete_element_e3e2(alloc_: *mut allocator<pair_61bd>, pair: *mut pair_61bd) {
         let mut pair_alloc = *alloc_;
-        allocator_traits_d7e2::destroy_162c(pair_alloc, pair);
-        allocator_traits_d7e2::deallocate(&raw mut pair_alloc, pair, 1);
+        allocator_traits::<allocator<pair_61bd>>::destroy_162c(pair_alloc, pair);
+        allocator_traits::<allocator<pair_61bd>>::__Cr_deallocate_T_T_usize_80f13(&raw mut pair_alloc, pair, 1);
     }
 
     #[inline]

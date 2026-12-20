@@ -4,7 +4,7 @@
 //
 // From src/interpreter/bytecode-register-allocator.h
 
-use crate::src::base::logging::{CmpEQImpl_i32_i32, V8_Fatal};
+use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::interpreter::bytecode_register::{Register, RegisterList};
 use crate::src::interpreter::bytecode_register_optimizer::BytecodeRegisterOptimizer;
 
@@ -117,7 +117,7 @@ impl BytecodeRegisterAllocator {
     pub unsafe fn GrowRegisterList(this: *mut Self, reg_list: *mut RegisterList) -> Register {
         let reg = Self::NewRegister(this);
         RegisterList::IncrementRegisterCount(reg_list);
-        let _cmp = CmpEQImpl_i32_i32(reg.index(), (*reg_list).last_register().index());
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(reg.index(), (*reg_list).last_register().index());
         rt::check!(_cmp, V8_Fatal, c"reg.index() == reg_list->last_register().index()");
         reg
     }
@@ -125,7 +125,7 @@ impl BytecodeRegisterAllocator {
     // Release all registers above |register_index|.
     #[inline]
     pub unsafe fn ReleaseRegisters(this: *mut Self, register_index: i32) {
-        let count: i32 = (*this).next_register_index_.wrapping_sub(register_index);
+        let count = (*this).next_register_index_.wrapping_sub(register_index);
         (*this).next_register_index_ = register_index;
         if !(*this).observer_.is_null() {
             BytecodeRegisterOptimizer::RegisterListFreeEvent(

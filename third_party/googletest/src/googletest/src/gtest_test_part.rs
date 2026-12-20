@@ -29,12 +29,15 @@
 //
 // From third_party/googletest/src/googletest/src/gtest-test-part.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream};
+use crate::copies::lib::__ostream::basic_ostream::{
+    op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream,
+};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::vector_TestPartResult;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::src::copies::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
-use crate::test_::common::copies::lib::__vector::vector::vector_TestPartResult;
+use crate::lib::string_view::basic_string_view;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::{
     HasNewFatalFailureHelper, HasNewFatalFailureHelper_VTABLE, TestPartResult, TestPartResultArray,
     TestPartResultReporterInterface, TestPartResultReporterInterface_vtable,
@@ -47,12 +50,12 @@ use crate::third_party::googletest::src::googletest::src::gtest_port::FormatFile
 impl TestPartResult {
     // Gets the summary of the failure message by omitting the stack trace
     // in it.
-    pub unsafe fn ExtractSummary(ret: *mut string, message: string_view) {
-        let stack_trace: usize = message.__Cr_find_i8_ptr_usize_const_47807(kStackTraceMarker.p() as *const i8, 0);
+    pub unsafe fn ExtractSummary(ret: *mut string, message: basic_string_view<i8, char_traits_i8>) {
+        let stack_trace = message.__Cr_find_i8_ptr_usize_const_47807(kStackTraceMarker.p() as *const i8, 0);
         string::ctor_string_view_0(
             ret,
             message.__Cr_substr_usize_usize_const_620df(0, stack_trace),
-            rt::zeroed!(allocator_i8),
+            rt::zeroed!(allocator<i8>),
         );
     }
 }
@@ -87,7 +90,7 @@ pub unsafe fn op_shl(os: *mut ostream, result: *const TestPartResult) -> *mut os
 impl TestPartResultArray {
     // Appends a TestPartResult to the array.
     pub unsafe fn Append(this: *mut Self, result: *const TestPartResult) {
-        vector_TestPartResult::push_back(&raw mut (*this).array_, result);
+        vector_TestPartResult::push_back_TestPartResult_ref(&raw mut (*this).array_, result);
     }
 
     // Returns the TestPartResult at the given index (0-based).
@@ -96,7 +99,7 @@ impl TestPartResultArray {
             rt::printf(c"\nInvalid index (%d) into TestPartResultArray.\n".as_ptr(), rt::va!(index));
             Abort();
         }
-        vector_TestPartResult::op_index(&raw const (*this).array_, index as usize)
+        vector_TestPartResult::op_index_const(&raw const (*this).array_, index as usize)
     }
 
     // Returns the number of TestPartResult objects in the array.

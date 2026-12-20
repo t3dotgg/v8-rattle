@@ -4,6 +4,8 @@
 //
 // From src/ast/ast-source-ranges.h
 
+use crate::lib::__tree::{__tree_iterator_914e, __tree_node_3bdf};
+use crate::lib::map::{__Cr_op_eq_T_T_414b9, __map_iterator, map_ZoneObject_ptr_ba08};
 use crate::src::ast::ast::{
     BinaryOperation, Block, CaseClause, Conditional, ConditionalChain, Expression, FunctionLiteral, IfStatement,
     IterationStatement, JumpStatement, NaryOperation, Suspend, SwitchStatement, Throw, TryCatchStatement,
@@ -11,9 +13,8 @@ use crate::src::ast::ast::{
 };
 use crate::src::base::logging::V8_Fatal;
 use crate::src::common::globals::kNoSourcePosition;
-use crate::src::copies::lib::map::{__map_iterator_2743, map_ZoneObject_ptr_ba08, op_eq___map_iterator_2743_ref};
 use crate::src::zone::zone::{Zone, ZoneObject};
-use crate::src::zone::zone_containers::{ZoneMap_ZoneObject_ptr_f517, ZoneVector_SourceRange};
+use crate::src::zone::zone_containers::{ZoneMap_ZoneObject_ptr_f517, ZoneVector};
 
 // Specifies a range within the source code. {start} is 0-based and inclusive,
 // {end} is 0-based and exclusive.
@@ -323,8 +324,8 @@ impl CaseClauseSourceRanges {
 #[derive(Clone, Copy)]
 pub struct ConditionalChainSourceRanges {
     pub base: AstNodeSourceRanges,
-    pub then_ranges_: ZoneVector_SourceRange,
-    pub else_ranges_: ZoneVector_SourceRange,
+    pub then_ranges_: ZoneVector<SourceRange>,
+    pub else_ranges_: ZoneVector<SourceRange>,
 }
 
 #[repr(C)]
@@ -363,8 +364,8 @@ impl ConditionalChainSourceRanges {
     pub unsafe fn new(zone: *mut Zone) -> Self {
         let mut this = Self {
             base: AstNodeSourceRanges::new(),
-            then_ranges_: ZoneVector_SourceRange::new(zone),
-            else_ranges_: ZoneVector_SourceRange::new(zone),
+            then_ranges_: ZoneVector::<SourceRange>::new(zone),
+            else_ranges_: ZoneVector::<SourceRange>::new(zone),
         };
         this.base.vptr = &raw const ConditionalChainSourceRanges_VTABLE.0.0.slots as *const rt::Table;
         this
@@ -373,19 +374,19 @@ impl ConditionalChainSourceRanges {
     #[inline]
     pub unsafe fn GetRangeAtIndex(this: *mut Self, kind: SourceRangeKind, index: usize) -> SourceRange {
         if kind == source_range_kind::kThen {
-            return *ZoneVector_SourceRange::op_index(&raw mut (*this).then_ranges_, index);
+            return *ZoneVector::<SourceRange>::op_index(&raw mut (*this).then_ranges_, index);
         }
-        *ZoneVector_SourceRange::op_index(&raw mut (*this).else_ranges_, index)
+        *ZoneVector::<SourceRange>::op_index(&raw mut (*this).else_ranges_, index)
     }
 
     #[inline]
     pub unsafe fn AddThenRanges(this: *mut Self, range: *const SourceRange) {
-        ZoneVector_SourceRange::push_back(&raw mut (*this).then_ranges_, range);
+        ZoneVector::<SourceRange>::internal_push_back_T_8c5cf(&raw mut (*this).then_ranges_, range);
     }
 
     #[inline]
     pub unsafe fn AddElseRange(this: *mut Self, else_range: *const SourceRange) {
-        ZoneVector_SourceRange::push_back(&raw mut (*this).else_ranges_, else_range);
+        ZoneVector::<SourceRange>::internal_push_back_T_8c5cf(&raw mut (*this).else_ranges_, else_range);
     }
 
     #[inline]
@@ -573,11 +574,11 @@ impl IfStatementSourceRanges {
                 if !(*this).has_continuation_ {
                     return SourceRange::Empty();
                 }
-                let trailing_range: *const SourceRange = if (*this).else_range_.IsEmpty() {
+                let trailing_range = if (*this).else_range_.IsEmpty() {
                     &raw mut (*this).then_range_
                 } else {
                     &raw mut (*this).else_range_
-                };
+                } as *const SourceRange;
                 SourceRange::ContinuationOf(*trailing_range, kNoSourcePosition)
             }
             _ => rt::fatal!(V8_Fatal, c"unreachable code"),
@@ -711,7 +712,7 @@ impl JumpStatementSourceRanges {
 #[derive(Clone, Copy)]
 pub struct NaryOperationSourceRanges {
     pub base: AstNodeSourceRanges,
-    pub ranges_: ZoneVector_SourceRange,
+    pub ranges_: ZoneVector<SourceRange>,
 }
 
 #[repr(C)]
@@ -748,7 +749,7 @@ impl NaryOperationSourceRanges {
 
     #[inline]
     pub unsafe fn new(zone: *mut Zone, range: *const SourceRange) -> Self {
-        let mut this = Self { base: AstNodeSourceRanges::new(), ranges_: ZoneVector_SourceRange::new(zone) };
+        let mut this = Self { base: AstNodeSourceRanges::new(), ranges_: ZoneVector::<SourceRange>::new(zone) };
         this.base.vptr = &raw const NaryOperationSourceRanges_VTABLE.0.0.slots as *const rt::Table;
         Self::AddRange(&raw mut this, range);
         this
@@ -756,12 +757,12 @@ impl NaryOperationSourceRanges {
 
     #[inline]
     pub unsafe fn GetRangeAtIndex(this: *mut Self, index: usize) -> SourceRange {
-        *ZoneVector_SourceRange::op_index(&raw mut (*this).ranges_, index)
+        *ZoneVector::<SourceRange>::op_index(&raw mut (*this).ranges_, index)
     }
 
     #[inline]
     pub unsafe fn AddRange(this: *mut Self, range: *const SourceRange) {
-        ZoneVector_SourceRange::push_back(&raw mut (*this).ranges_, range);
+        ZoneVector::<SourceRange>::internal_push_back_T_8c5cf(&raw mut (*this).ranges_, range);
     }
 
     #[inline]
@@ -1118,10 +1119,13 @@ impl SourceRangeMap {
     #[inline]
     pub unsafe fn Find(this: *mut Self, node: *mut ZoneObject) -> *mut AstNodeSourceRanges {
         let it = map_ZoneObject_ptr_ba08::find(&raw mut (*this).map_.base, &raw const node);
-        if op_eq___map_iterator_2743_ref(it, map_ZoneObject_ptr_ba08::end(&raw mut (*this).map_.base)) {
+        if __Cr_op_eq_T_T_414b9::<*mut ZoneObject, *mut AstNodeSourceRanges, __tree_node_3bdf>(
+            it,
+            map_ZoneObject_ptr_ba08::end(&raw mut (*this).map_.base),
+        ) {
             return std::ptr::null_mut::<AstNodeSourceRanges>();
         }
-        (*__map_iterator_2743::op_arrow(&raw const it)).second
+        (*__map_iterator::<__tree_iterator_914e>::__Cr_op_arrow_const_f7497(&raw const it)).second
     }
 
     #[inline]
@@ -1130,7 +1134,11 @@ impl SourceRangeMap {
         mut node: *mut IterationStatement,
         mut ranges: *mut IterationStatementSourceRanges,
     ) {
-        map_ZoneObject_ptr_ba08::emplace_9364(&raw mut (*this).map_.base, &raw mut node, &raw mut ranges);
+        map_ZoneObject_ptr_ba08::__Cr_emplace_T_T_1185_818ff::<IterationStatement, IterationStatementSourceRanges>(
+            &raw mut (*this).map_.base,
+            &raw mut node,
+            &raw mut ranges,
+        );
     }
 
     #[inline]
@@ -1139,7 +1147,11 @@ impl SourceRangeMap {
         mut node: *mut TryFinallyStatement,
         mut ranges: *mut TryFinallyStatementSourceRanges,
     ) {
-        map_ZoneObject_ptr_ba08::emplace_2cca(&raw mut (*this).map_.base, &raw mut node, &raw mut ranges);
+        map_ZoneObject_ptr_ba08::__Cr_emplace_T_T_1185_818ff::<TryFinallyStatement, TryFinallyStatementSourceRanges>(
+            &raw mut (*this).map_.base,
+            &raw mut node,
+            &raw mut ranges,
+        );
     }
 
     #[inline]
@@ -1148,7 +1160,11 @@ impl SourceRangeMap {
         mut node: *mut TryCatchStatement,
         mut ranges: *mut TryCatchStatementSourceRanges,
     ) {
-        map_ZoneObject_ptr_ba08::emplace_4766(&raw mut (*this).map_.base, &raw mut node, &raw mut ranges);
+        map_ZoneObject_ptr_ba08::__Cr_emplace_T_T_1185_818ff::<TryCatchStatement, TryCatchStatementSourceRanges>(
+            &raw mut (*this).map_.base,
+            &raw mut node,
+            &raw mut ranges,
+        );
     }
 
     #[inline]
@@ -1162,7 +1178,11 @@ impl SourceRangeMap {
         mut node: *mut IfStatement,
         mut ranges: *mut IfStatementSourceRanges,
     ) {
-        map_ZoneObject_ptr_ba08::emplace_6e5c(&raw mut (*this).map_.base, &raw mut node, &raw mut ranges);
+        map_ZoneObject_ptr_ba08::__Cr_emplace_T_T_1185_818ff::<IfStatement, IfStatementSourceRanges>(
+            &raw mut (*this).map_.base,
+            &raw mut node,
+            &raw mut ranges,
+        );
     }
 
     #[inline]
@@ -1171,7 +1191,11 @@ impl SourceRangeMap {
         mut node: *mut ConditionalChain,
         mut ranges: *mut ConditionalChainSourceRanges,
     ) {
-        map_ZoneObject_ptr_ba08::emplace_3fa1(&raw mut (*this).map_.base, &raw mut node, &raw mut ranges);
+        map_ZoneObject_ptr_ba08::__Cr_emplace_T_T_1185_818ff::<ConditionalChain, ConditionalChainSourceRanges>(
+            &raw mut (*this).map_.base,
+            &raw mut node,
+            &raw mut ranges,
+        );
     }
 
     #[inline]
@@ -1180,7 +1204,11 @@ impl SourceRangeMap {
         mut node: *mut NaryOperation,
         mut ranges: *mut NaryOperationSourceRanges,
     ) {
-        map_ZoneObject_ptr_ba08::emplace_5f59(&raw mut (*this).map_.base, &raw mut node, &raw mut ranges);
+        map_ZoneObject_ptr_ba08::__Cr_emplace_T_T_1185_818ff::<NaryOperation, NaryOperationSourceRanges>(
+            &raw mut (*this).map_.base,
+            &raw mut node,
+            &raw mut ranges,
+        );
     }
 
     #[inline]
@@ -1189,7 +1217,11 @@ impl SourceRangeMap {
         mut node: *mut BinaryOperation,
         mut ranges: *mut BinaryOperationSourceRanges,
     ) {
-        map_ZoneObject_ptr_ba08::emplace_051f(&raw mut (*this).map_.base, &raw mut node, &raw mut ranges);
+        map_ZoneObject_ptr_ba08::__Cr_emplace_T_T_1185_818ff::<BinaryOperation, BinaryOperationSourceRanges>(
+            &raw mut (*this).map_.base,
+            &raw mut node,
+            &raw mut ranges,
+        );
     }
 
     #[inline]
@@ -1216,7 +1248,11 @@ impl SourceRangeMap {
         mut node: *mut FunctionLiteral,
         mut ranges: *mut FunctionLiteralSourceRanges,
     ) {
-        map_ZoneObject_ptr_ba08::emplace_7ce8(&raw mut (*this).map_.base, &raw mut node, &raw mut ranges);
+        map_ZoneObject_ptr_ba08::__Cr_emplace_T_T_1185_818ff::<FunctionLiteral, FunctionLiteralSourceRanges>(
+            &raw mut (*this).map_.base,
+            &raw mut node,
+            &raw mut ranges,
+        );
     }
 
     #[inline]
@@ -1230,7 +1266,11 @@ impl SourceRangeMap {
         mut node: *mut Conditional,
         mut ranges: *mut ConditionalSourceRanges,
     ) {
-        map_ZoneObject_ptr_ba08::emplace_2558(&raw mut (*this).map_.base, &raw mut node, &raw mut ranges);
+        map_ZoneObject_ptr_ba08::__Cr_emplace_T_T_1185_818ff::<Conditional, ConditionalSourceRanges>(
+            &raw mut (*this).map_.base,
+            &raw mut node,
+            &raw mut ranges,
+        );
     }
 
     #[inline]
@@ -1248,7 +1288,11 @@ impl SourceRangeMap {
         mut node: *mut Expression,
         mut ranges: *mut ExpressionSourceRanges,
     ) {
-        map_ZoneObject_ptr_ba08::emplace_6daf(&raw mut (*this).map_.base, &raw mut node, &raw mut ranges);
+        map_ZoneObject_ptr_ba08::__Cr_emplace_T_T_1185_818ff::<Expression, ExpressionSourceRanges>(
+            &raw mut (*this).map_.base,
+            &raw mut node,
+            &raw mut ranges,
+        );
     }
 
     #[inline]
@@ -1257,6 +1301,10 @@ impl SourceRangeMap {
         mut node: *mut CaseClause,
         mut ranges: *mut CaseClauseSourceRanges,
     ) {
-        map_ZoneObject_ptr_ba08::emplace_0bbe(&raw mut (*this).map_.base, &raw mut node, &raw mut ranges);
+        map_ZoneObject_ptr_ba08::__Cr_emplace_T_T_1185_818ff::<CaseClause, CaseClauseSourceRanges>(
+            &raw mut (*this).map_.base,
+            &raw mut node,
+            &raw mut ranges,
+        );
     }
 }

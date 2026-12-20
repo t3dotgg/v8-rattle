@@ -5,7 +5,7 @@
 // From src/heap/traced-handles-marking-visitor.cc, src/heap/traced-handles-marking-visitor.h
 
 use crate::include::v8_source_location::SourceLocation;
-use crate::src::copies::lib::__optional::optional::optional_WorklistTarget;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::src::handles::traced_handles::{
     ConservativeTracedHandlesNodeScanner, TracedHandles, TracedHandles_MarkMode, traced_handles_mark_mode,
 };
@@ -51,12 +51,12 @@ impl ConservativeTracedHandlesMarkingVisitor {
             }
             let heap_object = Cast_HeapObject_Object_Tagged(object, SourceLocation::CurrentIfDebug());
             let target_worklist = MarkingHelper::ShouldMarkObject((*this).heap_, heap_object);
-            if target_worklist.to_bool() {
+            if target_worklist.__Cr_to_bool_const_b2e93() {
                 MarkingHelper::TryMarkAndPush_MarkingState(
                     (*this).heap_,
                     (*this).local_marking_worklist_,
                     (*this).marking_state_,
-                    *optional_WorklistTarget::value(&raw const target_worklist),
+                    *__Cr_optional_15d95::<u8>::__Cr_value_const_f94f7(&raw const target_worklist),
                     heap_object,
                 );
             }

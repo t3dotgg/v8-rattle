@@ -5,8 +5,9 @@
 // From src/compiler/access-builder.cc, src/compiler/access-builder.h
 
 use crate::include::v8_internal::{kExternalPointerNullTag, kExternalStringResourceDataTag, kFastApiExternalTypeTag};
+use crate::opaque::SharedFlagTag;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::strong_alias::SharedFlag;
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::codegen::machine_type::MachineType;
 use crate::src::common::globals::{
     ExternalArrayType, kExternalBigInt64Array, kExternalBigUint64Array, kExternalFloat16Array, kExternalFloat32Array,
@@ -14,7 +15,7 @@ use crate::src::common::globals::{
     kExternalUint32Array, kExternalUint8Array, kExternalUint8ClampedArray, kTaggedSize,
 };
 use crate::src::compiler::globals::{BaseTaggedness, kTaggedBase, kUntaggedBase};
-use crate::src::compiler::heap_refs::{MapRef, OptionalMapRef};
+use crate::src::compiler::heap_refs::{MapRef, OptionalRef};
 use crate::src::compiler::js_operator::{ForInMode, for_in_mode};
 use crate::src::compiler::simplified_operator::{ConstFieldInfo, ElementAccess, FieldAccess};
 use crate::src::compiler::turbofan_types::Type;
@@ -22,14 +23,14 @@ use crate::src::compiler::type_cache::TypeCache;
 use crate::src::compiler::write_barrier_kind::{
     WriteBarrierKind, kFullWriteBarrier, kNoWriteBarrier, kPointerWriteBarrier, kTrustedPointerWriteBarrier,
 };
-use crate::src::handles::handles::Handle_Name;
-use crate::src::handles::maybe_handles::MaybeHandle_Name;
+use crate::src::handles::handles::Handle;
+use crate::src::handles::maybe_handles::MaybeHandle;
 use crate::src::objects::arguments::{JSSloppyArgumentsObject, JSStrictArgumentsObject, SloppyArgumentsElements};
 use crate::src::objects::bigint::{BigInt, BigIntBase};
 use crate::src::objects::cell::Cell;
 use crate::src::objects::contexts::{Context, ContextCell};
 use crate::src::objects::descriptor_array::{DescriptorArray, EnumCache};
-use crate::src::objects::dictionary::{BaseNameDictionary_NameDictionary_b017, NameDictionary};
+use crate::src::objects::dictionary::{BaseNameDictionary, NameDictionary, NameDictionaryShape, kNextEnumerationIndexIndex};
 use crate::src::objects::elements_kind::{
     ElementsKind, HOLEY_DOUBLE_ELEMENTS, HOLEY_ELEMENTS, HOLEY_SMI_ELEMENTS, IsDoubleElementsKind, IsFastElementsKind,
     PACKED_DOUBLE_ELEMENTS, PACKED_ELEMENTS, PACKED_SMI_ELEMENTS,
@@ -55,7 +56,7 @@ use crate::src::objects::js_objects::{
 use crate::src::objects::js_regexp::JSRegExp;
 use crate::src::objects::map::Map;
 use crate::src::objects::name::Name;
-use crate::src::objects::ordered_hash_table::{OrderedHashMap, OrderedHashTable_OrderedHashMap_2};
+use crate::src::objects::ordered_hash_table::{OrderedHashMap, OrderedHashTable};
 use crate::src::objects::property_array::PropertyArray;
 use crate::src::objects::property_details::Representation;
 use crate::src::objects::scope_info::ScopeInfo;
@@ -75,8 +76,8 @@ impl AccessBuilder {
             access,
             kUntaggedBase,
             0,
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             Type::Any(),
             MachineType::IntPtr(),
             kNoWriteBarrier,
@@ -87,20 +88,23 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
 
     // static
-    pub unsafe fn ForMap(write_barrier: WriteBarrierKind, shared_base: SharedFlag) -> FieldAccess {
+    pub unsafe fn ForMap(
+        write_barrier: WriteBarrierKind,
+        shared_base: StrongAlias<SharedFlagTag, bool>,
+    ) -> FieldAccess {
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
             access,
             kTaggedBase,
             offset_of!(HeapObject, map_) as i32,
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             Type::OtherInternal(),
             MachineType::MapInHeader(),
             write_barrier,
@@ -111,7 +115,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         (*access).shared_base = shared_base;
         *access
@@ -124,8 +128,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(HeapNumber, value_) as i32,
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             (*TypeCache::Get()).kFloat64,
             MachineType::Float64(),
             kNoWriteBarrier,
@@ -136,7 +140,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -148,8 +152,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(ContextCell, state_) as i32,
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             (*TypeCache::Get()).kInt32,
             MachineType::Int32(),
             kNoWriteBarrier,
@@ -160,7 +164,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -172,8 +176,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(ContextCell, tagged_value_) as i32,
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             Type::Any(),
             MachineType::AnyTagged(),
             kFullWriteBarrier,
@@ -184,7 +188,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -196,8 +200,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(ContextCell, double_value_) as i32,
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             (*TypeCache::Get()).kInt32,
             MachineType::Int32(),
             kNoWriteBarrier,
@@ -208,7 +212,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -220,8 +224,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(ContextCell, double_value_) as i32,
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             (*TypeCache::Get()).kFloat64,
             MachineType::Float64(),
             kNoWriteBarrier,
@@ -232,7 +236,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -247,8 +251,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(BigInt, base.bitfield_) as i32,
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             (*TypeCache::Get()).kInt32,
             MachineType::Uint32(),
             kNoWriteBarrier,
@@ -259,7 +263,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -271,8 +275,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             BigIntBase::OffsetOfDataStart_BigInt(),
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             (*TypeCache::Get()).kBigUint64,
             MachineType::Uint64(),
             kNoWriteBarrier,
@@ -283,7 +287,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -295,8 +299,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(JSObject, base.properties_or_hash_) as i32,
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             Type::Any(),
             MachineType::AnyTagged(),
             kFullWriteBarrier,
@@ -307,7 +311,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -319,8 +323,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(JSObject, base.properties_or_hash_) as i32,
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             Type::Any(),
             MachineType::AnyTagged(),
             kFullWriteBarrier,
@@ -331,7 +335,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -343,8 +347,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(JSObject, elements_) as i32,
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             Type::Internal(),
             MachineType::TaggedPointer(),
             kPointerWriteBarrier,
@@ -355,7 +359,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -368,8 +372,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset,
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             Type::NonInternal(),
             machine_type,
             kFullWriteBarrier,
@@ -380,7 +384,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -392,8 +396,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset,
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             Type::NonInternal(),
             MachineType::AnyTagged(),
             write_barrier_kind,
@@ -404,7 +408,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -416,8 +420,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(JSCollection, table_) as i32,
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             Type::OtherInternal(),
             MachineType::TaggedPointer(),
             kPointerWriteBarrier,
@@ -428,7 +432,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -440,8 +444,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(JSWeakCollection, table_) as i32,
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             Type::OtherInternal(),
             MachineType::TaggedPointer(),
             kPointerWriteBarrier,
@@ -452,7 +456,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -464,8 +468,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(JSCollectionIterator, table_) as i32,
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             Type::OtherInternal(),
             MachineType::TaggedPointer(),
             kPointerWriteBarrier,
@@ -476,7 +480,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -488,8 +492,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(JSCollectionIterator, index_) as i32,
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             (*TypeCache::Get()).kFixedArrayLengthType,
             MachineType::TaggedSigned(),
             kNoWriteBarrier,
@@ -500,7 +504,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -512,8 +516,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(JSExternalObject, value_) as i32,
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             Type::ExternalPointer(),
             MachineType::Pointer(),
             kNoWriteBarrier,
@@ -524,7 +528,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -536,8 +540,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(JSExternalObject, value_) as i32,
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             (*TypeCache::Get()).kUint32,
             MachineType::Uint32(),
             kNoWriteBarrier,
@@ -548,7 +552,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -560,8 +564,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(JSFunctionWithPrototype, prototype_or_initial_map_) as i32,
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             Type::Any(),
             MachineType::TaggedPointer(),
             kPointerWriteBarrier,
@@ -572,7 +576,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -584,8 +588,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(JSFunction, context_) as i32,
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             Type::Internal(),
             MachineType::TaggedPointer(),
             kPointerWriteBarrier,
@@ -596,7 +600,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         (*access).is_immutable = true;
         *access
@@ -609,8 +613,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(JSFunction, shared_function_info_) as i32,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             Type::OtherInternal(),
             MachineType::TaggedPointer(),
             kPointerWriteBarrier,
@@ -621,7 +625,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         (*access).is_immutable = true;
         *access
@@ -634,8 +638,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(JSFunction, feedback_cell_) as i32,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             Type::Internal(),
             MachineType::TaggedPointer(),
             kPointerWriteBarrier,
@@ -646,7 +650,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         // The feedback cell is only set when the JSFunction is allocated, so treat
         // it as const.
@@ -665,8 +669,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(JSFunction, dispatch_handle_) as i32,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             (*TypeCache::Get()).kInt32,
             MachineType::Int32(),
             kNoWriteBarrier,
@@ -677,7 +681,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -689,8 +693,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(JSBoundFunction, bound_target_function_) as i32,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             Type::Callable(),
             MachineType::TaggedPointer(),
             kPointerWriteBarrier,
@@ -701,7 +705,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -713,8 +717,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(JSBoundFunction, bound_this_) as i32,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             Type::NonInternal(),
             MachineType::AnyTagged(),
             kFullWriteBarrier,
@@ -725,7 +729,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -737,8 +741,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(JSBoundFunction, bound_arguments_) as i32,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             Type::Internal(),
             MachineType::TaggedPointer(),
             kPointerWriteBarrier,
@@ -749,7 +753,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -761,8 +765,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(JSGeneratorObject, context_) as i32,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             Type::Internal(),
             MachineType::TaggedPointer(),
             kPointerWriteBarrier,
@@ -773,7 +777,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -785,8 +789,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(JSGeneratorObject, function_) as i32,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             Type::CallableFunction(),
             MachineType::TaggedPointer(),
             kPointerWriteBarrier,
@@ -797,7 +801,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -809,8 +813,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(JSGeneratorObject, receiver_) as i32,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             Type::Any(),
             MachineType::AnyTagged(),
             kFullWriteBarrier,
@@ -821,7 +825,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -833,8 +837,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(JSGeneratorObject, continuation_) as i32,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             Type::SignedSmall(),
             MachineType::TaggedSigned(),
             kNoWriteBarrier,
@@ -845,7 +849,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -857,8 +861,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(JSGeneratorObject, input_or_debug_pos_) as i32,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             Type::NonInternal(),
             MachineType::AnyTagged(),
             kFullWriteBarrier,
@@ -869,7 +873,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -881,8 +885,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(JSGeneratorObject, parameters_and_registers_) as i32,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             Type::Internal(),
             MachineType::TaggedPointer(),
             kPointerWriteBarrier,
@@ -893,7 +897,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -905,8 +909,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(JSGeneratorObject, resume_mode_) as i32,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             Type::SignedSmall(),
             MachineType::TaggedSigned(),
             kNoWriteBarrier,
@@ -917,7 +921,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -929,8 +933,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(JSAsyncFunctionObject, promise_) as i32,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             Type::OtherObject(),
             MachineType::TaggedPointer(),
             kPointerWriteBarrier,
@@ -941,7 +945,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -953,8 +957,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(JSAsyncFunctionObject, await_resolve_closure_) as i32,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             Type::Any(),
             MachineType::AnyTagged(),
             kFullWriteBarrier,
@@ -965,7 +969,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -977,8 +981,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(JSAsyncFunctionObject, await_reject_closure_) as i32,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             Type::Any(),
             MachineType::AnyTagged(),
             kFullWriteBarrier,
@@ -989,7 +993,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -1001,8 +1005,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(JSAsyncGeneratorObject, queue_) as i32,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             Type::NonInternal(),
             MachineType::AnyTagged(),
             kFullWriteBarrier,
@@ -1013,7 +1017,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -1025,8 +1029,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(JSAsyncGeneratorObject, is_awaiting_) as i32,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             Type::SignedSmall(),
             MachineType::TaggedSigned(),
             kNoWriteBarrier,
@@ -1037,7 +1041,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -1067,8 +1071,8 @@ impl AccessBuilder {
                 v_1,
                 kTaggedBase,
                 offset_of!(JSArray, length_) as i32,
-                MaybeHandle_Name::new_Name(Handle_Name::new()),
-                OptionalMapRef::new(),
+                MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+                OptionalRef::<MapRef>::new(),
                 (*type_cache).kJSArrayLengthType,
                 MachineType::AnyTagged(),
                 kFullWriteBarrier,
@@ -1079,7 +1083,7 @@ impl AccessBuilder {
                 kTrustedPointerNullTag,
                 false,
                 false,
-                SharedFlag::base_new_bool_ref_758fd(false),
+                StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
             );
             *v_1
         }
@@ -1092,8 +1096,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(JSArrayBuffer, bit_field_) as i32,
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             (*TypeCache::Get()).kUint8,
             MachineType::Uint32(),
             kNoWriteBarrier,
@@ -1104,7 +1108,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -1116,8 +1120,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(JSArrayBuffer, raw_byte_length_) as i32,
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             (*TypeCache::Get()).kJSArrayBufferByteLengthType,
             MachineType::UintPtr(),
             kNoWriteBarrier,
@@ -1128,7 +1132,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         (*access).is_bounded_size_access = true;
         *access
@@ -1141,8 +1145,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(JSArrayBufferView, buffer_) as i32,
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             Type::OtherInternal(),
             MachineType::TaggedPointer(),
             kPointerWriteBarrier,
@@ -1153,7 +1157,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         (*access).is_immutable = true;
         *access
@@ -1166,8 +1170,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(JSArrayBufferView, raw_byte_length_) as i32,
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             (*TypeCache::Get()).kJSArrayBufferViewByteLengthType,
             MachineType::UintPtr(),
             kNoWriteBarrier,
@@ -1178,7 +1182,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         (*access).is_bounded_size_access = true;
         *access
@@ -1191,8 +1195,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(JSArrayBufferView, raw_byte_offset_) as i32,
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             (*TypeCache::Get()).kJSArrayBufferViewByteOffsetType,
             MachineType::UintPtr(),
             kNoWriteBarrier,
@@ -1203,7 +1207,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         (*access).is_bounded_size_access = true;
         *access
@@ -1216,8 +1220,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(JSArrayBufferView, bit_field_) as i32,
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             (*TypeCache::Get()).kUint32,
             MachineType::Uint32(),
             kNoWriteBarrier,
@@ -1228,7 +1232,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -1240,8 +1244,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(JSTypedArray, base_pointer_) as i32,
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             Type::OtherInternal(),
             MachineType::AnyTagged(),
             kFullWriteBarrier,
@@ -1252,7 +1256,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -1264,8 +1268,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(JSTypedArray, external_pointer_) as i32,
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             Type::SandboxedPointer(),
             MachineType::SandboxedPointer(),
             kNoWriteBarrier,
@@ -1276,7 +1280,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -1288,8 +1292,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(JSDataViewOrRabGsabDataView, data_pointer_) as i32,
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             Type::SandboxedPointer(),
             MachineType::SandboxedPointer(),
             kNoWriteBarrier,
@@ -1300,7 +1304,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -1312,8 +1316,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(JSDate, value_) as i32,
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             (*TypeCache::Get()).kJSDateValueType,
             MachineType::Float64(),
             kNoWriteBarrier,
@@ -1324,7 +1328,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -1336,8 +1340,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             (offset_of!(JSDate, year_) as i32).wrapping_add((index as i32).wrapping_mul(kTaggedSize)),
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             *(&raw const (*TypeCache::Get()).kJSDateFields as *const Type).offset(index as isize),
             MachineType::AnyTagged(),
             kFullWriteBarrier,
@@ -1348,7 +1352,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -1360,8 +1364,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             JSIteratorResult::kDoneOffset as i32,
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             Type::NonInternal(),
             MachineType::AnyTagged(),
             kFullWriteBarrier,
@@ -1372,7 +1376,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -1384,8 +1388,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             JSIteratorResult::kValueOffset as i32,
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             Type::NonInternal(),
             MachineType::AnyTagged(),
             kFullWriteBarrier,
@@ -1396,7 +1400,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -1408,8 +1412,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(JSPrimitiveWrapper, value_) as i32,
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             Type::NonInternal(),
             MachineType::AnyTagged(),
             kFullWriteBarrier,
@@ -1420,7 +1424,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -1432,8 +1436,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(JSRegExp, data_) as i32,
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             Type::OtherInternal(),
             MachineType::TrustedPointer(),
             kTrustedPointerWriteBarrier,
@@ -1444,7 +1448,7 @@ impl AccessBuilder {
             kRegExpDataTrustedPointerTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -1456,8 +1460,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(JSRegExp, flags_) as i32,
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             Type::NonInternal(),
             MachineType::AnyTagged(),
             kFullWriteBarrier,
@@ -1468,7 +1472,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -1480,8 +1484,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             JSRegExp::kLastIndexOffset,
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             Type::NonInternal(),
             MachineType::AnyTagged(),
             kFullWriteBarrier,
@@ -1492,7 +1496,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -1504,8 +1508,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(FixedArray, base.base.length_) as i32,
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             (*TypeCache::Get()).kFixedArrayLengthType,
             MachineType::Uint32(),
             kNoWriteBarrier,
@@ -1516,7 +1520,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         (*access).is_immutable = true;
         *access
@@ -1529,8 +1533,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(FixedArray, base.base.length_) as i32,
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             (*TypeCache::Get()).kFixedArrayLengthType,
             MachineType::Uint32(),
             kNoWriteBarrier,
@@ -1541,7 +1545,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         (*access).is_immutable = true;
         *access
@@ -1554,8 +1558,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(Context, length_) as i32,
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             (*TypeCache::Get()).kContextLengthType,
             MachineType::TaggedSigned(),
             kNoWriteBarrier,
@@ -1566,7 +1570,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         (*access).is_immutable = true;
         *access
@@ -1579,8 +1583,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(WeakFixedArray, base.base.length_) as i32,
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             (*TypeCache::Get()).kWeakFixedArrayLengthType,
             MachineType::Uint32(),
             kNoWriteBarrier,
@@ -1591,7 +1595,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         (*access).is_immutable = true;
         *access
@@ -1604,8 +1608,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(SloppyArgumentsElements, context_) as i32,
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             Type::Any(),
             MachineType::TaggedPointer(),
             kPointerWriteBarrier,
@@ -1616,7 +1620,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -1628,8 +1632,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(SloppyArgumentsElements, arguments_) as i32,
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             Type::Any(),
             MachineType::TaggedPointer(),
             kPointerWriteBarrier,
@@ -1640,7 +1644,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -1652,8 +1656,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(PropertyArray, length_and_hash_) as i32,
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             Type::SignedSmall(),
             MachineType::TaggedSigned(),
             kNoWriteBarrier,
@@ -1664,7 +1668,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -1676,8 +1680,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(DescriptorArray, enum_cache_) as i32,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             Type::OtherInternal(),
             MachineType::TaggedPointer(),
             kPointerWriteBarrier,
@@ -1688,7 +1692,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -1700,8 +1704,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(Map, bit_field_) as i32,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             (*TypeCache::Get()).kUint8,
             MachineType::Uint8(),
             kNoWriteBarrier,
@@ -1712,7 +1716,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -1724,8 +1728,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(Map, bit_field2_) as i32,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             (*TypeCache::Get()).kUint8,
             MachineType::Uint8(),
             kNoWriteBarrier,
@@ -1736,7 +1740,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -1748,8 +1752,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(Map, bit_field3_) as i32,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             (*TypeCache::Get()).kInt32,
             MachineType::Int32(),
             kNoWriteBarrier,
@@ -1760,7 +1764,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -1772,8 +1776,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(Map, instance_descriptors_) as i32,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             Type::OtherInternal(),
             MachineType::TaggedPointer(),
             kPointerWriteBarrier,
@@ -1784,7 +1788,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -1796,8 +1800,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(Map, instance_type_) as i32,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             (*TypeCache::Get()).kUint16,
             MachineType::Uint16(),
             kNoWriteBarrier,
@@ -1808,7 +1812,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         (*access).is_immutable = true;
         *access
@@ -1821,8 +1825,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(Map, prototype_) as i32,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             Type::Any(),
             MachineType::TaggedPointer(),
             kPointerWriteBarrier,
@@ -1833,7 +1837,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -1845,8 +1849,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(Map, constructor_or_back_pointer_or_native_context_) as i32,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             Type::Any(),
             MachineType::TaggedPointer(),
             kPointerWriteBarrier,
@@ -1857,7 +1861,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -1869,8 +1873,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(SourceTextModule, regular_exports_) as i32,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             Type::OtherInternal(),
             MachineType::TaggedPointer(),
             kPointerWriteBarrier,
@@ -1881,7 +1885,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -1893,8 +1897,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(SourceTextModule, regular_imports_) as i32,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             Type::OtherInternal(),
             MachineType::TaggedPointer(),
             kPointerWriteBarrier,
@@ -1905,7 +1909,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -1917,8 +1921,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(Name, raw_hash_field_) as i32,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             Type::Unsigned32(),
             MachineType::Uint32(),
             kNoWriteBarrier,
@@ -1929,7 +1933,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -1941,8 +1945,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(String_, length_) as i32,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             (*TypeCache::Get()).kStringLengthType,
             MachineType::Uint32(),
             kNoWriteBarrier,
@@ -1953,7 +1957,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         (*access).is_immutable = true;
         *access
@@ -1966,8 +1970,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(ConsString, first_) as i32,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             Type::String_(),
             MachineType::TaggedPointer(),
             kPointerWriteBarrier,
@@ -1978,7 +1982,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         // Not immutable since flattening can mutate.
         (*access).is_immutable = false;
@@ -1992,8 +1996,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(ConsString, second_) as i32,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             Type::String_(),
             MachineType::TaggedPointer(),
             kPointerWriteBarrier,
@@ -2004,7 +2008,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         // Not immutable since flattening can mutate.
         (*access).is_immutable = false;
@@ -2018,8 +2022,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(ThinString, actual_) as i32,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             Type::String_(),
             MachineType::TaggedPointer(),
             kPointerWriteBarrier,
@@ -2030,7 +2034,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         (*access).is_immutable = true;
         *access
@@ -2043,8 +2047,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(SlicedString, offset_) as i32,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             Type::SignedSmall(),
             MachineType::TaggedSigned(),
             kNoWriteBarrier,
@@ -2055,7 +2059,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         (*access).is_immutable = true;
         *access
@@ -2068,8 +2072,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(SlicedString, parent_) as i32,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             Type::String_(),
             MachineType::TaggedPointer(),
             kPointerWriteBarrier,
@@ -2080,7 +2084,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         (*access).is_immutable = true;
         *access
@@ -2093,8 +2097,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(ExternalString, resource_data_) as i32,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             Type::ExternalPointer(),
             MachineType::Pointer(),
             kNoWriteBarrier,
@@ -2105,7 +2109,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -2141,8 +2145,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(JSArrayIterator, iterated_object_) as i32,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             Type::Receiver(),
             MachineType::TaggedPointer(),
             kPointerWriteBarrier,
@@ -2153,7 +2157,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -2167,8 +2171,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(JSArrayIterator, next_index_) as i32,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             (*TypeCache::Get()).kPositiveSafeInteger,
             MachineType::AnyTagged(),
             kFullWriteBarrier,
@@ -2179,7 +2183,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -2191,8 +2195,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(JSArrayIterator, kind_) as i32,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             (*TypeCache::Get()).kJSArrayIteratorKindType,
             MachineType::TaggedSigned(),
             kNoWriteBarrier,
@@ -2203,7 +2207,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -2215,8 +2219,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(JSStringIterator, string_) as i32,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             Type::String_(),
             MachineType::TaggedPointer(),
             kPointerWriteBarrier,
@@ -2227,7 +2231,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -2239,8 +2243,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(JSStringIterator, index_) as i32,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             (*TypeCache::Get()).kStringLengthType,
             MachineType::TaggedSigned(),
             kNoWriteBarrier,
@@ -2251,21 +2255,21 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
 
     // static
     pub unsafe fn ForArgumentsLength() -> FieldAccess {
-        let offset: i32 = JSStrictArgumentsObject::kLengthOffset;
+        let offset = JSStrictArgumentsObject::kLengthOffset;
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
             access,
             kTaggedBase,
             offset,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             Type::NonInternal(),
             MachineType::AnyTagged(),
             kFullWriteBarrier,
@@ -2276,7 +2280,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -2288,8 +2292,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             JSSloppyArgumentsObject::kCalleeOffset,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             Type::NonInternal(),
             MachineType::AnyTagged(),
             kFullWriteBarrier,
@@ -2300,21 +2304,21 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
 
     // static
     pub unsafe fn ForFixedArraySlot(index: usize, write_barrier_kind: WriteBarrierKind) -> FieldAccess {
-        let offset = TaggedArrayBase_FixedArray_Object::OffsetOfElementAt(index as i32);
+        let offset = TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(index as i32);
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
             access,
             kTaggedBase,
             offset,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             Type::Any(),
             MachineType::AnyTagged(),
             write_barrier_kind,
@@ -2325,7 +2329,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -2338,8 +2342,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             Type::Any(),
             MachineType::AnyTagged(),
             kFullWriteBarrier,
@@ -2350,7 +2354,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -2392,8 +2396,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             Type::Any(),
             machine_type,
             write_barrier,
@@ -2404,21 +2408,21 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
 
     // static
     pub unsafe fn ForWeakFixedArraySlot(index: i32) -> FieldAccess {
-        let offset = TaggedArrayBase_WeakFixedArray_MaybeObject::OffsetOfElementAt(index);
+        let offset = TaggedArrayBase_WeakFixedArray_MaybeObject::internal_OffsetOfElementAt_i32_91caf(index);
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
             access,
             kTaggedBase,
             offset,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             Type::Any(),
             MachineType::AnyTagged(),
             kFullWriteBarrier,
@@ -2429,7 +2433,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -2441,8 +2445,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(Cell, maybe_value_) as i32,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             Type::Any(),
             MachineType::AnyTagged(),
             kFullWriteBarrier,
@@ -2453,7 +2457,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -2465,8 +2469,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(ScopeInfo, flags_) as i32,
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             Type::Unsigned32(),
             MachineType::Uint32(),
             kNoWriteBarrier,
@@ -2477,7 +2481,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -2490,8 +2494,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             Type::Any(),
             MachineType::AnyTagged(),
             kFullWriteBarrier,
@@ -2502,7 +2506,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -2515,8 +2519,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             Type::Any(),
             MachineType::TaggedPointer(),
             kPointerWriteBarrier,
@@ -2527,7 +2531,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -2540,8 +2544,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             Type::SignedSmall(),
             MachineType::TaggedSigned(),
             kNoWriteBarrier,
@@ -2552,7 +2556,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -2651,8 +2655,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(EnumCache, keys_) as i32,
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             Type::OtherInternal(),
             MachineType::TaggedPointer(),
             kPointerWriteBarrier,
@@ -2663,7 +2667,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -2675,8 +2679,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(EnumCache, indices_) as i32,
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             Type::OtherInternal(),
             MachineType::TaggedPointer(),
             kPointerWriteBarrier,
@@ -2687,7 +2691,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -2834,9 +2838,11 @@ impl AccessBuilder {
         FieldAccess::ctor(
             access,
             kTaggedBase,
-            TaggedArrayBase_FixedArray_Object::OffsetOfElementAt(HashTableBase::kNumberOfElementsIndex),
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(
+                HashTableBase::kNumberOfElementsIndex,
+            ),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             Type::SignedSmall(),
             MachineType::TaggedSigned(),
             kNoWriteBarrier,
@@ -2847,7 +2853,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -2858,9 +2864,11 @@ impl AccessBuilder {
         FieldAccess::ctor(
             access,
             kTaggedBase,
-            TaggedArrayBase_FixedArray_Object::OffsetOfElementAt(HashTableBase::kNumberOfDeletedElementsIndex),
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(
+                HashTableBase::kNumberOfDeletedElementsIndex,
+            ),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             Type::SignedSmall(),
             MachineType::TaggedSigned(),
             kNoWriteBarrier,
@@ -2871,7 +2879,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -2882,9 +2890,9 @@ impl AccessBuilder {
         FieldAccess::ctor(
             access,
             kTaggedBase,
-            TaggedArrayBase_FixedArray_Object::OffsetOfElementAt(HashTableBase::kCapacityIndex),
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(HashTableBase::kCapacityIndex),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             Type::SignedSmall(),
             MachineType::TaggedSigned(),
             kNoWriteBarrier,
@@ -2895,7 +2903,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -2908,9 +2916,9 @@ impl AccessBuilder {
         FieldAccess::ctor(
             access,
             kTaggedBase,
-            OrderedHashTable_OrderedHashMap_2::NextTableOffset(),
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            OrderedHashTable::<OrderedHashMap, 2>::NextTableOffset::<{ OrderedHashMap::kPrefixSize }>(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             Type::Any(),
             MachineType::AnyTagged(),
             kFullWriteBarrier,
@@ -2921,7 +2929,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -2934,9 +2942,9 @@ impl AccessBuilder {
         FieldAccess::ctor(
             access,
             kTaggedBase,
-            OrderedHashTable_OrderedHashMap_2::NumberOfBucketsOffset(),
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            OrderedHashTable::<OrderedHashMap, 2>::NumberOfBucketsOffset::<{ OrderedHashMap::kPrefixSize }>(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             (*TypeCache::Get()).kFixedArrayLengthType,
             MachineType::TaggedSigned(),
             kNoWriteBarrier,
@@ -2947,7 +2955,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -2960,9 +2968,9 @@ impl AccessBuilder {
         FieldAccess::ctor(
             access,
             kTaggedBase,
-            OrderedHashTable_OrderedHashMap_2::NumberOfDeletedElementsOffset(),
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            OrderedHashTable::<OrderedHashMap, 2>::NumberOfDeletedElementsOffset::<{ OrderedHashMap::kPrefixSize }>(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             (*TypeCache::Get()).kFixedArrayLengthType,
             MachineType::TaggedSigned(),
             kNoWriteBarrier,
@@ -2973,7 +2981,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -2986,9 +2994,9 @@ impl AccessBuilder {
         FieldAccess::ctor(
             access,
             kTaggedBase,
-            OrderedHashTable_OrderedHashMap_2::NumberOfElementsOffset(),
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            OrderedHashTable::<OrderedHashMap, 2>::NumberOfElementsOffset::<{ OrderedHashMap::kPrefixSize }>(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             (*TypeCache::Get()).kFixedArrayLengthType,
             MachineType::TaggedSigned(),
             kNoWriteBarrier,
@@ -2999,7 +3007,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -3008,7 +3016,7 @@ impl AccessBuilder {
     pub unsafe fn ForOrderedHashMapEntryValue() -> ElementAccess {
         let access = ElementAccess::new_BaseTaggedness(
             kTaggedBase,
-            OrderedHashTable_OrderedHashMap_2::HashTableStartOffset()
+            OrderedHashTable::<OrderedHashMap, 2>::HashTableStartOffset()
                 .wrapping_add(OrderedHashMap::kValueOffset * kTaggedSize),
             Type::Any(),
             MachineType::AnyTagged(),
@@ -3023,11 +3031,9 @@ impl AccessBuilder {
         FieldAccess::ctor(
             access,
             kTaggedBase,
-            TaggedArrayBase_FixedArray_Object::OffsetOfElementAt(
-                BaseNameDictionary_NameDictionary_b017::kNextEnumerationIndexIndex,
-            ),
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(kNextEnumerationIndexIndex),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             Type::SignedSmall(),
             MachineType::TaggedSigned(),
             kNoWriteBarrier,
@@ -3038,7 +3044,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -3049,11 +3055,11 @@ impl AccessBuilder {
         FieldAccess::ctor(
             access,
             kTaggedBase,
-            TaggedArrayBase_FixedArray_Object::OffsetOfElementAt(
-                BaseNameDictionary_NameDictionary_b017::kObjectHashIndex,
+            TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(
+                BaseNameDictionary::<NameDictionary, NameDictionaryShape>::internal_kObjectHashIndex_7dd9c,
             ),
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             Type::SignedSmall(),
             MachineType::TaggedSigned(),
             kNoWriteBarrier,
@@ -3064,7 +3070,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -3075,9 +3081,9 @@ impl AccessBuilder {
         FieldAccess::ctor(
             access,
             kTaggedBase,
-            TaggedArrayBase_FixedArray_Object::OffsetOfElementAt(NameDictionary::kFlagsIndex),
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(NameDictionary::kFlagsIndex),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             Type::SignedSmall(),
             MachineType::TaggedSigned(),
             kNoWriteBarrier,
@@ -3088,7 +3094,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -3100,8 +3106,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(FeedbackCell, interrupt_budget_) as i32,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             (*TypeCache::Get()).kInt32,
             MachineType::Int32(),
             kNoWriteBarrier,
@@ -3112,7 +3118,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -3127,8 +3133,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(FeedbackCell, dispatch_handle_) as i32,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             (*TypeCache::Get()).kInt32,
             MachineType::Int32(),
             kNoWriteBarrier,
@@ -3139,7 +3145,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -3151,8 +3157,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(FeedbackVector, invocation_count_) as i32,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             (*TypeCache::Get()).kInt32,
             MachineType::Int32(),
             kNoWriteBarrier,
@@ -3163,7 +3169,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -3175,8 +3181,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(FeedbackVector, flags_) as i32,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             (*TypeCache::Get()).kUint16,
             MachineType::Uint16(),
             kNoWriteBarrier,
@@ -3187,7 +3193,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -3199,8 +3205,8 @@ impl AccessBuilder {
             access,
             kTaggedBase,
             offset_of!(FeedbackVector, closure_feedback_cell_array_) as i32,
-            MaybeHandle_Name::new_Name(Handle_Name::new()),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new_T_39::<Name>(Handle::<Name>::new()),
+            OptionalRef::<MapRef>::new(),
             Type::Any(),
             MachineType::TaggedPointer(),
             kFullWriteBarrier,
@@ -3211,7 +3217,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *access
     }
@@ -3223,8 +3229,8 @@ impl AccessBuilder {
             v_1,
             kTaggedBase,
             offset_of!(WasmArray, length_) as i32,
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             Type::OtherInternal(),
             MachineType::Uint32(),
             kNoWriteBarrier,
@@ -3235,7 +3241,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *v_1
     }
@@ -3247,8 +3253,8 @@ impl AccessBuilder {
             v_1,
             kTaggedBase,
             WasmDispatchTable::kLengthOffset as i32,
-            MaybeHandle_Name::new(),
-            OptionalMapRef::new(),
+            MaybeHandle::<Name>::new(),
+            OptionalRef::<MapRef>::new(),
             Type::OtherInternal(),
             MachineType::Uint32(),
             kNoWriteBarrier,
@@ -3259,7 +3265,7 @@ impl AccessBuilder {
             kTrustedPointerNullTag,
             false,
             false,
-            SharedFlag::base_new_bool_ref_758fd(false),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
         *v_1
     }

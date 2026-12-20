@@ -7,24 +7,6 @@
 use crate::experimental::redline::base::json_parser::JsonValue;
 use crate::experimental::redline::base::log::{Log, StringPrintf, log_level};
 use crate::experimental::redline::copies::lib::__algorithm::stable_sort::stable_sort_779f;
-use crate::experimental::redline::copies::lib::__functional::function::__Cr_function_fn_9df7b;
-use crate::experimental::redline::copies::lib::__iterator::wrap_iter::{
-    __wrap_iter_const_Variable_ptr_ptr, __wrap_iter_pair_Slot_Statement_ptr_ptr,
-    op_eq___wrap_iter_pair_Slot_Statement_ptr_ptr_ref,
-};
-use crate::experimental::redline::copies::lib::__utility::pair::{
-    get_0_Slot_Statement_ptr, get_1_Slot_Statement_ptr, pair_Slot_Statement_ptr,
-};
-use crate::experimental::redline::copies::lib::__vector::vector::{
-    __Cr_vector_Slot_60d2d, vector_ExploreArg, vector_ExploreProbe, vector_Expression_ptr, vector_JsonValue,
-    vector_Node_ptr, vector_Statement_ptr, vector_Variable, vector_const_Variable_ptr, vector_pair_Slot_Statement_ptr,
-};
-use crate::experimental::redline::copies::lib::initializer_list::{
-    initializer_list_Expression_ptr, initializer_list_Statement_ptr,
-};
-use crate::experimental::redline::copies::lib::unordered_map::{
-    op_eq___hash_map_iterator_c268_ref, unordered_map_string_Action,
-};
 use crate::experimental::redline::core_::ast_builder::{
     Array, ArrowExpr, Assign, Await, BigInt, Binary, Block, Bool, Break, Call, CallMethod, ExprStmt, ForIn, ForOf, Id,
     If, Index, Let, Logical, Member, New, Null, Num, Str, Try, Unary, Undefined, Update,
@@ -33,25 +15,33 @@ use crate::experimental::redline::core_::builder::{Builder, Builder_Context, Bui
 use crate::experimental::redline::core_::environment::Environment;
 use crate::experimental::redline::core_::random::Random;
 use crate::experimental::redline::fast::ast::{
-    BinaryOp, Expression, Identifier, LogicalOp, Node, OperatorText, OperatorText_BinaryOp, OperatorText_LogicalOp,
-    Statement, UnaryOp, UpdateOp, assign_op, binary_op, logical_op, unary_op, update_op, variable_kind,
+    BinaryOp, CallExpression, Expression, Identifier, LogicalOp, Node, OperatorText, OperatorText_BinaryOp,
+    OperatorText_LogicalOp, Statement, StringLiteral, TryStatement, UnaryOp, UpdateOp, assign_op, binary_op,
+    logical_op, unary_op, update_op, variable_kind,
 };
 use crate::experimental::redline::fast::tree::Tree;
 use crate::experimental::redline::generators::codegen::IsIdentifierName;
 use crate::experimental::redline::mutators::mutator::{MutationContext, Mutator};
 use crate::imports::strtod;
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__vector::vector::vector_string;
-use crate::lib::initializer_list::initializer_list_string_view;
+use crate::lib::__functional::function::__Cr_function_8eaa9;
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter, __wrap_iter_pair_Slot_Statement_ptr_ptr};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__utility::pair::{__Cr_get_T_598_ee0ff, __Cr_get_T_598_fcd71, pair};
+use crate::lib::__vector::vector::{
+    __Cr_vector_Expression_ptr_1a37f, __Cr_vector_Node_ptr_bfb49, __Cr_vector_Slot_60d2d,
+    __Cr_vector_Statement_ptr_35b77, vector_ExploreArg, vector_ExploreProbe, vector_JsonValue, vector_Variable,
+    vector_const_Variable_ptr, vector_f64, vector_pair_Slot_Statement_ptr, vector_string, vector_string_view,
+};
+use crate::lib::initializer_list::{initializer_list, initializer_list_string_view};
 use crate::lib::string::{
     op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722, op_eq_i8_char_traits_i8_allocator_i8,
     op_eq_i8_char_traits_i8_allocator_i8_string_ref, string,
 };
-use crate::lib::string_view::{op_eq_i8_char_traits_i8_1, string_view};
+use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
+use crate::lib::unordered_map::{__Cr_op_eq_T_T_95895, unordered_map_string_Action};
 use crate::src::copies::lib::__algorithm::find::find___wrap_iter_string_ptr_string;
-use crate::src::copies::lib::__iterator::wrap_iter::op_eq___wrap_iter_string_ptr_ref;
-use crate::src::copies::lib::__vector::vector::{vector_f64, vector_string_view};
 
 // ---------------------------------------------------------------------------
 // The runtime side. Everything the helper needs from the builtins is
@@ -67,10 +57,31 @@ pub const kMaxProbes: i32 = 3;
 
 pub unsafe fn IsBoring(v: *const Variable) -> bool {
     // Exploring `arguments`/`undefined`-like names makes little sense.
-    op_eq_i8_char_traits_i8_1((*v).name, string_view { __data_: c"arguments".as_ptr(), __size_: 9 })
-        || op_eq_i8_char_traits_i8_1((*v).name, string_view { __data_: c"undefined".as_ptr(), __size_: 9 })
-        || op_eq_i8_char_traits_i8_1((*v).name, string_view { __data_: c"NaN".as_ptr(), __size_: 3 })
-        || op_eq_i8_char_traits_i8_1((*v).name, string_view { __data_: c"Infinity".as_ptr(), __size_: 8 })
+    op_eq_i8_char_traits_i8_1(
+        (*v).name,
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"arguments".as_ptr(),
+            __size_: 9,
+            _of: std::marker::PhantomData,
+        },
+    ) || op_eq_i8_char_traits_i8_1(
+        (*v).name,
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"undefined".as_ptr(),
+            __size_: 9,
+            _of: std::marker::PhantomData,
+        },
+    ) || op_eq_i8_char_traits_i8_1(
+        (*v).name,
+        basic_string_view::<i8, char_traits_i8> { __data_: c"NaN".as_ptr(), __size_: 3, _of: std::marker::PhantomData },
+    ) || op_eq_i8_char_traits_i8_1(
+        (*v).name,
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"Infinity".as_ptr(),
+            __size_: 8,
+            _of: std::marker::PhantomData,
+        },
+    )
 }
 
 // Prefers variables whose static type is unknown or object-like: those are
@@ -113,8 +124,10 @@ pub unsafe fn LiteralFor(t: *mut Tree, arg: *const ExploreArg) -> *mut Expressio
     match (*arg).kind {
         explore_arg_kind::kVariable => return Id(t, string::to_string_view(&raw const (*arg).text)) as *mut Expression,
         explore_arg_kind::kNumber => {
-            return Num(t, strtod(string::c_str(&raw const (*arg).text), std::ptr::null_mut::<*mut i8>()))
-                as *mut Expression;
+            return Num(
+                t,
+                strtod(string::__Cr_c_str_const_e0295(&raw const (*arg).text), std::ptr::null_mut::<*mut i8>()),
+            ) as *mut Expression;
         }
         explore_arg_kind::kString => return Str(t, string::to_string_view(&raw const (*arg).text)) as *mut Expression,
         explore_arg_kind::kBoolean => return Bool(t, (*arg).flag) as *mut Expression,
@@ -136,26 +149,29 @@ pub unsafe fn MakeExploreProbe(
     mutable_variable: bool,
     seed: u32,
 ) -> *mut Statement {
-    let mut args = vector_Expression_ptr::new();
+    let mut args = __Cr_vector_Expression_ptr_1a37f::new();
     let _args = rt::guard(&raw mut args);
-    vector_Expression_ptr::reserve(&raw mut args, vector_ExploreArg::size(&raw const (*probe).args));
+    __Cr_vector_Expression_ptr_1a37f::__Cr_reserve_usize_4df19(
+        &raw mut args,
+        vector_ExploreArg::size(&raw const (*probe).args),
+    );
     for arg in rt::each(
-        vector_ExploreArg::begin(&raw const (*probe).args).__i_,
+        vector_ExploreArg::begin_const(&raw const (*probe).args).__i_,
         vector_ExploreArg::end_const(&raw const (*probe).args).__i_,
     ) {
-        vector_Expression_ptr::__Cr_push_back_Expression_ptr_ref_1345f(&raw mut args, &mut LiteralFor(t, arg));
+        __Cr_vector_Expression_ptr_1a37f::__Cr_push_back_T_780bf(&raw mut args, LiteralFor(t, arg));
     }
     let flags: i32 = if (*probe).can_await { 1 } else { 0 } | if mutable_variable { 2 } else { 0 };
     {
-        rt::temp!(t_2, vector_Expression_ptr);
+        rt::temp!(t_2, __Cr_vector_Expression_ptr_1a37f);
         let mut t_3 = rt::room!([*mut Expression; 3]);
-        rt::temp!(t_1, vector_Expression_ptr);
+        rt::temp!(t_1, __Cr_vector_Expression_ptr_1a37f);
         RuntimeAssistedMutator::MakeProbe(t, *ExploreMutator_kProbeFunction.p(), probe, {
-            vector_Expression_ptr::ctor_initializer_list_Expression_ptr(
+            __Cr_vector_Expression_ptr_1a37f::__Cr_ctor_T_494ed(
                 t_1.p(),
-                initializer_list_Expression_ptr {
+                initializer_list::<*mut Expression> {
                     __begin_: {
-                        *t_2.p() = vector_Expression_ptr::new_vector_Expression_ptr_ref(&raw mut args);
+                        *t_2.p() = __Cr_vector_Expression_ptr_1a37f::__Cr_new_T_8c437(&raw mut args);
                         t_3 = [
                             Array(t, t_2.live()) as *mut Expression,
                             Num(t, flags as f64) as *mut Expression,
@@ -211,12 +227,12 @@ impl Action {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        vector_JsonValue::dtor(&raw mut (*this).args);
+        vector_JsonValue::__Cr_dtor_e9a72(&raw mut (*this).args);
         JsonValue::dtor(&raw mut (*this).index);
-        string::dtor(&raw mut (*this).op_text);
-        string::dtor(&raw mut (*this).name);
-        string::dtor(&raw mut (*this).op);
-        string::dtor(&raw mut (*this).id);
+        string::__Cr_dtor_8796b(&raw mut (*this).op_text);
+        string::__Cr_dtor_8796b(&raw mut (*this).name);
+        string::__Cr_dtor_8796b(&raw mut (*this).op);
+        string::__Cr_dtor_8796b(&raw mut (*this).id);
     }
 }
 
@@ -229,8 +245,16 @@ pub unsafe fn ParseAction(json: *const JsonValue, action: *mut Action) -> bool {
         JsonValue::GetString(
             t_1.p(),
             json,
-            string_view { __data_: c"id".as_ptr(), __size_: 2 },
-            string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"id".as_ptr(),
+                __size_: 2,
+                _of: std::marker::PhantomData,
+            },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: rt::EMPTY.as_ptr(),
+                __size_: 0,
+                _of: std::marker::PhantomData,
+            },
         );
         string::__Cr_op_assign_string_ref_7549b(&raw mut (*action).id, t_1.live());
     }
@@ -239,8 +263,16 @@ pub unsafe fn ParseAction(json: *const JsonValue, action: *mut Action) -> bool {
         JsonValue::GetString(
             t_2.p(),
             json,
-            string_view { __data_: c"op".as_ptr(), __size_: 2 },
-            string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"op".as_ptr(),
+                __size_: 2,
+                _of: std::marker::PhantomData,
+            },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: rt::EMPTY.as_ptr(),
+                __size_: 0,
+                _of: std::marker::PhantomData,
+            },
         );
         string::__Cr_op_assign_string_ref_7549b(&raw mut (*action).op, t_2.live());
     }
@@ -249,8 +281,16 @@ pub unsafe fn ParseAction(json: *const JsonValue, action: *mut Action) -> bool {
         JsonValue::GetString(
             t_3.p(),
             json,
-            string_view { __data_: c"name".as_ptr(), __size_: 4 },
-            string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"name".as_ptr(),
+                __size_: 4,
+                _of: std::marker::PhantomData,
+            },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: rt::EMPTY.as_ptr(),
+                __size_: 0,
+                _of: std::marker::PhantomData,
+            },
         );
         string::__Cr_op_assign_string_ref_7549b(&raw mut (*action).name, t_3.live());
     }
@@ -259,23 +299,45 @@ pub unsafe fn ParseAction(json: *const JsonValue, action: *mut Action) -> bool {
         JsonValue::GetString(
             t_4.p(),
             json,
-            string_view { __data_: c"operator".as_ptr(), __size_: 8 },
-            string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"operator".as_ptr(),
+                __size_: 8,
+                _of: std::marker::PhantomData,
+            },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: rt::EMPTY.as_ptr(),
+                __size_: 0,
+                _of: std::marker::PhantomData,
+            },
         );
         string::__Cr_op_assign_string_ref_7549b(&raw mut (*action).op_text, t_4.live());
     }
     JsonValue::redline_op_assign_JsonValue_ref_4cc56(
         &raw mut (*action).index,
-        JsonValue::Get(json, string_view { __data_: c"index".as_ptr(), __size_: 5 }),
+        JsonValue::Get(
+            json,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"index".as_ptr(),
+                __size_: 5,
+                _of: std::marker::PhantomData,
+            },
+        ),
     );
-    let args: *const JsonValue = JsonValue::Get(json, string_view { __data_: c"args".as_ptr(), __size_: 4 });
+    let args = JsonValue::Get(
+        json,
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"args".as_ptr(),
+            __size_: 4,
+            _of: std::marker::PhantomData,
+        },
+    );
     if JsonValue::is_array(args) {
-        let range_1: *const vector_JsonValue = JsonValue::as_array(args);
-        for a in rt::each(vector_JsonValue::begin(range_1).__i_, vector_JsonValue::end_const(range_1).__i_) {
-            vector_JsonValue::push_back(&raw mut (*action).args, a);
+        let range_1 = JsonValue::as_array(args);
+        for a in rt::each(vector_JsonValue::begin_const(range_1).__i_, vector_JsonValue::end_const(range_1).__i_) {
+            vector_JsonValue::__Cr_push_back_JsonValue_ref_b6407(&raw mut (*action).args, a);
         }
     }
-    !string::empty(&raw const (*action).id) && !string::empty(&raw const (*action).op)
+    !string::__Cr_empty_const_672c8(&raw const (*action).id) && !string::__Cr_empty_const_672c8(&raw const (*action).op)
 }
 
 // Maps an argument descriptor to an expression; nullptr if malformed.
@@ -284,66 +346,141 @@ pub unsafe fn ExpressionFor(b: *mut Builder, probe: *const ExploreProbe, input: 
     if !JsonValue::is_object(input) {
         return std::ptr::null_mut::<Expression>();
     }
-    if JsonValue::Has(input, string_view { __data_: c"a".as_ptr(), __size_: 1 }) {
-        let i = JsonValue::GetInt(input, string_view { __data_: c"a".as_ptr(), __size_: 1 }, -1);
+    if JsonValue::Has(
+        input,
+        basic_string_view::<i8, char_traits_i8> { __data_: c"a".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
+    ) {
+        let i = JsonValue::GetInt(
+            input,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"a".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+            -1,
+        );
         if i < 0 || i as usize >= vector_ExploreArg::size(&raw const (*probe).args) {
             return std::ptr::null_mut::<Expression>();
         }
-        return LiteralFor(t, vector_ExploreArg::op_index(&raw const (*probe).args, i as usize));
+        return LiteralFor(t, vector_ExploreArg::op_index_const(&raw const (*probe).args, i as usize));
     }
-    if JsonValue::Has(input, string_view { __data_: c"n".as_ptr(), __size_: 1 }) {
+    if JsonValue::Has(
+        input,
+        basic_string_view::<i8, char_traits_i8> { __data_: c"n".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
+    ) {
         return {
             rt::temp!(t_1, string);
             JsonValue::GetString(
                 t_1.p(),
                 input,
-                string_view { __data_: c"n".as_ptr(), __size_: 1 },
-                string_view { __data_: c"0".as_ptr(), __size_: 1 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"n".as_ptr(),
+                    __size_: 1,
+                    _of: std::marker::PhantomData,
+                },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"0".as_ptr(),
+                    __size_: 1,
+                    _of: std::marker::PhantomData,
+                },
             );
-            Num(t, strtod(string::c_str(t_1.live()), std::ptr::null_mut::<*mut i8>())) as *mut Expression
+            Num(t, strtod(string::__Cr_c_str_const_e0295(t_1.live()), std::ptr::null_mut::<*mut i8>()))
+                as *mut Expression
         };
     }
-    if JsonValue::Has(input, string_view { __data_: c"s".as_ptr(), __size_: 1 }) {
+    if JsonValue::Has(
+        input,
+        basic_string_view::<i8, char_traits_i8> { __data_: c"s".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
+    ) {
         return {
             rt::temp!(t_2, string);
             JsonValue::GetString(
                 t_2.p(),
                 input,
-                string_view { __data_: c"s".as_ptr(), __size_: 1 },
-                string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"s".as_ptr(),
+                    __size_: 1,
+                    _of: std::marker::PhantomData,
+                },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: rt::EMPTY.as_ptr(),
+                    __size_: 0,
+                    _of: std::marker::PhantomData,
+                },
             );
             Str(t, string::to_string_view(t_2.live())) as *mut Expression
         };
     }
-    if JsonValue::Has(input, string_view { __data_: c"bi".as_ptr(), __size_: 2 }) {
+    if JsonValue::Has(
+        input,
+        basic_string_view::<i8, char_traits_i8> { __data_: c"bi".as_ptr(), __size_: 2, _of: std::marker::PhantomData },
+    ) {
         return {
             rt::temp!(t_3, string);
             JsonValue::GetString(
                 t_3.p(),
                 input,
-                string_view { __data_: c"bi".as_ptr(), __size_: 2 },
-                string_view { __data_: c"0".as_ptr(), __size_: 1 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"bi".as_ptr(),
+                    __size_: 2,
+                    _of: std::marker::PhantomData,
+                },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"0".as_ptr(),
+                    __size_: 1,
+                    _of: std::marker::PhantomData,
+                },
             );
             BigInt(t, string::to_string_view(t_3.live())) as *mut Expression
         };
     }
-    if JsonValue::Has(input, string_view { __data_: c"b".as_ptr(), __size_: 1 }) {
-        return Bool(t, JsonValue::GetBool(input, string_view { __data_: c"b".as_ptr(), __size_: 1 }, false))
-            as *mut Expression;
+    if JsonValue::Has(
+        input,
+        basic_string_view::<i8, char_traits_i8> { __data_: c"b".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
+    ) {
+        return Bool(
+            t,
+            JsonValue::GetBool(
+                input,
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"b".as_ptr(),
+                    __size_: 1,
+                    _of: std::marker::PhantomData,
+                },
+                false,
+            ),
+        ) as *mut Expression;
     }
-    if JsonValue::Has(input, string_view { __data_: c"f".as_ptr(), __size_: 1 }) {
-        let p0 = Builder::FreshName(b, string_view { __data_: c"p".as_ptr(), __size_: 1 });
-        let p1 = Builder::FreshName(b, string_view { __data_: c"p".as_ptr(), __size_: 1 });
+    if JsonValue::Has(
+        input,
+        basic_string_view::<i8, char_traits_i8> { __data_: c"f".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
+    ) {
+        let p0 = Builder::FreshName(
+            b,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"p".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+        );
+        let p1 = Builder::FreshName(
+            b,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"p".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+        );
         return {
-            let mut t_5 = rt::room!([string_view; 2]);
+            let mut t_5 = rt::room!([basic_string_view<i8, char_traits_i8>; 2]);
             rt::temp!(t_4, vector_string_view);
-            vector_string_view::ctor_initializer_list_string_view(
+            vector_string_view::__Cr_ctor_T_494ed(
                 t_4.p(),
                 initializer_list_string_view {
                     __begin_: {
                         t_5 = [p0, p1];
                         &raw const t_5
-                    } as *const string_view,
+                    } as *const basic_string_view<i8, char_traits_i8>,
                     __size_: 2,
                 },
             );
@@ -407,31 +544,31 @@ pub unsafe fn Access(t: *mut Tree, object: *mut Expression, name: *const string)
 // Builds the statements for `action` on `probe.variable`; empty if the
 // action cannot be expressed (malformed or not applicable).
 pub unsafe fn StatementsFor(
-    ret: *mut vector_Statement_ptr,
+    ret: *mut __Cr_vector_Statement_ptr_35b77,
     b: *mut Builder,
     probe: *const ExploreProbe,
     action: *const Action,
     describe: *mut string,
 ) {
     let mut t = Builder::tree(b);
-    *ret = vector_Statement_ptr::new();
+    *ret = __Cr_vector_Statement_ptr_35b77::new();
     let _out = rt::guard(ret);
     let var = StatementsFor_Lambda_551 { t: &raw mut t, probe };
-    let mut args = vector_Expression_ptr::new();
+    let mut args = __Cr_vector_Expression_ptr_1a37f::new();
     let _args = rt::guard(&raw mut args);
     for a in rt::each(
-        vector_JsonValue::begin(&raw const (*action).args).__i_,
+        vector_JsonValue::begin_const(&raw const (*action).args).__i_,
         vector_JsonValue::end_const(&raw const (*action).args).__i_,
     ) {
         let e = ExpressionFor(b, probe, a);
         if e.is_null() {
-            _out.forget();
+            core::mem::forget(_out);
             return;
         }
-        vector_Expression_ptr::__Cr_push_back_Expression_ptr_ref_0c8e0(&raw mut args, &raw const e);
+        __Cr_vector_Expression_ptr_1a37f::__Cr_push_back_T_7444b(&raw mut args, e);
     }
     let result = StatementsFor_Lambda_560 { out: ret, t: &raw mut t, b };
-    let op: *const string = &raw const (*action).op;
+    let op = &raw const (*action).op;
     {
         rt::temp!(t_2, string);
         rt::temp!(t_1, string);
@@ -452,8 +589,8 @@ pub unsafe fn StatementsFor(
     if op_eq_i8_char_traits_i8_allocator_i8(op, c"callMethod".as_ptr())
         || op_eq_i8_char_traits_i8_allocator_i8(op, c"constructMethod".as_ptr())
     {
-        if string::empty(&raw const (*action).name) {
-            _out.forget();
+        if string::__Cr_empty_const_672c8(&raw const (*action).name) {
+            core::mem::forget(_out);
             return;
         }
         {
@@ -464,26 +601,26 @@ pub unsafe fn StatementsFor(
         let callee =
             Access(t, StatementsFor_Lambda_551::call(&raw const var) as *mut Expression, &raw const (*action).name);
         {
-            rt::temp!(t_4, vector_Expression_ptr);
-            rt::temp!(t_5, vector_Expression_ptr);
+            rt::temp!(t_4, __Cr_vector_Expression_ptr_1a37f);
+            rt::temp!(t_5, __Cr_vector_Expression_ptr_1a37f);
             StatementsFor_Lambda_560::call(
                 &raw const result,
                 if op_eq_i8_char_traits_i8_allocator_i8(op, c"callMethod".as_ptr()) {
                     Call(t, callee, {
-                        *t_4.p() = vector_Expression_ptr::new_vector_Expression_ptr_ref(&raw mut args);
+                        *t_4.p() = __Cr_vector_Expression_ptr_1a37f::__Cr_new_T_8c437(&raw mut args);
                         t_4.live()
                     }) as *mut Expression
                 } else {
                     New(t, callee, {
-                        *t_5.p() = vector_Expression_ptr::new_vector_Expression_ptr_ref(&raw mut args);
+                        *t_5.p() = __Cr_vector_Expression_ptr_1a37f::__Cr_new_T_8c437(&raw mut args);
                         t_5.live()
                     }) as *mut Expression
                 },
             );
         }
     } else if op_eq_i8_char_traits_i8_allocator_i8(op, c"getProp".as_ptr()) {
-        if string::empty(&raw const (*action).name) {
-            _out.forget();
+        if string::__Cr_empty_const_672c8(&raw const (*action).name) {
+            core::mem::forget(_out);
             return;
         }
         {
@@ -496,8 +633,10 @@ pub unsafe fn StatementsFor(
             Access(t, StatementsFor_Lambda_551::call(&raw const var) as *mut Expression, &raw const (*action).name),
         );
     } else if op_eq_i8_char_traits_i8_allocator_i8(op, c"setProp".as_ptr()) {
-        if string::empty(&raw const (*action).name) || vector_Expression_ptr::size(&raw const args) != 1 {
-            _out.forget();
+        if string::__Cr_empty_const_672c8(&raw const (*action).name)
+            || __Cr_vector_Expression_ptr_1a37f::size(&raw const args) != 1
+        {
+            core::mem::forget(_out);
             return;
         }
         {
@@ -505,9 +644,9 @@ pub unsafe fn StatementsFor(
             op_add_i8_char_traits_i8_allocator_i8(t_7.p(), c" ".as_ptr(), &raw const (*action).name);
             string::op_add_assign_string_ref(describe, t_7.live());
         }
-        vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_2c45e(
+        __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_780bf(
             ret,
-            &mut (ExprStmt(
+            ExprStmt(
                 t,
                 Assign(
                     t,
@@ -516,17 +655,17 @@ pub unsafe fn StatementsFor(
                         StatementsFor_Lambda_551::call(&raw const var) as *mut Expression,
                         &raw const (*action).name,
                     ),
-                    *vector_Expression_ptr::op_index(&raw mut args, 0),
+                    *__Cr_vector_Expression_ptr_1a37f::op_index(&raw mut args, 0),
                     assign_op::kAssign,
                 ) as *mut Expression,
-            ) as *mut Statement),
+            ) as *mut Statement,
         );
     } else if op_eq_i8_char_traits_i8_allocator_i8(op, c"getElem".as_ptr())
         || op_eq_i8_char_traits_i8_allocator_i8(op, c"setElem".as_ptr())
     {
         let index = ExpressionFor(b, probe, &raw const (*action).index);
         if index.is_null() {
-            _out.forget();
+            core::mem::forget(_out);
             return;
         }
         if op_eq_i8_char_traits_i8_allocator_i8(op, c"getElem".as_ptr()) {
@@ -535,22 +674,22 @@ pub unsafe fn StatementsFor(
                 Index(t, StatementsFor_Lambda_551::call(&raw const var) as *mut Expression, index) as *mut Expression,
             );
         } else {
-            if vector_Expression_ptr::size(&raw const args) != 1 {
-                _out.forget();
+            if __Cr_vector_Expression_ptr_1a37f::size(&raw const args) != 1 {
+                core::mem::forget(_out);
                 return;
             }
-            vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_2c45e(
+            __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_780bf(
                 ret,
-                &mut (ExprStmt(
+                ExprStmt(
                     t,
                     Assign(
                         t,
                         Index(t, StatementsFor_Lambda_551::call(&raw const var) as *mut Expression, index)
                             as *mut Expression,
-                        *vector_Expression_ptr::op_index(&raw mut args, 0),
+                        *__Cr_vector_Expression_ptr_1a37f::op_index(&raw mut args, 0),
                         assign_op::kAssign,
                     ) as *mut Expression,
-                ) as *mut Statement),
+                ) as *mut Statement,
             );
         }
     } else if op_eq_i8_char_traits_i8_allocator_i8(op, c"call".as_ptr()) {
@@ -559,7 +698,7 @@ pub unsafe fn StatementsFor(
             Call(
                 t,
                 StatementsFor_Lambda_551::call(&raw const var) as *mut Expression,
-                &mut rt::scoped(vector_Expression_ptr::new_vector_Expression_ptr_ref(&raw mut args)).0,
+                &mut rt::scoped(__Cr_vector_Expression_ptr_1a37f::__Cr_new_T_8c437(&raw mut args)).0,
             ) as *mut Expression,
         );
     } else if op_eq_i8_char_traits_i8_allocator_i8(op, c"construct".as_ptr()) {
@@ -568,17 +707,17 @@ pub unsafe fn StatementsFor(
             New(
                 t,
                 StatementsFor_Lambda_551::call(&raw const var) as *mut Expression,
-                &mut rt::scoped(vector_Expression_ptr::new_vector_Expression_ptr_ref(&raw mut args)).0,
+                &mut rt::scoped(__Cr_vector_Expression_ptr_1a37f::__Cr_new_T_8c437(&raw mut args)).0,
             ) as *mut Expression,
         );
     } else if op_eq_i8_char_traits_i8_allocator_i8(op, c"binary".as_ptr())
         || op_eq_i8_char_traits_i8_allocator_i8(op, c"compare".as_ptr())
     {
         let mut bop: BinaryOp = 0;
-        if vector_Expression_ptr::size(&raw const args) != 1
+        if __Cr_vector_Expression_ptr_1a37f::size(&raw const args) != 1
             || !OpFromText_BinaryOp(&raw const (*action).op_text, &raw mut bop, binary_op::kEq, binary_op::kInstanceof)
         {
-            _out.forget();
+            core::mem::forget(_out);
             return;
         }
         {
@@ -592,15 +731,15 @@ pub unsafe fn StatementsFor(
                 t,
                 bop,
                 StatementsFor_Lambda_551::call(&raw const var) as *mut Expression,
-                *vector_Expression_ptr::op_index(&raw mut args, 0),
+                *__Cr_vector_Expression_ptr_1a37f::op_index(&raw mut args, 0),
             ) as *mut Expression,
         );
     } else if op_eq_i8_char_traits_i8_allocator_i8(op, c"logical".as_ptr()) {
         let mut lop: LogicalOp = 0;
-        if vector_Expression_ptr::size(&raw const args) != 1
+        if __Cr_vector_Expression_ptr_1a37f::size(&raw const args) != 1
             || !OpFromText_LogicalOp(&raw const (*action).op_text, &raw mut lop, logical_op::kOr, logical_op::kNullish)
         {
-            _out.forget();
+            core::mem::forget(_out);
             return;
         }
         {
@@ -614,17 +753,17 @@ pub unsafe fn StatementsFor(
                 t,
                 lop,
                 StatementsFor_Lambda_551::call(&raw const var) as *mut Expression,
-                *vector_Expression_ptr::op_index(&raw mut args, 0),
+                *__Cr_vector_Expression_ptr_1a37f::op_index(&raw mut args, 0),
             ) as *mut Expression,
         );
     } else if op_eq_i8_char_traits_i8_allocator_i8(op, c"unary".as_ptr()) {
         let mut uop: UnaryOp = 0;
         if !OpFromText_UnaryOp(&raw const (*action).op_text, &raw mut uop, unary_op::kMinus, unary_op::kDelete) {
-            _out.forget();
+            core::mem::forget(_out);
             return;
         }
         if uop == unary_op::kDelete {
-            _out.forget();
+            core::mem::forget(_out);
             return;
         }
         {
@@ -642,20 +781,34 @@ pub unsafe fn StatementsFor(
         } else {
             update_op::kIncrement
         };
-        vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_2c45e(
+        __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_780bf(
             ret,
-            &mut (ExprStmt(
+            ExprStmt(
                 t,
                 Update(t, uop, false, StatementsFor_Lambda_551::call(&raw const var) as *mut Expression)
                     as *mut Expression,
-            ) as *mut Statement),
+            ) as *mut Statement,
         );
     } else if op_eq_i8_char_traits_i8_allocator_i8(op, c"iterate".as_ptr()) {
-        let counter = Builder::FreshName(b, string_view { __data_: c"r".as_ptr(), __size_: 1 });
-        let element = Builder::FreshName(b, string_view { __data_: c"e".as_ptr(), __size_: 1 });
-        vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_2c45e(
+        let counter = Builder::FreshName(
+            b,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"r".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+        );
+        let element = Builder::FreshName(
+            b,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"e".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+        );
+        __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_780bf(
             ret,
-            &mut (Let(t, counter, Num(t, 0.0) as *mut Expression) as *mut Statement),
+            Let(t, counter, Num(t, 0.0) as *mut Expression) as *mut Statement,
         );
         let guard = If(
             t,
@@ -665,23 +818,23 @@ pub unsafe fn StatementsFor(
                 Update(t, update_op::kIncrement, true, Id(t, counter) as *mut Expression) as *mut Expression,
                 Num(t, 1e02) as *mut Expression,
             ) as *mut Expression,
-            Break(t, string_view::__Cr_new_41bb1()) as *mut Statement,
+            Break(t, basic_string_view::<i8, char_traits_i8>::new()) as *mut Statement,
             std::ptr::null_mut::<Statement>(),
         ) as *mut Statement;
         {
             let mut t_12 = rt::room!([*mut Statement; 1]);
-            rt::temp!(t_11, vector_Statement_ptr);
-            vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_2c45e(
+            rt::temp!(t_11, __Cr_vector_Statement_ptr_35b77);
+            __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_780bf(
                 ret,
-                &mut (ForOf(
+                ForOf(
                     t,
                     variable_kind::kConst,
                     element,
                     StatementsFor_Lambda_551::call(&raw const var) as *mut Expression,
                     Block(t, {
-                        vector_Statement_ptr::ctor_initializer_list_Statement_ptr(
+                        __Cr_vector_Statement_ptr_35b77::__Cr_ctor_T_494ed(
                             t_11.p(),
-                            initializer_list_Statement_ptr {
+                            initializer_list::<*mut Statement> {
                                 __begin_: {
                                     t_12 = [guard];
                                     &raw const t_12
@@ -692,51 +845,74 @@ pub unsafe fn StatementsFor(
                         t_11.live()
                     }) as *mut Statement,
                     false,
-                ) as *mut Statement),
+                ) as *mut Statement,
             );
         }
     } else if op_eq_i8_char_traits_i8_allocator_i8(op, c"keys".as_ptr()) {
-        let keys = Builder::FreshName(b, string_view { __data_: c"r".as_ptr(), __size_: 1 });
-        let key = Builder::FreshName(b, string_view { __data_: c"k".as_ptr(), __size_: 1 });
-        vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_2c45e(
+        let keys = Builder::FreshName(
+            b,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"r".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+        );
+        let key = Builder::FreshName(
+            b,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"k".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+        );
+        __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_780bf(
             ret,
-            &mut (Let(t, keys, Array(t, &mut rt::scoped(vector_Expression_ptr::new()).0) as *mut Expression)
-                as *mut Statement),
+            Let(t, keys, Array(t, &mut rt::scoped(__Cr_vector_Expression_ptr_1a37f::new()).0) as *mut Expression)
+                as *mut Statement,
         );
         let body: *mut Statement = {
             let mut t_14 = rt::room!([*mut Expression; 1]);
-            rt::temp!(t_13, vector_Expression_ptr);
+            rt::temp!(t_13, __Cr_vector_Expression_ptr_1a37f);
             ExprStmt(
                 t,
-                CallMethod(t, Id(t, keys) as *mut Expression, string_view { __data_: c"push".as_ptr(), __size_: 4 }, {
-                    vector_Expression_ptr::ctor_initializer_list_Expression_ptr(
-                        t_13.p(),
-                        initializer_list_Expression_ptr {
-                            __begin_: {
-                                t_14 = [Id(t, key) as *mut Expression];
-                                &raw const t_14
-                            } as *const *mut Expression,
-                            __size_: 1,
-                        },
-                    );
-                    t_13.live()
-                }) as *mut Expression,
+                CallMethod(
+                    t,
+                    Id(t, keys) as *mut Expression,
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"push".as_ptr(),
+                        __size_: 4,
+                        _of: std::marker::PhantomData,
+                    },
+                    {
+                        __Cr_vector_Expression_ptr_1a37f::__Cr_ctor_T_494ed(
+                            t_13.p(),
+                            initializer_list::<*mut Expression> {
+                                __begin_: {
+                                    t_14 = [Id(t, key) as *mut Expression];
+                                    &raw const t_14
+                                } as *const *mut Expression,
+                                __size_: 1,
+                            },
+                        );
+                        t_13.live()
+                    },
+                ) as *mut Expression,
             ) as *mut Statement
         };
         {
             let mut t_16 = rt::room!([*mut Statement; 1]);
-            rt::temp!(t_15, vector_Statement_ptr);
-            vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_2c45e(
+            rt::temp!(t_15, __Cr_vector_Statement_ptr_35b77);
+            __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_780bf(
                 ret,
-                &mut (ForIn(
+                ForIn(
                     t,
                     variable_kind::kConst,
                     key,
                     StatementsFor_Lambda_551::call(&raw const var) as *mut Expression,
                     Block(t, {
-                        vector_Statement_ptr::ctor_initializer_list_Statement_ptr(
+                        __Cr_vector_Statement_ptr_35b77::__Cr_ctor_T_494ed(
                             t_15.p(),
-                            initializer_list_Statement_ptr {
+                            initializer_list::<*mut Statement> {
                                 __begin_: {
                                     t_16 = [body];
                                     &raw const t_16
@@ -746,12 +922,12 @@ pub unsafe fn StatementsFor(
                         );
                         t_15.live()
                     }) as *mut Statement,
-                ) as *mut Statement),
+                ) as *mut Statement,
             );
         }
     } else if op_eq_i8_char_traits_i8_allocator_i8(op, c"await".as_ptr()) {
         if !(*probe).can_await {
-            _out.forget();
+            core::mem::forget(_out);
             return;
         }
         StatementsFor_Lambda_560::call(
@@ -759,10 +935,10 @@ pub unsafe fn StatementsFor(
             Await(t, StatementsFor_Lambda_551::call(&raw const var) as *mut Expression) as *mut Expression,
         );
     } else {
-        _out.forget();
+        core::mem::forget(_out);
         return;
     }
-    _out.forget();
+    core::mem::forget(_out);
 }
 
 #[repr(C)]
@@ -782,7 +958,7 @@ impl StatementsFor_Lambda_551 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StatementsFor_Lambda_560 {
-    pub out: *mut vector_Statement_ptr,
+    pub out: *mut __Cr_vector_Statement_ptr_35b77,
     pub t: *mut *mut Tree,
     pub b: *mut Builder,
 }
@@ -790,13 +966,20 @@ pub struct StatementsFor_Lambda_560 {
 impl StatementsFor_Lambda_560 {
     #[inline]
     pub unsafe fn call(this: *const Self, value: *mut Expression) {
-        vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_2c45e(
+        __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_780bf(
             (*this).out,
-            &mut (Let(
+            Let(
                 *(*this).t,
-                Builder::FreshName((*this).b, string_view { __data_: c"r".as_ptr(), __size_: 1 }),
+                Builder::FreshName(
+                    (*this).b,
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"r".as_ptr(),
+                        __size_: 1,
+                        _of: std::marker::PhantomData,
+                    },
+                ),
                 value,
-            ) as *mut Statement),
+            ) as *mut Statement,
         );
     }
 }
@@ -805,14 +988,14 @@ impl RuntimeAssistedMutator {
     // static
     pub unsafe fn MakeProbe(
         t: *mut Tree,
-        function: string_view,
+        function: basic_string_view<i8, char_traits_i8>,
         probe: *const ExploreProbe,
-        extra: *const vector_Expression_ptr,
+        extra: *const __Cr_vector_Expression_ptr_1a37f,
     ) -> *mut Statement {
-        rt::local!(args, vector_Expression_ptr);
-        vector_Expression_ptr::ctor_initializer_list_Expression_ptr(
+        rt::local!(args, __Cr_vector_Expression_ptr_1a37f);
+        __Cr_vector_Expression_ptr_1a37f::__Cr_ctor_T_494ed(
             args,
-            initializer_list_Expression_ptr {
+            initializer_list::<*mut Expression> {
                 __begin_: &[
                     Str(t, string::to_string_view(&raw const (*probe).id)) as *mut Expression,
                     Id(t, string::to_string_view(&raw const (*probe).variable)) as *mut Expression,
@@ -821,23 +1004,24 @@ impl RuntimeAssistedMutator {
             },
         );
         let _args = rt::guard(args);
-        for e in
-            rt::values(vector_Expression_ptr::begin_const(extra).__i_, vector_Expression_ptr::end_const(extra).__i_)
-        {
-            vector_Expression_ptr::__Cr_push_back_Expression_ptr_ref_0c8e0(args, &raw const e);
+        for e in rt::values(
+            __Cr_vector_Expression_ptr_1a37f::begin_const(extra).__i_,
+            __Cr_vector_Expression_ptr_1a37f::end_const(extra).__i_,
+        ) {
+            __Cr_vector_Expression_ptr_1a37f::__Cr_push_back_T_7444b(args, e);
         }
         let call = Call(
             t,
             Id(t, function) as *mut Expression,
-            &mut rt::scoped(vector_Expression_ptr::new_vector_Expression_ptr_ref(args)).0,
+            &mut rt::scoped(__Cr_vector_Expression_ptr_1a37f::__Cr_new_T_8c437(args)).0,
         );
         {
             let mut t_2 = rt::room!([*mut Statement; 1]);
-            rt::temp!(t_1, vector_Statement_ptr);
-            rt::temp!(t_3, vector_Statement_ptr);
-            vector_Statement_ptr::ctor_initializer_list_Statement_ptr(
+            rt::temp!(t_1, __Cr_vector_Statement_ptr_35b77);
+            rt::temp!(t_3, __Cr_vector_Statement_ptr_35b77);
+            __Cr_vector_Statement_ptr_35b77::__Cr_ctor_T_494ed(
                 t_1.p(),
-                initializer_list_Statement_ptr {
+                initializer_list::<*mut Statement> {
                     __begin_: {
                         t_2 = [ExprStmt(t, call as *mut Expression) as *mut Statement];
                         &raw const t_2
@@ -848,40 +1032,48 @@ impl RuntimeAssistedMutator {
             Try(
                 t,
                 t_1.live(),
-                string_view { __data_: c"e".as_ptr(), __size_: 1 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"e".as_ptr(),
+                    __size_: 1,
+                    _of: std::marker::PhantomData,
+                },
                 {
-                    *t_3.p() = vector_Statement_ptr::new();
+                    *t_3.p() = __Cr_vector_Statement_ptr_35b77::new();
                     t_3.live()
                 },
-                std::ptr::null_mut::<vector_Statement_ptr>(),
+                std::ptr::null_mut::<__Cr_vector_Statement_ptr_35b77>(),
             ) as *mut Statement
         }
     }
 
     // static
-    pub unsafe fn FindProbe(b: *mut Builder, mut function: string_view, id: *const string) -> *mut Statement {
-        rt::local!(calls, vector_Node_ptr);
+    pub unsafe fn FindProbe(
+        b: *mut Builder,
+        mut function: basic_string_view<i8, char_traits_i8>,
+        id: *const string,
+    ) -> *mut Statement {
+        rt::local!(calls, __Cr_vector_Node_ptr_bfb49);
         {
-            rt::temp!(t_1, __Cr_function_fn_9df7b);
-            __Cr_function_fn_9df7b::__Cr_ctor_Lambda_void_Lambda_647_09347(
+            rt::temp!(t_1, __Cr_function_8eaa9<*mut Node, bool>);
+            __Cr_function_8eaa9::<*mut Node, bool>::__Cr_ctor_Lambda_void_Lambda_647_09347(
                 t_1.p(),
                 RuntimeAssistedMutator_FindProbe_Lambda { function: &raw mut function, id },
             );
             Builder::Collect(calls, b, t_1.live());
         }
         let _calls = rt::guard(calls);
-        if vector_Node_ptr::empty(calls) {
+        if __Cr_vector_Node_ptr_bfb49::empty(calls) {
             return std::ptr::null_mut::<Statement>();
         }
-        let statement = Builder::EnclosingStatement(b, *vector_Node_ptr::op_index(calls, 0));
+        let statement = Builder::EnclosingStatement(b, *__Cr_vector_Node_ptr_bfb49::op_index(calls, 0));
         if statement.is_null() {
             return std::ptr::null_mut::<Statement>();
         }
         let block = Builder::ParentOf(b, statement as *mut Node);
         let try_statement: *mut Node =
             if !block.is_null() { Builder::ParentOf(b, block) } else { std::ptr::null_mut::<Node>() };
-        if !try_statement.is_null() && (*try_statement).Is_TryStatement() {
-            return Node::Cast_TryStatement(try_statement) as *mut Statement;
+        if !try_statement.is_null() && (*try_statement).Is::<{ TryStatement::kKind }>() {
+            return Node::Cast::<TryStatement>(try_statement) as *mut Statement;
         }
         statement
     }
@@ -890,23 +1082,25 @@ impl RuntimeAssistedMutator {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RuntimeAssistedMutator_FindProbe_Lambda {
-    pub function: *mut string_view,
+    pub function: *mut basic_string_view<i8, char_traits_i8>,
     pub id: *const string,
 }
 
 impl RuntimeAssistedMutator_FindProbe_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, n: *mut Node) -> bool {
-        let call = Node::As_CallExpression(n);
-        if call.is_null() || vector_Expression_ptr::empty(&raw const (*call).arguments) {
+        let call = Node::As::<CallExpression, { CallExpression::kKind }>(n);
+        if call.is_null() || __Cr_vector_Expression_ptr_1a37f::empty(&raw const (*call).arguments) {
             return false;
         }
-        let callee = Node::As_Identifier((*call).callee as *mut Node);
+        let callee = Node::As::<Identifier, { Identifier::kKind }>((*call).callee as *mut Node);
         if callee.is_null() || !op_eq_i8_char_traits_i8_1((*callee).name, *(*this).function) {
             return false;
         }
-        let literal =
-            Node::As_StringLiteral(*vector_Expression_ptr::op_index(&raw mut (*call).arguments, 0) as *mut Node);
+        let literal = Node::As::<StringLiteral, { StringLiteral::kKind }>(*__Cr_vector_Expression_ptr_1a37f::op_index(
+            &raw mut (*call).arguments,
+            0,
+        ) as *mut Node);
         !literal.is_null() && op_eq_i8_char_traits_i8_allocator_i8_string_ref(&raw const (*literal).value, (*this).id)
     }
 }
@@ -915,14 +1109,15 @@ impl ExploreMutator {
     pub unsafe fn ctor(this: *mut Self) {
         {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"Explore".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"Explore".as_ptr(), rt::zeroed!(allocator<i8>));
             RuntimeAssistedMutator::ctor(
                 this as *mut RuntimeAssistedMutator,
                 t_1.live(),
-                string_view {
+                basic_string_view::<i8, char_traits_i8> {
                     __data_: c"inspects variables at runtime and performs an action fitting their actual value"
                         .as_ptr(),
                     __size_: 79,
+                    _of: std::marker::PhantomData,
                 },
                 3.0,
                 false,
@@ -932,8 +1127,8 @@ impl ExploreMutator {
         *(this as *mut *const rt::Table) = &raw const ExploreMutator_VTABLE.0.0.slots as *const rt::Table;
     }
 
-    pub unsafe fn runtime(this: *const Self) -> string_view {
-        string_view::__Cr_new_i8_ptr_1bb49(kExploreRuntime.p() as *const i8)
+    pub unsafe fn runtime(this: *const Self) -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(kExploreRuntime.p() as *const i8)
     }
 
     pub unsafe fn Apply(
@@ -948,8 +1143,8 @@ impl ExploreMutator {
     }
 
     pub unsafe fn Mutate(this: *mut Self, b: *mut Builder, ctx: *mut MutationContext) -> bool {
-        let r: *mut Random = Builder::rng(b);
-        vector_ExploreProbe::clear(&raw mut (*ctx).probes);
+        let r = Builder::rng(b);
+        vector_ExploreProbe::__Cr_clear_a3dc7(&raw mut (*ctx).probes);
         rt::local!(slots, __Cr_vector_Slot_60d2d);
         Builder::InsertionSlots(slots, b);
         let _slots = rt::guard(slots);
@@ -960,15 +1155,16 @@ impl ExploreMutator {
         let seed = Random::Next(r) as u32;
         let mut insertions = vector_pair_Slot_Statement_ptr::new();
         let _insertions = rt::guard(&raw mut insertions);
-        let mut explored = vector_string::__Cr_new_5aa64();
+        let mut explored = vector_string::new();
         let _explored = rt::guard(&raw mut explored);
         let mut attempt: i32 = 0;
         while attempt < 4i32.wrapping_mul(wanted)
             && (vector_ExploreProbe::size(&raw const (*ctx).probes) as i32) < wanted
         {
             'next: {
-                let slot: *const Builder_Slot =
-                    __Cr_vector_Slot_60d2d::op_index(slots, Random::Index(r, __Cr_vector_Slot_60d2d::size(slots)));
+                let slot =
+                    __Cr_vector_Slot_60d2d::op_index(slots, Random::Index(r, __Cr_vector_Slot_60d2d::size(slots)))
+                        as *const Builder_Slot;
                 rt::local!(syntax, Builder_Context);
                 Builder::ContextAtSlot(syntax, b, slot);
                 let _syntax = rt::guard(syntax);
@@ -988,27 +1184,27 @@ impl ExploreMutator {
                     }
                     if {
                         rt::temp!(t_1, string);
-                        !op_eq___wrap_iter_string_ptr_ref(
+                        !__Cr_op_eq_T_T_bc68b::<string>(
                             find___wrap_iter_string_ptr_string(
-                                vector_string::__Cr_begin_03773(&raw mut explored),
-                                vector_string::__Cr_end_a9b74(&raw mut explored),
+                                vector_string::begin(&raw mut explored),
+                                vector_string::end(&raw mut explored),
                                 {
-                                    string::ctor_string_view_0(t_1.p(), (*v).name, rt::zeroed!(allocator_i8));
+                                    string::ctor_string_view_0(t_1.p(), (*v).name, rt::zeroed!(allocator<i8>));
                                     t_1.live()
                                 },
                             ),
-                            vector_string::__Cr_end_a9b74(&raw mut explored),
+                            vector_string::end(&raw mut explored),
                         )
                     } {
                         continue;
                     }
-                    vector_const_Variable_ptr::push_back(&raw mut candidates, &mut (v as *const Variable));
-                    vector_f64::__Cr_push_back_f64_ref_12cf7(&raw mut weights, &mut ExploreWeight(v));
+                    vector_const_Variable_ptr::__Cr_push_back_T_780bf(&raw mut candidates, v);
+                    vector_f64::__Cr_push_back_T_780bf(&raw mut weights, ExploreWeight(v));
                 }
                 if vector_const_Variable_ptr::empty(&raw const candidates) {
                     break 'next;
                 }
-                let target: *const Variable =
+                let target =
                     *vector_const_Variable_ptr::op_index(&raw mut candidates, Random::Weighted(r, &raw const weights));
                 rt::local!(probe, ExploreProbe);
                 ExploreProbe::ctor(probe);
@@ -1020,7 +1216,7 @@ impl ExploreMutator {
                 }
                 {
                     rt::temp!(t_3, string);
-                    string::ctor_string_view_0(t_3.p(), (*target).name, rt::zeroed!(allocator_i8));
+                    string::ctor_string_view_0(t_3.p(), (*target).name, rt::zeroed!(allocator<i8>));
                     string::__Cr_op_assign_string_ref_7549b(&raw mut (*probe).variable, t_3.live());
                 }
                 (*probe).can_await = (*syntax).in_async && !(*syntax).in_static_block;
@@ -1029,7 +1225,7 @@ impl ExploreMutator {
                 let _others = rt::guard(&raw mut others);
                 for v in rt::each(vector_Variable::begin(visible).__i_, vector_Variable::end(visible).__i_) {
                     if !op_eq_i8_char_traits_i8_1((*v).name, (*target).name) && !IsBoring(v) {
-                        vector_const_Variable_ptr::push_back(&raw mut others, &mut (v as *const Variable));
+                        vector_const_Variable_ptr::__Cr_push_back_T_780bf(&raw mut others, v);
                     }
                 }
                 let mut i: i32 = 0;
@@ -1045,15 +1241,16 @@ impl ExploreMutator {
                             string::ctor_string_view_0(
                                 t_4.p(),
                                 (**vector_const_Variable_ptr::op_index(&raw mut others, index)).name,
-                                rt::zeroed!(allocator_i8),
+                                rt::zeroed!(allocator<i8>),
                             );
                             string::__Cr_op_assign_string_ref_7549b(&raw mut (*arg).text, t_4.live());
                         }
-                        vector_ExploreArg::push_back(&raw mut (*probe).args, arg);
-                        vector_const_Variable_ptr::erase(
+                        vector_ExploreArg::push_back_ExploreArg_ref(&raw mut (*probe).args, arg);
+                        vector_const_Variable_ptr::__Cr_erase_T_95407(
                             &raw mut others,
-                            __wrap_iter_const_Variable_ptr_ptr::new_Variable_ptr_ptr_0(
-                                vector_const_Variable_ptr::begin(&raw mut others).op_add(index as isize),
+                            __wrap_iter::<*const *const Variable>::new_T_56(
+                                vector_const_Variable_ptr::begin(&raw mut others)
+                                    .__Cr_op_add_isize_const_972f5(index as isize),
                             ),
                         );
                     }
@@ -1064,7 +1261,7 @@ impl ExploreMutator {
                     ExploreArg::ctor(arg);
                     let _arg_2 = rt::guard(arg);
                     (*arg).kind = explore_arg_kind::kNumber;
-                    let numbers: *const vector_f64 = Environment::numbers((*ctx).env);
+                    let numbers = Environment::numbers((*ctx).env);
                     let n = *vector_f64::op_index_const(numbers, Random::Index(r, vector_f64::size(numbers)));
                     {
                         rt::temp!(t_5, string);
@@ -1076,16 +1273,16 @@ impl ExploreMutator {
                     {
                         string::op_assign_i8_ptr(&raw mut (*arg).text, c"0".as_ptr());
                     }
-                    vector_ExploreArg::push_back(&raw mut (*probe).args, arg);
+                    vector_ExploreArg::push_back_ExploreArg_ref(&raw mut (*probe).args, arg);
                 }
                 if Random::Coin(r) {
                     rt::local!(arg, ExploreArg);
                     ExploreArg::ctor(arg);
                     let _arg_3 = rt::guard(arg);
                     (*arg).kind = explore_arg_kind::kString;
-                    let strings: *const vector_string_view = Environment::strings((*ctx).env);
+                    let strings = Environment::strings((*ctx).env);
                     {
-                        let t_9: allocator_i8 = rt::zeroed!(allocator_i8);
+                        let t_9: allocator<i8> = rt::zeroed!(allocator<i8>);
                         rt::temp!(t_6, string);
                         let p_7 = vector_string_view::op_index_const(
                             strings,
@@ -1094,16 +1291,12 @@ impl ExploreMutator {
                         string::ctor_string_view_0(t_6.p(), *p_7, t_9);
                         string::__Cr_op_assign_string_ref_7549b(&raw mut (*arg).text, t_6.live());
                     }
-                    vector_ExploreArg::push_back(&raw mut (*probe).args, arg);
+                    vector_ExploreArg::push_back_ExploreArg_ref(&raw mut (*probe).args, arg);
                 }
-                let mut statement = MakeExploreProbe(Builder::tree(b), probe, !(*target).is_constant, seed);
-                vector_pair_Slot_Statement_ptr::emplace_back_Slot_ref_Statement_ptr_ref(
-                    &raw mut insertions,
-                    slot,
-                    &raw mut statement,
-                );
+                let statement = MakeExploreProbe(Builder::tree(b), probe, !(*target).is_constant, seed);
+                vector_pair_Slot_Statement_ptr::emplace_back_Slot_ref(&raw mut insertions, slot, statement);
                 vector_string::__Cr_push_back_string_ref_ccded(&raw mut explored, &raw const (*probe).variable);
-                vector_ExploreProbe::push_back(&raw mut (*ctx).probes, probe);
+                vector_ExploreProbe::push_back_ExploreProbe_ref(&raw mut (*ctx).probes, probe);
             }
             attempt = attempt.wrapping_add(1);
         }
@@ -1119,12 +1312,12 @@ impl ExploreMutator {
         );
         let mut begin_3 = vector_pair_Slot_Statement_ptr::begin(&raw mut insertions);
         let end_3 = vector_pair_Slot_Statement_ptr::end(&raw mut insertions);
-        while !op_eq___wrap_iter_pair_Slot_Statement_ptr_ptr_ref(begin_3, end_3) {
-            let parts: *mut pair_Slot_Statement_ptr = begin_3.op_deref();
-            let slot: *mut Builder_Slot = get_0_Slot_Statement_ptr(parts);
-            let mut statement: *mut *mut Statement = get_1_Slot_Statement_ptr(parts);
+        while !__Cr_op_eq_T_T_bc68b::<pair<Builder_Slot, *mut Statement>>(begin_3, end_3) {
+            let parts = begin_3.op_deref();
+            let slot = __Cr_get_T_598_fcd71::<Builder_Slot, *mut Statement>(parts);
+            let statement = __Cr_get_T_598_ee0ff::<Builder_Slot, *mut Statement>(parts);
             Builder::Insert(b, slot, *statement);
-            __wrap_iter_pair_Slot_Statement_ptr_ptr::op_inc(&raw mut begin_3);
+            __wrap_iter_pair_Slot_Statement_ptr_ptr::__Cr_op_inc_0be8d(&raw mut begin_3);
         }
         string::op_assign_i8_ptr(&raw mut (*ctx).detail, c"probing".as_ptr());
         for p in rt::each(
@@ -1151,8 +1344,8 @@ impl ExploreMutator_Mutate_Lambda {
     #[inline]
     pub unsafe fn call_ed11(
         this: *const Self,
-        x: *const pair_Slot_Statement_ptr,
-        y: *const pair_Slot_Statement_ptr,
+        x: *const pair<Builder_Slot, *mut Statement>,
+        y: *const pair<Builder_Slot, *mut Statement>,
     ) -> bool {
         (*x).first.index > (*y).first.index
     }
@@ -1167,12 +1360,15 @@ pub unsafe fn ApplyExploreActions(
     let mut actions = unordered_map_string_Action::new();
     let _actions = rt::guard(&raw mut actions);
     let mut start: usize = 0;
-    while start < string::size(fuzzout) {
+    while start < string::__Cr_size_const_a6eef(fuzzout) {
         let mut nl = string::find(fuzzout, b'\n' as i8, start);
         if nl == usize::MAX {
-            nl = string::size(fuzzout);
+            nl = string::__Cr_size_const_a6eef(fuzzout);
         }
-        let line = string_view::new_i8_ptr_usize(string::data_const(fuzzout).add(start), nl.wrapping_sub(start));
+        let line = basic_string_view::<i8, char_traits_i8>::new_T(
+            string::__Cr_data_const_40dc9(fuzzout).add(start),
+            nl.wrapping_sub(start),
+        );
         start = nl.wrapping_add(1);
         if !line.__Cr_starts_with_string_view_const_5617b(*ApplyExploreActions_kAction.p()) {
             continue;
@@ -1188,7 +1384,7 @@ pub unsafe fn ApplyExploreActions(
                 log_level::kVerbose,
                 c"explore".as_ptr(),
                 c"unparsable action: %s".as_ptr(),
-                rt::va!(string::c_str(error)),
+                rt::va!(string::__Cr_c_str_const_e0295(error)),
             );
             continue;
         }
@@ -1196,7 +1392,10 @@ pub unsafe fn ApplyExploreActions(
         Action::ctor(action);
         let _action = rt::guard(action);
         if ParseAction(json, action) {
-            Action::op_assign(unordered_map_string_Action::op_index(&raw mut actions, &raw const (*action).id), action);
+            Action::op_assign(
+                unordered_map_string_Action::__Cr_op_index_string_ref_37014(&raw mut actions, &raw const (*action).id),
+                action,
+            );
         }
     }
     let mut applied: i32 = 0;
@@ -1213,28 +1412,28 @@ pub unsafe fn ApplyExploreActions(
         if !Builder_Slot::valid(&raw const slot) {
             continue;
         }
-        let mut replacement = vector_Statement_ptr::new();
+        let mut replacement = __Cr_vector_Statement_ptr_35b77::new();
         let _replacement = rt::guard(&raw mut replacement);
-        let it = unordered_map_string_Action::find(&raw mut actions, &raw const (*probe).id);
-        if !op_eq___hash_map_iterator_c268_ref(it, unordered_map_string_Action::end(&raw mut actions)) {
+        let it = unordered_map_string_Action::__Cr_find_string_ref_58c91(&raw mut actions, &raw const (*probe).id);
+        if !__Cr_op_eq_T_T_95895::<string, Action>(it, unordered_map_string_Action::end(&raw mut actions)) {
             rt::local!(describe, string);
             string::ctor(describe);
             let _describe = rt::guard(describe);
             {
-                rt::temp!(t_2, vector_Statement_ptr);
+                rt::temp!(t_2, __Cr_vector_Statement_ptr_35b77);
                 StatementsFor(t_2.p(), b, probe, &raw const (*it.op_arrow()).second, describe);
-                vector_Statement_ptr::op_assign(&raw mut replacement, t_2.live());
+                __Cr_vector_Statement_ptr_35b77::__Cr_op_assign_T_3184f(&raw mut replacement, t_2.live());
             }
-            if !vector_Statement_ptr::empty(&raw const replacement) {
+            if !__Cr_vector_Statement_ptr_35b77::empty(&raw const replacement) {
                 applied = applied.wrapping_add(1);
-                if !string::empty(description) {
+                if !string::__Cr_empty_const_672c8(description) {
                     string::op_add_assign_i8_ptr(description, c"; ".as_ptr());
                 }
                 string::op_add_assign_string_ref(description, describe);
             }
         }
         Builder::Remove(b, &raw const slot);
-        if !vector_Statement_ptr::empty(&raw const replacement) {
+        if !__Cr_vector_Statement_ptr_35b77::empty(&raw const replacement) {
             Builder::InsertAll(b, &raw const slot, &raw const replacement);
         }
     }
@@ -1248,8 +1447,12 @@ pub unsafe fn ApplyExploreActions(
     applied
 }
 
-pub static ApplyExploreActions_kAction: rt::Const<string_view> =
-    rt::Const::new(string_view { __data_: c"EXPLORE_ACTION: ".as_ptr(), __size_: 16 });
+pub static ApplyExploreActions_kAction: rt::Const<basic_string_view<i8, char_traits_i8>> =
+    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
+        __data_: c"EXPLORE_ACTION: ".as_ptr(),
+        __size_: 16,
+        _of: std::marker::PhantomData,
+    });
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1287,7 +1490,7 @@ impl ExploreArg {
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::dtor(&raw mut (*this).text); }
+    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).text); }
 }
 
 pub type ExploreArg_Kind = i32;
@@ -1328,15 +1531,15 @@ impl ExploreProbe {
     pub unsafe fn ctor_ExploreProbe_ref(this: *mut Self, p1: *mut Self) {
         string::__Cr_ctor_string_ref_c350e(&raw mut (*this).id, &raw mut (*p1).id);
         string::__Cr_ctor_string_ref_c350e(&raw mut (*this).variable, &raw mut (*p1).variable);
-        (*this).args = vector_ExploreArg::new_vector_ExploreArg_ref(&raw mut (*p1).args);
+        (*this).args = vector_ExploreArg::__Cr_new_T_8c437(&raw mut (*p1).args);
         (*this).can_await = (*p1).can_await;
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        vector_ExploreArg::dtor(&raw mut (*this).args);
-        string::dtor(&raw mut (*this).variable);
-        string::dtor(&raw mut (*this).id);
+        vector_ExploreArg::__Cr_dtor_3cb7c(&raw mut (*this).args);
+        string::__Cr_dtor_8796b(&raw mut (*this).variable);
+        string::__Cr_dtor_8796b(&raw mut (*this).id);
     }
 }
 
@@ -1355,11 +1558,11 @@ pub struct RuntimeAssistedMutator {
 pub struct RuntimeAssistedMutator_vtable {
     pub destroy: unsafe fn(*mut RuntimeAssistedMutator),
     pub delete: unsafe fn(*mut RuntimeAssistedMutator),
-    pub description: unsafe fn(*const RuntimeAssistedMutator) -> string_view,
+    pub description: unsafe fn(*const RuntimeAssistedMutator) -> basic_string_view<i8, char_traits_i8>,
     pub Mutate: unsafe fn(*mut RuntimeAssistedMutator, *mut Builder, *mut MutationContext) -> bool,
     pub runtime_assisted: unsafe fn(*const RuntimeAssistedMutator) -> bool,
     pub SetInsertCounts: unsafe fn(*mut RuntimeAssistedMutator, i32, i32) -> bool,
-    pub runtime: unsafe fn(*const RuntimeAssistedMutator) -> string_view,
+    pub runtime: unsafe fn(*const RuntimeAssistedMutator) -> basic_string_view<i8, char_traits_i8>,
     pub Apply: unsafe fn(
         *mut RuntimeAssistedMutator,
         *mut Builder,
@@ -1391,7 +1594,14 @@ pub static RuntimeAssistedMutator_VTABLE: rt::Const<(rt::VTable<RuntimeAssistedM
 
 impl RuntimeAssistedMutator {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: *mut string, p2: string_view, p3: f64, p4: bool, p5: i32) {
+    pub unsafe fn ctor(
+        this: *mut Self,
+        p1: *mut string,
+        p2: basic_string_view<i8, char_traits_i8>,
+        p3: f64,
+        p4: bool,
+        p5: i32,
+    ) {
         Mutator::ctor(this as *mut Mutator, p1, p2, p3, p4, p5);
         (*this).base.base.vptr = &raw const RuntimeAssistedMutator_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1414,11 +1624,11 @@ pub struct ExploreMutator {
 pub struct ExploreMutator_vtable {
     pub destroy: unsafe fn(*mut ExploreMutator),
     pub delete: unsafe fn(*mut ExploreMutator),
-    pub description: unsafe fn(*const ExploreMutator) -> string_view,
+    pub description: unsafe fn(*const ExploreMutator) -> basic_string_view<i8, char_traits_i8>,
     pub Mutate: unsafe fn(*mut ExploreMutator, *mut Builder, *mut MutationContext) -> bool,
     pub runtime_assisted: unsafe fn(*const ExploreMutator) -> bool,
     pub SetInsertCounts: unsafe fn(*mut ExploreMutator, i32, i32) -> bool,
-    pub runtime: unsafe fn(*const ExploreMutator) -> string_view,
+    pub runtime: unsafe fn(*const ExploreMutator) -> basic_string_view<i8, char_traits_i8>,
     pub Apply: unsafe fn(
         *mut ExploreMutator,
         *mut Builder,
@@ -1453,5 +1663,9 @@ impl ExploreMutator {
 }
 
 // Name of the runtime helper function the probes call.
-pub static ExploreMutator_kProbeFunction: rt::Const<string_view> =
-    rt::Const::new(string_view { __data_: c"__redline_explore".as_ptr(), __size_: 17 });
+pub static ExploreMutator_kProbeFunction: rt::Const<basic_string_view<i8, char_traits_i8>> =
+    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
+        __data_: c"__redline_explore".as_ptr(),
+        __size_: 17,
+        _of: std::marker::PhantomData,
+    });

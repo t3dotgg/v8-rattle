@@ -5,30 +5,30 @@
 // From src/builtins/profile-data-reader.cc, src/builtins/profile-data-reader.h
 
 use crate::imports::{__errno_location, strtol, strtoul};
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__hash_table::{__hash_const_iterator, __hash_iterator};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_const_iterator_b3e7};
+use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_9be21, pair, pair_const_pair_usize_usize_bool};
 use crate::lib::fstream::ifstream;
 use crate::lib::ios::{ios, ios_base};
 use crate::lib::istream::{getline_i8_char_traits_i8_allocator_i8, getline_i8_char_traits_i8_allocator_i8_i8, istream};
+use crate::lib::map::{__Cr_op_ne_T_T_02a41, __map_const_iterator, map_pair_usize_usize_bool};
 use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8, string};
-use crate::lib::unordered_map::unordered_map_usize_usize;
-use crate::src::base::logging::{CmpEQImpl_i32_i32, V8_Fatal};
+use crate::lib::unordered_map::{
+    __Cr_op_eq_T_T_7a4cb, __Cr_op_eq_T_T_95895, __hash_map_const_iterator, __hash_map_iterator,
+    unordered_map_usize_usize,
+};
+use crate::opaque::__value_type_pair_usize_usize_bool;
+use crate::src::base::lazy_instance::LeakyObject;
+use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::common::globals::{BranchHint, branch_hint};
 use crate::src::copies::base::logging::CmpLTImpl_usize_i32;
-use crate::src::copies::lib::__utility::pair::__Cr_make_pair_usize_ref_usize_ref_usize_ref_usize_ref_525_b3765;
-use crate::src::copies::lib::map::{
-    __map_const_iterator_2991, map_pair_usize_usize_bool, op_ne___map_const_iterator_2991_ref,
-};
 use crate::src::copies::lib::sstream::istringstream;
 use crate::src::flags::flags::v8_flags;
 #[cfg(feature = "builtins")]
-use crate::src::builtins::copies::lib::__utility::pair::{make_pair_pair_usize_usize_bool, pair_const_string_757d};
+use crate::lib::__hash_table::__hash_node_e5e0;
 #[cfg(feature = "builtins")]
-use crate::src::builtins::copies::lib::unordered_map::{
-    __hash_map_const_iterator_9f10, __hash_map_iterator_b413, op_eq, op_eq___hash_map_const_iterator_9f10_ref,
-    unordered_map_string_41e4,
-};
-#[cfg(feature = "builtins")]
-use crate::src::builtins::copies::src::base::lazy_instance::LeakyObject_5c5f;
+use crate::lib::unordered_map::unordered_map_string_41e4;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -65,8 +65,8 @@ impl ProfileDataFromFileInternal {
         rt::check!(_cmp, V8_Fatal, c"hint < 2");
         map_pair_usize_usize_bool::insert_pair_pair_usize_usize_bool_0(
             &raw mut (*this).base.block_hints_by_id,
-            &mut make_pair_pair_usize_usize_bool(
-                __Cr_make_pair_usize_ref_usize_ref_usize_ref_usize_ref_525_b3765(true_block_id, false_block_id),
+            &mut __Cr_make_pair_T_T_525_9be21::<pair<usize, usize>, bool>(
+                __Cr_make_pair_T_T_525_9be21::<usize, usize>(true_block_id, false_block_id),
                 hint != 0,
             ),
         );
@@ -75,7 +75,7 @@ impl ProfileDataFromFileInternal {
     #[cfg(feature = "builtins")]
     #[inline]
     pub unsafe fn AddBlockExecutionCount(this: *mut Self, mut block_id: usize, mut executed_count: usize) {
-        unordered_map_usize_usize::emplace_usize_ref_usize_ref(
+        unordered_map_usize_usize::emplace_usize_ref::<*mut usize>(
             &raw mut (*this).base.executed_count_,
             &raw mut block_id,
             &raw mut executed_count,
@@ -86,16 +86,16 @@ impl ProfileDataFromFileInternal {
 #[cfg(feature = "builtins")]
 pub unsafe fn EnsureInitProfileData() -> *const unordered_map_string_41e4 {
     if EnsureInitProfileData_data_guard.begin() {
-        LeakyObject_5c5f::ctor(EnsureInitProfileData_data.p());
+        LeakyObject::<unordered_map_string_41e4, 40>::base_ctor_233_999d1(EnsureInitProfileData_data.p());
         EnsureInitProfileData_data_guard.end();
     }
     if *EnsureInitProfileData_initialized.p() {
-        return LeakyObject_5c5f::get(EnsureInitProfileData_data.p());
+        return LeakyObject::<unordered_map_string_41e4, 40>::base_get_79fc9(EnsureInitProfileData_data.p());
     }
     *EnsureInitProfileData_initialized.p() = true;
-    let filename: *const i8 = (*v8_flags.p()).turbo_profiling_input.to_i8_ptr();
+    let filename = (*v8_flags.p()).turbo_profiling_input.to_i8_ptr();
     if filename.is_null() {
-        return LeakyObject_5c5f::get(EnsureInitProfileData_data.p());
+        return LeakyObject::<unordered_map_string_41e4, 40>::base_get_79fc9(EnsureInitProfileData_data.p());
     }
     rt::local!(file, ifstream);
     ifstream::ctor(file, filename, ios_base::in_);
@@ -150,9 +150,9 @@ pub unsafe fn EnsureInitProfileData() -> *const unordered_map_string_41e4 {
                 );
                 let mut end: *mut i8 = std::ptr::null_mut::<i8>();
                 *__errno_location() = 0;
-                let true_id = strtoul(string::c_str(token), &raw mut end, 0) as u32;
+                let true_id = strtoul(string::__Cr_c_str_const_e0295(token), &raw mut end, 0) as u32;
                 rt::check!(
-                    *__errno_location() == 0 && end as *const i8 != string::c_str(token),
+                    *__errno_location() == 0 && end as *const i8 != string::__Cr_c_str_const_e0295(token),
                     V8_Fatal,
                     c"errno == 0 && end != token.c_str()"
                 );
@@ -164,9 +164,9 @@ pub unsafe fn EnsureInitProfileData() -> *const unordered_map_string_41e4 {
                     V8_Fatal,
                     c"std::getline(line_stream, token, ',')"
                 );
-                let false_id = strtoul(string::c_str(token), &raw mut end, 0) as u32;
+                let false_id = strtoul(string::__Cr_c_str_const_e0295(token), &raw mut end, 0) as u32;
                 rt::check!(
-                    *__errno_location() == 0 && end as *const i8 != string::c_str(token),
+                    *__errno_location() == 0 && end as *const i8 != string::__Cr_c_str_const_e0295(token),
                     V8_Fatal,
                     c"errno == 0 && end != token.c_str()"
                 );
@@ -176,14 +176,14 @@ pub unsafe fn EnsureInitProfileData() -> *const unordered_map_string_41e4 {
                     V8_Fatal,
                     c"line_stream.eof()"
                 );
-                let hint = strtoul(string::c_str(token), &raw mut end, 10);
+                let hint = strtoul(string::__Cr_c_str_const_e0295(token), &raw mut end, 10);
                 rt::check!(
-                    *__errno_location() == 0 && end as *const i8 != string::c_str(token),
+                    *__errno_location() == 0 && end as *const i8 != string::__Cr_c_str_const_e0295(token),
                     V8_Fatal,
                     c"errno == 0 && end != token.c_str()"
                 );
-                let hints_and_hash: *mut ProfileDataFromFileInternal = unordered_map_string_41e4::op_index(
-                    LeakyObject_5c5f::get(EnsureInitProfileData_data.p()),
+                let hints_and_hash = unordered_map_string_41e4::__Cr_op_index_string_ref_d34e2(
+                    LeakyObject::<unordered_map_string_41e4, 40>::base_get_79fc9(EnsureInitProfileData_data.p()),
                     builtin_name,
                 );
                 // Only the first hint for each branch will be used.
@@ -229,8 +229,8 @@ pub unsafe fn EnsureInitProfileData() -> *const unordered_map_string_41e4 {
                 );
                 let mut end: *mut i8 = std::ptr::null_mut::<i8>();
                 *__errno_location() = 0;
-                let block_id = strtoul(string::c_str(block_id_str), &raw mut end, 10) as u32;
-                let _cmp = CmpEQImpl_i32_i32(*__errno_location(), 0);
+                let block_id = strtoul(string::__Cr_c_str_const_e0295(block_id_str), &raw mut end, 10) as u32;
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(*__errno_location(), 0);
                 rt::check!(_cmp, V8_Fatal, c"(*__errno_location ()) == 0");
                 rt::local!(executed_count_str, string);
                 string::ctor(executed_count_str);
@@ -247,14 +247,14 @@ pub unsafe fn EnsureInitProfileData() -> *const unordered_map_string_41e4 {
                     V8_Fatal,
                     c"std::getline(line_stream, executed_count_str, ',')"
                 );
-                let executed_count = strtoul(string::c_str(executed_count_str), &raw mut end, 10);
+                let executed_count = strtoul(string::__Cr_c_str_const_e0295(executed_count_str), &raw mut end, 10);
                 rt::check!(
-                    *__errno_location() == 0 && end as *const i8 != string::c_str(executed_count_str),
+                    *__errno_location() == 0 && end as *const i8 != string::__Cr_c_str_const_e0295(executed_count_str),
                     V8_Fatal,
                     c"errno == 0 && end != executed_count_str.c_str()"
                 );
-                let block_count: *mut ProfileDataFromFileInternal = unordered_map_string_41e4::op_index(
-                    LeakyObject_5c5f::get(EnsureInitProfileData_data.p()),
+                let block_count = unordered_map_string_41e4::__Cr_op_index_string_ref_d34e2(
+                    LeakyObject::<unordered_map_string_41e4, 40>::base_get_79fc9(EnsureInitProfileData_data.p()),
                     builtin_name,
                 );
                 ProfileDataFromFileInternal::AddBlockExecutionCount(block_count, block_id as usize, executed_count);
@@ -289,14 +289,14 @@ pub unsafe fn EnsureInitProfileData() -> *const unordered_map_string_41e4 {
                     c"line_stream.eof()"
                 );
                 let mut end: *mut i8 = std::ptr::null_mut::<i8>();
-                let hash = strtol(string::c_str(token), &raw mut end, 0) as i32;
+                let hash = strtol(string::__Cr_c_str_const_e0295(token), &raw mut end, 0) as i32;
                 rt::check!(
-                    *__errno_location() == 0 && end as *const i8 != string::c_str(token),
+                    *__errno_location() == 0 && end as *const i8 != string::__Cr_c_str_const_e0295(token),
                     V8_Fatal,
                     c"errno == 0 && end != token.c_str()"
                 );
-                let hints_and_hash: *mut ProfileDataFromFileInternal = unordered_map_string_41e4::op_index(
-                    LeakyObject_5c5f::get(EnsureInitProfileData_data.p()),
+                let hints_and_hash = unordered_map_string_41e4::__Cr_op_index_string_ref_d34e2(
+                    LeakyObject::<unordered_map_string_41e4, 40>::base_get_79fc9(EnsureInitProfileData_data.p()),
                     builtin_name,
                 );
                 rt::check!(
@@ -309,23 +309,23 @@ pub unsafe fn EnsureInitProfileData() -> *const unordered_map_string_41e4 {
             }
         }
     }
-    let range_1: *mut unordered_map_string_41e4 = LeakyObject_5c5f::get(EnsureInitProfileData_data.p());
+    let range_1 = LeakyObject::<unordered_map_string_41e4, 40>::base_get_79fc9(EnsureInitProfileData_data.p());
     let mut begin_1 = unordered_map_string_41e4::begin(range_1);
     let end_1 = unordered_map_string_41e4::end(range_1);
-    while !op_eq(begin_1, end_1) {
-        let pair: *const pair_const_string_757d = begin_1.op_deref();
+    while !__Cr_op_eq_T_T_95895::<string, ProfileDataFromFileInternal>(begin_1, end_1) {
+        let pair = begin_1.op_deref() as *const pair<string, ProfileDataFromFileInternal>;
         rt::check!(
             ProfileDataFromFileInternal::hash_has_value(&raw const (*pair).second),
             V8_Fatal,
             c"pair.second.hash_has_value()"
         );
-        __hash_map_iterator_b413::op_inc(&raw mut begin_1);
+        __hash_map_iterator::<__hash_iterator<*mut __hash_node_e5e0>>::op_inc(&raw mut begin_1);
     }
-    LeakyObject_5c5f::get(EnsureInitProfileData_data.p())
+    LeakyObject::<unordered_map_string_41e4, 40>::base_get_79fc9(EnsureInitProfileData_data.p())
 }
 
 #[cfg(feature = "builtins")]
-pub static EnsureInitProfileData_data: rt::Global<LeakyObject_5c5f> = rt::Global::zeroed();
+pub static EnsureInitProfileData_data: rt::Global<LeakyObject<unordered_map_string_41e4, 40>> = rt::Global::zeroed();
 
 pub static EnsureInitProfileData_data_guard: rt::StaticGuard = rt::StaticGuard::new();
 
@@ -334,13 +334,14 @@ pub static EnsureInitProfileData_initialized: rt::Global<bool> = rt::Global::new
 impl ProfileDataFromFile {
     #[cfg(feature = "builtins")]
     pub unsafe fn TryRead(name: *const i8) -> *const Self {
-        let data: *const unordered_map_string_41e4 = EnsureInitProfileData();
-        let it: __hash_map_const_iterator_9f10 = {
+        let data = EnsureInitProfileData();
+        let it: __hash_map_const_iterator<__hash_const_iterator<*mut __hash_node_e5e0>> = {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), name, rt::zeroed!(allocator_i8));
-            unordered_map_string_41e4::find(data, t_1.live())
+            string::ctor_0(t_1.p(), name, rt::zeroed!(allocator<i8>));
+            unordered_map_string_41e4::__Cr_find_string_ref_const_50d79(data, t_1.live())
         };
-        (if op_eq___hash_map_const_iterator_9f10_ref(it, unordered_map_string_41e4::end_const(data)) {
+        (if __Cr_op_eq_T_T_7a4cb::<string, ProfileDataFromFileInternal>(it, unordered_map_string_41e4::end_const(data))
+        {
             std::ptr::null::<ProfileDataFromFileInternal>()
         } else {
             &raw const (*it.op_arrow()).second
@@ -365,14 +366,14 @@ impl ProfileDataFromFile {
     pub unsafe fn ctor(this: *mut Self) {
         (*this).hash_ = 0;
         map_pair_usize_usize_bool::ctor(&raw mut (*this).block_hints_by_id);
-        (*this).executed_count_ = unordered_map_usize_usize::__Cr_new_d8524();
+        (*this).executed_count_ = unordered_map_usize_usize::new();
     }
 
     #[cfg(feature = "builtins")]
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        unordered_map_usize_usize::__Cr_dtor_dd96a(&raw mut (*this).executed_count_);
-        map_pair_usize_usize_bool::dtor(&raw mut (*this).block_hints_by_id);
+        unordered_map_usize_usize::__Cr_dtor_0fbf7(&raw mut (*this).executed_count_);
+        map_pair_usize_usize_bool::__Cr_dtor_d75ed(&raw mut (*this).block_hints_by_id);
     }
 
     // A hash of the function's Graph before scheduling. Allows us to avoid using
@@ -383,13 +384,23 @@ impl ProfileDataFromFile {
     // Returns the hint for a pair of blocks with the given IDs.
     #[inline]
     pub unsafe fn GetHint(this: *const Self, true_block_id: usize, false_block_id: usize) -> BranchHint {
-        let it = map_pair_usize_usize_bool::find(
+        let it = map_pair_usize_usize_bool::find_pair_usize_usize_ref(
             &raw const (*this).block_hints_by_id,
-            &__Cr_make_pair_usize_ref_usize_ref_usize_ref_usize_ref_525_b3765(true_block_id, false_block_id),
+            &__Cr_make_pair_T_T_525_9be21::<usize, usize>(true_block_id, false_block_id),
         );
-        if op_ne___map_const_iterator_2991_ref(it, map_pair_usize_usize_bool::end(&raw const (*this).block_hints_by_id))
-        {
-            return if (*__map_const_iterator_2991::op_arrow(&raw const it)).second {
+        if __Cr_op_ne_T_T_02a41::<
+            pair<usize, usize>,
+            bool,
+            __Cr___tree_node_c55ed<__value_type_pair_usize_usize_bool, pair_const_pair_usize_usize_bool>,
+        >(
+            it,
+            map_pair_usize_usize_bool::end_const::<
+                __Cr___tree_node_c55ed<__value_type_pair_usize_usize_bool, pair_const_pair_usize_usize_bool>,
+            >(&raw const (*this).block_hints_by_id),
+        ) {
+            return if (*__map_const_iterator::<__tree_const_iterator_b3e7>::__Cr_op_arrow_const_d574b(&raw const it))
+                .second
+            {
                 branch_hint::kTrue
             } else {
                 branch_hint::kFalse
@@ -400,10 +411,10 @@ impl ProfileDataFromFile {
 
     #[inline]
     pub unsafe fn GetExecutedCount(this: *const Self, block_id: usize) -> usize {
-        if unordered_map_usize_usize::count(&raw const (*this).executed_count_, &raw const block_id) == 0 {
+        if unordered_map_usize_usize::count_usize_ref(&raw const (*this).executed_count_, &raw const block_id) == 0 {
             return 0;
         }
-        *unordered_map_usize_usize::at(&raw const (*this).executed_count_, &raw const block_id)
+        *unordered_map_usize_usize::at_usize_ref(&raw const (*this).executed_count_, &raw const block_id)
     }
 }
 

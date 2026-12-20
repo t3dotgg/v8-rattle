@@ -38,7 +38,7 @@ pub struct UnrecognizedFlag {
 
 impl UnrecognizedFlag {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::dtor(&raw mut (*this).flag_name); }
+    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).flag_name); }
 }
 
 pub type UnrecognizedFlag_Source = u32;

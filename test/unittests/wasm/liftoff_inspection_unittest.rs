@@ -4,16 +4,23 @@
 //
 // From test/unittests/wasm/liftoff-inspection-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__algorithm::copy::__Cr_copy_T_T_T_128_abaf9;
+use crate::lib::__algorithm::equal::equal_T_T_T_T_fn_290;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_2bc9_12bc9, __Cr_unique_ptr_a417_ca417, make_unique_T_712, unique_ptr_18a4, unique_ptr_21d3,
+    unique_ptr_25c2, unique_ptr_3269, unique_ptr_4d37, unique_ptr_8696, unique_ptr_98fc, unique_ptr_9c89,
+    unique_ptr_DebugSideTable, unique_ptr_afac, unique_ptr_b325, unique_ptr_bb3b, unique_ptr_d9ee,
+};
+use crate::lib::__vector::vector::{__Cr_vector_Value_ee7f6, vector_DebugSideTableEntry, vector_WasmFunction, vector_i32};
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::string::string;
-use crate::src::base::logging::{CmpEQImpl_i32_i32, V8_Fatal};
-use crate::src::base::vector::{VectorOf_u8, VectorOf_vector_i32_ref, Vector_const_i32, Vector_const_u8};
-use crate::src::codegen::signature::FunctionSig;
+use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
+use crate::src::base::vector::{
+    VectorOf_265, base_VectorOf_T_256_c0fd9, base_VectorOf_T_usize_249_a1b3f, base_Vector_d161b,
+};
+use crate::src::codegen::signature::Signature;
 use crate::src::copies::base::logging::CmpEQImpl_isize_isize;
-use crate::src::copies::lib::__algorithm::copy::copy_66c2;
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_DebugSideTable;
-use crate::src::copies::lib::__vector::vector::{vector_Value, vector_WasmFunction, vector_i32};
-use crate::src::copies::lib::initializer_list::{initializer_list_ValueType, initializer_list_i32, initializer_list_u8};
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::HandleScope;
 use crate::src::wasm::baseline::liftoff_compiler::{
@@ -39,30 +46,16 @@ use crate::test_::common::wasm::wasm_macro_gen::ToByte;
 use crate::test_::common::wasm::wasm_run_utils::{
     ManuallyImportedJSFunction, TestingModuleBuilder, WasmFunctionCompiler, WasmRunnerBase, test_execution_tier,
 };
-use crate::test_::unittests::copies::lib::__algorithm::equal::{equal_1664, equal_2fa3};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_e27f_712_be27f, __Cr_unique_ptr_2bc9_12bc9, __Cr_unique_ptr_a417_ca417, make_unique_00b4,
-    make_unique_0284, make_unique_2f17, make_unique_627f, make_unique_6d41, make_unique_7e5f, make_unique_82db,
-    make_unique_8c67, make_unique_976b, make_unique_b585, make_unique_b8cd, make_unique_c782, make_unique_f0cc,
-    unique_ptr_18a4, unique_ptr_21d3, unique_ptr_25c2, unique_ptr_3269, unique_ptr_4d37, unique_ptr_8696,
-    unique_ptr_98fc, unique_ptr_9c89, unique_ptr_afac, unique_ptr_b325, unique_ptr_bb3b, unique_ptr_d9ee,
-};
-use crate::test_::unittests::copies::lib::__vector::vector::vector_DebugSideTableEntry;
-use crate::test_::unittests::copies::lib::initializer_list::{
-    initializer_list_DebugSideTableEntry, std__initializer_list_Value_51392,
-};
 use crate::test_::unittests::copies::src::base::logging::{
     CmpEQImpl_4c22, CmpEQImpl_9569, CmpEQImpl_Vector_u8_ref_Vector_u8_ref, CmpEQImpl_acac,
 };
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_WasmExecutionTestBase, SuiteApiResolver_WasmExecutionTestBase,
-};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_WasmExecutionTestBase;
 use crate::test_::unittests::wasm::wasm_runner::WasmExecutionTestBase;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -128,16 +121,16 @@ impl LiftoffCompileEnvironment {
     #[inline]
     pub unsafe fn CheckDeterministicCompilation(
         this: *mut Self,
-        return_types: initializer_list_ValueType,
-        param_types: initializer_list_ValueType,
-        raw_function_bytes: initializer_list_u8,
+        return_types: initializer_list<ValueType>,
+        param_types: initializer_list<ValueType>,
+        raw_function_bytes: initializer_list<u8>,
     ) {
         let test_func = Self::AddFunction(this, return_types, param_types, raw_function_bytes);
         // Now compile the function with Liftoff two times.
         let native_module = WasmTrustedInstanceData::native_module(
             TestingModuleBuilder::trusted_instance_data(WasmRunnerBase::builder(&raw mut (*this).wasm_runner_))
                 .op_arrow()
-                .op_arrow()
+                .internal_op_arrow_const_e867b()
                 .op_arrow(),
         );
         let mut env = CompilationEnv::ForModule(native_module);
@@ -154,8 +147,8 @@ impl LiftoffCompileEnvironment {
                 for_debugging: kNotForDebugging,
                 counter_updates: NativeModule::counter_updates(native_module),
                 detected_features: &raw mut detected1,
-                breakpoints: Vector_const_i32::new(),
-                dead_breakpoints: Vector_const_i32::new(),
+                breakpoints: base_Vector_d161b::<i32>::new(),
+                dead_breakpoints: base_Vector_d161b::<i32>::new(),
                 debug_sidetable: std::ptr::null_mut::<unique_ptr_DebugSideTable>(),
                 max_steps: std::ptr::null_mut::<i32>(),
                 deopt_info_bytecode_offset: u32::MAX,
@@ -173,8 +166,8 @@ impl LiftoffCompileEnvironment {
                 for_debugging: kNotForDebugging,
                 counter_updates: NativeModule::counter_updates(native_module),
                 detected_features: &raw mut detected2,
-                breakpoints: Vector_const_i32::new(),
-                dead_breakpoints: Vector_const_i32::new(),
+                breakpoints: base_Vector_d161b::<i32>::new(),
+                dead_breakpoints: base_Vector_d161b::<i32>::new(),
                 debug_sidetable: std::ptr::null_mut::<unique_ptr_DebugSideTable>(),
                 max_steps: std::ptr::null_mut::<i32>(),
                 deopt_info_bytecode_offset: u32::MAX,
@@ -185,8 +178,14 @@ impl LiftoffCompileEnvironment {
         rt::check!(WasmCompilationResult::succeeded(result1), V8_Fatal, c"result1.succeeded()");
         rt::check!(WasmCompilationResult::succeeded(result2), V8_Fatal, c"result2.succeeded()");
         // Check that the generated code matches.
-        let code1 = VectorOf_u8((*result1).code_desc.buffer, (*result1).code_desc.instr_size as usize);
-        let code2 = VectorOf_u8((*result2).code_desc.buffer, (*result2).code_desc.instr_size as usize);
+        let code1 = base_VectorOf_T_usize_249_a1b3f::<u8>(
+            (*result1).code_desc.buffer,
+            (*result1).code_desc.instr_size as usize,
+        );
+        let code2 = base_VectorOf_T_usize_249_a1b3f::<u8>(
+            (*result2).code_desc.buffer,
+            (*result2).code_desc.instr_size as usize,
+        );
         let _cmp = CmpEQImpl_Vector_u8_ref_Vector_u8_ref(code1, code2);
         rt::check!(_cmp, V8_Fatal, c"code1 == code2");
         let _cmp = CmpEQImpl_9569(detected1, detected2);
@@ -196,21 +195,21 @@ impl LiftoffCompileEnvironment {
     #[inline]
     pub unsafe fn GenerateDebugSideTable(
         this: *mut Self,
-        return_types: initializer_list_ValueType,
-        param_types: initializer_list_ValueType,
-        raw_function_bytes: initializer_list_u8,
+        return_types: initializer_list<ValueType>,
+        param_types: initializer_list<ValueType>,
+        raw_function_bytes: initializer_list<u8>,
         breakpoints: *mut vector_i32,
     ) -> unique_ptr_DebugSideTable {
         let test_func = Self::AddFunction(this, return_types, param_types, raw_function_bytes);
         let native_module = WasmTrustedInstanceData::native_module(
             TestingModuleBuilder::trusted_instance_data(WasmRunnerBase::builder(&raw mut (*this).wasm_runner_))
                 .op_arrow()
-                .op_arrow()
+                .internal_op_arrow_const_e867b()
                 .op_arrow(),
         );
         let mut env = CompilationEnv::ForModule(native_module);
         let _env = rt::guard(&raw mut env);
-        let mut debug_side_table_via_compilation = unique_ptr_DebugSideTable::new_default_delete_DebugSideTable_0();
+        let mut debug_side_table_via_compilation = unique_ptr_DebugSideTable::new_157();
         let _debug_side_table_via_compilation = rt::guard(&raw mut debug_side_table_via_compilation);
         rt::local!(result, WasmCompilationResult);
         ExecuteLiftoffCompilation(
@@ -222,8 +221,8 @@ impl LiftoffCompileEnvironment {
                 for_debugging: kForDebugging,
                 counter_updates: NativeModule::counter_updates(native_module),
                 detected_features: std::ptr::null_mut::<WasmDetectedFeatures>(),
-                breakpoints: VectorOf_vector_i32_ref(breakpoints).to_Vector_const_i32_i32(),
-                dead_breakpoints: Vector_const_i32::new(),
+                breakpoints: base_VectorOf_T_256_c0fd9::<i32>(breakpoints).to_Vector_const_i32_i32(),
+                dead_breakpoints: base_Vector_d161b::<i32>::new(),
                 debug_sidetable: &raw mut debug_side_table_via_compilation,
                 max_steps: std::ptr::null_mut::<i32>(),
                 deopt_info_bytecode_offset: u32::MAX,
@@ -237,12 +236,9 @@ impl LiftoffCompileEnvironment {
         if vector_i32::empty(breakpoints) {
             let mut debug_side_table = GenerateLiftoffDebugSideTable(test_func.code);
             let _debug_side_table = rt::guard(&raw mut debug_side_table);
-            Self::CheckTableEquals(
-                debug_side_table.op_deref_DebugSideTable_ptr_0(),
-                debug_side_table_via_compilation.op_deref_DebugSideTable_ptr_0(),
-            );
+            Self::CheckTableEquals(debug_side_table.op_deref(), debug_side_table_via_compilation.op_deref());
         }
-        _debug_side_table_via_compilation.forget();
+        core::mem::forget(_debug_side_table_via_compilation);
         debug_side_table_via_compilation
     }
 
@@ -253,18 +249,22 @@ impl LiftoffCompileEnvironment {
 
     #[inline]
     pub unsafe fn CheckTableEquals(a: *const DebugSideTable, b: *const DebugSideTable) {
-        let _cmp = CmpEQImpl_i32_i32(DebugSideTable::num_locals(a), DebugSideTable::num_locals(b));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(DebugSideTable::num_locals(a), DebugSideTable::num_locals(b));
         rt::check!(_cmp, V8_Fatal, c"a.num_locals() == b.num_locals()");
-        let _cmp = CmpEQImpl_isize_isize(DebugSideTable::entries(a).size(), DebugSideTable::entries(b).size());
+        let _cmp = CmpEQImpl_isize_isize(
+            DebugSideTable::entries(a).base_size_const_75224(),
+            DebugSideTable::entries(b).base_size_const_75224(),
+        );
         rt::check!(_cmp, V8_Fatal, c"a.entries().size() == b.entries().size()");
-        rt::check!(equal_2fa3(DebugSideTable::entries(a).begin(), DebugSideTable::entries(a).end(), DebugSideTable::entries(b).begin(), DebugSideTable::entries(b).end(), Some(Self::CheckEntryEquals)), V8_Fatal, c"std::equal(a.entries().begin(), a.entries().end(), b.entries().begin(), b.entries().end(), &CheckEntryEquals)");
+        rt::check!(equal_T_T_T_T_fn_290::<DebugSideTable_Entry>(DebugSideTable::entries(a).base_begin_const_9c209(), DebugSideTable::entries(a).base_end_const_3780d(), DebugSideTable::entries(b).base_begin_const_9c209(), DebugSideTable::entries(b).base_end_const_3780d(), Some(Self::CheckEntryEquals)), V8_Fatal, c"std::equal(a.entries().begin(), a.entries().end(), b.entries().begin(), b.entries().end(), &CheckEntryEquals)");
     }
 
     #[inline]
     pub unsafe fn CheckEntryEquals(a: *const DebugSideTable_Entry, b: *const DebugSideTable_Entry) -> bool {
-        let _cmp = CmpEQImpl_i32_i32(DebugSideTable_Entry::pc_offset(a), DebugSideTable_Entry::pc_offset(b));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(DebugSideTable_Entry::pc_offset(a), DebugSideTable_Entry::pc_offset(b));
         rt::check!(_cmp, V8_Fatal, c"a.pc_offset() == b.pc_offset()");
-        let _cmp = CmpEQImpl_i32_i32(DebugSideTable_Entry::stack_height(a), DebugSideTable_Entry::stack_height(b));
+        let _cmp =
+            base_CmpEQImpl_T_T_424_52daf(DebugSideTable_Entry::stack_height(a), DebugSideTable_Entry::stack_height(b));
         rt::check!(_cmp, V8_Fatal, c"a.stack_height() == b.stack_height()");
         let _cmp = CmpEQImpl_acac(DebugSideTable_Entry::changed_values(a), DebugSideTable_Entry::changed_values(b));
         rt::check!(_cmp, V8_Fatal, c"a.changed_values() == b.changed_values()");
@@ -274,20 +274,22 @@ impl LiftoffCompileEnvironment {
     #[inline]
     pub unsafe fn AddSig(
         this: *mut Self,
-        return_types: initializer_list_ValueType,
-        param_types: initializer_list_ValueType,
-    ) -> *mut FunctionSig {
-        let mut storage = Zone::AllocateArray_ValueType_ValueType_array(
+        return_types: initializer_list<ValueType>,
+        param_types: initializer_list<ValueType>,
+    ) -> *mut Signature<ValueType> {
+        let storage = Zone::AllocateArray::<ValueType>(
             &raw mut (*this).zone_,
             return_types.size().wrapping_add(param_types.size()),
         );
-        copy_66c2(return_types.begin(), return_types.end(), storage);
-        copy_66c2(param_types.begin(), param_types.end(), storage.add(return_types.size()));
-        let sig = Zone::New_FunctionSig_814d(
+        __Cr_copy_T_T_T_128_abaf9::<ValueType>(return_types.begin(), return_types.end(), storage);
+        __Cr_copy_T_T_T_128_abaf9::<ValueType>(
+            param_types.begin(),
+            param_types.end(),
+            storage.add(return_types.size()),
+        );
+        let sig = Zone::internal_New_T_102_41a51::<Signature<ValueType>>(
             &raw mut (*this).zone_,
-            &mut return_types.size(),
-            &mut param_types.size(),
-            &raw mut storage,
+            Signature::<ValueType>::new(return_types.size(), param_types.size(), storage),
         );
         sig
     }
@@ -295,19 +297,15 @@ impl LiftoffCompileEnvironment {
     #[inline]
     pub unsafe fn AddFunction(
         this: *mut Self,
-        return_types: initializer_list_ValueType,
-        param_types: initializer_list_ValueType,
-        function_bytes: initializer_list_u8,
+        return_types: initializer_list<ValueType>,
+        param_types: initializer_list<ValueType>,
+        function_bytes: initializer_list<u8>,
     ) -> LiftoffCompileEnvironment_TestFunction {
         let sig = Self::AddSig(this, return_types, param_types);
         // Compile the function so we can get the WasmCode* which is later used to
         // generate the debug side table lazily.
-        let func_compiler: *mut WasmFunctionCompiler =
-            WasmRunnerBase::NewFunction(&raw mut (*this).wasm_runner_, sig, c"f".as_ptr());
-        WasmFunctionCompiler::Build(
-            func_compiler,
-            crate::test_::unittests::copies::src::base::vector::VectorOf_u8(function_bytes),
-        );
+        let func_compiler = WasmRunnerBase::NewFunction(&raw mut (*this).wasm_runner_, sig, c"f".as_ptr());
+        WasmFunctionCompiler::Build(func_compiler, VectorOf_265::<u8>(function_bytes));
         let code = TestingModuleBuilder::GetFunctionCode(
             WasmRunnerBase::builder(&raw mut (*this).wasm_runner_),
             WasmFunctionCompiler::function_index(func_compiler),
@@ -319,7 +317,7 @@ impl LiftoffCompileEnvironment {
             &raw const (*NativeModule::module(native_module)).functions,
             WasmCode::index(code) as usize,
         );
-        let function_wire_bytes: Vector_const_u8 = NativeModule::wire_bytes(native_module)
+        let function_wire_bytes = NativeModule::wire_bytes(native_module)
             .SubVector((*function).code.offset() as usize, (*function).code.end_offset() as usize);
         let body = FunctionBody::new(sig, 0, function_wire_bytes.begin(), function_wire_bytes.end());
         LiftoffCompileEnvironment_TestFunction { code, body }
@@ -330,7 +328,7 @@ impl LiftoffCompileEnvironment {
 #[derive(Clone, Copy)]
 pub struct DebugSideTableEntry {
     pub stack_height: i32,
-    pub changed_values: vector_Value,
+    pub changed_values: __Cr_vector_Value_ee7f6,
 }
 
 impl rt::Destroy for DebugSideTableEntry {
@@ -343,39 +341,43 @@ impl DebugSideTableEntry {
     pub unsafe fn new(p1: *mut Self) -> Self {
         Self {
             stack_height: (*p1).stack_height,
-            changed_values: vector_Value::new_vector_Value_ref(&raw mut (*p1).changed_values),
+            changed_values: __Cr_vector_Value_ee7f6::__Cr_new_T_8c437(&raw mut (*p1).changed_values),
         }
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
         (*this).stack_height = (*p1).stack_height;
-        vector_Value::ctor(&raw mut (*this).changed_values, &raw const (*p1).changed_values);
+        __Cr_vector_Value_ee7f6::__Cr_ctor_T_b7b0f(&raw mut (*this).changed_values, &raw const (*p1).changed_values);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { vector_Value::dtor(&raw mut (*this).changed_values); }
+    pub unsafe fn dtor(this: *mut Self) { __Cr_vector_Value_ee7f6::__Cr_dtor_6810b(&raw mut (*this).changed_values); }
 
     // Construct via vector or implicitly via initializer list.
     #[inline]
-    pub unsafe fn new_i32(stack_height: i32, changed_values: *mut vector_Value) -> Self {
-        Self { stack_height, changed_values: vector_Value::new_vector_Value_ref(changed_values) }
+    pub unsafe fn new_i32(stack_height: i32, changed_values: *mut __Cr_vector_Value_ee7f6) -> Self {
+        Self { stack_height, changed_values: __Cr_vector_Value_ee7f6::__Cr_new_T_8c437(changed_values) }
     }
 
     #[inline]
-    pub unsafe fn ctor_i32(this: *mut Self, stack_height: i32, changed_values: std__initializer_list_Value_51392) {
+    pub unsafe fn ctor_i32(
+        this: *mut Self,
+        stack_height: i32,
+        changed_values: initializer_list<DebugSideTable_Entry_Value>,
+    ) {
         (*this).stack_height = stack_height;
-        vector_Value::ctor_initializer_list_Value(&raw mut (*this).changed_values, changed_values);
+        __Cr_vector_Value_ee7f6::__Cr_ctor_T_494ed(&raw mut (*this).changed_values, changed_values);
     }
 
     #[inline]
     pub unsafe fn op_eq(this: *const Self, other: *const Self) -> bool {
         (*this).stack_height == (*other).stack_height
-            && equal_1664(
-                vector_Value::begin_const(&raw const (*this).changed_values),
-                vector_Value::end_const(&raw const (*this).changed_values),
-                vector_Value::begin_const(&raw const (*other).changed_values),
-                vector_Value::end_const(&raw const (*other).changed_values),
+            && equal_T_T_T_T_fn_290::<DebugSideTable_Entry_Value>(
+                __Cr_vector_Value_ee7f6::begin_const(&raw const (*this).changed_values),
+                __Cr_vector_Value_ee7f6::end_const(&raw const (*this).changed_values),
+                __Cr_vector_Value_ee7f6::begin_const(&raw const (*other).changed_values),
+                __Cr_vector_Value_ee7f6::end_const(&raw const (*other).changed_values),
                 Some(Self::CheckValueEquals),
             )
     }
@@ -423,14 +425,14 @@ pub unsafe fn CheckDebugSideTable(
     let mut entries = vector_DebugSideTableEntry::new();
     let _entries = rt::guard(&raw mut entries);
     let range_1 = DebugSideTable::entries(debug_side_table);
-    for entry in rt::each(range_1.begin().__i_, range_1.end().__i_) {
+    for entry in rt::each(range_1.base_begin_const_9c209().__i_, range_1.base_end_const_3780d().__i_) {
         {
-            rt::temp!(t_1, vector_Value);
+            rt::temp!(t_1, __Cr_vector_Value_ee7f6);
             vector_DebugSideTableEntry::emplace_back_i32_vector_Value(
                 &raw mut entries,
                 &mut DebugSideTable_Entry::stack_height(entry),
                 {
-                    vector_Value::ctor_const_Value_ptr_0(
+                    __Cr_vector_Value_ee7f6::__Cr_ctor_T_T_211_ffbdf(
                         t_1.p(),
                         DebugSideTable_Entry::changed_values(entry).begin(),
                         DebugSideTable_Entry::changed_values(entry).end(),
@@ -495,16 +497,16 @@ impl LiftoffInspectionTest_Liftoff_deterministic_simple_Test {
         let _env = rt::guard(env);
         LiftoffCompileEnvironment::CheckDeterministicCompilation(
             env,
-            initializer_list_ValueType {
+            initializer_list::<ValueType> {
                 __begin_: &[kWasmI32.to_ValueType()] as *const [ValueType; 1] as *const ValueType,
                 __size_: 1,
             },
-            initializer_list_ValueType {
+            initializer_list::<ValueType> {
                 __begin_: &[kWasmI32.to_ValueType(), kWasmI32.to_ValueType()] as *const [ValueType; 2]
                     as *const ValueType,
                 __size_: 2,
             },
-            initializer_list_u8 {
+            initializer_list::<u8> {
                 __begin_: &[kExprLocalGet as u8, 0, kExprLocalGet as u8, 1, kExprI32Add as u8] as *const [u8; 5]
                     as *const u8,
                 __size_: 5,
@@ -522,7 +524,7 @@ pub unsafe fn start_LiftoffInspectionTest_Liftoff_deterministic_simple_Test_test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d9ee);
-        string::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Liftoff_deterministic_simple".as_ptr(),
@@ -535,7 +537,7 @@ pub unsafe fn start_LiftoffInspectionTest_Liftoff_deterministic_simple_Test_test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -544,16 +546,18 @@ pub unsafe fn start_LiftoffInspectionTest_Liftoff_deterministic_simple_Test_test
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
                 268,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
                 268,
             ),
             unique_ptr_d9ee::release({
-                *t_4.p() = __Cr_make_unique_e27f_712_be27f();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LiftoffInspectionTest_Liftoff_deterministic_simple_Test>>(
+                    TestFactoryImpl::<LiftoffInspectionTest_Liftoff_deterministic_simple_Test>::internal_new_35df6(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -616,15 +620,15 @@ impl LiftoffInspectionTest_Liftoff_deterministic_call_Test {
         let _env = rt::guard(env);
         LiftoffCompileEnvironment::CheckDeterministicCompilation(
             env,
-            initializer_list_ValueType {
+            initializer_list::<ValueType> {
                 __begin_: &[kWasmI32.to_ValueType()] as *const [ValueType; 1] as *const ValueType,
                 __size_: 1,
             },
-            initializer_list_ValueType {
+            initializer_list::<ValueType> {
                 __begin_: &[kWasmI32.to_ValueType()] as *const [ValueType; 1] as *const ValueType,
                 __size_: 1,
             },
-            initializer_list_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kExprLocalGet as u8,
                     0,
@@ -649,7 +653,7 @@ pub unsafe fn start_LiftoffInspectionTest_Liftoff_deterministic_call_Test_test_i
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_2bc9_12bc9);
-        string::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Liftoff_deterministic_call".as_ptr(),
@@ -662,7 +666,7 @@ pub unsafe fn start_LiftoffInspectionTest_Liftoff_deterministic_call_Test_test_i
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -671,16 +675,18 @@ pub unsafe fn start_LiftoffInspectionTest_Liftoff_deterministic_call_Test_test_i
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
                 275,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
                 275,
             ),
             __Cr_unique_ptr_2bc9_12bc9::release({
-                *t_4.p() = make_unique_8c67();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LiftoffInspectionTest_Liftoff_deterministic_call_Test>>(
+                    TestFactoryImpl::<LiftoffInspectionTest_Liftoff_deterministic_call_Test>::internal_new_2b7dd(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -744,15 +750,15 @@ impl LiftoffInspectionTest_Liftoff_deterministic_indirect_call_Test {
         let _env = rt::guard(env);
         LiftoffCompileEnvironment::CheckDeterministicCompilation(
             env,
-            initializer_list_ValueType {
+            initializer_list::<ValueType> {
                 __begin_: &[kWasmI32.to_ValueType()] as *const [ValueType; 1] as *const ValueType,
                 __size_: 1,
             },
-            initializer_list_ValueType {
+            initializer_list::<ValueType> {
                 __begin_: &[kWasmI32.to_ValueType()] as *const [ValueType; 1] as *const ValueType,
                 __size_: 1,
             },
-            initializer_list_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kExprLocalGet as u8,
                     0,
@@ -780,7 +786,7 @@ pub unsafe fn start_LiftoffInspectionTest_Liftoff_deterministic_indirect_call_Te
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_afac);
-        string::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Liftoff_deterministic_indirect_call".as_ptr(),
@@ -793,7 +799,7 @@ pub unsafe fn start_LiftoffInspectionTest_Liftoff_deterministic_indirect_call_Te
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -802,16 +808,20 @@ pub unsafe fn start_LiftoffInspectionTest_Liftoff_deterministic_indirect_call_Te
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
                 283,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
                 283,
             ),
             unique_ptr_afac::release({
-                *t_4.p() = make_unique_b8cd();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<LiftoffInspectionTest_Liftoff_deterministic_indirect_call_Test>,
+                >(TestFactoryImpl::<
+                    LiftoffInspectionTest_Liftoff_deterministic_indirect_call_Test,
+                >::internal_new_b0123());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -874,15 +884,15 @@ impl LiftoffInspectionTest_Liftoff_deterministic_loop_Test {
         let _env = rt::guard(env);
         LiftoffCompileEnvironment::CheckDeterministicCompilation(
             env,
-            initializer_list_ValueType {
+            initializer_list::<ValueType> {
                 __begin_: &[kWasmI32.to_ValueType()] as *const [ValueType; 1] as *const ValueType,
                 __size_: 1,
             },
-            initializer_list_ValueType {
+            initializer_list::<ValueType> {
                 __begin_: &[kWasmI32.to_ValueType()] as *const [ValueType; 1] as *const ValueType,
                 __size_: 1,
             },
-            initializer_list_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kExprLoop as u8,
                     kVoidCode,
@@ -909,7 +919,7 @@ pub unsafe fn start_LiftoffInspectionTest_Liftoff_deterministic_loop_Test_test_i
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a417_ca417);
-        string::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Liftoff_deterministic_loop".as_ptr(),
@@ -922,7 +932,7 @@ pub unsafe fn start_LiftoffInspectionTest_Liftoff_deterministic_loop_Test_test_i
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -931,16 +941,18 @@ pub unsafe fn start_LiftoffInspectionTest_Liftoff_deterministic_loop_Test_test_i
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
                 291,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
                 291,
             ),
             __Cr_unique_ptr_a417_ca417::release({
-                *t_4.p() = make_unique_0284();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LiftoffInspectionTest_Liftoff_deterministic_loop_Test>>(
+                    TestFactoryImpl::<LiftoffInspectionTest_Liftoff_deterministic_loop_Test>::internal_new_2c70a(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1003,16 +1015,16 @@ impl LiftoffInspectionTest_Liftoff_deterministic_trap_Test {
         let _env = rt::guard(env);
         LiftoffCompileEnvironment::CheckDeterministicCompilation(
             env,
-            initializer_list_ValueType {
+            initializer_list::<ValueType> {
                 __begin_: &[kWasmI32.to_ValueType()] as *const [ValueType; 1] as *const ValueType,
                 __size_: 1,
             },
-            initializer_list_ValueType {
+            initializer_list::<ValueType> {
                 __begin_: &[kWasmI32.to_ValueType(), kWasmI32.to_ValueType()] as *const [ValueType; 2]
                     as *const ValueType,
                 __size_: 2,
             },
-            initializer_list_u8 {
+            initializer_list::<u8> {
                 __begin_: &[kExprLocalGet as u8, 0, kExprLocalGet as u8, 1, kExprI32DivS as u8] as *const [u8; 5]
                     as *const u8,
                 __size_: 5,
@@ -1030,7 +1042,7 @@ pub unsafe fn start_LiftoffInspectionTest_Liftoff_deterministic_trap_Test_test_i
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_25c2);
-        string::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Liftoff_deterministic_trap".as_ptr(),
@@ -1043,7 +1055,7 @@ pub unsafe fn start_LiftoffInspectionTest_Liftoff_deterministic_trap_Test_test_i
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1052,16 +1064,18 @@ pub unsafe fn start_LiftoffInspectionTest_Liftoff_deterministic_trap_Test_test_i
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
                 298,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
                 298,
             ),
             unique_ptr_25c2::release({
-                *t_4.p() = make_unique_6d41();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LiftoffInspectionTest_Liftoff_deterministic_trap_Test>>(
+                    TestFactoryImpl::<LiftoffInspectionTest_Liftoff_deterministic_trap_Test>::internal_new_cb850(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1124,16 +1138,16 @@ impl LiftoffInspectionTest_Liftoff_debug_side_table_simple_Test {
         let _env = rt::guard(env);
         let mut debug_side_table = LiftoffCompileEnvironment::GenerateDebugSideTable(
             env,
-            initializer_list_ValueType {
+            initializer_list::<ValueType> {
                 __begin_: &[kWasmI32.to_ValueType()] as *const [ValueType; 1] as *const ValueType,
                 __size_: 1,
             },
-            initializer_list_ValueType {
+            initializer_list::<ValueType> {
                 __begin_: &[kWasmI32.to_ValueType(), kWasmI32.to_ValueType()] as *const [ValueType; 2]
                     as *const ValueType,
                 __size_: 2,
             },
-            initializer_list_u8 {
+            initializer_list::<u8> {
                 __begin_: &[kExprLocalGet as u8, 0, kExprLocalGet as u8, 1, kExprI32Add as u8] as *const [u8; 5]
                     as *const u8,
                 __size_: 5,
@@ -1146,16 +1160,16 @@ impl LiftoffInspectionTest_Liftoff_debug_side_table_simple_Test {
             let mut t_5 = rt::room!([DebugSideTable_Entry_Value; 2]);
             rt::temp!(t_2, [DebugSideTableEntry; 2]);
             rt::temp!(t_1, vector_DebugSideTableEntry);
-            vector_DebugSideTableEntry::ctor(
+            vector_DebugSideTableEntry::ctor_initializer_list_DebugSideTableEntry(
                 t_1.p(),
-                initializer_list_DebugSideTableEntry {
+                initializer_list::<DebugSideTableEntry> {
                     __begin_: {
                         let a_3 = t_2.p() as *mut DebugSideTableEntry;
                         t_4 = [Register(0, kWasmI32.to_ValueType()), Register(1, kWasmI32.to_ValueType())];
                         DebugSideTableEntry::ctor_i32(
                             a_3,
                             2,
-                            std__initializer_list_Value_51392 {
+                            initializer_list::<DebugSideTable_Entry_Value> {
                                 __begin_: &raw const t_4 as *const DebugSideTable_Entry_Value,
                                 __size_: 2,
                             },
@@ -1163,7 +1177,7 @@ impl LiftoffInspectionTest_Liftoff_debug_side_table_simple_Test {
                         DebugSideTableEntry::ctor_i32(
                             a_3.add(1),
                             2,
-                            std__initializer_list_Value_51392 {
+                            initializer_list::<DebugSideTable_Entry_Value> {
                                 __begin_: {
                                     t_5 = [Stack(0, kWasmI32.to_ValueType()), Stack(1, kWasmI32.to_ValueType())];
                                     &raw const t_5
@@ -1190,7 +1204,7 @@ pub unsafe fn start_LiftoffInspectionTest_Liftoff_debug_side_table_simple_Test_t
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9c89);
-        string::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Liftoff_debug_side_table_simple".as_ptr(),
@@ -1203,7 +1217,7 @@ pub unsafe fn start_LiftoffInspectionTest_Liftoff_debug_side_table_simple_Test_t
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1212,16 +1226,20 @@ pub unsafe fn start_LiftoffInspectionTest_Liftoff_debug_side_table_simple_Test_t
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
                 305,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
                 305,
             ),
             unique_ptr_9c89::release({
-                *t_4.p() = make_unique_82db();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<LiftoffInspectionTest_Liftoff_debug_side_table_simple_Test>,
+                >(TestFactoryImpl::<
+                    LiftoffInspectionTest_Liftoff_debug_side_table_simple_Test,
+                >::internal_new_bf530());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1284,15 +1302,15 @@ impl LiftoffInspectionTest_Liftoff_debug_side_table_call_Test {
         let _env = rt::guard(env);
         let mut debug_side_table = LiftoffCompileEnvironment::GenerateDebugSideTable(
             env,
-            initializer_list_ValueType {
+            initializer_list::<ValueType> {
                 __begin_: &[kWasmI32.to_ValueType()] as *const [ValueType; 1] as *const ValueType,
                 __size_: 1,
             },
-            initializer_list_ValueType {
+            initializer_list::<ValueType> {
                 __begin_: &[kWasmI32.to_ValueType()] as *const [ValueType; 1] as *const ValueType,
                 __size_: 1,
             },
-            initializer_list_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kExprLocalGet as u8,
                     0,
@@ -1312,16 +1330,16 @@ impl LiftoffInspectionTest_Liftoff_debug_side_table_call_Test {
             let mut t_5 = rt::room!([DebugSideTable_Entry_Value; 1]);
             rt::temp!(t_2, [DebugSideTableEntry; 3]);
             rt::temp!(t_1, vector_DebugSideTableEntry);
-            vector_DebugSideTableEntry::ctor(
+            vector_DebugSideTableEntry::ctor_initializer_list_DebugSideTableEntry(
                 t_1.p(),
-                initializer_list_DebugSideTableEntry {
+                initializer_list::<DebugSideTableEntry> {
                     __begin_: {
                         let a_3 = t_2.p() as *mut DebugSideTableEntry;
                         t_4 = [Register(0, kWasmI32.to_ValueType())];
                         DebugSideTableEntry::ctor_i32(
                             a_3,
                             1,
-                            std__initializer_list_Value_51392 {
+                            initializer_list::<DebugSideTable_Entry_Value> {
                                 __begin_: &raw const t_4 as *const DebugSideTable_Entry_Value,
                                 __size_: 1,
                             },
@@ -1329,7 +1347,7 @@ impl LiftoffInspectionTest_Liftoff_debug_side_table_call_Test {
                         DebugSideTableEntry::ctor_i32(
                             a_3.add(1),
                             1,
-                            std__initializer_list_Value_51392 {
+                            initializer_list::<DebugSideTable_Entry_Value> {
                                 __begin_: {
                                     t_5 = [Stack(0, kWasmI32.to_ValueType())];
                                     &raw const t_5
@@ -1337,7 +1355,11 @@ impl LiftoffInspectionTest_Liftoff_debug_side_table_call_Test {
                                 __size_: 1,
                             },
                         );
-                        DebugSideTableEntry::ctor_i32(a_3.add(2), 1, std__initializer_list_Value_51392::new());
+                        DebugSideTableEntry::ctor_i32(
+                            a_3.add(2),
+                            1,
+                            initializer_list::<DebugSideTable_Entry_Value>::new(),
+                        );
                         t_2.live()
                     } as *const DebugSideTableEntry,
                     __size_: 3,
@@ -1357,7 +1379,7 @@ pub unsafe fn start_LiftoffInspectionTest_Liftoff_debug_side_table_call_Test_tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_18a4);
-        string::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Liftoff_debug_side_table_call".as_ptr(),
@@ -1370,7 +1392,7 @@ pub unsafe fn start_LiftoffInspectionTest_Liftoff_debug_side_table_call_Test_tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1379,16 +1401,18 @@ pub unsafe fn start_LiftoffInspectionTest_Liftoff_debug_side_table_call_Test_tes
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
                 320,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
                 320,
             ),
             unique_ptr_18a4::release({
-                *t_4.p() = make_unique_2f17();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LiftoffInspectionTest_Liftoff_debug_side_table_call_Test>>(
+                    TestFactoryImpl::<LiftoffInspectionTest_Liftoff_debug_side_table_call_Test>::internal_new_7bd3b(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1453,18 +1477,18 @@ impl LiftoffInspectionTest_Liftoff_debug_side_table_call_const_Test {
         let kConst: i32 = 13;
         let mut debug_side_table = LiftoffCompileEnvironment::GenerateDebugSideTable(
             env,
-            initializer_list_ValueType {
+            initializer_list::<ValueType> {
                 __begin_: &[kWasmI32.to_ValueType()] as *const [ValueType; 1] as *const ValueType,
                 __size_: 1,
             },
-            initializer_list_ValueType {
+            initializer_list::<ValueType> {
                 __begin_: &[kWasmI32.to_ValueType()] as *const [ValueType; 1] as *const ValueType,
                 __size_: 1,
             },
-            initializer_list_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (kConst & ((1 << 7) - 1)) as u8,
+                    (13i32 & ((1 << 7) - 1)) as u8,
                     kExprLocalSet as u8,
                     0,
                     kExprLocalGet as u8,
@@ -1486,16 +1510,16 @@ impl LiftoffInspectionTest_Liftoff_debug_side_table_call_const_Test {
             let mut t_6 = rt::room!([DebugSideTable_Entry_Value; 1]);
             rt::temp!(t_2, [DebugSideTableEntry; 3]);
             rt::temp!(t_1, vector_DebugSideTableEntry);
-            vector_DebugSideTableEntry::ctor(
+            vector_DebugSideTableEntry::ctor_initializer_list_DebugSideTableEntry(
                 t_1.p(),
-                initializer_list_DebugSideTableEntry {
+                initializer_list::<DebugSideTableEntry> {
                     __begin_: {
                         let a_3 = t_2.p() as *mut DebugSideTableEntry;
                         t_4 = [Register(0, kWasmI32.to_ValueType())];
                         DebugSideTableEntry::ctor_i32(
                             a_3,
                             1,
-                            std__initializer_list_Value_51392 {
+                            initializer_list::<DebugSideTable_Entry_Value> {
                                 __begin_: &raw const t_4 as *const DebugSideTable_Entry_Value,
                                 __size_: 1,
                             },
@@ -1503,7 +1527,7 @@ impl LiftoffInspectionTest_Liftoff_debug_side_table_call_const_Test {
                         DebugSideTableEntry::ctor_i32(
                             a_3.add(1),
                             1,
-                            std__initializer_list_Value_51392 {
+                            initializer_list::<DebugSideTable_Entry_Value> {
                                 __begin_: {
                                     t_5 = [Constant(0, kWasmI32.to_ValueType(), kConst)];
                                     &raw const t_5
@@ -1514,7 +1538,7 @@ impl LiftoffInspectionTest_Liftoff_debug_side_table_call_const_Test {
                         DebugSideTableEntry::ctor_i32(
                             a_3.add(2),
                             1,
-                            std__initializer_list_Value_51392 {
+                            initializer_list::<DebugSideTable_Entry_Value> {
                                 __begin_: {
                                     t_6 = [Stack(0, kWasmI32.to_ValueType())];
                                     &raw const t_6
@@ -1541,7 +1565,7 @@ pub unsafe fn start_LiftoffInspectionTest_Liftoff_debug_side_table_call_const_Te
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b325);
-        string::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Liftoff_debug_side_table_call_const".as_ptr(),
@@ -1554,7 +1578,7 @@ pub unsafe fn start_LiftoffInspectionTest_Liftoff_debug_side_table_call_const_Te
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1563,16 +1587,20 @@ pub unsafe fn start_LiftoffInspectionTest_Liftoff_debug_side_table_call_const_Te
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
                 338,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
                 338,
             ),
             unique_ptr_b325::release({
-                *t_4.p() = make_unique_c782();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<LiftoffInspectionTest_Liftoff_debug_side_table_call_const_Test>,
+                >(TestFactoryImpl::<
+                    LiftoffInspectionTest_Liftoff_debug_side_table_call_const_Test,
+                >::internal_new_3749f());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1637,18 +1665,18 @@ impl LiftoffInspectionTest_Liftoff_debug_side_table_indirect_call_Test {
         let kConst: i32 = 47;
         let mut debug_side_table = LiftoffCompileEnvironment::GenerateDebugSideTable(
             env,
-            initializer_list_ValueType {
+            initializer_list::<ValueType> {
                 __begin_: &[kWasmI32.to_ValueType()] as *const [ValueType; 1] as *const ValueType,
                 __size_: 1,
             },
-            initializer_list_ValueType {
+            initializer_list::<ValueType> {
                 __begin_: &[kWasmI32.to_ValueType()] as *const [ValueType; 1] as *const ValueType,
                 __size_: 1,
             },
-            initializer_list_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (kConst & ((1 << 7) - 1)) as u8,
+                    (47i32 & ((1 << 7) - 1)) as u8,
                     kExprLocalGet as u8,
                     0,
                     kExprCallIndirect as u8,
@@ -1669,16 +1697,16 @@ impl LiftoffInspectionTest_Liftoff_debug_side_table_indirect_call_Test {
             let mut t_6 = rt::room!([DebugSideTable_Entry_Value; 3]);
             rt::temp!(t_2, [DebugSideTableEntry; 6]);
             rt::temp!(t_1, vector_DebugSideTableEntry);
-            vector_DebugSideTableEntry::ctor(
+            vector_DebugSideTableEntry::ctor_initializer_list_DebugSideTableEntry(
                 t_1.p(),
-                initializer_list_DebugSideTableEntry {
+                initializer_list::<DebugSideTableEntry> {
                     __begin_: {
                         let a_3 = t_2.p() as *mut DebugSideTableEntry;
                         t_4 = [Register(0, kWasmI32.to_ValueType())];
                         DebugSideTableEntry::ctor_i32(
                             a_3,
                             1,
-                            std__initializer_list_Value_51392 {
+                            initializer_list::<DebugSideTable_Entry_Value> {
                                 __begin_: &raw const t_4 as *const DebugSideTable_Entry_Value,
                                 __size_: 1,
                             },
@@ -1686,7 +1714,7 @@ impl LiftoffInspectionTest_Liftoff_debug_side_table_indirect_call_Test {
                         DebugSideTableEntry::ctor_i32(
                             a_3.add(1),
                             1,
-                            std__initializer_list_Value_51392 {
+                            initializer_list::<DebugSideTable_Entry_Value> {
                                 __begin_: {
                                     t_5 = [Stack(0, kWasmI32.to_ValueType())];
                                     &raw const t_5
@@ -1694,11 +1722,15 @@ impl LiftoffInspectionTest_Liftoff_debug_side_table_indirect_call_Test {
                                 __size_: 1,
                             },
                         );
-                        DebugSideTableEntry::ctor_i32(a_3.add(2), 1, std__initializer_list_Value_51392::new());
+                        DebugSideTableEntry::ctor_i32(
+                            a_3.add(2),
+                            1,
+                            initializer_list::<DebugSideTable_Entry_Value>::new(),
+                        );
                         DebugSideTableEntry::ctor_i32(
                             a_3.add(3),
                             3,
-                            std__initializer_list_Value_51392 {
+                            initializer_list::<DebugSideTable_Entry_Value> {
                                 __begin_: {
                                     t_6 = [
                                         Register(0, kWasmI32.to_ValueType()),
@@ -1710,8 +1742,16 @@ impl LiftoffInspectionTest_Liftoff_debug_side_table_indirect_call_Test {
                                 __size_: 3,
                             },
                         );
-                        DebugSideTableEntry::ctor_i32(a_3.add(4), 3, std__initializer_list_Value_51392::new());
-                        DebugSideTableEntry::ctor_i32(a_3.add(5), 3, std__initializer_list_Value_51392::new());
+                        DebugSideTableEntry::ctor_i32(
+                            a_3.add(4),
+                            3,
+                            initializer_list::<DebugSideTable_Entry_Value>::new(),
+                        );
+                        DebugSideTableEntry::ctor_i32(
+                            a_3.add(5),
+                            3,
+                            initializer_list::<DebugSideTable_Entry_Value>::new(),
+                        );
                         t_2.live()
                     } as *const DebugSideTableEntry,
                     __size_: 6,
@@ -1731,7 +1771,7 @@ pub unsafe fn start_LiftoffInspectionTest_Liftoff_debug_side_table_indirect_call
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8696);
-        string::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Liftoff_debug_side_table_indirect_call".as_ptr(),
@@ -1744,7 +1784,7 @@ pub unsafe fn start_LiftoffInspectionTest_Liftoff_debug_side_table_indirect_call
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1753,16 +1793,20 @@ pub unsafe fn start_LiftoffInspectionTest_Liftoff_debug_side_table_indirect_call
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
                 358,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
                 358,
             ),
             unique_ptr_8696::release({
-                *t_4.p() = make_unique_627f();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<LiftoffInspectionTest_Liftoff_debug_side_table_indirect_call_Test>,
+                >(TestFactoryImpl::<
+                    LiftoffInspectionTest_Liftoff_debug_side_table_indirect_call_Test,
+                >::internal_new_2d630());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1826,18 +1870,18 @@ impl LiftoffInspectionTest_Liftoff_debug_side_table_loop_Test {
         let kConst: i32 = 42;
         let mut debug_side_table = LiftoffCompileEnvironment::GenerateDebugSideTable(
             env,
-            initializer_list_ValueType {
+            initializer_list::<ValueType> {
                 __begin_: &[kWasmI32.to_ValueType()] as *const [ValueType; 1] as *const ValueType,
                 __size_: 1,
             },
-            initializer_list_ValueType {
+            initializer_list::<ValueType> {
                 __begin_: &[kWasmI32.to_ValueType()] as *const [ValueType; 1] as *const ValueType,
                 __size_: 1,
             },
-            initializer_list_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kExprI32Const as u8,
-                    (kConst & ((1 << 7) - 1)) as u8,
+                    (42i32 & ((1 << 7) - 1)) as u8,
                     kExprLoop as u8,
                     kVoidCode,
                     kExprLocalGet as u8,
@@ -1857,16 +1901,16 @@ impl LiftoffInspectionTest_Liftoff_debug_side_table_loop_Test {
             let mut t_6 = rt::room!([DebugSideTable_Entry_Value; 1]);
             rt::temp!(t_2, [DebugSideTableEntry; 3]);
             rt::temp!(t_1, vector_DebugSideTableEntry);
-            vector_DebugSideTableEntry::ctor(
+            vector_DebugSideTableEntry::ctor_initializer_list_DebugSideTableEntry(
                 t_1.p(),
-                initializer_list_DebugSideTableEntry {
+                initializer_list::<DebugSideTableEntry> {
                     __begin_: {
                         let a_3 = t_2.p() as *mut DebugSideTableEntry;
                         t_4 = [Register(0, kWasmI32.to_ValueType())];
                         DebugSideTableEntry::ctor_i32(
                             a_3,
                             1,
-                            std__initializer_list_Value_51392 {
+                            initializer_list::<DebugSideTable_Entry_Value> {
                                 __begin_: &raw const t_4 as *const DebugSideTable_Entry_Value,
                                 __size_: 1,
                             },
@@ -1874,7 +1918,7 @@ impl LiftoffInspectionTest_Liftoff_debug_side_table_loop_Test {
                         DebugSideTableEntry::ctor_i32(
                             a_3.add(1),
                             1,
-                            std__initializer_list_Value_51392 {
+                            initializer_list::<DebugSideTable_Entry_Value> {
                                 __begin_: {
                                     t_5 = [Stack(0, kWasmI32.to_ValueType())];
                                     &raw const t_5
@@ -1885,7 +1929,7 @@ impl LiftoffInspectionTest_Liftoff_debug_side_table_loop_Test {
                         DebugSideTableEntry::ctor_i32(
                             a_3.add(2),
                             2,
-                            std__initializer_list_Value_51392 {
+                            initializer_list::<DebugSideTable_Entry_Value> {
                                 __begin_: {
                                     t_6 = [Constant(1, kWasmI32.to_ValueType(), kConst)];
                                     &raw const t_6
@@ -1912,7 +1956,7 @@ pub unsafe fn start_LiftoffInspectionTest_Liftoff_debug_side_table_loop_Test_tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3269);
-        string::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Liftoff_debug_side_table_loop".as_ptr(),
@@ -1925,7 +1969,7 @@ pub unsafe fn start_LiftoffInspectionTest_Liftoff_debug_side_table_loop_Test_tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1934,16 +1978,18 @@ pub unsafe fn start_LiftoffInspectionTest_Liftoff_debug_side_table_loop_Test_tes
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
                 387,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
                 387,
             ),
             unique_ptr_3269::release({
-                *t_4.p() = make_unique_7e5f();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LiftoffInspectionTest_Liftoff_debug_side_table_loop_Test>>(
+                    TestFactoryImpl::<LiftoffInspectionTest_Liftoff_debug_side_table_loop_Test>::internal_new_c69d8(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2006,16 +2052,16 @@ impl LiftoffInspectionTest_Liftoff_debug_side_table_trap_Test {
         let _env = rt::guard(env);
         let mut debug_side_table = LiftoffCompileEnvironment::GenerateDebugSideTable(
             env,
-            initializer_list_ValueType {
+            initializer_list::<ValueType> {
                 __begin_: &[kWasmI32.to_ValueType()] as *const [ValueType; 1] as *const ValueType,
                 __size_: 1,
             },
-            initializer_list_ValueType {
+            initializer_list::<ValueType> {
                 __begin_: &[kWasmI32.to_ValueType(), kWasmI32.to_ValueType()] as *const [ValueType; 2]
                     as *const ValueType,
                 __size_: 2,
             },
-            initializer_list_u8 {
+            initializer_list::<u8> {
                 __begin_: &[kExprLocalGet as u8, 0, kExprLocalGet as u8, 1, kExprI32DivS as u8] as *const [u8; 5]
                     as *const u8,
                 __size_: 5,
@@ -2028,16 +2074,16 @@ impl LiftoffInspectionTest_Liftoff_debug_side_table_trap_Test {
             let mut t_5 = rt::room!([DebugSideTable_Entry_Value; 2]);
             rt::temp!(t_2, [DebugSideTableEntry; 4]);
             rt::temp!(t_1, vector_DebugSideTableEntry);
-            vector_DebugSideTableEntry::ctor(
+            vector_DebugSideTableEntry::ctor_initializer_list_DebugSideTableEntry(
                 t_1.p(),
-                initializer_list_DebugSideTableEntry {
+                initializer_list::<DebugSideTableEntry> {
                     __begin_: {
                         let a_3 = t_2.p() as *mut DebugSideTableEntry;
                         t_4 = [Register(0, kWasmI32.to_ValueType()), Register(1, kWasmI32.to_ValueType())];
                         DebugSideTableEntry::ctor_i32(
                             a_3,
                             2,
-                            std__initializer_list_Value_51392 {
+                            initializer_list::<DebugSideTable_Entry_Value> {
                                 __begin_: &raw const t_4 as *const DebugSideTable_Entry_Value,
                                 __size_: 2,
                             },
@@ -2045,7 +2091,7 @@ impl LiftoffInspectionTest_Liftoff_debug_side_table_trap_Test {
                         DebugSideTableEntry::ctor_i32(
                             a_3.add(1),
                             2,
-                            std__initializer_list_Value_51392 {
+                            initializer_list::<DebugSideTable_Entry_Value> {
                                 __begin_: {
                                     t_5 = [Stack(0, kWasmI32.to_ValueType()), Stack(1, kWasmI32.to_ValueType())];
                                     &raw const t_5
@@ -2053,8 +2099,16 @@ impl LiftoffInspectionTest_Liftoff_debug_side_table_trap_Test {
                                 __size_: 2,
                             },
                         );
-                        DebugSideTableEntry::ctor_i32(a_3.add(2), 2, std__initializer_list_Value_51392::new());
-                        DebugSideTableEntry::ctor_i32(a_3.add(3), 2, std__initializer_list_Value_51392::new());
+                        DebugSideTableEntry::ctor_i32(
+                            a_3.add(2),
+                            2,
+                            initializer_list::<DebugSideTable_Entry_Value>::new(),
+                        );
+                        DebugSideTableEntry::ctor_i32(
+                            a_3.add(3),
+                            2,
+                            initializer_list::<DebugSideTable_Entry_Value>::new(),
+                        );
                         t_2.live()
                     } as *const DebugSideTableEntry,
                     __size_: 4,
@@ -2074,7 +2128,7 @@ pub unsafe fn start_LiftoffInspectionTest_Liftoff_debug_side_table_trap_Test_tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bb3b);
-        string::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Liftoff_debug_side_table_trap".as_ptr(),
@@ -2087,7 +2141,7 @@ pub unsafe fn start_LiftoffInspectionTest_Liftoff_debug_side_table_trap_Test_tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2096,16 +2150,18 @@ pub unsafe fn start_LiftoffInspectionTest_Liftoff_debug_side_table_trap_Test_tes
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
                 405,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
                 405,
             ),
             unique_ptr_bb3b::release({
-                *t_4.p() = make_unique_f0cc();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LiftoffInspectionTest_Liftoff_debug_side_table_trap_Test>>(
+                    TestFactoryImpl::<LiftoffInspectionTest_Liftoff_debug_side_table_trap_Test>::internal_new_d0d1d(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2171,24 +2227,24 @@ impl LiftoffInspectionTest_Liftoff_breakpoint_simple_Test {
             rt::temp!(t_1, vector_i32);
             LiftoffCompileEnvironment::GenerateDebugSideTable(
                 env,
-                initializer_list_ValueType {
+                initializer_list::<ValueType> {
                     __begin_: &[kWasmI32.to_ValueType()] as *const [ValueType; 1] as *const ValueType,
                     __size_: 1,
                 },
-                initializer_list_ValueType {
+                initializer_list::<ValueType> {
                     __begin_: &[kWasmI32.to_ValueType(), kWasmI32.to_ValueType()] as *const [ValueType; 2]
                         as *const ValueType,
                     __size_: 2,
                 },
-                initializer_list_u8 {
+                initializer_list::<u8> {
                     __begin_: &[kExprLocalGet as u8, 0, kExprLocalGet as u8, 1, kExprI32Add as u8] as *const [u8; 5]
                         as *const u8,
                     __size_: 5,
                 },
                 {
-                    vector_i32::ctor_initializer_list_i32(
+                    vector_i32::__Cr_ctor_T_494ed(
                         t_1.p(),
-                        initializer_list_i32 {
+                        initializer_list::<i32> {
                             __begin_: {
                                 t_2 = [1, 5];
                                 &raw const t_2
@@ -2207,16 +2263,16 @@ impl LiftoffInspectionTest_Liftoff_breakpoint_simple_Test {
             let mut t_8 = rt::room!([DebugSideTable_Entry_Value; 2]);
             rt::temp!(t_4, [DebugSideTableEntry; 3]);
             rt::temp!(t_3, vector_DebugSideTableEntry);
-            vector_DebugSideTableEntry::ctor(
+            vector_DebugSideTableEntry::ctor_initializer_list_DebugSideTableEntry(
                 t_3.p(),
-                initializer_list_DebugSideTableEntry {
+                initializer_list::<DebugSideTableEntry> {
                     __begin_: {
                         let a_5 = t_4.p() as *mut DebugSideTableEntry;
                         t_6 = [Register(0, kWasmI32.to_ValueType()), Register(1, kWasmI32.to_ValueType())];
                         DebugSideTableEntry::ctor_i32(
                             a_5,
                             2,
-                            std__initializer_list_Value_51392 {
+                            initializer_list::<DebugSideTable_Entry_Value> {
                                 __begin_: &raw const t_6 as *const DebugSideTable_Entry_Value,
                                 __size_: 2,
                             },
@@ -2224,7 +2280,7 @@ impl LiftoffInspectionTest_Liftoff_breakpoint_simple_Test {
                         DebugSideTableEntry::ctor_i32(
                             a_5.add(1),
                             4,
-                            std__initializer_list_Value_51392 {
+                            initializer_list::<DebugSideTable_Entry_Value> {
                                 __begin_: {
                                     t_7 = [Register(2, kWasmI32.to_ValueType()), Register(3, kWasmI32.to_ValueType())];
                                     &raw const t_7
@@ -2235,7 +2291,7 @@ impl LiftoffInspectionTest_Liftoff_breakpoint_simple_Test {
                         DebugSideTableEntry::ctor_i32(
                             a_5.add(2),
                             2,
-                            std__initializer_list_Value_51392 {
+                            initializer_list::<DebugSideTable_Entry_Value> {
                                 __begin_: {
                                     t_8 = [Stack(0, kWasmI32.to_ValueType()), Stack(1, kWasmI32.to_ValueType())];
                                     &raw const t_8
@@ -2262,7 +2318,7 @@ pub unsafe fn start_LiftoffInspectionTest_Liftoff_breakpoint_simple_Test_test_in
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_98fc);
-        string::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Liftoff_breakpoint_simple".as_ptr(),
@@ -2275,7 +2331,7 @@ pub unsafe fn start_LiftoffInspectionTest_Liftoff_breakpoint_simple_Test_test_in
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2284,16 +2340,18 @@ pub unsafe fn start_LiftoffInspectionTest_Liftoff_breakpoint_simple_Test_test_in
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
                 430,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
                 430,
             ),
             unique_ptr_98fc::release({
-                *t_4.p() = make_unique_00b4();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LiftoffInspectionTest_Liftoff_breakpoint_simple_Test>>(
+                    TestFactoryImpl::<LiftoffInspectionTest_Liftoff_breakpoint_simple_Test>::internal_new_a2adf(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2358,18 +2416,18 @@ impl LiftoffInspectionTest_Liftoff_debug_side_table_catch_all_Test {
         let sigs = rt::room!(TestSignatures);
         let ex =
             TestingModuleBuilder::AddException(LiftoffCompileEnvironment::builder(env), TestSignatures::v_v()) as i32;
-        let exception_type: ValueType = kWasmAnyRef.AsNonNull().base.to_ValueType();
+        let exception_type = kWasmAnyRef.AsNonNull().base.to_ValueType();
         let mut debug_side_table: unique_ptr_DebugSideTable = {
             let mut t_2 = rt::room!([i32; 1]);
             rt::temp!(t_1, vector_i32);
             LiftoffCompileEnvironment::GenerateDebugSideTable(
                 env,
-                initializer_list_ValueType::new(),
-                initializer_list_ValueType {
+                initializer_list::<ValueType>::new(),
+                initializer_list::<ValueType> {
                     __begin_: &[kWasmI32.to_ValueType()] as *const [ValueType; 1] as *const ValueType,
                     __size_: 1,
                 },
-                initializer_list_u8 {
+                initializer_list::<u8> {
                     __begin_: &[
                         kExprTry as u8,
                         ValueTypeBase::value_type_code(kWasmI32_.p() as *const ValueTypeBase),
@@ -2394,9 +2452,9 @@ impl LiftoffInspectionTest_Liftoff_debug_side_table_catch_all_Test {
                     __size_: 19,
                 },
                 {
-                    vector_i32::ctor_initializer_list_i32(
+                    vector_i32::__Cr_ctor_T_494ed(
                         t_1.p(),
-                        initializer_list_i32 {
+                        initializer_list::<i32> {
                             __begin_: {
                                 t_2 = [18];
                                 &raw const t_2
@@ -2415,16 +2473,16 @@ impl LiftoffInspectionTest_Liftoff_debug_side_table_catch_all_Test {
             let mut t_8 = rt::room!([DebugSideTable_Entry_Value; 2]);
             rt::temp!(t_4, [DebugSideTableEntry; 4]);
             rt::temp!(t_3, vector_DebugSideTableEntry);
-            vector_DebugSideTableEntry::ctor(
+            vector_DebugSideTableEntry::ctor_initializer_list_DebugSideTableEntry(
                 t_3.p(),
-                initializer_list_DebugSideTableEntry {
+                initializer_list::<DebugSideTableEntry> {
                     __begin_: {
                         let a_5 = t_4.p() as *mut DebugSideTableEntry;
                         t_6 = [Register(0, kWasmI32.to_ValueType())];
                         DebugSideTableEntry::ctor_i32(
                             a_5,
                             1,
-                            std__initializer_list_Value_51392 {
+                            initializer_list::<DebugSideTable_Entry_Value> {
                                 __begin_: &raw const t_6 as *const DebugSideTable_Entry_Value,
                                 __size_: 1,
                             },
@@ -2432,7 +2490,7 @@ impl LiftoffInspectionTest_Liftoff_debug_side_table_catch_all_Test {
                         DebugSideTableEntry::ctor_i32(
                             a_5.add(1),
                             2,
-                            std__initializer_list_Value_51392 {
+                            initializer_list::<DebugSideTable_Entry_Value> {
                                 __begin_: {
                                     t_7 = [Stack(0, kWasmI32.to_ValueType()), Constant(1, kWasmI32.to_ValueType(), 0)];
                                     &raw const t_7
@@ -2443,7 +2501,7 @@ impl LiftoffInspectionTest_Liftoff_debug_side_table_catch_all_Test {
                         DebugSideTableEntry::ctor_i32(
                             a_5.add(2),
                             3,
-                            std__initializer_list_Value_51392 {
+                            initializer_list::<DebugSideTable_Entry_Value> {
                                 __begin_: {
                                     t_8 = [Register(1, exception_type), Constant(2, kWasmI32.to_ValueType(), 1)];
                                     &raw const t_8
@@ -2451,7 +2509,11 @@ impl LiftoffInspectionTest_Liftoff_debug_side_table_catch_all_Test {
                                 __size_: 2,
                             },
                         );
-                        DebugSideTableEntry::ctor_i32(a_5.add(3), 1, std__initializer_list_Value_51392::new());
+                        DebugSideTableEntry::ctor_i32(
+                            a_5.add(3),
+                            1,
+                            initializer_list::<DebugSideTable_Entry_Value>::new(),
+                        );
                         t_4.live()
                     } as *const DebugSideTableEntry,
                     __size_: 4,
@@ -2471,7 +2533,7 @@ pub unsafe fn start_LiftoffInspectionTest_Liftoff_debug_side_table_catch_all_Tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4d37);
-        string::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Liftoff_debug_side_table_catch_all".as_ptr(),
@@ -2484,7 +2546,7 @@ pub unsafe fn start_LiftoffInspectionTest_Liftoff_debug_side_table_catch_all_Tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2493,16 +2555,20 @@ pub unsafe fn start_LiftoffInspectionTest_Liftoff_debug_side_table_catch_all_Tes
                 t_2.live()
             },
             GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
                 452,
             ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
                 452,
             ),
             unique_ptr_4d37::release({
-                *t_4.p() = make_unique_b585();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<LiftoffInspectionTest_Liftoff_debug_side_table_catch_all_Test>,
+                >(TestFactoryImpl::<
+                    LiftoffInspectionTest_Liftoff_debug_side_table_catch_all_Test,
+                >::internal_new_36fb3());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2561,12 +2627,12 @@ impl LiftoffInspectionTest_Regress1199526_Test {
         rt::local!(env, LiftoffCompileEnvironment);
         LiftoffCompileEnvironment::ctor(env);
         let _env = rt::guard(env);
-        let exception_type: ValueType = kWasmAnyRef.AsNonNull().base.to_ValueType();
+        let exception_type = kWasmAnyRef.AsNonNull().base.to_ValueType();
         let mut debug_side_table = LiftoffCompileEnvironment::GenerateDebugSideTable(
             env,
-            initializer_list_ValueType::new(),
-            initializer_list_ValueType::new(),
-            initializer_list_u8 {
+            initializer_list::<ValueType>::new(),
+            initializer_list::<ValueType>::new(),
+            initializer_list::<u8> {
                 __begin_: &[
                     kExprTry as u8,
                     kVoidCode,
@@ -2587,18 +2653,26 @@ impl LiftoffInspectionTest_Regress1199526_Test {
             let mut t_4 = rt::room!([DebugSideTable_Entry_Value; 1]);
             rt::temp!(t_2, [DebugSideTableEntry; 4]);
             rt::temp!(t_1, vector_DebugSideTableEntry);
-            vector_DebugSideTableEntry::ctor(
+            vector_DebugSideTableEntry::ctor_initializer_list_DebugSideTableEntry(
                 t_1.p(),
-                initializer_list_DebugSideTableEntry {
+                initializer_list::<DebugSideTableEntry> {
                     __begin_: {
                         let a_3 = t_2.p() as *mut DebugSideTableEntry;
-                        DebugSideTableEntry::ctor_i32(a_3, 0, std__initializer_list_Value_51392::new());
-                        DebugSideTableEntry::ctor_i32(a_3.add(1), 0, std__initializer_list_Value_51392::new());
-                        DebugSideTableEntry::ctor_i32(a_3.add(2), 0, std__initializer_list_Value_51392::new());
+                        DebugSideTableEntry::ctor_i32(a_3, 0, initializer_list::<DebugSideTable_Entry_Value>::new());
+                        DebugSideTableEntry::ctor_i32(
+                            a_3.add(1),
+                            0,
+                            initializer_list::<DebugSideTable_Entry_Value>::new(),
+                        );
+                        DebugSideTableEntry::ctor_i32(
+                            a_3.add(2),
+                            0,
+                            initializer_list::<DebugSideTable_Entry_Value>::new(),
+                        );
                         DebugSideTableEntry::ctor_i32(
                             a_3.add(3),
                             1,
-                            std__initializer_list_Value_51392 {
+                            initializer_list::<DebugSideTable_Entry_Value> {
                                 __begin_: {
                                     t_4 = [Stack(0, exception_type)];
                                     &raw const t_4
@@ -2619,47 +2693,50 @@ impl LiftoffInspectionTest_Regress1199526_Test {
 pub static LiftoffInspectionTest_Regress1199526_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_LiftoffInspectionTest_Regress1199526_Test_test_info_() {
-    *LiftoffInspectionTest_Regress1199526_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_21d3);
-        string::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"Regress1199526".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *LiftoffInspectionTest_Regress1199526_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_21d3);
+            string::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"Regress1199526".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        478,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_WasmExecutionTestBase(),
+                SuiteApiResolver::<WasmExecutionTestBase>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
                     478,
-                );
-                t_2.live()
-            },
-            GetTypeId_WasmExecutionTestBase(),
-            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
-                c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
-                478,
-            ),
-            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
-                c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
-                478,
-            ),
-            unique_ptr_21d3::release({
-                *t_4.p() = make_unique_976b();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<WasmExecutionTestBase>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
+                    478,
+                ),
+                unique_ptr_21d3::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<LiftoffInspectionTest_Regress1199526_Test>>(
+                        TestFactoryImpl::<LiftoffInspectionTest_Regress1199526_Test>::internal_new_075c3(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl LiftoffInspectionTest_Regress1199526_Test {

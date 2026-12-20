@@ -4,8 +4,9 @@
 //
 // From src/heap/cppgc-js/cpp-marking-state.h
 
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_MarkingStateBase;
-use crate::src::heap::base::worklist::Worklist_TraceDescriptor_512_Local;
+use crate::include::cppgc::trace_trait::TraceDescriptor;
+use crate::lib::__memory::unique_ptr::unique_ptr_MarkingStateBase;
+use crate::src::heap::base::worklist::Worklist_Local;
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::src::heap::cppgc_internal::marking_state::{MarkingStateBase, MarkingStateBase_vtable};
 
@@ -18,12 +19,14 @@ pub struct CppMarkingState {
 
 impl CppMarkingState {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { unique_ptr_MarkingStateBase::dtor(&raw mut (*this).owned_marking_state_); }
+    pub unsafe fn dtor(this: *mut Self) {
+        unique_ptr_MarkingStateBase::__Cr_dtor_aaf88(&raw mut (*this).owned_marking_state_);
+    }
 
     #[inline]
     pub unsafe fn new(main_thread_marking_state: *mut MarkingStateBase) -> Self {
         Self {
-            owned_marking_state_: unique_ptr_MarkingStateBase::new_398e(std::ptr::null_mut::<rt::c_void>()),
+            owned_marking_state_: unique_ptr_MarkingStateBase::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
             marking_state_: main_thread_marking_state,
         }
     }
@@ -35,7 +38,7 @@ impl CppMarkingState {
             owned_marking_state_: unique_ptr_MarkingStateBase::new(&raw mut concurrent_marking_state),
             marking_state_: std::ptr::null_mut::<MarkingStateBase>(),
         };
-        this.marking_state_ = this.owned_marking_state_.op_deref_MarkingStateBase_ptr_0();
+        this.marking_state_ = this.owned_marking_state_.op_deref();
         this
     }
 
@@ -54,6 +57,6 @@ impl CppMarkingState {
 
     #[inline]
     pub unsafe fn IsLocalEmpty(this: *const Self) -> bool {
-        Worklist_TraceDescriptor_512_Local::IsLocalEmpty(MarkingStateBase::marking_worklist((*this).marking_state_))
+        Worklist_Local::<TraceDescriptor, 512>::IsLocalEmpty(MarkingStateBase::marking_worklist((*this).marking_state_))
     }
 }

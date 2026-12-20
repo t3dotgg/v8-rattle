@@ -11,8 +11,8 @@
 
 use crate::imports::{__Cr_dtor_c8e9a, terminate};
 use crate::lib::__thread::support::pthread::{__libcpp_thread_isnull, __libcpp_tls_set};
+use crate::lib::__utility::exchange::__Cr___exchange_T_T_32_b3635;
 use crate::opaque::__thread_struct_imp;
-use crate::src::copies::lib::__utility::exchange::__exchange_usize_usize;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -49,7 +49,7 @@ impl thread {
 
     #[inline]
     pub unsafe fn new_thread_ref(__t: *mut Self) -> Self {
-        Self { __t_: __exchange_usize_usize(&raw mut (*__t).__t_, 0) }
+        Self { __t_: __Cr___exchange_T_T_32_b3635::<usize>(&raw mut (*__t).__t_, 0) }
     }
 
     #[inline]
@@ -57,7 +57,7 @@ impl thread {
         if !__libcpp_thread_isnull(&raw const (*this).__t_) {
             terminate();
         }
-        (*this).__t_ = __exchange_usize_usize(&raw mut (*__t).__t_, 0);
+        (*this).__t_ = __Cr___exchange_T_T_32_b3635::<usize>(&raw mut (*__t).__t_, 0);
         this
     }
 

@@ -4,9 +4,17 @@
 //
 // From test/unittests/compiler/regalloc/move-optimizer-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    make_unique_T_712, unique_ptr_0032, unique_ptr_105d, unique_ptr_15a3, unique_ptr_1689, unique_ptr_1ea5,
+    unique_ptr_3049, unique_ptr_3823, unique_ptr_3d2c, unique_ptr_4cab, unique_ptr_9567, unique_ptr_9889,
+    unique_ptr_b502, unique_ptr_c0f5, unique_ptr_d343, unique_ptr_dd50, unique_ptr_edbc,
+};
+use crate::lib::__ostream::basic_ostream::{op_shl_StdoutStream_04b7, op_shl_i8_array_ref};
+use crate::lib::__tree::__tree_iterator_02cb;
+use crate::lib::map::{__map_iterator, map_b801};
 use crate::lib::string::string;
-use crate::src::base::logging::{CmpEQImpl_i32_i32, CmpEQImpl_i32_usize, V8_Fatal};
+use crate::src::base::logging::{CmpEQImpl_i32_usize, V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::codegen::machine_type::{MachineRepresentation, machine_representation};
 use crate::src::codegen::x64::register_x64::kFPAliasing;
 use crate::src::common::globals::aliasing_kind;
@@ -17,37 +25,21 @@ use crate::src::compiler::backend::instruction::{
 use crate::src::compiler::backend::move_optimizer::MoveOptimizer;
 use crate::src::compiler::backend::register_allocator_verifier::{BlockAssessments, FinalAssessment};
 use crate::src::copies::base::logging::CmpNEImpl_i32_i32;
-use crate::src::copies::lib::__ostream::basic_ostream::{
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_a9469, op_shl_StdoutStream_04b7,
-};
-use crate::src::copies::lib::map::{__map_iterator_4a0f, map_b801};
 use crate::src::flags::flags::v8_flags;
 use crate::src::utils::ostreams::StdoutStream;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{ZoneVector_Instruction_ptr, ZoneVector_MoveOperands_ptr};
+use crate::src::zone::zone_containers::ZoneVector;
 use crate::test_::unittests::compiler::backend::instruction_sequence_unittest::{
     InstructionSequenceTest, InstructionSequenceTest_TestOperand,
 };
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_1712_712_01712, __Cr_make_unique_6229_712_f6229, __Cr_make_unique_6411_712_16411,
-    __Cr_make_unique_85da_712_085da, __Cr_make_unique_b849_712_2b849, make_unique_1126, make_unique_1917,
-    make_unique_679d, make_unique_8067, make_unique_93bd, make_unique_ac2b, make_unique_b3fd, make_unique_cdfc,
-    make_unique_d5d6, make_unique_d713, make_unique_e038, unique_ptr_0032, unique_ptr_105d, unique_ptr_15a3,
-    unique_ptr_1689, unique_ptr_1ea5, unique_ptr_3049, unique_ptr_3823, unique_ptr_3d2c, unique_ptr_4cab,
-    unique_ptr_9567, unique_ptr_9889, unique_ptr_b502, unique_ptr_c0f5, unique_ptr_d343, unique_ptr_dd50,
-    unique_ptr_edbc,
-};
-use crate::test_::unittests::copies::lib::__ostream::basic_ostream::op_shl_StdoutStream_i8_array_0;
 use crate::test_::unittests::copies::src::base::logging::{CmpEQImpl_b641, CmpNEImpl_2600};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_MoveOptimizerTest, SuiteApiResolver_MoveOptimizerTest,
-};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_MoveOptimizerTest;
 use crate::test_::unittests::test_utils::TestWithIsolateAndZone;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -112,9 +104,9 @@ impl MoveOptimizerTest {
 
     #[inline]
     pub unsafe fn LastInstruction(this: *mut Self) -> *mut Instruction {
-        *ZoneVector_Instruction_ptr::back_const(InstructionSequence::instructions(InstructionSequenceTest::sequence(
-            this as *mut InstructionSequenceTest,
-        )))
+        *ZoneVector::<*mut Instruction>::back_const(InstructionSequence::instructions(
+            InstructionSequenceTest::sequence(this as *mut InstructionSequenceTest),
+        ))
     }
 
     // Unlike Const(), which encodes the virtual register only, this registers
@@ -157,10 +149,9 @@ impl MoveOptimizerTest {
     #[inline]
     pub unsafe fn NonRedundantSize(this: *mut Self, moves: *mut ParallelMove) -> i32 {
         let mut i: i32 = 0;
-        let range_1: *mut ParallelMove = moves;
         for move_ in rt::values(
-            ZoneVector_MoveOperands_ptr::begin(range_1 as *mut ZoneVector_MoveOperands_ptr),
-            ZoneVector_MoveOperands_ptr::end(range_1 as *mut ZoneVector_MoveOperands_ptr),
+            ZoneVector::<*mut MoveOperands>::begin(moves as *mut ZoneVector<*mut MoveOperands>),
+            ZoneVector::<*mut MoveOperands>::end(moves as *mut ZoneVector<*mut MoveOperands>),
         ) {
             if MoveOperands::IsRedundant(move_) {
                 continue;
@@ -179,10 +170,9 @@ impl MoveOptimizerTest {
     ) -> bool {
         let from = Self::ConvertMoveArg(this, from_op);
         let to = Self::ConvertMoveArg(this, to_op);
-        let range_1: *mut ParallelMove = moves;
         for move_ in rt::values(
-            ZoneVector_MoveOperands_ptr::begin(range_1 as *mut ZoneVector_MoveOperands_ptr),
-            ZoneVector_MoveOperands_ptr::end(range_1 as *mut ZoneVector_MoveOperands_ptr),
+            ZoneVector::<*mut MoveOperands>::begin(moves as *mut ZoneVector<*mut MoveOperands>),
+            ZoneVector::<*mut MoveOperands>::end(moves as *mut ZoneVector<*mut MoveOperands>),
         ) {
             if MoveOperands::IsRedundant(move_) {
                 continue;
@@ -205,7 +195,7 @@ impl MoveOptimizerTest {
                 rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
                 op_shl_StdoutStream_04b7(
-                    op_shl_StdoutStream_i8_array_0(
+                    op_shl_i8_array_ref::<StdoutStream, 59>(
                         t_1.live(),
                         c"----- Instruction sequence before move optimization -----\n".as_ptr() as *const [i8; 59],
                     ),
@@ -225,7 +215,7 @@ impl MoveOptimizerTest {
                 rt::temp!(t_2, StdoutStream);
                 StdoutStream::ctor(t_2.p());
                 op_shl_StdoutStream_04b7(
-                    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_a9469(
+                    op_shl_i8_array_ref::<StdoutStream, 58>(
                         t_2.live(),
                         c"----- Instruction sequence after move optimization -----\n".as_ptr() as *const [i8; 58],
                     ),
@@ -240,7 +230,7 @@ impl MoveOptimizerTest {
 
     #[inline]
     pub unsafe fn ConvertMoveArg(this: *mut Self, op: InstructionSequenceTest_TestOperand) -> InstructionOperand {
-        let _cmp = CmpEQImpl_i32_i32(InstructionSequenceTest::kNoValue, op.vreg_.value_);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(InstructionSequenceTest::kNoValue, op.vreg_.value_);
         rt::check!(_cmp, V8_Fatal, c"kNoValue == op.vreg_.value_");
         let _cmp = CmpNEImpl_i32_i32(InstructionSequenceTest::kNoValue, op.value_);
         rt::check!(_cmp, V8_Fatal, c"kNoValue != op.value_");
@@ -376,7 +366,7 @@ impl MoveOptimizerTest_RemovesRedundant_Test {
         );
         InstructionSequenceTest::EndBlock(this as *mut InstructionSequenceTest, InstructionSequenceTest::Last());
         MoveOptimizerTest::Optimize(this as *mut MoveOptimizerTest);
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             0,
             MoveOptimizerTest::NonRedundantSize(
                 this as *mut MoveOptimizerTest,
@@ -385,7 +375,8 @@ impl MoveOptimizerTest_RemovesRedundant_Test {
         );
         rt::check!(_cmp, V8_Fatal, c"0 == NonRedundantSize(first_instr->parallel_moves()[0])");
         let move_ = *Instruction::parallel_moves(last_instr).add(0);
-        let _cmp = CmpEQImpl_i32_i32(4, MoveOptimizerTest::NonRedundantSize(this as *mut MoveOptimizerTest, move_));
+        let _cmp =
+            base_CmpEQImpl_T_T_424_52daf(4, MoveOptimizerTest::NonRedundantSize(this as *mut MoveOptimizerTest, move_));
         rt::check!(_cmp, V8_Fatal, c"4 == NonRedundantSize(move)");
         rt::check!(
             MoveOptimizerTest::Contains(
@@ -433,47 +424,50 @@ impl MoveOptimizerTest_RemovesRedundant_Test {
 pub static MoveOptimizerTest_RemovesRedundant_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_MoveOptimizerTest_RemovesRedundant_Test_test_info_() {
-    *MoveOptimizerTest_RemovesRedundant_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_d343);
-        string::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"RemovesRedundant".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *MoveOptimizerTest_RemovesRedundant_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_d343);
+            string::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"RemovesRedundant".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        107,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_MoveOptimizerTest(),
+                SuiteApiResolver::<MoveOptimizerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
                     107,
-                );
-                t_2.live()
-            },
-            GetTypeId_MoveOptimizerTest(),
-            SuiteApiResolver_MoveOptimizerTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
-                107,
-            ),
-            SuiteApiResolver_MoveOptimizerTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
-                107,
-            ),
-            unique_ptr_d343::release({
-                *t_4.p() = __Cr_make_unique_6229_712_f6229();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<MoveOptimizerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
+                    107,
+                ),
+                unique_ptr_d343::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<MoveOptimizerTest_RemovesRedundant_Test>>(
+                        TestFactoryImpl::<MoveOptimizerTest_RemovesRedundant_Test>::internal_new_84ebb(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl MoveOptimizerTest_RemovesRedundant_Test {
@@ -562,7 +556,8 @@ impl MoveOptimizerTest_SplitsConstants_Test {
         );
         MoveOptimizerTest::Optimize(this as *mut MoveOptimizerTest);
         let mut move_ = *Instruction::parallel_moves(gap).add(0);
-        let _cmp = CmpEQImpl_i32_i32(1, MoveOptimizerTest::NonRedundantSize(this as *mut MoveOptimizerTest, move_));
+        let _cmp =
+            base_CmpEQImpl_T_T_424_52daf(1, MoveOptimizerTest::NonRedundantSize(this as *mut MoveOptimizerTest, move_));
         rt::check!(_cmp, V8_Fatal, c"1 == NonRedundantSize(move)");
         rt::check!(
             MoveOptimizerTest::Contains(
@@ -575,7 +570,8 @@ impl MoveOptimizerTest_SplitsConstants_Test {
             c"Contains(move, Const(1), Reg(0))"
         );
         move_ = *Instruction::parallel_moves(gap).add(1);
-        let _cmp = CmpEQImpl_i32_i32(3, MoveOptimizerTest::NonRedundantSize(this as *mut MoveOptimizerTest, move_));
+        let _cmp =
+            base_CmpEQImpl_T_T_424_52daf(3, MoveOptimizerTest::NonRedundantSize(this as *mut MoveOptimizerTest, move_));
         rt::check!(_cmp, V8_Fatal, c"3 == NonRedundantSize(move)");
         rt::check!(
             MoveOptimizerTest::Contains(
@@ -613,47 +609,50 @@ impl MoveOptimizerTest_SplitsConstants_Test {
 pub static MoveOptimizerTest_SplitsConstants_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_MoveOptimizerTest_SplitsConstants_Test_test_info_() {
-    *MoveOptimizerTest_SplitsConstants_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_0032);
-        string::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"SplitsConstants".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *MoveOptimizerTest_SplitsConstants_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_0032);
+            string::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"SplitsConstants".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        135,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_MoveOptimizerTest(),
+                SuiteApiResolver::<MoveOptimizerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
                     135,
-                );
-                t_2.live()
-            },
-            GetTypeId_MoveOptimizerTest(),
-            SuiteApiResolver_MoveOptimizerTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
-                135,
-            ),
-            SuiteApiResolver_MoveOptimizerTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
-                135,
-            ),
-            unique_ptr_0032::release({
-                *t_4.p() = make_unique_8067();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<MoveOptimizerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
+                    135,
+                ),
+                unique_ptr_0032::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<MoveOptimizerTest_SplitsConstants_Test>>(
+                        TestFactoryImpl::<MoveOptimizerTest_SplitsConstants_Test>::internal_new_c5284(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl MoveOptimizerTest_SplitsConstants_Test {
@@ -731,7 +730,8 @@ impl MoveOptimizerTest_KeepsCheapConstantsIndependent_Test {
         );
         MoveOptimizerTest::Optimize(this as *mut MoveOptimizerTest);
         let move_ = *Instruction::parallel_moves(gap).add(0);
-        let _cmp = CmpEQImpl_i32_i32(1, MoveOptimizerTest::NonRedundantSize(this as *mut MoveOptimizerTest, move_));
+        let _cmp =
+            base_CmpEQImpl_T_T_424_52daf(1, MoveOptimizerTest::NonRedundantSize(this as *mut MoveOptimizerTest, move_));
         rt::check!(_cmp, V8_Fatal, c"1 == NonRedundantSize(move)");
         rt::check!(
             MoveOptimizerTest::Contains(
@@ -744,7 +744,10 @@ impl MoveOptimizerTest_KeepsCheapConstantsIndependent_Test {
             c"Contains(move, cheap, Reg(0))"
         );
         let follow = *Instruction::parallel_moves(gap).add(1);
-        let _cmp = CmpEQImpl_i32_i32(1, MoveOptimizerTest::NonRedundantSize(this as *mut MoveOptimizerTest, follow));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            1,
+            MoveOptimizerTest::NonRedundantSize(this as *mut MoveOptimizerTest, follow),
+        );
         rt::check!(_cmp, V8_Fatal, c"1 == NonRedundantSize(follow)");
         rt::check!(
             MoveOptimizerTest::Contains(
@@ -768,7 +771,7 @@ pub unsafe fn start_MoveOptimizerTest_KeepsCheapConstantsIndependent_Test_test_i
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1689);
-        string::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"KeepsCheapConstantsIndependent".as_ptr(),
@@ -781,7 +784,7 @@ pub unsafe fn start_MoveOptimizerTest_KeepsCheapConstantsIndependent_Test_test_i
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -790,16 +793,18 @@ pub unsafe fn start_MoveOptimizerTest_KeepsCheapConstantsIndependent_Test_test_i
                 t_2.live()
             },
             GetTypeId_MoveOptimizerTest(),
-            SuiteApiResolver_MoveOptimizerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MoveOptimizerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
                 158,
             ),
-            SuiteApiResolver_MoveOptimizerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MoveOptimizerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
                 158,
             ),
             unique_ptr_1689::release({
-                *t_4.p() = __Cr_make_unique_b849_712_2b849();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MoveOptimizerTest_KeepsCheapConstantsIndependent_Test>>(
+                    TestFactoryImpl::<MoveOptimizerTest_KeepsCheapConstantsIndependent_Test>::internal_new_f0b6b(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -882,7 +887,8 @@ impl MoveOptimizerTest_GroupsExpensiveConstants_Test {
         );
         MoveOptimizerTest::Optimize(this as *mut MoveOptimizerTest);
         let move_ = *Instruction::parallel_moves(gap).add(0);
-        let _cmp = CmpEQImpl_i32_i32(1, MoveOptimizerTest::NonRedundantSize(this as *mut MoveOptimizerTest, move_));
+        let _cmp =
+            base_CmpEQImpl_T_T_424_52daf(1, MoveOptimizerTest::NonRedundantSize(this as *mut MoveOptimizerTest, move_));
         rt::check!(_cmp, V8_Fatal, c"1 == NonRedundantSize(move)");
         rt::check!(
             MoveOptimizerTest::Contains(
@@ -895,7 +901,10 @@ impl MoveOptimizerTest_GroupsExpensiveConstants_Test {
             c"Contains(move, expensive, Reg(0))"
         );
         let follow = *Instruction::parallel_moves(gap).add(1);
-        let _cmp = CmpEQImpl_i32_i32(1, MoveOptimizerTest::NonRedundantSize(this as *mut MoveOptimizerTest, follow));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            1,
+            MoveOptimizerTest::NonRedundantSize(this as *mut MoveOptimizerTest, follow),
+        );
         rt::check!(_cmp, V8_Fatal, c"1 == NonRedundantSize(follow)");
         rt::check!(
             MoveOptimizerTest::Contains(
@@ -918,7 +927,7 @@ pub unsafe fn start_MoveOptimizerTest_GroupsExpensiveConstants_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_15a3);
-        string::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GroupsExpensiveConstants".as_ptr(),
@@ -931,7 +940,7 @@ pub unsafe fn start_MoveOptimizerTest_GroupsExpensiveConstants_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -940,16 +949,18 @@ pub unsafe fn start_MoveOptimizerTest_GroupsExpensiveConstants_Test_test_info_()
                 t_2.live()
             },
             GetTypeId_MoveOptimizerTest(),
-            SuiteApiResolver_MoveOptimizerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MoveOptimizerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
                 187,
             ),
-            SuiteApiResolver_MoveOptimizerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MoveOptimizerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
                 187,
             ),
             unique_ptr_15a3::release({
-                *t_4.p() = make_unique_e038();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MoveOptimizerTest_GroupsExpensiveConstants_Test>>(
+                    TestFactoryImpl::<MoveOptimizerTest_GroupsExpensiveConstants_Test>::internal_new_73a8a(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1103,7 +1114,8 @@ impl MoveOptimizerTest_SimpleMerge_Test {
         let last = MoveOptimizerTest::LastInstruction(this as *mut MoveOptimizerTest);
         MoveOptimizerTest::Optimize(this as *mut MoveOptimizerTest);
         let move_ = *Instruction::parallel_moves(last).add(0);
-        let _cmp = CmpEQImpl_i32_i32(4, MoveOptimizerTest::NonRedundantSize(this as *mut MoveOptimizerTest, move_));
+        let _cmp =
+            base_CmpEQImpl_T_T_424_52daf(4, MoveOptimizerTest::NonRedundantSize(this as *mut MoveOptimizerTest, move_));
         rt::check!(_cmp, V8_Fatal, c"4 == NonRedundantSize(move)");
         rt::check!(
             MoveOptimizerTest::Contains(
@@ -1156,7 +1168,7 @@ pub unsafe fn start_MoveOptimizerTest_SimpleMerge_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1ea5);
-        string::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimpleMerge".as_ptr(),
@@ -1169,7 +1181,7 @@ pub unsafe fn start_MoveOptimizerTest_SimpleMerge_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1178,16 +1190,19 @@ pub unsafe fn start_MoveOptimizerTest_SimpleMerge_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_MoveOptimizerTest(),
-            SuiteApiResolver_MoveOptimizerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MoveOptimizerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
                 208,
             ),
-            SuiteApiResolver_MoveOptimizerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MoveOptimizerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
                 208,
             ),
             unique_ptr_1ea5::release({
-                *t_4.p() = make_unique_b3fd();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MoveOptimizerTest_SimpleMerge_Test>>(TestFactoryImpl::<
+                    MoveOptimizerTest_SimpleMerge_Test,
+                >::internal_new_032a3(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1401,7 +1416,8 @@ impl MoveOptimizerTest_SimpleMergeCycle_Test {
         rt::check!(Instruction::AreMovesRedundant(gap_0), V8_Fatal, c"gap_0->AreMovesRedundant()");
         rt::check!(Instruction::AreMovesRedundant(gap_1), V8_Fatal, c"gap_1->AreMovesRedundant()");
         let move_ = *Instruction::parallel_moves(last).add(0);
-        let _cmp = CmpEQImpl_i32_i32(8, MoveOptimizerTest::NonRedundantSize(this as *mut MoveOptimizerTest, move_));
+        let _cmp =
+            base_CmpEQImpl_T_T_424_52daf(8, MoveOptimizerTest::NonRedundantSize(this as *mut MoveOptimizerTest, move_));
         rt::check!(_cmp, V8_Fatal, c"8 == NonRedundantSize(move)");
         rt::check!(
             MoveOptimizerTest::Contains(
@@ -1489,47 +1505,50 @@ impl MoveOptimizerTest_SimpleMergeCycle_Test {
 pub static MoveOptimizerTest_SimpleMergeCycle_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_MoveOptimizerTest_SimpleMergeCycle_Test_test_info_() {
-    *MoveOptimizerTest_SimpleMergeCycle_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_edbc);
-        string::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"SimpleMergeCycle".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *MoveOptimizerTest_SimpleMergeCycle_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_edbc);
+            string::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"SimpleMergeCycle".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        243,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_MoveOptimizerTest(),
+                SuiteApiResolver::<MoveOptimizerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
                     243,
-                );
-                t_2.live()
-            },
-            GetTypeId_MoveOptimizerTest(),
-            SuiteApiResolver_MoveOptimizerTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
-                243,
-            ),
-            SuiteApiResolver_MoveOptimizerTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
-                243,
-            ),
-            unique_ptr_edbc::release({
-                *t_4.p() = make_unique_ac2b();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<MoveOptimizerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
+                    243,
+                ),
+                unique_ptr_edbc::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<MoveOptimizerTest_SimpleMergeCycle_Test>>(
+                        TestFactoryImpl::<MoveOptimizerTest_SimpleMergeCycle_Test>::internal_new_d42e1(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl MoveOptimizerTest_SimpleMergeCycle_Test {
@@ -1628,15 +1647,16 @@ impl MoveOptimizerTest_GapsCanMoveOverInstruction_Test {
             V8_Fatal,
             c"inst1_end == nullptr || NonRedundantSize(inst1_end) == 0"
         );
-        let _cmp =
-            CmpEQImpl_i32_usize(2, ZoneVector_MoveOperands_ptr::size(last_start as *const ZoneVector_MoveOperands_ptr));
+        let _cmp = CmpEQImpl_i32_usize(
+            2,
+            ZoneVector::<*mut MoveOperands>::size(last_start as *const ZoneVector<*mut MoveOperands>),
+        );
         rt::check!(_cmp, V8_Fatal, c"2 == last_start->size()");
         let mut redundants: i32 = 0;
         let mut assignment: i32 = 0;
-        let range_1: *mut ParallelMove = last_start;
         for move_ in rt::values(
-            ZoneVector_MoveOperands_ptr::begin(range_1 as *mut ZoneVector_MoveOperands_ptr),
-            ZoneVector_MoveOperands_ptr::end(range_1 as *mut ZoneVector_MoveOperands_ptr),
+            ZoneVector::<*mut MoveOperands>::begin(last_start as *mut ZoneVector<*mut MoveOperands>),
+            ZoneVector::<*mut MoveOperands>::end(last_start as *mut ZoneVector<*mut MoveOperands>),
         ) {
             if MoveOperands::IsRedundant(move_) {
                 redundants = redundants.wrapping_add(1);
@@ -1650,9 +1670,9 @@ impl MoveOptimizerTest_GapsCanMoveOverInstruction_Test {
                 rt::check!((*MoveOperands::source(move_)).IsConstant(), V8_Fatal, c"move->source().IsConstant()");
             }
         }
-        let _cmp = CmpEQImpl_i32_i32(1, redundants);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(1, redundants);
         rt::check!(_cmp, V8_Fatal, c"1 == redundants");
-        let _cmp = CmpEQImpl_i32_i32(1, assignment);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(1, assignment);
         rt::check!(_cmp, V8_Fatal, c"1 == assignment");
     }
 }
@@ -1665,7 +1685,7 @@ pub unsafe fn start_MoveOptimizerTest_GapsCanMoveOverInstruction_Test_test_info_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c0f5);
-        string::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GapsCanMoveOverInstruction".as_ptr(),
@@ -1678,7 +1698,7 @@ pub unsafe fn start_MoveOptimizerTest_GapsCanMoveOverInstruction_Test_test_info_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1687,16 +1707,18 @@ pub unsafe fn start_MoveOptimizerTest_GapsCanMoveOverInstruction_Test_test_info_
                 t_2.live()
             },
             GetTypeId_MoveOptimizerTest(),
-            SuiteApiResolver_MoveOptimizerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MoveOptimizerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
                 294,
             ),
-            SuiteApiResolver_MoveOptimizerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MoveOptimizerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
                 294,
             ),
             unique_ptr_c0f5::release({
-                *t_4.p() = make_unique_93bd();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MoveOptimizerTest_GapsCanMoveOverInstruction_Test>>(
+                    TestFactoryImpl::<MoveOptimizerTest_GapsCanMoveOverInstruction_Test>::internal_new_24622(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1824,7 +1846,10 @@ impl MoveOptimizerTest_SubsetMovesMerge_Test {
         let last = MoveOptimizerTest::LastInstruction(this as *mut MoveOptimizerTest);
         MoveOptimizerTest::Optimize(this as *mut MoveOptimizerTest);
         let last_move = *Instruction::parallel_moves(last).add(0);
-        let _cmp = CmpEQImpl_i32_i32(1, MoveOptimizerTest::NonRedundantSize(this as *mut MoveOptimizerTest, last_move));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            1,
+            MoveOptimizerTest::NonRedundantSize(this as *mut MoveOptimizerTest, last_move),
+        );
         rt::check!(_cmp, V8_Fatal, c"1 == NonRedundantSize(last_move)");
         rt::check!(
             MoveOptimizerTest::Contains(
@@ -1837,7 +1862,10 @@ impl MoveOptimizerTest_SubsetMovesMerge_Test {
             c"Contains(last_move, Reg(0), Reg(1))"
         );
         let b1_move = *Instruction::parallel_moves(last_move_b1).add(0);
-        let _cmp = CmpEQImpl_i32_i32(1, MoveOptimizerTest::NonRedundantSize(this as *mut MoveOptimizerTest, b1_move));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            1,
+            MoveOptimizerTest::NonRedundantSize(this as *mut MoveOptimizerTest, b1_move),
+        );
         rt::check!(_cmp, V8_Fatal, c"1 == NonRedundantSize(b1_move)");
         rt::check!(
             MoveOptimizerTest::Contains(
@@ -1850,7 +1878,10 @@ impl MoveOptimizerTest_SubsetMovesMerge_Test {
             c"Contains(b1_move, Reg(2), Reg(3))"
         );
         let b2_move = *Instruction::parallel_moves(last_move_b2).add(0);
-        let _cmp = CmpEQImpl_i32_i32(1, MoveOptimizerTest::NonRedundantSize(this as *mut MoveOptimizerTest, b2_move));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            1,
+            MoveOptimizerTest::NonRedundantSize(this as *mut MoveOptimizerTest, b2_move),
+        );
         rt::check!(_cmp, V8_Fatal, c"1 == NonRedundantSize(b2_move)");
         rt::check!(
             MoveOptimizerTest::Contains(
@@ -1868,47 +1899,50 @@ impl MoveOptimizerTest_SubsetMovesMerge_Test {
 pub static MoveOptimizerTest_SubsetMovesMerge_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_MoveOptimizerTest_SubsetMovesMerge_Test_test_info_() {
-    *MoveOptimizerTest_SubsetMovesMerge_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_3823);
-        string::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"SubsetMovesMerge".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *MoveOptimizerTest_SubsetMovesMerge_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_3823);
+            string::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"SubsetMovesMerge".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        331,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_MoveOptimizerTest(),
+                SuiteApiResolver::<MoveOptimizerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
                     331,
-                );
-                t_2.live()
-            },
-            GetTypeId_MoveOptimizerTest(),
-            SuiteApiResolver_MoveOptimizerTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
-                331,
-            ),
-            SuiteApiResolver_MoveOptimizerTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
-                331,
-            ),
-            unique_ptr_3823::release({
-                *t_4.p() = __Cr_make_unique_85da_712_085da();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<MoveOptimizerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
+                    331,
+                ),
+                unique_ptr_3823::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<MoveOptimizerTest_SubsetMovesMerge_Test>>(
+                        TestFactoryImpl::<MoveOptimizerTest_SubsetMovesMerge_Test>::internal_new_740a6(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl MoveOptimizerTest_SubsetMovesMerge_Test {
@@ -2041,7 +2075,10 @@ impl MoveOptimizerTest_GapConflictSubsetMovesDoNotMerge_Test {
         let last = MoveOptimizerTest::LastInstruction(this as *mut MoveOptimizerTest);
         MoveOptimizerTest::Optimize(this as *mut MoveOptimizerTest);
         let last_move = *Instruction::parallel_moves(last).add(0);
-        let _cmp = CmpEQImpl_i32_i32(1, MoveOptimizerTest::NonRedundantSize(this as *mut MoveOptimizerTest, last_move));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            1,
+            MoveOptimizerTest::NonRedundantSize(this as *mut MoveOptimizerTest, last_move),
+        );
         rt::check!(_cmp, V8_Fatal, c"1 == NonRedundantSize(last_move)");
         rt::check!(
             MoveOptimizerTest::Contains(
@@ -2054,7 +2091,10 @@ impl MoveOptimizerTest_GapConflictSubsetMovesDoNotMerge_Test {
             c"Contains(last_move, Reg(4), Reg(5))"
         );
         let b1_move = *Instruction::parallel_moves(last_move_b1).add(0);
-        let _cmp = CmpEQImpl_i32_i32(2, MoveOptimizerTest::NonRedundantSize(this as *mut MoveOptimizerTest, b1_move));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            2,
+            MoveOptimizerTest::NonRedundantSize(this as *mut MoveOptimizerTest, b1_move),
+        );
         rt::check!(_cmp, V8_Fatal, c"2 == NonRedundantSize(b1_move)");
         rt::check!(
             MoveOptimizerTest::Contains(
@@ -2077,7 +2117,10 @@ impl MoveOptimizerTest_GapConflictSubsetMovesDoNotMerge_Test {
             c"Contains(b1_move, Reg(2), Reg(0))"
         );
         let b2_move = *Instruction::parallel_moves(last_move_b2).add(0);
-        let _cmp = CmpEQImpl_i32_i32(1, MoveOptimizerTest::NonRedundantSize(this as *mut MoveOptimizerTest, b2_move));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            1,
+            MoveOptimizerTest::NonRedundantSize(this as *mut MoveOptimizerTest, b2_move),
+        );
         rt::check!(_cmp, V8_Fatal, c"1 == NonRedundantSize(b2_move)");
         rt::check!(
             MoveOptimizerTest::Contains(
@@ -2101,7 +2144,7 @@ pub unsafe fn start_MoveOptimizerTest_GapConflictSubsetMovesDoNotMerge_Test_test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_105d);
-        string::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GapConflictSubsetMovesDoNotMerge".as_ptr(),
@@ -2114,7 +2157,7 @@ pub unsafe fn start_MoveOptimizerTest_GapConflictSubsetMovesDoNotMerge_Test_test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2123,16 +2166,18 @@ pub unsafe fn start_MoveOptimizerTest_GapConflictSubsetMovesDoNotMerge_Test_test
                 t_2.live()
             },
             GetTypeId_MoveOptimizerTest(),
-            SuiteApiResolver_MoveOptimizerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MoveOptimizerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
                 367,
             ),
-            SuiteApiResolver_MoveOptimizerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MoveOptimizerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
                 367,
             ),
             unique_ptr_105d::release({
-                *t_4.p() = make_unique_1917();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MoveOptimizerTest_GapConflictSubsetMovesDoNotMerge_Test>>(
+                    TestFactoryImpl::<MoveOptimizerTest_GapConflictSubsetMovesDoNotMerge_Test>::internal_new_9b3d2(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2214,11 +2259,16 @@ impl MoveOptimizerTest_ClobberedDestinationsAreEliminated_Test {
         InstructionSequenceTest::EndBlock(this as *mut InstructionSequenceTest, InstructionSequenceTest::FallThrough());
         MoveOptimizerTest::Optimize(this as *mut MoveOptimizerTest);
         let first_move = *Instruction::parallel_moves(first_instr).add(0);
-        let _cmp =
-            CmpEQImpl_i32_i32(0, MoveOptimizerTest::NonRedundantSize(this as *mut MoveOptimizerTest, first_move));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            0,
+            MoveOptimizerTest::NonRedundantSize(this as *mut MoveOptimizerTest, first_move),
+        );
         rt::check!(_cmp, V8_Fatal, c"0 == NonRedundantSize(first_move)");
         let last_move = *Instruction::parallel_moves(last_instr).add(0);
-        let _cmp = CmpEQImpl_i32_i32(0, MoveOptimizerTest::NonRedundantSize(this as *mut MoveOptimizerTest, last_move));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            0,
+            MoveOptimizerTest::NonRedundantSize(this as *mut MoveOptimizerTest, last_move),
+        );
         rt::check!(_cmp, V8_Fatal, c"0 == NonRedundantSize(last_move)");
     }
 }
@@ -2232,7 +2282,7 @@ pub unsafe fn start_MoveOptimizerTest_ClobberedDestinationsAreEliminated_Test_te
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3049);
-        string::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ClobberedDestinationsAreEliminated".as_ptr(),
@@ -2245,7 +2295,7 @@ pub unsafe fn start_MoveOptimizerTest_ClobberedDestinationsAreEliminated_Test_te
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2254,16 +2304,20 @@ pub unsafe fn start_MoveOptimizerTest_ClobberedDestinationsAreEliminated_Test_te
                 t_2.live()
             },
             GetTypeId_MoveOptimizerTest(),
-            SuiteApiResolver_MoveOptimizerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MoveOptimizerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
                 405,
             ),
-            SuiteApiResolver_MoveOptimizerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MoveOptimizerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
                 405,
             ),
             unique_ptr_3049::release({
-                *t_4.p() = make_unique_d5d6();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<MoveOptimizerTest_ClobberedDestinationsAreEliminated_Test>,
+                >(TestFactoryImpl::<
+                    MoveOptimizerTest_ClobberedDestinationsAreEliminated_Test,
+                >::internal_new_39cf0());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2364,11 +2418,16 @@ impl MoveOptimizerTest_ClobberedFPDestinationsAreEliminated_Test {
         InstructionSequenceTest::EndBlock(this as *mut InstructionSequenceTest, InstructionSequenceTest::FallThrough());
         MoveOptimizerTest::Optimize(this as *mut MoveOptimizerTest);
         let first_move = *Instruction::parallel_moves(first_instr).add(0);
-        let _cmp =
-            CmpEQImpl_i32_i32(0, MoveOptimizerTest::NonRedundantSize(this as *mut MoveOptimizerTest, first_move));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            0,
+            MoveOptimizerTest::NonRedundantSize(this as *mut MoveOptimizerTest, first_move),
+        );
         rt::check!(_cmp, V8_Fatal, c"0 == NonRedundantSize(first_move)");
         let last_move = *Instruction::parallel_moves(last_instr).add(0);
-        let _cmp = CmpEQImpl_i32_i32(0, MoveOptimizerTest::NonRedundantSize(this as *mut MoveOptimizerTest, last_move));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            0,
+            MoveOptimizerTest::NonRedundantSize(this as *mut MoveOptimizerTest, last_move),
+        );
         rt::check!(_cmp, V8_Fatal, c"0 == NonRedundantSize(last_move)");
     }
 }
@@ -2382,7 +2441,7 @@ pub unsafe fn start_MoveOptimizerTest_ClobberedFPDestinationsAreEliminated_Test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b502);
-        string::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ClobberedFPDestinationsAreEliminated".as_ptr(),
@@ -2395,7 +2454,7 @@ pub unsafe fn start_MoveOptimizerTest_ClobberedFPDestinationsAreEliminated_Test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2404,16 +2463,20 @@ pub unsafe fn start_MoveOptimizerTest_ClobberedFPDestinationsAreEliminated_Test_
                 t_2.live()
             },
             GetTypeId_MoveOptimizerTest(),
-            SuiteApiResolver_MoveOptimizerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MoveOptimizerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
                 422,
             ),
-            SuiteApiResolver_MoveOptimizerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MoveOptimizerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
                 422,
             ),
             unique_ptr_b502::release({
-                *t_4.p() = make_unique_679d();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<MoveOptimizerTest_ClobberedFPDestinationsAreEliminated_Test>,
+                >(TestFactoryImpl::<
+                    MoveOptimizerTest_ClobberedFPDestinationsAreEliminated_Test,
+                >::internal_new_d41d3());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2519,7 +2582,10 @@ impl MoveOptimizerTest_CompressesMultiSlotStackDestinationOverMultipleNarrowSlot
             c"first_move == nullptr || NonRedundantSize(first_move) == 0"
         );
         let last_move = *Instruction::parallel_moves(last_instr).add(0);
-        let _cmp = CmpEQImpl_i32_i32(2, MoveOptimizerTest::NonRedundantSize(this as *mut MoveOptimizerTest, last_move));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            2,
+            MoveOptimizerTest::NonRedundantSize(this as *mut MoveOptimizerTest, last_move),
+        );
         rt::check!(_cmp, V8_Fatal, c"2 == NonRedundantSize(last_move)");
         rt::check!(
             MoveOptimizerTest::Contains(
@@ -2554,7 +2620,7 @@ pub unsafe fn start_MoveOptimizerTest_CompressesMultiSlotStackDestinationOverMul
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dd50);
-        string::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CompressesMultiSlotStackDestinationOverMultipleNarrowSlots".as_ptr(),
@@ -2567,7 +2633,7 @@ pub unsafe fn start_MoveOptimizerTest_CompressesMultiSlotStackDestinationOverMul
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2576,16 +2642,20 @@ pub unsafe fn start_MoveOptimizerTest_CompressesMultiSlotStackDestinationOverMul
                 t_2.live()
             },
             GetTypeId_MoveOptimizerTest(),
-            SuiteApiResolver_MoveOptimizerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MoveOptimizerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
                 447,
             ),
-            SuiteApiResolver_MoveOptimizerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MoveOptimizerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
                 447,
             ),
             unique_ptr_dd50::release({
-                *t_4.p() = __Cr_make_unique_6411_712_16411();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<MoveOptimizerTest_CompressesMultiSlotStackDestinationOverMultipleNarrowSlots_Test>,
+                >(TestFactoryImpl::<
+                    MoveOptimizerTest_CompressesMultiSlotStackDestinationOverMultipleNarrowSlots_Test,
+                >::internal_new_6557b());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2671,11 +2741,16 @@ impl MoveOptimizerTest_ClobberedMultiSlotStackDestinationsAreEliminated_Test {
         InstructionSequenceTest::EndBlock(this as *mut InstructionSequenceTest, InstructionSequenceTest::FallThrough());
         MoveOptimizerTest::Optimize(this as *mut MoveOptimizerTest);
         let first_move = *Instruction::parallel_moves(first_instr).add(0);
-        let _cmp =
-            CmpEQImpl_i32_i32(0, MoveOptimizerTest::NonRedundantSize(this as *mut MoveOptimizerTest, first_move));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            0,
+            MoveOptimizerTest::NonRedundantSize(this as *mut MoveOptimizerTest, first_move),
+        );
         rt::check!(_cmp, V8_Fatal, c"0 == NonRedundantSize(first_move)");
         let last_move = *Instruction::parallel_moves(last_instr).add(0);
-        let _cmp = CmpEQImpl_i32_i32(0, MoveOptimizerTest::NonRedundantSize(this as *mut MoveOptimizerTest, last_move));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            0,
+            MoveOptimizerTest::NonRedundantSize(this as *mut MoveOptimizerTest, last_move),
+        );
         rt::check!(_cmp, V8_Fatal, c"0 == NonRedundantSize(last_move)");
     }
 }
@@ -2689,7 +2764,7 @@ pub unsafe fn start_MoveOptimizerTest_ClobberedMultiSlotStackDestinationsAreElim
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9567);
-        string::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ClobberedMultiSlotStackDestinationsAreEliminated".as_ptr(),
@@ -2702,7 +2777,7 @@ pub unsafe fn start_MoveOptimizerTest_ClobberedMultiSlotStackDestinationsAreElim
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2711,16 +2786,20 @@ pub unsafe fn start_MoveOptimizerTest_ClobberedMultiSlotStackDestinationsAreElim
                 t_2.live()
             },
             GetTypeId_MoveOptimizerTest(),
-            SuiteApiResolver_MoveOptimizerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MoveOptimizerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
                 477,
             ),
-            SuiteApiResolver_MoveOptimizerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MoveOptimizerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
                 477,
             ),
             unique_ptr_9567::release({
-                *t_4.p() = __Cr_make_unique_1712_712_01712();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<MoveOptimizerTest_ClobberedMultiSlotStackDestinationsAreEliminated_Test>,
+                >(TestFactoryImpl::<
+                    MoveOptimizerTest_ClobberedMultiSlotStackDestinationsAreEliminated_Test,
+                >::internal_new_9bac0());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2809,8 +2888,10 @@ impl MoveOptimizerTest_MultiSlotStackWriteBlocksOverlappingReadMigration_Test {
         // Reading Slot(0) must happen before write_instr overwrites
         // Slot(0..kSimd128Slots-1), so the move cannot migrate down to after_instr.
         let write_move = *Instruction::parallel_moves(write_instr).add(0);
-        let _cmp =
-            CmpEQImpl_i32_i32(1, MoveOptimizerTest::NonRedundantSize(this as *mut MoveOptimizerTest, write_move));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            1,
+            MoveOptimizerTest::NonRedundantSize(this as *mut MoveOptimizerTest, write_move),
+        );
         rt::check!(_cmp, V8_Fatal, c"1 == NonRedundantSize(write_move)");
         rt::check!(
             MoveOptimizerTest::Contains(
@@ -2842,7 +2923,7 @@ pub unsafe fn start_MoveOptimizerTest_MultiSlotStackWriteBlocksOverlappingReadMi
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9889);
-        string::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MultiSlotStackWriteBlocksOverlappingReadMigration".as_ptr(),
@@ -2855,7 +2936,7 @@ pub unsafe fn start_MoveOptimizerTest_MultiSlotStackWriteBlocksOverlappingReadMi
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2864,16 +2945,20 @@ pub unsafe fn start_MoveOptimizerTest_MultiSlotStackWriteBlocksOverlappingReadMi
                 t_2.live()
             },
             GetTypeId_MoveOptimizerTest(),
-            SuiteApiResolver_MoveOptimizerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MoveOptimizerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
                 497,
             ),
-            SuiteApiResolver_MoveOptimizerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MoveOptimizerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
                 497,
             ),
             unique_ptr_9889::release({
-                *t_4.p() = make_unique_1126();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<MoveOptimizerTest_MultiSlotStackWriteBlocksOverlappingReadMigration_Test>,
+                >(TestFactoryImpl::<
+                    MoveOptimizerTest_MultiSlotStackWriteBlocksOverlappingReadMigration_Test,
+                >::internal_new_0fc93());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3042,7 +3127,7 @@ pub unsafe fn start_MoveOptimizerTest_MergeConflictWithOverlappingMultiSlotStack
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4cab);
-        string::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MergeConflictWithOverlappingMultiSlotStackMove".as_ptr(),
@@ -3055,7 +3140,7 @@ pub unsafe fn start_MoveOptimizerTest_MergeConflictWithOverlappingMultiSlotStack
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3064,16 +3149,20 @@ pub unsafe fn start_MoveOptimizerTest_MergeConflictWithOverlappingMultiSlotStack
                 t_2.live()
             },
             GetTypeId_MoveOptimizerTest(),
-            SuiteApiResolver_MoveOptimizerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MoveOptimizerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
                 521,
             ),
-            SuiteApiResolver_MoveOptimizerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MoveOptimizerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
                 521,
             ),
             unique_ptr_4cab::release({
-                *t_4.p() = make_unique_cdfc();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<MoveOptimizerTest_MergeConflictWithOverlappingMultiSlotStackMove_Test>,
+                >(TestFactoryImpl::<
+                    MoveOptimizerTest_MergeConflictWithOverlappingMultiSlotStackMove_Test,
+                >::internal_new_ebba8());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3174,47 +3263,59 @@ impl MoveOptimizerTest_VerifierDropsOverlappingMultiSlotStackAssessments_Test {
             BlockAssessments::AddDefinition(assessments, narrow, 20i32.wrapping_add(i));
         }
         // Overwriting with a multi-slot move must drop all covered narrower slots.
-        let wide_pm = Zone::New_ParallelMove_Zone_ptr(
+        let wide_pm = Zone::internal_New_T_102_41a51::<ParallelMove>(
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-            &mut TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            ParallelMove::new(TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)),
         );
         ParallelMove::AddMove(wide_pm, &raw const q0, &raw const wide_slot);
         BlockAssessments::PerformParallelMoves(assessments, wide_pm);
         let _cmp = CmpEQImpl_b641(
             map_b801::end(BlockAssessments::map(assessments) as *mut map_b801),
-            map_b801::find(BlockAssessments::map(assessments) as *mut map_b801, &raw const slot0),
+            map_b801::find_InstructionOperand_ref(
+                BlockAssessments::map(assessments) as *mut map_b801,
+                &raw const slot0,
+            ),
         );
         rt::check!(_cmp, V8_Fatal, c"assessments.map().end() == assessments.map().find(slot0)");
-        let wide_it = map_b801::find(BlockAssessments::map(assessments) as *mut map_b801, &raw const wide_slot);
+        let wide_it = map_b801::find_InstructionOperand_ref(
+            BlockAssessments::map(assessments) as *mut map_b801,
+            &raw const wide_slot,
+        );
         let _cmp = CmpNEImpl_2600(map_b801::end(BlockAssessments::map(assessments) as *mut map_b801), wide_it);
         rt::check!(_cmp, V8_Fatal, c"assessments.map().end() != wide_it");
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             10,
             FinalAssessment::virtual_register(FinalAssessment::cast(
-                (*__map_iterator_4a0f::op_arrow(&raw const wide_it)).second,
+                (*__map_iterator::<__tree_iterator_02cb>::__Cr_op_arrow_const_f7497(&raw const wide_it)).second,
             )),
         );
         rt::check!(_cmp, V8_Fatal, c"10 == FinalAssessment::cast(wide_it->second)->virtual_register()");
         // Subsequently writing a narrower overlapping slot (index 0) must drop the
         // wider assessment anchored at index kSimd128Slots - 1.
-        let narrow_pm = Zone::New_ParallelMove_Zone_ptr(
+        let narrow_pm = Zone::internal_New_T_102_41a51::<ParallelMove>(
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-            &mut TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            ParallelMove::new(TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)),
         );
         ParallelMove::AddMove(narrow_pm, &raw const r0, &raw const slot0);
         BlockAssessments::PerformParallelMoves(assessments, narrow_pm);
         let _cmp = CmpEQImpl_b641(
             map_b801::end(BlockAssessments::map(assessments) as *mut map_b801),
-            map_b801::find(BlockAssessments::map(assessments) as *mut map_b801, &raw const wide_slot),
+            map_b801::find_InstructionOperand_ref(
+                BlockAssessments::map(assessments) as *mut map_b801,
+                &raw const wide_slot,
+            ),
         );
         rt::check!(_cmp, V8_Fatal, c"assessments.map().end() == assessments.map().find(wide_slot)");
-        let slot0_it = map_b801::find(BlockAssessments::map(assessments) as *mut map_b801, &raw const slot0);
+        let slot0_it = map_b801::find_InstructionOperand_ref(
+            BlockAssessments::map(assessments) as *mut map_b801,
+            &raw const slot0,
+        );
         let _cmp = CmpNEImpl_2600(map_b801::end(BlockAssessments::map(assessments) as *mut map_b801), slot0_it);
         rt::check!(_cmp, V8_Fatal, c"assessments.map().end() != slot0_it");
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             11,
             FinalAssessment::virtual_register(FinalAssessment::cast(
-                (*__map_iterator_4a0f::op_arrow(&raw const slot0_it)).second,
+                (*__map_iterator::<__tree_iterator_02cb>::__Cr_op_arrow_const_f7497(&raw const slot0_it)).second,
             )),
         );
         rt::check!(_cmp, V8_Fatal, c"11 == FinalAssessment::cast(slot0_it->second)->virtual_register()");
@@ -3231,7 +3332,7 @@ pub unsafe fn start_MoveOptimizerTest_VerifierDropsOverlappingMultiSlotStackAsse
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3d2c);
-        string::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VerifierDropsOverlappingMultiSlotStackAssessments".as_ptr(),
@@ -3244,7 +3345,7 @@ pub unsafe fn start_MoveOptimizerTest_VerifierDropsOverlappingMultiSlotStackAsse
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3253,16 +3354,20 @@ pub unsafe fn start_MoveOptimizerTest_VerifierDropsOverlappingMultiSlotStackAsse
                 t_2.live()
             },
             GetTypeId_MoveOptimizerTest(),
-            SuiteApiResolver_MoveOptimizerTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MoveOptimizerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
                 554,
             ),
-            SuiteApiResolver_MoveOptimizerTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MoveOptimizerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
                 554,
             ),
             unique_ptr_3d2c::release({
-                *t_4.p() = make_unique_d713();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<MoveOptimizerTest_VerifierDropsOverlappingMultiSlotStackAssessments_Test>,
+                >(TestFactoryImpl::<
+                    MoveOptimizerTest_VerifierDropsOverlappingMultiSlotStackAssessments_Test,
+                >::internal_new_bae20());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

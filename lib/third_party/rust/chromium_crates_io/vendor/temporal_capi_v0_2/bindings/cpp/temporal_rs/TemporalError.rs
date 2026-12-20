@@ -1,12 +1,13 @@
 // From third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/TemporalError.d.hpp, third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/TemporalError.hpp
 
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::string_view::string_view;
+use crate::lib::__optional::optional::optional_string_view;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ErrorKind::{
     capi_ErrorKind, temporal_rs_ErrorKind,
 };
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::diplomat_runtime::OptionStringView;
-use crate::src::copies::lib::__optional::optional::optional_string_view;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -28,12 +29,12 @@ impl temporal_rs_TemporalError {
         Self {
             kind: temporal_rs_ErrorKind::FromFFI(c_struct.kind),
             msg: if c_struct.msg.is_ok {
-                optional_string_view::new_string_view_0(string_view::new_i8_ptr_usize(
+                optional_string_view::__Cr_new_T_389_124fd(basic_string_view::<i8, char_traits_i8>::new_T(
                     c_struct.msg.ok.data,
                     c_struct.msg.ok.len,
                 ))
             } else {
-                optional_string_view::new_nullopt_t(nullopt)
+                optional_string_view::__Cr_new_nullopt_t_7c9c5(nullopt)
             },
         }
     }

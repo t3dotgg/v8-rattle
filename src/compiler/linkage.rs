@@ -4,35 +4,32 @@
 //
 // From src/compiler/linkage.cc, src/compiler/linkage.h
 
-use crate::lib::__optional::optional::optional_usize;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__vector::vector::vector_MachineType;
+use crate::opaque::LazyDeoptOnThrowTag;
+use crate::src::base::flags::{Flags, base_op_and_T_T_26ac5, base_op_and_T_T_4be21};
 use crate::src::base::logging::{CmpLTImpl_i32_i32, CmpNEImpl_usize_usize, V8_Fatal};
-use crate::src::base::strong_alias::LazyDeoptOnThrow;
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::codegen::interface_descriptors::{CallInterfaceDescriptor, stack_argument_order};
 use crate::src::codegen::linkage_location::LinkageLocation;
 use crate::src::codegen::machine_type::{IsFloatingPoint, MachineType, machine_representation};
 use crate::src::codegen::optimized_compilation_info::OptimizedCompilationInfo;
 use crate::src::codegen::register::AddArgumentPaddingSlots;
-use crate::src::codegen::reglist_base::{RegListBase_Register, RegListBase_XMMRegister};
-use crate::src::codegen::signature::{LocationSignature, MachineSignature, SignatureBuilder_8166};
+use crate::src::codegen::reglist_base::RegListBase;
+use crate::src::codegen::signature::{Signature, SignatureBuilder_8166};
 use crate::src::codegen::x64::register_x64::{
     Register, XMMRegister, kContextRegister, kJSFunctionRegister, kJavaScriptCallArgCountRegister,
     kJavaScriptCallDispatchHandleRegister, kJavaScriptCallNewTargetRegister, kReturnRegister0, kReturnRegister1,
     kReturnRegister2, kRuntimeCallArgCountRegister, kRuntimeCallFunctionRegister, kWasmImplicitArgRegister,
 };
 use crate::src::common::globals::{
-    StubCallMode, kInvalidWasmSignatureHash, kInvalidWasmSignatureHash_, kJSCallClosureParameterIndex, kMaxInt,
+    StubCallMode, kDontAdaptArgumentsSentinel, kInvalidWasmSignatureHash, kJSCallClosureParameterIndex, kMaxInt,
     stub_call_mode,
 };
 use crate::src::compiler::operator::Operator;
 use crate::src::compiler::osr::OsrHelper;
 use crate::src::compiler::wasm_compiler_definitions::BuildLocations_MachineType;
-use crate::src::copies::base::flags::{
-    Flags_Property_u8, base_Flags_Flag_u32_e813d, base_op_and_Flags_Flag_u32_ref_Flag_5cbf9,
-    base_op_and_Flags_Flag_u32_ref_Flags_Flag_u32_ref_d9d9e,
-};
-use crate::src::copies::lib::__optional::optional::optional_FunctionId;
-use crate::src::copies::lib::__vector::vector::vector_MachineType;
 use crate::src::execution::encoded_c_signature::EncodedCSignature;
 use crate::src::execution::frame_constants::{
     CWasmEntryFrameConstants, CommonFrameConstants, StandardFrameConstants, TypedFrameConstants,
@@ -132,10 +129,10 @@ pub unsafe fn op_shl_CallDescriptor_ref(os: *mut ostream, d: *const CallDescript
 }
 
 impl CallDescriptor {
-    pub unsafe fn GetMachineSignature(this: *const Self, zone: *mut Zone) -> *mut MachineSignature {
-        let mut param_count = Self::ParameterCount(this);
-        let mut return_count = Self::ReturnCount(this);
-        let mut types = Zone::AllocateArray_MachineType_MachineType_array(zone, param_count.wrapping_add(return_count));
+    pub unsafe fn GetMachineSignature(this: *const Self, zone: *mut Zone) -> *mut Signature<MachineType> {
+        let param_count = Self::ParameterCount(this);
+        let return_count = Self::ReturnCount(this);
+        let types = Zone::AllocateArray::<MachineType>(zone, param_count.wrapping_add(return_count));
         let mut current: i32 = 0;
         let mut i: usize = 0;
         while i < return_count {
@@ -149,7 +146,10 @@ impl CallDescriptor {
             current = current.wrapping_add(1);
             i = i.wrapping_add(1);
         }
-        Zone::New_MachineSignature_e888(zone, &raw mut return_count, &raw mut param_count, &raw mut types)
+        Zone::internal_New_T_102_41a51::<Signature<MachineType>>(
+            zone,
+            Signature::<MachineType>::new(return_count, param_count, types),
+        )
     }
 
     pub unsafe fn GetStackParameterDelta(this: *const Self, tail_caller: *const Self) -> i32 {
@@ -163,17 +163,17 @@ impl CallDescriptor {
         // Add padding if necessary before computing the stack parameter delta.
         let callee_slots_above_sp = AddArgumentPaddingSlots(Self::GetOffsetToReturns(this));
         let tail_caller_slots_above_sp = AddArgumentPaddingSlots(Self::GetOffsetToReturns(tail_caller));
-        let stack_param_delta: i32 = callee_slots_above_sp.wrapping_sub(tail_caller_slots_above_sp);
+        let stack_param_delta = callee_slots_above_sp.wrapping_sub(tail_caller_slots_above_sp);
         stack_param_delta
     }
 
     pub unsafe fn GetOffsetToFirstUnusedStackSlot(this: *const Self) -> i32 {
-        let mut offset: i32 = kFirstCallerSlotOffset;
+        let mut offset = kFirstCallerSlotOffset;
         let mut i: usize = 0;
         while i < Self::InputCount(this) {
             let operand = Self::GetInputLocation(this, i);
             if !operand.IsRegister() {
-                let slot_offset: i32 = operand.GetLocation().wrapping_neg();
+                let slot_offset = operand.GetLocation().wrapping_neg();
                 offset = offset.max(slot_offset.wrapping_add(operand.GetSizeInPointers()));
             }
             i = i.wrapping_add(1);
@@ -183,12 +183,12 @@ impl CallDescriptor {
 
     pub unsafe fn GetOffsetToReturns(this: *const Self) -> i32 {
         // Find the return slot with the least offset relative to the callee.
-        let mut offset: i32 = kNoCallerSlotOffset;
+        let mut offset = kNoCallerSlotOffset;
         let mut i: usize = 0;
         while i < Self::ReturnCount(this) {
             let operand = Self::GetReturnLocation(this, i);
             if !operand.IsRegister() {
-                let slot_offset: i32 = operand.GetLocation().wrapping_neg();
+                let slot_offset = operand.GetLocation().wrapping_neg();
                 offset = offset.min(slot_offset);
             }
             i = i.wrapping_add(1);
@@ -199,7 +199,7 @@ impl CallDescriptor {
         }
         // Otherwise, return the first slot after the parameters area, including
         // optional padding slots.
-        let last_argument_slot: i32 = Self::GetOffsetToFirstUnusedStackSlot(this).wrapping_sub(1);
+        let last_argument_slot = Self::GetOffsetToFirstUnusedStackSlot(this).wrapping_sub(1);
         offset = AddArgumentPaddingSlots(last_argument_slot);
         offset
     }
@@ -217,7 +217,7 @@ impl CallDescriptor {
                     // Caller frame slots have negative indices and start at -1. Flip it
                     // back to a positive offset (to be added to the frame's SP to find the
                     // slot).
-                    let slot_offset: i32 = operand.GetLocation().wrapping_neg().wrapping_sub(1);
+                    let slot_offset = operand.GetLocation().wrapping_neg().wrapping_sub(1);
                     first_offset = first_offset.min(slot_offset as u32);
                 } else {
                     untagged_count = untagged_count.wrapping_add(operand.GetSizeInPointers() as u32);
@@ -238,7 +238,7 @@ impl CallDescriptor {
         if Self::ReturnCount(this) != Self::ReturnCount(callee) {
             return false;
         }
-        let stack_returns_delta: i32 = Self::GetOffsetToReturns(this).wrapping_sub(Self::GetOffsetToReturns(callee));
+        let stack_returns_delta = Self::GetOffsetToReturns(this).wrapping_sub(Self::GetOffsetToReturns(callee));
         let mut i: usize = 0;
         while i < Self::ReturnCount(this) {
             if Self::GetReturnLocation(this, i).IsCallerFrameSlot()
@@ -308,15 +308,23 @@ impl CallDescriptor {
     }
 
     pub unsafe fn ComputeParamCounts(this: *const Self) {
-        optional_usize::op_assign_i32_0(&raw mut (*(this as *mut Self)).gp_param_count_, 0);
-        optional_usize::op_assign_i32_0(&raw mut (*(this as *mut Self)).fp_param_count_, 0);
+        __Cr_optional_15d95::<usize>::__Cr_op_assign_i32_0_i32_ref_444_4389a(
+            &raw mut (*(this as *mut Self)).gp_param_count_,
+            0,
+        );
+        __Cr_optional_15d95::<usize>::__Cr_op_assign_i32_0_i32_ref_444_4389a(
+            &raw mut (*(this as *mut Self)).fp_param_count_,
+            0,
+        );
         let mut i: usize = 0;
         while i < Self::ParameterCount(this) {
             if IsFloatingPoint(Self::GetParameterType(this, i).representation()) {
-                let p_1 = optional_usize::value(&raw mut (*(this as *mut Self)).fp_param_count_);
+                let p_1 =
+                    __Cr_optional_15d95::<usize>::__Cr_value_f7c19(&raw mut (*(this as *mut Self)).fp_param_count_);
                 *p_1 = (*p_1).wrapping_add(1);
             } else {
-                let p_2 = optional_usize::value(&raw mut (*(this as *mut Self)).gp_param_count_);
+                let p_2 =
+                    __Cr_optional_15d95::<usize>::__Cr_value_f7c19(&raw mut (*(this as *mut Self)).gp_param_count_);
                 *p_2 = (*p_2).wrapping_add(1);
             }
             i = i.wrapping_add(1);
@@ -334,16 +342,17 @@ pub unsafe fn ReplaceTypeInCallDescriptorWith(
     // The last parameter may be the special callable parameter. In that case we
     // have to preserve it as the last parameter, i.e. we allocate it in the new
     // location signature again in the same register.
-    let extra_callable_param: bool =
+    let extra_callable_param =
         CallDescriptor::GetInputLocation(call_descriptor, CallDescriptor::InputCount(call_descriptor).wrapping_sub(1))
             .op_eq(LinkageLocation::ForRegister(kJSFunctionRegister.base.code() as i32, MachineType::TaggedPointer()));
     let mut return_count = CallDescriptor::ReturnCount(call_descriptor);
     // To recover the function parameter count, disregard the instance parameter,
     // and the extra callable parameter if present.
-    let mut parameter_count: usize = CallDescriptor::ParameterCount(call_descriptor)
-        .wrapping_sub(if extra_callable_param { 2i32 } else { 1i32 } as usize);
+    let mut parameter_count =
+        CallDescriptor::ParameterCount(call_descriptor)
+            .wrapping_sub(if extra_callable_param { 2i32 } else { 1i32 } as usize);
     // Precompute if the descriptor contains {from}.
-    let mut needs_change: bool = false;
+    let mut needs_change = false;
     let mut i: usize = 0;
     while !needs_change && i < return_count {
         needs_change = CallDescriptor::GetReturnType(call_descriptor, i).op_eq(from);
@@ -365,59 +374,71 @@ pub unsafe fn ReplaceTypeInCallDescriptorWith(
         let initial_type = CallDescriptor::GetReturnType(call_descriptor, i);
         if initial_type.op_eq(from) {
             for _ in 0..num_replacements {
-                vector_MachineType::push_back(&raw mut reps, &raw const to);
+                vector_MachineType::__Cr_push_back_T_7444b(&raw mut reps, to);
             }
             return_count = return_count.wrapping_add(num_replacements.wrapping_sub(1));
         } else {
-            vector_MachineType::push_back(&raw mut reps, &raw const initial_type);
+            vector_MachineType::__Cr_push_back_T_7444b(&raw mut reps, initial_type);
         }
         i = i.wrapping_add(1);
     }
     // Disregard the instance (first) parameter.
     let mut i: usize = 1;
-    let limit: usize = parameter_count.wrapping_add(1);
+    let limit = parameter_count.wrapping_add(1);
     while i < limit {
         let initial_type = CallDescriptor::GetParameterType(call_descriptor, i);
         if initial_type.op_eq(from) {
             for _ in 0..num_replacements {
-                vector_MachineType::push_back(&raw mut reps, &raw const to);
+                vector_MachineType::__Cr_push_back_T_7444b(&raw mut reps, to);
             }
             parameter_count = parameter_count.wrapping_add(num_replacements.wrapping_sub(1));
         } else {
-            vector_MachineType::push_back(&raw mut reps, &raw const initial_type);
+            vector_MachineType::__Cr_push_back_T_7444b(&raw mut reps, initial_type);
         }
         i = i.wrapping_add(1);
     }
-    let sig = MachineSignature::new(return_count, parameter_count, vector_MachineType::data(&raw mut reps));
+    let sig = Signature::<MachineType>::new(return_count, parameter_count, vector_MachineType::data(&raw mut reps));
     let mut parameter_slots: i32 = 0;
     let mut return_slots: i32 = 0;
-    let mut location_sig = BuildLocations_MachineType(
+    let location_sig = BuildLocations_MachineType(
         zone,
         &raw const sig,
         extra_callable_param,
         &raw mut parameter_slots,
         &raw mut return_slots,
     );
-    Zone::New_CallDescriptor_95ec(
+    let a_2 = CallDescriptor::kind(call_descriptor);
+    let a_3 = CallDescriptor::tag(call_descriptor);
+    let a_4 = CallDescriptor::GetInputType(call_descriptor, 0);
+    let a_5 = CallDescriptor::GetInputLocation(call_descriptor, 0);
+    let a_6 = CallDescriptor::properties(call_descriptor);
+    let a_7 = CallDescriptor::CalleeSavedRegisters(call_descriptor);
+    let a_8 = CallDescriptor::CalleeSavedFPRegisters(call_descriptor);
+    let a_9 = CallDescriptor::flags(call_descriptor);
+    let a_10 = CallDescriptor::debug_name(call_descriptor);
+    let a_11 = CallDescriptor::AllocatableRegisters(call_descriptor);
+    let a_12 = if CallDescriptor::IsIndirectWasmFunctionCall(call_descriptor) {
+        CallDescriptor::signature_hash(call_descriptor)
+    } else {
+        kInvalidWasmSignatureHash
+    };
+    Zone::New_CallDescriptor(
         zone,
-        &mut CallDescriptor::kind(call_descriptor),
-        &mut CallDescriptor::tag(call_descriptor),
-        &mut CallDescriptor::GetInputType(call_descriptor, 0),
-        &mut CallDescriptor::GetInputLocation(call_descriptor, 0),
-        &raw mut location_sig,
-        &raw mut parameter_slots,
-        &mut CallDescriptor::properties(call_descriptor),
-        &mut CallDescriptor::CalleeSavedRegisters(call_descriptor),
-        &mut CallDescriptor::CalleeSavedFPRegisters(call_descriptor),
-        &mut CallDescriptor::flags(call_descriptor),
-        &mut CallDescriptor::debug_name(call_descriptor),
-        &mut CallDescriptor::AllocatableRegisters(call_descriptor),
-        &raw mut return_slots,
-        &mut if CallDescriptor::IsIndirectWasmFunctionCall(call_descriptor) {
-            CallDescriptor::signature_hash(call_descriptor)
-        } else {
-            kInvalidWasmSignatureHash
-        },
+        a_2,
+        a_3,
+        a_4,
+        a_5,
+        location_sig,
+        parameter_slots as usize,
+        a_6,
+        a_7,
+        a_8,
+        a_9,
+        a_10,
+        a_11,
+        return_slots as usize,
+        a_12,
+        kDontAdaptArgumentsSentinel,
     )
 }
 
@@ -431,10 +452,11 @@ impl Linkage {
             return Self::GetJSCallDescriptor(
                 zone,
                 OptimizedCompilationInfo::is_osr(info),
-                BytecodeArray::parameter_count(OptimizedCompilationInfo::bytecode_array(info).op_arrow().op_arrow())
-                    as i32,
-                base_Flags_Flag_u32_e813d::new_Flag(CallDescriptor::kNoFlags),
-                Flags_Property_u8::new_Property(Operator::kNoProperties),
+                BytecodeArray::parameter_count(
+                    OptimizedCompilationInfo::bytecode_array(info).internal_op_arrow_const_e867b().op_arrow(),
+                ) as i32,
+                Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+                Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
             );
         }
         std::ptr::null_mut::<CallDescriptor>()
@@ -474,18 +496,17 @@ impl Linkage {
         zone: *mut Zone,
         function_id: Runtime_FunctionId,
         parameter_count: i32,
-        properties: Flags_Property_u8,
-        mut flags: base_Flags_Flag_u32_e813d,
-        lazy_deopt_on_throw: LazyDeoptOnThrow,
+        properties: Flags<u8, u8>,
+        mut flags: Flags<u32, u32>,
+        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
     ) -> *mut CallDescriptor {
         let function = Runtime::FunctionForId(function_id);
         let return_count = (*function).result_size as i32;
         let debug_name = (*function).name;
-        if !*LazyDeoptOnThrow::to_bool_ref(&raw const lazy_deopt_on_throw) && !Self::NeedsFrameStateInput(function_id) {
-            flags = base_op_and_Flags_Flag_u32_ref_Flags_Flag_u32_ref_d9d9e(
-                flags,
-                op_not(CallDescriptor::kNeedsFrameState),
-            );
+        if !*StrongAlias::<LazyDeoptOnThrowTag, bool>::to_bool_ref(&raw const lazy_deopt_on_throw)
+            && !Self::NeedsFrameStateInput(function_id)
+        {
+            flags = base_op_and_T_T_4be21(flags, op_not(CallDescriptor::kNeedsFrameState));
         }
         let descriptor = Self::GetCEntryStubCallDescriptor_0(
             zone,
@@ -496,7 +517,7 @@ impl Linkage {
             flags,
             kCEntryEntrypointTag,
         );
-        (*descriptor).runtime_function_id_ = optional_FunctionId::new_FunctionId_ref_0(function_id);
+        (*descriptor).runtime_function_id_ = __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(function_id);
         descriptor
     }
 
@@ -504,8 +525,8 @@ impl Linkage {
         zone: *mut Zone,
         js_parameter_count: i32,
         debug_name: *const i8,
-        properties: Flags_Property_u8,
-        flags: base_Flags_Flag_u32_e813d,
+        properties: Flags<u8, u8>,
+        flags: Flags<u32, u32>,
     ) -> *mut CallDescriptor {
         Self::GetCEntryStubCallDescriptor_1(
             zone,
@@ -521,211 +542,255 @@ impl Linkage {
     pub unsafe fn GetCEntryStubCallDescriptor_0(
         zone: *mut Zone,
         return_count: i32,
-        mut stack_parameter_count: i32,
-        mut debug_name: *const i8,
-        mut properties: Flags_Property_u8,
-        mut flags: base_Flags_Flag_u32_e813d,
-        mut entrypoint_tag: CodeEntrypointTag,
+        stack_parameter_count: i32,
+        debug_name: *const i8,
+        properties: Flags<u8, u8>,
+        flags: Flags<u32, u32>,
+        entrypoint_tag: CodeEntrypointTag,
     ) -> *mut CallDescriptor {
         let function_count: usize = 1;
         let num_args_count: usize = 1;
         let context_count: usize = 1;
-        let parameter_count: usize = function_count
+        let parameter_count = function_count
             .wrapping_add(stack_parameter_count as usize)
             .wrapping_add(num_args_count)
             .wrapping_add(context_count);
-        let mut locations = SignatureBuilder_8166::new_Zone(zone, return_count as usize, parameter_count);
+        let mut locations = SignatureBuilder_8166::new(zone, return_count as usize, parameter_count);
         // Add returns.
         if locations.return_count_ > 0 {
-            SignatureBuilder_8166::AddReturn(&raw mut locations, regloc(kReturnRegister0, MachineType::AnyTagged()));
+            SignatureBuilder_8166::AddReturn_LinkageLocation(
+                &raw mut locations,
+                regloc(kReturnRegister0, MachineType::AnyTagged()),
+            );
         }
         if locations.return_count_ > 1 {
-            SignatureBuilder_8166::AddReturn(&raw mut locations, regloc(kReturnRegister1, MachineType::AnyTagged()));
+            SignatureBuilder_8166::AddReturn_LinkageLocation(
+                &raw mut locations,
+                regloc(kReturnRegister1, MachineType::AnyTagged()),
+            );
         }
         if locations.return_count_ > 2 {
-            SignatureBuilder_8166::AddReturn(&raw mut locations, regloc(kReturnRegister2, MachineType::AnyTagged()));
+            SignatureBuilder_8166::AddReturn_LinkageLocation(
+                &raw mut locations,
+                regloc(kReturnRegister2, MachineType::AnyTagged()),
+            );
         }
         // All parameters for the runtime function go on the stack.
         let mut i: i32 = 0;
         while i < stack_parameter_count {
             // Convert [0..stack_param_count) to [-stack_param_count, 0) while also
             // reversing the order (argument #0 goes to sp[stack_param_count - 1]).
-            let stack_slot: i32 = i.wrapping_sub(stack_parameter_count);
-            SignatureBuilder_8166::AddParam(
+            let stack_slot = i.wrapping_sub(stack_parameter_count);
+            SignatureBuilder_8166::AddParam_LinkageLocation(
                 &raw mut locations,
                 LinkageLocation::ForCallerFrameSlot(stack_slot, MachineType::AnyTagged()),
             );
             i = i.wrapping_add(1);
         }
         // Add runtime function itself.
-        SignatureBuilder_8166::AddParam(
+        SignatureBuilder_8166::AddParam_LinkageLocation(
             &raw mut locations,
             regloc(kRuntimeCallFunctionRegister, MachineType::Pointer()),
         );
         // Add runtime call argument count.
-        SignatureBuilder_8166::AddParam(&raw mut locations, regloc(kRuntimeCallArgCountRegister, MachineType::Int32()));
+        SignatureBuilder_8166::AddParam_LinkageLocation(
+            &raw mut locations,
+            regloc(kRuntimeCallArgCountRegister, MachineType::Int32()),
+        );
         // Add context.
-        SignatureBuilder_8166::AddParam(&raw mut locations, regloc(kContextRegister, MachineType::AnyTagged()));
+        SignatureBuilder_8166::AddParam_LinkageLocation(
+            &raw mut locations,
+            regloc(kContextRegister, MachineType::AnyTagged()),
+        );
         // The target for runtime calls is a code object.
-        let mut target_type = MachineType::AnyTagged();
-        let mut target_loc = LinkageLocation::ForAnyRegister(MachineType::AnyTagged());
-        Zone::New_CallDescriptor_ee1d(
+        let target_type = MachineType::AnyTagged();
+        let target_loc = LinkageLocation::ForAnyRegister(MachineType::AnyTagged());
+        Zone::New_CallDescriptor(
             zone,
-            &mut CallDescriptor::kCallCodeObject,
-            &raw mut entrypoint_tag,
-            &raw mut target_type,
-            &raw mut target_loc,
-            &mut SignatureBuilder_8166::Get(&raw const locations),
-            &raw mut stack_parameter_count,
-            &raw mut properties,
-            kNoCalleeSaved_.p(),
-            kNoCalleeSavedFp_.p(),
-            &raw mut flags,
-            &raw mut debug_name,
+            CallDescriptor::kCallCodeObject,
+            entrypoint_tag,
+            target_type,
+            target_loc,
+            SignatureBuilder_8166::Get(&raw const locations),
+            stack_parameter_count as usize,
+            properties,
+            kNoCalleeSaved,
+            kNoCalleeSavedFp,
+            flags,
+            debug_name,
+            RegListBase::<Register>::new(),
+            0,
+            kInvalidWasmSignatureHash,
+            kDontAdaptArgumentsSentinel,
         )
     }
 
     pub unsafe fn GetCEntryStubCallDescriptor_1(
         zone: *mut Zone,
         return_count: i32,
-        mut stack_parameter_count: i32,
-        mut debug_name: *const i8,
-        mut properties: Flags_Property_u8,
-        mut flags: base_Flags_Flag_u32_e813d,
-        mut entrypoint_tag: CodeEntrypointTag,
+        stack_parameter_count: i32,
+        debug_name: *const i8,
+        properties: Flags<u8, u8>,
+        flags: Flags<u32, u32>,
+        entrypoint_tag: CodeEntrypointTag,
     ) -> *mut CallDescriptor {
         let function_count: usize = 1;
         let num_args_count: usize = 1;
         let context_count: usize = 1;
-        let parameter_count: usize = function_count
+        let parameter_count = function_count
             .wrapping_add(stack_parameter_count as usize)
             .wrapping_add(num_args_count)
             .wrapping_add(context_count);
-        let mut locations = SignatureBuilder_8166::new_Zone(zone, return_count as usize, parameter_count);
+        let mut locations = SignatureBuilder_8166::new(zone, return_count as usize, parameter_count);
         // Add returns.
         if locations.return_count_ > 0 {
-            SignatureBuilder_8166::AddReturn(&raw mut locations, regloc(kReturnRegister0, MachineType::AnyTagged()));
+            SignatureBuilder_8166::AddReturn_LinkageLocation(
+                &raw mut locations,
+                regloc(kReturnRegister0, MachineType::AnyTagged()),
+            );
         }
         if locations.return_count_ > 1 {
-            SignatureBuilder_8166::AddReturn(&raw mut locations, regloc(kReturnRegister1, MachineType::AnyTagged()));
+            SignatureBuilder_8166::AddReturn_LinkageLocation(
+                &raw mut locations,
+                regloc(kReturnRegister1, MachineType::AnyTagged()),
+            );
         }
         if locations.return_count_ > 2 {
-            SignatureBuilder_8166::AddReturn(&raw mut locations, regloc(kReturnRegister2, MachineType::AnyTagged()));
+            SignatureBuilder_8166::AddReturn_LinkageLocation(
+                &raw mut locations,
+                regloc(kReturnRegister2, MachineType::AnyTagged()),
+            );
         }
         // All parameters for the runtime function go on the stack.
         let mut i: i32 = 0;
         while i < stack_parameter_count {
             // Convert [0..stack_param_count) to [-stack_param_count, 0) without
             // reversing the order (element #0 goes to sp[0]).
-            let stack_slot: i32 = i.wrapping_neg().wrapping_sub(1);
-            SignatureBuilder_8166::AddParam(
+            let stack_slot = i.wrapping_neg().wrapping_sub(1);
+            SignatureBuilder_8166::AddParam_LinkageLocation(
                 &raw mut locations,
                 LinkageLocation::ForCallerFrameSlot(stack_slot, MachineType::AnyTagged()),
             );
             i = i.wrapping_add(1);
         }
         // Add runtime function itself.
-        SignatureBuilder_8166::AddParam(
+        SignatureBuilder_8166::AddParam_LinkageLocation(
             &raw mut locations,
             regloc(kRuntimeCallFunctionRegister, MachineType::Pointer()),
         );
         // Add runtime call argument count.
-        SignatureBuilder_8166::AddParam(&raw mut locations, regloc(kRuntimeCallArgCountRegister, MachineType::Int32()));
+        SignatureBuilder_8166::AddParam_LinkageLocation(
+            &raw mut locations,
+            regloc(kRuntimeCallArgCountRegister, MachineType::Int32()),
+        );
         // Add context.
-        SignatureBuilder_8166::AddParam(&raw mut locations, regloc(kContextRegister, MachineType::AnyTagged()));
+        SignatureBuilder_8166::AddParam_LinkageLocation(
+            &raw mut locations,
+            regloc(kContextRegister, MachineType::AnyTagged()),
+        );
         // The target for runtime calls is a code object.
-        let mut target_type = MachineType::AnyTagged();
-        let mut target_loc = LinkageLocation::ForAnyRegister(MachineType::AnyTagged());
-        Zone::New_CallDescriptor_ee1d(
+        let target_type = MachineType::AnyTagged();
+        let target_loc = LinkageLocation::ForAnyRegister(MachineType::AnyTagged());
+        Zone::New_CallDescriptor(
             zone,
-            &mut CallDescriptor::kCallCodeObject,
-            &raw mut entrypoint_tag,
-            &raw mut target_type,
-            &raw mut target_loc,
-            &mut SignatureBuilder_8166::Get(&raw const locations),
-            &raw mut stack_parameter_count,
-            &raw mut properties,
-            kNoCalleeSaved_.p(),
-            kNoCalleeSavedFp_.p(),
-            &raw mut flags,
-            &raw mut debug_name,
+            CallDescriptor::kCallCodeObject,
+            entrypoint_tag,
+            target_type,
+            target_loc,
+            SignatureBuilder_8166::Get(&raw const locations),
+            stack_parameter_count as usize,
+            properties,
+            kNoCalleeSaved,
+            kNoCalleeSavedFp,
+            flags,
+            debug_name,
+            RegListBase::<Register>::new(),
+            0,
+            kInvalidWasmSignatureHash,
+            kDontAdaptArgumentsSentinel,
         )
     }
 
     pub unsafe fn GetJSCallDescriptor_u16(
         zone: *mut Zone,
         is_osr: bool,
-        mut js_parameter_count: i32,
-        mut expected_parameter_count: u16,
-        mut flags: base_Flags_Flag_u32_e813d,
-        mut properties: Flags_Property_u8,
+        js_parameter_count: i32,
+        expected_parameter_count: u16,
+        flags: Flags<u32, u32>,
+        properties: Flags<u8, u8>,
     ) -> *mut CallDescriptor {
         let return_count: usize = 1;
         let context_count: usize = 1;
         let new_target_count: usize = 1;
         let num_args_count: usize = 1;
         let dispatch_handle_count: usize = 1;
-        let parameter_count: usize = (js_parameter_count as usize)
+        let parameter_count = (js_parameter_count as usize)
             .wrapping_add(new_target_count)
             .wrapping_add(num_args_count)
             .wrapping_add(dispatch_handle_count)
             .wrapping_add(context_count);
-        let mut locations = SignatureBuilder_8166::new_Zone(zone, return_count, parameter_count);
+        let mut locations = SignatureBuilder_8166::new(zone, return_count, parameter_count);
         // All JS calls have exactly one return value.
-        SignatureBuilder_8166::AddReturn(&raw mut locations, regloc(kReturnRegister0, MachineType::AnyTagged()));
+        SignatureBuilder_8166::AddReturn_LinkageLocation(
+            &raw mut locations,
+            regloc(kReturnRegister0, MachineType::AnyTagged()),
+        );
         // All parameters to JS calls go on the stack.
         let mut i: i32 = 0;
         while i < js_parameter_count {
-            let spill_slot_index: i32 = i.wrapping_neg().wrapping_sub(1);
-            SignatureBuilder_8166::AddParam(
+            let spill_slot_index = i.wrapping_neg().wrapping_sub(1);
+            SignatureBuilder_8166::AddParam_LinkageLocation(
                 &raw mut locations,
                 LinkageLocation::ForCallerFrameSlot(spill_slot_index, MachineType::AnyTagged()),
             );
             i = i.wrapping_add(1);
         }
         // Add JavaScript call new target value.
-        SignatureBuilder_8166::AddParam(
+        SignatureBuilder_8166::AddParam_LinkageLocation(
             &raw mut locations,
             regloc(kJavaScriptCallNewTargetRegister, MachineType::AnyTagged()),
         );
         // Add JavaScript call argument count.
-        SignatureBuilder_8166::AddParam(
+        SignatureBuilder_8166::AddParam_LinkageLocation(
             &raw mut locations,
             regloc(kJavaScriptCallArgCountRegister, MachineType::Int32()),
         );
         // Add dispatch handle.
-        SignatureBuilder_8166::AddParam(
+        SignatureBuilder_8166::AddParam_LinkageLocation(
             &raw mut locations,
             regloc(kJavaScriptCallDispatchHandleRegister, MachineType::Int32()),
         );
         // Add context.
-        SignatureBuilder_8166::AddParam(&raw mut locations, regloc(kContextRegister, MachineType::AnyTagged()));
+        SignatureBuilder_8166::AddParam_LinkageLocation(
+            &raw mut locations,
+            regloc(kContextRegister, MachineType::AnyTagged()),
+        );
         // The target for JS function calls is the JSFunction object.
-        let mut target_type = MachineType::AnyTagged();
+        let target_type = MachineType::AnyTagged();
         // When entering into an OSR function from unoptimized code the JSFunction
         // is not in a register, but it is on the stack in the marker spill slot.
         // For kind == JSDescKind::kBuiltin, we should still use the regular
         // kJSFunctionRegister, so that frame attribution for stack traces works.
-        let mut target_loc: LinkageLocation =
+        let target_loc: LinkageLocation =
             if is_osr { LinkageLocation::ForSavedCallerFunction() } else { regloc(kJSFunctionRegister, target_type) };
-        let mut descriptor_kind: CallDescriptor_Kind = CallDescriptor::kCallJSFunction;
-        Zone::New_CallDescriptor_b874(
+        let descriptor_kind = CallDescriptor::kCallJSFunction;
+        Zone::New_CallDescriptor(
             zone,
-            &raw mut descriptor_kind,
-            &mut kJSEntrypointTag,
-            &raw mut target_type,
-            &raw mut target_loc,
-            &mut SignatureBuilder_8166::Get(&raw const locations),
-            &raw mut js_parameter_count,
-            &raw mut properties,
-            kNoCalleeSaved_.p(),
-            kNoCalleeSavedFp_.p(),
-            &raw mut flags,
-            c"js-call".as_ptr() as *const [i8; 8],
-            &mut RegListBase_Register::new(),
-            &mut 0,
-            kInvalidWasmSignatureHash_.p(),
-            &raw mut expected_parameter_count,
+            descriptor_kind,
+            kJSEntrypointTag,
+            target_type,
+            target_loc,
+            SignatureBuilder_8166::Get(&raw const locations),
+            js_parameter_count as usize,
+            properties,
+            kNoCalleeSaved,
+            kNoCalleeSavedFp,
+            flags,
+            c"js-call".as_ptr(),
+            RegListBase::<Register>::new(),
+            0,
+            kInvalidWasmSignatureHash,
+            expected_parameter_count,
         )
     }
 
@@ -738,48 +803,48 @@ impl Linkage {
     pub unsafe fn GetStubCallDescriptor(
         zone: *mut Zone,
         descriptor: *const CallInterfaceDescriptor,
-        mut stack_parameter_count: i32,
-        mut flags: base_Flags_Flag_u32_e813d,
-        mut properties: Flags_Property_u8,
+        stack_parameter_count: i32,
+        flags: Flags<u32, u32>,
+        properties: Flags<u8, u8>,
         stub_mode: StubCallMode,
     ) -> *mut CallDescriptor {
-        let register_parameter_count: i32 = (*descriptor).GetRegisterParameterCount();
-        let js_parameter_count: i32 = register_parameter_count.wrapping_add(stack_parameter_count);
+        let register_parameter_count = (*descriptor).GetRegisterParameterCount();
+        let js_parameter_count = register_parameter_count.wrapping_add(stack_parameter_count);
         let context_count: i32 = if (*descriptor).HasContextParameter() { 1 } else { 0 };
         let parameter_count = js_parameter_count.wrapping_add(context_count) as usize;
-        let return_count: i32 = (*descriptor).GetReturnCount();
-        let mut locations = SignatureBuilder_8166::new_Zone(zone, return_count as usize, parameter_count);
+        let return_count = (*descriptor).GetReturnCount();
+        let mut locations = SignatureBuilder_8166::new(zone, return_count as usize, parameter_count);
         // Add returns.
         for i in 0..return_count {
-            let type_: MachineType = (*descriptor).GetReturnType(i);
+            let type_ = (*descriptor).GetReturnType(i);
             if IsFloatingPoint(type_.representation()) {
-                let reg: XMMRegister = (*descriptor).GetDoubleRegisterReturn(i);
-                SignatureBuilder_8166::AddReturn(&raw mut locations, regloc_XMMRegister(reg, type_));
+                let reg = (*descriptor).GetDoubleRegisterReturn(i);
+                SignatureBuilder_8166::AddReturn_LinkageLocation(&raw mut locations, regloc_XMMRegister(reg, type_));
             } else {
-                let reg: Register = (*descriptor).GetRegisterReturn(i);
-                SignatureBuilder_8166::AddReturn(&raw mut locations, regloc(reg, type_));
+                let reg = (*descriptor).GetRegisterReturn(i);
+                SignatureBuilder_8166::AddReturn_LinkageLocation(&raw mut locations, regloc(reg, type_));
             }
         }
         // Add parameters in registers and on the stack.
         // The first |register_parameter_count| parameters go in registers.
         for i in 0..register_parameter_count {
-            let type_: MachineType = (*descriptor).GetParameterType(i);
+            let type_ = (*descriptor).GetParameterType(i);
             if IsFloatingPoint(type_.representation()) {
-                let reg: XMMRegister = (*descriptor).GetDoubleRegisterParameter(i);
-                SignatureBuilder_8166::AddParam(&raw mut locations, regloc_XMMRegister(reg, type_));
+                let reg = (*descriptor).GetDoubleRegisterParameter(i);
+                SignatureBuilder_8166::AddParam_LinkageLocation(&raw mut locations, regloc_XMMRegister(reg, type_));
             } else {
-                let reg: Register = (*descriptor).GetRegisterParameter(i);
-                SignatureBuilder_8166::AddParam(&raw mut locations, regloc(reg, type_));
+                let reg = (*descriptor).GetRegisterParameter(i);
+                SignatureBuilder_8166::AddParam_LinkageLocation(&raw mut locations, regloc(reg, type_));
             }
         }
         // The rest of the parameters go on the stack.
-        let descriptor_parameter_count: i32 = (*descriptor).GetParameterCount();
+        let descriptor_parameter_count = (*descriptor).GetParameterCount();
         if (*descriptor).GetStackArgumentOrder() == stack_argument_order::kHighToLow {
             for i in register_parameter_count..js_parameter_count {
                 // Convert [0..stack_param_count) to [-stack_param_count, 0) while also
                 // reversing the order (argument #0 goes to sp[stack_param_count - 1]).
-                let stack_slot: i32 = i.wrapping_sub(register_parameter_count).wrapping_sub(stack_parameter_count);
-                SignatureBuilder_8166::AddParam(
+                let stack_slot = i.wrapping_sub(register_parameter_count).wrapping_sub(stack_parameter_count);
+                SignatureBuilder_8166::AddParam_LinkageLocation(
                     &raw mut locations,
                     LinkageLocation::ForCallerFrameSlot(
                         stack_slot,
@@ -795,8 +860,8 @@ impl Linkage {
             for i in register_parameter_count..js_parameter_count {
                 // Convert [0..stack_param_count) to [-stack_param_count, 0) without
                 // reversing the order (element #0 goes to sp[0]).
-                let stack_slot: i32 = i.wrapping_sub(register_parameter_count).wrapping_neg().wrapping_sub(1);
-                SignatureBuilder_8166::AddParam(
+                let stack_slot = i.wrapping_sub(register_parameter_count).wrapping_neg().wrapping_sub(1);
+                SignatureBuilder_8166::AddParam_LinkageLocation(
                     &raw mut locations,
                     LinkageLocation::ForCallerFrameSlot(
                         stack_slot,
@@ -811,7 +876,10 @@ impl Linkage {
         }
         // Add context.
         if context_count != 0 {
-            SignatureBuilder_8166::AddParam(&raw mut locations, regloc(kContextRegister, MachineType::AnyTagged()));
+            SignatureBuilder_8166::AddParam_LinkageLocation(
+                &raw mut locations,
+                regloc(kContextRegister, MachineType::AnyTagged()),
+            );
         }
         // The target for stub calls depends on the requested mode.
         let mut kind: CallDescriptor_Kind = 0;
@@ -831,26 +899,32 @@ impl Linkage {
             }
             _ => {}
         }
-        let mut allocatable_registers: RegListBase_Register = (*descriptor).allocatable_registers();
-        let mut callee_saved_registers: RegListBase_Register = kNoCalleeSaved;
+        let allocatable_registers = (*descriptor).allocatable_registers();
+        let mut callee_saved_registers = kNoCalleeSaved;
         if (*descriptor).CalleeSaveRegisters() {
             callee_saved_registers = allocatable_registers;
         }
-        let mut target_loc = LinkageLocation::ForAnyRegister(target_type);
-        Zone::New_CallDescriptor_ca84(
+        let target_loc = LinkageLocation::ForAnyRegister(target_type);
+        let a_1 = (*descriptor).tag();
+        let a_2 = SignatureBuilder_8166::Get(&raw const locations);
+        let a_3 = CallInterfaceDescriptor::DebugName(descriptor);
+        Zone::New_CallDescriptor(
             zone,
-            &raw mut kind,
-            &mut (*descriptor).tag(),
-            &raw mut target_type,
-            &raw mut target_loc,
-            &mut SignatureBuilder_8166::Get(&raw const locations),
-            &raw mut stack_parameter_count,
-            &raw mut properties,
-            &raw mut callee_saved_registers,
-            kNoCalleeSavedFp_.p(),
-            &raw mut flags,
-            &mut CallInterfaceDescriptor::DebugName(descriptor),
-            &raw mut allocatable_registers,
+            kind,
+            a_1,
+            target_type,
+            target_loc,
+            a_2,
+            stack_parameter_count as usize,
+            properties,
+            callee_saved_registers,
+            kNoCalleeSavedFp,
+            flags,
+            a_3,
+            allocatable_registers,
+            0,
+            kInvalidWasmSignatureHash,
+            kDontAdaptArgumentsSentinel,
         )
     }
 
@@ -858,45 +932,54 @@ impl Linkage {
     pub unsafe fn GetBytecodeDispatchCallDescriptor(
         zone: *mut Zone,
         descriptor: *const CallInterfaceDescriptor,
-        mut stack_parameter_count: i32,
+        stack_parameter_count: i32,
     ) -> *mut CallDescriptor {
-        let register_parameter_count: i32 = (*descriptor).GetRegisterParameterCount();
-        let parameter_count: i32 = register_parameter_count.wrapping_add(stack_parameter_count);
-        let mut locations = SignatureBuilder_8166::new_Zone(zone, 1, parameter_count as usize);
-        SignatureBuilder_8166::AddReturn(&raw mut locations, regloc(kReturnRegister0, (*descriptor).GetReturnType(0)));
+        let register_parameter_count = (*descriptor).GetRegisterParameterCount();
+        let parameter_count = register_parameter_count.wrapping_add(stack_parameter_count);
+        let mut locations = SignatureBuilder_8166::new(zone, 1, parameter_count as usize);
+        SignatureBuilder_8166::AddReturn_LinkageLocation(
+            &raw mut locations,
+            regloc(kReturnRegister0, (*descriptor).GetReturnType(0)),
+        );
         // Add parameters in registers and on the stack.
         for i in 0..parameter_count {
             if i < register_parameter_count {
                 // The first parameters go in registers.
-                let reg: Register = (*descriptor).GetRegisterParameter(i);
-                let type_: MachineType = (*descriptor).GetParameterType(i);
-                SignatureBuilder_8166::AddParam(&raw mut locations, regloc(reg, type_));
+                let reg = (*descriptor).GetRegisterParameter(i);
+                let type_ = (*descriptor).GetParameterType(i);
+                SignatureBuilder_8166::AddParam_LinkageLocation(&raw mut locations, regloc(reg, type_));
             } else {
                 // The rest of the parameters go on the stack.
-                let stack_slot: i32 = i.wrapping_sub(register_parameter_count).wrapping_sub(stack_parameter_count);
-                SignatureBuilder_8166::AddParam(
+                let stack_slot = i.wrapping_sub(register_parameter_count).wrapping_sub(stack_parameter_count);
+                SignatureBuilder_8166::AddParam_LinkageLocation(
                     &raw mut locations,
                     LinkageLocation::ForCallerFrameSlot(stack_slot, MachineType::AnyTagged()),
                 );
             }
         }
         // The target for interpreter dispatches is a code entry address.
-        let mut target_type = MachineType::Pointer();
-        let mut target_loc = LinkageLocation::ForAnyRegister(target_type);
-        let kFlags = base_Flags_Flag_u32_e813d::new_Flag(CallDescriptor::kFixedTargetRegister);
-        Zone::New_CallDescriptor_c3e2(
+        let target_type = MachineType::Pointer();
+        let target_loc = LinkageLocation::ForAnyRegister(target_type);
+        let kFlags = Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kFixedTargetRegister);
+        let a_1 = SignatureBuilder_8166::Get(&raw const locations);
+        let a_2 = CallInterfaceDescriptor::DebugName(descriptor);
+        Zone::New_CallDescriptor(
             zone,
-            &mut CallDescriptor::kCallAddress,
-            &mut kBytecodeHandlerEntrypointTag,
-            &raw mut target_type,
-            &raw mut target_loc,
-            &mut SignatureBuilder_8166::Get(&raw const locations),
-            &raw mut stack_parameter_count,
-            &mut Operator::kNoProperties,
-            kNoCalleeSaved_.p(),
-            kNoCalleeSavedFp_.p(),
-            &raw const kFlags,
-            &mut CallInterfaceDescriptor::DebugName(descriptor),
+            CallDescriptor::kCallAddress,
+            kBytecodeHandlerEntrypointTag,
+            target_type,
+            target_loc,
+            a_1,
+            stack_parameter_count as usize,
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            kNoCalleeSaved,
+            kNoCalleeSavedFp,
+            kFlags,
+            a_2,
+            RegListBase::<Register>::new(),
+            0,
+            kInvalidWasmSignatureHash,
+            kDontAdaptArgumentsSentinel,
         )
     }
 
@@ -909,7 +992,7 @@ impl Linkage {
             Self::GetParameterLocation(this, context_index)
         } else if index >= first_stack_slot {
             // Local variable stored in this (callee) stack.
-            let spill_index: i32 =
+            let spill_index =
                 index.wrapping_sub(first_stack_slot).wrapping_add(StandardFrameConstants::kFixedSlotCount);
             LinkageLocation::ForCalleeFrameSlot(spill_index, MachineType::AnyTagged())
         } else {
@@ -980,13 +1063,10 @@ pub const Linkage_GetParameterSecondaryLocation_kJSFunctionSlot: i32 = 3 + Commo
 
 pub const Linkage_GetParameterSecondaryLocation_kWasmInstanceDataSlot: i32 = 3 + CommonFrameConstants::kCPSlotCount;
 
-pub const kNoCalleeSaved: RegListBase_Register = RegListBase_Register { regs_: 0 };
+pub const kNoCalleeSaved: RegListBase<Register> = RegListBase::<Register> { regs_: 0, _of: std::marker::PhantomData };
 
-pub static kNoCalleeSaved_: rt::Const<RegListBase_Register> = rt::Const::new(kNoCalleeSaved);
-
-pub const kNoCalleeSavedFp: RegListBase_XMMRegister = RegListBase_XMMRegister { regs_: 0 };
-
-pub static kNoCalleeSavedFp_: rt::Const<RegListBase_XMMRegister> = rt::Const::new(kNoCalleeSavedFp);
+pub const kNoCalleeSavedFp: RegListBase<XMMRegister> =
+    RegListBase::<XMMRegister> { regs_: 0, _of: std::marker::PhantomData };
 
 // Describes a call to various parts of the compiler. Every call has the notion
 // of a "target", which is the first input to the call.
@@ -997,24 +1077,24 @@ pub struct CallDescriptor {
     pub tag_: CodeEntrypointTag,
     pub target_type_: MachineType,
     pub target_loc_: LinkageLocation,
-    pub location_sig_: *const LocationSignature,
+    pub location_sig_: *const Signature<LinkageLocation>,
     pub param_slot_count_: usize,
     pub return_slot_count_: usize,
     pub expected_parameter_count_: u16,
-    pub properties_: Flags_Property_u8,
-    pub callee_saved_registers_: RegListBase_Register,
-    pub callee_saved_fp_registers_: RegListBase_XMMRegister,
+    pub properties_: Flags<u8, u8>,
+    pub callee_saved_registers_: RegListBase<Register>,
+    pub callee_saved_fp_registers_: RegListBase<XMMRegister>,
     // Non-zero value means restricting the set of allocatable registers for
     // register allocator to use.
-    pub allocatable_registers_: RegListBase_Register,
-    pub flags_: base_Flags_Flag_u32_e813d,
+    pub allocatable_registers_: RegListBase<Register>,
+    pub flags_: Flags<u32, u32>,
     pub debug_name_: *const i8,
     pub signature_hash_: usize,
     // If this is a descriptor for a call to a runtime function,
     // {runtime_function_id_} will contain the corresponding ID.
-    pub runtime_function_id_: optional_FunctionId,
-    pub gp_param_count_: optional_usize,
-    pub fp_param_count_: optional_usize,
+    pub runtime_function_id_: __Cr_optional_15d95<i32>,
+    pub gp_param_count_: __Cr_optional_15d95<usize>,
+    pub fp_param_count_: __Cr_optional_15d95<usize>,
 }
 
 // Describes the kind of this call, which determines the target.
@@ -1052,14 +1132,14 @@ impl CallDescriptor {
         tag: CodeEntrypointTag,
         target_type: MachineType,
         target_loc: LinkageLocation,
-        location_sig: *mut LocationSignature,
+        location_sig: *mut Signature<LinkageLocation>,
         param_slot_count: usize,
-        properties: Flags_Property_u8,
-        callee_saved_registers: RegListBase_Register,
-        callee_saved_fp_registers: RegListBase_XMMRegister,
-        flags: base_Flags_Flag_u32_e813d,
+        properties: Flags<u8, u8>,
+        callee_saved_registers: RegListBase<Register>,
+        callee_saved_fp_registers: RegListBase<XMMRegister>,
+        flags: Flags<u32, u32>,
         debug_name: *const i8,
-        allocatable_registers: RegListBase_Register,
+        allocatable_registers: RegListBase<Register>,
         return_slot_count: usize,
         signature_hash: usize,
         expected_parameter_count: u16,
@@ -1079,9 +1159,9 @@ impl CallDescriptor {
         (*this).flags_ = flags;
         (*this).debug_name_ = debug_name;
         (*this).signature_hash_ = signature_hash;
-        (*this).runtime_function_id_ = optional_FunctionId::new();
-        (*this).gp_param_count_ = optional_usize::new();
-        (*this).fp_param_count_ = optional_usize::new();
+        (*this).runtime_function_id_ = __Cr_optional_15d95::<i32>::__Cr_new_fc009();
+        (*this).gp_param_count_ = __Cr_optional_15d95::<usize>::__Cr_new_2e22f();
+        (*this).fp_param_count_ = __Cr_optional_15d95::<usize>::__Cr_new_2e22f();
         if kind == Self::kCallWasmFunctionIndirect {
             let _cmp = CmpNEImpl_usize_usize(signature_hash, kInvalidWasmSignatureHash);
             rt::check!(_cmp, V8_Fatal, c"signature_hash != kInvalidWasmSignatureHash");
@@ -1164,32 +1244,34 @@ impl CallDescriptor {
 
     // The number of return values from this call.
     #[inline]
-    pub unsafe fn ReturnCount(this: *const Self) -> usize { LocationSignature::return_count((*this).location_sig_) }
+    pub unsafe fn ReturnCount(this: *const Self) -> usize {
+        Signature::<LinkageLocation>::return_count((*this).location_sig_)
+    }
 
     // The number of C parameters to this call. The following invariant
     // should hold true:
     // ParameterCount() == GPParameterCount() + FPParameterCount()
     #[inline]
     pub unsafe fn ParameterCount(this: *const Self) -> usize {
-        LocationSignature::parameter_count((*this).location_sig_)
+        Signature::<LinkageLocation>::parameter_count((*this).location_sig_)
     }
 
     // The number of general purpose C parameters to this call.
     #[inline]
     pub unsafe fn GPParameterCount(this: *const Self) -> usize {
-        if !(*(this as *mut Self)).gp_param_count_.__Cr_to_bool_const_8ddb6() {
+        if !(*(this as *mut Self)).gp_param_count_.__Cr_to_bool_const_b2e93() {
             Self::ComputeParamCounts(this);
         }
-        *optional_usize::value(&raw mut (*(this as *mut Self)).gp_param_count_)
+        *__Cr_optional_15d95::<usize>::__Cr_value_f7c19(&raw mut (*(this as *mut Self)).gp_param_count_)
     }
 
     // The number of floating point C parameters to this call.
     #[inline]
     pub unsafe fn FPParameterCount(this: *const Self) -> usize {
-        if !(*(this as *mut Self)).fp_param_count_.__Cr_to_bool_const_8ddb6() {
+        if !(*(this as *mut Self)).fp_param_count_.__Cr_to_bool_const_b2e93() {
             Self::ComputeParamCounts(this);
         }
-        *optional_usize::value(&raw mut (*(this as *mut Self)).fp_param_count_)
+        *__Cr_optional_15d95::<usize>::__Cr_value_f7c19(&raw mut (*(this as *mut Self)).fp_param_count_)
     }
 
     // The number of stack parameter slots to the call.
@@ -1216,7 +1298,7 @@ impl CallDescriptor {
     // TODO(titzer): this should input the framestate input too.
     #[inline]
     pub unsafe fn InputCount(this: *const Self) -> usize {
-        1usize.wrapping_add(LocationSignature::parameter_count((*this).location_sig_))
+        1usize.wrapping_add(Signature::<LinkageLocation>::parameter_count((*this).location_sig_))
     }
 
     #[inline]
@@ -1225,36 +1307,36 @@ impl CallDescriptor {
     }
 
     #[inline]
-    pub unsafe fn flags(this: *const Self) -> base_Flags_Flag_u32_e813d { (*this).flags_ }
+    pub unsafe fn flags(this: *const Self) -> Flags<u32, u32> { (*this).flags_ }
 
     #[inline]
     pub unsafe fn NeedsFrameState(this: *const Self) -> bool {
-        base_op_and_Flags_Flag_u32_ref_Flag_5cbf9(Self::flags(this), Self::kNeedsFrameState).to_u32() != 0
+        base_op_and_T_T_26ac5(Self::flags(this), Self::kNeedsFrameState).to_u32() != 0
     }
 
     #[inline]
     pub unsafe fn InitializeRootRegister(this: *const Self) -> bool {
-        base_op_and_Flags_Flag_u32_ref_Flag_5cbf9(Self::flags(this), Self::kInitializeRootRegister).to_u32() != 0
+        base_op_and_T_T_26ac5(Self::flags(this), Self::kInitializeRootRegister).to_u32() != 0
     }
 
     #[inline]
     pub unsafe fn NeedsCallerSavedRegisters(this: *const Self) -> bool {
-        base_op_and_Flags_Flag_u32_ref_Flag_5cbf9(Self::flags(this), Self::kCallerSavedRegisters).to_u32() != 0
+        base_op_and_T_T_26ac5(Self::flags(this), Self::kCallerSavedRegisters).to_u32() != 0
     }
 
     #[inline]
     pub unsafe fn NeedsCallerSavedFPRegisters(this: *const Self) -> bool {
-        base_op_and_Flags_Flag_u32_ref_Flag_5cbf9(Self::flags(this), Self::kCallerSavedFPRegisters).to_u32() != 0
+        base_op_and_T_T_26ac5(Self::flags(this), Self::kCallerSavedFPRegisters).to_u32() != 0
     }
 
     #[inline]
     pub unsafe fn IsTailCallForTierUp(this: *const Self) -> bool {
-        base_op_and_Flags_Flag_u32_ref_Flag_5cbf9(Self::flags(this), Self::kIsTailCallForTierUp).to_u32() != 0
+        base_op_and_T_T_26ac5(Self::flags(this), Self::kIsTailCallForTierUp).to_u32() != 0
     }
 
     #[inline]
     pub unsafe fn GetReturnLocation(this: *const Self, index: usize) -> LinkageLocation {
-        LocationSignature::GetReturn((*this).location_sig_, index)
+        Signature::<LinkageLocation>::GetReturn((*this).location_sig_, index)
     }
 
     #[inline]
@@ -1262,12 +1344,12 @@ impl CallDescriptor {
         if index == 0 {
             return (*this).target_loc_;
         }
-        LocationSignature::GetParam((*this).location_sig_, index.wrapping_sub(1))
+        Signature::<LinkageLocation>::GetParam((*this).location_sig_, index.wrapping_sub(1))
     }
 
     #[inline]
     pub unsafe fn GetReturnType(this: *const Self, index: usize) -> MachineType {
-        LocationSignature::GetReturn((*this).location_sig_, index).GetType()
+        Signature::<LinkageLocation>::GetReturn((*this).location_sig_, index).GetType()
     }
 
     #[inline]
@@ -1275,25 +1357,25 @@ impl CallDescriptor {
         if index == 0 {
             return (*this).target_type_;
         }
-        LocationSignature::GetParam((*this).location_sig_, index.wrapping_sub(1)).GetType()
+        Signature::<LinkageLocation>::GetParam((*this).location_sig_, index.wrapping_sub(1)).GetType()
     }
 
     #[inline]
     pub unsafe fn GetParameterType(this: *const Self, index: usize) -> MachineType {
-        LocationSignature::GetParam((*this).location_sig_, index).GetType()
+        Signature::<LinkageLocation>::GetParam((*this).location_sig_, index).GetType()
     }
 
     // Operator properties describe how this call can be optimized, if at all.
     #[inline]
-    pub unsafe fn properties(this: *const Self) -> Flags_Property_u8 { (*this).properties_ }
+    pub unsafe fn properties(this: *const Self) -> Flags<u8, u8> { (*this).properties_ }
 
     // Get the callee-saved registers, if any, across this call.
     #[inline]
-    pub unsafe fn CalleeSavedRegisters(this: *const Self) -> RegListBase_Register { (*this).callee_saved_registers_ }
+    pub unsafe fn CalleeSavedRegisters(this: *const Self) -> RegListBase<Register> { (*this).callee_saved_registers_ }
 
     // Get the callee-saved FP registers, if any, across this call.
     #[inline]
-    pub unsafe fn CalleeSavedFPRegisters(this: *const Self) -> RegListBase_XMMRegister {
+    pub unsafe fn CalleeSavedFPRegisters(this: *const Self) -> RegListBase<XMMRegister> {
         (*this).callee_saved_fp_registers_
     }
 
@@ -1301,7 +1383,7 @@ impl CallDescriptor {
     pub unsafe fn debug_name(this: *const Self) -> *const i8 { (*this).debug_name_ }
 
     #[inline]
-    pub unsafe fn AllocatableRegisters(this: *const Self) -> RegListBase_Register { (*this).allocatable_registers_ }
+    pub unsafe fn AllocatableRegisters(this: *const Self) -> RegListBase<Register> { (*this).allocatable_registers_ }
 
     #[inline]
     pub unsafe fn HasRestrictedAllocatableRegisters(this: *const Self) -> bool {
@@ -1309,12 +1391,12 @@ impl CallDescriptor {
     }
 
     #[inline]
-    pub unsafe fn runtime_function_id(this: *const Self) -> optional_FunctionId { (*this).runtime_function_id_ }
+    pub unsafe fn runtime_function_id(this: *const Self) -> __Cr_optional_15d95<i32> { (*this).runtime_function_id_ }
 }
 
 #[inline]
-pub unsafe fn op_not(val: CallDescriptor_Flag) -> base_Flags_Flag_u32_e813d {
-    base_Flags_Flag_u32_e813d::new_Flag(val).op_not()
+pub unsafe fn op_not(val: CallDescriptor_Flag) -> Flags<u32, u32> {
+    Flags::<u32, u32>::base_new_T_a7beb(val).base_op_not_const_0d4b9()
 }
 
 // Defines the linkage for a compilation, including the calling conventions
@@ -1351,8 +1433,8 @@ impl Linkage {
         zone: *mut Zone,
         is_osr: bool,
         js_parameter_count: i32,
-        flags: base_Flags_Flag_u32_e813d,
-        properties: Flags_Property_u8,
+        flags: Flags<u32, u32>,
+        properties: Flags<u8, u8>,
     ) -> *mut CallDescriptor {
         Self::GetJSCallDescriptor_u16(zone, is_osr, js_parameter_count, js_parameter_count as u16, flags, properties)
     }

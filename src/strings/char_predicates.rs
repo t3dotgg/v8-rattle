@@ -7,8 +7,8 @@
 use crate::imports::{u_charType_78, u_hasBinaryProperty_78};
 use crate::lib::third_party::icu::source::common::unicode::uchar::{UCHAR_ID_CONTINUE, UCHAR_ID_START, U_SPACE_SEPARATOR};
 use crate::src::base::bounds::{
-    IsInRange_i32_i8, IsInRange_i8_i8, IsInRange_u16_i8, IsInRange_u32_i32, IsInRange_u32_i8, IsInRange_u32_u32,
-    IsInRange_u8_i8,
+    IsInRange_i32_i8, IsInRange_u16_i8, IsInRange_u32_i32, IsInRange_u32_i8, IsInRange_u8_i8,
+    base_IsInRange_T_T_T_20_32219, base_IsInRange_T_T_T_20_3e54d,
 };
 use crate::src::strings::unicode::IsLineTerminator;
 
@@ -57,10 +57,10 @@ pub unsafe fn IsBinaryDigit(c: u32) -> bool {
 }
 
 #[inline]
-pub unsafe fn IsAscii(c: u32) -> bool { (c & !0x7Fi32 as u32) == 0 }
+pub unsafe fn IsAscii(c: u32) -> bool { (c & !0x7F) == 0 }
 
 #[inline]
-pub unsafe fn IsAsciiLower_i8(c: i8) -> bool { IsInRange_i8_i8(c, b'a' as i8, b'z' as i8) }
+pub unsafe fn IsAsciiLower_i8(c: i8) -> bool { base_IsInRange_T_T_T_20_32219(c, b'a' as i8, b'z' as i8) }
 
 #[inline]
 pub unsafe fn IsAsciiLower_u8(c: u8) -> bool { IsInRange_u8_i8(c, b'a' as i8, b'z' as i8) }
@@ -75,10 +75,10 @@ pub unsafe fn IsAsciiUpper_u32(c: u32) -> bool { IsInRange_u32_i8(c, b'A' as i8,
 pub unsafe fn IsAsciiUpper_u16(c: u16) -> bool { IsInRange_u16_i8(c, b'A' as i8, b'Z' as i8) }
 
 #[inline]
-pub unsafe fn ToAsciiUpper(c: u32) -> u32 { c & !((IsAsciiLower_u32(c) as i32) << 5) as u32 }
+pub unsafe fn ToAsciiUpper(c: u32) -> u32 { c & !((IsAsciiLower_u32(c) as u32) << 5) }
 
 #[inline]
-pub unsafe fn ToAsciiLower(c: u32) -> u32 { c | ((IsAsciiUpper_u32(c) as i32) << 5) as u32 }
+pub unsafe fn ToAsciiLower(c: u32) -> u32 { c | ((IsAsciiUpper_u32(c) as u32) << 5) }
 
 #[inline]
 pub unsafe fn IsRegExpWord(c: u32) -> bool { IsAlphaNumeric(c) || c == b'_' as u32 }
@@ -154,7 +154,7 @@ pub unsafe fn IsLineTerminatorSequence_u16(c: u16, next: u16) -> bool {
         if c == 13 {
             return next != b'\n' as u16;
         }
-        return IsInRange_u32_u32(c as u32, 0x2028, 0x2029);
+        return base_IsInRange_T_T_T_20_3e54d(c as u32, 0x2028, 0x2029);
     }
     false
 }

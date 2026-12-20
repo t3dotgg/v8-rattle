@@ -4,10 +4,12 @@
 //
 // From test/wasm-api-tests/hostref.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_3dab3, __Cr_unique_ptr_9213_b9213, make_unique_T_712};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::src::codegen::signature::FunctionSig;
+use crate::lib::string_view::basic_string_view;
+use crate::src::codegen::signature::Signature;
 use crate::src::wasm::value_type::{ValueType, kWasmExternRef, kWasmI32};
 use crate::src::wasm::wasm_constants::kExternalTable;
 use crate::src::wasm::wasm_init_expr::WasmInitExpr;
@@ -15,10 +17,7 @@ use crate::src::wasm::wasm_module_builder::{WasmModuleBuilder, wasm_module_build
 use crate::src::wasm::wasm_opcodes::{
     kExprCallFunction, kExprGlobalGet, kExprGlobalSet, kExprLocalGet, kExprTableGet, kExprTableSet,
 };
-use crate::test_::common::copies::lib::__memory::unique_ptr::{
-    make_unique_2e04, unique_ptr_9213, unique_ptr_Foreign_destroyer, unique_ptr_FuncType_destroyer,
-    unique_ptr_Ref_destroyer, unique_ptr_Trap_destroyer, unique_ptr_ValType_destroyer,
-};
+use crate::test_::common::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_WasmCapiTest;
 use crate::test_::wasm_api_tests::wasm_api_test::WasmCapiTest;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -29,22 +28,25 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, GetTypeId_WasmCapiTest, SuiteApiResolver_WasmCapiTest, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 use crate::third_party::wasm_api::wasm::{
-    Foreign, Func, FuncType, Global, Ref, Table, Val, ValType, val_kind, vec_Extern_ptr, vec_Val,
+    Extern, Foreign, Func, FuncType, Global, Ref, Table, Trap, Val, ValType, destroyer, val_kind, vec,
     vec_unique_ptr_ValType_destroyer,
 };
 
-pub unsafe fn IdentityCallback(args: *const vec_Val, results: *mut vec_Val) -> unique_ptr_Trap_destroyer {
+pub unsafe fn IdentityCallback(
+    args: *const vec<Val>,
+    results: *mut vec<Val>,
+) -> __Cr_unique_ptr_3dab3<Trap, destroyer> {
     {
         rt::temp!(t_1, Val);
-        Val::copy(t_1.p(), vec_Val::op_index_const(args, 0));
+        Val::copy(t_1.p(), vec::<Val>::wasm_op_index_usize_const_964e9(args, 0));
         let a_2 = t_1.live();
-        Val::op_assign(vec_Val::op_index(results, 0), a_2);
+        Val::op_assign(vec::<Val>::wasm_op_index_usize_9cb95(results, 0), a_2);
     }
-    unique_ptr_Trap_destroyer::new_destroyer_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
+    __Cr_unique_ptr_3dab3::<Trap, destroyer>::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
 }
 
 #[repr(C)]
@@ -87,26 +89,34 @@ impl WasmCapiTest_HostRef_Test {
         let mut ri_reps: [ValueType; 2] = [kWasmExternRef.base.to_ValueType(), kWasmI32.to_ValueType()];
         let mut ir_reps: [ValueType; 2] = [kWasmI32.to_ValueType(), kWasmExternRef.base.to_ValueType()];
         // Naming convention: result_params_sig.
-        let mut r_r_sig = FunctionSig::new(1, 1, &raw mut rr_reps as *const ValueType);
-        let mut v_r_sig = FunctionSig::new(0, 1, &raw mut rr_reps as *const ValueType);
-        let mut r_v_sig = FunctionSig::new(1, 0, &raw mut rr_reps as *const ValueType);
-        let mut v_ir_sig = FunctionSig::new(0, 2, &raw mut ir_reps as *const ValueType);
-        let mut r_i_sig = FunctionSig::new(1, 1, &raw mut ri_reps as *const ValueType);
+        let mut r_r_sig = Signature::<ValueType>::new(1, 1, &raw mut rr_reps as *const ValueType);
+        let mut v_r_sig = Signature::<ValueType>::new(0, 1, &raw mut rr_reps as *const ValueType);
+        let mut r_v_sig = Signature::<ValueType>::new(1, 0, &raw mut rr_reps as *const ValueType);
+        let mut v_ir_sig = Signature::<ValueType>::new(0, 2, &raw mut ir_reps as *const ValueType);
+        let mut r_i_sig = Signature::<ValueType>::new(1, 1, &raw mut ri_reps as *const ValueType);
         let func_index = WasmModuleBuilder::AddImport_FunctionSig_ptr(
             WasmCapiTest::builder(this as *mut WasmCapiTest),
-            string_view { __data_: c"f".as_ptr(), __size_: 1 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"f".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
             &raw const r_r_sig,
-            string_view::__Cr_new_41bb1(),
+            basic_string_view::<i8, char_traits_i8>::new(),
             false,
             wasm_module_builder_import_encoding::kRegular,
         );
-        let kMutable: bool = true;
+        let kMutable = true;
         let global_index = WasmModuleBuilder::AddExportedGlobal(
             WasmCapiTest::builder(this as *mut WasmCapiTest),
             kWasmExternRef.base.to_ValueType(),
             kMutable,
             WasmInitExpr::RefNullConst(kWasmExternRef.to_HeapType()),
-            string_view { __data_: c"global".as_ptr(), __size_: 6 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"global".as_ptr(),
+                __size_: 6,
+                _of: std::marker::PhantomData,
+            },
         );
         let table_index = WasmModuleBuilder::AddTable(
             WasmCapiTest::builder(this as *mut WasmCapiTest),
@@ -115,14 +125,22 @@ impl WasmCapiTest_HostRef_Test {
         );
         WasmModuleBuilder::AddExport_ImportExportKindCode(
             WasmCapiTest::builder(this as *mut WasmCapiTest),
-            string_view { __data_: c"table".as_ptr(), __size_: 5 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"table".as_ptr(),
+                __size_: 5,
+                _of: std::marker::PhantomData,
+            },
             kExternalTable,
             table_index,
         );
         let mut global_set_code: [u8; 4] = [kExprLocalGet as u8, 0, kExprGlobalSet as u8, global_index as u8];
         WasmCapiTest::AddExportedFunction(
             this as *mut WasmCapiTest,
-            string_view { __data_: c"global.set".as_ptr(), __size_: 10 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"global.set".as_ptr(),
+                __size_: 10,
+                _of: std::marker::PhantomData,
+            },
             &raw mut global_set_code as *mut u8,
             size_of::<[u8; 4]>(),
             &raw mut v_r_sig,
@@ -130,7 +148,11 @@ impl WasmCapiTest_HostRef_Test {
         let mut global_get_code: [u8; 2] = [kExprGlobalGet as u8, global_index as u8];
         WasmCapiTest::AddExportedFunction(
             this as *mut WasmCapiTest,
-            string_view { __data_: c"global.get".as_ptr(), __size_: 10 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"global.get".as_ptr(),
+                __size_: 10,
+                _of: std::marker::PhantomData,
+            },
             &raw mut global_get_code as *mut u8,
             size_of::<[u8; 2]>(),
             &raw mut r_v_sig,
@@ -139,7 +161,11 @@ impl WasmCapiTest_HostRef_Test {
             [kExprLocalGet as u8, 0, kExprLocalGet as u8, 1, kExprTableSet as u8, table_index as u8];
         WasmCapiTest::AddExportedFunction(
             this as *mut WasmCapiTest,
-            string_view { __data_: c"table.set".as_ptr(), __size_: 9 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"table.set".as_ptr(),
+                __size_: 9,
+                _of: std::marker::PhantomData,
+            },
             &raw mut table_set_code as *mut u8,
             size_of::<[u8; 6]>(),
             &raw mut v_ir_sig,
@@ -147,7 +173,11 @@ impl WasmCapiTest_HostRef_Test {
         let mut table_get_code: [u8; 4] = [kExprLocalGet as u8, 0, kExprTableGet as u8, table_index as u8];
         WasmCapiTest::AddExportedFunction(
             this as *mut WasmCapiTest,
-            string_view { __data_: c"table.get".as_ptr(), __size_: 9 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"table.get".as_ptr(),
+                __size_: 9,
+                _of: std::marker::PhantomData,
+            },
             &raw mut table_get_code as *mut u8,
             size_of::<[u8; 4]>(),
             &raw mut r_i_sig,
@@ -155,15 +185,19 @@ impl WasmCapiTest_HostRef_Test {
         let mut func_call_code: [u8; 4] = [kExprLocalGet as u8, 0, kExprCallFunction as u8, func_index as u8];
         WasmCapiTest::AddExportedFunction(
             this as *mut WasmCapiTest,
-            string_view { __data_: c"func.call".as_ptr(), __size_: 9 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"func.call".as_ptr(),
+                __size_: 9,
+                _of: std::marker::PhantomData,
+            },
             &raw mut func_call_code as *mut u8,
             size_of::<[u8; 4]>(),
             &raw mut r_r_sig,
         );
-        let mut func_type: unique_ptr_FuncType_destroyer = {
-            rt::temp!(t_3, unique_ptr_ValType_destroyer);
+        let mut func_type: __Cr_unique_ptr_3dab3<FuncType, destroyer> = {
+            rt::temp!(t_3, __Cr_unique_ptr_3dab3<ValType, destroyer>);
             rt::temp!(t_1, vec_unique_ptr_ValType_destroyer);
-            rt::temp!(t_4, unique_ptr_ValType_destroyer);
+            rt::temp!(t_4, __Cr_unique_ptr_3dab3<ValType, destroyer>);
             rt::temp!(t_2, vec_unique_ptr_ValType_destroyer);
             vec_unique_ptr_ValType_destroyer::make_unique_ptr_ValType_destroyer(t_1.p(), {
                 *t_3.p() = ValType::make(val_kind::EXTERNREF);
@@ -181,8 +215,8 @@ impl WasmCapiTest_HostRef_Test {
         let mut callback =
             Func::make(WasmCapiTest::store(this as *mut WasmCapiTest), func_type.get(), Some(IdentityCallback));
         let _callback = rt::guard(&raw mut callback);
-        let mut imports = rt::room!(vec_Extern_ptr);
-        vec_Extern_ptr::make_Func_ptr(&raw mut imports, callback.get());
+        let mut imports = rt::room!(vec<*mut Extern>);
+        vec::<*mut Extern>::make_Func_ptr(&raw mut imports, callback.get());
         let _imports = rt::guard(&raw mut imports);
         WasmCapiTest::Instantiate(this as *mut WasmCapiTest, &raw mut imports);
         let global = WasmCapiTest::GetExportedGlobal(this as *mut WasmCapiTest, 0);
@@ -217,7 +251,11 @@ impl WasmCapiTest_HostRef_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/wasm-api-tests/hostref.cc".as_ptr(), __size_: 36 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/wasm-api-tests/hostref.cc".as_ptr(),
+                            __size_: 36,
+                            _of: std::marker::PhantomData,
+                        },
                         82,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -253,7 +291,11 @@ impl WasmCapiTest_HostRef_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/wasm-api-tests/hostref.cc".as_ptr(), __size_: 36 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/wasm-api-tests/hostref.cc".as_ptr(),
+                            __size_: 36,
+                            _of: std::marker::PhantomData,
+                        },
                         83,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -273,7 +315,7 @@ impl WasmCapiTest_HostRef_Test {
         let mut val = rt::room!(Val);
         Val::ref__unique_ptr_Ref_destroyer_ref(
             &raw mut val,
-            &mut rt::scoped(unique_ptr_Ref_destroyer::new_Foreign_destroyer_void_void(
+            &mut rt::scoped(__Cr_unique_ptr_3dab3::<Ref, destroyer>::__Cr_new_T_192_d4ff1::<Foreign>(
                 &mut rt::scoped(Foreign::copy(host1.op_arrow())).0,
             ))
             .0,
@@ -298,7 +340,11 @@ impl WasmCapiTest_HostRef_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/wasm-api-tests/hostref.cc".as_ptr(), __size_: 36 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/wasm-api-tests/hostref.cc".as_ptr(),
+                            __size_: 36,
+                            _of: std::marker::PhantomData,
+                        },
                         85,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -319,7 +365,7 @@ impl WasmCapiTest_HostRef_Test {
         let _ref = rt::guard(&raw mut ref_);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_Ref(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_1dfdb::<Ref>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"val.ref()".as_ptr(),
@@ -363,7 +409,11 @@ impl WasmCapiTest_HostRef_Test {
                     AssertHelper::ctor_string_view(
                         t_22.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/wasm-api-tests/hostref.cc".as_ptr(), __size_: 36 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/wasm-api-tests/hostref.cc".as_ptr(),
+                            __size_: 36,
+                            _of: std::marker::PhantomData,
+                        },
                         88,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -381,23 +431,23 @@ impl WasmCapiTest_HostRef_Test {
             }
         }
         // Interact with the Global.
-        let mut args = rt::room!(vec_Val);
-        vec_Val::make_uninitialized(&raw mut args, 2);
+        let mut args = rt::room!(vec<Val>);
+        vec::<Val>::wasm_make_uninitialized_usize_b94ff(&raw mut args, 2);
         let _args = rt::guard(&raw mut args);
-        let mut results = rt::room!(vec_Val);
-        vec_Val::make_uninitialized(&raw mut results, 1);
+        let mut results = rt::room!(vec<Val>);
+        vec::<Val>::wasm_make_uninitialized_usize_b94ff(&raw mut results, 1);
         let _results = rt::guard(&raw mut results);
-        let mut empty_args = rt::room!(vec_Val);
-        vec_Val::make_uninitialized(&raw mut empty_args, 0);
+        let mut empty_args = rt::room!(vec<Val>);
+        vec::<Val>::wasm_make_uninitialized_usize_b94ff(&raw mut empty_args, 0);
         let _empty_args = rt::guard(&raw mut empty_args);
-        let mut empty_rets = rt::room!(vec_Val);
-        vec_Val::make_uninitialized(&raw mut empty_rets, 0);
+        let mut empty_rets = rt::room!(vec<Val>);
+        vec::<Val>::wasm_make_uninitialized_usize_b94ff(&raw mut empty_rets, 0);
         let _empty_rets = rt::guard(&raw mut empty_rets);
         let mut trap = Func::call(global_get, &raw const empty_args, &raw mut results);
         let _trap = rt::guard(&raw mut trap);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_mutrtcvoid_354b(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1415_017fb::<Trap>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"trap".as_ptr(),
@@ -424,12 +474,12 @@ impl WasmCapiTest_HostRef_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_mutrtcvoid_f009(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1415_017fb::<Ref>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"results[0].release_ref()".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
-                &rt::scoped(Val::release_ref(vec_Val::op_index(&raw mut results, 0))).0,
+                &rt::scoped(Val::release_ref(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut results, 0))).0,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -450,24 +500,24 @@ impl WasmCapiTest_HostRef_Test {
             }
         }
         {
-            rt::temp!(t_32, unique_ptr_Foreign_destroyer);
-            rt::temp!(t_33, unique_ptr_Ref_destroyer);
+            rt::temp!(t_32, __Cr_unique_ptr_3dab3<Foreign, destroyer>);
+            rt::temp!(t_33, __Cr_unique_ptr_3dab3<Ref, destroyer>);
             rt::temp!(t_30, Val);
             Val::ref__unique_ptr_Ref_destroyer_ref(t_30.p(), {
                 *t_32.p() = Foreign::copy(host1.get());
-                *t_33.p() = unique_ptr_Ref_destroyer::new_Foreign_destroyer_void_void(t_32.live());
+                *t_33.p() = __Cr_unique_ptr_3dab3::<Ref, destroyer>::__Cr_new_T_192_d4ff1::<Foreign>(t_32.live());
                 t_33.live()
             });
             let a_31 = t_30.live();
-            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_31);
+            Val::op_assign(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut args, 0), a_31);
         }
-        unique_ptr_Trap_destroyer::op_assign_unique_ptr_Trap_destroyer_ref(
+        __Cr_unique_ptr_3dab3::<Trap, destroyer>::op_assign_unique_ptr_Trap_destroyer_ref(
             &raw mut trap,
             &mut rt::scoped(Func::call(global_set, &raw const args, &raw mut empty_rets)).0,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_mutrtcvoid_354b(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1415_017fb::<Trap>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"trap".as_ptr(),
@@ -492,13 +542,13 @@ impl WasmCapiTest_HostRef_Test {
                 }
             }
         }
-        unique_ptr_Trap_destroyer::op_assign_unique_ptr_Trap_destroyer_ref(
+        __Cr_unique_ptr_3dab3::<Trap, destroyer>::op_assign_unique_ptr_Trap_destroyer_ref(
             &raw mut trap,
             &mut rt::scoped(Func::call(global_get, &raw const empty_args, &raw mut results)).0,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_mutrtcvoid_354b(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1415_017fb::<Trap>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"trap".as_ptr(),
@@ -526,7 +576,9 @@ impl WasmCapiTest_HostRef_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Ref::same(
-                    rt::scoped(Val::release_ref(vec_Val::op_index(&raw mut results, 0))).0.op_arrow(),
+                    rt::scoped(Val::release_ref(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut results, 0)))
+                        .0
+                        .op_arrow(),
                     host1.get() as *const Ref,
                 )),
                 expected_result: true,
@@ -542,7 +594,11 @@ impl WasmCapiTest_HostRef_Test {
                     AssertHelper::ctor_string_view(
                         t_42.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/wasm-api-tests/hostref.cc".as_ptr(), __size_: 36 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/wasm-api-tests/hostref.cc".as_ptr(),
+                            __size_: 36,
+                            _of: std::marker::PhantomData,
+                        },
                         105,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -560,24 +616,24 @@ impl WasmCapiTest_HostRef_Test {
             }
         }
         {
-            rt::temp!(t_46, unique_ptr_Foreign_destroyer);
-            rt::temp!(t_47, unique_ptr_Ref_destroyer);
+            rt::temp!(t_46, __Cr_unique_ptr_3dab3<Foreign, destroyer>);
+            rt::temp!(t_47, __Cr_unique_ptr_3dab3<Ref, destroyer>);
             rt::temp!(t_44, Val);
             Val::ref__unique_ptr_Ref_destroyer_ref(t_44.p(), {
                 *t_46.p() = Foreign::copy(host2.get());
-                *t_47.p() = unique_ptr_Ref_destroyer::new_Foreign_destroyer_void_void(t_46.live());
+                *t_47.p() = __Cr_unique_ptr_3dab3::<Ref, destroyer>::__Cr_new_T_192_d4ff1::<Foreign>(t_46.live());
                 t_47.live()
             });
             let a_45 = t_44.live();
-            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_45);
+            Val::op_assign(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut args, 0), a_45);
         }
-        unique_ptr_Trap_destroyer::op_assign_unique_ptr_Trap_destroyer_ref(
+        __Cr_unique_ptr_3dab3::<Trap, destroyer>::op_assign_unique_ptr_Trap_destroyer_ref(
             &raw mut trap,
             &mut rt::scoped(Func::call(global_set, &raw const args, &raw mut empty_rets)).0,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_mutrtcvoid_354b(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1415_017fb::<Trap>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"trap".as_ptr(),
@@ -602,13 +658,13 @@ impl WasmCapiTest_HostRef_Test {
                 }
             }
         }
-        unique_ptr_Trap_destroyer::op_assign_unique_ptr_Trap_destroyer_ref(
+        __Cr_unique_ptr_3dab3::<Trap, destroyer>::op_assign_unique_ptr_Trap_destroyer_ref(
             &raw mut trap,
             &mut rt::scoped(Func::call(global_get, &raw const empty_args, &raw mut results)).0,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_mutrtcvoid_354b(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1415_017fb::<Trap>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"trap".as_ptr(),
@@ -636,7 +692,9 @@ impl WasmCapiTest_HostRef_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Ref::same(
-                    rt::scoped(Val::release_ref(vec_Val::op_index(&raw mut results, 0))).0.op_arrow(),
+                    rt::scoped(Val::release_ref(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut results, 0)))
+                        .0
+                        .op_arrow(),
                     host2.get() as *const Ref,
                 )),
                 expected_result: true,
@@ -652,7 +710,11 @@ impl WasmCapiTest_HostRef_Test {
                     AssertHelper::ctor_string_view(
                         t_56.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/wasm-api-tests/hostref.cc".as_ptr(), __size_: 36 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/wasm-api-tests/hostref.cc".as_ptr(),
+                            __size_: 36,
+                            _of: std::marker::PhantomData,
+                        },
                         111,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -670,22 +732,22 @@ impl WasmCapiTest_HostRef_Test {
             }
         }
         {
-            rt::temp!(t_60, unique_ptr_Ref_destroyer);
+            rt::temp!(t_60, __Cr_unique_ptr_3dab3<Ref, destroyer>);
             rt::temp!(t_58, Val);
             Val::ref__unique_ptr_Ref_destroyer_ref(t_58.p(), {
-                *t_60.p() = unique_ptr_Ref_destroyer::new_destroyer_0();
+                *t_60.p() = __Cr_unique_ptr_3dab3::<Ref, destroyer>::new_157();
                 t_60.live()
             });
             let a_59 = t_58.live();
-            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_59);
+            Val::op_assign(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut args, 0), a_59);
         }
-        unique_ptr_Trap_destroyer::op_assign_unique_ptr_Trap_destroyer_ref(
+        __Cr_unique_ptr_3dab3::<Trap, destroyer>::op_assign_unique_ptr_Trap_destroyer_ref(
             &raw mut trap,
             &mut rt::scoped(Func::call(global_set, &raw const args, &raw mut empty_rets)).0,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_mutrtcvoid_354b(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1415_017fb::<Trap>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"trap".as_ptr(),
@@ -710,13 +772,13 @@ impl WasmCapiTest_HostRef_Test {
                 }
             }
         }
-        unique_ptr_Trap_destroyer::op_assign_unique_ptr_Trap_destroyer_ref(
+        __Cr_unique_ptr_3dab3::<Trap, destroyer>::op_assign_unique_ptr_Trap_destroyer_ref(
             &raw mut trap,
             &mut rt::scoped(Func::call(global_get, &raw const empty_args, &raw mut results)).0,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_mutrtcvoid_354b(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1415_017fb::<Trap>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"trap".as_ptr(),
@@ -743,12 +805,12 @@ impl WasmCapiTest_HostRef_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_mutrtcvoid_f009(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1415_017fb::<Ref>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"results[0].release_ref()".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
-                &rt::scoped(Val::release_ref(vec_Val::op_index(&raw mut results, 0))).0,
+                &rt::scoped(Val::release_ref(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut results, 0))).0,
             );
             let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -772,8 +834,8 @@ impl WasmCapiTest_HostRef_Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t_70, Val);
-                rt::temp!(t_71, unique_ptr_Ref_destroyer);
-                EqHelper::Compare_mutrtcvoid_f009(
+                rt::temp!(t_71, __Cr_unique_ptr_3dab3<Ref, destroyer>);
+                EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1415_017fb::<Ref>(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"global->get().release_ref()".as_ptr(),
@@ -806,20 +868,20 @@ impl WasmCapiTest_HostRef_Test {
         Global::set(
             global,
             &rt::scoped(Val::new_unique_ptr_Ref_destroyer_ref(
-                &mut rt::scoped(unique_ptr_Ref_destroyer::new_Foreign_destroyer_void_void(
+                &mut rt::scoped(__Cr_unique_ptr_3dab3::<Ref, destroyer>::__Cr_new_T_192_d4ff1::<Foreign>(
                     &mut rt::scoped(Foreign::copy(host2.op_arrow())).0,
                 ))
                 .0,
             ))
             .0,
         );
-        unique_ptr_Trap_destroyer::op_assign_unique_ptr_Trap_destroyer_ref(
+        __Cr_unique_ptr_3dab3::<Trap, destroyer>::op_assign_unique_ptr_Trap_destroyer_ref(
             &raw mut trap,
             &mut rt::scoped(Func::call(global_get, &raw const empty_args, &raw mut results)).0,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_mutrtcvoid_354b(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1415_017fb::<Trap>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"trap".as_ptr(),
@@ -847,7 +909,9 @@ impl WasmCapiTest_HostRef_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Ref::same(
-                    rt::scoped(Val::release_ref(vec_Val::op_index(&raw mut results, 0))).0.op_arrow(),
+                    rt::scoped(Val::release_ref(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut results, 0)))
+                        .0
+                        .op_arrow(),
                     host2.get() as *const Ref,
                 )),
                 expected_result: true,
@@ -863,7 +927,11 @@ impl WasmCapiTest_HostRef_Test {
                     AssertHelper::ctor_string_view(
                         t_80.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/wasm-api-tests/hostref.cc".as_ptr(), __size_: 36 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/wasm-api-tests/hostref.cc".as_ptr(),
+                            __size_: 36,
+                            _of: std::marker::PhantomData,
+                        },
                         123,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -883,7 +951,7 @@ impl WasmCapiTest_HostRef_Test {
         {
             let mut gtest_are_: AssertionResultExpectation = {
                 rt::temp!(t_82, Val);
-                rt::temp!(t_83, unique_ptr_Ref_destroyer);
+                rt::temp!(t_83, __Cr_unique_ptr_3dab3<Ref, destroyer>);
                 Global::get(t_82.p(), global);
                 *t_83.p() = Val::release_ref(t_82.live());
                 AssertionResultExpectation {
@@ -905,7 +973,11 @@ impl WasmCapiTest_HostRef_Test {
                     AssertHelper::ctor_string_view(
                         t_86.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/wasm-api-tests/hostref.cc".as_ptr(), __size_: 36 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/wasm-api-tests/hostref.cc".as_ptr(),
+                            __size_: 36,
+                            _of: std::marker::PhantomData,
+                        },
                         124,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -927,15 +999,15 @@ impl WasmCapiTest_HostRef_Test {
             rt::temp!(t_88, Val);
             Val::i32_(t_88.p(), 0);
             let a_89 = t_88.live();
-            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_89);
+            Val::op_assign(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut args, 0), a_89);
         }
-        unique_ptr_Trap_destroyer::op_assign_unique_ptr_Trap_destroyer_ref(
+        __Cr_unique_ptr_3dab3::<Trap, destroyer>::op_assign_unique_ptr_Trap_destroyer_ref(
             &raw mut trap,
             &mut rt::scoped(Func::call(table_get, &raw const args, &raw mut results)).0,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_mutrtcvoid_354b(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1415_017fb::<Trap>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"trap".as_ptr(),
@@ -962,12 +1034,12 @@ impl WasmCapiTest_HostRef_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_mutrtcvoid_f009(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1415_017fb::<Ref>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"results[0].release_ref()".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
-                &rt::scoped(Val::release_ref(vec_Val::op_index(&raw mut results, 0))).0,
+                &rt::scoped(Val::release_ref(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut results, 0))).0,
             );
             let _gtest_ar_14 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -991,15 +1063,15 @@ impl WasmCapiTest_HostRef_Test {
             rt::temp!(t_96, Val);
             Val::i32_(t_96.p(), 1);
             let a_97 = t_96.live();
-            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_97);
+            Val::op_assign(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut args, 0), a_97);
         }
-        unique_ptr_Trap_destroyer::op_assign_unique_ptr_Trap_destroyer_ref(
+        __Cr_unique_ptr_3dab3::<Trap, destroyer>::op_assign_unique_ptr_Trap_destroyer_ref(
             &raw mut trap,
             &mut rt::scoped(Func::call(table_get, &raw const args, &raw mut results)).0,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_mutrtcvoid_354b(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1415_017fb::<Trap>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"trap".as_ptr(),
@@ -1026,12 +1098,12 @@ impl WasmCapiTest_HostRef_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_mutrtcvoid_f009(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1415_017fb::<Ref>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"results[0].release_ref()".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
-                &rt::scoped(Val::release_ref(vec_Val::op_index(&raw mut results, 0))).0,
+                &rt::scoped(Val::release_ref(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut results, 0))).0,
             );
             let _gtest_ar_16 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1055,27 +1127,27 @@ impl WasmCapiTest_HostRef_Test {
             rt::temp!(t_104, Val);
             Val::i32_(t_104.p(), 0);
             let a_105 = t_104.live();
-            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_105);
+            Val::op_assign(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut args, 0), a_105);
         }
         {
-            rt::temp!(t_108, unique_ptr_Foreign_destroyer);
-            rt::temp!(t_109, unique_ptr_Ref_destroyer);
+            rt::temp!(t_108, __Cr_unique_ptr_3dab3<Foreign, destroyer>);
+            rt::temp!(t_109, __Cr_unique_ptr_3dab3<Ref, destroyer>);
             rt::temp!(t_106, Val);
             Val::ref__unique_ptr_Ref_destroyer_ref(t_106.p(), {
                 *t_108.p() = Foreign::copy(host1.get());
-                *t_109.p() = unique_ptr_Ref_destroyer::new_Foreign_destroyer_void_void(t_108.live());
+                *t_109.p() = __Cr_unique_ptr_3dab3::<Ref, destroyer>::__Cr_new_T_192_d4ff1::<Foreign>(t_108.live());
                 t_109.live()
             });
             let a_107 = t_106.live();
-            Val::op_assign(vec_Val::op_index(&raw mut args, 1), a_107);
+            Val::op_assign(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut args, 1), a_107);
         }
-        unique_ptr_Trap_destroyer::op_assign_unique_ptr_Trap_destroyer_ref(
+        __Cr_unique_ptr_3dab3::<Trap, destroyer>::op_assign_unique_ptr_Trap_destroyer_ref(
             &raw mut trap,
             &mut rt::scoped(Func::call(table_set, &raw const args, &raw mut empty_rets)).0,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_mutrtcvoid_354b(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1415_017fb::<Trap>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"trap".as_ptr(),
@@ -1104,27 +1176,27 @@ impl WasmCapiTest_HostRef_Test {
             rt::temp!(t_113, Val);
             Val::i32_(t_113.p(), 1);
             let a_114 = t_113.live();
-            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_114);
+            Val::op_assign(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut args, 0), a_114);
         }
         {
-            rt::temp!(t_117, unique_ptr_Foreign_destroyer);
-            rt::temp!(t_118, unique_ptr_Ref_destroyer);
+            rt::temp!(t_117, __Cr_unique_ptr_3dab3<Foreign, destroyer>);
+            rt::temp!(t_118, __Cr_unique_ptr_3dab3<Ref, destroyer>);
             rt::temp!(t_115, Val);
             Val::ref__unique_ptr_Ref_destroyer_ref(t_115.p(), {
                 *t_117.p() = Foreign::copy(host2.get());
-                *t_118.p() = unique_ptr_Ref_destroyer::new_Foreign_destroyer_void_void(t_117.live());
+                *t_118.p() = __Cr_unique_ptr_3dab3::<Ref, destroyer>::__Cr_new_T_192_d4ff1::<Foreign>(t_117.live());
                 t_118.live()
             });
             let a_116 = t_115.live();
-            Val::op_assign(vec_Val::op_index(&raw mut args, 1), a_116);
+            Val::op_assign(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut args, 1), a_116);
         }
-        unique_ptr_Trap_destroyer::op_assign_unique_ptr_Trap_destroyer_ref(
+        __Cr_unique_ptr_3dab3::<Trap, destroyer>::op_assign_unique_ptr_Trap_destroyer_ref(
             &raw mut trap,
             &mut rt::scoped(Func::call(table_set, &raw const args, &raw mut empty_rets)).0,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_mutrtcvoid_354b(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1415_017fb::<Trap>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"trap".as_ptr(),
@@ -1153,15 +1225,15 @@ impl WasmCapiTest_HostRef_Test {
             rt::temp!(t_122, Val);
             Val::i32_(t_122.p(), 0);
             let a_123 = t_122.live();
-            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_123);
+            Val::op_assign(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut args, 0), a_123);
         }
-        unique_ptr_Trap_destroyer::op_assign_unique_ptr_Trap_destroyer_ref(
+        __Cr_unique_ptr_3dab3::<Trap, destroyer>::op_assign_unique_ptr_Trap_destroyer_ref(
             &raw mut trap,
             &mut rt::scoped(Func::call(table_get, &raw const args, &raw mut results)).0,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_mutrtcvoid_354b(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1415_017fb::<Trap>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"trap".as_ptr(),
@@ -1189,7 +1261,9 @@ impl WasmCapiTest_HostRef_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Ref::same(
-                    rt::scoped(Val::release_ref(vec_Val::op_index(&raw mut results, 0))).0.op_arrow(),
+                    rt::scoped(Val::release_ref(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut results, 0)))
+                        .0
+                        .op_arrow(),
                     host1.get() as *const Ref,
                 )),
                 expected_result: true,
@@ -1205,7 +1279,11 @@ impl WasmCapiTest_HostRef_Test {
                     AssertHelper::ctor_string_view(
                         t_129.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/wasm-api-tests/hostref.cc".as_ptr(), __size_: 36 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/wasm-api-tests/hostref.cc".as_ptr(),
+                            __size_: 36,
+                            _of: std::marker::PhantomData,
+                        },
                         146,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -1226,15 +1304,15 @@ impl WasmCapiTest_HostRef_Test {
             rt::temp!(t_131, Val);
             Val::i32_(t_131.p(), 1);
             let a_132 = t_131.live();
-            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_132);
+            Val::op_assign(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut args, 0), a_132);
         }
-        unique_ptr_Trap_destroyer::op_assign_unique_ptr_Trap_destroyer_ref(
+        __Cr_unique_ptr_3dab3::<Trap, destroyer>::op_assign_unique_ptr_Trap_destroyer_ref(
             &raw mut trap,
             &mut rt::scoped(Func::call(table_get, &raw const args, &raw mut results)).0,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_mutrtcvoid_354b(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1415_017fb::<Trap>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"trap".as_ptr(),
@@ -1262,7 +1340,9 @@ impl WasmCapiTest_HostRef_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Ref::same(
-                    rt::scoped(Val::release_ref(vec_Val::op_index(&raw mut results, 0))).0.op_arrow(),
+                    rt::scoped(Val::release_ref(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut results, 0)))
+                        .0
+                        .op_arrow(),
                     host2.get() as *const Ref,
                 )),
                 expected_result: true,
@@ -1278,7 +1358,11 @@ impl WasmCapiTest_HostRef_Test {
                     AssertHelper::ctor_string_view(
                         t_138.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/wasm-api-tests/hostref.cc".as_ptr(), __size_: 36 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/wasm-api-tests/hostref.cc".as_ptr(),
+                            __size_: 36,
+                            _of: std::marker::PhantomData,
+                        },
                         150,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -1299,25 +1383,25 @@ impl WasmCapiTest_HostRef_Test {
             rt::temp!(t_140, Val);
             Val::i32_(t_140.p(), 0);
             let a_141 = t_140.live();
-            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_141);
+            Val::op_assign(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut args, 0), a_141);
         }
         {
-            rt::temp!(t_144, unique_ptr_Ref_destroyer);
+            rt::temp!(t_144, __Cr_unique_ptr_3dab3<Ref, destroyer>);
             rt::temp!(t_142, Val);
             Val::ref__unique_ptr_Ref_destroyer_ref(t_142.p(), {
-                *t_144.p() = unique_ptr_Ref_destroyer::new_destroyer_0();
+                *t_144.p() = __Cr_unique_ptr_3dab3::<Ref, destroyer>::new_157();
                 t_144.live()
             });
             let a_143 = t_142.live();
-            Val::op_assign(vec_Val::op_index(&raw mut args, 1), a_143);
+            Val::op_assign(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut args, 1), a_143);
         }
-        unique_ptr_Trap_destroyer::op_assign_unique_ptr_Trap_destroyer_ref(
+        __Cr_unique_ptr_3dab3::<Trap, destroyer>::op_assign_unique_ptr_Trap_destroyer_ref(
             &raw mut trap,
             &mut rt::scoped(Func::call(table_set, &raw const args, &raw mut empty_rets)).0,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_mutrtcvoid_354b(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1415_017fb::<Trap>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"trap".as_ptr(),
@@ -1342,13 +1426,13 @@ impl WasmCapiTest_HostRef_Test {
                 }
             }
         }
-        unique_ptr_Trap_destroyer::op_assign_unique_ptr_Trap_destroyer_ref(
+        __Cr_unique_ptr_3dab3::<Trap, destroyer>::op_assign_unique_ptr_Trap_destroyer_ref(
             &raw mut trap,
             &mut rt::scoped(Func::call(table_get, &raw const args, &raw mut results)).0,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_mutrtcvoid_354b(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1415_017fb::<Trap>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"trap".as_ptr(),
@@ -1375,12 +1459,12 @@ impl WasmCapiTest_HostRef_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_mutrtcvoid_f009(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1415_017fb::<Ref>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"results[0].release_ref()".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
-                &rt::scoped(Val::release_ref(vec_Val::op_index(&raw mut results, 0))).0,
+                &rt::scoped(Val::release_ref(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut results, 0))).0,
             );
             let _gtest_ar_23 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1402,7 +1486,7 @@ impl WasmCapiTest_HostRef_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_mutrtcvoid_f009(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1415_017fb::<Ref>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"table->get(2)".as_ptr(),
@@ -1432,15 +1516,15 @@ impl WasmCapiTest_HostRef_Test {
             rt::temp!(t_157, Val);
             Val::i32_(t_157.p(), 2);
             let a_158 = t_157.live();
-            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_158);
+            Val::op_assign(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut args, 0), a_158);
         }
-        unique_ptr_Trap_destroyer::op_assign_unique_ptr_Trap_destroyer_ref(
+        __Cr_unique_ptr_3dab3::<Trap, destroyer>::op_assign_unique_ptr_Trap_destroyer_ref(
             &raw mut trap,
             &mut rt::scoped(Func::call(table_get, &raw const args, &raw mut results)).0,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_mutrtcvoid_354b(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1415_017fb::<Trap>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"trap".as_ptr(),
@@ -1468,7 +1552,9 @@ impl WasmCapiTest_HostRef_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Ref::same(
-                    rt::scoped(Val::release_ref(vec_Val::op_index(&raw mut results, 0))).0.op_arrow(),
+                    rt::scoped(Val::release_ref(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut results, 0)))
+                        .0
+                        .op_arrow(),
                     host1.get() as *const Ref,
                 )),
                 expected_result: true,
@@ -1484,7 +1570,11 @@ impl WasmCapiTest_HostRef_Test {
                     AssertHelper::ctor_string_view(
                         t_164.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/wasm-api-tests/hostref.cc".as_ptr(), __size_: 36 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/wasm-api-tests/hostref.cc".as_ptr(),
+                            __size_: 36,
+                            _of: std::marker::PhantomData,
+                        },
                         164,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -1520,7 +1610,11 @@ impl WasmCapiTest_HostRef_Test {
                     AssertHelper::ctor_string_view(
                         t_168.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/wasm-api-tests/hostref.cc".as_ptr(), __size_: 36 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/wasm-api-tests/hostref.cc".as_ptr(),
+                            __size_: 36,
+                            _of: std::marker::PhantomData,
+                        },
                         165,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -1539,22 +1633,22 @@ impl WasmCapiTest_HostRef_Test {
         }
         // Interact with the Function.
         {
-            rt::temp!(t_172, unique_ptr_Ref_destroyer);
+            rt::temp!(t_172, __Cr_unique_ptr_3dab3<Ref, destroyer>);
             rt::temp!(t_170, Val);
             Val::ref__unique_ptr_Ref_destroyer_ref(t_170.p(), {
-                *t_172.p() = unique_ptr_Ref_destroyer::new_destroyer_0();
+                *t_172.p() = __Cr_unique_ptr_3dab3::<Ref, destroyer>::new_157();
                 t_172.live()
             });
             let a_171 = t_170.live();
-            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_171);
+            Val::op_assign(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut args, 0), a_171);
         }
-        unique_ptr_Trap_destroyer::op_assign_unique_ptr_Trap_destroyer_ref(
+        __Cr_unique_ptr_3dab3::<Trap, destroyer>::op_assign_unique_ptr_Trap_destroyer_ref(
             &raw mut trap,
             &mut rt::scoped(Func::call(func_call, &raw const args, &raw mut results)).0,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_mutrtcvoid_354b(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1415_017fb::<Trap>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"trap".as_ptr(),
@@ -1581,12 +1675,12 @@ impl WasmCapiTest_HostRef_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_mutrtcvoid_f009(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1415_017fb::<Ref>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"results[0].release_ref()".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
-                &rt::scoped(Val::release_ref(vec_Val::op_index(&raw mut results, 0))).0,
+                &rt::scoped(Val::release_ref(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut results, 0))).0,
             );
             let _gtest_ar_27 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1607,24 +1701,24 @@ impl WasmCapiTest_HostRef_Test {
             }
         }
         {
-            rt::temp!(t_181, unique_ptr_Foreign_destroyer);
-            rt::temp!(t_182, unique_ptr_Ref_destroyer);
+            rt::temp!(t_181, __Cr_unique_ptr_3dab3<Foreign, destroyer>);
+            rt::temp!(t_182, __Cr_unique_ptr_3dab3<Ref, destroyer>);
             rt::temp!(t_179, Val);
             Val::ref__unique_ptr_Ref_destroyer_ref(t_179.p(), {
                 *t_181.p() = Foreign::copy(host1.get());
-                *t_182.p() = unique_ptr_Ref_destroyer::new_Foreign_destroyer_void_void(t_181.live());
+                *t_182.p() = __Cr_unique_ptr_3dab3::<Ref, destroyer>::__Cr_new_T_192_d4ff1::<Foreign>(t_181.live());
                 t_182.live()
             });
             let a_180 = t_179.live();
-            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_180);
+            Val::op_assign(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut args, 0), a_180);
         }
-        unique_ptr_Trap_destroyer::op_assign_unique_ptr_Trap_destroyer_ref(
+        __Cr_unique_ptr_3dab3::<Trap, destroyer>::op_assign_unique_ptr_Trap_destroyer_ref(
             &raw mut trap,
             &mut rt::scoped(Func::call(func_call, &raw const args, &raw mut results)).0,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_mutrtcvoid_354b(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1415_017fb::<Trap>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"trap".as_ptr(),
@@ -1652,7 +1746,9 @@ impl WasmCapiTest_HostRef_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Ref::same(
-                    rt::scoped(Val::release_ref(vec_Val::op_index(&raw mut results, 0))).0.op_arrow(),
+                    rt::scoped(Val::release_ref(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut results, 0)))
+                        .0
+                        .op_arrow(),
                     host1.get() as *const Ref,
                 )),
                 expected_result: true,
@@ -1668,7 +1764,11 @@ impl WasmCapiTest_HostRef_Test {
                     AssertHelper::ctor_string_view(
                         t_188.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/wasm-api-tests/hostref.cc".as_ptr(), __size_: 36 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/wasm-api-tests/hostref.cc".as_ptr(),
+                            __size_: 36,
+                            _of: std::marker::PhantomData,
+                        },
                         175,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -1686,24 +1786,24 @@ impl WasmCapiTest_HostRef_Test {
             }
         }
         {
-            rt::temp!(t_192, unique_ptr_Foreign_destroyer);
-            rt::temp!(t_193, unique_ptr_Ref_destroyer);
+            rt::temp!(t_192, __Cr_unique_ptr_3dab3<Foreign, destroyer>);
+            rt::temp!(t_193, __Cr_unique_ptr_3dab3<Ref, destroyer>);
             rt::temp!(t_190, Val);
             Val::ref__unique_ptr_Ref_destroyer_ref(t_190.p(), {
                 *t_192.p() = Foreign::copy(host2.get());
-                *t_193.p() = unique_ptr_Ref_destroyer::new_Foreign_destroyer_void_void(t_192.live());
+                *t_193.p() = __Cr_unique_ptr_3dab3::<Ref, destroyer>::__Cr_new_T_192_d4ff1::<Foreign>(t_192.live());
                 t_193.live()
             });
             let a_191 = t_190.live();
-            Val::op_assign(vec_Val::op_index(&raw mut args, 0), a_191);
+            Val::op_assign(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut args, 0), a_191);
         }
-        unique_ptr_Trap_destroyer::op_assign_unique_ptr_Trap_destroyer_ref(
+        __Cr_unique_ptr_3dab3::<Trap, destroyer>::op_assign_unique_ptr_Trap_destroyer_ref(
             &raw mut trap,
             &mut rt::scoped(Func::call(func_call, &raw const args, &raw mut results)).0,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_mutrtcvoid_354b(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1415_017fb::<Trap>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"trap".as_ptr(),
@@ -1731,7 +1831,9 @@ impl WasmCapiTest_HostRef_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Ref::same(
-                    rt::scoped(Val::release_ref(vec_Val::op_index(&raw mut results, 0))).0.op_arrow(),
+                    rt::scoped(Val::release_ref(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut results, 0)))
+                        .0
+                        .op_arrow(),
                     host2.get() as *const Ref,
                 )),
                 expected_result: true,
@@ -1747,7 +1849,11 @@ impl WasmCapiTest_HostRef_Test {
                     AssertHelper::ctor_string_view(
                         t_199.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/wasm-api-tests/hostref.cc".as_ptr(), __size_: 36 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/wasm-api-tests/hostref.cc".as_ptr(),
+                            __size_: 36,
+                            _of: std::marker::PhantomData,
+                        },
                         179,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -1780,8 +1886,8 @@ pub unsafe fn start_WasmCapiTest_HostRef_Test_test_info_() {
         rt::temp!(t_1, string);
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_9213);
-        string::ctor_0(t_1.p(), c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator_i8));
+        rt::temp!(t_4, __Cr_unique_ptr_9213_b9213);
+        string::ctor_0(t_1.p(), c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"HostRef".as_ptr(),
@@ -1794,7 +1900,7 @@ pub unsafe fn start_WasmCapiTest_HostRef_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/wasm-api-tests/hostref.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1803,10 +1909,19 @@ pub unsafe fn start_WasmCapiTest_HostRef_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmCapiTest(),
-            SuiteApiResolver_WasmCapiTest::GetSetUpCaseOrSuite(c"../../test/wasm-api-tests/hostref.cc".as_ptr(), 25),
-            SuiteApiResolver_WasmCapiTest::GetTearDownCaseOrSuite(c"../../test/wasm-api-tests/hostref.cc".as_ptr(), 25),
-            unique_ptr_9213::release({
-                *t_4.p() = make_unique_2e04();
+            SuiteApiResolver::<WasmCapiTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/wasm-api-tests/hostref.cc".as_ptr(),
+                25,
+            ),
+            SuiteApiResolver::<WasmCapiTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/wasm-api-tests/hostref.cc".as_ptr(),
+                25,
+            ),
+            __Cr_unique_ptr_9213_b9213::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmCapiTest_HostRef_Test>>(TestFactoryImpl::<
+                    WasmCapiTest_HostRef_Test,
+                >::internal_new_738e3(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

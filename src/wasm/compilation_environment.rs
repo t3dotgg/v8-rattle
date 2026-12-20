@@ -5,12 +5,13 @@
 //
 // From src/wasm/compilation-environment-inl.h, src/wasm/compilation-environment.h
 
-use crate::lib::__memory::shared_ptr::{shared_ptr_FastApiData_array, shared_ptr_WasmModuleCoverageData};
-use crate::src::base::vector::Vector_const_u8;
-use crate::src::copies::lib::__optional::optional::optional_ModuleWireBytes;
+use crate::lib::__memory::shared_ptr::{shared_ptr, shared_ptr_FastApiData_array};
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::src::base::vector::base_Vector_d161b;
+use crate::src::wasm::wasm_code_coverage::WasmModuleCoverageData;
 use crate::src::wasm::wasm_code_manager::NativeModule;
 use crate::src::wasm::wasm_features::WasmEnabledFeatures;
-use crate::src::wasm::wasm_module::WasmModule;
+use crate::src::wasm::wasm_module::{ModuleWireBytes, WasmModule};
 
 impl CompilationEnv {
     #[inline]
@@ -18,10 +19,8 @@ impl CompilationEnv {
         Self::new_WasmModule_ptr(
             NativeModule::module(native_module),
             NativeModule::enabled_features(native_module),
-            shared_ptr_FastApiData_array::__Cr_new_shared_ptr_FastApiData_array_ref_d7fa1(
-                *NativeModule::fast_api_data(native_module),
-            ),
-            shared_ptr_WasmModuleCoverageData::__Cr_new_shared_ptr_WasmModuleCoverageData_ref_9970a(
+            shared_ptr_FastApiData_array::__Cr_new_T_d58d3(*NativeModule::fast_api_data(native_module)),
+            shared_ptr::<WasmModuleCoverageData, *mut WasmModuleCoverageData>::__Cr_new_T_d58d3(
                 *NativeModule::coverage_data(native_module),
             ),
         )
@@ -38,7 +37,7 @@ pub struct CompilationEnv {
     // Features enabled for this compilation.
     pub enabled_features: WasmEnabledFeatures,
     pub fast_api_data: shared_ptr_FastApiData_array,
-    pub module_coverage_data: shared_ptr_WasmModuleCoverageData,
+    pub module_coverage_data: shared_ptr<WasmModuleCoverageData, *mut WasmModuleCoverageData>,
 }
 
 impl rt::Destroy for CompilationEnv {
@@ -52,19 +51,16 @@ impl CompilationEnv {
         Self {
             module: (*p1).module,
             enabled_features: (*p1).enabled_features,
-            fast_api_data: shared_ptr_FastApiData_array::__Cr_new_shared_ptr_FastApiData_array_ref_d7fa1(
-                (*p1).fast_api_data,
+            fast_api_data: shared_ptr_FastApiData_array::__Cr_new_T_d58d3((*p1).fast_api_data),
+            module_coverage_data: shared_ptr::<WasmModuleCoverageData, *mut WasmModuleCoverageData>::__Cr_new_T_8c1f9(
+                &raw mut (*p1).module_coverage_data,
             ),
-            module_coverage_data:
-                shared_ptr_WasmModuleCoverageData::__Cr_new_shared_ptr_WasmModuleCoverageData_ref_40f97(
-                    &raw mut (*p1).module_coverage_data,
-                ),
         }
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        shared_ptr_WasmModuleCoverageData::dtor(&raw mut (*this).module_coverage_data);
+        shared_ptr::<WasmModuleCoverageData, *mut WasmModuleCoverageData>::dtor(&raw mut (*this).module_coverage_data);
         shared_ptr_FastApiData_array::dtor(&raw mut (*this).fast_api_data);
     }
 
@@ -73,20 +69,17 @@ impl CompilationEnv {
         module: *const WasmModule,
         enabled_features: WasmEnabledFeatures,
         mut fast_api_data: shared_ptr_FastApiData_array,
-        mut module_coverage_data: shared_ptr_WasmModuleCoverageData,
+        mut module_coverage_data: shared_ptr<WasmModuleCoverageData, *mut WasmModuleCoverageData>,
     ) -> Self {
         let _fast_api_data = rt::guard(&raw mut fast_api_data);
         let _module_coverage_data = rt::guard(&raw mut module_coverage_data);
         Self {
             module,
             enabled_features,
-            fast_api_data: shared_ptr_FastApiData_array::__Cr_new_shared_ptr_FastApiData_array_ref_e2c6b(
-                &raw mut fast_api_data,
+            fast_api_data: shared_ptr_FastApiData_array::__Cr_new_T_8c1f9(&raw mut fast_api_data),
+            module_coverage_data: shared_ptr::<WasmModuleCoverageData, *mut WasmModuleCoverageData>::__Cr_new_T_8c1f9(
+                &raw mut module_coverage_data,
             ),
-            module_coverage_data:
-                shared_ptr_WasmModuleCoverageData::__Cr_new_shared_ptr_WasmModuleCoverageData_ref_40f97(
-                    &raw mut module_coverage_data,
-                ),
         }
     }
 }
@@ -98,8 +91,8 @@ impl CompilationEnv {
 pub struct WireBytesStorage_vtable {
     pub destroy: unsafe fn(*mut WireBytesStorage),
     pub delete: unsafe fn(*mut WireBytesStorage),
-    pub GetCode: unsafe fn(*const WireBytesStorage, usize) -> Vector_const_u8,
-    pub GetModuleBytes: unsafe fn(*const WireBytesStorage) -> optional_ModuleWireBytes,
+    pub GetCode: unsafe fn(*const WireBytesStorage, usize) -> base_Vector_d161b<u8>,
+    pub GetModuleBytes: unsafe fn(*const WireBytesStorage) -> __Cr_optional_15d95<ModuleWireBytes>,
 }
 
 #[repr(C)]

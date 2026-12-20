@@ -186,7 +186,7 @@ impl OS_SharedLibraryAddress {
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::dtor(&raw mut (*this).library_path); }
+    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).library_path); }
 
     #[inline]
     pub unsafe fn ctor_string_ref(this: *mut Self, library_path: *const string, start: usize, end: usize) {
@@ -251,7 +251,7 @@ pub struct Thread_vtable {
 pub struct Thread {
     pub vptr: *const rt::Table,
     pub data_: *mut Thread_PlatformData,
-    pub name_: [i8; 16],
+    pub name_: [i8; Thread::kMaxThreadNameLength as usize],
     pub stack_size_: i32,
     pub priority_: Thread_Priority,
     pub start_semaphore_: *mut Semaphore,
@@ -341,6 +341,10 @@ impl Thread {
 
     #[inline]
     pub unsafe fn GetExistingThreadLocal(key: i32) -> *mut rt::c_void { Self::GetThreadLocal(key) }
+
+    // The thread name length is limited to 16 based on Linux's implementation of
+    // prctl().
+    pub const kMaxThreadNameLength: i32 = 16;
 
     #[inline]
     pub unsafe fn data(this: *mut Self) -> *mut Thread_PlatformData { (*this).data_ }

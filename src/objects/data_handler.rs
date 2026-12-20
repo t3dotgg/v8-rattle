@@ -4,12 +4,14 @@
 //
 // From src/objects/data-handler-inl.h, src/objects/data-handler.h
 
+use crate::src::objects::code::Code;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::map::Map;
 use crate::src::objects::objects::{SKIP_WRITE_BARRIER, UPDATE_WRITE_BARRIER, WriteBarrierMode};
 use crate::src::objects::struct_::Struct;
 use crate::src::objects::tagged::{
-    Tagged_Code, Tagged_MaybeObject, Tagged_Smi, Tagged_Union_Smi_Cell, Tagged_Union_Smi_Code,
+    Tagged_HeapObject, Tagged_MaybeObject, Tagged_Smi, Tagged_Union_Smi_Cell, Tagged_Union_Smi_Code,
+    internal_Tagged_c3d49,
 };
 use crate::src::objects::tagged_field::{
     TaggedMember_MaybeObject, TaggedMember_Union_Smi_Cell, TaggedMember_Union_Smi_Code,
@@ -25,34 +27,47 @@ impl DataHandler {
     }
 
     #[inline]
-    pub unsafe fn smi_handler(this: *const Self) -> Tagged_Union_Smi_Code { (*this).smi_handler_.load() }
+    pub unsafe fn smi_handler(this: *const Self) -> Tagged_Union_Smi_Code {
+        (*this).smi_handler_.internal_load_const_8b84d()
+    }
 
     #[inline]
     pub unsafe fn set_smi_handler(this: *mut Self, value: Tagged_Smi) {
-        TaggedMember_Union_Smi_Code::store(
+        TaggedMember_Union_Smi_Code::internal_store_HeapObject_ptr_T_WriteBarrierMode_98433(
             &raw mut (*this).smi_handler_,
             &raw mut (*this).base.base,
-            Tagged_Union_Smi_Code::new_Smi(value),
+            Tagged_Union_Smi_Code::internal_new_Tagged_Smi_674_36c61(value),
             SKIP_WRITE_BARRIER,
         );
     }
 
     #[inline]
-    pub unsafe fn set_smi_handler_Tagged_Code(this: *mut Self, value: Tagged_Code, mode: WriteBarrierMode) {
-        TaggedMember_Union_Smi_Code::store(
+    pub unsafe fn set_smi_handler_Tagged_Code(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        mode: WriteBarrierMode,
+    ) {
+        TaggedMember_Union_Smi_Code::internal_store_HeapObject_ptr_T_WriteBarrierMode_98433(
             &raw mut (*this).smi_handler_,
             &raw mut (*this).base.base,
-            Tagged_Union_Smi_Code::new_Code(value),
+            Tagged_Union_Smi_Code::internal_new_T_674_97d97::<Code>(value),
             UPDATE_WRITE_BARRIER,
         );
     }
 
     #[inline]
-    pub unsafe fn validity_cell(this: *const Self) -> Tagged_Union_Smi_Cell { (*this).validity_cell_.load() }
+    pub unsafe fn validity_cell(this: *const Self) -> Tagged_Union_Smi_Cell {
+        (*this).validity_cell_.internal_load_const_8b84d()
+    }
 
     #[inline]
     pub unsafe fn set_validity_cell(this: *mut Self, value: Tagged_Union_Smi_Cell, mode: WriteBarrierMode) {
-        TaggedMember_Union_Smi_Cell::store(&raw mut (*this).validity_cell_, &raw mut (*this).base.base, value, mode);
+        TaggedMember_Union_Smi_Cell::internal_store_HeapObject_ptr_T_WriteBarrierMode_98433(
+            &raw mut (*this).validity_cell_,
+            &raw mut (*this).base.base,
+            value,
+            mode,
+        );
     }
 
     #[inline]
@@ -66,12 +81,14 @@ impl DataHandler {
     // concurrently.
     #[inline]
     pub unsafe fn data1(this: *const Self) -> Tagged_MaybeObject {
-        TaggedMember_MaybeObject::Relaxed_Load((Self::data_const(this) as *const TaggedMember_MaybeObject).add(0))
+        TaggedMember_MaybeObject::internal_Relaxed_Load_const_40835(
+            (Self::data_const(this) as *const TaggedMember_MaybeObject).add(0),
+        )
     }
 
     #[inline]
     pub unsafe fn set_data1(this: *mut Self, value: Tagged_MaybeObject, mode: WriteBarrierMode) {
-        TaggedMember_MaybeObject::store(
+        TaggedMember_MaybeObject::internal_store_HeapObject_ptr_T_WriteBarrierMode_2bccf(
             (Self::data(this) as *mut TaggedMember_MaybeObject).add(0),
             &raw mut (*this).base.base,
             value,
@@ -81,12 +98,14 @@ impl DataHandler {
 
     #[inline]
     pub unsafe fn data2(this: *const Self) -> Tagged_MaybeObject {
-        TaggedMember_MaybeObject::Relaxed_Load((Self::data_const(this) as *const TaggedMember_MaybeObject).add(1))
+        TaggedMember_MaybeObject::internal_Relaxed_Load_const_40835(
+            (Self::data_const(this) as *const TaggedMember_MaybeObject).add(1),
+        )
     }
 
     #[inline]
     pub unsafe fn set_data2(this: *mut Self, value: Tagged_MaybeObject, mode: WriteBarrierMode) {
-        TaggedMember_MaybeObject::store(
+        TaggedMember_MaybeObject::internal_store_HeapObject_ptr_T_WriteBarrierMode_2bccf(
             (Self::data(this) as *mut TaggedMember_MaybeObject).add(1),
             &raw mut (*this).base.base,
             value,
@@ -96,12 +115,14 @@ impl DataHandler {
 
     #[inline]
     pub unsafe fn data3(this: *const Self) -> Tagged_MaybeObject {
-        TaggedMember_MaybeObject::Relaxed_Load((Self::data_const(this) as *const TaggedMember_MaybeObject).add(2))
+        TaggedMember_MaybeObject::internal_Relaxed_Load_const_40835(
+            (Self::data_const(this) as *const TaggedMember_MaybeObject).add(2),
+        )
     }
 
     #[inline]
     pub unsafe fn set_data3(this: *mut Self, value: Tagged_MaybeObject, mode: WriteBarrierMode) {
-        TaggedMember_MaybeObject::store(
+        TaggedMember_MaybeObject::internal_store_HeapObject_ptr_T_WriteBarrierMode_2bccf(
             (Self::data(this) as *mut TaggedMember_MaybeObject).add(2),
             &raw mut (*this).base.base,
             value,
@@ -111,12 +132,14 @@ impl DataHandler {
 
     #[inline]
     pub unsafe fn data4(this: *const Self) -> Tagged_MaybeObject {
-        TaggedMember_MaybeObject::Relaxed_Load((Self::data_const(this) as *const TaggedMember_MaybeObject).add(3))
+        TaggedMember_MaybeObject::internal_Relaxed_Load_const_40835(
+            (Self::data_const(this) as *const TaggedMember_MaybeObject).add(3),
+        )
     }
 
     #[inline]
     pub unsafe fn set_data4(this: *mut Self, value: Tagged_MaybeObject, mode: WriteBarrierMode) {
-        TaggedMember_MaybeObject::store(
+        TaggedMember_MaybeObject::internal_store_HeapObject_ptr_T_WriteBarrierMode_2bccf(
             (Self::data(this) as *mut TaggedMember_MaybeObject).add(3),
             &raw mut (*this).base.base,
             value,
@@ -126,7 +149,7 @@ impl DataHandler {
 
     #[inline]
     pub unsafe fn set_data5(this: *mut Self, value: Tagged_MaybeObject, mode: WriteBarrierMode) {
-        TaggedMember_MaybeObject::store(
+        TaggedMember_MaybeObject::internal_store_HeapObject_ptr_T_WriteBarrierMode_2bccf(
             (Self::data(this) as *mut TaggedMember_MaybeObject).add(4),
             &raw mut (*this).base.base,
             value,

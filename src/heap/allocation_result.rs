@@ -6,8 +6,10 @@
 
 use crate::include::v8_source_location::SourceLocation;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::objects::casting::Cast_HeapObject_HeapObject_Tagged;
-use crate::src::objects::tagged::Tagged_HeapObject;
+use crate::src::objects::casting::{
+    Cast_HeapObject_HeapObject_Tagged, internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15,
+};
+use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
 
 pub type AllocationOrigin = i32;
 pub mod allocation_origin {
@@ -41,6 +43,18 @@ impl AllocationResult {
 
     #[inline]
     pub unsafe fn IsFailure(self) -> bool { self.object_.is_null() }
+
+    #[inline]
+    pub unsafe fn To<T: Copy>(self, obj: *mut internal_Tagged_c3d49<T, Tagged_HeapObject>) -> bool {
+        if self.IsFailure() {
+            return false;
+        }
+        *obj = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<T>(
+            self.object_,
+            SourceLocation::CurrentIfDebug(),
+        );
+        true
+    }
 
     #[inline]
     pub unsafe fn To_HeapObject(self, obj: *mut Tagged_HeapObject) -> bool {

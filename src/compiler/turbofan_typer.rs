@@ -5,13 +5,21 @@
 // From src/compiler/turbofan-typer.cc, src/compiler/turbofan-typer.h
 
 use crate::builtin_definitions::builtin;
+use crate::copies::lib::__ostream::basic_ostream::ostream;
 use crate::include::v8_fast_api_calls::{CFunctionInfo, c_function_info_int64_representation, c_type_info_type};
-use crate::lib::__ostream::basic_ostream::ostream;
+use crate::lib::__ostream::basic_ostream::{
+    op_shl_StdoutStream___iom_t5_0, op_shl_StdoutStream_f64_0, op_shl_i8_array_ref, op_shl_i8_ptr_ref, op_shl_u32_ref,
+};
+use crate::lib::__tree::{__Cr___tree_node_51565, __Cr_op_ne_T_T_76893, __tree_const_iterator_f790, __tree_node_3004};
+use crate::lib::__vector::vector::vector_WasmFunction;
 use crate::lib::iomanip::__Cr_setprecision_i32_62ece;
+use crate::lib::map::{__Cr_op_ne_T_T_02a41, __map_const_iterator, map_i32_3f10};
+use crate::lib::set::set_u32_less_u32_ZoneAllocator_u32;
 use crate::lib::sstream::ostringstream;
 use crate::lib::string::string;
+use crate::src::base::flags::{Flags, base_op_and_T_T_26ac5, base_op_and_T_T_da37f, base_op_or_T_T_53507};
 use crate::src::base::logging::V8_Fatal;
-use crate::src::codegen::signature::FunctionSig;
+use crate::src::codegen::signature::Signature;
 use crate::src::codegen::tick_counter::TickCounter;
 use crate::src::common::globals::{
     create_arguments_type, kExternalBigInt64Array, kExternalBigUint64Array, kExternalFloat16Array,
@@ -25,22 +33,22 @@ use crate::src::compiler::common_operator::{
 };
 use crate::src::compiler::graph_reducer::{GraphReducer, Reducer, Reduction};
 use crate::src::compiler::heap_refs::{
-    FeedbackCellRef, HeapObjectRef, JSFunctionRef, MapRef, ObjectRef,
-    OptionalSharedFunctionInfoRef_ArrowOperatorHelper, SharedFunctionInfoRef,
+    FeedbackCellRef, HeapObjectRef, JSFunctionRef, MapRef, ObjectRef, OptionalRef_ArrowOperatorHelper,
+    SharedFunctionInfoRef,
 };
 use crate::src::compiler::js_heap_broker::{JSHeapBroker, MakeRef_FeedbackCell};
 use crate::src::compiler::js_operator::{
-    CallRuntimeParametersOf, ContextAccess, ContextAccessOf, CreateArgumentsTypeOf, JSCreateClosureNode,
-    JSWasmCallNode, JSWasmCallParameters, JSWasmCallParametersOf,
+    CallRuntimeParametersOf, ContextAccessOf, CreateArgumentsTypeOf, JSCreateClosureNode, JSWasmCallNode,
+    JSWasmCallParameters, JSWasmCallParametersOf,
 };
 use crate::src::compiler::linkage::Linkage;
-use crate::src::compiler::loop_variable_optimizer::{InductionVariable, LoopVariableOptimizer};
+use crate::src::compiler::loop_variable_optimizer::{InductionVariable, InductionVariable_Bound, LoopVariableOptimizer};
 use crate::src::compiler::node::Node;
 use crate::src::compiler::node_observer::ObserveNodeManager;
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::IrOpcode;
 use crate::src::compiler::operation_typer::OperationTyper;
-use crate::src::compiler::operator::{OpParameter_f64, Operator};
+use crate::src::compiler::operator::{OpEqualTo_f64, OpHash_f64, OpParameter, Operator};
 use crate::src::compiler::simplified_operator::{
     AllocateTypeOf, ElementAccessOf, ExternalArrayTypeOf, FastApiCallParameters, FastApiCallParametersOf,
     FeedbackCellOf, FieldAccessOf,
@@ -48,35 +56,19 @@ use crate::src::compiler::simplified_operator::{
 use crate::src::compiler::turbofan_graph::{GraphDecorator, TFGraph};
 use crate::src::compiler::turbofan_types::{HeapConstantType, Type};
 use crate::src::compiler::type_cache::TypeCache;
-use crate::src::copies::base::flags::{
-    base_Flags_ComparisonOutcomeFlags_u32_40f5b, base_Flags_Flag_u8_f41f5,
-    base_op_and_Flags_ComparisonOutcomeFlags_u32_ref_Comparison_15165, base_op_and_Flags_Flag_u8_ref_Flag_f58b9,
-    op_or_Flags_ComparisonOutcomeFlags_u32_ref,
-};
-use crate::src::copies::lib::__ostream::basic_ostream::{
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_68a7a,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_87c52,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_abc20,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b56d1, op_shl_StdoutStream___iom_t5_0,
-    op_shl_StdoutStream_const_i8_ptr_0, op_shl_StdoutStream_f64_0, op_shl_StdoutStream_u32_0,
-};
-use crate::src::copies::lib::__tree::op_ne___tree_const_iterator_u32_9018_ref;
-use crate::src::copies::lib::__vector::vector::vector_WasmFunction;
-use crate::src::copies::lib::map::{__map_const_iterator_937a, map_i32_3f10, op_ne___map_const_iterator_937a_ref};
-use crate::src::copies::lib::set::set_u32_less_u32_ZoneAllocator_u32;
 use crate::src::flags::flags::FlagValues;
-use crate::src::handles::handles::Handle_Object;
+use crate::src::handles::handles::Handle;
 use crate::src::objects::fixed_array::FixedArray;
 use crate::src::objects::function_kind::IsClassConstructor;
+use crate::src::objects::heap_object::HeapObject;
+use crate::src::objects::objects::Object;
 use crate::src::objects::string::String_;
 use crate::src::runtime::runtime::Runtime;
 use crate::src::utils::ostreams::StdoutStream;
+use crate::src::wasm::value_type::ValueType;
 use crate::src::wasm::wasm_code_manager::NativeModule;
 use crate::src::zone::zone::{Zone, ZoneObject};
-use crate::src::zone::zone_containers::{
-    ZoneMap_i32_InductionVariable_ptr, ZoneSet_u32, ZoneVector_Bound, internal_ZoneVector_Node_ptr_45226,
-};
+use crate::src::zone::zone_containers::{ZoneSet_u32, ZoneVector};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -122,7 +114,7 @@ impl Typer {
     pub unsafe fn ctor(
         this: *mut Self,
         broker: *mut JSHeapBroker,
-        flags: base_Flags_Flag_u8_f41f5,
+        flags: Flags<u8, u8>,
         graph: *mut TFGraph,
         tick_counter: *mut TickCounter,
     ) {
@@ -137,7 +129,8 @@ impl Typer {
         (*this).singleton_true_ = Type::new();
         (*this).singleton_false_ = OperationTyper::singleton_false(&raw const (*this).operation_typer_);
         (*this).singleton_true_ = OperationTyper::singleton_true(&raw const (*this).operation_typer_);
-        (*this).decorator_ = Zone::New_Decorator_Typer_ptr(Self::zone(this), &mut { this });
+        (*this).decorator_ =
+            Zone::internal_New_T_102_41a51::<Typer_Decorator>(Self::zone(this), Typer_Decorator::new(this));
         TFGraph::AddDecorator((*this).graph_, (*this).decorator_ as *mut GraphDecorator);
     }
 
@@ -189,7 +182,7 @@ impl Typer_Visitor {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const Typer_Visitor_VTABLE.0.0.slots as *const rt::Table;
-        ZoneSet_u32::dtor(&raw mut (*this).weakened_nodes_);
+        ZoneSet_u32::internal_dtor_76297(&raw mut (*this).weakened_nodes_);
         Reducer::dtor(this as *mut Reducer);
     }
 
@@ -1623,9 +1616,11 @@ impl Typer_Visitor {
 
     #[inline]
     pub unsafe fn IsWeakened(this: *mut Self, node_id: u32) -> bool {
-        op_ne___tree_const_iterator_u32_9018_ref(
-            set_u32_less_u32_ZoneAllocator_u32::find(&raw mut (*this).weakened_nodes_.base, &raw const node_id),
-            set_u32_less_u32_ZoneAllocator_u32::end(&raw mut (*this).weakened_nodes_.base),
+        __Cr_op_ne_T_T_76893::<u32, __Cr___tree_node_51565<u32, u32>>(
+            set_u32_less_u32_ZoneAllocator_u32::find_u32_ref(&raw mut (*this).weakened_nodes_.base, &raw const node_id),
+            set_u32_less_u32_ZoneAllocator_u32::__Cr_end_fab3b::<__Cr___tree_node_51565<u32, u32>>(
+                &raw mut (*this).weakened_nodes_.base,
+            ),
         )
     }
 }
@@ -3405,7 +3400,7 @@ impl Typer_Visitor {
                     rt::temp!(t_1, string);
                     V8_Fatal(
                         c"UpdateType error for node %s".as_ptr(),
-                        rt::va!(string::c_str({
+                        rt::va!(string::__Cr_c_str_const_e0295({
                             ostringstream::str__const(t_1.p(), ostream);
                             t_1.live()
                         })),
@@ -3430,14 +3425,14 @@ impl Typer {
     pub unsafe fn Run(this: *mut Self) {
         Self::Run_ZoneVector_Node_ptr_ref(
             this,
-            &internal_ZoneVector_Node_ptr_45226::new(Self::zone(this)),
+            &ZoneVector::<*mut Node>::new(Self::zone(this)),
             std::ptr::null_mut::<LoopVariableOptimizer>(),
         );
     }
 
     pub unsafe fn Run_ZoneVector_Node_ptr_ref(
         this: *mut Self,
-        roots: *const internal_ZoneVector_Node_ptr_45226,
+        roots: *const ZoneVector<*mut Node>,
         induction_vars: *mut LoopVariableOptimizer,
     ) {
         if !induction_vars.is_null() {
@@ -3458,21 +3453,18 @@ impl Typer {
         );
         let _graph_reducer = rt::guard(graph_reducer);
         GraphReducer::AddReducer(graph_reducer, visitor as *mut Reducer);
-        for root in rt::values(
-            internal_ZoneVector_Node_ptr_45226::begin_const(roots),
-            internal_ZoneVector_Node_ptr_45226::end_const(roots),
-        ) {
+        for root in rt::values(ZoneVector::<*mut Node>::begin_const(roots), ZoneVector::<*mut Node>::end_const(roots)) {
             GraphReducer::ReduceNode(graph_reducer, root);
         }
         GraphReducer::ReduceGraph(graph_reducer);
         if !induction_vars.is_null() {
             // Validate the types computed by TypeInductionVariablePhi.
-            let range_2: *const ZoneMap_i32_InductionVariable_ptr =
-                LoopVariableOptimizer::induction_variables(induction_vars);
+            let range_2 = LoopVariableOptimizer::induction_variables(induction_vars);
             let mut begin_2 = map_i32_3f10::begin_const(range_2 as *const map_i32_3f10);
             let end_2 = map_i32_3f10::end_const(range_2 as *const map_i32_3f10);
-            while op_ne___map_const_iterator_937a_ref(begin_2, end_2) {
-                let entry = *__map_const_iterator_937a::op_deref(&raw const begin_2);
+            while __Cr_op_ne_T_T_02a41::<i32, *mut InductionVariable, __tree_node_3004>(begin_2, end_2) {
+                let entry =
+                    *__map_const_iterator::<__tree_const_iterator_f790>::__Cr_op_deref_const_ff0ab(&raw const begin_2);
                 let induction_var = entry.second;
                 if Node::opcode(InductionVariable::phi(induction_var)) == IrOpcode::kInductionVariablePhi {
                     rt::check!(
@@ -3481,7 +3473,7 @@ impl Typer {
                         c"visitor.InductionVariablePhiTypeIsPrefixedPoint(induction_var)"
                     );
                 }
-                __map_const_iterator_937a::op_inc(&raw mut begin_2);
+                __map_const_iterator::<__tree_const_iterator_f790>::op_inc(&raw mut begin_2);
             }
             LoopVariableOptimizer::ChangeToPhisAndInsertGuards(induction_vars);
         }
@@ -3576,44 +3568,28 @@ impl Typer_Visitor {
         Type::Numeric()
     }
 
-    pub unsafe fn Invert(
-        outcome: base_Flags_ComparisonOutcomeFlags_u32_40f5b,
-        t: *mut Typer,
-    ) -> base_Flags_ComparisonOutcomeFlags_u32_40f5b {
-        let mut result = base_Flags_ComparisonOutcomeFlags_u32_40f5b::new_u32(0);
-        if base_op_and_Flags_ComparisonOutcomeFlags_u32_ref_Comparison_15165(outcome, Self::kComparisonUndefined)
-            .to_u32()
-            != 0
-        {
-            base_Flags_ComparisonOutcomeFlags_u32_40f5b::op_or_assign(&raw mut result, Self::kComparisonUndefined);
+    pub unsafe fn Invert(outcome: Flags<u32, u32>, t: *mut Typer) -> Flags<u32, u32> {
+        let mut result = Flags::<u32, u32>::base_new_T_8f479(0);
+        if base_op_and_T_T_26ac5(outcome, Self::kComparisonUndefined).to_u32() != 0 {
+            Flags::<u32, u32>::base_op_or_assign_T_1775b(&raw mut result, Self::kComparisonUndefined);
         }
-        if base_op_and_Flags_ComparisonOutcomeFlags_u32_ref_Comparison_15165(outcome, Self::kComparisonTrue).to_u32()
-            != 0
-        {
-            base_Flags_ComparisonOutcomeFlags_u32_40f5b::op_or_assign(&raw mut result, Self::kComparisonFalse);
+        if base_op_and_T_T_26ac5(outcome, Self::kComparisonTrue).to_u32() != 0 {
+            Flags::<u32, u32>::base_op_or_assign_T_1775b(&raw mut result, Self::kComparisonFalse);
         }
-        if base_op_and_Flags_ComparisonOutcomeFlags_u32_ref_Comparison_15165(outcome, Self::kComparisonFalse).to_u32()
-            != 0
-        {
-            base_Flags_ComparisonOutcomeFlags_u32_40f5b::op_or_assign(&raw mut result, Self::kComparisonTrue);
+        if base_op_and_T_T_26ac5(outcome, Self::kComparisonFalse).to_u32() != 0 {
+            Flags::<u32, u32>::base_op_or_assign_T_1775b(&raw mut result, Self::kComparisonTrue);
         }
         result
     }
 
-    pub unsafe fn FalsifyUndefined(outcome: base_Flags_ComparisonOutcomeFlags_u32_40f5b, t: *mut Typer) -> Type {
+    pub unsafe fn FalsifyUndefined(outcome: Flags<u32, u32>, t: *mut Typer) -> Type {
         if outcome.to_u32() == 0 {
             return Type::None_();
         }
-        if base_op_and_Flags_ComparisonOutcomeFlags_u32_ref_Comparison_15165(outcome, Self::kComparisonFalse).to_u32()
-            != 0
-            || base_op_and_Flags_ComparisonOutcomeFlags_u32_ref_Comparison_15165(outcome, Self::kComparisonUndefined)
-                .to_u32()
-                != 0
+        if base_op_and_T_T_26ac5(outcome, Self::kComparisonFalse).to_u32() != 0
+            || base_op_and_T_T_26ac5(outcome, Self::kComparisonUndefined).to_u32() != 0
         {
-            return if base_op_and_Flags_ComparisonOutcomeFlags_u32_ref_Comparison_15165(outcome, Self::kComparisonTrue)
-                .to_u32()
-                != 0
-            {
+            return if base_op_and_T_T_26ac5(outcome, Self::kComparisonTrue).to_u32() != 0 {
                 Type::Boolean()
             } else {
                 (*t).singleton_false_
@@ -4061,8 +4037,7 @@ impl Typer_Visitor {
         if index == Linkage::kJSCallClosureParamIndex {
             return Type::Function();
         } else if index == 0 {
-            if base_op_and_Flags_Flag_u8_ref_Flag_f58b9(Typer::flags((*this).typer_), Typer::kThisIsReceiver).to_u8()
-                != 0
+            if base_op_and_T_T_da37f(Typer::flags((*this).typer_), Typer::kThisIsReceiver).base_to_u8_const_a53a3() != 0
             {
                 return Type::Receiver();
             } else {
@@ -4070,8 +4045,7 @@ impl Typer_Visitor {
                 return Type::Union(Type::Hole(), Type::NonInternal(), Typer::zone((*this).typer_));
             }
         } else if index == start.NewTargetParameterIndex() {
-            if base_op_and_Flags_Flag_u8_ref_Flag_f58b9(Typer::flags((*this).typer_), Typer::kNewTargetIsReceiver)
-                .to_u8()
+            if base_op_and_T_T_da37f(Typer::flags((*this).typer_), Typer::kNewTargetIsReceiver).base_to_u8_const_a53a3()
                 != 0
             {
                 return Type::Receiver();
@@ -4132,13 +4106,13 @@ impl Typer_Visitor {
 
     #[inline]
     pub unsafe fn TypeNumberConstant(this: *mut Self, node: *mut Node) -> Type {
-        let number = *OpParameter_f64(Node::op(node));
+        let number = *OpParameter::<f64, OpEqualTo_f64, OpHash_f64>(Node::op(node));
         Type::Constant(number, Self::zone(this))
     }
 
     #[inline]
     pub unsafe fn TypeHeapConstant(this: *mut Self, node: *mut Node) -> Type {
-        Self::TypeConstant(this, Handle_Object::new_HeapObject(HeapConstantOf(Node::op(node))))
+        Self::TypeConstant(this, Handle::<Object>::new_T_172::<HeapObject>(HeapConstantOf(Node::op(node))))
     }
 
     #[inline]
@@ -4148,7 +4122,7 @@ impl Typer_Visitor {
 
     #[inline]
     pub unsafe fn TypeTrustedHeapConstant(this: *mut Self, node: *mut Node) -> Type {
-        Self::TypeConstant(this, Handle_Object::new_HeapObject(HeapConstantOf(Node::op(node))))
+        Self::TypeConstant(this, Handle::<Object>::new_T_172::<HeapObject>(HeapConstantOf(Node::op(node))))
     }
 
     #[inline]
@@ -4210,11 +4184,12 @@ impl Typer_Visitor {
             }
             return type_;
         }
-        let res = map_i32_3f10::find_const(
+        let res = map_i32_3f10::__Cr_find_i32_ref_const_f506b(
             LoopVariableOptimizer::induction_variables((*this).induction_vars_) as *const map_i32_3f10,
             &(Node::id(node) as i32),
         );
-        let induction_var = (*__map_const_iterator_937a::op_arrow(&raw const res)).second;
+        let induction_var =
+            (*__map_const_iterator::<__tree_const_iterator_f790>::__Cr_op_arrow_const_d574b(&raw const res)).second;
         let arithmetic_type = InductionVariable::Type(induction_var);
         let mut min: f64 = -f64::INFINITY;
         let mut max: f64 = f64::INFINITY;
@@ -4230,8 +4205,11 @@ impl Typer_Visitor {
         if increment_min >= 0.0 {
             // Increasing sequence.
             min = Type::Min(&raw const initial_type);
-            let range_1: *const ZoneVector_Bound = InductionVariable::upper_bounds(induction_var);
-            for bound in rt::values(ZoneVector_Bound::begin(range_1), ZoneVector_Bound::end(range_1)) {
+            let range_1 = InductionVariable::upper_bounds(induction_var);
+            for bound in rt::values(
+                ZoneVector::<InductionVariable_Bound>::begin_const(range_1),
+                ZoneVector::<InductionVariable_Bound>::end_const(range_1),
+            ) {
                 let bound_type = Self::TypeOrNone(this, bound.bound);
                 // If the type is not an integer, just skip the bound.
                 if !Type::Is(&raw const bound_type, (*(*(*this).typer_).cache_).kInteger) {
@@ -4253,8 +4231,11 @@ impl Typer_Visitor {
         } else if increment_max <= 0.0 {
             // Decreasing sequence.
             max = Type::Max(&raw const initial_type);
-            let range_2: *const ZoneVector_Bound = InductionVariable::lower_bounds(induction_var);
-            for bound in rt::values(ZoneVector_Bound::begin(range_2), ZoneVector_Bound::end(range_2)) {
+            let range_2 = InductionVariable::lower_bounds(induction_var);
+            for bound in rt::values(
+                ZoneVector::<InductionVariable_Bound>::begin_const(range_2),
+                ZoneVector::<InductionVariable_Bound>::end_const(range_2),
+            ) {
                 let bound_type = Self::TypeOrNone(this, bound.bound);
                 // If the type is not an integer, just skip the bound.
                 if !Type::Is(&raw const bound_type, (*(*(*this).typer_).cache_).kInteger) {
@@ -4284,7 +4265,47 @@ impl Typer_Visitor {
             {
                 rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
-                __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_f64_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_90ec3(op_shl_StdoutStream_f64_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b56d1(op_shl_StdoutStream_u32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_68a7a(op_shl_StdoutStream_const_i8_ptr_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_abc20(op_shl_StdoutStream_u32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_87c52(op_shl_StdoutStream___iom_t5_0(t_1.live(), __Cr_setprecision_i32_62ece(10)), c"Loop (".as_ptr() as *const [i8; 7]), Node::id(NodeProperties::GetControlInput(node, 0))), c") variable bounds in ".as_ptr() as *const [i8; 22]), if arithmetic_type == InductionVariable::kAddition { c"addition".as_ptr() } else { c"subtraction".as_ptr() }), c" for phi ".as_ptr() as *const [i8; 10]), Node::id(node)), c": (".as_ptr() as *const [i8; 4]), min), c", ".as_ptr() as *const [i8; 3]), max), c")\n".as_ptr() as *const [i8; 3]);
+                op_shl_i8_array_ref::<StdoutStream, 3>(
+                    op_shl_StdoutStream_f64_0(
+                        op_shl_i8_array_ref::<StdoutStream, 3>(
+                            op_shl_StdoutStream_f64_0(
+                                op_shl_i8_array_ref::<StdoutStream, 4>(
+                                    op_shl_u32_ref::<StdoutStream>(
+                                        op_shl_i8_array_ref::<StdoutStream, 10>(
+                                            op_shl_i8_ptr_ref::<StdoutStream>(
+                                                op_shl_i8_array_ref::<StdoutStream, 22>(
+                                                    op_shl_u32_ref::<StdoutStream>(
+                                                        op_shl_i8_array_ref::<StdoutStream, 7>(
+                                                            op_shl_StdoutStream___iom_t5_0(
+                                                                t_1.live(),
+                                                                __Cr_setprecision_i32_62ece(10),
+                                                            ),
+                                                            c"Loop (".as_ptr() as *const [i8; 7],
+                                                        ),
+                                                        Node::id(NodeProperties::GetControlInput(node, 0)),
+                                                    ),
+                                                    c") variable bounds in ".as_ptr() as *const [i8; 22],
+                                                ),
+                                                if arithmetic_type == InductionVariable::kAddition {
+                                                    c"addition".as_ptr()
+                                                } else {
+                                                    c"subtraction".as_ptr()
+                                                },
+                                            ),
+                                            c" for phi ".as_ptr() as *const [i8; 10],
+                                        ),
+                                        Node::id(node),
+                                    ),
+                                    c": (".as_ptr() as *const [i8; 4],
+                                ),
+                                min,
+                            ),
+                            c", ".as_ptr() as *const [i8; 3],
+                        ),
+                        max,
+                    ),
+                    c")\n".as_ptr() as *const [i8; 3],
+                );
             }
         }
         Type::Range_f64(min, max, Typer::zone((*this).typer_))
@@ -4301,8 +4322,11 @@ impl Typer_Visitor {
         let arith_type = Self::Operand(this, node, 1);
         let increment_type = Self::Operand(this, node, 2);
         // Intersect {type} with useful bounds.
-        let range_1: *const ZoneVector_Bound = InductionVariable::upper_bounds(induction_var);
-        for bound in rt::values(ZoneVector_Bound::begin(range_1), ZoneVector_Bound::end(range_1)) {
+        let range_1 = InductionVariable::upper_bounds(induction_var);
+        for bound in rt::values(
+            ZoneVector::<InductionVariable_Bound>::begin_const(range_1),
+            ZoneVector::<InductionVariable_Bound>::end_const(range_1),
+        ) {
             let mut bound_type = Self::TypeOrNone(this, bound.bound);
             if !Type::Is(&raw const bound_type, (*(*(*this).typer_).cache_).kInteger) {
                 continue;
@@ -4316,8 +4340,11 @@ impl Typer_Visitor {
             }
             type_ = Type::Intersect(type_, bound_type, Typer::zone((*this).typer_));
         }
-        let range_2: *const ZoneVector_Bound = InductionVariable::lower_bounds(induction_var);
-        for bound in rt::values(ZoneVector_Bound::begin(range_2), ZoneVector_Bound::end(range_2)) {
+        let range_2 = InductionVariable::lower_bounds(induction_var);
+        for bound in rt::values(
+            ZoneVector::<InductionVariable_Bound>::begin_const(range_2),
+            ZoneVector::<InductionVariable_Bound>::end_const(range_2),
+        ) {
             let mut bound_type = Self::TypeOrNone(this, bound.bound);
             if !Type::Is(&raw const bound_type, (*(*(*this).typer_).cache_).kInteger) {
                 continue;
@@ -4467,7 +4494,7 @@ impl Typer_Visitor {
 
     #[inline]
     pub unsafe fn TypeFastApiCall(this: *mut Self, node: *mut Node) -> Type {
-        let op_params: *const FastApiCallParameters = FastApiCallParametersOf(Node::op(node));
+        let op_params = FastApiCallParametersOf(Node::op(node));
         let c_signature = FastApiCallParameters::c_function(op_params).signature;
         let return_type = *CFunctionInfo::ReturnInfo(c_signature);
         match return_type.GetType() {
@@ -4511,16 +4538,16 @@ impl Typer_Visitor {
 
     #[inline]
     pub unsafe fn TypeJSWasmCall(this: *mut Self, node: *mut Node) -> Type {
-        let op_params: *const JSWasmCallParameters = JSWasmCallParametersOf(Node::op(node));
+        let op_params = JSWasmCallParametersOf(Node::op(node));
         let module = NativeModule::module(JSWasmCallParameters::native_module(op_params));
         let func = vector_WasmFunction::op_index_const(
             &raw const (*module).functions,
             JSWasmCallParameters::function_index(op_params) as usize,
         );
-        if FunctionSig::return_count((*func).sig) == 0 {
+        if Signature::<ValueType>::return_count((*func).sig) == 0 {
             return Type::Any();
         }
-        let return_type = FunctionSig::GetReturn((*func).sig, 0);
+        let return_type = Signature::<ValueType>::GetReturn((*func).sig, 0);
         JSWasmCallNode::TypeForWasmReturnKind(return_type.base.kind())
     }
 
@@ -4609,17 +4636,13 @@ impl Typer_Visitor {
     // (<, <=, >=, >) with the help of a single abstract one.  It behaves like <
     // but returns undefined when the inputs cannot be compared.
     // We implement the typing analogously.
-    pub unsafe fn JSCompareTyper(
-        mut lhs: Type,
-        mut rhs: Type,
-        t: *mut Typer,
-    ) -> base_Flags_ComparisonOutcomeFlags_u32_40f5b {
+    pub unsafe fn JSCompareTyper(mut lhs: Type, mut rhs: Type, t: *mut Typer) -> Flags<u32, u32> {
         lhs = Self::ToPrimitive(lhs, t);
         rhs = Self::ToPrimitive(rhs, t);
         if Type::Maybe(&raw const lhs, Type::String_()) && Type::Maybe(&raw const rhs, Type::String_()) {
-            return op_or_Flags_ComparisonOutcomeFlags_u32_ref(
-                base_Flags_ComparisonOutcomeFlags_u32_40f5b::new_ComparisonOutcomeFlags(Self::kComparisonTrue),
-                base_Flags_ComparisonOutcomeFlags_u32_40f5b::new_ComparisonOutcomeFlags(Self::kComparisonFalse),
+            return base_op_or_T_T_53507(
+                Flags::<u32, u32>::base_new_T_a7beb(Self::kComparisonTrue),
+                Flags::<u32, u32>::base_new_T_a7beb(Self::kComparisonFalse),
             );
         }
         lhs = Self::ToNumeric(lhs, t);
@@ -4627,47 +4650,42 @@ impl Typer_Visitor {
         if Type::Is(&raw const lhs, Type::Number()) && Type::Is(&raw const rhs, Type::Number()) {
             return Self::NumberCompareTyper(lhs, rhs, t);
         }
-        op_or_Flags_ComparisonOutcomeFlags_u32_ref(
-            op_or_Flags_ComparisonOutcomeFlags_u32_ref(
-                base_Flags_ComparisonOutcomeFlags_u32_40f5b::new_ComparisonOutcomeFlags(Self::kComparisonTrue),
-                base_Flags_ComparisonOutcomeFlags_u32_40f5b::new_ComparisonOutcomeFlags(Self::kComparisonFalse),
+        base_op_or_T_T_53507(
+            base_op_or_T_T_53507(
+                Flags::<u32, u32>::base_new_T_a7beb(Self::kComparisonTrue),
+                Flags::<u32, u32>::base_new_T_a7beb(Self::kComparisonFalse),
             ),
-            base_Flags_ComparisonOutcomeFlags_u32_40f5b::new_ComparisonOutcomeFlags(Self::kComparisonUndefined),
+            Flags::<u32, u32>::base_new_T_a7beb(Self::kComparisonUndefined),
         )
     }
 
-    pub unsafe fn NumberCompareTyper(
-        lhs: Type,
-        rhs: Type,
-        t: *mut Typer,
-    ) -> base_Flags_ComparisonOutcomeFlags_u32_40f5b {
+    pub unsafe fn NumberCompareTyper(lhs: Type, rhs: Type, t: *mut Typer) -> Flags<u32, u32> {
         if lhs.IsNone() || rhs.IsNone() {
-            return base_Flags_ComparisonOutcomeFlags_u32_40f5b::new();
+            return Flags::<u32, u32>::base_new_fa6b1();
         }
         // Shortcut for NaNs.
         if Type::Is(&raw const lhs, Type::NaN()) || Type::Is(&raw const rhs, Type::NaN()) {
-            return base_Flags_ComparisonOutcomeFlags_u32_40f5b::new_ComparisonOutcomeFlags(Self::kComparisonUndefined);
+            return Flags::<u32, u32>::base_new_T_a7beb(Self::kComparisonUndefined);
         }
-        let mut result: base_Flags_ComparisonOutcomeFlags_u32_40f5b =
-            if lhs.IsHeapConstant() && Type::Is(&raw const rhs, lhs) {
-                // Types are equal and are inhabited only by a single semantic value.
-                base_Flags_ComparisonOutcomeFlags_u32_40f5b::new_ComparisonOutcomeFlags(Self::kComparisonFalse)
-            } else if Type::Min(&raw const lhs) >= Type::Max(&raw const rhs) {
-                base_Flags_ComparisonOutcomeFlags_u32_40f5b::new_ComparisonOutcomeFlags(Self::kComparisonFalse)
-            } else if Type::Max(&raw const lhs) < Type::Min(&raw const rhs) {
-                base_Flags_ComparisonOutcomeFlags_u32_40f5b::new_ComparisonOutcomeFlags(Self::kComparisonTrue)
-            } else {
-                return op_or_Flags_ComparisonOutcomeFlags_u32_ref(
-                    op_or_Flags_ComparisonOutcomeFlags_u32_ref(
-                        base_Flags_ComparisonOutcomeFlags_u32_40f5b::new_ComparisonOutcomeFlags(Self::kComparisonTrue),
-                        base_Flags_ComparisonOutcomeFlags_u32_40f5b::new_ComparisonOutcomeFlags(Self::kComparisonFalse),
-                    ),
-                    base_Flags_ComparisonOutcomeFlags_u32_40f5b::new_ComparisonOutcomeFlags(Self::kComparisonUndefined),
-                );
-            };
+        let mut result: Flags<u32, u32> = if lhs.IsHeapConstant() && Type::Is(&raw const rhs, lhs) {
+            // Types are equal and are inhabited only by a single semantic value.
+            Flags::<u32, u32>::base_new_T_a7beb(Self::kComparisonFalse)
+        } else if Type::Min(&raw const lhs) >= Type::Max(&raw const rhs) {
+            Flags::<u32, u32>::base_new_T_a7beb(Self::kComparisonFalse)
+        } else if Type::Max(&raw const lhs) < Type::Min(&raw const rhs) {
+            Flags::<u32, u32>::base_new_T_a7beb(Self::kComparisonTrue)
+        } else {
+            return base_op_or_T_T_53507(
+                base_op_or_T_T_53507(
+                    Flags::<u32, u32>::base_new_T_a7beb(Self::kComparisonTrue),
+                    Flags::<u32, u32>::base_new_T_a7beb(Self::kComparisonFalse),
+                ),
+                Flags::<u32, u32>::base_new_T_a7beb(Self::kComparisonUndefined),
+            );
+        };
         // Add the undefined if we could see NaN.
         if Type::Maybe(&raw const lhs, Type::NaN()) || Type::Maybe(&raw const rhs, Type::NaN()) {
-            base_Flags_ComparisonOutcomeFlags_u32_40f5b::op_or_assign(&raw mut result, Self::kComparisonUndefined);
+            Flags::<u32, u32>::base_op_or_assign_T_1775b(&raw mut result, Self::kComparisonUndefined);
         }
         result
     }
@@ -4855,7 +4873,7 @@ impl Typer_Visitor {
 
     #[inline]
     pub unsafe fn TypeJSCreateClosure(this: *mut Self, node: *mut Node) -> Type {
-        let shared: SharedFunctionInfoRef = JSCreateClosureNode::new(node).shared_info();
+        let shared = JSCreateClosureNode::new(node).shared_info();
         if IsClassConstructor(SharedFunctionInfoRef::kind(&raw const shared)) {
             Type::ClassConstructor()
         } else {
@@ -5101,7 +5119,7 @@ impl Typer_Visitor {
 
     #[inline]
     pub unsafe fn TypeJSLoadContextNoCell(this: *mut Self, node: *mut Node) -> Type {
-        let access: *const ContextAccess = ContextAccessOf(Node::op(node));
+        let access = ContextAccessOf(Node::op(node));
         match (*access).index() {
             1 /* PREVIOUS_INDEX */ | 0 /* SCOPE_INFO_INDEX */ => Type::OtherInternal(),
             _ => Type::Any(),
@@ -5110,7 +5128,7 @@ impl Typer_Visitor {
 
     #[inline]
     pub unsafe fn TypeJSLoadContext(this: *mut Self, node: *mut Node) -> Type {
-        let access: *const ContextAccess = ContextAccessOf(Node::op(node));
+        let access = ContextAccessOf(Node::op(node));
         match (*access).index() {
             1 /* PREVIOUS_INDEX */ | 0 /* SCOPE_INFO_INDEX */ => Type::OtherInternal(),
             _ => Type::Any(),
@@ -5845,9 +5863,11 @@ impl Typer_Visitor {
         if !shared.has_value() {
             return Type::Function();
         }
-        if IsClassConstructor(SharedFunctionInfoRef::kind(OptionalSharedFunctionInfoRef_ArrowOperatorHelper::op_arrow(
-            &mut shared.op_arrow(),
-        ))) {
+        if IsClassConstructor(SharedFunctionInfoRef::kind(
+            OptionalRef_ArrowOperatorHelper::<SharedFunctionInfoRef>::op_arrow(
+                &mut shared.compiler_op_arrow_const_f554e(),
+            ),
+        )) {
             Type::ClassConstructor()
         } else {
             Type::CallableFunction()
@@ -6169,7 +6189,7 @@ impl Typer_Visitor {
         Self::TypeOrNone(this, Node::InputAt(node, 0))
     }
 
-    pub unsafe fn TypeConstant(this: *mut Self, value: Handle_Object) -> Type {
+    pub unsafe fn TypeConstant(this: *mut Self, value: Handle<Object>) -> Type {
         Type::Constant_JSHeapBroker_ptr_Handle_Object_Zone_ptr(Typer::broker((*this).typer_), value, Self::zone(this))
     }
 
@@ -6180,7 +6200,7 @@ impl Typer_Visitor {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Typer {
-    pub flags_: base_Flags_Flag_u8_f41f5,
+    pub flags_: Flags<u8, u8>,
     pub graph_: *mut TFGraph,
     pub decorator_: *mut Typer_Decorator,
     pub cache_: *const TypeCache,
@@ -6203,7 +6223,7 @@ impl Typer {
     pub const kNewTargetIsReceiver: Typer_Flag = 1 << 1;
 
     #[inline]
-    pub unsafe fn flags(this: *const Self) -> base_Flags_Flag_u8_f41f5 { (*this).flags_ }
+    pub unsafe fn flags(this: *const Self) -> Flags<u8, u8> { (*this).flags_ }
 
     #[inline]
     pub unsafe fn graph(this: *const Self) -> *mut TFGraph { (*this).graph_ }

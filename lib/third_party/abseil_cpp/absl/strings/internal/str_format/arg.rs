@@ -19,16 +19,10 @@ use crate::imports::{
     FormatConvertImpl_string_ref, FormatConvertImpl_u16, FormatConvertImpl_u32, FormatConvertImpl_u8,
     FormatConvertImpl_usize,
 };
-use crate::lib::__type_traits::integral_constant::{false_type, true_type};
-use crate::lib::__type_traits::is_enum::{
-    is_enum_const_i8_ptr, is_enum_f32, is_enum_f64, is_enum_i32, is_enum_string, is_enum_u16, is_enum_u32, is_enum_u8,
-    is_enum_usize,
-};
-use crate::lib::__type_traits::is_integral::{
-    is_integral_const_i8_ptr, is_integral_f32, is_integral_f64, is_integral_i32, is_integral_string, is_integral_u16,
-    is_integral_u32, is_integral_u8, is_integral_usize,
-};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__type_traits::integral_constant::integral_constant;
 use crate::lib::string::string;
+use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::strings::internal::str_format::extension::{
     Contains, FormatConversionCharInternal, FormatConversionSpecImpl, FormatSinkImpl,
 };
@@ -36,25 +30,7 @@ use crate::lib::third_party::abseil_cpp::absl::strings::str_format::FormatConver
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StringPtrConvertResult {
-    pub value: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StringConvertResult {
-    pub value: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FloatingConvertResult {
-    pub value: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntegralConvertResult {
+pub struct ArgConvertResult<const C: usize> {
     pub value: bool,
 }
 
@@ -66,60 +42,19 @@ pub struct VoidPtr {
 }
 
 #[inline]
-pub unsafe fn ExtractCharSet_262148(p1: StringPtrConvertResult) -> FormatConversionCharSet { 262148 }
+pub unsafe fn ExtractCharSet<const C: usize>(p1: ArgConvertResult<C>) -> FormatConversionCharSet { C }
 
 #[inline]
-pub unsafe fn ExtractCharSet_524292(p1: StringConvertResult) -> FormatConversionCharSet { 524292 }
+pub unsafe fn ExtractCharSet_654848(p1: ArgConvertResult<0x9fe00>) -> FormatConversionCharSet { 0x9fe00 }
 
 #[inline]
-pub unsafe fn ExtractCharSet_654848(p1: FloatingConvertResult) -> FormatConversionCharSet { 0x9fe00 }
-
-#[inline]
-pub unsafe fn ExtractCharSet_655355(p1: IntegralConvertResult) -> FormatConversionCharSet { 655355 }
-
-#[inline]
-pub unsafe fn ArgumentToConv_const_i8_ptr() -> FormatConversionCharSet {
-    ExtractCharSet_262148(StringPtrConvertResult { value: false })
+pub unsafe fn str_format_internal_ArgumentToConv_418_daf2d<const N: usize>() -> FormatConversionCharSet {
+    ExtractCharSet::<N>(ArgConvertResult::<N> { value: false })
 }
 
 #[inline]
-pub unsafe fn ArgumentToConv_f64() -> FormatConversionCharSet {
-    ExtractCharSet_654848(FloatingConvertResult { value: false })
-}
-
-#[inline]
-pub unsafe fn ArgumentToConv_f32() -> FormatConversionCharSet {
-    ExtractCharSet_654848(FloatingConvertResult { value: false })
-}
-
-#[inline]
-pub unsafe fn ArgumentToConv_i32() -> FormatConversionCharSet {
-    ExtractCharSet_655355(IntegralConvertResult { value: false })
-}
-
-#[inline]
-pub unsafe fn ArgumentToConv_string() -> FormatConversionCharSet {
-    ExtractCharSet_524292(StringConvertResult { value: false })
-}
-
-#[inline]
-pub unsafe fn ArgumentToConv_u8() -> FormatConversionCharSet {
-    ExtractCharSet_655355(IntegralConvertResult { value: false })
-}
-
-#[inline]
-pub unsafe fn ArgumentToConv_u32() -> FormatConversionCharSet {
-    ExtractCharSet_655355(IntegralConvertResult { value: false })
-}
-
-#[inline]
-pub unsafe fn ArgumentToConv_usize() -> FormatConversionCharSet {
-    ExtractCharSet_655355(IntegralConvertResult { value: false })
-}
-
-#[inline]
-pub unsafe fn ArgumentToConv_u16() -> FormatConversionCharSet {
-    ExtractCharSet_655355(IntegralConvertResult { value: false })
+pub unsafe fn str_format_internal_ArgumentToConv_418_dff85() -> FormatConversionCharSet {
+    ExtractCharSet_654848(ArgConvertResult::<0x9fe00> { value: false })
 }
 
 // A type-erased handle to a format argument.
@@ -146,10 +81,50 @@ impl FormatArgImpl_Data {
 
 impl FormatArgImpl {
     #[inline]
-    pub unsafe fn str_format_internal_new_i8_array_i8_array_ref_490_15d89(value: *const [i8; 5]) -> Self {
+    pub unsafe fn new_i8_array_ref<const N: usize>(value: *const [i8; N]) -> Self {
         let mut this = Self { data_: rt::room!(FormatArgImpl_Data), dispatcher_: None };
         Self::Init_const_i8_ptr(&raw mut this, &(value as *const i8));
         this
+    }
+
+    #[inline]
+    pub unsafe fn new(value: u32) -> Self {
+        let mut this = Self { data_: rt::room!(FormatArgImpl_Data), dispatcher_: None };
+        Self::Init_u32(&raw mut this, &{ value });
+        this
+    }
+
+    #[inline]
+    pub unsafe fn ToIntVal(val: i8) -> i32 {
+        if val as isize > i32::MAX as isize {
+            return i32::MAX;
+        } else if (val as isize) < i32::MIN as isize {
+            return i32::MIN;
+        }
+        val as i32
+    }
+
+    #[inline]
+    pub unsafe fn ToInt(
+        arg: FormatArgImpl_Data,
+        out: *mut i32,
+        p3: integral_constant<bool>,
+        p4: integral_constant<bool>,
+    ) -> bool {
+        *out = Self::ToIntVal(
+            str_format_internal_FormatArgImpl_Manager_5d52b::<i8>::str_format_internal_Value_Data_736ab(arg),
+        );
+        true
+    }
+
+    #[inline]
+    pub unsafe fn ToInt_false_type(
+        p1: FormatArgImpl_Data,
+        p2: *mut i32,
+        p3: integral_constant<bool>,
+        p4: integral_constant<bool>,
+    ) -> bool {
+        false
     }
 
     #[inline]
@@ -218,202 +193,51 @@ impl FormatArgImpl {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FormatArgImpl_Manager_string_0 {
+pub struct str_format_internal_FormatArgImpl_Manager_e4055<T> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<T>,
 }
 
-impl FormatArgImpl_Manager_string_0 {
+pub type FormatArgImpl_Manager_string_view_0 =
+    str_format_internal_FormatArgImpl_Manager_e4055<basic_string_view<i8, char_traits_i8>>;
+
+impl<T: Copy> str_format_internal_FormatArgImpl_Manager_e4055<T> {
     #[inline]
-    pub unsafe fn SetValue(value: *const string) -> FormatArgImpl_Data {
+    pub unsafe fn SetValue(value: *const T) -> FormatArgImpl_Data {
         let mut data = rt::room!(FormatArgImpl_Data);
         data.ptr = value as *const rt::c_void;
         data
     }
 
     #[inline]
-    pub unsafe fn Value(arg: FormatArgImpl_Data) -> *const string { arg.ptr as *const string }
+    pub unsafe fn Value(arg: FormatArgImpl_Data) -> *const T { arg.ptr as *const T }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FormatArgImpl_Manager_const_i8_ptr_2 {
+pub struct str_format_internal_FormatArgImpl_Manager_5d52b<T> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<T>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FormatArgImpl_Manager_f64_2 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FormatArgImpl_Manager_f32_2 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FormatArgImpl_Manager_i32_2 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FormatArgImpl_Manager_u8_2 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FormatArgImpl_Manager_u32_2 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FormatArgImpl_Manager_usize_2 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FormatArgImpl_Manager_u16_2 {
-    pub _empty: u8,
-}
-
-impl FormatArgImpl_Manager_const_i8_ptr_2 {
+impl<T: Copy> str_format_internal_FormatArgImpl_Manager_5d52b<T> {
     #[inline]
-    pub unsafe fn SetValue(value: *const *const i8) -> FormatArgImpl_Data {
+    pub unsafe fn str_format_internal_SetValue_T_ff425(value: *const T) -> FormatArgImpl_Data {
         let mut data = rt::room!(FormatArgImpl_Data);
-        (data.buf() as *mut *const i8).write_unaligned(*value);
+        rt::memcpy_inline(data.buf() as *mut rt::c_void, value as *const rt::c_void, size_of::<T>());
         data
     }
-}
 
-impl FormatArgImpl_Manager_f64_2 {
     #[inline]
-    pub unsafe fn SetValue(value: *const f64) -> FormatArgImpl_Data {
+    pub unsafe fn str_format_internal_SetValue_T_b2fb5(value: *const T) -> FormatArgImpl_Data {
         let mut data = rt::room!(FormatArgImpl_Data);
-        (data.buf() as *mut f64).write_unaligned(*value);
+        (data.buf() as *mut T).write_unaligned(*value);
         data
     }
-}
 
-impl FormatArgImpl_Manager_f32_2 {
     #[inline]
-    pub unsafe fn SetValue(value: *const f32) -> FormatArgImpl_Data {
-        let mut data = rt::room!(FormatArgImpl_Data);
-        (data.buf() as *mut f32).write_unaligned(*value);
-        data
-    }
-}
-
-impl FormatArgImpl_Manager_i32_2 {
-    #[inline]
-    pub unsafe fn SetValue(value: *const i32) -> FormatArgImpl_Data {
-        let mut data = rt::room!(FormatArgImpl_Data);
-        (data.buf() as *mut i32).write_unaligned(*value);
-        data
-    }
-}
-
-impl FormatArgImpl_Manager_u8_2 {
-    #[inline]
-    pub unsafe fn SetValue(value: *const u8) -> FormatArgImpl_Data {
-        let mut data = rt::room!(FormatArgImpl_Data);
-        (data.buf() as *mut u8).write_unaligned(*value);
-        data
-    }
-}
-
-impl FormatArgImpl_Manager_u32_2 {
-    #[inline]
-    pub unsafe fn SetValue(value: *const u32) -> FormatArgImpl_Data {
-        let mut data = rt::room!(FormatArgImpl_Data);
-        (data.buf() as *mut u32).write_unaligned(*value);
-        data
-    }
-}
-
-impl FormatArgImpl_Manager_usize_2 {
-    #[inline]
-    pub unsafe fn SetValue(value: *const usize) -> FormatArgImpl_Data {
-        let mut data = rt::room!(FormatArgImpl_Data);
-        (data.buf() as *mut usize).write_unaligned(*value);
-        data
-    }
-}
-
-impl FormatArgImpl_Manager_u16_2 {
-    #[inline]
-    pub unsafe fn SetValue(value: *const u16) -> FormatArgImpl_Data {
-        let mut data = rt::room!(FormatArgImpl_Data);
-        (data.buf() as *mut u16).write_unaligned(*value);
-        data
-    }
-}
-
-impl FormatArgImpl_Manager_const_i8_ptr_2 {
-    #[inline]
-    pub unsafe fn Value(mut arg: FormatArgImpl_Data) -> *const i8 {
-        let value: *const i8 = (arg.buf() as *const *const i8).read_unaligned();
-        value
-    }
-}
-
-impl FormatArgImpl_Manager_f64_2 {
-    #[inline]
-    pub unsafe fn Value(mut arg: FormatArgImpl_Data) -> f64 {
-        let value: f64 = (arg.buf() as *const f64).read_unaligned();
-        value
-    }
-}
-
-impl FormatArgImpl_Manager_f32_2 {
-    #[inline]
-    pub unsafe fn Value(mut arg: FormatArgImpl_Data) -> f32 {
-        let value: f32 = (arg.buf() as *const f32).read_unaligned();
-        value
-    }
-}
-
-impl FormatArgImpl_Manager_i32_2 {
-    #[inline]
-    pub unsafe fn Value(mut arg: FormatArgImpl_Data) -> i32 {
-        let value: i32 = (arg.buf() as *const i32).read_unaligned();
-        value
-    }
-}
-
-impl FormatArgImpl_Manager_u8_2 {
-    #[inline]
-    pub unsafe fn Value(mut arg: FormatArgImpl_Data) -> u8 {
-        let value: u8 = (arg.buf() as *const u8).read_unaligned();
-        value
-    }
-}
-
-impl FormatArgImpl_Manager_u32_2 {
-    #[inline]
-    pub unsafe fn Value(mut arg: FormatArgImpl_Data) -> u32 {
-        let value: u32 = (arg.buf() as *const u32).read_unaligned();
-        value
-    }
-}
-
-impl FormatArgImpl_Manager_usize_2 {
-    #[inline]
-    pub unsafe fn Value(mut arg: FormatArgImpl_Data) -> usize {
-        let value: usize = (arg.buf() as *const usize).read_unaligned();
-        value
-    }
-}
-
-impl FormatArgImpl_Manager_u16_2 {
-    #[inline]
-    pub unsafe fn Value(mut arg: FormatArgImpl_Data) -> u16 {
-        let value: u16 = (arg.buf() as *const u16).read_unaligned();
+    pub unsafe fn str_format_internal_Value_Data_736ab(mut arg: FormatArgImpl_Data) -> T {
+        let value: T = (arg.buf() as *const T).read_unaligned();
         value
     }
 }
@@ -421,55 +245,63 @@ impl FormatArgImpl_Manager_u16_2 {
 impl FormatArgImpl {
     #[inline]
     pub unsafe fn Init_const_i8_ptr(this: *mut Self, value: *const *const i8) {
-        (*this).data_ = FormatArgImpl_Manager_const_i8_ptr_2::SetValue(value);
+        (*this).data_ =
+            str_format_internal_FormatArgImpl_Manager_5d52b::<*const i8>::str_format_internal_SetValue_T_b2fb5(value);
         (*this).dispatcher_ = Some(Self::Dispatch_const_i8_ptr_c);
     }
 
     #[inline]
     pub unsafe fn Init_f64(this: *mut Self, value: *const f64) {
-        (*this).data_ = FormatArgImpl_Manager_f64_2::SetValue(value);
+        (*this).data_ =
+            str_format_internal_FormatArgImpl_Manager_5d52b::<f64>::str_format_internal_SetValue_T_b2fb5(value);
         (*this).dispatcher_ = Some(Self::Dispatch_f64_c);
     }
 
     #[inline]
     pub unsafe fn Init_f32(this: *mut Self, value: *const f32) {
-        (*this).data_ = FormatArgImpl_Manager_f32_2::SetValue(value);
+        (*this).data_ =
+            str_format_internal_FormatArgImpl_Manager_5d52b::<f32>::str_format_internal_SetValue_T_b2fb5(value);
         (*this).dispatcher_ = Some(Self::Dispatch_f32_c);
     }
 
     #[inline]
     pub unsafe fn Init_i32(this: *mut Self, value: *const i32) {
-        (*this).data_ = FormatArgImpl_Manager_i32_2::SetValue(value);
+        (*this).data_ =
+            str_format_internal_FormatArgImpl_Manager_5d52b::<i32>::str_format_internal_SetValue_T_b2fb5(value);
         (*this).dispatcher_ = Some(Self::Dispatch_i32_c);
     }
 
     #[inline]
     pub unsafe fn Init_string(this: *mut Self, value: *const string) {
-        (*this).data_ = FormatArgImpl_Manager_string_0::SetValue(value);
+        (*this).data_ = str_format_internal_FormatArgImpl_Manager_e4055::<string>::SetValue(value);
         (*this).dispatcher_ = Some(Self::Dispatch_string_c);
     }
 
     #[inline]
     pub unsafe fn Init_u8(this: *mut Self, value: *const u8) {
-        (*this).data_ = FormatArgImpl_Manager_u8_2::SetValue(value);
+        (*this).data_ =
+            str_format_internal_FormatArgImpl_Manager_5d52b::<u8>::str_format_internal_SetValue_T_b2fb5(value);
         (*this).dispatcher_ = Some(Self::Dispatch_u8_c);
     }
 
     #[inline]
     pub unsafe fn Init_u32(this: *mut Self, value: *const u32) {
-        (*this).data_ = FormatArgImpl_Manager_u32_2::SetValue(value);
+        (*this).data_ =
+            str_format_internal_FormatArgImpl_Manager_5d52b::<u32>::str_format_internal_SetValue_T_b2fb5(value);
         (*this).dispatcher_ = Some(Self::Dispatch_u32_c);
     }
 
     #[inline]
     pub unsafe fn Init_usize(this: *mut Self, value: *const usize) {
-        (*this).data_ = FormatArgImpl_Manager_usize_2::SetValue(value);
+        (*this).data_ =
+            str_format_internal_FormatArgImpl_Manager_5d52b::<usize>::str_format_internal_SetValue_T_b2fb5(value);
         (*this).dispatcher_ = Some(Self::Dispatch_usize_c);
     }
 
     #[inline]
     pub unsafe fn Init_u16(this: *mut Self, value: *const u16) {
-        (*this).data_ = FormatArgImpl_Manager_u16_2::SetValue(value);
+        (*this).data_ =
+            str_format_internal_FormatArgImpl_Manager_5d52b::<u16>::str_format_internal_SetValue_T_b2fb5(value);
         (*this).dispatcher_ = Some(Self::Dispatch_u16_c);
     }
 
@@ -516,48 +348,69 @@ impl FormatArgImpl {
     }
 
     #[inline]
-    pub unsafe fn ToInt_i32(arg: FormatArgImpl_Data, out: *mut i32, p3: true_type, p4: false_type) -> bool {
-        *out = Self::ToIntVal_i32(FormatArgImpl_Manager_i32_2::Value(arg));
+    pub unsafe fn ToInt_i32(
+        arg: FormatArgImpl_Data,
+        out: *mut i32,
+        p3: integral_constant<bool>,
+        p4: integral_constant<bool>,
+    ) -> bool {
+        *out = Self::ToIntVal_i32(
+            str_format_internal_FormatArgImpl_Manager_5d52b::<i32>::str_format_internal_Value_Data_736ab(arg),
+        );
         true
     }
 
     #[inline]
-    pub unsafe fn ToInt_u8(arg: FormatArgImpl_Data, out: *mut i32, p3: true_type, p4: false_type) -> bool {
-        *out = Self::ToIntVal_u8(FormatArgImpl_Manager_u8_2::Value(arg));
+    pub unsafe fn ToInt_u8(
+        arg: FormatArgImpl_Data,
+        out: *mut i32,
+        p3: integral_constant<bool>,
+        p4: integral_constant<bool>,
+    ) -> bool {
+        *out = Self::ToIntVal_u8(
+            str_format_internal_FormatArgImpl_Manager_5d52b::<u8>::str_format_internal_Value_Data_736ab(arg),
+        );
         true
     }
 
     #[inline]
-    pub unsafe fn ToInt_u32(arg: FormatArgImpl_Data, out: *mut i32, p3: true_type, p4: false_type) -> bool {
-        *out = Self::ToIntVal_u32(FormatArgImpl_Manager_u32_2::Value(arg));
+    pub unsafe fn ToInt_u32(
+        arg: FormatArgImpl_Data,
+        out: *mut i32,
+        p3: integral_constant<bool>,
+        p4: integral_constant<bool>,
+    ) -> bool {
+        *out = Self::ToIntVal_u32(
+            str_format_internal_FormatArgImpl_Manager_5d52b::<u32>::str_format_internal_Value_Data_736ab(arg),
+        );
         true
     }
 
     #[inline]
-    pub unsafe fn ToInt_usize(arg: FormatArgImpl_Data, out: *mut i32, p3: true_type, p4: false_type) -> bool {
-        *out = Self::ToIntVal_usize(FormatArgImpl_Manager_usize_2::Value(arg));
+    pub unsafe fn ToInt_usize(
+        arg: FormatArgImpl_Data,
+        out: *mut i32,
+        p3: integral_constant<bool>,
+        p4: integral_constant<bool>,
+    ) -> bool {
+        *out = Self::ToIntVal_usize(
+            str_format_internal_FormatArgImpl_Manager_5d52b::<usize>::str_format_internal_Value_Data_736ab(arg),
+        );
         true
     }
 
     #[inline]
-    pub unsafe fn ToInt_u16(arg: FormatArgImpl_Data, out: *mut i32, p3: true_type, p4: false_type) -> bool {
-        *out = Self::ToIntVal_u16(FormatArgImpl_Manager_u16_2::Value(arg));
+    pub unsafe fn ToInt_u16(
+        arg: FormatArgImpl_Data,
+        out: *mut i32,
+        p3: integral_constant<bool>,
+        p4: integral_constant<bool>,
+    ) -> bool {
+        *out = Self::ToIntVal_u16(
+            str_format_internal_FormatArgImpl_Manager_5d52b::<u16>::str_format_internal_Value_Data_736ab(arg),
+        );
         true
     }
-
-    #[inline]
-    pub unsafe fn ToInt_const_i8_ptr(p1: FormatArgImpl_Data, p2: *mut i32, p3: false_type, p4: false_type) -> bool {
-        false
-    }
-
-    #[inline]
-    pub unsafe fn ToInt_f64(p1: FormatArgImpl_Data, p2: *mut i32, p3: false_type, p4: false_type) -> bool { false }
-
-    #[inline]
-    pub unsafe fn ToInt_f32(p1: FormatArgImpl_Data, p2: *mut i32, p3: false_type, p4: false_type) -> bool { false }
-
-    #[inline]
-    pub unsafe fn ToInt_string(p1: FormatArgImpl_Data, p2: *mut i32, p3: false_type, p4: false_type) -> bool { false }
 
     #[inline]
     pub unsafe fn Dispatch_const_i8_ptr(
@@ -567,18 +420,18 @@ impl FormatArgImpl {
     ) -> bool {
         // A `none` conv indicates that we want the `int` conversion.
         if spec_.conversion_char() == FormatConversionCharInternal::kNone {
-            return Self::ToInt_const_i8_ptr(
+            return Self::ToInt_false_type(
                 arg,
                 out as *mut i32,
-                *(&mut rt::zeroed!(is_integral_const_i8_ptr) as *mut is_integral_const_i8_ptr as *mut false_type),
-                *(&mut rt::zeroed!(is_enum_const_i8_ptr) as *mut is_enum_const_i8_ptr as *mut false_type),
+                integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
+                integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
             );
         }
-        if !Contains(ArgumentToConv_const_i8_ptr(), spec_.conversion_char()) {
+        if !Contains(str_format_internal_ArgumentToConv_418_daf2d::<262148>(), spec_.conversion_char()) {
             return false;
         }
-        rt::same_bytes::<_, StringPtrConvertResult>(FormatConvertImpl_i8_ptr(
-            FormatArgImpl_Manager_const_i8_ptr_2::Value(arg),
+        rt::same_bytes::<_, ArgConvertResult<262148>>(FormatConvertImpl_i8_ptr(
+            str_format_internal_FormatArgImpl_Manager_5d52b::<*const i8>::str_format_internal_Value_Data_736ab(arg),
             spec_,
             out as *mut FormatSinkImpl,
         ))
@@ -597,18 +450,18 @@ impl FormatArgImpl {
     pub unsafe fn Dispatch_f64(arg: FormatArgImpl_Data, spec_: FormatConversionSpecImpl, out: *mut rt::c_void) -> bool {
         // A `none` conv indicates that we want the `int` conversion.
         if spec_.conversion_char() == FormatConversionCharInternal::kNone {
-            return Self::ToInt_f64(
+            return Self::ToInt_false_type(
                 arg,
                 out as *mut i32,
-                *(&mut rt::zeroed!(is_integral_f64) as *mut is_integral_f64 as *mut false_type),
-                *(&mut rt::zeroed!(is_enum_f64) as *mut is_enum_f64 as *mut false_type),
+                integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
+                integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
             );
         }
-        if !Contains(ArgumentToConv_f64(), spec_.conversion_char()) {
+        if !Contains(str_format_internal_ArgumentToConv_418_dff85(), spec_.conversion_char()) {
             return false;
         }
-        rt::same_bytes::<_, FloatingConvertResult>(FormatConvertImpl_f64(
-            FormatArgImpl_Manager_f64_2::Value(arg),
+        rt::same_bytes::<_, ArgConvertResult<0x9fe00>>(FormatConvertImpl_f64(
+            str_format_internal_FormatArgImpl_Manager_5d52b::<f64>::str_format_internal_Value_Data_736ab(arg),
             spec_,
             out as *mut FormatSinkImpl,
         ))
@@ -623,18 +476,18 @@ impl FormatArgImpl {
     pub unsafe fn Dispatch_f32(arg: FormatArgImpl_Data, spec_: FormatConversionSpecImpl, out: *mut rt::c_void) -> bool {
         // A `none` conv indicates that we want the `int` conversion.
         if spec_.conversion_char() == FormatConversionCharInternal::kNone {
-            return Self::ToInt_f32(
+            return Self::ToInt_false_type(
                 arg,
                 out as *mut i32,
-                *(&mut rt::zeroed!(is_integral_f32) as *mut is_integral_f32 as *mut false_type),
-                *(&mut rt::zeroed!(is_enum_f32) as *mut is_enum_f32 as *mut false_type),
+                integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
+                integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
             );
         }
-        if !Contains(ArgumentToConv_f32(), spec_.conversion_char()) {
+        if !Contains(str_format_internal_ArgumentToConv_418_dff85(), spec_.conversion_char()) {
             return false;
         }
-        rt::same_bytes::<_, FloatingConvertResult>(FormatConvertImpl_f32(
-            FormatArgImpl_Manager_f32_2::Value(arg),
+        rt::same_bytes::<_, ArgConvertResult<0x9fe00>>(FormatConvertImpl_f32(
+            str_format_internal_FormatArgImpl_Manager_5d52b::<f32>::str_format_internal_Value_Data_736ab(arg),
             spec_,
             out as *mut FormatSinkImpl,
         ))
@@ -652,15 +505,15 @@ impl FormatArgImpl {
             return Self::ToInt_i32(
                 arg,
                 out as *mut i32,
-                *(&mut rt::zeroed!(is_integral_i32) as *mut is_integral_i32 as *mut true_type),
-                *(&mut rt::zeroed!(is_enum_i32) as *mut is_enum_i32 as *mut false_type),
+                integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
+                integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
             );
         }
-        if !Contains(ArgumentToConv_i32(), spec_.conversion_char()) {
+        if !Contains(str_format_internal_ArgumentToConv_418_daf2d::<655355>(), spec_.conversion_char()) {
             return false;
         }
-        rt::same_bytes::<_, IntegralConvertResult>(FormatConvertImpl_i32(
-            FormatArgImpl_Manager_i32_2::Value(arg),
+        rt::same_bytes::<_, ArgConvertResult<655355>>(FormatConvertImpl_i32(
+            str_format_internal_FormatArgImpl_Manager_5d52b::<i32>::str_format_internal_Value_Data_736ab(arg),
             spec_,
             out as *mut FormatSinkImpl,
         ))
@@ -679,18 +532,18 @@ impl FormatArgImpl {
     ) -> bool {
         // A `none` conv indicates that we want the `int` conversion.
         if spec_.conversion_char() == FormatConversionCharInternal::kNone {
-            return Self::ToInt_string(
+            return Self::ToInt_false_type(
                 arg,
                 out as *mut i32,
-                *(&mut rt::zeroed!(is_integral_string) as *mut is_integral_string as *mut false_type),
-                *(&mut rt::zeroed!(is_enum_string) as *mut is_enum_string as *mut false_type),
+                integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
+                integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
             );
         }
-        if !Contains(ArgumentToConv_string(), spec_.conversion_char()) {
+        if !Contains(str_format_internal_ArgumentToConv_418_daf2d::<524292>(), spec_.conversion_char()) {
             return false;
         }
-        rt::same_bytes::<_, StringConvertResult>(FormatConvertImpl_string_ref(
-            FormatArgImpl_Manager_string_0::Value(arg),
+        rt::same_bytes::<_, ArgConvertResult<524292>>(FormatConvertImpl_string_ref(
+            str_format_internal_FormatArgImpl_Manager_e4055::<string>::Value(arg),
             spec_,
             out as *mut FormatSinkImpl,
         ))
@@ -708,15 +561,15 @@ impl FormatArgImpl {
             return Self::ToInt_u8(
                 arg,
                 out as *mut i32,
-                *(&mut rt::zeroed!(is_integral_u8) as *mut is_integral_u8 as *mut true_type),
-                *(&mut rt::zeroed!(is_enum_u8) as *mut is_enum_u8 as *mut false_type),
+                integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
+                integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
             );
         }
-        if !Contains(ArgumentToConv_u8(), spec_.conversion_char()) {
+        if !Contains(str_format_internal_ArgumentToConv_418_daf2d::<655355>(), spec_.conversion_char()) {
             return false;
         }
-        rt::same_bytes::<_, IntegralConvertResult>(FormatConvertImpl_u8(
-            FormatArgImpl_Manager_u8_2::Value(arg),
+        rt::same_bytes::<_, ArgConvertResult<655355>>(FormatConvertImpl_u8(
+            str_format_internal_FormatArgImpl_Manager_5d52b::<u8>::str_format_internal_Value_Data_736ab(arg),
             spec_,
             out as *mut FormatSinkImpl,
         ))
@@ -734,15 +587,15 @@ impl FormatArgImpl {
             return Self::ToInt_u32(
                 arg,
                 out as *mut i32,
-                *(&mut rt::zeroed!(is_integral_u32) as *mut is_integral_u32 as *mut true_type),
-                *(&mut rt::zeroed!(is_enum_u32) as *mut is_enum_u32 as *mut false_type),
+                integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
+                integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
             );
         }
-        if !Contains(ArgumentToConv_u32(), spec_.conversion_char()) {
+        if !Contains(str_format_internal_ArgumentToConv_418_daf2d::<655355>(), spec_.conversion_char()) {
             return false;
         }
-        rt::same_bytes::<_, IntegralConvertResult>(FormatConvertImpl_u32(
-            FormatArgImpl_Manager_u32_2::Value(arg),
+        rt::same_bytes::<_, ArgConvertResult<655355>>(FormatConvertImpl_u32(
+            str_format_internal_FormatArgImpl_Manager_5d52b::<u32>::str_format_internal_Value_Data_736ab(arg),
             spec_,
             out as *mut FormatSinkImpl,
         ))
@@ -764,15 +617,15 @@ impl FormatArgImpl {
             return Self::ToInt_usize(
                 arg,
                 out as *mut i32,
-                *(&mut rt::zeroed!(is_integral_usize) as *mut is_integral_usize as *mut true_type),
-                *(&mut rt::zeroed!(is_enum_usize) as *mut is_enum_usize as *mut false_type),
+                integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
+                integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
             );
         }
-        if !Contains(ArgumentToConv_usize(), spec_.conversion_char()) {
+        if !Contains(str_format_internal_ArgumentToConv_418_daf2d::<655355>(), spec_.conversion_char()) {
             return false;
         }
-        rt::same_bytes::<_, IntegralConvertResult>(FormatConvertImpl_usize(
-            FormatArgImpl_Manager_usize_2::Value(arg),
+        rt::same_bytes::<_, ArgConvertResult<655355>>(FormatConvertImpl_usize(
+            str_format_internal_FormatArgImpl_Manager_5d52b::<usize>::str_format_internal_Value_Data_736ab(arg),
             spec_,
             out as *mut FormatSinkImpl,
         ))
@@ -790,15 +643,15 @@ impl FormatArgImpl {
             return Self::ToInt_u16(
                 arg,
                 out as *mut i32,
-                *(&mut rt::zeroed!(is_integral_u16) as *mut is_integral_u16 as *mut true_type),
-                *(&mut rt::zeroed!(is_enum_u16) as *mut is_enum_u16 as *mut false_type),
+                integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
+                integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
             );
         }
-        if !Contains(ArgumentToConv_u16(), spec_.conversion_char()) {
+        if !Contains(str_format_internal_ArgumentToConv_418_daf2d::<655355>(), spec_.conversion_char()) {
             return false;
         }
-        rt::same_bytes::<_, IntegralConvertResult>(FormatConvertImpl_u16(
-            FormatArgImpl_Manager_u16_2::Value(arg),
+        rt::same_bytes::<_, ArgConvertResult<655355>>(FormatConvertImpl_u16(
+            str_format_internal_FormatArgImpl_Manager_5d52b::<u16>::str_format_internal_Value_Data_736ab(arg),
             spec_,
             out as *mut FormatSinkImpl,
         ))

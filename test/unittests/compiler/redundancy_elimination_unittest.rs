@@ -4,9 +4,22 @@
 //
 // From test/unittests/compiler/redundancy-elimination-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_1cfc_e1cfc, __Cr_unique_ptr_2dc0_a2dc0, __Cr_unique_ptr_3928_23928, __Cr_unique_ptr_5561_45561,
+    __Cr_unique_ptr_c365_3c365, __Cr_unique_ptr_cf93_2cf93, make_unique_T_712, unique_ptr_0001, unique_ptr_11b1,
+    unique_ptr_28a7, unique_ptr_2d04, unique_ptr_3e9f, unique_ptr_4693, unique_ptr_4a4c, unique_ptr_4bf3,
+    unique_ptr_4f8d, unique_ptr_546e, unique_ptr_5752, unique_ptr_6b23, unique_ptr_6f72, unique_ptr_7218,
+    unique_ptr_7c6c, unique_ptr_8a06, unique_ptr_8feb, unique_ptr_93b6, unique_ptr_93fa, unique_ptr_9573,
+    unique_ptr_9793, unique_ptr_99f6, unique_ptr_9b84, unique_ptr_9bef, unique_ptr_9fc5, unique_ptr_a3c6,
+    unique_ptr_aefc, unique_ptr_b6c3, unique_ptr_b8e0, unique_ptr_c488, unique_ptr_dd3a, unique_ptr_df1e,
+    unique_ptr_e0a8, unique_ptr_e5d0, unique_ptr_e675, unique_ptr_f040, unique_ptr_f5d3, unique_ptr_f72f,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::vector_FeedbackSource;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
+use crate::src::base::flags::Flags;
 use crate::src::codegen::machine_type::MachineType;
 use crate::src::compiler::feedback_source::FeedbackSource;
 use crate::src::compiler::globals::{CheckForMinusZeroMode, check_for_minus_zero_mode};
@@ -23,7 +36,6 @@ use crate::src::compiler::simplified_operator::{
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::turbofan_typer::Typer;
 use crate::src::compiler::turbofan_types::Type;
-use crate::src::copies::base::flags::{CheckBoundsFlags, base_Flags_Flag_u8_f41f5};
 use crate::src::objects::feedback_vector::{FeedbackVector, FeedbackVectorSpec};
 use crate::test_::unittests::compiler::graph_unittest::GraphTest;
 use crate::test_::unittests::compiler::node_test_utils::{
@@ -31,38 +43,13 @@ use crate::test_::unittests::compiler::node_test_utils::{
     IsSpeculativeNumberSubtract, IsSpeculativeSmallIntegerAdd, IsSpeculativeSmallIntegerSubtract,
     IsSpeculativeToNumber,
 };
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_0ff5_712_d0ff5, __Cr_make_unique_3a06_712_53a06, __Cr_make_unique_3bb0_712_43bb0,
-    __Cr_make_unique_4aea_712_54aea, __Cr_make_unique_5dd2_712_15dd2, __Cr_make_unique_66aa_712_966aa,
-    __Cr_make_unique_7c51_712_f7c51, __Cr_make_unique_8840_712_d8840, __Cr_make_unique_a298_712_9a298,
-    __Cr_make_unique_e6f5_712_be6f5, __Cr_make_unique_f267_712_2f267, __Cr_unique_ptr_1cfc_e1cfc,
-    __Cr_unique_ptr_2dc0_a2dc0, __Cr_unique_ptr_3928_23928, __Cr_unique_ptr_5561_45561, __Cr_unique_ptr_c365_3c365,
-    __Cr_unique_ptr_cf93_2cf93, make_unique_00d3, make_unique_110d, make_unique_1565, make_unique_2517,
-    make_unique_2e31, make_unique_2f42, make_unique_3738, make_unique_37d9, make_unique_3adb, make_unique_5fdc,
-    make_unique_67be, make_unique_6b66, make_unique_8a78, make_unique_8aa3, make_unique_910c, make_unique_9175,
-    make_unique_983f, make_unique_9dbd, make_unique_a6c5, make_unique_b2e4, make_unique_ba15, make_unique_bd88,
-    make_unique_bddf, make_unique_c0b8, make_unique_cb45, make_unique_cdef, make_unique_d8b7, make_unique_deec,
-    make_unique_e324, make_unique_edd1, make_unique_f1f6, make_unique_fb90, make_unique_fd2e, unique_ptr_0001,
-    unique_ptr_11b1, unique_ptr_28a7, unique_ptr_2d04, unique_ptr_3e9f, unique_ptr_4693, unique_ptr_4a4c,
-    unique_ptr_4bf3, unique_ptr_4f8d, unique_ptr_546e, unique_ptr_5752, unique_ptr_6b23, unique_ptr_6f72,
-    unique_ptr_7218, unique_ptr_7c6c, unique_ptr_8a06, unique_ptr_8feb, unique_ptr_93b6, unique_ptr_93fa,
-    unique_ptr_9573, unique_ptr_9793, unique_ptr_99f6, unique_ptr_9b84, unique_ptr_9bef, unique_ptr_9fc5,
-    unique_ptr_a3c6, unique_ptr_aefc, unique_ptr_b6c3, unique_ptr_b8e0, unique_ptr_c488, unique_ptr_dd3a,
-    unique_ptr_df1e, unique_ptr_e0a8, unique_ptr_e5d0, unique_ptr_e675, unique_ptr_f040, unique_ptr_f5d3,
-    unique_ptr_f72f,
+use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::MakePredicateFormatterFromMatcher_Matcher_Node_ptr;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest_matchers::Matcher_NumberOperationHint;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_RedundancyEliminationTest;
+use crate::test_::unittests::test_utils::{TestWithNativeContext, WithDefaultPlatformMixin, WithZoneMixin};
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
+    PredicateFormatterFromMatcher_Matcher_Node_ptr, unused__,
 };
-use crate::test_::unittests::copies::lib::__vector::vector::vector_FeedbackSource;
-use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    MakePredicateFormatterFromMatcher_Matcher_Node_ptr, PredicateFormatterFromMatcher_Matcher_Node_ptr,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
-    Matcher_Node_ptr, Matcher_NumberOperationHint,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_RedundancyEliminationTest, SuiteApiResolver_RedundancyEliminationTest,
-};
-use crate::test_::unittests::test_utils::{TestWithNativeContext, TestWithNativeContextAndZone};
-use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::unused__;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_nice_strict::NiceMock_MockAdvancedReducerEditor;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, ScopedTrace, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -70,10 +57,11 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
 };
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::Matcher;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
@@ -129,22 +117,22 @@ impl RedundancyEliminationTest {
         (*this).feedback2_ = FeedbackSource::new();
         JSOperatorBuilder::ctor(
             &raw mut (*this).javascript_,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
         );
         SimplifiedOperatorBuilder::ctor(
             &raw mut (*this).simplified_,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
         );
         MachineOperatorBuilder::ctor(
             &raw mut (*this).machine_,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             MachineType::PointerRepresentation(),
             MachineOperatorBuilder::kNoFlags,
             MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
         );
         JSGraph::ctor(
             &raw mut (*this).jsgraph_,
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
             GraphTest::graph(this as *mut GraphTest),
             GraphTest::common(this as *mut GraphTest),
             &raw mut (*this).javascript_,
@@ -155,7 +143,7 @@ impl RedundancyEliminationTest {
             &raw mut (*this).reducer_,
             &raw mut (*this).editor_ as *mut AdvancedReducer_Editor,
             &raw mut (*this).jsgraph_,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
         );
         // Initialize the {reducer_} state for the Start node.
         RedundancyElimination::Reduce(
@@ -164,21 +152,26 @@ impl RedundancyEliminationTest {
         );
         // Create a feedback vector with two CALL_IC slots.
         rt::local!(spec_, FeedbackVectorSpec);
-        FeedbackVectorSpec::ctor(spec_, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
+        FeedbackVectorSpec::ctor(
+            spec_,
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+        );
         let slot1 = FeedbackVectorSpec::AddCallICSlot(spec_);
         let slot2 = FeedbackVectorSpec::AddCallICSlot(spec_);
-        let feedback_vector =
-            FeedbackVector::NewForTesting(TestWithNativeContext::isolate(this as *const TestWithNativeContext), spec_);
-        vector_FeedbackSource::push_back(&raw mut (*this).vector_slot_pairs_, &mut FeedbackSource::new());
+        let feedback_vector = FeedbackVector::NewForTesting(
+            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            spec_,
+        );
+        vector_FeedbackSource::__Cr_push_back_T_780bf(&raw mut (*this).vector_slot_pairs_, FeedbackSource::new());
         {
             rt::local!(t_1, FeedbackSource);
             FeedbackSource::ctor_Handle_FeedbackVector(t_1, feedback_vector, slot1);
-            vector_FeedbackSource::push_back(&raw mut (*this).vector_slot_pairs_, t_1);
+            vector_FeedbackSource::__Cr_push_back_T_780bf(&raw mut (*this).vector_slot_pairs_, *t_1);
         }
         {
             rt::local!(t_2, FeedbackSource);
             FeedbackSource::ctor_Handle_FeedbackVector(t_2, feedback_vector, slot2);
-            vector_FeedbackSource::push_back(&raw mut (*this).vector_slot_pairs_, t_2);
+            vector_FeedbackSource::__Cr_push_back_T_780bf(&raw mut (*this).vector_slot_pairs_, *t_2);
         }
     }
 
@@ -187,7 +180,7 @@ impl RedundancyEliminationTest {
         *(this as *mut *const rt::Table) = &raw const RedundancyEliminationTest_VTABLE.0.0.slots as *const rt::Table;
         RedundancyElimination::dtor(&raw mut (*this).reducer_);
         JSGraph::dtor(&raw mut (*this).jsgraph_);
-        vector_FeedbackSource::dtor(&raw mut (*this).vector_slot_pairs_);
+        vector_FeedbackSource::__Cr_dtor_6810b(&raw mut (*this).vector_slot_pairs_);
         NiceMock_MockAdvancedReducerEditor::dtor(&raw mut (*this).editor_);
         GraphTest::dtor(this as *mut GraphTest);
     }
@@ -263,12 +256,11 @@ impl RedundancyEliminationTest_CheckBounds_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let range_1: *const vector_FeedbackSource =
-            RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
+        let range_1 = RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
         for feedback1 in
-            rt::values(vector_FeedbackSource::begin(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
+            rt::values(vector_FeedbackSource::begin_const(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
         {
-            let mut feedback1_done: bool = false;
+            let mut feedback1_done = false;
             while !feedback1_done {
                 {
                     rt::local!(gtest_trace_89, ScopedTrace);
@@ -279,8 +271,8 @@ impl RedundancyEliminationTest_CheckBounds_Test {
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             89,
                             Message::op_shl_FeedbackSource(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<10>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -295,13 +287,13 @@ impl RedundancyEliminationTest_CheckBounds_Test {
                     }
                     let _gtest_trace_89 = rt::guard(gtest_trace_89);
                     while !feedback1_done {
-                        let range_2: *const vector_FeedbackSource =
+                        let range_2 =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
                         for feedback2 in rt::values(
-                            vector_FeedbackSource::begin(range_2).__i_,
+                            vector_FeedbackSource::begin_const(range_2).__i_,
                             vector_FeedbackSource::end_const(range_2).__i_,
                         ) {
-                            let mut feedback2_done: bool = false;
+                            let mut feedback2_done = false;
                             while !feedback2_done {
                                 {
                                     rt::local!(gtest_trace_90, ScopedTrace);
@@ -313,8 +305,8 @@ impl RedundancyEliminationTest_CheckBounds_Test {
                                                 .as_ptr(),
                                             90,
                                             Message::op_shl_FeedbackSource(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<10>(
                                                         {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
@@ -340,14 +332,14 @@ impl RedundancyEliminationTest_CheckBounds_Test {
                                                     this as *mut RedundancyEliminationTest,
                                                 ),
                                                 &raw const feedback1,
-                                                CheckBoundsFlags::new(),
+                                                Flags::<u8, u8>::base_new_c7c33(),
                                             ),
                                             index,
                                             length,
                                             effect,
                                             control,
                                         );
-                                        let check1: *mut Node = effect;
+                                        let check1 = effect;
                                         let r1 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             check1,
@@ -365,7 +357,7 @@ impl RedundancyEliminationTest_CheckBounds_Test {
                                                     rt::temp!(t_5, AssertHelper);
                                                     Message::ctor(t_3.p());
                                                     let a_4 = t_3.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 99, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 99, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_6.p(), &raw const gtest_are_.assertion_result, c"r1.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_6.live()
                                                     }));
@@ -376,7 +368,7 @@ impl RedundancyEliminationTest_CheckBounds_Test {
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                                 &raw mut gtest_ar,
                                                 c"r1.replacement()".as_ptr(),
                                                 c"check1".as_ptr(),
@@ -402,14 +394,14 @@ impl RedundancyEliminationTest_CheckBounds_Test {
                                                     this as *mut RedundancyEliminationTest,
                                                 ),
                                                 &raw const feedback2,
-                                                CheckBoundsFlags::new(),
+                                                Flags::<u8, u8>::base_new_c7c33(),
                                             ),
                                             index,
                                             length,
                                             effect,
                                             control,
                                         );
-                                        let check2: *mut Node = effect;
+                                        let check2 = effect;
                                         let r2 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             check2,
@@ -427,7 +419,7 @@ impl RedundancyEliminationTest_CheckBounds_Test {
                                                     rt::temp!(t_12, AssertHelper);
                                                     Message::ctor(t_10.p());
                                                     let a_11 = t_10.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 105, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 105, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_13.p(), &raw const gtest_are_.assertion_result, c"r2.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_13.live()
                                                     }));
@@ -438,7 +430,7 @@ impl RedundancyEliminationTest_CheckBounds_Test {
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                                 &raw mut gtest_ar,
                                                 c"r2.replacement()".as_ptr(),
                                                 c"check1".as_ptr(),
@@ -478,7 +470,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckBounds_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1cfc_e1cfc);
-        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CheckBounds".as_ptr(),
@@ -491,7 +483,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckBounds_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -500,16 +492,18 @@ pub unsafe fn start_RedundancyEliminationTest_CheckBounds_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_RedundancyEliminationTest(),
-            SuiteApiResolver_RedundancyEliminationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 88,
             ),
-            SuiteApiResolver_RedundancyEliminationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 88,
             ),
             __Cr_unique_ptr_1cfc_e1cfc::release({
-                *t_4.p() = make_unique_deec();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RedundancyEliminationTest_CheckBounds_Test>>(
+                    TestFactoryImpl::<RedundancyEliminationTest_CheckBounds_Test>::internal_new_e31b6(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -568,12 +562,11 @@ impl RedundancyEliminationTest_CheckNumberSubsumedByCheckSmi_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let range_1: *const vector_FeedbackSource =
-            RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
+        let range_1 = RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
         for feedback1 in
-            rt::values(vector_FeedbackSource::begin(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
+            rt::values(vector_FeedbackSource::begin_const(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
         {
-            let mut feedback1_done: bool = false;
+            let mut feedback1_done = false;
             while !feedback1_done {
                 {
                     rt::local!(gtest_trace_115, ScopedTrace);
@@ -584,8 +577,8 @@ impl RedundancyEliminationTest_CheckNumberSubsumedByCheckSmi_Test {
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             115,
                             Message::op_shl_FeedbackSource(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<10>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -600,13 +593,13 @@ impl RedundancyEliminationTest_CheckNumberSubsumedByCheckSmi_Test {
                     }
                     let _gtest_trace_115 = rt::guard(gtest_trace_115);
                     while !feedback1_done {
-                        let range_2: *const vector_FeedbackSource =
+                        let range_2 =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
                         for feedback2 in rt::values(
-                            vector_FeedbackSource::begin(range_2).__i_,
+                            vector_FeedbackSource::begin_const(range_2).__i_,
                             vector_FeedbackSource::end_const(range_2).__i_,
                         ) {
-                            let mut feedback2_done: bool = false;
+                            let mut feedback2_done = false;
                             while !feedback2_done {
                                 {
                                     rt::local!(gtest_trace_116, ScopedTrace);
@@ -618,8 +611,8 @@ impl RedundancyEliminationTest_CheckNumberSubsumedByCheckSmi_Test {
                                                 .as_ptr(),
                                             116,
                                             Message::op_shl_FeedbackSource(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<10>(
                                                         {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
@@ -649,7 +642,7 @@ impl RedundancyEliminationTest_CheckNumberSubsumedByCheckSmi_Test {
                                             effect,
                                             control,
                                         );
-                                        let check1: *mut Node = effect;
+                                        let check1 = effect;
                                         let r1 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             check1,
@@ -667,7 +660,7 @@ impl RedundancyEliminationTest_CheckNumberSubsumedByCheckSmi_Test {
                                                     rt::temp!(t_5, AssertHelper);
                                                     Message::ctor(t_3.p());
                                                     let a_4 = t_3.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 124, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 124, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_6.p(), &raw const gtest_are_.assertion_result, c"r1.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_6.live()
                                                     }));
@@ -678,7 +671,7 @@ impl RedundancyEliminationTest_CheckNumberSubsumedByCheckSmi_Test {
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                                 &raw mut gtest_ar,
                                                 c"r1.replacement()".as_ptr(),
                                                 c"check1".as_ptr(),
@@ -709,7 +702,7 @@ impl RedundancyEliminationTest_CheckNumberSubsumedByCheckSmi_Test {
                                             effect,
                                             control,
                                         );
-                                        let check2: *mut Node = effect;
+                                        let check2 = effect;
                                         let r2 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             check2,
@@ -727,7 +720,7 @@ impl RedundancyEliminationTest_CheckNumberSubsumedByCheckSmi_Test {
                                                     rt::temp!(t_12, AssertHelper);
                                                     Message::ctor(t_10.p());
                                                     let a_11 = t_10.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 130, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 130, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_13.p(), &raw const gtest_are_.assertion_result, c"r2.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_13.live()
                                                     }));
@@ -738,7 +731,7 @@ impl RedundancyEliminationTest_CheckNumberSubsumedByCheckSmi_Test {
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                                 &raw mut gtest_ar,
                                                 c"r2.replacement()".as_ptr(),
                                                 c"check1".as_ptr(),
@@ -779,7 +772,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckNumberSubsumedByCheckSmi_Test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_93b6);
-        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CheckNumberSubsumedByCheckSmi".as_ptr(),
@@ -792,7 +785,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckNumberSubsumedByCheckSmi_Test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -801,16 +794,20 @@ pub unsafe fn start_RedundancyEliminationTest_CheckNumberSubsumedByCheckSmi_Test
                 t_2.live()
             },
             GetTypeId_RedundancyEliminationTest(),
-            SuiteApiResolver_RedundancyEliminationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 114,
             ),
-            SuiteApiResolver_RedundancyEliminationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 114,
             ),
             unique_ptr_93b6::release({
-                *t_4.p() = make_unique_8a78();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<RedundancyEliminationTest_CheckNumberSubsumedByCheckSmi_Test>,
+                >(TestFactoryImpl::<
+                    RedundancyEliminationTest_CheckNumberSubsumedByCheckSmi_Test,
+                >::internal_new_7fe12());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -878,7 +875,7 @@ impl RedundancyEliminationTest_CheckReceiver_Test {
             effect,
             control,
         );
-        let check1: *mut Node = effect;
+        let check1 = effect;
         let r1 = RedundancyEliminationTest::Reduce(this as *mut RedundancyEliminationTest, check1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -896,9 +893,10 @@ impl RedundancyEliminationTest_CheckReceiver_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             __size_: 64,
+                            _of: std::marker::PhantomData,
                         },
                         147,
                         string::to_string_view({
@@ -919,7 +917,7 @@ impl RedundancyEliminationTest_CheckReceiver_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_Node_ptr_Node_ptr(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                 &raw mut gtest_ar,
                 c"r1.replacement()".as_ptr(),
                 c"check1".as_ptr(),
@@ -953,7 +951,7 @@ impl RedundancyEliminationTest_CheckReceiver_Test {
             effect,
             control,
         );
-        let check2: *mut Node = effect;
+        let check2 = effect;
         let r2 = RedundancyEliminationTest::Reduce(this as *mut RedundancyEliminationTest, check2);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -971,9 +969,10 @@ impl RedundancyEliminationTest_CheckReceiver_Test {
                     AssertHelper::ctor_string_view(
                         t_10.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             __size_: 64,
+                            _of: std::marker::PhantomData,
                         },
                         153,
                         string::to_string_view({
@@ -994,7 +993,7 @@ impl RedundancyEliminationTest_CheckReceiver_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_Node_ptr_Node_ptr(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                 &raw mut gtest_ar,
                 c"r2.replacement()".as_ptr(),
                 c"check1".as_ptr(),
@@ -1030,7 +1029,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckReceiver_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9b84);
-        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CheckReceiver".as_ptr(),
@@ -1043,7 +1042,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckReceiver_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1052,16 +1051,18 @@ pub unsafe fn start_RedundancyEliminationTest_CheckReceiver_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_RedundancyEliminationTest(),
-            SuiteApiResolver_RedundancyEliminationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 139,
             ),
-            SuiteApiResolver_RedundancyEliminationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 139,
             ),
             unique_ptr_9b84::release({
-                *t_4.p() = make_unique_c0b8();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RedundancyEliminationTest_CheckReceiver_Test>>(
+                    TestFactoryImpl::<RedundancyEliminationTest_CheckReceiver_Test>::internal_new_2440a(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1132,7 +1133,7 @@ impl RedundancyEliminationTest_CheckReceiverOrNullOrUndefined_Test {
             effect,
             control,
         );
-        let check1: *mut Node = effect;
+        let check1 = effect;
         let r1 = RedundancyEliminationTest::Reduce(this as *mut RedundancyEliminationTest, check1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -1150,9 +1151,10 @@ impl RedundancyEliminationTest_CheckReceiverOrNullOrUndefined_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             __size_: 64,
+                            _of: std::marker::PhantomData,
                         },
                         168,
                         string::to_string_view({
@@ -1173,7 +1175,7 @@ impl RedundancyEliminationTest_CheckReceiverOrNullOrUndefined_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_Node_ptr_Node_ptr(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                 &raw mut gtest_ar,
                 c"r1.replacement()".as_ptr(),
                 c"check1".as_ptr(),
@@ -1207,7 +1209,7 @@ impl RedundancyEliminationTest_CheckReceiverOrNullOrUndefined_Test {
             effect,
             control,
         );
-        let check2: *mut Node = effect;
+        let check2 = effect;
         let r2 = RedundancyEliminationTest::Reduce(this as *mut RedundancyEliminationTest, check2);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -1225,9 +1227,10 @@ impl RedundancyEliminationTest_CheckReceiverOrNullOrUndefined_Test {
                     AssertHelper::ctor_string_view(
                         t_10.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             __size_: 64,
+                            _of: std::marker::PhantomData,
                         },
                         174,
                         string::to_string_view({
@@ -1248,7 +1251,7 @@ impl RedundancyEliminationTest_CheckReceiverOrNullOrUndefined_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_Node_ptr_Node_ptr(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                 &raw mut gtest_ar,
                 c"r2.replacement()".as_ptr(),
                 c"check1".as_ptr(),
@@ -1285,7 +1288,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckReceiverOrNullOrUndefined_Tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_5561_45561);
-        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CheckReceiverOrNullOrUndefined".as_ptr(),
@@ -1298,7 +1301,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckReceiverOrNullOrUndefined_Tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1307,16 +1310,20 @@ pub unsafe fn start_RedundancyEliminationTest_CheckReceiverOrNullOrUndefined_Tes
                 t_2.live()
             },
             GetTypeId_RedundancyEliminationTest(),
-            SuiteApiResolver_RedundancyEliminationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 160,
             ),
-            SuiteApiResolver_RedundancyEliminationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 160,
             ),
             __Cr_unique_ptr_5561_45561::release({
-                *t_4.p() = make_unique_f1f6();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<RedundancyEliminationTest_CheckReceiverOrNullOrUndefined_Test>,
+                >(TestFactoryImpl::<
+                    RedundancyEliminationTest_CheckReceiverOrNullOrUndefined_Test,
+                >::internal_new_aaf91());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1389,7 +1396,7 @@ impl RedundancyEliminationTest_CheckReceiverOrNullOrUndefinedSubsumedByCheckRece
             effect,
             control,
         );
-        let check1: *mut Node = effect;
+        let check1 = effect;
         let r1 = RedundancyEliminationTest::Reduce(this as *mut RedundancyEliminationTest, check1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -1407,9 +1414,10 @@ impl RedundancyEliminationTest_CheckReceiverOrNullOrUndefinedSubsumedByCheckRece
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             __size_: 64,
+                            _of: std::marker::PhantomData,
                         },
                         187,
                         string::to_string_view({
@@ -1430,7 +1438,7 @@ impl RedundancyEliminationTest_CheckReceiverOrNullOrUndefinedSubsumedByCheckRece
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_Node_ptr_Node_ptr(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                 &raw mut gtest_ar,
                 c"r1.replacement()".as_ptr(),
                 c"check1".as_ptr(),
@@ -1464,7 +1472,7 @@ impl RedundancyEliminationTest_CheckReceiverOrNullOrUndefinedSubsumedByCheckRece
             effect,
             control,
         );
-        let check2: *mut Node = effect;
+        let check2 = effect;
         let r2 = RedundancyEliminationTest::Reduce(this as *mut RedundancyEliminationTest, check2);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -1482,9 +1490,10 @@ impl RedundancyEliminationTest_CheckReceiverOrNullOrUndefinedSubsumedByCheckRece
                     AssertHelper::ctor_string_view(
                         t_10.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             __size_: 64,
+                            _of: std::marker::PhantomData,
                         },
                         193,
                         string::to_string_view({
@@ -1505,7 +1514,7 @@ impl RedundancyEliminationTest_CheckReceiverOrNullOrUndefinedSubsumedByCheckRece
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_Node_ptr_Node_ptr(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                 &raw mut gtest_ar,
                 c"r2.replacement()".as_ptr(),
                 c"check1".as_ptr(),
@@ -1543,7 +1552,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckReceiverOrNullOrUndefinedSubs
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_546e);
-        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CheckReceiverOrNullOrUndefinedSubsumedByCheckReceiver".as_ptr(),
@@ -1556,7 +1565,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckReceiverOrNullOrUndefinedSubs
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1565,16 +1574,22 @@ pub unsafe fn start_RedundancyEliminationTest_CheckReceiverOrNullOrUndefinedSubs
                 t_2.live()
             },
             GetTypeId_RedundancyEliminationTest(),
-            SuiteApiResolver_RedundancyEliminationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 179,
             ),
-            SuiteApiResolver_RedundancyEliminationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 179,
             ),
             unique_ptr_546e::release({
-                *t_4.p() = make_unique_9175();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<
+                        RedundancyEliminationTest_CheckReceiverOrNullOrUndefinedSubsumedByCheckReceiver_Test,
+                    >,
+                >(TestFactoryImpl::<
+                    RedundancyEliminationTest_CheckReceiverOrNullOrUndefinedSubsumedByCheckReceiver_Test,
+                >::internal_new_4ad88());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1633,12 +1648,11 @@ impl RedundancyEliminationTest_CheckStringSubsumedByCheckInternalizedString_Test
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let range_1: *const vector_FeedbackSource =
-            RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
+        let range_1 = RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
         for feedback in
-            rt::values(vector_FeedbackSource::begin(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
+            rt::values(vector_FeedbackSource::begin_const(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
         {
-            let mut feedback_done: bool = false;
+            let mut feedback_done = false;
             while !feedback_done {
                 {
                     rt::local!(gtest_trace_202, ScopedTrace);
@@ -1649,8 +1663,8 @@ impl RedundancyEliminationTest_CheckStringSubsumedByCheckInternalizedString_Test
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             202,
                             Message::op_shl_FeedbackSource(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_5c52a(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<9>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -1677,7 +1691,7 @@ impl RedundancyEliminationTest_CheckStringSubsumedByCheckInternalizedString_Test
                             effect,
                             control,
                         );
-                        let check1: *mut Node = effect;
+                        let check1 = effect;
                         let r1 = RedundancyEliminationTest::Reduce(this as *mut RedundancyEliminationTest, check1);
                         {
                             let mut gtest_are_ = AssertionResultExpectation {
@@ -1695,11 +1709,12 @@ impl RedundancyEliminationTest_CheckStringSubsumedByCheckInternalizedString_Test
                                     AssertHelper::ctor_string_view(
                                         t_4.p(),
                                         TestPartResult::kFatalFailure,
-                                        string_view {
+                                        basic_string_view::<i8, char_traits_i8> {
                                             __data_:
                                                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc"
                                                     .as_ptr(),
                                             __size_: 64,
+                                            _of: std::marker::PhantomData,
                                         },
                                         210,
                                         string::to_string_view({
@@ -1720,7 +1735,7 @@ impl RedundancyEliminationTest_CheckStringSubsumedByCheckInternalizedString_Test
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::Compare_Node_ptr_Node_ptr(
+                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                 &raw mut gtest_ar,
                                 c"r1.replacement()".as_ptr(),
                                 c"check1".as_ptr(),
@@ -1755,7 +1770,7 @@ impl RedundancyEliminationTest_CheckStringSubsumedByCheckInternalizedString_Test
                             effect,
                             control,
                         );
-                        let check2: *mut Node = effect;
+                        let check2 = effect;
                         let r2 = RedundancyEliminationTest::Reduce(this as *mut RedundancyEliminationTest, check2);
                         {
                             let mut gtest_are_ = AssertionResultExpectation {
@@ -1773,11 +1788,12 @@ impl RedundancyEliminationTest_CheckStringSubsumedByCheckInternalizedString_Test
                                     AssertHelper::ctor_string_view(
                                         t_11.p(),
                                         TestPartResult::kFatalFailure,
-                                        string_view {
+                                        basic_string_view::<i8, char_traits_i8> {
                                             __data_:
                                                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc"
                                                     .as_ptr(),
                                             __size_: 64,
+                                            _of: std::marker::PhantomData,
                                         },
                                         216,
                                         string::to_string_view({
@@ -1798,7 +1814,7 @@ impl RedundancyEliminationTest_CheckStringSubsumedByCheckInternalizedString_Test
                         }
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::Compare_Node_ptr_Node_ptr(
+                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                 &raw mut gtest_ar,
                                 c"r2.replacement()".as_ptr(),
                                 c"check1".as_ptr(),
@@ -1841,7 +1857,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckStringSubsumedByCheckInternal
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5752);
-        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CheckStringSubsumedByCheckInternalizedString".as_ptr(),
@@ -1854,7 +1870,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckStringSubsumedByCheckInternal
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1863,16 +1879,20 @@ pub unsafe fn start_RedundancyEliminationTest_CheckStringSubsumedByCheckInternal
                 t_2.live()
             },
             GetTypeId_RedundancyEliminationTest(),
-            SuiteApiResolver_RedundancyEliminationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 201,
             ),
-            SuiteApiResolver_RedundancyEliminationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 201,
             ),
             unique_ptr_5752::release({
-                *t_4.p() = __Cr_make_unique_3a06_712_53a06();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<RedundancyEliminationTest_CheckStringSubsumedByCheckInternalizedString_Test>,
+                >(TestFactoryImpl::<
+                    RedundancyEliminationTest_CheckStringSubsumedByCheckInternalizedString_Test,
+                >::internal_new_c63bf());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1940,7 +1960,7 @@ impl RedundancyEliminationTest_CheckSymbol_Test {
             effect,
             control,
         );
-        let check1: *mut Node = effect;
+        let check1 = effect;
         let r1 = RedundancyEliminationTest::Reduce(this as *mut RedundancyEliminationTest, check1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -1958,9 +1978,10 @@ impl RedundancyEliminationTest_CheckSymbol_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             __size_: 64,
+                            _of: std::marker::PhantomData,
                         },
                         232,
                         string::to_string_view({
@@ -1981,7 +2002,7 @@ impl RedundancyEliminationTest_CheckSymbol_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_Node_ptr_Node_ptr(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                 &raw mut gtest_ar,
                 c"r1.replacement()".as_ptr(),
                 c"check1".as_ptr(),
@@ -2015,7 +2036,7 @@ impl RedundancyEliminationTest_CheckSymbol_Test {
             effect,
             control,
         );
-        let check2: *mut Node = effect;
+        let check2 = effect;
         let r2 = RedundancyEliminationTest::Reduce(this as *mut RedundancyEliminationTest, check2);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -2033,9 +2054,10 @@ impl RedundancyEliminationTest_CheckSymbol_Test {
                     AssertHelper::ctor_string_view(
                         t_10.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             __size_: 64,
+                            _of: std::marker::PhantomData,
                         },
                         238,
                         string::to_string_view({
@@ -2056,7 +2078,7 @@ impl RedundancyEliminationTest_CheckSymbol_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_Node_ptr_Node_ptr(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                 &raw mut gtest_ar,
                 c"r2.replacement()".as_ptr(),
                 c"check1".as_ptr(),
@@ -2092,7 +2114,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckSymbol_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4693);
-        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CheckSymbol".as_ptr(),
@@ -2105,7 +2127,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckSymbol_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2114,16 +2136,18 @@ pub unsafe fn start_RedundancyEliminationTest_CheckSymbol_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_RedundancyEliminationTest(),
-            SuiteApiResolver_RedundancyEliminationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 224,
             ),
-            SuiteApiResolver_RedundancyEliminationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 224,
             ),
             unique_ptr_4693::release({
-                *t_4.p() = make_unique_37d9();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RedundancyEliminationTest_CheckSymbol_Test>>(
+                    TestFactoryImpl::<RedundancyEliminationTest_CheckSymbol_Test>::internal_new_89a57(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2180,12 +2204,11 @@ impl RedundancyEliminationTest_CheckedFloat64ToInt32_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let range_1: *const vector_FeedbackSource =
-            RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
+        let range_1 = RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
         for feedback1 in
-            rt::values(vector_FeedbackSource::begin(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
+            rt::values(vector_FeedbackSource::begin_const(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
         {
-            let mut feedback1_done: bool = false;
+            let mut feedback1_done = false;
             while !feedback1_done {
                 {
                     rt::local!(gtest_trace_246, ScopedTrace);
@@ -2196,8 +2219,8 @@ impl RedundancyEliminationTest_CheckedFloat64ToInt32_Test {
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             246,
                             Message::op_shl_FeedbackSource(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<10>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -2212,13 +2235,13 @@ impl RedundancyEliminationTest_CheckedFloat64ToInt32_Test {
                     }
                     let _gtest_trace_246 = rt::guard(gtest_trace_246);
                     while !feedback1_done {
-                        let range_2: *const vector_FeedbackSource =
+                        let range_2 =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
                         for feedback2 in rt::values(
-                            vector_FeedbackSource::begin(range_2).__i_,
+                            vector_FeedbackSource::begin_const(range_2).__i_,
                             vector_FeedbackSource::end_const(range_2).__i_,
                         ) {
-                            let mut feedback2_done: bool = false;
+                            let mut feedback2_done = false;
                             while !feedback2_done {
                                 {
                                     rt::local!(gtest_trace_247, ScopedTrace);
@@ -2230,8 +2253,8 @@ impl RedundancyEliminationTest_CheckedFloat64ToInt32_Test {
                                                 .as_ptr(),
                                             247,
                                             Message::op_shl_FeedbackSource(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<10>(
                                                         {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
@@ -2247,13 +2270,13 @@ impl RedundancyEliminationTest_CheckedFloat64ToInt32_Test {
                                     let _gtest_trace_247 = rt::guard(gtest_trace_247);
                                     while !feedback2_done {
                                         for mode in rt::values_in(kCheckForMinusZeroModes.p()) {
-                                            let mut mode_done: bool = false;
+                                            let mut mode_done = false;
                                             while !mode_done {
                                                 {
                                                     rt::local!(gtest_trace_248, ScopedTrace);
                                                     {
                                                         rt::temp!(t_3, Message);
-                                                        ScopedTrace::ctor_Message(gtest_trace_248, c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), 248, Message::op_shl_CheckForMinusZeroMode(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_9f15e({
+                                                        ScopedTrace::ctor_Message(gtest_trace_248, c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), 248, Message::op_shl_CheckForMinusZeroMode(Message::op_shl_i8_array_ref::<4>(Message::op_shl_i8_array_ref::<5>({
                                                             Message::ctor(t_3.p());
                                                             t_3.live()
                                                         }, c"mode".as_ptr() as *const [i8; 5]), c" = ".as_ptr() as *const [i8; 4]), mode));
@@ -2278,7 +2301,7 @@ impl RedundancyEliminationTest_CheckedFloat64ToInt32_Test {
                                                             effect,
                                                             control,
                                                         );
-                                                        let check1: *mut Node = effect;
+                                                        let check1 = effect;
                                                         let r1 = RedundancyEliminationTest::Reduce(
                                                             this as *mut RedundancyEliminationTest,
                                                             check1,
@@ -2300,7 +2323,7 @@ impl RedundancyEliminationTest_CheckedFloat64ToInt32_Test {
                                                                     rt::temp!(t_6, AssertHelper);
                                                                     Message::ctor(t_4.p());
                                                                     let a_5 = t_4.live() as *const Message;
-                                                                    AssertHelper::ctor_string_view(t_6.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 257, string::to_string_view({
+                                                                    AssertHelper::ctor_string_view(t_6.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 257, string::to_string_view({
                                                                         GetBoolAssertionFailureMessage(t_7.p(), &raw const gtest_are_.assertion_result, c"r1.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                                         t_7.live()
                                                                     }));
@@ -2311,7 +2334,9 @@ impl RedundancyEliminationTest_CheckedFloat64ToInt32_Test {
                                                         }
                                                         {
                                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<
+                                                                Node,
+                                                            >(
                                                                 &raw mut gtest_ar,
                                                                 c"r1.replacement()".as_ptr(),
                                                                 c"check1".as_ptr(),
@@ -2343,7 +2368,7 @@ impl RedundancyEliminationTest_CheckedFloat64ToInt32_Test {
                                                             effect,
                                                             control,
                                                         );
-                                                        let check2: *mut Node = effect;
+                                                        let check2 = effect;
                                                         let r2 = RedundancyEliminationTest::Reduce(
                                                             this as *mut RedundancyEliminationTest,
                                                             check2,
@@ -2365,7 +2390,7 @@ impl RedundancyEliminationTest_CheckedFloat64ToInt32_Test {
                                                                     rt::temp!(t_13, AssertHelper);
                                                                     Message::ctor(t_11.p());
                                                                     let a_12 = t_11.live() as *const Message;
-                                                                    AssertHelper::ctor_string_view(t_13.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 264, string::to_string_view({
+                                                                    AssertHelper::ctor_string_view(t_13.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 264, string::to_string_view({
                                                                         GetBoolAssertionFailureMessage(t_14.p(), &raw const gtest_are_.assertion_result, c"r2.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                                         t_14.live()
                                                                     }));
@@ -2376,7 +2401,9 @@ impl RedundancyEliminationTest_CheckedFloat64ToInt32_Test {
                                                         }
                                                         {
                                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<
+                                                                Node,
+                                                            >(
                                                                 &raw mut gtest_ar,
                                                                 c"r2.replacement()".as_ptr(),
                                                                 c"check1".as_ptr(),
@@ -2422,7 +2449,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedFloat64ToInt32_Test_test_in
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6f72);
-        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CheckedFloat64ToInt32".as_ptr(),
@@ -2435,7 +2462,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedFloat64ToInt32_Test_test_in
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2444,16 +2471,18 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedFloat64ToInt32_Test_test_in
                 t_2.live()
             },
             GetTypeId_RedundancyEliminationTest(),
-            SuiteApiResolver_RedundancyEliminationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 245,
             ),
-            SuiteApiResolver_RedundancyEliminationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 245,
             ),
             unique_ptr_6f72::release({
-                *t_4.p() = __Cr_make_unique_a298_712_9a298();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RedundancyEliminationTest_CheckedFloat64ToInt32_Test>>(
+                    TestFactoryImpl::<RedundancyEliminationTest_CheckedFloat64ToInt32_Test>::internal_new_2635a(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2510,12 +2539,11 @@ impl RedundancyEliminationTest_CheckedFloat64ToInt64_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let range_1: *const vector_FeedbackSource =
-            RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
+        let range_1 = RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
         for feedback1 in
-            rt::values(vector_FeedbackSource::begin(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
+            rt::values(vector_FeedbackSource::begin_const(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
         {
-            let mut feedback1_done: bool = false;
+            let mut feedback1_done = false;
             while !feedback1_done {
                 {
                     rt::local!(gtest_trace_275, ScopedTrace);
@@ -2526,8 +2554,8 @@ impl RedundancyEliminationTest_CheckedFloat64ToInt64_Test {
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             275,
                             Message::op_shl_FeedbackSource(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<10>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -2542,13 +2570,13 @@ impl RedundancyEliminationTest_CheckedFloat64ToInt64_Test {
                     }
                     let _gtest_trace_275 = rt::guard(gtest_trace_275);
                     while !feedback1_done {
-                        let range_2: *const vector_FeedbackSource =
+                        let range_2 =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
                         for feedback2 in rt::values(
-                            vector_FeedbackSource::begin(range_2).__i_,
+                            vector_FeedbackSource::begin_const(range_2).__i_,
                             vector_FeedbackSource::end_const(range_2).__i_,
                         ) {
-                            let mut feedback2_done: bool = false;
+                            let mut feedback2_done = false;
                             while !feedback2_done {
                                 {
                                     rt::local!(gtest_trace_276, ScopedTrace);
@@ -2560,8 +2588,8 @@ impl RedundancyEliminationTest_CheckedFloat64ToInt64_Test {
                                                 .as_ptr(),
                                             276,
                                             Message::op_shl_FeedbackSource(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<10>(
                                                         {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
@@ -2577,13 +2605,13 @@ impl RedundancyEliminationTest_CheckedFloat64ToInt64_Test {
                                     let _gtest_trace_276 = rt::guard(gtest_trace_276);
                                     while !feedback2_done {
                                         for mode in rt::values_in(kCheckForMinusZeroModes.p()) {
-                                            let mut mode_done: bool = false;
+                                            let mut mode_done = false;
                                             while !mode_done {
                                                 {
                                                     rt::local!(gtest_trace_277, ScopedTrace);
                                                     {
                                                         rt::temp!(t_3, Message);
-                                                        ScopedTrace::ctor_Message(gtest_trace_277, c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), 277, Message::op_shl_CheckForMinusZeroMode(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_9f15e({
+                                                        ScopedTrace::ctor_Message(gtest_trace_277, c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), 277, Message::op_shl_CheckForMinusZeroMode(Message::op_shl_i8_array_ref::<4>(Message::op_shl_i8_array_ref::<5>({
                                                             Message::ctor(t_3.p());
                                                             t_3.live()
                                                         }, c"mode".as_ptr() as *const [i8; 5]), c" = ".as_ptr() as *const [i8; 4]), mode));
@@ -2608,7 +2636,7 @@ impl RedundancyEliminationTest_CheckedFloat64ToInt64_Test {
                                                             effect,
                                                             control,
                                                         );
-                                                        let check1: *mut Node = effect;
+                                                        let check1 = effect;
                                                         let r1 = RedundancyEliminationTest::Reduce(
                                                             this as *mut RedundancyEliminationTest,
                                                             check1,
@@ -2630,7 +2658,7 @@ impl RedundancyEliminationTest_CheckedFloat64ToInt64_Test {
                                                                     rt::temp!(t_6, AssertHelper);
                                                                     Message::ctor(t_4.p());
                                                                     let a_5 = t_4.live() as *const Message;
-                                                                    AssertHelper::ctor_string_view(t_6.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 286, string::to_string_view({
+                                                                    AssertHelper::ctor_string_view(t_6.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 286, string::to_string_view({
                                                                         GetBoolAssertionFailureMessage(t_7.p(), &raw const gtest_are_.assertion_result, c"r1.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                                         t_7.live()
                                                                     }));
@@ -2641,7 +2669,9 @@ impl RedundancyEliminationTest_CheckedFloat64ToInt64_Test {
                                                         }
                                                         {
                                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<
+                                                                Node,
+                                                            >(
                                                                 &raw mut gtest_ar,
                                                                 c"r1.replacement()".as_ptr(),
                                                                 c"check1".as_ptr(),
@@ -2673,7 +2703,7 @@ impl RedundancyEliminationTest_CheckedFloat64ToInt64_Test {
                                                             effect,
                                                             control,
                                                         );
-                                                        let check2: *mut Node = effect;
+                                                        let check2 = effect;
                                                         let r2 = RedundancyEliminationTest::Reduce(
                                                             this as *mut RedundancyEliminationTest,
                                                             check2,
@@ -2695,7 +2725,7 @@ impl RedundancyEliminationTest_CheckedFloat64ToInt64_Test {
                                                                     rt::temp!(t_13, AssertHelper);
                                                                     Message::ctor(t_11.p());
                                                                     let a_12 = t_11.live() as *const Message;
-                                                                    AssertHelper::ctor_string_view(t_13.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 293, string::to_string_view({
+                                                                    AssertHelper::ctor_string_view(t_13.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 293, string::to_string_view({
                                                                         GetBoolAssertionFailureMessage(t_14.p(), &raw const gtest_are_.assertion_result, c"r2.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                                         t_14.live()
                                                                     }));
@@ -2706,7 +2736,9 @@ impl RedundancyEliminationTest_CheckedFloat64ToInt64_Test {
                                                         }
                                                         {
                                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<
+                                                                Node,
+                                                            >(
                                                                 &raw mut gtest_ar,
                                                                 c"r2.replacement()".as_ptr(),
                                                                 c"check1".as_ptr(),
@@ -2752,7 +2784,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedFloat64ToInt64_Test_test_in
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_3928_23928);
-        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CheckedFloat64ToInt64".as_ptr(),
@@ -2765,7 +2797,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedFloat64ToInt64_Test_test_in
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2774,16 +2806,18 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedFloat64ToInt64_Test_test_in
                 t_2.live()
             },
             GetTypeId_RedundancyEliminationTest(),
-            SuiteApiResolver_RedundancyEliminationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 274,
             ),
-            SuiteApiResolver_RedundancyEliminationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 274,
             ),
             __Cr_unique_ptr_3928_23928::release({
-                *t_4.p() = make_unique_00d3();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RedundancyEliminationTest_CheckedFloat64ToInt64_Test>>(
+                    TestFactoryImpl::<RedundancyEliminationTest_CheckedFloat64ToInt64_Test>::internal_new_83e62(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2841,12 +2875,11 @@ impl RedundancyEliminationTest_CheckedInt32ToTaggedSigned_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let range_1: *const vector_FeedbackSource =
-            RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
+        let range_1 = RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
         for feedback1 in
-            rt::values(vector_FeedbackSource::begin(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
+            rt::values(vector_FeedbackSource::begin_const(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
         {
-            let mut feedback1_done: bool = false;
+            let mut feedback1_done = false;
             while !feedback1_done {
                 {
                     rt::local!(gtest_trace_304, ScopedTrace);
@@ -2857,8 +2890,8 @@ impl RedundancyEliminationTest_CheckedInt32ToTaggedSigned_Test {
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             304,
                             Message::op_shl_FeedbackSource(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<10>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -2873,13 +2906,13 @@ impl RedundancyEliminationTest_CheckedInt32ToTaggedSigned_Test {
                     }
                     let _gtest_trace_304 = rt::guard(gtest_trace_304);
                     while !feedback1_done {
-                        let range_2: *const vector_FeedbackSource =
+                        let range_2 =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
                         for feedback2 in rt::values(
-                            vector_FeedbackSource::begin(range_2).__i_,
+                            vector_FeedbackSource::begin_const(range_2).__i_,
                             vector_FeedbackSource::end_const(range_2).__i_,
                         ) {
-                            let mut feedback2_done: bool = false;
+                            let mut feedback2_done = false;
                             while !feedback2_done {
                                 {
                                     rt::local!(gtest_trace_305, ScopedTrace);
@@ -2891,8 +2924,8 @@ impl RedundancyEliminationTest_CheckedInt32ToTaggedSigned_Test {
                                                 .as_ptr(),
                                             305,
                                             Message::op_shl_FeedbackSource(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<10>(
                                                         {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
@@ -2922,7 +2955,7 @@ impl RedundancyEliminationTest_CheckedInt32ToTaggedSigned_Test {
                                             effect,
                                             control,
                                         );
-                                        let check1: *mut Node = effect;
+                                        let check1 = effect;
                                         let r1 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             check1,
@@ -2940,7 +2973,7 @@ impl RedundancyEliminationTest_CheckedInt32ToTaggedSigned_Test {
                                                     rt::temp!(t_5, AssertHelper);
                                                     Message::ctor(t_3.p());
                                                     let a_4 = t_3.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 314, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 314, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_6.p(), &raw const gtest_are_.assertion_result, c"r1.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_6.live()
                                                     }));
@@ -2951,7 +2984,7 @@ impl RedundancyEliminationTest_CheckedInt32ToTaggedSigned_Test {
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                                 &raw mut gtest_ar,
                                                 c"r1.replacement()".as_ptr(),
                                                 c"check1".as_ptr(),
@@ -2982,7 +3015,7 @@ impl RedundancyEliminationTest_CheckedInt32ToTaggedSigned_Test {
                                             effect,
                                             control,
                                         );
-                                        let check2: *mut Node = effect;
+                                        let check2 = effect;
                                         let r2 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             check2,
@@ -3000,7 +3033,7 @@ impl RedundancyEliminationTest_CheckedInt32ToTaggedSigned_Test {
                                                     rt::temp!(t_12, AssertHelper);
                                                     Message::ctor(t_10.p());
                                                     let a_11 = t_10.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 321, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 321, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_13.p(), &raw const gtest_are_.assertion_result, c"r2.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_13.live()
                                                     }));
@@ -3011,7 +3044,7 @@ impl RedundancyEliminationTest_CheckedInt32ToTaggedSigned_Test {
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                                 &raw mut gtest_ar,
                                                 c"r2.replacement()".as_ptr(),
                                                 c"check1".as_ptr(),
@@ -3052,7 +3085,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedInt32ToTaggedSigned_Test_te
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4bf3);
-        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CheckedInt32ToTaggedSigned".as_ptr(),
@@ -3065,7 +3098,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedInt32ToTaggedSigned_Test_te
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3074,16 +3107,20 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedInt32ToTaggedSigned_Test_te
                 t_2.live()
             },
             GetTypeId_RedundancyEliminationTest(),
-            SuiteApiResolver_RedundancyEliminationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 303,
             ),
-            SuiteApiResolver_RedundancyEliminationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 303,
             ),
             unique_ptr_4bf3::release({
-                *t_4.p() = make_unique_9dbd();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<RedundancyEliminationTest_CheckedInt32ToTaggedSigned_Test>,
+                >(TestFactoryImpl::<
+                    RedundancyEliminationTest_CheckedInt32ToTaggedSigned_Test,
+                >::internal_new_3a41d());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3140,12 +3177,11 @@ impl RedundancyEliminationTest_CheckedInt64ToInt32_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let range_1: *const vector_FeedbackSource =
-            RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
+        let range_1 = RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
         for feedback1 in
-            rt::values(vector_FeedbackSource::begin(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
+            rt::values(vector_FeedbackSource::begin_const(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
         {
-            let mut feedback1_done: bool = false;
+            let mut feedback1_done = false;
             while !feedback1_done {
                 {
                     rt::local!(gtest_trace_331, ScopedTrace);
@@ -3156,8 +3192,8 @@ impl RedundancyEliminationTest_CheckedInt64ToInt32_Test {
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             331,
                             Message::op_shl_FeedbackSource(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<10>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -3172,13 +3208,13 @@ impl RedundancyEliminationTest_CheckedInt64ToInt32_Test {
                     }
                     let _gtest_trace_331 = rt::guard(gtest_trace_331);
                     while !feedback1_done {
-                        let range_2: *const vector_FeedbackSource =
+                        let range_2 =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
                         for feedback2 in rt::values(
-                            vector_FeedbackSource::begin(range_2).__i_,
+                            vector_FeedbackSource::begin_const(range_2).__i_,
                             vector_FeedbackSource::end_const(range_2).__i_,
                         ) {
-                            let mut feedback2_done: bool = false;
+                            let mut feedback2_done = false;
                             while !feedback2_done {
                                 {
                                     rt::local!(gtest_trace_332, ScopedTrace);
@@ -3190,8 +3226,8 @@ impl RedundancyEliminationTest_CheckedInt64ToInt32_Test {
                                                 .as_ptr(),
                                             332,
                                             Message::op_shl_FeedbackSource(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<10>(
                                                         {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
@@ -3221,7 +3257,7 @@ impl RedundancyEliminationTest_CheckedInt64ToInt32_Test {
                                             effect,
                                             control,
                                         );
-                                        let check1: *mut Node = effect;
+                                        let check1 = effect;
                                         let r1 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             check1,
@@ -3239,7 +3275,7 @@ impl RedundancyEliminationTest_CheckedInt64ToInt32_Test {
                                                     rt::temp!(t_5, AssertHelper);
                                                     Message::ctor(t_3.p());
                                                     let a_4 = t_3.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 340, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 340, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_6.p(), &raw const gtest_are_.assertion_result, c"r1.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_6.live()
                                                     }));
@@ -3250,7 +3286,7 @@ impl RedundancyEliminationTest_CheckedInt64ToInt32_Test {
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                                 &raw mut gtest_ar,
                                                 c"r1.replacement()".as_ptr(),
                                                 c"check1".as_ptr(),
@@ -3281,7 +3317,7 @@ impl RedundancyEliminationTest_CheckedInt64ToInt32_Test {
                                             effect,
                                             control,
                                         );
-                                        let check2: *mut Node = effect;
+                                        let check2 = effect;
                                         let r2 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             check2,
@@ -3299,7 +3335,7 @@ impl RedundancyEliminationTest_CheckedInt64ToInt32_Test {
                                                     rt::temp!(t_12, AssertHelper);
                                                     Message::ctor(t_10.p());
                                                     let a_11 = t_10.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 346, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 346, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_13.p(), &raw const gtest_are_.assertion_result, c"r2.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_13.live()
                                                     }));
@@ -3310,7 +3346,7 @@ impl RedundancyEliminationTest_CheckedInt64ToInt32_Test {
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                                 &raw mut gtest_ar,
                                                 c"r2.replacement()".as_ptr(),
                                                 c"check1".as_ptr(),
@@ -3350,7 +3386,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedInt64ToInt32_Test_test_info
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4a4c);
-        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CheckedInt64ToInt32".as_ptr(),
@@ -3363,7 +3399,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedInt64ToInt32_Test_test_info
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3372,16 +3408,18 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedInt64ToInt32_Test_test_info
                 t_2.live()
             },
             GetTypeId_RedundancyEliminationTest(),
-            SuiteApiResolver_RedundancyEliminationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 330,
             ),
-            SuiteApiResolver_RedundancyEliminationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 330,
             ),
             unique_ptr_4a4c::release({
-                *t_4.p() = make_unique_a6c5();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RedundancyEliminationTest_CheckedInt64ToInt32_Test>>(
+                    TestFactoryImpl::<RedundancyEliminationTest_CheckedInt64ToInt32_Test>::internal_new_11282(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3439,12 +3477,11 @@ impl RedundancyEliminationTest_CheckedInt64ToTaggedSigned_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let range_1: *const vector_FeedbackSource =
-            RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
+        let range_1 = RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
         for feedback1 in
-            rt::values(vector_FeedbackSource::begin(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
+            rt::values(vector_FeedbackSource::begin_const(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
         {
-            let mut feedback1_done: bool = false;
+            let mut feedback1_done = false;
             while !feedback1_done {
                 {
                     rt::local!(gtest_trace_356, ScopedTrace);
@@ -3455,8 +3492,8 @@ impl RedundancyEliminationTest_CheckedInt64ToTaggedSigned_Test {
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             356,
                             Message::op_shl_FeedbackSource(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<10>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -3471,13 +3508,13 @@ impl RedundancyEliminationTest_CheckedInt64ToTaggedSigned_Test {
                     }
                     let _gtest_trace_356 = rt::guard(gtest_trace_356);
                     while !feedback1_done {
-                        let range_2: *const vector_FeedbackSource =
+                        let range_2 =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
                         for feedback2 in rt::values(
-                            vector_FeedbackSource::begin(range_2).__i_,
+                            vector_FeedbackSource::begin_const(range_2).__i_,
                             vector_FeedbackSource::end_const(range_2).__i_,
                         ) {
-                            let mut feedback2_done: bool = false;
+                            let mut feedback2_done = false;
                             while !feedback2_done {
                                 {
                                     rt::local!(gtest_trace_357, ScopedTrace);
@@ -3489,8 +3526,8 @@ impl RedundancyEliminationTest_CheckedInt64ToTaggedSigned_Test {
                                                 .as_ptr(),
                                             357,
                                             Message::op_shl_FeedbackSource(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<10>(
                                                         {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
@@ -3520,7 +3557,7 @@ impl RedundancyEliminationTest_CheckedInt64ToTaggedSigned_Test {
                                             effect,
                                             control,
                                         );
-                                        let check1: *mut Node = effect;
+                                        let check1 = effect;
                                         let r1 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             check1,
@@ -3538,7 +3575,7 @@ impl RedundancyEliminationTest_CheckedInt64ToTaggedSigned_Test {
                                                     rt::temp!(t_5, AssertHelper);
                                                     Message::ctor(t_3.p());
                                                     let a_4 = t_3.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 366, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 366, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_6.p(), &raw const gtest_are_.assertion_result, c"r1.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_6.live()
                                                     }));
@@ -3549,7 +3586,7 @@ impl RedundancyEliminationTest_CheckedInt64ToTaggedSigned_Test {
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                                 &raw mut gtest_ar,
                                                 c"r1.replacement()".as_ptr(),
                                                 c"check1".as_ptr(),
@@ -3580,7 +3617,7 @@ impl RedundancyEliminationTest_CheckedInt64ToTaggedSigned_Test {
                                             effect,
                                             control,
                                         );
-                                        let check2: *mut Node = effect;
+                                        let check2 = effect;
                                         let r2 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             check2,
@@ -3598,7 +3635,7 @@ impl RedundancyEliminationTest_CheckedInt64ToTaggedSigned_Test {
                                                     rt::temp!(t_12, AssertHelper);
                                                     Message::ctor(t_10.p());
                                                     let a_11 = t_10.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 373, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 373, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_13.p(), &raw const gtest_are_.assertion_result, c"r2.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_13.live()
                                                     }));
@@ -3609,7 +3646,7 @@ impl RedundancyEliminationTest_CheckedInt64ToTaggedSigned_Test {
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                                 &raw mut gtest_ar,
                                                 c"r2.replacement()".as_ptr(),
                                                 c"check1".as_ptr(),
@@ -3650,7 +3687,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedInt64ToTaggedSigned_Test_te
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9573);
-        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CheckedInt64ToTaggedSigned".as_ptr(),
@@ -3663,7 +3700,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedInt64ToTaggedSigned_Test_te
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3672,16 +3709,20 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedInt64ToTaggedSigned_Test_te
                 t_2.live()
             },
             GetTypeId_RedundancyEliminationTest(),
-            SuiteApiResolver_RedundancyEliminationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 355,
             ),
-            SuiteApiResolver_RedundancyEliminationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 355,
             ),
             unique_ptr_9573::release({
-                *t_4.p() = make_unique_ba15();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<RedundancyEliminationTest_CheckedInt64ToTaggedSigned_Test>,
+                >(TestFactoryImpl::<
+                    RedundancyEliminationTest_CheckedInt64ToTaggedSigned_Test,
+                >::internal_new_d75fb());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3739,12 +3780,11 @@ impl RedundancyEliminationTest_CheckedTaggedSignedToInt32_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let range_1: *const vector_FeedbackSource =
-            RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
+        let range_1 = RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
         for feedback1 in
-            rt::values(vector_FeedbackSource::begin(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
+            rt::values(vector_FeedbackSource::begin_const(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
         {
-            let mut feedback1_done: bool = false;
+            let mut feedback1_done = false;
             while !feedback1_done {
                 {
                     rt::local!(gtest_trace_383, ScopedTrace);
@@ -3755,8 +3795,8 @@ impl RedundancyEliminationTest_CheckedTaggedSignedToInt32_Test {
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             383,
                             Message::op_shl_FeedbackSource(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<10>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -3771,13 +3811,13 @@ impl RedundancyEliminationTest_CheckedTaggedSignedToInt32_Test {
                     }
                     let _gtest_trace_383 = rt::guard(gtest_trace_383);
                     while !feedback1_done {
-                        let range_2: *const vector_FeedbackSource =
+                        let range_2 =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
                         for feedback2 in rt::values(
-                            vector_FeedbackSource::begin(range_2).__i_,
+                            vector_FeedbackSource::begin_const(range_2).__i_,
                             vector_FeedbackSource::end_const(range_2).__i_,
                         ) {
-                            let mut feedback2_done: bool = false;
+                            let mut feedback2_done = false;
                             while !feedback2_done {
                                 {
                                     rt::local!(gtest_trace_384, ScopedTrace);
@@ -3789,8 +3829,8 @@ impl RedundancyEliminationTest_CheckedTaggedSignedToInt32_Test {
                                                 .as_ptr(),
                                             384,
                                             Message::op_shl_FeedbackSource(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<10>(
                                                         {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
@@ -3820,7 +3860,7 @@ impl RedundancyEliminationTest_CheckedTaggedSignedToInt32_Test {
                                             effect,
                                             control,
                                         );
-                                        let check1: *mut Node = effect;
+                                        let check1 = effect;
                                         let r1 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             check1,
@@ -3838,7 +3878,7 @@ impl RedundancyEliminationTest_CheckedTaggedSignedToInt32_Test {
                                                     rt::temp!(t_5, AssertHelper);
                                                     Message::ctor(t_3.p());
                                                     let a_4 = t_3.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 393, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 393, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_6.p(), &raw const gtest_are_.assertion_result, c"r1.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_6.live()
                                                     }));
@@ -3849,7 +3889,7 @@ impl RedundancyEliminationTest_CheckedTaggedSignedToInt32_Test {
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                                 &raw mut gtest_ar,
                                                 c"r1.replacement()".as_ptr(),
                                                 c"check1".as_ptr(),
@@ -3880,7 +3920,7 @@ impl RedundancyEliminationTest_CheckedTaggedSignedToInt32_Test {
                                             effect,
                                             control,
                                         );
-                                        let check2: *mut Node = effect;
+                                        let check2 = effect;
                                         let r2 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             check2,
@@ -3898,7 +3938,7 @@ impl RedundancyEliminationTest_CheckedTaggedSignedToInt32_Test {
                                                     rt::temp!(t_12, AssertHelper);
                                                     Message::ctor(t_10.p());
                                                     let a_11 = t_10.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 400, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 400, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_13.p(), &raw const gtest_are_.assertion_result, c"r2.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_13.live()
                                                     }));
@@ -3909,7 +3949,7 @@ impl RedundancyEliminationTest_CheckedTaggedSignedToInt32_Test {
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                                 &raw mut gtest_ar,
                                                 c"r2.replacement()".as_ptr(),
                                                 c"check1".as_ptr(),
@@ -3950,7 +3990,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedTaggedSignedToInt32_Test_te
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4f8d);
-        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CheckedTaggedSignedToInt32".as_ptr(),
@@ -3963,7 +4003,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedTaggedSignedToInt32_Test_te
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3972,16 +4012,20 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedTaggedSignedToInt32_Test_te
                 t_2.live()
             },
             GetTypeId_RedundancyEliminationTest(),
-            SuiteApiResolver_RedundancyEliminationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 382,
             ),
-            SuiteApiResolver_RedundancyEliminationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 382,
             ),
             unique_ptr_4f8d::release({
-                *t_4.p() = make_unique_2e31();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<RedundancyEliminationTest_CheckedTaggedSignedToInt32_Test>,
+                >(TestFactoryImpl::<
+                    RedundancyEliminationTest_CheckedTaggedSignedToInt32_Test,
+                >::internal_new_5b6c1());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4039,12 +4083,11 @@ impl RedundancyEliminationTest_CheckedTaggedToFloat64_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let range_1: *const vector_FeedbackSource =
-            RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
+        let range_1 = RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
         for feedback1 in
-            rt::values(vector_FeedbackSource::begin(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
+            rt::values(vector_FeedbackSource::begin_const(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
         {
-            let mut feedback1_done: bool = false;
+            let mut feedback1_done = false;
             while !feedback1_done {
                 {
                     rt::local!(gtest_trace_410, ScopedTrace);
@@ -4055,8 +4098,8 @@ impl RedundancyEliminationTest_CheckedTaggedToFloat64_Test {
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             410,
                             Message::op_shl_FeedbackSource(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<10>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -4071,13 +4114,13 @@ impl RedundancyEliminationTest_CheckedTaggedToFloat64_Test {
                     }
                     let _gtest_trace_410 = rt::guard(gtest_trace_410);
                     while !feedback1_done {
-                        let range_2: *const vector_FeedbackSource =
+                        let range_2 =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
                         for feedback2 in rt::values(
-                            vector_FeedbackSource::begin(range_2).__i_,
+                            vector_FeedbackSource::begin_const(range_2).__i_,
                             vector_FeedbackSource::end_const(range_2).__i_,
                         ) {
-                            let mut feedback2_done: bool = false;
+                            let mut feedback2_done = false;
                             while !feedback2_done {
                                 {
                                     rt::local!(gtest_trace_411, ScopedTrace);
@@ -4089,8 +4132,8 @@ impl RedundancyEliminationTest_CheckedTaggedToFloat64_Test {
                                                 .as_ptr(),
                                             411,
                                             Message::op_shl_FeedbackSource(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<10>(
                                                         {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
@@ -4106,13 +4149,13 @@ impl RedundancyEliminationTest_CheckedTaggedToFloat64_Test {
                                     let _gtest_trace_411 = rt::guard(gtest_trace_411);
                                     while !feedback2_done {
                                         for mode in rt::values_in(kCheckTaggedInputModes.p()) {
-                                            let mut mode_done: bool = false;
+                                            let mut mode_done = false;
                                             while !mode_done {
                                                 {
                                                     rt::local!(gtest_trace_412, ScopedTrace);
                                                     {
                                                         rt::temp!(t_3, Message);
-                                                        ScopedTrace::ctor_Message(gtest_trace_412, c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), 412, Message::op_shl_CheckTaggedInputMode(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_9f15e({
+                                                        ScopedTrace::ctor_Message(gtest_trace_412, c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), 412, Message::op_shl_CheckTaggedInputMode(Message::op_shl_i8_array_ref::<4>(Message::op_shl_i8_array_ref::<5>({
                                                             Message::ctor(t_3.p());
                                                             t_3.live()
                                                         }, c"mode".as_ptr() as *const [i8; 5]), c" = ".as_ptr() as *const [i8; 4]), mode));
@@ -4137,7 +4180,7 @@ impl RedundancyEliminationTest_CheckedTaggedToFloat64_Test {
                                                             effect,
                                                             control,
                                                         );
-                                                        let check1: *mut Node = effect;
+                                                        let check1 = effect;
                                                         let r1 = RedundancyEliminationTest::Reduce(
                                                             this as *mut RedundancyEliminationTest,
                                                             check1,
@@ -4159,7 +4202,7 @@ impl RedundancyEliminationTest_CheckedTaggedToFloat64_Test {
                                                                     rt::temp!(t_6, AssertHelper);
                                                                     Message::ctor(t_4.p());
                                                                     let a_5 = t_4.live() as *const Message;
-                                                                    AssertHelper::ctor_string_view(t_6.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 421, string::to_string_view({
+                                                                    AssertHelper::ctor_string_view(t_6.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 421, string::to_string_view({
                                                                         GetBoolAssertionFailureMessage(t_7.p(), &raw const gtest_are_.assertion_result, c"r1.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                                         t_7.live()
                                                                     }));
@@ -4170,7 +4213,9 @@ impl RedundancyEliminationTest_CheckedTaggedToFloat64_Test {
                                                         }
                                                         {
                                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<
+                                                                Node,
+                                                            >(
                                                                 &raw mut gtest_ar,
                                                                 c"r1.replacement()".as_ptr(),
                                                                 c"check1".as_ptr(),
@@ -4202,7 +4247,7 @@ impl RedundancyEliminationTest_CheckedTaggedToFloat64_Test {
                                                             effect,
                                                             control,
                                                         );
-                                                        let check2: *mut Node = effect;
+                                                        let check2 = effect;
                                                         let r2 = RedundancyEliminationTest::Reduce(
                                                             this as *mut RedundancyEliminationTest,
                                                             check2,
@@ -4224,7 +4269,7 @@ impl RedundancyEliminationTest_CheckedTaggedToFloat64_Test {
                                                                     rt::temp!(t_13, AssertHelper);
                                                                     Message::ctor(t_11.p());
                                                                     let a_12 = t_11.live() as *const Message;
-                                                                    AssertHelper::ctor_string_view(t_13.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 428, string::to_string_view({
+                                                                    AssertHelper::ctor_string_view(t_13.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 428, string::to_string_view({
                                                                         GetBoolAssertionFailureMessage(t_14.p(), &raw const gtest_are_.assertion_result, c"r2.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                                         t_14.live()
                                                                     }));
@@ -4235,7 +4280,9 @@ impl RedundancyEliminationTest_CheckedTaggedToFloat64_Test {
                                                         }
                                                         {
                                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<
+                                                                Node,
+                                                            >(
                                                                 &raw mut gtest_ar,
                                                                 c"r2.replacement()".as_ptr(),
                                                                 c"check1".as_ptr(),
@@ -4281,7 +4328,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedTaggedToFloat64_Test_test_i
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_2dc0_a2dc0);
-        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CheckedTaggedToFloat64".as_ptr(),
@@ -4294,7 +4341,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedTaggedToFloat64_Test_test_i
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4303,16 +4350,18 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedTaggedToFloat64_Test_test_i
                 t_2.live()
             },
             GetTypeId_RedundancyEliminationTest(),
-            SuiteApiResolver_RedundancyEliminationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 409,
             ),
-            SuiteApiResolver_RedundancyEliminationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 409,
             ),
             __Cr_unique_ptr_2dc0_a2dc0::release({
-                *t_4.p() = __Cr_make_unique_8840_712_d8840();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RedundancyEliminationTest_CheckedTaggedToFloat64_Test>>(
+                    TestFactoryImpl::<RedundancyEliminationTest_CheckedTaggedToFloat64_Test>::internal_new_9111f(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4375,12 +4424,11 @@ impl RedundancyEliminationTest_CheckedTaggedToFloat64SubsubmedByCheckedTaggedToF
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let range_1: *const vector_FeedbackSource =
-            RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
+        let range_1 = RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
         for feedback1 in
-            rt::values(vector_FeedbackSource::begin(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
+            rt::values(vector_FeedbackSource::begin_const(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
         {
-            let mut feedback1_done: bool = false;
+            let mut feedback1_done = false;
             while !feedback1_done {
                 {
                     rt::local!(gtest_trace_437, ScopedTrace);
@@ -4391,8 +4439,8 @@ impl RedundancyEliminationTest_CheckedTaggedToFloat64SubsubmedByCheckedTaggedToF
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             437,
                             Message::op_shl_FeedbackSource(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<10>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -4407,13 +4455,13 @@ impl RedundancyEliminationTest_CheckedTaggedToFloat64SubsubmedByCheckedTaggedToF
                     }
                     let _gtest_trace_437 = rt::guard(gtest_trace_437);
                     while !feedback1_done {
-                        let range_2: *const vector_FeedbackSource =
+                        let range_2 =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
                         for feedback2 in rt::values(
-                            vector_FeedbackSource::begin(range_2).__i_,
+                            vector_FeedbackSource::begin_const(range_2).__i_,
                             vector_FeedbackSource::end_const(range_2).__i_,
                         ) {
-                            let mut feedback2_done: bool = false;
+                            let mut feedback2_done = false;
                             while !feedback2_done {
                                 {
                                     rt::local!(gtest_trace_438, ScopedTrace);
@@ -4425,8 +4473,8 @@ impl RedundancyEliminationTest_CheckedTaggedToFloat64SubsubmedByCheckedTaggedToF
                                                 .as_ptr(),
                                             438,
                                             Message::op_shl_FeedbackSource(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<10>(
                                                         {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
@@ -4459,7 +4507,7 @@ impl RedundancyEliminationTest_CheckedTaggedToFloat64SubsubmedByCheckedTaggedToF
                                             effect,
                                             control,
                                         );
-                                        let check1: *mut Node = effect;
+                                        let check1 = effect;
                                         let r1 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             check1,
@@ -4477,7 +4525,7 @@ impl RedundancyEliminationTest_CheckedTaggedToFloat64SubsubmedByCheckedTaggedToF
                                                     rt::temp!(t_5, AssertHelper);
                                                     Message::ctor(t_3.p());
                                                     let a_4 = t_3.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 450, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 450, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_6.p(), &raw const gtest_are_.assertion_result, c"r1.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_6.live()
                                                     }));
@@ -4488,7 +4536,7 @@ impl RedundancyEliminationTest_CheckedTaggedToFloat64SubsubmedByCheckedTaggedToF
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                                 &raw mut gtest_ar,
                                                 c"r1.replacement()".as_ptr(),
                                                 c"check1".as_ptr(),
@@ -4520,7 +4568,7 @@ impl RedundancyEliminationTest_CheckedTaggedToFloat64SubsubmedByCheckedTaggedToF
                                             effect,
                                             control,
                                         );
-                                        let check2: *mut Node = effect;
+                                        let check2 = effect;
                                         let r2 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             check2,
@@ -4538,7 +4586,7 @@ impl RedundancyEliminationTest_CheckedTaggedToFloat64SubsubmedByCheckedTaggedToF
                                                     rt::temp!(t_12, AssertHelper);
                                                     Message::ctor(t_10.p());
                                                     let a_11 = t_10.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 458, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 458, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_13.p(), &raw const gtest_are_.assertion_result, c"r2.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_13.live()
                                                     }));
@@ -4549,7 +4597,7 @@ impl RedundancyEliminationTest_CheckedTaggedToFloat64SubsubmedByCheckedTaggedToF
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                                 &raw mut gtest_ar,
                                                 c"r2.replacement()".as_ptr(),
                                                 c"check1".as_ptr(),
@@ -4592,7 +4640,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedTaggedToFloat64SubsubmedByC
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9bef);
-        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CheckedTaggedToFloat64SubsubmedByCheckedTaggedToFloat64".as_ptr(),
@@ -4605,7 +4653,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedTaggedToFloat64SubsubmedByC
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4614,16 +4662,22 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedTaggedToFloat64SubsubmedByC
                 t_2.live()
             },
             GetTypeId_RedundancyEliminationTest(),
-            SuiteApiResolver_RedundancyEliminationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 436,
             ),
-            SuiteApiResolver_RedundancyEliminationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 436,
             ),
             unique_ptr_9bef::release({
-                *t_4.p() = make_unique_110d();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<
+                        RedundancyEliminationTest_CheckedTaggedToFloat64SubsubmedByCheckedTaggedToFloat64_Test,
+                    >,
+                >(TestFactoryImpl::<
+                    RedundancyEliminationTest_CheckedTaggedToFloat64SubsubmedByCheckedTaggedToFloat64_Test,
+                >::internal_new_00a66());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4680,12 +4734,11 @@ impl RedundancyEliminationTest_CheckedTaggedToInt32_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let range_1: *const vector_FeedbackSource =
-            RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
+        let range_1 = RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
         for feedback1 in
-            rt::values(vector_FeedbackSource::begin(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
+            rt::values(vector_FeedbackSource::begin_const(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
         {
-            let mut feedback1_done: bool = false;
+            let mut feedback1_done = false;
             while !feedback1_done {
                 {
                     rt::local!(gtest_trace_468, ScopedTrace);
@@ -4696,8 +4749,8 @@ impl RedundancyEliminationTest_CheckedTaggedToInt32_Test {
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             468,
                             Message::op_shl_FeedbackSource(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<10>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -4712,13 +4765,13 @@ impl RedundancyEliminationTest_CheckedTaggedToInt32_Test {
                     }
                     let _gtest_trace_468 = rt::guard(gtest_trace_468);
                     while !feedback1_done {
-                        let range_2: *const vector_FeedbackSource =
+                        let range_2 =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
                         for feedback2 in rt::values(
-                            vector_FeedbackSource::begin(range_2).__i_,
+                            vector_FeedbackSource::begin_const(range_2).__i_,
                             vector_FeedbackSource::end_const(range_2).__i_,
                         ) {
-                            let mut feedback2_done: bool = false;
+                            let mut feedback2_done = false;
                             while !feedback2_done {
                                 {
                                     rt::local!(gtest_trace_469, ScopedTrace);
@@ -4730,8 +4783,8 @@ impl RedundancyEliminationTest_CheckedTaggedToInt32_Test {
                                                 .as_ptr(),
                                             469,
                                             Message::op_shl_FeedbackSource(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<10>(
                                                         {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
@@ -4747,13 +4800,13 @@ impl RedundancyEliminationTest_CheckedTaggedToInt32_Test {
                                     let _gtest_trace_469 = rt::guard(gtest_trace_469);
                                     while !feedback2_done {
                                         for mode in rt::values_in(kCheckForMinusZeroModes.p()) {
-                                            let mut mode_done: bool = false;
+                                            let mut mode_done = false;
                                             while !mode_done {
                                                 {
                                                     rt::local!(gtest_trace_470, ScopedTrace);
                                                     {
                                                         rt::temp!(t_3, Message);
-                                                        ScopedTrace::ctor_Message(gtest_trace_470, c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), 470, Message::op_shl_CheckForMinusZeroMode(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_9f15e({
+                                                        ScopedTrace::ctor_Message(gtest_trace_470, c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), 470, Message::op_shl_CheckForMinusZeroMode(Message::op_shl_i8_array_ref::<4>(Message::op_shl_i8_array_ref::<5>({
                                                             Message::ctor(t_3.p());
                                                             t_3.live()
                                                         }, c"mode".as_ptr() as *const [i8; 5]), c" = ".as_ptr() as *const [i8; 4]), mode));
@@ -4778,7 +4831,7 @@ impl RedundancyEliminationTest_CheckedTaggedToInt32_Test {
                                                             effect,
                                                             control,
                                                         );
-                                                        let check1: *mut Node = effect;
+                                                        let check1 = effect;
                                                         let r1 = RedundancyEliminationTest::Reduce(
                                                             this as *mut RedundancyEliminationTest,
                                                             check1,
@@ -4800,7 +4853,7 @@ impl RedundancyEliminationTest_CheckedTaggedToInt32_Test {
                                                                     rt::temp!(t_6, AssertHelper);
                                                                     Message::ctor(t_4.p());
                                                                     let a_5 = t_4.live() as *const Message;
-                                                                    AssertHelper::ctor_string_view(t_6.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 479, string::to_string_view({
+                                                                    AssertHelper::ctor_string_view(t_6.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 479, string::to_string_view({
                                                                         GetBoolAssertionFailureMessage(t_7.p(), &raw const gtest_are_.assertion_result, c"r1.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                                         t_7.live()
                                                                     }));
@@ -4811,7 +4864,9 @@ impl RedundancyEliminationTest_CheckedTaggedToInt32_Test {
                                                         }
                                                         {
                                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<
+                                                                Node,
+                                                            >(
                                                                 &raw mut gtest_ar,
                                                                 c"r1.replacement()".as_ptr(),
                                                                 c"check1".as_ptr(),
@@ -4843,7 +4898,7 @@ impl RedundancyEliminationTest_CheckedTaggedToInt32_Test {
                                                             effect,
                                                             control,
                                                         );
-                                                        let check2: *mut Node = effect;
+                                                        let check2 = effect;
                                                         let r2 = RedundancyEliminationTest::Reduce(
                                                             this as *mut RedundancyEliminationTest,
                                                             check2,
@@ -4865,7 +4920,7 @@ impl RedundancyEliminationTest_CheckedTaggedToInt32_Test {
                                                                     rt::temp!(t_13, AssertHelper);
                                                                     Message::ctor(t_11.p());
                                                                     let a_12 = t_11.live() as *const Message;
-                                                                    AssertHelper::ctor_string_view(t_13.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 486, string::to_string_view({
+                                                                    AssertHelper::ctor_string_view(t_13.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 486, string::to_string_view({
                                                                         GetBoolAssertionFailureMessage(t_14.p(), &raw const gtest_are_.assertion_result, c"r2.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                                         t_14.live()
                                                                     }));
@@ -4876,7 +4931,9 @@ impl RedundancyEliminationTest_CheckedTaggedToInt32_Test {
                                                         }
                                                         {
                                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<
+                                                                Node,
+                                                            >(
                                                                 &raw mut gtest_ar,
                                                                 c"r2.replacement()".as_ptr(),
                                                                 c"check1".as_ptr(),
@@ -4921,7 +4978,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedTaggedToInt32_Test_test_inf
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8feb);
-        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CheckedTaggedToInt32".as_ptr(),
@@ -4934,7 +4991,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedTaggedToInt32_Test_test_inf
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4943,16 +5000,18 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedTaggedToInt32_Test_test_inf
                 t_2.live()
             },
             GetTypeId_RedundancyEliminationTest(),
-            SuiteApiResolver_RedundancyEliminationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 467,
             ),
-            SuiteApiResolver_RedundancyEliminationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 467,
             ),
             unique_ptr_8feb::release({
-                *t_4.p() = make_unique_2f42();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RedundancyEliminationTest_CheckedTaggedToInt32_Test>>(
+                    TestFactoryImpl::<RedundancyEliminationTest_CheckedTaggedToInt32_Test>::internal_new_8484c(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5016,12 +5075,11 @@ impl RedundancyEliminationTest_CheckedTaggedToInt32SubsumedByCheckedTaggedSigned
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let range_1: *const vector_FeedbackSource =
-            RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
+        let range_1 = RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
         for feedback1 in
-            rt::values(vector_FeedbackSource::begin(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
+            rt::values(vector_FeedbackSource::begin_const(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
         {
-            let mut feedback1_done: bool = false;
+            let mut feedback1_done = false;
             while !feedback1_done {
                 {
                     rt::local!(gtest_trace_495, ScopedTrace);
@@ -5032,8 +5090,8 @@ impl RedundancyEliminationTest_CheckedTaggedToInt32SubsumedByCheckedTaggedSigned
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             495,
                             Message::op_shl_FeedbackSource(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<10>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -5048,13 +5106,13 @@ impl RedundancyEliminationTest_CheckedTaggedToInt32SubsumedByCheckedTaggedSigned
                     }
                     let _gtest_trace_495 = rt::guard(gtest_trace_495);
                     while !feedback1_done {
-                        let range_2: *const vector_FeedbackSource =
+                        let range_2 =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
                         for feedback2 in rt::values(
-                            vector_FeedbackSource::begin(range_2).__i_,
+                            vector_FeedbackSource::begin_const(range_2).__i_,
                             vector_FeedbackSource::end_const(range_2).__i_,
                         ) {
-                            let mut feedback2_done: bool = false;
+                            let mut feedback2_done = false;
                             while !feedback2_done {
                                 {
                                     rt::local!(gtest_trace_496, ScopedTrace);
@@ -5066,8 +5124,8 @@ impl RedundancyEliminationTest_CheckedTaggedToInt32SubsumedByCheckedTaggedSigned
                                                 .as_ptr(),
                                             496,
                                             Message::op_shl_FeedbackSource(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<10>(
                                                         {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
@@ -5083,13 +5141,13 @@ impl RedundancyEliminationTest_CheckedTaggedToInt32SubsumedByCheckedTaggedSigned
                                     let _gtest_trace_496 = rt::guard(gtest_trace_496);
                                     while !feedback2_done {
                                         for mode in rt::values_in(kCheckForMinusZeroModes.p()) {
-                                            let mut mode_done: bool = false;
+                                            let mut mode_done = false;
                                             while !mode_done {
                                                 {
                                                     rt::local!(gtest_trace_497, ScopedTrace);
                                                     {
                                                         rt::temp!(t_3, Message);
-                                                        ScopedTrace::ctor_Message(gtest_trace_497, c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), 497, Message::op_shl_CheckForMinusZeroMode(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_9f15e({
+                                                        ScopedTrace::ctor_Message(gtest_trace_497, c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), 497, Message::op_shl_CheckForMinusZeroMode(Message::op_shl_i8_array_ref::<4>(Message::op_shl_i8_array_ref::<5>({
                                                             Message::ctor(t_3.p());
                                                             t_3.live()
                                                         }, c"mode".as_ptr() as *const [i8; 5]), c" = ".as_ptr() as *const [i8; 4]), mode));
@@ -5113,7 +5171,7 @@ impl RedundancyEliminationTest_CheckedTaggedToInt32SubsumedByCheckedTaggedSigned
                                                             effect,
                                                             control,
                                                         );
-                                                        let check1: *mut Node = effect;
+                                                        let check1 = effect;
                                                         let r1 = RedundancyEliminationTest::Reduce(
                                                             this as *mut RedundancyEliminationTest,
                                                             check1,
@@ -5135,7 +5193,7 @@ impl RedundancyEliminationTest_CheckedTaggedToInt32SubsumedByCheckedTaggedSigned
                                                                     rt::temp!(t_6, AssertHelper);
                                                                     Message::ctor(t_4.p());
                                                                     let a_5 = t_4.live() as *const Message;
-                                                                    AssertHelper::ctor_string_view(t_6.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 506, string::to_string_view({
+                                                                    AssertHelper::ctor_string_view(t_6.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 506, string::to_string_view({
                                                                         GetBoolAssertionFailureMessage(t_7.p(), &raw const gtest_are_.assertion_result, c"r1.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                                         t_7.live()
                                                                     }));
@@ -5146,7 +5204,9 @@ impl RedundancyEliminationTest_CheckedTaggedToInt32SubsumedByCheckedTaggedSigned
                                                         }
                                                         {
                                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<
+                                                                Node,
+                                                            >(
                                                                 &raw mut gtest_ar,
                                                                 c"r1.replacement()".as_ptr(),
                                                                 c"check1".as_ptr(),
@@ -5178,7 +5238,7 @@ impl RedundancyEliminationTest_CheckedTaggedToInt32SubsumedByCheckedTaggedSigned
                                                             effect,
                                                             control,
                                                         );
-                                                        let check2: *mut Node = effect;
+                                                        let check2 = effect;
                                                         let r2 = RedundancyEliminationTest::Reduce(
                                                             this as *mut RedundancyEliminationTest,
                                                             check2,
@@ -5200,7 +5260,7 @@ impl RedundancyEliminationTest_CheckedTaggedToInt32SubsumedByCheckedTaggedSigned
                                                                     rt::temp!(t_13, AssertHelper);
                                                                     Message::ctor(t_11.p());
                                                                     let a_12 = t_11.live() as *const Message;
-                                                                    AssertHelper::ctor_string_view(t_13.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 513, string::to_string_view({
+                                                                    AssertHelper::ctor_string_view(t_13.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 513, string::to_string_view({
                                                                         GetBoolAssertionFailureMessage(t_14.p(), &raw const gtest_are_.assertion_result, c"r2.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                                         t_14.live()
                                                                     }));
@@ -5211,7 +5271,9 @@ impl RedundancyEliminationTest_CheckedTaggedToInt32SubsumedByCheckedTaggedSigned
                                                         }
                                                         {
                                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<
+                                                                Node,
+                                                            >(
                                                                 &raw mut gtest_ar,
                                                                 c"r2.replacement()".as_ptr(),
                                                                 c"check1".as_ptr(),
@@ -5258,7 +5320,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedTaggedToInt32SubsumedByChec
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2d04);
-        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CheckedTaggedToInt32SubsumedByCheckedTaggedSignedToInt32".as_ptr(),
@@ -5271,7 +5333,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedTaggedToInt32SubsumedByChec
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5280,16 +5342,22 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedTaggedToInt32SubsumedByChec
                 t_2.live()
             },
             GetTypeId_RedundancyEliminationTest(),
-            SuiteApiResolver_RedundancyEliminationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 494,
             ),
-            SuiteApiResolver_RedundancyEliminationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 494,
             ),
             unique_ptr_2d04::release({
-                *t_4.p() = make_unique_fb90();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<
+                        RedundancyEliminationTest_CheckedTaggedToInt32SubsumedByCheckedTaggedSignedToInt32_Test,
+                    >,
+                >(TestFactoryImpl::<
+                    RedundancyEliminationTest_CheckedTaggedToInt32SubsumedByCheckedTaggedSignedToInt32_Test,
+                >::internal_new_6db95());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5346,12 +5414,11 @@ impl RedundancyEliminationTest_CheckedTaggedToInt64_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let range_1: *const vector_FeedbackSource =
-            RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
+        let range_1 = RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
         for feedback1 in
-            rt::values(vector_FeedbackSource::begin(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
+            rt::values(vector_FeedbackSource::begin_const(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
         {
-            let mut feedback1_done: bool = false;
+            let mut feedback1_done = false;
             while !feedback1_done {
                 {
                     rt::local!(gtest_trace_524, ScopedTrace);
@@ -5362,8 +5429,8 @@ impl RedundancyEliminationTest_CheckedTaggedToInt64_Test {
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             524,
                             Message::op_shl_FeedbackSource(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<10>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -5378,13 +5445,13 @@ impl RedundancyEliminationTest_CheckedTaggedToInt64_Test {
                     }
                     let _gtest_trace_524 = rt::guard(gtest_trace_524);
                     while !feedback1_done {
-                        let range_2: *const vector_FeedbackSource =
+                        let range_2 =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
                         for feedback2 in rt::values(
-                            vector_FeedbackSource::begin(range_2).__i_,
+                            vector_FeedbackSource::begin_const(range_2).__i_,
                             vector_FeedbackSource::end_const(range_2).__i_,
                         ) {
-                            let mut feedback2_done: bool = false;
+                            let mut feedback2_done = false;
                             while !feedback2_done {
                                 {
                                     rt::local!(gtest_trace_525, ScopedTrace);
@@ -5396,8 +5463,8 @@ impl RedundancyEliminationTest_CheckedTaggedToInt64_Test {
                                                 .as_ptr(),
                                             525,
                                             Message::op_shl_FeedbackSource(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<10>(
                                                         {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
@@ -5413,13 +5480,13 @@ impl RedundancyEliminationTest_CheckedTaggedToInt64_Test {
                                     let _gtest_trace_525 = rt::guard(gtest_trace_525);
                                     while !feedback2_done {
                                         for mode in rt::values_in(kCheckForMinusZeroModes.p()) {
-                                            let mut mode_done: bool = false;
+                                            let mut mode_done = false;
                                             while !mode_done {
                                                 {
                                                     rt::local!(gtest_trace_526, ScopedTrace);
                                                     {
                                                         rt::temp!(t_3, Message);
-                                                        ScopedTrace::ctor_Message(gtest_trace_526, c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), 526, Message::op_shl_CheckForMinusZeroMode(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_9f15e({
+                                                        ScopedTrace::ctor_Message(gtest_trace_526, c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), 526, Message::op_shl_CheckForMinusZeroMode(Message::op_shl_i8_array_ref::<4>(Message::op_shl_i8_array_ref::<5>({
                                                             Message::ctor(t_3.p());
                                                             t_3.live()
                                                         }, c"mode".as_ptr() as *const [i8; 5]), c" = ".as_ptr() as *const [i8; 4]), mode));
@@ -5444,7 +5511,7 @@ impl RedundancyEliminationTest_CheckedTaggedToInt64_Test {
                                                             effect,
                                                             control,
                                                         );
-                                                        let check1: *mut Node = effect;
+                                                        let check1 = effect;
                                                         let r1 = RedundancyEliminationTest::Reduce(
                                                             this as *mut RedundancyEliminationTest,
                                                             check1,
@@ -5466,7 +5533,7 @@ impl RedundancyEliminationTest_CheckedTaggedToInt64_Test {
                                                                     rt::temp!(t_6, AssertHelper);
                                                                     Message::ctor(t_4.p());
                                                                     let a_5 = t_4.live() as *const Message;
-                                                                    AssertHelper::ctor_string_view(t_6.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 535, string::to_string_view({
+                                                                    AssertHelper::ctor_string_view(t_6.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 535, string::to_string_view({
                                                                         GetBoolAssertionFailureMessage(t_7.p(), &raw const gtest_are_.assertion_result, c"r1.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                                         t_7.live()
                                                                     }));
@@ -5477,7 +5544,9 @@ impl RedundancyEliminationTest_CheckedTaggedToInt64_Test {
                                                         }
                                                         {
                                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<
+                                                                Node,
+                                                            >(
                                                                 &raw mut gtest_ar,
                                                                 c"r1.replacement()".as_ptr(),
                                                                 c"check1".as_ptr(),
@@ -5509,7 +5578,7 @@ impl RedundancyEliminationTest_CheckedTaggedToInt64_Test {
                                                             effect,
                                                             control,
                                                         );
-                                                        let check2: *mut Node = effect;
+                                                        let check2 = effect;
                                                         let r2 = RedundancyEliminationTest::Reduce(
                                                             this as *mut RedundancyEliminationTest,
                                                             check2,
@@ -5531,7 +5600,7 @@ impl RedundancyEliminationTest_CheckedTaggedToInt64_Test {
                                                                     rt::temp!(t_13, AssertHelper);
                                                                     Message::ctor(t_11.p());
                                                                     let a_12 = t_11.live() as *const Message;
-                                                                    AssertHelper::ctor_string_view(t_13.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 542, string::to_string_view({
+                                                                    AssertHelper::ctor_string_view(t_13.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 542, string::to_string_view({
                                                                         GetBoolAssertionFailureMessage(t_14.p(), &raw const gtest_are_.assertion_result, c"r2.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                                         t_14.live()
                                                                     }));
@@ -5542,7 +5611,9 @@ impl RedundancyEliminationTest_CheckedTaggedToInt64_Test {
                                                         }
                                                         {
                                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<
+                                                                Node,
+                                                            >(
                                                                 &raw mut gtest_ar,
                                                                 c"r2.replacement()".as_ptr(),
                                                                 c"check1".as_ptr(),
@@ -5587,7 +5658,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedTaggedToInt64_Test_test_inf
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9fc5);
-        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CheckedTaggedToInt64".as_ptr(),
@@ -5600,7 +5671,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedTaggedToInt64_Test_test_inf
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5609,16 +5680,18 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedTaggedToInt64_Test_test_inf
                 t_2.live()
             },
             GetTypeId_RedundancyEliminationTest(),
-            SuiteApiResolver_RedundancyEliminationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 523,
             ),
-            SuiteApiResolver_RedundancyEliminationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 523,
             ),
             unique_ptr_9fc5::release({
-                *t_4.p() = __Cr_make_unique_0ff5_712_d0ff5();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RedundancyEliminationTest_CheckedTaggedToInt64_Test>>(
+                    TestFactoryImpl::<RedundancyEliminationTest_CheckedTaggedToInt64_Test>::internal_new_5977a(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5676,12 +5749,11 @@ impl RedundancyEliminationTest_CheckedTaggedToTaggedPointer_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let range_1: *const vector_FeedbackSource =
-            RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
+        let range_1 = RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
         for feedback1 in
-            rt::values(vector_FeedbackSource::begin(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
+            rt::values(vector_FeedbackSource::begin_const(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
         {
-            let mut feedback1_done: bool = false;
+            let mut feedback1_done = false;
             while !feedback1_done {
                 {
                     rt::local!(gtest_trace_553, ScopedTrace);
@@ -5692,8 +5764,8 @@ impl RedundancyEliminationTest_CheckedTaggedToTaggedPointer_Test {
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             553,
                             Message::op_shl_FeedbackSource(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<10>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -5708,13 +5780,13 @@ impl RedundancyEliminationTest_CheckedTaggedToTaggedPointer_Test {
                     }
                     let _gtest_trace_553 = rt::guard(gtest_trace_553);
                     while !feedback1_done {
-                        let range_2: *const vector_FeedbackSource =
+                        let range_2 =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
                         for feedback2 in rt::values(
-                            vector_FeedbackSource::begin(range_2).__i_,
+                            vector_FeedbackSource::begin_const(range_2).__i_,
                             vector_FeedbackSource::end_const(range_2).__i_,
                         ) {
-                            let mut feedback2_done: bool = false;
+                            let mut feedback2_done = false;
                             while !feedback2_done {
                                 {
                                     rt::local!(gtest_trace_554, ScopedTrace);
@@ -5726,8 +5798,8 @@ impl RedundancyEliminationTest_CheckedTaggedToTaggedPointer_Test {
                                                 .as_ptr(),
                                             554,
                                             Message::op_shl_FeedbackSource(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<10>(
                                                         {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
@@ -5757,7 +5829,7 @@ impl RedundancyEliminationTest_CheckedTaggedToTaggedPointer_Test {
                                             effect,
                                             control,
                                         );
-                                        let check1: *mut Node = effect;
+                                        let check1 = effect;
                                         let r1 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             check1,
@@ -5775,7 +5847,7 @@ impl RedundancyEliminationTest_CheckedTaggedToTaggedPointer_Test {
                                                     rt::temp!(t_5, AssertHelper);
                                                     Message::ctor(t_3.p());
                                                     let a_4 = t_3.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 563, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 563, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_6.p(), &raw const gtest_are_.assertion_result, c"r1.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_6.live()
                                                     }));
@@ -5786,7 +5858,7 @@ impl RedundancyEliminationTest_CheckedTaggedToTaggedPointer_Test {
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                                 &raw mut gtest_ar,
                                                 c"r1.replacement()".as_ptr(),
                                                 c"check1".as_ptr(),
@@ -5817,7 +5889,7 @@ impl RedundancyEliminationTest_CheckedTaggedToTaggedPointer_Test {
                                             effect,
                                             control,
                                         );
-                                        let check2: *mut Node = effect;
+                                        let check2 = effect;
                                         let r2 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             check2,
@@ -5835,7 +5907,7 @@ impl RedundancyEliminationTest_CheckedTaggedToTaggedPointer_Test {
                                                     rt::temp!(t_12, AssertHelper);
                                                     Message::ctor(t_10.p());
                                                     let a_11 = t_10.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 570, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 570, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_13.p(), &raw const gtest_are_.assertion_result, c"r2.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_13.live()
                                                     }));
@@ -5846,7 +5918,7 @@ impl RedundancyEliminationTest_CheckedTaggedToTaggedPointer_Test {
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                                 &raw mut gtest_ar,
                                                 c"r2.replacement()".as_ptr(),
                                                 c"check1".as_ptr(),
@@ -5887,7 +5959,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedTaggedToTaggedPointer_Test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8a06);
-        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CheckedTaggedToTaggedPointer".as_ptr(),
@@ -5900,7 +5972,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedTaggedToTaggedPointer_Test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5909,16 +5981,20 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedTaggedToTaggedPointer_Test_
                 t_2.live()
             },
             GetTypeId_RedundancyEliminationTest(),
-            SuiteApiResolver_RedundancyEliminationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 552,
             ),
-            SuiteApiResolver_RedundancyEliminationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 552,
             ),
             unique_ptr_8a06::release({
-                *t_4.p() = make_unique_67be();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<RedundancyEliminationTest_CheckedTaggedToTaggedPointer_Test>,
+                >(TestFactoryImpl::<
+                    RedundancyEliminationTest_CheckedTaggedToTaggedPointer_Test,
+                >::internal_new_590d3());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5976,12 +6052,11 @@ impl RedundancyEliminationTest_CheckedTaggedToTaggedSigned_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let range_1: *const vector_FeedbackSource =
-            RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
+        let range_1 = RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
         for feedback1 in
-            rt::values(vector_FeedbackSource::begin(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
+            rt::values(vector_FeedbackSource::begin_const(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
         {
-            let mut feedback1_done: bool = false;
+            let mut feedback1_done = false;
             while !feedback1_done {
                 {
                     rt::local!(gtest_trace_580, ScopedTrace);
@@ -5992,8 +6067,8 @@ impl RedundancyEliminationTest_CheckedTaggedToTaggedSigned_Test {
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             580,
                             Message::op_shl_FeedbackSource(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<10>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -6008,13 +6083,13 @@ impl RedundancyEliminationTest_CheckedTaggedToTaggedSigned_Test {
                     }
                     let _gtest_trace_580 = rt::guard(gtest_trace_580);
                     while !feedback1_done {
-                        let range_2: *const vector_FeedbackSource =
+                        let range_2 =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
                         for feedback2 in rt::values(
-                            vector_FeedbackSource::begin(range_2).__i_,
+                            vector_FeedbackSource::begin_const(range_2).__i_,
                             vector_FeedbackSource::end_const(range_2).__i_,
                         ) {
-                            let mut feedback2_done: bool = false;
+                            let mut feedback2_done = false;
                             while !feedback2_done {
                                 {
                                     rt::local!(gtest_trace_581, ScopedTrace);
@@ -6026,8 +6101,8 @@ impl RedundancyEliminationTest_CheckedTaggedToTaggedSigned_Test {
                                                 .as_ptr(),
                                             581,
                                             Message::op_shl_FeedbackSource(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<10>(
                                                         {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
@@ -6057,7 +6132,7 @@ impl RedundancyEliminationTest_CheckedTaggedToTaggedSigned_Test {
                                             effect,
                                             control,
                                         );
-                                        let check1: *mut Node = effect;
+                                        let check1 = effect;
                                         let r1 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             check1,
@@ -6075,7 +6150,7 @@ impl RedundancyEliminationTest_CheckedTaggedToTaggedSigned_Test {
                                                     rt::temp!(t_5, AssertHelper);
                                                     Message::ctor(t_3.p());
                                                     let a_4 = t_3.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 590, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 590, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_6.p(), &raw const gtest_are_.assertion_result, c"r1.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_6.live()
                                                     }));
@@ -6086,7 +6161,7 @@ impl RedundancyEliminationTest_CheckedTaggedToTaggedSigned_Test {
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                                 &raw mut gtest_ar,
                                                 c"r1.replacement()".as_ptr(),
                                                 c"check1".as_ptr(),
@@ -6117,7 +6192,7 @@ impl RedundancyEliminationTest_CheckedTaggedToTaggedSigned_Test {
                                             effect,
                                             control,
                                         );
-                                        let check2: *mut Node = effect;
+                                        let check2 = effect;
                                         let r2 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             check2,
@@ -6135,7 +6210,7 @@ impl RedundancyEliminationTest_CheckedTaggedToTaggedSigned_Test {
                                                     rt::temp!(t_12, AssertHelper);
                                                     Message::ctor(t_10.p());
                                                     let a_11 = t_10.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 597, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 597, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_13.p(), &raw const gtest_are_.assertion_result, c"r2.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_13.live()
                                                     }));
@@ -6146,7 +6221,7 @@ impl RedundancyEliminationTest_CheckedTaggedToTaggedSigned_Test {
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                                 &raw mut gtest_ar,
                                                 c"r2.replacement()".as_ptr(),
                                                 c"check1".as_ptr(),
@@ -6187,7 +6262,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedTaggedToTaggedSigned_Test_t
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f72f);
-        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CheckedTaggedToTaggedSigned".as_ptr(),
@@ -6200,7 +6275,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedTaggedToTaggedSigned_Test_t
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6209,16 +6284,20 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedTaggedToTaggedSigned_Test_t
                 t_2.live()
             },
             GetTypeId_RedundancyEliminationTest(),
-            SuiteApiResolver_RedundancyEliminationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 579,
             ),
-            SuiteApiResolver_RedundancyEliminationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 579,
             ),
             unique_ptr_f72f::release({
-                *t_4.p() = make_unique_8aa3();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<RedundancyEliminationTest_CheckedTaggedToTaggedSigned_Test>,
+                >(TestFactoryImpl::<
+                    RedundancyEliminationTest_CheckedTaggedToTaggedSigned_Test,
+                >::internal_new_1fc8c());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6277,12 +6356,11 @@ impl RedundancyEliminationTest_CheckedTruncateTaggedToWord32_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let range_1: *const vector_FeedbackSource =
-            RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
+        let range_1 = RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
         for feedback1 in
-            rt::values(vector_FeedbackSource::begin(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
+            rt::values(vector_FeedbackSource::begin_const(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
         {
-            let mut feedback1_done: bool = false;
+            let mut feedback1_done = false;
             while !feedback1_done {
                 {
                     rt::local!(gtest_trace_607, ScopedTrace);
@@ -6293,8 +6371,8 @@ impl RedundancyEliminationTest_CheckedTruncateTaggedToWord32_Test {
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             607,
                             Message::op_shl_FeedbackSource(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<10>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -6309,13 +6387,13 @@ impl RedundancyEliminationTest_CheckedTruncateTaggedToWord32_Test {
                     }
                     let _gtest_trace_607 = rt::guard(gtest_trace_607);
                     while !feedback1_done {
-                        let range_2: *const vector_FeedbackSource =
+                        let range_2 =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
                         for feedback2 in rt::values(
-                            vector_FeedbackSource::begin(range_2).__i_,
+                            vector_FeedbackSource::begin_const(range_2).__i_,
                             vector_FeedbackSource::end_const(range_2).__i_,
                         ) {
-                            let mut feedback2_done: bool = false;
+                            let mut feedback2_done = false;
                             while !feedback2_done {
                                 {
                                     rt::local!(gtest_trace_608, ScopedTrace);
@@ -6327,8 +6405,8 @@ impl RedundancyEliminationTest_CheckedTruncateTaggedToWord32_Test {
                                                 .as_ptr(),
                                             608,
                                             Message::op_shl_FeedbackSource(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<10>(
                                                         {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
@@ -6344,13 +6422,13 @@ impl RedundancyEliminationTest_CheckedTruncateTaggedToWord32_Test {
                                     let _gtest_trace_608 = rt::guard(gtest_trace_608);
                                     while !feedback2_done {
                                         for mode in rt::values_in(kCheckTaggedInputModes.p()) {
-                                            let mut mode_done: bool = false;
+                                            let mut mode_done = false;
                                             while !mode_done {
                                                 {
                                                     rt::local!(gtest_trace_609, ScopedTrace);
                                                     {
                                                         rt::temp!(t_3, Message);
-                                                        ScopedTrace::ctor_Message(gtest_trace_609, c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), 609, Message::op_shl_CheckTaggedInputMode(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_9f15e({
+                                                        ScopedTrace::ctor_Message(gtest_trace_609, c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), 609, Message::op_shl_CheckTaggedInputMode(Message::op_shl_i8_array_ref::<4>(Message::op_shl_i8_array_ref::<5>({
                                                             Message::ctor(t_3.p());
                                                             t_3.live()
                                                         }, c"mode".as_ptr() as *const [i8; 5]), c" = ".as_ptr() as *const [i8; 4]), mode));
@@ -6375,7 +6453,7 @@ impl RedundancyEliminationTest_CheckedTruncateTaggedToWord32_Test {
                                                             effect,
                                                             control,
                                                         );
-                                                        let check1: *mut Node = effect;
+                                                        let check1 = effect;
                                                         let r1 = RedundancyEliminationTest::Reduce(
                                                             this as *mut RedundancyEliminationTest,
                                                             check1,
@@ -6397,7 +6475,7 @@ impl RedundancyEliminationTest_CheckedTruncateTaggedToWord32_Test {
                                                                     rt::temp!(t_6, AssertHelper);
                                                                     Message::ctor(t_4.p());
                                                                     let a_5 = t_4.live() as *const Message;
-                                                                    AssertHelper::ctor_string_view(t_6.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 618, string::to_string_view({
+                                                                    AssertHelper::ctor_string_view(t_6.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 618, string::to_string_view({
                                                                         GetBoolAssertionFailureMessage(t_7.p(), &raw const gtest_are_.assertion_result, c"r1.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                                         t_7.live()
                                                                     }));
@@ -6408,7 +6486,9 @@ impl RedundancyEliminationTest_CheckedTruncateTaggedToWord32_Test {
                                                         }
                                                         {
                                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<
+                                                                Node,
+                                                            >(
                                                                 &raw mut gtest_ar,
                                                                 c"r1.replacement()".as_ptr(),
                                                                 c"check1".as_ptr(),
@@ -6440,7 +6520,7 @@ impl RedundancyEliminationTest_CheckedTruncateTaggedToWord32_Test {
                                                             effect,
                                                             control,
                                                         );
-                                                        let check2: *mut Node = effect;
+                                                        let check2 = effect;
                                                         let r2 = RedundancyEliminationTest::Reduce(
                                                             this as *mut RedundancyEliminationTest,
                                                             check2,
@@ -6462,7 +6542,7 @@ impl RedundancyEliminationTest_CheckedTruncateTaggedToWord32_Test {
                                                                     rt::temp!(t_13, AssertHelper);
                                                                     Message::ctor(t_11.p());
                                                                     let a_12 = t_11.live() as *const Message;
-                                                                    AssertHelper::ctor_string_view(t_13.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 625, string::to_string_view({
+                                                                    AssertHelper::ctor_string_view(t_13.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 625, string::to_string_view({
                                                                         GetBoolAssertionFailureMessage(t_14.p(), &raw const gtest_are_.assertion_result, c"r2.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                                         t_14.live()
                                                                     }));
@@ -6473,7 +6553,9 @@ impl RedundancyEliminationTest_CheckedTruncateTaggedToWord32_Test {
                                                         }
                                                         {
                                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<
+                                                                Node,
+                                                            >(
                                                                 &raw mut gtest_ar,
                                                                 c"r2.replacement()".as_ptr(),
                                                                 c"check1".as_ptr(),
@@ -6519,7 +6601,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedTruncateTaggedToWord32_Test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_c365_3c365);
-        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CheckedTruncateTaggedToWord32".as_ptr(),
@@ -6532,7 +6614,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedTruncateTaggedToWord32_Test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6541,16 +6623,20 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedTruncateTaggedToWord32_Test
                 t_2.live()
             },
             GetTypeId_RedundancyEliminationTest(),
-            SuiteApiResolver_RedundancyEliminationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 606,
             ),
-            SuiteApiResolver_RedundancyEliminationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 606,
             ),
             __Cr_unique_ptr_c365_3c365::release({
-                *t_4.p() = __Cr_make_unique_f267_712_2f267();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<RedundancyEliminationTest_CheckedTruncateTaggedToWord32_Test>,
+                >(TestFactoryImpl::<
+                    RedundancyEliminationTest_CheckedTruncateTaggedToWord32_Test,
+                >::internal_new_3c27e());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6606,12 +6692,11 @@ impl RedundancyEliminationTest_CheckedTruncateTaggedToWord32SubsumedByCheckedTru
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let range_1: *const vector_FeedbackSource =
-            RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
+        let range_1 = RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
         for feedback1 in
-            rt::values(vector_FeedbackSource::begin(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
+            rt::values(vector_FeedbackSource::begin_const(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
         {
-            let mut feedback1_done: bool = false;
+            let mut feedback1_done = false;
             while !feedback1_done {
                 {
                     rt::local!(gtest_trace_634, ScopedTrace);
@@ -6622,8 +6707,8 @@ impl RedundancyEliminationTest_CheckedTruncateTaggedToWord32SubsumedByCheckedTru
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             634,
                             Message::op_shl_FeedbackSource(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<10>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -6638,13 +6723,13 @@ impl RedundancyEliminationTest_CheckedTruncateTaggedToWord32SubsumedByCheckedTru
                     }
                     let _gtest_trace_634 = rt::guard(gtest_trace_634);
                     while !feedback1_done {
-                        let range_2: *const vector_FeedbackSource =
+                        let range_2 =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
                         for feedback2 in rt::values(
-                            vector_FeedbackSource::begin(range_2).__i_,
+                            vector_FeedbackSource::begin_const(range_2).__i_,
                             vector_FeedbackSource::end_const(range_2).__i_,
                         ) {
-                            let mut feedback2_done: bool = false;
+                            let mut feedback2_done = false;
                             while !feedback2_done {
                                 {
                                     rt::local!(gtest_trace_635, ScopedTrace);
@@ -6656,8 +6741,8 @@ impl RedundancyEliminationTest_CheckedTruncateTaggedToWord32SubsumedByCheckedTru
                                                 .as_ptr(),
                                             635,
                                             Message::op_shl_FeedbackSource(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<10>(
                                                         {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
@@ -6690,7 +6775,7 @@ impl RedundancyEliminationTest_CheckedTruncateTaggedToWord32SubsumedByCheckedTru
                                             effect,
                                             control,
                                         );
-                                        let check1: *mut Node = effect;
+                                        let check1 = effect;
                                         let r1 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             check1,
@@ -6708,7 +6793,7 @@ impl RedundancyEliminationTest_CheckedTruncateTaggedToWord32SubsumedByCheckedTru
                                                     rt::temp!(t_5, AssertHelper);
                                                     Message::ctor(t_3.p());
                                                     let a_4 = t_3.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 647, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 647, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_6.p(), &raw const gtest_are_.assertion_result, c"r1.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_6.live()
                                                     }));
@@ -6719,7 +6804,7 @@ impl RedundancyEliminationTest_CheckedTruncateTaggedToWord32SubsumedByCheckedTru
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                                 &raw mut gtest_ar,
                                                 c"r1.replacement()".as_ptr(),
                                                 c"check1".as_ptr(),
@@ -6751,7 +6836,7 @@ impl RedundancyEliminationTest_CheckedTruncateTaggedToWord32SubsumedByCheckedTru
                                             effect,
                                             control,
                                         );
-                                        let check2: *mut Node = effect;
+                                        let check2 = effect;
                                         let r2 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             check2,
@@ -6769,7 +6854,7 @@ impl RedundancyEliminationTest_CheckedTruncateTaggedToWord32SubsumedByCheckedTru
                                                     rt::temp!(t_12, AssertHelper);
                                                     Message::ctor(t_10.p());
                                                     let a_11 = t_10.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 655, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 655, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_13.p(), &raw const gtest_are_.assertion_result, c"r2.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_13.live()
                                                     }));
@@ -6780,7 +6865,7 @@ impl RedundancyEliminationTest_CheckedTruncateTaggedToWord32SubsumedByCheckedTru
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                                 &raw mut gtest_ar,
                                                 c"r2.replacement()".as_ptr(),
                                                 c"check1".as_ptr(),
@@ -6822,7 +6907,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedTruncateTaggedToWord32Subsu
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_11b1);
-        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CheckedTruncateTaggedToWord32SubsumedByCheckedTruncateTaggedToWord32".as_ptr(),
@@ -6835,7 +6920,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedTruncateTaggedToWord32Subsu
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6844,16 +6929,16 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedTruncateTaggedToWord32Subsu
                 t_2.live()
             },
             GetTypeId_RedundancyEliminationTest(),
-            SuiteApiResolver_RedundancyEliminationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 633,
             ),
-            SuiteApiResolver_RedundancyEliminationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 633,
             ),
             unique_ptr_11b1::release({
-                *t_4.p() = make_unique_edd1();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RedundancyEliminationTest_CheckedTruncateTaggedToWord32SubsumedByCheckedTruncateTaggedToWord32_Test>>(TestFactoryImpl::<RedundancyEliminationTest_CheckedTruncateTaggedToWord32SubsumedByCheckedTruncateTaggedToWord32_Test>::internal_new_4b15f());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6910,12 +6995,11 @@ impl RedundancyEliminationTest_CheckedUint32Bounds_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let range_1: *const vector_FeedbackSource =
-            RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
+        let range_1 = RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
         for feedback1 in
-            rt::values(vector_FeedbackSource::begin(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
+            rt::values(vector_FeedbackSource::begin_const(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
         {
-            let mut feedback1_done: bool = false;
+            let mut feedback1_done = false;
             while !feedback1_done {
                 {
                     rt::local!(gtest_trace_665, ScopedTrace);
@@ -6926,8 +7010,8 @@ impl RedundancyEliminationTest_CheckedUint32Bounds_Test {
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             665,
                             Message::op_shl_FeedbackSource(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<10>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -6942,13 +7026,13 @@ impl RedundancyEliminationTest_CheckedUint32Bounds_Test {
                     }
                     let _gtest_trace_665 = rt::guard(gtest_trace_665);
                     while !feedback1_done {
-                        let range_2: *const vector_FeedbackSource =
+                        let range_2 =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
                         for feedback2 in rt::values(
-                            vector_FeedbackSource::begin(range_2).__i_,
+                            vector_FeedbackSource::begin_const(range_2).__i_,
                             vector_FeedbackSource::end_const(range_2).__i_,
                         ) {
-                            let mut feedback2_done: bool = false;
+                            let mut feedback2_done = false;
                             while !feedback2_done {
                                 {
                                     rt::local!(gtest_trace_666, ScopedTrace);
@@ -6960,8 +7044,8 @@ impl RedundancyEliminationTest_CheckedUint32Bounds_Test {
                                                 .as_ptr(),
                                             666,
                                             Message::op_shl_FeedbackSource(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<10>(
                                                         {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
@@ -6987,14 +7071,14 @@ impl RedundancyEliminationTest_CheckedUint32Bounds_Test {
                                                     this as *mut RedundancyEliminationTest,
                                                 ),
                                                 &raw const feedback1,
-                                                CheckBoundsFlags::new(),
+                                                Flags::<u8, u8>::base_new_c7c33(),
                                             ),
                                             index,
                                             length,
                                             effect,
                                             control,
                                         );
-                                        let check1: *mut Node = effect;
+                                        let check1 = effect;
                                         let r1 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             check1,
@@ -7012,7 +7096,7 @@ impl RedundancyEliminationTest_CheckedUint32Bounds_Test {
                                                     rt::temp!(t_5, AssertHelper);
                                                     Message::ctor(t_3.p());
                                                     let a_4 = t_3.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 676, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 676, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_6.p(), &raw const gtest_are_.assertion_result, c"r1.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_6.live()
                                                     }));
@@ -7023,7 +7107,7 @@ impl RedundancyEliminationTest_CheckedUint32Bounds_Test {
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                                 &raw mut gtest_ar,
                                                 c"r1.replacement()".as_ptr(),
                                                 c"check1".as_ptr(),
@@ -7049,14 +7133,14 @@ impl RedundancyEliminationTest_CheckedUint32Bounds_Test {
                                                     this as *mut RedundancyEliminationTest,
                                                 ),
                                                 &raw const feedback2,
-                                                CheckBoundsFlags::new(),
+                                                Flags::<u8, u8>::base_new_c7c33(),
                                             ),
                                             index,
                                             length,
                                             effect,
                                             control,
                                         );
-                                        let check2: *mut Node = effect;
+                                        let check2 = effect;
                                         let r2 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             check2,
@@ -7074,7 +7158,7 @@ impl RedundancyEliminationTest_CheckedUint32Bounds_Test {
                                                     rt::temp!(t_12, AssertHelper);
                                                     Message::ctor(t_10.p());
                                                     let a_11 = t_10.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 683, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 683, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_13.p(), &raw const gtest_are_.assertion_result, c"r2.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_13.live()
                                                     }));
@@ -7085,7 +7169,7 @@ impl RedundancyEliminationTest_CheckedUint32Bounds_Test {
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                                 &raw mut gtest_ar,
                                                 c"r2.replacement()".as_ptr(),
                                                 c"check1".as_ptr(),
@@ -7125,7 +7209,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedUint32Bounds_Test_test_info
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b8e0);
-        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CheckedUint32Bounds".as_ptr(),
@@ -7138,7 +7222,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedUint32Bounds_Test_test_info
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7147,16 +7231,18 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedUint32Bounds_Test_test_info
                 t_2.live()
             },
             GetTypeId_RedundancyEliminationTest(),
-            SuiteApiResolver_RedundancyEliminationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 664,
             ),
-            SuiteApiResolver_RedundancyEliminationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 664,
             ),
             unique_ptr_b8e0::release({
-                *t_4.p() = make_unique_bddf();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RedundancyEliminationTest_CheckedUint32Bounds_Test>>(
+                    TestFactoryImpl::<RedundancyEliminationTest_CheckedUint32Bounds_Test>::internal_new_a5336(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7213,12 +7299,11 @@ impl RedundancyEliminationTest_CheckedUint32ToInt32_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let range_1: *const vector_FeedbackSource =
-            RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
+        let range_1 = RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
         for feedback1 in
-            rt::values(vector_FeedbackSource::begin(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
+            rt::values(vector_FeedbackSource::begin_const(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
         {
-            let mut feedback1_done: bool = false;
+            let mut feedback1_done = false;
             while !feedback1_done {
                 {
                     rt::local!(gtest_trace_693, ScopedTrace);
@@ -7229,8 +7314,8 @@ impl RedundancyEliminationTest_CheckedUint32ToInt32_Test {
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             693,
                             Message::op_shl_FeedbackSource(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<10>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -7245,13 +7330,13 @@ impl RedundancyEliminationTest_CheckedUint32ToInt32_Test {
                     }
                     let _gtest_trace_693 = rt::guard(gtest_trace_693);
                     while !feedback1_done {
-                        let range_2: *const vector_FeedbackSource =
+                        let range_2 =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
                         for feedback2 in rt::values(
-                            vector_FeedbackSource::begin(range_2).__i_,
+                            vector_FeedbackSource::begin_const(range_2).__i_,
                             vector_FeedbackSource::end_const(range_2).__i_,
                         ) {
-                            let mut feedback2_done: bool = false;
+                            let mut feedback2_done = false;
                             while !feedback2_done {
                                 {
                                     rt::local!(gtest_trace_694, ScopedTrace);
@@ -7263,8 +7348,8 @@ impl RedundancyEliminationTest_CheckedUint32ToInt32_Test {
                                                 .as_ptr(),
                                             694,
                                             Message::op_shl_FeedbackSource(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<10>(
                                                         {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
@@ -7294,7 +7379,7 @@ impl RedundancyEliminationTest_CheckedUint32ToInt32_Test {
                                             effect,
                                             control,
                                         );
-                                        let check1: *mut Node = effect;
+                                        let check1 = effect;
                                         let r1 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             check1,
@@ -7312,7 +7397,7 @@ impl RedundancyEliminationTest_CheckedUint32ToInt32_Test {
                                                     rt::temp!(t_5, AssertHelper);
                                                     Message::ctor(t_3.p());
                                                     let a_4 = t_3.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 703, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 703, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_6.p(), &raw const gtest_are_.assertion_result, c"r1.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_6.live()
                                                     }));
@@ -7323,7 +7408,7 @@ impl RedundancyEliminationTest_CheckedUint32ToInt32_Test {
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                                 &raw mut gtest_ar,
                                                 c"r1.replacement()".as_ptr(),
                                                 c"check1".as_ptr(),
@@ -7354,7 +7439,7 @@ impl RedundancyEliminationTest_CheckedUint32ToInt32_Test {
                                             effect,
                                             control,
                                         );
-                                        let check2: *mut Node = effect;
+                                        let check2 = effect;
                                         let r2 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             check2,
@@ -7372,7 +7457,7 @@ impl RedundancyEliminationTest_CheckedUint32ToInt32_Test {
                                                     rt::temp!(t_12, AssertHelper);
                                                     Message::ctor(t_10.p());
                                                     let a_11 = t_10.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 710, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 710, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_13.p(), &raw const gtest_are_.assertion_result, c"r2.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_13.live()
                                                     }));
@@ -7383,7 +7468,7 @@ impl RedundancyEliminationTest_CheckedUint32ToInt32_Test {
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                                 &raw mut gtest_ar,
                                                 c"r2.replacement()".as_ptr(),
                                                 c"check1".as_ptr(),
@@ -7423,7 +7508,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedUint32ToInt32_Test_test_inf
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f040);
-        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CheckedUint32ToInt32".as_ptr(),
@@ -7436,7 +7521,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedUint32ToInt32_Test_test_inf
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7445,16 +7530,18 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedUint32ToInt32_Test_test_inf
                 t_2.live()
             },
             GetTypeId_RedundancyEliminationTest(),
-            SuiteApiResolver_RedundancyEliminationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 692,
             ),
-            SuiteApiResolver_RedundancyEliminationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 692,
             ),
             unique_ptr_f040::release({
-                *t_4.p() = __Cr_make_unique_4aea_712_54aea();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RedundancyEliminationTest_CheckedUint32ToInt32_Test>>(
+                    TestFactoryImpl::<RedundancyEliminationTest_CheckedUint32ToInt32_Test>::internal_new_734b4(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7512,12 +7599,11 @@ impl RedundancyEliminationTest_CheckedUint32ToTaggedSigned_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let range_1: *const vector_FeedbackSource =
-            RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
+        let range_1 = RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
         for feedback1 in
-            rt::values(vector_FeedbackSource::begin(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
+            rt::values(vector_FeedbackSource::begin_const(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
         {
-            let mut feedback1_done: bool = false;
+            let mut feedback1_done = false;
             while !feedback1_done {
                 {
                     rt::local!(gtest_trace_720, ScopedTrace);
@@ -7528,8 +7614,8 @@ impl RedundancyEliminationTest_CheckedUint32ToTaggedSigned_Test {
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             720,
                             Message::op_shl_FeedbackSource(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<10>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -7544,13 +7630,13 @@ impl RedundancyEliminationTest_CheckedUint32ToTaggedSigned_Test {
                     }
                     let _gtest_trace_720 = rt::guard(gtest_trace_720);
                     while !feedback1_done {
-                        let range_2: *const vector_FeedbackSource =
+                        let range_2 =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
                         for feedback2 in rt::values(
-                            vector_FeedbackSource::begin(range_2).__i_,
+                            vector_FeedbackSource::begin_const(range_2).__i_,
                             vector_FeedbackSource::end_const(range_2).__i_,
                         ) {
-                            let mut feedback2_done: bool = false;
+                            let mut feedback2_done = false;
                             while !feedback2_done {
                                 {
                                     rt::local!(gtest_trace_721, ScopedTrace);
@@ -7562,8 +7648,8 @@ impl RedundancyEliminationTest_CheckedUint32ToTaggedSigned_Test {
                                                 .as_ptr(),
                                             721,
                                             Message::op_shl_FeedbackSource(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<10>(
                                                         {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
@@ -7593,7 +7679,7 @@ impl RedundancyEliminationTest_CheckedUint32ToTaggedSigned_Test {
                                             effect,
                                             control,
                                         );
-                                        let check1: *mut Node = effect;
+                                        let check1 = effect;
                                         let r1 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             check1,
@@ -7611,7 +7697,7 @@ impl RedundancyEliminationTest_CheckedUint32ToTaggedSigned_Test {
                                                     rt::temp!(t_5, AssertHelper);
                                                     Message::ctor(t_3.p());
                                                     let a_4 = t_3.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 730, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 730, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_6.p(), &raw const gtest_are_.assertion_result, c"r1.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_6.live()
                                                     }));
@@ -7622,7 +7708,7 @@ impl RedundancyEliminationTest_CheckedUint32ToTaggedSigned_Test {
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                                 &raw mut gtest_ar,
                                                 c"r1.replacement()".as_ptr(),
                                                 c"check1".as_ptr(),
@@ -7653,7 +7739,7 @@ impl RedundancyEliminationTest_CheckedUint32ToTaggedSigned_Test {
                                             effect,
                                             control,
                                         );
-                                        let check2: *mut Node = effect;
+                                        let check2 = effect;
                                         let r2 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             check2,
@@ -7671,7 +7757,7 @@ impl RedundancyEliminationTest_CheckedUint32ToTaggedSigned_Test {
                                                     rt::temp!(t_12, AssertHelper);
                                                     Message::ctor(t_10.p());
                                                     let a_11 = t_10.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 737, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 737, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_13.p(), &raw const gtest_are_.assertion_result, c"r2.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_13.live()
                                                     }));
@@ -7682,7 +7768,7 @@ impl RedundancyEliminationTest_CheckedUint32ToTaggedSigned_Test {
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                                 &raw mut gtest_ar,
                                                 c"r2.replacement()".as_ptr(),
                                                 c"check1".as_ptr(),
@@ -7723,7 +7809,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedUint32ToTaggedSigned_Test_t
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_99f6);
-        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CheckedUint32ToTaggedSigned".as_ptr(),
@@ -7736,7 +7822,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedUint32ToTaggedSigned_Test_t
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7745,16 +7831,20 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedUint32ToTaggedSigned_Test_t
                 t_2.live()
             },
             GetTypeId_RedundancyEliminationTest(),
-            SuiteApiResolver_RedundancyEliminationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 719,
             ),
-            SuiteApiResolver_RedundancyEliminationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 719,
             ),
             unique_ptr_99f6::release({
-                *t_4.p() = make_unique_6b66();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<RedundancyEliminationTest_CheckedUint32ToTaggedSigned_Test>,
+                >(TestFactoryImpl::<
+                    RedundancyEliminationTest_CheckedUint32ToTaggedSigned_Test,
+                >::internal_new_12dcd());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7811,12 +7901,11 @@ impl RedundancyEliminationTest_CheckedUint64Bounds_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let range_1: *const vector_FeedbackSource =
-            RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
+        let range_1 = RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
         for feedback1 in
-            rt::values(vector_FeedbackSource::begin(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
+            rt::values(vector_FeedbackSource::begin_const(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
         {
-            let mut feedback1_done: bool = false;
+            let mut feedback1_done = false;
             while !feedback1_done {
                 {
                     rt::local!(gtest_trace_747, ScopedTrace);
@@ -7827,8 +7916,8 @@ impl RedundancyEliminationTest_CheckedUint64Bounds_Test {
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             747,
                             Message::op_shl_FeedbackSource(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<10>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -7843,13 +7932,13 @@ impl RedundancyEliminationTest_CheckedUint64Bounds_Test {
                     }
                     let _gtest_trace_747 = rt::guard(gtest_trace_747);
                     while !feedback1_done {
-                        let range_2: *const vector_FeedbackSource =
+                        let range_2 =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
                         for feedback2 in rt::values(
-                            vector_FeedbackSource::begin(range_2).__i_,
+                            vector_FeedbackSource::begin_const(range_2).__i_,
                             vector_FeedbackSource::end_const(range_2).__i_,
                         ) {
-                            let mut feedback2_done: bool = false;
+                            let mut feedback2_done = false;
                             while !feedback2_done {
                                 {
                                     rt::local!(gtest_trace_748, ScopedTrace);
@@ -7861,8 +7950,8 @@ impl RedundancyEliminationTest_CheckedUint64Bounds_Test {
                                                 .as_ptr(),
                                             748,
                                             Message::op_shl_FeedbackSource(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<10>(
                                                         {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
@@ -7888,14 +7977,14 @@ impl RedundancyEliminationTest_CheckedUint64Bounds_Test {
                                                     this as *mut RedundancyEliminationTest,
                                                 ),
                                                 &raw const feedback1,
-                                                CheckBoundsFlags::new(),
+                                                Flags::<u8, u8>::base_new_c7c33(),
                                             ),
                                             index,
                                             length,
                                             effect,
                                             control,
                                         );
-                                        let check1: *mut Node = effect;
+                                        let check1 = effect;
                                         let r1 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             check1,
@@ -7913,7 +8002,7 @@ impl RedundancyEliminationTest_CheckedUint64Bounds_Test {
                                                     rt::temp!(t_5, AssertHelper);
                                                     Message::ctor(t_3.p());
                                                     let a_4 = t_3.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 758, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 758, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_6.p(), &raw const gtest_are_.assertion_result, c"r1.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_6.live()
                                                     }));
@@ -7924,7 +8013,7 @@ impl RedundancyEliminationTest_CheckedUint64Bounds_Test {
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                                 &raw mut gtest_ar,
                                                 c"r1.replacement()".as_ptr(),
                                                 c"check1".as_ptr(),
@@ -7950,14 +8039,14 @@ impl RedundancyEliminationTest_CheckedUint64Bounds_Test {
                                                     this as *mut RedundancyEliminationTest,
                                                 ),
                                                 &raw const feedback2,
-                                                CheckBoundsFlags::new(),
+                                                Flags::<u8, u8>::base_new_c7c33(),
                                             ),
                                             index,
                                             length,
                                             effect,
                                             control,
                                         );
-                                        let check2: *mut Node = effect;
+                                        let check2 = effect;
                                         let r2 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             check2,
@@ -7975,7 +8064,7 @@ impl RedundancyEliminationTest_CheckedUint64Bounds_Test {
                                                     rt::temp!(t_12, AssertHelper);
                                                     Message::ctor(t_10.p());
                                                     let a_11 = t_10.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 765, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 765, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_13.p(), &raw const gtest_are_.assertion_result, c"r2.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_13.live()
                                                     }));
@@ -7986,7 +8075,7 @@ impl RedundancyEliminationTest_CheckedUint64Bounds_Test {
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                                 &raw mut gtest_ar,
                                                 c"r2.replacement()".as_ptr(),
                                                 c"check1".as_ptr(),
@@ -8026,7 +8115,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedUint64Bounds_Test_test_info
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f5d3);
-        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CheckedUint64Bounds".as_ptr(),
@@ -8039,7 +8128,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedUint64Bounds_Test_test_info
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -8048,16 +8137,18 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedUint64Bounds_Test_test_info
                 t_2.live()
             },
             GetTypeId_RedundancyEliminationTest(),
-            SuiteApiResolver_RedundancyEliminationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 746,
             ),
-            SuiteApiResolver_RedundancyEliminationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 746,
             ),
             unique_ptr_f5d3::release({
-                *t_4.p() = make_unique_3adb();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RedundancyEliminationTest_CheckedUint64Bounds_Test>>(
+                    TestFactoryImpl::<RedundancyEliminationTest_CheckedUint64Bounds_Test>::internal_new_1413b(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -8114,12 +8205,11 @@ impl RedundancyEliminationTest_CheckedUint64ToInt32_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let range_1: *const vector_FeedbackSource =
-            RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
+        let range_1 = RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
         for feedback1 in
-            rt::values(vector_FeedbackSource::begin(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
+            rt::values(vector_FeedbackSource::begin_const(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
         {
-            let mut feedback1_done: bool = false;
+            let mut feedback1_done = false;
             while !feedback1_done {
                 {
                     rt::local!(gtest_trace_775, ScopedTrace);
@@ -8130,8 +8220,8 @@ impl RedundancyEliminationTest_CheckedUint64ToInt32_Test {
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             775,
                             Message::op_shl_FeedbackSource(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<10>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -8146,13 +8236,13 @@ impl RedundancyEliminationTest_CheckedUint64ToInt32_Test {
                     }
                     let _gtest_trace_775 = rt::guard(gtest_trace_775);
                     while !feedback1_done {
-                        let range_2: *const vector_FeedbackSource =
+                        let range_2 =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
                         for feedback2 in rt::values(
-                            vector_FeedbackSource::begin(range_2).__i_,
+                            vector_FeedbackSource::begin_const(range_2).__i_,
                             vector_FeedbackSource::end_const(range_2).__i_,
                         ) {
-                            let mut feedback2_done: bool = false;
+                            let mut feedback2_done = false;
                             while !feedback2_done {
                                 {
                                     rt::local!(gtest_trace_776, ScopedTrace);
@@ -8164,8 +8254,8 @@ impl RedundancyEliminationTest_CheckedUint64ToInt32_Test {
                                                 .as_ptr(),
                                             776,
                                             Message::op_shl_FeedbackSource(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<10>(
                                                         {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
@@ -8195,7 +8285,7 @@ impl RedundancyEliminationTest_CheckedUint64ToInt32_Test {
                                             effect,
                                             control,
                                         );
-                                        let check1: *mut Node = effect;
+                                        let check1 = effect;
                                         let r1 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             check1,
@@ -8213,7 +8303,7 @@ impl RedundancyEliminationTest_CheckedUint64ToInt32_Test {
                                                     rt::temp!(t_5, AssertHelper);
                                                     Message::ctor(t_3.p());
                                                     let a_4 = t_3.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 785, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 785, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_6.p(), &raw const gtest_are_.assertion_result, c"r1.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_6.live()
                                                     }));
@@ -8224,7 +8314,7 @@ impl RedundancyEliminationTest_CheckedUint64ToInt32_Test {
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                                 &raw mut gtest_ar,
                                                 c"r1.replacement()".as_ptr(),
                                                 c"check1".as_ptr(),
@@ -8255,7 +8345,7 @@ impl RedundancyEliminationTest_CheckedUint64ToInt32_Test {
                                             effect,
                                             control,
                                         );
-                                        let check2: *mut Node = effect;
+                                        let check2 = effect;
                                         let r2 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             check2,
@@ -8273,7 +8363,7 @@ impl RedundancyEliminationTest_CheckedUint64ToInt32_Test {
                                                     rt::temp!(t_12, AssertHelper);
                                                     Message::ctor(t_10.p());
                                                     let a_11 = t_10.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 792, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 792, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_13.p(), &raw const gtest_are_.assertion_result, c"r2.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_13.live()
                                                     }));
@@ -8284,7 +8374,7 @@ impl RedundancyEliminationTest_CheckedUint64ToInt32_Test {
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                                 &raw mut gtest_ar,
                                                 c"r2.replacement()".as_ptr(),
                                                 c"check1".as_ptr(),
@@ -8324,7 +8414,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedUint64ToInt32_Test_test_inf
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e5d0);
-        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CheckedUint64ToInt32".as_ptr(),
@@ -8337,7 +8427,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedUint64ToInt32_Test_test_inf
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -8346,16 +8436,18 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedUint64ToInt32_Test_test_inf
                 t_2.live()
             },
             GetTypeId_RedundancyEliminationTest(),
-            SuiteApiResolver_RedundancyEliminationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 774,
             ),
-            SuiteApiResolver_RedundancyEliminationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 774,
             ),
             unique_ptr_e5d0::release({
-                *t_4.p() = __Cr_make_unique_5dd2_712_15dd2();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RedundancyEliminationTest_CheckedUint64ToInt32_Test>>(
+                    TestFactoryImpl::<RedundancyEliminationTest_CheckedUint64ToInt32_Test>::internal_new_ce01a(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -8413,12 +8505,11 @@ impl RedundancyEliminationTest_CheckedUint64ToTaggedSigned_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let range_1: *const vector_FeedbackSource =
-            RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
+        let range_1 = RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
         for feedback1 in
-            rt::values(vector_FeedbackSource::begin(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
+            rt::values(vector_FeedbackSource::begin_const(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
         {
-            let mut feedback1_done: bool = false;
+            let mut feedback1_done = false;
             while !feedback1_done {
                 {
                     rt::local!(gtest_trace_802, ScopedTrace);
@@ -8429,8 +8520,8 @@ impl RedundancyEliminationTest_CheckedUint64ToTaggedSigned_Test {
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             802,
                             Message::op_shl_FeedbackSource(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<10>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -8445,13 +8536,13 @@ impl RedundancyEliminationTest_CheckedUint64ToTaggedSigned_Test {
                     }
                     let _gtest_trace_802 = rt::guard(gtest_trace_802);
                     while !feedback1_done {
-                        let range_2: *const vector_FeedbackSource =
+                        let range_2 =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
                         for feedback2 in rt::values(
-                            vector_FeedbackSource::begin(range_2).__i_,
+                            vector_FeedbackSource::begin_const(range_2).__i_,
                             vector_FeedbackSource::end_const(range_2).__i_,
                         ) {
-                            let mut feedback2_done: bool = false;
+                            let mut feedback2_done = false;
                             while !feedback2_done {
                                 {
                                     rt::local!(gtest_trace_803, ScopedTrace);
@@ -8463,8 +8554,8 @@ impl RedundancyEliminationTest_CheckedUint64ToTaggedSigned_Test {
                                                 .as_ptr(),
                                             803,
                                             Message::op_shl_FeedbackSource(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<10>(
                                                         {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
@@ -8494,7 +8585,7 @@ impl RedundancyEliminationTest_CheckedUint64ToTaggedSigned_Test {
                                             effect,
                                             control,
                                         );
-                                        let check1: *mut Node = effect;
+                                        let check1 = effect;
                                         let r1 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             check1,
@@ -8512,7 +8603,7 @@ impl RedundancyEliminationTest_CheckedUint64ToTaggedSigned_Test {
                                                     rt::temp!(t_5, AssertHelper);
                                                     Message::ctor(t_3.p());
                                                     let a_4 = t_3.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 812, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 812, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_6.p(), &raw const gtest_are_.assertion_result, c"r1.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_6.live()
                                                     }));
@@ -8523,7 +8614,7 @@ impl RedundancyEliminationTest_CheckedUint64ToTaggedSigned_Test {
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                                 &raw mut gtest_ar,
                                                 c"r1.replacement()".as_ptr(),
                                                 c"check1".as_ptr(),
@@ -8554,7 +8645,7 @@ impl RedundancyEliminationTest_CheckedUint64ToTaggedSigned_Test {
                                             effect,
                                             control,
                                         );
-                                        let check2: *mut Node = effect;
+                                        let check2 = effect;
                                         let r2 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             check2,
@@ -8572,7 +8663,7 @@ impl RedundancyEliminationTest_CheckedUint64ToTaggedSigned_Test {
                                                     rt::temp!(t_12, AssertHelper);
                                                     Message::ctor(t_10.p());
                                                     let a_11 = t_10.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 819, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 819, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_13.p(), &raw const gtest_are_.assertion_result, c"r2.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_13.live()
                                                     }));
@@ -8583,7 +8674,7 @@ impl RedundancyEliminationTest_CheckedUint64ToTaggedSigned_Test {
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                                 &raw mut gtest_ar,
                                                 c"r2.replacement()".as_ptr(),
                                                 c"check1".as_ptr(),
@@ -8624,7 +8715,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedUint64ToTaggedSigned_Test_t
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_28a7);
-        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CheckedUint64ToTaggedSigned".as_ptr(),
@@ -8637,7 +8728,7 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedUint64ToTaggedSigned_Test_t
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -8646,16 +8737,20 @@ pub unsafe fn start_RedundancyEliminationTest_CheckedUint64ToTaggedSigned_Test_t
                 t_2.live()
             },
             GetTypeId_RedundancyEliminationTest(),
-            SuiteApiResolver_RedundancyEliminationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 801,
             ),
-            SuiteApiResolver_RedundancyEliminationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 801,
             ),
             unique_ptr_28a7::release({
-                *t_4.p() = make_unique_2517();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<RedundancyEliminationTest_CheckedUint64ToTaggedSigned_Test>,
+                >(TestFactoryImpl::<
+                    RedundancyEliminationTest_CheckedUint64ToTaggedSigned_Test,
+                >::internal_new_168ab());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -8718,17 +8813,16 @@ impl RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBoundsBetterType_T
         Typer::ctor(
             typer,
             GraphTest::broker(this as *mut GraphTest),
-            base_Flags_Flag_u8_f41f5::new_Flag(Typer::kNoFlags),
+            Flags::<u8, u8>::base_new_T_a7beb(Typer::kNoFlags),
             GraphTest::graph(this as *mut GraphTest),
             GraphTest::tick_counter(this as *mut GraphTest),
         );
         let _typer = rt::guard(typer);
-        let range_1: *const vector_FeedbackSource =
-            RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
+        let range_1 = RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
         for feedback1 in
-            rt::values(vector_FeedbackSource::begin(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
+            rt::values(vector_FeedbackSource::begin_const(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
         {
-            let mut feedback1_done: bool = false;
+            let mut feedback1_done = false;
             while !feedback1_done {
                 {
                     rt::local!(gtest_trace_831, ScopedTrace);
@@ -8739,8 +8833,8 @@ impl RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBoundsBetterType_T
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             831,
                             Message::op_shl_FeedbackSource(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<10>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -8755,13 +8849,13 @@ impl RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBoundsBetterType_T
                     }
                     let _gtest_trace_831 = rt::guard(gtest_trace_831);
                     while !feedback1_done {
-                        let range_2: *const vector_FeedbackSource =
+                        let range_2 =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
                         for feedback2 in rt::values(
-                            vector_FeedbackSource::begin(range_2).__i_,
+                            vector_FeedbackSource::begin_const(range_2).__i_,
                             vector_FeedbackSource::end_const(range_2).__i_,
                         ) {
-                            let mut feedback2_done: bool = false;
+                            let mut feedback2_done = false;
                             while !feedback2_done {
                                 {
                                     rt::local!(gtest_trace_832, ScopedTrace);
@@ -8773,8 +8867,8 @@ impl RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBoundsBetterType_T
                                                 .as_ptr(),
                                             832,
                                             Message::op_shl_FeedbackSource(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<10>(
                                                         {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
@@ -8802,14 +8896,14 @@ impl RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBoundsBetterType_T
                                                     this as *mut RedundancyEliminationTest,
                                                 ),
                                                 &raw const feedback1,
-                                                CheckBoundsFlags::new(),
+                                                Flags::<u8, u8>::base_new_c7c33(),
                                             ),
                                             lhs,
                                             length,
                                             effect,
                                             control,
                                         );
-                                        let check1: *mut Node = effect;
+                                        let check1 = effect;
                                         let r1 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             check1,
@@ -8827,7 +8921,7 @@ impl RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBoundsBetterType_T
                                                     rt::temp!(t_5, AssertHelper);
                                                     Message::ctor(t_3.p());
                                                     let a_4 = t_3.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 842, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 842, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_6.p(), &raw const gtest_are_.assertion_result, c"r1.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_6.live()
                                                     }));
@@ -8838,7 +8932,7 @@ impl RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBoundsBetterType_T
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                                 &raw mut gtest_ar,
                                                 c"r1.replacement()".as_ptr(),
                                                 c"check1".as_ptr(),
@@ -8864,14 +8958,14 @@ impl RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBoundsBetterType_T
                                                     this as *mut RedundancyEliminationTest,
                                                 ),
                                                 &raw const feedback2,
-                                                CheckBoundsFlags::new(),
+                                                Flags::<u8, u8>::base_new_c7c33(),
                                             ),
                                             rhs,
                                             length,
                                             effect,
                                             control,
                                         );
-                                        let check2: *mut Node = effect;
+                                        let check2 = effect;
                                         let r2 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             check2,
@@ -8889,7 +8983,7 @@ impl RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBoundsBetterType_T
                                                     rt::temp!(t_12, AssertHelper);
                                                     Message::ctor(t_10.p());
                                                     let a_11 = t_10.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 848, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 848, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_13.p(), &raw const gtest_are_.assertion_result, c"r2.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_13.live()
                                                     }));
@@ -8900,7 +8994,7 @@ impl RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBoundsBetterType_T
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                                 &raw mut gtest_ar,
                                                 c"r2.replacement()".as_ptr(),
                                                 c"check2".as_ptr(),
@@ -8932,7 +9026,7 @@ impl RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBoundsBetterType_T
                                             effect,
                                             control,
                                         );
-                                        let cmp3: *mut Node = effect;
+                                        let cmp3 = effect;
                                         let r3 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             cmp3,
@@ -8950,7 +9044,7 @@ impl RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBoundsBetterType_T
                                                     rt::temp!(t_19, AssertHelper);
                                                     Message::ctor(t_17.p());
                                                     let a_18 = t_17.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_19.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 856, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_19.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 856, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_20.p(), &raw const gtest_are_.assertion_result, c"r3.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_20.live()
                                                     }));
@@ -8963,11 +9057,11 @@ impl RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBoundsBetterType_T
                                             let mut gtest_ar = rt::room!(AssertionResult);
                                             {
                                                 rt::temp!(t_23, Matcher_NumberOperationHint);
-                                                rt::temp!(t_24, Matcher_Node_ptr);
-                                                rt::temp!(t_25, Matcher_Node_ptr);
-                                                rt::temp!(t_26, Matcher_Node_ptr);
-                                                rt::temp!(t_27, Matcher_Node_ptr);
-                                                rt::temp!(t_22, Matcher_Node_ptr);
+                                                rt::temp!(t_24, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_25, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_26, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_27, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_22, Matcher<*mut Node, *mut Node>);
                                                 rt::temp!(t_21, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                                                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_21.p(), {
                                                     IsSpeculativeNumberEqual(
@@ -8980,36 +9074,31 @@ impl RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBoundsBetterType_T
                                                             t_23.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor(t_24.p(), check1);
+                                                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                                                t_24.p(),
+                                                                check1,
+                                                            );
                                                             t_24.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor(t_25.p(), check2);
+                                                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                                                t_25.p(),
+                                                                check2,
+                                                            );
                                                             t_25.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor_AnythingMatcher_ref_void(
-                                                                t_26.p(),
-                                                                unused__.p(),
-                                                            );
+                                                            Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_26.p(), unused__.p());
                                                             t_26.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor_AnythingMatcher_ref_void(
-                                                                t_27.p(),
-                                                                unused__.p(),
-                                                            );
+                                                            Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_27.p(), unused__.p());
                                                             t_27.live()
                                                         },
                                                     );
                                                     t_22.live()
                                                 });
-                                                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                                                    &raw mut gtest_ar,
-                                                    t_21.live(),
-                                                    c"r3.replacement()".as_ptr(),
-                                                    &r3.replacement(),
-                                                );
+                                                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_21.live(), c"r3.replacement()".as_ptr(), &r3.replacement());
                                             }
                                             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
                                             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -9046,7 +9135,7 @@ pub unsafe fn start_RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBou
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7218);
-        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SpeculativeNumberEqualWithCheckBoundsBetterType".as_ptr(),
@@ -9059,7 +9148,7 @@ pub unsafe fn start_RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBou
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -9068,16 +9157,20 @@ pub unsafe fn start_RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBou
                 t_2.live()
             },
             GetTypeId_RedundancyEliminationTest(),
-            SuiteApiResolver_RedundancyEliminationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 829,
             ),
-            SuiteApiResolver_RedundancyEliminationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 829,
             ),
             unique_ptr_7218::release({
-                *t_4.p() = __Cr_make_unique_e6f5_712_be6f5();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBoundsBetterType_Test>,
+                >(TestFactoryImpl::<
+                    RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBoundsBetterType_Test,
+                >::internal_new_b20fe());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -9140,17 +9233,16 @@ impl RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBoundsSameType_Tes
         Typer::ctor(
             typer,
             GraphTest::broker(this as *mut GraphTest),
-            base_Flags_Flag_u8_f41f5::new_Flag(Typer::kNoFlags),
+            Flags::<u8, u8>::base_new_T_a7beb(Typer::kNoFlags),
             GraphTest::graph(this as *mut GraphTest),
             GraphTest::tick_counter(this as *mut GraphTest),
         );
         let _typer = rt::guard(typer);
-        let range_1: *const vector_FeedbackSource =
-            RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
+        let range_1 = RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
         for feedback1 in
-            rt::values(vector_FeedbackSource::begin(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
+            rt::values(vector_FeedbackSource::begin_const(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
         {
-            let mut feedback1_done: bool = false;
+            let mut feedback1_done = false;
             while !feedback1_done {
                 {
                     rt::local!(gtest_trace_867, ScopedTrace);
@@ -9161,8 +9253,8 @@ impl RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBoundsSameType_Tes
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             867,
                             Message::op_shl_FeedbackSource(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<10>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -9177,13 +9269,13 @@ impl RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBoundsSameType_Tes
                     }
                     let _gtest_trace_867 = rt::guard(gtest_trace_867);
                     while !feedback1_done {
-                        let range_2: *const vector_FeedbackSource =
+                        let range_2 =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
                         for feedback2 in rt::values(
-                            vector_FeedbackSource::begin(range_2).__i_,
+                            vector_FeedbackSource::begin_const(range_2).__i_,
                             vector_FeedbackSource::end_const(range_2).__i_,
                         ) {
-                            let mut feedback2_done: bool = false;
+                            let mut feedback2_done = false;
                             while !feedback2_done {
                                 {
                                     rt::local!(gtest_trace_868, ScopedTrace);
@@ -9195,8 +9287,8 @@ impl RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBoundsSameType_Tes
                                                 .as_ptr(),
                                             868,
                                             Message::op_shl_FeedbackSource(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<10>(
                                                         {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
@@ -9226,14 +9318,14 @@ impl RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBoundsSameType_Tes
                                                     this as *mut RedundancyEliminationTest,
                                                 ),
                                                 &raw const feedback1,
-                                                CheckBoundsFlags::new(),
+                                                Flags::<u8, u8>::base_new_c7c33(),
                                             ),
                                             lhs,
                                             length,
                                             effect,
                                             control,
                                         );
-                                        let check1: *mut Node = effect;
+                                        let check1 = effect;
                                         let r1 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             check1,
@@ -9251,7 +9343,7 @@ impl RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBoundsSameType_Tes
                                                     rt::temp!(t_5, AssertHelper);
                                                     Message::ctor(t_3.p());
                                                     let a_4 = t_3.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 878, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 878, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_6.p(), &raw const gtest_are_.assertion_result, c"r1.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_6.live()
                                                     }));
@@ -9262,7 +9354,7 @@ impl RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBoundsSameType_Tes
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                                 &raw mut gtest_ar,
                                                 c"r1.replacement()".as_ptr(),
                                                 c"check1".as_ptr(),
@@ -9288,14 +9380,14 @@ impl RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBoundsSameType_Tes
                                                     this as *mut RedundancyEliminationTest,
                                                 ),
                                                 &raw const feedback2,
-                                                CheckBoundsFlags::new(),
+                                                Flags::<u8, u8>::base_new_c7c33(),
                                             ),
                                             rhs,
                                             length,
                                             effect,
                                             control,
                                         );
-                                        let check2: *mut Node = effect;
+                                        let check2 = effect;
                                         let r2 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             check2,
@@ -9313,7 +9405,7 @@ impl RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBoundsSameType_Tes
                                                     rt::temp!(t_12, AssertHelper);
                                                     Message::ctor(t_10.p());
                                                     let a_11 = t_10.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 884, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 884, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_13.p(), &raw const gtest_are_.assertion_result, c"r2.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_13.live()
                                                     }));
@@ -9324,7 +9416,7 @@ impl RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBoundsSameType_Tes
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                                 &raw mut gtest_ar,
                                                 c"r2.replacement()".as_ptr(),
                                                 c"check2".as_ptr(),
@@ -9356,7 +9448,7 @@ impl RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBoundsSameType_Tes
                                             effect,
                                             control,
                                         );
-                                        let cmp3: *mut Node = effect;
+                                        let cmp3 = effect;
                                         let r3 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             cmp3,
@@ -9374,7 +9466,7 @@ impl RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBoundsSameType_Tes
                                                     rt::temp!(t_19, AssertHelper);
                                                     Message::ctor(t_17.p());
                                                     let a_18 = t_17.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_19.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 892, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_19.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 892, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_20.p(), &raw const gtest_are_.assertion_result, c"r3.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_20.live()
                                                     }));
@@ -9387,11 +9479,11 @@ impl RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBoundsSameType_Tes
                                             let mut gtest_ar = rt::room!(AssertionResult);
                                             {
                                                 rt::temp!(t_23, Matcher_NumberOperationHint);
-                                                rt::temp!(t_24, Matcher_Node_ptr);
-                                                rt::temp!(t_25, Matcher_Node_ptr);
-                                                rt::temp!(t_26, Matcher_Node_ptr);
-                                                rt::temp!(t_27, Matcher_Node_ptr);
-                                                rt::temp!(t_22, Matcher_Node_ptr);
+                                                rt::temp!(t_24, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_25, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_26, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_27, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_22, Matcher<*mut Node, *mut Node>);
                                                 rt::temp!(t_21, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                                                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_21.p(), {
                                                     IsSpeculativeNumberEqual(
@@ -9404,36 +9496,31 @@ impl RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBoundsSameType_Tes
                                                             t_23.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor(t_24.p(), lhs);
+                                                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                                                t_24.p(),
+                                                                lhs,
+                                                            );
                                                             t_24.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor(t_25.p(), rhs);
+                                                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                                                t_25.p(),
+                                                                rhs,
+                                                            );
                                                             t_25.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor_AnythingMatcher_ref_void(
-                                                                t_26.p(),
-                                                                unused__.p(),
-                                                            );
+                                                            Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_26.p(), unused__.p());
                                                             t_26.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor_AnythingMatcher_ref_void(
-                                                                t_27.p(),
-                                                                unused__.p(),
-                                                            );
+                                                            Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_27.p(), unused__.p());
                                                             t_27.live()
                                                         },
                                                     );
                                                     t_22.live()
                                                 });
-                                                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                                                    &raw mut gtest_ar,
-                                                    t_21.live(),
-                                                    c"r3.replacement()".as_ptr(),
-                                                    &r3.replacement(),
-                                                );
+                                                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_21.live(), c"r3.replacement()".as_ptr(), &r3.replacement());
                                             }
                                             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
                                             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -9470,7 +9557,7 @@ pub unsafe fn start_RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBou
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c488);
-        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SpeculativeNumberEqualWithCheckBoundsSameType".as_ptr(),
@@ -9483,7 +9570,7 @@ pub unsafe fn start_RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBou
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -9492,16 +9579,20 @@ pub unsafe fn start_RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBou
                 t_2.live()
             },
             GetTypeId_RedundancyEliminationTest(),
-            SuiteApiResolver_RedundancyEliminationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 865,
             ),
-            SuiteApiResolver_RedundancyEliminationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 865,
             ),
             unique_ptr_c488::release({
-                *t_4.p() = __Cr_make_unique_66aa_712_966aa();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBoundsSameType_Test>,
+                >(TestFactoryImpl::<
+                    RedundancyEliminationTest_SpeculativeNumberEqualWithCheckBoundsSameType_Test,
+                >::internal_new_8b569());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -9566,17 +9657,16 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanWithCheckBoundsBetterTyp
         Typer::ctor(
             typer,
             GraphTest::broker(this as *mut GraphTest),
-            base_Flags_Flag_u8_f41f5::new_Flag(Typer::kNoFlags),
+            Flags::<u8, u8>::base_new_T_a7beb(Typer::kNoFlags),
             GraphTest::graph(this as *mut GraphTest),
             GraphTest::tick_counter(this as *mut GraphTest),
         );
         let _typer = rt::guard(typer);
-        let range_1: *const vector_FeedbackSource =
-            RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
+        let range_1 = RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
         for feedback1 in
-            rt::values(vector_FeedbackSource::begin(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
+            rt::values(vector_FeedbackSource::begin_const(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
         {
-            let mut feedback1_done: bool = false;
+            let mut feedback1_done = false;
             while !feedback1_done {
                 {
                     rt::local!(gtest_trace_906, ScopedTrace);
@@ -9587,8 +9677,8 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanWithCheckBoundsBetterTyp
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             906,
                             Message::op_shl_FeedbackSource(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<10>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -9603,13 +9693,13 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanWithCheckBoundsBetterTyp
                     }
                     let _gtest_trace_906 = rt::guard(gtest_trace_906);
                     while !feedback1_done {
-                        let range_2: *const vector_FeedbackSource =
+                        let range_2 =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
                         for feedback2 in rt::values(
-                            vector_FeedbackSource::begin(range_2).__i_,
+                            vector_FeedbackSource::begin_const(range_2).__i_,
                             vector_FeedbackSource::end_const(range_2).__i_,
                         ) {
-                            let mut feedback2_done: bool = false;
+                            let mut feedback2_done = false;
                             while !feedback2_done {
                                 {
                                     rt::local!(gtest_trace_907, ScopedTrace);
@@ -9621,8 +9711,8 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanWithCheckBoundsBetterTyp
                                                 .as_ptr(),
                                             907,
                                             Message::op_shl_FeedbackSource(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<10>(
                                                         {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
@@ -9650,14 +9740,14 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanWithCheckBoundsBetterTyp
                                                     this as *mut RedundancyEliminationTest,
                                                 ),
                                                 &raw const feedback1,
-                                                CheckBoundsFlags::new(),
+                                                Flags::<u8, u8>::base_new_c7c33(),
                                             ),
                                             lhs,
                                             length,
                                             effect,
                                             control,
                                         );
-                                        let check1: *mut Node = effect;
+                                        let check1 = effect;
                                         let r1 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             check1,
@@ -9675,7 +9765,7 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanWithCheckBoundsBetterTyp
                                                     rt::temp!(t_5, AssertHelper);
                                                     Message::ctor(t_3.p());
                                                     let a_4 = t_3.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 917, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 917, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_6.p(), &raw const gtest_are_.assertion_result, c"r1.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_6.live()
                                                     }));
@@ -9686,7 +9776,7 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanWithCheckBoundsBetterTyp
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                                 &raw mut gtest_ar,
                                                 c"r1.replacement()".as_ptr(),
                                                 c"check1".as_ptr(),
@@ -9712,14 +9802,14 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanWithCheckBoundsBetterTyp
                                                     this as *mut RedundancyEliminationTest,
                                                 ),
                                                 &raw const feedback2,
-                                                CheckBoundsFlags::new(),
+                                                Flags::<u8, u8>::base_new_c7c33(),
                                             ),
                                             rhs,
                                             length,
                                             effect,
                                             control,
                                         );
-                                        let check2: *mut Node = effect;
+                                        let check2 = effect;
                                         let r2 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             check2,
@@ -9737,7 +9827,7 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanWithCheckBoundsBetterTyp
                                                     rt::temp!(t_12, AssertHelper);
                                                     Message::ctor(t_10.p());
                                                     let a_11 = t_10.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 923, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 923, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_13.p(), &raw const gtest_are_.assertion_result, c"r2.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_13.live()
                                                     }));
@@ -9748,7 +9838,7 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanWithCheckBoundsBetterTyp
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                                 &raw mut gtest_ar,
                                                 c"r2.replacement()".as_ptr(),
                                                 c"check2".as_ptr(),
@@ -9780,7 +9870,7 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanWithCheckBoundsBetterTyp
                                             effect,
                                             control,
                                         );
-                                        let cmp3: *mut Node = effect;
+                                        let cmp3 = effect;
                                         let r3 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             cmp3,
@@ -9798,7 +9888,7 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanWithCheckBoundsBetterTyp
                                                     rt::temp!(t_19, AssertHelper);
                                                     Message::ctor(t_17.p());
                                                     let a_18 = t_17.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_19.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 931, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_19.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 931, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_20.p(), &raw const gtest_are_.assertion_result, c"r3.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_20.live()
                                                     }));
@@ -9811,11 +9901,11 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanWithCheckBoundsBetterTyp
                                             let mut gtest_ar = rt::room!(AssertionResult);
                                             {
                                                 rt::temp!(t_23, Matcher_NumberOperationHint);
-                                                rt::temp!(t_24, Matcher_Node_ptr);
-                                                rt::temp!(t_25, Matcher_Node_ptr);
-                                                rt::temp!(t_26, Matcher_Node_ptr);
-                                                rt::temp!(t_27, Matcher_Node_ptr);
-                                                rt::temp!(t_22, Matcher_Node_ptr);
+                                                rt::temp!(t_24, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_25, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_26, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_27, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_22, Matcher<*mut Node, *mut Node>);
                                                 rt::temp!(t_21, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                                                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_21.p(), {
                                                     IsSpeculativeNumberLessThan(
@@ -9828,36 +9918,31 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanWithCheckBoundsBetterTyp
                                                             t_23.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor(t_24.p(), check1);
+                                                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                                                t_24.p(),
+                                                                check1,
+                                                            );
                                                             t_24.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor(t_25.p(), check2);
+                                                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                                                t_25.p(),
+                                                                check2,
+                                                            );
                                                             t_25.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor_AnythingMatcher_ref_void(
-                                                                t_26.p(),
-                                                                unused__.p(),
-                                                            );
+                                                            Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_26.p(), unused__.p());
                                                             t_26.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor_AnythingMatcher_ref_void(
-                                                                t_27.p(),
-                                                                unused__.p(),
-                                                            );
+                                                            Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_27.p(), unused__.p());
                                                             t_27.live()
                                                         },
                                                     );
                                                     t_22.live()
                                                 });
-                                                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                                                    &raw mut gtest_ar,
-                                                    t_21.live(),
-                                                    c"r3.replacement()".as_ptr(),
-                                                    &r3.replacement(),
-                                                );
+                                                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_21.live(), c"r3.replacement()".as_ptr(), &r3.replacement());
                                             }
                                             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
                                             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -9894,7 +9979,7 @@ pub unsafe fn start_RedundancyEliminationTest_SpeculativeNumberLessThanWithCheck
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a3c6);
-        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SpeculativeNumberLessThanWithCheckBoundsBetterType".as_ptr(),
@@ -9907,7 +9992,7 @@ pub unsafe fn start_RedundancyEliminationTest_SpeculativeNumberLessThanWithCheck
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -9916,16 +10001,20 @@ pub unsafe fn start_RedundancyEliminationTest_SpeculativeNumberLessThanWithCheck
                 t_2.live()
             },
             GetTypeId_RedundancyEliminationTest(),
-            SuiteApiResolver_RedundancyEliminationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 904,
             ),
-            SuiteApiResolver_RedundancyEliminationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 904,
             ),
             unique_ptr_a3c6::release({
-                *t_4.p() = make_unique_1565();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<RedundancyEliminationTest_SpeculativeNumberLessThanWithCheckBoundsBetterType_Test>,
+                >(TestFactoryImpl::<
+                    RedundancyEliminationTest_SpeculativeNumberLessThanWithCheckBoundsBetterType_Test,
+                >::internal_new_c841d());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -9988,17 +10077,16 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanWithCheckBoundsSameType_
         Typer::ctor(
             typer,
             GraphTest::broker(this as *mut GraphTest),
-            base_Flags_Flag_u8_f41f5::new_Flag(Typer::kNoFlags),
+            Flags::<u8, u8>::base_new_T_a7beb(Typer::kNoFlags),
             GraphTest::graph(this as *mut GraphTest),
             GraphTest::tick_counter(this as *mut GraphTest),
         );
         let _typer = rt::guard(typer);
-        let range_1: *const vector_FeedbackSource =
-            RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
+        let range_1 = RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
         for feedback1 in
-            rt::values(vector_FeedbackSource::begin(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
+            rt::values(vector_FeedbackSource::begin_const(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
         {
-            let mut feedback1_done: bool = false;
+            let mut feedback1_done = false;
             while !feedback1_done {
                 {
                     rt::local!(gtest_trace_942, ScopedTrace);
@@ -10009,8 +10097,8 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanWithCheckBoundsSameType_
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             942,
                             Message::op_shl_FeedbackSource(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<10>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -10025,13 +10113,13 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanWithCheckBoundsSameType_
                     }
                     let _gtest_trace_942 = rt::guard(gtest_trace_942);
                     while !feedback1_done {
-                        let range_2: *const vector_FeedbackSource =
+                        let range_2 =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
                         for feedback2 in rt::values(
-                            vector_FeedbackSource::begin(range_2).__i_,
+                            vector_FeedbackSource::begin_const(range_2).__i_,
                             vector_FeedbackSource::end_const(range_2).__i_,
                         ) {
-                            let mut feedback2_done: bool = false;
+                            let mut feedback2_done = false;
                             while !feedback2_done {
                                 {
                                     rt::local!(gtest_trace_943, ScopedTrace);
@@ -10043,8 +10131,8 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanWithCheckBoundsSameType_
                                                 .as_ptr(),
                                             943,
                                             Message::op_shl_FeedbackSource(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<10>(
                                                         {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
@@ -10074,14 +10162,14 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanWithCheckBoundsSameType_
                                                     this as *mut RedundancyEliminationTest,
                                                 ),
                                                 &raw const feedback1,
-                                                CheckBoundsFlags::new(),
+                                                Flags::<u8, u8>::base_new_c7c33(),
                                             ),
                                             lhs,
                                             length,
                                             effect,
                                             control,
                                         );
-                                        let check1: *mut Node = effect;
+                                        let check1 = effect;
                                         let r1 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             check1,
@@ -10099,7 +10187,7 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanWithCheckBoundsSameType_
                                                     rt::temp!(t_5, AssertHelper);
                                                     Message::ctor(t_3.p());
                                                     let a_4 = t_3.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 953, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 953, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_6.p(), &raw const gtest_are_.assertion_result, c"r1.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_6.live()
                                                     }));
@@ -10110,7 +10198,7 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanWithCheckBoundsSameType_
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                                 &raw mut gtest_ar,
                                                 c"r1.replacement()".as_ptr(),
                                                 c"check1".as_ptr(),
@@ -10136,14 +10224,14 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanWithCheckBoundsSameType_
                                                     this as *mut RedundancyEliminationTest,
                                                 ),
                                                 &raw const feedback2,
-                                                CheckBoundsFlags::new(),
+                                                Flags::<u8, u8>::base_new_c7c33(),
                                             ),
                                             rhs,
                                             length,
                                             effect,
                                             control,
                                         );
-                                        let check2: *mut Node = effect;
+                                        let check2 = effect;
                                         let r2 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             check2,
@@ -10161,7 +10249,7 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanWithCheckBoundsSameType_
                                                     rt::temp!(t_12, AssertHelper);
                                                     Message::ctor(t_10.p());
                                                     let a_11 = t_10.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 959, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 959, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_13.p(), &raw const gtest_are_.assertion_result, c"r2.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_13.live()
                                                     }));
@@ -10172,7 +10260,7 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanWithCheckBoundsSameType_
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                                 &raw mut gtest_ar,
                                                 c"r2.replacement()".as_ptr(),
                                                 c"check2".as_ptr(),
@@ -10204,7 +10292,7 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanWithCheckBoundsSameType_
                                             effect,
                                             control,
                                         );
-                                        let cmp3: *mut Node = effect;
+                                        let cmp3 = effect;
                                         let r3 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             cmp3,
@@ -10222,7 +10310,7 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanWithCheckBoundsSameType_
                                                     rt::temp!(t_19, AssertHelper);
                                                     Message::ctor(t_17.p());
                                                     let a_18 = t_17.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_19.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 967, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_19.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 967, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_20.p(), &raw const gtest_are_.assertion_result, c"r3.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_20.live()
                                                     }));
@@ -10235,11 +10323,11 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanWithCheckBoundsSameType_
                                             let mut gtest_ar = rt::room!(AssertionResult);
                                             {
                                                 rt::temp!(t_23, Matcher_NumberOperationHint);
-                                                rt::temp!(t_24, Matcher_Node_ptr);
-                                                rt::temp!(t_25, Matcher_Node_ptr);
-                                                rt::temp!(t_26, Matcher_Node_ptr);
-                                                rt::temp!(t_27, Matcher_Node_ptr);
-                                                rt::temp!(t_22, Matcher_Node_ptr);
+                                                rt::temp!(t_24, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_25, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_26, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_27, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_22, Matcher<*mut Node, *mut Node>);
                                                 rt::temp!(t_21, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                                                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_21.p(), {
                                                     IsSpeculativeNumberLessThan(
@@ -10252,36 +10340,31 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanWithCheckBoundsSameType_
                                                             t_23.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor(t_24.p(), lhs);
+                                                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                                                t_24.p(),
+                                                                lhs,
+                                                            );
                                                             t_24.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor(t_25.p(), rhs);
+                                                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                                                t_25.p(),
+                                                                rhs,
+                                                            );
                                                             t_25.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor_AnythingMatcher_ref_void(
-                                                                t_26.p(),
-                                                                unused__.p(),
-                                                            );
+                                                            Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_26.p(), unused__.p());
                                                             t_26.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor_AnythingMatcher_ref_void(
-                                                                t_27.p(),
-                                                                unused__.p(),
-                                                            );
+                                                            Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_27.p(), unused__.p());
                                                             t_27.live()
                                                         },
                                                     );
                                                     t_22.live()
                                                 });
-                                                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                                                    &raw mut gtest_ar,
-                                                    t_21.live(),
-                                                    c"r3.replacement()".as_ptr(),
-                                                    &r3.replacement(),
-                                                );
+                                                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_21.live(), c"r3.replacement()".as_ptr(), &r3.replacement());
                                             }
                                             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
                                             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -10318,7 +10401,7 @@ pub unsafe fn start_RedundancyEliminationTest_SpeculativeNumberLessThanWithCheck
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_aefc);
-        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SpeculativeNumberLessThanWithCheckBoundsSameType".as_ptr(),
@@ -10331,7 +10414,7 @@ pub unsafe fn start_RedundancyEliminationTest_SpeculativeNumberLessThanWithCheck
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -10340,16 +10423,20 @@ pub unsafe fn start_RedundancyEliminationTest_SpeculativeNumberLessThanWithCheck
                 t_2.live()
             },
             GetTypeId_RedundancyEliminationTest(),
-            SuiteApiResolver_RedundancyEliminationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 940,
             ),
-            SuiteApiResolver_RedundancyEliminationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 940,
             ),
             unique_ptr_aefc::release({
-                *t_4.p() = make_unique_e324();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<RedundancyEliminationTest_SpeculativeNumberLessThanWithCheckBoundsSameType_Test>,
+                >(TestFactoryImpl::<
+                    RedundancyEliminationTest_SpeculativeNumberLessThanWithCheckBoundsSameType_Test,
+                >::internal_new_b900a());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -10418,17 +10505,16 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWithCheckBoundsBe
         Typer::ctor(
             typer,
             GraphTest::broker(this as *mut GraphTest),
-            base_Flags_Flag_u8_f41f5::new_Flag(Typer::kNoFlags),
+            Flags::<u8, u8>::base_new_T_a7beb(Typer::kNoFlags),
             GraphTest::graph(this as *mut GraphTest),
             GraphTest::tick_counter(this as *mut GraphTest),
         );
         let _typer = rt::guard(typer);
-        let range_1: *const vector_FeedbackSource =
-            RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
+        let range_1 = RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
         for feedback1 in
-            rt::values(vector_FeedbackSource::begin(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
+            rt::values(vector_FeedbackSource::begin_const(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
         {
-            let mut feedback1_done: bool = false;
+            let mut feedback1_done = false;
             while !feedback1_done {
                 {
                     rt::local!(gtest_trace_981, ScopedTrace);
@@ -10439,8 +10525,8 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWithCheckBoundsBe
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             981,
                             Message::op_shl_FeedbackSource(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<10>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -10455,13 +10541,13 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWithCheckBoundsBe
                     }
                     let _gtest_trace_981 = rt::guard(gtest_trace_981);
                     while !feedback1_done {
-                        let range_2: *const vector_FeedbackSource =
+                        let range_2 =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
                         for feedback2 in rt::values(
-                            vector_FeedbackSource::begin(range_2).__i_,
+                            vector_FeedbackSource::begin_const(range_2).__i_,
                             vector_FeedbackSource::end_const(range_2).__i_,
                         ) {
-                            let mut feedback2_done: bool = false;
+                            let mut feedback2_done = false;
                             while !feedback2_done {
                                 {
                                     rt::local!(gtest_trace_982, ScopedTrace);
@@ -10473,8 +10559,8 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWithCheckBoundsBe
                                                 .as_ptr(),
                                             982,
                                             Message::op_shl_FeedbackSource(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<10>(
                                                         {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
@@ -10502,14 +10588,14 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWithCheckBoundsBe
                                                     this as *mut RedundancyEliminationTest,
                                                 ),
                                                 &raw const feedback1,
-                                                CheckBoundsFlags::new(),
+                                                Flags::<u8, u8>::base_new_c7c33(),
                                             ),
                                             lhs,
                                             length,
                                             effect,
                                             control,
                                         );
-                                        let check1: *mut Node = effect;
+                                        let check1 = effect;
                                         let r1 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             check1,
@@ -10527,7 +10613,7 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWithCheckBoundsBe
                                                     rt::temp!(t_5, AssertHelper);
                                                     Message::ctor(t_3.p());
                                                     let a_4 = t_3.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 992, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 992, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_6.p(), &raw const gtest_are_.assertion_result, c"r1.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_6.live()
                                                     }));
@@ -10538,7 +10624,7 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWithCheckBoundsBe
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                                 &raw mut gtest_ar,
                                                 c"r1.replacement()".as_ptr(),
                                                 c"check1".as_ptr(),
@@ -10564,14 +10650,14 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWithCheckBoundsBe
                                                     this as *mut RedundancyEliminationTest,
                                                 ),
                                                 &raw const feedback2,
-                                                CheckBoundsFlags::new(),
+                                                Flags::<u8, u8>::base_new_c7c33(),
                                             ),
                                             rhs,
                                             length,
                                             effect,
                                             control,
                                         );
-                                        let check2: *mut Node = effect;
+                                        let check2 = effect;
                                         let r2 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             check2,
@@ -10589,7 +10675,7 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWithCheckBoundsBe
                                                     rt::temp!(t_12, AssertHelper);
                                                     Message::ctor(t_10.p());
                                                     let a_11 = t_10.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 998, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 998, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_13.p(), &raw const gtest_are_.assertion_result, c"r2.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_13.live()
                                                     }));
@@ -10600,7 +10686,7 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWithCheckBoundsBe
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                                 &raw mut gtest_ar,
                                                 c"r2.replacement()".as_ptr(),
                                                 c"check2".as_ptr(),
@@ -10632,7 +10718,7 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWithCheckBoundsBe
                                             effect,
                                             control,
                                         );
-                                        let cmp3: *mut Node = effect;
+                                        let cmp3 = effect;
                                         let r3 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             cmp3,
@@ -10650,7 +10736,7 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWithCheckBoundsBe
                                                     rt::temp!(t_19, AssertHelper);
                                                     Message::ctor(t_17.p());
                                                     let a_18 = t_17.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_19.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 1006, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_19.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 1006, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_20.p(), &raw const gtest_are_.assertion_result, c"r3.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_20.live()
                                                     }));
@@ -10663,11 +10749,11 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWithCheckBoundsBe
                                             let mut gtest_ar = rt::room!(AssertionResult);
                                             {
                                                 rt::temp!(t_23, Matcher_NumberOperationHint);
-                                                rt::temp!(t_24, Matcher_Node_ptr);
-                                                rt::temp!(t_25, Matcher_Node_ptr);
-                                                rt::temp!(t_26, Matcher_Node_ptr);
-                                                rt::temp!(t_27, Matcher_Node_ptr);
-                                                rt::temp!(t_22, Matcher_Node_ptr);
+                                                rt::temp!(t_24, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_25, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_26, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_27, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_22, Matcher<*mut Node, *mut Node>);
                                                 rt::temp!(t_21, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                                                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_21.p(), {
                                                     IsSpeculativeNumberLessThanOrEqual(
@@ -10680,36 +10766,31 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWithCheckBoundsBe
                                                             t_23.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor(t_24.p(), check1);
+                                                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                                                t_24.p(),
+                                                                check1,
+                                                            );
                                                             t_24.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor(t_25.p(), check2);
+                                                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                                                t_25.p(),
+                                                                check2,
+                                                            );
                                                             t_25.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor_AnythingMatcher_ref_void(
-                                                                t_26.p(),
-                                                                unused__.p(),
-                                                            );
+                                                            Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_26.p(), unused__.p());
                                                             t_26.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor_AnythingMatcher_ref_void(
-                                                                t_27.p(),
-                                                                unused__.p(),
-                                                            );
+                                                            Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_27.p(), unused__.p());
                                                             t_27.live()
                                                         },
                                                     );
                                                     t_22.live()
                                                 });
-                                                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                                                    &raw mut gtest_ar,
-                                                    t_21.live(),
-                                                    c"r3.replacement()".as_ptr(),
-                                                    &r3.replacement(),
-                                                );
+                                                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_21.live(), c"r3.replacement()".as_ptr(), &r3.replacement());
                                             }
                                             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
                                             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -10746,7 +10827,7 @@ pub unsafe fn start_RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWi
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7c6c);
-        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SpeculativeNumberLessThanOrEqualWithCheckBoundsBetterType".as_ptr(),
@@ -10759,7 +10840,7 @@ pub unsafe fn start_RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWi
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -10768,16 +10849,22 @@ pub unsafe fn start_RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWi
                 t_2.live()
             },
             GetTypeId_RedundancyEliminationTest(),
-            SuiteApiResolver_RedundancyEliminationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 979,
             ),
-            SuiteApiResolver_RedundancyEliminationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 979,
             ),
             unique_ptr_7c6c::release({
-                *t_4.p() = make_unique_cdef();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<
+                        RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWithCheckBoundsBetterType_Test,
+                    >,
+                >(TestFactoryImpl::<
+                    RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWithCheckBoundsBetterType_Test,
+                >::internal_new_0516b());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -10844,17 +10931,16 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWithCheckBoundsSa
         Typer::ctor(
             typer,
             GraphTest::broker(this as *mut GraphTest),
-            base_Flags_Flag_u8_f41f5::new_Flag(Typer::kNoFlags),
+            Flags::<u8, u8>::base_new_T_a7beb(Typer::kNoFlags),
             GraphTest::graph(this as *mut GraphTest),
             GraphTest::tick_counter(this as *mut GraphTest),
         );
         let _typer = rt::guard(typer);
-        let range_1: *const vector_FeedbackSource =
-            RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
+        let range_1 = RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
         for feedback1 in
-            rt::values(vector_FeedbackSource::begin(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
+            rt::values(vector_FeedbackSource::begin_const(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
         {
-            let mut feedback1_done: bool = false;
+            let mut feedback1_done = false;
             while !feedback1_done {
                 {
                     rt::local!(gtest_trace_1017, ScopedTrace);
@@ -10865,8 +10951,8 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWithCheckBoundsSa
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             1017,
                             Message::op_shl_FeedbackSource(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<10>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -10881,13 +10967,13 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWithCheckBoundsSa
                     }
                     let _gtest_trace_1017 = rt::guard(gtest_trace_1017);
                     while !feedback1_done {
-                        let range_2: *const vector_FeedbackSource =
+                        let range_2 =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
                         for feedback2 in rt::values(
-                            vector_FeedbackSource::begin(range_2).__i_,
+                            vector_FeedbackSource::begin_const(range_2).__i_,
                             vector_FeedbackSource::end_const(range_2).__i_,
                         ) {
-                            let mut feedback2_done: bool = false;
+                            let mut feedback2_done = false;
                             while !feedback2_done {
                                 {
                                     rt::local!(gtest_trace_1018, ScopedTrace);
@@ -10899,8 +10985,8 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWithCheckBoundsSa
                                                 .as_ptr(),
                                             1018,
                                             Message::op_shl_FeedbackSource(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<10>(
                                                         {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
@@ -10930,14 +11016,14 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWithCheckBoundsSa
                                                     this as *mut RedundancyEliminationTest,
                                                 ),
                                                 &raw const feedback1,
-                                                CheckBoundsFlags::new(),
+                                                Flags::<u8, u8>::base_new_c7c33(),
                                             ),
                                             lhs,
                                             length,
                                             effect,
                                             control,
                                         );
-                                        let check1: *mut Node = effect;
+                                        let check1 = effect;
                                         let r1 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             check1,
@@ -10955,7 +11041,7 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWithCheckBoundsSa
                                                     rt::temp!(t_5, AssertHelper);
                                                     Message::ctor(t_3.p());
                                                     let a_4 = t_3.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 1028, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 1028, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_6.p(), &raw const gtest_are_.assertion_result, c"r1.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_6.live()
                                                     }));
@@ -10966,7 +11052,7 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWithCheckBoundsSa
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                                 &raw mut gtest_ar,
                                                 c"r1.replacement()".as_ptr(),
                                                 c"check1".as_ptr(),
@@ -10992,14 +11078,14 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWithCheckBoundsSa
                                                     this as *mut RedundancyEliminationTest,
                                                 ),
                                                 &raw const feedback2,
-                                                CheckBoundsFlags::new(),
+                                                Flags::<u8, u8>::base_new_c7c33(),
                                             ),
                                             rhs,
                                             length,
                                             effect,
                                             control,
                                         );
-                                        let check2: *mut Node = effect;
+                                        let check2 = effect;
                                         let r2 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             check2,
@@ -11017,7 +11103,7 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWithCheckBoundsSa
                                                     rt::temp!(t_12, AssertHelper);
                                                     Message::ctor(t_10.p());
                                                     let a_11 = t_10.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 1034, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 1034, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_13.p(), &raw const gtest_are_.assertion_result, c"r2.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_13.live()
                                                     }));
@@ -11028,7 +11114,7 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWithCheckBoundsSa
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                                 &raw mut gtest_ar,
                                                 c"r2.replacement()".as_ptr(),
                                                 c"check2".as_ptr(),
@@ -11060,7 +11146,7 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWithCheckBoundsSa
                                             effect,
                                             control,
                                         );
-                                        let cmp3: *mut Node = effect;
+                                        let cmp3 = effect;
                                         let r3 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             cmp3,
@@ -11078,7 +11164,7 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWithCheckBoundsSa
                                                     rt::temp!(t_19, AssertHelper);
                                                     Message::ctor(t_17.p());
                                                     let a_18 = t_17.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_19.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 1042, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_19.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 1042, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_20.p(), &raw const gtest_are_.assertion_result, c"r3.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_20.live()
                                                     }));
@@ -11091,11 +11177,11 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWithCheckBoundsSa
                                             let mut gtest_ar = rt::room!(AssertionResult);
                                             {
                                                 rt::temp!(t_23, Matcher_NumberOperationHint);
-                                                rt::temp!(t_24, Matcher_Node_ptr);
-                                                rt::temp!(t_25, Matcher_Node_ptr);
-                                                rt::temp!(t_26, Matcher_Node_ptr);
-                                                rt::temp!(t_27, Matcher_Node_ptr);
-                                                rt::temp!(t_22, Matcher_Node_ptr);
+                                                rt::temp!(t_24, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_25, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_26, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_27, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_22, Matcher<*mut Node, *mut Node>);
                                                 rt::temp!(t_21, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                                                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_21.p(), {
                                                     IsSpeculativeNumberLessThanOrEqual(
@@ -11108,36 +11194,31 @@ impl RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWithCheckBoundsSa
                                                             t_23.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor(t_24.p(), lhs);
+                                                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                                                t_24.p(),
+                                                                lhs,
+                                                            );
                                                             t_24.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor(t_25.p(), rhs);
+                                                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                                                t_25.p(),
+                                                                rhs,
+                                                            );
                                                             t_25.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor_AnythingMatcher_ref_void(
-                                                                t_26.p(),
-                                                                unused__.p(),
-                                                            );
+                                                            Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_26.p(), unused__.p());
                                                             t_26.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor_AnythingMatcher_ref_void(
-                                                                t_27.p(),
-                                                                unused__.p(),
-                                                            );
+                                                            Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_27.p(), unused__.p());
                                                             t_27.live()
                                                         },
                                                     );
                                                     t_22.live()
                                                 });
-                                                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                                                    &raw mut gtest_ar,
-                                                    t_21.live(),
-                                                    c"r3.replacement()".as_ptr(),
-                                                    &r3.replacement(),
-                                                );
+                                                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_21.live(), c"r3.replacement()".as_ptr(), &r3.replacement());
                                             }
                                             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
                                             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -11175,7 +11256,7 @@ pub unsafe fn start_RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWi
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e0a8);
-        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SpeculativeNumberLessThanOrEqualWithCheckBoundsSameType".as_ptr(),
@@ -11188,7 +11269,7 @@ pub unsafe fn start_RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWi
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -11197,16 +11278,22 @@ pub unsafe fn start_RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWi
                 t_2.live()
             },
             GetTypeId_RedundancyEliminationTest(),
-            SuiteApiResolver_RedundancyEliminationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 1015,
             ),
-            SuiteApiResolver_RedundancyEliminationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 1015,
             ),
             unique_ptr_e0a8::release({
-                *t_4.p() = make_unique_983f();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<
+                        RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWithCheckBoundsSameType_Test,
+                    >,
+                >(TestFactoryImpl::<
+                    RedundancyEliminationTest_SpeculativeNumberLessThanOrEqualWithCheckBoundsSameType_Test,
+                >::internal_new_4a7aa());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -11269,17 +11356,16 @@ impl RedundancyEliminationTest_SpeculativeNumberAddWithCheckBoundsBetterType_Tes
         Typer::ctor(
             typer,
             GraphTest::broker(this as *mut GraphTest),
-            base_Flags_Flag_u8_f41f5::new_Flag(Typer::kNoFlags),
+            Flags::<u8, u8>::base_new_T_a7beb(Typer::kNoFlags),
             GraphTest::graph(this as *mut GraphTest),
             GraphTest::tick_counter(this as *mut GraphTest),
         );
         let _typer = rt::guard(typer);
-        let range_1: *const vector_FeedbackSource =
-            RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
+        let range_1 = RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
         for feedback in
-            rt::values(vector_FeedbackSource::begin(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
+            rt::values(vector_FeedbackSource::begin_const(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
         {
-            let mut feedback_done: bool = false;
+            let mut feedback_done = false;
             while !feedback_done {
                 {
                     rt::local!(gtest_trace_1056, ScopedTrace);
@@ -11290,8 +11376,8 @@ impl RedundancyEliminationTest_SpeculativeNumberAddWithCheckBoundsBetterType_Tes
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             1056,
                             Message::op_shl_FeedbackSource(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_5c52a(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<9>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -11307,7 +11393,7 @@ impl RedundancyEliminationTest_SpeculativeNumberAddWithCheckBoundsBetterType_Tes
                     let _gtest_trace_1056 = rt::guard(gtest_trace_1056);
                     while !feedback_done {
                         for hint in rt::values_in(kNumberOperationHints.p()) {
-                            let mut hint_done: bool = false;
+                            let mut hint_done = false;
                             while !hint_done {
                                 {
                                     rt::local!(gtest_trace_1057, ScopedTrace);
@@ -11319,8 +11405,8 @@ impl RedundancyEliminationTest_SpeculativeNumberAddWithCheckBoundsBetterType_Tes
                                                 .as_ptr(),
                                             1057,
                                             Message::op_shl_NumberOperationHint(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_9f15e(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<5>(
                                                         {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
@@ -11348,14 +11434,14 @@ impl RedundancyEliminationTest_SpeculativeNumberAddWithCheckBoundsBetterType_Tes
                                                     this as *mut RedundancyEliminationTest,
                                                 ),
                                                 &raw const feedback,
-                                                CheckBoundsFlags::new(),
+                                                Flags::<u8, u8>::base_new_c7c33(),
                                             ),
                                             lhs,
                                             length,
                                             effect,
                                             control,
                                         );
-                                        let check1: *mut Node = effect;
+                                        let check1 = effect;
                                         let r1 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             check1,
@@ -11373,7 +11459,7 @@ impl RedundancyEliminationTest_SpeculativeNumberAddWithCheckBoundsBetterType_Tes
                                                     rt::temp!(t_5, AssertHelper);
                                                     Message::ctor(t_3.p());
                                                     let a_4 = t_3.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 1067, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 1067, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_6.p(), &raw const gtest_are_.assertion_result, c"r1.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_6.live()
                                                     }));
@@ -11384,7 +11470,7 @@ impl RedundancyEliminationTest_SpeculativeNumberAddWithCheckBoundsBetterType_Tes
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                                 &raw mut gtest_ar,
                                                 c"r1.replacement()".as_ptr(),
                                                 c"check1".as_ptr(),
@@ -11416,7 +11502,7 @@ impl RedundancyEliminationTest_SpeculativeNumberAddWithCheckBoundsBetterType_Tes
                                             effect,
                                             control,
                                         );
-                                        let add2: *mut Node = effect;
+                                        let add2 = effect;
                                         let r2 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             add2,
@@ -11434,7 +11520,7 @@ impl RedundancyEliminationTest_SpeculativeNumberAddWithCheckBoundsBetterType_Tes
                                                     rt::temp!(t_12, AssertHelper);
                                                     Message::ctor(t_10.p());
                                                     let a_11 = t_10.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 1073, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 1073, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_13.p(), &raw const gtest_are_.assertion_result, c"r2.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_13.live()
                                                     }));
@@ -11447,11 +11533,11 @@ impl RedundancyEliminationTest_SpeculativeNumberAddWithCheckBoundsBetterType_Tes
                                             let mut gtest_ar = rt::room!(AssertionResult);
                                             {
                                                 rt::temp!(t_16, Matcher_NumberOperationHint);
-                                                rt::temp!(t_17, Matcher_Node_ptr);
-                                                rt::temp!(t_18, Matcher_Node_ptr);
-                                                rt::temp!(t_19, Matcher_Node_ptr);
-                                                rt::temp!(t_20, Matcher_Node_ptr);
-                                                rt::temp!(t_15, Matcher_Node_ptr);
+                                                rt::temp!(t_17, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_18, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_19, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_20, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_15, Matcher<*mut Node, *mut Node>);
                                                 rt::temp!(t_14, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                                                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_14.p(), {
                                                     IsSpeculativeNumberAdd(
@@ -11461,36 +11547,31 @@ impl RedundancyEliminationTest_SpeculativeNumberAddWithCheckBoundsBetterType_Tes
                                                             t_16.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor(t_17.p(), check1);
+                                                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                                                t_17.p(),
+                                                                check1,
+                                                            );
                                                             t_17.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor(t_18.p(), rhs);
+                                                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                                                t_18.p(),
+                                                                rhs,
+                                                            );
                                                             t_18.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor_AnythingMatcher_ref_void(
-                                                                t_19.p(),
-                                                                unused__.p(),
-                                                            );
+                                                            Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_19.p(), unused__.p());
                                                             t_19.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor_AnythingMatcher_ref_void(
-                                                                t_20.p(),
-                                                                unused__.p(),
-                                                            );
+                                                            Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_20.p(), unused__.p());
                                                             t_20.live()
                                                         },
                                                     );
                                                     t_15.live()
                                                 });
-                                                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                                                    &raw mut gtest_ar,
-                                                    t_14.live(),
-                                                    c"r2.replacement()".as_ptr(),
-                                                    &r2.replacement(),
-                                                );
+                                                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_14.live(), c"r2.replacement()".as_ptr(), &r2.replacement());
                                             }
                                             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                                             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -11527,7 +11608,7 @@ pub unsafe fn start_RedundancyEliminationTest_SpeculativeNumberAddWithCheckBound
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_cf93_2cf93);
-        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SpeculativeNumberAddWithCheckBoundsBetterType".as_ptr(),
@@ -11540,7 +11621,7 @@ pub unsafe fn start_RedundancyEliminationTest_SpeculativeNumberAddWithCheckBound
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -11549,16 +11630,20 @@ pub unsafe fn start_RedundancyEliminationTest_SpeculativeNumberAddWithCheckBound
                 t_2.live()
             },
             GetTypeId_RedundancyEliminationTest(),
-            SuiteApiResolver_RedundancyEliminationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 1054,
             ),
-            SuiteApiResolver_RedundancyEliminationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 1054,
             ),
             __Cr_unique_ptr_cf93_2cf93::release({
-                *t_4.p() = make_unique_cb45();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<RedundancyEliminationTest_SpeculativeNumberAddWithCheckBoundsBetterType_Test>,
+                >(TestFactoryImpl::<
+                    RedundancyEliminationTest_SpeculativeNumberAddWithCheckBoundsBetterType_Test,
+                >::internal_new_213f0());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -11621,17 +11706,16 @@ impl RedundancyEliminationTest_SpeculativeNumberAddWithCheckBoundsSameType_Test 
         Typer::ctor(
             typer,
             GraphTest::broker(this as *mut GraphTest),
-            base_Flags_Flag_u8_f41f5::new_Flag(Typer::kNoFlags),
+            Flags::<u8, u8>::base_new_T_a7beb(Typer::kNoFlags),
             GraphTest::graph(this as *mut GraphTest),
             GraphTest::tick_counter(this as *mut GraphTest),
         );
         let _typer = rt::guard(typer);
-        let range_1: *const vector_FeedbackSource =
-            RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
+        let range_1 = RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
         for feedback in
-            rt::values(vector_FeedbackSource::begin(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
+            rt::values(vector_FeedbackSource::begin_const(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
         {
-            let mut feedback_done: bool = false;
+            let mut feedback_done = false;
             while !feedback_done {
                 {
                     rt::local!(gtest_trace_1082, ScopedTrace);
@@ -11642,8 +11726,8 @@ impl RedundancyEliminationTest_SpeculativeNumberAddWithCheckBoundsSameType_Test 
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             1082,
                             Message::op_shl_FeedbackSource(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_5c52a(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<9>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -11659,7 +11743,7 @@ impl RedundancyEliminationTest_SpeculativeNumberAddWithCheckBoundsSameType_Test 
                     let _gtest_trace_1082 = rt::guard(gtest_trace_1082);
                     while !feedback_done {
                         for hint in rt::values_in(kNumberOperationHints.p()) {
-                            let mut hint_done: bool = false;
+                            let mut hint_done = false;
                             while !hint_done {
                                 {
                                     rt::local!(gtest_trace_1083, ScopedTrace);
@@ -11671,8 +11755,8 @@ impl RedundancyEliminationTest_SpeculativeNumberAddWithCheckBoundsSameType_Test 
                                                 .as_ptr(),
                                             1083,
                                             Message::op_shl_NumberOperationHint(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_9f15e(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<5>(
                                                         {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
@@ -11692,8 +11776,8 @@ impl RedundancyEliminationTest_SpeculativeNumberAddWithCheckBoundsSameType_Test 
                                             Type::Range_f64(
                                                 42.0,
                                                 42.0,
-                                                TestWithNativeContextAndZone::zone(
-                                                    this as *mut TestWithNativeContextAndZone,
+                                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                                    this as *mut WithZoneMixin<TestWithNativeContext>,
                                                 ),
                                             ),
                                             0,
@@ -11710,14 +11794,14 @@ impl RedundancyEliminationTest_SpeculativeNumberAddWithCheckBoundsSameType_Test 
                                                     this as *mut RedundancyEliminationTest,
                                                 ),
                                                 &raw const feedback,
-                                                CheckBoundsFlags::new(),
+                                                Flags::<u8, u8>::base_new_c7c33(),
                                             ),
                                             lhs,
                                             length,
                                             effect,
                                             control,
                                         );
-                                        let check1: *mut Node = effect;
+                                        let check1 = effect;
                                         let r1 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             check1,
@@ -11735,7 +11819,7 @@ impl RedundancyEliminationTest_SpeculativeNumberAddWithCheckBoundsSameType_Test 
                                                     rt::temp!(t_5, AssertHelper);
                                                     Message::ctor(t_3.p());
                                                     let a_4 = t_3.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 1093, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 1093, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_6.p(), &raw const gtest_are_.assertion_result, c"r1.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_6.live()
                                                     }));
@@ -11746,7 +11830,7 @@ impl RedundancyEliminationTest_SpeculativeNumberAddWithCheckBoundsSameType_Test 
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                                 &raw mut gtest_ar,
                                                 c"r1.replacement()".as_ptr(),
                                                 c"check1".as_ptr(),
@@ -11778,7 +11862,7 @@ impl RedundancyEliminationTest_SpeculativeNumberAddWithCheckBoundsSameType_Test 
                                             effect,
                                             control,
                                         );
-                                        let add2: *mut Node = effect;
+                                        let add2 = effect;
                                         let r2 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             add2,
@@ -11796,7 +11880,7 @@ impl RedundancyEliminationTest_SpeculativeNumberAddWithCheckBoundsSameType_Test 
                                                     rt::temp!(t_12, AssertHelper);
                                                     Message::ctor(t_10.p());
                                                     let a_11 = t_10.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 1099, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 1099, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_13.p(), &raw const gtest_are_.assertion_result, c"r2.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_13.live()
                                                     }));
@@ -11809,11 +11893,11 @@ impl RedundancyEliminationTest_SpeculativeNumberAddWithCheckBoundsSameType_Test 
                                             let mut gtest_ar = rt::room!(AssertionResult);
                                             {
                                                 rt::temp!(t_16, Matcher_NumberOperationHint);
-                                                rt::temp!(t_17, Matcher_Node_ptr);
-                                                rt::temp!(t_18, Matcher_Node_ptr);
-                                                rt::temp!(t_19, Matcher_Node_ptr);
-                                                rt::temp!(t_20, Matcher_Node_ptr);
-                                                rt::temp!(t_15, Matcher_Node_ptr);
+                                                rt::temp!(t_17, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_18, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_19, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_20, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_15, Matcher<*mut Node, *mut Node>);
                                                 rt::temp!(t_14, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                                                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_14.p(), {
                                                     IsSpeculativeNumberAdd(
@@ -11823,36 +11907,31 @@ impl RedundancyEliminationTest_SpeculativeNumberAddWithCheckBoundsSameType_Test 
                                                             t_16.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor(t_17.p(), lhs);
+                                                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                                                t_17.p(),
+                                                                lhs,
+                                                            );
                                                             t_17.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor(t_18.p(), rhs);
+                                                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                                                t_18.p(),
+                                                                rhs,
+                                                            );
                                                             t_18.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor_AnythingMatcher_ref_void(
-                                                                t_19.p(),
-                                                                unused__.p(),
-                                                            );
+                                                            Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_19.p(), unused__.p());
                                                             t_19.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor_AnythingMatcher_ref_void(
-                                                                t_20.p(),
-                                                                unused__.p(),
-                                                            );
+                                                            Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_20.p(), unused__.p());
                                                             t_20.live()
                                                         },
                                                     );
                                                     t_15.live()
                                                 });
-                                                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                                                    &raw mut gtest_ar,
-                                                    t_14.live(),
-                                                    c"r2.replacement()".as_ptr(),
-                                                    &r2.replacement(),
-                                                );
+                                                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_14.live(), c"r2.replacement()".as_ptr(), &r2.replacement());
                                             }
                                             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                                             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -11889,7 +11968,7 @@ pub unsafe fn start_RedundancyEliminationTest_SpeculativeNumberAddWithCheckBound
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b6c3);
-        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SpeculativeNumberAddWithCheckBoundsSameType".as_ptr(),
@@ -11902,7 +11981,7 @@ pub unsafe fn start_RedundancyEliminationTest_SpeculativeNumberAddWithCheckBound
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -11911,16 +11990,20 @@ pub unsafe fn start_RedundancyEliminationTest_SpeculativeNumberAddWithCheckBound
                 t_2.live()
             },
             GetTypeId_RedundancyEliminationTest(),
-            SuiteApiResolver_RedundancyEliminationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 1080,
             ),
-            SuiteApiResolver_RedundancyEliminationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 1080,
             ),
             unique_ptr_b6c3::release({
-                *t_4.p() = __Cr_make_unique_3bb0_712_43bb0();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<RedundancyEliminationTest_SpeculativeNumberAddWithCheckBoundsSameType_Test>,
+                >(TestFactoryImpl::<
+                    RedundancyEliminationTest_SpeculativeNumberAddWithCheckBoundsSameType_Test,
+                >::internal_new_fbed8());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -11985,17 +12068,16 @@ impl RedundancyEliminationTest_SpeculativeNumberSubtractWithCheckBoundsBetterTyp
         Typer::ctor(
             typer,
             GraphTest::broker(this as *mut GraphTest),
-            base_Flags_Flag_u8_f41f5::new_Flag(Typer::kNoFlags),
+            Flags::<u8, u8>::base_new_T_a7beb(Typer::kNoFlags),
             GraphTest::graph(this as *mut GraphTest),
             GraphTest::tick_counter(this as *mut GraphTest),
         );
         let _typer = rt::guard(typer);
-        let range_1: *const vector_FeedbackSource =
-            RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
+        let range_1 = RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
         for feedback in
-            rt::values(vector_FeedbackSource::begin(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
+            rt::values(vector_FeedbackSource::begin_const(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
         {
-            let mut feedback_done: bool = false;
+            let mut feedback_done = false;
             while !feedback_done {
                 {
                     rt::local!(gtest_trace_1112, ScopedTrace);
@@ -12006,8 +12088,8 @@ impl RedundancyEliminationTest_SpeculativeNumberSubtractWithCheckBoundsBetterTyp
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             1112,
                             Message::op_shl_FeedbackSource(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_5c52a(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<9>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -12023,7 +12105,7 @@ impl RedundancyEliminationTest_SpeculativeNumberSubtractWithCheckBoundsBetterTyp
                     let _gtest_trace_1112 = rt::guard(gtest_trace_1112);
                     while !feedback_done {
                         for hint in rt::values_in(kNumberOperationHints.p()) {
-                            let mut hint_done: bool = false;
+                            let mut hint_done = false;
                             while !hint_done {
                                 {
                                     rt::local!(gtest_trace_1113, ScopedTrace);
@@ -12035,8 +12117,8 @@ impl RedundancyEliminationTest_SpeculativeNumberSubtractWithCheckBoundsBetterTyp
                                                 .as_ptr(),
                                             1113,
                                             Message::op_shl_NumberOperationHint(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_9f15e(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<5>(
                                                         {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
@@ -12064,14 +12146,14 @@ impl RedundancyEliminationTest_SpeculativeNumberSubtractWithCheckBoundsBetterTyp
                                                     this as *mut RedundancyEliminationTest,
                                                 ),
                                                 &raw const feedback,
-                                                CheckBoundsFlags::new(),
+                                                Flags::<u8, u8>::base_new_c7c33(),
                                             ),
                                             lhs,
                                             length,
                                             effect,
                                             control,
                                         );
-                                        let check1: *mut Node = effect;
+                                        let check1 = effect;
                                         let r1 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             check1,
@@ -12089,7 +12171,7 @@ impl RedundancyEliminationTest_SpeculativeNumberSubtractWithCheckBoundsBetterTyp
                                                     rt::temp!(t_5, AssertHelper);
                                                     Message::ctor(t_3.p());
                                                     let a_4 = t_3.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 1123, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 1123, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_6.p(), &raw const gtest_are_.assertion_result, c"r1.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_6.live()
                                                     }));
@@ -12100,7 +12182,7 @@ impl RedundancyEliminationTest_SpeculativeNumberSubtractWithCheckBoundsBetterTyp
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                                 &raw mut gtest_ar,
                                                 c"r1.replacement()".as_ptr(),
                                                 c"check1".as_ptr(),
@@ -12132,7 +12214,7 @@ impl RedundancyEliminationTest_SpeculativeNumberSubtractWithCheckBoundsBetterTyp
                                             effect,
                                             control,
                                         );
-                                        let subtract2: *mut Node = effect;
+                                        let subtract2 = effect;
                                         let r2 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             subtract2,
@@ -12150,7 +12232,7 @@ impl RedundancyEliminationTest_SpeculativeNumberSubtractWithCheckBoundsBetterTyp
                                                     rt::temp!(t_12, AssertHelper);
                                                     Message::ctor(t_10.p());
                                                     let a_11 = t_10.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 1130, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 1130, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_13.p(), &raw const gtest_are_.assertion_result, c"r2.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_13.live()
                                                     }));
@@ -12163,11 +12245,11 @@ impl RedundancyEliminationTest_SpeculativeNumberSubtractWithCheckBoundsBetterTyp
                                             let mut gtest_ar = rt::room!(AssertionResult);
                                             {
                                                 rt::temp!(t_16, Matcher_NumberOperationHint);
-                                                rt::temp!(t_17, Matcher_Node_ptr);
-                                                rt::temp!(t_18, Matcher_Node_ptr);
-                                                rt::temp!(t_19, Matcher_Node_ptr);
-                                                rt::temp!(t_20, Matcher_Node_ptr);
-                                                rt::temp!(t_15, Matcher_Node_ptr);
+                                                rt::temp!(t_17, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_18, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_19, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_20, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_15, Matcher<*mut Node, *mut Node>);
                                                 rt::temp!(t_14, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                                                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_14.p(), {
                                                     IsSpeculativeNumberSubtract(
@@ -12177,36 +12259,31 @@ impl RedundancyEliminationTest_SpeculativeNumberSubtractWithCheckBoundsBetterTyp
                                                             t_16.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor(t_17.p(), check1);
+                                                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                                                t_17.p(),
+                                                                check1,
+                                                            );
                                                             t_17.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor(t_18.p(), rhs);
+                                                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                                                t_18.p(),
+                                                                rhs,
+                                                            );
                                                             t_18.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor_AnythingMatcher_ref_void(
-                                                                t_19.p(),
-                                                                unused__.p(),
-                                                            );
+                                                            Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_19.p(), unused__.p());
                                                             t_19.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor_AnythingMatcher_ref_void(
-                                                                t_20.p(),
-                                                                unused__.p(),
-                                                            );
+                                                            Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_20.p(), unused__.p());
                                                             t_20.live()
                                                         },
                                                     );
                                                     t_15.live()
                                                 });
-                                                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                                                    &raw mut gtest_ar,
-                                                    t_14.live(),
-                                                    c"r2.replacement()".as_ptr(),
-                                                    &r2.replacement(),
-                                                );
+                                                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_14.live(), c"r2.replacement()".as_ptr(), &r2.replacement());
                                             }
                                             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                                             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -12243,7 +12320,7 @@ pub unsafe fn start_RedundancyEliminationTest_SpeculativeNumberSubtractWithCheck
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_93fa);
-        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SpeculativeNumberSubtractWithCheckBoundsBetterType".as_ptr(),
@@ -12256,7 +12333,7 @@ pub unsafe fn start_RedundancyEliminationTest_SpeculativeNumberSubtractWithCheck
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -12265,16 +12342,20 @@ pub unsafe fn start_RedundancyEliminationTest_SpeculativeNumberSubtractWithCheck
                 t_2.live()
             },
             GetTypeId_RedundancyEliminationTest(),
-            SuiteApiResolver_RedundancyEliminationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 1110,
             ),
-            SuiteApiResolver_RedundancyEliminationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 1110,
             ),
             unique_ptr_93fa::release({
-                *t_4.p() = make_unique_bd88();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<RedundancyEliminationTest_SpeculativeNumberSubtractWithCheckBoundsBetterType_Test>,
+                >(TestFactoryImpl::<
+                    RedundancyEliminationTest_SpeculativeNumberSubtractWithCheckBoundsBetterType_Test,
+                >::internal_new_888a1());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -12337,17 +12418,16 @@ impl RedundancyEliminationTest_SpeculativeNumberSubtractWithCheckBoundsSameType_
         Typer::ctor(
             typer,
             GraphTest::broker(this as *mut GraphTest),
-            base_Flags_Flag_u8_f41f5::new_Flag(Typer::kNoFlags),
+            Flags::<u8, u8>::base_new_T_a7beb(Typer::kNoFlags),
             GraphTest::graph(this as *mut GraphTest),
             GraphTest::tick_counter(this as *mut GraphTest),
         );
         let _typer = rt::guard(typer);
-        let range_1: *const vector_FeedbackSource =
-            RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
+        let range_1 = RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
         for feedback in
-            rt::values(vector_FeedbackSource::begin(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
+            rt::values(vector_FeedbackSource::begin_const(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
         {
-            let mut feedback_done: bool = false;
+            let mut feedback_done = false;
             while !feedback_done {
                 {
                     rt::local!(gtest_trace_1140, ScopedTrace);
@@ -12358,8 +12438,8 @@ impl RedundancyEliminationTest_SpeculativeNumberSubtractWithCheckBoundsSameType_
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             1140,
                             Message::op_shl_FeedbackSource(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_5c52a(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<9>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -12375,7 +12455,7 @@ impl RedundancyEliminationTest_SpeculativeNumberSubtractWithCheckBoundsSameType_
                     let _gtest_trace_1140 = rt::guard(gtest_trace_1140);
                     while !feedback_done {
                         for hint in rt::values_in(kNumberOperationHints.p()) {
-                            let mut hint_done: bool = false;
+                            let mut hint_done = false;
                             while !hint_done {
                                 {
                                     rt::local!(gtest_trace_1141, ScopedTrace);
@@ -12387,8 +12467,8 @@ impl RedundancyEliminationTest_SpeculativeNumberSubtractWithCheckBoundsSameType_
                                                 .as_ptr(),
                                             1141,
                                             Message::op_shl_NumberOperationHint(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_9f15e(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<5>(
                                                         {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
@@ -12408,8 +12488,8 @@ impl RedundancyEliminationTest_SpeculativeNumberSubtractWithCheckBoundsSameType_
                                             Type::Range_f64(
                                                 42.0,
                                                 42.0,
-                                                TestWithNativeContextAndZone::zone(
-                                                    this as *mut TestWithNativeContextAndZone,
+                                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                                    this as *mut WithZoneMixin<TestWithNativeContext>,
                                                 ),
                                             ),
                                             0,
@@ -12426,14 +12506,14 @@ impl RedundancyEliminationTest_SpeculativeNumberSubtractWithCheckBoundsSameType_
                                                     this as *mut RedundancyEliminationTest,
                                                 ),
                                                 &raw const feedback,
-                                                CheckBoundsFlags::new(),
+                                                Flags::<u8, u8>::base_new_c7c33(),
                                             ),
                                             lhs,
                                             length,
                                             effect,
                                             control,
                                         );
-                                        let check1: *mut Node = effect;
+                                        let check1 = effect;
                                         let r1 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             check1,
@@ -12451,7 +12531,7 @@ impl RedundancyEliminationTest_SpeculativeNumberSubtractWithCheckBoundsSameType_
                                                     rt::temp!(t_5, AssertHelper);
                                                     Message::ctor(t_3.p());
                                                     let a_4 = t_3.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 1151, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 1151, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_6.p(), &raw const gtest_are_.assertion_result, c"r1.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_6.live()
                                                     }));
@@ -12462,7 +12542,7 @@ impl RedundancyEliminationTest_SpeculativeNumberSubtractWithCheckBoundsSameType_
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                                 &raw mut gtest_ar,
                                                 c"r1.replacement()".as_ptr(),
                                                 c"check1".as_ptr(),
@@ -12494,7 +12574,7 @@ impl RedundancyEliminationTest_SpeculativeNumberSubtractWithCheckBoundsSameType_
                                             effect,
                                             control,
                                         );
-                                        let subtract2: *mut Node = effect;
+                                        let subtract2 = effect;
                                         let r2 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             subtract2,
@@ -12512,7 +12592,7 @@ impl RedundancyEliminationTest_SpeculativeNumberSubtractWithCheckBoundsSameType_
                                                     rt::temp!(t_12, AssertHelper);
                                                     Message::ctor(t_10.p());
                                                     let a_11 = t_10.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 1158, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 1158, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_13.p(), &raw const gtest_are_.assertion_result, c"r2.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_13.live()
                                                     }));
@@ -12525,11 +12605,11 @@ impl RedundancyEliminationTest_SpeculativeNumberSubtractWithCheckBoundsSameType_
                                             let mut gtest_ar = rt::room!(AssertionResult);
                                             {
                                                 rt::temp!(t_16, Matcher_NumberOperationHint);
-                                                rt::temp!(t_17, Matcher_Node_ptr);
-                                                rt::temp!(t_18, Matcher_Node_ptr);
-                                                rt::temp!(t_19, Matcher_Node_ptr);
-                                                rt::temp!(t_20, Matcher_Node_ptr);
-                                                rt::temp!(t_15, Matcher_Node_ptr);
+                                                rt::temp!(t_17, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_18, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_19, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_20, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_15, Matcher<*mut Node, *mut Node>);
                                                 rt::temp!(t_14, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                                                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_14.p(), {
                                                     IsSpeculativeNumberSubtract(
@@ -12539,36 +12619,31 @@ impl RedundancyEliminationTest_SpeculativeNumberSubtractWithCheckBoundsSameType_
                                                             t_16.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor(t_17.p(), lhs);
+                                                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                                                t_17.p(),
+                                                                lhs,
+                                                            );
                                                             t_17.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor(t_18.p(), rhs);
+                                                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                                                t_18.p(),
+                                                                rhs,
+                                                            );
                                                             t_18.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor_AnythingMatcher_ref_void(
-                                                                t_19.p(),
-                                                                unused__.p(),
-                                                            );
+                                                            Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_19.p(), unused__.p());
                                                             t_19.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor_AnythingMatcher_ref_void(
-                                                                t_20.p(),
-                                                                unused__.p(),
-                                                            );
+                                                            Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_20.p(), unused__.p());
                                                             t_20.live()
                                                         },
                                                     );
                                                     t_15.live()
                                                 });
-                                                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                                                    &raw mut gtest_ar,
-                                                    t_14.live(),
-                                                    c"r2.replacement()".as_ptr(),
-                                                    &r2.replacement(),
-                                                );
+                                                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_14.live(), c"r2.replacement()".as_ptr(), &r2.replacement());
                                             }
                                             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                                             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -12605,7 +12680,7 @@ pub unsafe fn start_RedundancyEliminationTest_SpeculativeNumberSubtractWithCheck
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6b23);
-        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SpeculativeNumberSubtractWithCheckBoundsSameType".as_ptr(),
@@ -12618,7 +12693,7 @@ pub unsafe fn start_RedundancyEliminationTest_SpeculativeNumberSubtractWithCheck
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -12627,16 +12702,20 @@ pub unsafe fn start_RedundancyEliminationTest_SpeculativeNumberSubtractWithCheck
                 t_2.live()
             },
             GetTypeId_RedundancyEliminationTest(),
-            SuiteApiResolver_RedundancyEliminationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 1138,
             ),
-            SuiteApiResolver_RedundancyEliminationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 1138,
             ),
             unique_ptr_6b23::release({
-                *t_4.p() = make_unique_b2e4();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<RedundancyEliminationTest_SpeculativeNumberSubtractWithCheckBoundsSameType_Test>,
+                >(TestFactoryImpl::<
+                    RedundancyEliminationTest_SpeculativeNumberSubtractWithCheckBoundsSameType_Test,
+                >::internal_new_037ea());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -12701,17 +12780,16 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerAddWithCheckBoundsBetterTy
         Typer::ctor(
             typer,
             GraphTest::broker(this as *mut GraphTest),
-            base_Flags_Flag_u8_f41f5::new_Flag(Typer::kNoFlags),
+            Flags::<u8, u8>::base_new_T_a7beb(Typer::kNoFlags),
             GraphTest::graph(this as *mut GraphTest),
             GraphTest::tick_counter(this as *mut GraphTest),
         );
         let _typer = rt::guard(typer);
-        let range_1: *const vector_FeedbackSource =
-            RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
+        let range_1 = RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
         for feedback in
-            rt::values(vector_FeedbackSource::begin(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
+            rt::values(vector_FeedbackSource::begin_const(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
         {
-            let mut feedback_done: bool = false;
+            let mut feedback_done = false;
             while !feedback_done {
                 {
                     rt::local!(gtest_trace_1171, ScopedTrace);
@@ -12722,8 +12800,8 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerAddWithCheckBoundsBetterTy
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             1171,
                             Message::op_shl_FeedbackSource(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_5c52a(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<9>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -12739,7 +12817,7 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerAddWithCheckBoundsBetterTy
                     let _gtest_trace_1171 = rt::guard(gtest_trace_1171);
                     while !feedback_done {
                         for hint in rt::values_in(kNumberOperationHints.p()) {
-                            let mut hint_done: bool = false;
+                            let mut hint_done = false;
                             while !hint_done {
                                 {
                                     rt::local!(gtest_trace_1172, ScopedTrace);
@@ -12751,8 +12829,8 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerAddWithCheckBoundsBetterTy
                                                 .as_ptr(),
                                             1172,
                                             Message::op_shl_NumberOperationHint(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_9f15e(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<5>(
                                                         {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
@@ -12780,14 +12858,14 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerAddWithCheckBoundsBetterTy
                                                     this as *mut RedundancyEliminationTest,
                                                 ),
                                                 &raw const feedback,
-                                                CheckBoundsFlags::new(),
+                                                Flags::<u8, u8>::base_new_c7c33(),
                                             ),
                                             lhs,
                                             length,
                                             effect,
                                             control,
                                         );
-                                        let check1: *mut Node = effect;
+                                        let check1 = effect;
                                         let r1 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             check1,
@@ -12805,7 +12883,7 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerAddWithCheckBoundsBetterTy
                                                     rt::temp!(t_5, AssertHelper);
                                                     Message::ctor(t_3.p());
                                                     let a_4 = t_3.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 1182, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 1182, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_6.p(), &raw const gtest_are_.assertion_result, c"r1.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_6.live()
                                                     }));
@@ -12816,7 +12894,7 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerAddWithCheckBoundsBetterTy
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                                 &raw mut gtest_ar,
                                                 c"r1.replacement()".as_ptr(),
                                                 c"check1".as_ptr(),
@@ -12848,7 +12926,7 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerAddWithCheckBoundsBetterTy
                                             effect,
                                             control,
                                         );
-                                        let add2: *mut Node = effect;
+                                        let add2 = effect;
                                         let r2 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             add2,
@@ -12866,7 +12944,7 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerAddWithCheckBoundsBetterTy
                                                     rt::temp!(t_12, AssertHelper);
                                                     Message::ctor(t_10.p());
                                                     let a_11 = t_10.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 1189, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 1189, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_13.p(), &raw const gtest_are_.assertion_result, c"r2.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_13.live()
                                                     }));
@@ -12879,11 +12957,11 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerAddWithCheckBoundsBetterTy
                                             let mut gtest_ar = rt::room!(AssertionResult);
                                             {
                                                 rt::temp!(t_16, Matcher_NumberOperationHint);
-                                                rt::temp!(t_17, Matcher_Node_ptr);
-                                                rt::temp!(t_18, Matcher_Node_ptr);
-                                                rt::temp!(t_19, Matcher_Node_ptr);
-                                                rt::temp!(t_20, Matcher_Node_ptr);
-                                                rt::temp!(t_15, Matcher_Node_ptr);
+                                                rt::temp!(t_17, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_18, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_19, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_20, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_15, Matcher<*mut Node, *mut Node>);
                                                 rt::temp!(t_14, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                                                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_14.p(), {
                                                     IsSpeculativeSmallIntegerAdd(
@@ -12893,36 +12971,31 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerAddWithCheckBoundsBetterTy
                                                             t_16.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor(t_17.p(), check1);
+                                                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                                                t_17.p(),
+                                                                check1,
+                                                            );
                                                             t_17.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor(t_18.p(), rhs);
+                                                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                                                t_18.p(),
+                                                                rhs,
+                                                            );
                                                             t_18.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor_AnythingMatcher_ref_void(
-                                                                t_19.p(),
-                                                                unused__.p(),
-                                                            );
+                                                            Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_19.p(), unused__.p());
                                                             t_19.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor_AnythingMatcher_ref_void(
-                                                                t_20.p(),
-                                                                unused__.p(),
-                                                            );
+                                                            Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_20.p(), unused__.p());
                                                             t_20.live()
                                                         },
                                                     );
                                                     t_15.live()
                                                 });
-                                                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                                                    &raw mut gtest_ar,
-                                                    t_14.live(),
-                                                    c"r2.replacement()".as_ptr(),
-                                                    &r2.replacement(),
-                                                );
+                                                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_14.live(), c"r2.replacement()".as_ptr(), &r2.replacement());
                                             }
                                             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                                             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -12959,7 +13032,7 @@ pub unsafe fn start_RedundancyEliminationTest_SpeculativeSmallIntegerAddWithChec
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dd3a);
-        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SpeculativeSmallIntegerAddWithCheckBoundsBetterType".as_ptr(),
@@ -12972,7 +13045,7 @@ pub unsafe fn start_RedundancyEliminationTest_SpeculativeSmallIntegerAddWithChec
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -12981,16 +13054,20 @@ pub unsafe fn start_RedundancyEliminationTest_SpeculativeSmallIntegerAddWithChec
                 t_2.live()
             },
             GetTypeId_RedundancyEliminationTest(),
-            SuiteApiResolver_RedundancyEliminationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 1169,
             ),
-            SuiteApiResolver_RedundancyEliminationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 1169,
             ),
             unique_ptr_dd3a::release({
-                *t_4.p() = make_unique_910c();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<RedundancyEliminationTest_SpeculativeSmallIntegerAddWithCheckBoundsBetterType_Test>,
+                >(TestFactoryImpl::<
+                    RedundancyEliminationTest_SpeculativeSmallIntegerAddWithCheckBoundsBetterType_Test,
+                >::internal_new_458fa());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -13053,17 +13130,16 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerAddWithCheckBoundsSameType
         Typer::ctor(
             typer,
             GraphTest::broker(this as *mut GraphTest),
-            base_Flags_Flag_u8_f41f5::new_Flag(Typer::kNoFlags),
+            Flags::<u8, u8>::base_new_T_a7beb(Typer::kNoFlags),
             GraphTest::graph(this as *mut GraphTest),
             GraphTest::tick_counter(this as *mut GraphTest),
         );
         let _typer = rt::guard(typer);
-        let range_1: *const vector_FeedbackSource =
-            RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
+        let range_1 = RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
         for feedback in
-            rt::values(vector_FeedbackSource::begin(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
+            rt::values(vector_FeedbackSource::begin_const(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
         {
-            let mut feedback_done: bool = false;
+            let mut feedback_done = false;
             while !feedback_done {
                 {
                     rt::local!(gtest_trace_1199, ScopedTrace);
@@ -13074,8 +13150,8 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerAddWithCheckBoundsSameType
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             1199,
                             Message::op_shl_FeedbackSource(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_5c52a(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<9>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -13091,7 +13167,7 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerAddWithCheckBoundsSameType
                     let _gtest_trace_1199 = rt::guard(gtest_trace_1199);
                     while !feedback_done {
                         for hint in rt::values_in(kNumberOperationHints.p()) {
-                            let mut hint_done: bool = false;
+                            let mut hint_done = false;
                             while !hint_done {
                                 {
                                     rt::local!(gtest_trace_1200, ScopedTrace);
@@ -13103,8 +13179,8 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerAddWithCheckBoundsSameType
                                                 .as_ptr(),
                                             1200,
                                             Message::op_shl_NumberOperationHint(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_9f15e(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<5>(
                                                         {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
@@ -13124,8 +13200,8 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerAddWithCheckBoundsSameType
                                             Type::Range_f64(
                                                 42.0,
                                                 42.0,
-                                                TestWithNativeContextAndZone::zone(
-                                                    this as *mut TestWithNativeContextAndZone,
+                                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                                    this as *mut WithZoneMixin<TestWithNativeContext>,
                                                 ),
                                             ),
                                             0,
@@ -13142,14 +13218,14 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerAddWithCheckBoundsSameType
                                                     this as *mut RedundancyEliminationTest,
                                                 ),
                                                 &raw const feedback,
-                                                CheckBoundsFlags::new(),
+                                                Flags::<u8, u8>::base_new_c7c33(),
                                             ),
                                             lhs,
                                             length,
                                             effect,
                                             control,
                                         );
-                                        let check1: *mut Node = effect;
+                                        let check1 = effect;
                                         let r1 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             check1,
@@ -13167,7 +13243,7 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerAddWithCheckBoundsSameType
                                                     rt::temp!(t_5, AssertHelper);
                                                     Message::ctor(t_3.p());
                                                     let a_4 = t_3.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 1210, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 1210, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_6.p(), &raw const gtest_are_.assertion_result, c"r1.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_6.live()
                                                     }));
@@ -13178,7 +13254,7 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerAddWithCheckBoundsSameType
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                                 &raw mut gtest_ar,
                                                 c"r1.replacement()".as_ptr(),
                                                 c"check1".as_ptr(),
@@ -13210,7 +13286,7 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerAddWithCheckBoundsSameType
                                             effect,
                                             control,
                                         );
-                                        let add2: *mut Node = effect;
+                                        let add2 = effect;
                                         let r2 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             add2,
@@ -13228,7 +13304,7 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerAddWithCheckBoundsSameType
                                                     rt::temp!(t_12, AssertHelper);
                                                     Message::ctor(t_10.p());
                                                     let a_11 = t_10.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 1217, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 1217, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_13.p(), &raw const gtest_are_.assertion_result, c"r2.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_13.live()
                                                     }));
@@ -13241,11 +13317,11 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerAddWithCheckBoundsSameType
                                             let mut gtest_ar = rt::room!(AssertionResult);
                                             {
                                                 rt::temp!(t_16, Matcher_NumberOperationHint);
-                                                rt::temp!(t_17, Matcher_Node_ptr);
-                                                rt::temp!(t_18, Matcher_Node_ptr);
-                                                rt::temp!(t_19, Matcher_Node_ptr);
-                                                rt::temp!(t_20, Matcher_Node_ptr);
-                                                rt::temp!(t_15, Matcher_Node_ptr);
+                                                rt::temp!(t_17, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_18, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_19, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_20, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_15, Matcher<*mut Node, *mut Node>);
                                                 rt::temp!(t_14, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                                                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_14.p(), {
                                                     IsSpeculativeSmallIntegerAdd(
@@ -13255,36 +13331,31 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerAddWithCheckBoundsSameType
                                                             t_16.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor(t_17.p(), lhs);
+                                                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                                                t_17.p(),
+                                                                lhs,
+                                                            );
                                                             t_17.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor(t_18.p(), rhs);
+                                                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                                                t_18.p(),
+                                                                rhs,
+                                                            );
                                                             t_18.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor_AnythingMatcher_ref_void(
-                                                                t_19.p(),
-                                                                unused__.p(),
-                                                            );
+                                                            Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_19.p(), unused__.p());
                                                             t_19.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor_AnythingMatcher_ref_void(
-                                                                t_20.p(),
-                                                                unused__.p(),
-                                                            );
+                                                            Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_20.p(), unused__.p());
                                                             t_20.live()
                                                         },
                                                     );
                                                     t_15.live()
                                                 });
-                                                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                                                    &raw mut gtest_ar,
-                                                    t_14.live(),
-                                                    c"r2.replacement()".as_ptr(),
-                                                    &r2.replacement(),
-                                                );
+                                                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_14.live(), c"r2.replacement()".as_ptr(), &r2.replacement());
                                             }
                                             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                                             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -13321,7 +13392,7 @@ pub unsafe fn start_RedundancyEliminationTest_SpeculativeSmallIntegerAddWithChec
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0001);
-        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SpeculativeSmallIntegerAddWithCheckBoundsSameType".as_ptr(),
@@ -13334,7 +13405,7 @@ pub unsafe fn start_RedundancyEliminationTest_SpeculativeSmallIntegerAddWithChec
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -13343,16 +13414,20 @@ pub unsafe fn start_RedundancyEliminationTest_SpeculativeSmallIntegerAddWithChec
                 t_2.live()
             },
             GetTypeId_RedundancyEliminationTest(),
-            SuiteApiResolver_RedundancyEliminationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 1197,
             ),
-            SuiteApiResolver_RedundancyEliminationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 1197,
             ),
             unique_ptr_0001::release({
-                *t_4.p() = make_unique_fd2e();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<RedundancyEliminationTest_SpeculativeSmallIntegerAddWithCheckBoundsSameType_Test>,
+                >(TestFactoryImpl::<
+                    RedundancyEliminationTest_SpeculativeSmallIntegerAddWithCheckBoundsSameType_Test,
+                >::internal_new_7a690());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -13420,17 +13495,16 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerSubtractWithCheckBoundsBet
         Typer::ctor(
             typer,
             GraphTest::broker(this as *mut GraphTest),
-            base_Flags_Flag_u8_f41f5::new_Flag(Typer::kNoFlags),
+            Flags::<u8, u8>::base_new_T_a7beb(Typer::kNoFlags),
             GraphTest::graph(this as *mut GraphTest),
             GraphTest::tick_counter(this as *mut GraphTest),
         );
         let _typer = rt::guard(typer);
-        let range_1: *const vector_FeedbackSource =
-            RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
+        let range_1 = RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
         for feedback in
-            rt::values(vector_FeedbackSource::begin(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
+            rt::values(vector_FeedbackSource::begin_const(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
         {
-            let mut feedback_done: bool = false;
+            let mut feedback_done = false;
             while !feedback_done {
                 {
                     rt::local!(gtest_trace_1230, ScopedTrace);
@@ -13441,8 +13515,8 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerSubtractWithCheckBoundsBet
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             1230,
                             Message::op_shl_FeedbackSource(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_5c52a(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<9>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -13458,7 +13532,7 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerSubtractWithCheckBoundsBet
                     let _gtest_trace_1230 = rt::guard(gtest_trace_1230);
                     while !feedback_done {
                         for hint in rt::values_in(kNumberOperationHints.p()) {
-                            let mut hint_done: bool = false;
+                            let mut hint_done = false;
                             while !hint_done {
                                 {
                                     rt::local!(gtest_trace_1231, ScopedTrace);
@@ -13470,8 +13544,8 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerSubtractWithCheckBoundsBet
                                                 .as_ptr(),
                                             1231,
                                             Message::op_shl_NumberOperationHint(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_9f15e(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<5>(
                                                         {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
@@ -13499,14 +13573,14 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerSubtractWithCheckBoundsBet
                                                     this as *mut RedundancyEliminationTest,
                                                 ),
                                                 &raw const feedback,
-                                                CheckBoundsFlags::new(),
+                                                Flags::<u8, u8>::base_new_c7c33(),
                                             ),
                                             lhs,
                                             length,
                                             effect,
                                             control,
                                         );
-                                        let check1: *mut Node = effect;
+                                        let check1 = effect;
                                         let r1 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             check1,
@@ -13524,7 +13598,7 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerSubtractWithCheckBoundsBet
                                                     rt::temp!(t_5, AssertHelper);
                                                     Message::ctor(t_3.p());
                                                     let a_4 = t_3.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 1241, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 1241, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_6.p(), &raw const gtest_are_.assertion_result, c"r1.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_6.live()
                                                     }));
@@ -13535,7 +13609,7 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerSubtractWithCheckBoundsBet
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                                 &raw mut gtest_ar,
                                                 c"r1.replacement()".as_ptr(),
                                                 c"check1".as_ptr(),
@@ -13567,7 +13641,7 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerSubtractWithCheckBoundsBet
                                             effect,
                                             control,
                                         );
-                                        let subtract2: *mut Node = effect;
+                                        let subtract2 = effect;
                                         let r2 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             subtract2,
@@ -13585,7 +13659,7 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerSubtractWithCheckBoundsBet
                                                     rt::temp!(t_12, AssertHelper);
                                                     Message::ctor(t_10.p());
                                                     let a_11 = t_10.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 1248, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 1248, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_13.p(), &raw const gtest_are_.assertion_result, c"r2.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_13.live()
                                                     }));
@@ -13598,11 +13672,11 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerSubtractWithCheckBoundsBet
                                             let mut gtest_ar = rt::room!(AssertionResult);
                                             {
                                                 rt::temp!(t_16, Matcher_NumberOperationHint);
-                                                rt::temp!(t_17, Matcher_Node_ptr);
-                                                rt::temp!(t_18, Matcher_Node_ptr);
-                                                rt::temp!(t_19, Matcher_Node_ptr);
-                                                rt::temp!(t_20, Matcher_Node_ptr);
-                                                rt::temp!(t_15, Matcher_Node_ptr);
+                                                rt::temp!(t_17, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_18, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_19, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_20, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_15, Matcher<*mut Node, *mut Node>);
                                                 rt::temp!(t_14, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                                                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_14.p(), {
                                                     IsSpeculativeSmallIntegerSubtract(
@@ -13612,36 +13686,31 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerSubtractWithCheckBoundsBet
                                                             t_16.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor(t_17.p(), check1);
+                                                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                                                t_17.p(),
+                                                                check1,
+                                                            );
                                                             t_17.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor(t_18.p(), rhs);
+                                                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                                                t_18.p(),
+                                                                rhs,
+                                                            );
                                                             t_18.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor_AnythingMatcher_ref_void(
-                                                                t_19.p(),
-                                                                unused__.p(),
-                                                            );
+                                                            Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_19.p(), unused__.p());
                                                             t_19.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor_AnythingMatcher_ref_void(
-                                                                t_20.p(),
-                                                                unused__.p(),
-                                                            );
+                                                            Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_20.p(), unused__.p());
                                                             t_20.live()
                                                         },
                                                     );
                                                     t_15.live()
                                                 });
-                                                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                                                    &raw mut gtest_ar,
-                                                    t_14.live(),
-                                                    c"r2.replacement()".as_ptr(),
-                                                    &r2.replacement(),
-                                                );
+                                                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_14.live(), c"r2.replacement()".as_ptr(), &r2.replacement());
                                             }
                                             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                                             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -13678,7 +13747,7 @@ pub unsafe fn start_RedundancyEliminationTest_SpeculativeSmallIntegerSubtractWit
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_df1e);
-        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SpeculativeSmallIntegerSubtractWithCheckBoundsBetterType".as_ptr(),
@@ -13691,7 +13760,7 @@ pub unsafe fn start_RedundancyEliminationTest_SpeculativeSmallIntegerSubtractWit
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -13700,16 +13769,22 @@ pub unsafe fn start_RedundancyEliminationTest_SpeculativeSmallIntegerSubtractWit
                 t_2.live()
             },
             GetTypeId_RedundancyEliminationTest(),
-            SuiteApiResolver_RedundancyEliminationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 1228,
             ),
-            SuiteApiResolver_RedundancyEliminationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 1228,
             ),
             unique_ptr_df1e::release({
-                *t_4.p() = make_unique_d8b7();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<
+                        RedundancyEliminationTest_SpeculativeSmallIntegerSubtractWithCheckBoundsBetterType_Test,
+                    >,
+                >(TestFactoryImpl::<
+                    RedundancyEliminationTest_SpeculativeSmallIntegerSubtractWithCheckBoundsBetterType_Test,
+                >::internal_new_dc986());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -13774,17 +13849,16 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerSubtractWithCheckBoundsSam
         Typer::ctor(
             typer,
             GraphTest::broker(this as *mut GraphTest),
-            base_Flags_Flag_u8_f41f5::new_Flag(Typer::kNoFlags),
+            Flags::<u8, u8>::base_new_T_a7beb(Typer::kNoFlags),
             GraphTest::graph(this as *mut GraphTest),
             GraphTest::tick_counter(this as *mut GraphTest),
         );
         let _typer = rt::guard(typer);
-        let range_1: *const vector_FeedbackSource =
-            RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
+        let range_1 = RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
         for feedback in
-            rt::values(vector_FeedbackSource::begin(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
+            rt::values(vector_FeedbackSource::begin_const(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
         {
-            let mut feedback_done: bool = false;
+            let mut feedback_done = false;
             while !feedback_done {
                 {
                     rt::local!(gtest_trace_1258, ScopedTrace);
@@ -13795,8 +13869,8 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerSubtractWithCheckBoundsSam
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             1258,
                             Message::op_shl_FeedbackSource(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_5c52a(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<9>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -13812,7 +13886,7 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerSubtractWithCheckBoundsSam
                     let _gtest_trace_1258 = rt::guard(gtest_trace_1258);
                     while !feedback_done {
                         for hint in rt::values_in(kNumberOperationHints.p()) {
-                            let mut hint_done: bool = false;
+                            let mut hint_done = false;
                             while !hint_done {
                                 {
                                     rt::local!(gtest_trace_1259, ScopedTrace);
@@ -13824,8 +13898,8 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerSubtractWithCheckBoundsSam
                                                 .as_ptr(),
                                             1259,
                                             Message::op_shl_NumberOperationHint(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_9f15e(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<5>(
                                                         {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
@@ -13845,8 +13919,8 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerSubtractWithCheckBoundsSam
                                             Type::Range_f64(
                                                 42.0,
                                                 42.0,
-                                                TestWithNativeContextAndZone::zone(
-                                                    this as *mut TestWithNativeContextAndZone,
+                                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                                    this as *mut WithZoneMixin<TestWithNativeContext>,
                                                 ),
                                             ),
                                             0,
@@ -13863,14 +13937,14 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerSubtractWithCheckBoundsSam
                                                     this as *mut RedundancyEliminationTest,
                                                 ),
                                                 &raw const feedback,
-                                                CheckBoundsFlags::new(),
+                                                Flags::<u8, u8>::base_new_c7c33(),
                                             ),
                                             lhs,
                                             length,
                                             effect,
                                             control,
                                         );
-                                        let check1: *mut Node = effect;
+                                        let check1 = effect;
                                         let r1 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             check1,
@@ -13888,7 +13962,7 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerSubtractWithCheckBoundsSam
                                                     rt::temp!(t_5, AssertHelper);
                                                     Message::ctor(t_3.p());
                                                     let a_4 = t_3.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 1269, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_5.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 1269, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_6.p(), &raw const gtest_are_.assertion_result, c"r1.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_6.live()
                                                     }));
@@ -13899,7 +13973,7 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerSubtractWithCheckBoundsSam
                                         }
                                         {
                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                                                 &raw mut gtest_ar,
                                                 c"r1.replacement()".as_ptr(),
                                                 c"check1".as_ptr(),
@@ -13931,7 +14005,7 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerSubtractWithCheckBoundsSam
                                             effect,
                                             control,
                                         );
-                                        let subtract2: *mut Node = effect;
+                                        let subtract2 = effect;
                                         let r2 = RedundancyEliminationTest::Reduce(
                                             this as *mut RedundancyEliminationTest,
                                             subtract2,
@@ -13949,7 +14023,7 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerSubtractWithCheckBoundsSam
                                                     rt::temp!(t_12, AssertHelper);
                                                     Message::ctor(t_10.p());
                                                     let a_11 = t_10.live() as *const Message;
-                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 1276, string::to_string_view({
+                                                    AssertHelper::ctor_string_view(t_12.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 1276, string::to_string_view({
                                                         GetBoolAssertionFailureMessage(t_13.p(), &raw const gtest_are_.assertion_result, c"r2.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                         t_13.live()
                                                     }));
@@ -13962,11 +14036,11 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerSubtractWithCheckBoundsSam
                                             let mut gtest_ar = rt::room!(AssertionResult);
                                             {
                                                 rt::temp!(t_16, Matcher_NumberOperationHint);
-                                                rt::temp!(t_17, Matcher_Node_ptr);
-                                                rt::temp!(t_18, Matcher_Node_ptr);
-                                                rt::temp!(t_19, Matcher_Node_ptr);
-                                                rt::temp!(t_20, Matcher_Node_ptr);
-                                                rt::temp!(t_15, Matcher_Node_ptr);
+                                                rt::temp!(t_17, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_18, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_19, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_20, Matcher<*mut Node, *mut Node>);
+                                                rt::temp!(t_15, Matcher<*mut Node, *mut Node>);
                                                 rt::temp!(t_14, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                                                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_14.p(), {
                                                     IsSpeculativeSmallIntegerSubtract(
@@ -13976,36 +14050,31 @@ impl RedundancyEliminationTest_SpeculativeSmallIntegerSubtractWithCheckBoundsSam
                                                             t_16.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor(t_17.p(), lhs);
+                                                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                                                t_17.p(),
+                                                                lhs,
+                                                            );
                                                             t_17.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor(t_18.p(), rhs);
+                                                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                                                t_18.p(),
+                                                                rhs,
+                                                            );
                                                             t_18.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor_AnythingMatcher_ref_void(
-                                                                t_19.p(),
-                                                                unused__.p(),
-                                                            );
+                                                            Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_19.p(), unused__.p());
                                                             t_19.live()
                                                         },
                                                         {
-                                                            Matcher_Node_ptr::ctor_AnythingMatcher_ref_void(
-                                                                t_20.p(),
-                                                                unused__.p(),
-                                                            );
+                                                            Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(t_20.p(), unused__.p());
                                                             t_20.live()
                                                         },
                                                     );
                                                     t_15.live()
                                                 });
-                                                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                                                    &raw mut gtest_ar,
-                                                    t_14.live(),
-                                                    c"r2.replacement()".as_ptr(),
-                                                    &r2.replacement(),
-                                                );
+                                                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_14.live(), c"r2.replacement()".as_ptr(), &r2.replacement());
                                             }
                                             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                                             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -14042,7 +14111,7 @@ pub unsafe fn start_RedundancyEliminationTest_SpeculativeSmallIntegerSubtractWit
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9793);
-        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SpeculativeSmallIntegerSubtractWithCheckBoundsSameType".as_ptr(),
@@ -14055,7 +14124,7 @@ pub unsafe fn start_RedundancyEliminationTest_SpeculativeSmallIntegerSubtractWit
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -14064,16 +14133,22 @@ pub unsafe fn start_RedundancyEliminationTest_SpeculativeSmallIntegerSubtractWit
                 t_2.live()
             },
             GetTypeId_RedundancyEliminationTest(),
-            SuiteApiResolver_RedundancyEliminationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 1256,
             ),
-            SuiteApiResolver_RedundancyEliminationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 1256,
             ),
             unique_ptr_9793::release({
-                *t_4.p() = __Cr_make_unique_7c51_712_f7c51();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<
+                        RedundancyEliminationTest_SpeculativeSmallIntegerSubtractWithCheckBoundsSameType_Test,
+                    >,
+                >(TestFactoryImpl::<
+                    RedundancyEliminationTest_SpeculativeSmallIntegerSubtractWithCheckBoundsSameType_Test,
+                >::internal_new_88477());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -14136,17 +14211,16 @@ impl RedundancyEliminationTest_SpeculativeToNumberWithCheckBoundsBetterType_Test
         Typer::ctor(
             typer,
             GraphTest::broker(this as *mut GraphTest),
-            base_Flags_Flag_u8_f41f5::new_Flag(Typer::kNoFlags),
+            Flags::<u8, u8>::base_new_T_a7beb(Typer::kNoFlags),
             GraphTest::graph(this as *mut GraphTest),
             GraphTest::tick_counter(this as *mut GraphTest),
         );
         let _typer = rt::guard(typer);
-        let range_1: *const vector_FeedbackSource =
-            RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
+        let range_1 = RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
         for feedback1 in
-            rt::values(vector_FeedbackSource::begin(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
+            rt::values(vector_FeedbackSource::begin_const(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
         {
-            let mut feedback1_done: bool = false;
+            let mut feedback1_done = false;
             while !feedback1_done {
                 {
                     rt::local!(gtest_trace_1289, ScopedTrace);
@@ -14157,8 +14231,8 @@ impl RedundancyEliminationTest_SpeculativeToNumberWithCheckBoundsBetterType_Test
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             1289,
                             Message::op_shl_FeedbackSource(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<10>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -14173,13 +14247,13 @@ impl RedundancyEliminationTest_SpeculativeToNumberWithCheckBoundsBetterType_Test
                     }
                     let _gtest_trace_1289 = rt::guard(gtest_trace_1289);
                     while !feedback1_done {
-                        let range_2: *const vector_FeedbackSource =
+                        let range_2 =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
                         for feedback2 in rt::values(
-                            vector_FeedbackSource::begin(range_2).__i_,
+                            vector_FeedbackSource::begin_const(range_2).__i_,
                             vector_FeedbackSource::end_const(range_2).__i_,
                         ) {
-                            let mut feedback2_done: bool = false;
+                            let mut feedback2_done = false;
                             while !feedback2_done {
                                 {
                                     rt::local!(gtest_trace_1290, ScopedTrace);
@@ -14191,8 +14265,8 @@ impl RedundancyEliminationTest_SpeculativeToNumberWithCheckBoundsBetterType_Test
                                                 .as_ptr(),
                                             1290,
                                             Message::op_shl_FeedbackSource(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<10>(
                                                         {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
@@ -14208,13 +14282,13 @@ impl RedundancyEliminationTest_SpeculativeToNumberWithCheckBoundsBetterType_Test
                                     let _gtest_trace_1290 = rt::guard(gtest_trace_1290);
                                     while !feedback2_done {
                                         for hint in rt::values_in(kNumberOperationHints.p()) {
-                                            let mut hint_done: bool = false;
+                                            let mut hint_done = false;
                                             while !hint_done {
                                                 {
                                                     rt::local!(gtest_trace_1291, ScopedTrace);
                                                     {
                                                         rt::temp!(t_3, Message);
-                                                        ScopedTrace::ctor_Message(gtest_trace_1291, c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), 1291, Message::op_shl_NumberOperationHint(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_9f15e({
+                                                        ScopedTrace::ctor_Message(gtest_trace_1291, c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), 1291, Message::op_shl_NumberOperationHint(Message::op_shl_i8_array_ref::<4>(Message::op_shl_i8_array_ref::<5>({
                                                             Message::ctor(t_3.p());
                                                             t_3.live()
                                                         }, c"hint".as_ptr() as *const [i8; 5]), c" = ".as_ptr() as *const [i8; 4]), hint));
@@ -14242,14 +14316,14 @@ impl RedundancyEliminationTest_SpeculativeToNumberWithCheckBoundsBetterType_Test
                                                                     this as *mut RedundancyEliminationTest,
                                                                 ),
                                                                 &raw const feedback1,
-                                                                CheckBoundsFlags::new(),
+                                                                Flags::<u8, u8>::base_new_c7c33(),
                                                             ),
                                                             index,
                                                             length,
                                                             effect,
                                                             control,
                                                         );
-                                                        let check1: *mut Node = effect;
+                                                        let check1 = effect;
                                                         let r1 = RedundancyEliminationTest::Reduce(
                                                             this as *mut RedundancyEliminationTest,
                                                             check1,
@@ -14271,7 +14345,7 @@ impl RedundancyEliminationTest_SpeculativeToNumberWithCheckBoundsBetterType_Test
                                                                     rt::temp!(t_6, AssertHelper);
                                                                     Message::ctor(t_4.p());
                                                                     let a_5 = t_4.live() as *const Message;
-                                                                    AssertHelper::ctor_string_view(t_6.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 1301, string::to_string_view({
+                                                                    AssertHelper::ctor_string_view(t_6.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 1301, string::to_string_view({
                                                                         GetBoolAssertionFailureMessage(t_7.p(), &raw const gtest_are_.assertion_result, c"r1.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                                         t_7.live()
                                                                     }));
@@ -14282,7 +14356,9 @@ impl RedundancyEliminationTest_SpeculativeToNumberWithCheckBoundsBetterType_Test
                                                         }
                                                         {
                                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<
+                                                                Node,
+                                                            >(
                                                                 &raw mut gtest_ar,
                                                                 c"r1.replacement()".as_ptr(),
                                                                 c"check1".as_ptr(),
@@ -14314,7 +14390,7 @@ impl RedundancyEliminationTest_SpeculativeToNumberWithCheckBoundsBetterType_Test
                                                             effect,
                                                             control,
                                                         );
-                                                        let to_number2: *mut Node = effect;
+                                                        let to_number2 = effect;
                                                         let r2 = RedundancyEliminationTest::Reduce(
                                                             this as *mut RedundancyEliminationTest,
                                                             to_number2,
@@ -14336,7 +14412,7 @@ impl RedundancyEliminationTest_SpeculativeToNumberWithCheckBoundsBetterType_Test
                                                                     rt::temp!(t_13, AssertHelper);
                                                                     Message::ctor(t_11.p());
                                                                     let a_12 = t_11.live() as *const Message;
-                                                                    AssertHelper::ctor_string_view(t_13.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 1308, string::to_string_view({
+                                                                    AssertHelper::ctor_string_view(t_13.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 1308, string::to_string_view({
                                                                         GetBoolAssertionFailureMessage(t_14.p(), &raw const gtest_are_.assertion_result, c"r2.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                                         t_14.live()
                                                                     }));
@@ -14348,8 +14424,8 @@ impl RedundancyEliminationTest_SpeculativeToNumberWithCheckBoundsBetterType_Test
                                                         {
                                                             let mut gtest_ar = rt::room!(AssertionResult);
                                                             {
-                                                                rt::temp!(t_17, Matcher_Node_ptr);
-                                                                rt::temp!(t_16, Matcher_Node_ptr);
+                                                                rt::temp!(t_17, Matcher<*mut Node, *mut Node>);
+                                                                rt::temp!(t_16, Matcher<*mut Node, *mut Node>);
                                                                 rt::temp!(
                                                                     t_15,
                                                                     PredicateFormatterFromMatcher_Matcher_Node_ptr
@@ -14358,13 +14434,13 @@ impl RedundancyEliminationTest_SpeculativeToNumberWithCheckBoundsBetterType_Test
                                                                     t_15.p(),
                                                                     {
                                                                         IsSpeculativeToNumber(t_16.p(), {
-                                                                            Matcher_Node_ptr::ctor(t_17.p(), check1);
+                                                                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_17.p(), check1);
                                                                             t_17.live()
                                                                         });
                                                                         t_16.live()
                                                                     },
                                                                 );
-                                                                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(&raw mut gtest_ar, t_15.live(), c"r2.replacement()".as_ptr(), &r2.replacement());
+                                                                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_15.live(), c"r2.replacement()".as_ptr(), &r2.replacement());
                                                             }
                                                             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                                                             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -14406,7 +14482,7 @@ pub unsafe fn start_RedundancyEliminationTest_SpeculativeToNumberWithCheckBounds
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e675);
-        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SpeculativeToNumberWithCheckBoundsBetterType".as_ptr(),
@@ -14419,7 +14495,7 @@ pub unsafe fn start_RedundancyEliminationTest_SpeculativeToNumberWithCheckBounds
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -14428,16 +14504,20 @@ pub unsafe fn start_RedundancyEliminationTest_SpeculativeToNumberWithCheckBounds
                 t_2.live()
             },
             GetTypeId_RedundancyEliminationTest(),
-            SuiteApiResolver_RedundancyEliminationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 1287,
             ),
-            SuiteApiResolver_RedundancyEliminationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 1287,
             ),
             unique_ptr_e675::release({
-                *t_4.p() = make_unique_3738();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<RedundancyEliminationTest_SpeculativeToNumberWithCheckBoundsBetterType_Test>,
+                >(TestFactoryImpl::<
+                    RedundancyEliminationTest_SpeculativeToNumberWithCheckBoundsBetterType_Test,
+                >::internal_new_98cd9());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -14500,17 +14580,16 @@ impl RedundancyEliminationTest_SpeculativeToNumberWithCheckBoundsSameType_Test {
         Typer::ctor(
             typer,
             GraphTest::broker(this as *mut GraphTest),
-            base_Flags_Flag_u8_f41f5::new_Flag(Typer::kNoFlags),
+            Flags::<u8, u8>::base_new_T_a7beb(Typer::kNoFlags),
             GraphTest::graph(this as *mut GraphTest),
             GraphTest::tick_counter(this as *mut GraphTest),
         );
         let _typer = rt::guard(typer);
-        let range_1: *const vector_FeedbackSource =
-            RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
+        let range_1 = RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
         for feedback1 in
-            rt::values(vector_FeedbackSource::begin(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
+            rt::values(vector_FeedbackSource::begin_const(range_1).__i_, vector_FeedbackSource::end_const(range_1).__i_)
         {
-            let mut feedback1_done: bool = false;
+            let mut feedback1_done = false;
             while !feedback1_done {
                 {
                     rt::local!(gtest_trace_1317, ScopedTrace);
@@ -14521,8 +14600,8 @@ impl RedundancyEliminationTest_SpeculativeToNumberWithCheckBoundsSameType_Test {
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                             1317,
                             Message::op_shl_FeedbackSource(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<10>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -14537,13 +14616,13 @@ impl RedundancyEliminationTest_SpeculativeToNumberWithCheckBoundsSameType_Test {
                     }
                     let _gtest_trace_1317 = rt::guard(gtest_trace_1317);
                     while !feedback1_done {
-                        let range_2: *const vector_FeedbackSource =
+                        let range_2 =
                             RedundancyEliminationTest::vector_slot_pairs(this as *const RedundancyEliminationTest);
                         for feedback2 in rt::values(
-                            vector_FeedbackSource::begin(range_2).__i_,
+                            vector_FeedbackSource::begin_const(range_2).__i_,
                             vector_FeedbackSource::end_const(range_2).__i_,
                         ) {
-                            let mut feedback2_done: bool = false;
+                            let mut feedback2_done = false;
                             while !feedback2_done {
                                 {
                                     rt::local!(gtest_trace_1318, ScopedTrace);
@@ -14555,8 +14634,8 @@ impl RedundancyEliminationTest_SpeculativeToNumberWithCheckBoundsSameType_Test {
                                                 .as_ptr(),
                                             1318,
                                             Message::op_shl_FeedbackSource(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_bb78a(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<10>(
                                                         {
                                                             Message::ctor(t_2.p());
                                                             t_2.live()
@@ -14572,13 +14651,13 @@ impl RedundancyEliminationTest_SpeculativeToNumberWithCheckBoundsSameType_Test {
                                     let _gtest_trace_1318 = rt::guard(gtest_trace_1318);
                                     while !feedback2_done {
                                         for hint in rt::values_in(kNumberOperationHints.p()) {
-                                            let mut hint_done: bool = false;
+                                            let mut hint_done = false;
                                             while !hint_done {
                                                 {
                                                     rt::local!(gtest_trace_1319, ScopedTrace);
                                                     {
                                                         rt::temp!(t_3, Message);
-                                                        ScopedTrace::ctor_Message(gtest_trace_1319, c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), 1319, Message::op_shl_NumberOperationHint(Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(Message::testing_op_shl_i8_array_i8_array_ref_132_9f15e({
+                                                        ScopedTrace::ctor_Message(gtest_trace_1319, c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), 1319, Message::op_shl_NumberOperationHint(Message::op_shl_i8_array_ref::<4>(Message::op_shl_i8_array_ref::<5>({
                                                             Message::ctor(t_3.p());
                                                             t_3.live()
                                                         }, c"hint".as_ptr() as *const [i8; 5]), c" = ".as_ptr() as *const [i8; 4]), hint));
@@ -14590,8 +14669,8 @@ impl RedundancyEliminationTest_SpeculativeToNumberWithCheckBoundsSameType_Test {
                                                             Type::Range_f64(
                                                                 42.0,
                                                                 42.0,
-                                                                TestWithNativeContextAndZone::zone(
-                                                                    this as *mut TestWithNativeContextAndZone,
+                                                                WithZoneMixin::<TestWithNativeContext>::zone(
+                                                                    this as *mut WithZoneMixin<TestWithNativeContext>,
                                                                 ),
                                                             ),
                                                             0,
@@ -14612,14 +14691,14 @@ impl RedundancyEliminationTest_SpeculativeToNumberWithCheckBoundsSameType_Test {
                                                                     this as *mut RedundancyEliminationTest,
                                                                 ),
                                                                 &raw const feedback1,
-                                                                CheckBoundsFlags::new(),
+                                                                Flags::<u8, u8>::base_new_c7c33(),
                                                             ),
                                                             index,
                                                             length,
                                                             effect,
                                                             control,
                                                         );
-                                                        let check1: *mut Node = effect;
+                                                        let check1 = effect;
                                                         let r1 = RedundancyEliminationTest::Reduce(
                                                             this as *mut RedundancyEliminationTest,
                                                             check1,
@@ -14641,7 +14720,7 @@ impl RedundancyEliminationTest_SpeculativeToNumberWithCheckBoundsSameType_Test {
                                                                     rt::temp!(t_6, AssertHelper);
                                                                     Message::ctor(t_4.p());
                                                                     let a_5 = t_4.live() as *const Message;
-                                                                    AssertHelper::ctor_string_view(t_6.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 1329, string::to_string_view({
+                                                                    AssertHelper::ctor_string_view(t_6.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 1329, string::to_string_view({
                                                                         GetBoolAssertionFailureMessage(t_7.p(), &raw const gtest_are_.assertion_result, c"r1.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                                         t_7.live()
                                                                     }));
@@ -14652,7 +14731,9 @@ impl RedundancyEliminationTest_SpeculativeToNumberWithCheckBoundsSameType_Test {
                                                         }
                                                         {
                                                             let mut gtest_ar = rt::room!(AssertionResult);
-                                                            EqHelper::Compare_Node_ptr_Node_ptr(
+                                                            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<
+                                                                Node,
+                                                            >(
                                                                 &raw mut gtest_ar,
                                                                 c"r1.replacement()".as_ptr(),
                                                                 c"check1".as_ptr(),
@@ -14684,7 +14765,7 @@ impl RedundancyEliminationTest_SpeculativeToNumberWithCheckBoundsSameType_Test {
                                                             effect,
                                                             control,
                                                         );
-                                                        let to_number2: *mut Node = effect;
+                                                        let to_number2 = effect;
                                                         let r2 = RedundancyEliminationTest::Reduce(
                                                             this as *mut RedundancyEliminationTest,
                                                             to_number2,
@@ -14706,7 +14787,7 @@ impl RedundancyEliminationTest_SpeculativeToNumberWithCheckBoundsSameType_Test {
                                                                     rt::temp!(t_13, AssertHelper);
                                                                     Message::ctor(t_11.p());
                                                                     let a_12 = t_11.live() as *const Message;
-                                                                    AssertHelper::ctor_string_view(t_13.p(), TestPartResult::kFatalFailure, string_view { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64 }, 1336, string::to_string_view({
+                                                                    AssertHelper::ctor_string_view(t_13.p(), TestPartResult::kFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(), __size_: 64, _of: std::marker::PhantomData }, 1336, string::to_string_view({
                                                                         GetBoolAssertionFailureMessage(t_14.p(), &raw const gtest_are_.assertion_result, c"r2.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                                         t_14.live()
                                                                     }));
@@ -14718,8 +14799,8 @@ impl RedundancyEliminationTest_SpeculativeToNumberWithCheckBoundsSameType_Test {
                                                         {
                                                             let mut gtest_ar = rt::room!(AssertionResult);
                                                             {
-                                                                rt::temp!(t_17, Matcher_Node_ptr);
-                                                                rt::temp!(t_16, Matcher_Node_ptr);
+                                                                rt::temp!(t_17, Matcher<*mut Node, *mut Node>);
+                                                                rt::temp!(t_16, Matcher<*mut Node, *mut Node>);
                                                                 rt::temp!(
                                                                     t_15,
                                                                     PredicateFormatterFromMatcher_Matcher_Node_ptr
@@ -14728,13 +14809,13 @@ impl RedundancyEliminationTest_SpeculativeToNumberWithCheckBoundsSameType_Test {
                                                                     t_15.p(),
                                                                     {
                                                                         IsSpeculativeToNumber(t_16.p(), {
-                                                                            Matcher_Node_ptr::ctor(t_17.p(), index);
+                                                                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_17.p(), index);
                                                                             t_17.live()
                                                                         });
                                                                         t_16.live()
                                                                     },
                                                                 );
-                                                                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(&raw mut gtest_ar, t_15.live(), c"r2.replacement()".as_ptr(), &r2.replacement());
+                                                                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_15.live(), c"r2.replacement()".as_ptr(), &r2.replacement());
                                                             }
                                                             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                                                             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -14776,7 +14857,7 @@ pub unsafe fn start_RedundancyEliminationTest_SpeculativeToNumberWithCheckBounds
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3e9f);
-        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RedundancyEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SpeculativeToNumberWithCheckBoundsSameType".as_ptr(),
@@ -14789,7 +14870,7 @@ pub unsafe fn start_RedundancyEliminationTest_SpeculativeToNumberWithCheckBounds
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -14798,16 +14879,20 @@ pub unsafe fn start_RedundancyEliminationTest_SpeculativeToNumberWithCheckBounds
                 t_2.live()
             },
             GetTypeId_RedundancyEliminationTest(),
-            SuiteApiResolver_RedundancyEliminationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 1315,
             ),
-            SuiteApiResolver_RedundancyEliminationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RedundancyEliminationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/redundancy-elimination-unittest.cc".as_ptr(),
                 1315,
             ),
             unique_ptr_3e9f::release({
-                *t_4.p() = make_unique_5fdc();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<RedundancyEliminationTest_SpeculativeToNumberWithCheckBoundsSameType_Test>,
+                >(TestFactoryImpl::<
+                    RedundancyEliminationTest_SpeculativeToNumberWithCheckBoundsSameType_Test,
+                >::internal_new_116bf());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

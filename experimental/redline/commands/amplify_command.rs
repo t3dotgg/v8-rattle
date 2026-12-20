@@ -10,25 +10,24 @@ use crate::experimental::redline::base::json_parser::JsonValue;
 use crate::experimental::redline::base::log::{Log, log_level};
 use crate::experimental::redline::base::time_util::WallClockNowMs;
 use crate::experimental::redline::commands::command::{Command, kExitFailure, kExitOk, kExitUsage};
-use crate::experimental::redline::copies::lib::__memory::unique_ptr::{
-    op_eq_AmplifyStrategy_0c43, unique_ptr_AmplifyStrategy,
-};
 use crate::experimental::redline::core_::random::Random;
 use crate::experimental::redline::engine::amplifier::{
-    AmplifyRequest, AmplifyResult, AmplifyStrategy_vtable, CreateAmplifyStrategy,
+    AmplifyRequest, AmplifyResult, AmplifyStrategy, AmplifyStrategy_vtable, CreateAmplifyStrategy,
 };
 use crate::experimental::redline::engine::crash::CrashSignature;
 use crate::experimental::redline::engine::prelude::DefaultPrelude;
 use crate::experimental::redline::exec::process_run::{ProcessResult, RunProcess};
 use crate::experimental::redline::exec::target_options::TargetOptions;
 use crate::imports::{__errno_location, close, mkstemps, remove, strerror, strtol};
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{__Cr_default_delete_b7b17, op_eq, unique_ptr_AmplifyStrategy};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::{vector_pair_string_string, vector_string};
 use crate::lib::string::{
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722, op_eq_i8_char_traits_i8_allocator_i8, string,
 };
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 
 pub static kLog: rt::Const<*const i8> = rt::Const::new(c"amplify".as_ptr());
 
@@ -38,43 +37,52 @@ pub unsafe fn ReportField(ret: *mut string, report: *const string, key: *const s
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(&raw mut prefix, key, c": ".as_ptr());
     let _prefix = rt::guard(&raw mut prefix);
     let mut pos: usize = 0;
-    while pos < string::size(report) {
+    while pos < string::__Cr_size_const_a6eef(report) {
         let mut end = string::find(report, b'\n' as i8, pos);
         if end == usize::MAX {
-            end = string::size(report);
+            end = string::__Cr_size_const_a6eef(report);
         }
         if string::compare_usize_usize_i8_ptr_const(report, pos, 4, c"--- ".as_ptr()) == 0 {
             break;
         }
-        if string::compare_usize_usize_string_ref_const(report, pos, string::size(&raw const prefix), &raw const prefix)
-            == 0
+        if string::compare_usize_usize_string_ref_const(
+            report,
+            pos,
+            string::__Cr_size_const_a6eef(&raw const prefix),
+            &raw const prefix,
+        ) == 0
         {
-            string::substr(
+            string::__Cr_substr_usize_usize_const_bd081(
                 ret,
                 report,
-                pos.wrapping_add(string::size(&raw const prefix)),
-                end.wrapping_sub(pos).wrapping_sub(string::size(&raw const prefix)),
+                pos.wrapping_add(string::__Cr_size_const_a6eef(&raw const prefix)),
+                end.wrapping_sub(pos).wrapping_sub(string::__Cr_size_const_a6eef(&raw const prefix)),
             );
             return;
         }
         pos = end.wrapping_add(1);
     }
-    string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+    string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
 }
 
 // The text between "--- stderr ---" and "--- stdout ---" of a crash report.
 pub unsafe fn ReportStderr(ret: *mut string, report: *const string) {
     rt::local!(open, string);
-    string::ctor_0(open, c"--- stderr ---\n".as_ptr(), rt::zeroed!(allocator_i8));
+    string::ctor_0(open, c"--- stderr ---\n".as_ptr(), rt::zeroed!(allocator<i8>));
     let _open = rt::guard(open);
     let mut from = string::find_string_ref(report, open, 0);
     if from == usize::MAX {
-        string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
-    from = from.wrapping_add(string::size(open));
+    from = from.wrapping_add(string::__Cr_size_const_a6eef(open));
     let to = string::find_i8_ptr_usize_const(report, c"\n--- stdout ---".as_ptr(), from);
-    string::substr(ret, report, from, if to == usize::MAX { usize::MAX } else { to.wrapping_sub(from) });
+    string::__Cr_substr_usize_usize_const_bd081(
+        ret,
+        report,
+        from,
+        if to == usize::MAX { usize::MAX } else { to.wrapping_sub(from) },
+    );
 }
 
 pub unsafe fn RunAmplify(flags: *const Flags) -> i32 {
@@ -85,18 +93,18 @@ pub unsafe fn RunAmplify(flags: *const Flags) -> i32 {
     string::ctor(error);
     let _error = rt::guard(error);
     if !TargetOptions::FromFlags(flags, target, error) {
-        Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::c_str(error)));
+        Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295(error)));
         return kExitUsage;
     }
-    if vector_string::__Cr_size_const_b1cb9(Flags::positional(flags)) != 1 {
+    if vector_string::size(Flags::positional(flags)) != 1 {
         Log(log_level::kError, *kLog.p(), c"Give exactly one JavaScript file".as_ptr(), rt::va!());
         return kExitUsage;
     }
     rt::local!(program, string);
     string::ctor(program);
     let _program = rt::guard(program);
-    if !ReadFileToString(vector_string::__Cr_op_index_usize_const_b1690(Flags::positional(flags), 0), program, error) {
-        Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::c_str(error)));
+    if !ReadFileToString(vector_string::op_index_const(Flags::positional(flags), 0), program, error) {
+        Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295(error)));
         return kExitFailure;
     }
     // The prelude: "default" (Redline's), "none", or a file.
@@ -106,22 +114,31 @@ pub unsafe fn RunAmplify(flags: *const Flags) -> i32 {
     rt::local!(prelude_flag, string);
     {
         rt::temp!(t_1, string);
-        Flags::GetString(prelude_flag, flags, string_view { __data_: c"prelude".as_ptr(), __size_: 7 }, {
-            string::ctor_0(t_1.p(), c"default".as_ptr(), rt::zeroed!(allocator_i8));
-            t_1.live()
-        });
+        Flags::GetString(
+            prelude_flag,
+            flags,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"prelude".as_ptr(),
+                __size_: 7,
+                _of: std::marker::PhantomData,
+            },
+            {
+                string::ctor_0(t_1.p(), c"default".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_1.live()
+            },
+        );
     }
     let _prelude_flag = rt::guard(prelude_flag);
     if op_eq_i8_char_traits_i8_allocator_i8(prelude_flag, c"default".as_ptr()) {
         {
             rt::temp!(t_2, string);
-            string::ctor_string_view_0(t_2.p(), DefaultPrelude(), rt::zeroed!(allocator_i8));
+            string::ctor_string_view_0(t_2.p(), DefaultPrelude(), rt::zeroed!(allocator<i8>));
             string::__Cr_op_assign_string_ref_7549b(prelude, t_2.live());
         }
     } else if !op_eq_i8_char_traits_i8_allocator_i8(prelude_flag, c"none".as_ptr())
         && !ReadFileToString(prelude_flag, prelude, error)
     {
-        Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::c_str(error)));
+        Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295(error)));
         return kExitFailure;
     }
     // The strategy: {"strategy": NAME, "params": {...}}, default flags.
@@ -131,20 +148,35 @@ pub unsafe fn RunAmplify(flags: *const Flags) -> i32 {
     if {
         rt::temp!(t_4, string);
         rt::temp!(t_3, string);
-        Flags::Has(flags, string_view { __data_: c"amplify".as_ptr(), __size_: 7 })
-            && !JsonValue::Parse(
-                string::to_string_view({
-                    Flags::GetString(t_3.p(), flags, string_view { __data_: c"amplify".as_ptr(), __size_: 7 }, {
-                        string::ctor_0(t_4.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+        Flags::Has(
+            flags,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"amplify".as_ptr(),
+                __size_: 7,
+                _of: std::marker::PhantomData,
+            },
+        ) && !JsonValue::Parse(
+            string::to_string_view({
+                Flags::GetString(
+                    t_3.p(),
+                    flags,
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"amplify".as_ptr(),
+                        __size_: 7,
+                        _of: std::marker::PhantomData,
+                    },
+                    {
+                        string::ctor_0(t_4.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                         t_4.live()
-                    });
-                    t_3.live()
-                }),
-                amplify,
-                error,
-            )
+                    },
+                );
+                t_3.live()
+            }),
+            amplify,
+            error,
+        )
     } {
-        Log(log_level::kError, *kLog.p(), c"--amplify: %s".as_ptr(), rt::va!(string::c_str(error)));
+        Log(log_level::kError, *kLog.p(), c"--amplify: %s".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295(error)));
         return kExitUsage;
     }
     let mut strategy: unique_ptr_AmplifyStrategy = {
@@ -152,18 +184,36 @@ pub unsafe fn RunAmplify(flags: *const Flags) -> i32 {
         JsonValue::GetString(
             t_5.p(),
             amplify,
-            string_view { __data_: c"strategy".as_ptr(), __size_: 8 },
-            string_view { __data_: c"flags".as_ptr(), __size_: 5 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"strategy".as_ptr(),
+                __size_: 8,
+                _of: std::marker::PhantomData,
+            },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"flags".as_ptr(),
+                __size_: 5,
+                _of: std::marker::PhantomData,
+            },
         );
         CreateAmplifyStrategy(
             string::to_string_view(t_5.live()),
-            JsonValue::Get(amplify, string_view { __data_: c"params".as_ptr(), __size_: 6 }),
+            JsonValue::Get(
+                amplify,
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"params".as_ptr(),
+                    __size_: 6,
+                    _of: std::marker::PhantomData,
+                },
+            ),
             error,
         )
     };
     let _strategy = rt::guard(&raw mut strategy);
-    if op_eq_AmplifyStrategy_0c43(strategy, std::ptr::null_mut::<rt::c_void>()) {
-        Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::c_str(error)));
+    if op_eq::<AmplifyStrategy, __Cr_default_delete_b7b17<AmplifyStrategy>>(
+        strategy,
+        std::ptr::null_mut::<rt::c_void>(),
+    ) {
+        Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295(error)));
         return kExitUsage;
     }
     rt::local!(request, AmplifyRequest);
@@ -172,15 +222,31 @@ pub unsafe fn RunAmplify(flags: *const Flags) -> i32 {
     TargetOptions::redline_op_assign_TargetOptions_ref_18ced(&raw mut (*request).target, target);
     string::__Cr_op_assign_string_ref_d0e05(&raw mut (*request).program, program);
     string::__Cr_op_assign_string_ref_d0e05(&raw mut (*request).prelude, prelude);
-    let mut remove_script_on_exit: bool = false;
-    if Flags::Has(flags, string_view { __data_: c"work-file".as_ptr(), __size_: 9 }) {
+    let mut remove_script_on_exit = false;
+    if Flags::Has(
+        flags,
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"work-file".as_ptr(),
+            __size_: 9,
+            _of: std::marker::PhantomData,
+        },
+    ) {
         {
             rt::temp!(t_7, string);
             rt::temp!(t_6, string);
-            Flags::GetString(t_6.p(), flags, string_view { __data_: c"work-file".as_ptr(), __size_: 9 }, {
-                string::ctor_0(t_7.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
-                t_7.live()
-            });
+            Flags::GetString(
+                t_6.p(),
+                flags,
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"work-file".as_ptr(),
+                    __size_: 9,
+                    _of: std::marker::PhantomData,
+                },
+                {
+                    string::ctor_0(t_7.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                    t_7.live()
+                },
+            );
             string::__Cr_op_assign_string_ref_7549b(&raw mut (*request).script_path, t_6.live());
         }
     } else {
@@ -201,7 +267,7 @@ pub unsafe fn RunAmplify(flags: *const Flags) -> i32 {
     if {
         rt::temp!(t_9, string);
         rt::temp!(t_8, string);
-        if string::empty(prelude) {
+        if string::__Cr_empty_const_672c8(prelude) {
             string::__Cr_ctor_string_ref_366d5(t_8.p(), program);
         } else {
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
@@ -215,7 +281,7 @@ pub unsafe fn RunAmplify(flags: *const Flags) -> i32 {
         }
         !WriteStringToFile(&raw const (*request).script_path, string::to_string_view(t_8.live()), error)
     } {
-        Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::c_str(error)));
+        Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295(error)));
         return kExitFailure;
     }
     // One plain run without extra flags: its time sets --stress-runs, and
@@ -236,25 +302,41 @@ pub unsafe fn RunAmplify(flags: *const Flags) -> i32 {
             log_level::kError,
             *kLog.p(),
             c"Cannot start d8: %s".as_ptr(),
-            rt::va!(string::c_str(&raw const (*first).error)),
+            rt::va!(string::__Cr_c_str_const_e0295(&raw const (*first).error)),
         );
         return kExitFailure;
     }
     (*request).exec_time_us = (*first).wall_us;
-    if Flags::Has(flags, string_view { __data_: c"crash".as_ptr(), __size_: 5 }) {
+    if Flags::Has(
+        flags,
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"crash".as_ptr(),
+            __size_: 5,
+            _of: std::marker::PhantomData,
+        },
+    ) {
         rt::local!(report, string);
         string::ctor(report);
         let _report = rt::guard(report);
         if {
             rt::temp!(t_12, string);
             rt::temp!(t_11, string);
-            Flags::GetString(t_11.p(), flags, string_view { __data_: c"crash".as_ptr(), __size_: 5 }, {
-                string::ctor_0(t_12.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
-                t_12.live()
-            });
+            Flags::GetString(
+                t_11.p(),
+                flags,
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"crash".as_ptr(),
+                    __size_: 5,
+                    _of: std::marker::PhantomData,
+                },
+                {
+                    string::ctor_0(t_12.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                    t_12.live()
+                },
+            );
             !ReadFileToString(t_11.live(), report, error)
         } {
-            Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::c_str(error)));
+            Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295(error)));
             return kExitFailure;
         }
         {
@@ -271,9 +353,9 @@ pub unsafe fn RunAmplify(flags: *const Flags) -> i32 {
             CrashSignature::FromOutput(
                 t_14.p(),
                 strtol(
-                    string::c_str({
+                    string::__Cr_c_str_const_e0295({
                         ReportField(t_15.p(), report, {
-                            string::ctor_0(t_16.p(), c"signal".as_ptr(), rt::zeroed!(allocator_i8));
+                            string::ctor_0(t_16.p(), c"signal".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_16.live()
                         });
                         t_15.live()
@@ -282,9 +364,9 @@ pub unsafe fn RunAmplify(flags: *const Flags) -> i32 {
                     10,
                 ) as i32,
                 strtol(
-                    string::c_str({
+                    string::__Cr_c_str_const_e0295({
                         ReportField(t_17.p(), report, {
-                            string::ctor_0(t_18.p(), c"exit_code".as_ptr(), rt::zeroed!(allocator_i8));
+                            string::ctor_0(t_18.p(), c"exit_code".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_18.live()
                         });
                         t_17.live()
@@ -299,17 +381,17 @@ pub unsafe fn RunAmplify(flags: *const Flags) -> i32 {
         rt::local!(recorded, string);
         {
             rt::temp!(t_19, string);
-            string::ctor_0(t_19.p(), c"signature".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_19.p(), c"signature".as_ptr(), rt::zeroed!(allocator<i8>));
             ReportField(recorded, report, t_19.live());
         }
         let _recorded = rt::guard(recorded);
         if {
             rt::temp!(t_20, string);
-            !string::empty(recorded)
+            !string::__Cr_empty_const_672c8(recorded)
                 && string::rfind_string_ref(
                     &raw const (*request).signature.text,
                     {
-                        string::substr(t_20.p(), recorded, 0, 40);
+                        string::__Cr_substr_usize_usize_const_bd081(t_20.p(), recorded, 0, 40);
                         t_20.live()
                     },
                     0,
@@ -319,7 +401,10 @@ pub unsafe fn RunAmplify(flags: *const Flags) -> i32 {
                 log_level::kWarning,
                 *kLog.p(),
                 c"signature from the report's stderr (%s) differs from its header (%s)".as_ptr(),
-                rt::va!(string::c_str(&raw const (*request).signature.text), string::c_str(recorded)),
+                rt::va!(
+                    string::__Cr_c_str_const_e0295(&raw const (*request).signature.text),
+                    string::__Cr_c_str_const_e0295(recorded)
+                ),
             );
         }
     } else {
@@ -341,32 +426,52 @@ pub unsafe fn RunAmplify(flags: *const Flags) -> i32 {
     }
     rt::printf(
         c"signature: %s\nfirst plain run: %.0f ms\n".as_ptr(),
-        rt::va!(string::c_str(&raw const (*request).signature.text), (*first).wall_us as f64 / 1000.0),
+        rt::va!(string::__Cr_c_str_const_e0295(&raw const (*request).signature.text), (*first).wall_us as f64 / 1000.0),
     );
     let mut rng = Random::new(Flags::GetInt(
         flags,
-        string_view { __data_: c"seed".as_ptr(), __size_: 4 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"seed".as_ptr(),
+            __size_: 4,
+            _of: std::marker::PhantomData,
+        },
         WallClockNowMs() as isize,
     ) as usize);
     rt::local!(result, AmplifyResult);
     let this_22 = strategy.op_arrow();
     ((**(this_22 as *const *const AmplifyStrategy_vtable)).Amplify)(result, this_22, request, &raw mut rng);
     let _result = rt::guard(result);
-    rt::printf(c"amplified: %s\n%s: %s\namplified_rate: %d/%d\namplify_processes: %d\namplify_time_sec: %.0f\nprogram_wrapped: %s\ntried: %s\n".as_ptr(), rt::va!(if (*result).amplified { c"yes".as_ptr() } else { c"no".as_ptr() }, if (*result).amplified { c"amplified_args".as_ptr() as *const [i8; 15] } else { c"best_candidate".as_ptr() as *const [i8; 15] } as *const i8, string::c_str(&raw const (*result).args), (*result).hits, (*result).processes, (*result).total_processes, (*result).time_sec, if string::empty(&raw const (*result).program) { c"no".as_ptr() } else { c"yes".as_ptr() }, string::c_str(&raw const (*result).note)));
+    rt::printf(c"amplified: %s\n%s: %s\namplified_rate: %d/%d\namplify_processes: %d\namplify_time_sec: %.0f\nprogram_wrapped: %s\ntried: %s\n".as_ptr(), rt::va!(if (*result).amplified { c"yes".as_ptr() } else { c"no".as_ptr() }, if (*result).amplified { c"amplified_args".as_ptr() as *const [i8; 15] } else { c"best_candidate".as_ptr() as *const [i8; 15] } as *const i8, string::__Cr_c_str_const_e0295(&raw const (*result).args), (*result).hits, (*result).processes, (*result).total_processes, (*result).time_sec, if string::__Cr_empty_const_672c8(&raw const (*result).program) { c"no".as_ptr() } else { c"yes".as_ptr() }, string::__Cr_c_str_const_e0295(&raw const (*result).note)));
     // The changed program, which the amplified flags reproduce.
-    if !string::empty(&raw const (*result).program)
-        && Flags::Has(flags, string_view { __data_: c"out".as_ptr(), __size_: 3 })
+    if !string::__Cr_empty_const_672c8(&raw const (*result).program)
+        && Flags::Has(
+            flags,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"out".as_ptr(),
+                __size_: 3,
+                _of: std::marker::PhantomData,
+            },
+        )
     {
         if {
             rt::temp!(t_24, string);
             rt::temp!(t_23, string);
-            Flags::GetString(t_23.p(), flags, string_view { __data_: c"out".as_ptr(), __size_: 3 }, {
-                string::ctor_0(t_24.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
-                t_24.live()
-            });
+            Flags::GetString(
+                t_23.p(),
+                flags,
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"out".as_ptr(),
+                    __size_: 3,
+                    _of: std::marker::PhantomData,
+                },
+                {
+                    string::ctor_0(t_24.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                    t_24.live()
+                },
+            );
             !WriteStringToFile(t_23.live(), string::to_string_view(&raw const (*result).program), error)
         } {
-            Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::c_str(error)));
+            Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295(error)));
             return kExitFailure;
         }
         {
@@ -374,11 +479,20 @@ pub unsafe fn RunAmplify(flags: *const Flags) -> i32 {
             rt::temp!(t_25, string);
             rt::printf(
                 c"wrapped program: %s\n".as_ptr(),
-                rt::va!(string::c_str({
-                    Flags::GetString(t_25.p(), flags, string_view { __data_: c"out".as_ptr(), __size_: 3 }, {
-                        string::ctor_0(t_26.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
-                        t_26.live()
-                    });
+                rt::va!(string::__Cr_c_str_const_e0295({
+                    Flags::GetString(
+                        t_25.p(),
+                        flags,
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"out".as_ptr(),
+                            __size_: 3,
+                            _of: std::marker::PhantomData,
+                        },
+                        {
+                            string::ctor_0(t_26.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                            t_26.live()
+                        },
+                    );
                     t_25.live()
                 })),
             );
@@ -402,10 +516,10 @@ impl rt::Destroy for RunAmplify_ScriptFileGuard {
 impl RunAmplify_ScriptFileGuard {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        if (*this).active && !string::empty(&raw const (*this).path) {
-            remove(string::c_str(&raw const (*this).path));
+        if (*this).active && !string::__Cr_empty_const_672c8(&raw const (*this).path) {
+            remove(string::__Cr_c_str_const_e0295(&raw const (*this).path));
         }
-        string::dtor(&raw mut (*this).path);
+        string::__Cr_dtor_8796b(&raw mut (*this).path);
     }
 }
 

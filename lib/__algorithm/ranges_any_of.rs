@@ -8,10 +8,11 @@
 //
 // From third_party/libc++/src/include/__algorithm/ranges_any_of.h
 
+use crate::lib::__algorithm::any_of::__any_of_a2ca;
 use crate::lib::__functional::identity::identity;
 use crate::lib::__ranges::access::{begin, end};
-use crate::src::base::vector::Vector_ValueNode_ptr;
-use crate::src::copies::lib::__algorithm::any_of::__any_of_a2ca;
+use crate::src::base::vector::base_Vector_02473;
+use crate::src::maglev::maglev_ir::ValueNode;
 use crate::src::maglev::maglev_reducer::IsSmallFunction_Lambda;
 
 #[repr(C)]
@@ -24,7 +25,7 @@ impl __any_of {
     #[inline]
     pub unsafe fn call_7a03(
         self,
-        __range: Vector_ValueNode_ptr,
+        __range: base_Vector_02473<*mut ValueNode>,
         mut __pred: IsSmallFunction_Lambda,
         __proj: identity,
     ) -> bool {

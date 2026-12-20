@@ -6,51 +6,65 @@
 
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__optional::nullopt_t::nullopt;
+use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_ScriptDetails_1};
 use crate::src::builtins::builtins::CppBuiltin;
 use crate::src::builtins::builtins_utils::BuiltinArguments;
+use crate::src::codegen::script_details::ScriptDetails;
 use crate::src::common::globals::allocation_type;
-use crate::src::copies::lib::__optional::optional::optional_ScriptDetails;
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{
-    DirectHandle_JSRawJson, DirectHandle_Object, HandleScope, Handle_Object, Handle_String_,
-};
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope};
 use crate::src::heap::heap::Heap;
-use crate::src::json::json_parser::{JsonParser_u16, JsonParser_u8};
+use crate::src::json::json_parser::JsonParser;
 use crate::src::json::json_stringifier::JsonStringify;
-use crate::src::objects::casting::Cast_JSAny_Object_Handle;
+use crate::src::objects::casting::internal_Cast_T_SourceLocation_520_d4b93;
 use crate::src::objects::heap_object::IsJSRawJson;
 use crate::src::objects::js_raw_json::JSRawJson;
 use crate::src::objects::objects::Object;
 use crate::src::objects::string::String_;
 use crate::src::objects::tagged::Tagged_Object;
+use crate::src::objects::union::JSAny;
 use crate::src::roots::roots::ReadOnlyRoots;
 
 pub unsafe fn Builtin_Impl_JsonParse(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let source = BuiltinArguments::atOrUndefined(&raw const args, isolate, 1);
-    let reviver = BuiltinArguments::atOrUndefined(&raw const args, isolate, 2);
-    let mut string = Handle_String_::new();
+    let source = args.atOrUndefined(isolate, 1);
+    let reviver = args.atOrUndefined(isolate, 2);
+    let mut string = Handle::<String_>::new();
     let isolate__ = isolate;
-    if !Object::ToString_Object_Handle(isolate, source).To_String_(&raw mut string) {
+    if !Object::ToString_Object_Handle(isolate, source).internal_To_T_const_80_722a3(&raw mut string) {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
         );
     }
     string = String_::Flatten_String__Handle(isolate, string, allocation_type::kYoung);
-    let mut result__ = Handle_Object::new();
+    let mut result__ = Handle::<Object>::new();
     let isolate___2 = isolate;
-    if !(if String_::IsOneByteRepresentationUnderneath(string.op_deref()) {
-        JsonParser_u8::Parse(isolate, string, reviver, optional_ScriptDetails::new_nullopt_t(nullopt))
+    if !(if String_::IsOneByteRepresentationUnderneath(string.internal_op_deref_const_a21ff()) {
+        JsonParser::<u8>::internal_Parse_Isolate_ptr_Handle_String__Handle_Object_option_47921(
+            isolate,
+            string,
+            reviver,
+            __Cr_optional_695cf::<ScriptDetails, __optional_move_base_ScriptDetails_1>::__Cr_new_nullopt_t_5c5bd(
+                nullopt,
+            ),
+        )
     } else {
-        JsonParser_u16::Parse(isolate, string, reviver, optional_ScriptDetails::new_nullopt_t(nullopt))
+        JsonParser::<u16>::internal_Parse_Isolate_ptr_Handle_String__Handle_Object_option_21c22(
+            isolate,
+            string,
+            reviver,
+            __Cr_optional_695cf::<ScriptDetails, __optional_move_base_ScriptDetails_1>::__Cr_new_nullopt_t_5c5bd(
+                nullopt,
+            ),
+        )
     })
-    .To_Object(&raw mut result__)
+    .internal_To_T_const_80_722a3(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___2).exception().base.base.base,
         );
     }
-    result__.op_deref()
+    result__.internal_op_deref_const_2e33d()
 }
 
 impl CppBuiltin {
@@ -62,23 +76,23 @@ impl CppBuiltin {
 
 pub unsafe fn Builtin_Impl_JsonStringify(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let object = Cast_JSAny_Object_Handle(
-        BuiltinArguments::atOrUndefined(&raw const args, isolate, 1),
+    let object = internal_Cast_T_SourceLocation_520_d4b93::<Object, JSAny>(
+        args.atOrUndefined(isolate, 1),
         SourceLocation::CurrentIfDebug(),
     );
-    let replacer = Cast_JSAny_Object_Handle(
-        BuiltinArguments::atOrUndefined(&raw const args, isolate, 2),
+    let replacer = internal_Cast_T_SourceLocation_520_d4b93::<Object, JSAny>(
+        args.atOrUndefined(isolate, 2),
         SourceLocation::CurrentIfDebug(),
     );
-    let indent = BuiltinArguments::atOrUndefined(&raw const args, isolate, 3);
-    let mut result__ = DirectHandle_Object::new();
+    let indent = args.atOrUndefined(isolate, 3);
+    let mut result__ = DirectHandle::<Object>::new();
     let isolate__ = isolate;
-    if !JsonStringify(isolate, object, replacer, indent).To_Object(&raw mut result__) {
+    if !JsonStringify(isolate, object, replacer, indent).internal_To_T_const_289_0bbc7(&raw mut result__) {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
         );
     }
-    result__.op_deref()
+    result__.internal_op_deref_const_1a7e3()
 }
 
 impl CppBuiltin {
@@ -90,15 +104,15 @@ impl CppBuiltin {
 
 pub unsafe fn Builtin_Impl_JsonRawJson(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let text = BuiltinArguments::atOrUndefined(&raw const args, isolate, 1);
-    let mut result__ = DirectHandle_JSRawJson::new();
+    let text = args.atOrUndefined(isolate, 1);
+    let mut result__ = DirectHandle::<JSRawJson>::new();
     let isolate__ = isolate;
-    if !JSRawJson::Create(isolate, text).To_JSRawJson(&raw mut result__) {
+    if !JSRawJson::Create(isolate, text).internal_To_T_const_289_0bbc7(&raw mut result__) {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -110,9 +124,9 @@ impl CppBuiltin {
 
 pub unsafe fn Builtin_Impl_JsonIsRawJson(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let text = DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1));
+    let text = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
     Tagged_Object::new_TaggedImpl_1_usize(
-        Heap::ToBoolean(Isolate::heap(isolate), IsJSRawJson(text.op_deref())).base.base,
+        Heap::ToBoolean(Isolate::heap(isolate), IsJSRawJson(text.internal_op_deref_const_1a7e3())).base.base,
     )
 }
 

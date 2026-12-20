@@ -6,7 +6,10 @@
 
 use crate::builtin_definitions::builtin;
 use crate::include::v8_internal::{HandleScopeData, Internals, kNullAddress};
-use crate::src::base::enum_set::CpuFeatureSet;
+use crate::lib::array::__Cr_array_b7f31;
+use crate::lib::initializer_list::initializer_list;
+use crate::src::base::enum_set::EnumSet;
+use crate::src::base::flags::{Flags, Flags_63e2, base_op_and_T_T_19eff};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::builtins::builtins::{Builtin, Builtins};
 use crate::src::codegen::external_reference_table::ExternalReferenceTable;
@@ -15,21 +18,19 @@ use crate::src::common::globals::{
     IsolateExecutionModeFlag, IsolateMarkingFlag, isolate_execution_mode_flag, isolate_marking_flag, kDoubleSize,
     kInt32Size, kSizetSize, kSystemPointerSize, kUInt64Size, kUInt8Size, op_or,
 };
-use crate::src::copies::base::flags::{Flags_63e2, IsolateMarkingFlags, op_and_IsolateMarkingFlags_ref};
-use crate::src::copies::lib::array::array_Builtin_28;
-use crate::src::copies::lib::initializer_list::initializer_list_IsolateExecutionModeFlag;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::isolate_data_fields::{IsolateFieldId, isolate_field_id, kFastCCallAlignmentPaddingCount};
 use crate::src::execution::microtask_queue::MicrotaskQueue;
 use crate::src::execution::stack_guard::StackGuard;
 use crate::src::execution::thread_local_top::ThreadLocalTop;
 use crate::src::handles::handle_scope_implementer::HandleScopeImplementer;
-use crate::src::handles::handles::Handle_Object;
+use crate::src::handles::handles::Handle;
 use crate::src::heap::linear_allocation_area::LinearAllocationArea;
 use crate::src::init::isolate_group::IsolateGroup;
 use crate::src::objects::allocation_site::AllocationSiteCache;
+use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{Tagged_Object, Tagged_WasmSuspenderObject};
+use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
 use crate::src::roots::roots::{RootIndex, RootsTable, root_index};
 use crate::src::sandbox::cppheap_pointer_table::CppHeapPointerTable;
 use crate::src::sandbox::external_pointer_table::ExternalPointerTable;
@@ -40,6 +41,7 @@ use crate::src::utils::detachable_vector::{
     DetachableVectorBase_kCapacityOffset, DetachableVectorBase_kDataOffset, DetachableVectorBase_kSizeOffset,
 };
 use crate::src::wasm::stacks::StackMemory;
+use crate::src::wasm::wasm_objects::WasmSuspenderObject;
 use rt::offset_of;
 
 #[repr(C)]
@@ -83,8 +85,8 @@ impl JSBuiltinDispatchHandleRoot {
 
     #[inline]
     pub unsafe fn to_builtin(idx: JSBuiltinDispatchHandleRoot_Idx) -> Builtin {
-        *array_Builtin_28::op_index(
-            &mut array_Builtin_28 {
+        *__Cr_array_b7f31::<Builtin, 28>::op_index(
+            &mut __Cr_array_b7f31::<Builtin, 28> {
                 __elems_: [
                     builtin::ProxyRevoke,
                     builtin::AsyncFromSyncIteratorCloseSyncAndRethrow,
@@ -217,7 +219,7 @@ pub struct IsolateData {
     // the stack limit used by stack checks in generated code.
     pub stack_guard_: StackGuard,
     // These flags are regularly checked by write barriers.
-    pub is_marking_flag_: IsolateMarkingFlags,
+    pub is_marking_flag_: Flags<u8, u8>,
     pub is_marking_flag_padding_: u8,
     pub is_shared_space_isolate_flag_: u8,
     pub uses_shared_heap_flag_: u8,
@@ -233,19 +235,19 @@ pub struct IsolateData {
     pub error_message_param_: u8,
     // Whether we are using SetPrototypeProperties together with LazyClosures.
     pub has_lazy_closures_: u8,
-    pub tables_alignment_padding_: [u8; 0],
+    pub tables_alignment_padding_: [u8; IsolateData::kTablesAlignmentPaddingSize as usize],
     // A pointer to the static offsets vector (used to pass results from the
     // irregexp engine to the rest of V8), or nullptr if the static offsets
     // vector is currently in use.
     pub regexp_static_result_offsets_vector_: *mut i32,
     // Tier 0 tables. See also builtin_entry_table_ and builtin_table_.
-    pub builtin_tier0_entry_table_: [usize; 7],
-    pub builtin_tier0_table_: [usize; 7],
+    pub builtin_tier0_entry_table_: [usize; crate::builtin_definitions::TIER0_COUNT as usize],
+    pub builtin_tier0_table_: [usize; crate::builtin_definitions::TIER0_COUNT as usize],
     pub new_allocation_info_: LinearAllocationArea,
     pub old_allocation_info_: LinearAllocationArea,
     pub last_young_allocation_: usize,
     // Aligns fast_c_call_XXX fields so that they stay in the same CPU cache line.
-    pub fast_c_call_alignment_padding_: [usize; 5],
+    pub fast_c_call_alignment_padding_: [usize; kFastCCallAlignmentPaddingCount as usize],
     // The FP and PC that are saved right before MacroAssembler::CallCFunction.
     pub fast_c_call_caller_pc_: usize,
     pub fast_c_call_caller_fp_: usize,
@@ -262,7 +264,7 @@ pub struct IsolateData {
     // with v8::internal::Internals (in include/v8-internal.h) constants. The
     // layout consistency is verified in Isolate::CheckIsolateLayout() using
     // runtime checks.
-    pub embedder_data_: [*mut rt::c_void; 4],
+    pub embedder_data_: [*mut rt::c_void; Internals::kNumIsolateDataSlots as usize],
     pub external_pointer_table_: ExternalPointerTable,
     pub shared_external_pointer_table_: *mut ExternalPointerTable,
     pub cpp_heap_pointer_table_: CppHeapPointerTable,
@@ -291,11 +293,11 @@ pub struct IsolateData {
     // InstructionStream::InstructionStart() for each InstructionStream object in
     // the builtins table below. The entry table is in IsolateData for easy access
     // through kRootRegister.
-    pub builtin_entry_table_: [usize; 2537],
+    pub builtin_entry_table_: [usize; crate::builtin_definitions::COUNT as usize],
     // The entries in this array are tagged pointers to Code objects.
-    pub builtin_table_: [usize; 2537],
+    pub builtin_table_: [usize; crate::builtin_definitions::COUNT as usize],
     pub active_stack_: *mut StackMemory,
-    pub active_suspender_: Tagged_WasmSuspenderObject,
+    pub active_suspender_: internal_Tagged_c3d49<WasmSuspenderObject, Tagged_HeapObject>,
     // Stamp value which is increased on every
     // v8::Isolate::DateTimeConfigurationChangeNotification(..).
     pub date_cache_stamp_: i32,
@@ -303,15 +305,15 @@ pub struct IsolateData {
     // were created in this Isolate).
     pub is_date_cache_used_: u8,
     pub default_locale_may_require_special_case_mapping_: u8,
-    pub raw_arguments_padding_: [u8; 2],
+    pub raw_arguments_padding_: [u8; IsolateData::kRawArgumentsPaddingSize as usize],
     // Storage for raw values passed from CSA/Torque to runtime functions.
     pub raw_arguments_: [IsolateData_RawArgument; 2],
     // Counts deopt points if deopt_every_n_times is enabled.
     pub stress_deopt_count_: usize,
     // Cache of CpuFeatures::SupportedFeatures() for easy access from generated
     // code.
-    pub cpu_features_: CpuFeatureSet,
-    pub trailing_padding_: [u8; 4],
+    pub cpu_features_: EnumSet<u32, u32>,
+    pub trailing_padding_: [u8; IsolateData::kTrailingPaddingSize as usize],
 }
 
 impl IsolateData {
@@ -322,13 +324,13 @@ impl IsolateData {
     pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, group: *mut IsolateGroup) {
         (*this).cage_base_ = IsolateGroup::GetPtrComprCageBase(group);
         (*this).stack_guard_ = StackGuard::new(isolate);
-        (*this).is_marking_flag_ = IsolateMarkingFlags::new_IsolateMarkingFlag(isolate_marking_flag::kNoMarking);
+        (*this).is_marking_flag_ = Flags::<u8, u8>::base_new_T_a7beb(isolate_marking_flag::kNoMarking);
         (*this).is_marking_flag_padding_ = 0;
         (*this).is_shared_space_isolate_flag_ = false as u8;
         (*this).uses_shared_heap_flag_ = false as u8;
         Flags_63e2::ctor(
             &raw mut (*this).execution_mode_,
-            initializer_list_IsolateExecutionModeFlag {
+            initializer_list::<u8> {
                 __begin_: &[isolate_execution_mode_flag::kNoFlags] as *const [IsolateExecutionModeFlag; 1]
                     as *const IsolateExecutionModeFlag,
                 __size_: 1,
@@ -337,8 +339,8 @@ impl IsolateData {
         (*this).stack_is_iterable_ = 1;
         (*this).has_lazy_closures_ = 0;
         (*this).regexp_static_result_offsets_vector_ = std::ptr::null_mut::<i32>();
-        (*this).builtin_tier0_entry_table_ = [0; 7];
-        (*this).builtin_tier0_table_ = [0; 7];
+        (*this).builtin_tier0_entry_table_ = [0; crate::builtin_definitions::TIER0_COUNT as usize];
+        (*this).builtin_tier0_table_ = [0; crate::builtin_definitions::TIER0_COUNT as usize];
         (*this).new_allocation_info_ = LinearAllocationArea::new();
         (*this).old_allocation_info_ = LinearAllocationArea::new();
         (*this).last_young_allocation_ = kNullAddress;
@@ -348,7 +350,7 @@ impl IsolateData {
         (*this).long_task_stats_counter_ = 0;
         ThreadLocalTop::ctor(&raw mut (*this).thread_local_top_);
         (*this).handle_scope_implementer_ = HandleScopeImplementer::new();
-        (*this).embedder_data_ = [std::ptr::null_mut::<rt::c_void>(); 4];
+        (*this).embedder_data_ = [std::ptr::null_mut::<rt::c_void>(); Internals::kNumIsolateDataSlots as usize];
         (*this).external_pointer_table_ = ExternalPointerTable::new();
         (*this).shared_external_pointer_table_ = std::ptr::null_mut::<ExternalPointerTable>();
         (*this).cpp_heap_pointer_table_ = CppHeapPointerTable::new();
@@ -365,16 +367,16 @@ impl IsolateData {
         (*this).allocation_site_cache_ = std::ptr::null_mut::<AllocationSiteCache>();
         RootsTable::ctor(&raw mut (*this).roots_table_);
         ExternalReferenceTable::ctor(&raw mut (*this).external_reference_table_);
-        (*this).builtin_entry_table_ = [0; 2537];
-        (*this).builtin_table_ = [0; 2537];
+        (*this).builtin_entry_table_ = [0; crate::builtin_definitions::COUNT as usize];
+        (*this).builtin_table_ = [0; crate::builtin_definitions::COUNT as usize];
         (*this).active_stack_ = std::ptr::null_mut::<StackMemory>();
-        (*this).active_suspender_ = Tagged_WasmSuspenderObject::new();
+        (*this).active_suspender_ = internal_Tagged_c3d49::<WasmSuspenderObject, Tagged_HeapObject>::new();
         (*this).date_cache_stamp_ = 0;
         (*this).is_date_cache_used_ = false as u8;
         (*this).default_locale_may_require_special_case_mapping_ = true as u8;
-        (*this).raw_arguments_ = [IsolateData_RawArgument { storage_: [0; 8] }; 2];
+        (*this).raw_arguments_ = [IsolateData_RawArgument { storage_: [0; kDoubleSize as usize] }; 2];
         (*this).stress_deopt_count_ = 0;
-        (*this).cpu_features_ = CpuFeatureSet::new();
+        (*this).cpu_features_ = EnumSet::<u32, u32>::base_new_8ecf6();
     }
 
     pub const kIsolateRootBias: isize = kRootRegisterBias as isize;
@@ -1310,8 +1312,8 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn continuation_preserved_embedder_data_handle(this: *mut Self) -> Handle_Object {
-        Handle_Object::new_usize_ptr(&raw mut (*this).continuation_preserved_embedder_data_ as *mut usize)
+    pub unsafe fn continuation_preserved_embedder_data_handle(this: *mut Self) -> Handle<Object> {
+        Handle::<Object>::new_usize_ptr(&raw mut (*this).continuation_preserved_embedder_data_ as *mut usize)
     }
 
     #[inline]
@@ -1352,18 +1354,23 @@ impl IsolateData {
     pub unsafe fn set_active_stack(this: *mut Self, stack: *mut StackMemory) { (*this).active_stack_ = stack; }
 
     #[inline]
-    pub unsafe fn active_suspender(this: *mut Self) -> Tagged_WasmSuspenderObject { (*this).active_suspender_ }
+    pub unsafe fn active_suspender(this: *mut Self) -> internal_Tagged_c3d49<WasmSuspenderObject, Tagged_HeapObject> {
+        (*this).active_suspender_
+    }
 
     #[inline]
-    pub unsafe fn set_active_suspender(this: *mut Self, v: Tagged_WasmSuspenderObject) {
+    pub unsafe fn set_active_suspender(
+        this: *mut Self,
+        v: internal_Tagged_c3d49<WasmSuspenderObject, Tagged_HeapObject>,
+    ) {
         (*this).active_suspender_ = v;
     }
 
     // Accessors for storage of raw arguments for runtime functions.
     #[inline]
-    pub unsafe fn GetRawArgument_f64(this: *const Self, index: u32) -> f64 {
+    pub unsafe fn GetRawArgument<T: Copy>(this: *const Self, index: u32) -> T {
         *(&raw const (*(&raw const (*this).raw_arguments_ as *const IsolateData_RawArgument).offset(index as isize))
-            .storage_ as *const f64)
+            .storage_ as *const T)
     }
 
     #[inline]
@@ -1384,28 +1391,26 @@ impl IsolateData {
 
     #[inline]
     pub unsafe fn is_local_marking(this: *const Self) -> bool {
-        !op_and_IsolateMarkingFlags_ref(
+        !base_op_and_T_T_19eff(
             (*this).is_marking_flag_,
             op_or(isolate_marking_flag::kLocalMajorMarking, isolate_marking_flag::kLocalMinorMarking),
         )
-        .op_eq(isolate_marking_flag::kNoMarking)
+        .base_op_eq_T_const_847c7(isolate_marking_flag::kNoMarking)
     }
 
     #[inline]
     pub unsafe fn is_shared_marking(this: *const Self) -> bool {
-        (*this)
-            .is_marking_flag_
-            .contains(IsolateMarkingFlags::new_IsolateMarkingFlag(isolate_marking_flag::kSharedMarking))
+        (*this).is_marking_flag_.contains(Flags::<u8, u8>::base_new_T_a7beb(isolate_marking_flag::kSharedMarking))
     }
 
     #[inline]
     pub unsafe fn is_any_marking_active(this: *const Self) -> bool {
-        !(*this).is_marking_flag_.op_eq(isolate_marking_flag::kNoMarking)
+        !(*this).is_marking_flag_.base_op_eq_T_const_847c7(isolate_marking_flag::kNoMarking)
     }
 
     #[inline]
     pub unsafe fn set_marking_flag(this: *mut Self, flag: IsolateMarkingFlag, value: bool) {
-        IsolateMarkingFlags::set(&raw mut (*this).is_marking_flag_, flag, value);
+        Flags::<u8, u8>::set_IsolateMarkingFlag(&raw mut (*this).is_marking_flag_, flag, value);
     }
 
     #[inline]
@@ -1827,5 +1832,5 @@ impl IsolateData {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IsolateData_RawArgument {
-    pub storage_: [u8; 8],
+    pub storage_: [u8; kDoubleSize as usize],
 }

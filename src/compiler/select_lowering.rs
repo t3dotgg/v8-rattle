@@ -33,7 +33,7 @@ impl SelectLowering {
         let condition = Node::InputAt(node, 0);
         let vtrue = Node::InputAt(node, 1);
         let vfalse = Node::InputAt(node, 2);
-        let mut reset_gasm: bool = false;
+        let mut reset_gasm = false;
         if GraphAssembler::control(Self::gasm(this) as *const GraphAssembler).base.to_Node_ptr().is_null() {
             GraphAssembler::InitializeEffectControl(
                 Self::gasm(this) as *mut GraphAssembler,
@@ -50,11 +50,11 @@ impl SelectLowering {
         );
         GraphAssembler::GotoIf_Node_ptr(Self::gasm(this) as *mut GraphAssembler, condition, &raw mut done, vtrue);
         GraphAssembler::Goto_Node_ptr(Self::gasm(this) as *mut GraphAssembler, &raw mut done, vfalse);
-        GraphAssembler::Bind_1(Self::gasm(this) as *mut GraphAssembler, &raw mut done);
+        GraphAssembler::Bind::<1>(Self::gasm(this) as *mut GraphAssembler, &raw mut done);
         if reset_gasm {
             GraphAssembler::Reset(Self::gasm(this) as *mut GraphAssembler);
         }
-        Reducer::Changed(GraphAssemblerLabel_1::PhiAt(&raw mut done, 0))
+        Reducer::Changed(GraphAssemblerLabel_1::compiler_PhiAt_usize_f98d5(&raw mut done, 0))
     }
 }
 

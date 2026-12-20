@@ -8,23 +8,22 @@ use crate::instance_types;
 use crate::include::v8_local_handle::HandleScope;
 use crate::lib::__atomic::atomic::{__atomic_base_i32_0, atomic_i32};
 use crate::lib::__atomic::memory_order::{memory_order_relaxed, memory_order_release};
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_1814, unique_ptr_PersistentHandles, unique_ptr_b984};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
+use crate::opaque::HeapObjectSizeTag;
 use crate::src::base::platform::platform::{Stack, Stack_PreventNonDefaultParameters, Thread, Thread_Options};
 use crate::src::base::platform::semaphore::Semaphore;
-use crate::src::base::strong_alias::SafeHeapObjectSize;
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::common::globals::{allocation_type, kAcquireLoad, thread_kind};
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_PersistentHandles;
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{
-    DirectHandle_Context, DirectHandle_NativeContext, DirectHandle_ScopeInfo, Handle_NativeContext,
-    Handle_ScriptContextTable,
-};
+use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::handles::local_handles::LocalHandleScope;
 use crate::src::handles::persistent_handles::PersistentHandles;
 use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::heap::Heap;
 use crate::src::heap::local_heap::LocalHeap;
 use crate::src::heap::parked_scope::UnparkedScope;
@@ -32,14 +31,10 @@ use crate::src::objects::contexts::{Context, NativeContext, ScriptContextTable};
 use crate::src::objects::elements_kind::TERMINAL_FAST_ELEMENTS_KIND;
 use crate::src::objects::map::Map;
 use crate::src::objects::objects::{UPDATE_WRITE_BARRIER, kVariableSizeSentinel};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_6ec5_712_96ec5, make_unique_130b, make_unique_863d, make_unique_d387, unique_ptr_1814,
-    unique_ptr_b984,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_TestWithContext, SuiteApiResolver_TestWithContext,
-};
-use crate::test_::unittests::test_utils::{TestWithContext, v8_TestWithIsolate};
+use crate::src::objects::scope_info::ScopeInfo;
+use crate::test_::unittests::copies::lib::__memory::unique_ptr::{make_unique_130b, make_unique_863d};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithContext;
+use crate::test_::unittests::test_utils::{WithContextMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -49,7 +44,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver_TestWithContext, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
@@ -62,7 +57,7 @@ pub struct ScriptContextTableAccessUsedThread {
     pub heap_: *mut Heap,
     pub sema_started_: *mut Semaphore,
     pub ph_: unique_ptr_PersistentHandles,
-    pub script_context_table_: Handle_ScriptContextTable,
+    pub script_context_table_: Handle<ScriptContextTable>,
 }
 
 #[repr(C)]
@@ -95,7 +90,7 @@ pub static ScriptContextTableAccessUsedThread_VTABLE: rt::Const<(
 impl ScriptContextTableAccessUsedThread {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        unique_ptr_PersistentHandles::dtor(&raw mut (*this).ph_);
+        unique_ptr_PersistentHandles::__Cr_dtor_6d1e6(&raw mut (*this).ph_);
         Thread::dtor(this as *mut Thread);
     }
 
@@ -106,7 +101,7 @@ impl ScriptContextTableAccessUsedThread {
         heap: *mut Heap,
         sema_started: *mut Semaphore,
         mut ph: unique_ptr_PersistentHandles,
-        script_context_table: Handle_ScriptContextTable,
+        script_context_table: Handle<ScriptContextTable>,
     ) {
         let _ph = rt::guard(&raw mut ph);
         Thread::ctor(
@@ -136,12 +131,13 @@ impl ScriptContextTableAccessUsedThread {
         LocalHandleScope::ctor(scope, local_heap);
         let _scope = rt::guard(scope);
         Semaphore::Signal((*this).sema_started_);
-        let len = *SafeHeapObjectSize::base_value_a903e(&mut ScriptContextTable::length(
-            (*this).script_context_table_.op_arrow().op_arrow(),
+        let len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut ScriptContextTable::length(
+            (*this).script_context_table_.internal_op_arrow_const_e867b().op_arrow(),
             kAcquireLoad,
         ));
         for i in 0..len {
-            let context = ScriptContextTable::get((*this).script_context_table_.op_arrow().op_arrow(), i);
+            let context =
+                ScriptContextTable::get((*this).script_context_table_.internal_op_arrow_const_e867b().op_arrow(), i);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(Context::IsScriptContext(context.op_arrow())),
@@ -158,10 +154,11 @@ impl ScriptContextTableAccessUsedThread {
                         AssertHelper::ctor_string_view(
                             t_3.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/objects/concurrent-script-context-table-unittest.cc"
                                     .as_ptr(),
                                 __size_: 72,
+                                _of: std::marker::PhantomData,
                             },
                             50,
                             string::to_string_view({
@@ -190,7 +187,7 @@ pub struct AccessScriptContextTableThread {
     pub heap_: *mut Heap,
     pub sema_started_: *mut Semaphore,
     pub ph_: unique_ptr_PersistentHandles,
-    pub native_context_: Handle_NativeContext,
+    pub native_context_: Handle<NativeContext>,
 }
 
 #[repr(C)]
@@ -222,7 +219,7 @@ pub static AccessScriptContextTableThread_VTABLE: rt::Const<(rt::VTable<AccessSc
 impl AccessScriptContextTableThread {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        unique_ptr_PersistentHandles::dtor(&raw mut (*this).ph_);
+        unique_ptr_PersistentHandles::__Cr_dtor_6d1e6(&raw mut (*this).ph_);
         Thread::dtor(this as *mut Thread);
     }
 
@@ -233,7 +230,7 @@ impl AccessScriptContextTableThread {
         heap: *mut Heap,
         sema_started: *mut Semaphore,
         mut ph: unique_ptr_PersistentHandles,
-        native_context: Handle_NativeContext,
+        native_context: Handle<NativeContext>,
     ) {
         let _ph = rt::guard(&raw mut ph);
         Thread::ctor(
@@ -267,15 +264,19 @@ impl AccessScriptContextTableThread {
             // Read upper bound with relaxed semantics to not add any ordering
             // constraints.
             while i
-                >= __atomic_base_i32_0::load(&raw const (*g_initialized_entries.p()).base.base, memory_order_relaxed)
-                    as u32
+                >= __atomic_base_i32_0::__Cr_load_memory_order_const_a0a8f(
+                    &raw const (*g_initialized_entries.p()).base.base,
+                    memory_order_relaxed,
+                ) as u32
             {}
-            let script_context_table = Handle_ScriptContextTable::new_Tagged_ScriptContextTable_LocalHeap_ptr(
-                NativeContext::synchronized_script_context_table((*this).native_context_.op_arrow().op_arrow()),
+            let script_context_table = Handle::<ScriptContextTable>::new_T_LocalHeap_ptr(
+                NativeContext::synchronized_script_context_table(
+                    (*this).native_context_.internal_op_arrow_const_e867b().op_arrow(),
+                ),
                 local_heap,
             );
-            let context = DirectHandle_Context::new_Tagged_Context_LocalHeap_ptr(
-                ScriptContextTable::get(script_context_table.op_arrow().op_arrow(), i),
+            let context = DirectHandle::<Context>::new_T_LocalHeap_ptr(
+                ScriptContextTable::get(script_context_table.internal_op_arrow_const_e867b().op_arrow(), i),
                 local_heap,
             );
             {
@@ -294,10 +295,11 @@ impl AccessScriptContextTableThread {
                         AssertHelper::ctor_string_view(
                             t_3.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/objects/concurrent-script-context-table-unittest.cc"
                                     .as_ptr(),
                                 __size_: 72,
+                                _of: std::marker::PhantomData,
                             },
                             90,
                             string::to_string_view({
@@ -322,7 +324,7 @@ impl AccessScriptContextTableThread {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConcurrentScriptContextTableTest_ScriptContextTable_Extend_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -359,17 +361,24 @@ pub static ConcurrentScriptContextTableTest_ScriptContextTable_Extend_Test_VTABL
 impl ConcurrentScriptContextTableTest_ScriptContextTable_Extend_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const ConcurrentScriptContextTableTest_ScriptContextTable_Extend_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
-        let kIgnoreDuplicateNames: bool = true;
-        let factory = Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
-        let native_context = DirectHandle_NativeContext::new_NativeContext(Factory::NewNativeContext(factory));
+        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        )));
+        let kIgnoreDuplicateNames = true;
+        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        ));
+        let native_context =
+            DirectHandle::<NativeContext>::internal_new_T_674_f08ef(Factory::NewNativeContext(factory));
         let script_context_map = Factory::NewContextfulMap_DirectHandle_NativeContext_InstanceType_i32_Ele(
             factory,
             native_context,
@@ -380,38 +389,51 @@ impl ConcurrentScriptContextTableTest_ScriptContextTable_Extend_Test {
             allocation_type::kMap,
         );
         Map::set_native_context(
-            script_context_map.op_arrow().op_arrow().op_arrow(),
-            native_context.op_deref(),
+            script_context_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            native_context.internal_op_deref_const_6bcd5(),
             UPDATE_WRITE_BARRIER,
         );
         Context::set_script_context_map(
-            native_context.op_arrow().op_arrow().op_arrow() as *mut Context,
-            script_context_map.op_deref(),
+            native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            script_context_map.internal_op_deref_const_6bcd5(),
         );
         let mut script_context_table = Factory::NewScriptContextTable(factory);
-        let scope_info = DirectHandle_ScopeInfo::new_ScopeInfo(FactoryBase_Factory::global_this_binding_scope_info(
-            Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate))
-                as *mut FactoryBase_Factory,
-        ));
+        let scope_info = DirectHandle::<ScopeInfo>::internal_new_T_674_f08ef(
+            FactoryBase::<Factory>::internal_global_this_binding_scope_info_9a825(Isolate::factory(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
+            )
+                as *mut FactoryBase<Factory>),
+        );
         for _ in 0..10i32 {
             let script_context = Factory::NewScriptContext(factory, native_context, scope_info);
             script_context_table = ScriptContextTable::Add(
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
                 script_context_table,
                 script_context,
                 kIgnoreDuplicateNames,
             );
         }
-        let mut ph = Isolate::NewPersistentHandles(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        let mut ph =
+            Isolate::NewPersistentHandles(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ));
         let _ph = rt::guard(&raw mut ph);
         let mut persistent_script_context_table =
-            PersistentHandles::NewHandle_ScriptContextTable(ph.op_arrow(), script_context_table);
+            PersistentHandles::NewHandle_44::<ScriptContextTable>(ph.op_arrow(), script_context_table);
         rt::local!(sema_started, Semaphore);
         Semaphore::ctor(sema_started, 0);
         let _sema_started = rt::guard(sema_started);
         let mut thread = make_unique_130b(
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+            Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )),
             sema_started,
             &raw mut ph,
             &raw mut persistent_script_context_table,
@@ -433,10 +455,11 @@ impl ConcurrentScriptContextTableTest_ScriptContextTable_Extend_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/objects/concurrent-script-context-table-unittest.cc"
                                 .as_ptr(),
                             __size_: 72,
+                            _of: std::marker::PhantomData,
                         },
                         137,
                         string::to_string_view({
@@ -458,7 +481,9 @@ impl ConcurrentScriptContextTableTest_ScriptContextTable_Extend_Test {
         for _ in 0..100i32 {
             let context = Factory::NewScriptContext(factory, native_context, scope_info);
             script_context_table = ScriptContextTable::Add(
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
                 script_context_table,
                 context,
                 kIgnoreDuplicateNames,
@@ -477,7 +502,7 @@ pub unsafe fn start_ConcurrentScriptContextTableTest_ScriptContextTable_Extend_T
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b984);
-        string::ctor_0(t_1.p(), c"ConcurrentScriptContextTableTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ConcurrentScriptContextTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ScriptContextTable_Extend".as_ptr(),
@@ -490,7 +515,7 @@ pub unsafe fn start_ConcurrentScriptContextTableTest_ScriptContextTable_Extend_T
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/concurrent-script-context-table-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -499,16 +524,20 @@ pub unsafe fn start_ConcurrentScriptContextTableTest_ScriptContextTable_Extend_T
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/concurrent-script-context-table-unittest.cc".as_ptr(),
                 101,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/concurrent-script-context-table-unittest.cc".as_ptr(),
                 101,
             ),
             unique_ptr_b984::release({
-                *t_4.p() = make_unique_d387();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<ConcurrentScriptContextTableTest_ScriptContextTable_Extend_Test>,
+                >(TestFactoryImpl::<
+                    ConcurrentScriptContextTableTest_ScriptContextTable_Extend_Test,
+                >::internal_new_3358d());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -517,13 +546,17 @@ pub unsafe fn start_ConcurrentScriptContextTableTest_ScriptContextTable_Extend_T
 
 impl ConcurrentScriptContextTableTest_ScriptContextTable_Extend_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConcurrentScriptContextTableTest_ScriptContextTable_AccessScriptContextTable_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -560,7 +593,9 @@ pub static ConcurrentScriptContextTableTest_ScriptContextTable_AccessScriptConte
 impl ConcurrentScriptContextTableTest_ScriptContextTable_AccessScriptContextTable_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const ConcurrentScriptContextTableTest_ScriptContextTable_AccessScriptContextTable_Test_VTABLE
                 .0
@@ -569,12 +604,16 @@ impl ConcurrentScriptContextTableTest_ScriptContextTable_AccessScriptContextTabl
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
-        let factory = Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        )));
+        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        ));
         let native_context = Factory::NewNativeContext(factory);
         let script_context_map = Factory::NewContextfulMap_DirectHandle_NativeContext_InstanceType_i32_Ele(
             factory,
-            DirectHandle_NativeContext::new_NativeContext(native_context),
+            DirectHandle::<NativeContext>::internal_new_T_674_f08ef(native_context),
             instance_types::SCRIPT_CONTEXT_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
@@ -582,26 +621,32 @@ impl ConcurrentScriptContextTableTest_ScriptContextTable_AccessScriptContextTabl
             allocation_type::kMap,
         );
         Map::set_native_context(
-            script_context_map.op_arrow().op_arrow().op_arrow(),
-            native_context.op_deref(),
+            script_context_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            native_context.internal_op_deref_const_a21ff(),
             UPDATE_WRITE_BARRIER,
         );
         Context::set_script_context_map(
-            native_context.op_arrow().op_arrow() as *mut Context,
-            script_context_map.op_deref(),
+            native_context.internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            script_context_map.internal_op_deref_const_6bcd5(),
         );
-        let scope_info = DirectHandle_ScopeInfo::new_ScopeInfo(FactoryBase_Factory::global_this_binding_scope_info(
-            Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate))
-                as *mut FactoryBase_Factory,
-        ));
+        let scope_info = DirectHandle::<ScopeInfo>::internal_new_T_674_f08ef(
+            FactoryBase::<Factory>::internal_global_this_binding_scope_info_9a825(Isolate::factory(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
+            )
+                as *mut FactoryBase<Factory>),
+        );
         let mut script_context_table = Factory::NewScriptContextTable(factory);
         let context = Factory::NewScriptContext(
             factory,
-            DirectHandle_NativeContext::new_NativeContext(native_context),
+            DirectHandle::<NativeContext>::internal_new_T_674_f08ef(native_context),
             scope_info,
         );
         script_context_table = ScriptContextTable::Add(
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             script_context_table,
             context,
             false,
@@ -613,18 +658,26 @@ impl ConcurrentScriptContextTableTest_ScriptContextTable_AccessScriptContextTabl
             memory_order_release,
         );
         Context::set_script_context_table(
-            native_context.op_arrow().op_arrow() as *mut Context,
-            script_context_table.op_deref(),
+            native_context.internal_op_arrow_const_e867b().op_arrow() as *mut Context,
+            script_context_table.internal_op_deref_const_a21ff(),
         );
-        let mut ph = Isolate::NewPersistentHandles(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        let mut ph =
+            Isolate::NewPersistentHandles(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ));
         let _ph = rt::guard(&raw mut ph);
-        let mut persistent_native_context = PersistentHandles::NewHandle_NativeContext(ph.op_arrow(), native_context);
+        let mut persistent_native_context =
+            PersistentHandles::NewHandle_44::<NativeContext>(ph.op_arrow(), native_context);
         rt::local!(sema_started, Semaphore);
         Semaphore::ctor(sema_started, 0);
         let _sema_started = rt::guard(sema_started);
         let mut thread = make_unique_863d(
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+            Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )),
             sema_started,
             &raw mut ph,
             &raw mut persistent_native_context,
@@ -646,10 +699,11 @@ impl ConcurrentScriptContextTableTest_ScriptContextTable_AccessScriptContextTabl
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/objects/concurrent-script-context-table-unittest.cc"
                                 .as_ptr(),
                             __size_: 72,
+                            _of: std::marker::PhantomData,
                         },
                         185,
                         string::to_string_view({
@@ -668,22 +722,24 @@ impl ConcurrentScriptContextTableTest_ScriptContextTable_AccessScriptContextTabl
             }
         }
         Semaphore::Wait(sema_started);
-        let kIgnoreDuplicateNames: bool = true;
+        let kIgnoreDuplicateNames = true;
         while initialized_entries < 1000 {
             let new_context = Factory::NewScriptContext(
                 factory,
-                DirectHandle_NativeContext::new_NativeContext(native_context),
+                DirectHandle::<NativeContext>::internal_new_T_674_f08ef(native_context),
                 scope_info,
             );
             script_context_table = ScriptContextTable::Add(
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
                 script_context_table,
                 new_context,
                 kIgnoreDuplicateNames,
             );
             NativeContext::synchronized_set_script_context_table(
-                native_context.op_arrow().op_arrow(),
-                script_context_table.op_deref(),
+                native_context.internal_op_arrow_const_e867b().op_arrow(),
+                script_context_table.internal_op_deref_const_a21ff(),
             );
             // Update with relaxed semantics to not introduce ordering constraints.
             __atomic_base_i32_0::store(
@@ -712,7 +768,7 @@ pub unsafe fn start_ConcurrentScriptContextTableTest_ScriptContextTable_AccessSc
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1814);
-        string::ctor_0(t_1.p(), c"ConcurrentScriptContextTableTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ConcurrentScriptContextTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ScriptContextTable_AccessScriptContextTable".as_ptr(),
@@ -725,7 +781,7 @@ pub unsafe fn start_ConcurrentScriptContextTableTest_ScriptContextTable_AccessSc
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/concurrent-script-context-table-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -734,16 +790,20 @@ pub unsafe fn start_ConcurrentScriptContextTableTest_ScriptContextTable_AccessSc
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/concurrent-script-context-table-unittest.cc".as_ptr(),
                 152,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/concurrent-script-context-table-unittest.cc".as_ptr(),
                 152,
             ),
             unique_ptr_1814::release({
-                *t_4.p() = __Cr_make_unique_6ec5_712_96ec5();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<ConcurrentScriptContextTableTest_ScriptContextTable_AccessScriptContextTable_Test>,
+                >(TestFactoryImpl::<
+                    ConcurrentScriptContextTableTest_ScriptContextTable_AccessScriptContextTable_Test,
+                >::internal_new_39c95());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -752,5 +812,9 @@ pub unsafe fn start_ConcurrentScriptContextTableTest_ScriptContextTable_AccessSc
 
 impl ConcurrentScriptContextTableTest_ScriptContextTable_AccessScriptContextTable_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }

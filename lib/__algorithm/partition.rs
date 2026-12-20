@@ -10,27 +10,30 @@
 
 use crate::lib::__algorithm::iterator_operations::_IterOps__ClassicAlgPolicy;
 use crate::lib::__iterator::iterator_traits::{bidirectional_iterator_tag, random_access_iterator_tag};
+use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_9be21, pair};
 use crate::src::compiler::backend::instruction_scheduler::{
-    InstructionScheduler_ScheduleGraphNode, InstructionScheduler_SchedulingQueue_0_Advance_Lambda,
-    InstructionScheduler_SchedulingQueue_1_Advance_Lambda,
+    InstructionScheduler_ScheduleGraphNode, InstructionScheduler_SchedulingQueue_Advance_Lambda,
 };
-use crate::src::copies::lib::__utility::pair::{make_pair_e388, pair_d80f};
 
 #[inline]
-pub unsafe fn __partition_impl_Lambda_ref_fc4d(
+pub unsafe fn __partition_impl<const N: u8>(
     mut __first: *mut *mut InstructionScheduler_ScheduleGraphNode,
     __sentinel: *mut *mut InstructionScheduler_ScheduleGraphNode,
-    __pred: *mut InstructionScheduler_SchedulingQueue_0_Advance_Lambda,
+    __pred: *mut InstructionScheduler_SchedulingQueue_Advance_Lambda<N>,
     p4: bidirectional_iterator_tag,
-) -> pair_d80f {
-    let original_last = _IterOps__ClassicAlgPolicy::next_ScheduleGraphNode_ptr_ptr(__first, __sentinel);
+) -> pair<*mut *mut InstructionScheduler_ScheduleGraphNode, *mut *mut InstructionScheduler_ScheduleGraphNode> {
+    let original_last =
+        _IterOps__ClassicAlgPolicy::next::<*mut *mut InstructionScheduler_ScheduleGraphNode>(__first, __sentinel);
     let mut last = original_last;
     loop {
         loop {
             if __first == last {
-                return make_pair_e388(__first, original_last);
+                return __Cr_make_pair_T_T_525_9be21::<
+                    *mut *mut InstructionScheduler_ScheduleGraphNode,
+                    *mut *mut InstructionScheduler_ScheduleGraphNode,
+                >(__first, original_last);
             }
-            if !InstructionScheduler_SchedulingQueue_0_Advance_Lambda::call(__pred, *__first) {
+            if !InstructionScheduler_SchedulingQueue_Advance_Lambda::<N>::call(__pred, *__first) {
                 break;
             }
             __first = __first.add(1);
@@ -40,98 +43,38 @@ pub unsafe fn __partition_impl_Lambda_ref_fc4d(
                 last = last.sub(1);
                 last
             } {
-                return make_pair_e388(__first, original_last);
+                return __Cr_make_pair_T_T_525_9be21::<
+                    *mut *mut InstructionScheduler_ScheduleGraphNode,
+                    *mut *mut InstructionScheduler_ScheduleGraphNode,
+                >(__first, original_last);
             }
-            if InstructionScheduler_SchedulingQueue_0_Advance_Lambda::call(__pred, *last) {
+            if InstructionScheduler_SchedulingQueue_Advance_Lambda::<N>::call(__pred, *last) {
                 break;
             }
         }
-        _IterOps__ClassicAlgPolicy::iter_swap_5f7c(__first, last);
+        _IterOps__ClassicAlgPolicy::__Cr_iter_swap_T_T_137_4c9b5::<*mut InstructionScheduler_ScheduleGraphNode>(
+            __first, last,
+        );
         __first = __first.add(1);
     }
 }
 
 #[inline]
-pub unsafe fn __partition_impl_Lambda_ref_e57f(
-    mut __first: *mut *mut InstructionScheduler_ScheduleGraphNode,
-    __sentinel: *mut *mut InstructionScheduler_ScheduleGraphNode,
-    __pred: *mut InstructionScheduler_SchedulingQueue_1_Advance_Lambda,
-    p4: bidirectional_iterator_tag,
-) -> pair_d80f {
-    let original_last = _IterOps__ClassicAlgPolicy::next_ScheduleGraphNode_ptr_ptr(__first, __sentinel);
-    let mut last = original_last;
-    loop {
-        loop {
-            if __first == last {
-                return make_pair_e388(__first, original_last);
-            }
-            if !InstructionScheduler_SchedulingQueue_1_Advance_Lambda::call(__pred, *__first) {
-                break;
-            }
-            __first = __first.add(1);
-        }
-        loop {
-            if __first == {
-                last = last.sub(1);
-                last
-            } {
-                return make_pair_e388(__first, original_last);
-            }
-            if InstructionScheduler_SchedulingQueue_1_Advance_Lambda::call(__pred, *last) {
-                break;
-            }
-        }
-        _IterOps__ClassicAlgPolicy::iter_swap_5f7c(__first, last);
-        __first = __first.add(1);
-    }
-}
-
-#[inline]
-pub unsafe fn __partition_09ab(
+pub unsafe fn __partition<const N: u8>(
     __first: *mut *mut InstructionScheduler_ScheduleGraphNode,
     __last: *mut *mut InstructionScheduler_ScheduleGraphNode,
-    __pred: *mut InstructionScheduler_SchedulingQueue_0_Advance_Lambda,
+    __pred: *mut InstructionScheduler_SchedulingQueue_Advance_Lambda<N>,
     __iter_category: random_access_iterator_tag,
-) -> pair_d80f {
-    __partition_impl_Lambda_ref_fc4d(
-        __first,
-        __last,
-        __pred,
-        *(&raw const __iter_category as *const bidirectional_iterator_tag),
-    )
+) -> pair<*mut *mut InstructionScheduler_ScheduleGraphNode, *mut *mut InstructionScheduler_ScheduleGraphNode> {
+    __partition_impl::<N>(__first, __last, __pred, bidirectional_iterator_tag { _empty: 0 })
 }
 
 #[inline]
-pub unsafe fn __partition_a3ad(
+pub unsafe fn partition<const N: u8>(
     __first: *mut *mut InstructionScheduler_ScheduleGraphNode,
     __last: *mut *mut InstructionScheduler_ScheduleGraphNode,
-    __pred: *mut InstructionScheduler_SchedulingQueue_1_Advance_Lambda,
-    __iter_category: random_access_iterator_tag,
-) -> pair_d80f {
-    __partition_impl_Lambda_ref_e57f(
-        __first,
-        __last,
-        __pred,
-        *(&raw const __iter_category as *const bidirectional_iterator_tag),
-    )
-}
-
-#[inline]
-pub unsafe fn __Cr_partition_ScheduleGraphNode_ptr_ptr_Lambda_ScheduleGraphNode_ptr_ptr_ScheduleGraphNode_ptr_2d601(
-    __first: *mut *mut InstructionScheduler_ScheduleGraphNode,
-    __last: *mut *mut InstructionScheduler_ScheduleGraphNode,
-    mut __pred: InstructionScheduler_SchedulingQueue_0_Advance_Lambda,
+    mut __pred: InstructionScheduler_SchedulingQueue_Advance_Lambda<N>,
 ) -> *mut *mut InstructionScheduler_ScheduleGraphNode {
-    let result = __partition_09ab(__first, __last, &raw mut __pred, rt::zeroed!(random_access_iterator_tag));
-    result.first
-}
-
-#[inline]
-pub unsafe fn __Cr_partition_ScheduleGraphNode_ptr_ptr_Lambda_ScheduleGraphNode_ptr_ptr_ScheduleGraphNode_ptr_1e075(
-    __first: *mut *mut InstructionScheduler_ScheduleGraphNode,
-    __last: *mut *mut InstructionScheduler_ScheduleGraphNode,
-    mut __pred: InstructionScheduler_SchedulingQueue_1_Advance_Lambda,
-) -> *mut *mut InstructionScheduler_ScheduleGraphNode {
-    let result = __partition_a3ad(__first, __last, &raw mut __pred, rt::zeroed!(random_access_iterator_tag));
+    let result = __partition::<N>(__first, __last, &raw mut __pred, rt::zeroed!(random_access_iterator_tag));
     result.first
 }

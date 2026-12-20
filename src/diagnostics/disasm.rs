@@ -4,7 +4,7 @@
 //
 // From src/diagnostics/disasm.h
 
-use crate::src::copies::lib::array::array_i8_128;
+use crate::lib::array::__Cr_array_b7f31;
 
 // Interface and default implementation for converting addresses and
 // register-numbers to text.  The default implementation is machine
@@ -27,7 +27,7 @@ pub struct NameConverter_vtable {
 #[derive(Clone, Copy)]
 pub struct NameConverter {
     pub vptr: *const rt::Table,
-    pub tmp_buffer_: array_i8_128,
+    pub tmp_buffer_: __Cr_array_b7f31<i8, 128>,
 }
 
 pub static NameConverter_VTABLE: rt::Const<(rt::VTable<NameConverter_vtable>,)> = rt::Const::new((rt::VTable {

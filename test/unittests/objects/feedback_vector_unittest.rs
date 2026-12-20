@@ -6,26 +6,37 @@
 
 use crate::include::v8_context::Context;
 use crate::include::v8_data::Data;
-use crate::include::v8_local_handle::{HandleScope, Local_Context, Local_Object, Local_Value, MaybeLocal_Value};
+use crate::include::v8_internal::WrappedIterator_c67b;
+use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
 use crate::include::v8_object::Object;
+use crate::include::v8_primitive::String_;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::include::v8_value::Value;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_1a82_31a82, __Cr_unique_ptr_71d2_571d2, __Cr_unique_ptr_970a_e970a, __Cr_unique_ptr_a1da_6a1da,
+    __Cr_unique_ptr_ec92_7ec92, make_unique_T_712, unique_ptr_16e7, unique_ptr_1dc4, unique_ptr_2899, unique_ptr_35f5,
+    unique_ptr_5c32, unique_ptr_712a, unique_ptr_7ac8, unique_ptr_9397, unique_ptr_DeathTest, unique_ptr_a084,
+    unique_ptr_a9f7, unique_ptr_b0fb, unique_ptr_d319, unique_ptr_defe, unique_ptr_fb45,
+};
 use crate::lib::string::string;
+use crate::opaque::HeapObjectSizeTag;
 use crate::src::api::api::Utils;
-use crate::src::base::logging::{CmpEQImpl_i32_i32, CmpEQImpl_i32_usize, V8_Fatal};
-use crate::src::base::strong_alias::SafeHeapObjectSize;
+use crate::src::base::logging::{
+    CmpEQImpl_T_Tagged_HeapObject_ref_424, CmpEQImpl_Tagged_HeapObject_ref_T_424, CmpEQImpl_i32_usize, V8_Fatal,
+    base_CmpEQImpl_T_T_424_100d3, base_CmpEQImpl_T_T_424_16181, base_CmpEQImpl_T_T_424_52daf,
+    base_CmpEQImpl_T_T_424_62d8f, base_CmpEQImpl_T_T_424_d4273, base_CmpEQImpl_T_T_424_f628d,
+    base_CmpEQImpl_i32_T_443_64a3b,
+};
+use crate::src::base::small_vector::base_kInlineSize_b0ac7;
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::common::globals::{call_feedback_content, inline_cache_state, kTaggedSize, speculation_mode};
-use crate::src::copies::base::logging::{
-    CmpEQImpl_InlineCacheState_609f, CmpEQImpl_Tagged_Map_ref_Tagged_Map_ref, CmpEQImpl_i32_u32,
-};
 use crate::src::execution::isolate::Isolate;
-use crate::src::flags::flags::{FlagValue_bool, v8_flags};
-use crate::src::handles::handles::{
-    DirectHandle_JSFunction, DirectHandle_JSReceiver, DirectHandle_Name, Handle_FeedbackVector, MapHandles,
-    handle_FeedbackVector_Tagged_FeedbackVector,
-};
-use crate::src::heap::factory_base::FactoryBase_Factory;
-use crate::src::objects::casting::{Cast_JSFunction_Object_Handle, Cast_JSObject_Object_DirectHandle};
+use crate::src::flags::flags::{FlagValue, v8_flags};
+use crate::src::handles::handles::{DirectHandle, Handle, MapHandles, internal_handle_T_Isolate_ptr_72_3c72b};
+use crate::src::heap::factory::Factory;
+use crate::src::heap::factory_base::FactoryBase;
+use crate::src::objects::casting::{internal_Cast_T_SourceLocation_520_cef79, internal_Cast_T_SourceLocation_520_d4b93};
 use crate::src::objects::feedback_cell::FeedbackCell;
 use crate::src::objects::feedback_vector::{
     FeedbackMetadata, FeedbackNexus, FeedbackVector, FeedbackVectorSpec, FeedbackVector_kHeaderSize_,
@@ -33,34 +44,22 @@ use crate::src::objects::feedback_vector::{
 };
 use crate::src::objects::heap_object::{HeapObject, IsFeedbackCell_Tagged_HeapObject};
 use crate::src::objects::js_function::JSFunction;
-use crate::src::objects::js_objects::JSReceiver;
+use crate::src::objects::js_objects::{JSObject, JSReceiver};
+use crate::src::objects::map::Map;
+use crate::src::objects::name::{Name, Symbol};
 use crate::src::objects::objects::UPDATE_WRITE_BARRIER;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Map, Tagged_MaybeObject};
+use crate::src::objects::oddball::Undefined;
+use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_MaybeObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged_impl::TaggedImpl;
+use crate::src::objects::union::Union_Undefined_b0bf;
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::utils::utils::FeedbackSlot;
 use crate::src::zone::zone::Zone;
-use crate::test_::shared::copies::src::base::logging::CmpEQImpl_FeedbackSlotKind_073e;
-use crate::test_::unittests::copies::include::v8_internal::WrappedIterator_c67b;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_89e2_712_e89e2, __Cr_make_unique_a49c_712_6a49c, __Cr_unique_ptr_1a82_31a82,
-    __Cr_unique_ptr_71d2_571d2, __Cr_unique_ptr_970a_e970a, __Cr_unique_ptr_ec92_7ec92, make_unique_11a1,
-    make_unique_18da, make_unique_24b6, make_unique_2a14, make_unique_3639, make_unique_3729, make_unique_3d7b,
-    make_unique_5dc0, make_unique_5f45, make_unique_62d6, make_unique_89e0, make_unique_91d9, make_unique_a164,
-    make_unique_a515, make_unique_c404, make_unique_e444, make_unique_f62a, unique_ptr_16e7, unique_ptr_1dc4,
-    unique_ptr_2899, unique_ptr_35f5, unique_ptr_5c32, unique_ptr_712a, unique_ptr_7ac8, unique_ptr_9397,
-    unique_ptr_DeathTest, unique_ptr_a084, unique_ptr_a1da, unique_ptr_a9f7, unique_ptr_b0fb, unique_ptr_d319,
-    unique_ptr_defe, unique_ptr_fb45,
-};
-use crate::test_::unittests::copies::src::base::logging::{
-    CmpEQImpl_1324, CmpEQImpl_2767, CmpEQImpl_93e0, CmpEQImpl_FeedbackSlot_ref_f50c,
-    CmpEQImpl_SpeculationMode_SpeculationMode, CmpEQImpl_c192,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_FeedbackVectorTest, SuiteApiResolver_FeedbackVectorTest,
-};
+use crate::test_::unittests::copies::src::base::logging::CmpEQImpl_FeedbackSlot_ref_f50c;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_FeedbackVectorTest;
 use crate::test_::unittests::test_utils::{
-    FeedbackVectorHelper, NewFeedbackVector_FeedbackVectorSpec, TestWithContext, WithIsolateMixin_TestWithPlatform,
-    v8_TestWithIsolate,
+    FeedbackVectorHelper, NewFeedbackVector_FeedbackVectorSpec, WithContextMixin, WithDefaultPlatformMixin,
+    WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -73,7 +72,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     DeathTest, DeathTest_ReturnSentinel, DeathTest_vtable, MakeDeathTestMatcher,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{AlwaysTrue, MakeAndRegisterTestInfo};
 use crate::third_party::googletest::src::googletest::src::gtest_death_test::{
@@ -83,7 +82,7 @@ use crate::third_party::googletest::src::googletest::src::gtest_death_test::{
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FeedbackVectorTest {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -117,25 +116,45 @@ pub static FeedbackVectorTest_VTABLE: rt::Const<(rt::VTable<FeedbackVectorTest_v
 impl FeedbackVectorTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) = &raw const FeedbackVectorTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 
     #[inline]
-    pub unsafe fn GetFunction(this: *mut Self, name: *const i8) -> DirectHandle_JSFunction {
+    pub unsafe fn GetFunction(this: *mut Self, name: *const i8) -> DirectHandle<JSFunction> {
         let mut v8_f = Object::Get_Local_Context_Local_Value(
-            Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&TestWithContext::v8_context(
-                this as *const TestWithContext,
+            Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<
+                WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            >::v8_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(
+                this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
             )))),
-            TestWithContext::v8_context(this as *const TestWithContext),
-            Local_Value::new_String_(v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, name)),
+            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            Local::<Value>::new_T_373::<String_>(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
+                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    name,
+                ),
+            ),
         );
-        let f = DirectHandle_JSFunction::new_JSFunction(Cast_JSFunction_Object_Handle(
+        let f = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
+            crate::src::objects::objects::Object,
+            JSFunction,
+        >(
             Utils::OpenHandle_Data_ptr(
-                Local_Value::op_deref(&MaybeLocal_Value::ToLocalChecked(&raw mut v8_f)) as *const Data,
+                Local::<Value>::op_deref(&MaybeLocal::<Value>::ToLocalChecked(&raw mut v8_f)) as *const Data,
                 false,
             ),
             SourceLocation::CurrentIfDebug(),
@@ -191,12 +210,14 @@ impl FeedbackVectorTest_VectorStructure_Test {
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_TestWithPlatform,
         )));
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         let factory = Isolate::factory(isolate);
         rt::local!(zone, Zone);
         Zone::ctor(zone, Isolate::allocator(isolate), c"TestBody".as_ptr());
         let _zone = rt::guard(zone);
-        let mut vector: Handle_FeedbackVector;
+        let mut vector: Handle<FeedbackVector>;
         {
             rt::local!(one_slot, FeedbackVectorSpec);
             FeedbackVectorSpec::ctor(one_slot, zone);
@@ -205,7 +226,7 @@ impl FeedbackVectorTest_VectorStructure_Test {
             rt::local!(helper, FeedbackVectorHelper);
             FeedbackVectorHelper::ctor(helper, vector);
             let _helper = rt::guard(helper);
-            let _cmp = CmpEQImpl_i32_i32(1, FeedbackVectorHelper::slot_count(helper));
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(1, FeedbackVectorHelper::slot_count(helper));
             rt::check!(_cmp, V8_Fatal, c"1 == helper.slot_count()");
         }
         {
@@ -216,7 +237,7 @@ impl FeedbackVectorTest_VectorStructure_Test {
             rt::local!(helper, FeedbackVectorHelper);
             FeedbackVectorHelper::ctor(helper, vector);
             let _helper_2 = rt::guard(helper);
-            let _cmp = CmpEQImpl_i32_i32(1, FeedbackVectorHelper::slot_count(helper));
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(1, FeedbackVectorHelper::slot_count(helper));
             rt::check!(_cmp, V8_Fatal, c"1 == helper.slot_count()");
         }
         {
@@ -232,7 +253,7 @@ impl FeedbackVectorTest_VectorStructure_Test {
             rt::local!(helper, FeedbackVectorHelper);
             FeedbackVectorHelper::ctor(helper, vector);
             let _helper_3 = rt::guard(helper);
-            let _cmp = CmpEQImpl_i32_i32(8, FeedbackVectorHelper::slot_count(helper));
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(8, FeedbackVectorHelper::slot_count(helper));
             rt::check!(_cmp, V8_Fatal, c"8 == helper.slot_count()");
             let mut index = FeedbackVector::GetIndex(FeedbackVectorHelper::slot(helper, 0));
             let _cmp = CmpEQImpl_FeedbackSlot_ref_f50c(
@@ -247,7 +268,7 @@ impl FeedbackVectorTest_VectorStructure_Test {
             );
             rt::check!(_cmp, V8_Fatal, c"helper.slot(3) == vector->ToSlot(index)");
             index = FeedbackVector::GetIndex(FeedbackVectorHelper::slot(helper, 7));
-            let _cmp = CmpEQImpl_i32_i32(
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(
                 3i32.wrapping_add(4i32.wrapping_mul(FeedbackMetadata::GetSlotSize(feedback_slot_kind::kCall))),
                 index,
             );
@@ -257,9 +278,11 @@ impl FeedbackVectorTest_VectorStructure_Test {
                 FeedbackVector::ToSlot(index as isize),
             );
             rt::check!(_cmp, V8_Fatal, c"helper.slot(7) == vector->ToSlot(index)");
-            let _cmp = CmpEQImpl_i32_u32(
+            let _cmp = base_CmpEQImpl_i32_T_443_64a3b(
                 3i32.wrapping_add(5i32.wrapping_mul(FeedbackMetadata::GetSlotSize(feedback_slot_kind::kCall))),
-                *SafeHeapObjectSize::base_value_a903e(&mut FeedbackVector::length(vector.op_arrow().op_arrow())),
+                *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FeedbackVector::length(
+                    vector.internal_op_arrow_const_e867b().op_arrow(),
+                )),
             );
             rt::check!(
                 _cmp,
@@ -277,10 +300,11 @@ impl FeedbackVectorTest_VectorStructure_Test {
             rt::local!(helper, FeedbackVectorHelper);
             FeedbackVectorHelper::ctor(helper, vector);
             let _helper_4 = rt::guard(helper);
-            let cell = FeedbackVector::closure_feedback_cell(vector.op_arrow().op_arrow(), 0);
-            let _cmp = CmpEQImpl_93e0(
+            let cell = FeedbackVector::closure_feedback_cell(vector.internal_op_arrow_const_e867b().op_arrow(), 0);
+            let _cmp = base_CmpEQImpl_T_T_424_62d8f::<Union_Undefined_b0bf, Undefined>(
                 FeedbackCell::value(cell.op_arrow()),
-                FactoryBase_Factory::undefined_value(factory as *mut FactoryBase_Factory).op_deref(),
+                FactoryBase::<Factory>::internal_undefined_value_cd139(factory as *mut FactoryBase<Factory>)
+                    .internal_op_deref_const_a21ff(),
             );
             rt::check!(_cmp, V8_Fatal, c"cell->value() == *factory->undefined_value()");
         }
@@ -290,47 +314,50 @@ impl FeedbackVectorTest_VectorStructure_Test {
 pub static FeedbackVectorTest_VectorStructure_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_FeedbackVectorTest_VectorStructure_Test_test_info_() {
-    *FeedbackVectorTest_VectorStructure_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_1dc4);
-        string::ctor_0(t_1.p(), c"FeedbackVectorTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"VectorStructure".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *FeedbackVectorTest_VectorStructure_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_1dc4);
+            string::ctor_0(t_1.p(), c"FeedbackVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"VectorStructure".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        29,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_FeedbackVectorTest(),
+                SuiteApiResolver::<FeedbackVectorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
                     29,
-                );
-                t_2.live()
-            },
-            GetTypeId_FeedbackVectorTest(),
-            SuiteApiResolver_FeedbackVectorTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
-                29,
-            ),
-            SuiteApiResolver_FeedbackVectorTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
-                29,
-            ),
-            unique_ptr_1dc4::release({
-                *t_4.p() = make_unique_2a14();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<FeedbackVectorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
+                    29,
+                ),
+                unique_ptr_1dc4::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<FeedbackVectorTest_VectorStructure_Test>>(
+                        TestFactoryImpl::<FeedbackVectorTest_VectorStructure_Test>::internal_new_7e308(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl FeedbackVectorTest_VectorStructure_Test {
@@ -385,7 +412,9 @@ impl FeedbackVectorTest_VectorICMetadata_Test {
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_TestWithPlatform,
         )));
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         rt::local!(zone, Zone);
         Zone::ctor(zone, Isolate::allocator(isolate), c"TestBody".as_ptr());
         let _zone = rt::guard(zone);
@@ -413,34 +442,37 @@ impl FeedbackVectorTest_VectorICMetadata_Test {
         rt::local!(helper, FeedbackVectorHelper);
         FeedbackVectorHelper::ctor(helper, vector);
         let _helper = rt::guard(helper);
-        let _cmp = CmpEQImpl_i32_i32(40, FeedbackVectorHelper::slot_count(helper));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(40, FeedbackVectorHelper::slot_count(helper));
         rt::check!(_cmp, V8_Fatal, c"40 == helper.slot_count()");
         // Meanwhile set some feedback values and type feedback values to
         // verify the data structure remains intact.
         FeedbackVector::SynchronizedSet(
-            vector.op_arrow().op_arrow(),
+            vector.internal_op_arrow_const_e867b().op_arrow(),
             FeedbackSlot::new_i32(0),
-            Tagged_MaybeObject::new_FeedbackVector(vector.op_deref()),
+            Tagged_MaybeObject::internal_new_T_674_e6ea9::<FeedbackVector>(vector.internal_op_deref_const_a21ff()),
             UPDATE_WRITE_BARRIER,
         );
         // Verify the metadata is correctly set up from the spec.
         for i in 0..40i32 {
-            let kind = FeedbackVector::GetKind(vector.op_arrow().op_arrow(), FeedbackVectorHelper::slot(helper, i));
+            let kind = FeedbackVector::GetKind(
+                vector.internal_op_arrow_const_e867b().op_arrow(),
+                FeedbackVectorHelper::slot(helper, i),
+            );
             match i % 4 {
                 0 => {
-                    let _cmp = CmpEQImpl_FeedbackSlotKind_073e(feedback_slot_kind::kForIn, kind);
+                    let _cmp = base_CmpEQImpl_T_T_424_16181(feedback_slot_kind::kForIn, kind);
                     rt::check!(_cmp, V8_Fatal, c"FeedbackSlotKind::kForIn == kind");
                 }
                 1 => {
-                    let _cmp = CmpEQImpl_FeedbackSlotKind_073e(feedback_slot_kind::kCall, kind);
+                    let _cmp = base_CmpEQImpl_T_T_424_16181(feedback_slot_kind::kCall, kind);
                     rt::check!(_cmp, V8_Fatal, c"FeedbackSlotKind::kCall == kind");
                 }
                 2 => {
-                    let _cmp = CmpEQImpl_FeedbackSlotKind_073e(feedback_slot_kind::kLoadProperty, kind);
+                    let _cmp = base_CmpEQImpl_T_T_424_16181(feedback_slot_kind::kLoadProperty, kind);
                     rt::check!(_cmp, V8_Fatal, c"FeedbackSlotKind::kLoadProperty == kind");
                 }
                 3 => {
-                    let _cmp = CmpEQImpl_FeedbackSlotKind_073e(feedback_slot_kind::kLoadKeyed, kind);
+                    let _cmp = base_CmpEQImpl_T_T_424_16181(feedback_slot_kind::kLoadKeyed, kind);
                     rt::check!(_cmp, V8_Fatal, c"FeedbackSlotKind::kLoadKeyed == kind");
                 }
                 _ => {}
@@ -452,47 +484,50 @@ impl FeedbackVectorTest_VectorICMetadata_Test {
 pub static FeedbackVectorTest_VectorICMetadata_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_FeedbackVectorTest_VectorICMetadata_Test_test_info_() {
-    *FeedbackVectorTest_VectorICMetadata_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_35f5);
-        string::ctor_0(t_1.p(), c"FeedbackVectorTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"VectorICMetadata".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *FeedbackVectorTest_VectorICMetadata_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_35f5);
+            string::ctor_0(t_1.p(), c"FeedbackVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"VectorICMetadata".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        94,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_FeedbackVectorTest(),
+                SuiteApiResolver::<FeedbackVectorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
                     94,
-                );
-                t_2.live()
-            },
-            GetTypeId_FeedbackVectorTest(),
-            SuiteApiResolver_FeedbackVectorTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
-                94,
-            ),
-            SuiteApiResolver_FeedbackVectorTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
-                94,
-            ),
-            unique_ptr_35f5::release({
-                *t_4.p() = make_unique_11a1();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<FeedbackVectorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
+                    94,
+                ),
+                unique_ptr_35f5::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<FeedbackVectorTest_VectorICMetadata_Test>>(
+                        TestFactoryImpl::<FeedbackVectorTest_VectorICMetadata_Test>::internal_new_edac1(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl FeedbackVectorTest_VectorICMetadata_Test {
@@ -547,34 +582,42 @@ impl FeedbackVectorTest_VectorCallICStates_Test {
         if !(*v8_flags.p()).use_ic.to_bool() {
             return;
         }
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_TestWithPlatform,
         )));
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         // Make sure function f has a call that uses a type feedback slot.
-        v8_TestWithIsolate::TryRunJS(
-            this as *mut v8_TestWithIsolate,
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             c"function foo() { return 17; };%EnsureFeedbackVectorForFunction(f);function f(a) { a(); } f(foo);"
                 .as_ptr(),
         );
         let f = FeedbackVectorTest::GetFunction(this as *mut FeedbackVectorTest, c"f".as_ptr());
         // There should be one IC.
-        let feedback_vector = Handle_FeedbackVector::new_Tagged_FeedbackVector(
-            JSFunction::feedback_vector(f.op_arrow().op_arrow().op_arrow()),
+        let feedback_vector = Handle::<FeedbackVector>::internal_new_T_Isolate_ptr_8d6f3(
+            JSFunction::feedback_vector(f.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             isolate,
         );
         let slot = FeedbackSlot::new_i32(0);
         rt::local!(nexus, FeedbackNexus);
         FeedbackNexus::ctor(nexus, isolate, feedback_vector, slot);
-        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
+        let _cmp = base_CmpEQImpl_T_T_424_d4273(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::MONOMORPHIC == nexus.ic_state()");
-        v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"f(function() { return 16; })".as_ptr());
-        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::GENERIC, FeedbackNexus::ic_state(nexus));
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            c"f(function() { return 16; })".as_ptr(),
+        );
+        let _cmp = base_CmpEQImpl_T_T_424_d4273(inline_cache_state::GENERIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::GENERIC == nexus.ic_state()");
         // After a collection, state should remain GENERIC.
-        v8_TestWithIsolate::InvokeMajorGC(this as *mut v8_TestWithIsolate, std::ptr::null_mut::<Isolate>());
-        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::GENERIC, FeedbackNexus::ic_state(nexus));
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            std::ptr::null_mut::<Isolate>(),
+        );
+        let _cmp = base_CmpEQImpl_T_T_424_d4273(inline_cache_state::GENERIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::GENERIC == nexus.ic_state()");
     }
 }
@@ -587,7 +630,7 @@ pub unsafe fn start_FeedbackVectorTest_VectorCallICStates_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_712a);
-        string::ctor_0(t_1.p(), c"FeedbackVectorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FeedbackVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VectorCallICStates".as_ptr(),
@@ -600,7 +643,7 @@ pub unsafe fn start_FeedbackVectorTest_VectorCallICStates_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -609,16 +652,18 @@ pub unsafe fn start_FeedbackVectorTest_VectorCallICStates_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_FeedbackVectorTest(),
-            SuiteApiResolver_FeedbackVectorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FeedbackVectorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
                 146,
             ),
-            SuiteApiResolver_FeedbackVectorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FeedbackVectorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
                 146,
             ),
             unique_ptr_712a::release({
-                *t_4.p() = make_unique_f62a();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FeedbackVectorTest_VectorCallICStates_Test>>(
+                    TestFactoryImpl::<FeedbackVectorTest_VectorCallICStates_Test>::internal_new_438e7(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -678,56 +723,74 @@ impl FeedbackVectorTest_VectorCallICStateApply_Test {
         if !(*v8_flags.p()).use_ic.to_bool() {
             return;
         }
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_TestWithPlatform,
         )));
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         // Make sure function f has a call that uses a type feedback slot.
-        v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"var F;%EnsureFeedbackVectorForFunction(foo);function foo() { return F.apply(null, arguments); }F = Math.min;foo();".as_ptr());
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"var F;%EnsureFeedbackVectorForFunction(foo);function foo() { return F.apply(null, arguments); }F = Math.min;foo();".as_ptr());
         let foo = FeedbackVectorTest::GetFunction(this as *mut FeedbackVectorTest, c"foo".as_ptr());
         let F = FeedbackVectorTest::GetFunction(this as *mut FeedbackVectorTest, c"F".as_ptr());
-        let feedback_vector = Handle_FeedbackVector::new_Tagged_FeedbackVector(
-            JSFunction::feedback_vector(foo.op_arrow().op_arrow().op_arrow()),
+        let feedback_vector = Handle::<FeedbackVector>::internal_new_T_Isolate_ptr_8d6f3(
+            JSFunction::feedback_vector(foo.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             isolate,
         );
         let slot = FeedbackSlot::new_i32(4);
         rt::local!(nexus, FeedbackNexus);
         FeedbackNexus::ctor(
             nexus,
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             feedback_vector,
             slot,
         );
-        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
+        let _cmp = base_CmpEQImpl_T_T_424_d4273(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::MONOMORPHIC == nexus.ic_state()");
-        let _cmp = CmpEQImpl_2767(call_feedback_content::kReceiver, FeedbackNexus::GetCallFeedbackContent(nexus));
+        let _cmp = base_CmpEQImpl_T_T_424_100d3(
+            call_feedback_content::kReceiver,
+            FeedbackNexus::GetCallFeedbackContent(nexus),
+        );
         rt::check!(_cmp, V8_Fatal, c"CallFeedbackContent::kReceiver == nexus.GetCallFeedbackContent()");
         let mut heap_object = Tagged_HeapObject::new();
         rt::check!(
-            FeedbackNexus::GetFeedback(nexus).base.GetHeapObjectIfWeak(&raw mut heap_object),
+            FeedbackNexus::GetFeedback(nexus)
+                .base
+                .GetHeapObjectIfWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(&raw mut heap_object),
             V8_Fatal,
             c"nexus.GetFeedback().GetHeapObjectIfWeak(&heap_object)"
         );
-        let _cmp = CmpEQImpl_1324(F.op_deref(), heap_object);
+        let _cmp = CmpEQImpl_T_Tagged_HeapObject_ref_424::<JSFunction>(F.internal_op_deref_const_6bcd5(), heap_object);
         rt::check!(_cmp, V8_Fatal, c"*F == heap_object");
-        v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"F = Math.max;foo();".as_ptr());
-        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            c"F = Math.max;foo();".as_ptr(),
+        );
+        let _cmp = base_CmpEQImpl_T_T_424_d4273(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::MONOMORPHIC == nexus.ic_state()");
-        let _cmp = CmpEQImpl_2767(call_feedback_content::kTarget, FeedbackNexus::GetCallFeedbackContent(nexus));
+        let _cmp =
+            base_CmpEQImpl_T_T_424_100d3(call_feedback_content::kTarget, FeedbackNexus::GetCallFeedbackContent(nexus));
         rt::check!(_cmp, V8_Fatal, c"CallFeedbackContent::kTarget == nexus.GetCallFeedbackContent()");
         rt::check!(
-            FeedbackNexus::GetFeedback(nexus).base.GetHeapObjectIfWeak(&raw mut heap_object),
+            FeedbackNexus::GetFeedback(nexus)
+                .base
+                .GetHeapObjectIfWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(&raw mut heap_object),
             V8_Fatal,
             c"nexus.GetFeedback().GetHeapObjectIfWeak(&heap_object)"
         );
-        let _cmp = CmpEQImpl_1324(Isolate::function_prototype_apply(isolate).op_deref(), heap_object);
+        let _cmp = CmpEQImpl_T_Tagged_HeapObject_ref_424::<JSFunction>(
+            Isolate::function_prototype_apply(isolate).internal_op_deref_const_a21ff(),
+            heap_object,
+        );
         rt::check!(_cmp, V8_Fatal, c"*isolate->function_prototype_apply() == heap_object");
-        v8_TestWithIsolate::TryRunJS(
-            this as *mut v8_TestWithIsolate,
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             c"F.apply = (function () { return; });foo();".as_ptr(),
         );
-        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::GENERIC, FeedbackNexus::ic_state(nexus));
+        let _cmp = base_CmpEQImpl_T_T_424_d4273(inline_cache_state::GENERIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::GENERIC == nexus.ic_state()");
     }
 }
@@ -740,7 +803,7 @@ pub unsafe fn start_FeedbackVectorTest_VectorCallICStateApply_Test_test_info_() 
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fb45);
-        string::ctor_0(t_1.p(), c"FeedbackVectorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FeedbackVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VectorCallICStateApply".as_ptr(),
@@ -753,7 +816,7 @@ pub unsafe fn start_FeedbackVectorTest_VectorCallICStateApply_Test_test_info_() 
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -762,16 +825,18 @@ pub unsafe fn start_FeedbackVectorTest_VectorCallICStateApply_Test_test_info_() 
                 t_2.live()
             },
             GetTypeId_FeedbackVectorTest(),
-            SuiteApiResolver_FeedbackVectorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FeedbackVectorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
                 174,
             ),
-            SuiteApiResolver_FeedbackVectorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FeedbackVectorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
                 174,
             ),
             unique_ptr_fb45::release({
-                *t_4.p() = make_unique_5f45();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FeedbackVectorTest_VectorCallICStateApply_Test>>(
+                    TestFactoryImpl::<FeedbackVectorTest_VectorCallICStateApply_Test>::internal_new_ccd7b(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -830,43 +895,53 @@ impl FeedbackVectorTest_VectorCallFeedback_Test {
         if !(*v8_flags.p()).use_ic.to_bool() {
             return;
         }
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_TestWithPlatform,
         )));
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         // Make sure function f has a call that uses a type feedback slot.
-        v8_TestWithIsolate::TryRunJS(
-            this as *mut v8_TestWithIsolate,
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             c"function foo() { return 17; }%EnsureFeedbackVectorForFunction(f);function f(a) { a(); } f(foo);".as_ptr(),
         );
         let f = FeedbackVectorTest::GetFunction(this as *mut FeedbackVectorTest, c"f".as_ptr());
         let foo = FeedbackVectorTest::GetFunction(this as *mut FeedbackVectorTest, c"foo".as_ptr());
         // There should be one IC.
-        let feedback_vector = Handle_FeedbackVector::new_Tagged_FeedbackVector(
-            JSFunction::feedback_vector(f.op_arrow().op_arrow().op_arrow()),
+        let feedback_vector = Handle::<FeedbackVector>::internal_new_T_Isolate_ptr_8d6f3(
+            JSFunction::feedback_vector(f.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             isolate,
         );
         let slot = FeedbackSlot::new_i32(0);
         rt::local!(nexus, FeedbackNexus);
         FeedbackNexus::ctor(
             nexus,
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             feedback_vector,
             slot,
         );
-        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
+        let _cmp = base_CmpEQImpl_T_T_424_d4273(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::MONOMORPHIC == nexus.ic_state()");
         let mut heap_object = Tagged_HeapObject::new();
         rt::check!(
-            FeedbackNexus::GetFeedback(nexus).base.GetHeapObjectIfWeak(&raw mut heap_object),
+            FeedbackNexus::GetFeedback(nexus)
+                .base
+                .GetHeapObjectIfWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(&raw mut heap_object),
             V8_Fatal,
             c"nexus.GetFeedback().GetHeapObjectIfWeak(&heap_object)"
         );
-        let _cmp = CmpEQImpl_1324(foo.op_deref(), heap_object);
+        let _cmp =
+            CmpEQImpl_T_Tagged_HeapObject_ref_424::<JSFunction>(foo.internal_op_deref_const_6bcd5(), heap_object);
         rt::check!(_cmp, V8_Fatal, c"*foo == heap_object");
-        v8_TestWithIsolate::InvokeMajorGC(this as *mut v8_TestWithIsolate, std::ptr::null_mut::<Isolate>());
-        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            std::ptr::null_mut::<Isolate>(),
+        );
+        let _cmp = base_CmpEQImpl_T_T_424_d4273(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::MONOMORPHIC == nexus.ic_state()");
     }
 }
@@ -879,7 +954,7 @@ pub unsafe fn start_FeedbackVectorTest_VectorCallFeedback_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_970a_e970a);
-        string::ctor_0(t_1.p(), c"FeedbackVectorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FeedbackVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VectorCallFeedback".as_ptr(),
@@ -892,7 +967,7 @@ pub unsafe fn start_FeedbackVectorTest_VectorCallFeedback_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -901,16 +976,18 @@ pub unsafe fn start_FeedbackVectorTest_VectorCallFeedback_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_FeedbackVectorTest(),
-            SuiteApiResolver_FeedbackVectorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FeedbackVectorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
                 213,
             ),
-            SuiteApiResolver_FeedbackVectorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FeedbackVectorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
                 213,
             ),
             __Cr_unique_ptr_970a_e970a::release({
-                *t_4.p() = make_unique_a164();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FeedbackVectorTest_VectorCallFeedback_Test>>(
+                    TestFactoryImpl::<FeedbackVectorTest_VectorCallFeedback_Test>::internal_new_f32fd(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -971,39 +1048,48 @@ impl FeedbackVectorTest_VectorPolymorphicCallFeedback_Test {
         if !(*v8_flags.p()).use_ic.to_bool() {
             return;
         }
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).lazy_feedback_allocation, false);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).lazy_feedback_allocation, false);
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_TestWithPlatform,
         )));
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         // Make sure the call feedback of a() in f() becomes polymorphic.
-        v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"function foo_maker() { return () => { return 17; } }a_foo = foo_maker();function f(a) { a(); } f(foo_maker());f(foo_maker());".as_ptr());
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"function foo_maker() { return () => { return 17; } }a_foo = foo_maker();function f(a) { a(); } f(foo_maker());f(foo_maker());".as_ptr());
         let f = FeedbackVectorTest::GetFunction(this as *mut FeedbackVectorTest, c"f".as_ptr());
         let a_foo = FeedbackVectorTest::GetFunction(this as *mut FeedbackVectorTest, c"a_foo".as_ptr());
         // There should be one IC.
-        let feedback_vector = Handle_FeedbackVector::new_Tagged_FeedbackVector(
-            JSFunction::feedback_vector(f.op_arrow().op_arrow().op_arrow()),
+        let feedback_vector = Handle::<FeedbackVector>::internal_new_T_Isolate_ptr_8d6f3(
+            JSFunction::feedback_vector(f.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             isolate,
         );
         let slot = FeedbackSlot::new_i32(0);
         rt::local!(nexus, FeedbackNexus);
         FeedbackNexus::ctor(
             nexus,
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             feedback_vector,
             slot,
         );
-        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::POLYMORPHIC, FeedbackNexus::ic_state(nexus));
+        let _cmp = base_CmpEQImpl_T_T_424_d4273(inline_cache_state::POLYMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::POLYMORPHIC == nexus.ic_state()");
         let mut heap_object = Tagged_HeapObject::new();
         rt::check!(
-            FeedbackNexus::GetFeedback(nexus).base.GetHeapObjectIfWeak(&raw mut heap_object),
+            FeedbackNexus::GetFeedback(nexus)
+                .base
+                .GetHeapObjectIfWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(&raw mut heap_object),
             V8_Fatal,
             c"nexus.GetFeedback().GetHeapObjectIfWeak(&heap_object)"
         );
         rt::check!(IsFeedbackCell_Tagged_HeapObject(heap_object), V8_Fatal, c"IsFeedbackCell(heap_object)");
-        let _cmp = CmpEQImpl_c192(heap_object, JSFunction::raw_feedback_cell(a_foo.op_arrow().op_arrow().op_arrow()));
+        let _cmp = CmpEQImpl_Tagged_HeapObject_ref_T_424::<FeedbackCell>(
+            heap_object,
+            JSFunction::raw_feedback_cell(a_foo.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+        );
         rt::check!(_cmp, V8_Fatal, c"heap_object == a_foo->raw_feedback_cell()");
     }
 }
@@ -1017,7 +1103,7 @@ pub unsafe fn start_FeedbackVectorTest_VectorPolymorphicCallFeedback_Test_test_i
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7ac8);
-        string::ctor_0(t_1.p(), c"FeedbackVectorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FeedbackVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VectorPolymorphicCallFeedback".as_ptr(),
@@ -1030,7 +1116,7 @@ pub unsafe fn start_FeedbackVectorTest_VectorPolymorphicCallFeedback_Test_test_i
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1039,16 +1125,18 @@ pub unsafe fn start_FeedbackVectorTest_VectorPolymorphicCallFeedback_Test_test_i
                 t_2.live()
             },
             GetTypeId_FeedbackVectorTest(),
-            SuiteApiResolver_FeedbackVectorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FeedbackVectorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
                 242,
             ),
-            SuiteApiResolver_FeedbackVectorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FeedbackVectorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
                 242,
             ),
             unique_ptr_7ac8::release({
-                *t_4.p() = __Cr_make_unique_89e2_712_e89e2();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FeedbackVectorTest_VectorPolymorphicCallFeedback_Test>>(
+                    TestFactoryImpl::<FeedbackVectorTest_VectorPolymorphicCallFeedback_Test>::internal_new_f5dcc(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1108,42 +1196,54 @@ impl FeedbackVectorTest_VectorCallFeedbackForArray_Test {
         if !(*v8_flags.p()).use_ic.to_bool() {
             return;
         }
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_TestWithPlatform,
         )));
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         // Make sure function f has a call that uses a type feedback slot.
-        v8_TestWithIsolate::TryRunJS(
-            this as *mut v8_TestWithIsolate,
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             c"function f(a) { a(); };%EnsureFeedbackVectorForFunction(f);f(Array);".as_ptr(),
         );
         let f = FeedbackVectorTest::GetFunction(this as *mut FeedbackVectorTest, c"f".as_ptr());
         // There should be one IC.
-        let feedback_vector = Handle_FeedbackVector::new_Tagged_FeedbackVector(
-            JSFunction::feedback_vector(f.op_arrow().op_arrow().op_arrow()),
+        let feedback_vector = Handle::<FeedbackVector>::internal_new_T_Isolate_ptr_8d6f3(
+            JSFunction::feedback_vector(f.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             isolate,
         );
         let slot = FeedbackSlot::new_i32(0);
         rt::local!(nexus, FeedbackNexus);
         FeedbackNexus::ctor(
             nexus,
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             feedback_vector,
             slot,
         );
-        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
+        let _cmp = base_CmpEQImpl_T_T_424_d4273(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::MONOMORPHIC == nexus.ic_state()");
         let mut heap_object = Tagged_HeapObject::new();
         rt::check!(
-            FeedbackNexus::GetFeedback(nexus).base.GetHeapObjectIfWeak(&raw mut heap_object),
+            FeedbackNexus::GetFeedback(nexus)
+                .base
+                .GetHeapObjectIfWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(&raw mut heap_object),
             V8_Fatal,
             c"nexus.GetFeedback().GetHeapObjectIfWeak(&heap_object)"
         );
-        let _cmp = CmpEQImpl_1324(Isolate::array_function(isolate).op_deref(), heap_object);
+        let _cmp = CmpEQImpl_T_Tagged_HeapObject_ref_424::<JSFunction>(
+            Isolate::array_function(isolate).internal_op_deref_const_a21ff(),
+            heap_object,
+        );
         rt::check!(_cmp, V8_Fatal, c"*isolate->array_function() == heap_object");
-        v8_TestWithIsolate::InvokeMajorGC(this as *mut v8_TestWithIsolate, std::ptr::null_mut::<Isolate>());
-        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            std::ptr::null_mut::<Isolate>(),
+        );
+        let _cmp = base_CmpEQImpl_T_T_424_d4273(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::MONOMORPHIC == nexus.ic_state()");
     }
 }
@@ -1156,7 +1256,7 @@ pub unsafe fn start_FeedbackVectorTest_VectorCallFeedbackForArray_Test_test_info
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1a82_31a82);
-        string::ctor_0(t_1.p(), c"FeedbackVectorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FeedbackVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VectorCallFeedbackForArray".as_ptr(),
@@ -1169,7 +1269,7 @@ pub unsafe fn start_FeedbackVectorTest_VectorCallFeedbackForArray_Test_test_info
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1178,16 +1278,18 @@ pub unsafe fn start_FeedbackVectorTest_VectorCallFeedbackForArray_Test_test_info
                 t_2.live()
             },
             GetTypeId_FeedbackVectorTest(),
-            SuiteApiResolver_FeedbackVectorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FeedbackVectorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
                 272,
             ),
-            SuiteApiResolver_FeedbackVectorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FeedbackVectorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
                 272,
             ),
             __Cr_unique_ptr_1a82_31a82::release({
-                *t_4.p() = make_unique_18da();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FeedbackVectorTest_VectorCallFeedbackForArray_Test>>(
+                    TestFactoryImpl::<FeedbackVectorTest_VectorCallFeedbackForArray_Test>::internal_new_f1fe9(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1246,42 +1348,52 @@ impl FeedbackVectorTest_VectorCallCounts_Test {
         if !(*v8_flags.p()).use_ic.to_bool() {
             return;
         }
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_TestWithPlatform,
         )));
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         // Make sure function f has a call that uses a type feedback slot.
-        v8_TestWithIsolate::TryRunJS(
-            this as *mut v8_TestWithIsolate,
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             c"function foo() { return 17; }%EnsureFeedbackVectorForFunction(f);function f(a) { a(); } f(foo);".as_ptr(),
         );
         let f = FeedbackVectorTest::GetFunction(this as *mut FeedbackVectorTest, c"f".as_ptr());
         // There should be one IC.
-        let feedback_vector = Handle_FeedbackVector::new_Tagged_FeedbackVector(
-            JSFunction::feedback_vector(f.op_arrow().op_arrow().op_arrow()),
+        let feedback_vector = Handle::<FeedbackVector>::internal_new_T_Isolate_ptr_8d6f3(
+            JSFunction::feedback_vector(f.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             isolate,
         );
         let slot = FeedbackSlot::new_i32(0);
         rt::local!(nexus, FeedbackNexus);
         FeedbackNexus::ctor(
             nexus,
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             feedback_vector,
             slot,
         );
-        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
+        let _cmp = base_CmpEQImpl_T_T_424_d4273(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::MONOMORPHIC == nexus.ic_state()");
-        v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"f(foo); f(foo);".as_ptr());
-        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            c"f(foo); f(foo);".as_ptr(),
+        );
+        let _cmp = base_CmpEQImpl_T_T_424_d4273(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::MONOMORPHIC == nexus.ic_state()");
-        let _cmp = CmpEQImpl_i32_i32(3, FeedbackNexus::GetCallCount(nexus));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(3, FeedbackNexus::GetCallCount(nexus));
         rt::check!(_cmp, V8_Fatal, c"3 == nexus.GetCallCount()");
         // Send the IC megamorphic, but we should still have incrementing counts.
-        v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"f(function() { return 12; });".as_ptr());
-        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::GENERIC, FeedbackNexus::ic_state(nexus));
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            c"f(function() { return 12; });".as_ptr(),
+        );
+        let _cmp = base_CmpEQImpl_T_T_424_d4273(inline_cache_state::GENERIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::GENERIC == nexus.ic_state()");
-        let _cmp = CmpEQImpl_i32_i32(4, FeedbackNexus::GetCallCount(nexus));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(4, FeedbackNexus::GetCallCount(nexus));
         rt::check!(_cmp, V8_Fatal, c"4 == nexus.GetCallCount()");
     }
 }
@@ -1289,47 +1401,50 @@ impl FeedbackVectorTest_VectorCallCounts_Test {
 pub static FeedbackVectorTest_VectorCallCounts_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_FeedbackVectorTest_VectorCallCounts_Test_test_info_() {
-    *FeedbackVectorTest_VectorCallCounts_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_9397);
-        string::ctor_0(t_1.p(), c"FeedbackVectorTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"VectorCallCounts".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *FeedbackVectorTest_VectorCallCounts_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_9397);
+            string::ctor_0(t_1.p(), c"FeedbackVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"VectorCallCounts".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        300,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_FeedbackVectorTest(),
+                SuiteApiResolver::<FeedbackVectorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
                     300,
-                );
-                t_2.live()
-            },
-            GetTypeId_FeedbackVectorTest(),
-            SuiteApiResolver_FeedbackVectorTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
-                300,
-            ),
-            SuiteApiResolver_FeedbackVectorTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
-                300,
-            ),
-            unique_ptr_9397::release({
-                *t_4.p() = make_unique_89e0();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<FeedbackVectorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
+                    300,
+                ),
+                unique_ptr_9397::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<FeedbackVectorTest_VectorCallCounts_Test>>(
+                        TestFactoryImpl::<FeedbackVectorTest_VectorCallCounts_Test>::internal_new_021c3(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl FeedbackVectorTest_VectorCallCounts_Test {
@@ -1384,46 +1499,58 @@ impl FeedbackVectorTest_VectorConstructCounts_Test {
         if !(*v8_flags.p()).use_ic.to_bool() {
             return;
         }
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_TestWithPlatform,
         )));
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         // Make sure function f has a call that uses a type feedback slot.
-        v8_TestWithIsolate::TryRunJS(
-            this as *mut v8_TestWithIsolate,
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             c"function Foo() {}%EnsureFeedbackVectorForFunction(f);function f(a) { new a(); } f(Foo);".as_ptr(),
         );
         let f = FeedbackVectorTest::GetFunction(this as *mut FeedbackVectorTest, c"f".as_ptr());
-        let feedback_vector = Handle_FeedbackVector::new_Tagged_FeedbackVector(
-            JSFunction::feedback_vector(f.op_arrow().op_arrow().op_arrow()),
+        let feedback_vector = Handle::<FeedbackVector>::internal_new_T_Isolate_ptr_8d6f3(
+            JSFunction::feedback_vector(f.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             isolate,
         );
         let slot = FeedbackSlot::new_i32(0);
         rt::local!(nexus, FeedbackNexus);
         FeedbackNexus::ctor(
             nexus,
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             feedback_vector,
             slot,
         );
-        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
+        let _cmp = base_CmpEQImpl_T_T_424_d4273(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::MONOMORPHIC == nexus.ic_state()");
         rt::check!(
-            FeedbackVector::Get(feedback_vector.op_arrow().op_arrow(), slot).base.IsWeak(),
+            FeedbackVector::Get(feedback_vector.internal_op_arrow_const_e867b().op_arrow(), slot)
+                .base
+                .IsWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(),
             V8_Fatal,
             c"feedback_vector->Get(slot).IsWeak()"
         );
-        v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"f(Foo); f(Foo);".as_ptr());
-        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            c"f(Foo); f(Foo);".as_ptr(),
+        );
+        let _cmp = base_CmpEQImpl_T_T_424_d4273(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::MONOMORPHIC == nexus.ic_state()");
-        let _cmp = CmpEQImpl_i32_i32(3, FeedbackNexus::GetCallCount(nexus));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(3, FeedbackNexus::GetCallCount(nexus));
         rt::check!(_cmp, V8_Fatal, c"3 == nexus.GetCallCount()");
         // Send the IC megamorphic, but we should still have incrementing counts.
-        v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"f(function() {});".as_ptr());
-        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::GENERIC, FeedbackNexus::ic_state(nexus));
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            c"f(function() {});".as_ptr(),
+        );
+        let _cmp = base_CmpEQImpl_T_T_424_d4273(inline_cache_state::GENERIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::GENERIC == nexus.ic_state()");
-        let _cmp = CmpEQImpl_i32_i32(4, FeedbackNexus::GetCallCount(nexus));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(4, FeedbackNexus::GetCallCount(nexus));
         rt::check!(_cmp, V8_Fatal, c"4 == nexus.GetCallCount()");
     }
 }
@@ -1436,7 +1563,7 @@ pub unsafe fn start_FeedbackVectorTest_VectorConstructCounts_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d319);
-        string::ctor_0(t_1.p(), c"FeedbackVectorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FeedbackVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VectorConstructCounts".as_ptr(),
@@ -1449,7 +1576,7 @@ pub unsafe fn start_FeedbackVectorTest_VectorConstructCounts_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1458,16 +1585,18 @@ pub unsafe fn start_FeedbackVectorTest_VectorConstructCounts_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_FeedbackVectorTest(),
-            SuiteApiResolver_FeedbackVectorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FeedbackVectorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
                 330,
             ),
-            SuiteApiResolver_FeedbackVectorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FeedbackVectorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
                 330,
             ),
             unique_ptr_d319::release({
-                *t_4.p() = make_unique_a515();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FeedbackVectorTest_VectorConstructCounts_Test>>(
+                    TestFactoryImpl::<FeedbackVectorTest_VectorConstructCounts_Test>::internal_new_47eac(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1526,57 +1655,58 @@ impl FeedbackVectorTest_VectorSpeculationMode_Test {
         if !(*v8_flags.p()).use_ic.to_bool() {
             return;
         }
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_TestWithPlatform,
         )));
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         // Make sure function f has a call that uses a type feedback slot.
-        v8_TestWithIsolate::TryRunJS(
-            this as *mut v8_TestWithIsolate,
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             c"function Foo() {}%EnsureFeedbackVectorForFunction(f);function f(a) { new a(); } f(Foo);".as_ptr(),
         );
         let f = FeedbackVectorTest::GetFunction(this as *mut FeedbackVectorTest, c"f".as_ptr());
-        let feedback_vector = Handle_FeedbackVector::new_Tagged_FeedbackVector(
-            JSFunction::feedback_vector(f.op_arrow().op_arrow().op_arrow()),
+        let feedback_vector = Handle::<FeedbackVector>::internal_new_T_Isolate_ptr_8d6f3(
+            JSFunction::feedback_vector(f.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             isolate,
         );
         let slot = FeedbackSlot::new_i32(0);
         rt::local!(nexus, FeedbackNexus);
         FeedbackNexus::ctor(
             nexus,
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             feedback_vector,
             slot,
         );
-        let _cmp = CmpEQImpl_SpeculationMode_SpeculationMode(
-            speculation_mode::kAllowSpeculation,
-            FeedbackNexus::GetSpeculationMode(nexus),
-        );
+        let _cmp =
+            base_CmpEQImpl_T_T_424_100d3(speculation_mode::kAllowSpeculation, FeedbackNexus::GetSpeculationMode(nexus));
         rt::check!(_cmp, V8_Fatal, c"SpeculationMode::kAllowSpeculation == nexus.GetSpeculationMode()");
-        v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"f(Foo); f(Foo);".as_ptr());
-        let _cmp = CmpEQImpl_i32_i32(3, FeedbackNexus::GetCallCount(nexus));
-        rt::check!(_cmp, V8_Fatal, c"3 == nexus.GetCallCount()");
-        let _cmp = CmpEQImpl_SpeculationMode_SpeculationMode(
-            speculation_mode::kAllowSpeculation,
-            FeedbackNexus::GetSpeculationMode(nexus),
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            c"f(Foo); f(Foo);".as_ptr(),
         );
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(3, FeedbackNexus::GetCallCount(nexus));
+        rt::check!(_cmp, V8_Fatal, c"3 == nexus.GetCallCount()");
+        let _cmp =
+            base_CmpEQImpl_T_T_424_100d3(speculation_mode::kAllowSpeculation, FeedbackNexus::GetSpeculationMode(nexus));
         rt::check!(_cmp, V8_Fatal, c"SpeculationMode::kAllowSpeculation == nexus.GetSpeculationMode()");
         FeedbackNexus::SetSpeculationMode(nexus, speculation_mode::kDisallowSpeculation);
-        let _cmp = CmpEQImpl_SpeculationMode_SpeculationMode(
+        let _cmp = base_CmpEQImpl_T_T_424_100d3(
             speculation_mode::kDisallowSpeculation,
             FeedbackNexus::GetSpeculationMode(nexus),
         );
         rt::check!(_cmp, V8_Fatal, c"SpeculationMode::kDisallowSpeculation == nexus.GetSpeculationMode()");
-        let _cmp = CmpEQImpl_i32_i32(3, FeedbackNexus::GetCallCount(nexus));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(3, FeedbackNexus::GetCallCount(nexus));
         rt::check!(_cmp, V8_Fatal, c"3 == nexus.GetCallCount()");
         FeedbackNexus::SetSpeculationMode(nexus, speculation_mode::kAllowSpeculation);
-        let _cmp = CmpEQImpl_SpeculationMode_SpeculationMode(
-            speculation_mode::kAllowSpeculation,
-            FeedbackNexus::GetSpeculationMode(nexus),
-        );
+        let _cmp =
+            base_CmpEQImpl_T_T_424_100d3(speculation_mode::kAllowSpeculation, FeedbackNexus::GetSpeculationMode(nexus));
         rt::check!(_cmp, V8_Fatal, c"SpeculationMode::kAllowSpeculation == nexus.GetSpeculationMode()");
-        let _cmp = CmpEQImpl_i32_i32(3, FeedbackNexus::GetCallCount(nexus));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(3, FeedbackNexus::GetCallCount(nexus));
         rt::check!(_cmp, V8_Fatal, c"3 == nexus.GetCallCount()");
     }
 }
@@ -1589,7 +1719,7 @@ pub unsafe fn start_FeedbackVectorTest_VectorSpeculationMode_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a084);
-        string::ctor_0(t_1.p(), c"FeedbackVectorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FeedbackVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VectorSpeculationMode".as_ptr(),
@@ -1602,7 +1732,7 @@ pub unsafe fn start_FeedbackVectorTest_VectorSpeculationMode_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1611,16 +1741,18 @@ pub unsafe fn start_FeedbackVectorTest_VectorSpeculationMode_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_FeedbackVectorTest(),
-            SuiteApiResolver_FeedbackVectorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FeedbackVectorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
                 362,
             ),
-            SuiteApiResolver_FeedbackVectorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FeedbackVectorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
                 362,
             ),
             unique_ptr_a084::release({
-                *t_4.p() = __Cr_make_unique_a49c_712_6a49c();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FeedbackVectorTest_VectorSpeculationMode_Test>>(
+                    TestFactoryImpl::<FeedbackVectorTest_VectorSpeculationMode_Test>::internal_new_d1c52(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1688,56 +1820,68 @@ impl FeedbackVectorTest_VectorCallSpeculationModeAndFeedbackContent_Test {
         if (*v8_flags.p()).jitless.to_bool() {
             return;
         }
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_TestWithPlatform,
         )));
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
-        v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"function min() { return Math.min.apply(null, arguments); }function f(x) { return min(x, 0); }%PrepareFunctionForOptimization(min);%PrepareFunctionForOptimization(f);f(1);".as_ptr());
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"function min() { return Math.min.apply(null, arguments); }function f(x) { return min(x, 0); }%PrepareFunctionForOptimization(min);%PrepareFunctionForOptimization(f);f(1);".as_ptr());
         let min = FeedbackVectorTest::GetFunction(this as *mut FeedbackVectorTest, c"min".as_ptr());
-        let feedback_vector = Handle_FeedbackVector::new_Tagged_FeedbackVector(
-            JSFunction::feedback_vector(min.op_arrow().op_arrow().op_arrow()),
+        let feedback_vector = Handle::<FeedbackVector>::internal_new_T_Isolate_ptr_8d6f3(
+            JSFunction::feedback_vector(min.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             isolate,
         );
         let slot = FeedbackSlot::new_i32(6);
         rt::local!(nexus, FeedbackNexus);
         FeedbackNexus::ctor(
             nexus,
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             feedback_vector,
             slot,
         );
-        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
+        let _cmp = base_CmpEQImpl_T_T_424_d4273(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::MONOMORPHIC == nexus.ic_state()");
-        let _cmp = CmpEQImpl_SpeculationMode_SpeculationMode(
-            speculation_mode::kAllowSpeculation,
-            FeedbackNexus::GetSpeculationMode(nexus),
-        );
+        let _cmp =
+            base_CmpEQImpl_T_T_424_100d3(speculation_mode::kAllowSpeculation, FeedbackNexus::GetSpeculationMode(nexus));
         rt::check!(_cmp, V8_Fatal, c"SpeculationMode::kAllowSpeculation == nexus.GetSpeculationMode()");
-        let _cmp = CmpEQImpl_2767(call_feedback_content::kReceiver, FeedbackNexus::GetCallFeedbackContent(nexus));
+        let _cmp = base_CmpEQImpl_T_T_424_100d3(
+            call_feedback_content::kReceiver,
+            FeedbackNexus::GetCallFeedbackContent(nexus),
+        );
         rt::check!(_cmp, V8_Fatal, c"CallFeedbackContent::kReceiver == nexus.GetCallFeedbackContent()");
-        v8_TestWithIsolate::TryRunJS(
-            this as *mut v8_TestWithIsolate,
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             c"%OptimizeFunctionOnNextCall(f); f(1);".as_ptr(),
         );
-        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
+        let _cmp = base_CmpEQImpl_T_T_424_d4273(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::MONOMORPHIC == nexus.ic_state()");
-        let _cmp = CmpEQImpl_SpeculationMode_SpeculationMode(
-            speculation_mode::kAllowSpeculation,
-            FeedbackNexus::GetSpeculationMode(nexus),
-        );
+        let _cmp =
+            base_CmpEQImpl_T_T_424_100d3(speculation_mode::kAllowSpeculation, FeedbackNexus::GetSpeculationMode(nexus));
         rt::check!(_cmp, V8_Fatal, c"SpeculationMode::kAllowSpeculation == nexus.GetSpeculationMode()");
-        let _cmp = CmpEQImpl_2767(call_feedback_content::kReceiver, FeedbackNexus::GetCallFeedbackContent(nexus));
+        let _cmp = base_CmpEQImpl_T_T_424_100d3(
+            call_feedback_content::kReceiver,
+            FeedbackNexus::GetCallFeedbackContent(nexus),
+        );
         rt::check!(_cmp, V8_Fatal, c"CallFeedbackContent::kReceiver == nexus.GetCallFeedbackContent()");
-        v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"f({});".as_ptr());
-        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            c"f({});".as_ptr(),
+        );
+        let _cmp = base_CmpEQImpl_T_T_424_d4273(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::MONOMORPHIC == nexus.ic_state()");
-        let _cmp = CmpEQImpl_SpeculationMode_SpeculationMode(
+        let _cmp = base_CmpEQImpl_T_T_424_100d3(
             speculation_mode::kDisallowSpeculation,
             FeedbackNexus::GetSpeculationMode(nexus),
         );
         rt::check!(_cmp, V8_Fatal, c"SpeculationMode::kDisallowSpeculation == nexus.GetSpeculationMode()");
-        let _cmp = CmpEQImpl_2767(call_feedback_content::kReceiver, FeedbackNexus::GetCallFeedbackContent(nexus));
+        let _cmp = base_CmpEQImpl_T_T_424_100d3(
+            call_feedback_content::kReceiver,
+            FeedbackNexus::GetCallFeedbackContent(nexus),
+        );
         rt::check!(_cmp, V8_Fatal, c"CallFeedbackContent::kReceiver == nexus.GetCallFeedbackContent()");
     }
 }
@@ -1751,7 +1895,7 @@ pub unsafe fn start_FeedbackVectorTest_VectorCallSpeculationModeAndFeedbackConte
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_71d2_571d2);
-        string::ctor_0(t_1.p(), c"FeedbackVectorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FeedbackVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VectorCallSpeculationModeAndFeedbackContent".as_ptr(),
@@ -1764,7 +1908,7 @@ pub unsafe fn start_FeedbackVectorTest_VectorCallSpeculationModeAndFeedbackConte
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1773,16 +1917,20 @@ pub unsafe fn start_FeedbackVectorTest_VectorCallSpeculationModeAndFeedbackConte
                 t_2.live()
             },
             GetTypeId_FeedbackVectorTest(),
-            SuiteApiResolver_FeedbackVectorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FeedbackVectorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
                 395,
             ),
-            SuiteApiResolver_FeedbackVectorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FeedbackVectorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
                 395,
             ),
             __Cr_unique_ptr_71d2_571d2::release({
-                *t_4.p() = make_unique_3729();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<FeedbackVectorTest_VectorCallSpeculationModeAndFeedbackContent_Test>,
+                >(TestFactoryImpl::<
+                    FeedbackVectorTest_VectorCallSpeculationModeAndFeedbackContent_Test,
+                >::internal_new_b4ff8());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1841,79 +1989,106 @@ impl FeedbackVectorTest_VectorLoadICStates_Test {
         if !(*v8_flags.p()).use_ic.to_bool() {
             return;
         }
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_TestWithPlatform,
         )));
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         // Make sure function f has a call that uses a type feedback slot.
-        v8_TestWithIsolate::TryRunJS(
-            this as *mut v8_TestWithIsolate,
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             c"var o = { foo: 3 };%EnsureFeedbackVectorForFunction(f);function f(a) { return a.foo; } f(o);".as_ptr(),
         );
         let f = FeedbackVectorTest::GetFunction(this as *mut FeedbackVectorTest, c"f".as_ptr());
         // There should be one IC.
-        let feedback_vector = Handle_FeedbackVector::new_Tagged_FeedbackVector(
-            JSFunction::feedback_vector(f.op_arrow().op_arrow().op_arrow()),
+        let feedback_vector = Handle::<FeedbackVector>::internal_new_T_Isolate_ptr_8d6f3(
+            JSFunction::feedback_vector(f.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             isolate,
         );
         let slot = FeedbackSlot::new_i32(0);
         rt::local!(nexus, FeedbackNexus);
         FeedbackNexus::ctor(
             nexus,
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             feedback_vector,
             slot,
         );
-        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
+        let _cmp = base_CmpEQImpl_T_T_424_d4273(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::MONOMORPHIC == nexus.ic_state()");
         // Verify that the monomorphic map is the one we expect.
         let mut v8_o = Object::Get_Local_Context_Local_Value(
-            Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&TestWithContext::v8_context(
-                this as *const TestWithContext,
+            Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<
+                WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            >::v8_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(
+                this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
             )))),
-            TestWithContext::v8_context(this as *const TestWithContext),
-            Local_Value::new_String_(v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, c"o".as_ptr())),
+            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            Local::<Value>::new_T_373::<String_>(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
+                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    c"o".as_ptr(),
+                ),
+            ),
         );
-        let o = Cast_JSObject_Object_DirectHandle(
+        let o = internal_Cast_T_SourceLocation_520_cef79::<crate::src::objects::objects::Object, JSObject>(
             Utils::OpenDirectHandle_Data_ptr(
-                Local_Value::op_deref(&MaybeLocal_Value::ToLocalChecked(&raw mut v8_o)) as *const Data,
+                Local::<Value>::op_deref(&MaybeLocal::<Value>::ToLocalChecked(&raw mut v8_o)) as *const Data,
                 false,
             ),
             SourceLocation::CurrentIfDebug(),
         );
-        let _cmp = CmpEQImpl_Tagged_Map_ref_Tagged_Map_ref(
-            HeapObject::map(&raw const (*o.op_arrow().op_arrow().op_arrow()).base.base),
+        let _cmp = base_CmpEQImpl_T_T_424_f628d::<Map, Map>(
+            HeapObject::map(o.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject),
             FeedbackNexus::GetFirstMap(nexus),
         );
         rt::check!(_cmp, V8_Fatal, c"o->map() == nexus.GetFirstMap()");
         // Now go polymorphic.
-        v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"f({ blarg: 3, foo: 2 })".as_ptr());
-        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::POLYMORPHIC, FeedbackNexus::ic_state(nexus));
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            c"f({ blarg: 3, foo: 2 })".as_ptr(),
+        );
+        let _cmp = base_CmpEQImpl_T_T_424_d4273(inline_cache_state::POLYMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::POLYMORPHIC == nexus.ic_state()");
-        v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"delete o.foo;f(o)".as_ptr());
-        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::POLYMORPHIC, FeedbackNexus::ic_state(nexus));
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            c"delete o.foo;f(o)".as_ptr(),
+        );
+        let _cmp = base_CmpEQImpl_T_T_424_d4273(inline_cache_state::POLYMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::POLYMORPHIC == nexus.ic_state()");
-        v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"f({ blarg: 3, torino: 10, foo: 2 })".as_ptr());
-        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::POLYMORPHIC, FeedbackNexus::ic_state(nexus));
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            c"f({ blarg: 3, torino: 10, foo: 2 })".as_ptr(),
+        );
+        let _cmp = base_CmpEQImpl_T_T_424_d4273(inline_cache_state::POLYMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::POLYMORPHIC == nexus.ic_state()");
         rt::local!(maps, MapHandles);
-        MapHandles::ctor_Isolate(maps, isolate);
+        MapHandles::ctor::<Isolate, { base_kInlineSize_b0ac7 }>(maps, isolate);
         let _maps = rt::guard(maps);
         FeedbackNexus::ExtractMaps(nexus, maps);
         let _cmp = CmpEQImpl_i32_usize(4, MapHandles::size(maps));
         rt::check!(_cmp, V8_Fatal, c"4 == maps.size()");
         // Finally driven megamorphic.
-        v8_TestWithIsolate::TryRunJS(
-            this as *mut v8_TestWithIsolate,
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             c"f({ blarg: 3, gran: 3, torino: 10, foo: 2 })".as_ptr(),
         );
-        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::MEGAMORPHIC, FeedbackNexus::ic_state(nexus));
+        let _cmp = base_CmpEQImpl_T_T_424_d4273(inline_cache_state::MEGAMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::MEGAMORPHIC == nexus.ic_state()");
         rt::check!(FeedbackNexus::GetFirstMap(nexus).base.is_null(), V8_Fatal, c"nexus.GetFirstMap().is_null()");
         // After a collection, state should not be reset to PREMONOMORPHIC.
-        v8_TestWithIsolate::InvokeMajorGC(this as *mut v8_TestWithIsolate, std::ptr::null_mut::<Isolate>());
-        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::MEGAMORPHIC, FeedbackNexus::ic_state(nexus));
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            std::ptr::null_mut::<Isolate>(),
+        );
+        let _cmp = base_CmpEQImpl_T_T_424_d4273(inline_cache_state::MEGAMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::MEGAMORPHIC == nexus.ic_state()");
     }
 }
@@ -1926,7 +2101,7 @@ pub unsafe fn start_FeedbackVectorTest_VectorLoadICStates_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5c32);
-        string::ctor_0(t_1.p(), c"FeedbackVectorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FeedbackVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VectorLoadICStates".as_ptr(),
@@ -1939,7 +2114,7 @@ pub unsafe fn start_FeedbackVectorTest_VectorLoadICStates_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1948,16 +2123,18 @@ pub unsafe fn start_FeedbackVectorTest_VectorLoadICStates_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_FeedbackVectorTest(),
-            SuiteApiResolver_FeedbackVectorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FeedbackVectorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
                 429,
             ),
-            SuiteApiResolver_FeedbackVectorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FeedbackVectorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
                 429,
             ),
             unique_ptr_5c32::release({
-                *t_4.p() = make_unique_e444();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FeedbackVectorTest_VectorLoadICStates_Test>>(
+                    TestFactoryImpl::<FeedbackVectorTest_VectorLoadICStates_Test>::internal_new_59fc2(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2018,30 +2195,32 @@ impl FeedbackVectorTest_VectorLoadGlobalICSlotSharing_Test {
         if !(*v8_flags.p()).use_ic.to_bool() {
             return;
         }
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_TestWithPlatform,
         )));
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         // Function f has 5 LoadGlobalICs: 3 for {o} references outside of "typeof"
         // operator and 2 for {o} references inside "typeof" operator.
-        v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"o = 10;function f() {  var x = o || 10;  var y = typeof o;  return o , typeof o, x , y, o;}%EnsureFeedbackVectorForFunction(f);f();".as_ptr());
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"o = 10;function f() {  var x = o || 10;  var y = typeof o;  return o , typeof o, x , y, o;}%EnsureFeedbackVectorForFunction(f);f();".as_ptr());
         let f = FeedbackVectorTest::GetFunction(this as *mut FeedbackVectorTest, c"f".as_ptr());
         // There should be two IC slots for {o} references outside and inside
         // typeof operator respectively.
-        let feedback_vector = Handle_FeedbackVector::new_Tagged_FeedbackVector(
-            JSFunction::feedback_vector(f.op_arrow().op_arrow().op_arrow()),
+        let feedback_vector = Handle::<FeedbackVector>::internal_new_T_Isolate_ptr_8d6f3(
+            JSFunction::feedback_vector(f.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             isolate,
         );
         rt::local!(helper, FeedbackVectorHelper);
         FeedbackVectorHelper::ctor(helper, feedback_vector);
         let _helper = rt::guard(helper);
-        let _cmp = CmpEQImpl_i32_i32(4, FeedbackVectorHelper::slot_count(helper));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(4, FeedbackVectorHelper::slot_count(helper));
         rt::check!(_cmp, V8_Fatal, c"4 == helper.slot_count()");
-        let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
+        let _cmp = base_CmpEQImpl_T_T_424_16181(
             feedback_slot_kind::kLoadGlobalNotInsideTypeof,
             FeedbackVector::GetKind(
-                FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                FeedbackVectorHelper::vector(helper).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 FeedbackVectorHelper::slot(helper, 0),
             ),
         );
@@ -2050,10 +2229,10 @@ impl FeedbackVectorTest_VectorLoadGlobalICSlotSharing_Test {
             V8_Fatal,
             c"FeedbackSlotKind::kLoadGlobalNotInsideTypeof == helper.vector()->GetKind(helper.slot(0))"
         );
-        let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
+        let _cmp = base_CmpEQImpl_T_T_424_16181(
             feedback_slot_kind::kLoadGlobalInsideTypeof,
             FeedbackVector::GetKind(
-                FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                FeedbackVectorHelper::vector(helper).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 FeedbackVectorHelper::slot(helper, 1),
             ),
         );
@@ -2062,18 +2241,18 @@ impl FeedbackVectorTest_VectorLoadGlobalICSlotSharing_Test {
             V8_Fatal,
             c"FeedbackSlotKind::kLoadGlobalInsideTypeof == helper.vector()->GetKind(helper.slot(1))"
         );
-        let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
+        let _cmp = base_CmpEQImpl_T_T_424_16181(
             feedback_slot_kind::kTypeOf,
             FeedbackVector::GetKind(
-                FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                FeedbackVectorHelper::vector(helper).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 FeedbackVectorHelper::slot(helper, 2),
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"FeedbackSlotKind::kTypeOf == helper.vector()->GetKind(helper.slot(2))");
-        let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
+        let _cmp = base_CmpEQImpl_T_T_424_16181(
             feedback_slot_kind::kTypeOf,
             FeedbackVector::GetKind(
-                FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                FeedbackVectorHelper::vector(helper).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 FeedbackVectorHelper::slot(helper, 3),
             ),
         );
@@ -2086,11 +2265,13 @@ impl FeedbackVectorTest_VectorLoadGlobalICSlotSharing_Test {
             rt::local!(t_1, FeedbackNexus);
             FeedbackNexus::ctor(
                 t_1,
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
                 feedback_vector,
                 slot1,
             );
-            CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(t_1))
+            base_CmpEQImpl_T_T_424_d4273(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(t_1))
         };
         rt::check!(
             _cmp,
@@ -2101,11 +2282,13 @@ impl FeedbackVectorTest_VectorLoadGlobalICSlotSharing_Test {
             rt::local!(t_2, FeedbackNexus);
             FeedbackNexus::ctor(
                 t_2,
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
                 feedback_vector,
                 slot2,
             );
-            CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(t_2))
+            base_CmpEQImpl_T_T_424_d4273(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(t_2))
         };
         rt::check!(
             _cmp,
@@ -2116,11 +2299,13 @@ impl FeedbackVectorTest_VectorLoadGlobalICSlotSharing_Test {
             rt::local!(t_3, FeedbackNexus);
             FeedbackNexus::ctor(
                 t_3,
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
                 feedback_vector,
                 slot3,
             );
-            CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(t_3))
+            base_CmpEQImpl_T_T_424_d4273(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(t_3))
         };
         rt::check!(
             _cmp,
@@ -2131,11 +2316,13 @@ impl FeedbackVectorTest_VectorLoadGlobalICSlotSharing_Test {
             rt::local!(t_4, FeedbackNexus);
             FeedbackNexus::ctor(
                 t_4,
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
                 feedback_vector,
                 slot4,
             );
-            CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(t_4))
+            base_CmpEQImpl_T_T_424_d4273(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(t_4))
         };
         rt::check!(
             _cmp,
@@ -2153,8 +2340,8 @@ pub unsafe fn start_FeedbackVectorTest_VectorLoadGlobalICSlotSharing_Test_test_i
         rt::temp!(t_1, string);
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_a1da);
-        string::ctor_0(t_1.p(), c"FeedbackVectorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        rt::temp!(t_4, __Cr_unique_ptr_a1da_6a1da);
+        string::ctor_0(t_1.p(), c"FeedbackVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VectorLoadGlobalICSlotSharing".as_ptr(),
@@ -2167,7 +2354,7 @@ pub unsafe fn start_FeedbackVectorTest_VectorLoadGlobalICSlotSharing_Test_test_i
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2176,16 +2363,18 @@ pub unsafe fn start_FeedbackVectorTest_VectorLoadGlobalICSlotSharing_Test_test_i
                 t_2.live()
             },
             GetTypeId_FeedbackVectorTest(),
-            SuiteApiResolver_FeedbackVectorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FeedbackVectorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
                 481,
             ),
-            SuiteApiResolver_FeedbackVectorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FeedbackVectorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
                 481,
             ),
-            unique_ptr_a1da::release({
-                *t_4.p() = make_unique_5dc0();
+            __Cr_unique_ptr_a1da_6a1da::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FeedbackVectorTest_VectorLoadGlobalICSlotSharing_Test>>(
+                    TestFactoryImpl::<FeedbackVectorTest_VectorLoadGlobalICSlotSharing_Test>::internal_new_7ffc5(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2244,88 +2433,108 @@ impl FeedbackVectorTest_VectorLoadICOnSmi_Test {
         if !(*v8_flags.p()).use_ic.to_bool() {
             return;
         }
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_TestWithPlatform,
         )));
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         let heap = Isolate::heap(isolate);
         // Make sure function f has a call that uses a type feedback slot.
-        v8_TestWithIsolate::TryRunJS(
-            this as *mut v8_TestWithIsolate,
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             c"var o = { foo: 3 };%EnsureFeedbackVectorForFunction(f);function f(a) { return a.foo; } f(34);".as_ptr(),
         );
         let f = FeedbackVectorTest::GetFunction(this as *mut FeedbackVectorTest, c"f".as_ptr());
         // There should be one IC.
-        let feedback_vector = Handle_FeedbackVector::new_Tagged_FeedbackVector(
-            JSFunction::feedback_vector(f.op_arrow().op_arrow().op_arrow()),
+        let feedback_vector = Handle::<FeedbackVector>::internal_new_T_Isolate_ptr_8d6f3(
+            JSFunction::feedback_vector(f.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             isolate,
         );
         let slot = FeedbackSlot::new_i32(0);
         rt::local!(nexus, FeedbackNexus);
         FeedbackNexus::ctor(
             nexus,
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             feedback_vector,
             slot,
         );
-        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
+        let _cmp = base_CmpEQImpl_T_T_424_d4273(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::MONOMORPHIC == nexus.ic_state()");
         // Verify that the monomorphic map is the one we expect.
-        let number_map = Tagged_Map::new_ReadOnly_Map(ReadOnlyRoots::new(heap).heap_number_map());
+        let number_map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+            ReadOnlyRoots::new(heap).heap_number_map(),
+        );
         let a_2 = FeedbackNexus::GetFirstMap(nexus);
-        let _cmp: bool = CmpEQImpl_Tagged_Map_ref_Tagged_Map_ref(number_map, a_2);
+        let _cmp = base_CmpEQImpl_T_T_424_f628d::<Map, Map>(number_map, a_2);
         rt::check!(_cmp, V8_Fatal, c"number_map == nexus.GetFirstMap()");
         // Now go polymorphic on o.
-        v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"f(o)".as_ptr());
-        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::POLYMORPHIC, FeedbackNexus::ic_state(nexus));
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            c"f(o)".as_ptr(),
+        );
+        let _cmp = base_CmpEQImpl_T_T_424_d4273(inline_cache_state::POLYMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::POLYMORPHIC == nexus.ic_state()");
         rt::local!(maps, MapHandles);
-        MapHandles::ctor_Isolate(maps, isolate);
+        MapHandles::ctor::<Isolate, { base_kInlineSize_b0ac7 }>(maps, isolate);
         let _maps = rt::guard(maps);
         FeedbackNexus::ExtractMaps(nexus, maps);
         let _cmp = CmpEQImpl_i32_usize(2, MapHandles::size(maps));
         rt::check!(_cmp, V8_Fatal, c"2 == maps.size()");
         // One of the maps should be the o map.
         let mut v8_o = Object::Get_Local_Context_Local_Value(
-            Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&TestWithContext::v8_context(
-                this as *const TestWithContext,
+            Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<
+                WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            >::v8_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(
+                this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
             )))),
-            TestWithContext::v8_context(this as *const TestWithContext),
-            Local_Value::new_String_(v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, c"o".as_ptr())),
+            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            Local::<Value>::new_T_373::<String_>(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
+                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    c"o".as_ptr(),
+                ),
+            ),
         );
-        let o = Cast_JSObject_Object_DirectHandle(
+        let o = internal_Cast_T_SourceLocation_520_cef79::<crate::src::objects::objects::Object, JSObject>(
             Utils::OpenDirectHandle_Data_ptr(
-                Local_Value::op_deref(&MaybeLocal_Value::ToLocalChecked(&raw mut v8_o)) as *const Data,
+                Local::<Value>::op_deref(&MaybeLocal::<Value>::ToLocalChecked(&raw mut v8_o)) as *const Data,
                 false,
             ),
             SourceLocation::CurrentIfDebug(),
         );
-        let mut number_map_found: bool = false;
-        let mut o_map_found: bool = false;
+        let mut number_map_found = false;
+        let mut o_map_found = false;
         let mut begin_1 = MapHandles::begin(maps);
         let end_1 = MapHandles::end(maps);
-        while !begin_1.op_eq_de57(&raw const end_1) {
-            let current = *begin_1.op_deref();
-            if current.op_deref().base.base.op_eq_1_usize(number_map.base.base) {
+        while !begin_1.internal_op_eq_T_const_1692_47631(&raw const end_1) {
+            let current = *begin_1.internal_op_deref_const_421d1();
+            if current.internal_op_deref_const_6bcd5().base.base.op_eq::<1>(number_map.base.base) {
                 number_map_found = true;
-            } else if current
-                .op_deref()
-                .base
-                .base
-                .op_eq_1_usize(HeapObject::map(&raw const (*o.op_arrow().op_arrow().op_arrow()).base.base).base.base)
-            {
+            } else if current.internal_op_deref_const_6bcd5().base.base.op_eq::<1>(
+                HeapObject::map(o.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject).base.base,
+            ) {
                 o_map_found = true;
             }
-            WrappedIterator_c67b::op_inc(&raw mut begin_1);
+            WrappedIterator_c67b::internal_op_inc_2ec0d(&raw mut begin_1);
         }
         rt::check!(number_map_found && o_map_found, V8_Fatal, c"number_map_found && o_map_found");
         // The degree of polymorphism doesn't change.
-        v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"f(100)".as_ptr());
-        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::POLYMORPHIC, FeedbackNexus::ic_state(nexus));
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            c"f(100)".as_ptr(),
+        );
+        let _cmp = base_CmpEQImpl_T_T_424_d4273(inline_cache_state::POLYMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::POLYMORPHIC == nexus.ic_state()");
         rt::local!(maps2, MapHandles);
-        MapHandles::ctor_Isolate(maps2, isolate);
+        MapHandles::ctor::<Isolate, { base_kInlineSize_b0ac7 }>(maps2, isolate);
         let _maps2 = rt::guard(maps2);
         FeedbackNexus::ExtractMaps(nexus, maps2);
         let _cmp = CmpEQImpl_i32_usize(2, MapHandles::size(maps2));
@@ -2336,47 +2545,50 @@ impl FeedbackVectorTest_VectorLoadICOnSmi_Test {
 pub static FeedbackVectorTest_VectorLoadICOnSmi_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_FeedbackVectorTest_VectorLoadICOnSmi_Test_test_info_() {
-    *FeedbackVectorTest_VectorLoadICOnSmi_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_ec92_7ec92);
-        string::ctor_0(t_1.p(), c"FeedbackVectorTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"VectorLoadICOnSmi".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *FeedbackVectorTest_VectorLoadICOnSmi_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, __Cr_unique_ptr_ec92_7ec92);
+            string::ctor_0(t_1.p(), c"FeedbackVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"VectorLoadICOnSmi".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        524,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_FeedbackVectorTest(),
+                SuiteApiResolver::<FeedbackVectorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
                     524,
-                );
-                t_2.live()
-            },
-            GetTypeId_FeedbackVectorTest(),
-            SuiteApiResolver_FeedbackVectorTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
-                524,
-            ),
-            SuiteApiResolver_FeedbackVectorTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
-                524,
-            ),
-            __Cr_unique_ptr_ec92_7ec92::release({
-                *t_4.p() = make_unique_3639();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<FeedbackVectorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
+                    524,
+                ),
+                __Cr_unique_ptr_ec92_7ec92::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<FeedbackVectorTest_VectorLoadICOnSmi_Test>>(
+                        TestFactoryImpl::<FeedbackVectorTest_VectorLoadICOnSmi_Test>::internal_new_2dbcc(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl FeedbackVectorTest_VectorLoadICOnSmi_Test {
@@ -2433,28 +2645,30 @@ impl FeedbackVectorTest_ReferenceContextAllocatesNoSlots_Test {
         if !(*v8_flags.p()).use_ic.to_bool() {
             return;
         }
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_TestWithPlatform,
         )));
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         {
-            v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"function testvar(x) {  y = x;  y = a;  return y;}%EnsureFeedbackVectorForFunction(testvar);a = 3;testvar({});".as_ptr());
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"function testvar(x) {  y = x;  y = a;  return y;}%EnsureFeedbackVectorForFunction(testvar);a = 3;testvar({});".as_ptr());
             let f = FeedbackVectorTest::GetFunction(this as *mut FeedbackVectorTest, c"testvar".as_ptr());
             // There should be two LOAD_ICs, one for a and one for y at the end.
-            let feedback_vector = handle_FeedbackVector_Tagged_FeedbackVector(
-                JSFunction::feedback_vector(f.op_arrow().op_arrow().op_arrow()),
+            let feedback_vector = internal_handle_T_Isolate_ptr_72_3c72b::<FeedbackVector>(
+                JSFunction::feedback_vector(f.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 isolate,
             );
             rt::local!(helper, FeedbackVectorHelper);
             FeedbackVectorHelper::ctor(helper, feedback_vector);
             let _helper = rt::guard(helper);
-            let _cmp = CmpEQImpl_i32_i32(3, FeedbackVectorHelper::slot_count(helper));
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(3, FeedbackVectorHelper::slot_count(helper));
             rt::check!(_cmp, V8_Fatal, c"3 == helper.slot_count()");
-            let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
+            let _cmp = base_CmpEQImpl_T_T_424_16181(
                 feedback_slot_kind::kStoreGlobalSloppy,
                 FeedbackVector::GetKind(
-                    FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                    FeedbackVectorHelper::vector(helper).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     FeedbackVectorHelper::slot(helper, 0),
                 ),
             );
@@ -2463,10 +2677,10 @@ impl FeedbackVectorTest_ReferenceContextAllocatesNoSlots_Test {
                 V8_Fatal,
                 c"FeedbackSlotKind::kStoreGlobalSloppy == helper.vector()->GetKind(helper.slot(0))"
             );
-            let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
+            let _cmp = base_CmpEQImpl_T_T_424_16181(
                 feedback_slot_kind::kLoadGlobalNotInsideTypeof,
                 FeedbackVector::GetKind(
-                    FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                    FeedbackVectorHelper::vector(helper).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     FeedbackVectorHelper::slot(helper, 1),
                 ),
             );
@@ -2475,10 +2689,10 @@ impl FeedbackVectorTest_ReferenceContextAllocatesNoSlots_Test {
                 V8_Fatal,
                 c"FeedbackSlotKind::kLoadGlobalNotInsideTypeof == helper.vector()->GetKind(helper.slot(1))"
             );
-            let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
+            let _cmp = base_CmpEQImpl_T_T_424_16181(
                 feedback_slot_kind::kLoadGlobalNotInsideTypeof,
                 FeedbackVector::GetKind(
-                    FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                    FeedbackVectorHelper::vector(helper).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     FeedbackVectorHelper::slot(helper, 2),
                 ),
             );
@@ -2489,22 +2703,22 @@ impl FeedbackVectorTest_ReferenceContextAllocatesNoSlots_Test {
             );
         }
         {
-            v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"function testprop(x) {  'use strict';  x.blue = a;}%EnsureFeedbackVectorForFunction(testprop);testprop({ blue: 3 });".as_ptr());
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"function testprop(x) {  'use strict';  x.blue = a;}%EnsureFeedbackVectorForFunction(testprop);testprop({ blue: 3 });".as_ptr());
             let f = FeedbackVectorTest::GetFunction(this as *mut FeedbackVectorTest, c"testprop".as_ptr());
             // There should be one LOAD_IC, for the load of a.
-            let feedback_vector = Handle_FeedbackVector::new_Tagged_FeedbackVector(
-                JSFunction::feedback_vector(f.op_arrow().op_arrow().op_arrow()),
+            let feedback_vector = Handle::<FeedbackVector>::internal_new_T_Isolate_ptr_8d6f3(
+                JSFunction::feedback_vector(f.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 isolate,
             );
             rt::local!(helper, FeedbackVectorHelper);
             FeedbackVectorHelper::ctor(helper, feedback_vector);
             let _helper_2 = rt::guard(helper);
-            let _cmp = CmpEQImpl_i32_i32(2, FeedbackVectorHelper::slot_count(helper));
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(2, FeedbackVectorHelper::slot_count(helper));
             rt::check!(_cmp, V8_Fatal, c"2 == helper.slot_count()");
-            let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
+            let _cmp = base_CmpEQImpl_T_T_424_16181(
                 feedback_slot_kind::kLoadGlobalNotInsideTypeof,
                 FeedbackVector::GetKind(
-                    FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                    FeedbackVectorHelper::vector(helper).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     FeedbackVectorHelper::slot(helper, 0),
                 ),
             );
@@ -2513,10 +2727,10 @@ impl FeedbackVectorTest_ReferenceContextAllocatesNoSlots_Test {
                 V8_Fatal,
                 c"FeedbackSlotKind::kLoadGlobalNotInsideTypeof == helper.vector()->GetKind(helper.slot(0))"
             );
-            let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
+            let _cmp = base_CmpEQImpl_T_T_424_16181(
                 feedback_slot_kind::kSetNamedStrict,
                 FeedbackVector::GetKind(
-                    FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                    FeedbackVectorHelper::vector(helper).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     FeedbackVectorHelper::slot(helper, 1),
                 ),
             );
@@ -2527,31 +2741,31 @@ impl FeedbackVectorTest_ReferenceContextAllocatesNoSlots_Test {
             );
         }
         {
-            v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"function testpropfunc(x) {  x().blue = a;  return x().blue;}%EnsureFeedbackVectorForFunction(testpropfunc);function makeresult() { return { blue: 3 }; }testpropfunc(makeresult);".as_ptr());
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"function testpropfunc(x) {  x().blue = a;  return x().blue;}%EnsureFeedbackVectorForFunction(testpropfunc);function makeresult() { return { blue: 3 }; }testpropfunc(makeresult);".as_ptr());
             let f = FeedbackVectorTest::GetFunction(this as *mut FeedbackVectorTest, c"testpropfunc".as_ptr());
             // There should be 1 LOAD_GLOBAL_IC to load x (in both cases), 2 CALL_ICs
             // to call x and a LOAD_IC to load blue.
-            let feedback_vector = Handle_FeedbackVector::new_Tagged_FeedbackVector(
-                JSFunction::feedback_vector(f.op_arrow().op_arrow().op_arrow()),
+            let feedback_vector = Handle::<FeedbackVector>::internal_new_T_Isolate_ptr_8d6f3(
+                JSFunction::feedback_vector(f.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 isolate,
             );
             rt::local!(helper, FeedbackVectorHelper);
             FeedbackVectorHelper::ctor(helper, feedback_vector);
             let _helper_3 = rt::guard(helper);
-            let _cmp = CmpEQImpl_i32_i32(5, FeedbackVectorHelper::slot_count(helper));
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(5, FeedbackVectorHelper::slot_count(helper));
             rt::check!(_cmp, V8_Fatal, c"5 == helper.slot_count()");
-            let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
+            let _cmp = base_CmpEQImpl_T_T_424_16181(
                 feedback_slot_kind::kCall,
                 FeedbackVector::GetKind(
-                    FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                    FeedbackVectorHelper::vector(helper).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     FeedbackVectorHelper::slot(helper, 0),
                 ),
             );
             rt::check!(_cmp, V8_Fatal, c"FeedbackSlotKind::kCall == helper.vector()->GetKind(helper.slot(0))");
-            let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
+            let _cmp = base_CmpEQImpl_T_T_424_16181(
                 feedback_slot_kind::kLoadGlobalNotInsideTypeof,
                 FeedbackVector::GetKind(
-                    FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                    FeedbackVectorHelper::vector(helper).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     FeedbackVectorHelper::slot(helper, 1),
                 ),
             );
@@ -2560,10 +2774,10 @@ impl FeedbackVectorTest_ReferenceContextAllocatesNoSlots_Test {
                 V8_Fatal,
                 c"FeedbackSlotKind::kLoadGlobalNotInsideTypeof == helper.vector()->GetKind(helper.slot(1))"
             );
-            let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
+            let _cmp = base_CmpEQImpl_T_T_424_16181(
                 feedback_slot_kind::kSetNamedSloppy,
                 FeedbackVector::GetKind(
-                    FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                    FeedbackVectorHelper::vector(helper).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     FeedbackVectorHelper::slot(helper, 2),
                 ),
             );
@@ -2572,41 +2786,41 @@ impl FeedbackVectorTest_ReferenceContextAllocatesNoSlots_Test {
                 V8_Fatal,
                 c"FeedbackSlotKind::kSetNamedSloppy == helper.vector()->GetKind(helper.slot(2))"
             );
-            let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
+            let _cmp = base_CmpEQImpl_T_T_424_16181(
                 feedback_slot_kind::kCall,
                 FeedbackVector::GetKind(
-                    FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                    FeedbackVectorHelper::vector(helper).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     FeedbackVectorHelper::slot(helper, 3),
                 ),
             );
             rt::check!(_cmp, V8_Fatal, c"FeedbackSlotKind::kCall == helper.vector()->GetKind(helper.slot(3))");
-            let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
+            let _cmp = base_CmpEQImpl_T_T_424_16181(
                 feedback_slot_kind::kLoadProperty,
                 FeedbackVector::GetKind(
-                    FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                    FeedbackVectorHelper::vector(helper).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     FeedbackVectorHelper::slot(helper, 4),
                 ),
             );
             rt::check!(_cmp, V8_Fatal, c"FeedbackSlotKind::kLoadProperty == helper.vector()->GetKind(helper.slot(4))");
         }
         {
-            v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"function testkeyedprop(x) {  x[0] = a;  return x[0];}%EnsureFeedbackVectorForFunction(testkeyedprop);testkeyedprop([0, 1, 2]);".as_ptr());
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"function testkeyedprop(x) {  x[0] = a;  return x[0];}%EnsureFeedbackVectorForFunction(testkeyedprop);testkeyedprop([0, 1, 2]);".as_ptr());
             let f = FeedbackVectorTest::GetFunction(this as *mut FeedbackVectorTest, c"testkeyedprop".as_ptr());
             // There should be 1 LOAD_GLOBAL_ICs for the load of a, and one
             // KEYED_LOAD_IC for the load of x[0] in the return statement.
-            let feedback_vector = Handle_FeedbackVector::new_Tagged_FeedbackVector(
-                JSFunction::feedback_vector(f.op_arrow().op_arrow().op_arrow()),
+            let feedback_vector = Handle::<FeedbackVector>::internal_new_T_Isolate_ptr_8d6f3(
+                JSFunction::feedback_vector(f.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 isolate,
             );
             rt::local!(helper, FeedbackVectorHelper);
             FeedbackVectorHelper::ctor(helper, feedback_vector);
             let _helper_4 = rt::guard(helper);
-            let _cmp = CmpEQImpl_i32_i32(3, FeedbackVectorHelper::slot_count(helper));
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(3, FeedbackVectorHelper::slot_count(helper));
             rt::check!(_cmp, V8_Fatal, c"3 == helper.slot_count()");
-            let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
+            let _cmp = base_CmpEQImpl_T_T_424_16181(
                 feedback_slot_kind::kLoadGlobalNotInsideTypeof,
                 FeedbackVector::GetKind(
-                    FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                    FeedbackVectorHelper::vector(helper).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     FeedbackVectorHelper::slot(helper, 0),
                 ),
             );
@@ -2615,10 +2829,10 @@ impl FeedbackVectorTest_ReferenceContextAllocatesNoSlots_Test {
                 V8_Fatal,
                 c"FeedbackSlotKind::kLoadGlobalNotInsideTypeof == helper.vector()->GetKind(helper.slot(0))"
             );
-            let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
+            let _cmp = base_CmpEQImpl_T_T_424_16181(
                 feedback_slot_kind::kSetKeyedSloppy,
                 FeedbackVector::GetKind(
-                    FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                    FeedbackVectorHelper::vector(helper).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     FeedbackVectorHelper::slot(helper, 1),
                 ),
             );
@@ -2627,33 +2841,33 @@ impl FeedbackVectorTest_ReferenceContextAllocatesNoSlots_Test {
                 V8_Fatal,
                 c"FeedbackSlotKind::kSetKeyedSloppy == helper.vector()->GetKind(helper.slot(1))"
             );
-            let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
+            let _cmp = base_CmpEQImpl_T_T_424_16181(
                 feedback_slot_kind::kLoadKeyed,
                 FeedbackVector::GetKind(
-                    FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                    FeedbackVectorHelper::vector(helper).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     FeedbackVectorHelper::slot(helper, 2),
                 ),
             );
             rt::check!(_cmp, V8_Fatal, c"FeedbackSlotKind::kLoadKeyed == helper.vector()->GetKind(helper.slot(2))");
         }
         {
-            v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"function testkeyedprop(x) {  'use strict';  x[0] = a;  return x[0];}%EnsureFeedbackVectorForFunction(testkeyedprop);testkeyedprop([0, 1, 2]);".as_ptr());
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"function testkeyedprop(x) {  'use strict';  x[0] = a;  return x[0];}%EnsureFeedbackVectorForFunction(testkeyedprop);testkeyedprop([0, 1, 2]);".as_ptr());
             let f = FeedbackVectorTest::GetFunction(this as *mut FeedbackVectorTest, c"testkeyedprop".as_ptr());
             // There should be 1 LOAD_GLOBAL_ICs for the load of a, and one
             // KEYED_LOAD_IC for the load of x[0] in the return statement.
-            let feedback_vector = Handle_FeedbackVector::new_Tagged_FeedbackVector(
-                JSFunction::feedback_vector(f.op_arrow().op_arrow().op_arrow()),
+            let feedback_vector = Handle::<FeedbackVector>::internal_new_T_Isolate_ptr_8d6f3(
+                JSFunction::feedback_vector(f.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 isolate,
             );
             rt::local!(helper, FeedbackVectorHelper);
             FeedbackVectorHelper::ctor(helper, feedback_vector);
             let _helper_5 = rt::guard(helper);
-            let _cmp = CmpEQImpl_i32_i32(3, FeedbackVectorHelper::slot_count(helper));
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(3, FeedbackVectorHelper::slot_count(helper));
             rt::check!(_cmp, V8_Fatal, c"3 == helper.slot_count()");
-            let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
+            let _cmp = base_CmpEQImpl_T_T_424_16181(
                 feedback_slot_kind::kLoadGlobalNotInsideTypeof,
                 FeedbackVector::GetKind(
-                    FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                    FeedbackVectorHelper::vector(helper).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     FeedbackVectorHelper::slot(helper, 0),
                 ),
             );
@@ -2662,10 +2876,10 @@ impl FeedbackVectorTest_ReferenceContextAllocatesNoSlots_Test {
                 V8_Fatal,
                 c"FeedbackSlotKind::kLoadGlobalNotInsideTypeof == helper.vector()->GetKind(helper.slot(0))"
             );
-            let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
+            let _cmp = base_CmpEQImpl_T_T_424_16181(
                 feedback_slot_kind::kSetKeyedStrict,
                 FeedbackVector::GetKind(
-                    FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                    FeedbackVectorHelper::vector(helper).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     FeedbackVectorHelper::slot(helper, 1),
                 ),
             );
@@ -2674,34 +2888,34 @@ impl FeedbackVectorTest_ReferenceContextAllocatesNoSlots_Test {
                 V8_Fatal,
                 c"FeedbackSlotKind::kSetKeyedStrict == helper.vector()->GetKind(helper.slot(1))"
             );
-            let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
+            let _cmp = base_CmpEQImpl_T_T_424_16181(
                 feedback_slot_kind::kLoadKeyed,
                 FeedbackVector::GetKind(
-                    FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                    FeedbackVectorHelper::vector(helper).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     FeedbackVectorHelper::slot(helper, 2),
                 ),
             );
             rt::check!(_cmp, V8_Fatal, c"FeedbackSlotKind::kLoadKeyed == helper.vector()->GetKind(helper.slot(2))");
         }
         {
-            v8_TestWithIsolate::TryRunJS(this as *mut v8_TestWithIsolate, c"function testcompound(x) {  'use strict';  x.old = x.young = x.in_between = a;  return x.old + x.young;}%EnsureFeedbackVectorForFunction(testcompound);testcompound({ old: 3, young: 3, in_between: 3 });".as_ptr());
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"function testcompound(x) {  'use strict';  x.old = x.young = x.in_between = a;  return x.old + x.young;}%EnsureFeedbackVectorForFunction(testcompound);testcompound({ old: 3, young: 3, in_between: 3 });".as_ptr());
             let f = FeedbackVectorTest::GetFunction(this as *mut FeedbackVectorTest, c"testcompound".as_ptr());
             // There should be 1 LOAD_GLOBAL_IC for load of a and 2 LOAD_ICs, for load
             // of x.old and x.young. The `+` in `x.old + x.young` carries embedded
             // feedback in the BytecodeArray, so no FeedbackVector slot is allocated.
-            let feedback_vector = Handle_FeedbackVector::new_Tagged_FeedbackVector(
-                JSFunction::feedback_vector(f.op_arrow().op_arrow().op_arrow()),
+            let feedback_vector = Handle::<FeedbackVector>::internal_new_T_Isolate_ptr_8d6f3(
+                JSFunction::feedback_vector(f.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 isolate,
             );
             rt::local!(helper, FeedbackVectorHelper);
             FeedbackVectorHelper::ctor(helper, feedback_vector);
             let _helper_6 = rt::guard(helper);
-            let _cmp = CmpEQImpl_i32_i32(6, FeedbackVectorHelper::slot_count(helper));
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(6, FeedbackVectorHelper::slot_count(helper));
             rt::check!(_cmp, V8_Fatal, c"6 == helper.slot_count()");
-            let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
+            let _cmp = base_CmpEQImpl_T_T_424_16181(
                 feedback_slot_kind::kLoadGlobalNotInsideTypeof,
                 FeedbackVector::GetKind(
-                    FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                    FeedbackVectorHelper::vector(helper).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     FeedbackVectorHelper::slot(helper, 0),
                 ),
             );
@@ -2710,10 +2924,10 @@ impl FeedbackVectorTest_ReferenceContextAllocatesNoSlots_Test {
                 V8_Fatal,
                 c"FeedbackSlotKind::kLoadGlobalNotInsideTypeof == helper.vector()->GetKind(helper.slot(0))"
             );
-            let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
+            let _cmp = base_CmpEQImpl_T_T_424_16181(
                 feedback_slot_kind::kSetNamedStrict,
                 FeedbackVector::GetKind(
-                    FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                    FeedbackVectorHelper::vector(helper).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     FeedbackVectorHelper::slot(helper, 1),
                 ),
             );
@@ -2722,10 +2936,10 @@ impl FeedbackVectorTest_ReferenceContextAllocatesNoSlots_Test {
                 V8_Fatal,
                 c"FeedbackSlotKind::kSetNamedStrict == helper.vector()->GetKind(helper.slot(1))"
             );
-            let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
+            let _cmp = base_CmpEQImpl_T_T_424_16181(
                 feedback_slot_kind::kSetNamedStrict,
                 FeedbackVector::GetKind(
-                    FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                    FeedbackVectorHelper::vector(helper).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     FeedbackVectorHelper::slot(helper, 2),
                 ),
             );
@@ -2734,10 +2948,10 @@ impl FeedbackVectorTest_ReferenceContextAllocatesNoSlots_Test {
                 V8_Fatal,
                 c"FeedbackSlotKind::kSetNamedStrict == helper.vector()->GetKind(helper.slot(2))"
             );
-            let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
+            let _cmp = base_CmpEQImpl_T_T_424_16181(
                 feedback_slot_kind::kSetNamedStrict,
                 FeedbackVector::GetKind(
-                    FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                    FeedbackVectorHelper::vector(helper).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     FeedbackVectorHelper::slot(helper, 3),
                 ),
             );
@@ -2746,18 +2960,18 @@ impl FeedbackVectorTest_ReferenceContextAllocatesNoSlots_Test {
                 V8_Fatal,
                 c"FeedbackSlotKind::kSetNamedStrict == helper.vector()->GetKind(helper.slot(3))"
             );
-            let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
+            let _cmp = base_CmpEQImpl_T_T_424_16181(
                 feedback_slot_kind::kLoadProperty,
                 FeedbackVector::GetKind(
-                    FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                    FeedbackVectorHelper::vector(helper).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     FeedbackVectorHelper::slot(helper, 4),
                 ),
             );
             rt::check!(_cmp, V8_Fatal, c"FeedbackSlotKind::kLoadProperty == helper.vector()->GetKind(helper.slot(4))");
-            let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
+            let _cmp = base_CmpEQImpl_T_T_424_16181(
                 feedback_slot_kind::kLoadProperty,
                 FeedbackVector::GetKind(
-                    FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                    FeedbackVectorHelper::vector(helper).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     FeedbackVectorHelper::slot(helper, 5),
                 ),
             );
@@ -2775,7 +2989,7 @@ pub unsafe fn start_FeedbackVectorTest_ReferenceContextAllocatesNoSlots_Test_tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a9f7);
-        string::ctor_0(t_1.p(), c"FeedbackVectorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FeedbackVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReferenceContextAllocatesNoSlots".as_ptr(),
@@ -2788,7 +3002,7 @@ pub unsafe fn start_FeedbackVectorTest_ReferenceContextAllocatesNoSlots_Test_tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2797,16 +3011,18 @@ pub unsafe fn start_FeedbackVectorTest_ReferenceContextAllocatesNoSlots_Test_tes
                 t_2.live()
             },
             GetTypeId_FeedbackVectorTest(),
-            SuiteApiResolver_FeedbackVectorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FeedbackVectorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
                 580,
             ),
-            SuiteApiResolver_FeedbackVectorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FeedbackVectorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
                 580,
             ),
             unique_ptr_a9f7::release({
-                *t_4.p() = make_unique_3d7b();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FeedbackVectorTest_ReferenceContextAllocatesNoSlots_Test>>(
+                    TestFactoryImpl::<FeedbackVectorTest_ReferenceContextAllocatesNoSlots_Test>::internal_new_28e31(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2865,35 +3081,39 @@ impl FeedbackVectorTest_VectorStoreICBasic_Test {
         if !(*v8_flags.p()).use_ic.to_bool() {
             return;
         }
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_TestWithPlatform,
         )));
-        v8_TestWithIsolate::TryRunJS(
-            this as *mut v8_TestWithIsolate,
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             c"function f(a) {  a.foo = 5;};%EnsureFeedbackVectorForFunction(f);var a = { foo: 3 };f(a);f(a);f(a);"
                 .as_ptr(),
         );
         let f = FeedbackVectorTest::GetFunction(this as *mut FeedbackVectorTest, c"f".as_ptr());
         // There should be one IC slot.
-        let feedback_vector = Handle_FeedbackVector::new_Tagged_FeedbackVector(
-            JSFunction::feedback_vector(f.op_arrow().op_arrow().op_arrow()),
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+        let feedback_vector = Handle::<FeedbackVector>::internal_new_T_Isolate_ptr_8d6f3(
+            JSFunction::feedback_vector(f.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
         );
         rt::local!(helper, FeedbackVectorHelper);
         FeedbackVectorHelper::ctor(helper, feedback_vector);
         let _helper = rt::guard(helper);
-        let _cmp = CmpEQImpl_i32_i32(1, FeedbackVectorHelper::slot_count(helper));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(1, FeedbackVectorHelper::slot_count(helper));
         rt::check!(_cmp, V8_Fatal, c"1 == helper.slot_count()");
         let slot = FeedbackSlot::new_i32(0);
         rt::local!(nexus, FeedbackNexus);
         FeedbackNexus::ctor(
             nexus,
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             feedback_vector,
             slot,
         );
-        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
+        let _cmp = base_CmpEQImpl_T_T_424_d4273(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::MONOMORPHIC == nexus.ic_state()");
     }
 }
@@ -2906,7 +3126,7 @@ pub unsafe fn start_FeedbackVectorTest_VectorStoreICBasic_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_defe);
-        string::ctor_0(t_1.p(), c"FeedbackVectorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FeedbackVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VectorStoreICBasic".as_ptr(),
@@ -2919,7 +3139,7 @@ pub unsafe fn start_FeedbackVectorTest_VectorStoreICBasic_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2928,16 +3148,18 @@ pub unsafe fn start_FeedbackVectorTest_VectorStoreICBasic_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_FeedbackVectorTest(),
-            SuiteApiResolver_FeedbackVectorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FeedbackVectorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
                 723,
             ),
-            SuiteApiResolver_FeedbackVectorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FeedbackVectorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
                 723,
             ),
             unique_ptr_defe::release({
-                *t_4.p() = make_unique_24b6();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FeedbackVectorTest_VectorStoreICBasic_Test>>(
+                    TestFactoryImpl::<FeedbackVectorTest_VectorStoreICBasic_Test>::internal_new_d0d38(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2997,37 +3219,39 @@ impl FeedbackVectorTest_DefineNamedOwnInLiteralIC_Test {
         if !(*v8_flags.p()).use_ic.to_bool() {
             return;
         }
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_TestWithPlatform,
         )));
-        v8_TestWithIsolate::TryRunJS(
-            this as *mut v8_TestWithIsolate,
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             c"function f(v) {  return {a: 0, b: v, c: 0};}%EnsureFeedbackVectorForFunction(f);f(1);f(2);f(3);".as_ptr(),
         );
         let f = FeedbackVectorTest::GetFunction(this as *mut FeedbackVectorTest, c"f".as_ptr());
         // There should be one IC slot.
-        let feedback_vector = Handle_FeedbackVector::new_Tagged_FeedbackVector(
-            JSFunction::feedback_vector(f.op_arrow().op_arrow().op_arrow()),
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+        let feedback_vector = Handle::<FeedbackVector>::internal_new_T_Isolate_ptr_8d6f3(
+            JSFunction::feedback_vector(f.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
         );
         rt::local!(helper, FeedbackVectorHelper);
         FeedbackVectorHelper::ctor(helper, feedback_vector);
         let _helper = rt::guard(helper);
-        let _cmp = CmpEQImpl_i32_i32(2, FeedbackVectorHelper::slot_count(helper));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(2, FeedbackVectorHelper::slot_count(helper));
         rt::check!(_cmp, V8_Fatal, c"2 == helper.slot_count()");
-        let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
+        let _cmp = base_CmpEQImpl_T_T_424_16181(
             feedback_slot_kind::kLiteral,
             FeedbackVector::GetKind(
-                FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                FeedbackVectorHelper::vector(helper).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 FeedbackVectorHelper::slot(helper, 0),
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"FeedbackSlotKind::kLiteral == helper.vector()->GetKind(helper.slot(0))");
-        let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
+        let _cmp = base_CmpEQImpl_T_T_424_16181(
             feedback_slot_kind::kDefineNamedOwn,
             FeedbackVector::GetKind(
-                FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                FeedbackVectorHelper::vector(helper).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 FeedbackVectorHelper::slot(helper, 1),
             ),
         );
@@ -3035,11 +3259,13 @@ impl FeedbackVectorTest_DefineNamedOwnInLiteralIC_Test {
         rt::local!(nexus, FeedbackNexus);
         FeedbackNexus::ctor(
             nexus,
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             feedback_vector,
             FeedbackVectorHelper::slot(helper, 1),
         );
-        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
+        let _cmp = base_CmpEQImpl_T_T_424_d4273(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::MONOMORPHIC == nexus.ic_state()");
     }
 }
@@ -3052,7 +3278,7 @@ pub unsafe fn start_FeedbackVectorTest_DefineNamedOwnInLiteralIC_Test_test_info_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2899);
-        string::ctor_0(t_1.p(), c"FeedbackVectorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FeedbackVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DefineNamedOwnInLiteralIC".as_ptr(),
@@ -3065,7 +3291,7 @@ pub unsafe fn start_FeedbackVectorTest_DefineNamedOwnInLiteralIC_Test_test_info_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3074,16 +3300,18 @@ pub unsafe fn start_FeedbackVectorTest_DefineNamedOwnInLiteralIC_Test_test_info_
                 t_2.live()
             },
             GetTypeId_FeedbackVectorTest(),
-            SuiteApiResolver_FeedbackVectorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FeedbackVectorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
                 748,
             ),
-            SuiteApiResolver_FeedbackVectorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FeedbackVectorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
                 748,
             ),
             unique_ptr_2899::release({
-                *t_4.p() = make_unique_c404();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FeedbackVectorTest_DefineNamedOwnInLiteralIC_Test>>(
+                    TestFactoryImpl::<FeedbackVectorTest_DefineNamedOwnInLiteralIC_Test>::internal_new_520b0(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3142,48 +3370,56 @@ impl FeedbackVectorTest_DefineNamedOwnIC_Test {
         if !(*v8_flags.p()).use_ic.to_bool() {
             return;
         }
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).lazy_feedback_allocation, false);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).lazy_feedback_allocation, false);
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_TestWithPlatform,
         )));
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
-        v8_TestWithIsolate::TryRunJS(
-            this as *mut v8_TestWithIsolate,
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             c"var C = class {  a = 1;};new C();new C();new C();".as_ptr(),
         );
         let c = FeedbackVectorTest::GetFunction(this as *mut FeedbackVectorTest, c"C".as_ptr());
-        let initializer = DirectHandle_JSFunction::new_JSFunction(Cast_JSFunction_Object_Handle(
-            JSReceiver::GetProperty_DirectHandle_Name(
-                isolate,
-                DirectHandle_JSReceiver::new_JSFunction_DirectHandle_JSFunction(c),
-                DirectHandle_Name::new_Symbol(FactoryBase_Factory::class_fields_symbol(
-                    Isolate::factory(isolate) as *mut FactoryBase_Factory
-                )),
-            )
-            .ToHandleChecked(),
-            SourceLocation::CurrentIfDebug(),
-        ));
+        let initializer =
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
+                crate::src::objects::objects::Object,
+                JSFunction,
+            >(
+                JSReceiver::GetProperty_DirectHandle_Name(
+                    isolate,
+                    DirectHandle::<JSReceiver>::new_T_669::<JSFunction>(c),
+                    DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
+                        FactoryBase::<Factory>::internal_class_fields_symbol_0dead(
+                            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                        ),
+                    ),
+                )
+                .ToHandleChecked(),
+                SourceLocation::CurrentIfDebug(),
+            ));
         // There should be one IC slot in the instance members initializer.
-        let feedback_vector = Handle_FeedbackVector::new_Tagged_FeedbackVector(
-            JSFunction::feedback_vector(initializer.op_arrow().op_arrow().op_arrow()),
+        let feedback_vector = Handle::<FeedbackVector>::internal_new_T_Isolate_ptr_8d6f3(
+            JSFunction::feedback_vector(initializer.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             isolate,
         );
         rt::local!(helper, FeedbackVectorHelper);
         FeedbackVectorHelper::ctor(helper, feedback_vector);
         let _helper = rt::guard(helper);
-        let _cmp = CmpEQImpl_i32_i32(1, FeedbackVectorHelper::slot_count(helper));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(1, FeedbackVectorHelper::slot_count(helper));
         rt::check!(_cmp, V8_Fatal, c"1 == helper.slot_count()");
-        let _cmp = CmpEQImpl_FeedbackSlotKind_073e(
+        let _cmp = base_CmpEQImpl_T_T_424_16181(
             feedback_slot_kind::kDefineNamedOwn,
             FeedbackVector::GetKind(
-                FeedbackVectorHelper::vector(helper).op_arrow().op_arrow().op_arrow(),
+                FeedbackVectorHelper::vector(helper).op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 FeedbackVectorHelper::slot(helper, 0),
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"FeedbackSlotKind::kDefineNamedOwn == helper.vector()->GetKind(helper.slot(0))");
         rt::local!(nexus, FeedbackNexus);
         FeedbackNexus::ctor(nexus, isolate, feedback_vector, FeedbackVectorHelper::slot(helper, 0));
-        let _cmp = CmpEQImpl_InlineCacheState_609f(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
+        let _cmp = base_CmpEQImpl_T_T_424_d4273(inline_cache_state::MONOMORPHIC, FeedbackNexus::ic_state(nexus));
         rt::check!(_cmp, V8_Fatal, c"InlineCacheState::MONOMORPHIC == nexus.ic_state()");
     }
 }
@@ -3191,47 +3427,50 @@ impl FeedbackVectorTest_DefineNamedOwnIC_Test {
 pub static FeedbackVectorTest_DefineNamedOwnIC_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_FeedbackVectorTest_DefineNamedOwnIC_Test_test_info_() {
-    *FeedbackVectorTest_DefineNamedOwnIC_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_16e7);
-        string::ctor_0(t_1.p(), c"FeedbackVectorTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"DefineNamedOwnIC".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *FeedbackVectorTest_DefineNamedOwnIC_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_16e7);
+            string::ctor_0(t_1.p(), c"FeedbackVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"DefineNamedOwnIC".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        773,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_FeedbackVectorTest(),
+                SuiteApiResolver::<FeedbackVectorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
                     773,
-                );
-                t_2.live()
-            },
-            GetTypeId_FeedbackVectorTest(),
-            SuiteApiResolver_FeedbackVectorTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
-                773,
-            ),
-            SuiteApiResolver_FeedbackVectorTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
-                773,
-            ),
-            unique_ptr_16e7::release({
-                *t_4.p() = make_unique_91d9();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<FeedbackVectorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
+                    773,
+                ),
+                unique_ptr_16e7::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<FeedbackVectorTest_DefineNamedOwnIC_Test>>(
+                        TestFactoryImpl::<FeedbackVectorTest_DefineNamedOwnIC_Test>::internal_new_86cf9(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl FeedbackVectorTest_DefineNamedOwnIC_Test {
@@ -3385,7 +3624,7 @@ impl FeedbackVectorTest_MaxLengthAndSizeFor_Test {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(unique_ptr_DeathTest::new_default_delete_DeathTest_0(gtest_dt));
+                    let _gtest_dt_ptr = rt::scoped(unique_ptr_DeathTest::new_165(gtest_dt));
                     match ((**(gtest_dt as *const *const DeathTest_vtable)).AssumeRole)(gtest_dt) {
                         DeathTest::OVERSEE_TEST => {
                             if !DeathTestImpl::Passed(
@@ -3446,7 +3685,7 @@ impl FeedbackVectorTest_MaxLengthAndSizeFor_Test {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr_2 = rt::scoped(unique_ptr_DeathTest::new_default_delete_DeathTest_0(gtest_dt));
+                    let _gtest_dt_ptr_2 = rt::scoped(unique_ptr_DeathTest::new_165(gtest_dt));
                     match ((**(gtest_dt as *const *const DeathTest_vtable)).AssumeRole)(gtest_dt) {
                         DeathTest::OVERSEE_TEST => {
                             if !DeathTestImpl::Passed(
@@ -3507,7 +3746,7 @@ impl FeedbackVectorTest_MaxLengthAndSizeFor_Test {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr_3 = rt::scoped(unique_ptr_DeathTest::new_default_delete_DeathTest_0(gtest_dt));
+                    let _gtest_dt_ptr_3 = rt::scoped(unique_ptr_DeathTest::new_165(gtest_dt));
                     match ((**(gtest_dt as *const *const DeathTest_vtable)).AssumeRole)(gtest_dt) {
                         DeathTest::OVERSEE_TEST => {
                             if !DeathTestImpl::Passed(
@@ -3559,7 +3798,7 @@ pub unsafe fn start_FeedbackVectorTest_MaxLengthAndSizeFor_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b0fb);
-        string::ctor_0(t_1.p(), c"FeedbackVectorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FeedbackVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MaxLengthAndSizeFor".as_ptr(),
@@ -3572,7 +3811,7 @@ pub unsafe fn start_FeedbackVectorTest_MaxLengthAndSizeFor_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3581,16 +3820,18 @@ pub unsafe fn start_FeedbackVectorTest_MaxLengthAndSizeFor_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_FeedbackVectorTest(),
-            SuiteApiResolver_FeedbackVectorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<FeedbackVectorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
                 802,
             ),
-            SuiteApiResolver_FeedbackVectorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<FeedbackVectorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/feedback-vector-unittest.cc".as_ptr(),
                 802,
             ),
             unique_ptr_b0fb::release({
-                *t_4.p() = make_unique_62d6();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FeedbackVectorTest_MaxLengthAndSizeFor_Test>>(
+                    TestFactoryImpl::<FeedbackVectorTest_MaxLengthAndSizeFor_Test>::internal_new_8690e(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

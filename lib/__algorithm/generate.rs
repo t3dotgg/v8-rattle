@@ -8,14 +8,14 @@
 //
 // From third_party/libc++/src/include/__algorithm/generate.h
 
-use crate::src::copies::lib::__iterator::wrap_iter::__wrap_iter_u32_ptr;
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
 use crate::test_::unittests::copies::lib::__algorithm::for_each::for_each___wrap_iter_u32_ptr_Lambda;
 use crate::third_party::fuzztest::src::fuzztest::internal::seed_seq::MakeSeedMaterial_Lambda;
 
 #[inline]
 pub unsafe fn generate___wrap_iter_u32_ptr_Lambda(
-    __first: __wrap_iter_u32_ptr,
-    __last: __wrap_iter_u32_ptr,
+    __first: __wrap_iter<*mut u32>,
+    __last: __wrap_iter<*mut u32>,
     mut __gen: MakeSeedMaterial_Lambda,
 ) {
     for_each___wrap_iter_u32_ptr_Lambda(

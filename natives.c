@@ -24,27 +24,27 @@ void asm_mov_d9bd898f(void) {
   __asm__("mov $0, %%r13" : : : "r13");
 }
 // test/unittests/heap/cppgc/stack-unittest.cc:377
-__attribute__((force_align_arg_pointer)) void asm_mov_mov_mov_09ad0832(void* p0, void* p1, void* p2, void* p3) {
+__attribute__((force_align_arg_pointer, no_sanitize("address"))) void asm_mov_mov_mov_09ad0832(void* p0, void* p1, void* p2, void* p3) {
   char aligned[16] __attribute__((aligned(16)));
   __asm__ volatile("mov %0, %%r14\n mov %1, %%rdi\n mov %2, %%rsi\n call *%3\n mov $0, %%r14" : : "r"(p0), "r"(p1), "r"(p2), "rm"(p3), "m"(aligned) : "memory", "r14", "rdi", "rsi", "cc");
 }
 // test/unittests/heap/cppgc/stack-unittest.cc:377
-__attribute__((force_align_arg_pointer)) void asm_mov_mov_mov_35af0126(void* p0, void* p1, void* p2, void* p3) {
+__attribute__((force_align_arg_pointer, no_sanitize("address"))) void asm_mov_mov_mov_35af0126(void* p0, void* p1, void* p2, void* p3) {
   char aligned[16] __attribute__((aligned(16)));
   __asm__ volatile("mov %0, %%r12\n mov %1, %%rdi\n mov %2, %%rsi\n call *%3\n mov $0, %%r12" : : "r"(p0), "r"(p1), "r"(p2), "rm"(p3), "m"(aligned) : "memory", "r12", "rdi", "rsi", "cc");
 }
 // test/unittests/heap/cppgc/stack-unittest.cc:377
-__attribute__((force_align_arg_pointer)) void asm_mov_mov_mov_4f470f1a(void* p0, void* p1, void* p2, void* p3) {
+__attribute__((force_align_arg_pointer, no_sanitize("address"))) void asm_mov_mov_mov_4f470f1a(void* p0, void* p1, void* p2, void* p3) {
   char aligned[16] __attribute__((aligned(16)));
   __asm__ volatile("mov %0, %%rbx\n mov %1, %%rdi\n mov %2, %%rsi\n call *%3\n mov $0, %%rbx" : : "r"(p0), "r"(p1), "r"(p2), "rm"(p3), "m"(aligned) : "memory", "rbx", "rdi", "rsi", "cc");
 }
 // test/unittests/heap/cppgc/stack-unittest.cc:377
-__attribute__((force_align_arg_pointer)) void asm_mov_mov_mov_70ffdb17(void* p0, void* p1, void* p2, void* p3) {
+__attribute__((force_align_arg_pointer, no_sanitize("address"))) void asm_mov_mov_mov_70ffdb17(void* p0, void* p1, void* p2, void* p3) {
   char aligned[16] __attribute__((aligned(16)));
   __asm__ volatile("mov %0, %%r15\n mov %1, %%rdi\n mov %2, %%rsi\n call *%3\n mov $0, %%r15" : : "r"(p0), "r"(p1), "r"(p2), "rm"(p3), "m"(aligned) : "memory", "r15", "rdi", "rsi", "cc");
 }
 // test/unittests/heap/cppgc/stack-unittest.cc:377
-__attribute__((force_align_arg_pointer)) void asm_mov_mov_mov_ea938657(void* p0, void* p1, void* p2, void* p3) {
+__attribute__((force_align_arg_pointer, no_sanitize("address"))) void asm_mov_mov_mov_ea938657(void* p0, void* p1, void* p2, void* p3) {
   char aligned[16] __attribute__((aligned(16)));
   __asm__ volatile("mov %0, %%r13\n mov %1, %%rdi\n mov %2, %%rsi\n call *%3\n mov $0, %%r13" : : "r"(p0), "r"(p1), "r"(p2), "rm"(p3), "m"(aligned) : "memory", "r13", "rdi", "rsi", "cc");
 }

@@ -5,11 +5,13 @@
 // From test/wasm-api-tests/traps.cc
 
 use crate::imports::strncmp;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_3dab3, make_unique_T_712, unique_ptr_c525};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::vector_WasmFunction;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::src::codegen::signature::FunctionSig;
-use crate::src::copies::lib::__vector::vector::vector_WasmFunction;
+use crate::lib::string_view::basic_string_view;
+use crate::src::codegen::signature::Signature;
 use crate::src::wasm::module_decoder::DecodeWasmModule;
 use crate::src::wasm::value_type::{ValueType, ValueTypeBase, kWasmI32, kWasmI32_};
 use crate::src::wasm::wasm_features::{WasmDetectedFeatures, WasmEnabledFeatures};
@@ -19,13 +21,11 @@ use crate::src::wasm::wasm_opcodes::{
     kExprCallFunction, kExprCatchAll, kExprEnd, kExprI32Const, kExprTry, kExprUnreachable,
 };
 use crate::src::wasm::wasm_result::Result__shared_ptr_WasmModule;
-use crate::test_::common::copies::lib::__memory::unique_ptr::{
-    make_unique_8151, unique_ptr_Frame_destroyer, unique_ptr_FuncType_destroyer, unique_ptr_Trap_destroyer,
-    unique_ptr_ValType_destroyer, unique_ptr_c525,
-};
+use crate::test_::common::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_WasmCapiTest;
 use crate::test_::wasm_api_tests::wasm_api_test::WasmCapiTest;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, CmpHelperNE_mutrtcvoid_Trap_ptr, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_080c5,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -33,31 +33,31 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, GetTypeId_WasmCapiTest, SuiteApiResolver_WasmCapiTest, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 use crate::third_party::wasm_api::wasm::{
-    Frame, Func, FuncType, Name, Ref, Store, Trap, Val, ValType, val_kind, vec_Extern_ptr, vec_Val,
+    Extern, Frame, Func, FuncType, Ref, Store, Trap, Val, ValType, destroyer, val_kind, vec,
     vec_unique_ptr_Frame_destroyer, vec_unique_ptr_ValType_destroyer,
 };
 
 pub unsafe fn FailCallback(
     env: *mut rt::c_void,
-    arg: *const vec_Val,
-    results: *mut vec_Val,
-) -> unique_ptr_Trap_destroyer {
+    arg: *const vec<Val>,
+    results: *mut vec<Val>,
+) -> __Cr_unique_ptr_3dab3<Trap, destroyer> {
     let store = env as *mut Store;
-    let mut message = rt::room!(Name);
+    let mut message = rt::room!(vec<i8>);
     {
         rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), c"callback abort".as_ptr(), rt::zeroed!(allocator_i8));
-        Name::make_string(&raw mut message, t_1.live());
+        string::ctor_0(t_1.p(), c"callback abort".as_ptr(), rt::zeroed!(allocator<i8>));
+        vec::<i8>::make_string(&raw mut message, t_1.live());
     }
     let _message = rt::guard(&raw mut message);
     Trap::make(store, &raw const message)
 }
 
-pub unsafe fn ExpectMessage(expected: *const i8, message: *const Name) {
+pub unsafe fn ExpectMessage(expected: *const i8, message: *const vec<i8>) {
     let len: usize = rt::strlen(expected);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
@@ -66,7 +66,7 @@ pub unsafe fn ExpectMessage(expected: *const i8, message: *const Name) {
             c"len".as_ptr(),
             c"message.size()".as_ptr(),
             &raw const len,
-            &Name::size(message),
+            &vec::<i8>::size(message),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -93,7 +93,7 @@ pub unsafe fn ExpectMessage(expected: *const i8, message: *const Name) {
             c"0".as_ptr(),
             c"strncmp(expected, message.get(), len)".as_ptr(),
             &0,
-            &strncmp(expected, Name::get_const(message), len),
+            &strncmp(expected, vec::<i8>::get_const(message), len),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -152,19 +152,27 @@ pub static WasmCapiTest_Traps_Test_VTABLE: rt::Const<(rt::VTable<WasmCapiTest_Tr
 impl WasmCapiTest_Traps_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut i32_type: [ValueType; 1] = [kWasmI32.to_ValueType()];
-        let mut sig = FunctionSig::new(1, 0, &raw mut i32_type as *const ValueType);
+        let mut sig = Signature::<ValueType>::new(1, 0, &raw mut i32_type as *const ValueType);
         let callback_index = WasmModuleBuilder::AddImport_FunctionSig_ptr(
             WasmCapiTest::builder(this as *mut WasmCapiTest),
-            string_view { __data_: c"callback".as_ptr(), __size_: 8 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"callback".as_ptr(),
+                __size_: 8,
+                _of: std::marker::PhantomData,
+            },
             &raw const sig,
-            string_view::__Cr_new_41bb1(),
+            basic_string_view::<i8, char_traits_i8>::new(),
             false,
             wasm_module_builder_import_encoding::kRegular,
         );
         let mut code: [u8; 2] = [kExprCallFunction as u8, callback_index as u8];
         WasmCapiTest::AddExportedFunction(
             this as *mut WasmCapiTest,
-            string_view { __data_: c"callback".as_ptr(), __size_: 8 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"callback".as_ptr(),
+                __size_: 8,
+                _of: std::marker::PhantomData,
+            },
             &raw mut code as *mut u8,
             size_of::<[u8; 2]>(),
             &raw mut sig,
@@ -172,7 +180,11 @@ impl WasmCapiTest_Traps_Test {
         let mut code2: [u8; 2] = [kExprCallFunction as u8, 3];
         WasmCapiTest::AddExportedFunction(
             this as *mut WasmCapiTest,
-            string_view { __data_: c"unreachable".as_ptr(), __size_: 11 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"unreachable".as_ptr(),
+                __size_: 11,
+                _of: std::marker::PhantomData,
+            },
             &raw mut code2 as *mut u8,
             size_of::<[u8; 2]>(),
             &raw mut sig,
@@ -211,16 +223,20 @@ impl WasmCapiTest_Traps_Test {
         ];
         WasmCapiTest::AddExportedFunction(
             this as *mut WasmCapiTest,
-            string_view { __data_: c"uncatchable".as_ptr(), __size_: 11 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"uncatchable".as_ptr(),
+                __size_: 11,
+                _of: std::marker::PhantomData,
+            },
             &raw mut code4 as *mut u8,
             size_of::<[u8; 12]>(),
             &raw mut sig,
         );
-        let mut func_type: unique_ptr_FuncType_destroyer = {
+        let mut func_type: __Cr_unique_ptr_3dab3<FuncType, destroyer> = {
             rt::temp!(t_1, vec_unique_ptr_ValType_destroyer);
-            rt::temp!(t_3, unique_ptr_ValType_destroyer);
+            rt::temp!(t_3, __Cr_unique_ptr_3dab3<ValType, destroyer>);
             rt::temp!(t_2, vec_unique_ptr_ValType_destroyer);
-            vec_unique_ptr_ValType_destroyer::make(t_1.p());
+            vec_unique_ptr_ValType_destroyer::wasm_make_096d5(t_1.p());
             FuncType::make(t_1.live(), {
                 vec_unique_ptr_ValType_destroyer::make_unique_ptr_ValType_destroyer(t_2.p(), {
                     *t_3.p() = ValType::make(val_kind::I32);
@@ -238,8 +254,8 @@ impl WasmCapiTest_Traps_Test {
             None,
         );
         let _cpp_callback = rt::guard(&raw mut cpp_callback);
-        let mut imports = rt::room!(vec_Extern_ptr);
-        vec_Extern_ptr::make_Func_ptr(&raw mut imports, cpp_callback.get());
+        let mut imports = rt::room!(vec<*mut Extern>);
+        vec::<*mut Extern>::make_Func_ptr(&raw mut imports, cpp_callback.get());
         let _imports = rt::guard(&raw mut imports);
         WasmCapiTest::Instantiate(this as *mut WasmCapiTest, &raw mut imports);
         // Use internal machinery to parse the module to find the function offsets.
@@ -270,7 +286,11 @@ impl WasmCapiTest_Traps_Test {
                     AssertHelper::ctor_string_view(
                         t_6.p(),
                         TestPartResult::kFatalFailure,
-                        string_view { __data_: c"../../test/wasm-api-tests/traps.cc".as_ptr(), __size_: 34 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/wasm-api-tests/traps.cc".as_ptr(),
+                            __size_: 34,
+                            _of: std::marker::PhantomData,
+                        },
                         70,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -300,22 +320,22 @@ impl WasmCapiTest_Traps_Test {
             &raw mut (*(*Result__shared_ptr_WasmModule::value_const(result)).op_arrow()).functions,
             3,
         ) as *const WasmFunction;
-        let func1_offset: u32 = (*func1).code.offset();
-        let func2_offset: u32 = (*func2).code.offset();
-        let func3_offset: u32 = (*func3).code.offset();
+        let func1_offset = (*func1).code.offset();
+        let func2_offset = (*func2).code.offset();
+        let func3_offset = (*func3).code.offset();
         let cpp_trapping_func = WasmCapiTest::GetExportedFunction(this as *mut WasmCapiTest, 0);
-        let mut empty_rets = rt::room!(vec_Val);
-        vec_Val::make_uninitialized(&raw mut empty_rets, 0);
+        let mut empty_rets = rt::room!(vec<Val>);
+        vec::<Val>::wasm_make_uninitialized_usize_b94ff(&raw mut empty_rets, 0);
         let _empty_rets = rt::guard(&raw mut empty_rets);
-        let mut cpp_trap: unique_ptr_Trap_destroyer = {
-            rt::temp!(t_8, vec_Val);
-            vec_Val::make_uninitialized(t_8.p(), 0);
+        let mut cpp_trap: __Cr_unique_ptr_3dab3<Trap, destroyer> = {
+            rt::temp!(t_8, vec<Val>);
+            vec::<Val>::wasm_make_uninitialized_usize_b94ff(t_8.p(), 0);
             Func::call(cpp_trapping_func, t_8.live(), &raw mut empty_rets)
         };
         let _cpp_trap = rt::guard(&raw mut cpp_trap);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_Trap_ptr(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_080c5::<Trap>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"cpp_trap.get()".as_ptr(),
@@ -341,7 +361,7 @@ impl WasmCapiTest_Traps_Test {
             }
         }
         {
-            rt::temp!(t_12, Name);
+            rt::temp!(t_12, vec<i8>);
             ExpectMessage(c"Uncaught Error: callback abort".as_ptr(), {
                 Trap::message(t_12.p(), cpp_trap.op_arrow());
                 t_12.live()
@@ -368,7 +388,11 @@ impl WasmCapiTest_Traps_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/wasm-api-tests/traps.cc".as_ptr(), __size_: 34 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/wasm-api-tests/traps.cc".as_ptr(),
+                            __size_: 34,
+                            _of: std::marker::PhantomData,
+                        },
                         85,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -496,9 +520,11 @@ impl WasmCapiTest_Traps_Test {
                 }
             }
         }
-        unique_ptr_Frame_destroyer::reset(
+        __Cr_unique_ptr_3dab3::<Frame, destroyer>::reset_Frame_ptr(
             &raw mut frame,
-            unique_ptr_Frame_destroyer::release(vec_unique_ptr_Frame_destroyer::op_index(trace, 0)),
+            __Cr_unique_ptr_3dab3::<Frame, destroyer>::release(
+                vec_unique_ptr_Frame_destroyer::wasm_op_index_usize_9cb95(trace, 0),
+            ),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -519,7 +545,11 @@ impl WasmCapiTest_Traps_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/wasm-api-tests/traps.cc".as_ptr(), __size_: 34 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/wasm-api-tests/traps.cc".as_ptr(),
+                            __size_: 34,
+                            _of: std::marker::PhantomData,
+                        },
                         92,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -618,15 +648,15 @@ impl WasmCapiTest_Traps_Test {
             }
         }
         let wasm_trapping_func = WasmCapiTest::GetExportedFunction(this as *mut WasmCapiTest, 1);
-        let mut wasm_trap: unique_ptr_Trap_destroyer = {
-            rt::temp!(t_42, vec_Val);
-            vec_Val::make_uninitialized(t_42.p(), 0);
+        let mut wasm_trap: __Cr_unique_ptr_3dab3<Trap, destroyer> = {
+            rt::temp!(t_42, vec<Val>);
+            vec::<Val>::wasm_make_uninitialized_usize_b94ff(t_42.p(), 0);
             Func::call(wasm_trapping_func, t_42.live(), &raw mut empty_rets)
         };
         let _wasm_trap = rt::guard(&raw mut wasm_trap);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_Trap_ptr(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_080c5::<Trap>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"wasm_trap.get()".as_ptr(),
@@ -652,13 +682,16 @@ impl WasmCapiTest_Traps_Test {
             }
         }
         {
-            rt::temp!(t_46, Name);
+            rt::temp!(t_46, vec<i8>);
             ExpectMessage(c"Uncaught RuntimeError: unreachable".as_ptr(), {
                 Trap::message(t_46.p(), wasm_trap.op_arrow());
                 t_46.live()
             });
         }
-        unique_ptr_Frame_destroyer::op_assign(&raw mut frame, &mut rt::scoped(Trap::origin(wasm_trap.op_arrow())).0);
+        __Cr_unique_ptr_3dab3::<Frame, destroyer>::op_assign_unique_ptr_Frame_destroyer_ref(
+            &raw mut frame,
+            &mut rt::scoped(Trap::origin(wasm_trap.op_arrow())).0,
+        );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Ref::same(
@@ -678,7 +711,11 @@ impl WasmCapiTest_Traps_Test {
                     AssertHelper::ctor_string_view(
                         t_49.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/wasm-api-tests/traps.cc".as_ptr(), __size_: 34 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/wasm-api-tests/traps.cc".as_ptr(),
+                            __size_: 34,
+                            _of: std::marker::PhantomData,
+                        },
                         103,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -808,9 +845,11 @@ impl WasmCapiTest_Traps_Test {
                 }
             }
         }
-        unique_ptr_Frame_destroyer::reset(
+        __Cr_unique_ptr_3dab3::<Frame, destroyer>::reset_Frame_ptr(
             &raw mut frame,
-            unique_ptr_Frame_destroyer::release(vec_unique_ptr_Frame_destroyer::op_index(trace, 0)),
+            __Cr_unique_ptr_3dab3::<Frame, destroyer>::release(
+                vec_unique_ptr_Frame_destroyer::wasm_op_index_usize_9cb95(trace, 0),
+            ),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -831,7 +870,11 @@ impl WasmCapiTest_Traps_Test {
                     AssertHelper::ctor_string_view(
                         t_66.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/wasm-api-tests/traps.cc".as_ptr(), __size_: 34 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/wasm-api-tests/traps.cc".as_ptr(),
+                            __size_: 34,
+                            _of: std::marker::PhantomData,
+                        },
                         111,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -929,9 +972,11 @@ impl WasmCapiTest_Traps_Test {
                 }
             }
         }
-        unique_ptr_Frame_destroyer::reset(
+        __Cr_unique_ptr_3dab3::<Frame, destroyer>::reset_Frame_ptr(
             &raw mut frame,
-            unique_ptr_Frame_destroyer::release(vec_unique_ptr_Frame_destroyer::op_index(trace, 1)),
+            __Cr_unique_ptr_3dab3::<Frame, destroyer>::release(
+                vec_unique_ptr_Frame_destroyer::wasm_op_index_usize_9cb95(trace, 1),
+            ),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -952,7 +997,11 @@ impl WasmCapiTest_Traps_Test {
                     AssertHelper::ctor_string_view(
                         t_79.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/wasm-api-tests/traps.cc".as_ptr(), __size_: 34 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/wasm-api-tests/traps.cc".as_ptr(),
+                            __size_: 34,
+                            _of: std::marker::PhantomData,
+                        },
                         117,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -1051,17 +1100,17 @@ impl WasmCapiTest_Traps_Test {
             }
         }
         let wasm_uncatchable_func = WasmCapiTest::GetExportedFunction(this as *mut WasmCapiTest, 2);
-        let mut args = rt::room!(vec_Val);
-        vec_Val::make_uninitialized(&raw mut args, 0);
+        let mut args = rt::room!(vec<Val>);
+        vec::<Val>::wasm_make_uninitialized_usize_b94ff(&raw mut args, 0);
         let _args = rt::guard(&raw mut args);
-        let mut results = rt::room!(vec_Val);
-        vec_Val::make_Val(&raw mut results, &mut rt::scoped(Val::new_f64(3.14)).0);
+        let mut results = rt::room!(vec<Val>);
+        vec::<Val>::make_Val(&raw mut results, &mut rt::scoped(Val::new_f64(3.14)).0);
         let _results = rt::guard(&raw mut results);
         let mut uncatchable_trap = Func::call(wasm_uncatchable_func, &raw const args, &raw mut results);
         let _uncatchable_trap = rt::guard(&raw mut uncatchable_trap);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_Trap_ptr(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_080c5::<Trap>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"uncatchable_trap.get()".as_ptr(),
@@ -1088,12 +1137,12 @@ impl WasmCapiTest_Traps_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_ValKind_ValKind(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_f36c3(
                 &raw mut gtest_ar,
                 c"::wasm::ValKind::F64".as_ptr(),
                 c"results[0].kind()".as_ptr(),
                 &val_kind::F64,
-                &Val::kind(vec_Val::op_index(&raw mut results, 0)),
+                &Val::kind(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut results, 0)),
             );
             let _gtest_ar_21 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1130,7 +1179,7 @@ pub unsafe fn start_WasmCapiTest_Traps_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c525);
-        string::ctor_0(t_1.p(), c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Traps".as_ptr(),
@@ -1143,7 +1192,7 @@ pub unsafe fn start_WasmCapiTest_Traps_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/wasm-api-tests/traps.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1152,10 +1201,19 @@ pub unsafe fn start_WasmCapiTest_Traps_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmCapiTest(),
-            SuiteApiResolver_WasmCapiTest::GetSetUpCaseOrSuite(c"../../test/wasm-api-tests/traps.cc".as_ptr(), 36),
-            SuiteApiResolver_WasmCapiTest::GetTearDownCaseOrSuite(c"../../test/wasm-api-tests/traps.cc".as_ptr(), 36),
+            SuiteApiResolver::<WasmCapiTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/wasm-api-tests/traps.cc".as_ptr(),
+                36,
+            ),
+            SuiteApiResolver::<WasmCapiTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/wasm-api-tests/traps.cc".as_ptr(),
+                36,
+            ),
             unique_ptr_c525::release({
-                *t_4.p() = make_unique_8151();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmCapiTest_Traps_Test>>(TestFactoryImpl::<
+                    WasmCapiTest_Traps_Test,
+                >::internal_new_59035(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

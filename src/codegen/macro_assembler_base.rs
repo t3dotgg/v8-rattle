@@ -5,9 +5,11 @@
 // From src/codegen/macro-assembler-base.cc, src/codegen/macro-assembler-base.h
 
 use crate::builtin_definitions::builtin;
+use crate::lib::__memory::unique_ptr::unique_ptr_AssemblerBuffer;
 use crate::lib::variant::variant_Zone_ptr_AccountingAllocator_ptr;
+use crate::opaque::CodeObjectRequiredTag;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::strong_alias::CodeObjectRequired;
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::builtins::builtins::{Builtin, Builtins};
 use crate::src::builtins::constants_table_builder::BuiltinsConstantsTableBuilder;
 use crate::src::codegen::assembler::{AssemblerBase, AssemblerOptions};
@@ -17,12 +19,13 @@ use crate::src::codegen::external_reference_table::ExternalReferenceTable;
 use crate::src::codegen::x64::assembler_x64::Assembler;
 use crate::src::codegen::x64::macro_assembler_x64::MacroAssembler;
 use crate::src::codegen::x64::register_x64::Register;
-use crate::src::common::ptr_compr::V8HeapCompressionScheme;
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_AssemblerBuffer;
+use crate::src::common::ptr_compr::{MainCage, V8HeapCompressionSchemeImpl};
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::isolate_data::IsolateData;
-use crate::src::handles::handles::{Handle_HeapObject, Handle_Object};
+use crate::src::handles::handles::Handle;
+use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::object_predicates::IsHeapObject;
+use crate::src::objects::objects::Object;
 use crate::src::roots::roots::{ReadOnlyRoots, RootIndex, RootsTable};
 use crate::src::sandbox::code_sandboxing_mode::{CodeSandboxingMode, code_sandboxing_mode};
 use crate::src::snapshot::embedded::embedded_data::EmbeddedData;
@@ -33,14 +36,14 @@ impl MacroAssemblerBase {
         this: *mut Self,
         isolate: *mut Isolate,
         options: *const AssemblerOptions,
-        create_code_object: CodeObjectRequired,
+        create_code_object: StrongAlias<CodeObjectRequiredTag, bool>,
         mut buffer: unique_ptr_AssemblerBuffer,
     ) {
         let _buffer = rt::guard(&raw mut buffer);
         Self::internal_ctor_Isolate_ptr_variant_Zone_ptr_AccountingAllocato_4597b(
             this,
             isolate,
-            variant_Zone_ptr_AccountingAllocator_ptr::new_2c4c(Isolate::allocator(isolate)),
+            variant_Zone_ptr_AccountingAllocator_ptr::__Cr_new_T_1199_7e8d7(Isolate::allocator(isolate)),
             *options,
             create_code_object,
             unique_ptr_AssemblerBuffer::new(&raw mut buffer),
@@ -52,7 +55,7 @@ impl MacroAssemblerBase {
         isolate: *mut Isolate,
         zone: variant_Zone_ptr_AccountingAllocator_ptr,
         options: AssemblerOptions,
-        create_code_object: CodeObjectRequired,
+        create_code_object: StrongAlias<CodeObjectRequiredTag, bool>,
         mut buffer: unique_ptr_AssemblerBuffer,
     ) {
         let _buffer = rt::guard(&raw mut buffer);
@@ -64,15 +67,15 @@ impl MacroAssemblerBase {
         );
         (*this).base.base.vptr = &raw const MacroAssemblerBase_VTABLE.0.0.slots as *const rt::Table;
         (*this).isolate_ = isolate;
-        (*this).code_object_ = Handle_HeapObject::new();
+        (*this).code_object_ = Handle::<HeapObject>::new();
         (*this).root_array_available_ = true;
         (*this).hard_abort_ = false;
         (*this).has_frame_ = false;
         (*this).sandboxing_mode_ = code_sandboxing_mode::kSandboxed;
         (*this).maybe_builtin_ = builtin::NoBuiltinId;
         (*this).comment_depth_ = 0;
-        if *CodeObjectRequired::to_bool_ref(&raw const create_code_object) {
-            (*this).code_object_ = Handle_HeapObject::New(
+        if *StrongAlias::<CodeObjectRequiredTag, bool>::to_bool_ref(&raw const create_code_object) {
+            (*this).code_object_ = Handle::<HeapObject>::New_Tagged_HeapObject(
                 ReadOnlyRoots::new_Isolate_ptr(isolate).self_reference_marker().base.base,
                 isolate,
             );
@@ -88,7 +91,7 @@ impl MacroAssemblerBase {
         EmbeddedData::InstructionStartOf(&raw const d, builtin)
     }
 
-    pub unsafe fn IndirectLoadConstant(this: *mut Self, destination: Register, object: Handle_HeapObject) {
+    pub unsafe fn IndirectLoadConstant(this: *mut Self, destination: Register, object: Handle<HeapObject>) {
         rt::check!((*this).root_array_available_, V8_Fatal, c"root_array_available_");
         let mut builtin: Builtin = 0;
         let mut root_index: RootIndex = 0;
@@ -121,7 +124,8 @@ impl MacroAssemblerBase {
             // Ensure the given object is in the builtins constants table and fetch its
             // index.
             let builder = Isolate::builtins_constants_table_builder(Self::isolate(this));
-            let index = BuiltinsConstantsTableBuilder::AddObject(builder, Handle_Object::new_HeapObject(object));
+            let index =
+                BuiltinsConstantsTableBuilder::AddObject(builder, Handle::<Object>::new_T_172::<HeapObject>(object));
             // Slow load from the constants table.
             MacroAssembler::LoadFromConstantsTable(this as *mut MacroAssembler, destination, index as i32);
         }
@@ -174,8 +178,8 @@ impl MacroAssemblerBase {
         ExternalReferenceEncoder::ctor(encoder, isolate);
         let v = ExternalReferenceEncoder::Encode(encoder, ExternalReference::address(reference));
         rt::check!(!v.is_from_api(), V8_Fatal, c"!v.is_from_api()");
-        (IsolateData::external_reference_table_offset() as u32)
-            .wrapping_add(ExternalReferenceTable::OffsetOfEntry(v.index())) as i32
+        IsolateData::external_reference_table_offset()
+            .wrapping_add(ExternalReferenceTable::OffsetOfEntry(v.index()) as i32)
     }
 
     // static
@@ -194,7 +198,7 @@ impl MacroAssemblerBase {
     pub unsafe fn ReadOnlyRootPtr_Isolate_ptr(index: RootIndex, isolate: *mut Isolate) -> u32 {
         let obj = Isolate::root(isolate, index);
         rt::check!(IsHeapObject(obj), V8_Fatal, c"IsHeapObject(obj)");
-        V8HeapCompressionScheme::CompressObject(obj.base.ptr())
+        V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(obj.base.ptr())
     }
 
     pub unsafe fn ReadOnlyRootPtr(this: *mut Self, index: RootIndex) -> u32 {
@@ -212,7 +216,7 @@ pub struct MacroAssemblerBase {
     pub base: Assembler,
     pub isolate_: *mut Isolate,
     // This handle will be patched with the code object on installation.
-    pub code_object_: Handle_HeapObject,
+    pub code_object_: Handle<HeapObject>,
     // Whether kRootRegister has been initialized.
     pub root_array_available_: bool,
     // Emit a C call to abort instead of a runtime call.
@@ -275,7 +279,7 @@ impl MacroAssemblerBase {
     pub unsafe fn ctor(
         this: *mut Self,
         isolate: *mut Isolate,
-        create_code_object: CodeObjectRequired,
+        create_code_object: StrongAlias<CodeObjectRequiredTag, bool>,
         mut buffer: unique_ptr_AssemblerBuffer,
     ) {
         let _buffer = rt::guard(&raw mut buffer);
@@ -293,7 +297,7 @@ impl MacroAssemblerBase {
         this: *mut Self,
         isolate: *mut Isolate,
         zone: variant_Zone_ptr_AccountingAllocator_ptr,
-        create_code_object: CodeObjectRequired,
+        create_code_object: StrongAlias<CodeObjectRequiredTag, bool>,
         mut buffer: unique_ptr_AssemblerBuffer,
     ) {
         let _buffer = rt::guard(&raw mut buffer);
@@ -313,7 +317,7 @@ impl MacroAssemblerBase {
         this: *mut Self,
         zone: variant_Zone_ptr_AccountingAllocator_ptr,
         options: AssemblerOptions,
-        create_code_object: CodeObjectRequired,
+        create_code_object: StrongAlias<CodeObjectRequiredTag, bool>,
         mut buffer: unique_ptr_AssemblerBuffer,
     ) {
         let _buffer = rt::guard(&raw mut buffer);
@@ -331,7 +335,7 @@ impl MacroAssemblerBase {
     pub unsafe fn isolate(this: *const Self) -> *mut Isolate { (*this).isolate_ }
 
     #[inline]
-    pub unsafe fn CodeObject(this: *const Self) -> Handle_HeapObject { (*this).code_object_ }
+    pub unsafe fn CodeObject(this: *const Self) -> Handle<HeapObject> { (*this).code_object_ }
 
     #[inline]
     pub unsafe fn root_array_available(this: *const Self) -> bool { (*this).root_array_available_ }

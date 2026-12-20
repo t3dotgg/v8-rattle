@@ -9,36 +9,28 @@
 //
 // From third_party/libc++/src/include/queue
 
+use crate::lib::deque::__Cr_deque_04573;
+use crate::lib::queue::queue_Block_ptr;
 use crate::src::torque::cfg::Block;
-use crate::src::torque::copies::lib::deque::deque_Block_ptr;
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct queue_Block_ptr {
-    pub c: deque_Block_ptr,
-}
 
 impl rt::Destroy for queue_Block_ptr {
     #[inline(always)]
-    unsafe fn destroy(this: *mut queue_Block_ptr) { queue_Block_ptr::dtor(this) }
+    unsafe fn destroy(this: *mut queue_Block_ptr) { queue_Block_ptr::__Cr_dtor_177b2(this) }
 }
 
 impl queue_Block_ptr {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { deque_Block_ptr::dtor(&raw mut (*this).c); }
+    pub unsafe fn __Cr_dtor_177b2(this: *mut Self) {
+        __Cr_deque_04573::<*mut Block>::__Cr_dtor_09bf2(&raw mut (*this).c);
+    }
 
     #[inline]
-    pub unsafe fn new() -> Self { Self { c: deque_Block_ptr::new() } }
+    pub unsafe fn push_Block_ptr_ref(this: *mut Self, __v: *const *mut Block) {
+        __Cr_deque_04573::<*mut Block>::push_back_Block_ptr_ref(&raw mut (*this).c, __v);
+    }
 
     #[inline]
-    pub unsafe fn empty(this: *const Self) -> bool { deque_Block_ptr::empty(&raw const (*this).c) }
-
-    #[inline]
-    pub unsafe fn front(this: *mut Self) -> *mut *mut Block { deque_Block_ptr::front(&raw mut (*this).c) }
-
-    #[inline]
-    pub unsafe fn push(this: *mut Self, __v: *const *mut Block) { deque_Block_ptr::push_back(&raw mut (*this).c, __v); }
-
-    #[inline]
-    pub unsafe fn pop(this: *mut Self) { deque_Block_ptr::pop_front(&raw mut (*this).c); }
+    pub unsafe fn __Cr_pop_6e97c(this: *mut Self) {
+        __Cr_deque_04573::<*mut Block>::__Cr_pop_front_7b8a0(&raw mut (*this).c);
+    }
 }

@@ -4,16 +4,16 @@
 //
 // From test/unittests/strings/char-predicates-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_318d_8318d, __Cr_unique_ptr_7dff_e7dff, make_unique_T_712, unique_ptr_df7f, unique_ptr_e9dd,
+    unique_ptr_f877,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::src::strings::char_predicates::{
     IsIdentifierPart, IsIdentifierStart, IsWhiteSpace, IsWhiteSpaceOrLineTerminator,
-};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_8b6c_712_b8b6c, __Cr_make_unique_f1be_712_1f1be, __Cr_unique_ptr_318d_8318d,
-    __Cr_unique_ptr_7dff_e7dff, make_unique_11ed, make_unique_8e64, make_unique_d14f, unique_ptr_df7f, unique_ptr_e9dd,
-    unique_ptr_f877,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -24,7 +24,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     GetBoolAssertionFailureMessage, GetTestTypeId, MakeAndRegisterTestInfo,
@@ -89,9 +89,10 @@ impl CharPredicatesTest_WhiteSpace_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         14,
                         string::to_string_view({
@@ -125,9 +126,10 @@ impl CharPredicatesTest_WhiteSpace_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         15,
                         string::to_string_view({
@@ -161,9 +163,10 @@ impl CharPredicatesTest_WhiteSpace_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         16,
                         string::to_string_view({
@@ -197,9 +200,10 @@ impl CharPredicatesTest_WhiteSpace_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         17,
                         string::to_string_view({
@@ -233,9 +237,10 @@ impl CharPredicatesTest_WhiteSpace_Test {
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         18,
                         string::to_string_view({
@@ -269,9 +274,10 @@ impl CharPredicatesTest_WhiteSpace_Test {
                     AssertHelper::ctor_string_view(
                         t_23.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         19,
                         string::to_string_view({
@@ -305,9 +311,10 @@ impl CharPredicatesTest_WhiteSpace_Test {
                     AssertHelper::ctor_string_view(
                         t_27.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         20,
                         string::to_string_view({
@@ -341,9 +348,10 @@ impl CharPredicatesTest_WhiteSpace_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         21,
                         string::to_string_view({
@@ -377,9 +385,10 @@ impl CharPredicatesTest_WhiteSpace_Test {
                     AssertHelper::ctor_string_view(
                         t_35.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         22,
                         string::to_string_view({
@@ -413,9 +422,10 @@ impl CharPredicatesTest_WhiteSpace_Test {
                     AssertHelper::ctor_string_view(
                         t_39.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         23,
                         string::to_string_view({
@@ -449,9 +459,10 @@ impl CharPredicatesTest_WhiteSpace_Test {
                     AssertHelper::ctor_string_view(
                         t_43.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         24,
                         string::to_string_view({
@@ -485,9 +496,10 @@ impl CharPredicatesTest_WhiteSpace_Test {
                     AssertHelper::ctor_string_view(
                         t_47.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         25,
                         string::to_string_view({
@@ -521,9 +533,10 @@ impl CharPredicatesTest_WhiteSpace_Test {
                     AssertHelper::ctor_string_view(
                         t_51.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         26,
                         string::to_string_view({
@@ -552,7 +565,7 @@ pub unsafe fn start_CharPredicatesTest_WhiteSpace_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_df7f);
-        string::ctor_0(t_1.p(), c"CharPredicatesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"CharPredicatesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WhiteSpace".as_ptr(),
@@ -565,7 +578,7 @@ pub unsafe fn start_CharPredicatesTest_WhiteSpace_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -574,16 +587,19 @@ pub unsafe fn start_CharPredicatesTest_WhiteSpace_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                 13,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                 13,
             ),
             unique_ptr_df7f::release({
-                *t_4.p() = make_unique_8e64();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<CharPredicatesTest_WhiteSpace_Test>>(TestFactoryImpl::<
+                    CharPredicatesTest_WhiteSpace_Test,
+                >::internal_new_72543(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -656,9 +672,10 @@ impl CharPredicatesTest_WhiteSpaceOrLineTerminator_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         30,
                         string::to_string_view({
@@ -692,9 +709,10 @@ impl CharPredicatesTest_WhiteSpaceOrLineTerminator_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         31,
                         string::to_string_view({
@@ -728,9 +746,10 @@ impl CharPredicatesTest_WhiteSpaceOrLineTerminator_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -764,9 +783,10 @@ impl CharPredicatesTest_WhiteSpaceOrLineTerminator_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         33,
                         string::to_string_view({
@@ -800,9 +820,10 @@ impl CharPredicatesTest_WhiteSpaceOrLineTerminator_Test {
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         34,
                         string::to_string_view({
@@ -836,9 +857,10 @@ impl CharPredicatesTest_WhiteSpaceOrLineTerminator_Test {
                     AssertHelper::ctor_string_view(
                         t_23.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         35,
                         string::to_string_view({
@@ -872,9 +894,10 @@ impl CharPredicatesTest_WhiteSpaceOrLineTerminator_Test {
                     AssertHelper::ctor_string_view(
                         t_27.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         36,
                         string::to_string_view({
@@ -908,9 +931,10 @@ impl CharPredicatesTest_WhiteSpaceOrLineTerminator_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         37,
                         string::to_string_view({
@@ -944,9 +968,10 @@ impl CharPredicatesTest_WhiteSpaceOrLineTerminator_Test {
                     AssertHelper::ctor_string_view(
                         t_35.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         38,
                         string::to_string_view({
@@ -980,9 +1005,10 @@ impl CharPredicatesTest_WhiteSpaceOrLineTerminator_Test {
                     AssertHelper::ctor_string_view(
                         t_39.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         39,
                         string::to_string_view({
@@ -1016,9 +1042,10 @@ impl CharPredicatesTest_WhiteSpaceOrLineTerminator_Test {
                     AssertHelper::ctor_string_view(
                         t_43.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         40,
                         string::to_string_view({
@@ -1052,9 +1079,10 @@ impl CharPredicatesTest_WhiteSpaceOrLineTerminator_Test {
                     AssertHelper::ctor_string_view(
                         t_47.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         42,
                         string::to_string_view({
@@ -1088,9 +1116,10 @@ impl CharPredicatesTest_WhiteSpaceOrLineTerminator_Test {
                     AssertHelper::ctor_string_view(
                         t_51.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         43,
                         string::to_string_view({
@@ -1124,9 +1153,10 @@ impl CharPredicatesTest_WhiteSpaceOrLineTerminator_Test {
                     AssertHelper::ctor_string_view(
                         t_55.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         44,
                         string::to_string_view({
@@ -1160,9 +1190,10 @@ impl CharPredicatesTest_WhiteSpaceOrLineTerminator_Test {
                     AssertHelper::ctor_string_view(
                         t_59.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         45,
                         string::to_string_view({
@@ -1196,9 +1227,10 @@ impl CharPredicatesTest_WhiteSpaceOrLineTerminator_Test {
                     AssertHelper::ctor_string_view(
                         t_63.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         46,
                         string::to_string_view({
@@ -1227,7 +1259,7 @@ pub unsafe fn start_CharPredicatesTest_WhiteSpaceOrLineTerminator_Test_test_info
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_318d_8318d);
-        string::ctor_0(t_1.p(), c"CharPredicatesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"CharPredicatesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WhiteSpaceOrLineTerminator".as_ptr(),
@@ -1240,7 +1272,7 @@ pub unsafe fn start_CharPredicatesTest_WhiteSpaceOrLineTerminator_Test_test_info
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1249,16 +1281,18 @@ pub unsafe fn start_CharPredicatesTest_WhiteSpaceOrLineTerminator_Test_test_info
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                 29,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                 29,
             ),
             __Cr_unique_ptr_318d_8318d::release({
-                *t_4.p() = __Cr_make_unique_8b6c_712_b8b6c();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<CharPredicatesTest_WhiteSpaceOrLineTerminator_Test>>(
+                    TestFactoryImpl::<CharPredicatesTest_WhiteSpaceOrLineTerminator_Test>::internal_new_55d37(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1329,9 +1363,10 @@ impl CharPredicatesTest_IdentifierStart_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         50,
                         string::to_string_view({
@@ -1365,9 +1400,10 @@ impl CharPredicatesTest_IdentifierStart_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         51,
                         string::to_string_view({
@@ -1401,9 +1437,10 @@ impl CharPredicatesTest_IdentifierStart_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         52,
                         string::to_string_view({
@@ -1437,9 +1474,10 @@ impl CharPredicatesTest_IdentifierStart_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         58,
                         string::to_string_view({
@@ -1473,9 +1511,10 @@ impl CharPredicatesTest_IdentifierStart_Test {
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         59,
                         string::to_string_view({
@@ -1509,9 +1548,10 @@ impl CharPredicatesTest_IdentifierStart_Test {
                     AssertHelper::ctor_string_view(
                         t_23.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         60,
                         string::to_string_view({
@@ -1545,9 +1585,10 @@ impl CharPredicatesTest_IdentifierStart_Test {
                     AssertHelper::ctor_string_view(
                         t_27.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         61,
                         string::to_string_view({
@@ -1581,9 +1622,10 @@ impl CharPredicatesTest_IdentifierStart_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         62,
                         string::to_string_view({
@@ -1617,9 +1659,10 @@ impl CharPredicatesTest_IdentifierStart_Test {
                     AssertHelper::ctor_string_view(
                         t_35.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         63,
                         string::to_string_view({
@@ -1653,9 +1696,10 @@ impl CharPredicatesTest_IdentifierStart_Test {
                     AssertHelper::ctor_string_view(
                         t_39.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         67,
                         string::to_string_view({
@@ -1689,9 +1733,10 @@ impl CharPredicatesTest_IdentifierStart_Test {
                     AssertHelper::ctor_string_view(
                         t_43.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         72,
                         string::to_string_view({
@@ -1725,9 +1770,10 @@ impl CharPredicatesTest_IdentifierStart_Test {
                     AssertHelper::ctor_string_view(
                         t_47.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         73,
                         string::to_string_view({
@@ -1761,9 +1807,10 @@ impl CharPredicatesTest_IdentifierStart_Test {
                     AssertHelper::ctor_string_view(
                         t_51.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         74,
                         string::to_string_view({
@@ -1797,9 +1844,10 @@ impl CharPredicatesTest_IdentifierStart_Test {
                     AssertHelper::ctor_string_view(
                         t_55.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         75,
                         string::to_string_view({
@@ -1833,9 +1881,10 @@ impl CharPredicatesTest_IdentifierStart_Test {
                     AssertHelper::ctor_string_view(
                         t_59.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         76,
                         string::to_string_view({
@@ -1869,9 +1918,10 @@ impl CharPredicatesTest_IdentifierStart_Test {
                     AssertHelper::ctor_string_view(
                         t_63.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         77,
                         string::to_string_view({
@@ -1905,9 +1955,10 @@ impl CharPredicatesTest_IdentifierStart_Test {
                     AssertHelper::ctor_string_view(
                         t_67.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         78,
                         string::to_string_view({
@@ -1941,9 +1992,10 @@ impl CharPredicatesTest_IdentifierStart_Test {
                     AssertHelper::ctor_string_view(
                         t_71.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         79,
                         string::to_string_view({
@@ -1977,9 +2029,10 @@ impl CharPredicatesTest_IdentifierStart_Test {
                     AssertHelper::ctor_string_view(
                         t_75.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         84,
                         string::to_string_view({
@@ -2013,9 +2066,10 @@ impl CharPredicatesTest_IdentifierStart_Test {
                     AssertHelper::ctor_string_view(
                         t_79.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         85,
                         string::to_string_view({
@@ -2049,9 +2103,10 @@ impl CharPredicatesTest_IdentifierStart_Test {
                     AssertHelper::ctor_string_view(
                         t_83.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         86,
                         string::to_string_view({
@@ -2075,47 +2130,50 @@ impl CharPredicatesTest_IdentifierStart_Test {
 pub static CharPredicatesTest_IdentifierStart_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_CharPredicatesTest_IdentifierStart_Test_test_info_() {
-    *CharPredicatesTest_IdentifierStart_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_7dff_e7dff);
-        string::ctor_0(t_1.p(), c"CharPredicatesTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"IdentifierStart".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *CharPredicatesTest_IdentifierStart_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, __Cr_unique_ptr_7dff_e7dff);
+            string::ctor_0(t_1.p(), c"CharPredicatesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"IdentifierStart".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        49,
+                    );
+                    t_2.live()
+                },
+                GetTestTypeId(),
+                SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                     49,
-                );
-                t_2.live()
-            },
-            GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
-                c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
-                49,
-            ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
-                c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
-                49,
-            ),
-            __Cr_unique_ptr_7dff_e7dff::release({
-                *t_4.p() = __Cr_make_unique_f1be_712_1f1be();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
+                    49,
+                ),
+                __Cr_unique_ptr_7dff_e7dff::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<CharPredicatesTest_IdentifierStart_Test>>(
+                        TestFactoryImpl::<CharPredicatesTest_IdentifierStart_Test>::internal_new_a08be(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl CharPredicatesTest_IdentifierStart_Test {
@@ -2182,9 +2240,10 @@ impl CharPredicatesTest_IdentifierPart_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         91,
                         string::to_string_view({
@@ -2218,9 +2277,10 @@ impl CharPredicatesTest_IdentifierPart_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         92,
                         string::to_string_view({
@@ -2254,9 +2314,10 @@ impl CharPredicatesTest_IdentifierPart_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         93,
                         string::to_string_view({
@@ -2290,9 +2351,10 @@ impl CharPredicatesTest_IdentifierPart_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         94,
                         string::to_string_view({
@@ -2326,9 +2388,10 @@ impl CharPredicatesTest_IdentifierPart_Test {
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         95,
                         string::to_string_view({
@@ -2362,9 +2425,10 @@ impl CharPredicatesTest_IdentifierPart_Test {
                     AssertHelper::ctor_string_view(
                         t_23.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         100,
                         string::to_string_view({
@@ -2398,9 +2462,10 @@ impl CharPredicatesTest_IdentifierPart_Test {
                     AssertHelper::ctor_string_view(
                         t_27.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         101,
                         string::to_string_view({
@@ -2434,9 +2499,10 @@ impl CharPredicatesTest_IdentifierPart_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         102,
                         string::to_string_view({
@@ -2470,9 +2536,10 @@ impl CharPredicatesTest_IdentifierPart_Test {
                     AssertHelper::ctor_string_view(
                         t_35.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         103,
                         string::to_string_view({
@@ -2506,9 +2573,10 @@ impl CharPredicatesTest_IdentifierPart_Test {
                     AssertHelper::ctor_string_view(
                         t_39.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         104,
                         string::to_string_view({
@@ -2542,9 +2610,10 @@ impl CharPredicatesTest_IdentifierPart_Test {
                     AssertHelper::ctor_string_view(
                         t_43.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         105,
                         string::to_string_view({
@@ -2578,9 +2647,10 @@ impl CharPredicatesTest_IdentifierPart_Test {
                     AssertHelper::ctor_string_view(
                         t_47.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         106,
                         string::to_string_view({
@@ -2614,9 +2684,10 @@ impl CharPredicatesTest_IdentifierPart_Test {
                     AssertHelper::ctor_string_view(
                         t_51.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         107,
                         string::to_string_view({
@@ -2650,9 +2721,10 @@ impl CharPredicatesTest_IdentifierPart_Test {
                     AssertHelper::ctor_string_view(
                         t_55.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         111,
                         string::to_string_view({
@@ -2686,9 +2758,10 @@ impl CharPredicatesTest_IdentifierPart_Test {
                     AssertHelper::ctor_string_view(
                         t_59.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         112,
                         string::to_string_view({
@@ -2722,9 +2795,10 @@ impl CharPredicatesTest_IdentifierPart_Test {
                     AssertHelper::ctor_string_view(
                         t_63.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         113,
                         string::to_string_view({
@@ -2758,9 +2832,10 @@ impl CharPredicatesTest_IdentifierPart_Test {
                     AssertHelper::ctor_string_view(
                         t_67.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         117,
                         string::to_string_view({
@@ -2794,9 +2869,10 @@ impl CharPredicatesTest_IdentifierPart_Test {
                     AssertHelper::ctor_string_view(
                         t_71.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         118,
                         string::to_string_view({
@@ -2830,9 +2906,10 @@ impl CharPredicatesTest_IdentifierPart_Test {
                     AssertHelper::ctor_string_view(
                         t_75.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         119,
                         string::to_string_view({
@@ -2866,9 +2943,10 @@ impl CharPredicatesTest_IdentifierPart_Test {
                     AssertHelper::ctor_string_view(
                         t_79.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         123,
                         string::to_string_view({
@@ -2902,9 +2980,10 @@ impl CharPredicatesTest_IdentifierPart_Test {
                     AssertHelper::ctor_string_view(
                         t_83.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         124,
                         string::to_string_view({
@@ -2938,9 +3017,10 @@ impl CharPredicatesTest_IdentifierPart_Test {
                     AssertHelper::ctor_string_view(
                         t_87.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         125,
                         string::to_string_view({
@@ -2974,9 +3054,10 @@ impl CharPredicatesTest_IdentifierPart_Test {
                     AssertHelper::ctor_string_view(
                         t_91.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         126,
                         string::to_string_view({
@@ -3010,9 +3091,10 @@ impl CharPredicatesTest_IdentifierPart_Test {
                     AssertHelper::ctor_string_view(
                         t_95.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         134,
                         string::to_string_view({
@@ -3046,9 +3128,10 @@ impl CharPredicatesTest_IdentifierPart_Test {
                     AssertHelper::ctor_string_view(
                         t_99.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         135,
                         string::to_string_view({
@@ -3082,9 +3165,10 @@ impl CharPredicatesTest_IdentifierPart_Test {
                     AssertHelper::ctor_string_view(
                         t_103.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         136,
                         string::to_string_view({
@@ -3118,9 +3202,10 @@ impl CharPredicatesTest_IdentifierPart_Test {
                     AssertHelper::ctor_string_view(
                         t_107.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         137,
                         string::to_string_view({
@@ -3154,9 +3239,10 @@ impl CharPredicatesTest_IdentifierPart_Test {
                     AssertHelper::ctor_string_view(
                         t_111.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         138,
                         string::to_string_view({
@@ -3190,9 +3276,10 @@ impl CharPredicatesTest_IdentifierPart_Test {
                     AssertHelper::ctor_string_view(
                         t_115.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         139,
                         string::to_string_view({
@@ -3226,9 +3313,10 @@ impl CharPredicatesTest_IdentifierPart_Test {
                     AssertHelper::ctor_string_view(
                         t_119.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         142,
                         string::to_string_view({
@@ -3262,9 +3350,10 @@ impl CharPredicatesTest_IdentifierPart_Test {
                     AssertHelper::ctor_string_view(
                         t_123.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         143,
                         string::to_string_view({
@@ -3298,9 +3387,10 @@ impl CharPredicatesTest_IdentifierPart_Test {
                     AssertHelper::ctor_string_view(
                         t_127.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         144,
                         string::to_string_view({
@@ -3334,9 +3424,10 @@ impl CharPredicatesTest_IdentifierPart_Test {
                     AssertHelper::ctor_string_view(
                         t_131.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         145,
                         string::to_string_view({
@@ -3370,9 +3461,10 @@ impl CharPredicatesTest_IdentifierPart_Test {
                     AssertHelper::ctor_string_view(
                         t_135.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         146,
                         string::to_string_view({
@@ -3406,9 +3498,10 @@ impl CharPredicatesTest_IdentifierPart_Test {
                     AssertHelper::ctor_string_view(
                         t_139.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         147,
                         string::to_string_view({
@@ -3442,9 +3535,10 @@ impl CharPredicatesTest_IdentifierPart_Test {
                     AssertHelper::ctor_string_view(
                         t_143.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         151,
                         string::to_string_view({
@@ -3468,47 +3562,50 @@ impl CharPredicatesTest_IdentifierPart_Test {
 pub static CharPredicatesTest_IdentifierPart_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_CharPredicatesTest_IdentifierPart_Test_test_info_() {
-    *CharPredicatesTest_IdentifierPart_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_e9dd);
-        string::ctor_0(t_1.p(), c"CharPredicatesTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"IdentifierPart".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *CharPredicatesTest_IdentifierPart_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_e9dd);
+            string::ctor_0(t_1.p(), c"CharPredicatesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"IdentifierPart".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        90,
+                    );
+                    t_2.live()
+                },
+                GetTestTypeId(),
+                SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                     90,
-                );
-                t_2.live()
-            },
-            GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
-                c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
-                90,
-            ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
-                c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
-                90,
-            ),
-            unique_ptr_e9dd::release({
-                *t_4.p() = make_unique_d14f();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
+                    90,
+                ),
+                unique_ptr_e9dd::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<CharPredicatesTest_IdentifierPart_Test>>(
+                        TestFactoryImpl::<CharPredicatesTest_IdentifierPart_Test>::internal_new_c59e7(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl CharPredicatesTest_IdentifierPart_Test {
@@ -3578,9 +3675,10 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         157,
                         string::to_string_view({
@@ -3614,9 +3712,10 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         158,
                         string::to_string_view({
@@ -3650,9 +3749,10 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         159,
                         string::to_string_view({
@@ -3686,9 +3786,10 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         160,
                         string::to_string_view({
@@ -3722,9 +3823,10 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         161,
                         string::to_string_view({
@@ -3758,9 +3860,10 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
                     AssertHelper::ctor_string_view(
                         t_23.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         162,
                         string::to_string_view({
@@ -3794,9 +3897,10 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
                     AssertHelper::ctor_string_view(
                         t_27.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         163,
                         string::to_string_view({
@@ -3830,9 +3934,10 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         164,
                         string::to_string_view({
@@ -3866,9 +3971,10 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
                     AssertHelper::ctor_string_view(
                         t_35.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         165,
                         string::to_string_view({
@@ -3902,9 +4008,10 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
                     AssertHelper::ctor_string_view(
                         t_39.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         166,
                         string::to_string_view({
@@ -3938,9 +4045,10 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
                     AssertHelper::ctor_string_view(
                         t_43.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         170,
                         string::to_string_view({
@@ -3974,9 +4082,10 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
                     AssertHelper::ctor_string_view(
                         t_47.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         171,
                         string::to_string_view({
@@ -4010,9 +4119,10 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
                     AssertHelper::ctor_string_view(
                         t_51.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         174,
                         string::to_string_view({
@@ -4046,9 +4156,10 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
                     AssertHelper::ctor_string_view(
                         t_55.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         175,
                         string::to_string_view({
@@ -4082,9 +4193,10 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
                     AssertHelper::ctor_string_view(
                         t_59.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         176,
                         string::to_string_view({
@@ -4118,9 +4230,10 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
                     AssertHelper::ctor_string_view(
                         t_63.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         177,
                         string::to_string_view({
@@ -4154,9 +4267,10 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
                     AssertHelper::ctor_string_view(
                         t_67.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         178,
                         string::to_string_view({
@@ -4190,9 +4304,10 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
                     AssertHelper::ctor_string_view(
                         t_71.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         179,
                         string::to_string_view({
@@ -4226,9 +4341,10 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
                     AssertHelper::ctor_string_view(
                         t_75.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         182,
                         string::to_string_view({
@@ -4262,9 +4378,10 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
                     AssertHelper::ctor_string_view(
                         t_79.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         183,
                         string::to_string_view({
@@ -4298,9 +4415,10 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
                     AssertHelper::ctor_string_view(
                         t_83.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         184,
                         string::to_string_view({
@@ -4334,9 +4452,10 @@ impl CharPredicatesTest_SupplementaryPlaneIdentifiers_Test {
                     AssertHelper::ctor_string_view(
                         t_87.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         185,
                         string::to_string_view({
@@ -4366,7 +4485,7 @@ pub unsafe fn start_CharPredicatesTest_SupplementaryPlaneIdentifiers_Test_test_i
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f877);
-        string::ctor_0(t_1.p(), c"CharPredicatesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"CharPredicatesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SupplementaryPlaneIdentifiers".as_ptr(),
@@ -4379,7 +4498,7 @@ pub unsafe fn start_CharPredicatesTest_SupplementaryPlaneIdentifiers_Test_test_i
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4388,16 +4507,18 @@ pub unsafe fn start_CharPredicatesTest_SupplementaryPlaneIdentifiers_Test_test_i
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                 155,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/strings/char-predicates-unittest.cc".as_ptr(),
                 155,
             ),
             unique_ptr_f877::release({
-                *t_4.p() = make_unique_11ed();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<CharPredicatesTest_SupplementaryPlaneIdentifiers_Test>>(
+                    TestFactoryImpl::<CharPredicatesTest_SupplementaryPlaneIdentifiers_Test>::internal_new_00e4c(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

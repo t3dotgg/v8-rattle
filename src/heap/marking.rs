@@ -6,17 +6,17 @@
 //
 // From src/heap/marking-inl.h, src/heap/marking.cc, src/heap/marking.h
 
-use crate::src::base::atomic_utils::AsAtomicWord;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::src::base::atomic_utils::AsAtomicImpl;
 use crate::src::base::atomicops::{Relaxed_Store_isize, SeqCst_MemoryFence};
 use crate::src::base::build_config::kPageSizeBits;
 use crate::src::common::globals::{access_mode, kBitsPerByte, kBitsPerByteLog2, kTaggedSizeLog2};
 use crate::src::copies::base::bits::CountLeadingZeros_usize_64;
-use crate::src::copies::lib::__optional::optional::optional_WorklistTarget;
 use crate::src::execution::isolate::Isolate;
 use crate::src::heap::base_page::BasePage;
 use crate::src::heap::heap::Heap;
 use crate::src::heap::heap_layout::HeapLayout;
-use crate::src::heap::marking_state::{MarkingState, MarkingStateBase_MarkingState_0, NonAtomicMarkingState};
+use crate::src::heap::marking_state::{MarkingState, MarkingStateBase, NonAtomicMarkingState};
 use crate::src::heap::marking_worklist::MarkingWorklists_Local;
 use crate::src::heap::memory_chunk::MemoryChunk;
 use crate::src::heap::mutable_page::MutablePage;
@@ -32,7 +32,7 @@ impl MarkingBitmap {
 
     #[inline]
     pub unsafe fn SetBitsInCell_0(this: *mut Self, cell_index: u32, mask: usize) {
-        AsAtomicWord::Relaxed_SetBits_usize(Self::cells(this).offset(cell_index as isize), mask);
+        AsAtomicImpl::<isize>::Relaxed_SetBits_usize(Self::cells(this).offset(cell_index as isize), mask);
     }
 
     #[inline]
@@ -42,7 +42,7 @@ impl MarkingBitmap {
 
     #[inline]
     pub unsafe fn ClearBitsInCell_0(this: *mut Self, cell_index: u32, mask: usize) {
-        AsAtomicWord::Relaxed_SetBits_usize_usize(Self::cells(this).offset(cell_index as isize), 0, mask);
+        AsAtomicImpl::<isize>::Relaxed_SetBits_usize_usize(Self::cells(this).offset(cell_index as isize), 0, mask);
     }
 
     #[inline]
@@ -186,7 +186,7 @@ impl MarkingBitmap {
     pub unsafe fn MarkBitFromAddress_MarkingBitmap_ptr_usize(bitmap: *mut Self, address: usize) -> MarkBit {
         let index = Self::AddressToIndex(address);
         let mask = Self::IndexInCellMask(index);
-        let cell: *mut usize = Self::cells(bitmap).offset(Self::IndexToCell(index) as isize);
+        let cell = Self::cells(bitmap).offset(Self::IndexToCell(index) as isize);
         MarkBit::new(cell, mask)
     }
 
@@ -209,7 +209,7 @@ impl MarkingBitmap {
     ) -> MarkBit {
         let index = Self::AddressToIndex(address);
         let mask = Self::IndexInCellMask(index);
-        let cell: *mut usize = Self::cells(bitmap).offset(Self::IndexToCell(index) as isize);
+        let cell = Self::cells(bitmap).offset(Self::IndexToCell(index) as isize);
         MarkBit::new(cell, mask)
     }
 
@@ -258,8 +258,7 @@ impl MarkingBitmap {
         // We have found such a cell.
         let leading_zeros = CountLeadingZeros_usize_64(cell);
         let leftmost_ones = CountLeadingZeros_usize_64(!cell.wrapping_shl(leading_zeros));
-        let index_of_last_leftmost_one: u32 =
-            Self::kBitsPerCell.wrapping_sub(leading_zeros).wrapping_sub(leftmost_ones);
+        let index_of_last_leftmost_one = Self::kBitsPerCell.wrapping_sub(leading_zeros).wrapping_sub(leftmost_ones);
         let chunk = BasePage::Chunk_const(page as *const BasePage);
         // If the leftmost sequence of set bits does not reach the start of the cell,
         // we found it.
@@ -288,7 +287,7 @@ impl MarkingBitmap {
         }
         // We have found such a cell.
         let leading_ones = CountLeadingZeros_usize_64(!cell);
-        let index_of_last_leading_one: u32 = Self::kBitsPerCell.wrapping_sub(leading_ones);
+        let index_of_last_leading_one = Self::kBitsPerCell.wrapping_sub(leading_ones);
         MemoryChunk::address(chunk).wrapping_add(Self::IndexToAddressOffset(
             cell_index.wrapping_mul(Self::kBitsPerCell).wrapping_add(index_of_last_leading_one),
         ))
@@ -306,16 +305,16 @@ impl MarkBit {
 impl MarkingHelper {
     // static
     #[inline(always)]
-    pub unsafe fn ShouldMarkObject(heap: *mut Heap, object: Tagged_HeapObject) -> optional_WorklistTarget {
+    pub unsafe fn ShouldMarkObject(heap: *mut Heap, object: Tagged_HeapObject) -> __Cr_optional_15d95<u8> {
         match Self::GetLivenessMode(heap, object) {
-            marking_helper_liveness_mode::kAlwaysLive => return optional_WorklistTarget::new(),
+            marking_helper_liveness_mode::kAlwaysLive => return __Cr_optional_15d95::<u8>::__Cr_new_7944d(),
             marking_helper_liveness_mode::kMarkbit => {
-                return optional_WorklistTarget::new_WorklistTarget_0(marking_helper_worklist_target::kRegular);
+                return __Cr_optional_15d95::<u8>::__Cr_new_T_389_124fd(marking_helper_worklist_target::kRegular);
             }
             _ => {}
         }
         if HeapLayout::InReadOnlySpace(object) {
-            return optional_WorklistTarget::new();
+            return __Cr_optional_15d95::<u8>::__Cr_new_7944d();
         }
         rt::unreachable()
     }
@@ -348,7 +347,7 @@ impl MarkingHelper {
         object: Tagged_HeapObject,
     ) -> bool {
         Self::GetLivenessMode(heap, object) == marking_helper_liveness_mode::kAlwaysLive
-            || (*marking_state).base.IsMarked(object)
+            || (*marking_state).base.internal_IsMarked_Tagged_HeapObject_const_70ed4(object)
     }
 
     #[inline(always)]
@@ -358,7 +357,7 @@ impl MarkingHelper {
         object: Tagged_HeapObject,
     ) -> bool {
         Self::GetLivenessMode(heap, object) == marking_helper_liveness_mode::kAlwaysLive
-            || (*marking_state).base.IsMarked(object)
+            || (*marking_state).base.internal_IsMarked_Tagged_HeapObject_const_7a5c7(object)
     }
 
     // static
@@ -369,7 +368,7 @@ impl MarkingHelper {
         object: Tagged_HeapObject,
     ) -> bool {
         Self::GetLivenessMode(heap, object) != marking_helper_liveness_mode::kAlwaysLive
-            && (*marking_state).base.IsUnmarked(object)
+            && (*marking_state).base.internal_IsUnmarked_Tagged_HeapObject_const_18954(object)
     }
 
     #[inline(always)]
@@ -379,7 +378,7 @@ impl MarkingHelper {
         object: Tagged_HeapObject,
     ) -> bool {
         Self::GetLivenessMode(heap, object) != marking_helper_liveness_mode::kAlwaysLive
-            && (*marking_state).base.IsUnmarked(object)
+            && (*marking_state).base.internal_IsUnmarked_Tagged_HeapObject_const_bd07a(object)
     }
 
     // static
@@ -391,7 +390,8 @@ impl MarkingHelper {
         target_worklist: MarkingHelper_WorklistTarget,
         object: Tagged_HeapObject,
     ) -> bool {
-        if MarkingStateBase_MarkingState_0::TryMark(marking_state as *mut MarkingStateBase_MarkingState_0, object) {
+        if MarkingStateBase::<MarkingState, 0>::TryMark(marking_state as *mut MarkingStateBase<MarkingState, 0>, object)
+        {
             if target_worklist == marking_helper_worklist_target::kRegular {
                 MarkingWorklists_Local::Push(marking_worklist, object);
             }
@@ -606,7 +606,7 @@ impl MarkBit {
 
     #[inline]
     pub unsafe fn Get_0(this: *const Self) -> bool {
-        (AsAtomicWord::Relaxed_Load_usize((*this).cell_) & (*this).mask_) != 0
+        (AsAtomicImpl::<isize>::Relaxed_Load_usize((*this).cell_) & (*this).mask_) != 0
     }
 
     #[inline]
@@ -621,7 +621,7 @@ impl MarkBit {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MarkingBitmap {
-    pub cells_: [usize; 1024],
+    pub cells_: [usize; MarkingBitmap::kCellsCount],
 }
 
 impl MarkingBitmap {
@@ -679,7 +679,7 @@ impl MarkingBitmap {
     #[inline(always)]
     pub unsafe fn MarkBitFromIndexForTesting(this: *mut Self, index: u32) -> MarkBit {
         let mask = Self::IndexInCellMask(index);
-        let cell: *mut usize = Self::cells(this).offset(Self::IndexToCell(index) as isize);
+        let cell = Self::cells(this).offset(Self::IndexToCell(index) as isize);
         MarkBit::new(cell, mask)
     }
 }

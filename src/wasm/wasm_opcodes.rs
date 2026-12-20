@@ -5,11 +5,13 @@
 //
 // From src/wasm/wasm-opcodes-inl.h, src/wasm/wasm-opcodes.cc, src/wasm/wasm-opcodes.h
 
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8, op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8, op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::lib::array::__Cr_array_b7f31;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::codegen::signature::{FunctionSig, Signature_CanonicalValueType};
-use crate::src::copies::lib::array::array_WasmOpcodeSig_256;
-use crate::src::wasm::value_type::{CanonicalSig, ValueType, ValueTypeBase, generic_kind, kWasmS128, ref_type_kind};
+use crate::src::codegen::signature::Signature;
+use crate::src::wasm::value_type::{
+    CanonicalSig, CanonicalValueType, ValueType, ValueTypeBase, generic_kind, kWasmS128, ref_type_kind,
+};
 
 impl WasmOpcodes {
     // static
@@ -747,7 +749,7 @@ impl WasmOpcodes {
     pub unsafe fn IsRelaxedSimdOpcode(opcode: WasmOpcode) -> bool {
         // Relaxed SIMD opcodes have the SIMD prefix (0xfd) shifted by 12 bits, and
         // nibble 3 must be 0x1. I.e. their encoded opcode is in [0xfd100, 0xfd1ff].
-        (opcode as i32 & 0xfff00) == 0xfd100
+        (opcode & 0xfff00) == 0xfd100
     }
 
     #[inline]
@@ -832,191 +834,370 @@ pub const kSigEnum_v_li: WasmOpcodeSig = 57;
 pub const kSigEnum_v_ll: WasmOpcodeSig = 58;
 pub const kSigEnum_v_v: WasmOpcodeSig = 59;
 
-pub static kSig_d_d: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count_: 1, parameter_count_: 1, reps_: kTypes_d_d.p() as *const ValueType });
-
-pub static kSig_d_dd: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count_: 1, parameter_count_: 2, reps_: kTypes_d_dd.p() as *const ValueType });
-
-pub static kSig_d_f: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count_: 1, parameter_count_: 1, reps_: kTypes_d_f.p() as *const ValueType });
-
-pub static kSig_d_i: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count_: 1, parameter_count_: 1, reps_: kTypes_d_i.p() as *const ValueType });
-
-pub static kSig_d_id: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count_: 1, parameter_count_: 2, reps_: kTypes_d_id.p() as *const ValueType });
-
-pub static kSig_d_l: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count_: 1, parameter_count_: 1, reps_: kTypes_d_l.p() as *const ValueType });
-
-pub static kSig_f_d: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count_: 1, parameter_count_: 1, reps_: kTypes_f_d.p() as *const ValueType });
-
-pub static kSig_f_f: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count_: 1, parameter_count_: 1, reps_: kTypes_f_f.p() as *const ValueType });
-
-pub static kSig_f_ff: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count_: 1, parameter_count_: 2, reps_: kTypes_f_ff.p() as *const ValueType });
-
-pub static kSig_f_i: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count_: 1, parameter_count_: 1, reps_: kTypes_f_i.p() as *const ValueType });
-
-pub static kSig_f_if: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count_: 1, parameter_count_: 2, reps_: kTypes_f_if.p() as *const ValueType });
-
-pub static kSig_f_l: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count_: 1, parameter_count_: 1, reps_: kTypes_f_l.p() as *const ValueType });
-
-pub static kSig_i_a: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count_: 1, parameter_count_: 1, reps_: kTypes_i_a.p() as *const ValueType });
-
-pub static kSig_i_ci: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count_: 1, parameter_count_: 2, reps_: kTypes_i_ci.p() as *const ValueType });
-
-pub static kSig_i_d: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count_: 1, parameter_count_: 1, reps_: kTypes_i_d.p() as *const ValueType });
-
-pub static kSig_i_dd: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count_: 1, parameter_count_: 2, reps_: kTypes_i_dd.p() as *const ValueType });
-
-pub static kSig_i_f: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count_: 1, parameter_count_: 1, reps_: kTypes_i_f.p() as *const ValueType });
-
-pub static kSig_i_ff: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count_: 1, parameter_count_: 2, reps_: kTypes_i_ff.p() as *const ValueType });
-
-pub static kSig_i_i: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count_: 1, parameter_count_: 1, reps_: kTypes_i_i.p() as *const ValueType });
-
-pub static kSig_i_ii: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count_: 1, parameter_count_: 2, reps_: kTypes_i_ii.p() as *const ValueType });
-
-pub static kSig_i_iii: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count_: 1, parameter_count_: 3, reps_: kTypes_i_iii.p() as *const ValueType });
-
-pub static kSig_i_iil: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count_: 1, parameter_count_: 3, reps_: kTypes_i_iil.p() as *const ValueType });
-
-pub static kSig_i_ill: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count_: 1, parameter_count_: 3, reps_: kTypes_i_ill.p() as *const ValueType });
-
-pub static kSig_i_l: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count_: 1, parameter_count_: 1, reps_: kTypes_i_l.p() as *const ValueType });
-
-pub static kSig_i_li: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count_: 1, parameter_count_: 2, reps_: kTypes_i_li.p() as *const ValueType });
-
-pub static kSig_i_lii: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count_: 1, parameter_count_: 3, reps_: kTypes_i_lii.p() as *const ValueType });
-
-pub static kSig_i_lil: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count_: 1, parameter_count_: 3, reps_: kTypes_i_lil.p() as *const ValueType });
-
-pub static kSig_i_ll: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count_: 1, parameter_count_: 2, reps_: kTypes_i_ll.p() as *const ValueType });
-
-pub static kSig_i_lll: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count_: 1, parameter_count_: 3, reps_: kTypes_i_lll.p() as *const ValueType });
-
-pub static kSig_i_qq: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count_: 1, parameter_count_: 2, reps_: kTypes_i_qq.p() as *const ValueType });
-
-pub static kSig_i_s: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count_: 1, parameter_count_: 1, reps_: kTypes_i_s.p() as *const ValueType });
-
-pub static kSig_i_v: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count_: 1, parameter_count_: 0, reps_: kTypes_i_v.p() as *const ValueType });
-
-pub static kSig_l_d: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count_: 1, parameter_count_: 1, reps_: kTypes_l_d.p() as *const ValueType });
-
-pub static kSig_l_f: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count_: 1, parameter_count_: 1, reps_: kTypes_l_f.p() as *const ValueType });
-
-pub static kSig_l_i: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count_: 1, parameter_count_: 1, reps_: kTypes_l_i.p() as *const ValueType });
-
-pub static kSig_l_il: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count_: 1, parameter_count_: 2, reps_: kTypes_l_il.p() as *const ValueType });
-
-pub static kSig_l_ill: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count_: 1, parameter_count_: 3, reps_: kTypes_l_ill.p() as *const ValueType });
-
-pub static kSig_l_l: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count_: 1, parameter_count_: 1, reps_: kTypes_l_l.p() as *const ValueType });
-
-pub static kSig_l_ll: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count_: 1, parameter_count_: 2, reps_: kTypes_l_ll.p() as *const ValueType });
-
-pub static kSig_l_lll: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count_: 1, parameter_count_: 3, reps_: kTypes_l_lll.p() as *const ValueType });
-
-pub static kSig_s_d: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count_: 1, parameter_count_: 1, reps_: kTypes_s_d.p() as *const ValueType });
-
-pub static kSig_s_f: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count_: 1, parameter_count_: 1, reps_: kTypes_s_f.p() as *const ValueType });
-
-pub static kSig_s_i: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count_: 1, parameter_count_: 1, reps_: kTypes_s_i.p() as *const ValueType });
-
-pub static kSig_s_is: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count_: 1, parameter_count_: 2, reps_: kTypes_s_is.p() as *const ValueType });
-
-pub static kSig_s_l: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count_: 1, parameter_count_: 1, reps_: kTypes_s_l.p() as *const ValueType });
-
-pub static kSig_s_s: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count_: 1, parameter_count_: 1, reps_: kTypes_s_s.p() as *const ValueType });
-
-pub static kSig_s_si: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count_: 1, parameter_count_: 2, reps_: kTypes_s_si.p() as *const ValueType });
-
-pub static kSig_s_ss: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count_: 1, parameter_count_: 2, reps_: kTypes_s_ss.p() as *const ValueType });
-
-pub static kSig_s_sss: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count_: 1, parameter_count_: 3, reps_: kTypes_s_sss.p() as *const ValueType });
-
-pub static kSig_v_i: rt::Const<FunctionSig> = rt::Const::new(unsafe {
-    FunctionSig { return_count_: 0, parameter_count_: 1, reps_: (kTypes_v_i.p() as *const ValueType).add(1) }
+pub static kSig_d_d: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count_: 1,
+    parameter_count_: 1,
+    reps_: kTypes_d_d.p() as *const ValueType,
 });
 
-pub static kSig_v_id: rt::Const<FunctionSig> = rt::Const::new(unsafe {
-    FunctionSig { return_count_: 0, parameter_count_: 2, reps_: (kTypes_v_id.p() as *const ValueType).add(1) }
+pub static kSig_d_dd: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count_: 1,
+    parameter_count_: 2,
+    reps_: kTypes_d_dd.p() as *const ValueType,
 });
 
-pub static kSig_v_if: rt::Const<FunctionSig> = rt::Const::new(unsafe {
-    FunctionSig { return_count_: 0, parameter_count_: 2, reps_: (kTypes_v_if.p() as *const ValueType).add(1) }
+pub static kSig_d_f: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count_: 1,
+    parameter_count_: 1,
+    reps_: kTypes_d_f.p() as *const ValueType,
 });
 
-pub static kSig_v_ii: rt::Const<FunctionSig> = rt::Const::new(unsafe {
-    FunctionSig { return_count_: 0, parameter_count_: 2, reps_: (kTypes_v_ii.p() as *const ValueType).add(1) }
+pub static kSig_d_i: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count_: 1,
+    parameter_count_: 1,
+    reps_: kTypes_d_i.p() as *const ValueType,
 });
 
-pub static kSig_v_iii: rt::Const<FunctionSig> = rt::Const::new(unsafe {
-    FunctionSig { return_count_: 0, parameter_count_: 3, reps_: (kTypes_v_iii.p() as *const ValueType).add(1) }
+pub static kSig_d_id: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count_: 1,
+    parameter_count_: 2,
+    reps_: kTypes_d_id.p() as *const ValueType,
 });
 
-pub static kSig_v_il: rt::Const<FunctionSig> = rt::Const::new(unsafe {
-    FunctionSig { return_count_: 0, parameter_count_: 2, reps_: (kTypes_v_il.p() as *const ValueType).add(1) }
+pub static kSig_d_l: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count_: 1,
+    parameter_count_: 1,
+    reps_: kTypes_d_l.p() as *const ValueType,
 });
 
-pub static kSig_v_is: rt::Const<FunctionSig> = rt::Const::new(unsafe {
-    FunctionSig { return_count_: 0, parameter_count_: 2, reps_: (kTypes_v_is.p() as *const ValueType).add(1) }
+pub static kSig_f_d: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count_: 1,
+    parameter_count_: 1,
+    reps_: kTypes_f_d.p() as *const ValueType,
 });
 
-pub static kSig_v_li: rt::Const<FunctionSig> = rt::Const::new(unsafe {
-    FunctionSig { return_count_: 0, parameter_count_: 2, reps_: (kTypes_v_li.p() as *const ValueType).add(1) }
+pub static kSig_f_f: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count_: 1,
+    parameter_count_: 1,
+    reps_: kTypes_f_f.p() as *const ValueType,
 });
 
-pub static kSig_v_ll: rt::Const<FunctionSig> = rt::Const::new(unsafe {
-    FunctionSig { return_count_: 0, parameter_count_: 2, reps_: (kTypes_v_ll.p() as *const ValueType).add(1) }
+pub static kSig_f_ff: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count_: 1,
+    parameter_count_: 2,
+    reps_: kTypes_f_ff.p() as *const ValueType,
 });
 
-pub static kSig_v_v: rt::Const<FunctionSig> = rt::Const::new(unsafe {
-    FunctionSig { return_count_: 0, parameter_count_: 0, reps_: (kTypes_v_v.p() as *const ValueType).add(1) }
+pub static kSig_f_i: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count_: 1,
+    parameter_count_: 1,
+    reps_: kTypes_f_i.p() as *const ValueType,
+});
+
+pub static kSig_f_if: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count_: 1,
+    parameter_count_: 2,
+    reps_: kTypes_f_if.p() as *const ValueType,
+});
+
+pub static kSig_f_l: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count_: 1,
+    parameter_count_: 1,
+    reps_: kTypes_f_l.p() as *const ValueType,
+});
+
+pub static kSig_i_a: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count_: 1,
+    parameter_count_: 1,
+    reps_: kTypes_i_a.p() as *const ValueType,
+});
+
+pub static kSig_i_ci: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count_: 1,
+    parameter_count_: 2,
+    reps_: kTypes_i_ci.p() as *const ValueType,
+});
+
+pub static kSig_i_d: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count_: 1,
+    parameter_count_: 1,
+    reps_: kTypes_i_d.p() as *const ValueType,
+});
+
+pub static kSig_i_dd: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count_: 1,
+    parameter_count_: 2,
+    reps_: kTypes_i_dd.p() as *const ValueType,
+});
+
+pub static kSig_i_f: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count_: 1,
+    parameter_count_: 1,
+    reps_: kTypes_i_f.p() as *const ValueType,
+});
+
+pub static kSig_i_ff: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count_: 1,
+    parameter_count_: 2,
+    reps_: kTypes_i_ff.p() as *const ValueType,
+});
+
+pub static kSig_i_i: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count_: 1,
+    parameter_count_: 1,
+    reps_: kTypes_i_i.p() as *const ValueType,
+});
+
+pub static kSig_i_ii: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count_: 1,
+    parameter_count_: 2,
+    reps_: kTypes_i_ii.p() as *const ValueType,
+});
+
+pub static kSig_i_iii: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count_: 1,
+    parameter_count_: 3,
+    reps_: kTypes_i_iii.p() as *const ValueType,
+});
+
+pub static kSig_i_iil: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count_: 1,
+    parameter_count_: 3,
+    reps_: kTypes_i_iil.p() as *const ValueType,
+});
+
+pub static kSig_i_ill: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count_: 1,
+    parameter_count_: 3,
+    reps_: kTypes_i_ill.p() as *const ValueType,
+});
+
+pub static kSig_i_l: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count_: 1,
+    parameter_count_: 1,
+    reps_: kTypes_i_l.p() as *const ValueType,
+});
+
+pub static kSig_i_li: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count_: 1,
+    parameter_count_: 2,
+    reps_: kTypes_i_li.p() as *const ValueType,
+});
+
+pub static kSig_i_lii: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count_: 1,
+    parameter_count_: 3,
+    reps_: kTypes_i_lii.p() as *const ValueType,
+});
+
+pub static kSig_i_lil: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count_: 1,
+    parameter_count_: 3,
+    reps_: kTypes_i_lil.p() as *const ValueType,
+});
+
+pub static kSig_i_ll: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count_: 1,
+    parameter_count_: 2,
+    reps_: kTypes_i_ll.p() as *const ValueType,
+});
+
+pub static kSig_i_lll: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count_: 1,
+    parameter_count_: 3,
+    reps_: kTypes_i_lll.p() as *const ValueType,
+});
+
+pub static kSig_i_qq: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count_: 1,
+    parameter_count_: 2,
+    reps_: kTypes_i_qq.p() as *const ValueType,
+});
+
+pub static kSig_i_s: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count_: 1,
+    parameter_count_: 1,
+    reps_: kTypes_i_s.p() as *const ValueType,
+});
+
+pub static kSig_i_v: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count_: 1,
+    parameter_count_: 0,
+    reps_: kTypes_i_v.p() as *const ValueType,
+});
+
+pub static kSig_l_d: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count_: 1,
+    parameter_count_: 1,
+    reps_: kTypes_l_d.p() as *const ValueType,
+});
+
+pub static kSig_l_f: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count_: 1,
+    parameter_count_: 1,
+    reps_: kTypes_l_f.p() as *const ValueType,
+});
+
+pub static kSig_l_i: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count_: 1,
+    parameter_count_: 1,
+    reps_: kTypes_l_i.p() as *const ValueType,
+});
+
+pub static kSig_l_il: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count_: 1,
+    parameter_count_: 2,
+    reps_: kTypes_l_il.p() as *const ValueType,
+});
+
+pub static kSig_l_ill: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count_: 1,
+    parameter_count_: 3,
+    reps_: kTypes_l_ill.p() as *const ValueType,
+});
+
+pub static kSig_l_l: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count_: 1,
+    parameter_count_: 1,
+    reps_: kTypes_l_l.p() as *const ValueType,
+});
+
+pub static kSig_l_ll: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count_: 1,
+    parameter_count_: 2,
+    reps_: kTypes_l_ll.p() as *const ValueType,
+});
+
+pub static kSig_l_lll: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count_: 1,
+    parameter_count_: 3,
+    reps_: kTypes_l_lll.p() as *const ValueType,
+});
+
+pub static kSig_s_d: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count_: 1,
+    parameter_count_: 1,
+    reps_: kTypes_s_d.p() as *const ValueType,
+});
+
+pub static kSig_s_f: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count_: 1,
+    parameter_count_: 1,
+    reps_: kTypes_s_f.p() as *const ValueType,
+});
+
+pub static kSig_s_i: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count_: 1,
+    parameter_count_: 1,
+    reps_: kTypes_s_i.p() as *const ValueType,
+});
+
+pub static kSig_s_is: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count_: 1,
+    parameter_count_: 2,
+    reps_: kTypes_s_is.p() as *const ValueType,
+});
+
+pub static kSig_s_l: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count_: 1,
+    parameter_count_: 1,
+    reps_: kTypes_s_l.p() as *const ValueType,
+});
+
+pub static kSig_s_s: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count_: 1,
+    parameter_count_: 1,
+    reps_: kTypes_s_s.p() as *const ValueType,
+});
+
+pub static kSig_s_si: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count_: 1,
+    parameter_count_: 2,
+    reps_: kTypes_s_si.p() as *const ValueType,
+});
+
+pub static kSig_s_ss: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count_: 1,
+    parameter_count_: 2,
+    reps_: kTypes_s_ss.p() as *const ValueType,
+});
+
+pub static kSig_s_sss: rt::Const<Signature<ValueType>> = rt::Const::new(Signature::<ValueType> {
+    return_count_: 1,
+    parameter_count_: 3,
+    reps_: kTypes_s_sss.p() as *const ValueType,
+});
+
+pub static kSig_v_i: rt::Const<Signature<ValueType>> = rt::Const::new(unsafe {
+    Signature::<ValueType> { return_count_: 0, parameter_count_: 1, reps_: (kTypes_v_i.p() as *const ValueType).add(1) }
+});
+
+pub static kSig_v_id: rt::Const<Signature<ValueType>> = rt::Const::new(unsafe {
+    Signature::<ValueType> {
+        return_count_: 0,
+        parameter_count_: 2,
+        reps_: (kTypes_v_id.p() as *const ValueType).add(1),
+    }
+});
+
+pub static kSig_v_if: rt::Const<Signature<ValueType>> = rt::Const::new(unsafe {
+    Signature::<ValueType> {
+        return_count_: 0,
+        parameter_count_: 2,
+        reps_: (kTypes_v_if.p() as *const ValueType).add(1),
+    }
+});
+
+pub static kSig_v_ii: rt::Const<Signature<ValueType>> = rt::Const::new(unsafe {
+    Signature::<ValueType> {
+        return_count_: 0,
+        parameter_count_: 2,
+        reps_: (kTypes_v_ii.p() as *const ValueType).add(1),
+    }
+});
+
+pub static kSig_v_iii: rt::Const<Signature<ValueType>> = rt::Const::new(unsafe {
+    Signature::<ValueType> {
+        return_count_: 0,
+        parameter_count_: 3,
+        reps_: (kTypes_v_iii.p() as *const ValueType).add(1),
+    }
+});
+
+pub static kSig_v_il: rt::Const<Signature<ValueType>> = rt::Const::new(unsafe {
+    Signature::<ValueType> {
+        return_count_: 0,
+        parameter_count_: 2,
+        reps_: (kTypes_v_il.p() as *const ValueType).add(1),
+    }
+});
+
+pub static kSig_v_is: rt::Const<Signature<ValueType>> = rt::Const::new(unsafe {
+    Signature::<ValueType> {
+        return_count_: 0,
+        parameter_count_: 2,
+        reps_: (kTypes_v_is.p() as *const ValueType).add(1),
+    }
+});
+
+pub static kSig_v_li: rt::Const<Signature<ValueType>> = rt::Const::new(unsafe {
+    Signature::<ValueType> {
+        return_count_: 0,
+        parameter_count_: 2,
+        reps_: (kTypes_v_li.p() as *const ValueType).add(1),
+    }
+});
+
+pub static kSig_v_ll: rt::Const<Signature<ValueType>> = rt::Const::new(unsafe {
+    Signature::<ValueType> {
+        return_count_: 0,
+        parameter_count_: 2,
+        reps_: (kTypes_v_ll.p() as *const ValueType).add(1),
+    }
+});
+
+pub static kSig_v_v: rt::Const<Signature<ValueType>> = rt::Const::new(unsafe {
+    Signature::<ValueType> { return_count_: 0, parameter_count_: 0, reps_: (kTypes_v_v.p() as *const ValueType).add(1) }
 });
 
 pub static kTypes_d_d: rt::Const<[ValueType; 2]> = rt::Const::new([
@@ -1353,8 +1534,8 @@ pub static kTypes_v_ll: rt::Const<[ValueType; 3]> = rt::Const::new([
 pub static kTypes_v_v: rt::Const<[ValueType; 1]> =
     rt::Const::new([ValueType { base: ValueTypeBase { bit_field_: 2 } }]);
 
-pub static kCachedSigs: rt::Const<[*const FunctionSig; 60]> = rt::Const::new([
-    std::ptr::null::<FunctionSig>(),
+pub static kCachedSigs: rt::Const<[*const Signature<ValueType>; 60]> = rt::Const::new([
+    std::ptr::null::<Signature<ValueType>>(),
     kSig_s_s.p(),
     kSig_s_f.p(),
     kSig_s_d.p(),
@@ -1416,7 +1597,7 @@ pub static kCachedSigs: rt::Const<[*const FunctionSig; 60]> = rt::Const::new([
     kSig_v_v.p(),
 ]);
 
-pub static kShortSigTable: rt::Const<array_WasmOpcodeSig_256> = rt::Const::new(array_WasmOpcodeSig_256 {
+pub static kShortSigTable: rt::Const<__Cr_array_b7f31<u8, 256>> = rt::Const::new(__Cr_array_b7f31::<u8, 256> {
     __elems_: [
         kSigEnum_None,
         kSigEnum_None,
@@ -1677,7 +1858,7 @@ pub static kShortSigTable: rt::Const<array_WasmOpcodeSig_256> = rt::Const::new(a
     ],
 });
 
-pub static kSimdExprSigTable: rt::Const<array_WasmOpcodeSig_256> = rt::Const::new(array_WasmOpcodeSig_256 {
+pub static kSimdExprSigTable: rt::Const<__Cr_array_b7f31<u8, 256>> = rt::Const::new(__Cr_array_b7f31::<u8, 256> {
     __elems_: [
         kSigEnum_s_i,
         kSigEnum_s_i,
@@ -1938,790 +2119,793 @@ pub static kSimdExprSigTable: rt::Const<array_WasmOpcodeSig_256> = rt::Const::ne
     ],
 });
 
-pub static kRelaxedSimdExprSigTable: rt::Const<array_WasmOpcodeSig_256> = rt::Const::new(array_WasmOpcodeSig_256 {
-    __elems_: [
-        kSigEnum_s_ss,
-        kSigEnum_s_s,
-        kSigEnum_s_s,
-        kSigEnum_s_s,
-        kSigEnum_s_s,
-        kSigEnum_s_sss,
-        kSigEnum_s_sss,
-        kSigEnum_s_sss,
-        kSigEnum_s_sss,
-        kSigEnum_s_sss,
-        kSigEnum_s_sss,
-        kSigEnum_s_sss,
-        kSigEnum_s_sss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_sss,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_s_f,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_s_s,
-        kSigEnum_s_s,
-        kSigEnum_s_s,
-        kSigEnum_s_s,
-        kSigEnum_s_s,
-        kSigEnum_s_s,
-        kSigEnum_s_s,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_ss,
-        kSigEnum_s_s,
-        kSigEnum_s_s,
-        kSigEnum_s_s,
-        kSigEnum_s_s,
-        kSigEnum_s_s,
-        kSigEnum_s_s,
-        kSigEnum_s_s,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_s_sss,
-        kSigEnum_s_sss,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-    ],
-});
+pub static kRelaxedSimdExprSigTable: rt::Const<__Cr_array_b7f31<u8, 256>> =
+    rt::Const::new(__Cr_array_b7f31::<u8, 256> {
+        __elems_: [
+            kSigEnum_s_ss,
+            kSigEnum_s_s,
+            kSigEnum_s_s,
+            kSigEnum_s_s,
+            kSigEnum_s_s,
+            kSigEnum_s_sss,
+            kSigEnum_s_sss,
+            kSigEnum_s_sss,
+            kSigEnum_s_sss,
+            kSigEnum_s_sss,
+            kSigEnum_s_sss,
+            kSigEnum_s_sss,
+            kSigEnum_s_sss,
+            kSigEnum_s_ss,
+            kSigEnum_s_ss,
+            kSigEnum_s_ss,
+            kSigEnum_s_ss,
+            kSigEnum_s_ss,
+            kSigEnum_s_ss,
+            kSigEnum_s_sss,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_s_f,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_s_s,
+            kSigEnum_s_s,
+            kSigEnum_s_s,
+            kSigEnum_s_s,
+            kSigEnum_s_s,
+            kSigEnum_s_s,
+            kSigEnum_s_s,
+            kSigEnum_s_ss,
+            kSigEnum_s_ss,
+            kSigEnum_s_ss,
+            kSigEnum_s_ss,
+            kSigEnum_s_ss,
+            kSigEnum_s_ss,
+            kSigEnum_s_ss,
+            kSigEnum_s_ss,
+            kSigEnum_s_ss,
+            kSigEnum_s_ss,
+            kSigEnum_s_ss,
+            kSigEnum_s_ss,
+            kSigEnum_s_ss,
+            kSigEnum_s_ss,
+            kSigEnum_s_s,
+            kSigEnum_s_s,
+            kSigEnum_s_s,
+            kSigEnum_s_s,
+            kSigEnum_s_s,
+            kSigEnum_s_s,
+            kSigEnum_s_s,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_s_sss,
+            kSigEnum_s_sss,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+        ],
+    });
 
-pub static kAtomicExprSigTableMem32: rt::Const<array_WasmOpcodeSig_256> = rt::Const::new(array_WasmOpcodeSig_256 {
-    __elems_: [
-        kSigEnum_i_ii,
-        kSigEnum_i_iil,
-        kSigEnum_i_ill,
-        kSigEnum_v_v,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_i_i,
-        kSigEnum_l_i,
-        kSigEnum_i_i,
-        kSigEnum_i_i,
-        kSigEnum_l_i,
-        kSigEnum_l_i,
-        kSigEnum_l_i,
-        kSigEnum_v_ii,
-        kSigEnum_v_il,
-        kSigEnum_v_ii,
-        kSigEnum_v_ii,
-        kSigEnum_v_il,
-        kSigEnum_v_il,
-        kSigEnum_v_il,
-        kSigEnum_i_ii,
-        kSigEnum_l_il,
-        kSigEnum_i_ii,
-        kSigEnum_i_ii,
-        kSigEnum_l_il,
-        kSigEnum_l_il,
-        kSigEnum_l_il,
-        kSigEnum_i_ii,
-        kSigEnum_l_il,
-        kSigEnum_i_ii,
-        kSigEnum_i_ii,
-        kSigEnum_l_il,
-        kSigEnum_l_il,
-        kSigEnum_l_il,
-        kSigEnum_i_ii,
-        kSigEnum_l_il,
-        kSigEnum_i_ii,
-        kSigEnum_i_ii,
-        kSigEnum_l_il,
-        kSigEnum_l_il,
-        kSigEnum_l_il,
-        kSigEnum_i_ii,
-        kSigEnum_l_il,
-        kSigEnum_i_ii,
-        kSigEnum_i_ii,
-        kSigEnum_l_il,
-        kSigEnum_l_il,
-        kSigEnum_l_il,
-        kSigEnum_i_ii,
-        kSigEnum_l_il,
-        kSigEnum_i_ii,
-        kSigEnum_i_ii,
-        kSigEnum_l_il,
-        kSigEnum_l_il,
-        kSigEnum_l_il,
-        kSigEnum_i_ii,
-        kSigEnum_l_il,
-        kSigEnum_i_ii,
-        kSigEnum_i_ii,
-        kSigEnum_l_il,
-        kSigEnum_l_il,
-        kSigEnum_l_il,
-        kSigEnum_i_iii,
-        kSigEnum_l_ill,
-        kSigEnum_i_iii,
-        kSigEnum_i_iii,
-        kSigEnum_l_ill,
-        kSigEnum_l_ill,
-        kSigEnum_l_ill,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-    ],
-});
+pub static kAtomicExprSigTableMem32: rt::Const<__Cr_array_b7f31<u8, 256>> =
+    rt::Const::new(__Cr_array_b7f31::<u8, 256> {
+        __elems_: [
+            kSigEnum_i_ii,
+            kSigEnum_i_iil,
+            kSigEnum_i_ill,
+            kSigEnum_v_v,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_i_i,
+            kSigEnum_l_i,
+            kSigEnum_i_i,
+            kSigEnum_i_i,
+            kSigEnum_l_i,
+            kSigEnum_l_i,
+            kSigEnum_l_i,
+            kSigEnum_v_ii,
+            kSigEnum_v_il,
+            kSigEnum_v_ii,
+            kSigEnum_v_ii,
+            kSigEnum_v_il,
+            kSigEnum_v_il,
+            kSigEnum_v_il,
+            kSigEnum_i_ii,
+            kSigEnum_l_il,
+            kSigEnum_i_ii,
+            kSigEnum_i_ii,
+            kSigEnum_l_il,
+            kSigEnum_l_il,
+            kSigEnum_l_il,
+            kSigEnum_i_ii,
+            kSigEnum_l_il,
+            kSigEnum_i_ii,
+            kSigEnum_i_ii,
+            kSigEnum_l_il,
+            kSigEnum_l_il,
+            kSigEnum_l_il,
+            kSigEnum_i_ii,
+            kSigEnum_l_il,
+            kSigEnum_i_ii,
+            kSigEnum_i_ii,
+            kSigEnum_l_il,
+            kSigEnum_l_il,
+            kSigEnum_l_il,
+            kSigEnum_i_ii,
+            kSigEnum_l_il,
+            kSigEnum_i_ii,
+            kSigEnum_i_ii,
+            kSigEnum_l_il,
+            kSigEnum_l_il,
+            kSigEnum_l_il,
+            kSigEnum_i_ii,
+            kSigEnum_l_il,
+            kSigEnum_i_ii,
+            kSigEnum_i_ii,
+            kSigEnum_l_il,
+            kSigEnum_l_il,
+            kSigEnum_l_il,
+            kSigEnum_i_ii,
+            kSigEnum_l_il,
+            kSigEnum_i_ii,
+            kSigEnum_i_ii,
+            kSigEnum_l_il,
+            kSigEnum_l_il,
+            kSigEnum_l_il,
+            kSigEnum_i_iii,
+            kSigEnum_l_ill,
+            kSigEnum_i_iii,
+            kSigEnum_i_iii,
+            kSigEnum_l_ill,
+            kSigEnum_l_ill,
+            kSigEnum_l_ill,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+        ],
+    });
 
-pub static kAtomicExprSigTableMem64: rt::Const<array_WasmOpcodeSig_256> = rt::Const::new(array_WasmOpcodeSig_256 {
-    __elems_: [
-        kSigEnum_i_li,
-        kSigEnum_i_lil,
-        kSigEnum_i_lll,
-        kSigEnum_v_v,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_i_l,
-        kSigEnum_l_l,
-        kSigEnum_i_l,
-        kSigEnum_i_l,
-        kSigEnum_l_l,
-        kSigEnum_l_l,
-        kSigEnum_l_l,
-        kSigEnum_v_li,
-        kSigEnum_v_ll,
-        kSigEnum_v_li,
-        kSigEnum_v_li,
-        kSigEnum_v_ll,
-        kSigEnum_v_ll,
-        kSigEnum_v_ll,
-        kSigEnum_i_li,
-        kSigEnum_l_ll,
-        kSigEnum_i_li,
-        kSigEnum_i_li,
-        kSigEnum_l_ll,
-        kSigEnum_l_ll,
-        kSigEnum_l_ll,
-        kSigEnum_i_li,
-        kSigEnum_l_ll,
-        kSigEnum_i_li,
-        kSigEnum_i_li,
-        kSigEnum_l_ll,
-        kSigEnum_l_ll,
-        kSigEnum_l_ll,
-        kSigEnum_i_li,
-        kSigEnum_l_ll,
-        kSigEnum_i_li,
-        kSigEnum_i_li,
-        kSigEnum_l_ll,
-        kSigEnum_l_ll,
-        kSigEnum_l_ll,
-        kSigEnum_i_li,
-        kSigEnum_l_ll,
-        kSigEnum_i_li,
-        kSigEnum_i_li,
-        kSigEnum_l_ll,
-        kSigEnum_l_ll,
-        kSigEnum_l_ll,
-        kSigEnum_i_li,
-        kSigEnum_l_ll,
-        kSigEnum_i_li,
-        kSigEnum_i_li,
-        kSigEnum_l_ll,
-        kSigEnum_l_ll,
-        kSigEnum_l_ll,
-        kSigEnum_i_li,
-        kSigEnum_l_ll,
-        kSigEnum_i_li,
-        kSigEnum_i_li,
-        kSigEnum_l_ll,
-        kSigEnum_l_ll,
-        kSigEnum_l_ll,
-        kSigEnum_i_lii,
-        kSigEnum_l_lll,
-        kSigEnum_i_lii,
-        kSigEnum_i_lii,
-        kSigEnum_l_lll,
-        kSigEnum_l_lll,
-        kSigEnum_l_lll,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-        kSigEnum_None,
-    ],
-});
+pub static kAtomicExprSigTableMem64: rt::Const<__Cr_array_b7f31<u8, 256>> =
+    rt::Const::new(__Cr_array_b7f31::<u8, 256> {
+        __elems_: [
+            kSigEnum_i_li,
+            kSigEnum_i_lil,
+            kSigEnum_i_lll,
+            kSigEnum_v_v,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_i_l,
+            kSigEnum_l_l,
+            kSigEnum_i_l,
+            kSigEnum_i_l,
+            kSigEnum_l_l,
+            kSigEnum_l_l,
+            kSigEnum_l_l,
+            kSigEnum_v_li,
+            kSigEnum_v_ll,
+            kSigEnum_v_li,
+            kSigEnum_v_li,
+            kSigEnum_v_ll,
+            kSigEnum_v_ll,
+            kSigEnum_v_ll,
+            kSigEnum_i_li,
+            kSigEnum_l_ll,
+            kSigEnum_i_li,
+            kSigEnum_i_li,
+            kSigEnum_l_ll,
+            kSigEnum_l_ll,
+            kSigEnum_l_ll,
+            kSigEnum_i_li,
+            kSigEnum_l_ll,
+            kSigEnum_i_li,
+            kSigEnum_i_li,
+            kSigEnum_l_ll,
+            kSigEnum_l_ll,
+            kSigEnum_l_ll,
+            kSigEnum_i_li,
+            kSigEnum_l_ll,
+            kSigEnum_i_li,
+            kSigEnum_i_li,
+            kSigEnum_l_ll,
+            kSigEnum_l_ll,
+            kSigEnum_l_ll,
+            kSigEnum_i_li,
+            kSigEnum_l_ll,
+            kSigEnum_i_li,
+            kSigEnum_i_li,
+            kSigEnum_l_ll,
+            kSigEnum_l_ll,
+            kSigEnum_l_ll,
+            kSigEnum_i_li,
+            kSigEnum_l_ll,
+            kSigEnum_i_li,
+            kSigEnum_i_li,
+            kSigEnum_l_ll,
+            kSigEnum_l_ll,
+            kSigEnum_l_ll,
+            kSigEnum_i_li,
+            kSigEnum_l_ll,
+            kSigEnum_i_li,
+            kSigEnum_i_li,
+            kSigEnum_l_ll,
+            kSigEnum_l_ll,
+            kSigEnum_l_ll,
+            kSigEnum_i_lii,
+            kSigEnum_l_lll,
+            kSigEnum_i_lii,
+            kSigEnum_i_lii,
+            kSigEnum_l_lll,
+            kSigEnum_l_lll,
+            kSigEnum_l_lll,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+            kSigEnum_None,
+        ],
+    });
 
-pub static kNumericExprSigTable: rt::Const<array_WasmOpcodeSig_256> = rt::Const::new(array_WasmOpcodeSig_256 {
+pub static kNumericExprSigTable: rt::Const<__Cr_array_b7f31<u8, 256>> = rt::Const::new(__Cr_array_b7f31::<u8, 256> {
     __elems_: [
         kSigEnum_i_f,
         kSigEnum_i_f,
@@ -2984,63 +3168,72 @@ pub static kNumericExprSigTable: rt::Const<array_WasmOpcodeSig_256> = rt::Const:
 
 impl WasmOpcodes {
     #[inline]
-    pub unsafe fn Signature(opcode: WasmOpcode) -> *const FunctionSig {
+    pub unsafe fn Signature(opcode: WasmOpcode) -> *const Signature<ValueType> {
         match Self::ExtractPrefix(opcode) as WasmOpcode {
-            0 => *(kCachedSigs.p() as *const *const FunctionSig)
-                .offset(*array_WasmOpcodeSig_256::op_index(kShortSigTable.p(), opcode as usize) as isize),
+            0 => *(kCachedSigs.p() as *const *const Signature<ValueType>)
+                .offset(*__Cr_array_b7f31::<u8, 256>::op_index_const(kShortSigTable.p(), opcode as usize) as isize),
             kSimdPrefix => {
                 // Handle SIMD MVP opcodes (in [0xfd00, 0xfdff]).
                 if opcode as i32 <= 0xfdff {
-                    return *(kCachedSigs.p() as *const *const FunctionSig).offset(*array_WasmOpcodeSig_256::op_index(
-                        kSimdExprSigTable.p(),
-                        (opcode as i32 & 0xff) as usize,
-                    ) as isize);
+                    return *(kCachedSigs.p() as *const *const Signature<ValueType>).offset(
+                        *__Cr_array_b7f31::<u8, 256>::op_index_const(
+                            kSimdExprSigTable.p(),
+                            (opcode & 0xff) as i32 as usize,
+                        ) as isize,
+                    );
                 }
                 // Handle relaxed SIMD opcodes (in [0xfd100, 0xfd1ff]).
                 if Self::IsRelaxedSimdOpcode(opcode) {
-                    return *(kCachedSigs.p() as *const *const FunctionSig).offset(*array_WasmOpcodeSig_256::op_index(
-                        kRelaxedSimdExprSigTable.p(),
-                        (opcode as i32 & 0xff) as usize,
-                    ) as isize);
+                    return *(kCachedSigs.p() as *const *const Signature<ValueType>).offset(
+                        *__Cr_array_b7f31::<u8, 256>::op_index_const(
+                            kRelaxedSimdExprSigTable.p(),
+                            (opcode & 0xff) as i32 as usize,
+                        ) as isize,
+                    );
                 }
-                std::ptr::null::<FunctionSig>()
+                std::ptr::null::<Signature<ValueType>>()
             }
-            kNumericPrefix => *(kCachedSigs.p() as *const *const FunctionSig)
-                .offset(*array_WasmOpcodeSig_256::op_index(kNumericExprSigTable.p(), (opcode as i32 & 0xff) as usize)
-                    as isize),
+            kNumericPrefix => *(kCachedSigs.p() as *const *const Signature<ValueType>).offset(
+                *__Cr_array_b7f31::<u8, 256>::op_index_const(kNumericExprSigTable.p(), (opcode & 0xff) as i32 as usize)
+                    as isize,
+            ),
             _ => rt::fatal!(V8_Fatal, c"unreachable code"),
         }
     }
 
     #[inline]
-    pub unsafe fn SignatureForAtomicOp(opcode: WasmOpcode, is_memory64: bool) -> *const FunctionSig {
+    pub unsafe fn SignatureForAtomicOp(opcode: WasmOpcode, is_memory64: bool) -> *const Signature<ValueType> {
         if is_memory64 {
-            *(kCachedSigs.p() as *const *const FunctionSig).offset(*array_WasmOpcodeSig_256::op_index(
-                kAtomicExprSigTableMem64.p(),
-                (opcode as i32 & 0xff) as usize,
-            ) as isize)
+            *(kCachedSigs.p() as *const *const Signature<ValueType>).offset(
+                *__Cr_array_b7f31::<u8, 256>::op_index_const(
+                    kAtomicExprSigTableMem64.p(),
+                    (opcode & 0xff) as i32 as usize,
+                ) as isize,
+            )
         } else {
-            *(kCachedSigs.p() as *const *const FunctionSig).offset(*array_WasmOpcodeSig_256::op_index(
-                kAtomicExprSigTableMem32.p(),
-                (opcode as i32 & 0xff) as usize,
-            ) as isize)
+            *(kCachedSigs.p() as *const *const Signature<ValueType>).offset(
+                *__Cr_array_b7f31::<u8, 256>::op_index_const(
+                    kAtomicExprSigTableMem32.p(),
+                    (opcode & 0xff) as i32 as usize,
+                ) as isize,
+            )
         }
     }
 }
 
-pub unsafe fn op_shl(os: *mut ostream, sig: *const FunctionSig) -> *mut ostream {
-    if FunctionSig::return_count(sig) == 0 {
+pub unsafe fn op_shl(os: *mut ostream, sig: *const Signature<ValueType>) -> *mut ostream {
+    if Signature::<ValueType>::return_count(sig) == 0 {
         op_shl_char_traits_i8_i8_ptr(os, c"v".as_ptr());
     }
-    let range_1 = FunctionSig::returns(sig);
+    let range_1 = Signature::<ValueType>::returns(sig);
     for ret_ in rt::values(range_1.begin(), range_1.end()) {
         op_shl_char_traits_i8(os, ret_.base.short_name());
     }
     op_shl_char_traits_i8_i8_ptr(os, c"_".as_ptr());
-    if FunctionSig::parameter_count(sig) == 0 {
+    if Signature::<ValueType>::parameter_count(sig) == 0 {
         op_shl_char_traits_i8_i8_ptr(os, c"v".as_ptr());
     }
-    let range_2 = FunctionSig::parameters(sig);
+    let range_2 = Signature::<ValueType>::parameters(sig);
     for param in rt::values(range_2.begin(), range_2.end()) {
         op_shl_char_traits_i8(os, param.base.short_name());
     }
@@ -3048,7 +3241,7 @@ pub unsafe fn op_shl(os: *mut ostream, sig: *const FunctionSig) -> *mut ostream 
 }
 
 pub unsafe fn IsJSCompatibleSignature(sig: *const CanonicalSig) -> bool {
-    let range_1 = Signature_CanonicalValueType::all(sig as *const Signature_CanonicalValueType);
+    let range_1 = Signature::<CanonicalValueType>::all(sig as *const Signature<CanonicalValueType>);
     for type_ in rt::values(range_1.begin(), range_1.end()) {
         if kWasmS128.op_eq_CanonicalValueType(type_) {
             return false;

@@ -9,54 +9,45 @@ use crate::experimental::redline::base::json_parser::JsonValue;
 use crate::experimental::redline::base::time_util::WallClockNowMs;
 use crate::experimental::redline::copies::lib::__algorithm::find_if::find_if___wrap_iter_usize_ptr_Lambda;
 use crate::experimental::redline::copies::lib::__algorithm::stable_sort::stable_sort___wrap_iter_u32_ptr_Lambda;
-use crate::experimental::redline::copies::lib::__functional::function::__Cr_function_fn_8027d;
-use crate::experimental::redline::copies::lib::__memory::shared_ptr::{
-    ProgramPtr, make_shared_RarityState_Params_ref_0, op_eq_RarityState, shared_ptr_Program, shared_ptr_RarityState,
-};
-use crate::experimental::redline::copies::lib::__memory::unique_ptr::{
-    make_unique_ProductiveSeeds_JsonValue_ref_0, make_unique_RarityPartners_Params_ref_0,
-    make_unique_RaritySeeds_Params_ref_0, make_unique_RecencySeeds_JsonValue_ref_0,
-    make_unique_TournamentSeeds_JsonValue_ref_0, make_unique_UniformPartners_JsonValue_ref_0,
-    make_unique_UniformSeeds_0, unique_ptr_Selector_const_Program,
-};
-use crate::experimental::redline::copies::lib::__vector::vector::{
-    vector_ParamSpec, vector_ProgramPtr, vector_const_Program_ptr,
-};
-use crate::experimental::redline::copies::lib::initializer_list::initializer_list_ParamSpec;
-use crate::experimental::redline::copies::lib::queue::priority_queue_Entry_vector_Entry_less_Entry;
-use crate::experimental::redline::copies::lib::unordered_map::unordered_map_u32_vector_usize;
+use crate::experimental::redline::copies::lib::__memory::shared_ptr::make_shared_RarityState_Params_ref_0;
 use crate::experimental::redline::core_::component::Component;
 use crate::experimental::redline::core_::program::Program;
 use crate::experimental::redline::core_::random::Random;
 use crate::experimental::redline::core_::selection::{
-    ParamSpec, SelectionOutcome, SelectorRegistry_const_Program, SelectorRegistry_const_Program_Entry,
-    Selector_const_Program, Selector_const_Program_vtable, param_spec_type, selection_outcome_kind,
+    ParamSpec, SelectionOutcome, Selector, SelectorRegistry, SelectorRegistry_Entry, Selector_vtable, kNoChoice,
+    param_spec_type, selection_outcome_kind,
 };
 use crate::experimental::redline::corpus::feature_weights::FeatureWeights;
 use crate::imports::log_f64;
 use crate::lib::__algorithm::sort::sort___wrap_iter_u32_ptr;
 use crate::lib::__algorithm::unique::unique___wrap_iter_u32_ptr;
-use crate::lib::__atomic::atomic::{__atomic_base_u32_0, __atomic_base_u32_1, __atomic_base_usize_1, atomic_usize};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_ForceState_0};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
-use crate::lib::__iterator::wrap_iter::op_eq;
+use crate::lib::__functional::function::__Cr_function_8eaa9;
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter};
 use crate::lib::__math::traits::isfinite_f64;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::shared_ptr::{__Cr_op_eq_T_mutrtcvoid_1005_5d793, shared_ptr};
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_Selector_const_Program};
 use crate::lib::__mutex::mutex::mutex;
-use crate::lib::__vector::vector::vector_usize;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::{
+    vector_BigO, vector_ElementOfImplCorpusType, vector_ParamSpec, vector_ProgramPtr, vector_const_Program_ptr,
+    vector_u16,
+};
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::mutex::scoped_lock_mutex;
+use crate::lib::queue::priority_queue_Entry_vector_Entry_less_Entry;
 use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8, string};
-use crate::lib::string_view::{op_eq_i8_char_traits_i8_1, string_view};
-use crate::src::copies::lib::__iterator::wrap_iter::{__wrap_iter_const_u32_ptr, __wrap_iter_const_usize_ptr};
-use crate::src::copies::lib::__vector::vector::{__Cr_vector_u16_afb8d, vector_u32};
-use crate::src::copies::lib::initializer_list::initializer_list_f64;
-use crate::src::copies::lib::unordered_map::{op_eq___hash_map_const_iterator_8523_ref, unordered_map_u32_u32};
+use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
+use crate::lib::unordered_map::{__Cr_op_eq_T_T_7a4cb, unordered_map_u32_u32, unordered_map_u32_vector_usize};
 
 // Every program is equally likely. The baseline every other strategy is
 // measured against.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UniformSeeds {
-    pub base: Selector_const_Program,
+    pub base: Selector<Program>,
 }
 
 #[repr(C)]
@@ -64,28 +55,28 @@ pub struct UniformSeeds {
 pub struct UniformSeeds_vtable {
     pub destroy: unsafe fn(*mut UniformSeeds),
     pub delete: unsafe fn(*mut UniformSeeds),
-    pub name: unsafe fn(*const UniformSeeds) -> string_view,
+    pub name: unsafe fn(*const UniformSeeds) -> basic_string_view<i8, char_traits_i8>,
     pub Initialize: unsafe fn(*mut UniformSeeds, *const vector_const_Program_ptr, *mut string) -> bool,
     pub OnAdded: unsafe fn(*mut UniformSeeds, *const vector_const_Program_ptr, usize),
     pub Pick: unsafe fn(
         *mut UniformSeeds,
         *const vector_const_Program_ptr,
         *mut Random,
-        *const __Cr_function_fn_8027d,
+        *const __Cr_function_8eaa9<*const Program, bool>,
     ) -> usize,
     pub PickRelated: unsafe fn(
         *mut UniformSeeds,
         *const vector_const_Program_ptr,
         usize,
         *mut Random,
-        *const __Cr_function_fn_8027d,
+        *const __Cr_function_8eaa9<*const Program, bool>,
     ) -> usize,
     pub OnOutcome: unsafe fn(*mut UniformSeeds, *const Program, *const SelectionOutcome),
     pub WantsHitEdges: unsafe fn(*const UniformSeeds) -> bool,
-    pub AttachSeedStrategy: unsafe fn(*mut UniformSeeds, *mut Selector_const_Program),
-    pub OnCrashEdges: unsafe fn(*mut UniformSeeds, *const vector_u32),
+    pub AttachSeedStrategy: unsafe fn(*mut UniformSeeds, *mut Selector<Program>),
+    pub OnCrashEdges: unsafe fn(*mut UniformSeeds, *const vector_BigO),
     pub WeightOf: unsafe fn(*const UniformSeeds, *const Program) -> f64,
-    pub SetWeight: unsafe fn(*mut UniformSeeds, string_view, f64) -> bool,
+    pub SetWeight: unsafe fn(*mut UniformSeeds, basic_string_view<i8, char_traits_i8>, f64) -> bool,
     pub Params: unsafe fn(*mut JsonObject, *const UniformSeeds),
 }
 
@@ -100,21 +91,31 @@ pub static UniformSeeds_VTABLE: rt::Const<(rt::VTable<UniformSeeds_vtable>,)> = 
         },
         name: UniformSeeds::name,
         Initialize: |p0, p1, p2| unsafe {
-            Selector_const_Program::Initialize(p0 as *mut Selector_const_Program, p1, p2)
+            Selector::<Program>::Initialize_vector_const_Program_ptr_ref(p0 as *mut Selector<Program>, p1, p2)
         },
-        OnAdded: |p0, p1, p2| unsafe { Selector_const_Program::OnAdded(p0 as *mut Selector_const_Program, p1, p2) },
+        OnAdded: |p0, p1, p2| unsafe {
+            Selector::<Program>::OnAdded_vector_const_Program_ptr_ref(p0 as *mut Selector<Program>, p1, p2)
+        },
         Pick: UniformSeeds::Pick,
         PickRelated: |p0, p1, p2, p3, p4| unsafe {
-            Selector_const_Program::PickRelated(p0 as *mut Selector_const_Program, p1, p2, p3, p4)
+            Selector::<Program>::PickRelated_vector_const_Program_ptr_ref(p0 as *mut Selector<Program>, p1, p2, p3, p4)
         },
-        OnOutcome: |p0, p1, p2| unsafe { Selector_const_Program::OnOutcome(p0 as *mut Selector_const_Program, p1, p2) },
-        WantsHitEdges: |p0| unsafe { Selector_const_Program::WantsHitEdges(p0 as *const Selector_const_Program) },
+        OnOutcome: |p0, p1, p2| unsafe {
+            Selector::<Program>::OnOutcome_Program_ref(p0 as *mut Selector<Program>, p1, p2)
+        },
+        WantsHitEdges: |p0| unsafe {
+            Selector::<Program>::redline_WantsHitEdges_const_d26d6(p0 as *const Selector<Program>)
+        },
         AttachSeedStrategy: |p0, p1| unsafe {
-            Selector_const_Program::AttachSeedStrategy(p0 as *mut Selector_const_Program, p1)
+            Selector::<Program>::AttachSeedStrategy_Selector_const_Program_ptr(p0 as *mut Selector<Program>, p1)
         },
-        OnCrashEdges: |p0, p1| unsafe { Selector_const_Program::OnCrashEdges(p0 as *mut Selector_const_Program, p1) },
-        WeightOf: |p0, p1| unsafe { Selector_const_Program::WeightOf(p0 as *const Selector_const_Program, p1) },
-        SetWeight: |p0, p1, p2| unsafe { Selector_const_Program::SetWeight(p0 as *mut Selector_const_Program, p1, p2) },
+        OnCrashEdges: |p0, p1| unsafe {
+            Selector::<Program>::redline_OnCrashEdges_vector_u32_ref_e358b(p0 as *mut Selector<Program>, p1)
+        },
+        WeightOf: |p0, p1| unsafe { Selector::<Program>::WeightOf_Program_ref(p0 as *const Selector<Program>, p1) },
+        SetWeight: |p0, p1, p2| unsafe {
+            Selector::<Program>::redline_SetWeight_string_view_f64_9022e(p0 as *mut Selector<Program>, p1, p2)
+        },
         Params: UniformSeeds::Params,
     },
 },));
@@ -122,23 +123,29 @@ pub static UniformSeeds_VTABLE: rt::Const<(rt::VTable<UniformSeeds_vtable>,)> = 
 impl UniformSeeds {
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: Selector_const_Program::new() };
+        let mut this = Self { base: Selector::<Program>::redline_new_2a1af() };
         this.base.vptr = &raw const UniformSeeds_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Selector_const_Program::dtor(this as *mut Selector_const_Program); }
+    pub unsafe fn dtor(this: *mut Self) { Selector::<Program>::redline_dtor_11644(this as *mut Selector<Program>); }
 
     #[inline]
-    pub unsafe fn name(this: *const Self) -> string_view { string_view { __data_: c"uniform".as_ptr(), __size_: 7 } }
+    pub unsafe fn name(this: *const Self) -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"uniform".as_ptr(),
+            __size_: 7,
+            _of: std::marker::PhantomData,
+        }
+    }
 
     #[inline]
     pub unsafe fn Pick(
         this: *mut Self,
         candidates: *const vector_const_Program_ptr,
         rng: *mut Random,
-        p3: *const __Cr_function_fn_8027d,
+        p3: *const __Cr_function_8eaa9<*const Program, bool>,
     ) -> usize {
         Random::Index(rng, vector_const_Program_ptr::size(candidates))
     }
@@ -152,7 +159,7 @@ impl UniformSeeds {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RecencySeeds {
-    pub base: Selector_const_Program,
+    pub base: Selector<Program>,
     pub window_fraction_: f64,
     pub min_window_: usize,
     pub recent_share_: f64,
@@ -163,28 +170,28 @@ pub struct RecencySeeds {
 pub struct RecencySeeds_vtable {
     pub destroy: unsafe fn(*mut RecencySeeds),
     pub delete: unsafe fn(*mut RecencySeeds),
-    pub name: unsafe fn(*const RecencySeeds) -> string_view,
+    pub name: unsafe fn(*const RecencySeeds) -> basic_string_view<i8, char_traits_i8>,
     pub Initialize: unsafe fn(*mut RecencySeeds, *const vector_const_Program_ptr, *mut string) -> bool,
     pub OnAdded: unsafe fn(*mut RecencySeeds, *const vector_const_Program_ptr, usize),
     pub Pick: unsafe fn(
         *mut RecencySeeds,
         *const vector_const_Program_ptr,
         *mut Random,
-        *const __Cr_function_fn_8027d,
+        *const __Cr_function_8eaa9<*const Program, bool>,
     ) -> usize,
     pub PickRelated: unsafe fn(
         *mut RecencySeeds,
         *const vector_const_Program_ptr,
         usize,
         *mut Random,
-        *const __Cr_function_fn_8027d,
+        *const __Cr_function_8eaa9<*const Program, bool>,
     ) -> usize,
     pub OnOutcome: unsafe fn(*mut RecencySeeds, *const Program, *const SelectionOutcome),
     pub WantsHitEdges: unsafe fn(*const RecencySeeds) -> bool,
-    pub AttachSeedStrategy: unsafe fn(*mut RecencySeeds, *mut Selector_const_Program),
-    pub OnCrashEdges: unsafe fn(*mut RecencySeeds, *const vector_u32),
+    pub AttachSeedStrategy: unsafe fn(*mut RecencySeeds, *mut Selector<Program>),
+    pub OnCrashEdges: unsafe fn(*mut RecencySeeds, *const vector_BigO),
     pub WeightOf: unsafe fn(*const RecencySeeds, *const Program) -> f64,
-    pub SetWeight: unsafe fn(*mut RecencySeeds, string_view, f64) -> bool,
+    pub SetWeight: unsafe fn(*mut RecencySeeds, basic_string_view<i8, char_traits_i8>, f64) -> bool,
     pub Params: unsafe fn(*mut JsonObject, *const RecencySeeds),
 }
 
@@ -199,60 +206,97 @@ pub static RecencySeeds_VTABLE: rt::Const<(rt::VTable<RecencySeeds_vtable>,)> = 
         },
         name: RecencySeeds::name,
         Initialize: |p0, p1, p2| unsafe {
-            Selector_const_Program::Initialize(p0 as *mut Selector_const_Program, p1, p2)
+            Selector::<Program>::Initialize_vector_const_Program_ptr_ref(p0 as *mut Selector<Program>, p1, p2)
         },
-        OnAdded: |p0, p1, p2| unsafe { Selector_const_Program::OnAdded(p0 as *mut Selector_const_Program, p1, p2) },
+        OnAdded: |p0, p1, p2| unsafe {
+            Selector::<Program>::OnAdded_vector_const_Program_ptr_ref(p0 as *mut Selector<Program>, p1, p2)
+        },
         Pick: RecencySeeds::Pick,
         PickRelated: |p0, p1, p2, p3, p4| unsafe {
-            Selector_const_Program::PickRelated(p0 as *mut Selector_const_Program, p1, p2, p3, p4)
+            Selector::<Program>::PickRelated_vector_const_Program_ptr_ref(p0 as *mut Selector<Program>, p1, p2, p3, p4)
         },
-        OnOutcome: |p0, p1, p2| unsafe { Selector_const_Program::OnOutcome(p0 as *mut Selector_const_Program, p1, p2) },
-        WantsHitEdges: |p0| unsafe { Selector_const_Program::WantsHitEdges(p0 as *const Selector_const_Program) },
+        OnOutcome: |p0, p1, p2| unsafe {
+            Selector::<Program>::OnOutcome_Program_ref(p0 as *mut Selector<Program>, p1, p2)
+        },
+        WantsHitEdges: |p0| unsafe {
+            Selector::<Program>::redline_WantsHitEdges_const_d26d6(p0 as *const Selector<Program>)
+        },
         AttachSeedStrategy: |p0, p1| unsafe {
-            Selector_const_Program::AttachSeedStrategy(p0 as *mut Selector_const_Program, p1)
+            Selector::<Program>::AttachSeedStrategy_Selector_const_Program_ptr(p0 as *mut Selector<Program>, p1)
         },
-        OnCrashEdges: |p0, p1| unsafe { Selector_const_Program::OnCrashEdges(p0 as *mut Selector_const_Program, p1) },
-        WeightOf: |p0, p1| unsafe { Selector_const_Program::WeightOf(p0 as *const Selector_const_Program, p1) },
-        SetWeight: |p0, p1, p2| unsafe { Selector_const_Program::SetWeight(p0 as *mut Selector_const_Program, p1, p2) },
+        OnCrashEdges: |p0, p1| unsafe {
+            Selector::<Program>::redline_OnCrashEdges_vector_u32_ref_e358b(p0 as *mut Selector<Program>, p1)
+        },
+        WeightOf: |p0, p1| unsafe { Selector::<Program>::WeightOf_Program_ref(p0 as *const Selector<Program>, p1) },
+        SetWeight: |p0, p1, p2| unsafe {
+            Selector::<Program>::redline_SetWeight_string_view_f64_9022e(p0 as *mut Selector<Program>, p1, p2)
+        },
         Params: RecencySeeds::Params,
     },
 },));
 
 impl RecencySeeds {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Selector_const_Program::dtor(this as *mut Selector_const_Program); }
+    pub unsafe fn dtor(this: *mut Self) { Selector::<Program>::redline_dtor_11644(this as *mut Selector<Program>); }
 
     #[inline]
     pub unsafe fn Specs(ret: *mut vector_ParamSpec) {
-        vector_ParamSpec::ctor_initializer_list_ParamSpec(
+        vector_ParamSpec::__Cr_ctor_T_494ed(
             ret,
-            initializer_list_ParamSpec {
+            initializer_list::<ParamSpec> {
                 __begin_: &[
                     ParamSpec {
-                        name: string_view { __data_: c"window_fraction".as_ptr(), __size_: 15 },
+                        name: basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"window_fraction".as_ptr(),
+                            __size_: 15,
+                            _of: std::marker::PhantomData,
+                        },
                         type_: param_spec_type::kNumber,
-                        default_value: string_view { __data_: c"0.1".as_ptr(), __size_: 3 },
-                        doc: string_view {
+                        default_value: basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"0.1".as_ptr(),
+                            __size_: 3,
+                            _of: std::marker::PhantomData,
+                        },
+                        doc: basic_string_view::<i8, char_traits_i8> {
                             __data_: c"share of the corpus (newest first) that counts as recent".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                     },
                     ParamSpec {
-                        name: string_view { __data_: c"min_window".as_ptr(), __size_: 10 },
+                        name: basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"min_window".as_ptr(),
+                            __size_: 10,
+                            _of: std::marker::PhantomData,
+                        },
                         type_: param_spec_type::kNumber,
-                        default_value: string_view { __data_: c"8".as_ptr(), __size_: 1 },
-                        doc: string_view {
+                        default_value: basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"8".as_ptr(),
+                            __size_: 1,
+                            _of: std::marker::PhantomData,
+                        },
+                        doc: basic_string_view::<i8, char_traits_i8> {
                             __data_: c"the recent window is at least this many programs".as_ptr(),
                             __size_: 48,
+                            _of: std::marker::PhantomData,
                         },
                     },
                     ParamSpec {
-                        name: string_view { __data_: c"recent_share".as_ptr(), __size_: 12 },
+                        name: basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"recent_share".as_ptr(),
+                            __size_: 12,
+                            _of: std::marker::PhantomData,
+                        },
                         type_: param_spec_type::kNumber,
-                        default_value: string_view { __data_: c"0.5".as_ptr(), __size_: 3 },
-                        doc: string_view {
+                        default_value: basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"0.5".as_ptr(),
+                            __size_: 3,
+                            _of: std::marker::PhantomData,
+                        },
+                        doc: basic_string_view::<i8, char_traits_i8> {
                             __data_: c"probability of picking from the recent window".as_ptr(),
                             __size_: 45,
+                            _of: std::marker::PhantomData,
                         },
                     },
                 ] as *const [ParamSpec; 3] as *const ParamSpec,
@@ -264,17 +308,32 @@ impl RecencySeeds {
     #[inline]
     pub unsafe fn new(params: *const JsonValue) -> Self {
         let mut this = Self {
-            base: Selector_const_Program::new(),
+            base: Selector::<Program>::redline_new_2a1af(),
             window_fraction_: JsonValue::GetNumber(
                 params,
-                string_view { __data_: c"window_fraction".as_ptr(), __size_: 15 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"window_fraction".as_ptr(),
+                    __size_: 15,
+                    _of: std::marker::PhantomData,
+                },
                 0.1,
             ),
-            min_window_: JsonValue::GetInt(params, string_view { __data_: c"min_window".as_ptr(), __size_: 10 }, 8)
-                as usize,
+            min_window_: JsonValue::GetInt(
+                params,
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"min_window".as_ptr(),
+                    __size_: 10,
+                    _of: std::marker::PhantomData,
+                },
+                8,
+            ) as usize,
             recent_share_: JsonValue::GetNumber(
                 params,
-                string_view { __data_: c"recent_share".as_ptr(), __size_: 12 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"recent_share".as_ptr(),
+                    __size_: 12,
+                    _of: std::marker::PhantomData,
+                },
                 0.5,
             ),
         };
@@ -283,17 +342,23 @@ impl RecencySeeds {
     }
 
     #[inline]
-    pub unsafe fn name(this: *const Self) -> string_view { string_view { __data_: c"recency".as_ptr(), __size_: 7 } }
+    pub unsafe fn name(this: *const Self) -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"recency".as_ptr(),
+            __size_: 7,
+            _of: std::marker::PhantomData,
+        }
+    }
 
     #[inline]
     pub unsafe fn Pick(
         this: *mut Self,
         candidates: *const vector_const_Program_ptr,
         rng: *mut Random,
-        p3: *const __Cr_function_fn_8027d,
+        p3: *const __Cr_function_8eaa9<*const Program, bool>,
     ) -> usize {
         let n = vector_const_Program_ptr::size(candidates);
-        let window: usize = (*this).min_window_.max(rt::f64_to_usize(n as f64 * (*this).window_fraction_));
+        let window = (*this).min_window_.max(rt::f64_to_usize(n as f64 * (*this).window_fraction_));
         // The historical draw for the default share is a coin flip (one RNG
         // word, low bit); other shares use the probability draw. Both consume
         // one word, so the sequence of later picks is the same either way.
@@ -311,12 +376,32 @@ impl RecencySeeds {
         let _o = rt::guard(ret);
         JsonObject::Add(
             ret,
-            string_view { __data_: c"window_fraction".as_ptr(), __size_: 15 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"window_fraction".as_ptr(),
+                __size_: 15,
+                _of: std::marker::PhantomData,
+            },
             (*this).window_fraction_,
         );
-        JsonObject::Add_usize(ret, string_view { __data_: c"min_window".as_ptr(), __size_: 10 }, (*this).min_window_);
-        JsonObject::Add(ret, string_view { __data_: c"recent_share".as_ptr(), __size_: 12 }, (*this).recent_share_);
-        _o.forget();
+        JsonObject::Add_usize(
+            ret,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"min_window".as_ptr(),
+                __size_: 10,
+                _of: std::marker::PhantomData,
+            },
+            (*this).min_window_,
+        );
+        JsonObject::Add(
+            ret,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"recent_share".as_ptr(),
+                __size_: 12,
+                _of: std::marker::PhantomData,
+            },
+            (*this).recent_share_,
+        );
+        core::mem::forget(_o);
     }
 }
 
@@ -327,7 +412,7 @@ impl RecencySeeds {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TournamentSeeds {
-    pub base: Selector_const_Program,
+    pub base: Selector<Program>,
     pub size_: i32,
 }
 
@@ -336,28 +421,28 @@ pub struct TournamentSeeds {
 pub struct TournamentSeeds_vtable {
     pub destroy: unsafe fn(*mut TournamentSeeds),
     pub delete: unsafe fn(*mut TournamentSeeds),
-    pub name: unsafe fn(*const TournamentSeeds) -> string_view,
+    pub name: unsafe fn(*const TournamentSeeds) -> basic_string_view<i8, char_traits_i8>,
     pub Initialize: unsafe fn(*mut TournamentSeeds, *const vector_const_Program_ptr, *mut string) -> bool,
     pub OnAdded: unsafe fn(*mut TournamentSeeds, *const vector_const_Program_ptr, usize),
     pub Pick: unsafe fn(
         *mut TournamentSeeds,
         *const vector_const_Program_ptr,
         *mut Random,
-        *const __Cr_function_fn_8027d,
+        *const __Cr_function_8eaa9<*const Program, bool>,
     ) -> usize,
     pub PickRelated: unsafe fn(
         *mut TournamentSeeds,
         *const vector_const_Program_ptr,
         usize,
         *mut Random,
-        *const __Cr_function_fn_8027d,
+        *const __Cr_function_8eaa9<*const Program, bool>,
     ) -> usize,
     pub OnOutcome: unsafe fn(*mut TournamentSeeds, *const Program, *const SelectionOutcome),
     pub WantsHitEdges: unsafe fn(*const TournamentSeeds) -> bool,
-    pub AttachSeedStrategy: unsafe fn(*mut TournamentSeeds, *mut Selector_const_Program),
-    pub OnCrashEdges: unsafe fn(*mut TournamentSeeds, *const vector_u32),
+    pub AttachSeedStrategy: unsafe fn(*mut TournamentSeeds, *mut Selector<Program>),
+    pub OnCrashEdges: unsafe fn(*mut TournamentSeeds, *const vector_BigO),
     pub WeightOf: unsafe fn(*const TournamentSeeds, *const Program) -> f64,
-    pub SetWeight: unsafe fn(*mut TournamentSeeds, string_view, f64) -> bool,
+    pub SetWeight: unsafe fn(*mut TournamentSeeds, basic_string_view<i8, char_traits_i8>, f64) -> bool,
     pub Params: unsafe fn(*mut JsonObject, *const TournamentSeeds),
 }
 
@@ -372,39 +457,61 @@ pub static TournamentSeeds_VTABLE: rt::Const<(rt::VTable<TournamentSeeds_vtable>
         },
         name: TournamentSeeds::name,
         Initialize: |p0, p1, p2| unsafe {
-            Selector_const_Program::Initialize(p0 as *mut Selector_const_Program, p1, p2)
+            Selector::<Program>::Initialize_vector_const_Program_ptr_ref(p0 as *mut Selector<Program>, p1, p2)
         },
-        OnAdded: |p0, p1, p2| unsafe { Selector_const_Program::OnAdded(p0 as *mut Selector_const_Program, p1, p2) },
+        OnAdded: |p0, p1, p2| unsafe {
+            Selector::<Program>::OnAdded_vector_const_Program_ptr_ref(p0 as *mut Selector<Program>, p1, p2)
+        },
         Pick: TournamentSeeds::Pick,
         PickRelated: |p0, p1, p2, p3, p4| unsafe {
-            Selector_const_Program::PickRelated(p0 as *mut Selector_const_Program, p1, p2, p3, p4)
+            Selector::<Program>::PickRelated_vector_const_Program_ptr_ref(p0 as *mut Selector<Program>, p1, p2, p3, p4)
         },
-        OnOutcome: |p0, p1, p2| unsafe { Selector_const_Program::OnOutcome(p0 as *mut Selector_const_Program, p1, p2) },
-        WantsHitEdges: |p0| unsafe { Selector_const_Program::WantsHitEdges(p0 as *const Selector_const_Program) },
+        OnOutcome: |p0, p1, p2| unsafe {
+            Selector::<Program>::OnOutcome_Program_ref(p0 as *mut Selector<Program>, p1, p2)
+        },
+        WantsHitEdges: |p0| unsafe {
+            Selector::<Program>::redline_WantsHitEdges_const_d26d6(p0 as *const Selector<Program>)
+        },
         AttachSeedStrategy: |p0, p1| unsafe {
-            Selector_const_Program::AttachSeedStrategy(p0 as *mut Selector_const_Program, p1)
+            Selector::<Program>::AttachSeedStrategy_Selector_const_Program_ptr(p0 as *mut Selector<Program>, p1)
         },
-        OnCrashEdges: |p0, p1| unsafe { Selector_const_Program::OnCrashEdges(p0 as *mut Selector_const_Program, p1) },
-        WeightOf: |p0, p1| unsafe { Selector_const_Program::WeightOf(p0 as *const Selector_const_Program, p1) },
-        SetWeight: |p0, p1, p2| unsafe { Selector_const_Program::SetWeight(p0 as *mut Selector_const_Program, p1, p2) },
+        OnCrashEdges: |p0, p1| unsafe {
+            Selector::<Program>::redline_OnCrashEdges_vector_u32_ref_e358b(p0 as *mut Selector<Program>, p1)
+        },
+        WeightOf: |p0, p1| unsafe { Selector::<Program>::WeightOf_Program_ref(p0 as *const Selector<Program>, p1) },
+        SetWeight: |p0, p1, p2| unsafe {
+            Selector::<Program>::redline_SetWeight_string_view_f64_9022e(p0 as *mut Selector<Program>, p1, p2)
+        },
         Params: TournamentSeeds::Params,
     },
 },));
 
 impl TournamentSeeds {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Selector_const_Program::dtor(this as *mut Selector_const_Program); }
+    pub unsafe fn dtor(this: *mut Self) { Selector::<Program>::redline_dtor_11644(this as *mut Selector<Program>); }
 
     #[inline]
     pub unsafe fn Specs(ret: *mut vector_ParamSpec) {
-        vector_ParamSpec::ctor_initializer_list_ParamSpec(
+        vector_ParamSpec::__Cr_ctor_T_494ed(
             ret,
-            initializer_list_ParamSpec {
+            initializer_list::<ParamSpec> {
                 __begin_: &[ParamSpec {
-                    name: string_view { __data_: c"size".as_ptr(), __size_: 4 },
+                    name: basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"size".as_ptr(),
+                        __size_: 4,
+                        _of: std::marker::PhantomData,
+                    },
                     type_: param_spec_type::kNumber,
-                    default_value: string_view { __data_: c"3".as_ptr(), __size_: 1 },
-                    doc: string_view { __data_: c"candidates per tournament".as_ptr(), __size_: 25 },
+                    default_value: basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"3".as_ptr(),
+                        __size_: 1,
+                        _of: std::marker::PhantomData,
+                    },
+                    doc: basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"candidates per tournament".as_ptr(),
+                        __size_: 25,
+                        _of: std::marker::PhantomData,
+                    },
                 }] as *const [ParamSpec; 1] as *const ParamSpec,
                 __size_: 1,
             },
@@ -414,16 +521,28 @@ impl TournamentSeeds {
     #[inline]
     pub unsafe fn new(params: *const JsonValue) -> Self {
         let mut this = Self {
-            base: Selector_const_Program::new(),
-            size_: JsonValue::GetInt(params, string_view { __data_: c"size".as_ptr(), __size_: 4 }, 3) as i32,
+            base: Selector::<Program>::redline_new_2a1af(),
+            size_: JsonValue::GetInt(
+                params,
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"size".as_ptr(),
+                    __size_: 4,
+                    _of: std::marker::PhantomData,
+                },
+                3,
+            ) as i32,
         };
         this.base.vptr = &raw const TournamentSeeds_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn name(this: *const Self) -> string_view {
-        string_view { __data_: c"tournament".as_ptr(), __size_: 10 }
+    pub unsafe fn name(this: *const Self) -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"tournament".as_ptr(),
+            __size_: 10,
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -431,20 +550,23 @@ impl TournamentSeeds {
         this: *mut Self,
         candidates: *const vector_const_Program_ptr,
         rng: *mut Random,
-        p3: *const __Cr_function_fn_8027d,
+        p3: *const __Cr_function_8eaa9<*const Program, bool>,
     ) -> usize {
         let mut best = Random::Index(rng, vector_const_Program_ptr::size(candidates));
         let mut i: i32 = 1;
         while i < (*this).size_ {
             let candidate = Random::Index(rng, vector_const_Program_ptr::size(candidates));
-            if __atomic_base_u32_0::load(
-                &raw const (*(*vector_const_Program_ptr::op_index(candidates, candidate) as *mut Program))
+            if __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+                &raw const (*(*vector_const_Program_ptr::op_index_const(candidates, candidate) as *mut Program))
                     .picks
                     .base
                     .base,
                 memory_order_relaxed,
-            ) < __atomic_base_u32_0::load(
-                &raw const (*(*vector_const_Program_ptr::op_index(candidates, best) as *mut Program)).picks.base.base,
+            ) < __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+                &raw const (*(*vector_const_Program_ptr::op_index_const(candidates, best) as *mut Program))
+                    .picks
+                    .base
+                    .base,
                 memory_order_relaxed,
             ) {
                 best = candidate;
@@ -458,8 +580,16 @@ impl TournamentSeeds {
     pub unsafe fn Params(ret: *mut JsonObject, this: *const Self) {
         JsonObject::ctor(ret);
         let _o = rt::guard(ret);
-        JsonObject::Add_i32(ret, string_view { __data_: c"size".as_ptr(), __size_: 4 }, (*this).size_);
-        _o.forget();
+        JsonObject::Add_i32(
+            ret,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"size".as_ptr(),
+                __size_: 4,
+                _of: std::marker::PhantomData,
+            },
+            (*this).size_,
+        );
+        core::mem::forget(_o);
     }
 }
 
@@ -469,7 +599,7 @@ impl TournamentSeeds {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ProductiveSeeds {
-    pub base: Selector_const_Program,
+    pub base: Selector<Program>,
     pub size_: i32,
 }
 
@@ -478,28 +608,28 @@ pub struct ProductiveSeeds {
 pub struct ProductiveSeeds_vtable {
     pub destroy: unsafe fn(*mut ProductiveSeeds),
     pub delete: unsafe fn(*mut ProductiveSeeds),
-    pub name: unsafe fn(*const ProductiveSeeds) -> string_view,
+    pub name: unsafe fn(*const ProductiveSeeds) -> basic_string_view<i8, char_traits_i8>,
     pub Initialize: unsafe fn(*mut ProductiveSeeds, *const vector_const_Program_ptr, *mut string) -> bool,
     pub OnAdded: unsafe fn(*mut ProductiveSeeds, *const vector_const_Program_ptr, usize),
     pub Pick: unsafe fn(
         *mut ProductiveSeeds,
         *const vector_const_Program_ptr,
         *mut Random,
-        *const __Cr_function_fn_8027d,
+        *const __Cr_function_8eaa9<*const Program, bool>,
     ) -> usize,
     pub PickRelated: unsafe fn(
         *mut ProductiveSeeds,
         *const vector_const_Program_ptr,
         usize,
         *mut Random,
-        *const __Cr_function_fn_8027d,
+        *const __Cr_function_8eaa9<*const Program, bool>,
     ) -> usize,
     pub OnOutcome: unsafe fn(*mut ProductiveSeeds, *const Program, *const SelectionOutcome),
     pub WantsHitEdges: unsafe fn(*const ProductiveSeeds) -> bool,
-    pub AttachSeedStrategy: unsafe fn(*mut ProductiveSeeds, *mut Selector_const_Program),
-    pub OnCrashEdges: unsafe fn(*mut ProductiveSeeds, *const vector_u32),
+    pub AttachSeedStrategy: unsafe fn(*mut ProductiveSeeds, *mut Selector<Program>),
+    pub OnCrashEdges: unsafe fn(*mut ProductiveSeeds, *const vector_BigO),
     pub WeightOf: unsafe fn(*const ProductiveSeeds, *const Program) -> f64,
-    pub SetWeight: unsafe fn(*mut ProductiveSeeds, string_view, f64) -> bool,
+    pub SetWeight: unsafe fn(*mut ProductiveSeeds, basic_string_view<i8, char_traits_i8>, f64) -> bool,
     pub Params: unsafe fn(*mut JsonObject, *const ProductiveSeeds),
 }
 
@@ -514,39 +644,61 @@ pub static ProductiveSeeds_VTABLE: rt::Const<(rt::VTable<ProductiveSeeds_vtable>
         },
         name: ProductiveSeeds::name,
         Initialize: |p0, p1, p2| unsafe {
-            Selector_const_Program::Initialize(p0 as *mut Selector_const_Program, p1, p2)
+            Selector::<Program>::Initialize_vector_const_Program_ptr_ref(p0 as *mut Selector<Program>, p1, p2)
         },
-        OnAdded: |p0, p1, p2| unsafe { Selector_const_Program::OnAdded(p0 as *mut Selector_const_Program, p1, p2) },
+        OnAdded: |p0, p1, p2| unsafe {
+            Selector::<Program>::OnAdded_vector_const_Program_ptr_ref(p0 as *mut Selector<Program>, p1, p2)
+        },
         Pick: ProductiveSeeds::Pick,
         PickRelated: |p0, p1, p2, p3, p4| unsafe {
-            Selector_const_Program::PickRelated(p0 as *mut Selector_const_Program, p1, p2, p3, p4)
+            Selector::<Program>::PickRelated_vector_const_Program_ptr_ref(p0 as *mut Selector<Program>, p1, p2, p3, p4)
         },
-        OnOutcome: |p0, p1, p2| unsafe { Selector_const_Program::OnOutcome(p0 as *mut Selector_const_Program, p1, p2) },
-        WantsHitEdges: |p0| unsafe { Selector_const_Program::WantsHitEdges(p0 as *const Selector_const_Program) },
+        OnOutcome: |p0, p1, p2| unsafe {
+            Selector::<Program>::OnOutcome_Program_ref(p0 as *mut Selector<Program>, p1, p2)
+        },
+        WantsHitEdges: |p0| unsafe {
+            Selector::<Program>::redline_WantsHitEdges_const_d26d6(p0 as *const Selector<Program>)
+        },
         AttachSeedStrategy: |p0, p1| unsafe {
-            Selector_const_Program::AttachSeedStrategy(p0 as *mut Selector_const_Program, p1)
+            Selector::<Program>::AttachSeedStrategy_Selector_const_Program_ptr(p0 as *mut Selector<Program>, p1)
         },
-        OnCrashEdges: |p0, p1| unsafe { Selector_const_Program::OnCrashEdges(p0 as *mut Selector_const_Program, p1) },
-        WeightOf: |p0, p1| unsafe { Selector_const_Program::WeightOf(p0 as *const Selector_const_Program, p1) },
-        SetWeight: |p0, p1, p2| unsafe { Selector_const_Program::SetWeight(p0 as *mut Selector_const_Program, p1, p2) },
+        OnCrashEdges: |p0, p1| unsafe {
+            Selector::<Program>::redline_OnCrashEdges_vector_u32_ref_e358b(p0 as *mut Selector<Program>, p1)
+        },
+        WeightOf: |p0, p1| unsafe { Selector::<Program>::WeightOf_Program_ref(p0 as *const Selector<Program>, p1) },
+        SetWeight: |p0, p1, p2| unsafe {
+            Selector::<Program>::redline_SetWeight_string_view_f64_9022e(p0 as *mut Selector<Program>, p1, p2)
+        },
         Params: ProductiveSeeds::Params,
     },
 },));
 
 impl ProductiveSeeds {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Selector_const_Program::dtor(this as *mut Selector_const_Program); }
+    pub unsafe fn dtor(this: *mut Self) { Selector::<Program>::redline_dtor_11644(this as *mut Selector<Program>); }
 
     #[inline]
     pub unsafe fn Specs(ret: *mut vector_ParamSpec) {
-        vector_ParamSpec::ctor_initializer_list_ParamSpec(
+        vector_ParamSpec::__Cr_ctor_T_494ed(
             ret,
-            initializer_list_ParamSpec {
+            initializer_list::<ParamSpec> {
                 __begin_: &[ParamSpec {
-                    name: string_view { __data_: c"size".as_ptr(), __size_: 4 },
+                    name: basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"size".as_ptr(),
+                        __size_: 4,
+                        _of: std::marker::PhantomData,
+                    },
                     type_: param_spec_type::kNumber,
-                    default_value: string_view { __data_: c"3".as_ptr(), __size_: 1 },
-                    doc: string_view { __data_: c"candidates per tournament".as_ptr(), __size_: 25 },
+                    default_value: basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"3".as_ptr(),
+                        __size_: 1,
+                        _of: std::marker::PhantomData,
+                    },
+                    doc: basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"candidates per tournament".as_ptr(),
+                        __size_: 25,
+                        _of: std::marker::PhantomData,
+                    },
                 }] as *const [ParamSpec; 1] as *const ParamSpec,
                 __size_: 1,
             },
@@ -556,16 +708,28 @@ impl ProductiveSeeds {
     #[inline]
     pub unsafe fn new(params: *const JsonValue) -> Self {
         let mut this = Self {
-            base: Selector_const_Program::new(),
-            size_: JsonValue::GetInt(params, string_view { __data_: c"size".as_ptr(), __size_: 4 }, 3) as i32,
+            base: Selector::<Program>::redline_new_2a1af(),
+            size_: JsonValue::GetInt(
+                params,
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"size".as_ptr(),
+                    __size_: 4,
+                    _of: std::marker::PhantomData,
+                },
+                3,
+            ) as i32,
         };
         this.base.vptr = &raw const ProductiveSeeds_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn name(this: *const Self) -> string_view {
-        string_view { __data_: c"productive".as_ptr(), __size_: 10 }
+    pub unsafe fn name(this: *const Self) -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"productive".as_ptr(),
+            __size_: 10,
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -573,21 +737,21 @@ impl ProductiveSeeds {
         this: *mut Self,
         candidates: *const vector_const_Program_ptr,
         rng: *mut Random,
-        p3: *const __Cr_function_fn_8027d,
+        p3: *const __Cr_function_8eaa9<*const Program, bool>,
     ) -> usize {
         let mut best = Random::Index(rng, vector_const_Program_ptr::size(candidates));
         let mut i: i32 = 1;
         while i < (*this).size_ {
             let candidate = Random::Index(rng, vector_const_Program_ptr::size(candidates));
-            let bc = __atomic_base_u32_0::load(
-                &raw const (*(*vector_const_Program_ptr::op_index(candidates, best) as *mut Program))
+            let bc = __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+                &raw const (*(*vector_const_Program_ptr::op_index_const(candidates, best) as *mut Program))
                     .children
                     .base
                     .base,
                 memory_order_relaxed,
             );
-            let cc = __atomic_base_u32_0::load(
-                &raw const (*(*vector_const_Program_ptr::op_index(candidates, candidate) as *mut Program))
+            let cc = __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+                &raw const (*(*vector_const_Program_ptr::op_index_const(candidates, candidate) as *mut Program))
                     .children
                     .base
                     .base,
@@ -595,14 +759,15 @@ impl ProductiveSeeds {
             );
             if cc > bc
                 || (cc == bc
-                    && __atomic_base_u32_0::load(
-                        &raw const (*(*vector_const_Program_ptr::op_index(candidates, candidate) as *mut Program))
+                    && __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+                        &raw const (*(*vector_const_Program_ptr::op_index_const(candidates, candidate)
+                            as *mut Program))
                             .picks
                             .base
                             .base,
                         memory_order_relaxed,
-                    ) < __atomic_base_u32_0::load(
-                        &raw const (*(*vector_const_Program_ptr::op_index(candidates, best) as *mut Program))
+                    ) < __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+                        &raw const (*(*vector_const_Program_ptr::op_index_const(candidates, best) as *mut Program))
                             .picks
                             .base
                             .base,
@@ -620,8 +785,16 @@ impl ProductiveSeeds {
     pub unsafe fn Params(ret: *mut JsonObject, this: *const Self) {
         JsonObject::ctor(ret);
         let _o = rt::guard(ret);
-        JsonObject::Add_i32(ret, string_view { __data_: c"size".as_ptr(), __size_: 4 }, (*this).size_);
-        _o.forget();
+        JsonObject::Add_i32(
+            ret,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"size".as_ptr(),
+                __size_: 4,
+                _of: std::marker::PhantomData,
+            },
+            (*this).size_,
+        );
+        core::mem::forget(_o);
     }
 }
 
@@ -630,7 +803,7 @@ impl ProductiveSeeds {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UniformPartners {
-    pub base: Selector_const_Program,
+    pub base: Selector<Program>,
     pub tries_: i32,
 }
 
@@ -639,28 +812,28 @@ pub struct UniformPartners {
 pub struct UniformPartners_vtable {
     pub destroy: unsafe fn(*mut UniformPartners),
     pub delete: unsafe fn(*mut UniformPartners),
-    pub name: unsafe fn(*const UniformPartners) -> string_view,
+    pub name: unsafe fn(*const UniformPartners) -> basic_string_view<i8, char_traits_i8>,
     pub Initialize: unsafe fn(*mut UniformPartners, *const vector_const_Program_ptr, *mut string) -> bool,
     pub OnAdded: unsafe fn(*mut UniformPartners, *const vector_const_Program_ptr, usize),
     pub Pick: unsafe fn(
         *mut UniformPartners,
         *const vector_const_Program_ptr,
         *mut Random,
-        *const __Cr_function_fn_8027d,
+        *const __Cr_function_8eaa9<*const Program, bool>,
     ) -> usize,
     pub PickRelated: unsafe fn(
         *mut UniformPartners,
         *const vector_const_Program_ptr,
         usize,
         *mut Random,
-        *const __Cr_function_fn_8027d,
+        *const __Cr_function_8eaa9<*const Program, bool>,
     ) -> usize,
     pub OnOutcome: unsafe fn(*mut UniformPartners, *const Program, *const SelectionOutcome),
     pub WantsHitEdges: unsafe fn(*const UniformPartners) -> bool,
-    pub AttachSeedStrategy: unsafe fn(*mut UniformPartners, *mut Selector_const_Program),
-    pub OnCrashEdges: unsafe fn(*mut UniformPartners, *const vector_u32),
+    pub AttachSeedStrategy: unsafe fn(*mut UniformPartners, *mut Selector<Program>),
+    pub OnCrashEdges: unsafe fn(*mut UniformPartners, *const vector_BigO),
     pub WeightOf: unsafe fn(*const UniformPartners, *const Program) -> f64,
-    pub SetWeight: unsafe fn(*mut UniformPartners, string_view, f64) -> bool,
+    pub SetWeight: unsafe fn(*mut UniformPartners, basic_string_view<i8, char_traits_i8>, f64) -> bool,
     pub Params: unsafe fn(*mut JsonObject, *const UniformPartners),
 }
 
@@ -675,39 +848,58 @@ pub static UniformPartners_VTABLE: rt::Const<(rt::VTable<UniformPartners_vtable>
         },
         name: UniformPartners::name,
         Initialize: |p0, p1, p2| unsafe {
-            Selector_const_Program::Initialize(p0 as *mut Selector_const_Program, p1, p2)
+            Selector::<Program>::Initialize_vector_const_Program_ptr_ref(p0 as *mut Selector<Program>, p1, p2)
         },
-        OnAdded: |p0, p1, p2| unsafe { Selector_const_Program::OnAdded(p0 as *mut Selector_const_Program, p1, p2) },
+        OnAdded: |p0, p1, p2| unsafe {
+            Selector::<Program>::OnAdded_vector_const_Program_ptr_ref(p0 as *mut Selector<Program>, p1, p2)
+        },
         Pick: UniformPartners::Pick,
         PickRelated: UniformPartners::PickRelated,
-        OnOutcome: |p0, p1, p2| unsafe { Selector_const_Program::OnOutcome(p0 as *mut Selector_const_Program, p1, p2) },
-        WantsHitEdges: |p0| unsafe { Selector_const_Program::WantsHitEdges(p0 as *const Selector_const_Program) },
-        AttachSeedStrategy: |p0, p1| unsafe {
-            Selector_const_Program::AttachSeedStrategy(p0 as *mut Selector_const_Program, p1)
+        OnOutcome: |p0, p1, p2| unsafe {
+            Selector::<Program>::OnOutcome_Program_ref(p0 as *mut Selector<Program>, p1, p2)
         },
-        OnCrashEdges: |p0, p1| unsafe { Selector_const_Program::OnCrashEdges(p0 as *mut Selector_const_Program, p1) },
-        WeightOf: |p0, p1| unsafe { Selector_const_Program::WeightOf(p0 as *const Selector_const_Program, p1) },
-        SetWeight: |p0, p1, p2| unsafe { Selector_const_Program::SetWeight(p0 as *mut Selector_const_Program, p1, p2) },
+        WantsHitEdges: |p0| unsafe {
+            Selector::<Program>::redline_WantsHitEdges_const_d26d6(p0 as *const Selector<Program>)
+        },
+        AttachSeedStrategy: |p0, p1| unsafe {
+            Selector::<Program>::AttachSeedStrategy_Selector_const_Program_ptr(p0 as *mut Selector<Program>, p1)
+        },
+        OnCrashEdges: |p0, p1| unsafe {
+            Selector::<Program>::redline_OnCrashEdges_vector_u32_ref_e358b(p0 as *mut Selector<Program>, p1)
+        },
+        WeightOf: |p0, p1| unsafe { Selector::<Program>::WeightOf_Program_ref(p0 as *const Selector<Program>, p1) },
+        SetWeight: |p0, p1, p2| unsafe {
+            Selector::<Program>::redline_SetWeight_string_view_f64_9022e(p0 as *mut Selector<Program>, p1, p2)
+        },
         Params: UniformPartners::Params,
     },
 },));
 
 impl UniformPartners {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Selector_const_Program::dtor(this as *mut Selector_const_Program); }
+    pub unsafe fn dtor(this: *mut Self) { Selector::<Program>::redline_dtor_11644(this as *mut Selector<Program>); }
 
     #[inline]
     pub unsafe fn Specs(ret: *mut vector_ParamSpec) {
-        vector_ParamSpec::ctor_initializer_list_ParamSpec(
+        vector_ParamSpec::__Cr_ctor_T_494ed(
             ret,
-            initializer_list_ParamSpec {
+            initializer_list::<ParamSpec> {
                 __begin_: &[ParamSpec {
-                    name: string_view { __data_: c"tries".as_ptr(), __size_: 5 },
+                    name: basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"tries".as_ptr(),
+                        __size_: 5,
+                        _of: std::marker::PhantomData,
+                    },
                     type_: param_spec_type::kNumber,
-                    default_value: string_view { __data_: c"4".as_ptr(), __size_: 1 },
-                    doc: string_view {
+                    default_value: basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"4".as_ptr(),
+                        __size_: 1,
+                        _of: std::marker::PhantomData,
+                    },
+                    doc: basic_string_view::<i8, char_traits_i8> {
                         __data_: c"attempts to draw a program other than the anchor".as_ptr(),
                         __size_: 48,
+                        _of: std::marker::PhantomData,
                     },
                 }] as *const [ParamSpec; 1] as *const ParamSpec,
                 __size_: 1,
@@ -718,16 +910,28 @@ impl UniformPartners {
     #[inline]
     pub unsafe fn new(params: *const JsonValue) -> Self {
         let mut this = Self {
-            base: Selector_const_Program::new(),
-            tries_: JsonValue::GetInt(params, string_view { __data_: c"tries".as_ptr(), __size_: 5 }, 4) as i32,
+            base: Selector::<Program>::redline_new_2a1af(),
+            tries_: JsonValue::GetInt(
+                params,
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"tries".as_ptr(),
+                    __size_: 5,
+                    _of: std::marker::PhantomData,
+                },
+                4,
+            ) as i32,
         };
         this.base.vptr = &raw const UniformPartners_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn name(this: *const Self) -> string_view {
-        string_view { __data_: c"uniform-partner".as_ptr(), __size_: 15 }
+    pub unsafe fn name(this: *const Self) -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"uniform-partner".as_ptr(),
+            __size_: 15,
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -735,7 +939,7 @@ impl UniformPartners {
         this: *mut Self,
         candidates: *const vector_const_Program_ptr,
         rng: *mut Random,
-        p3: *const __Cr_function_fn_8027d,
+        p3: *const __Cr_function_8eaa9<*const Program, bool>,
     ) -> usize {
         Random::Index(rng, vector_const_Program_ptr::size(candidates))
     }
@@ -746,10 +950,10 @@ impl UniformPartners {
         candidates: *const vector_const_Program_ptr,
         anchor: usize,
         rng: *mut Random,
-        p4: *const __Cr_function_fn_8027d,
+        p4: *const __Cr_function_8eaa9<*const Program, bool>,
     ) -> usize {
         if vector_const_Program_ptr::size(candidates) < 2 {
-            return Selector_const_Program::kNoChoice;
+            return kNoChoice;
         }
         let mut attempt: i32 = 0;
         while attempt < (*this).tries_ {
@@ -759,15 +963,23 @@ impl UniformPartners {
             }
             attempt = attempt.wrapping_add(1);
         }
-        Selector_const_Program::kNoChoice
+        kNoChoice
     }
 
     #[inline]
     pub unsafe fn Params(ret: *mut JsonObject, this: *const Self) {
         JsonObject::ctor(ret);
         let _o = rt::guard(ret);
-        JsonObject::Add_i32(ret, string_view { __data_: c"tries".as_ptr(), __size_: 5 }, (*this).tries_);
-        _o.forget();
+        JsonObject::Add_i32(
+            ret,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"tries".as_ptr(),
+                __size_: 5,
+                _of: std::marker::PhantomData,
+            },
+            (*this).tries_,
+        );
+        core::mem::forget(_o);
     }
 }
 
@@ -811,13 +1023,13 @@ impl UniformPartners {
 #[derive(Clone, Copy)]
 pub struct RarityState {
     pub params_: RarityState_Params,
-    pub counts_: __Cr_vector_u16_afb8d,
+    pub counts_: vector_u16,
     pub heap_: priority_queue_Entry_vector_Entry_less_Entry,
-    pub target_programs_: vector_usize,
+    pub target_programs_: vector_ElementOfImplCorpusType,
     // Change-based fuzzing: the favored programs of each reached target feature,
     // and the reached target features in the order of their first program.
     pub favored_: unordered_map_u32_vector_usize,
-    pub reached_targets_: vector_u32,
+    pub reached_targets_: vector_BigO,
     // The imported seeds, and how many of them reach each target feature.
     pub imports_: usize,
     pub import_target_hits_: unordered_map_u32_u32,
@@ -826,12 +1038,12 @@ pub struct RarityState {
 impl RarityState {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        unordered_map_u32_u32::dtor(&raw mut (*this).import_target_hits_);
-        vector_u32::dtor(&raw mut (*this).reached_targets_);
-        unordered_map_u32_vector_usize::dtor(&raw mut (*this).favored_);
-        vector_usize::__Cr_dtor_37e37(&raw mut (*this).target_programs_);
-        priority_queue_Entry_vector_Entry_less_Entry::dtor(&raw mut (*this).heap_);
-        __Cr_vector_u16_afb8d::dtor(&raw mut (*this).counts_);
+        unordered_map_u32_u32::__Cr_dtor_0fbf7(&raw mut (*this).import_target_hits_);
+        vector_BigO::__Cr_dtor_6810b(&raw mut (*this).reached_targets_);
+        unordered_map_u32_vector_usize::__Cr_dtor_9c003(&raw mut (*this).favored_);
+        vector_ElementOfImplCorpusType::__Cr_dtor_6810b(&raw mut (*this).target_programs_);
+        priority_queue_Entry_vector_Entry_less_Entry::__Cr_dtor_ec3f5(&raw mut (*this).heap_);
+        vector_u16::__Cr_dtor_6810b(&raw mut (*this).counts_);
     }
 }
 
@@ -885,7 +1097,7 @@ impl RarityState_Params {
 impl RarityState {
     #[inline]
     pub unsafe fn Specs(ret: *mut vector_ParamSpec) {
-        vector_ParamSpec::ctor_initializer_list_ParamSpec(ret, initializer_list_ParamSpec { __begin_: &[ParamSpec { name: string_view { __data_: c"age_exponent".as_ptr(), __size_: 12 }, type_: param_spec_type::kNumber, default_value: string_view { __data_: c"1.5".as_ptr(), __size_: 3 }, doc: string_view { __data_: c"energy decay with uses: (age + 1)^-x".as_ptr(), __size_: 36 } }, ParamSpec { name: string_view { __data_: c"size_exponent".as_ptr(), __size_: 13 }, type_: param_spec_type::kNumber, default_value: string_view { __data_: c"2.0".as_ptr(), __size_: 3 }, doc: string_view { __data_: c"size penalty: 1 + ln(size)^x".as_ptr(), __size_: 28 } }, ParamSpec { name: string_view { __data_: c"rarity_exponent".as_ptr(), __size_: 15 }, type_: param_spec_type::kNumber, default_value: string_view { __data_: c"3.0".as_ptr(), __size_: 3 }, doc: string_view { __data_: c"edge weight 1 / count^x".as_ptr(), __size_: 23 } }, ParamSpec { name: string_view { __data_: c"rare_edge_limit".as_ptr(), __size_: 15 }, type_: param_spec_type::kNumber, default_value: string_view { __data_: c"8".as_ptr(), __size_: 1 }, doc: string_view { __data_: c"an edge reached by this many programs is common".as_ptr(), __size_: 47 } }, ParamSpec { name: string_view { __data_: c"max_tracked_edges".as_ptr(), __size_: 17 }, type_: param_spec_type::kNumber, default_value: string_view { __data_: c"128".as_ptr(), __size_: 3 }, doc: string_view { __data_: c"rare edges remembered per program".as_ptr(), __size_: 33 } }, ParamSpec { name: string_view { __data_: c"size_unit".as_ptr(), __size_: 9 }, type_: param_spec_type::kNumber, default_value: string_view { __data_: c"4".as_ptr(), __size_: 1 }, doc: string_view { __data_: c"AST nodes per size unit (Fuzzilli counts instructions)".as_ptr(), __size_: 54 } }, ParamSpec { name: string_view { __data_: c"partner_pool".as_ptr(), __size_: 12 }, type_: param_spec_type::kNumber, default_value: string_view { __data_: c"3".as_ptr(), __size_: 1 }, doc: string_view { __data_: c"tournament size of the partner pick".as_ptr(), __size_: 35 } }, ParamSpec { name: string_view { __data_: c"partner_age_increment".as_ptr(), __size_: 21 }, type_: param_spec_type::kNumber, default_value: string_view { __data_: c"0.2".as_ptr(), __size_: 3 }, doc: string_view { __data_: c"age added to a program picked as partner".as_ptr(), __size_: 40 } }, ParamSpec { name: string_view { __data_: c"target_pick".as_ptr(), __size_: 11 }, type_: param_spec_type::kNumber, default_value: string_view { __data_: c"0.5".as_ptr(), __size_: 3 }, doc: string_view { __data_: c"change-based fuzzing: share of picks among the programs that reach a target".as_ptr(), __size_: 75 } }, ParamSpec { name: string_view { __data_: c"target_tournament".as_ptr(), __size_: 17 }, type_: param_spec_type::kNumber, default_value: string_view { __data_: c"4".as_ptr(), __size_: 1 }, doc: string_view { __data_: c"change-based fuzzing: tournament size of a target pick".as_ptr(), __size_: 54 } }, ParamSpec { name: string_view { __data_: c"target_favored".as_ptr(), __size_: 14 }, type_: param_spec_type::kNumber, default_value: string_view { __data_: c"4".as_ptr(), __size_: 1 }, doc: string_view { __data_: c"change-based fuzzing: cheapest programs (size x time) kept per target feature; a target pick takes the rarest of target_tournament reached target features and its least used program (0: tournament on energy)".as_ptr(), __size_: 207 } }, ParamSpec { name: string_view { __data_: c"target_common_share".as_ptr(), __size_: 19 }, type_: param_spec_type::kNumber, default_value: string_view { __data_: c"0.25".as_ptr(), __size_: 4 }, doc: string_view { __data_: c"change-based fuzzing: target picks skip a target feature that more than this share of the imported seeds reach (0: off)".as_ptr(), __size_: 119 } }, ParamSpec { name: string_view { __data_: c"time_exponent".as_ptr(), __size_: 13 }, type_: param_spec_type::kNumber, default_value: string_view { __data_: c"0.5".as_ptr(), __size_: 3 }, doc: string_view { __data_: c"execution-time penalty exponent (0 disables)".as_ptr(), __size_: 44 } }, ParamSpec { name: string_view { __data_: c"time_unit_ms".as_ptr(), __size_: 12 }, type_: param_spec_type::kNumber, default_value: string_view { __data_: c"10".as_ptr(), __size_: 2 }, doc: string_view { __data_: c"execution time (ms) at which the time penalty doubles".as_ptr(), __size_: 53 } }] as *const [ParamSpec; 14] as *const ParamSpec, __size_: 14 });
+        vector_ParamSpec::__Cr_ctor_T_494ed(ret, initializer_list::<ParamSpec> { __begin_: &[ParamSpec { name: basic_string_view::<i8, char_traits_i8> { __data_: c"age_exponent".as_ptr(), __size_: 12, _of: std::marker::PhantomData }, type_: param_spec_type::kNumber, default_value: basic_string_view::<i8, char_traits_i8> { __data_: c"1.5".as_ptr(), __size_: 3, _of: std::marker::PhantomData }, doc: basic_string_view::<i8, char_traits_i8> { __data_: c"energy decay with uses: (age + 1)^-x".as_ptr(), __size_: 36, _of: std::marker::PhantomData } }, ParamSpec { name: basic_string_view::<i8, char_traits_i8> { __data_: c"size_exponent".as_ptr(), __size_: 13, _of: std::marker::PhantomData }, type_: param_spec_type::kNumber, default_value: basic_string_view::<i8, char_traits_i8> { __data_: c"2.0".as_ptr(), __size_: 3, _of: std::marker::PhantomData }, doc: basic_string_view::<i8, char_traits_i8> { __data_: c"size penalty: 1 + ln(size)^x".as_ptr(), __size_: 28, _of: std::marker::PhantomData } }, ParamSpec { name: basic_string_view::<i8, char_traits_i8> { __data_: c"rarity_exponent".as_ptr(), __size_: 15, _of: std::marker::PhantomData }, type_: param_spec_type::kNumber, default_value: basic_string_view::<i8, char_traits_i8> { __data_: c"3.0".as_ptr(), __size_: 3, _of: std::marker::PhantomData }, doc: basic_string_view::<i8, char_traits_i8> { __data_: c"edge weight 1 / count^x".as_ptr(), __size_: 23, _of: std::marker::PhantomData } }, ParamSpec { name: basic_string_view::<i8, char_traits_i8> { __data_: c"rare_edge_limit".as_ptr(), __size_: 15, _of: std::marker::PhantomData }, type_: param_spec_type::kNumber, default_value: basic_string_view::<i8, char_traits_i8> { __data_: c"8".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, doc: basic_string_view::<i8, char_traits_i8> { __data_: c"an edge reached by this many programs is common".as_ptr(), __size_: 47, _of: std::marker::PhantomData } }, ParamSpec { name: basic_string_view::<i8, char_traits_i8> { __data_: c"max_tracked_edges".as_ptr(), __size_: 17, _of: std::marker::PhantomData }, type_: param_spec_type::kNumber, default_value: basic_string_view::<i8, char_traits_i8> { __data_: c"128".as_ptr(), __size_: 3, _of: std::marker::PhantomData }, doc: basic_string_view::<i8, char_traits_i8> { __data_: c"rare edges remembered per program".as_ptr(), __size_: 33, _of: std::marker::PhantomData } }, ParamSpec { name: basic_string_view::<i8, char_traits_i8> { __data_: c"size_unit".as_ptr(), __size_: 9, _of: std::marker::PhantomData }, type_: param_spec_type::kNumber, default_value: basic_string_view::<i8, char_traits_i8> { __data_: c"4".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, doc: basic_string_view::<i8, char_traits_i8> { __data_: c"AST nodes per size unit (Fuzzilli counts instructions)".as_ptr(), __size_: 54, _of: std::marker::PhantomData } }, ParamSpec { name: basic_string_view::<i8, char_traits_i8> { __data_: c"partner_pool".as_ptr(), __size_: 12, _of: std::marker::PhantomData }, type_: param_spec_type::kNumber, default_value: basic_string_view::<i8, char_traits_i8> { __data_: c"3".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, doc: basic_string_view::<i8, char_traits_i8> { __data_: c"tournament size of the partner pick".as_ptr(), __size_: 35, _of: std::marker::PhantomData } }, ParamSpec { name: basic_string_view::<i8, char_traits_i8> { __data_: c"partner_age_increment".as_ptr(), __size_: 21, _of: std::marker::PhantomData }, type_: param_spec_type::kNumber, default_value: basic_string_view::<i8, char_traits_i8> { __data_: c"0.2".as_ptr(), __size_: 3, _of: std::marker::PhantomData }, doc: basic_string_view::<i8, char_traits_i8> { __data_: c"age added to a program picked as partner".as_ptr(), __size_: 40, _of: std::marker::PhantomData } }, ParamSpec { name: basic_string_view::<i8, char_traits_i8> { __data_: c"target_pick".as_ptr(), __size_: 11, _of: std::marker::PhantomData }, type_: param_spec_type::kNumber, default_value: basic_string_view::<i8, char_traits_i8> { __data_: c"0.5".as_ptr(), __size_: 3, _of: std::marker::PhantomData }, doc: basic_string_view::<i8, char_traits_i8> { __data_: c"change-based fuzzing: share of picks among the programs that reach a target".as_ptr(), __size_: 75, _of: std::marker::PhantomData } }, ParamSpec { name: basic_string_view::<i8, char_traits_i8> { __data_: c"target_tournament".as_ptr(), __size_: 17, _of: std::marker::PhantomData }, type_: param_spec_type::kNumber, default_value: basic_string_view::<i8, char_traits_i8> { __data_: c"4".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, doc: basic_string_view::<i8, char_traits_i8> { __data_: c"change-based fuzzing: tournament size of a target pick".as_ptr(), __size_: 54, _of: std::marker::PhantomData } }, ParamSpec { name: basic_string_view::<i8, char_traits_i8> { __data_: c"target_favored".as_ptr(), __size_: 14, _of: std::marker::PhantomData }, type_: param_spec_type::kNumber, default_value: basic_string_view::<i8, char_traits_i8> { __data_: c"4".as_ptr(), __size_: 1, _of: std::marker::PhantomData }, doc: basic_string_view::<i8, char_traits_i8> { __data_: c"change-based fuzzing: cheapest programs (size x time) kept per target feature; a target pick takes the rarest of target_tournament reached target features and its least used program (0: tournament on energy)".as_ptr(), __size_: 207, _of: std::marker::PhantomData } }, ParamSpec { name: basic_string_view::<i8, char_traits_i8> { __data_: c"target_common_share".as_ptr(), __size_: 19, _of: std::marker::PhantomData }, type_: param_spec_type::kNumber, default_value: basic_string_view::<i8, char_traits_i8> { __data_: c"0.25".as_ptr(), __size_: 4, _of: std::marker::PhantomData }, doc: basic_string_view::<i8, char_traits_i8> { __data_: c"change-based fuzzing: target picks skip a target feature that more than this share of the imported seeds reach (0: off)".as_ptr(), __size_: 119, _of: std::marker::PhantomData } }, ParamSpec { name: basic_string_view::<i8, char_traits_i8> { __data_: c"time_exponent".as_ptr(), __size_: 13, _of: std::marker::PhantomData }, type_: param_spec_type::kNumber, default_value: basic_string_view::<i8, char_traits_i8> { __data_: c"0.5".as_ptr(), __size_: 3, _of: std::marker::PhantomData }, doc: basic_string_view::<i8, char_traits_i8> { __data_: c"execution-time penalty exponent (0 disables)".as_ptr(), __size_: 44, _of: std::marker::PhantomData } }, ParamSpec { name: basic_string_view::<i8, char_traits_i8> { __data_: c"time_unit_ms".as_ptr(), __size_: 12, _of: std::marker::PhantomData }, type_: param_spec_type::kNumber, default_value: basic_string_view::<i8, char_traits_i8> { __data_: c"10".as_ptr(), __size_: 2, _of: std::marker::PhantomData }, doc: basic_string_view::<i8, char_traits_i8> { __data_: c"execution time (ms) at which the time penalty doubles".as_ptr(), __size_: 53, _of: std::marker::PhantomData } }] as *const [ParamSpec; 14] as *const ParamSpec, __size_: 14 });
     }
 
     #[inline]
@@ -893,66 +1105,128 @@ impl RarityState {
         let mut p = RarityState_Params::new();
         p.age_exponent = JsonValue::GetNumber(
             params,
-            string_view { __data_: c"age_exponent".as_ptr(), __size_: 12 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"age_exponent".as_ptr(),
+                __size_: 12,
+                _of: std::marker::PhantomData,
+            },
             p.age_exponent,
         );
         p.size_exponent = JsonValue::GetNumber(
             params,
-            string_view { __data_: c"size_exponent".as_ptr(), __size_: 13 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"size_exponent".as_ptr(),
+                __size_: 13,
+                _of: std::marker::PhantomData,
+            },
             p.size_exponent,
         );
         p.rarity_exponent = JsonValue::GetNumber(
             params,
-            string_view { __data_: c"rarity_exponent".as_ptr(), __size_: 15 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"rarity_exponent".as_ptr(),
+                __size_: 15,
+                _of: std::marker::PhantomData,
+            },
             p.rarity_exponent,
         );
         p.rare_edge_limit = JsonValue::GetInt(
             params,
-            string_view { __data_: c"rare_edge_limit".as_ptr(), __size_: 15 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"rare_edge_limit".as_ptr(),
+                __size_: 15,
+                _of: std::marker::PhantomData,
+            },
             p.rare_edge_limit as isize,
         ) as i32;
         p.max_tracked_edges = JsonValue::GetInt(
             params,
-            string_view { __data_: c"max_tracked_edges".as_ptr(), __size_: 17 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"max_tracked_edges".as_ptr(),
+                __size_: 17,
+                _of: std::marker::PhantomData,
+            },
             p.max_tracked_edges as isize,
         ) as i32;
-        p.size_unit =
-            JsonValue::GetNumber(params, string_view { __data_: c"size_unit".as_ptr(), __size_: 9 }, p.size_unit);
+        p.size_unit = JsonValue::GetNumber(
+            params,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"size_unit".as_ptr(),
+                __size_: 9,
+                _of: std::marker::PhantomData,
+            },
+            p.size_unit,
+        );
         p.partner_pool = JsonValue::GetInt(
             params,
-            string_view { __data_: c"partner_pool".as_ptr(), __size_: 12 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"partner_pool".as_ptr(),
+                __size_: 12,
+                _of: std::marker::PhantomData,
+            },
             p.partner_pool as isize,
         ) as i32;
         p.partner_age_increment = JsonValue::GetNumber(
             params,
-            string_view { __data_: c"partner_age_increment".as_ptr(), __size_: 21 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"partner_age_increment".as_ptr(),
+                __size_: 21,
+                _of: std::marker::PhantomData,
+            },
             p.partner_age_increment,
         );
-        p.target_pick =
-            JsonValue::GetNumber(params, string_view { __data_: c"target_pick".as_ptr(), __size_: 11 }, p.target_pick);
+        p.target_pick = JsonValue::GetNumber(
+            params,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"target_pick".as_ptr(),
+                __size_: 11,
+                _of: std::marker::PhantomData,
+            },
+            p.target_pick,
+        );
         p.target_tournament = JsonValue::GetInt(
             params,
-            string_view { __data_: c"target_tournament".as_ptr(), __size_: 17 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"target_tournament".as_ptr(),
+                __size_: 17,
+                _of: std::marker::PhantomData,
+            },
             p.target_tournament as isize,
         ) as i32;
         p.target_favored = JsonValue::GetInt(
             params,
-            string_view { __data_: c"target_favored".as_ptr(), __size_: 14 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"target_favored".as_ptr(),
+                __size_: 14,
+                _of: std::marker::PhantomData,
+            },
             p.target_favored as isize,
         ) as i32;
         p.target_common_share = JsonValue::GetNumber(
             params,
-            string_view { __data_: c"target_common_share".as_ptr(), __size_: 19 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"target_common_share".as_ptr(),
+                __size_: 19,
+                _of: std::marker::PhantomData,
+            },
             p.target_common_share,
         );
         p.time_exponent = JsonValue::GetNumber(
             params,
-            string_view { __data_: c"time_exponent".as_ptr(), __size_: 13 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"time_exponent".as_ptr(),
+                __size_: 13,
+                _of: std::marker::PhantomData,
+            },
             p.time_exponent,
         );
         p.time_unit_ms = JsonValue::GetNumber(
             params,
-            string_view { __data_: c"time_unit_ms".as_ptr(), __size_: 12 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"time_unit_ms".as_ptr(),
+                __size_: 12,
+                _of: std::marker::PhantomData,
+            },
             p.time_unit_ms,
         );
         p
@@ -992,7 +1266,7 @@ impl RarityState {
             *(t_1 as *mut f64).add(2) = (*p).rarity_exponent;
             *(t_1 as *mut f64).add(3) = (*p).partner_age_increment;
             *(t_1 as *mut f64).add(4) = (*p).time_exponent;
-            let range_1 = initializer_list_f64 { __begin_: t_1 as *const f64, __size_: 5 };
+            let range_1 = initializer_list::<f64> { __begin_: t_1 as *const f64, __size_: 5 };
             for x in rt::values(range_1.begin(), range_1.end()) {
                 if !isfinite_f64(x) || x < 0.0 {
                     string::op_assign_i8_ptr(
@@ -1009,11 +1283,11 @@ impl RarityState {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, params: *const RarityState_Params) {
         (*this).params_ = *params;
-        (*this).counts_ = __Cr_vector_u16_afb8d::new();
+        (*this).counts_ = vector_u16::new();
         (*this).heap_ = priority_queue_Entry_vector_Entry_less_Entry::new();
-        (*this).target_programs_ = vector_usize::__Cr_new_ed013();
+        (*this).target_programs_ = vector_ElementOfImplCorpusType::new();
         (*this).favored_ = unordered_map_u32_vector_usize::new();
-        (*this).reached_targets_ = vector_u32::new();
+        (*this).reached_targets_ = vector_BigO::new();
         (*this).imports_ = 0;
         (*this).import_target_hits_ = unordered_map_u32_u32::new();
     }
@@ -1025,78 +1299,134 @@ impl RarityState {
         JsonObject::Add(
             JsonObject::Add(
                 ret,
-                string_view { __data_: c"age_exponent".as_ptr(), __size_: 12 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"age_exponent".as_ptr(),
+                    __size_: 12,
+                    _of: std::marker::PhantomData,
+                },
                 (*this).params_.age_exponent,
             ),
-            string_view { __data_: c"size_exponent".as_ptr(), __size_: 13 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"size_exponent".as_ptr(),
+                __size_: 13,
+                _of: std::marker::PhantomData,
+            },
             (*this).params_.size_exponent,
         );
         JsonObject::Add_i32(
             JsonObject::Add(
                 ret,
-                string_view { __data_: c"rarity_exponent".as_ptr(), __size_: 15 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"rarity_exponent".as_ptr(),
+                    __size_: 15,
+                    _of: std::marker::PhantomData,
+                },
                 (*this).params_.rarity_exponent,
             ),
-            string_view { __data_: c"rare_edge_limit".as_ptr(), __size_: 15 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"rare_edge_limit".as_ptr(),
+                __size_: 15,
+                _of: std::marker::PhantomData,
+            },
             (*this).params_.rare_edge_limit,
         );
         JsonObject::Add(
             JsonObject::Add_i32(
                 ret,
-                string_view { __data_: c"max_tracked_edges".as_ptr(), __size_: 17 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"max_tracked_edges".as_ptr(),
+                    __size_: 17,
+                    _of: std::marker::PhantomData,
+                },
                 (*this).params_.max_tracked_edges,
             ),
-            string_view { __data_: c"size_unit".as_ptr(), __size_: 9 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"size_unit".as_ptr(),
+                __size_: 9,
+                _of: std::marker::PhantomData,
+            },
             (*this).params_.size_unit,
         );
         JsonObject::Add(
             JsonObject::Add_i32(
                 ret,
-                string_view { __data_: c"partner_pool".as_ptr(), __size_: 12 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"partner_pool".as_ptr(),
+                    __size_: 12,
+                    _of: std::marker::PhantomData,
+                },
                 (*this).params_.partner_pool,
             ),
-            string_view { __data_: c"partner_age_increment".as_ptr(), __size_: 21 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"partner_age_increment".as_ptr(),
+                __size_: 21,
+                _of: std::marker::PhantomData,
+            },
             (*this).params_.partner_age_increment,
         );
         JsonObject::Add_i32(
             JsonObject::Add(
                 ret,
-                string_view { __data_: c"target_pick".as_ptr(), __size_: 11 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"target_pick".as_ptr(),
+                    __size_: 11,
+                    _of: std::marker::PhantomData,
+                },
                 (*this).params_.target_pick,
             ),
-            string_view { __data_: c"target_tournament".as_ptr(), __size_: 17 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"target_tournament".as_ptr(),
+                __size_: 17,
+                _of: std::marker::PhantomData,
+            },
             (*this).params_.target_tournament,
         );
         JsonObject::Add(
             JsonObject::Add_i32(
                 ret,
-                string_view { __data_: c"target_favored".as_ptr(), __size_: 14 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"target_favored".as_ptr(),
+                    __size_: 14,
+                    _of: std::marker::PhantomData,
+                },
                 (*this).params_.target_favored,
             ),
-            string_view { __data_: c"target_common_share".as_ptr(), __size_: 19 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"target_common_share".as_ptr(),
+                __size_: 19,
+                _of: std::marker::PhantomData,
+            },
             (*this).params_.target_common_share,
         );
         JsonObject::Add(
             JsonObject::Add(
                 ret,
-                string_view { __data_: c"time_exponent".as_ptr(), __size_: 13 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"time_exponent".as_ptr(),
+                    __size_: 13,
+                    _of: std::marker::PhantomData,
+                },
                 (*this).params_.time_exponent,
             ),
-            string_view { __data_: c"time_unit_ms".as_ptr(), __size_: 12 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"time_unit_ms".as_ptr(),
+                __size_: 12,
+                _of: std::marker::PhantomData,
+            },
             (*this).params_.time_unit_ms,
         );
-        _o.forget();
+        core::mem::forget(_o);
     }
 
     #[inline]
     pub unsafe fn OnAdded(this: *mut Self, candidates: *const vector_const_Program_ptr, index: usize) {
-        let program: *const Program = *vector_const_Program_ptr::op_index(candidates, index);
+        let program = *vector_const_Program_ptr::op_index_const(candidates, index);
         // Without the full edge set (e.g. imports that were not re-run), fall
         // back to the program's new edges.
-        rt::local!(edges, vector_u32);
-        vector_u32::ctor_vector_u32_ref(
+        rt::local!(edges, vector_BigO);
+        vector_BigO::__Cr_ctor_T_b7b0f(
             edges,
-            if vector_u32::empty(&raw const (*(program as *mut Program)).hit_edges) {
+            if vector_BigO::empty(&raw const (*(program as *mut Program)).hit_edges) {
                 &raw const (*program).edges
             } else {
                 &raw const (*(program as *mut Program)).hit_edges
@@ -1104,61 +1434,54 @@ impl RarityState {
         );
         let _edges = rt::guard(edges);
         for edge in rt::values(
-            vector_u32::begin_const(&raw const (*program).edges).__i_,
-            vector_u32::end_const(&raw const (*program).edges).__i_,
+            vector_BigO::begin_const(&raw const (*program).edges).__i_,
+            vector_BigO::end_const(&raw const (*program).edges).__i_,
         ) {
-            vector_u32::__Cr_push_back_u32_ref_333f9(edges, &raw const edge);
+            vector_BigO::__Cr_push_back_T_7444b(edges, edge);
         }
-        sort___wrap_iter_u32_ptr(vector_u32::begin(edges), vector_u32::end(edges));
-        vector_u32::erase(
+        sort___wrap_iter_u32_ptr(vector_BigO::begin(edges), vector_BigO::end(edges));
+        vector_BigO::__Cr_erase_T_T_dadc1(
             edges,
-            __wrap_iter_const_u32_ptr::new_u32_ptr_0(unique___wrap_iter_u32_ptr(
-                vector_u32::begin(edges),
-                vector_u32::end(edges),
+            __wrap_iter::<*const u32>::new_T_56(unique___wrap_iter_u32_ptr(
+                vector_BigO::begin(edges),
+                vector_BigO::end(edges),
             )),
-            __wrap_iter_const_u32_ptr::new_u32_ptr_0(vector_u32::end(edges)),
+            __wrap_iter::<*const u32>::new_T_56(vector_BigO::end(edges)),
         );
         let limit = (*this).params_.rare_edge_limit as u16;
-        if !vector_u32::empty(edges)
-            && *vector_u32::back(edges) as usize >= __Cr_vector_u16_afb8d::size(&raw const (*this).counts_)
+        if !vector_BigO::empty(edges)
+            && *vector_BigO::back(edges) as usize >= vector_u16::size(&raw const (*this).counts_)
         {
-            __Cr_vector_u16_afb8d::resize_u16_ref(
-                &raw mut (*this).counts_,
-                (*vector_u32::back(edges) as usize).wrapping_add(4096),
-                &0,
-            );
+            vector_u16::resize_T(&raw mut (*this).counts_, (*vector_BigO::back(edges) as usize).wrapping_add(4096), &0);
         }
         let mut weights = FeatureWeights::Active();
-        let mut rare = vector_u32::new();
+        let mut rare = vector_BigO::new();
         let _rare = rt::guard(&raw mut rare);
-        for edge in rt::values(vector_u32::begin(edges).__i_, vector_u32::end(edges).__i_) {
-            let is_target: bool = !weights.is_null() && FeatureWeights::IsTarget(weights, edge);
+        for edge in rt::values(vector_BigO::begin(edges).__i_, vector_BigO::end(edges).__i_) {
+            let is_target = !weights.is_null() && FeatureWeights::IsTarget(weights, edge);
             let cap = if is_target { 65535i32 } else { limit as i32 } as u16;
-            let count: *mut u16 = __Cr_vector_u16_afb8d::op_index(&raw mut (*this).counts_, edge as usize);
+            let count = vector_u16::op_index(&raw mut (*this).counts_, edge as usize);
             if *count < cap {
                 *count = (*count).wrapping_add(1);
             }
             if is_target || *count < limit {
-                vector_u32::__Cr_push_back_u32_ref_333f9(&raw mut rare, &raw const edge);
+                vector_BigO::__Cr_push_back_T_7444b(&raw mut rare, edge);
             }
         }
         // Keep target features first so max_tracked_edges never drops them, then
         // sort by highest weighted rarity (rarest first when all weights are 1).
         stable_sort___wrap_iter_u32_ptr_Lambda(
-            vector_u32::begin(&raw mut rare),
-            vector_u32::end(&raw mut rare),
+            vector_BigO::begin(&raw mut rare),
+            vector_BigO::end(&raw mut rare),
             RarityState_OnAdded_Lambda { weights: &raw mut weights, this_: this },
         );
-        if vector_u32::size(&raw const rare) > (*this).params_.max_tracked_edges as usize {
-            vector_u32::resize(&raw mut rare, (*this).params_.max_tracked_edges as usize);
+        if vector_BigO::size(&raw const rare) > (*this).params_.max_tracked_edges as usize {
+            vector_BigO::__Cr_resize_usize_4583c(&raw mut rare, (*this).params_.max_tracked_edges as usize);
         }
-        vector_u32::__Cr_op_assign_vector_u32_ref_1d971(
-            &raw mut (*(program as *mut Program)).rare_edges,
-            &raw mut rare,
-        );
+        vector_BigO::__Cr_op_assign_T_3184f(&raw mut (*(program as *mut Program)).rare_edges, &raw mut rare);
         priority_queue_Entry_vector_Entry_less_Entry::push(
             &raw mut (*this).heap_,
-            &mut RarityState_Entry { energy: Self::Energy(this, program), index },
+            RarityState_Entry { energy: Self::Energy(this, program), index },
         );
         if !weights.is_null() {
             let imported = op_eq_i8_char_traits_i8_allocator_i8(
@@ -1168,8 +1491,8 @@ impl RarityState {
             if imported {
                 (*this).imports_ = (*this).imports_.wrapping_add(1);
             }
-            let mut reaches_target: bool = false;
-            for edge in rt::values(vector_u32::begin(edges).__i_, vector_u32::end(edges).__i_) {
+            let mut reaches_target = false;
+            for edge in rt::values(vector_BigO::begin(edges).__i_, vector_BigO::end(edges).__i_) {
                 if FeatureWeights::IsTarget(weights, edge) {
                     reaches_target = true;
                     Self::AddFavored(this, candidates, edge, index);
@@ -1183,7 +1506,10 @@ impl RarityState {
                 }
             }
             if reaches_target {
-                vector_usize::__Cr_push_back_usize_ref_dd770(&raw mut (*this).target_programs_, &raw const index);
+                vector_ElementOfImplCorpusType::__Cr_push_back_usize_ref_dd770(
+                    &raw mut (*this).target_programs_,
+                    index,
+                );
             }
         }
     }
@@ -1199,8 +1525,8 @@ pub struct RarityState_OnAdded_Lambda {
 impl RarityState_OnAdded_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, a: u32, b: u32) -> bool {
-        let ta: bool = !(*(*this).weights).is_null() && FeatureWeights::IsTarget(*(*this).weights, a);
-        let tb: bool = !(*(*this).weights).is_null() && FeatureWeights::IsTarget(*(*this).weights, b);
+        let ta = !(*(*this).weights).is_null() && FeatureWeights::IsTarget(*(*this).weights, a);
+        let tb = !(*(*this).weights).is_null() && FeatureWeights::IsTarget(*(*this).weights, b);
         if ta != tb {
             return ta;
         }
@@ -1213,7 +1539,7 @@ impl RarityState {
     // execution time, like the "top rated" entries of AFL.
     #[inline]
     pub unsafe fn Cost(this: *const Self, program: *const Program) -> f64 {
-        let ms: f64 = (*program).exec_time_us as f64 / 1000.0;
+        let ms = (*program).exec_time_us as f64 / 1000.0;
         rt::max(1.0f64, Program::node_count(program) as f64) * (1.0 + ms / (*this).params_.time_unit_ms)
     }
 
@@ -1224,25 +1550,29 @@ impl RarityState {
         if (*this).params_.target_favored <= 0 {
             return;
         }
-        let favored: *mut vector_usize =
-            unordered_map_u32_vector_usize::op_index(&raw mut (*this).favored_, &raw const edge);
-        if vector_usize::__Cr_empty_const_71c0d(favored) {
-            vector_u32::__Cr_push_back_u32_ref_333f9(&raw mut (*this).reached_targets_, &raw const edge);
+        let favored =
+            unordered_map_u32_vector_usize::__Cr_op_index_u32_ref_8cc31(&raw mut (*this).favored_, &raw const edge);
+        if vector_ElementOfImplCorpusType::empty(favored) {
+            vector_BigO::__Cr_push_back_T_7444b(&raw mut (*this).reached_targets_, edge);
         }
-        let cost = Self::Cost(this, *vector_const_Program_ptr::op_index(candidates, index));
+        let cost = Self::Cost(this, *vector_const_Program_ptr::op_index_const(candidates, index));
         let at = find_if___wrap_iter_usize_ptr_Lambda(
-            vector_usize::__Cr_begin_0d1a4(favored),
-            vector_usize::__Cr_end_cc3a1(favored),
+            vector_ElementOfImplCorpusType::begin(favored),
+            vector_ElementOfImplCorpusType::end(favored),
             RarityState_AddFavored_Lambda { cost: &raw const cost, this_: this, candidates },
         );
-        if op_eq(at, vector_usize::__Cr_end_cc3a1(favored))
-            && vector_usize::__Cr_size_const_9a6d6(favored) >= (*this).params_.target_favored as usize
+        if __Cr_op_eq_T_T_bc68b::<usize>(at, vector_ElementOfImplCorpusType::end(favored))
+            && vector_ElementOfImplCorpusType::size(favored) >= (*this).params_.target_favored as usize
         {
             return;
         }
-        vector_usize::insert(favored, __wrap_iter_const_usize_ptr::new_usize_ptr_0(at), &raw const index);
-        if vector_usize::__Cr_size_const_9a6d6(favored) > (*this).params_.target_favored as usize {
-            vector_usize::pop_back(favored);
+        vector_ElementOfImplCorpusType::insert___wrap_iter_const_usize_ptr(
+            favored,
+            __wrap_iter::<*const usize>::new_T_56(at),
+            &raw const index,
+        );
+        if vector_ElementOfImplCorpusType::size(favored) > (*this).params_.target_favored as usize {
+            vector_ElementOfImplCorpusType::__Cr_pop_back_a6347(favored);
         }
     }
 }
@@ -1258,7 +1588,8 @@ pub struct RarityState_AddFavored_Lambda {
 impl RarityState_AddFavored_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, other: usize) -> bool {
-        *(*this).cost < RarityState::Cost((*this).this_, *vector_const_Program_ptr::op_index((*this).candidates, other))
+        *(*this).cost
+            < RarityState::Cost((*this).this_, *vector_const_Program_ptr::op_index_const((*this).candidates, other))
     }
 }
 
@@ -1272,11 +1603,12 @@ impl RarityState {
         if (*this).imports_ == 0 || (*this).params_.target_common_share <= 0.0 {
             return false;
         }
-        let it = unordered_map_u32_u32::find_const(&raw const (*this).import_target_hits_, &raw const edge);
-        !op_eq___hash_map_const_iterator_8523_ref(
-            it,
-            unordered_map_u32_u32::end_const(&raw const (*this).import_target_hits_),
-        ) && (*it.op_arrow()).second as f64 > (*this).params_.target_common_share * (*this).imports_ as f64
+        let it = unordered_map_u32_u32::__Cr_find_u32_ref_const_0d91d(
+            &raw const (*this).import_target_hits_,
+            &raw const edge,
+        );
+        !__Cr_op_eq_T_T_7a4cb::<u32, u32>(it, unordered_map_u32_u32::end_const(&raw const (*this).import_target_hits_))
+            && (*it.op_arrow()).second as f64 > (*this).params_.target_common_share * (*this).imports_ as f64
     }
 
     // A favored program of a reached target feature, other than `anchor`
@@ -1297,12 +1629,12 @@ impl RarityState {
         let mut tries: i32 = 0;
         while i < (*this).params_.target_tournament
             && tries < 4i32.wrapping_mul((*this).params_.target_tournament)
-            && !vector_u32::empty(&raw const (*this).reached_targets_)
+            && !vector_BigO::empty(&raw const (*this).reached_targets_)
         {
             'next: {
-                let edge = *vector_u32::op_index_const(
+                let edge = *vector_BigO::op_index_const(
                     &raw const (*this).reached_targets_,
-                    Random::Index(rng, vector_u32::size(&raw const (*this).reached_targets_)),
+                    Random::Index(rng, vector_BigO::size(&raw const (*this).reached_targets_)),
                 );
                 if Self::CommonTarget(this, edge) {
                     break 'next;
@@ -1317,16 +1649,18 @@ impl RarityState {
             tries = tries.wrapping_add(1);
         }
         if best_score < 0.0 {
-            return Selector_const_Program::kNoChoice;
+            return kNoChoice;
         }
-        let mut pick: usize = Selector_const_Program::kNoChoice;
-        let range_1: *const vector_usize =
-            unordered_map_u32_vector_usize::at(&raw const (*this).favored_, &raw const best);
-        for index in rt::values(vector_usize::begin_const(range_1).__i_, vector_usize::end_const(range_1).__i_) {
+        let mut pick = kNoChoice;
+        let range_1 = unordered_map_u32_vector_usize::at_u32_ref(&raw const (*this).favored_, &raw const best);
+        for index in rt::values(
+            vector_ElementOfImplCorpusType::begin_const(range_1).__i_,
+            vector_ElementOfImplCorpusType::end_const(range_1).__i_,
+        ) {
             if index != anchor
-                && (pick == Selector_const_Program::kNoChoice
-                    || (*(*vector_const_Program_ptr::op_index(candidates, index) as *mut Program)).age
-                        < (*(*vector_const_Program_ptr::op_index(candidates, pick) as *mut Program)).age)
+                && (pick == kNoChoice
+                    || (*(*vector_const_Program_ptr::op_index_const(candidates, index) as *mut Program)).age
+                        < (*(*vector_const_Program_ptr::op_index_const(candidates, pick) as *mut Program)).age)
             {
                 pick = index;
             }
@@ -1340,54 +1674,54 @@ impl RarityState {
     // target_tournament random programs that reach a target.
     #[inline]
     pub unsafe fn PickTarget(this: *mut Self, candidates: *const vector_const_Program_ptr, rng: *mut Random) -> usize {
-        if vector_usize::__Cr_empty_const_71c0d(&raw const (*this).target_programs_)
+        if vector_ElementOfImplCorpusType::empty(&raw const (*this).target_programs_)
             || !Random::Chance(rng, (*this).params_.target_pick)
         {
-            return Selector_const_Program::kNoChoice;
+            return kNoChoice;
         }
         if (*this).params_.target_favored > 0 {
-            let index = Self::PickFavored(this, candidates, rng, Selector_const_Program::kNoChoice);
-            if index != Selector_const_Program::kNoChoice {
-                (*(*vector_const_Program_ptr::op_index(candidates, index) as *mut Program)).age += 1.0;
+            let index = Self::PickFavored(this, candidates, rng, kNoChoice);
+            if index != kNoChoice {
+                (*(*vector_const_Program_ptr::op_index_const(candidates, index) as *mut Program)).age += 1.0;
             }
             return index;
         }
-        let mut best = *vector_usize::__Cr_op_index_usize_9ebea(
+        let mut best = *vector_ElementOfImplCorpusType::op_index(
             &raw mut (*this).target_programs_,
-            Random::Index(rng, vector_usize::__Cr_size_const_9a6d6(&raw const (*this).target_programs_)),
+            Random::Index(rng, vector_ElementOfImplCorpusType::size(&raw const (*this).target_programs_)),
         );
-        let mut best_energy = Self::Energy(this, *vector_const_Program_ptr::op_index(candidates, best));
+        let mut best_energy = Self::Energy(this, *vector_const_Program_ptr::op_index_const(candidates, best));
         let mut i: i32 = 1;
         while i < (*this).params_.target_tournament {
-            let candidate = *vector_usize::__Cr_op_index_usize_9ebea(
+            let candidate = *vector_ElementOfImplCorpusType::op_index(
                 &raw mut (*this).target_programs_,
-                Random::Index(rng, vector_usize::__Cr_size_const_9a6d6(&raw const (*this).target_programs_)),
+                Random::Index(rng, vector_ElementOfImplCorpusType::size(&raw const (*this).target_programs_)),
             );
-            let energy = Self::Energy(this, *vector_const_Program_ptr::op_index(candidates, candidate));
+            let energy = Self::Energy(this, *vector_const_Program_ptr::op_index_const(candidates, candidate));
             if energy > best_energy {
                 best = candidate;
                 best_energy = energy;
             }
             i = i.wrapping_add(1);
         }
-        (*(*vector_const_Program_ptr::op_index(candidates, best) as *mut Program)).age += 1.0;
+        (*(*vector_const_Program_ptr::op_index_const(candidates, best) as *mut Program)).age += 1.0;
         best
     }
 
     // Fuzzilli's RarityCorpus counts the edges of a reproducible crash as
     // seen once more, which lowers the energy of the programs leading there.
     #[inline]
-    pub unsafe fn RecordCrashEdges(this: *mut Self, edges: *const vector_u32) {
+    pub unsafe fn RecordCrashEdges(this: *mut Self, edges: *const vector_BigO) {
         let limit = (*this).params_.rare_edge_limit as u16;
         let weights = FeatureWeights::Active();
-        for edge in rt::values(vector_u32::begin_const(edges).__i_, vector_u32::end_const(edges).__i_) {
-            if edge as usize >= __Cr_vector_u16_afb8d::size(&raw const (*this).counts_) {
-                __Cr_vector_u16_afb8d::resize_u16_ref(&raw mut (*this).counts_, (edge as usize).wrapping_add(4096), &0);
+        for edge in rt::values(vector_BigO::begin_const(edges).__i_, vector_BigO::end_const(edges).__i_) {
+            if edge as usize >= vector_u16::size(&raw const (*this).counts_) {
+                vector_u16::resize_T(&raw mut (*this).counts_, (edge as usize).wrapping_add(4096), &0);
             }
-            let is_target: bool = !weights.is_null() && FeatureWeights::IsTarget(weights, edge);
+            let is_target = !weights.is_null() && FeatureWeights::IsTarget(weights, edge);
             let cap = if is_target { 65535i32 } else { limit as i32 } as u16;
-            if *__Cr_vector_u16_afb8d::op_index(&raw mut (*this).counts_, edge as usize) < cap {
-                let p_1 = __Cr_vector_u16_afb8d::op_index(&raw mut (*this).counts_, edge as usize);
+            if *vector_u16::op_index(&raw mut (*this).counts_, edge as usize) < cap {
+                let p_1 = vector_u16::op_index(&raw mut (*this).counts_, edge as usize);
                 *p_1 = (*p_1).wrapping_add(1);
             }
         }
@@ -1399,7 +1733,7 @@ impl RarityState {
     pub unsafe fn Score(this: *const Self, edge: u32, weights: *const FeatureWeights) -> f64 {
         let w: f64 = if !weights.is_null() { FeatureWeights::Of(weights, edge) } else { 1.0 };
         w / rt::math::pow(
-            (*__Cr_vector_u16_afb8d::op_index_const(&raw const (*this).counts_, edge as usize)).max(1) as f64,
+            (*vector_u16::op_index_const(&raw const (*this).counts_, edge as usize)).max(1) as f64,
             (*this).params_.rarity_exponent,
         )
     }
@@ -1410,11 +1744,11 @@ impl RarityState {
         let weights = FeatureWeights::Active();
         let limit = (*this).params_.rare_edge_limit as u16;
         for edge in rt::values(
-            vector_u32::begin(&raw mut (*(program as *mut Program)).rare_edges).__i_,
-            vector_u32::end(&raw mut (*(program as *mut Program)).rare_edges).__i_,
+            vector_BigO::begin(&raw mut (*(program as *mut Program)).rare_edges).__i_,
+            vector_BigO::end(&raw mut (*(program as *mut Program)).rare_edges).__i_,
         ) {
-            let is_target: bool = !weights.is_null() && FeatureWeights::IsTarget(weights, edge);
-            if is_target || *__Cr_vector_u16_afb8d::op_index_const(&raw const (*this).counts_, edge as usize) < limit {
+            let is_target = !weights.is_null() && FeatureWeights::IsTarget(weights, edge);
+            if is_target || *vector_u16::op_index_const(&raw const (*this).counts_, edge as usize) < limit {
                 rarity += Self::Score(this, edge, weights);
             }
         }
@@ -1426,7 +1760,7 @@ impl RarityState {
         let size_pen: f64 = 1.0 + rt::math::pow(ln_size, (*this).params_.size_exponent);
         let mut time_pen: f64 = 1.0;
         if (*program).exec_time_us > 0 && (*this).params_.time_exponent > 0.0 {
-            let time_units: f64 = (*program).exec_time_us as f64 / ((*this).params_.time_unit_ms * 1000.0);
+            let time_units = (*program).exec_time_us as f64 / ((*this).params_.time_unit_ms * 1000.0);
             time_pen += rt::math::pow(time_units, (*this).params_.time_exponent);
         }
         rarity
@@ -1439,29 +1773,29 @@ impl RarityState {
     // energy is 0; the caller then picks uniformly).
     #[inline]
     pub unsafe fn PickSeed(this: *mut Self, candidates: *const vector_const_Program_ptr) -> usize {
-        while !priority_queue_Entry_vector_Entry_less_Entry::empty(&raw const (*this).heap_) {
-            let top = *priority_queue_Entry_vector_Entry_less_Entry::top(&raw const (*this).heap_);
-            priority_queue_Entry_vector_Entry_less_Entry::pop(&raw mut (*this).heap_);
-            let current = Self::Energy(this, *vector_const_Program_ptr::op_index(candidates, top.index));
+        while !priority_queue_Entry_vector_Entry_less_Entry::__Cr_empty_const_b9449(&raw const (*this).heap_) {
+            let top = *priority_queue_Entry_vector_Entry_less_Entry::__Cr_top_const_44901(&raw const (*this).heap_);
+            priority_queue_Entry_vector_Entry_less_Entry::__Cr_pop_1a988(&raw mut (*this).heap_);
+            let current = Self::Energy(this, *vector_const_Program_ptr::op_index_const(candidates, top.index));
             if current <= 0.0 {
                 continue;
             }
             if current < top.energy * (1.0 - 1e-9) {
                 priority_queue_Entry_vector_Entry_less_Entry::push(
                     &raw mut (*this).heap_,
-                    &mut RarityState_Entry { energy: current, index: top.index },
+                    RarityState_Entry { energy: current, index: top.index },
                 );
                 continue;
             }
-            let program: *const Program = *vector_const_Program_ptr::op_index(candidates, top.index);
+            let program = *vector_const_Program_ptr::op_index_const(candidates, top.index);
             (*(program as *mut Program)).age += 1.0;
             priority_queue_Entry_vector_Entry_less_Entry::push(
                 &raw mut (*this).heap_,
-                &mut RarityState_Entry { energy: Self::Energy(this, program), index: top.index },
+                RarityState_Entry { energy: Self::Energy(this, program), index: top.index },
             );
             return top.index;
         }
-        Selector_const_Program::kNoChoice
+        kNoChoice
     }
 
     // The partner pick: the best of `partner_pool` random programs with
@@ -1475,32 +1809,32 @@ impl RarityState {
     ) -> usize {
         let n = vector_const_Program_ptr::size(candidates);
         if n < 2 {
-            return Selector_const_Program::kNoChoice;
+            return kNoChoice;
         }
-        let has_other_target: bool = vector_usize::__Cr_size_const_9a6d6(&raw const (*this).target_programs_) > 1
-            || (vector_usize::__Cr_size_const_9a6d6(&raw const (*this).target_programs_) == 1
-                && *vector_usize::__Cr_op_index_usize_9ebea(&raw mut (*this).target_programs_, 0) != anchor);
-        let mut use_targets: bool = has_other_target && Random::Chance(rng, (*this).params_.target_pick);
+        let has_other_target = vector_ElementOfImplCorpusType::size(&raw const (*this).target_programs_) > 1
+            || (vector_ElementOfImplCorpusType::size(&raw const (*this).target_programs_) == 1
+                && *vector_ElementOfImplCorpusType::op_index(&raw mut (*this).target_programs_, 0) != anchor);
+        let mut use_targets = has_other_target && Random::Chance(rng, (*this).params_.target_pick);
         if use_targets && (*this).params_.target_favored > 0 {
             let index = Self::PickFavored(this, candidates, rng, anchor);
-            if index != Selector_const_Program::kNoChoice {
-                (*(*vector_const_Program_ptr::op_index(candidates, index) as *mut Program)).age +=
+            if index != kNoChoice {
+                (*(*vector_const_Program_ptr::op_index_const(candidates, index) as *mut Program)).age +=
                     (*this).params_.partner_age_increment;
                 return index;
             }
             // No rare target feature: a normal partner pick.
             use_targets = false;
         }
-        let mut best: usize = Selector_const_Program::kNoChoice;
+        let mut best = kNoChoice;
         let mut best_energy: f64 = 0.0;
         let mut i: i32 = 0;
         let mut attempts: i32 = 0;
         while i < (*this).params_.partner_pool && attempts < 4i32.wrapping_mul((*this).params_.partner_pool) {
             'next: {
                 let candidate: usize = if use_targets {
-                    *vector_usize::__Cr_op_index_usize_9ebea(
+                    *vector_ElementOfImplCorpusType::op_index(
                         &raw mut (*this).target_programs_,
-                        Random::Index(rng, vector_usize::__Cr_size_const_9a6d6(&raw const (*this).target_programs_)),
+                        Random::Index(rng, vector_ElementOfImplCorpusType::size(&raw const (*this).target_programs_)),
                     )
                 } else {
                     Random::Index(rng, n)
@@ -1508,21 +1842,21 @@ impl RarityState {
                 if candidate == anchor {
                     break 'next;
                 }
-                let energy = Self::Energy(this, *vector_const_Program_ptr::op_index(candidates, candidate));
+                let energy = Self::Energy(this, *vector_const_Program_ptr::op_index_const(candidates, candidate));
                 if energy <= 0.0 {
                     break 'next;
                 }
                 i = i.wrapping_add(1);
-                if best == Selector_const_Program::kNoChoice || energy > best_energy {
+                if best == kNoChoice || energy > best_energy {
                     best = candidate;
                     best_energy = energy;
                 }
             }
             attempts = attempts.wrapping_add(1);
         }
-        if best == Selector_const_Program::kNoChoice {
+        if best == kNoChoice {
             let mut attempt: i32 = 0;
-            while attempt < 4 && best == Selector_const_Program::kNoChoice {
+            while attempt < 4 && best == kNoChoice {
                 let candidate = Random::Index(rng, n);
                 if candidate != anchor {
                     best = candidate;
@@ -1531,7 +1865,7 @@ impl RarityState {
             }
             return best;
         }
-        (*(*vector_const_Program_ptr::op_index(candidates, best) as *mut Program)).age +=
+        (*(*vector_const_Program_ptr::op_index_const(candidates, best) as *mut Program)).age +=
             (*this).params_.partner_age_increment;
         best
     }
@@ -1554,8 +1888,8 @@ impl RarityState_Entry {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RaritySeeds {
-    pub base: Selector_const_Program,
-    pub state_: shared_ptr_RarityState,
+    pub base: Selector<Program>,
+    pub state_: shared_ptr<RarityState, *mut RarityState>,
 }
 
 #[repr(C)]
@@ -1563,28 +1897,28 @@ pub struct RaritySeeds {
 pub struct RaritySeeds_vtable {
     pub destroy: unsafe fn(*mut RaritySeeds),
     pub delete: unsafe fn(*mut RaritySeeds),
-    pub name: unsafe fn(*const RaritySeeds) -> string_view,
+    pub name: unsafe fn(*const RaritySeeds) -> basic_string_view<i8, char_traits_i8>,
     pub Initialize: unsafe fn(*mut RaritySeeds, *const vector_const_Program_ptr, *mut string) -> bool,
     pub OnAdded: unsafe fn(*mut RaritySeeds, *const vector_const_Program_ptr, usize),
     pub Pick: unsafe fn(
         *mut RaritySeeds,
         *const vector_const_Program_ptr,
         *mut Random,
-        *const __Cr_function_fn_8027d,
+        *const __Cr_function_8eaa9<*const Program, bool>,
     ) -> usize,
     pub PickRelated: unsafe fn(
         *mut RaritySeeds,
         *const vector_const_Program_ptr,
         usize,
         *mut Random,
-        *const __Cr_function_fn_8027d,
+        *const __Cr_function_8eaa9<*const Program, bool>,
     ) -> usize,
     pub OnOutcome: unsafe fn(*mut RaritySeeds, *const Program, *const SelectionOutcome),
     pub WantsHitEdges: unsafe fn(*const RaritySeeds) -> bool,
-    pub AttachSeedStrategy: unsafe fn(*mut RaritySeeds, *mut Selector_const_Program),
-    pub OnCrashEdges: unsafe fn(*mut RaritySeeds, *const vector_u32),
+    pub AttachSeedStrategy: unsafe fn(*mut RaritySeeds, *mut Selector<Program>),
+    pub OnCrashEdges: unsafe fn(*mut RaritySeeds, *const vector_BigO),
     pub WeightOf: unsafe fn(*const RaritySeeds, *const Program) -> f64,
-    pub SetWeight: unsafe fn(*mut RaritySeeds, string_view, f64) -> bool,
+    pub SetWeight: unsafe fn(*mut RaritySeeds, basic_string_view<i8, char_traits_i8>, f64) -> bool,
     pub Params: unsafe fn(*mut JsonObject, *const RaritySeeds),
 }
 
@@ -1599,19 +1933,23 @@ pub static RaritySeeds_VTABLE: rt::Const<(rt::VTable<RaritySeeds_vtable>,)> = rt
         },
         name: RaritySeeds::name,
         Initialize: |p0, p1, p2| unsafe {
-            Selector_const_Program::Initialize(p0 as *mut Selector_const_Program, p1, p2)
+            Selector::<Program>::Initialize_vector_const_Program_ptr_ref(p0 as *mut Selector<Program>, p1, p2)
         },
         OnAdded: RaritySeeds::OnAdded,
         Pick: RaritySeeds::Pick,
         PickRelated: RaritySeeds::PickRelated,
-        OnOutcome: |p0, p1, p2| unsafe { Selector_const_Program::OnOutcome(p0 as *mut Selector_const_Program, p1, p2) },
+        OnOutcome: |p0, p1, p2| unsafe {
+            Selector::<Program>::OnOutcome_Program_ref(p0 as *mut Selector<Program>, p1, p2)
+        },
         WantsHitEdges: RaritySeeds::WantsHitEdges,
         AttachSeedStrategy: |p0, p1| unsafe {
-            Selector_const_Program::AttachSeedStrategy(p0 as *mut Selector_const_Program, p1)
+            Selector::<Program>::AttachSeedStrategy_Selector_const_Program_ptr(p0 as *mut Selector<Program>, p1)
         },
         OnCrashEdges: RaritySeeds::OnCrashEdges,
-        WeightOf: |p0, p1| unsafe { Selector_const_Program::WeightOf(p0 as *const Selector_const_Program, p1) },
-        SetWeight: |p0, p1, p2| unsafe { Selector_const_Program::SetWeight(p0 as *mut Selector_const_Program, p1, p2) },
+        WeightOf: |p0, p1| unsafe { Selector::<Program>::WeightOf_Program_ref(p0 as *const Selector<Program>, p1) },
+        SetWeight: |p0, p1, p2| unsafe {
+            Selector::<Program>::redline_SetWeight_string_view_f64_9022e(p0 as *mut Selector<Program>, p1, p2)
+        },
         Params: RaritySeeds::Params,
     },
 },));
@@ -1619,20 +1957,28 @@ pub static RaritySeeds_VTABLE: rt::Const<(rt::VTable<RaritySeeds_vtable>,)> = rt
 impl RaritySeeds {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        shared_ptr_RarityState::dtor(&raw mut (*this).state_);
-        Selector_const_Program::dtor(this as *mut Selector_const_Program);
+        shared_ptr::<RarityState, *mut RarityState>::dtor(&raw mut (*this).state_);
+        Selector::<Program>::redline_dtor_11644(this as *mut Selector<Program>);
     }
 
     #[inline]
     pub unsafe fn new(params: *const RarityState_Params) -> Self {
-        let mut this =
-            Self { base: Selector_const_Program::new(), state_: make_shared_RarityState_Params_ref_0(params) };
+        let mut this = Self {
+            base: Selector::<Program>::redline_new_2a1af(),
+            state_: make_shared_RarityState_Params_ref_0(params),
+        };
         this.base.vptr = &raw const RaritySeeds_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn name(this: *const Self) -> string_view { string_view { __data_: c"rarity".as_ptr(), __size_: 6 } }
+    pub unsafe fn name(this: *const Self) -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"rarity".as_ptr(),
+            __size_: 6,
+            _of: std::marker::PhantomData,
+        }
+    }
 
     #[inline]
     pub unsafe fn WantsHitEdges(this: *const Self) -> bool { true }
@@ -1643,7 +1989,7 @@ impl RaritySeeds {
     }
 
     #[inline]
-    pub unsafe fn OnCrashEdges(this: *mut Self, edges: *const vector_u32) {
+    pub unsafe fn OnCrashEdges(this: *mut Self, edges: *const vector_BigO) {
         RarityState::RecordCrashEdges((*this).state_.op_arrow(), edges);
     }
 
@@ -1652,17 +1998,13 @@ impl RaritySeeds {
         this: *mut Self,
         candidates: *const vector_const_Program_ptr,
         rng: *mut Random,
-        p3: *const __Cr_function_fn_8027d,
+        p3: *const __Cr_function_8eaa9<*const Program, bool>,
     ) -> usize {
         let mut index = RarityState::PickTarget((*this).state_.op_arrow(), candidates, rng);
-        if index == Selector_const_Program::kNoChoice {
+        if index == kNoChoice {
             index = RarityState::PickSeed((*this).state_.op_arrow(), candidates);
         }
-        if index != Selector_const_Program::kNoChoice {
-            index
-        } else {
-            Random::Index(rng, vector_const_Program_ptr::size(candidates))
-        }
+        if index != kNoChoice { index } else { Random::Index(rng, vector_const_Program_ptr::size(candidates)) }
     }
 
     #[inline]
@@ -1671,7 +2013,7 @@ impl RaritySeeds {
         candidates: *const vector_const_Program_ptr,
         anchor: usize,
         rng: *mut Random,
-        p4: *const __Cr_function_fn_8027d,
+        p4: *const __Cr_function_8eaa9<*const Program, bool>,
     ) -> usize {
         RarityState::PickPartner((*this).state_.op_arrow(), candidates, anchor, rng)
     }
@@ -1682,8 +2024,8 @@ impl RaritySeeds {
     }
 
     #[inline]
-    pub unsafe fn state(this: *const Self) -> shared_ptr_RarityState {
-        shared_ptr_RarityState::__Cr_new_shared_ptr_RarityState_ref_62f78((*this).state_)
+    pub unsafe fn state(this: *const Self) -> shared_ptr<RarityState, *mut RarityState> {
+        shared_ptr::<RarityState, *mut RarityState>::__Cr_new_T_d58d3((*this).state_)
     }
 }
 
@@ -1692,9 +2034,9 @@ impl RaritySeeds {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RarityPartners {
-    pub base: Selector_const_Program,
-    pub own_: shared_ptr_RarityState,
-    pub shared_: shared_ptr_RarityState,
+    pub base: Selector<Program>,
+    pub own_: shared_ptr<RarityState, *mut RarityState>,
+    pub shared_: shared_ptr<RarityState, *mut RarityState>,
 }
 
 #[repr(C)]
@@ -1702,28 +2044,28 @@ pub struct RarityPartners {
 pub struct RarityPartners_vtable {
     pub destroy: unsafe fn(*mut RarityPartners),
     pub delete: unsafe fn(*mut RarityPartners),
-    pub name: unsafe fn(*const RarityPartners) -> string_view,
+    pub name: unsafe fn(*const RarityPartners) -> basic_string_view<i8, char_traits_i8>,
     pub Initialize: unsafe fn(*mut RarityPartners, *const vector_const_Program_ptr, *mut string) -> bool,
     pub OnAdded: unsafe fn(*mut RarityPartners, *const vector_const_Program_ptr, usize),
     pub Pick: unsafe fn(
         *mut RarityPartners,
         *const vector_const_Program_ptr,
         *mut Random,
-        *const __Cr_function_fn_8027d,
+        *const __Cr_function_8eaa9<*const Program, bool>,
     ) -> usize,
     pub PickRelated: unsafe fn(
         *mut RarityPartners,
         *const vector_const_Program_ptr,
         usize,
         *mut Random,
-        *const __Cr_function_fn_8027d,
+        *const __Cr_function_8eaa9<*const Program, bool>,
     ) -> usize,
     pub OnOutcome: unsafe fn(*mut RarityPartners, *const Program, *const SelectionOutcome),
     pub WantsHitEdges: unsafe fn(*const RarityPartners) -> bool,
-    pub AttachSeedStrategy: unsafe fn(*mut RarityPartners, *mut Selector_const_Program),
-    pub OnCrashEdges: unsafe fn(*mut RarityPartners, *const vector_u32),
+    pub AttachSeedStrategy: unsafe fn(*mut RarityPartners, *mut Selector<Program>),
+    pub OnCrashEdges: unsafe fn(*mut RarityPartners, *const vector_BigO),
     pub WeightOf: unsafe fn(*const RarityPartners, *const Program) -> f64,
-    pub SetWeight: unsafe fn(*mut RarityPartners, string_view, f64) -> bool,
+    pub SetWeight: unsafe fn(*mut RarityPartners, basic_string_view<i8, char_traits_i8>, f64) -> bool,
     pub Params: unsafe fn(*mut JsonObject, *const RarityPartners),
 }
 
@@ -1738,17 +2080,21 @@ pub static RarityPartners_VTABLE: rt::Const<(rt::VTable<RarityPartners_vtable>,)
         },
         name: RarityPartners::name,
         Initialize: |p0, p1, p2| unsafe {
-            Selector_const_Program::Initialize(p0 as *mut Selector_const_Program, p1, p2)
+            Selector::<Program>::Initialize_vector_const_Program_ptr_ref(p0 as *mut Selector<Program>, p1, p2)
         },
         OnAdded: RarityPartners::OnAdded,
         Pick: RarityPartners::Pick,
         PickRelated: RarityPartners::PickRelated,
-        OnOutcome: |p0, p1, p2| unsafe { Selector_const_Program::OnOutcome(p0 as *mut Selector_const_Program, p1, p2) },
+        OnOutcome: |p0, p1, p2| unsafe {
+            Selector::<Program>::OnOutcome_Program_ref(p0 as *mut Selector<Program>, p1, p2)
+        },
         WantsHitEdges: RarityPartners::WantsHitEdges,
         AttachSeedStrategy: RarityPartners::AttachSeedStrategy,
         OnCrashEdges: RarityPartners::OnCrashEdges,
-        WeightOf: |p0, p1| unsafe { Selector_const_Program::WeightOf(p0 as *const Selector_const_Program, p1) },
-        SetWeight: |p0, p1, p2| unsafe { Selector_const_Program::SetWeight(p0 as *mut Selector_const_Program, p1, p2) },
+        WeightOf: |p0, p1| unsafe { Selector::<Program>::WeightOf_Program_ref(p0 as *const Selector<Program>, p1) },
+        SetWeight: |p0, p1, p2| unsafe {
+            Selector::<Program>::redline_SetWeight_string_view_f64_9022e(p0 as *mut Selector<Program>, p1, p2)
+        },
         Params: RarityPartners::Params,
     },
 },));
@@ -1756,50 +2102,62 @@ pub static RarityPartners_VTABLE: rt::Const<(rt::VTable<RarityPartners_vtable>,)
 impl RarityPartners {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        shared_ptr_RarityState::dtor(&raw mut (*this).shared_);
-        shared_ptr_RarityState::dtor(&raw mut (*this).own_);
-        Selector_const_Program::dtor(this as *mut Selector_const_Program);
+        shared_ptr::<RarityState, *mut RarityState>::dtor(&raw mut (*this).shared_);
+        shared_ptr::<RarityState, *mut RarityState>::dtor(&raw mut (*this).own_);
+        Selector::<Program>::redline_dtor_11644(this as *mut Selector<Program>);
     }
 
     #[inline]
     pub unsafe fn new(params: *const RarityState_Params) -> Self {
         let mut this = Self {
-            base: Selector_const_Program::new(),
+            base: Selector::<Program>::redline_new_2a1af(),
             own_: make_shared_RarityState_Params_ref_0(params),
-            shared_: shared_ptr_RarityState::new(),
+            shared_: shared_ptr::<RarityState, *mut RarityState>::__Cr_new_2f63b(),
         };
         this.base.vptr = &raw const RarityPartners_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn name(this: *const Self) -> string_view {
-        string_view { __data_: c"rarity-partner".as_ptr(), __size_: 14 }
+    pub unsafe fn name(this: *const Self) -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"rarity-partner".as_ptr(),
+            __size_: 14,
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
     pub unsafe fn WantsHitEdges(this: *const Self) -> bool { true }
 
     #[inline]
-    pub unsafe fn AttachSeedStrategy(this: *mut Self, seeds: *mut Selector_const_Program) {
+    pub unsafe fn AttachSeedStrategy(this: *mut Self, seeds: *mut Selector<Program>) {
         // No RTTI in V8 builds: the name identifies the class.
         if !seeds.is_null()
             && op_eq_i8_char_traits_i8_1(
-                ((**(seeds as *const *const Selector_const_Program_vtable)).name)(seeds),
-                string_view { __data_: c"rarity".as_ptr(), __size_: 6 },
+                ((**(seeds as *const *const Selector_vtable<Program, *const Program>)).name)(seeds),
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"rarity".as_ptr(),
+                    __size_: 6,
+                    _of: std::marker::PhantomData,
+                },
             )
         {
-            shared_ptr_RarityState::__Cr_op_assign_shared_ptr_RarityState_ref_52a75(
+            shared_ptr::<RarityState, *mut RarityState>::__Cr_op_assign_T_9eac1(
                 &raw mut (*this).shared_,
                 &mut rt::scoped(RaritySeeds::state(seeds as *const RaritySeeds)).0,
             );
         } else if !seeds.is_null()
             && op_eq_i8_char_traits_i8_1(
-                ((**(seeds as *const *const Selector_const_Program_vtable)).name)(seeds),
-                string_view { __data_: c"rarity-partner".as_ptr(), __size_: 14 },
+                ((**(seeds as *const *const Selector_vtable<Program, *const Program>)).name)(seeds),
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"rarity-partner".as_ptr(),
+                    __size_: 14,
+                    _of: std::marker::PhantomData,
+                },
             )
         {
-            shared_ptr_RarityState::__Cr_op_assign_shared_ptr_RarityState_ref_0d805(
+            shared_ptr::<RarityState, *mut RarityState>::__Cr_op_assign_T_ad9e7(
                 &raw mut (*this).shared_,
                 (*(seeds as *mut Self)).own_,
             );
@@ -1808,14 +2166,14 @@ impl RarityPartners {
 
     #[inline]
     pub unsafe fn OnAdded(this: *mut Self, candidates: *const vector_const_Program_ptr, index: usize) {
-        if op_eq_RarityState((*this).shared_, std::ptr::null_mut::<rt::c_void>()) {
+        if __Cr_op_eq_T_mutrtcvoid_1005_5d793::<RarityState>((*this).shared_, std::ptr::null_mut::<rt::c_void>()) {
             RarityState::OnAdded((*this).own_.op_arrow(), candidates, index);
         }
     }
 
     #[inline]
-    pub unsafe fn OnCrashEdges(this: *mut Self, edges: *const vector_u32) {
-        if op_eq_RarityState((*this).shared_, std::ptr::null_mut::<rt::c_void>()) {
+    pub unsafe fn OnCrashEdges(this: *mut Self, edges: *const vector_BigO) {
+        if __Cr_op_eq_T_mutrtcvoid_1005_5d793::<RarityState>((*this).shared_, std::ptr::null_mut::<rt::c_void>()) {
             RarityState::RecordCrashEdges((*this).own_.op_arrow(), edges);
         }
     }
@@ -1825,7 +2183,7 @@ impl RarityPartners {
         this: *mut Self,
         candidates: *const vector_const_Program_ptr,
         rng: *mut Random,
-        p3: *const __Cr_function_fn_8027d,
+        p3: *const __Cr_function_8eaa9<*const Program, bool>,
     ) -> usize {
         Random::Index(rng, vector_const_Program_ptr::size(candidates))
     }
@@ -1836,19 +2194,9 @@ impl RarityPartners {
         candidates: *const vector_const_Program_ptr,
         anchor: usize,
         rng: *mut Random,
-        p4: *const __Cr_function_fn_8027d,
+        p4: *const __Cr_function_8eaa9<*const Program, bool>,
     ) -> usize {
-        RarityState::PickPartner(
-            (*if !op_eq_RarityState((*this).shared_, std::ptr::null_mut::<rt::c_void>()) {
-                &raw mut (*this).shared_
-            } else {
-                &raw mut (*this).own_
-            })
-            .op_arrow(),
-            candidates,
-            anchor,
-            rng,
-        )
+        RarityState::PickPartner((*if !__Cr_op_eq_T_mutrtcvoid_1005_5d793::<RarityState>((*this).shared_, std::ptr::null_mut::<rt::c_void>()) { &raw mut (*this).shared_ } else { &raw mut (*this).own_ }).op_arrow(), candidates, anchor, rng)
     }
 
     #[inline]
@@ -1857,119 +2205,123 @@ impl RarityPartners {
         let _o = rt::guard(ret);
         JsonObject::Add_bool(
             ret,
-            string_view { __data_: c"shares_seed_state".as_ptr(), __size_: 17 },
-            !op_eq_RarityState((*this).shared_, std::ptr::null_mut::<rt::c_void>()),
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"shares_seed_state".as_ptr(),
+                __size_: 17,
+                _of: std::marker::PhantomData,
+            },
+            !__Cr_op_eq_T_mutrtcvoid_1005_5d793::<RarityState>((*this).shared_, std::ptr::null_mut::<rt::c_void>()),
         );
-        _o.forget();
+        core::mem::forget(_o);
     }
 }
 
 // Seeds and partners share one registry (both pick corpus programs); the
 // seed strategies ignore the anchor and the partner strategy has a plain
 // Pick() too, so either can be configured at either point.
-pub unsafe fn RegisterBuiltinSelectors_const_Program(registry: *mut SelectorRegistry_const_Program) {
+pub unsafe fn RegisterBuiltinSelectors_const_Program(registry: *mut SelectorRegistry<Program>) {
     {
-        rt::temp!(t_1, SelectorRegistry_const_Program_Entry);
+        rt::temp!(t_1, SelectorRegistry_Entry<Program>);
         let v_2 = t_1.p();
-        string::ctor_0(&raw mut (*v_2).name, c"uniform".as_ptr(), rt::zeroed!(allocator_i8));
-        string::ctor_0(&raw mut (*v_2).doc, c"every program equally likely".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(&raw mut (*v_2).name, c"uniform".as_ptr(), rt::zeroed!(allocator<i8>));
+        string::ctor_0(&raw mut (*v_2).doc, c"every program equally likely".as_ptr(), rt::zeroed!(allocator<i8>));
         (*v_2).params = vector_ParamSpec::new();
-        let t_3: RegisterBuiltinSelectors_const_Program_Lambda_804 =
-            RegisterBuiltinSelectors_const_Program_Lambda_804 { _empty: 0 };
+        let t_3 = RegisterBuiltinSelectors_const_Program_Lambda_804 { _empty: 0 };
         (*v_2).factory = RegisterBuiltinSelectors_const_Program_Lambda_804::to_fn(&raw const t_3);
-        SelectorRegistry_const_Program::Register(registry, t_1.live());
+        SelectorRegistry::<Program>::Register(registry, t_1.live());
     }
     {
-        rt::temp!(t_4, SelectorRegistry_const_Program_Entry);
+        rt::temp!(t_4, SelectorRegistry_Entry<Program>);
         let v_5 = t_4.p();
-        string::ctor_0(&raw mut (*v_5).name, c"recency".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(&raw mut (*v_5).name, c"recency".as_ptr(), rt::zeroed!(allocator<i8>));
         string::ctor_0(
             &raw mut (*v_5).doc,
             c"some picks from the newest part of the corpus, the rest uniform".as_ptr(),
-            rt::zeroed!(allocator_i8),
+            rt::zeroed!(allocator<i8>),
         );
         RecencySeeds::Specs(&raw mut (*v_5).params);
-        let t_6: RegisterBuiltinSelectors_const_Program_Lambda_811 =
-            RegisterBuiltinSelectors_const_Program_Lambda_811 { _empty: 0 };
+        let t_6 = RegisterBuiltinSelectors_const_Program_Lambda_811 { _empty: 0 };
         (*v_5).factory = RegisterBuiltinSelectors_const_Program_Lambda_811::to_fn(&raw const t_6);
-        SelectorRegistry_const_Program::Register(registry, t_4.live());
+        SelectorRegistry::<Program>::Register(registry, t_4.live());
     }
     {
-        rt::temp!(t_7, SelectorRegistry_const_Program_Entry);
+        rt::temp!(t_7, SelectorRegistry_Entry<Program>);
         let v_8 = t_7.p();
-        string::ctor_0(&raw mut (*v_8).name, c"tournament".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(&raw mut (*v_8).name, c"tournament".as_ptr(), rt::zeroed!(allocator<i8>));
         string::ctor_0(
             &raw mut (*v_8).doc,
             c"least mutated of a few random candidates".as_ptr(),
-            rt::zeroed!(allocator_i8),
+            rt::zeroed!(allocator<i8>),
         );
         TournamentSeeds::Specs(&raw mut (*v_8).params);
-        let t_9: RegisterBuiltinSelectors_const_Program_Lambda_818 =
-            RegisterBuiltinSelectors_const_Program_Lambda_818 { _empty: 0 };
+        let t_9 = RegisterBuiltinSelectors_const_Program_Lambda_818 { _empty: 0 };
         (*v_8).factory = RegisterBuiltinSelectors_const_Program_Lambda_818::to_fn(&raw const t_9);
-        SelectorRegistry_const_Program::Register(registry, t_7.live());
+        SelectorRegistry::<Program>::Register(registry, t_7.live());
     }
     {
-        rt::temp!(t_10, SelectorRegistry_const_Program_Entry);
+        rt::temp!(t_10, SelectorRegistry_Entry<Program>);
         let v_11 = t_10.p();
-        string::ctor_0(&raw mut (*v_11).name, c"productive".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(&raw mut (*v_11).name, c"productive".as_ptr(), rt::zeroed!(allocator<i8>));
         string::ctor_0(
             &raw mut (*v_11).doc,
             c"most productive of a few random candidates (ties: least mutated)".as_ptr(),
-            rt::zeroed!(allocator_i8),
+            rt::zeroed!(allocator<i8>),
         );
         ProductiveSeeds::Specs(&raw mut (*v_11).params);
-        let t_12: RegisterBuiltinSelectors_const_Program_Lambda_826 =
-            RegisterBuiltinSelectors_const_Program_Lambda_826 { _empty: 0 };
+        let t_12 = RegisterBuiltinSelectors_const_Program_Lambda_826 { _empty: 0 };
         (*v_11).factory = RegisterBuiltinSelectors_const_Program_Lambda_826::to_fn(&raw const t_12);
-        SelectorRegistry_const_Program::Register(registry, t_10.live());
+        SelectorRegistry::<Program>::Register(registry, t_10.live());
     }
     {
-        rt::temp!(t_13, SelectorRegistry_const_Program_Entry);
+        rt::temp!(t_13, SelectorRegistry_Entry<Program>);
         let v_14 = t_13.p();
-        string::ctor_0(&raw mut (*v_14).name, c"uniform-partner".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(&raw mut (*v_14).name, c"uniform-partner".as_ptr(), rt::zeroed!(allocator<i8>));
         string::ctor_0(
             &raw mut (*v_14).doc,
             c"a uniform pick other than the anchor (the partner strategy)".as_ptr(),
-            rt::zeroed!(allocator_i8),
+            rt::zeroed!(allocator<i8>),
         );
         UniformPartners::Specs(&raw mut (*v_14).params);
-        let t_15: RegisterBuiltinSelectors_const_Program_Lambda_834 =
-            RegisterBuiltinSelectors_const_Program_Lambda_834 { _empty: 0 };
+        let t_15 = RegisterBuiltinSelectors_const_Program_Lambda_834 { _empty: 0 };
         (*v_14).factory = RegisterBuiltinSelectors_const_Program_Lambda_834::to_fn(&raw const t_15);
-        SelectorRegistry_const_Program::Register(registry, t_13.live());
+        SelectorRegistry::<Program>::Register(registry, t_13.live());
     }
     {
-        rt::temp!(t_16, SelectorRegistry_const_Program_Entry);
+        rt::temp!(t_16, SelectorRegistry_Entry<Program>);
         let v_17 = t_16.p();
-        string::ctor_0(&raw mut (*v_17).name, c"rarity".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(&raw mut (*v_17).name, c"rarity".as_ptr(), rt::zeroed!(allocator<i8>));
         string::ctor_0(
             &raw mut (*v_17).doc,
             c"Fuzzilli's RarityCorpus: highest energy (rare edges, age, size) as seed, tournament as partner".as_ptr(),
-            rt::zeroed!(allocator_i8),
+            rt::zeroed!(allocator<i8>),
         );
         RarityState::Specs(&raw mut (*v_17).params);
-        let t_18: RegisterBuiltinSelectors_const_Program_Lambda_843 =
-            RegisterBuiltinSelectors_const_Program_Lambda_843 { _empty: 0 };
+        let t_18 = RegisterBuiltinSelectors_const_Program_Lambda_843 { _empty: 0 };
         (*v_17).factory = RegisterBuiltinSelectors_const_Program_Lambda_843::to_fn(&raw const t_18);
-        SelectorRegistry_const_Program::Register(registry, t_16.live());
+        SelectorRegistry::<Program>::Register(registry, t_16.live());
     }
     {
-        rt::temp!(t_19, SelectorRegistry_const_Program_Entry);
+        rt::temp!(t_19, SelectorRegistry_Entry<Program>);
         let v_20 = t_19.p();
-        string::ctor_0(&raw mut (*v_20).name, c"rarity-partner".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(&raw mut (*v_20).name, c"rarity-partner".as_ptr(), rt::zeroed!(allocator<i8>));
         string::ctor_0(
             &raw mut (*v_20).doc,
             c"partner strategy of \"rarity\": best of a few random programs by energy (shares the seed state)".as_ptr(),
-            rt::zeroed!(allocator_i8),
+            rt::zeroed!(allocator<i8>),
         );
         RarityState::Specs(&raw mut (*v_20).params);
-        let t_21: RegisterBuiltinSelectors_const_Program_Lambda_856 =
-            RegisterBuiltinSelectors_const_Program_Lambda_856 { _empty: 0 };
+        let t_21 = RegisterBuiltinSelectors_const_Program_Lambda_856 { _empty: 0 };
         (*v_20).factory = RegisterBuiltinSelectors_const_Program_Lambda_856::to_fn(&raw const t_21);
-        SelectorRegistry_const_Program::Register(registry, t_19.live());
+        SelectorRegistry::<Program>::Register(registry, t_19.live());
     }
-    SelectorRegistry_const_Program::SetDefault(registry, string_view { __data_: c"uniform".as_ptr(), __size_: 7 });
+    SelectorRegistry::<Program>::SetDefault(
+        registry,
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"uniform".as_ptr(),
+            __size_: 7,
+            _of: std::marker::PhantomData,
+        },
+    );
 }
 
 #[repr(C)]
@@ -1993,7 +2345,9 @@ impl RegisterBuiltinSelectors_const_Program_Lambda_804 {
 
     #[inline]
     pub unsafe fn call(this: *const Self, p1: *const JsonValue, p2: *mut string) -> unique_ptr_Selector_const_Program {
-        unique_ptr_Selector_const_Program::new_UniformSeeds_00fa(&mut rt::scoped(make_unique_UniformSeeds_0()).0)
+        unique_ptr_Selector_const_Program::__Cr_new_T_192_5224d::<UniformSeeds>(
+            &mut rt::scoped(make_unique_T_712::<UniformSeeds>(UniformSeeds::new())).0,
+        )
     }
 }
 
@@ -2022,8 +2376,8 @@ impl RegisterBuiltinSelectors_const_Program_Lambda_811 {
         params: *const JsonValue,
         p2: *mut string,
     ) -> unique_ptr_Selector_const_Program {
-        unique_ptr_Selector_const_Program::new_RecencySeeds_b69c(
-            &mut rt::scoped(make_unique_RecencySeeds_JsonValue_ref_0(params)).0,
+        unique_ptr_Selector_const_Program::__Cr_new_T_192_5224d::<RecencySeeds>(
+            &mut rt::scoped(make_unique_T_712::<RecencySeeds>(RecencySeeds::new(params))).0,
         )
     }
 }
@@ -2053,8 +2407,8 @@ impl RegisterBuiltinSelectors_const_Program_Lambda_818 {
         params: *const JsonValue,
         p2: *mut string,
     ) -> unique_ptr_Selector_const_Program {
-        unique_ptr_Selector_const_Program::new_TournamentSeeds_6505(
-            &mut rt::scoped(make_unique_TournamentSeeds_JsonValue_ref_0(params)).0,
+        unique_ptr_Selector_const_Program::__Cr_new_T_192_5224d::<TournamentSeeds>(
+            &mut rt::scoped(make_unique_T_712::<TournamentSeeds>(TournamentSeeds::new(params))).0,
         )
     }
 }
@@ -2084,8 +2438,8 @@ impl RegisterBuiltinSelectors_const_Program_Lambda_826 {
         params: *const JsonValue,
         p2: *mut string,
     ) -> unique_ptr_Selector_const_Program {
-        unique_ptr_Selector_const_Program::new_ProductiveSeeds_61d6(
-            &mut rt::scoped(make_unique_ProductiveSeeds_JsonValue_ref_0(params)).0,
+        unique_ptr_Selector_const_Program::__Cr_new_T_192_5224d::<ProductiveSeeds>(
+            &mut rt::scoped(make_unique_T_712::<ProductiveSeeds>(ProductiveSeeds::new(params))).0,
         )
     }
 }
@@ -2115,8 +2469,8 @@ impl RegisterBuiltinSelectors_const_Program_Lambda_834 {
         params: *const JsonValue,
         p2: *mut string,
     ) -> unique_ptr_Selector_const_Program {
-        unique_ptr_Selector_const_Program::new_UniformPartners_4f25(
-            &mut rt::scoped(make_unique_UniformPartners_JsonValue_ref_0(params)).0,
+        unique_ptr_Selector_const_Program::__Cr_new_T_192_5224d::<UniformPartners>(
+            &mut rt::scoped(make_unique_T_712::<UniformPartners>(UniformPartners::new(params))).0,
         )
     }
 }
@@ -2146,12 +2500,12 @@ impl RegisterBuiltinSelectors_const_Program_Lambda_843 {
         params: *const JsonValue,
         error: *mut string,
     ) -> unique_ptr_Selector_const_Program {
-        let mut p = RarityState::ReadParams(params);
+        let p = RarityState::ReadParams(params);
         if !RarityState::Validate(&raw const p, error) {
-            return unique_ptr_Selector_const_Program::new_8d6c(std::ptr::null_mut::<rt::c_void>());
+            return unique_ptr_Selector_const_Program::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
-        unique_ptr_Selector_const_Program::new_RaritySeeds_b9a3(
-            &mut rt::scoped(make_unique_RaritySeeds_Params_ref_0(&raw mut p)).0,
+        unique_ptr_Selector_const_Program::__Cr_new_T_192_5224d::<RaritySeeds>(
+            &mut rt::scoped(make_unique_T_712::<RaritySeeds>(RaritySeeds::new(&raw const p))).0,
         )
     }
 }
@@ -2181,12 +2535,12 @@ impl RegisterBuiltinSelectors_const_Program_Lambda_856 {
         params: *const JsonValue,
         error: *mut string,
     ) -> unique_ptr_Selector_const_Program {
-        let mut p = RarityState::ReadParams(params);
+        let p = RarityState::ReadParams(params);
         if !RarityState::Validate(&raw const p, error) {
-            return unique_ptr_Selector_const_Program::new_8d6c(std::ptr::null_mut::<rt::c_void>());
+            return unique_ptr_Selector_const_Program::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
-        unique_ptr_Selector_const_Program::new_RarityPartners_1151(
-            &mut rt::scoped(make_unique_RarityPartners_Params_ref_0(&raw mut p)).0,
+        unique_ptr_Selector_const_Program::__Cr_new_T_192_5224d::<RarityPartners>(
+            &mut rt::scoped(make_unique_T_712::<RarityPartners>(RarityPartners::new(&raw const p))).0,
         )
     }
 }
@@ -2209,46 +2563,52 @@ impl Corpus {
             string::ctor_string_view_0(
                 t_1.p(),
                 {
-                    let this_2 = (*this).seeds_.op_arrow() as *const Selector_const_Program;
-                    ((**(this_2 as *const *const Selector_const_Program_vtable)).name)(this_2)
+                    let this_2 = (*this).seeds_.op_arrow() as *const Selector<Program>;
+                    ((**(this_2 as *const *const Selector_vtable<Program, *const Program>)).name)(this_2)
                 },
-                rt::zeroed!(allocator_i8),
+                rt::zeroed!(allocator<i8>),
             );
             Component::ctor(&raw mut (*this).seed_stats_, t_1.live());
         }
-        (*this).total_nodes_ = atomic_usize::new_usize(0);
-        (*this).total_edges_ = atomic_usize::new_usize(0);
+        (*this).total_nodes_ = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).total_edges_ = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
         let this_3 = (*this).partners_.op_arrow();
-        ((**(this_3 as *const *const Selector_const_Program_vtable)).AttachSeedStrategy)(this_3, (*this).seeds_.get());
+        ((**(this_3 as *const *const Selector_vtable<Program, *const Program>)).AttachSeedStrategy)(
+            this_3,
+            (*this).seeds_.get(),
+        );
     }
 
     pub unsafe fn WantsHitEdges(this: *const Self) -> bool {
-        let this_1 = (*this).seeds_.op_arrow() as *const Selector_const_Program;
-        ((**(this_1 as *const *const Selector_const_Program_vtable)).WantsHitEdges)(this_1) || {
-            let this_2 = (*this).partners_.op_arrow() as *const Selector_const_Program;
-            ((**(this_2 as *const *const Selector_const_Program_vtable)).WantsHitEdges)(this_2)
+        let this_1 = (*this).seeds_.op_arrow() as *const Selector<Program>;
+        ((**(this_1 as *const *const Selector_vtable<Program, *const Program>)).WantsHitEdges)(this_1) || {
+            let this_2 = (*this).partners_.op_arrow() as *const Selector<Program>;
+            ((**(this_2 as *const *const Selector_vtable<Program, *const Program>)).WantsHitEdges)(this_2)
         }
     }
 
-    pub unsafe fn RecordCrashEdges(this: *mut Self, edges: *const vector_u32) {
+    pub unsafe fn RecordCrashEdges(this: *mut Self, edges: *const vector_BigO) {
         rt::local!(lock, scoped_lock_mutex);
         scoped_lock_mutex::ctor(lock, &raw mut (*this).mutex_);
         let _lock = rt::guard(lock);
         let this_1 = (*this).seeds_.op_arrow();
-        ((**(this_1 as *const *const Selector_const_Program_vtable)).OnCrashEdges)(this_1, edges);
+        ((**(this_1 as *const *const Selector_vtable<Program, *const Program>)).OnCrashEdges)(this_1, edges);
         let this_2 = (*this).partners_.op_arrow();
-        ((**(this_2 as *const *const Selector_const_Program_vtable)).OnCrashEdges)(this_2, edges);
+        ((**(this_2 as *const *const Selector_vtable<Program, *const Program>)).OnCrashEdges)(this_2, edges);
     }
 
     pub unsafe fn dtor(this: *mut Self) {
         Component::dtor(&raw mut (*this).seed_stats_);
-        unique_ptr_Selector_const_Program::dtor(&raw mut (*this).partners_);
-        unique_ptr_Selector_const_Program::dtor(&raw mut (*this).seeds_);
-        vector_const_Program_ptr::dtor(&raw mut (*this).candidates_);
-        vector_ProgramPtr::dtor(&raw mut (*this).programs_);
+        unique_ptr_Selector_const_Program::__Cr_dtor_29149::<*const Program>(&raw mut (*this).partners_);
+        unique_ptr_Selector_const_Program::__Cr_dtor_29149::<*const Program>(&raw mut (*this).seeds_);
+        vector_const_Program_ptr::__Cr_dtor_6810b(&raw mut (*this).candidates_);
+        vector_ProgramPtr::__Cr_dtor_9a447(&raw mut (*this).programs_);
     }
 
-    pub unsafe fn Add(this: *mut Self, mut program: shared_ptr_Program) -> ProgramPtr {
+    pub unsafe fn Add(
+        this: *mut Self,
+        mut program: shared_ptr<Program, *mut Program>,
+    ) -> shared_ptr<Program, *const Program> {
         let _program = rt::guard(&raw mut program);
         rt::local!(lock, scoped_lock_mutex);
         scoped_lock_mutex::ctor(lock, &raw mut (*this).mutex_);
@@ -2257,60 +2617,60 @@ impl Corpus {
         if (*program.op_arrow()).added_at_ms == 0 {
             (*program.op_arrow()).added_at_ms = WallClockNowMs();
         }
-        __atomic_base_usize_1::fetch_add(
+        __Cr___atomic_base_b8bb1::<usize>::fetch_add_usize(
             &raw mut (*this).total_nodes_.base,
             Program::node_count(program.op_arrow()),
             memory_order_relaxed,
         );
-        __atomic_base_usize_1::fetch_add(
+        __Cr___atomic_base_b8bb1::<usize>::fetch_add_usize(
             &raw mut (*this).total_edges_.base,
-            vector_u32::size(&raw const (*program.op_arrow()).edges),
+            vector_BigO::size(&raw const (*program.op_arrow()).edges),
             memory_order_relaxed,
         );
-        let mut published = ProgramPtr::new_Program_0_418(&raw mut program);
+        let mut published = shared_ptr::<Program, *const Program>::__Cr_new_T_418_96f2b(&raw mut program);
         let _published = rt::guard(&raw mut published);
-        vector_ProgramPtr::push_back(&raw mut (*this).programs_, &raw const published);
-        vector_const_Program_ptr::push_back(&raw mut (*this).candidates_, &mut published.get());
+        vector_ProgramPtr::__Cr_push_back_T_83bbd(&raw mut (*this).programs_, &raw const published);
+        vector_const_Program_ptr::__Cr_push_back_T_780bf(&raw mut (*this).candidates_, published.get());
         let this_1 = (*this).seeds_.op_arrow();
-        ((**(this_1 as *const *const Selector_const_Program_vtable)).OnAdded)(
+        ((**(this_1 as *const *const Selector_vtable<Program, *const Program>)).OnAdded)(
             this_1,
             &raw const (*this).candidates_,
             vector_const_Program_ptr::size(&raw const (*this).candidates_).wrapping_sub(1),
         );
         let this_2 = (*this).partners_.op_arrow();
-        ((**(this_2 as *const *const Selector_const_Program_vtable)).OnAdded)(
+        ((**(this_2 as *const *const Selector_vtable<Program, *const Program>)).OnAdded)(
             this_2,
             &raw const (*this).candidates_,
             vector_const_Program_ptr::size(&raw const (*this).candidates_).wrapping_sub(1),
         );
-        vector_u32::swap(
-            &mut rt::scoped(vector_u32::new()).0,
+        vector_BigO::swap(
+            &mut rt::scoped(vector_BigO::new()).0,
             &raw mut (*(published.op_arrow() as *mut Program)).hit_edges,
         );
-        _published.forget();
+        core::mem::forget(_published);
         published
     }
 
-    pub unsafe fn Pick(this: *mut Self, rng: *mut Random) -> ProgramPtr {
+    pub unsafe fn Pick(this: *mut Self, rng: *mut Random) -> shared_ptr<Program, *const Program> {
         rt::local!(lock, scoped_lock_mutex);
         scoped_lock_mutex::ctor(lock, &raw mut (*this).mutex_);
         let _lock = rt::guard(lock);
         if vector_ProgramPtr::empty(&raw const (*this).programs_) {
-            return ProgramPtr::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+            return shared_ptr::<Program, *const Program>::__Cr_new_mutrtcvoid_06b35(std::ptr::null_mut::<rt::c_void>());
         }
-        __atomic_base_usize_1::op_post_inc(
+        __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
             &raw mut (*Component::stats(&raw mut (*this).seed_stats_)).invocations.base,
             0,
         );
         let index: usize = {
-            rt::temp!(t_2, __Cr_function_fn_8027d);
+            rt::temp!(t_2, __Cr_function_8eaa9<*const Program, bool>);
             let this_1 = (*this).seeds_.op_arrow();
-            ((**(this_1 as *const *const Selector_const_Program_vtable)).Pick)(
+            ((**(this_1 as *const *const Selector_vtable<Program, *const Program>)).Pick)(
                 this_1,
                 &raw const (*this).candidates_,
                 rng,
                 {
-                    __Cr_function_fn_8027d::__Cr_ctor_Lambda_void_Lambda_647_be25e(
+                    __Cr_function_8eaa9::<*const Program, bool>::__Cr_ctor_Lambda_void_Lambda_647_be25e(
                         t_2.p(),
                         Corpus_Pick_Lambda { _empty: 0 },
                     );
@@ -2318,17 +2678,21 @@ impl Corpus {
                 },
             )
         };
-        if index == Selector_const_Program::kNoChoice {
-            return ProgramPtr::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+        if index == kNoChoice {
+            return shared_ptr::<Program, *const Program>::__Cr_new_mutrtcvoid_06b35(std::ptr::null_mut::<rt::c_void>());
         }
-        let picked: *const ProgramPtr = vector_ProgramPtr::op_index(&raw mut (*this).programs_, index);
-        __atomic_base_u32_1::fetch_add(
+        let picked = vector_ProgramPtr::op_index(&raw mut (*this).programs_, index)
+            as *const shared_ptr<Program, *const Program>;
+        __Cr___atomic_base_b8bb1::<u32>::fetch_add_u32(
             &raw mut (*((*picked).op_arrow() as *mut Program)).picks.base,
             1,
             memory_order_relaxed,
         );
-        __atomic_base_usize_1::op_post_inc(&raw mut (*Component::stats(&raw mut (*this).seed_stats_)).produced.base, 0);
-        ProgramPtr::__Cr_new_ProgramPtr_ref_06f42(*picked)
+        __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
+            &raw mut (*Component::stats(&raw mut (*this).seed_stats_)).produced.base,
+            0,
+        );
+        shared_ptr::<Program, *const Program>::__Cr_new_T_d58d3(*picked)
     }
 }
 
@@ -2344,7 +2708,11 @@ impl Corpus_Pick_Lambda {
 }
 
 impl Corpus {
-    pub unsafe fn PickPartner(this: *mut Self, parent: *const Program, rng: *mut Random) -> ProgramPtr {
+    pub unsafe fn PickPartner(
+        this: *mut Self,
+        parent: *const Program,
+        rng: *mut Random,
+    ) -> shared_ptr<Program, *const Program> {
         rt::local!(lock, scoped_lock_mutex);
         scoped_lock_mutex::ctor(lock, &raw mut (*this).mutex_);
         let _lock = rt::guard(lock);
@@ -2360,15 +2728,15 @@ impl Corpus {
             anchor = (*parent).id.wrapping_sub(1) as usize;
         }
         let index: usize = {
-            rt::temp!(t_2, __Cr_function_fn_8027d);
+            rt::temp!(t_2, __Cr_function_8eaa9<*const Program, bool>);
             let this_1 = (*this).partners_.op_arrow();
-            ((**(this_1 as *const *const Selector_const_Program_vtable)).PickRelated)(
+            ((**(this_1 as *const *const Selector_vtable<Program, *const Program>)).PickRelated)(
                 this_1,
                 &raw const (*this).candidates_,
                 anchor,
                 rng,
                 {
-                    __Cr_function_fn_8027d::__Cr_ctor_Lambda_void_Lambda_647_1dd56(
+                    __Cr_function_8eaa9::<*const Program, bool>::__Cr_ctor_Lambda_void_Lambda_647_1dd56(
                         t_2.p(),
                         Corpus_PickPartner_Lambda { _empty: 0 },
                     );
@@ -2376,10 +2744,13 @@ impl Corpus {
                 },
             )
         };
-        if index == Selector_const_Program::kNoChoice {
-            ProgramPtr::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
+        if index == kNoChoice {
+            shared_ptr::<Program, *const Program>::__Cr_new_mutrtcvoid_06b35(std::ptr::null_mut::<rt::c_void>())
         } else {
-            ProgramPtr::__Cr_new_ProgramPtr_ref_06f42(*vector_ProgramPtr::op_index(&raw mut (*this).programs_, index))
+            shared_ptr::<Program, *const Program>::__Cr_new_T_d58d3(*vector_ProgramPtr::op_index(
+                &raw mut (*this).programs_,
+                index,
+            ))
         }
     }
 }
@@ -2398,8 +2769,12 @@ impl Corpus_PickPartner_Lambda {
 impl Corpus {
     pub unsafe fn OnResult(this: *mut Self, parent: *const Program, interesting: bool) {
         if interesting {
-            __atomic_base_u32_1::fetch_add(&raw mut (*(parent as *mut Program)).children.base, 1, memory_order_relaxed);
-            __atomic_base_usize_1::op_post_inc(
+            __Cr___atomic_base_b8bb1::<u32>::fetch_add_u32(
+                &raw mut (*(parent as *mut Program)).children.base,
+                1,
+                memory_order_relaxed,
+            );
+            __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(
                 &raw mut (*Component::stats(&raw mut (*this).seed_stats_)).interesting.base,
                 0,
             );
@@ -2411,7 +2786,7 @@ impl Corpus {
         outcome.kind = selection_outcome_kind::kSucceeded;
         outcome.interesting = interesting;
         let this_1 = (*this).seeds_.op_arrow();
-        Selector_const_Program::OnOutcome(this_1, parent, &raw const outcome);
+        Selector::<Program>::OnOutcome_Program_ref(this_1, parent, &raw const outcome);
     }
 
     pub unsafe fn size(this: *const Self) -> usize {
@@ -2421,14 +2796,14 @@ impl Corpus {
         vector_ProgramPtr::size(&raw const (*this).programs_)
     }
 
-    pub unsafe fn Get(this: *const Self, id: u32) -> ProgramPtr {
+    pub unsafe fn Get(this: *const Self, id: u32) -> shared_ptr<Program, *const Program> {
         rt::local!(lock, scoped_lock_mutex);
         scoped_lock_mutex::ctor(lock, &raw mut (*(this as *mut Self)).mutex_);
         let _lock = rt::guard(lock);
         if id == 0 || id as usize > vector_ProgramPtr::size(&raw const (*this).programs_) {
-            return ProgramPtr::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+            return shared_ptr::<Program, *const Program>::__Cr_new_mutrtcvoid_06b35(std::ptr::null_mut::<rt::c_void>());
         }
-        ProgramPtr::__Cr_new_ProgramPtr_ref_06f42(*vector_ProgramPtr::op_index_const(
+        shared_ptr::<Program, *const Program>::__Cr_new_T_d58d3(*vector_ProgramPtr::op_index_const(
             &raw const (*this).programs_,
             id.wrapping_sub(1) as usize,
         ))
@@ -2438,7 +2813,7 @@ impl Corpus {
         rt::local!(lock, scoped_lock_mutex);
         scoped_lock_mutex::ctor(lock, &raw mut (*(this as *mut Self)).mutex_);
         let _lock = rt::guard(lock);
-        vector_ProgramPtr::ctor(ret, &raw const (*this).programs_);
+        vector_ProgramPtr::__Cr_ctor_T_0fc73(ret, &raw const (*this).programs_);
     }
 }
 
@@ -2454,8 +2829,8 @@ pub struct Corpus {
     pub seeds_: unique_ptr_Selector_const_Program,
     pub partners_: unique_ptr_Selector_const_Program,
     pub seed_stats_: Component,
-    pub total_nodes_: atomic_usize,
-    pub total_edges_: atomic_usize,
+    pub total_nodes_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub total_edges_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
 }
 
 impl rt::Destroy for Corpus {
@@ -2465,14 +2840,10 @@ impl rt::Destroy for Corpus {
 
 impl Corpus {
     #[inline]
-    pub unsafe fn seeds(this: *const Self) -> *const Selector_const_Program {
-        (*this).seeds_.op_deref_Selector_const_Program_ptr_0()
-    }
+    pub unsafe fn seeds(this: *const Self) -> *const Selector<Program> { (*this).seeds_.op_deref() }
 
     #[inline]
-    pub unsafe fn partners(this: *const Self) -> *const Selector_const_Program {
-        (*this).partners_.op_deref_Selector_const_Program_ptr_0()
-    }
+    pub unsafe fn partners(this: *const Self) -> *const Selector<Program> { (*this).partners_.op_deref() }
 
     // Statistics of the seed picks, named after the strategy, for the stats
     // tables (invocations = picks, interesting = picks whose mutation

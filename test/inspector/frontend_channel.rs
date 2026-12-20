@@ -8,14 +8,15 @@ use crate::include::v8_context::{Context, Context_Scope};
 use crate::include::v8_function::Function;
 use crate::include::v8_inspector::{StringBuffer, StringBuffer_vtable, V8Inspector_Channel};
 use crate::include::v8_isolate::Isolate;
-use crate::include::v8_local_handle::{HandleScope, Local_Context, Local_Function, Local_Value, MaybeLocal_Value};
+use crate::include::v8_local_handle::{HandleScope, Local};
 use crate::include::v8_microtask_queue::MicrotasksScope;
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_StringBuffer;
-use crate::test_::common::copies::include::v8_persistent_handle::Eternal_Function;
-use crate::test_::common::copies::lib::__memory::shared_ptr::{
-    enable_shared_from_this_FrontendChannelImpl, shared_ptr_FrontendChannelImpl,
-};
-use crate::test_::common::copies::lib::__memory::unique_ptr::{make_unique_SendMessageTask_d611, unique_ptr_Task};
+use crate::include::v8_object::Object;
+use crate::include::v8_persistent_handle::Eternal;
+use crate::include::v8_primitive::String_;
+use crate::include::v8_value::Value;
+use crate::lib::__memory::shared_ptr::{enable_shared_from_this, shared_ptr};
+use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_Task_e37ca, unique_ptr_StringBuffer};
+use crate::test_::common::copies::lib::__memory::unique_ptr::make_unique_SendMessageTask_d611;
 use crate::test_::inspector::isolate_data::InspectorIsolateData;
 use crate::test_::inspector::task_runner::{TaskRunner, TaskRunner_Task};
 use crate::test_::inspector::utils::ToV8String_StringView_ref;
@@ -24,12 +25,12 @@ use crate::test_::inspector::utils::ToV8String_StringView_ref;
 #[derive(Clone, Copy)]
 pub struct FrontendChannelImpl {
     pub base_Channel: V8Inspector_Channel,
-    pub base_enable_shared_from_this_FrontendChannelImpl: enable_shared_from_this_FrontendChannelImpl,
+    pub base_enable_shared_from_this_FrontendChannelImpl: enable_shared_from_this<FrontendChannelImpl>,
     pub task_runner_: *mut TaskRunner,
     pub context_group_id_: i32,
     // We make this eternal because we don't know on which thread the
     // FrontendChannelImpl will be destroyed.
-    pub function_: Eternal_Function,
+    pub function_: Eternal<Function>,
 }
 
 #[repr(C)]
@@ -65,21 +66,19 @@ impl FrontendChannelImpl {
         task_runner: *mut TaskRunner,
         context_group_id: i32,
         isolate: *mut Isolate,
-        function: Local_Function,
+        function: Local<Function>,
     ) {
         *(this as *mut V8Inspector_Channel) = V8Inspector_Channel::new();
-        (*this).base_enable_shared_from_this_FrontendChannelImpl = enable_shared_from_this_FrontendChannelImpl::new();
+        (*this).base_enable_shared_from_this_FrontendChannelImpl = enable_shared_from_this::<Self>::new();
         (*this).base_Channel.vptr = &raw const FrontendChannelImpl_VTABLE.0.0.slots as *const rt::Table;
         (*this).task_runner_ = task_runner;
         (*this).context_group_id_ = context_group_id;
-        Eternal_Function::ctor_Function(&raw mut (*this).function_, isolate, function);
+        Eternal::<Function>::ctor(&raw mut (*this).function_, isolate, function);
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        enable_shared_from_this_FrontendChannelImpl::dtor(
-            &raw mut (*this).base_enable_shared_from_this_FrontendChannelImpl,
-        );
+        enable_shared_from_this::<Self>::dtor(&raw mut (*this).base_enable_shared_from_this_FrontendChannelImpl);
         V8Inspector_Channel::dtor(this as *mut V8Inspector_Channel);
     }
 
@@ -88,9 +87,9 @@ impl FrontendChannelImpl {
         let _message = rt::guard(&raw mut message);
         TaskRunner::Append(
             (*this).task_runner_,
-            unique_ptr_Task::new_SendMessageTask_65d0(
+            __Cr_unique_ptr_Task_e37ca::__Cr_new_T_192_5224d::<FrontendChannelImpl_SendMessageTask>(
                 &mut rt::scoped(make_unique_SendMessageTask_d611(
-                    &mut rt::scoped(enable_shared_from_this_FrontendChannelImpl::shared_from_this(
+                    &mut rt::scoped(enable_shared_from_this::<Self>::shared_from_this(
                         &raw mut (*this).base_enable_shared_from_this_FrontendChannelImpl,
                     ))
                     .0,
@@ -106,9 +105,9 @@ impl FrontendChannelImpl {
         let _message = rt::guard(&raw mut message);
         TaskRunner::Append(
             (*this).task_runner_,
-            unique_ptr_Task::new_SendMessageTask_65d0(
+            __Cr_unique_ptr_Task_e37ca::__Cr_new_T_192_5224d::<FrontendChannelImpl_SendMessageTask>(
                 &mut rt::scoped(make_unique_SendMessageTask_d611(
-                    &mut rt::scoped(enable_shared_from_this_FrontendChannelImpl::shared_from_this(
+                    &mut rt::scoped(enable_shared_from_this::<Self>::shared_from_this(
                         &raw mut (*this).base_enable_shared_from_this_FrontendChannelImpl,
                     ))
                     .0,
@@ -127,7 +126,7 @@ impl FrontendChannelImpl {
 #[derive(Clone, Copy)]
 pub struct FrontendChannelImpl_SendMessageTask {
     pub base: TaskRunner_Task,
-    pub channel_: shared_ptr_FrontendChannelImpl,
+    pub channel_: shared_ptr<FrontendChannelImpl, *mut FrontendChannelImpl>,
     pub message_: unique_ptr_StringBuffer,
 }
 
@@ -158,12 +157,15 @@ pub static FrontendChannelImpl_SendMessageTask_VTABLE: rt::Const<(
 
 impl FrontendChannelImpl_SendMessageTask {
     #[inline]
-    pub unsafe fn new(mut channel: shared_ptr_FrontendChannelImpl, mut message: unique_ptr_StringBuffer) -> Self {
+    pub unsafe fn new(
+        mut channel: shared_ptr<FrontendChannelImpl, *mut FrontendChannelImpl>,
+        mut message: unique_ptr_StringBuffer,
+    ) -> Self {
         let _channel = rt::guard(&raw mut channel);
         let _message = rt::guard(&raw mut message);
         let mut this = Self {
             base: TaskRunner_Task::new(),
-            channel_: shared_ptr_FrontendChannelImpl::new_shared_ptr_FrontendChannelImpl_ref(&raw mut channel),
+            channel_: shared_ptr::<FrontendChannelImpl, *mut FrontendChannelImpl>::__Cr_new_T_8c1f9(&raw mut channel),
             message_: unique_ptr_StringBuffer::new(&raw mut message),
         };
         this.base.vptr = &raw const FrontendChannelImpl_SendMessageTask_VTABLE.0.0.slots as *const rt::Table;
@@ -173,8 +175,8 @@ impl FrontendChannelImpl_SendMessageTask {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const FrontendChannelImpl_SendMessageTask_VTABLE.0.0.slots as *const rt::Table;
-        unique_ptr_StringBuffer::dtor(&raw mut (*this).message_);
-        shared_ptr_FrontendChannelImpl::dtor(&raw mut (*this).channel_);
+        unique_ptr_StringBuffer::__Cr_dtor_70278(&raw mut (*this).message_);
+        shared_ptr::<FrontendChannelImpl, *mut FrontendChannelImpl>::dtor(&raw mut (*this).channel_);
         TaskRunner_Task::dtor(this as *mut TaskRunner_Task);
     }
 
@@ -191,17 +193,18 @@ impl FrontendChannelImpl_SendMessageTask {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        let mut message = Local_Value::new_String_(ToV8String_StringView_ref(InspectorIsolateData::isolate(data), &{
-            let this_1 = (*this).message_.op_arrow() as *const StringBuffer;
-            ((**(this_1 as *const *const StringBuffer_vtable)).string)(this_1)
-        }));
-        let result: MaybeLocal_Value = Function::Call(
-            Local_Function::op_arrow(&Eternal_Function::Get(
+        let mut message =
+            Local::<Value>::new_T_373::<String_>(ToV8String_StringView_ref(InspectorIsolateData::isolate(data), &{
+                let this_1 = (*this).message_.op_arrow() as *const StringBuffer;
+                ((**(this_1 as *const *const StringBuffer_vtable)).string)(this_1)
+            }));
+        let result = Function::Call(
+            Local::<Function>::op_arrow(&Eternal::<Function>::Get(
                 &raw const (*(*this).channel_.op_arrow()).function_,
                 InspectorIsolateData::isolate(data),
             )),
             context,
-            Local_Value::new_Object(Context::Global(Local_Context::op_arrow(&raw const context))),
+            Local::<Value>::new_T_373::<Object>(Context::Global(Local::<Context>::op_arrow(&raw const context))),
             1,
             &raw mut message,
         );

@@ -293,3 +293,10 @@ part_memory! {
     _mm_loadu_si32 _mm_storeu_si32 i32 4;
     _mm_loadu_si16 _mm_storeu_si16 i16 8;
 }
+
+/// Sixteen characters as bytes, those above 255 as 255.
+#[inline(always)]
+pub unsafe fn narrow_characters(a: __m128i, b: __m128i) -> __m128i {
+    let most = _mm_set1_epi16(255);
+    _mm_packus_epi16(_mm_min_epu16(a, most), _mm_min_epu16(b, most))
+}

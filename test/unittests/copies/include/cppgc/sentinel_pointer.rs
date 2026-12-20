@@ -5,24 +5,19 @@
 // From include/cppgc/sentinel-pointer.h
 
 use crate::include::cppgc::sentinel_pointer::SentinelPointer;
-use crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::{
-    EphemeronHolderForKeyWithCallback, GCed, KeyWithCallback, Mixin,
-};
-use crate::test_::unittests::heap::cppgc::heap_page_unittest::{GCed_131072, GCed_8};
-use crate::test_::unittests::heap::cppgc::heap_unittest::{
-    Cloner_Persistent, Cloner_WeakCrossThreadPersistent, Cloner_WeakPersistent, ExpectAtomicPause,
-};
+use crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::{EphemeronHolderForKeyWithCallback, KeyWithCallback};
+use crate::test_::unittests::heap::cppgc::heap_unittest::{Cloner, ExpectAtomicPause};
 use crate::test_::unittests::heap::cppgc::marker_unittest::SimpleObject;
 use crate::test_::unittests::heap::cppgc::marking_visitor_unittest::{
     GCedWithInConstructionCallback, MixinWithInConstructionCallback,
 };
-use crate::test_::unittests::heap::cppgc::member_unittest::{DerivedGCed, GCedWithMembers};
-use crate::test_::unittests::heap::cppgc::minor_gc_unittest::{Large, SimpleGCed_16, Small};
+use crate::test_::unittests::heap::cppgc::member_unittest::GCedWithMembers;
+use crate::test_::unittests::heap::cppgc::minor_gc_unittest::SimpleGCed;
 use crate::test_::unittests::heap::cppgc::persistent_family_unittest::{Child, DestructionCounter, Parent, TraceCounter};
 use crate::test_::unittests::heap::cppgc::prefinalizer_unittest::{
     BaseMixin, GCedBase, GCedWithMixins, InheritingMixin, MutatingPrefinalizer,
 };
-use crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed_1;
+use crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed;
 use crate::test_::unittests::heap::cppgc::visitor_unittest::GCedMixin;
 use crate::test_::unittests::heap::cppgc::workloads_unittest::SuperClass;
 use crate::test_::unittests::heap::cppgc_js::traced_reference_unittest::ResettingPreFinalizer;
@@ -39,26 +34,13 @@ impl SentinelPointer {
     pub unsafe fn to_Child_ptr_const_Child(self) -> *const Child { Self::kSentinelValue as usize as *const Child }
 
     #[inline]
-    pub unsafe fn to_Cloner_WeakPersistent_ptr_const_Cloner_WeakPersistent(self) -> *const Cloner_WeakPersistent {
-        Self::kSentinelValue as usize as *const Cloner_WeakPersistent
+    pub unsafe fn to_Cloner_WeakPersistent_ptr_const_Cloner_WeakPersistent(self) -> *const Cloner {
+        Self::kSentinelValue as usize as *const Cloner
     }
 
     #[inline]
-    pub unsafe fn to_Cloner_WeakCrossThreadPersistent_ptr_3a61(self) -> *const Cloner_WeakCrossThreadPersistent {
-        Self::kSentinelValue as usize as *const Cloner_WeakCrossThreadPersistent
-    }
-
-    #[inline]
-    pub unsafe fn internal_to_DerivedGCed_ptr_const_DerivedGCed_const_25_226dc(self) -> *const DerivedGCed {
-        Self::kSentinelValue as usize as *const DerivedGCed
-    }
-
-    #[inline]
-    pub unsafe fn internal_to_DerivedGCed_ptr_const_DerivedGCed_const_25_62f72(
-        self,
-    ) -> *const crate::test_::unittests::heap::cppgc::persistent_family_unittest::DerivedGCed {
-        Self::kSentinelValue as usize
-            as *const crate::test_::unittests::heap::cppgc::persistent_family_unittest::DerivedGCed
+    pub unsafe fn to_Cloner_WeakCrossThreadPersistent_ptr_3a61(self) -> *const Cloner {
+        Self::kSentinelValue as usize as *const Cloner
     }
 
     #[inline]
@@ -72,90 +54,7 @@ impl SentinelPointer {
     }
 
     #[inline]
-    pub unsafe fn internal_to_GCed_ptr_const_GCed_const_25_3931e(self) -> *const GCed {
-        Self::kSentinelValue as usize as *const GCed
-    }
-
-    #[inline]
-    pub unsafe fn internal_to_GCed_ptr_const_GCed_const_25_e4b44(
-        self,
-    ) -> *const crate::test_::unittests::heap::cppgc::visitor_unittest::GCed {
-        Self::kSentinelValue as usize as *const crate::test_::unittests::heap::cppgc::visitor_unittest::GCed
-    }
-
-    #[inline]
-    pub unsafe fn internal_to_GCed_ptr_const_GCed_const_25_e498f(
-        self,
-    ) -> *const crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed {
-        Self::kSentinelValue as usize as *const crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed
-    }
-
-    #[inline]
-    pub unsafe fn internal_to_GCed_ptr_const_GCed_const_25_cc044(
-        self,
-    ) -> *const crate::test_::unittests::heap::cppgc::prefinalizer_unittest::GCed {
-        Self::kSentinelValue as usize as *const crate::test_::unittests::heap::cppgc::prefinalizer_unittest::GCed
-    }
-
-    #[inline]
-    pub unsafe fn internal_to_GCed_ptr_const_GCed_const_25_d62dc(
-        self,
-    ) -> *const crate::test_::unittests::heap::cppgc::marker_unittest::GCed {
-        Self::kSentinelValue as usize as *const crate::test_::unittests::heap::cppgc::marker_unittest::GCed
-    }
-
-    #[inline]
-    pub unsafe fn internal_to_GCed_ptr_const_GCed_const_25_3dbb7(
-        self,
-    ) -> *const crate::test_::unittests::heap::cppgc::marking_verifier_unittest::GCed {
-        Self::kSentinelValue as usize as *const crate::test_::unittests::heap::cppgc::marking_verifier_unittest::GCed
-    }
-
-    #[inline]
-    pub unsafe fn internal_to_GCed_ptr_const_GCed_const_25_1ca15(
-        self,
-    ) -> *const crate::test_::unittests::heap::cppgc::member_unittest::GCed {
-        Self::kSentinelValue as usize as *const crate::test_::unittests::heap::cppgc::member_unittest::GCed
-    }
-
-    #[inline]
-    pub unsafe fn internal_to_GCed_ptr_const_GCed_const_25_96699(
-        self,
-    ) -> *const crate::test_::unittests::heap::cppgc::cross_thread_persistent_unittest::GCed {
-        Self::kSentinelValue as usize
-            as *const crate::test_::unittests::heap::cppgc::cross_thread_persistent_unittest::GCed
-    }
-
-    #[inline]
-    pub unsafe fn internal_to_GCed_ptr_const_GCed_const_25_bb759(
-        self,
-    ) -> *const crate::test_::unittests::heap::cppgc::liveness_broker_unittest::GCed {
-        Self::kSentinelValue as usize as *const crate::test_::unittests::heap::cppgc::liveness_broker_unittest::GCed
-    }
-
-    #[inline]
-    pub unsafe fn internal_to_GCed_ptr_const_GCed_const_25_9bbe2(
-        self,
-    ) -> *const crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed {
-        Self::kSentinelValue as usize as *const crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed
-    }
-
-    #[inline]
-    pub unsafe fn internal_to_GCed_ptr_const_GCed_const_25_e94cb(
-        self,
-    ) -> *const crate::test_::unittests::heap::cppgc::marking_visitor_unittest::GCed {
-        Self::kSentinelValue as usize as *const crate::test_::unittests::heap::cppgc::marking_visitor_unittest::GCed
-    }
-
-    #[inline]
-    pub unsafe fn internal_to_GCed_ptr_const_GCed_const_25_9a35d(
-        self,
-    ) -> *const crate::test_::unittests::heap::cppgc::testing_unittest::GCed {
-        Self::kSentinelValue as usize as *const crate::test_::unittests::heap::cppgc::testing_unittest::GCed
-    }
-
-    #[inline]
-    pub unsafe fn to_GCed_1_ptr_const_GCed_1(self) -> *const GCed_1 { Self::kSentinelValue as usize as *const GCed_1 }
+    pub unsafe fn to_GCed_1_ptr_const_GCed_1(self) -> *const GCed<1> { Self::kSentinelValue as usize as *const GCed<1> }
 
     #[inline]
     pub unsafe fn to_GCedMixin_ptr_const_GCedMixin(self) -> *const GCedMixin {
@@ -185,25 +84,6 @@ impl SentinelPointer {
     #[inline]
     pub unsafe fn to_KeyWithCallback_ptr_const_KeyWithCallback(self) -> *const KeyWithCallback {
         Self::kSentinelValue as usize as *const KeyWithCallback
-    }
-
-    #[inline]
-    pub unsafe fn internal_to_Mixin_ptr_const_Mixin_const_25_4d125(self) -> *const Mixin {
-        Self::kSentinelValue as usize as *const Mixin
-    }
-
-    #[inline]
-    pub unsafe fn internal_to_Mixin_ptr_const_Mixin_const_25_b8e38(
-        self,
-    ) -> *const crate::test_::unittests::heap::cppgc::marking_visitor_unittest::Mixin {
-        Self::kSentinelValue as usize as *const crate::test_::unittests::heap::cppgc::marking_visitor_unittest::Mixin
-    }
-
-    #[inline]
-    pub unsafe fn internal_to_Mixin_ptr_const_Mixin_const_25_8cb53(
-        self,
-    ) -> *const crate::test_::unittests::heap::cppgc::prefinalizer_unittest::Mixin {
-        Self::kSentinelValue as usize as *const crate::test_::unittests::heap::cppgc::prefinalizer_unittest::Mixin
     }
 
     #[inline]
@@ -240,14 +120,6 @@ impl SentinelPointer {
     }
 
     #[inline]
-    pub unsafe fn internal_to_GCed_ptr_const_GCed_const_25_24579(
-        self,
-    ) -> *const crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::GCed {
-        Self::kSentinelValue as usize
-            as *const crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::GCed
-    }
-
-    #[inline]
     pub unsafe fn to_ResettingPreFinalizer_ptr_const_ResettingPreFinalizer(self) -> *const ResettingPreFinalizer {
         Self::kSentinelValue as usize as *const ResettingPreFinalizer
     }
@@ -263,13 +135,13 @@ impl SentinelPointer {
     }
 
     #[inline]
-    pub unsafe fn to_Cloner_Persistent_ptr_Cloner_Persistent(self) -> *mut Cloner_Persistent {
-        Self::kSentinelValue as usize as *mut Cloner_Persistent
+    pub unsafe fn to_Cloner_Persistent_ptr_Cloner_Persistent(self) -> *mut Cloner {
+        Self::kSentinelValue as usize as *mut Cloner
     }
 
     #[inline]
-    pub unsafe fn to_Cloner_WeakPersistent_ptr_Cloner_WeakPersistent(self) -> *mut Cloner_WeakPersistent {
-        Self::kSentinelValue as usize as *mut Cloner_WeakPersistent
+    pub unsafe fn to_Cloner_WeakPersistent_ptr_Cloner_WeakPersistent(self) -> *mut Cloner {
+        Self::kSentinelValue as usize as *mut Cloner
     }
 
     #[inline]
@@ -283,44 +155,31 @@ impl SentinelPointer {
     }
 
     #[inline]
-    pub unsafe fn internal_to_GCed_ptr_GCed_const_25_09013(
+    pub unsafe fn to_GCed_131072_ptr_GCed_131072(
         self,
-    ) -> *mut crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed {
-        Self::kSentinelValue as usize as *mut crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed
+    ) -> *mut crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<131072> {
+        Self::kSentinelValue as usize as *mut crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<131072>
     }
 
     #[inline]
-    pub unsafe fn internal_to_GCed_ptr_GCed_const_25_a36ea(
-        self,
-    ) -> *mut crate::test_::unittests::heap::cppgc::marker_unittest::GCed {
-        Self::kSentinelValue as usize as *mut crate::test_::unittests::heap::cppgc::marker_unittest::GCed
+    pub unsafe fn to_GCed_8_ptr_GCed_8(self) -> *mut crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<8> {
+        Self::kSentinelValue as usize as *mut crate::test_::unittests::heap::cppgc::heap_page_unittest::GCed<8>
     }
 
     #[inline]
-    pub unsafe fn internal_to_GCed_ptr_GCed_const_25_2fda1(
-        self,
-    ) -> *mut crate::test_::unittests::heap::cppgc::member_unittest::GCed {
-        Self::kSentinelValue as usize as *mut crate::test_::unittests::heap::cppgc::member_unittest::GCed
+    pub unsafe fn to_Large_ptr_Large(self) -> *mut SimpleGCed<131072> {
+        Self::kSentinelValue as usize as *mut SimpleGCed<131072>
     }
 
     #[inline]
-    pub unsafe fn to_GCed_131072_ptr_GCed_131072(self) -> *mut GCed_131072 {
-        Self::kSentinelValue as usize as *mut GCed_131072
+    pub unsafe fn to_SimpleGCed_16_ptr_SimpleGCed_16(self) -> *mut SimpleGCed<16> {
+        Self::kSentinelValue as usize as *mut SimpleGCed<16>
     }
 
     #[inline]
-    pub unsafe fn to_GCed_8_ptr_GCed_8(self) -> *mut GCed_8 { Self::kSentinelValue as usize as *mut GCed_8 }
-
-    #[inline]
-    pub unsafe fn to_Large_ptr_Large(self) -> *mut Large { Self::kSentinelValue as usize as *mut Large }
-
-    #[inline]
-    pub unsafe fn to_SimpleGCed_16_ptr_SimpleGCed_16(self) -> *mut SimpleGCed_16 {
-        Self::kSentinelValue as usize as *mut SimpleGCed_16
+    pub unsafe fn to_Small_ptr_Small(self) -> *mut SimpleGCed<64> {
+        Self::kSentinelValue as usize as *mut SimpleGCed<64>
     }
-
-    #[inline]
-    pub unsafe fn to_Small_ptr_Small(self) -> *mut Small { Self::kSentinelValue as usize as *mut Small }
 
     #[inline]
     pub unsafe fn to_Wrappable_ptr_Wrappable(self) -> *mut Wrappable { Self::kSentinelValue as usize as *mut Wrappable }

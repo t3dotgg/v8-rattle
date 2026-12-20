@@ -1,4 +1,6 @@
 pub mod duration;
+#[cfg(feature = "testing")]
+pub mod file_clock;
 #[cfg(feature = "tests")]
 pub mod statically_widen;
 #[cfg(feature = "testing")]

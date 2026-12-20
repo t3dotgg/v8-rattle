@@ -5,46 +5,40 @@
 // From src/compiler/turboshaft/select-lowering-reducer.h
 
 use crate::src::common::globals::{BranchHint, branch_hint};
-use crate::src::compiler::turboshaft::assembler::ConditionWithHint;
-use crate::src::compiler::turboshaft::index::{V_Any, V_Word32};
+use crate::src::compiler::turboshaft::assembler::{
+    AssemblerOpInterface, AssemblerOpInterface_ControlFlowHelper_IfState, ConditionWithHint,
+    EmitProjectionReducer_31bb, GraphEmitter_d201, ReducerBase,
+};
+use crate::src::compiler::turboshaft::index::{Any, V, WordWithBits};
 use crate::src::compiler::turboshaft::operations::{SelectOp_Implementation, SupportedOperations, select_op_implementation};
 use crate::src::compiler::turboshaft::representations::{RegisterRepresentation, register_representation_enum};
-use crate::test_::unittests::copies::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface_450d, AssemblerOpInterface_450d_ControlFlowHelper_IfState, Assembler_GraphVisitor_4f84,
-    EmitProjectionReducer_31bb,
-};
-use crate::test_::unittests::copies::src::compiler::turboshaft::uniform_reducer_adapter::UniformReducerAdapter_1d3d;
-use crate::test_::unittests::copies::src::compiler::turboshaft::variable_reducer::VariableReducer_1a2e;
+use crate::src::compiler::turboshaft::select_lowering_reducer::SelectLoweringReducer;
+use crate::src::compiler::turboshaft::uniform_reducer_adapter::UniformReducerAdapter_1d3d;
+use crate::src::compiler::turboshaft::variable_reducer::VariableReducer;
+use crate::test_::unittests::copies::src::compiler::turboshaft::assembler::Assembler_GraphVisitor_4f84;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SelectLoweringReducer_2c4d {
-    pub base: EmitProjectionReducer_31bb,
-}
-
-impl SelectLoweringReducer_2c4d {
+impl SelectLoweringReducer<EmitProjectionReducer_31bb> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) { EmitProjectionReducer_31bb::ctor(this as *mut EmitProjectionReducer_31bb); }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { EmitProjectionReducer_31bb::dtor(this as *mut EmitProjectionReducer_31bb); }
-
-    #[inline]
-    pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_GraphVisitor_4f84 {
-        (this as *mut u8).sub(32) as *mut Assembler_GraphVisitor_4f84
+    pub unsafe fn turboshaft_ctor_6fa00(this: *mut Self) {
+        EmitProjectionReducer_31bb::turboshaft_ctor_2bd9a(this as *mut EmitProjectionReducer_31bb);
     }
 
     #[inline]
-    pub unsafe fn ReduceSelect(
+    pub unsafe fn turboshaft_dtor_1b3b8(this: *mut Self) {
+        EmitProjectionReducer_31bb::turboshaft_dtor_1f635(this as *mut EmitProjectionReducer_31bb);
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_ReduceSelect_V_Word32_V_Any_V_Any_RegisterRepresentation_Bra_ad4ae(
         this: *mut Self,
-        cond: V_Word32,
-        vtrue: V_Any,
-        vfalse: V_Any,
+        cond: V<WordWithBits<32>>,
+        vtrue: V<Any>,
+        vfalse: V<Any>,
         rep: RegisterRepresentation,
         hint: BranchHint,
         implem: SelectOp_Implementation,
-    ) -> V_Any {
-        let mut use_cmove: bool = false;
+    ) -> V<Any> {
+        let mut use_cmove = false;
         match implem {
             select_op_implementation::kForceBranch => {
                 use_cmove = false;
@@ -82,7 +76,7 @@ impl SelectLoweringReducer_2c4d {
         if use_cmove {
             // We do not lower Select operations that should be implemented with
             // CMove.
-            return V_Any::new_OpIndex(UniformReducerAdapter_1d3d::ReduceSelect_V_Word32_V_Any_8f6f(
+            return V::<Any>::new_OpIndex(UniformReducerAdapter_1d3d::ReduceSelect_V_Word32_V_Any_8f6f(
                 this as *mut UniformReducerAdapter_1d3d,
                 cond,
                 vtrue,
@@ -92,60 +86,41 @@ impl SelectLoweringReducer_2c4d {
                 select_op_implementation::kForceCMove,
             ));
         }
-        let result = VariableReducer_1a2e::NewLoopInvariantVariable(
-            &raw mut (*Self::Asm(this)).base_GraphVisitor_f4f1.base.base,
+        let result = VariableReducer::<SelectLoweringReducer<EmitProjectionReducer_31bb>>::NewLoopInvariantVariable(
+            &raw mut (*Self::Asm::<Assembler_GraphVisitor_4f84>(this)).base_GraphVisitor_f4f1.base.base,
             rep.base,
         );
         {
-            let mut state = rt::room!(AssemblerOpInterface_450d_ControlFlowHelper_IfState);
+            let mut state = rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_d201>>);
             let mut iteration: i32 = 0;
             let mut bound = false as i32;
             while iteration < 3 {
                 if iteration == 2 {
-                    AssemblerOpInterface_450d::ControlFlowHelper_EndIf(
-                        &raw mut (*Self::Asm(this)).base_GraphVisitor_f4f1.base.base.base.base.base.base.base,
-                        &raw mut state,
-                    );
-                } else if iteration == 0 && {
-                    bound = AssemblerOpInterface_450d::ControlFlowHelper_BindIf(
-                        &raw mut (*Self::Asm(this)).base_GraphVisitor_f4f1.base.base.base.base.base.base.base,
-                        ConditionWithHint::new(cond, branch_hint::kNone),
-                        &raw mut state,
-                    ) as i32;
-                    bound
-                } != 0
+                    AssemblerOpInterface::<ReducerBase<GraphEmitter_d201>>::turboshaft_ControlFlowHelper_EndIf_ControlFlowHelper_IfState_ptr_73c56(&raw mut (*Self::Asm::<Assembler_GraphVisitor_4f84>(this)).base_GraphVisitor_f4f1.base.base.base.base.base.base.base, &raw mut state);
+                } else if iteration == 0
+                    && {
+                        bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_d201>>::turboshaft_ControlFlowHelper_BindIf_ConditionWithHint_ControlFlowHelper_IfState_ptr_2b736(&raw mut (*Self::Asm::<Assembler_GraphVisitor_4f84>(this)).base_GraphVisitor_f4f1.base.base.base.base.base.base.base, ConditionWithHint::new(cond, branch_hint::kNone), &raw mut state) as i32;
+                        bound
+                    } != 0
                 {
-                    VariableReducer_1a2e::SetVariable(
-                        &raw mut (*Self::Asm(this)).base_GraphVisitor_f4f1.base.base,
-                        result,
-                        vtrue.base,
-                    );
-                } else if iteration == 1 && {
-                    bound = AssemblerOpInterface_450d::ControlFlowHelper_BindElse(
-                        &raw mut (*Self::Asm(this)).base_GraphVisitor_f4f1.base.base.base.base.base.base.base,
-                        &raw mut state,
-                    ) as i32;
-                    bound
-                } != 0
+                    VariableReducer::<SelectLoweringReducer<EmitProjectionReducer_31bb>>::turboshaft_SetVariable_Variable_OpIndex_cd3c2(&raw mut (*Self::Asm::<Assembler_GraphVisitor_4f84>(this)).base_GraphVisitor_f4f1.base.base, result, vtrue.base);
+                } else if iteration == 1
+                    && {
+                        bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_d201>>::turboshaft_ControlFlowHelper_BindElse_ControlFlowHelper_IfState_ptr_39f5b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_4f84>(this)).base_GraphVisitor_f4f1.base.base.base.base.base.base.base, &raw mut state) as i32;
+                        bound
+                    } != 0
                 {
-                    VariableReducer_1a2e::SetVariable(
-                        &raw mut (*Self::Asm(this)).base_GraphVisitor_f4f1.base.base,
-                        result,
-                        vfalse.base,
-                    );
+                    VariableReducer::<SelectLoweringReducer<EmitProjectionReducer_31bb>>::turboshaft_SetVariable_Variable_OpIndex_cd3c2(&raw mut (*Self::Asm::<Assembler_GraphVisitor_4f84>(this)).base_GraphVisitor_f4f1.base.base, result, vfalse.base);
                 }
                 if bound != 0 {
-                    AssemblerOpInterface_450d::ControlFlowHelper_FinishIfBlock(
-                        &raw mut (*Self::Asm(this)).base_GraphVisitor_f4f1.base.base.base.base.base.base.base,
-                        &raw mut state,
-                    );
+                    AssemblerOpInterface::<ReducerBase<GraphEmitter_d201>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_c47e7(&raw mut (*Self::Asm::<Assembler_GraphVisitor_4f84>(this)).base_GraphVisitor_f4f1.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
                 iteration = iteration.wrapping_add(1);
             }
         }
-        V_Any::new_OpIndex(VariableReducer_1a2e::GetVariable(
-            &raw mut (*Self::Asm(this)).base_GraphVisitor_f4f1.base.base,
+        V::<Any>::new_OpIndex(VariableReducer::<SelectLoweringReducer<EmitProjectionReducer_31bb>>::GetVariable(
+            &raw mut (*Self::Asm::<Assembler_GraphVisitor_4f84>(this)).base_GraphVisitor_f4f1.base.base,
             result,
         ))
     }

@@ -4,67 +4,50 @@
 //
 // From src/flags/flags.cc, src/flags/flags.h
 
+use crate::copies::lib::__ostream::basic_ostream::{
+    op_shl_char_traits_i8, op_shl_char_traits_i8_i8_ptr, ostream, ostream_vtable,
+};
 use crate::imports::{__errno_location, cerr, exit, stderr, stdout, strcmp, strtod, strtol, strtoll};
-use crate::include::v8_internal::Internals;
-use crate::lib::__atomic::atomic::{__atomic_base_bool_0, __atomic_base_u32_0, atomic_bool, atomic_u32};
+use crate::include::v8_internal::{Internals, KB};
+use crate::lib::__algorithm::lower_bound::lower_bound_Flag_ptr_const_void_ptr_Lambda;
+use crate::lib::__algorithm::upper_bound::upper_bound_4d15;
+use crate::lib::__atomic::atomic::{
+    __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_ForceState_0, __atomic_base_bool_0,
+};
 use crate::lib::__atomic::memory_order::{memory_order_relaxed, memory_order_seq_cst};
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__iterator::access::{__Cr_begin_T_23_a9371, __Cr_end_T_28_6c3bd};
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __Cr_op_eq_T_T_bc68b, __wrap_iter};
+use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::unique_ptr_i8_array;
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8, op_shl_char_traits_i8_i8_ptr, ostream, ostream_vtable};
+use crate::lib::__optional::optional::{
+    __Cr___optional_copy_assign_base_754c9, __Cr___optional_copy_base_def05, __Cr___optional_destruct_base_48189,
+    __Cr___optional_move_assign_base_0df29, __Cr_optional_15d95, __optional_move_base_bool_1,
+    __optional_storage_base_bool,
+};
+use crate::lib::__ostream::basic_ostream::{
+    endl_i8_char_traits_i8, op_shl_FlagError_FlagName_0, op_shl_i8_array_ref, op_shl_i8_ptr_ref,
+};
+use crate::lib::__vector::vector::{vector_Flag_ptr, vector_const_i8_ptr, vector_tuple_Flag_ptr_Flag_ptr};
+use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::ctype::isspace;
 use crate::lib::ios::{ios, ios_vtable};
 use crate::lib::sstream::{ostringstream, ostringstream_vtable, stringbuf};
 use crate::lib::string::string;
+use crate::lib::tuple::tuple_Flag_ptr_Flag_ptr;
+use crate::lib::unordered_map::unordered_map_string_vector_Flag_ptr;
 use crate::src::base::abort_mode::FatalErrorsWithNoSecurityImpactShouldExit;
-use crate::src::base::logging::{FatalNoSecurityImpact, PrintStackTraceIfAvailable, V8_Fatal};
+use crate::src::base::logging::{FatalNoSecurityImpact, PrintStackTraceIfAvailable, V8_Fatal, base_CmpNEImpl_T_T_425_301d5};
 use crate::src::base::platform::platform::OS;
-use crate::src::base::unique_array::UniqueArray_i8_ptr;
-use crate::src::base::vector::{ArrayVector_Flag_999, Vector_Flag};
+use crate::src::base::unique_array::UniqueArray;
+use crate::src::base::vector::{base_ArrayVector_T_243_ac2ff, base_Vector_02473};
 use crate::src::codegen::cpu_features::CpuFeatures;
 use crate::src::common::globals::kDefaultMaxWasmCodeSpaceSizeMb;
 use crate::src::copies::base::bits::IsPowerOfTwo_u32;
 use crate::src::copies::base::hashing::hash_range_const_i8_ptr;
-use crate::src::copies::base::logging::CmpNEImpl_SetBy_SetBy;
-use crate::src::copies::lib::__algorithm::lower_bound::lower_bound_Flag_ptr_const_void_ptr_Lambda;
-use crate::src::copies::lib::__algorithm::upper_bound::upper_bound_4d15;
-use crate::src::copies::lib::__iterator::access::{begin_Flag_999, end_Flag_999};
-use crate::src::copies::lib::__iterator::wrap_iter::{
-    __wrap_iter_const_i32_ptr, __wrap_iter_tuple_Flag_ptr_Flag_ptr_ptr, op_eq___wrap_iter_const_i32_ptr_ref,
-    op_eq___wrap_iter_tuple_Flag_ptr_Flag_ptr_ptr_ref,
-};
 use crate::src::copies::lib::__optional::comparison::op_ne_bool_bool_0_optional_bool_ref;
-use crate::src::copies::lib::__optional::optional::{
-    __optional_copy_assign_base_bool_1, __optional_copy_base_bool_1, __optional_destruct_base_bool_1,
-    __optional_move_assign_base_bool_1, __optional_move_base_bool_1, __optional_storage_base_bool, optional_bool,
-};
-use crate::src::copies::lib::__ostream::basic_ostream::{
-    __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_003f3,
-    __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_0e98e,
-    __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_24cd6,
-    __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_266ff,
-    __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_299ac,
-    __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_41160,
-    __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_4ce59,
-    __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_4dd84,
-    __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_5ba9d,
-    __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_5e982,
-    __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_60468,
-    __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_6c43d,
-    __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_9a8f5,
-    __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_ad967,
-    __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_bbd74,
-    __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_c0088,
-    __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_c55a3,
-    __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_dab35,
-    __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_fd488, endl_i8_char_traits_i8,
-    op_shl_FlagError_FlagName_0, op_shl_FlagError_const_i8_ptr_0,
-};
-use crate::src::copies::lib::__vector::vector::{vector_Flag_ptr, vector_const_i8_ptr, vector_tuple_Flag_ptr_Flag_ptr};
-use crate::src::copies::lib::array::{array_FlagMetadata_1000, array_i32_1000, array_i32_999};
-use crate::src::copies::lib::iomanip::{op_shl_char_traits_i8_0, quoted_i8};
+use crate::src::copies::lib::iomanip::quoted_i8;
 use crate::src::copies::lib::tuple::{get_0_Flag_ptr_Flag_ptr, get_1_Flag_ptr_Flag_ptr};
-use crate::src::copies::lib::unordered_map::unordered_map_string_vector_Flag_ptr;
 use crate::src::flags::flag_definitions::{
     FLAGDEFAULT_abort_on_bad_builtin_profile_data, FLAGDEFAULT_abort_on_bad_builtin_profile_data_,
     FLAGDEFAULT_abort_on_far_code_range, FLAGDEFAULT_abort_on_far_code_range_, FLAGDEFAULT_abort_on_uncaught_exception,
@@ -484,1038 +467,1058 @@ use crate::src::logging::tracing_flags::{
     TracingFlags_gc_stats, TracingFlags_ic_stats, TracingFlags_runtime_stats, TracingFlags_zone_stats,
 };
 use crate::src::tracing::tracing_category_observer::TracingCategoryObserver;
-use crate::src::utils::allocation::{DeleteArray_const_i8, NewArray_i8, StrDup};
+use crate::src::utils::allocation::{NewArray, StrDup, internal_DeleteArray_T_63_a7703};
 use crate::src::utils::memcopy::MemCopy;
 use crate::src::utils::ostreams::StdoutStream;
 use crate::src::utils::utils::PrintF__IO_FILE_ptr;
 
 // Define {v8_flags}, declared in flags.h.
 pub static v8_flags: rt::Global<FlagValues> = rt::Global::new(FlagValues {
-    experimental: FlagValue_bool { value_: false },
-    array_destructure_bytecode: FlagValue_bool { value_: false },
-    test_only_unsafe: FlagValue_bool { value_: false },
-    disallow_unsafe_flags: FlagValue_bool { value_: false },
-    developer_only_features: FlagValue_bool { value_: false },
-    disallow_developer_only_features: FlagValue_bool { value_: false },
-    flag_processing_mode: FlagValue_const_i8_ptr { value_: std::ptr::null::<i8>() },
-    use_strict: FlagValue_bool { value_: false },
-    trace_temporal: FlagValue_bool { value_: false },
-    js_postmessage_share_immutable_arraybuffer: FlagValue_bool { value_: true },
-    builtin_subclassing: FlagValue_bool { value_: true },
-    enable_sharedarraybuffer_per_context: FlagValue_bool { value_: false },
-    js_nonextensible_applies_to_private: FlagValue_bool { value_: false },
-    for_of_optimization: FlagValue_bool { value_: false },
-    enable_queue_microtask: FlagValue_bool { value_: false },
-    icu_timezone_data: FlagValue_bool { value_: true },
-    icu_datetime_compat_lang: FlagValue_const_i8_ptr { value_: c"*".as_ptr() },
-    intl_date_time_pattern_generator_cache_eviction: FlagValue_bool { value_: false },
-    use_icu4x_normalizer: FlagValue_bool { value_: false },
-    ecma402_icu4x_plural_rules: FlagValue_bool { value_: false },
-    stress_snapshot: FlagValue_bool { value_: false },
-    lite_mode: FlagValue_bool { value_: false },
-    conservative_stack_scanning: FlagValue_bool { value_: false },
-    scavenger_conservative_object_pinning: FlagValue_bool { value_: false },
-    stress_scavenger_conservative_object_pinning: FlagValue_bool { value_: false },
-    stress_scavenger_conservative_object_pinning_random: FlagValue_bool { value_: false },
-    scavenger_precise_object_pinning: FlagValue_bool { value_: false },
-    scavenger_updates_allocation_limit: FlagValue_bool { value_: true },
-    precise_object_pinning: FlagValue_bool { value_: false },
-    scavenger_promote_quarantined_pages: FlagValue_bool { value_: true },
-    scavenger_chaos_mode: FlagValue_bool { value_: false },
-    scavenger_chaos_mode_threshold: FlagValue_u32 { value_: 50 },
-    scavenger_high_survival_threshold: FlagValue_u32 { value_: 70 },
-    scavenger_high_survival_promotion: FlagValue_bool { value_: true },
-    scavenger_fast_growth: FlagValue_bool { value_: false },
-    force_emit_interrupt_budget_checks: FlagValue_bool { value_: false },
-    maglev: FlagValue_bool { value_: true },
-    maglev_future: FlagValue_bool { value_: false },
-    optimize_on_next_call_optimizes_to_maglev: FlagValue_bool { value_: false },
-    stress_maglev: FlagValue_bool { value_: false },
-    maglev_max_small_graph_size: FlagValue_i32 { value_: 10 },
-    maglev_as_top_tier: FlagValue_bool { value_: false },
-    maglev_inlining: FlagValue_bool { value_: true },
-    maglev_disable_builtin_reducers: FlagValue_bool { value_: false },
-    maglev_loop_peeling: FlagValue_bool { value_: true },
-    maglev_optimistic_peeled_loops: FlagValue_bool { value_: true },
-    maglev_loop_peeling_max_size: FlagValue_i32 { value_: 400 },
-    maglev_loop_peeling_max_size_cumulative: FlagValue_i32 { value_: 900 },
-    maglev_deopt_data_on_background: FlagValue_bool { value_: true },
-    maglev_build_code_on_background: FlagValue_bool { value_: true },
-    maglev_destroy_on_background: FlagValue_bool { value_: true },
-    maglev_inline_api_calls: FlagValue_bool { value_: false },
-    maglev_cons_string_elision: FlagValue_bool { value_: true },
-    maglev_poly_calls: FlagValue_bool { value_: true },
-    maglev_truncation: FlagValue_bool { value_: true },
-    trace_maglev_truncation: FlagValue_bool { value_: false },
-    turbolev_truncated_int32_phis: FlagValue_bool { value_: true },
-    maglev_range_analysis: FlagValue_bool { value_: true },
-    trace_maglev_range_analysis: FlagValue_bool { value_: false },
-    trace_maglev_kna: FlagValue_bool { value_: false },
-    maglev_use_unreliable_maps: FlagValue_bool { value_: true },
-    maglev_range_verification: FlagValue_bool { value_: false },
-    maglev_verify_dominance: FlagValue_bool { value_: false },
-    concurrent_maglev_max_threads: FlagValue_u32 { value_: 2 },
-    concurrent_maglev_high_priority_threads: FlagValue_bool { value_: false },
-    max_maglev_inline_depth: FlagValue_i32 { value_: 1 },
-    max_maglev_hard_inline_depth: FlagValue_i32 { value_: 10 },
-    max_maglev_inlined_bytecode_size: FlagValue_i32 { value_: 100 },
-    max_maglev_inlined_bytecode_size_cumulative: FlagValue_i32 { value_: 920 },
-    max_maglev_inlined_bytecode_size_small_total: FlagValue_i32 { value_: 3000 },
-    max_maglev_inlined_bytecode_size_small: FlagValue_i32 { value_: 27 },
-    max_maglev_inlined_bytecode_size_small_with_heapnum_in_out: FlagValue_i32 { value_: 75 },
-    min_maglev_inlining_frequency: FlagValue_f64 { value_: 0.95 },
-    max_turbolev_inline_depth: FlagValue_i32 { value_: 50 },
-    maglev_reuse_stack_slots: FlagValue_bool { value_: true },
-    maglev_untagged_phis: FlagValue_bool { value_: true },
-    maglev_untagged_phis_bisect_limit: FlagValue_i32 { value_: -1 },
-    turbolev_untagged_phis: FlagValue_bool { value_: true },
-    maglev_hoist_osr_value_phi_untagging: FlagValue_bool { value_: true },
-    maglev_speculative_hoist_phi_untagging: FlagValue_bool { value_: false },
-    maglev_cse: FlagValue_bool { value_: true },
-    maglev_non_eager_inlining: FlagValue_bool { value_: false },
-    turbolev_non_eager_inlining: FlagValue_bool { value_: true },
-    turbolev_non_eager_loop_peeling: FlagValue_bool { value_: true },
-    turbolev_eager_loop_peeling_osr: FlagValue_bool { value_: true },
-    turbolev_trace_loop_peeling: FlagValue_bool { value_: false },
-    maglev_filter: FlagValue_const_i8_ptr { value_: c"*".as_ptr() },
-    maglev_print_filter: FlagValue_const_i8_ptr { value_: c"*".as_ptr() },
-    maglev_assert: FlagValue_bool { value_: false },
-    maglev_assert_types: FlagValue_bool { value_: false },
-    maglev_break_on_entry: FlagValue_bool { value_: false },
-    maglev_print_bytecode: FlagValue_bool { value_: false },
-    maglev_print_feedback: FlagValue_bool { value_: true },
-    maglev_print_inlined: FlagValue_bool { value_: true },
-    maglev_print_provenance: FlagValue_bool { value_: true },
-    print_maglev_code: FlagValue_bool { value_: false },
-    trace_with_compilation_id: FlagValue_bool { value_: true },
-    trace_maglev_graph_building: FlagValue_bool { value_: false },
-    trace_maglev_graph_optimizer: FlagValue_bool { value_: false },
-    trace_maglev_loop_speeling: FlagValue_bool { value_: false },
-    trace_maglev_inlining: FlagValue_bool { value_: false },
-    trace_maglev_kna_processor: FlagValue_bool { value_: false },
-    trace_maglev_scope_info: FlagValue_bool { value_: false },
-    trace_maglev: FlagValue_bool { value_: false },
-    trace_maglev_file_prefix: FlagValue_const_i8_ptr { value_: c"maglev".as_ptr() },
-    print_maglev_deopt_verbose: FlagValue_bool { value_: false },
-    print_maglev_graph: FlagValue_bool { value_: false },
-    print_maglev_graphs: FlagValue_bool { value_: false },
-    trace_maglev_phi_untagging: FlagValue_bool { value_: false },
-    trace_maglev_regalloc: FlagValue_bool { value_: false },
-    maglev_stats: FlagValue_bool { value_: false },
-    maglev_stats_nvp: FlagValue_bool { value_: false },
-    maglev_function_context_specialization: FlagValue_bool { value_: true },
-    additive_safe_int_feedback: FlagValue_bool { value_: true },
-    turbolev_additive_safe_int_feedback: FlagValue_bool { value_: true },
-    enable_enumerated_keyed_access_bytecode: FlagValue_bool { value_: true },
-    script_context_cells: FlagValue_bool { value_: true },
-    function_context_cells: FlagValue_bool { value_: true },
-    function_context_cells_max_size: FlagValue_i32 { value_: 2 },
-    empty_context_extension_dep: FlagValue_bool { value_: true },
-    json_stringify_fast_path: FlagValue_bool { value_: true },
-    json_parse_max_heuristically_internalized_strings: FlagValue_u32 { value_: 100000 },
-    trace_json_parse_internalization: FlagValue_bool { value_: false },
-    cache_property_key_string_adds: FlagValue_bool { value_: true },
-    smi_string_cache_size: FlagValue_u32 { value_: 8192 },
-    double_string_cache_size: FlagValue_u32 { value_: 4096 },
-    trace_number_string_cache: FlagValue_bool { value_: false },
-    maglev_inline_date_accessors: FlagValue_bool { value_: false },
-    turbofan_inline_date_accessors: FlagValue_bool { value_: false },
-    inline_date_accessors: FlagValue_bool { value_: true },
-    extensible_ro_snapshot: FlagValue_bool { value_: true },
-    max_opt: FlagValue_u32 { value_: 999 },
-    efficiency_mode: FlagValue_optional_bool {
-        value_: optional_bool {
-            base: __optional_move_assign_base_bool_1 {
-                base: __optional_copy_assign_base_bool_1 {
+    experimental: FlagValue::<bool> { value_: false },
+    array_destructure_bytecode: FlagValue::<bool> { value_: false },
+    test_only_unsafe: FlagValue::<bool> { value_: false },
+    disallow_unsafe_flags: FlagValue::<bool> { value_: false },
+    developer_only_features: FlagValue::<bool> { value_: false },
+    disallow_developer_only_features: FlagValue::<bool> { value_: false },
+    flag_processing_mode: FlagValue::<*const i8> { value_: std::ptr::null::<i8>() },
+    use_strict: FlagValue::<bool> { value_: false },
+    trace_temporal: FlagValue::<bool> { value_: false },
+    js_postmessage_share_immutable_arraybuffer: FlagValue::<bool> { value_: true },
+    builtin_subclassing: FlagValue::<bool> { value_: true },
+    enable_sharedarraybuffer_per_context: FlagValue::<bool> { value_: false },
+    js_nonextensible_applies_to_private: FlagValue::<bool> { value_: false },
+    for_of_optimization: FlagValue::<bool> { value_: false },
+    enable_queue_microtask: FlagValue::<bool> { value_: false },
+    icu_timezone_data: FlagValue::<bool> { value_: true },
+    icu_datetime_compat_lang: FlagValue::<*const i8> { value_: c"*".as_ptr() },
+    intl_date_time_pattern_generator_cache_eviction: FlagValue::<bool> { value_: false },
+    use_icu4x_normalizer: FlagValue::<bool> { value_: false },
+    ecma402_icu4x_plural_rules: FlagValue::<bool> { value_: false },
+    stress_snapshot: FlagValue::<bool> { value_: false },
+    lite_mode: FlagValue::<bool> { value_: false },
+    conservative_stack_scanning: FlagValue::<bool> { value_: false },
+    scavenger_conservative_object_pinning: FlagValue::<bool> { value_: false },
+    stress_scavenger_conservative_object_pinning: FlagValue::<bool> { value_: false },
+    stress_scavenger_conservative_object_pinning_random: FlagValue::<bool> { value_: false },
+    scavenger_precise_object_pinning: FlagValue::<bool> { value_: false },
+    scavenger_updates_allocation_limit: FlagValue::<bool> { value_: true },
+    precise_object_pinning: FlagValue::<bool> { value_: false },
+    scavenger_promote_quarantined_pages: FlagValue::<bool> { value_: true },
+    scavenger_chaos_mode: FlagValue::<bool> { value_: false },
+    scavenger_chaos_mode_threshold: FlagValue::<u32> { value_: 50 },
+    scavenger_high_survival_threshold: FlagValue::<u32> { value_: 70 },
+    scavenger_high_survival_promotion: FlagValue::<bool> { value_: true },
+    scavenger_fast_growth: FlagValue::<bool> { value_: false },
+    force_emit_interrupt_budget_checks: FlagValue::<bool> { value_: false },
+    maglev: FlagValue::<bool> { value_: true },
+    maglev_future: FlagValue::<bool> { value_: false },
+    optimize_on_next_call_optimizes_to_maglev: FlagValue::<bool> { value_: false },
+    stress_maglev: FlagValue::<bool> { value_: false },
+    maglev_max_small_graph_size: FlagValue::<i32> { value_: 10 },
+    maglev_as_top_tier: FlagValue::<bool> { value_: false },
+    maglev_inlining: FlagValue::<bool> { value_: true },
+    maglev_disable_builtin_reducers: FlagValue::<bool> { value_: false },
+    maglev_loop_peeling: FlagValue::<bool> { value_: true },
+    maglev_optimistic_peeled_loops: FlagValue::<bool> { value_: true },
+    maglev_loop_peeling_max_size: FlagValue::<i32> { value_: 400 },
+    maglev_loop_peeling_max_size_cumulative: FlagValue::<i32> { value_: 900 },
+    maglev_deopt_data_on_background: FlagValue::<bool> { value_: true },
+    maglev_build_code_on_background: FlagValue::<bool> { value_: true },
+    maglev_destroy_on_background: FlagValue::<bool> { value_: true },
+    maglev_inline_api_calls: FlagValue::<bool> { value_: false },
+    maglev_cons_string_elision: FlagValue::<bool> { value_: true },
+    maglev_poly_calls: FlagValue::<bool> { value_: true },
+    maglev_truncation: FlagValue::<bool> { value_: true },
+    trace_maglev_truncation: FlagValue::<bool> { value_: false },
+    turbolev_truncated_int32_phis: FlagValue::<bool> { value_: true },
+    maglev_range_analysis: FlagValue::<bool> { value_: true },
+    trace_maglev_range_analysis: FlagValue::<bool> { value_: false },
+    trace_maglev_kna: FlagValue::<bool> { value_: false },
+    maglev_use_unreliable_maps: FlagValue::<bool> { value_: true },
+    maglev_range_verification: FlagValue::<bool> { value_: false },
+    maglev_verify_dominance: FlagValue::<bool> { value_: false },
+    concurrent_maglev_max_threads: FlagValue::<u32> { value_: 2 },
+    concurrent_maglev_high_priority_threads: FlagValue::<bool> { value_: false },
+    max_maglev_inline_depth: FlagValue::<i32> { value_: 1 },
+    max_maglev_hard_inline_depth: FlagValue::<i32> { value_: 10 },
+    max_maglev_inlined_bytecode_size: FlagValue::<i32> { value_: 100 },
+    max_maglev_inlined_bytecode_size_cumulative: FlagValue::<i32> { value_: 920 },
+    max_maglev_inlined_bytecode_size_small_total: FlagValue::<i32> { value_: 3000 },
+    max_maglev_inlined_bytecode_size_small: FlagValue::<i32> { value_: 27 },
+    max_maglev_inlined_bytecode_size_small_with_heapnum_in_out: FlagValue::<i32> { value_: 75 },
+    min_maglev_inlining_frequency: FlagValue::<f64> { value_: 0.95 },
+    max_turbolev_inline_depth: FlagValue::<i32> { value_: 50 },
+    maglev_reuse_stack_slots: FlagValue::<bool> { value_: true },
+    maglev_untagged_phis: FlagValue::<bool> { value_: true },
+    maglev_untagged_phis_bisect_limit: FlagValue::<i32> { value_: -1 },
+    turbolev_untagged_phis: FlagValue::<bool> { value_: true },
+    maglev_hoist_osr_value_phi_untagging: FlagValue::<bool> { value_: true },
+    maglev_speculative_hoist_phi_untagging: FlagValue::<bool> { value_: false },
+    maglev_cse: FlagValue::<bool> { value_: true },
+    maglev_non_eager_inlining: FlagValue::<bool> { value_: false },
+    turbolev_non_eager_inlining: FlagValue::<bool> { value_: true },
+    turbolev_non_eager_loop_peeling: FlagValue::<bool> { value_: true },
+    turbolev_eager_loop_peeling_osr: FlagValue::<bool> { value_: true },
+    turbolev_trace_loop_peeling: FlagValue::<bool> { value_: false },
+    maglev_filter: FlagValue::<*const i8> { value_: c"*".as_ptr() },
+    maglev_print_filter: FlagValue::<*const i8> { value_: c"*".as_ptr() },
+    maglev_assert: FlagValue::<bool> { value_: false },
+    maglev_assert_types: FlagValue::<bool> { value_: false },
+    maglev_break_on_entry: FlagValue::<bool> { value_: false },
+    maglev_print_bytecode: FlagValue::<bool> { value_: false },
+    maglev_print_feedback: FlagValue::<bool> { value_: true },
+    maglev_print_inlined: FlagValue::<bool> { value_: true },
+    maglev_print_provenance: FlagValue::<bool> { value_: true },
+    print_maglev_code: FlagValue::<bool> { value_: false },
+    trace_with_compilation_id: FlagValue::<bool> { value_: true },
+    trace_maglev_graph_building: FlagValue::<bool> { value_: false },
+    trace_maglev_graph_optimizer: FlagValue::<bool> { value_: false },
+    trace_maglev_loop_speeling: FlagValue::<bool> { value_: false },
+    trace_maglev_inlining: FlagValue::<bool> { value_: false },
+    trace_maglev_kna_processor: FlagValue::<bool> { value_: false },
+    trace_maglev_scope_info: FlagValue::<bool> { value_: false },
+    trace_maglev: FlagValue::<bool> { value_: false },
+    trace_maglev_file_prefix: FlagValue::<*const i8> { value_: c"maglev".as_ptr() },
+    print_maglev_deopt_verbose: FlagValue::<bool> { value_: false },
+    print_maglev_graph: FlagValue::<bool> { value_: false },
+    print_maglev_graphs: FlagValue::<bool> { value_: false },
+    trace_maglev_phi_untagging: FlagValue::<bool> { value_: false },
+    trace_maglev_regalloc: FlagValue::<bool> { value_: false },
+    maglev_stats: FlagValue::<bool> { value_: false },
+    maglev_stats_nvp: FlagValue::<bool> { value_: false },
+    maglev_function_context_specialization: FlagValue::<bool> { value_: true },
+    additive_safe_int_feedback: FlagValue::<bool> { value_: true },
+    turbolev_additive_safe_int_feedback: FlagValue::<bool> { value_: true },
+    enable_enumerated_keyed_access_bytecode: FlagValue::<bool> { value_: true },
+    script_context_cells: FlagValue::<bool> { value_: true },
+    function_context_cells: FlagValue::<bool> { value_: true },
+    function_context_cells_max_size: FlagValue::<i32> { value_: 2 },
+    empty_context_extension_dep: FlagValue::<bool> { value_: true },
+    json_stringify_fast_path: FlagValue::<bool> { value_: true },
+    json_parse_max_heuristically_internalized_strings: FlagValue::<u32> { value_: 100000 },
+    trace_json_parse_internalization: FlagValue::<bool> { value_: false },
+    cache_property_key_string_adds: FlagValue::<bool> { value_: true },
+    smi_string_cache_size: FlagValue::<u32> { value_: 8192 },
+    double_string_cache_size: FlagValue::<u32> { value_: 4096 },
+    trace_number_string_cache: FlagValue::<bool> { value_: false },
+    maglev_inline_date_accessors: FlagValue::<bool> { value_: false },
+    turbofan_inline_date_accessors: FlagValue::<bool> { value_: false },
+    inline_date_accessors: FlagValue::<bool> { value_: true },
+    extensible_ro_snapshot: FlagValue::<bool> { value_: true },
+    max_opt: FlagValue::<u32> { value_: 999 },
+    efficiency_mode: FlagValue::<__Cr_optional_15d95<bool>> {
+        value_: __Cr_optional_15d95::<bool> {
+            base: __Cr___optional_move_assign_base_0df29::<bool> {
+                base: __Cr___optional_copy_assign_base_754c9::<bool> {
                     base: __optional_move_base_bool_1 {
-                        base: __optional_copy_base_bool_1 {
+                        base: __Cr___optional_copy_base_def05::<bool> {
                             base: __optional_storage_base_bool {
-                                base: __optional_destruct_base_bool_1 { __val_: false, __engaged_: false },
+                                base: __Cr___optional_destruct_base_48189::<bool> { __val_: false, __engaged_: false },
+                                _of: std::marker::PhantomData,
                             },
                         },
+                        _of: std::marker::PhantomData,
                     },
                 },
             },
         },
     },
-    battery_saver_mode: FlagValue_optional_bool {
-        value_: optional_bool {
-            base: __optional_move_assign_base_bool_1 {
-                base: __optional_copy_assign_base_bool_1 {
+    battery_saver_mode: FlagValue::<__Cr_optional_15d95<bool>> {
+        value_: __Cr_optional_15d95::<bool> {
+            base: __Cr___optional_move_assign_base_0df29::<bool> {
+                base: __Cr___optional_copy_assign_base_754c9::<bool> {
                     base: __optional_move_base_bool_1 {
-                        base: __optional_copy_base_bool_1 {
+                        base: __Cr___optional_copy_base_def05::<bool> {
                             base: __optional_storage_base_bool {
-                                base: __optional_destruct_base_bool_1 { __val_: false, __engaged_: false },
+                                base: __Cr___optional_destruct_base_48189::<bool> { __val_: false, __engaged_: false },
+                                _of: std::marker::PhantomData,
                             },
                         },
+                        _of: std::marker::PhantomData,
                     },
                 },
             },
         },
     },
-    memory_saver_mode: FlagValue_optional_bool {
-        value_: optional_bool {
-            base: __optional_move_assign_base_bool_1 {
-                base: __optional_copy_assign_base_bool_1 {
+    memory_saver_mode: FlagValue::<__Cr_optional_15d95<bool>> {
+        value_: __Cr_optional_15d95::<bool> {
+            base: __Cr___optional_move_assign_base_0df29::<bool> {
+                base: __Cr___optional_copy_assign_base_754c9::<bool> {
                     base: __optional_move_base_bool_1 {
-                        base: __optional_copy_base_bool_1 {
+                        base: __Cr___optional_copy_base_def05::<bool> {
                             base: __optional_storage_base_bool {
-                                base: __optional_destruct_base_bool_1 { __val_: false, __engaged_: false },
+                                base: __Cr___optional_destruct_base_48189::<bool> { __val_: false, __engaged_: false },
+                                _of: std::marker::PhantomData,
                             },
                         },
+                        _of: std::marker::PhantomData,
                     },
                 },
             },
         },
     },
-    efficiency_mode_disable_turbofan: FlagValue_bool { value_: false },
-    efficiency_mode_delay_turbofan_multiply: FlagValue_i32 { value_: 3 },
-    wasm_trace_native: FlagValue_const_i8_ptr { value_: std::ptr::null::<i8>() },
-    jitless: FlagValue_bool { value_: false },
-    disable_optimizing_compilers: FlagValue_bool { value_: false },
-    memory_protection_keys: FlagValue_bool { value_: true },
-    force_memory_protection_keys: FlagValue_bool { value_: false },
-    assert_types: FlagValue_bool { value_: false },
-    turboshaft_assert_types: FlagValue_bool { value_: false },
-    verify_simplified_lowering: FlagValue_bool { value_: false },
-    trace_compilation_dependencies: FlagValue_bool { value_: false },
-    unmap_holes: FlagValue_bool { value_: true },
-    page_promotion: FlagValue_bool { value_: true },
-    page_promotion_on_evacuation_failure: FlagValue_bool { value_: true },
-    page_promotion_threshold: FlagValue_i32 { value_: 70 },
-    minor_ms_page_promotion_threshold: FlagValue_i32 { value_: 50 },
-    minor_ms_page_promotion_max_lab_threshold: FlagValue_i32 { value_: 30 },
-    minor_ms_max_page_age: FlagValue_u32 { value_: 4 },
-    trace_page_promotions: FlagValue_bool { value_: false },
-    trace_resize_large_object: FlagValue_bool { value_: false },
-    track_field_types: FlagValue_bool { value_: true },
-    trace_block_coverage: FlagValue_bool { value_: false },
-    trace_protector_invalidation: FlagValue_bool { value_: false },
-    zero_unused_memory: FlagValue_bool { value_: true },
-    high_end_android: FlagValue_bool { value_: false },
-    high_end_android_physical_memory_threshold: FlagValue_u32 { value_: 8 },
-    unbox_double_arrays: FlagValue_bool { value_: true },
-    invocation_count_for_feedback_allocation: FlagValue_i32 { value_: 8 },
-    invocation_count_for_maglev: FlagValue_i32 { value_: 400 },
-    invocation_count_for_maglev_osr: FlagValue_i32 { value_: 100 },
-    osr_from_maglev: FlagValue_i32 { value_: 3 },
-    osr_from_maglev_interrupt_scale_factor: FlagValue_f64 { value_: 0.8 },
-    always_osr_from_maglev: FlagValue_bool { value_: false },
-    invocation_count_for_turbofan: FlagValue_i32 { value_: 3000 },
-    invocation_count_for_osr: FlagValue_i32 { value_: 500 },
-    invocation_count_for_osr_factor_while_tiering_in_progress: FlagValue_f64 { value_: 3.0 },
-    osr_to_tierup: FlagValue_u32 { value_: 1 },
-    minimum_invocations_after_ic_update: FlagValue_i32 { value_: 500 },
-    minimum_invocations_before_optimization: FlagValue_i32 { value_: 2 },
-    jit_fuzzing: FlagValue_bool { value_: false },
-    use_std_math_pow: FlagValue_bool { value_: true },
-    use_ic: FlagValue_bool { value_: true },
-    lazy_feedback_allocation: FlagValue_bool { value_: true },
-    stress_ic: FlagValue_bool { value_: false },
-    ignition_elide_noneffectful_bytecodes: FlagValue_bool { value_: true },
-    ignition_reo: FlagValue_bool { value_: true },
-    ignition_filter_expression_positions: FlagValue_bool { value_: true },
-    ignition_share_named_property_feedback: FlagValue_bool { value_: true },
-    ignition_elide_redundant_tdz_checks: FlagValue_bool { value_: true },
-    print_bytecode: FlagValue_bool { value_: false },
-    enable_lazy_source_positions: FlagValue_bool { value_: true },
-    stress_lazy_source_positions: FlagValue_bool { value_: false },
-    stress_lazy: FlagValue_bool { value_: false },
-    print_bytecode_filter: FlagValue_const_i8_ptr { value_: c"*".as_ptr() },
-    omit_default_ctors: FlagValue_bool { value_: true },
-    trace_ignition_codegen: FlagValue_bool { value_: false },
-    trace_track_allocation_sites: FlagValue_bool { value_: false },
-    trace_migration: FlagValue_bool { value_: false },
-    trace_generalization: FlagValue_bool { value_: false },
-    sparkplug: FlagValue_bool { value_: true },
-    always_sparkplug: FlagValue_bool { value_: false },
-    baseline_batch_compilation: FlagValue_bool { value_: true },
-    concurrent_sparkplug: FlagValue_bool { value_: true },
-    concurrent_sparkplug_max_threads: FlagValue_u32 { value_: 1 },
-    concurrent_sparkplug_high_priority_threads: FlagValue_bool { value_: false },
-    sparkplug_filter: FlagValue_const_i8_ptr { value_: c"*".as_ptr() },
-    sparkplug_needs_short_builtins: FlagValue_bool { value_: false },
-    baseline_batch_compilation_threshold: FlagValue_i32 { value_: 4096 },
-    trace_baseline: FlagValue_bool { value_: false },
-    trace_baseline_batch_compilation: FlagValue_bool { value_: false },
-    shared_strings: FlagValue_bool { value_: false },
-    initial_shared_heap_size: FlagValue_usize { value_: 0 },
-    max_shared_heap_size: FlagValue_usize { value_: 0 },
-    concurrent_builtin_generation: FlagValue_bool { value_: false },
-    concurrent_recompilation: FlagValue_bool { value_: true },
-    trace_concurrent_recompilation: FlagValue_bool { value_: false },
-    concurrent_recompilation_queue_length: FlagValue_i32 { value_: 8 },
-    concurrent_recompilation_delay: FlagValue_i32 { value_: 0 },
-    concurrent_recompilation_front_running: FlagValue_bool { value_: true },
-    concurrent_turbofan_max_threads: FlagValue_u32 { value_: 4 },
-    stress_concurrent_inlining: FlagValue_bool { value_: false },
-    maglev_overwrite_budget: FlagValue_bool { value_: false },
-    maglev_overwrite_osr_budget: FlagValue_bool { value_: false },
-    stress_concurrent_inlining_attach_code: FlagValue_bool { value_: false },
-    max_serializer_nesting: FlagValue_i32 { value_: 25 },
-    trace_heap_broker_verbose: FlagValue_bool { value_: false },
-    trace_heap_broker: FlagValue_bool { value_: false },
-    stress_runs: FlagValue_i32 { value_: 0 },
-    deopt_every_n_times: FlagValue_i32 { value_: 0 },
-    print_deopt_stress: FlagValue_bool { value_: false },
-    disable_loop_stack_checks: FlagValue_bool { value_: false },
-    turbofan: FlagValue_bool { value_: true },
-    turbo_wasm_address_reassociation: FlagValue_bool { value_: true },
-    concurrent_turbo_tracing: FlagValue_bool { value_: false },
-    optimize_maglev_optimizes_to_turbofan: FlagValue_bool { value_: false },
-    turbo_filter: FlagValue_const_i8_ptr { value_: c"*".as_ptr() },
-    trace_turbo: FlagValue_bool { value_: false },
-    trace_turbo_path: FlagValue_const_i8_ptr { value_: std::ptr::null::<i8>() },
-    trace_turbo_filter: FlagValue_const_i8_ptr { value_: c"*".as_ptr() },
-    trace_turbo_graph: FlagValue_bool { value_: false },
-    trace_turbo_scheduled: FlagValue_bool { value_: false },
-    trace_turbo_file_prefix: FlagValue_const_i8_ptr { value_: c"turbo".as_ptr() },
-    trace_turbo_cfg_file: FlagValue_const_i8_ptr { value_: std::ptr::null::<i8>() },
-    trace_turbo_types: FlagValue_bool { value_: true },
-    trace_turbo_scheduler: FlagValue_bool { value_: false },
-    trace_turbo_reduction: FlagValue_bool { value_: false },
-    trace_turbo_bailouts: FlagValue_bool { value_: false },
-    trace_turbo_stack_accesses: FlagValue_bool { value_: false },
-    fuzzing_and_concurrent_recompilation: FlagValue_bool { value_: true },
-    turbo_verify: FlagValue_bool { value_: false },
-    turbo_verify_machine_graph: FlagValue_const_i8_ptr { value_: std::ptr::null::<i8>() },
-    trace_verify_csa: FlagValue_bool { value_: false },
-    csa_trap_on_node: FlagValue_const_i8_ptr { value_: std::ptr::null::<i8>() },
-    builtins_effects_src: FlagValue_const_i8_ptr { value_: std::ptr::null::<i8>() },
-    turbo_stats: FlagValue_bool { value_: false },
-    turbo_stats_nvp: FlagValue_bool { value_: false },
-    turbo_stats_wasm: FlagValue_bool { value_: false },
-    turbo_inlining: FlagValue_bool { value_: true },
-    forin_enumerator_holder: FlagValue_bool { value_: true },
-    turbo_elide_frames: FlagValue_bool { value_: true },
-    max_inlined_bytecode_size: FlagValue_i32 { value_: 460 },
-    max_inlined_bytecode_size_cumulative: FlagValue_i32 { value_: 920 },
-    max_inlined_bytecode_size_absolute: FlagValue_i32 { value_: 4600 },
-    max_inlined_bytecode_size_small_total: FlagValue_i32 { value_: 30000 },
-    reserve_inline_budget_scale_factor: FlagValue_f64 { value_: 1.2 },
-    max_inlined_bytecode_size_small: FlagValue_i32 { value_: 30 },
-    max_inlined_bytecode_size_small_with_heapnum_in_out: FlagValue_i32 { value_: 75 },
-    max_optimized_bytecode_size: FlagValue_i32 { value_: 61440 },
-    max_maglev_optimized_bytecode_size: FlagValue_i32 { value_: 524288 },
-    min_inlining_frequency: FlagValue_f64 { value_: 0.15 },
-    stress_inline: FlagValue_bool { value_: false },
-    trace_turbo_inlining: FlagValue_bool { value_: false },
-    turbo_inline_array_builtins: FlagValue_bool { value_: true },
-    use_osr: FlagValue_bool { value_: true },
-    maglev_osr: FlagValue_bool { value_: true },
-    max_maglev_eager_inlined_bytecode_size: FlagValue_i32 { value_: 30 },
-    max_turbolev_eager_inlined_bytecode_size: FlagValue_i32 { value_: 30 },
-    concurrent_osr: FlagValue_bool { value_: true },
-    maglev_allocation_folding: FlagValue_i32 { value_: 2 },
-    maglev_escape_analysis: FlagValue_bool { value_: true },
-    trace_maglev_escape_analysis: FlagValue_bool { value_: false },
-    trace_osr: FlagValue_bool { value_: false },
-    log_or_trace_osr: FlagValue_bool { value_: false },
-    analyze_environment_liveness: FlagValue_bool { value_: true },
-    trace_environment_liveness: FlagValue_bool { value_: false },
-    turbo_load_elimination: FlagValue_bool { value_: true },
-    trace_turbo_load_elimination: FlagValue_bool { value_: false },
-    turbo_profiling: FlagValue_bool { value_: false },
-    turbo_profiling_verbose: FlagValue_bool { value_: false },
-    turbo_profiling_output: FlagValue_const_i8_ptr { value_: std::ptr::null::<i8>() },
-    reorder_builtins: FlagValue_bool { value_: false },
-    abort_on_bad_builtin_profile_data: FlagValue_bool { value_: false },
-    warn_about_builtin_profile_data: FlagValue_bool { value_: false },
-    dump_builtins_hashes_to_file: FlagValue_const_i8_ptr { value_: std::ptr::null::<i8>() },
-    turbo_verify_allocation: FlagValue_bool { value_: false },
-    turbo_move_optimization: FlagValue_bool { value_: true },
-    turbo_jt: FlagValue_bool { value_: true },
-    turbo_loop_peeling: FlagValue_bool { value_: true },
-    turbo_loop_variable: FlagValue_bool { value_: true },
-    turbo_loop_rotation: FlagValue_bool { value_: true },
-    turbo_cf_optimization: FlagValue_bool { value_: true },
-    turbo_escape: FlagValue_bool { value_: true },
-    turbo_allocation_folding: FlagValue_bool { value_: true },
-    turbo_instruction_scheduling: FlagValue_bool { value_: false },
-    experimental_turbo_instruction_scheduling: FlagValue_bool { value_: false },
-    turbo_stress_instruction_scheduling: FlagValue_bool { value_: false },
-    trace_turbo_instruction_scheduling: FlagValue_bool { value_: false },
-    turbo_store_elimination: FlagValue_bool { value_: true },
-    trace_store_elimination: FlagValue_bool { value_: false },
-    turbo_rewrite_far_jumps: FlagValue_bool { value_: true },
-    stress_gc_during_compilation: FlagValue_bool { value_: false },
-    turbo_fast_api_calls: FlagValue_bool { value_: true },
-    fast_api_allow_float_in_sim: FlagValue_bool { value_: false },
-    turbo_inline_js_wasm_calls: FlagValue_bool { value_: true },
-    turbo_optimize_inlined_js_wasm_wrappers: FlagValue_bool { value_: false },
-    turbo_optimize_apply: FlagValue_bool { value_: true },
-    turbo_optimize_math_minmax: FlagValue_bool { value_: true },
-    turboshaft: FlagValue_bool { value_: true },
-    turboshaft_enable_debug_features: FlagValue_bool { value_: false },
-    turboshaft_wasm_load_elimination: FlagValue_bool { value_: true },
-    wasm_in_js_inlining_body: FlagValue_bool { value_: true },
-    wasm_in_js_inlining_wrapper: FlagValue_bool { value_: true },
-    wasm_in_js_inlining_opt: FlagValue_bool { value_: true },
-    turboshaft_load_elimination: FlagValue_bool { value_: true },
-    turboshaft_loop_unrolling: FlagValue_bool { value_: true },
-    turboshaft_loop_optimization: FlagValue_bool { value_: false },
-    turboshaft_random_rescheduling: FlagValue_bool { value_: false },
-    turboshaft_string_concat_escape_analysis: FlagValue_bool { value_: true },
-    turboshaft_max_inline_string_equal_length: FlagValue_u32 { value_: 16 },
-    turboshaft_trusted_load_elimination: FlagValue_bool { value_: true },
-    turboshaft_typed_optimizations: FlagValue_bool { value_: false },
-    turbolev: FlagValue_bool { value_: false },
-    print_turbolev_frontend: FlagValue_bool { value_: false },
-    turbolev_phase_filter: FlagValue_const_i8_ptr { value_: c"*".as_ptr() },
-    print_turbolev_inline_functions: FlagValue_bool { value_: false },
-    turbolev_future: FlagValue_bool { value_: false },
-    turbolev_escape_analysis: FlagValue_bool { value_: false },
-    trace_turbolev_escape_analysis: FlagValue_bool { value_: false },
-    typed_array_length_loading: FlagValue_bool { value_: true },
-    deduplicate_heap_number_requests: FlagValue_bool { value_: false },
-    profile_guided_optimization: FlagValue_bool { value_: true },
-    profile_guided_optimization_for_empty_feedback_vector: FlagValue_bool { value_: true },
-    invocation_count_for_early_optimization: FlagValue_i32 { value_: 30 },
-    invocation_count_for_maglev_with_delay: FlagValue_i32 { value_: 600 },
-    optimize_for_size: FlagValue_bool { value_: false },
-    reopt_after_lazy_deopts: FlagValue_bool { value_: true },
-    verify_get_js_builtin_state: FlagValue_bool { value_: false },
-    experimental_fuzzing: FlagValue_bool { value_: false },
-    future: FlagValue_bool { value_: false },
-    harmony: FlagValue_bool { value_: false },
-    js_staging: FlagValue_bool { value_: false },
-    wasm_staging: FlagValue_bool { value_: false },
-    js_shipping: FlagValue_bool { value_: true },
-    harmony_shipping: FlagValue_bool { value_: true },
-    harmony_shadow_realm: FlagValue_bool { value_: false },
-    harmony_intl_best_fit_matcher: FlagValue_bool { value_: false },
-    js_decorators: FlagValue_bool { value_: false },
-    js_source_phase_imports: FlagValue_bool { value_: false },
-    sparkplug_inline_smi: FlagValue_bool { value_: false },
-    wasm_instruction_tracing: FlagValue_bool { value_: false },
-    wasm_shared: FlagValue_bool { value_: false },
-    wasm_fp16: FlagValue_bool { value_: false },
-    wasm_memory_control: FlagValue_bool { value_: false },
-    wasm_wasmfx: FlagValue_bool { value_: false },
-    wasm_compilation_hints: FlagValue_bool { value_: false },
-    wasm_growable_stacks: FlagValue_bool { value_: false },
-    wasm_stringref: FlagValue_bool { value_: false },
-    wasm_imported_strings_utf8: FlagValue_bool { value_: false },
-    wasm_acquire_release: FlagValue_bool { value_: false },
-    wasm_compact_imports: FlagValue_bool { value_: false },
-    js_immutable_arraybuffer: FlagValue_bool { value_: false },
-    js_import_bytes: FlagValue_bool { value_: false },
-    js_defer_import_eval: FlagValue_bool { value_: false },
-    js_regexp_buffer_boundaries: FlagValue_bool { value_: false },
-    always_specialize_for_script_context: FlagValue_bool { value_: false },
-    wasm_custom_descriptors: FlagValue_bool { value_: false },
-    wasm_revectorize: FlagValue_bool { value_: false },
-    wasm_wide_arithmetic: FlagValue_bool { value_: false },
-    harmony_import_attributes: FlagValue_bool { value_: true },
-    harmony_temporal: FlagValue_bool { value_: true },
-    js_esm_ns_reexport: FlagValue_bool { value_: true },
-    js_iterator_join: FlagValue_bool { value_: true },
-    js_iterator_sequencing: FlagValue_bool { value_: true },
-    js_joint_iteration: FlagValue_bool { value_: true },
-    js_pr_3883: FlagValue_bool { value_: true },
-    js_iterator_includes: FlagValue_bool { value_: true },
-    js_import_text: FlagValue_bool { value_: true },
-    wasm_legacy_eh: FlagValue_bool { value_: true },
-    sparkplug_plus: FlagValue_bool { value_: true },
-    homomorphic_ic: FlagValue_bool { value_: true },
-    code_cache_source_hash_sha256: FlagValue_bool { value_: true },
-    wasm_generic_wrapper: FlagValue_bool { value_: true },
-    wasm_unsafe_fast_api_wrapper: FlagValue_bool { value_: false },
-    wasm_num_compilation_tasks: FlagValue_i32 { value_: 128 },
-    trace_wasm_offheap_memory: FlagValue_bool { value_: false },
-    print_wasm_offheap_memory_size: FlagValue_bool { value_: false },
-    wasm_test_streaming: FlagValue_bool { value_: false },
-    wasm_native_module_cache: FlagValue_bool { value_: true },
-    wasm_max_mem_pages: FlagValue_u32 { value_: u32::MAX },
-    wasm_max_table_size: FlagValue_u32 { value_: 10000000 },
-    wasm_max_committed_code_mb: FlagValue_u32 { value_: 4095 },
-    wasm_max_code_space_size_mb: FlagValue_u32 { value_: 1024 },
-    wasm_tier_up: FlagValue_bool { value_: true },
-    wasm_dynamic_tiering: FlagValue_bool { value_: true },
-    wasm_sync_tier_up: FlagValue_bool { value_: false },
-    wasm_tiering_budget: FlagValue_i32 { value_: 13000000 },
-    wasm_wrapper_tiering_budget: FlagValue_i32 { value_: 1000 },
-    max_wasm_functions: FlagValue_i32 { value_: 1000000 },
-    wasm_caching_threshold: FlagValue_i32 { value_: 1000 },
-    wasm_caching_hard_threshold: FlagValue_i32 { value_: 1000000 },
-    wasm_caching_timeout_ms: FlagValue_i32 { value_: 2000 },
-    trace_wasm_compilation_times: FlagValue_bool { value_: false },
-    wasm_tier_up_filter: FlagValue_i32 { value_: -1 },
-    wasm_eager_tier_up_function: FlagValue_i32 { value_: -1 },
-    stress_wasm_stack_switching: FlagValue_bool { value_: false },
-    wasm_stack_switching_stack_size: FlagValue_i32 { value_: 984 },
-    wasm_stack_pool_capacity_mb: FlagValue_i32 { value_: 500 },
-    liftoff: FlagValue_bool { value_: true },
-    liftoff_only: FlagValue_bool { value_: false },
-    trace_wasm_memory: FlagValue_bool { value_: false },
-    trace_wasm_globals: FlagValue_bool { value_: false },
-    wasm_tier_mask_for_testing: FlagValue_i32 { value_: 0 },
-    wasm_debug_mask_for_testing: FlagValue_i32 { value_: 0 },
-    wasm_pgo_to_file: FlagValue_bool { value_: false },
-    wasm_pgo_from_file: FlagValue_bool { value_: false },
-    dump_wasm_module_path: FlagValue_const_i8_ptr { value_: std::ptr::null::<i8>() },
-    wasm_fast_api: FlagValue_bool { value_: false },
-    wasm_assert_types: FlagValue_bool { value_: false },
-    wasm_deopt: FlagValue_bool { value_: true },
-    wasm_deopts_per_function_limit: FlagValue_usize { value_: 10 },
-    wasm_assume_ref_cast_succeeds: FlagValue_bool { value_: false },
-    wasm_ref_cast_nop: FlagValue_bool { value_: false },
-    wasm_skip_null_checks: FlagValue_bool { value_: false },
-    wasm_skip_bounds_checks: FlagValue_bool { value_: false },
-    wasm_js_interop: FlagValue_bool { value_: false },
-    wasm_custom_descriptors_permitted: FlagValue_bool { value_: true },
-    wasm_merged_descriptors: FlagValue_bool { value_: false },
-    wasm_bounds_checks: FlagValue_bool { value_: true },
-    wasm_stack_checks: FlagValue_bool { value_: true },
-    wasm_enforce_bounds_checks: FlagValue_bool { value_: false },
-    wasm_partial_oob_writes_are_noops: FlagValue_bool { value_: true },
-    wasm_math_intrinsics: FlagValue_bool { value_: true },
-    wasm_inlining: FlagValue_bool { value_: true },
-    wasm_inlining_budget: FlagValue_usize { value_: 5000 },
-    wasm_inlining_max_size: FlagValue_usize { value_: 500 },
-    wasm_inlining_factor: FlagValue_usize { value_: 3 },
-    wasm_inlining_min_budget: FlagValue_usize { value_: 50 },
-    wasm_inlining_ignore_call_counts: FlagValue_bool { value_: false },
-    trace_wasm_inlining: FlagValue_bool { value_: false },
-    trace_wasm_typer: FlagValue_bool { value_: false },
-    trace_wasm_simd_shuffle: FlagValue_bool { value_: false },
-    wasm_inlining_call_indirect: FlagValue_bool { value_: true },
-    wasm_bulkmem_inlining: FlagValue_bool { value_: true },
-    wasm_loop_unrolling: FlagValue_bool { value_: true },
-    wasm_random_rescheduling: FlagValue_bool { value_: false },
-    wasm_loop_peeling: FlagValue_bool { value_: true },
-    wasm_loop_peeling_max_size: FlagValue_usize { value_: 1000 },
-    trace_wasm_loop_peeling: FlagValue_bool { value_: false },
-    wasm_fuzzer_gen_test: FlagValue_bool { value_: false },
-    print_wasm_code: FlagValue_bool { value_: false },
-    print_wasm_code_function_index: FlagValue_i32 { value_: -1 },
-    print_wasm_stub_code: FlagValue_bool { value_: false },
-    wasm_lazy_compilation: FlagValue_bool { value_: true },
-    wasm_code_gc: FlagValue_bool { value_: true },
-    trace_wasm_code_gc: FlagValue_bool { value_: false },
-    stress_wasm_code_gc: FlagValue_bool { value_: false },
-    wasm_max_initial_code_space_reservation: FlagValue_i32 { value_: 0 },
-    stress_wasm_memory_moving: FlagValue_bool { value_: false },
-    flush_liftoff_code: FlagValue_bool { value_: true },
-    stress_branch_hinting: FlagValue_bool { value_: false },
-    wasm_max_module_size: FlagValue_usize { value_: 1073741824 },
-    wasm_disassembly_max_mb: FlagValue_usize { value_: 1000 },
-    wasm_capi_thread_pool_size: FlagValue_i32 { value_: 0 },
-    trace_wasm: FlagValue_bool { value_: false },
-    trace_wasm_revectorize: FlagValue_bool { value_: false },
-    wasm_memory64_trap_handling: FlagValue_bool { value_: true },
-    wasm_jitless_if_available_for_testing: FlagValue_bool { value_: false },
-    wasm_allow_mixed_eh_for_testing: FlagValue_bool { value_: false },
-    wasm_code_coverage: FlagValue_bool { value_: false },
-    trace_wasm_compilation_hints: FlagValue_bool { value_: false },
-    wasm_generate_compilation_hints: FlagValue_bool { value_: false },
-    trace_wasm_generate_compilation_hints: FlagValue_bool { value_: false },
-    stress_sampling_allocation_profiler: FlagValue_i32 { value_: 0 },
-    lazy_new_space_shrinking: FlagValue_bool { value_: false },
-    min_semi_space_size: FlagValue_usize { value_: 0 },
-    max_semi_space_size: FlagValue_usize { value_: 0 },
-    semi_space_growth_factor: FlagValue_i32 { value_: 2 },
-    max_old_space_size: FlagValue_usize { value_: 0 },
-    max_heap_size: FlagValue_usize { value_: 0 },
-    initial_heap_size: FlagValue_usize { value_: 0 },
-    initial_old_space_size: FlagValue_usize { value_: 0 },
-    preconfigured_old_space_size: FlagValue_usize { value_: 32 },
-    gc_global: FlagValue_bool { value_: false },
-    random_gc_interval: FlagValue_i32 { value_: 0 },
-    gc_interval: FlagValue_i32 { value_: -1 },
-    cppgc_random_gc_interval: FlagValue_i32 { value_: 0 },
-    dispatch_table_gc_interval: FlagValue_i32 { value_: -1 },
-    retain_maps_for_n_gc: FlagValue_i32 { value_: 2 },
-    trace_gc: FlagValue_bool { value_: false },
-    trace_gc_nvp: FlagValue_bool { value_: false },
-    trace_gc_ignore_scavenger: FlagValue_bool { value_: false },
-    trace_memory_reducer: FlagValue_bool { value_: false },
-    trace_gc_verbose: FlagValue_bool { value_: false },
-    trace_gc_freelists: FlagValue_bool { value_: false },
-    trace_gc_freelists_verbose: FlagValue_bool { value_: false },
-    trace_gc_heap_layout: FlagValue_bool { value_: false },
-    trace_gc_heap_layout_ignore_minor_gc: FlagValue_bool { value_: true },
-    trace_evacuation_candidates: FlagValue_bool { value_: false },
-    trace_pending_allocations: FlagValue_bool { value_: false },
-    trace_allocation_stack_interval: FlagValue_i32 { value_: -1 },
-    trace_duplicate_threshold_kb: FlagValue_i32 { value_: 0 },
-    trace_fragmentation: FlagValue_bool { value_: false },
-    trace_fragmentation_verbose: FlagValue_bool { value_: false },
-    minor_ms_trace_fragmentation: FlagValue_bool { value_: false },
-    trace_evacuation: FlagValue_bool { value_: false },
-    trace_mutator_utilization: FlagValue_bool { value_: false },
-    incremental_marking: FlagValue_bool { value_: true },
-    incremental_marking_task: FlagValue_bool { value_: true },
-    incremental_marking_soft_trigger: FlagValue_i32 { value_: 0 },
-    incremental_marking_hard_trigger: FlagValue_i32 { value_: 0 },
-    incremental_marking_unified_schedule: FlagValue_bool { value_: false },
-    trace_unmapper: FlagValue_bool { value_: false },
-    parallel_scavenge: FlagValue_bool { value_: true },
-    minor_gc_task: FlagValue_bool { value_: true },
-    minor_gc_task_trigger: FlagValue_u32 { value_: 80 },
-    minor_gc_task_with_lower_priority: FlagValue_bool { value_: true },
-    trace_parallel_scavenge: FlagValue_bool { value_: false },
-    cppgc_young_generation: FlagValue_bool { value_: false },
-    optimize_gc_for_battery: FlagValue_bool { value_: false },
-    concurrent_marking: FlagValue_bool { value_: true },
-    concurrent_marking_max_worker_num: FlagValue_u32 { value_: 7 },
-    concurrent_array_buffer_sweeping: FlagValue_bool { value_: true },
-    stress_concurrent_allocation: FlagValue_bool { value_: false },
-    parallel_marking: FlagValue_bool { value_: true },
-    ephemeron_fixpoint_iterations: FlagValue_i32 { value_: 10 },
-    trace_concurrent_marking: FlagValue_bool { value_: false },
-    concurrent_sweeping: FlagValue_bool { value_: true },
-    parallel_compaction: FlagValue_bool { value_: true },
-    parallel_pointer_update: FlagValue_bool { value_: true },
-    parallel_gc_clearing: FlagValue_bool { value_: true },
-    detect_ineffective_gcs_near_heap_limit: FlagValue_bool { value_: true },
-    enforce_global_heap_limit: FlagValue_bool { value_: false },
-    maximum_global_heap_limit_factor: FlagValue_i32 { value_: 8 },
-    ineffective_gc_size_threshold: FlagValue_f64 { value_: 0.95 },
-    ineffective_gc_mutator_utilization_threshold: FlagValue_f64 { value_: 0.4 },
-    trace_incremental_marking: FlagValue_bool { value_: false },
-    print_gc_clearing_dependency_graph: FlagValue_bool { value_: false },
-    trace_stress_marking: FlagValue_bool { value_: false },
-    trace_stress_scavenge: FlagValue_bool { value_: false },
-    track_gc_object_stats: FlagValue_bool { value_: false },
-    trace_gc_object_stats: FlagValue_bool { value_: false },
-    trace_zone_stats: FlagValue_bool { value_: false },
-    zone_stats_tolerance: FlagValue_usize { value_: 1048576 },
-    trace_zone_type_stats: FlagValue_bool { value_: false },
-    gc_stats: FlagValue_i32 { value_: 0 },
-    trace_gc_object_stats_all_objects: FlagValue_bool { value_: false },
-    track_detached_contexts: FlagValue_bool { value_: true },
-    trace_detached_contexts: FlagValue_bool { value_: false },
-    safepoint_bump_qos_class: FlagValue_bool { value_: true },
-    freeze_forces_marking_finalization: FlagValue_bool { value_: false },
-    move_object_start: FlagValue_bool { value_: true },
-    memory_reducer: FlagValue_bool { value_: true },
-    memory_reducer_for_small_heaps: FlagValue_bool { value_: true },
-    memory_reducer_gc_count: FlagValue_u32 { value_: 2 },
-    memory_reducer_delay_ms: FlagValue_u32 { value_: 8000 },
-    gc_memory_reducer_start_delay_ms: FlagValue_u32 { value_: 30000 },
-    memory_reducer_limit_based: FlagValue_bool { value_: false },
-    external_memory_max_growing_factor: FlagValue_f64 { value_: 1.1 },
-    external_memory_max_reasonable_size: FlagValue_i32 { value_: 32 },
-    sqrt_allocation_limits: FlagValue_bool { value_: true },
-    sqrt_allocation_limits_factor: FlagValue_i32 { value_: 80 },
-    sqrt_allocation_limits_slow_factor: FlagValue_i32 { value_: 80 },
-    sqrt_allocation_limits_minimal_factor: FlagValue_i32 { value_: 20 },
-    sqrt_allocation_limits_min_growing_factor: FlagValue_f64 { value_: 1.1 },
-    sqrt_allocation_limits_max_growing_factor: FlagValue_f64 { value_: 4.0 },
-    gc_speed_uses_counters: FlagValue_bool { value_: false },
-    heap_growing_percent: FlagValue_i32 { value_: 0 },
-    v8_os_page_size: FlagValue_i32 { value_: 0 },
-    allocation_buffer_parking: FlagValue_bool { value_: true },
-    compact: FlagValue_bool { value_: true },
-    compact_code_space: FlagValue_bool { value_: true },
-    compact_on_every_full_gc: FlagValue_bool { value_: false },
-    compaction_on_regular_gcs: FlagValue_bool { value_: true },
-    compact_with_stack: FlagValue_bool { value_: true },
-    compaction_max_evacuated_bytes_mb: FlagValue_i32 { value_: 4 },
-    compaction_max_evacuated_bytes_mb_for_reduce_memory: FlagValue_i32 { value_: 12 },
-    compaction_max_evacuated_bytes_mb_for_optimize_memory: FlagValue_i32 { value_: 6 },
-    compaction_target_fragmentation_percent_for_reduce_memory: FlagValue_i32 { value_: 20 },
-    compaction_target_fragmentation_percent_for_optimize_memory: FlagValue_i32 { value_: 20 },
-    shortcut_strings_with_stack: FlagValue_bool { value_: true },
-    stress_compaction: FlagValue_bool { value_: false },
-    resize_large_object: FlagValue_bool { value_: true },
-    stress_compaction_random: FlagValue_bool { value_: false },
-    stress_descriptor_array_trimming: FlagValue_bool { value_: false },
-    flush_baseline_code: FlagValue_bool { value_: false },
-    flush_bytecode: FlagValue_bool { value_: true },
-    bytecode_old_time: FlagValue_i32 { value_: 180 },
-    stress_flush_code: FlagValue_bool { value_: false },
-    trace_flush_code: FlagValue_bool { value_: false },
-    use_marking_progress_bar: FlagValue_bool { value_: true },
-    fixed_margin_for_input_handling: FlagValue_i32 { value_: 32 },
-    optimize_for_input_handling: FlagValue_bool { value_: true },
-    stress_per_context_marking_worklist: FlagValue_bool { value_: false },
-    stress_incremental_marking: FlagValue_bool { value_: false },
-    memory_pool: FlagValue_bool { value_: true },
-    memory_pool_share_memory_on_teardown: FlagValue_bool { value_: true },
-    memory_pool_release_on_malloc_failures: FlagValue_bool { value_: false },
-    memory_pool_timeout: FlagValue_usize { value_: 8 },
-    large_page_pool: FlagValue_bool { value_: true },
-    max_large_page_pool_size: FlagValue_usize { value_: 32 },
-    managed_zone_memory: FlagValue_bool { value_: false },
-    managed_zone_memory_for_isolate_independent_memory: FlagValue_bool { value_: false },
-    fuzzer_gc_analysis: FlagValue_bool { value_: false },
-    stress_marking: FlagValue_u32 { value_: 0 },
-    stress_scavenge: FlagValue_u32 { value_: 0 },
-    reclaim_unmodified_wrappers: FlagValue_bool { value_: true },
-    parallel_reclaim_unmodified_wrappers: FlagValue_bool { value_: true },
-    concurrent_marking_high_priority_threads: FlagValue_bool { value_: false },
-    disable_abortjs: FlagValue_bool { value_: false },
-    randomize_all_allocations: FlagValue_bool { value_: false },
-    manual_evacuation_candidates_selection: FlagValue_bool { value_: false },
-    clear_free_memory: FlagValue_bool { value_: false },
-    idle_gc_on_context_disposal: FlagValue_bool { value_: true },
-    trace_context_disposal: FlagValue_bool { value_: false },
-    cppheap_incremental_marking: FlagValue_bool { value_: false },
-    cppheap_concurrent_marking: FlagValue_bool { value_: false },
-    memory_balancer: FlagValue_bool { value_: false },
-    memory_balancer_c_value: FlagValue_f64 { value_: 3e-10 },
-    trace_memory_balancer: FlagValue_bool { value_: false },
-    enable_sse3: FlagValue_bool { value_: true },
-    enable_ssse3: FlagValue_bool { value_: true },
-    enable_sse4_1: FlagValue_bool { value_: true },
-    enable_sse4_2: FlagValue_bool { value_: true },
-    enable_sahf: FlagValue_bool { value_: true },
-    enable_avx: FlagValue_bool { value_: true },
-    enable_avx2: FlagValue_bool { value_: true },
-    enable_avx_vnni: FlagValue_bool { value_: true },
-    enable_avx_vnni_int8: FlagValue_bool { value_: true },
-    enable_fma3: FlagValue_bool { value_: true },
-    enable_f16c: FlagValue_bool { value_: true },
-    enable_bmi1: FlagValue_bool { value_: true },
-    enable_bmi2: FlagValue_bool { value_: true },
-    enable_lzcnt: FlagValue_bool { value_: true },
-    enable_popcnt: FlagValue_bool { value_: true },
-    arm_arch: FlagValue_const_i8_ptr { value_: c"armv8".as_ptr() },
-    force_long_branches: FlagValue_bool { value_: false },
-    mcpu: FlagValue_const_i8_ptr { value_: c"auto".as_ptr() },
-    partial_constant_pool: FlagValue_bool { value_: true },
-    sim_arm64_optional_features: FlagValue_const_i8_ptr { value_: c"none".as_ptr() },
-    sim_arm64_tbi: FlagValue_bool { value_: true },
-    intel_jcc_erratum_mitigation: FlagValue_bool { value_: true },
-    enable_source_at_csa_bind: FlagValue_bool { value_: false },
-    enable_armv7: FlagValue_optional_bool {
-        value_: optional_bool {
-            base: __optional_move_assign_base_bool_1 {
-                base: __optional_copy_assign_base_bool_1 {
+    efficiency_mode_disable_turbofan: FlagValue::<bool> { value_: false },
+    efficiency_mode_delay_turbofan_multiply: FlagValue::<i32> { value_: 3 },
+    wasm_trace_native: FlagValue::<*const i8> { value_: std::ptr::null::<i8>() },
+    jitless: FlagValue::<bool> { value_: false },
+    disable_optimizing_compilers: FlagValue::<bool> { value_: false },
+    memory_protection_keys: FlagValue::<bool> { value_: true },
+    force_memory_protection_keys: FlagValue::<bool> { value_: false },
+    assert_types: FlagValue::<bool> { value_: false },
+    turboshaft_assert_types: FlagValue::<bool> { value_: false },
+    verify_simplified_lowering: FlagValue::<bool> { value_: false },
+    trace_compilation_dependencies: FlagValue::<bool> { value_: false },
+    unmap_holes: FlagValue::<bool> { value_: true },
+    page_promotion: FlagValue::<bool> { value_: true },
+    page_promotion_on_evacuation_failure: FlagValue::<bool> { value_: true },
+    page_promotion_threshold: FlagValue::<i32> { value_: 70 },
+    minor_ms_page_promotion_threshold: FlagValue::<i32> { value_: 50 },
+    minor_ms_page_promotion_max_lab_threshold: FlagValue::<i32> { value_: 30 },
+    minor_ms_max_page_age: FlagValue::<u32> { value_: 4 },
+    trace_page_promotions: FlagValue::<bool> { value_: false },
+    trace_resize_large_object: FlagValue::<bool> { value_: false },
+    track_field_types: FlagValue::<bool> { value_: true },
+    trace_block_coverage: FlagValue::<bool> { value_: false },
+    trace_protector_invalidation: FlagValue::<bool> { value_: false },
+    zero_unused_memory: FlagValue::<bool> { value_: true },
+    high_end_android: FlagValue::<bool> { value_: false },
+    high_end_android_physical_memory_threshold: FlagValue::<u32> { value_: 8 },
+    unbox_double_arrays: FlagValue::<bool> { value_: true },
+    invocation_count_for_feedback_allocation: FlagValue::<i32> { value_: 8 },
+    invocation_count_for_maglev: FlagValue::<i32> { value_: 400 },
+    invocation_count_for_maglev_osr: FlagValue::<i32> { value_: 100 },
+    osr_from_maglev: FlagValue::<i32> { value_: 3 },
+    osr_from_maglev_interrupt_scale_factor: FlagValue::<f64> { value_: 0.8 },
+    always_osr_from_maglev: FlagValue::<bool> { value_: false },
+    invocation_count_for_turbofan: FlagValue::<i32> { value_: 3000 },
+    invocation_count_for_osr: FlagValue::<i32> { value_: 500 },
+    invocation_count_for_osr_factor_while_tiering_in_progress: FlagValue::<f64> { value_: 3.0 },
+    osr_to_tierup: FlagValue::<u32> { value_: 1 },
+    minimum_invocations_after_ic_update: FlagValue::<i32> { value_: 500 },
+    minimum_invocations_before_optimization: FlagValue::<i32> { value_: 2 },
+    jit_fuzzing: FlagValue::<bool> { value_: false },
+    use_std_math_pow: FlagValue::<bool> { value_: true },
+    use_ic: FlagValue::<bool> { value_: true },
+    lazy_feedback_allocation: FlagValue::<bool> { value_: true },
+    stress_ic: FlagValue::<bool> { value_: false },
+    ignition_elide_noneffectful_bytecodes: FlagValue::<bool> { value_: true },
+    ignition_reo: FlagValue::<bool> { value_: true },
+    ignition_filter_expression_positions: FlagValue::<bool> { value_: true },
+    ignition_share_named_property_feedback: FlagValue::<bool> { value_: true },
+    ignition_elide_redundant_tdz_checks: FlagValue::<bool> { value_: true },
+    print_bytecode: FlagValue::<bool> { value_: false },
+    enable_lazy_source_positions: FlagValue::<bool> { value_: true },
+    stress_lazy_source_positions: FlagValue::<bool> { value_: false },
+    stress_lazy: FlagValue::<bool> { value_: false },
+    print_bytecode_filter: FlagValue::<*const i8> { value_: c"*".as_ptr() },
+    omit_default_ctors: FlagValue::<bool> { value_: true },
+    trace_ignition_codegen: FlagValue::<bool> { value_: false },
+    trace_track_allocation_sites: FlagValue::<bool> { value_: false },
+    trace_migration: FlagValue::<bool> { value_: false },
+    trace_generalization: FlagValue::<bool> { value_: false },
+    sparkplug: FlagValue::<bool> { value_: true },
+    always_sparkplug: FlagValue::<bool> { value_: false },
+    baseline_batch_compilation: FlagValue::<bool> { value_: true },
+    concurrent_sparkplug: FlagValue::<bool> { value_: true },
+    concurrent_sparkplug_max_threads: FlagValue::<u32> { value_: 1 },
+    concurrent_sparkplug_high_priority_threads: FlagValue::<bool> { value_: false },
+    sparkplug_filter: FlagValue::<*const i8> { value_: c"*".as_ptr() },
+    sparkplug_needs_short_builtins: FlagValue::<bool> { value_: false },
+    baseline_batch_compilation_threshold: FlagValue::<i32> { value_: 4096 },
+    trace_baseline: FlagValue::<bool> { value_: false },
+    trace_baseline_batch_compilation: FlagValue::<bool> { value_: false },
+    shared_strings: FlagValue::<bool> { value_: false },
+    initial_shared_heap_size: FlagValue::<usize> { value_: 0 },
+    max_shared_heap_size: FlagValue::<usize> { value_: 0 },
+    concurrent_builtin_generation: FlagValue::<bool> { value_: false },
+    concurrent_recompilation: FlagValue::<bool> { value_: true },
+    trace_concurrent_recompilation: FlagValue::<bool> { value_: false },
+    concurrent_recompilation_queue_length: FlagValue::<i32> { value_: 8 },
+    concurrent_recompilation_delay: FlagValue::<i32> { value_: 0 },
+    concurrent_recompilation_front_running: FlagValue::<bool> { value_: true },
+    concurrent_turbofan_max_threads: FlagValue::<u32> { value_: 4 },
+    stress_concurrent_inlining: FlagValue::<bool> { value_: false },
+    maglev_overwrite_budget: FlagValue::<bool> { value_: false },
+    maglev_overwrite_osr_budget: FlagValue::<bool> { value_: false },
+    stress_concurrent_inlining_attach_code: FlagValue::<bool> { value_: false },
+    max_serializer_nesting: FlagValue::<i32> { value_: 25 },
+    trace_heap_broker_verbose: FlagValue::<bool> { value_: false },
+    trace_heap_broker: FlagValue::<bool> { value_: false },
+    stress_runs: FlagValue::<i32> { value_: 0 },
+    deopt_every_n_times: FlagValue::<i32> { value_: 0 },
+    print_deopt_stress: FlagValue::<bool> { value_: false },
+    disable_loop_stack_checks: FlagValue::<bool> { value_: false },
+    turbofan: FlagValue::<bool> { value_: true },
+    turbo_wasm_address_reassociation: FlagValue::<bool> { value_: true },
+    concurrent_turbo_tracing: FlagValue::<bool> { value_: false },
+    optimize_maglev_optimizes_to_turbofan: FlagValue::<bool> { value_: false },
+    turbo_filter: FlagValue::<*const i8> { value_: c"*".as_ptr() },
+    trace_turbo: FlagValue::<bool> { value_: false },
+    trace_turbo_path: FlagValue::<*const i8> { value_: std::ptr::null::<i8>() },
+    trace_turbo_filter: FlagValue::<*const i8> { value_: c"*".as_ptr() },
+    trace_turbo_graph: FlagValue::<bool> { value_: false },
+    trace_turbo_scheduled: FlagValue::<bool> { value_: false },
+    trace_turbo_file_prefix: FlagValue::<*const i8> { value_: c"turbo".as_ptr() },
+    trace_turbo_cfg_file: FlagValue::<*const i8> { value_: std::ptr::null::<i8>() },
+    trace_turbo_types: FlagValue::<bool> { value_: true },
+    trace_turbo_scheduler: FlagValue::<bool> { value_: false },
+    trace_turbo_reduction: FlagValue::<bool> { value_: false },
+    trace_turbo_bailouts: FlagValue::<bool> { value_: false },
+    trace_turbo_stack_accesses: FlagValue::<bool> { value_: false },
+    fuzzing_and_concurrent_recompilation: FlagValue::<bool> { value_: true },
+    turbo_verify: FlagValue::<bool> { value_: false },
+    turbo_verify_machine_graph: FlagValue::<*const i8> { value_: std::ptr::null::<i8>() },
+    trace_verify_csa: FlagValue::<bool> { value_: false },
+    csa_trap_on_node: FlagValue::<*const i8> { value_: std::ptr::null::<i8>() },
+    builtins_effects_src: FlagValue::<*const i8> { value_: std::ptr::null::<i8>() },
+    turbo_stats: FlagValue::<bool> { value_: false },
+    turbo_stats_nvp: FlagValue::<bool> { value_: false },
+    turbo_stats_wasm: FlagValue::<bool> { value_: false },
+    turbo_inlining: FlagValue::<bool> { value_: true },
+    forin_enumerator_holder: FlagValue::<bool> { value_: true },
+    turbo_elide_frames: FlagValue::<bool> { value_: true },
+    max_inlined_bytecode_size: FlagValue::<i32> { value_: 460 },
+    max_inlined_bytecode_size_cumulative: FlagValue::<i32> { value_: 920 },
+    max_inlined_bytecode_size_absolute: FlagValue::<i32> { value_: 4600 },
+    max_inlined_bytecode_size_small_total: FlagValue::<i32> { value_: 30000 },
+    reserve_inline_budget_scale_factor: FlagValue::<f64> { value_: 1.2 },
+    max_inlined_bytecode_size_small: FlagValue::<i32> { value_: 30 },
+    max_inlined_bytecode_size_small_with_heapnum_in_out: FlagValue::<i32> { value_: 75 },
+    max_optimized_bytecode_size: FlagValue::<i32> { value_: 61440 },
+    max_maglev_optimized_bytecode_size: FlagValue::<i32> { value_: 524288 },
+    min_inlining_frequency: FlagValue::<f64> { value_: 0.15 },
+    stress_inline: FlagValue::<bool> { value_: false },
+    trace_turbo_inlining: FlagValue::<bool> { value_: false },
+    turbo_inline_array_builtins: FlagValue::<bool> { value_: true },
+    use_osr: FlagValue::<bool> { value_: true },
+    maglev_osr: FlagValue::<bool> { value_: true },
+    max_maglev_eager_inlined_bytecode_size: FlagValue::<i32> { value_: 30 },
+    max_turbolev_eager_inlined_bytecode_size: FlagValue::<i32> { value_: 30 },
+    concurrent_osr: FlagValue::<bool> { value_: true },
+    maglev_allocation_folding: FlagValue::<i32> { value_: 2 },
+    maglev_escape_analysis: FlagValue::<bool> { value_: true },
+    trace_maglev_escape_analysis: FlagValue::<bool> { value_: false },
+    trace_osr: FlagValue::<bool> { value_: false },
+    log_or_trace_osr: FlagValue::<bool> { value_: false },
+    analyze_environment_liveness: FlagValue::<bool> { value_: true },
+    trace_environment_liveness: FlagValue::<bool> { value_: false },
+    turbo_load_elimination: FlagValue::<bool> { value_: true },
+    trace_turbo_load_elimination: FlagValue::<bool> { value_: false },
+    turbo_profiling: FlagValue::<bool> { value_: false },
+    turbo_profiling_verbose: FlagValue::<bool> { value_: false },
+    turbo_profiling_output: FlagValue::<*const i8> { value_: std::ptr::null::<i8>() },
+    reorder_builtins: FlagValue::<bool> { value_: false },
+    abort_on_bad_builtin_profile_data: FlagValue::<bool> { value_: false },
+    warn_about_builtin_profile_data: FlagValue::<bool> { value_: false },
+    dump_builtins_hashes_to_file: FlagValue::<*const i8> { value_: std::ptr::null::<i8>() },
+    turbo_verify_allocation: FlagValue::<bool> { value_: false },
+    turbo_move_optimization: FlagValue::<bool> { value_: true },
+    turbo_jt: FlagValue::<bool> { value_: true },
+    turbo_loop_peeling: FlagValue::<bool> { value_: true },
+    turbo_loop_variable: FlagValue::<bool> { value_: true },
+    turbo_loop_rotation: FlagValue::<bool> { value_: true },
+    turbo_cf_optimization: FlagValue::<bool> { value_: true },
+    turbo_escape: FlagValue::<bool> { value_: true },
+    turbo_allocation_folding: FlagValue::<bool> { value_: true },
+    turbo_instruction_scheduling: FlagValue::<bool> { value_: false },
+    experimental_turbo_instruction_scheduling: FlagValue::<bool> { value_: false },
+    turbo_stress_instruction_scheduling: FlagValue::<bool> { value_: false },
+    trace_turbo_instruction_scheduling: FlagValue::<bool> { value_: false },
+    turbo_store_elimination: FlagValue::<bool> { value_: true },
+    trace_store_elimination: FlagValue::<bool> { value_: false },
+    turbo_rewrite_far_jumps: FlagValue::<bool> { value_: true },
+    stress_gc_during_compilation: FlagValue::<bool> { value_: false },
+    turbo_fast_api_calls: FlagValue::<bool> { value_: true },
+    fast_api_allow_float_in_sim: FlagValue::<bool> { value_: false },
+    turbo_inline_js_wasm_calls: FlagValue::<bool> { value_: true },
+    turbo_optimize_inlined_js_wasm_wrappers: FlagValue::<bool> { value_: false },
+    turbo_optimize_apply: FlagValue::<bool> { value_: true },
+    turbo_optimize_math_minmax: FlagValue::<bool> { value_: true },
+    turboshaft: FlagValue::<bool> { value_: true },
+    turboshaft_enable_debug_features: FlagValue::<bool> { value_: false },
+    turboshaft_wasm_load_elimination: FlagValue::<bool> { value_: true },
+    wasm_in_js_inlining_body: FlagValue::<bool> { value_: true },
+    wasm_in_js_inlining_wrapper: FlagValue::<bool> { value_: true },
+    wasm_in_js_inlining_opt: FlagValue::<bool> { value_: true },
+    turboshaft_load_elimination: FlagValue::<bool> { value_: true },
+    turboshaft_loop_unrolling: FlagValue::<bool> { value_: true },
+    turboshaft_loop_optimization: FlagValue::<bool> { value_: false },
+    turboshaft_random_rescheduling: FlagValue::<bool> { value_: false },
+    turboshaft_string_concat_escape_analysis: FlagValue::<bool> { value_: true },
+    turboshaft_max_inline_string_equal_length: FlagValue::<u32> { value_: 16 },
+    turboshaft_trusted_load_elimination: FlagValue::<bool> { value_: true },
+    turboshaft_typed_optimizations: FlagValue::<bool> { value_: false },
+    turbolev: FlagValue::<bool> { value_: false },
+    print_turbolev_frontend: FlagValue::<bool> { value_: false },
+    turbolev_phase_filter: FlagValue::<*const i8> { value_: c"*".as_ptr() },
+    print_turbolev_inline_functions: FlagValue::<bool> { value_: false },
+    turbolev_future: FlagValue::<bool> { value_: false },
+    turbolev_escape_analysis: FlagValue::<bool> { value_: false },
+    trace_turbolev_escape_analysis: FlagValue::<bool> { value_: false },
+    typed_array_length_loading: FlagValue::<bool> { value_: true },
+    deduplicate_heap_number_requests: FlagValue::<bool> { value_: false },
+    profile_guided_optimization: FlagValue::<bool> { value_: true },
+    profile_guided_optimization_for_empty_feedback_vector: FlagValue::<bool> { value_: true },
+    invocation_count_for_early_optimization: FlagValue::<i32> { value_: 30 },
+    invocation_count_for_maglev_with_delay: FlagValue::<i32> { value_: 600 },
+    optimize_for_size: FlagValue::<bool> { value_: false },
+    reopt_after_lazy_deopts: FlagValue::<bool> { value_: true },
+    verify_get_js_builtin_state: FlagValue::<bool> { value_: false },
+    experimental_fuzzing: FlagValue::<bool> { value_: false },
+    future: FlagValue::<bool> { value_: false },
+    harmony: FlagValue::<bool> { value_: false },
+    js_staging: FlagValue::<bool> { value_: false },
+    wasm_staging: FlagValue::<bool> { value_: false },
+    js_shipping: FlagValue::<bool> { value_: true },
+    harmony_shipping: FlagValue::<bool> { value_: true },
+    harmony_shadow_realm: FlagValue::<bool> { value_: false },
+    harmony_intl_best_fit_matcher: FlagValue::<bool> { value_: false },
+    js_decorators: FlagValue::<bool> { value_: false },
+    js_source_phase_imports: FlagValue::<bool> { value_: false },
+    sparkplug_inline_smi: FlagValue::<bool> { value_: false },
+    wasm_instruction_tracing: FlagValue::<bool> { value_: false },
+    wasm_shared: FlagValue::<bool> { value_: false },
+    wasm_fp16: FlagValue::<bool> { value_: false },
+    wasm_memory_control: FlagValue::<bool> { value_: false },
+    wasm_wasmfx: FlagValue::<bool> { value_: false },
+    wasm_compilation_hints: FlagValue::<bool> { value_: false },
+    wasm_growable_stacks: FlagValue::<bool> { value_: false },
+    wasm_stringref: FlagValue::<bool> { value_: false },
+    wasm_imported_strings_utf8: FlagValue::<bool> { value_: false },
+    wasm_acquire_release: FlagValue::<bool> { value_: false },
+    wasm_compact_imports: FlagValue::<bool> { value_: false },
+    js_immutable_arraybuffer: FlagValue::<bool> { value_: false },
+    js_import_bytes: FlagValue::<bool> { value_: false },
+    js_defer_import_eval: FlagValue::<bool> { value_: false },
+    js_regexp_buffer_boundaries: FlagValue::<bool> { value_: false },
+    always_specialize_for_script_context: FlagValue::<bool> { value_: false },
+    wasm_custom_descriptors: FlagValue::<bool> { value_: false },
+    wasm_revectorize: FlagValue::<bool> { value_: false },
+    wasm_wide_arithmetic: FlagValue::<bool> { value_: false },
+    harmony_import_attributes: FlagValue::<bool> { value_: true },
+    harmony_temporal: FlagValue::<bool> { value_: true },
+    js_esm_ns_reexport: FlagValue::<bool> { value_: true },
+    js_iterator_join: FlagValue::<bool> { value_: true },
+    js_iterator_sequencing: FlagValue::<bool> { value_: true },
+    js_joint_iteration: FlagValue::<bool> { value_: true },
+    js_pr_3883: FlagValue::<bool> { value_: true },
+    js_iterator_includes: FlagValue::<bool> { value_: true },
+    js_import_text: FlagValue::<bool> { value_: true },
+    wasm_legacy_eh: FlagValue::<bool> { value_: true },
+    sparkplug_plus: FlagValue::<bool> { value_: true },
+    homomorphic_ic: FlagValue::<bool> { value_: true },
+    code_cache_source_hash_sha256: FlagValue::<bool> { value_: true },
+    wasm_generic_wrapper: FlagValue::<bool> { value_: true },
+    wasm_unsafe_fast_api_wrapper: FlagValue::<bool> { value_: false },
+    wasm_num_compilation_tasks: FlagValue::<i32> { value_: 128 },
+    trace_wasm_offheap_memory: FlagValue::<bool> { value_: false },
+    print_wasm_offheap_memory_size: FlagValue::<bool> { value_: false },
+    wasm_test_streaming: FlagValue::<bool> { value_: false },
+    wasm_native_module_cache: FlagValue::<bool> { value_: true },
+    wasm_max_mem_pages: FlagValue::<u32> { value_: u32::MAX },
+    wasm_max_table_size: FlagValue::<u32> { value_: 10000000 },
+    wasm_max_committed_code_mb: FlagValue::<u32> { value_: 4095 },
+    wasm_max_code_space_size_mb: FlagValue::<u32> { value_: 1024 },
+    wasm_tier_up: FlagValue::<bool> { value_: true },
+    wasm_dynamic_tiering: FlagValue::<bool> { value_: true },
+    wasm_sync_tier_up: FlagValue::<bool> { value_: false },
+    wasm_tiering_budget: FlagValue::<i32> { value_: 13000000 },
+    wasm_wrapper_tiering_budget: FlagValue::<i32> { value_: 1000 },
+    max_wasm_functions: FlagValue::<i32> { value_: 1000000 },
+    wasm_caching_threshold: FlagValue::<i32> { value_: 1000 },
+    wasm_caching_hard_threshold: FlagValue::<i32> { value_: 1000000 },
+    wasm_caching_timeout_ms: FlagValue::<i32> { value_: 2000 },
+    trace_wasm_compilation_times: FlagValue::<bool> { value_: false },
+    wasm_tier_up_filter: FlagValue::<i32> { value_: -1 },
+    wasm_eager_tier_up_function: FlagValue::<i32> { value_: -1 },
+    stress_wasm_stack_switching: FlagValue::<bool> { value_: false },
+    wasm_stack_switching_stack_size: FlagValue::<i32> { value_: 984 },
+    wasm_stack_pool_capacity_mb: FlagValue::<i32> { value_: 500 },
+    liftoff: FlagValue::<bool> { value_: true },
+    liftoff_only: FlagValue::<bool> { value_: false },
+    trace_wasm_memory: FlagValue::<bool> { value_: false },
+    trace_wasm_globals: FlagValue::<bool> { value_: false },
+    wasm_tier_mask_for_testing: FlagValue::<i32> { value_: 0 },
+    wasm_debug_mask_for_testing: FlagValue::<i32> { value_: 0 },
+    wasm_pgo_to_file: FlagValue::<bool> { value_: false },
+    wasm_pgo_from_file: FlagValue::<bool> { value_: false },
+    dump_wasm_module_path: FlagValue::<*const i8> { value_: std::ptr::null::<i8>() },
+    wasm_fast_api: FlagValue::<bool> { value_: false },
+    wasm_assert_types: FlagValue::<bool> { value_: false },
+    wasm_deopt: FlagValue::<bool> { value_: true },
+    wasm_deopts_per_function_limit: FlagValue::<usize> { value_: 10 },
+    wasm_assume_ref_cast_succeeds: FlagValue::<bool> { value_: false },
+    wasm_ref_cast_nop: FlagValue::<bool> { value_: false },
+    wasm_skip_null_checks: FlagValue::<bool> { value_: false },
+    wasm_skip_bounds_checks: FlagValue::<bool> { value_: false },
+    wasm_js_interop: FlagValue::<bool> { value_: false },
+    wasm_custom_descriptors_permitted: FlagValue::<bool> { value_: true },
+    wasm_merged_descriptors: FlagValue::<bool> { value_: false },
+    wasm_bounds_checks: FlagValue::<bool> { value_: true },
+    wasm_stack_checks: FlagValue::<bool> { value_: true },
+    wasm_enforce_bounds_checks: FlagValue::<bool> { value_: false },
+    wasm_partial_oob_writes_are_noops: FlagValue::<bool> { value_: true },
+    wasm_math_intrinsics: FlagValue::<bool> { value_: true },
+    wasm_inlining: FlagValue::<bool> { value_: true },
+    wasm_inlining_budget: FlagValue::<usize> { value_: 5000 },
+    wasm_inlining_max_size: FlagValue::<usize> { value_: 500 },
+    wasm_inlining_factor: FlagValue::<usize> { value_: 3 },
+    wasm_inlining_min_budget: FlagValue::<usize> { value_: 50 },
+    wasm_inlining_ignore_call_counts: FlagValue::<bool> { value_: false },
+    trace_wasm_inlining: FlagValue::<bool> { value_: false },
+    trace_wasm_typer: FlagValue::<bool> { value_: false },
+    trace_wasm_simd_shuffle: FlagValue::<bool> { value_: false },
+    wasm_inlining_call_indirect: FlagValue::<bool> { value_: true },
+    wasm_bulkmem_inlining: FlagValue::<bool> { value_: true },
+    wasm_loop_unrolling: FlagValue::<bool> { value_: true },
+    wasm_random_rescheduling: FlagValue::<bool> { value_: false },
+    wasm_loop_peeling: FlagValue::<bool> { value_: true },
+    wasm_loop_peeling_max_size: FlagValue::<usize> { value_: 1000 },
+    trace_wasm_loop_peeling: FlagValue::<bool> { value_: false },
+    wasm_fuzzer_gen_test: FlagValue::<bool> { value_: false },
+    print_wasm_code: FlagValue::<bool> { value_: false },
+    print_wasm_code_function_index: FlagValue::<i32> { value_: -1 },
+    print_wasm_stub_code: FlagValue::<bool> { value_: false },
+    wasm_lazy_compilation: FlagValue::<bool> { value_: true },
+    wasm_code_gc: FlagValue::<bool> { value_: true },
+    trace_wasm_code_gc: FlagValue::<bool> { value_: false },
+    stress_wasm_code_gc: FlagValue::<bool> { value_: false },
+    wasm_max_initial_code_space_reservation: FlagValue::<i32> { value_: 0 },
+    stress_wasm_memory_moving: FlagValue::<bool> { value_: false },
+    flush_liftoff_code: FlagValue::<bool> { value_: true },
+    stress_branch_hinting: FlagValue::<bool> { value_: false },
+    wasm_max_module_size: FlagValue::<usize> { value_: 1073741824 },
+    wasm_disassembly_max_mb: FlagValue::<usize> { value_: 1000 },
+    wasm_capi_thread_pool_size: FlagValue::<i32> { value_: 0 },
+    trace_wasm: FlagValue::<bool> { value_: false },
+    trace_wasm_revectorize: FlagValue::<bool> { value_: false },
+    wasm_memory64_trap_handling: FlagValue::<bool> { value_: true },
+    wasm_jitless_if_available_for_testing: FlagValue::<bool> { value_: false },
+    wasm_allow_mixed_eh_for_testing: FlagValue::<bool> { value_: false },
+    wasm_code_coverage: FlagValue::<bool> { value_: false },
+    trace_wasm_compilation_hints: FlagValue::<bool> { value_: false },
+    wasm_generate_compilation_hints: FlagValue::<bool> { value_: false },
+    trace_wasm_generate_compilation_hints: FlagValue::<bool> { value_: false },
+    stress_sampling_allocation_profiler: FlagValue::<i32> { value_: 0 },
+    lazy_new_space_shrinking: FlagValue::<bool> { value_: false },
+    min_semi_space_size: FlagValue::<usize> { value_: 0 },
+    max_semi_space_size: FlagValue::<usize> { value_: 0 },
+    semi_space_growth_factor: FlagValue::<i32> { value_: 2 },
+    max_old_space_size: FlagValue::<usize> { value_: 0 },
+    max_heap_size: FlagValue::<usize> { value_: 0 },
+    initial_heap_size: FlagValue::<usize> { value_: 0 },
+    initial_old_space_size: FlagValue::<usize> { value_: 0 },
+    preconfigured_old_space_size: FlagValue::<usize> { value_: 32 },
+    gc_global: FlagValue::<bool> { value_: false },
+    random_gc_interval: FlagValue::<i32> { value_: 0 },
+    gc_interval: FlagValue::<i32> { value_: -1 },
+    cppgc_random_gc_interval: FlagValue::<i32> { value_: 0 },
+    dispatch_table_gc_interval: FlagValue::<i32> { value_: -1 },
+    retain_maps_for_n_gc: FlagValue::<i32> { value_: 2 },
+    trace_gc: FlagValue::<bool> { value_: false },
+    trace_gc_nvp: FlagValue::<bool> { value_: false },
+    trace_gc_ignore_scavenger: FlagValue::<bool> { value_: false },
+    trace_memory_reducer: FlagValue::<bool> { value_: false },
+    trace_gc_verbose: FlagValue::<bool> { value_: false },
+    trace_gc_freelists: FlagValue::<bool> { value_: false },
+    trace_gc_freelists_verbose: FlagValue::<bool> { value_: false },
+    trace_gc_heap_layout: FlagValue::<bool> { value_: false },
+    trace_gc_heap_layout_ignore_minor_gc: FlagValue::<bool> { value_: true },
+    trace_evacuation_candidates: FlagValue::<bool> { value_: false },
+    trace_pending_allocations: FlagValue::<bool> { value_: false },
+    trace_allocation_stack_interval: FlagValue::<i32> { value_: -1 },
+    trace_duplicate_threshold_kb: FlagValue::<i32> { value_: 0 },
+    trace_fragmentation: FlagValue::<bool> { value_: false },
+    trace_fragmentation_verbose: FlagValue::<bool> { value_: false },
+    minor_ms_trace_fragmentation: FlagValue::<bool> { value_: false },
+    trace_evacuation: FlagValue::<bool> { value_: false },
+    trace_mutator_utilization: FlagValue::<bool> { value_: false },
+    incremental_marking: FlagValue::<bool> { value_: true },
+    incremental_marking_task: FlagValue::<bool> { value_: true },
+    incremental_marking_soft_trigger: FlagValue::<i32> { value_: 0 },
+    incremental_marking_hard_trigger: FlagValue::<i32> { value_: 0 },
+    incremental_marking_unified_schedule: FlagValue::<bool> { value_: false },
+    trace_unmapper: FlagValue::<bool> { value_: false },
+    parallel_scavenge: FlagValue::<bool> { value_: true },
+    minor_gc_task: FlagValue::<bool> { value_: true },
+    minor_gc_task_trigger: FlagValue::<u32> { value_: 80 },
+    minor_gc_task_with_lower_priority: FlagValue::<bool> { value_: true },
+    trace_parallel_scavenge: FlagValue::<bool> { value_: false },
+    cppgc_young_generation: FlagValue::<bool> { value_: false },
+    optimize_gc_for_battery: FlagValue::<bool> { value_: false },
+    concurrent_marking: FlagValue::<bool> { value_: true },
+    concurrent_marking_max_worker_num: FlagValue::<u32> { value_: 7 },
+    concurrent_array_buffer_sweeping: FlagValue::<bool> { value_: true },
+    stress_concurrent_allocation: FlagValue::<bool> { value_: false },
+    parallel_marking: FlagValue::<bool> { value_: true },
+    ephemeron_fixpoint_iterations: FlagValue::<i32> { value_: 10 },
+    trace_concurrent_marking: FlagValue::<bool> { value_: false },
+    concurrent_sweeping: FlagValue::<bool> { value_: true },
+    parallel_compaction: FlagValue::<bool> { value_: true },
+    parallel_pointer_update: FlagValue::<bool> { value_: true },
+    parallel_gc_clearing: FlagValue::<bool> { value_: true },
+    detect_ineffective_gcs_near_heap_limit: FlagValue::<bool> { value_: true },
+    enforce_global_heap_limit: FlagValue::<bool> { value_: false },
+    maximum_global_heap_limit_factor: FlagValue::<i32> { value_: 8 },
+    ineffective_gc_size_threshold: FlagValue::<f64> { value_: 0.95 },
+    ineffective_gc_mutator_utilization_threshold: FlagValue::<f64> { value_: 0.4 },
+    trace_incremental_marking: FlagValue::<bool> { value_: false },
+    print_gc_clearing_dependency_graph: FlagValue::<bool> { value_: false },
+    trace_stress_marking: FlagValue::<bool> { value_: false },
+    trace_stress_scavenge: FlagValue::<bool> { value_: false },
+    track_gc_object_stats: FlagValue::<bool> { value_: false },
+    trace_gc_object_stats: FlagValue::<bool> { value_: false },
+    trace_zone_stats: FlagValue::<bool> { value_: false },
+    zone_stats_tolerance: FlagValue::<usize> { value_: 1048576 },
+    trace_zone_type_stats: FlagValue::<bool> { value_: false },
+    gc_stats: FlagValue::<i32> { value_: 0 },
+    trace_gc_object_stats_all_objects: FlagValue::<bool> { value_: false },
+    track_detached_contexts: FlagValue::<bool> { value_: true },
+    trace_detached_contexts: FlagValue::<bool> { value_: false },
+    safepoint_bump_qos_class: FlagValue::<bool> { value_: true },
+    freeze_forces_marking_finalization: FlagValue::<bool> { value_: false },
+    move_object_start: FlagValue::<bool> { value_: true },
+    memory_reducer: FlagValue::<bool> { value_: true },
+    memory_reducer_for_small_heaps: FlagValue::<bool> { value_: true },
+    memory_reducer_gc_count: FlagValue::<u32> { value_: 2 },
+    memory_reducer_delay_ms: FlagValue::<u32> { value_: 8000 },
+    gc_memory_reducer_start_delay_ms: FlagValue::<u32> { value_: 30000 },
+    memory_reducer_limit_based: FlagValue::<bool> { value_: false },
+    external_memory_max_growing_factor: FlagValue::<f64> { value_: 1.1 },
+    external_memory_max_reasonable_size: FlagValue::<i32> { value_: 32 },
+    sqrt_allocation_limits: FlagValue::<bool> { value_: true },
+    sqrt_allocation_limits_factor: FlagValue::<i32> { value_: 80 },
+    sqrt_allocation_limits_slow_factor: FlagValue::<i32> { value_: 80 },
+    sqrt_allocation_limits_minimal_factor: FlagValue::<i32> { value_: 20 },
+    sqrt_allocation_limits_min_growing_factor: FlagValue::<f64> { value_: 1.1 },
+    sqrt_allocation_limits_max_growing_factor: FlagValue::<f64> { value_: 4.0 },
+    gc_speed_uses_counters: FlagValue::<bool> { value_: false },
+    heap_growing_percent: FlagValue::<i32> { value_: 0 },
+    v8_os_page_size: FlagValue::<i32> { value_: 0 },
+    allocation_buffer_parking: FlagValue::<bool> { value_: true },
+    compact: FlagValue::<bool> { value_: true },
+    compact_code_space: FlagValue::<bool> { value_: true },
+    compact_on_every_full_gc: FlagValue::<bool> { value_: false },
+    compaction_on_regular_gcs: FlagValue::<bool> { value_: true },
+    compact_with_stack: FlagValue::<bool> { value_: true },
+    compaction_max_evacuated_bytes_mb: FlagValue::<i32> { value_: 4 },
+    compaction_max_evacuated_bytes_mb_for_reduce_memory: FlagValue::<i32> { value_: 12 },
+    compaction_max_evacuated_bytes_mb_for_optimize_memory: FlagValue::<i32> { value_: 6 },
+    compaction_target_fragmentation_percent_for_reduce_memory: FlagValue::<i32> { value_: 20 },
+    compaction_target_fragmentation_percent_for_optimize_memory: FlagValue::<i32> { value_: 20 },
+    shortcut_strings_with_stack: FlagValue::<bool> { value_: true },
+    stress_compaction: FlagValue::<bool> { value_: false },
+    resize_large_object: FlagValue::<bool> { value_: true },
+    stress_compaction_random: FlagValue::<bool> { value_: false },
+    stress_descriptor_array_trimming: FlagValue::<bool> { value_: false },
+    flush_baseline_code: FlagValue::<bool> { value_: false },
+    flush_bytecode: FlagValue::<bool> { value_: true },
+    bytecode_old_time: FlagValue::<i32> { value_: 180 },
+    stress_flush_code: FlagValue::<bool> { value_: false },
+    trace_flush_code: FlagValue::<bool> { value_: false },
+    use_marking_progress_bar: FlagValue::<bool> { value_: true },
+    fixed_margin_for_input_handling: FlagValue::<i32> { value_: 32 },
+    optimize_for_input_handling: FlagValue::<bool> { value_: true },
+    stress_per_context_marking_worklist: FlagValue::<bool> { value_: false },
+    stress_incremental_marking: FlagValue::<bool> { value_: false },
+    memory_pool: FlagValue::<bool> { value_: true },
+    memory_pool_share_memory_on_teardown: FlagValue::<bool> { value_: true },
+    memory_pool_release_on_malloc_failures: FlagValue::<bool> { value_: false },
+    memory_pool_timeout: FlagValue::<usize> { value_: 8 },
+    large_page_pool: FlagValue::<bool> { value_: true },
+    max_large_page_pool_size: FlagValue::<usize> { value_: 32 },
+    managed_zone_memory: FlagValue::<bool> { value_: false },
+    managed_zone_memory_for_isolate_independent_memory: FlagValue::<bool> { value_: false },
+    fuzzer_gc_analysis: FlagValue::<bool> { value_: false },
+    stress_marking: FlagValue::<u32> { value_: 0 },
+    stress_scavenge: FlagValue::<u32> { value_: 0 },
+    reclaim_unmodified_wrappers: FlagValue::<bool> { value_: true },
+    parallel_reclaim_unmodified_wrappers: FlagValue::<bool> { value_: true },
+    concurrent_marking_high_priority_threads: FlagValue::<bool> { value_: false },
+    disable_abortjs: FlagValue::<bool> { value_: false },
+    randomize_all_allocations: FlagValue::<bool> { value_: false },
+    manual_evacuation_candidates_selection: FlagValue::<bool> { value_: false },
+    clear_free_memory: FlagValue::<bool> { value_: false },
+    idle_gc_on_context_disposal: FlagValue::<bool> { value_: true },
+    trace_context_disposal: FlagValue::<bool> { value_: false },
+    cppheap_incremental_marking: FlagValue::<bool> { value_: false },
+    cppheap_concurrent_marking: FlagValue::<bool> { value_: false },
+    memory_balancer: FlagValue::<bool> { value_: false },
+    memory_balancer_c_value: FlagValue::<f64> { value_: 3e-10 },
+    trace_memory_balancer: FlagValue::<bool> { value_: false },
+    enable_sse3: FlagValue::<bool> { value_: true },
+    enable_ssse3: FlagValue::<bool> { value_: true },
+    enable_sse4_1: FlagValue::<bool> { value_: true },
+    enable_sse4_2: FlagValue::<bool> { value_: true },
+    enable_sahf: FlagValue::<bool> { value_: true },
+    enable_avx: FlagValue::<bool> { value_: true },
+    enable_avx2: FlagValue::<bool> { value_: true },
+    enable_avx_vnni: FlagValue::<bool> { value_: true },
+    enable_avx_vnni_int8: FlagValue::<bool> { value_: true },
+    enable_fma3: FlagValue::<bool> { value_: true },
+    enable_f16c: FlagValue::<bool> { value_: true },
+    enable_bmi1: FlagValue::<bool> { value_: true },
+    enable_bmi2: FlagValue::<bool> { value_: true },
+    enable_lzcnt: FlagValue::<bool> { value_: true },
+    enable_popcnt: FlagValue::<bool> { value_: true },
+    arm_arch: FlagValue::<*const i8> { value_: c"armv8".as_ptr() },
+    force_long_branches: FlagValue::<bool> { value_: false },
+    mcpu: FlagValue::<*const i8> { value_: c"auto".as_ptr() },
+    partial_constant_pool: FlagValue::<bool> { value_: true },
+    sim_arm64_optional_features: FlagValue::<*const i8> { value_: c"none".as_ptr() },
+    sim_arm64_tbi: FlagValue::<bool> { value_: true },
+    intel_jcc_erratum_mitigation: FlagValue::<bool> { value_: true },
+    enable_source_at_csa_bind: FlagValue::<bool> { value_: false },
+    enable_armv7: FlagValue::<__Cr_optional_15d95<bool>> {
+        value_: __Cr_optional_15d95::<bool> {
+            base: __Cr___optional_move_assign_base_0df29::<bool> {
+                base: __Cr___optional_copy_assign_base_754c9::<bool> {
                     base: __optional_move_base_bool_1 {
-                        base: __optional_copy_base_bool_1 {
+                        base: __Cr___optional_copy_base_def05::<bool> {
                             base: __optional_storage_base_bool {
-                                base: __optional_destruct_base_bool_1 { __val_: false, __engaged_: false },
+                                base: __Cr___optional_destruct_base_48189::<bool> { __val_: false, __engaged_: false },
+                                _of: std::marker::PhantomData,
                             },
                         },
+                        _of: std::marker::PhantomData,
                     },
                 },
             },
         },
     },
-    enable_vfp3: FlagValue_optional_bool {
-        value_: optional_bool {
-            base: __optional_move_assign_base_bool_1 {
-                base: __optional_copy_assign_base_bool_1 {
+    enable_vfp3: FlagValue::<__Cr_optional_15d95<bool>> {
+        value_: __Cr_optional_15d95::<bool> {
+            base: __Cr___optional_move_assign_base_0df29::<bool> {
+                base: __Cr___optional_copy_assign_base_754c9::<bool> {
                     base: __optional_move_base_bool_1 {
-                        base: __optional_copy_base_bool_1 {
+                        base: __Cr___optional_copy_base_def05::<bool> {
                             base: __optional_storage_base_bool {
-                                base: __optional_destruct_base_bool_1 { __val_: false, __engaged_: false },
+                                base: __Cr___optional_destruct_base_48189::<bool> { __val_: false, __engaged_: false },
+                                _of: std::marker::PhantomData,
                             },
                         },
+                        _of: std::marker::PhantomData,
                     },
                 },
             },
         },
     },
-    enable_32dregs: FlagValue_optional_bool {
-        value_: optional_bool {
-            base: __optional_move_assign_base_bool_1 {
-                base: __optional_copy_assign_base_bool_1 {
+    enable_32dregs: FlagValue::<__Cr_optional_15d95<bool>> {
+        value_: __Cr_optional_15d95::<bool> {
+            base: __Cr___optional_move_assign_base_0df29::<bool> {
+                base: __Cr___optional_copy_assign_base_754c9::<bool> {
                     base: __optional_move_base_bool_1 {
-                        base: __optional_copy_base_bool_1 {
+                        base: __Cr___optional_copy_base_def05::<bool> {
                             base: __optional_storage_base_bool {
-                                base: __optional_destruct_base_bool_1 { __val_: false, __engaged_: false },
+                                base: __Cr___optional_destruct_base_48189::<bool> { __val_: false, __engaged_: false },
+                                _of: std::marker::PhantomData,
                             },
                         },
+                        _of: std::marker::PhantomData,
                     },
                 },
             },
         },
     },
-    enable_neon: FlagValue_optional_bool {
-        value_: optional_bool {
-            base: __optional_move_assign_base_bool_1 {
-                base: __optional_copy_assign_base_bool_1 {
+    enable_neon: FlagValue::<__Cr_optional_15d95<bool>> {
+        value_: __Cr_optional_15d95::<bool> {
+            base: __Cr___optional_move_assign_base_0df29::<bool> {
+                base: __Cr___optional_copy_assign_base_754c9::<bool> {
                     base: __optional_move_base_bool_1 {
-                        base: __optional_copy_base_bool_1 {
+                        base: __Cr___optional_copy_base_def05::<bool> {
                             base: __optional_storage_base_bool {
-                                base: __optional_destruct_base_bool_1 { __val_: false, __engaged_: false },
+                                base: __Cr___optional_destruct_base_48189::<bool> { __val_: false, __engaged_: false },
+                                _of: std::marker::PhantomData,
                             },
                         },
+                        _of: std::marker::PhantomData,
                     },
                 },
             },
         },
     },
-    enable_sudiv: FlagValue_optional_bool {
-        value_: optional_bool {
-            base: __optional_move_assign_base_bool_1 {
-                base: __optional_copy_assign_base_bool_1 {
+    enable_sudiv: FlagValue::<__Cr_optional_15d95<bool>> {
+        value_: __Cr_optional_15d95::<bool> {
+            base: __Cr___optional_move_assign_base_0df29::<bool> {
+                base: __Cr___optional_copy_assign_base_754c9::<bool> {
                     base: __optional_move_base_bool_1 {
-                        base: __optional_copy_base_bool_1 {
+                        base: __Cr___optional_copy_base_def05::<bool> {
                             base: __optional_storage_base_bool {
-                                base: __optional_destruct_base_bool_1 { __val_: false, __engaged_: false },
+                                base: __Cr___optional_destruct_base_48189::<bool> { __val_: false, __engaged_: false },
+                                _of: std::marker::PhantomData,
                             },
                         },
+                        _of: std::marker::PhantomData,
                     },
                 },
             },
         },
     },
-    enable_armv8: FlagValue_optional_bool {
-        value_: optional_bool {
-            base: __optional_move_assign_base_bool_1 {
-                base: __optional_copy_assign_base_bool_1 {
+    enable_armv8: FlagValue::<__Cr_optional_15d95<bool>> {
+        value_: __Cr_optional_15d95::<bool> {
+            base: __Cr___optional_move_assign_base_0df29::<bool> {
+                base: __Cr___optional_copy_assign_base_754c9::<bool> {
                     base: __optional_move_base_bool_1 {
-                        base: __optional_copy_base_bool_1 {
+                        base: __Cr___optional_copy_base_def05::<bool> {
                             base: __optional_storage_base_bool {
-                                base: __optional_destruct_base_bool_1 { __val_: false, __engaged_: false },
+                                base: __Cr___optional_destruct_base_48189::<bool> { __val_: false, __engaged_: false },
+                                _of: std::marker::PhantomData,
                             },
                         },
+                        _of: std::marker::PhantomData,
                     },
                 },
             },
         },
     },
-    enable_regexp_unaligned_accesses: FlagValue_bool { value_: true },
-    script_streaming: FlagValue_bool { value_: true },
-    stress_background_compile: FlagValue_bool { value_: false },
-    concurrent_cache_deserialization: FlagValue_bool { value_: true },
-    merge_background_deserialized_script_with_compilation_cache: FlagValue_bool { value_: true },
-    verify_code_merge: FlagValue_bool { value_: false },
-    expose_gc: FlagValue_bool { value_: false },
-    expose_gc_as: FlagValue_const_i8_ptr { value_: std::ptr::null::<i8>() },
-    expose_externalize_string: FlagValue_bool { value_: false },
-    expose_statistics: FlagValue_bool { value_: false },
-    expose_trigger_failure: FlagValue_bool { value_: false },
-    stack_trace_limit: FlagValue_i32 { value_: 10 },
-    builtins_in_stack_traces: FlagValue_bool { value_: false },
-    experimental_stack_trace_frames: FlagValue_bool { value_: false },
-    disallow_code_generation_from_strings: FlagValue_bool { value_: false },
-    expose_async_hooks: FlagValue_bool { value_: false },
-    expose_cputracemark_as: FlagValue_const_i8_ptr { value_: std::ptr::null::<i8>() },
-    experimental_report_exceptions_from_callbacks: FlagValue_bool { value_: true },
-    allow_unsafe_function_constructor: FlagValue_bool { value_: false },
-    force_slow_path: FlagValue_bool { value_: false },
-    test_small_max_function_context_stub_size: FlagValue_bool { value_: false },
-    fast_api_indexof: FlagValue_bool { value_: true },
-    fast_api_iterable_to_list: FlagValue_bool { value_: true },
-    inline_new: FlagValue_bool { value_: true },
-    switch_table_spread_threshold: FlagValue_i32 { value_: 3 },
-    switch_table_min_cases: FlagValue_u32 { value_: 6 },
-    stress_lazy_compilation: FlagValue_u32 { value_: 0 },
-    trace: FlagValue_bool { value_: false },
-    lazy: FlagValue_bool { value_: true },
-    lazy_eval: FlagValue_bool { value_: true },
-    lazy_streaming: FlagValue_bool { value_: true },
-    max_lazy: FlagValue_bool { value_: false },
-    compile_hints_magic: FlagValue_bool { value_: false },
-    trace_opt: FlagValue_bool { value_: false },
-    trace_opt_status: FlagValue_bool { value_: false },
-    trace_opt_verbose: FlagValue_bool { value_: false },
-    trace_opt_stats: FlagValue_bool { value_: false },
-    trace_deopt: FlagValue_bool { value_: false },
-    log_deopt: FlagValue_bool { value_: false },
-    trace_deopt_verbose: FlagValue_bool { value_: false },
-    trace_file_names: FlagValue_bool { value_: false },
-    always_osr: FlagValue_bool { value_: false },
-    trace_serializer: FlagValue_bool { value_: false },
-    compilation_cache: FlagValue_bool { value_: true },
-    cache_prototype_transitions: FlagValue_bool { value_: true },
-    lazy_compile_dispatcher: FlagValue_bool { value_: false },
-    lazy_compile_dispatcher_max_threads: FlagValue_u32 { value_: 0 },
-    trace_compiler_dispatcher: FlagValue_bool { value_: false },
-    parallel_compile_tasks_for_eager_toplevel: FlagValue_bool { value_: false },
-    parallel_compile_tasks_for_lazy: FlagValue_bool { value_: false },
-    cpu_profiler_sampling_interval: FlagValue_u32 { value_: 1000 },
-    simulator_debugger: FlagValue_bool { value_: false },
-    trace_side_effect_free_debug_evaluate: FlagValue_bool { value_: false },
-    hard_abort: FlagValue_bool { value_: true },
-    log_colour: FlagValue_bool { value_: true },
-    expose_inspector_scripts: FlagValue_bool { value_: false },
-    stack_size: FlagValue_i32 { value_: 984 },
-    max_stack_trace_source_length: FlagValue_i32 { value_: 300 },
-    clear_exceptions_on_js_entry: FlagValue_bool { value_: false },
-    use_original_message_for_stack_trace: FlagValue_bool { value_: true },
-    histogram_interval: FlagValue_i32 { value_: 600000 },
-    heap_profiler_trace_objects: FlagValue_bool { value_: false },
-    heap_profiler_use_embedder_graph: FlagValue_bool { value_: true },
-    heap_snapshot_on_oom: FlagValue_bool { value_: false },
-    heap_snapshot_path: FlagValue_const_i8_ptr { value_: std::ptr::null::<i8>() },
-    heap_snapshot_on_gc: FlagValue_i32 { value_: -1 },
-    heap_snapshot_string_limit: FlagValue_u32 { value_: 1024 },
-    profile_heap_snapshot: FlagValue_bool { value_: false },
-    sampling_heap_profiler_suppress_randomness: FlagValue_bool { value_: false },
-    log_ic: FlagValue_bool { value_: false },
-    max_valid_polymorphic_map_count: FlagValue_i32 { value_: 4 },
-    clone_object_sidestep_transitions: FlagValue_bool { value_: true },
-    fast_properties_soft_limit: FlagValue_i32 { value_: 12 },
-    native_code_counters: FlagValue_bool { value_: false },
-    super_ic: FlagValue_bool { value_: true },
-    mega_dom_ic: FlagValue_bool { value_: false },
-    homomorphic_ic_count: FlagValue_u32 { value_: 8 },
-    trace_prototype_users: FlagValue_bool { value_: false },
-    trace_for_in_enumerate: FlagValue_bool { value_: false },
-    log_maps: FlagValue_bool { value_: false },
-    log_maps_details: FlagValue_bool { value_: true },
-    allow_natives_syntax: FlagValue_bool { value_: false },
-    allow_natives_for_differential_fuzzing: FlagValue_bool { value_: false },
-    parse_only: FlagValue_bool { value_: false },
-    async_stack_traces: FlagValue_bool { value_: true },
-    stack_trace_on_illegal: FlagValue_bool { value_: false },
-    abort_on_uncaught_exception: FlagValue_bool { value_: false },
-    correctness_fuzzer_suppressions: FlagValue_bool { value_: false },
-    correctness_fuzzer_cross_arch_suppressions: FlagValue_bool { value_: false },
-    rehash_snapshot: FlagValue_bool { value_: false },
-    hash_seed: FlagValue_usize { value_: 0 },
-    random_seed: FlagValue_i32 { value_: 0 },
-    fuzzer_random_seed: FlagValue_i32 { value_: 0 },
-    hashes_collide: FlagValue_bool { value_: false },
-    trace_rail: FlagValue_bool { value_: false },
-    print_all_exceptions: FlagValue_bool { value_: false },
-    adjust_os_scheduling_parameters: FlagValue_bool { value_: true },
-    experimental_flush_embedded_blob_icache: FlagValue_bool { value_: true },
-    short_builtin_calls: FlagValue_bool { value_: true },
-    trace_code_range_allocation: FlagValue_bool { value_: false },
-    better_code_range_allocation: FlagValue_bool { value_: true },
-    abort_on_far_code_range: FlagValue_bool { value_: false },
-    runtime_call_stats: FlagValue_bool { value_: false },
-    rcs: FlagValue_bool { value_: false },
-    rcs_cpu_time: FlagValue_bool { value_: false },
-    verify_snapshot_checksum: FlagValue_bool { value_: false },
-    profile_deserialization: FlagValue_bool { value_: false },
-    trace_deserialization: FlagValue_bool { value_: false },
-    serialization_statistics: FlagValue_bool { value_: false },
-    regexp_optimization: FlagValue_bool { value_: true },
-    regexp_atomic_loop: FlagValue_bool { value_: true },
-    regexp_unroll: FlagValue_bool { value_: true },
-    regexp_masked_dispatch: FlagValue_bool { value_: true },
-    regexp_quick_check: FlagValue_bool { value_: true },
-    regexp_interpret_all: FlagValue_bool { value_: false },
-    regexp_tier_up: FlagValue_bool { value_: true },
-    regexp_tier_up_ticks: FlagValue_i32 { value_: 0 },
-    regexp_jit_all: FlagValue_bool { value_: false },
-    regexp_peephole_optimization: FlagValue_bool { value_: true },
-    regexp_results_cache: FlagValue_bool { value_: true },
-    regexp_assemble_from_bytecode: FlagValue_bool { value_: false },
-    regexp_simd_in_rc: FlagValue_bool { value_: true },
-    enable_experimental_regexp_engine: FlagValue_bool { value_: false },
-    default_to_experimental_regexp_engine: FlagValue_bool { value_: false },
-    experimental_regexp_engine_capture_group_opt: FlagValue_bool { value_: false },
-    experimental_regexp_engine_capture_group_opt_max_memory_usage: FlagValue_usize { value_: 1024 },
-    trace_experimental_regexp_engine: FlagValue_bool { value_: false },
-    enable_experimental_regexp_engine_on_excessive_backtracks: FlagValue_bool { value_: false },
-    regexp_backtracks_before_fallback: FlagValue_u32 { value_: 50000 },
-    regexp_simd: FlagValue_bool { value_: true },
-    trace_read_only_promotion: FlagValue_bool { value_: false },
-    trace_read_only_promotion_verbose: FlagValue_bool { value_: false },
-    testing_bool_flag: FlagValue_bool { value_: true },
-    testing_maybe_bool_flag: FlagValue_optional_bool {
-        value_: optional_bool {
-            base: __optional_move_assign_base_bool_1 {
-                base: __optional_copy_assign_base_bool_1 {
+    enable_regexp_unaligned_accesses: FlagValue::<bool> { value_: true },
+    script_streaming: FlagValue::<bool> { value_: true },
+    stress_background_compile: FlagValue::<bool> { value_: false },
+    concurrent_cache_deserialization: FlagValue::<bool> { value_: true },
+    merge_background_deserialized_script_with_compilation_cache: FlagValue::<bool> { value_: true },
+    verify_code_merge: FlagValue::<bool> { value_: false },
+    expose_gc: FlagValue::<bool> { value_: false },
+    expose_gc_as: FlagValue::<*const i8> { value_: std::ptr::null::<i8>() },
+    expose_externalize_string: FlagValue::<bool> { value_: false },
+    expose_statistics: FlagValue::<bool> { value_: false },
+    expose_trigger_failure: FlagValue::<bool> { value_: false },
+    stack_trace_limit: FlagValue::<i32> { value_: 10 },
+    builtins_in_stack_traces: FlagValue::<bool> { value_: false },
+    experimental_stack_trace_frames: FlagValue::<bool> { value_: false },
+    disallow_code_generation_from_strings: FlagValue::<bool> { value_: false },
+    expose_async_hooks: FlagValue::<bool> { value_: false },
+    expose_cputracemark_as: FlagValue::<*const i8> { value_: std::ptr::null::<i8>() },
+    experimental_report_exceptions_from_callbacks: FlagValue::<bool> { value_: true },
+    allow_unsafe_function_constructor: FlagValue::<bool> { value_: false },
+    force_slow_path: FlagValue::<bool> { value_: false },
+    test_small_max_function_context_stub_size: FlagValue::<bool> { value_: false },
+    fast_api_indexof: FlagValue::<bool> { value_: true },
+    fast_api_iterable_to_list: FlagValue::<bool> { value_: true },
+    inline_new: FlagValue::<bool> { value_: true },
+    switch_table_spread_threshold: FlagValue::<i32> { value_: 3 },
+    switch_table_min_cases: FlagValue::<u32> { value_: 6 },
+    stress_lazy_compilation: FlagValue::<u32> { value_: 0 },
+    trace: FlagValue::<bool> { value_: false },
+    lazy: FlagValue::<bool> { value_: true },
+    lazy_eval: FlagValue::<bool> { value_: true },
+    lazy_streaming: FlagValue::<bool> { value_: true },
+    max_lazy: FlagValue::<bool> { value_: false },
+    compile_hints_magic: FlagValue::<bool> { value_: false },
+    trace_opt: FlagValue::<bool> { value_: false },
+    trace_opt_status: FlagValue::<bool> { value_: false },
+    trace_opt_verbose: FlagValue::<bool> { value_: false },
+    trace_opt_stats: FlagValue::<bool> { value_: false },
+    trace_deopt: FlagValue::<bool> { value_: false },
+    log_deopt: FlagValue::<bool> { value_: false },
+    trace_deopt_verbose: FlagValue::<bool> { value_: false },
+    trace_file_names: FlagValue::<bool> { value_: false },
+    always_osr: FlagValue::<bool> { value_: false },
+    trace_serializer: FlagValue::<bool> { value_: false },
+    compilation_cache: FlagValue::<bool> { value_: true },
+    cache_prototype_transitions: FlagValue::<bool> { value_: true },
+    lazy_compile_dispatcher: FlagValue::<bool> { value_: false },
+    lazy_compile_dispatcher_max_threads: FlagValue::<u32> { value_: 0 },
+    trace_compiler_dispatcher: FlagValue::<bool> { value_: false },
+    parallel_compile_tasks_for_eager_toplevel: FlagValue::<bool> { value_: false },
+    parallel_compile_tasks_for_lazy: FlagValue::<bool> { value_: false },
+    cpu_profiler_sampling_interval: FlagValue::<u32> { value_: 1000 },
+    simulator_debugger: FlagValue::<bool> { value_: false },
+    trace_side_effect_free_debug_evaluate: FlagValue::<bool> { value_: false },
+    hard_abort: FlagValue::<bool> { value_: true },
+    log_colour: FlagValue::<bool> { value_: true },
+    expose_inspector_scripts: FlagValue::<bool> { value_: false },
+    stack_size: FlagValue::<i32> { value_: 984 },
+    max_stack_trace_source_length: FlagValue::<i32> { value_: 300 },
+    clear_exceptions_on_js_entry: FlagValue::<bool> { value_: false },
+    use_original_message_for_stack_trace: FlagValue::<bool> { value_: true },
+    histogram_interval: FlagValue::<i32> { value_: 600000 },
+    heap_profiler_trace_objects: FlagValue::<bool> { value_: false },
+    heap_profiler_use_embedder_graph: FlagValue::<bool> { value_: true },
+    heap_snapshot_on_oom: FlagValue::<bool> { value_: false },
+    heap_snapshot_path: FlagValue::<*const i8> { value_: std::ptr::null::<i8>() },
+    heap_snapshot_on_gc: FlagValue::<i32> { value_: -1 },
+    heap_snapshot_string_limit: FlagValue::<u32> { value_: 1024 },
+    profile_heap_snapshot: FlagValue::<bool> { value_: false },
+    sampling_heap_profiler_suppress_randomness: FlagValue::<bool> { value_: false },
+    log_ic: FlagValue::<bool> { value_: false },
+    max_valid_polymorphic_map_count: FlagValue::<i32> { value_: 4 },
+    clone_object_sidestep_transitions: FlagValue::<bool> { value_: true },
+    fast_properties_soft_limit: FlagValue::<i32> { value_: 12 },
+    native_code_counters: FlagValue::<bool> { value_: false },
+    super_ic: FlagValue::<bool> { value_: true },
+    mega_dom_ic: FlagValue::<bool> { value_: false },
+    homomorphic_ic_count: FlagValue::<u32> { value_: 8 },
+    trace_prototype_users: FlagValue::<bool> { value_: false },
+    trace_for_in_enumerate: FlagValue::<bool> { value_: false },
+    log_maps: FlagValue::<bool> { value_: false },
+    log_maps_details: FlagValue::<bool> { value_: true },
+    allow_natives_syntax: FlagValue::<bool> { value_: false },
+    allow_natives_for_differential_fuzzing: FlagValue::<bool> { value_: false },
+    parse_only: FlagValue::<bool> { value_: false },
+    async_stack_traces: FlagValue::<bool> { value_: true },
+    stack_trace_on_illegal: FlagValue::<bool> { value_: false },
+    abort_on_uncaught_exception: FlagValue::<bool> { value_: false },
+    correctness_fuzzer_suppressions: FlagValue::<bool> { value_: false },
+    correctness_fuzzer_cross_arch_suppressions: FlagValue::<bool> { value_: false },
+    rehash_snapshot: FlagValue::<bool> { value_: false },
+    hash_seed: FlagValue::<usize> { value_: 0 },
+    random_seed: FlagValue::<i32> { value_: 0 },
+    fuzzer_random_seed: FlagValue::<i32> { value_: 0 },
+    hashes_collide: FlagValue::<bool> { value_: false },
+    trace_rail: FlagValue::<bool> { value_: false },
+    print_all_exceptions: FlagValue::<bool> { value_: false },
+    adjust_os_scheduling_parameters: FlagValue::<bool> { value_: true },
+    experimental_flush_embedded_blob_icache: FlagValue::<bool> { value_: true },
+    short_builtin_calls: FlagValue::<bool> { value_: true },
+    trace_code_range_allocation: FlagValue::<bool> { value_: false },
+    better_code_range_allocation: FlagValue::<bool> { value_: true },
+    abort_on_far_code_range: FlagValue::<bool> { value_: false },
+    runtime_call_stats: FlagValue::<bool> { value_: false },
+    rcs: FlagValue::<bool> { value_: false },
+    rcs_cpu_time: FlagValue::<bool> { value_: false },
+    verify_snapshot_checksum: FlagValue::<bool> { value_: false },
+    profile_deserialization: FlagValue::<bool> { value_: false },
+    trace_deserialization: FlagValue::<bool> { value_: false },
+    serialization_statistics: FlagValue::<bool> { value_: false },
+    regexp_optimization: FlagValue::<bool> { value_: true },
+    regexp_atomic_loop: FlagValue::<bool> { value_: true },
+    regexp_unroll: FlagValue::<bool> { value_: true },
+    regexp_masked_dispatch: FlagValue::<bool> { value_: true },
+    regexp_quick_check: FlagValue::<bool> { value_: true },
+    regexp_interpret_all: FlagValue::<bool> { value_: false },
+    regexp_tier_up: FlagValue::<bool> { value_: true },
+    regexp_tier_up_ticks: FlagValue::<i32> { value_: 0 },
+    regexp_jit_all: FlagValue::<bool> { value_: false },
+    regexp_peephole_optimization: FlagValue::<bool> { value_: true },
+    regexp_results_cache: FlagValue::<bool> { value_: true },
+    regexp_assemble_from_bytecode: FlagValue::<bool> { value_: false },
+    regexp_simd_in_rc: FlagValue::<bool> { value_: true },
+    enable_experimental_regexp_engine: FlagValue::<bool> { value_: false },
+    default_to_experimental_regexp_engine: FlagValue::<bool> { value_: false },
+    experimental_regexp_engine_capture_group_opt: FlagValue::<bool> { value_: false },
+    experimental_regexp_engine_capture_group_opt_max_memory_usage: FlagValue::<usize> { value_: 1024 },
+    trace_experimental_regexp_engine: FlagValue::<bool> { value_: false },
+    enable_experimental_regexp_engine_on_excessive_backtracks: FlagValue::<bool> { value_: false },
+    regexp_backtracks_before_fallback: FlagValue::<u32> { value_: 50000 },
+    regexp_simd: FlagValue::<bool> { value_: true },
+    trace_read_only_promotion: FlagValue::<bool> { value_: false },
+    trace_read_only_promotion_verbose: FlagValue::<bool> { value_: false },
+    testing_bool_flag: FlagValue::<bool> { value_: true },
+    testing_maybe_bool_flag: FlagValue::<__Cr_optional_15d95<bool>> {
+        value_: __Cr_optional_15d95::<bool> {
+            base: __Cr___optional_move_assign_base_0df29::<bool> {
+                base: __Cr___optional_copy_assign_base_754c9::<bool> {
                     base: __optional_move_base_bool_1 {
-                        base: __optional_copy_base_bool_1 {
+                        base: __Cr___optional_copy_base_def05::<bool> {
                             base: __optional_storage_base_bool {
-                                base: __optional_destruct_base_bool_1 { __val_: false, __engaged_: false },
+                                base: __Cr___optional_destruct_base_48189::<bool> { __val_: false, __engaged_: false },
+                                _of: std::marker::PhantomData,
                             },
                         },
+                        _of: std::marker::PhantomData,
                     },
                 },
             },
         },
     },
-    testing_int_flag: FlagValue_i32 { value_: 13 },
-    testing_float_flag: FlagValue_f64 { value_: 2.5 },
-    testing_string_flag: FlagValue_const_i8_ptr { value_: c"Hello, world!".as_ptr() },
-    testing_prng_seed: FlagValue_i32 { value_: 42 },
-    testing_bool_flag_A: FlagValue_bool { value_: false },
-    testing_bool_flag_B: FlagValue_bool { value_: true },
-    testing_bool_flag_C: FlagValue_bool { value_: false },
-    strict_termination_checks: FlagValue_bool { value_: false },
-    fuzzing: FlagValue_bool { value_: false },
-    hole_fuzzing: FlagValue_bool { value_: false },
-    sandbox_testing: FlagValue_bool { value_: false },
-    validate_generated_code_include_code: FlagValue_bool { value_: false },
-    validate_generated_code_non_fatal: FlagValue_bool { value_: false },
-    sandbox_trap_fuzzing: FlagValue_bool { value_: false },
-    verify_bytecode_light: FlagValue_bool { value_: false },
-    verify_bytecode_full: FlagValue_bool { value_: false },
-    sandbox_prohibit_insecure_mode: FlagValue_bool { value_: false },
-    freeze_flags_after_init: FlagValue_bool { value_: true },
-    embedded_src: FlagValue_const_i8_ptr { value_: std::ptr::null::<i8>() },
-    embedded_variant: FlagValue_const_i8_ptr { value_: std::ptr::null::<i8>() },
-    startup_src: FlagValue_const_i8_ptr { value_: std::ptr::null::<i8>() },
-    startup_blob: FlagValue_const_i8_ptr { value_: std::ptr::null::<i8>() },
-    target_arch: FlagValue_const_i8_ptr { value_: std::ptr::null::<i8>() },
-    target_os: FlagValue_const_i8_ptr { value_: std::ptr::null::<i8>() },
-    target_is_simulator: FlagValue_bool { value_: false },
-    turbo_profiling_input: FlagValue_const_i8_ptr { value_: std::ptr::null::<i8>() },
-    turbo_log_builtins_count_input: FlagValue_const_i8_ptr { value_: std::ptr::null::<i8>() },
-    text_is_readable: FlagValue_bool { value_: true },
-    trace_minor_ms_parallel_marking: FlagValue_bool { value_: false },
-    minor_ms: FlagValue_bool { value_: false },
-    concurrent_minor_ms_marking: FlagValue_bool { value_: true },
-    minor_ms_min_new_space_capacity_for_concurrent_marking_mb: FlagValue_u32 { value_: 8 },
-    minor_ms_concurrent_marking_trigger: FlagValue_u32 { value_: 90 },
-    minor_ms_min_lab_size_kb: FlagValue_usize { value_: 0 },
-    handle_weak_ref_weakly_in_minor_gc: FlagValue_bool { value_: true },
-    help: FlagValue_bool { value_: false },
-    print_flag_values: FlagValue_bool { value_: false },
-    print_feature_flags_json: FlagValue_bool { value_: false },
-    slow_histograms: FlagValue_bool { value_: false },
-    use_external_strings: FlagValue_bool { value_: false },
-    map_counters: FlagValue_const_i8_ptr { value_: rt::EMPTY.as_ptr() },
-    mock_arraybuffer_allocator: FlagValue_bool { value_: false },
-    mock_arraybuffer_allocator_limit: FlagValue_usize { value_: 0 },
-    multi_mapped_mock_allocator: FlagValue_bool { value_: false },
-    logfile: FlagValue_const_i8_ptr { value_: c"v8.log".as_ptr() },
-    logfile_per_isolate: FlagValue_bool { value_: true },
-    log: FlagValue_bool { value_: false },
-    log_all: FlagValue_bool { value_: false },
-    log_internal_timer_events: FlagValue_bool { value_: false },
-    log_timer_events: FlagValue_bool { value_: false },
-    log_source_code: FlagValue_bool { value_: false },
-    log_source_position: FlagValue_bool { value_: false },
-    log_code: FlagValue_bool { value_: false },
-    log_feedback_vector: FlagValue_bool { value_: false },
-    log_code_disassemble: FlagValue_bool { value_: false },
-    log_function_events: FlagValue_bool { value_: false },
-    detailed_line_info: FlagValue_bool { value_: false },
-    prof_include_idle: FlagValue_bool { value_: false },
-    prof_sampling_interval: FlagValue_i32 { value_: 1000 },
-    prof_cpp: FlagValue_bool { value_: false },
-    prof_browser_mode: FlagValue_bool { value_: true },
-    prof: FlagValue_bool { value_: false },
-    ll_prof: FlagValue_bool { value_: false },
-    perf_basic_prof: FlagValue_bool { value_: false },
-    perf_basic_prof_path: FlagValue_const_i8_ptr { value_: c"/tmp".as_ptr() },
-    perf_basic_prof_only_functions: FlagValue_bool { value_: false },
-    perf_prof: FlagValue_bool { value_: false },
-    perf_prof_path: FlagValue_const_i8_ptr { value_: c".".as_ptr() },
-    perf_prof_annotate_wasm: FlagValue_bool { value_: false },
-    perf_prof_delete_file: FlagValue_bool { value_: false },
-    perf_prof_unwinding_info: FlagValue_bool { value_: false },
-    gc_fake_mmap: FlagValue_const_i8_ptr { value_: c"/tmp/__v8_gc__".as_ptr() },
-    redirect_code_traces: FlagValue_bool { value_: false },
-    redirect_code_traces_to: FlagValue_const_i8_ptr { value_: std::ptr::null::<i8>() },
-    print_opt_source: FlagValue_bool { value_: false },
-    vtune_prof_annotate_wasm: FlagValue_bool { value_: false },
-    win64_unwinding_info: FlagValue_bool { value_: true },
-    interpreted_frames_native_stack: FlagValue_bool { value_: false },
-    print_builtin_size: FlagValue_bool { value_: false },
-    predictable: FlagValue_bool { value_: false },
-    predictable_gc_schedule: FlagValue_bool { value_: false },
-    single_threaded: FlagValue_bool { value_: false },
-    single_threaded_gc: FlagValue_bool { value_: false },
-    single_threaded_gc_in_background: FlagValue_bool { value_: true },
-    parallel_pause_for_gc_in_background: FlagValue_bool { value_: true },
-    incremental_marking_for_gc_in_background: FlagValue_bool { value_: true },
-    shared_heap: FlagValue_bool { value_: false },
-    empty_shared_heap: FlagValue_bool { value_: false },
-    proto_assign_seq_opt: FlagValue_bool { value_: true },
-    proto_assign_seq_opt_count: FlagValue_u32 { value_: 2 },
-    proto_assign_seq_lazy_func_opt: FlagValue_bool { value_: false },
-    private_field_bytecodes: FlagValue_bool { value_: false },
-    track_array_buffer_views: FlagValue_bool { value_: true },
-    superspreading: FlagValue_bool { value_: false },
-    fast_proxy_ic: FlagValue_bool { value_: true },
-    is_standalone_d8_shell: FlagValue_bool { value_: false },
-    run_as_security_poc: FlagValue_bool { value_: false },
-    run_as_sandbox_security_poc: FlagValue_bool { value_: false },
+    testing_int_flag: FlagValue::<i32> { value_: 13 },
+    testing_float_flag: FlagValue::<f64> { value_: 2.5 },
+    testing_string_flag: FlagValue::<*const i8> { value_: c"Hello, world!".as_ptr() },
+    testing_prng_seed: FlagValue::<i32> { value_: 42 },
+    testing_bool_flag_A: FlagValue::<bool> { value_: false },
+    testing_bool_flag_B: FlagValue::<bool> { value_: true },
+    testing_bool_flag_C: FlagValue::<bool> { value_: false },
+    strict_termination_checks: FlagValue::<bool> { value_: false },
+    fuzzing: FlagValue::<bool> { value_: false },
+    hole_fuzzing: FlagValue::<bool> { value_: false },
+    sandbox_testing: FlagValue::<bool> { value_: false },
+    validate_generated_code_include_code: FlagValue::<bool> { value_: false },
+    validate_generated_code_non_fatal: FlagValue::<bool> { value_: false },
+    sandbox_trap_fuzzing: FlagValue::<bool> { value_: false },
+    verify_bytecode_light: FlagValue::<bool> { value_: false },
+    verify_bytecode_full: FlagValue::<bool> { value_: false },
+    sandbox_prohibit_insecure_mode: FlagValue::<bool> { value_: false },
+    freeze_flags_after_init: FlagValue::<bool> { value_: true },
+    embedded_src: FlagValue::<*const i8> { value_: std::ptr::null::<i8>() },
+    embedded_variant: FlagValue::<*const i8> { value_: std::ptr::null::<i8>() },
+    startup_src: FlagValue::<*const i8> { value_: std::ptr::null::<i8>() },
+    startup_blob: FlagValue::<*const i8> { value_: std::ptr::null::<i8>() },
+    target_arch: FlagValue::<*const i8> { value_: std::ptr::null::<i8>() },
+    target_os: FlagValue::<*const i8> { value_: std::ptr::null::<i8>() },
+    target_is_simulator: FlagValue::<bool> { value_: false },
+    turbo_profiling_input: FlagValue::<*const i8> { value_: std::ptr::null::<i8>() },
+    turbo_log_builtins_count_input: FlagValue::<*const i8> { value_: std::ptr::null::<i8>() },
+    text_is_readable: FlagValue::<bool> { value_: true },
+    trace_minor_ms_parallel_marking: FlagValue::<bool> { value_: false },
+    minor_ms: FlagValue::<bool> { value_: false },
+    concurrent_minor_ms_marking: FlagValue::<bool> { value_: true },
+    minor_ms_min_new_space_capacity_for_concurrent_marking_mb: FlagValue::<u32> { value_: 8 },
+    minor_ms_concurrent_marking_trigger: FlagValue::<u32> { value_: 90 },
+    minor_ms_min_lab_size_kb: FlagValue::<usize> { value_: 0 },
+    handle_weak_ref_weakly_in_minor_gc: FlagValue::<bool> { value_: true },
+    help: FlagValue::<bool> { value_: false },
+    print_flag_values: FlagValue::<bool> { value_: false },
+    print_feature_flags_json: FlagValue::<bool> { value_: false },
+    slow_histograms: FlagValue::<bool> { value_: false },
+    use_external_strings: FlagValue::<bool> { value_: false },
+    map_counters: FlagValue::<*const i8> { value_: rt::EMPTY.as_ptr() },
+    mock_arraybuffer_allocator: FlagValue::<bool> { value_: false },
+    mock_arraybuffer_allocator_limit: FlagValue::<usize> { value_: 0 },
+    multi_mapped_mock_allocator: FlagValue::<bool> { value_: false },
+    logfile: FlagValue::<*const i8> { value_: c"v8.log".as_ptr() },
+    logfile_per_isolate: FlagValue::<bool> { value_: true },
+    log: FlagValue::<bool> { value_: false },
+    log_all: FlagValue::<bool> { value_: false },
+    log_internal_timer_events: FlagValue::<bool> { value_: false },
+    log_timer_events: FlagValue::<bool> { value_: false },
+    log_source_code: FlagValue::<bool> { value_: false },
+    log_source_position: FlagValue::<bool> { value_: false },
+    log_code: FlagValue::<bool> { value_: false },
+    log_feedback_vector: FlagValue::<bool> { value_: false },
+    log_code_disassemble: FlagValue::<bool> { value_: false },
+    log_function_events: FlagValue::<bool> { value_: false },
+    detailed_line_info: FlagValue::<bool> { value_: false },
+    prof_include_idle: FlagValue::<bool> { value_: false },
+    prof_sampling_interval: FlagValue::<i32> { value_: 1000 },
+    prof_cpp: FlagValue::<bool> { value_: false },
+    prof_browser_mode: FlagValue::<bool> { value_: true },
+    prof: FlagValue::<bool> { value_: false },
+    ll_prof: FlagValue::<bool> { value_: false },
+    perf_basic_prof: FlagValue::<bool> { value_: false },
+    perf_basic_prof_path: FlagValue::<*const i8> { value_: c"/tmp".as_ptr() },
+    perf_basic_prof_only_functions: FlagValue::<bool> { value_: false },
+    perf_prof: FlagValue::<bool> { value_: false },
+    perf_prof_path: FlagValue::<*const i8> { value_: c".".as_ptr() },
+    perf_prof_annotate_wasm: FlagValue::<bool> { value_: false },
+    perf_prof_delete_file: FlagValue::<bool> { value_: false },
+    perf_prof_unwinding_info: FlagValue::<bool> { value_: false },
+    gc_fake_mmap: FlagValue::<*const i8> { value_: c"/tmp/__v8_gc__".as_ptr() },
+    redirect_code_traces: FlagValue::<bool> { value_: false },
+    redirect_code_traces_to: FlagValue::<*const i8> { value_: std::ptr::null::<i8>() },
+    print_opt_source: FlagValue::<bool> { value_: false },
+    vtune_prof_annotate_wasm: FlagValue::<bool> { value_: false },
+    win64_unwinding_info: FlagValue::<bool> { value_: true },
+    interpreted_frames_native_stack: FlagValue::<bool> { value_: false },
+    print_builtin_size: FlagValue::<bool> { value_: false },
+    predictable: FlagValue::<bool> { value_: false },
+    predictable_gc_schedule: FlagValue::<bool> { value_: false },
+    single_threaded: FlagValue::<bool> { value_: false },
+    single_threaded_gc: FlagValue::<bool> { value_: false },
+    single_threaded_gc_in_background: FlagValue::<bool> { value_: true },
+    parallel_pause_for_gc_in_background: FlagValue::<bool> { value_: true },
+    incremental_marking_for_gc_in_background: FlagValue::<bool> { value_: true },
+    shared_heap: FlagValue::<bool> { value_: false },
+    empty_shared_heap: FlagValue::<bool> { value_: false },
+    proto_assign_seq_opt: FlagValue::<bool> { value_: true },
+    proto_assign_seq_opt_count: FlagValue::<u32> { value_: 2 },
+    proto_assign_seq_lazy_func_opt: FlagValue::<bool> { value_: false },
+    private_field_bytecodes: FlagValue::<bool> { value_: false },
+    track_array_buffer_views: FlagValue::<bool> { value_: true },
+    superspreading: FlagValue::<bool> { value_: false },
+    fast_proxy_ic: FlagValue::<bool> { value_: true },
+    is_standalone_d8_shell: FlagValue::<bool> { value_: false },
+    run_as_security_poc: FlagValue::<bool> { value_: false },
+    run_as_sandbox_security_poc: FlagValue::<bool> { value_: false },
 });
 
 impl FlagHelpers {
@@ -1562,12 +1565,12 @@ impl Flag {
         change_flag = Self::CheckFlagChange(this, set_by, change_flag, std::ptr::null::<i8>());
         if change_flag {
             if (*this).owns_ptr_ {
-                DeleteArray_const_i8(old_value);
+                internal_DeleteArray_T_63_a7703::<i8>(old_value);
             }
-            FlagValue_const_i8_ptr::Overwrite((*this).valptr_ as *mut FlagValue_const_i8_ptr, new_value);
+            FlagValue::<*const i8>::Overwrite_i8_ptr((*this).valptr_ as *mut FlagValue<*const i8>, new_value);
             (*this).owns_ptr_ = owns_new_value;
         } else if owns_new_value {
-            DeleteArray_const_i8(new_value);
+            internal_DeleteArray_T_63_a7703::<i8>(new_value);
         }
     }
 }
@@ -1750,7 +1753,7 @@ impl FlagError {
             rt::temp!(t_1, string);
             OS::PrintError(
                 c"Flag processing error: %s.\n".as_ptr(),
-                rt::va!(string::c_str({
+                rt::va!(string::__Cr_c_str_const_e0295({
                     ostringstream::str__const(t_1.p(), this as *const ostringstream);
                     t_1.live()
                 })),
@@ -1774,7 +1777,7 @@ impl Flag {
         change_flag: bool,
         implied_by: *const i8,
     ) -> bool {
-        let _cmp = CmpNEImpl_SetBy_SetBy(flag_set_by::kDefault, new_set_by);
+        let _cmp = base_CmpNEImpl_T_T_425_301d5(flag_set_by::kDefault, new_set_by);
         rt::check!(_cmp, V8_Fatal, c"SetBy::kDefault != new_set_by");
         if new_set_by == flag_set_by::kWeakImplication
             && ((*this).set_by_ == flag_set_by::kImplication || (*this).set_by_ == flag_set_by::kCommandLine)
@@ -1790,7 +1793,7 @@ impl Flag {
                         *t_1.p() = rt::zeroed!(FlagError);
                         FlagError::ctor(t_1.p());
                         op_shl_FlagError_FlagName_0(
-                            __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_bbd74(
+                            op_shl_i8_array_ref::<FlagError, 39>(
                                 t_1.live(),
                                 c"Contradictory value for readonly flag ".as_ptr() as *const [i8; 39],
                             ),
@@ -1802,10 +1805,10 @@ impl Flag {
                         rt::temp!(t_2, FlagError);
                         *t_2.p() = rt::zeroed!(FlagError);
                         FlagError::ctor(t_2.p());
-                        op_shl_FlagError_const_i8_ptr_0(
-                            __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_4dd84(
+                        op_shl_i8_ptr_ref::<FlagError>(
+                            op_shl_i8_array_ref::<FlagError, 13>(
                                 op_shl_FlagError_FlagName_0(
-                                    __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_bbd74(
+                                    op_shl_i8_array_ref::<FlagError, 39>(
                                         t_2.live(),
                                         c"Contradictory value for readonly flag ".as_ptr() as *const [i8; 39],
                                     ),
@@ -1825,7 +1828,7 @@ impl Flag {
             // presence of an implication if the value is not the same.
             // This is to simplify the rules describing conflicts in variants.py: A
             // repeated non-boolean flag is considered an error.
-            let is_bool_flag: bool = (*this).type_ == Self::TYPE_MAYBE_BOOL || (*this).type_ == Self::TYPE_BOOL;
+            let is_bool_flag = (*this).type_ == Self::TYPE_MAYBE_BOOL || (*this).type_ == Self::TYPE_BOOL;
             let check_implications = change_flag;
             match (*this).set_by_ {
                 flag_set_by::kDefault => {}
@@ -1836,11 +1839,11 @@ impl Flag {
                             *t_3.p() = rt::zeroed!(FlagError);
                             FlagError::ctor(t_3.p());
                             op_shl_FlagError_FlagName_0(
-                                __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_c55a3(
+                                op_shl_i8_array_ref::<FlagError, 11>(
                                     op_shl_FlagError_FlagName_0(
-                                        __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_9a8f5(
+                                        op_shl_i8_array_ref::<FlagError, 6>(
                                             op_shl_FlagError_FlagName_0(
-                                                __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_dab35(
+                                                op_shl_i8_array_ref::<FlagError, 43>(
                                                     t_3.live(),
                                                     c"Contradictory weak flag implications from ".as_ptr()
                                                         as *const [i8; 43],
@@ -1865,11 +1868,11 @@ impl Flag {
                             *t_4.p() = rt::zeroed!(FlagError);
                             FlagError::ctor(t_4.p());
                             op_shl_FlagError_FlagName_0(
-                                __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_c55a3(
+                                op_shl_i8_array_ref::<FlagError, 11>(
                                     op_shl_FlagError_FlagName_0(
-                                        __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_9a8f5(
+                                        op_shl_i8_array_ref::<FlagError, 6>(
                                             op_shl_FlagError_FlagName_0(
-                                                __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_fd488(
+                                                op_shl_i8_array_ref::<FlagError, 38>(
                                                     t_4.live(),
                                                     c"Contradictory flag implications from ".as_ptr()
                                                         as *const [i8; 38],
@@ -1894,11 +1897,11 @@ impl Flag {
                                 rt::temp!(t_5, FlagError);
                                 *t_5.p() = rt::zeroed!(FlagError);
                                 FlagError::ctor(t_5.p());
-                                __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_bbd74(
+                                op_shl_i8_array_ref::<FlagError, 39>(
                                     op_shl_FlagError_FlagName_0(
-                                        __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_60468(
+                                        op_shl_i8_array_ref::<FlagError, 20>(
                                             op_shl_FlagError_FlagName_0(
-                                                __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_9a8f5(
+                                                op_shl_i8_array_ref::<FlagError, 6>(
                                                     t_5.live(),
                                                     c"Flag ".as_ptr() as *const [i8; 6],
                                                 ),
@@ -1919,9 +1922,9 @@ impl Flag {
                                 rt::temp!(t_6, FlagError);
                                 *t_6.p() = rt::zeroed!(FlagError);
                                 FlagError::ctor(t_6.p());
-                                op_shl_FlagError_const_i8_ptr_0(
+                                op_shl_i8_ptr_ref::<FlagError>(
                                     op_shl_FlagError_FlagName_0(
-                                        __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_299ac(
+                                        op_shl_i8_array_ref::<FlagError, 25>(
                                             t_6.live(),
                                             c"Invalid value for flag: ".as_ptr() as *const [i8; 25],
                                         ),
@@ -1935,11 +1938,11 @@ impl Flag {
                                 rt::temp!(t_7, FlagError);
                                 *t_7.p() = rt::zeroed!(FlagError);
                                 FlagError::ctor(t_7.p());
-                                __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_6c43d(
+                                op_shl_i8_array_ref::<FlagError, 31>(
                                     op_shl_FlagError_FlagName_0(
-                                        __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_c0088(
+                                        op_shl_i8_array_ref::<FlagError, 16>(
                                             op_shl_FlagError_FlagName_0(
-                                                __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_9a8f5(
+                                                op_shl_i8_array_ref::<FlagError, 6>(
                                                     t_7.live(),
                                                     c"Flag ".as_ptr() as *const [i8; 6],
                                                 ),
@@ -1959,9 +1962,9 @@ impl Flag {
                                 rt::temp!(t_8, FlagError);
                                 *t_8.p() = rt::zeroed!(FlagError);
                                 FlagError::ctor(t_8.p());
-                                __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_41160(
+                                op_shl_i8_array_ref::<FlagError, 34>(
                                     op_shl_FlagError_FlagName_0(
-                                        __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_266ff(
+                                        op_shl_i8_array_ref::<FlagError, 28>(
                                             t_8.live(),
                                             c"Command-line provided flag ".as_ptr() as *const [i8; 28],
                                         ),
@@ -1975,9 +1978,9 @@ impl Flag {
                                 rt::temp!(t_9, FlagError);
                                 *t_9.p() = rt::zeroed!(FlagError);
                                 FlagError::ctor(t_9.p());
-                                __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_0e98e(
+                                op_shl_i8_array_ref::<FlagError, 26>(
                                     op_shl_FlagError_FlagName_0(
-                                        __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_266ff(
+                                        op_shl_i8_array_ref::<FlagError, 28>(
                                             t_9.live(),
                                             c"Command-line provided flag ".as_ptr() as *const [i8; 28],
                                         ),
@@ -2007,7 +2010,7 @@ impl Flag {
         match (*this).type_ {
             Self::TYPE_BOOL => return Self::bool_variable(this) == Self::bool_default(this),
             Self::TYPE_MAYBE_BOOL => {
-                return Self::maybe_bool_variable(this).base.base.base.base.base.has_value() == false;
+                return Self::maybe_bool_variable(this).base.base.base.base.base.__Cr_has_value_const_bef97() == false;
             }
             Self::TYPE_INT => return Self::int_variable(this) == Self::int_default(this),
             Self::TYPE_UINT => return Self::uint_variable(this) == Self::uint_default(this),
@@ -2035,7 +2038,7 @@ impl Flag {
             return;
         }
         if (*this).owns_ptr_ {
-            DeleteArray_const_i8(Self::string_value(this));
+            internal_DeleteArray_T_63_a7703::<i8>(Self::string_value(this));
             (*this).owns_ptr_ = false;
         }
     }
@@ -2048,33 +2051,39 @@ impl Flag {
         }
         match (*this).type_ {
             Self::TYPE_BOOL => {
-                FlagValue_bool::Overwrite((*this).valptr_ as *mut FlagValue_bool, Self::bool_default(this));
+                FlagValue::<bool>::Overwrite_bool((*this).valptr_ as *mut FlagValue<bool>, Self::bool_default(this));
             }
             Self::TYPE_MAYBE_BOOL => {
-                FlagValue_optional_bool::Overwrite(
-                    (*this).valptr_ as *mut FlagValue_optional_bool,
-                    optional_bool::new_nullopt_t(nullopt),
+                FlagValue::<__Cr_optional_15d95<bool>>::Overwrite_optional_bool(
+                    (*this).valptr_ as *mut FlagValue<__Cr_optional_15d95<bool>>,
+                    __Cr_optional_15d95::<bool>::__Cr_new_nullopt_t_a7b26(nullopt),
                 );
             }
             Self::TYPE_INT => {
-                FlagValue_i32::Overwrite((*this).valptr_ as *mut FlagValue_i32, Self::int_default(this));
+                FlagValue::<i32>::Overwrite_i32((*this).valptr_ as *mut FlagValue<i32>, Self::int_default(this));
             }
             Self::TYPE_UINT => {
-                FlagValue_u32::Overwrite((*this).valptr_ as *mut FlagValue_u32, Self::uint_default(this));
+                FlagValue::<u32>::Overwrite_u32((*this).valptr_ as *mut FlagValue<u32>, Self::uint_default(this));
             }
             Self::TYPE_UINT64 => {
-                FlagValue_usize::Overwrite((*this).valptr_ as *mut FlagValue_usize, Self::uint64_default(this));
+                FlagValue::<usize>::Overwrite_usize(
+                    (*this).valptr_ as *mut FlagValue<usize>,
+                    Self::uint64_default(this),
+                );
             }
             Self::TYPE_FLOAT => {
-                FlagValue_f64::Overwrite((*this).valptr_ as *mut FlagValue_f64, Self::float_default(this));
+                FlagValue::<f64>::Overwrite((*this).valptr_ as *mut FlagValue<f64>, Self::float_default(this));
             }
             Self::TYPE_SIZE_T => {
-                FlagValue_usize::Overwrite((*this).valptr_ as *mut FlagValue_usize, Self::size_t_default(this));
+                FlagValue::<usize>::Overwrite_usize(
+                    (*this).valptr_ as *mut FlagValue<usize>,
+                    Self::size_t_default(this),
+                );
             }
             Self::TYPE_STRING => {
                 Self::ReleaseDynamicAllocations(this);
-                FlagValue_const_i8_ptr::Overwrite(
-                    (*this).valptr_ as *mut FlagValue_const_i8_ptr,
+                FlagValue::<*const i8>::Overwrite_i8_ptr(
+                    (*this).valptr_ as *mut FlagValue<*const i8>,
                     Self::string_default(this),
                 );
             }
@@ -10083,7 +10092,7 @@ pub static flags_: rt::Global<[Flag; 999]> = rt::Global::new(unsafe {
 
 pub const kNumFlags: usize = size_of::<[i8; 999]>();
 
-pub unsafe fn Flags() -> Vector_Flag { ArrayVector_Flag_999(flags_.p()) }
+pub unsafe fn Flags() -> base_Vector_02473<Flag> { base_ArrayVector_T_243_ac2ff::<Flag, 999>(flags_.p()) }
 
 // Metadata for every flag (including aliases).
 #[repr(C)]
@@ -10099,7 +10108,7 @@ pub struct FlagMetadata {
     pub canonical_index: i32,
 }
 
-pub static kFlagsMetadata: rt::Const<array_FlagMetadata_1000> = rt::Const::new(array_FlagMetadata_1000 { __elems_: [
+pub static kFlagsMetadata: rt::Const<__Cr_array_b7f31<FlagMetadata, 1000>> = rt::Const::new(__Cr_array_b7f31::<FlagMetadata, 1000> { __elems_: [
     FlagMetadata { name: c"experimental".as_ptr(), comment: c"Indicates that V8 is running with experimental features enabled. This flag is typically not set explicitly but instead enabled as an implication of other flags which enable experimental features.".as_ptr(), flag_index: 0, canonical_index: 0 },
     FlagMetadata { name: c"array_destructure_bytecode".as_ptr(), comment: c"enable experimental ArrayDestructure bytecode (experimental)".as_ptr(), flag_index: 1, canonical_index: 1 },
     FlagMetadata { name: c"test_only_unsafe".as_ptr(), comment: c"Indicates that V8 is running in an unsupported and unsafe configuration, e.g. used for internal testing. This flag is typically not set explicitly but instead enabled as an implication of other flags.".as_ptr(), flag_index: 2, canonical_index: 2 },
@@ -11103,7 +11112,7 @@ pub static kFlagsMetadata: rt::Const<array_FlagMetadata_1000> = rt::Const::new(a
 ] });
 
 // Pre-computed tables for efficient flag management.
-pub static kSortedFlagIndices: rt::Const<array_i32_1000> = rt::Const::new(array_i32_1000 {
+pub static kSortedFlagIndices: rt::Const<__Cr_array_b7f31<i32, 1000>> = rt::Const::new(__Cr_array_b7f31::<i32, 1000> {
     __elems_: [
         313, 815, 800, 120, 810, 628, 156, 796, 795, 730, 753, 180, 208, 407, 220, 305, 698, 1, 151, 798, 209, 215,
         142, 814, 895, 10, 272, 724, 646, 132, 756, 881, 921, 771, 671, 785, 875, 423, 682, 919, 629, 630, 631, 633,
@@ -11155,7 +11164,7 @@ pub static kSortedFlagIndices: rt::Const<array_i32_1000> = rt::Const::new(array_
 
 // Maps a primary flag's index in the 'flags' array to its index in the
 // 'kFlagsMetadata' array.
-pub static kPrimaryToAllIndices: rt::Const<array_i32_999> = rt::Const::new(array_i32_999 {
+pub static kPrimaryToAllIndices: rt::Const<__Cr_array_b7f31<i32, 999>> = rt::Const::new(__Cr_array_b7f31::<i32, 999> {
     __elems_: [
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29,
         30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57,
@@ -11208,18 +11217,18 @@ pub static kPrimaryToAllIndices: rt::Const<array_i32_999> = rt::Const::new(array
 impl Flag {
     pub unsafe fn name(this: *const Self) -> *const i8 {
         let index = rt::ptr_diff(this, flags_.p() as *const Self) as usize;
-        (*array_FlagMetadata_1000::op_index(
+        (*__Cr_array_b7f31::<FlagMetadata, 1000>::op_index_const(
             kFlagsMetadata.p(),
-            *array_i32_999::op_index(kPrimaryToAllIndices.p(), index) as usize,
+            *__Cr_array_b7f31::<i32, 999>::op_index_const(kPrimaryToAllIndices.p(), index) as usize,
         ))
         .name
     }
 
     pub unsafe fn comment(this: *const Self) -> *const i8 {
         let index = rt::ptr_diff(this, flags_.p() as *const Self) as usize;
-        (*array_FlagMetadata_1000::op_index(
+        (*__Cr_array_b7f31::<FlagMetadata, 1000>::op_index_const(
             kFlagsMetadata.p(),
-            *array_i32_999::op_index(kPrimaryToAllIndices.p(), index) as usize,
+            *__Cr_array_b7f31::<i32, 999>::op_index_const(kPrimaryToAllIndices.p(), index) as usize,
         ))
         .comment
     }
@@ -11230,16 +11239,16 @@ impl Flag {
 // true, it allows for suffixes as used in implications, e.g. "max_opt < 3".
 pub unsafe fn GetFlagByName(name: *const i8, allow_suffix: bool) -> *mut Flag {
     let mut it = upper_bound_4d15(
-        array_i32_1000::begin(kSortedFlagIndices.p()),
-        array_i32_1000::end(kSortedFlagIndices.p()),
+        __Cr_array_b7f31::<i32, 1000>::begin_const(kSortedFlagIndices.p()),
+        __Cr_array_b7f31::<i32, 1000>::end_const(kSortedFlagIndices.p()),
         &raw const name,
         GetFlagByName_Lambda { _empty: 0 },
     );
-    if op_eq___wrap_iter_const_i32_ptr_ref(it, array_i32_1000::begin(kSortedFlagIndices.p())) {
+    if __Cr_op_eq_T_T_1f82b::<i32>(it, __Cr_array_b7f31::<i32, 1000>::begin_const(kSortedFlagIndices.p())) {
         return std::ptr::null_mut::<Flag>();
     }
-    let idx = *(*__wrap_iter_const_i32_ptr::op_dec(&raw mut it)).op_deref();
-    let found_name = (*array_FlagMetadata_1000::op_index(kFlagsMetadata.p(), idx as usize)).name;
+    let idx = *(*__wrap_iter::<*const i32>::__Cr_op_dec_48fad(&raw mut it)).op_deref();
+    let found_name = (*__Cr_array_b7f31::<FlagMetadata, 1000>::op_index_const(kFlagsMetadata.p(), idx as usize)).name;
     if allow_suffix {
         if !FlagHelpers::EqualNameWithSuffix(found_name, name) {
             return std::ptr::null_mut::<Flag>();
@@ -11247,8 +11256,9 @@ pub unsafe fn GetFlagByName(name: *const i8, allow_suffix: bool) -> *mut Flag {
     } else if !FlagHelpers::EqualNames(found_name, name) {
         return std::ptr::null_mut::<Flag>();
     }
-    (flags_.p() as *mut Flag)
-        .offset((*array_FlagMetadata_1000::op_index(kFlagsMetadata.p(), idx as usize)).flag_index as isize)
+    (flags_.p() as *mut Flag).offset(
+        (*__Cr_array_b7f31::<FlagMetadata, 1000>::op_index_const(kFlagsMetadata.p(), idx as usize)).flag_index as isize,
+    )
 }
 
 #[repr(C)]
@@ -11260,7 +11270,10 @@ pub struct GetFlagByName_Lambda {
 impl GetFlagByName_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, name: *const i8, idx: i32) -> bool {
-        FlagHelpers::FlagNamesCmp(name, (*array_FlagMetadata_1000::op_index(kFlagsMetadata.p(), idx as usize)).name) < 0
+        FlagHelpers::FlagNamesCmp(
+            name,
+            (*__Cr_array_b7f31::<FlagMetadata, 1000>::op_index_const(kFlagsMetadata.p(), idx as usize)).name,
+        ) < 0
     }
 }
 
@@ -11281,8 +11294,8 @@ pub unsafe fn FindFlagByName(name: *const i8) -> *mut Flag { GetFlagByName(name,
 // ('v8_flags'), so their 'valptr_' addresses are strictly increasing.
 pub unsafe fn FindFlagByPointer(ptr: *const rt::c_void) -> *mut Flag {
     let flag = lower_bound_Flag_ptr_const_void_ptr_Lambda(
-        begin_Flag_999(flags_.p()),
-        end_Flag_999(flags_.p()),
+        __Cr_begin_T_23_a9371::<Flag, 999>(flags_.p()),
+        __Cr_end_T_28_6c3bd::<Flag, 999>(flags_.p()),
         &raw const ptr,
         FindFlagByPointer_Lambda { _empty: 0 },
     );
@@ -11303,7 +11316,7 @@ impl FindFlagByPointer_Lambda {
         // preserve the monotonic pointer order.
         let mut f = flag;
         while Flag::IsReadOnly(f) {
-            if f == begin_Flag_999(flags_.p()) as *const Flag {
+            if f == __Cr_begin_T_23_a9371::<Flag, 999>(flags_.p()) as *const Flag {
                 return true;
             }
             f = f.sub(1);
@@ -11312,17 +11325,30 @@ impl FindFlagByPointer_Lambda {
     }
 }
 
-impl FlagValue_bool {
-    pub unsafe fn Set(this: *mut Self, new_value: bool) {
+impl FlagValue<bool> {
+    pub unsafe fn Set_bool(this: *mut Self, new_value: bool) {
         let flag = FindFlagByPointer(this as *const rt::c_void);
         // {size_t} may alias {unsigned int} or {uint64_t} depending on the platform,
         // so check the runtime {Flag::FlagType} first.
         Flag::set_bool_variable(flag, new_value, flag_set_by::kCommandLine);
     }
+
+    // Implicitly convert to a {T}. Not marked {constexpr} so we do not get
+    // compiler warnings about dead code (when checking readonly flags).
+    #[inline]
+    pub unsafe fn to_bool(self) -> bool { self.value_ }
+
+    #[inline]
+    pub unsafe fn Overwrite_bool(this: *mut Self, new_value: bool) {
+        if new_value != (*this).value_ {
+            FlagList::ResetFlagHash();
+            (*this).value_ = new_value;
+        }
+    }
 }
 
-impl FlagValue_const_i8_ptr {
-    pub unsafe fn Set(this: *mut Self, new_value: *const i8) {
+impl FlagValue<*const i8> {
+    pub unsafe fn Set_i8_ptr(this: *mut Self, new_value: *const i8) {
         let flag = FindFlagByPointer(this as *const rt::c_void);
         // {size_t} may alias {unsigned int} or {uint64_t} depending on the platform,
         // so check the runtime {Flag::FlagType} first.
@@ -11333,63 +11359,25 @@ impl FlagValue_const_i8_ptr {
             flag_set_by::kCommandLine,
         );
     }
-}
 
-impl FlagValue_f64 {
-    pub unsafe fn Set(this: *mut Self, new_value: f64) {
-        let flag = FindFlagByPointer(this as *const rt::c_void);
-        // {size_t} may alias {unsigned int} or {uint64_t} depending on the platform,
-        // so check the runtime {Flag::FlagType} first.
-        Flag::set_float_variable(flag, new_value, flag_set_by::kCommandLine);
+    #[inline]
+    pub unsafe fn to_i8_ptr(self) -> *const i8 { self.value_ }
+
+    #[inline]
+    pub unsafe fn Overwrite_i8_ptr(this: *mut Self, new_value: *const i8) {
+        if new_value != (*this).value_ {
+            FlagList::ResetFlagHash();
+            (*this).value_ = new_value;
+        }
     }
 }
 
-impl FlagValue_i32 {
-    pub unsafe fn Set(this: *mut Self, new_value: i32) {
-        let flag = FindFlagByPointer(this as *const rt::c_void);
-        // {size_t} may alias {unsigned int} or {uint64_t} depending on the platform,
-        // so check the runtime {Flag::FlagType} first.
-        Flag::set_int_variable(flag, new_value, flag_set_by::kCommandLine);
-    }
-}
-
-impl FlagValue_optional_bool {
-    pub unsafe fn Set(this: *mut Self, new_value: optional_bool) {
-        let flag = FindFlagByPointer(this as *const rt::c_void);
-        // {size_t} may alias {unsigned int} or {uint64_t} depending on the platform,
-        // so check the runtime {Flag::FlagType} first.
-        Flag::set_maybe_bool_variable(flag, new_value, flag_set_by::kCommandLine);
-    }
-}
-
-impl FlagValue_u32 {
-    pub unsafe fn Set(this: *mut Self, new_value: u32) {
-        let flag = FindFlagByPointer(this as *const rt::c_void);
-        // {size_t} may alias {unsigned int} or {uint64_t} depending on the platform,
-        // so check the runtime {Flag::FlagType} first.
-        Flag::set_uint_variable(flag, new_value, flag_set_by::kCommandLine);
-    }
-}
-
-impl FlagValue_u64 {
-    pub unsafe fn Set(this: *mut Self, new_value: u64) {
+impl FlagValue<u64> {
+    pub unsafe fn Set_u64(this: *mut Self, new_value: u64) {
         FindFlagByPointer(this as *const rt::c_void);
         // {size_t} may alias {unsigned int} or {uint64_t} depending on the platform,
         // so check the runtime {Flag::FlagType} first.
         rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-}
-
-impl FlagValue_usize {
-    pub unsafe fn Set(this: *mut Self, new_value: usize) {
-        let flag = FindFlagByPointer(this as *const rt::c_void);
-        // {size_t} may alias {unsigned int} or {uint64_t} depending on the platform,
-        // so check the runtime {Flag::FlagType} first.
-        if Flag::type_(flag) == Flag::TYPE_SIZE_T {
-            Flag::set_size_t_variable(flag, new_value, flag_set_by::kCommandLine);
-            return;
-        }
-        Flag::set_uint64_variable(flag, new_value, flag_set_by::kCommandLine);
     }
 }
 
@@ -11416,7 +11404,7 @@ pub struct PrintFlagValue {
 }
 
 pub unsafe fn op_shl_PrintFlagValue(os: *mut ostream, flag_value: PrintFlagValue) -> *mut ostream {
-    let flag: *const Flag = flag_value.flag;
+    let flag = flag_value.flag;
     match Flag::type_(flag) {
         Flag::TYPE_BOOL => {
             op_shl_char_traits_i8_i8_ptr(
@@ -11425,12 +11413,16 @@ pub unsafe fn op_shl_PrintFlagValue(os: *mut ostream, flag_value: PrintFlagValue
             );
         }
         Flag::TYPE_MAYBE_BOOL => {
-            let mut t_1 = rt::room!(optional_bool);
+            let mut t_1 = rt::room!(__Cr_optional_15d95<bool>);
             op_shl_char_traits_i8_i8_ptr(
                 os,
-                if Flag::maybe_bool_variable(flag).base.base.base.base.base.has_value() {
+                if Flag::maybe_bool_variable(flag).base.base.base.base.base.__Cr_has_value_const_bef97() {
                     t_1 = Flag::maybe_bool_variable(flag);
-                    if *optional_bool::__Cr_value_24c4f(&raw mut t_1) { c"true".as_ptr() } else { c"false".as_ptr() }
+                    if *__Cr_optional_15d95::<bool>::__Cr_value_35947(&raw mut t_1) {
+                        c"true".as_ptr()
+                    } else {
+                        c"false".as_ptr()
+                    }
                 } else {
                     c"unset".as_ptr()
                 },
@@ -11453,7 +11445,7 @@ pub unsafe fn op_shl_PrintFlagValue(os: *mut ostream, flag_value: PrintFlagValue
         }
         Flag::TYPE_STRING => {
             let str_ = Flag::string_value(flag);
-            op_shl_char_traits_i8_0(
+            crate::lib::iomanip::op_shl::<()>(
                 os,
                 &quoted_i8(if !str_.is_null() { str_ } else { rt::EMPTY.as_ptr() }, b'"' as i8, 92),
             );
@@ -11475,9 +11467,9 @@ pub unsafe fn op_shl_Flag_ref(os: *mut ostream, flag: *const Flag) -> *mut ostre
     os
 }
 
-pub static flag_hash: rt::Global<atomic_u32> = rt::Global::zeroed();
+pub static flag_hash: rt::Global<__Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>> = rt::Global::zeroed();
 
-pub static flags_frozen: rt::Global<atomic_bool> = rt::Global::zeroed();
+pub static flags_frozen: rt::Global<__Cr_atomic_d82f7<bool, __atomic_base_bool_0>> = rt::Global::zeroed();
 
 pub unsafe fn ComputeFlagListHash() -> u32 {
     rt::local!(modified_args_as_string, ostringstream);
@@ -11543,9 +11535,9 @@ pub unsafe fn ComputeFlagListHash() -> u32 {
     ostringstream::str__const(&raw mut args, modified_args_as_string);
     let _args = rt::guard(&raw mut args);
     // Generate a hash that is not 0.
-    let hash: u32 = hash_range_const_i8_ptr(
-        string::c_str(&raw const args),
-        string::c_str(&raw const args).add(string::length(&raw const args)),
+    let hash = hash_range_const_i8_ptr(
+        string::__Cr_c_str_const_e0295(&raw const args),
+        string::__Cr_c_str_const_e0295(&raw const args).add(string::__Cr_length_const_f9999(&raw const args)),
     ) as u32
         | 1;
     hash
@@ -11596,8 +11588,8 @@ pub unsafe fn SplitArgument(
                 rt::temp!(t_1, FlagError);
                 *t_1.p() = rt::zeroed!(FlagError);
                 FlagError::ctor(t_1.p());
-                op_shl_FlagError_const_i8_ptr_0(
-                    __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_ad967(
+                op_shl_i8_ptr_ref::<FlagError>(
+                    op_shl_i8_array_ref::<FlagError, 24>(
                         t_1.live(),
                         c"Flag name is too long: ".as_ptr() as *const [i8; 24],
                     ),
@@ -11685,14 +11677,14 @@ impl FlagList {
                 break;
             }
             // Split arg into flag components.
-            rt::local!(buffer, [i8; 1024]);
+            rt::local!(buffer, [i8; (1 * KB) as usize]);
             let mut name = std::ptr::null::<i8>();
             let mut value = std::ptr::null::<i8>();
             let mut negated = false;
             SplitArgument(
                 arg,
                 buffer as *mut i8,
-                size_of::<[i8; 1024]>() as i32,
+                size_of::<[i8; (1 * KB) as usize]>() as i32,
                 &raw mut name,
                 &raw mut value,
                 &raw mut negated,
@@ -11738,7 +11730,11 @@ impl FlagList {
                     Flag::set_bool_variable(flag, !negated, flag_set_by::kCommandLine);
                 }
                 Flag::TYPE_MAYBE_BOOL => {
-                    Flag::set_maybe_bool_variable(flag, optional_bool::new_bool_0(!negated), flag_set_by::kCommandLine);
+                    Flag::set_maybe_bool_variable(
+                        flag,
+                        __Cr_optional_15d95::<bool>::__Cr_new_T_389_124fd(!negated),
+                        flag_set_by::kCommandLine,
+                    );
                 }
                 Flag::TYPE_INT => {
                     Flag::set_int_variable(flag, strtol(value, &raw mut endp, 10) as i32, flag_set_by::kCommandLine);
@@ -11781,7 +11777,7 @@ impl FlagList {
                 _ => {}
             }
             // Handle errors.
-            let is_bool_type: bool = Flag::type_(flag) == Flag::TYPE_BOOL || Flag::type_(flag) == Flag::TYPE_MAYBE_BOOL;
+            let is_bool_type = Flag::type_(flag) == Flag::TYPE_BOOL || Flag::type_(flag) == Flag::TYPE_MAYBE_BOOL;
             if (is_bool_type && !value.is_null()) || (!is_bool_type && negated) || *endp != 0 {
                 // TODO(neis): TryParseUnsigned may return with {*endp == '\0'} even in
                 // an error case.
@@ -11844,7 +11840,7 @@ impl FlagList {
         } else if return_code != 0 {
             if return_code.wrapping_add(1) < *argc {
                 PrintF__IO_FILE_ptr(*stderr.p(), c"The remaining arguments were ignored:".as_ptr(), rt::va!());
-                let mut i: i32 = return_code.wrapping_add(1);
+                let mut i = return_code.wrapping_add(1);
                 while i < *argc {
                     PrintF__IO_FILE_ptr(*stderr.p(), c" %s".as_ptr(), rt::va!(*argv.offset(i as isize)));
                     i = i.wrapping_add(1);
@@ -11877,10 +11873,10 @@ impl FlagList {
     // static
     pub unsafe fn SetFlagsFromString(str_: *const i8, len: usize) -> i32 {
         // Make a 0-terminated copy of str.
-        let mut copy0 = unique_ptr_i8_array::new_i8_ptr_496f(NewArray_i8(len.wrapping_add(1)));
+        let mut copy0 = unique_ptr_i8_array::new_445(NewArray::<i8>(len.wrapping_add(1)));
         let _copy0 = rt::guard(&raw mut copy0);
         MemCopy(copy0.get() as *mut rt::c_void, str_ as *const rt::c_void, len);
-        *copy0.op_index(len) = 0;
+        *copy0.__Cr_op_index_usize_const_49957(len) = 0;
         // Strip leading white space.
         let copy = SkipWhiteSpace(copy0.get());
         // Count the number of 'arguments'.
@@ -11892,14 +11888,14 @@ impl FlagList {
             argc = argc.wrapping_add(1);
         }
         // Allocate argument array.
-        let mut argv = rt::room!(UniqueArray_i8_ptr);
-        UniqueArray_i8_ptr::NewForOverwrite(&raw mut argv, argc as usize);
+        let mut argv = rt::room!(UniqueArray<*mut i8, *mut *mut i8>);
+        UniqueArray::<*mut i8, *mut *mut i8>::base_NewForOverwrite_usize_e4919(&raw mut argv, argc as usize);
         let _argv = rt::guard(&raw mut argv);
         // Split the flags string into arguments.
         argc = 1;
         let mut p = copy;
         while *p != 0 {
-            *UniqueArray_i8_ptr::op_index(&raw const argv, argc as usize) = p;
+            *UniqueArray::<*mut i8, *mut *mut i8>::base_op_index_usize_const_9276d(&raw const argv, argc as usize) = p;
             p = SkipBlackSpace(p);
             if *p != 0 {
                 let v_1 = p;
@@ -11911,7 +11907,7 @@ impl FlagList {
         }
         Self::SetFlagsFromCommandLine(
             &raw mut argc,
-            UniqueArray_i8_ptr::begin(&raw const argv),
+            UniqueArray::<*mut i8, *mut *mut i8>::begin(&raw const argv),
             false,
             FlagList_HelpOptions::new(FlagList_HelpOptions::kExit, std::ptr::null::<i8>()),
         )
@@ -11931,12 +11927,15 @@ impl FlagList {
 
     // static
     pub unsafe fn IsFrozen() -> bool {
-        __atomic_base_bool_0::load(flags_frozen.p() as *const __atomic_base_bool_0, memory_order_relaxed)
+        __atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+            flags_frozen.p() as *const __atomic_base_bool_0,
+            memory_order_relaxed,
+        )
     }
 
     // static
     pub unsafe fn ReleaseDynamicAllocations() {
-        atomic_u32::op_assign(flag_hash.p(), 0);
+        __Cr_atomic_d82f7::<u32, __Cr___atomic_base_b8bb1<u32>>::op_assign(flag_hash.p(), 0);
         for i in 0..kNumFlags {
             Flag::ReleaseDynamicAllocations((flags_.p() as *mut Flag).add(i));
         }
@@ -11951,13 +11950,15 @@ impl FlagList {
         op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"The following syntax for options is accepted (both '-' and '--' are ok):\n  --flag        (bool flags only)\n  --no-flag     (bool flags only)\n  --flag=value  (non-bool flags only, no spaces around '=')\n  --flag value  (non-bool flags only)\n  --            (captures all remaining args in JavaScript)\n\n".as_ptr());
         op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"Options:\n".as_ptr());
         for entry in rt::each(
-            array_FlagMetadata_1000::begin(kFlagsMetadata.p()).__i_,
-            array_FlagMetadata_1000::end(kFlagsMetadata.p()).__i_,
+            __Cr_array_b7f31::<FlagMetadata, 1000>::begin_const(kFlagsMetadata.p()).__i_,
+            __Cr_array_b7f31::<FlagMetadata, 1000>::end_const(kFlagsMetadata.p()).__i_,
         ) {
-            let f: *mut Flag = (flags_.p() as *mut Flag).offset((*entry).flag_index as isize);
+            let f = (flags_.p() as *mut Flag).offset((*entry).flag_index as isize);
             op_shl(op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"  ".as_ptr()), FlagName::new((*entry).name));
-            let canonical_entry: *const FlagMetadata =
-                array_FlagMetadata_1000::op_index(kFlagsMetadata.p(), (*entry).canonical_index as usize);
+            let canonical_entry = __Cr_array_b7f31::<FlagMetadata, 1000>::op_index_const(
+                kFlagsMetadata.p(),
+                (*entry).canonical_index as usize,
+            );
             if entry != canonical_entry {
                 op_shl(
                     op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c" (alias for ".as_ptr()),
@@ -12015,7 +12016,7 @@ pub unsafe fn PrintFlagsJSONArray(os: *mut ostream, flags: *const vector_const_i
         op_shl_char_traits_i8_i8_ptr(os, c"[]".as_ptr());
     } else {
         op_shl_char_traits_i8_i8_ptr(os, c"[\n".as_ptr());
-        let mut first: bool = true;
+        let mut first = true;
         for flag in rt::each(vector_const_i8_ptr::begin_const(flags).__i_, vector_const_i8_ptr::end_const(flags).__i_) {
             if !first {
                 op_shl_char_traits_i8_i8_ptr(os, c",\n".as_ptr());
@@ -12069,71 +12070,32 @@ impl FlagList {
             let _shipping_flags = rt::guard(&raw mut shipping_flags);
             let mut shipping_harmony_flags = vector_const_i8_ptr::new();
             let _shipping_harmony_flags = rt::guard(&raw mut shipping_harmony_flags);
-            vector_const_i8_ptr::__Cr_push_back_i8_ptr_ref_1e36c(
+            vector_const_i8_ptr::__Cr_push_back_T_780bf(
                 &raw mut inprogress_harmony_flags,
-                &mut c"harmony_shadow_realm".as_ptr(),
+                c"harmony_shadow_realm".as_ptr(),
             );
-            vector_const_i8_ptr::__Cr_push_back_i8_ptr_ref_1e36c(
+            vector_const_i8_ptr::__Cr_push_back_T_780bf(
                 &raw mut inprogress_harmony_flags,
-                &mut c"harmony_intl_best_fit_matcher".as_ptr(),
+                c"harmony_intl_best_fit_matcher".as_ptr(),
             );
-            vector_const_i8_ptr::__Cr_push_back_i8_ptr_ref_1e36c(
-                &raw mut inprogress_flags,
-                &mut c"js_decorators".as_ptr(),
-            );
-            vector_const_i8_ptr::__Cr_push_back_i8_ptr_ref_1e36c(
-                &raw mut inprogress_flags,
-                &mut c"js_source_phase_imports".as_ptr(),
-            );
-            vector_const_i8_ptr::__Cr_push_back_i8_ptr_ref_1e36c(
-                &raw mut staged_flags,
-                &mut c"js_immutable_arraybuffer".as_ptr(),
-            );
-            vector_const_i8_ptr::__Cr_push_back_i8_ptr_ref_1e36c(
-                &raw mut staged_flags,
-                &mut c"js_import_bytes".as_ptr(),
-            );
-            vector_const_i8_ptr::__Cr_push_back_i8_ptr_ref_1e36c(
-                &raw mut staged_flags,
-                &mut c"js_defer_import_eval".as_ptr(),
-            );
-            vector_const_i8_ptr::__Cr_push_back_i8_ptr_ref_1e36c(
-                &raw mut staged_flags,
-                &mut c"js_regexp_buffer_boundaries".as_ptr(),
-            );
-            vector_const_i8_ptr::__Cr_push_back_i8_ptr_ref_1e36c(
+            vector_const_i8_ptr::__Cr_push_back_T_780bf(&raw mut inprogress_flags, c"js_decorators".as_ptr());
+            vector_const_i8_ptr::__Cr_push_back_T_780bf(&raw mut inprogress_flags, c"js_source_phase_imports".as_ptr());
+            vector_const_i8_ptr::__Cr_push_back_T_780bf(&raw mut staged_flags, c"js_immutable_arraybuffer".as_ptr());
+            vector_const_i8_ptr::__Cr_push_back_T_780bf(&raw mut staged_flags, c"js_import_bytes".as_ptr());
+            vector_const_i8_ptr::__Cr_push_back_T_780bf(&raw mut staged_flags, c"js_defer_import_eval".as_ptr());
+            vector_const_i8_ptr::__Cr_push_back_T_780bf(&raw mut staged_flags, c"js_regexp_buffer_boundaries".as_ptr());
+            vector_const_i8_ptr::__Cr_push_back_T_780bf(
                 &raw mut shipping_harmony_flags,
-                &mut c"harmony_import_attributes".as_ptr(),
+                c"harmony_import_attributes".as_ptr(),
             );
-            vector_const_i8_ptr::__Cr_push_back_i8_ptr_ref_1e36c(
-                &raw mut shipping_harmony_flags,
-                &mut c"harmony_temporal".as_ptr(),
-            );
-            vector_const_i8_ptr::__Cr_push_back_i8_ptr_ref_1e36c(
-                &raw mut shipping_flags,
-                &mut c"js_esm_ns_reexport".as_ptr(),
-            );
-            vector_const_i8_ptr::__Cr_push_back_i8_ptr_ref_1e36c(
-                &raw mut shipping_flags,
-                &mut c"js_iterator_join".as_ptr(),
-            );
-            vector_const_i8_ptr::__Cr_push_back_i8_ptr_ref_1e36c(
-                &raw mut shipping_flags,
-                &mut c"js_iterator_sequencing".as_ptr(),
-            );
-            vector_const_i8_ptr::__Cr_push_back_i8_ptr_ref_1e36c(
-                &raw mut shipping_flags,
-                &mut c"js_joint_iteration".as_ptr(),
-            );
-            vector_const_i8_ptr::__Cr_push_back_i8_ptr_ref_1e36c(&raw mut shipping_flags, &mut c"js_pr_3883".as_ptr());
-            vector_const_i8_ptr::__Cr_push_back_i8_ptr_ref_1e36c(
-                &raw mut shipping_flags,
-                &mut c"js_iterator_includes".as_ptr(),
-            );
-            vector_const_i8_ptr::__Cr_push_back_i8_ptr_ref_1e36c(
-                &raw mut shipping_flags,
-                &mut c"js_import_text".as_ptr(),
-            );
+            vector_const_i8_ptr::__Cr_push_back_T_780bf(&raw mut shipping_harmony_flags, c"harmony_temporal".as_ptr());
+            vector_const_i8_ptr::__Cr_push_back_T_780bf(&raw mut shipping_flags, c"js_esm_ns_reexport".as_ptr());
+            vector_const_i8_ptr::__Cr_push_back_T_780bf(&raw mut shipping_flags, c"js_iterator_join".as_ptr());
+            vector_const_i8_ptr::__Cr_push_back_T_780bf(&raw mut shipping_flags, c"js_iterator_sequencing".as_ptr());
+            vector_const_i8_ptr::__Cr_push_back_T_780bf(&raw mut shipping_flags, c"js_joint_iteration".as_ptr());
+            vector_const_i8_ptr::__Cr_push_back_T_780bf(&raw mut shipping_flags, c"js_pr_3883".as_ptr());
+            vector_const_i8_ptr::__Cr_push_back_T_780bf(&raw mut shipping_flags, c"js_iterator_includes".as_ptr());
+            vector_const_i8_ptr::__Cr_push_back_T_780bf(&raw mut shipping_flags, c"js_import_text".as_ptr());
             op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"  \"js\": ".as_ptr());
             PrintFeatureFlagsJSONObject(
                 os as *mut ostream,
@@ -12158,59 +12120,26 @@ impl FlagList {
             let _staged_flags_2 = rt::guard(&raw mut staged_flags);
             let mut shipping_flags = vector_const_i8_ptr::new();
             let _shipping_flags_2 = rt::guard(&raw mut shipping_flags);
-            vector_const_i8_ptr::__Cr_push_back_i8_ptr_ref_1e36c(
+            vector_const_i8_ptr::__Cr_push_back_T_780bf(
                 &raw mut inprogress_flags,
-                &mut c"wasm_instruction_tracing".as_ptr(),
+                c"wasm_instruction_tracing".as_ptr(),
             );
-            vector_const_i8_ptr::__Cr_push_back_i8_ptr_ref_1e36c(
+            vector_const_i8_ptr::__Cr_push_back_T_780bf(&raw mut inprogress_flags, c"wasm_shared".as_ptr());
+            vector_const_i8_ptr::__Cr_push_back_T_780bf(&raw mut inprogress_flags, c"wasm_fp16".as_ptr());
+            vector_const_i8_ptr::__Cr_push_back_T_780bf(&raw mut inprogress_flags, c"wasm_memory_control".as_ptr());
+            vector_const_i8_ptr::__Cr_push_back_T_780bf(&raw mut inprogress_flags, c"wasm_wasmfx".as_ptr());
+            vector_const_i8_ptr::__Cr_push_back_T_780bf(&raw mut inprogress_flags, c"wasm_compilation_hints".as_ptr());
+            vector_const_i8_ptr::__Cr_push_back_T_780bf(&raw mut inprogress_flags, c"wasm_growable_stacks".as_ptr());
+            vector_const_i8_ptr::__Cr_push_back_T_780bf(&raw mut inprogress_flags, c"wasm_stringref".as_ptr());
+            vector_const_i8_ptr::__Cr_push_back_T_780bf(
                 &raw mut inprogress_flags,
-                &mut c"wasm_shared".as_ptr(),
+                c"wasm_imported_strings_utf8".as_ptr(),
             );
-            vector_const_i8_ptr::__Cr_push_back_i8_ptr_ref_1e36c(&raw mut inprogress_flags, &mut c"wasm_fp16".as_ptr());
-            vector_const_i8_ptr::__Cr_push_back_i8_ptr_ref_1e36c(
-                &raw mut inprogress_flags,
-                &mut c"wasm_memory_control".as_ptr(),
-            );
-            vector_const_i8_ptr::__Cr_push_back_i8_ptr_ref_1e36c(
-                &raw mut inprogress_flags,
-                &mut c"wasm_wasmfx".as_ptr(),
-            );
-            vector_const_i8_ptr::__Cr_push_back_i8_ptr_ref_1e36c(
-                &raw mut inprogress_flags,
-                &mut c"wasm_compilation_hints".as_ptr(),
-            );
-            vector_const_i8_ptr::__Cr_push_back_i8_ptr_ref_1e36c(
-                &raw mut inprogress_flags,
-                &mut c"wasm_growable_stacks".as_ptr(),
-            );
-            vector_const_i8_ptr::__Cr_push_back_i8_ptr_ref_1e36c(
-                &raw mut inprogress_flags,
-                &mut c"wasm_stringref".as_ptr(),
-            );
-            vector_const_i8_ptr::__Cr_push_back_i8_ptr_ref_1e36c(
-                &raw mut inprogress_flags,
-                &mut c"wasm_imported_strings_utf8".as_ptr(),
-            );
-            vector_const_i8_ptr::__Cr_push_back_i8_ptr_ref_1e36c(
-                &raw mut inprogress_flags,
-                &mut c"wasm_acquire_release".as_ptr(),
-            );
-            vector_const_i8_ptr::__Cr_push_back_i8_ptr_ref_1e36c(
-                &raw mut inprogress_flags,
-                &mut c"wasm_compact_imports".as_ptr(),
-            );
-            vector_const_i8_ptr::__Cr_push_back_i8_ptr_ref_1e36c(
-                &raw mut staged_flags,
-                &mut c"wasm_custom_descriptors".as_ptr(),
-            );
-            vector_const_i8_ptr::__Cr_push_back_i8_ptr_ref_1e36c(
-                &raw mut staged_flags,
-                &mut c"wasm_wide_arithmetic".as_ptr(),
-            );
-            vector_const_i8_ptr::__Cr_push_back_i8_ptr_ref_1e36c(
-                &raw mut shipping_flags,
-                &mut c"wasm_legacy_eh".as_ptr(),
-            );
+            vector_const_i8_ptr::__Cr_push_back_T_780bf(&raw mut inprogress_flags, c"wasm_acquire_release".as_ptr());
+            vector_const_i8_ptr::__Cr_push_back_T_780bf(&raw mut inprogress_flags, c"wasm_compact_imports".as_ptr());
+            vector_const_i8_ptr::__Cr_push_back_T_780bf(&raw mut staged_flags, c"wasm_custom_descriptors".as_ptr());
+            vector_const_i8_ptr::__Cr_push_back_T_780bf(&raw mut staged_flags, c"wasm_wide_arithmetic".as_ptr());
+            vector_const_i8_ptr::__Cr_push_back_T_780bf(&raw mut shipping_flags, c"wasm_legacy_eh".as_ptr());
             op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"  \"wasm\": ".as_ptr());
             PrintFeatureFlagsJSONObject(
                 os as *mut ostream,
@@ -12251,12 +12180,7 @@ pub unsafe fn NegValuePremiseName_bool(when_val: bool, name: *const i8, neg_name
 }
 
 #[inline]
-pub unsafe fn NegValuePremiseName_const_i8_ptr(when_val: *const i8, name: *const i8, neg_name: *const i8) -> *const i8 {
-    name
-}
-
-#[inline]
-pub unsafe fn NegValuePremiseName_i32(when_val: i32, name: *const i8, neg_name: *const i8) -> *const i8 { name }
+pub unsafe fn NegValuePremiseName<T: Copy>(when_val: T, name: *const i8, neg_name: *const i8) -> *const i8 { name }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -12284,386 +12208,351 @@ impl ImplicationProcessor {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        unordered_map_string_vector_Flag_ptr::dtor(&raw mut (*this).implied_by_map_);
+        unordered_map_string_vector_Flag_ptr::__Cr_dtor_a5903(&raw mut (*this).implied_by_map_);
         ostringstream::dtor(&raw mut (*this).cycle_);
     }
 
     // Returns {true} if any flag value was changed.
     #[inline]
     pub unsafe fn EnforceImplications(this: *mut Self) -> bool {
-        let mut changed: bool = false;
-        let array_destructure_bytecode: *mut FlagValue_bool = &raw mut (*v8_flags.p()).array_destructure_bytecode;
-        let disallow_unsafe_flags: *mut FlagValue_bool = &raw mut (*v8_flags.p()).disallow_unsafe_flags;
-        let disallow_developer_only_features: *mut FlagValue_bool =
-            &raw mut (*v8_flags.p()).disallow_developer_only_features;
-        let trace_temporal: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_temporal;
-        let for_of_optimization: *mut FlagValue_bool = &raw mut (*v8_flags.p()).for_of_optimization;
-        let enable_queue_microtask: *mut FlagValue_bool = &raw mut (*v8_flags.p()).enable_queue_microtask;
-        let stress_snapshot: *mut FlagValue_bool = &raw mut (*v8_flags.p()).stress_snapshot;
-        let lite_mode: *mut FlagValue_bool = &raw mut (*v8_flags.p()).lite_mode;
-        let enable_allocation_folding: *const FlagValue_bool = FlagValues_enable_allocation_folding_.p();
-        let disable_write_barriers: *const FlagValue_bool = FlagValues_disable_write_barriers_.p();
-        let conservative_stack_scanning: *mut FlagValue_bool = &raw mut (*v8_flags.p()).conservative_stack_scanning;
-        let scavenger_conservative_object_pinning: *mut FlagValue_bool =
-            &raw mut (*v8_flags.p()).scavenger_conservative_object_pinning;
-        let stress_scavenger_conservative_object_pinning: *mut FlagValue_bool =
+        let mut changed = false;
+        let array_destructure_bytecode = &raw mut (*v8_flags.p()).array_destructure_bytecode;
+        let disallow_unsafe_flags = &raw mut (*v8_flags.p()).disallow_unsafe_flags;
+        let disallow_developer_only_features = &raw mut (*v8_flags.p()).disallow_developer_only_features;
+        let trace_temporal = &raw mut (*v8_flags.p()).trace_temporal;
+        let for_of_optimization = &raw mut (*v8_flags.p()).for_of_optimization;
+        let enable_queue_microtask = &raw mut (*v8_flags.p()).enable_queue_microtask;
+        let stress_snapshot = &raw mut (*v8_flags.p()).stress_snapshot;
+        let lite_mode = &raw mut (*v8_flags.p()).lite_mode;
+        let enable_allocation_folding: *const FlagValue<bool> = FlagValues_enable_allocation_folding_.p();
+        let disable_write_barriers: *const FlagValue<bool> = FlagValues_disable_write_barriers_.p();
+        let conservative_stack_scanning = &raw mut (*v8_flags.p()).conservative_stack_scanning;
+        let scavenger_conservative_object_pinning = &raw mut (*v8_flags.p()).scavenger_conservative_object_pinning;
+        let stress_scavenger_conservative_object_pinning =
             &raw mut (*v8_flags.p()).stress_scavenger_conservative_object_pinning;
-        let stress_scavenger_conservative_object_pinning_random: *mut FlagValue_bool =
+        let stress_scavenger_conservative_object_pinning_random =
             &raw mut (*v8_flags.p()).stress_scavenger_conservative_object_pinning_random;
-        let scavenger_precise_object_pinning: *mut FlagValue_bool =
-            &raw mut (*v8_flags.p()).scavenger_precise_object_pinning;
-        let precise_object_pinning: *mut FlagValue_bool = &raw mut (*v8_flags.p()).precise_object_pinning;
-        let maglev: *mut FlagValue_bool = &raw mut (*v8_flags.p()).maglev;
-        let maglev_future: *mut FlagValue_bool = &raw mut (*v8_flags.p()).maglev_future;
-        let stress_maglev: *mut FlagValue_bool = &raw mut (*v8_flags.p()).stress_maglev;
-        let maglev_as_top_tier: *mut FlagValue_bool = &raw mut (*v8_flags.p()).maglev_as_top_tier;
-        let maglev_build_code_on_background: *mut FlagValue_bool =
-            &raw mut (*v8_flags.p()).maglev_build_code_on_background;
-        let trace_maglev_truncation: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_maglev_truncation;
-        let trace_maglev_range_analysis: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_maglev_range_analysis;
-        let trace_maglev_kna: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_maglev_kna;
-        let maglev_speculative_hoist_phi_untagging: *mut FlagValue_bool =
-            &raw mut (*v8_flags.p()).maglev_speculative_hoist_phi_untagging;
-        let turbolev_trace_loop_peeling: *mut FlagValue_bool = &raw mut (*v8_flags.p()).turbolev_trace_loop_peeling;
-        let maglev_assert: *mut FlagValue_bool = &raw mut (*v8_flags.p()).maglev_assert;
-        let maglev_assert_types: *mut FlagValue_bool = &raw mut (*v8_flags.p()).maglev_assert_types;
-        let print_maglev_code: *mut FlagValue_bool = &raw mut (*v8_flags.p()).print_maglev_code;
-        let trace_maglev_graph_building: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_maglev_graph_building;
-        let trace_maglev_graph_optimizer: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_maglev_graph_optimizer;
-        let trace_maglev_loop_speeling: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_maglev_loop_speeling;
-        let trace_maglev_inlining: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_maglev_inlining;
-        let trace_maglev_kna_processor: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_maglev_kna_processor;
-        let trace_maglev_scope_info: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_maglev_scope_info;
-        let trace_maglev: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_maglev;
-        let print_maglev_deopt_verbose: *mut FlagValue_bool = &raw mut (*v8_flags.p()).print_maglev_deopt_verbose;
-        let print_maglev_graph: *mut FlagValue_bool = &raw mut (*v8_flags.p()).print_maglev_graph;
-        let print_maglev_graphs: *mut FlagValue_bool = &raw mut (*v8_flags.p()).print_maglev_graphs;
-        let trace_maglev_phi_untagging: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_maglev_phi_untagging;
-        let trace_maglev_regalloc: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_maglev_regalloc;
-        let maglev_stats: *mut FlagValue_bool = &raw mut (*v8_flags.p()).maglev_stats;
-        let maglev_stats_nvp: *mut FlagValue_bool = &raw mut (*v8_flags.p()).maglev_stats_nvp;
-        let trace_json_parse_internalization: *mut FlagValue_bool =
-            &raw mut (*v8_flags.p()).trace_json_parse_internalization;
-        let trace_number_string_cache: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_number_string_cache;
-        let inline_date_accessors: *mut FlagValue_bool = &raw mut (*v8_flags.p()).inline_date_accessors;
-        let max_opt: *mut FlagValue_u32 = &raw mut (*v8_flags.p()).max_opt;
-        let jitless: *mut FlagValue_bool = &raw mut (*v8_flags.p()).jitless;
-        let disable_optimizing_compilers: *mut FlagValue_bool = &raw mut (*v8_flags.p()).disable_optimizing_compilers;
-        let force_memory_protection_keys: *mut FlagValue_bool = &raw mut (*v8_flags.p()).force_memory_protection_keys;
-        let assert_types: *mut FlagValue_bool = &raw mut (*v8_flags.p()).assert_types;
-        let turboshaft_assert_types: *mut FlagValue_bool = &raw mut (*v8_flags.p()).turboshaft_assert_types;
-        let trace_compilation_dependencies: *mut FlagValue_bool =
-            &raw mut (*v8_flags.p()).trace_compilation_dependencies;
-        let trace_page_promotions: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_page_promotions;
-        let trace_resize_large_object: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_resize_large_object;
-        let trace_block_coverage: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_block_coverage;
-        let trace_protector_invalidation: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_protector_invalidation;
-        let always_osr_from_maglev: *mut FlagValue_bool = &raw mut (*v8_flags.p()).always_osr_from_maglev;
-        let jit_fuzzing: *mut FlagValue_bool = &raw mut (*v8_flags.p()).jit_fuzzing;
-        let print_bytecode: *mut FlagValue_bool = &raw mut (*v8_flags.p()).print_bytecode;
-        let trace_ignition_codegen: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_ignition_codegen;
-        let trace_track_allocation_sites: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_track_allocation_sites;
-        let trace_migration: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_migration;
-        let trace_generalization: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_generalization;
-        let always_sparkplug: *mut FlagValue_bool = &raw mut (*v8_flags.p()).always_sparkplug;
-        let trace_baseline: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_baseline;
-        let trace_baseline_batch_compilation: *mut FlagValue_bool =
-            &raw mut (*v8_flags.p()).trace_baseline_batch_compilation;
-        let shared_strings: *mut FlagValue_bool = &raw mut (*v8_flags.p()).shared_strings;
-        let concurrent_recompilation: *mut FlagValue_bool = &raw mut (*v8_flags.p()).concurrent_recompilation;
-        let trace_concurrent_recompilation: *mut FlagValue_bool =
-            &raw mut (*v8_flags.p()).trace_concurrent_recompilation;
-        let stress_concurrent_inlining: *mut FlagValue_bool = &raw mut (*v8_flags.p()).stress_concurrent_inlining;
-        let maglev_overwrite_budget: *mut FlagValue_bool = &raw mut (*v8_flags.p()).maglev_overwrite_budget;
-        let maglev_overwrite_osr_budget: *mut FlagValue_bool = &raw mut (*v8_flags.p()).maglev_overwrite_osr_budget;
-        let stress_concurrent_inlining_attach_code: *mut FlagValue_bool =
-            &raw mut (*v8_flags.p()).stress_concurrent_inlining_attach_code;
-        let trace_heap_broker_verbose: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_heap_broker_verbose;
-        let trace_heap_broker: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_heap_broker;
-        let turbofan: *mut FlagValue_bool = &raw mut (*v8_flags.p()).turbofan;
-        let trace_turbo: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_turbo;
-        let trace_turbo_graph: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_turbo_graph;
-        let trace_turbo_scheduled: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_turbo_scheduled;
-        let trace_turbo_reduction: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_turbo_reduction;
-        let trace_turbo_stack_accesses: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_turbo_stack_accesses;
-        let fuzzing_and_concurrent_recompilation: *mut FlagValue_bool =
-            &raw mut (*v8_flags.p()).fuzzing_and_concurrent_recompilation;
-        let trace_verify_csa: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_verify_csa;
-        let stress_inline: *mut FlagValue_bool = &raw mut (*v8_flags.p()).stress_inline;
-        let trace_turbo_inlining: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_turbo_inlining;
-        let use_osr: *mut FlagValue_bool = &raw mut (*v8_flags.p()).use_osr;
-        let maglev_osr: *mut FlagValue_bool = &raw mut (*v8_flags.p()).maglev_osr;
-        let trace_maglev_escape_analysis: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_maglev_escape_analysis;
-        let trace_osr: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_osr;
-        let trace_environment_liveness: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_environment_liveness;
-        let trace_turbo_load_elimination: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_turbo_load_elimination;
-        let turbo_profiling: *mut FlagValue_bool = &raw mut (*v8_flags.p()).turbo_profiling;
-        let turbo_profiling_verbose: *mut FlagValue_bool = &raw mut (*v8_flags.p()).turbo_profiling_verbose;
-        let reorder_builtins: *mut FlagValue_bool = &raw mut (*v8_flags.p()).reorder_builtins;
-        let experimental_turbo_instruction_scheduling: *mut FlagValue_bool =
+        let scavenger_precise_object_pinning = &raw mut (*v8_flags.p()).scavenger_precise_object_pinning;
+        let precise_object_pinning = &raw mut (*v8_flags.p()).precise_object_pinning;
+        let maglev = &raw mut (*v8_flags.p()).maglev;
+        let maglev_future = &raw mut (*v8_flags.p()).maglev_future;
+        let stress_maglev = &raw mut (*v8_flags.p()).stress_maglev;
+        let maglev_as_top_tier = &raw mut (*v8_flags.p()).maglev_as_top_tier;
+        let maglev_build_code_on_background = &raw mut (*v8_flags.p()).maglev_build_code_on_background;
+        let trace_maglev_truncation = &raw mut (*v8_flags.p()).trace_maglev_truncation;
+        let trace_maglev_range_analysis = &raw mut (*v8_flags.p()).trace_maglev_range_analysis;
+        let trace_maglev_kna = &raw mut (*v8_flags.p()).trace_maglev_kna;
+        let maglev_speculative_hoist_phi_untagging = &raw mut (*v8_flags.p()).maglev_speculative_hoist_phi_untagging;
+        let turbolev_trace_loop_peeling = &raw mut (*v8_flags.p()).turbolev_trace_loop_peeling;
+        let maglev_assert = &raw mut (*v8_flags.p()).maglev_assert;
+        let maglev_assert_types = &raw mut (*v8_flags.p()).maglev_assert_types;
+        let print_maglev_code = &raw mut (*v8_flags.p()).print_maglev_code;
+        let trace_maglev_graph_building = &raw mut (*v8_flags.p()).trace_maglev_graph_building;
+        let trace_maglev_graph_optimizer = &raw mut (*v8_flags.p()).trace_maglev_graph_optimizer;
+        let trace_maglev_loop_speeling = &raw mut (*v8_flags.p()).trace_maglev_loop_speeling;
+        let trace_maglev_inlining = &raw mut (*v8_flags.p()).trace_maglev_inlining;
+        let trace_maglev_kna_processor = &raw mut (*v8_flags.p()).trace_maglev_kna_processor;
+        let trace_maglev_scope_info = &raw mut (*v8_flags.p()).trace_maglev_scope_info;
+        let trace_maglev = &raw mut (*v8_flags.p()).trace_maglev;
+        let print_maglev_deopt_verbose = &raw mut (*v8_flags.p()).print_maglev_deopt_verbose;
+        let print_maglev_graph = &raw mut (*v8_flags.p()).print_maglev_graph;
+        let print_maglev_graphs = &raw mut (*v8_flags.p()).print_maglev_graphs;
+        let trace_maglev_phi_untagging = &raw mut (*v8_flags.p()).trace_maglev_phi_untagging;
+        let trace_maglev_regalloc = &raw mut (*v8_flags.p()).trace_maglev_regalloc;
+        let maglev_stats = &raw mut (*v8_flags.p()).maglev_stats;
+        let maglev_stats_nvp = &raw mut (*v8_flags.p()).maglev_stats_nvp;
+        let trace_json_parse_internalization = &raw mut (*v8_flags.p()).trace_json_parse_internalization;
+        let trace_number_string_cache = &raw mut (*v8_flags.p()).trace_number_string_cache;
+        let inline_date_accessors = &raw mut (*v8_flags.p()).inline_date_accessors;
+        let max_opt = &raw mut (*v8_flags.p()).max_opt;
+        let jitless = &raw mut (*v8_flags.p()).jitless;
+        let disable_optimizing_compilers = &raw mut (*v8_flags.p()).disable_optimizing_compilers;
+        let force_memory_protection_keys = &raw mut (*v8_flags.p()).force_memory_protection_keys;
+        let assert_types = &raw mut (*v8_flags.p()).assert_types;
+        let turboshaft_assert_types = &raw mut (*v8_flags.p()).turboshaft_assert_types;
+        let trace_compilation_dependencies = &raw mut (*v8_flags.p()).trace_compilation_dependencies;
+        let trace_page_promotions = &raw mut (*v8_flags.p()).trace_page_promotions;
+        let trace_resize_large_object = &raw mut (*v8_flags.p()).trace_resize_large_object;
+        let trace_block_coverage = &raw mut (*v8_flags.p()).trace_block_coverage;
+        let trace_protector_invalidation = &raw mut (*v8_flags.p()).trace_protector_invalidation;
+        let always_osr_from_maglev = &raw mut (*v8_flags.p()).always_osr_from_maglev;
+        let jit_fuzzing = &raw mut (*v8_flags.p()).jit_fuzzing;
+        let print_bytecode = &raw mut (*v8_flags.p()).print_bytecode;
+        let trace_ignition_codegen = &raw mut (*v8_flags.p()).trace_ignition_codegen;
+        let trace_track_allocation_sites = &raw mut (*v8_flags.p()).trace_track_allocation_sites;
+        let trace_migration = &raw mut (*v8_flags.p()).trace_migration;
+        let trace_generalization = &raw mut (*v8_flags.p()).trace_generalization;
+        let always_sparkplug = &raw mut (*v8_flags.p()).always_sparkplug;
+        let trace_baseline = &raw mut (*v8_flags.p()).trace_baseline;
+        let trace_baseline_batch_compilation = &raw mut (*v8_flags.p()).trace_baseline_batch_compilation;
+        let shared_strings = &raw mut (*v8_flags.p()).shared_strings;
+        let concurrent_recompilation = &raw mut (*v8_flags.p()).concurrent_recompilation;
+        let trace_concurrent_recompilation = &raw mut (*v8_flags.p()).trace_concurrent_recompilation;
+        let stress_concurrent_inlining = &raw mut (*v8_flags.p()).stress_concurrent_inlining;
+        let maglev_overwrite_budget = &raw mut (*v8_flags.p()).maglev_overwrite_budget;
+        let maglev_overwrite_osr_budget = &raw mut (*v8_flags.p()).maglev_overwrite_osr_budget;
+        let stress_concurrent_inlining_attach_code = &raw mut (*v8_flags.p()).stress_concurrent_inlining_attach_code;
+        let trace_heap_broker_verbose = &raw mut (*v8_flags.p()).trace_heap_broker_verbose;
+        let trace_heap_broker = &raw mut (*v8_flags.p()).trace_heap_broker;
+        let turbofan = &raw mut (*v8_flags.p()).turbofan;
+        let trace_turbo = &raw mut (*v8_flags.p()).trace_turbo;
+        let trace_turbo_graph = &raw mut (*v8_flags.p()).trace_turbo_graph;
+        let trace_turbo_scheduled = &raw mut (*v8_flags.p()).trace_turbo_scheduled;
+        let trace_turbo_reduction = &raw mut (*v8_flags.p()).trace_turbo_reduction;
+        let trace_turbo_stack_accesses = &raw mut (*v8_flags.p()).trace_turbo_stack_accesses;
+        let fuzzing_and_concurrent_recompilation = &raw mut (*v8_flags.p()).fuzzing_and_concurrent_recompilation;
+        let trace_verify_csa = &raw mut (*v8_flags.p()).trace_verify_csa;
+        let stress_inline = &raw mut (*v8_flags.p()).stress_inline;
+        let trace_turbo_inlining = &raw mut (*v8_flags.p()).trace_turbo_inlining;
+        let use_osr = &raw mut (*v8_flags.p()).use_osr;
+        let maglev_osr = &raw mut (*v8_flags.p()).maglev_osr;
+        let trace_maglev_escape_analysis = &raw mut (*v8_flags.p()).trace_maglev_escape_analysis;
+        let trace_osr = &raw mut (*v8_flags.p()).trace_osr;
+        let trace_environment_liveness = &raw mut (*v8_flags.p()).trace_environment_liveness;
+        let trace_turbo_load_elimination = &raw mut (*v8_flags.p()).trace_turbo_load_elimination;
+        let turbo_profiling = &raw mut (*v8_flags.p()).turbo_profiling;
+        let turbo_profiling_verbose = &raw mut (*v8_flags.p()).turbo_profiling_verbose;
+        let reorder_builtins = &raw mut (*v8_flags.p()).reorder_builtins;
+        let experimental_turbo_instruction_scheduling =
             &raw mut (*v8_flags.p()).experimental_turbo_instruction_scheduling;
-        let turbo_stress_instruction_scheduling: *mut FlagValue_bool =
-            &raw mut (*v8_flags.p()).turbo_stress_instruction_scheduling;
-        let trace_store_elimination: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_store_elimination;
-        let turbo_inline_js_wasm_calls: *mut FlagValue_bool = &raw mut (*v8_flags.p()).turbo_inline_js_wasm_calls;
-        let turboshaft: *mut FlagValue_bool = &raw mut (*v8_flags.p()).turboshaft;
-        let wasm_in_js_inlining_body: *mut FlagValue_bool = &raw mut (*v8_flags.p()).wasm_in_js_inlining_body;
-        let turboshaft_loop_optimization: *mut FlagValue_bool = &raw mut (*v8_flags.p()).turboshaft_loop_optimization;
-        let turboshaft_random_rescheduling: *mut FlagValue_bool =
-            &raw mut (*v8_flags.p()).turboshaft_random_rescheduling;
-        let turboshaft_trusted_load_elimination: *mut FlagValue_bool =
-            &raw mut (*v8_flags.p()).turboshaft_trusted_load_elimination;
-        let turboshaft_typed_optimizations: *mut FlagValue_bool =
-            &raw mut (*v8_flags.p()).turboshaft_typed_optimizations;
-        let turbolev: *mut FlagValue_bool = &raw mut (*v8_flags.p()).turbolev;
-        let print_turbolev_frontend: *mut FlagValue_bool = &raw mut (*v8_flags.p()).print_turbolev_frontend;
-        let print_turbolev_inline_functions: *mut FlagValue_bool =
-            &raw mut (*v8_flags.p()).print_turbolev_inline_functions;
-        let turbolev_future: *mut FlagValue_bool = &raw mut (*v8_flags.p()).turbolev_future;
-        let turbolev_escape_analysis: *mut FlagValue_bool = &raw mut (*v8_flags.p()).turbolev_escape_analysis;
-        let trace_turbolev_escape_analysis: *mut FlagValue_bool =
-            &raw mut (*v8_flags.p()).trace_turbolev_escape_analysis;
-        let optimize_for_size: *mut FlagValue_bool = &raw mut (*v8_flags.p()).optimize_for_size;
-        let experimental_fuzzing: *mut FlagValue_bool = &raw mut (*v8_flags.p()).experimental_fuzzing;
-        let future: *mut FlagValue_bool = &raw mut (*v8_flags.p()).future;
-        let harmony: *mut FlagValue_bool = &raw mut (*v8_flags.p()).harmony;
-        let js_staging: *mut FlagValue_bool = &raw mut (*v8_flags.p()).js_staging;
-        let wasm_staging: *mut FlagValue_bool = &raw mut (*v8_flags.p()).wasm_staging;
-        let js_shipping: *mut FlagValue_bool = &raw mut (*v8_flags.p()).js_shipping;
-        let harmony_shipping: *mut FlagValue_bool = &raw mut (*v8_flags.p()).harmony_shipping;
-        let harmony_shadow_realm: *mut FlagValue_bool = &raw mut (*v8_flags.p()).harmony_shadow_realm;
-        let harmony_intl_best_fit_matcher: *mut FlagValue_bool = &raw mut (*v8_flags.p()).harmony_intl_best_fit_matcher;
-        let js_decorators: *mut FlagValue_bool = &raw mut (*v8_flags.p()).js_decorators;
-        let js_source_phase_imports: *mut FlagValue_bool = &raw mut (*v8_flags.p()).js_source_phase_imports;
-        let sparkplug_inline_smi: *mut FlagValue_bool = &raw mut (*v8_flags.p()).sparkplug_inline_smi;
-        let wasm_instruction_tracing: *mut FlagValue_bool = &raw mut (*v8_flags.p()).wasm_instruction_tracing;
-        let wasm_shared: *mut FlagValue_bool = &raw mut (*v8_flags.p()).wasm_shared;
-        let wasm_fp16: *mut FlagValue_bool = &raw mut (*v8_flags.p()).wasm_fp16;
-        let wasm_memory_control: *mut FlagValue_bool = &raw mut (*v8_flags.p()).wasm_memory_control;
-        let wasm_wasmfx: *mut FlagValue_bool = &raw mut (*v8_flags.p()).wasm_wasmfx;
-        let wasm_compilation_hints: *mut FlagValue_bool = &raw mut (*v8_flags.p()).wasm_compilation_hints;
-        let wasm_growable_stacks: *mut FlagValue_bool = &raw mut (*v8_flags.p()).wasm_growable_stacks;
-        let wasm_stringref: *mut FlagValue_bool = &raw mut (*v8_flags.p()).wasm_stringref;
-        let wasm_imported_strings_utf8: *mut FlagValue_bool = &raw mut (*v8_flags.p()).wasm_imported_strings_utf8;
-        let wasm_acquire_release: *mut FlagValue_bool = &raw mut (*v8_flags.p()).wasm_acquire_release;
-        let wasm_compact_imports: *mut FlagValue_bool = &raw mut (*v8_flags.p()).wasm_compact_imports;
-        let js_import_bytes: *mut FlagValue_bool = &raw mut (*v8_flags.p()).js_import_bytes;
-        let sparkplug_plus: *mut FlagValue_bool = &raw mut (*v8_flags.p()).sparkplug_plus;
-        let trace_wasm_offheap_memory: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_wasm_offheap_memory;
-        let wasm_wrapper_tiering_budget: *mut FlagValue_i32 = &raw mut (*v8_flags.p()).wasm_wrapper_tiering_budget;
-        let trace_wasm_compilation_times: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_wasm_compilation_times;
-        let liftoff: *mut FlagValue_bool = &raw mut (*v8_flags.p()).liftoff;
-        let liftoff_only: *mut FlagValue_bool = &raw mut (*v8_flags.p()).liftoff_only;
-        let trace_wasm_memory: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_wasm_memory;
-        let trace_wasm_globals: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_wasm_globals;
-        let wasm_pgo_to_file: *mut FlagValue_bool = &raw mut (*v8_flags.p()).wasm_pgo_to_file;
-        let wasm_fast_api: *mut FlagValue_bool = &raw mut (*v8_flags.p()).wasm_fast_api;
-        let wasm_assert_types: *mut FlagValue_bool = &raw mut (*v8_flags.p()).wasm_assert_types;
-        let wasm_js_interop: *mut FlagValue_bool = &raw mut (*v8_flags.p()).wasm_js_interop;
-        let wasm_merged_descriptors: *mut FlagValue_bool = &raw mut (*v8_flags.p()).wasm_merged_descriptors;
-        let wasm_bounds_checks: *mut FlagValue_bool = &raw mut (*v8_flags.p()).wasm_bounds_checks;
-        let wasm_inlining: *mut FlagValue_bool = &raw mut (*v8_flags.p()).wasm_inlining;
-        let trace_wasm_inlining: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_wasm_inlining;
-        let trace_wasm_typer: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_wasm_typer;
-        let trace_wasm_simd_shuffle: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_wasm_simd_shuffle;
-        let wasm_random_rescheduling: *mut FlagValue_bool = &raw mut (*v8_flags.p()).wasm_random_rescheduling;
-        let trace_wasm_loop_peeling: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_wasm_loop_peeling;
-        let wasm_fuzzer_gen_test: *mut FlagValue_bool = &raw mut (*v8_flags.p()).wasm_fuzzer_gen_test;
-        let print_wasm_code: *mut FlagValue_bool = &raw mut (*v8_flags.p()).print_wasm_code;
-        let print_wasm_stub_code: *mut FlagValue_bool = &raw mut (*v8_flags.p()).print_wasm_stub_code;
-        let trace_wasm_code_gc: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_wasm_code_gc;
-        let trace_wasm: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_wasm;
-        let trace_wasm_revectorize: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_wasm_revectorize;
-        let wasm_jitless_if_available_for_testing: *mut FlagValue_bool =
-            &raw mut (*v8_flags.p()).wasm_jitless_if_available_for_testing;
-        let wasm_code_coverage: *mut FlagValue_bool = &raw mut (*v8_flags.p()).wasm_code_coverage;
-        let trace_wasm_compilation_hints: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_wasm_compilation_hints;
-        let wasm_generate_compilation_hints: *mut FlagValue_bool =
-            &raw mut (*v8_flags.p()).wasm_generate_compilation_hints;
-        let trace_wasm_generate_compilation_hints: *mut FlagValue_bool =
-            &raw mut (*v8_flags.p()).trace_wasm_generate_compilation_hints;
-        let retain_maps_for_n_gc: *mut FlagValue_i32 = &raw mut (*v8_flags.p()).retain_maps_for_n_gc;
-        let trace_gc: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_gc;
-        let trace_gc_nvp: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_gc_nvp;
-        let trace_gc_ignore_scavenger: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_gc_ignore_scavenger;
-        let trace_memory_reducer: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_memory_reducer;
-        let trace_gc_verbose: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_gc_verbose;
-        let trace_gc_freelists: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_gc_freelists;
-        let trace_gc_freelists_verbose: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_gc_freelists_verbose;
-        let trace_gc_heap_layout: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_gc_heap_layout;
-        let trace_evacuation_candidates: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_evacuation_candidates;
-        let trace_pending_allocations: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_pending_allocations;
-        let trace_fragmentation: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_fragmentation;
-        let trace_fragmentation_verbose: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_fragmentation_verbose;
-        let minor_ms_trace_fragmentation: *mut FlagValue_bool = &raw mut (*v8_flags.p()).minor_ms_trace_fragmentation;
-        let trace_evacuation: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_evacuation;
-        let trace_mutator_utilization: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_mutator_utilization;
-        let incremental_marking: *mut FlagValue_bool = &raw mut (*v8_flags.p()).incremental_marking;
-        let trace_unmapper: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_unmapper;
-        let trace_parallel_scavenge: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_parallel_scavenge;
-        let cppgc_young_generation: *mut FlagValue_bool = &raw mut (*v8_flags.p()).cppgc_young_generation;
-        let concurrent_marking: *mut FlagValue_bool = &raw mut (*v8_flags.p()).concurrent_marking;
-        let parallel_marking: *mut FlagValue_bool = &raw mut (*v8_flags.p()).parallel_marking;
-        let trace_concurrent_marking: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_concurrent_marking;
-        let concurrent_sweeping: *mut FlagValue_bool = &raw mut (*v8_flags.p()).concurrent_sweeping;
-        let trace_incremental_marking: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_incremental_marking;
-        let print_gc_clearing_dependency_graph: *mut FlagValue_bool =
-            &raw mut (*v8_flags.p()).print_gc_clearing_dependency_graph;
-        let trace_stress_marking: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_stress_marking;
-        let trace_stress_scavenge: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_stress_scavenge;
-        let track_gc_object_stats: *mut FlagValue_bool = &raw mut (*v8_flags.p()).track_gc_object_stats;
-        let trace_gc_object_stats: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_gc_object_stats;
-        let trace_zone_stats: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_zone_stats;
-        let trace_zone_type_stats: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_zone_type_stats;
-        let trace_gc_object_stats_all_objects: *mut FlagValue_bool =
-            &raw mut (*v8_flags.p()).trace_gc_object_stats_all_objects;
-        let trace_detached_contexts: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_detached_contexts;
-        let stress_compaction: *mut FlagValue_bool = &raw mut (*v8_flags.p()).stress_compaction;
-        let stress_flush_code: *mut FlagValue_bool = &raw mut (*v8_flags.p()).stress_flush_code;
-        let trace_flush_code: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_flush_code;
-        let memory_pool: *mut FlagValue_bool = &raw mut (*v8_flags.p()).memory_pool;
-        let fuzzer_gc_analysis: *mut FlagValue_bool = &raw mut (*v8_flags.p()).fuzzer_gc_analysis;
-        let trace_context_disposal: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_context_disposal;
-        let cppheap_incremental_marking: *mut FlagValue_bool = &raw mut (*v8_flags.p()).cppheap_incremental_marking;
-        let memory_balancer: *mut FlagValue_bool = &raw mut (*v8_flags.p()).memory_balancer;
-        let trace_memory_balancer: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_memory_balancer;
-        let expose_gc_as: *mut FlagValue_const_i8_ptr = &raw mut (*v8_flags.p()).expose_gc_as;
-        let stack_trace_limit: *mut FlagValue_i32 = &raw mut (*v8_flags.p()).stack_trace_limit;
-        let inline_new: *mut FlagValue_bool = &raw mut (*v8_flags.p()).inline_new;
-        let max_lazy: *mut FlagValue_bool = &raw mut (*v8_flags.p()).max_lazy;
-        let trace_opt: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_opt;
-        let trace_opt_status: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_opt_status;
-        let trace_opt_verbose: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_opt_verbose;
-        let trace_opt_stats: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_opt_stats;
-        let trace_deopt: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_deopt;
-        let log_deopt: *mut FlagValue_bool = &raw mut (*v8_flags.p()).log_deopt;
-        let trace_deopt_verbose: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_deopt_verbose;
-        let trace_file_names: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_file_names;
-        let trace_serializer: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_serializer;
-        let lazy_compile_dispatcher: *mut FlagValue_bool = &raw mut (*v8_flags.p()).lazy_compile_dispatcher;
-        let trace_compiler_dispatcher: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_compiler_dispatcher;
-        let parallel_compile_tasks_for_eager_toplevel: *mut FlagValue_bool =
+        let turbo_stress_instruction_scheduling = &raw mut (*v8_flags.p()).turbo_stress_instruction_scheduling;
+        let trace_store_elimination = &raw mut (*v8_flags.p()).trace_store_elimination;
+        let turbo_inline_js_wasm_calls = &raw mut (*v8_flags.p()).turbo_inline_js_wasm_calls;
+        let turboshaft = &raw mut (*v8_flags.p()).turboshaft;
+        let wasm_in_js_inlining_body = &raw mut (*v8_flags.p()).wasm_in_js_inlining_body;
+        let turboshaft_loop_optimization = &raw mut (*v8_flags.p()).turboshaft_loop_optimization;
+        let turboshaft_random_rescheduling = &raw mut (*v8_flags.p()).turboshaft_random_rescheduling;
+        let turboshaft_trusted_load_elimination = &raw mut (*v8_flags.p()).turboshaft_trusted_load_elimination;
+        let turboshaft_typed_optimizations = &raw mut (*v8_flags.p()).turboshaft_typed_optimizations;
+        let turbolev = &raw mut (*v8_flags.p()).turbolev;
+        let print_turbolev_frontend = &raw mut (*v8_flags.p()).print_turbolev_frontend;
+        let print_turbolev_inline_functions = &raw mut (*v8_flags.p()).print_turbolev_inline_functions;
+        let turbolev_future = &raw mut (*v8_flags.p()).turbolev_future;
+        let turbolev_escape_analysis = &raw mut (*v8_flags.p()).turbolev_escape_analysis;
+        let trace_turbolev_escape_analysis = &raw mut (*v8_flags.p()).trace_turbolev_escape_analysis;
+        let optimize_for_size = &raw mut (*v8_flags.p()).optimize_for_size;
+        let experimental_fuzzing = &raw mut (*v8_flags.p()).experimental_fuzzing;
+        let future = &raw mut (*v8_flags.p()).future;
+        let harmony = &raw mut (*v8_flags.p()).harmony;
+        let js_staging = &raw mut (*v8_flags.p()).js_staging;
+        let wasm_staging = &raw mut (*v8_flags.p()).wasm_staging;
+        let js_shipping = &raw mut (*v8_flags.p()).js_shipping;
+        let harmony_shipping = &raw mut (*v8_flags.p()).harmony_shipping;
+        let harmony_shadow_realm = &raw mut (*v8_flags.p()).harmony_shadow_realm;
+        let harmony_intl_best_fit_matcher = &raw mut (*v8_flags.p()).harmony_intl_best_fit_matcher;
+        let js_decorators = &raw mut (*v8_flags.p()).js_decorators;
+        let js_source_phase_imports = &raw mut (*v8_flags.p()).js_source_phase_imports;
+        let sparkplug_inline_smi = &raw mut (*v8_flags.p()).sparkplug_inline_smi;
+        let wasm_instruction_tracing = &raw mut (*v8_flags.p()).wasm_instruction_tracing;
+        let wasm_shared = &raw mut (*v8_flags.p()).wasm_shared;
+        let wasm_fp16 = &raw mut (*v8_flags.p()).wasm_fp16;
+        let wasm_memory_control = &raw mut (*v8_flags.p()).wasm_memory_control;
+        let wasm_wasmfx = &raw mut (*v8_flags.p()).wasm_wasmfx;
+        let wasm_compilation_hints = &raw mut (*v8_flags.p()).wasm_compilation_hints;
+        let wasm_growable_stacks = &raw mut (*v8_flags.p()).wasm_growable_stacks;
+        let wasm_stringref = &raw mut (*v8_flags.p()).wasm_stringref;
+        let wasm_imported_strings_utf8 = &raw mut (*v8_flags.p()).wasm_imported_strings_utf8;
+        let wasm_acquire_release = &raw mut (*v8_flags.p()).wasm_acquire_release;
+        let wasm_compact_imports = &raw mut (*v8_flags.p()).wasm_compact_imports;
+        let js_import_bytes = &raw mut (*v8_flags.p()).js_import_bytes;
+        let sparkplug_plus = &raw mut (*v8_flags.p()).sparkplug_plus;
+        let trace_wasm_offheap_memory = &raw mut (*v8_flags.p()).trace_wasm_offheap_memory;
+        let wasm_wrapper_tiering_budget = &raw mut (*v8_flags.p()).wasm_wrapper_tiering_budget;
+        let trace_wasm_compilation_times = &raw mut (*v8_flags.p()).trace_wasm_compilation_times;
+        let liftoff = &raw mut (*v8_flags.p()).liftoff;
+        let liftoff_only = &raw mut (*v8_flags.p()).liftoff_only;
+        let trace_wasm_memory = &raw mut (*v8_flags.p()).trace_wasm_memory;
+        let trace_wasm_globals = &raw mut (*v8_flags.p()).trace_wasm_globals;
+        let wasm_pgo_to_file = &raw mut (*v8_flags.p()).wasm_pgo_to_file;
+        let wasm_fast_api = &raw mut (*v8_flags.p()).wasm_fast_api;
+        let wasm_assert_types = &raw mut (*v8_flags.p()).wasm_assert_types;
+        let wasm_js_interop = &raw mut (*v8_flags.p()).wasm_js_interop;
+        let wasm_merged_descriptors = &raw mut (*v8_flags.p()).wasm_merged_descriptors;
+        let wasm_bounds_checks = &raw mut (*v8_flags.p()).wasm_bounds_checks;
+        let wasm_inlining = &raw mut (*v8_flags.p()).wasm_inlining;
+        let trace_wasm_inlining = &raw mut (*v8_flags.p()).trace_wasm_inlining;
+        let trace_wasm_typer = &raw mut (*v8_flags.p()).trace_wasm_typer;
+        let trace_wasm_simd_shuffle = &raw mut (*v8_flags.p()).trace_wasm_simd_shuffle;
+        let wasm_random_rescheduling = &raw mut (*v8_flags.p()).wasm_random_rescheduling;
+        let trace_wasm_loop_peeling = &raw mut (*v8_flags.p()).trace_wasm_loop_peeling;
+        let wasm_fuzzer_gen_test = &raw mut (*v8_flags.p()).wasm_fuzzer_gen_test;
+        let print_wasm_code = &raw mut (*v8_flags.p()).print_wasm_code;
+        let print_wasm_stub_code = &raw mut (*v8_flags.p()).print_wasm_stub_code;
+        let trace_wasm_code_gc = &raw mut (*v8_flags.p()).trace_wasm_code_gc;
+        let trace_wasm = &raw mut (*v8_flags.p()).trace_wasm;
+        let trace_wasm_revectorize = &raw mut (*v8_flags.p()).trace_wasm_revectorize;
+        let wasm_jitless_if_available_for_testing = &raw mut (*v8_flags.p()).wasm_jitless_if_available_for_testing;
+        let wasm_code_coverage = &raw mut (*v8_flags.p()).wasm_code_coverage;
+        let trace_wasm_compilation_hints = &raw mut (*v8_flags.p()).trace_wasm_compilation_hints;
+        let wasm_generate_compilation_hints = &raw mut (*v8_flags.p()).wasm_generate_compilation_hints;
+        let trace_wasm_generate_compilation_hints = &raw mut (*v8_flags.p()).trace_wasm_generate_compilation_hints;
+        let retain_maps_for_n_gc = &raw mut (*v8_flags.p()).retain_maps_for_n_gc;
+        let trace_gc = &raw mut (*v8_flags.p()).trace_gc;
+        let trace_gc_nvp = &raw mut (*v8_flags.p()).trace_gc_nvp;
+        let trace_gc_ignore_scavenger = &raw mut (*v8_flags.p()).trace_gc_ignore_scavenger;
+        let trace_memory_reducer = &raw mut (*v8_flags.p()).trace_memory_reducer;
+        let trace_gc_verbose = &raw mut (*v8_flags.p()).trace_gc_verbose;
+        let trace_gc_freelists = &raw mut (*v8_flags.p()).trace_gc_freelists;
+        let trace_gc_freelists_verbose = &raw mut (*v8_flags.p()).trace_gc_freelists_verbose;
+        let trace_gc_heap_layout = &raw mut (*v8_flags.p()).trace_gc_heap_layout;
+        let trace_evacuation_candidates = &raw mut (*v8_flags.p()).trace_evacuation_candidates;
+        let trace_pending_allocations = &raw mut (*v8_flags.p()).trace_pending_allocations;
+        let trace_fragmentation = &raw mut (*v8_flags.p()).trace_fragmentation;
+        let trace_fragmentation_verbose = &raw mut (*v8_flags.p()).trace_fragmentation_verbose;
+        let minor_ms_trace_fragmentation = &raw mut (*v8_flags.p()).minor_ms_trace_fragmentation;
+        let trace_evacuation = &raw mut (*v8_flags.p()).trace_evacuation;
+        let trace_mutator_utilization = &raw mut (*v8_flags.p()).trace_mutator_utilization;
+        let incremental_marking = &raw mut (*v8_flags.p()).incremental_marking;
+        let trace_unmapper = &raw mut (*v8_flags.p()).trace_unmapper;
+        let trace_parallel_scavenge = &raw mut (*v8_flags.p()).trace_parallel_scavenge;
+        let cppgc_young_generation = &raw mut (*v8_flags.p()).cppgc_young_generation;
+        let concurrent_marking = &raw mut (*v8_flags.p()).concurrent_marking;
+        let parallel_marking = &raw mut (*v8_flags.p()).parallel_marking;
+        let trace_concurrent_marking = &raw mut (*v8_flags.p()).trace_concurrent_marking;
+        let concurrent_sweeping = &raw mut (*v8_flags.p()).concurrent_sweeping;
+        let trace_incremental_marking = &raw mut (*v8_flags.p()).trace_incremental_marking;
+        let print_gc_clearing_dependency_graph = &raw mut (*v8_flags.p()).print_gc_clearing_dependency_graph;
+        let trace_stress_marking = &raw mut (*v8_flags.p()).trace_stress_marking;
+        let trace_stress_scavenge = &raw mut (*v8_flags.p()).trace_stress_scavenge;
+        let track_gc_object_stats = &raw mut (*v8_flags.p()).track_gc_object_stats;
+        let trace_gc_object_stats = &raw mut (*v8_flags.p()).trace_gc_object_stats;
+        let trace_zone_stats = &raw mut (*v8_flags.p()).trace_zone_stats;
+        let trace_zone_type_stats = &raw mut (*v8_flags.p()).trace_zone_type_stats;
+        let trace_gc_object_stats_all_objects = &raw mut (*v8_flags.p()).trace_gc_object_stats_all_objects;
+        let trace_detached_contexts = &raw mut (*v8_flags.p()).trace_detached_contexts;
+        let stress_compaction = &raw mut (*v8_flags.p()).stress_compaction;
+        let stress_flush_code = &raw mut (*v8_flags.p()).stress_flush_code;
+        let trace_flush_code = &raw mut (*v8_flags.p()).trace_flush_code;
+        let memory_pool = &raw mut (*v8_flags.p()).memory_pool;
+        let fuzzer_gc_analysis = &raw mut (*v8_flags.p()).fuzzer_gc_analysis;
+        let trace_context_disposal = &raw mut (*v8_flags.p()).trace_context_disposal;
+        let cppheap_incremental_marking = &raw mut (*v8_flags.p()).cppheap_incremental_marking;
+        let memory_balancer = &raw mut (*v8_flags.p()).memory_balancer;
+        let trace_memory_balancer = &raw mut (*v8_flags.p()).trace_memory_balancer;
+        let expose_gc_as = &raw mut (*v8_flags.p()).expose_gc_as;
+        let stack_trace_limit = &raw mut (*v8_flags.p()).stack_trace_limit;
+        let inline_new = &raw mut (*v8_flags.p()).inline_new;
+        let max_lazy = &raw mut (*v8_flags.p()).max_lazy;
+        let trace_opt = &raw mut (*v8_flags.p()).trace_opt;
+        let trace_opt_status = &raw mut (*v8_flags.p()).trace_opt_status;
+        let trace_opt_verbose = &raw mut (*v8_flags.p()).trace_opt_verbose;
+        let trace_opt_stats = &raw mut (*v8_flags.p()).trace_opt_stats;
+        let trace_deopt = &raw mut (*v8_flags.p()).trace_deopt;
+        let log_deopt = &raw mut (*v8_flags.p()).log_deopt;
+        let trace_deopt_verbose = &raw mut (*v8_flags.p()).trace_deopt_verbose;
+        let trace_file_names = &raw mut (*v8_flags.p()).trace_file_names;
+        let trace_serializer = &raw mut (*v8_flags.p()).trace_serializer;
+        let lazy_compile_dispatcher = &raw mut (*v8_flags.p()).lazy_compile_dispatcher;
+        let trace_compiler_dispatcher = &raw mut (*v8_flags.p()).trace_compiler_dispatcher;
+        let parallel_compile_tasks_for_eager_toplevel =
             &raw mut (*v8_flags.p()).parallel_compile_tasks_for_eager_toplevel;
-        let parallel_compile_tasks_for_lazy: *mut FlagValue_bool =
-            &raw mut (*v8_flags.p()).parallel_compile_tasks_for_lazy;
-        let stack_size: *mut FlagValue_i32 = &raw mut (*v8_flags.p()).stack_size;
-        let log_ic: *mut FlagValue_bool = &raw mut (*v8_flags.p()).log_ic;
-        let mega_dom_ic: *mut FlagValue_bool = &raw mut (*v8_flags.p()).mega_dom_ic;
-        let homomorphic_ic_count: *mut FlagValue_u32 = &raw mut (*v8_flags.p()).homomorphic_ic_count;
-        let trace_prototype_users: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_prototype_users;
-        let trace_for_in_enumerate: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_for_in_enumerate;
-        let log_maps: *mut FlagValue_bool = &raw mut (*v8_flags.p()).log_maps;
-        let allow_natives_for_differential_fuzzing: *mut FlagValue_bool =
-            &raw mut (*v8_flags.p()).allow_natives_for_differential_fuzzing;
-        let correctness_fuzzer_suppressions: *mut FlagValue_bool =
-            &raw mut (*v8_flags.p()).correctness_fuzzer_suppressions;
-        let correctness_fuzzer_cross_arch_suppressions: *mut FlagValue_bool =
+        let parallel_compile_tasks_for_lazy = &raw mut (*v8_flags.p()).parallel_compile_tasks_for_lazy;
+        let stack_size = &raw mut (*v8_flags.p()).stack_size;
+        let log_ic = &raw mut (*v8_flags.p()).log_ic;
+        let mega_dom_ic = &raw mut (*v8_flags.p()).mega_dom_ic;
+        let homomorphic_ic_count = &raw mut (*v8_flags.p()).homomorphic_ic_count;
+        let trace_prototype_users = &raw mut (*v8_flags.p()).trace_prototype_users;
+        let trace_for_in_enumerate = &raw mut (*v8_flags.p()).trace_for_in_enumerate;
+        let log_maps = &raw mut (*v8_flags.p()).log_maps;
+        let allow_natives_for_differential_fuzzing = &raw mut (*v8_flags.p()).allow_natives_for_differential_fuzzing;
+        let correctness_fuzzer_suppressions = &raw mut (*v8_flags.p()).correctness_fuzzer_suppressions;
+        let correctness_fuzzer_cross_arch_suppressions =
             &raw mut (*v8_flags.p()).correctness_fuzzer_cross_arch_suppressions;
-        let random_seed: *mut FlagValue_i32 = &raw mut (*v8_flags.p()).random_seed;
-        let trace_rail: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_rail;
-        let print_all_exceptions: *mut FlagValue_bool = &raw mut (*v8_flags.p()).print_all_exceptions;
-        let trace_code_range_allocation: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_code_range_allocation;
-        let runtime_call_stats: *mut FlagValue_bool = &raw mut (*v8_flags.p()).runtime_call_stats;
-        let rcs: *mut FlagValue_bool = &raw mut (*v8_flags.p()).rcs;
-        let rcs_cpu_time: *mut FlagValue_bool = &raw mut (*v8_flags.p()).rcs_cpu_time;
-        let profile_deserialization: *mut FlagValue_bool = &raw mut (*v8_flags.p()).profile_deserialization;
-        let trace_deserialization: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_deserialization;
-        let serialization_statistics: *mut FlagValue_bool = &raw mut (*v8_flags.p()).serialization_statistics;
-        let regexp_interpret_all: *mut FlagValue_bool = &raw mut (*v8_flags.p()).regexp_interpret_all;
-        let regexp_tier_up: *mut FlagValue_bool = &raw mut (*v8_flags.p()).regexp_tier_up;
-        let regexp_tier_up_ticks: *mut FlagValue_i32 = &raw mut (*v8_flags.p()).regexp_tier_up_ticks;
-        let regexp_jit_all: *mut FlagValue_bool = &raw mut (*v8_flags.p()).regexp_jit_all;
-        let enable_experimental_regexp_engine: *mut FlagValue_bool =
-            &raw mut (*v8_flags.p()).enable_experimental_regexp_engine;
-        let default_to_experimental_regexp_engine: *mut FlagValue_bool =
-            &raw mut (*v8_flags.p()).default_to_experimental_regexp_engine;
-        let experimental_regexp_engine_capture_group_opt: *mut FlagValue_bool =
+        let random_seed = &raw mut (*v8_flags.p()).random_seed;
+        let trace_rail = &raw mut (*v8_flags.p()).trace_rail;
+        let print_all_exceptions = &raw mut (*v8_flags.p()).print_all_exceptions;
+        let trace_code_range_allocation = &raw mut (*v8_flags.p()).trace_code_range_allocation;
+        let runtime_call_stats = &raw mut (*v8_flags.p()).runtime_call_stats;
+        let rcs = &raw mut (*v8_flags.p()).rcs;
+        let rcs_cpu_time = &raw mut (*v8_flags.p()).rcs_cpu_time;
+        let profile_deserialization = &raw mut (*v8_flags.p()).profile_deserialization;
+        let trace_deserialization = &raw mut (*v8_flags.p()).trace_deserialization;
+        let serialization_statistics = &raw mut (*v8_flags.p()).serialization_statistics;
+        let regexp_interpret_all = &raw mut (*v8_flags.p()).regexp_interpret_all;
+        let regexp_tier_up = &raw mut (*v8_flags.p()).regexp_tier_up;
+        let regexp_tier_up_ticks = &raw mut (*v8_flags.p()).regexp_tier_up_ticks;
+        let regexp_jit_all = &raw mut (*v8_flags.p()).regexp_jit_all;
+        let enable_experimental_regexp_engine = &raw mut (*v8_flags.p()).enable_experimental_regexp_engine;
+        let default_to_experimental_regexp_engine = &raw mut (*v8_flags.p()).default_to_experimental_regexp_engine;
+        let experimental_regexp_engine_capture_group_opt =
             &raw mut (*v8_flags.p()).experimental_regexp_engine_capture_group_opt;
-        let trace_experimental_regexp_engine: *mut FlagValue_bool =
-            &raw mut (*v8_flags.p()).trace_experimental_regexp_engine;
-        let enable_experimental_regexp_engine_on_excessive_backtracks: *mut FlagValue_bool =
+        let trace_experimental_regexp_engine = &raw mut (*v8_flags.p()).trace_experimental_regexp_engine;
+        let enable_experimental_regexp_engine_on_excessive_backtracks =
             &raw mut (*v8_flags.p()).enable_experimental_regexp_engine_on_excessive_backtracks;
-        let regexp_backtracks_before_fallback: *mut FlagValue_u32 =
-            &raw mut (*v8_flags.p()).regexp_backtracks_before_fallback;
-        let trace_read_only_promotion: *mut FlagValue_bool = &raw mut (*v8_flags.p()).trace_read_only_promotion;
-        let trace_read_only_promotion_verbose: *mut FlagValue_bool =
-            &raw mut (*v8_flags.p()).trace_read_only_promotion_verbose;
-        let testing_bool_flag_B: *mut FlagValue_bool = &raw mut (*v8_flags.p()).testing_bool_flag_B;
-        let testing_bool_flag_C: *mut FlagValue_bool = &raw mut (*v8_flags.p()).testing_bool_flag_C;
-        let strict_termination_checks: *mut FlagValue_bool = &raw mut (*v8_flags.p()).strict_termination_checks;
-        let fuzzing: *mut FlagValue_bool = &raw mut (*v8_flags.p()).fuzzing;
-        let hole_fuzzing: *mut FlagValue_bool = &raw mut (*v8_flags.p()).hole_fuzzing;
-        let sandbox_testing: *mut FlagValue_bool = &raw mut (*v8_flags.p()).sandbox_testing;
-        let validate_generated_code_include_code: *mut FlagValue_bool =
-            &raw mut (*v8_flags.p()).validate_generated_code_include_code;
-        let validate_generated_code_non_fatal: *mut FlagValue_bool =
-            &raw mut (*v8_flags.p()).validate_generated_code_non_fatal;
-        let sandbox_fuzzing: *const FlagValue_bool = FlagValues_sandbox_fuzzing_.p();
-        let sandbox_trap_fuzzing: *mut FlagValue_bool = &raw mut (*v8_flags.p()).sandbox_trap_fuzzing;
-        let verify_bytecode_light: *mut FlagValue_bool = &raw mut (*v8_flags.p()).verify_bytecode_light;
-        let verify_bytecode_full: *mut FlagValue_bool = &raw mut (*v8_flags.p()).verify_bytecode_full;
-        let text_is_readable: *mut FlagValue_bool = &raw mut (*v8_flags.p()).text_is_readable;
-        let trace_minor_ms_parallel_marking: *mut FlagValue_bool =
-            &raw mut (*v8_flags.p()).trace_minor_ms_parallel_marking;
-        let minor_ms: *mut FlagValue_bool = &raw mut (*v8_flags.p()).minor_ms;
-        let sticky_mark_bits: *const FlagValue_bool = FlagValues_sticky_mark_bits_.p();
-        let gdbjit: *const FlagValue_bool = FlagValues_gdbjit_.p();
-        let enable_slow_asserts: *const FlagValue_bool = FlagValues_enable_slow_asserts_.p();
-        let print_ast: *const FlagValue_bool = FlagValues_print_ast_.p();
-        let print_scopes: *const FlagValue_bool = FlagValues_print_scopes_.p();
-        let trace_contexts: *const FlagValue_bool = FlagValues_trace_contexts_.p();
-        let code_stats: *const FlagValue_bool = FlagValues_code_stats_.p();
-        let print_handles: *const FlagValue_bool = FlagValues_print_handles_.p();
-        let print_global_handles: *const FlagValue_bool = FlagValues_print_global_handles_.p();
-        let trace_turbo_escape: *const FlagValue_bool = FlagValues_trace_turbo_escape_.p();
-        let trace_module_status: *const FlagValue_bool = FlagValues_trace_module_status_.p();
-        let trace_normalization: *const FlagValue_bool = FlagValues_trace_normalization_.p();
-        let trace_lazy: *const FlagValue_bool = FlagValues_trace_lazy_.p();
-        let trace_isolates: *const FlagValue_bool = FlagValues_trace_isolates_.p();
-        let print_break_location: *const FlagValue_bool = FlagValues_print_break_location_.p();
-        let log_all: *mut FlagValue_bool = &raw mut (*v8_flags.p()).log_all;
-        let log_timer_events: *mut FlagValue_bool = &raw mut (*v8_flags.p()).log_timer_events;
-        let log_source_code: *mut FlagValue_bool = &raw mut (*v8_flags.p()).log_source_code;
-        let log_source_position: *mut FlagValue_bool = &raw mut (*v8_flags.p()).log_source_position;
-        let log_code: *mut FlagValue_bool = &raw mut (*v8_flags.p()).log_code;
-        let log_feedback_vector: *mut FlagValue_bool = &raw mut (*v8_flags.p()).log_feedback_vector;
-        let log_code_disassemble: *mut FlagValue_bool = &raw mut (*v8_flags.p()).log_code_disassemble;
-        let log_function_events: *mut FlagValue_bool = &raw mut (*v8_flags.p()).log_function_events;
-        let prof_cpp: *mut FlagValue_bool = &raw mut (*v8_flags.p()).prof_cpp;
-        let prof: *mut FlagValue_bool = &raw mut (*v8_flags.p()).prof;
-        let ll_prof: *mut FlagValue_bool = &raw mut (*v8_flags.p()).ll_prof;
-        let perf_basic_prof: *mut FlagValue_bool = &raw mut (*v8_flags.p()).perf_basic_prof;
-        let perf_basic_prof_only_functions: *mut FlagValue_bool =
-            &raw mut (*v8_flags.p()).perf_basic_prof_only_functions;
-        let perf_prof: *mut FlagValue_bool = &raw mut (*v8_flags.p()).perf_prof;
-        let perf_prof_annotate_wasm: *mut FlagValue_bool = &raw mut (*v8_flags.p()).perf_prof_annotate_wasm;
-        let perf_prof_delete_file: *mut FlagValue_bool = &raw mut (*v8_flags.p()).perf_prof_delete_file;
-        let perf_prof_unwinding_info: *mut FlagValue_bool = &raw mut (*v8_flags.p()).perf_prof_unwinding_info;
-        let print_opt_source: *mut FlagValue_bool = &raw mut (*v8_flags.p()).print_opt_source;
-        let vtune_prof_annotate_wasm: *mut FlagValue_bool = &raw mut (*v8_flags.p()).vtune_prof_annotate_wasm;
-        let trace_elements_transitions: *const FlagValue_bool = FlagValues_trace_elements_transitions_.p();
-        let trace_creation_allocation_sites: *const FlagValue_bool = FlagValues_trace_creation_allocation_sites_.p();
-        let print_code: *const FlagValue_bool = FlagValues_print_code_.p();
-        let print_opt_code: *const FlagValue_bool = FlagValues_print_opt_code_.p();
-        let print_code_verbose: *const FlagValue_bool = FlagValues_print_code_verbose_.p();
-        let print_builtin_code: *const FlagValue_bool = FlagValues_print_builtin_code_.p();
-        let print_regexp_code: *const FlagValue_bool = FlagValues_print_regexp_code_.p();
-        let print_regexp_bytecode: *const FlagValue_bool = FlagValues_print_regexp_bytecode_.p();
-        let predictable: *mut FlagValue_bool = &raw mut (*v8_flags.p()).predictable;
-        let predictable_gc_schedule: *mut FlagValue_bool = &raw mut (*v8_flags.p()).predictable_gc_schedule;
-        let single_threaded: *mut FlagValue_bool = &raw mut (*v8_flags.p()).single_threaded;
-        let single_threaded_gc: *mut FlagValue_bool = &raw mut (*v8_flags.p()).single_threaded_gc;
-        let shared_heap: *mut FlagValue_bool = &raw mut (*v8_flags.p()).shared_heap;
-        let empty_shared_heap: *mut FlagValue_bool = &raw mut (*v8_flags.p()).empty_shared_heap;
-        let proto_assign_seq_opt_count: *mut FlagValue_u32 = &raw mut (*v8_flags.p()).proto_assign_seq_opt_count;
-        let proto_assign_seq_lazy_func_opt: *mut FlagValue_bool =
-            &raw mut (*v8_flags.p()).proto_assign_seq_lazy_func_opt;
-        let private_field_bytecodes: *mut FlagValue_bool = &raw mut (*v8_flags.p()).private_field_bytecodes;
-        let superspreading: *mut FlagValue_bool = &raw mut (*v8_flags.p()).superspreading;
-        let is_standalone_d8_shell: *mut FlagValue_bool = &raw mut (*v8_flags.p()).is_standalone_d8_shell;
-        let run_as_security_poc: *mut FlagValue_bool = &raw mut (*v8_flags.p()).run_as_security_poc;
-        let run_as_sandbox_security_poc: *mut FlagValue_bool = &raw mut (*v8_flags.p()).run_as_sandbox_security_poc;
-        let verify_predictable: *const FlagValue_bool = FlagValues_verify_predictable_.p();
+        let regexp_backtracks_before_fallback = &raw mut (*v8_flags.p()).regexp_backtracks_before_fallback;
+        let trace_read_only_promotion = &raw mut (*v8_flags.p()).trace_read_only_promotion;
+        let trace_read_only_promotion_verbose = &raw mut (*v8_flags.p()).trace_read_only_promotion_verbose;
+        let testing_bool_flag_B = &raw mut (*v8_flags.p()).testing_bool_flag_B;
+        let testing_bool_flag_C = &raw mut (*v8_flags.p()).testing_bool_flag_C;
+        let strict_termination_checks = &raw mut (*v8_flags.p()).strict_termination_checks;
+        let fuzzing = &raw mut (*v8_flags.p()).fuzzing;
+        let hole_fuzzing = &raw mut (*v8_flags.p()).hole_fuzzing;
+        let sandbox_testing = &raw mut (*v8_flags.p()).sandbox_testing;
+        let validate_generated_code_include_code = &raw mut (*v8_flags.p()).validate_generated_code_include_code;
+        let validate_generated_code_non_fatal = &raw mut (*v8_flags.p()).validate_generated_code_non_fatal;
+        let sandbox_fuzzing: *const FlagValue<bool> = FlagValues_sandbox_fuzzing_.p();
+        let sandbox_trap_fuzzing = &raw mut (*v8_flags.p()).sandbox_trap_fuzzing;
+        let verify_bytecode_light = &raw mut (*v8_flags.p()).verify_bytecode_light;
+        let verify_bytecode_full = &raw mut (*v8_flags.p()).verify_bytecode_full;
+        let text_is_readable = &raw mut (*v8_flags.p()).text_is_readable;
+        let trace_minor_ms_parallel_marking = &raw mut (*v8_flags.p()).trace_minor_ms_parallel_marking;
+        let minor_ms = &raw mut (*v8_flags.p()).minor_ms;
+        let sticky_mark_bits: *const FlagValue<bool> = FlagValues_sticky_mark_bits_.p();
+        let gdbjit: *const FlagValue<bool> = FlagValues_gdbjit_.p();
+        let enable_slow_asserts: *const FlagValue<bool> = FlagValues_enable_slow_asserts_.p();
+        let print_ast: *const FlagValue<bool> = FlagValues_print_ast_.p();
+        let print_scopes: *const FlagValue<bool> = FlagValues_print_scopes_.p();
+        let trace_contexts: *const FlagValue<bool> = FlagValues_trace_contexts_.p();
+        let code_stats: *const FlagValue<bool> = FlagValues_code_stats_.p();
+        let print_handles: *const FlagValue<bool> = FlagValues_print_handles_.p();
+        let print_global_handles: *const FlagValue<bool> = FlagValues_print_global_handles_.p();
+        let trace_turbo_escape: *const FlagValue<bool> = FlagValues_trace_turbo_escape_.p();
+        let trace_module_status: *const FlagValue<bool> = FlagValues_trace_module_status_.p();
+        let trace_normalization: *const FlagValue<bool> = FlagValues_trace_normalization_.p();
+        let trace_lazy: *const FlagValue<bool> = FlagValues_trace_lazy_.p();
+        let trace_isolates: *const FlagValue<bool> = FlagValues_trace_isolates_.p();
+        let print_break_location: *const FlagValue<bool> = FlagValues_print_break_location_.p();
+        let log_all = &raw mut (*v8_flags.p()).log_all;
+        let log_timer_events = &raw mut (*v8_flags.p()).log_timer_events;
+        let log_source_code = &raw mut (*v8_flags.p()).log_source_code;
+        let log_source_position = &raw mut (*v8_flags.p()).log_source_position;
+        let log_code = &raw mut (*v8_flags.p()).log_code;
+        let log_feedback_vector = &raw mut (*v8_flags.p()).log_feedback_vector;
+        let log_code_disassemble = &raw mut (*v8_flags.p()).log_code_disassemble;
+        let log_function_events = &raw mut (*v8_flags.p()).log_function_events;
+        let prof_cpp = &raw mut (*v8_flags.p()).prof_cpp;
+        let prof = &raw mut (*v8_flags.p()).prof;
+        let ll_prof = &raw mut (*v8_flags.p()).ll_prof;
+        let perf_basic_prof = &raw mut (*v8_flags.p()).perf_basic_prof;
+        let perf_basic_prof_only_functions = &raw mut (*v8_flags.p()).perf_basic_prof_only_functions;
+        let perf_prof = &raw mut (*v8_flags.p()).perf_prof;
+        let perf_prof_annotate_wasm = &raw mut (*v8_flags.p()).perf_prof_annotate_wasm;
+        let perf_prof_delete_file = &raw mut (*v8_flags.p()).perf_prof_delete_file;
+        let perf_prof_unwinding_info = &raw mut (*v8_flags.p()).perf_prof_unwinding_info;
+        let print_opt_source = &raw mut (*v8_flags.p()).print_opt_source;
+        let vtune_prof_annotate_wasm = &raw mut (*v8_flags.p()).vtune_prof_annotate_wasm;
+        let trace_elements_transitions: *const FlagValue<bool> = FlagValues_trace_elements_transitions_.p();
+        let trace_creation_allocation_sites: *const FlagValue<bool> = FlagValues_trace_creation_allocation_sites_.p();
+        let print_code: *const FlagValue<bool> = FlagValues_print_code_.p();
+        let print_opt_code: *const FlagValue<bool> = FlagValues_print_opt_code_.p();
+        let print_code_verbose: *const FlagValue<bool> = FlagValues_print_code_verbose_.p();
+        let print_builtin_code: *const FlagValue<bool> = FlagValues_print_builtin_code_.p();
+        let print_regexp_code: *const FlagValue<bool> = FlagValues_print_regexp_code_.p();
+        let print_regexp_bytecode: *const FlagValue<bool> = FlagValues_print_regexp_bytecode_.p();
+        let predictable = &raw mut (*v8_flags.p()).predictable;
+        let predictable_gc_schedule = &raw mut (*v8_flags.p()).predictable_gc_schedule;
+        let single_threaded = &raw mut (*v8_flags.p()).single_threaded;
+        let single_threaded_gc = &raw mut (*v8_flags.p()).single_threaded_gc;
+        let shared_heap = &raw mut (*v8_flags.p()).shared_heap;
+        let empty_shared_heap = &raw mut (*v8_flags.p()).empty_shared_heap;
+        let proto_assign_seq_opt_count = &raw mut (*v8_flags.p()).proto_assign_seq_opt_count;
+        let proto_assign_seq_lazy_func_opt = &raw mut (*v8_flags.p()).proto_assign_seq_lazy_func_opt;
+        let private_field_bytecodes = &raw mut (*v8_flags.p()).private_field_bytecodes;
+        let superspreading = &raw mut (*v8_flags.p()).superspreading;
+        let is_standalone_d8_shell = &raw mut (*v8_flags.p()).is_standalone_d8_shell;
+        let run_as_security_poc = &raw mut (*v8_flags.p()).run_as_security_poc;
+        let run_as_sandbox_security_poc = &raw mut (*v8_flags.p()).run_as_sandbox_security_poc;
+        let verify_predictable: *const FlagValue<bool> = FlagValues_verify_predictable_.p();
         changed |= Self::TriggerImplication_bool(
             this,
             (*array_destructure_bytecode).to_bool(),
@@ -15834,7 +15723,7 @@ impl ImplicationProcessor {
                 rt::temp!(t_1, FlagError);
                 *t_1.p() = rt::zeroed!(FlagError);
                 FlagError::ctor(t_1.p());
-                __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_5ba9d(
+                op_shl_i8_array_ref::<FlagError, 59>(
                     t_1.live(),
                     c"Internals::IsValidSmi(wasm_wrapper_tiering_budget.value())".as_ptr() as *const [i8; 59],
                 );
@@ -16750,7 +16639,7 @@ impl ImplicationProcessor {
                 rt::temp!(t_2, FlagError);
                 *t_2.p() = rt::zeroed!(FlagError);
                 FlagError::ctor(t_2.p());
-                __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_4ce59(
+                op_shl_i8_array_ref::<FlagError, 52>(
                     t_2.live(),
                     c"Internals::IsValidSmi(retain_maps_for_n_gc.value())".as_ptr() as *const [i8; 52],
                 );
@@ -17262,7 +17151,7 @@ impl ImplicationProcessor {
             Self::kStrongImplication,
         );
         if (*trace_zone_stats).to_bool() {
-            __atomic_base_u32_0::store(
+            __atomic_base_ForceState_0::store(
                 &raw mut (*TracingFlags_zone_stats.p()).base.base,
                 TracingCategoryObserver::ENABLED_BY_NATIVE,
                 memory_order_seq_cst,
@@ -17287,7 +17176,7 @@ impl ImplicationProcessor {
             Self::kStrongImplication,
         );
         if (*trace_zone_type_stats).to_bool() {
-            __atomic_base_u32_0::store(
+            __atomic_base_ForceState_0::store(
                 &raw mut (*TracingFlags_zone_stats.p()).base.base,
                 TracingCategoryObserver::ENABLED_BY_NATIVE,
                 memory_order_seq_cst,
@@ -17303,14 +17192,14 @@ impl ImplicationProcessor {
             Self::kStrongImplication,
         );
         if (*track_gc_object_stats).to_bool() {
-            __atomic_base_u32_0::store(
+            __atomic_base_ForceState_0::store(
                 &raw mut (*TracingFlags_gc_stats.p()).base.base,
                 TracingCategoryObserver::ENABLED_BY_NATIVE,
                 memory_order_seq_cst,
             );
         }
         if (*trace_gc_object_stats).to_bool() {
-            __atomic_base_u32_0::store(
+            __atomic_base_ForceState_0::store(
                 &raw mut (*TracingFlags_gc_stats.p()).base.base,
                 TracingCategoryObserver::ENABLED_BY_NATIVE,
                 memory_order_seq_cst,
@@ -17654,7 +17543,7 @@ impl ImplicationProcessor {
                 rt::temp!(t_3, FlagError);
                 *t_3.p() = rt::zeroed!(FlagError);
                 FlagError::ctor(t_3.p());
-                __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_5e982(
+                op_shl_i8_array_ref::<FlagError, 49>(
                     t_3.live(),
                     c"Internals::IsValidSmi(stack_trace_limit.value())".as_ptr() as *const [i8; 49],
                 );
@@ -18022,7 +17911,7 @@ impl ImplicationProcessor {
             Self::kStrongImplication,
         );
         if (*log_ic).to_bool() {
-            __atomic_base_u32_0::store(
+            __atomic_base_ForceState_0::store(
                 &raw mut (*TracingFlags_ic_stats.p()).base.base,
                 TracingCategoryObserver::ENABLED_BY_NATIVE,
                 memory_order_seq_cst,
@@ -18060,7 +17949,7 @@ impl ImplicationProcessor {
                 rt::temp!(t_4, FlagError);
                 *t_4.p() = rt::zeroed!(FlagError);
                 FlagError::ctor(t_4.p());
-                __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_003f3(
+                op_shl_i8_array_ref::<FlagError, 55>(
                     t_4.live(),
                     c"base::bits::IsPowerOfTwo(homomorphic_ic_count.value())".as_ptr() as *const [i8; 55],
                 );
@@ -18212,7 +18101,7 @@ impl ImplicationProcessor {
             Self::kStrongImplication,
         );
         if (*runtime_call_stats).to_bool() {
-            __atomic_base_u32_0::store(
+            __atomic_base_ForceState_0::store(
                 &raw mut (*TracingFlags_runtime_stats.p()).base.base,
                 TracingCategoryObserver::ENABLED_BY_NATIVE,
                 memory_order_seq_cst,
@@ -18304,7 +18193,7 @@ impl ImplicationProcessor {
                 rt::temp!(t_5, FlagError);
                 *t_5.p() = rt::zeroed!(FlagError);
                 FlagError::ctor(t_5.p());
-                __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_4ce59(
+                op_shl_i8_array_ref::<FlagError, 52>(
                     t_5.live(),
                     c"Internals::IsValidSmi(regexp_tier_up_ticks.value())".as_ptr() as *const [i8; 52],
                 );
@@ -18415,7 +18304,7 @@ impl ImplicationProcessor {
                 rt::temp!(t_6, FlagError);
                 *t_6.p() = rt::zeroed!(FlagError);
                 FlagError::ctor(t_6.p());
-                __Cr_op_shl_FlagError_i8_array_0_FlagError_ref_i8_array_ref_570_24cd6(
+                op_shl_i8_array_ref::<FlagError, 65>(
                     t_6.live(),
                     c"Internals::IsValidSmi(regexp_backtracks_before_fallback.value())".as_ptr() as *const [i8; 65],
                 );
@@ -20080,7 +19969,7 @@ impl ImplicationProcessor {
         changed |= Self::TriggerImplication_bool(
             this,
             !FlagValueEquals_i32((*v8_flags.p()).max_wasm_functions.value(), FLAGDEFAULT_max_wasm_functions),
-            NegValuePremiseName_i32(
+            NegValuePremiseName::<i32>(
                 FLAGDEFAULT_max_wasm_functions,
                 c"max_wasm_functions".as_ptr(),
                 c"!max_wasm_functions".as_ptr(),
@@ -20173,7 +20062,7 @@ impl ImplicationProcessor {
         changed |= Self::TriggerImplication_bool(
             this,
             !FlagValueEquals((*v8_flags.p()).csa_trap_on_node.value(), *FLAGDEFAULT_csa_trap_on_node.p()),
-            NegValuePremiseName_const_i8_ptr(
+            NegValuePremiseName::<*const i8>(
                 *FLAGDEFAULT_csa_trap_on_node.p(),
                 c"csa_trap_on_node".as_ptr(),
                 c"!csa_trap_on_node".as_ptr(),
@@ -20195,7 +20084,7 @@ impl ImplicationProcessor {
         changed |= Self::TriggerImplication_bool(
             this,
             !FlagValueEquals((*v8_flags.p()).gc_fake_mmap.value(), *FLAGDEFAULT_gc_fake_mmap.p()),
-            NegValuePremiseName_const_i8_ptr(
+            NegValuePremiseName::<*const i8>(
                 *FLAGDEFAULT_gc_fake_mmap.p(),
                 c"gc_fake_mmap".as_ptr(),
                 c"!gc_fake_mmap".as_ptr(),
@@ -20218,7 +20107,7 @@ impl ImplicationProcessor {
             changed |= Self::TriggerImplication_bool(
                 this,
                 !FlagValueEquals_i32((*v8_flags.p()).stack_size.value(), FLAGDEFAULT_stack_size),
-                NegValuePremiseName_i32(FLAGDEFAULT_stack_size, c"stack_size".as_ptr(), c"!stack_size".as_ptr()),
+                NegValuePremiseName::<i32>(FLAGDEFAULT_stack_size, c"stack_size".as_ptr(), c"!stack_size".as_ptr()),
                 &raw mut (*v8_flags.p()).test_only_unsafe,
                 c"test_only_unsafe".as_ptr(),
                 true,
@@ -20531,8 +20420,11 @@ impl ImplicationProcessor {
         let implier_flag_name = FlagName::new(Flag::name(implier_flag)).name;
         let range_1: *mut vector_Flag_ptr = {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), implier_flag_name, rt::zeroed!(allocator_i8));
-            unordered_map_string_vector_Flag_ptr::op_index(&raw mut (*this).implied_by_map_, t_1.live())
+            string::ctor_0(t_1.p(), implier_flag_name, rt::zeroed!(allocator<i8>));
+            unordered_map_string_vector_Flag_ptr::__Cr_op_index_string_ref_38866(
+                &raw mut (*this).implied_by_map_,
+                t_1.live(),
+            )
         };
         for flag in rt::values(vector_Flag_ptr::begin(range_1).__i_, vector_Flag_ptr::end(range_1).__i_) {
             if Flag::IsDefault(flag) {
@@ -20543,8 +20435,8 @@ impl ImplicationProcessor {
         }
         {
             rt::temp!(t_2, string);
-            string::ctor_0(t_2.p(), implier_flag_name, rt::zeroed!(allocator_i8));
-            unordered_map_string_vector_Flag_ptr::erase(&raw mut (*this).implied_by_map_, t_2.live());
+            string::ctor_0(t_2.p(), implier_flag_name, rt::zeroed!(allocator<i8>));
+            unordered_map_string_vector_Flag_ptr::erase_string_ref(&raw mut (*this).implied_by_map_, t_2.live());
         }
     }
 }
@@ -20560,7 +20452,7 @@ impl ImplicationProcessor {
         this: *mut Self,
         premise: bool,
         premise_name: *const i8,
-        conclusion_value: *mut FlagValue_bool,
+        conclusion_value: *mut FlagValue<bool>,
         conclusion_name: *const i8,
         value: bool,
         strength: ImplicationProcessor_ImplicationStrength,
@@ -20569,7 +20461,7 @@ impl ImplicationProcessor {
             return false;
         }
         let conclusion_flag = FindImplicationFlagByName(conclusion_name);
-        let is_conclusion_value_change: bool = !FlagValueEquals_bool((*conclusion_value).value(), value);
+        let is_conclusion_value_change = !FlagValueEquals_bool((*conclusion_value).value(), value);
         if !Flag::CheckFlagChange(
             conclusion_flag,
             if strength == Self::kWeakImplication { flag_set_by::kWeakImplication } else { flag_set_by::kImplication },
@@ -20589,7 +20481,7 @@ impl ImplicationProcessor {
             op_shl(&raw mut (*this).cycle_ as *mut ostream, FlagName::new_bool(Flag::name(conclusion_flag), !value));
         }
         if is_conclusion_value_change {
-            FlagValue_bool::Overwrite(conclusion_value, value);
+            FlagValue::<bool>::Overwrite_bool(conclusion_value, value);
             // Any implications by the conclusion flag are now invalid. Reset the
             // flags previously implied by the conclusion flag. If they were also
             // implied by some other flag, they will be reimplied in the next
@@ -20597,10 +20489,13 @@ impl ImplicationProcessor {
             Self::ResetFlagsImpliedBy(this, conclusion_flag);
             {
                 rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), FlagName::new(premise_name).name, rt::zeroed!(allocator_i8));
-                vector_Flag_ptr::push_back(
-                    unordered_map_string_vector_Flag_ptr::op_index(&raw mut (*this).implied_by_map_, t_1.live()),
-                    &raw const conclusion_flag,
+                string::ctor_0(t_1.p(), FlagName::new(premise_name).name, rt::zeroed!(allocator<i8>));
+                vector_Flag_ptr::__Cr_push_back_T_7444b(
+                    unordered_map_string_vector_Flag_ptr::__Cr_op_index_string_ref_38866(
+                        &raw mut (*this).implied_by_map_,
+                        t_1.live(),
+                    ),
+                    conclusion_flag,
                 );
             }
         }
@@ -20612,7 +20507,7 @@ impl ImplicationProcessor {
         this: *mut Self,
         premise: bool,
         premise_name: *const i8,
-        conclusion_value: *mut FlagValue_const_i8_ptr,
+        conclusion_value: *mut FlagValue<*const i8>,
         conclusion_name: *const i8,
         value: *const i8,
         strength: ImplicationProcessor_ImplicationStrength,
@@ -20621,7 +20516,7 @@ impl ImplicationProcessor {
             return false;
         }
         let conclusion_flag = FindImplicationFlagByName(conclusion_name);
-        let is_conclusion_value_change: bool = !FlagValueEquals((*conclusion_value).value(), value);
+        let is_conclusion_value_change = !FlagValueEquals((*conclusion_value).value(), value);
         if !Flag::CheckFlagChange(
             conclusion_flag,
             if strength == Self::kWeakImplication { flag_set_by::kWeakImplication } else { flag_set_by::kImplication },
@@ -20648,10 +20543,10 @@ impl ImplicationProcessor {
         }
         if is_conclusion_value_change {
             if (*conclusion_flag).owns_ptr_ {
-                DeleteArray_const_i8((*conclusion_value).value());
+                internal_DeleteArray_T_63_a7703::<i8>((*conclusion_value).value());
                 (*conclusion_flag).owns_ptr_ = false;
             }
-            FlagValue_const_i8_ptr::Overwrite(conclusion_value, value);
+            FlagValue::<*const i8>::Overwrite_i8_ptr(conclusion_value, value);
             // Any implications by the conclusion flag are now invalid. Reset the
             // flags previously implied by the conclusion flag. If they were also
             // implied by some other flag, they will be reimplied in the next
@@ -20659,10 +20554,13 @@ impl ImplicationProcessor {
             Self::ResetFlagsImpliedBy(this, conclusion_flag);
             {
                 rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), FlagName::new(premise_name).name, rt::zeroed!(allocator_i8));
-                vector_Flag_ptr::push_back(
-                    unordered_map_string_vector_Flag_ptr::op_index(&raw mut (*this).implied_by_map_, t_1.live()),
-                    &raw const conclusion_flag,
+                string::ctor_0(t_1.p(), FlagName::new(premise_name).name, rt::zeroed!(allocator<i8>));
+                vector_Flag_ptr::__Cr_push_back_T_7444b(
+                    unordered_map_string_vector_Flag_ptr::__Cr_op_index_string_ref_38866(
+                        &raw mut (*this).implied_by_map_,
+                        t_1.live(),
+                    ),
+                    conclusion_flag,
                 );
             }
         }
@@ -20674,7 +20572,7 @@ impl ImplicationProcessor {
         this: *mut Self,
         premise: bool,
         premise_name: *const i8,
-        conclusion_value: *mut FlagValue_f64,
+        conclusion_value: *mut FlagValue<f64>,
         conclusion_name: *const i8,
         value: f64,
         strength: ImplicationProcessor_ImplicationStrength,
@@ -20683,7 +20581,7 @@ impl ImplicationProcessor {
             return false;
         }
         let conclusion_flag = FindImplicationFlagByName(conclusion_name);
-        let is_conclusion_value_change: bool = !FlagValueEquals_f64((*conclusion_value).value(), value);
+        let is_conclusion_value_change = !FlagValueEquals_f64((*conclusion_value).value(), value);
         if !Flag::CheckFlagChange(
             conclusion_flag,
             if strength == Self::kWeakImplication { flag_set_by::kWeakImplication } else { flag_set_by::kImplication },
@@ -20709,7 +20607,7 @@ impl ImplicationProcessor {
             );
         }
         if is_conclusion_value_change {
-            FlagValue_f64::Overwrite(conclusion_value, value);
+            FlagValue::<f64>::Overwrite(conclusion_value, value);
             // Any implications by the conclusion flag are now invalid. Reset the
             // flags previously implied by the conclusion flag. If they were also
             // implied by some other flag, they will be reimplied in the next
@@ -20717,10 +20615,13 @@ impl ImplicationProcessor {
             Self::ResetFlagsImpliedBy(this, conclusion_flag);
             {
                 rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), FlagName::new(premise_name).name, rt::zeroed!(allocator_i8));
-                vector_Flag_ptr::push_back(
-                    unordered_map_string_vector_Flag_ptr::op_index(&raw mut (*this).implied_by_map_, t_1.live()),
-                    &raw const conclusion_flag,
+                string::ctor_0(t_1.p(), FlagName::new(premise_name).name, rt::zeroed!(allocator<i8>));
+                vector_Flag_ptr::__Cr_push_back_T_7444b(
+                    unordered_map_string_vector_Flag_ptr::__Cr_op_index_string_ref_38866(
+                        &raw mut (*this).implied_by_map_,
+                        t_1.live(),
+                    ),
+                    conclusion_flag,
                 );
             }
         }
@@ -20732,7 +20633,7 @@ impl ImplicationProcessor {
         this: *mut Self,
         premise: bool,
         premise_name: *const i8,
-        conclusion_value: *mut FlagValue_i32,
+        conclusion_value: *mut FlagValue<i32>,
         conclusion_name: *const i8,
         value: i32,
         strength: ImplicationProcessor_ImplicationStrength,
@@ -20741,7 +20642,7 @@ impl ImplicationProcessor {
             return false;
         }
         let conclusion_flag = FindImplicationFlagByName(conclusion_name);
-        let is_conclusion_value_change: bool = !FlagValueEquals_i32((*conclusion_value).value(), value);
+        let is_conclusion_value_change = !FlagValueEquals_i32((*conclusion_value).value(), value);
         if !Flag::CheckFlagChange(
             conclusion_flag,
             if strength == Self::kWeakImplication { flag_set_by::kWeakImplication } else { flag_set_by::kImplication },
@@ -20767,7 +20668,7 @@ impl ImplicationProcessor {
             );
         }
         if is_conclusion_value_change {
-            FlagValue_i32::Overwrite(conclusion_value, value);
+            FlagValue::<i32>::Overwrite_i32(conclusion_value, value);
             // Any implications by the conclusion flag are now invalid. Reset the
             // flags previously implied by the conclusion flag. If they were also
             // implied by some other flag, they will be reimplied in the next
@@ -20775,10 +20676,13 @@ impl ImplicationProcessor {
             Self::ResetFlagsImpliedBy(this, conclusion_flag);
             {
                 rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), FlagName::new(premise_name).name, rt::zeroed!(allocator_i8));
-                vector_Flag_ptr::push_back(
-                    unordered_map_string_vector_Flag_ptr::op_index(&raw mut (*this).implied_by_map_, t_1.live()),
-                    &raw const conclusion_flag,
+                string::ctor_0(t_1.p(), FlagName::new(premise_name).name, rt::zeroed!(allocator<i8>));
+                vector_Flag_ptr::__Cr_push_back_T_7444b(
+                    unordered_map_string_vector_Flag_ptr::__Cr_op_index_string_ref_38866(
+                        &raw mut (*this).implied_by_map_,
+                        t_1.live(),
+                    ),
+                    conclusion_flag,
                 );
             }
         }
@@ -20790,7 +20694,7 @@ impl ImplicationProcessor {
         this: *mut Self,
         premise: bool,
         premise_name: *const i8,
-        conclusion_value: *mut FlagValue_u32,
+        conclusion_value: *mut FlagValue<u32>,
         conclusion_name: *const i8,
         value: u32,
         strength: ImplicationProcessor_ImplicationStrength,
@@ -20799,7 +20703,7 @@ impl ImplicationProcessor {
             return false;
         }
         let conclusion_flag = FindImplicationFlagByName(conclusion_name);
-        let is_conclusion_value_change: bool = !FlagValueEquals_u32((*conclusion_value).value(), value);
+        let is_conclusion_value_change = !FlagValueEquals_u32((*conclusion_value).value(), value);
         if !Flag::CheckFlagChange(
             conclusion_flag,
             if strength == Self::kWeakImplication { flag_set_by::kWeakImplication } else { flag_set_by::kImplication },
@@ -20825,7 +20729,7 @@ impl ImplicationProcessor {
             );
         }
         if is_conclusion_value_change {
-            FlagValue_u32::Overwrite(conclusion_value, value);
+            FlagValue::<u32>::Overwrite_u32(conclusion_value, value);
             // Any implications by the conclusion flag are now invalid. Reset the
             // flags previously implied by the conclusion flag. If they were also
             // implied by some other flag, they will be reimplied in the next
@@ -20833,10 +20737,13 @@ impl ImplicationProcessor {
             Self::ResetFlagsImpliedBy(this, conclusion_flag);
             {
                 rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), FlagName::new(premise_name).name, rt::zeroed!(allocator_i8));
-                vector_Flag_ptr::push_back(
-                    unordered_map_string_vector_Flag_ptr::op_index(&raw mut (*this).implied_by_map_, t_1.live()),
-                    &raw const conclusion_flag,
+                string::ctor_0(t_1.p(), FlagName::new(premise_name).name, rt::zeroed!(allocator<i8>));
+                vector_Flag_ptr::__Cr_push_back_T_7444b(
+                    unordered_map_string_vector_Flag_ptr::__Cr_op_index_string_ref_38866(
+                        &raw mut (*this).implied_by_map_,
+                        t_1.live(),
+                    ),
+                    conclusion_flag,
                 );
             }
         }
@@ -20848,7 +20755,7 @@ impl ImplicationProcessor {
         this: *mut Self,
         premise: bool,
         premise_name: *const i8,
-        conclusion_value: *mut FlagValue_usize,
+        conclusion_value: *mut FlagValue<usize>,
         conclusion_name: *const i8,
         value: usize,
         strength: ImplicationProcessor_ImplicationStrength,
@@ -20857,7 +20764,7 @@ impl ImplicationProcessor {
             return false;
         }
         let conclusion_flag = FindImplicationFlagByName(conclusion_name);
-        let is_conclusion_value_change: bool = !FlagValueEquals_usize((*conclusion_value).value(), value);
+        let is_conclusion_value_change = !FlagValueEquals_usize((*conclusion_value).value(), value);
         if !Flag::CheckFlagChange(
             conclusion_flag,
             if strength == Self::kWeakImplication { flag_set_by::kWeakImplication } else { flag_set_by::kImplication },
@@ -20883,7 +20790,7 @@ impl ImplicationProcessor {
             );
         }
         if is_conclusion_value_change {
-            FlagValue_usize::Overwrite(conclusion_value, value);
+            FlagValue::<usize>::Overwrite_usize(conclusion_value, value);
             // Any implications by the conclusion flag are now invalid. Reset the
             // flags previously implied by the conclusion flag. If they were also
             // implied by some other flag, they will be reimplied in the next
@@ -20891,10 +20798,13 @@ impl ImplicationProcessor {
             Self::ResetFlagsImpliedBy(this, conclusion_flag);
             {
                 rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), FlagName::new(premise_name).name, rt::zeroed!(allocator_i8));
-                vector_Flag_ptr::push_back(
-                    unordered_map_string_vector_Flag_ptr::op_index(&raw mut (*this).implied_by_map_, t_1.live()),
-                    &raw const conclusion_flag,
+                string::ctor_0(t_1.p(), FlagName::new(premise_name).name, rt::zeroed!(allocator<i8>));
+                vector_Flag_ptr::__Cr_push_back_T_7444b(
+                    unordered_map_string_vector_Flag_ptr::__Cr_op_index_string_ref_38866(
+                        &raw mut (*this).implied_by_map_,
+                        t_1.live(),
+                    ),
+                    conclusion_flag,
                 );
             }
         }
@@ -20909,7 +20819,7 @@ impl ImplicationProcessor {
         this: *mut Self,
         premise: bool,
         premise_name: *const i8,
-        conclusion_value: *const FlagValue_bool,
+        conclusion_value: *const FlagValue<bool>,
         conclusion_name: *const i8,
         value: bool,
         strength: ImplicationProcessor_ImplicationStrength,
@@ -20949,7 +20859,7 @@ impl ImplicationProcessor {
                 rt::temp!(t_1, string);
                 FatalNoSecurityImpact(
                     c"Cycle in flag implications:%s".as_ptr(),
-                    rt::va!(string::c_str({
+                    rt::va!(string::__Cr_c_str_const_e0295({
                         ostringstream::str__const(t_1.p(), &raw const (*this).cycle_);
                         t_1.live()
                     })),
@@ -20972,92 +20882,92 @@ impl FlagList {
         if (*v8_flags.p()).always_osr_from_maglev.to_bool() || (*v8_flags.p()).disable_optimizing_compilers.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[180],
-                &mut &raw mut (*flags_.p())[148],
+                &raw mut (*flags_.p())[180],
+                &raw mut (*flags_.p())[148],
             );
         }
         if (*v8_flags.p()).always_osr_from_maglev.to_bool() || (*v8_flags.p()).jitless.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[180],
-                &mut &raw mut (*flags_.p())[147],
+                &raw mut (*flags_.p())[180],
+                &raw mut (*flags_.p())[147],
             );
         }
         if (*v8_flags.p()).always_osr_from_maglev.to_bool() || (*v8_flags.p()).lite_mode.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[180],
-                &mut &raw mut (*flags_.p())[21],
+                &raw mut (*flags_.p())[180],
+                &raw mut (*flags_.p())[21],
             );
         }
         if (*v8_flags.p()).always_osr_from_maglev.to_bool() || (*v8_flags.p()).turbofan.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[180],
-                &mut &raw mut (*flags_.p())[241],
+                &raw mut (*flags_.p())[180],
+                &raw mut (*flags_.p())[241],
             );
         }
         if (*v8_flags.p()).always_osr_from_maglev.to_bool() || (*v8_flags.p()).turboshaft.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[180],
-                &mut &raw mut (*flags_.p())[339],
+                &raw mut (*flags_.p())[180],
+                &raw mut (*flags_.p())[339],
             );
         }
         if (*v8_flags.p()).osr_from_maglev.to_i32() != 0 || (*v8_flags.p()).disable_optimizing_compilers.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[178],
-                &mut &raw mut (*flags_.p())[148],
+                &raw mut (*flags_.p())[178],
+                &raw mut (*flags_.p())[148],
             );
         }
         if (*v8_flags.p()).osr_from_maglev.to_i32() != 0 || (*v8_flags.p()).jitless.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[178],
-                &mut &raw mut (*flags_.p())[147],
+                &raw mut (*flags_.p())[178],
+                &raw mut (*flags_.p())[147],
             );
         }
         if (*v8_flags.p()).osr_from_maglev.to_i32() != 0 || (*v8_flags.p()).lite_mode.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[178],
-                &mut &raw mut (*flags_.p())[21],
+                &raw mut (*flags_.p())[178],
+                &raw mut (*flags_.p())[21],
             );
         }
         if (*v8_flags.p()).osr_from_maglev.to_i32() != 0 || (*v8_flags.p()).turbofan.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[178],
-                &mut &raw mut (*flags_.p())[241],
+                &raw mut (*flags_.p())[178],
+                &raw mut (*flags_.p())[241],
             );
         }
         if (*v8_flags.p()).osr_from_maglev.to_i32() != 0 || (*v8_flags.p()).turboshaft.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[178],
-                &mut &raw mut (*flags_.p())[339],
+                &raw mut (*flags_.p())[178],
+                &raw mut (*flags_.p())[339],
             );
         }
         if (*v8_flags.p()).assert_types.to_bool() || (*v8_flags.p()).stress_concurrent_inlining.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[151],
-                &mut &raw mut (*flags_.p())[230],
+                &raw mut (*flags_.p())[151],
+                &raw mut (*flags_.p())[230],
             );
         }
         if (*v8_flags.p()).assert_types.to_bool() || (*v8_flags.p()).stress_concurrent_inlining_attach_code.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[151],
-                &mut &raw mut (*flags_.p())[233],
+                &raw mut (*flags_.p())[151],
+                &raw mut (*flags_.p())[233],
             );
         }
         if (*v8_flags.p()).disable_optimizing_compilers.to_bool() || (*v8_flags.p()).maglev_future.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[148],
-                &mut &raw mut (*flags_.p())[43],
+                &raw mut (*flags_.p())[148],
+                &raw mut (*flags_.p())[43],
             );
         }
         if (*v8_flags.p()).disable_optimizing_compilers.to_bool()
@@ -21065,8 +20975,8 @@ impl FlagList {
         {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[148],
-                &mut &raw mut (*flags_.p())[230],
+                &raw mut (*flags_.p())[148],
+                &raw mut (*flags_.p())[230],
             );
         }
         if (*v8_flags.p()).disable_optimizing_compilers.to_bool()
@@ -21074,30 +20984,30 @@ impl FlagList {
         {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[148],
-                &mut &raw mut (*flags_.p())[233],
+                &raw mut (*flags_.p())[148],
+                &raw mut (*flags_.p())[233],
             );
         }
         if (*v8_flags.p()).disable_optimizing_compilers.to_bool() || (*v8_flags.p()).stress_maglev.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[148],
-                &mut &raw mut (*flags_.p())[45],
+                &raw mut (*flags_.p())[148],
+                &raw mut (*flags_.p())[45],
             );
         }
         if (*v8_flags.p()).disable_optimizing_compilers.to_bool() || (*v8_flags.p()).wasm_in_js_inlining_body.to_bool()
         {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[148],
-                &mut &raw mut (*flags_.p())[342],
+                &raw mut (*flags_.p())[148],
+                &raw mut (*flags_.p())[342],
             );
         }
         if (*v8_flags.p()).disable_optimizing_compilers.to_bool() || (*v8_flags.p()).turbolev_future.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[148],
-                &mut &raw mut (*flags_.p())[360],
+                &raw mut (*flags_.p())[148],
+                &raw mut (*flags_.p())[360],
             );
         }
         if (*v8_flags.p()).disable_optimizing_compilers.to_bool()
@@ -21105,114 +21015,114 @@ impl FlagList {
         {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[148],
-                &mut &raw mut (*flags_.p())[343],
+                &raw mut (*flags_.p())[148],
+                &raw mut (*flags_.p())[343],
             );
         }
         if (*v8_flags.p()).empty_shared_heap.to_bool() || (*v8_flags.p()).shared_strings.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[986],
-                &mut &raw mut (*flags_.p())[218],
+                &raw mut (*flags_.p())[986],
+                &raw mut (*flags_.p())[218],
             );
         }
         if (*v8_flags.p()).empty_shared_heap.to_bool() || FlagValues::shared_string_table.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[986],
-                &mut &raw mut (*flags_.p())[219],
+                &raw mut (*flags_.p())[986],
+                &raw mut (*flags_.p())[219],
             );
         }
         if (*v8_flags.p()).empty_shared_heap.to_bool() || (*v8_flags.p()).wasm_shared.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[986],
-                &mut &raw mut (*flags_.p())[392],
+                &raw mut (*flags_.p())[986],
+                &raw mut (*flags_.p())[392],
             );
         }
         if (*v8_flags.p()).jit_fuzzing.to_bool() || (*v8_flags.p()).max_lazy.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[187],
-                &mut &raw mut (*flags_.p())[742],
+                &raw mut (*flags_.p())[187],
+                &raw mut (*flags_.p())[742],
             );
         }
         if (*v8_flags.p()).jitless.to_bool() || (*v8_flags.p()).maglev_as_top_tier.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[147],
-                &mut &raw mut (*flags_.p())[47],
+                &raw mut (*flags_.p())[147],
+                &raw mut (*flags_.p())[47],
             );
         }
         if (*v8_flags.p()).jitless.to_bool() || (*v8_flags.p()).maglev_future.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[147],
-                &mut &raw mut (*flags_.p())[43],
+                &raw mut (*flags_.p())[147],
+                &raw mut (*flags_.p())[43],
             );
         }
         if (*v8_flags.p()).jitless.to_bool() || (*v8_flags.p()).stress_concurrent_inlining.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[147],
-                &mut &raw mut (*flags_.p())[230],
+                &raw mut (*flags_.p())[147],
+                &raw mut (*flags_.p())[230],
             );
         }
         if (*v8_flags.p()).jitless.to_bool() || (*v8_flags.p()).stress_concurrent_inlining_attach_code.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[147],
-                &mut &raw mut (*flags_.p())[233],
+                &raw mut (*flags_.p())[147],
+                &raw mut (*flags_.p())[233],
             );
         }
         if (*v8_flags.p()).jitless.to_bool() || (*v8_flags.p()).stress_maglev.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[147],
-                &mut &raw mut (*flags_.p())[45],
+                &raw mut (*flags_.p())[147],
+                &raw mut (*flags_.p())[45],
             );
         }
         if (*v8_flags.p()).jitless.to_bool() || (*v8_flags.p()).turbolev_future.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[147],
-                &mut &raw mut (*flags_.p())[360],
+                &raw mut (*flags_.p())[147],
+                &raw mut (*flags_.p())[360],
             );
         }
         if (*v8_flags.p()).jitless.to_bool() || (*v8_flags.p()).wasm_in_js_inlining_wrapper.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[147],
-                &mut &raw mut (*flags_.p())[343],
+                &raw mut (*flags_.p())[147],
+                &raw mut (*flags_.p())[343],
             );
         }
         if (*v8_flags.p()).jitless.to_bool() || (*v8_flags.p()).wasm_in_js_inlining_body.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[147],
-                &mut &raw mut (*flags_.p())[342],
+                &raw mut (*flags_.p())[147],
+                &raw mut (*flags_.p())[342],
             );
         }
         if (*v8_flags.p()).jitless.to_bool() || FlagValues::verify_turboshaft.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[147],
-                &mut &raw mut (*flags_.p())[371],
+                &raw mut (*flags_.p())[147],
+                &raw mut (*flags_.p())[371],
             );
         }
         if (*v8_flags.p()).wasm_jitless_if_available_for_testing.to_bool() || (*v8_flags.p()).turbolev.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[521],
-                &mut &raw mut (*flags_.p())[356],
+                &raw mut (*flags_.p())[521],
+                &raw mut (*flags_.p())[356],
             );
         }
         if (*v8_flags.p()).wasm_jitless_if_available_for_testing.to_bool() || (*v8_flags.p()).turbolev_future.to_bool()
         {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[521],
-                &mut &raw mut (*flags_.p())[360],
+                &raw mut (*flags_.p())[521],
+                &raw mut (*flags_.p())[360],
             );
         }
         if (*v8_flags.p()).wasm_jitless_if_available_for_testing.to_bool()
@@ -21220,78 +21130,78 @@ impl FlagList {
         {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[521],
-                &mut &raw mut (*flags_.p())[343],
+                &raw mut (*flags_.p())[521],
+                &raw mut (*flags_.p())[343],
             );
         }
         if (*v8_flags.p()).lite_mode.to_bool() || (*v8_flags.p()).maglev_as_top_tier.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[21],
-                &mut &raw mut (*flags_.p())[47],
+                &raw mut (*flags_.p())[21],
+                &raw mut (*flags_.p())[47],
             );
         }
         if (*v8_flags.p()).lite_mode.to_bool() || (*v8_flags.p()).maglev_future.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[21],
-                &mut &raw mut (*flags_.p())[43],
+                &raw mut (*flags_.p())[21],
+                &raw mut (*flags_.p())[43],
             );
         }
         if (*v8_flags.p()).lite_mode.to_bool() || (*v8_flags.p()).predictable_gc_schedule.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[21],
-                &mut &raw mut (*flags_.p())[979],
+                &raw mut (*flags_.p())[21],
+                &raw mut (*flags_.p())[979],
             );
         }
         if (*v8_flags.p()).lite_mode.to_bool() || (*v8_flags.p()).stress_concurrent_inlining.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[21],
-                &mut &raw mut (*flags_.p())[230],
+                &raw mut (*flags_.p())[21],
+                &raw mut (*flags_.p())[230],
             );
         }
         if (*v8_flags.p()).lite_mode.to_bool() || (*v8_flags.p()).stress_concurrent_inlining_attach_code.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[21],
-                &mut &raw mut (*flags_.p())[233],
+                &raw mut (*flags_.p())[21],
+                &raw mut (*flags_.p())[233],
             );
         }
         if (*v8_flags.p()).lite_mode.to_bool() || (*v8_flags.p()).stress_maglev.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[21],
-                &mut &raw mut (*flags_.p())[45],
+                &raw mut (*flags_.p())[21],
+                &raw mut (*flags_.p())[45],
             );
         }
         if (*v8_flags.p()).lite_mode.to_bool() || (*v8_flags.p()).turbolev_future.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[21],
-                &mut &raw mut (*flags_.p())[360],
+                &raw mut (*flags_.p())[21],
+                &raw mut (*flags_.p())[360],
             );
         }
         if (*v8_flags.p()).lite_mode.to_bool() || (*v8_flags.p()).wasm_in_js_inlining_body.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[21],
-                &mut &raw mut (*flags_.p())[342],
+                &raw mut (*flags_.p())[21],
+                &raw mut (*flags_.p())[342],
             );
         }
         if (*v8_flags.p()).lite_mode.to_bool() || FlagValues::verify_turboshaft.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[21],
-                &mut &raw mut (*flags_.p())[371],
+                &raw mut (*flags_.p())[21],
+                &raw mut (*flags_.p())[371],
             );
         }
         if (*v8_flags.p()).maglev_as_top_tier.to_bool() || (*v8_flags.p()).stress_concurrent_inlining.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[47],
-                &mut &raw mut (*flags_.p())[230],
+                &raw mut (*flags_.p())[47],
+                &raw mut (*flags_.p())[230],
             );
         }
         if (*v8_flags.p()).maglev_as_top_tier.to_bool()
@@ -21299,36 +21209,36 @@ impl FlagList {
         {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[47],
-                &mut &raw mut (*flags_.p())[233],
+                &raw mut (*flags_.p())[47],
+                &raw mut (*flags_.p())[233],
             );
         }
         if (*v8_flags.p()).maglev_as_top_tier.to_bool() || (*v8_flags.p()).turbolev_future.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[47],
-                &mut &raw mut (*flags_.p())[360],
+                &raw mut (*flags_.p())[47],
+                &raw mut (*flags_.p())[360],
             );
         }
         if (*v8_flags.p()).optimize_for_size.to_bool() || (*v8_flags.p()).predictable_gc_schedule.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[376],
-                &mut &raw mut (*flags_.p())[979],
+                &raw mut (*flags_.p())[376],
+                &raw mut (*flags_.p())[979],
             );
         }
         if (*v8_flags.p()).predictable.to_bool() || (*v8_flags.p()).stress_concurrent_inlining_attach_code.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[978],
-                &mut &raw mut (*flags_.p())[233],
+                &raw mut (*flags_.p())[978],
+                &raw mut (*flags_.p())[233],
             );
         }
         if (*v8_flags.p()).predictable_gc_schedule.to_bool() || (*v8_flags.p()).stress_compaction.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[979],
-                &mut &raw mut (*flags_.p())[639],
+                &raw mut (*flags_.p())[979],
+                &raw mut (*flags_.p())[639],
             );
         }
         if (*v8_flags.p()).stress_scavenger_conservative_object_pinning.to_bool()
@@ -21336,8 +21246,8 @@ impl FlagList {
         {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[29],
-                &mut &raw mut (*flags_.p())[979],
+                &raw mut (*flags_.p())[29],
+                &raw mut (*flags_.p())[979],
             );
         }
         if (*v8_flags.p()).stress_scavenger_conservative_object_pinning_random.to_bool()
@@ -21345,30 +21255,30 @@ impl FlagList {
         {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[30],
-                &mut &raw mut (*flags_.p())[979],
+                &raw mut (*flags_.p())[30],
+                &raw mut (*flags_.p())[979],
             );
         }
         if (*v8_flags.p()).single_threaded.to_bool() || (*v8_flags.p()).stress_concurrent_inlining_attach_code.to_bool()
         {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[980],
-                &mut &raw mut (*flags_.p())[233],
+                &raw mut (*flags_.p())[980],
+                &raw mut (*flags_.p())[233],
             );
         }
         if (*v8_flags.p()).wasm_test_streaming.to_bool() || (*v8_flags.p()).predictable.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[430],
-                &mut &raw mut (*flags_.p())[978],
+                &raw mut (*flags_.p())[430],
+                &raw mut (*flags_.p())[978],
             );
         }
         if (*v8_flags.p()).stress_concurrent_inlining.to_bool() || (*v8_flags.p()).turboshaft_assert_types.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[230],
-                &mut &raw mut (*flags_.p())[152],
+                &raw mut (*flags_.p())[230],
+                &raw mut (*flags_.p())[152],
             );
         }
         if (*v8_flags.p()).stress_concurrent_inlining_attach_code.to_bool()
@@ -21376,57 +21286,57 @@ impl FlagList {
         {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[233],
-                &mut &raw mut (*flags_.p())[152],
+                &raw mut (*flags_.p())[233],
+                &raw mut (*flags_.p())[152],
             );
         }
         if (*v8_flags.p()).turboshaft.to_bool() || (*v8_flags.p()).stress_concurrent_inlining.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[339],
-                &mut &raw mut (*flags_.p())[230],
+                &raw mut (*flags_.p())[339],
+                &raw mut (*flags_.p())[230],
             );
         }
         if (*v8_flags.p()).turboshaft.to_bool() || (*v8_flags.p()).stress_concurrent_inlining_attach_code.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[339],
-                &mut &raw mut (*flags_.p())[233],
+                &raw mut (*flags_.p())[339],
+                &raw mut (*flags_.p())[233],
             );
         }
         if (*v8_flags.p()).minor_ms.to_bool() || (*v8_flags.p()).handle_weak_ref_weakly_in_minor_gc.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[892],
-                &mut &raw mut (*flags_.p())[899],
+                &raw mut (*flags_.p())[892],
+                &raw mut (*flags_.p())[899],
             );
         }
         if (*v8_flags.p()).stress_lazy_source_positions.to_bool() || FlagValues::sandbox_fuzzing.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[199],
-                &mut &raw mut (*flags_.p())[872],
+                &raw mut (*flags_.p())[199],
+                &raw mut (*flags_.p())[872],
             );
         }
         if (*v8_flags.p()).stress_lazy_source_positions.to_bool() || (*v8_flags.p()).sandbox_testing.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[199],
-                &mut &raw mut (*flags_.p())[868],
+                &raw mut (*flags_.p())[199],
+                &raw mut (*flags_.p())[868],
             );
         }
         if (*v8_flags.p()).stress_lazy.to_bool() || FlagValues::sandbox_fuzzing.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[200],
-                &mut &raw mut (*flags_.p())[872],
+                &raw mut (*flags_.p())[200],
+                &raw mut (*flags_.p())[872],
             );
         }
         if (*v8_flags.p()).stress_lazy.to_bool() || (*v8_flags.p()).sandbox_testing.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[200],
-                &mut &raw mut (*flags_.p())[868],
+                &raw mut (*flags_.p())[200],
+                &raw mut (*flags_.p())[868],
             );
         }
         if (*v8_flags.p()).default_to_experimental_regexp_engine.to_bool()
@@ -21434,8 +21344,8 @@ impl FlagList {
         {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[847],
-                &mut &raw mut (*flags_.p())[800],
+                &raw mut (*flags_.p())[847],
+                &raw mut (*flags_.p())[800],
             );
         }
         if (*v8_flags.p()).enable_experimental_regexp_engine.to_bool()
@@ -21443,8 +21353,8 @@ impl FlagList {
         {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[846],
-                &mut &raw mut (*flags_.p())[800],
+                &raw mut (*flags_.p())[846],
+                &raw mut (*flags_.p())[800],
             );
         }
         if (*v8_flags.p()).experimental_regexp_engine_capture_group_opt.to_bool()
@@ -21452,8 +21362,8 @@ impl FlagList {
         {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[848],
-                &mut &raw mut (*flags_.p())[800],
+                &raw mut (*flags_.p())[848],
+                &raw mut (*flags_.p())[800],
             );
         }
         if (*v8_flags.p()).stress_lazy_compilation.to_u32() != 0
@@ -21461,43 +21371,43 @@ impl FlagList {
         {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[737],
-                &mut &raw mut (*flags_.p())[800],
+                &raw mut (*flags_.p())[737],
+                &raw mut (*flags_.p())[800],
             );
         }
         if (*v8_flags.p()).turbo_stats.to_bool() || (*v8_flags.p()).correctness_fuzzer_suppressions.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[273],
-                &mut &raw mut (*flags_.p())[800],
+                &raw mut (*flags_.p())[273],
+                &raw mut (*flags_.p())[800],
             );
         }
         if (*v8_flags.p()).turbo_stats_nvp.to_bool() || (*v8_flags.p()).correctness_fuzzer_suppressions.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[274],
-                &mut &raw mut (*flags_.p())[800],
+                &raw mut (*flags_.p())[274],
+                &raw mut (*flags_.p())[800],
             );
         }
         if (*v8_flags.p()).turbo_stats_wasm.to_bool() || (*v8_flags.p()).correctness_fuzzer_suppressions.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[275],
-                &mut &raw mut (*flags_.p())[800],
+                &raw mut (*flags_.p())[275],
+                &raw mut (*flags_.p())[800],
             );
         }
         if (*v8_flags.p()).assert_types.to_bool() || (*v8_flags.p()).correctness_fuzzer_suppressions.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[151],
-                &mut &raw mut (*flags_.p())[800],
+                &raw mut (*flags_.p())[151],
+                &raw mut (*flags_.p())[800],
             );
         }
         if (*v8_flags.p()).maglev_assert_types.to_bool() || (*v8_flags.p()).correctness_fuzzer_suppressions.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[96],
-                &mut &raw mut (*flags_.p())[800],
+                &raw mut (*flags_.p())[96],
+                &raw mut (*flags_.p())[800],
             );
         }
         if (*v8_flags.p()).turboshaft_assert_types.to_bool()
@@ -21505,30 +21415,30 @@ impl FlagList {
         {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[152],
-                &mut &raw mut (*flags_.p())[800],
+                &raw mut (*flags_.p())[152],
+                &raw mut (*flags_.p())[800],
             );
         }
         if (*v8_flags.p()).verify_bytecode_full.to_bool() || (*v8_flags.p()).correctness_fuzzer_suppressions.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[876],
-                &mut &raw mut (*flags_.p())[800],
+                &raw mut (*flags_.p())[876],
+                &raw mut (*flags_.p())[800],
             );
         }
         if (*v8_flags.p()).verify_bytecode_light.to_bool() || (*v8_flags.p()).correctness_fuzzer_suppressions.to_bool()
         {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[875],
-                &mut &raw mut (*flags_.p())[800],
+                &raw mut (*flags_.p())[875],
+                &raw mut (*flags_.p())[800],
             );
         }
         if (*v8_flags.p()).wasm_assert_types.to_bool() || (*v8_flags.p()).correctness_fuzzer_suppressions.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[468],
-                &mut &raw mut (*flags_.p())[800],
+                &raw mut (*flags_.p())[468],
+                &raw mut (*flags_.p())[800],
             );
         }
         if (*v8_flags.p()).heap_snapshot_on_gc.to_i32() != 0
@@ -21536,45 +21446,45 @@ impl FlagList {
         {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[777],
-                &mut &raw mut (*flags_.p())[800],
+                &raw mut (*flags_.p())[777],
+                &raw mut (*flags_.p())[800],
             );
         }
         if (*v8_flags.p()).expose_async_hooks.to_bool() || (*v8_flags.p()).fuzzing.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[726],
-                &mut &raw mut (*flags_.p())[866],
+                &raw mut (*flags_.p())[726],
+                &raw mut (*flags_.p())[866],
             );
         }
         if (*v8_flags.p()).parallel_compile_tasks_for_lazy.to_bool() || (*v8_flags.p()).fuzzing.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[760],
-                &mut &raw mut (*flags_.p())[866],
+                &raw mut (*flags_.p())[760],
+                &raw mut (*flags_.p())[866],
             );
         }
         if (*v8_flags.p()).stress_snapshot.to_bool() || (*v8_flags.p()).fuzzing.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[20],
-                &mut &raw mut (*flags_.p())[866],
+                &raw mut (*flags_.p())[20],
+                &raw mut (*flags_.p())[866],
             );
         }
         if (*v8_flags.p()).turboshaft.to_bool() || (*v8_flags.p()).fuzzing.to_bool() {
             vector_tuple_Flag_ptr_Flag_ptr::emplace_back_Flag_ptr_Flag_ptr(
                 &raw mut contradictions,
-                &mut &raw mut (*flags_.p())[339],
-                &mut &raw mut (*flags_.p())[866],
+                &raw mut (*flags_.p())[339],
+                &raw mut (*flags_.p())[866],
             );
         }
         let mut begin_1 = vector_tuple_Flag_ptr_Flag_ptr::begin(&raw mut contradictions);
         let end_1 = vector_tuple_Flag_ptr_Flag_ptr::end(&raw mut contradictions);
-        while !op_eq___wrap_iter_tuple_Flag_ptr_Flag_ptr_ptr_ref(begin_1, end_1) {
+        while !__Cr_op_eq_T_T_bc68b::<tuple_Flag_ptr_Flag_ptr>(begin_1, end_1) {
             'next: {
                 let mut parts = *begin_1.op_deref();
-                let flag1: *mut *mut Flag = get_0_Flag_ptr_Flag_ptr(&raw mut parts);
-                let flag2: *mut *mut Flag = get_1_Flag_ptr_Flag_ptr(&raw mut parts);
+                let flag1 = get_0_Flag_ptr_Flag_ptr(&raw mut parts);
+                let flag2 = get_1_Flag_ptr_Flag_ptr(&raw mut parts);
                 if (*flag1).is_null() || (*flag2).is_null() {
                     break 'next;
                 }
@@ -21634,7 +21544,7 @@ impl FlagList {
                 );
                 Flag::Reset(*flag1);
             }
-            __wrap_iter_tuple_Flag_ptr_Flag_ptr_ptr::op_inc(&raw mut begin_1);
+            __wrap_iter::<*mut tuple_Flag_ptr_Flag_ptr>::__Cr_op_inc_0be8d(&raw mut begin_1);
         }
         if !IsPowerOfTwo_u32((*v8_flags.p()).homomorphic_ic_count.value()) {
             op_shl_char_traits_i8_i8_ptr(
@@ -21662,1034 +21572,993 @@ impl FlagList {
 
     // static
     pub unsafe fn Hash() -> u32 {
-        let hash = __atomic_base_u32_0::load(&raw const (*flag_hash.p()).base.base, memory_order_relaxed);
+        let hash = __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*flag_hash.p()).base.base,
+            memory_order_relaxed,
+        );
         if hash != 0 {
             return hash;
         }
         let hash = ComputeFlagListHash();
-        __atomic_base_u32_0::store(&raw mut (*flag_hash.p()).base.base, hash, memory_order_relaxed);
+        __atomic_base_ForceState_0::store(&raw mut (*flag_hash.p()).base.base, hash, memory_order_relaxed);
         hash
     }
 
     // static
     pub unsafe fn ResetFlagHash() {
         rt::check!(!Self::IsFrozen(), V8_Fatal, c"!IsFrozen()");
-        atomic_u32::op_assign(flag_hash.p(), 0);
+        __Cr_atomic_d82f7::<u32, __Cr___atomic_base_b8bb1<u32>>::op_assign(flag_hash.p(), 0);
     }
 }
 
 // The value of a single flag (this is the type of all v8_flags.* fields).
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FlagValue_bool {
-    pub value_: bool,
+pub struct FlagValue<T> {
+    pub value_: T,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FlagValue_const_i8_ptr {
-    pub value_: *const i8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FlagValue_f64 {
-    pub value_: f64,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FlagValue_i32 {
-    pub value_: i32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FlagValue_optional_bool {
-    pub value_: optional_bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FlagValue_u32 {
-    pub value_: u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FlagValue_u64 {
-    pub value_: u64,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FlagValue_usize {
-    pub value_: usize,
-}
-
-impl FlagValue_bool {
-    // Implicitly convert to a {T}. Not marked {constexpr} so we do not get
-    // compiler warnings about dead code (when checking readonly flags).
-    #[inline]
-    pub unsafe fn to_bool(self) -> bool { self.value_ }
-}
-
-impl FlagValue_const_i8_ptr {
-    #[inline]
-    pub unsafe fn to_i8_ptr(self) -> *const i8 { self.value_ }
-}
-
-impl FlagValue_f64 {
+impl FlagValue<f64> {
     #[inline]
     pub unsafe fn to_f64(self) -> f64 { self.value_ }
+
+    #[inline]
+    pub unsafe fn Overwrite(this: *mut Self, new_value: f64) {
+        if new_value != (*this).value_ {
+            FlagList::ResetFlagHash();
+            (*this).value_ = new_value;
+        }
+    }
 }
 
-impl FlagValue_i32 {
+impl FlagValue<i32> {
     #[inline]
     pub unsafe fn to_i32(self) -> i32 { self.value_ }
-}
 
-impl FlagValue_optional_bool {
     #[inline]
-    pub unsafe fn to_optional_bool(self) -> optional_bool { self.value_ }
+    pub unsafe fn Overwrite_i32(this: *mut Self, new_value: i32) {
+        if new_value != (*this).value_ {
+            FlagList::ResetFlagHash();
+            (*this).value_ = new_value;
+        }
+    }
 }
 
-impl FlagValue_u32 {
+impl FlagValue<__Cr_optional_15d95<bool>> {
+    #[inline]
+    pub unsafe fn to_optional_bool(self) -> __Cr_optional_15d95<bool> { self.value_ }
+
+    #[inline]
+    pub unsafe fn Overwrite_optional_bool(this: *mut Self, new_value: __Cr_optional_15d95<bool>) {
+        if op_ne_bool_bool_0_optional_bool_ref(&raw const new_value, &raw const (*this).value_) {
+            FlagList::ResetFlagHash();
+            (*this).value_ = new_value;
+        }
+    }
+}
+
+impl FlagValue<u32> {
     #[inline]
     pub unsafe fn to_u32(self) -> u32 { self.value_ }
+
+    #[inline]
+    pub unsafe fn Overwrite_u32(this: *mut Self, new_value: u32) {
+        if new_value != (*this).value_ {
+            FlagList::ResetFlagHash();
+            (*this).value_ = new_value;
+        }
+    }
 }
 
-impl FlagValue_usize {
+impl FlagValue<usize> {
     #[inline]
     pub unsafe fn to_usize(self) -> usize { self.value_ }
+
+    #[inline]
+    pub unsafe fn Overwrite_usize(this: *mut Self, new_value: usize) {
+        if new_value != (*this).value_ {
+            FlagList::ResetFlagHash();
+            (*this).value_ = new_value;
+        }
+    }
 }
 
-impl FlagValue_bool {
+impl<T: Copy> FlagValue<T> {
     // Explicitly convert to a {T} via {value()}. This is {constexpr} so we can
     // use it for computing other constants.
     #[inline]
-    pub unsafe fn value(self) -> bool { self.value_ }
-}
-
-impl FlagValue_const_i8_ptr {
-    #[inline]
-    pub unsafe fn value(self) -> *const i8 { self.value_ }
-}
-
-impl FlagValue_f64 {
-    #[inline]
-    pub unsafe fn value(self) -> f64 { self.value_ }
-}
-
-impl FlagValue_i32 {
-    #[inline]
-    pub unsafe fn value(self) -> i32 { self.value_ }
-}
-
-impl FlagValue_optional_bool {
-    #[inline]
-    pub unsafe fn value(self) -> optional_bool { self.value_ }
-}
-
-impl FlagValue_u32 {
-    #[inline]
-    pub unsafe fn value(self) -> u32 { self.value_ }
-}
-
-impl FlagValue_usize {
-    #[inline]
-    pub unsafe fn value(self) -> usize { self.value_ }
+    pub unsafe fn value(self) -> T { self.value_ }
 }
 
 // Declare a struct to hold all of our flags.
 #[repr(C, align(4096))]
 #[derive(Clone, Copy)]
 pub struct FlagValues {
-    pub experimental: FlagValue_bool,
-    pub array_destructure_bytecode: FlagValue_bool,
-    pub test_only_unsafe: FlagValue_bool,
-    pub disallow_unsafe_flags: FlagValue_bool,
-    pub developer_only_features: FlagValue_bool,
-    pub disallow_developer_only_features: FlagValue_bool,
-    pub flag_processing_mode: FlagValue_const_i8_ptr,
-    pub use_strict: FlagValue_bool,
-    pub trace_temporal: FlagValue_bool,
-    pub js_postmessage_share_immutable_arraybuffer: FlagValue_bool,
-    pub builtin_subclassing: FlagValue_bool,
-    pub enable_sharedarraybuffer_per_context: FlagValue_bool,
-    pub js_nonextensible_applies_to_private: FlagValue_bool,
-    pub for_of_optimization: FlagValue_bool,
-    pub enable_queue_microtask: FlagValue_bool,
-    pub icu_timezone_data: FlagValue_bool,
-    pub icu_datetime_compat_lang: FlagValue_const_i8_ptr,
-    pub intl_date_time_pattern_generator_cache_eviction: FlagValue_bool,
-    pub use_icu4x_normalizer: FlagValue_bool,
-    pub ecma402_icu4x_plural_rules: FlagValue_bool,
-    pub stress_snapshot: FlagValue_bool,
-    pub lite_mode: FlagValue_bool,
-    pub conservative_stack_scanning: FlagValue_bool,
-    pub scavenger_conservative_object_pinning: FlagValue_bool,
-    pub stress_scavenger_conservative_object_pinning: FlagValue_bool,
-    pub stress_scavenger_conservative_object_pinning_random: FlagValue_bool,
-    pub scavenger_precise_object_pinning: FlagValue_bool,
-    pub scavenger_updates_allocation_limit: FlagValue_bool,
-    pub precise_object_pinning: FlagValue_bool,
-    pub scavenger_promote_quarantined_pages: FlagValue_bool,
-    pub scavenger_chaos_mode: FlagValue_bool,
-    pub scavenger_chaos_mode_threshold: FlagValue_u32,
-    pub scavenger_high_survival_threshold: FlagValue_u32,
-    pub scavenger_high_survival_promotion: FlagValue_bool,
-    pub scavenger_fast_growth: FlagValue_bool,
-    pub force_emit_interrupt_budget_checks: FlagValue_bool,
-    pub maglev: FlagValue_bool,
-    pub maglev_future: FlagValue_bool,
-    pub optimize_on_next_call_optimizes_to_maglev: FlagValue_bool,
-    pub stress_maglev: FlagValue_bool,
-    pub maglev_max_small_graph_size: FlagValue_i32,
-    pub maglev_as_top_tier: FlagValue_bool,
-    pub maglev_inlining: FlagValue_bool,
-    pub maglev_disable_builtin_reducers: FlagValue_bool,
-    pub maglev_loop_peeling: FlagValue_bool,
-    pub maglev_optimistic_peeled_loops: FlagValue_bool,
-    pub maglev_loop_peeling_max_size: FlagValue_i32,
-    pub maglev_loop_peeling_max_size_cumulative: FlagValue_i32,
-    pub maglev_deopt_data_on_background: FlagValue_bool,
-    pub maglev_build_code_on_background: FlagValue_bool,
-    pub maglev_destroy_on_background: FlagValue_bool,
-    pub maglev_inline_api_calls: FlagValue_bool,
-    pub maglev_cons_string_elision: FlagValue_bool,
-    pub maglev_poly_calls: FlagValue_bool,
-    pub maglev_truncation: FlagValue_bool,
-    pub trace_maglev_truncation: FlagValue_bool,
-    pub turbolev_truncated_int32_phis: FlagValue_bool,
-    pub maglev_range_analysis: FlagValue_bool,
-    pub trace_maglev_range_analysis: FlagValue_bool,
-    pub trace_maglev_kna: FlagValue_bool,
-    pub maglev_use_unreliable_maps: FlagValue_bool,
-    pub maglev_range_verification: FlagValue_bool,
-    pub maglev_verify_dominance: FlagValue_bool,
-    pub concurrent_maglev_max_threads: FlagValue_u32,
-    pub concurrent_maglev_high_priority_threads: FlagValue_bool,
-    pub max_maglev_inline_depth: FlagValue_i32,
-    pub max_maglev_hard_inline_depth: FlagValue_i32,
-    pub max_maglev_inlined_bytecode_size: FlagValue_i32,
-    pub max_maglev_inlined_bytecode_size_cumulative: FlagValue_i32,
-    pub max_maglev_inlined_bytecode_size_small_total: FlagValue_i32,
-    pub max_maglev_inlined_bytecode_size_small: FlagValue_i32,
-    pub max_maglev_inlined_bytecode_size_small_with_heapnum_in_out: FlagValue_i32,
-    pub min_maglev_inlining_frequency: FlagValue_f64,
-    pub max_turbolev_inline_depth: FlagValue_i32,
-    pub maglev_reuse_stack_slots: FlagValue_bool,
-    pub maglev_untagged_phis: FlagValue_bool,
-    pub maglev_untagged_phis_bisect_limit: FlagValue_i32,
-    pub turbolev_untagged_phis: FlagValue_bool,
-    pub maglev_hoist_osr_value_phi_untagging: FlagValue_bool,
-    pub maglev_speculative_hoist_phi_untagging: FlagValue_bool,
-    pub maglev_cse: FlagValue_bool,
-    pub maglev_non_eager_inlining: FlagValue_bool,
-    pub turbolev_non_eager_inlining: FlagValue_bool,
-    pub turbolev_non_eager_loop_peeling: FlagValue_bool,
-    pub turbolev_eager_loop_peeling_osr: FlagValue_bool,
-    pub turbolev_trace_loop_peeling: FlagValue_bool,
-    pub maglev_filter: FlagValue_const_i8_ptr,
-    pub maglev_print_filter: FlagValue_const_i8_ptr,
-    pub maglev_assert: FlagValue_bool,
-    pub maglev_assert_types: FlagValue_bool,
-    pub maglev_break_on_entry: FlagValue_bool,
-    pub maglev_print_bytecode: FlagValue_bool,
-    pub maglev_print_feedback: FlagValue_bool,
-    pub maglev_print_inlined: FlagValue_bool,
-    pub maglev_print_provenance: FlagValue_bool,
-    pub print_maglev_code: FlagValue_bool,
-    pub trace_with_compilation_id: FlagValue_bool,
-    pub trace_maglev_graph_building: FlagValue_bool,
-    pub trace_maglev_graph_optimizer: FlagValue_bool,
-    pub trace_maglev_loop_speeling: FlagValue_bool,
-    pub trace_maglev_inlining: FlagValue_bool,
-    pub trace_maglev_kna_processor: FlagValue_bool,
-    pub trace_maglev_scope_info: FlagValue_bool,
-    pub trace_maglev: FlagValue_bool,
-    pub trace_maglev_file_prefix: FlagValue_const_i8_ptr,
-    pub print_maglev_deopt_verbose: FlagValue_bool,
-    pub print_maglev_graph: FlagValue_bool,
-    pub print_maglev_graphs: FlagValue_bool,
-    pub trace_maglev_phi_untagging: FlagValue_bool,
-    pub trace_maglev_regalloc: FlagValue_bool,
-    pub maglev_stats: FlagValue_bool,
-    pub maglev_stats_nvp: FlagValue_bool,
-    pub maglev_function_context_specialization: FlagValue_bool,
-    pub additive_safe_int_feedback: FlagValue_bool,
-    pub turbolev_additive_safe_int_feedback: FlagValue_bool,
-    pub enable_enumerated_keyed_access_bytecode: FlagValue_bool,
-    pub script_context_cells: FlagValue_bool,
-    pub function_context_cells: FlagValue_bool,
-    pub function_context_cells_max_size: FlagValue_i32,
-    pub empty_context_extension_dep: FlagValue_bool,
-    pub json_stringify_fast_path: FlagValue_bool,
-    pub json_parse_max_heuristically_internalized_strings: FlagValue_u32,
-    pub trace_json_parse_internalization: FlagValue_bool,
-    pub cache_property_key_string_adds: FlagValue_bool,
-    pub smi_string_cache_size: FlagValue_u32,
-    pub double_string_cache_size: FlagValue_u32,
-    pub trace_number_string_cache: FlagValue_bool,
-    pub maglev_inline_date_accessors: FlagValue_bool,
-    pub turbofan_inline_date_accessors: FlagValue_bool,
-    pub inline_date_accessors: FlagValue_bool,
-    pub extensible_ro_snapshot: FlagValue_bool,
-    pub max_opt: FlagValue_u32,
-    pub efficiency_mode: FlagValue_optional_bool,
-    pub battery_saver_mode: FlagValue_optional_bool,
-    pub memory_saver_mode: FlagValue_optional_bool,
-    pub efficiency_mode_disable_turbofan: FlagValue_bool,
-    pub efficiency_mode_delay_turbofan_multiply: FlagValue_i32,
-    pub wasm_trace_native: FlagValue_const_i8_ptr,
-    pub jitless: FlagValue_bool,
-    pub disable_optimizing_compilers: FlagValue_bool,
-    pub memory_protection_keys: FlagValue_bool,
-    pub force_memory_protection_keys: FlagValue_bool,
-    pub assert_types: FlagValue_bool,
-    pub turboshaft_assert_types: FlagValue_bool,
-    pub verify_simplified_lowering: FlagValue_bool,
-    pub trace_compilation_dependencies: FlagValue_bool,
-    pub unmap_holes: FlagValue_bool,
-    pub page_promotion: FlagValue_bool,
-    pub page_promotion_on_evacuation_failure: FlagValue_bool,
-    pub page_promotion_threshold: FlagValue_i32,
-    pub minor_ms_page_promotion_threshold: FlagValue_i32,
-    pub minor_ms_page_promotion_max_lab_threshold: FlagValue_i32,
-    pub minor_ms_max_page_age: FlagValue_u32,
-    pub trace_page_promotions: FlagValue_bool,
-    pub trace_resize_large_object: FlagValue_bool,
-    pub track_field_types: FlagValue_bool,
-    pub trace_block_coverage: FlagValue_bool,
-    pub trace_protector_invalidation: FlagValue_bool,
-    pub zero_unused_memory: FlagValue_bool,
-    pub high_end_android: FlagValue_bool,
-    pub high_end_android_physical_memory_threshold: FlagValue_u32,
-    pub unbox_double_arrays: FlagValue_bool,
-    pub invocation_count_for_feedback_allocation: FlagValue_i32,
-    pub invocation_count_for_maglev: FlagValue_i32,
-    pub invocation_count_for_maglev_osr: FlagValue_i32,
-    pub osr_from_maglev: FlagValue_i32,
-    pub osr_from_maglev_interrupt_scale_factor: FlagValue_f64,
-    pub always_osr_from_maglev: FlagValue_bool,
-    pub invocation_count_for_turbofan: FlagValue_i32,
-    pub invocation_count_for_osr: FlagValue_i32,
-    pub invocation_count_for_osr_factor_while_tiering_in_progress: FlagValue_f64,
-    pub osr_to_tierup: FlagValue_u32,
-    pub minimum_invocations_after_ic_update: FlagValue_i32,
-    pub minimum_invocations_before_optimization: FlagValue_i32,
-    pub jit_fuzzing: FlagValue_bool,
-    pub use_std_math_pow: FlagValue_bool,
-    pub use_ic: FlagValue_bool,
-    pub lazy_feedback_allocation: FlagValue_bool,
-    pub stress_ic: FlagValue_bool,
-    pub ignition_elide_noneffectful_bytecodes: FlagValue_bool,
-    pub ignition_reo: FlagValue_bool,
-    pub ignition_filter_expression_positions: FlagValue_bool,
-    pub ignition_share_named_property_feedback: FlagValue_bool,
-    pub ignition_elide_redundant_tdz_checks: FlagValue_bool,
-    pub print_bytecode: FlagValue_bool,
-    pub enable_lazy_source_positions: FlagValue_bool,
-    pub stress_lazy_source_positions: FlagValue_bool,
-    pub stress_lazy: FlagValue_bool,
-    pub print_bytecode_filter: FlagValue_const_i8_ptr,
-    pub omit_default_ctors: FlagValue_bool,
-    pub trace_ignition_codegen: FlagValue_bool,
-    pub trace_track_allocation_sites: FlagValue_bool,
-    pub trace_migration: FlagValue_bool,
-    pub trace_generalization: FlagValue_bool,
-    pub sparkplug: FlagValue_bool,
-    pub always_sparkplug: FlagValue_bool,
-    pub baseline_batch_compilation: FlagValue_bool,
-    pub concurrent_sparkplug: FlagValue_bool,
-    pub concurrent_sparkplug_max_threads: FlagValue_u32,
-    pub concurrent_sparkplug_high_priority_threads: FlagValue_bool,
-    pub sparkplug_filter: FlagValue_const_i8_ptr,
-    pub sparkplug_needs_short_builtins: FlagValue_bool,
-    pub baseline_batch_compilation_threshold: FlagValue_i32,
-    pub trace_baseline: FlagValue_bool,
-    pub trace_baseline_batch_compilation: FlagValue_bool,
-    pub shared_strings: FlagValue_bool,
-    pub initial_shared_heap_size: FlagValue_usize,
-    pub max_shared_heap_size: FlagValue_usize,
-    pub concurrent_builtin_generation: FlagValue_bool,
-    pub concurrent_recompilation: FlagValue_bool,
-    pub trace_concurrent_recompilation: FlagValue_bool,
-    pub concurrent_recompilation_queue_length: FlagValue_i32,
-    pub concurrent_recompilation_delay: FlagValue_i32,
-    pub concurrent_recompilation_front_running: FlagValue_bool,
-    pub concurrent_turbofan_max_threads: FlagValue_u32,
-    pub stress_concurrent_inlining: FlagValue_bool,
-    pub maglev_overwrite_budget: FlagValue_bool,
-    pub maglev_overwrite_osr_budget: FlagValue_bool,
-    pub stress_concurrent_inlining_attach_code: FlagValue_bool,
-    pub max_serializer_nesting: FlagValue_i32,
-    pub trace_heap_broker_verbose: FlagValue_bool,
-    pub trace_heap_broker: FlagValue_bool,
-    pub stress_runs: FlagValue_i32,
-    pub deopt_every_n_times: FlagValue_i32,
-    pub print_deopt_stress: FlagValue_bool,
-    pub disable_loop_stack_checks: FlagValue_bool,
-    pub turbofan: FlagValue_bool,
-    pub turbo_wasm_address_reassociation: FlagValue_bool,
-    pub concurrent_turbo_tracing: FlagValue_bool,
-    pub optimize_maglev_optimizes_to_turbofan: FlagValue_bool,
-    pub turbo_filter: FlagValue_const_i8_ptr,
-    pub trace_turbo: FlagValue_bool,
-    pub trace_turbo_path: FlagValue_const_i8_ptr,
-    pub trace_turbo_filter: FlagValue_const_i8_ptr,
-    pub trace_turbo_graph: FlagValue_bool,
-    pub trace_turbo_scheduled: FlagValue_bool,
-    pub trace_turbo_file_prefix: FlagValue_const_i8_ptr,
-    pub trace_turbo_cfg_file: FlagValue_const_i8_ptr,
-    pub trace_turbo_types: FlagValue_bool,
-    pub trace_turbo_scheduler: FlagValue_bool,
-    pub trace_turbo_reduction: FlagValue_bool,
-    pub trace_turbo_bailouts: FlagValue_bool,
-    pub trace_turbo_stack_accesses: FlagValue_bool,
-    pub fuzzing_and_concurrent_recompilation: FlagValue_bool,
-    pub turbo_verify: FlagValue_bool,
-    pub turbo_verify_machine_graph: FlagValue_const_i8_ptr,
-    pub trace_verify_csa: FlagValue_bool,
-    pub csa_trap_on_node: FlagValue_const_i8_ptr,
-    pub builtins_effects_src: FlagValue_const_i8_ptr,
-    pub turbo_stats: FlagValue_bool,
-    pub turbo_stats_nvp: FlagValue_bool,
-    pub turbo_stats_wasm: FlagValue_bool,
-    pub turbo_inlining: FlagValue_bool,
-    pub forin_enumerator_holder: FlagValue_bool,
-    pub turbo_elide_frames: FlagValue_bool,
-    pub max_inlined_bytecode_size: FlagValue_i32,
-    pub max_inlined_bytecode_size_cumulative: FlagValue_i32,
-    pub max_inlined_bytecode_size_absolute: FlagValue_i32,
-    pub max_inlined_bytecode_size_small_total: FlagValue_i32,
-    pub reserve_inline_budget_scale_factor: FlagValue_f64,
-    pub max_inlined_bytecode_size_small: FlagValue_i32,
-    pub max_inlined_bytecode_size_small_with_heapnum_in_out: FlagValue_i32,
-    pub max_optimized_bytecode_size: FlagValue_i32,
-    pub max_maglev_optimized_bytecode_size: FlagValue_i32,
-    pub min_inlining_frequency: FlagValue_f64,
-    pub stress_inline: FlagValue_bool,
-    pub trace_turbo_inlining: FlagValue_bool,
-    pub turbo_inline_array_builtins: FlagValue_bool,
-    pub use_osr: FlagValue_bool,
-    pub maglev_osr: FlagValue_bool,
-    pub max_maglev_eager_inlined_bytecode_size: FlagValue_i32,
-    pub max_turbolev_eager_inlined_bytecode_size: FlagValue_i32,
-    pub concurrent_osr: FlagValue_bool,
-    pub maglev_allocation_folding: FlagValue_i32,
-    pub maglev_escape_analysis: FlagValue_bool,
-    pub trace_maglev_escape_analysis: FlagValue_bool,
-    pub trace_osr: FlagValue_bool,
-    pub log_or_trace_osr: FlagValue_bool,
-    pub analyze_environment_liveness: FlagValue_bool,
-    pub trace_environment_liveness: FlagValue_bool,
-    pub turbo_load_elimination: FlagValue_bool,
-    pub trace_turbo_load_elimination: FlagValue_bool,
-    pub turbo_profiling: FlagValue_bool,
-    pub turbo_profiling_verbose: FlagValue_bool,
-    pub turbo_profiling_output: FlagValue_const_i8_ptr,
-    pub reorder_builtins: FlagValue_bool,
-    pub abort_on_bad_builtin_profile_data: FlagValue_bool,
-    pub warn_about_builtin_profile_data: FlagValue_bool,
-    pub dump_builtins_hashes_to_file: FlagValue_const_i8_ptr,
-    pub turbo_verify_allocation: FlagValue_bool,
-    pub turbo_move_optimization: FlagValue_bool,
-    pub turbo_jt: FlagValue_bool,
-    pub turbo_loop_peeling: FlagValue_bool,
-    pub turbo_loop_variable: FlagValue_bool,
-    pub turbo_loop_rotation: FlagValue_bool,
-    pub turbo_cf_optimization: FlagValue_bool,
-    pub turbo_escape: FlagValue_bool,
-    pub turbo_allocation_folding: FlagValue_bool,
-    pub turbo_instruction_scheduling: FlagValue_bool,
-    pub experimental_turbo_instruction_scheduling: FlagValue_bool,
-    pub turbo_stress_instruction_scheduling: FlagValue_bool,
-    pub trace_turbo_instruction_scheduling: FlagValue_bool,
-    pub turbo_store_elimination: FlagValue_bool,
-    pub trace_store_elimination: FlagValue_bool,
-    pub turbo_rewrite_far_jumps: FlagValue_bool,
-    pub stress_gc_during_compilation: FlagValue_bool,
-    pub turbo_fast_api_calls: FlagValue_bool,
-    pub fast_api_allow_float_in_sim: FlagValue_bool,
-    pub turbo_inline_js_wasm_calls: FlagValue_bool,
-    pub turbo_optimize_inlined_js_wasm_wrappers: FlagValue_bool,
-    pub turbo_optimize_apply: FlagValue_bool,
-    pub turbo_optimize_math_minmax: FlagValue_bool,
-    pub turboshaft: FlagValue_bool,
-    pub turboshaft_enable_debug_features: FlagValue_bool,
-    pub turboshaft_wasm_load_elimination: FlagValue_bool,
-    pub wasm_in_js_inlining_body: FlagValue_bool,
-    pub wasm_in_js_inlining_wrapper: FlagValue_bool,
-    pub wasm_in_js_inlining_opt: FlagValue_bool,
-    pub turboshaft_load_elimination: FlagValue_bool,
-    pub turboshaft_loop_unrolling: FlagValue_bool,
-    pub turboshaft_loop_optimization: FlagValue_bool,
-    pub turboshaft_random_rescheduling: FlagValue_bool,
-    pub turboshaft_string_concat_escape_analysis: FlagValue_bool,
-    pub turboshaft_max_inline_string_equal_length: FlagValue_u32,
-    pub turboshaft_trusted_load_elimination: FlagValue_bool,
-    pub turboshaft_typed_optimizations: FlagValue_bool,
-    pub turbolev: FlagValue_bool,
-    pub print_turbolev_frontend: FlagValue_bool,
-    pub turbolev_phase_filter: FlagValue_const_i8_ptr,
-    pub print_turbolev_inline_functions: FlagValue_bool,
-    pub turbolev_future: FlagValue_bool,
-    pub turbolev_escape_analysis: FlagValue_bool,
-    pub trace_turbolev_escape_analysis: FlagValue_bool,
-    pub typed_array_length_loading: FlagValue_bool,
-    pub deduplicate_heap_number_requests: FlagValue_bool,
-    pub profile_guided_optimization: FlagValue_bool,
-    pub profile_guided_optimization_for_empty_feedback_vector: FlagValue_bool,
-    pub invocation_count_for_early_optimization: FlagValue_i32,
-    pub invocation_count_for_maglev_with_delay: FlagValue_i32,
-    pub optimize_for_size: FlagValue_bool,
-    pub reopt_after_lazy_deopts: FlagValue_bool,
-    pub verify_get_js_builtin_state: FlagValue_bool,
-    pub experimental_fuzzing: FlagValue_bool,
-    pub future: FlagValue_bool,
-    pub harmony: FlagValue_bool,
-    pub js_staging: FlagValue_bool,
-    pub wasm_staging: FlagValue_bool,
-    pub js_shipping: FlagValue_bool,
-    pub harmony_shipping: FlagValue_bool,
-    pub harmony_shadow_realm: FlagValue_bool,
-    pub harmony_intl_best_fit_matcher: FlagValue_bool,
-    pub js_decorators: FlagValue_bool,
-    pub js_source_phase_imports: FlagValue_bool,
-    pub sparkplug_inline_smi: FlagValue_bool,
-    pub wasm_instruction_tracing: FlagValue_bool,
-    pub wasm_shared: FlagValue_bool,
-    pub wasm_fp16: FlagValue_bool,
-    pub wasm_memory_control: FlagValue_bool,
-    pub wasm_wasmfx: FlagValue_bool,
-    pub wasm_compilation_hints: FlagValue_bool,
-    pub wasm_growable_stacks: FlagValue_bool,
-    pub wasm_stringref: FlagValue_bool,
-    pub wasm_imported_strings_utf8: FlagValue_bool,
-    pub wasm_acquire_release: FlagValue_bool,
-    pub wasm_compact_imports: FlagValue_bool,
-    pub js_immutable_arraybuffer: FlagValue_bool,
-    pub js_import_bytes: FlagValue_bool,
-    pub js_defer_import_eval: FlagValue_bool,
-    pub js_regexp_buffer_boundaries: FlagValue_bool,
-    pub always_specialize_for_script_context: FlagValue_bool,
-    pub wasm_custom_descriptors: FlagValue_bool,
-    pub wasm_revectorize: FlagValue_bool,
-    pub wasm_wide_arithmetic: FlagValue_bool,
-    pub harmony_import_attributes: FlagValue_bool,
-    pub harmony_temporal: FlagValue_bool,
-    pub js_esm_ns_reexport: FlagValue_bool,
-    pub js_iterator_join: FlagValue_bool,
-    pub js_iterator_sequencing: FlagValue_bool,
-    pub js_joint_iteration: FlagValue_bool,
-    pub js_pr_3883: FlagValue_bool,
-    pub js_iterator_includes: FlagValue_bool,
-    pub js_import_text: FlagValue_bool,
-    pub wasm_legacy_eh: FlagValue_bool,
-    pub sparkplug_plus: FlagValue_bool,
-    pub homomorphic_ic: FlagValue_bool,
-    pub code_cache_source_hash_sha256: FlagValue_bool,
-    pub wasm_generic_wrapper: FlagValue_bool,
-    pub wasm_unsafe_fast_api_wrapper: FlagValue_bool,
-    pub wasm_num_compilation_tasks: FlagValue_i32,
-    pub trace_wasm_offheap_memory: FlagValue_bool,
-    pub print_wasm_offheap_memory_size: FlagValue_bool,
-    pub wasm_test_streaming: FlagValue_bool,
-    pub wasm_native_module_cache: FlagValue_bool,
-    pub wasm_max_mem_pages: FlagValue_u32,
-    pub wasm_max_table_size: FlagValue_u32,
-    pub wasm_max_committed_code_mb: FlagValue_u32,
-    pub wasm_max_code_space_size_mb: FlagValue_u32,
-    pub wasm_tier_up: FlagValue_bool,
-    pub wasm_dynamic_tiering: FlagValue_bool,
-    pub wasm_sync_tier_up: FlagValue_bool,
-    pub wasm_tiering_budget: FlagValue_i32,
-    pub wasm_wrapper_tiering_budget: FlagValue_i32,
-    pub max_wasm_functions: FlagValue_i32,
-    pub wasm_caching_threshold: FlagValue_i32,
-    pub wasm_caching_hard_threshold: FlagValue_i32,
-    pub wasm_caching_timeout_ms: FlagValue_i32,
-    pub trace_wasm_compilation_times: FlagValue_bool,
-    pub wasm_tier_up_filter: FlagValue_i32,
-    pub wasm_eager_tier_up_function: FlagValue_i32,
-    pub stress_wasm_stack_switching: FlagValue_bool,
-    pub wasm_stack_switching_stack_size: FlagValue_i32,
-    pub wasm_stack_pool_capacity_mb: FlagValue_i32,
-    pub liftoff: FlagValue_bool,
-    pub liftoff_only: FlagValue_bool,
-    pub trace_wasm_memory: FlagValue_bool,
-    pub trace_wasm_globals: FlagValue_bool,
-    pub wasm_tier_mask_for_testing: FlagValue_i32,
-    pub wasm_debug_mask_for_testing: FlagValue_i32,
-    pub wasm_pgo_to_file: FlagValue_bool,
-    pub wasm_pgo_from_file: FlagValue_bool,
-    pub dump_wasm_module_path: FlagValue_const_i8_ptr,
-    pub wasm_fast_api: FlagValue_bool,
-    pub wasm_assert_types: FlagValue_bool,
-    pub wasm_deopt: FlagValue_bool,
-    pub wasm_deopts_per_function_limit: FlagValue_usize,
-    pub wasm_assume_ref_cast_succeeds: FlagValue_bool,
-    pub wasm_ref_cast_nop: FlagValue_bool,
-    pub wasm_skip_null_checks: FlagValue_bool,
-    pub wasm_skip_bounds_checks: FlagValue_bool,
-    pub wasm_js_interop: FlagValue_bool,
-    pub wasm_custom_descriptors_permitted: FlagValue_bool,
-    pub wasm_merged_descriptors: FlagValue_bool,
-    pub wasm_bounds_checks: FlagValue_bool,
-    pub wasm_stack_checks: FlagValue_bool,
-    pub wasm_enforce_bounds_checks: FlagValue_bool,
-    pub wasm_partial_oob_writes_are_noops: FlagValue_bool,
-    pub wasm_math_intrinsics: FlagValue_bool,
-    pub wasm_inlining: FlagValue_bool,
-    pub wasm_inlining_budget: FlagValue_usize,
-    pub wasm_inlining_max_size: FlagValue_usize,
-    pub wasm_inlining_factor: FlagValue_usize,
-    pub wasm_inlining_min_budget: FlagValue_usize,
-    pub wasm_inlining_ignore_call_counts: FlagValue_bool,
-    pub trace_wasm_inlining: FlagValue_bool,
-    pub trace_wasm_typer: FlagValue_bool,
-    pub trace_wasm_simd_shuffle: FlagValue_bool,
-    pub wasm_inlining_call_indirect: FlagValue_bool,
-    pub wasm_bulkmem_inlining: FlagValue_bool,
-    pub wasm_loop_unrolling: FlagValue_bool,
-    pub wasm_random_rescheduling: FlagValue_bool,
-    pub wasm_loop_peeling: FlagValue_bool,
-    pub wasm_loop_peeling_max_size: FlagValue_usize,
-    pub trace_wasm_loop_peeling: FlagValue_bool,
-    pub wasm_fuzzer_gen_test: FlagValue_bool,
-    pub print_wasm_code: FlagValue_bool,
-    pub print_wasm_code_function_index: FlagValue_i32,
-    pub print_wasm_stub_code: FlagValue_bool,
-    pub wasm_lazy_compilation: FlagValue_bool,
-    pub wasm_code_gc: FlagValue_bool,
-    pub trace_wasm_code_gc: FlagValue_bool,
-    pub stress_wasm_code_gc: FlagValue_bool,
-    pub wasm_max_initial_code_space_reservation: FlagValue_i32,
-    pub stress_wasm_memory_moving: FlagValue_bool,
-    pub flush_liftoff_code: FlagValue_bool,
-    pub stress_branch_hinting: FlagValue_bool,
-    pub wasm_max_module_size: FlagValue_usize,
-    pub wasm_disassembly_max_mb: FlagValue_usize,
-    pub wasm_capi_thread_pool_size: FlagValue_i32,
-    pub trace_wasm: FlagValue_bool,
-    pub trace_wasm_revectorize: FlagValue_bool,
-    pub wasm_memory64_trap_handling: FlagValue_bool,
-    pub wasm_jitless_if_available_for_testing: FlagValue_bool,
-    pub wasm_allow_mixed_eh_for_testing: FlagValue_bool,
-    pub wasm_code_coverage: FlagValue_bool,
-    pub trace_wasm_compilation_hints: FlagValue_bool,
-    pub wasm_generate_compilation_hints: FlagValue_bool,
-    pub trace_wasm_generate_compilation_hints: FlagValue_bool,
-    pub stress_sampling_allocation_profiler: FlagValue_i32,
-    pub lazy_new_space_shrinking: FlagValue_bool,
-    pub min_semi_space_size: FlagValue_usize,
-    pub max_semi_space_size: FlagValue_usize,
-    pub semi_space_growth_factor: FlagValue_i32,
-    pub max_old_space_size: FlagValue_usize,
-    pub max_heap_size: FlagValue_usize,
-    pub initial_heap_size: FlagValue_usize,
-    pub initial_old_space_size: FlagValue_usize,
-    pub preconfigured_old_space_size: FlagValue_usize,
-    pub gc_global: FlagValue_bool,
-    pub random_gc_interval: FlagValue_i32,
-    pub gc_interval: FlagValue_i32,
-    pub cppgc_random_gc_interval: FlagValue_i32,
-    pub dispatch_table_gc_interval: FlagValue_i32,
-    pub retain_maps_for_n_gc: FlagValue_i32,
-    pub trace_gc: FlagValue_bool,
-    pub trace_gc_nvp: FlagValue_bool,
-    pub trace_gc_ignore_scavenger: FlagValue_bool,
-    pub trace_memory_reducer: FlagValue_bool,
-    pub trace_gc_verbose: FlagValue_bool,
-    pub trace_gc_freelists: FlagValue_bool,
-    pub trace_gc_freelists_verbose: FlagValue_bool,
-    pub trace_gc_heap_layout: FlagValue_bool,
-    pub trace_gc_heap_layout_ignore_minor_gc: FlagValue_bool,
-    pub trace_evacuation_candidates: FlagValue_bool,
-    pub trace_pending_allocations: FlagValue_bool,
-    pub trace_allocation_stack_interval: FlagValue_i32,
-    pub trace_duplicate_threshold_kb: FlagValue_i32,
-    pub trace_fragmentation: FlagValue_bool,
-    pub trace_fragmentation_verbose: FlagValue_bool,
-    pub minor_ms_trace_fragmentation: FlagValue_bool,
-    pub trace_evacuation: FlagValue_bool,
-    pub trace_mutator_utilization: FlagValue_bool,
-    pub incremental_marking: FlagValue_bool,
-    pub incremental_marking_task: FlagValue_bool,
-    pub incremental_marking_soft_trigger: FlagValue_i32,
-    pub incremental_marking_hard_trigger: FlagValue_i32,
-    pub incremental_marking_unified_schedule: FlagValue_bool,
-    pub trace_unmapper: FlagValue_bool,
-    pub parallel_scavenge: FlagValue_bool,
-    pub minor_gc_task: FlagValue_bool,
-    pub minor_gc_task_trigger: FlagValue_u32,
-    pub minor_gc_task_with_lower_priority: FlagValue_bool,
-    pub trace_parallel_scavenge: FlagValue_bool,
-    pub cppgc_young_generation: FlagValue_bool,
-    pub optimize_gc_for_battery: FlagValue_bool,
-    pub concurrent_marking: FlagValue_bool,
-    pub concurrent_marking_max_worker_num: FlagValue_u32,
-    pub concurrent_array_buffer_sweeping: FlagValue_bool,
-    pub stress_concurrent_allocation: FlagValue_bool,
-    pub parallel_marking: FlagValue_bool,
-    pub ephemeron_fixpoint_iterations: FlagValue_i32,
-    pub trace_concurrent_marking: FlagValue_bool,
-    pub concurrent_sweeping: FlagValue_bool,
-    pub parallel_compaction: FlagValue_bool,
-    pub parallel_pointer_update: FlagValue_bool,
-    pub parallel_gc_clearing: FlagValue_bool,
-    pub detect_ineffective_gcs_near_heap_limit: FlagValue_bool,
-    pub enforce_global_heap_limit: FlagValue_bool,
-    pub maximum_global_heap_limit_factor: FlagValue_i32,
-    pub ineffective_gc_size_threshold: FlagValue_f64,
-    pub ineffective_gc_mutator_utilization_threshold: FlagValue_f64,
-    pub trace_incremental_marking: FlagValue_bool,
-    pub print_gc_clearing_dependency_graph: FlagValue_bool,
-    pub trace_stress_marking: FlagValue_bool,
-    pub trace_stress_scavenge: FlagValue_bool,
-    pub track_gc_object_stats: FlagValue_bool,
-    pub trace_gc_object_stats: FlagValue_bool,
-    pub trace_zone_stats: FlagValue_bool,
-    pub zone_stats_tolerance: FlagValue_usize,
-    pub trace_zone_type_stats: FlagValue_bool,
-    pub gc_stats: FlagValue_i32,
-    pub trace_gc_object_stats_all_objects: FlagValue_bool,
-    pub track_detached_contexts: FlagValue_bool,
-    pub trace_detached_contexts: FlagValue_bool,
-    pub safepoint_bump_qos_class: FlagValue_bool,
-    pub freeze_forces_marking_finalization: FlagValue_bool,
-    pub move_object_start: FlagValue_bool,
-    pub memory_reducer: FlagValue_bool,
-    pub memory_reducer_for_small_heaps: FlagValue_bool,
-    pub memory_reducer_gc_count: FlagValue_u32,
-    pub memory_reducer_delay_ms: FlagValue_u32,
-    pub gc_memory_reducer_start_delay_ms: FlagValue_u32,
-    pub memory_reducer_limit_based: FlagValue_bool,
-    pub external_memory_max_growing_factor: FlagValue_f64,
-    pub external_memory_max_reasonable_size: FlagValue_i32,
-    pub sqrt_allocation_limits: FlagValue_bool,
-    pub sqrt_allocation_limits_factor: FlagValue_i32,
-    pub sqrt_allocation_limits_slow_factor: FlagValue_i32,
-    pub sqrt_allocation_limits_minimal_factor: FlagValue_i32,
-    pub sqrt_allocation_limits_min_growing_factor: FlagValue_f64,
-    pub sqrt_allocation_limits_max_growing_factor: FlagValue_f64,
-    pub gc_speed_uses_counters: FlagValue_bool,
-    pub heap_growing_percent: FlagValue_i32,
-    pub v8_os_page_size: FlagValue_i32,
-    pub allocation_buffer_parking: FlagValue_bool,
-    pub compact: FlagValue_bool,
-    pub compact_code_space: FlagValue_bool,
-    pub compact_on_every_full_gc: FlagValue_bool,
-    pub compaction_on_regular_gcs: FlagValue_bool,
-    pub compact_with_stack: FlagValue_bool,
-    pub compaction_max_evacuated_bytes_mb: FlagValue_i32,
-    pub compaction_max_evacuated_bytes_mb_for_reduce_memory: FlagValue_i32,
-    pub compaction_max_evacuated_bytes_mb_for_optimize_memory: FlagValue_i32,
-    pub compaction_target_fragmentation_percent_for_reduce_memory: FlagValue_i32,
-    pub compaction_target_fragmentation_percent_for_optimize_memory: FlagValue_i32,
-    pub shortcut_strings_with_stack: FlagValue_bool,
-    pub stress_compaction: FlagValue_bool,
-    pub resize_large_object: FlagValue_bool,
-    pub stress_compaction_random: FlagValue_bool,
-    pub stress_descriptor_array_trimming: FlagValue_bool,
-    pub flush_baseline_code: FlagValue_bool,
-    pub flush_bytecode: FlagValue_bool,
-    pub bytecode_old_time: FlagValue_i32,
-    pub stress_flush_code: FlagValue_bool,
-    pub trace_flush_code: FlagValue_bool,
-    pub use_marking_progress_bar: FlagValue_bool,
-    pub fixed_margin_for_input_handling: FlagValue_i32,
-    pub optimize_for_input_handling: FlagValue_bool,
-    pub stress_per_context_marking_worklist: FlagValue_bool,
-    pub stress_incremental_marking: FlagValue_bool,
-    pub memory_pool: FlagValue_bool,
-    pub memory_pool_share_memory_on_teardown: FlagValue_bool,
-    pub memory_pool_release_on_malloc_failures: FlagValue_bool,
-    pub memory_pool_timeout: FlagValue_usize,
-    pub large_page_pool: FlagValue_bool,
-    pub max_large_page_pool_size: FlagValue_usize,
-    pub managed_zone_memory: FlagValue_bool,
-    pub managed_zone_memory_for_isolate_independent_memory: FlagValue_bool,
-    pub fuzzer_gc_analysis: FlagValue_bool,
-    pub stress_marking: FlagValue_u32,
-    pub stress_scavenge: FlagValue_u32,
-    pub reclaim_unmodified_wrappers: FlagValue_bool,
-    pub parallel_reclaim_unmodified_wrappers: FlagValue_bool,
-    pub concurrent_marking_high_priority_threads: FlagValue_bool,
-    pub disable_abortjs: FlagValue_bool,
-    pub randomize_all_allocations: FlagValue_bool,
-    pub manual_evacuation_candidates_selection: FlagValue_bool,
-    pub clear_free_memory: FlagValue_bool,
-    pub idle_gc_on_context_disposal: FlagValue_bool,
-    pub trace_context_disposal: FlagValue_bool,
-    pub cppheap_incremental_marking: FlagValue_bool,
-    pub cppheap_concurrent_marking: FlagValue_bool,
-    pub memory_balancer: FlagValue_bool,
-    pub memory_balancer_c_value: FlagValue_f64,
-    pub trace_memory_balancer: FlagValue_bool,
-    pub enable_sse3: FlagValue_bool,
-    pub enable_ssse3: FlagValue_bool,
-    pub enable_sse4_1: FlagValue_bool,
-    pub enable_sse4_2: FlagValue_bool,
-    pub enable_sahf: FlagValue_bool,
-    pub enable_avx: FlagValue_bool,
-    pub enable_avx2: FlagValue_bool,
-    pub enable_avx_vnni: FlagValue_bool,
-    pub enable_avx_vnni_int8: FlagValue_bool,
-    pub enable_fma3: FlagValue_bool,
-    pub enable_f16c: FlagValue_bool,
-    pub enable_bmi1: FlagValue_bool,
-    pub enable_bmi2: FlagValue_bool,
-    pub enable_lzcnt: FlagValue_bool,
-    pub enable_popcnt: FlagValue_bool,
-    pub arm_arch: FlagValue_const_i8_ptr,
-    pub force_long_branches: FlagValue_bool,
-    pub mcpu: FlagValue_const_i8_ptr,
-    pub partial_constant_pool: FlagValue_bool,
-    pub sim_arm64_optional_features: FlagValue_const_i8_ptr,
-    pub sim_arm64_tbi: FlagValue_bool,
-    pub intel_jcc_erratum_mitigation: FlagValue_bool,
-    pub enable_source_at_csa_bind: FlagValue_bool,
-    pub enable_armv7: FlagValue_optional_bool,
-    pub enable_vfp3: FlagValue_optional_bool,
-    pub enable_32dregs: FlagValue_optional_bool,
-    pub enable_neon: FlagValue_optional_bool,
-    pub enable_sudiv: FlagValue_optional_bool,
-    pub enable_armv8: FlagValue_optional_bool,
-    pub enable_regexp_unaligned_accesses: FlagValue_bool,
-    pub script_streaming: FlagValue_bool,
-    pub stress_background_compile: FlagValue_bool,
-    pub concurrent_cache_deserialization: FlagValue_bool,
-    pub merge_background_deserialized_script_with_compilation_cache: FlagValue_bool,
-    pub verify_code_merge: FlagValue_bool,
-    pub expose_gc: FlagValue_bool,
-    pub expose_gc_as: FlagValue_const_i8_ptr,
-    pub expose_externalize_string: FlagValue_bool,
-    pub expose_statistics: FlagValue_bool,
-    pub expose_trigger_failure: FlagValue_bool,
-    pub stack_trace_limit: FlagValue_i32,
-    pub builtins_in_stack_traces: FlagValue_bool,
-    pub experimental_stack_trace_frames: FlagValue_bool,
-    pub disallow_code_generation_from_strings: FlagValue_bool,
-    pub expose_async_hooks: FlagValue_bool,
-    pub expose_cputracemark_as: FlagValue_const_i8_ptr,
-    pub experimental_report_exceptions_from_callbacks: FlagValue_bool,
-    pub allow_unsafe_function_constructor: FlagValue_bool,
-    pub force_slow_path: FlagValue_bool,
-    pub test_small_max_function_context_stub_size: FlagValue_bool,
-    pub fast_api_indexof: FlagValue_bool,
-    pub fast_api_iterable_to_list: FlagValue_bool,
-    pub inline_new: FlagValue_bool,
-    pub switch_table_spread_threshold: FlagValue_i32,
-    pub switch_table_min_cases: FlagValue_u32,
-    pub stress_lazy_compilation: FlagValue_u32,
-    pub trace: FlagValue_bool,
-    pub lazy: FlagValue_bool,
-    pub lazy_eval: FlagValue_bool,
-    pub lazy_streaming: FlagValue_bool,
-    pub max_lazy: FlagValue_bool,
-    pub compile_hints_magic: FlagValue_bool,
-    pub trace_opt: FlagValue_bool,
-    pub trace_opt_status: FlagValue_bool,
-    pub trace_opt_verbose: FlagValue_bool,
-    pub trace_opt_stats: FlagValue_bool,
-    pub trace_deopt: FlagValue_bool,
-    pub log_deopt: FlagValue_bool,
-    pub trace_deopt_verbose: FlagValue_bool,
-    pub trace_file_names: FlagValue_bool,
-    pub always_osr: FlagValue_bool,
-    pub trace_serializer: FlagValue_bool,
-    pub compilation_cache: FlagValue_bool,
-    pub cache_prototype_transitions: FlagValue_bool,
-    pub lazy_compile_dispatcher: FlagValue_bool,
-    pub lazy_compile_dispatcher_max_threads: FlagValue_u32,
-    pub trace_compiler_dispatcher: FlagValue_bool,
-    pub parallel_compile_tasks_for_eager_toplevel: FlagValue_bool,
-    pub parallel_compile_tasks_for_lazy: FlagValue_bool,
-    pub cpu_profiler_sampling_interval: FlagValue_u32,
-    pub simulator_debugger: FlagValue_bool,
-    pub trace_side_effect_free_debug_evaluate: FlagValue_bool,
-    pub hard_abort: FlagValue_bool,
-    pub log_colour: FlagValue_bool,
-    pub expose_inspector_scripts: FlagValue_bool,
-    pub stack_size: FlagValue_i32,
-    pub max_stack_trace_source_length: FlagValue_i32,
-    pub clear_exceptions_on_js_entry: FlagValue_bool,
-    pub use_original_message_for_stack_trace: FlagValue_bool,
-    pub histogram_interval: FlagValue_i32,
-    pub heap_profiler_trace_objects: FlagValue_bool,
-    pub heap_profiler_use_embedder_graph: FlagValue_bool,
-    pub heap_snapshot_on_oom: FlagValue_bool,
-    pub heap_snapshot_path: FlagValue_const_i8_ptr,
-    pub heap_snapshot_on_gc: FlagValue_i32,
-    pub heap_snapshot_string_limit: FlagValue_u32,
-    pub profile_heap_snapshot: FlagValue_bool,
-    pub sampling_heap_profiler_suppress_randomness: FlagValue_bool,
-    pub log_ic: FlagValue_bool,
-    pub max_valid_polymorphic_map_count: FlagValue_i32,
-    pub clone_object_sidestep_transitions: FlagValue_bool,
-    pub fast_properties_soft_limit: FlagValue_i32,
-    pub native_code_counters: FlagValue_bool,
-    pub super_ic: FlagValue_bool,
-    pub mega_dom_ic: FlagValue_bool,
-    pub homomorphic_ic_count: FlagValue_u32,
-    pub trace_prototype_users: FlagValue_bool,
-    pub trace_for_in_enumerate: FlagValue_bool,
-    pub log_maps: FlagValue_bool,
-    pub log_maps_details: FlagValue_bool,
-    pub allow_natives_syntax: FlagValue_bool,
-    pub allow_natives_for_differential_fuzzing: FlagValue_bool,
-    pub parse_only: FlagValue_bool,
-    pub async_stack_traces: FlagValue_bool,
-    pub stack_trace_on_illegal: FlagValue_bool,
-    pub abort_on_uncaught_exception: FlagValue_bool,
-    pub correctness_fuzzer_suppressions: FlagValue_bool,
-    pub correctness_fuzzer_cross_arch_suppressions: FlagValue_bool,
-    pub rehash_snapshot: FlagValue_bool,
-    pub hash_seed: FlagValue_usize,
-    pub random_seed: FlagValue_i32,
-    pub fuzzer_random_seed: FlagValue_i32,
-    pub hashes_collide: FlagValue_bool,
-    pub trace_rail: FlagValue_bool,
-    pub print_all_exceptions: FlagValue_bool,
-    pub adjust_os_scheduling_parameters: FlagValue_bool,
-    pub experimental_flush_embedded_blob_icache: FlagValue_bool,
-    pub short_builtin_calls: FlagValue_bool,
-    pub trace_code_range_allocation: FlagValue_bool,
-    pub better_code_range_allocation: FlagValue_bool,
-    pub abort_on_far_code_range: FlagValue_bool,
-    pub runtime_call_stats: FlagValue_bool,
-    pub rcs: FlagValue_bool,
-    pub rcs_cpu_time: FlagValue_bool,
-    pub verify_snapshot_checksum: FlagValue_bool,
-    pub profile_deserialization: FlagValue_bool,
-    pub trace_deserialization: FlagValue_bool,
-    pub serialization_statistics: FlagValue_bool,
-    pub regexp_optimization: FlagValue_bool,
-    pub regexp_atomic_loop: FlagValue_bool,
-    pub regexp_unroll: FlagValue_bool,
-    pub regexp_masked_dispatch: FlagValue_bool,
-    pub regexp_quick_check: FlagValue_bool,
-    pub regexp_interpret_all: FlagValue_bool,
-    pub regexp_tier_up: FlagValue_bool,
-    pub regexp_tier_up_ticks: FlagValue_i32,
-    pub regexp_jit_all: FlagValue_bool,
-    pub regexp_peephole_optimization: FlagValue_bool,
-    pub regexp_results_cache: FlagValue_bool,
-    pub regexp_assemble_from_bytecode: FlagValue_bool,
-    pub regexp_simd_in_rc: FlagValue_bool,
-    pub enable_experimental_regexp_engine: FlagValue_bool,
-    pub default_to_experimental_regexp_engine: FlagValue_bool,
-    pub experimental_regexp_engine_capture_group_opt: FlagValue_bool,
-    pub experimental_regexp_engine_capture_group_opt_max_memory_usage: FlagValue_usize,
-    pub trace_experimental_regexp_engine: FlagValue_bool,
-    pub enable_experimental_regexp_engine_on_excessive_backtracks: FlagValue_bool,
-    pub regexp_backtracks_before_fallback: FlagValue_u32,
-    pub regexp_simd: FlagValue_bool,
-    pub trace_read_only_promotion: FlagValue_bool,
-    pub trace_read_only_promotion_verbose: FlagValue_bool,
-    pub testing_bool_flag: FlagValue_bool,
-    pub testing_maybe_bool_flag: FlagValue_optional_bool,
-    pub testing_int_flag: FlagValue_i32,
-    pub testing_float_flag: FlagValue_f64,
-    pub testing_string_flag: FlagValue_const_i8_ptr,
-    pub testing_prng_seed: FlagValue_i32,
-    pub testing_bool_flag_A: FlagValue_bool,
-    pub testing_bool_flag_B: FlagValue_bool,
-    pub testing_bool_flag_C: FlagValue_bool,
-    pub strict_termination_checks: FlagValue_bool,
-    pub fuzzing: FlagValue_bool,
-    pub hole_fuzzing: FlagValue_bool,
-    pub sandbox_testing: FlagValue_bool,
-    pub validate_generated_code_include_code: FlagValue_bool,
-    pub validate_generated_code_non_fatal: FlagValue_bool,
-    pub sandbox_trap_fuzzing: FlagValue_bool,
-    pub verify_bytecode_light: FlagValue_bool,
-    pub verify_bytecode_full: FlagValue_bool,
-    pub sandbox_prohibit_insecure_mode: FlagValue_bool,
-    pub freeze_flags_after_init: FlagValue_bool,
-    pub embedded_src: FlagValue_const_i8_ptr,
-    pub embedded_variant: FlagValue_const_i8_ptr,
-    pub startup_src: FlagValue_const_i8_ptr,
-    pub startup_blob: FlagValue_const_i8_ptr,
-    pub target_arch: FlagValue_const_i8_ptr,
-    pub target_os: FlagValue_const_i8_ptr,
-    pub target_is_simulator: FlagValue_bool,
-    pub turbo_profiling_input: FlagValue_const_i8_ptr,
-    pub turbo_log_builtins_count_input: FlagValue_const_i8_ptr,
-    pub text_is_readable: FlagValue_bool,
-    pub trace_minor_ms_parallel_marking: FlagValue_bool,
-    pub minor_ms: FlagValue_bool,
-    pub concurrent_minor_ms_marking: FlagValue_bool,
-    pub minor_ms_min_new_space_capacity_for_concurrent_marking_mb: FlagValue_u32,
-    pub minor_ms_concurrent_marking_trigger: FlagValue_u32,
-    pub minor_ms_min_lab_size_kb: FlagValue_usize,
-    pub handle_weak_ref_weakly_in_minor_gc: FlagValue_bool,
-    pub help: FlagValue_bool,
-    pub print_flag_values: FlagValue_bool,
-    pub print_feature_flags_json: FlagValue_bool,
-    pub slow_histograms: FlagValue_bool,
-    pub use_external_strings: FlagValue_bool,
-    pub map_counters: FlagValue_const_i8_ptr,
-    pub mock_arraybuffer_allocator: FlagValue_bool,
-    pub mock_arraybuffer_allocator_limit: FlagValue_usize,
-    pub multi_mapped_mock_allocator: FlagValue_bool,
-    pub logfile: FlagValue_const_i8_ptr,
-    pub logfile_per_isolate: FlagValue_bool,
-    pub log: FlagValue_bool,
-    pub log_all: FlagValue_bool,
-    pub log_internal_timer_events: FlagValue_bool,
-    pub log_timer_events: FlagValue_bool,
-    pub log_source_code: FlagValue_bool,
-    pub log_source_position: FlagValue_bool,
-    pub log_code: FlagValue_bool,
-    pub log_feedback_vector: FlagValue_bool,
-    pub log_code_disassemble: FlagValue_bool,
-    pub log_function_events: FlagValue_bool,
-    pub detailed_line_info: FlagValue_bool,
-    pub prof_include_idle: FlagValue_bool,
-    pub prof_sampling_interval: FlagValue_i32,
-    pub prof_cpp: FlagValue_bool,
-    pub prof_browser_mode: FlagValue_bool,
-    pub prof: FlagValue_bool,
-    pub ll_prof: FlagValue_bool,
-    pub perf_basic_prof: FlagValue_bool,
-    pub perf_basic_prof_path: FlagValue_const_i8_ptr,
-    pub perf_basic_prof_only_functions: FlagValue_bool,
-    pub perf_prof: FlagValue_bool,
-    pub perf_prof_path: FlagValue_const_i8_ptr,
-    pub perf_prof_annotate_wasm: FlagValue_bool,
-    pub perf_prof_delete_file: FlagValue_bool,
-    pub perf_prof_unwinding_info: FlagValue_bool,
-    pub gc_fake_mmap: FlagValue_const_i8_ptr,
-    pub redirect_code_traces: FlagValue_bool,
-    pub redirect_code_traces_to: FlagValue_const_i8_ptr,
-    pub print_opt_source: FlagValue_bool,
-    pub vtune_prof_annotate_wasm: FlagValue_bool,
-    pub win64_unwinding_info: FlagValue_bool,
-    pub interpreted_frames_native_stack: FlagValue_bool,
-    pub print_builtin_size: FlagValue_bool,
-    pub predictable: FlagValue_bool,
-    pub predictable_gc_schedule: FlagValue_bool,
-    pub single_threaded: FlagValue_bool,
-    pub single_threaded_gc: FlagValue_bool,
-    pub single_threaded_gc_in_background: FlagValue_bool,
-    pub parallel_pause_for_gc_in_background: FlagValue_bool,
-    pub incremental_marking_for_gc_in_background: FlagValue_bool,
-    pub shared_heap: FlagValue_bool,
-    pub empty_shared_heap: FlagValue_bool,
-    pub proto_assign_seq_opt: FlagValue_bool,
-    pub proto_assign_seq_opt_count: FlagValue_u32,
-    pub proto_assign_seq_lazy_func_opt: FlagValue_bool,
-    pub private_field_bytecodes: FlagValue_bool,
-    pub track_array_buffer_views: FlagValue_bool,
-    pub superspreading: FlagValue_bool,
-    pub fast_proxy_ic: FlagValue_bool,
-    pub is_standalone_d8_shell: FlagValue_bool,
-    pub run_as_security_poc: FlagValue_bool,
-    pub run_as_sandbox_security_poc: FlagValue_bool,
+    pub experimental: FlagValue<bool>,
+    pub array_destructure_bytecode: FlagValue<bool>,
+    pub test_only_unsafe: FlagValue<bool>,
+    pub disallow_unsafe_flags: FlagValue<bool>,
+    pub developer_only_features: FlagValue<bool>,
+    pub disallow_developer_only_features: FlagValue<bool>,
+    pub flag_processing_mode: FlagValue<*const i8>,
+    pub use_strict: FlagValue<bool>,
+    pub trace_temporal: FlagValue<bool>,
+    pub js_postmessage_share_immutable_arraybuffer: FlagValue<bool>,
+    pub builtin_subclassing: FlagValue<bool>,
+    pub enable_sharedarraybuffer_per_context: FlagValue<bool>,
+    pub js_nonextensible_applies_to_private: FlagValue<bool>,
+    pub for_of_optimization: FlagValue<bool>,
+    pub enable_queue_microtask: FlagValue<bool>,
+    pub icu_timezone_data: FlagValue<bool>,
+    pub icu_datetime_compat_lang: FlagValue<*const i8>,
+    pub intl_date_time_pattern_generator_cache_eviction: FlagValue<bool>,
+    pub use_icu4x_normalizer: FlagValue<bool>,
+    pub ecma402_icu4x_plural_rules: FlagValue<bool>,
+    pub stress_snapshot: FlagValue<bool>,
+    pub lite_mode: FlagValue<bool>,
+    pub conservative_stack_scanning: FlagValue<bool>,
+    pub scavenger_conservative_object_pinning: FlagValue<bool>,
+    pub stress_scavenger_conservative_object_pinning: FlagValue<bool>,
+    pub stress_scavenger_conservative_object_pinning_random: FlagValue<bool>,
+    pub scavenger_precise_object_pinning: FlagValue<bool>,
+    pub scavenger_updates_allocation_limit: FlagValue<bool>,
+    pub precise_object_pinning: FlagValue<bool>,
+    pub scavenger_promote_quarantined_pages: FlagValue<bool>,
+    pub scavenger_chaos_mode: FlagValue<bool>,
+    pub scavenger_chaos_mode_threshold: FlagValue<u32>,
+    pub scavenger_high_survival_threshold: FlagValue<u32>,
+    pub scavenger_high_survival_promotion: FlagValue<bool>,
+    pub scavenger_fast_growth: FlagValue<bool>,
+    pub force_emit_interrupt_budget_checks: FlagValue<bool>,
+    pub maglev: FlagValue<bool>,
+    pub maglev_future: FlagValue<bool>,
+    pub optimize_on_next_call_optimizes_to_maglev: FlagValue<bool>,
+    pub stress_maglev: FlagValue<bool>,
+    pub maglev_max_small_graph_size: FlagValue<i32>,
+    pub maglev_as_top_tier: FlagValue<bool>,
+    pub maglev_inlining: FlagValue<bool>,
+    pub maglev_disable_builtin_reducers: FlagValue<bool>,
+    pub maglev_loop_peeling: FlagValue<bool>,
+    pub maglev_optimistic_peeled_loops: FlagValue<bool>,
+    pub maglev_loop_peeling_max_size: FlagValue<i32>,
+    pub maglev_loop_peeling_max_size_cumulative: FlagValue<i32>,
+    pub maglev_deopt_data_on_background: FlagValue<bool>,
+    pub maglev_build_code_on_background: FlagValue<bool>,
+    pub maglev_destroy_on_background: FlagValue<bool>,
+    pub maglev_inline_api_calls: FlagValue<bool>,
+    pub maglev_cons_string_elision: FlagValue<bool>,
+    pub maglev_poly_calls: FlagValue<bool>,
+    pub maglev_truncation: FlagValue<bool>,
+    pub trace_maglev_truncation: FlagValue<bool>,
+    pub turbolev_truncated_int32_phis: FlagValue<bool>,
+    pub maglev_range_analysis: FlagValue<bool>,
+    pub trace_maglev_range_analysis: FlagValue<bool>,
+    pub trace_maglev_kna: FlagValue<bool>,
+    pub maglev_use_unreliable_maps: FlagValue<bool>,
+    pub maglev_range_verification: FlagValue<bool>,
+    pub maglev_verify_dominance: FlagValue<bool>,
+    pub concurrent_maglev_max_threads: FlagValue<u32>,
+    pub concurrent_maglev_high_priority_threads: FlagValue<bool>,
+    pub max_maglev_inline_depth: FlagValue<i32>,
+    pub max_maglev_hard_inline_depth: FlagValue<i32>,
+    pub max_maglev_inlined_bytecode_size: FlagValue<i32>,
+    pub max_maglev_inlined_bytecode_size_cumulative: FlagValue<i32>,
+    pub max_maglev_inlined_bytecode_size_small_total: FlagValue<i32>,
+    pub max_maglev_inlined_bytecode_size_small: FlagValue<i32>,
+    pub max_maglev_inlined_bytecode_size_small_with_heapnum_in_out: FlagValue<i32>,
+    pub min_maglev_inlining_frequency: FlagValue<f64>,
+    pub max_turbolev_inline_depth: FlagValue<i32>,
+    pub maglev_reuse_stack_slots: FlagValue<bool>,
+    pub maglev_untagged_phis: FlagValue<bool>,
+    pub maglev_untagged_phis_bisect_limit: FlagValue<i32>,
+    pub turbolev_untagged_phis: FlagValue<bool>,
+    pub maglev_hoist_osr_value_phi_untagging: FlagValue<bool>,
+    pub maglev_speculative_hoist_phi_untagging: FlagValue<bool>,
+    pub maglev_cse: FlagValue<bool>,
+    pub maglev_non_eager_inlining: FlagValue<bool>,
+    pub turbolev_non_eager_inlining: FlagValue<bool>,
+    pub turbolev_non_eager_loop_peeling: FlagValue<bool>,
+    pub turbolev_eager_loop_peeling_osr: FlagValue<bool>,
+    pub turbolev_trace_loop_peeling: FlagValue<bool>,
+    pub maglev_filter: FlagValue<*const i8>,
+    pub maglev_print_filter: FlagValue<*const i8>,
+    pub maglev_assert: FlagValue<bool>,
+    pub maglev_assert_types: FlagValue<bool>,
+    pub maglev_break_on_entry: FlagValue<bool>,
+    pub maglev_print_bytecode: FlagValue<bool>,
+    pub maglev_print_feedback: FlagValue<bool>,
+    pub maglev_print_inlined: FlagValue<bool>,
+    pub maglev_print_provenance: FlagValue<bool>,
+    pub print_maglev_code: FlagValue<bool>,
+    pub trace_with_compilation_id: FlagValue<bool>,
+    pub trace_maglev_graph_building: FlagValue<bool>,
+    pub trace_maglev_graph_optimizer: FlagValue<bool>,
+    pub trace_maglev_loop_speeling: FlagValue<bool>,
+    pub trace_maglev_inlining: FlagValue<bool>,
+    pub trace_maglev_kna_processor: FlagValue<bool>,
+    pub trace_maglev_scope_info: FlagValue<bool>,
+    pub trace_maglev: FlagValue<bool>,
+    pub trace_maglev_file_prefix: FlagValue<*const i8>,
+    pub print_maglev_deopt_verbose: FlagValue<bool>,
+    pub print_maglev_graph: FlagValue<bool>,
+    pub print_maglev_graphs: FlagValue<bool>,
+    pub trace_maglev_phi_untagging: FlagValue<bool>,
+    pub trace_maglev_regalloc: FlagValue<bool>,
+    pub maglev_stats: FlagValue<bool>,
+    pub maglev_stats_nvp: FlagValue<bool>,
+    pub maglev_function_context_specialization: FlagValue<bool>,
+    pub additive_safe_int_feedback: FlagValue<bool>,
+    pub turbolev_additive_safe_int_feedback: FlagValue<bool>,
+    pub enable_enumerated_keyed_access_bytecode: FlagValue<bool>,
+    pub script_context_cells: FlagValue<bool>,
+    pub function_context_cells: FlagValue<bool>,
+    pub function_context_cells_max_size: FlagValue<i32>,
+    pub empty_context_extension_dep: FlagValue<bool>,
+    pub json_stringify_fast_path: FlagValue<bool>,
+    pub json_parse_max_heuristically_internalized_strings: FlagValue<u32>,
+    pub trace_json_parse_internalization: FlagValue<bool>,
+    pub cache_property_key_string_adds: FlagValue<bool>,
+    pub smi_string_cache_size: FlagValue<u32>,
+    pub double_string_cache_size: FlagValue<u32>,
+    pub trace_number_string_cache: FlagValue<bool>,
+    pub maglev_inline_date_accessors: FlagValue<bool>,
+    pub turbofan_inline_date_accessors: FlagValue<bool>,
+    pub inline_date_accessors: FlagValue<bool>,
+    pub extensible_ro_snapshot: FlagValue<bool>,
+    pub max_opt: FlagValue<u32>,
+    pub efficiency_mode: FlagValue<__Cr_optional_15d95<bool>>,
+    pub battery_saver_mode: FlagValue<__Cr_optional_15d95<bool>>,
+    pub memory_saver_mode: FlagValue<__Cr_optional_15d95<bool>>,
+    pub efficiency_mode_disable_turbofan: FlagValue<bool>,
+    pub efficiency_mode_delay_turbofan_multiply: FlagValue<i32>,
+    pub wasm_trace_native: FlagValue<*const i8>,
+    pub jitless: FlagValue<bool>,
+    pub disable_optimizing_compilers: FlagValue<bool>,
+    pub memory_protection_keys: FlagValue<bool>,
+    pub force_memory_protection_keys: FlagValue<bool>,
+    pub assert_types: FlagValue<bool>,
+    pub turboshaft_assert_types: FlagValue<bool>,
+    pub verify_simplified_lowering: FlagValue<bool>,
+    pub trace_compilation_dependencies: FlagValue<bool>,
+    pub unmap_holes: FlagValue<bool>,
+    pub page_promotion: FlagValue<bool>,
+    pub page_promotion_on_evacuation_failure: FlagValue<bool>,
+    pub page_promotion_threshold: FlagValue<i32>,
+    pub minor_ms_page_promotion_threshold: FlagValue<i32>,
+    pub minor_ms_page_promotion_max_lab_threshold: FlagValue<i32>,
+    pub minor_ms_max_page_age: FlagValue<u32>,
+    pub trace_page_promotions: FlagValue<bool>,
+    pub trace_resize_large_object: FlagValue<bool>,
+    pub track_field_types: FlagValue<bool>,
+    pub trace_block_coverage: FlagValue<bool>,
+    pub trace_protector_invalidation: FlagValue<bool>,
+    pub zero_unused_memory: FlagValue<bool>,
+    pub high_end_android: FlagValue<bool>,
+    pub high_end_android_physical_memory_threshold: FlagValue<u32>,
+    pub unbox_double_arrays: FlagValue<bool>,
+    pub invocation_count_for_feedback_allocation: FlagValue<i32>,
+    pub invocation_count_for_maglev: FlagValue<i32>,
+    pub invocation_count_for_maglev_osr: FlagValue<i32>,
+    pub osr_from_maglev: FlagValue<i32>,
+    pub osr_from_maglev_interrupt_scale_factor: FlagValue<f64>,
+    pub always_osr_from_maglev: FlagValue<bool>,
+    pub invocation_count_for_turbofan: FlagValue<i32>,
+    pub invocation_count_for_osr: FlagValue<i32>,
+    pub invocation_count_for_osr_factor_while_tiering_in_progress: FlagValue<f64>,
+    pub osr_to_tierup: FlagValue<u32>,
+    pub minimum_invocations_after_ic_update: FlagValue<i32>,
+    pub minimum_invocations_before_optimization: FlagValue<i32>,
+    pub jit_fuzzing: FlagValue<bool>,
+    pub use_std_math_pow: FlagValue<bool>,
+    pub use_ic: FlagValue<bool>,
+    pub lazy_feedback_allocation: FlagValue<bool>,
+    pub stress_ic: FlagValue<bool>,
+    pub ignition_elide_noneffectful_bytecodes: FlagValue<bool>,
+    pub ignition_reo: FlagValue<bool>,
+    pub ignition_filter_expression_positions: FlagValue<bool>,
+    pub ignition_share_named_property_feedback: FlagValue<bool>,
+    pub ignition_elide_redundant_tdz_checks: FlagValue<bool>,
+    pub print_bytecode: FlagValue<bool>,
+    pub enable_lazy_source_positions: FlagValue<bool>,
+    pub stress_lazy_source_positions: FlagValue<bool>,
+    pub stress_lazy: FlagValue<bool>,
+    pub print_bytecode_filter: FlagValue<*const i8>,
+    pub omit_default_ctors: FlagValue<bool>,
+    pub trace_ignition_codegen: FlagValue<bool>,
+    pub trace_track_allocation_sites: FlagValue<bool>,
+    pub trace_migration: FlagValue<bool>,
+    pub trace_generalization: FlagValue<bool>,
+    pub sparkplug: FlagValue<bool>,
+    pub always_sparkplug: FlagValue<bool>,
+    pub baseline_batch_compilation: FlagValue<bool>,
+    pub concurrent_sparkplug: FlagValue<bool>,
+    pub concurrent_sparkplug_max_threads: FlagValue<u32>,
+    pub concurrent_sparkplug_high_priority_threads: FlagValue<bool>,
+    pub sparkplug_filter: FlagValue<*const i8>,
+    pub sparkplug_needs_short_builtins: FlagValue<bool>,
+    pub baseline_batch_compilation_threshold: FlagValue<i32>,
+    pub trace_baseline: FlagValue<bool>,
+    pub trace_baseline_batch_compilation: FlagValue<bool>,
+    pub shared_strings: FlagValue<bool>,
+    pub initial_shared_heap_size: FlagValue<usize>,
+    pub max_shared_heap_size: FlagValue<usize>,
+    pub concurrent_builtin_generation: FlagValue<bool>,
+    pub concurrent_recompilation: FlagValue<bool>,
+    pub trace_concurrent_recompilation: FlagValue<bool>,
+    pub concurrent_recompilation_queue_length: FlagValue<i32>,
+    pub concurrent_recompilation_delay: FlagValue<i32>,
+    pub concurrent_recompilation_front_running: FlagValue<bool>,
+    pub concurrent_turbofan_max_threads: FlagValue<u32>,
+    pub stress_concurrent_inlining: FlagValue<bool>,
+    pub maglev_overwrite_budget: FlagValue<bool>,
+    pub maglev_overwrite_osr_budget: FlagValue<bool>,
+    pub stress_concurrent_inlining_attach_code: FlagValue<bool>,
+    pub max_serializer_nesting: FlagValue<i32>,
+    pub trace_heap_broker_verbose: FlagValue<bool>,
+    pub trace_heap_broker: FlagValue<bool>,
+    pub stress_runs: FlagValue<i32>,
+    pub deopt_every_n_times: FlagValue<i32>,
+    pub print_deopt_stress: FlagValue<bool>,
+    pub disable_loop_stack_checks: FlagValue<bool>,
+    pub turbofan: FlagValue<bool>,
+    pub turbo_wasm_address_reassociation: FlagValue<bool>,
+    pub concurrent_turbo_tracing: FlagValue<bool>,
+    pub optimize_maglev_optimizes_to_turbofan: FlagValue<bool>,
+    pub turbo_filter: FlagValue<*const i8>,
+    pub trace_turbo: FlagValue<bool>,
+    pub trace_turbo_path: FlagValue<*const i8>,
+    pub trace_turbo_filter: FlagValue<*const i8>,
+    pub trace_turbo_graph: FlagValue<bool>,
+    pub trace_turbo_scheduled: FlagValue<bool>,
+    pub trace_turbo_file_prefix: FlagValue<*const i8>,
+    pub trace_turbo_cfg_file: FlagValue<*const i8>,
+    pub trace_turbo_types: FlagValue<bool>,
+    pub trace_turbo_scheduler: FlagValue<bool>,
+    pub trace_turbo_reduction: FlagValue<bool>,
+    pub trace_turbo_bailouts: FlagValue<bool>,
+    pub trace_turbo_stack_accesses: FlagValue<bool>,
+    pub fuzzing_and_concurrent_recompilation: FlagValue<bool>,
+    pub turbo_verify: FlagValue<bool>,
+    pub turbo_verify_machine_graph: FlagValue<*const i8>,
+    pub trace_verify_csa: FlagValue<bool>,
+    pub csa_trap_on_node: FlagValue<*const i8>,
+    pub builtins_effects_src: FlagValue<*const i8>,
+    pub turbo_stats: FlagValue<bool>,
+    pub turbo_stats_nvp: FlagValue<bool>,
+    pub turbo_stats_wasm: FlagValue<bool>,
+    pub turbo_inlining: FlagValue<bool>,
+    pub forin_enumerator_holder: FlagValue<bool>,
+    pub turbo_elide_frames: FlagValue<bool>,
+    pub max_inlined_bytecode_size: FlagValue<i32>,
+    pub max_inlined_bytecode_size_cumulative: FlagValue<i32>,
+    pub max_inlined_bytecode_size_absolute: FlagValue<i32>,
+    pub max_inlined_bytecode_size_small_total: FlagValue<i32>,
+    pub reserve_inline_budget_scale_factor: FlagValue<f64>,
+    pub max_inlined_bytecode_size_small: FlagValue<i32>,
+    pub max_inlined_bytecode_size_small_with_heapnum_in_out: FlagValue<i32>,
+    pub max_optimized_bytecode_size: FlagValue<i32>,
+    pub max_maglev_optimized_bytecode_size: FlagValue<i32>,
+    pub min_inlining_frequency: FlagValue<f64>,
+    pub stress_inline: FlagValue<bool>,
+    pub trace_turbo_inlining: FlagValue<bool>,
+    pub turbo_inline_array_builtins: FlagValue<bool>,
+    pub use_osr: FlagValue<bool>,
+    pub maglev_osr: FlagValue<bool>,
+    pub max_maglev_eager_inlined_bytecode_size: FlagValue<i32>,
+    pub max_turbolev_eager_inlined_bytecode_size: FlagValue<i32>,
+    pub concurrent_osr: FlagValue<bool>,
+    pub maglev_allocation_folding: FlagValue<i32>,
+    pub maglev_escape_analysis: FlagValue<bool>,
+    pub trace_maglev_escape_analysis: FlagValue<bool>,
+    pub trace_osr: FlagValue<bool>,
+    pub log_or_trace_osr: FlagValue<bool>,
+    pub analyze_environment_liveness: FlagValue<bool>,
+    pub trace_environment_liveness: FlagValue<bool>,
+    pub turbo_load_elimination: FlagValue<bool>,
+    pub trace_turbo_load_elimination: FlagValue<bool>,
+    pub turbo_profiling: FlagValue<bool>,
+    pub turbo_profiling_verbose: FlagValue<bool>,
+    pub turbo_profiling_output: FlagValue<*const i8>,
+    pub reorder_builtins: FlagValue<bool>,
+    pub abort_on_bad_builtin_profile_data: FlagValue<bool>,
+    pub warn_about_builtin_profile_data: FlagValue<bool>,
+    pub dump_builtins_hashes_to_file: FlagValue<*const i8>,
+    pub turbo_verify_allocation: FlagValue<bool>,
+    pub turbo_move_optimization: FlagValue<bool>,
+    pub turbo_jt: FlagValue<bool>,
+    pub turbo_loop_peeling: FlagValue<bool>,
+    pub turbo_loop_variable: FlagValue<bool>,
+    pub turbo_loop_rotation: FlagValue<bool>,
+    pub turbo_cf_optimization: FlagValue<bool>,
+    pub turbo_escape: FlagValue<bool>,
+    pub turbo_allocation_folding: FlagValue<bool>,
+    pub turbo_instruction_scheduling: FlagValue<bool>,
+    pub experimental_turbo_instruction_scheduling: FlagValue<bool>,
+    pub turbo_stress_instruction_scheduling: FlagValue<bool>,
+    pub trace_turbo_instruction_scheduling: FlagValue<bool>,
+    pub turbo_store_elimination: FlagValue<bool>,
+    pub trace_store_elimination: FlagValue<bool>,
+    pub turbo_rewrite_far_jumps: FlagValue<bool>,
+    pub stress_gc_during_compilation: FlagValue<bool>,
+    pub turbo_fast_api_calls: FlagValue<bool>,
+    pub fast_api_allow_float_in_sim: FlagValue<bool>,
+    pub turbo_inline_js_wasm_calls: FlagValue<bool>,
+    pub turbo_optimize_inlined_js_wasm_wrappers: FlagValue<bool>,
+    pub turbo_optimize_apply: FlagValue<bool>,
+    pub turbo_optimize_math_minmax: FlagValue<bool>,
+    pub turboshaft: FlagValue<bool>,
+    pub turboshaft_enable_debug_features: FlagValue<bool>,
+    pub turboshaft_wasm_load_elimination: FlagValue<bool>,
+    pub wasm_in_js_inlining_body: FlagValue<bool>,
+    pub wasm_in_js_inlining_wrapper: FlagValue<bool>,
+    pub wasm_in_js_inlining_opt: FlagValue<bool>,
+    pub turboshaft_load_elimination: FlagValue<bool>,
+    pub turboshaft_loop_unrolling: FlagValue<bool>,
+    pub turboshaft_loop_optimization: FlagValue<bool>,
+    pub turboshaft_random_rescheduling: FlagValue<bool>,
+    pub turboshaft_string_concat_escape_analysis: FlagValue<bool>,
+    pub turboshaft_max_inline_string_equal_length: FlagValue<u32>,
+    pub turboshaft_trusted_load_elimination: FlagValue<bool>,
+    pub turboshaft_typed_optimizations: FlagValue<bool>,
+    pub turbolev: FlagValue<bool>,
+    pub print_turbolev_frontend: FlagValue<bool>,
+    pub turbolev_phase_filter: FlagValue<*const i8>,
+    pub print_turbolev_inline_functions: FlagValue<bool>,
+    pub turbolev_future: FlagValue<bool>,
+    pub turbolev_escape_analysis: FlagValue<bool>,
+    pub trace_turbolev_escape_analysis: FlagValue<bool>,
+    pub typed_array_length_loading: FlagValue<bool>,
+    pub deduplicate_heap_number_requests: FlagValue<bool>,
+    pub profile_guided_optimization: FlagValue<bool>,
+    pub profile_guided_optimization_for_empty_feedback_vector: FlagValue<bool>,
+    pub invocation_count_for_early_optimization: FlagValue<i32>,
+    pub invocation_count_for_maglev_with_delay: FlagValue<i32>,
+    pub optimize_for_size: FlagValue<bool>,
+    pub reopt_after_lazy_deopts: FlagValue<bool>,
+    pub verify_get_js_builtin_state: FlagValue<bool>,
+    pub experimental_fuzzing: FlagValue<bool>,
+    pub future: FlagValue<bool>,
+    pub harmony: FlagValue<bool>,
+    pub js_staging: FlagValue<bool>,
+    pub wasm_staging: FlagValue<bool>,
+    pub js_shipping: FlagValue<bool>,
+    pub harmony_shipping: FlagValue<bool>,
+    pub harmony_shadow_realm: FlagValue<bool>,
+    pub harmony_intl_best_fit_matcher: FlagValue<bool>,
+    pub js_decorators: FlagValue<bool>,
+    pub js_source_phase_imports: FlagValue<bool>,
+    pub sparkplug_inline_smi: FlagValue<bool>,
+    pub wasm_instruction_tracing: FlagValue<bool>,
+    pub wasm_shared: FlagValue<bool>,
+    pub wasm_fp16: FlagValue<bool>,
+    pub wasm_memory_control: FlagValue<bool>,
+    pub wasm_wasmfx: FlagValue<bool>,
+    pub wasm_compilation_hints: FlagValue<bool>,
+    pub wasm_growable_stacks: FlagValue<bool>,
+    pub wasm_stringref: FlagValue<bool>,
+    pub wasm_imported_strings_utf8: FlagValue<bool>,
+    pub wasm_acquire_release: FlagValue<bool>,
+    pub wasm_compact_imports: FlagValue<bool>,
+    pub js_immutable_arraybuffer: FlagValue<bool>,
+    pub js_import_bytes: FlagValue<bool>,
+    pub js_defer_import_eval: FlagValue<bool>,
+    pub js_regexp_buffer_boundaries: FlagValue<bool>,
+    pub always_specialize_for_script_context: FlagValue<bool>,
+    pub wasm_custom_descriptors: FlagValue<bool>,
+    pub wasm_revectorize: FlagValue<bool>,
+    pub wasm_wide_arithmetic: FlagValue<bool>,
+    pub harmony_import_attributes: FlagValue<bool>,
+    pub harmony_temporal: FlagValue<bool>,
+    pub js_esm_ns_reexport: FlagValue<bool>,
+    pub js_iterator_join: FlagValue<bool>,
+    pub js_iterator_sequencing: FlagValue<bool>,
+    pub js_joint_iteration: FlagValue<bool>,
+    pub js_pr_3883: FlagValue<bool>,
+    pub js_iterator_includes: FlagValue<bool>,
+    pub js_import_text: FlagValue<bool>,
+    pub wasm_legacy_eh: FlagValue<bool>,
+    pub sparkplug_plus: FlagValue<bool>,
+    pub homomorphic_ic: FlagValue<bool>,
+    pub code_cache_source_hash_sha256: FlagValue<bool>,
+    pub wasm_generic_wrapper: FlagValue<bool>,
+    pub wasm_unsafe_fast_api_wrapper: FlagValue<bool>,
+    pub wasm_num_compilation_tasks: FlagValue<i32>,
+    pub trace_wasm_offheap_memory: FlagValue<bool>,
+    pub print_wasm_offheap_memory_size: FlagValue<bool>,
+    pub wasm_test_streaming: FlagValue<bool>,
+    pub wasm_native_module_cache: FlagValue<bool>,
+    pub wasm_max_mem_pages: FlagValue<u32>,
+    pub wasm_max_table_size: FlagValue<u32>,
+    pub wasm_max_committed_code_mb: FlagValue<u32>,
+    pub wasm_max_code_space_size_mb: FlagValue<u32>,
+    pub wasm_tier_up: FlagValue<bool>,
+    pub wasm_dynamic_tiering: FlagValue<bool>,
+    pub wasm_sync_tier_up: FlagValue<bool>,
+    pub wasm_tiering_budget: FlagValue<i32>,
+    pub wasm_wrapper_tiering_budget: FlagValue<i32>,
+    pub max_wasm_functions: FlagValue<i32>,
+    pub wasm_caching_threshold: FlagValue<i32>,
+    pub wasm_caching_hard_threshold: FlagValue<i32>,
+    pub wasm_caching_timeout_ms: FlagValue<i32>,
+    pub trace_wasm_compilation_times: FlagValue<bool>,
+    pub wasm_tier_up_filter: FlagValue<i32>,
+    pub wasm_eager_tier_up_function: FlagValue<i32>,
+    pub stress_wasm_stack_switching: FlagValue<bool>,
+    pub wasm_stack_switching_stack_size: FlagValue<i32>,
+    pub wasm_stack_pool_capacity_mb: FlagValue<i32>,
+    pub liftoff: FlagValue<bool>,
+    pub liftoff_only: FlagValue<bool>,
+    pub trace_wasm_memory: FlagValue<bool>,
+    pub trace_wasm_globals: FlagValue<bool>,
+    pub wasm_tier_mask_for_testing: FlagValue<i32>,
+    pub wasm_debug_mask_for_testing: FlagValue<i32>,
+    pub wasm_pgo_to_file: FlagValue<bool>,
+    pub wasm_pgo_from_file: FlagValue<bool>,
+    pub dump_wasm_module_path: FlagValue<*const i8>,
+    pub wasm_fast_api: FlagValue<bool>,
+    pub wasm_assert_types: FlagValue<bool>,
+    pub wasm_deopt: FlagValue<bool>,
+    pub wasm_deopts_per_function_limit: FlagValue<usize>,
+    pub wasm_assume_ref_cast_succeeds: FlagValue<bool>,
+    pub wasm_ref_cast_nop: FlagValue<bool>,
+    pub wasm_skip_null_checks: FlagValue<bool>,
+    pub wasm_skip_bounds_checks: FlagValue<bool>,
+    pub wasm_js_interop: FlagValue<bool>,
+    pub wasm_custom_descriptors_permitted: FlagValue<bool>,
+    pub wasm_merged_descriptors: FlagValue<bool>,
+    pub wasm_bounds_checks: FlagValue<bool>,
+    pub wasm_stack_checks: FlagValue<bool>,
+    pub wasm_enforce_bounds_checks: FlagValue<bool>,
+    pub wasm_partial_oob_writes_are_noops: FlagValue<bool>,
+    pub wasm_math_intrinsics: FlagValue<bool>,
+    pub wasm_inlining: FlagValue<bool>,
+    pub wasm_inlining_budget: FlagValue<usize>,
+    pub wasm_inlining_max_size: FlagValue<usize>,
+    pub wasm_inlining_factor: FlagValue<usize>,
+    pub wasm_inlining_min_budget: FlagValue<usize>,
+    pub wasm_inlining_ignore_call_counts: FlagValue<bool>,
+    pub trace_wasm_inlining: FlagValue<bool>,
+    pub trace_wasm_typer: FlagValue<bool>,
+    pub trace_wasm_simd_shuffle: FlagValue<bool>,
+    pub wasm_inlining_call_indirect: FlagValue<bool>,
+    pub wasm_bulkmem_inlining: FlagValue<bool>,
+    pub wasm_loop_unrolling: FlagValue<bool>,
+    pub wasm_random_rescheduling: FlagValue<bool>,
+    pub wasm_loop_peeling: FlagValue<bool>,
+    pub wasm_loop_peeling_max_size: FlagValue<usize>,
+    pub trace_wasm_loop_peeling: FlagValue<bool>,
+    pub wasm_fuzzer_gen_test: FlagValue<bool>,
+    pub print_wasm_code: FlagValue<bool>,
+    pub print_wasm_code_function_index: FlagValue<i32>,
+    pub print_wasm_stub_code: FlagValue<bool>,
+    pub wasm_lazy_compilation: FlagValue<bool>,
+    pub wasm_code_gc: FlagValue<bool>,
+    pub trace_wasm_code_gc: FlagValue<bool>,
+    pub stress_wasm_code_gc: FlagValue<bool>,
+    pub wasm_max_initial_code_space_reservation: FlagValue<i32>,
+    pub stress_wasm_memory_moving: FlagValue<bool>,
+    pub flush_liftoff_code: FlagValue<bool>,
+    pub stress_branch_hinting: FlagValue<bool>,
+    pub wasm_max_module_size: FlagValue<usize>,
+    pub wasm_disassembly_max_mb: FlagValue<usize>,
+    pub wasm_capi_thread_pool_size: FlagValue<i32>,
+    pub trace_wasm: FlagValue<bool>,
+    pub trace_wasm_revectorize: FlagValue<bool>,
+    pub wasm_memory64_trap_handling: FlagValue<bool>,
+    pub wasm_jitless_if_available_for_testing: FlagValue<bool>,
+    pub wasm_allow_mixed_eh_for_testing: FlagValue<bool>,
+    pub wasm_code_coverage: FlagValue<bool>,
+    pub trace_wasm_compilation_hints: FlagValue<bool>,
+    pub wasm_generate_compilation_hints: FlagValue<bool>,
+    pub trace_wasm_generate_compilation_hints: FlagValue<bool>,
+    pub stress_sampling_allocation_profiler: FlagValue<i32>,
+    pub lazy_new_space_shrinking: FlagValue<bool>,
+    pub min_semi_space_size: FlagValue<usize>,
+    pub max_semi_space_size: FlagValue<usize>,
+    pub semi_space_growth_factor: FlagValue<i32>,
+    pub max_old_space_size: FlagValue<usize>,
+    pub max_heap_size: FlagValue<usize>,
+    pub initial_heap_size: FlagValue<usize>,
+    pub initial_old_space_size: FlagValue<usize>,
+    pub preconfigured_old_space_size: FlagValue<usize>,
+    pub gc_global: FlagValue<bool>,
+    pub random_gc_interval: FlagValue<i32>,
+    pub gc_interval: FlagValue<i32>,
+    pub cppgc_random_gc_interval: FlagValue<i32>,
+    pub dispatch_table_gc_interval: FlagValue<i32>,
+    pub retain_maps_for_n_gc: FlagValue<i32>,
+    pub trace_gc: FlagValue<bool>,
+    pub trace_gc_nvp: FlagValue<bool>,
+    pub trace_gc_ignore_scavenger: FlagValue<bool>,
+    pub trace_memory_reducer: FlagValue<bool>,
+    pub trace_gc_verbose: FlagValue<bool>,
+    pub trace_gc_freelists: FlagValue<bool>,
+    pub trace_gc_freelists_verbose: FlagValue<bool>,
+    pub trace_gc_heap_layout: FlagValue<bool>,
+    pub trace_gc_heap_layout_ignore_minor_gc: FlagValue<bool>,
+    pub trace_evacuation_candidates: FlagValue<bool>,
+    pub trace_pending_allocations: FlagValue<bool>,
+    pub trace_allocation_stack_interval: FlagValue<i32>,
+    pub trace_duplicate_threshold_kb: FlagValue<i32>,
+    pub trace_fragmentation: FlagValue<bool>,
+    pub trace_fragmentation_verbose: FlagValue<bool>,
+    pub minor_ms_trace_fragmentation: FlagValue<bool>,
+    pub trace_evacuation: FlagValue<bool>,
+    pub trace_mutator_utilization: FlagValue<bool>,
+    pub incremental_marking: FlagValue<bool>,
+    pub incremental_marking_task: FlagValue<bool>,
+    pub incremental_marking_soft_trigger: FlagValue<i32>,
+    pub incremental_marking_hard_trigger: FlagValue<i32>,
+    pub incremental_marking_unified_schedule: FlagValue<bool>,
+    pub trace_unmapper: FlagValue<bool>,
+    pub parallel_scavenge: FlagValue<bool>,
+    pub minor_gc_task: FlagValue<bool>,
+    pub minor_gc_task_trigger: FlagValue<u32>,
+    pub minor_gc_task_with_lower_priority: FlagValue<bool>,
+    pub trace_parallel_scavenge: FlagValue<bool>,
+    pub cppgc_young_generation: FlagValue<bool>,
+    pub optimize_gc_for_battery: FlagValue<bool>,
+    pub concurrent_marking: FlagValue<bool>,
+    pub concurrent_marking_max_worker_num: FlagValue<u32>,
+    pub concurrent_array_buffer_sweeping: FlagValue<bool>,
+    pub stress_concurrent_allocation: FlagValue<bool>,
+    pub parallel_marking: FlagValue<bool>,
+    pub ephemeron_fixpoint_iterations: FlagValue<i32>,
+    pub trace_concurrent_marking: FlagValue<bool>,
+    pub concurrent_sweeping: FlagValue<bool>,
+    pub parallel_compaction: FlagValue<bool>,
+    pub parallel_pointer_update: FlagValue<bool>,
+    pub parallel_gc_clearing: FlagValue<bool>,
+    pub detect_ineffective_gcs_near_heap_limit: FlagValue<bool>,
+    pub enforce_global_heap_limit: FlagValue<bool>,
+    pub maximum_global_heap_limit_factor: FlagValue<i32>,
+    pub ineffective_gc_size_threshold: FlagValue<f64>,
+    pub ineffective_gc_mutator_utilization_threshold: FlagValue<f64>,
+    pub trace_incremental_marking: FlagValue<bool>,
+    pub print_gc_clearing_dependency_graph: FlagValue<bool>,
+    pub trace_stress_marking: FlagValue<bool>,
+    pub trace_stress_scavenge: FlagValue<bool>,
+    pub track_gc_object_stats: FlagValue<bool>,
+    pub trace_gc_object_stats: FlagValue<bool>,
+    pub trace_zone_stats: FlagValue<bool>,
+    pub zone_stats_tolerance: FlagValue<usize>,
+    pub trace_zone_type_stats: FlagValue<bool>,
+    pub gc_stats: FlagValue<i32>,
+    pub trace_gc_object_stats_all_objects: FlagValue<bool>,
+    pub track_detached_contexts: FlagValue<bool>,
+    pub trace_detached_contexts: FlagValue<bool>,
+    pub safepoint_bump_qos_class: FlagValue<bool>,
+    pub freeze_forces_marking_finalization: FlagValue<bool>,
+    pub move_object_start: FlagValue<bool>,
+    pub memory_reducer: FlagValue<bool>,
+    pub memory_reducer_for_small_heaps: FlagValue<bool>,
+    pub memory_reducer_gc_count: FlagValue<u32>,
+    pub memory_reducer_delay_ms: FlagValue<u32>,
+    pub gc_memory_reducer_start_delay_ms: FlagValue<u32>,
+    pub memory_reducer_limit_based: FlagValue<bool>,
+    pub external_memory_max_growing_factor: FlagValue<f64>,
+    pub external_memory_max_reasonable_size: FlagValue<i32>,
+    pub sqrt_allocation_limits: FlagValue<bool>,
+    pub sqrt_allocation_limits_factor: FlagValue<i32>,
+    pub sqrt_allocation_limits_slow_factor: FlagValue<i32>,
+    pub sqrt_allocation_limits_minimal_factor: FlagValue<i32>,
+    pub sqrt_allocation_limits_min_growing_factor: FlagValue<f64>,
+    pub sqrt_allocation_limits_max_growing_factor: FlagValue<f64>,
+    pub gc_speed_uses_counters: FlagValue<bool>,
+    pub heap_growing_percent: FlagValue<i32>,
+    pub v8_os_page_size: FlagValue<i32>,
+    pub allocation_buffer_parking: FlagValue<bool>,
+    pub compact: FlagValue<bool>,
+    pub compact_code_space: FlagValue<bool>,
+    pub compact_on_every_full_gc: FlagValue<bool>,
+    pub compaction_on_regular_gcs: FlagValue<bool>,
+    pub compact_with_stack: FlagValue<bool>,
+    pub compaction_max_evacuated_bytes_mb: FlagValue<i32>,
+    pub compaction_max_evacuated_bytes_mb_for_reduce_memory: FlagValue<i32>,
+    pub compaction_max_evacuated_bytes_mb_for_optimize_memory: FlagValue<i32>,
+    pub compaction_target_fragmentation_percent_for_reduce_memory: FlagValue<i32>,
+    pub compaction_target_fragmentation_percent_for_optimize_memory: FlagValue<i32>,
+    pub shortcut_strings_with_stack: FlagValue<bool>,
+    pub stress_compaction: FlagValue<bool>,
+    pub resize_large_object: FlagValue<bool>,
+    pub stress_compaction_random: FlagValue<bool>,
+    pub stress_descriptor_array_trimming: FlagValue<bool>,
+    pub flush_baseline_code: FlagValue<bool>,
+    pub flush_bytecode: FlagValue<bool>,
+    pub bytecode_old_time: FlagValue<i32>,
+    pub stress_flush_code: FlagValue<bool>,
+    pub trace_flush_code: FlagValue<bool>,
+    pub use_marking_progress_bar: FlagValue<bool>,
+    pub fixed_margin_for_input_handling: FlagValue<i32>,
+    pub optimize_for_input_handling: FlagValue<bool>,
+    pub stress_per_context_marking_worklist: FlagValue<bool>,
+    pub stress_incremental_marking: FlagValue<bool>,
+    pub memory_pool: FlagValue<bool>,
+    pub memory_pool_share_memory_on_teardown: FlagValue<bool>,
+    pub memory_pool_release_on_malloc_failures: FlagValue<bool>,
+    pub memory_pool_timeout: FlagValue<usize>,
+    pub large_page_pool: FlagValue<bool>,
+    pub max_large_page_pool_size: FlagValue<usize>,
+    pub managed_zone_memory: FlagValue<bool>,
+    pub managed_zone_memory_for_isolate_independent_memory: FlagValue<bool>,
+    pub fuzzer_gc_analysis: FlagValue<bool>,
+    pub stress_marking: FlagValue<u32>,
+    pub stress_scavenge: FlagValue<u32>,
+    pub reclaim_unmodified_wrappers: FlagValue<bool>,
+    pub parallel_reclaim_unmodified_wrappers: FlagValue<bool>,
+    pub concurrent_marking_high_priority_threads: FlagValue<bool>,
+    pub disable_abortjs: FlagValue<bool>,
+    pub randomize_all_allocations: FlagValue<bool>,
+    pub manual_evacuation_candidates_selection: FlagValue<bool>,
+    pub clear_free_memory: FlagValue<bool>,
+    pub idle_gc_on_context_disposal: FlagValue<bool>,
+    pub trace_context_disposal: FlagValue<bool>,
+    pub cppheap_incremental_marking: FlagValue<bool>,
+    pub cppheap_concurrent_marking: FlagValue<bool>,
+    pub memory_balancer: FlagValue<bool>,
+    pub memory_balancer_c_value: FlagValue<f64>,
+    pub trace_memory_balancer: FlagValue<bool>,
+    pub enable_sse3: FlagValue<bool>,
+    pub enable_ssse3: FlagValue<bool>,
+    pub enable_sse4_1: FlagValue<bool>,
+    pub enable_sse4_2: FlagValue<bool>,
+    pub enable_sahf: FlagValue<bool>,
+    pub enable_avx: FlagValue<bool>,
+    pub enable_avx2: FlagValue<bool>,
+    pub enable_avx_vnni: FlagValue<bool>,
+    pub enable_avx_vnni_int8: FlagValue<bool>,
+    pub enable_fma3: FlagValue<bool>,
+    pub enable_f16c: FlagValue<bool>,
+    pub enable_bmi1: FlagValue<bool>,
+    pub enable_bmi2: FlagValue<bool>,
+    pub enable_lzcnt: FlagValue<bool>,
+    pub enable_popcnt: FlagValue<bool>,
+    pub arm_arch: FlagValue<*const i8>,
+    pub force_long_branches: FlagValue<bool>,
+    pub mcpu: FlagValue<*const i8>,
+    pub partial_constant_pool: FlagValue<bool>,
+    pub sim_arm64_optional_features: FlagValue<*const i8>,
+    pub sim_arm64_tbi: FlagValue<bool>,
+    pub intel_jcc_erratum_mitigation: FlagValue<bool>,
+    pub enable_source_at_csa_bind: FlagValue<bool>,
+    pub enable_armv7: FlagValue<__Cr_optional_15d95<bool>>,
+    pub enable_vfp3: FlagValue<__Cr_optional_15d95<bool>>,
+    pub enable_32dregs: FlagValue<__Cr_optional_15d95<bool>>,
+    pub enable_neon: FlagValue<__Cr_optional_15d95<bool>>,
+    pub enable_sudiv: FlagValue<__Cr_optional_15d95<bool>>,
+    pub enable_armv8: FlagValue<__Cr_optional_15d95<bool>>,
+    pub enable_regexp_unaligned_accesses: FlagValue<bool>,
+    pub script_streaming: FlagValue<bool>,
+    pub stress_background_compile: FlagValue<bool>,
+    pub concurrent_cache_deserialization: FlagValue<bool>,
+    pub merge_background_deserialized_script_with_compilation_cache: FlagValue<bool>,
+    pub verify_code_merge: FlagValue<bool>,
+    pub expose_gc: FlagValue<bool>,
+    pub expose_gc_as: FlagValue<*const i8>,
+    pub expose_externalize_string: FlagValue<bool>,
+    pub expose_statistics: FlagValue<bool>,
+    pub expose_trigger_failure: FlagValue<bool>,
+    pub stack_trace_limit: FlagValue<i32>,
+    pub builtins_in_stack_traces: FlagValue<bool>,
+    pub experimental_stack_trace_frames: FlagValue<bool>,
+    pub disallow_code_generation_from_strings: FlagValue<bool>,
+    pub expose_async_hooks: FlagValue<bool>,
+    pub expose_cputracemark_as: FlagValue<*const i8>,
+    pub experimental_report_exceptions_from_callbacks: FlagValue<bool>,
+    pub allow_unsafe_function_constructor: FlagValue<bool>,
+    pub force_slow_path: FlagValue<bool>,
+    pub test_small_max_function_context_stub_size: FlagValue<bool>,
+    pub fast_api_indexof: FlagValue<bool>,
+    pub fast_api_iterable_to_list: FlagValue<bool>,
+    pub inline_new: FlagValue<bool>,
+    pub switch_table_spread_threshold: FlagValue<i32>,
+    pub switch_table_min_cases: FlagValue<u32>,
+    pub stress_lazy_compilation: FlagValue<u32>,
+    pub trace: FlagValue<bool>,
+    pub lazy: FlagValue<bool>,
+    pub lazy_eval: FlagValue<bool>,
+    pub lazy_streaming: FlagValue<bool>,
+    pub max_lazy: FlagValue<bool>,
+    pub compile_hints_magic: FlagValue<bool>,
+    pub trace_opt: FlagValue<bool>,
+    pub trace_opt_status: FlagValue<bool>,
+    pub trace_opt_verbose: FlagValue<bool>,
+    pub trace_opt_stats: FlagValue<bool>,
+    pub trace_deopt: FlagValue<bool>,
+    pub log_deopt: FlagValue<bool>,
+    pub trace_deopt_verbose: FlagValue<bool>,
+    pub trace_file_names: FlagValue<bool>,
+    pub always_osr: FlagValue<bool>,
+    pub trace_serializer: FlagValue<bool>,
+    pub compilation_cache: FlagValue<bool>,
+    pub cache_prototype_transitions: FlagValue<bool>,
+    pub lazy_compile_dispatcher: FlagValue<bool>,
+    pub lazy_compile_dispatcher_max_threads: FlagValue<u32>,
+    pub trace_compiler_dispatcher: FlagValue<bool>,
+    pub parallel_compile_tasks_for_eager_toplevel: FlagValue<bool>,
+    pub parallel_compile_tasks_for_lazy: FlagValue<bool>,
+    pub cpu_profiler_sampling_interval: FlagValue<u32>,
+    pub simulator_debugger: FlagValue<bool>,
+    pub trace_side_effect_free_debug_evaluate: FlagValue<bool>,
+    pub hard_abort: FlagValue<bool>,
+    pub log_colour: FlagValue<bool>,
+    pub expose_inspector_scripts: FlagValue<bool>,
+    pub stack_size: FlagValue<i32>,
+    pub max_stack_trace_source_length: FlagValue<i32>,
+    pub clear_exceptions_on_js_entry: FlagValue<bool>,
+    pub use_original_message_for_stack_trace: FlagValue<bool>,
+    pub histogram_interval: FlagValue<i32>,
+    pub heap_profiler_trace_objects: FlagValue<bool>,
+    pub heap_profiler_use_embedder_graph: FlagValue<bool>,
+    pub heap_snapshot_on_oom: FlagValue<bool>,
+    pub heap_snapshot_path: FlagValue<*const i8>,
+    pub heap_snapshot_on_gc: FlagValue<i32>,
+    pub heap_snapshot_string_limit: FlagValue<u32>,
+    pub profile_heap_snapshot: FlagValue<bool>,
+    pub sampling_heap_profiler_suppress_randomness: FlagValue<bool>,
+    pub log_ic: FlagValue<bool>,
+    pub max_valid_polymorphic_map_count: FlagValue<i32>,
+    pub clone_object_sidestep_transitions: FlagValue<bool>,
+    pub fast_properties_soft_limit: FlagValue<i32>,
+    pub native_code_counters: FlagValue<bool>,
+    pub super_ic: FlagValue<bool>,
+    pub mega_dom_ic: FlagValue<bool>,
+    pub homomorphic_ic_count: FlagValue<u32>,
+    pub trace_prototype_users: FlagValue<bool>,
+    pub trace_for_in_enumerate: FlagValue<bool>,
+    pub log_maps: FlagValue<bool>,
+    pub log_maps_details: FlagValue<bool>,
+    pub allow_natives_syntax: FlagValue<bool>,
+    pub allow_natives_for_differential_fuzzing: FlagValue<bool>,
+    pub parse_only: FlagValue<bool>,
+    pub async_stack_traces: FlagValue<bool>,
+    pub stack_trace_on_illegal: FlagValue<bool>,
+    pub abort_on_uncaught_exception: FlagValue<bool>,
+    pub correctness_fuzzer_suppressions: FlagValue<bool>,
+    pub correctness_fuzzer_cross_arch_suppressions: FlagValue<bool>,
+    pub rehash_snapshot: FlagValue<bool>,
+    pub hash_seed: FlagValue<usize>,
+    pub random_seed: FlagValue<i32>,
+    pub fuzzer_random_seed: FlagValue<i32>,
+    pub hashes_collide: FlagValue<bool>,
+    pub trace_rail: FlagValue<bool>,
+    pub print_all_exceptions: FlagValue<bool>,
+    pub adjust_os_scheduling_parameters: FlagValue<bool>,
+    pub experimental_flush_embedded_blob_icache: FlagValue<bool>,
+    pub short_builtin_calls: FlagValue<bool>,
+    pub trace_code_range_allocation: FlagValue<bool>,
+    pub better_code_range_allocation: FlagValue<bool>,
+    pub abort_on_far_code_range: FlagValue<bool>,
+    pub runtime_call_stats: FlagValue<bool>,
+    pub rcs: FlagValue<bool>,
+    pub rcs_cpu_time: FlagValue<bool>,
+    pub verify_snapshot_checksum: FlagValue<bool>,
+    pub profile_deserialization: FlagValue<bool>,
+    pub trace_deserialization: FlagValue<bool>,
+    pub serialization_statistics: FlagValue<bool>,
+    pub regexp_optimization: FlagValue<bool>,
+    pub regexp_atomic_loop: FlagValue<bool>,
+    pub regexp_unroll: FlagValue<bool>,
+    pub regexp_masked_dispatch: FlagValue<bool>,
+    pub regexp_quick_check: FlagValue<bool>,
+    pub regexp_interpret_all: FlagValue<bool>,
+    pub regexp_tier_up: FlagValue<bool>,
+    pub regexp_tier_up_ticks: FlagValue<i32>,
+    pub regexp_jit_all: FlagValue<bool>,
+    pub regexp_peephole_optimization: FlagValue<bool>,
+    pub regexp_results_cache: FlagValue<bool>,
+    pub regexp_assemble_from_bytecode: FlagValue<bool>,
+    pub regexp_simd_in_rc: FlagValue<bool>,
+    pub enable_experimental_regexp_engine: FlagValue<bool>,
+    pub default_to_experimental_regexp_engine: FlagValue<bool>,
+    pub experimental_regexp_engine_capture_group_opt: FlagValue<bool>,
+    pub experimental_regexp_engine_capture_group_opt_max_memory_usage: FlagValue<usize>,
+    pub trace_experimental_regexp_engine: FlagValue<bool>,
+    pub enable_experimental_regexp_engine_on_excessive_backtracks: FlagValue<bool>,
+    pub regexp_backtracks_before_fallback: FlagValue<u32>,
+    pub regexp_simd: FlagValue<bool>,
+    pub trace_read_only_promotion: FlagValue<bool>,
+    pub trace_read_only_promotion_verbose: FlagValue<bool>,
+    pub testing_bool_flag: FlagValue<bool>,
+    pub testing_maybe_bool_flag: FlagValue<__Cr_optional_15d95<bool>>,
+    pub testing_int_flag: FlagValue<i32>,
+    pub testing_float_flag: FlagValue<f64>,
+    pub testing_string_flag: FlagValue<*const i8>,
+    pub testing_prng_seed: FlagValue<i32>,
+    pub testing_bool_flag_A: FlagValue<bool>,
+    pub testing_bool_flag_B: FlagValue<bool>,
+    pub testing_bool_flag_C: FlagValue<bool>,
+    pub strict_termination_checks: FlagValue<bool>,
+    pub fuzzing: FlagValue<bool>,
+    pub hole_fuzzing: FlagValue<bool>,
+    pub sandbox_testing: FlagValue<bool>,
+    pub validate_generated_code_include_code: FlagValue<bool>,
+    pub validate_generated_code_non_fatal: FlagValue<bool>,
+    pub sandbox_trap_fuzzing: FlagValue<bool>,
+    pub verify_bytecode_light: FlagValue<bool>,
+    pub verify_bytecode_full: FlagValue<bool>,
+    pub sandbox_prohibit_insecure_mode: FlagValue<bool>,
+    pub freeze_flags_after_init: FlagValue<bool>,
+    pub embedded_src: FlagValue<*const i8>,
+    pub embedded_variant: FlagValue<*const i8>,
+    pub startup_src: FlagValue<*const i8>,
+    pub startup_blob: FlagValue<*const i8>,
+    pub target_arch: FlagValue<*const i8>,
+    pub target_os: FlagValue<*const i8>,
+    pub target_is_simulator: FlagValue<bool>,
+    pub turbo_profiling_input: FlagValue<*const i8>,
+    pub turbo_log_builtins_count_input: FlagValue<*const i8>,
+    pub text_is_readable: FlagValue<bool>,
+    pub trace_minor_ms_parallel_marking: FlagValue<bool>,
+    pub minor_ms: FlagValue<bool>,
+    pub concurrent_minor_ms_marking: FlagValue<bool>,
+    pub minor_ms_min_new_space_capacity_for_concurrent_marking_mb: FlagValue<u32>,
+    pub minor_ms_concurrent_marking_trigger: FlagValue<u32>,
+    pub minor_ms_min_lab_size_kb: FlagValue<usize>,
+    pub handle_weak_ref_weakly_in_minor_gc: FlagValue<bool>,
+    pub help: FlagValue<bool>,
+    pub print_flag_values: FlagValue<bool>,
+    pub print_feature_flags_json: FlagValue<bool>,
+    pub slow_histograms: FlagValue<bool>,
+    pub use_external_strings: FlagValue<bool>,
+    pub map_counters: FlagValue<*const i8>,
+    pub mock_arraybuffer_allocator: FlagValue<bool>,
+    pub mock_arraybuffer_allocator_limit: FlagValue<usize>,
+    pub multi_mapped_mock_allocator: FlagValue<bool>,
+    pub logfile: FlagValue<*const i8>,
+    pub logfile_per_isolate: FlagValue<bool>,
+    pub log: FlagValue<bool>,
+    pub log_all: FlagValue<bool>,
+    pub log_internal_timer_events: FlagValue<bool>,
+    pub log_timer_events: FlagValue<bool>,
+    pub log_source_code: FlagValue<bool>,
+    pub log_source_position: FlagValue<bool>,
+    pub log_code: FlagValue<bool>,
+    pub log_feedback_vector: FlagValue<bool>,
+    pub log_code_disassemble: FlagValue<bool>,
+    pub log_function_events: FlagValue<bool>,
+    pub detailed_line_info: FlagValue<bool>,
+    pub prof_include_idle: FlagValue<bool>,
+    pub prof_sampling_interval: FlagValue<i32>,
+    pub prof_cpp: FlagValue<bool>,
+    pub prof_browser_mode: FlagValue<bool>,
+    pub prof: FlagValue<bool>,
+    pub ll_prof: FlagValue<bool>,
+    pub perf_basic_prof: FlagValue<bool>,
+    pub perf_basic_prof_path: FlagValue<*const i8>,
+    pub perf_basic_prof_only_functions: FlagValue<bool>,
+    pub perf_prof: FlagValue<bool>,
+    pub perf_prof_path: FlagValue<*const i8>,
+    pub perf_prof_annotate_wasm: FlagValue<bool>,
+    pub perf_prof_delete_file: FlagValue<bool>,
+    pub perf_prof_unwinding_info: FlagValue<bool>,
+    pub gc_fake_mmap: FlagValue<*const i8>,
+    pub redirect_code_traces: FlagValue<bool>,
+    pub redirect_code_traces_to: FlagValue<*const i8>,
+    pub print_opt_source: FlagValue<bool>,
+    pub vtune_prof_annotate_wasm: FlagValue<bool>,
+    pub win64_unwinding_info: FlagValue<bool>,
+    pub interpreted_frames_native_stack: FlagValue<bool>,
+    pub print_builtin_size: FlagValue<bool>,
+    pub predictable: FlagValue<bool>,
+    pub predictable_gc_schedule: FlagValue<bool>,
+    pub single_threaded: FlagValue<bool>,
+    pub single_threaded_gc: FlagValue<bool>,
+    pub single_threaded_gc_in_background: FlagValue<bool>,
+    pub parallel_pause_for_gc_in_background: FlagValue<bool>,
+    pub incremental_marking_for_gc_in_background: FlagValue<bool>,
+    pub shared_heap: FlagValue<bool>,
+    pub empty_shared_heap: FlagValue<bool>,
+    pub proto_assign_seq_opt: FlagValue<bool>,
+    pub proto_assign_seq_opt_count: FlagValue<u32>,
+    pub proto_assign_seq_lazy_func_opt: FlagValue<bool>,
+    pub private_field_bytecodes: FlagValue<bool>,
+    pub track_array_buffer_views: FlagValue<bool>,
+    pub superspreading: FlagValue<bool>,
+    pub fast_proxy_ic: FlagValue<bool>,
+    pub is_standalone_d8_shell: FlagValue<bool>,
+    pub run_as_security_poc: FlagValue<bool>,
+    pub run_as_sandbox_security_poc: FlagValue<bool>,
 }
 
 // Controls the behavior of the flag processing logic, such as how
@@ -22733,74 +22602,4 @@ impl FlagList_HelpOptions {
 
     #[inline]
     pub unsafe fn usage(this: *mut Self) -> *const i8 { (*this).usage_ }
-}
-
-impl FlagValue_bool {
-    #[inline]
-    pub unsafe fn Overwrite(this: *mut Self, new_value: bool) {
-        if new_value != (*this).value_ {
-            FlagList::ResetFlagHash();
-            (*this).value_ = new_value;
-        }
-    }
-}
-
-impl FlagValue_const_i8_ptr {
-    #[inline]
-    pub unsafe fn Overwrite(this: *mut Self, new_value: *const i8) {
-        if new_value != (*this).value_ {
-            FlagList::ResetFlagHash();
-            (*this).value_ = new_value;
-        }
-    }
-}
-
-impl FlagValue_f64 {
-    #[inline]
-    pub unsafe fn Overwrite(this: *mut Self, new_value: f64) {
-        if new_value != (*this).value_ {
-            FlagList::ResetFlagHash();
-            (*this).value_ = new_value;
-        }
-    }
-}
-
-impl FlagValue_i32 {
-    #[inline]
-    pub unsafe fn Overwrite(this: *mut Self, new_value: i32) {
-        if new_value != (*this).value_ {
-            FlagList::ResetFlagHash();
-            (*this).value_ = new_value;
-        }
-    }
-}
-
-impl FlagValue_optional_bool {
-    #[inline]
-    pub unsafe fn Overwrite(this: *mut Self, new_value: optional_bool) {
-        if op_ne_bool_bool_0_optional_bool_ref(&raw const new_value, &raw const (*this).value_) {
-            FlagList::ResetFlagHash();
-            (*this).value_ = new_value;
-        }
-    }
-}
-
-impl FlagValue_u32 {
-    #[inline]
-    pub unsafe fn Overwrite(this: *mut Self, new_value: u32) {
-        if new_value != (*this).value_ {
-            FlagList::ResetFlagHash();
-            (*this).value_ = new_value;
-        }
-    }
-}
-
-impl FlagValue_usize {
-    #[inline]
-    pub unsafe fn Overwrite(this: *mut Self, new_value: usize) {
-        if new_value != (*this).value_ {
-            FlagList::ResetFlagHash();
-            (*this).value_ = new_value;
-        }
-    }
 }

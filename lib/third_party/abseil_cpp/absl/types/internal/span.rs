@@ -15,14 +15,21 @@
 //
 // From third_party/abseil-cpp/absl/types/internal/span.h
 
-use crate::lib::third_party::abseil_cpp::absl::types::source_location::SourceLocation;
-use crate::third_party::abseil_cpp::absl::container::inlined_vector::InlinedVector_SourceLocation_1;
+use crate::lib::__algorithm::equal::__Cr_equal_T_T_T_T_315_943d9;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__vector::vector::__Cr_vector_a38e9;
+use crate::lib::third_party::abseil_cpp::absl::types::span::Span;
 
 // Wrappers for access to container data pointers.
 #[inline]
-pub unsafe fn GetDataImpl_e531(c: *const InlinedVector_SourceLocation_1, p2: i8) -> *const SourceLocation {
-    InlinedVector_SourceLocation_1::data(c)
+pub unsafe fn GetDataImpl<T: Copy>(c: *const __Cr_vector_a38e9<T, allocator<T>>, p2: i8) -> *const T {
+    __Cr_vector_a38e9::<T, allocator<T>>::data_const(c)
 }
 
 #[inline]
-pub unsafe fn GetData_da58(c: *const InlinedVector_SourceLocation_1) -> *const SourceLocation { GetDataImpl_e531(c, 0) }
+pub unsafe fn GetData<T: Copy>(c: *const __Cr_vector_a38e9<T, allocator<T>>) -> *const T { GetDataImpl::<T>(c, 0) }
+
+#[inline]
+pub unsafe fn EqualImpl_Span_const_i32(a: Span<i32, *const i32>, b: Span<i32, *const i32>) -> bool {
+    __Cr_equal_T_T_T_T_315_943d9::<i32>(a.begin(), a.end(), b.begin(), b.end())
+}

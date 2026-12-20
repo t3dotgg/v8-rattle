@@ -7,14 +7,14 @@
 use crate::include::cppgc::platform::Platform;
 use crate::include::libplatform::libplatform::{IdleTaskSupport, in_process_stack_dumping, priority_mode};
 use crate::include::v8_isolate::Isolate;
-use crate::include::v8_platform::{PageAllocator, Platform_vtable, TaskPriority, TracingController};
+use crate::include::v8_platform::{PageAllocator, Platform_vtable, TaskPriority, TaskRunner, TracingController};
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::shared_ptr::shared_ptr_TaskRunner;
-use crate::lib::source_location::{__Cr_source_location___impl_value_1b412, source_location};
-use crate::src::copies::lib::__memory::unique_ptr::{
+use crate::lib::__memory::shared_ptr::shared_ptr;
+use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_JobTask_1a2db, __Cr_unique_ptr_Platform_41566, __Cr_unique_ptr_TracingController_f7ec3,
     unique_ptr_JobHandle,
 };
+use crate::lib::source_location::{__Cr_source_location___impl_value_1b412, source_location};
 use crate::src::libplatform::default_platform::NewDefaultPlatform;
 
 // *
@@ -34,8 +34,9 @@ pub struct DefaultPlatform_vtable {
     pub delete: unsafe fn(*mut DefaultPlatform),
     pub GetPageAllocator: unsafe fn(*mut DefaultPlatform) -> *mut PageAllocator,
     pub MonotonicallyIncreasingTime: unsafe fn(*mut DefaultPlatform) -> f64,
-    pub GetForegroundTaskRunner: unsafe fn(*mut DefaultPlatform) -> shared_ptr_TaskRunner,
-    pub GetForegroundTaskRunner_2: unsafe fn(*mut DefaultPlatform, TaskPriority) -> shared_ptr_TaskRunner,
+    pub GetForegroundTaskRunner: unsafe fn(*mut DefaultPlatform) -> shared_ptr<TaskRunner, *mut TaskRunner>,
+    pub GetForegroundTaskRunner_2:
+        unsafe fn(*mut DefaultPlatform, TaskPriority) -> shared_ptr<TaskRunner, *mut TaskRunner>,
     pub PostJob: unsafe fn(*mut DefaultPlatform, TaskPriority, usize) -> unique_ptr_JobHandle,
     pub GetTracingController: unsafe fn(*mut DefaultPlatform) -> *mut TracingController,
 }
@@ -62,7 +63,7 @@ impl DefaultPlatform {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const DefaultPlatform_VTABLE.0.0.slots as *const rt::Table;
-        __Cr_unique_ptr_Platform_41566::dtor(&raw mut (*this).v8_platform_);
+        __Cr_unique_ptr_Platform_41566::__Cr_dtor_d5f60(&raw mut (*this).v8_platform_);
         Platform::dtor(this as *mut Platform);
     }
 
@@ -100,7 +101,10 @@ impl DefaultPlatform {
     }
 
     #[inline]
-    pub unsafe fn GetForegroundTaskRunner(this: *mut Self, priority: TaskPriority) -> shared_ptr_TaskRunner {
+    pub unsafe fn GetForegroundTaskRunner(
+        this: *mut Self,
+        priority: TaskPriority,
+    ) -> shared_ptr<TaskRunner, *mut TaskRunner> {
         // V8's default platform creates a new task runner when passed the
         // `v8::Isolate` pointer the first time. For non-default platforms this will
         // require getting the appropriate task runner.

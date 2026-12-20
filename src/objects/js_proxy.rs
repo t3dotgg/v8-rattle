@@ -14,19 +14,29 @@ use crate::src::objects::tagged_field::TaggedMember_JSPrototype;
 
 impl JSProxy {
     #[inline]
-    pub unsafe fn target(this: *const Self) -> Tagged_JSPrototype { (*this).target_.load() }
+    pub unsafe fn target(this: *const Self) -> Tagged_JSPrototype { (*this).target_.internal_load_const_f543d() }
 
     #[inline]
     pub unsafe fn set_target(this: *mut Self, value: Tagged_JSPrototype, mode: WriteBarrierMode) {
-        TaggedMember_JSPrototype::store(&raw mut (*this).target_, &raw mut (*this).base.base, value, mode);
+        TaggedMember_JSPrototype::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
+            &raw mut (*this).target_,
+            &raw mut (*this).base.base,
+            value,
+            mode,
+        );
     }
 
     #[inline]
-    pub unsafe fn handler(this: *const Self) -> Tagged_JSPrototype { (*this).handler_.load() }
+    pub unsafe fn handler(this: *const Self) -> Tagged_JSPrototype { (*this).handler_.internal_load_const_f543d() }
 
     #[inline]
     pub unsafe fn set_handler(this: *mut Self, value: Tagged_JSPrototype, mode: WriteBarrierMode) {
-        TaggedMember_JSPrototype::store(&raw mut (*this).handler_, &raw mut (*this).base.base, value, mode);
+        TaggedMember_JSPrototype::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
+            &raw mut (*this).handler_,
+            &raw mut (*this).base.base,
+            value,
+            mode,
+        );
     }
 
     #[inline]
@@ -36,7 +46,9 @@ impl JSProxy {
     pub unsafe fn set_flags(this: *mut Self, value: i32) { (*this).flags_ = value; }
 
     #[inline(always)]
-    pub unsafe fn is_revocable(this: *const Self) -> bool { BitField_bool_0_1::decode(Self::flags(this) as u32) }
+    pub unsafe fn is_revocable(this: *const Self) -> bool {
+        BitField_bool_0_1::base_decode_u32_37bc9::<{ BitField_bool_0_1::base_kMask_7f9bd }>(Self::flags(this) as u32)
+    }
 
     #[inline(always)]
     pub unsafe fn IsRevoked(this: *const Self) -> bool { !IsJSReceiver_Tagged_HeapObject(Self::handler(this).base) }

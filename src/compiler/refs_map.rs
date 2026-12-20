@@ -6,13 +6,13 @@
 
 use crate::src::base::hashing::hash64;
 use crate::src::base::hashmap::TemplateHashMapImpl_usize_3d41;
-use crate::src::base::hashmap_entry::TemplateHashMapEntry_usize_ObjectData_ptr;
+use crate::src::base::hashmap_entry::TemplateHashMapEntry;
 use crate::src::compiler::heap_refs::ObjectData;
 use crate::src::zone::zone::{Zone, ZoneAllocationPolicy};
 
 impl RefsMap {
     pub unsafe fn ctor_u32(this: *mut Self, capacity: u32, match_: AddressMatcher, zone: *mut Zone) {
-        TemplateHashMapImpl_usize_3d41::ctor_u32(
+        TemplateHashMapImpl_usize_3d41::ctor_u32_T_ZoneAllocationPolicy(
             this as *mut TemplateHashMapImpl_usize_3d41,
             capacity,
             match_,
@@ -28,11 +28,15 @@ impl RefsMap {
         );
     }
 
-    pub unsafe fn Lookup(this: *const Self, key: *const usize) -> *mut TemplateHashMapEntry_usize_ObjectData_ptr {
-        TemplateHashMapImpl_usize_3d41::Lookup(this as *const TemplateHashMapImpl_usize_3d41, key, Self::Hash(*key))
+    pub unsafe fn Lookup(this: *const Self, key: *const usize) -> *mut TemplateHashMapEntry<usize, *mut ObjectData> {
+        TemplateHashMapImpl_usize_3d41::base_Lookup_usize_ref_u32_const_91f85(
+            this as *const TemplateHashMapImpl_usize_3d41,
+            key,
+            Self::Hash(*key),
+        )
     }
 
-    pub unsafe fn InsertNew(this: *mut Self, key: *const usize) -> *mut TemplateHashMapEntry_usize_ObjectData_ptr {
+    pub unsafe fn InsertNew(this: *mut Self, key: *const usize) -> *mut TemplateHashMapEntry<usize, *mut ObjectData> {
         TemplateHashMapImpl_usize_3d41::InsertNew(this as *mut TemplateHashMapImpl_usize_3d41, key, Self::Hash(*key))
     }
 

@@ -4,7 +4,7 @@
 //
 // From src/parsing/scanner.h
 
-use crate::src::parsing::scanner::Utf16CharacterStream;
+use crate::src::parsing::scanner::{Utf16CharacterStream, Utf16CharacterStream_AdvanceUntil_Lambda};
 use crate::test_::unittests::copies::lib::__algorithm::find_if::{
     __Cr_find_if_const_u16_ptr_Lambda_u16_ptr_u16_ptr_Lambda_37_1570d,
     __Cr_find_if_const_u16_ptr_Lambda_u16_ptr_u16_ptr_Lambda_37_3b0e5,
@@ -29,7 +29,9 @@ impl Utf16CharacterStream {
             let next_cursor_pos = __Cr_find_if_const_u16_ptr_Lambda_u16_ptr_u16_ptr_Lambda_37_1570d(
                 (*this).buffer_cursor_,
                 (*this).buffer_end_,
-                internal_Utf16CharacterStream_AdvanceUntil_Lambda_Lambda_80_7981b { check: &raw mut check },
+                Utf16CharacterStream_AdvanceUntil_Lambda::<ScannerStreamsTest_Utf8AdvanceUntil_Test_TestBody_Lambda> {
+                    check: &raw mut check,
+                },
             );
             if next_cursor_pos == (*this).buffer_end_ {
                 (*this).buffer_cursor_ = (*this).buffer_end_;
@@ -53,7 +55,11 @@ impl Utf16CharacterStream {
             let next_cursor_pos = __Cr_find_if_const_u16_ptr_Lambda_u16_ptr_u16_ptr_Lambda_37_da58e(
                 (*this).buffer_cursor_,
                 (*this).buffer_end_,
-                internal_Utf16CharacterStream_AdvanceUntil_Lambda_Lambda_80_b0596 { check: &raw mut check },
+                Utf16CharacterStream_AdvanceUntil_Lambda::<
+                    ScannerStreamsTest_AdvanceMatchAdvanceUntil_Test_TestBody_Lambda,
+                > {
+                    check: &raw mut check,
+                },
             );
             if next_cursor_pos == (*this).buffer_end_ {
                 (*this).buffer_cursor_ = (*this).buffer_end_;
@@ -77,7 +83,11 @@ impl Utf16CharacterStream {
             let next_cursor_pos = __Cr_find_if_const_u16_ptr_Lambda_u16_ptr_u16_ptr_Lambda_37_3b0e5(
                 (*this).buffer_cursor_,
                 (*this).buffer_end_,
-                internal_Utf16CharacterStream_AdvanceUntil_Lambda_Lambda_80_a5445 { check: &raw mut check },
+                Utf16CharacterStream_AdvanceUntil_Lambda::<
+                    ScannerStreamsTest_Utf8AdvanceUntilOverChunkBoundaries_Test_TestBody_Lambda,
+                > {
+                    check: &raw mut check,
+                },
             );
             if next_cursor_pos == (*this).buffer_end_ {
                 (*this).buffer_cursor_ = (*this).buffer_end_;
@@ -93,43 +103,29 @@ impl Utf16CharacterStream {
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_Utf16CharacterStream_AdvanceUntil_Lambda_Lambda_80_7981b {
-    pub check: *mut ScannerStreamsTest_Utf8AdvanceUntil_Test_TestBody_Lambda,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_Utf16CharacterStream_AdvanceUntil_Lambda_Lambda_80_a5445 {
-    pub check: *mut ScannerStreamsTest_Utf8AdvanceUntilOverChunkBoundaries_Test_TestBody_Lambda,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_Utf16CharacterStream_AdvanceUntil_Lambda_Lambda_80_b0596 {
-    pub check: *mut ScannerStreamsTest_AdvanceMatchAdvanceUntil_Test_TestBody_Lambda,
-}
-
-impl internal_Utf16CharacterStream_AdvanceUntil_Lambda_Lambda_80_7981b {
+impl Utf16CharacterStream_AdvanceUntil_Lambda<ScannerStreamsTest_Utf8AdvanceUntil_Test_TestBody_Lambda> {
     #[inline]
-    pub unsafe fn call(this: *const Self, raw_c0_: u16) -> bool {
+    pub unsafe fn internal_call_u16_const_22c77(this: *const Self, raw_c0_: u16) -> bool {
         let c0_ = raw_c0_ as u32;
         ScannerStreamsTest_Utf8AdvanceUntil_Test_TestBody_Lambda::call((*this).check, c0_ as i32)
     }
 }
 
-impl internal_Utf16CharacterStream_AdvanceUntil_Lambda_Lambda_80_b0596 {
+impl Utf16CharacterStream_AdvanceUntil_Lambda<ScannerStreamsTest_AdvanceMatchAdvanceUntil_Test_TestBody_Lambda> {
     #[inline]
-    pub unsafe fn call(this: *const Self, raw_c0_: u16) -> bool {
+    pub unsafe fn internal_call_u16_const_e6787(this: *const Self, raw_c0_: u16) -> bool {
         let c0_ = raw_c0_ as u32;
         ScannerStreamsTest_AdvanceMatchAdvanceUntil_Test_TestBody_Lambda::call((*this).check, c0_ as i32)
     }
 }
 
-impl internal_Utf16CharacterStream_AdvanceUntil_Lambda_Lambda_80_a5445 {
+impl
+    Utf16CharacterStream_AdvanceUntil_Lambda<
+        ScannerStreamsTest_Utf8AdvanceUntilOverChunkBoundaries_Test_TestBody_Lambda,
+    >
+{
     #[inline]
-    pub unsafe fn call(this: *const Self, raw_c0_: u16) -> bool {
+    pub unsafe fn internal_call_u16_const_82baf(this: *const Self, raw_c0_: u16) -> bool {
         let c0_ = raw_c0_ as u32;
         ScannerStreamsTest_Utf8AdvanceUntilOverChunkBoundaries_Test_TestBody_Lambda::call((*this).check, c0_ as i32)
     }

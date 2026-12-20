@@ -4,27 +4,27 @@
 //
 // From experimental/redline/mutators/mutator.h
 
-use crate::experimental::redline::copies::lib::__memory::shared_ptr::ProgramPtr;
-use crate::experimental::redline::copies::lib::__memory::unique_ptr::unique_ptr_Selector_Mutator;
-use crate::experimental::redline::copies::lib::__vector::vector::{
-    vector_ExploreProbe, vector_Mutator_ptr, vector_unique_ptr_Mutator,
-};
 use crate::experimental::redline::core_::builder::Builder;
 use crate::experimental::redline::core_::component::Component;
 use crate::experimental::redline::core_::environment::Environment;
-use crate::experimental::redline::core_::selection::Selector_Mutator;
+use crate::experimental::redline::core_::program::Program;
+use crate::experimental::redline::core_::selection::Selector;
 use crate::experimental::redline::generators::generator::GeneratorSet;
+use crate::lib::__memory::shared_ptr::shared_ptr;
+use crate::lib::__memory::unique_ptr::unique_ptr_Selector_Mutator;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::{vector_ExploreProbe, vector_Mutator_ptr, vector_unique_ptr_Mutator};
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MutationContext {
     // The program being mutated (its tree is NOT the one in the Builder; the
     // Builder works on a copy). May be null for ad-hoc trees.
-    pub parent: ProgramPtr,
+    pub parent: shared_ptr<Program, *const Program>,
     // A second program for splicing/combining; null if none available.
-    pub partner: ProgramPtr,
+    pub partner: shared_ptr<Program, *const Program>,
     pub env: *const Environment,
     pub generators: *const GeneratorSet,
     // Out: a short human-readable description of what was changed.
@@ -44,7 +44,7 @@ impl rt::Destroy for MutationContext {
 #[derive(Clone, Copy)]
 pub struct Mutator {
     pub base: Component,
-    pub description_: string_view,
+    pub description_: basic_string_view<i8, char_traits_i8>,
     pub weight_: f64,
     pub needs_partner_: bool,
     pub max_simultaneous_: i32,
@@ -55,7 +55,7 @@ pub struct Mutator {
 pub struct Mutator_vtable {
     pub destroy: unsafe fn(*mut Mutator),
     pub delete: unsafe fn(*mut Mutator),
-    pub description: unsafe fn(*const Mutator) -> string_view,
+    pub description: unsafe fn(*const Mutator) -> basic_string_view<i8, char_traits_i8>,
     pub Mutate: unsafe fn(*mut Mutator, *mut Builder, *mut MutationContext) -> bool,
     pub runtime_assisted: unsafe fn(*const Mutator) -> bool,
     pub SetInsertCounts: unsafe fn(*mut Mutator, i32, i32) -> bool,
@@ -89,7 +89,7 @@ impl Mutator {
     pub unsafe fn ctor(
         this: *mut Self,
         name: *mut string,
-        description: string_view,
+        description: basic_string_view<i8, char_traits_i8>,
         weight: f64,
         needs_partner: bool,
         max_simultaneous: i32,
@@ -107,7 +107,7 @@ impl Mutator {
     }
 
     #[inline]
-    pub unsafe fn description(this: *const Self) -> string_view { (*this).description_ }
+    pub unsafe fn description(this: *const Self) -> basic_string_view<i8, char_traits_i8> { (*this).description_ }
 
     #[inline]
     pub unsafe fn weight(this: *const Self) -> f64 { (*this).weight_ }
@@ -148,15 +148,15 @@ impl MutatorSet {
         Self {
             mutators_: vector_unique_ptr_Mutator::new(),
             candidates_: vector_Mutator_ptr::new(),
-            selector_: unique_ptr_Selector_Mutator::new_55cd(),
+            selector_: unique_ptr_Selector_Mutator::new_157(),
         }
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        unique_ptr_Selector_Mutator::dtor(&raw mut (*this).selector_);
-        vector_Mutator_ptr::dtor(&raw mut (*this).candidates_);
-        vector_unique_ptr_Mutator::dtor(&raw mut (*this).mutators_);
+        unique_ptr_Selector_Mutator::__Cr_dtor_29149::<*mut Mutator>(&raw mut (*this).selector_);
+        vector_Mutator_ptr::__Cr_dtor_6810b(&raw mut (*this).candidates_);
+        vector_unique_ptr_Mutator::__Cr_dtor_ff072(&raw mut (*this).mutators_);
     }
 
     #[inline]
@@ -168,7 +168,5 @@ impl MutatorSet {
     pub unsafe fn candidates(this: *const Self) -> *const vector_Mutator_ptr { &raw const (*this).candidates_ }
 
     #[inline]
-    pub unsafe fn selector(this: *const Self) -> *mut Selector_Mutator {
-        (*this).selector_.op_deref_Selector_Mutator_ptr_0()
-    }
+    pub unsafe fn selector(this: *const Self) -> *mut Selector<Mutator> { (*this).selector_.op_deref() }
 }

@@ -6,48 +6,48 @@
 
 use crate::imports::{absl_lock, absl_unlock, ctor_i8_ptr_i32_LogSeverity, lock_shared, stderr, unlock_shared};
 use crate::lib::__algorithm::sort::sort_i32_ptr;
+use crate::lib::__atomic::atomic::{__Cr_atomic_d8969, __atomic_base_State_ptr_0};
 use crate::lib::__atomic::memory_order::{memory_order_acquire, memory_order_relaxed, memory_order_release};
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__functional::function::__Cr_function_fn_6c94f;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
+use crate::lib::__vector::vector::vector_i32;
+use crate::lib::deque::__Cr_deque_04573;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::base::log_severity::kLogDebugFatal;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::LogMessage;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::voidify::Voidify;
-use crate::lib::third_party::abseil_cpp::absl::strings::internal::str_format::bind::FormatSpecTemplate_655355;
+use crate::lib::third_party::abseil_cpp::absl::strings::internal::str_format::bind::{
+    FormatSpecTemplate_524292_655355_374b, FormatSpecTemplate_524292_655355_777d,
+    FormatSpecTemplate_655355_655355_4a7f, str_format_internal_FormatSpecTemplate_19611,
+    str_format_internal_FormatSpecTemplate_9b98b,
+};
 use crate::lib::third_party::abseil_cpp::absl::synchronization::mutex::{Mutex, MutexLock};
-use crate::src::copies::lib::__memory::allocator::allocator_i32;
-use crate::src::copies::lib::__utility::swap::swap_bool;
-use crate::src::copies::lib::__vector::vector::vector_i32;
-use crate::test_::unittests::copies::lib::__atomic::atomic::{__atomic_base_State_ptr_0, atomic_State_ptr};
-use crate::test_::unittests::copies::lib::__functional::function::__Cr_function_fn_6c94f;
-use crate::test_::unittests::copies::lib::__utility::swap::{swap_Workq_ptr, swap_const_u8_ptr};
-use crate::test_::unittests::copies::lib::deque::deque_State_ptr;
+use crate::lib::third_party::abseil_cpp::absl::types::span::Span;
 use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::base::call_once::{
     absl_call_once_Lambda_Prog_ptr_once_flag_ref_Lambda_ref_Prog_ptr_ref_215_3cb50,
     absl_call_once_Lambda_Prog_ptr_once_flag_ref_Lambda_ref_Prog_ptr_ref_215_b7137,
     absl_call_once_Lambda_Prog_ptr_once_flag_ref_Lambda_ref_Prog_ptr_ref_215_dc0f5,
 };
-use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::strings::internal::str_format::bind::{
-    FormatSpecTemplate, FormatSpecTemplate_262144, FormatSpecTemplate_262148_655355, FormatSpecTemplate_524292,
-    FormatSpecTemplate_524292_655355, FormatSpecTemplate_524292_655355_374b, FormatSpecTemplate_524292_655355_777d,
-    FormatSpecTemplate_655355_524292, FormatSpecTemplate_655355_655355_4a7f,
-};
+use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::strings::internal::str_format::bind::FormatSpecTemplate;
 use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::strings::str_format::{
     FPrintF, FPrintF_MatchKind_string, FPrintF_bool_bool_u32_string_bool, FPrintF_isize_string, FPrintF_string,
     FPrintF_string_i32_u32_string_bool, FPrintF_string_u32, FPrintF_string_view_bool_e38c, StrFormat_State_ptr,
     StrFormat_const_i8_ptr_i32, StrFormat_u32,
 };
-use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::types::span::{Span_const_i32, op_eq_const_i32};
-use crate::test_::unittests::copies::third_party::abseil_cpp::absl::container::flat_hash_map::flat_hash_map_State_ptr_i32_d9a3;
-use crate::test_::unittests::copies::third_party::abseil_cpp::absl::container::flat_hash_set::flat_hash_set_State_ptr_5084;
-use crate::test_::unittests::copies::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map_FlatHashMapPolicy_State_ptr_i32;
-use crate::test_::unittests::copies::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    container_internal_op_eq_iterator_ref_iterator_ref_11e85, container_internal_op_ne_iterator_ref_iterator_ref_522b3,
+use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::types::span::op_eq_const_i32;
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{FlatHashMapPolicy, flat_hash_map_State_ptr_i32_d9a3};
+use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{FlatHashSetPolicy, flat_hash_set_State_ptr_5084};
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map_FlatHashMapPolicy_State_ptr_i32;
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
+    container_internal_op_eq_iterator_ref_iterator_ref_4462b, container_internal_op_ne_iterator_ref_iterator_ref_c0f7f,
     raw_hash_set_3b56, raw_hash_set_3b56_iterator, raw_hash_set_FlatHashMapPolicy_State_ptr_i32,
 };
-use crate::test_::unittests::copies::third_party::abseil_cpp::absl::hash::internal::hash::{HashImpl_State, Hash_State};
-use crate::third_party::abseil_cpp::absl::hash::internal::hash::{HashStateBase_MixingHashState, MixingHashState};
-use crate::third_party::re2::src::re2::pod_array::PODArray_i32;
+use crate::third_party::abseil_cpp::absl::hash::internal::hash::{HashImpl, HashStateBase_MixingHashState, MixingHashState};
+use crate::third_party::re2::src::re2::pod_array::PODArray;
 use crate::third_party::re2::src::re2::prog::{
     BeginPtr, EndPtr, Prog, Prog_Anchor, Prog_Inst, Prog_MatchKind, kEmptyBeginLine, kEmptyBeginText, kEmptyEndLine,
     kEmptyEndText, kEmptyNonWordBoundary, kEmptyWordBoundary, kInstAltMatch, kInstByteRange, kInstCapture,
@@ -85,7 +85,7 @@ pub struct DFA {
     // Scratch areas, protected by mutex_.
     pub q0_: *mut DFA_Workq,
     pub q1_: *mut DFA_Workq,
-    pub stack_: PODArray_i32,
+    pub stack_: PODArray<i32>,
     // State* cache.  Many threads use and add to the cache simultaneously,
     // holding cache_mutex_ for reading and mutex_ (above) when adding.
     // If the cache fills and needs to be discarded, the discarding is done
@@ -96,7 +96,7 @@ pub struct DFA {
     pub mem_budget_: isize,
     pub state_budget_: isize,
     pub state_cache_: flat_hash_set_State_ptr_5084,
-    pub start_: [DFA_StartInfo; 8],
+    pub start_: [DFA_StartInfo; DFA::kMaxStart as usize],
 }
 
 impl DFA {
@@ -113,13 +113,18 @@ pub struct DFA_State {
     pub inst_: *mut i32,
     pub ninst_: i32,
     pub flag_: u32,
-    pub next_: [atomic_State_ptr; 0],
+    pub next_: [__Cr_atomic_d8969<*mut DFA_State>; 0],
 }
 
 impl DFA_State {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { inst_: std::ptr::null_mut::<i32>(), ninst_: 0, flag_: 0, next_: rt::zeroed!([atomic_State_ptr; 0]) }
+        Self {
+            inst_: std::ptr::null_mut::<i32>(),
+            ninst_: 0,
+            flag_: 0,
+            next_: rt::zeroed!([__Cr_atomic_d8969<*mut Self>; 0]),
+        }
     }
 
     #[inline]
@@ -128,14 +133,14 @@ impl DFA_State {
 
 #[inline]
 pub unsafe fn AbslHashValue_MixingHashState(h: MixingHashState, a: *const DFA_State) -> MixingHashState {
-    let ainst = Span_const_i32::new((*a).inst_, (*a).ninst_ as usize);
+    let ainst = Span::<i32, *const i32>::new_T_usize((*a).inst_, (*a).ninst_ as usize);
     HashStateBase_MixingHashState::combine_u32_Span_const_i32(h, &raw const (*a).flag_, ainst)
 }
 
 #[inline]
 pub unsafe fn op_eq(a: *const DFA_State, b: *const DFA_State) -> bool {
-    let ainst = Span_const_i32::new((*a).inst_, (*a).ninst_ as usize);
-    let binst = Span_const_i32::new((*b).inst_, (*b).ninst_ as usize);
+    let ainst = Span::<i32, *const i32>::new_T_usize((*a).inst_, (*a).ninst_ as usize);
+    let binst = Span::<i32, *const i32>::new_T_usize((*b).inst_, (*b).ninst_ as usize);
     a == b || ((*a).flag_ == (*b).flag_ && op_eq_const_i32(ainst, binst))
 }
 
@@ -157,7 +162,7 @@ pub struct DFA_StateHash {
 impl DFA_StateHash {
     #[inline]
     pub unsafe fn call(self, a: *const DFA_State) -> usize {
-        (*(&mut rt::zeroed!(Hash_State) as *mut Hash_State as *const HashImpl_State)).call(a)
+        HashImpl::<DFA_State> { _empty: 0, _of: std::marker::PhantomData }.call_State_ref(a)
     }
 }
 
@@ -186,8 +191,8 @@ impl DFA {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DFA_SearchParams {
-    pub text: string_view,
-    pub context: string_view,
+    pub text: basic_string_view<i8, char_traits_i8>,
+    pub context: basic_string_view<i8, char_traits_i8>,
     pub anchored: bool,
     pub can_prefix_accel: bool,
     pub want_earliest_match: bool,
@@ -201,7 +206,11 @@ pub struct DFA_SearchParams {
 
 impl DFA_SearchParams {
     #[inline]
-    pub unsafe fn new(text: string_view, context: string_view, cache_lock: *mut DFA_RWLocker) -> Self {
+    pub unsafe fn new(
+        text: basic_string_view<i8, char_traits_i8>,
+        context: basic_string_view<i8, char_traits_i8>,
+        cache_lock: *mut DFA_RWLocker,
+    ) -> Self {
         Self {
             text,
             context,
@@ -223,12 +232,14 @@ impl DFA_SearchParams {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DFA_StartInfo {
-    pub start: atomic_State_ptr,
+    pub start: __Cr_atomic_d8969<*mut DFA_State>,
 }
 
 impl DFA_StartInfo {
     #[inline]
-    pub unsafe fn new() -> Self { Self { start: atomic_State_ptr::new_State_ptr(std::ptr::null_mut::<DFA_State>()) } }
+    pub unsafe fn new() -> Self {
+        Self { start: __Cr_atomic_d8969::<*mut DFA_State>::new_T(std::ptr::null_mut::<DFA_State>()) }
+    }
 }
 
 impl DFA {
@@ -318,17 +329,17 @@ impl DFA {
         (*this).mutex_ = Mutex::new();
         (*this).q0_ = std::ptr::null_mut::<DFA_Workq>();
         (*this).q1_ = std::ptr::null_mut::<DFA_Workq>();
-        (*this).stack_ = PODArray_i32::new();
+        (*this).stack_ = PODArray::<i32>::new();
         (*this).cache_mutex_ = Mutex::new();
         (*this).mem_budget_ = max_mem;
-        (*this).state_cache_ = flat_hash_set_State_ptr_5084::new();
+        (*this).state_cache_ = flat_hash_set_State_ptr_5084::absl_new_510c9();
         rt::construct_array(&raw mut (*this).start_ as *mut DFA_StartInfo, 8usize, |e_1| *e_1 = DFA_StartInfo::new());
         if ExtraDebug {
             {
                 rt::temp!(t_5, string);
                 let a_2 = *stderr.p();
-                let t_7: FormatSpecTemplate_655355_524292 =
-                    FormatSpecTemplate_655355_524292::new(c"\nkind %d\n%s\n".as_ptr());
+                let t_7 =
+                    str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(c"\nkind %d\n%s\n".as_ptr());
                 let p_4 = &raw const (*this).kind_;
                 Prog::DumpUnanchored(t_5.p(), (*this).prog_);
                 let a_6 = t_5.live() as *const string;
@@ -340,20 +351,20 @@ impl DFA {
             nmark = Prog::size((*this).prog_);
         }
         // See DFA::AddToQueue() for why this is so.
-        let nstack: i32 = Prog::inst_count((*this).prog_, kInstCapture)
+        let nstack = Prog::inst_count((*this).prog_, kInstCapture)
             .wrapping_add(Prog::inst_count((*this).prog_, kInstEmptyWidth))
             .wrapping_add(Prog::inst_count((*this).prog_, kInstNop))
             .wrapping_add(nmark)
             .wrapping_add(1);
         // Account for space needed for DFA, q0, q1, stack.
-        (*this).mem_budget_ = ((*this).mem_budget_ as usize).wrapping_sub(size_of::<Self>()) as isize;
-        (*this).mem_budget_ = ((*this).mem_budget_ as usize).wrapping_sub(
-            (Prog::size((*this).prog_).wrapping_add(nmark) as usize)
-                .wrapping_mul(size_of::<i32>() + size_of::<i32>())
+        (*this).mem_budget_ = (*this).mem_budget_.wrapping_sub(size_of::<Self>() as isize);
+        (*this).mem_budget_ = (*this).mem_budget_.wrapping_sub(
+            (Prog::size((*this).prog_).wrapping_add(nmark) as isize)
+                .wrapping_mul((size_of::<i32>() + size_of::<i32>()) as isize)
                 .wrapping_mul(2),
-        ) as isize;
+        );
         (*this).mem_budget_ =
-            ((*this).mem_budget_ as usize).wrapping_sub((nstack as usize).wrapping_mul(size_of::<i32>())) as isize;
+            (*this).mem_budget_.wrapping_sub((nstack as isize).wrapping_mul(size_of::<i32>() as isize));
         if (*this).mem_budget_ < 0 {
             (*this).init_failed_ = true;
             return;
@@ -365,9 +376,9 @@ impl DFA {
         // if there is room for a larger number of states, say 20.
         // Note that a state stores list heads only, so we use the program
         // list count for the upper bound, not the program size.
-        let nnext: i32 = Prog::bytemap_range((*this).prog_).wrapping_add(1);
+        let nnext = Prog::bytemap_range((*this).prog_).wrapping_add(1);
         let one_state = size_of::<DFA_State>()
-            .wrapping_add((nnext as usize).wrapping_mul(size_of::<atomic_State_ptr>()))
+            .wrapping_add((nnext as usize).wrapping_mul(size_of::<__Cr_atomic_d8969<*mut DFA_State>>()))
             .wrapping_add((Prog::list_count((*this).prog_).wrapping_add(nmark) as usize).wrapping_mul(size_of::<i32>()))
             as isize;
         if (*this).state_budget_ < 20isize.wrapping_mul(one_state) {
@@ -382,7 +393,7 @@ impl DFA {
             rt::operator_new(size_of::<DFA_Workq>()) as *mut DFA_Workq,
             DFA_Workq::new(Prog::size((*this).prog_), nmark),
         );
-        PODArray_i32::op_assign(&raw mut (*this).stack_, &mut rt::scoped(PODArray_i32::new_i32(nstack)).0);
+        PODArray::<i32>::op_assign(&raw mut (*this).stack_, &mut rt::scoped(PODArray::<i32>::new_i32(nstack)).0);
     }
 
     pub unsafe fn dtor(this: *mut Self) {
@@ -395,8 +406,8 @@ impl DFA {
             rt::operator_delete((*this).q1_ as *mut rt::c_void);
         }
         Self::ClearCache(this);
-        flat_hash_set_State_ptr_5084::dtor(&raw mut (*this).state_cache_);
-        PODArray_i32::dtor(&raw mut (*this).stack_);
+        flat_hash_set_State_ptr_5084::absl_dtor_ee225(&raw mut (*this).state_cache_);
+        PODArray::<i32>::dtor(&raw mut (*this).stack_);
     }
 
     // For debugging, returns a string representation of the work queue.
@@ -411,12 +422,12 @@ impl DFA {
                 sep = rt::EMPTY.as_ptr();
             } else {
                 {
-                    let mut t_2 = rt::room!(FormatSpecTemplate_262148_655355);
+                    let mut t_2 = rt::room!(str_format_internal_FormatSpecTemplate_9b98b<262148, 655355>);
                     rt::temp!(t_1, string);
                     StrFormat_const_i8_ptr_i32(
                         t_1.p(),
                         {
-                            t_2 = FormatSpecTemplate_262148_655355::new(c"%s%d".as_ptr());
+                            t_2 = str_format_internal_FormatSpecTemplate_9b98b::<262148, 655355>::new(c"%s%d".as_ptr());
                             &raw const t_2
                         },
                         sep,
@@ -428,33 +439,33 @@ impl DFA {
             }
             it = it.add(1);
         }
-        _s.forget();
+        core::mem::forget(_s);
     }
 
     // For debugging, returns a string representation of the state.
     pub unsafe fn DumpState(ret: *mut string, state: *mut DFA_State) {
         if state.is_null() {
-            string::ctor_0(ret, c"_".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(ret, c"_".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         if state == 1usize as *mut DFA_State {
-            string::ctor_0(ret, c"X".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(ret, c"X".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         if state == 2usize as *mut DFA_State {
-            string::ctor_0(ret, c"*".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(ret, c"*".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         string::ctor(ret);
         let _s = rt::guard(ret);
         let mut sep: *const i8 = rt::EMPTY.as_ptr();
         {
-            let mut t_2 = rt::room!(FormatSpecTemplate_262144);
+            let mut t_2 = rt::room!(str_format_internal_FormatSpecTemplate_19611<262144>);
             rt::temp!(t_1, string);
             StrFormat_State_ptr(
                 t_1.p(),
                 {
-                    t_2 = FormatSpecTemplate_262144::new(c"(%p)".as_ptr());
+                    t_2 = str_format_internal_FormatSpecTemplate_19611::<262144>::new(c"(%p)".as_ptr());
                     &raw const t_2
                 },
                 state,
@@ -471,12 +482,12 @@ impl DFA {
                 sep = rt::EMPTY.as_ptr();
             } else {
                 {
-                    let mut t_4 = rt::room!(FormatSpecTemplate_262148_655355);
+                    let mut t_4 = rt::room!(str_format_internal_FormatSpecTemplate_9b98b<262148, 655355>);
                     rt::temp!(t_3, string);
                     StrFormat_const_i8_ptr_i32(
                         t_3.p(),
                         {
-                            t_4 = FormatSpecTemplate_262148_655355::new(c"%s%d".as_ptr());
+                            t_4 = str_format_internal_FormatSpecTemplate_9b98b::<262148, 655355>::new(c"%s%d".as_ptr());
                             &raw const t_4
                         },
                         sep,
@@ -489,19 +500,19 @@ impl DFA {
             i = i.wrapping_add(1);
         }
         {
-            let mut t_6 = rt::room!(FormatSpecTemplate_655355);
+            let mut t_6 = rt::room!(str_format_internal_FormatSpecTemplate_19611<655355>);
             rt::temp!(t_5, string);
             StrFormat_u32(
                 t_5.p(),
                 {
-                    t_6 = FormatSpecTemplate_655355::new(c" flag=%#x".as_ptr());
+                    t_6 = str_format_internal_FormatSpecTemplate_19611::<655355>::new(c" flag=%#x".as_ptr());
                     &raw const t_6
                 },
                 &raw const (*state).flag_,
             );
             string::op_add_assign_string_ref(ret, t_5.live());
         }
-        _s.forget();
+        core::mem::forget(_s);
     }
 
     // Looks in the State cache for a State matching q, flag.
@@ -538,18 +549,20 @@ impl DFA {
         // form: in the former, kInstAlt existed explicitly... and abundantly; in
         // the latter, it's implied between the instructions that compose a list.
         // Thus, because the information wasn't lost, the bug doesn't remanifest.
-        let mut inst = PODArray_i32::new_i32(DFA_Workq::size(q));
+        let mut inst = PODArray::<i32>::new_i32(DFA_Workq::size(q));
         let _inst = rt::guard(&raw mut inst);
         let mut n: i32 = 0;
         let mut needflags: u32 = 0;
-        let mut sawmatch: bool = false;
-        let mut sawmark: bool = false;
+        let mut sawmatch = false;
+        let mut sawmark = false;
         if ExtraDebug {
             {
                 rt::temp!(t_1, string);
                 FPrintF_string_u32(
                     *stderr.p(),
-                    &FormatSpecTemplate_524292_655355::new(c"WorkqToCachedState %s [%#x]".as_ptr()),
+                    &str_format_internal_FormatSpecTemplate_9b98b::<524292, 655355>::new(
+                        c"WorkqToCachedState %s [%#x]".as_ptr(),
+                    ),
                     {
                         Self::DumpWorkq(t_1.p(), q);
                         t_1.live()
@@ -637,8 +650,8 @@ impl DFA {
         // unordered state sets separated by Marks.  Sort each set
         // to canonicalize, to reduce the number of distinct sets stored.
         if (*this).kind_ == Prog::kLongestMatch {
-            let mut ip: *mut i32 = inst.data();
-            let ep: *mut i32 = ip.offset(n as isize);
+            let mut ip = inst.data();
+            let ep = ip.offset(n as isize);
             while ip < ep {
                 let mut markp = ip;
                 while markp < ep && *markp != -1 {
@@ -655,8 +668,8 @@ impl DFA {
         // we have an unordered set of states (i.e. we don't have Marks)
         // and sorting will reduce the number of distinct sets stored.
         if (*this).kind_ == Prog::kManyMatch {
-            let mut ip: *mut i32 = inst.data();
-            let ep: *mut i32 = ip.offset(n as isize);
+            let mut ip = inst.data();
+            let ep = ip.offset(n as isize);
             sort_i32_ptr(ip, ep);
         }
         // Append MatchSep and the match IDs in mq if necessary.
@@ -698,20 +711,30 @@ impl DFA {
         state.ninst_ = ninst;
         state.flag_ = flag;
         let it = raw_hash_set_3b56::find_State_ptr(&raw mut (*this).state_cache_.base, &&raw mut state);
-        if container_internal_op_ne_iterator_ref_iterator_ref_522b3(
-            &raw const it,
-            &raw_hash_set_3b56::end(&raw mut (*this).state_cache_.base),
-        ) {
+        if container_internal_op_ne_iterator_ref_iterator_ref_c0f7f::<
+            FlatHashSetPolicy<*mut DFA_State>,
+            DFA_StateHash,
+            DFA_StateEqual,
+            *mut DFA_State,
+        >(&raw const it, &raw_hash_set_3b56::end::<*mut DFA_State>(&raw mut (*this).state_cache_.base))
+        {
             if ExtraDebug {
                 {
                     rt::temp!(t_1, string);
-                    FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c" -cached-> %s\n".as_ptr()), {
-                        Self::DumpState(t_1.p(), *raw_hash_set_3b56_iterator::op_deref(&raw const it));
-                        t_1.live()
-                    });
+                    FPrintF_string(
+                        *stderr.p(),
+                        &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c" -cached-> %s\n".as_ptr()),
+                        {
+                            Self::DumpState(
+                                t_1.p(),
+                                *raw_hash_set_3b56_iterator::container_internal_op_deref_const_bc31f(&raw const it),
+                            );
+                            t_1.live()
+                        },
+                    );
                 }
             }
-            return *raw_hash_set_3b56_iterator::op_deref(&raw const it);
+            return *raw_hash_set_3b56_iterator::container_internal_op_deref_const_bc31f(&raw const it);
         }
         // Must have enough memory for new state.
         // In addition to what we're going to allocate,
@@ -719,10 +742,11 @@ impl DFA {
         // State*. Worst case for non-small sets is it being half full, where each
         // value present takes up 1 byte hash sample plus the pointer itself.
         let kStateCacheOverhead: i32 = 18;
-        let nnext: i32 = Prog::bytemap_range((*this).prog_).wrapping_add(1);
-        let mem =
-            size_of::<DFA_State>().wrapping_add((nnext as usize).wrapping_mul(size_of::<atomic_State_ptr>())) as i32;
-        let instmem: i32 = ninst.wrapping_mul(size_of::<i32>() as i32);
+        let nnext = Prog::bytemap_range((*this).prog_).wrapping_add(1);
+        let mem = size_of::<DFA_State>()
+            .wrapping_add((nnext as usize).wrapping_mul(size_of::<__Cr_atomic_d8969<*mut DFA_State>>()))
+            as i32;
+        let instmem = ninst.wrapping_mul(size_of::<i32>() as i32);
         if (*this).mem_budget_ < mem.wrapping_add(instmem).wrapping_add(kStateCacheOverhead) as isize {
             (*this).mem_budget_ = -1;
             return std::ptr::null_mut::<DFA_State>();
@@ -733,19 +757,19 @@ impl DFA {
         // inst_ is stored separately since it's colder; this also
         // means that the States for a given DFA are the same size
         // class, so the allocator can hopefully pack them better.
-        let space = allocator_i8::__Cr_allocate_usize_c8ef6(&mut rt::zeroed!(allocator_i8), mem as usize);
-        let s: *mut DFA_State = rt::new_at(space as *mut DFA_State, DFA_State::new());
-        let p_3 = &raw mut (*s).next_ as *mut atomic_State_ptr;
-        rt::construct_array(p_3, nnext as usize, |e_4| *e_4 = atomic_State_ptr::new());
+        let space = allocator::<i8>::__Cr_allocate_usize_4c8a3(&mut rt::zeroed!(allocator<i8>), mem as usize);
+        let s = rt::new_at(space as *mut DFA_State, DFA_State::new());
+        let p_3 = &raw mut (*s).next_ as *mut __Cr_atomic_d8969<*mut DFA_State>;
+        rt::construct_array(p_3, nnext as usize, |e_4| *e_4 = __Cr_atomic_d8969::<*mut DFA_State>::__Cr_new_4d469());
         // Work around a unfortunate bug in older versions of libstdc++.
         // (https://gcc.gnu.org/bugzilla/show_bug.cgi?id=64658)
         for i in 0..nnext {
             rt::new_at(
-                (&raw mut (*s).next_ as *mut atomic_State_ptr).offset(i as isize),
-                atomic_State_ptr::new_State_ptr(std::ptr::null_mut::<DFA_State>()),
+                (&raw mut (*s).next_ as *mut __Cr_atomic_d8969<*mut DFA_State>).offset(i as isize),
+                __Cr_atomic_d8969::<*mut DFA_State>::new_T(std::ptr::null_mut::<DFA_State>()),
             );
         }
-        (*s).inst_ = allocator_i32::allocate(&mut rt::zeroed!(allocator_i32), ninst as usize);
+        (*s).inst_ = allocator::<i32>::__Cr_allocate_usize_4c8a3(&mut rt::zeroed!(allocator<i32>), ninst as usize);
         (*s).inst_;
         rt::memmove((*s).inst_ as *mut rt::c_void, inst as *const rt::c_void, instmem as usize);
         (*s).ninst_ = ninst;
@@ -753,10 +777,14 @@ impl DFA {
         if ExtraDebug {
             {
                 rt::temp!(t_7, string);
-                FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c" -> %s\n".as_ptr()), {
-                    Self::DumpState(t_7.p(), s);
-                    t_7.live()
-                });
+                FPrintF_string(
+                    *stderr.p(),
+                    &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c" -> %s\n".as_ptr()),
+                    {
+                        Self::DumpState(t_7.p(), s);
+                        t_7.live()
+                    },
+                );
             }
         }
         // Put state in cache and return it.
@@ -767,28 +795,35 @@ impl DFA {
     // Clear the cache.  Must hold cache_mutex_.w or be in destructor.
     pub unsafe fn ClearCache(this: *mut Self) {
         let mut begin = raw_hash_set_3b56::begin(&raw mut (*this).state_cache_.base);
-        let end = raw_hash_set_3b56::end(&raw mut (*this).state_cache_.base);
-        while container_internal_op_ne_iterator_ref_iterator_ref_522b3(&raw const begin, &raw const end) {
+        let end = raw_hash_set_3b56::end::<*mut DFA_State>(&raw mut (*this).state_cache_.base);
+        while container_internal_op_ne_iterator_ref_iterator_ref_c0f7f::<
+            FlatHashSetPolicy<*mut DFA_State>,
+            DFA_StateHash,
+            DFA_StateEqual,
+            *mut DFA_State,
+        >(&raw const begin, &raw const end)
+        {
             let tmp = begin;
             raw_hash_set_3b56_iterator::op_inc(&raw mut begin);
             // Deallocate the instruction array, which is stored separately as above.
-            allocator_i32::deallocate(
-                &mut rt::zeroed!(allocator_i32),
-                (**raw_hash_set_3b56_iterator::op_deref(&raw const tmp)).inst_,
-                (**raw_hash_set_3b56_iterator::op_deref(&raw const tmp)).ninst_ as usize,
+            allocator::<i32>::__Cr_deallocate_T_usize_9d1a1(
+                &mut rt::zeroed!(allocator<i32>),
+                (**raw_hash_set_3b56_iterator::container_internal_op_deref_const_bc31f(&raw const tmp)).inst_,
+                (**raw_hash_set_3b56_iterator::container_internal_op_deref_const_bc31f(&raw const tmp)).ninst_ as usize,
             );
             // Deallocate the blob of memory that we allocated in DFA::CachedState().
             // We recompute mem in order to benefit from sized delete where possible.
-            let nnext: i32 = Prog::bytemap_range((*this).prog_).wrapping_add(1);
-            let mem = size_of::<DFA_State>().wrapping_add((nnext as usize).wrapping_mul(size_of::<atomic_State_ptr>()))
+            let nnext = Prog::bytemap_range((*this).prog_).wrapping_add(1);
+            let mem = size_of::<DFA_State>()
+                .wrapping_add((nnext as usize).wrapping_mul(size_of::<__Cr_atomic_d8969<*mut DFA_State>>()))
                 as i32;
-            allocator_i8::__Cr_deallocate_i8_ptr_usize_6dfd0(
-                &mut rt::zeroed!(allocator_i8),
-                *raw_hash_set_3b56_iterator::op_deref(&raw const tmp) as *mut i8,
+            allocator::<i8>::__Cr_deallocate_T_usize_9d1a1(
+                &mut rt::zeroed!(allocator<i8>),
+                *raw_hash_set_3b56_iterator::container_internal_op_deref_const_bc31f(&raw const tmp) as *mut i8,
                 mem as usize,
             );
         }
-        raw_hash_set_3b56::clear(&raw mut (*this).state_cache_.base);
+        raw_hash_set_3b56::container_internal_clear_32d85(&raw mut (*this).state_cache_.base);
     }
 
     // Copies insts in state s to the work queue q.
@@ -820,7 +855,7 @@ impl DFA {
         // perform. (Each instruction can be processed at most once.)
         // When using marks, we also added nmark == prog_->size().
         // (Otherwise, nmark == 0.)
-        let stk: *mut i32 = (*this).stack_.data();
+        let stk = (*this).stack_.data();
         let mut nstk: i32 = 0;
         let v_1 = nstk;
         nstk = v_1.wrapping_add(1);
@@ -902,8 +937,8 @@ impl DFA {
                             878,
                             kLogDebugFatal,
                         );
-                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_InstOp(
-                            LogMessage::op_shl_19(
+                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_T(
+                            LogMessage::op_shl_i8_array_ref::<19>(
                                 LogMessage::InternalStream(t_2.live()),
                                 c"unhandled opcode: ".as_ptr() as *const [i8; 19],
                             ),
@@ -1003,8 +1038,8 @@ impl DFA {
                             967,
                             kLogDebugFatal,
                         );
-                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_InstOp(
-                            LogMessage::op_shl_19(
+                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_T(
+                            LogMessage::op_shl_i8_array_ref::<19>(
                                 LogMessage::InternalStream(t_1.live()),
                                 c"unhandled opcode: ".as_ptr() as *const [i8; 19],
                             ),
@@ -1068,7 +1103,7 @@ impl DFA {
                         1035,
                         kLogDebugFatal,
                     );
-                    rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_28(
+                    rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<28>(
                         LogMessage::InternalStream(t_1.live()),
                         c"DeadState in RunStateOnByte".as_ptr() as *const [i8; 28],
                     ));
@@ -1084,7 +1119,7 @@ impl DFA {
                         1039,
                         kLogDebugFatal,
                     );
-                    rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_29(
+                    rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<29>(
                         LogMessage::InternalStream(t_2.live()),
                         c"NULL state in RunStateOnByte".as_ptr() as *const [i8; 29],
                     ));
@@ -1099,7 +1134,7 @@ impl DFA {
                     1042,
                     kLogDebugFatal,
                 );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_43(
+                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<43>(
                     LogMessage::InternalStream(t_3.live()),
                     c"Unexpected special state in RunStateOnByte".as_ptr() as *const [i8; 43],
                 ));
@@ -1107,8 +1142,8 @@ impl DFA {
             return std::ptr::null_mut::<DFA_State>();
         }
         // If someone else already computed this, return it.
-        let mut ns = __atomic_base_State_ptr_0::load(
-            (&raw mut (*state).next_ as *mut atomic_State_ptr).offset(Self::ByteMap(this, c) as isize)
+        let mut ns = __atomic_base_State_ptr_0::__Cr_load_memory_order_const_a0a8f(
+            (&raw mut (*state).next_ as *mut __Cr_atomic_d8969<*mut DFA_State>).offset(Self::ByteMap(this, c) as isize)
                 as *const __atomic_base_State_ptr_0,
             memory_order_relaxed,
         );
@@ -1121,8 +1156,8 @@ impl DFA {
         // around this byte.  Before the byte we have the flags recorded
         // in the State structure itself.  After the byte we have
         // nothing yet (but that will change: read on).
-        let needflag: u32 = (*state).flag_.wrapping_shr(Self::kFlagNeedShift);
-        let mut beforeflag: u32 = (*state).flag_ & Self::kFlagEmptyMask;
+        let needflag = (*state).flag_.wrapping_shr(Self::kFlagNeedShift);
+        let mut beforeflag = (*state).flag_ & Self::kFlagEmptyMask;
         let oldbeforeflag = beforeflag;
         let mut afterflag: u32 = 0;
         if c == b'\n' as i32 {
@@ -1132,13 +1167,13 @@ impl DFA {
         }
         if c == Self::kByteEndText as i32 {
             // Insert implicit $ and \z before the fake "end text" byte.
-            beforeflag |= (kEmptyEndLine as i32 | kEmptyEndText as i32) as u32;
+            beforeflag |= kEmptyEndLine | kEmptyEndText;
         }
         // The state flag kFlagLastWord says whether the last
         // byte processed was a word character.  Use that info to
         // insert empty-width (non-)word boundaries.
-        let islastword: bool = ((*state).flag_ & Self::kFlagLastWord) != 0;
-        let isword: bool = c != Self::kByteEndText as i32 && Prog::IsWordChar(c as u8);
+        let islastword = ((*state).flag_ & Self::kFlagLastWord) != 0;
+        let isword = c != Self::kByteEndText as i32 && Prog::IsWordChar(c as u8);
         if isword == islastword {
             beforeflag |= kEmptyNonWordBoundary;
         } else {
@@ -1148,11 +1183,11 @@ impl DFA {
         // Only useful to rerun on empty string if there are new, useful flags.
         if (beforeflag & !oldbeforeflag & needflag) != 0 {
             Self::RunWorkqOnEmptyString(this, (*this).q0_, (*this).q1_, beforeflag);
-            swap_Workq_ptr(&raw mut (*this).q0_, &raw mut (*this).q1_);
+            __Cr_swap_T_T_41_4e003::<*mut DFA_Workq>(&raw mut (*this).q0_, &raw mut (*this).q1_);
         }
-        let mut ismatch: bool = false;
+        let mut ismatch = false;
         Self::RunWorkqOnByte(this, (*this).q0_, (*this).q1_, c, afterflag, &raw mut ismatch);
-        swap_Workq_ptr(&raw mut (*this).q0_, &raw mut (*this).q1_);
+        __Cr_swap_T_T_41_4e003::<*mut DFA_Workq>(&raw mut (*this).q0_, &raw mut (*this).q1_);
         // Save afterflag along with ismatch and isword in new state.
         let mut flag = afterflag;
         if ismatch {
@@ -1171,7 +1206,7 @@ impl DFA {
         // main search loop can proceed without any locking, for speed.
         // (Otherwise it would need one mutex operation per input byte.)
         __atomic_base_State_ptr_0::store(
-            (&raw mut (*state).next_ as *mut atomic_State_ptr).offset(Self::ByteMap(this, c) as isize)
+            (&raw mut (*state).next_ as *mut __Cr_atomic_d8969<*mut DFA_State>).offset(Self::ByteMap(this, c) as isize)
                 as *mut __atomic_base_State_ptr_0,
             ns,
             memory_order_release,
@@ -1303,7 +1338,7 @@ impl DFA_StateSaver {
                     1273,
                     kLogDebugFatal,
                 );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_36(
+                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<36>(
                     LogMessage::InternalStream(t_1.live()),
                     c"StateSaver failed to restore state.".as_ptr() as *const [i8; 36],
                 ));
@@ -1322,24 +1357,26 @@ impl DFA {
     #[inline]
     pub unsafe fn InlinedSearchLoop_0_0_0(this: *mut Self, params: *mut DFA_SearchParams) -> bool {
         let mut start = (*params).start;
-        let bp = BytePtr((*params).text.__Cr_data_const_6cc5d() as *const rt::c_void);
+        let bp = BytePtr((*params).text.data() as *const rt::c_void);
         let mut p = bp;
-        let mut ep = BytePtr(
-            (*params).text.__Cr_data_const_6cc5d().add((*params).text.__Cr_size_const_ed89c()) as *const rt::c_void
-        );
+        let mut ep = BytePtr((*params).text.data().add((*params).text.size()) as *const rt::c_void);
         let mut resetp: *const u8 = std::ptr::null::<u8>();
-        swap_const_u8_ptr(&raw mut p, &raw mut ep);
+        __Cr_swap_T_T_41_4e003::<*const u8>(&raw mut p, &raw mut ep);
         let bytemap = Prog::bytemap((*this).prog_);
         let mut lastmatch: *const u8 = std::ptr::null::<u8>();
-        let mut matched: bool = false;
+        let mut matched = false;
         let mut s = start;
         if ExtraDebug {
             {
                 rt::temp!(t_1, string);
-                FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"@stx: %s\n".as_ptr()), {
-                    Self::DumpState(t_1.p(), s);
-                    t_1.live()
-                });
+                FPrintF_string(
+                    *stderr.p(),
+                    &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"@stx: %s\n".as_ptr()),
+                    {
+                        Self::DumpState(t_1.p(), s);
+                        t_1.live()
+                    },
+                );
             }
         }
         if DFA_State::IsMatch(s) {
@@ -1348,14 +1385,18 @@ impl DFA {
             if ExtraDebug {
                 {
                     rt::temp!(t_2, string);
-                    FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"match @stx! [%s]\n".as_ptr()), {
-                        Self::DumpState(t_2.p(), s);
-                        t_2.live()
-                    });
+                    FPrintF_string(
+                        *stderr.p(),
+                        &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"match @stx! [%s]\n".as_ptr()),
+                        {
+                            Self::DumpState(t_2.p(), s);
+                            t_2.live()
+                        },
+                    );
                 }
             }
             if !(*params).matches.is_null() {
-                let mut i: i32 = (*s).ninst_.wrapping_sub(1);
+                let mut i = (*s).ninst_.wrapping_sub(1);
                 while i >= 0 {
                     let id = *(*s).inst_.offset(i as isize);
                     if id == -2 {
@@ -1372,7 +1413,7 @@ impl DFA {
                     rt::temp!(t_3, string);
                     FPrintF_isize_string(
                         *stderr.p(),
-                        &FormatSpecTemplate_655355_524292::new(c"@%d: %s\n".as_ptr()),
+                        &str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(c"@%d: %s\n".as_ptr()),
                         &rt::ptr_diff(p, bp),
                         {
                             Self::DumpState(t_3.p(), s);
@@ -1382,10 +1423,10 @@ impl DFA {
                 }
             }
             p = p.sub(1);
-            let c: i32 = *p as i32;
-            let mut ns = __atomic_base_State_ptr_0::load(
-                (&raw mut (*s).next_ as *mut atomic_State_ptr).offset(*bytemap.offset(c as isize) as isize)
-                    as *const __atomic_base_State_ptr_0,
+            let c = *p as i32;
+            let mut ns = __atomic_base_State_ptr_0::__Cr_load_memory_order_const_a0a8f(
+                (&raw mut (*s).next_ as *mut __Cr_atomic_d8969<*mut DFA_State>)
+                    .offset(*bytemap.offset(c as isize) as isize) as *const __atomic_base_State_ptr_0,
                 memory_order_acquire,
             );
             if ns.is_null() {
@@ -1442,7 +1483,7 @@ impl DFA {
                                 1463,
                                 kLogDebugFatal,
                             );
-                            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_47(
+                            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<47>(
                                 LogMessage::InternalStream(t_4.live()),
                                 c"RunStateOnByteUnlocked failed after ResetCache".as_ptr() as *const [i8; 47],
                             ));
@@ -1472,7 +1513,9 @@ impl DFA {
                         rt::temp!(t_5, string);
                         FPrintF_isize_string(
                             *stderr.p(),
-                            &FormatSpecTemplate_655355_524292::new(c"match @%d! [%s]\n".as_ptr()),
+                            &str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(
+                                c"match @%d! [%s]\n".as_ptr(),
+                            ),
                             &rt::ptr_diff(lastmatch, bp),
                             {
                                 Self::DumpState(t_5.p(), s);
@@ -1482,7 +1525,7 @@ impl DFA {
                     }
                 }
                 if !(*params).matches.is_null() {
-                    let mut i: i32 = (*s).ninst_.wrapping_sub(1);
+                    let mut i = (*s).ninst_.wrapping_sub(1);
                     while i >= 0 {
                         let id = *(*s).inst_.offset(i as isize);
                         if id == -2 {
@@ -1499,10 +1542,14 @@ impl DFA {
         if ExtraDebug {
             {
                 rt::temp!(t_6, string);
-                FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"@etx: %s\n".as_ptr()), {
-                    Self::DumpState(t_6.p(), s);
-                    t_6.live()
-                });
+                FPrintF_string(
+                    *stderr.p(),
+                    &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"@etx: %s\n".as_ptr()),
+                    {
+                        Self::DumpState(t_6.p(), s);
+                        t_6.live()
+                    },
+                );
             }
         }
         let lastbyte: i32 = if BeginPtr((*params).text) == BeginPtr((*params).context) {
@@ -1510,9 +1557,9 @@ impl DFA {
         } else {
             *BeginPtr((*params).text).offset(-1) as i32 & 0xFF
         };
-        let mut ns = __atomic_base_State_ptr_0::load(
-            (&raw mut (*s).next_ as *mut atomic_State_ptr).offset(Self::ByteMap(this, lastbyte) as isize)
-                as *const __atomic_base_State_ptr_0,
+        let mut ns = __atomic_base_State_ptr_0::__Cr_load_memory_order_const_a0a8f(
+            (&raw mut (*s).next_ as *mut __Cr_atomic_d8969<*mut DFA_State>)
+                .offset(Self::ByteMap(this, lastbyte) as isize) as *const __atomic_base_State_ptr_0,
             memory_order_acquire,
         );
         if ns.is_null() {
@@ -1537,7 +1584,7 @@ impl DFA {
                             1535,
                             kLogDebugFatal,
                         );
-                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_42(
+                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<42>(
                             LogMessage::InternalStream(t_7.live()),
                             c"RunStateOnByteUnlocked failed after Reset".as_ptr() as *const [i8; 42],
                         ));
@@ -1563,14 +1610,18 @@ impl DFA {
             if ExtraDebug {
                 {
                     rt::temp!(t_8, string);
-                    FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"match @etx! [%s]\n".as_ptr()), {
-                        Self::DumpState(t_8.p(), s);
-                        t_8.live()
-                    });
+                    FPrintF_string(
+                        *stderr.p(),
+                        &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"match @etx! [%s]\n".as_ptr()),
+                        {
+                            Self::DumpState(t_8.p(), s);
+                            t_8.live()
+                        },
+                    );
                 }
             }
             if !(*params).matches.is_null() {
-                let mut i: i32 = (*s).ninst_.wrapping_sub(1);
+                let mut i = (*s).ninst_.wrapping_sub(1);
                 while i >= 0 {
                     let id = *(*s).inst_.offset(i as isize);
                     if id == -2 {
@@ -1588,23 +1639,25 @@ impl DFA {
     #[inline]
     pub unsafe fn InlinedSearchLoop_0_0_1(this: *mut Self, params: *mut DFA_SearchParams) -> bool {
         let mut start = (*params).start;
-        let bp = BytePtr((*params).text.__Cr_data_const_6cc5d() as *const rt::c_void);
+        let bp = BytePtr((*params).text.data() as *const rt::c_void);
         let mut p = bp;
-        let ep = BytePtr(
-            (*params).text.__Cr_data_const_6cc5d().add((*params).text.__Cr_size_const_ed89c()) as *const rt::c_void
-        );
+        let ep = BytePtr((*params).text.data().add((*params).text.size()) as *const rt::c_void);
         let mut resetp: *const u8 = std::ptr::null::<u8>();
         let bytemap = Prog::bytemap((*this).prog_);
         let mut lastmatch: *const u8 = std::ptr::null::<u8>();
-        let mut matched: bool = false;
+        let mut matched = false;
         let mut s = start;
         if ExtraDebug {
             {
                 rt::temp!(t_1, string);
-                FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"@stx: %s\n".as_ptr()), {
-                    Self::DumpState(t_1.p(), s);
-                    t_1.live()
-                });
+                FPrintF_string(
+                    *stderr.p(),
+                    &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"@stx: %s\n".as_ptr()),
+                    {
+                        Self::DumpState(t_1.p(), s);
+                        t_1.live()
+                    },
+                );
             }
         }
         if DFA_State::IsMatch(s) {
@@ -1613,14 +1666,18 @@ impl DFA {
             if ExtraDebug {
                 {
                     rt::temp!(t_2, string);
-                    FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"match @stx! [%s]\n".as_ptr()), {
-                        Self::DumpState(t_2.p(), s);
-                        t_2.live()
-                    });
+                    FPrintF_string(
+                        *stderr.p(),
+                        &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"match @stx! [%s]\n".as_ptr()),
+                        {
+                            Self::DumpState(t_2.p(), s);
+                            t_2.live()
+                        },
+                    );
                 }
             }
             if !(*params).matches.is_null() {
-                let mut i: i32 = (*s).ninst_.wrapping_sub(1);
+                let mut i = (*s).ninst_.wrapping_sub(1);
                 while i >= 0 {
                     let id = *(*s).inst_.offset(i as isize);
                     if id == -2 {
@@ -1637,7 +1694,7 @@ impl DFA {
                     rt::temp!(t_3, string);
                     FPrintF_isize_string(
                         *stderr.p(),
-                        &FormatSpecTemplate_655355_524292::new(c"@%d: %s\n".as_ptr()),
+                        &str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(c"@%d: %s\n".as_ptr()),
                         &rt::ptr_diff(p, bp),
                         {
                             Self::DumpState(t_3.p(), s);
@@ -1648,10 +1705,10 @@ impl DFA {
             }
             let v_4 = p;
             p = v_4.add(1);
-            let c: i32 = *v_4 as i32;
-            let mut ns = __atomic_base_State_ptr_0::load(
-                (&raw mut (*s).next_ as *mut atomic_State_ptr).offset(*bytemap.offset(c as isize) as isize)
-                    as *const __atomic_base_State_ptr_0,
+            let c = *v_4 as i32;
+            let mut ns = __atomic_base_State_ptr_0::__Cr_load_memory_order_const_a0a8f(
+                (&raw mut (*s).next_ as *mut __Cr_atomic_d8969<*mut DFA_State>)
+                    .offset(*bytemap.offset(c as isize) as isize) as *const __atomic_base_State_ptr_0,
                 memory_order_acquire,
             );
             if ns.is_null() {
@@ -1708,7 +1765,7 @@ impl DFA {
                                 1463,
                                 kLogDebugFatal,
                             );
-                            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_47(
+                            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<47>(
                                 LogMessage::InternalStream(t_5.live()),
                                 c"RunStateOnByteUnlocked failed after ResetCache".as_ptr() as *const [i8; 47],
                             ));
@@ -1738,7 +1795,9 @@ impl DFA {
                         rt::temp!(t_6, string);
                         FPrintF_isize_string(
                             *stderr.p(),
-                            &FormatSpecTemplate_655355_524292::new(c"match @%d! [%s]\n".as_ptr()),
+                            &str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(
+                                c"match @%d! [%s]\n".as_ptr(),
+                            ),
                             &rt::ptr_diff(lastmatch, bp),
                             {
                                 Self::DumpState(t_6.p(), s);
@@ -1748,7 +1807,7 @@ impl DFA {
                     }
                 }
                 if !(*params).matches.is_null() {
-                    let mut i: i32 = (*s).ninst_.wrapping_sub(1);
+                    let mut i = (*s).ninst_.wrapping_sub(1);
                     while i >= 0 {
                         let id = *(*s).inst_.offset(i as isize);
                         if id == -2 {
@@ -1765,10 +1824,14 @@ impl DFA {
         if ExtraDebug {
             {
                 rt::temp!(t_7, string);
-                FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"@etx: %s\n".as_ptr()), {
-                    Self::DumpState(t_7.p(), s);
-                    t_7.live()
-                });
+                FPrintF_string(
+                    *stderr.p(),
+                    &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"@etx: %s\n".as_ptr()),
+                    {
+                        Self::DumpState(t_7.p(), s);
+                        t_7.live()
+                    },
+                );
             }
         }
         let lastbyte: i32 = if EndPtr((*params).text) == EndPtr((*params).context) {
@@ -1776,9 +1839,9 @@ impl DFA {
         } else {
             *EndPtr((*params).text).add(0) as i32 & 0xFF
         };
-        let mut ns = __atomic_base_State_ptr_0::load(
-            (&raw mut (*s).next_ as *mut atomic_State_ptr).offset(Self::ByteMap(this, lastbyte) as isize)
-                as *const __atomic_base_State_ptr_0,
+        let mut ns = __atomic_base_State_ptr_0::__Cr_load_memory_order_const_a0a8f(
+            (&raw mut (*s).next_ as *mut __Cr_atomic_d8969<*mut DFA_State>)
+                .offset(Self::ByteMap(this, lastbyte) as isize) as *const __atomic_base_State_ptr_0,
             memory_order_acquire,
         );
         if ns.is_null() {
@@ -1803,7 +1866,7 @@ impl DFA {
                             1535,
                             kLogDebugFatal,
                         );
-                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_42(
+                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<42>(
                             LogMessage::InternalStream(t_8.live()),
                             c"RunStateOnByteUnlocked failed after Reset".as_ptr() as *const [i8; 42],
                         ));
@@ -1829,14 +1892,18 @@ impl DFA {
             if ExtraDebug {
                 {
                     rt::temp!(t_9, string);
-                    FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"match @etx! [%s]\n".as_ptr()), {
-                        Self::DumpState(t_9.p(), s);
-                        t_9.live()
-                    });
+                    FPrintF_string(
+                        *stderr.p(),
+                        &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"match @etx! [%s]\n".as_ptr()),
+                        {
+                            Self::DumpState(t_9.p(), s);
+                            t_9.live()
+                        },
+                    );
                 }
             }
             if !(*params).matches.is_null() {
-                let mut i: i32 = (*s).ninst_.wrapping_sub(1);
+                let mut i = (*s).ninst_.wrapping_sub(1);
                 while i >= 0 {
                     let id = *(*s).inst_.offset(i as isize);
                     if id == -2 {
@@ -1854,24 +1921,26 @@ impl DFA {
     #[inline]
     pub unsafe fn InlinedSearchLoop_0_1_0(this: *mut Self, params: *mut DFA_SearchParams) -> bool {
         let mut start = (*params).start;
-        let bp = BytePtr((*params).text.__Cr_data_const_6cc5d() as *const rt::c_void);
+        let bp = BytePtr((*params).text.data() as *const rt::c_void);
         let mut p = bp;
-        let mut ep = BytePtr(
-            (*params).text.__Cr_data_const_6cc5d().add((*params).text.__Cr_size_const_ed89c()) as *const rt::c_void
-        );
+        let mut ep = BytePtr((*params).text.data().add((*params).text.size()) as *const rt::c_void);
         let mut resetp: *const u8 = std::ptr::null::<u8>();
-        swap_const_u8_ptr(&raw mut p, &raw mut ep);
+        __Cr_swap_T_T_41_4e003::<*const u8>(&raw mut p, &raw mut ep);
         let bytemap = Prog::bytemap((*this).prog_);
         let mut lastmatch: *const u8 = std::ptr::null::<u8>();
-        let mut matched: bool = false;
+        let mut matched = false;
         let mut s = start;
         if ExtraDebug {
             {
                 rt::temp!(t_1, string);
-                FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"@stx: %s\n".as_ptr()), {
-                    Self::DumpState(t_1.p(), s);
-                    t_1.live()
-                });
+                FPrintF_string(
+                    *stderr.p(),
+                    &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"@stx: %s\n".as_ptr()),
+                    {
+                        Self::DumpState(t_1.p(), s);
+                        t_1.live()
+                    },
+                );
             }
         }
         if DFA_State::IsMatch(s) {
@@ -1880,14 +1949,18 @@ impl DFA {
             if ExtraDebug {
                 {
                     rt::temp!(t_2, string);
-                    FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"match @stx! [%s]\n".as_ptr()), {
-                        Self::DumpState(t_2.p(), s);
-                        t_2.live()
-                    });
+                    FPrintF_string(
+                        *stderr.p(),
+                        &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"match @stx! [%s]\n".as_ptr()),
+                        {
+                            Self::DumpState(t_2.p(), s);
+                            t_2.live()
+                        },
+                    );
                 }
             }
             if !(*params).matches.is_null() {
-                let mut i: i32 = (*s).ninst_.wrapping_sub(1);
+                let mut i = (*s).ninst_.wrapping_sub(1);
                 while i >= 0 {
                     let id = *(*s).inst_.offset(i as isize);
                     if id == -2 {
@@ -1906,7 +1979,7 @@ impl DFA {
                     rt::temp!(t_3, string);
                     FPrintF_isize_string(
                         *stderr.p(),
-                        &FormatSpecTemplate_655355_524292::new(c"@%d: %s\n".as_ptr()),
+                        &str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(c"@%d: %s\n".as_ptr()),
                         &rt::ptr_diff(p, bp),
                         {
                             Self::DumpState(t_3.p(), s);
@@ -1916,10 +1989,10 @@ impl DFA {
                 }
             }
             p = p.sub(1);
-            let c: i32 = *p as i32;
-            let mut ns = __atomic_base_State_ptr_0::load(
-                (&raw mut (*s).next_ as *mut atomic_State_ptr).offset(*bytemap.offset(c as isize) as isize)
-                    as *const __atomic_base_State_ptr_0,
+            let c = *p as i32;
+            let mut ns = __atomic_base_State_ptr_0::__Cr_load_memory_order_const_a0a8f(
+                (&raw mut (*s).next_ as *mut __Cr_atomic_d8969<*mut DFA_State>)
+                    .offset(*bytemap.offset(c as isize) as isize) as *const __atomic_base_State_ptr_0,
                 memory_order_acquire,
             );
             if ns.is_null() {
@@ -1976,7 +2049,7 @@ impl DFA {
                                 1463,
                                 kLogDebugFatal,
                             );
-                            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_47(
+                            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<47>(
                                 LogMessage::InternalStream(t_4.live()),
                                 c"RunStateOnByteUnlocked failed after ResetCache".as_ptr() as *const [i8; 47],
                             ));
@@ -2006,7 +2079,9 @@ impl DFA {
                         rt::temp!(t_5, string);
                         FPrintF_isize_string(
                             *stderr.p(),
-                            &FormatSpecTemplate_655355_524292::new(c"match @%d! [%s]\n".as_ptr()),
+                            &str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(
+                                c"match @%d! [%s]\n".as_ptr(),
+                            ),
                             &rt::ptr_diff(lastmatch, bp),
                             {
                                 Self::DumpState(t_5.p(), s);
@@ -2016,7 +2091,7 @@ impl DFA {
                     }
                 }
                 if !(*params).matches.is_null() {
-                    let mut i: i32 = (*s).ninst_.wrapping_sub(1);
+                    let mut i = (*s).ninst_.wrapping_sub(1);
                     while i >= 0 {
                         let id = *(*s).inst_.offset(i as isize);
                         if id == -2 {
@@ -2035,10 +2110,14 @@ impl DFA {
         if ExtraDebug {
             {
                 rt::temp!(t_6, string);
-                FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"@etx: %s\n".as_ptr()), {
-                    Self::DumpState(t_6.p(), s);
-                    t_6.live()
-                });
+                FPrintF_string(
+                    *stderr.p(),
+                    &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"@etx: %s\n".as_ptr()),
+                    {
+                        Self::DumpState(t_6.p(), s);
+                        t_6.live()
+                    },
+                );
             }
         }
         let lastbyte: i32 = if BeginPtr((*params).text) == BeginPtr((*params).context) {
@@ -2046,9 +2125,9 @@ impl DFA {
         } else {
             *BeginPtr((*params).text).offset(-1) as i32 & 0xFF
         };
-        let mut ns = __atomic_base_State_ptr_0::load(
-            (&raw mut (*s).next_ as *mut atomic_State_ptr).offset(Self::ByteMap(this, lastbyte) as isize)
-                as *const __atomic_base_State_ptr_0,
+        let mut ns = __atomic_base_State_ptr_0::__Cr_load_memory_order_const_a0a8f(
+            (&raw mut (*s).next_ as *mut __Cr_atomic_d8969<*mut DFA_State>)
+                .offset(Self::ByteMap(this, lastbyte) as isize) as *const __atomic_base_State_ptr_0,
             memory_order_acquire,
         );
         if ns.is_null() {
@@ -2073,7 +2152,7 @@ impl DFA {
                             1535,
                             kLogDebugFatal,
                         );
-                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_42(
+                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<42>(
                             LogMessage::InternalStream(t_7.live()),
                             c"RunStateOnByteUnlocked failed after Reset".as_ptr() as *const [i8; 42],
                         ));
@@ -2099,14 +2178,18 @@ impl DFA {
             if ExtraDebug {
                 {
                     rt::temp!(t_8, string);
-                    FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"match @etx! [%s]\n".as_ptr()), {
-                        Self::DumpState(t_8.p(), s);
-                        t_8.live()
-                    });
+                    FPrintF_string(
+                        *stderr.p(),
+                        &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"match @etx! [%s]\n".as_ptr()),
+                        {
+                            Self::DumpState(t_8.p(), s);
+                            t_8.live()
+                        },
+                    );
                 }
             }
             if !(*params).matches.is_null() {
-                let mut i: i32 = (*s).ninst_.wrapping_sub(1);
+                let mut i = (*s).ninst_.wrapping_sub(1);
                 while i >= 0 {
                     let id = *(*s).inst_.offset(i as isize);
                     if id == -2 {
@@ -2124,23 +2207,25 @@ impl DFA {
     #[inline]
     pub unsafe fn InlinedSearchLoop_0_1_1(this: *mut Self, params: *mut DFA_SearchParams) -> bool {
         let mut start = (*params).start;
-        let bp = BytePtr((*params).text.__Cr_data_const_6cc5d() as *const rt::c_void);
+        let bp = BytePtr((*params).text.data() as *const rt::c_void);
         let mut p = bp;
-        let ep = BytePtr(
-            (*params).text.__Cr_data_const_6cc5d().add((*params).text.__Cr_size_const_ed89c()) as *const rt::c_void
-        );
+        let ep = BytePtr((*params).text.data().add((*params).text.size()) as *const rt::c_void);
         let mut resetp: *const u8 = std::ptr::null::<u8>();
         let bytemap = Prog::bytemap((*this).prog_);
         let mut lastmatch: *const u8 = std::ptr::null::<u8>();
-        let mut matched: bool = false;
+        let mut matched = false;
         let mut s = start;
         if ExtraDebug {
             {
                 rt::temp!(t_1, string);
-                FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"@stx: %s\n".as_ptr()), {
-                    Self::DumpState(t_1.p(), s);
-                    t_1.live()
-                });
+                FPrintF_string(
+                    *stderr.p(),
+                    &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"@stx: %s\n".as_ptr()),
+                    {
+                        Self::DumpState(t_1.p(), s);
+                        t_1.live()
+                    },
+                );
             }
         }
         if DFA_State::IsMatch(s) {
@@ -2149,14 +2234,18 @@ impl DFA {
             if ExtraDebug {
                 {
                     rt::temp!(t_2, string);
-                    FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"match @stx! [%s]\n".as_ptr()), {
-                        Self::DumpState(t_2.p(), s);
-                        t_2.live()
-                    });
+                    FPrintF_string(
+                        *stderr.p(),
+                        &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"match @stx! [%s]\n".as_ptr()),
+                        {
+                            Self::DumpState(t_2.p(), s);
+                            t_2.live()
+                        },
+                    );
                 }
             }
             if !(*params).matches.is_null() {
-                let mut i: i32 = (*s).ninst_.wrapping_sub(1);
+                let mut i = (*s).ninst_.wrapping_sub(1);
                 while i >= 0 {
                     let id = *(*s).inst_.offset(i as isize);
                     if id == -2 {
@@ -2175,7 +2264,7 @@ impl DFA {
                     rt::temp!(t_3, string);
                     FPrintF_isize_string(
                         *stderr.p(),
-                        &FormatSpecTemplate_655355_524292::new(c"@%d: %s\n".as_ptr()),
+                        &str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(c"@%d: %s\n".as_ptr()),
                         &rt::ptr_diff(p, bp),
                         {
                             Self::DumpState(t_3.p(), s);
@@ -2186,10 +2275,10 @@ impl DFA {
             }
             let v_4 = p;
             p = v_4.add(1);
-            let c: i32 = *v_4 as i32;
-            let mut ns = __atomic_base_State_ptr_0::load(
-                (&raw mut (*s).next_ as *mut atomic_State_ptr).offset(*bytemap.offset(c as isize) as isize)
-                    as *const __atomic_base_State_ptr_0,
+            let c = *v_4 as i32;
+            let mut ns = __atomic_base_State_ptr_0::__Cr_load_memory_order_const_a0a8f(
+                (&raw mut (*s).next_ as *mut __Cr_atomic_d8969<*mut DFA_State>)
+                    .offset(*bytemap.offset(c as isize) as isize) as *const __atomic_base_State_ptr_0,
                 memory_order_acquire,
             );
             if ns.is_null() {
@@ -2246,7 +2335,7 @@ impl DFA {
                                 1463,
                                 kLogDebugFatal,
                             );
-                            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_47(
+                            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<47>(
                                 LogMessage::InternalStream(t_5.live()),
                                 c"RunStateOnByteUnlocked failed after ResetCache".as_ptr() as *const [i8; 47],
                             ));
@@ -2276,7 +2365,9 @@ impl DFA {
                         rt::temp!(t_6, string);
                         FPrintF_isize_string(
                             *stderr.p(),
-                            &FormatSpecTemplate_655355_524292::new(c"match @%d! [%s]\n".as_ptr()),
+                            &str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(
+                                c"match @%d! [%s]\n".as_ptr(),
+                            ),
                             &rt::ptr_diff(lastmatch, bp),
                             {
                                 Self::DumpState(t_6.p(), s);
@@ -2286,7 +2377,7 @@ impl DFA {
                     }
                 }
                 if !(*params).matches.is_null() {
-                    let mut i: i32 = (*s).ninst_.wrapping_sub(1);
+                    let mut i = (*s).ninst_.wrapping_sub(1);
                     while i >= 0 {
                         let id = *(*s).inst_.offset(i as isize);
                         if id == -2 {
@@ -2305,10 +2396,14 @@ impl DFA {
         if ExtraDebug {
             {
                 rt::temp!(t_7, string);
-                FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"@etx: %s\n".as_ptr()), {
-                    Self::DumpState(t_7.p(), s);
-                    t_7.live()
-                });
+                FPrintF_string(
+                    *stderr.p(),
+                    &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"@etx: %s\n".as_ptr()),
+                    {
+                        Self::DumpState(t_7.p(), s);
+                        t_7.live()
+                    },
+                );
             }
         }
         let lastbyte: i32 = if EndPtr((*params).text) == EndPtr((*params).context) {
@@ -2316,9 +2411,9 @@ impl DFA {
         } else {
             *EndPtr((*params).text).add(0) as i32 & 0xFF
         };
-        let mut ns = __atomic_base_State_ptr_0::load(
-            (&raw mut (*s).next_ as *mut atomic_State_ptr).offset(Self::ByteMap(this, lastbyte) as isize)
-                as *const __atomic_base_State_ptr_0,
+        let mut ns = __atomic_base_State_ptr_0::__Cr_load_memory_order_const_a0a8f(
+            (&raw mut (*s).next_ as *mut __Cr_atomic_d8969<*mut DFA_State>)
+                .offset(Self::ByteMap(this, lastbyte) as isize) as *const __atomic_base_State_ptr_0,
             memory_order_acquire,
         );
         if ns.is_null() {
@@ -2343,7 +2438,7 @@ impl DFA {
                             1535,
                             kLogDebugFatal,
                         );
-                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_42(
+                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<42>(
                             LogMessage::InternalStream(t_8.live()),
                             c"RunStateOnByteUnlocked failed after Reset".as_ptr() as *const [i8; 42],
                         ));
@@ -2369,14 +2464,18 @@ impl DFA {
             if ExtraDebug {
                 {
                     rt::temp!(t_9, string);
-                    FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"match @etx! [%s]\n".as_ptr()), {
-                        Self::DumpState(t_9.p(), s);
-                        t_9.live()
-                    });
+                    FPrintF_string(
+                        *stderr.p(),
+                        &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"match @etx! [%s]\n".as_ptr()),
+                        {
+                            Self::DumpState(t_9.p(), s);
+                            t_9.live()
+                        },
+                    );
                 }
             }
             if !(*params).matches.is_null() {
-                let mut i: i32 = (*s).ninst_.wrapping_sub(1);
+                let mut i = (*s).ninst_.wrapping_sub(1);
                 while i >= 0 {
                     let id = *(*s).inst_.offset(i as isize);
                     if id == -2 {
@@ -2394,24 +2493,26 @@ impl DFA {
     #[inline]
     pub unsafe fn InlinedSearchLoop_1_0_0(this: *mut Self, params: *mut DFA_SearchParams) -> bool {
         let mut start = (*params).start;
-        let bp = BytePtr((*params).text.__Cr_data_const_6cc5d() as *const rt::c_void);
+        let bp = BytePtr((*params).text.data() as *const rt::c_void);
         let mut p = bp;
-        let mut ep = BytePtr(
-            (*params).text.__Cr_data_const_6cc5d().add((*params).text.__Cr_size_const_ed89c()) as *const rt::c_void
-        );
+        let mut ep = BytePtr((*params).text.data().add((*params).text.size()) as *const rt::c_void);
         let mut resetp: *const u8 = std::ptr::null::<u8>();
-        swap_const_u8_ptr(&raw mut p, &raw mut ep);
+        __Cr_swap_T_T_41_4e003::<*const u8>(&raw mut p, &raw mut ep);
         let bytemap = Prog::bytemap((*this).prog_);
         let mut lastmatch: *const u8 = std::ptr::null::<u8>();
-        let mut matched: bool = false;
+        let mut matched = false;
         let mut s = start;
         if ExtraDebug {
             {
                 rt::temp!(t_1, string);
-                FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"@stx: %s\n".as_ptr()), {
-                    Self::DumpState(t_1.p(), s);
-                    t_1.live()
-                });
+                FPrintF_string(
+                    *stderr.p(),
+                    &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"@stx: %s\n".as_ptr()),
+                    {
+                        Self::DumpState(t_1.p(), s);
+                        t_1.live()
+                    },
+                );
             }
         }
         if DFA_State::IsMatch(s) {
@@ -2420,14 +2521,18 @@ impl DFA {
             if ExtraDebug {
                 {
                     rt::temp!(t_2, string);
-                    FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"match @stx! [%s]\n".as_ptr()), {
-                        Self::DumpState(t_2.p(), s);
-                        t_2.live()
-                    });
+                    FPrintF_string(
+                        *stderr.p(),
+                        &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"match @stx! [%s]\n".as_ptr()),
+                        {
+                            Self::DumpState(t_2.p(), s);
+                            t_2.live()
+                        },
+                    );
                 }
             }
             if !(*params).matches.is_null() {
-                let mut i: i32 = (*s).ninst_.wrapping_sub(1);
+                let mut i = (*s).ninst_.wrapping_sub(1);
                 while i >= 0 {
                     let id = *(*s).inst_.offset(i as isize);
                     if id == -2 {
@@ -2444,7 +2549,7 @@ impl DFA {
                     rt::temp!(t_3, string);
                     FPrintF_isize_string(
                         *stderr.p(),
-                        &FormatSpecTemplate_655355_524292::new(c"@%d: %s\n".as_ptr()),
+                        &str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(c"@%d: %s\n".as_ptr()),
                         &rt::ptr_diff(p, bp),
                         {
                             Self::DumpState(t_3.p(), s);
@@ -2464,10 +2569,10 @@ impl DFA {
                 }
             }
             p = p.sub(1);
-            let c: i32 = *p as i32;
-            let mut ns = __atomic_base_State_ptr_0::load(
-                (&raw mut (*s).next_ as *mut atomic_State_ptr).offset(*bytemap.offset(c as isize) as isize)
-                    as *const __atomic_base_State_ptr_0,
+            let c = *p as i32;
+            let mut ns = __atomic_base_State_ptr_0::__Cr_load_memory_order_const_a0a8f(
+                (&raw mut (*s).next_ as *mut __Cr_atomic_d8969<*mut DFA_State>)
+                    .offset(*bytemap.offset(c as isize) as isize) as *const __atomic_base_State_ptr_0,
                 memory_order_acquire,
             );
             if ns.is_null() {
@@ -2524,7 +2629,7 @@ impl DFA {
                                 1463,
                                 kLogDebugFatal,
                             );
-                            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_47(
+                            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<47>(
                                 LogMessage::InternalStream(t_4.live()),
                                 c"RunStateOnByteUnlocked failed after ResetCache".as_ptr() as *const [i8; 47],
                             ));
@@ -2554,7 +2659,9 @@ impl DFA {
                         rt::temp!(t_5, string);
                         FPrintF_isize_string(
                             *stderr.p(),
-                            &FormatSpecTemplate_655355_524292::new(c"match @%d! [%s]\n".as_ptr()),
+                            &str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(
+                                c"match @%d! [%s]\n".as_ptr(),
+                            ),
                             &rt::ptr_diff(lastmatch, bp),
                             {
                                 Self::DumpState(t_5.p(), s);
@@ -2564,7 +2671,7 @@ impl DFA {
                     }
                 }
                 if !(*params).matches.is_null() {
-                    let mut i: i32 = (*s).ninst_.wrapping_sub(1);
+                    let mut i = (*s).ninst_.wrapping_sub(1);
                     while i >= 0 {
                         let id = *(*s).inst_.offset(i as isize);
                         if id == -2 {
@@ -2581,10 +2688,14 @@ impl DFA {
         if ExtraDebug {
             {
                 rt::temp!(t_6, string);
-                FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"@etx: %s\n".as_ptr()), {
-                    Self::DumpState(t_6.p(), s);
-                    t_6.live()
-                });
+                FPrintF_string(
+                    *stderr.p(),
+                    &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"@etx: %s\n".as_ptr()),
+                    {
+                        Self::DumpState(t_6.p(), s);
+                        t_6.live()
+                    },
+                );
             }
         }
         let lastbyte: i32 = if BeginPtr((*params).text) == BeginPtr((*params).context) {
@@ -2592,9 +2703,9 @@ impl DFA {
         } else {
             *BeginPtr((*params).text).offset(-1) as i32 & 0xFF
         };
-        let mut ns = __atomic_base_State_ptr_0::load(
-            (&raw mut (*s).next_ as *mut atomic_State_ptr).offset(Self::ByteMap(this, lastbyte) as isize)
-                as *const __atomic_base_State_ptr_0,
+        let mut ns = __atomic_base_State_ptr_0::__Cr_load_memory_order_const_a0a8f(
+            (&raw mut (*s).next_ as *mut __Cr_atomic_d8969<*mut DFA_State>)
+                .offset(Self::ByteMap(this, lastbyte) as isize) as *const __atomic_base_State_ptr_0,
             memory_order_acquire,
         );
         if ns.is_null() {
@@ -2619,7 +2730,7 @@ impl DFA {
                             1535,
                             kLogDebugFatal,
                         );
-                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_42(
+                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<42>(
                             LogMessage::InternalStream(t_7.live()),
                             c"RunStateOnByteUnlocked failed after Reset".as_ptr() as *const [i8; 42],
                         ));
@@ -2645,14 +2756,18 @@ impl DFA {
             if ExtraDebug {
                 {
                     rt::temp!(t_8, string);
-                    FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"match @etx! [%s]\n".as_ptr()), {
-                        Self::DumpState(t_8.p(), s);
-                        t_8.live()
-                    });
+                    FPrintF_string(
+                        *stderr.p(),
+                        &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"match @etx! [%s]\n".as_ptr()),
+                        {
+                            Self::DumpState(t_8.p(), s);
+                            t_8.live()
+                        },
+                    );
                 }
             }
             if !(*params).matches.is_null() {
-                let mut i: i32 = (*s).ninst_.wrapping_sub(1);
+                let mut i = (*s).ninst_.wrapping_sub(1);
                 while i >= 0 {
                     let id = *(*s).inst_.offset(i as isize);
                     if id == -2 {
@@ -2670,23 +2785,25 @@ impl DFA {
     #[inline]
     pub unsafe fn InlinedSearchLoop_1_0_1(this: *mut Self, params: *mut DFA_SearchParams) -> bool {
         let mut start = (*params).start;
-        let bp = BytePtr((*params).text.__Cr_data_const_6cc5d() as *const rt::c_void);
+        let bp = BytePtr((*params).text.data() as *const rt::c_void);
         let mut p = bp;
-        let ep = BytePtr(
-            (*params).text.__Cr_data_const_6cc5d().add((*params).text.__Cr_size_const_ed89c()) as *const rt::c_void
-        );
+        let ep = BytePtr((*params).text.data().add((*params).text.size()) as *const rt::c_void);
         let mut resetp: *const u8 = std::ptr::null::<u8>();
         let bytemap = Prog::bytemap((*this).prog_);
         let mut lastmatch: *const u8 = std::ptr::null::<u8>();
-        let mut matched: bool = false;
+        let mut matched = false;
         let mut s = start;
         if ExtraDebug {
             {
                 rt::temp!(t_1, string);
-                FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"@stx: %s\n".as_ptr()), {
-                    Self::DumpState(t_1.p(), s);
-                    t_1.live()
-                });
+                FPrintF_string(
+                    *stderr.p(),
+                    &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"@stx: %s\n".as_ptr()),
+                    {
+                        Self::DumpState(t_1.p(), s);
+                        t_1.live()
+                    },
+                );
             }
         }
         if DFA_State::IsMatch(s) {
@@ -2695,14 +2812,18 @@ impl DFA {
             if ExtraDebug {
                 {
                     rt::temp!(t_2, string);
-                    FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"match @stx! [%s]\n".as_ptr()), {
-                        Self::DumpState(t_2.p(), s);
-                        t_2.live()
-                    });
+                    FPrintF_string(
+                        *stderr.p(),
+                        &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"match @stx! [%s]\n".as_ptr()),
+                        {
+                            Self::DumpState(t_2.p(), s);
+                            t_2.live()
+                        },
+                    );
                 }
             }
             if !(*params).matches.is_null() {
-                let mut i: i32 = (*s).ninst_.wrapping_sub(1);
+                let mut i = (*s).ninst_.wrapping_sub(1);
                 while i >= 0 {
                     let id = *(*s).inst_.offset(i as isize);
                     if id == -2 {
@@ -2719,7 +2840,7 @@ impl DFA {
                     rt::temp!(t_3, string);
                     FPrintF_isize_string(
                         *stderr.p(),
-                        &FormatSpecTemplate_655355_524292::new(c"@%d: %s\n".as_ptr()),
+                        &str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(c"@%d: %s\n".as_ptr()),
                         &rt::ptr_diff(p, bp),
                         {
                             Self::DumpState(t_3.p(), s);
@@ -2740,10 +2861,10 @@ impl DFA {
             }
             let v_4 = p;
             p = v_4.add(1);
-            let c: i32 = *v_4 as i32;
-            let mut ns = __atomic_base_State_ptr_0::load(
-                (&raw mut (*s).next_ as *mut atomic_State_ptr).offset(*bytemap.offset(c as isize) as isize)
-                    as *const __atomic_base_State_ptr_0,
+            let c = *v_4 as i32;
+            let mut ns = __atomic_base_State_ptr_0::__Cr_load_memory_order_const_a0a8f(
+                (&raw mut (*s).next_ as *mut __Cr_atomic_d8969<*mut DFA_State>)
+                    .offset(*bytemap.offset(c as isize) as isize) as *const __atomic_base_State_ptr_0,
                 memory_order_acquire,
             );
             if ns.is_null() {
@@ -2800,7 +2921,7 @@ impl DFA {
                                 1463,
                                 kLogDebugFatal,
                             );
-                            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_47(
+                            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<47>(
                                 LogMessage::InternalStream(t_5.live()),
                                 c"RunStateOnByteUnlocked failed after ResetCache".as_ptr() as *const [i8; 47],
                             ));
@@ -2830,7 +2951,9 @@ impl DFA {
                         rt::temp!(t_6, string);
                         FPrintF_isize_string(
                             *stderr.p(),
-                            &FormatSpecTemplate_655355_524292::new(c"match @%d! [%s]\n".as_ptr()),
+                            &str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(
+                                c"match @%d! [%s]\n".as_ptr(),
+                            ),
                             &rt::ptr_diff(lastmatch, bp),
                             {
                                 Self::DumpState(t_6.p(), s);
@@ -2840,7 +2963,7 @@ impl DFA {
                     }
                 }
                 if !(*params).matches.is_null() {
-                    let mut i: i32 = (*s).ninst_.wrapping_sub(1);
+                    let mut i = (*s).ninst_.wrapping_sub(1);
                     while i >= 0 {
                         let id = *(*s).inst_.offset(i as isize);
                         if id == -2 {
@@ -2857,10 +2980,14 @@ impl DFA {
         if ExtraDebug {
             {
                 rt::temp!(t_7, string);
-                FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"@etx: %s\n".as_ptr()), {
-                    Self::DumpState(t_7.p(), s);
-                    t_7.live()
-                });
+                FPrintF_string(
+                    *stderr.p(),
+                    &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"@etx: %s\n".as_ptr()),
+                    {
+                        Self::DumpState(t_7.p(), s);
+                        t_7.live()
+                    },
+                );
             }
         }
         let lastbyte: i32 = if EndPtr((*params).text) == EndPtr((*params).context) {
@@ -2868,9 +2995,9 @@ impl DFA {
         } else {
             *EndPtr((*params).text).add(0) as i32 & 0xFF
         };
-        let mut ns = __atomic_base_State_ptr_0::load(
-            (&raw mut (*s).next_ as *mut atomic_State_ptr).offset(Self::ByteMap(this, lastbyte) as isize)
-                as *const __atomic_base_State_ptr_0,
+        let mut ns = __atomic_base_State_ptr_0::__Cr_load_memory_order_const_a0a8f(
+            (&raw mut (*s).next_ as *mut __Cr_atomic_d8969<*mut DFA_State>)
+                .offset(Self::ByteMap(this, lastbyte) as isize) as *const __atomic_base_State_ptr_0,
             memory_order_acquire,
         );
         if ns.is_null() {
@@ -2895,7 +3022,7 @@ impl DFA {
                             1535,
                             kLogDebugFatal,
                         );
-                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_42(
+                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<42>(
                             LogMessage::InternalStream(t_8.live()),
                             c"RunStateOnByteUnlocked failed after Reset".as_ptr() as *const [i8; 42],
                         ));
@@ -2921,14 +3048,18 @@ impl DFA {
             if ExtraDebug {
                 {
                     rt::temp!(t_9, string);
-                    FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"match @etx! [%s]\n".as_ptr()), {
-                        Self::DumpState(t_9.p(), s);
-                        t_9.live()
-                    });
+                    FPrintF_string(
+                        *stderr.p(),
+                        &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"match @etx! [%s]\n".as_ptr()),
+                        {
+                            Self::DumpState(t_9.p(), s);
+                            t_9.live()
+                        },
+                    );
                 }
             }
             if !(*params).matches.is_null() {
-                let mut i: i32 = (*s).ninst_.wrapping_sub(1);
+                let mut i = (*s).ninst_.wrapping_sub(1);
                 while i >= 0 {
                     let id = *(*s).inst_.offset(i as isize);
                     if id == -2 {
@@ -2946,24 +3077,26 @@ impl DFA {
     #[inline]
     pub unsafe fn InlinedSearchLoop_1_1_0(this: *mut Self, params: *mut DFA_SearchParams) -> bool {
         let mut start = (*params).start;
-        let bp = BytePtr((*params).text.__Cr_data_const_6cc5d() as *const rt::c_void);
+        let bp = BytePtr((*params).text.data() as *const rt::c_void);
         let mut p = bp;
-        let mut ep = BytePtr(
-            (*params).text.__Cr_data_const_6cc5d().add((*params).text.__Cr_size_const_ed89c()) as *const rt::c_void
-        );
+        let mut ep = BytePtr((*params).text.data().add((*params).text.size()) as *const rt::c_void);
         let mut resetp: *const u8 = std::ptr::null::<u8>();
-        swap_const_u8_ptr(&raw mut p, &raw mut ep);
+        __Cr_swap_T_T_41_4e003::<*const u8>(&raw mut p, &raw mut ep);
         let bytemap = Prog::bytemap((*this).prog_);
         let mut lastmatch: *const u8 = std::ptr::null::<u8>();
-        let mut matched: bool = false;
+        let mut matched = false;
         let mut s = start;
         if ExtraDebug {
             {
                 rt::temp!(t_1, string);
-                FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"@stx: %s\n".as_ptr()), {
-                    Self::DumpState(t_1.p(), s);
-                    t_1.live()
-                });
+                FPrintF_string(
+                    *stderr.p(),
+                    &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"@stx: %s\n".as_ptr()),
+                    {
+                        Self::DumpState(t_1.p(), s);
+                        t_1.live()
+                    },
+                );
             }
         }
         if DFA_State::IsMatch(s) {
@@ -2972,14 +3105,18 @@ impl DFA {
             if ExtraDebug {
                 {
                     rt::temp!(t_2, string);
-                    FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"match @stx! [%s]\n".as_ptr()), {
-                        Self::DumpState(t_2.p(), s);
-                        t_2.live()
-                    });
+                    FPrintF_string(
+                        *stderr.p(),
+                        &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"match @stx! [%s]\n".as_ptr()),
+                        {
+                            Self::DumpState(t_2.p(), s);
+                            t_2.live()
+                        },
+                    );
                 }
             }
             if !(*params).matches.is_null() {
-                let mut i: i32 = (*s).ninst_.wrapping_sub(1);
+                let mut i = (*s).ninst_.wrapping_sub(1);
                 while i >= 0 {
                     let id = *(*s).inst_.offset(i as isize);
                     if id == -2 {
@@ -2998,7 +3135,7 @@ impl DFA {
                     rt::temp!(t_3, string);
                     FPrintF_isize_string(
                         *stderr.p(),
-                        &FormatSpecTemplate_655355_524292::new(c"@%d: %s\n".as_ptr()),
+                        &str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(c"@%d: %s\n".as_ptr()),
                         &rt::ptr_diff(p, bp),
                         {
                             Self::DumpState(t_3.p(), s);
@@ -3018,10 +3155,10 @@ impl DFA {
                 }
             }
             p = p.sub(1);
-            let c: i32 = *p as i32;
-            let mut ns = __atomic_base_State_ptr_0::load(
-                (&raw mut (*s).next_ as *mut atomic_State_ptr).offset(*bytemap.offset(c as isize) as isize)
-                    as *const __atomic_base_State_ptr_0,
+            let c = *p as i32;
+            let mut ns = __atomic_base_State_ptr_0::__Cr_load_memory_order_const_a0a8f(
+                (&raw mut (*s).next_ as *mut __Cr_atomic_d8969<*mut DFA_State>)
+                    .offset(*bytemap.offset(c as isize) as isize) as *const __atomic_base_State_ptr_0,
                 memory_order_acquire,
             );
             if ns.is_null() {
@@ -3078,7 +3215,7 @@ impl DFA {
                                 1463,
                                 kLogDebugFatal,
                             );
-                            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_47(
+                            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<47>(
                                 LogMessage::InternalStream(t_4.live()),
                                 c"RunStateOnByteUnlocked failed after ResetCache".as_ptr() as *const [i8; 47],
                             ));
@@ -3108,7 +3245,9 @@ impl DFA {
                         rt::temp!(t_5, string);
                         FPrintF_isize_string(
                             *stderr.p(),
-                            &FormatSpecTemplate_655355_524292::new(c"match @%d! [%s]\n".as_ptr()),
+                            &str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(
+                                c"match @%d! [%s]\n".as_ptr(),
+                            ),
                             &rt::ptr_diff(lastmatch, bp),
                             {
                                 Self::DumpState(t_5.p(), s);
@@ -3118,7 +3257,7 @@ impl DFA {
                     }
                 }
                 if !(*params).matches.is_null() {
-                    let mut i: i32 = (*s).ninst_.wrapping_sub(1);
+                    let mut i = (*s).ninst_.wrapping_sub(1);
                     while i >= 0 {
                         let id = *(*s).inst_.offset(i as isize);
                         if id == -2 {
@@ -3137,10 +3276,14 @@ impl DFA {
         if ExtraDebug {
             {
                 rt::temp!(t_6, string);
-                FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"@etx: %s\n".as_ptr()), {
-                    Self::DumpState(t_6.p(), s);
-                    t_6.live()
-                });
+                FPrintF_string(
+                    *stderr.p(),
+                    &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"@etx: %s\n".as_ptr()),
+                    {
+                        Self::DumpState(t_6.p(), s);
+                        t_6.live()
+                    },
+                );
             }
         }
         let lastbyte: i32 = if BeginPtr((*params).text) == BeginPtr((*params).context) {
@@ -3148,9 +3291,9 @@ impl DFA {
         } else {
             *BeginPtr((*params).text).offset(-1) as i32 & 0xFF
         };
-        let mut ns = __atomic_base_State_ptr_0::load(
-            (&raw mut (*s).next_ as *mut atomic_State_ptr).offset(Self::ByteMap(this, lastbyte) as isize)
-                as *const __atomic_base_State_ptr_0,
+        let mut ns = __atomic_base_State_ptr_0::__Cr_load_memory_order_const_a0a8f(
+            (&raw mut (*s).next_ as *mut __Cr_atomic_d8969<*mut DFA_State>)
+                .offset(Self::ByteMap(this, lastbyte) as isize) as *const __atomic_base_State_ptr_0,
             memory_order_acquire,
         );
         if ns.is_null() {
@@ -3175,7 +3318,7 @@ impl DFA {
                             1535,
                             kLogDebugFatal,
                         );
-                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_42(
+                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<42>(
                             LogMessage::InternalStream(t_7.live()),
                             c"RunStateOnByteUnlocked failed after Reset".as_ptr() as *const [i8; 42],
                         ));
@@ -3201,14 +3344,18 @@ impl DFA {
             if ExtraDebug {
                 {
                     rt::temp!(t_8, string);
-                    FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"match @etx! [%s]\n".as_ptr()), {
-                        Self::DumpState(t_8.p(), s);
-                        t_8.live()
-                    });
+                    FPrintF_string(
+                        *stderr.p(),
+                        &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"match @etx! [%s]\n".as_ptr()),
+                        {
+                            Self::DumpState(t_8.p(), s);
+                            t_8.live()
+                        },
+                    );
                 }
             }
             if !(*params).matches.is_null() {
-                let mut i: i32 = (*s).ninst_.wrapping_sub(1);
+                let mut i = (*s).ninst_.wrapping_sub(1);
                 while i >= 0 {
                     let id = *(*s).inst_.offset(i as isize);
                     if id == -2 {
@@ -3226,23 +3373,25 @@ impl DFA {
     #[inline]
     pub unsafe fn InlinedSearchLoop_1_1_1(this: *mut Self, params: *mut DFA_SearchParams) -> bool {
         let mut start = (*params).start;
-        let bp = BytePtr((*params).text.__Cr_data_const_6cc5d() as *const rt::c_void);
+        let bp = BytePtr((*params).text.data() as *const rt::c_void);
         let mut p = bp;
-        let ep = BytePtr(
-            (*params).text.__Cr_data_const_6cc5d().add((*params).text.__Cr_size_const_ed89c()) as *const rt::c_void
-        );
+        let ep = BytePtr((*params).text.data().add((*params).text.size()) as *const rt::c_void);
         let mut resetp: *const u8 = std::ptr::null::<u8>();
         let bytemap = Prog::bytemap((*this).prog_);
         let mut lastmatch: *const u8 = std::ptr::null::<u8>();
-        let mut matched: bool = false;
+        let mut matched = false;
         let mut s = start;
         if ExtraDebug {
             {
                 rt::temp!(t_1, string);
-                FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"@stx: %s\n".as_ptr()), {
-                    Self::DumpState(t_1.p(), s);
-                    t_1.live()
-                });
+                FPrintF_string(
+                    *stderr.p(),
+                    &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"@stx: %s\n".as_ptr()),
+                    {
+                        Self::DumpState(t_1.p(), s);
+                        t_1.live()
+                    },
+                );
             }
         }
         if DFA_State::IsMatch(s) {
@@ -3251,14 +3400,18 @@ impl DFA {
             if ExtraDebug {
                 {
                     rt::temp!(t_2, string);
-                    FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"match @stx! [%s]\n".as_ptr()), {
-                        Self::DumpState(t_2.p(), s);
-                        t_2.live()
-                    });
+                    FPrintF_string(
+                        *stderr.p(),
+                        &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"match @stx! [%s]\n".as_ptr()),
+                        {
+                            Self::DumpState(t_2.p(), s);
+                            t_2.live()
+                        },
+                    );
                 }
             }
             if !(*params).matches.is_null() {
-                let mut i: i32 = (*s).ninst_.wrapping_sub(1);
+                let mut i = (*s).ninst_.wrapping_sub(1);
                 while i >= 0 {
                     let id = *(*s).inst_.offset(i as isize);
                     if id == -2 {
@@ -3277,7 +3430,7 @@ impl DFA {
                     rt::temp!(t_3, string);
                     FPrintF_isize_string(
                         *stderr.p(),
-                        &FormatSpecTemplate_655355_524292::new(c"@%d: %s\n".as_ptr()),
+                        &str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(c"@%d: %s\n".as_ptr()),
                         &rt::ptr_diff(p, bp),
                         {
                             Self::DumpState(t_3.p(), s);
@@ -3298,10 +3451,10 @@ impl DFA {
             }
             let v_4 = p;
             p = v_4.add(1);
-            let c: i32 = *v_4 as i32;
-            let mut ns = __atomic_base_State_ptr_0::load(
-                (&raw mut (*s).next_ as *mut atomic_State_ptr).offset(*bytemap.offset(c as isize) as isize)
-                    as *const __atomic_base_State_ptr_0,
+            let c = *v_4 as i32;
+            let mut ns = __atomic_base_State_ptr_0::__Cr_load_memory_order_const_a0a8f(
+                (&raw mut (*s).next_ as *mut __Cr_atomic_d8969<*mut DFA_State>)
+                    .offset(*bytemap.offset(c as isize) as isize) as *const __atomic_base_State_ptr_0,
                 memory_order_acquire,
             );
             if ns.is_null() {
@@ -3358,7 +3511,7 @@ impl DFA {
                                 1463,
                                 kLogDebugFatal,
                             );
-                            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_47(
+                            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<47>(
                                 LogMessage::InternalStream(t_5.live()),
                                 c"RunStateOnByteUnlocked failed after ResetCache".as_ptr() as *const [i8; 47],
                             ));
@@ -3388,7 +3541,9 @@ impl DFA {
                         rt::temp!(t_6, string);
                         FPrintF_isize_string(
                             *stderr.p(),
-                            &FormatSpecTemplate_655355_524292::new(c"match @%d! [%s]\n".as_ptr()),
+                            &str_format_internal_FormatSpecTemplate_9b98b::<655355, 524292>::new(
+                                c"match @%d! [%s]\n".as_ptr(),
+                            ),
                             &rt::ptr_diff(lastmatch, bp),
                             {
                                 Self::DumpState(t_6.p(), s);
@@ -3398,7 +3553,7 @@ impl DFA {
                     }
                 }
                 if !(*params).matches.is_null() {
-                    let mut i: i32 = (*s).ninst_.wrapping_sub(1);
+                    let mut i = (*s).ninst_.wrapping_sub(1);
                     while i >= 0 {
                         let id = *(*s).inst_.offset(i as isize);
                         if id == -2 {
@@ -3417,10 +3572,14 @@ impl DFA {
         if ExtraDebug {
             {
                 rt::temp!(t_7, string);
-                FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"@etx: %s\n".as_ptr()), {
-                    Self::DumpState(t_7.p(), s);
-                    t_7.live()
-                });
+                FPrintF_string(
+                    *stderr.p(),
+                    &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"@etx: %s\n".as_ptr()),
+                    {
+                        Self::DumpState(t_7.p(), s);
+                        t_7.live()
+                    },
+                );
             }
         }
         let lastbyte: i32 = if EndPtr((*params).text) == EndPtr((*params).context) {
@@ -3428,9 +3587,9 @@ impl DFA {
         } else {
             *EndPtr((*params).text).add(0) as i32 & 0xFF
         };
-        let mut ns = __atomic_base_State_ptr_0::load(
-            (&raw mut (*s).next_ as *mut atomic_State_ptr).offset(Self::ByteMap(this, lastbyte) as isize)
-                as *const __atomic_base_State_ptr_0,
+        let mut ns = __atomic_base_State_ptr_0::__Cr_load_memory_order_const_a0a8f(
+            (&raw mut (*s).next_ as *mut __Cr_atomic_d8969<*mut DFA_State>)
+                .offset(Self::ByteMap(this, lastbyte) as isize) as *const __atomic_base_State_ptr_0,
             memory_order_acquire,
         );
         if ns.is_null() {
@@ -3455,7 +3614,7 @@ impl DFA {
                             1535,
                             kLogDebugFatal,
                         );
-                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_42(
+                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<42>(
                             LogMessage::InternalStream(t_8.live()),
                             c"RunStateOnByteUnlocked failed after Reset".as_ptr() as *const [i8; 42],
                         ));
@@ -3481,14 +3640,18 @@ impl DFA {
             if ExtraDebug {
                 {
                     rt::temp!(t_9, string);
-                    FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"match @etx! [%s]\n".as_ptr()), {
-                        Self::DumpState(t_9.p(), s);
-                        t_9.live()
-                    });
+                    FPrintF_string(
+                        *stderr.p(),
+                        &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"match @etx! [%s]\n".as_ptr()),
+                        {
+                            Self::DumpState(t_9.p(), s);
+                            t_9.live()
+                        },
+                    );
                 }
             }
             if !(*params).matches.is_null() {
-                let mut i: i32 = (*s).ninst_.wrapping_sub(1);
+                let mut i = (*s).ninst_.wrapping_sub(1);
                 while i >= 0 {
                     let id = *(*s).inst_.offset(i as isize);
                     if id == -2 {
@@ -3582,7 +3745,7 @@ impl DFA {
                     1652,
                     kLogDebugFatal,
                 );
-                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_30(
+                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<30>(
                     LogMessage::InternalStream(t_1.live()),
                     c"context does not contain text".as_ptr() as *const [i8; 30],
                 ));
@@ -3596,7 +3759,7 @@ impl DFA {
         if (*params).run_forward {
             if BeginPtr(text) == BeginPtr(context) {
                 start = Self::kStartBeginText as i32;
-                flags = (kEmptyBeginText as i32 | kEmptyBeginLine as i32) as u32;
+                flags = kEmptyBeginText | kEmptyBeginLine;
             } else if *BeginPtr(text).offset(-1) as u8 == b'\n' {
                 start = Self::kStartBeginLine as i32;
                 flags = kEmptyBeginLine;
@@ -3609,7 +3772,7 @@ impl DFA {
             }
         } else if EndPtr(text) == EndPtr(context) {
             start = Self::kStartBeginText as i32;
-            flags = (kEmptyBeginText as i32 | kEmptyBeginLine as i32) as u32;
+            flags = kEmptyBeginText | kEmptyBeginLine;
         } else if *EndPtr(text).add(0) as u8 == b'\n' {
             start = Self::kStartBeginLine as i32;
             flags = kEmptyBeginLine;
@@ -3623,7 +3786,7 @@ impl DFA {
         if (*params).anchored {
             start |= Self::kStartAnchored as i32;
         }
-        let info: *mut DFA_StartInfo = (&raw mut (*this).start_ as *mut DFA_StartInfo).offset(start as isize);
+        let info = (&raw mut (*this).start_ as *mut DFA_StartInfo).offset(start as isize);
         // Try once without cache_lock for writing.
         // Try again after resetting the cache
         // (ResetCache will relock cache_lock for writing).
@@ -3639,7 +3802,7 @@ impl DFA {
                         1700,
                         kLogDebugFatal,
                     );
-                    rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_31(
+                    rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<31>(
                         LogMessage::InternalStream(t_2.live()),
                         c"Failed to analyze start state.".as_ptr() as *const [i8; 31],
                     ));
@@ -3647,7 +3810,10 @@ impl DFA {
                 return false;
             }
         }
-        (*params).start = __atomic_base_State_ptr_0::load(&raw const (*info).start.base, memory_order_acquire);
+        (*params).start = __atomic_base_State_ptr_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*info).start.base,
+            memory_order_acquire,
+        );
         // Even if we could prefix accel, we cannot do so when anchored and,
         // less obviously, we cannot do so when we are going to need flags.
         // This trick works only when there is a single byte that leads to a
@@ -3689,14 +3855,20 @@ impl DFA {
         flags: u32,
     ) -> bool {
         // Quick check.
-        let mut start = __atomic_base_State_ptr_0::load(&raw const (*info).start.base, memory_order_acquire);
+        let mut start = __atomic_base_State_ptr_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*info).start.base,
+            memory_order_acquire,
+        );
         if !start.is_null() {
             return true;
         }
         rt::local!(l, MutexLock);
         MutexLock::ctor(l, &raw mut (*this).mutex_);
         let _l = rt::guard(l);
-        start = __atomic_base_State_ptr_0::load(&raw const (*info).start.base, memory_order_relaxed);
+        start = __atomic_base_State_ptr_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*info).start.base,
+            memory_order_relaxed,
+        );
         if !start.is_null() {
             return true;
         }
@@ -3719,8 +3891,8 @@ impl DFA {
     // The actual DFA search: calls AnalyzeSearch and then FastSearchLoop.
     pub unsafe fn Search(
         this: *mut Self,
-        text: string_view,
-        context: string_view,
+        text: basic_string_view<i8, char_traits_i8>,
+        context: basic_string_view<i8, char_traits_i8>,
         anchored: bool,
         want_earliest_match: bool,
         run_forward: bool,
@@ -3737,10 +3909,14 @@ impl DFA {
         if ExtraDebug {
             {
                 rt::temp!(t_1, string);
-                FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"\nprogram:\n%s\n".as_ptr()), {
-                    Prog::DumpUnanchored(t_1.p(), (*this).prog_);
-                    t_1.live()
-                });
+                FPrintF_string(
+                    *stderr.p(),
+                    &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"\nprogram:\n%s\n".as_ptr()),
+                    {
+                        Prog::DumpUnanchored(t_1.p(), (*this).prog_);
+                        t_1.live()
+                    },
+                );
             }
             FPrintF_string_view_bool_e38c(
                 *stderr.p(),
@@ -3771,19 +3947,23 @@ impl DFA {
         }
         if params.start == 2usize as *mut DFA_State {
             if run_forward == want_earliest_match {
-                *epp = text.__Cr_data_const_6cc5d();
+                *epp = text.data();
             } else {
-                *epp = text.__Cr_data_const_6cc5d().add(text.__Cr_size_const_ed89c());
+                *epp = text.data().add(text.size());
             }
             return true;
         }
         if ExtraDebug {
             {
                 rt::temp!(t_2, string);
-                FPrintF_string(*stderr.p(), &FormatSpecTemplate_524292::new(c"start %s\n".as_ptr()), {
-                    Self::DumpState(t_2.p(), params.start);
-                    t_2.live()
-                });
+                FPrintF_string(
+                    *stderr.p(),
+                    &str_format_internal_FormatSpecTemplate_19611::<524292>::new(c"start %s\n".as_ptr()),
+                    {
+                        Self::DumpState(t_2.p(), params.start);
+                        t_2.live()
+                    },
+                );
             }
         }
         let ret_ = Self::FastSearchLoop(this, &raw mut params);
@@ -3901,22 +4081,22 @@ impl Prog {
     //
     pub unsafe fn SearchDFA(
         this: *mut Self,
-        text: string_view,
-        mut context: string_view,
+        text: basic_string_view<i8, char_traits_i8>,
+        mut context: basic_string_view<i8, char_traits_i8>,
         anchor: Prog_Anchor,
         mut kind: Prog_MatchKind,
-        match0: *mut string_view,
+        match0: *mut basic_string_view<i8, char_traits_i8>,
         failed: *mut bool,
         matches: *mut SparseSet,
     ) -> bool {
         *failed = false;
-        if context.__Cr_data_const_6cc5d().is_null() {
+        if context.data().is_null() {
             context = text;
         }
         let mut caret = Self::anchor_start(this);
         let mut dollar = Self::anchor_end(this);
         if (*this).reversed_ {
-            swap_bool(&raw mut caret, &raw mut dollar);
+            __Cr_swap_T_T_41_4e003::<bool>(&raw mut caret, &raw mut dollar);
         }
         if caret && BeginPtr(context) != BeginPtr(text) {
             return false;
@@ -3926,8 +4106,8 @@ impl Prog {
         }
         // Handle full match by running an anchored longest match
         // and then checking if it covers all of text.
-        let anchored: bool = anchor == Self::kAnchored || Self::anchor_start(this) || kind == Self::kFullMatch;
-        let mut endmatch: bool = false;
+        let anchored = anchor == Self::kAnchored || Self::anchor_start(this) || kind == Self::kFullMatch;
+        let mut endmatch = false;
         if kind != Self::kManyMatch {
             if kind == Self::kFullMatch || Self::anchor_end(this) {
                 endmatch = true;
@@ -3937,7 +4117,7 @@ impl Prog {
         // If the caller doesn't care where the match is (just whether one exists),
         // then we can stop at the very first match we find, the so-called
         // "earliest match".
-        let mut want_earliest_match: bool = false;
+        let mut want_earliest_match = false;
         if kind == Self::kManyMatch {
             // This is split out in order to avoid clobbering kind.
             if matches.is_null() {
@@ -3967,14 +4147,7 @@ impl Prog {
         if !matched {
             return false;
         }
-        if endmatch
-            && ep
-                != if (*this).reversed_ {
-                    text.__Cr_data_const_6cc5d()
-                } else {
-                    text.__Cr_data_const_6cc5d().add(text.__Cr_size_const_ed89c())
-                }
-        {
+        if endmatch && ep != if (*this).reversed_ { text.data() } else { text.data().add(text.size()) } {
             return false;
         }
         // If caller cares, record the boundary of the match.
@@ -3982,15 +4155,13 @@ impl Prog {
         // as the beginning.
         if !match0.is_null() {
             if (*this).reversed_ {
-                *match0 = string_view::new_i8_ptr_usize(
+                *match0 = basic_string_view::<i8, char_traits_i8>::new_T(
                     ep,
-                    rt::ptr_diff(text.__Cr_data_const_6cc5d().add(text.__Cr_size_const_ed89c()), ep) as usize,
+                    rt::ptr_diff(text.data().add(text.size()), ep) as usize,
                 );
             } else {
-                *match0 = string_view::new_i8_ptr_usize(
-                    text.__Cr_data_const_6cc5d(),
-                    rt::ptr_diff(ep, text.__Cr_data_const_6cc5d()) as usize,
-                );
+                *match0 =
+                    basic_string_view::<i8, char_traits_i8>::new_T(text.data(), rt::ptr_diff(ep, text.data()) as usize);
             }
         }
         true
@@ -4008,7 +4179,11 @@ impl DFA {
         rt::local!(l, DFA_RWLocker);
         DFA_RWLocker::ctor(l, &raw mut (*this).cache_mutex_);
         let _l = rt::guard(l);
-        let mut params = DFA_SearchParams::new(string_view::__Cr_new_41bb1(), string_view::__Cr_new_41bb1(), l);
+        let mut params = DFA_SearchParams::new(
+            basic_string_view::<i8, char_traits_i8>::new(),
+            basic_string_view::<i8, char_traits_i8>::new(),
+            l,
+        );
         params.anchored = false;
         if !Self::AnalyzeSearch(this, &raw mut params)
             || params.start.is_null()
@@ -4019,20 +4194,20 @@ impl DFA {
         // Add start state to work queue.
         // Note that any State* that we handle here must point into the cache,
         // so we can simply depend on pointer-as-a-number hashing and equality.
-        let mut m = flat_hash_map_State_ptr_i32_d9a3::new();
+        let mut m = flat_hash_map_State_ptr_i32_d9a3::absl_new_62f29();
         let _m = rt::guard(&raw mut m);
-        let mut q = deque_State_ptr::new();
+        let mut q = __Cr_deque_04573::<*mut DFA_State>::new();
         let _q = rt::guard(&raw mut q);
         raw_hash_set_FlatHashMapPolicy_State_ptr_i32::emplace_State_ptr_ref_i32_0(
             &raw mut m.base.base,
             &raw mut params.start,
             &mut (raw_hash_set_FlatHashMapPolicy_State_ptr_i32::size(&raw const m.base.base) as i32),
         );
-        deque_State_ptr::push_back(&raw mut q, &raw const params.start);
+        __Cr_deque_04573::<*mut DFA_State>::__Cr_push_back_T_8d4f9::<64>(&raw mut q, &raw const params.start);
         // Compute the input bytes needed to cover all of the next pointers.
-        let nnext: i32 = Prog::bytemap_range((*this).prog_).wrapping_add(1);
+        let nnext = Prog::bytemap_range((*this).prog_).wrapping_add(1);
         rt::local!(input, vector_i32);
-        vector_i32::ctor(input, nnext as usize);
+        vector_i32::__Cr_ctor_usize_b679f(input, nnext as usize);
         let _input = rt::guard(input);
         let mut c: i32 = 0;
         while c < 256 {
@@ -4046,13 +4221,13 @@ impl DFA {
         *vector_i32::op_index(input, Prog::bytemap_range((*this).prog_) as usize) = Self::kByteEndText as i32;
         // Scratch space for the output.
         rt::local!(output, vector_i32);
-        vector_i32::ctor(output, nnext as usize);
+        vector_i32::__Cr_ctor_usize_b679f(output, nnext as usize);
         let _output = rt::guard(output);
         // Flood to expand every state.
-        let mut oom: bool = false;
-        while !deque_State_ptr::empty(&raw const q) {
-            let s = *deque_State_ptr::front(&raw mut q);
-            deque_State_ptr::pop_front(&raw mut q);
+        let mut oom = false;
+        while !__Cr_deque_04573::<*mut DFA_State>::empty(&raw const q) {
+            let s = *__Cr_deque_04573::<*mut DFA_State>::front::<64>(&raw mut q);
+            __Cr_deque_04573::<*mut DFA_State>::__Cr_pop_front_def4d::<64>(&raw mut q);
             for c in rt::values(vector_i32::begin(input).__i_, vector_i32::end(input).__i_) {
                 let mut ns = Self::RunStateOnByteUnlocked(this, s, c);
                 if ns.is_null() {
@@ -4063,16 +4238,24 @@ impl DFA {
                     *vector_i32::op_index(output, Self::ByteMap(this, c) as usize) = -1;
                     continue;
                 }
-                if container_internal_op_eq_iterator_ref_iterator_ref_11e85(
-                    &raw_hash_set_FlatHashMapPolicy_State_ptr_i32::find_State_ptr(&raw mut m.base.base, &raw const ns),
-                    &raw_hash_set_FlatHashMapPolicy_State_ptr_i32::end(&raw mut m.base.base),
+                if container_internal_op_eq_iterator_ref_iterator_ref_4462b::<
+                    FlatHashMapPolicy<*mut DFA_State, i32>,
+                    map_slot_type<*mut DFA_State, i32>,
+                >(
+                    &raw_hash_set_FlatHashMapPolicy_State_ptr_i32::container_internal_find_T_3509_5921d(
+                        &raw mut m.base.base,
+                        &raw const ns,
+                    ),
+                    &raw_hash_set_FlatHashMapPolicy_State_ptr_i32::end::<map_slot_type<*mut DFA_State, i32>>(
+                        &raw mut m.base.base,
+                    ),
                 ) {
                     raw_hash_set_FlatHashMapPolicy_State_ptr_i32::emplace_State_ptr_ref_i32_0(
                         &raw mut m.base.base,
                         &raw mut ns,
                         &mut (raw_hash_set_FlatHashMapPolicy_State_ptr_i32::size(&raw const m.base.base) as i32),
                     );
-                    deque_State_ptr::push_back(&raw mut q, &raw const ns);
+                    __Cr_deque_04573::<*mut DFA_State>::__Cr_push_back_T_8d4f9::<64>(&raw mut q, &raw const ns);
                 }
                 *vector_i32::op_index(output, Self::ByteMap(this, c) as usize) =
                     *raw_hash_map_FlatHashMapPolicy_State_ptr_i32::op_index_State_ptr_41f1(
@@ -4081,7 +4264,7 @@ impl DFA {
                     );
             }
             if __Cr_function_fn_6c94f::to_bool(cb) {
-                __Cr_function_fn_6c94f::call(
+                __Cr_function_fn_6c94f::__Cr_call_T_T_const_0e045(
                     cb,
                     if oom { std::ptr::null_mut::<i32>() } else { vector_i32::data(output) },
                     s == 2usize as *mut DFA_State || DFA_State::IsMatch(s),
@@ -4120,13 +4303,17 @@ impl DFA {
         // Also note that previously_visited_states[UnseenStatePtr] will, in the STL
         // tradition, implicitly insert a '0' value at first use. We take advantage
         // of that property below.
-        let mut previously_visited_states = flat_hash_map_State_ptr_i32_d9a3::new();
+        let mut previously_visited_states = flat_hash_map_State_ptr_i32_d9a3::absl_new_62f29();
         let _previously_visited_states = rt::guard(&raw mut previously_visited_states);
         // Pick out start state for anchored search at beginning of text.
         rt::local!(l, DFA_RWLocker);
         DFA_RWLocker::ctor(l, &raw mut (*this).cache_mutex_);
         let _l = rt::guard(l);
-        let mut params = DFA_SearchParams::new(string_view::__Cr_new_41bb1(), string_view::__Cr_new_41bb1(), l);
+        let mut params = DFA_SearchParams::new(
+            basic_string_view::<i8, char_traits_i8>::new(),
+            basic_string_view::<i8, char_traits_i8>::new(),
+            l,
+        );
         params.anchored = true;
         if !Self::AnalyzeSearch(this, &raw mut params) {
             return false;
@@ -4167,7 +4354,7 @@ impl DFA {
                 break;
             }
             // Try to extend the string with low bytes.
-            let mut extended: bool = false;
+            let mut extended = false;
             for j in 0..256i32 {
                 ns = Self::RunStateOnByte(this, s, j);
                 if ns.is_null() {
@@ -4185,7 +4372,9 @@ impl DFA {
             }
         }
         // Build maximum prefix.
-        raw_hash_set_FlatHashMapPolicy_State_ptr_i32::clear(&raw mut previously_visited_states.base.base);
+        raw_hash_set_FlatHashMapPolicy_State_ptr_i32::container_internal_clear_21112(
+            &raw mut previously_visited_states.base.base,
+        );
         s = params.start;
         string::clear(max);
         for _ in 0..maxlen {
@@ -4202,7 +4391,7 @@ impl DFA {
             );
             *p_2 = (*p_2).wrapping_add(1);
             // Try to extend the string with high bytes.
-            let mut extended: bool = false;
+            let mut extended = false;
             let mut j: i32 = 255;
             while j >= 0 {
                 let mut ns = Self::RunStateOnByte(this, s, j);
@@ -4230,7 +4419,7 @@ impl DFA {
         // overkill -- the most common no-max case is all possible strings, so not
         // telling the caller that the empty string is the minimum match isn't a
         // great loss.
-        if string::empty(max) {
+        if string::__Cr_empty_const_672c8(max) {
             return false;
         }
         true

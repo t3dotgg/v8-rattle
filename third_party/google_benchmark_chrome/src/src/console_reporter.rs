@@ -15,14 +15,14 @@
 // From third_party/google_benchmark_chrome/src/src/console_reporter.cc
 
 use crate::builtin::__va_list_tag;
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream};
-use crate::lib::string::string;
-use crate::test_::benchmarks::cpp::copies::lib::__utility::pair::pair_const_string_Counter;
-use crate::test_::benchmarks::cpp::copies::lib::__vector::vector::vector_Run;
-use crate::test_::benchmarks::cpp::copies::lib::map::{
-    UserCounters, __map_const_iterator_8fea, op_ne___map_const_iterator_8fea_ref,
+use crate::copies::lib::__ostream::basic_ostream::{
+    op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream,
 };
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__tree::{__tree_const_iterator_f38d, __tree_node_8d61};
+use crate::lib::__vector::vector::vector_Run;
+use crate::lib::map::{UserCounters, __Cr_op_ne_T_T_02a41, __map_const_iterator};
+use crate::lib::string::string;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::counter::Counter;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::reporter::{
     BenchmarkReporter, BenchmarkReporter_Context, BenchmarkReporter_Run, ConsoleReporter, GetTimeUnitString,
@@ -42,7 +42,7 @@ impl ConsoleReporter {
     pub unsafe fn ReportContext(this: *mut Self, context: *const BenchmarkReporter_Context) -> bool {
         (*this).name_field_width_ = (*context).name_field_width;
         (*this).printed_header_ = false;
-        UserCounters::clear(&raw mut (*this).prev_counters_);
+        UserCounters::__Cr_clear_91e8d(&raw mut (*this).prev_counters_);
         BenchmarkReporter::PrintBasicContext(
             BenchmarkReporter::GetErrorStream(this as *const BenchmarkReporter),
             context,
@@ -65,24 +65,35 @@ impl ConsoleReporter {
         );
         let _str = rt::guard(str_);
         if !UserCounters::empty(&raw const (*run).counters) {
-            if ((*this).output_options_ as i32 & Self::OO_Tabular as i32) != 0 {
-                let mut begin_1 = UserCounters::begin_const(&raw const (*run).counters);
-                let end_1 = UserCounters::end_const(&raw const (*run).counters);
-                while op_ne___map_const_iterator_8fea_ref(begin_1, end_1) {
-                    let c: *const pair_const_string_Counter = __map_const_iterator_8fea::op_deref(&raw const begin_1);
+            if ((*this).output_options_ & Self::OO_Tabular) != 0 {
+                let mut begin_1 = UserCounters::begin_const::<__tree_node_8d61>(&raw const (*run).counters);
+                let end_1 = UserCounters::end_const::<__tree_node_8d61>(&raw const (*run).counters);
+                while __Cr_op_ne_T_T_02a41::<string, Counter, __tree_node_8d61>(begin_1, end_1) {
+                    let c = __map_const_iterator::<__tree_const_iterator_f38d>::__Cr_op_deref_const_ff0ab(
+                        &raw const begin_1,
+                    );
                     {
                         rt::temp!(t_1, string);
-                        FormatString(t_1.p(), c" %10s".as_ptr(), rt::va!(string::c_str(&raw const (*c).first)));
+                        FormatString(
+                            t_1.p(),
+                            c" %10s".as_ptr(),
+                            rt::va!(string::__Cr_c_str_const_e0295(&raw const (*c).first)),
+                        );
                         string::op_add_assign_string_ref(str_, t_1.live());
                     }
-                    __map_const_iterator_8fea::op_inc(&raw mut begin_1);
+                    __map_const_iterator::<__tree_const_iterator_f38d>::op_inc(&raw mut begin_1);
                 }
             } else {
                 string::op_add_assign_i8_ptr(str_, c" UserCounters...".as_ptr());
             }
         }
         rt::local!(line, string);
-        string::ctor_0_usize(line, string::length(str_), b'-' as i8, rt::zeroed!(allocator_i8));
+        string::ctor_0_usize_i8_allocator_i8_ref_1051(
+            line,
+            string::__Cr_length_const_f9999(str_),
+            b'-' as i8,
+            rt::zeroed!(allocator<i8>),
+        );
         let _line = rt::guard(line);
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8_allocator_i8(
@@ -109,10 +120,10 @@ impl ConsoleReporter {
         for run in rt::each(vector_Run::begin_const(reports).__i_, vector_Run::end_const(reports).__i_) {
             // print the header:
             // --- if none was printed yet
-            let mut print_header: bool = !(*this).printed_header_;
+            let mut print_header = !(*this).printed_header_;
             // --- or if the format is tabular and this run
             //     has different fields from the prev header
-            print_header |= ((*this).output_options_ as i32 & Self::OO_Tabular as i32) != 0
+            print_header |= ((*this).output_options_ & Self::OO_Tabular) != 0
                 && !SameNames(&raw const (*run).counters, &raw const (*this).prev_counters_);
             if print_header {
                 (*this).printed_header_ = true;
@@ -168,13 +179,9 @@ pub unsafe fn FormatTime(ret: *mut string, time: f64) {
 
 impl ConsoleReporter {
     pub unsafe fn PrintRunData(this: *mut Self, result: *const BenchmarkReporter_Run) {
-        let Out: *mut ostream = BenchmarkReporter::GetOutputStream(this as *const BenchmarkReporter);
+        let Out = BenchmarkReporter::GetOutputStream(this as *const BenchmarkReporter);
         let printer: Option<unsafe fn(*mut ostream, LogColor, *const i8, rt::Varargs)> =
-            if ((*this).output_options_ as i32 & Self::OO_Color as i32) != 0 {
-                Some(ColorPrintf)
-            } else {
-                Some(IgnoreColorPrint)
-            };
+            if ((*this).output_options_ & Self::OO_Color) != 0 { Some(ColorPrintf) } else { Some(IgnoreColorPrint) };
         let name_color: LogColor =
             if (*result).report_big_o || (*result).report_rms { COLOR_BLUE } else { COLOR_GREEN };
         {
@@ -185,7 +192,7 @@ impl ConsoleReporter {
                 c"%-*s ".as_ptr(),
                 rt::va!(
                     (*this).name_field_width_ as i32,
-                    string::c_str({
+                    string::__Cr_c_str_const_e0295({
                         BenchmarkReporter_Run::benchmark_name(t_1.p(), result);
                         t_1.live()
                     })
@@ -197,7 +204,7 @@ impl ConsoleReporter {
                 Out,
                 COLOR_RED,
                 c"ERROR OCCURRED: '%s'".as_ptr(),
-                rt::va!(string::c_str(&raw const (*result).skip_message)),
+                rt::va!(string::__Cr_c_str_const_e0295(&raw const (*result).skip_message)),
             );
             rt::known(printer)(Out, COLOR_DEFAULT, c"\n".as_ptr(), rt::va!());
             return;
@@ -207,7 +214,7 @@ impl ConsoleReporter {
                 Out,
                 COLOR_WHITE,
                 c"SKIPPED: '%s'".as_ptr(),
-                rt::va!(string::c_str(&raw const (*result).skip_message)),
+                rt::va!(string::__Cr_c_str_const_e0295(&raw const (*result).skip_message)),
             );
             rt::known(printer)(Out, COLOR_DEFAULT, c"\n".as_ptr(), rt::va!());
             return;
@@ -228,7 +235,12 @@ impl ConsoleReporter {
                 Out,
                 COLOR_YELLOW,
                 c"%10.2f %-4s %10.2f %-4s ".as_ptr(),
-                rt::va!(real_time, string::c_str(big_o), cpu_time, string::c_str(big_o)),
+                rt::va!(
+                    real_time,
+                    string::__Cr_c_str_const_e0295(big_o),
+                    cpu_time,
+                    string::__Cr_c_str_const_e0295(big_o)
+                ),
             );
         } else if (*result).report_rms {
             rt::known(printer)(
@@ -243,7 +255,12 @@ impl ConsoleReporter {
                 Out,
                 COLOR_YELLOW,
                 c"%s %-4s %s %-4s ".as_ptr(),
-                rt::va!(string::c_str(real_time_str), timeLabel, string::c_str(cpu_time_str), timeLabel),
+                rt::va!(
+                    string::__Cr_c_str_const_e0295(real_time_str),
+                    timeLabel,
+                    string::__Cr_c_str_const_e0295(cpu_time_str),
+                    timeLabel
+                ),
             );
         } else {
             rt::known(printer)(
@@ -261,12 +278,13 @@ impl ConsoleReporter {
         if !(*result).report_big_o && !(*result).report_rms {
             rt::known(printer)(Out, COLOR_CYAN, c"%10lld".as_ptr(), rt::va!((*result).iterations));
         }
-        let mut begin_1 = UserCounters::begin_const(&raw const (*result).counters);
-        let end_1 = UserCounters::end_const(&raw const (*result).counters);
-        while op_ne___map_const_iterator_8fea_ref(begin_1, end_1) {
+        let mut begin_1 = UserCounters::begin_const::<__tree_node_8d61>(&raw const (*result).counters);
+        let end_1 = UserCounters::end_const::<__tree_node_8d61>(&raw const (*result).counters);
+        while __Cr_op_ne_T_T_02a41::<string, Counter, __tree_node_8d61>(begin_1, end_1) {
             {
-                let c: *const pair_const_string_Counter = __map_const_iterator_8fea::op_deref(&raw const begin_1);
-                let cNameLen: usize = string::length(&raw const (*c).first).max(10);
+                let c =
+                    __map_const_iterator::<__tree_const_iterator_f38d>::__Cr_op_deref_const_ff0ab(&raw const begin_1);
+                let cNameLen = string::__Cr_length_const_f9999(&raw const (*c).first).max(10);
                 rt::local!(s, string);
                 string::ctor(s);
                 let _s = rt::guard(s);
@@ -294,30 +312,38 @@ impl ConsoleReporter {
                         unit = if ((*c).second.flags & Counter::kInvert) != 0 { c"s".as_ptr() } else { c"/s".as_ptr() };
                     }
                 }
-                if ((*this).output_options_ as i32 & Self::OO_Tabular as i32) != 0 {
+                if ((*this).output_options_ & Self::OO_Tabular) != 0 {
                     rt::known(printer)(
                         Out,
                         COLOR_DEFAULT,
                         c" %*s%s".as_ptr(),
-                        rt::va!(cNameLen.wrapping_sub(rt::strlen(unit)) as i32, string::c_str(s), unit),
+                        rt::va!(
+                            cNameLen.wrapping_sub(rt::strlen(unit)) as i32,
+                            string::__Cr_c_str_const_e0295(s),
+                            unit
+                        ),
                     );
                 } else {
                     rt::known(printer)(
                         Out,
                         COLOR_DEFAULT,
                         c" %s=%s%s".as_ptr(),
-                        rt::va!(string::c_str(&raw const (*c).first), string::c_str(s), unit),
+                        rt::va!(
+                            string::__Cr_c_str_const_e0295(&raw const (*c).first),
+                            string::__Cr_c_str_const_e0295(s),
+                            unit
+                        ),
                     );
                 }
             }
-            __map_const_iterator_8fea::op_inc(&raw mut begin_1);
+            __map_const_iterator::<__tree_const_iterator_f38d>::op_inc(&raw mut begin_1);
         }
-        if !string::empty(&raw const (*result).report_label) {
+        if !string::__Cr_empty_const_672c8(&raw const (*result).report_label) {
             rt::known(printer)(
                 Out,
                 COLOR_DEFAULT,
                 c" %s".as_ptr(),
-                rt::va!(string::c_str(&raw const (*result).report_label)),
+                rt::va!(string::__Cr_c_str_const_e0295(&raw const (*result).report_label)),
             );
         }
         rt::known(printer)(Out, COLOR_DEFAULT, c"\n".as_ptr(), rt::va!());

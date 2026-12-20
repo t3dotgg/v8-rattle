@@ -5,11 +5,11 @@
 // From include/cppgc/internal/name-trait.h
 
 use crate::include::cppgc::internal::name_trait::{
-    HeapObjectName, HeapObjectNameForUnnamedObject, heap_object_name_for_unnamed_object,
+    HeapObjectName, HeapObjectNameForUnnamedObject, NameBuffer, NameTrait, heap_object_name_for_unnamed_object,
 };
-use crate::include::cppgc::name_provider::{NameProvider, NameProvider_kHiddenName, NameProvider_vtable};
+use crate::include::cppgc::name_provider::{NameProvider, NameProvider_kHiddenName};
+use crate::test_::cctest::test_api::{GCedWithCppHeapExternalJSRef, TestGarbagedCollectedData};
 use crate::test_::cctest::test_api_array_buffer::TestArrayBuffer_DetachCallback_Wrapped_Wrapper;
-use crate::test_::shared::copies::include::cppgc::internal::name_trait::{NameBuffer_25, NameBuffer_28};
 
 pub unsafe fn GetTypename_GCedWithCppHeapExternalJSRef() -> *const i8 {
     // NameBuffer is an indirection that is needed to make sure that only a
@@ -25,78 +25,23 @@ pub unsafe fn GetTypename_TestGarbagedCollectedData() -> *const i8 {
 
 // NameBuffer is an indirection that is needed to make sure that only a
 // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-pub static GetTypename_TestGarbagedCollectedData_buffer: rt::Const<NameBuffer_25> =
-    rt::Const::new(NameBuffer_25 { name: rt::chars(b"TestGarbagedCollectedData") });
+pub static GetTypename_TestGarbagedCollectedData_buffer: rt::Const<NameBuffer<25, 26>> =
+    rt::Const::new(NameBuffer::<25, 26> { name: rt::chars(b"TestGarbagedCollectedData") });
 
-pub static GetTypename_GCedWithCppHeapExternalJSRef_buffer: rt::Const<NameBuffer_28> =
-    rt::Const::new(NameBuffer_28 { name: rt::chars(b"GCedWithCppHeapExternalJSRef") });
+pub static GetTypename_GCedWithCppHeapExternalJSRef_buffer: rt::Const<NameBuffer<28, 29>> =
+    rt::Const::new(NameBuffer::<28, 29> { name: rt::chars(b"GCedWithCppHeapExternalJSRef") });
 
-// Trait that specifies how the garbage collector retrieves the name for a
-// given object.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_GCedWithCppHeapExternalJSRef {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_TestGarbagedCollectedData {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_Wrapper {
-    pub _empty: u8,
-}
-
-impl NameTrait_GCedWithCppHeapExternalJSRef {
+impl NameTrait<GCedWithCppHeapExternalJSRef> {
     #[inline]
-    pub unsafe fn GetName(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_f41e7(
         obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_TestGarbagedCollectedData {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
-    }
-}
-
-impl NameTrait_Wrapper {
-    #[inline]
-    pub unsafe fn GetName(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
-        Self::GetNameFor(
-            &raw const (*(obj as *const TestArrayBuffer_DetachCallback_Wrapped_Wrapper)).base.base,
-            name_retrieval_mode,
-        )
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_9b834(obj, name_retrieval_mode)
     }
 
     #[inline]
-    pub unsafe fn GetNameFor(name_provider: *const NameProvider, p2: HeapObjectNameForUnnamedObject) -> HeapObjectName {
-        // Objects inheriting from `NameProvider` are not considered unnamed as
-        // users already provided a name for them.
-        HeapObjectName {
-            value: ((**(name_provider as *const *const NameProvider_vtable)).GetHumanReadableName)(name_provider),
-            name_was_hidden: false,
-        }
-    }
-}
-
-impl NameTrait_GCedWithCppHeapExternalJSRef {
-    #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_9b834(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -107,9 +52,17 @@ impl NameTrait_GCedWithCppHeapExternalJSRef {
     }
 }
 
-impl NameTrait_TestGarbagedCollectedData {
+impl NameTrait<TestGarbagedCollectedData> {
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_c5430(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_c732d(obj, name_retrieval_mode)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_c732d(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
@@ -117,5 +70,15 @@ impl NameTrait_TestGarbagedCollectedData {
             return HeapObjectName { value: NameProvider_kHiddenName.p() as *const i8, name_was_hidden: true };
         }
         HeapObjectName { value: GetTypename_TestGarbagedCollectedData(), name_was_hidden: false }
+    }
+}
+
+impl NameTrait<TestArrayBuffer_DetachCallback_Wrapped_Wrapper> {
+    #[inline]
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_15af2(
+        obj: *const rt::c_void,
+        name_retrieval_mode: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        Self::GetNameFor_NameProvider_ptr(obj as *const NameProvider, name_retrieval_mode)
     }
 }

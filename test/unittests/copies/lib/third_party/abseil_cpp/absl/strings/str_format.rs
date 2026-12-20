@@ -72,41 +72,38 @@
 //
 // From third_party/abseil-cpp/absl/strings/str_format.h
 
+use crate::copies::lib::__ostream::basic_ostream::ostream;
 use crate::experimental::fuzztests::modules_fuzztest::{
     DriverActionSpec, EdgeSpec, ModuleGraphSpec, SourceModuleSpec, StmtSpec, ThenExportSpec,
 };
 use crate::imports::{AppendPack, FormatPack, FormatUntyped, FprintF};
-use crate::lib::__ostream::basic_ostream::ostream;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::numeric::int128::{int128, uint128};
 use crate::lib::third_party::abseil_cpp::absl::strings::internal::str_format::arg::FormatArgImpl;
 use crate::lib::third_party::abseil_cpp::absl::strings::internal::str_format::bind::{
-    FormatSpecTemplate_655355, UntypedFormatSpecImpl,
+    FormatSpecTemplate_262148_524288_524288, FormatSpecTemplate_262148_524288_524288_524288,
+    FormatSpecTemplate_262148_655355_a093, FormatSpecTemplate_262148_655355_c9f9,
+    FormatSpecTemplate_524288_524288_524288_524288, FormatSpecTemplate_524292_262148_524292,
+    FormatSpecTemplate_524292_524292_524292_524292, FormatSpecTemplate_524292_524292_655355_655355,
+    FormatSpecTemplate_524292_524292_692d, FormatSpecTemplate_524292_655355_374b,
+    FormatSpecTemplate_524292_655355_524292_524292, FormatSpecTemplate_524292_655355_777d,
+    FormatSpecTemplate_655355_262148_262148, FormatSpecTemplate_655355_524292_524292,
+    FormatSpecTemplate_655355_655355_4a7f, FormatSpecTemplate_655355_655355_524292,
+    FormatSpecTemplate_655355_655355_655355, FormatSpecTemplate_655355_655355_655355_655355,
+    FormatSpecTemplate_655355_655355_7cc7, UntypedFormatSpecImpl, str_format_internal_FormatSpecTemplate_19611,
+    str_format_internal_FormatSpecTemplate_9b98b, str_format_internal_FormatSpecTemplate_fdbf1,
 };
 use crate::lib::third_party::abseil_cpp::absl::strings::internal::str_format::extension::FormatRawSinkImpl;
 use crate::lib::third_party::abseil_cpp::absl::strings::str_format::{FormatRawSink, FormatSink};
+use crate::lib::third_party::abseil_cpp::absl::types::span::Span;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::_IO_FILE;
 use crate::src::common::simd128::Simd128;
-use crate::src::copies::lib::initializer_list::initializer_list_FormatArgImpl;
-use crate::src::copies::lib::third_party::abseil_cpp::absl::types::span::Span_const_FormatArgImpl;
 use crate::src::utils::boxed_float::Float32;
 use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::strings::internal::str_format::bind::{
-    FormatSpecTemplate, FormatSpecTemplate_131067, FormatSpecTemplate_131067_131067, FormatSpecTemplate_262144,
-    FormatSpecTemplate_262148, FormatSpecTemplate_262148_262148_1a65, FormatSpecTemplate_262148_262148_2858,
-    FormatSpecTemplate_262148_524288, FormatSpecTemplate_262148_524288_524288,
-    FormatSpecTemplate_262148_524288_524288_524288, FormatSpecTemplate_262148_524292, FormatSpecTemplate_262148_655355,
-    FormatSpecTemplate_262148_655355_a093, FormatSpecTemplate_262148_655355_c9f9, FormatSpecTemplate_524288,
-    FormatSpecTemplate_524288_524288_524288_524288, FormatSpecTemplate_524292, FormatSpecTemplate_524292_262148_524292,
-    FormatSpecTemplate_524292_524292, FormatSpecTemplate_524292_524292_524292_524292,
-    FormatSpecTemplate_524292_524292_655355_655355, FormatSpecTemplate_524292_524292_692d,
-    FormatSpecTemplate_524292_655355, FormatSpecTemplate_524292_655355_374b,
-    FormatSpecTemplate_524292_655355_524292_524292, FormatSpecTemplate_524292_655355_777d, FormatSpecTemplate_654848,
-    FormatSpecTemplate_654848_654848_7df9, FormatSpecTemplate_654848_655355, FormatSpecTemplate_655355_262148,
-    FormatSpecTemplate_655355_262148_262148, FormatSpecTemplate_655355_524292, FormatSpecTemplate_655355_524292_524292,
-    FormatSpecTemplate_655355_654848, FormatSpecTemplate_655355_655355, FormatSpecTemplate_655355_655355_4a7f,
-    FormatSpecTemplate_655355_655355_524292, FormatSpecTemplate_655355_655355_655355,
-    FormatSpecTemplate_655355_655355_655355_655355, FormatSpecTemplate_655355_655355_7cc7,
+    FormatSpecTemplate, FormatSpecTemplate_262148_262148_1a65, FormatSpecTemplate_654848_654848_7df9,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::runtime::FILESink;
 use crate::third_party::re2::src::re2::dfa::DFA_State;
@@ -136,12 +133,16 @@ use crate::third_party::re2::src::re2::prog::Prog_MatchKind;
 //
 // Returns an empty string in case of error.
 pub unsafe fn StrFormat(ret: *mut string, format: *const FormatSpecTemplate) {
-    FormatPack(ret, *UntypedFormatSpecImpl::Extract_FormatSpecTemplate(format), Span_const_FormatArgImpl::new());
+    FormatPack(
+        ret,
+        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::absl_new_a6873(),
+    );
 }
 
 pub unsafe fn StrFormat_const_i8_ptr_96bf(
     ret: *mut string,
-    format: *const FormatSpecTemplate_262148_262148_2858,
+    format: *const str_format_internal_FormatSpecTemplate_fdbf1<262148, 524288>,
     args: *const i8,
     args_3: *const i8,
     args_4: *const i8,
@@ -153,8 +154,8 @@ pub unsafe fn StrFormat_const_i8_ptr_96bf(
 ) {
     FormatPack(
         ret,
-        *UntypedFormatSpecImpl::Extract_a643(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_9b105::<262148, 524288>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[
                 FormatArgImpl::new_const_i8_ptr(args),
                 FormatArgImpl::new_const_i8_ptr(args_3),
@@ -186,7 +187,7 @@ pub unsafe fn StrFormat_const_i8_ptr_54f0(
     FormatPack(
         ret,
         *UntypedFormatSpecImpl::Extract_ccac(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[
                 FormatArgImpl::new_const_i8_ptr(args),
                 FormatArgImpl::new_const_i8_ptr(args_3),
@@ -205,14 +206,14 @@ pub unsafe fn StrFormat_const_i8_ptr_54f0(
 
 pub unsafe fn StrFormat_const_i8_ptr_i32(
     ret: *mut string,
-    format: *const FormatSpecTemplate_262148_655355,
+    format: *const str_format_internal_FormatSpecTemplate_9b98b<262148, 655355>,
     args: *const i8,
     args_3: *const i32,
 ) {
     FormatPack(
         ret,
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_262148_655355(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_a6987::<262148, 655355>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_const_i8_ptr(args), FormatArgImpl::new_i32(args_3)]
                 as *const [FormatArgImpl; 2] as *const FormatArgImpl,
             __size_: 2,
@@ -231,8 +232,10 @@ pub unsafe fn StrFormat_const_i8_ptr_u8_u8_i32_i32(
 ) {
     FormatPack(
         ret,
-        *UntypedFormatSpecImpl::Extract_7a56(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_863f5::<262148, 655355, 655355, 655355, 655355>(
+            format,
+        ),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[
                 FormatArgImpl::new_const_i8_ptr(args),
                 FormatArgImpl::new_u8(args_3),
@@ -254,8 +257,8 @@ pub unsafe fn StrFormat_const_i8_ptr_Float32_Float32(
 ) {
     FormatPack(
         ret,
-        *UntypedFormatSpecImpl::Extract_e9b0(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_8927f::<262148, 524288, 524288>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[
                 FormatArgImpl::new_const_i8_ptr(args),
                 FormatArgImpl::new_Float32(args_3),
@@ -268,14 +271,14 @@ pub unsafe fn StrFormat_const_i8_ptr_Float32_Float32(
 
 pub unsafe fn StrFormat_const_i8_ptr_Float32(
     ret: *mut string,
-    format: *const FormatSpecTemplate_262148_524288,
+    format: *const str_format_internal_FormatSpecTemplate_9b98b<262148, 524288>,
     args: *const i8,
     args_3: *const Float32,
 ) {
     FormatPack(
         ret,
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_262148_524288(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_a6987::<262148, 524288>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_const_i8_ptr(args), FormatArgImpl::new_Float32(args_3)]
                 as *const [FormatArgImpl; 2] as *const FormatArgImpl,
             __size_: 2,
@@ -293,8 +296,8 @@ pub unsafe fn StrFormat_const_i8_ptr_c4fc(
 ) {
     FormatPack(
         ret,
-        *UntypedFormatSpecImpl::Extract_588a(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_71a93::<262148, 524288, 524288>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[
                 FormatArgImpl::new_const_i8_ptr(args),
                 FormatArgImpl::new_Simd128(args_3),
@@ -308,14 +311,14 @@ pub unsafe fn StrFormat_const_i8_ptr_c4fc(
 
 pub unsafe fn StrFormat_const_i8_ptr_Simd128(
     ret: *mut string,
-    format: *const FormatSpecTemplate_262148_524288,
+    format: *const str_format_internal_FormatSpecTemplate_9b98b<262148, 524288>,
     args: *const i8,
     args_3: *const Simd128,
 ) {
     FormatPack(
         ret,
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_262148_524288(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_a6987::<262148, 524288>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_const_i8_ptr(args), FormatArgImpl::new_Simd128(args_3)]
                 as *const [FormatArgImpl; 2] as *const FormatArgImpl,
             __size_: 2,
@@ -323,11 +326,15 @@ pub unsafe fn StrFormat_const_i8_ptr_Simd128(
     );
 }
 
-pub unsafe fn StrFormat_f64(ret: *mut string, format: *const FormatSpecTemplate_654848, args: *const f64) {
+pub unsafe fn StrFormat_f64(
+    ret: *mut string,
+    format: *const str_format_internal_FormatSpecTemplate_19611<0x9fe00>,
+    args: *const f64,
+) {
     FormatPack(
         ret,
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_654848(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_82e77::<0x9fe00>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_f64(args)] as *const [FormatArgImpl; 1] as *const FormatArgImpl,
             __size_: 1,
         }),
@@ -336,14 +343,14 @@ pub unsafe fn StrFormat_f64(ret: *mut string, format: *const FormatSpecTemplate_
 
 pub unsafe fn StrFormat_i32_f64(
     ret: *mut string,
-    format: *const FormatSpecTemplate_655355_654848,
+    format: *const str_format_internal_FormatSpecTemplate_9b98b<655355, 0x9fe00>,
     args: *const i32,
     args_3: *const f64,
 ) {
     FormatPack(
         ret,
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_655355_654848(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_a6987::<655355, 0x9fe00>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_i32(args), FormatArgImpl::new_f64(args_3)] as *const [FormatArgImpl; 2]
                 as *const FormatArgImpl,
             __size_: 2,
@@ -353,14 +360,14 @@ pub unsafe fn StrFormat_i32_f64(
 
 pub unsafe fn StrFormat_i32_f32(
     ret: *mut string,
-    format: *const FormatSpecTemplate_655355_654848,
+    format: *const str_format_internal_FormatSpecTemplate_9b98b<655355, 0x9fe00>,
     args: *const i32,
     args_3: *const f32,
 ) {
     FormatPack(
         ret,
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_655355_654848(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_a6987::<655355, 0x9fe00>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_i32(args), FormatArgImpl::new_f32(args_3)] as *const [FormatArgImpl; 2]
                 as *const FormatArgImpl,
             __size_: 2,
@@ -377,8 +384,8 @@ pub unsafe fn StrFormat_i32_i32_i32(
 ) {
     FormatPack(
         ret,
-        *UntypedFormatSpecImpl::Extract_2a89(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_8927f::<655355, 655355, 655355>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_i32(args), FormatArgImpl::new_i32(args_3), FormatArgImpl::new_i32(args_4)]
                 as *const [FormatArgImpl; 3] as *const FormatArgImpl,
             __size_: 3,
@@ -395,8 +402,8 @@ pub unsafe fn StrFormat_i32_i32_u32(
 ) {
     FormatPack(
         ret,
-        *UntypedFormatSpecImpl::Extract_2a89(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_8927f::<655355, 655355, 655355>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_i32(args), FormatArgImpl::new_i32(args_3), FormatArgImpl::new_u32(args_4)]
                 as *const [FormatArgImpl; 3] as *const FormatArgImpl,
             __size_: 3,
@@ -406,14 +413,14 @@ pub unsafe fn StrFormat_i32_i32_u32(
 
 pub unsafe fn StrFormat_i32_i32(
     ret: *mut string,
-    format: *const FormatSpecTemplate_655355_655355,
+    format: *const str_format_internal_FormatSpecTemplate_9b98b<655355, 655355>,
     args: *const i32,
     args_3: *const i32,
 ) {
     FormatPack(
         ret,
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_655355_655355(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_a6987::<655355, 655355>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_i32(args), FormatArgImpl::new_i32(args_3)] as *const [FormatArgImpl; 2]
                 as *const FormatArgImpl,
             __size_: 2,
@@ -423,14 +430,14 @@ pub unsafe fn StrFormat_i32_i32(
 
 pub unsafe fn StrFormat_i32_rtf80(
     ret: *mut string,
-    format: *const FormatSpecTemplate_655355_654848,
+    format: *const str_format_internal_FormatSpecTemplate_9b98b<655355, 0x9fe00>,
     args: *const i32,
     args_3: *const rt::f80,
 ) {
     FormatPack(
         ret,
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_655355_654848(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_a6987::<655355, 0x9fe00>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_i32(args), FormatArgImpl::new_rtf80(args_3)] as *const [FormatArgImpl; 2]
                 as *const FormatArgImpl,
             __size_: 2,
@@ -440,14 +447,14 @@ pub unsafe fn StrFormat_i32_rtf80(
 
 pub unsafe fn StrFormat_i32_string(
     ret: *mut string,
-    format: *const FormatSpecTemplate_655355_524292,
+    format: *const str_format_internal_FormatSpecTemplate_9b98b<655355, 524292>,
     args: *const i32,
     args_3: *const string,
 ) {
     FormatPack(
         ret,
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_655355_524292(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_a6987::<655355, 524292>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_i32(args), FormatArgImpl::new_string(args_3)] as *const [FormatArgImpl; 2]
                 as *const FormatArgImpl,
             __size_: 2,
@@ -465,8 +472,8 @@ pub unsafe fn StrFormat_i32_u32_u32_i32(
 ) {
     FormatPack(
         ret,
-        *UntypedFormatSpecImpl::Extract_ce58(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_71a93::<655355, 655355, 655355>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[
                 FormatArgImpl::new_i32(args),
                 FormatArgImpl::new_u32(args_3),
@@ -480,14 +487,14 @@ pub unsafe fn StrFormat_i32_u32_u32_i32(
 
 pub unsafe fn StrFormat_i32_u32(
     ret: *mut string,
-    format: *const FormatSpecTemplate_655355_655355,
+    format: *const str_format_internal_FormatSpecTemplate_9b98b<655355, 655355>,
     args: *const i32,
     args_3: *const u32,
 ) {
     FormatPack(
         ret,
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_655355_655355(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_a6987::<655355, 655355>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_i32(args), FormatArgImpl::new_u32(args_3)] as *const [FormatArgImpl; 2]
                 as *const FormatArgImpl,
             __size_: 2,
@@ -495,11 +502,15 @@ pub unsafe fn StrFormat_i32_u32(
     );
 }
 
-pub unsafe fn StrFormat_i32(ret: *mut string, format: *const FormatSpecTemplate_655355, args: *const i32) {
+pub unsafe fn StrFormat_i32(
+    ret: *mut string,
+    format: *const str_format_internal_FormatSpecTemplate_19611<655355>,
+    args: *const i32,
+) {
     FormatPack(
         ret,
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_655355(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_82e77::<655355>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_i32(args)] as *const [FormatArgImpl; 1] as *const FormatArgImpl,
             __size_: 1,
         }),
@@ -508,14 +519,14 @@ pub unsafe fn StrFormat_i32(ret: *mut string, format: *const FormatSpecTemplate_
 
 pub unsafe fn StrFormat_isize_isize(
     ret: *mut string,
-    format: *const FormatSpecTemplate_655355_655355,
+    format: *const str_format_internal_FormatSpecTemplate_9b98b<655355, 655355>,
     args: *const isize,
     args_3: *const isize,
 ) {
     FormatPack(
         ret,
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_655355_655355(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_a6987::<655355, 655355>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_isize(args), FormatArgImpl::new_isize(args_3)] as *const [FormatArgImpl; 2]
                 as *const FormatArgImpl,
             __size_: 2,
@@ -523,34 +534,46 @@ pub unsafe fn StrFormat_isize_isize(
     );
 }
 
-pub unsafe fn StrFormat_isize(ret: *mut string, format: *const FormatSpecTemplate_655355, args: *const isize) {
+pub unsafe fn StrFormat_isize(
+    ret: *mut string,
+    format: *const str_format_internal_FormatSpecTemplate_19611<655355>,
+    args: *const isize,
+) {
     FormatPack(
         ret,
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_655355(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_82e77::<655355>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_isize(args)] as *const [FormatArgImpl; 1] as *const FormatArgImpl,
             __size_: 1,
         }),
     );
 }
 
-pub unsafe fn StrFormat_State_ptr(ret: *mut string, format: *const FormatSpecTemplate_262144, args: *mut DFA_State) {
+pub unsafe fn StrFormat_State_ptr(
+    ret: *mut string,
+    format: *const str_format_internal_FormatSpecTemplate_19611<262144>,
+    args: *mut DFA_State,
+) {
     FormatPack(
         ret,
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_262144(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_82e77::<262144>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_State_ptr(args)] as *const [FormatArgImpl; 1] as *const FormatArgImpl,
             __size_: 1,
         }),
     );
 }
 
-pub unsafe fn StrFormat_Op(ret: *mut string, format: *const FormatSpecTemplate_655355, args: Prefilter_Op) {
+pub unsafe fn StrFormat_Op(
+    ret: *mut string,
+    format: *const str_format_internal_FormatSpecTemplate_19611<655355>,
+    args: Prefilter_Op,
+) {
     FormatPack(
         ret,
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_655355(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
-            __begin_: &[FormatArgImpl::new_Op(args)] as *const [FormatArgImpl; 1] as *const FormatArgImpl,
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_82e77::<655355>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
+            __begin_: &[FormatArgImpl::new(args)] as *const [FormatArgImpl; 1] as *const FormatArgImpl,
             __size_: 1,
         }),
     );
@@ -558,14 +581,14 @@ pub unsafe fn StrFormat_Op(ret: *mut string, format: *const FormatSpecTemplate_6
 
 pub unsafe fn StrFormat_string_view_string_view(
     ret: *mut string,
-    format: *const FormatSpecTemplate_524292_524292,
-    args: *const string_view,
-    args_3: *const string_view,
+    format: *const str_format_internal_FormatSpecTemplate_9b98b<524292, 524292>,
+    args: *const basic_string_view<i8, char_traits_i8>,
+    args_3: *const basic_string_view<i8, char_traits_i8>,
 ) {
     FormatPack(
         ret,
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_524292_524292(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_a6987::<524292, 524292>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_string_view(args), FormatArgImpl::new_string_view(args_3)]
                 as *const [FormatArgImpl; 2] as *const FormatArgImpl,
             __size_: 2,
@@ -575,24 +598,28 @@ pub unsafe fn StrFormat_string_view_string_view(
 
 pub unsafe fn StrFormat_string_view(
     ret: *mut string,
-    format: *const FormatSpecTemplate_524292,
-    args: *const string_view,
+    format: *const str_format_internal_FormatSpecTemplate_19611<524292>,
+    args: *const basic_string_view<i8, char_traits_i8>,
 ) {
     FormatPack(
         ret,
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_524292(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_82e77::<524292>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_string_view(args)] as *const [FormatArgImpl; 1] as *const FormatArgImpl,
             __size_: 1,
         }),
     );
 }
 
-pub unsafe fn StrFormat_u32(ret: *mut string, format: *const FormatSpecTemplate_655355, args: *const u32) {
+pub unsafe fn StrFormat_u32(
+    ret: *mut string,
+    format: *const str_format_internal_FormatSpecTemplate_19611<655355>,
+    args: *const u32,
+) {
     FormatPack(
         ret,
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_655355(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_82e77::<655355>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_u32(args)] as *const [FormatArgImpl; 1] as *const FormatArgImpl,
             __size_: 1,
         }),
@@ -601,14 +628,14 @@ pub unsafe fn StrFormat_u32(ret: *mut string, format: *const FormatSpecTemplate_
 
 pub unsafe fn StrFormat_usize_usize(
     ret: *mut string,
-    format: *const FormatSpecTemplate_655355_655355,
+    format: *const str_format_internal_FormatSpecTemplate_9b98b<655355, 655355>,
     args: *const usize,
     args_3: *const usize,
 ) {
     FormatPack(
         ret,
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_655355_655355(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_a6987::<655355, 655355>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_usize(args), FormatArgImpl::new_usize(args_3)] as *const [FormatArgImpl; 2]
                 as *const FormatArgImpl,
             __size_: 2,
@@ -616,11 +643,15 @@ pub unsafe fn StrFormat_usize_usize(
     );
 }
 
-pub unsafe fn StrFormat_usize(ret: *mut string, format: *const FormatSpecTemplate_655355, args: *const usize) {
+pub unsafe fn StrFormat_usize(
+    ret: *mut string,
+    format: *const str_format_internal_FormatSpecTemplate_19611<655355>,
+    args: *const usize,
+) {
     FormatPack(
         ret,
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_655355(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_82e77::<655355>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_usize(args)] as *const [FormatArgImpl; 1] as *const FormatArgImpl,
             __size_: 1,
         }),
@@ -637,8 +668,8 @@ pub unsafe fn StrFormat_Simd128_Simd128_Simd128_Simd128(
 ) {
     FormatPack(
         ret,
-        *UntypedFormatSpecImpl::Extract_f26c(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_71a93::<524288, 524288, 524288>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[
                 FormatArgImpl::new_Simd128(args),
                 FormatArgImpl::new_Simd128(args_3),
@@ -650,11 +681,15 @@ pub unsafe fn StrFormat_Simd128_Simd128_Simd128_Simd128(
     );
 }
 
-pub unsafe fn StrFormat_Simd128(ret: *mut string, format: *const FormatSpecTemplate_524288, args: *const Simd128) {
+pub unsafe fn StrFormat_Simd128(
+    ret: *mut string,
+    format: *const str_format_internal_FormatSpecTemplate_19611<524288>,
+    args: *const Simd128,
+) {
     FormatPack(
         ret,
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_524288(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_82e77::<524288>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_Simd128(args)] as *const [FormatArgImpl; 1] as *const FormatArgImpl,
             __size_: 1,
         }),
@@ -673,13 +708,13 @@ pub unsafe fn StrFormat_Simd128(ret: *mut string, format: *const FormatSpecTempl
 //   std::cout << StrAppendFormat(&orig, "%12.6f", 3.14);
 pub unsafe fn StrAppendFormat_i8(
     dst: *mut string,
-    format: *const FormatSpecTemplate_131067,
+    format: *const str_format_internal_FormatSpecTemplate_19611<0x1fffb>,
     args: *const i8,
 ) -> *mut string {
     AppendPack(
         dst,
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_131067(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_82e77::<0x1fffb>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::str_format_internal_new_i8_i8_ref_490_e1bfe(args)] as *const [FormatArgImpl; 1]
                 as *const FormatArgImpl,
             __size_: 1,
@@ -696,12 +731,12 @@ pub unsafe fn StrAppendFormat_i32_i8_array_i8_array(
 ) -> *mut string {
     AppendPack(
         dst,
-        *UntypedFormatSpecImpl::Extract_95d3(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_8927f::<655355, 262148, 262148>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[
                 FormatArgImpl::new_i32(args),
-                FormatArgImpl::str_format_internal_new_i8_array_i8_array_ref_490_2d6f5(args_4),
-                FormatArgImpl::str_format_internal_new_i8_array_i8_array_ref_490_5cefb(args_5),
+                FormatArgImpl::new_i8_array_ref::<1>(args_4),
+                FormatArgImpl::new_i8_array_ref::<2>(args_5),
             ] as *const [FormatArgImpl; 3] as *const FormatArgImpl,
             __size_: 3,
         }),
@@ -710,14 +745,14 @@ pub unsafe fn StrAppendFormat_i32_i8_array_i8_array(
 
 pub unsafe fn StrAppendFormat_i32_const_i8_ptr(
     dst: *mut string,
-    format: *const FormatSpecTemplate_655355_262148,
+    format: *const str_format_internal_FormatSpecTemplate_9b98b<655355, 262148>,
     args: *const i32,
     args_4: *const i8,
 ) -> *mut string {
     AppendPack(
         dst,
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_655355_262148(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_a6987::<655355, 262148>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_i32(args), FormatArgImpl::new_const_i8_ptr(args_4)]
                 as *const [FormatArgImpl; 2] as *const FormatArgImpl,
             __size_: 2,
@@ -727,14 +762,14 @@ pub unsafe fn StrAppendFormat_i32_const_i8_ptr(
 
 pub unsafe fn StrAppendFormat_i32_f64(
     dst: *mut string,
-    format: *const FormatSpecTemplate_655355_654848,
+    format: *const str_format_internal_FormatSpecTemplate_9b98b<655355, 0x9fe00>,
     args: *const i32,
     args_4: *const f64,
 ) -> *mut string {
     AppendPack(
         dst,
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_655355_654848(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_a6987::<655355, 0x9fe00>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_i32(args), FormatArgImpl::new_f64(args_4)] as *const [FormatArgImpl; 2]
                 as *const FormatArgImpl,
             __size_: 2,
@@ -744,13 +779,13 @@ pub unsafe fn StrAppendFormat_i32_f64(
 
 pub unsafe fn StrAppendFormat_usize(
     dst: *mut string,
-    format: *const FormatSpecTemplate_655355,
+    format: *const str_format_internal_FormatSpecTemplate_19611<655355>,
     args: *const usize,
 ) -> *mut string {
     AppendPack(
         dst,
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_655355(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_82e77::<655355>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_usize(args)] as *const [FormatArgImpl; 1] as *const FormatArgImpl,
             __size_: 1,
         }),
@@ -771,7 +806,11 @@ pub unsafe fn StrAppendFormat_usize(
 //   Outputs: "The capital of Mongolia is Ulaanbaatar"
 //
 pub unsafe fn FPrintF(output: *mut _IO_FILE, format: *const FormatSpecTemplate) -> i32 {
-    FprintF(output, *UntypedFormatSpecImpl::Extract_FormatSpecTemplate(format), Span_const_FormatArgImpl::new())
+    FprintF(
+        output,
+        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::absl_new_a6873(),
+    )
 }
 
 pub unsafe fn FPrintF_bool_bool_u32_string_bool(
@@ -785,8 +824,10 @@ pub unsafe fn FPrintF_bool_bool_u32_string_bool(
 ) -> i32 {
     FprintF(
         output,
-        *UntypedFormatSpecImpl::Extract_4e4c(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_863f5::<655355, 655355, 655355, 524292, 655355>(
+            format,
+        ),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[
                 FormatArgImpl::new_bool(args),
                 FormatArgImpl::new_bool(args_4),
@@ -804,16 +845,18 @@ pub unsafe fn FPrintF_i8_array_i32_39d4(
     format: *const FormatSpecTemplate_262148_655355_c9f9,
     args: *const [i8; 55],
     args_4: *const i32,
-    args_5: *const string_view,
+    args_5: *const basic_string_view<i8, char_traits_i8>,
     args_6: *const i32,
     args_7: *mut i8,
 ) -> i32 {
     FprintF(
         output,
-        *UntypedFormatSpecImpl::Extract_4068(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_863f5::<262148, 655355, 524292, 655355, 262148>(
+            format,
+        ),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[
-                FormatArgImpl::str_format_internal_new_i8_array_i8_array_ref_490_ad084(args),
+                FormatArgImpl::new_i8_array_ref::<55>(args),
                 FormatArgImpl::new_i32(args_4),
                 FormatArgImpl::new_string_view(args_5),
                 FormatArgImpl::new_i32(args_6),
@@ -826,13 +869,13 @@ pub unsafe fn FPrintF_i8_array_i32_39d4(
 
 pub unsafe fn FPrintF_const_i8_ptr(
     output: *mut _IO_FILE,
-    format: *const FormatSpecTemplate_262148,
+    format: *const str_format_internal_FormatSpecTemplate_19611<262148>,
     args: *const i8,
 ) -> i32 {
     FprintF(
         output,
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_262148(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_82e77::<262148>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_const_i8_ptr(args)] as *const [FormatArgImpl; 1] as *const FormatArgImpl,
             __size_: 1,
         }),
@@ -848,8 +891,8 @@ pub unsafe fn FPrintF_i32_i32_string(
 ) -> i32 {
     FprintF(
         output,
-        *UntypedFormatSpecImpl::Extract_0625(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_8927f::<655355, 655355, 524292>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_i32(args), FormatArgImpl::new_i32(args_4), FormatArgImpl::new_string(args_5)]
                 as *const [FormatArgImpl; 3] as *const FormatArgImpl,
             __size_: 3,
@@ -859,14 +902,14 @@ pub unsafe fn FPrintF_i32_i32_string(
 
 pub unsafe fn FPrintF_i32_i32(
     output: *mut _IO_FILE,
-    format: *const FormatSpecTemplate_655355_655355,
+    format: *const str_format_internal_FormatSpecTemplate_9b98b<655355, 655355>,
     args: *const i32,
     args_4: *const i32,
 ) -> i32 {
     FprintF(
         output,
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_655355_655355(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_a6987::<655355, 655355>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_i32(args), FormatArgImpl::new_i32(args_4)] as *const [FormatArgImpl; 2]
                 as *const FormatArgImpl,
             __size_: 2,
@@ -879,12 +922,12 @@ pub unsafe fn FPrintF_i32_string_string_view(
     format: *const FormatSpecTemplate_655355_524292_524292,
     args: *const i32,
     args_4: *const string,
-    args_5: *const string_view,
+    args_5: *const basic_string_view<i8, char_traits_i8>,
 ) -> i32 {
     FprintF(
         output,
-        *UntypedFormatSpecImpl::Extract_5d81(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_8927f::<655355, 524292, 524292>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[
                 FormatArgImpl::new_i32(args),
                 FormatArgImpl::new_string(args_4),
@@ -897,14 +940,14 @@ pub unsafe fn FPrintF_i32_string_string_view(
 
 pub unsafe fn FPrintF_i32_string(
     output: *mut _IO_FILE,
-    format: *const FormatSpecTemplate_655355_524292,
+    format: *const str_format_internal_FormatSpecTemplate_9b98b<655355, 524292>,
     args: *const i32,
     args_4: *const string,
 ) -> i32 {
     FprintF(
         output,
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_655355_524292(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_a6987::<655355, 524292>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_i32(args), FormatArgImpl::new_string(args_4)] as *const [FormatArgImpl; 2]
                 as *const FormatArgImpl,
             __size_: 2,
@@ -914,14 +957,14 @@ pub unsafe fn FPrintF_i32_string(
 
 pub unsafe fn FPrintF_i32_string_view(
     output: *mut _IO_FILE,
-    format: *const FormatSpecTemplate_655355_524292,
+    format: *const str_format_internal_FormatSpecTemplate_9b98b<655355, 524292>,
     args: *const i32,
-    args_4: *const string_view,
+    args_4: *const basic_string_view<i8, char_traits_i8>,
 ) -> i32 {
     FprintF(
         output,
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_655355_524292(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_a6987::<655355, 524292>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_i32(args), FormatArgImpl::new_string_view(args_4)]
                 as *const [FormatArgImpl; 2] as *const FormatArgImpl,
             __size_: 2,
@@ -929,11 +972,15 @@ pub unsafe fn FPrintF_i32_string_view(
     )
 }
 
-pub unsafe fn FPrintF_i32(output: *mut _IO_FILE, format: *const FormatSpecTemplate_655355, args: *const i32) -> i32 {
+pub unsafe fn FPrintF_i32(
+    output: *mut _IO_FILE,
+    format: *const str_format_internal_FormatSpecTemplate_19611<655355>,
+    args: *const i32,
+) -> i32 {
     FprintF(
         output,
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_655355(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_82e77::<655355>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_i32(args)] as *const [FormatArgImpl; 1] as *const FormatArgImpl,
             __size_: 1,
         }),
@@ -942,14 +989,14 @@ pub unsafe fn FPrintF_i32(output: *mut _IO_FILE, format: *const FormatSpecTempla
 
 pub unsafe fn FPrintF_isize_isize(
     output: *mut _IO_FILE,
-    format: *const FormatSpecTemplate_655355_655355,
+    format: *const str_format_internal_FormatSpecTemplate_9b98b<655355, 655355>,
     args: *const isize,
     args_4: *const isize,
 ) -> i32 {
     FprintF(
         output,
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_655355_655355(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_a6987::<655355, 655355>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_isize(args), FormatArgImpl::new_isize(args_4)] as *const [FormatArgImpl; 2]
                 as *const FormatArgImpl,
             __size_: 2,
@@ -959,14 +1006,14 @@ pub unsafe fn FPrintF_isize_isize(
 
 pub unsafe fn FPrintF_isize_string(
     output: *mut _IO_FILE,
-    format: *const FormatSpecTemplate_655355_524292,
+    format: *const str_format_internal_FormatSpecTemplate_9b98b<655355, 524292>,
     args: *const isize,
     args_4: *const string,
 ) -> i32 {
     FprintF(
         output,
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_655355_524292(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_a6987::<655355, 524292>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_isize(args), FormatArgImpl::new_string(args_4)] as *const [FormatArgImpl; 2]
                 as *const FormatArgImpl,
             __size_: 2,
@@ -976,14 +1023,14 @@ pub unsafe fn FPrintF_isize_string(
 
 pub unsafe fn FPrintF_isize_usize(
     output: *mut _IO_FILE,
-    format: *const FormatSpecTemplate_655355_655355,
+    format: *const str_format_internal_FormatSpecTemplate_9b98b<655355, 655355>,
     args: *const isize,
     args_4: *const usize,
 ) -> i32 {
     FprintF(
         output,
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_655355_655355(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_a6987::<655355, 655355>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_isize(args), FormatArgImpl::new_usize(args_4)] as *const [FormatArgImpl; 2]
                 as *const FormatArgImpl,
             __size_: 2,
@@ -993,16 +1040,16 @@ pub unsafe fn FPrintF_isize_usize(
 
 pub unsafe fn FPrintF_MatchKind_string(
     output: *mut _IO_FILE,
-    format: *const FormatSpecTemplate_655355_524292,
+    format: *const str_format_internal_FormatSpecTemplate_9b98b<655355, 524292>,
     args: Prog_MatchKind,
     args_4: *const string,
 ) -> i32 {
     FprintF(
         output,
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_655355_524292(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
-            __begin_: &[FormatArgImpl::new_MatchKind(args), FormatArgImpl::new_string(args_4)]
-                as *const [FormatArgImpl; 2] as *const FormatArgImpl,
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_a6987::<655355, 524292>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
+            __begin_: &[FormatArgImpl::new(args), FormatArgImpl::new_string(args_4)] as *const [FormatArgImpl; 2]
+                as *const FormatArgImpl,
             __size_: 2,
         }),
     )
@@ -1019,8 +1066,10 @@ pub unsafe fn FPrintF_string_i32_u32_string_bool(
 ) -> i32 {
     FprintF(
         output,
-        *UntypedFormatSpecImpl::Extract_1c85(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_863f5::<524292, 655355, 655355, 524292, 655355>(
+            format,
+        ),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[
                 FormatArgImpl::new_string(args),
                 FormatArgImpl::new_i32(args_4),
@@ -1044,8 +1093,10 @@ pub unsafe fn FPrintF_string_string_string_i32_string(
 ) -> i32 {
     FprintF(
         output,
-        *UntypedFormatSpecImpl::Extract_c07c(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_863f5::<524292, 524292, 524292, 655355, 524292>(
+            format,
+        ),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[
                 FormatArgImpl::new_string(args),
                 FormatArgImpl::new_string(args_4),
@@ -1060,14 +1111,14 @@ pub unsafe fn FPrintF_string_string_string_i32_string(
 
 pub unsafe fn FPrintF_string_string(
     output: *mut _IO_FILE,
-    format: *const FormatSpecTemplate_524292_524292,
+    format: *const str_format_internal_FormatSpecTemplate_9b98b<524292, 524292>,
     args: *const string,
     args_4: *const string,
 ) -> i32 {
     FprintF(
         output,
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_524292_524292(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_a6987::<524292, 524292>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_string(args), FormatArgImpl::new_string(args_4)] as *const [FormatArgImpl; 2]
                 as *const FormatArgImpl,
             __size_: 2,
@@ -1077,14 +1128,14 @@ pub unsafe fn FPrintF_string_string(
 
 pub unsafe fn FPrintF_string_string_view(
     output: *mut _IO_FILE,
-    format: *const FormatSpecTemplate_524292_524292,
+    format: *const str_format_internal_FormatSpecTemplate_9b98b<524292, 524292>,
     args: *const string,
-    args_4: *const string_view,
+    args_4: *const basic_string_view<i8, char_traits_i8>,
 ) -> i32 {
     FprintF(
         output,
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_524292_524292(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_a6987::<524292, 524292>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_string(args), FormatArgImpl::new_string_view(args_4)]
                 as *const [FormatArgImpl; 2] as *const FormatArgImpl,
             __size_: 2,
@@ -1094,14 +1145,14 @@ pub unsafe fn FPrintF_string_string_view(
 
 pub unsafe fn FPrintF_string_u32(
     output: *mut _IO_FILE,
-    format: *const FormatSpecTemplate_524292_655355,
+    format: *const str_format_internal_FormatSpecTemplate_9b98b<524292, 655355>,
     args: *const string,
     args_4: *const u32,
 ) -> i32 {
     FprintF(
         output,
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_524292_655355(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_a6987::<524292, 655355>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_string(args), FormatArgImpl::new_u32(args_4)] as *const [FormatArgImpl; 2]
                 as *const FormatArgImpl,
             __size_: 2,
@@ -1111,13 +1162,13 @@ pub unsafe fn FPrintF_string_u32(
 
 pub unsafe fn FPrintF_string(
     output: *mut _IO_FILE,
-    format: *const FormatSpecTemplate_524292,
+    format: *const str_format_internal_FormatSpecTemplate_19611<524292>,
     args: *const string,
 ) -> i32 {
     FprintF(
         output,
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_524292(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_82e77::<524292>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_string(args)] as *const [FormatArgImpl; 1] as *const FormatArgImpl,
             __size_: 1,
         }),
@@ -1127,7 +1178,7 @@ pub unsafe fn FPrintF_string(
 pub unsafe fn FPrintF_string_view_bool_e38c(
     output: *mut _IO_FILE,
     format: *const FormatSpecTemplate_524292_655355_374b,
-    args: *const string_view,
+    args: *const basic_string_view<i8, char_traits_i8>,
     args_4: *const bool,
     args_5: *const bool,
     args_6: *const bool,
@@ -1135,14 +1186,16 @@ pub unsafe fn FPrintF_string_view_bool_e38c(
 ) -> i32 {
     FprintF(
         output,
-        *UntypedFormatSpecImpl::Extract_e059(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_863f5::<524292, 655355, 655355, 655355, 655355>(
+            format,
+        ),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[
                 FormatArgImpl::new_string_view(args),
                 FormatArgImpl::new_bool(args_4),
                 FormatArgImpl::new_bool(args_5),
                 FormatArgImpl::new_bool(args_6),
-                FormatArgImpl::new_MatchKind(args_7),
+                FormatArgImpl::new(args_7),
             ] as *const [FormatArgImpl; 5] as *const FormatArgImpl,
             __size_: 5,
         }),
@@ -1152,15 +1205,15 @@ pub unsafe fn FPrintF_string_view_bool_e38c(
 pub unsafe fn FPrintF_string_view_f70d(
     output: *mut _IO_FILE,
     format: *const FormatSpecTemplate_524292_524292_655355_655355,
-    args: *const string_view,
-    args_4: *const string_view,
+    args: *const basic_string_view<i8, char_traits_i8>,
+    args_4: *const basic_string_view<i8, char_traits_i8>,
     args_5: *const bool,
     args_6: *const bool,
 ) -> i32 {
     FprintF(
         output,
-        *UntypedFormatSpecImpl::Extract_5d5d(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_71a93::<524292, 524292, 655355>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[
                 FormatArgImpl::new_string_view(args),
                 FormatArgImpl::new_string_view(args_4),
@@ -1174,13 +1227,13 @@ pub unsafe fn FPrintF_string_view_f70d(
 
 pub unsafe fn FPrintF_string_view(
     output: *mut _IO_FILE,
-    format: *const FormatSpecTemplate_524292,
-    args: *const string_view,
+    format: *const str_format_internal_FormatSpecTemplate_19611<524292>,
+    args: *const basic_string_view<i8, char_traits_i8>,
 ) -> i32 {
     FprintF(
         output,
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_524292(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_82e77::<524292>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_string_view(args)] as *const [FormatArgImpl; 1] as *const FormatArgImpl,
             __size_: 1,
         }),
@@ -1199,8 +1252,8 @@ pub unsafe fn FPrintF_usize_usize_3eb7(
 ) -> i32 {
     FprintF(
         output,
-        *UntypedFormatSpecImpl::Extract_4342(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_6767f::<655355, 524292, 655355>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[
                 FormatArgImpl::new_usize(args),
                 FormatArgImpl::new_usize(args_4),
@@ -1216,14 +1269,14 @@ pub unsafe fn FPrintF_usize_usize_3eb7(
 
 pub unsafe fn FPrintF_usize_usize(
     output: *mut _IO_FILE,
-    format: *const FormatSpecTemplate_655355_655355,
+    format: *const str_format_internal_FormatSpecTemplate_9b98b<655355, 655355>,
     args: *const usize,
     args_4: *const usize,
 ) -> i32 {
     FprintF(
         output,
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_655355_655355(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_a6987::<655355, 655355>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_usize(args), FormatArgImpl::new_usize(args_4)] as *const [FormatArgImpl; 2]
                 as *const FormatArgImpl,
             __size_: 2,
@@ -1233,13 +1286,13 @@ pub unsafe fn FPrintF_usize_usize(
 
 pub unsafe fn FPrintF_usize(
     output: *mut _IO_FILE,
-    format: *const FormatSpecTemplate_655355,
+    format: *const str_format_internal_FormatSpecTemplate_19611<655355>,
     args: *const usize,
 ) -> i32 {
     FprintF(
         output,
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_655355(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_82e77::<655355>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_usize(args)] as *const [FormatArgImpl; 1] as *const FormatArgImpl,
             __size_: 1,
         }),
@@ -1284,19 +1337,19 @@ pub unsafe fn Format(raw_sink: FormatRawSink, format: *const FormatSpecTemplate)
     FormatUntyped(
         FormatRawSinkImpl::Extract_FormatRawSink(raw_sink),
         *UntypedFormatSpecImpl::Extract_FormatSpecTemplate(format),
-        Span_const_FormatArgImpl::new(),
+        Span::<FormatArgImpl, *const FormatArgImpl>::absl_new_a6873(),
     )
 }
 
 pub unsafe fn Format_int128(
     raw_sink: FormatRawSink,
-    format: *const FormatSpecTemplate_655355,
+    format: *const str_format_internal_FormatSpecTemplate_19611<655355>,
     args: *const int128,
 ) -> bool {
     FormatUntyped(
         FormatRawSinkImpl::Extract_FormatRawSink(raw_sink),
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_655355(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_82e77::<655355>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_int128(args)] as *const [FormatArgImpl; 1] as *const FormatArgImpl,
             __size_: 1,
         }),
@@ -1305,13 +1358,13 @@ pub unsafe fn Format_int128(
 
 pub unsafe fn Format_uint128(
     raw_sink: FormatRawSink,
-    format: *const FormatSpecTemplate_655355,
+    format: *const str_format_internal_FormatSpecTemplate_19611<655355>,
     args: *const uint128,
 ) -> bool {
     FormatUntyped(
         FormatRawSinkImpl::Extract_FormatRawSink(raw_sink),
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_655355(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_82e77::<655355>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_uint128(args)] as *const [FormatArgImpl; 1] as *const FormatArgImpl,
             __size_: 1,
         }),
@@ -1320,14 +1373,14 @@ pub unsafe fn Format_uint128(
 
 pub unsafe fn Format_i8_i8(
     raw_sink: FormatRawSink,
-    format: *const FormatSpecTemplate_131067_131067,
+    format: *const str_format_internal_FormatSpecTemplate_9b98b<0x1fffb, 0x1fffb>,
     args: *const i8,
     args_4: *const i8,
 ) -> bool {
     FormatUntyped(
         FormatRawSinkImpl::Extract_FormatRawSink(raw_sink),
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_131067_131067(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_a6987::<0x1fffb, 0x1fffb>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[
                 FormatArgImpl::str_format_internal_new_i8_i8_ref_490_e1bfe(args),
                 FormatArgImpl::str_format_internal_new_i8_i8_ref_490_e1bfe(args_4),
@@ -1337,11 +1390,15 @@ pub unsafe fn Format_i8_i8(
     )
 }
 
-pub unsafe fn Format_i8(raw_sink: FormatRawSink, format: *const FormatSpecTemplate_131067, args: *const i8) -> bool {
+pub unsafe fn Format_i8(
+    raw_sink: FormatRawSink,
+    format: *const str_format_internal_FormatSpecTemplate_19611<0x1fffb>,
+    args: *const i8,
+) -> bool {
     FormatUntyped(
         FormatRawSinkImpl::Extract_FormatRawSink(raw_sink),
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_131067(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_82e77::<0x1fffb>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::str_format_internal_new_i8_i8_ref_490_e1bfe(args)] as *const [FormatArgImpl; 1]
                 as *const FormatArgImpl,
             __size_: 1,
@@ -1351,14 +1408,14 @@ pub unsafe fn Format_i8(raw_sink: FormatRawSink, format: *const FormatSpecTempla
 
 pub unsafe fn Format_const_i8_ptr_string_view(
     raw_sink: FormatRawSink,
-    format: *const FormatSpecTemplate_262148_524292,
+    format: *const str_format_internal_FormatSpecTemplate_9b98b<262148, 524292>,
     args: *const i8,
-    args_4: *const string_view,
+    args_4: *const basic_string_view<i8, char_traits_i8>,
 ) -> bool {
     FormatUntyped(
         FormatRawSinkImpl::Extract_FormatRawSink(raw_sink),
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_262148_524292(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_a6987::<262148, 524292>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_const_i8_ptr(args), FormatArgImpl::new_string_view(args_4)]
                 as *const [FormatArgImpl; 2] as *const FormatArgImpl,
             __size_: 2,
@@ -1368,13 +1425,13 @@ pub unsafe fn Format_const_i8_ptr_string_view(
 
 pub unsafe fn Format_const_i8_ptr(
     raw_sink: FormatRawSink,
-    format: *const FormatSpecTemplate_262148,
+    format: *const str_format_internal_FormatSpecTemplate_19611<262148>,
     args: *const i8,
 ) -> bool {
     FormatUntyped(
         FormatRawSinkImpl::Extract_FormatRawSink(raw_sink),
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_262148(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_82e77::<262148>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_const_i8_ptr(args)] as *const [FormatArgImpl; 1] as *const FormatArgImpl,
             __size_: 1,
         }),
@@ -1454,7 +1511,7 @@ pub unsafe fn Format_f64_f64_f32_f32_9a24(
     FormatUntyped(
         FormatRawSinkImpl::Extract_FormatRawSink(raw_sink),
         *UntypedFormatSpecImpl::Extract_f8eb(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[
                 FormatArgImpl::new_f64(args),
                 FormatArgImpl::new_f64(args_4),
@@ -1530,14 +1587,14 @@ pub unsafe fn Format_f64_f64_f32_f32_9a24(
 
 pub unsafe fn Format_f32_u32(
     raw_sink: FormatRawSink,
-    format: *const FormatSpecTemplate_654848_655355,
+    format: *const str_format_internal_FormatSpecTemplate_9b98b<0x9fe00, 655355>,
     args: *const f32,
     args_4: *const u32,
 ) -> bool {
     FormatUntyped(
         FormatRawSinkImpl::Extract_FormatRawSink(raw_sink),
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_654848_655355(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_a6987::<0x9fe00, 655355>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_f32(args), FormatArgImpl::new_u32(args_4)] as *const [FormatArgImpl; 2]
                 as *const FormatArgImpl,
             __size_: 2,
@@ -1547,14 +1604,14 @@ pub unsafe fn Format_f32_u32(
 
 pub unsafe fn Format_i32_const_i8_ptr(
     raw_sink: FormatRawSink,
-    format: *const FormatSpecTemplate_655355_262148,
+    format: *const str_format_internal_FormatSpecTemplate_9b98b<655355, 262148>,
     args: *const i32,
     args_4: *const i8,
 ) -> bool {
     FormatUntyped(
         FormatRawSinkImpl::Extract_FormatRawSink(raw_sink),
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_655355_262148(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_a6987::<655355, 262148>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_i32(args), FormatArgImpl::new_const_i8_ptr(args_4)]
                 as *const [FormatArgImpl; 2] as *const FormatArgImpl,
             __size_: 2,
@@ -1562,11 +1619,15 @@ pub unsafe fn Format_i32_const_i8_ptr(
     )
 }
 
-pub unsafe fn Format_i32(raw_sink: FormatRawSink, format: *const FormatSpecTemplate_655355, args: *const i32) -> bool {
+pub unsafe fn Format_i32(
+    raw_sink: FormatRawSink,
+    format: *const str_format_internal_FormatSpecTemplate_19611<655355>,
+    args: *const i32,
+) -> bool {
     FormatUntyped(
         FormatRawSinkImpl::Extract_FormatRawSink(raw_sink),
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_655355(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_82e77::<655355>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_i32(args)] as *const [FormatArgImpl; 1] as *const FormatArgImpl,
             __size_: 1,
         }),
@@ -1578,12 +1639,12 @@ pub unsafe fn Format_string_const_i8_ptr_string_view(
     format: *const FormatSpecTemplate_524292_262148_524292,
     args: *const string,
     args_4: *const i8,
-    args_5: *const string_view,
+    args_5: *const basic_string_view<i8, char_traits_i8>,
 ) -> bool {
     FormatUntyped(
         FormatRawSinkImpl::Extract_FormatRawSink(raw_sink),
-        *UntypedFormatSpecImpl::Extract_8f3d(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_8927f::<524292, 262148, 524292>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[
                 FormatArgImpl::new_string(args),
                 FormatArgImpl::new_const_i8_ptr(args_4),
@@ -1604,8 +1665,8 @@ pub unsafe fn Format_string_i32_string_string(
 ) -> bool {
     FormatUntyped(
         FormatRawSinkImpl::Extract_FormatRawSink(raw_sink),
-        *UntypedFormatSpecImpl::Extract_93fa(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_71a93::<524292, 655355, 524292>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[
                 FormatArgImpl::new_string(args),
                 FormatArgImpl::new_i32(args_4),
@@ -1619,14 +1680,14 @@ pub unsafe fn Format_string_i32_string_string(
 
 pub unsafe fn Format_string_string(
     raw_sink: FormatRawSink,
-    format: *const FormatSpecTemplate_524292_524292,
+    format: *const str_format_internal_FormatSpecTemplate_9b98b<524292, 524292>,
     args: *const string,
     args_4: *const string,
 ) -> bool {
     FormatUntyped(
         FormatRawSinkImpl::Extract_FormatRawSink(raw_sink),
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_524292_524292(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_a6987::<524292, 524292>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_string(args), FormatArgImpl::new_string(args_4)] as *const [FormatArgImpl; 2]
                 as *const FormatArgImpl,
             __size_: 2,
@@ -1636,14 +1697,14 @@ pub unsafe fn Format_string_string(
 
 pub unsafe fn Format_string_usize(
     raw_sink: FormatRawSink,
-    format: *const FormatSpecTemplate_524292_655355,
+    format: *const str_format_internal_FormatSpecTemplate_9b98b<524292, 655355>,
     args: *const string,
     args_4: *const usize,
 ) -> bool {
     FormatUntyped(
         FormatRawSinkImpl::Extract_FormatRawSink(raw_sink),
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_524292_655355(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_a6987::<524292, 655355>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_string(args), FormatArgImpl::new_usize(args_4)] as *const [FormatArgImpl; 2]
                 as *const FormatArgImpl,
             __size_: 2,
@@ -1653,13 +1714,13 @@ pub unsafe fn Format_string_usize(
 
 pub unsafe fn Format_string(
     raw_sink: FormatRawSink,
-    format: *const FormatSpecTemplate_524292,
+    format: *const str_format_internal_FormatSpecTemplate_19611<524292>,
     args: *const string,
 ) -> bool {
     FormatUntyped(
         FormatRawSinkImpl::Extract_FormatRawSink(raw_sink),
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_524292(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_82e77::<524292>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_string(args)] as *const [FormatArgImpl; 1] as *const FormatArgImpl,
             __size_: 1,
         }),
@@ -1669,15 +1730,15 @@ pub unsafe fn Format_string(
 pub unsafe fn Format_string_view_401c(
     raw_sink: FormatRawSink,
     format: *const FormatSpecTemplate_524292_524292_524292_524292,
-    args: *const string_view,
-    args_4: *const string_view,
-    args_5: *const string_view,
-    args_6: *const string_view,
+    args: *const basic_string_view<i8, char_traits_i8>,
+    args_4: *const basic_string_view<i8, char_traits_i8>,
+    args_5: *const basic_string_view<i8, char_traits_i8>,
+    args_6: *const basic_string_view<i8, char_traits_i8>,
 ) -> bool {
     FormatUntyped(
         FormatRawSinkImpl::Extract_FormatRawSink(raw_sink),
-        *UntypedFormatSpecImpl::Extract_aff0(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_71a93::<524292, 524292, 524292>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[
                 FormatArgImpl::new_string_view(args),
                 FormatArgImpl::new_string_view(args_4),
@@ -1691,14 +1752,14 @@ pub unsafe fn Format_string_view_401c(
 
 pub unsafe fn Format_string_view_string_view(
     raw_sink: FormatRawSink,
-    format: *const FormatSpecTemplate_524292_524292,
-    args: *const string_view,
-    args_4: *const string_view,
+    format: *const str_format_internal_FormatSpecTemplate_9b98b<524292, 524292>,
+    args: *const basic_string_view<i8, char_traits_i8>,
+    args_4: *const basic_string_view<i8, char_traits_i8>,
 ) -> bool {
     FormatUntyped(
         FormatRawSinkImpl::Extract_FormatRawSink(raw_sink),
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_524292_524292(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_a6987::<524292, 524292>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_string_view(args), FormatArgImpl::new_string_view(args_4)]
                 as *const [FormatArgImpl; 2] as *const FormatArgImpl,
             __size_: 2,
@@ -1708,13 +1769,13 @@ pub unsafe fn Format_string_view_string_view(
 
 pub unsafe fn Format_string_view(
     raw_sink: FormatRawSink,
-    format: *const FormatSpecTemplate_524292,
-    args: *const string_view,
+    format: *const str_format_internal_FormatSpecTemplate_19611<524292>,
+    args: *const basic_string_view<i8, char_traits_i8>,
 ) -> bool {
     FormatUntyped(
         FormatRawSinkImpl::Extract_FormatRawSink(raw_sink),
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_524292(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_82e77::<524292>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_string_view(args)] as *const [FormatArgImpl; 1] as *const FormatArgImpl,
             __size_: 1,
         }),
@@ -1723,14 +1784,14 @@ pub unsafe fn Format_string_view(
 
 pub unsafe fn Format_u8_u8(
     raw_sink: FormatRawSink,
-    format: *const FormatSpecTemplate_655355_655355,
+    format: *const str_format_internal_FormatSpecTemplate_9b98b<655355, 655355>,
     args: *const u8,
     args_4: *const u8,
 ) -> bool {
     FormatUntyped(
         FormatRawSinkImpl::Extract_FormatRawSink(raw_sink),
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_655355_655355(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_a6987::<655355, 655355>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_u8(args), FormatArgImpl::new_u8(args_4)] as *const [FormatArgImpl; 2]
                 as *const FormatArgImpl,
             __size_: 2,
@@ -1738,11 +1799,15 @@ pub unsafe fn Format_u8_u8(
     )
 }
 
-pub unsafe fn Format_u8(raw_sink: FormatRawSink, format: *const FormatSpecTemplate_655355, args: *const u8) -> bool {
+pub unsafe fn Format_u8(
+    raw_sink: FormatRawSink,
+    format: *const str_format_internal_FormatSpecTemplate_19611<655355>,
+    args: *const u8,
+) -> bool {
     FormatUntyped(
         FormatRawSinkImpl::Extract_FormatRawSink(raw_sink),
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_655355(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_82e77::<655355>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_u8(args)] as *const [FormatArgImpl; 1] as *const FormatArgImpl,
             __size_: 1,
         }),
@@ -1753,13 +1818,13 @@ pub unsafe fn Format_usize_string_view_string_view(
     raw_sink: FormatRawSink,
     format: *const FormatSpecTemplate_655355_524292_524292,
     args: *const usize,
-    args_4: *const string_view,
-    args_5: *const string_view,
+    args_4: *const basic_string_view<i8, char_traits_i8>,
+    args_5: *const basic_string_view<i8, char_traits_i8>,
 ) -> bool {
     FormatUntyped(
         FormatRawSinkImpl::Extract_FormatRawSink(raw_sink),
-        *UntypedFormatSpecImpl::Extract_5d81(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_8927f::<655355, 524292, 524292>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[
                 FormatArgImpl::new_usize(args),
                 FormatArgImpl::new_string_view(args_4),
@@ -1772,13 +1837,13 @@ pub unsafe fn Format_usize_string_view_string_view(
 
 pub unsafe fn Format_usize(
     raw_sink: FormatRawSink,
-    format: *const FormatSpecTemplate_655355,
+    format: *const str_format_internal_FormatSpecTemplate_19611<655355>,
     args: *const usize,
 ) -> bool {
     FormatUntyped(
         FormatRawSinkImpl::Extract_FormatRawSink(raw_sink),
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_655355(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_82e77::<655355>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_usize(args)] as *const [FormatArgImpl; 1] as *const FormatArgImpl,
             __size_: 1,
         }),
@@ -1787,13 +1852,13 @@ pub unsafe fn Format_usize(
 
 pub unsafe fn Format_DriverActionSpec(
     raw_sink: FormatRawSink,
-    format: *const FormatSpecTemplate_524288,
+    format: *const str_format_internal_FormatSpecTemplate_19611<524288>,
     args: *const DriverActionSpec,
 ) -> bool {
     FormatUntyped(
         FormatRawSinkImpl::Extract_FormatRawSink(raw_sink),
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_524288(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_82e77::<524288>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_DriverActionSpec(args)] as *const [FormatArgImpl; 1] as *const FormatArgImpl,
             __size_: 1,
         }),
@@ -1802,13 +1867,13 @@ pub unsafe fn Format_DriverActionSpec(
 
 pub unsafe fn Format_EdgeSpec(
     raw_sink: FormatRawSink,
-    format: *const FormatSpecTemplate_524288,
+    format: *const str_format_internal_FormatSpecTemplate_19611<524288>,
     args: *const EdgeSpec,
 ) -> bool {
     FormatUntyped(
         FormatRawSinkImpl::Extract_FormatRawSink(raw_sink),
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_524288(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_82e77::<524288>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_EdgeSpec(args)] as *const [FormatArgImpl; 1] as *const FormatArgImpl,
             __size_: 1,
         }),
@@ -1817,13 +1882,13 @@ pub unsafe fn Format_EdgeSpec(
 
 pub unsafe fn Format_ModuleGraphSpec(
     raw_sink: FormatRawSink,
-    format: *const FormatSpecTemplate_524288,
+    format: *const str_format_internal_FormatSpecTemplate_19611<524288>,
     args: *const ModuleGraphSpec,
 ) -> bool {
     FormatUntyped(
         FormatRawSinkImpl::Extract_FormatRawSink(raw_sink),
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_524288(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_82e77::<524288>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_ModuleGraphSpec(args)] as *const [FormatArgImpl; 1] as *const FormatArgImpl,
             __size_: 1,
         }),
@@ -1832,13 +1897,13 @@ pub unsafe fn Format_ModuleGraphSpec(
 
 pub unsafe fn Format_SourceModuleSpec(
     raw_sink: FormatRawSink,
-    format: *const FormatSpecTemplate_524288,
+    format: *const str_format_internal_FormatSpecTemplate_19611<524288>,
     args: *const SourceModuleSpec,
 ) -> bool {
     FormatUntyped(
         FormatRawSinkImpl::Extract_FormatRawSink(raw_sink),
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_524288(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_82e77::<524288>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_SourceModuleSpec(args)] as *const [FormatArgImpl; 1] as *const FormatArgImpl,
             __size_: 1,
         }),
@@ -1847,13 +1912,13 @@ pub unsafe fn Format_SourceModuleSpec(
 
 pub unsafe fn Format_StmtSpec(
     raw_sink: FormatRawSink,
-    format: *const FormatSpecTemplate_524288,
+    format: *const str_format_internal_FormatSpecTemplate_19611<524288>,
     args: *const StmtSpec,
 ) -> bool {
     FormatUntyped(
         FormatRawSinkImpl::Extract_FormatRawSink(raw_sink),
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_524288(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_82e77::<524288>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_StmtSpec(args)] as *const [FormatArgImpl; 1] as *const FormatArgImpl,
             __size_: 1,
         }),
@@ -1862,13 +1927,13 @@ pub unsafe fn Format_StmtSpec(
 
 pub unsafe fn Format_ThenExportSpec(
     raw_sink: FormatRawSink,
-    format: *const FormatSpecTemplate_524288,
+    format: *const str_format_internal_FormatSpecTemplate_19611<524288>,
     args: *const ThenExportSpec,
 ) -> bool {
     FormatUntyped(
         FormatRawSinkImpl::Extract_FormatRawSink(raw_sink),
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_524288(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_82e77::<524288>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_ThenExportSpec(args)] as *const [FormatArgImpl; 1] as *const FormatArgImpl,
             __size_: 1,
         }),
@@ -1877,13 +1942,13 @@ pub unsafe fn Format_ThenExportSpec(
 
 pub unsafe fn Format_Float32(
     raw_sink: FormatRawSink,
-    format: *const FormatSpecTemplate_524288,
+    format: *const str_format_internal_FormatSpecTemplate_19611<524288>,
     args: *const Float32,
 ) -> bool {
     FormatUntyped(
         FormatRawSinkImpl::Extract_FormatRawSink(raw_sink),
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_524288(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_82e77::<524288>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_Float32(args)] as *const [FormatArgImpl; 1] as *const FormatArgImpl,
             __size_: 1,
         }),
@@ -1892,13 +1957,13 @@ pub unsafe fn Format_Float32(
 
 pub unsafe fn Format_Simd128(
     raw_sink: FormatRawSink,
-    format: *const FormatSpecTemplate_524288,
+    format: *const str_format_internal_FormatSpecTemplate_19611<524288>,
     args: *const Simd128,
 ) -> bool {
     FormatUntyped(
         FormatRawSinkImpl::Extract_FormatRawSink(raw_sink),
-        *UntypedFormatSpecImpl::Extract_FormatSpecTemplate_524288(format),
-        Span_const_FormatArgImpl::new_4748(initializer_list_FormatArgImpl {
+        *UntypedFormatSpecImpl::str_format_internal_Extract_T_75_82e77::<524288>(format),
+        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_Simd128(args)] as *const [FormatArgImpl; 1] as *const FormatArgImpl,
             __size_: 1,
         }),

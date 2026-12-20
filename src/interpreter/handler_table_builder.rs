@@ -8,41 +8,44 @@ use crate::src::codegen::handler_table::{HandlerTable, HandlerTable_CatchPredict
 use crate::src::common::globals::allocation_type;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
-use crate::src::handles::handles::DirectHandle_TrustedByteArray;
-use crate::src::heap::factory_base::{FactoryBase_Factory, FactoryBase_LocalFactory};
+use crate::src::handles::handles::DirectHandle;
+use crate::src::heap::factory::Factory;
+use crate::src::heap::factory_base::FactoryBase;
+use crate::src::heap::local_factory::LocalFactory;
 use crate::src::interpreter::bytecode_register::Register;
+use crate::src::objects::fixed_primitive_array::TrustedByteArray;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::internal_ZoneVector_Entry_a7731;
+use crate::src::zone::zone_containers::ZoneVector;
 
 impl HandlerTableBuilder {
     pub unsafe fn ctor(this: *mut Self, zone: *mut Zone) {
-        (*this).entries_ = internal_ZoneVector_Entry_a7731::new(zone);
+        (*this).entries_ = ZoneVector::<HandlerTableBuilder_Entry>::new(zone);
     }
 
-    pub unsafe fn ToHandlerTable_Isolate(this: *mut Self, isolate: *mut Isolate) -> DirectHandle_TrustedByteArray {
+    pub unsafe fn ToHandlerTable_Isolate(this: *mut Self, isolate: *mut Isolate) -> DirectHandle<TrustedByteArray> {
         let mut effective_size: u32 = 0;
         for entry in rt::each(
-            internal_ZoneVector_Entry_a7731::begin(&raw mut (*this).entries_),
-            internal_ZoneVector_Entry_a7731::end(&raw mut (*this).entries_),
+            ZoneVector::<HandlerTableBuilder_Entry>::begin(&raw mut (*this).entries_),
+            ZoneVector::<HandlerTableBuilder_Entry>::end(&raw mut (*this).entries_),
         ) {
             if !(*entry).dropped {
                 effective_size = effective_size.wrapping_add(1);
             }
         }
-        let table_byte_array =
-            DirectHandle_TrustedByteArray::new_TrustedByteArray(FactoryBase_Factory::NewTrustedByteArray(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory,
+        let table_byte_array = DirectHandle::<TrustedByteArray>::internal_new_T_674_f08ef(
+            FactoryBase::<Factory>::internal_NewTrustedByteArray_u32_AllocationType_a67e0(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 HandlerTable::LengthForRange(effective_size),
                 allocation_type::kTrusted,
-            ));
+            ),
+        );
         rt::local!(table, HandlerTable);
-        HandlerTable::ctor_Tagged_TrustedByteArray(table, table_byte_array.op_deref());
+        HandlerTable::ctor_Tagged_TrustedByteArray(table, table_byte_array.internal_op_deref_const_6bcd5());
         let mut table_index: u32 = 0;
         let mut i: usize = 0;
-        while i < internal_ZoneVector_Entry_a7731::size(&raw const (*this).entries_) {
+        while i < ZoneVector::<HandlerTableBuilder_Entry>::size(&raw const (*this).entries_) {
             'next: {
-                let entry: *mut HandlerTableBuilder_Entry =
-                    internal_ZoneVector_Entry_a7731::op_index(&raw mut (*this).entries_, i);
+                let entry = ZoneVector::<HandlerTableBuilder_Entry>::op_index(&raw mut (*this).entries_, i);
                 if (*entry).dropped {
                     break 'next;
                 }
@@ -61,30 +64,30 @@ impl HandlerTableBuilder {
     pub unsafe fn ToHandlerTable_LocalIsolate(
         this: *mut Self,
         isolate: *mut LocalIsolate,
-    ) -> DirectHandle_TrustedByteArray {
+    ) -> DirectHandle<TrustedByteArray> {
         let mut effective_size: u32 = 0;
         for entry in rt::each(
-            internal_ZoneVector_Entry_a7731::begin(&raw mut (*this).entries_),
-            internal_ZoneVector_Entry_a7731::end(&raw mut (*this).entries_),
+            ZoneVector::<HandlerTableBuilder_Entry>::begin(&raw mut (*this).entries_),
+            ZoneVector::<HandlerTableBuilder_Entry>::end(&raw mut (*this).entries_),
         ) {
             if !(*entry).dropped {
                 effective_size = effective_size.wrapping_add(1);
             }
         }
-        let table_byte_array =
-            DirectHandle_TrustedByteArray::new_TrustedByteArray(FactoryBase_LocalFactory::NewTrustedByteArray(
-                LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory,
+        let table_byte_array = DirectHandle::<TrustedByteArray>::internal_new_T_674_f08ef(
+            FactoryBase::<LocalFactory>::internal_NewTrustedByteArray_u32_AllocationType_dcfcd(
+                LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>,
                 HandlerTable::LengthForRange(effective_size),
                 allocation_type::kTrusted,
-            ));
+            ),
+        );
         rt::local!(table, HandlerTable);
-        HandlerTable::ctor_Tagged_TrustedByteArray(table, table_byte_array.op_deref());
+        HandlerTable::ctor_Tagged_TrustedByteArray(table, table_byte_array.internal_op_deref_const_6bcd5());
         let mut table_index: u32 = 0;
         let mut i: usize = 0;
-        while i < internal_ZoneVector_Entry_a7731::size(&raw const (*this).entries_) {
+        while i < ZoneVector::<HandlerTableBuilder_Entry>::size(&raw const (*this).entries_) {
             'next: {
-                let entry: *mut HandlerTableBuilder_Entry =
-                    internal_ZoneVector_Entry_a7731::op_index(&raw mut (*this).entries_, i);
+                let entry = ZoneVector::<HandlerTableBuilder_Entry>::op_index(&raw mut (*this).entries_, i);
                 if (*entry).dropped {
                     break 'next;
                 }
@@ -101,7 +104,7 @@ impl HandlerTableBuilder {
     }
 
     pub unsafe fn NewHandlerEntry(this: *mut Self) -> i32 {
-        let handler_id = internal_ZoneVector_Entry_a7731::size(&raw const (*this).entries_) as i32;
+        let handler_id = ZoneVector::<HandlerTableBuilder_Entry>::size(&raw const (*this).entries_) as i32;
         // Avoid unnecessary spaces
         // clang-format off
         let entry = HandlerTableBuilder_Entry {
@@ -113,36 +116,41 @@ impl HandlerTableBuilder {
             dropped: false,
         };
         // clang-format on
-        internal_ZoneVector_Entry_a7731::push_back(&raw mut (*this).entries_, &raw const entry);
+        ZoneVector::<HandlerTableBuilder_Entry>::internal_push_back_T_8c5cf(
+            &raw mut (*this).entries_,
+            &raw const entry,
+        );
         handler_id
     }
 
     pub unsafe fn SetTryRegionStart(this: *mut Self, handler_id: i32, offset: usize) {
-        (*internal_ZoneVector_Entry_a7731::op_index(&raw mut (*this).entries_, handler_id as usize)).offset_start =
-            offset as i32;
+        (*ZoneVector::<HandlerTableBuilder_Entry>::op_index(&raw mut (*this).entries_, handler_id as usize))
+            .offset_start = offset as i32;
     }
 
     pub unsafe fn SetTryRegionEnd(this: *mut Self, handler_id: i32, offset: usize) {
-        (*internal_ZoneVector_Entry_a7731::op_index(&raw mut (*this).entries_, handler_id as usize)).offset_end =
-            offset as i32;
+        (*ZoneVector::<HandlerTableBuilder_Entry>::op_index(&raw mut (*this).entries_, handler_id as usize))
+            .offset_end = offset as i32;
     }
 
     pub unsafe fn SetHandlerTarget(this: *mut Self, handler_id: i32, offset: usize) {
-        (*internal_ZoneVector_Entry_a7731::op_index(&raw mut (*this).entries_, handler_id as usize)).offset_target =
-            offset as i32;
+        (*ZoneVector::<HandlerTableBuilder_Entry>::op_index(&raw mut (*this).entries_, handler_id as usize))
+            .offset_target = offset as i32;
     }
 
     pub unsafe fn SetPrediction(this: *mut Self, handler_id: i32, prediction: HandlerTable_CatchPrediction) {
-        (*internal_ZoneVector_Entry_a7731::op_index(&raw mut (*this).entries_, handler_id as usize))
+        (*ZoneVector::<HandlerTableBuilder_Entry>::op_index(&raw mut (*this).entries_, handler_id as usize))
             .catch_prediction_ = prediction;
     }
 
     pub unsafe fn SetContextRegister(this: *mut Self, handler_id: i32, reg: Register) {
-        (*internal_ZoneVector_Entry_a7731::op_index(&raw mut (*this).entries_, handler_id as usize)).context = reg;
+        (*ZoneVector::<HandlerTableBuilder_Entry>::op_index(&raw mut (*this).entries_, handler_id as usize)).context =
+            reg;
     }
 
     pub unsafe fn DropHandlerEntry(this: *mut Self, handler_id: i32) {
-        (*internal_ZoneVector_Entry_a7731::op_index(&raw mut (*this).entries_, handler_id as usize)).dropped = true;
+        (*ZoneVector::<HandlerTableBuilder_Entry>::op_index(&raw mut (*this).entries_, handler_id as usize)).dropped =
+            true;
     }
 }
 
@@ -150,7 +158,7 @@ impl HandlerTableBuilder {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HandlerTableBuilder {
-    pub entries_: internal_ZoneVector_Entry_a7731,
+    pub entries_: ZoneVector<HandlerTableBuilder_Entry>,
 }
 
 #[repr(C)]

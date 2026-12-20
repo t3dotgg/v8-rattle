@@ -4,19 +4,15 @@
 //
 // From test/unittests/objects/property-details-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_1f71, unique_ptr_868b, unique_ptr_DeathTest};
+use crate::lib::__vector::vector::vector_PropertyDetails;
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::string::string;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::objects::property_details::{
     NONE, PropertyAttributes, PropertyCellType, PropertyConstness, PropertyDetails, PropertyKind, property_cell_type,
     property_constness, property_kind,
-};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    make_unique_7d11, make_unique_ca1a, unique_ptr_1f71, unique_ptr_868b, unique_ptr_DeathTest,
-};
-use crate::test_::unittests::copies::lib::__vector::vector::vector_PropertyDetails;
-use crate::test_::unittests::copies::lib::initializer_list::{
-    initializer_list_PropertyCellType, initializer_list_PropertyConstness, initializer_list_PropertyKind,
 };
 use crate::test_::unittests::copies::src::base::logging::CmpEQImpl_7c8a;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
@@ -29,7 +25,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     DeathTest, DeathTest_ReturnSentinel, DeathTest_vtable, MakeDeathTestMatcher,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{AlwaysTrue, GetTestTypeId, MakeAndRegisterTestInfo};
 use crate::third_party::googletest::src::googletest::src::gtest_death_test::{
@@ -43,16 +39,14 @@ pub unsafe fn make_details(ret: *mut vector_PropertyDetails) {
         let mut t_1 = rt::room!([PropertyKind; 2]);
         *(&raw mut t_1 as *mut PropertyKind) = property_kind::kData;
         *(&raw mut t_1 as *mut PropertyKind).add(1) = property_kind::kAccessor;
-        let range_1 = initializer_list_PropertyKind { __begin_: &raw mut t_1 as *const PropertyKind, __size_: 2 };
+        let range_1 = initializer_list::<i32> { __begin_: &raw mut t_1 as *const PropertyKind, __size_: 2 };
         for kind in rt::values(range_1.begin(), range_1.end()) {
             {
                 let mut t_2 = rt::room!([PropertyConstness; 2]);
                 *(&raw mut t_2 as *mut PropertyConstness) = property_constness::kConst;
                 *(&raw mut t_2 as *mut PropertyConstness).add(1) = property_constness::kMutable;
-                let range_2 = initializer_list_PropertyConstness {
-                    __begin_: &raw mut t_2 as *const PropertyConstness,
-                    __size_: 2,
-                };
+                let range_2 =
+                    initializer_list::<i32> { __begin_: &raw mut t_2 as *const PropertyConstness, __size_: 2 };
                 for constness in rt::values(range_2.begin(), range_2.end()) {
                     {
                         rt::local!(t_3, [PropertyCellType; 5]);
@@ -61,8 +55,7 @@ pub unsafe fn make_details(ret: *mut vector_PropertyDetails) {
                         *(t_3 as *mut PropertyCellType).add(2) = property_cell_type::kMutable;
                         *(t_3 as *mut PropertyCellType).add(3) = property_cell_type::kUndefined;
                         *(t_3 as *mut PropertyCellType).add(4) = property_cell_type::kNoCell;
-                        let range_3 =
-                            initializer_list_PropertyCellType { __begin_: t_3 as *const PropertyCellType, __size_: 5 };
+                        let range_3 = initializer_list::<i32> { __begin_: t_3 as *const PropertyCellType, __size_: 5 };
                         for cell_type in rt::values(range_3.begin(), range_3.end()) {
                             for attrs in 0..8i32 {
                                 let attributes = attrs as PropertyAttributes;
@@ -70,7 +63,7 @@ pub unsafe fn make_details(ret: *mut vector_PropertyDetails) {
                                     kind, attributes, cell_type, 0,
                                 );
                                 details = details.CopyWithConstness(constness);
-                                vector_PropertyDetails::push_back(ret, &raw const details);
+                                vector_PropertyDetails::__Cr_push_back_T_7444b(ret, details);
                             }
                         }
                     }
@@ -78,7 +71,7 @@ pub unsafe fn make_details(ret: *mut vector_PropertyDetails) {
             }
         }
     }
-    _result.forget();
+    core::mem::forget(_result);
 }
 
 #[repr(C)]
@@ -157,7 +150,7 @@ impl PropertyDetailsTest_ExceedMaxEnumerationIndex_Test {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(unique_ptr_DeathTest::new_default_delete_DeathTest_0(gtest_dt));
+                    let _gtest_dt_ptr = rt::scoped(unique_ptr_DeathTest::new_165(gtest_dt));
                     match ((**(gtest_dt as *const *const DeathTest_vtable)).AssumeRole)(gtest_dt) {
                         DeathTest::OVERSEE_TEST => {
                             if !DeathTestImpl::Passed(
@@ -208,7 +201,7 @@ pub unsafe fn start_PropertyDetailsTest_ExceedMaxEnumerationIndex_Test_test_info
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1f71);
-        string::ctor_0(t_1.p(), c"PropertyDetailsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"PropertyDetailsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ExceedMaxEnumerationIndex".as_ptr(),
@@ -221,7 +214,7 @@ pub unsafe fn start_PropertyDetailsTest_ExceedMaxEnumerationIndex_Test_test_info
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/property-details-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -230,16 +223,18 @@ pub unsafe fn start_PropertyDetailsTest_ExceedMaxEnumerationIndex_Test_test_info
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/property-details-unittest.cc".as_ptr(),
                 42,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/property-details-unittest.cc".as_ptr(),
                 42,
             ),
             unique_ptr_1f71::release({
-                *t_4.p() = make_unique_ca1a();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<PropertyDetailsTest_ExceedMaxEnumerationIndex_Test>>(
+                    TestFactoryImpl::<PropertyDetailsTest_ExceedMaxEnumerationIndex_Test>::internal_new_f13ee(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -320,7 +315,7 @@ pub unsafe fn start_PropertyDetailsTest_AsByte_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_868b);
-        string::ctor_0(t_1.p(), c"PropertyDetailsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"PropertyDetailsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsByte".as_ptr(),
@@ -333,7 +328,7 @@ pub unsafe fn start_PropertyDetailsTest_AsByte_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/property-details-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -342,16 +337,19 @@ pub unsafe fn start_PropertyDetailsTest_AsByte_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/property-details-unittest.cc".as_ptr(),
                 53,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/property-details-unittest.cc".as_ptr(),
                 53,
             ),
             unique_ptr_868b::release({
-                *t_4.p() = make_unique_7d11();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<PropertyDetailsTest_AsByte_Test>>(TestFactoryImpl::<
+                    PropertyDetailsTest_AsByte_Test,
+                >::internal_new_277c7(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

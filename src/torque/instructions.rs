@@ -4,26 +4,26 @@
 //
 // From src/torque/instructions.cc, src/torque/instructions.h
 
+use crate::copies::lib::__ostream::basic_ostream::{
+    op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream,
+};
+use crate::lib::__memory::unique_ptr::unique_ptr_InstructionBase;
+use crate::lib::__optional::comparison::__Cr_op_eq_T_nullopt_t_129_c3e91;
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream};
-use crate::lib::__vector::vector::vector_string;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__vector::vector::{
+    LabelDeclarationVector, __Cr_vector_Block_ptr_27b0a, vector_DefinitionLocation, vector_const_Type_ptr,
+    vector_string,
+};
 use crate::lib::sstream::stringstream;
 use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8, string};
+use crate::src::base::contextual::ContextualVariable;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::torque::cfg::{Block, ControlFlowGraph};
 use crate::src::torque::constants::FieldSynchronization;
-use crate::src::torque::copies::lib::__memory::unique_ptr::unique_ptr_InstructionBase;
-use crate::src::torque::copies::lib::__optional::comparison::op_eq_Block_ptr;
-use crate::src::torque::copies::lib::__optional::optional::{
-    optional_Block_ptr, optional_DefinitionLocation, optional_const_Type_ptr,
-};
 use crate::src::torque::copies::lib::__vector::comparison::op_eq_const_Type_ptr_2185;
-use crate::src::torque::copies::lib::__vector::vector::{
-    LabelDeclarationVector, vector_Block_ptr, vector_DefinitionLocation, vector_const_Type_ptr,
-};
-use crate::src::torque::copies::src::base::contextual::ContextualVariable_e4cb;
 use crate::src::torque::declarable::{Builtin, Callable, Intrinsic, Macro, NamespaceConstant, RuntimeFunction, Value};
-use crate::src::torque::source_positions::{PositionAsString, SourcePosition};
+use crate::src::torque::source_positions::{CurrentSourcePosition, PositionAsString, SourcePosition};
 use crate::src::torque::type_oracle::TypeOracle;
 use crate::src::torque::types::{
     BitField, BuiltinPointerType, LowerParameterTypes, LowerParameterTypes_ParameterTypes_ref, LowerType, TopType,
@@ -31,13 +31,9 @@ use crate::src::torque::types::{
 };
 use crate::src::torque::utils::{
     BottomOffset, PrintCommaSeparatedList_Lambda_vector_Block_ptr,
-    PrintCommaSeparatedList_Lambda_vector_const_Type_ptr, PrintCommaSeparatedList_vector_string,
-    ReportError_i8_array_ref_8e42, ReportError_i8_array_ref_b4cb, ReportError_i8_array_ref_c6b9, ReportError_string,
-    StackRange, Stack_DefinitionLocation, Stack_const_Type_ptr, StringLiteralQuote, Worklist_Block_ptr,
-    op_shl_BottomOffset, torque_ReportError_i8_array_ref_i8_array_ref_95_44917,
-    torque_ReportError_i8_array_ref_i8_array_ref_95_4f984, torque_ReportError_i8_array_ref_i8_array_ref_95_57db1,
-    torque_ReportError_i8_array_ref_i8_array_ref_95_800bb, torque_ReportError_i8_array_ref_i8_array_ref_95_99680,
-    torque_ReportError_i8_array_ref_i8_array_ref_95_9e329, torque_ReportError_i8_array_ref_i8_array_ref_95_feafb,
+    PrintCommaSeparatedList_Lambda_vector_const_Type_ptr, PrintCommaSeparatedList_vector_string, ReportError,
+    ReportError_i8_array_ref_Type_ref_i8_array_ref_Type_ref_95, ReportError_i8_array_ref_c6b9, ReportError_string,
+    Stack, StackRange, StringLiteralQuote, Worklist_Block_ptr, op_shl_BottomOffset,
 };
 
 impl AbortInstruction {
@@ -46,8 +42,9 @@ impl AbortInstruction {
     }
 
     pub unsafe fn Clone_(this: *const Self) -> unique_ptr_InstructionBase {
-        unique_ptr_InstructionBase::new_default_delete_InstructionBase_0({
+        unique_ptr_InstructionBase::new_165({
             let p_1 = rt::operator_new(size_of::<Self>()) as *mut Self;
+
             Self::torque_ctor_AbortInstruction_ref_f98d9(p_1, this);
             p_1
         } as *mut InstructionBase)
@@ -62,7 +59,7 @@ impl BranchInstruction {
     }
 
     pub unsafe fn Clone_(this: *const Self) -> unique_ptr_InstructionBase {
-        unique_ptr_InstructionBase::new_default_delete_InstructionBase_0(rt::new_at(
+        unique_ptr_InstructionBase::new_165(rt::new_at(
             rt::operator_new(size_of::<Self>()) as *mut Self,
             Self::torque_new_BranchInstruction_ref_bc9bd(this),
         ) as *mut InstructionBase)
@@ -77,7 +74,7 @@ impl CallBuiltinInstruction {
     }
 
     pub unsafe fn Clone_(this: *const Self) -> unique_ptr_InstructionBase {
-        unique_ptr_InstructionBase::new_default_delete_InstructionBase_0(rt::new_at(
+        unique_ptr_InstructionBase::new_165(rt::new_at(
             rt::operator_new(size_of::<Self>()) as *mut Self,
             Self::torque_new_CallBuiltinInstruction_ref_09605(this),
         ) as *mut InstructionBase)
@@ -93,7 +90,7 @@ impl CallBuiltinPointerInstruction {
     }
 
     pub unsafe fn Clone_(this: *const Self) -> unique_ptr_InstructionBase {
-        unique_ptr_InstructionBase::new_default_delete_InstructionBase_0(rt::new_at(
+        unique_ptr_InstructionBase::new_165(rt::new_at(
             rt::operator_new(size_of::<Self>()) as *mut Self,
             Self::torque_new_CallBuiltinPointerInstruction_ref_9f4fc(this),
         ) as *mut InstructionBase)
@@ -109,8 +106,9 @@ impl CallCsaMacroAndBranchInstruction {
     }
 
     pub unsafe fn Clone_(this: *const Self) -> unique_ptr_InstructionBase {
-        unique_ptr_InstructionBase::new_default_delete_InstructionBase_0({
+        unique_ptr_InstructionBase::new_165({
             let p_1 = rt::operator_new(size_of::<Self>()) as *mut Self;
+
             Self::ctor(p_1, this);
             p_1
         } as *mut InstructionBase)
@@ -126,8 +124,9 @@ impl CallCsaMacroInstruction {
     }
 
     pub unsafe fn Clone_(this: *const Self) -> unique_ptr_InstructionBase {
-        unique_ptr_InstructionBase::new_default_delete_InstructionBase_0({
+        unique_ptr_InstructionBase::new_165({
             let p_1 = rt::operator_new(size_of::<Self>()) as *mut Self;
+
             Self::ctor(p_1, this);
             p_1
         } as *mut InstructionBase)
@@ -143,8 +142,9 @@ impl CallIntrinsicInstruction {
     }
 
     pub unsafe fn Clone_(this: *const Self) -> unique_ptr_InstructionBase {
-        unique_ptr_InstructionBase::new_default_delete_InstructionBase_0({
+        unique_ptr_InstructionBase::new_165({
             let p_1 = rt::operator_new(size_of::<Self>()) as *mut Self;
+
             Self::ctor(p_1, this);
             p_1
         } as *mut InstructionBase)
@@ -160,7 +160,7 @@ impl CallRuntimeInstruction {
     }
 
     pub unsafe fn Clone_(this: *const Self) -> unique_ptr_InstructionBase {
-        unique_ptr_InstructionBase::new_default_delete_InstructionBase_0(rt::new_at(
+        unique_ptr_InstructionBase::new_165(rt::new_at(
             rt::operator_new(size_of::<Self>()) as *mut Self,
             Self::torque_new_CallRuntimeInstruction_ref_c923d(this),
         ) as *mut InstructionBase)
@@ -176,8 +176,9 @@ impl ConstexprBranchInstruction {
     }
 
     pub unsafe fn Clone_(this: *const Self) -> unique_ptr_InstructionBase {
-        unique_ptr_InstructionBase::new_default_delete_InstructionBase_0({
+        unique_ptr_InstructionBase::new_165({
             let p_1 = rt::operator_new(size_of::<Self>()) as *mut Self;
+
             Self::torque_ctor_ConstexprBranchInstruction_ref_030f9(p_1, this);
             p_1
         } as *mut InstructionBase)
@@ -193,7 +194,7 @@ impl DeleteRangeInstruction {
     }
 
     pub unsafe fn Clone_(this: *const Self) -> unique_ptr_InstructionBase {
-        unique_ptr_InstructionBase::new_default_delete_InstructionBase_0(rt::new_at(
+        unique_ptr_InstructionBase::new_165(rt::new_at(
             rt::operator_new(size_of::<Self>()) as *mut Self,
             Self::torque_new_DeleteRangeInstruction_ref_81a6c(this),
         ) as *mut InstructionBase)
@@ -209,8 +210,9 @@ impl GotoExternalInstruction {
     }
 
     pub unsafe fn Clone_(this: *const Self) -> unique_ptr_InstructionBase {
-        unique_ptr_InstructionBase::new_default_delete_InstructionBase_0({
+        unique_ptr_InstructionBase::new_165({
             let p_1 = rt::operator_new(size_of::<Self>()) as *mut Self;
+
             Self::torque_ctor_GotoExternalInstruction_ref_54fbe(p_1, this);
             p_1
         } as *mut InstructionBase)
@@ -226,7 +228,7 @@ impl GotoInstruction {
     }
 
     pub unsafe fn Clone_(this: *const Self) -> unique_ptr_InstructionBase {
-        unique_ptr_InstructionBase::new_default_delete_InstructionBase_0(rt::new_at(
+        unique_ptr_InstructionBase::new_165(rt::new_at(
             rt::operator_new(size_of::<Self>()) as *mut Self,
             Self::torque_new_GotoInstruction_ref_c9620(this),
         ) as *mut InstructionBase)
@@ -241,8 +243,9 @@ impl LoadBitFieldInstruction {
     }
 
     pub unsafe fn Clone_(this: *const Self) -> unique_ptr_InstructionBase {
-        unique_ptr_InstructionBase::new_default_delete_InstructionBase_0({
+        unique_ptr_InstructionBase::new_165({
             let p_1 = rt::operator_new(size_of::<Self>()) as *mut Self;
+
             Self::torque_ctor_LoadBitFieldInstruction_ref_6979b(p_1, this);
             p_1
         } as *mut InstructionBase)
@@ -258,7 +261,7 @@ impl LoadReferenceInstruction {
     }
 
     pub unsafe fn Clone_(this: *const Self) -> unique_ptr_InstructionBase {
-        unique_ptr_InstructionBase::new_default_delete_InstructionBase_0(rt::new_at(
+        unique_ptr_InstructionBase::new_165(rt::new_at(
             rt::operator_new(size_of::<Self>()) as *mut Self,
             Self::torque_new_LoadReferenceInstruction_ref_dc726(this),
         ) as *mut InstructionBase)
@@ -274,8 +277,9 @@ impl MakeLazyNodeInstruction {
     }
 
     pub unsafe fn Clone_(this: *const Self) -> unique_ptr_InstructionBase {
-        unique_ptr_InstructionBase::new_default_delete_InstructionBase_0({
+        unique_ptr_InstructionBase::new_165({
             let p_1 = rt::operator_new(size_of::<Self>()) as *mut Self;
+
             Self::ctor(p_1, this);
             p_1
         } as *mut InstructionBase)
@@ -291,7 +295,7 @@ impl NamespaceConstantInstruction {
     }
 
     pub unsafe fn Clone_(this: *const Self) -> unique_ptr_InstructionBase {
-        unique_ptr_InstructionBase::new_default_delete_InstructionBase_0(rt::new_at(
+        unique_ptr_InstructionBase::new_165(rt::new_at(
             rt::operator_new(size_of::<Self>()) as *mut Self,
             Self::torque_new_NamespaceConstantInstruction_ref_192af(this),
         ) as *mut InstructionBase)
@@ -307,7 +311,7 @@ impl PeekInstruction {
     }
 
     pub unsafe fn Clone_(this: *const Self) -> unique_ptr_InstructionBase {
-        unique_ptr_InstructionBase::new_default_delete_InstructionBase_0(rt::new_at(
+        unique_ptr_InstructionBase::new_165(rt::new_at(
             rt::operator_new(size_of::<Self>()) as *mut Self,
             Self::torque_new_PeekInstruction_ref_16079(this),
         ) as *mut InstructionBase)
@@ -322,7 +326,7 @@ impl PokeInstruction {
     }
 
     pub unsafe fn Clone_(this: *const Self) -> unique_ptr_InstructionBase {
-        unique_ptr_InstructionBase::new_default_delete_InstructionBase_0(rt::new_at(
+        unique_ptr_InstructionBase::new_165(rt::new_at(
             rt::operator_new(size_of::<Self>()) as *mut Self,
             Self::torque_new_PokeInstruction_ref_7c58b(this),
         ) as *mut InstructionBase)
@@ -337,8 +341,9 @@ impl PrintErrorInstruction {
     }
 
     pub unsafe fn Clone_(this: *const Self) -> unique_ptr_InstructionBase {
-        unique_ptr_InstructionBase::new_default_delete_InstructionBase_0({
+        unique_ptr_InstructionBase::new_165({
             let p_1 = rt::operator_new(size_of::<Self>()) as *mut Self;
+
             Self::torque_ctor_PrintErrorInstruction_ref_adccc(p_1, this);
             p_1
         } as *mut InstructionBase)
@@ -354,8 +359,9 @@ impl PushBuiltinPointerInstruction {
     }
 
     pub unsafe fn Clone_(this: *const Self) -> unique_ptr_InstructionBase {
-        unique_ptr_InstructionBase::new_default_delete_InstructionBase_0({
+        unique_ptr_InstructionBase::new_165({
             let p_1 = rt::operator_new(size_of::<Self>()) as *mut Self;
+
             Self::torque_ctor_PushBuiltinPointerInstruction_ref_373d5(p_1, this);
             p_1
         } as *mut InstructionBase)
@@ -371,7 +377,7 @@ impl PushUninitializedInstruction {
     }
 
     pub unsafe fn Clone_(this: *const Self) -> unique_ptr_InstructionBase {
-        unique_ptr_InstructionBase::new_default_delete_InstructionBase_0(rt::new_at(
+        unique_ptr_InstructionBase::new_165(rt::new_at(
             rt::operator_new(size_of::<Self>()) as *mut Self,
             Self::torque_new_PushUninitializedInstruction_ref_b6477(this),
         ) as *mut InstructionBase)
@@ -387,7 +393,7 @@ impl ReturnInstruction {
     }
 
     pub unsafe fn Clone_(this: *const Self) -> unique_ptr_InstructionBase {
-        unique_ptr_InstructionBase::new_default_delete_InstructionBase_0(rt::new_at(
+        unique_ptr_InstructionBase::new_165(rt::new_at(
             rt::operator_new(size_of::<Self>()) as *mut Self,
             Self::torque_new_ReturnInstruction_ref_53b89(this),
         ) as *mut InstructionBase)
@@ -402,8 +408,9 @@ impl StoreBitFieldInstruction {
     }
 
     pub unsafe fn Clone_(this: *const Self) -> unique_ptr_InstructionBase {
-        unique_ptr_InstructionBase::new_default_delete_InstructionBase_0({
+        unique_ptr_InstructionBase::new_165({
             let p_1 = rt::operator_new(size_of::<Self>()) as *mut Self;
+
             Self::torque_ctor_StoreBitFieldInstruction_ref_d5135(p_1, this);
             p_1
         } as *mut InstructionBase)
@@ -419,7 +426,7 @@ impl StoreReferenceInstruction {
     }
 
     pub unsafe fn Clone_(this: *const Self) -> unique_ptr_InstructionBase {
-        unique_ptr_InstructionBase::new_default_delete_InstructionBase_0(rt::new_at(
+        unique_ptr_InstructionBase::new_165(rt::new_at(
             rt::operator_new(size_of::<Self>()) as *mut Self,
             Self::torque_new_StoreReferenceInstruction_ref_e2c5a(this),
         ) as *mut InstructionBase)
@@ -435,7 +442,7 @@ impl UnsafeCastInstruction {
     }
 
     pub unsafe fn Clone_(this: *const Self) -> unique_ptr_InstructionBase {
-        unique_ptr_InstructionBase::new_default_delete_InstructionBase_0(rt::new_at(
+        unique_ptr_InstructionBase::new_165(rt::new_at(
             rt::operator_new(size_of::<Self>()) as *mut Self,
             Self::torque_new_UnsafeCastInstruction_ref_15e1e(this),
         ) as *mut InstructionBase)
@@ -448,7 +455,7 @@ pub static UnsafeCastInstruction_kKind: rt::Const<InstructionKind> =
 pub unsafe fn ExpectType(expected: *const Type, actual: *const Type) {
     if expected != actual {
         {
-            ReportError_i8_array_ref_8e42(
+            ReportError_i8_array_ref_Type_ref_i8_array_ref_Type_ref_95::<15, 12>(
                 c"expected type ".as_ptr() as *const [i8; 15],
                 expected,
                 c" but found ".as_ptr() as *const [i8; 12],
@@ -462,7 +469,7 @@ pub unsafe fn ExpectType(expected: *const Type, actual: *const Type) {
 pub unsafe fn ExpectSubtype(subtype: *const Type, supertype: *const Type) {
     if !((**(subtype as *const *const Type_vtable)).IsSubtypeOf)(subtype, supertype) {
         {
-            ReportError_i8_array_ref_b4cb(
+            ReportError_i8_array_ref_Type_ref_i8_array_ref_Type_ref_95::<6, 22>(
                 c"type ".as_ptr() as *const [i8; 6],
                 subtype,
                 c" is not a subtype of ".as_ptr() as *const [i8; 22],
@@ -474,11 +481,11 @@ pub unsafe fn ExpectSubtype(subtype: *const Type, supertype: *const Type) {
 }
 
 impl PeekInstruction {
-    pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack_const_Type_ptr, cfg: *mut ControlFlowGraph) {
-        let mut type_ = *Stack_const_Type_ptr::Peek(stack, (*this).slot);
-        if (*this).widened_type.to_bool() {
+    pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack<*const Type>, cfg: *mut ControlFlowGraph) {
+        let mut type_ = *Stack::<*const Type>::Peek(stack, (*this).slot);
+        if (*this).widened_type.__Cr_to_bool_const_b2e93() {
             if TypeBase::IsTopType(type_ as *const TypeBase) {
-                let top_type = TopType::cast(type_ as *const TypeBase);
+                let top_type: *const TopType = TopType::cast(type_ as *const TypeBase);
                 {
                     rt::temp!(t_2, string);
                     rt::temp!(t_1, string);
@@ -494,66 +501,79 @@ impl PeekInstruction {
                     }
                 }
             }
-            rt::ok!(ExpectSubtype(type_, *optional_const_Type_ptr::op_deref_const(&raw const (*this).widened_type)));
-            type_ = *optional_const_Type_ptr::op_deref_const(&raw const (*this).widened_type);
+            rt::ok!(ExpectSubtype(
+                type_,
+                *__Cr_optional_15d95::<*const Type>::__Cr_op_deref_const_d5249(&raw const (*this).widened_type)
+            ));
+            type_ = *__Cr_optional_15d95::<*const Type>::__Cr_op_deref_const_d5249(&raw const (*this).widened_type);
         }
-        Stack_const_Type_ptr::Push(stack, type_);
+        Stack::<*const Type>::Push_Type_ptr(stack, type_);
     }
 
     pub unsafe fn RecomputeDefinitionLocations(
         this: *const Self,
-        locations: *mut Stack_DefinitionLocation,
+        locations: *mut Stack<DefinitionLocation>,
         worklist: *mut Worklist_Block_ptr,
     ) {
-        Stack_DefinitionLocation::Push(locations, *Stack_DefinitionLocation::Peek(locations, (*this).slot));
+        Stack::<DefinitionLocation>::Push_DefinitionLocation(
+            locations,
+            *Stack::<DefinitionLocation>::Peek(locations, (*this).slot),
+        );
     }
 }
 
 impl PokeInstruction {
-    pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack_const_Type_ptr, cfg: *mut ControlFlowGraph) {
-        let mut type_ = *Stack_const_Type_ptr::Top(stack);
-        if (*this).widened_type.to_bool() {
-            rt::ok!(ExpectSubtype(type_, *optional_const_Type_ptr::op_deref_const(&raw const (*this).widened_type)));
-            type_ = *optional_const_Type_ptr::op_deref_const(&raw const (*this).widened_type);
+    pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack<*const Type>, cfg: *mut ControlFlowGraph) {
+        let mut type_ = *Stack::<*const Type>::Top(stack);
+        if (*this).widened_type.__Cr_to_bool_const_b2e93() {
+            rt::ok!(ExpectSubtype(
+                type_,
+                *__Cr_optional_15d95::<*const Type>::__Cr_op_deref_const_d5249(&raw const (*this).widened_type)
+            ));
+            type_ = *__Cr_optional_15d95::<*const Type>::__Cr_op_deref_const_d5249(&raw const (*this).widened_type);
         }
-        Stack_const_Type_ptr::Poke(stack, (*this).slot, type_);
-        Stack_const_Type_ptr::Pop(stack);
+        Stack::<*const Type>::Poke(stack, (*this).slot, type_);
+        Stack::<*const Type>::torque_Pop_13727(stack);
     }
 
     pub unsafe fn RecomputeDefinitionLocations(
         this: *const Self,
-        locations: *mut Stack_DefinitionLocation,
+        locations: *mut Stack<DefinitionLocation>,
         worklist: *mut Worklist_Block_ptr,
     ) {
-        Stack_DefinitionLocation::Poke(locations, (*this).slot, Stack_DefinitionLocation::Pop(locations));
+        Stack::<DefinitionLocation>::Poke(
+            locations,
+            (*this).slot,
+            Stack::<DefinitionLocation>::torque_Pop_13727(locations),
+        );
     }
 }
 
 impl DeleteRangeInstruction {
-    pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack_const_Type_ptr, cfg: *mut ControlFlowGraph) {
-        Stack_const_Type_ptr::DeleteRange(stack, (*this).range);
+    pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack<*const Type>, cfg: *mut ControlFlowGraph) {
+        Stack::<*const Type>::torque_DeleteRange_StackRange_4b0cb(stack, (*this).range);
     }
 
     pub unsafe fn RecomputeDefinitionLocations(
         this: *const Self,
-        locations: *mut Stack_DefinitionLocation,
+        locations: *mut Stack<DefinitionLocation>,
         worklist: *mut Worklist_Block_ptr,
     ) {
-        Stack_DefinitionLocation::DeleteRange(locations, (*this).range);
+        Stack::<DefinitionLocation>::torque_DeleteRange_StackRange_b650a(locations, (*this).range);
     }
 }
 
 impl PushUninitializedInstruction {
-    pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack_const_Type_ptr, cfg: *mut ControlFlowGraph) {
-        Stack_const_Type_ptr::Push(stack, (*this).type_);
+    pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack<*const Type>, cfg: *mut ControlFlowGraph) {
+        Stack::<*const Type>::Push_Type_ptr(stack, (*this).type_);
     }
 
     pub unsafe fn RecomputeDefinitionLocations(
         this: *const Self,
-        locations: *mut Stack_DefinitionLocation,
+        locations: *mut Stack<DefinitionLocation>,
         worklist: *mut Worklist_Block_ptr,
     ) {
-        Stack_DefinitionLocation::Push(locations, Self::GetValueDefinition(this));
+        Stack::<DefinitionLocation>::Push_DefinitionLocation(locations, Self::GetValueDefinition(this));
     }
 
     pub unsafe fn GetValueDefinition(this: *const Self) -> DefinitionLocation {
@@ -562,16 +582,16 @@ impl PushUninitializedInstruction {
 }
 
 impl PushBuiltinPointerInstruction {
-    pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack_const_Type_ptr, cfg: *mut ControlFlowGraph) {
-        Stack_const_Type_ptr::Push(stack, (*this).type_);
+    pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack<*const Type>, cfg: *mut ControlFlowGraph) {
+        Stack::<*const Type>::Push_Type_ptr(stack, (*this).type_);
     }
 
     pub unsafe fn RecomputeDefinitionLocations(
         this: *const Self,
-        locations: *mut Stack_DefinitionLocation,
+        locations: *mut Stack<DefinitionLocation>,
         worklist: *mut Worklist_Block_ptr,
     ) {
-        Stack_DefinitionLocation::Push(locations, Self::GetValueDefinition(this));
+        Stack::<DefinitionLocation>::Push_DefinitionLocation(locations, Self::GetValueDefinition(this));
     }
 
     pub unsafe fn GetValueDefinition(this: *const Self) -> DefinitionLocation {
@@ -580,10 +600,10 @@ impl PushBuiltinPointerInstruction {
 }
 
 impl NamespaceConstantInstruction {
-    pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack_const_Type_ptr, cfg: *mut ControlFlowGraph) {
+    pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack<*const Type>, cfg: *mut ControlFlowGraph) {
         {
             rt::temp!(t_1, vector_const_Type_ptr);
-            Stack_const_Type_ptr::PushMany(stack, {
+            Stack::<*const Type>::PushMany_vector_const_Type_ptr_ref(stack, {
                 rt::ok!(LowerType(t_1.p(), Value::type_((*this).constant as *const Value)));
                 t_1.live()
             });
@@ -592,12 +612,12 @@ impl NamespaceConstantInstruction {
 
     pub unsafe fn RecomputeDefinitionLocations(
         this: *const Self,
-        locations: *mut Stack_DefinitionLocation,
+        locations: *mut Stack<DefinitionLocation>,
         worklist: *mut Worklist_Block_ptr,
     ) {
         let mut i: usize = 0;
         while i < rt::ok!(Self::GetValueDefinitionCount(this)) {
-            Stack_DefinitionLocation::Push(locations, Self::GetValueDefinition(this, i));
+            Stack::<DefinitionLocation>::Push_DefinitionLocation(locations, Self::GetValueDefinition(this, i));
             i = i.wrapping_add(1);
         }
     }
@@ -626,9 +646,9 @@ pub unsafe fn op_shl_NamespaceConstantInstruction_ref(
 }
 
 impl InstructionBase {
-    pub unsafe fn InvalidateTransientTypes(this: *const Self, stack: *mut Stack_const_Type_ptr) {
-        let mut current = Stack_const_Type_ptr::begin(stack);
-        while current != Stack_const_Type_ptr::end(stack) {
+    pub unsafe fn InvalidateTransientTypes(this: *const Self, stack: *mut Stack<*const Type>) {
+        let mut current: *mut *const Type = Stack::<*const Type>::begin(stack);
+        while current != Stack::<*const Type>::end(stack) {
             if ((**(*current as *const *const Type_vtable)).IsTransient)(*current) {
                 rt::local!(stream, stringstream);
                 stringstream::ctor(stream);
@@ -669,7 +689,7 @@ impl InstructionBase {
 }
 
 impl CallIntrinsicInstruction {
-    pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack_const_Type_ptr, cfg: *mut ControlFlowGraph) {
+    pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack<*const Type>, cfg: *mut ControlFlowGraph) {
         rt::local!(parameter_types, vector_const_Type_ptr);
         rt::ok!(LowerParameterTypes_ParameterTypes_ref(
             parameter_types,
@@ -679,9 +699,9 @@ impl CallIntrinsicInstruction {
         let _parameter_types = rt::guard(parameter_types);
         let mut i = vector_const_Type_ptr::size(parameter_types).wrapping_sub(1) as isize;
         while i >= 0 {
-            let arg_type = Stack_const_Type_ptr::Pop(stack);
+            let arg_type: *const Type = Stack::<*const Type>::torque_Pop_13727(stack);
             let parameter_type = *vector_const_Type_ptr::back(parameter_types);
-            vector_const_Type_ptr::pop_back(parameter_types);
+            vector_const_Type_ptr::__Cr_pop_back_a6347(parameter_types);
             if arg_type != parameter_type {
                 {
                     ReportError_i8_array_ref_c6b9(
@@ -702,7 +722,7 @@ impl CallIntrinsicInstruction {
         }
         {
             rt::temp!(t_1, vector_const_Type_ptr);
-            Stack_const_Type_ptr::PushMany(stack, {
+            Stack::<*const Type>::PushMany_vector_const_Type_ptr_ref(stack, {
                 rt::ok!(LowerType(t_1.p(), (*Callable::signature((*this).intrinsic as *const Callable)).return_type));
                 t_1.live()
             });
@@ -711,7 +731,7 @@ impl CallIntrinsicInstruction {
 
     pub unsafe fn RecomputeDefinitionLocations(
         this: *const Self,
-        locations: *mut Stack_DefinitionLocation,
+        locations: *mut Stack<DefinitionLocation>,
         worklist: *mut Worklist_Block_ptr,
     ) {
         rt::local!(parameter_types, vector_const_Type_ptr);
@@ -723,12 +743,16 @@ impl CallIntrinsicInstruction {
         let _parameter_types = rt::guard(parameter_types);
         {
             rt::temp!(t_1, vector_DefinitionLocation);
-            Stack_DefinitionLocation::PopMany(t_1.p(), locations, vector_const_Type_ptr::size(parameter_types));
+            Stack::<DefinitionLocation>::torque_PopMany_usize_51b0c(
+                t_1.p(),
+                locations,
+                vector_const_Type_ptr::size(parameter_types),
+            );
             t_1.live();
         }
         let mut i: usize = 0;
         while i < rt::ok!(Self::GetValueDefinitionCount(this)) {
-            Stack_DefinitionLocation::Push(
+            Stack::<DefinitionLocation>::Push_DefinitionLocation(
                 locations,
                 DefinitionLocation::Instruction(this as *const InstructionBase, i),
             );
@@ -784,7 +808,7 @@ impl op_shl_Lambda_199 {
 }
 
 impl CallCsaMacroInstruction {
-    pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack_const_Type_ptr, cfg: *mut ControlFlowGraph) {
+    pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack<*const Type>, cfg: *mut ControlFlowGraph) {
         rt::local!(parameter_types, vector_const_Type_ptr);
         rt::ok!(LowerParameterTypes_ParameterTypes_ref(
             parameter_types,
@@ -794,9 +818,9 @@ impl CallCsaMacroInstruction {
         let _parameter_types = rt::guard(parameter_types);
         let mut i = vector_const_Type_ptr::size(parameter_types).wrapping_sub(1) as isize;
         while i >= 0 {
-            let arg_type = Stack_const_Type_ptr::Pop(stack);
+            let arg_type: *const Type = Stack::<*const Type>::torque_Pop_13727(stack);
             let parameter_type = *vector_const_Type_ptr::back(parameter_types);
-            vector_const_Type_ptr::pop_back(parameter_types);
+            vector_const_Type_ptr::__Cr_pop_back_a6347(parameter_types);
             if arg_type != parameter_type {
                 {
                     ReportError_i8_array_ref_c6b9(
@@ -815,19 +839,19 @@ impl CallCsaMacroInstruction {
         if Callable::IsTransitioning((*this).macro_ as *const Callable) {
             rt::ok!(InstructionBase::InvalidateTransientTypes(this as *const InstructionBase, stack));
         }
-        if (*this).catch_block.to_bool() {
-            rt::local!(catch_stack, Stack_const_Type_ptr);
-            Stack_const_Type_ptr::ctor(catch_stack, stack);
+        if (*this).catch_block.__Cr_to_bool_const_b2e93() {
+            rt::local!(catch_stack, Stack<*const Type>);
+            Stack::<*const Type>::ctor(catch_stack, stack);
             let _catch_stack = rt::guard(catch_stack);
-            Stack_const_Type_ptr::Push(catch_stack, rt::ok!(TypeOracle::GetJSAnyType()));
+            Stack::<*const Type>::Push_Type_ptr(catch_stack, rt::ok!(TypeOracle::GetJSAnyType()));
             rt::ok!(Block::SetInputTypes(
-                *optional_Block_ptr::op_deref_const(&raw const (*this).catch_block),
+                *__Cr_optional_15d95::<*mut Block>::__Cr_op_deref_const_d5249(&raw const (*this).catch_block),
                 catch_stack
             ));
         }
         {
             rt::temp!(t_1, vector_const_Type_ptr);
-            Stack_const_Type_ptr::PushMany(stack, {
+            Stack::<*const Type>::PushMany_vector_const_Type_ptr_ref(stack, {
                 rt::ok!(LowerType(t_1.p(), (*Callable::signature((*this).macro_ as *const Callable)).return_type));
                 t_1.live()
             });
@@ -836,7 +860,7 @@ impl CallCsaMacroInstruction {
 
     pub unsafe fn RecomputeDefinitionLocations(
         this: *const Self,
-        locations: *mut Stack_DefinitionLocation,
+        locations: *mut Stack<DefinitionLocation>,
         worklist: *mut Worklist_Block_ptr,
     ) {
         rt::local!(parameter_types, vector_const_Type_ptr);
@@ -848,33 +872,39 @@ impl CallCsaMacroInstruction {
         let _parameter_types = rt::guard(parameter_types);
         {
             rt::temp!(t_1, vector_DefinitionLocation);
-            Stack_DefinitionLocation::PopMany(t_1.p(), locations, vector_const_Type_ptr::size(parameter_types));
+            Stack::<DefinitionLocation>::torque_PopMany_usize_51b0c(
+                t_1.p(),
+                locations,
+                vector_const_Type_ptr::size(parameter_types),
+            );
             t_1.live();
         }
-        if (*this).catch_block.to_bool() {
-            Stack_DefinitionLocation::Push(
+        if (*this).catch_block.__Cr_to_bool_const_b2e93() {
+            Stack::<DefinitionLocation>::Push_DefinitionLocation(
                 locations,
-                *optional_DefinitionLocation::op_deref(&mut rt::ok!(Self::GetExceptionObjectDefinition(this))),
+                *__Cr_optional_15d95::<DefinitionLocation>::__Cr_op_deref_de791(&mut rt::ok!(
+                    Self::GetExceptionObjectDefinition(this)
+                )),
             );
             Block::MergeInputDefinitions(
-                *optional_Block_ptr::op_deref_const(&raw const (*this).catch_block),
+                *__Cr_optional_15d95::<*mut Block>::__Cr_op_deref_const_d5249(&raw const (*this).catch_block),
                 locations,
                 worklist,
             );
-            Stack_DefinitionLocation::Pop(locations);
+            Stack::<DefinitionLocation>::torque_Pop_13727(locations);
         }
         let mut i: usize = 0;
         while i < rt::ok!(Self::GetValueDefinitionCount(this)) {
-            Stack_DefinitionLocation::Push(locations, Self::GetValueDefinition(this, i));
+            Stack::<DefinitionLocation>::Push_DefinitionLocation(locations, Self::GetValueDefinition(this, i));
             i = i.wrapping_add(1);
         }
     }
 
-    pub unsafe fn GetExceptionObjectDefinition(this: *const Self) -> optional_DefinitionLocation {
-        if !(*this).catch_block.to_bool() {
-            return optional_DefinitionLocation::new(nullopt);
+    pub unsafe fn GetExceptionObjectDefinition(this: *const Self) -> __Cr_optional_15d95<DefinitionLocation> {
+        if !(*this).catch_block.__Cr_to_bool_const_b2e93() {
+            return __Cr_optional_15d95::<DefinitionLocation>::__Cr_new_nullopt_t_7c9c5(nullopt);
         }
-        optional_DefinitionLocation::new_DefinitionLocation_0(&mut DefinitionLocation::Instruction(
+        __Cr_optional_15d95::<DefinitionLocation>::__Cr_new_T_389_566ab(&mut DefinitionLocation::Instruction(
             this as *const InstructionBase,
             rt::ok!(Self::GetValueDefinitionCount(this)),
         ))
@@ -904,17 +934,19 @@ pub unsafe fn op_shl_CallCsaMacroInstruction_ref(
     op_shl_char_traits_i8_i8_ptr(os, c"(".as_ptr());
     PrintCommaSeparatedList_vector_string(os, &raw const (*instruction).constexpr_arguments);
     op_shl_char_traits_i8_i8_ptr(os, c")".as_ptr());
-    if (*instruction).catch_block.to_bool() {
+    if (*instruction).catch_block.__Cr_to_bool_const_b2e93() {
         ostream::op_shl_usize(
             op_shl_char_traits_i8_i8_ptr(os, c", catch block ".as_ptr()),
-            Block::id(*optional_Block_ptr::op_deref_const(&raw const (*instruction).catch_block)),
+            Block::id(*__Cr_optional_15d95::<*mut Block>::__Cr_op_deref_const_d5249(
+                &raw const (*instruction).catch_block,
+            )),
         );
     }
     os
 }
 
 impl CallCsaMacroAndBranchInstruction {
-    pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack_const_Type_ptr, cfg: *mut ControlFlowGraph) {
+    pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack<*const Type>, cfg: *mut ControlFlowGraph) {
         rt::local!(parameter_types, vector_const_Type_ptr);
         rt::ok!(LowerParameterTypes_ParameterTypes_ref(
             parameter_types,
@@ -924,9 +956,9 @@ impl CallCsaMacroAndBranchInstruction {
         let _parameter_types = rt::guard(parameter_types);
         let mut i = vector_const_Type_ptr::size(parameter_types).wrapping_sub(1) as isize;
         while i >= 0 {
-            let arg_type = Stack_const_Type_ptr::Pop(stack);
+            let arg_type: *const Type = Stack::<*const Type>::torque_Pop_13727(stack);
             let parameter_type = *vector_const_Type_ptr::back(parameter_types);
-            vector_const_Type_ptr::pop_back(parameter_types);
+            vector_const_Type_ptr::__Cr_pop_back_a6347(parameter_types);
             if arg_type != parameter_type {
                 {
                     ReportError_i8_array_ref_c6b9(
@@ -942,28 +974,26 @@ impl CallCsaMacroAndBranchInstruction {
             }
             i = i.wrapping_sub(1);
         }
-        if vector_Block_ptr::size(&raw const (*this).label_blocks)
+        if __Cr_vector_Block_ptr_27b0a::size(&raw const (*this).label_blocks)
             != LabelDeclarationVector::size(&raw const (*Callable::signature((*this).macro_ as *const Callable)).labels)
         {
             {
-                torque_ReportError_i8_array_ref_i8_array_ref_95_800bb(
-                    c"wrong number of labels".as_ptr() as *const [i8; 23]
-                );
+                ReportError::<23>(c"wrong number of labels".as_ptr() as *const [i8; 23]);
                 return rt::nothing();
             };
         }
         let mut i: usize = 0;
-        while i < vector_Block_ptr::size(&raw const (*this).label_blocks) {
+        while i < __Cr_vector_Block_ptr_27b0a::size(&raw const (*this).label_blocks) {
             {
-                rt::local!(continuation_stack, Stack_const_Type_ptr);
-                Stack_const_Type_ptr::ctor(continuation_stack, stack);
+                rt::local!(continuation_stack, Stack<*const Type>);
+                Stack::<*const Type>::ctor(continuation_stack, stack);
                 let _continuation_stack = rt::guard(continuation_stack);
                 {
                     rt::temp!(t_1, vector_const_Type_ptr);
-                    Stack_const_Type_ptr::PushMany(continuation_stack, {
+                    Stack::<*const Type>::PushMany_vector_const_Type_ptr_ref(continuation_stack, {
                         rt::ok!(LowerParameterTypes(
                             t_1.p(),
-                            &raw const (*LabelDeclarationVector::op_index(
+                            &raw const (*LabelDeclarationVector::op_index_const(
                                 &raw const (*Callable::signature((*this).macro_ as *const Callable)).labels,
                                 i
                             ))
@@ -973,7 +1003,7 @@ impl CallCsaMacroAndBranchInstruction {
                     });
                 }
                 rt::ok!(Block::SetInputTypes(
-                    *vector_Block_ptr::op_index_const(&raw const (*this).label_blocks, i),
+                    *__Cr_vector_Block_ptr_27b0a::op_index_const(&raw const (*this).label_blocks, i),
                     continuation_stack
                 ));
             }
@@ -982,45 +1012,41 @@ impl CallCsaMacroAndBranchInstruction {
         if Callable::IsTransitioning((*this).macro_ as *const Callable) {
             rt::ok!(InstructionBase::InvalidateTransientTypes(this as *const InstructionBase, stack));
         }
-        if (*this).catch_block.to_bool() {
-            rt::local!(catch_stack, Stack_const_Type_ptr);
-            Stack_const_Type_ptr::ctor(catch_stack, stack);
+        if (*this).catch_block.__Cr_to_bool_const_b2e93() {
+            rt::local!(catch_stack, Stack<*const Type>);
+            Stack::<*const Type>::ctor(catch_stack, stack);
             let _catch_stack = rt::guard(catch_stack);
-            Stack_const_Type_ptr::Push(catch_stack, rt::ok!(TypeOracle::GetJSAnyType()));
+            Stack::<*const Type>::Push_Type_ptr(catch_stack, rt::ok!(TypeOracle::GetJSAnyType()));
             rt::ok!(Block::SetInputTypes(
-                *optional_Block_ptr::op_deref_const(&raw const (*this).catch_block),
+                *__Cr_optional_15d95::<*mut Block>::__Cr_op_deref_const_d5249(&raw const (*this).catch_block),
                 catch_stack
             ));
         }
         if (*Callable::signature((*this).macro_ as *const Callable)).return_type != rt::ok!(TypeOracle::GetNeverType())
         {
-            rt::local!(return_stack, Stack_const_Type_ptr);
-            Stack_const_Type_ptr::ctor(return_stack, stack);
+            rt::local!(return_stack, Stack<*const Type>);
+            Stack::<*const Type>::ctor(return_stack, stack);
             let _return_stack = rt::guard(return_stack);
             {
                 rt::temp!(t_2, vector_const_Type_ptr);
-                Stack_const_Type_ptr::PushMany(return_stack, {
+                Stack::<*const Type>::PushMany_vector_const_Type_ptr_ref(return_stack, {
                     rt::ok!(LowerType(t_2.p(), (*Callable::signature((*this).macro_ as *const Callable)).return_type));
                     t_2.live()
                 });
             }
-            if op_eq_Block_ptr((*this).return_continuation, nullopt) {
+            if __Cr_op_eq_T_nullopt_t_129_c3e91::<*mut Block>((*this).return_continuation, nullopt) {
                 {
-                    torque_ReportError_i8_array_ref_i8_array_ref_95_feafb(
-                        c"missing return continuation.".as_ptr() as *const [i8; 29]
-                    );
+                    ReportError::<29>(c"missing return continuation.".as_ptr() as *const [i8; 29]);
                     return rt::nothing();
                 };
             }
             rt::ok!(Block::SetInputTypes(
-                *optional_Block_ptr::op_deref_const(&raw const (*this).return_continuation),
+                *__Cr_optional_15d95::<*mut Block>::__Cr_op_deref_const_d5249(&raw const (*this).return_continuation),
                 return_stack
             ));
-        } else if !op_eq_Block_ptr((*this).return_continuation, nullopt) {
+        } else if !__Cr_op_eq_T_nullopt_t_129_c3e91::<*mut Block>((*this).return_continuation, nullopt) {
             {
-                torque_ReportError_i8_array_ref_i8_array_ref_95_57db1(
-                    c"unreachable return continuation.".as_ptr() as *const [i8; 33]
-                );
+                ReportError::<33>(c"unreachable return continuation.".as_ptr() as *const [i8; 33]);
                 return rt::nothing();
             };
         }
@@ -1028,7 +1054,7 @@ impl CallCsaMacroAndBranchInstruction {
 
     pub unsafe fn RecomputeDefinitionLocations(
         this: *const Self,
-        locations: *mut Stack_DefinitionLocation,
+        locations: *mut Stack<DefinitionLocation>,
         worklist: *mut Worklist_Block_ptr,
     ) {
         rt::local!(parameter_types, vector_const_Type_ptr);
@@ -1040,68 +1066,81 @@ impl CallCsaMacroAndBranchInstruction {
         let _parameter_types = rt::guard(parameter_types);
         {
             rt::temp!(t_1, vector_DefinitionLocation);
-            Stack_DefinitionLocation::PopMany(t_1.p(), locations, vector_const_Type_ptr::size(parameter_types));
+            Stack::<DefinitionLocation>::torque_PopMany_usize_51b0c(
+                t_1.p(),
+                locations,
+                vector_const_Type_ptr::size(parameter_types),
+            );
             t_1.live();
         }
         let mut label_index: usize = 0;
-        while label_index < vector_Block_ptr::size(&raw const (*this).label_blocks) {
-            let count = rt::ok!(Self::GetLabelValueDefinitionCount(this, label_index));
+        while label_index < __Cr_vector_Block_ptr_27b0a::size(&raw const (*this).label_blocks) {
+            let count: usize = rt::ok!(Self::GetLabelValueDefinitionCount(this, label_index));
             for i in 0..count {
-                Stack_DefinitionLocation::Push(locations, rt::ok!(Self::GetLabelValueDefinition(this, label_index, i)));
+                Stack::<DefinitionLocation>::Push_DefinitionLocation(
+                    locations,
+                    rt::ok!(Self::GetLabelValueDefinition(this, label_index, i)),
+                );
             }
             Block::MergeInputDefinitions(
-                *vector_Block_ptr::op_index_const(&raw const (*this).label_blocks, label_index),
+                *__Cr_vector_Block_ptr_27b0a::op_index_const(&raw const (*this).label_blocks, label_index),
                 locations,
                 worklist,
             );
             {
                 rt::temp!(t_2, vector_DefinitionLocation);
-                Stack_DefinitionLocation::PopMany(t_2.p(), locations, count);
+                Stack::<DefinitionLocation>::torque_PopMany_usize_51b0c(t_2.p(), locations, count);
                 t_2.live();
             }
             label_index = label_index.wrapping_add(1);
         }
-        if (*this).catch_block.to_bool() {
-            Stack_DefinitionLocation::Push(
+        if (*this).catch_block.__Cr_to_bool_const_b2e93() {
+            Stack::<DefinitionLocation>::Push_DefinitionLocation(
                 locations,
-                *optional_DefinitionLocation::op_deref(&mut rt::ok!(Self::GetExceptionObjectDefinition(this))),
+                *__Cr_optional_15d95::<DefinitionLocation>::__Cr_op_deref_de791(&mut rt::ok!(
+                    Self::GetExceptionObjectDefinition(this)
+                )),
             );
             Block::MergeInputDefinitions(
-                *optional_Block_ptr::op_deref_const(&raw const (*this).catch_block),
+                *__Cr_optional_15d95::<*mut Block>::__Cr_op_deref_const_d5249(&raw const (*this).catch_block),
                 locations,
                 worklist,
             );
-            Stack_DefinitionLocation::Pop(locations);
+            Stack::<DefinitionLocation>::torque_Pop_13727(locations);
         }
         if (*Callable::signature((*this).macro_ as *const Callable)).return_type != rt::ok!(TypeOracle::GetNeverType())
         {
-            if (*this).return_continuation.to_bool() {
-                let count = rt::ok!(Self::GetValueDefinitionCount(this));
+            if (*this).return_continuation.__Cr_to_bool_const_b2e93() {
+                let count: usize = rt::ok!(Self::GetValueDefinitionCount(this));
                 for i in 0..count {
-                    Stack_DefinitionLocation::Push(locations, Self::GetValueDefinition(this, i));
+                    Stack::<DefinitionLocation>::Push_DefinitionLocation(locations, Self::GetValueDefinition(this, i));
                 }
                 Block::MergeInputDefinitions(
-                    *optional_Block_ptr::op_deref_const(&raw const (*this).return_continuation),
+                    *__Cr_optional_15d95::<*mut Block>::__Cr_op_deref_const_d5249(
+                        &raw const (*this).return_continuation,
+                    ),
                     locations,
                     worklist,
                 );
                 {
                     rt::temp!(t_3, vector_DefinitionLocation);
-                    Stack_DefinitionLocation::PopMany(t_3.p(), locations, count);
+                    Stack::<DefinitionLocation>::torque_PopMany_usize_51b0c(t_3.p(), locations, count);
                     t_3.live();
                 }
             }
         }
     }
 
-    pub unsafe fn GetLabelCount(this: *const Self) -> usize { vector_Block_ptr::size(&raw const (*this).label_blocks) }
+    pub unsafe fn GetLabelCount(this: *const Self) -> usize {
+        __Cr_vector_Block_ptr_27b0a::size(&raw const (*this).label_blocks)
+    }
 
     pub unsafe fn GetLabelValueDefinitionCount(this: *const Self, label: usize) -> usize {
         rt::temp!(t_1, vector_const_Type_ptr);
         vector_const_Type_ptr::size({
             rt::ok!(LowerParameterTypes(
                 t_1.p(),
-                &raw const (*LabelDeclarationVector::op_index(
+                &raw const (*LabelDeclarationVector::op_index_const(
                     &raw const (*Callable::signature((*this).macro_ as *const Callable)).labels,
                     label
                 ))
@@ -1113,11 +1152,8 @@ impl CallCsaMacroAndBranchInstruction {
 
     pub unsafe fn GetLabelValueDefinition(this: *const Self, label: usize, index: usize) -> DefinitionLocation {
         let mut offset: usize =
-            rt::ok!(Self::GetValueDefinitionCount(this)).wrapping_add(if (*this).catch_block.to_bool() {
-                1i32
-            } else {
-                0i32
-            } as usize);
+            rt::ok!(Self::GetValueDefinitionCount(this))
+                .wrapping_add(if (*this).catch_block.__Cr_to_bool_const_b2e93() { 1i32 } else { 0i32 } as usize);
         for label_index in 0..label {
             offset = offset.wrapping_add(rt::ok!(Self::GetLabelValueDefinitionCount(this, label_index)));
         }
@@ -1129,7 +1165,7 @@ impl CallCsaMacroAndBranchInstruction {
         {
             return 0;
         }
-        if !(*this).return_continuation.to_bool() {
+        if !(*this).return_continuation.__Cr_to_bool_const_b2e93() {
             return 0;
         }
         {
@@ -1145,11 +1181,11 @@ impl CallCsaMacroAndBranchInstruction {
         DefinitionLocation::Instruction(this as *const InstructionBase, index)
     }
 
-    pub unsafe fn GetExceptionObjectDefinition(this: *const Self) -> optional_DefinitionLocation {
-        if !(*this).catch_block.to_bool() {
-            return optional_DefinitionLocation::new(nullopt);
+    pub unsafe fn GetExceptionObjectDefinition(this: *const Self) -> __Cr_optional_15d95<DefinitionLocation> {
+        if !(*this).catch_block.__Cr_to_bool_const_b2e93() {
+            return __Cr_optional_15d95::<DefinitionLocation>::__Cr_new_nullopt_t_7c9c5(nullopt);
         }
-        optional_DefinitionLocation::new_DefinitionLocation_0(&mut DefinitionLocation::Instruction(
+        __Cr_optional_15d95::<DefinitionLocation>::__Cr_new_T_389_566ab(&mut DefinitionLocation::Instruction(
             this as *const InstructionBase,
             rt::ok!(Self::GetValueDefinitionCount(this)),
         ))
@@ -1167,13 +1203,15 @@ pub unsafe fn op_shl_CallCsaMacroAndBranchInstruction_ref(
     op_shl_char_traits_i8_i8_ptr(os, c"(".as_ptr());
     PrintCommaSeparatedList_vector_string(os, &raw const (*instruction).constexpr_arguments);
     op_shl_char_traits_i8_i8_ptr(os, c")".as_ptr());
-    if (*instruction).return_continuation.to_bool() {
+    if (*instruction).return_continuation.__Cr_to_bool_const_b2e93() {
         ostream::op_shl_usize(
             op_shl_char_traits_i8_i8_ptr(os, c", return continuation ".as_ptr()),
-            Block::id(*optional_Block_ptr::op_deref_const(&raw const (*instruction).return_continuation)),
+            Block::id(*__Cr_optional_15d95::<*mut Block>::__Cr_op_deref_const_d5249(
+                &raw const (*instruction).return_continuation,
+            )),
         );
     }
-    if !vector_Block_ptr::empty(&raw const (*instruction).label_blocks) {
+    if !__Cr_vector_Block_ptr_27b0a::empty(&raw const (*instruction).label_blocks) {
         op_shl_char_traits_i8_i8_ptr(os, c", label blocks ".as_ptr());
         PrintCommaSeparatedList_Lambda_vector_Block_ptr(
             os,
@@ -1181,10 +1219,12 @@ pub unsafe fn op_shl_CallCsaMacroAndBranchInstruction_ref(
             &mut op_shl_Lambda_412 { _empty: 0 },
         );
     }
-    if (*instruction).catch_block.to_bool() {
+    if (*instruction).catch_block.__Cr_to_bool_const_b2e93() {
         ostream::op_shl_usize(
             op_shl_char_traits_i8_i8_ptr(os, c", catch block ".as_ptr()),
-            Block::id(*optional_Block_ptr::op_deref_const(&raw const (*instruction).catch_block)),
+            Block::id(*__Cr_optional_15d95::<*mut Block>::__Cr_op_deref_const_d5249(
+                &raw const (*instruction).catch_block,
+            )),
         );
     }
     os
@@ -1202,9 +1242,9 @@ impl op_shl_Lambda_412 {
 }
 
 impl CallBuiltinInstruction {
-    pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack_const_Type_ptr, cfg: *mut ControlFlowGraph) {
+    pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack<*const Type>, cfg: *mut ControlFlowGraph) {
         let mut argument_types = rt::room!(vector_const_Type_ptr);
-        Stack_const_Type_ptr::PopMany(&raw mut argument_types, stack, (*this).argc);
+        Stack::<*const Type>::torque_PopMany_usize_55a33(&raw mut argument_types, stack, (*this).argc);
         let _argument_types = rt::guard(&raw mut argument_types);
         if {
             rt::temp!(t_1, vector_const_Type_ptr);
@@ -1218,28 +1258,26 @@ impl CallBuiltinInstruction {
             })
         } {
             {
-                torque_ReportError_i8_array_ref_i8_array_ref_95_4f984(
-                    c"wrong argument types".as_ptr() as *const [i8; 21]
-                );
+                ReportError::<21>(c"wrong argument types".as_ptr() as *const [i8; 21]);
                 return rt::nothing();
             };
         }
         if Callable::IsTransitioning((*this).builtin as *const Callable) {
             rt::ok!(InstructionBase::InvalidateTransientTypes(this as *const InstructionBase, stack));
         }
-        if (*this).catch_block.to_bool() {
-            rt::local!(catch_stack, Stack_const_Type_ptr);
-            Stack_const_Type_ptr::ctor(catch_stack, stack);
+        if (*this).catch_block.__Cr_to_bool_const_b2e93() {
+            rt::local!(catch_stack, Stack<*const Type>);
+            Stack::<*const Type>::ctor(catch_stack, stack);
             let _catch_stack = rt::guard(catch_stack);
-            Stack_const_Type_ptr::Push(catch_stack, rt::ok!(TypeOracle::GetJSAnyType()));
+            Stack::<*const Type>::Push_Type_ptr(catch_stack, rt::ok!(TypeOracle::GetJSAnyType()));
             rt::ok!(Block::SetInputTypes(
-                *optional_Block_ptr::op_deref_const(&raw const (*this).catch_block),
+                *__Cr_optional_15d95::<*mut Block>::__Cr_op_deref_const_d5249(&raw const (*this).catch_block),
                 catch_stack
             ));
         }
         {
             rt::temp!(t_2, vector_const_Type_ptr);
-            Stack_const_Type_ptr::PushMany(stack, {
+            Stack::<*const Type>::PushMany_vector_const_Type_ptr_ref(stack, {
                 rt::ok!(LowerType(t_2.p(), (*Callable::signature((*this).builtin as *const Callable)).return_type));
                 t_2.live()
             });
@@ -1248,29 +1286,31 @@ impl CallBuiltinInstruction {
 
     pub unsafe fn RecomputeDefinitionLocations(
         this: *const Self,
-        locations: *mut Stack_DefinitionLocation,
+        locations: *mut Stack<DefinitionLocation>,
         worklist: *mut Worklist_Block_ptr,
     ) {
         {
             rt::temp!(t_1, vector_DefinitionLocation);
-            Stack_DefinitionLocation::PopMany(t_1.p(), locations, (*this).argc);
+            Stack::<DefinitionLocation>::torque_PopMany_usize_51b0c(t_1.p(), locations, (*this).argc);
             t_1.live();
         }
-        if (*this).catch_block.to_bool() {
-            Stack_DefinitionLocation::Push(
+        if (*this).catch_block.__Cr_to_bool_const_b2e93() {
+            Stack::<DefinitionLocation>::Push_DefinitionLocation(
                 locations,
-                *optional_DefinitionLocation::op_deref(&mut rt::ok!(Self::GetExceptionObjectDefinition(this))),
+                *__Cr_optional_15d95::<DefinitionLocation>::__Cr_op_deref_de791(&mut rt::ok!(
+                    Self::GetExceptionObjectDefinition(this)
+                )),
             );
             Block::MergeInputDefinitions(
-                *optional_Block_ptr::op_deref_const(&raw const (*this).catch_block),
+                *__Cr_optional_15d95::<*mut Block>::__Cr_op_deref_const_d5249(&raw const (*this).catch_block),
                 locations,
                 worklist,
             );
-            Stack_DefinitionLocation::Pop(locations);
+            Stack::<DefinitionLocation>::torque_Pop_13727(locations);
         }
         let mut i: usize = 0;
         while i < rt::ok!(Self::GetValueDefinitionCount(this)) {
-            Stack_DefinitionLocation::Push(locations, Self::GetValueDefinition(this, i));
+            Stack::<DefinitionLocation>::Push_DefinitionLocation(locations, Self::GetValueDefinition(this, i));
             i = i.wrapping_add(1);
         }
     }
@@ -1287,11 +1327,11 @@ impl CallBuiltinInstruction {
         DefinitionLocation::Instruction(this as *const InstructionBase, index)
     }
 
-    pub unsafe fn GetExceptionObjectDefinition(this: *const Self) -> optional_DefinitionLocation {
-        if !(*this).catch_block.to_bool() {
-            return optional_DefinitionLocation::new(nullopt);
+    pub unsafe fn GetExceptionObjectDefinition(this: *const Self) -> __Cr_optional_15d95<DefinitionLocation> {
+        if !(*this).catch_block.__Cr_to_bool_const_b2e93() {
+            return __Cr_optional_15d95::<DefinitionLocation>::__Cr_new_nullopt_t_7c9c5(nullopt);
         }
-        optional_DefinitionLocation::new_DefinitionLocation_0(&mut DefinitionLocation::Instruction(
+        __Cr_optional_15d95::<DefinitionLocation>::__Cr_new_T_389_566ab(&mut DefinitionLocation::Instruction(
             this as *const InstructionBase,
             rt::ok!(Self::GetValueDefinitionCount(this)),
         ))
@@ -1299,16 +1339,15 @@ impl CallBuiltinInstruction {
 }
 
 impl CallBuiltinPointerInstruction {
-    pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack_const_Type_ptr, cfg: *mut ControlFlowGraph) {
+    pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack<*const Type>, cfg: *mut ControlFlowGraph) {
         let mut argument_types = rt::room!(vector_const_Type_ptr);
-        Stack_const_Type_ptr::PopMany(&raw mut argument_types, stack, (*this).argc);
+        Stack::<*const Type>::torque_PopMany_usize_55a33(&raw mut argument_types, stack, (*this).argc);
         let _argument_types = rt::guard(&raw mut argument_types);
-        let f = BuiltinPointerType::DynamicCast(Stack_const_Type_ptr::Pop(stack) as *const TypeBase);
+        let f: *const BuiltinPointerType =
+            BuiltinPointerType::DynamicCast(Stack::<*const Type>::torque_Pop_13727(stack) as *const TypeBase);
         if f.is_null() {
             {
-                torque_ReportError_i8_array_ref_i8_array_ref_95_9e329(
-                    c"expected function pointer type".as_ptr() as *const [i8; 31]
-                );
+                ReportError::<31>(c"expected function pointer type".as_ptr() as *const [i8; 31]);
                 return rt::nothing();
             };
         }
@@ -1320,9 +1359,7 @@ impl CallBuiltinPointerInstruction {
             })
         } {
             {
-                torque_ReportError_i8_array_ref_i8_array_ref_95_4f984(
-                    c"wrong argument types".as_ptr() as *const [i8; 21]
-                );
+                ReportError::<21>(c"wrong argument types".as_ptr() as *const [i8; 21]);
                 return rt::nothing();
             };
         }
@@ -1331,7 +1368,7 @@ impl CallBuiltinPointerInstruction {
         rt::ok!(InstructionBase::InvalidateTransientTypes(this as *const InstructionBase, stack));
         {
             rt::temp!(t_2, vector_const_Type_ptr);
-            Stack_const_Type_ptr::PushMany(stack, {
+            Stack::<*const Type>::PushMany_vector_const_Type_ptr_ref(stack, {
                 rt::ok!(LowerType(t_2.p(), BuiltinPointerType::return_type(f)));
                 t_2.live()
             });
@@ -1340,17 +1377,17 @@ impl CallBuiltinPointerInstruction {
 
     pub unsafe fn RecomputeDefinitionLocations(
         this: *const Self,
-        locations: *mut Stack_DefinitionLocation,
+        locations: *mut Stack<DefinitionLocation>,
         worklist: *mut Worklist_Block_ptr,
     ) {
         {
             rt::temp!(t_1, vector_DefinitionLocation);
-            Stack_DefinitionLocation::PopMany(t_1.p(), locations, (*this).argc.wrapping_add(1));
+            Stack::<DefinitionLocation>::torque_PopMany_usize_51b0c(t_1.p(), locations, (*this).argc.wrapping_add(1));
             t_1.live();
         }
         let mut i: usize = 0;
         while i < rt::ok!(Self::GetValueDefinitionCount(this)) {
-            Stack_DefinitionLocation::Push(locations, Self::GetValueDefinition(this, i));
+            Stack::<DefinitionLocation>::Push_DefinitionLocation(locations, Self::GetValueDefinition(this, i));
             i = i.wrapping_add(1);
         }
     }
@@ -1385,19 +1422,21 @@ pub unsafe fn op_shl_CallBuiltinInstruction_ref(
     if (*instruction).is_tailcall {
         op_shl_char_traits_i8_i8_ptr(os, c", is_tailcall".as_ptr());
     }
-    if (*instruction).catch_block.to_bool() {
+    if (*instruction).catch_block.__Cr_to_bool_const_b2e93() {
         ostream::op_shl_usize(
             op_shl_char_traits_i8_i8_ptr(os, c", catch block ".as_ptr()),
-            Block::id(*optional_Block_ptr::op_deref_const(&raw const (*instruction).catch_block)),
+            Block::id(*__Cr_optional_15d95::<*mut Block>::__Cr_op_deref_const_d5249(
+                &raw const (*instruction).catch_block,
+            )),
         );
     }
     os
 }
 
 impl CallRuntimeInstruction {
-    pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack_const_Type_ptr, cfg: *mut ControlFlowGraph) {
+    pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack<*const Type>, cfg: *mut ControlFlowGraph) {
         let mut argument_types = rt::room!(vector_const_Type_ptr);
-        Stack_const_Type_ptr::PopMany(&raw mut argument_types, stack, (*this).argc);
+        Stack::<*const Type>::torque_PopMany_usize_55a33(&raw mut argument_types, stack, (*this).argc);
         let _argument_types = rt::guard(&raw mut argument_types);
         if {
             rt::temp!(t_1, vector_const_Type_ptr);
@@ -1411,22 +1450,20 @@ impl CallRuntimeInstruction {
             })
         } {
             {
-                torque_ReportError_i8_array_ref_i8_array_ref_95_4f984(
-                    c"wrong argument types".as_ptr() as *const [i8; 21]
-                );
+                ReportError::<21>(c"wrong argument types".as_ptr() as *const [i8; 21]);
                 return rt::nothing();
             };
         }
         if Callable::IsTransitioning((*this).runtime_function as *const Callable) {
             rt::ok!(InstructionBase::InvalidateTransientTypes(this as *const InstructionBase, stack));
         }
-        if (*this).catch_block.to_bool() {
-            rt::local!(catch_stack, Stack_const_Type_ptr);
-            Stack_const_Type_ptr::ctor(catch_stack, stack);
+        if (*this).catch_block.__Cr_to_bool_const_b2e93() {
+            rt::local!(catch_stack, Stack<*const Type>);
+            Stack::<*const Type>::ctor(catch_stack, stack);
             let _catch_stack = rt::guard(catch_stack);
-            Stack_const_Type_ptr::Push(catch_stack, rt::ok!(TypeOracle::GetJSAnyType()));
+            Stack::<*const Type>::Push_Type_ptr(catch_stack, rt::ok!(TypeOracle::GetJSAnyType()));
             rt::ok!(Block::SetInputTypes(
-                *optional_Block_ptr::op_deref_const(&raw const (*this).catch_block),
+                *__Cr_optional_15d95::<*mut Block>::__Cr_op_deref_const_d5249(&raw const (*this).catch_block),
                 catch_stack
             ));
         }
@@ -1434,7 +1471,7 @@ impl CallRuntimeInstruction {
         if return_type != rt::ok!(TypeOracle::GetNeverType()) {
             {
                 rt::temp!(t_2, vector_const_Type_ptr);
-                Stack_const_Type_ptr::PushMany(stack, {
+                Stack::<*const Type>::PushMany_vector_const_Type_ptr_ref(stack, {
                     rt::ok!(LowerType(t_2.p(), return_type));
                     t_2.live()
                 });
@@ -1444,31 +1481,33 @@ impl CallRuntimeInstruction {
 
     pub unsafe fn RecomputeDefinitionLocations(
         this: *const Self,
-        locations: *mut Stack_DefinitionLocation,
+        locations: *mut Stack<DefinitionLocation>,
         worklist: *mut Worklist_Block_ptr,
     ) {
         {
             rt::temp!(t_1, vector_DefinitionLocation);
-            Stack_DefinitionLocation::PopMany(t_1.p(), locations, (*this).argc);
+            Stack::<DefinitionLocation>::torque_PopMany_usize_51b0c(t_1.p(), locations, (*this).argc);
             t_1.live();
         }
-        if (*this).catch_block.to_bool() {
-            Stack_DefinitionLocation::Push(
+        if (*this).catch_block.__Cr_to_bool_const_b2e93() {
+            Stack::<DefinitionLocation>::Push_DefinitionLocation(
                 locations,
-                *optional_DefinitionLocation::op_deref(&mut rt::ok!(Self::GetExceptionObjectDefinition(this))),
+                *__Cr_optional_15d95::<DefinitionLocation>::__Cr_op_deref_de791(&mut rt::ok!(
+                    Self::GetExceptionObjectDefinition(this)
+                )),
             );
             Block::MergeInputDefinitions(
-                *optional_Block_ptr::op_deref_const(&raw const (*this).catch_block),
+                *__Cr_optional_15d95::<*mut Block>::__Cr_op_deref_const_d5249(&raw const (*this).catch_block),
                 locations,
                 worklist,
             );
-            Stack_DefinitionLocation::Pop(locations);
+            Stack::<DefinitionLocation>::torque_Pop_13727(locations);
         }
         let return_type = (*Callable::signature((*this).runtime_function as *const Callable)).return_type;
         if return_type != rt::ok!(TypeOracle::GetNeverType()) {
             let mut i: usize = 0;
             while i < rt::ok!(Self::GetValueDefinitionCount(this)) {
-                Stack_DefinitionLocation::Push(locations, Self::GetValueDefinition(this, i));
+                Stack::<DefinitionLocation>::Push_DefinitionLocation(locations, Self::GetValueDefinition(this, i));
                 i = i.wrapping_add(1);
             }
         }
@@ -1492,11 +1531,11 @@ impl CallRuntimeInstruction {
         DefinitionLocation::Instruction(this as *const InstructionBase, index)
     }
 
-    pub unsafe fn GetExceptionObjectDefinition(this: *const Self) -> optional_DefinitionLocation {
-        if !(*this).catch_block.to_bool() {
-            return optional_DefinitionLocation::new(nullopt);
+    pub unsafe fn GetExceptionObjectDefinition(this: *const Self) -> __Cr_optional_15d95<DefinitionLocation> {
+        if !(*this).catch_block.__Cr_to_bool_const_b2e93() {
+            return __Cr_optional_15d95::<DefinitionLocation>::__Cr_new_nullopt_t_7c9c5(nullopt);
         }
-        optional_DefinitionLocation::new_DefinitionLocation_0(&mut DefinitionLocation::Instruction(
+        __Cr_optional_15d95::<DefinitionLocation>::__Cr_new_T_389_566ab(&mut DefinitionLocation::Instruction(
             this as *const InstructionBase,
             rt::ok!(Self::GetValueDefinitionCount(this)),
         ))
@@ -1520,23 +1559,23 @@ pub unsafe fn op_shl_CallRuntimeInstruction_ref(
     if (*instruction).is_tailcall {
         op_shl_char_traits_i8_i8_ptr(os, c", is_tailcall".as_ptr());
     }
-    if (*instruction).catch_block.to_bool() {
+    if (*instruction).catch_block.__Cr_to_bool_const_b2e93() {
         ostream::op_shl_usize(
             op_shl_char_traits_i8_i8_ptr(os, c", catch block ".as_ptr()),
-            Block::id(*optional_Block_ptr::op_deref_const(&raw const (*instruction).catch_block)),
+            Block::id(*__Cr_optional_15d95::<*mut Block>::__Cr_op_deref_const_d5249(
+                &raw const (*instruction).catch_block,
+            )),
         );
     }
     os
 }
 
 impl BranchInstruction {
-    pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack_const_Type_ptr, cfg: *mut ControlFlowGraph) {
-        let condition_type = Stack_const_Type_ptr::Pop(stack);
+    pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack<*const Type>, cfg: *mut ControlFlowGraph) {
+        let condition_type: *const Type = Stack::<*const Type>::torque_Pop_13727(stack);
         if condition_type != rt::ok!(TypeOracle::GetBoolType()) {
             {
-                torque_ReportError_i8_array_ref_i8_array_ref_95_99680(
-                    c"condition has to have type bool".as_ptr() as *const [i8; 32]
-                );
+                ReportError::<32>(c"condition has to have type bool".as_ptr() as *const [i8; 32]);
                 return rt::nothing();
             };
         }
@@ -1546,10 +1585,10 @@ impl BranchInstruction {
 
     pub unsafe fn RecomputeDefinitionLocations(
         this: *const Self,
-        locations: *mut Stack_DefinitionLocation,
+        locations: *mut Stack<DefinitionLocation>,
         worklist: *mut Worklist_Block_ptr,
     ) {
-        Stack_DefinitionLocation::Pop(locations);
+        Stack::<DefinitionLocation>::torque_Pop_13727(locations);
         Block::MergeInputDefinitions((*this).if_true, locations, worklist);
         Block::MergeInputDefinitions((*this).if_false, locations, worklist);
     }
@@ -1569,14 +1608,14 @@ pub unsafe fn op_shl_BranchInstruction_ref(os: *mut ostream, instruction: *const
 }
 
 impl ConstexprBranchInstruction {
-    pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack_const_Type_ptr, cfg: *mut ControlFlowGraph) {
+    pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack<*const Type>, cfg: *mut ControlFlowGraph) {
         rt::ok!(Block::SetInputTypes((*this).if_true, stack));
         rt::ok!(Block::SetInputTypes((*this).if_false, stack));
     }
 
     pub unsafe fn RecomputeDefinitionLocations(
         this: *const Self,
-        locations: *mut Stack_DefinitionLocation,
+        locations: *mut Stack<DefinitionLocation>,
         worklist: *mut Worklist_Block_ptr,
     ) {
         Block::MergeInputDefinitions((*this).if_true, locations, worklist);
@@ -1607,13 +1646,13 @@ pub unsafe fn op_shl_ConstexprBranchInstruction_ref(
 }
 
 impl GotoInstruction {
-    pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack_const_Type_ptr, cfg: *mut ControlFlowGraph) {
+    pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack<*const Type>, cfg: *mut ControlFlowGraph) {
         rt::ok!(Block::SetInputTypes((*this).destination, stack));
     }
 
     pub unsafe fn RecomputeDefinitionLocations(
         this: *const Self,
-        locations: *mut Stack_DefinitionLocation,
+        locations: *mut Stack<DefinitionLocation>,
         worklist: *mut Worklist_Block_ptr,
     ) {
         Block::MergeInputDefinitions((*this).destination, locations, worklist);
@@ -1625,13 +1664,10 @@ pub unsafe fn op_shl(os: *mut ostream, instruction: *const GotoInstruction) -> *
 }
 
 impl GotoExternalInstruction {
-    pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack_const_Type_ptr, cfg: *mut ControlFlowGraph) {
-        if vector_string::__Cr_size_const_63bba(&raw const (*this).variable_names) != Stack_const_Type_ptr::Size(stack)
-        {
+    pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack<*const Type>, cfg: *mut ControlFlowGraph) {
+        if vector_string::size(&raw const (*this).variable_names) != Stack::<*const Type>::Size(stack) {
             {
-                torque_ReportError_i8_array_ref_i8_array_ref_95_44917(
-                    c"goto external label with wrong parameter count.".as_ptr() as *const [i8; 48],
-                );
+                ReportError::<48>(c"goto external label with wrong parameter count.".as_ptr() as *const [i8; 48]);
                 return rt::nothing();
             };
         }
@@ -1639,18 +1675,18 @@ impl GotoExternalInstruction {
 
     pub unsafe fn RecomputeDefinitionLocations(
         this: *const Self,
-        locations: *mut Stack_DefinitionLocation,
+        locations: *mut Stack<DefinitionLocation>,
         worklist: *mut Worklist_Block_ptr,
     ) {
     }
 }
 
 impl ReturnInstruction {
-    pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack_const_Type_ptr, cfg: *mut ControlFlowGraph) {
+    pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack<*const Type>, cfg: *mut ControlFlowGraph) {
         {
             rt::temp!(t_1, vector_const_Type_ptr);
             rt::ok!(ControlFlowGraph::SetReturnType(cfg, {
-                Stack_const_Type_ptr::PopMany(t_1.p(), stack, (*this).count);
+                Stack::<*const Type>::torque_PopMany_usize_55a33(t_1.p(), stack, (*this).count);
                 t_1.live()
             }));
         }
@@ -1658,52 +1694,52 @@ impl ReturnInstruction {
 
     pub unsafe fn RecomputeDefinitionLocations(
         this: *const Self,
-        locations: *mut Stack_DefinitionLocation,
+        locations: *mut Stack<DefinitionLocation>,
         worklist: *mut Worklist_Block_ptr,
     ) {
         {
             rt::temp!(t_1, vector_DefinitionLocation);
-            Stack_DefinitionLocation::PopMany(t_1.p(), locations, (*this).count);
+            Stack::<DefinitionLocation>::torque_PopMany_usize_51b0c(t_1.p(), locations, (*this).count);
             t_1.live();
         }
     }
 }
 
 impl PrintErrorInstruction {
-    pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack_const_Type_ptr, cfg: *mut ControlFlowGraph) {}
+    pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack<*const Type>, cfg: *mut ControlFlowGraph) {}
 
     pub unsafe fn RecomputeDefinitionLocations(
         this: *const Self,
-        locations: *mut Stack_DefinitionLocation,
+        locations: *mut Stack<DefinitionLocation>,
         worklist: *mut Worklist_Block_ptr,
     ) {
     }
 }
 
 impl AbortInstruction {
-    pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack_const_Type_ptr, cfg: *mut ControlFlowGraph) {}
+    pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack<*const Type>, cfg: *mut ControlFlowGraph) {}
 
     pub unsafe fn RecomputeDefinitionLocations(
         this: *const Self,
-        locations: *mut Stack_DefinitionLocation,
+        locations: *mut Stack<DefinitionLocation>,
         worklist: *mut Worklist_Block_ptr,
     ) {
     }
 }
 
 impl UnsafeCastInstruction {
-    pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack_const_Type_ptr, cfg: *mut ControlFlowGraph) {
-        Stack_const_Type_ptr::Poke(stack, Stack_const_Type_ptr::AboveTop(stack).op_sub(1), (*this).destination_type);
+    pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack<*const Type>, cfg: *mut ControlFlowGraph) {
+        Stack::<*const Type>::Poke(stack, Stack::<*const Type>::AboveTop(stack).op_sub(1), (*this).destination_type);
     }
 
     pub unsafe fn RecomputeDefinitionLocations(
         this: *const Self,
-        locations: *mut Stack_DefinitionLocation,
+        locations: *mut Stack<DefinitionLocation>,
         worklist: *mut Worklist_Block_ptr,
     ) {
-        Stack_DefinitionLocation::Poke(
+        Stack::<DefinitionLocation>::Poke(
             locations,
-            Stack_DefinitionLocation::AboveTop(locations).op_sub(1),
+            Stack::<DefinitionLocation>::AboveTop(locations).op_sub(1),
             Self::GetValueDefinition(this),
         );
     }
@@ -1714,26 +1750,26 @@ impl UnsafeCastInstruction {
 }
 
 impl LoadReferenceInstruction {
-    pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack_const_Type_ptr, cfg: *mut ControlFlowGraph) {
-        rt::ok!(ExpectType(rt::ok!(TypeOracle::GetIntPtrType()), Stack_const_Type_ptr::Pop(stack)));
+    pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack<*const Type>, cfg: *mut ControlFlowGraph) {
+        rt::ok!(ExpectType(rt::ok!(TypeOracle::GetIntPtrType()), Stack::<*const Type>::torque_Pop_13727(stack)));
         rt::ok!(ExpectSubtype(
-            Stack_const_Type_ptr::Pop(stack),
+            Stack::<*const Type>::torque_Pop_13727(stack),
             rt::ok!(TypeOracle::GetUnionType_Type_ptr(
                 rt::ok!(TypeOracle::GetHeapObjectType()),
                 rt::ok!(TypeOracle::GetTaggedZeroPatternType())
             ))
         ));
-        Stack_const_Type_ptr::Push(stack, (*this).type_);
+        Stack::<*const Type>::Push_Type_ptr(stack, (*this).type_);
     }
 
     pub unsafe fn RecomputeDefinitionLocations(
         this: *const Self,
-        locations: *mut Stack_DefinitionLocation,
+        locations: *mut Stack<DefinitionLocation>,
         worklist: *mut Worklist_Block_ptr,
     ) {
-        Stack_DefinitionLocation::Pop(locations);
-        Stack_DefinitionLocation::Pop(locations);
-        Stack_DefinitionLocation::Push(locations, Self::GetValueDefinition(this));
+        Stack::<DefinitionLocation>::torque_Pop_13727(locations);
+        Stack::<DefinitionLocation>::torque_Pop_13727(locations);
+        Stack::<DefinitionLocation>::Push_DefinitionLocation(locations, Self::GetValueDefinition(this));
     }
 
     pub unsafe fn GetValueDefinition(this: *const Self) -> DefinitionLocation {
@@ -1742,11 +1778,11 @@ impl LoadReferenceInstruction {
 }
 
 impl StoreReferenceInstruction {
-    pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack_const_Type_ptr, cfg: *mut ControlFlowGraph) {
-        rt::ok!(ExpectSubtype(Stack_const_Type_ptr::Pop(stack), (*this).type_));
-        rt::ok!(ExpectType(rt::ok!(TypeOracle::GetIntPtrType()), Stack_const_Type_ptr::Pop(stack)));
+    pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack<*const Type>, cfg: *mut ControlFlowGraph) {
+        rt::ok!(ExpectSubtype(Stack::<*const Type>::torque_Pop_13727(stack), (*this).type_));
+        rt::ok!(ExpectType(rt::ok!(TypeOracle::GetIntPtrType()), Stack::<*const Type>::torque_Pop_13727(stack)));
         rt::ok!(ExpectSubtype(
-            Stack_const_Type_ptr::Pop(stack),
+            Stack::<*const Type>::torque_Pop_13727(stack),
             rt::ok!(TypeOracle::GetUnionType_Type_ptr(
                 rt::ok!(TypeOracle::GetHeapObjectType()),
                 rt::ok!(TypeOracle::GetTaggedZeroPatternType())
@@ -1756,28 +1792,28 @@ impl StoreReferenceInstruction {
 
     pub unsafe fn RecomputeDefinitionLocations(
         this: *const Self,
-        locations: *mut Stack_DefinitionLocation,
+        locations: *mut Stack<DefinitionLocation>,
         worklist: *mut Worklist_Block_ptr,
     ) {
-        Stack_DefinitionLocation::Pop(locations);
-        Stack_DefinitionLocation::Pop(locations);
-        Stack_DefinitionLocation::Pop(locations);
+        Stack::<DefinitionLocation>::torque_Pop_13727(locations);
+        Stack::<DefinitionLocation>::torque_Pop_13727(locations);
+        Stack::<DefinitionLocation>::torque_Pop_13727(locations);
     }
 }
 
 impl LoadBitFieldInstruction {
-    pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack_const_Type_ptr, cfg: *mut ControlFlowGraph) {
-        rt::ok!(ExpectType((*this).bit_field_struct_type, Stack_const_Type_ptr::Pop(stack)));
-        Stack_const_Type_ptr::Push(stack, (*this).bit_field.name_and_type.type_);
+    pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack<*const Type>, cfg: *mut ControlFlowGraph) {
+        rt::ok!(ExpectType((*this).bit_field_struct_type, Stack::<*const Type>::torque_Pop_13727(stack)));
+        Stack::<*const Type>::Push_Type_ptr(stack, (*this).bit_field.name_and_type.type_);
     }
 
     pub unsafe fn RecomputeDefinitionLocations(
         this: *const Self,
-        locations: *mut Stack_DefinitionLocation,
+        locations: *mut Stack<DefinitionLocation>,
         worklist: *mut Worklist_Block_ptr,
     ) {
-        Stack_DefinitionLocation::Pop(locations);
-        Stack_DefinitionLocation::Push(locations, Self::GetValueDefinition(this));
+        Stack::<DefinitionLocation>::torque_Pop_13727(locations);
+        Stack::<DefinitionLocation>::Push_DefinitionLocation(locations, Self::GetValueDefinition(this));
     }
 
     pub unsafe fn GetValueDefinition(this: *const Self) -> DefinitionLocation {
@@ -1786,20 +1822,20 @@ impl LoadBitFieldInstruction {
 }
 
 impl StoreBitFieldInstruction {
-    pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack_const_Type_ptr, cfg: *mut ControlFlowGraph) {
-        rt::ok!(ExpectSubtype((*this).bit_field.name_and_type.type_, Stack_const_Type_ptr::Pop(stack)));
-        rt::ok!(ExpectType((*this).bit_field_struct_type, Stack_const_Type_ptr::Pop(stack)));
-        Stack_const_Type_ptr::Push(stack, (*this).bit_field_struct_type);
+    pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack<*const Type>, cfg: *mut ControlFlowGraph) {
+        rt::ok!(ExpectSubtype((*this).bit_field.name_and_type.type_, Stack::<*const Type>::torque_Pop_13727(stack)));
+        rt::ok!(ExpectType((*this).bit_field_struct_type, Stack::<*const Type>::torque_Pop_13727(stack)));
+        Stack::<*const Type>::Push_Type_ptr(stack, (*this).bit_field_struct_type);
     }
 
     pub unsafe fn RecomputeDefinitionLocations(
         this: *const Self,
-        locations: *mut Stack_DefinitionLocation,
+        locations: *mut Stack<DefinitionLocation>,
         worklist: *mut Worklist_Block_ptr,
     ) {
-        Stack_DefinitionLocation::Pop(locations);
-        Stack_DefinitionLocation::Pop(locations);
-        Stack_DefinitionLocation::Push(locations, Self::GetValueDefinition(this));
+        Stack::<DefinitionLocation>::torque_Pop_13727(locations);
+        Stack::<DefinitionLocation>::torque_Pop_13727(locations);
+        Stack::<DefinitionLocation>::Push_DefinitionLocation(locations, Self::GetValueDefinition(this));
     }
 
     pub unsafe fn GetValueDefinition(this: *const Self) -> DefinitionLocation {
@@ -1808,7 +1844,7 @@ impl StoreBitFieldInstruction {
 }
 
 impl MakeLazyNodeInstruction {
-    pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack_const_Type_ptr, cfg: *mut ControlFlowGraph) {
+    pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack<*const Type>, cfg: *mut ControlFlowGraph) {
         rt::local!(parameter_types, vector_const_Type_ptr);
         rt::ok!(LowerParameterTypes_ParameterTypes_ref(
             parameter_types,
@@ -1818,9 +1854,9 @@ impl MakeLazyNodeInstruction {
         let _parameter_types = rt::guard(parameter_types);
         let mut i = vector_const_Type_ptr::size(parameter_types).wrapping_sub(1) as isize;
         while i >= 0 {
-            let arg_type = Stack_const_Type_ptr::Pop(stack);
+            let arg_type: *const Type = Stack::<*const Type>::torque_Pop_13727(stack);
             let parameter_type = *vector_const_Type_ptr::back(parameter_types);
-            vector_const_Type_ptr::pop_back(parameter_types);
+            vector_const_Type_ptr::__Cr_pop_back_a6347(parameter_types);
             if arg_type != parameter_type {
                 {
                     ReportError_i8_array_ref_c6b9(
@@ -1836,12 +1872,12 @@ impl MakeLazyNodeInstruction {
             }
             i = i.wrapping_sub(1);
         }
-        Stack_const_Type_ptr::Push(stack, (*this).result_type);
+        Stack::<*const Type>::Push_Type_ptr(stack, (*this).result_type);
     }
 
     pub unsafe fn RecomputeDefinitionLocations(
         this: *const Self,
-        locations: *mut Stack_DefinitionLocation,
+        locations: *mut Stack<DefinitionLocation>,
         worklist: *mut Worklist_Block_ptr,
     ) {
         rt::local!(parameter_types, vector_const_Type_ptr);
@@ -1853,10 +1889,14 @@ impl MakeLazyNodeInstruction {
         let _parameter_types = rt::guard(parameter_types);
         {
             rt::temp!(t_1, vector_DefinitionLocation);
-            Stack_DefinitionLocation::PopMany(t_1.p(), locations, vector_const_Type_ptr::size(parameter_types));
+            Stack::<DefinitionLocation>::torque_PopMany_usize_51b0c(
+                t_1.p(),
+                locations,
+                vector_const_Type_ptr::size(parameter_types),
+            );
             t_1.live();
         }
-        Stack_DefinitionLocation::Push(locations, Self::GetValueDefinition(this));
+        Stack::<DefinitionLocation>::Push_DefinitionLocation(locations, Self::GetValueDefinition(this));
     }
 
     pub unsafe fn GetValueDefinition(this: *const Self) -> DefinitionLocation {
@@ -1879,8 +1919,8 @@ pub unsafe fn op_shl_MakeLazyNodeInstruction_ref(
         (*instruction).result_type
     ));
     for arg in rt::each(
-        vector_string::__Cr_begin_const_b3197(&raw const (*instruction).constexpr_arguments).__i_,
-        vector_string::__Cr_end_const_54b6e(&raw const (*instruction).constexpr_arguments).__i_,
+        vector_string::begin_const(&raw const (*instruction).constexpr_arguments).__i_,
+        vector_string::end_const(&raw const (*instruction).constexpr_arguments).__i_,
     ) {
         op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(os, c", ".as_ptr()), arg);
     }
@@ -2016,11 +2056,11 @@ pub struct InstructionBase_vtable {
     pub Assign: unsafe fn(*mut InstructionBase, *const InstructionBase),
     pub destroy: unsafe fn(*mut InstructionBase),
     pub delete: unsafe fn(*mut InstructionBase),
-    pub TypeInstruction: unsafe fn(*const InstructionBase, *mut Stack_const_Type_ptr, *mut ControlFlowGraph),
+    pub TypeInstruction: unsafe fn(*const InstructionBase, *mut Stack<*const Type>, *mut ControlFlowGraph),
     pub RecomputeDefinitionLocations:
-        unsafe fn(*const InstructionBase, *mut Stack_DefinitionLocation, *mut Worklist_Block_ptr),
+        unsafe fn(*const InstructionBase, *mut Stack<DefinitionLocation>, *mut Worklist_Block_ptr),
     pub IsBlockTerminator: unsafe fn(*const InstructionBase) -> bool,
-    pub AppendSuccessorBlocks: unsafe fn(*const InstructionBase, *mut vector_Block_ptr),
+    pub AppendSuccessorBlocks: unsafe fn(*const InstructionBase, *mut __Cr_vector_Block_ptr_27b0a),
 }
 
 #[repr(C)]
@@ -2069,7 +2109,7 @@ impl InstructionBase {
     pub unsafe fn new() -> Self {
         Self {
             vptr: &raw const InstructionBase_VTABLE.0.0.slots as *const rt::Table,
-            pos: *ContextualVariable_e4cb::Get(),
+            pos: *ContextualVariable::<CurrentSourcePosition, SourcePosition>::base_Get_1eb56(),
         }
     }
 
@@ -2080,7 +2120,7 @@ impl InstructionBase {
     pub unsafe fn IsBlockTerminator(this: *const Self) -> bool { false }
 
     #[inline]
-    pub unsafe fn AppendSuccessorBlocks(this: *const Self, block_list: *mut vector_Block_ptr) {}
+    pub unsafe fn AppendSuccessorBlocks(this: *const Self, block_list: *mut __Cr_vector_Block_ptr_27b0a) {}
 }
 
 #[repr(C)]
@@ -2097,18 +2137,18 @@ impl rt::Destroy for Instruction {
 
 impl Instruction {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { unique_ptr_InstructionBase::dtor(&raw mut (*this).instruction_); }
+    pub unsafe fn dtor(this: *mut Self) { unique_ptr_InstructionBase::__Cr_dtor_b8b29(&raw mut (*this).instruction_); }
 
     #[inline]
     pub unsafe fn new_AbortInstruction(instr: *mut AbortInstruction) -> Self {
         Self {
             kind_: *AbortInstruction_kKind.p(),
-            instruction_: unique_ptr_InstructionBase::new_default_delete_InstructionBase_0({
+            instruction_: unique_ptr_InstructionBase::new_165({
                 let p_1 = rt::operator_new(size_of::<AbortInstruction>()) as *mut AbortInstruction;
+
                 AbortInstruction::torque_ctor_AbortInstruction_ref_1e5a2(p_1, instr);
                 p_1
-            }
-                as *mut InstructionBase),
+            } as *mut InstructionBase),
         }
     }
 
@@ -2116,11 +2156,10 @@ impl Instruction {
     pub unsafe fn new_BranchInstruction(instr: *mut BranchInstruction) -> Self {
         Self {
             kind_: *BranchInstruction_kKind.p(),
-            instruction_: unique_ptr_InstructionBase::new_default_delete_InstructionBase_0(rt::new_at(
+            instruction_: unique_ptr_InstructionBase::new_165(rt::new_at(
                 rt::operator_new(size_of::<BranchInstruction>()) as *mut BranchInstruction,
                 BranchInstruction::torque_new_BranchInstruction_ref_634cb(instr),
-            )
-                as *mut InstructionBase),
+            ) as *mut InstructionBase),
         }
     }
 
@@ -2128,11 +2167,10 @@ impl Instruction {
     pub unsafe fn new_CallBuiltinInstruction(instr: *mut CallBuiltinInstruction) -> Self {
         Self {
             kind_: *CallBuiltinInstruction_kKind.p(),
-            instruction_: unique_ptr_InstructionBase::new_default_delete_InstructionBase_0(rt::new_at(
+            instruction_: unique_ptr_InstructionBase::new_165(rt::new_at(
                 rt::operator_new(size_of::<CallBuiltinInstruction>()) as *mut CallBuiltinInstruction,
                 CallBuiltinInstruction::torque_new_CallBuiltinInstruction_ref_61d02(instr),
-            )
-                as *mut InstructionBase),
+            ) as *mut InstructionBase),
         }
     }
 
@@ -2140,11 +2178,10 @@ impl Instruction {
     pub unsafe fn new_CallBuiltinPointerInstruction(instr: *mut CallBuiltinPointerInstruction) -> Self {
         Self {
             kind_: *CallBuiltinPointerInstruction_kKind.p(),
-            instruction_: unique_ptr_InstructionBase::new_default_delete_InstructionBase_0(rt::new_at(
+            instruction_: unique_ptr_InstructionBase::new_165(rt::new_at(
                 rt::operator_new(size_of::<CallBuiltinPointerInstruction>()) as *mut CallBuiltinPointerInstruction,
                 CallBuiltinPointerInstruction::torque_new_CallBuiltinPointerInstruction_ref_baccf(instr),
-            )
-                as *mut InstructionBase),
+            ) as *mut InstructionBase),
         }
     }
 
@@ -2152,12 +2189,11 @@ impl Instruction {
     pub unsafe fn new_CallCsaMacroAndBranchInstruction(instr: *mut CallCsaMacroAndBranchInstruction) -> Self {
         Self {
             kind_: *CallCsaMacroAndBranchInstruction_kKind.p(),
-            instruction_: unique_ptr_InstructionBase::new_default_delete_InstructionBase_0(rt::new_at(
+            instruction_: unique_ptr_InstructionBase::new_165(rt::new_at(
                 rt::operator_new(size_of::<CallCsaMacroAndBranchInstruction>())
                     as *mut CallCsaMacroAndBranchInstruction,
                 CallCsaMacroAndBranchInstruction::new(instr),
-            )
-                as *mut InstructionBase),
+            ) as *mut InstructionBase),
         }
     }
 
@@ -2165,11 +2201,10 @@ impl Instruction {
     pub unsafe fn new_CallCsaMacroInstruction(instr: *mut CallCsaMacroInstruction) -> Self {
         Self {
             kind_: *CallCsaMacroInstruction_kKind.p(),
-            instruction_: unique_ptr_InstructionBase::new_default_delete_InstructionBase_0(rt::new_at(
+            instruction_: unique_ptr_InstructionBase::new_165(rt::new_at(
                 rt::operator_new(size_of::<CallCsaMacroInstruction>()) as *mut CallCsaMacroInstruction,
                 CallCsaMacroInstruction::new(instr),
-            )
-                as *mut InstructionBase),
+            ) as *mut InstructionBase),
         }
     }
 
@@ -2177,11 +2212,10 @@ impl Instruction {
     pub unsafe fn new_CallIntrinsicInstruction(instr: *mut CallIntrinsicInstruction) -> Self {
         Self {
             kind_: *CallIntrinsicInstruction_kKind.p(),
-            instruction_: unique_ptr_InstructionBase::new_default_delete_InstructionBase_0(rt::new_at(
+            instruction_: unique_ptr_InstructionBase::new_165(rt::new_at(
                 rt::operator_new(size_of::<CallIntrinsicInstruction>()) as *mut CallIntrinsicInstruction,
                 CallIntrinsicInstruction::new(instr),
-            )
-                as *mut InstructionBase),
+            ) as *mut InstructionBase),
         }
     }
 
@@ -2189,11 +2223,10 @@ impl Instruction {
     pub unsafe fn new_CallRuntimeInstruction(instr: *mut CallRuntimeInstruction) -> Self {
         Self {
             kind_: *CallRuntimeInstruction_kKind.p(),
-            instruction_: unique_ptr_InstructionBase::new_default_delete_InstructionBase_0(rt::new_at(
+            instruction_: unique_ptr_InstructionBase::new_165(rt::new_at(
                 rt::operator_new(size_of::<CallRuntimeInstruction>()) as *mut CallRuntimeInstruction,
                 CallRuntimeInstruction::torque_new_CallRuntimeInstruction_ref_44afa(instr),
-            )
-                as *mut InstructionBase),
+            ) as *mut InstructionBase),
         }
     }
 
@@ -2201,12 +2234,12 @@ impl Instruction {
     pub unsafe fn new_ConstexprBranchInstruction(instr: *mut ConstexprBranchInstruction) -> Self {
         Self {
             kind_: *ConstexprBranchInstruction_kKind.p(),
-            instruction_: unique_ptr_InstructionBase::new_default_delete_InstructionBase_0({
+            instruction_: unique_ptr_InstructionBase::new_165({
                 let p_1 = rt::operator_new(size_of::<ConstexprBranchInstruction>()) as *mut ConstexprBranchInstruction;
+
                 ConstexprBranchInstruction::torque_ctor_ConstexprBranchInstruction_ref_bf442(p_1, instr);
                 p_1
-            }
-                as *mut InstructionBase),
+            } as *mut InstructionBase),
         }
     }
 
@@ -2214,11 +2247,10 @@ impl Instruction {
     pub unsafe fn new_DeleteRangeInstruction(instr: *mut DeleteRangeInstruction) -> Self {
         Self {
             kind_: *DeleteRangeInstruction_kKind.p(),
-            instruction_: unique_ptr_InstructionBase::new_default_delete_InstructionBase_0(rt::new_at(
+            instruction_: unique_ptr_InstructionBase::new_165(rt::new_at(
                 rt::operator_new(size_of::<DeleteRangeInstruction>()) as *mut DeleteRangeInstruction,
                 DeleteRangeInstruction::torque_new_DeleteRangeInstruction_ref_34913(instr),
-            )
-                as *mut InstructionBase),
+            ) as *mut InstructionBase),
         }
     }
 
@@ -2226,12 +2258,12 @@ impl Instruction {
     pub unsafe fn new_GotoExternalInstruction(instr: *mut GotoExternalInstruction) -> Self {
         Self {
             kind_: *GotoExternalInstruction_kKind.p(),
-            instruction_: unique_ptr_InstructionBase::new_default_delete_InstructionBase_0({
+            instruction_: unique_ptr_InstructionBase::new_165({
                 let p_1 = rt::operator_new(size_of::<GotoExternalInstruction>()) as *mut GotoExternalInstruction;
+
                 GotoExternalInstruction::torque_ctor_GotoExternalInstruction_ref_22d3d(p_1, instr);
                 p_1
-            }
-                as *mut InstructionBase),
+            } as *mut InstructionBase),
         }
     }
 
@@ -2239,11 +2271,10 @@ impl Instruction {
     pub unsafe fn new_GotoInstruction(instr: *mut GotoInstruction) -> Self {
         Self {
             kind_: *GotoInstruction_kKind.p(),
-            instruction_: unique_ptr_InstructionBase::new_default_delete_InstructionBase_0(rt::new_at(
+            instruction_: unique_ptr_InstructionBase::new_165(rt::new_at(
                 rt::operator_new(size_of::<GotoInstruction>()) as *mut GotoInstruction,
                 GotoInstruction::torque_new_GotoInstruction_ref_963a4(instr),
-            )
-                as *mut InstructionBase),
+            ) as *mut InstructionBase),
         }
     }
 
@@ -2251,12 +2282,12 @@ impl Instruction {
     pub unsafe fn new_LoadBitFieldInstruction(instr: *mut LoadBitFieldInstruction) -> Self {
         Self {
             kind_: *LoadBitFieldInstruction_kKind.p(),
-            instruction_: unique_ptr_InstructionBase::new_default_delete_InstructionBase_0({
+            instruction_: unique_ptr_InstructionBase::new_165({
                 let p_1 = rt::operator_new(size_of::<LoadBitFieldInstruction>()) as *mut LoadBitFieldInstruction;
+
                 LoadBitFieldInstruction::torque_ctor_LoadBitFieldInstruction_ref_f60c6(p_1, instr);
                 p_1
-            }
-                as *mut InstructionBase),
+            } as *mut InstructionBase),
         }
     }
 
@@ -2264,11 +2295,10 @@ impl Instruction {
     pub unsafe fn new_LoadReferenceInstruction(instr: *mut LoadReferenceInstruction) -> Self {
         Self {
             kind_: *LoadReferenceInstruction_kKind.p(),
-            instruction_: unique_ptr_InstructionBase::new_default_delete_InstructionBase_0(rt::new_at(
+            instruction_: unique_ptr_InstructionBase::new_165(rt::new_at(
                 rt::operator_new(size_of::<LoadReferenceInstruction>()) as *mut LoadReferenceInstruction,
                 LoadReferenceInstruction::torque_new_LoadReferenceInstruction_ref_bc255(instr),
-            )
-                as *mut InstructionBase),
+            ) as *mut InstructionBase),
         }
     }
 
@@ -2276,11 +2306,10 @@ impl Instruction {
     pub unsafe fn new_MakeLazyNodeInstruction(instr: *mut MakeLazyNodeInstruction) -> Self {
         Self {
             kind_: *MakeLazyNodeInstruction_kKind.p(),
-            instruction_: unique_ptr_InstructionBase::new_default_delete_InstructionBase_0(rt::new_at(
+            instruction_: unique_ptr_InstructionBase::new_165(rt::new_at(
                 rt::operator_new(size_of::<MakeLazyNodeInstruction>()) as *mut MakeLazyNodeInstruction,
                 MakeLazyNodeInstruction::new(instr),
-            )
-                as *mut InstructionBase),
+            ) as *mut InstructionBase),
         }
     }
 
@@ -2288,11 +2317,10 @@ impl Instruction {
     pub unsafe fn new_NamespaceConstantInstruction(instr: *mut NamespaceConstantInstruction) -> Self {
         Self {
             kind_: *NamespaceConstantInstruction_kKind.p(),
-            instruction_: unique_ptr_InstructionBase::new_default_delete_InstructionBase_0(rt::new_at(
+            instruction_: unique_ptr_InstructionBase::new_165(rt::new_at(
                 rt::operator_new(size_of::<NamespaceConstantInstruction>()) as *mut NamespaceConstantInstruction,
                 NamespaceConstantInstruction::torque_new_NamespaceConstantInstruction_ref_c6190(instr),
-            )
-                as *mut InstructionBase),
+            ) as *mut InstructionBase),
         }
     }
 
@@ -2300,11 +2328,10 @@ impl Instruction {
     pub unsafe fn new_PeekInstruction(instr: *mut PeekInstruction) -> Self {
         Self {
             kind_: *PeekInstruction_kKind.p(),
-            instruction_: unique_ptr_InstructionBase::new_default_delete_InstructionBase_0(rt::new_at(
+            instruction_: unique_ptr_InstructionBase::new_165(rt::new_at(
                 rt::operator_new(size_of::<PeekInstruction>()) as *mut PeekInstruction,
                 PeekInstruction::torque_new_PeekInstruction_ref_b0c7d(instr),
-            )
-                as *mut InstructionBase),
+            ) as *mut InstructionBase),
         }
     }
 
@@ -2312,11 +2339,10 @@ impl Instruction {
     pub unsafe fn new_PokeInstruction(instr: *mut PokeInstruction) -> Self {
         Self {
             kind_: *PokeInstruction_kKind.p(),
-            instruction_: unique_ptr_InstructionBase::new_default_delete_InstructionBase_0(rt::new_at(
+            instruction_: unique_ptr_InstructionBase::new_165(rt::new_at(
                 rt::operator_new(size_of::<PokeInstruction>()) as *mut PokeInstruction,
                 PokeInstruction::torque_new_PokeInstruction_ref_a392d(instr),
-            )
-                as *mut InstructionBase),
+            ) as *mut InstructionBase),
         }
     }
 
@@ -2324,12 +2350,12 @@ impl Instruction {
     pub unsafe fn new_PrintErrorInstruction(instr: *mut PrintErrorInstruction) -> Self {
         Self {
             kind_: *PrintErrorInstruction_kKind.p(),
-            instruction_: unique_ptr_InstructionBase::new_default_delete_InstructionBase_0({
+            instruction_: unique_ptr_InstructionBase::new_165({
                 let p_1 = rt::operator_new(size_of::<PrintErrorInstruction>()) as *mut PrintErrorInstruction;
+
                 PrintErrorInstruction::torque_ctor_PrintErrorInstruction_ref_0c23d(p_1, instr);
                 p_1
-            }
-                as *mut InstructionBase),
+            } as *mut InstructionBase),
         }
     }
 
@@ -2337,13 +2363,13 @@ impl Instruction {
     pub unsafe fn new_PushBuiltinPointerInstruction(instr: *mut PushBuiltinPointerInstruction) -> Self {
         Self {
             kind_: *PushBuiltinPointerInstruction_kKind.p(),
-            instruction_: unique_ptr_InstructionBase::new_default_delete_InstructionBase_0({
+            instruction_: unique_ptr_InstructionBase::new_165({
                 let p_1 =
                     rt::operator_new(size_of::<PushBuiltinPointerInstruction>()) as *mut PushBuiltinPointerInstruction;
+
                 PushBuiltinPointerInstruction::torque_ctor_PushBuiltinPointerInstruction_ref_94f3b(p_1, instr);
                 p_1
-            }
-                as *mut InstructionBase),
+            } as *mut InstructionBase),
         }
     }
 
@@ -2351,11 +2377,10 @@ impl Instruction {
     pub unsafe fn new_PushUninitializedInstruction(instr: *mut PushUninitializedInstruction) -> Self {
         Self {
             kind_: *PushUninitializedInstruction_kKind.p(),
-            instruction_: unique_ptr_InstructionBase::new_default_delete_InstructionBase_0(rt::new_at(
+            instruction_: unique_ptr_InstructionBase::new_165(rt::new_at(
                 rt::operator_new(size_of::<PushUninitializedInstruction>()) as *mut PushUninitializedInstruction,
                 PushUninitializedInstruction::torque_new_PushUninitializedInstruction_ref_ac64b(instr),
-            )
-                as *mut InstructionBase),
+            ) as *mut InstructionBase),
         }
     }
 
@@ -2363,11 +2388,10 @@ impl Instruction {
     pub unsafe fn new_ReturnInstruction(instr: *mut ReturnInstruction) -> Self {
         Self {
             kind_: *ReturnInstruction_kKind.p(),
-            instruction_: unique_ptr_InstructionBase::new_default_delete_InstructionBase_0(rt::new_at(
+            instruction_: unique_ptr_InstructionBase::new_165(rt::new_at(
                 rt::operator_new(size_of::<ReturnInstruction>()) as *mut ReturnInstruction,
                 ReturnInstruction::torque_new_ReturnInstruction_ref_432e8(instr),
-            )
-                as *mut InstructionBase),
+            ) as *mut InstructionBase),
         }
     }
 
@@ -2375,12 +2399,12 @@ impl Instruction {
     pub unsafe fn new_StoreBitFieldInstruction(instr: *mut StoreBitFieldInstruction) -> Self {
         Self {
             kind_: *StoreBitFieldInstruction_kKind.p(),
-            instruction_: unique_ptr_InstructionBase::new_default_delete_InstructionBase_0({
+            instruction_: unique_ptr_InstructionBase::new_165({
                 let p_1 = rt::operator_new(size_of::<StoreBitFieldInstruction>()) as *mut StoreBitFieldInstruction;
+
                 StoreBitFieldInstruction::torque_ctor_StoreBitFieldInstruction_ref_de31b(p_1, instr);
                 p_1
-            }
-                as *mut InstructionBase),
+            } as *mut InstructionBase),
         }
     }
 
@@ -2388,11 +2412,10 @@ impl Instruction {
     pub unsafe fn new_StoreReferenceInstruction(instr: *mut StoreReferenceInstruction) -> Self {
         Self {
             kind_: *StoreReferenceInstruction_kKind.p(),
-            instruction_: unique_ptr_InstructionBase::new_default_delete_InstructionBase_0(rt::new_at(
+            instruction_: unique_ptr_InstructionBase::new_165(rt::new_at(
                 rt::operator_new(size_of::<StoreReferenceInstruction>()) as *mut StoreReferenceInstruction,
                 StoreReferenceInstruction::torque_new_StoreReferenceInstruction_ref_ad2d9(instr),
-            )
-                as *mut InstructionBase),
+            ) as *mut InstructionBase),
         }
     }
 
@@ -2400,138 +2423,15 @@ impl Instruction {
     pub unsafe fn new_UnsafeCastInstruction(instr: *mut UnsafeCastInstruction) -> Self {
         Self {
             kind_: *UnsafeCastInstruction_kKind.p(),
-            instruction_: unique_ptr_InstructionBase::new_default_delete_InstructionBase_0(rt::new_at(
+            instruction_: unique_ptr_InstructionBase::new_165(rt::new_at(
                 rt::operator_new(size_of::<UnsafeCastInstruction>()) as *mut UnsafeCastInstruction,
                 UnsafeCastInstruction::torque_new_UnsafeCastInstruction_ref_eb356(instr),
-            )
-                as *mut InstructionBase),
+            ) as *mut InstructionBase),
         }
     }
 
     #[inline]
-    pub unsafe fn Cast_AbortInstruction(this: *const Self) -> *const AbortInstruction {
-        (*this).instruction_.op_deref_InstructionBase_ptr_0() as *const AbortInstruction
-    }
-
-    #[inline]
-    pub unsafe fn Cast_BranchInstruction(this: *const Self) -> *const BranchInstruction {
-        (*this).instruction_.op_deref_InstructionBase_ptr_0() as *const BranchInstruction
-    }
-
-    #[inline]
-    pub unsafe fn Cast_CallBuiltinInstruction(this: *const Self) -> *const CallBuiltinInstruction {
-        (*this).instruction_.op_deref_InstructionBase_ptr_0() as *const CallBuiltinInstruction
-    }
-
-    #[inline]
-    pub unsafe fn Cast_CallBuiltinPointerInstruction(this: *const Self) -> *const CallBuiltinPointerInstruction {
-        (*this).instruction_.op_deref_InstructionBase_ptr_0() as *const CallBuiltinPointerInstruction
-    }
-
-    #[inline]
-    pub unsafe fn Cast_CallCsaMacroAndBranchInstruction(this: *const Self) -> *const CallCsaMacroAndBranchInstruction {
-        (*this).instruction_.op_deref_InstructionBase_ptr_0() as *const CallCsaMacroAndBranchInstruction
-    }
-
-    #[inline]
-    pub unsafe fn Cast_CallCsaMacroInstruction(this: *const Self) -> *const CallCsaMacroInstruction {
-        (*this).instruction_.op_deref_InstructionBase_ptr_0() as *const CallCsaMacroInstruction
-    }
-
-    #[inline]
-    pub unsafe fn Cast_CallIntrinsicInstruction(this: *const Self) -> *const CallIntrinsicInstruction {
-        (*this).instruction_.op_deref_InstructionBase_ptr_0() as *const CallIntrinsicInstruction
-    }
-
-    #[inline]
-    pub unsafe fn Cast_CallRuntimeInstruction(this: *const Self) -> *const CallRuntimeInstruction {
-        (*this).instruction_.op_deref_InstructionBase_ptr_0() as *const CallRuntimeInstruction
-    }
-
-    #[inline]
-    pub unsafe fn Cast_ConstexprBranchInstruction(this: *const Self) -> *const ConstexprBranchInstruction {
-        (*this).instruction_.op_deref_InstructionBase_ptr_0() as *const ConstexprBranchInstruction
-    }
-
-    #[inline]
-    pub unsafe fn Cast_DeleteRangeInstruction(this: *const Self) -> *const DeleteRangeInstruction {
-        (*this).instruction_.op_deref_InstructionBase_ptr_0() as *const DeleteRangeInstruction
-    }
-
-    #[inline]
-    pub unsafe fn Cast_GotoExternalInstruction(this: *const Self) -> *const GotoExternalInstruction {
-        (*this).instruction_.op_deref_InstructionBase_ptr_0() as *const GotoExternalInstruction
-    }
-
-    #[inline]
-    pub unsafe fn Cast_GotoInstruction(this: *const Self) -> *const GotoInstruction {
-        (*this).instruction_.op_deref_InstructionBase_ptr_0() as *const GotoInstruction
-    }
-
-    #[inline]
-    pub unsafe fn Cast_LoadBitFieldInstruction(this: *const Self) -> *const LoadBitFieldInstruction {
-        (*this).instruction_.op_deref_InstructionBase_ptr_0() as *const LoadBitFieldInstruction
-    }
-
-    #[inline]
-    pub unsafe fn Cast_LoadReferenceInstruction(this: *const Self) -> *const LoadReferenceInstruction {
-        (*this).instruction_.op_deref_InstructionBase_ptr_0() as *const LoadReferenceInstruction
-    }
-
-    #[inline]
-    pub unsafe fn Cast_MakeLazyNodeInstruction(this: *const Self) -> *const MakeLazyNodeInstruction {
-        (*this).instruction_.op_deref_InstructionBase_ptr_0() as *const MakeLazyNodeInstruction
-    }
-
-    #[inline]
-    pub unsafe fn Cast_NamespaceConstantInstruction(this: *const Self) -> *const NamespaceConstantInstruction {
-        (*this).instruction_.op_deref_InstructionBase_ptr_0() as *const NamespaceConstantInstruction
-    }
-
-    #[inline]
-    pub unsafe fn Cast_PeekInstruction(this: *const Self) -> *const PeekInstruction {
-        (*this).instruction_.op_deref_InstructionBase_ptr_0() as *const PeekInstruction
-    }
-
-    #[inline]
-    pub unsafe fn Cast_PokeInstruction(this: *const Self) -> *const PokeInstruction {
-        (*this).instruction_.op_deref_InstructionBase_ptr_0() as *const PokeInstruction
-    }
-
-    #[inline]
-    pub unsafe fn Cast_PrintErrorInstruction(this: *const Self) -> *const PrintErrorInstruction {
-        (*this).instruction_.op_deref_InstructionBase_ptr_0() as *const PrintErrorInstruction
-    }
-
-    #[inline]
-    pub unsafe fn Cast_PushBuiltinPointerInstruction(this: *const Self) -> *const PushBuiltinPointerInstruction {
-        (*this).instruction_.op_deref_InstructionBase_ptr_0() as *const PushBuiltinPointerInstruction
-    }
-
-    #[inline]
-    pub unsafe fn Cast_PushUninitializedInstruction(this: *const Self) -> *const PushUninitializedInstruction {
-        (*this).instruction_.op_deref_InstructionBase_ptr_0() as *const PushUninitializedInstruction
-    }
-
-    #[inline]
-    pub unsafe fn Cast_ReturnInstruction(this: *const Self) -> *const ReturnInstruction {
-        (*this).instruction_.op_deref_InstructionBase_ptr_0() as *const ReturnInstruction
-    }
-
-    #[inline]
-    pub unsafe fn Cast_StoreBitFieldInstruction(this: *const Self) -> *const StoreBitFieldInstruction {
-        (*this).instruction_.op_deref_InstructionBase_ptr_0() as *const StoreBitFieldInstruction
-    }
-
-    #[inline]
-    pub unsafe fn Cast_StoreReferenceInstruction(this: *const Self) -> *const StoreReferenceInstruction {
-        (*this).instruction_.op_deref_InstructionBase_ptr_0() as *const StoreReferenceInstruction
-    }
-
-    #[inline]
-    pub unsafe fn Cast_UnsafeCastInstruction(this: *const Self) -> *const UnsafeCastInstruction {
-        (*this).instruction_.op_deref_InstructionBase_ptr_0() as *const UnsafeCastInstruction
-    }
+    pub unsafe fn Cast<T: Copy>(this: *const Self) -> *const T { (*this).instruction_.op_deref() as *const T }
 
     #[inline]
     pub unsafe fn Is_GotoInstruction(this: *const Self) -> bool { (*this).kind_ == *GotoInstruction_kKind.p() }
@@ -2551,13 +2451,10 @@ impl Instruction {
     pub unsafe fn op_assign(this: *mut Self, other: *const Self) -> *mut Self {
         if (*this).kind_ == (*other).kind_ {
             let this_1 = (*this).instruction_.op_arrow();
-            ((**(this_1 as *const *const InstructionBase_vtable)).Assign)(
-                this_1,
-                (*other).instruction_.op_deref_InstructionBase_ptr_0(),
-            );
+            ((**(this_1 as *const *const InstructionBase_vtable)).Assign)(this_1, (*other).instruction_.op_deref());
         } else {
             (*this).kind_ = (*other).kind_;
-            unique_ptr_InstructionBase::op_assign(
+            unique_ptr_InstructionBase::op_assign_unique_ptr_InstructionBase_ref(
                 &raw mut (*this).instruction_,
                 &mut rt::scoped({
                     let this_2 = (*other).instruction_.op_arrow() as *const InstructionBase;
@@ -2573,7 +2470,7 @@ impl Instruction {
     pub unsafe fn kind(this: *const Self) -> InstructionKind { (*this).kind_ }
 
     #[inline]
-    pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack_const_Type_ptr, cfg: *mut ControlFlowGraph) {
+    pub unsafe fn TypeInstruction(this: *const Self, stack: *mut Stack<*const Type>, cfg: *mut ControlFlowGraph) {
         let this_1 = (*this).instruction_.op_arrow() as *const InstructionBase;
         rt::ok!(((**(this_1 as *const *const InstructionBase_vtable)).TypeInstruction)(this_1, stack, cfg));
     }
@@ -2581,7 +2478,7 @@ impl Instruction {
     #[inline]
     pub unsafe fn RecomputeDefinitionLocations(
         this: *const Self,
-        locations: *mut Stack_DefinitionLocation,
+        locations: *mut Stack<DefinitionLocation>,
         worklist: *mut Worklist_Block_ptr,
     ) {
         let this_1 = (*this).instruction_.op_arrow() as *const InstructionBase;
@@ -2604,11 +2501,11 @@ pub struct PeekInstruction_vtable {
     pub Assign: unsafe fn(*mut PeekInstruction, *const InstructionBase),
     pub destroy: unsafe fn(*mut PeekInstruction),
     pub delete: unsafe fn(*mut PeekInstruction),
-    pub TypeInstruction: unsafe fn(*const PeekInstruction, *mut Stack_const_Type_ptr, *mut ControlFlowGraph),
+    pub TypeInstruction: unsafe fn(*const PeekInstruction, *mut Stack<*const Type>, *mut ControlFlowGraph),
     pub RecomputeDefinitionLocations:
-        unsafe fn(*const PeekInstruction, *mut Stack_DefinitionLocation, *mut Worklist_Block_ptr),
+        unsafe fn(*const PeekInstruction, *mut Stack<DefinitionLocation>, *mut Worklist_Block_ptr),
     pub IsBlockTerminator: unsafe fn(*const PeekInstruction) -> bool,
-    pub AppendSuccessorBlocks: unsafe fn(*const PeekInstruction, *mut vector_Block_ptr),
+    pub AppendSuccessorBlocks: unsafe fn(*const PeekInstruction, *mut __Cr_vector_Block_ptr_27b0a),
 }
 
 #[repr(C)]
@@ -2616,7 +2513,7 @@ pub struct PeekInstruction_vtable {
 pub struct PeekInstruction {
     pub base: InstructionBase,
     pub slot: BottomOffset,
-    pub widened_type: optional_const_Type_ptr,
+    pub widened_type: __Cr_optional_15d95<*const Type>,
 }
 
 impl rt::Destroy for PeekInstruction {
@@ -2679,7 +2576,7 @@ impl PeekInstruction {
     pub unsafe fn dtor(this: *mut Self) { InstructionBase::dtor(this as *mut InstructionBase); }
 
     #[inline]
-    pub unsafe fn new_BottomOffset(slot: BottomOffset, widened_type: optional_const_Type_ptr) -> Self {
+    pub unsafe fn new_BottomOffset(slot: BottomOffset, widened_type: __Cr_optional_15d95<*const Type>) -> Self {
         let mut this = Self { base: InstructionBase::new(), slot, widened_type };
         this.base.vptr = &raw const PeekInstruction_VTABLE.0.0.slots as *const rt::Table;
         this
@@ -2689,10 +2586,10 @@ impl PeekInstruction {
 #[inline]
 pub unsafe fn op_shl_PeekInstruction_ref(os: *mut ostream, instruction: *const PeekInstruction) -> *mut ostream {
     op_shl_BottomOffset(op_shl_char_traits_i8_i8_ptr(os, c"Peek ".as_ptr()), (*instruction).slot);
-    if (*instruction).widened_type.to_bool() {
+    if (*instruction).widened_type.__Cr_to_bool_const_b2e93() {
         rt::ok!(crate::src::torque::types::op_shl(
             op_shl_char_traits_i8_i8_ptr(os, c", ".as_ptr()),
-            *optional_const_Type_ptr::op_deref_const(&raw const (*instruction).widened_type)
+            *__Cr_optional_15d95::<*const Type>::__Cr_op_deref_const_d5249(&raw const (*instruction).widened_type)
         ));
     }
     os
@@ -2708,11 +2605,11 @@ pub struct PokeInstruction_vtable {
     pub Assign: unsafe fn(*mut PokeInstruction, *const InstructionBase),
     pub destroy: unsafe fn(*mut PokeInstruction),
     pub delete: unsafe fn(*mut PokeInstruction),
-    pub TypeInstruction: unsafe fn(*const PokeInstruction, *mut Stack_const_Type_ptr, *mut ControlFlowGraph),
+    pub TypeInstruction: unsafe fn(*const PokeInstruction, *mut Stack<*const Type>, *mut ControlFlowGraph),
     pub RecomputeDefinitionLocations:
-        unsafe fn(*const PokeInstruction, *mut Stack_DefinitionLocation, *mut Worklist_Block_ptr),
+        unsafe fn(*const PokeInstruction, *mut Stack<DefinitionLocation>, *mut Worklist_Block_ptr),
     pub IsBlockTerminator: unsafe fn(*const PokeInstruction) -> bool,
-    pub AppendSuccessorBlocks: unsafe fn(*const PokeInstruction, *mut vector_Block_ptr),
+    pub AppendSuccessorBlocks: unsafe fn(*const PokeInstruction, *mut __Cr_vector_Block_ptr_27b0a),
 }
 
 #[repr(C)]
@@ -2720,7 +2617,7 @@ pub struct PokeInstruction_vtable {
 pub struct PokeInstruction {
     pub base: InstructionBase,
     pub slot: BottomOffset,
-    pub widened_type: optional_const_Type_ptr,
+    pub widened_type: __Cr_optional_15d95<*const Type>,
 }
 
 impl rt::Destroy for PokeInstruction {
@@ -2783,7 +2680,7 @@ impl PokeInstruction {
     pub unsafe fn dtor(this: *mut Self) { InstructionBase::dtor(this as *mut InstructionBase); }
 
     #[inline]
-    pub unsafe fn new_BottomOffset(slot: BottomOffset, widened_type: optional_const_Type_ptr) -> Self {
+    pub unsafe fn new_BottomOffset(slot: BottomOffset, widened_type: __Cr_optional_15d95<*const Type>) -> Self {
         let mut this = Self { base: InstructionBase::new(), slot, widened_type };
         this.base.vptr = &raw const PokeInstruction_VTABLE.0.0.slots as *const rt::Table;
         this
@@ -2793,10 +2690,10 @@ impl PokeInstruction {
 #[inline]
 pub unsafe fn op_shl_PokeInstruction_ref(os: *mut ostream, instruction: *const PokeInstruction) -> *mut ostream {
     op_shl_BottomOffset(op_shl_char_traits_i8_i8_ptr(os, c"Poke ".as_ptr()), (*instruction).slot);
-    if (*instruction).widened_type.to_bool() {
+    if (*instruction).widened_type.__Cr_to_bool_const_b2e93() {
         rt::ok!(crate::src::torque::types::op_shl(
             op_shl_char_traits_i8_i8_ptr(os, c", ".as_ptr()),
-            *optional_const_Type_ptr::op_deref_const(&raw const (*instruction).widened_type)
+            *__Cr_optional_15d95::<*const Type>::__Cr_op_deref_const_d5249(&raw const (*instruction).widened_type)
         ));
     }
     os
@@ -2815,11 +2712,11 @@ pub struct DeleteRangeInstruction_vtable {
     pub Assign: unsafe fn(*mut DeleteRangeInstruction, *const InstructionBase),
     pub destroy: unsafe fn(*mut DeleteRangeInstruction),
     pub delete: unsafe fn(*mut DeleteRangeInstruction),
-    pub TypeInstruction: unsafe fn(*const DeleteRangeInstruction, *mut Stack_const_Type_ptr, *mut ControlFlowGraph),
+    pub TypeInstruction: unsafe fn(*const DeleteRangeInstruction, *mut Stack<*const Type>, *mut ControlFlowGraph),
     pub RecomputeDefinitionLocations:
-        unsafe fn(*const DeleteRangeInstruction, *mut Stack_DefinitionLocation, *mut Worklist_Block_ptr),
+        unsafe fn(*const DeleteRangeInstruction, *mut Stack<DefinitionLocation>, *mut Worklist_Block_ptr),
     pub IsBlockTerminator: unsafe fn(*const DeleteRangeInstruction) -> bool,
-    pub AppendSuccessorBlocks: unsafe fn(*const DeleteRangeInstruction, *mut vector_Block_ptr),
+    pub AppendSuccessorBlocks: unsafe fn(*const DeleteRangeInstruction, *mut __Cr_vector_Block_ptr_27b0a),
 }
 
 #[repr(C)]
@@ -2909,12 +2806,11 @@ pub struct PushUninitializedInstruction_vtable {
     pub Assign: unsafe fn(*mut PushUninitializedInstruction, *const InstructionBase),
     pub destroy: unsafe fn(*mut PushUninitializedInstruction),
     pub delete: unsafe fn(*mut PushUninitializedInstruction),
-    pub TypeInstruction:
-        unsafe fn(*const PushUninitializedInstruction, *mut Stack_const_Type_ptr, *mut ControlFlowGraph),
+    pub TypeInstruction: unsafe fn(*const PushUninitializedInstruction, *mut Stack<*const Type>, *mut ControlFlowGraph),
     pub RecomputeDefinitionLocations:
-        unsafe fn(*const PushUninitializedInstruction, *mut Stack_DefinitionLocation, *mut Worklist_Block_ptr),
+        unsafe fn(*const PushUninitializedInstruction, *mut Stack<DefinitionLocation>, *mut Worklist_Block_ptr),
     pub IsBlockTerminator: unsafe fn(*const PushUninitializedInstruction) -> bool,
-    pub AppendSuccessorBlocks: unsafe fn(*const PushUninitializedInstruction, *mut vector_Block_ptr),
+    pub AppendSuccessorBlocks: unsafe fn(*const PushUninitializedInstruction, *mut __Cr_vector_Block_ptr_27b0a),
 }
 
 #[repr(C)]
@@ -3008,11 +2904,11 @@ pub struct PushBuiltinPointerInstruction_vtable {
     pub destroy: unsafe fn(*mut PushBuiltinPointerInstruction),
     pub delete: unsafe fn(*mut PushBuiltinPointerInstruction),
     pub TypeInstruction:
-        unsafe fn(*const PushBuiltinPointerInstruction, *mut Stack_const_Type_ptr, *mut ControlFlowGraph),
+        unsafe fn(*const PushBuiltinPointerInstruction, *mut Stack<*const Type>, *mut ControlFlowGraph),
     pub RecomputeDefinitionLocations:
-        unsafe fn(*const PushBuiltinPointerInstruction, *mut Stack_DefinitionLocation, *mut Worklist_Block_ptr),
+        unsafe fn(*const PushBuiltinPointerInstruction, *mut Stack<DefinitionLocation>, *mut Worklist_Block_ptr),
     pub IsBlockTerminator: unsafe fn(*const PushBuiltinPointerInstruction) -> bool,
-    pub AppendSuccessorBlocks: unsafe fn(*const PushBuiltinPointerInstruction, *mut vector_Block_ptr),
+    pub AppendSuccessorBlocks: unsafe fn(*const PushBuiltinPointerInstruction, *mut __Cr_vector_Block_ptr_27b0a),
 }
 
 #[repr(C)]
@@ -3053,6 +2949,7 @@ impl PushBuiltinPointerInstruction {
     #[inline]
     pub unsafe fn torque_ctor_PushBuiltinPointerInstruction_ref_373d5(this: *mut Self, p1: *const Self) {
         *(this as *mut InstructionBase) = InstructionBase::new_InstructionBase_ref(p1 as *const InstructionBase);
+
         (*this).base.vptr = &raw const PushBuiltinPointerInstruction_VTABLE.0.0.slots as *const rt::Table;
         string::__Cr_ctor_string_ref_366d5(&raw mut (*this).external_name, &raw const (*p1).external_name);
         (*this).type_ = (*p1).type_;
@@ -3077,13 +2974,14 @@ impl PushBuiltinPointerInstruction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const PushBuiltinPointerInstruction_VTABLE.0.0.slots as *const rt::Table;
-        string::dtor(&raw mut (*this).external_name);
+        string::__Cr_dtor_8796b(&raw mut (*this).external_name);
         InstructionBase::dtor(this as *mut InstructionBase);
     }
 
     #[inline]
     pub unsafe fn ctor_string(this: *mut Self, external_name: *mut string, type_: *const Type) {
         *(this as *mut InstructionBase) = InstructionBase::new();
+
         (*this).base.vptr = &raw const PushBuiltinPointerInstruction_VTABLE.0.0.slots as *const rt::Table;
         string::__Cr_ctor_string_ref_c350e(&raw mut (*this).external_name, external_name);
         (*this).type_ = type_;
@@ -3119,12 +3017,11 @@ pub struct NamespaceConstantInstruction_vtable {
     pub Assign: unsafe fn(*mut NamespaceConstantInstruction, *const InstructionBase),
     pub destroy: unsafe fn(*mut NamespaceConstantInstruction),
     pub delete: unsafe fn(*mut NamespaceConstantInstruction),
-    pub TypeInstruction:
-        unsafe fn(*const NamespaceConstantInstruction, *mut Stack_const_Type_ptr, *mut ControlFlowGraph),
+    pub TypeInstruction: unsafe fn(*const NamespaceConstantInstruction, *mut Stack<*const Type>, *mut ControlFlowGraph),
     pub RecomputeDefinitionLocations:
-        unsafe fn(*const NamespaceConstantInstruction, *mut Stack_DefinitionLocation, *mut Worklist_Block_ptr),
+        unsafe fn(*const NamespaceConstantInstruction, *mut Stack<DefinitionLocation>, *mut Worklist_Block_ptr),
     pub IsBlockTerminator: unsafe fn(*const NamespaceConstantInstruction) -> bool,
-    pub AppendSuccessorBlocks: unsafe fn(*const NamespaceConstantInstruction, *mut vector_Block_ptr),
+    pub AppendSuccessorBlocks: unsafe fn(*const NamespaceConstantInstruction, *mut __Cr_vector_Block_ptr_27b0a),
 }
 
 #[repr(C)]
@@ -3208,11 +3105,11 @@ pub struct LoadReferenceInstruction_vtable {
     pub Assign: unsafe fn(*mut LoadReferenceInstruction, *const InstructionBase),
     pub destroy: unsafe fn(*mut LoadReferenceInstruction),
     pub delete: unsafe fn(*mut LoadReferenceInstruction),
-    pub TypeInstruction: unsafe fn(*const LoadReferenceInstruction, *mut Stack_const_Type_ptr, *mut ControlFlowGraph),
+    pub TypeInstruction: unsafe fn(*const LoadReferenceInstruction, *mut Stack<*const Type>, *mut ControlFlowGraph),
     pub RecomputeDefinitionLocations:
-        unsafe fn(*const LoadReferenceInstruction, *mut Stack_DefinitionLocation, *mut Worklist_Block_ptr),
+        unsafe fn(*const LoadReferenceInstruction, *mut Stack<DefinitionLocation>, *mut Worklist_Block_ptr),
     pub IsBlockTerminator: unsafe fn(*const LoadReferenceInstruction) -> bool,
-    pub AppendSuccessorBlocks: unsafe fn(*const LoadReferenceInstruction, *mut vector_Block_ptr),
+    pub AppendSuccessorBlocks: unsafe fn(*const LoadReferenceInstruction, *mut __Cr_vector_Block_ptr_27b0a),
 }
 
 #[repr(C)]
@@ -3313,11 +3210,11 @@ pub struct StoreReferenceInstruction_vtable {
     pub Assign: unsafe fn(*mut StoreReferenceInstruction, *const InstructionBase),
     pub destroy: unsafe fn(*mut StoreReferenceInstruction),
     pub delete: unsafe fn(*mut StoreReferenceInstruction),
-    pub TypeInstruction: unsafe fn(*const StoreReferenceInstruction, *mut Stack_const_Type_ptr, *mut ControlFlowGraph),
+    pub TypeInstruction: unsafe fn(*const StoreReferenceInstruction, *mut Stack<*const Type>, *mut ControlFlowGraph),
     pub RecomputeDefinitionLocations:
-        unsafe fn(*const StoreReferenceInstruction, *mut Stack_DefinitionLocation, *mut Worklist_Block_ptr),
+        unsafe fn(*const StoreReferenceInstruction, *mut Stack<DefinitionLocation>, *mut Worklist_Block_ptr),
     pub IsBlockTerminator: unsafe fn(*const StoreReferenceInstruction) -> bool,
-    pub AppendSuccessorBlocks: unsafe fn(*const StoreReferenceInstruction, *mut vector_Block_ptr),
+    pub AppendSuccessorBlocks: unsafe fn(*const StoreReferenceInstruction, *mut __Cr_vector_Block_ptr_27b0a),
 }
 
 #[repr(C)]
@@ -3411,11 +3308,11 @@ pub struct LoadBitFieldInstruction_vtable {
     pub Assign: unsafe fn(*mut LoadBitFieldInstruction, *const InstructionBase),
     pub destroy: unsafe fn(*mut LoadBitFieldInstruction),
     pub delete: unsafe fn(*mut LoadBitFieldInstruction),
-    pub TypeInstruction: unsafe fn(*const LoadBitFieldInstruction, *mut Stack_const_Type_ptr, *mut ControlFlowGraph),
+    pub TypeInstruction: unsafe fn(*const LoadBitFieldInstruction, *mut Stack<*const Type>, *mut ControlFlowGraph),
     pub RecomputeDefinitionLocations:
-        unsafe fn(*const LoadBitFieldInstruction, *mut Stack_DefinitionLocation, *mut Worklist_Block_ptr),
+        unsafe fn(*const LoadBitFieldInstruction, *mut Stack<DefinitionLocation>, *mut Worklist_Block_ptr),
     pub IsBlockTerminator: unsafe fn(*const LoadBitFieldInstruction) -> bool,
-    pub AppendSuccessorBlocks: unsafe fn(*const LoadBitFieldInstruction, *mut vector_Block_ptr),
+    pub AppendSuccessorBlocks: unsafe fn(*const LoadBitFieldInstruction, *mut __Cr_vector_Block_ptr_27b0a),
 }
 
 #[repr(C)]
@@ -3523,11 +3420,11 @@ pub struct StoreBitFieldInstruction_vtable {
     pub Assign: unsafe fn(*mut StoreBitFieldInstruction, *const InstructionBase),
     pub destroy: unsafe fn(*mut StoreBitFieldInstruction),
     pub delete: unsafe fn(*mut StoreBitFieldInstruction),
-    pub TypeInstruction: unsafe fn(*const StoreBitFieldInstruction, *mut Stack_const_Type_ptr, *mut ControlFlowGraph),
+    pub TypeInstruction: unsafe fn(*const StoreBitFieldInstruction, *mut Stack<*const Type>, *mut ControlFlowGraph),
     pub RecomputeDefinitionLocations:
-        unsafe fn(*const StoreBitFieldInstruction, *mut Stack_DefinitionLocation, *mut Worklist_Block_ptr),
+        unsafe fn(*const StoreBitFieldInstruction, *mut Stack<DefinitionLocation>, *mut Worklist_Block_ptr),
     pub IsBlockTerminator: unsafe fn(*const StoreBitFieldInstruction) -> bool,
-    pub AppendSuccessorBlocks: unsafe fn(*const StoreBitFieldInstruction, *mut vector_Block_ptr),
+    pub AppendSuccessorBlocks: unsafe fn(*const StoreBitFieldInstruction, *mut __Cr_vector_Block_ptr_27b0a),
 }
 
 #[repr(C)]
@@ -3648,11 +3545,11 @@ pub struct CallIntrinsicInstruction_vtable {
     pub Assign: unsafe fn(*mut CallIntrinsicInstruction, *const InstructionBase),
     pub destroy: unsafe fn(*mut CallIntrinsicInstruction),
     pub delete: unsafe fn(*mut CallIntrinsicInstruction),
-    pub TypeInstruction: unsafe fn(*const CallIntrinsicInstruction, *mut Stack_const_Type_ptr, *mut ControlFlowGraph),
+    pub TypeInstruction: unsafe fn(*const CallIntrinsicInstruction, *mut Stack<*const Type>, *mut ControlFlowGraph),
     pub RecomputeDefinitionLocations:
-        unsafe fn(*const CallIntrinsicInstruction, *mut Stack_DefinitionLocation, *mut Worklist_Block_ptr),
+        unsafe fn(*const CallIntrinsicInstruction, *mut Stack<DefinitionLocation>, *mut Worklist_Block_ptr),
     pub IsBlockTerminator: unsafe fn(*const CallIntrinsicInstruction) -> bool,
-    pub AppendSuccessorBlocks: unsafe fn(*const CallIntrinsicInstruction, *mut vector_Block_ptr),
+    pub AppendSuccessorBlocks: unsafe fn(*const CallIntrinsicInstruction, *mut __Cr_vector_Block_ptr_27b0a),
 }
 
 #[repr(C)]
@@ -3696,10 +3593,8 @@ impl CallIntrinsicInstruction {
         let mut this = Self {
             base: InstructionBase::new_InstructionBase_ref(&raw const (*p1).base),
             intrinsic: (*p1).intrinsic,
-            specialization_types: vector_const_Type_ptr::new_vector_const_Type_ptr_ref(
-                &raw mut (*p1).specialization_types,
-            ),
-            constexpr_arguments: vector_string::__Cr_new_vector_string_ref_06d32(&raw mut (*p1).constexpr_arguments),
+            specialization_types: vector_const_Type_ptr::__Cr_new_T_8c437(&raw mut (*p1).specialization_types),
+            constexpr_arguments: vector_string::__Cr_new_T_8c437(&raw mut (*p1).constexpr_arguments),
         };
         this.base.vptr = &raw const CallIntrinsicInstruction_VTABLE.0.0.slots as *const rt::Table;
         this
@@ -3708,12 +3603,14 @@ impl CallIntrinsicInstruction {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
         *(this as *mut InstructionBase) = InstructionBase::new_InstructionBase_ref(p1 as *const InstructionBase);
+
         (*this).base.vptr = &raw const CallIntrinsicInstruction_VTABLE.0.0.slots as *const rt::Table;
         (*this).intrinsic = (*p1).intrinsic;
-        vector_const_Type_ptr::ctor_vector_const_Type_ptr_ref(
+        vector_const_Type_ptr::__Cr_ctor_T_7b1d7(
             &raw mut (*this).specialization_types,
             &raw const (*p1).specialization_types,
         );
+
         vector_string::__Cr_ctor_vector_string_ref_d842b(
             &raw mut (*this).constexpr_arguments,
             &raw const (*p1).constexpr_arguments,
@@ -3724,7 +3621,7 @@ impl CallIntrinsicInstruction {
     pub unsafe fn op_assign(this: *mut Self, p1: *const Self) -> *mut Self {
         InstructionBase::op_assign(this as *mut InstructionBase, p1 as *const InstructionBase);
         (*this).intrinsic = (*p1).intrinsic;
-        vector_const_Type_ptr::__Cr_op_assign_vector_const_Type_ptr_ref_1ab75(
+        vector_const_Type_ptr::__Cr_op_assign_T_9e5ab(
             &raw mut (*this).specialization_types,
             &raw const (*p1).specialization_types,
         );
@@ -3739,7 +3636,7 @@ impl CallIntrinsicInstruction {
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const CallIntrinsicInstruction_VTABLE.0.0.slots as *const rt::Table;
         vector_string::__Cr_dtor_81355(&raw mut (*this).constexpr_arguments);
-        vector_const_Type_ptr::dtor(&raw mut (*this).specialization_types);
+        vector_const_Type_ptr::__Cr_dtor_29b11(&raw mut (*this).specialization_types);
         InstructionBase::dtor(this as *mut InstructionBase);
     }
 
@@ -3751,9 +3648,11 @@ impl CallIntrinsicInstruction {
         constexpr_arguments: *mut vector_string,
     ) {
         *(this as *mut InstructionBase) = InstructionBase::new();
+
         (*this).base.vptr = &raw const CallIntrinsicInstruction_VTABLE.0.0.slots as *const rt::Table;
         (*this).intrinsic = intrinsic;
-        (*this).specialization_types = vector_const_Type_ptr::new_vector_const_Type_ptr_ref(specialization_types);
+        (*this).specialization_types = vector_const_Type_ptr::__Cr_new_T_8c437(specialization_types);
+
         vector_string::__Cr_ctor_vector_string_ref_d842b(&raw mut (*this).constexpr_arguments, constexpr_arguments);
     }
 }
@@ -3769,11 +3668,11 @@ pub struct CallCsaMacroInstruction_vtable {
     pub Assign: unsafe fn(*mut CallCsaMacroInstruction, *const InstructionBase),
     pub destroy: unsafe fn(*mut CallCsaMacroInstruction),
     pub delete: unsafe fn(*mut CallCsaMacroInstruction),
-    pub TypeInstruction: unsafe fn(*const CallCsaMacroInstruction, *mut Stack_const_Type_ptr, *mut ControlFlowGraph),
+    pub TypeInstruction: unsafe fn(*const CallCsaMacroInstruction, *mut Stack<*const Type>, *mut ControlFlowGraph),
     pub RecomputeDefinitionLocations:
-        unsafe fn(*const CallCsaMacroInstruction, *mut Stack_DefinitionLocation, *mut Worklist_Block_ptr),
+        unsafe fn(*const CallCsaMacroInstruction, *mut Stack<DefinitionLocation>, *mut Worklist_Block_ptr),
     pub IsBlockTerminator: unsafe fn(*const CallCsaMacroInstruction) -> bool,
-    pub AppendSuccessorBlocks: unsafe fn(*const CallCsaMacroInstruction, *mut vector_Block_ptr),
+    pub AppendSuccessorBlocks: unsafe fn(*const CallCsaMacroInstruction, *mut __Cr_vector_Block_ptr_27b0a),
 }
 
 #[repr(C)]
@@ -3782,7 +3681,7 @@ pub struct CallCsaMacroInstruction {
     pub base: InstructionBase,
     pub macro_: *mut Macro,
     pub constexpr_arguments: vector_string,
-    pub catch_block: optional_Block_ptr,
+    pub catch_block: __Cr_optional_15d95<*mut Block>,
 }
 
 impl rt::Destroy for CallCsaMacroInstruction {
@@ -3815,7 +3714,7 @@ impl CallCsaMacroInstruction {
         let mut this = Self {
             base: InstructionBase::new_InstructionBase_ref(&raw const (*p1).base),
             macro_: (*p1).macro_,
-            constexpr_arguments: vector_string::__Cr_new_vector_string_ref_06d32(&raw mut (*p1).constexpr_arguments),
+            constexpr_arguments: vector_string::__Cr_new_T_8c437(&raw mut (*p1).constexpr_arguments),
             catch_block: (*p1).catch_block,
         };
         this.base.vptr = &raw const CallCsaMacroInstruction_VTABLE.0.0.slots as *const rt::Table;
@@ -3825,6 +3724,7 @@ impl CallCsaMacroInstruction {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
         *(this as *mut InstructionBase) = InstructionBase::new_InstructionBase_ref(p1 as *const InstructionBase);
+
         (*this).base.vptr = &raw const CallCsaMacroInstruction_VTABLE.0.0.slots as *const rt::Table;
         (*this).macro_ = (*p1).macro_;
         vector_string::__Cr_ctor_vector_string_ref_d842b(
@@ -3858,9 +3758,10 @@ impl CallCsaMacroInstruction {
         this: *mut Self,
         macro_: *mut Macro,
         constexpr_arguments: *mut vector_string,
-        catch_block: optional_Block_ptr,
+        catch_block: __Cr_optional_15d95<*mut Block>,
     ) {
         *(this as *mut InstructionBase) = InstructionBase::new();
+
         (*this).base.vptr = &raw const CallCsaMacroInstruction_VTABLE.0.0.slots as *const rt::Table;
         (*this).macro_ = macro_;
         vector_string::__Cr_ctor_vector_string_ref_d842b(&raw mut (*this).constexpr_arguments, constexpr_arguments);
@@ -3868,11 +3769,11 @@ impl CallCsaMacroInstruction {
     }
 
     #[inline]
-    pub unsafe fn AppendSuccessorBlocks(this: *const Self, block_list: *mut vector_Block_ptr) {
-        if (*this).catch_block.to_bool() {
-            vector_Block_ptr::__Cr_push_back_Block_ptr_ref_8fe4b(
+    pub unsafe fn AppendSuccessorBlocks(this: *const Self, block_list: *mut __Cr_vector_Block_ptr_27b0a) {
+        if (*this).catch_block.__Cr_to_bool_const_b2e93() {
+            __Cr_vector_Block_ptr_27b0a::__Cr_push_back_T_dbd19(
                 block_list,
-                optional_Block_ptr::op_deref_const(&raw const (*this).catch_block),
+                *__Cr_optional_15d95::<*mut Block>::__Cr_op_deref_const_d5249(&raw const (*this).catch_block),
             );
         }
     }
@@ -3890,11 +3791,11 @@ pub struct CallCsaMacroAndBranchInstruction_vtable {
     pub destroy: unsafe fn(*mut CallCsaMacroAndBranchInstruction),
     pub delete: unsafe fn(*mut CallCsaMacroAndBranchInstruction),
     pub TypeInstruction:
-        unsafe fn(*const CallCsaMacroAndBranchInstruction, *mut Stack_const_Type_ptr, *mut ControlFlowGraph),
+        unsafe fn(*const CallCsaMacroAndBranchInstruction, *mut Stack<*const Type>, *mut ControlFlowGraph),
     pub RecomputeDefinitionLocations:
-        unsafe fn(*const CallCsaMacroAndBranchInstruction, *mut Stack_DefinitionLocation, *mut Worklist_Block_ptr),
+        unsafe fn(*const CallCsaMacroAndBranchInstruction, *mut Stack<DefinitionLocation>, *mut Worklist_Block_ptr),
     pub IsBlockTerminator: unsafe fn(*const CallCsaMacroAndBranchInstruction) -> bool,
-    pub AppendSuccessorBlocks: unsafe fn(*const CallCsaMacroAndBranchInstruction, *mut vector_Block_ptr),
+    pub AppendSuccessorBlocks: unsafe fn(*const CallCsaMacroAndBranchInstruction, *mut __Cr_vector_Block_ptr_27b0a),
 }
 
 #[repr(C)]
@@ -3903,9 +3804,9 @@ pub struct CallCsaMacroAndBranchInstruction {
     pub base: InstructionBase,
     pub macro_: *mut Macro,
     pub constexpr_arguments: vector_string,
-    pub return_continuation: optional_Block_ptr,
-    pub label_blocks: vector_Block_ptr,
-    pub catch_block: optional_Block_ptr,
+    pub return_continuation: __Cr_optional_15d95<*mut Block>,
+    pub label_blocks: __Cr_vector_Block_ptr_27b0a,
+    pub catch_block: __Cr_optional_15d95<*mut Block>,
 }
 
 impl rt::Destroy for CallCsaMacroAndBranchInstruction {
@@ -3938,9 +3839,9 @@ impl CallCsaMacroAndBranchInstruction {
         let mut this = Self {
             base: InstructionBase::new_InstructionBase_ref(&raw const (*p1).base),
             macro_: (*p1).macro_,
-            constexpr_arguments: vector_string::__Cr_new_vector_string_ref_06d32(&raw mut (*p1).constexpr_arguments),
+            constexpr_arguments: vector_string::__Cr_new_T_8c437(&raw mut (*p1).constexpr_arguments),
             return_continuation: (*p1).return_continuation,
-            label_blocks: vector_Block_ptr::new_vector_Block_ptr_ref(&raw mut (*p1).label_blocks),
+            label_blocks: __Cr_vector_Block_ptr_27b0a::__Cr_new_T_8c437(&raw mut (*p1).label_blocks),
             catch_block: (*p1).catch_block,
         };
         this.base.vptr = &raw const CallCsaMacroAndBranchInstruction_VTABLE.0.0.slots as *const rt::Table;
@@ -3950,14 +3851,16 @@ impl CallCsaMacroAndBranchInstruction {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
         *(this as *mut InstructionBase) = InstructionBase::new_InstructionBase_ref(p1 as *const InstructionBase);
+
         (*this).base.vptr = &raw const CallCsaMacroAndBranchInstruction_VTABLE.0.0.slots as *const rt::Table;
         (*this).macro_ = (*p1).macro_;
         vector_string::__Cr_ctor_vector_string_ref_d842b(
             &raw mut (*this).constexpr_arguments,
             &raw const (*p1).constexpr_arguments,
         );
+
         (*this).return_continuation = (*p1).return_continuation;
-        vector_Block_ptr::ctor(&raw mut (*this).label_blocks, &raw const (*p1).label_blocks);
+        __Cr_vector_Block_ptr_27b0a::__Cr_ctor_T_7b1d7(&raw mut (*this).label_blocks, &raw const (*p1).label_blocks);
         (*this).catch_block = (*p1).catch_block;
     }
 
@@ -3970,7 +3873,7 @@ impl CallCsaMacroAndBranchInstruction {
             &raw const (*p1).constexpr_arguments,
         );
         (*this).return_continuation = (*p1).return_continuation;
-        vector_Block_ptr::__Cr_op_assign_vector_Block_ptr_ref_8dfe1(
+        __Cr_vector_Block_ptr_27b0a::__Cr_op_assign_T_9e5ab(
             &raw mut (*this).label_blocks,
             &raw const (*p1).label_blocks,
         );
@@ -3981,7 +3884,7 @@ impl CallCsaMacroAndBranchInstruction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const CallCsaMacroAndBranchInstruction_VTABLE.0.0.slots as *const rt::Table;
-        vector_Block_ptr::dtor(&raw mut (*this).label_blocks);
+        __Cr_vector_Block_ptr_27b0a::__Cr_dtor_29b11(&raw mut (*this).label_blocks);
         vector_string::__Cr_dtor_81355(&raw mut (*this).constexpr_arguments);
         InstructionBase::dtor(this as *mut InstructionBase);
     }
@@ -3991,16 +3894,18 @@ impl CallCsaMacroAndBranchInstruction {
         this: *mut Self,
         macro_: *mut Macro,
         constexpr_arguments: *mut vector_string,
-        return_continuation: optional_Block_ptr,
-        label_blocks: *mut vector_Block_ptr,
-        catch_block: optional_Block_ptr,
+        return_continuation: __Cr_optional_15d95<*mut Block>,
+        label_blocks: *mut __Cr_vector_Block_ptr_27b0a,
+        catch_block: __Cr_optional_15d95<*mut Block>,
     ) {
         *(this as *mut InstructionBase) = InstructionBase::new();
+
         (*this).base.vptr = &raw const CallCsaMacroAndBranchInstruction_VTABLE.0.0.slots as *const rt::Table;
         (*this).macro_ = macro_;
         vector_string::__Cr_ctor_vector_string_ref_d842b(&raw mut (*this).constexpr_arguments, constexpr_arguments);
+
         (*this).return_continuation = return_continuation;
-        vector_Block_ptr::ctor(&raw mut (*this).label_blocks, label_blocks);
+        __Cr_vector_Block_ptr_27b0a::__Cr_ctor_T_7b1d7(&raw mut (*this).label_blocks, label_blocks);
         (*this).catch_block = catch_block;
     }
 
@@ -4008,24 +3913,24 @@ impl CallCsaMacroAndBranchInstruction {
     pub unsafe fn IsBlockTerminator(this: *const Self) -> bool { true }
 
     #[inline]
-    pub unsafe fn AppendSuccessorBlocks(this: *const Self, block_list: *mut vector_Block_ptr) {
-        if (*this).catch_block.to_bool() {
-            vector_Block_ptr::__Cr_push_back_Block_ptr_ref_8fe4b(
+    pub unsafe fn AppendSuccessorBlocks(this: *const Self, block_list: *mut __Cr_vector_Block_ptr_27b0a) {
+        if (*this).catch_block.__Cr_to_bool_const_b2e93() {
+            __Cr_vector_Block_ptr_27b0a::__Cr_push_back_T_dbd19(
                 block_list,
-                optional_Block_ptr::op_deref_const(&raw const (*this).catch_block),
+                *__Cr_optional_15d95::<*mut Block>::__Cr_op_deref_const_d5249(&raw const (*this).catch_block),
             );
         }
-        if (*this).return_continuation.to_bool() {
-            vector_Block_ptr::__Cr_push_back_Block_ptr_ref_8fe4b(
+        if (*this).return_continuation.__Cr_to_bool_const_b2e93() {
+            __Cr_vector_Block_ptr_27b0a::__Cr_push_back_T_dbd19(
                 block_list,
-                optional_Block_ptr::op_deref_const(&raw const (*this).return_continuation),
+                *__Cr_optional_15d95::<*mut Block>::__Cr_op_deref_const_d5249(&raw const (*this).return_continuation),
             );
         }
         for block in rt::values(
-            vector_Block_ptr::begin_const(&raw const (*this).label_blocks).__i_,
-            vector_Block_ptr::end_const(&raw const (*this).label_blocks).__i_,
+            __Cr_vector_Block_ptr_27b0a::begin_const(&raw const (*this).label_blocks).__i_,
+            __Cr_vector_Block_ptr_27b0a::end_const(&raw const (*this).label_blocks).__i_,
         ) {
-            vector_Block_ptr::__Cr_push_back_Block_ptr_ref_8fe4b(block_list, &raw const block);
+            __Cr_vector_Block_ptr_27b0a::__Cr_push_back_T_dbd19(block_list, block);
         }
     }
 }
@@ -4041,11 +3946,11 @@ pub struct MakeLazyNodeInstruction_vtable {
     pub Assign: unsafe fn(*mut MakeLazyNodeInstruction, *const InstructionBase),
     pub destroy: unsafe fn(*mut MakeLazyNodeInstruction),
     pub delete: unsafe fn(*mut MakeLazyNodeInstruction),
-    pub TypeInstruction: unsafe fn(*const MakeLazyNodeInstruction, *mut Stack_const_Type_ptr, *mut ControlFlowGraph),
+    pub TypeInstruction: unsafe fn(*const MakeLazyNodeInstruction, *mut Stack<*const Type>, *mut ControlFlowGraph),
     pub RecomputeDefinitionLocations:
-        unsafe fn(*const MakeLazyNodeInstruction, *mut Stack_DefinitionLocation, *mut Worklist_Block_ptr),
+        unsafe fn(*const MakeLazyNodeInstruction, *mut Stack<DefinitionLocation>, *mut Worklist_Block_ptr),
     pub IsBlockTerminator: unsafe fn(*const MakeLazyNodeInstruction) -> bool,
-    pub AppendSuccessorBlocks: unsafe fn(*const MakeLazyNodeInstruction, *mut vector_Block_ptr),
+    pub AppendSuccessorBlocks: unsafe fn(*const MakeLazyNodeInstruction, *mut __Cr_vector_Block_ptr_27b0a),
 }
 
 #[repr(C)]
@@ -4090,7 +3995,7 @@ impl MakeLazyNodeInstruction {
             base: InstructionBase::new_InstructionBase_ref(&raw const (*p1).base),
             macro_: (*p1).macro_,
             result_type: (*p1).result_type,
-            constexpr_arguments: vector_string::__Cr_new_vector_string_ref_06d32(&raw mut (*p1).constexpr_arguments),
+            constexpr_arguments: vector_string::__Cr_new_T_8c437(&raw mut (*p1).constexpr_arguments),
         };
         this.base.vptr = &raw const MakeLazyNodeInstruction_VTABLE.0.0.slots as *const rt::Table;
         this
@@ -4099,6 +4004,7 @@ impl MakeLazyNodeInstruction {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
         *(this as *mut InstructionBase) = InstructionBase::new_InstructionBase_ref(p1 as *const InstructionBase);
+
         (*this).base.vptr = &raw const MakeLazyNodeInstruction_VTABLE.0.0.slots as *const rt::Table;
         (*this).macro_ = (*p1).macro_;
         (*this).result_type = (*p1).result_type;
@@ -4137,7 +4043,7 @@ impl MakeLazyNodeInstruction {
             base: InstructionBase::new(),
             macro_,
             result_type,
-            constexpr_arguments: vector_string::__Cr_new_vector_string_ref_06d32(constexpr_arguments),
+            constexpr_arguments: vector_string::__Cr_new_T_8c437(constexpr_arguments),
         };
         this.base.vptr = &raw const MakeLazyNodeInstruction_VTABLE.0.0.slots as *const rt::Table;
         this
@@ -4155,11 +4061,11 @@ pub struct CallBuiltinInstruction_vtable {
     pub Assign: unsafe fn(*mut CallBuiltinInstruction, *const InstructionBase),
     pub destroy: unsafe fn(*mut CallBuiltinInstruction),
     pub delete: unsafe fn(*mut CallBuiltinInstruction),
-    pub TypeInstruction: unsafe fn(*const CallBuiltinInstruction, *mut Stack_const_Type_ptr, *mut ControlFlowGraph),
+    pub TypeInstruction: unsafe fn(*const CallBuiltinInstruction, *mut Stack<*const Type>, *mut ControlFlowGraph),
     pub RecomputeDefinitionLocations:
-        unsafe fn(*const CallBuiltinInstruction, *mut Stack_DefinitionLocation, *mut Worklist_Block_ptr),
+        unsafe fn(*const CallBuiltinInstruction, *mut Stack<DefinitionLocation>, *mut Worklist_Block_ptr),
     pub IsBlockTerminator: unsafe fn(*const CallBuiltinInstruction) -> bool,
-    pub AppendSuccessorBlocks: unsafe fn(*const CallBuiltinInstruction, *mut vector_Block_ptr),
+    pub AppendSuccessorBlocks: unsafe fn(*const CallBuiltinInstruction, *mut __Cr_vector_Block_ptr_27b0a),
 }
 
 #[repr(C)]
@@ -4170,7 +4076,7 @@ pub struct CallBuiltinInstruction {
     pub is_tailcall: bool,
     pub builtin: *mut Builtin,
     pub argc: usize,
-    pub catch_block: optional_Block_ptr,
+    pub catch_block: __Cr_optional_15d95<*mut Block>,
 }
 
 impl rt::Destroy for CallBuiltinInstruction {
@@ -4206,7 +4112,7 @@ impl CallBuiltinInstruction {
             is_tailcall: false,
             builtin: std::ptr::null_mut::<Builtin>(),
             argc: 0,
-            catch_block: rt::room!(optional_Block_ptr),
+            catch_block: rt::room!(__Cr_optional_15d95<*mut Block>),
         };
         *(&raw mut this as *mut InstructionBase) =
             InstructionBase::new_InstructionBase_ref(p1 as *const InstructionBase);
@@ -4226,7 +4132,7 @@ impl CallBuiltinInstruction {
             is_tailcall: false,
             builtin: std::ptr::null_mut::<Builtin>(),
             argc: 0,
-            catch_block: rt::room!(optional_Block_ptr),
+            catch_block: rt::room!(__Cr_optional_15d95<*mut Block>),
         };
         *(&raw mut this as *mut InstructionBase) =
             InstructionBase::new_InstructionBase_ref(p1 as *const InstructionBase);
@@ -4259,7 +4165,7 @@ impl CallBuiltinInstruction {
         is_tailcall: bool,
         builtin: *mut Builtin,
         argc: usize,
-        catch_block: optional_Block_ptr,
+        catch_block: __Cr_optional_15d95<*mut Block>,
     ) -> Self {
         let mut this = Self {
             vptr: std::ptr::null::<rt::Table>(),
@@ -4267,7 +4173,7 @@ impl CallBuiltinInstruction {
             is_tailcall: false,
             builtin: std::ptr::null_mut::<Builtin>(),
             argc: 0,
-            catch_block: rt::room!(optional_Block_ptr),
+            catch_block: rt::room!(__Cr_optional_15d95<*mut Block>),
         };
         *(&raw mut this as *mut InstructionBase) = InstructionBase::new();
         this.vptr = &raw const CallBuiltinInstruction_VTABLE.0.0.slots as *const rt::Table;
@@ -4279,11 +4185,11 @@ impl CallBuiltinInstruction {
     }
 
     #[inline]
-    pub unsafe fn AppendSuccessorBlocks(this: *const Self, block_list: *mut vector_Block_ptr) {
-        if (*this).catch_block.to_bool() {
-            vector_Block_ptr::__Cr_push_back_Block_ptr_ref_8fe4b(
+    pub unsafe fn AppendSuccessorBlocks(this: *const Self, block_list: *mut __Cr_vector_Block_ptr_27b0a) {
+        if (*this).catch_block.__Cr_to_bool_const_b2e93() {
+            __Cr_vector_Block_ptr_27b0a::__Cr_push_back_T_dbd19(
                 block_list,
-                optional_Block_ptr::op_deref_const(&raw const (*this).catch_block),
+                *__Cr_optional_15d95::<*mut Block>::__Cr_op_deref_const_d5249(&raw const (*this).catch_block),
             );
         }
     }
@@ -4301,11 +4207,11 @@ pub struct CallBuiltinPointerInstruction_vtable {
     pub destroy: unsafe fn(*mut CallBuiltinPointerInstruction),
     pub delete: unsafe fn(*mut CallBuiltinPointerInstruction),
     pub TypeInstruction:
-        unsafe fn(*const CallBuiltinPointerInstruction, *mut Stack_const_Type_ptr, *mut ControlFlowGraph),
+        unsafe fn(*const CallBuiltinPointerInstruction, *mut Stack<*const Type>, *mut ControlFlowGraph),
     pub RecomputeDefinitionLocations:
-        unsafe fn(*const CallBuiltinPointerInstruction, *mut Stack_DefinitionLocation, *mut Worklist_Block_ptr),
+        unsafe fn(*const CallBuiltinPointerInstruction, *mut Stack<DefinitionLocation>, *mut Worklist_Block_ptr),
     pub IsBlockTerminator: unsafe fn(*const CallBuiltinPointerInstruction) -> bool,
-    pub AppendSuccessorBlocks: unsafe fn(*const CallBuiltinPointerInstruction, *mut vector_Block_ptr),
+    pub AppendSuccessorBlocks: unsafe fn(*const CallBuiltinPointerInstruction, *mut __Cr_vector_Block_ptr_27b0a),
 }
 
 #[repr(C)]
@@ -4446,11 +4352,11 @@ pub struct CallRuntimeInstruction_vtable {
     pub Assign: unsafe fn(*mut CallRuntimeInstruction, *const InstructionBase),
     pub destroy: unsafe fn(*mut CallRuntimeInstruction),
     pub delete: unsafe fn(*mut CallRuntimeInstruction),
-    pub TypeInstruction: unsafe fn(*const CallRuntimeInstruction, *mut Stack_const_Type_ptr, *mut ControlFlowGraph),
+    pub TypeInstruction: unsafe fn(*const CallRuntimeInstruction, *mut Stack<*const Type>, *mut ControlFlowGraph),
     pub RecomputeDefinitionLocations:
-        unsafe fn(*const CallRuntimeInstruction, *mut Stack_DefinitionLocation, *mut Worklist_Block_ptr),
+        unsafe fn(*const CallRuntimeInstruction, *mut Stack<DefinitionLocation>, *mut Worklist_Block_ptr),
     pub IsBlockTerminator: unsafe fn(*const CallRuntimeInstruction) -> bool,
-    pub AppendSuccessorBlocks: unsafe fn(*const CallRuntimeInstruction, *mut vector_Block_ptr),
+    pub AppendSuccessorBlocks: unsafe fn(*const CallRuntimeInstruction, *mut __Cr_vector_Block_ptr_27b0a),
 }
 
 #[repr(C)]
@@ -4461,7 +4367,7 @@ pub struct CallRuntimeInstruction {
     pub is_tailcall: bool,
     pub runtime_function: *mut RuntimeFunction,
     pub argc: usize,
-    pub catch_block: optional_Block_ptr,
+    pub catch_block: __Cr_optional_15d95<*mut Block>,
 }
 
 impl rt::Destroy for CallRuntimeInstruction {
@@ -4497,7 +4403,7 @@ impl CallRuntimeInstruction {
             is_tailcall: false,
             runtime_function: std::ptr::null_mut::<RuntimeFunction>(),
             argc: 0,
-            catch_block: rt::room!(optional_Block_ptr),
+            catch_block: rt::room!(__Cr_optional_15d95<*mut Block>),
         };
         *(&raw mut this as *mut InstructionBase) =
             InstructionBase::new_InstructionBase_ref(p1 as *const InstructionBase);
@@ -4517,7 +4423,7 @@ impl CallRuntimeInstruction {
             is_tailcall: false,
             runtime_function: std::ptr::null_mut::<RuntimeFunction>(),
             argc: 0,
-            catch_block: rt::room!(optional_Block_ptr),
+            catch_block: rt::room!(__Cr_optional_15d95<*mut Block>),
         };
         *(&raw mut this as *mut InstructionBase) =
             InstructionBase::new_InstructionBase_ref(p1 as *const InstructionBase);
@@ -4547,7 +4453,7 @@ impl CallRuntimeInstruction {
         is_tailcall: bool,
         runtime_function: *mut RuntimeFunction,
         argc: usize,
-        catch_block: optional_Block_ptr,
+        catch_block: __Cr_optional_15d95<*mut Block>,
     ) -> Self {
         let mut this = Self {
             vptr: std::ptr::null::<rt::Table>(),
@@ -4555,7 +4461,7 @@ impl CallRuntimeInstruction {
             is_tailcall: false,
             runtime_function: std::ptr::null_mut::<RuntimeFunction>(),
             argc: 0,
-            catch_block: rt::room!(optional_Block_ptr),
+            catch_block: rt::room!(__Cr_optional_15d95<*mut Block>),
         };
         *(&raw mut this as *mut InstructionBase) = InstructionBase::new();
         this.vptr = &raw const CallRuntimeInstruction_VTABLE.0.0.slots as *const rt::Table;
@@ -4567,11 +4473,11 @@ impl CallRuntimeInstruction {
     }
 
     #[inline]
-    pub unsafe fn AppendSuccessorBlocks(this: *const Self, block_list: *mut vector_Block_ptr) {
-        if (*this).catch_block.to_bool() {
-            vector_Block_ptr::__Cr_push_back_Block_ptr_ref_8fe4b(
+    pub unsafe fn AppendSuccessorBlocks(this: *const Self, block_list: *mut __Cr_vector_Block_ptr_27b0a) {
+        if (*this).catch_block.__Cr_to_bool_const_b2e93() {
+            __Cr_vector_Block_ptr_27b0a::__Cr_push_back_T_dbd19(
                 block_list,
-                optional_Block_ptr::op_deref_const(&raw const (*this).catch_block),
+                *__Cr_optional_15d95::<*mut Block>::__Cr_op_deref_const_d5249(&raw const (*this).catch_block),
             );
         }
     }
@@ -4587,11 +4493,11 @@ pub struct BranchInstruction_vtable {
     pub Assign: unsafe fn(*mut BranchInstruction, *const InstructionBase),
     pub destroy: unsafe fn(*mut BranchInstruction),
     pub delete: unsafe fn(*mut BranchInstruction),
-    pub TypeInstruction: unsafe fn(*const BranchInstruction, *mut Stack_const_Type_ptr, *mut ControlFlowGraph),
+    pub TypeInstruction: unsafe fn(*const BranchInstruction, *mut Stack<*const Type>, *mut ControlFlowGraph),
     pub RecomputeDefinitionLocations:
-        unsafe fn(*const BranchInstruction, *mut Stack_DefinitionLocation, *mut Worklist_Block_ptr),
+        unsafe fn(*const BranchInstruction, *mut Stack<DefinitionLocation>, *mut Worklist_Block_ptr),
     pub IsBlockTerminator: unsafe fn(*const BranchInstruction) -> bool,
-    pub AppendSuccessorBlocks: unsafe fn(*const BranchInstruction, *mut vector_Block_ptr),
+    pub AppendSuccessorBlocks: unsafe fn(*const BranchInstruction, *mut __Cr_vector_Block_ptr_27b0a),
 }
 
 #[repr(C)]
@@ -4664,9 +4570,9 @@ impl BranchInstruction {
     pub unsafe fn IsBlockTerminator(this: *const Self) -> bool { true }
 
     #[inline]
-    pub unsafe fn AppendSuccessorBlocks(this: *const Self, block_list: *mut vector_Block_ptr) {
-        vector_Block_ptr::__Cr_push_back_Block_ptr_ref_8fe4b(block_list, &raw const (*this).if_true);
-        vector_Block_ptr::__Cr_push_back_Block_ptr_ref_8fe4b(block_list, &raw const (*this).if_false);
+    pub unsafe fn AppendSuccessorBlocks(this: *const Self, block_list: *mut __Cr_vector_Block_ptr_27b0a) {
+        __Cr_vector_Block_ptr_27b0a::__Cr_push_back_T_dbd19(block_list, (*this).if_true);
+        __Cr_vector_Block_ptr_27b0a::__Cr_push_back_T_dbd19(block_list, (*this).if_false);
     }
 
     #[inline]
@@ -4688,11 +4594,11 @@ pub struct ConstexprBranchInstruction_vtable {
     pub Assign: unsafe fn(*mut ConstexprBranchInstruction, *const InstructionBase),
     pub destroy: unsafe fn(*mut ConstexprBranchInstruction),
     pub delete: unsafe fn(*mut ConstexprBranchInstruction),
-    pub TypeInstruction: unsafe fn(*const ConstexprBranchInstruction, *mut Stack_const_Type_ptr, *mut ControlFlowGraph),
+    pub TypeInstruction: unsafe fn(*const ConstexprBranchInstruction, *mut Stack<*const Type>, *mut ControlFlowGraph),
     pub RecomputeDefinitionLocations:
-        unsafe fn(*const ConstexprBranchInstruction, *mut Stack_DefinitionLocation, *mut Worklist_Block_ptr),
+        unsafe fn(*const ConstexprBranchInstruction, *mut Stack<DefinitionLocation>, *mut Worklist_Block_ptr),
     pub IsBlockTerminator: unsafe fn(*const ConstexprBranchInstruction) -> bool,
-    pub AppendSuccessorBlocks: unsafe fn(*const ConstexprBranchInstruction, *mut vector_Block_ptr),
+    pub AppendSuccessorBlocks: unsafe fn(*const ConstexprBranchInstruction, *mut __Cr_vector_Block_ptr_27b0a),
 }
 
 #[repr(C)]
@@ -4732,6 +4638,7 @@ impl ConstexprBranchInstruction {
     #[inline]
     pub unsafe fn torque_ctor_ConstexprBranchInstruction_ref_030f9(this: *mut Self, p1: *const Self) {
         *(this as *mut InstructionBase) = InstructionBase::new_InstructionBase_ref(p1 as *const InstructionBase);
+
         (*this).base.vptr = &raw const ConstexprBranchInstruction_VTABLE.0.0.slots as *const rt::Table;
         string::__Cr_ctor_string_ref_366d5(&raw mut (*this).condition, &raw const (*p1).condition);
         (*this).if_true = (*p1).if_true;
@@ -4759,7 +4666,7 @@ impl ConstexprBranchInstruction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const ConstexprBranchInstruction_VTABLE.0.0.slots as *const rt::Table;
-        string::dtor(&raw mut (*this).condition);
+        string::__Cr_dtor_8796b(&raw mut (*this).condition);
         InstructionBase::dtor(this as *mut InstructionBase);
     }
 
@@ -4767,14 +4674,15 @@ impl ConstexprBranchInstruction {
     pub unsafe fn IsBlockTerminator(this: *const Self) -> bool { true }
 
     #[inline]
-    pub unsafe fn AppendSuccessorBlocks(this: *const Self, block_list: *mut vector_Block_ptr) {
-        vector_Block_ptr::__Cr_push_back_Block_ptr_ref_8fe4b(block_list, &raw const (*this).if_true);
-        vector_Block_ptr::__Cr_push_back_Block_ptr_ref_8fe4b(block_list, &raw const (*this).if_false);
+    pub unsafe fn AppendSuccessorBlocks(this: *const Self, block_list: *mut __Cr_vector_Block_ptr_27b0a) {
+        __Cr_vector_Block_ptr_27b0a::__Cr_push_back_T_dbd19(block_list, (*this).if_true);
+        __Cr_vector_Block_ptr_27b0a::__Cr_push_back_T_dbd19(block_list, (*this).if_false);
     }
 
     #[inline]
     pub unsafe fn ctor_string(this: *mut Self, condition: *mut string, if_true: *mut Block, if_false: *mut Block) {
         *(this as *mut InstructionBase) = InstructionBase::new();
+
         (*this).base.vptr = &raw const ConstexprBranchInstruction_VTABLE.0.0.slots as *const rt::Table;
         string::__Cr_ctor_string_ref_366d5(&raw mut (*this).condition, condition);
         (*this).if_true = if_true;
@@ -4792,11 +4700,11 @@ pub struct GotoInstruction_vtable {
     pub Assign: unsafe fn(*mut GotoInstruction, *const InstructionBase),
     pub destroy: unsafe fn(*mut GotoInstruction),
     pub delete: unsafe fn(*mut GotoInstruction),
-    pub TypeInstruction: unsafe fn(*const GotoInstruction, *mut Stack_const_Type_ptr, *mut ControlFlowGraph),
+    pub TypeInstruction: unsafe fn(*const GotoInstruction, *mut Stack<*const Type>, *mut ControlFlowGraph),
     pub RecomputeDefinitionLocations:
-        unsafe fn(*const GotoInstruction, *mut Stack_DefinitionLocation, *mut Worklist_Block_ptr),
+        unsafe fn(*const GotoInstruction, *mut Stack<DefinitionLocation>, *mut Worklist_Block_ptr),
     pub IsBlockTerminator: unsafe fn(*const GotoInstruction) -> bool,
-    pub AppendSuccessorBlocks: unsafe fn(*const GotoInstruction, *mut vector_Block_ptr),
+    pub AppendSuccessorBlocks: unsafe fn(*const GotoInstruction, *mut __Cr_vector_Block_ptr_27b0a),
 }
 
 #[repr(C)]
@@ -4864,8 +4772,8 @@ impl GotoInstruction {
     pub unsafe fn IsBlockTerminator(this: *const Self) -> bool { true }
 
     #[inline]
-    pub unsafe fn AppendSuccessorBlocks(this: *const Self, block_list: *mut vector_Block_ptr) {
-        vector_Block_ptr::__Cr_push_back_Block_ptr_ref_8fe4b(block_list, &raw const (*this).destination);
+    pub unsafe fn AppendSuccessorBlocks(this: *const Self, block_list: *mut __Cr_vector_Block_ptr_27b0a) {
+        __Cr_vector_Block_ptr_27b0a::__Cr_push_back_T_dbd19(block_list, (*this).destination);
     }
 
     #[inline]
@@ -4887,11 +4795,11 @@ pub struct GotoExternalInstruction_vtable {
     pub Assign: unsafe fn(*mut GotoExternalInstruction, *const InstructionBase),
     pub destroy: unsafe fn(*mut GotoExternalInstruction),
     pub delete: unsafe fn(*mut GotoExternalInstruction),
-    pub TypeInstruction: unsafe fn(*const GotoExternalInstruction, *mut Stack_const_Type_ptr, *mut ControlFlowGraph),
+    pub TypeInstruction: unsafe fn(*const GotoExternalInstruction, *mut Stack<*const Type>, *mut ControlFlowGraph),
     pub RecomputeDefinitionLocations:
-        unsafe fn(*const GotoExternalInstruction, *mut Stack_DefinitionLocation, *mut Worklist_Block_ptr),
+        unsafe fn(*const GotoExternalInstruction, *mut Stack<DefinitionLocation>, *mut Worklist_Block_ptr),
     pub IsBlockTerminator: unsafe fn(*const GotoExternalInstruction) -> bool,
-    pub AppendSuccessorBlocks: unsafe fn(*const GotoExternalInstruction, *mut vector_Block_ptr),
+    pub AppendSuccessorBlocks: unsafe fn(*const GotoExternalInstruction, *mut __Cr_vector_Block_ptr_27b0a),
 }
 
 #[repr(C)]
@@ -4932,8 +4840,10 @@ impl GotoExternalInstruction {
     #[inline]
     pub unsafe fn torque_ctor_GotoExternalInstruction_ref_54fbe(this: *mut Self, p1: *const Self) {
         *(this as *mut InstructionBase) = InstructionBase::new_InstructionBase_ref(p1 as *const InstructionBase);
+
         (*this).base.vptr = &raw const GotoExternalInstruction_VTABLE.0.0.slots as *const rt::Table;
         string::__Cr_ctor_string_ref_366d5(&raw mut (*this).destination, &raw const (*p1).destination);
+
         vector_string::__Cr_ctor_vector_string_ref_d842b(
             &raw mut (*this).variable_names,
             &raw const (*p1).variable_names,
@@ -4945,7 +4855,7 @@ impl GotoExternalInstruction {
         *(this as *mut InstructionBase) = InstructionBase::new_InstructionBase_ref(&raw const (*p1).base);
         (*this).base.vptr = &raw const GotoExternalInstruction_VTABLE.0.0.slots as *const rt::Table;
         string::__Cr_ctor_string_ref_c350e(&raw mut (*this).destination, &raw mut (*p1).destination);
-        (*this).variable_names = vector_string::__Cr_new_vector_string_ref_06d32(&raw mut (*p1).variable_names);
+        (*this).variable_names = vector_string::__Cr_new_T_8c437(&raw mut (*p1).variable_names);
     }
 
     #[inline]
@@ -4963,7 +4873,7 @@ impl GotoExternalInstruction {
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const GotoExternalInstruction_VTABLE.0.0.slots as *const rt::Table;
         vector_string::__Cr_dtor_81355(&raw mut (*this).variable_names);
-        string::dtor(&raw mut (*this).destination);
+        string::__Cr_dtor_8796b(&raw mut (*this).destination);
         InstructionBase::dtor(this as *mut InstructionBase);
     }
 
@@ -4973,9 +4883,11 @@ impl GotoExternalInstruction {
     #[inline]
     pub unsafe fn ctor_string(this: *mut Self, destination: *mut string, variable_names: *mut vector_string) {
         *(this as *mut InstructionBase) = InstructionBase::new();
+
         (*this).base.vptr = &raw const GotoExternalInstruction_VTABLE.0.0.slots as *const rt::Table;
         string::__Cr_ctor_string_ref_c350e(&raw mut (*this).destination, destination);
-        (*this).variable_names = vector_string::__Cr_new_vector_string_ref_06d32(variable_names);
+
+        (*this).variable_names = vector_string::__Cr_new_T_8c437(variable_names);
     }
 }
 
@@ -4989,8 +4901,8 @@ pub unsafe fn op_shl_GotoExternalInstruction_ref(
         &raw const (*instruction).destination,
     );
     for name in rt::each(
-        vector_string::__Cr_begin_const_b3197(&raw const (*instruction).variable_names).__i_,
-        vector_string::__Cr_end_const_54b6e(&raw const (*instruction).variable_names).__i_,
+        vector_string::begin_const(&raw const (*instruction).variable_names).__i_,
+        vector_string::end_const(&raw const (*instruction).variable_names).__i_,
     ) {
         op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(os, c", ".as_ptr()), name);
     }
@@ -5007,11 +4919,11 @@ pub struct ReturnInstruction_vtable {
     pub Assign: unsafe fn(*mut ReturnInstruction, *const InstructionBase),
     pub destroy: unsafe fn(*mut ReturnInstruction),
     pub delete: unsafe fn(*mut ReturnInstruction),
-    pub TypeInstruction: unsafe fn(*const ReturnInstruction, *mut Stack_const_Type_ptr, *mut ControlFlowGraph),
+    pub TypeInstruction: unsafe fn(*const ReturnInstruction, *mut Stack<*const Type>, *mut ControlFlowGraph),
     pub RecomputeDefinitionLocations:
-        unsafe fn(*const ReturnInstruction, *mut Stack_DefinitionLocation, *mut Worklist_Block_ptr),
+        unsafe fn(*const ReturnInstruction, *mut Stack<DefinitionLocation>, *mut Worklist_Block_ptr),
     pub IsBlockTerminator: unsafe fn(*const ReturnInstruction) -> bool,
-    pub AppendSuccessorBlocks: unsafe fn(*const ReturnInstruction, *mut vector_Block_ptr),
+    pub AppendSuccessorBlocks: unsafe fn(*const ReturnInstruction, *mut __Cr_vector_Block_ptr_27b0a),
 }
 
 #[repr(C)]
@@ -5101,11 +5013,11 @@ pub struct PrintErrorInstruction_vtable {
     pub Assign: unsafe fn(*mut PrintErrorInstruction, *const InstructionBase),
     pub destroy: unsafe fn(*mut PrintErrorInstruction),
     pub delete: unsafe fn(*mut PrintErrorInstruction),
-    pub TypeInstruction: unsafe fn(*const PrintErrorInstruction, *mut Stack_const_Type_ptr, *mut ControlFlowGraph),
+    pub TypeInstruction: unsafe fn(*const PrintErrorInstruction, *mut Stack<*const Type>, *mut ControlFlowGraph),
     pub RecomputeDefinitionLocations:
-        unsafe fn(*const PrintErrorInstruction, *mut Stack_DefinitionLocation, *mut Worklist_Block_ptr),
+        unsafe fn(*const PrintErrorInstruction, *mut Stack<DefinitionLocation>, *mut Worklist_Block_ptr),
     pub IsBlockTerminator: unsafe fn(*const PrintErrorInstruction) -> bool,
-    pub AppendSuccessorBlocks: unsafe fn(*const PrintErrorInstruction, *mut vector_Block_ptr),
+    pub AppendSuccessorBlocks: unsafe fn(*const PrintErrorInstruction, *mut __Cr_vector_Block_ptr_27b0a),
 }
 
 #[repr(C)]
@@ -5145,6 +5057,7 @@ impl PrintErrorInstruction {
     #[inline]
     pub unsafe fn torque_ctor_PrintErrorInstruction_ref_adccc(this: *mut Self, p1: *const Self) {
         *(this as *mut InstructionBase) = InstructionBase::new_InstructionBase_ref(p1 as *const InstructionBase);
+
         (*this).base.vptr = &raw const PrintErrorInstruction_VTABLE.0.0.slots as *const rt::Table;
         string::__Cr_ctor_string_ref_366d5(&raw mut (*this).message, &raw const (*p1).message);
     }
@@ -5166,13 +5079,14 @@ impl PrintErrorInstruction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const PrintErrorInstruction_VTABLE.0.0.slots as *const rt::Table;
-        string::dtor(&raw mut (*this).message);
+        string::__Cr_dtor_8796b(&raw mut (*this).message);
         InstructionBase::dtor(this as *mut InstructionBase);
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, message: *mut string) {
         *(this as *mut InstructionBase) = InstructionBase::new();
+
         (*this).base.vptr = &raw const PrintErrorInstruction_VTABLE.0.0.slots as *const rt::Table;
         string::__Cr_ctor_string_ref_c350e(&raw mut (*this).message, message);
     }
@@ -5200,11 +5114,11 @@ pub struct AbortInstruction_vtable {
     pub Assign: unsafe fn(*mut AbortInstruction, *const InstructionBase),
     pub destroy: unsafe fn(*mut AbortInstruction),
     pub delete: unsafe fn(*mut AbortInstruction),
-    pub TypeInstruction: unsafe fn(*const AbortInstruction, *mut Stack_const_Type_ptr, *mut ControlFlowGraph),
+    pub TypeInstruction: unsafe fn(*const AbortInstruction, *mut Stack<*const Type>, *mut ControlFlowGraph),
     pub RecomputeDefinitionLocations:
-        unsafe fn(*const AbortInstruction, *mut Stack_DefinitionLocation, *mut Worklist_Block_ptr),
+        unsafe fn(*const AbortInstruction, *mut Stack<DefinitionLocation>, *mut Worklist_Block_ptr),
     pub IsBlockTerminator: unsafe fn(*const AbortInstruction) -> bool,
-    pub AppendSuccessorBlocks: unsafe fn(*const AbortInstruction, *mut vector_Block_ptr),
+    pub AppendSuccessorBlocks: unsafe fn(*const AbortInstruction, *mut __Cr_vector_Block_ptr_27b0a),
 }
 
 #[repr(C)]
@@ -5245,6 +5159,7 @@ impl AbortInstruction {
     #[inline]
     pub unsafe fn torque_ctor_AbortInstruction_ref_f98d9(this: *mut Self, p1: *const Self) {
         *(this as *mut InstructionBase) = InstructionBase::new_InstructionBase_ref(p1 as *const InstructionBase);
+
         (*this).vptr = &raw const AbortInstruction_VTABLE.0.0.slots as *const rt::Table;
         (*this).kind = (*p1).kind;
         string::__Cr_ctor_string_ref_366d5(&raw mut (*this).message, &raw const (*p1).message);
@@ -5269,7 +5184,7 @@ impl AbortInstruction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).vptr = &raw const AbortInstruction_VTABLE.0.0.slots as *const rt::Table;
-        string::dtor(&raw mut (*this).message);
+        string::__Cr_dtor_8796b(&raw mut (*this).message);
         InstructionBase::dtor(this as *mut InstructionBase);
     }
 }
@@ -5288,6 +5203,7 @@ impl AbortInstruction {
     #[inline]
     pub unsafe fn ctor_Kind(this: *mut Self, kind: AbortInstruction_Kind, message: *mut string) {
         *(this as *mut InstructionBase) = InstructionBase::new();
+
         (*this).vptr = &raw const AbortInstruction_VTABLE.0.0.slots as *const rt::Table;
         (*this).kind = kind;
         string::__Cr_ctor_string_ref_c350e(&raw mut (*this).message, message);
@@ -5334,11 +5250,11 @@ pub struct UnsafeCastInstruction_vtable {
     pub Assign: unsafe fn(*mut UnsafeCastInstruction, *const InstructionBase),
     pub destroy: unsafe fn(*mut UnsafeCastInstruction),
     pub delete: unsafe fn(*mut UnsafeCastInstruction),
-    pub TypeInstruction: unsafe fn(*const UnsafeCastInstruction, *mut Stack_const_Type_ptr, *mut ControlFlowGraph),
+    pub TypeInstruction: unsafe fn(*const UnsafeCastInstruction, *mut Stack<*const Type>, *mut ControlFlowGraph),
     pub RecomputeDefinitionLocations:
-        unsafe fn(*const UnsafeCastInstruction, *mut Stack_DefinitionLocation, *mut Worklist_Block_ptr),
+        unsafe fn(*const UnsafeCastInstruction, *mut Stack<DefinitionLocation>, *mut Worklist_Block_ptr),
     pub IsBlockTerminator: unsafe fn(*const UnsafeCastInstruction) -> bool,
-    pub AppendSuccessorBlocks: unsafe fn(*const UnsafeCastInstruction, *mut vector_Block_ptr),
+    pub AppendSuccessorBlocks: unsafe fn(*const UnsafeCastInstruction, *mut __Cr_vector_Block_ptr_27b0a),
 }
 
 #[repr(C)]

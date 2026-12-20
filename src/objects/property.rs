@@ -4,13 +4,14 @@
 //
 // From src/objects/property.cc, src/objects/property.h
 
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::common::globals::kTaggedSize;
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{DirectHandle_Name, DirectHandle_Object};
+use crate::src::handles::handles::DirectHandle;
 use crate::src::handles::maybe_handles::MaybeObjectDirectHandle;
 use crate::src::objects::field_type::FieldType;
+use crate::src::objects::name::Name;
 use crate::src::objects::objects::Object;
 use crate::src::objects::property_details::{
     DONT_DELETE, DONT_ENUM, FieldStorageLocation, PropertyAttributes, PropertyConstness, PropertyDetails,
@@ -39,27 +40,18 @@ pub unsafe fn op_shl_PropertyAttributes_ref(os: *mut ostream, attributes: *const
     op_shl_char_traits_i8_i8_ptr(os, c"[".as_ptr());
     op_shl_char_traits_i8_i8_ptr(
         os,
-        if (*attributes as i32 & READ_ONLY as i32) == 0 {
-            c"W".as_ptr() as *const [i8; 2]
-        } else {
-            c"_".as_ptr() as *const [i8; 2]
-        } as *const i8,
+        if (*attributes & READ_ONLY) == 0 { c"W".as_ptr() as *const [i8; 2] } else { c"_".as_ptr() as *const [i8; 2] }
+            as *const i8,
     );
     op_shl_char_traits_i8_i8_ptr(
         os,
-        if (*attributes as i32 & DONT_ENUM as i32) == 0 {
-            c"E".as_ptr() as *const [i8; 2]
-        } else {
-            c"_".as_ptr() as *const [i8; 2]
-        } as *const i8,
+        if (*attributes & DONT_ENUM) == 0 { c"E".as_ptr() as *const [i8; 2] } else { c"_".as_ptr() as *const [i8; 2] }
+            as *const i8,
     );
     op_shl_char_traits_i8_i8_ptr(
         os,
-        if (*attributes as i32 & DONT_DELETE as i32) == 0 {
-            c"C".as_ptr() as *const [i8; 2]
-        } else {
-            c"_".as_ptr() as *const [i8; 2]
-        } as *const i8,
+        if (*attributes & DONT_DELETE) == 0 { c"C".as_ptr() as *const [i8; 2] } else { c"_".as_ptr() as *const [i8; 2] }
+            as *const i8,
     );
     op_shl_char_traits_i8_i8_ptr(os, c"]".as_ptr());
     os
@@ -76,14 +68,14 @@ pub unsafe fn op_shl(os: *mut ostream, constness: PropertyConstness) -> *mut ost
 
 impl Descriptor {
     pub unsafe fn ctor(this: *mut Self) {
-        (*this).key_ = DirectHandle_Name::new();
+        (*this).key_ = DirectHandle::<Name>::new();
         (*this).value_ = MaybeObjectDirectHandle::new();
         (*this).details_ = PropertyDetails::new_Tagged_Smi(Smi::zero());
     }
 
     pub unsafe fn internal_ctor_DirectHandle_Name_MaybeObjectDirectHandle_ref_P_4fb0f(
         this: *mut Self,
-        key: DirectHandle_Name,
+        key: DirectHandle<Name>,
         value: *const MaybeObjectDirectHandle,
         kind: PropertyKind,
         attributes: PropertyAttributes,
@@ -108,7 +100,7 @@ impl Descriptor {
 
     pub unsafe fn internal_ctor_DirectHandle_Name_MaybeObjectDirectHandle_ref_P_dbf9d(
         this: *mut Self,
-        key: DirectHandle_Name,
+        key: DirectHandle<Name>,
         value: *const MaybeObjectDirectHandle,
         details: PropertyDetails,
     ) {
@@ -119,7 +111,7 @@ impl Descriptor {
 
     pub unsafe fn DataField(
         isolate: *mut Isolate,
-        key: DirectHandle_Name,
+        key: DirectHandle<Name>,
         field_offset: i32,
         attributes: PropertyAttributes,
         representation: Representation,
@@ -131,7 +123,7 @@ impl Descriptor {
             attributes,
             property_constness::kMutable,
             representation,
-            &MaybeObjectDirectHandle::new_DirectHandle_Object(DirectHandle_Object::new_FieldType(
+            &MaybeObjectDirectHandle::new_DirectHandle_Object(DirectHandle::<Object>::new_T_669::<FieldType>(
                 FieldType::Any_Isolate_ptr(isolate),
             )),
             in_object,
@@ -139,7 +131,7 @@ impl Descriptor {
     }
 
     pub unsafe fn DataField_DirectHandle_Name_i32_PropertyAttributes_Proper(
-        key: DirectHandle_Name,
+        key: DirectHandle<Name>,
         field_offset: i32,
         attributes: PropertyAttributes,
         constness: PropertyConstness,
@@ -169,8 +161,8 @@ impl Descriptor {
     }
 
     pub unsafe fn DataConstant(
-        key: DirectHandle_Name,
-        value: DirectHandle_Object,
+        key: DirectHandle<Name>,
+        value: DirectHandle<Object>,
         attributes: PropertyAttributes,
     ) -> Self {
         let mut t_2 = rt::room!(MaybeObjectDirectHandle);
@@ -185,7 +177,7 @@ impl Descriptor {
                 attributes,
                 property_location::kDescriptor,
                 property_constness::kConst,
-                Object::OptimalRepresentation(value.op_deref()),
+                Object::OptimalRepresentation(value.internal_op_deref_const_1a7e3()),
                 0,
                 false,
             );
@@ -194,8 +186,8 @@ impl Descriptor {
     }
 
     pub unsafe fn AccessorConstant(
-        key: DirectHandle_Name,
-        foreign: DirectHandle_Object,
+        key: DirectHandle<Name>,
+        foreign: DirectHandle<Object>,
         attributes: PropertyAttributes,
     ) -> Self {
         let mut t_2 = rt::room!(MaybeObjectDirectHandle);
@@ -294,14 +286,14 @@ impl PropertyDetails {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Descriptor {
-    pub key_: DirectHandle_Name,
+    pub key_: DirectHandle<Name>,
     pub value_: MaybeObjectDirectHandle,
     pub details_: PropertyDetails,
 }
 
 impl Descriptor {
     #[inline]
-    pub unsafe fn GetKey(this: *const Self) -> DirectHandle_Name { (*this).key_ }
+    pub unsafe fn GetKey(this: *const Self) -> DirectHandle<Name> { (*this).key_ }
 
     #[inline]
     pub unsafe fn GetValue(this: *const Self) -> MaybeObjectDirectHandle { (*this).value_ }
@@ -319,7 +311,7 @@ impl Descriptor {
 
     #[inline]
     pub unsafe fn DataField_DirectHandle_Name_FieldStorageLocation_Property(
-        key: DirectHandle_Name,
+        key: DirectHandle<Name>,
         storage: FieldStorageLocation,
         attributes: PropertyAttributes,
         constness: PropertyConstness,

@@ -10,15 +10,10 @@
 // From third_party/libc++/src/include/__algorithm/equal.h
 
 use crate::lib::__algorithm::comp::__equal_to;
+use crate::lib::__algorithm::unwrap_iter::__Cr___unwrap_iter_T_62_5a597;
 use crate::lib::__functional::identity::__identity;
+use crate::lib::__type_traits::invoke::__invoke___identity_ref;
 use crate::lib::string::string;
-use crate::src::copies::lib::__algorithm::unwrap_iter::{
-    __unwrap_iter_const_string_ptr_981d, __unwrap_iter_string_ptr_a0a5,
-};
-use crate::src::copies::lib::__type_traits::invoke::{
-    __Cr___invoke___identity_ref_string_ref___identity_ref_string_ref_88_08364,
-    __Cr___invoke___identity_ref_string_ref___identity_ref_string_ref_88_27335,
-};
 use crate::test_::cctest::copies::lib::__type_traits::invoke::__invoke___equal_to_ref_b500;
 
 #[inline]
@@ -33,8 +28,8 @@ pub unsafe fn __equal_iter_impl_string_ptr_6f9b(
     while __first1 != __last1 {
         if !__invoke___equal_to_ref_b500(
             __pred,
-            __Cr___invoke___identity_ref_string_ref___identity_ref_string_ref_88_27335(__proj1, __first1),
-            __Cr___invoke___identity_ref_string_ref___identity_ref_string_ref_88_08364(__proj2, __first2),
+            __invoke___identity_ref::<*mut string>(__proj1, __first1),
+            __invoke___identity_ref::<*const string>(__proj2, __first2),
         ) {
             return false;
         }
@@ -70,10 +65,10 @@ pub unsafe fn equal_string_ptr_68a5(
     }
     let proj = rt::room!(__identity);
     __equal_impl_1_string_ptr_811f(
-        __unwrap_iter_string_ptr_a0a5(__first1),
-        __unwrap_iter_string_ptr_a0a5(__last1),
-        __unwrap_iter_const_string_ptr_981d(__first2),
-        __unwrap_iter_const_string_ptr_981d(__last2),
+        __Cr___unwrap_iter_T_62_5a597::<*mut string>(__first1),
+        __Cr___unwrap_iter_T_62_5a597::<*mut string>(__last1),
+        __Cr___unwrap_iter_T_62_5a597::<*const string>(__first2),
+        __Cr___unwrap_iter_T_62_5a597::<*const string>(__last2),
         __pred,
         proj,
         proj,

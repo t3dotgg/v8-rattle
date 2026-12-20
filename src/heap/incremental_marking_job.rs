@@ -8,20 +8,21 @@ use crate::include::cppgc::common::{EmbedderStackState, embedder_stack_state};
 use crate::include::v8_callbacks::kGCCallbackScheduleIdleGarbageCollection;
 use crate::include::v8_platform::{TaskRunner, TaskRunner_vtable, Task_vtable, task_priority};
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::shared_ptr::shared_ptr_TaskRunner;
+use crate::lib::__memory::shared_ptr::shared_ptr;
+use crate::lib::__memory::unique_ptr::__Cr_unique_ptr_Task_abff1;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b};
 use crate::lib::source_location::{
     __Cr_source_location___impl_value_9087a, __Cr_source_location___impl_value_c8b06, source_location,
 };
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::platform::mutex::{Mutex, MutexGuard};
-use crate::src::base::platform::time::TimeTicks;
+use crate::src::base::platform::mutex::{LockGuard, Mutex};
+use crate::src::base::platform::time::{TimeDelta, TimeTicks};
 use crate::src::common::globals::{garbage_collection_reason, garbage_collector};
-use crate::src::copies::lib::__memory::unique_ptr::{__Cr_unique_ptr_Task_abff1, make_unique_Task_Isolate_ptr_3351};
-use crate::src::copies::lib::__optional::optional::optional_TimeDelta;
-use crate::src::copies::lib::__utility::pair::{get_0_b013, get_1_0e2c};
+use crate::src::copies::lib::__memory::unique_ptr::make_unique_Task_0_IncrementalMarkingJob_ptr;
 use crate::src::execution::isolate::{Isolate, SetCurrentIsolateScope};
 use crate::src::execution::stack_guard::StackGuard;
-use crate::src::execution::vm_state::VMState_1;
+use crate::src::execution::vm_state::VMState;
 use crate::src::flags::flags::v8_flags;
 use crate::src::heap::gc_tracer::GCTracer;
 use crate::src::heap::heap::{
@@ -117,14 +118,14 @@ impl IncrementalMarkingJob {
     }
 
     pub unsafe fn ScheduleTask(this: *mut Self) {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         if (*this).pending_task_ || Heap::IsTearingDown((*this).heap_) {
             return;
         }
         let this_1 = (*this).user_visible_task_runner_.op_arrow() as *const TaskRunner;
         let non_nestable_tasks_enabled: bool =
             ((**(this_1 as *const *const TaskRunner_vtable)).NonNestableTasksEnabled)(this_1);
-        let mut task = make_unique_Task_Isolate_ptr_3351(
+        let mut task = make_unique_Task_0_IncrementalMarkingJob_ptr(
             Heap::isolate((*this).heap_),
             this,
             if non_nestable_tasks_enabled {
@@ -161,7 +162,7 @@ impl IncrementalMarkingJob {
 
 impl IncrementalMarkingJob_Task {
     pub unsafe fn RunInternal(this: *mut Self) {
-        let _state = rt::scoped(VMState_1::new(Self::isolate(this)));
+        let _state = rt::scoped(VMState::<1>::new(Self::isolate(this)));
         // Set the current isolate such that trusted pointer tables etc are
         // available and the cage base is set correctly for multi-cage mode.
         let _isolate_scope = rt::scoped(SetCurrentIsolateScope::new(Self::isolate(this)));
@@ -169,7 +170,7 @@ impl IncrementalMarkingJob_Task {
         StackGuard::ClearStartIncrementalMarking(Isolate::stack_guard(Self::isolate(this)));
         let heap = Isolate::heap(Self::isolate(this));
         {
-            let _guard = rt::scoped(MutexGuard::new(&raw mut (*(*this).job_).mutex_));
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(*this).job_).mutex_));
             GCTracer::RecordTimeToIncrementalMarkingTask(
                 Heap::tracer(heap),
                 TimeTicks::Now().base.op_sub_TimeTicks((*(*this).job_).scheduled_time_),
@@ -187,8 +188,8 @@ impl IncrementalMarkingJob_Task {
         let incremental_marking = Heap::incremental_marking(heap);
         if IncrementalMarking::IsStopped(incremental_marking) {
             let mut parts = Heap::IncrementalMarkingLimitReached(heap);
-            let limit: *mut Heap_IncrementalMarkingLimit = get_0_b013(&raw mut parts);
-            let reason: *mut *const i8 = get_1_0e2c(&raw mut parts);
+            let limit = __Cr_get_T_610_8d36b::<Heap_IncrementalMarkingLimit, *const i8>(&raw mut parts);
+            let reason = __Cr_get_T_610_04e97::<Heap_IncrementalMarkingLimit, *const i8>(&raw mut parts);
             if *limit != heap_incremental_marking_limit::kNoLimit {
                 Heap::StartIncrementalMarking(
                     heap,
@@ -205,7 +206,7 @@ impl IncrementalMarkingJob_Task {
         // Clear this flag after StartIncrementalMarking() call to avoid scheduling a
         // new task when starting incremental marking from a task.
         {
-            let _guard_2 = rt::scoped(MutexGuard::new(&raw mut (*(*this).job_).mutex_));
+            let _guard_2 = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(*this).job_).mutex_));
             if (*v8_flags.p()).trace_incremental_marking.to_bool() {
                 Isolate::PrintWithTimestamp(
                     Heap::isolate((*(*this).job_).heap_),
@@ -232,11 +233,11 @@ impl IncrementalMarkingJob_Task {
 }
 
 impl IncrementalMarkingJob {
-    pub unsafe fn CurrentTimeToTask(this: *const Self) -> optional_TimeDelta {
-        let mut current_time_to_task = optional_TimeDelta::new();
+    pub unsafe fn CurrentTimeToTask(this: *const Self) -> __Cr_optional_15d95<TimeDelta> {
+        let mut current_time_to_task = __Cr_optional_15d95::<TimeDelta>::__Cr_new_0c043();
         if (*this).pending_task_ {
             let now = TimeTicks::Now();
-            optional_TimeDelta::emplace_TimeDelta_0(
+            __Cr_optional_15d95::<TimeDelta>::__Cr_emplace_T_467_7cb11(
                 &raw mut current_time_to_task,
                 &mut now.base.op_sub_TimeTicks((*this).scheduled_time_),
             );
@@ -244,7 +245,7 @@ impl IncrementalMarkingJob {
         current_time_to_task
     }
 
-    pub unsafe fn AverageTimeToTask(this: *const Self) -> optional_TimeDelta {
+    pub unsafe fn AverageTimeToTask(this: *const Self) -> __Cr_optional_15d95<TimeDelta> {
         GCTracer::AverageTimeToIncrementalMarkingTask(Heap::tracer((*this).heap_))
     }
 }
@@ -256,7 +257,7 @@ impl IncrementalMarkingJob {
 #[derive(Clone, Copy)]
 pub struct IncrementalMarkingJob {
     pub heap_: *mut Heap,
-    pub user_visible_task_runner_: shared_ptr_TaskRunner,
+    pub user_visible_task_runner_: shared_ptr<TaskRunner, *mut TaskRunner>,
     pub mutex_: Mutex,
     pub scheduled_time_: TimeTicks,
     pub pending_task_: bool,
@@ -266,6 +267,6 @@ impl IncrementalMarkingJob {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         Mutex::dtor(&raw mut (*this).mutex_);
-        shared_ptr_TaskRunner::dtor(&raw mut (*this).user_visible_task_runner_);
+        shared_ptr::<TaskRunner, *mut TaskRunner>::dtor(&raw mut (*this).user_visible_task_runner_);
     }
 }

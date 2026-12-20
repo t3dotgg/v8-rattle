@@ -29,3 +29,6 @@ pub const kCagedHeapDefaultReservationSize: usize = 4 * kGB;
 pub const kCagedHeapMaxReservationSize: usize = 1 << (31 + kPointerCompressionShift);
 
 pub const kCagedHeapReservationAlignment: usize = kCagedHeapMaxReservationSize;
+
+// Default cacheline size.
+pub const kCachelineSize: usize = 64;

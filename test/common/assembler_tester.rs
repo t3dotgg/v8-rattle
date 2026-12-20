@@ -5,6 +5,7 @@
 // From test/common/assembler-tester.h
 
 use crate::include::v8_platform::{PageAllocator, PageAllocator_AllocationHint};
+use crate::lib::__memory::unique_ptr::{unique_ptr_AssemblerBuffer, unique_ptr_TestingAssemblerBuffer};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::macros::RoundUp_usize;
 use crate::src::codegen::assembler::{AssemblerBuffer, ExternalAssemblerBuffer};
@@ -12,11 +13,10 @@ use crate::src::codegen::flush_instruction_cache::FlushInstructionCache_void_ptr
 use crate::src::common::code_memory_access::RwxMemoryWriteScopeForTesting;
 use crate::src::common::globals::kMaxInt;
 use crate::src::copies::base::logging::CmpGEImpl_i32_usize;
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_AssemblerBuffer;
 use crate::src::utils::allocation::{
     AllocatePageSize, GetPlatformPageAllocator, JitPermission, SetPermissions_void_ptr, VirtualMemory, jit_permission,
 };
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{make_unique_def3, unique_ptr_TestingAssemblerBuffer};
+use crate::test_::unittests::copies::lib::__memory::unique_ptr::make_unique_TestingAssemblerBuffer_0;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -194,5 +194,5 @@ pub unsafe fn AllocateAssemblerBuffer(
     address: *mut rt::c_void,
     jit_permission: JitPermission,
 ) -> unique_ptr_TestingAssemblerBuffer {
-    make_unique_def3(requested, address, jit_permission)
+    make_unique_TestingAssemblerBuffer_0(requested, address, jit_permission)
 }

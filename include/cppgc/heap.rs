@@ -6,8 +6,8 @@
 
 use crate::include::cppgc::platform::AllocationSampler;
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::src::copies::lib::__optional::optional::optional_StackStartMarker;
-use crate::src::copies::lib::__vector::vector::vector_unique_ptr_CustomSpaceBase;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__vector::vector::vector_unique_ptr_CustomSpaceBase;
 
 // *
 // A marker that captures the current stack start address.
@@ -127,7 +127,7 @@ pub struct Heap_HeapOptions {
     // *
     // Optional marker representing the stack start of the thread creating the
     // heap.
-    pub stack_start_marker: optional_StackStartMarker,
+    pub stack_start_marker: __Cr_optional_15d95<StackStartMarker>,
     // *
     // Optional allocation sampler.
     pub allocation_sampler: *mut AllocationSampler,
@@ -147,7 +147,7 @@ impl Heap_HeapOptions {
             marking_support: heap_marking_type::kIncrementalAndConcurrent,
             sweeping_support: heap_sweeping_type::kIncrementalAndConcurrent,
             resource_constraints: Heap_ResourceConstraints::new(),
-            stack_start_marker: optional_StackStartMarker::new(nullopt),
+            stack_start_marker: __Cr_optional_15d95::<StackStartMarker>::__Cr_new_nullopt_t_7c9c5(nullopt),
             allocation_sampler: std::ptr::null_mut::<AllocationSampler>(),
         }
     }
@@ -155,9 +155,7 @@ impl Heap_HeapOptions {
     #[inline]
     pub unsafe fn new_HeapOptions_ref(p1: *mut Self) -> Self {
         Self {
-            custom_spaces: vector_unique_ptr_CustomSpaceBase::new_vector_unique_ptr_CustomSpaceBase_ref(
-                &raw mut (*p1).custom_spaces,
-            ),
+            custom_spaces: vector_unique_ptr_CustomSpaceBase::__Cr_new_T_8c437(&raw mut (*p1).custom_spaces),
             stack_support: (*p1).stack_support,
             marking_support: (*p1).marking_support,
             sweeping_support: (*p1).sweeping_support,
@@ -168,7 +166,9 @@ impl Heap_HeapOptions {
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { vector_unique_ptr_CustomSpaceBase::dtor(&raw mut (*this).custom_spaces); }
+    pub unsafe fn dtor(this: *mut Self) {
+        vector_unique_ptr_CustomSpaceBase::__Cr_dtor_659fa(&raw mut (*this).custom_spaces);
+    }
 
     // *
     // Creates reasonable defaults for instantiating a Heap.
@@ -182,7 +182,7 @@ impl Heap_HeapOptions {
             marking_support: heap_marking_type::kIncrementalAndConcurrent,
             sweeping_support: heap_sweeping_type::kIncrementalAndConcurrent,
             resource_constraints: Heap_ResourceConstraints { initial_heap_size_bytes: 0 },
-            stack_start_marker: optional_StackStartMarker::new(nullopt),
+            stack_start_marker: __Cr_optional_15d95::<StackStartMarker>::__Cr_new_nullopt_t_7c9c5(nullopt),
             allocation_sampler: std::ptr::null_mut::<AllocationSampler>(),
         };
     }

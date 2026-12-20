@@ -5,10 +5,12 @@
 // From src/compiler/frame-states.cc, src/compiler/frame-states.h
 
 use crate::builtin_definitions::builtin;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::lib::__vector::vector::__Cr_vector_Node_ptr_6063a;
+use crate::opaque::JSDispatchHandleAliasTag;
 use crate::src::base::hashing::hash_value_usize;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::strong_alias::JSDispatchHandle;
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::builtins::builtins::{Builtin, Builtins};
 use crate::src::common::globals::kInvalidDispatchHandle_;
 use crate::src::compiler::common_operator::{CommonOperatorBuilder, FrameState, SparseInputMask};
@@ -18,10 +20,11 @@ use crate::src::compiler::machine_graph::MachineGraph;
 use crate::src::compiler::node::Node;
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::copies::base::hashing::hash_combine_i32_ae29;
-use crate::src::copies::lib::__vector::vector::__Cr_vector_Node_ptr_6063a;
-use crate::src::handles::handles::{DirectHandle_SharedFunctionInfo, Handle_BytecodeArray, Handle_SharedFunctionInfo};
-use crate::src::handles::maybe_handles::{MaybeHandle_BytecodeArray, MaybeHandle_SharedFunctionInfo};
+use crate::src::handles::handles::{DirectHandle, Handle};
+use crate::src::handles::maybe_handles::MaybeHandle;
+use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::objects::Brief;
+use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::utils::utils::{BytecodeOffset, op_shl_BytecodeOffset};
 use crate::src::wasm::value_type::CanonicalSig;
 
@@ -138,13 +141,11 @@ pub unsafe fn op_shl_FrameStateInfo_ref(os: *mut ostream, info: *const FrameStat
         ),
         &FrameStateInfo::state_combine(info),
     );
-    let mut shared_info = DirectHandle_SharedFunctionInfo::new();
-    if FrameStateInfo::shared_info(info)
-        .ToHandle_SharedFunctionInfo_DirectHandle_SharedFunctionInfo_ptr(&raw mut shared_info)
-    {
+    let mut shared_info = DirectHandle::<SharedFunctionInfo>::new();
+    if FrameStateInfo::shared_info(info).internal_ToHandle_T_const_35_257d1(&raw mut shared_info) {
         crate::src::objects::objects::op_shl(
             op_shl_char_traits_i8_i8_ptr(os, c", ".as_ptr()),
-            &Brief::new_1(shared_info.op_deref().base.base),
+            &Brief::new::<1>(shared_info.internal_op_deref_const_6bcd5().base.base),
         );
     }
     os
@@ -175,7 +176,7 @@ pub unsafe fn CreateBuiltinContinuationFrameStateCommon(
     parameters: *const *mut Node,
     parameter_count: i32,
     outer_frame_state: *mut Node,
-    shared: Handle_SharedFunctionInfo,
+    shared: Handle<SharedFunctionInfo>,
     signature: *const CanonicalSig,
 ) -> FrameState {
     let graph = MachineGraph::graph(jsgraph as *const MachineGraph);
@@ -200,7 +201,7 @@ pub unsafe fn CreateBuiltinContinuationFrameStateCommon(
             0,
             0,
             shared,
-            Handle_BytecodeArray::new(),
+            Handle::<BytecodeArray>::new(),
         )
     };
     let op = CommonOperatorBuilder::FrameState(common, bailout_id, OutputFrameStateCombine::Ignore(), state_info);
@@ -226,7 +227,7 @@ pub unsafe fn CreateStubBuiltinContinuationFrameState(
     mode: ContinuationFrameStateMode,
     signature: *const CanonicalSig,
 ) -> FrameState {
-    let mut frame_state_type: FrameStateType = frame_state_type::kBuiltinContinuation;
+    let mut frame_state_type = frame_state_type::kBuiltinContinuation;
     if name == builtin::JSToWasmLazyDeoptContinuation {
         rt::check!(!signature.is_null(), V8_Fatal, c"(signature) != nullptr");
         frame_state_type = frame_state_type::kJSToWasmBuiltinContinuation;
@@ -240,7 +241,7 @@ pub unsafe fn CreateStubBuiltinContinuationFrameState(
         parameters,
         parameter_count,
         outer_frame_state,
-        Handle_SharedFunctionInfo::new(),
+        Handle::<SharedFunctionInfo>::new(),
         signature,
     )
 }
@@ -275,32 +276,35 @@ pub unsafe fn CreateJavaScriptBuiltinContinuationFrameState(
     mode: ContinuationFrameStateMode,
 ) -> FrameState {
     let argc = JSGraph::ConstantNoHole(jsgraph, Builtins::GetStackParameterCount(name) as f64);
-    let new_target: *mut Node = JSGraph::UndefinedConstant(jsgraph).to_Node_ptr();
+    let new_target = JSGraph::UndefinedConstant(jsgraph).to_Node_ptr();
     let kFixedJSFrameRegisterParameters: i32 = 4;
     let mut actual_parameters = __Cr_vector_Node_ptr_6063a::new();
     let _actual_parameters = rt::guard(&raw mut actual_parameters);
-    __Cr_vector_Node_ptr_6063a::reserve(
+    __Cr_vector_Node_ptr_6063a::__Cr_reserve_usize_4df19(
         &raw mut actual_parameters,
         stack_parameter_count.wrapping_add(kFixedJSFrameRegisterParameters) as usize,
     );
     // Stack parameters first. They must be first because the receiver is expected
     // to be the second value in the translation when creating stack crawls
     // (e.g. Error.stack) of optimized JavaScript frames.
-    __Cr_vector_Node_ptr_6063a::reserve(&raw mut actual_parameters, stack_parameter_count as usize);
+    __Cr_vector_Node_ptr_6063a::__Cr_reserve_usize_4df19(&raw mut actual_parameters, stack_parameter_count as usize);
     for i in 0..stack_parameter_count {
-        __Cr_vector_Node_ptr_6063a::__Cr_push_back_Node_ptr_ref_92d29(
+        __Cr_vector_Node_ptr_6063a::__Cr_push_back_T_7444b(
             &raw mut actual_parameters,
-            stack_parameters.offset(i as isize),
+            *stack_parameters.offset(i as isize),
         );
     }
     // Register parameters follow stack parameters. The context will be added by
     // instruction selector during FrameState translation.
-    __Cr_vector_Node_ptr_6063a::__Cr_push_back_Node_ptr_ref_92d29(&raw mut actual_parameters, &raw const target);
-    __Cr_vector_Node_ptr_6063a::__Cr_push_back_Node_ptr_ref_92d29(&raw mut actual_parameters, &raw const new_target);
-    __Cr_vector_Node_ptr_6063a::__Cr_push_back_Node_ptr_ref_92d29(&raw mut actual_parameters, &raw const argc);
+    __Cr_vector_Node_ptr_6063a::__Cr_push_back_T_7444b(&raw mut actual_parameters, target);
+    __Cr_vector_Node_ptr_6063a::__Cr_push_back_T_7444b(&raw mut actual_parameters, new_target);
+    __Cr_vector_Node_ptr_6063a::__Cr_push_back_T_7444b(&raw mut actual_parameters, argc);
     // The dispatch handle isn't used by the continuation builtins.
-    let handle = JSGraph::ConstantNoHole(jsgraph, *JSDispatchHandle::value_const(kInvalidDispatchHandle_.p()) as f64);
-    __Cr_vector_Node_ptr_6063a::__Cr_push_back_Node_ptr_ref_92d29(&raw mut actual_parameters, &raw const handle);
+    let handle = JSGraph::ConstantNoHole(
+        jsgraph,
+        *StrongAlias::<JSDispatchHandleAliasTag, u32>::value_const(kInvalidDispatchHandle_.p()) as f64,
+    );
+    __Cr_vector_Node_ptr_6063a::__Cr_push_back_T_7444b(&raw mut actual_parameters, handle);
     CreateBuiltinContinuationFrameStateCommon(
         jsgraph,
         if mode == continuation_frame_state_mode::LAZY_WITH_CATCH {
@@ -438,8 +442,8 @@ pub struct FrameStateFunctionInfo {
     pub local_count_: i32,
     pub wasm_liftoff_frame_size_: u32,
     pub wasm_function_index_: u32,
-    pub shared_info_: Handle_SharedFunctionInfo,
-    pub bytecode_array_: MaybeHandle_BytecodeArray,
+    pub shared_info_: Handle<SharedFunctionInfo>,
+    pub bytecode_array_: MaybeHandle<BytecodeArray>,
 }
 
 impl FrameStateFunctionInfo {
@@ -449,8 +453,8 @@ impl FrameStateFunctionInfo {
         parameter_count: u16,
         max_arguments: u16,
         local_count: i32,
-        shared_info: Handle_SharedFunctionInfo,
-        bytecode_array: MaybeHandle_BytecodeArray,
+        shared_info: Handle<SharedFunctionInfo>,
+        bytecode_array: MaybeHandle<BytecodeArray>,
         wasm_liftoff_frame_size: u32,
         wasm_function_index: u32,
     ) -> Self {
@@ -481,10 +485,10 @@ impl FrameStateFunctionInfo {
     pub unsafe fn max_arguments(this: *const Self) -> u16 { (*this).max_arguments_ }
 
     #[inline]
-    pub unsafe fn shared_info(this: *const Self) -> Handle_SharedFunctionInfo { (*this).shared_info_ }
+    pub unsafe fn shared_info(this: *const Self) -> Handle<SharedFunctionInfo> { (*this).shared_info_ }
 
     #[inline]
-    pub unsafe fn bytecode_array(this: *const Self) -> MaybeHandle_BytecodeArray { (*this).bytecode_array_ }
+    pub unsafe fn bytecode_array(this: *const Self) -> MaybeHandle<BytecodeArray> { (*this).bytecode_array_ }
 
     #[inline]
     pub unsafe fn type_(this: *const Self) -> FrameStateType { (*this).type_ }
@@ -518,7 +522,7 @@ impl JSToWasmFrameStateFunctionInfo {
         type_: FrameStateType,
         parameter_count: u16,
         local_count: i32,
-        shared_info: Handle_SharedFunctionInfo,
+        shared_info: Handle<SharedFunctionInfo>,
         signature: *const CanonicalSig,
     ) -> Self {
         Self {
@@ -528,7 +532,7 @@ impl JSToWasmFrameStateFunctionInfo {
                 0,
                 local_count,
                 shared_info,
-                MaybeHandle_BytecodeArray::new(),
+                MaybeHandle::<BytecodeArray>::new(),
                 0,
                 u32::MAX,
             ),
@@ -568,12 +572,14 @@ impl FrameStateInfo {
     pub unsafe fn state_combine(this: *const Self) -> OutputFrameStateCombine { (*this).frame_state_combine_ }
 
     #[inline]
-    pub unsafe fn shared_info(this: *const Self) -> MaybeHandle_SharedFunctionInfo {
-        MaybeHandle_SharedFunctionInfo::new_SharedFunctionInfo(FrameStateFunctionInfo::shared_info((*this).info_))
+    pub unsafe fn shared_info(this: *const Self) -> MaybeHandle<SharedFunctionInfo> {
+        MaybeHandle::<SharedFunctionInfo>::new_T_39::<SharedFunctionInfo>(FrameStateFunctionInfo::shared_info(
+            (*this).info_,
+        ))
     }
 
     #[inline]
-    pub unsafe fn bytecode_array(this: *const Self) -> MaybeHandle_BytecodeArray {
+    pub unsafe fn bytecode_array(this: *const Self) -> MaybeHandle<BytecodeArray> {
         FrameStateFunctionInfo::bytecode_array((*this).info_)
     }
 

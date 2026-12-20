@@ -6,18 +6,20 @@
 
 use crate::instance_types;
 use crate::include::v8_internal::{
-    Internals, IsSharedExternalPointerType, kExternalPointerIndexShift, kExternalPointerPayloadMask,
+    Internals, IsSharedExternalPointerType, TagRange, kExternalPointerIndexShift, kExternalPointerPayloadMask,
     kExternalPointerTableEntrySizeLog2, kExternalPointerTagMask, kExternalPointerTagShift, kHeapObjectTag,
     kSmiShiftSize, kSmiTag, kSmiTagMask, kSmiTagSize,
 };
 use crate::lib::__optional::nullopt_t::nullopt;
+use crate::lib::__optional::optional::__Cr_optional_function_fn_e5b47;
+use crate::src::base::flags::Flags;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::macros::bit_cast_isize_usize;
+use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
 use crate::src::builtins::builtins::{Builtin, Builtins};
 use crate::src::codegen::bailout_reason::abort_reason;
 use crate::src::codegen::external_reference::ExternalReference;
 use crate::src::codegen::machine_type::{ElementSizeInBytes, MachineType, machine_representation};
-use crate::src::codegen::tnode::{SloppyTNode_Uint32T, SloppyTNode_Word32T};
+use crate::src::codegen::tnode::{BoolT, SloppyTNode, Uint32T, Word32T};
 use crate::src::common::globals::{
     BranchHint, StubCallMode, allocation_type, branch_hint, kInt32Size, kTaggedSize, kTaggedSizeLog2, stub_call_mode,
 };
@@ -29,16 +31,13 @@ use crate::src::compiler::linkage::{CallDescriptor, Linkage};
 use crate::src::compiler::machine_graph::MachineGraph;
 use crate::src::compiler::machine_operator::MachineOperatorBuilder;
 use crate::src::compiler::node::Node;
-use crate::src::compiler::node_matchers::{Uint32Matcher, ValueMatcher_u32_27};
+use crate::src::compiler::node_matchers::{IntMatcher, ValueMatcher};
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::simplified_operator::{ObjectAccess, SimplifiedOperatorBuilder};
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::turbofan_types::Type;
 use crate::src::compiler::wasm_compiler_definitions::{CheckForNull, WasmTypeCheckConfig};
 use crate::src::compiler::write_barrier_kind::{kFullWriteBarrier, kMapWriteBarrier, kNoWriteBarrier};
-use crate::src::copies::base::flags::{Flags_Property_u8, base_Flags_Flag_u32_e813d};
-use crate::src::copies::include::v8_internal::{ExternalPointerTagRange, TrustedPointerTagRange};
-use crate::src::copies::lib::__optional::optional::__Cr_optional_function_fn_e5b47;
 use crate::src::execution::isolate_data::IsolateData;
 use crate::src::objects::fixed_array::{
     FixedArray, ProtectedFixedArray, TaggedArrayBase_FixedArray_Object, TaggedArrayBase_a8fc, WeakFixedArray,
@@ -66,14 +65,14 @@ pub unsafe fn GetBuiltinCallDescriptor(
     zone: *mut Zone,
     stub_mode: StubCallMode,
     needs_frame_state: bool,
-    properties: Flags_Property_u8,
+    properties: Flags<u8, u8>,
 ) -> *mut CallDescriptor {
     let interface_descriptor = Builtins::CallInterfaceDescriptorFor(name);
     Linkage::GetStubCallDescriptor(
         zone,
         &raw const interface_descriptor,
         interface_descriptor.GetStackParameterCount(),
-        base_Flags_Flag_u32_e813d::new_Flag(if needs_frame_state {
+        Flags::<u32, u32>::base_new_T_a7beb(if needs_frame_state {
             CallDescriptor::kNeedsFrameState
         } else {
             CallDescriptor::kNoFlags
@@ -111,12 +110,12 @@ impl WasmGraphAssembler {
             cond,
             GraphAssembler::control(this as *const GraphAssembler),
         );
-        *true_node = TFGraph::NewNode_Node_ptr(
+        *true_node = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             GraphAssembler::graph(this as *const GraphAssembler),
             CommonOperatorBuilder::IfTrue(MachineGraph::common(GraphAssembler::mcgraph(this as *const GraphAssembler))),
             branch,
         );
-        *false_node = TFGraph::NewNode_Node_ptr(
+        *false_node = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             GraphAssembler::graph(this as *const GraphAssembler),
             CommonOperatorBuilder::IfFalse(MachineGraph::common(GraphAssembler::mcgraph(
                 this as *const GraphAssembler,
@@ -155,12 +154,12 @@ impl WasmGraphAssembler {
             return node;
         }
         // Fold instances of ChangeUint32ToUint64(IntConstant) directly.
-        let matcher = Uint32Matcher::new(node);
-        if matcher.base.HasResolvedValue() {
-            let value = *ValueMatcher_u32_27::ResolvedValue(&raw const matcher.base) as usize;
+        let matcher = IntMatcher::<u32, 27>::compiler_new_Node_ptr_d60cc(node);
+        if matcher.base.compiler_HasResolvedValue_const_a8ed3() {
+            let value = *ValueMatcher::<u32, 27>::compiler_ResolvedValue_const_d18cd(&raw const matcher.base) as usize;
             return MachineGraph::IntPtrConstant(
                 GraphAssembler::mcgraph(this as *const GraphAssembler),
-                bit_cast_isize_usize(&raw const value),
+                base_bit_cast_T_144_2b5b3::<usize, isize>(&raw const value),
             );
         }
         GraphAssembler::ChangeUint32ToUint64(this as *mut GraphAssembler, node)
@@ -192,10 +191,10 @@ impl WasmGraphAssembler {
 
     pub unsafe fn BuildConvertUint32ToSmiWithSaturation(this: *mut Self, value: *mut Node, maxval: u32) -> *mut Node {
         let max = MachineGraph::Uint32Constant(GraphAssembler::mcgraph(this as *const GraphAssembler), maxval);
-        let check: *mut Node = GraphAssembler::Uint32LessThanOrEqual(
+        let check = GraphAssembler::Uint32LessThanOrEqual(
             this as *mut GraphAssembler,
-            SloppyTNode_Uint32T::new(value),
-            SloppyTNode_Uint32T::new(max),
+            SloppyTNode::<Uint32T>::new(value),
+            SloppyTNode::<Uint32T>::new(max),
         )
         .to_Node_ptr();
         let valsmi = Self::BuildChangeUint31ToSmi(this, value);
@@ -332,7 +331,7 @@ impl WasmGraphAssembler {
         );
         GraphAssembler::AddNode(
             this as *mut GraphAssembler,
-            TFGraph::NewNode_Node_ptr(
+            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                 GraphAssembler::graph(this as *const GraphAssembler),
                 MachineOperatorBuilder::Load(
                     MachineGraph::machine(GraphAssembler::mcgraph(this as *const GraphAssembler)),
@@ -388,13 +387,13 @@ impl WasmGraphAssembler {
     pub unsafe fn BuildDecodeSandboxedExternalPointer(
         this: *mut Self,
         handle: *mut Node,
-        tag_range: ExternalPointerTagRange,
+        tag_range: TagRange,
         isolate_root: *mut Node,
     ) -> *mut Node {
-        let index: *mut Node = GraphAssembler::Word32Shr(
+        let index = GraphAssembler::Word32Shr(
             this as *mut GraphAssembler,
-            SloppyTNode_Word32T::new(handle),
-            SloppyTNode_Word32T::new(GraphAssembler::Int32Constant(
+            SloppyTNode::<Word32T>::new(handle),
+            SloppyTNode::<Word32T>::new(GraphAssembler::Int32Constant(
                 this as *mut GraphAssembler,
                 kExternalPointerIndexShift as i32,
             )),
@@ -458,8 +457,8 @@ impl WasmGraphAssembler {
                 this as *mut GraphAssembler,
                 GraphAssembler::Word32Equal(
                     this as *mut GraphAssembler,
-                    SloppyTNode_Word32T::new(actual_tag),
-                    SloppyTNode_Word32T::new(expected_tag),
+                    SloppyTNode::<Word32T>::new(actual_tag),
+                    SloppyTNode::<Word32T>::new(expected_tag),
                 )
                 .to_Node_ptr(),
                 ok,
@@ -478,7 +477,7 @@ impl WasmGraphAssembler {
         this: *mut Self,
         object: *mut Node,
         field_offset: i32,
-        tag_range: ExternalPointerTagRange,
+        tag_range: TagRange,
         isolate_root: *mut Node,
     ) -> *mut Node {
         let handle =
@@ -489,15 +488,15 @@ impl WasmGraphAssembler {
     pub unsafe fn IsSmi(this: *mut Self, object: *mut Node) -> *mut Node {
         GraphAssembler::Word32Equal(
             this as *mut GraphAssembler,
-            SloppyTNode_Word32T::new_Word32T(GraphAssembler::Word32And(
+            SloppyTNode::<Word32T>::internal_new_T_456_79adf(GraphAssembler::Word32And(
                 this as *mut GraphAssembler,
-                SloppyTNode_Word32T::new(object),
-                SloppyTNode_Word32T::new(GraphAssembler::Int32Constant(
+                SloppyTNode::<Word32T>::new(object),
+                SloppyTNode::<Word32T>::new(GraphAssembler::Int32Constant(
                     this as *mut GraphAssembler,
                     kSmiTagMask as i32,
                 )),
             )),
-            SloppyTNode_Word32T::new(GraphAssembler::Int32Constant(this as *mut GraphAssembler, kSmiTag)),
+            SloppyTNode::<Word32T>::new(GraphAssembler::Int32Constant(this as *mut GraphAssembler, kSmiTag)),
         )
         .to_Node_ptr()
     }
@@ -610,7 +609,7 @@ impl WasmGraphAssembler {
             this,
             type_,
             array,
-            TaggedArrayBase_FixedArray_Object::OffsetOfElementAt(index).wrapping_sub(kHeapObjectTag),
+            TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(index).wrapping_sub(kHeapObjectTag),
         )
     }
 
@@ -618,7 +617,7 @@ impl WasmGraphAssembler {
         Self::LoadProtectedPointerFromObject(
             this,
             array,
-            TaggedArrayBase_a8fc::OffsetOfElementAt(index).wrapping_sub(kHeapObjectTag),
+            TaggedArrayBase_a8fc::internal_OffsetOfElementAt_i32_9ffee(index).wrapping_sub(kHeapObjectTag),
         )
     }
 
@@ -668,7 +667,7 @@ impl WasmGraphAssembler {
         this: *mut Self,
         object: *mut Node,
         field_offset: i32,
-        tag: TrustedPointerTagRange,
+        tag: TagRange,
     ) -> *mut Node {
         GraphAssembler::AddNode(
             this as *mut GraphAssembler,
@@ -693,7 +692,7 @@ impl WasmGraphAssembler {
             this,
             access,
             array,
-            TaggedArrayBase_FixedArray_Object::OffsetOfElementAt(index).wrapping_sub(kHeapObjectTag),
+            TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(index).wrapping_sub(kHeapObjectTag),
             value,
         )
     }
@@ -722,7 +721,7 @@ impl WasmGraphAssembler {
             this,
             shared,
             (offset_of!(SharedFunctionInfo, trusted_function_data_) - kHeapObjectTag as usize) as i32,
-            TrustedPointerTagRange::new(kWasmExportedFunctionDataTrustedPointerTag),
+            TagRange::new(kWasmExportedFunctionDataTrustedPointerTag),
         )
     }
 
@@ -781,18 +780,18 @@ impl WasmGraphAssembler {
         // inlining currently, slated to be replaced by Turboshaft).
         GraphAssembler::Word32Or(
             this as *mut GraphAssembler,
-            SloppyTNode_Word32T::new_BoolT(GraphAssembler::Uint32LessThanOrEqual(
+            SloppyTNode::<Word32T>::internal_new_T_456_7f2cd::<BoolT>(GraphAssembler::Uint32LessThanOrEqual(
                 this as *mut GraphAssembler,
-                SloppyTNode_Uint32T::new(comparison_value),
-                SloppyTNode_Uint32T::new(GraphAssembler::Int32Constant(
+                SloppyTNode::<Uint32T>::new(comparison_value),
+                SloppyTNode::<Uint32T>::new(GraphAssembler::Int32Constant(
                     this as *mut GraphAssembler,
                     instance_types::LAST_WASM_OBJECT_TYPE as i32 - instance_types::FIRST_WASM_OBJECT_TYPE as i32,
                 )),
             )),
-            SloppyTNode_Word32T::new_BoolT(GraphAssembler::Word32Equal(
+            SloppyTNode::<Word32T>::internal_new_T_456_7f2cd::<BoolT>(GraphAssembler::Word32Equal(
                 this as *mut GraphAssembler,
-                SloppyTNode_Word32T::new(comparison_value),
-                SloppyTNode_Word32T::new(GraphAssembler::Int32Constant(
+                SloppyTNode::<Word32T>::new(comparison_value),
+                SloppyTNode::<Word32T>::new(GraphAssembler::Int32Constant(
                     this as *mut GraphAssembler,
                     instance_types::WASM_CUSTOM_MAP_TYPE as i32 - instance_types::FIRST_WASM_OBJECT_TYPE as i32,
                 )),
@@ -1093,7 +1092,7 @@ impl WasmGraphAssembler {
             this,
             instance_object,
             (offset_of!(WasmInstanceObject, trusted_data_) - kHeapObjectTag as usize) as i32,
-            TrustedPointerTagRange::new(kWasmTrustedInstanceDataTrustedPointerTag),
+            TagRange::new(kWasmTrustedInstanceDataTrustedPointerTag),
         )
     }
 
@@ -1102,8 +1101,8 @@ impl WasmGraphAssembler {
         let instance_type = Self::LoadInstanceType(this, map);
         GraphAssembler::Word32Equal(
             this as *mut GraphAssembler,
-            SloppyTNode_Word32T::new(instance_type),
-            SloppyTNode_Word32T::new(GraphAssembler::Int32Constant(this as *mut GraphAssembler, type_ as i32)),
+            SloppyTNode::<Word32T>::new(instance_type),
+            SloppyTNode::<Word32T>::new(GraphAssembler::Int32Constant(this as *mut GraphAssembler, type_ as i32)),
         )
         .to_Node_ptr()
     }
@@ -1119,8 +1118,8 @@ impl WasmGraphAssembler {
         if lower_limit == 0 {
             return GraphAssembler::Uint32LessThanOrEqual(
                 this as *mut GraphAssembler,
-                SloppyTNode_Uint32T::new(instance_type),
-                SloppyTNode_Uint32T::new(GraphAssembler::Int32Constant(
+                SloppyTNode::<Uint32T>::new(instance_type),
+                SloppyTNode::<Uint32T>::new(GraphAssembler::Int32Constant(
                     this as *mut GraphAssembler,
                     higher_limit as i32,
                 )),
@@ -1129,12 +1128,12 @@ impl WasmGraphAssembler {
         }
         GraphAssembler::Uint32LessThanOrEqual(
             this as *mut GraphAssembler,
-            SloppyTNode_Uint32T::new(GraphAssembler::Int32Sub(
+            SloppyTNode::<Uint32T>::new(GraphAssembler::Int32Sub(
                 this as *mut GraphAssembler,
                 instance_type,
                 GraphAssembler::Int32Constant(this as *mut GraphAssembler, lower_limit as i32),
             )),
-            SloppyTNode_Uint32T::new(GraphAssembler::Int32Constant(
+            SloppyTNode::<Uint32T>::new(GraphAssembler::Int32Constant(
                 this as *mut GraphAssembler,
                 (higher_limit as i32).wrapping_sub(lower_limit as i32),
             )),
@@ -1184,7 +1183,7 @@ impl WasmGraphAssembler {
             mcgraph,
             zone,
             branch_semantics::kMachine,
-            &mut rt::scoped(__Cr_optional_function_fn_e5b47::new(nullopt)).0,
+            &mut rt::scoped(__Cr_optional_function_fn_e5b47::__Cr_new_nullopt_t_77985(nullopt)).0,
             false,
         );
         (*this).base.vptr = &raw const WasmGraphAssembler_VTABLE.0.0.slots as *const rt::Table;
@@ -1201,7 +1200,7 @@ impl WasmGraphAssembler {
     pub unsafe fn CallBuiltin_Node_ptr(
         this: *mut Self,
         name: Builtin,
-        properties: Flags_Property_u8,
+        properties: Flags<u8, u8>,
         args: *mut Node,
     ) -> *mut Node {
         Self::CallBuiltinImpl_Node_ptr(this, name, false, properties, args)
@@ -1318,7 +1317,7 @@ impl WasmGraphAssembler {
     #[inline]
     pub unsafe fn TrapIf(this: *mut Self, condition: *mut Node, reason: TrapId) {
         // Initially wasm traps don't have a FrameState.
-        let has_frame_state: bool = false;
+        let has_frame_state = false;
         GraphAssembler::AddNode(
             this as *mut GraphAssembler,
             TFGraph::NewNode_Node_ptr_Effect_Control(
@@ -1338,7 +1337,7 @@ impl WasmGraphAssembler {
     #[inline]
     pub unsafe fn TrapUnless(this: *mut Self, condition: *mut Node, reason: TrapId) {
         // Initially wasm traps don't have a FrameState.
-        let has_frame_state: bool = false;
+        let has_frame_state = false;
         GraphAssembler::AddNode(
             this as *mut GraphAssembler,
             TFGraph::NewNode_Node_ptr_Effect_Control(
@@ -1363,7 +1362,7 @@ impl WasmGraphAssembler {
         this: *mut Self,
         name: Builtin,
         needs_frame_state: bool,
-        properties: Flags_Property_u8,
+        properties: Flags<u8, u8>,
         args: *mut Node,
     ) -> *mut Node {
         let call_descriptor = GetBuiltinCallDescriptor(

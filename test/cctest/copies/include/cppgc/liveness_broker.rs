@@ -6,7 +6,7 @@
 
 use crate::include::cppgc::liveness_broker::LivenessBroker;
 use crate::include::cppgc::sentinel_pointer::kSentinelPointer;
-use crate::test_::cctest::copies::include::cppgc::trace_trait::TraceTraitBase_TestGarbagedCollectedData;
+use crate::include::cppgc::trace_trait::TraceTraitBase;
 use crate::test_::cctest::test_api::TestGarbagedCollectedData;
 
 impl LivenessBroker {
@@ -24,8 +24,10 @@ impl LivenessBroker {
             || object == kSentinelPointer.to_TestGarbagedCollectedData_ptr_const_TestGarbagedCollectedData()
             || Self::IsHeapObjectAliveImpl(
                 this,
-                TraceTraitBase_TestGarbagedCollectedData::GetTraceDescriptor(object as *const rt::c_void)
-                    .base_object_payload,
+                TraceTraitBase::<TestGarbagedCollectedData>::internal_GetTraceDescriptor_void_ptr_60dcc(
+                    object as *const rt::c_void,
+                )
+                .base_object_payload,
             )
     }
 }

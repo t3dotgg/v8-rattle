@@ -7,24 +7,25 @@
 use crate::experimental::redline::base::log::StringPrintf;
 use crate::imports::{__errno_location, closedir, fclose, ferror, fopen, fwrite, mkdir, opendir, readdir, strerror};
 use crate::lib::__algorithm::sort::sort___wrap_iter_string_ptr;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_string;
-use crate::lib::initializer_list::initializer_list_const_i8_ptr;
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8, string};
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::lib::x86_64_linux_gnu::bits::stat::stat;
 use crate::lib::x86_64_linux_gnu::bits::stdio2::fread;
 use crate::lib::x86_64_linux_gnu::bits::unistd::readlink;
 
 pub unsafe fn ReadFileToString(path: *const string, contents: *mut string, error: *mut string) -> bool {
-    let file = fopen(string::c_str(path), c"rbe".as_ptr());
+    let file = fopen(string::__Cr_c_str_const_e0295(path), c"rbe".as_ptr());
     if file.is_null() {
         {
             rt::temp!(t_1, string);
             StringPrintf(
                 t_1.p(),
                 c"Cannot open %s: %s".as_ptr(),
-                rt::va!(string::c_str(path), strerror(*__errno_location())),
+                rt::va!(string::__Cr_c_str_const_e0295(path), strerror(*__errno_location())),
             );
             string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
         }
@@ -41,14 +42,14 @@ pub unsafe fn ReadFileToString(path: *const string, contents: *mut string, error
             break;
         }
     }
-    let ok: bool = ferror(file) == 0;
+    let ok = ferror(file) == 0;
     if !ok {
         {
             rt::temp!(t_2, string);
             StringPrintf(
                 t_2.p(),
                 c"Error reading %s: %s".as_ptr(),
-                rt::va!(string::c_str(path), strerror(*__errno_location())),
+                rt::va!(string::__Cr_c_str_const_e0295(path), strerror(*__errno_location())),
             );
             string::__Cr_op_assign_string_ref_7549b(error, t_2.live());
         }
@@ -57,23 +58,25 @@ pub unsafe fn ReadFileToString(path: *const string, contents: *mut string, error
     ok
 }
 
-pub unsafe fn WriteStringToFile(path: *const string, contents: string_view, error: *mut string) -> bool {
-    let file = fopen(string::c_str(path), c"wbe".as_ptr());
+pub unsafe fn WriteStringToFile(
+    path: *const string,
+    contents: basic_string_view<i8, char_traits_i8>,
+    error: *mut string,
+) -> bool {
+    let file = fopen(string::__Cr_c_str_const_e0295(path), c"wbe".as_ptr());
     if file.is_null() {
         {
             rt::temp!(t_1, string);
             StringPrintf(
                 t_1.p(),
                 c"Cannot create %s: %s".as_ptr(),
-                rt::va!(string::c_str(path), strerror(*__errno_location())),
+                rt::va!(string::__Cr_c_str_const_e0295(path), strerror(*__errno_location())),
             );
             string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
         }
         return false;
     }
-    let mut ok: bool =
-        fwrite(contents.__Cr_data_const_6cc5d() as *const rt::c_void, 1, contents.__Cr_size_const_ed89c(), file)
-            == contents.__Cr_size_const_ed89c();
+    let mut ok = fwrite(contents.data() as *const rt::c_void, 1, contents.size(), file) == contents.size();
     if fclose(file) != 0 {
         ok = false;
     }
@@ -83,7 +86,7 @@ pub unsafe fn WriteStringToFile(path: *const string, contents: string_view, erro
             StringPrintf(
                 t_2.p(),
                 c"Error writing %s: %s".as_ptr(),
-                rt::va!(string::c_str(path), strerror(*__errno_location())),
+                rt::va!(string::__Cr_c_str_const_e0295(path), strerror(*__errno_location())),
             );
             string::__Cr_op_assign_string_ref_7549b(error, t_2.live());
         }
@@ -92,34 +95,34 @@ pub unsafe fn WriteStringToFile(path: *const string, contents: string_view, erro
 }
 
 pub unsafe fn MakeDirectories(path: *const string, error: *mut string) -> bool {
-    if string::empty(path) {
+    if string::__Cr_empty_const_672c8(path) {
         return true;
     }
     rt::local!(current, string);
     string::ctor(current);
     let _current = rt::guard(current);
     let mut start: usize = 0;
-    while start <= string::size(path) {
+    while start <= string::__Cr_size_const_a6eef(path) {
         let mut end = string::find(path, b'/' as i8, start);
         if end == usize::MAX {
-            end = string::size(path);
+            end = string::__Cr_size_const_a6eef(path);
         }
         {
             rt::temp!(t_1, string);
-            string::substr(t_1.p(), path, 0, end);
+            string::__Cr_substr_usize_usize_const_bd081(t_1.p(), path, 0, end);
             string::__Cr_op_assign_string_ref_7549b(current, t_1.live());
         }
         start = end.wrapping_add(1);
-        if string::empty(current) {
+        if string::__Cr_empty_const_672c8(current) {
             continue;
         }
-        if mkdir(string::c_str(current), 0o755) != 0 && *__errno_location() != 17 {
+        if mkdir(string::__Cr_c_str_const_e0295(current), 0o755) != 0 && *__errno_location() != 17 {
             {
                 rt::temp!(t_2, string);
                 StringPrintf(
                     t_2.p(),
                     c"Cannot create directory %s: %s".as_ptr(),
-                    rt::va!(string::c_str(current), strerror(*__errno_location())),
+                    rt::va!(string::__Cr_c_str_const_e0295(current), strerror(*__errno_location())),
                 );
                 string::__Cr_op_assign_string_ref_7549b(error, t_2.live());
             }
@@ -129,7 +132,11 @@ pub unsafe fn MakeDirectories(path: *const string, error: *mut string) -> bool {
     if !IsDirectory(path) {
         {
             rt::temp!(t_3, string);
-            StringPrintf(t_3.p(), c"%s exists but is not a directory".as_ptr(), rt::va!(string::c_str(path)));
+            StringPrintf(
+                t_3.p(),
+                c"%s exists but is not a directory".as_ptr(),
+                rt::va!(string::__Cr_c_str_const_e0295(path)),
+            );
             string::__Cr_op_assign_string_ref_7549b(error, t_3.live());
         }
         return false;
@@ -139,13 +146,13 @@ pub unsafe fn MakeDirectories(path: *const string, error: *mut string) -> bool {
 
 pub unsafe fn IsDirectory(path: *const string) -> bool {
     rt::local!(st, stat);
-    crate::lib::x86_64_linux_gnu::sys::stat::stat(string::c_str(path), st) == 0
+    crate::lib::x86_64_linux_gnu::sys::stat::stat(string::__Cr_c_str_const_e0295(path), st) == 0
         && ((*st).st_mode & 0o170000) == 0o040000
 }
 
 pub unsafe fn FileExists(path: *const string) -> bool {
     rt::local!(st, stat);
-    crate::lib::x86_64_linux_gnu::sys::stat::stat(string::c_str(path), st) == 0
+    crate::lib::x86_64_linux_gnu::sys::stat::stat(string::__Cr_c_str_const_e0295(path), st) == 0
 }
 
 pub unsafe fn EndsWith(text: *const string, suffix: *const string) -> bool {
@@ -153,7 +160,7 @@ pub unsafe fn EndsWith(text: *const string, suffix: *const string) -> bool {
 }
 
 pub unsafe fn ListFilesInto(directory: *const string, suffix: *const string, out: *mut vector_string) {
-    let dir = opendir(string::c_str(directory));
+    let dir = opendir(string::__Cr_c_str_const_e0295(directory));
     if dir.is_null() {
         return;
     }
@@ -163,7 +170,7 @@ pub unsafe fn ListFilesInto(directory: *const string, suffix: *const string, out
             break;
         }
         rt::local!(name, string);
-        string::ctor_0(name, &raw mut (*entry).d_name as *const i8, rt::zeroed!(allocator_i8));
+        string::ctor_0(name, &raw mut (*entry).d_name as *const i8, rt::zeroed!(allocator<i8>));
         let _name = rt::guard(name);
         if op_eq_i8_char_traits_i8_allocator_i8(name, c".".as_ptr())
             || op_eq_i8_char_traits_i8_allocator_i8(name, c"..".as_ptr())
@@ -176,7 +183,7 @@ pub unsafe fn ListFilesInto(directory: *const string, suffix: *const string, out
         string::op_add_assign(path, b'/' as i8);
         string::op_add_assign_string_ref(path, name);
         rt::local!(st, stat);
-        if crate::lib::x86_64_linux_gnu::sys::stat::stat(string::c_str(path), st) != 0 {
+        if crate::lib::x86_64_linux_gnu::sys::stat::stat(string::__Cr_c_str_const_e0295(path), st) != 0 {
             continue;
         }
         if ((*st).st_mode & 0o170000) == 0o040000 {
@@ -189,29 +196,29 @@ pub unsafe fn ListFilesInto(directory: *const string, suffix: *const string, out
 }
 
 pub unsafe fn ListFiles(ret: *mut vector_string, directory: *const string, suffix: *const string) {
-    *ret = vector_string::__Cr_new_5aa64();
+    *ret = vector_string::new();
     let _files = rt::guard(ret);
     rt::local!(root, string);
     string::__Cr_ctor_string_ref_366d5(root, directory);
     let _root = rt::guard(root);
-    while string::size(root) > 1 && *string::back(root) as u8 == b'/' {
+    while string::__Cr_size_const_a6eef(root) > 1 && *string::back(root) as u8 == b'/' {
         string::pop_back(root);
     }
     rt::local!(st, stat);
-    if crate::lib::x86_64_linux_gnu::sys::stat::stat(string::c_str(root), st) != 0 {
-        _files.forget();
+    if crate::lib::x86_64_linux_gnu::sys::stat::stat(string::__Cr_c_str_const_e0295(root), st) != 0 {
+        core::mem::forget(_files);
         return;
     }
     if ((*st).st_mode & 0o170000) == 0o100000 {
         if EndsWith(root, suffix) {
             vector_string::__Cr_push_back_string_ref_ccded(ret, root);
         }
-        _files.forget();
+        core::mem::forget(_files);
         return;
     }
     ListFilesInto(root, suffix, ret);
-    sort___wrap_iter_string_ptr(vector_string::__Cr_begin_03773(ret), vector_string::__Cr_end_a9b74(ret));
-    _files.forget();
+    sort___wrap_iter_string_ptr(vector_string::begin(ret), vector_string::end(ret));
+    core::mem::forget(_files);
 }
 
 pub unsafe fn BaseName(ret: *mut string, path: *const string) {
@@ -220,39 +227,39 @@ pub unsafe fn BaseName(ret: *mut string, path: *const string) {
         string::__Cr_ctor_string_ref_366d5(ret, path);
         return;
     }
-    string::substr(ret, path, slash.wrapping_add(1), usize::MAX);
+    string::__Cr_substr_usize_usize_const_bd081(ret, path, slash.wrapping_add(1), usize::MAX);
 }
 
 pub unsafe fn RedlineDataDir(ret: *mut string, name: *const string) {
     rt::local!(buffer, [i8; 4096]);
     let n = readlink(c"/proc/self/exe".as_ptr(), buffer as *mut i8, size_of::<[i8; 4096]>() - 1);
     if n <= 0 {
-        string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     rt::local!(exe, string);
-    string::ctor_i8_ptr(exe, buffer as *const i8, n as usize, rt::zeroed!(allocator_i8));
+    string::ctor_i8_ptr(exe, buffer as *const i8, n as usize, rt::zeroed!(allocator<i8>));
     let _exe = rt::guard(exe);
     let slash = string::rfind(exe, b'/' as i8, usize::MAX);
     if slash == usize::MAX {
-        string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     {
         let mut t_1 = rt::room!([*const i8; 2]);
         *(&raw mut t_1 as *mut *const i8) = c"/".as_ptr();
         *(&raw mut t_1 as *mut *const i8).add(1) = c"/../../experimental/redline/".as_ptr();
-        let range_1 = initializer_list_const_i8_ptr { __begin_: &raw mut t_1 as *const *const i8, __size_: 2 };
+        let range_1 = initializer_list::<*const i8> { __begin_: &raw mut t_1 as *const *const i8, __size_: 2 };
         for relative in rt::values(range_1.begin(), range_1.end()) {
-            string::substr(ret, exe, 0, slash);
+            string::__Cr_substr_usize_usize_const_bd081(ret, exe, 0, slash);
             let _candidate = rt::guard(ret);
             string::op_add_assign_i8_ptr(ret, relative);
             string::op_add_assign_string_ref(ret, name);
             if IsDirectory(ret) {
-                _candidate.forget();
+                core::mem::forget(_candidate);
                 return;
             }
         }
     }
-    string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+    string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
 }

@@ -5,48 +5,47 @@
 // From test/unittests/heap/conservative-stack-visitor-unittest.cc
 
 use crate::include::v8_internal::kNullAddress_;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_a1b3_8a1b3, make_unique_T_712, unique_ptr_001f, unique_ptr_09ec, unique_ptr_22d9, unique_ptr_2f26,
+    unique_ptr_967b, unique_ptr_AssemblerBuffer, unique_ptr_d272,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::lib::variant::variant_Zone_ptr_AccountingAllocator_ptr;
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::codegen::assembler::{AssemblerOptions, builtin_call_jump_mode};
 use crate::src::codegen::code_desc::CodeDesc;
 use crate::src::codegen::x64::assembler_x64::Assembler;
 use crate::src::common::globals::{AllocationHint, GarbageCollector, allocation_type, kTaggedSize};
-use crate::src::common::ptr_compr::V8HeapCompressionScheme;
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_AssemblerBuffer;
+use crate::src::common::ptr_compr::{MainCage, V8HeapCompressionSchemeImpl};
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::FlagValues;
 use crate::src::handles::handles::HandleScope;
 use crate::src::heap::base::stack::Stack;
 use crate::src::heap::conservative_stack_visitor::ConservativeStackVisitor;
-use crate::src::heap::factory::Factory_CodeBuilder;
-use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::heap::factory::{Factory, Factory_CodeBuilder};
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::heap::{Heap, complete_sweeping_reason};
 use crate::src::heap::safepoint::{SafepointScope, kGlobalSafepointForSharedSpaceIsolate};
 use crate::src::objects::code::Code;
 use crate::src::objects::code_kind::code_kind;
-use crate::src::objects::slots::{FullObjectSlot, SlotBase_FullObjectSlot_usize_8};
-use crate::src::objects::tagged::{
-    Tagged_Code, Tagged_FixedArray, Tagged_HeapObject, Tagged_InstructionStream, Tagged_TrustedFixedArray,
-};
+use crate::src::objects::fixed_array::{FixedArray, TrustedFixedArray};
+use crate::src::objects::instruction_stream::InstructionStream;
+use crate::src::objects::slots::{FullObjectSlot, SlotBase_FullObjectSlot_usize_8, internal_kSlotDataSize_e5c4a};
+use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
 use crate::src::objects::visitors::{Root, RootVisitor, VisitorSynchronization_SyncTag};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_6895_712_c6895, __Cr_make_unique_7177_712_c7177, __Cr_make_unique_89f2_712_789f2,
-    __Cr_unique_ptr_a1b3_8a1b3, make_unique_3f74, make_unique_4610, make_unique_6435,
-    make_unique_RecordingVisitor_Isolate_ptr_0, make_unique_b0d6, unique_ptr_001f, unique_ptr_09ec, unique_ptr_22d9,
-    unique_ptr_2f26, unique_ptr_967b, unique_ptr_d272,
-};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
     internal_CmpHelperNE_u32_u32_i8_ptr_i8_ptr_u32_ref_u32_ref_1477_ee5d4,
     internal_CmpHelperNE_usize_usize_i8_ptr_i8_ptr_usize_ref_usize_ref_1477_3c4d1,
 };
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_TestWithHeapInternalsAndContext, SuiteApiResolver_TestWithHeapInternalsAndContext,
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithHeapInternalsAndContext;
+use crate::test_::unittests::heap::heap_utils::{ManualGCScope, TestWithHeapInternals, WithCppHeap};
+use crate::test_::unittests::test_utils::{
+    WithContextMixin, WithDefaultPlatformMixin, WithInternalIsolateMixin,
+    WithIsolateMixin_WithCppHeap_TestWithPlatform, WithIsolateScopeMixin,
 };
-use crate::test_::unittests::heap::heap_utils::{ManualGCScope, TestWithHeapInternals};
-use crate::test_::unittests::test_utils::{TestWithHeapInternalsAndContext, WithInternalIsolateMixin_091f};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -56,7 +55,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
@@ -73,9 +72,9 @@ pub struct RecordingVisitor {
     pub base: RootVisitor,
     pub rng_: *mut RandomNumberGenerator,
     // Some heap objects that we want to check if they are visited or not.
-    pub the_object_: [Tagged_HeapObject; 3],
+    pub the_object_: [Tagged_HeapObject; kNumberOfObjects as usize],
     // Have the objects been found?
-    pub found_: [bool; 3],
+    pub found_: [bool; kNumberOfObjects as usize],
 }
 
 #[repr(C)]
@@ -173,7 +172,7 @@ impl RecordingVisitor {
                     *(&raw mut (*this).found_ as *mut bool).offset(i as isize) = true;
                 }
             }
-            SlotBase_FullObjectSlot_usize_8::op_inc(&raw mut current.base);
+            SlotBase_FullObjectSlot_usize_8::op_inc::<{ internal_kSlotDataSize_e5c4a }>(&raw mut current.base);
         }
     }
 
@@ -197,12 +196,12 @@ impl RecordingVisitor {
 
     #[inline]
     pub unsafe fn compr_address(this: *const Self, index: i32) -> u32 {
-        V8HeapCompressionScheme::CompressAny(Self::base_address(this, index))
+        V8HeapCompressionSchemeImpl::<MainCage>::CompressAny(Self::base_address(this, index))
     }
 
     #[inline]
     pub unsafe fn compr_inner(this: *const Self, index: i32) -> u32 {
-        V8HeapCompressionScheme::CompressAny(Self::inner_address(this, index))
+        V8HeapCompressionSchemeImpl::<MainCage>::CompressAny(Self::inner_address(this, index))
     }
 
     pub const kSize: i32 = 256;
@@ -215,22 +214,30 @@ impl RecordingVisitor {
     }
 
     #[inline]
-    pub unsafe fn AllocateRegularObject(this: *mut Self, isolate: *mut Isolate, size: u32) -> Tagged_FixedArray {
-        FactoryBase_Factory::NewFixedArray(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
+    pub unsafe fn AllocateRegularObject(
+        this: *mut Self,
+        isolate: *mut Isolate,
+        size: u32,
+    ) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+        FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             size,
             allocation_type::kOld,
             AllocationHint::new(),
         )
-        .op_deref()
+        .internal_op_deref_const_a21ff()
     }
 
     #[inline]
-    pub unsafe fn AllocateCodeObject(this: *mut Self, isolate: *mut Isolate, size: u32) -> Tagged_InstructionStream {
+    pub unsafe fn AllocateCodeObject(
+        this: *mut Self,
+        isolate: *mut Isolate,
+        size: u32,
+    ) -> internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject> {
         rt::local!(assm, Assembler);
         Assembler::ctor_variant_Zone_ptr_AccountingAllocator_ptr_ref(
             assm,
-            &variant_Zone_ptr_AccountingAllocator_ptr::new_2c4c(Isolate::allocator(isolate)),
+            &variant_Zone_ptr_AccountingAllocator_ptr::__Cr_new_T_1199_7e8d7(Isolate::allocator(isolate)),
             &AssemblerOptions {
                 record_reloc_info_for_serialization: true,
                 enable_root_relative_access: false,
@@ -244,7 +251,7 @@ impl RecordingVisitor {
                 emit_code_comments: FlagValues::code_comments.to_bool(),
                 is_wasm: false,
             },
-            unique_ptr_AssemblerBuffer::new_default_delete_AssemblerBuffer_0(),
+            unique_ptr_AssemblerBuffer::new_157(),
         );
         let _assm = rt::guard(assm);
         for _ in 0..size {
@@ -252,29 +259,33 @@ impl RecordingVisitor {
         }
         let mut desc = CodeDesc::new();
         Assembler::GetCode(assm, isolate, &raw mut desc);
-        let code: Tagged_Code = {
+        let code: internal_Tagged_c3d49<Code, Tagged_HeapObject> = {
             rt::local!(t_1, Factory_CodeBuilder);
             Factory_CodeBuilder::ctor(t_1, isolate, &raw const desc, code_kind::FOR_TESTING);
-            Factory_CodeBuilder::Build(t_1).op_deref()
+            Factory_CodeBuilder::Build(t_1).internal_op_deref_const_a21ff()
         };
         Code::instruction_stream(code.op_arrow())
     }
 
     #[inline]
-    pub unsafe fn AllocateTrustedObject(this: *mut Self, isolate: *mut Isolate, size: u32) -> Tagged_TrustedFixedArray {
-        FactoryBase_Factory::NewTrustedFixedArray(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
+    pub unsafe fn AllocateTrustedObject(
+        this: *mut Self,
+        isolate: *mut Isolate,
+        size: u32,
+    ) -> internal_Tagged_c3d49<TrustedFixedArray, Tagged_HeapObject> {
+        FactoryBase::<Factory>::internal_NewTrustedFixedArray_u32_AllocationType_26428(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             size,
             allocation_type::kTrusted,
         )
-        .op_deref()
+        .internal_op_deref_const_a21ff()
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConservativeStackVisitorTest_DirectBasePointer_Test {
-    pub base: TestWithHeapInternalsAndContext,
+    pub base: WithContextMixin<TestWithHeapInternals>,
 }
 
 #[repr(C)]
@@ -310,7 +321,7 @@ pub static ConservativeStackVisitorTest_DirectBasePointer_Test_VTABLE: rt::Const
 impl ConservativeStackVisitorTest_DirectBasePointer_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithHeapInternalsAndContext::ctor(this as *mut TestWithHeapInternalsAndContext);
+        WithContextMixin::<TestWithHeapInternals>::v8_ctor_33983(this as *mut WithContextMixin<TestWithHeapInternals>);
         *(this as *mut *const rt::Table) =
             &raw const ConservativeStackVisitorTest_DirectBasePointer_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -319,18 +330,39 @@ impl ConservativeStackVisitorTest_DirectBasePointer_Test {
         rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
             manual_gc_scope,
-            WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
+            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>::isolate::<
+                WithCppHeap<WithDefaultPlatformMixin<Test>>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<
+                    WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
+                >,
+            ),
         );
         let _manual_gc_scope = rt::guard(manual_gc_scope);
-        let mut recorder = make_unique_RecordingVisitor_Isolate_ptr_0(WithInternalIsolateMixin_091f::isolate(
-            this as *const WithInternalIsolateMixin_091f,
-        ));
+        let mut recorder = make_unique_T_712::<RecordingVisitor>(RecordingVisitor::new(WithInternalIsolateMixin::<
+            WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
+        >::isolate::<
+            WithCppHeap<WithDefaultPlatformMixin<Test>>,
+            0,
+        >(
+            this as *const WithInternalIsolateMixin<
+                WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
+            >,
+        )));
         let _recorder = rt::guard(&raw mut recorder);
         // Ensure the heap is iterable before CSS.
         rt::local!(safepoint_scope, SafepointScope);
         SafepointScope::ctor_GlobalSafepointForSharedSpaceIsolateTag(
             safepoint_scope,
-            WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
+            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>::isolate::<
+                WithCppHeap<WithDefaultPlatformMixin<Test>>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<
+                    WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
+                >,
+            ),
             kGlobalSafepointForSharedSpaceIsolate,
         );
         let _safepoint_scope = rt::guard(safepoint_scope);
@@ -345,7 +377,14 @@ impl ConservativeStackVisitorTest_DirectBasePointer_Test {
         let mut trusted_ptr: usize = 0;
         rt::store_volatile(&raw mut trusted_ptr, RecordingVisitor::base_address(recorder.op_arrow(), kTrustedObject));
         let mut stack_visitor = ConservativeStackVisitor::new(
-            WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
+            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>::isolate::<
+                WithCppHeap<WithDefaultPlatformMixin<Test>>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<
+                    WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
+                >,
+            ),
             recorder.get() as *mut RootVisitor,
         );
         Stack::IteratePointersForTesting(
@@ -452,9 +491,10 @@ impl ConservativeStackVisitorTest_DirectBasePointer_Test {
                     AssertHelper::ctor_string_view(
                         t_12.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
                             __size_: 64,
+                            _of: std::marker::PhantomData,
                         },
                         156,
                         string::to_string_view({
@@ -491,9 +531,10 @@ impl ConservativeStackVisitorTest_DirectBasePointer_Test {
                     AssertHelper::ctor_string_view(
                         t_16.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
                             __size_: 64,
+                            _of: std::marker::PhantomData,
                         },
                         157,
                         string::to_string_view({
@@ -530,9 +571,10 @@ impl ConservativeStackVisitorTest_DirectBasePointer_Test {
                     AssertHelper::ctor_string_view(
                         t_20.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
                             __size_: 64,
+                            _of: std::marker::PhantomData,
                         },
                         158,
                         string::to_string_view({
@@ -561,55 +603,31 @@ pub unsafe fn start_ConservativeStackVisitorTest_DirectBasePointer_Test_test_inf
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_22d9);
-        string::ctor_0(t_1.p(), c"ConservativeStackVisitorTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"DirectBasePointer".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    132,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestWithHeapInternalsAndContext(),
-            SuiteApiResolver_TestWithHeapInternalsAndContext::GetSetUpCaseOrSuite(
-                c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
-                132,
-            ),
-            SuiteApiResolver_TestWithHeapInternalsAndContext::GetTearDownCaseOrSuite(
-                c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
-                132,
-            ),
-            unique_ptr_22d9::release({
-                *t_4.p() = make_unique_4610();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"ConservativeStackVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"DirectBasePointer".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 132);
+            t_2.live()
+        }, GetTypeId_TestWithHeapInternalsAndContext(), SuiteApiResolver::<WithContextMixin<TestWithHeapInternals>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), 132), SuiteApiResolver::<WithContextMixin<TestWithHeapInternals>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), 132), unique_ptr_22d9::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<ConservativeStackVisitorTest_DirectBasePointer_Test>>(TestFactoryImpl::<ConservativeStackVisitorTest_DirectBasePointer_Test>::internal_new_4fb5b());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl ConservativeStackVisitorTest_DirectBasePointer_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithHeapInternalsAndContext::dtor(this as *mut TestWithHeapInternalsAndContext);
+        WithContextMixin::<TestWithHeapInternals>::v8_dtor_0d950(this as *mut WithContextMixin<TestWithHeapInternals>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConservativeStackVisitorTest_TaggedBasePointer_Test {
-    pub base: TestWithHeapInternalsAndContext,
+    pub base: WithContextMixin<TestWithHeapInternals>,
 }
 
 #[repr(C)]
@@ -645,21 +663,35 @@ pub static ConservativeStackVisitorTest_TaggedBasePointer_Test_VTABLE: rt::Const
 impl ConservativeStackVisitorTest_TaggedBasePointer_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithHeapInternalsAndContext::ctor(this as *mut TestWithHeapInternalsAndContext);
+        WithContextMixin::<TestWithHeapInternals>::v8_ctor_33983(this as *mut WithContextMixin<TestWithHeapInternals>);
         *(this as *mut *const rt::Table) =
             &raw const ConservativeStackVisitorTest_TaggedBasePointer_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut recorder = make_unique_RecordingVisitor_Isolate_ptr_0(WithInternalIsolateMixin_091f::isolate(
-            this as *const WithInternalIsolateMixin_091f,
-        ));
+        let mut recorder = make_unique_T_712::<RecordingVisitor>(RecordingVisitor::new(WithInternalIsolateMixin::<
+            WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
+        >::isolate::<
+            WithCppHeap<WithDefaultPlatformMixin<Test>>,
+            0,
+        >(
+            this as *const WithInternalIsolateMixin<
+                WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
+            >,
+        )));
         let _recorder = rt::guard(&raw mut recorder);
         // Ensure the heap is iterable before CSS.
         rt::local!(safepoint_scope, SafepointScope);
         SafepointScope::ctor_GlobalSafepointForSharedSpaceIsolateTag(
             safepoint_scope,
-            WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
+            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>::isolate::<
+                WithCppHeap<WithDefaultPlatformMixin<Test>>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<
+                    WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
+                >,
+            ),
             kGlobalSafepointForSharedSpaceIsolate,
         );
         let _safepoint_scope = rt::guard(safepoint_scope);
@@ -674,7 +706,14 @@ impl ConservativeStackVisitorTest_TaggedBasePointer_Test {
         let mut trusted_ptr: usize = 0;
         rt::store_volatile(&raw mut trusted_ptr, RecordingVisitor::tagged_address(recorder.op_arrow(), kTrustedObject));
         let mut stack_visitor = ConservativeStackVisitor::new(
-            WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
+            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>::isolate::<
+                WithCppHeap<WithDefaultPlatformMixin<Test>>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<
+                    WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
+                >,
+            ),
             recorder.get() as *mut RootVisitor,
         );
         Stack::IteratePointersForTesting(
@@ -781,9 +820,10 @@ impl ConservativeStackVisitorTest_TaggedBasePointer_Test {
                     AssertHelper::ctor_string_view(
                         t_12.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
                             __size_: 64,
+                            _of: std::marker::PhantomData,
                         },
                         184,
                         string::to_string_view({
@@ -820,9 +860,10 @@ impl ConservativeStackVisitorTest_TaggedBasePointer_Test {
                     AssertHelper::ctor_string_view(
                         t_16.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
                             __size_: 64,
+                            _of: std::marker::PhantomData,
                         },
                         185,
                         string::to_string_view({
@@ -859,9 +900,10 @@ impl ConservativeStackVisitorTest_TaggedBasePointer_Test {
                     AssertHelper::ctor_string_view(
                         t_20.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
                             __size_: 64,
+                            _of: std::marker::PhantomData,
                         },
                         186,
                         string::to_string_view({
@@ -890,55 +932,31 @@ pub unsafe fn start_ConservativeStackVisitorTest_TaggedBasePointer_Test_test_inf
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_967b);
-        string::ctor_0(t_1.p(), c"ConservativeStackVisitorTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"TaggedBasePointer".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    161,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestWithHeapInternalsAndContext(),
-            SuiteApiResolver_TestWithHeapInternalsAndContext::GetSetUpCaseOrSuite(
-                c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
-                161,
-            ),
-            SuiteApiResolver_TestWithHeapInternalsAndContext::GetTearDownCaseOrSuite(
-                c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
-                161,
-            ),
-            unique_ptr_967b::release({
-                *t_4.p() = __Cr_make_unique_89f2_712_789f2();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"ConservativeStackVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"TaggedBasePointer".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 161);
+            t_2.live()
+        }, GetTypeId_TestWithHeapInternalsAndContext(), SuiteApiResolver::<WithContextMixin<TestWithHeapInternals>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), 161), SuiteApiResolver::<WithContextMixin<TestWithHeapInternals>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), 161), unique_ptr_967b::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<ConservativeStackVisitorTest_TaggedBasePointer_Test>>(TestFactoryImpl::<ConservativeStackVisitorTest_TaggedBasePointer_Test>::internal_new_a0eb8());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl ConservativeStackVisitorTest_TaggedBasePointer_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithHeapInternalsAndContext::dtor(this as *mut TestWithHeapInternalsAndContext);
+        WithContextMixin::<TestWithHeapInternals>::v8_dtor_0d950(this as *mut WithContextMixin<TestWithHeapInternals>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConservativeStackVisitorTest_InnerPointer_Test {
-    pub base: TestWithHeapInternalsAndContext,
+    pub base: WithContextMixin<TestWithHeapInternals>,
 }
 
 #[repr(C)]
@@ -974,21 +992,35 @@ pub static ConservativeStackVisitorTest_InnerPointer_Test_VTABLE: rt::Const<(
 impl ConservativeStackVisitorTest_InnerPointer_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithHeapInternalsAndContext::ctor(this as *mut TestWithHeapInternalsAndContext);
+        WithContextMixin::<TestWithHeapInternals>::v8_ctor_33983(this as *mut WithContextMixin<TestWithHeapInternals>);
         *(this as *mut *const rt::Table) =
             &raw const ConservativeStackVisitorTest_InnerPointer_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut recorder = make_unique_RecordingVisitor_Isolate_ptr_0(WithInternalIsolateMixin_091f::isolate(
-            this as *const WithInternalIsolateMixin_091f,
-        ));
+        let mut recorder = make_unique_T_712::<RecordingVisitor>(RecordingVisitor::new(WithInternalIsolateMixin::<
+            WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
+        >::isolate::<
+            WithCppHeap<WithDefaultPlatformMixin<Test>>,
+            0,
+        >(
+            this as *const WithInternalIsolateMixin<
+                WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
+            >,
+        )));
         let _recorder = rt::guard(&raw mut recorder);
         // Ensure the heap is iterable before CSS.
         rt::local!(safepoint_scope, SafepointScope);
         SafepointScope::ctor_GlobalSafepointForSharedSpaceIsolateTag(
             safepoint_scope,
-            WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
+            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>::isolate::<
+                WithCppHeap<WithDefaultPlatformMixin<Test>>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<
+                    WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
+                >,
+            ),
             kGlobalSafepointForSharedSpaceIsolate,
         );
         let _safepoint_scope = rt::guard(safepoint_scope);
@@ -1003,7 +1035,14 @@ impl ConservativeStackVisitorTest_InnerPointer_Test {
         let mut trusted_ptr: usize = 0;
         rt::store_volatile(&raw mut trusted_ptr, RecordingVisitor::inner_address(recorder.op_arrow(), kTrustedObject));
         let mut stack_visitor = ConservativeStackVisitor::new(
-            WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
+            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>::isolate::<
+                WithCppHeap<WithDefaultPlatformMixin<Test>>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<
+                    WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
+                >,
+            ),
             recorder.get() as *mut RootVisitor,
         );
         Stack::IteratePointersForTesting(
@@ -1110,9 +1149,10 @@ impl ConservativeStackVisitorTest_InnerPointer_Test {
                     AssertHelper::ctor_string_view(
                         t_12.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
                             __size_: 64,
+                            _of: std::marker::PhantomData,
                         },
                         212,
                         string::to_string_view({
@@ -1149,9 +1189,10 @@ impl ConservativeStackVisitorTest_InnerPointer_Test {
                     AssertHelper::ctor_string_view(
                         t_16.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
                             __size_: 64,
+                            _of: std::marker::PhantomData,
                         },
                         213,
                         string::to_string_view({
@@ -1188,9 +1229,10 @@ impl ConservativeStackVisitorTest_InnerPointer_Test {
                     AssertHelper::ctor_string_view(
                         t_20.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
                             __size_: 64,
+                            _of: std::marker::PhantomData,
                         },
                         214,
                         string::to_string_view({
@@ -1219,55 +1261,31 @@ pub unsafe fn start_ConservativeStackVisitorTest_InnerPointer_Test_test_info_() 
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_09ec);
-        string::ctor_0(t_1.p(), c"ConservativeStackVisitorTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"InnerPointer".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    189,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestWithHeapInternalsAndContext(),
-            SuiteApiResolver_TestWithHeapInternalsAndContext::GetSetUpCaseOrSuite(
-                c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
-                189,
-            ),
-            SuiteApiResolver_TestWithHeapInternalsAndContext::GetTearDownCaseOrSuite(
-                c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
-                189,
-            ),
-            unique_ptr_09ec::release({
-                *t_4.p() = make_unique_b0d6();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"ConservativeStackVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"InnerPointer".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 189);
+            t_2.live()
+        }, GetTypeId_TestWithHeapInternalsAndContext(), SuiteApiResolver::<WithContextMixin<TestWithHeapInternals>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), 189), SuiteApiResolver::<WithContextMixin<TestWithHeapInternals>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), 189), unique_ptr_09ec::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<ConservativeStackVisitorTest_InnerPointer_Test>>(TestFactoryImpl::<ConservativeStackVisitorTest_InnerPointer_Test>::internal_new_c17c0());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl ConservativeStackVisitorTest_InnerPointer_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithHeapInternalsAndContext::dtor(this as *mut TestWithHeapInternalsAndContext);
+        WithContextMixin::<TestWithHeapInternals>::v8_dtor_0d950(this as *mut WithContextMixin<TestWithHeapInternals>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConservativeStackVisitorTest_HalfWord1_Test {
-    pub base: TestWithHeapInternalsAndContext,
+    pub base: WithContextMixin<TestWithHeapInternals>,
 }
 
 #[repr(C)]
@@ -1302,21 +1320,35 @@ pub static ConservativeStackVisitorTest_HalfWord1_Test_VTABLE: rt::Const<(
 impl ConservativeStackVisitorTest_HalfWord1_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithHeapInternalsAndContext::ctor(this as *mut TestWithHeapInternalsAndContext);
+        WithContextMixin::<TestWithHeapInternals>::v8_ctor_33983(this as *mut WithContextMixin<TestWithHeapInternals>);
         *(this as *mut *const rt::Table) =
             &raw const ConservativeStackVisitorTest_HalfWord1_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut recorder = make_unique_RecordingVisitor_Isolate_ptr_0(WithInternalIsolateMixin_091f::isolate(
-            this as *const WithInternalIsolateMixin_091f,
-        ));
+        let mut recorder = make_unique_T_712::<RecordingVisitor>(RecordingVisitor::new(WithInternalIsolateMixin::<
+            WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
+        >::isolate::<
+            WithCppHeap<WithDefaultPlatformMixin<Test>>,
+            0,
+        >(
+            this as *const WithInternalIsolateMixin<
+                WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
+            >,
+        )));
         let _recorder = rt::guard(&raw mut recorder);
         // Ensure the heap is iterable before CSS.
         rt::local!(safepoint_scope, SafepointScope);
         SafepointScope::ctor_GlobalSafepointForSharedSpaceIsolateTag(
             safepoint_scope,
-            WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
+            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>::isolate::<
+                WithCppHeap<WithDefaultPlatformMixin<Test>>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<
+                    WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
+                >,
+            ),
             kGlobalSafepointForSharedSpaceIsolate,
         );
         let _safepoint_scope = rt::guard(safepoint_scope);
@@ -1340,10 +1372,7 @@ impl ConservativeStackVisitorTest_HalfWord1_Test {
                 &raw mut trusted_ptr,
                 [RecordingVisitor::compr_address(recorder.op_arrow(), kTrustedObject), 0],
             );
-            let mut stack_visitor = ConservativeStackVisitor::new(
-                WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
-                recorder.get() as *mut RootVisitor,
-            );
+            let mut stack_visitor = ConservativeStackVisitor::new(WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>::isolate::<WithCppHeap<WithDefaultPlatformMixin<Test>>, 0>(this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>), recorder.get() as *mut RootVisitor);
             Stack::IteratePointersForTesting(
                 Heap::stack(TestWithHeapInternals::heap(this as *const TestWithHeapInternals)),
                 &raw mut stack_visitor.base.base,
@@ -1449,9 +1478,10 @@ impl ConservativeStackVisitorTest_HalfWord1_Test {
                     AssertHelper::ctor_string_view(
                         t_12.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
                             __size_: 64,
+                            _of: std::marker::PhantomData,
                         },
                         244,
                         string::to_string_view({
@@ -1488,9 +1518,10 @@ impl ConservativeStackVisitorTest_HalfWord1_Test {
                     AssertHelper::ctor_string_view(
                         t_16.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
                             __size_: 64,
+                            _of: std::marker::PhantomData,
                         },
                         245,
                         string::to_string_view({
@@ -1527,9 +1558,10 @@ impl ConservativeStackVisitorTest_HalfWord1_Test {
                     AssertHelper::ctor_string_view(
                         t_20.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
                             __size_: 64,
+                            _of: std::marker::PhantomData,
                         },
                         246,
                         string::to_string_view({
@@ -1558,55 +1590,31 @@ pub unsafe fn start_ConservativeStackVisitorTest_HalfWord1_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_001f);
-        string::ctor_0(t_1.p(), c"ConservativeStackVisitorTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"HalfWord1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    219,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestWithHeapInternalsAndContext(),
-            SuiteApiResolver_TestWithHeapInternalsAndContext::GetSetUpCaseOrSuite(
-                c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
-                219,
-            ),
-            SuiteApiResolver_TestWithHeapInternalsAndContext::GetTearDownCaseOrSuite(
-                c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
-                219,
-            ),
-            unique_ptr_001f::release({
-                *t_4.p() = __Cr_make_unique_6895_712_c6895();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"ConservativeStackVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"HalfWord1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 219);
+            t_2.live()
+        }, GetTypeId_TestWithHeapInternalsAndContext(), SuiteApiResolver::<WithContextMixin<TestWithHeapInternals>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), 219), SuiteApiResolver::<WithContextMixin<TestWithHeapInternals>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), 219), unique_ptr_001f::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<ConservativeStackVisitorTest_HalfWord1_Test>>(TestFactoryImpl::<ConservativeStackVisitorTest_HalfWord1_Test>::internal_new_f1b5b());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl ConservativeStackVisitorTest_HalfWord1_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithHeapInternalsAndContext::dtor(this as *mut TestWithHeapInternalsAndContext);
+        WithContextMixin::<TestWithHeapInternals>::v8_dtor_0d950(this as *mut WithContextMixin<TestWithHeapInternals>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConservativeStackVisitorTest_HalfWord2_Test {
-    pub base: TestWithHeapInternalsAndContext,
+    pub base: WithContextMixin<TestWithHeapInternals>,
 }
 
 #[repr(C)]
@@ -1641,21 +1649,35 @@ pub static ConservativeStackVisitorTest_HalfWord2_Test_VTABLE: rt::Const<(
 impl ConservativeStackVisitorTest_HalfWord2_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithHeapInternalsAndContext::ctor(this as *mut TestWithHeapInternalsAndContext);
+        WithContextMixin::<TestWithHeapInternals>::v8_ctor_33983(this as *mut WithContextMixin<TestWithHeapInternals>);
         *(this as *mut *const rt::Table) =
             &raw const ConservativeStackVisitorTest_HalfWord2_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut recorder = make_unique_RecordingVisitor_Isolate_ptr_0(WithInternalIsolateMixin_091f::isolate(
-            this as *const WithInternalIsolateMixin_091f,
-        ));
+        let mut recorder = make_unique_T_712::<RecordingVisitor>(RecordingVisitor::new(WithInternalIsolateMixin::<
+            WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
+        >::isolate::<
+            WithCppHeap<WithDefaultPlatformMixin<Test>>,
+            0,
+        >(
+            this as *const WithInternalIsolateMixin<
+                WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
+            >,
+        )));
         let _recorder = rt::guard(&raw mut recorder);
         // Ensure the heap is iterable before CSS.
         rt::local!(safepoint_scope, SafepointScope);
         SafepointScope::ctor_GlobalSafepointForSharedSpaceIsolateTag(
             safepoint_scope,
-            WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
+            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>::isolate::<
+                WithCppHeap<WithDefaultPlatformMixin<Test>>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<
+                    WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
+                >,
+            ),
             kGlobalSafepointForSharedSpaceIsolate,
         );
         let _safepoint_scope = rt::guard(safepoint_scope);
@@ -1679,10 +1701,7 @@ impl ConservativeStackVisitorTest_HalfWord2_Test {
                 &raw mut trusted_ptr,
                 [0u32, RecordingVisitor::compr_address(recorder.op_arrow(), kTrustedObject)],
             );
-            let mut stack_visitor = ConservativeStackVisitor::new(
-                WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
-                recorder.get() as *mut RootVisitor,
-            );
+            let mut stack_visitor = ConservativeStackVisitor::new(WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>::isolate::<WithCppHeap<WithDefaultPlatformMixin<Test>>, 0>(this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>), recorder.get() as *mut RootVisitor);
             Stack::IteratePointersForTesting(
                 Heap::stack(TestWithHeapInternals::heap(this as *const TestWithHeapInternals)),
                 &raw mut stack_visitor.base.base,
@@ -1788,9 +1807,10 @@ impl ConservativeStackVisitorTest_HalfWord2_Test {
                     AssertHelper::ctor_string_view(
                         t_12.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
                             __size_: 64,
+                            _of: std::marker::PhantomData,
                         },
                         274,
                         string::to_string_view({
@@ -1827,9 +1847,10 @@ impl ConservativeStackVisitorTest_HalfWord2_Test {
                     AssertHelper::ctor_string_view(
                         t_16.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
                             __size_: 64,
+                            _of: std::marker::PhantomData,
                         },
                         275,
                         string::to_string_view({
@@ -1866,9 +1887,10 @@ impl ConservativeStackVisitorTest_HalfWord2_Test {
                     AssertHelper::ctor_string_view(
                         t_20.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
                             __size_: 64,
+                            _of: std::marker::PhantomData,
                         },
                         276,
                         string::to_string_view({
@@ -1897,55 +1919,31 @@ pub unsafe fn start_ConservativeStackVisitorTest_HalfWord2_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a1b3_8a1b3);
-        string::ctor_0(t_1.p(), c"ConservativeStackVisitorTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"HalfWord2".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    249,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestWithHeapInternalsAndContext(),
-            SuiteApiResolver_TestWithHeapInternalsAndContext::GetSetUpCaseOrSuite(
-                c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
-                249,
-            ),
-            SuiteApiResolver_TestWithHeapInternalsAndContext::GetTearDownCaseOrSuite(
-                c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
-                249,
-            ),
-            __Cr_unique_ptr_a1b3_8a1b3::release({
-                *t_4.p() = __Cr_make_unique_7177_712_c7177();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"ConservativeStackVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"HalfWord2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 249);
+            t_2.live()
+        }, GetTypeId_TestWithHeapInternalsAndContext(), SuiteApiResolver::<WithContextMixin<TestWithHeapInternals>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), 249), SuiteApiResolver::<WithContextMixin<TestWithHeapInternals>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), 249), __Cr_unique_ptr_a1b3_8a1b3::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<ConservativeStackVisitorTest_HalfWord2_Test>>(TestFactoryImpl::<ConservativeStackVisitorTest_HalfWord2_Test>::internal_new_2279b());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl ConservativeStackVisitorTest_HalfWord2_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithHeapInternalsAndContext::dtor(this as *mut TestWithHeapInternalsAndContext);
+        WithContextMixin::<TestWithHeapInternals>::v8_dtor_0d950(this as *mut WithContextMixin<TestWithHeapInternals>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConservativeStackVisitorTest_InnerHalfWord1_Test {
-    pub base: TestWithHeapInternalsAndContext,
+    pub base: WithContextMixin<TestWithHeapInternals>,
 }
 
 #[repr(C)]
@@ -1981,21 +1979,35 @@ pub static ConservativeStackVisitorTest_InnerHalfWord1_Test_VTABLE: rt::Const<(
 impl ConservativeStackVisitorTest_InnerHalfWord1_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithHeapInternalsAndContext::ctor(this as *mut TestWithHeapInternalsAndContext);
+        WithContextMixin::<TestWithHeapInternals>::v8_ctor_33983(this as *mut WithContextMixin<TestWithHeapInternals>);
         *(this as *mut *const rt::Table) =
             &raw const ConservativeStackVisitorTest_InnerHalfWord1_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut recorder = make_unique_RecordingVisitor_Isolate_ptr_0(WithInternalIsolateMixin_091f::isolate(
-            this as *const WithInternalIsolateMixin_091f,
-        ));
+        let mut recorder = make_unique_T_712::<RecordingVisitor>(RecordingVisitor::new(WithInternalIsolateMixin::<
+            WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
+        >::isolate::<
+            WithCppHeap<WithDefaultPlatformMixin<Test>>,
+            0,
+        >(
+            this as *const WithInternalIsolateMixin<
+                WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
+            >,
+        )));
         let _recorder = rt::guard(&raw mut recorder);
         // Ensure the heap is iterable before CSS.
         rt::local!(safepoint_scope, SafepointScope);
         SafepointScope::ctor_GlobalSafepointForSharedSpaceIsolateTag(
             safepoint_scope,
-            WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
+            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>::isolate::<
+                WithCppHeap<WithDefaultPlatformMixin<Test>>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<
+                    WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
+                >,
+            ),
             kGlobalSafepointForSharedSpaceIsolate,
         );
         let _safepoint_scope = rt::guard(safepoint_scope);
@@ -2016,10 +2028,7 @@ impl ConservativeStackVisitorTest_InnerHalfWord1_Test {
                 &raw mut trusted_ptr,
                 [RecordingVisitor::compr_inner(recorder.op_arrow(), kTrustedObject), 0],
             );
-            let mut stack_visitor = ConservativeStackVisitor::new(
-                WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
-                recorder.get() as *mut RootVisitor,
-            );
+            let mut stack_visitor = ConservativeStackVisitor::new(WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>::isolate::<WithCppHeap<WithDefaultPlatformMixin<Test>>, 0>(this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>), recorder.get() as *mut RootVisitor);
             Stack::IteratePointersForTesting(
                 Heap::stack(TestWithHeapInternals::heap(this as *const TestWithHeapInternals)),
                 &raw mut stack_visitor.base.base,
@@ -2125,9 +2134,10 @@ impl ConservativeStackVisitorTest_InnerHalfWord1_Test {
                     AssertHelper::ctor_string_view(
                         t_12.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
                             __size_: 64,
+                            _of: std::marker::PhantomData,
                         },
                         304,
                         string::to_string_view({
@@ -2164,9 +2174,10 @@ impl ConservativeStackVisitorTest_InnerHalfWord1_Test {
                     AssertHelper::ctor_string_view(
                         t_16.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
                             __size_: 64,
+                            _of: std::marker::PhantomData,
                         },
                         305,
                         string::to_string_view({
@@ -2203,9 +2214,10 @@ impl ConservativeStackVisitorTest_InnerHalfWord1_Test {
                     AssertHelper::ctor_string_view(
                         t_20.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
                             __size_: 64,
+                            _of: std::marker::PhantomData,
                         },
                         306,
                         string::to_string_view({
@@ -2234,55 +2246,31 @@ pub unsafe fn start_ConservativeStackVisitorTest_InnerHalfWord1_Test_test_info_(
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2f26);
-        string::ctor_0(t_1.p(), c"ConservativeStackVisitorTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"InnerHalfWord1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    279,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestWithHeapInternalsAndContext(),
-            SuiteApiResolver_TestWithHeapInternalsAndContext::GetSetUpCaseOrSuite(
-                c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
-                279,
-            ),
-            SuiteApiResolver_TestWithHeapInternalsAndContext::GetTearDownCaseOrSuite(
-                c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
-                279,
-            ),
-            unique_ptr_2f26::release({
-                *t_4.p() = make_unique_3f74();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"ConservativeStackVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"InnerHalfWord1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 279);
+            t_2.live()
+        }, GetTypeId_TestWithHeapInternalsAndContext(), SuiteApiResolver::<WithContextMixin<TestWithHeapInternals>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), 279), SuiteApiResolver::<WithContextMixin<TestWithHeapInternals>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), 279), unique_ptr_2f26::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<ConservativeStackVisitorTest_InnerHalfWord1_Test>>(TestFactoryImpl::<ConservativeStackVisitorTest_InnerHalfWord1_Test>::internal_new_8e2e3());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl ConservativeStackVisitorTest_InnerHalfWord1_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithHeapInternalsAndContext::dtor(this as *mut TestWithHeapInternalsAndContext);
+        WithContextMixin::<TestWithHeapInternals>::v8_dtor_0d950(this as *mut WithContextMixin<TestWithHeapInternals>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConservativeStackVisitorTest_InnerHalfWord2_Test {
-    pub base: TestWithHeapInternalsAndContext,
+    pub base: WithContextMixin<TestWithHeapInternals>,
 }
 
 #[repr(C)]
@@ -2318,21 +2306,35 @@ pub static ConservativeStackVisitorTest_InnerHalfWord2_Test_VTABLE: rt::Const<(
 impl ConservativeStackVisitorTest_InnerHalfWord2_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithHeapInternalsAndContext::ctor(this as *mut TestWithHeapInternalsAndContext);
+        WithContextMixin::<TestWithHeapInternals>::v8_ctor_33983(this as *mut WithContextMixin<TestWithHeapInternals>);
         *(this as *mut *const rt::Table) =
             &raw const ConservativeStackVisitorTest_InnerHalfWord2_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut recorder = make_unique_RecordingVisitor_Isolate_ptr_0(WithInternalIsolateMixin_091f::isolate(
-            this as *const WithInternalIsolateMixin_091f,
-        ));
+        let mut recorder = make_unique_T_712::<RecordingVisitor>(RecordingVisitor::new(WithInternalIsolateMixin::<
+            WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
+        >::isolate::<
+            WithCppHeap<WithDefaultPlatformMixin<Test>>,
+            0,
+        >(
+            this as *const WithInternalIsolateMixin<
+                WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
+            >,
+        )));
         let _recorder = rt::guard(&raw mut recorder);
         // Ensure the heap is iterable before CSS.
         rt::local!(safepoint_scope, SafepointScope);
         SafepointScope::ctor_GlobalSafepointForSharedSpaceIsolateTag(
             safepoint_scope,
-            WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
+            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>::isolate::<
+                WithCppHeap<WithDefaultPlatformMixin<Test>>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<
+                    WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
+                >,
+            ),
             kGlobalSafepointForSharedSpaceIsolate,
         );
         let _safepoint_scope = rt::guard(safepoint_scope);
@@ -2356,10 +2358,7 @@ impl ConservativeStackVisitorTest_InnerHalfWord2_Test {
                 &raw mut trusted_ptr,
                 [0u32, RecordingVisitor::compr_inner(recorder.op_arrow(), kTrustedObject)],
             );
-            let mut stack_visitor = ConservativeStackVisitor::new(
-                WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
-                recorder.get() as *mut RootVisitor,
-            );
+            let mut stack_visitor = ConservativeStackVisitor::new(WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>::isolate::<WithCppHeap<WithDefaultPlatformMixin<Test>>, 0>(this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>), recorder.get() as *mut RootVisitor);
             Stack::IteratePointersForTesting(
                 Heap::stack(TestWithHeapInternals::heap(this as *const TestWithHeapInternals)),
                 &raw mut stack_visitor.base.base,
@@ -2465,9 +2464,10 @@ impl ConservativeStackVisitorTest_InnerHalfWord2_Test {
                     AssertHelper::ctor_string_view(
                         t_12.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
                             __size_: 64,
+                            _of: std::marker::PhantomData,
                         },
                         334,
                         string::to_string_view({
@@ -2504,9 +2504,10 @@ impl ConservativeStackVisitorTest_InnerHalfWord2_Test {
                     AssertHelper::ctor_string_view(
                         t_16.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
                             __size_: 64,
+                            _of: std::marker::PhantomData,
                         },
                         335,
                         string::to_string_view({
@@ -2543,9 +2544,10 @@ impl ConservativeStackVisitorTest_InnerHalfWord2_Test {
                     AssertHelper::ctor_string_view(
                         t_20.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
                             __size_: 64,
+                            _of: std::marker::PhantomData,
                         },
                         336,
                         string::to_string_view({
@@ -2574,47 +2576,23 @@ pub unsafe fn start_ConservativeStackVisitorTest_InnerHalfWord2_Test_test_info_(
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d272);
-        string::ctor_0(t_1.p(), c"ConservativeStackVisitorTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"InnerHalfWord2".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    309,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestWithHeapInternalsAndContext(),
-            SuiteApiResolver_TestWithHeapInternalsAndContext::GetSetUpCaseOrSuite(
-                c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
-                309,
-            ),
-            SuiteApiResolver_TestWithHeapInternalsAndContext::GetTearDownCaseOrSuite(
-                c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
-                309,
-            ),
-            unique_ptr_d272::release({
-                *t_4.p() = make_unique_6435();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"ConservativeStackVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"InnerHalfWord2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 309);
+            t_2.live()
+        }, GetTypeId_TestWithHeapInternalsAndContext(), SuiteApiResolver::<WithContextMixin<TestWithHeapInternals>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), 309), SuiteApiResolver::<WithContextMixin<TestWithHeapInternals>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), 309), unique_ptr_d272::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<ConservativeStackVisitorTest_InnerHalfWord2_Test>>(TestFactoryImpl::<ConservativeStackVisitorTest_InnerHalfWord2_Test>::internal_new_be926());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl ConservativeStackVisitorTest_InnerHalfWord2_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithHeapInternalsAndContext::dtor(this as *mut TestWithHeapInternalsAndContext);
+        WithContextMixin::<TestWithHeapInternals>::v8_dtor_0d950(this as *mut WithContextMixin<TestWithHeapInternals>);
     }
 }

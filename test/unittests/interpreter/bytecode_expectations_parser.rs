@@ -9,15 +9,16 @@ use crate::lib::__filesystem::directory_entry::directory_entry;
 use crate::lib::__filesystem::directory_iterator::{begin, directory_iterator, end, op_ne};
 use crate::lib::__filesystem::operations::{exists, is_directory};
 use crate::lib::__filesystem::path::{op_div, op_eq, path};
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::vector_path;
 use crate::lib::ios::ios;
 use crate::lib::istream::{getline_i8_char_traits_i8_allocator_i8, istream};
 use crate::lib::string::{
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690, op_eq_i8_char_traits_i8_allocator_i8, string,
 };
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::src::base::logging::V8_Fatal;
-use crate::test_::common::copies::lib::__vector::vector::vector_path;
 use crate::test_::common::copies::src::base::logging::CmpGEImpl_usize_u32;
 
 pub unsafe fn ParseBoolean(string: *const i8) -> bool {
@@ -30,22 +31,25 @@ pub unsafe fn ParseBoolean(string: *const i8) -> bool {
     }
 }
 
-pub unsafe fn GetHeaderParam(line: string_view, key: *const i8) -> *const i8 {
+pub unsafe fn GetHeaderParam(line: basic_string_view<i8, char_traits_i8>, key: *const i8) -> *const i8 {
     if !line.__Cr_starts_with_i8_ptr_const_e23b3(key) {
         return std::ptr::null::<i8>();
     }
-    let post_key: string_view = line.__Cr_substr_usize_usize_const_620df(rt::strlen(key), usize::MAX);
+    let post_key = line.__Cr_substr_usize_usize_const_620df(rt::strlen(key), usize::MAX);
     if !post_key.__Cr_starts_with_i8_ptr_const_e23b3(c": ".as_ptr()) {
         return std::ptr::null::<i8>();
     }
-    post_key.__Cr_substr_usize_usize_const_620df(2, usize::MAX).__Cr_data_const_6cc5d()
+    post_key.__Cr_substr_usize_usize_const_620df(2, usize::MAX).data()
 }
 
 pub unsafe fn UnescapeString(ret: *mut string, escaped_string: *const string) {
     string::ctor(ret);
     let _unescaped_string = rt::guard(ret);
-    let mut previous_was_backslash: bool = false;
-    for c in rt::values(string::begin_const(escaped_string).__i_, string::end_const(escaped_string).__i_) {
+    let mut previous_was_backslash = false;
+    for c in rt::values(
+        string::__Cr_begin_const_a7072(escaped_string).__i_,
+        string::__Cr_end_const_83253(escaped_string).__i_,
+    ) {
         if previous_was_backslash {
             // If it was not an escape sequence, emit the previous backslash.
             if c != 92 && c as u8 != b'"' {
@@ -63,7 +67,7 @@ pub unsafe fn UnescapeString(ret: *mut string, escaped_string: *const string) {
         // Emit the previous backslash if it wasn't emitted.
         string::op_add_assign(ret, 92);
     }
-    _unescaped_string.forget();
+    core::mem::forget(_unescaped_string);
 }
 
 impl BytecodeExpectationsParser {
@@ -88,7 +92,7 @@ impl BytecodeExpectationsParser {
             }
         }
         while Self::GetLine(this, line) {
-            let mut v: *const i8 = GetHeaderParam(string::to_string_view(line), c"module".as_ptr());
+            let mut v = GetHeaderParam(string::to_string_view(line), c"module".as_ptr());
             if !v.is_null() {
                 (*ret).module = ParseBoolean(v);
             } else {
@@ -100,7 +104,7 @@ impl BytecodeExpectationsParser {
                     if !v.is_null() {
                         {
                             rt::temp!(t_1, string);
-                            string::ctor_0(t_1.p(), v, rt::zeroed!(allocator_i8));
+                            string::ctor_0(t_1.p(), v, rt::zeroed!(allocator<i8>));
                             string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).test_function_name, t_1.live());
                         }
                     } else {
@@ -116,18 +120,21 @@ impl BytecodeExpectationsParser {
                                 if !v.is_null() {
                                     {
                                         rt::temp!(t_2, string);
-                                        string::ctor_0(t_2.p(), v, rt::zeroed!(allocator_i8));
+                                        string::ctor_0(t_2.p(), v, rt::zeroed!(allocator<i8>));
                                         string::__Cr_op_assign_string_ref_7549b(
                                             &raw mut (*ret).extra_flags,
                                             t_2.live(),
                                         );
                                     }
-                                } else if string::empty(line) {
+                                } else if string::__Cr_empty_const_672c8(line) {
                                     continue;
                                 } else if op_eq_i8_char_traits_i8_allocator_i8(line, c"---".as_ptr()) {
                                     break;
                                 } else {
-                                    V8_Fatal(c"Unrecognised option: %s".as_ptr(), rt::va!(string::c_str(line)));
+                                    V8_Fatal(
+                                        c"Unrecognised option: %s".as_ptr(),
+                                        rt::va!(string::__Cr_c_str_const_e0295(line)),
+                                    );
                                 }
                             }
                         }
@@ -135,14 +142,14 @@ impl BytecodeExpectationsParser {
                 }
             }
         }
-        _options.forget();
+        core::mem::forget(_options);
     }
 
     pub unsafe fn ReadNextSnippet(this: *mut Self, string_out: *mut string, line_out: *mut i32) -> bool {
         rt::local!(line, string);
         string::ctor(line);
         let _line = rt::guard(line);
-        let mut found_begin_snippet: bool = false;
+        let mut found_begin_snippet = false;
         string::clear(string_out);
         while Self::GetLine(this, line) {
             if op_eq_i8_char_traits_i8_allocator_i8(line, c"snippet: \"".as_ptr()) {
@@ -156,11 +163,11 @@ impl BytecodeExpectationsParser {
             if op_eq_i8_char_traits_i8_allocator_i8(line, c"\"".as_ptr()) {
                 return true;
             }
-            if string::size(line) == 0 {
+            if string::__Cr_size_const_a6eef(line) == 0 {
                 string::append(string_out, c"\n".as_ptr());
                 continue;
             }
-            let _cmp = CmpGEImpl_usize_u32(string::size(line), 2);
+            let _cmp = CmpGEImpl_usize_u32(string::__Cr_size_const_a6eef(line), 2);
             rt::check!(_cmp, V8_Fatal, c"line.size() >= 2u");
             {
                 rt::temp!(t_1, string);
@@ -169,7 +176,7 @@ impl BytecodeExpectationsParser {
             }
             string::append___wrap_iter_i8_ptr_0(
                 string_out,
-                string::begin(line).__Cr_op_add_isize_const_25494(2),
+                string::__Cr_begin_97e26(line).__Cr_op_add_isize_const_972f5(2),
                 string::end(line),
             );
             string::op_add_assign(string_out, b'\n' as i8);
@@ -193,7 +200,7 @@ impl BytecodeExpectationsParser {
                 string::op_add_assign_string_ref(ret, t_1.live());
             }
         }
-        _out.forget();
+        core::mem::forget(_out);
     }
 }
 
@@ -212,11 +219,7 @@ pub unsafe fn CollectGoldenFiles(ret: *mut vector_path, raw_directory_path: *con
                 op_div(
                     t_1.p(),
                     {
-                        path::filesystem_ctor_i8_array_void_i8_array_ref_format_406_ea4eb(
-                            t_2.p(),
-                            c"../..".as_ptr() as *const [i8; 6],
-                            path::auto_format,
-                        );
+                        path::ctor_i8_array_ref::<6>(t_2.p(), c"../..".as_ptr() as *const [i8; 6], path::auto_format);
                         t_2.live()
                     },
                     directory_path,
@@ -245,7 +248,7 @@ pub unsafe fn CollectGoldenFiles(ret: *mut vector_path, raw_directory_path: *con
         let ___end2 = rt::guard(&raw mut end_1);
         while op_ne(begin_1, end_1) {
             'next: {
-                let entry: *const directory_entry = directory_iterator::op_deref(&raw const begin_1);
+                let entry = directory_iterator::op_deref(&raw const begin_1);
                 if !directory_entry::is_regular_file(entry) {
                     break 'next;
                 }
@@ -254,11 +257,7 @@ pub unsafe fn CollectGoldenFiles(ret: *mut vector_path, raw_directory_path: *con
                     rt::temp!(t_4, path);
                     path::extension(t_3.p(), directory_entry::path(entry));
                     op_eq(t_3.live(), {
-                        path::filesystem_ctor_i8_array_void_i8_array_ref_format_406_2740c(
-                            t_4.p(),
-                            c".golden".as_ptr() as *const [i8; 8],
-                            path::auto_format,
-                        );
+                        path::ctor_i8_array_ref::<8>(t_4.p(), c".golden".as_ptr() as *const [i8; 8], path::auto_format);
                         t_4.live()
                     })
                 } {
@@ -268,7 +267,7 @@ pub unsafe fn CollectGoldenFiles(ret: *mut vector_path, raw_directory_path: *con
             directory_iterator::op_inc(&raw mut begin_1);
         }
     }
-    _ret.forget();
+    core::mem::forget(_ret);
 }
 
 #[repr(C)]
@@ -341,8 +340,8 @@ impl BytecodeExpectationsHeaderOptions {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::dtor(&raw mut (*this).extra_flags);
-        string::dtor(&raw mut (*this).test_function_name);
+        string::__Cr_dtor_8796b(&raw mut (*this).extra_flags);
+        string::__Cr_dtor_8796b(&raw mut (*this).test_function_name);
     }
 }
 

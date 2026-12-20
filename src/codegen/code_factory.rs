@@ -13,8 +13,9 @@ use crate::src::common::globals::{
     ArgvMode, ConvertReceiverMode, EVAL_SCOPE, FUNCTION_SCOPE, ScopeType, TypeofMode, argv_mode, convert_receiver_mode,
 };
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{DirectHandle_Code, Handle_Code};
+use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::objects::allocation_site::AllocationSite;
+use crate::src::objects::code::Code;
 use crate::src::objects::elements_kind::{
     ElementsKind, HOLEY_DOUBLE_ELEMENTS, HOLEY_ELEMENTS, HOLEY_SMI_ELEMENTS, PACKED_DOUBLE_ELEMENTS, PACKED_ELEMENTS,
     PACKED_SMI_ELEMENTS,
@@ -27,8 +28,8 @@ impl CodeFactory {
         isolate: *mut Isolate,
         result_size: i32,
         switch_to_central_stack: bool,
-    ) -> DirectHandle_Code {
-        DirectHandle_Code::new_Code(Self::CEntry(
+    ) -> DirectHandle<Code> {
+        DirectHandle::<Code>::internal_new_T_674_f08ef(Self::CEntry(
             isolate,
             result_size,
             argv_mode::kStack,
@@ -44,7 +45,7 @@ impl CodeFactory {
         argv_mode: ArgvMode,
         builtin_exit_frame: bool,
         switch_to_central_stack: bool,
-    ) -> Handle_Code {
+    ) -> Handle<Code> {
         let builtin = Builtins::CEntry(result_size, argv_mode, builtin_exit_frame, switch_to_central_stack);
         Builtins::code_handle(Isolate::builtins(isolate), builtin)
     }

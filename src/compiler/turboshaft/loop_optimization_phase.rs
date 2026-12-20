@@ -4,9 +4,10 @@
 //
 // From src/compiler/turboshaft/loop-optimization-phase.cc, src/compiler/turboshaft/loop-optimization-phase.h
 
-use crate::lib::string_view::string_view;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::string_view::basic_string_view;
 use crate::src::compiler::js_heap_broker::UnparkedScopeIfNeeded;
-use crate::src::compiler::turboshaft::copying_phase::CopyingPhase_b9cf;
+use crate::src::compiler::turboshaft::copying_phase::turboshaft_CopyingPhase_7743b;
 use crate::src::compiler::turboshaft::phase::PipelineData;
 use crate::src::zone::zone::Zone;
 
@@ -15,7 +16,7 @@ impl LoopOptimizationPhase {
         rt::local!(scope, UnparkedScopeIfNeeded);
         UnparkedScopeIfNeeded::ctor(scope, PipelineData::broker(data), true);
         let _scope = rt::guard(scope);
-        CopyingPhase_b9cf::Run(data, temp_zone);
+        turboshaft_CopyingPhase_7743b::turboshaft_Run_PipelineData_ptr_Zone_ptr_5a234(data, temp_zone);
     }
 }
 
@@ -30,7 +31,11 @@ impl LoopOptimizationPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFTurboshaftLoopOptimization".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurboshaftLoopOptimization".as_ptr(), __size_: 26 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurboshaftLoopOptimization".as_ptr(),
+            __size_: 26,
+            _of: std::marker::PhantomData,
+        }
     }
 }

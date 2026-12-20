@@ -9,50 +9,46 @@ use crate::builtin::__va_list_tag;
 use crate::include::v8_internal::{GB, MB};
 use crate::include::v8_isolate::Isolate_Priority;
 use crate::include::v8_metrics::{
-    GarbageCollectionFullCycle, GarbageCollectionFullMainThreadBatchedIncrementalMark,
-    GarbageCollectionFullMainThreadBatchedIncrementalSweep, GarbageCollectionPhases, GarbageCollectionSizes,
+    GarbageCollectionBatchedEvents, GarbageCollectionFullCycle, GarbageCollectionFullMainThreadIncrementalMark,
+    GarbageCollectionFullMainThreadIncrementalSweep, GarbageCollectionPhases, GarbageCollectionSizes,
     GarbageCollectionYoungCycle, Recorder_ContextId,
 };
 use crate::include::v8_platform::{JobDelegate, JobDelegate_vtable};
-use crate::lib::__atomic::atomic::{__atomic_base_u32_0, __atomic_base_u32_1, atomic_u32};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_ForceState_0};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::lib::__compare::ordering::{_CmpUnspecifiedParam, __Cr_op_gt_strong_ordering__CmpUnspecifiedParam_c02e4};
-use crate::lib::__memory::shared_ptr::__Cr_shared_ptr_Recorder_807f7;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_NamedTracks};
+use crate::lib::__optional::comparison::__Cr_op_eq_T_T_206_3472d;
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::span::span_i8;
+use crate::lib::__optional::optional::{__Cr___optional_destruct_base_48189, __Cr_optional_15d95};
+use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
+use crate::lib::__vector::vector::{vector_06e0, vector_2f5f};
+use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::sstream::stringstream;
 use crate::lib::string::string;
 use crate::src::base::atomicops::Relaxed_AtomicIncrement_isize;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::platform::mutex::{Mutex, MutexGuard};
+use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::base::platform::platform::OS;
 use crate::src::base::platform::time::{TimeConstants, TimeDelta, TimeTicks};
-use crate::src::base::ring_buffer::{BytesAndDurationBuffer, RingBuffer_f64};
+use crate::src::base::ring_buffer::RingBuffer;
 use crate::src::base::strings::VSNPrintF;
-use crate::src::base::vector::Vector_i8;
+use crate::src::base::vector::base_Vector_02473;
 use crate::src::common::globals::{
     GarbageCollectionReason, GarbageCollector, HeapGrowingMode, ThreadKind, ToString_GarbageCollectionReason,
     garbage_collection_reason, garbage_collector, thread_kind,
 };
 use crate::src::copies::base::logging::CmpGEImpl_TimeDelta_ref_TimeDelta_ref;
-use crate::src::copies::lib::__memory::unique_ptr::{make_unique_NamedTracks_NamedTrack_ref_0, unique_ptr_NamedTracks};
-use crate::src::copies::lib::__optional::comparison::op_eq_Priority_Priority_0;
-use crate::src::copies::lib::__optional::optional::{
-    __optional_destruct_base_TimeTicks_1, optional_GCCycle, optional_MainThreadIncrementalMark, optional_Priority,
-    optional_TimeDelta, optional_TimeTicks, optional_f64,
-};
-use crate::src::copies::lib::__utility::swap::swap_Event;
-use crate::src::copies::lib::__vector::vector::{vector_06e0, vector_2f5f};
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::{FlagValues, v8_flags};
-use crate::src::handles::handles::{DirectHandle_NativeContext, HandleScope};
+use crate::src::handles::handles::{DirectHandle, HandleScope};
 use crate::src::heap::base::bytes::{AverageSpeed, BytesAndDuration, SmoothedBytesAndDuration};
 use crate::src::heap::base::unsafe_json_emitter::UnsafeJsonEmitter;
 use crate::src::heap::base_space::{BaseSpace, BaseSpace_vtable};
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 use crate::src::heap::cppgc_internal::metric_recorder::{
     MetricRecorder_GCCycle, MetricRecorder_GCCycle_IncrementalPhases, MetricRecorder_GCCycle_Phases,
-    MetricRecorder_GCCycle_Sizes,
+    MetricRecorder_GCCycle_Sizes, MetricRecorder_MainThreadIncrementalMark,
 };
 use crate::src::heap::cppgc_js::cpp_heap::{CppHeap, CppHeap_MetricRecorderAdapter};
 use crate::src::heap::heap::{Heap, PagedSpaceIterator};
@@ -67,6 +63,7 @@ use crate::src::heap::paged_spaces::PagedSpaceBase;
 use crate::src::logging::counters::{Counters, Histogram, TimedHistogram};
 use crate::src::logging::metrics::Recorder;
 use crate::src::logging::tracing_flags::TracingFlags_gc;
+use crate::src::objects::contexts::NativeContext;
 use crate::src::tracing::trace_event_no_perfetto::{NamedTrack, Track};
 use crate::src::tracing::tracing_category_observer::TracingCategoryObserver;
 use crate::src::utils::utils::PrintIsolate;
@@ -111,7 +108,7 @@ impl GCTracer_Scope {
 
     #[inline(always)]
     pub unsafe fn dtor(this: *mut Self) {
-        let duration: TimeDelta = TimeTicks::Now().base.op_sub_TimeTicks((*this).start_time_);
+        let duration = TimeTicks::Now().base.op_sub_TimeTicks((*this).start_time_);
         GCTracer::AddScopeSample((*this).tracer_, (*this).scope_, duration);
         if (*this).scope_ == Self::MC_INCREMENTAL || (*this).scope_ == Self::MC_INCREMENTAL_START {
             let long_task_stats = Isolate::GetCurrentLongTaskStats((*(*(*this).tracer_).heap_).isolate_);
@@ -229,7 +226,7 @@ impl GCTracer {
         } else if GCTracer_Scope::FIRST_BACKGROUND_SCOPE as i32 <= id as i32
             && id as i32 <= GCTracer_Scope::LAST_BACKGROUND_SCOPE as i32
         {
-            let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).background_scopes_mutex_));
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).background_scopes_mutex_));
             TimeDelta::op_add_assign(
                 (&raw mut (*this).background_scopes_ as *mut TimeDelta).offset(id as isize),
                 duration,
@@ -257,20 +254,24 @@ pub unsafe fn CountTotalHolesSize(heap: *mut Heap) -> usize {
     holes_size
 }
 
-pub static global_epoch: rt::Global<atomic_u32> = rt::Global::zeroed();
+pub static global_epoch: rt::Global<__Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>> = rt::Global::zeroed();
 
 pub unsafe fn next_epoch() -> u32 {
-    __atomic_base_u32_1::fetch_add(global_epoch.p() as *mut __atomic_base_u32_1, 1, memory_order_relaxed)
-        .wrapping_add(1)
+    __Cr___atomic_base_b8bb1::<u32>::fetch_add_u32(
+        global_epoch.p() as *mut __Cr___atomic_base_b8bb1<u32>,
+        1,
+        memory_order_relaxed,
+    )
+    .wrapping_add(1)
 }
 
-pub unsafe fn BoundedAverageSpeed(buffer: *const BytesAndDurationBuffer) -> optional_f64 {
+pub unsafe fn BoundedAverageSpeed(buffer: *const RingBuffer<BytesAndDuration>) -> __Cr_optional_15d95<f64> {
     let kMinNonEmptySpeedInBytesPerMs: usize = 1;
     let kMaxSpeedInBytesPerMs = GB as usize;
     AverageSpeed(
         buffer,
         BytesAndDuration::new(),
-        optional_TimeDelta::new_nullopt_t(nullopt),
+        __Cr_optional_15d95::<TimeDelta>::__Cr_new_nullopt_t_7c9c5(nullopt),
         kMinNonEmptySpeedInBytesPerMs,
         kMaxSpeedInBytesPerMs,
     )
@@ -295,7 +296,7 @@ impl GCTracer_Event {
         (*this).gc_reason = gc_reason;
         (*this).incremental_marking_reason = garbage_collection_reason::kUnknown;
         (*this).collector_reason = collector_reason;
-        (*this).priority = optional_Priority::new_Priority_ref_0(priority);
+        (*this).priority = __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(priority);
         (*this).start_time = TimeTicks::new();
         (*this).end_time = TimeTicks::new();
         (*this).reduce_memory = false;
@@ -373,7 +374,7 @@ impl GCTracer_RecordGCPhasesInfo {
         } else {
             let counters = Isolate::counters(Heap::isolate(heap));
             let in_background = Isolate::is_backgrounded(Heap::isolate(heap));
-            let is_incremental: bool = !IncrementalMarking::IsStopped(Heap::incremental_marking(heap));
+            let is_incremental = !IncrementalMarking::IsStopped(Heap::incremental_marking(heap));
             (*this).mode_ = gc_tracer_record_gc_phases_info_mode::None_;
             // The following block selects histogram counters to emit. The trace event
             // name should be changed when metrics are updated.
@@ -455,9 +456,9 @@ impl GCTracer_NamedTracks {
             state_track: rt::room!(NamedTrack),
             priority_track: rt::room!(NamedTrack),
         };
-        _ = NamedTrack::new_const_i8_ptr(c"GCPhase".as_ptr(), 0, *(&raw const this.parent_track as *const Track));
-        _ = NamedTrack::new_const_i8_ptr(c"GCState".as_ptr(), 0, *(&raw const this.parent_track as *const Track));
-        _ = NamedTrack::new_const_i8_ptr(c"Priority".as_ptr(), 0, *(&raw const this.parent_track as *const Track));
+        _ = NamedTrack::new::<*const i8>(c"GCPhase".as_ptr(), 0, Track { _empty: 0 });
+        _ = NamedTrack::new::<*const i8>(c"GCState".as_ptr(), 0, Track { _empty: 0 });
+        _ = NamedTrack::new::<*const i8>(c"Priority".as_ptr(), 0, Track { _empty: 0 });
         this
     }
 }
@@ -479,11 +480,11 @@ impl GCTracer {
             Isolate::priority(Heap::isolate((*this).heap_)),
         );
         (*this).previous_ = (*this).current_;
-        (*this).start_of_observable_pause_ = optional_TimeTicks::new();
+        (*this).start_of_observable_pause_ = __Cr_optional_15d95::<TimeTicks>::__Cr_new_0c043();
         (*this).epoch_ = 0;
         (*this).recorded_major_incremental_marking_speed_ = 0.0;
-        (*this).average_time_to_incremental_marking_task_ = optional_TimeDelta::new();
-        (*this).last_marking_start_time_for_code_flushing_ = optional_TimeTicks::new();
+        (*this).average_time_to_incremental_marking_task_ = __Cr_optional_15d95::<TimeDelta>::__Cr_new_0c043();
+        (*this).last_marking_start_time_for_code_flushing_ = __Cr_optional_15d95::<TimeTicks>::__Cr_new_0c043();
         (*this).code_flushing_increase_s_ = 0;
         rt::construct_array(&raw mut (*this).incremental_scopes_ as *mut GCTracer_IncrementalInfos, 7usize, |e_1| {
             *e_1 = GCTracer_IncrementalInfos::new()
@@ -493,17 +494,17 @@ impl GCTracer {
         (*this).old_generation_allocation_counter_bytes_ = 0;
         (*this).embedder_allocation_counter_bytes_ = 0;
         (*this).external_allocation_counter_bytes_ = 0;
-        (*this).combined_mark_compact_speed_cache_ = optional_f64::new();
+        (*this).combined_mark_compact_speed_cache_ = __Cr_optional_15d95::<f64>::__Cr_new_b53cd();
         (*this).average_mutator_duration_ = 0.0;
         (*this).average_mark_compact_duration_ = 0.0;
         (*this).current_mark_compact_mutator_utilization_ = 1.0;
         (*this).previous_mark_compact_end_time_ = startup_time;
         (*this).total_duration_since_last_mark_compact_ = TimeDelta::new();
-        BytesAndDurationBuffer::ctor(&raw mut (*this).recorded_compactions_);
-        BytesAndDurationBuffer::ctor(&raw mut (*this).recorded_incremental_mark_compacts_);
-        BytesAndDurationBuffer::ctor(&raw mut (*this).recorded_mark_compacts_);
-        BytesAndDurationBuffer::ctor(&raw mut (*this).recorded_major_totals_);
-        BytesAndDurationBuffer::ctor(&raw mut (*this).recorded_embedder_marking_);
+        RingBuffer::<BytesAndDuration>::ctor(&raw mut (*this).recorded_compactions_);
+        RingBuffer::<BytesAndDuration>::ctor(&raw mut (*this).recorded_incremental_mark_compacts_);
+        RingBuffer::<BytesAndDuration>::ctor(&raw mut (*this).recorded_mark_compacts_);
+        RingBuffer::<BytesAndDuration>::ctor(&raw mut (*this).recorded_major_totals_);
+        RingBuffer::<BytesAndDuration>::ctor(&raw mut (*this).recorded_embedder_marking_);
         (*this).new_generation_allocations_ = SmoothedBytesAndDuration::new(
             Self::kSmoothedAllocationSpeedIncreaseDecayRate,
             Self::kSmoothedAllocationSpeedDeclineDecayRate,
@@ -520,9 +521,9 @@ impl GCTracer {
             Self::kSmoothedAllocationSpeedIncreaseDecayRate,
             Self::kSmoothedAllocationSpeedDeclineDecayRate,
         );
-        BytesAndDurationBuffer::ctor(&raw mut (*this).recorded_minor_gc_per_thread_);
-        BytesAndDurationBuffer::ctor(&raw mut (*this).recorded_minor_gc_atomic_pause_);
-        (*this).recorded_survival_ratios_ = RingBuffer_f64::new();
+        RingBuffer::<BytesAndDuration>::ctor(&raw mut (*this).recorded_minor_gc_per_thread_);
+        RingBuffer::<BytesAndDuration>::ctor(&raw mut (*this).recorded_minor_gc_atomic_pause_);
+        (*this).recorded_survival_ratios_ = RingBuffer::<f64>::new();
         (*this).notified_full_sweeping_completed_ = false;
         (*this).notified_full_cppgc_completed_ = false;
         (*this).full_cppgc_completed_during_minor_gc_ = false;
@@ -530,13 +531,16 @@ impl GCTracer {
         (*this).notified_young_cppgc_completed_ = false;
         (*this).notified_young_cppgc_running_ = false;
         (*this).young_gc_during_full_gc_sweeping_ = false;
-        (*this).incremental_mark_batched_events_ = GarbageCollectionFullMainThreadBatchedIncrementalMark::new();
-        (*this).incremental_sweep_batched_events_ = GarbageCollectionFullMainThreadBatchedIncrementalSweep::new();
+        (*this).incremental_mark_batched_events_ =
+            GarbageCollectionBatchedEvents::<GarbageCollectionFullMainThreadIncrementalMark>::new();
+        (*this).incremental_sweep_batched_events_ =
+            GarbageCollectionBatchedEvents::<GarbageCollectionFullMainThreadIncrementalSweep>::new();
         Mutex::ctor(&raw mut (*this).background_scopes_mutex_);
         rt::construct_array(&raw mut (*this).background_scopes_ as *mut TimeDelta, 162usize, |e_2| {
             *e_2 = TimeDelta::new()
         });
-        (*this).named_tracks_ = make_unique_NamedTracks_NamedTrack_ref_0(*Heap::tracing_track(heap));
+        (*this).named_tracks_ =
+            make_unique_T_712::<GCTracer_NamedTracks>(GCTracer_NamedTracks::new(*Heap::tracing_track(heap)));
         // All accesses to incremental_marking_scope assume that incremental marking
         // scopes come first.
         // We assume that MC_INCREMENTAL is the first scope so that we can properly
@@ -548,12 +552,14 @@ impl GCTracer {
     }
 
     pub unsafe fn dtor(this: *mut Self) {
-        unique_ptr_NamedTracks::dtor(&raw mut (*this).named_tracks_);
+        unique_ptr_NamedTracks::__Cr_dtor_e449d(&raw mut (*this).named_tracks_);
         Mutex::dtor(&raw mut (*this).background_scopes_mutex_);
-        GarbageCollectionFullMainThreadBatchedIncrementalSweep::dtor(
+        GarbageCollectionBatchedEvents::<GarbageCollectionFullMainThreadIncrementalSweep>::dtor(
             &raw mut (*this).incremental_sweep_batched_events_,
         );
-        GarbageCollectionFullMainThreadBatchedIncrementalMark::dtor(&raw mut (*this).incremental_mark_batched_events_);
+        GarbageCollectionBatchedEvents::<GarbageCollectionFullMainThreadIncrementalMark>::dtor(
+            &raw mut (*this).incremental_mark_batched_events_,
+        );
     }
 
     pub unsafe fn ResetForTesting(this: *mut Self) {
@@ -563,7 +569,10 @@ impl GCTracer {
     }
 
     pub unsafe fn StartObservablePause(this: *mut Self, mut time: TimeTicks) {
-        optional_TimeTicks::emplace_TimeTicks_ref_0(&raw mut (*this).start_of_observable_pause_, &raw mut time);
+        __Cr_optional_15d95::<TimeTicks>::__Cr_emplace_T_467_7cb11(
+            &raw mut (*this).start_of_observable_pause_,
+            &raw mut time,
+        );
     }
 
     pub unsafe fn UpdateCurrentEvent(this: *mut Self, gc_reason: GarbageCollectionReason, collector_reason: *const i8) {
@@ -572,7 +581,8 @@ impl GCTracer {
         // TODO(chromium:1154636): The start_time of the current event contains
         // currently the start time of the observable pause. This should be
         // reconsidered.
-        (*this).current_.start_time = *optional_TimeTicks::value(&raw mut (*this).start_of_observable_pause_);
+        (*this).current_.start_time =
+            *__Cr_optional_15d95::<TimeTicks>::__Cr_value_f7c19(&raw mut (*this).start_of_observable_pause_);
         (*this).current_.reduce_memory = Heap::ShouldReduceMemory((*this).heap_);
     }
 
@@ -634,7 +644,8 @@ impl GCTracer {
                 // TODO(chromium:1154636): The start_time of the current event contains
                 // currently the start time of the observable pause. This should be
                 // reconsidered.
-                (*this).current_.start_time = *optional_TimeTicks::value(&raw mut (*this).start_of_observable_pause_);
+                (*this).current_.start_time =
+                    *__Cr_optional_15d95::<TimeTicks>::__Cr_value_f7c19(&raw mut (*this).start_of_observable_pause_);
                 (*this).current_.reduce_memory = Heap::ShouldReduceMemory((*this).heap_);
             }
             gc_tracer_marking_type::kIncremental => {
@@ -713,7 +724,7 @@ impl GCTracer {
     }
 
     pub unsafe fn StopObservablePause(this: *mut Self, collector: GarbageCollector, time: TimeTicks) {
-        __optional_destruct_base_TimeTicks_1::reset(
+        __Cr___optional_destruct_base_48189::<TimeTicks>::reset(
             &raw mut (*this).start_of_observable_pause_.base.base.base.base.base.base,
         );
         // TODO(chromium:1154636): The end_time of the current event contains
@@ -721,11 +732,11 @@ impl GCTracer {
         // reconsidered.
         (*this).current_.end_time = time;
         Self::FetchBackgroundCounters(this);
-        let duration: TimeDelta = (*this).current_.end_time.base.op_sub_TimeTicks((*this).current_.start_time);
+        let duration = (*this).current_.end_time.base.op_sub_TimeTicks((*this).current_.start_time);
         let long_task_stats = Isolate::GetCurrentLongTaskStats(Heap::isolate((*this).heap_));
         let is_young = Heap::IsYoungGenerationCollector(collector);
         if is_young {
-            BytesAndDurationBuffer::Push(
+            RingBuffer::<BytesAndDuration>::Push_BytesAndDuration_ref(
                 &raw mut (*this).recorded_minor_gc_atomic_pause_,
                 &BytesAndDuration::new_usize((*this).current_.survived_young_object_size, duration),
             );
@@ -739,7 +750,7 @@ impl GCTracer {
                     (*this).current_.incremental_marking_bytes,
                     (*this).current_.incremental_marking_duration,
                 );
-                BytesAndDurationBuffer::Push(
+                RingBuffer::<BytesAndDuration>::Push_BytesAndDuration_ref(
                     &raw mut (*this).recorded_incremental_mark_compacts_,
                     &BytesAndDuration::new_usize((*this).current_.end_object_size, duration),
                 );
@@ -752,13 +763,16 @@ impl GCTracer {
                             .duration;
                 }
             } else {
-                BytesAndDurationBuffer::Push(
+                RingBuffer::<BytesAndDuration>::Push_BytesAndDuration_ref(
                     &raw mut (*this).recorded_mark_compacts_,
                     &BytesAndDuration::new_usize((*this).current_.end_object_size, duration),
                 );
             }
             Self::RecordGCSumCounters(this);
-            optional_f64::op_assign(&raw mut (*this).combined_mark_compact_speed_cache_, nullopt);
+            __Cr_optional_15d95::<f64>::op_assign_nullopt_t(
+                &raw mut (*this).combined_mark_compact_speed_cache_,
+                nullopt,
+            );
             let v_2 = TimeDelta::InMicroseconds(&raw const duration);
             (*long_task_stats).gc_full_atomic_wall_clock_duration_us =
                 (*long_task_stats).gc_full_atomic_wall_clock_duration_us.wrapping_add(v_2);
@@ -793,8 +807,10 @@ impl GCTracer {
         if (*v8_flags.p()).trace_gc.to_bool() {
             Heap::PrintShortHeapStatistics((*this).heap_);
         }
-        if (__atomic_base_u32_0::load(&raw const (*TracingFlags_gc.p()).base.base, memory_order_relaxed)
-            & TracingCategoryObserver::ENABLED_BY_TRACING)
+        if (__atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*TracingFlags_gc.p()).base.base,
+            memory_order_relaxed,
+        ) & TracingCategoryObserver::ENABLED_BY_TRACING)
             != 0
         {
             rt::local!(heap_stats, stringstream);
@@ -806,18 +822,18 @@ impl GCTracer {
 
     pub unsafe fn UpdateMemoryBalancerGCSpeed(this: *mut Self) {
         let major_gc_bytes = (*this).current_.start_object_size;
-        let atomic_pause_duration: TimeDelta =
+        let atomic_pause_duration =
             (*this).current_.end_atomic_pause_time.base.op_sub_TimeTicks((*this).current_.start_atomic_pause_time);
-        let blocked_time_taken: TimeDelta = atomic_pause_duration.op_add((*this).current_.incremental_marking_duration);
+        let blocked_time_taken = atomic_pause_duration.op_add((*this).current_.incremental_marking_duration);
         let concurrent_gc_time: TimeDelta = {
-            let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).background_scopes_mutex_));
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).background_scopes_mutex_));
             (*this).background_scopes_[150]
                 .op_add((*this).background_scopes_[151])
                 .op_add((*this).background_scopes_[152])
                 .op_add((*this).background_scopes_[153])
         };
-        let major_gc_duration: TimeDelta = blocked_time_taken.op_add(concurrent_gc_time);
-        let major_allocation_duration: TimeDelta = (*this)
+        let major_gc_duration = blocked_time_taken.op_add(concurrent_gc_time);
+        let major_allocation_duration = (*this)
             .current_
             .end_atomic_pause_time
             .base
@@ -844,9 +860,9 @@ impl GCTracer {
         Self::FetchBackgroundCounters(this);
         if Heap::IsYoungGenerationCollector(collector) {
             Self::ReportYoungCycleToRecorder(this);
-            let per_thread_wall_time: TimeDelta = YoungGenerationWallTime(&raw const (*this).current_)
+            let per_thread_wall_time = YoungGenerationWallTime(&raw const (*this).current_)
                 .op_div((*this).current_.concurrency_estimate as isize);
-            BytesAndDurationBuffer::Push(
+            RingBuffer::<BytesAndDuration>::Push_BytesAndDuration_ref(
                 &raw mut (*this).recorded_minor_gc_per_thread_,
                 &BytesAndDuration::new_usize((*this).current_.survived_young_object_size, per_thread_wall_time),
             );
@@ -858,7 +874,7 @@ impl GCTracer {
                 // scopes are never reported by young cycles.
                 TimeDelta::op_add_assign(&raw mut (*this).previous_.scopes[26], (*this).current_.scopes[26]);
                 TimeDelta::op_add_assign(&raw mut (*this).previous_.scopes[153], (*this).current_.scopes[153]);
-                swap_Event(&raw mut (*this).current_, &raw mut (*this).previous_);
+                __Cr_swap_T_T_41_4e003::<GCTracer_Event>(&raw mut (*this).current_, &raw mut (*this).previous_);
                 (*this).young_gc_during_full_gc_sweeping_ = false;
             }
         } else {
@@ -995,19 +1011,19 @@ impl GCTracer {
         // Ideally counters are monotonically increasing, but in practise this
         // isn't always true and we observe small decrease between GC cycles, leading
         // to negative delta.
-        let new_space_allocated_bytes: usize = new_space_counter_bytes
+        let new_space_allocated_bytes = new_space_counter_bytes
             .max((*this).new_space_allocation_counter_bytes_)
             .wrapping_sub((*this).new_space_allocation_counter_bytes_);
-        let old_generation_allocated_bytes: usize = old_generation_counter_bytes
+        let old_generation_allocated_bytes = old_generation_counter_bytes
             .max((*this).old_generation_allocation_counter_bytes_)
             .wrapping_sub((*this).old_generation_allocation_counter_bytes_);
-        let embedder_allocated_bytes: usize = embedder_counter_bytes
+        let embedder_allocated_bytes = embedder_counter_bytes
             .max((*this).embedder_allocation_counter_bytes_)
             .wrapping_sub((*this).embedder_allocation_counter_bytes_);
-        let external_allocated_bytes: usize = external_counter_bytes
+        let external_allocated_bytes = external_counter_bytes
             .max((*this).external_allocation_counter_bytes_)
             .wrapping_sub((*this).external_allocation_counter_bytes_);
-        let allocation_duration: TimeDelta = current.base.op_sub_TimeTicks((*this).allocation_time_);
+        let allocation_duration = current.base.op_sub_TimeTicks((*this).allocation_time_);
         (*this).allocation_time_ = current;
         (*this).new_space_allocation_counter_bytes_ = new_space_counter_bytes;
         (*this).old_generation_allocation_counter_bytes_ = old_generation_counter_bytes;
@@ -1052,8 +1068,8 @@ impl GCTracer {
         //    correctly later on.
         // 4. The first non-zero increment after a reset always just increments by 1s.
         let mut code_flushing_increase_s: u16 = 0;
-        if (*this).last_marking_start_time_for_code_flushing_.base.base.base.base.base.has_value() {
-            let diff: TimeDelta = marking_start.base.op_sub_TimeTicks(*optional_TimeTicks::value(
+        if (*this).last_marking_start_time_for_code_flushing_.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            let diff = marking_start.base.op_sub_TimeTicks(*__Cr_optional_15d95::<TimeTicks>::__Cr_value_f7c19(
                 &raw mut (*this).last_marking_start_time_for_code_flushing_,
             ));
             if __Cr_op_gt_strong_ordering__CmpUnspecifiedParam_c02e4(
@@ -1066,10 +1082,10 @@ impl GCTracer {
             }
         }
         (*this).code_flushing_increase_s_ = code_flushing_increase_s;
-        if !(*this).last_marking_start_time_for_code_flushing_.base.base.base.base.base.has_value()
+        if !(*this).last_marking_start_time_for_code_flushing_.base.base.base.base.base.__Cr_has_value_const_bef97()
             || code_flushing_increase_s > 0
         {
-            optional_TimeTicks::op_assign_TimeTicks_ref_0(
+            __Cr_optional_15d95::<TimeTicks>::__Cr_op_assign_T_444_1bbeb(
                 &raw mut (*this).last_marking_start_time_for_code_flushing_,
                 marking_start,
             );
@@ -1090,14 +1106,14 @@ impl GCTracer {
     pub unsafe fn CodeFlushingIncrease(this: *const Self) -> u16 { (*this).code_flushing_increase_s_ }
 
     pub unsafe fn AddCompactionEvent(this: *mut Self, duration: f64, live_bytes_compacted: usize) {
-        BytesAndDurationBuffer::Push(
+        RingBuffer::<BytesAndDuration>::Push_BytesAndDuration_ref(
             &raw mut (*this).recorded_compactions_,
             &BytesAndDuration::new_usize(live_bytes_compacted, TimeDelta::FromMillisecondsD(duration)),
         );
     }
 
     pub unsafe fn AddSurvivalRatio(this: *mut Self, promotion_ratio: f64) {
-        RingBuffer_f64::Push(&raw mut (*this).recorded_survival_ratios_, promotion_ratio);
+        RingBuffer::<f64>::Push(&raw mut (*this).recorded_survival_ratios_, promotion_ratio);
     }
 
     pub unsafe fn AddIncrementalMarkingStep(this: *mut Self, duration: f64, bytes: usize) {
@@ -1127,15 +1143,19 @@ impl GCTracer {
         }
         let kBufferSize: i32 = 256;
         rt::local!(raw_buffer, [i8; 256]);
-        let buffer = Vector_i8::new_i8_ptr(raw_buffer as *mut i8, kBufferSize as usize);
+        let buffer = base_Vector_02473::<i8>::new_T_usize(raw_buffer as *mut i8, kBufferSize as usize);
         let mut arguments2 = rt::room!([__va_list_tag; 1]);
         rt::va_start(&raw mut arguments2 as *mut rt::VaList, va_);
-        VSNPrintF(span_i8::new_Vector_i8_ref(buffer), format, &raw mut arguments2 as *mut __va_list_tag);
+        VSNPrintF(
+            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+            format,
+            &raw mut arguments2 as *mut __va_list_tag,
+        );
         Heap::AddToRingBuffer((*this).heap_, buffer.begin());
     }
 
     pub unsafe fn Print(this: *const Self) {
-        let duration: TimeDelta = (*this).current_.end_time.base.op_sub_TimeTicks((*this).current_.start_time);
+        let duration = (*this).current_.end_time.base.op_sub_TimeTicks((*this).current_.start_time);
         let kIncrementalStatsSize: usize = 128;
         let mut incremental_buffer: [i8; 128] = {
             let mut v_1: [i8; 128] = [0; 128];
@@ -1145,7 +1165,7 @@ impl GCTracer {
         if (*this).current_.type_ == gc_tracer_event_type::INCREMENTAL_MARK_COMPACTOR {
             OS::SNPrintF(&raw mut incremental_buffer as *mut i8, kIncrementalStatsSize, c" (+ %.1f ms in %d steps since start of marking, biggest step %.1f ms, walltime since start of marking %.f ms)".as_ptr(), rt::va!(Self::current_scope(this, GCTracer_Scope::MC_INCREMENTAL), (*Self::incremental_scope(this, GCTracer_Scope::MC_INCREMENTAL)).steps, TimeDelta::InMillisecondsF(&raw const (*Self::incremental_scope(this, GCTracer_Scope::MC_INCREMENTAL)).longest_step), TimeDelta::InMillisecondsF(&(*this).current_.end_time.base.op_sub_TimeTicks((*this).current_.incremental_marking_start_time))));
         }
-        let total_external_time: f64 = Self::current_scope(this, GCTracer_Scope::HEAP_EXTERNAL_WEAK_GLOBAL_HANDLES)
+        let total_external_time = Self::current_scope(this, GCTracer_Scope::HEAP_EXTERNAL_WEAK_GLOBAL_HANDLES)
             + Self::current_scope(this, GCTracer_Scope::HEAP_EXTERNAL_EPILOGUE)
             + Self::current_scope(this, GCTracer_Scope::HEAP_EXTERNAL_PROLOGUE)
             + Self::current_scope(this, GCTracer_Scope::MC_INCREMENTAL_EXTERNAL_EPILOGUE)
@@ -1154,9 +1174,9 @@ impl GCTracer {
     }
 
     pub unsafe fn PrintNVP(this: *const Self) {
-        let duration: TimeDelta = (*this).current_.end_time.base.op_sub_TimeTicks((*this).current_.start_time);
-        let spent_in_mutator: TimeDelta = (*this).current_.start_time.base.op_sub_TimeTicks((*this).previous_.end_time);
-        let allocated_since_last_gc: usize =
+        let duration = (*this).current_.end_time.base.op_sub_TimeTicks((*this).current_.start_time);
+        let spent_in_mutator = (*this).current_.start_time.base.op_sub_TimeTicks((*this).previous_.end_time);
+        let allocated_since_last_gc =
             (*this).current_.start_object_size.wrapping_sub((*this).previous_.end_object_size);
         let mut incremental_walltime_duration = TimeDelta::new();
         if (*this).current_.type_ == gc_tracer_event_type::INCREMENTAL_MARK_COMPACTOR {
@@ -1164,7 +1184,7 @@ impl GCTracer {
                 (*this).current_.end_time.base.op_sub_TimeTicks((*this).current_.incremental_marking_start_time);
         }
         // Avoid data races when printing the background scopes.
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*(this as *mut Self)).background_scopes_mutex_));
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(this as *mut Self)).background_scopes_mutex_));
         rt::local!(json, UnsafeJsonEmitter);
         UnsafeJsonEmitter::ctor(json);
         let _json = rt::guard(json);
@@ -1177,13 +1197,13 @@ impl GCTracer {
         } else { 0 }), c"old_gen_allocation_limit".as_ptr(), HeapLimits::old_generation_allocation_limit(Heap::limits((*this).heap_))), c"global_allocation_limit".as_ptr(), HeapLimits::global_allocation_limit(Heap::limits((*this).heap_))), c"allocation_throughput".as_ptr(), Self::AllocationThroughputInBytesPerMillisecond(this)), c"new_space_allocation_throughput".as_ptr(), Self::NewSpaceAllocationThroughputInBytesPerMillisecond(this)), c"new_space_survive_rate".as_ptr(), (*(*this).heap_).new_space_surviving_rate_), c"allocated".as_ptr(), allocated_since_last_gc), c"promoted".as_ptr(), Heap::promoted_objects_size((*this).heap_)), c"new_space_survived".as_ptr(), Heap::new_space_surviving_object_size((*this).heap_)), c"nodes_died_in_new".as_ptr(), (*(*this).heap_).nodes_died_in_new_space_), c"nodes_copied_in_new".as_ptr(), (*(*this).heap_).nodes_copied_in_new_space_), c"nodes_promoted".as_ptr(), (*(*this).heap_).nodes_promoted_), c"promotion_ratio".as_ptr(), (*(*this).heap_).promotion_ratio_), c"average_survival_ratio".as_ptr(), Self::AverageSurvivalRatio(this)), c"promotion_rate".as_ptr(), (*(*this).heap_).promotion_rate_);
         match (*this).current_.type_ {
             gc_tracer_event_type::SCAVENGER => {
-                UnsafeJsonEmitter::p_usize(UnsafeJsonEmitter::p_usize(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_i32(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_bool(json, c"during_sweeping".as_ptr(), (*this).young_gc_during_full_gc_sweeping_), c"heap.prologue".as_ptr(), Self::current_scope(this, GCTracer_Scope::HEAP_PROLOGUE)), c"heap.epilogue".as_ptr(), Self::current_scope(this, GCTracer_Scope::HEAP_EPILOGUE)), c"heap.external.prologue".as_ptr(), Self::current_scope(this, GCTracer_Scope::HEAP_EXTERNAL_PROLOGUE)), c"heap.external.epilogue".as_ptr(), Self::current_scope(this, GCTracer_Scope::HEAP_EXTERNAL_EPILOGUE)), c"heap.external_weak_global_handles".as_ptr(), Self::current_scope(this, GCTracer_Scope::HEAP_EXTERNAL_WEAK_GLOBAL_HANDLES)), c"complete.sweep_array_buffers".as_ptr(), Self::current_scope(this, GCTracer_Scope::SCAVENGER_COMPLETE_SWEEP_ARRAY_BUFFERS)), c"scavenge".as_ptr(), Self::current_scope(this, GCTracer_Scope::SCAVENGER_SCAVENGE)), c"scavenge.free_remembered_set".as_ptr(), Self::current_scope(this, GCTracer_Scope::SCAVENGER_FREE_REMEMBERED_SET)), c"scavenge.roots".as_ptr(), Self::current_scope(this, GCTracer_Scope::SCAVENGER_SCAVENGE_ROOTS)), c"scavenge.weak".as_ptr(), Self::current_scope(this, GCTracer_Scope::SCAVENGER_SCAVENGE_WEAK)), c"scavenge.weak_global_handles.identify".as_ptr(), Self::current_scope(this, GCTracer_Scope::SCAVENGER_SCAVENGE_WEAK_GLOBAL_HANDLES_IDENTIFY)), c"scavenge.weak_global_handles.process".as_ptr(), Self::current_scope(this, GCTracer_Scope::SCAVENGER_SCAVENGE_WEAK_GLOBAL_HANDLES_PROCESS)), c"scavenge.parallel".as_ptr(), Self::current_scope(this, GCTracer_Scope::SCAVENGER_SCAVENGE_PARALLEL)), c"scavenge.pin_objects_conservative".as_ptr(), Self::current_scope(this, GCTracer_Scope::SCAVENGER_SCAVENGE_PIN_OBJECTS_CONSERVATIVE)), c"scavenge.pin_objects_precise".as_ptr(), Self::current_scope(this, GCTracer_Scope::SCAVENGER_SCAVENGE_PIN_OBJECTS_PRECISE)), c"scavenge.restore_pinned".as_ptr(), Self::current_scope(this, GCTracer_Scope::SCAVENGER_SCAVENGE_RESTORE_AND_QUARANTINE_PINNED)), c"scavenge.sweep_array_buffers".as_ptr(), Self::current_scope(this, GCTracer_Scope::SCAVENGER_SWEEP_ARRAY_BUFFERS)), c"scavenge.resize_new_space".as_ptr(), Self::current_scope(this, GCTracer_Scope::SCAVENGER_RESIZE_NEW_SPACE)), c"background.scavenge.parallel".as_ptr(), Self::current_scope(this, GCTracer_Scope::SCAVENGER_BACKGROUND_SCAVENGE_PARALLEL)), c"incremental.steps_count".as_ptr(), (*Self::incremental_scope(this, GCTracer_Scope::MC_INCREMENTAL)).steps), c"incremental.steps_took".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_INCREMENTAL)), c"scavenge_throughput".as_ptr(), optional_f64::value_or_f64(&mut Self::YoungGenerationSpeedInBytesPerMillisecond(this, kOnlyAtomicPause), &mut 0.0)), c"quarantined_size".as_ptr(), SemiSpaceNewSpace::QuarantinedSize(Heap::semi_space_new_space((*this).heap_))), c"quarantined_pages".as_ptr(), SemiSpaceNewSpace::QuarantinedPageCount(Heap::semi_space_new_space((*this).heap_)));
+                UnsafeJsonEmitter::p_usize(UnsafeJsonEmitter::p_usize(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_i32(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_bool(json, c"during_sweeping".as_ptr(), (*this).young_gc_during_full_gc_sweeping_), c"heap.prologue".as_ptr(), Self::current_scope(this, GCTracer_Scope::HEAP_PROLOGUE)), c"heap.epilogue".as_ptr(), Self::current_scope(this, GCTracer_Scope::HEAP_EPILOGUE)), c"heap.external.prologue".as_ptr(), Self::current_scope(this, GCTracer_Scope::HEAP_EXTERNAL_PROLOGUE)), c"heap.external.epilogue".as_ptr(), Self::current_scope(this, GCTracer_Scope::HEAP_EXTERNAL_EPILOGUE)), c"heap.external_weak_global_handles".as_ptr(), Self::current_scope(this, GCTracer_Scope::HEAP_EXTERNAL_WEAK_GLOBAL_HANDLES)), c"complete.sweep_array_buffers".as_ptr(), Self::current_scope(this, GCTracer_Scope::SCAVENGER_COMPLETE_SWEEP_ARRAY_BUFFERS)), c"scavenge".as_ptr(), Self::current_scope(this, GCTracer_Scope::SCAVENGER_SCAVENGE)), c"scavenge.free_remembered_set".as_ptr(), Self::current_scope(this, GCTracer_Scope::SCAVENGER_FREE_REMEMBERED_SET)), c"scavenge.roots".as_ptr(), Self::current_scope(this, GCTracer_Scope::SCAVENGER_SCAVENGE_ROOTS)), c"scavenge.weak".as_ptr(), Self::current_scope(this, GCTracer_Scope::SCAVENGER_SCAVENGE_WEAK)), c"scavenge.weak_global_handles.identify".as_ptr(), Self::current_scope(this, GCTracer_Scope::SCAVENGER_SCAVENGE_WEAK_GLOBAL_HANDLES_IDENTIFY)), c"scavenge.weak_global_handles.process".as_ptr(), Self::current_scope(this, GCTracer_Scope::SCAVENGER_SCAVENGE_WEAK_GLOBAL_HANDLES_PROCESS)), c"scavenge.parallel".as_ptr(), Self::current_scope(this, GCTracer_Scope::SCAVENGER_SCAVENGE_PARALLEL)), c"scavenge.pin_objects_conservative".as_ptr(), Self::current_scope(this, GCTracer_Scope::SCAVENGER_SCAVENGE_PIN_OBJECTS_CONSERVATIVE)), c"scavenge.pin_objects_precise".as_ptr(), Self::current_scope(this, GCTracer_Scope::SCAVENGER_SCAVENGE_PIN_OBJECTS_PRECISE)), c"scavenge.restore_pinned".as_ptr(), Self::current_scope(this, GCTracer_Scope::SCAVENGER_SCAVENGE_RESTORE_AND_QUARANTINE_PINNED)), c"scavenge.sweep_array_buffers".as_ptr(), Self::current_scope(this, GCTracer_Scope::SCAVENGER_SWEEP_ARRAY_BUFFERS)), c"scavenge.resize_new_space".as_ptr(), Self::current_scope(this, GCTracer_Scope::SCAVENGER_RESIZE_NEW_SPACE)), c"background.scavenge.parallel".as_ptr(), Self::current_scope(this, GCTracer_Scope::SCAVENGER_BACKGROUND_SCAVENGE_PARALLEL)), c"incremental.steps_count".as_ptr(), (*Self::incremental_scope(this, GCTracer_Scope::MC_INCREMENTAL)).steps), c"incremental.steps_took".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_INCREMENTAL)), c"scavenge_throughput".as_ptr(), __Cr_optional_15d95::<f64>::value_or(&mut Self::YoungGenerationSpeedInBytesPerMillisecond(this, kOnlyAtomicPause), &mut 0.0)), c"quarantined_size".as_ptr(), SemiSpaceNewSpace::QuarantinedSize(Heap::semi_space_new_space((*this).heap_))), c"quarantined_pages".as_ptr(), SemiSpaceNewSpace::QuarantinedPageCount(Heap::semi_space_new_space((*this).heap_)));
             }
             gc_tracer_event_type::MINOR_MARK_SWEEPER | gc_tracer_event_type::INCREMENTAL_MINOR_MARK_SWEEPER => {
                 UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(json, c"minor_ms".as_ptr(), Self::current_scope(this, GCTracer_Scope::MINOR_MS)), c"mark".as_ptr(), Self::current_scope(this, GCTracer_Scope::MINOR_MS_MARK)), c"mark.incremental_seed".as_ptr(), Self::current_scope(this, GCTracer_Scope::MINOR_MS_MARK_INCREMENTAL_SEED)), c"mark.finish_incremental".as_ptr(), Self::current_scope(this, GCTracer_Scope::MINOR_MS_MARK_FINISH_INCREMENTAL)), c"mark.seed".as_ptr(), Self::current_scope(this, GCTracer_Scope::MINOR_MS_MARK_SEED)), c"mark.traced_handles".as_ptr(), Self::current_scope(this, GCTracer_Scope::MINOR_MS_MARK_TRACED_HANDLES)), c"mark.closure_parallel".as_ptr(), Self::current_scope(this, GCTracer_Scope::MINOR_MS_MARK_CLOSURE_PARALLEL)), c"mark.closure".as_ptr(), Self::current_scope(this, GCTracer_Scope::MINOR_MS_MARK_CLOSURE)), c"mark.conservative_stack".as_ptr(), Self::current_scope(this, GCTracer_Scope::MINOR_MS_MARK_CONSERVATIVE_STACK)), c"clear".as_ptr(), Self::current_scope(this, GCTracer_Scope::MINOR_MS_CLEAR)), c"clear.string_table".as_ptr(), Self::current_scope(this, GCTracer_Scope::MINOR_MS_CLEAR_STRING_TABLE)), c"clear.global_handles".as_ptr(), Self::current_scope(this, GCTracer_Scope::MINOR_MS_CLEAR_WEAK_GLOBAL_HANDLES)), c"complete.sweep_array_buffers".as_ptr(), Self::current_scope(this, GCTracer_Scope::MINOR_MS_COMPLETE_SWEEP_ARRAY_BUFFERS)), c"complete.sweeping".as_ptr(), Self::current_scope(this, GCTracer_Scope::MINOR_MS_COMPLETE_SWEEPING)), c"sweep".as_ptr(), Self::current_scope(this, GCTracer_Scope::MINOR_MS_SWEEP)), c"sweep.new".as_ptr(), Self::current_scope(this, GCTracer_Scope::MINOR_MS_SWEEP_NEW)), c"sweep.new_lo".as_ptr(), Self::current_scope(this, GCTracer_Scope::MINOR_MS_SWEEP_NEW_LO)), c"sweep.update_string_table".as_ptr(), Self::current_scope(this, GCTracer_Scope::MINOR_MS_SWEEP_UPDATE_STRING_TABLE)), c"sweep.start_jobs".as_ptr(), Self::current_scope(this, GCTracer_Scope::MINOR_MS_SWEEP_START_JOBS)), c"sweep.array_buffers".as_ptr(), Self::current_scope(this, GCTracer_Scope::YOUNG_ARRAY_BUFFER_SWEEP)), c"finish".as_ptr(), Self::current_scope(this, GCTracer_Scope::MINOR_MS_FINISH)), c"finish.ensure_capacity".as_ptr(), Self::current_scope(this, GCTracer_Scope::MINOR_MS_FINISH_ENSURE_CAPACITY)), c"finish.sweep_array_buffers".as_ptr(), Self::current_scope(this, GCTracer_Scope::MINOR_MS_FINISH_SWEEP_ARRAY_BUFFERS)), c"background.mark".as_ptr(), Self::current_scope(this, GCTracer_Scope::MINOR_MS_BACKGROUND_MARKING)), c"background.sweep".as_ptr(), Self::current_scope(this, GCTracer_Scope::MINOR_MS_BACKGROUND_SWEEPING)), c"background.sweep.array_buffers".as_ptr(), Self::current_scope(this, GCTracer_Scope::BACKGROUND_YOUNG_ARRAY_BUFFER_SWEEP)), c"conservative_stack_scanning".as_ptr(), Self::current_scope(this, GCTracer_Scope::CONSERVATIVE_STACK_SCANNING));
             }
             gc_tracer_event_type::MARK_COMPACTOR | gc_tracer_event_type::INCREMENTAL_MARK_COMPACTOR => {
-                UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_i32(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_bool(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_usize(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(json, c"heap.prologue".as_ptr(), Self::current_scope(this, GCTracer_Scope::HEAP_PROLOGUE)), c"heap.embedder_tracing_epilogue".as_ptr(), Self::current_scope(this, GCTracer_Scope::HEAP_EMBEDDER_TRACING_EPILOGUE)), c"heap.epilogue".as_ptr(), Self::current_scope(this, GCTracer_Scope::HEAP_EPILOGUE)), c"heap.external.prologue".as_ptr(), Self::current_scope(this, GCTracer_Scope::HEAP_EXTERNAL_PROLOGUE)), c"heap.external.epilogue".as_ptr(), Self::current_scope(this, GCTracer_Scope::HEAP_EXTERNAL_EPILOGUE)), c"heap.external.weak_global_handles".as_ptr(), Self::current_scope(this, GCTracer_Scope::HEAP_EXTERNAL_WEAK_GLOBAL_HANDLES)), c"clear".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_CLEAR)), c"clear.external_string_table".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_CLEAR_EXTERNAL_STRING_TABLE)), c"clear.weak_global_handles".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_CLEAR_WEAK_GLOBAL_HANDLES)), c"clear.dependent_code".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_CLEAR_DEPENDENT_CODE)), c"clear.maps".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_CLEAR_MAPS)), c"clear.slots_buffer".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_CLEAR_SLOTS_BUFFER)), c"clear.weak_collections".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_CLEAR_WEAK_COLLECTIONS)), c"clear.weak_lists".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_CLEAR_WEAK_LISTS)), c"clear.weak_references_trivial".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_CLEAR_WEAK_REFERENCES_TRIVIAL)), c"clear.weak_references_non_trivial".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_CLEAR_WEAK_REFERENCES_NON_TRIVIAL)), c"clear.js_weak_references".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_CLEAR_JS_WEAK_REFERENCES)), c"clear.join_filter_job".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_CLEAR_WEAK_REFERENCES_JOIN_FILTER_JOB)), c"clear.join_job".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_CLEAR_JOIN_JOB)), c"weakness_handling".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_WEAKNESS_HANDLING)), c"complete.sweep_array_buffers".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_COMPLETE_SWEEP_ARRAY_BUFFERS)), c"complete.sweeping".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_COMPLETE_SWEEPING)), c"epilogue".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_EPILOGUE)), c"evacuate".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_EVACUATE)), c"evacuate.pin_pages".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_EVACUATE_PIN_PAGES)), c"evacuate.candidates".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_EVACUATE_CANDIDATES)), c"evacuate.copy".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_EVACUATE_COPY)), c"evacuate.prologue".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_EVACUATE_PROLOGUE)), c"evacuate.epilogue".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_EVACUATE_EPILOGUE)), c"evacuate.rebalance".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_EVACUATE_REBALANCE)), c"evacuate.update_pointers".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_EVACUATE_UPDATE_POINTERS)), c"evacuate.update_pointers.to_new_roots".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_EVACUATE_UPDATE_POINTERS_TO_NEW_ROOTS)), c"evacuate.update_pointers.slots.main".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_EVACUATE_UPDATE_POINTERS_SLOTS_MAIN)), c"evacuate.update_pointers.weak".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_EVACUATE_UPDATE_POINTERS_WEAK)), c"finish".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_FINISH)), c"finish.sweep_array_buffers".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_FINISH_SWEEP_ARRAY_BUFFERS)), c"mark".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_MARK)), c"mark.finish_incremental".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_MARK_FINISH_INCREMENTAL)), c"mark.roots".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_MARK_ROOTS)), c"mark.full_closure_parallel".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_MARK_FULL_CLOSURE_PARALLEL)), c"mark.full_closure".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_MARK_FULL_CLOSURE)), c"mark.ephemeron.marking".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING)), c"mark.ephemeron.linear".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_MARK_WEAK_CLOSURE_EPHEMERON_LINEAR)), c"mark.embedder_prologue".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_MARK_EMBEDDER_PROLOGUE)), c"mark.embedder_tracing".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_MARK_EMBEDDER_TRACING)), c"mark.js_global_proxies".as_ptr(), (*this).current_.found_js_global_proxies), c"prologue".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_PROLOGUE)), c"sweep".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_SWEEP)), c"sweep.code".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_SWEEP_CODE)), c"sweep.map".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_SWEEP_MAP)), c"sweep.new".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_SWEEP_NEW)), c"sweep.new_lo".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_SWEEP_NEW_LO)), c"sweep.old".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_SWEEP_OLD)), c"sweep.start_jobs".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_SWEEP_START_JOBS)), c"is_incremental".as_ptr(), (*this).current_.type_ == gc_tracer_event_type::INCREMENTAL_MARK_COMPACTOR), c"incremental".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_INCREMENTAL)), c"incremental.finalize.external.prologue".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_INCREMENTAL_EXTERNAL_PROLOGUE)), c"incremental.finalize.external.epilogue".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_INCREMENTAL_EXTERNAL_EPILOGUE)), c"incremental.layout_change".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_INCREMENTAL_LAYOUT_CHANGE)), c"incremental.sweep_array_buffers".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_INCREMENTAL_START)), c"incremental.sweeping".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_INCREMENTAL_SWEEPING)), c"incremental.embedder_tracing".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_INCREMENTAL_EMBEDDER_TRACING)), c"incremental_wrapper_tracing_longest_step".as_ptr(), TimeDelta::InMillisecondsF(&raw const (*Self::incremental_scope(this, GCTracer_Scope::MC_INCREMENTAL_EMBEDDER_TRACING)).longest_step)), c"incremental_longest_step".as_ptr(), TimeDelta::InMillisecondsF(&raw const (*Self::incremental_scope(this, GCTracer_Scope::MC_INCREMENTAL)).longest_step)), c"incremental_steps_count".as_ptr(), (*Self::incremental_scope(this, GCTracer_Scope::MC_INCREMENTAL)).steps), c"incremental_marking_throughput".as_ptr(), Self::IncrementalMarkingSpeedInBytesPerMillisecond(this)), c"incremental_walltime_duration".as_ptr(), TimeDelta::InMillisecondsF(&raw const incremental_walltime_duration)), c"background.mark".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_BACKGROUND_MARKING)), c"background.sweep".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_BACKGROUND_SWEEPING)), c"background.evacuate.copy".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_BACKGROUND_EVACUATE_COPY)), c"background.evacuate.update_pointers".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_BACKGROUND_EVACUATE_UPDATE_POINTERS)), c"conservative_stack_scanning".as_ptr(), Self::current_scope(this, GCTracer_Scope::CONSERVATIVE_STACK_SCANNING)), c"compaction_speed".as_ptr(), optional_f64::value_or_f64(&mut Self::CompactionSpeedInBytesPerMillisecond(this), &mut 0.0));
+                UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_i32(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_bool(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_usize(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(UnsafeJsonEmitter::p_f64(json, c"heap.prologue".as_ptr(), Self::current_scope(this, GCTracer_Scope::HEAP_PROLOGUE)), c"heap.embedder_tracing_epilogue".as_ptr(), Self::current_scope(this, GCTracer_Scope::HEAP_EMBEDDER_TRACING_EPILOGUE)), c"heap.epilogue".as_ptr(), Self::current_scope(this, GCTracer_Scope::HEAP_EPILOGUE)), c"heap.external.prologue".as_ptr(), Self::current_scope(this, GCTracer_Scope::HEAP_EXTERNAL_PROLOGUE)), c"heap.external.epilogue".as_ptr(), Self::current_scope(this, GCTracer_Scope::HEAP_EXTERNAL_EPILOGUE)), c"heap.external.weak_global_handles".as_ptr(), Self::current_scope(this, GCTracer_Scope::HEAP_EXTERNAL_WEAK_GLOBAL_HANDLES)), c"clear".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_CLEAR)), c"clear.external_string_table".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_CLEAR_EXTERNAL_STRING_TABLE)), c"clear.weak_global_handles".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_CLEAR_WEAK_GLOBAL_HANDLES)), c"clear.dependent_code".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_CLEAR_DEPENDENT_CODE)), c"clear.maps".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_CLEAR_MAPS)), c"clear.slots_buffer".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_CLEAR_SLOTS_BUFFER)), c"clear.weak_collections".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_CLEAR_WEAK_COLLECTIONS)), c"clear.weak_lists".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_CLEAR_WEAK_LISTS)), c"clear.weak_references_trivial".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_CLEAR_WEAK_REFERENCES_TRIVIAL)), c"clear.weak_references_non_trivial".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_CLEAR_WEAK_REFERENCES_NON_TRIVIAL)), c"clear.js_weak_references".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_CLEAR_JS_WEAK_REFERENCES)), c"clear.join_filter_job".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_CLEAR_WEAK_REFERENCES_JOIN_FILTER_JOB)), c"clear.join_job".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_CLEAR_JOIN_JOB)), c"weakness_handling".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_WEAKNESS_HANDLING)), c"complete.sweep_array_buffers".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_COMPLETE_SWEEP_ARRAY_BUFFERS)), c"complete.sweeping".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_COMPLETE_SWEEPING)), c"epilogue".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_EPILOGUE)), c"evacuate".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_EVACUATE)), c"evacuate.pin_pages".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_EVACUATE_PIN_PAGES)), c"evacuate.candidates".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_EVACUATE_CANDIDATES)), c"evacuate.copy".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_EVACUATE_COPY)), c"evacuate.prologue".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_EVACUATE_PROLOGUE)), c"evacuate.epilogue".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_EVACUATE_EPILOGUE)), c"evacuate.rebalance".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_EVACUATE_REBALANCE)), c"evacuate.update_pointers".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_EVACUATE_UPDATE_POINTERS)), c"evacuate.update_pointers.to_new_roots".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_EVACUATE_UPDATE_POINTERS_TO_NEW_ROOTS)), c"evacuate.update_pointers.slots.main".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_EVACUATE_UPDATE_POINTERS_SLOTS_MAIN)), c"evacuate.update_pointers.weak".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_EVACUATE_UPDATE_POINTERS_WEAK)), c"finish".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_FINISH)), c"finish.sweep_array_buffers".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_FINISH_SWEEP_ARRAY_BUFFERS)), c"mark".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_MARK)), c"mark.finish_incremental".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_MARK_FINISH_INCREMENTAL)), c"mark.roots".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_MARK_ROOTS)), c"mark.full_closure_parallel".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_MARK_FULL_CLOSURE_PARALLEL)), c"mark.full_closure".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_MARK_FULL_CLOSURE)), c"mark.ephemeron.marking".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_MARK_WEAK_CLOSURE_EPHEMERON_MARKING)), c"mark.ephemeron.linear".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_MARK_WEAK_CLOSURE_EPHEMERON_LINEAR)), c"mark.embedder_prologue".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_MARK_EMBEDDER_PROLOGUE)), c"mark.embedder_tracing".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_MARK_EMBEDDER_TRACING)), c"mark.js_global_proxies".as_ptr(), (*this).current_.found_js_global_proxies), c"prologue".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_PROLOGUE)), c"sweep".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_SWEEP)), c"sweep.code".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_SWEEP_CODE)), c"sweep.map".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_SWEEP_MAP)), c"sweep.new".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_SWEEP_NEW)), c"sweep.new_lo".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_SWEEP_NEW_LO)), c"sweep.old".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_SWEEP_OLD)), c"sweep.start_jobs".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_SWEEP_START_JOBS)), c"is_incremental".as_ptr(), (*this).current_.type_ == gc_tracer_event_type::INCREMENTAL_MARK_COMPACTOR), c"incremental".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_INCREMENTAL)), c"incremental.finalize.external.prologue".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_INCREMENTAL_EXTERNAL_PROLOGUE)), c"incremental.finalize.external.epilogue".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_INCREMENTAL_EXTERNAL_EPILOGUE)), c"incremental.layout_change".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_INCREMENTAL_LAYOUT_CHANGE)), c"incremental.sweep_array_buffers".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_INCREMENTAL_START)), c"incremental.sweeping".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_INCREMENTAL_SWEEPING)), c"incremental.embedder_tracing".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_INCREMENTAL_EMBEDDER_TRACING)), c"incremental_wrapper_tracing_longest_step".as_ptr(), TimeDelta::InMillisecondsF(&raw const (*Self::incremental_scope(this, GCTracer_Scope::MC_INCREMENTAL_EMBEDDER_TRACING)).longest_step)), c"incremental_longest_step".as_ptr(), TimeDelta::InMillisecondsF(&raw const (*Self::incremental_scope(this, GCTracer_Scope::MC_INCREMENTAL)).longest_step)), c"incremental_steps_count".as_ptr(), (*Self::incremental_scope(this, GCTracer_Scope::MC_INCREMENTAL)).steps), c"incremental_marking_throughput".as_ptr(), Self::IncrementalMarkingSpeedInBytesPerMillisecond(this)), c"incremental_walltime_duration".as_ptr(), TimeDelta::InMillisecondsF(&raw const incremental_walltime_duration)), c"background.mark".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_BACKGROUND_MARKING)), c"background.sweep".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_BACKGROUND_SWEEPING)), c"background.evacuate.copy".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_BACKGROUND_EVACUATE_COPY)), c"background.evacuate.update_pointers".as_ptr(), Self::current_scope(this, GCTracer_Scope::MC_BACKGROUND_EVACUATE_UPDATE_POINTERS)), c"conservative_stack_scanning".as_ptr(), Self::current_scope(this, GCTracer_Scope::CONSERVATIVE_STACK_SCANNING)), c"compaction_speed".as_ptr(), __Cr_optional_15d95::<f64>::value_or(&mut Self::CompactionSpeedInBytesPerMillisecond(this), &mut 0.0));
             }
             gc_tracer_event_type::START => {}
             _ => {}
@@ -1195,7 +1215,7 @@ impl GCTracer {
             Isolate::PrintWithTimestamp(
                 Heap::isolate((*this).heap_),
                 c"GC: %s\n".as_ptr(),
-                rt::va!(string::c_str(json_str)),
+                rt::va!(string::__Cr_c_str_const_e0295(json_str)),
             );
         }
         Heap::is_gc_tracing_category_enabled((*this).heap_);
@@ -1205,7 +1225,7 @@ impl GCTracer {
         if duration.IsZero() || bytes == 0 {
             return;
         }
-        let current_speed: f64 = bytes as f64 / TimeDelta::InMillisecondsF(&raw const duration);
+        let current_speed = bytes as f64 / TimeDelta::InMillisecondsF(&raw const duration);
         if (*this).recorded_major_incremental_marking_speed_ == 0.0 {
             (*this).recorded_major_incremental_marking_speed_ = current_speed;
         } else {
@@ -1215,27 +1235,29 @@ impl GCTracer {
     }
 
     pub unsafe fn RecordTimeToIncrementalMarkingTask(this: *mut Self, mut time_to_task: TimeDelta) {
-        if !(*this).average_time_to_incremental_marking_task_.base.base.base.base.base.has_value() {
-            optional_TimeDelta::__Cr_emplace_TimeDelta_ref_0_TimeDelta_ref_467_d52fd(
+        if !(*this).average_time_to_incremental_marking_task_.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            __Cr_optional_15d95::<TimeDelta>::__Cr_emplace_T_467_7cb11(
                 &raw mut (*this).average_time_to_incremental_marking_task_,
                 &raw mut time_to_task,
             );
         } else {
-            optional_TimeDelta::op_assign_TimeDelta_0(
+            __Cr_optional_15d95::<TimeDelta>::__Cr_op_assign_T_444_1bbeb(
                 &raw mut (*this).average_time_to_incremental_marking_task_,
-                (*optional_TimeDelta::value(&raw mut (*this).average_time_to_incremental_marking_task_))
-                    .op_add(time_to_task)
-                    .op_div(2),
+                (*__Cr_optional_15d95::<TimeDelta>::__Cr_value_f7c19(
+                    &raw mut (*this).average_time_to_incremental_marking_task_,
+                ))
+                .op_add(time_to_task)
+                .op_div(2),
             );
         }
     }
 
-    pub unsafe fn AverageTimeToIncrementalMarkingTask(this: *const Self) -> optional_TimeDelta {
+    pub unsafe fn AverageTimeToIncrementalMarkingTask(this: *const Self) -> __Cr_optional_15d95<TimeDelta> {
         (*this).average_time_to_incremental_marking_task_
     }
 
     pub unsafe fn RecordEmbedderMarkingSpeed(this: *mut Self, bytes: usize, duration: TimeDelta) {
-        BytesAndDurationBuffer::Push(
+        RingBuffer::<BytesAndDuration>::Push_BytesAndDuration_ref(
             &raw mut (*this).recorded_embedder_marking_,
             &BytesAndDuration::new_usize(bytes, duration),
         );
@@ -1248,7 +1270,7 @@ impl GCTracer {
     ) {
         (*this).total_duration_since_last_mark_compact_ =
             mark_compact_end_time.base.op_sub_TimeTicks((*this).previous_mark_compact_end_time_);
-        let mutator_duration: TimeDelta = (*this).total_duration_since_last_mark_compact_.op_sub(mark_compact_duration);
+        let mutator_duration = (*this).total_duration_since_last_mark_compact_.op_sub(mark_compact_duration);
         if (*this).average_mark_compact_duration_ == 0.0 && (*this).average_mutator_duration_ == 0.0 {
             // This is the first event with mutator and mark-compact durations.
             (*this).average_mark_compact_duration_ = TimeDelta::InMillisecondsF(&raw const mark_compact_duration);
@@ -1271,7 +1293,7 @@ impl GCTracer {
     }
 
     pub unsafe fn AverageMarkCompactMutatorUtilization(this: *const Self) -> f64 {
-        let average_total_duration: f64 = (*this).average_mark_compact_duration_ + (*this).average_mutator_duration_;
+        let average_total_duration = (*this).average_mark_compact_duration_ + (*this).average_mutator_duration_;
         if average_total_duration == 0.0 {
             return 1.0;
         }
@@ -1293,14 +1315,14 @@ impl GCTracer {
         Self::kConservativeSpeedInBytesPerMillisecond
     }
 
-    pub unsafe fn EmbedderSpeedInBytesPerMillisecond(this: *const Self) -> optional_f64 {
+    pub unsafe fn EmbedderSpeedInBytesPerMillisecond(this: *const Self) -> __Cr_optional_15d95<f64> {
         BoundedAverageSpeed(&raw const (*this).recorded_embedder_marking_)
     }
 
     pub unsafe fn YoungGenerationSpeedInBytesPerMillisecond(
         this: *const Self,
         mode: YoungGenerationSpeedMode,
-    ) -> optional_f64 {
+    ) -> __Cr_optional_15d95<f64> {
         match mode {
             kUpToAndIncludingAtomicPause => {
                 return BoundedAverageSpeed(&raw const (*this).recorded_minor_gc_per_thread_);
@@ -1311,35 +1333,35 @@ impl GCTracer {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    pub unsafe fn CompactionSpeedInBytesPerMillisecond(this: *const Self) -> optional_f64 {
+    pub unsafe fn CompactionSpeedInBytesPerMillisecond(this: *const Self) -> __Cr_optional_15d95<f64> {
         BoundedAverageSpeed(&raw const (*this).recorded_compactions_)
     }
 
-    pub unsafe fn MarkCompactSpeedInBytesPerMillisecond(this: *const Self) -> optional_f64 {
+    pub unsafe fn MarkCompactSpeedInBytesPerMillisecond(this: *const Self) -> __Cr_optional_15d95<f64> {
         BoundedAverageSpeed(&raw const (*this).recorded_mark_compacts_)
     }
 
-    pub unsafe fn FinalIncrementalMarkCompactSpeedInBytesPerMillisecond(this: *const Self) -> optional_f64 {
+    pub unsafe fn FinalIncrementalMarkCompactSpeedInBytesPerMillisecond(this: *const Self) -> __Cr_optional_15d95<f64> {
         BoundedAverageSpeed(&raw const (*this).recorded_incremental_mark_compacts_)
     }
 
-    pub unsafe fn OldGenerationSpeedInBytesPerMillisecond(this: *mut Self) -> optional_f64 {
+    pub unsafe fn OldGenerationSpeedInBytesPerMillisecond(this: *mut Self) -> __Cr_optional_15d95<f64> {
         if (*v8_flags.p()).gc_speed_uses_counters.to_bool() {
             return BoundedAverageSpeed(&raw const (*this).recorded_major_totals_);
         }
         let kMinimumMarkingSpeed: f64 = 0.5;
-        if (*this).combined_mark_compact_speed_cache_.base.base.base.base.base.has_value() {
+        if (*this).combined_mark_compact_speed_cache_.base.base.base.base.base.__Cr_has_value_const_bef97() {
             return (*this).combined_mark_compact_speed_cache_;
         }
         // MarkCompact speed is more stable than incremental marking speed, because
         // there might not be many incremental marking steps because of concurrent
         // marking.
         (*this).combined_mark_compact_speed_cache_ = Self::MarkCompactSpeedInBytesPerMillisecond(this);
-        if (*this).combined_mark_compact_speed_cache_.base.base.base.base.base.has_value() {
+        if (*this).combined_mark_compact_speed_cache_.base.base.base.base.base.__Cr_has_value_const_bef97() {
             return (*this).combined_mark_compact_speed_cache_;
         }
         let speed1 = Self::IncrementalMarkingSpeedInBytesPerMillisecond(this);
-        let speed2 = optional_f64::value_or_f64(
+        let speed2 = __Cr_optional_15d95::<f64>::value_or(
             &mut Self::FinalIncrementalMarkCompactSpeedInBytesPerMillisecond(this),
             &mut 0.0,
         );
@@ -1350,7 +1372,8 @@ impl GCTracer {
         } else {
             // Combine the speed of incremental step and the speed of the final step.
             // 1 / (1 / speed1 + 1 / speed2) = speed1 * speed2 / (speed1 + speed2).
-            (*this).combined_mark_compact_speed_cache_ = optional_f64::new_f64_0(speed1 * speed2 / (speed1 + speed2));
+            (*this).combined_mark_compact_speed_cache_ =
+                __Cr_optional_15d95::<f64>::__Cr_new_T_389_124fd(speed1 * speed2 / (speed1 + speed2));
         }
         (*this).combined_mark_compact_speed_cache_
     }
@@ -1377,15 +1400,15 @@ impl GCTracer {
     }
 
     pub unsafe fn AverageSurvivalRatio(this: *const Self) -> f64 {
-        if RingBuffer_f64::Empty(&raw const (*this).recorded_survival_ratios_) {
+        if RingBuffer::<f64>::Empty(&raw const (*this).recorded_survival_ratios_) {
             return 0.0;
         }
-        let sum = RingBuffer_f64::Reduce_Lambda(
+        let sum = RingBuffer::<f64>::Reduce_Lambda(
             &raw const (*this).recorded_survival_ratios_,
             GCTracer_AverageSurvivalRatio_Lambda { _empty: 0 },
             0.0,
         );
-        sum / RingBuffer_f64::Size(&raw const (*this).recorded_survival_ratios_) as i32 as f64
+        sum / RingBuffer::<f64>::Size(&raw const (*this).recorded_survival_ratios_) as i32 as f64
     }
 }
 
@@ -1402,20 +1425,20 @@ impl GCTracer_AverageSurvivalRatio_Lambda {
 
 impl GCTracer {
     pub unsafe fn SurvivalEventsRecorded(this: *const Self) -> bool {
-        !RingBuffer_f64::Empty(&raw const (*this).recorded_survival_ratios_)
+        !RingBuffer::<f64>::Empty(&raw const (*this).recorded_survival_ratios_)
     }
 
     pub unsafe fn ResetSurvivalEvents(this: *mut Self) {
-        RingBuffer_f64::Clear(&raw mut (*this).recorded_survival_ratios_);
+        RingBuffer::<f64>::Clear(&raw mut (*this).recorded_survival_ratios_);
     }
 
     pub unsafe fn NotifyIncrementalMarkingStart(this: *mut Self) {
         (*this).current_.incremental_marking_start_time = TimeTicks::Now();
-        if !(*this).start_of_observable_pause_.to_bool() {}
+        if !(*this).start_of_observable_pause_.__Cr_to_bool_const_b2e93() {}
     }
 
     pub unsafe fn FetchBackgroundCounters(this: *mut Self) {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).background_scopes_mutex_));
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).background_scopes_mutex_));
         let mut i = GCTracer_Scope::FIRST_BACKGROUND_SCOPE as i32;
         while i <= GCTracer_Scope::LAST_BACKGROUND_SCOPE as i32 {
             TimeDelta::op_add_assign(
@@ -1461,25 +1484,24 @@ impl GCTracer {
     }
 
     pub unsafe fn RecordGCSumCounters(this: *mut Self) {
-        let atomic_pause_duration: TimeDelta = (*this).current_.scopes[19];
-        let incremental_marking: TimeDelta = (*this).incremental_scopes_[4]
+        let atomic_pause_duration = (*this).current_.scopes[19];
+        let incremental_marking = (*this).incremental_scopes_[4]
             .duration
             .op_add((*this).incremental_scopes_[5].duration)
             .op_add((*this).current_.incremental_marking_duration);
         let incremental_sweeping = (*this).incremental_scopes_[6].duration;
-        let overall_duration: TimeDelta =
-            atomic_pause_duration.op_add(incremental_marking).op_add(incremental_sweeping);
+        let overall_duration = atomic_pause_duration.op_add(incremental_marking).op_add(incremental_sweeping);
         let background_duration: TimeDelta;
         let marking_background_duration: TimeDelta;
         {
-            let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).background_scopes_mutex_));
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).background_scopes_mutex_));
             background_duration = (*this).background_scopes_[150]
                 .op_add((*this).background_scopes_[151])
                 .op_add((*this).background_scopes_[152])
                 .op_add((*this).background_scopes_[153]);
             marking_background_duration = (*this).background_scopes_[152];
         }
-        BytesAndDurationBuffer::Push(
+        RingBuffer::<BytesAndDuration>::Push_BytesAndDuration_ref(
             &raw mut (*this).recorded_major_totals_,
             &BytesAndDuration::new_usize((*this).current_.end_object_size, overall_duration),
         );
@@ -1533,12 +1555,12 @@ pub unsafe fn GetContextId(isolate: *mut Isolate) -> Recorder_ContextId {
     let _scope = rt::scoped(HandleScope::new(isolate));
     Isolate::GetOrRegisterRecorderContextId(
         isolate,
-        DirectHandle_NativeContext::new_NativeContext(Isolate::native_context(isolate)),
+        DirectHandle::<NativeContext>::internal_new_T_674_f08ef(Isolate::native_context(isolate)),
     )
 }
 
 pub unsafe fn FlushBatchedEvents_5805(
-    batched_events: *mut GarbageCollectionFullMainThreadBatchedIncrementalMark,
+    batched_events: *mut GarbageCollectionBatchedEvents<GarbageCollectionFullMainThreadIncrementalMark>,
     isolate: *mut Isolate,
 ) {
     Recorder::AddMainThreadEvent_4cdc(
@@ -1546,14 +1568,17 @@ pub unsafe fn FlushBatchedEvents_5805(
         batched_events,
         GetContextId(isolate),
     );
-    GarbageCollectionFullMainThreadBatchedIncrementalMark::op_assign(
+    GarbageCollectionBatchedEvents::<GarbageCollectionFullMainThreadIncrementalMark>::op_assign(
         batched_events,
-        &mut rt::scoped(GarbageCollectionFullMainThreadBatchedIncrementalMark { events: vector_06e0::new() }).0,
+        &mut rt::scoped(GarbageCollectionBatchedEvents::<GarbageCollectionFullMainThreadIncrementalMark> {
+            events: vector_06e0::new(),
+        })
+        .0,
     );
 }
 
 pub unsafe fn FlushBatchedEvents_9def(
-    batched_events: *mut GarbageCollectionFullMainThreadBatchedIncrementalSweep,
+    batched_events: *mut GarbageCollectionBatchedEvents<GarbageCollectionFullMainThreadIncrementalSweep>,
     isolate: *mut Isolate,
 ) {
     Recorder::AddMainThreadEvent_fa42(
@@ -1561,25 +1586,33 @@ pub unsafe fn FlushBatchedEvents_9def(
         batched_events,
         GetContextId(isolate),
     );
-    GarbageCollectionFullMainThreadBatchedIncrementalSweep::op_assign(
+    GarbageCollectionBatchedEvents::<GarbageCollectionFullMainThreadIncrementalSweep>::op_assign(
         batched_events,
-        &mut rt::scoped(GarbageCollectionFullMainThreadBatchedIncrementalSweep { events: vector_2f5f::new() }).0,
+        &mut rt::scoped(GarbageCollectionBatchedEvents::<GarbageCollectionFullMainThreadIncrementalSweep> {
+            events: vector_2f5f::new(),
+        })
+        .0,
     );
 }
 
 impl GCTracer {
     pub unsafe fn ReportFullCycleToRecorder(this: *mut Self) {
         let cpp_heap = CppHeap::From(Heap::cpp_heap((*this).heap_));
-        let recorder: *const __Cr_shared_ptr_Recorder_807f7 = Isolate::metrics_recorder(Heap::isolate((*this).heap_));
+        let recorder = Isolate::metrics_recorder(Heap::isolate((*this).heap_));
         if !Recorder::HasEmbedderRecorder((*recorder).op_arrow()) {
-            GarbageCollectionFullMainThreadBatchedIncrementalMark::op_assign(
+            GarbageCollectionBatchedEvents::<GarbageCollectionFullMainThreadIncrementalMark>::op_assign(
                 &raw mut (*this).incremental_mark_batched_events_,
-                &mut rt::scoped(GarbageCollectionFullMainThreadBatchedIncrementalMark { events: vector_06e0::new() }).0,
+                &mut rt::scoped(GarbageCollectionBatchedEvents::<GarbageCollectionFullMainThreadIncrementalMark> {
+                    events: vector_06e0::new(),
+                })
+                .0,
             );
-            GarbageCollectionFullMainThreadBatchedIncrementalSweep::op_assign(
+            GarbageCollectionBatchedEvents::<GarbageCollectionFullMainThreadIncrementalSweep>::op_assign(
                 &raw mut (*this).incremental_sweep_batched_events_,
-                &mut rt::scoped(GarbageCollectionFullMainThreadBatchedIncrementalSweep { events: vector_2f5f::new() })
-                    .0,
+                &mut rt::scoped(GarbageCollectionBatchedEvents::<GarbageCollectionFullMainThreadIncrementalSweep> {
+                    events: vector_2f5f::new(),
+                })
+                .0,
             );
             CppHeap_MetricRecorderAdapter::ClearCachedEvents(CppHeap::GetMetricRecorder(cpp_heap));
             return;
@@ -1603,7 +1636,8 @@ impl GCTracer {
         CppHeap_MetricRecorderAdapter::FlushBatchedIncrementalEvents(CppHeap::GetMetricRecorder(cpp_heap));
         let optional_cppgc_event =
             CppHeap_MetricRecorderAdapter::ExtractLastFullGcEvent(CppHeap::GetMetricRecorder(cpp_heap));
-        let cppgc_event: *const MetricRecorder_GCCycle = optional_GCCycle::value(&raw const optional_cppgc_event);
+        let cppgc_event =
+            __Cr_optional_15d95::<MetricRecorder_GCCycle>::__Cr_value_const_bc41a(&raw const optional_cppgc_event);
         CopyTimeMetrics(&raw mut (*event).total_cpp, &raw const (*cppgc_event).total);
         CopyTimeMetrics(&raw mut (*event).main_thread_cpp, &raw const (*cppgc_event).main_thread);
         CopyTimeMetrics(&raw mut (*event).main_thread_atomic_cpp, &raw const (*cppgc_event).main_thread_atomic);
@@ -1627,26 +1661,25 @@ impl GCTracer {
                     / TimeDelta::InMicroseconds(&raw const (*this).total_duration_since_last_mark_compact_) as f64;
         }
         // Unified heap statistics:
-        let atomic_pause_duration: TimeDelta = (*this).current_.scopes[19];
-        let incremental_marking: TimeDelta = (*this).current_.incremental_scopes[4]
+        let atomic_pause_duration = (*this).current_.scopes[19];
+        let incremental_marking = (*this).current_.incremental_scopes[4]
             .duration
             .op_add((*this).current_.incremental_scopes[5].duration)
             .op_add((*this).current_.incremental_marking_duration);
         let incremental_sweeping = (*this).current_.incremental_scopes[6].duration;
-        let overall_duration: TimeDelta =
-            atomic_pause_duration.op_add(incremental_marking).op_add(incremental_sweeping);
-        let marking_background_duration: TimeDelta = (*this).current_.scopes[152];
-        let sweeping_background_duration: TimeDelta = (*this).current_.scopes[153];
-        let compact_background_duration: TimeDelta = (*this).current_.scopes[150].op_add((*this).current_.scopes[151]);
-        let background_duration: TimeDelta =
+        let overall_duration = atomic_pause_duration.op_add(incremental_marking).op_add(incremental_sweeping);
+        let marking_background_duration = (*this).current_.scopes[152];
+        let sweeping_background_duration = (*this).current_.scopes[153];
+        let compact_background_duration = (*this).current_.scopes[150].op_add((*this).current_.scopes[151]);
+        let background_duration =
             marking_background_duration.op_add(sweeping_background_duration).op_add(compact_background_duration);
-        let atomic_marking_duration: TimeDelta = (*this).current_.scopes[25].op_add((*this).current_.scopes[24]);
-        let marking_duration: TimeDelta = atomic_marking_duration.op_add(incremental_marking);
-        let weak_duration: TimeDelta = (*this).current_.scopes[20];
-        let compact_duration: TimeDelta =
+        let atomic_marking_duration = (*this).current_.scopes[25].op_add((*this).current_.scopes[24]);
+        let marking_duration = atomic_marking_duration.op_add(incremental_marking);
+        let weak_duration = (*this).current_.scopes[20];
+        let compact_duration =
             (*this).current_.scopes[22].op_add((*this).current_.scopes[23]).op_add((*this).current_.scopes[21]);
-        let atomic_sweeping_duration: TimeDelta = (*this).current_.scopes[26];
-        let sweeping_duration: TimeDelta = atomic_sweeping_duration.op_add(incremental_sweeping);
+        let atomic_sweeping_duration = (*this).current_.scopes[26];
+        let sweeping_duration = atomic_sweeping_duration.op_add(incremental_sweeping);
         (*event).main_thread_atomic.total_wall_clock_duration_in_us =
             TimeDelta::InMicroseconds(&raw const atomic_pause_duration);
         (*event).main_thread.total_wall_clock_duration_in_us = TimeDelta::InMicroseconds(&raw const overall_duration);
@@ -1753,18 +1786,21 @@ impl GCTracer {
     }
 
     pub unsafe fn ReportIncrementalMarkingStepToRecorder(this: *mut Self, v8_duration: f64) {
-        let recorder: *const __Cr_shared_ptr_Recorder_807f7 = Isolate::metrics_recorder(Heap::isolate((*this).heap_));
+        let recorder = Isolate::metrics_recorder(Heap::isolate((*this).heap_));
         if !Recorder::HasEmbedderRecorder((*recorder).op_arrow()) {
             return;
         }
-        vector_06e0::emplace_back(&raw mut (*this).incremental_mark_batched_events_.events);
+        vector_06e0::__Cr_emplace_back_1088_88b51(&raw mut (*this).incremental_mark_batched_events_.events);
         let cppgc_event = CppHeap_MetricRecorderAdapter::ExtractLastIncrementalMarkEvent(CppHeap::GetMetricRecorder(
             CppHeap::From(Heap::cpp_heap((*this).heap_)),
         ));
-        if cppgc_event.base.base.base.base.base.has_value() {
+        if cppgc_event.base.base.base.base.base.__Cr_has_value_const_bef97() {
             (*vector_06e0::back(&raw mut (*this).incremental_mark_batched_events_.events))
                 .cpp_wall_clock_duration_in_us =
-                (*optional_MainThreadIncrementalMark::value(&raw const cppgc_event)).duration_us;
+                (*__Cr_optional_15d95::<MetricRecorder_MainThreadIncrementalMark>::__Cr_value_const_f94f7(
+                    &raw const cppgc_event,
+                ))
+                .duration_us;
         }
         (*vector_06e0::back(&raw mut (*this).incremental_mark_batched_events_.events)).wall_clock_duration_in_us =
             rt::f64_to_isize(v8_duration * TimeConstants::kMicrosecondsPerMillisecond as f64);
@@ -1781,11 +1817,11 @@ pub const GCTracer_ReportIncrementalMarkingStepToRecorder_kMaxBatchedEvents: i32
 
 impl GCTracer {
     pub unsafe fn ReportIncrementalSweepingStepToRecorder(this: *mut Self, v8_duration: f64) {
-        let recorder: *const __Cr_shared_ptr_Recorder_807f7 = Isolate::metrics_recorder(Heap::isolate((*this).heap_));
+        let recorder = Isolate::metrics_recorder(Heap::isolate((*this).heap_));
         if !Recorder::HasEmbedderRecorder((*recorder).op_arrow()) {
             return;
         }
-        vector_2f5f::emplace_back(&raw mut (*this).incremental_sweep_batched_events_.events);
+        vector_2f5f::__Cr_emplace_back_1088_7d6bd(&raw mut (*this).incremental_sweep_batched_events_.events);
         (*vector_2f5f::back(&raw mut (*this).incremental_sweep_batched_events_.events)).wall_clock_duration_in_us =
             rt::f64_to_isize(v8_duration * TimeConstants::kMicrosecondsPerMillisecond as f64);
         if vector_2f5f::size(&raw const (*this).incremental_sweep_batched_events_.events)
@@ -1801,7 +1837,7 @@ pub const GCTracer_ReportIncrementalSweepingStepToRecorder_kMaxBatchedEvents: i3
 
 impl GCTracer {
     pub unsafe fn ReportYoungCycleToRecorder(this: *mut Self) {
-        let recorder: *const __Cr_shared_ptr_Recorder_807f7 = Isolate::metrics_recorder(Heap::isolate((*this).heap_));
+        let recorder = Isolate::metrics_recorder(Heap::isolate((*this).heap_));
         let cpp_heap = CppHeap::From(Heap::cpp_heap((*this).heap_));
         if !Recorder::HasEmbedderRecorder((*recorder).op_arrow()) {
             CppHeap_MetricRecorderAdapter::ClearCachedYoungEvents(CppHeap::GetMetricRecorder(cpp_heap));
@@ -1818,9 +1854,11 @@ impl GCTracer {
             let optional_cppgc_event = CppHeap_MetricRecorderAdapter::ExtractLastYoungGcEvent(metric_recorder);
             // We bail out from Oilpan's young GC if the full GC is already in progress.
             // Check here if the young generation event was reported.
-            if optional_GCCycle::to_bool(&raw const optional_cppgc_event) {
-                let cppgc_event: *const MetricRecorder_GCCycle =
-                    optional_GCCycle::value(&raw const optional_cppgc_event);
+            if __Cr_optional_15d95::<MetricRecorder_GCCycle>::__Cr_to_bool_const_58295(&raw const optional_cppgc_event)
+            {
+                let cppgc_event = __Cr_optional_15d95::<MetricRecorder_GCCycle>::__Cr_value_const_bc41a(
+                    &raw const optional_cppgc_event,
+                );
                 CopyTimeMetrics(&raw mut (*event).total_cpp, &raw const (*cppgc_event).total);
                 CopySizeMetrics(&raw mut (*event).objects_cpp, &raw const (*cppgc_event).objects);
                 CopySizeMetrics(&raw mut (*event).memory_cpp, &raw const (*cppgc_event).memory);
@@ -1836,8 +1874,7 @@ impl GCTracer {
         // (both for the case of the scavenger and the minor mark-sweeper).
         (*event).total_wall_clock_duration_in_us = TimeDelta::InMicroseconds(&raw const total_wall_clock_duration);
         // MainThread:
-        let main_thread_wall_clock_duration: TimeDelta =
-            (*this).current_.scopes[119].op_add((*this).current_.scopes[90]);
+        let main_thread_wall_clock_duration = (*this).current_.scopes[119].op_add((*this).current_.scopes[90]);
         (*event).main_thread_wall_clock_duration_in_us =
             TimeDelta::InMicroseconds(&raw const main_thread_wall_clock_duration);
         // Collection Rate:
@@ -1890,12 +1927,12 @@ impl GCTracer {
     pub unsafe fn UpdateCurrentEventPriority(this: *mut Self, priority: Isolate_Priority) {
         // If the priority is changed, reset the priority field to denote a mixed
         // priority cycle.
-        if !(*this).current_.priority.base.base.base.base.base.has_value()
-            || op_eq_Priority_Priority_0(&raw const (*this).current_.priority, &raw const priority)
+        if !(*this).current_.priority.base.base.base.base.base.__Cr_has_value_const_bef97()
+            || __Cr_op_eq_T_T_206_3472d(&raw const (*this).current_.priority, &raw const priority)
         {
             return;
         }
-        optional_Priority::op_assign(&raw mut (*this).current_.priority, nullopt);
+        __Cr_optional_15d95::<i32>::op_assign_nullopt_t(&raw mut (*this).current_.priority, nullopt);
     }
 }
 
@@ -1916,25 +1953,25 @@ pub struct GCTracer {
     // Previous tracer event.
     pub previous_: GCTracer_Event,
     // The starting time of the observable pause if set.
-    pub start_of_observable_pause_: optional_TimeTicks,
+    pub start_of_observable_pause_: __Cr_optional_15d95<TimeTicks>,
     pub epoch_: u32,
     // Incremental marking speed for major GCs. Marking for minor GCs is ignored.
     pub recorded_major_incremental_marking_speed_: f64,
-    pub average_time_to_incremental_marking_task_: optional_TimeDelta,
+    pub average_time_to_incremental_marking_task_: __Cr_optional_15d95<TimeDelta>,
     // This is not the general last marking start time as it's only updated when
     // we reach the minimum threshold for code flushing which is 1 sec.
-    pub last_marking_start_time_for_code_flushing_: optional_TimeTicks,
+    pub last_marking_start_time_for_code_flushing_: __Cr_optional_15d95<TimeTicks>,
     pub code_flushing_increase_s_: u16,
     // Incremental scopes carry more information than just the duration. The infos
     // here are merged back upon starting/stopping the GC tracer.
-    pub incremental_scopes_: [GCTracer_IncrementalInfos; 7],
+    pub incremental_scopes_: [GCTracer_IncrementalInfos; GCTracer_Scope::NUMBER_OF_INCREMENTAL_SCOPES as usize],
     // Timestamp and allocation counter at the last sampled allocation event.
     pub allocation_time_: TimeTicks,
     pub new_space_allocation_counter_bytes_: usize,
     pub old_generation_allocation_counter_bytes_: usize,
     pub embedder_allocation_counter_bytes_: usize,
     pub external_allocation_counter_bytes_: usize,
-    pub combined_mark_compact_speed_cache_: optional_f64,
+    pub combined_mark_compact_speed_cache_: __Cr_optional_15d95<f64>,
     // Used for computing average mutator utilization.
     pub average_mutator_duration_: f64,
     pub average_mark_compact_duration_: f64,
@@ -1943,20 +1980,20 @@ pub struct GCTracer {
     // before the first one.
     pub previous_mark_compact_end_time_: TimeTicks,
     pub total_duration_since_last_mark_compact_: TimeDelta,
-    pub recorded_compactions_: BytesAndDurationBuffer,
-    pub recorded_incremental_mark_compacts_: BytesAndDurationBuffer,
-    pub recorded_mark_compacts_: BytesAndDurationBuffer,
-    pub recorded_major_totals_: BytesAndDurationBuffer,
-    pub recorded_embedder_marking_: BytesAndDurationBuffer,
+    pub recorded_compactions_: RingBuffer<BytesAndDuration>,
+    pub recorded_incremental_mark_compacts_: RingBuffer<BytesAndDuration>,
+    pub recorded_mark_compacts_: RingBuffer<BytesAndDuration>,
+    pub recorded_major_totals_: RingBuffer<BytesAndDuration>,
+    pub recorded_embedder_marking_: RingBuffer<BytesAndDuration>,
     pub new_generation_allocations_: SmoothedBytesAndDuration,
     pub old_generation_allocations_: SmoothedBytesAndDuration,
     pub embedder_generation_allocations_: SmoothedBytesAndDuration,
     pub external_allocations_: SmoothedBytesAndDuration,
     // Estimate for young generation speed. Based on walltime and concurrency
     // estimates.
-    pub recorded_minor_gc_per_thread_: BytesAndDurationBuffer,
-    pub recorded_minor_gc_atomic_pause_: BytesAndDurationBuffer,
-    pub recorded_survival_ratios_: RingBuffer_f64,
+    pub recorded_minor_gc_per_thread_: RingBuffer<BytesAndDuration>,
+    pub recorded_minor_gc_atomic_pause_: RingBuffer<BytesAndDuration>,
+    pub recorded_survival_ratios_: RingBuffer<f64>,
     // A full GC cycle stops only when both v8 and cppgc (if available) GCs have
     // finished sweeping.
     pub notified_full_sweeping_completed_: bool,
@@ -1973,10 +2010,12 @@ pub struct GCTracer {
     // |previous_| event is used as temporary storage for the |current_| event
     // that corresponded to the full GC cycle, and this field is set to true.
     pub young_gc_during_full_gc_sweeping_: bool,
-    pub incremental_mark_batched_events_: GarbageCollectionFullMainThreadBatchedIncrementalMark,
-    pub incremental_sweep_batched_events_: GarbageCollectionFullMainThreadBatchedIncrementalSweep,
+    pub incremental_mark_batched_events_:
+        GarbageCollectionBatchedEvents<GarbageCollectionFullMainThreadIncrementalMark>,
+    pub incremental_sweep_batched_events_:
+        GarbageCollectionBatchedEvents<GarbageCollectionFullMainThreadIncrementalSweep>,
     pub background_scopes_mutex_: Mutex,
-    pub background_scopes_: [TimeDelta; 162],
+    pub background_scopes_: [TimeDelta; GCTracer_Scope::NUMBER_OF_SCOPES as usize],
     pub named_tracks_: unique_ptr_NamedTracks,
 }
 
@@ -2197,7 +2236,7 @@ pub struct GCTracer_Event {
     // The Isolate's priority during the current GC cycle. The priority is set
     // when the cycle starts. If the priority changes before the cycle is
     // finished, the priority will be reset to denote a mixed priority.
-    pub priority: optional_Priority,
+    pub priority: __Cr_optional_15d95<i32>,
     // Timestamp set in the constructor.
     pub start_time: TimeTicks,
     // Timestamp set in the destructor.
@@ -2262,9 +2301,9 @@ pub struct GCTracer_Event {
     pub start_atomic_pause_time: TimeTicks,
     pub end_atomic_pause_time: TimeTicks,
     // Amounts of time spent in different scopes during GC.
-    pub scopes: [TimeDelta; 162],
+    pub scopes: [TimeDelta; GCTracer_Scope::NUMBER_OF_SCOPES as usize],
     // Holds details for incremental marking scopes.
-    pub incremental_scopes: [GCTracer_IncrementalInfos; 7],
+    pub incremental_scopes: [GCTracer_IncrementalInfos; GCTracer_Scope::NUMBER_OF_INCREMENTAL_SCOPES as usize],
 }
 
 pub type GCTracer_Event_Type = i32;

@@ -5,7 +5,7 @@
 // From src/objects/string-comparator.cc, src/objects/string-comparator.h
 
 use crate::src::objects::string::{ConsStringIterator, SharedStringAccessGuardIfNeeded, String_};
-use crate::src::objects::tagged::Tagged_String_;
+use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
 use crate::src::utils::utils::{
     CompareCharsEqual_u16_u16, CompareCharsEqual_u16_u8, CompareCharsEqual_u8_u16, CompareCharsEqual_u8_u8,
 };
@@ -13,7 +13,7 @@ use crate::src::utils::utils::{
 impl StringComparator_State {
     pub unsafe fn Init(
         this: *mut Self,
-        mut string: Tagged_String_,
+        mut string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
         access_guard: *const SharedStringAccessGuardIfNeeded,
     ) {
         let cons_string = String_::VisitFlat_State(this, string, 0, access_guard);
@@ -47,15 +47,15 @@ impl StringComparator_State {
 impl StringComparator {
     pub unsafe fn Equals(
         this: *mut Self,
-        string_1: Tagged_String_,
-        string_2: Tagged_String_,
+        string_1: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        string_2: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
         access_guard: *const SharedStringAccessGuardIfNeeded,
     ) -> bool {
         let mut length = String_::length(string_1.op_arrow()) as i32;
         StringComparator_State::Init(&raw mut (*this).state_1_, string_1, access_guard);
         StringComparator_State::Init(&raw mut (*this).state_2_, string_2, access_guard);
         loop {
-            let to_check: i32 = (*this).state_1_.length_.min((*this).state_2_.length_);
+            let to_check = (*this).state_1_.length_.min((*this).state_2_.length_);
             let is_equal: bool = if (*this).state_1_.is_one_byte_ {
                 if (*this).state_2_.is_one_byte_ {
                     Self::Equals_u8_u8(&raw mut (*this).state_1_, &raw mut (*this).state_2_, to_check)

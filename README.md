@@ -26,6 +26,17 @@ builtins and the snapshot have changed, too; `--keep-builtins` takes those of be
 `tools/origin.py` shows what programs were made from: it runs the build from nothing, with a list of all files that any of its processes opens, and fails if there is C++ of V8,
 or anything from outside of this tree and the compilers.
 
+### Which code runs often
+
+An optimized build reads two profiles. Both are from runs of programs that count.
+
+- **`tools/profile/profile.txt`, for the code in Rattle:** how often each block and each call ran in JetStream 3, Octane, SunSpider, Kraken, V8's js-perf-test and a part of mjsunit, and the
+  best order for the machine code. It knows functions by their names and the shape of their code, so it lives through changes: a function that has changed is compiled as one
+  without a profile. The line `layout: ..` of the build says how many those are. `./build.py d8 --count blocks` and `--count order` make the programs that count.
+- **`tools/builtins-pgo/profiles/x64.profile`, for the builtins,** in V8's own form: a hash of each builtin's graph, and which way its branches go. It is from a d8 whose builtins count
+  (`mksnapshot --turbo-profiling`), in JetStream 3 and Octane. After a change of a builtin, `mksnapshot` makes this one without its profile, and leaves all builtins in the order of
+  their numbers. The line `snapshot` of the build says which it were.
+
 ## Test
 
 V8's tests, expectations and runner are as they are in V8:
@@ -85,7 +96,8 @@ It is V8's code, statement by statement, with V8's names. A few things are writt
 - `rt::check!(ok, V8_Fatal, c"message")` is `CHECK(ok)`, `rt::dcheck!` is `DCHECK`.
 - A base class is a field `base`. A class with virtual functions has a table `NAME_VTABLE`, of a struct `NAME_vtable`.
 - An overloaded function has the types that make the difference in its name: `Min_i32`, `Min_usize`.
-- What C++ made of a template for each set of arguments is a copy for each: `Vector_u8`, `Vector_u16`.
+- A template is one generic item where one text is right for all of its arguments: `vector<T>`. Where it isn't, since another function is called or a number is another one, there is a copy
+  for each set of arguments, with these in its name, or a number that stands for them.
 
 Rattle can prove that a program has no undefined behavior. It has not proved anything about this one: `build.py` links with `--unproved`, so none of Rattle's guarantees hold here.
 In an optimized build `tools/layout` also changes what the compiler wrote, and a page behind each stack does what the compiler's tests for its end did. What speaks for this program is that it passes V8's tests.

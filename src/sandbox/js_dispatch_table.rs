@@ -4,22 +4,22 @@
 //
 // From src/sandbox/js-dispatch-table-inl.h, src/sandbox/js-dispatch-table.cc, src/sandbox/js-dispatch-table.h
 
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::include::v8_internal::{kHeapObjectTag, kNullAddress};
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__atomic::atomic::{__atomic_base_usize_0, __atomic_base_usize_1, atomic_usize};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_usize_0};
 use crate::lib::__atomic::memory_order::{memory_order_acquire, memory_order_relaxed, memory_order_release};
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
-use crate::lib::string_view::string_view;
+use crate::lib::__optional::optional::{__Cr_optional_15d95, optional_JSDispatchHandle};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::string_view::basic_string_view;
+use crate::opaque::JSDispatchHandleAliasTag;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::strong_alias::JSDispatchHandle;
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::synchronization_point_support::SynchronizationPointSupport;
 use crate::src::builtins::builtins::{Builtins, TieringBuiltin, tiering_builtin};
 use crate::src::common::code_memory_access::RwxMemoryWriteScope;
 use crate::src::common::globals::{kJSDispatchHandleShift, kSystemPointerSize};
-use crate::src::copies::lib::__optional::optional::{
-    optional_DisallowSandboxAccess, optional_JSDispatchHandle, optional_u32,
-};
 use crate::src::execution::isolate::Isolate;
 use crate::src::heap::heap_write_barrier::WriteBarrier;
 use crate::src::heap::mark_compact::{
@@ -29,16 +29,14 @@ use crate::src::heap::mark_compact::{
 use crate::src::heap::read_only_promotion::ReadOnlyPromotionImpl_UpdatePointers_Lambda;
 use crate::src::init::v8::{V8, V8_kNoOOMDetails};
 use crate::src::logging::counters::{Counters, Histogram};
-use crate::src::objects::casting::{Is_Code_Object, TrustedCast_Code_Object_Tagged};
+use crate::src::objects::casting::{Is_Code_Object, internal_TrustedCast_Tagged_Object_SourceLocation_390_e77cb};
 use crate::src::objects::code::Code;
 use crate::src::objects::code_kind::code_kind;
 use crate::src::objects::objects::WriteBarrierMode;
-use crate::src::objects::tagged::{Tagged_Code, Tagged_HeapObject, Tagged_Object};
+use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
 use crate::src::sandbox::code_entrypoint_tag::kJSEntrypointTag;
-use crate::src::sandbox::external_entity_table::{
-    ExternalEntityTable_JSDispatchEntry_536870912, ExternalEntityTable_JSDispatchEntry_536870912_Space,
-};
-use crate::src::sandbox::segmented_table::{SegmentedTableBase, SegmentedTable_JSDispatchEntry_536870912};
+use crate::src::sandbox::external_entity_table::{ExternalEntityTable, ExternalEntityTable_Space, kInternalNullEntryIndex};
+use crate::src::sandbox::segmented_table::{SegmentedTable, SegmentedTableBase};
 use crate::src::snapshot::embedded::embedded_data::EmbeddedData;
 use crate::src::utils::utils::PrintF;
 
@@ -63,24 +61,34 @@ impl JSDispatchEntry {
         );
         SynchronizationPointSupport::BlockIfRequested(
             SynchronizationPointSupport::Get(),
-            string_view { __data_: c"JSDispatchEntryMake".as_ptr(), __size_: 19 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"JSDispatchEntryMake".as_ptr(),
+                __size_: 19,
+                _of: std::marker::PhantomData,
+            },
         );
         __atomic_base_usize_0::store(&raw mut (*this).entrypoint_.base.base, entrypoint, memory_order_release);
     }
 
     #[inline]
     pub unsafe fn GetEntrypoint(this: *const Self) -> usize {
-        __atomic_base_usize_0::load(&raw const (*this).entrypoint_.base.base, memory_order_relaxed)
+        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).entrypoint_.base.base,
+            memory_order_relaxed,
+        )
     }
 
     #[inline]
     pub unsafe fn GetCodePointer(this: *const Self) -> usize {
-        __atomic_base_usize_0::load(&raw const (*this).code_object_.base.base, memory_order_acquire)
+        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).code_object_.base.base,
+            memory_order_acquire,
+        )
     }
 
     #[inline]
-    pub unsafe fn GetCode(this: *const Self) -> Tagged_Code {
-        TrustedCast_Code_Object_Tagged(
+    pub unsafe fn GetCode(this: *const Self) -> internal_Tagged_c3d49<Code, Tagged_HeapObject> {
+        internal_TrustedCast_Tagged_Object_SourceLocation_390_e77cb::<Code>(
             Tagged_Object::new_usize(Self::GetCodePointer(this)),
             SourceLocation::CurrentIfDebug(),
         )
@@ -89,23 +97,29 @@ impl JSDispatchEntry {
     #[inline]
     pub unsafe fn GetParameterCount(this: *const Self) -> u16 {
         rt::check!(!Self::IsFreelistOrUninitializedEntry(this), V8_Fatal, c"!IsFreelistOrUninitializedEntry()");
-        let payload = __atomic_base_usize_0::load(&raw const (*this).encoded_word_.base.base, memory_order_relaxed);
+        let payload = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).encoded_word_.base.base,
+            memory_order_relaxed,
+        );
         (payload & Self::kParameterCountMask as usize) as u16
     }
 }
 
 impl JSDispatchTable {
     #[inline]
-    pub unsafe fn GetCode(this: *mut Self, handle: JSDispatchHandle) -> Tagged_Code {
+    pub unsafe fn GetCode(
+        this: *mut Self,
+        handle: StrongAlias<JSDispatchHandleAliasTag, u32>,
+    ) -> internal_Tagged_c3d49<Code, Tagged_HeapObject> {
         let index = Self::HandleToIndex(handle);
-        JSDispatchEntry::GetCode(SegmentedTable_JSDispatchEntry_536870912::at(&raw mut (*this).base.base, index))
+        JSDispatchEntry::GetCode(SegmentedTable::<JSDispatchEntry, 536870912>::at(&raw mut (*this).base.base, index))
     }
 
     #[inline]
     pub unsafe fn SetCodeNoWriteBarrier(
         this: *mut Self,
-        handle: JSDispatchHandle,
-        new_code: Tagged_Code,
+        handle: StrongAlias<JSDispatchHandleAliasTag, u32>,
+        new_code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
         isolate: *mut Isolate,
     ) {
         Self::SetCodeAndEntrypointNoWriteBarrier(
@@ -120,8 +134,8 @@ impl JSDispatchTable {
     #[inline]
     pub unsafe fn SetCode(
         this: *mut Self,
-        handle: JSDispatchHandle,
-        new_code: Tagged_Code,
+        handle: StrongAlias<JSDispatchHandleAliasTag, u32>,
+        new_code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
         host: Tagged_HeapObject,
         isolate: *mut Isolate,
         mode: WriteBarrierMode,
@@ -133,8 +147,8 @@ impl JSDispatchTable {
     #[inline]
     pub unsafe fn SetCodeKeepTieringRequestNoWriteBarrier(
         this: *mut Self,
-        handle: JSDispatchHandle,
-        new_code: Tagged_Code,
+        handle: StrongAlias<JSDispatchHandleAliasTag, u32>,
+        new_code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
         isolate: *mut Isolate,
     ) {
         if Self::IsTieringRequested(this, handle) {
@@ -159,8 +173,8 @@ impl JSDispatchTable {
     #[inline]
     pub unsafe fn SetCodeKeepTieringRequest(
         this: *mut Self,
-        handle: JSDispatchHandle,
-        new_code: Tagged_Code,
+        handle: StrongAlias<JSDispatchHandleAliasTag, u32>,
+        new_code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
         host: Tagged_HeapObject,
         isolate: *mut Isolate,
         mode: WriteBarrierMode,
@@ -172,16 +186,11 @@ impl JSDispatchTable {
     #[inline]
     pub unsafe fn SetCodeAndEntrypointNoWriteBarrier(
         this: *mut Self,
-        handle: JSDispatchHandle,
-        new_code: Tagged_Code,
+        handle: StrongAlias<JSDispatchHandleAliasTag, u32>,
+        new_code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
         new_entrypoint: usize,
         isolate: *mut Isolate,
     ) {
-        let mut no_sandbox_access = optional_DisallowSandboxAccess::new();
-        optional_DisallowSandboxAccess::__Cr_emplace_i8_array_ref_0_i8_array_ref_467_946bd(
-            &raw mut no_sandbox_access,
-            c"No sandbox access during SBXCHECK".as_ptr() as *const [i8; 34],
-        );
         rt::check!(
             Self::IsCompatibleCode(new_code, Self::GetParameterCount(this, handle)),
             V8_Fatal,
@@ -190,7 +199,7 @@ impl JSDispatchTable {
         let index = Self::HandleToIndex(handle);
         let _write_scope = rt::scoped(RwxMemoryWriteScope::new(c"JSDispatchTable update".as_ptr()));
         JSDispatchEntry::SetCodeAndEntrypointPointer(
-            SegmentedTable_JSDispatchEntry_536870912::at(&raw mut (*this).base.base, index),
+            SegmentedTable::<JSDispatchEntry, 536870912>::at(&raw mut (*this).base.base, index),
             new_code.base.base.ptr(),
             new_entrypoint,
             isolate,
@@ -200,28 +209,31 @@ impl JSDispatchTable {
     #[inline]
     pub unsafe fn SetTieringRequest(
         this: *mut Self,
-        handle: JSDispatchHandle,
+        handle: StrongAlias<JSDispatchHandleAliasTag, u32>,
         builtin: TieringBuiltin,
         isolate: *mut Isolate,
     ) {
         let index = Self::HandleToIndex(handle);
         let _write_scope = rt::scoped(RwxMemoryWriteScope::new(c"JSDispatchTable update".as_ptr()));
         JSDispatchEntry::SetEntrypointPointer(
-            SegmentedTable_JSDispatchEntry_536870912::at(&raw mut (*this).base.base, index),
+            SegmentedTable::<JSDispatchEntry, 536870912>::at(&raw mut (*this).base.base, index),
             *Isolate::builtin_entry_table(isolate).offset(builtin as u32 as isize),
         );
     }
 
     #[inline]
-    pub unsafe fn IsTieringRequested(this: *mut Self, handle: JSDispatchHandle) -> bool {
+    pub unsafe fn IsTieringRequested(this: *mut Self, handle: StrongAlias<JSDispatchHandleAliasTag, u32>) -> bool {
         let index = Self::HandleToIndex(handle);
-        let entrypoint = JSDispatchEntry::GetEntrypoint(SegmentedTable_JSDispatchEntry_536870912::at(
+        let entrypoint = JSDispatchEntry::GetEntrypoint(SegmentedTable::<JSDispatchEntry, 536870912>::at(
             &raw mut (*this).base.base,
             index,
         ));
         let code_entrypoint = Code::instruction_start(
-            JSDispatchEntry::GetCode(SegmentedTable_JSDispatchEntry_536870912::at(&raw mut (*this).base.base, index))
-                .op_arrow(),
+            JSDispatchEntry::GetCode(SegmentedTable::<JSDispatchEntry, 536870912>::at(
+                &raw mut (*this).base.base,
+                index,
+            ))
+            .op_arrow(),
         );
         code_entrypoint != entrypoint
     }
@@ -229,18 +241,21 @@ impl JSDispatchTable {
     #[inline]
     pub unsafe fn IsTieringRequested_TieringBuiltin(
         this: *mut Self,
-        handle: JSDispatchHandle,
+        handle: StrongAlias<JSDispatchHandleAliasTag, u32>,
         builtin: TieringBuiltin,
         isolate: *mut Isolate,
     ) -> bool {
         let index = Self::HandleToIndex(handle);
-        let entrypoint = JSDispatchEntry::GetEntrypoint(SegmentedTable_JSDispatchEntry_536870912::at(
+        let entrypoint = JSDispatchEntry::GetEntrypoint(SegmentedTable::<JSDispatchEntry, 536870912>::at(
             &raw mut (*this).base.base,
             index,
         ));
         let code_entrypoint = Code::instruction_start(
-            JSDispatchEntry::GetCode(SegmentedTable_JSDispatchEntry_536870912::at(&raw mut (*this).base.base, index))
-                .op_arrow(),
+            JSDispatchEntry::GetCode(SegmentedTable::<JSDispatchEntry, 536870912>::at(
+                &raw mut (*this).base.base,
+                index,
+            ))
+            .op_arrow(),
         );
         if entrypoint == code_entrypoint {
             return false;
@@ -249,13 +264,13 @@ impl JSDispatchTable {
     }
 
     #[inline]
-    pub unsafe fn ResetTieringRequest(this: *mut Self, handle: JSDispatchHandle) {
+    pub unsafe fn ResetTieringRequest(this: *mut Self, handle: StrongAlias<JSDispatchHandleAliasTag, u32>) {
         let index = Self::HandleToIndex(handle);
         let _write_scope = rt::scoped(RwxMemoryWriteScope::new(c"JSDispatchTable update".as_ptr()));
         JSDispatchEntry::SetEntrypointPointer(
-            SegmentedTable_JSDispatchEntry_536870912::at(&raw mut (*this).base.base, index),
+            SegmentedTable::<JSDispatchEntry, 536870912>::at(&raw mut (*this).base.base, index),
             Code::instruction_start(
-                JSDispatchEntry::GetCode(SegmentedTable_JSDispatchEntry_536870912::at(
+                JSDispatchEntry::GetCode(SegmentedTable::<JSDispatchEntry, 536870912>::at(
                     &raw mut (*this).base.base,
                     index,
                 ))
@@ -267,13 +282,13 @@ impl JSDispatchTable {
     #[inline]
     pub unsafe fn AllocateAndInitializeEntry(
         this: *mut Self,
-        space: *mut ExternalEntityTable_JSDispatchEntry_536870912_Space,
+        space: *mut ExternalEntityTable_Space<JSDispatchEntry, 536870912>,
         parameter_count: u16,
-        new_code: Tagged_Code,
-    ) -> JSDispatchHandle {
+        new_code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+    ) -> StrongAlias<JSDispatchHandleAliasTag, u32> {
         let mut res = Self::TryAllocateAndInitializeEntry(this, space, parameter_count, new_code);
-        if res.to_bool() {
-            return *optional_JSDispatchHandle::op_deref(&raw mut res);
+        if res.__Cr_to_bool_const_b2e93() {
+            return *optional_JSDispatchHandle::__Cr_op_deref_67575(&raw mut res);
         }
         V8::FatalProcessOutOfMemory(
             std::ptr::null_mut::<Isolate>(),
@@ -285,40 +300,35 @@ impl JSDispatchTable {
     #[inline]
     pub unsafe fn TryAllocateAndInitializeEntry(
         this: *mut Self,
-        space: *mut ExternalEntityTable_JSDispatchEntry_536870912_Space,
+        space: *mut ExternalEntityTable_Space<JSDispatchEntry, 536870912>,
         parameter_count: u16,
-        new_code: Tagged_Code,
+        new_code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
     ) -> optional_JSDispatchHandle {
-        let mut no_sandbox_access = optional_DisallowSandboxAccess::new();
-        optional_DisallowSandboxAccess::__Cr_emplace_i8_array_ref_0_i8_array_ref_467_946bd(
-            &raw mut no_sandbox_access,
-            c"No sandbox access during SBXCHECK".as_ptr() as *const [i8; 34],
-        );
         rt::check!(
             Self::IsCompatibleCode(new_code, parameter_count),
             V8_Fatal,
             c"IsCompatibleCode(new_code, parameter_count)"
         );
-        let mut maybe_index = ExternalEntityTable_JSDispatchEntry_536870912::TryAllocateEntry(
-            this as *mut ExternalEntityTable_JSDispatchEntry_536870912,
-            space,
-        );
-        let index: u32 = if maybe_index.to_bool() {
-            *optional_u32::__Cr_op_deref_7b1ba(&raw mut maybe_index)
+        let mut maybe_index =
+            ExternalEntityTable::<JSDispatchEntry, 536870912>::internal_TryAllocateEntry_Space_ptr_89db2(
+                this as *mut ExternalEntityTable<JSDispatchEntry, 536870912>,
+                space,
+            );
+        let index: u32 = if maybe_index.__Cr_to_bool_const_b2e93() {
+            *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut maybe_index)
         } else {
-            return optional_JSDispatchHandle::new();
+            return optional_JSDispatchHandle::__Cr_new_0c043();
         };
-        let entry: *mut JSDispatchEntry =
-            SegmentedTable_JSDispatchEntry_536870912::at(&raw mut (*this).base.base, index);
+        let entry = SegmentedTable::<JSDispatchEntry, 536870912>::at(&raw mut (*this).base.base, index);
         let _write_scope = rt::scoped(RwxMemoryWriteScope::new(c"JSDispatchTable initialize".as_ptr()));
         JSDispatchEntry::MakeJSDispatchEntry(
             entry,
             new_code.base.address(),
             Code::instruction_start(new_code.op_arrow()),
             parameter_count,
-            ExternalEntityTable_JSDispatchEntry_536870912_Space::allocate_black(space),
+            ExternalEntityTable_Space::<JSDispatchEntry, 536870912>::allocate_black(space),
         );
-        optional_JSDispatchHandle::new_JSDispatchHandle_0(Self::IndexToHandle(index))
+        optional_JSDispatchHandle::__Cr_new_T_389_124fd(Self::IndexToHandle(index))
     }
 }
 
@@ -341,7 +351,7 @@ impl JSDispatchEntry {
 
     #[inline]
     pub unsafe fn MakeFreelistEntry(this: *mut Self, next_entry_index: u32) {
-        let payload: usize = Self::kFreeEntryTag | next_entry_index as usize;
+        let payload = Self::kFreeEntryTag | next_entry_index as usize;
         __atomic_base_usize_0::store(&raw mut (*this).entrypoint_.base.base, payload, memory_order_release);
         __atomic_base_usize_0::store(&raw mut (*this).code_object_.base.base, kNullAddress, memory_order_relaxed);
         __atomic_base_usize_0::store(
@@ -358,61 +368,83 @@ impl JSDispatchEntry {
 
     #[inline]
     pub unsafe fn IsFreelistEntry(this: *const Self) -> bool {
-        let entrypoint = __atomic_base_usize_0::load(&raw const (*this).entrypoint_.base.base, memory_order_acquire);
+        let entrypoint = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).entrypoint_.base.base,
+            memory_order_acquire,
+        );
         Self::IsFreelistEntry_usize(this, entrypoint)
     }
 
     #[inline]
     pub unsafe fn IsFreelistOrUninitializedEntry(this: *const Self) -> bool {
-        let entrypoint = __atomic_base_usize_0::load(&raw const (*this).entrypoint_.base.base, memory_order_acquire);
+        let entrypoint = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).entrypoint_.base.base,
+            memory_order_acquire,
+        );
         entrypoint == kNullAddress || Self::IsFreelistEntry_usize(this, entrypoint)
     }
 
     #[inline]
-    pub unsafe fn GetNextFreelistEntryIndex(this: *const Self) -> optional_u32 {
-        let entrypoint = __atomic_base_usize_0::load(&raw const (*this).entrypoint_.base.base, memory_order_relaxed);
+    pub unsafe fn GetNextFreelistEntryIndex(this: *const Self) -> __Cr_optional_15d95<u32> {
+        let entrypoint = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).entrypoint_.base.base,
+            memory_order_relaxed,
+        );
         // The entry may have been concurrently claimed and overwritten by another
         // allocation, or corrupted from within the sandbox. Return nullopt so the
         // allocator's compare-exchange fails: a benign allocation race then retries,
         // while a corrupted entry that reaches a successful allocation is caught by
         // the CHECK_IMPLIES in TryAllocateEntryFromFreelist.
         if !Self::IsFreelistEntry_usize(this, entrypoint) {
-            return optional_u32::new_nullopt_t(nullopt);
+            return __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt);
         }
         let next_freelist_entry = entrypoint as u32;
-        optional_u32::new_u32_0(next_freelist_entry)
+        __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(next_freelist_entry)
     }
 
     #[inline]
     pub unsafe fn Mark(this: *mut Self) {
-        __atomic_base_usize_1::fetch_or(&raw mut (*this).encoded_word_.base, Self::kMarkingBit, memory_order_relaxed);
+        __Cr___atomic_base_b8bb1::<usize>::fetch_or_usize(
+            &raw mut (*this).encoded_word_.base,
+            Self::kMarkingBit,
+            memory_order_relaxed,
+        );
     }
 
     #[inline]
     pub unsafe fn Unmark(this: *mut Self) {
-        let mut value = __atomic_base_usize_0::load(&raw const (*this).encoded_word_.base.base, memory_order_relaxed);
+        let mut value = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).encoded_word_.base.base,
+            memory_order_relaxed,
+        );
         value &= !Self::kMarkingBit;
         __atomic_base_usize_0::store(&raw mut (*this).encoded_word_.base.base, value, memory_order_relaxed);
     }
 
     #[inline]
     pub unsafe fn IsMarked(this: *const Self) -> bool {
-        let value = __atomic_base_usize_0::load(&raw const (*this).encoded_word_.base.base, memory_order_relaxed);
+        let value = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).encoded_word_.base.base,
+            memory_order_relaxed,
+        );
         (value & Self::kMarkingBit) != 0
     }
 }
 
 impl JSDispatchTable {
     #[inline]
-    pub unsafe fn GetEntrypoint(this: *mut Self, handle: JSDispatchHandle) -> usize {
+    pub unsafe fn GetEntrypoint(this: *mut Self, handle: StrongAlias<JSDispatchHandleAliasTag, u32>) -> usize {
         let index = Self::HandleToIndex(handle);
-        JSDispatchEntry::GetEntrypoint(SegmentedTable_JSDispatchEntry_536870912::at(&raw mut (*this).base.base, index))
+        JSDispatchEntry::GetEntrypoint(SegmentedTable::<JSDispatchEntry, 536870912>::at(
+            &raw mut (*this).base.base,
+            index,
+        ))
     }
 
     #[inline]
-    pub unsafe fn GetCodeAddress(this: *mut Self, handle: JSDispatchHandle) -> usize {
+    pub unsafe fn GetCodeAddress(this: *mut Self, handle: StrongAlias<JSDispatchHandleAliasTag, u32>) -> usize {
         let index = Self::HandleToIndex(handle);
-        let ptr = JSDispatchEntry::GetCodePointer(SegmentedTable_JSDispatchEntry_536870912::at(
+        let ptr = JSDispatchEntry::GetCodePointer(SegmentedTable::<JSDispatchEntry, 536870912>::at(
             &raw mut (*this).base.base,
             index,
         ));
@@ -420,44 +452,46 @@ impl JSDispatchTable {
     }
 
     #[inline]
-    pub unsafe fn GetParameterCount(this: *mut Self, handle: JSDispatchHandle) -> u16 {
+    pub unsafe fn GetParameterCount(this: *mut Self, handle: StrongAlias<JSDispatchHandleAliasTag, u32>) -> u16 {
         let index = Self::HandleToIndex(handle);
-        JSDispatchEntry::GetParameterCount(SegmentedTable_JSDispatchEntry_536870912::at(
+        JSDispatchEntry::GetParameterCount(SegmentedTable::<JSDispatchEntry, 536870912>::at(
             &raw mut (*this).base.base,
             index,
         ))
     }
 
     #[inline]
-    pub unsafe fn Mark(this: *mut Self, handle: JSDispatchHandle) {
+    pub unsafe fn Mark(this: *mut Self, handle: StrongAlias<JSDispatchHandleAliasTag, u32>) {
         let index = Self::HandleToIndex(handle);
         // The read-only space is immortal and cannot be written to.
-        if index < ExternalEntityTable_JSDispatchEntry_536870912::kEndOfReadOnlyIndex {
+        if index < ExternalEntityTable::<JSDispatchEntry, 536870912>::internal_kEndOfReadOnlyIndex_cf505 {
             return;
         }
         let _write_scope = rt::scoped(RwxMemoryWriteScope::new(c"JSDispatchTable write".as_ptr()));
-        JSDispatchEntry::Mark(SegmentedTable_JSDispatchEntry_536870912::at(&raw mut (*this).base.base, index));
+        JSDispatchEntry::Mark(SegmentedTable::<JSDispatchEntry, 536870912>::at(&raw mut (*this).base.base, index));
     }
 
     #[inline]
-    pub unsafe fn IsMarked(this: *mut Self, handle: JSDispatchHandle) -> bool {
+    pub unsafe fn IsMarked(this: *mut Self, handle: StrongAlias<JSDispatchHandleAliasTag, u32>) -> bool {
         let index = Self::HandleToIndex(handle);
         // The read-only space is immortal and always considered alive.
-        if index < ExternalEntityTable_JSDispatchEntry_536870912::kEndOfReadOnlyIndex {
+        if index < ExternalEntityTable::<JSDispatchEntry, 536870912>::internal_kEndOfReadOnlyIndex_cf505 {
             return true;
         }
-        JSDispatchEntry::IsMarked(SegmentedTable_JSDispatchEntry_536870912::at(&raw mut (*this).base.base, index))
+        JSDispatchEntry::IsMarked(SegmentedTable::<JSDispatchEntry, 536870912>::at(&raw mut (*this).base.base, index))
     }
 
     pub unsafe fn internal_IterateActiveEntriesIn_Lambda_Space_ptr_Lambda_453_fd993(
         this: *mut Self,
-        space: *mut ExternalEntityTable_JSDispatchEntry_536870912_Space,
+        space: *mut ExternalEntityTable_Space<JSDispatchEntry, 536870912>,
         mut callback: MarkCompactCollector_UpdatePointersInPointerTables_Lambda_5703,
     ) {
-        ExternalEntityTable_JSDispatchEntry_536870912::internal_IterateEntriesIn_Lambda_Space_ptr_Lambda_367_dd64b(
-            this as *mut ExternalEntityTable_JSDispatchEntry_536870912,
+        ExternalEntityTable::<JSDispatchEntry, 536870912>::internal_IterateEntriesIn_Lambda_Space_ptr_Lambda_367_dd64b(
+            this as *mut ExternalEntityTable<JSDispatchEntry, 536870912>,
             space,
-            internal_JSDispatchTable_IterateActiveEntriesIn_Lambda_Lambda_454_2886c {
+            JSDispatchTable_IterateActiveEntriesIn_Lambda::<
+                MarkCompactCollector_UpdatePointersInPointerTables_Lambda_5703,
+            > {
                 this_: this,
                 callback: &raw mut callback,
             },
@@ -466,13 +500,13 @@ impl JSDispatchTable {
 
     pub unsafe fn internal_IterateActiveEntriesIn_Lambda_Space_ptr_Lambda_453_ec271(
         this: *mut Self,
-        space: *mut ExternalEntityTable_JSDispatchEntry_536870912_Space,
+        space: *mut ExternalEntityTable_Space<JSDispatchEntry, 536870912>,
         mut callback: ReadOnlyPromotionImpl_UpdatePointers_Lambda,
     ) {
-        ExternalEntityTable_JSDispatchEntry_536870912::internal_IterateEntriesIn_Lambda_Space_ptr_Lambda_367_eed16(
-            this as *mut ExternalEntityTable_JSDispatchEntry_536870912,
+        ExternalEntityTable::<JSDispatchEntry, 536870912>::internal_IterateEntriesIn_Lambda_Space_ptr_Lambda_367_eed16(
+            this as *mut ExternalEntityTable<JSDispatchEntry, 536870912>,
             space,
-            internal_JSDispatchTable_IterateActiveEntriesIn_Lambda_Lambda_454_b6ed6 {
+            JSDispatchTable_IterateActiveEntriesIn_Lambda::<ReadOnlyPromotionImpl_UpdatePointers_Lambda> {
                 this_: this,
                 callback: &raw mut callback,
             },
@@ -482,22 +516,15 @@ impl JSDispatchTable {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_JSDispatchTable_IterateActiveEntriesIn_Lambda_Lambda_454_2886c {
+pub struct JSDispatchTable_IterateActiveEntriesIn_Lambda<Callback> {
     pub this_: *mut JSDispatchTable,
-    pub callback: *mut MarkCompactCollector_UpdatePointersInPointerTables_Lambda_5703,
+    pub callback: *mut Callback,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_JSDispatchTable_IterateActiveEntriesIn_Lambda_Lambda_454_b6ed6 {
-    pub this_: *mut JSDispatchTable,
-    pub callback: *mut ReadOnlyPromotionImpl_UpdatePointers_Lambda,
-}
-
-impl internal_JSDispatchTable_IterateActiveEntriesIn_Lambda_Lambda_454_2886c {
+impl JSDispatchTable_IterateActiveEntriesIn_Lambda<MarkCompactCollector_UpdatePointersInPointerTables_Lambda_5703> {
     #[inline]
-    pub unsafe fn call(this: *const Self, index: u32) {
-        if !JSDispatchEntry::IsFreelistEntry(SegmentedTable_JSDispatchEntry_536870912::at(
+    pub unsafe fn internal_call_u32_const_ebdce(this: *const Self, index: u32) {
+        if !JSDispatchEntry::IsFreelistEntry(SegmentedTable::<JSDispatchEntry, 536870912>::at(
             &raw mut (*(*this).this_).base.base,
             index,
         )) {
@@ -509,10 +536,10 @@ impl internal_JSDispatchTable_IterateActiveEntriesIn_Lambda_Lambda_454_2886c {
     }
 }
 
-impl internal_JSDispatchTable_IterateActiveEntriesIn_Lambda_Lambda_454_b6ed6 {
+impl JSDispatchTable_IterateActiveEntriesIn_Lambda<ReadOnlyPromotionImpl_UpdatePointers_Lambda> {
     #[inline]
-    pub unsafe fn call(this: *const Self, index: u32) {
-        if !JSDispatchEntry::IsFreelistEntry(SegmentedTable_JSDispatchEntry_536870912::at(
+    pub unsafe fn internal_call_u32_const_16c61(this: *const Self, index: u32) {
+        if !JSDispatchEntry::IsFreelistEntry(SegmentedTable::<JSDispatchEntry, 536870912>::at(
             &raw mut (*(*this).this_).base.base,
             index,
         )) {
@@ -524,15 +551,16 @@ impl internal_JSDispatchTable_IterateActiveEntriesIn_Lambda_Lambda_454_b6ed6 {
 impl JSDispatchTable {
     pub unsafe fn Sweep_Lambda(
         this: *mut Self,
-        space: *mut ExternalEntityTable_JSDispatchEntry_536870912_Space,
+        space: *mut ExternalEntityTable_Space<JSDispatchEntry, 536870912>,
         counters: *mut Counters,
         callback: MarkCompactCollector_ClearNonLiveReferences_Lambda_call_Lambda_2934,
     ) -> u32 {
-        let num_live_entries = ExternalEntityTable_JSDispatchEntry_536870912::GenericSweep_Lambda(
-            this as *mut ExternalEntityTable_JSDispatchEntry_536870912,
-            space,
-            callback,
-        );
+        let num_live_entries =
+            ExternalEntityTable::<JSDispatchEntry, 536870912>::internal_GenericSweep_Lambda_Space_ptr_Lambda_297_1f8ab(
+                this as *mut ExternalEntityTable<JSDispatchEntry, 536870912>,
+                space,
+                callback,
+            );
         Histogram::AddSample(Counters::js_dispatch_table_entries_count(counters), num_live_entries as i32);
         num_live_entries
     }
@@ -540,7 +568,7 @@ impl JSDispatchTable {
     // LINT.IfChange(IsCompatibleCode)
     // static
     #[inline]
-    pub unsafe fn IsCompatibleCode(code: Tagged_Code, parameter_count: u16) -> bool {
+    pub unsafe fn IsCompatibleCode(code: internal_Tagged_c3d49<Code, Tagged_HeapObject>, parameter_count: u16) -> bool {
         if Code::entrypoint_tag(code.op_arrow()) != kJSEntrypointTag {
             // Target code doesn't use JS linkage. This cannot be valid.
             return false;
@@ -573,10 +601,10 @@ impl JSDispatchTable {
     pub unsafe fn Verify(
         this: *mut Self,
         isolate: *mut Isolate,
-        space: *mut ExternalEntityTable_JSDispatchEntry_536870912_Space,
+        space: *mut ExternalEntityTable_Space<JSDispatchEntry, 536870912>,
     ) {
-        ExternalEntityTable_JSDispatchEntry_536870912::internal_IterateEntriesIn_Lambda_Space_ptr_Lambda_367_d6375(
-            this as *mut ExternalEntityTable_JSDispatchEntry_536870912,
+        ExternalEntityTable::<JSDispatchEntry, 536870912>::internal_IterateEntriesIn_Lambda_Space_ptr_Lambda_367_d6375(
+            this as *mut ExternalEntityTable<JSDispatchEntry, 536870912>,
             space,
             JSDispatchTable_Verify_Lambda { this_: this },
         );
@@ -592,15 +620,15 @@ pub struct JSDispatchTable_Verify_Lambda {
 impl JSDispatchTable_Verify_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, index: u32) {
-        let entry: *mut JSDispatchEntry =
-            SegmentedTable_JSDispatchEntry_536870912::at(&raw mut (*(*this).this_).base.base, index);
+        let entry = SegmentedTable::<JSDispatchEntry, 536870912>::at(&raw mut (*(*this).this_).base.base, index);
         if JSDispatchEntry::IsFreelistEntry(entry) {
             return;
         }
         // 1. The object must be a valid Code object.
         let obj = Tagged_Object::new_usize(JSDispatchEntry::GetCodePointer(entry));
         rt::check!(Is_Code_Object(obj), V8_Fatal, c"Is<Code>(obj)");
-        let code = TrustedCast_Code_Object_Tagged(obj, SourceLocation::CurrentIfDebug());
+        let code =
+            internal_TrustedCast_Tagged_Object_SourceLocation_390_e77cb::<Code>(obj, SourceLocation::CurrentIfDebug());
         // 2. The code must be compatible with the entry's parameter count.
         let parameter_count = JSDispatchEntry::GetParameterCount(entry);
         rt::check!(
@@ -612,19 +640,19 @@ impl JSDispatchTable_Verify_Lambda {
 }
 
 impl JSDispatchTable {
-    pub unsafe fn PrintEntry(this: *mut Self, mut handle: JSDispatchHandle) {
+    pub unsafe fn PrintEntry(this: *mut Self, mut handle: StrongAlias<JSDispatchHandleAliasTag, u32>) {
         let index = Self::HandleToIndex(handle);
         PrintF(
             c"JSDispatchEntry (handle: %u) @ %p\n".as_ptr(),
             rt::va!(
-                *JSDispatchHandle::base_value_d5577(&raw mut handle),
-                SegmentedTable_JSDispatchEntry_536870912::at(&raw mut (*this).base.base, index)
+                *StrongAlias::<JSDispatchHandleAliasTag, u32>::base_value_bcff7(&raw mut handle),
+                SegmentedTable::<JSDispatchEntry, 536870912>::at(&raw mut (*this).base.base, index)
             ),
         );
         PrintF(c"* code %p\n".as_ptr(), rt::va!(Self::GetCode(this, handle).base.address() as *mut rt::c_void));
         PrintF(
             c"* params %d\n".as_ptr(),
-            rt::va!(JSDispatchEntry::GetParameterCount(SegmentedTable_JSDispatchEntry_536870912::at(
+            rt::va!(JSDispatchEntry::GetParameterCount(SegmentedTable::<JSDispatchEntry, 536870912>::at(
                 &raw mut (*this).base.base,
                 Self::HandleToIndex(handle)
             )) as i32),
@@ -634,7 +662,7 @@ impl JSDispatchTable {
 
     pub unsafe fn PrintCurrentTieringRequest(
         this: *mut Self,
-        handle: JSDispatchHandle,
+        handle: StrongAlias<JSDispatchHandleAliasTag, u32>,
         isolate: *mut Isolate,
         os: *mut ostream,
     ) {
@@ -688,9 +716,9 @@ impl JSDispatchTable {
 #[derive(Clone, Copy)]
 pub struct JSDispatchEntry {
     // The first word contains the pointer to the (executable) entrypoint.
-    pub entrypoint_: atomic_usize,
-    pub code_object_: atomic_usize,
-    pub encoded_word_: atomic_usize,
+    pub entrypoint_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub code_object_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub encoded_word_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub padding_: usize,
 }
 
@@ -748,18 +776,16 @@ impl JSDispatchEntry {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSDispatchTable {
-    pub base: ExternalEntityTable_JSDispatchEntry_536870912,
+    pub base: ExternalEntityTable<JSDispatchEntry, 536870912>,
 }
 
 impl JSDispatchTable {
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: ExternalEntityTable_JSDispatchEntry_536870912::new() } }
+    pub unsafe fn new() -> Self { Self { base: ExternalEntityTable::<JSDispatchEntry, 536870912>::new() } }
 
     #[inline]
-    pub unsafe fn GetStaticHandleForReadOnlySegmentEntry(index: i32) -> JSDispatchHandle {
-        Self::IndexToHandle(
-            (ExternalEntityTable_JSDispatchEntry_536870912::kInternalNullEntryIndex + 1).wrapping_add(index as u32),
-        )
+    pub unsafe fn GetStaticHandleForReadOnlySegmentEntry(index: i32) -> StrongAlias<JSDispatchHandleAliasTag, u32> {
+        Self::IndexToHandle((kInternalNullEntryIndex + 1).wrapping_add(index as u32))
     }
 
     // The base address of this table, for use in JIT compilers.
@@ -769,14 +795,16 @@ impl JSDispatchTable {
     }
 
     #[inline]
-    pub unsafe fn HandleToIndex(mut handle: JSDispatchHandle) -> u32 {
-        let index: u32 = (*JSDispatchHandle::base_value_d5577(&raw mut handle)).wrapping_shr(kJSDispatchHandleShift);
+    pub unsafe fn HandleToIndex(mut handle: StrongAlias<JSDispatchHandleAliasTag, u32>) -> u32 {
+        let index = (*StrongAlias::<JSDispatchHandleAliasTag, u32>::base_value_bcff7(&raw mut handle))
+            .wrapping_shr(kJSDispatchHandleShift);
         index
     }
 
     #[inline]
-    pub unsafe fn IndexToHandle(index: u32) -> JSDispatchHandle {
-        let handle = JSDispatchHandle::base_new_u32_ref_ab1dd(index.wrapping_shl(kJSDispatchHandleShift));
+    pub unsafe fn IndexToHandle(index: u32) -> StrongAlias<JSDispatchHandleAliasTag, u32> {
+        let handle =
+            StrongAlias::<JSDispatchHandleAliasTag, u32>::base_new_T_68e01(index.wrapping_shl(kJSDispatchHandleShift));
         handle
     }
 }

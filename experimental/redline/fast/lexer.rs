@@ -4,11 +4,12 @@
 //
 // From experimental/redline/fast/lexer.cc, experimental/redline/fast/lexer.h
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::{
     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3667, op_eq_i8_char_traits_i8_allocator_i8, string,
 };
-use crate::lib::string_view::{op_eq_i8_char_traits_i8_1, string_view};
+use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 use crate::src::numbers::conversions::{ALLOW_NON_DECIMAL_PREFIX, NO_CONVERSION_FLAG, StringToDouble};
 use crate::src::strings::char_predicates::{IsIdentifierPart, IsIdentifierStart, IsWhiteSpace};
 
@@ -116,12 +117,15 @@ pub static kKeywords: rt::Const<[KeywordEntry; 36]> = rt::Const::new([
     KeywordEntry { text: c"with".as_ptr(), tok: tok::kWith },
 ]);
 
-pub unsafe fn LookupKeyword(text: string_view) -> Tok {
-    if text.__Cr_size_const_ed89c() < 2 || text.__Cr_size_const_ed89c() > 10 {
+pub unsafe fn LookupKeyword(text: basic_string_view<i8, char_traits_i8>) -> Tok {
+    if text.size() < 2 || text.size() > 10 {
         return tok::kName;
     }
     for entry in rt::each_in(kKeywords.p()) {
-        if op_eq_i8_char_traits_i8_1(text, string_view::__Cr_new_i8_ptr_1bb49((*entry).text)) {
+        if op_eq_i8_char_traits_i8_1(
+            text,
+            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49((*entry).text),
+        ) {
             return (*entry).tok;
         }
     }
@@ -263,12 +267,12 @@ pub unsafe fn AppendUtf8(out: *mut string, c: u32) {
     }
 }
 
-pub unsafe fn DecodeUtf8(text: string_view, pos: usize, length: *mut usize) -> u32 {
-    if pos >= text.__Cr_size_const_ed89c() {
+pub unsafe fn DecodeUtf8(text: basic_string_view<i8, char_traits_i8>, pos: usize, length: *mut usize) -> u32 {
+    if pos >= text.size() {
         *length = 0;
         return kEndOfInput;
     }
-    let b0 = *text.__Cr_op_index_usize_const_fff00(pos) as u8;
+    let b0 = *text.op_index(pos) as u8;
     if b0 < 0x80 {
         *length = 1;
         return b0 as u32;
@@ -290,11 +294,11 @@ pub unsafe fn DecodeUtf8(text: string_view, pos: usize, length: *mut usize) -> u
     }
     let mut i: i32 = 1;
     while i <= extra {
-        if pos.wrapping_add(i as usize) >= text.__Cr_size_const_ed89c() {
+        if pos.wrapping_add(i as usize) >= text.size() {
             *length = 1;
             return 0xFFFD;
         }
-        let b = *text.__Cr_op_index_usize_const_fff00(pos.wrapping_add(i as usize)) as u8;
+        let b = *text.op_index(pos.wrapping_add(i as usize)) as u8;
         if (b & 0xC0) != 0x80 {
             *length = 1;
             return 0xFFFD;
@@ -318,7 +322,7 @@ pub unsafe fn DecodeUtf8(text: string_view, pos: usize, length: *mut usize) -> u
 }
 
 impl Lexer {
-    pub unsafe fn ctor(this: *mut Self, source: string_view) {
+    pub unsafe fn ctor(this: *mut Self, source: basic_string_view<i8, char_traits_i8>) {
         (*this).source_ = source;
         (*this).pos_ = 0;
         (*this).token_start_ = 0;
@@ -327,20 +331,24 @@ impl Lexer {
         string::ctor(&raw mut (*this).error_);
         (*this).error_pos_ = -1;
         // Skip a UTF-8 BOM.
-        if (*this).source_.__Cr_size_const_ed89c() >= 3
-            && *(*this).source_.__Cr_op_index_usize_const_fff00(0) as u8 == 0xEF
-            && *(*this).source_.__Cr_op_index_usize_const_fff00(1) as u8 == 0xBB
-            && *(*this).source_.__Cr_op_index_usize_const_fff00(2) as u8 == 0xBF
+        if (*this).source_.size() >= 3
+            && *(*this).source_.op_index(0) as u8 == 0xEF
+            && *(*this).source_.op_index(1) as u8 == 0xBB
+            && *(*this).source_.op_index(2) as u8 == 0xBF
         {
             (*this).pos_ = 3;
         }
         // Hashbang comment.
         if op_eq_i8_char_traits_i8_1(
             (*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 2),
-            string_view { __data_: c"#!".as_ptr(), __size_: 2 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"#!".as_ptr(),
+                __size_: 2,
+                _of: std::marker::PhantomData,
+            },
         ) {
             let mut len: usize = 0;
-            while (*this).pos_ < (*this).source_.__Cr_size_const_ed89c() {
+            while (*this).pos_ < (*this).source_.size() {
                 let c = Self::Peek(this, &raw mut len);
                 if IsLineTerminator(c) {
                     break;
@@ -359,7 +367,7 @@ impl Lexer {
     }
 
     pub unsafe fn SetError(this: *mut Self, message: *const string, pos: usize) {
-        if string::empty(&raw const (*this).error_) {
+        if string::__Cr_empty_const_672c8(&raw const (*this).error_) {
             string::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).error_, message);
             (*this).error_pos_ = pos as i32;
         }
@@ -367,7 +375,7 @@ impl Lexer {
 
     pub unsafe fn SkipWhitespaceAndComments(this: *mut Self, newline_seen: *mut bool) {
         let mut len: usize = 0;
-        while (*this).pos_ < (*this).source_.__Cr_size_const_ed89c() {
+        while (*this).pos_ < (*this).source_.size() {
             let mut c = Self::Peek(this, &raw mut len);
             if IsLineTerminator(c) {
                 *newline_seen = true;
@@ -384,7 +392,7 @@ impl Lexer {
                 let c2 = Self::PeekAt(this, (*this).pos_.wrapping_add(1), &raw mut len2);
                 if c2 == b'/' as u32 {
                     (*this).pos_ = (*this).pos_.wrapping_add(2);
-                    while (*this).pos_ < (*this).source_.__Cr_size_const_ed89c() {
+                    while (*this).pos_ < (*this).source_.size() {
                         c = Self::Peek(this, &raw mut len);
                         if IsLineTerminator(c) {
                             break;
@@ -396,13 +404,12 @@ impl Lexer {
                 if c2 == b'*' as u32 {
                     let comment_start = (*this).pos_;
                     (*this).pos_ = (*this).pos_.wrapping_add(2);
-                    let mut closed: bool = false;
-                    while (*this).pos_ < (*this).source_.__Cr_size_const_ed89c() {
+                    let mut closed = false;
+                    while (*this).pos_ < (*this).source_.size() {
                         c = Self::Peek(this, &raw mut len);
                         if c == b'*' as u32
-                            && (*this).pos_.wrapping_add(1) < (*this).source_.__Cr_size_const_ed89c()
-                            && *(*this).source_.__Cr_op_index_usize_const_fff00((*this).pos_.wrapping_add(1)) as u8
-                                == b'/'
+                            && (*this).pos_.wrapping_add(1) < (*this).source_.size()
+                            && *(*this).source_.op_index((*this).pos_.wrapping_add(1)) as u8 == b'/'
                         {
                             (*this).pos_ = (*this).pos_.wrapping_add(2);
                             closed = true;
@@ -417,7 +424,7 @@ impl Lexer {
                     if !closed {
                         {
                             rt::temp!(t_1, string);
-                            string::ctor_0(t_1.p(), c"Unterminated comment".as_ptr(), rt::zeroed!(allocator_i8));
+                            string::ctor_0(t_1.p(), c"Unterminated comment".as_ptr(), rt::zeroed!(allocator<i8>));
                             Self::SetError(this, t_1.live(), comment_start);
                         }
                     }
@@ -429,11 +436,15 @@ impl Lexer {
             if c == b'<' as u32
                 && op_eq_i8_char_traits_i8_1(
                     (*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 4),
-                    string_view { __data_: c"<!--".as_ptr(), __size_: 4 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"<!--".as_ptr(),
+                        __size_: 4,
+                        _of: std::marker::PhantomData,
+                    },
                 )
             {
                 (*this).pos_ = (*this).pos_.wrapping_add(4);
-                while (*this).pos_ < (*this).source_.__Cr_size_const_ed89c() {
+                while (*this).pos_ < (*this).source_.size() {
                     c = Self::Peek(this, &raw mut len);
                     if IsLineTerminator(c) {
                         break;
@@ -446,11 +457,15 @@ impl Lexer {
                 && (*this).at_line_start_
                 && op_eq_i8_char_traits_i8_1(
                     (*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 3),
-                    string_view { __data_: c"-->".as_ptr(), __size_: 3 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"-->".as_ptr(),
+                        __size_: 3,
+                        _of: std::marker::PhantomData,
+                    },
                 )
             {
                 (*this).pos_ = (*this).pos_.wrapping_add(3);
-                while (*this).pos_ < (*this).source_.__Cr_size_const_ed89c() {
+                while (*this).pos_ < (*this).source_.size() {
                     c = Self::Peek(this, &raw mut len);
                     if IsLineTerminator(c) {
                         break;
@@ -464,7 +479,7 @@ impl Lexer {
     }
 
     pub unsafe fn Next(this: *mut Self) -> *const Token {
-        let mut newline_seen: bool = false;
+        let mut newline_seen = false;
         Self::SkipWhitespaceAndComments(this, &raw mut newline_seen);
         {
             rt::temp!(t_1, Token);
@@ -474,7 +489,7 @@ impl Lexer {
         (*this).token_.newline_before = newline_seen;
         (*this).token_start_ = (*this).pos_;
         (*this).token_.start = (*this).pos_ as i32;
-        if (*this).pos_ >= (*this).source_.__Cr_size_const_ed89c() {
+        if (*this).pos_ >= (*this).source_.size() {
             (*this).token_.type_ = tok::kEOF;
             (*this).token_.end = (*this).token_.start;
             return &raw const (*this).token_;
@@ -555,7 +570,7 @@ impl Lexer {
                     Self::ScanNumber(this, c);
                     return;
                 }
-                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 3), string_view { __data_: c"...".as_ptr(), __size_: 3 }) {
+                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 3), basic_string_view::<i8, char_traits_i8> { __data_: c"...".as_ptr(), __size_: 3, _of: std::marker::PhantomData }) {
                     (*this).pos_ = (*this).pos_.wrapping_add(3);
                     Self::Finish(this, tok::kEllipsis);
                     return;
@@ -565,17 +580,17 @@ impl Lexer {
                 return;
             }
             63 /* '?' */ => {
-                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 3), string_view { __data_: c"??=".as_ptr(), __size_: 3 }) {
+                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 3), basic_string_view::<i8, char_traits_i8> { __data_: c"??=".as_ptr(), __size_: 3, _of: std::marker::PhantomData }) {
                     (*this).pos_ = (*this).pos_.wrapping_add(3);
                     Self::Finish(this, tok::kAssignNullish);
                     return;
                 }
-                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 2), string_view { __data_: c"??".as_ptr(), __size_: 2 }) {
+                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 2), basic_string_view::<i8, char_traits_i8> { __data_: c"??".as_ptr(), __size_: 2, _of: std::marker::PhantomData }) {
                     (*this).pos_ = (*this).pos_.wrapping_add(2);
                     Self::Finish(this, tok::kNullish);
                     return;
                 }
-                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 2), string_view { __data_: c"?.".as_ptr(), __size_: 2 }) {
+                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 2), basic_string_view::<i8, char_traits_i8> { __data_: c"?.".as_ptr(), __size_: 2, _of: std::marker::PhantomData }) {
                     let mut l2: usize = 0;
                     let c2 = Self::PeekAt(this, (*this).pos_.wrapping_add(2), &raw mut l2);
                     if !(c2 >= b'0' as u32 && c2 <= b'9' as u32) {
@@ -589,17 +604,17 @@ impl Lexer {
                 return;
             }
             60 /* '<' */ => {
-                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 3), string_view { __data_: c"<<=".as_ptr(), __size_: 3 }) {
+                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 3), basic_string_view::<i8, char_traits_i8> { __data_: c"<<=".as_ptr(), __size_: 3, _of: std::marker::PhantomData }) {
                     (*this).pos_ = (*this).pos_.wrapping_add(3);
                     Self::Finish(this, tok::kAssignShl);
                     return;
                 }
-                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 2), string_view { __data_: c"<<".as_ptr(), __size_: 2 }) {
+                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 2), basic_string_view::<i8, char_traits_i8> { __data_: c"<<".as_ptr(), __size_: 2, _of: std::marker::PhantomData }) {
                     (*this).pos_ = (*this).pos_.wrapping_add(2);
                     Self::Finish(this, tok::kShl);
                     return;
                 }
-                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 2), string_view { __data_: c"<=".as_ptr(), __size_: 2 }) {
+                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 2), basic_string_view::<i8, char_traits_i8> { __data_: c"<=".as_ptr(), __size_: 2, _of: std::marker::PhantomData }) {
                     (*this).pos_ = (*this).pos_.wrapping_add(2);
                     Self::Finish(this, tok::kLessThanEq);
                     return;
@@ -609,27 +624,27 @@ impl Lexer {
                 return;
             }
             62 /* '>' */ => {
-                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 4), string_view { __data_: c">>>=".as_ptr(), __size_: 4 }) {
+                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 4), basic_string_view::<i8, char_traits_i8> { __data_: c">>>=".as_ptr(), __size_: 4, _of: std::marker::PhantomData }) {
                     (*this).pos_ = (*this).pos_.wrapping_add(4);
                     Self::Finish(this, tok::kAssignShr);
                     return;
                 }
-                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 3), string_view { __data_: c">>>".as_ptr(), __size_: 3 }) {
+                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 3), basic_string_view::<i8, char_traits_i8> { __data_: c">>>".as_ptr(), __size_: 3, _of: std::marker::PhantomData }) {
                     (*this).pos_ = (*this).pos_.wrapping_add(3);
                     Self::Finish(this, tok::kShr);
                     return;
                 }
-                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 3), string_view { __data_: c">>=".as_ptr(), __size_: 3 }) {
+                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 3), basic_string_view::<i8, char_traits_i8> { __data_: c">>=".as_ptr(), __size_: 3, _of: std::marker::PhantomData }) {
                     (*this).pos_ = (*this).pos_.wrapping_add(3);
                     Self::Finish(this, tok::kAssignSar);
                     return;
                 }
-                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 2), string_view { __data_: c">>".as_ptr(), __size_: 2 }) {
+                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 2), basic_string_view::<i8, char_traits_i8> { __data_: c">>".as_ptr(), __size_: 2, _of: std::marker::PhantomData }) {
                     (*this).pos_ = (*this).pos_.wrapping_add(2);
                     Self::Finish(this, tok::kSar);
                     return;
                 }
-                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 2), string_view { __data_: c">=".as_ptr(), __size_: 2 }) {
+                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 2), basic_string_view::<i8, char_traits_i8> { __data_: c">=".as_ptr(), __size_: 2, _of: std::marker::PhantomData }) {
                     (*this).pos_ = (*this).pos_.wrapping_add(2);
                     Self::Finish(this, tok::kGreaterThanEq);
                     return;
@@ -639,17 +654,17 @@ impl Lexer {
                 return;
             }
             61 /* '=' */ => {
-                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 3), string_view { __data_: c"===".as_ptr(), __size_: 3 }) {
+                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 3), basic_string_view::<i8, char_traits_i8> { __data_: c"===".as_ptr(), __size_: 3, _of: std::marker::PhantomData }) {
                     (*this).pos_ = (*this).pos_.wrapping_add(3);
                     Self::Finish(this, tok::kStrictEq);
                     return;
                 }
-                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 2), string_view { __data_: c"==".as_ptr(), __size_: 2 }) {
+                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 2), basic_string_view::<i8, char_traits_i8> { __data_: c"==".as_ptr(), __size_: 2, _of: std::marker::PhantomData }) {
                     (*this).pos_ = (*this).pos_.wrapping_add(2);
                     Self::Finish(this, tok::kEq);
                     return;
                 }
-                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 2), string_view { __data_: c"=>".as_ptr(), __size_: 2 }) {
+                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 2), basic_string_view::<i8, char_traits_i8> { __data_: c"=>".as_ptr(), __size_: 2, _of: std::marker::PhantomData }) {
                     (*this).pos_ = (*this).pos_.wrapping_add(2);
                     Self::Finish(this, tok::kArrow);
                     return;
@@ -659,12 +674,12 @@ impl Lexer {
                 return;
             }
             33 /* '!' */ => {
-                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 3), string_view { __data_: c"!==".as_ptr(), __size_: 3 }) {
+                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 3), basic_string_view::<i8, char_traits_i8> { __data_: c"!==".as_ptr(), __size_: 3, _of: std::marker::PhantomData }) {
                     (*this).pos_ = (*this).pos_.wrapping_add(3);
                     Self::Finish(this, tok::kStrictNotEq);
                     return;
                 }
-                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 2), string_view { __data_: c"!=".as_ptr(), __size_: 2 }) {
+                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 2), basic_string_view::<i8, char_traits_i8> { __data_: c"!=".as_ptr(), __size_: 2, _of: std::marker::PhantomData }) {
                     (*this).pos_ = (*this).pos_.wrapping_add(2);
                     Self::Finish(this, tok::kNotEq);
                     return;
@@ -674,12 +689,12 @@ impl Lexer {
                 return;
             }
             43 /* '+' */ => {
-                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 2), string_view { __data_: c"++".as_ptr(), __size_: 2 }) {
+                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 2), basic_string_view::<i8, char_traits_i8> { __data_: c"++".as_ptr(), __size_: 2, _of: std::marker::PhantomData }) {
                     (*this).pos_ = (*this).pos_.wrapping_add(2);
                     Self::Finish(this, tok::kInc);
                     return;
                 }
-                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 2), string_view { __data_: c"+=".as_ptr(), __size_: 2 }) {
+                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 2), basic_string_view::<i8, char_traits_i8> { __data_: c"+=".as_ptr(), __size_: 2, _of: std::marker::PhantomData }) {
                     (*this).pos_ = (*this).pos_.wrapping_add(2);
                     Self::Finish(this, tok::kAssignAdd);
                     return;
@@ -689,12 +704,12 @@ impl Lexer {
                 return;
             }
             45 /* '-' */ => {
-                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 2), string_view { __data_: c"--".as_ptr(), __size_: 2 }) {
+                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 2), basic_string_view::<i8, char_traits_i8> { __data_: c"--".as_ptr(), __size_: 2, _of: std::marker::PhantomData }) {
                     (*this).pos_ = (*this).pos_.wrapping_add(2);
                     Self::Finish(this, tok::kDec);
                     return;
                 }
-                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 2), string_view { __data_: c"-=".as_ptr(), __size_: 2 }) {
+                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 2), basic_string_view::<i8, char_traits_i8> { __data_: c"-=".as_ptr(), __size_: 2, _of: std::marker::PhantomData }) {
                     (*this).pos_ = (*this).pos_.wrapping_add(2);
                     Self::Finish(this, tok::kAssignSub);
                     return;
@@ -704,17 +719,17 @@ impl Lexer {
                 return;
             }
             42 /* '*' */ => {
-                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 3), string_view { __data_: c"**=".as_ptr(), __size_: 3 }) {
+                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 3), basic_string_view::<i8, char_traits_i8> { __data_: c"**=".as_ptr(), __size_: 3, _of: std::marker::PhantomData }) {
                     (*this).pos_ = (*this).pos_.wrapping_add(3);
                     Self::Finish(this, tok::kAssignExp);
                     return;
                 }
-                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 2), string_view { __data_: c"**".as_ptr(), __size_: 2 }) {
+                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 2), basic_string_view::<i8, char_traits_i8> { __data_: c"**".as_ptr(), __size_: 2, _of: std::marker::PhantomData }) {
                     (*this).pos_ = (*this).pos_.wrapping_add(2);
                     Self::Finish(this, tok::kExp);
                     return;
                 }
-                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 2), string_view { __data_: c"*=".as_ptr(), __size_: 2 }) {
+                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 2), basic_string_view::<i8, char_traits_i8> { __data_: c"*=".as_ptr(), __size_: 2, _of: std::marker::PhantomData }) {
                     (*this).pos_ = (*this).pos_.wrapping_add(2);
                     Self::Finish(this, tok::kAssignMul);
                     return;
@@ -724,7 +739,7 @@ impl Lexer {
                 return;
             }
             47 /* '/' */ => {
-                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 2), string_view { __data_: c"/=".as_ptr(), __size_: 2 }) {
+                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 2), basic_string_view::<i8, char_traits_i8> { __data_: c"/=".as_ptr(), __size_: 2, _of: std::marker::PhantomData }) {
                     (*this).pos_ = (*this).pos_.wrapping_add(2);
                     Self::Finish(this, tok::kAssignDiv);
                     return;
@@ -734,7 +749,7 @@ impl Lexer {
                 return;
             }
             37 /* '%' */ => {
-                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 2), string_view { __data_: c"%=".as_ptr(), __size_: 2 }) {
+                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 2), basic_string_view::<i8, char_traits_i8> { __data_: c"%=".as_ptr(), __size_: 2, _of: std::marker::PhantomData }) {
                     (*this).pos_ = (*this).pos_.wrapping_add(2);
                     Self::Finish(this, tok::kAssignMod);
                     return;
@@ -744,17 +759,17 @@ impl Lexer {
                 return;
             }
             38 /* '&' */ => {
-                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 3), string_view { __data_: c"&&=".as_ptr(), __size_: 3 }) {
+                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 3), basic_string_view::<i8, char_traits_i8> { __data_: c"&&=".as_ptr(), __size_: 3, _of: std::marker::PhantomData }) {
                     (*this).pos_ = (*this).pos_.wrapping_add(3);
                     Self::Finish(this, tok::kAssignAnd);
                     return;
                 }
-                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 2), string_view { __data_: c"&&".as_ptr(), __size_: 2 }) {
+                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 2), basic_string_view::<i8, char_traits_i8> { __data_: c"&&".as_ptr(), __size_: 2, _of: std::marker::PhantomData }) {
                     (*this).pos_ = (*this).pos_.wrapping_add(2);
                     Self::Finish(this, tok::kAnd);
                     return;
                 }
-                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 2), string_view { __data_: c"&=".as_ptr(), __size_: 2 }) {
+                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 2), basic_string_view::<i8, char_traits_i8> { __data_: c"&=".as_ptr(), __size_: 2, _of: std::marker::PhantomData }) {
                     (*this).pos_ = (*this).pos_.wrapping_add(2);
                     Self::Finish(this, tok::kAssignBitAnd);
                     return;
@@ -764,17 +779,17 @@ impl Lexer {
                 return;
             }
             124 /* '|' */ => {
-                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 3), string_view { __data_: c"||=".as_ptr(), __size_: 3 }) {
+                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 3), basic_string_view::<i8, char_traits_i8> { __data_: c"||=".as_ptr(), __size_: 3, _of: std::marker::PhantomData }) {
                     (*this).pos_ = (*this).pos_.wrapping_add(3);
                     Self::Finish(this, tok::kAssignOr);
                     return;
                 }
-                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 2), string_view { __data_: c"||".as_ptr(), __size_: 2 }) {
+                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 2), basic_string_view::<i8, char_traits_i8> { __data_: c"||".as_ptr(), __size_: 2, _of: std::marker::PhantomData }) {
                     (*this).pos_ = (*this).pos_.wrapping_add(2);
                     Self::Finish(this, tok::kOr);
                     return;
                 }
-                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 2), string_view { __data_: c"|=".as_ptr(), __size_: 2 }) {
+                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 2), basic_string_view::<i8, char_traits_i8> { __data_: c"|=".as_ptr(), __size_: 2, _of: std::marker::PhantomData }) {
                     (*this).pos_ = (*this).pos_.wrapping_add(2);
                     Self::Finish(this, tok::kAssignBitOr);
                     return;
@@ -784,7 +799,7 @@ impl Lexer {
                 return;
             }
             94 /* '^' */ => {
-                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 2), string_view { __data_: c"^=".as_ptr(), __size_: 2 }) {
+                if op_eq_i8_char_traits_i8_1((*this).source_.__Cr_substr_usize_usize_const_620df((*this).pos_, 2), basic_string_view::<i8, char_traits_i8> { __data_: c"^=".as_ptr(), __size_: 2, _of: std::marker::PhantomData }) {
                     (*this).pos_ = (*this).pos_.wrapping_add(2);
                     Self::Finish(this, tok::kAssignBitXor);
                     return;
@@ -812,7 +827,7 @@ impl Lexer {
                 }
                 {
                     rt::temp!(t_1, string);
-                    string::ctor_0(t_1.p(), c"Invalid or unexpected token".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_1.p(), c"Invalid or unexpected token".as_ptr(), rt::zeroed!(allocator<i8>));
                     Self::SetError(this, t_1.live(), (*this).token_start_);
                 }
                 Self::Finish(this, tok::kIllegal);
@@ -834,7 +849,7 @@ impl Lexer {
         }
         {
             rt::temp!(t_2, string);
-            string::ctor_0(t_2.p(), c"Invalid or unexpected token".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_2.p(), c"Invalid or unexpected token".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::SetError(this, t_2.live(), (*this).token_start_);
         }
         (*this).pos_ = (*this).pos_.wrapping_add(if len == 0 { 1 } else { len });
@@ -843,22 +858,18 @@ impl Lexer {
 
     pub unsafe fn ScanUnicodeEscapeInIdentifier(this: *mut Self, code_point: *mut u32) -> bool {
         // pos_ is at the backslash.
-        if (*this).pos_.wrapping_add(1) >= (*this).source_.__Cr_size_const_ed89c()
-            || *(*this).source_.__Cr_op_index_usize_const_fff00((*this).pos_.wrapping_add(1)) as u8 != b'u'
+        if (*this).pos_.wrapping_add(1) >= (*this).source_.size()
+            || *(*this).source_.op_index((*this).pos_.wrapping_add(1)) as u8 != b'u'
         {
             return false;
         }
-        let mut p: usize = (*this).pos_.wrapping_add(2);
+        let mut p = (*this).pos_.wrapping_add(2);
         let mut value: u32 = 0;
-        if p < (*this).source_.__Cr_size_const_ed89c()
-            && *(*this).source_.__Cr_op_index_usize_const_fff00(p) as u8 == b'{'
-        {
+        if p < (*this).source_.size() && *(*this).source_.op_index(p) as u8 == b'{' {
             p = p.wrapping_add(1);
             let mut digits: i32 = 0;
-            while p < (*this).source_.__Cr_size_const_ed89c()
-                && *(*this).source_.__Cr_op_index_usize_const_fff00(p) as u8 != b'}'
-            {
-                let h = HexValue(*(*this).source_.__Cr_op_index_usize_const_fff00(p) as u8 as u32);
+            while p < (*this).source_.size() && *(*this).source_.op_index(p) as u8 != b'}' {
+                let h = HexValue(*(*this).source_.op_index(p) as u8 as u32);
                 if h < 0 {
                     return false;
                 }
@@ -869,16 +880,16 @@ impl Lexer {
                 digits = digits.wrapping_add(1);
                 p = p.wrapping_add(1);
             }
-            if p >= (*this).source_.__Cr_size_const_ed89c() || digits == 0 {
+            if p >= (*this).source_.size() || digits == 0 {
                 return false;
             }
             p = p.wrapping_add(1);
         } else {
             for _ in 0..4i32 {
-                if p >= (*this).source_.__Cr_size_const_ed89c() {
+                if p >= (*this).source_.size() {
                     return false;
                 }
-                let h = HexValue(*(*this).source_.__Cr_op_index_usize_const_fff00(p) as u8 as u32);
+                let h = HexValue(*(*this).source_.op_index(p) as u8 as u32);
                 if h < 0 {
                     return false;
                 }
@@ -895,9 +906,9 @@ impl Lexer {
         rt::local!(name, string);
         string::ctor(name);
         let _name = rt::guard(name);
-        let mut has_escape: bool = false;
-        let mut is_first: bool = true;
-        while (*this).pos_ < (*this).source_.__Cr_size_const_ed89c() {
+        let mut has_escape = false;
+        let mut is_first = true;
+        while (*this).pos_ < (*this).source_.size() {
             let mut len: usize = 0;
             let c = Self::Peek(this, &raw mut len);
             if c == 92 {
@@ -907,7 +918,11 @@ impl Lexer {
                 {
                     {
                         rt::temp!(t_1, string);
-                        string::ctor_0(t_1.p(), c"Invalid Unicode escape sequence".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(
+                            t_1.p(),
+                            c"Invalid Unicode escape sequence".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         Self::SetError(this, t_1.live(), (*this).pos_);
                     }
                     (*this).pos_ = (*this).pos_.wrapping_add(1);
@@ -949,9 +964,9 @@ impl Lexer {
         let is_digit = Lexer_ScanNumber_Lambda_682 { _empty: 0 };
         let scan_digits = Lexer_ScanNumber_Lambda_683 { this_: this, digits };
         let check_no_trailing_id_or_digit = Lexer_ScanNumber_Lambda_710 { this_: this };
-        let mut is_bigint_allowed: bool = true;
-        if first == b'0' as u32 && (*this).pos_.wrapping_add(1) < (*this).source_.__Cr_size_const_ed89c() {
-            let p = *(*this).source_.__Cr_op_index_usize_const_fff00((*this).pos_.wrapping_add(1));
+        let mut is_bigint_allowed = true;
+        if first == b'0' as u32 && (*this).pos_.wrapping_add(1) < (*this).source_.size() {
+            let p = *(*this).source_.op_index((*this).pos_.wrapping_add(1));
             let mut radix: i32 = 0;
             if p as u8 == b'x' || p as u8 == b'X' {
                 radix = 16;
@@ -976,15 +991,13 @@ impl Lexer {
                 if !ok {
                     {
                         rt::temp!(t_1, string);
-                        string::ctor_0(t_1.p(), c"Invalid or unexpected token".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_1.p(), c"Invalid or unexpected token".as_ptr(), rt::zeroed!(allocator<i8>));
                         Self::SetError(this, t_1.live(), start);
                     }
                     Self::Finish(this, tok::kIllegal);
                     return;
                 }
-                if (*this).pos_ < (*this).source_.__Cr_size_const_ed89c()
-                    && *(*this).source_.__Cr_op_index_usize_const_fff00((*this).pos_) as u8 == b'n'
-                {
+                if (*this).pos_ < (*this).source_.size() && *(*this).source_.op_index((*this).pos_) as u8 == b'n' {
                     (*this).pos_ = (*this).pos_.wrapping_add(1);
                     if !Lexer_ScanNumber_Lambda_710::call(&raw const check_no_trailing_id_or_digit) {
                         return;
@@ -997,7 +1010,8 @@ impl Lexer {
                     return;
                 }
                 // The const char* overload is the exported one (component builds).
-                (*this).token_.number_value = StringToDouble(string::c_str(digits), ALLOW_NON_DECIMAL_PREFIX, 0.0);
+                (*this).token_.number_value =
+                    StringToDouble(string::__Cr_c_str_const_e0295(digits), ALLOW_NON_DECIMAL_PREFIX, 0.0);
                 Self::Finish(this, tok::kNumber);
                 return;
             }
@@ -1007,7 +1021,7 @@ impl Lexer {
                     string::ctor_0(
                         t_2.p(),
                         c"Numeric separator can not be used after leading 0".as_ptr(),
-                        rt::zeroed!(allocator_i8),
+                        rt::zeroed!(allocator<i8>),
                     );
                     Self::SetError(this, t_2.live(), (*this).pos_.wrapping_add(1));
                 }
@@ -1017,31 +1031,29 @@ impl Lexer {
             if Lexer_ScanNumber_Lambda_682::call(&raw const is_digit, p as u8 as u32) {
                 // Legacy octal (017) or legacy decimal with leading zero (089).
                 (*this).pos_ = (*this).pos_.wrapping_add(1);
-                let mut octal: bool = true;
+                let mut octal = true;
                 rt::local!(legacy, string);
                 string::ctor(legacy);
                 let _legacy = rt::guard(legacy);
-                while (*this).pos_ < (*this).source_.__Cr_size_const_ed89c()
+                while (*this).pos_ < (*this).source_.size()
                     && Lexer_ScanNumber_Lambda_682::call(
                         &raw const is_digit,
-                        *(*this).source_.__Cr_op_index_usize_const_fff00((*this).pos_) as u8 as u32,
+                        *(*this).source_.op_index((*this).pos_) as u8 as u32,
                     )
                 {
-                    if *(*this).source_.__Cr_op_index_usize_const_fff00((*this).pos_) >= b'8' as i8 {
+                    if *(*this).source_.op_index((*this).pos_) >= b'8' as i8 {
                         octal = false;
                     }
-                    string::push_back(legacy, *(*this).source_.__Cr_op_index_usize_const_fff00((*this).pos_));
+                    string::push_back(legacy, *(*this).source_.op_index((*this).pos_));
                     (*this).pos_ = (*this).pos_.wrapping_add(1);
                 }
-                if (*this).pos_ < (*this).source_.__Cr_size_const_ed89c()
-                    && *(*this).source_.__Cr_op_index_usize_const_fff00((*this).pos_) as u8 == b'_'
-                {
+                if (*this).pos_ < (*this).source_.size() && *(*this).source_.op_index((*this).pos_) as u8 == b'_' {
                     {
                         rt::temp!(t_3, string);
                         string::ctor_0(
                             t_3.p(),
                             c"Numeric separator can not be used after leading 0".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         Self::SetError(this, t_3.live(), (*this).pos_);
                     }
@@ -1055,7 +1067,7 @@ impl Lexer {
                         return;
                     }
                     let mut value: f64 = 0.0;
-                    for d in rt::values(string::begin(legacy).__i_, string::end(legacy).__i_) {
+                    for d in rt::values(string::__Cr_begin_97e26(legacy).__i_, string::end(legacy).__i_) {
                         value = value * 8.0 + (d as i32).wrapping_sub(b'0' as i32) as f64;
                     }
                     (*this).token_.number_value = value;
@@ -1066,17 +1078,15 @@ impl Lexer {
                 string::__Cr_op_assign_string_ref_d0e05(digits, legacy);
             }
         }
-        if string::empty(digits) && first != b'.' as u32 {
+        if string::__Cr_empty_const_672c8(digits) && first != b'.' as u32 {
             Lexer_ScanNumber_Lambda_683::fast_call_Lambda_Lambda_bool_const_683_bca7e(
                 &raw const scan_digits,
                 is_digit,
                 true,
             );
         }
-        let mut integer_only: bool = true;
-        if (*this).pos_ < (*this).source_.__Cr_size_const_ed89c()
-            && *(*this).source_.__Cr_op_index_usize_const_fff00((*this).pos_) as u8 == b'.'
-        {
+        let mut integer_only = true;
+        if (*this).pos_ < (*this).source_.size() && *(*this).source_.op_index((*this).pos_) as u8 == b'.' {
             integer_only = false;
             string::push_back(digits, b'.' as i8);
             (*this).pos_ = (*this).pos_.wrapping_add(1);
@@ -1086,20 +1096,20 @@ impl Lexer {
                 true,
             );
         }
-        if (*this).pos_ < (*this).source_.__Cr_size_const_ed89c()
-            && (*(*this).source_.__Cr_op_index_usize_const_fff00((*this).pos_) as u8 == b'e'
-                || *(*this).source_.__Cr_op_index_usize_const_fff00((*this).pos_) as u8 == b'E')
+        if (*this).pos_ < (*this).source_.size()
+            && (*(*this).source_.op_index((*this).pos_) as u8 == b'e'
+                || *(*this).source_.op_index((*this).pos_) as u8 == b'E')
         {
             let save = (*this).pos_;
             rt::local!(exponent, string);
-            string::ctor_0(exponent, c"e".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(exponent, c"e".as_ptr(), rt::zeroed!(allocator<i8>));
             let _exponent = rt::guard(exponent);
             (*this).pos_ = (*this).pos_.wrapping_add(1);
-            if (*this).pos_ < (*this).source_.__Cr_size_const_ed89c()
-                && (*(*this).source_.__Cr_op_index_usize_const_fff00((*this).pos_) as u8 == b'+'
-                    || *(*this).source_.__Cr_op_index_usize_const_fff00((*this).pos_) as u8 == b'-')
+            if (*this).pos_ < (*this).source_.size()
+                && (*(*this).source_.op_index((*this).pos_) as u8 == b'+'
+                    || *(*this).source_.op_index((*this).pos_) as u8 == b'-')
             {
-                string::push_back(exponent, *(*this).source_.__Cr_op_index_usize_const_fff00((*this).pos_));
+                string::push_back(exponent, *(*this).source_.op_index((*this).pos_));
                 (*this).pos_ = (*this).pos_.wrapping_add(1);
             }
             rt::local!(saved_digits, string);
@@ -1113,7 +1123,7 @@ impl Lexer {
             ) {
                 {
                     rt::temp!(t_4, string);
-                    string::ctor_0(t_4.p(), c"Invalid or unexpected token".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_4.p(), c"Invalid or unexpected token".as_ptr(), rt::zeroed!(allocator<i8>));
                     Self::SetError(this, t_4.live(), save);
                 }
                 Self::Finish(this, tok::kIllegal);
@@ -1129,8 +1139,8 @@ impl Lexer {
         }
         if integer_only
             && is_bigint_allowed
-            && (*this).pos_ < (*this).source_.__Cr_size_const_ed89c()
-            && *(*this).source_.__Cr_op_index_usize_const_fff00((*this).pos_) as u8 == b'n'
+            && (*this).pos_ < (*this).source_.size()
+            && *(*this).source_.op_index((*this).pos_) as u8 == b'n'
         {
             (*this).pos_ = (*this).pos_.wrapping_add(1);
             if !Lexer_ScanNumber_Lambda_710::call(&raw const check_no_trailing_id_or_digit) {
@@ -1140,10 +1150,10 @@ impl Lexer {
             Self::Finish(this, tok::kBigInt);
             return;
         }
-        if string::empty(digits) || op_eq_i8_char_traits_i8_allocator_i8(digits, c".".as_ptr()) {
+        if string::__Cr_empty_const_672c8(digits) || op_eq_i8_char_traits_i8_allocator_i8(digits, c".".as_ptr()) {
             {
                 rt::temp!(t_6, string);
-                string::ctor_0(t_6.p(), c"Invalid or unexpected token".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_6.p(), c"Invalid or unexpected token".as_ptr(), rt::zeroed!(allocator<i8>));
                 Self::SetError(this, t_6.live(), start);
             }
             Self::Finish(this, tok::kIllegal);
@@ -1153,7 +1163,7 @@ impl Lexer {
             return;
         }
         // The const char* overload is the exported one (component builds).
-        (*this).token_.number_value = StringToDouble(string::c_str(digits), NO_CONVERSION_FLAG, 0.0);
+        (*this).token_.number_value = StringToDouble(string::__Cr_c_str_const_e0295(digits), NO_CONVERSION_FLAG, 0.0);
         Self::Finish(this, tok::kNumber);
     }
 }
@@ -1183,10 +1193,10 @@ impl Lexer_ScanNumber_Lambda_683 {
         predicate: Lexer_ScanNumber_Lambda_682,
         allow_separator: bool,
     ) -> bool {
-        let mut any: bool = false;
-        let mut last_was_separator: bool = false;
-        while (*(*this).this_).pos_ < (*(*this).this_).source_.__Cr_size_const_ed89c() {
-            let c = *(*(*this).this_).source_.__Cr_op_index_usize_const_fff00((*(*this).this_).pos_) as u8;
+        let mut any = false;
+        let mut last_was_separator = false;
+        while (*(*this).this_).pos_ < (*(*this).this_).source_.size() {
+            let c = *(*(*this).this_).source_.op_index((*(*this).this_).pos_) as u8;
             if Lexer_ScanNumber_Lambda_682::call(&raw const predicate, c as u32) {
                 string::push_back((*this).digits, c as i8);
                 any = true;
@@ -1208,7 +1218,7 @@ impl Lexer_ScanNumber_Lambda_683 {
                         string::ctor_0(
                             t_1.p(),
                             c"Numeric separators are not allowed at the end of numeric literals".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_1.live()
                     },
@@ -1226,10 +1236,10 @@ impl Lexer_ScanNumber_Lambda_683 {
         predicate: Lexer_ScanNumber_Lambda_738,
         allow_separator: bool,
     ) -> bool {
-        let mut any: bool = false;
-        let mut last_was_separator: bool = false;
-        while (*(*this).this_).pos_ < (*(*this).this_).source_.__Cr_size_const_ed89c() {
-            let c = *(*(*this).this_).source_.__Cr_op_index_usize_const_fff00((*(*this).this_).pos_) as u8;
+        let mut any = false;
+        let mut last_was_separator = false;
+        while (*(*this).this_).pos_ < (*(*this).this_).source_.size() {
+            let c = *(*(*this).this_).source_.op_index((*(*this).this_).pos_) as u8;
             if Lexer_ScanNumber_Lambda_738::call(&raw const predicate, c) {
                 string::push_back((*this).digits, c as i8);
                 any = true;
@@ -1251,7 +1261,7 @@ impl Lexer_ScanNumber_Lambda_683 {
                         string::ctor_0(
                             t_1.p(),
                             c"Numeric separators are not allowed at the end of numeric literals".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_1.live()
                     },
@@ -1281,7 +1291,7 @@ impl Lexer_ScanNumber_Lambda_710 {
                 Lexer::SetError(
                     (*this).this_,
                     {
-                        string::ctor_0(t_1.p(), c"Invalid or unexpected token".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_1.p(), c"Invalid or unexpected token".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_1.live()
                     },
                     (*(*this).this_).pos_,
@@ -1331,7 +1341,7 @@ impl Lexer {
         if c == kEndOfInput {
             {
                 rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), c"Invalid or unexpected token".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_1.p(), c"Invalid or unexpected token".as_ptr(), rt::zeroed!(allocator<i8>));
                 Self::SetError(this, t_1.live(), escape_start);
             }
             return false;
@@ -1364,15 +1374,15 @@ impl Lexer {
             }
             13 /* '\r' */ => {
                 // Line continuation; \r\n counts as one terminator.
-                if (*this).pos_ < (*this).source_.__Cr_size_const_ed89c() && *(*this).source_.__Cr_op_index_usize_const_fff00((*this).pos_) as u8 == b'\n' {
+                if (*this).pos_ < (*this).source_.size() && *(*this).source_.op_index((*this).pos_) as u8 == b'\n' {
                     (*this).pos_ = (*this).pos_.wrapping_add(1);
                 }
                 true
             }
             10 /* '\n' */ | 8232 | 8233 => true,
             120 /* 'x' */ => {
-                let h1: i32 = if (*this).pos_ < (*this).source_.__Cr_size_const_ed89c() { HexValue(*(*this).source_.__Cr_op_index_usize_const_fff00((*this).pos_) as u8 as u32) } else { -1 };
-                let h2: i32 = if (*this).pos_.wrapping_add(1) < (*this).source_.__Cr_size_const_ed89c() { HexValue(*(*this).source_.__Cr_op_index_usize_const_fff00((*this).pos_.wrapping_add(1)) as u8 as u32) } else { -1 };
+                let h1: i32 = if (*this).pos_ < (*this).source_.size() { HexValue(*(*this).source_.op_index((*this).pos_) as u8 as u32) } else { -1 };
+                let h2: i32 = if (*this).pos_.wrapping_add(1) < (*this).source_.size() { HexValue(*(*this).source_.op_index((*this).pos_.wrapping_add(1)) as u8 as u32) } else { -1 };
                 if h1 < 0 || h2 < 0 {
                     return Lexer_ScanEscape_Lambda::call(&raw const invalid, c"Invalid hexadecimal escape sequence".as_ptr());
                 }
@@ -1382,11 +1392,11 @@ impl Lexer {
             }
             117 /* 'u' */ => {
                 let mut value: u32 = 0;
-                if (*this).pos_ < (*this).source_.__Cr_size_const_ed89c() && *(*this).source_.__Cr_op_index_usize_const_fff00((*this).pos_) as u8 == b'{' {
+                if (*this).pos_ < (*this).source_.size() && *(*this).source_.op_index((*this).pos_) as u8 == b'{' {
                     (*this).pos_ = (*this).pos_.wrapping_add(1);
                     let mut digits: i32 = 0;
-                    while (*this).pos_ < (*this).source_.__Cr_size_const_ed89c() && *(*this).source_.__Cr_op_index_usize_const_fff00((*this).pos_) as u8 != b'}' {
-                        let h = HexValue(*(*this).source_.__Cr_op_index_usize_const_fff00((*this).pos_) as u8 as u32);
+                    while (*this).pos_ < (*this).source_.size() && *(*this).source_.op_index((*this).pos_) as u8 != b'}' {
+                        let h = HexValue(*(*this).source_.op_index((*this).pos_) as u8 as u32);
                         if h < 0 {
                             return Lexer_ScanEscape_Lambda::call(&raw const invalid, c"Invalid Unicode escape sequence".as_ptr());
                         }
@@ -1397,13 +1407,13 @@ impl Lexer {
                         digits = digits.wrapping_add(1);
                         (*this).pos_ = (*this).pos_.wrapping_add(1);
                     }
-                    if (*this).pos_ >= (*this).source_.__Cr_size_const_ed89c() || digits == 0 {
+                    if (*this).pos_ >= (*this).source_.size() || digits == 0 {
                         return Lexer_ScanEscape_Lambda::call(&raw const invalid, c"Invalid Unicode escape sequence".as_ptr());
                     }
                     (*this).pos_ = (*this).pos_.wrapping_add(1);
                 } else {
                     for _ in 0..4i32 {
-                        let h: i32 = if (*this).pos_ < (*this).source_.__Cr_size_const_ed89c() { HexValue(*(*this).source_.__Cr_op_index_usize_const_fff00((*this).pos_) as u8 as u32) } else { -1 };
+                        let h: i32 = if (*this).pos_ < (*this).source_.size() { HexValue(*(*this).source_.op_index((*this).pos_) as u8 as u32) } else { -1 };
                         if h < 0 {
                             return Lexer_ScanEscape_Lambda::call(&raw const invalid, c"Invalid Unicode escape sequence".as_ptr());
                         }
@@ -1411,11 +1421,11 @@ impl Lexer {
                         (*this).pos_ = (*this).pos_.wrapping_add(1);
                     }
                     // Combine surrogate pairs written as two escapes.
-                    if value >= 0xD800 && value <= 0xDBFF && (*this).pos_.wrapping_add(5) < (*this).source_.__Cr_size_const_ed89c() && *(*this).source_.__Cr_op_index_usize_const_fff00((*this).pos_) == 92 && *(*this).source_.__Cr_op_index_usize_const_fff00((*this).pos_.wrapping_add(1)) as u8 == b'u' {
+                    if value >= 0xD800 && value <= 0xDBFF && (*this).pos_.wrapping_add(5) < (*this).source_.size() && *(*this).source_.op_index((*this).pos_) == 92 && *(*this).source_.op_index((*this).pos_.wrapping_add(1)) as u8 == b'u' {
                         let mut low: u32 = 0;
-                        let mut ok: bool = true;
+                        let mut ok = true;
                         for i in 0..4i32 {
-                            let h = HexValue(*(*this).source_.__Cr_op_index_usize_const_fff00((*this).pos_.wrapping_add(2).wrapping_add(i as usize)) as u8 as u32);
+                            let h = HexValue(*(*this).source_.op_index((*this).pos_.wrapping_add(2).wrapping_add(i as usize)) as u8 as u32);
                             if h < 0 {
                                 ok = false;
                                 break;
@@ -1434,7 +1444,7 @@ impl Lexer {
             48 /* '0' */ | 49 /* '1' */ | 50 /* '2' */ | 51 /* '3' */ | 52 /* '4' */ | 53 /* '5' */ | 54 /* '6' */ | 55 /* '7' */ => {
                 // \0 not followed by a digit is the null character; everything else is
                 // a legacy octal escape (sloppy mode only, never in templates).
-                let next_is_digit: bool = (*this).pos_ < (*this).source_.__Cr_size_const_ed89c() && *(*this).source_.__Cr_op_index_usize_const_fff00((*this).pos_) >= b'0' as i8 && *(*this).source_.__Cr_op_index_usize_const_fff00((*this).pos_) <= b'9' as i8;
+                let next_is_digit = (*this).pos_ < (*this).source_.size() && *(*this).source_.op_index((*this).pos_) >= b'0' as i8 && *(*this).source_.op_index((*this).pos_) <= b'9' as i8;
                 if c == b'0' as u32 && !next_is_digit {
                     string::push_back(out, 0);
                     return true;
@@ -1444,12 +1454,12 @@ impl Lexer {
                     return true;
                 }
                 (*this).token_.legacy_octal_escape = true;
-                let mut value: u32 = c.wrapping_sub(b'0' as u32);
+                let mut value = c.wrapping_sub(b'0' as u32);
                 // Up to two more octal digits (three total, max \377).
                 let max_more: i32 = if c <= b'3' as u32 { 2 } else { 1 };
                 for _ in 0..max_more {
-                    if (*this).pos_ < (*this).source_.__Cr_size_const_ed89c() && *(*this).source_.__Cr_op_index_usize_const_fff00((*this).pos_) >= b'0' as i8 && *(*this).source_.__Cr_op_index_usize_const_fff00((*this).pos_) <= b'7' as i8 {
-                        value = value.wrapping_mul(8).wrapping_add((*(*this).source_.__Cr_op_index_usize_const_fff00((*this).pos_) as i32).wrapping_sub(b'0' as i32) as u32);
+                    if (*this).pos_ < (*this).source_.size() && *(*this).source_.op_index((*this).pos_) >= b'0' as i8 && *(*this).source_.op_index((*this).pos_) <= b'7' as i8 {
+                        value = value.wrapping_mul(8).wrapping_add((*(*this).source_.op_index((*this).pos_) as u32).wrapping_sub(b'0' as u32));
                         (*this).pos_ = (*this).pos_.wrapping_add(1);
                     } else {
                         break;
@@ -1496,7 +1506,7 @@ impl Lexer_ScanEscape_Lambda {
             Lexer::SetError(
                 (*this).this_,
                 {
-                    string::ctor_0(t_1.p(), message, rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_1.p(), message, rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 *(*this).escape_start,
@@ -1518,7 +1528,7 @@ impl Lexer {
             if c == kEndOfInput || c == b'\n' as u32 || c == 13 {
                 {
                     rt::temp!(t_1, string);
-                    string::ctor_0(t_1.p(), c"Invalid or unexpected token".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_1.p(), c"Invalid or unexpected token".as_ptr(), rt::zeroed!(allocator<i8>));
                     Self::SetError(this, t_1.live(), (*this).token_start_);
                 }
                 Self::Finish(this, tok::kIllegal);
@@ -1529,7 +1539,7 @@ impl Lexer {
                 break;
             }
             if c == 92 {
-                let mut cooked_valid: bool = true;
+                let mut cooked_valid = true;
                 if !Self::ScanEscape(this, value, false, &raw mut cooked_valid) {
                     Self::Finish(this, tok::kIllegal);
                     return;
@@ -1549,14 +1559,14 @@ impl Lexer {
         rt::local!(cooked, string);
         string::ctor(cooked);
         let _cooked = rt::guard(cooked);
-        let mut cooked_valid: bool = true;
+        let mut cooked_valid = true;
         loop {
             let mut len: usize = 0;
             let c = Self::Peek(this, &raw mut len);
             if c == kEndOfInput {
                 {
                     rt::temp!(t_1, string);
-                    string::ctor_0(t_1.p(), c"Unterminated template literal".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_1.p(), c"Unterminated template literal".as_ptr(), rt::zeroed!(allocator<i8>));
                     Self::SetError(this, t_1.live(), (*this).token_start_);
                 }
                 Self::Finish(this, tok::kIllegal);
@@ -1570,8 +1580,8 @@ impl Lexer {
                 return;
             }
             if c == b'$' as u32
-                && (*this).pos_.wrapping_add(1) < (*this).source_.__Cr_size_const_ed89c()
-                && *(*this).source_.__Cr_op_index_usize_const_fff00((*this).pos_.wrapping_add(1)) as u8 == b'{'
+                && (*this).pos_.wrapping_add(1) < (*this).source_.size()
+                && *(*this).source_.op_index((*this).pos_.wrapping_add(1)) as u8 == b'{'
             {
                 (*this).pos_ = (*this).pos_.wrapping_add(2);
                 string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).token_.value, cooked);
@@ -1589,9 +1599,7 @@ impl Lexer {
             if c == 13 {
                 // Normalize CRLF / CR to LF in the cooked value.
                 (*this).pos_ = (*this).pos_.wrapping_add(1);
-                if (*this).pos_ < (*this).source_.__Cr_size_const_ed89c()
-                    && *(*this).source_.__Cr_op_index_usize_const_fff00((*this).pos_) as u8 == b'\n'
-                {
+                if (*this).pos_ < (*this).source_.size() && *(*this).source_.op_index((*this).pos_) as u8 == b'\n' {
                     (*this).pos_ = (*this).pos_.wrapping_add(1);
                 }
                 string::push_back(cooked, b'\n' as i8);
@@ -1640,7 +1648,7 @@ impl Lexer {
         rt::local!(pattern, string);
         string::ctor(pattern);
         let _pattern = rt::guard(pattern);
-        let mut in_class: bool = false;
+        let mut in_class = false;
         loop {
             let mut len: usize = 0;
             let mut c = Self::Peek(this, &raw mut len);
@@ -1650,7 +1658,7 @@ impl Lexer {
                     string::ctor_0(
                         t_2.p(),
                         c"Invalid regular expression: missing /".as_ptr(),
-                        rt::zeroed!(allocator_i8),
+                        rt::zeroed!(allocator<i8>),
                     );
                     Self::SetError(this, t_2.live(), (*this).token_start_);
                 }
@@ -1667,7 +1675,7 @@ impl Lexer {
                         string::ctor_0(
                             t_3.p(),
                             c"Invalid regular expression: missing /".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         Self::SetError(this, t_3.live(), (*this).token_start_);
                     }
@@ -1698,7 +1706,7 @@ impl Lexer {
         rt::local!(flags, string);
         string::ctor(flags);
         let _flags = rt::guard(flags);
-        while (*this).pos_ < (*this).source_.__Cr_size_const_ed89c() {
+        while (*this).pos_ < (*this).source_.size() {
             let mut len: usize = 0;
             let mut c = Self::Peek(this, &raw mut len);
             if !IsIdPart(c) {
@@ -1918,15 +1926,15 @@ impl Token {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::dtor(&raw mut (*this).flags);
-        string::dtor(&raw mut (*this).value);
+        string::__Cr_dtor_8796b(&raw mut (*this).flags);
+        string::__Cr_dtor_8796b(&raw mut (*this).value);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Lexer {
-    pub source_: string_view,
+    pub source_: basic_string_view<i8, char_traits_i8>,
     pub pos_: usize,
     pub token_start_: usize,
     pub at_line_start_: bool,
@@ -1938,7 +1946,7 @@ pub struct Lexer {
 impl Lexer {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::dtor(&raw mut (*this).error_);
+        string::__Cr_dtor_8796b(&raw mut (*this).error_);
         Token::dtor(&raw mut (*this).token_);
     }
 
@@ -1980,7 +1988,7 @@ impl Lexer {
     }
 
     #[inline]
-    pub unsafe fn has_error(this: *const Self) -> bool { !string::empty(&raw const (*this).error_) }
+    pub unsafe fn has_error(this: *const Self) -> bool { !string::__Cr_empty_const_672c8(&raw const (*this).error_) }
 
     #[inline]
     pub unsafe fn error(this: *const Self) -> *const string { &raw const (*this).error_ }
@@ -1989,7 +1997,7 @@ impl Lexer {
     pub unsafe fn error_pos(this: *const Self) -> i32 { (*this).error_pos_ }
 
     #[inline]
-    pub unsafe fn TokenText(this: *const Self, token: *const Token) -> string_view {
+    pub unsafe fn TokenText(this: *const Self, token: *const Token) -> basic_string_view<i8, char_traits_i8> {
         (*this).source_.__Cr_substr_usize_usize_const_620df(
             (*token).start as usize,
             (*token).end.wrapping_sub((*token).start) as usize,

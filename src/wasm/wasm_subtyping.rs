@@ -4,20 +4,18 @@
 //
 // From src/wasm/wasm-subtyping.cc, src/wasm/wasm-subtyping.h
 
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::array::{__Cr_array_b7f31, array_array_StandardType_17_17, array_array_bool_17_17};
+use crate::opaque::SharedFlagTag;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::strong_alias::{SharedFlag, op_eq_SharedFlag_ref};
-use crate::src::codegen::signature::FunctionSig;
-use crate::src::copies::lib::__optional::optional::optional_bool;
-use crate::src::copies::lib::array::{
-    array_GenericKind_31, array_StandardType_17, array_array_StandardType_17_17, array_array_bool_17_17, array_bool_17,
-    array_u8_31,
-};
+use crate::src::base::strong_alias::base_op_eq_T_T_b5b25;
+use crate::src::codegen::signature::Signature;
 use crate::src::wasm::canonical_types::{GetTypeCanonicalizer, TypeCanonicalizer};
 use crate::src::wasm::struct_types::{StructType, StructTypeBase};
 use crate::src::wasm::value_type::{
-    CanonicalTypeIndex, CanonicalValueType, Exactness, GenericKind, HeapType, IsNullKind, ModuleTypeIndex, Nullability,
-    RefTypeKind, StandardType, ValueType, ValueTypeBase, generic_kind, kAnySubtype, kExact, kNoSuperType, kNonNullable,
-    kNullable, kWasmBottom, kWasmTop, ref_type_kind, standard_type,
+    CanonicalValueType, Exactness, GenericKind, HeapType, IsNullKind, ModuleTypeIndex, Nullability, StandardType,
+    ValueType, ValueTypeBase, generic_kind, kAnySubtype, kExact, kNoSuperType, kNonNullable, kNullable, kWasmBottom,
+    kWasmTop, ref_type_kind, standard_type,
 };
 use crate::src::wasm::wasm_module::{GetSubtypingDepth, TypeDefinition, WasmModule};
 
@@ -36,8 +34,8 @@ pub unsafe fn ValidStructSubtypeDefinition(
     supertype_index: ModuleTypeIndex,
     module: *const WasmModule,
 ) -> bool {
-    let sub_def: *const TypeDefinition = WasmModule::type_(module, subtype_index);
-    let super_def: *const TypeDefinition = WasmModule::type_(module, supertype_index);
+    let sub_def = WasmModule::type_(module, subtype_index);
+    let super_def = WasmModule::type_(module, supertype_index);
     let sub_struct = *(*sub_def).struct_type();
     let super_struct = *(*super_def).struct_type();
     if StructTypeBase::field_count(sub_struct as *const StructTypeBase)
@@ -104,8 +102,8 @@ pub unsafe fn ValidArraySubtypeDefinition(
 ) -> bool {
     let sub_array = *(*WasmModule::type_(module, subtype_index)).array_type();
     let super_array = *(*WasmModule::type_(module, supertype_index)).array_type();
-    let sub_mut: bool = (*sub_array).base.mutability();
-    let super_mut: bool = (*super_array).base.mutability();
+    let sub_mut = (*sub_array).base.mutability();
+    let super_mut = (*super_array).base.mutability();
     (sub_mut && super_mut && EquivalentTypes((*sub_array).element_type(), (*super_array).element_type(), module))
         || (!sub_mut
             && !super_mut
@@ -123,17 +121,17 @@ pub unsafe fn ValidFunctionSubtypeDefinition(
 ) -> bool {
     let sub_func = (*WasmModule::type_(module, subtype_index)).function_sig;
     let super_func = (*WasmModule::type_(module, supertype_index)).function_sig;
-    if FunctionSig::parameter_count(sub_func) != FunctionSig::parameter_count(super_func)
-        || FunctionSig::return_count(sub_func) != FunctionSig::return_count(super_func)
+    if Signature::<ValueType>::parameter_count(sub_func) != Signature::<ValueType>::parameter_count(super_func)
+        || Signature::<ValueType>::return_count(sub_func) != Signature::<ValueType>::return_count(super_func)
     {
         return false;
     }
     let mut i: u32 = 0;
-    while (i as usize) < FunctionSig::parameter_count(sub_func) {
+    while (i as usize) < Signature::<ValueType>::parameter_count(sub_func) {
         // Contravariance for params.
         if !IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
-            *FunctionSig::parameters(super_func).op_index(i as usize),
-            *FunctionSig::parameters(sub_func).op_index(i as usize),
+            *Signature::<ValueType>::parameters(super_func).op_index(i as usize),
+            *Signature::<ValueType>::parameters(sub_func).op_index(i as usize),
             module,
         ) {
             return false;
@@ -141,11 +139,11 @@ pub unsafe fn ValidFunctionSubtypeDefinition(
         i = i.wrapping_add(1);
     }
     let mut i: u32 = 0;
-    while (i as usize) < FunctionSig::return_count(sub_func) {
+    while (i as usize) < Signature::<ValueType>::return_count(sub_func) {
         // Covariance for returns.
         if !IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(
-            *FunctionSig::returns(sub_func).op_index(i as usize),
-            *FunctionSig::returns(super_func).op_index(i as usize),
+            *Signature::<ValueType>::returns(sub_func).op_index(i as usize),
+            *Signature::<ValueType>::returns(super_func).op_index(i as usize),
             module,
         ) {
             return false;
@@ -186,50 +184,51 @@ pub unsafe fn UpcastToStandardType(type_: ValueTypeBase) -> StandardType {
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
-pub static kValueTypeLookupMap: rt::Const<array_GenericKind_31> = rt::Const::new(array_GenericKind_31 {
-    __elems_: [
-        generic_kind::kVoid,
-        generic_kind::kTop,
-        generic_kind::kBottom,
-        generic_kind::kExternString,
-        generic_kind::kNoCont,
-        generic_kind::kNoExn,
-        generic_kind::kNoExtern,
-        generic_kind::kNoFunc,
-        generic_kind::kNoWaitqueue,
-        generic_kind::kNone,
-        generic_kind::kFunc,
-        generic_kind::kAny,
-        generic_kind::kExtern,
-        generic_kind::kExn,
-        generic_kind::kCont,
-        generic_kind::kWaitqueue,
-        generic_kind::kEq,
-        generic_kind::kStruct,
-        generic_kind::kArray,
-        generic_kind::kString,
-        generic_kind::kStringViewWtf8,
-        generic_kind::kStringViewWtf16,
-        generic_kind::kStringViewIter,
-        generic_kind::kVoid,
-        generic_kind::kVoid,
-        generic_kind::kVoid,
-        generic_kind::kVoid,
-        generic_kind::kVoid,
-        generic_kind::kVoid,
-        generic_kind::kVoid,
-        generic_kind::kVoid,
-    ],
-});
+pub static kValueTypeLookupMap: rt::Const<__Cr_array_b7f31<GenericKind, 31>> =
+    rt::Const::new(__Cr_array_b7f31::<GenericKind, 31> {
+        __elems_: [
+            generic_kind::kVoid,
+            generic_kind::kTop,
+            generic_kind::kBottom,
+            generic_kind::kExternString,
+            generic_kind::kNoCont,
+            generic_kind::kNoExn,
+            generic_kind::kNoExtern,
+            generic_kind::kNoFunc,
+            generic_kind::kNoWaitqueue,
+            generic_kind::kNone,
+            generic_kind::kFunc,
+            generic_kind::kAny,
+            generic_kind::kExtern,
+            generic_kind::kExn,
+            generic_kind::kCont,
+            generic_kind::kWaitqueue,
+            generic_kind::kEq,
+            generic_kind::kStruct,
+            generic_kind::kArray,
+            generic_kind::kString,
+            generic_kind::kStringViewWtf8,
+            generic_kind::kStringViewWtf16,
+            generic_kind::kStringViewIter,
+            generic_kind::kVoid,
+            generic_kind::kVoid,
+            generic_kind::kVoid,
+            generic_kind::kVoid,
+            generic_kind::kVoid,
+            generic_kind::kVoid,
+            generic_kind::kVoid,
+            generic_kind::kVoid,
+        ],
+    });
 
 #[inline]
 pub unsafe fn ToGenericKind(type_: StandardType) -> GenericKind {
-    *array_GenericKind_31::op_index(kValueTypeLookupMap.p(), type_ as usize)
+    *__Cr_array_b7f31::<GenericKind, 31>::op_index_const(kValueTypeLookupMap.p(), type_ as usize)
 }
 
 pub const kNotRelatedSentinel: u8 = 0xFF;
 
-pub static kCondensedIndexLookupMap: rt::Const<array_u8_31> = rt::Const::new(array_u8_31 {
+pub static kCondensedIndexLookupMap: rt::Const<__Cr_array_b7f31<u8, 31>> = rt::Const::new(__Cr_array_b7f31::<u8, 31> {
     __elems_: [
         255, 255, 255, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 255, 255, 255, 255, 255, 255, 255,
         255, 255, 255, 255,
@@ -238,110 +237,110 @@ pub static kCondensedIndexLookupMap: rt::Const<array_u8_31> = rt::Const::new(arr
 
 #[inline]
 pub unsafe fn CondensedIndex(type_: StandardType) -> u8 {
-    *array_u8_31::op_index(kCondensedIndexLookupMap.p(), type_ as usize)
+    *__Cr_array_b7f31::<u8, 31>::op_index_const(kCondensedIndexLookupMap.p(), type_ as usize)
 }
 
 // A 2D map (type, type) -> bool indicating transitive subtype relationships.
 // Keyed by "condensed" indices to save space.
 pub static kSubtypeLookupMap2: rt::Const<array_array_bool_17_17> = rt::Const::new(array_array_bool_17_17 {
     __elems_: [
-        array_bool_17 {
+        __Cr_array_b7f31::<bool, 17> {
             __elems_: [
                 true, false, false, false, false, false, false, false, false, true, false, false, false, false, false,
                 false, false,
             ],
         },
-        array_bool_17 {
+        __Cr_array_b7f31::<bool, 17> {
             __elems_: [
                 false, true, false, false, false, false, false, false, false, false, false, true, false, false, false,
                 false, false,
             ],
         },
-        array_bool_17 {
+        __Cr_array_b7f31::<bool, 17> {
             __elems_: [
                 false, false, true, false, false, false, false, false, false, false, true, false, false, false, false,
                 false, false,
             ],
         },
-        array_bool_17 {
+        __Cr_array_b7f31::<bool, 17> {
             __elems_: [
                 true, false, false, true, false, false, false, false, false, true, false, false, false, false, false,
                 false, false,
             ],
         },
-        array_bool_17 {
+        __Cr_array_b7f31::<bool, 17> {
             __elems_: [
                 false, false, false, false, true, false, false, true, false, false, false, false, false, false, false,
                 false, false,
             ],
         },
-        array_bool_17 {
+        __Cr_array_b7f31::<bool, 17> {
             __elems_: [
                 false, false, false, false, false, true, false, false, false, false, false, false, true, false, false,
                 false, false,
             ],
         },
-        array_bool_17 {
+        __Cr_array_b7f31::<bool, 17> {
             __elems_: [
                 false, false, false, false, false, false, true, false, true, false, false, false, false, true, true,
                 true, true,
             ],
         },
-        array_bool_17 {
+        __Cr_array_b7f31::<bool, 17> {
             __elems_: [
                 false, false, false, false, false, false, false, true, false, false, false, false, false, false, false,
                 false, false,
             ],
         },
-        array_bool_17 {
+        __Cr_array_b7f31::<bool, 17> {
             __elems_: [
                 false, false, false, false, false, false, false, false, true, false, false, false, false, false, false,
                 false, false,
             ],
         },
-        array_bool_17 {
+        __Cr_array_b7f31::<bool, 17> {
             __elems_: [
                 false, false, false, false, false, false, false, false, false, true, false, false, false, false, false,
                 false, false,
             ],
         },
-        array_bool_17 {
+        __Cr_array_b7f31::<bool, 17> {
             __elems_: [
                 false, false, false, false, false, false, false, false, false, false, true, false, false, false, false,
                 false, false,
             ],
         },
-        array_bool_17 {
+        __Cr_array_b7f31::<bool, 17> {
             __elems_: [
                 false, false, false, false, false, false, false, false, false, false, false, true, false, false, false,
                 false, false,
             ],
         },
-        array_bool_17 {
+        __Cr_array_b7f31::<bool, 17> {
             __elems_: [
                 false, false, false, false, false, false, false, false, false, false, false, false, true, false, false,
                 false, false,
             ],
         },
-        array_bool_17 {
+        __Cr_array_b7f31::<bool, 17> {
             __elems_: [
                 false, false, false, false, false, false, false, false, true, false, false, false, false, true, false,
                 false, false,
             ],
         },
-        array_bool_17 {
+        __Cr_array_b7f31::<bool, 17> {
             __elems_: [
                 false, false, false, false, false, false, false, false, true, false, false, false, false, true, true,
                 false, false,
             ],
         },
-        array_bool_17 {
+        __Cr_array_b7f31::<bool, 17> {
             __elems_: [
                 false, false, false, false, false, false, false, false, true, false, false, false, false, true, false,
                 true, false,
             ],
         },
-        array_bool_17 {
+        __Cr_array_b7f31::<bool, 17> {
             __elems_: [
                 false, false, false, false, false, false, false, false, true, false, false, false, false, false, false,
                 false, true,
@@ -371,8 +370,8 @@ pub unsafe fn SubtypeLookup(sub: StandardType, super_: StandardType) -> bool {
     if super_condensed == kNotRelatedSentinel {
         return false;
     }
-    *array_bool_17::op_index(
-        array_array_bool_17_17::op_index(kSubtypeLookupMap2.p(), sub_condensed as usize),
+    *__Cr_array_b7f31::<bool, 17>::op_index_const(
+        array_array_bool_17_17::op_index_const(kSubtypeLookupMap2.p(), sub_condensed as usize),
         super_condensed as usize,
     )
 }
@@ -382,7 +381,7 @@ pub unsafe fn SubtypeLookup(sub: StandardType, super_: StandardType) -> bool {
 pub static kCommonAncestorLookupMap: rt::Const<array_array_StandardType_17_17> =
     rt::Const::new(array_array_StandardType_17_17 {
         __elems_: [
-            array_StandardType_17 {
+            __Cr_array_b7f31::<StandardType, 17> {
                 __elems_: [
                     standard_type::kExternString,
                     standard_type::kTop,
@@ -403,7 +402,7 @@ pub static kCommonAncestorLookupMap: rt::Const<array_array_StandardType_17_17> =
                     standard_type::kTop,
                 ],
             },
-            array_StandardType_17 {
+            __Cr_array_b7f31::<StandardType, 17> {
                 __elems_: [
                     standard_type::kTop,
                     standard_type::kNoCont,
@@ -424,7 +423,7 @@ pub static kCommonAncestorLookupMap: rt::Const<array_array_StandardType_17_17> =
                     standard_type::kTop,
                 ],
             },
-            array_StandardType_17 {
+            __Cr_array_b7f31::<StandardType, 17> {
                 __elems_: [
                     standard_type::kTop,
                     standard_type::kTop,
@@ -445,7 +444,7 @@ pub static kCommonAncestorLookupMap: rt::Const<array_array_StandardType_17_17> =
                     standard_type::kTop,
                 ],
             },
-            array_StandardType_17 {
+            __Cr_array_b7f31::<StandardType, 17> {
                 __elems_: [
                     standard_type::kExternString,
                     standard_type::kTop,
@@ -466,7 +465,7 @@ pub static kCommonAncestorLookupMap: rt::Const<array_array_StandardType_17_17> =
                     standard_type::kTop,
                 ],
             },
-            array_StandardType_17 {
+            __Cr_array_b7f31::<StandardType, 17> {
                 __elems_: [
                     standard_type::kTop,
                     standard_type::kTop,
@@ -487,7 +486,7 @@ pub static kCommonAncestorLookupMap: rt::Const<array_array_StandardType_17_17> =
                     standard_type::kTop,
                 ],
             },
-            array_StandardType_17 {
+            __Cr_array_b7f31::<StandardType, 17> {
                 __elems_: [
                     standard_type::kTop,
                     standard_type::kTop,
@@ -508,7 +507,7 @@ pub static kCommonAncestorLookupMap: rt::Const<array_array_StandardType_17_17> =
                     standard_type::kTop,
                 ],
             },
-            array_StandardType_17 {
+            __Cr_array_b7f31::<StandardType, 17> {
                 __elems_: [
                     standard_type::kTop,
                     standard_type::kTop,
@@ -529,7 +528,7 @@ pub static kCommonAncestorLookupMap: rt::Const<array_array_StandardType_17_17> =
                     standard_type::kString,
                 ],
             },
-            array_StandardType_17 {
+            __Cr_array_b7f31::<StandardType, 17> {
                 __elems_: [
                     standard_type::kTop,
                     standard_type::kTop,
@@ -550,7 +549,7 @@ pub static kCommonAncestorLookupMap: rt::Const<array_array_StandardType_17_17> =
                     standard_type::kTop,
                 ],
             },
-            array_StandardType_17 {
+            __Cr_array_b7f31::<StandardType, 17> {
                 __elems_: [
                     standard_type::kTop,
                     standard_type::kTop,
@@ -571,7 +570,7 @@ pub static kCommonAncestorLookupMap: rt::Const<array_array_StandardType_17_17> =
                     standard_type::kAny,
                 ],
             },
-            array_StandardType_17 {
+            __Cr_array_b7f31::<StandardType, 17> {
                 __elems_: [
                     standard_type::kExtern,
                     standard_type::kTop,
@@ -592,7 +591,7 @@ pub static kCommonAncestorLookupMap: rt::Const<array_array_StandardType_17_17> =
                     standard_type::kTop,
                 ],
             },
-            array_StandardType_17 {
+            __Cr_array_b7f31::<StandardType, 17> {
                 __elems_: [
                     standard_type::kTop,
                     standard_type::kTop,
@@ -613,7 +612,7 @@ pub static kCommonAncestorLookupMap: rt::Const<array_array_StandardType_17_17> =
                     standard_type::kTop,
                 ],
             },
-            array_StandardType_17 {
+            __Cr_array_b7f31::<StandardType, 17> {
                 __elems_: [
                     standard_type::kTop,
                     standard_type::kCont,
@@ -634,7 +633,7 @@ pub static kCommonAncestorLookupMap: rt::Const<array_array_StandardType_17_17> =
                     standard_type::kTop,
                 ],
             },
-            array_StandardType_17 {
+            __Cr_array_b7f31::<StandardType, 17> {
                 __elems_: [
                     standard_type::kTop,
                     standard_type::kTop,
@@ -655,7 +654,7 @@ pub static kCommonAncestorLookupMap: rt::Const<array_array_StandardType_17_17> =
                     standard_type::kTop,
                 ],
             },
-            array_StandardType_17 {
+            __Cr_array_b7f31::<StandardType, 17> {
                 __elems_: [
                     standard_type::kTop,
                     standard_type::kTop,
@@ -676,7 +675,7 @@ pub static kCommonAncestorLookupMap: rt::Const<array_array_StandardType_17_17> =
                     standard_type::kAny,
                 ],
             },
-            array_StandardType_17 {
+            __Cr_array_b7f31::<StandardType, 17> {
                 __elems_: [
                     standard_type::kTop,
                     standard_type::kTop,
@@ -697,7 +696,7 @@ pub static kCommonAncestorLookupMap: rt::Const<array_array_StandardType_17_17> =
                     standard_type::kAny,
                 ],
             },
-            array_StandardType_17 {
+            __Cr_array_b7f31::<StandardType, 17> {
                 __elems_: [
                     standard_type::kTop,
                     standard_type::kTop,
@@ -718,7 +717,7 @@ pub static kCommonAncestorLookupMap: rt::Const<array_array_StandardType_17_17> =
                     standard_type::kAny,
                 ],
             },
-            array_StandardType_17 {
+            __Cr_array_b7f31::<StandardType, 17> {
                 __elems_: [
                     standard_type::kTop,
                     standard_type::kTop,
@@ -765,8 +764,8 @@ pub unsafe fn CommonAncestorLookup(t1: StandardType, t2: StandardType) -> Standa
     if t2_condensed == kNotRelatedSentinel {
         return standard_type::kTop;
     }
-    *array_StandardType_17::op_index(
-        array_array_StandardType_17_17::op_index(kCommonAncestorLookupMap.p(), t1_condensed as usize),
+    *__Cr_array_b7f31::<StandardType, 17>::op_index_const(
+        array_array_StandardType_17_17::op_index_const(kCommonAncestorLookupMap.p(), t1_condensed as usize),
         t2_condensed as usize,
     )
 }
@@ -805,15 +804,15 @@ pub unsafe fn ValidSubtypeDefinition(
     supertype_index: ModuleTypeIndex,
     module: *const WasmModule,
 ) -> bool {
-    let subtype: *const TypeDefinition = WasmModule::type_(module, subtype_index);
-    let supertype: *const TypeDefinition = WasmModule::type_(module, supertype_index);
+    let subtype = WasmModule::type_(module, subtype_index);
+    let supertype = WasmModule::type_(module, supertype_index);
     if (*subtype).kind != (*supertype).kind {
         return false;
     }
     if (*supertype).is_final {
         return false;
     }
-    if !op_eq_SharedFlag_ref((*subtype).is_shared, (*supertype).is_shared) {
+    if !base_op_eq_T_T_b5b25::<SharedFlagTag>((*subtype).is_shared, (*supertype).is_shared) {
         return false;
     }
     match (*subtype).kind {
@@ -827,32 +826,35 @@ pub unsafe fn ValidSubtypeDefinition(
 }
 
 // Common parts of the implementation for ValueType and CanonicalValueType.
-pub unsafe fn IsSubtypeOf_CommonImpl(subtype: ValueTypeBase, supertype: ValueTypeBase) -> optional_bool {
+pub unsafe fn IsSubtypeOf_CommonImpl(subtype: ValueTypeBase, supertype: ValueTypeBase) -> __Cr_optional_15d95<bool> {
     if subtype.is_bottom() {
-        return optional_bool::new_bool_0(true);
+        return __Cr_optional_15d95::<bool>::__Cr_new_T_389_124fd(true);
     }
-    if !op_eq_SharedFlag_ref(subtype.is_shared(), supertype.is_shared()) {
-        return optional_bool::new_bool_0(false);
+    if !base_op_eq_T_T_b5b25::<SharedFlagTag>(subtype.is_shared(), supertype.is_shared()) {
+        return __Cr_optional_15d95::<bool>::__Cr_new_T_389_124fd(false);
     }
     if subtype.can_be_i31() && !supertype.can_be_i31() {
-        return optional_bool::new_bool_0(false);
+        return __Cr_optional_15d95::<bool>::__Cr_new_T_389_124fd(false);
     }
     if supertype.has_index() {
         if subtype.has_index() {
             // Only exact types can possibly be subtypes of other exact types.
             if supertype.is_exact() && !subtype.is_exact() {
-                return optional_bool::new_bool_0(false);
+                return __Cr_optional_15d95::<bool>::__Cr_new_T_389_124fd(false);
             }
             // If both types are indexed, the specialized implementations need to
             // take care of it.
-            return optional_bool::new();
+            return __Cr_optional_15d95::<bool>::__Cr_new_0dd15();
         }
         // Subtype is generic. It can only be a subtype if it is a none-type.
         if !IsGenericSubtypeOfIndexedTypes(subtype) {
-            return optional_bool::new_bool_0(false);
+            return __Cr_optional_15d95::<bool>::__Cr_new_T_389_124fd(false);
         }
     }
-    optional_bool::new_bool_0(SubtypeLookup(UpcastToStandardType(subtype), UpcastToStandardType(supertype)))
+    __Cr_optional_15d95::<bool>::__Cr_new_T_389_124fd(SubtypeLookup(
+        UpcastToStandardType(subtype),
+        UpcastToStandardType(supertype),
+    ))
 }
 
 #[inline(never)]
@@ -863,10 +865,10 @@ pub unsafe fn IsSubtypeOfImpl_HeapType(
     super_module: *const WasmModule,
 ) -> bool {
     let mut result = IsSubtypeOf_CommonImpl(subtype.base, supertype.base);
-    if result.base.base.base.base.base.has_value() {
-        return *optional_bool::__Cr_value_e195a(&raw mut result);
+    if result.base.base.base.base.base.__Cr_has_value_const_bef97() {
+        return *__Cr_optional_15d95::<bool>::__Cr_value_f7c19(&raw mut result);
     }
-    let mut sub_index: ModuleTypeIndex = subtype.ref_index();
+    let mut sub_index = subtype.ref_index();
     let super_canon = WasmModule::canonical_type_id(super_module, supertype.ref_index());
     // Comparing canonicalized type indices handles both different modules
     // and different recgroups in the same module.
@@ -909,8 +911,8 @@ pub unsafe fn IsSubtypeOfImpl_ValueType(
     if subtype.base.is_nullable() && !supertype.base.is_nullable() {
         return false;
     }
-    let sub_heap: HeapType = subtype.heap_type();
-    let super_heap: HeapType = supertype.heap_type();
+    let sub_heap = subtype.heap_type();
+    let super_heap = supertype.heap_type();
     if sub_heap.op_eq(super_heap) && sub_module == super_module {
         return true;
     }
@@ -932,11 +934,11 @@ pub unsafe fn IsSubtypeOfImpl(subtype: CanonicalValueType, supertype: CanonicalV
         return false;
     }
     let mut result = IsSubtypeOf_CommonImpl(subtype.base, supertype.base);
-    if result.base.base.base.base.base.has_value() {
-        return *optional_bool::__Cr_value_e195a(&raw mut result);
+    if result.base.base.base.base.base.__Cr_has_value_const_bef97() {
+        return *__Cr_optional_15d95::<bool>::__Cr_value_f7c19(&raw mut result);
     }
-    let sub_index: CanonicalTypeIndex = subtype.ref_index();
-    let super_index: CanonicalTypeIndex = supertype.ref_index();
+    let sub_index = subtype.ref_index();
+    let super_index = supertype.ref_index();
     // Can happen despite subtype != supertype, e.g. when nullability differs.
     if sub_index.op_eq(super_index) {
         return true;
@@ -996,12 +998,12 @@ pub unsafe fn EquivalentTypes_WasmModule_ptr(
 // Returns the least common ancestor of two type indices, as a type index in
 // {module1}.
 pub unsafe fn CommonAncestor(type1: HeapType, type2: HeapType, module: *const WasmModule) -> HeapType {
-    let both_shared: SharedFlag = type1.base.is_shared();
-    if !op_eq_SharedFlag_ref(both_shared, type2.base.is_shared()) {
+    let both_shared = type1.base.is_shared();
+    if !base_op_eq_T_T_b5b25::<SharedFlagTag>(both_shared, type2.base.is_shared()) {
         return HeapType { base: kWasmTop.base.base };
     }
-    let mut type_index1: ModuleTypeIndex = type1.ref_index();
-    let mut type_index2: ModuleTypeIndex = type2.ref_index();
+    let mut type_index1 = type1.ref_index();
+    let mut type_index2 = type2.ref_index();
     let mut depth1 = GetSubtypingDepth(module, type_index1);
     let mut depth2 = GetSubtypingDepth(module, type_index2);
     while depth1 > depth2 {
@@ -1016,7 +1018,7 @@ pub unsafe fn CommonAncestor(type1: HeapType, type2: HeapType, module: *const Wa
         type_index1 = WasmModule::supertype(module, type_index1);
         type_index2 = WasmModule::supertype(module, type_index2);
     }
-    let kind1: RefTypeKind = type1.base.ref_type_kind();
+    let kind1 = type1.base.ref_type_kind();
     if !type_index1.op_eq(kNoSuperType) {
         return HeapType::Index(type_index1, both_shared, kind1, kAnySubtype);
     }
@@ -1029,14 +1031,14 @@ pub unsafe fn CommonAncestor(type1: HeapType, type2: HeapType, module: *const Wa
 // Returns the least common ancestor of an abstract heap type {type1}, and
 // another heap type {type2}.
 pub unsafe fn CommonAncestorWithAbstract(heap1: HeapType, heap2: HeapType) -> HeapType {
-    let is_shared: SharedFlag = heap1.base.is_shared();
-    if !op_eq_SharedFlag_ref(is_shared, heap2.base.is_shared()) {
+    let is_shared = heap1.base.is_shared();
+    if !base_op_eq_T_T_b5b25::<SharedFlagTag>(is_shared, heap2.base.is_shared()) {
         return HeapType { base: kWasmTop.base.base };
     }
     // If {heap2} is an indexed type, then {heap1} could be a subtype of it if
     // it is a none-type. In that case, {heap2} is the common ancestor.
     let mut is_sub = IsSubtypeOf_CommonImpl(heap1.base, heap2.base);
-    if *optional_bool::__Cr_value_e195a(&raw mut is_sub) {
+    if *__Cr_optional_15d95::<bool>::__Cr_value_f7c19(&raw mut is_sub) {
         return heap2;
     }
     // Otherwise, we can treat {heap2} like its generic supertype (e.g. any
@@ -1085,9 +1087,9 @@ pub unsafe fn Union(type1: ValueType, type2: ValueType, module: *const WasmModul
     }
     let nullability: Nullability =
         if type1.base.is_nullable() || type2.base.is_nullable() { kNullable } else { kNonNullable };
-    let can_be_i31: bool = type1.base.can_be_i31() || type2.base.can_be_i31();
-    let heap1: HeapType = type1.heap_type().AsNonI31();
-    let heap2: HeapType = type2.heap_type().AsNonI31();
+    let can_be_i31 = type1.base.can_be_i31() || type2.base.can_be_i31();
+    let heap1 = type1.heap_type().AsNonI31();
+    let heap2 = type2.heap_type().AsNonI31();
     let exactness = UnionExactness(heap1, heap2, module);
     if heap1.op_eq(heap2) {
         return TypeInModule::new_ValueType(
@@ -1124,14 +1126,14 @@ pub unsafe fn Intersection(type1: ValueType, type2: ValueType, module: *const Wa
             module,
         );
     }
-    if !op_eq_SharedFlag_ref(type1.base.is_shared(), type2.base.is_shared()) {
+    if !base_op_eq_T_T_b5b25::<SharedFlagTag>(type1.base.is_shared(), type2.base.is_shared()) {
         return TypeInModule::new_ValueType(kWasmBottom.base.to_ValueType(), module);
     }
     let nullability: Nullability =
         if type1.base.is_nullable() && type2.base.is_nullable() { kNullable } else { kNonNullable };
-    let can_be_i31: bool = type1.base.can_be_i31() && type2.base.can_be_i31();
-    let heap1: HeapType = type1.heap_type().AsNonI31();
-    let heap2: HeapType = type2.heap_type().AsNonI31();
+    let can_be_i31 = type1.base.can_be_i31() && type2.base.can_be_i31();
+    let heap1 = type1.heap_type().AsNonI31();
+    let heap2 = type2.heap_type().AsNonI31();
     // A none-type without null and without i31 is uninhabited.
     if nullability == kNonNullable && !can_be_i31 && (heap1.base.is_none_type() || heap2.base.is_none_type()) {
         return TypeInModule::new_ValueType(kWasmBottom.base.to_ValueType(), module);
@@ -1236,14 +1238,14 @@ pub unsafe fn HeapTypesUnrelated(heap1: HeapType, heap2: HeapType, module: *cons
     if heap1.base.is_top() || heap2.base.is_top() {
         return false;
     }
-    if !op_eq_SharedFlag_ref(heap1.base.is_shared(), heap2.base.is_shared()) {
+    if !base_op_eq_T_T_b5b25::<SharedFlagTag>(heap1.base.is_shared(), heap2.base.is_shared()) {
         return true;
     }
     if heap1.base.can_be_i31() && heap2.base.can_be_i31() {
         return false;
     }
-    let h1: HeapType = heap1.AsNonI31();
-    let h2: HeapType = heap2.AsNonI31();
+    let h1 = heap1.AsNonI31();
+    let h2 = heap2.AsNonI31();
     if h1.base.is_none_type() || h2.base.is_none_type() {
         return true;
     }

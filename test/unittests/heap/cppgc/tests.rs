@@ -10,42 +10,41 @@ use crate::include::cppgc::default_platform::DefaultPlatform;
 use crate::include::cppgc::heap::{Heap, Heap_HeapOptions, heap_marking_type, heap_sweeping_type};
 use crate::include::cppgc::heap_consistency::NoGarbageCollectionScope;
 use crate::include::cppgc::heap_handle::HeapHandle;
+use crate::include::cppgc::platform::Platform;
 use crate::include::v8_platform::{TracingController, TracingController_TraceStateObserver, TracingController_vtable};
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__memory::shared_ptr::shared_ptr_Platform;
-use crate::lib::string::string;
-use crate::src::copies::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_Heap_f7447, __Cr_unique_ptr_TracingController_f7ec3, unique_ptr_ConvertableToTraceFormat,
-    unique_ptr_MarkerBase,
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::shared_ptr::shared_ptr;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_Heap_f7447, __Cr_unique_ptr_TracingController_f7ec3, make_unique_T_712,
+    unique_ptr_ConvertableToTraceFormat, unique_ptr_MarkerBase,
 };
+use crate::lib::string::string;
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 use crate::src::heap::cppgc_internal::heap_config::{
     GCConfig, collection_type, free_memory_handling, marking_config_is_forced_gc,
 };
 use crate::src::heap::cppgc_internal::object_allocator::{AllocationHandle, ObjectAllocator};
 use crate::src::init::v8::V8;
-use crate::test_::shared::copies::lib::__memory::shared_ptr::shared_ptr_TestPlatform;
 use crate::test_::unittests::copies::lib::__memory::shared_ptr::make_shared_TestPlatform_8e3f;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    make_unique_DelegatingTracingController_0, make_unique_TracingController_0,
-};
 use crate::test_::unittests::heap::cppgc::test_platform::TestPlatform;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp, UnitTest,
 };
 
 // static
-pub static TestWithPlatform_platform_: rt::Global<shared_ptr_TestPlatform> = rt::Global::zeroed();
+pub static TestWithPlatform_platform_: rt::Global<shared_ptr<TestPlatform, *mut TestPlatform>> = rt::Global::zeroed();
 
-pub unsafe fn start_TestWithPlatform_platform_() { rt::at_exit(TestWithPlatform_platform_.p()); }
+pub unsafe fn start_TestWithPlatform_platform_() {
+    rt::at_exit!(TestWithPlatform_platform_.p());
+}
 
 impl TestWithPlatform {
     // static
     pub unsafe fn SetUpTestSuite() {
-        shared_ptr_TestPlatform::op_assign(
+        shared_ptr::<TestPlatform, *mut TestPlatform>::__Cr_op_assign_T_9eac1(
             TestWithPlatform_platform_.p(),
             &mut rt::scoped(make_shared_TestPlatform_8e3f(
-                &mut rt::scoped(make_unique_DelegatingTracingController_0()).0,
+                &mut rt::scoped(make_unique_T_712::<DelegatingTracingController>(DelegatingTracingController::new())).0,
             ))
             .0,
         );
@@ -61,7 +60,7 @@ impl TestWithPlatform {
     pub unsafe fn TearDownTestSuite() {
         crate::include::v8_initialization::V8::Dispose();
         crate::include::v8_initialization::V8::DisposePlatform();
-        shared_ptr_TestPlatform::reset(TestWithPlatform_platform_.p());
+        shared_ptr::<TestPlatform, *mut TestPlatform>::reset(TestWithPlatform_platform_.p());
     }
 }
 
@@ -71,7 +70,7 @@ impl TestWithHeap {
         (*this).base.base.vptr = &raw const TestWithHeap_VTABLE.0.0.slots as *const rt::Table;
         (*this).heap_ = {
             rt::temp!(t_1, Heap_HeapOptions);
-            Heap::Create(shared_ptr_Platform::new_TestPlatform_0(*TestWithPlatform_platform_.p()), {
+            Heap::Create(shared_ptr::<Platform, *mut Platform>::new_TestPlatform_0(*TestWithPlatform_platform_.p()), {
                 Heap_HeapOptions::Default_(t_1.p());
                 t_1.live()
             })
@@ -81,7 +80,7 @@ impl TestWithHeap {
 
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.base.vptr = &raw const TestWithHeap_VTABLE.0.0.slots as *const rt::Table;
-        __Cr_unique_ptr_Heap_f7447::dtor(&raw mut (*this).heap_);
+        __Cr_unique_ptr_Heap_f7447::__Cr_dtor_76a6f(&raw mut (*this).heap_);
         TestWithPlatform::dtor(this as *mut TestWithPlatform);
     }
 
@@ -199,7 +198,10 @@ pub static DelegatingTracingController_VTABLE: rt::Const<(rt::VTable<DelegatingT
 impl DelegatingTracingController {
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: TracingController::new(), tracing_controller_: make_unique_TracingController_0() };
+        let mut this = Self {
+            base: TracingController::new(),
+            tracing_controller_: make_unique_T_712::<TracingController>(TracingController::new()),
+        };
         this.base.vptr = &raw const DelegatingTracingController_VTABLE.0.0.slots as *const rt::Table;
         this
     }
@@ -207,7 +209,7 @@ impl DelegatingTracingController {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const DelegatingTracingController_VTABLE.0.0.slots as *const rt::Table;
-        __Cr_unique_ptr_TracingController_f7ec3::dtor(&raw mut (*this).tracing_controller_);
+        __Cr_unique_ptr_TracingController_f7ec3::__Cr_dtor_d35c7(&raw mut (*this).tracing_controller_);
         TracingController::dtor(this as *mut TracingController);
     }
 
@@ -217,14 +219,18 @@ impl DelegatingTracingController {
             string::ctor_0(
                 DelegatingTracingController_GetCategoryGroupEnabled_disabled_by_default_tag.start(),
                 c"disabled-by-default-".as_ptr(),
-                rt::zeroed!(allocator_i8),
+                rt::zeroed!(allocator<i8>),
             );
             DelegatingTracingController_GetCategoryGroupEnabled_disabled_by_default_tag_guard.end();
         }
         if strncmp(
             name,
-            string::c_str(DelegatingTracingController_GetCategoryGroupEnabled_disabled_by_default_tag.p()),
-            string::length(DelegatingTracingController_GetCategoryGroupEnabled_disabled_by_default_tag.p()),
+            string::__Cr_c_str_const_e0295(
+                DelegatingTracingController_GetCategoryGroupEnabled_disabled_by_default_tag.p(),
+            ),
+            string::__Cr_length_const_f9999(
+                DelegatingTracingController_GetCategoryGroupEnabled_disabled_by_default_tag.p(),
+            ),
         ) == 0
         {
             return DelegatingTracingController_GetCategoryGroupEnabled_no.p();
@@ -326,8 +332,8 @@ impl TestWithPlatform {
     pub unsafe fn GetPlatform(this: *const Self) -> *mut TestPlatform { (*TestWithPlatform_platform_.p()).op_deref() }
 
     #[inline]
-    pub unsafe fn GetPlatformHandle(this: *const Self) -> shared_ptr_TestPlatform {
-        shared_ptr_TestPlatform::__Cr_new_shared_ptr_TestPlatform_ref_46218(*TestWithPlatform_platform_.p())
+    pub unsafe fn GetPlatformHandle(this: *const Self) -> shared_ptr<TestPlatform, *mut TestPlatform> {
+        shared_ptr::<TestPlatform, *mut TestPlatform>::__Cr_new_T_d58d3(*TestWithPlatform_platform_.p())
     }
 }
 

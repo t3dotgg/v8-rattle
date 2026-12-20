@@ -5,52 +5,54 @@
 // From src/builtins/builtins-callsite.cc
 
 use crate::include::v8_source_location::SourceLocation;
-use crate::src::base::strong_alias::AllowAllocation;
+use crate::lib::__optional::optional::optional_Tagged_NativeContext;
+use crate::opaque::AllowAllocationTag;
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::builtins::builtins::CppBuiltin;
 use crate::src::builtins::builtins_utils::BuiltinArguments;
 use crate::src::common::globals::{SHADOW_REALM_SCOPE, allocation_type, kThrowOnError};
 use crate::src::common::message_template::message_template;
-use crate::src::copies::lib::__optional::optional::optional_Tagged_NativeContext;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::messages::MessageLocation;
-use crate::src::handles::handles::{
-    DirectHandle_CallSiteInfo, DirectHandle_JSAny, DirectHandle_Name, DirectHandle_PrimitiveHeapObject,
-    DirectHandle_String_, HandleScope,
-};
+use crate::src::handles::handles::{DirectHandle, HandleScope};
 use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::call_site_info::{CallSiteInfo, SerializeCallSiteInfo};
 use crate::src::objects::casting::{
-    Cast_CallSiteInfo_Object_Handle, Cast_JSFunction_Object_Tagged, Cast_JSObject_JSAny_Handle,
-    Cast_JSReceiver_Object_Tagged,
+    internal_Cast_T_SourceLocation_520_d4b93, internal_Cast_Tagged_Object_SourceLocation_520_19179,
 };
 use crate::src::objects::contexts::{Context, NativeContext};
 use crate::src::objects::heap_object::{IsJSFunction, IsJSObject, IsJSReceiver};
 use crate::src::objects::js_function::JSFunction;
-use crate::src::objects::js_objects::JSReceiver;
+use crate::src::objects::js_objects::{JSObject, JSReceiver};
 use crate::src::objects::lookup::LookupIterator;
+use crate::src::objects::name::{Name, Symbol};
+use crate::src::objects::objects::Object;
+use crate::src::objects::primitive_heap_object::PrimitiveHeapObject;
 use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{Tagged_NativeContext, Tagged_Object};
+use crate::src::objects::string::String_;
+use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::union::JSAny;
 use crate::src::roots::roots::ReadOnlyRoots;
 
-pub unsafe fn IsSecurityTokenCompatible(isolate: *mut Isolate, frame: DirectHandle_CallSiteInfo) -> bool {
+pub unsafe fn IsSecurityTokenCompatible(isolate: *mut Isolate, frame: DirectHandle<CallSiteInfo>) -> bool {
     let mut current_native_context = Isolate::raw_native_context(isolate);
     let is_compatible = IsSecurityTokenCompatible_Lambda { current_native_context: &raw mut current_native_context };
     IsSecurityTokenCompatible_Lambda::call(
         &raw const is_compatible,
-        CallSiteInfo::function(frame.op_arrow().op_arrow().op_arrow()).base,
+        CallSiteInfo::function(frame.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base,
     ) && IsSecurityTokenCompatible_Lambda::call(
         &raw const is_compatible,
-        CallSiteInfo::receiver_or_instance(frame.op_arrow().op_arrow().op_arrow()).base,
+        CallSiteInfo::receiver_or_instance(frame.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base,
     )
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IsSecurityTokenCompatible_Lambda {
-    pub current_native_context: *mut Tagged_NativeContext,
+    pub current_native_context: *mut internal_Tagged_c3d49<NativeContext, Tagged_HeapObject>,
 }
 
 impl IsSecurityTokenCompatible_Lambda {
@@ -60,10 +62,11 @@ impl IsSecurityTokenCompatible_Lambda {
             return true;
         }
         let mut maybe_creation_context = JSReceiver::GetCreationContext(
-            Cast_JSReceiver_Object_Tagged(obj, SourceLocation::CurrentIfDebug()).op_arrow(),
+            internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSReceiver>(obj, SourceLocation::CurrentIfDebug())
+                .op_arrow(),
         );
-        if maybe_creation_context.base.base.base.base.base.has_value() {
-            let cc = *optional_Tagged_NativeContext::__Cr_value_58c3c(&raw mut maybe_creation_context);
+        if maybe_creation_context.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            let cc = *optional_Tagged_NativeContext::__Cr_value_f7c19(&raw mut maybe_creation_context);
             if !NativeContext::HasSameSecurityTokenAs(cc.op_arrow(), *(*this).current_native_context) {
                 return false;
             }
@@ -76,9 +79,12 @@ impl IsSecurityTokenCompatible_Lambda {
 
 pub unsafe fn PositiveNumberOrNull(value: i32, isolate: *mut Isolate) -> Tagged_Object {
     if value > 0 {
-        return FactoryBase_Factory::NewNumberFromInt_0(Isolate::factory(isolate) as *mut FactoryBase_Factory, value)
-            .op_deref()
-            .base;
+        return FactoryBase::<Factory>::NewNumberFromInt_0(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            value,
+        )
+        .internal_op_deref_const_fd519()
+        .base;
     }
     Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).null_value().base.base.base)
 }
@@ -99,22 +105,22 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetColumnNumber(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSObject(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSObject(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"getColumnNumber".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -123,15 +129,17 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetColumnNumber(
         );
     }
     let receiver =
-        Cast_JSObject_JSAny_Handle(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
+        internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSObject>(args.receiver(), SourceLocation::CurrentIfDebug());
     rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
         it,
         isolate,
-        DirectHandle_JSAny::new_JSObject(receiver),
-        DirectHandle_Name::new_Symbol(FactoryBase_Factory::call_site_info_symbol(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<JSAny>::internal_new_T_674_84c5b::<JSObject>(receiver),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
+            FactoryBase::<Factory>::internal_call_site_info_symbol_c3964(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
     if LookupIterator::state(it) != LookupIterator::DATA {
@@ -139,16 +147,16 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetColumnNumber(
         return Isolate::Throw(
             isolate___2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String_(
+                Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
                     Isolate::factory(isolate___2),
                     message_template::kCallSiteMethod,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"getColumnNumber".as_ptr(),
                         allocation_type::kYoung,
                     ),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -156,16 +164,19 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetColumnNumber(
             false,
         );
     }
-    let frame = Cast_CallSiteInfo_Object_Handle(
-        LookupIterator::GetDataValue(it, AllowAllocation::new(true)),
+    let frame = internal_Cast_T_SourceLocation_520_d4b93::<Object, CallSiteInfo>(
+        LookupIterator::GetDataValue(it, StrongAlias::<AllowAllocationTag, bool>::base_new_T_68e01(true)),
         SourceLocation::CurrentIfDebug(),
     );
-    if !IsSecurityTokenCompatible(isolate, DirectHandle_CallSiteInfo::new_CallSiteInfo(frame)) {
+    if !IsSecurityTokenCompatible(isolate, DirectHandle::<CallSiteInfo>::internal_new_T_674_f08ef(frame)) {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).null_value().base.base.base,
         );
     }
-    PositiveNumberOrNull(CallSiteInfo::GetColumnNumber(DirectHandle_CallSiteInfo::new_CallSiteInfo(frame)), isolate)
+    PositiveNumberOrNull(
+        CallSiteInfo::GetColumnNumber(DirectHandle::<CallSiteInfo>::internal_new_T_674_f08ef(frame)),
+        isolate,
+    )
 }
 
 impl CppBuiltin {
@@ -184,22 +195,22 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetEnclosingColumnNumber(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSObject(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSObject(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"getEnclosingColumnNumber".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -208,15 +219,17 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetEnclosingColumnNumber(
         );
     }
     let receiver =
-        Cast_JSObject_JSAny_Handle(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
+        internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSObject>(args.receiver(), SourceLocation::CurrentIfDebug());
     rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
         it,
         isolate,
-        DirectHandle_JSAny::new_JSObject(receiver),
-        DirectHandle_Name::new_Symbol(FactoryBase_Factory::call_site_info_symbol(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<JSAny>::internal_new_T_674_84c5b::<JSObject>(receiver),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
+            FactoryBase::<Factory>::internal_call_site_info_symbol_c3964(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
     if LookupIterator::state(it) != LookupIterator::DATA {
@@ -224,16 +237,16 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetEnclosingColumnNumber(
         return Isolate::Throw(
             isolate___2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String_(
+                Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
                     Isolate::factory(isolate___2),
                     message_template::kCallSiteMethod,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"getEnclosingColumnNumber".as_ptr(),
                         allocation_type::kYoung,
                     ),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -241,17 +254,17 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetEnclosingColumnNumber(
             false,
         );
     }
-    let frame = Cast_CallSiteInfo_Object_Handle(
-        LookupIterator::GetDataValue(it, AllowAllocation::new(true)),
+    let frame = internal_Cast_T_SourceLocation_520_d4b93::<Object, CallSiteInfo>(
+        LookupIterator::GetDataValue(it, StrongAlias::<AllowAllocationTag, bool>::base_new_T_68e01(true)),
         SourceLocation::CurrentIfDebug(),
     );
-    if !IsSecurityTokenCompatible(isolate, DirectHandle_CallSiteInfo::new_CallSiteInfo(frame)) {
+    if !IsSecurityTokenCompatible(isolate, DirectHandle::<CallSiteInfo>::internal_new_T_674_f08ef(frame)) {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).null_value().base.base.base,
         );
     }
     PositiveNumberOrNull(
-        CallSiteInfo::GetEnclosingColumnNumber(DirectHandle_CallSiteInfo::new_CallSiteInfo(frame)),
+        CallSiteInfo::GetEnclosingColumnNumber(DirectHandle::<CallSiteInfo>::internal_new_T_674_f08ef(frame)),
         isolate,
     )
 }
@@ -272,22 +285,22 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetEnclosingLineNumber(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSObject(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSObject(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"getEnclosingLineNumber".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -296,15 +309,17 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetEnclosingLineNumber(
         );
     }
     let receiver =
-        Cast_JSObject_JSAny_Handle(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
+        internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSObject>(args.receiver(), SourceLocation::CurrentIfDebug());
     rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
         it,
         isolate,
-        DirectHandle_JSAny::new_JSObject(receiver),
-        DirectHandle_Name::new_Symbol(FactoryBase_Factory::call_site_info_symbol(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<JSAny>::internal_new_T_674_84c5b::<JSObject>(receiver),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
+            FactoryBase::<Factory>::internal_call_site_info_symbol_c3964(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
     if LookupIterator::state(it) != LookupIterator::DATA {
@@ -312,16 +327,16 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetEnclosingLineNumber(
         return Isolate::Throw(
             isolate___2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String_(
+                Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
                     Isolate::factory(isolate___2),
                     message_template::kCallSiteMethod,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"getEnclosingLineNumber".as_ptr(),
                         allocation_type::kYoung,
                     ),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -329,17 +344,17 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetEnclosingLineNumber(
             false,
         );
     }
-    let frame = Cast_CallSiteInfo_Object_Handle(
-        LookupIterator::GetDataValue(it, AllowAllocation::new(true)),
+    let frame = internal_Cast_T_SourceLocation_520_d4b93::<Object, CallSiteInfo>(
+        LookupIterator::GetDataValue(it, StrongAlias::<AllowAllocationTag, bool>::base_new_T_68e01(true)),
         SourceLocation::CurrentIfDebug(),
     );
-    if !IsSecurityTokenCompatible(isolate, DirectHandle_CallSiteInfo::new_CallSiteInfo(frame)) {
+    if !IsSecurityTokenCompatible(isolate, DirectHandle::<CallSiteInfo>::internal_new_T_674_f08ef(frame)) {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).null_value().base.base.base,
         );
     }
     PositiveNumberOrNull(
-        CallSiteInfo::GetEnclosingLineNumber(DirectHandle_CallSiteInfo::new_CallSiteInfo(frame)),
+        CallSiteInfo::GetEnclosingLineNumber(DirectHandle::<CallSiteInfo>::internal_new_T_674_f08ef(frame)),
         isolate,
     )
 }
@@ -360,22 +375,22 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetEvalOrigin(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSObject(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSObject(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"getEvalOrigin".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -384,15 +399,17 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetEvalOrigin(
         );
     }
     let receiver =
-        Cast_JSObject_JSAny_Handle(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
+        internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSObject>(args.receiver(), SourceLocation::CurrentIfDebug());
     rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
         it,
         isolate,
-        DirectHandle_JSAny::new_JSObject(receiver),
-        DirectHandle_Name::new_Symbol(FactoryBase_Factory::call_site_info_symbol(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<JSAny>::internal_new_T_674_84c5b::<JSObject>(receiver),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
+            FactoryBase::<Factory>::internal_call_site_info_symbol_c3964(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
     if LookupIterator::state(it) != LookupIterator::DATA {
@@ -400,16 +417,16 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetEvalOrigin(
         return Isolate::Throw(
             isolate___2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String_(
+                Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
                     Isolate::factory(isolate___2),
                     message_template::kCallSiteMethod,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"getEvalOrigin".as_ptr(),
                         allocation_type::kYoung,
                     ),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -417,25 +434,25 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetEvalOrigin(
             false,
         );
     }
-    let frame = Cast_CallSiteInfo_Object_Handle(
-        LookupIterator::GetDataValue(it, AllowAllocation::new(true)),
+    let frame = internal_Cast_T_SourceLocation_520_d4b93::<Object, CallSiteInfo>(
+        LookupIterator::GetDataValue(it, StrongAlias::<AllowAllocationTag, bool>::base_new_T_68e01(true)),
         SourceLocation::CurrentIfDebug(),
     );
-    if !IsSecurityTokenCompatible(isolate, DirectHandle_CallSiteInfo::new_CallSiteInfo(frame)) {
+    if !IsSecurityTokenCompatible(isolate, DirectHandle::<CallSiteInfo>::internal_new_T_674_f08ef(frame)) {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).null_value().base.base.base,
         );
     }
-    let mut result__ = DirectHandle_PrimitiveHeapObject::new();
+    let mut result__ = DirectHandle::<PrimitiveHeapObject>::new();
     let isolate___3 = isolate;
-    if !CallSiteInfo::GetEvalOrigin(DirectHandle_CallSiteInfo::new_CallSiteInfo(frame))
-        .To_PrimitiveHeapObject(&raw mut result__)
+    if !CallSiteInfo::GetEvalOrigin(DirectHandle::<CallSiteInfo>::internal_new_T_674_f08ef(frame))
+        .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }
 
 impl CppBuiltin {
@@ -454,22 +471,22 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetFileName(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSObject(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSObject(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"getFileName".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -478,15 +495,17 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetFileName(
         );
     }
     let receiver =
-        Cast_JSObject_JSAny_Handle(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
+        internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSObject>(args.receiver(), SourceLocation::CurrentIfDebug());
     rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
         it,
         isolate,
-        DirectHandle_JSAny::new_JSObject(receiver),
-        DirectHandle_Name::new_Symbol(FactoryBase_Factory::call_site_info_symbol(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<JSAny>::internal_new_T_674_84c5b::<JSObject>(receiver),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
+            FactoryBase::<Factory>::internal_call_site_info_symbol_c3964(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
     if LookupIterator::state(it) != LookupIterator::DATA {
@@ -494,16 +513,16 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetFileName(
         return Isolate::Throw(
             isolate___2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String_(
+                Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
                     Isolate::factory(isolate___2),
                     message_template::kCallSiteMethod,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"getFileName".as_ptr(),
                         allocation_type::kYoung,
                     ),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -511,16 +530,16 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetFileName(
             false,
         );
     }
-    let frame = Cast_CallSiteInfo_Object_Handle(
-        LookupIterator::GetDataValue(it, AllowAllocation::new(true)),
+    let frame = internal_Cast_T_SourceLocation_520_d4b93::<Object, CallSiteInfo>(
+        LookupIterator::GetDataValue(it, StrongAlias::<AllowAllocationTag, bool>::base_new_T_68e01(true)),
         SourceLocation::CurrentIfDebug(),
     );
-    if !IsSecurityTokenCompatible(isolate, DirectHandle_CallSiteInfo::new_CallSiteInfo(frame)) {
+    if !IsSecurityTokenCompatible(isolate, DirectHandle::<CallSiteInfo>::internal_new_T_674_f08ef(frame)) {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).null_value().base.base.base,
         );
     }
-    CallSiteInfo::GetScriptName(frame.op_arrow().op_arrow())
+    CallSiteInfo::GetScriptName(frame.internal_op_arrow_const_e867b().op_arrow())
 }
 
 impl CppBuiltin {
@@ -539,22 +558,22 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetFunction(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSObject(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSObject(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         Builtin_Impl_CallSitePrototypeGetFunction_method_name.p() as *const i8,
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -563,15 +582,17 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetFunction(
         );
     }
     let receiver =
-        Cast_JSObject_JSAny_Handle(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
+        internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSObject>(args.receiver(), SourceLocation::CurrentIfDebug());
     rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
         it,
         isolate,
-        DirectHandle_JSAny::new_JSObject(receiver),
-        DirectHandle_Name::new_Symbol(FactoryBase_Factory::call_site_info_symbol(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<JSAny>::internal_new_T_674_84c5b::<JSObject>(receiver),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
+            FactoryBase::<Factory>::internal_call_site_info_symbol_c3964(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
     if LookupIterator::state(it) != LookupIterator::DATA {
@@ -579,16 +600,16 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetFunction(
         return Isolate::Throw(
             isolate___2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String_(
+                Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
                     Isolate::factory(isolate___2),
                     message_template::kCallSiteMethod,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         Builtin_Impl_CallSitePrototypeGetFunction_method_name.p() as *const i8,
                         allocation_type::kYoung,
                     ),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -596,21 +617,25 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetFunction(
             false,
         );
     }
-    let frame = Cast_CallSiteInfo_Object_Handle(
-        LookupIterator::GetDataValue(it, AllowAllocation::new(true)),
+    let frame = internal_Cast_T_SourceLocation_520_d4b93::<Object, CallSiteInfo>(
+        LookupIterator::GetDataValue(it, StrongAlias::<AllowAllocationTag, bool>::base_new_T_68e01(true)),
         SourceLocation::CurrentIfDebug(),
     );
-    if !IsSecurityTokenCompatible(isolate, DirectHandle_CallSiteInfo::new_CallSiteInfo(frame)) {
+    if !IsSecurityTokenCompatible(isolate, DirectHandle::<CallSiteInfo>::internal_new_T_674_f08ef(frame)) {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base,
         );
     }
-    let func_obj = CallSiteInfo::function(frame.op_arrow().op_arrow()).base;
-    if CallSiteInfo::IsStrict(frame.op_arrow().op_arrow())
+    let func_obj = CallSiteInfo::function(frame.internal_op_arrow_const_e867b().op_arrow()).base;
+    if CallSiteInfo::IsStrict(frame.internal_op_arrow_const_e867b().op_arrow())
         || (IsJSFunction(func_obj)
             && SharedFunctionInfo::is_toplevel(
                 JSFunction::shared(
-                    Cast_JSFunction_Object_Tagged(func_obj, SourceLocation::CurrentIfDebug()).op_arrow(),
+                    internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
+                        func_obj,
+                        SourceLocation::CurrentIfDebug(),
+                    )
+                    .op_arrow(),
                 )
                 .op_arrow(),
             ))
@@ -621,16 +646,19 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetFunction(
     }
     if IsJSReceiver(func_obj) {
         // Get function's creation context. Return undefined if not available.
-        let function_obj = Cast_JSReceiver_Object_Tagged(func_obj, SourceLocation::CurrentIfDebug());
+        let function_obj = internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSReceiver>(
+            func_obj,
+            SourceLocation::CurrentIfDebug(),
+        );
         let mut maybe_creation_context = JSReceiver::GetCreationContext(function_obj.op_arrow());
-        if !maybe_creation_context.base.base.base.base.base.has_value() {
+        if !maybe_creation_context.base.base.base.base.base.__Cr_has_value_const_bef97() {
             return Tagged_Object::new_TaggedImpl_1_usize(
                 ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base,
             );
         }
-        let creation_context = *optional_Tagged_NativeContext::__Cr_value_58c3c(&raw mut maybe_creation_context);
+        let creation_context = *optional_Tagged_NativeContext::__Cr_value_f7c19(&raw mut maybe_creation_context);
         let current_native_context = Isolate::raw_native_context(isolate);
-        if current_native_context.base.base.op_ne_1_usize(creation_context.base.base)
+        if current_native_context.base.base.op_ne::<1>(creation_context.base.base)
             && (ScopeInfo::scope_type(
                 Context::scope_info(current_native_context.op_arrow() as *const Context).op_arrow(),
             ) == SHADOW_REALM_SCOPE
@@ -641,16 +669,16 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetFunction(
             return Isolate::Throw(
                 isolate___3,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewTypeError_Handle_String_(
+                    Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
                         Isolate::factory(isolate___3),
                         message_template::kCallSiteMethodCrossedShadowRealmBoundary,
-                        FactoryBase_Factory::NewStringFromAsciiChecked(
-                            Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                        FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                             Builtin_Impl_CallSitePrototypeGetFunction_method_name.p() as *const i8,
                             allocation_type::kYoung,
                         ),
                     )
-                    .op_deref()
+                    .internal_op_deref_const_a21ff()
                     .base
                     .base,
                 ),
@@ -660,7 +688,7 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetFunction(
         }
     }
     Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kCallSiteAPIGetFunctionSloppyCall);
-    CallSiteInfo::function(frame.op_arrow().op_arrow()).base
+    CallSiteInfo::function(frame.internal_op_arrow_const_e867b().op_arrow()).base
 }
 
 pub static Builtin_Impl_CallSitePrototypeGetFunction_method_name: rt::Const<[i8; 12]> =
@@ -682,22 +710,22 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetFunctionName(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSObject(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSObject(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"getFunctionName".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -706,15 +734,17 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetFunctionName(
         );
     }
     let receiver =
-        Cast_JSObject_JSAny_Handle(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
+        internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSObject>(args.receiver(), SourceLocation::CurrentIfDebug());
     rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
         it,
         isolate,
-        DirectHandle_JSAny::new_JSObject(receiver),
-        DirectHandle_Name::new_Symbol(FactoryBase_Factory::call_site_info_symbol(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<JSAny>::internal_new_T_674_84c5b::<JSObject>(receiver),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
+            FactoryBase::<Factory>::internal_call_site_info_symbol_c3964(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
     if LookupIterator::state(it) != LookupIterator::DATA {
@@ -722,16 +752,16 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetFunctionName(
         return Isolate::Throw(
             isolate___2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String_(
+                Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
                     Isolate::factory(isolate___2),
                     message_template::kCallSiteMethod,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"getFunctionName".as_ptr(),
                         allocation_type::kYoung,
                     ),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -739,28 +769,34 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetFunctionName(
             false,
         );
     }
-    let frame = Cast_CallSiteInfo_Object_Handle(
-        LookupIterator::GetDataValue(it, AllowAllocation::new(true)),
+    let frame = internal_Cast_T_SourceLocation_520_d4b93::<Object, CallSiteInfo>(
+        LookupIterator::GetDataValue(it, StrongAlias::<AllowAllocationTag, bool>::base_new_T_68e01(true)),
         SourceLocation::CurrentIfDebug(),
     );
-    if !IsSecurityTokenCompatible(isolate, DirectHandle_CallSiteInfo::new_CallSiteInfo(frame)) {
+    if !IsSecurityTokenCompatible(isolate, DirectHandle::<CallSiteInfo>::internal_new_T_674_f08ef(frame)) {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).null_value().base.base.base,
         );
     }
-    let func_obj = CallSiteInfo::function(frame.op_arrow().op_arrow()).base;
+    let func_obj = CallSiteInfo::function(frame.internal_op_arrow_const_e867b().op_arrow()).base;
     if IsJSReceiver(func_obj) {
         // Get function's creation context. Return null if not available.
-        let function_obj = Cast_JSReceiver_Object_Tagged(func_obj, SourceLocation::CurrentIfDebug());
+        let function_obj = internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSReceiver>(
+            func_obj,
+            SourceLocation::CurrentIfDebug(),
+        );
         let maybe_creation_context = JSReceiver::GetCreationContext(function_obj.op_arrow());
-        if !maybe_creation_context.base.base.base.base.base.has_value() {
+        if !maybe_creation_context.base.base.base.base.base.__Cr_has_value_const_bef97() {
             return Tagged_Object::new_TaggedImpl_1_usize(
                 ReadOnlyRoots::new_Isolate_ptr(isolate).null_value().base.base.base,
             );
         }
     }
     Tagged_Object::new_TaggedImpl_1_usize(
-        CallSiteInfo::GetFunctionName(DirectHandle_CallSiteInfo::new_CallSiteInfo(frame)).op_deref().base.base,
+        CallSiteInfo::GetFunctionName(DirectHandle::<CallSiteInfo>::internal_new_T_674_f08ef(frame))
+            .internal_op_deref_const_6bcd5()
+            .base
+            .base,
     )
 }
 
@@ -780,22 +816,22 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetLineNumber(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSObject(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSObject(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"getLineNumber".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -804,15 +840,17 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetLineNumber(
         );
     }
     let receiver =
-        Cast_JSObject_JSAny_Handle(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
+        internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSObject>(args.receiver(), SourceLocation::CurrentIfDebug());
     rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
         it,
         isolate,
-        DirectHandle_JSAny::new_JSObject(receiver),
-        DirectHandle_Name::new_Symbol(FactoryBase_Factory::call_site_info_symbol(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<JSAny>::internal_new_T_674_84c5b::<JSObject>(receiver),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
+            FactoryBase::<Factory>::internal_call_site_info_symbol_c3964(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
     if LookupIterator::state(it) != LookupIterator::DATA {
@@ -820,16 +858,16 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetLineNumber(
         return Isolate::Throw(
             isolate___2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String_(
+                Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
                     Isolate::factory(isolate___2),
                     message_template::kCallSiteMethod,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"getLineNumber".as_ptr(),
                         allocation_type::kYoung,
                     ),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -837,16 +875,19 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetLineNumber(
             false,
         );
     }
-    let frame = Cast_CallSiteInfo_Object_Handle(
-        LookupIterator::GetDataValue(it, AllowAllocation::new(true)),
+    let frame = internal_Cast_T_SourceLocation_520_d4b93::<Object, CallSiteInfo>(
+        LookupIterator::GetDataValue(it, StrongAlias::<AllowAllocationTag, bool>::base_new_T_68e01(true)),
         SourceLocation::CurrentIfDebug(),
     );
-    if !IsSecurityTokenCompatible(isolate, DirectHandle_CallSiteInfo::new_CallSiteInfo(frame)) {
+    if !IsSecurityTokenCompatible(isolate, DirectHandle::<CallSiteInfo>::internal_new_T_674_f08ef(frame)) {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).null_value().base.base.base,
         );
     }
-    PositiveNumberOrNull(CallSiteInfo::GetLineNumber(DirectHandle_CallSiteInfo::new_CallSiteInfo(frame)), isolate)
+    PositiveNumberOrNull(
+        CallSiteInfo::GetLineNumber(DirectHandle::<CallSiteInfo>::internal_new_T_674_f08ef(frame)),
+        isolate,
+    )
 }
 
 impl CppBuiltin {
@@ -865,22 +906,22 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetMethodName(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSObject(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSObject(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"getMethodName".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -889,15 +930,17 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetMethodName(
         );
     }
     let receiver =
-        Cast_JSObject_JSAny_Handle(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
+        internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSObject>(args.receiver(), SourceLocation::CurrentIfDebug());
     rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
         it,
         isolate,
-        DirectHandle_JSAny::new_JSObject(receiver),
-        DirectHandle_Name::new_Symbol(FactoryBase_Factory::call_site_info_symbol(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<JSAny>::internal_new_T_674_84c5b::<JSObject>(receiver),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
+            FactoryBase::<Factory>::internal_call_site_info_symbol_c3964(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
     if LookupIterator::state(it) != LookupIterator::DATA {
@@ -905,16 +948,16 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetMethodName(
         return Isolate::Throw(
             isolate___2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String_(
+                Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
                     Isolate::factory(isolate___2),
                     message_template::kCallSiteMethod,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"getMethodName".as_ptr(),
                         allocation_type::kYoung,
                     ),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -922,16 +965,17 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetMethodName(
             false,
         );
     }
-    let frame = Cast_CallSiteInfo_Object_Handle(
-        LookupIterator::GetDataValue(it, AllowAllocation::new(true)),
+    let frame = internal_Cast_T_SourceLocation_520_d4b93::<Object, CallSiteInfo>(
+        LookupIterator::GetDataValue(it, StrongAlias::<AllowAllocationTag, bool>::base_new_T_68e01(true)),
         SourceLocation::CurrentIfDebug(),
     );
-    if !IsSecurityTokenCompatible(isolate, DirectHandle_CallSiteInfo::new_CallSiteInfo(frame)) {
+    if !IsSecurityTokenCompatible(isolate, DirectHandle::<CallSiteInfo>::internal_new_T_674_f08ef(frame)) {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).null_value().base.base.base,
         );
     }
-    CallSiteInfo::GetMethodName(DirectHandle_CallSiteInfo::new_CallSiteInfo(frame)).op_deref()
+    CallSiteInfo::GetMethodName(DirectHandle::<CallSiteInfo>::internal_new_T_674_f08ef(frame))
+        .internal_op_deref_const_1a7e3()
 }
 
 impl CppBuiltin {
@@ -950,22 +994,22 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetPosition(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSObject(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSObject(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"getPosition".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -974,15 +1018,17 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetPosition(
         );
     }
     let receiver =
-        Cast_JSObject_JSAny_Handle(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
+        internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSObject>(args.receiver(), SourceLocation::CurrentIfDebug());
     rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
         it,
         isolate,
-        DirectHandle_JSAny::new_JSObject(receiver),
-        DirectHandle_Name::new_Symbol(FactoryBase_Factory::call_site_info_symbol(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<JSAny>::internal_new_T_674_84c5b::<JSObject>(receiver),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
+            FactoryBase::<Factory>::internal_call_site_info_symbol_c3964(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
     if LookupIterator::state(it) != LookupIterator::DATA {
@@ -990,16 +1036,16 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetPosition(
         return Isolate::Throw(
             isolate___2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String_(
+                Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
                     Isolate::factory(isolate___2),
                     message_template::kCallSiteMethod,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"getPosition".as_ptr(),
                         allocation_type::kYoung,
                     ),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -1007,17 +1053,18 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetPosition(
             false,
         );
     }
-    let frame = Cast_CallSiteInfo_Object_Handle(
-        LookupIterator::GetDataValue(it, AllowAllocation::new(true)),
+    let frame = internal_Cast_T_SourceLocation_520_d4b93::<Object, CallSiteInfo>(
+        LookupIterator::GetDataValue(it, StrongAlias::<AllowAllocationTag, bool>::base_new_T_68e01(true)),
         SourceLocation::CurrentIfDebug(),
     );
-    if !IsSecurityTokenCompatible(isolate, DirectHandle_CallSiteInfo::new_CallSiteInfo(frame)) {
+    if !IsSecurityTokenCompatible(isolate, DirectHandle::<CallSiteInfo>::internal_new_T_674_f08ef(frame)) {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).null_value().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(
-        Smi::FromInt(CallSiteInfo::GetSourcePosition(DirectHandle_CallSiteInfo::new_CallSiteInfo(frame))).base,
+        Smi::FromInt(CallSiteInfo::GetSourcePosition(DirectHandle::<CallSiteInfo>::internal_new_T_674_f08ef(frame)))
+            .base,
     )
 }
 
@@ -1037,22 +1084,22 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetPromiseIndex(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSObject(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSObject(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"getPromiseIndex".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -1061,15 +1108,17 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetPromiseIndex(
         );
     }
     let receiver =
-        Cast_JSObject_JSAny_Handle(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
+        internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSObject>(args.receiver(), SourceLocation::CurrentIfDebug());
     rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
         it,
         isolate,
-        DirectHandle_JSAny::new_JSObject(receiver),
-        DirectHandle_Name::new_Symbol(FactoryBase_Factory::call_site_info_symbol(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<JSAny>::internal_new_T_674_84c5b::<JSObject>(receiver),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
+            FactoryBase::<Factory>::internal_call_site_info_symbol_c3964(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
     if LookupIterator::state(it) != LookupIterator::DATA {
@@ -1077,16 +1126,16 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetPromiseIndex(
         return Isolate::Throw(
             isolate___2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String_(
+                Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
                     Isolate::factory(isolate___2),
                     message_template::kCallSiteMethod,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"getPromiseIndex".as_ptr(),
                         allocation_type::kYoung,
                     ),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -1094,25 +1143,26 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetPromiseIndex(
             false,
         );
     }
-    let frame = Cast_CallSiteInfo_Object_Handle(
-        LookupIterator::GetDataValue(it, AllowAllocation::new(true)),
+    let frame = internal_Cast_T_SourceLocation_520_d4b93::<Object, CallSiteInfo>(
+        LookupIterator::GetDataValue(it, StrongAlias::<AllowAllocationTag, bool>::base_new_T_68e01(true)),
         SourceLocation::CurrentIfDebug(),
     );
-    if !IsSecurityTokenCompatible(isolate, DirectHandle_CallSiteInfo::new_CallSiteInfo(frame)) {
+    if !IsSecurityTokenCompatible(isolate, DirectHandle::<CallSiteInfo>::internal_new_T_674_f08ef(frame)) {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).null_value().base.base.base,
         );
     }
-    if !CallSiteInfo::IsPromiseAll(frame.op_arrow().op_arrow())
-        && !CallSiteInfo::IsPromiseAny(frame.op_arrow().op_arrow())
-        && !CallSiteInfo::IsPromiseAllSettled(frame.op_arrow().op_arrow())
+    if !CallSiteInfo::IsPromiseAll(frame.internal_op_arrow_const_e867b().op_arrow())
+        && !CallSiteInfo::IsPromiseAny(frame.internal_op_arrow_const_e867b().op_arrow())
+        && !CallSiteInfo::IsPromiseAllSettled(frame.internal_op_arrow_const_e867b().op_arrow())
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).null_value().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(
-        Smi::FromInt(CallSiteInfo::GetSourcePosition(DirectHandle_CallSiteInfo::new_CallSiteInfo(frame))).base,
+        Smi::FromInt(CallSiteInfo::GetSourcePosition(DirectHandle::<CallSiteInfo>::internal_new_T_674_f08ef(frame)))
+            .base,
     )
 }
 
@@ -1132,22 +1182,22 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetScriptHash(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSObject(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSObject(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"getScriptHash".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -1156,15 +1206,17 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetScriptHash(
         );
     }
     let receiver =
-        Cast_JSObject_JSAny_Handle(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
+        internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSObject>(args.receiver(), SourceLocation::CurrentIfDebug());
     rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
         it,
         isolate,
-        DirectHandle_JSAny::new_JSObject(receiver),
-        DirectHandle_Name::new_Symbol(FactoryBase_Factory::call_site_info_symbol(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<JSAny>::internal_new_T_674_84c5b::<JSObject>(receiver),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
+            FactoryBase::<Factory>::internal_call_site_info_symbol_c3964(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
     if LookupIterator::state(it) != LookupIterator::DATA {
@@ -1172,16 +1224,16 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetScriptHash(
         return Isolate::Throw(
             isolate___2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String_(
+                Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
                     Isolate::factory(isolate___2),
                     message_template::kCallSiteMethod,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"getScriptHash".as_ptr(),
                         allocation_type::kYoung,
                     ),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -1189,17 +1241,20 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetScriptHash(
             false,
         );
     }
-    let frame = Cast_CallSiteInfo_Object_Handle(
-        LookupIterator::GetDataValue(it, AllowAllocation::new(true)),
+    let frame = internal_Cast_T_SourceLocation_520_d4b93::<Object, CallSiteInfo>(
+        LookupIterator::GetDataValue(it, StrongAlias::<AllowAllocationTag, bool>::base_new_T_68e01(true)),
         SourceLocation::CurrentIfDebug(),
     );
-    if !IsSecurityTokenCompatible(isolate, DirectHandle_CallSiteInfo::new_CallSiteInfo(frame)) {
+    if !IsSecurityTokenCompatible(isolate, DirectHandle::<CallSiteInfo>::internal_new_T_674_f08ef(frame)) {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).null_value().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(
-        CallSiteInfo::GetScriptHash(DirectHandle_CallSiteInfo::new_CallSiteInfo(frame)).op_deref().base.base,
+        CallSiteInfo::GetScriptHash(DirectHandle::<CallSiteInfo>::internal_new_T_674_f08ef(frame))
+            .internal_op_deref_const_6bcd5()
+            .base
+            .base,
     )
 }
 
@@ -1219,22 +1274,22 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetScriptNameOrSourceURL(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSObject(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSObject(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"getScriptNameOrSourceUrl".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -1243,15 +1298,17 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetScriptNameOrSourceURL(
         );
     }
     let receiver =
-        Cast_JSObject_JSAny_Handle(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
+        internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSObject>(args.receiver(), SourceLocation::CurrentIfDebug());
     rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
         it,
         isolate,
-        DirectHandle_JSAny::new_JSObject(receiver),
-        DirectHandle_Name::new_Symbol(FactoryBase_Factory::call_site_info_symbol(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<JSAny>::internal_new_T_674_84c5b::<JSObject>(receiver),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
+            FactoryBase::<Factory>::internal_call_site_info_symbol_c3964(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
     if LookupIterator::state(it) != LookupIterator::DATA {
@@ -1259,16 +1316,16 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetScriptNameOrSourceURL(
         return Isolate::Throw(
             isolate___2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String_(
+                Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
                     Isolate::factory(isolate___2),
                     message_template::kCallSiteMethod,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"getScriptNameOrSourceUrl".as_ptr(),
                         allocation_type::kYoung,
                     ),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -1276,16 +1333,16 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetScriptNameOrSourceURL(
             false,
         );
     }
-    let frame = Cast_CallSiteInfo_Object_Handle(
-        LookupIterator::GetDataValue(it, AllowAllocation::new(true)),
+    let frame = internal_Cast_T_SourceLocation_520_d4b93::<Object, CallSiteInfo>(
+        LookupIterator::GetDataValue(it, StrongAlias::<AllowAllocationTag, bool>::base_new_T_68e01(true)),
         SourceLocation::CurrentIfDebug(),
     );
-    if !IsSecurityTokenCompatible(isolate, DirectHandle_CallSiteInfo::new_CallSiteInfo(frame)) {
+    if !IsSecurityTokenCompatible(isolate, DirectHandle::<CallSiteInfo>::internal_new_T_674_f08ef(frame)) {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).null_value().base.base.base,
         );
     }
-    CallSiteInfo::GetScriptNameOrSourceURL(frame.op_arrow().op_arrow())
+    CallSiteInfo::GetScriptNameOrSourceURL(frame.internal_op_arrow_const_e867b().op_arrow())
 }
 
 impl CppBuiltin {
@@ -1297,22 +1354,22 @@ impl CppBuiltin {
 
 pub unsafe fn Builtin_Impl_CallSitePrototypeGetThis(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSObject(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSObject(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         Builtin_Impl_CallSitePrototypeGetThis_method_name.p() as *const i8,
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -1321,15 +1378,17 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetThis(args: BuiltinArguments, isol
         );
     }
     let receiver =
-        Cast_JSObject_JSAny_Handle(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
+        internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSObject>(args.receiver(), SourceLocation::CurrentIfDebug());
     rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
         it,
         isolate,
-        DirectHandle_JSAny::new_JSObject(receiver),
-        DirectHandle_Name::new_Symbol(FactoryBase_Factory::call_site_info_symbol(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<JSAny>::internal_new_T_674_84c5b::<JSObject>(receiver),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
+            FactoryBase::<Factory>::internal_call_site_info_symbol_c3964(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
     if LookupIterator::state(it) != LookupIterator::DATA {
@@ -1337,16 +1396,16 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetThis(args: BuiltinArguments, isol
         return Isolate::Throw(
             isolate___2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String_(
+                Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
                     Isolate::factory(isolate___2),
                     message_template::kCallSiteMethod,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         Builtin_Impl_CallSitePrototypeGetThis_method_name.p() as *const i8,
                         allocation_type::kYoung,
                     ),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -1354,34 +1413,37 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetThis(args: BuiltinArguments, isol
             false,
         );
     }
-    let frame = Cast_CallSiteInfo_Object_Handle(
-        LookupIterator::GetDataValue(it, AllowAllocation::new(true)),
+    let frame = internal_Cast_T_SourceLocation_520_d4b93::<Object, CallSiteInfo>(
+        LookupIterator::GetDataValue(it, StrongAlias::<AllowAllocationTag, bool>::base_new_T_68e01(true)),
         SourceLocation::CurrentIfDebug(),
     );
-    if !IsSecurityTokenCompatible(isolate, DirectHandle_CallSiteInfo::new_CallSiteInfo(frame)) {
+    if !IsSecurityTokenCompatible(isolate, DirectHandle::<CallSiteInfo>::internal_new_T_674_f08ef(frame)) {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base,
         );
     }
-    if CallSiteInfo::IsStrict(frame.op_arrow().op_arrow()) {
+    if CallSiteInfo::IsStrict(frame.internal_op_arrow_const_e867b().op_arrow()) {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base,
         );
     }
     Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kCallSiteAPIGetThisSloppyCall);
-    let this_obj = CallSiteInfo::receiver_or_instance(frame.op_arrow().op_arrow()).base;
+    let this_obj = CallSiteInfo::receiver_or_instance(frame.internal_op_arrow_const_e867b().op_arrow()).base;
     if IsJSReceiver(this_obj) {
         // Get receiver's creation context. Return undefined if not available.
-        let receiver_obj = Cast_JSReceiver_Object_Tagged(this_obj, SourceLocation::CurrentIfDebug());
+        let receiver_obj = internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSReceiver>(
+            this_obj,
+            SourceLocation::CurrentIfDebug(),
+        );
         let mut maybe_creation_context = JSReceiver::GetCreationContext(receiver_obj.op_arrow());
-        if !maybe_creation_context.base.base.base.base.base.has_value() {
+        if !maybe_creation_context.base.base.base.base.base.__Cr_has_value_const_bef97() {
             return Tagged_Object::new_TaggedImpl_1_usize(
                 ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base,
             );
         }
-        let creation_context = *optional_Tagged_NativeContext::__Cr_value_58c3c(&raw mut maybe_creation_context);
+        let creation_context = *optional_Tagged_NativeContext::__Cr_value_f7c19(&raw mut maybe_creation_context);
         let current_native_context = Isolate::raw_native_context(isolate);
-        if current_native_context.base.base.op_ne_1_usize(creation_context.base.base)
+        if current_native_context.base.base.op_ne::<1>(creation_context.base.base)
             && (ScopeInfo::scope_type(
                 Context::scope_info(current_native_context.op_arrow() as *const Context).op_arrow(),
             ) == SHADOW_REALM_SCOPE
@@ -1392,16 +1454,16 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetThis(args: BuiltinArguments, isol
             return Isolate::Throw(
                 isolate___3,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewTypeError_Handle_String_(
+                    Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
                         Isolate::factory(isolate___3),
                         message_template::kCallSiteMethodCrossedShadowRealmBoundary,
-                        FactoryBase_Factory::NewStringFromAsciiChecked(
-                            Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                        FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                             Builtin_Impl_CallSitePrototypeGetThis_method_name.p() as *const i8,
                             allocation_type::kYoung,
                         ),
                     )
-                    .op_deref()
+                    .internal_op_deref_const_a21ff()
                     .base
                     .base,
                 ),
@@ -1432,22 +1494,22 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetTypeName(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSObject(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSObject(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"getTypeName".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -1456,15 +1518,17 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetTypeName(
         );
     }
     let receiver =
-        Cast_JSObject_JSAny_Handle(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
+        internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSObject>(args.receiver(), SourceLocation::CurrentIfDebug());
     rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
         it,
         isolate,
-        DirectHandle_JSAny::new_JSObject(receiver),
-        DirectHandle_Name::new_Symbol(FactoryBase_Factory::call_site_info_symbol(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<JSAny>::internal_new_T_674_84c5b::<JSObject>(receiver),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
+            FactoryBase::<Factory>::internal_call_site_info_symbol_c3964(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
     if LookupIterator::state(it) != LookupIterator::DATA {
@@ -1472,16 +1536,16 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetTypeName(
         return Isolate::Throw(
             isolate___2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String_(
+                Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
                     Isolate::factory(isolate___2),
                     message_template::kCallSiteMethod,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"getTypeName".as_ptr(),
                         allocation_type::kYoung,
                     ),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -1489,16 +1553,17 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeGetTypeName(
             false,
         );
     }
-    let frame = Cast_CallSiteInfo_Object_Handle(
-        LookupIterator::GetDataValue(it, AllowAllocation::new(true)),
+    let frame = internal_Cast_T_SourceLocation_520_d4b93::<Object, CallSiteInfo>(
+        LookupIterator::GetDataValue(it, StrongAlias::<AllowAllocationTag, bool>::base_new_T_68e01(true)),
         SourceLocation::CurrentIfDebug(),
     );
-    if !IsSecurityTokenCompatible(isolate, DirectHandle_CallSiteInfo::new_CallSiteInfo(frame)) {
+    if !IsSecurityTokenCompatible(isolate, DirectHandle::<CallSiteInfo>::internal_new_T_674_f08ef(frame)) {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).null_value().base.base.base,
         );
     }
-    CallSiteInfo::GetTypeName(DirectHandle_CallSiteInfo::new_CallSiteInfo(frame)).op_deref()
+    CallSiteInfo::GetTypeName(DirectHandle::<CallSiteInfo>::internal_new_T_674_f08ef(frame))
+        .internal_op_deref_const_1a7e3()
 }
 
 impl CppBuiltin {
@@ -1510,22 +1575,22 @@ impl CppBuiltin {
 
 pub unsafe fn Builtin_Impl_CallSitePrototypeIsAsync(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSObject(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSObject(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"isAsync".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -1534,15 +1599,17 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeIsAsync(args: BuiltinArguments, isol
         );
     }
     let receiver =
-        Cast_JSObject_JSAny_Handle(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
+        internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSObject>(args.receiver(), SourceLocation::CurrentIfDebug());
     rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
         it,
         isolate,
-        DirectHandle_JSAny::new_JSObject(receiver),
-        DirectHandle_Name::new_Symbol(FactoryBase_Factory::call_site_info_symbol(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<JSAny>::internal_new_T_674_84c5b::<JSObject>(receiver),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
+            FactoryBase::<Factory>::internal_call_site_info_symbol_c3964(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
     if LookupIterator::state(it) != LookupIterator::DATA {
@@ -1550,16 +1617,16 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeIsAsync(args: BuiltinArguments, isol
         return Isolate::Throw(
             isolate___2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String_(
+                Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
                     Isolate::factory(isolate___2),
                     message_template::kCallSiteMethod,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"isAsync".as_ptr(),
                         allocation_type::kYoung,
                     ),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -1567,18 +1634,18 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeIsAsync(args: BuiltinArguments, isol
             false,
         );
     }
-    let frame = Cast_CallSiteInfo_Object_Handle(
-        LookupIterator::GetDataValue(it, AllowAllocation::new(true)),
+    let frame = internal_Cast_T_SourceLocation_520_d4b93::<Object, CallSiteInfo>(
+        LookupIterator::GetDataValue(it, StrongAlias::<AllowAllocationTag, bool>::base_new_T_68e01(true)),
         SourceLocation::CurrentIfDebug(),
     );
-    if !IsSecurityTokenCompatible(isolate, DirectHandle_CallSiteInfo::new_CallSiteInfo(frame)) {
+    if !IsSecurityTokenCompatible(isolate, DirectHandle::<CallSiteInfo>::internal_new_T_674_f08ef(frame)) {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).null_value().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(
         ReadOnlyRoots::new_Isolate_ptr(isolate)
-            .boolean_value(CallSiteInfo::IsAsync(frame.op_arrow().op_arrow()))
+            .boolean_value(CallSiteInfo::IsAsync(frame.internal_op_arrow_const_e867b().op_arrow()))
             .base
             .base
             .base,
@@ -1601,22 +1668,22 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeIsConstructor(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSObject(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSObject(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"isConstructor".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -1625,15 +1692,17 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeIsConstructor(
         );
     }
     let receiver =
-        Cast_JSObject_JSAny_Handle(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
+        internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSObject>(args.receiver(), SourceLocation::CurrentIfDebug());
     rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
         it,
         isolate,
-        DirectHandle_JSAny::new_JSObject(receiver),
-        DirectHandle_Name::new_Symbol(FactoryBase_Factory::call_site_info_symbol(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<JSAny>::internal_new_T_674_84c5b::<JSObject>(receiver),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
+            FactoryBase::<Factory>::internal_call_site_info_symbol_c3964(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
     if LookupIterator::state(it) != LookupIterator::DATA {
@@ -1641,16 +1710,16 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeIsConstructor(
         return Isolate::Throw(
             isolate___2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String_(
+                Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
                     Isolate::factory(isolate___2),
                     message_template::kCallSiteMethod,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"isConstructor".as_ptr(),
                         allocation_type::kYoung,
                     ),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -1658,18 +1727,18 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeIsConstructor(
             false,
         );
     }
-    let frame = Cast_CallSiteInfo_Object_Handle(
-        LookupIterator::GetDataValue(it, AllowAllocation::new(true)),
+    let frame = internal_Cast_T_SourceLocation_520_d4b93::<Object, CallSiteInfo>(
+        LookupIterator::GetDataValue(it, StrongAlias::<AllowAllocationTag, bool>::base_new_T_68e01(true)),
         SourceLocation::CurrentIfDebug(),
     );
-    if !IsSecurityTokenCompatible(isolate, DirectHandle_CallSiteInfo::new_CallSiteInfo(frame)) {
+    if !IsSecurityTokenCompatible(isolate, DirectHandle::<CallSiteInfo>::internal_new_T_674_f08ef(frame)) {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).null_value().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(
         ReadOnlyRoots::new_Isolate_ptr(isolate)
-            .boolean_value(CallSiteInfo::IsConstructor(frame.op_arrow().op_arrow()))
+            .boolean_value(CallSiteInfo::IsConstructor(frame.internal_op_arrow_const_e867b().op_arrow()))
             .base
             .base
             .base,
@@ -1685,22 +1754,22 @@ impl CppBuiltin {
 
 pub unsafe fn Builtin_Impl_CallSitePrototypeIsEval(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSObject(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSObject(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"isEval".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -1709,15 +1778,17 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeIsEval(args: BuiltinArguments, isola
         );
     }
     let receiver =
-        Cast_JSObject_JSAny_Handle(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
+        internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSObject>(args.receiver(), SourceLocation::CurrentIfDebug());
     rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
         it,
         isolate,
-        DirectHandle_JSAny::new_JSObject(receiver),
-        DirectHandle_Name::new_Symbol(FactoryBase_Factory::call_site_info_symbol(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<JSAny>::internal_new_T_674_84c5b::<JSObject>(receiver),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
+            FactoryBase::<Factory>::internal_call_site_info_symbol_c3964(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
     if LookupIterator::state(it) != LookupIterator::DATA {
@@ -1725,16 +1796,16 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeIsEval(args: BuiltinArguments, isola
         return Isolate::Throw(
             isolate___2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String_(
+                Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
                     Isolate::factory(isolate___2),
                     message_template::kCallSiteMethod,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"isEval".as_ptr(),
                         allocation_type::kYoung,
                     ),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -1742,18 +1813,18 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeIsEval(args: BuiltinArguments, isola
             false,
         );
     }
-    let frame = Cast_CallSiteInfo_Object_Handle(
-        LookupIterator::GetDataValue(it, AllowAllocation::new(true)),
+    let frame = internal_Cast_T_SourceLocation_520_d4b93::<Object, CallSiteInfo>(
+        LookupIterator::GetDataValue(it, StrongAlias::<AllowAllocationTag, bool>::base_new_T_68e01(true)),
         SourceLocation::CurrentIfDebug(),
     );
-    if !IsSecurityTokenCompatible(isolate, DirectHandle_CallSiteInfo::new_CallSiteInfo(frame)) {
+    if !IsSecurityTokenCompatible(isolate, DirectHandle::<CallSiteInfo>::internal_new_T_674_f08ef(frame)) {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).null_value().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(
         ReadOnlyRoots::new_Isolate_ptr(isolate)
-            .boolean_value(CallSiteInfo::IsEval(frame.op_arrow().op_arrow()))
+            .boolean_value(CallSiteInfo::IsEval(frame.internal_op_arrow_const_e867b().op_arrow()))
             .base
             .base
             .base,
@@ -1769,22 +1840,22 @@ impl CppBuiltin {
 
 pub unsafe fn Builtin_Impl_CallSitePrototypeIsNative(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSObject(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSObject(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"isNative".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -1793,15 +1864,17 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeIsNative(args: BuiltinArguments, iso
         );
     }
     let receiver =
-        Cast_JSObject_JSAny_Handle(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
+        internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSObject>(args.receiver(), SourceLocation::CurrentIfDebug());
     rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
         it,
         isolate,
-        DirectHandle_JSAny::new_JSObject(receiver),
-        DirectHandle_Name::new_Symbol(FactoryBase_Factory::call_site_info_symbol(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<JSAny>::internal_new_T_674_84c5b::<JSObject>(receiver),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
+            FactoryBase::<Factory>::internal_call_site_info_symbol_c3964(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
     if LookupIterator::state(it) != LookupIterator::DATA {
@@ -1809,16 +1882,16 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeIsNative(args: BuiltinArguments, iso
         return Isolate::Throw(
             isolate___2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String_(
+                Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
                     Isolate::factory(isolate___2),
                     message_template::kCallSiteMethod,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"isNative".as_ptr(),
                         allocation_type::kYoung,
                     ),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -1826,18 +1899,18 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeIsNative(args: BuiltinArguments, iso
             false,
         );
     }
-    let frame = Cast_CallSiteInfo_Object_Handle(
-        LookupIterator::GetDataValue(it, AllowAllocation::new(true)),
+    let frame = internal_Cast_T_SourceLocation_520_d4b93::<Object, CallSiteInfo>(
+        LookupIterator::GetDataValue(it, StrongAlias::<AllowAllocationTag, bool>::base_new_T_68e01(true)),
         SourceLocation::CurrentIfDebug(),
     );
-    if !IsSecurityTokenCompatible(isolate, DirectHandle_CallSiteInfo::new_CallSiteInfo(frame)) {
+    if !IsSecurityTokenCompatible(isolate, DirectHandle::<CallSiteInfo>::internal_new_T_674_f08ef(frame)) {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).null_value().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(
         ReadOnlyRoots::new_Isolate_ptr(isolate)
-            .boolean_value(CallSiteInfo::IsNative(frame.op_arrow().op_arrow()))
+            .boolean_value(CallSiteInfo::IsNative(frame.internal_op_arrow_const_e867b().op_arrow()))
             .base
             .base
             .base,
@@ -1860,22 +1933,22 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeIsPromiseAll(
     isolate: *mut Isolate,
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSObject(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSObject(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"isPromiseAll".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -1884,15 +1957,17 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeIsPromiseAll(
         );
     }
     let receiver =
-        Cast_JSObject_JSAny_Handle(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
+        internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSObject>(args.receiver(), SourceLocation::CurrentIfDebug());
     rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
         it,
         isolate,
-        DirectHandle_JSAny::new_JSObject(receiver),
-        DirectHandle_Name::new_Symbol(FactoryBase_Factory::call_site_info_symbol(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<JSAny>::internal_new_T_674_84c5b::<JSObject>(receiver),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
+            FactoryBase::<Factory>::internal_call_site_info_symbol_c3964(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
     if LookupIterator::state(it) != LookupIterator::DATA {
@@ -1900,16 +1975,16 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeIsPromiseAll(
         return Isolate::Throw(
             isolate___2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String_(
+                Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
                     Isolate::factory(isolate___2),
                     message_template::kCallSiteMethod,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"isPromiseAll".as_ptr(),
                         allocation_type::kYoung,
                     ),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -1917,18 +1992,18 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeIsPromiseAll(
             false,
         );
     }
-    let frame = Cast_CallSiteInfo_Object_Handle(
-        LookupIterator::GetDataValue(it, AllowAllocation::new(true)),
+    let frame = internal_Cast_T_SourceLocation_520_d4b93::<Object, CallSiteInfo>(
+        LookupIterator::GetDataValue(it, StrongAlias::<AllowAllocationTag, bool>::base_new_T_68e01(true)),
         SourceLocation::CurrentIfDebug(),
     );
-    if !IsSecurityTokenCompatible(isolate, DirectHandle_CallSiteInfo::new_CallSiteInfo(frame)) {
+    if !IsSecurityTokenCompatible(isolate, DirectHandle::<CallSiteInfo>::internal_new_T_674_f08ef(frame)) {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).null_value().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(
         ReadOnlyRoots::new_Isolate_ptr(isolate)
-            .boolean_value(CallSiteInfo::IsPromiseAll(frame.op_arrow().op_arrow()))
+            .boolean_value(CallSiteInfo::IsPromiseAll(frame.internal_op_arrow_const_e867b().op_arrow()))
             .base
             .base
             .base,
@@ -1948,22 +2023,22 @@ impl CppBuiltin {
 
 pub unsafe fn Builtin_Impl_CallSitePrototypeIsToplevel(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSObject(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSObject(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"isToplevel".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -1972,15 +2047,17 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeIsToplevel(args: BuiltinArguments, i
         );
     }
     let receiver =
-        Cast_JSObject_JSAny_Handle(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
+        internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSObject>(args.receiver(), SourceLocation::CurrentIfDebug());
     rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
         it,
         isolate,
-        DirectHandle_JSAny::new_JSObject(receiver),
-        DirectHandle_Name::new_Symbol(FactoryBase_Factory::call_site_info_symbol(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<JSAny>::internal_new_T_674_84c5b::<JSObject>(receiver),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
+            FactoryBase::<Factory>::internal_call_site_info_symbol_c3964(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
     if LookupIterator::state(it) != LookupIterator::DATA {
@@ -1988,16 +2065,16 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeIsToplevel(args: BuiltinArguments, i
         return Isolate::Throw(
             isolate___2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String_(
+                Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
                     Isolate::factory(isolate___2),
                     message_template::kCallSiteMethod,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"isToplevel".as_ptr(),
                         allocation_type::kYoung,
                     ),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -2005,18 +2082,18 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeIsToplevel(args: BuiltinArguments, i
             false,
         );
     }
-    let frame = Cast_CallSiteInfo_Object_Handle(
-        LookupIterator::GetDataValue(it, AllowAllocation::new(true)),
+    let frame = internal_Cast_T_SourceLocation_520_d4b93::<Object, CallSiteInfo>(
+        LookupIterator::GetDataValue(it, StrongAlias::<AllowAllocationTag, bool>::base_new_T_68e01(true)),
         SourceLocation::CurrentIfDebug(),
     );
-    if !IsSecurityTokenCompatible(isolate, DirectHandle_CallSiteInfo::new_CallSiteInfo(frame)) {
+    if !IsSecurityTokenCompatible(isolate, DirectHandle::<CallSiteInfo>::internal_new_T_674_f08ef(frame)) {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate).null_value().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(
         ReadOnlyRoots::new_Isolate_ptr(isolate)
-            .boolean_value(CallSiteInfo::IsToplevel(frame.op_arrow().op_arrow()))
+            .boolean_value(CallSiteInfo::IsToplevel(frame.internal_op_arrow_const_e867b().op_arrow()))
             .base
             .base
             .base,
@@ -2032,22 +2109,22 @@ impl CppBuiltin {
 
 pub unsafe fn Builtin_Impl_CallSitePrototypeToString(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !IsJSObject(BuiltinArguments::receiver(&raw const args).op_deref().base) {
+    if !IsJSObject(args.receiver().internal_op_deref_const_fd519().base) {
         let isolate__ = isolate;
         return Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String__Handle_JSAny(
+                Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
                     Isolate::factory(isolate__),
                     message_template::kIncompatibleMethodReceiver,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"toString".as_ptr(),
                         allocation_type::kYoung,
                     ),
-                    BuiltinArguments::receiver(&raw const args),
+                    args.receiver(),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -2056,15 +2133,17 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeToString(args: BuiltinArguments, iso
         );
     }
     let receiver =
-        Cast_JSObject_JSAny_Handle(BuiltinArguments::receiver(&raw const args), SourceLocation::CurrentIfDebug());
+        internal_Cast_T_SourceLocation_520_d4b93::<JSAny, JSObject>(args.receiver(), SourceLocation::CurrentIfDebug());
     rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
         it,
         isolate,
-        DirectHandle_JSAny::new_JSObject(receiver),
-        DirectHandle_Name::new_Symbol(FactoryBase_Factory::call_site_info_symbol(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
+        DirectHandle::<JSAny>::internal_new_T_674_84c5b::<JSObject>(receiver),
+        DirectHandle::<Name>::internal_new_T_674_84c5b::<Symbol>(
+            FactoryBase::<Factory>::internal_call_site_info_symbol_c3964(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         LookupIterator::OWN_SKIP_INTERCEPTOR,
     );
     if LookupIterator::state(it) != LookupIterator::DATA {
@@ -2072,16 +2151,16 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeToString(args: BuiltinArguments, iso
         return Isolate::Throw(
             isolate___2,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError_Handle_String_(
+                Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
                     Isolate::factory(isolate___2),
                     message_template::kCallSiteMethod,
-                    FactoryBase_Factory::NewStringFromAsciiChecked(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                         c"toString".as_ptr(),
                         allocation_type::kYoung,
                     ),
                 )
-                .op_deref()
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
             ),
@@ -2089,26 +2168,26 @@ pub unsafe fn Builtin_Impl_CallSitePrototypeToString(args: BuiltinArguments, iso
             false,
         );
     }
-    let frame = Cast_CallSiteInfo_Object_Handle(
-        LookupIterator::GetDataValue(it, AllowAllocation::new(true)),
+    let frame = internal_Cast_T_SourceLocation_520_d4b93::<Object, CallSiteInfo>(
+        LookupIterator::GetDataValue(it, StrongAlias::<AllowAllocationTag, bool>::base_new_T_68e01(true)),
         SourceLocation::CurrentIfDebug(),
     );
-    if !IsSecurityTokenCompatible(isolate, DirectHandle_CallSiteInfo::new_CallSiteInfo(frame)) {
+    if !IsSecurityTokenCompatible(isolate, DirectHandle::<CallSiteInfo>::internal_new_T_674_f08ef(frame)) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            FactoryBase_Factory::empty_string(Isolate::factory(isolate) as *mut FactoryBase_Factory)
-                .op_deref()
+            FactoryBase::<Factory>::internal_empty_string_2ea47(Isolate::factory(isolate) as *mut FactoryBase<Factory>)
+                .internal_op_deref_const_a21ff()
                 .base
                 .base,
         );
     }
-    let mut result__ = DirectHandle_String_::new();
+    let mut result__ = DirectHandle::<String_>::new();
     let isolate___3 = isolate;
-    if !SerializeCallSiteInfo(isolate, DirectHandle_CallSiteInfo::new_CallSiteInfo(frame), kThrowOnError)
-        .To_String_(&raw mut result__)
+    if !SerializeCallSiteInfo(isolate, DirectHandle::<CallSiteInfo>::internal_new_T_674_f08ef(frame), kThrowOnError)
+        .internal_To_T_const_289_0bbc7(&raw mut result__)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
             ReadOnlyRoots::new_Isolate_ptr(isolate___3).exception().base.base.base,
         );
     }
-    Tagged_Object::new_TaggedImpl_1_usize(result__.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(result__.internal_op_deref_const_6bcd5().base.base)
 }

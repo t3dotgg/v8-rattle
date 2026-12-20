@@ -5,18 +5,15 @@
 // From test/unittests/heap/cppgc/liveness-broker-unittest.cc
 
 use crate::include::cppgc::liveness_broker::LivenessBroker;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_0bf6, unique_ptr_cd31};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::src::heap::cppgc_internal::liveness_broker::LivenessBrokerFactory;
 use crate::test_::unittests::copies::include::cppgc::allocation::cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_43c5a;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_ff33_712_0ff33, make_unique_ce89, unique_ptr_0bf6, unique_ptr_cd31,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_TestSupportingAllocationOnly, SuiteApiResolver_TestSupportingAllocationOnly,
-};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestSupportingAllocationOnly;
 use crate::test_::unittests::heap::cppgc::tests::{TestSupportingAllocationOnly, TestWithHeap};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -27,7 +24,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
@@ -87,8 +84,7 @@ impl LivenessBrokerTest_IsHeapObjectAliveForConstPointer_Test {
         let object = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_43c5a(TestWithHeap::GetAllocationHandle(
             &raw const (*this).base.base,
         ));
-        let header: *mut HeapObjectHeader =
-            HeapObjectHeader::internal_FromObject_void_ptr_e86a1(object as *mut rt::c_void);
+        let header = HeapObjectHeader::internal_FromObject_void_ptr_e86a1(object as *mut rt::c_void);
         let broker = LivenessBrokerFactory::Create();
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -106,9 +102,10 @@ impl LivenessBrokerTest_IsHeapObjectAliveForConstPointer_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/liveness-broker-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -144,9 +141,10 @@ impl LivenessBrokerTest_IsHeapObjectAliveForConstPointer_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/liveness-broker-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         33,
                         string::to_string_view({
@@ -186,9 +184,10 @@ impl LivenessBrokerTest_IsHeapObjectAliveForConstPointer_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/liveness-broker-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         35,
                         string::to_string_view({
@@ -218,7 +217,7 @@ pub unsafe fn start_LivenessBrokerTest_IsHeapObjectAliveForConstPointer_Test_tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cd31);
-        string::ctor_0(t_1.p(), c"LivenessBrokerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LivenessBrokerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IsHeapObjectAliveForConstPointer".as_ptr(),
@@ -231,7 +230,7 @@ pub unsafe fn start_LivenessBrokerTest_IsHeapObjectAliveForConstPointer_Test_tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/liveness-broker-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -240,16 +239,18 @@ pub unsafe fn start_LivenessBrokerTest_IsHeapObjectAliveForConstPointer_Test_tes
                 t_2.live()
             },
             GetTypeId_TestSupportingAllocationOnly(),
-            SuiteApiResolver_TestSupportingAllocationOnly::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TestSupportingAllocationOnly>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
                 c"../../test/unittests/heap/cppgc/liveness-broker-unittest.cc".as_ptr(),
                 27,
             ),
-            SuiteApiResolver_TestSupportingAllocationOnly::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TestSupportingAllocationOnly>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
                 c"../../test/unittests/heap/cppgc/liveness-broker-unittest.cc".as_ptr(),
                 27,
             ),
             unique_ptr_cd31::release({
-                *t_4.p() = __Cr_make_unique_ff33_712_0ff33();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LivenessBrokerTest_IsHeapObjectAliveForConstPointer_Test>>(
+                    TestFactoryImpl::<LivenessBrokerTest_IsHeapObjectAliveForConstPointer_Test>::internal_new_8ec90(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -328,9 +329,10 @@ impl LivenessBrokerTest_IsHeapObjectAliveNullptr_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/liveness-broker-unittest.cc".as_ptr(),
                             __size_: 59,
+                            _of: std::marker::PhantomData,
                         },
                         41,
                         string::to_string_view({
@@ -359,7 +361,7 @@ pub unsafe fn start_LivenessBrokerTest_IsHeapObjectAliveNullptr_Test_test_info_(
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0bf6);
-        string::ctor_0(t_1.p(), c"LivenessBrokerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LivenessBrokerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IsHeapObjectAliveNullptr".as_ptr(),
@@ -372,7 +374,7 @@ pub unsafe fn start_LivenessBrokerTest_IsHeapObjectAliveNullptr_Test_test_info_(
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/liveness-broker-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -381,16 +383,18 @@ pub unsafe fn start_LivenessBrokerTest_IsHeapObjectAliveNullptr_Test_test_info_(
                 t_2.live()
             },
             GetTypeId_TestSupportingAllocationOnly(),
-            SuiteApiResolver_TestSupportingAllocationOnly::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TestSupportingAllocationOnly>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
                 c"../../test/unittests/heap/cppgc/liveness-broker-unittest.cc".as_ptr(),
                 38,
             ),
-            SuiteApiResolver_TestSupportingAllocationOnly::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TestSupportingAllocationOnly>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
                 c"../../test/unittests/heap/cppgc/liveness-broker-unittest.cc".as_ptr(),
                 38,
             ),
             unique_ptr_0bf6::release({
-                *t_4.p() = make_unique_ce89();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LivenessBrokerTest_IsHeapObjectAliveNullptr_Test>>(
+                    TestFactoryImpl::<LivenessBrokerTest_IsHeapObjectAliveNullptr_Test>::internal_new_889d7(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

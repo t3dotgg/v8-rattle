@@ -16,7 +16,21 @@
 //
 // From third_party/abseil-cpp/absl/functional/internal/any_invocable.h
 
-use crate::lib::string_view::string_view;
+use crate::experimental::fuzztests::modules_fuzztest::ModuleGraphSpec;
+use crate::lib::__memory::unique_ptr::{unique_ptr_FuzzTestFuzzer, unique_ptr_void_TrivialDeleter};
+use crate::lib::__new::launder::launder;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::vector_Module;
+use crate::lib::string::string;
+use crate::lib::string_view::basic_string_view;
+use crate::lib::third_party::abseil_cpp::absl::random::bit_gen_ref::BitGenRef;
+use crate::lib::third_party::abseil_cpp::absl::types::span::Span;
+use crate::lib::tuple::{
+    __Cr_tuple_39ed7, tuple_WasmOpcode_25df, tuple_WasmOpcode_7741, tuple_WasmOpcode_913c, tuple_WasmOpcode_Float32,
+    tuple_WasmOpcode_Float32_Float32, tuple_WasmOpcode_ca5a, tuple_array_Simd128_4_a123, tuple_i32_i32_vector_u8,
+    tuple_i32_i32_vector_u8_bool, tuple_set_i32_set_i32, tuple_string_Flags_vector_u16, tuple_string_Flags_vector_u8,
+    tuple_string_string, tuple_vector_i32_i32,
+};
 use crate::test_::unittests::copies::lib::__functional::invoke::{
     __Cr_invoke_Lambda_Lambda_ref_28_70d15, __Cr_invoke_Lambda_Lambda_ref_28_a6385,
     __Cr_invoke_Lambda_Lambda_ref_28_cc36d, __Cr_invoke_Lambda_ref_FuzzTest_ref_Lambda_ref_FuzzTest_ref_28_093ae,
@@ -39,14 +53,8 @@ use crate::test_::unittests::copies::lib::__functional::invoke::{
     __Cr_invoke_Lambda_ref_FuzzTest_ref_Lambda_ref_FuzzTest_ref_28_dfb4d,
     __Cr_invoke_Lambda_ref_FuzzTest_ref_Lambda_ref_FuzzTest_ref_28_fd441, invoke_Lambda_ref_6f9b,
 };
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    unique_ptr_FuzzTestFuzzer, unique_ptr_void_TrivialDeleter,
-};
-use crate::test_::unittests::copies::lib::__new::launder::{
-    __Cr_launder_Lambda_Lambda_ptr_28_320bd, __Cr_launder_Lambda_Lambda_ptr_28_3afc6,
-    __Cr_launder_Lambda_Lambda_ptr_28_6a4ff,
-};
-use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::types::span::Span_const_string;
+use crate::third_party::fuzztest::src::fuzztest::internal::any::CopyableAny;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_type_erasure::TypedDomainConcept;
 use crate::third_party::fuzztest::src::fuzztest::internal::registry::{
     RegistrationToken_GetFuzzTestFuzzerFactory_0d37_Lambda, RegistrationToken_GetFuzzTestFuzzerFactory_3218_Lambda,
     RegistrationToken_GetFuzzTestFuzzerFactory_4c18_Lambda, RegistrationToken_GetFuzzTestFuzzerFactory_6b27_Lambda,
@@ -218,8 +226,8 @@ pub unsafe fn internal_any_invocable_InvokeR_void_Lambda_Lambda_ref_117_774d2(
 
 pub unsafe fn InvokeR_void_Lambda_ref_f25d(
     f: *const Runtime_ctor_Lambda_244,
-    args: string_view,
-    args_3: Span_const_string,
+    args: basic_string_view<i8, char_traits_i8>,
+    args_3: Span<string, *const string>,
 ) {
     invoke_Lambda_ref_6f9b(f, args, args_3);
 }
@@ -265,25 +273,9 @@ pub struct TypeErasedState_Struct {
 }
 
 // A typed accessor for the object in `TypeErasedState` storage
-pub unsafe fn internal_any_invocable_ObjectInLocalStorage_Lambda_TypeErasedState_ptr_188_44a6d(
-    state: *mut TypeErasedState,
-) -> *mut FuzzTestFuzzerImpl_RunInUnitTestMode_Lambda_1076 {
+pub unsafe fn ObjectInLocalStorage<T: Copy>(state: *mut TypeErasedState) -> *mut T {
     // We launder here because the storage may be reused with the same type.
-    __Cr_launder_Lambda_Lambda_ptr_28_320bd((*state).storage() as *mut FuzzTestFuzzerImpl_RunInUnitTestMode_Lambda_1076)
-}
-
-pub unsafe fn internal_any_invocable_ObjectInLocalStorage_Lambda_TypeErasedState_ptr_188_22b58(
-    state: *mut TypeErasedState,
-) -> *mut FuzzTestFuzzerImpl_RunOneInput_Lambda {
-    // We launder here because the storage may be reused with the same type.
-    __Cr_launder_Lambda_Lambda_ptr_28_6a4ff((*state).storage() as *mut FuzzTestFuzzerImpl_RunOneInput_Lambda)
-}
-
-pub unsafe fn internal_any_invocable_ObjectInLocalStorage_Lambda_TypeErasedState_ptr_188_afef8(
-    state: *mut TypeErasedState,
-) -> *mut Runtime_ctor_Lambda_244 {
-    // We launder here because the storage may be reused with the same type.
-    __Cr_launder_Lambda_Lambda_ptr_28_3afc6((*state).storage() as *mut Runtime_ctor_Lambda_244)
+    launder::<*mut T>((*state).storage() as *mut T)
 }
 
 // The manager that is used when AnyInvocable is empty
@@ -316,30 +308,31 @@ pub unsafe fn LocalManagerTrivial(p1: FunctionToCall, from: *mut TypeErasedState
 pub unsafe fn internal_any_invocable_LocalInvoker_0_void_Lambda_ref_TypeErasedState_ptr_266_34542(
     state: *mut TypeErasedState,
 ) {
-    let f: *mut FuzzTestFuzzerImpl_RunInUnitTestMode_Lambda_1076 =
-        internal_any_invocable_ObjectInLocalStorage_Lambda_TypeErasedState_ptr_188_44a6d(state);
+    let f = ObjectInLocalStorage::<FuzzTestFuzzerImpl_RunInUnitTestMode_Lambda_1076>(state);
     internal_any_invocable_InvokeR_void_Lambda_Lambda_ref_117_79d2b(f);
 }
 
 pub unsafe fn internal_any_invocable_LocalInvoker_0_void_Lambda_ref_TypeErasedState_ptr_266_577b8(
     state: *mut TypeErasedState,
 ) {
-    let f: *mut FuzzTestFuzzerImpl_RunOneInput_Lambda =
-        internal_any_invocable_ObjectInLocalStorage_Lambda_TypeErasedState_ptr_188_22b58(state);
+    let f = ObjectInLocalStorage::<FuzzTestFuzzerImpl_RunOneInput_Lambda>(state);
     internal_any_invocable_InvokeR_void_Lambda_Lambda_ref_117_bddd2(f);
 }
 
 pub unsafe fn LocalInvoker_0_void_2931_plain(
     p0: *mut TypeErasedState,
-    p1: *mut string_view,
-    p2: *mut Span_const_string,
+    p1: *mut basic_string_view<i8, char_traits_i8>,
+    p2: *mut Span<string, *const string>,
 ) {
     LocalInvoker_0_void_2931(p0, *p1, *p2)
 }
 
-pub unsafe fn LocalInvoker_0_void_2931(state: *mut TypeErasedState, args: string_view, args_3: Span_const_string) {
-    let f: *mut Runtime_ctor_Lambda_244 =
-        internal_any_invocable_ObjectInLocalStorage_Lambda_TypeErasedState_ptr_188_afef8(state);
+pub unsafe fn LocalInvoker_0_void_2931(
+    state: *mut TypeErasedState,
+    args: basic_string_view<i8, char_traits_i8>,
+    args_3: Span<string, *const string>,
+) {
+    let f = ObjectInLocalStorage::<Runtime_ctor_Lambda_244>(state);
     InvokeR_void_Lambda_ref_f25d(f, args, args_3);
 }
 
@@ -377,9 +370,13 @@ pub unsafe fn internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCa
         }
         function_to_call::dispose => {
             if !((*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_0d37_Lambda).is_null() {
-                RegistrationToken_GetFuzzTestFuzzerFactory_0d37_Lambda::dtor(
-                    (*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_0d37_Lambda,
-                );
+                RegistrationToken_GetFuzzTestFuzzerFactory_0d37_Lambda::dtor::<
+                    unsafe fn(*mut TypedDomainConcept<__Cr_tuple_39ed7<i32>>, BitGenRef) -> __Cr_tuple_39ed7<i32>,
+                    unsafe fn(
+                        *const TypedDomainConcept<__Cr_tuple_39ed7<i32>>,
+                        *const CopyableAny,
+                    ) -> __Cr_tuple_39ed7<i32>,
+                >((*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_0d37_Lambda);
                 rt::operator_delete((*from).remote.target);
             }
             return;
@@ -402,9 +399,18 @@ pub unsafe fn internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCa
         }
         function_to_call::dispose => {
             if !((*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_81c0_Lambda).is_null() {
-                RegistrationToken_GetFuzzTestFuzzerFactory_81c0_Lambda::dtor(
-                    (*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_81c0_Lambda,
-                );
+                RegistrationToken_GetFuzzTestFuzzerFactory_81c0_Lambda::dtor::<
+                    unsafe fn(
+                        *mut tuple_i32_i32_vector_u8,
+                        *mut TypedDomainConcept<tuple_i32_i32_vector_u8>,
+                        BitGenRef,
+                    ),
+                    unsafe fn(
+                        *mut tuple_i32_i32_vector_u8,
+                        *const TypedDomainConcept<tuple_i32_i32_vector_u8>,
+                        *const CopyableAny,
+                    ),
+                >((*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_81c0_Lambda);
                 rt::operator_delete((*from).remote.target);
             }
             return;
@@ -427,9 +433,13 @@ pub unsafe fn internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCa
         }
         function_to_call::dispose => {
             if !((*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_f6ae_Lambda).is_null() {
-                RegistrationToken_GetFuzzTestFuzzerFactory_f6ae_Lambda::dtor(
-                    (*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_f6ae_Lambda,
-                );
+                RegistrationToken_GetFuzzTestFuzzerFactory_f6ae_Lambda::dtor::<
+                    unsafe fn(*mut TypedDomainConcept<tuple_WasmOpcode_25df>, BitGenRef) -> tuple_WasmOpcode_25df,
+                    unsafe fn(
+                        *const TypedDomainConcept<tuple_WasmOpcode_25df>,
+                        *const CopyableAny,
+                    ) -> tuple_WasmOpcode_25df,
+                >((*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_f6ae_Lambda);
                 rt::operator_delete((*from).remote.target);
             }
             return;
@@ -452,9 +462,18 @@ pub unsafe fn internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCa
         }
         function_to_call::dispose => {
             if !((*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_fcce_Lambda).is_null() {
-                RegistrationToken_GetFuzzTestFuzzerFactory_fcce_Lambda::dtor(
-                    (*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_fcce_Lambda,
-                );
+                RegistrationToken_GetFuzzTestFuzzerFactory_fcce_Lambda::dtor::<
+                    unsafe fn(
+                        *mut __Cr_tuple_39ed7<vector_Module>,
+                        *mut TypedDomainConcept<__Cr_tuple_39ed7<vector_Module>>,
+                        BitGenRef,
+                    ),
+                    unsafe fn(
+                        *mut __Cr_tuple_39ed7<vector_Module>,
+                        *const TypedDomainConcept<__Cr_tuple_39ed7<vector_Module>>,
+                        *const CopyableAny,
+                    ),
+                >((*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_fcce_Lambda);
                 rt::operator_delete((*from).remote.target);
             }
             return;
@@ -477,9 +496,13 @@ pub unsafe fn internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCa
         }
         function_to_call::dispose => {
             if !((*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_713d_Lambda).is_null() {
-                RegistrationToken_GetFuzzTestFuzzerFactory_713d_Lambda::dtor(
-                    (*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_713d_Lambda,
-                );
+                RegistrationToken_GetFuzzTestFuzzerFactory_713d_Lambda::dtor::<
+                    unsafe fn(*mut TypedDomainConcept<tuple_WasmOpcode_7741>, BitGenRef) -> tuple_WasmOpcode_7741,
+                    unsafe fn(
+                        *const TypedDomainConcept<tuple_WasmOpcode_7741>,
+                        *const CopyableAny,
+                    ) -> tuple_WasmOpcode_7741,
+                >((*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_713d_Lambda);
                 rt::operator_delete((*from).remote.target);
             }
             return;
@@ -502,9 +525,18 @@ pub unsafe fn internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCa
         }
         function_to_call::dispose => {
             if !((*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_3218_Lambda).is_null() {
-                RegistrationToken_GetFuzzTestFuzzerFactory_3218_Lambda::dtor(
-                    (*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_3218_Lambda,
-                );
+                RegistrationToken_GetFuzzTestFuzzerFactory_3218_Lambda::dtor::<
+                    unsafe fn(
+                        *mut tuple_string_Flags_vector_u8,
+                        *mut TypedDomainConcept<tuple_string_Flags_vector_u8>,
+                        BitGenRef,
+                    ),
+                    unsafe fn(
+                        *mut tuple_string_Flags_vector_u8,
+                        *const TypedDomainConcept<tuple_string_Flags_vector_u8>,
+                        *const CopyableAny,
+                    ),
+                >((*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_3218_Lambda);
                 rt::operator_delete((*from).remote.target);
             }
             return;
@@ -527,9 +559,16 @@ pub unsafe fn internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCa
         }
         function_to_call::dispose => {
             if !((*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_e9cb_Lambda).is_null() {
-                RegistrationToken_GetFuzzTestFuzzerFactory_e9cb_Lambda::dtor(
-                    (*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_e9cb_Lambda,
-                );
+                RegistrationToken_GetFuzzTestFuzzerFactory_e9cb_Lambda::dtor::<
+                    unsafe fn(
+                        *mut TypedDomainConcept<tuple_WasmOpcode_Float32_Float32>,
+                        BitGenRef,
+                    ) -> tuple_WasmOpcode_Float32_Float32,
+                    unsafe fn(
+                        *const TypedDomainConcept<tuple_WasmOpcode_Float32_Float32>,
+                        *const CopyableAny,
+                    ) -> tuple_WasmOpcode_Float32_Float32,
+                >((*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_e9cb_Lambda);
                 rt::operator_delete((*from).remote.target);
             }
             return;
@@ -552,9 +591,13 @@ pub unsafe fn internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCa
         }
         function_to_call::dispose => {
             if !((*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_e919_Lambda).is_null() {
-                RegistrationToken_GetFuzzTestFuzzerFactory_e919_Lambda::dtor(
-                    (*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_e919_Lambda,
-                );
+                RegistrationToken_GetFuzzTestFuzzerFactory_e919_Lambda::dtor::<
+                    unsafe fn(*mut TypedDomainConcept<tuple_WasmOpcode_Float32>, BitGenRef) -> tuple_WasmOpcode_Float32,
+                    unsafe fn(
+                        *const TypedDomainConcept<tuple_WasmOpcode_Float32>,
+                        *const CopyableAny,
+                    ) -> tuple_WasmOpcode_Float32,
+                >((*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_e919_Lambda);
                 rt::operator_delete((*from).remote.target);
             }
             return;
@@ -577,9 +620,18 @@ pub unsafe fn internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCa
         }
         function_to_call::dispose => {
             if !((*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_4c18_Lambda).is_null() {
-                RegistrationToken_GetFuzzTestFuzzerFactory_4c18_Lambda::dtor(
-                    (*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_4c18_Lambda,
-                );
+                RegistrationToken_GetFuzzTestFuzzerFactory_4c18_Lambda::dtor::<
+                    unsafe fn(
+                        *mut tuple_string_Flags_vector_u16,
+                        *mut TypedDomainConcept<tuple_string_Flags_vector_u16>,
+                        BitGenRef,
+                    ),
+                    unsafe fn(
+                        *mut tuple_string_Flags_vector_u16,
+                        *const TypedDomainConcept<tuple_string_Flags_vector_u16>,
+                        *const CopyableAny,
+                    ),
+                >((*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_4c18_Lambda);
                 rt::operator_delete((*from).remote.target);
             }
             return;
@@ -602,9 +654,14 @@ pub unsafe fn internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCa
         }
         function_to_call::dispose => {
             if !((*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_cf0d_Lambda).is_null() {
-                RegistrationToken_GetFuzzTestFuzzerFactory_cf0d_Lambda::dtor(
-                    (*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_cf0d_Lambda,
-                );
+                RegistrationToken_GetFuzzTestFuzzerFactory_cf0d_Lambda::dtor::<
+                    unsafe fn(*mut tuple_string_string, *mut TypedDomainConcept<tuple_string_string>, BitGenRef),
+                    unsafe fn(
+                        *mut tuple_string_string,
+                        *const TypedDomainConcept<tuple_string_string>,
+                        *const CopyableAny,
+                    ),
+                >((*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_cf0d_Lambda);
                 rt::operator_delete((*from).remote.target);
             }
             return;
@@ -627,9 +684,16 @@ pub unsafe fn internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCa
         }
         function_to_call::dispose => {
             if !((*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_6b27_Lambda).is_null() {
-                RegistrationToken_GetFuzzTestFuzzerFactory_6b27_Lambda::dtor(
-                    (*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_6b27_Lambda,
-                );
+                RegistrationToken_GetFuzzTestFuzzerFactory_6b27_Lambda::dtor::<
+                    unsafe fn(
+                        *mut TypedDomainConcept<tuple_array_Simd128_4_a123>,
+                        BitGenRef,
+                    ) -> tuple_array_Simd128_4_a123,
+                    unsafe fn(
+                        *const TypedDomainConcept<tuple_array_Simd128_4_a123>,
+                        *const CopyableAny,
+                    ) -> tuple_array_Simd128_4_a123,
+                >((*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_6b27_Lambda);
                 rt::operator_delete((*from).remote.target);
             }
             return;
@@ -652,9 +716,14 @@ pub unsafe fn internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCa
         }
         function_to_call::dispose => {
             if !((*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_6d21_Lambda).is_null() {
-                RegistrationToken_GetFuzzTestFuzzerFactory_6d21_Lambda::dtor(
-                    (*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_6d21_Lambda,
-                );
+                RegistrationToken_GetFuzzTestFuzzerFactory_6d21_Lambda::dtor::<
+                    unsafe fn(*mut tuple_set_i32_set_i32, *mut TypedDomainConcept<tuple_set_i32_set_i32>, BitGenRef),
+                    unsafe fn(
+                        *mut tuple_set_i32_set_i32,
+                        *const TypedDomainConcept<tuple_set_i32_set_i32>,
+                        *const CopyableAny,
+                    ),
+                >((*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_6d21_Lambda);
                 rt::operator_delete((*from).remote.target);
             }
             return;
@@ -677,9 +746,14 @@ pub unsafe fn internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCa
         }
         function_to_call::dispose => {
             if !((*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_8eb7_Lambda).is_null() {
-                RegistrationToken_GetFuzzTestFuzzerFactory_8eb7_Lambda::dtor(
-                    (*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_8eb7_Lambda,
-                );
+                RegistrationToken_GetFuzzTestFuzzerFactory_8eb7_Lambda::dtor::<
+                    unsafe fn(*mut tuple_WasmOpcode_ca5a, *mut TypedDomainConcept<tuple_WasmOpcode_ca5a>, BitGenRef),
+                    unsafe fn(
+                        *mut tuple_WasmOpcode_ca5a,
+                        *const TypedDomainConcept<tuple_WasmOpcode_ca5a>,
+                        *const CopyableAny,
+                    ),
+                >((*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_8eb7_Lambda);
                 rt::operator_delete((*from).remote.target);
             }
             return;
@@ -702,9 +776,13 @@ pub unsafe fn internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCa
         }
         function_to_call::dispose => {
             if !((*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_94d6_Lambda).is_null() {
-                RegistrationToken_GetFuzzTestFuzzerFactory_94d6_Lambda::dtor(
-                    (*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_94d6_Lambda,
-                );
+                RegistrationToken_GetFuzzTestFuzzerFactory_94d6_Lambda::dtor::<
+                    unsafe fn(*mut TypedDomainConcept<tuple_WasmOpcode_913c>, BitGenRef) -> tuple_WasmOpcode_913c,
+                    unsafe fn(
+                        *const TypedDomainConcept<tuple_WasmOpcode_913c>,
+                        *const CopyableAny,
+                    ) -> tuple_WasmOpcode_913c,
+                >((*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_94d6_Lambda);
                 rt::operator_delete((*from).remote.target);
             }
             return;
@@ -727,9 +805,18 @@ pub unsafe fn internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCa
         }
         function_to_call::dispose => {
             if !((*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_861e_Lambda).is_null() {
-                RegistrationToken_GetFuzzTestFuzzerFactory_861e_Lambda::dtor(
-                    (*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_861e_Lambda,
-                );
+                RegistrationToken_GetFuzzTestFuzzerFactory_861e_Lambda::dtor::<
+                    unsafe fn(
+                        *mut __Cr_tuple_39ed7<ModuleGraphSpec>,
+                        *mut TypedDomainConcept<__Cr_tuple_39ed7<ModuleGraphSpec>>,
+                        BitGenRef,
+                    ),
+                    unsafe fn(
+                        *mut __Cr_tuple_39ed7<ModuleGraphSpec>,
+                        *const TypedDomainConcept<__Cr_tuple_39ed7<ModuleGraphSpec>>,
+                        *const CopyableAny,
+                    ),
+                >((*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_861e_Lambda);
                 rt::operator_delete((*from).remote.target);
             }
             return;
@@ -752,9 +839,14 @@ pub unsafe fn internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCa
         }
         function_to_call::dispose => {
             if !((*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_ff78_Lambda).is_null() {
-                RegistrationToken_GetFuzzTestFuzzerFactory_ff78_Lambda::dtor(
-                    (*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_ff78_Lambda,
-                );
+                RegistrationToken_GetFuzzTestFuzzerFactory_ff78_Lambda::dtor::<
+                    unsafe fn(*mut tuple_vector_i32_i32, *mut TypedDomainConcept<tuple_vector_i32_i32>, BitGenRef),
+                    unsafe fn(
+                        *mut tuple_vector_i32_i32,
+                        *const TypedDomainConcept<tuple_vector_i32_i32>,
+                        *const CopyableAny,
+                    ),
+                >((*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_ff78_Lambda);
                 rt::operator_delete((*from).remote.target);
             }
             return;
@@ -777,9 +869,18 @@ pub unsafe fn internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCa
         }
         function_to_call::dispose => {
             if !((*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_8708_Lambda).is_null() {
-                RegistrationToken_GetFuzzTestFuzzerFactory_8708_Lambda::dtor(
-                    (*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_8708_Lambda,
-                );
+                RegistrationToken_GetFuzzTestFuzzerFactory_8708_Lambda::dtor::<
+                    unsafe fn(
+                        *mut tuple_i32_i32_vector_u8_bool,
+                        *mut TypedDomainConcept<tuple_i32_i32_vector_u8_bool>,
+                        BitGenRef,
+                    ),
+                    unsafe fn(
+                        *mut tuple_i32_i32_vector_u8_bool,
+                        *const TypedDomainConcept<tuple_i32_i32_vector_u8_bool>,
+                        *const CopyableAny,
+                    ),
+                >((*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_8708_Lambda);
                 rt::operator_delete((*from).remote.target);
             }
             return;
@@ -802,9 +903,18 @@ pub unsafe fn internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCa
         }
         function_to_call::dispose => {
             if !((*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_9c4a_Lambda).is_null() {
-                RegistrationToken_GetFuzzTestFuzzerFactory_9c4a_Lambda::dtor(
-                    (*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_9c4a_Lambda,
-                );
+                RegistrationToken_GetFuzzTestFuzzerFactory_9c4a_Lambda::dtor::<
+                    unsafe fn(
+                        *mut __Cr_tuple_39ed7<string>,
+                        *mut TypedDomainConcept<__Cr_tuple_39ed7<string>>,
+                        BitGenRef,
+                    ),
+                    unsafe fn(
+                        *mut __Cr_tuple_39ed7<string>,
+                        *const TypedDomainConcept<__Cr_tuple_39ed7<string>>,
+                        *const CopyableAny,
+                    ),
+                >((*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_9c4a_Lambda);
                 rt::operator_delete((*from).remote.target);
             }
             return;
@@ -827,9 +937,18 @@ pub unsafe fn internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCa
         }
         function_to_call::dispose => {
             if !((*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_bd2d_Lambda).is_null() {
-                RegistrationToken_GetFuzzTestFuzzerFactory_bd2d_Lambda::dtor(
-                    (*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_bd2d_Lambda,
-                );
+                RegistrationToken_GetFuzzTestFuzzerFactory_bd2d_Lambda::dtor::<
+                    unsafe fn(
+                        *mut __Cr_tuple_39ed7<string>,
+                        *mut TypedDomainConcept<__Cr_tuple_39ed7<string>>,
+                        BitGenRef,
+                    ),
+                    unsafe fn(
+                        *mut __Cr_tuple_39ed7<string>,
+                        *const TypedDomainConcept<__Cr_tuple_39ed7<string>>,
+                        *const CopyableAny,
+                    ),
+                >((*from).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_bd2d_Lambda);
                 rt::operator_delete((*from).remote.target);
             }
             return;
@@ -841,122 +960,102 @@ pub unsafe fn internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCa
 
 // The invoker that is used when a target function is in remote storage
 pub unsafe fn RemoteInvoker_0_e65c(state: *mut TypeErasedState, args: *const FuzzTest) -> unique_ptr_FuzzTestFuzzer {
-    let f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_0d37_Lambda =
-        (*state).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_0d37_Lambda;
+    let f = (*state).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_0d37_Lambda;
     InvokeR_5b69(f, args)
 }
 
 pub unsafe fn RemoteInvoker_0_3cee(state: *mut TypeErasedState, args: *const FuzzTest) -> unique_ptr_FuzzTestFuzzer {
-    let f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_81c0_Lambda =
-        (*state).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_81c0_Lambda;
+    let f = (*state).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_81c0_Lambda;
     InvokeR_1993(f, args)
 }
 
 pub unsafe fn RemoteInvoker_0_cd88(state: *mut TypeErasedState, args: *const FuzzTest) -> unique_ptr_FuzzTestFuzzer {
-    let f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_f6ae_Lambda =
-        (*state).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_f6ae_Lambda;
+    let f = (*state).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_f6ae_Lambda;
     InvokeR_aa21(f, args)
 }
 
 pub unsafe fn RemoteInvoker_0_8c0d(state: *mut TypeErasedState, args: *const FuzzTest) -> unique_ptr_FuzzTestFuzzer {
-    let f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_fcce_Lambda =
-        (*state).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_fcce_Lambda;
+    let f = (*state).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_fcce_Lambda;
     InvokeR_7774(f, args)
 }
 
 pub unsafe fn RemoteInvoker_0_b655(state: *mut TypeErasedState, args: *const FuzzTest) -> unique_ptr_FuzzTestFuzzer {
-    let f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_713d_Lambda =
-        (*state).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_713d_Lambda;
+    let f = (*state).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_713d_Lambda;
     InvokeR_7d53(f, args)
 }
 
 pub unsafe fn RemoteInvoker_0_16a2(state: *mut TypeErasedState, args: *const FuzzTest) -> unique_ptr_FuzzTestFuzzer {
-    let f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_3218_Lambda =
-        (*state).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_3218_Lambda;
+    let f = (*state).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_3218_Lambda;
     InvokeR_9563(f, args)
 }
 
 pub unsafe fn RemoteInvoker_0_306d(state: *mut TypeErasedState, args: *const FuzzTest) -> unique_ptr_FuzzTestFuzzer {
-    let f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_e9cb_Lambda =
-        (*state).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_e9cb_Lambda;
+    let f = (*state).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_e9cb_Lambda;
     InvokeR_6896(f, args)
 }
 
 pub unsafe fn RemoteInvoker_0_9ead(state: *mut TypeErasedState, args: *const FuzzTest) -> unique_ptr_FuzzTestFuzzer {
-    let f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_e919_Lambda =
-        (*state).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_e919_Lambda;
+    let f = (*state).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_e919_Lambda;
     InvokeR_7d2d(f, args)
 }
 
 pub unsafe fn RemoteInvoker_0_a0bc(state: *mut TypeErasedState, args: *const FuzzTest) -> unique_ptr_FuzzTestFuzzer {
-    let f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_4c18_Lambda =
-        (*state).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_4c18_Lambda;
+    let f = (*state).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_4c18_Lambda;
     InvokeR_bbc7(f, args)
 }
 
 pub unsafe fn RemoteInvoker_0_0288(state: *mut TypeErasedState, args: *const FuzzTest) -> unique_ptr_FuzzTestFuzzer {
-    let f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_cf0d_Lambda =
-        (*state).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_cf0d_Lambda;
+    let f = (*state).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_cf0d_Lambda;
     InvokeR_e5be(f, args)
 }
 
 pub unsafe fn RemoteInvoker_0_dfc3(state: *mut TypeErasedState, args: *const FuzzTest) -> unique_ptr_FuzzTestFuzzer {
-    let f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_6b27_Lambda =
-        (*state).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_6b27_Lambda;
+    let f = (*state).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_6b27_Lambda;
     InvokeR_b0c4(f, args)
 }
 
 pub unsafe fn RemoteInvoker_0_51da(state: *mut TypeErasedState, args: *const FuzzTest) -> unique_ptr_FuzzTestFuzzer {
-    let f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_6d21_Lambda =
-        (*state).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_6d21_Lambda;
+    let f = (*state).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_6d21_Lambda;
     InvokeR_c2af(f, args)
 }
 
 pub unsafe fn RemoteInvoker_0_77f5(state: *mut TypeErasedState, args: *const FuzzTest) -> unique_ptr_FuzzTestFuzzer {
-    let f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_8eb7_Lambda =
-        (*state).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_8eb7_Lambda;
+    let f = (*state).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_8eb7_Lambda;
     InvokeR_f946(f, args)
 }
 
 pub unsafe fn RemoteInvoker_0_dc3d(state: *mut TypeErasedState, args: *const FuzzTest) -> unique_ptr_FuzzTestFuzzer {
-    let f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_94d6_Lambda =
-        (*state).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_94d6_Lambda;
+    let f = (*state).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_94d6_Lambda;
     InvokeR_ef05(f, args)
 }
 
 pub unsafe fn RemoteInvoker_0_3cbe(state: *mut TypeErasedState, args: *const FuzzTest) -> unique_ptr_FuzzTestFuzzer {
-    let f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_861e_Lambda =
-        (*state).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_861e_Lambda;
+    let f = (*state).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_861e_Lambda;
     InvokeR_e8cf(f, args)
 }
 
 pub unsafe fn RemoteInvoker_0_514a(state: *mut TypeErasedState, args: *const FuzzTest) -> unique_ptr_FuzzTestFuzzer {
-    let f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_ff78_Lambda =
-        (*state).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_ff78_Lambda;
+    let f = (*state).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_ff78_Lambda;
     InvokeR_d02d(f, args)
 }
 
 pub unsafe fn RemoteInvoker_0_7aff(state: *mut TypeErasedState, args: *const FuzzTest) -> unique_ptr_FuzzTestFuzzer {
-    let f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_8708_Lambda =
-        (*state).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_8708_Lambda;
+    let f = (*state).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_8708_Lambda;
     InvokeR_c871(f, args)
 }
 
 pub unsafe fn RemoteInvoker_0_de04(state: *mut TypeErasedState, args: *const FuzzTest) -> unique_ptr_FuzzTestFuzzer {
-    let f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_9c4a_Lambda =
-        (*state).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_9c4a_Lambda;
+    let f = (*state).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_9c4a_Lambda;
     InvokeR_22fc(f, args)
 }
 
 pub unsafe fn RemoteInvoker_0_648f(state: *mut TypeErasedState, args: *const FuzzTest) -> unique_ptr_FuzzTestFuzzer {
-    let f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_bd2d_Lambda =
-        (*state).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_bd2d_Lambda;
+    let f = (*state).remote.target as *mut RegistrationToken_GetFuzzTestFuzzerFactory_bd2d_Lambda;
     InvokeR_490d(f, args)
 }
 
 pub unsafe fn RemoteInvoker_0_void_Lambda_ref(state: *mut TypeErasedState) {
-    let f: *mut FuzzTestFuzzerImpl_RunInFuzzingMode_Lambda_1245 =
-        (*state).remote.target as *mut FuzzTestFuzzerImpl_RunInFuzzingMode_Lambda_1245;
+    let f = (*state).remote.target as *mut FuzzTestFuzzerImpl_RunInFuzzingMode_Lambda_1245;
     internal_any_invocable_InvokeR_void_Lambda_Lambda_ref_117_774d2(f);
 }
 
@@ -966,140 +1065,9 @@ pub unsafe fn RemoteInvoker_0_void_Lambda_ref(state: *mut TypeErasedState) {
 // performing an invocation of the wrapped object.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_any_invocable_TypedConversionConstruct_Lambda_ref_33642 {
+pub struct TypedConversionConstruct<QualDecayedTRef> {
     pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_any_invocable_TypedConversionConstruct_Lambda_ref_504e7 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_any_invocable_TypedConversionConstruct_Lambda_ref_8fac6 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_any_invocable_TypedConversionConstruct_Lambda_ref_d33ad {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_any_invocable_TypedConversionConstruct_Lambda_ref_10181 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_any_invocable_TypedConversionConstruct_Lambda_ref_8a5de {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_any_invocable_TypedConversionConstruct_Lambda_ref_58e0f {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_any_invocable_TypedConversionConstruct_Lambda_ref_2412e {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_any_invocable_TypedConversionConstruct_Lambda_ref_64991 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_any_invocable_TypedConversionConstruct_Lambda_ref_0fcbe {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_any_invocable_TypedConversionConstruct_Lambda_ref_0189d {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_any_invocable_TypedConversionConstruct_Lambda_ref_04d69 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_any_invocable_TypedConversionConstruct_Lambda_ref_5480d {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_any_invocable_TypedConversionConstruct_Lambda_ref_f2cbd {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_any_invocable_TypedConversionConstruct_Lambda_ref_15844 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_any_invocable_TypedConversionConstruct_Lambda_ref_e237d {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_any_invocable_TypedConversionConstruct_Lambda_ref_211c3 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_any_invocable_TypedConversionConstruct_Lambda_ref_1fdb0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_any_invocable_TypedConversionConstruct_Lambda_ref_9f1fa {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_any_invocable_TypedConversionConstruct_Lambda_ref_75587 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_any_invocable_TypedConversionConstruct_Lambda_ref_5b271 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_any_invocable_TypedConversionConstruct_Lambda_ref_e5f2e {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_any_invocable_TypedConversionConstruct_Lambda_ref_cfd08 {
-    pub _empty: u8,
+    pub _of: std::marker::PhantomData<QualDecayedTRef>,
 }
 
 #[repr(C)]
@@ -1131,7 +1099,9 @@ pub struct CoreImpl_0_9a01 {
 pub struct CoreImpl_0_void_ce91 {
     pub state_: TypeErasedState,
     pub manager_: Option<unsafe fn(FunctionToCall, *mut TypeErasedState, *mut TypeErasedState)>,
-    pub invoker_: Option<unsafe fn(*mut TypeErasedState, *mut string_view, *mut Span_const_string)>,
+    pub invoker_: Option<
+        unsafe fn(*mut TypeErasedState, *mut basic_string_view<i8, char_traits_i8>, *mut Span<string, *const string>),
+    >,
 }
 
 #[repr(C)]
@@ -1148,7 +1118,7 @@ impl CoreImpl_0_9a01 {
     // type to be stored.
     #[inline]
     pub unsafe fn internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__d8165(
-        p1: internal_any_invocable_TypedConversionConstruct_Lambda_ref_d33ad,
+        p1: TypedConversionConstruct<*const RegistrationToken_GetFuzzTestFuzzerFactory_6d21_Lambda>,
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_6d21_Lambda,
     ) -> Self {
         let mut this = Self { state_: rt::room!(TypeErasedState), manager_: None, invoker_: None };
@@ -1158,7 +1128,7 @@ impl CoreImpl_0_9a01 {
 
     #[inline]
     pub unsafe fn internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__973cb(
-        p1: internal_any_invocable_TypedConversionConstruct_Lambda_ref_10181,
+        p1: TypedConversionConstruct<*const RegistrationToken_GetFuzzTestFuzzerFactory_e9cb_Lambda>,
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_e9cb_Lambda,
     ) -> Self {
         let mut this = Self { state_: rt::room!(TypeErasedState), manager_: None, invoker_: None };
@@ -1168,7 +1138,7 @@ impl CoreImpl_0_9a01 {
 
     #[inline]
     pub unsafe fn internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__3f3cd(
-        p1: internal_any_invocable_TypedConversionConstruct_Lambda_ref_8a5de,
+        p1: TypedConversionConstruct<*const RegistrationToken_GetFuzzTestFuzzerFactory_ff78_Lambda>,
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_ff78_Lambda,
     ) -> Self {
         let mut this = Self { state_: rt::room!(TypeErasedState), manager_: None, invoker_: None };
@@ -1178,7 +1148,7 @@ impl CoreImpl_0_9a01 {
 
     #[inline]
     pub unsafe fn internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__82d13(
-        p1: internal_any_invocable_TypedConversionConstruct_Lambda_ref_58e0f,
+        p1: TypedConversionConstruct<*const RegistrationToken_GetFuzzTestFuzzerFactory_8eb7_Lambda>,
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_8eb7_Lambda,
     ) -> Self {
         let mut this = Self { state_: rt::room!(TypeErasedState), manager_: None, invoker_: None };
@@ -1188,7 +1158,7 @@ impl CoreImpl_0_9a01 {
 
     #[inline]
     pub unsafe fn internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__751da(
-        p1: internal_any_invocable_TypedConversionConstruct_Lambda_ref_2412e,
+        p1: TypedConversionConstruct<*const RegistrationToken_GetFuzzTestFuzzerFactory_9c4a_Lambda>,
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_9c4a_Lambda,
     ) -> Self {
         let mut this = Self { state_: rt::room!(TypeErasedState), manager_: None, invoker_: None };
@@ -1198,7 +1168,7 @@ impl CoreImpl_0_9a01 {
 
     #[inline]
     pub unsafe fn internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__2589c(
-        p1: internal_any_invocable_TypedConversionConstruct_Lambda_ref_64991,
+        p1: TypedConversionConstruct<*const RegistrationToken_GetFuzzTestFuzzerFactory_81c0_Lambda>,
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_81c0_Lambda,
     ) -> Self {
         let mut this = Self { state_: rt::room!(TypeErasedState), manager_: None, invoker_: None };
@@ -1208,7 +1178,7 @@ impl CoreImpl_0_9a01 {
 
     #[inline]
     pub unsafe fn internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__61306(
-        p1: internal_any_invocable_TypedConversionConstruct_Lambda_ref_0fcbe,
+        p1: TypedConversionConstruct<*const RegistrationToken_GetFuzzTestFuzzerFactory_3218_Lambda>,
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_3218_Lambda,
     ) -> Self {
         let mut this = Self { state_: rt::room!(TypeErasedState), manager_: None, invoker_: None };
@@ -1218,7 +1188,7 @@ impl CoreImpl_0_9a01 {
 
     #[inline]
     pub unsafe fn internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__624e6(
-        p1: internal_any_invocable_TypedConversionConstruct_Lambda_ref_0189d,
+        p1: TypedConversionConstruct<*const RegistrationToken_GetFuzzTestFuzzerFactory_861e_Lambda>,
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_861e_Lambda,
     ) -> Self {
         let mut this = Self { state_: rt::room!(TypeErasedState), manager_: None, invoker_: None };
@@ -1228,7 +1198,7 @@ impl CoreImpl_0_9a01 {
 
     #[inline]
     pub unsafe fn internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__188c6(
-        p1: internal_any_invocable_TypedConversionConstruct_Lambda_ref_04d69,
+        p1: TypedConversionConstruct<*const RegistrationToken_GetFuzzTestFuzzerFactory_4c18_Lambda>,
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_4c18_Lambda,
     ) -> Self {
         let mut this = Self { state_: rt::room!(TypeErasedState), manager_: None, invoker_: None };
@@ -1238,7 +1208,7 @@ impl CoreImpl_0_9a01 {
 
     #[inline]
     pub unsafe fn internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__a0fc4(
-        p1: internal_any_invocable_TypedConversionConstruct_Lambda_ref_5480d,
+        p1: TypedConversionConstruct<*const RegistrationToken_GetFuzzTestFuzzerFactory_e919_Lambda>,
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_e919_Lambda,
     ) -> Self {
         let mut this = Self { state_: rt::room!(TypeErasedState), manager_: None, invoker_: None };
@@ -1248,7 +1218,7 @@ impl CoreImpl_0_9a01 {
 
     #[inline]
     pub unsafe fn internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__8e25b(
-        p1: internal_any_invocable_TypedConversionConstruct_Lambda_ref_f2cbd,
+        p1: TypedConversionConstruct<*const RegistrationToken_GetFuzzTestFuzzerFactory_bd2d_Lambda>,
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_bd2d_Lambda,
     ) -> Self {
         let mut this = Self { state_: rt::room!(TypeErasedState), manager_: None, invoker_: None };
@@ -1258,7 +1228,7 @@ impl CoreImpl_0_9a01 {
 
     #[inline]
     pub unsafe fn internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__04519(
-        p1: internal_any_invocable_TypedConversionConstruct_Lambda_ref_15844,
+        p1: TypedConversionConstruct<*const RegistrationToken_GetFuzzTestFuzzerFactory_f6ae_Lambda>,
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_f6ae_Lambda,
     ) -> Self {
         let mut this = Self { state_: rt::room!(TypeErasedState), manager_: None, invoker_: None };
@@ -1268,7 +1238,7 @@ impl CoreImpl_0_9a01 {
 
     #[inline]
     pub unsafe fn internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__c55a9(
-        p1: internal_any_invocable_TypedConversionConstruct_Lambda_ref_e237d,
+        p1: TypedConversionConstruct<*const RegistrationToken_GetFuzzTestFuzzerFactory_cf0d_Lambda>,
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_cf0d_Lambda,
     ) -> Self {
         let mut this = Self { state_: rt::room!(TypeErasedState), manager_: None, invoker_: None };
@@ -1278,7 +1248,7 @@ impl CoreImpl_0_9a01 {
 
     #[inline]
     pub unsafe fn internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__1d86f(
-        p1: internal_any_invocable_TypedConversionConstruct_Lambda_ref_211c3,
+        p1: TypedConversionConstruct<*const RegistrationToken_GetFuzzTestFuzzerFactory_fcce_Lambda>,
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_fcce_Lambda,
     ) -> Self {
         let mut this = Self { state_: rt::room!(TypeErasedState), manager_: None, invoker_: None };
@@ -1288,7 +1258,7 @@ impl CoreImpl_0_9a01 {
 
     #[inline]
     pub unsafe fn internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__dbba9(
-        p1: internal_any_invocable_TypedConversionConstruct_Lambda_ref_1fdb0,
+        p1: TypedConversionConstruct<*const RegistrationToken_GetFuzzTestFuzzerFactory_0d37_Lambda>,
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_0d37_Lambda,
     ) -> Self {
         let mut this = Self { state_: rt::room!(TypeErasedState), manager_: None, invoker_: None };
@@ -1298,7 +1268,7 @@ impl CoreImpl_0_9a01 {
 
     #[inline]
     pub unsafe fn internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__3c558(
-        p1: internal_any_invocable_TypedConversionConstruct_Lambda_ref_9f1fa,
+        p1: TypedConversionConstruct<*const RegistrationToken_GetFuzzTestFuzzerFactory_6b27_Lambda>,
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_6b27_Lambda,
     ) -> Self {
         let mut this = Self { state_: rt::room!(TypeErasedState), manager_: None, invoker_: None };
@@ -1308,7 +1278,7 @@ impl CoreImpl_0_9a01 {
 
     #[inline]
     pub unsafe fn internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__90ee1(
-        p1: internal_any_invocable_TypedConversionConstruct_Lambda_ref_75587,
+        p1: TypedConversionConstruct<*const RegistrationToken_GetFuzzTestFuzzerFactory_8708_Lambda>,
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_8708_Lambda,
     ) -> Self {
         let mut this = Self { state_: rt::room!(TypeErasedState), manager_: None, invoker_: None };
@@ -1318,7 +1288,7 @@ impl CoreImpl_0_9a01 {
 
     #[inline]
     pub unsafe fn internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__45e8b(
-        p1: internal_any_invocable_TypedConversionConstruct_Lambda_ref_5b271,
+        p1: TypedConversionConstruct<*const RegistrationToken_GetFuzzTestFuzzerFactory_94d6_Lambda>,
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_94d6_Lambda,
     ) -> Self {
         let mut this = Self { state_: rt::room!(TypeErasedState), manager_: None, invoker_: None };
@@ -1328,57 +1298,14 @@ impl CoreImpl_0_9a01 {
 
     #[inline]
     pub unsafe fn internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__b9aba(
-        p1: internal_any_invocable_TypedConversionConstruct_Lambda_ref_e5f2e,
+        p1: TypedConversionConstruct<*const RegistrationToken_GetFuzzTestFuzzerFactory_713d_Lambda>,
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_713d_Lambda,
     ) -> Self {
         let mut this = Self { state_: rt::room!(TypeErasedState), manager_: None, invoker_: None };
         Self::internal_any_invocable_InitializeStorage_Lambda_ref_Lambda_Lambda_ref_510_91ed7(&raw mut this, f);
         this
     }
-}
 
-impl CoreImpl_0_void_ce91 {
-    #[inline]
-    pub unsafe fn ctor_Lambda_ref_Lambda(
-        this: *mut Self,
-        p1: internal_any_invocable_TypedConversionConstruct_Lambda_ref_cfd08,
-        f: *mut Runtime_ctor_Lambda_244,
-    ) {
-        Self::InitializeStorage_Lambda_ref_Lambda(this, f);
-    }
-}
-
-impl CoreImpl_0_void {
-    #[inline]
-    pub unsafe fn internal_any_invocable_ctor_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__c253b(
-        this: *mut Self,
-        p1: internal_any_invocable_TypedConversionConstruct_Lambda_ref_33642,
-        f: *mut FuzzTestFuzzerImpl_RunInUnitTestMode_Lambda_1076,
-    ) {
-        Self::internal_any_invocable_InitializeStorage_Lambda_ref_Lambda_Lambda_ref_510_f21a5(this, f);
-    }
-
-    #[inline]
-    pub unsafe fn internal_any_invocable_ctor_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__a4deb(
-        this: *mut Self,
-        p1: internal_any_invocable_TypedConversionConstruct_Lambda_ref_504e7,
-        f: *mut FuzzTestFuzzerImpl_RunOneInput_Lambda,
-    ) {
-        Self::internal_any_invocable_InitializeStorage_Lambda_ref_Lambda_Lambda_ref_510_d4820(this, f);
-    }
-
-    #[inline]
-    pub unsafe fn new_Lambda_ref_Lambda(
-        p1: internal_any_invocable_TypedConversionConstruct_Lambda_ref_8fac6,
-        f: *mut FuzzTestFuzzerImpl_RunInFuzzingMode_Lambda_1245,
-    ) -> Self {
-        let mut this = Self { state_: rt::room!(TypeErasedState), manager_: None, invoker_: None };
-        Self::internal_any_invocable_InitializeStorage_Lambda_ref_Lambda_Lambda_ref_510_16eab(&raw mut this, f);
-        this
-    }
-}
-
-impl CoreImpl_0_9a01 {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, other: *mut Self) {
         rt::known((*other).manager_)(
@@ -1391,45 +1318,12 @@ impl CoreImpl_0_9a01 {
         (*other).manager_ = Some(EmptyManager);
         (*other).invoker_ = None;
     }
-}
 
-impl CoreImpl_0_void_ce91 {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, other: *mut Self) {
-        rt::known((*other).manager_)(
-            function_to_call::relocate_from_to,
-            &raw mut (*other).state_,
-            &raw mut (*this).state_,
-        );
-        (*this).manager_ = (*other).manager_;
-        (*this).invoker_ = (*other).invoker_;
-        (*other).manager_ = Some(EmptyManager);
-        (*other).invoker_ = None;
-    }
-}
-
-impl CoreImpl_0_9a01 {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         rt::known((*this).manager_)(function_to_call::dispose, &raw mut (*this).state_, &raw mut (*this).state_);
     }
-}
 
-impl CoreImpl_0_void_ce91 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        rt::known((*this).manager_)(function_to_call::dispose, &raw mut (*this).state_, &raw mut (*this).state_);
-    }
-}
-
-impl CoreImpl_0_void {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        rt::known((*this).manager_)(function_to_call::dispose, &raw mut (*this).state_, &raw mut (*this).state_);
-    }
-}
-
-impl CoreImpl_0_9a01 {
     // Use local (inline) storage for applicable target object types.
     #[inline]
     pub unsafe fn internal_any_invocable_InitializeStorage_Lambda_ref_Lambda_Lambda_ref_510_93b76(
@@ -1639,9 +1533,302 @@ impl CoreImpl_0_9a01 {
         // earlier step of the initialization.
         (*this).invoker_ = Some(RemoteInvoker_0_648f);
     }
+
+    #[inline]
+    pub unsafe fn internal_any_invocable_InitializeRemoteManager_Lambda_Lambda_Lambda_ref_531_8e261(
+        this: *mut Self,
+        args: *mut RegistrationToken_GetFuzzTestFuzzerFactory_0d37_Lambda,
+    ) {
+        let p_1 = rt::operator_new(size_of::<RegistrationToken_GetFuzzTestFuzzerFactory_0d37_Lambda>())
+            as *mut RegistrationToken_GetFuzzTestFuzzerFactory_0d37_Lambda;
+        RegistrationToken_GetFuzzTestFuzzerFactory_0d37_Lambda::internal_ctor_Lambda_ref_1338f(p_1, args);
+        (*this).state_.remote.target = p_1 as *mut rt::c_void;
+        (*this).manager_ = Some(
+            internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCall_TypeErasedState_ptr_TypeErasedSt_821ba,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn internal_any_invocable_InitializeRemoteManager_Lambda_Lambda_Lambda_ref_531_5ad80(
+        this: *mut Self,
+        args: *mut RegistrationToken_GetFuzzTestFuzzerFactory_81c0_Lambda,
+    ) {
+        let p_1 = rt::operator_new(size_of::<RegistrationToken_GetFuzzTestFuzzerFactory_81c0_Lambda>())
+            as *mut RegistrationToken_GetFuzzTestFuzzerFactory_81c0_Lambda;
+        RegistrationToken_GetFuzzTestFuzzerFactory_81c0_Lambda::internal_ctor_Lambda_ref_008a6(p_1, args);
+        (*this).state_.remote.target = p_1 as *mut rt::c_void;
+        (*this).manager_ = Some(
+            internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCall_TypeErasedState_ptr_TypeErasedSt_cb89e,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn internal_any_invocable_InitializeRemoteManager_Lambda_Lambda_Lambda_ref_531_8565a(
+        this: *mut Self,
+        args: *mut RegistrationToken_GetFuzzTestFuzzerFactory_f6ae_Lambda,
+    ) {
+        let p_1 = rt::operator_new(size_of::<RegistrationToken_GetFuzzTestFuzzerFactory_f6ae_Lambda>())
+            as *mut RegistrationToken_GetFuzzTestFuzzerFactory_f6ae_Lambda;
+        RegistrationToken_GetFuzzTestFuzzerFactory_f6ae_Lambda::internal_ctor_Lambda_ref_96743(p_1, args);
+        (*this).state_.remote.target = p_1 as *mut rt::c_void;
+        (*this).manager_ = Some(
+            internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCall_TypeErasedState_ptr_TypeErasedSt_01fe1,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn internal_any_invocable_InitializeRemoteManager_Lambda_Lambda_Lambda_ref_531_c7f4f(
+        this: *mut Self,
+        args: *mut RegistrationToken_GetFuzzTestFuzzerFactory_fcce_Lambda,
+    ) {
+        let p_1 = rt::operator_new(size_of::<RegistrationToken_GetFuzzTestFuzzerFactory_fcce_Lambda>())
+            as *mut RegistrationToken_GetFuzzTestFuzzerFactory_fcce_Lambda;
+        RegistrationToken_GetFuzzTestFuzzerFactory_fcce_Lambda::internal_ctor_Lambda_ref_6f5dd(p_1, args);
+        (*this).state_.remote.target = p_1 as *mut rt::c_void;
+        (*this).manager_ = Some(
+            internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCall_TypeErasedState_ptr_TypeErasedSt_0e599,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn internal_any_invocable_InitializeRemoteManager_Lambda_Lambda_Lambda_ref_531_7105a(
+        this: *mut Self,
+        args: *mut RegistrationToken_GetFuzzTestFuzzerFactory_713d_Lambda,
+    ) {
+        let p_1 = rt::operator_new(size_of::<RegistrationToken_GetFuzzTestFuzzerFactory_713d_Lambda>())
+            as *mut RegistrationToken_GetFuzzTestFuzzerFactory_713d_Lambda;
+        RegistrationToken_GetFuzzTestFuzzerFactory_713d_Lambda::internal_ctor_Lambda_ref_8fd84(p_1, args);
+        (*this).state_.remote.target = p_1 as *mut rt::c_void;
+        (*this).manager_ = Some(
+            internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCall_TypeErasedState_ptr_TypeErasedSt_5be5f,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn internal_any_invocable_InitializeRemoteManager_Lambda_Lambda_Lambda_ref_531_5ee32(
+        this: *mut Self,
+        args: *mut RegistrationToken_GetFuzzTestFuzzerFactory_3218_Lambda,
+    ) {
+        let p_1 = rt::operator_new(size_of::<RegistrationToken_GetFuzzTestFuzzerFactory_3218_Lambda>())
+            as *mut RegistrationToken_GetFuzzTestFuzzerFactory_3218_Lambda;
+        RegistrationToken_GetFuzzTestFuzzerFactory_3218_Lambda::internal_ctor_Lambda_ref_512fe(p_1, args);
+        (*this).state_.remote.target = p_1 as *mut rt::c_void;
+        (*this).manager_ = Some(
+            internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCall_TypeErasedState_ptr_TypeErasedSt_f45bd,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn internal_any_invocable_InitializeRemoteManager_Lambda_Lambda_Lambda_ref_531_811d8(
+        this: *mut Self,
+        args: *mut RegistrationToken_GetFuzzTestFuzzerFactory_e9cb_Lambda,
+    ) {
+        let p_1 = rt::operator_new(size_of::<RegistrationToken_GetFuzzTestFuzzerFactory_e9cb_Lambda>())
+            as *mut RegistrationToken_GetFuzzTestFuzzerFactory_e9cb_Lambda;
+        RegistrationToken_GetFuzzTestFuzzerFactory_e9cb_Lambda::internal_ctor_Lambda_ref_c4b74(p_1, args);
+        (*this).state_.remote.target = p_1 as *mut rt::c_void;
+        (*this).manager_ = Some(
+            internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCall_TypeErasedState_ptr_TypeErasedSt_f47c6,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn internal_any_invocable_InitializeRemoteManager_Lambda_Lambda_Lambda_ref_531_c930d(
+        this: *mut Self,
+        args: *mut RegistrationToken_GetFuzzTestFuzzerFactory_e919_Lambda,
+    ) {
+        let p_1 = rt::operator_new(size_of::<RegistrationToken_GetFuzzTestFuzzerFactory_e919_Lambda>())
+            as *mut RegistrationToken_GetFuzzTestFuzzerFactory_e919_Lambda;
+        RegistrationToken_GetFuzzTestFuzzerFactory_e919_Lambda::internal_ctor_Lambda_ref_6752f(p_1, args);
+        (*this).state_.remote.target = p_1 as *mut rt::c_void;
+        (*this).manager_ = Some(
+            internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCall_TypeErasedState_ptr_TypeErasedSt_f2525,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn internal_any_invocable_InitializeRemoteManager_Lambda_Lambda_Lambda_ref_531_384de(
+        this: *mut Self,
+        args: *mut RegistrationToken_GetFuzzTestFuzzerFactory_4c18_Lambda,
+    ) {
+        let p_1 = rt::operator_new(size_of::<RegistrationToken_GetFuzzTestFuzzerFactory_4c18_Lambda>())
+            as *mut RegistrationToken_GetFuzzTestFuzzerFactory_4c18_Lambda;
+        RegistrationToken_GetFuzzTestFuzzerFactory_4c18_Lambda::internal_ctor_Lambda_ref_f9e5e(p_1, args);
+        (*this).state_.remote.target = p_1 as *mut rt::c_void;
+        (*this).manager_ = Some(
+            internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCall_TypeErasedState_ptr_TypeErasedSt_6f948,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn internal_any_invocable_InitializeRemoteManager_Lambda_Lambda_Lambda_ref_531_02f74(
+        this: *mut Self,
+        args: *mut RegistrationToken_GetFuzzTestFuzzerFactory_cf0d_Lambda,
+    ) {
+        let p_1 = rt::operator_new(size_of::<RegistrationToken_GetFuzzTestFuzzerFactory_cf0d_Lambda>())
+            as *mut RegistrationToken_GetFuzzTestFuzzerFactory_cf0d_Lambda;
+        RegistrationToken_GetFuzzTestFuzzerFactory_cf0d_Lambda::internal_ctor_Lambda_ref_f7ad0(p_1, args);
+        (*this).state_.remote.target = p_1 as *mut rt::c_void;
+        (*this).manager_ = Some(
+            internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCall_TypeErasedState_ptr_TypeErasedSt_bd9d1,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn internal_any_invocable_InitializeRemoteManager_Lambda_Lambda_Lambda_ref_531_bf236(
+        this: *mut Self,
+        args: *mut RegistrationToken_GetFuzzTestFuzzerFactory_6b27_Lambda,
+    ) {
+        let p_1 = rt::operator_new(size_of::<RegistrationToken_GetFuzzTestFuzzerFactory_6b27_Lambda>())
+            as *mut RegistrationToken_GetFuzzTestFuzzerFactory_6b27_Lambda;
+        RegistrationToken_GetFuzzTestFuzzerFactory_6b27_Lambda::internal_ctor_Lambda_ref_791d1(p_1, args);
+        (*this).state_.remote.target = p_1 as *mut rt::c_void;
+        (*this).manager_ = Some(
+            internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCall_TypeErasedState_ptr_TypeErasedSt_019bc,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn internal_any_invocable_InitializeRemoteManager_Lambda_Lambda_Lambda_ref_531_340bc(
+        this: *mut Self,
+        args: *mut RegistrationToken_GetFuzzTestFuzzerFactory_6d21_Lambda,
+    ) {
+        let p_1 = rt::operator_new(size_of::<RegistrationToken_GetFuzzTestFuzzerFactory_6d21_Lambda>())
+            as *mut RegistrationToken_GetFuzzTestFuzzerFactory_6d21_Lambda;
+        RegistrationToken_GetFuzzTestFuzzerFactory_6d21_Lambda::internal_ctor_Lambda_ref_8fba3(p_1, args);
+        (*this).state_.remote.target = p_1 as *mut rt::c_void;
+        (*this).manager_ = Some(
+            internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCall_TypeErasedState_ptr_TypeErasedSt_1bd0d,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn internal_any_invocable_InitializeRemoteManager_Lambda_Lambda_Lambda_ref_531_57852(
+        this: *mut Self,
+        args: *mut RegistrationToken_GetFuzzTestFuzzerFactory_8eb7_Lambda,
+    ) {
+        let p_1 = rt::operator_new(size_of::<RegistrationToken_GetFuzzTestFuzzerFactory_8eb7_Lambda>())
+            as *mut RegistrationToken_GetFuzzTestFuzzerFactory_8eb7_Lambda;
+        RegistrationToken_GetFuzzTestFuzzerFactory_8eb7_Lambda::internal_ctor_Lambda_ref_4a15a(p_1, args);
+        (*this).state_.remote.target = p_1 as *mut rt::c_void;
+        (*this).manager_ = Some(
+            internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCall_TypeErasedState_ptr_TypeErasedSt_c9388,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn internal_any_invocable_InitializeRemoteManager_Lambda_Lambda_Lambda_ref_531_85534(
+        this: *mut Self,
+        args: *mut RegistrationToken_GetFuzzTestFuzzerFactory_94d6_Lambda,
+    ) {
+        let p_1 = rt::operator_new(size_of::<RegistrationToken_GetFuzzTestFuzzerFactory_94d6_Lambda>())
+            as *mut RegistrationToken_GetFuzzTestFuzzerFactory_94d6_Lambda;
+        RegistrationToken_GetFuzzTestFuzzerFactory_94d6_Lambda::internal_ctor_Lambda_ref_910fb(p_1, args);
+        (*this).state_.remote.target = p_1 as *mut rt::c_void;
+        (*this).manager_ = Some(
+            internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCall_TypeErasedState_ptr_TypeErasedSt_54705,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn internal_any_invocable_InitializeRemoteManager_Lambda_Lambda_Lambda_ref_531_b01f7(
+        this: *mut Self,
+        args: *mut RegistrationToken_GetFuzzTestFuzzerFactory_861e_Lambda,
+    ) {
+        let p_1 = rt::operator_new(size_of::<RegistrationToken_GetFuzzTestFuzzerFactory_861e_Lambda>())
+            as *mut RegistrationToken_GetFuzzTestFuzzerFactory_861e_Lambda;
+        RegistrationToken_GetFuzzTestFuzzerFactory_861e_Lambda::internal_ctor_Lambda_ref_ce0f6(p_1, args);
+        (*this).state_.remote.target = p_1 as *mut rt::c_void;
+        (*this).manager_ = Some(
+            internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCall_TypeErasedState_ptr_TypeErasedSt_31081,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn internal_any_invocable_InitializeRemoteManager_Lambda_Lambda_Lambda_ref_531_d15b4(
+        this: *mut Self,
+        args: *mut RegistrationToken_GetFuzzTestFuzzerFactory_ff78_Lambda,
+    ) {
+        let p_1 = rt::operator_new(size_of::<RegistrationToken_GetFuzzTestFuzzerFactory_ff78_Lambda>())
+            as *mut RegistrationToken_GetFuzzTestFuzzerFactory_ff78_Lambda;
+        RegistrationToken_GetFuzzTestFuzzerFactory_ff78_Lambda::internal_ctor_Lambda_ref_e4662(p_1, args);
+        (*this).state_.remote.target = p_1 as *mut rt::c_void;
+        (*this).manager_ = Some(
+            internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCall_TypeErasedState_ptr_TypeErasedSt_0f011,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn internal_any_invocable_InitializeRemoteManager_Lambda_Lambda_Lambda_ref_531_c3acf(
+        this: *mut Self,
+        args: *mut RegistrationToken_GetFuzzTestFuzzerFactory_8708_Lambda,
+    ) {
+        let p_1 = rt::operator_new(size_of::<RegistrationToken_GetFuzzTestFuzzerFactory_8708_Lambda>())
+            as *mut RegistrationToken_GetFuzzTestFuzzerFactory_8708_Lambda;
+        RegistrationToken_GetFuzzTestFuzzerFactory_8708_Lambda::internal_ctor_Lambda_ref_f32cd(p_1, args);
+        (*this).state_.remote.target = p_1 as *mut rt::c_void;
+        (*this).manager_ = Some(
+            internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCall_TypeErasedState_ptr_TypeErasedSt_b33a2,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn internal_any_invocable_InitializeRemoteManager_Lambda_Lambda_Lambda_ref_531_a5b26(
+        this: *mut Self,
+        args: *mut RegistrationToken_GetFuzzTestFuzzerFactory_9c4a_Lambda,
+    ) {
+        let p_1 = rt::operator_new(size_of::<RegistrationToken_GetFuzzTestFuzzerFactory_9c4a_Lambda>())
+            as *mut RegistrationToken_GetFuzzTestFuzzerFactory_9c4a_Lambda;
+        RegistrationToken_GetFuzzTestFuzzerFactory_9c4a_Lambda::internal_ctor_Lambda_ref_38ac5(p_1, args);
+        (*this).state_.remote.target = p_1 as *mut rt::c_void;
+        (*this).manager_ = Some(
+            internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCall_TypeErasedState_ptr_TypeErasedSt_bb8ce,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn internal_any_invocable_InitializeRemoteManager_Lambda_Lambda_Lambda_ref_531_544e9(
+        this: *mut Self,
+        args: *mut RegistrationToken_GetFuzzTestFuzzerFactory_bd2d_Lambda,
+    ) {
+        let p_1 = rt::operator_new(size_of::<RegistrationToken_GetFuzzTestFuzzerFactory_bd2d_Lambda>())
+            as *mut RegistrationToken_GetFuzzTestFuzzerFactory_bd2d_Lambda;
+        RegistrationToken_GetFuzzTestFuzzerFactory_bd2d_Lambda::internal_ctor_Lambda_ref_38ac5(p_1, args);
+        (*this).state_.remote.target = p_1 as *mut rt::c_void;
+        (*this).manager_ = Some(
+            internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCall_TypeErasedState_ptr_TypeErasedSt_2649b,
+        );
+    }
 }
 
 impl CoreImpl_0_void_ce91 {
+    #[inline]
+    pub unsafe fn ctor_Lambda_ref_Lambda(
+        this: *mut Self,
+        p1: TypedConversionConstruct<*const Runtime_ctor_Lambda_244>,
+        f: *mut Runtime_ctor_Lambda_244,
+    ) {
+        Self::InitializeStorage_Lambda_ref_Lambda(this, f);
+    }
+
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self, other: *mut Self) {
+        rt::known((*other).manager_)(
+            function_to_call::relocate_from_to,
+            &raw mut (*other).state_,
+            &raw mut (*this).state_,
+        );
+        (*this).manager_ = (*other).manager_;
+        (*this).invoker_ = (*other).invoker_;
+        (*other).manager_ = Some(EmptyManager);
+        (*other).invoker_ = None;
+    }
+
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) {
+        rt::known((*this).manager_)(function_to_call::dispose, &raw mut (*this).state_, &raw mut (*this).state_);
+    }
+
     #[inline]
     pub unsafe fn InitializeStorage_Lambda_ref_Lambda(this: *mut Self, args: *mut Runtime_ctor_Lambda_244) {
         rt::new_at((*this).state_.storage() as *mut Runtime_ctor_Lambda_244, *args);
@@ -1652,6 +1839,39 @@ impl CoreImpl_0_void_ce91 {
 }
 
 impl CoreImpl_0_void {
+    #[inline]
+    pub unsafe fn internal_any_invocable_ctor_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__c253b(
+        this: *mut Self,
+        p1: TypedConversionConstruct<*mut FuzzTestFuzzerImpl_RunInUnitTestMode_Lambda_1076>,
+        f: *mut FuzzTestFuzzerImpl_RunInUnitTestMode_Lambda_1076,
+    ) {
+        Self::internal_any_invocable_InitializeStorage_Lambda_ref_Lambda_Lambda_ref_510_f21a5(this, f);
+    }
+
+    #[inline]
+    pub unsafe fn internal_any_invocable_ctor_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__a4deb(
+        this: *mut Self,
+        p1: TypedConversionConstruct<*mut FuzzTestFuzzerImpl_RunOneInput_Lambda>,
+        f: *mut FuzzTestFuzzerImpl_RunOneInput_Lambda,
+    ) {
+        Self::internal_any_invocable_InitializeStorage_Lambda_ref_Lambda_Lambda_ref_510_d4820(this, f);
+    }
+
+    #[inline]
+    pub unsafe fn new_Lambda_ref_Lambda(
+        p1: TypedConversionConstruct<*mut FuzzTestFuzzerImpl_RunInFuzzingMode_Lambda_1245>,
+        f: *mut FuzzTestFuzzerImpl_RunInFuzzingMode_Lambda_1245,
+    ) -> Self {
+        let mut this = Self { state_: rt::room!(TypeErasedState), manager_: None, invoker_: None };
+        Self::internal_any_invocable_InitializeStorage_Lambda_ref_Lambda_Lambda_ref_510_16eab(&raw mut this, f);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) {
+        rt::known((*this).manager_)(function_to_call::dispose, &raw mut (*this).state_, &raw mut (*this).state_);
+    }
+
     #[inline]
     pub unsafe fn internal_any_invocable_InitializeStorage_Lambda_ref_Lambda_Lambda_ref_510_f21a5(
         this: *mut Self,
@@ -1684,277 +1904,7 @@ impl CoreImpl_0_void {
         // earlier step of the initialization.
         (*this).invoker_ = Some(RemoteInvoker_0_void_Lambda_ref);
     }
-}
 
-impl CoreImpl_0_9a01 {
-    #[inline]
-    pub unsafe fn internal_any_invocable_InitializeRemoteManager_Lambda_Lambda_Lambda_ref_531_8e261(
-        this: *mut Self,
-        args: *mut RegistrationToken_GetFuzzTestFuzzerFactory_0d37_Lambda,
-    ) {
-        let p_1 = rt::operator_new(size_of::<RegistrationToken_GetFuzzTestFuzzerFactory_0d37_Lambda>())
-            as *mut RegistrationToken_GetFuzzTestFuzzerFactory_0d37_Lambda;
-        RegistrationToken_GetFuzzTestFuzzerFactory_0d37_Lambda::ctor(p_1, args);
-        (*this).state_.remote.target = p_1 as *mut rt::c_void;
-        (*this).manager_ = Some(
-            internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCall_TypeErasedState_ptr_TypeErasedSt_821ba,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn internal_any_invocable_InitializeRemoteManager_Lambda_Lambda_Lambda_ref_531_5ad80(
-        this: *mut Self,
-        args: *mut RegistrationToken_GetFuzzTestFuzzerFactory_81c0_Lambda,
-    ) {
-        let p_1 = rt::operator_new(size_of::<RegistrationToken_GetFuzzTestFuzzerFactory_81c0_Lambda>())
-            as *mut RegistrationToken_GetFuzzTestFuzzerFactory_81c0_Lambda;
-        RegistrationToken_GetFuzzTestFuzzerFactory_81c0_Lambda::ctor(p_1, args);
-        (*this).state_.remote.target = p_1 as *mut rt::c_void;
-        (*this).manager_ = Some(
-            internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCall_TypeErasedState_ptr_TypeErasedSt_cb89e,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn internal_any_invocable_InitializeRemoteManager_Lambda_Lambda_Lambda_ref_531_8565a(
-        this: *mut Self,
-        args: *mut RegistrationToken_GetFuzzTestFuzzerFactory_f6ae_Lambda,
-    ) {
-        let p_1 = rt::operator_new(size_of::<RegistrationToken_GetFuzzTestFuzzerFactory_f6ae_Lambda>())
-            as *mut RegistrationToken_GetFuzzTestFuzzerFactory_f6ae_Lambda;
-        RegistrationToken_GetFuzzTestFuzzerFactory_f6ae_Lambda::ctor(p_1, args);
-        (*this).state_.remote.target = p_1 as *mut rt::c_void;
-        (*this).manager_ = Some(
-            internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCall_TypeErasedState_ptr_TypeErasedSt_01fe1,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn internal_any_invocable_InitializeRemoteManager_Lambda_Lambda_Lambda_ref_531_c7f4f(
-        this: *mut Self,
-        args: *mut RegistrationToken_GetFuzzTestFuzzerFactory_fcce_Lambda,
-    ) {
-        let p_1 = rt::operator_new(size_of::<RegistrationToken_GetFuzzTestFuzzerFactory_fcce_Lambda>())
-            as *mut RegistrationToken_GetFuzzTestFuzzerFactory_fcce_Lambda;
-        RegistrationToken_GetFuzzTestFuzzerFactory_fcce_Lambda::ctor(p_1, args);
-        (*this).state_.remote.target = p_1 as *mut rt::c_void;
-        (*this).manager_ = Some(
-            internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCall_TypeErasedState_ptr_TypeErasedSt_0e599,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn internal_any_invocable_InitializeRemoteManager_Lambda_Lambda_Lambda_ref_531_7105a(
-        this: *mut Self,
-        args: *mut RegistrationToken_GetFuzzTestFuzzerFactory_713d_Lambda,
-    ) {
-        let p_1 = rt::operator_new(size_of::<RegistrationToken_GetFuzzTestFuzzerFactory_713d_Lambda>())
-            as *mut RegistrationToken_GetFuzzTestFuzzerFactory_713d_Lambda;
-        RegistrationToken_GetFuzzTestFuzzerFactory_713d_Lambda::ctor(p_1, args);
-        (*this).state_.remote.target = p_1 as *mut rt::c_void;
-        (*this).manager_ = Some(
-            internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCall_TypeErasedState_ptr_TypeErasedSt_5be5f,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn internal_any_invocable_InitializeRemoteManager_Lambda_Lambda_Lambda_ref_531_5ee32(
-        this: *mut Self,
-        args: *mut RegistrationToken_GetFuzzTestFuzzerFactory_3218_Lambda,
-    ) {
-        let p_1 = rt::operator_new(size_of::<RegistrationToken_GetFuzzTestFuzzerFactory_3218_Lambda>())
-            as *mut RegistrationToken_GetFuzzTestFuzzerFactory_3218_Lambda;
-        RegistrationToken_GetFuzzTestFuzzerFactory_3218_Lambda::ctor(p_1, args);
-        (*this).state_.remote.target = p_1 as *mut rt::c_void;
-        (*this).manager_ = Some(
-            internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCall_TypeErasedState_ptr_TypeErasedSt_f45bd,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn internal_any_invocable_InitializeRemoteManager_Lambda_Lambda_Lambda_ref_531_811d8(
-        this: *mut Self,
-        args: *mut RegistrationToken_GetFuzzTestFuzzerFactory_e9cb_Lambda,
-    ) {
-        let p_1 = rt::operator_new(size_of::<RegistrationToken_GetFuzzTestFuzzerFactory_e9cb_Lambda>())
-            as *mut RegistrationToken_GetFuzzTestFuzzerFactory_e9cb_Lambda;
-        RegistrationToken_GetFuzzTestFuzzerFactory_e9cb_Lambda::ctor(p_1, args);
-        (*this).state_.remote.target = p_1 as *mut rt::c_void;
-        (*this).manager_ = Some(
-            internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCall_TypeErasedState_ptr_TypeErasedSt_f47c6,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn internal_any_invocable_InitializeRemoteManager_Lambda_Lambda_Lambda_ref_531_c930d(
-        this: *mut Self,
-        args: *mut RegistrationToken_GetFuzzTestFuzzerFactory_e919_Lambda,
-    ) {
-        let p_1 = rt::operator_new(size_of::<RegistrationToken_GetFuzzTestFuzzerFactory_e919_Lambda>())
-            as *mut RegistrationToken_GetFuzzTestFuzzerFactory_e919_Lambda;
-        RegistrationToken_GetFuzzTestFuzzerFactory_e919_Lambda::ctor(p_1, args);
-        (*this).state_.remote.target = p_1 as *mut rt::c_void;
-        (*this).manager_ = Some(
-            internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCall_TypeErasedState_ptr_TypeErasedSt_f2525,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn internal_any_invocable_InitializeRemoteManager_Lambda_Lambda_Lambda_ref_531_384de(
-        this: *mut Self,
-        args: *mut RegistrationToken_GetFuzzTestFuzzerFactory_4c18_Lambda,
-    ) {
-        let p_1 = rt::operator_new(size_of::<RegistrationToken_GetFuzzTestFuzzerFactory_4c18_Lambda>())
-            as *mut RegistrationToken_GetFuzzTestFuzzerFactory_4c18_Lambda;
-        RegistrationToken_GetFuzzTestFuzzerFactory_4c18_Lambda::ctor(p_1, args);
-        (*this).state_.remote.target = p_1 as *mut rt::c_void;
-        (*this).manager_ = Some(
-            internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCall_TypeErasedState_ptr_TypeErasedSt_6f948,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn internal_any_invocable_InitializeRemoteManager_Lambda_Lambda_Lambda_ref_531_02f74(
-        this: *mut Self,
-        args: *mut RegistrationToken_GetFuzzTestFuzzerFactory_cf0d_Lambda,
-    ) {
-        let p_1 = rt::operator_new(size_of::<RegistrationToken_GetFuzzTestFuzzerFactory_cf0d_Lambda>())
-            as *mut RegistrationToken_GetFuzzTestFuzzerFactory_cf0d_Lambda;
-        RegistrationToken_GetFuzzTestFuzzerFactory_cf0d_Lambda::ctor(p_1, args);
-        (*this).state_.remote.target = p_1 as *mut rt::c_void;
-        (*this).manager_ = Some(
-            internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCall_TypeErasedState_ptr_TypeErasedSt_bd9d1,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn internal_any_invocable_InitializeRemoteManager_Lambda_Lambda_Lambda_ref_531_bf236(
-        this: *mut Self,
-        args: *mut RegistrationToken_GetFuzzTestFuzzerFactory_6b27_Lambda,
-    ) {
-        let p_1 = rt::operator_new(size_of::<RegistrationToken_GetFuzzTestFuzzerFactory_6b27_Lambda>())
-            as *mut RegistrationToken_GetFuzzTestFuzzerFactory_6b27_Lambda;
-        RegistrationToken_GetFuzzTestFuzzerFactory_6b27_Lambda::ctor(p_1, args);
-        (*this).state_.remote.target = p_1 as *mut rt::c_void;
-        (*this).manager_ = Some(
-            internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCall_TypeErasedState_ptr_TypeErasedSt_019bc,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn internal_any_invocable_InitializeRemoteManager_Lambda_Lambda_Lambda_ref_531_340bc(
-        this: *mut Self,
-        args: *mut RegistrationToken_GetFuzzTestFuzzerFactory_6d21_Lambda,
-    ) {
-        let p_1 = rt::operator_new(size_of::<RegistrationToken_GetFuzzTestFuzzerFactory_6d21_Lambda>())
-            as *mut RegistrationToken_GetFuzzTestFuzzerFactory_6d21_Lambda;
-        RegistrationToken_GetFuzzTestFuzzerFactory_6d21_Lambda::ctor(p_1, args);
-        (*this).state_.remote.target = p_1 as *mut rt::c_void;
-        (*this).manager_ = Some(
-            internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCall_TypeErasedState_ptr_TypeErasedSt_1bd0d,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn internal_any_invocable_InitializeRemoteManager_Lambda_Lambda_Lambda_ref_531_57852(
-        this: *mut Self,
-        args: *mut RegistrationToken_GetFuzzTestFuzzerFactory_8eb7_Lambda,
-    ) {
-        let p_1 = rt::operator_new(size_of::<RegistrationToken_GetFuzzTestFuzzerFactory_8eb7_Lambda>())
-            as *mut RegistrationToken_GetFuzzTestFuzzerFactory_8eb7_Lambda;
-        RegistrationToken_GetFuzzTestFuzzerFactory_8eb7_Lambda::ctor(p_1, args);
-        (*this).state_.remote.target = p_1 as *mut rt::c_void;
-        (*this).manager_ = Some(
-            internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCall_TypeErasedState_ptr_TypeErasedSt_c9388,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn internal_any_invocable_InitializeRemoteManager_Lambda_Lambda_Lambda_ref_531_85534(
-        this: *mut Self,
-        args: *mut RegistrationToken_GetFuzzTestFuzzerFactory_94d6_Lambda,
-    ) {
-        let p_1 = rt::operator_new(size_of::<RegistrationToken_GetFuzzTestFuzzerFactory_94d6_Lambda>())
-            as *mut RegistrationToken_GetFuzzTestFuzzerFactory_94d6_Lambda;
-        RegistrationToken_GetFuzzTestFuzzerFactory_94d6_Lambda::ctor(p_1, args);
-        (*this).state_.remote.target = p_1 as *mut rt::c_void;
-        (*this).manager_ = Some(
-            internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCall_TypeErasedState_ptr_TypeErasedSt_54705,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn internal_any_invocable_InitializeRemoteManager_Lambda_Lambda_Lambda_ref_531_b01f7(
-        this: *mut Self,
-        args: *mut RegistrationToken_GetFuzzTestFuzzerFactory_861e_Lambda,
-    ) {
-        let p_1 = rt::operator_new(size_of::<RegistrationToken_GetFuzzTestFuzzerFactory_861e_Lambda>())
-            as *mut RegistrationToken_GetFuzzTestFuzzerFactory_861e_Lambda;
-        RegistrationToken_GetFuzzTestFuzzerFactory_861e_Lambda::ctor(p_1, args);
-        (*this).state_.remote.target = p_1 as *mut rt::c_void;
-        (*this).manager_ = Some(
-            internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCall_TypeErasedState_ptr_TypeErasedSt_31081,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn internal_any_invocable_InitializeRemoteManager_Lambda_Lambda_Lambda_ref_531_d15b4(
-        this: *mut Self,
-        args: *mut RegistrationToken_GetFuzzTestFuzzerFactory_ff78_Lambda,
-    ) {
-        let p_1 = rt::operator_new(size_of::<RegistrationToken_GetFuzzTestFuzzerFactory_ff78_Lambda>())
-            as *mut RegistrationToken_GetFuzzTestFuzzerFactory_ff78_Lambda;
-        RegistrationToken_GetFuzzTestFuzzerFactory_ff78_Lambda::ctor(p_1, args);
-        (*this).state_.remote.target = p_1 as *mut rt::c_void;
-        (*this).manager_ = Some(
-            internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCall_TypeErasedState_ptr_TypeErasedSt_0f011,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn internal_any_invocable_InitializeRemoteManager_Lambda_Lambda_Lambda_ref_531_c3acf(
-        this: *mut Self,
-        args: *mut RegistrationToken_GetFuzzTestFuzzerFactory_8708_Lambda,
-    ) {
-        let p_1 = rt::operator_new(size_of::<RegistrationToken_GetFuzzTestFuzzerFactory_8708_Lambda>())
-            as *mut RegistrationToken_GetFuzzTestFuzzerFactory_8708_Lambda;
-        RegistrationToken_GetFuzzTestFuzzerFactory_8708_Lambda::ctor(p_1, args);
-        (*this).state_.remote.target = p_1 as *mut rt::c_void;
-        (*this).manager_ = Some(
-            internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCall_TypeErasedState_ptr_TypeErasedSt_b33a2,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn internal_any_invocable_InitializeRemoteManager_Lambda_Lambda_Lambda_ref_531_a5b26(
-        this: *mut Self,
-        args: *mut RegistrationToken_GetFuzzTestFuzzerFactory_9c4a_Lambda,
-    ) {
-        let p_1 = rt::operator_new(size_of::<RegistrationToken_GetFuzzTestFuzzerFactory_9c4a_Lambda>())
-            as *mut RegistrationToken_GetFuzzTestFuzzerFactory_9c4a_Lambda;
-        RegistrationToken_GetFuzzTestFuzzerFactory_9c4a_Lambda::ctor(p_1, args);
-        (*this).state_.remote.target = p_1 as *mut rt::c_void;
-        (*this).manager_ = Some(
-            internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCall_TypeErasedState_ptr_TypeErasedSt_bb8ce,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn internal_any_invocable_InitializeRemoteManager_Lambda_Lambda_Lambda_ref_531_544e9(
-        this: *mut Self,
-        args: *mut RegistrationToken_GetFuzzTestFuzzerFactory_bd2d_Lambda,
-    ) {
-        let p_1 = rt::operator_new(size_of::<RegistrationToken_GetFuzzTestFuzzerFactory_bd2d_Lambda>())
-            as *mut RegistrationToken_GetFuzzTestFuzzerFactory_bd2d_Lambda;
-        RegistrationToken_GetFuzzTestFuzzerFactory_bd2d_Lambda::ctor(p_1, args);
-        (*this).state_.remote.target = p_1 as *mut rt::c_void;
-        (*this).manager_ = Some(
-            internal_any_invocable_RemoteManagerNontrivial_Lambda_FunctionToCall_TypeErasedState_ptr_TypeErasedSt_2649b,
-        );
-    }
-}
-
-impl CoreImpl_0_void {
     #[inline]
     pub unsafe fn InitializeRemoteManager_Lambda_Lambda(
         this: *mut Self,
@@ -1962,12 +1912,15 @@ impl CoreImpl_0_void {
     ) {
         {
             // unique_ptr is used for exception-safety in case construction throws.
-            let mut uninitialized_target = unique_ptr_void_TrivialDeleter::new_TrivialDeleter_0(
+            let mut uninitialized_target = unique_ptr_void_TrivialDeleter::new_T_T_176(
                 rt::operator_new(size_of::<FuzzTestFuzzerImpl_RunInFuzzingMode_Lambda_1245>()),
                 TrivialDeleter::new(size_of::<FuzzTestFuzzerImpl_RunInFuzzingMode_Lambda_1245>()),
             );
             let _uninitialized_target = rt::guard(&raw mut uninitialized_target);
-            rt::new_at(uninitialized_target.get() as *mut FuzzTestFuzzerImpl_RunInFuzzingMode_Lambda_1245, *args);
+            rt::new_at(
+                uninitialized_target.__Cr_get_const_f88af() as *mut FuzzTestFuzzerImpl_RunInFuzzingMode_Lambda_1245,
+                *args,
+            );
             (*this).state_.remote.target = unique_ptr_void_TrivialDeleter::release(&raw mut uninitialized_target);
             (*this).state_.remote.size = size_of::<FuzzTestFuzzerImpl_RunInFuzzingMode_Lambda_1245>();
             (*this).manager_ = Some(RemoteManagerTrivial);
@@ -1985,13 +1938,13 @@ pub struct ConversionConstruct {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_any_invocable_Impl_fn_13f61 {
-    pub base: CoreImpl_0_9a01,
+pub struct Impl<T> {
+    pub base: T,
 }
 
-impl internal_any_invocable_Impl_fn_13f61 {
+impl Impl<CoreImpl_0_9a01> {
     #[inline]
-    pub unsafe fn ExtractInvoker(
+    pub unsafe fn internal_any_invocable_ExtractInvoker_const_ea6f1(
         this: *const Self,
     ) -> Option<unsafe fn(*mut TypeErasedState, *const FuzzTest) -> unique_ptr_FuzzTestFuzzer> {
         let invoker = (*this).base.invoker_;
@@ -1999,7 +1952,7 @@ impl internal_any_invocable_Impl_fn_13f61 {
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
+    pub unsafe fn internal_any_invocable_ctor_Impl_fn_ref_7b996(this: *mut Self, p1: *mut Self) {
         CoreImpl_0_9a01::ctor(this as *mut CoreImpl_0_9a01, p1 as *mut CoreImpl_0_9a01);
     }
 
@@ -2008,7 +1961,7 @@ impl internal_any_invocable_Impl_fn_13f61 {
         p1: ConversionConstruct,
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_0d37_Lambda,
     ) -> Self {
-        Self { base: CoreImpl_0_9a01::internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__dbba9(rt::zeroed!(internal_any_invocable_TypedConversionConstruct_Lambda_ref_1fdb0), f) }
+        Self { base: CoreImpl_0_9a01::internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__dbba9(rt::zeroed!(TypedConversionConstruct<*const RegistrationToken_GetFuzzTestFuzzerFactory_0d37_Lambda>), f) }
     }
 
     #[inline]
@@ -2016,7 +1969,7 @@ impl internal_any_invocable_Impl_fn_13f61 {
         p1: ConversionConstruct,
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_81c0_Lambda,
     ) -> Self {
-        Self { base: CoreImpl_0_9a01::internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__2589c(rt::zeroed!(internal_any_invocable_TypedConversionConstruct_Lambda_ref_64991), f) }
+        Self { base: CoreImpl_0_9a01::internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__2589c(rt::zeroed!(TypedConversionConstruct<*const RegistrationToken_GetFuzzTestFuzzerFactory_81c0_Lambda>), f) }
     }
 
     #[inline]
@@ -2024,7 +1977,7 @@ impl internal_any_invocable_Impl_fn_13f61 {
         p1: ConversionConstruct,
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_f6ae_Lambda,
     ) -> Self {
-        Self { base: CoreImpl_0_9a01::internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__04519(rt::zeroed!(internal_any_invocable_TypedConversionConstruct_Lambda_ref_15844), f) }
+        Self { base: CoreImpl_0_9a01::internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__04519(rt::zeroed!(TypedConversionConstruct<*const RegistrationToken_GetFuzzTestFuzzerFactory_f6ae_Lambda>), f) }
     }
 
     #[inline]
@@ -2032,7 +1985,7 @@ impl internal_any_invocable_Impl_fn_13f61 {
         p1: ConversionConstruct,
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_fcce_Lambda,
     ) -> Self {
-        Self { base: CoreImpl_0_9a01::internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__1d86f(rt::zeroed!(internal_any_invocable_TypedConversionConstruct_Lambda_ref_211c3), f) }
+        Self { base: CoreImpl_0_9a01::internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__1d86f(rt::zeroed!(TypedConversionConstruct<*const RegistrationToken_GetFuzzTestFuzzerFactory_fcce_Lambda>), f) }
     }
 
     #[inline]
@@ -2040,7 +1993,7 @@ impl internal_any_invocable_Impl_fn_13f61 {
         p1: ConversionConstruct,
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_713d_Lambda,
     ) -> Self {
-        Self { base: CoreImpl_0_9a01::internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__b9aba(rt::zeroed!(internal_any_invocable_TypedConversionConstruct_Lambda_ref_e5f2e), f) }
+        Self { base: CoreImpl_0_9a01::internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__b9aba(rt::zeroed!(TypedConversionConstruct<*const RegistrationToken_GetFuzzTestFuzzerFactory_713d_Lambda>), f) }
     }
 
     #[inline]
@@ -2048,7 +2001,7 @@ impl internal_any_invocable_Impl_fn_13f61 {
         p1: ConversionConstruct,
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_3218_Lambda,
     ) -> Self {
-        Self { base: CoreImpl_0_9a01::internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__61306(rt::zeroed!(internal_any_invocable_TypedConversionConstruct_Lambda_ref_0fcbe), f) }
+        Self { base: CoreImpl_0_9a01::internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__61306(rt::zeroed!(TypedConversionConstruct<*const RegistrationToken_GetFuzzTestFuzzerFactory_3218_Lambda>), f) }
     }
 
     #[inline]
@@ -2056,7 +2009,7 @@ impl internal_any_invocable_Impl_fn_13f61 {
         p1: ConversionConstruct,
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_e9cb_Lambda,
     ) -> Self {
-        Self { base: CoreImpl_0_9a01::internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__973cb(rt::zeroed!(internal_any_invocable_TypedConversionConstruct_Lambda_ref_10181), f) }
+        Self { base: CoreImpl_0_9a01::internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__973cb(rt::zeroed!(TypedConversionConstruct<*const RegistrationToken_GetFuzzTestFuzzerFactory_e9cb_Lambda>), f) }
     }
 
     #[inline]
@@ -2064,7 +2017,7 @@ impl internal_any_invocable_Impl_fn_13f61 {
         p1: ConversionConstruct,
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_e919_Lambda,
     ) -> Self {
-        Self { base: CoreImpl_0_9a01::internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__a0fc4(rt::zeroed!(internal_any_invocable_TypedConversionConstruct_Lambda_ref_5480d), f) }
+        Self { base: CoreImpl_0_9a01::internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__a0fc4(rt::zeroed!(TypedConversionConstruct<*const RegistrationToken_GetFuzzTestFuzzerFactory_e919_Lambda>), f) }
     }
 
     #[inline]
@@ -2072,7 +2025,7 @@ impl internal_any_invocable_Impl_fn_13f61 {
         p1: ConversionConstruct,
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_4c18_Lambda,
     ) -> Self {
-        Self { base: CoreImpl_0_9a01::internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__188c6(rt::zeroed!(internal_any_invocable_TypedConversionConstruct_Lambda_ref_04d69), f) }
+        Self { base: CoreImpl_0_9a01::internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__188c6(rt::zeroed!(TypedConversionConstruct<*const RegistrationToken_GetFuzzTestFuzzerFactory_4c18_Lambda>), f) }
     }
 
     #[inline]
@@ -2080,7 +2033,7 @@ impl internal_any_invocable_Impl_fn_13f61 {
         p1: ConversionConstruct,
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_cf0d_Lambda,
     ) -> Self {
-        Self { base: CoreImpl_0_9a01::internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__c55a9(rt::zeroed!(internal_any_invocable_TypedConversionConstruct_Lambda_ref_e237d), f) }
+        Self { base: CoreImpl_0_9a01::internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__c55a9(rt::zeroed!(TypedConversionConstruct<*const RegistrationToken_GetFuzzTestFuzzerFactory_cf0d_Lambda>), f) }
     }
 
     #[inline]
@@ -2088,7 +2041,7 @@ impl internal_any_invocable_Impl_fn_13f61 {
         p1: ConversionConstruct,
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_6b27_Lambda,
     ) -> Self {
-        Self { base: CoreImpl_0_9a01::internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__3c558(rt::zeroed!(internal_any_invocable_TypedConversionConstruct_Lambda_ref_9f1fa), f) }
+        Self { base: CoreImpl_0_9a01::internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__3c558(rt::zeroed!(TypedConversionConstruct<*const RegistrationToken_GetFuzzTestFuzzerFactory_6b27_Lambda>), f) }
     }
 
     #[inline]
@@ -2096,7 +2049,7 @@ impl internal_any_invocable_Impl_fn_13f61 {
         p1: ConversionConstruct,
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_6d21_Lambda,
     ) -> Self {
-        Self { base: CoreImpl_0_9a01::internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__d8165(rt::zeroed!(internal_any_invocable_TypedConversionConstruct_Lambda_ref_d33ad), f) }
+        Self { base: CoreImpl_0_9a01::internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__d8165(rt::zeroed!(TypedConversionConstruct<*const RegistrationToken_GetFuzzTestFuzzerFactory_6d21_Lambda>), f) }
     }
 
     #[inline]
@@ -2104,7 +2057,7 @@ impl internal_any_invocable_Impl_fn_13f61 {
         p1: ConversionConstruct,
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_8eb7_Lambda,
     ) -> Self {
-        Self { base: CoreImpl_0_9a01::internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__82d13(rt::zeroed!(internal_any_invocable_TypedConversionConstruct_Lambda_ref_58e0f), f) }
+        Self { base: CoreImpl_0_9a01::internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__82d13(rt::zeroed!(TypedConversionConstruct<*const RegistrationToken_GetFuzzTestFuzzerFactory_8eb7_Lambda>), f) }
     }
 
     #[inline]
@@ -2112,7 +2065,7 @@ impl internal_any_invocable_Impl_fn_13f61 {
         p1: ConversionConstruct,
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_94d6_Lambda,
     ) -> Self {
-        Self { base: CoreImpl_0_9a01::internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__45e8b(rt::zeroed!(internal_any_invocable_TypedConversionConstruct_Lambda_ref_5b271), f) }
+        Self { base: CoreImpl_0_9a01::internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__45e8b(rt::zeroed!(TypedConversionConstruct<*const RegistrationToken_GetFuzzTestFuzzerFactory_94d6_Lambda>), f) }
     }
 
     #[inline]
@@ -2120,7 +2073,7 @@ impl internal_any_invocable_Impl_fn_13f61 {
         p1: ConversionConstruct,
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_861e_Lambda,
     ) -> Self {
-        Self { base: CoreImpl_0_9a01::internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__624e6(rt::zeroed!(internal_any_invocable_TypedConversionConstruct_Lambda_ref_0189d), f) }
+        Self { base: CoreImpl_0_9a01::internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__624e6(rt::zeroed!(TypedConversionConstruct<*const RegistrationToken_GetFuzzTestFuzzerFactory_861e_Lambda>), f) }
     }
 
     #[inline]
@@ -2128,7 +2081,7 @@ impl internal_any_invocable_Impl_fn_13f61 {
         p1: ConversionConstruct,
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_ff78_Lambda,
     ) -> Self {
-        Self { base: CoreImpl_0_9a01::internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__3f3cd(rt::zeroed!(internal_any_invocable_TypedConversionConstruct_Lambda_ref_8a5de), f) }
+        Self { base: CoreImpl_0_9a01::internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__3f3cd(rt::zeroed!(TypedConversionConstruct<*const RegistrationToken_GetFuzzTestFuzzerFactory_ff78_Lambda>), f) }
     }
 
     #[inline]
@@ -2136,7 +2089,7 @@ impl internal_any_invocable_Impl_fn_13f61 {
         p1: ConversionConstruct,
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_8708_Lambda,
     ) -> Self {
-        Self { base: CoreImpl_0_9a01::internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__90ee1(rt::zeroed!(internal_any_invocable_TypedConversionConstruct_Lambda_ref_75587), f) }
+        Self { base: CoreImpl_0_9a01::internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__90ee1(rt::zeroed!(TypedConversionConstruct<*const RegistrationToken_GetFuzzTestFuzzerFactory_8708_Lambda>), f) }
     }
 
     #[inline]
@@ -2144,7 +2097,7 @@ impl internal_any_invocable_Impl_fn_13f61 {
         p1: ConversionConstruct,
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_9c4a_Lambda,
     ) -> Self {
-        Self { base: CoreImpl_0_9a01::internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__751da(rt::zeroed!(internal_any_invocable_TypedConversionConstruct_Lambda_ref_2412e), f) }
+        Self { base: CoreImpl_0_9a01::internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__751da(rt::zeroed!(TypedConversionConstruct<*const RegistrationToken_GetFuzzTestFuzzerFactory_9c4a_Lambda>), f) }
     }
 
     #[inline]
@@ -2152,35 +2105,36 @@ impl internal_any_invocable_Impl_fn_13f61 {
         p1: ConversionConstruct,
         f: *mut RegistrationToken_GetFuzzTestFuzzerFactory_bd2d_Lambda,
     ) -> Self {
-        Self { base: CoreImpl_0_9a01::internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__8e25b(rt::zeroed!(internal_any_invocable_TypedConversionConstruct_Lambda_ref_f2cbd), f) }
+        Self { base: CoreImpl_0_9a01::internal_any_invocable_new_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__8e25b(rt::zeroed!(TypedConversionConstruct<*const RegistrationToken_GetFuzzTestFuzzerFactory_bd2d_Lambda>), f) }
     }
 
     #[inline]
     pub unsafe fn call(this: *const Self, args: *const FuzzTest) -> unique_ptr_FuzzTestFuzzer {
-        rt::known(Self::ExtractInvoker(this))(&raw const (*this).base.state_ as *mut TypeErasedState, args)
+        rt::known(Self::internal_any_invocable_ExtractInvoker_const_ea6f1(this))(
+            &raw const (*this).base.state_ as *mut TypeErasedState,
+            args,
+        )
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { CoreImpl_0_9a01::dtor(this as *mut CoreImpl_0_9a01); }
+    pub unsafe fn internal_any_invocable_dtor_2aa03(this: *mut Self) {
+        CoreImpl_0_9a01::dtor(this as *mut CoreImpl_0_9a01);
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_any_invocable_Impl_fn_31523 {
-    pub base: CoreImpl_0_void_ce91,
-}
-
-impl internal_any_invocable_Impl_fn_31523 {
+impl Impl<CoreImpl_0_void_ce91> {
     #[inline]
-    pub unsafe fn ExtractInvoker(
+    pub unsafe fn internal_any_invocable_ExtractInvoker_const_855ac(
         this: *const Self,
-    ) -> Option<unsafe fn(*mut TypeErasedState, *mut string_view, *mut Span_const_string)> {
+    ) -> Option<
+        unsafe fn(*mut TypeErasedState, *mut basic_string_view<i8, char_traits_i8>, *mut Span<string, *const string>),
+    > {
         let invoker = (*this).base.invoker_;
         invoker
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
+    pub unsafe fn internal_any_invocable_ctor_Impl_fn_ref_8b812(this: *mut Self, p1: *mut Self) {
         CoreImpl_0_void_ce91::ctor(this as *mut CoreImpl_0_void_ce91, p1 as *mut CoreImpl_0_void_ce91);
     }
 
@@ -2188,14 +2142,18 @@ impl internal_any_invocable_Impl_fn_31523 {
     pub unsafe fn ctor_Lambda(this: *mut Self, p1: ConversionConstruct, f: *mut Runtime_ctor_Lambda_244) {
         CoreImpl_0_void_ce91::ctor_Lambda_ref_Lambda(
             this as *mut CoreImpl_0_void_ce91,
-            rt::zeroed!(internal_any_invocable_TypedConversionConstruct_Lambda_ref_cfd08),
+            rt::zeroed!(TypedConversionConstruct<*const Runtime_ctor_Lambda_244>),
             f,
         );
     }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, mut args: string_view, mut args_2: Span_const_string) {
-        rt::known(Self::ExtractInvoker(this))(
+    pub unsafe fn call_string_view(
+        this: *const Self,
+        mut args: basic_string_view<i8, char_traits_i8>,
+        mut args_2: Span<string, *const string>,
+    ) {
+        rt::known(Self::internal_any_invocable_ExtractInvoker_const_855ac(this))(
             &raw const (*this).base.state_ as *mut TypeErasedState,
             &raw mut args,
             &raw mut args_2,
@@ -2203,16 +2161,18 @@ impl internal_any_invocable_Impl_fn_31523 {
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { CoreImpl_0_void_ce91::dtor(this as *mut CoreImpl_0_void_ce91); }
+    pub unsafe fn internal_any_invocable_dtor_0c6cb(this: *mut Self) {
+        CoreImpl_0_void_ce91::dtor(this as *mut CoreImpl_0_void_ce91);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_any_invocable_Impl_fn_53605 {
+pub struct Impl_fn {
     pub base: CoreImpl_0_void,
 }
 
-impl internal_any_invocable_Impl_fn_53605 {
+impl Impl_fn {
     #[inline]
     pub unsafe fn ExtractInvoker(this: *mut Self) -> Option<unsafe fn(*mut TypeErasedState)> {
         let invoker = (*this).base.invoker_;
@@ -2225,7 +2185,7 @@ impl internal_any_invocable_Impl_fn_53605 {
         p1: ConversionConstruct,
         f: *mut FuzzTestFuzzerImpl_RunInUnitTestMode_Lambda_1076,
     ) {
-        CoreImpl_0_void::internal_any_invocable_ctor_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__c253b(this as *mut CoreImpl_0_void, rt::zeroed!(internal_any_invocable_TypedConversionConstruct_Lambda_ref_33642), f);
+        CoreImpl_0_void::internal_any_invocable_ctor_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__c253b(this as *mut CoreImpl_0_void, rt::zeroed!(TypedConversionConstruct<*mut FuzzTestFuzzerImpl_RunInUnitTestMode_Lambda_1076>), f);
     }
 
     #[inline]
@@ -2234,14 +2194,14 @@ impl internal_any_invocable_Impl_fn_53605 {
         p1: ConversionConstruct,
         f: *mut FuzzTestFuzzerImpl_RunOneInput_Lambda,
     ) {
-        CoreImpl_0_void::internal_any_invocable_ctor_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__a4deb(this as *mut CoreImpl_0_void, rt::zeroed!(internal_any_invocable_TypedConversionConstruct_Lambda_ref_504e7), f);
+        CoreImpl_0_void::internal_any_invocable_ctor_Lambda_ref_Lambda_TypedConversionConstruct_Lambda_ref_Lambda_ref__a4deb(this as *mut CoreImpl_0_void, rt::zeroed!(TypedConversionConstruct<*mut FuzzTestFuzzerImpl_RunOneInput_Lambda>), f);
     }
 
     #[inline]
     pub unsafe fn new_Lambda(p1: ConversionConstruct, f: *mut FuzzTestFuzzerImpl_RunInFuzzingMode_Lambda_1245) -> Self {
         Self {
             base: CoreImpl_0_void::new_Lambda_ref_Lambda(
-                rt::zeroed!(internal_any_invocable_TypedConversionConstruct_Lambda_ref_8fac6),
+                rt::zeroed!(TypedConversionConstruct<*mut FuzzTestFuzzerImpl_RunInFuzzingMode_Lambda_1245>),
                 f,
             ),
         }

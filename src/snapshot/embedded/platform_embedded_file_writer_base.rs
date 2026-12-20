@@ -4,22 +4,28 @@
 //
 // From src/snapshot/embedded/platform-embedded-file-writer-base.cc, src/snapshot/embedded/platform-embedded-file-writer-base.h
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_PlatformEmbeddedFileWriterBase};
 use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8, string};
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::_IO_FILE;
-use crate::src::base::logging::{CmpEQImpl_i32_i32, V8_Fatal};
+use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::common::globals::kSystemPointerSize;
 use crate::src::snapshot::copies::lib::__memory::unique_ptr::{
-    make_unique_67f9, make_unique_6be8, make_unique_b33d, make_unique_b4c5, make_unique_ff32,
-    unique_ptr_PlatformEmbeddedFileWriterBase,
+    make_unique_PlatformEmbeddedFileWriterAIX_0, make_unique_PlatformEmbeddedFileWriterMac_0,
+    make_unique_PlatformEmbeddedFileWriterWin_0, make_unique_PlatformEmbeddedFileWriterZOS_0,
 };
 use crate::src::snapshot::embedded::embedded_data::EmbeddedData;
+use crate::src::snapshot::embedded::platform_embedded_file_writer_aix::PlatformEmbeddedFileWriterAIX;
+use crate::src::snapshot::embedded::platform_embedded_file_writer_generic::PlatformEmbeddedFileWriterGeneric;
+use crate::src::snapshot::embedded::platform_embedded_file_writer_mac::PlatformEmbeddedFileWriterMac;
+use crate::src::snapshot::embedded::platform_embedded_file_writer_win::PlatformEmbeddedFileWriterWin;
+use crate::src::snapshot::embedded::platform_embedded_file_writer_zos::PlatformEmbeddedFileWriterZOS;
 
 pub unsafe fn PointerSizeDirective() -> DataDirective {
     if kSystemPointerSize == 8 {
         kQuad
     } else {
-        let _cmp = CmpEQImpl_i32_i32(4, kSystemPointerSize);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(4, kSystemPointerSize);
         rt::check!(_cmp, V8_Fatal, c"4 == kSystemPointerSize");
         kLong
     }
@@ -47,7 +53,7 @@ impl PlatformEmbeddedFileWriterBase {
         let kSize = DataDirectiveSize(
             ((**(this as *const *const PlatformEmbeddedFileWriterBase_vtable)).ByteChunkDataDirective)(this)
         ) as usize;
-        let kHalfSize: usize = kSize / 2;
+        let kHalfSize = kSize / 2;
         let mut high: usize = 0;
         let mut low: usize = 0;
         match kSize {
@@ -83,7 +89,7 @@ pub unsafe fn ToEmbeddedTargetArch(s: *const i8) -> EmbeddedTargetArch {
         return DefaultEmbeddedTargetArch();
     }
     rt::local!(string, string);
-    string::ctor_0(string, s, rt::zeroed!(allocator_i8));
+    string::ctor_0(string, s, rt::zeroed!(allocator<i8>));
     let _string = rt::guard(string);
     if op_eq_i8_char_traits_i8_allocator_i8(string, c"arm".as_ptr()) {
         embedded_target_arch::kArm
@@ -105,7 +111,7 @@ pub unsafe fn ToEmbeddedTargetOs(s: *const i8) -> EmbeddedTargetOs {
         return DefaultEmbeddedTargetOs();
     }
     rt::local!(string, string);
-    string::ctor_0(string, s, rt::zeroed!(allocator_i8));
+    string::ctor_0(string, s, rt::zeroed!(allocator<i8>));
     let _string = rt::guard(string);
     // Python 3.9+ on IBM i returns os400 as sys.platform instead of aix
     if op_eq_i8_char_traits_i8_allocator_i8(string, c"aix".as_ptr())
@@ -154,24 +160,27 @@ pub unsafe fn NewPlatformEmbeddedFileWriter(
         }
     }
     if embedded_target_os == embedded_target_os::kAIX {
-        unique_ptr_PlatformEmbeddedFileWriterBase::new_08a1(
-            &mut rt::scoped(make_unique_b33d(embedded_target_arch, embedded_target_os)).0,
+        unique_ptr_PlatformEmbeddedFileWriterBase::__Cr_new_T_192_5224d::<PlatformEmbeddedFileWriterAIX>(
+            &mut rt::scoped(make_unique_PlatformEmbeddedFileWriterAIX_0(embedded_target_arch, embedded_target_os)).0,
         )
     } else if embedded_target_os == embedded_target_os::kMac {
-        unique_ptr_PlatformEmbeddedFileWriterBase::new_07b1(
-            &mut rt::scoped(make_unique_6be8(embedded_target_arch, embedded_target_os)).0,
+        unique_ptr_PlatformEmbeddedFileWriterBase::__Cr_new_T_192_5224d::<PlatformEmbeddedFileWriterMac>(
+            &mut rt::scoped(make_unique_PlatformEmbeddedFileWriterMac_0(embedded_target_arch, embedded_target_os)).0,
         )
     } else if embedded_target_os == embedded_target_os::kWin {
-        unique_ptr_PlatformEmbeddedFileWriterBase::new_6296(
-            &mut rt::scoped(make_unique_ff32(embedded_target_arch, embedded_target_os)).0,
+        unique_ptr_PlatformEmbeddedFileWriterBase::__Cr_new_T_192_5224d::<PlatformEmbeddedFileWriterWin>(
+            &mut rt::scoped(make_unique_PlatformEmbeddedFileWriterWin_0(embedded_target_arch, embedded_target_os)).0,
         )
     } else if embedded_target_os == embedded_target_os::kZOS {
-        unique_ptr_PlatformEmbeddedFileWriterBase::new_8c48(
-            &mut rt::scoped(make_unique_b4c5(embedded_target_arch, embedded_target_os)).0,
+        unique_ptr_PlatformEmbeddedFileWriterBase::__Cr_new_T_192_5224d::<PlatformEmbeddedFileWriterZOS>(
+            &mut rt::scoped(make_unique_PlatformEmbeddedFileWriterZOS_0(embedded_target_arch, embedded_target_os)).0,
         )
     } else {
-        unique_ptr_PlatformEmbeddedFileWriterBase::new_fe19(
-            &mut rt::scoped(make_unique_67f9(embedded_target_arch, embedded_target_os)).0,
+        unique_ptr_PlatformEmbeddedFileWriterBase::__Cr_new_T_192_5224d::<PlatformEmbeddedFileWriterGeneric>(
+            &mut rt::scoped(make_unique_T_712::<PlatformEmbeddedFileWriterGeneric>(
+                PlatformEmbeddedFileWriterGeneric::new(embedded_target_arch, embedded_target_os),
+            ))
+            .0,
         )
     }
 }

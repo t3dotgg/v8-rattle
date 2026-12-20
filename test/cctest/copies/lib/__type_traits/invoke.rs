@@ -9,27 +9,24 @@
 //
 // From third_party/libc++/src/include/__type_traits/invoke.h
 
-use crate::include::v8_local_handle::{Local_Context, Local_Message, MaybeLocal_Value};
+use crate::include::v8_context::Context;
+use crate::include::v8_local_handle::{Local, MaybeLocal};
+use crate::include::v8_message::Message;
+use crate::include::v8_value::Value;
 use crate::lib::__algorithm::comp::__equal_to;
-use crate::lib::__functional::identity::__identity;
-use crate::lib::__type_traits::invoke::{__invoke_void_return_wrapper_bool_0, __invoke_void_return_wrapper_void_1};
+use crate::lib::__type_traits::invoke::{__invoke, __invoke_void_return_wrapper, __invoke_void_return_wrapper_void_1};
 use crate::lib::string::string;
-use crate::src::builtins::copies::lib::__type_traits::invoke::__invoke_void_return_wrapper_TNode_Smi_0;
-use crate::src::builtins::copies::src::codegen::tnode::{
-    TNode_NameDictionary, TNode_OrderedHashMap, TNode_OrderedHashSet, TNode_OrderedNameDictionary,
-};
 use crate::src::codegen::code_stub_assembler::CodeStubAssembler;
-use crate::src::codegen::tnode::{TNode_IntPtrT, TNode_JSAny, TNode_Object, TNode_Smi};
+use crate::src::codegen::tnode::{IntPtrT, TNode};
 use crate::src::compiler::node::Node;
 use crate::src::compiler::node_observer::{NodeObserver_Observation, ObservableNodeState};
-use crate::src::copies::lib::__type_traits::invoke::{
-    __invoke_void_return_wrapper_f32_0, __invoke_void_return_wrapper_f64_0, __invoke_void_return_wrapper_usize_0,
-    __invoke_void_return_wrapper_void_ptr_0,
-};
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{
-    Handle_NameDictionary, Handle_OrderedHashMap, Handle_OrderedHashSet, Handle_OrderedNameDictionary,
-};
+use crate::src::handles::handles::Handle;
+use crate::src::objects::dictionary::NameDictionary;
+use crate::src::objects::objects::Object;
+use crate::src::objects::ordered_hash_table::{OrderedHashMap, OrderedHashSet, OrderedNameDictionary};
+use crate::src::objects::smi::Smi;
+use crate::src::objects::union::JSAny;
 use crate::test_::cctest::test_api::{
     TestDeepFreezesJSApiObjectWithDelegate_Lambda_32102, TestDeepFreezesJSApiObjectWithDelegate_Lambda_32113,
     TestDeepFreezesJSApiObjectWithDelegate_Lambda_32123, TestFastApiCallsString_Lambda_30934,
@@ -69,10 +66,6 @@ use crate::test_::cctest::test_js_to_wasm::{
     FastJSWasmCallTester_CompileRunWithJSWasmCallNodeObserver_Lambda_650,
 };
 use crate::test_::cctest::torque::test_torque::TestTestRunLazyTwice_Lambda;
-use crate::test_::shared::copies::lib::__type_traits::invoke::{
-    __invoke_void_return_wrapper_MaybeLocal_Value_0, __invoke_void_return_wrapper_Observation_0,
-    __invoke_void_return_wrapper_i32_0, __invoke_void_return_wrapper_isize_0, __invoke_void_return_wrapper_u32_0,
-};
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_61f4f(
@@ -255,8 +248,8 @@ pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_73183(
 #[inline]
 pub unsafe fn __invoke_Lambda_ref_9cc9(
     __args: *mut TestMessageGetLineNumber_Lambda,
-    __args_2: Local_Context,
-    __args_3: Local_Message,
+    __args_2: Local<Context>,
+    __args_3: Local<Message>,
 ) {
     TestMessageGetLineNumber_Lambda::call(__args, __args_2, __args_3);
 }
@@ -264,8 +257,8 @@ pub unsafe fn __invoke_Lambda_ref_9cc9(
 #[inline]
 pub unsafe fn __invoke_Lambda_ref_ec70(
     __args: *mut TestMessageGetStartColumn_Lambda,
-    __args_2: Local_Context,
-    __args_3: Local_Message,
+    __args_2: Local<Context>,
+    __args_3: Local<Message>,
 ) {
     TestMessageGetStartColumn_Lambda::call(__args, __args_2, __args_3);
 }
@@ -273,8 +266,8 @@ pub unsafe fn __invoke_Lambda_ref_ec70(
 #[inline]
 pub unsafe fn __invoke_Lambda_ref_e46a(
     __args: *mut TestMessageGetEndColumn_Lambda,
-    __args_2: Local_Context,
-    __args_3: Local_Message,
+    __args_2: Local<Context>,
+    __args_3: Local<Message>,
 ) {
     TestMessageGetEndColumn_Lambda::call(__args, __args_2, __args_3);
 }
@@ -282,8 +275,8 @@ pub unsafe fn __invoke_Lambda_ref_e46a(
 #[inline]
 pub unsafe fn __invoke_Lambda_ref_01d6(
     __args: *mut TestMessageGetStartPosition_Lambda,
-    __args_2: Local_Context,
-    __args_3: Local_Message,
+    __args_2: Local<Context>,
+    __args_3: Local<Message>,
 ) {
     TestMessageGetStartPosition_Lambda::call(__args, __args_2, __args_3);
 }
@@ -291,8 +284,8 @@ pub unsafe fn __invoke_Lambda_ref_01d6(
 #[inline]
 pub unsafe fn __invoke_Lambda_ref_58ac(
     __args: *mut TestMessageGetEndPosition_Lambda,
-    __args_2: Local_Context,
-    __args_3: Local_Message,
+    __args_2: Local<Context>,
+    __args_3: Local<Message>,
 ) {
     TestMessageGetEndPosition_Lambda::call(__args, __args_2, __args_3);
 }
@@ -300,8 +293,8 @@ pub unsafe fn __invoke_Lambda_ref_58ac(
 #[inline]
 pub unsafe fn __invoke_Lambda_ref_ad8a(
     __args: *mut TestMessageGetSource_Lambda,
-    __args_2: Local_Context,
-    __args_3: Local_Message,
+    __args_2: Local<Context>,
+    __args_3: Local<Message>,
 ) {
     TestMessageGetSource_Lambda::call(__args, __args_2, __args_3);
 }
@@ -309,8 +302,8 @@ pub unsafe fn __invoke_Lambda_ref_ad8a(
 #[inline]
 pub unsafe fn __invoke_Lambda_ref_2d94(
     __args: *mut TestMessageGetSourceLine_Lambda,
-    __args_2: Local_Context,
-    __args_3: Local_Message,
+    __args_2: Local<Context>,
+    __args_3: Local<Message>,
 ) {
     TestMessageGetSourceLine_Lambda::call(__args, __args_2, __args_3);
 }
@@ -319,8 +312,8 @@ pub unsafe fn __invoke_Lambda_ref_2d94(
 pub unsafe fn __invoke_Lambda_ref_06f5(
     __args: *mut TestAllocateNameDictionary_Lambda_2159,
     __args_2: *mut CodeStubAssembler,
-    __args_3: TNode_IntPtrT,
-) -> TNode_NameDictionary {
+    __args_3: TNode<IntPtrT>,
+) -> TNode<NameDictionary> {
     TestAllocateNameDictionary_Lambda_2159::call(__args, __args_2, __args_3)
 }
 
@@ -329,7 +322,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_Isolate_ptr_i32_Lambda_ref_Isolate_ptr_re
     __args: *mut TestAllocateNameDictionary_Lambda_2162,
     __args_2: *mut Isolate,
     __args_3: i32,
-) -> Handle_NameDictionary {
+) -> Handle<NameDictionary> {
     TestAllocateNameDictionary_Lambda_2162::call(__args, __args_2, __args_3)
 }
 
@@ -337,8 +330,8 @@ pub unsafe fn __Cr___invoke_Lambda_ref_Isolate_ptr_i32_Lambda_ref_Isolate_ptr_re
 pub unsafe fn __invoke_Lambda_ref_8cd1(
     __args: *mut TestAllocateOrderedNameDictionary_Lambda_2169,
     __args_2: *mut CodeStubAssembler,
-    __args_3: TNode_IntPtrT,
-) -> TNode_OrderedNameDictionary {
+    __args_3: TNode<IntPtrT>,
+) -> TNode<OrderedNameDictionary> {
     TestAllocateOrderedNameDictionary_Lambda_2169::call(__args, __args_2, __args_3)
 }
 
@@ -347,7 +340,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_Isolate_ptr_i32_Lambda_ref_Isolate_ptr_re
     __args: *mut TestAllocateOrderedNameDictionary_Lambda_2172,
     __args_2: *mut Isolate,
     __args_3: i32,
-) -> Handle_OrderedNameDictionary {
+) -> Handle<OrderedNameDictionary> {
     TestAllocateOrderedNameDictionary_Lambda_2172::call(__args, __args_2, __args_3)
 }
 
@@ -355,8 +348,8 @@ pub unsafe fn __Cr___invoke_Lambda_ref_Isolate_ptr_i32_Lambda_ref_Isolate_ptr_re
 pub unsafe fn __invoke_Lambda_ref_5202(
     __args: *mut TestAllocateOrderedHashSet_Lambda_2180,
     __args_2: *mut CodeStubAssembler,
-    __args_3: TNode_IntPtrT,
-) -> TNode_OrderedHashSet {
+    __args_3: TNode<IntPtrT>,
+) -> TNode<OrderedHashSet> {
     TestAllocateOrderedHashSet_Lambda_2180::call(__args, __args_2, __args_3)
 }
 
@@ -365,7 +358,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_Isolate_ptr_i32_Lambda_ref_Isolate_ptr_re
     __args: *mut TestAllocateOrderedHashSet_Lambda_2183,
     __args_2: *mut Isolate,
     __args_3: i32,
-) -> Handle_OrderedHashSet {
+) -> Handle<OrderedHashSet> {
     TestAllocateOrderedHashSet_Lambda_2183::call(__args, __args_2, __args_3)
 }
 
@@ -373,8 +366,8 @@ pub unsafe fn __Cr___invoke_Lambda_ref_Isolate_ptr_i32_Lambda_ref_Isolate_ptr_re
 pub unsafe fn __invoke_Lambda_ref_b768(
     __args: *mut TestAllocateOrderedHashMap_Lambda_2192,
     __args_2: *mut CodeStubAssembler,
-    __args_3: TNode_IntPtrT,
-) -> TNode_OrderedHashMap {
+    __args_3: TNode<IntPtrT>,
+) -> TNode<OrderedHashMap> {
     TestAllocateOrderedHashMap_Lambda_2192::call(__args, __args_2, __args_3)
 }
 
@@ -383,21 +376,21 @@ pub unsafe fn __Cr___invoke_Lambda_ref_Isolate_ptr_i32_Lambda_ref_Isolate_ptr_re
     __args: *mut TestAllocateOrderedHashMap_Lambda_2195,
     __args_2: *mut Isolate,
     __args_3: i32,
-) -> Handle_OrderedHashMap {
+) -> Handle<OrderedHashMap> {
     TestAllocateOrderedHashMap_Lambda_2195::call(__args, __args_2, __args_3)
 }
 
 #[inline]
 pub unsafe fn __invoke_Lambda_ref_TNode_IntPtrT(
     __args: *mut CallFunctionWithStackPointerChecks_Handle_Smi_490e_Lambda,
-    __args_2: TNode_IntPtrT,
+    __args_2: TNode<IntPtrT>,
 ) {
     CallFunctionWithStackPointerChecks_Handle_Smi_490e_Lambda::call(__args, __args_2);
 }
 
 #[inline]
-pub unsafe fn __invoke_Lambda_ref_TNode_JSAny(__args: *mut TestArgumentsForEach_Lambda, __args_2: TNode_JSAny) {
-    TestArgumentsForEach_Lambda::call(__args, TNode_Object::new_JSAny(__args_2));
+pub unsafe fn __invoke_Lambda_ref_TNode_JSAny(__args: *mut TestArgumentsForEach_Lambda, __args_2: TNode<JSAny>) {
+    TestArgumentsForEach_Lambda::call(__args, TNode::<Object>::new_T::<JSAny>(__args_2));
 }
 
 #[inline]
@@ -546,7 +539,7 @@ pub unsafe fn __invoke_Lambda_ref_3086(
 }
 
 #[inline]
-pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_38bd4(__args: *mut TestTestRunLazyTwice_Lambda) -> TNode_Smi {
+pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_38bd4(__args: *mut TestTestRunLazyTwice_Lambda) -> TNode<Smi> {
     TestTestRunLazyTwice_Lambda::call(__args)
 }
 
@@ -555,68 +548,7 @@ pub unsafe fn __invoke___equal_to_ref_b500(__args: __equal_to, __args_2: *mut st
     __args.call_string_string(__args_2, __args_3)
 }
 
-#[inline]
-pub unsafe fn __invoke___identity_ref_3b13(
-    __args: __identity,
-    __args_2: *mut RegexParser_SymbolVectorElem,
-) -> *mut RegexParser_SymbolVectorElem {
-    __args.call_SymbolVectorElem_ref(__args_2)
-}
-
-#[inline]
-pub unsafe fn __invoke_fn_ref(__args: Option<unsafe fn() -> MaybeLocal_Value>) -> MaybeLocal_Value {
-    rt::known(__args)()
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __invoke_void_return_wrapper_Handle_NameDictionary_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __invoke_void_return_wrapper_Handle_OrderedHashMap_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __invoke_void_return_wrapper_Handle_OrderedHashSet_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __invoke_void_return_wrapper_Handle_OrderedNameDictionary_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __invoke_void_return_wrapper_TNode_NameDictionary_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __invoke_void_return_wrapper_TNode_OrderedHashMap_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __invoke_void_return_wrapper_TNode_OrderedHashSet_0 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __invoke_void_return_wrapper_TNode_OrderedNameDictionary_0 {
-    pub _empty: u8,
-}
-
-impl __invoke_void_return_wrapper_bool_0 {
+impl __invoke_void_return_wrapper<bool> {
     #[inline]
     pub unsafe fn __Cr___call_Lambda_ref_Lambda_ref_341_25bbe(
         __args: *mut TestFastApiCallsString_Lambda_30936,
@@ -632,7 +564,7 @@ impl __invoke_void_return_wrapper_bool_0 {
     }
 }
 
-impl __invoke_void_return_wrapper_f64_0 {
+impl __invoke_void_return_wrapper<f64> {
     #[inline]
     pub unsafe fn __Cr___call_Lambda_ref_Lambda_ref_341_917c3(__args: *mut TestFastApiCallsString_Lambda_30962) -> f64 {
         __Cr___invoke_Lambda_ref_Lambda_ref_88_df66e(__args) as f64
@@ -659,7 +591,7 @@ impl __invoke_void_return_wrapper_f64_0 {
     }
 }
 
-impl __invoke_void_return_wrapper_f32_0 {
+impl __invoke_void_return_wrapper<f32> {
     #[inline]
     pub unsafe fn __Cr___call_Lambda_ref_Lambda_ref_341_5eb92(__args: *mut TestFastApiCallsString_Lambda_30952) -> f32 {
         __Cr___invoke_Lambda_ref_Lambda_ref_88_946b0(__args) as f32
@@ -686,7 +618,7 @@ impl __invoke_void_return_wrapper_f32_0 {
     }
 }
 
-impl __invoke_void_return_wrapper_i32_0 {
+impl __invoke_void_return_wrapper<i32> {
     #[inline]
     pub unsafe fn __Cr___call_Lambda_ref_Lambda_ref_341_1720e(__args: *mut TestFastApiCallsString_Lambda_30939) -> i32 {
         __Cr___invoke_Lambda_ref_Lambda_ref_88_fcc9b(__args)
@@ -701,9 +633,18 @@ impl __invoke_void_return_wrapper_i32_0 {
     pub unsafe fn __Cr___call_Lambda_ref_Lambda_ref_341_b9154(__args: *mut TestFastApiCallsString_Lambda_30943) -> i32 {
         __Cr___invoke_Lambda_ref_Lambda_ref_88_cde84(__args)
     }
+
+    #[inline]
+    pub unsafe fn __call_Lambda_ref_4add(
+        __args: *mut FastJSWasmCallTester_CompileRunWithJSWasmCallNodeObserver_Lambda_650,
+        __args_2: *const Node,
+        __args_3: *const ObservableNodeState,
+    ) -> NodeObserver_Observation {
+        __invoke_Lambda_ref_3086(__args, __args_2, __args_3)
+    }
 }
 
-impl __invoke_void_return_wrapper_isize_0 {
+impl __invoke_void_return_wrapper<isize> {
     #[inline]
     pub unsafe fn __Cr___call_Lambda_ref_Lambda_ref_341_8bd3d(
         __args: *mut TestFastApiCallsString_Lambda_30975,
@@ -747,7 +688,7 @@ impl __invoke_void_return_wrapper_isize_0 {
     }
 }
 
-impl __invoke_void_return_wrapper_u32_0 {
+impl __invoke_void_return_wrapper<u32> {
     #[inline]
     pub unsafe fn __Cr___call_Lambda_ref_Lambda_ref_341_0a2bb(__args: *mut TestFastApiCallsString_Lambda_30945) -> u32 {
         __Cr___invoke_Lambda_ref_Lambda_ref_88_55c5a(__args) as u32
@@ -764,7 +705,7 @@ impl __invoke_void_return_wrapper_u32_0 {
     }
 }
 
-impl __invoke_void_return_wrapper_usize_0 {
+impl __invoke_void_return_wrapper<usize> {
     #[inline]
     pub unsafe fn __Cr___call_Lambda_ref_Lambda_ref_341_f199f(
         __args: *mut TestFastApiCallsString_Lambda_31002,
@@ -808,122 +749,113 @@ impl __invoke_void_return_wrapper_usize_0 {
     }
 }
 
-impl __invoke_void_return_wrapper_MaybeLocal_Value_0 {
+impl __invoke_void_return_wrapper<MaybeLocal<Value>> {
     #[inline]
-    pub unsafe fn __call_fn_ref(__args: Option<unsafe fn() -> MaybeLocal_Value>) -> MaybeLocal_Value {
-        __invoke_fn_ref(__args)
+    pub unsafe fn __call_fn_ref_fn_ref_341(__args: Option<unsafe fn() -> MaybeLocal<Value>>) -> MaybeLocal<Value> {
+        __invoke::<MaybeLocal<Value>>(__args)
     }
 }
 
-impl __invoke_void_return_wrapper_Handle_NameDictionary_0 {
+impl __invoke_void_return_wrapper<Handle<NameDictionary>> {
     #[inline]
-    pub unsafe fn __call_Lambda_ref_Isolate_ptr_i32(
+    pub unsafe fn __Cr___call_Lambda_ref_Isolate_ptr_i32_Lambda_ref_Isolate_ptr_ref_i32_ref_341_c9efc(
         __args: *mut TestAllocateNameDictionary_Lambda_2162,
         __args_2: *mut Isolate,
         __args_3: i32,
-    ) -> Handle_NameDictionary {
+    ) -> Handle<NameDictionary> {
         __Cr___invoke_Lambda_ref_Isolate_ptr_i32_Lambda_ref_Isolate_ptr_ref_i32_ref_88_26f49(__args, __args_2, __args_3)
     }
 }
 
-impl __invoke_void_return_wrapper_Handle_OrderedHashMap_0 {
+impl __invoke_void_return_wrapper<Handle<OrderedHashMap>> {
     #[inline]
-    pub unsafe fn __call_Lambda_ref_Isolate_ptr_i32(
+    pub unsafe fn __Cr___call_Lambda_ref_Isolate_ptr_i32_Lambda_ref_Isolate_ptr_ref_i32_ref_341_5bc15(
         __args: *mut TestAllocateOrderedHashMap_Lambda_2195,
         __args_2: *mut Isolate,
         __args_3: i32,
-    ) -> Handle_OrderedHashMap {
+    ) -> Handle<OrderedHashMap> {
         __Cr___invoke_Lambda_ref_Isolate_ptr_i32_Lambda_ref_Isolate_ptr_ref_i32_ref_88_2e5e2(__args, __args_2, __args_3)
     }
 }
 
-impl __invoke_void_return_wrapper_Handle_OrderedHashSet_0 {
+impl __invoke_void_return_wrapper<Handle<OrderedHashSet>> {
     #[inline]
-    pub unsafe fn __call_Lambda_ref_Isolate_ptr_i32(
+    pub unsafe fn __Cr___call_Lambda_ref_Isolate_ptr_i32_Lambda_ref_Isolate_ptr_ref_i32_ref_341_57c6d(
         __args: *mut TestAllocateOrderedHashSet_Lambda_2183,
         __args_2: *mut Isolate,
         __args_3: i32,
-    ) -> Handle_OrderedHashSet {
+    ) -> Handle<OrderedHashSet> {
         __Cr___invoke_Lambda_ref_Isolate_ptr_i32_Lambda_ref_Isolate_ptr_ref_i32_ref_88_d6caa(__args, __args_2, __args_3)
     }
 }
 
-impl __invoke_void_return_wrapper_Handle_OrderedNameDictionary_0 {
+impl __invoke_void_return_wrapper<Handle<OrderedNameDictionary>> {
     #[inline]
-    pub unsafe fn __call_Lambda_ref_Isolate_ptr_i32(
+    pub unsafe fn __Cr___call_Lambda_ref_Isolate_ptr_i32_Lambda_ref_Isolate_ptr_ref_i32_ref_341_5223c(
         __args: *mut TestAllocateOrderedNameDictionary_Lambda_2172,
         __args_2: *mut Isolate,
         __args_3: i32,
-    ) -> Handle_OrderedNameDictionary {
+    ) -> Handle<OrderedNameDictionary> {
         __Cr___invoke_Lambda_ref_Isolate_ptr_i32_Lambda_ref_Isolate_ptr_ref_i32_ref_88_65040(__args, __args_2, __args_3)
     }
 }
 
-impl __invoke_void_return_wrapper_TNode_NameDictionary_0 {
+impl __invoke_void_return_wrapper<TNode<NameDictionary>> {
     #[inline]
     pub unsafe fn __call_Lambda_ref_0a8e(
         __args: *mut TestAllocateNameDictionary_Lambda_2159,
         __args_2: *mut CodeStubAssembler,
-        __args_3: TNode_IntPtrT,
-    ) -> TNode_NameDictionary {
+        __args_3: TNode<IntPtrT>,
+    ) -> TNode<NameDictionary> {
         __invoke_Lambda_ref_06f5(__args, __args_2, __args_3)
     }
 }
 
-impl __invoke_void_return_wrapper_TNode_OrderedHashMap_0 {
+impl __invoke_void_return_wrapper<TNode<OrderedHashMap>> {
     #[inline]
     pub unsafe fn __call_Lambda_ref_6c15(
         __args: *mut TestAllocateOrderedHashMap_Lambda_2192,
         __args_2: *mut CodeStubAssembler,
-        __args_3: TNode_IntPtrT,
-    ) -> TNode_OrderedHashMap {
+        __args_3: TNode<IntPtrT>,
+    ) -> TNode<OrderedHashMap> {
         __invoke_Lambda_ref_b768(__args, __args_2, __args_3)
     }
 }
 
-impl __invoke_void_return_wrapper_TNode_OrderedHashSet_0 {
+impl __invoke_void_return_wrapper<TNode<OrderedHashSet>> {
     #[inline]
     pub unsafe fn __call_Lambda_ref_df4b(
         __args: *mut TestAllocateOrderedHashSet_Lambda_2180,
         __args_2: *mut CodeStubAssembler,
-        __args_3: TNode_IntPtrT,
-    ) -> TNode_OrderedHashSet {
+        __args_3: TNode<IntPtrT>,
+    ) -> TNode<OrderedHashSet> {
         __invoke_Lambda_ref_5202(__args, __args_2, __args_3)
     }
 }
 
-impl __invoke_void_return_wrapper_TNode_OrderedNameDictionary_0 {
+impl __invoke_void_return_wrapper<TNode<OrderedNameDictionary>> {
     #[inline]
     pub unsafe fn __call_Lambda_ref_2b68(
         __args: *mut TestAllocateOrderedNameDictionary_Lambda_2169,
         __args_2: *mut CodeStubAssembler,
-        __args_3: TNode_IntPtrT,
-    ) -> TNode_OrderedNameDictionary {
+        __args_3: TNode<IntPtrT>,
+    ) -> TNode<OrderedNameDictionary> {
         __invoke_Lambda_ref_8cd1(__args, __args_2, __args_3)
     }
 }
 
-impl __invoke_void_return_wrapper_TNode_Smi_0 {
+impl __invoke_void_return_wrapper<TNode<Smi>> {
     #[inline]
-    pub unsafe fn __Cr___call_Lambda_ref_Lambda_ref_341_1cd55(__args: *mut TestTestRunLazyTwice_Lambda) -> TNode_Smi {
+    pub unsafe fn __Cr___call_Lambda_ref_Lambda_ref_341_1cd55(__args: *mut TestTestRunLazyTwice_Lambda) -> TNode<Smi> {
         __Cr___invoke_Lambda_ref_Lambda_ref_88_38bd4(__args)
     }
 }
 
-impl __invoke_void_return_wrapper_Observation_0 {
+impl __invoke_void_return_wrapper<*mut rt::c_void> {
     #[inline]
-    pub unsafe fn __call_Lambda_ref_4add(
-        __args: *mut FastJSWasmCallTester_CompileRunWithJSWasmCallNodeObserver_Lambda_650,
-        __args_2: *const Node,
-        __args_3: *const ObservableNodeState,
-    ) -> NodeObserver_Observation {
-        __invoke_Lambda_ref_3086(__args, __args_2, __args_3)
-    }
-}
-
-impl __invoke_void_return_wrapper_void_ptr_0 {
-    #[inline]
-    pub unsafe fn __call_Lambda_ref(__args: *mut TestFastApiCallsString_Lambda_30934) -> *mut rt::c_void {
+    pub unsafe fn __Cr___call_Lambda_ref_Lambda_ref_341_02c54(
+        __args: *mut TestFastApiCallsString_Lambda_30934,
+    ) -> *mut rt::c_void {
         __Cr___invoke_Lambda_ref_Lambda_ref_88_61f4f(__args)
     }
 }
@@ -953,8 +885,8 @@ impl __invoke_void_return_wrapper_void_1 {
     #[inline]
     pub unsafe fn __call_Lambda_ref_d1bf(
         __args: *mut TestMessageGetLineNumber_Lambda,
-        __args_2: Local_Context,
-        __args_3: Local_Message,
+        __args_2: Local<Context>,
+        __args_3: Local<Message>,
     ) {
         __invoke_Lambda_ref_9cc9(__args, __args_2, __args_3);
     }
@@ -962,8 +894,8 @@ impl __invoke_void_return_wrapper_void_1 {
     #[inline]
     pub unsafe fn __call_Lambda_ref_bbdd(
         __args: *mut TestMessageGetStartColumn_Lambda,
-        __args_2: Local_Context,
-        __args_3: Local_Message,
+        __args_2: Local<Context>,
+        __args_3: Local<Message>,
     ) {
         __invoke_Lambda_ref_ec70(__args, __args_2, __args_3);
     }
@@ -971,8 +903,8 @@ impl __invoke_void_return_wrapper_void_1 {
     #[inline]
     pub unsafe fn __call_Lambda_ref_edbe(
         __args: *mut TestMessageGetEndColumn_Lambda,
-        __args_2: Local_Context,
-        __args_3: Local_Message,
+        __args_2: Local<Context>,
+        __args_3: Local<Message>,
     ) {
         __invoke_Lambda_ref_e46a(__args, __args_2, __args_3);
     }
@@ -980,8 +912,8 @@ impl __invoke_void_return_wrapper_void_1 {
     #[inline]
     pub unsafe fn __call_Lambda_ref_51be(
         __args: *mut TestMessageGetStartPosition_Lambda,
-        __args_2: Local_Context,
-        __args_3: Local_Message,
+        __args_2: Local<Context>,
+        __args_3: Local<Message>,
     ) {
         __invoke_Lambda_ref_01d6(__args, __args_2, __args_3);
     }
@@ -989,8 +921,8 @@ impl __invoke_void_return_wrapper_void_1 {
     #[inline]
     pub unsafe fn __call_Lambda_ref_8561(
         __args: *mut TestMessageGetEndPosition_Lambda,
-        __args_2: Local_Context,
-        __args_3: Local_Message,
+        __args_2: Local<Context>,
+        __args_3: Local<Message>,
     ) {
         __invoke_Lambda_ref_58ac(__args, __args_2, __args_3);
     }
@@ -998,8 +930,8 @@ impl __invoke_void_return_wrapper_void_1 {
     #[inline]
     pub unsafe fn __call_Lambda_ref_7383(
         __args: *mut TestMessageGetSource_Lambda,
-        __args_2: Local_Context,
-        __args_3: Local_Message,
+        __args_2: Local<Context>,
+        __args_3: Local<Message>,
     ) {
         __invoke_Lambda_ref_ad8a(__args, __args_2, __args_3);
     }
@@ -1007,8 +939,8 @@ impl __invoke_void_return_wrapper_void_1 {
     #[inline]
     pub unsafe fn __call_Lambda_ref_64f2(
         __args: *mut TestMessageGetSourceLine_Lambda,
-        __args_2: Local_Context,
-        __args_3: Local_Message,
+        __args_2: Local<Context>,
+        __args_3: Local<Message>,
     ) {
         __invoke_Lambda_ref_2d94(__args, __args_2, __args_3);
     }
@@ -1016,7 +948,7 @@ impl __invoke_void_return_wrapper_void_1 {
     #[inline]
     pub unsafe fn __Cr___call_Lambda_ref_TNode_IntPtrT_Lambda_ref_TNode_IntPtrT_ref_349_7e679(
         __args: *mut CallFunctionWithStackPointerChecks_Handle_Smi_490e_Lambda,
-        __args_2: TNode_IntPtrT,
+        __args_2: TNode<IntPtrT>,
     ) {
         __invoke_Lambda_ref_TNode_IntPtrT(__args, __args_2);
     }
@@ -1024,7 +956,7 @@ impl __invoke_void_return_wrapper_void_1 {
     #[inline]
     pub unsafe fn __Cr___call_Lambda_ref_TNode_JSAny_Lambda_ref_TNode_JSAny_ref_349_e5032(
         __args: *mut TestArgumentsForEach_Lambda,
-        __args_2: TNode_JSAny,
+        __args_2: TNode<JSAny>,
     ) {
         __invoke_Lambda_ref_TNode_JSAny(__args, __args_2);
     }
@@ -1162,215 +1094,217 @@ impl __invoke_void_return_wrapper_void_1 {
 pub unsafe fn __Cr___invoke_r_bool_Lambda_ref_Lambda_ref_355_8ea9e(
     __args: *mut TestFastApiCallsString_Lambda_30936,
 ) -> bool {
-    __invoke_void_return_wrapper_bool_0::__Cr___call_Lambda_ref_Lambda_ref_341_25bbe(__args)
+    __invoke_void_return_wrapper::<bool>::__Cr___call_Lambda_ref_Lambda_ref_341_25bbe(__args)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_r_bool_Lambda_ref_Lambda_ref_355_d709a(
     __args: *mut TestFastApiCallsString_Lambda_30937,
 ) -> bool {
-    __invoke_void_return_wrapper_bool_0::__Cr___call_Lambda_ref_Lambda_ref_341_0635b(__args)
+    __invoke_void_return_wrapper::<bool>::__Cr___call_Lambda_ref_Lambda_ref_341_0635b(__args)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_r_f64_Lambda_ref_Lambda_ref_355_208bf(
     __args: *mut TestFastApiCallsString_Lambda_30962,
 ) -> f64 {
-    __invoke_void_return_wrapper_f64_0::__Cr___call_Lambda_ref_Lambda_ref_341_917c3(__args)
+    __invoke_void_return_wrapper::<f64>::__Cr___call_Lambda_ref_Lambda_ref_341_917c3(__args)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_r_f64_Lambda_ref_Lambda_ref_355_2a310(
     __args: *mut TestFastApiCallsString_Lambda_30964,
 ) -> f64 {
-    __invoke_void_return_wrapper_f64_0::__Cr___call_Lambda_ref_Lambda_ref_341_995fe(__args)
+    __invoke_void_return_wrapper::<f64>::__Cr___call_Lambda_ref_Lambda_ref_341_995fe(__args)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_r_f64_Lambda_ref_Lambda_ref_355_2dc62(
     __args: *mut TestFastApiCallsString_Lambda_30966,
 ) -> f64 {
-    __invoke_void_return_wrapper_f64_0::__Cr___call_Lambda_ref_Lambda_ref_341_c4394(__args)
+    __invoke_void_return_wrapper::<f64>::__Cr___call_Lambda_ref_Lambda_ref_341_c4394(__args)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_r_f64_Lambda_ref_Lambda_ref_355_29e00(
     __args: *mut TestFastApiCallsString_Lambda_30968,
 ) -> f64 {
-    __invoke_void_return_wrapper_f64_0::__Cr___call_Lambda_ref_Lambda_ref_341_0c902(__args)
+    __invoke_void_return_wrapper::<f64>::__Cr___call_Lambda_ref_Lambda_ref_341_0c902(__args)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_r_f64_Lambda_ref_Lambda_ref_355_f49ea(
     __args: *mut TestFastApiCallsString_Lambda_30970,
 ) -> f64 {
-    __invoke_void_return_wrapper_f64_0::__Cr___call_Lambda_ref_Lambda_ref_341_5073f(__args)
+    __invoke_void_return_wrapper::<f64>::__Cr___call_Lambda_ref_Lambda_ref_341_5073f(__args)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_r_f32_Lambda_ref_Lambda_ref_355_67d6f(
     __args: *mut TestFastApiCallsString_Lambda_30952,
 ) -> f32 {
-    __invoke_void_return_wrapper_f32_0::__Cr___call_Lambda_ref_Lambda_ref_341_5eb92(__args)
+    __invoke_void_return_wrapper::<f32>::__Cr___call_Lambda_ref_Lambda_ref_341_5eb92(__args)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_r_f32_Lambda_ref_Lambda_ref_355_81d2b(
     __args: *mut TestFastApiCallsString_Lambda_30954,
 ) -> f32 {
-    __invoke_void_return_wrapper_f32_0::__Cr___call_Lambda_ref_Lambda_ref_341_a93a4(__args)
+    __invoke_void_return_wrapper::<f32>::__Cr___call_Lambda_ref_Lambda_ref_341_a93a4(__args)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_r_f32_Lambda_ref_Lambda_ref_355_2f686(
     __args: *mut TestFastApiCallsString_Lambda_30956,
 ) -> f32 {
-    __invoke_void_return_wrapper_f32_0::__Cr___call_Lambda_ref_Lambda_ref_341_30488(__args)
+    __invoke_void_return_wrapper::<f32>::__Cr___call_Lambda_ref_Lambda_ref_341_30488(__args)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_r_f32_Lambda_ref_Lambda_ref_355_d2134(
     __args: *mut TestFastApiCallsString_Lambda_30958,
 ) -> f32 {
-    __invoke_void_return_wrapper_f32_0::__Cr___call_Lambda_ref_Lambda_ref_341_a41c6(__args)
+    __invoke_void_return_wrapper::<f32>::__Cr___call_Lambda_ref_Lambda_ref_341_a41c6(__args)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_r_f32_Lambda_ref_Lambda_ref_355_f1b9a(
     __args: *mut TestFastApiCallsString_Lambda_30960,
 ) -> f32 {
-    __invoke_void_return_wrapper_f32_0::__Cr___call_Lambda_ref_Lambda_ref_341_f04fd(__args)
+    __invoke_void_return_wrapper::<f32>::__Cr___call_Lambda_ref_Lambda_ref_341_f04fd(__args)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_r_i32_Lambda_ref_Lambda_ref_355_68cab(
     __args: *mut TestFastApiCallsString_Lambda_30939,
 ) -> i32 {
-    __invoke_void_return_wrapper_i32_0::__Cr___call_Lambda_ref_Lambda_ref_341_1720e(__args)
+    __invoke_void_return_wrapper::<i32>::__Cr___call_Lambda_ref_Lambda_ref_341_1720e(__args)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_r_i32_Lambda_ref_Lambda_ref_355_1ef03(
     __args: *mut TestFastApiCallsString_Lambda_30941,
 ) -> i32 {
-    __invoke_void_return_wrapper_i32_0::__Cr___call_Lambda_ref_Lambda_ref_341_001e3(__args)
+    __invoke_void_return_wrapper::<i32>::__Cr___call_Lambda_ref_Lambda_ref_341_001e3(__args)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_r_i32_Lambda_ref_Lambda_ref_355_79f72(
     __args: *mut TestFastApiCallsString_Lambda_30943,
 ) -> i32 {
-    __invoke_void_return_wrapper_i32_0::__Cr___call_Lambda_ref_Lambda_ref_341_b9154(__args)
+    __invoke_void_return_wrapper::<i32>::__Cr___call_Lambda_ref_Lambda_ref_341_b9154(__args)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_r_isize_Lambda_ref_Lambda_ref_355_558e3(
     __args: *mut TestFastApiCallsString_Lambda_30975,
 ) -> isize {
-    __invoke_void_return_wrapper_isize_0::__Cr___call_Lambda_ref_Lambda_ref_341_8bd3d(__args)
+    __invoke_void_return_wrapper::<isize>::__Cr___call_Lambda_ref_Lambda_ref_341_8bd3d(__args)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_r_isize_Lambda_ref_Lambda_ref_355_c9e56(
     __args: *mut TestFastApiCallsString_Lambda_30979,
 ) -> isize {
-    __invoke_void_return_wrapper_isize_0::__Cr___call_Lambda_ref_Lambda_ref_341_ad4d6(__args)
+    __invoke_void_return_wrapper::<isize>::__Cr___call_Lambda_ref_Lambda_ref_341_ad4d6(__args)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_r_isize_Lambda_ref_Lambda_ref_355_0e4b7(
     __args: *mut TestFastApiCallsString_Lambda_30983,
 ) -> isize {
-    __invoke_void_return_wrapper_isize_0::__Cr___call_Lambda_ref_Lambda_ref_341_62780(__args)
+    __invoke_void_return_wrapper::<isize>::__Cr___call_Lambda_ref_Lambda_ref_341_62780(__args)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_r_isize_Lambda_ref_Lambda_ref_355_33047(
     __args: *mut TestFastApiCallsString_Lambda_30989,
 ) -> isize {
-    __invoke_void_return_wrapper_isize_0::__Cr___call_Lambda_ref_Lambda_ref_341_8fa7b(__args)
+    __invoke_void_return_wrapper::<isize>::__Cr___call_Lambda_ref_Lambda_ref_341_8fa7b(__args)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_r_isize_Lambda_ref_Lambda_ref_355_fe3ec(
     __args: *mut TestFastApiCallsString_Lambda_30993,
 ) -> isize {
-    __invoke_void_return_wrapper_isize_0::__Cr___call_Lambda_ref_Lambda_ref_341_ed36b(__args)
+    __invoke_void_return_wrapper::<isize>::__Cr___call_Lambda_ref_Lambda_ref_341_ed36b(__args)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_r_isize_Lambda_ref_Lambda_ref_355_3315a(
     __args: *mut TestFastApiCallsString_Lambda_30997,
 ) -> isize {
-    __invoke_void_return_wrapper_isize_0::__Cr___call_Lambda_ref_Lambda_ref_341_5a4c6(__args)
+    __invoke_void_return_wrapper::<isize>::__Cr___call_Lambda_ref_Lambda_ref_341_5a4c6(__args)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_r_u32_Lambda_ref_Lambda_ref_355_c6508(
     __args: *mut TestFastApiCallsString_Lambda_30945,
 ) -> u32 {
-    __invoke_void_return_wrapper_u32_0::__Cr___call_Lambda_ref_Lambda_ref_341_0a2bb(__args)
+    __invoke_void_return_wrapper::<u32>::__Cr___call_Lambda_ref_Lambda_ref_341_0a2bb(__args)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_r_u32_Lambda_ref_Lambda_ref_355_6b310(
     __args: *mut TestFastApiCallsString_Lambda_30947,
 ) -> u32 {
-    __invoke_void_return_wrapper_u32_0::__Cr___call_Lambda_ref_Lambda_ref_341_45887(__args)
+    __invoke_void_return_wrapper::<u32>::__Cr___call_Lambda_ref_Lambda_ref_341_45887(__args)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_r_u32_Lambda_ref_Lambda_ref_355_bf044(
     __args: *mut TestFastApiCallsString_Lambda_30949,
 ) -> u32 {
-    __invoke_void_return_wrapper_u32_0::__Cr___call_Lambda_ref_Lambda_ref_341_74354(__args)
+    __invoke_void_return_wrapper::<u32>::__Cr___call_Lambda_ref_Lambda_ref_341_74354(__args)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_r_usize_Lambda_ref_Lambda_ref_355_0d69b(
     __args: *mut TestFastApiCallsString_Lambda_31002,
 ) -> usize {
-    __invoke_void_return_wrapper_usize_0::__Cr___call_Lambda_ref_Lambda_ref_341_f199f(__args)
+    __invoke_void_return_wrapper::<usize>::__Cr___call_Lambda_ref_Lambda_ref_341_f199f(__args)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_r_usize_Lambda_ref_Lambda_ref_355_295c9(
     __args: *mut TestFastApiCallsString_Lambda_31006,
 ) -> usize {
-    __invoke_void_return_wrapper_usize_0::__Cr___call_Lambda_ref_Lambda_ref_341_8ac4b(__args)
+    __invoke_void_return_wrapper::<usize>::__Cr___call_Lambda_ref_Lambda_ref_341_8ac4b(__args)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_r_usize_Lambda_ref_Lambda_ref_355_b7381(
     __args: *mut TestFastApiCallsString_Lambda_31010,
 ) -> usize {
-    __invoke_void_return_wrapper_usize_0::__Cr___call_Lambda_ref_Lambda_ref_341_ac558(__args)
+    __invoke_void_return_wrapper::<usize>::__Cr___call_Lambda_ref_Lambda_ref_341_ac558(__args)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_r_usize_Lambda_ref_Lambda_ref_355_7c1db(
     __args: *mut TestFastApiCallsString_Lambda_31016,
 ) -> usize {
-    __invoke_void_return_wrapper_usize_0::__Cr___call_Lambda_ref_Lambda_ref_341_46241(__args)
+    __invoke_void_return_wrapper::<usize>::__Cr___call_Lambda_ref_Lambda_ref_341_46241(__args)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_r_usize_Lambda_ref_Lambda_ref_355_a0907(
     __args: *mut TestFastApiCallsString_Lambda_31020,
 ) -> usize {
-    __invoke_void_return_wrapper_usize_0::__Cr___call_Lambda_ref_Lambda_ref_341_25c8d(__args)
+    __invoke_void_return_wrapper::<usize>::__Cr___call_Lambda_ref_Lambda_ref_341_25c8d(__args)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_r_usize_Lambda_ref_Lambda_ref_355_17c38(
     __args: *mut TestFastApiCallsString_Lambda_31024,
 ) -> usize {
-    __invoke_void_return_wrapper_usize_0::__Cr___call_Lambda_ref_Lambda_ref_341_79bcf(__args)
+    __invoke_void_return_wrapper::<usize>::__Cr___call_Lambda_ref_Lambda_ref_341_79bcf(__args)
 }
 
 #[inline]
-pub unsafe fn __invoke_r_MaybeLocal_Value_fn_ref(__args: Option<unsafe fn() -> MaybeLocal_Value>) -> MaybeLocal_Value {
-    __invoke_void_return_wrapper_MaybeLocal_Value_0::__call_fn_ref(__args)
+pub unsafe fn __invoke_r_MaybeLocal_Value_fn_ref(
+    __args: Option<unsafe fn() -> MaybeLocal<Value>>,
+) -> MaybeLocal<Value> {
+    __invoke_void_return_wrapper::<MaybeLocal<Value>>::__call_fn_ref_fn_ref_341(__args)
 }
 
 #[inline]
@@ -1378,8 +1312,8 @@ pub unsafe fn __invoke_r_d885(
     __args: *mut TestAllocateNameDictionary_Lambda_2162,
     __args_2: *mut Isolate,
     __args_3: i32,
-) -> Handle_NameDictionary {
-    __invoke_void_return_wrapper_Handle_NameDictionary_0::__call_Lambda_ref_Isolate_ptr_i32(__args, __args_2, __args_3)
+) -> Handle<NameDictionary> {
+    __invoke_void_return_wrapper::<Handle<NameDictionary>>::__Cr___call_Lambda_ref_Isolate_ptr_i32_Lambda_ref_Isolate_ptr_ref_i32_ref_341_c9efc(__args, __args_2, __args_3)
 }
 
 #[inline]
@@ -1387,8 +1321,8 @@ pub unsafe fn __invoke_r_f098(
     __args: *mut TestAllocateOrderedHashMap_Lambda_2195,
     __args_2: *mut Isolate,
     __args_3: i32,
-) -> Handle_OrderedHashMap {
-    __invoke_void_return_wrapper_Handle_OrderedHashMap_0::__call_Lambda_ref_Isolate_ptr_i32(__args, __args_2, __args_3)
+) -> Handle<OrderedHashMap> {
+    __invoke_void_return_wrapper::<Handle<OrderedHashMap>>::__Cr___call_Lambda_ref_Isolate_ptr_i32_Lambda_ref_Isolate_ptr_ref_i32_ref_341_5bc15(__args, __args_2, __args_3)
 }
 
 #[inline]
@@ -1396,8 +1330,8 @@ pub unsafe fn __invoke_r_0285(
     __args: *mut TestAllocateOrderedHashSet_Lambda_2183,
     __args_2: *mut Isolate,
     __args_3: i32,
-) -> Handle_OrderedHashSet {
-    __invoke_void_return_wrapper_Handle_OrderedHashSet_0::__call_Lambda_ref_Isolate_ptr_i32(__args, __args_2, __args_3)
+) -> Handle<OrderedHashSet> {
+    __invoke_void_return_wrapper::<Handle<OrderedHashSet>>::__Cr___call_Lambda_ref_Isolate_ptr_i32_Lambda_ref_Isolate_ptr_ref_i32_ref_341_57c6d(__args, __args_2, __args_3)
 }
 
 #[inline]
@@ -1405,51 +1339,49 @@ pub unsafe fn __invoke_r_c4da(
     __args: *mut TestAllocateOrderedNameDictionary_Lambda_2172,
     __args_2: *mut Isolate,
     __args_3: i32,
-) -> Handle_OrderedNameDictionary {
-    __invoke_void_return_wrapper_Handle_OrderedNameDictionary_0::__call_Lambda_ref_Isolate_ptr_i32(
-        __args, __args_2, __args_3,
-    )
+) -> Handle<OrderedNameDictionary> {
+    __invoke_void_return_wrapper::<Handle<OrderedNameDictionary>>::__Cr___call_Lambda_ref_Isolate_ptr_i32_Lambda_ref_Isolate_ptr_ref_i32_ref_341_5223c(__args, __args_2, __args_3)
 }
 
 #[inline]
 pub unsafe fn __invoke_r_b50f(
     __args: *mut TestAllocateNameDictionary_Lambda_2159,
     __args_2: *mut CodeStubAssembler,
-    __args_3: TNode_IntPtrT,
-) -> TNode_NameDictionary {
-    __invoke_void_return_wrapper_TNode_NameDictionary_0::__call_Lambda_ref_0a8e(__args, __args_2, __args_3)
+    __args_3: TNode<IntPtrT>,
+) -> TNode<NameDictionary> {
+    __invoke_void_return_wrapper::<TNode<NameDictionary>>::__call_Lambda_ref_0a8e(__args, __args_2, __args_3)
 }
 
 #[inline]
 pub unsafe fn __invoke_r_2652(
     __args: *mut TestAllocateOrderedHashMap_Lambda_2192,
     __args_2: *mut CodeStubAssembler,
-    __args_3: TNode_IntPtrT,
-) -> TNode_OrderedHashMap {
-    __invoke_void_return_wrapper_TNode_OrderedHashMap_0::__call_Lambda_ref_6c15(__args, __args_2, __args_3)
+    __args_3: TNode<IntPtrT>,
+) -> TNode<OrderedHashMap> {
+    __invoke_void_return_wrapper::<TNode<OrderedHashMap>>::__call_Lambda_ref_6c15(__args, __args_2, __args_3)
 }
 
 #[inline]
 pub unsafe fn __invoke_r_e579(
     __args: *mut TestAllocateOrderedHashSet_Lambda_2180,
     __args_2: *mut CodeStubAssembler,
-    __args_3: TNode_IntPtrT,
-) -> TNode_OrderedHashSet {
-    __invoke_void_return_wrapper_TNode_OrderedHashSet_0::__call_Lambda_ref_df4b(__args, __args_2, __args_3)
+    __args_3: TNode<IntPtrT>,
+) -> TNode<OrderedHashSet> {
+    __invoke_void_return_wrapper::<TNode<OrderedHashSet>>::__call_Lambda_ref_df4b(__args, __args_2, __args_3)
 }
 
 #[inline]
 pub unsafe fn __invoke_r_64ff(
     __args: *mut TestAllocateOrderedNameDictionary_Lambda_2169,
     __args_2: *mut CodeStubAssembler,
-    __args_3: TNode_IntPtrT,
-) -> TNode_OrderedNameDictionary {
-    __invoke_void_return_wrapper_TNode_OrderedNameDictionary_0::__call_Lambda_ref_2b68(__args, __args_2, __args_3)
+    __args_3: TNode<IntPtrT>,
+) -> TNode<OrderedNameDictionary> {
+    __invoke_void_return_wrapper::<TNode<OrderedNameDictionary>>::__call_Lambda_ref_2b68(__args, __args_2, __args_3)
 }
 
 #[inline]
-pub unsafe fn __invoke_r_TNode_Smi_Lambda_ref(__args: *mut TestTestRunLazyTwice_Lambda) -> TNode_Smi {
-    __invoke_void_return_wrapper_TNode_Smi_0::__Cr___call_Lambda_ref_Lambda_ref_341_1cd55(__args)
+pub unsafe fn __invoke_r_TNode_Smi_Lambda_ref(__args: *mut TestTestRunLazyTwice_Lambda) -> TNode<Smi> {
+    __invoke_void_return_wrapper::<TNode<Smi>>::__Cr___call_Lambda_ref_Lambda_ref_341_1cd55(__args)
 }
 
 #[inline]
@@ -1458,12 +1390,12 @@ pub unsafe fn __invoke_r_Observation_7445(
     __args_2: *const Node,
     __args_3: *const ObservableNodeState,
 ) -> NodeObserver_Observation {
-    __invoke_void_return_wrapper_Observation_0::__call_Lambda_ref_4add(__args, __args_2, __args_3)
+    __invoke_void_return_wrapper::<i32>::__call_Lambda_ref_4add(__args, __args_2, __args_3)
 }
 
 #[inline]
 pub unsafe fn __invoke_r_void_ptr_Lambda_ref(__args: *mut TestFastApiCallsString_Lambda_30934) -> *mut rt::c_void {
-    __invoke_void_return_wrapper_void_ptr_0::__call_Lambda_ref(__args)
+    __invoke_void_return_wrapper::<*mut rt::c_void>::__Cr___call_Lambda_ref_Lambda_ref_341_02c54(__args)
 }
 
 #[inline]
@@ -1490,8 +1422,8 @@ pub unsafe fn __Cr___invoke_r_void_Lambda_ref_Lambda_ref_355_4ba1f(
 #[inline]
 pub unsafe fn __invoke_r_void_Lambda_ref_e522(
     __args: *mut TestMessageGetLineNumber_Lambda,
-    __args_2: Local_Context,
-    __args_3: Local_Message,
+    __args_2: Local<Context>,
+    __args_3: Local<Message>,
 ) {
     __invoke_void_return_wrapper_void_1::__call_Lambda_ref_d1bf(__args, __args_2, __args_3);
 }
@@ -1499,8 +1431,8 @@ pub unsafe fn __invoke_r_void_Lambda_ref_e522(
 #[inline]
 pub unsafe fn __invoke_r_void_Lambda_ref_893b(
     __args: *mut TestMessageGetStartColumn_Lambda,
-    __args_2: Local_Context,
-    __args_3: Local_Message,
+    __args_2: Local<Context>,
+    __args_3: Local<Message>,
 ) {
     __invoke_void_return_wrapper_void_1::__call_Lambda_ref_bbdd(__args, __args_2, __args_3);
 }
@@ -1508,8 +1440,8 @@ pub unsafe fn __invoke_r_void_Lambda_ref_893b(
 #[inline]
 pub unsafe fn __invoke_r_void_Lambda_ref_7ecb(
     __args: *mut TestMessageGetEndColumn_Lambda,
-    __args_2: Local_Context,
-    __args_3: Local_Message,
+    __args_2: Local<Context>,
+    __args_3: Local<Message>,
 ) {
     __invoke_void_return_wrapper_void_1::__call_Lambda_ref_edbe(__args, __args_2, __args_3);
 }
@@ -1517,8 +1449,8 @@ pub unsafe fn __invoke_r_void_Lambda_ref_7ecb(
 #[inline]
 pub unsafe fn __invoke_r_void_Lambda_ref_aebf(
     __args: *mut TestMessageGetStartPosition_Lambda,
-    __args_2: Local_Context,
-    __args_3: Local_Message,
+    __args_2: Local<Context>,
+    __args_3: Local<Message>,
 ) {
     __invoke_void_return_wrapper_void_1::__call_Lambda_ref_51be(__args, __args_2, __args_3);
 }
@@ -1526,8 +1458,8 @@ pub unsafe fn __invoke_r_void_Lambda_ref_aebf(
 #[inline]
 pub unsafe fn __invoke_r_void_Lambda_ref_cc3f(
     __args: *mut TestMessageGetEndPosition_Lambda,
-    __args_2: Local_Context,
-    __args_3: Local_Message,
+    __args_2: Local<Context>,
+    __args_3: Local<Message>,
 ) {
     __invoke_void_return_wrapper_void_1::__call_Lambda_ref_8561(__args, __args_2, __args_3);
 }
@@ -1535,8 +1467,8 @@ pub unsafe fn __invoke_r_void_Lambda_ref_cc3f(
 #[inline]
 pub unsafe fn __invoke_r_void_Lambda_ref_abc4(
     __args: *mut TestMessageGetSource_Lambda,
-    __args_2: Local_Context,
-    __args_3: Local_Message,
+    __args_2: Local<Context>,
+    __args_3: Local<Message>,
 ) {
     __invoke_void_return_wrapper_void_1::__call_Lambda_ref_7383(__args, __args_2, __args_3);
 }
@@ -1544,8 +1476,8 @@ pub unsafe fn __invoke_r_void_Lambda_ref_abc4(
 #[inline]
 pub unsafe fn __invoke_r_void_Lambda_ref_aee8(
     __args: *mut TestMessageGetSourceLine_Lambda,
-    __args_2: Local_Context,
-    __args_3: Local_Message,
+    __args_2: Local<Context>,
+    __args_3: Local<Message>,
 ) {
     __invoke_void_return_wrapper_void_1::__call_Lambda_ref_64f2(__args, __args_2, __args_3);
 }
@@ -1553,7 +1485,7 @@ pub unsafe fn __invoke_r_void_Lambda_ref_aee8(
 #[inline]
 pub unsafe fn __invoke_r_void_Lambda_ref_TNode_IntPtrT(
     __args: *mut CallFunctionWithStackPointerChecks_Handle_Smi_490e_Lambda,
-    __args_2: TNode_IntPtrT,
+    __args_2: TNode<IntPtrT>,
 ) {
     __invoke_void_return_wrapper_void_1::__Cr___call_Lambda_ref_TNode_IntPtrT_Lambda_ref_TNode_IntPtrT_ref_349_7e679(
         __args, __args_2,
@@ -1561,7 +1493,7 @@ pub unsafe fn __invoke_r_void_Lambda_ref_TNode_IntPtrT(
 }
 
 #[inline]
-pub unsafe fn __invoke_r_void_Lambda_ref_TNode_JSAny(__args: *mut TestArgumentsForEach_Lambda, __args_2: TNode_JSAny) {
+pub unsafe fn __invoke_r_void_Lambda_ref_TNode_JSAny(__args: *mut TestArgumentsForEach_Lambda, __args_2: TNode<JSAny>) {
     __invoke_void_return_wrapper_void_1::__Cr___call_Lambda_ref_TNode_JSAny_Lambda_ref_TNode_JSAny_ref_349_e5032(
         __args, __args_2,
     );

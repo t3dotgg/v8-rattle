@@ -4,24 +4,24 @@
 //
 // From experimental/redline/core/known_keys.cc
 
-use crate::experimental::redline::copies::lib::__iterator::wrap_iter::{
-    __wrap_iter_Statement_ptr_ptr, __wrap_iter_const_Expression_ptr_ptr, __wrap_iter_const_Node_ptr_ptr,
-    op_eq___wrap_iter_Statement_ptr_ptr_ref, op_eq___wrap_iter_const_Expression_ptr_ptr_ref,
-    op_eq___wrap_iter_const_Node_ptr_ptr_ref,
-};
-use crate::experimental::redline::copies::lib::__vector::vector::{
-    vector_Expression_ptr, vector_Identifier_ptr, vector_KnownKey, vector_Node_ptr, vector_Statement_ptr,
-};
 use crate::experimental::redline::core_::builder::{Builder, KnownKey, js_type};
 use crate::experimental::redline::core_::tunable::Tunable;
 use crate::experimental::redline::fast::ast::{
-    AssignmentExpression, ClassBody, ClassData, Expression, FunctionData, Identifier, MemberExpression, Node,
-    ObjectExpression, Statement, VariableDeclarator, assign_op, method_kind, property_kind,
+    AssignmentExpression, ClassBody, ClassData, ClassDeclaration, ClassExpression, Expression, ExpressionStatement,
+    FunctionData, FunctionDeclaration, FunctionExpression, Identifier, MemberExpression, MethodDefinition,
+    NewExpression, Node, NumericLiteral, ObjectExpression, Property, PropertyDefinition, RestElement, Statement,
+    StringLiteral, ThisExpression, VariableDeclarator, assign_op, method_kind, property_kind,
 };
 use crate::experimental::redline::fast::scope::{Binding, ScopeAnalysis};
 use crate::experimental::redline::fast::tree::Tree;
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __Cr_op_eq_T_T_bc68b, __wrap_iter};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::{
+    __Cr_vector_Expression_ptr_1a37f, __Cr_vector_Identifier_ptr_0287e, __Cr_vector_Node_ptr_bfb49,
+    __Cr_vector_Statement_ptr_35b77, vector_KnownKey,
+};
 use crate::lib::string::string;
-use crate::lib::string_view::{op_eq_i8_char_traits_i8_1, string_view};
+use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 use crate::third_party::libc__::src::src::string::to_string_isize;
 
 pub static kKnownKeysMaxClassDepth: rt::Global<Tunable> = rt::Global::zeroed();
@@ -29,13 +29,18 @@ pub static kKnownKeysMaxClassDepth: rt::Global<Tunable> = rt::Global::zeroed();
 pub unsafe fn start_kKnownKeysMaxClassDepth() {
     Tunable::ctor(
         kKnownKeysMaxClassDepth.p(),
-        string_view { __data_: c"codegen.known_keys.max_class_depth".as_ptr(), __size_: 34 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"codegen.known_keys.max_class_depth".as_ptr(),
+            __size_: 34,
+            _of: std::marker::PhantomData,
+        },
         8.0,
         0.0,
         64.0,
-        string_view {
+        basic_string_view::<i8, char_traits_i8> {
             __data_: c"most superclasses whose members count as known keys of a class and of its instances".as_ptr(),
             __size_: 83,
+            _of: std::marker::PhantomData,
         },
     );
 }
@@ -46,16 +51,15 @@ pub unsafe fn Arity(fn_: *const FunctionData) -> i32 {
         return -1;
     }
     let mut n: i32 = 0;
-    let range_1: *const vector_Expression_ptr = &raw const (*fn_).params;
-    let mut begin_1 = vector_Expression_ptr::begin_const(range_1);
-    let end_1 = vector_Expression_ptr::end_const(range_1);
-    while !op_eq___wrap_iter_const_Expression_ptr_ptr_ref(begin_1, end_1) {
+    let mut begin_1 = __Cr_vector_Expression_ptr_1a37f::begin_const(&raw const (*fn_).params);
+    let end_1 = __Cr_vector_Expression_ptr_1a37f::end_const(&raw const (*fn_).params);
+    while !__Cr_op_eq_T_T_1f82b::<*mut Expression>(begin_1, end_1) {
         let param = *begin_1.op_deref() as *const Expression;
-        if (*param).base.Is_RestElement() {
+        if (*param).base.Is::<{ RestElement::kKind }>() {
             break;
         }
         n = n.wrapping_add(1);
-        __wrap_iter_const_Expression_ptr_ptr::op_inc(&raw mut begin_1);
+        __wrap_iter::<*const *mut Expression>::__Cr_op_inc_9f5ff(&raw mut begin_1);
     }
     n
 }
@@ -66,27 +70,29 @@ pub unsafe fn AddThisStores(tree: *mut Tree, fn_: *const FunctionData, on_instan
     if fn_.is_null() || (*fn_).body.is_null() {
         return;
     }
-    let range_1: *mut vector_Statement_ptr = &raw mut (*(*fn_).body).body;
-    let mut begin_1 = vector_Statement_ptr::begin(range_1);
-    let end_1 = vector_Statement_ptr::end(range_1);
-    while !op_eq___wrap_iter_Statement_ptr_ptr_ref(begin_1, end_1) {
+    let mut begin_1 = __Cr_vector_Statement_ptr_35b77::begin(&raw mut (*(*fn_).body).body);
+    let end_1 = __Cr_vector_Statement_ptr_35b77::end(&raw mut (*(*fn_).body).body);
+    while !__Cr_op_eq_T_T_bc68b::<*mut Statement>(begin_1, end_1) {
         'next: {
             let statement = *begin_1.op_deref() as *const Statement;
-            let expression = Node::As_ExpressionStatement_const(statement as *const Node);
+            let expression =
+                Node::As_const::<ExpressionStatement, { ExpressionStatement::kKind }>(statement as *const Node);
             if expression.is_null() {
                 break 'next;
             }
-            let assign =
-                Node::As_AssignmentExpression((*expression).expression as *mut Node) as *const AssignmentExpression;
+            let assign = Node::As::<AssignmentExpression, { AssignmentExpression::kKind }>(
+                (*expression).expression as *mut Node,
+            ) as *const AssignmentExpression;
             if assign.is_null() || (*assign).op != assign_op::kAssign {
                 break 'next;
             }
-            let member = Node::As_MemberExpression((*assign).left as *mut Node) as *const MemberExpression;
-            if member.is_null() || !(*(*member).object).base.Is_ThisExpression() {
+            let member = Node::As::<MemberExpression, { MemberExpression::kKind }>((*assign).left as *mut Node)
+                as *const MemberExpression;
+            if member.is_null() || !(*(*member).object).base.Is::<{ ThisExpression::kKind }>() {
                 break 'next;
             }
             let name = KeyName(tree, (*member).property, (*member).computed);
-            if !name.__Cr_empty_const_13357() {
+            if !name.empty() {
                 AddKnownKey(
                     keys,
                     &KnownKey {
@@ -98,7 +104,7 @@ pub unsafe fn AddThisStores(tree: *mut Tree, fn_: *const FunctionData, on_instan
                 );
             }
         }
-        __wrap_iter_Statement_ptr_ptr::op_inc(&raw mut begin_1);
+        __wrap_iter::<*mut *mut Statement>::__Cr_op_inc_0be8d(&raw mut begin_1);
     }
 }
 
@@ -108,18 +114,18 @@ pub unsafe fn ClassOfBinding(binding: *const Binding) -> *const ClassData {
     if declaration.is_null() {
         return std::ptr::null::<ClassData>();
     }
-    let cls = Node::As_ClassDeclaration(declaration);
+    let cls = Node::As::<ClassDeclaration, { ClassDeclaration::kKind }>(declaration);
     if !cls.is_null() {
         return if cls.is_null() { std::ptr::null_mut::<ClassData>() } else { &raw mut (*cls).base_ClassData };
     }
-    let cls = Node::As_ClassExpression(declaration);
+    let cls = Node::As::<ClassExpression, { ClassExpression::kKind }>(declaration);
     if !cls.is_null() {
         return if cls.is_null() { std::ptr::null_mut::<ClassData>() } else { &raw mut (*cls).base_ClassData };
     }
-    let declarator = Node::As_VariableDeclarator(declaration);
+    let declarator = Node::As::<VariableDeclarator, { VariableDeclarator::kKind }>(declaration);
     if !declarator.is_null() {
         if (*declarator).target == (*binding).identifier as *mut Expression && !(*declarator).init.is_null() {
-            let p_ = Node::As_ClassExpression((*declarator).init as *mut Node);
+            let p_ = Node::As::<ClassExpression, { ClassExpression::kKind }>((*declarator).init as *mut Node);
             return if p_.is_null() { std::ptr::null_mut::<ClassData>() } else { &raw mut (*p_).base_ClassData };
         }
     }
@@ -136,19 +142,18 @@ pub unsafe fn AddClassChainKeys(builder: *mut Builder, mut cls: *const ClassData
             let _own = rt::guard(&raw mut own);
             AddClassKeys(Builder::tree(builder), (*cls).body, &raw mut own);
             for key in rt::each(vector_KnownKey::begin(&raw mut own).__i_, vector_KnownKey::end(&raw mut own).__i_) {
-                let mut shadowed: bool = false;
-                let range_2: *mut vector_KnownKey = keys;
-                for known in rt::each(vector_KnownKey::begin(range_2).__i_, vector_KnownKey::end(range_2).__i_) {
+                let mut shadowed = false;
+                for known in rt::each(vector_KnownKey::begin(keys).__i_, vector_KnownKey::end(keys).__i_) {
                     shadowed = shadowed
                         || (op_eq_i8_char_traits_i8_1((*known).name, (*key).name)
                             && (*known).on_instance == (*key).on_instance);
                 }
                 if !shadowed {
-                    vector_KnownKey::push_back(keys, key);
+                    vector_KnownKey::__Cr_push_back_T_e0fab(keys, key);
                 }
             }
             let super_name = if !(*cls).super_class.is_null() {
-                Node::As_Identifier((*cls).super_class as *mut Node)
+                Node::As::<Identifier, { Identifier::kKind }>((*cls).super_class as *mut Node)
             } else {
                 std::ptr::null_mut::<Identifier>()
             } as *const Identifier;
@@ -163,19 +168,23 @@ pub unsafe fn AddClassChainKeys(builder: *mut Builder, mut cls: *const ClassData
     }
 }
 
-pub unsafe fn KeyName(tree: *mut Tree, key: *const Expression, computed: bool) -> string_view {
+pub unsafe fn KeyName(
+    tree: *mut Tree,
+    key: *const Expression,
+    computed: bool,
+) -> basic_string_view<i8, char_traits_i8> {
     if key.is_null() {
-        return string_view::__Cr_new_41bb1();
+        return basic_string_view::<i8, char_traits_i8>::new();
     }
-    let id = Node::As_Identifier_const(key as *const Node);
+    let id = Node::As_const::<Identifier, { Identifier::kKind }>(key as *const Node);
     if !id.is_null() {
-        return if computed { string_view::__Cr_new_41bb1() } else { (*id).name };
+        return if computed { basic_string_view::<i8, char_traits_i8>::new() } else { (*id).name };
     }
-    let text = Node::As_StringLiteral_const(key as *const Node);
+    let text = Node::As_const::<StringLiteral, { StringLiteral::kKind }>(key as *const Node);
     if !text.is_null() {
         return Tree::Intern(tree, string::to_string_view(&raw const (*text).value));
     }
-    let number = Node::As_NumericLiteral_const(key as *const Node);
+    let number = Node::As_const::<NumericLiteral, { NumericLiteral::kKind }>(key as *const Node);
     if !number.is_null() {
         let value = (*number).value;
         // Integers only: they are the names that the printer and the parser
@@ -188,42 +197,46 @@ pub unsafe fn KeyName(tree: *mut Tree, key: *const Expression, computed: bool) -
             };
         }
     }
-    string_view::__Cr_new_41bb1()
+    basic_string_view::<i8, char_traits_i8>::new()
 }
 
 pub unsafe fn AddKnownKey(keys: *mut vector_KnownKey, key: *const KnownKey) {
-    let range_1: *mut vector_KnownKey = keys;
-    for known in rt::each(vector_KnownKey::begin(range_1).__i_, vector_KnownKey::end(range_1).__i_) {
+    for known in rt::each(vector_KnownKey::begin(keys).__i_, vector_KnownKey::end(keys).__i_) {
         if op_eq_i8_char_traits_i8_1((*known).name, (*key).name) && (*known).on_instance == (*key).on_instance {
             (*known).type_ = (*key).type_;
             (*known).arity = (*key).arity;
             return;
         }
     }
-    vector_KnownKey::push_back(keys, key);
+    vector_KnownKey::__Cr_push_back_T_e0fab(keys, key);
 }
 
 pub unsafe fn AddObjectLiteralKeys(tree: *mut Tree, object: *const ObjectExpression, keys: *mut vector_KnownKey) {
-    let range_1: *const vector_Node_ptr = &raw const (*object).properties;
-    let mut begin_1 = vector_Node_ptr::begin_const(range_1);
-    let end_1 = vector_Node_ptr::end_const(range_1);
-    while !op_eq___wrap_iter_const_Node_ptr_ptr_ref(begin_1, end_1) {
+    let mut begin_1 = __Cr_vector_Node_ptr_bfb49::begin_const(&raw const (*object).properties);
+    let end_1 = __Cr_vector_Node_ptr_bfb49::end_const(&raw const (*object).properties);
+    while !__Cr_op_eq_T_T_1f82b::<*mut Node>(begin_1, end_1) {
         'next: {
             let node = *begin_1.op_deref() as *const Node;
-            let property = Node::As_Property_const(node);
+            let property = Node::As_const::<Property, { Property::kKind }>(node);
             if property.is_null() {
                 break 'next;
             }
             let name = KeyName(tree, (*property).key, (*property).computed);
             // `__proto__: v` sets the prototype and makes no property.
-            if name.__Cr_empty_const_13357()
-                || (op_eq_i8_char_traits_i8_1(name, string_view { __data_: c"__proto__".as_ptr(), __size_: 9 })
-                    && !(*property).computed)
+            if name.empty()
+                || (op_eq_i8_char_traits_i8_1(
+                    name,
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"__proto__".as_ptr(),
+                        __size_: 9,
+                        _of: std::marker::PhantomData,
+                    },
+                ) && !(*property).computed)
             {
                 break 'next;
             }
             if (*property).method {
-                let p_ = Node::As_FunctionExpression((*property).value as *mut Node);
+                let p_ = Node::As::<FunctionExpression, { FunctionExpression::kKind }>((*property).value as *mut Node);
                 AddKnownKey(
                     keys,
                     &KnownKey {
@@ -251,21 +264,20 @@ pub unsafe fn AddObjectLiteralKeys(tree: *mut Tree, object: *const ObjectExpress
                 );
             }
         }
-        __wrap_iter_const_Node_ptr_ptr::op_inc(&raw mut begin_1);
+        __wrap_iter::<*const *mut Node>::__Cr_op_inc_9f5ff(&raw mut begin_1);
     }
 }
 
 pub unsafe fn AddClassKeys(tree: *mut Tree, body: *const ClassBody, keys: *mut vector_KnownKey) {
-    let range_1: *const vector_Node_ptr = &raw const (*body).members;
-    let mut begin_1 = vector_Node_ptr::begin_const(range_1);
-    let end_1 = vector_Node_ptr::end_const(range_1);
-    while !op_eq___wrap_iter_const_Node_ptr_ptr_ref(begin_1, end_1) {
+    let mut begin_1 = __Cr_vector_Node_ptr_bfb49::begin_const(&raw const (*body).members);
+    let end_1 = __Cr_vector_Node_ptr_bfb49::end_const(&raw const (*body).members);
+    while !__Cr_op_eq_T_T_1f82b::<*mut Node>(begin_1, end_1) {
         'next: {
             let member = *begin_1.op_deref() as *const Node;
-            let field = Node::As_PropertyDefinition(member);
+            let field = Node::As_const::<PropertyDefinition, { PropertyDefinition::kKind }>(member);
             if !field.is_null() {
                 let name = KeyName(tree, (*field).key, (*field).computed);
-                if !name.__Cr_empty_const_13357() {
+                if !name.empty() {
                     // A field without an initializer holds undefined.
                     AddKnownKey(
                         keys,
@@ -283,7 +295,7 @@ pub unsafe fn AddClassKeys(tree: *mut Tree, body: *const ClassBody, keys: *mut v
                 }
                 break 'next;
             }
-            let method = Node::As_MethodDefinition_const(member);
+            let method = Node::As_const::<MethodDefinition, { MethodDefinition::kKind }>(member);
             if method.is_null() {
                 break 'next;
             }
@@ -301,7 +313,7 @@ pub unsafe fn AddClassKeys(tree: *mut Tree, body: *const ClassBody, keys: *mut v
                 break 'next;
             }
             let name = KeyName(tree, (*method).key, (*method).computed);
-            if name.__Cr_empty_const_13357() {
+            if name.empty() {
                 break 'next;
             }
             if (*method).method_kind == method_kind::kMethod {
@@ -325,7 +337,7 @@ pub unsafe fn AddClassKeys(tree: *mut Tree, body: *const ClassBody, keys: *mut v
                 );
             }
         }
-        __wrap_iter_const_Node_ptr_ptr::op_inc(&raw mut begin_1);
+        __wrap_iter::<*const *mut Node>::__Cr_op_inc_9f5ff(&raw mut begin_1);
     }
 }
 
@@ -345,20 +357,22 @@ pub unsafe fn DeriveKnownKeys(builder: *mut Builder, binding: *const Binding, ke
     if !cls.is_null() {
         AddClassChainKeys(builder, cls, keys);
     } else if !(*binding).declaration.is_null() {
-        let declarator = Node::As_VariableDeclarator((*binding).declaration) as *const VariableDeclarator;
+        let declarator = Node::As::<VariableDeclarator, { VariableDeclarator::kKind }>((*binding).declaration)
+            as *const VariableDeclarator;
         let init = if !declarator.is_null() && (*declarator).target == (*binding).identifier as *mut Expression {
             (*declarator).init
         } else {
             std::ptr::null_mut::<Expression>()
         } as *const Expression;
         if !init.is_null() {
-            let object = Node::As_ObjectExpression_const(init as *const Node);
+            let object = Node::As_const::<ObjectExpression, { ObjectExpression::kKind }>(init as *const Node);
             if !object.is_null() {
                 AddObjectLiteralKeys(tree, object, keys);
             } else {
-                let construct = Node::As_NewExpression_const(init as *const Node);
+                let construct = Node::As_const::<NewExpression, { NewExpression::kKind }>(init as *const Node);
                 if !construct.is_null() {
-                    let callee = Node::As_Identifier((*construct).callee as *mut Node) as *const Identifier;
+                    let callee = Node::As::<Identifier, { Identifier::kKind }>((*construct).callee as *mut Node)
+                        as *const Identifier;
                     let target = if !callee.is_null() {
                         ScopeAnalysis::BindingOf(Builder::scopes(builder), callee)
                     } else {
@@ -373,7 +387,8 @@ pub unsafe fn DeriveKnownKeys(builder: *mut Builder, binding: *const Binding, ke
                             AddInstanceKeys(&raw const class_keys, keys);
                         } else if !(*target).declaration.is_null() {
                             // A constructor function: its `this.x = v` stores.
-                            let p_ = Node::As_FunctionDeclaration((*target).declaration);
+                            let p_ =
+                                Node::As::<FunctionDeclaration, { FunctionDeclaration::kKind }>((*target).declaration);
                             AddThisStores(
                                 tree,
                                 if p_.is_null() {
@@ -391,13 +406,13 @@ pub unsafe fn DeriveKnownKeys(builder: *mut Builder, binding: *const Binding, ke
         }
     }
     // The stores `binding.p = v` anywhere in the program.
-    let range_1: *const vector_Identifier_ptr = &raw const (*binding).references;
-    for reference in
-        rt::values(vector_Identifier_ptr::begin_const(range_1).__i_, vector_Identifier_ptr::end_const(range_1).__i_)
-    {
+    for reference in rt::values(
+        __Cr_vector_Identifier_ptr_0287e::begin_const(&raw const (*binding).references).__i_,
+        __Cr_vector_Identifier_ptr_0287e::end_const(&raw const (*binding).references).__i_,
+    ) {
         let parent = Builder::ParentOf(builder, &raw mut (*reference).base.base);
         let member: *mut MemberExpression = if !parent.is_null() {
-            Node::As_MemberExpression(parent)
+            Node::As::<MemberExpression, { MemberExpression::kKind }>(parent)
         } else {
             std::ptr::null_mut::<MemberExpression>()
         };
@@ -406,7 +421,7 @@ pub unsafe fn DeriveKnownKeys(builder: *mut Builder, binding: *const Binding, ke
         }
         let grandparent = Builder::ParentOf(builder, &raw mut (*member).base.base);
         let assign: *mut AssignmentExpression = if !grandparent.is_null() {
-            Node::As_AssignmentExpression(grandparent)
+            Node::As::<AssignmentExpression, { AssignmentExpression::kKind }>(grandparent)
         } else {
             std::ptr::null_mut::<AssignmentExpression>()
         };
@@ -414,7 +429,7 @@ pub unsafe fn DeriveKnownKeys(builder: *mut Builder, binding: *const Binding, ke
             continue;
         }
         let name = KeyName(tree, (*member).property, (*member).computed);
-        if !name.__Cr_empty_const_13357() {
+        if !name.empty() {
             AddKnownKey(
                 keys,
                 &KnownKey {

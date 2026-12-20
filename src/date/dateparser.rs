@@ -4,16 +4,16 @@
 //
 // From src/date/dateparser-inl.h, src/date/dateparser.cc, src/date/dateparser.h
 
-use crate::src::base::vector::{Vector_const_u16, Vector_const_u8};
+use crate::src::base::vector::base_Vector_d161b;
 use crate::src::common::globals::kMaxInt;
 use crate::src::execution::isolate::Isolate;
 use crate::src::objects::smi::Smi;
 use crate::src::strings::char_predicates::{AsciiAlphaToLower, IsDecimalDigit, IsWhiteSpace, IsWhiteSpaceOrLineTerminator};
 
 impl DateParser {
-    pub unsafe fn Parse_const_u8(isolate: *mut Isolate, str_: Vector_const_u8, out: *mut f64) -> bool {
-        let mut in_ = DateParser_InputReader_const_u8::new(str_);
-        let mut scanner = DateParser_DateStringTokenizer_const_u8::new(&raw mut in_);
+    pub unsafe fn Parse_const_u8(isolate: *mut Isolate, str_: base_Vector_d161b<u8>, out: *mut f64) -> bool {
+        let mut in_ = DateParser_InputReader::<u8>::new(str_);
+        let mut scanner = DateParser_DateStringTokenizer::<u8>::new(&raw mut in_);
         let mut tz = DateParser_TimeZoneComposer::new();
         let mut time = DateParser_TimeComposer::new();
         let mut day = DateParser_DayComposer::new();
@@ -23,17 +23,18 @@ impl DateParser {
         if DateParser_DateToken::IsInvalid(&raw mut next_unhandled_token) {
             return false;
         }
-        let mut has_read_number: bool = !DateParser_DayComposer::IsEmpty(&raw const day);
+        let mut has_read_number = !DateParser_DayComposer::IsEmpty(&raw const day);
         // If there's anything left, continue with the legacy parser.
-        let mut legacy_parser: bool = false;
+        let mut legacy_parser = false;
         let mut token = next_unhandled_token;
         while !DateParser_DateToken::IsEndOfInput(&raw mut token) {
             if DateParser_DateToken::IsNumber(&raw mut token) {
                 legacy_parser = true;
                 has_read_number = true;
                 let mut n = DateParser_DateToken::number(&raw mut token);
-                if DateParser_DateStringTokenizer_const_u8::SkipSymbol(&raw mut scanner, b':' as i8) {
-                    if DateParser_DateStringTokenizer_const_u8::SkipSymbol(&raw mut scanner, b':' as i8) {
+                if DateParser_DateStringTokenizer::<u8>::internal_SkipSymbol_i8_93d1a(&raw mut scanner, b':' as i8) {
+                    if DateParser_DateStringTokenizer::<u8>::internal_SkipSymbol_i8_93d1a(&raw mut scanner, b':' as i8)
+                    {
                         // n + "::"
                         if !DateParser_TimeComposer::IsEmpty(&raw const time) {
                             return false;
@@ -46,22 +47,26 @@ impl DateParser {
                             return false;
                         }
                         if DateParser_DateToken::IsSymbol_i8(
-                            &mut DateParser_DateStringTokenizer_const_u8::Peek(&raw mut scanner),
+                            &mut DateParser_DateStringTokenizer::<u8>::Peek(&raw mut scanner),
                             b'.' as i8,
                         ) {
-                            DateParser_DateStringTokenizer_const_u8::Next(&raw mut scanner);
+                            DateParser_DateStringTokenizer::<u8>::internal_Next_a3f02(&raw mut scanner);
                         }
                     }
-                } else if DateParser_DateStringTokenizer_const_u8::SkipSymbol(&raw mut scanner, b'.' as i8)
-                    && DateParser_TimeComposer::IsExpecting(&raw const time, n)
+                } else if DateParser_DateStringTokenizer::<u8>::internal_SkipSymbol_i8_93d1a(
+                    &raw mut scanner,
+                    b'.' as i8,
+                ) && DateParser_TimeComposer::IsExpecting(&raw const time, n)
                 {
                     DateParser_TimeComposer::Add(&raw mut time, n);
-                    if !DateParser_DateToken::IsNumber(&mut DateParser_DateStringTokenizer_const_u8::Peek(
+                    if !DateParser_DateToken::IsNumber(&mut DateParser_DateStringTokenizer::<u8>::Peek(
                         &raw mut scanner,
                     )) {
                         return false;
                     }
-                    let ms = Self::ReadMilliseconds(DateParser_DateStringTokenizer_const_u8::Next(&raw mut scanner));
+                    let ms = Self::ReadMilliseconds(DateParser_DateStringTokenizer::<u8>::internal_Next_a3f02(
+                        &raw mut scanner,
+                    ));
                     if ms < 0 {
                         return false;
                     }
@@ -72,7 +77,7 @@ impl DateParser {
                     DateParser_TimeComposer::AddFinal(&raw mut time, n);
                     // Require end, white space, "Z", "+" or "-" immediately after
                     // finalizing time.
-                    let mut peek = DateParser_DateStringTokenizer_const_u8::Peek(&raw mut scanner);
+                    let mut peek = DateParser_DateStringTokenizer::<u8>::Peek(&raw mut scanner);
                     if !DateParser_DateToken::IsEndOfInput(&raw mut peek)
                         && !DateParser_DateToken::IsWhiteSpace(&raw mut peek)
                         && !DateParser_DateToken::IsKeywordZ(&raw mut peek)
@@ -84,7 +89,7 @@ impl DateParser {
                     if !DateParser_DayComposer::Add(&raw mut day, n) {
                         return false;
                     }
-                    DateParser_DateStringTokenizer_const_u8::SkipSymbol(&raw mut scanner, b'-' as i8);
+                    DateParser_DateStringTokenizer::<u8>::internal_SkipSymbol_i8_93d1a(&raw mut scanner, b'-' as i8);
                 }
             } else if DateParser_DateToken::IsKeyword(&raw mut token) {
                 legacy_parser = true;
@@ -95,7 +100,7 @@ impl DateParser {
                     DateParser_TimeComposer::SetHourOffset(&raw mut time, value);
                 } else if type_ == Self::MONTH_NAME {
                     DateParser_DayComposer::SetNamedMonth(&raw mut day, value);
-                    DateParser_DateStringTokenizer_const_u8::SkipSymbol(&raw mut scanner, b'-' as i8);
+                    DateParser_DateStringTokenizer::<u8>::internal_SkipSymbol_i8_93d1a(&raw mut scanner, b'-' as i8);
                 } else if type_ == Self::TIME_ZONE_NAME && has_read_number {
                     DateParser_TimeZoneComposer::Set(&raw mut tz, value);
                 } else {
@@ -105,9 +110,8 @@ impl DateParser {
                     }
                     // The first number has to be separated from garbage words by
                     // whitespace or other separators.
-                    if DateParser_DateToken::IsNumber(&mut DateParser_DateStringTokenizer_const_u8::Peek(
-                        &raw mut scanner,
-                    )) {
+                    if DateParser_DateToken::IsNumber(&mut DateParser_DateStringTokenizer::<u8>::Peek(&raw mut scanner))
+                    {
                         return false;
                     }
                 }
@@ -120,15 +124,14 @@ impl DateParser {
                 // The following number may be empty.
                 let mut n: i32 = 0;
                 let mut length: i32 = 0;
-                if DateParser_DateToken::IsNumber(&mut DateParser_DateStringTokenizer_const_u8::Peek(&raw mut scanner))
-                {
-                    let mut next_token = DateParser_DateStringTokenizer_const_u8::Next(&raw mut scanner);
+                if DateParser_DateToken::IsNumber(&mut DateParser_DateStringTokenizer::<u8>::Peek(&raw mut scanner)) {
+                    let mut next_token = DateParser_DateStringTokenizer::<u8>::internal_Next_a3f02(&raw mut scanner);
                     length = DateParser_DateToken::length(&raw mut next_token);
                     n = DateParser_DateToken::number(&raw mut next_token);
                 }
                 has_read_number = true;
                 if DateParser_DateToken::IsSymbol_i8(
-                    &mut DateParser_DateStringTokenizer_const_u8::Peek(&raw mut scanner),
+                    &mut DateParser_DateStringTokenizer::<u8>::Peek(&raw mut scanner),
                     b':' as i8,
                 ) {
                     DateParser_TimeZoneComposer::SetAbsoluteHour(&raw mut tz, n);
@@ -153,9 +156,9 @@ impl DateParser {
                 // Extra sign or ')' is illegal if a number has been read.
                 return false;
             }
-            token = DateParser_DateStringTokenizer_const_u8::Next(&raw mut scanner);
+            token = DateParser_DateStringTokenizer::<u8>::internal_Next_a3f02(&raw mut scanner);
         }
-        let success: bool = DateParser_DayComposer::Write(&raw mut day, out)
+        let success = DateParser_DayComposer::Write(&raw mut day, out)
             && DateParser_TimeComposer::Write(&raw mut time, out)
             && DateParser_TimeZoneComposer::Write(&raw mut tz, out);
         if legacy_parser && success {
@@ -164,9 +167,9 @@ impl DateParser {
         success
     }
 
-    pub unsafe fn Parse_const_u16(isolate: *mut Isolate, str_: Vector_const_u16, out: *mut f64) -> bool {
-        let mut in_ = DateParser_InputReader_const_u16::new(str_);
-        let mut scanner = DateParser_DateStringTokenizer_const_u16::new(&raw mut in_);
+    pub unsafe fn Parse_const_u16(isolate: *mut Isolate, str_: base_Vector_d161b<u16>, out: *mut f64) -> bool {
+        let mut in_ = DateParser_InputReader::<u16>::new_Vector_const_u16(str_);
+        let mut scanner = DateParser_DateStringTokenizer::<u16>::new_InputReader_const_u16_ptr(&raw mut in_);
         let mut tz = DateParser_TimeZoneComposer::new();
         let mut time = DateParser_TimeComposer::new();
         let mut day = DateParser_DayComposer::new();
@@ -176,17 +179,18 @@ impl DateParser {
         if DateParser_DateToken::IsInvalid(&raw mut next_unhandled_token) {
             return false;
         }
-        let mut has_read_number: bool = !DateParser_DayComposer::IsEmpty(&raw const day);
+        let mut has_read_number = !DateParser_DayComposer::IsEmpty(&raw const day);
         // If there's anything left, continue with the legacy parser.
-        let mut legacy_parser: bool = false;
+        let mut legacy_parser = false;
         let mut token = next_unhandled_token;
         while !DateParser_DateToken::IsEndOfInput(&raw mut token) {
             if DateParser_DateToken::IsNumber(&raw mut token) {
                 legacy_parser = true;
                 has_read_number = true;
                 let mut n = DateParser_DateToken::number(&raw mut token);
-                if DateParser_DateStringTokenizer_const_u16::SkipSymbol(&raw mut scanner, b':' as i8) {
-                    if DateParser_DateStringTokenizer_const_u16::SkipSymbol(&raw mut scanner, b':' as i8) {
+                if DateParser_DateStringTokenizer::<u16>::internal_SkipSymbol_i8_355cb(&raw mut scanner, b':' as i8) {
+                    if DateParser_DateStringTokenizer::<u16>::internal_SkipSymbol_i8_355cb(&raw mut scanner, b':' as i8)
+                    {
                         // n + "::"
                         if !DateParser_TimeComposer::IsEmpty(&raw const time) {
                             return false;
@@ -199,22 +203,26 @@ impl DateParser {
                             return false;
                         }
                         if DateParser_DateToken::IsSymbol_i8(
-                            &mut DateParser_DateStringTokenizer_const_u16::Peek(&raw mut scanner),
+                            &mut DateParser_DateStringTokenizer::<u16>::Peek(&raw mut scanner),
                             b'.' as i8,
                         ) {
-                            DateParser_DateStringTokenizer_const_u16::Next(&raw mut scanner);
+                            DateParser_DateStringTokenizer::<u16>::internal_Next_59d08(&raw mut scanner);
                         }
                     }
-                } else if DateParser_DateStringTokenizer_const_u16::SkipSymbol(&raw mut scanner, b'.' as i8)
-                    && DateParser_TimeComposer::IsExpecting(&raw const time, n)
+                } else if DateParser_DateStringTokenizer::<u16>::internal_SkipSymbol_i8_355cb(
+                    &raw mut scanner,
+                    b'.' as i8,
+                ) && DateParser_TimeComposer::IsExpecting(&raw const time, n)
                 {
                     DateParser_TimeComposer::Add(&raw mut time, n);
-                    if !DateParser_DateToken::IsNumber(&mut DateParser_DateStringTokenizer_const_u16::Peek(
+                    if !DateParser_DateToken::IsNumber(&mut DateParser_DateStringTokenizer::<u16>::Peek(
                         &raw mut scanner,
                     )) {
                         return false;
                     }
-                    let ms = Self::ReadMilliseconds(DateParser_DateStringTokenizer_const_u16::Next(&raw mut scanner));
+                    let ms = Self::ReadMilliseconds(DateParser_DateStringTokenizer::<u16>::internal_Next_59d08(
+                        &raw mut scanner,
+                    ));
                     if ms < 0 {
                         return false;
                     }
@@ -225,7 +233,7 @@ impl DateParser {
                     DateParser_TimeComposer::AddFinal(&raw mut time, n);
                     // Require end, white space, "Z", "+" or "-" immediately after
                     // finalizing time.
-                    let mut peek = DateParser_DateStringTokenizer_const_u16::Peek(&raw mut scanner);
+                    let mut peek = DateParser_DateStringTokenizer::<u16>::Peek(&raw mut scanner);
                     if !DateParser_DateToken::IsEndOfInput(&raw mut peek)
                         && !DateParser_DateToken::IsWhiteSpace(&raw mut peek)
                         && !DateParser_DateToken::IsKeywordZ(&raw mut peek)
@@ -237,7 +245,7 @@ impl DateParser {
                     if !DateParser_DayComposer::Add(&raw mut day, n) {
                         return false;
                     }
-                    DateParser_DateStringTokenizer_const_u16::SkipSymbol(&raw mut scanner, b'-' as i8);
+                    DateParser_DateStringTokenizer::<u16>::internal_SkipSymbol_i8_355cb(&raw mut scanner, b'-' as i8);
                 }
             } else if DateParser_DateToken::IsKeyword(&raw mut token) {
                 legacy_parser = true;
@@ -248,7 +256,7 @@ impl DateParser {
                     DateParser_TimeComposer::SetHourOffset(&raw mut time, value);
                 } else if type_ == Self::MONTH_NAME {
                     DateParser_DayComposer::SetNamedMonth(&raw mut day, value);
-                    DateParser_DateStringTokenizer_const_u16::SkipSymbol(&raw mut scanner, b'-' as i8);
+                    DateParser_DateStringTokenizer::<u16>::internal_SkipSymbol_i8_355cb(&raw mut scanner, b'-' as i8);
                 } else if type_ == Self::TIME_ZONE_NAME && has_read_number {
                     DateParser_TimeZoneComposer::Set(&raw mut tz, value);
                 } else {
@@ -258,7 +266,7 @@ impl DateParser {
                     }
                     // The first number has to be separated from garbage words by
                     // whitespace or other separators.
-                    if DateParser_DateToken::IsNumber(&mut DateParser_DateStringTokenizer_const_u16::Peek(
+                    if DateParser_DateToken::IsNumber(&mut DateParser_DateStringTokenizer::<u16>::Peek(
                         &raw mut scanner,
                     )) {
                         return false;
@@ -273,15 +281,14 @@ impl DateParser {
                 // The following number may be empty.
                 let mut n: i32 = 0;
                 let mut length: i32 = 0;
-                if DateParser_DateToken::IsNumber(&mut DateParser_DateStringTokenizer_const_u16::Peek(&raw mut scanner))
-                {
-                    let mut next_token = DateParser_DateStringTokenizer_const_u16::Next(&raw mut scanner);
+                if DateParser_DateToken::IsNumber(&mut DateParser_DateStringTokenizer::<u16>::Peek(&raw mut scanner)) {
+                    let mut next_token = DateParser_DateStringTokenizer::<u16>::internal_Next_59d08(&raw mut scanner);
                     length = DateParser_DateToken::length(&raw mut next_token);
                     n = DateParser_DateToken::number(&raw mut next_token);
                 }
                 has_read_number = true;
                 if DateParser_DateToken::IsSymbol_i8(
-                    &mut DateParser_DateStringTokenizer_const_u16::Peek(&raw mut scanner),
+                    &mut DateParser_DateStringTokenizer::<u16>::Peek(&raw mut scanner),
                     b':' as i8,
                 ) {
                     DateParser_TimeZoneComposer::SetAbsoluteHour(&raw mut tz, n);
@@ -306,9 +313,9 @@ impl DateParser {
                 // Extra sign or ')' is illegal if a number has been read.
                 return false;
             }
-            token = DateParser_DateStringTokenizer_const_u16::Next(&raw mut scanner);
+            token = DateParser_DateStringTokenizer::<u16>::internal_Next_59d08(&raw mut scanner);
         }
-        let success: bool = DateParser_DayComposer::Write(&raw mut day, out)
+        let success = DateParser_DayComposer::Write(&raw mut day, out)
             && DateParser_TimeComposer::Write(&raw mut time, out)
             && DateParser_TimeZoneComposer::Write(&raw mut tz, out);
         if legacy_parser && success {
@@ -318,37 +325,41 @@ impl DateParser {
     }
 }
 
-impl DateParser_DateStringTokenizer_const_u8 {
-    pub unsafe fn Scan(this: *mut Self) -> DateParser_DateToken {
-        let pre_pos = DateParser_InputReader_const_u8::position((*this).in_);
-        if DateParser_InputReader_const_u8::IsEnd((*this).in_) {
+impl DateParser_DateStringTokenizer<u8> {
+    pub unsafe fn internal_Scan_5e4b1(this: *mut Self) -> DateParser_DateToken {
+        let pre_pos = DateParser_InputReader::<u8>::position((*this).in_);
+        if DateParser_InputReader::<u8>::IsEnd((*this).in_) {
             return DateParser_DateToken::EndOfInput();
         }
-        if DateParser_InputReader_const_u8::IsAsciiDigit((*this).in_) {
-            let n = DateParser_InputReader_const_u8::ReadUnsignedNumeral((*this).in_);
-            let length: i32 = DateParser_InputReader_const_u8::position((*this).in_).wrapping_sub(pre_pos);
+        if DateParser_InputReader::<u8>::IsAsciiDigit((*this).in_) {
+            let n = DateParser_InputReader::<u8>::internal_ReadUnsignedNumeral_2a77c((*this).in_);
+            let length = DateParser_InputReader::<u8>::position((*this).in_).wrapping_sub(pre_pos);
             return DateParser_DateToken::Number(n, length);
         }
-        if DateParser_InputReader_const_u8::Skip((*this).in_, b':' as u32) {
+        if DateParser_InputReader::<u8>::internal_Skip_u32_d5ffc((*this).in_, b':' as u32) {
             return DateParser_DateToken::Symbol(b':' as i8);
         }
-        if DateParser_InputReader_const_u8::Skip((*this).in_, b'-' as u32) {
+        if DateParser_InputReader::<u8>::internal_Skip_u32_d5ffc((*this).in_, b'-' as u32) {
             return DateParser_DateToken::Symbol(b'-' as i8);
         }
-        if DateParser_InputReader_const_u8::Skip((*this).in_, b'+' as u32) {
+        if DateParser_InputReader::<u8>::internal_Skip_u32_d5ffc((*this).in_, b'+' as u32) {
             return DateParser_DateToken::Symbol(b'+' as i8);
         }
-        if DateParser_InputReader_const_u8::Skip((*this).in_, b'.' as u32) {
+        if DateParser_InputReader::<u8>::internal_Skip_u32_d5ffc((*this).in_, b'.' as u32) {
             return DateParser_DateToken::Symbol(b'.' as i8);
         }
-        if DateParser_InputReader_const_u8::Skip((*this).in_, b')' as u32) {
+        if DateParser_InputReader::<u8>::internal_Skip_u32_d5ffc((*this).in_, b')' as u32) {
             return DateParser_DateToken::Symbol(b')' as i8);
         }
-        if DateParser_InputReader_const_u8::IsAsciiAlphaOrAbove((*this).in_)
-            && !DateParser_InputReader_const_u8::IsWhiteSpaceChar((*this).in_)
+        if DateParser_InputReader::<u8>::IsAsciiAlphaOrAbove((*this).in_)
+            && !DateParser_InputReader::<u8>::IsWhiteSpaceChar((*this).in_)
         {
             let mut buffer: [u32; 3] = [0, 0, 0];
-            let length = DateParser_InputReader_const_u8::ReadWord((*this).in_, &raw mut buffer as *mut u32, 3);
+            let length = DateParser_InputReader::<u8>::internal_ReadWord_u32_ptr_i32_684ad(
+                (*this).in_,
+                &raw mut buffer as *mut u32,
+                3,
+            );
             let index = DateParser_KeywordTable::Lookup(&raw mut buffer as *const u32, length);
             return DateParser_DateToken::Keyword(
                 DateParser_KeywordTable::GetType(index),
@@ -356,50 +367,77 @@ impl DateParser_DateStringTokenizer_const_u8 {
                 length,
             );
         }
-        if DateParser_InputReader_const_u8::SkipWhiteSpace((*this).in_) {
+        if DateParser_InputReader::<u8>::internal_SkipWhiteSpace_0a0fa((*this).in_) {
             return DateParser_DateToken::WhiteSpace(
-                DateParser_InputReader_const_u8::position((*this).in_).wrapping_sub(pre_pos),
+                DateParser_InputReader::<u8>::position((*this).in_).wrapping_sub(pre_pos),
             );
         }
-        if DateParser_InputReader_const_u8::SkipParentheses((*this).in_) {
+        if DateParser_InputReader::<u8>::internal_SkipParentheses_657ff((*this).in_) {
             return DateParser_DateToken::Unknown();
         }
-        DateParser_InputReader_const_u8::Next((*this).in_);
+        DateParser_InputReader::<u8>::internal_Next_d1338((*this).in_);
         DateParser_DateToken::Unknown()
+    }
+
+    #[inline]
+    pub unsafe fn new(in_: *mut DateParser_InputReader<u8>) -> Self {
+        let mut this = Self { in_, next_: rt::room!(DateParser_DateToken) };
+        this.next_ = Self::internal_Scan_5e4b1(&raw mut this);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn internal_Next_a3f02(this: *mut Self) -> DateParser_DateToken {
+        let result = (*this).next_;
+        (*this).next_ = Self::internal_Scan_5e4b1(this);
+        result
+    }
+
+    #[inline]
+    pub unsafe fn internal_SkipSymbol_i8_93d1a(this: *mut Self, symbol: i8) -> bool {
+        if DateParser_DateToken::IsSymbol_i8(&raw mut (*this).next_, symbol) {
+            (*this).next_ = Self::internal_Scan_5e4b1(this);
+            return true;
+        }
+        false
     }
 }
 
-impl DateParser_DateStringTokenizer_const_u16 {
-    pub unsafe fn Scan(this: *mut Self) -> DateParser_DateToken {
-        let pre_pos = DateParser_InputReader_const_u16::position((*this).in_);
-        if DateParser_InputReader_const_u16::IsEnd((*this).in_) {
+impl DateParser_DateStringTokenizer<u16> {
+    pub unsafe fn internal_Scan_2e93a(this: *mut Self) -> DateParser_DateToken {
+        let pre_pos = DateParser_InputReader::<u16>::position((*this).in_);
+        if DateParser_InputReader::<u16>::IsEnd((*this).in_) {
             return DateParser_DateToken::EndOfInput();
         }
-        if DateParser_InputReader_const_u16::IsAsciiDigit((*this).in_) {
-            let n = DateParser_InputReader_const_u16::ReadUnsignedNumeral((*this).in_);
-            let length: i32 = DateParser_InputReader_const_u16::position((*this).in_).wrapping_sub(pre_pos);
+        if DateParser_InputReader::<u16>::IsAsciiDigit((*this).in_) {
+            let n = DateParser_InputReader::<u16>::internal_ReadUnsignedNumeral_3d27c((*this).in_);
+            let length = DateParser_InputReader::<u16>::position((*this).in_).wrapping_sub(pre_pos);
             return DateParser_DateToken::Number(n, length);
         }
-        if DateParser_InputReader_const_u16::Skip((*this).in_, b':' as u32) {
+        if DateParser_InputReader::<u16>::internal_Skip_u32_8f18d((*this).in_, b':' as u32) {
             return DateParser_DateToken::Symbol(b':' as i8);
         }
-        if DateParser_InputReader_const_u16::Skip((*this).in_, b'-' as u32) {
+        if DateParser_InputReader::<u16>::internal_Skip_u32_8f18d((*this).in_, b'-' as u32) {
             return DateParser_DateToken::Symbol(b'-' as i8);
         }
-        if DateParser_InputReader_const_u16::Skip((*this).in_, b'+' as u32) {
+        if DateParser_InputReader::<u16>::internal_Skip_u32_8f18d((*this).in_, b'+' as u32) {
             return DateParser_DateToken::Symbol(b'+' as i8);
         }
-        if DateParser_InputReader_const_u16::Skip((*this).in_, b'.' as u32) {
+        if DateParser_InputReader::<u16>::internal_Skip_u32_8f18d((*this).in_, b'.' as u32) {
             return DateParser_DateToken::Symbol(b'.' as i8);
         }
-        if DateParser_InputReader_const_u16::Skip((*this).in_, b')' as u32) {
+        if DateParser_InputReader::<u16>::internal_Skip_u32_8f18d((*this).in_, b')' as u32) {
             return DateParser_DateToken::Symbol(b')' as i8);
         }
-        if DateParser_InputReader_const_u16::IsAsciiAlphaOrAbove((*this).in_)
-            && !DateParser_InputReader_const_u16::IsWhiteSpaceChar((*this).in_)
+        if DateParser_InputReader::<u16>::IsAsciiAlphaOrAbove((*this).in_)
+            && !DateParser_InputReader::<u16>::IsWhiteSpaceChar((*this).in_)
         {
             let mut buffer: [u32; 3] = [0, 0, 0];
-            let length = DateParser_InputReader_const_u16::ReadWord((*this).in_, &raw mut buffer as *mut u32, 3);
+            let length = DateParser_InputReader::<u16>::internal_ReadWord_u32_ptr_i32_9006a(
+                (*this).in_,
+                &raw mut buffer as *mut u32,
+                3,
+            );
             let index = DateParser_KeywordTable::Lookup(&raw mut buffer as *const u32, length);
             return DateParser_DateToken::Keyword(
                 DateParser_KeywordTable::GetType(index),
@@ -407,44 +445,54 @@ impl DateParser_DateStringTokenizer_const_u16 {
                 length,
             );
         }
-        if DateParser_InputReader_const_u16::SkipWhiteSpace((*this).in_) {
+        if DateParser_InputReader::<u16>::internal_SkipWhiteSpace_de681((*this).in_) {
             return DateParser_DateToken::WhiteSpace(
-                DateParser_InputReader_const_u16::position((*this).in_).wrapping_sub(pre_pos),
+                DateParser_InputReader::<u16>::position((*this).in_).wrapping_sub(pre_pos),
             );
         }
-        if DateParser_InputReader_const_u16::SkipParentheses((*this).in_) {
+        if DateParser_InputReader::<u16>::internal_SkipParentheses_aff26((*this).in_) {
             return DateParser_DateToken::Unknown();
         }
-        DateParser_InputReader_const_u16::Next((*this).in_);
+        DateParser_InputReader::<u16>::internal_Next_4c121((*this).in_);
         DateParser_DateToken::Unknown()
     }
-}
 
-impl DateParser_InputReader_const_u8 {
     #[inline]
-    pub unsafe fn SkipWhiteSpace(this: *mut Self) -> bool {
-        if IsWhiteSpaceOrLineTerminator((*this).ch_) {
-            Self::Next(this);
+    pub unsafe fn new_InputReader_const_u16_ptr(in_: *mut DateParser_InputReader<u16>) -> Self {
+        let mut this = Self { in_, next_: rt::room!(DateParser_DateToken) };
+        this.next_ = Self::internal_Scan_2e93a(&raw mut this);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn internal_Next_59d08(this: *mut Self) -> DateParser_DateToken {
+        let result = (*this).next_;
+        (*this).next_ = Self::internal_Scan_2e93a(this);
+        result
+    }
+
+    #[inline]
+    pub unsafe fn internal_SkipSymbol_i8_355cb(this: *mut Self, symbol: i8) -> bool {
+        if DateParser_DateToken::IsSymbol_i8(&raw mut (*this).next_, symbol) {
+            (*this).next_ = Self::internal_Scan_2e93a(this);
             return true;
         }
         false
     }
 }
 
-impl DateParser_InputReader_const_u16 {
+impl DateParser_InputReader<u8> {
     #[inline]
-    pub unsafe fn SkipWhiteSpace(this: *mut Self) -> bool {
+    pub unsafe fn internal_SkipWhiteSpace_0a0fa(this: *mut Self) -> bool {
         if IsWhiteSpaceOrLineTerminator((*this).ch_) {
-            Self::Next(this);
+            Self::internal_Next_d1338(this);
             return true;
         }
         false
     }
-}
 
-impl DateParser_InputReader_const_u8 {
     #[inline]
-    pub unsafe fn SkipParentheses(this: *mut Self) -> bool {
+    pub unsafe fn internal_SkipParentheses_657ff(this: *mut Self) -> bool {
         if (*this).ch_ != b'(' as u32 {
             return false;
         }
@@ -455,18 +503,96 @@ impl DateParser_InputReader_const_u8 {
             } else if (*this).ch_ == b'(' as u32 {
                 balance = balance.wrapping_add(1);
             }
-            Self::Next(this);
+            Self::internal_Next_d1338(this);
             if !(balance > 0 && (*this).ch_ != 0) {
                 break;
             }
         }
         true
     }
+
+    #[inline]
+    pub unsafe fn new(s: base_Vector_d161b<u8>) -> Self {
+        let mut this = Self { index_: 0, buffer_: s, ch_: 0 };
+        Self::internal_Next_d1338(&raw mut this);
+        this
+    }
+
+    // Advance to the next character of the string.
+    #[inline]
+    pub unsafe fn internal_Next_d1338(this: *mut Self) {
+        (*this).ch_ = if (*this).index_ < (*this).buffer_.length() {
+            *(*this).buffer_.op_index((*this).index_ as usize) as i32
+        } else {
+            0i32
+        } as u32;
+        (*this).index_ = (*this).index_.wrapping_add(1);
+    }
+
+    // Read a string of digits as an unsigned number. Cap value at
+    // kMaxSignificantDigits, but skip remaining digits if the numeral
+    // is longer.
+    #[inline]
+    pub unsafe fn internal_ReadUnsignedNumeral_2a77c(this: *mut Self) -> i32 {
+        let mut n: i32 = 0;
+        let mut i: i32 = 0;
+        // First, skip leading zeros
+        while (*this).ch_ == b'0' as u32 {
+            Self::internal_Next_d1338(this);
+        }
+        // And then, do the conversion
+        while Self::IsAsciiDigit(this) {
+            if i < DateParser::kMaxSignificantDigits {
+                n = n.wrapping_mul(10).wrapping_add((*this).ch_ as i32).wrapping_sub(b'0' as i32);
+            }
+            i = i.wrapping_add(1);
+            Self::internal_Next_d1338(this);
+        }
+        n
+    }
+
+    // Read a word (sequence of chars. >= 'A'), fill the given buffer with a
+    // lower-case prefix, and pad any remainder of the buffer with zeroes.
+    // Return word length.
+    #[inline]
+    pub unsafe fn internal_ReadWord_u32_ptr_i32_684ad(this: *mut Self, prefix: *mut u32, prefix_size: i32) -> i32 {
+        let mut len: i32 = 0;
+        while Self::IsAsciiAlphaOrAbove(this) && !Self::IsWhiteSpaceChar(this) {
+            if len < prefix_size {
+                *prefix.offset(len as isize) = AsciiAlphaToLower((*this).ch_) as u32;
+            }
+            Self::internal_Next_d1338(this);
+            len = len.wrapping_add(1);
+        }
+        for i in len..prefix_size {
+            *prefix.offset(i as isize) = 0;
+        }
+        len
+    }
+
+    // The skip methods return whether they actually skipped something.
+    #[inline]
+    pub unsafe fn internal_Skip_u32_d5ffc(this: *mut Self, c: u32) -> bool {
+        if (*this).ch_ == c {
+            Self::internal_Next_d1338(this);
+            return true;
+        }
+        false
+    }
 }
 
-impl DateParser_InputReader_const_u16 {
+impl DateParser_InputReader<u16> {
     #[inline]
-    pub unsafe fn SkipParentheses(this: *mut Self) -> bool {
+    pub unsafe fn internal_SkipWhiteSpace_de681(this: *mut Self) -> bool {
+        if IsWhiteSpaceOrLineTerminator((*this).ch_) {
+            Self::internal_Next_4c121(this);
+            return true;
+        }
+        false
+    }
+
+    #[inline]
+    pub unsafe fn internal_SkipParentheses_aff26(this: *mut Self) -> bool {
         if (*this).ch_ != b'(' as u32 {
             return false;
         }
@@ -477,168 +603,227 @@ impl DateParser_InputReader_const_u16 {
             } else if (*this).ch_ == b'(' as u32 {
                 balance = balance.wrapping_add(1);
             }
-            Self::Next(this);
+            Self::internal_Next_4c121(this);
             if !(balance > 0 && (*this).ch_ != 0) {
                 break;
             }
         }
         true
+    }
+
+    #[inline]
+    pub unsafe fn new_Vector_const_u16(s: base_Vector_d161b<u16>) -> Self {
+        let mut this = Self { index_: 0, buffer_: s, ch_: 0 };
+        Self::internal_Next_4c121(&raw mut this);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn internal_Next_4c121(this: *mut Self) {
+        (*this).ch_ = if (*this).index_ < (*this).buffer_.length() {
+            *(*this).buffer_.op_index((*this).index_ as usize) as i32
+        } else {
+            0i32
+        } as u32;
+        (*this).index_ = (*this).index_.wrapping_add(1);
+    }
+
+    #[inline]
+    pub unsafe fn internal_ReadUnsignedNumeral_3d27c(this: *mut Self) -> i32 {
+        let mut n: i32 = 0;
+        let mut i: i32 = 0;
+        // First, skip leading zeros
+        while (*this).ch_ == b'0' as u32 {
+            Self::internal_Next_4c121(this);
+        }
+        // And then, do the conversion
+        while Self::IsAsciiDigit(this) {
+            if i < DateParser::kMaxSignificantDigits {
+                n = n.wrapping_mul(10).wrapping_add((*this).ch_ as i32).wrapping_sub(b'0' as i32);
+            }
+            i = i.wrapping_add(1);
+            Self::internal_Next_4c121(this);
+        }
+        n
+    }
+
+    #[inline]
+    pub unsafe fn internal_ReadWord_u32_ptr_i32_9006a(this: *mut Self, prefix: *mut u32, prefix_size: i32) -> i32 {
+        let mut len: i32 = 0;
+        while Self::IsAsciiAlphaOrAbove(this) && !Self::IsWhiteSpaceChar(this) {
+            if len < prefix_size {
+                *prefix.offset(len as isize) = AsciiAlphaToLower((*this).ch_) as u32;
+            }
+            Self::internal_Next_4c121(this);
+            len = len.wrapping_add(1);
+        }
+        for i in len..prefix_size {
+            *prefix.offset(i as isize) = 0;
+        }
+        len
+    }
+
+    #[inline]
+    pub unsafe fn internal_Skip_u32_8f18d(this: *mut Self, c: u32) -> bool {
+        if (*this).ch_ == c {
+            Self::internal_Next_4c121(this);
+            return true;
+        }
+        false
     }
 }
 
 impl DateParser {
     pub unsafe fn ParseES5DateTime_const_u8(
-        scanner: *mut DateParser_DateStringTokenizer_const_u8,
+        scanner: *mut DateParser_DateStringTokenizer<u8>,
         day: *mut DateParser_DayComposer,
         time: *mut DateParser_TimeComposer,
         tz: *mut DateParser_TimeZoneComposer,
     ) -> DateParser_DateToken {
         // Parse mandatory date string: [('-'|'+')yy]yyyy[':'MM[':'DD]]
-        if DateParser_DateToken::IsAsciiSign(&mut DateParser_DateStringTokenizer_const_u8::Peek(scanner)) {
+        if DateParser_DateToken::IsAsciiSign(&mut DateParser_DateStringTokenizer::<u8>::Peek(scanner)) {
             // Keep the sign token, so we can pass it back to the legacy
             // parser if we don't use it.
-            let mut sign_token = DateParser_DateStringTokenizer_const_u8::Next(scanner);
-            if !DateParser_DateToken::IsFixedLengthNumber(
-                &mut DateParser_DateStringTokenizer_const_u8::Peek(scanner),
-                6,
-            ) {
+            let mut sign_token = DateParser_DateStringTokenizer::<u8>::internal_Next_a3f02(scanner);
+            if !DateParser_DateToken::IsFixedLengthNumber(&mut DateParser_DateStringTokenizer::<u8>::Peek(scanner), 6) {
                 return sign_token;
             }
             let sign = DateParser_DateToken::ascii_sign(&raw mut sign_token);
-            let year = DateParser_DateToken::number(&mut DateParser_DateStringTokenizer_const_u8::Next(scanner));
+            let year =
+                DateParser_DateToken::number(&mut DateParser_DateStringTokenizer::<u8>::internal_Next_a3f02(scanner));
             if sign < 0 && year == 0 {
                 return sign_token;
             }
             DateParser_DayComposer::Add(day, sign.wrapping_mul(year));
-        } else if DateParser_DateToken::IsFixedLengthNumber(
-            &mut DateParser_DateStringTokenizer_const_u8::Peek(scanner),
-            4,
-        ) {
+        } else if DateParser_DateToken::IsFixedLengthNumber(&mut DateParser_DateStringTokenizer::<u8>::Peek(scanner), 4)
+        {
             DateParser_DayComposer::Add(
                 day,
-                DateParser_DateToken::number(&mut DateParser_DateStringTokenizer_const_u8::Next(scanner)),
+                DateParser_DateToken::number(&mut DateParser_DateStringTokenizer::<u8>::internal_Next_a3f02(scanner)),
             );
         } else {
-            return DateParser_DateStringTokenizer_const_u8::Next(scanner);
+            return DateParser_DateStringTokenizer::<u8>::internal_Next_a3f02(scanner);
         }
-        if DateParser_DateStringTokenizer_const_u8::SkipSymbol(scanner, b'-' as i8) {
-            if !DateParser_DateToken::IsFixedLengthNumber(
-                &mut DateParser_DateStringTokenizer_const_u8::Peek(scanner),
-                2,
-            ) || !DateParser_DayComposer::IsMonth(DateParser_DateToken::number(
-                &mut DateParser_DateStringTokenizer_const_u8::Peek(scanner),
-            )) {
-                return DateParser_DateStringTokenizer_const_u8::Next(scanner);
+        if DateParser_DateStringTokenizer::<u8>::internal_SkipSymbol_i8_93d1a(scanner, b'-' as i8) {
+            if !DateParser_DateToken::IsFixedLengthNumber(&mut DateParser_DateStringTokenizer::<u8>::Peek(scanner), 2)
+                || !DateParser_DayComposer::IsMonth(DateParser_DateToken::number(
+                    &mut DateParser_DateStringTokenizer::<u8>::Peek(scanner),
+                ))
+            {
+                return DateParser_DateStringTokenizer::<u8>::internal_Next_a3f02(scanner);
             }
             DateParser_DayComposer::Add(
                 day,
-                DateParser_DateToken::number(&mut DateParser_DateStringTokenizer_const_u8::Next(scanner)),
+                DateParser_DateToken::number(&mut DateParser_DateStringTokenizer::<u8>::internal_Next_a3f02(scanner)),
             );
-            if DateParser_DateStringTokenizer_const_u8::SkipSymbol(scanner, b'-' as i8) {
+            if DateParser_DateStringTokenizer::<u8>::internal_SkipSymbol_i8_93d1a(scanner, b'-' as i8) {
                 if !DateParser_DateToken::IsFixedLengthNumber(
-                    &mut DateParser_DateStringTokenizer_const_u8::Peek(scanner),
+                    &mut DateParser_DateStringTokenizer::<u8>::Peek(scanner),
                     2,
                 ) || !DateParser_DayComposer::IsDay(DateParser_DateToken::number(
-                    &mut DateParser_DateStringTokenizer_const_u8::Peek(scanner),
+                    &mut DateParser_DateStringTokenizer::<u8>::Peek(scanner),
                 )) {
-                    return DateParser_DateStringTokenizer_const_u8::Next(scanner);
+                    return DateParser_DateStringTokenizer::<u8>::internal_Next_a3f02(scanner);
                 }
                 DateParser_DayComposer::Add(
                     day,
-                    DateParser_DateToken::number(&mut DateParser_DateStringTokenizer_const_u8::Next(scanner)),
+                    DateParser_DateToken::number(&mut DateParser_DateStringTokenizer::<u8>::internal_Next_a3f02(
+                        scanner,
+                    )),
                 );
             }
         }
         // Check for optional time string: 'T'HH':'mm[':'ss['.'sss]]Z
         if !DateParser_DateToken::IsKeywordType(
-            &mut DateParser_DateStringTokenizer_const_u8::Peek(scanner),
+            &mut DateParser_DateStringTokenizer::<u8>::Peek(scanner),
             Self::TIME_SEPARATOR,
         ) {
-            if !DateParser_DateToken::IsEndOfInput(&mut DateParser_DateStringTokenizer_const_u8::Peek(scanner)) {
-                return DateParser_DateStringTokenizer_const_u8::Next(scanner);
+            if !DateParser_DateToken::IsEndOfInput(&mut DateParser_DateStringTokenizer::<u8>::Peek(scanner)) {
+                return DateParser_DateStringTokenizer::<u8>::internal_Next_a3f02(scanner);
             }
         } else {
             // ES5 Date Time String time part is present.
-            DateParser_DateStringTokenizer_const_u8::Next(scanner);
-            if !DateParser_DateToken::IsFixedLengthNumber(
-                &mut DateParser_DateStringTokenizer_const_u8::Peek(scanner),
-                2,
-            ) || !Self::Between(
-                DateParser_DateToken::number(&mut DateParser_DateStringTokenizer_const_u8::Peek(scanner)),
-                0,
-                24,
-            ) {
+            DateParser_DateStringTokenizer::<u8>::internal_Next_a3f02(scanner);
+            if !DateParser_DateToken::IsFixedLengthNumber(&mut DateParser_DateStringTokenizer::<u8>::Peek(scanner), 2)
+                || !Self::Between(
+                    DateParser_DateToken::number(&mut DateParser_DateStringTokenizer::<u8>::Peek(scanner)),
+                    0,
+                    24,
+                )
+            {
                 return DateParser_DateToken::Invalid();
             }
             // Allow 24:00[:00[.000]], but no other time starting with 24.
-            let hour_is_24: bool =
-                DateParser_DateToken::number(&mut DateParser_DateStringTokenizer_const_u8::Peek(scanner)) == 24;
+            let hour_is_24 =
+                DateParser_DateToken::number(&mut DateParser_DateStringTokenizer::<u8>::Peek(scanner)) == 24;
             DateParser_TimeComposer::Add(
                 time,
-                DateParser_DateToken::number(&mut DateParser_DateStringTokenizer_const_u8::Next(scanner)),
+                DateParser_DateToken::number(&mut DateParser_DateStringTokenizer::<u8>::internal_Next_a3f02(scanner)),
             );
-            if !DateParser_DateStringTokenizer_const_u8::SkipSymbol(scanner, b':' as i8) {
+            if !DateParser_DateStringTokenizer::<u8>::internal_SkipSymbol_i8_93d1a(scanner, b':' as i8) {
                 return DateParser_DateToken::Invalid();
             }
-            if !DateParser_DateToken::IsFixedLengthNumber(
-                &mut DateParser_DateStringTokenizer_const_u8::Peek(scanner),
-                2,
-            ) || !DateParser_TimeComposer::IsMinute(DateParser_DateToken::number(
-                &mut DateParser_DateStringTokenizer_const_u8::Peek(scanner),
-            )) || (hour_is_24
-                && DateParser_DateToken::number(&mut DateParser_DateStringTokenizer_const_u8::Peek(scanner)) > 0)
+            if !DateParser_DateToken::IsFixedLengthNumber(&mut DateParser_DateStringTokenizer::<u8>::Peek(scanner), 2)
+                || !DateParser_TimeComposer::IsMinute(DateParser_DateToken::number(
+                    &mut DateParser_DateStringTokenizer::<u8>::Peek(scanner),
+                ))
+                || (hour_is_24
+                    && DateParser_DateToken::number(&mut DateParser_DateStringTokenizer::<u8>::Peek(scanner)) > 0)
             {
                 return DateParser_DateToken::Invalid();
             }
             DateParser_TimeComposer::Add(
                 time,
-                DateParser_DateToken::number(&mut DateParser_DateStringTokenizer_const_u8::Next(scanner)),
+                DateParser_DateToken::number(&mut DateParser_DateStringTokenizer::<u8>::internal_Next_a3f02(scanner)),
             );
-            if DateParser_DateStringTokenizer_const_u8::SkipSymbol(scanner, b':' as i8) {
+            if DateParser_DateStringTokenizer::<u8>::internal_SkipSymbol_i8_93d1a(scanner, b':' as i8) {
                 if !DateParser_DateToken::IsFixedLengthNumber(
-                    &mut DateParser_DateStringTokenizer_const_u8::Peek(scanner),
+                    &mut DateParser_DateStringTokenizer::<u8>::Peek(scanner),
                     2,
                 ) || !DateParser_TimeComposer::IsSecond(DateParser_DateToken::number(
-                    &mut DateParser_DateStringTokenizer_const_u8::Peek(scanner),
+                    &mut DateParser_DateStringTokenizer::<u8>::Peek(scanner),
                 )) || (hour_is_24
-                    && DateParser_DateToken::number(&mut DateParser_DateStringTokenizer_const_u8::Peek(scanner)) > 0)
+                    && DateParser_DateToken::number(&mut DateParser_DateStringTokenizer::<u8>::Peek(scanner)) > 0)
                 {
                     return DateParser_DateToken::Invalid();
                 }
                 DateParser_TimeComposer::Add(
                     time,
-                    DateParser_DateToken::number(&mut DateParser_DateStringTokenizer_const_u8::Next(scanner)),
+                    DateParser_DateToken::number(&mut DateParser_DateStringTokenizer::<u8>::internal_Next_a3f02(
+                        scanner,
+                    )),
                 );
-                if DateParser_DateStringTokenizer_const_u8::SkipSymbol(scanner, b'.' as i8) {
-                    if !DateParser_DateToken::IsNumber(&mut DateParser_DateStringTokenizer_const_u8::Peek(scanner))
+                if DateParser_DateStringTokenizer::<u8>::internal_SkipSymbol_i8_93d1a(scanner, b'.' as i8) {
+                    if !DateParser_DateToken::IsNumber(&mut DateParser_DateStringTokenizer::<u8>::Peek(scanner))
                         || (hour_is_24
-                            && DateParser_DateToken::number(&mut DateParser_DateStringTokenizer_const_u8::Peek(
-                                scanner,
-                            )) > 0)
+                            && DateParser_DateToken::number(&mut DateParser_DateStringTokenizer::<u8>::Peek(scanner))
+                                > 0)
                     {
                         return DateParser_DateToken::Invalid();
                     }
                     // Allow more or less than the mandated three digits.
                     DateParser_TimeComposer::Add(
                         time,
-                        Self::ReadMilliseconds(DateParser_DateStringTokenizer_const_u8::Next(scanner)),
+                        Self::ReadMilliseconds(DateParser_DateStringTokenizer::<u8>::internal_Next_a3f02(scanner)),
                     );
                 }
             }
             // Check for optional timezone designation: 'Z' | ('+'|'-')hh':'mm
-            if DateParser_DateToken::IsKeywordZ(&mut DateParser_DateStringTokenizer_const_u8::Peek(scanner)) {
-                DateParser_DateStringTokenizer_const_u8::Next(scanner);
+            if DateParser_DateToken::IsKeywordZ(&mut DateParser_DateStringTokenizer::<u8>::Peek(scanner)) {
+                DateParser_DateStringTokenizer::<u8>::internal_Next_a3f02(scanner);
                 DateParser_TimeZoneComposer::Set(tz, 0);
             } else if DateParser_DateToken::IsSymbol_i8(
-                &mut DateParser_DateStringTokenizer_const_u8::Peek(scanner),
+                &mut DateParser_DateStringTokenizer::<u8>::Peek(scanner),
                 b'+' as i8,
             ) || DateParser_DateToken::IsSymbol_i8(
-                &mut DateParser_DateStringTokenizer_const_u8::Peek(scanner),
+                &mut DateParser_DateStringTokenizer::<u8>::Peek(scanner),
                 b'-' as i8,
             ) {
                 DateParser_TimeZoneComposer::SetSign(
                     tz,
-                    if DateParser_DateToken::symbol(&mut DateParser_DateStringTokenizer_const_u8::Next(scanner)) as u8
+                    if DateParser_DateToken::symbol(&mut DateParser_DateStringTokenizer::<u8>::internal_Next_a3f02(
+                        scanner,
+                    )) as u8
                         == b'+'
                     {
                         1
@@ -647,14 +832,15 @@ impl DateParser {
                     },
                 );
                 if DateParser_DateToken::IsFixedLengthNumber(
-                    &mut DateParser_DateStringTokenizer_const_u8::Peek(scanner),
+                    &mut DateParser_DateStringTokenizer::<u8>::Peek(scanner),
                     4,
                 ) {
                     // hhmm extension syntax.
-                    let hourmin =
-                        DateParser_DateToken::number(&mut DateParser_DateStringTokenizer_const_u8::Next(scanner));
-                    let hour: i32 = hourmin / 100;
-                    let min: i32 = hourmin % 100;
+                    let hourmin = DateParser_DateToken::number(
+                        &mut DateParser_DateStringTokenizer::<u8>::internal_Next_a3f02(scanner),
+                    );
+                    let hour = hourmin / 100;
+                    let min = hourmin % 100;
                     if !DateParser_TimeComposer::IsHour(hour) || !DateParser_TimeComposer::IsMinute(min) {
                         return DateParser_DateToken::Invalid();
                     }
@@ -663,35 +849,39 @@ impl DateParser {
                 } else {
                     // hh:mm standard syntax.
                     if !DateParser_DateToken::IsFixedLengthNumber(
-                        &mut DateParser_DateStringTokenizer_const_u8::Peek(scanner),
+                        &mut DateParser_DateStringTokenizer::<u8>::Peek(scanner),
                         2,
                     ) || !DateParser_TimeComposer::IsHour(DateParser_DateToken::number(
-                        &mut DateParser_DateStringTokenizer_const_u8::Peek(scanner),
+                        &mut DateParser_DateStringTokenizer::<u8>::Peek(scanner),
                     )) {
                         return DateParser_DateToken::Invalid();
                     }
                     DateParser_TimeZoneComposer::SetAbsoluteHour(
                         tz,
-                        DateParser_DateToken::number(&mut DateParser_DateStringTokenizer_const_u8::Next(scanner)),
+                        DateParser_DateToken::number(&mut DateParser_DateStringTokenizer::<u8>::internal_Next_a3f02(
+                            scanner,
+                        )),
                     );
-                    if !DateParser_DateStringTokenizer_const_u8::SkipSymbol(scanner, b':' as i8) {
+                    if !DateParser_DateStringTokenizer::<u8>::internal_SkipSymbol_i8_93d1a(scanner, b':' as i8) {
                         return DateParser_DateToken::Invalid();
                     }
                     if !DateParser_DateToken::IsFixedLengthNumber(
-                        &mut DateParser_DateStringTokenizer_const_u8::Peek(scanner),
+                        &mut DateParser_DateStringTokenizer::<u8>::Peek(scanner),
                         2,
                     ) || !DateParser_TimeComposer::IsMinute(DateParser_DateToken::number(
-                        &mut DateParser_DateStringTokenizer_const_u8::Peek(scanner),
+                        &mut DateParser_DateStringTokenizer::<u8>::Peek(scanner),
                     )) {
                         return DateParser_DateToken::Invalid();
                     }
                     DateParser_TimeZoneComposer::SetAbsoluteMinute(
                         tz,
-                        DateParser_DateToken::number(&mut DateParser_DateStringTokenizer_const_u8::Next(scanner)),
+                        DateParser_DateToken::number(&mut DateParser_DateStringTokenizer::<u8>::internal_Next_a3f02(
+                            scanner,
+                        )),
                     );
                 }
             }
-            if !DateParser_DateToken::IsEndOfInput(&mut DateParser_DateStringTokenizer_const_u8::Peek(scanner)) {
+            if !DateParser_DateToken::IsEndOfInput(&mut DateParser_DateStringTokenizer::<u8>::Peek(scanner)) {
                 return DateParser_DateToken::Invalid();
             }
         }
@@ -708,157 +898,158 @@ impl DateParser {
     }
 
     pub unsafe fn ParseES5DateTime_const_u16(
-        scanner: *mut DateParser_DateStringTokenizer_const_u16,
+        scanner: *mut DateParser_DateStringTokenizer<u16>,
         day: *mut DateParser_DayComposer,
         time: *mut DateParser_TimeComposer,
         tz: *mut DateParser_TimeZoneComposer,
     ) -> DateParser_DateToken {
         // Parse mandatory date string: [('-'|'+')yy]yyyy[':'MM[':'DD]]
-        if DateParser_DateToken::IsAsciiSign(&mut DateParser_DateStringTokenizer_const_u16::Peek(scanner)) {
+        if DateParser_DateToken::IsAsciiSign(&mut DateParser_DateStringTokenizer::<u16>::Peek(scanner)) {
             // Keep the sign token, so we can pass it back to the legacy
             // parser if we don't use it.
-            let mut sign_token = DateParser_DateStringTokenizer_const_u16::Next(scanner);
-            if !DateParser_DateToken::IsFixedLengthNumber(
-                &mut DateParser_DateStringTokenizer_const_u16::Peek(scanner),
-                6,
-            ) {
+            let mut sign_token = DateParser_DateStringTokenizer::<u16>::internal_Next_59d08(scanner);
+            if !DateParser_DateToken::IsFixedLengthNumber(&mut DateParser_DateStringTokenizer::<u16>::Peek(scanner), 6)
+            {
                 return sign_token;
             }
             let sign = DateParser_DateToken::ascii_sign(&raw mut sign_token);
-            let year = DateParser_DateToken::number(&mut DateParser_DateStringTokenizer_const_u16::Next(scanner));
+            let year =
+                DateParser_DateToken::number(&mut DateParser_DateStringTokenizer::<u16>::internal_Next_59d08(scanner));
             if sign < 0 && year == 0 {
                 return sign_token;
             }
             DateParser_DayComposer::Add(day, sign.wrapping_mul(year));
         } else if DateParser_DateToken::IsFixedLengthNumber(
-            &mut DateParser_DateStringTokenizer_const_u16::Peek(scanner),
+            &mut DateParser_DateStringTokenizer::<u16>::Peek(scanner),
             4,
         ) {
             DateParser_DayComposer::Add(
                 day,
-                DateParser_DateToken::number(&mut DateParser_DateStringTokenizer_const_u16::Next(scanner)),
+                DateParser_DateToken::number(&mut DateParser_DateStringTokenizer::<u16>::internal_Next_59d08(scanner)),
             );
         } else {
-            return DateParser_DateStringTokenizer_const_u16::Next(scanner);
+            return DateParser_DateStringTokenizer::<u16>::internal_Next_59d08(scanner);
         }
-        if DateParser_DateStringTokenizer_const_u16::SkipSymbol(scanner, b'-' as i8) {
-            if !DateParser_DateToken::IsFixedLengthNumber(
-                &mut DateParser_DateStringTokenizer_const_u16::Peek(scanner),
-                2,
-            ) || !DateParser_DayComposer::IsMonth(DateParser_DateToken::number(
-                &mut DateParser_DateStringTokenizer_const_u16::Peek(scanner),
-            )) {
-                return DateParser_DateStringTokenizer_const_u16::Next(scanner);
+        if DateParser_DateStringTokenizer::<u16>::internal_SkipSymbol_i8_355cb(scanner, b'-' as i8) {
+            if !DateParser_DateToken::IsFixedLengthNumber(&mut DateParser_DateStringTokenizer::<u16>::Peek(scanner), 2)
+                || !DateParser_DayComposer::IsMonth(DateParser_DateToken::number(
+                    &mut DateParser_DateStringTokenizer::<u16>::Peek(scanner),
+                ))
+            {
+                return DateParser_DateStringTokenizer::<u16>::internal_Next_59d08(scanner);
             }
             DateParser_DayComposer::Add(
                 day,
-                DateParser_DateToken::number(&mut DateParser_DateStringTokenizer_const_u16::Next(scanner)),
+                DateParser_DateToken::number(&mut DateParser_DateStringTokenizer::<u16>::internal_Next_59d08(scanner)),
             );
-            if DateParser_DateStringTokenizer_const_u16::SkipSymbol(scanner, b'-' as i8) {
+            if DateParser_DateStringTokenizer::<u16>::internal_SkipSymbol_i8_355cb(scanner, b'-' as i8) {
                 if !DateParser_DateToken::IsFixedLengthNumber(
-                    &mut DateParser_DateStringTokenizer_const_u16::Peek(scanner),
+                    &mut DateParser_DateStringTokenizer::<u16>::Peek(scanner),
                     2,
                 ) || !DateParser_DayComposer::IsDay(DateParser_DateToken::number(
-                    &mut DateParser_DateStringTokenizer_const_u16::Peek(scanner),
+                    &mut DateParser_DateStringTokenizer::<u16>::Peek(scanner),
                 )) {
-                    return DateParser_DateStringTokenizer_const_u16::Next(scanner);
+                    return DateParser_DateStringTokenizer::<u16>::internal_Next_59d08(scanner);
                 }
                 DateParser_DayComposer::Add(
                     day,
-                    DateParser_DateToken::number(&mut DateParser_DateStringTokenizer_const_u16::Next(scanner)),
+                    DateParser_DateToken::number(&mut DateParser_DateStringTokenizer::<u16>::internal_Next_59d08(
+                        scanner,
+                    )),
                 );
             }
         }
         // Check for optional time string: 'T'HH':'mm[':'ss['.'sss]]Z
         if !DateParser_DateToken::IsKeywordType(
-            &mut DateParser_DateStringTokenizer_const_u16::Peek(scanner),
+            &mut DateParser_DateStringTokenizer::<u16>::Peek(scanner),
             Self::TIME_SEPARATOR,
         ) {
-            if !DateParser_DateToken::IsEndOfInput(&mut DateParser_DateStringTokenizer_const_u16::Peek(scanner)) {
-                return DateParser_DateStringTokenizer_const_u16::Next(scanner);
+            if !DateParser_DateToken::IsEndOfInput(&mut DateParser_DateStringTokenizer::<u16>::Peek(scanner)) {
+                return DateParser_DateStringTokenizer::<u16>::internal_Next_59d08(scanner);
             }
         } else {
             // ES5 Date Time String time part is present.
-            DateParser_DateStringTokenizer_const_u16::Next(scanner);
-            if !DateParser_DateToken::IsFixedLengthNumber(
-                &mut DateParser_DateStringTokenizer_const_u16::Peek(scanner),
-                2,
-            ) || !Self::Between(
-                DateParser_DateToken::number(&mut DateParser_DateStringTokenizer_const_u16::Peek(scanner)),
-                0,
-                24,
-            ) {
+            DateParser_DateStringTokenizer::<u16>::internal_Next_59d08(scanner);
+            if !DateParser_DateToken::IsFixedLengthNumber(&mut DateParser_DateStringTokenizer::<u16>::Peek(scanner), 2)
+                || !Self::Between(
+                    DateParser_DateToken::number(&mut DateParser_DateStringTokenizer::<u16>::Peek(scanner)),
+                    0,
+                    24,
+                )
+            {
                 return DateParser_DateToken::Invalid();
             }
             // Allow 24:00[:00[.000]], but no other time starting with 24.
-            let hour_is_24: bool =
-                DateParser_DateToken::number(&mut DateParser_DateStringTokenizer_const_u16::Peek(scanner)) == 24;
+            let hour_is_24 =
+                DateParser_DateToken::number(&mut DateParser_DateStringTokenizer::<u16>::Peek(scanner)) == 24;
             DateParser_TimeComposer::Add(
                 time,
-                DateParser_DateToken::number(&mut DateParser_DateStringTokenizer_const_u16::Next(scanner)),
+                DateParser_DateToken::number(&mut DateParser_DateStringTokenizer::<u16>::internal_Next_59d08(scanner)),
             );
-            if !DateParser_DateStringTokenizer_const_u16::SkipSymbol(scanner, b':' as i8) {
+            if !DateParser_DateStringTokenizer::<u16>::internal_SkipSymbol_i8_355cb(scanner, b':' as i8) {
                 return DateParser_DateToken::Invalid();
             }
-            if !DateParser_DateToken::IsFixedLengthNumber(
-                &mut DateParser_DateStringTokenizer_const_u16::Peek(scanner),
-                2,
-            ) || !DateParser_TimeComposer::IsMinute(DateParser_DateToken::number(
-                &mut DateParser_DateStringTokenizer_const_u16::Peek(scanner),
-            )) || (hour_is_24
-                && DateParser_DateToken::number(&mut DateParser_DateStringTokenizer_const_u16::Peek(scanner)) > 0)
+            if !DateParser_DateToken::IsFixedLengthNumber(&mut DateParser_DateStringTokenizer::<u16>::Peek(scanner), 2)
+                || !DateParser_TimeComposer::IsMinute(DateParser_DateToken::number(
+                    &mut DateParser_DateStringTokenizer::<u16>::Peek(scanner),
+                ))
+                || (hour_is_24
+                    && DateParser_DateToken::number(&mut DateParser_DateStringTokenizer::<u16>::Peek(scanner)) > 0)
             {
                 return DateParser_DateToken::Invalid();
             }
             DateParser_TimeComposer::Add(
                 time,
-                DateParser_DateToken::number(&mut DateParser_DateStringTokenizer_const_u16::Next(scanner)),
+                DateParser_DateToken::number(&mut DateParser_DateStringTokenizer::<u16>::internal_Next_59d08(scanner)),
             );
-            if DateParser_DateStringTokenizer_const_u16::SkipSymbol(scanner, b':' as i8) {
+            if DateParser_DateStringTokenizer::<u16>::internal_SkipSymbol_i8_355cb(scanner, b':' as i8) {
                 if !DateParser_DateToken::IsFixedLengthNumber(
-                    &mut DateParser_DateStringTokenizer_const_u16::Peek(scanner),
+                    &mut DateParser_DateStringTokenizer::<u16>::Peek(scanner),
                     2,
                 ) || !DateParser_TimeComposer::IsSecond(DateParser_DateToken::number(
-                    &mut DateParser_DateStringTokenizer_const_u16::Peek(scanner),
+                    &mut DateParser_DateStringTokenizer::<u16>::Peek(scanner),
                 )) || (hour_is_24
-                    && DateParser_DateToken::number(&mut DateParser_DateStringTokenizer_const_u16::Peek(scanner)) > 0)
+                    && DateParser_DateToken::number(&mut DateParser_DateStringTokenizer::<u16>::Peek(scanner)) > 0)
                 {
                     return DateParser_DateToken::Invalid();
                 }
                 DateParser_TimeComposer::Add(
                     time,
-                    DateParser_DateToken::number(&mut DateParser_DateStringTokenizer_const_u16::Next(scanner)),
+                    DateParser_DateToken::number(&mut DateParser_DateStringTokenizer::<u16>::internal_Next_59d08(
+                        scanner,
+                    )),
                 );
-                if DateParser_DateStringTokenizer_const_u16::SkipSymbol(scanner, b'.' as i8) {
-                    if !DateParser_DateToken::IsNumber(&mut DateParser_DateStringTokenizer_const_u16::Peek(scanner))
+                if DateParser_DateStringTokenizer::<u16>::internal_SkipSymbol_i8_355cb(scanner, b'.' as i8) {
+                    if !DateParser_DateToken::IsNumber(&mut DateParser_DateStringTokenizer::<u16>::Peek(scanner))
                         || (hour_is_24
-                            && DateParser_DateToken::number(&mut DateParser_DateStringTokenizer_const_u16::Peek(
-                                scanner,
-                            )) > 0)
+                            && DateParser_DateToken::number(&mut DateParser_DateStringTokenizer::<u16>::Peek(scanner))
+                                > 0)
                     {
                         return DateParser_DateToken::Invalid();
                     }
                     // Allow more or less than the mandated three digits.
                     DateParser_TimeComposer::Add(
                         time,
-                        Self::ReadMilliseconds(DateParser_DateStringTokenizer_const_u16::Next(scanner)),
+                        Self::ReadMilliseconds(DateParser_DateStringTokenizer::<u16>::internal_Next_59d08(scanner)),
                     );
                 }
             }
             // Check for optional timezone designation: 'Z' | ('+'|'-')hh':'mm
-            if DateParser_DateToken::IsKeywordZ(&mut DateParser_DateStringTokenizer_const_u16::Peek(scanner)) {
-                DateParser_DateStringTokenizer_const_u16::Next(scanner);
+            if DateParser_DateToken::IsKeywordZ(&mut DateParser_DateStringTokenizer::<u16>::Peek(scanner)) {
+                DateParser_DateStringTokenizer::<u16>::internal_Next_59d08(scanner);
                 DateParser_TimeZoneComposer::Set(tz, 0);
             } else if DateParser_DateToken::IsSymbol_i8(
-                &mut DateParser_DateStringTokenizer_const_u16::Peek(scanner),
+                &mut DateParser_DateStringTokenizer::<u16>::Peek(scanner),
                 b'+' as i8,
             ) || DateParser_DateToken::IsSymbol_i8(
-                &mut DateParser_DateStringTokenizer_const_u16::Peek(scanner),
+                &mut DateParser_DateStringTokenizer::<u16>::Peek(scanner),
                 b'-' as i8,
             ) {
                 DateParser_TimeZoneComposer::SetSign(
                     tz,
-                    if DateParser_DateToken::symbol(&mut DateParser_DateStringTokenizer_const_u16::Next(scanner)) as u8
+                    if DateParser_DateToken::symbol(&mut DateParser_DateStringTokenizer::<u16>::internal_Next_59d08(
+                        scanner,
+                    )) as u8
                         == b'+'
                     {
                         1
@@ -867,14 +1058,15 @@ impl DateParser {
                     },
                 );
                 if DateParser_DateToken::IsFixedLengthNumber(
-                    &mut DateParser_DateStringTokenizer_const_u16::Peek(scanner),
+                    &mut DateParser_DateStringTokenizer::<u16>::Peek(scanner),
                     4,
                 ) {
                     // hhmm extension syntax.
-                    let hourmin =
-                        DateParser_DateToken::number(&mut DateParser_DateStringTokenizer_const_u16::Next(scanner));
-                    let hour: i32 = hourmin / 100;
-                    let min: i32 = hourmin % 100;
+                    let hourmin = DateParser_DateToken::number(
+                        &mut DateParser_DateStringTokenizer::<u16>::internal_Next_59d08(scanner),
+                    );
+                    let hour = hourmin / 100;
+                    let min = hourmin % 100;
                     if !DateParser_TimeComposer::IsHour(hour) || !DateParser_TimeComposer::IsMinute(min) {
                         return DateParser_DateToken::Invalid();
                     }
@@ -883,35 +1075,39 @@ impl DateParser {
                 } else {
                     // hh:mm standard syntax.
                     if !DateParser_DateToken::IsFixedLengthNumber(
-                        &mut DateParser_DateStringTokenizer_const_u16::Peek(scanner),
+                        &mut DateParser_DateStringTokenizer::<u16>::Peek(scanner),
                         2,
                     ) || !DateParser_TimeComposer::IsHour(DateParser_DateToken::number(
-                        &mut DateParser_DateStringTokenizer_const_u16::Peek(scanner),
+                        &mut DateParser_DateStringTokenizer::<u16>::Peek(scanner),
                     )) {
                         return DateParser_DateToken::Invalid();
                     }
                     DateParser_TimeZoneComposer::SetAbsoluteHour(
                         tz,
-                        DateParser_DateToken::number(&mut DateParser_DateStringTokenizer_const_u16::Next(scanner)),
+                        DateParser_DateToken::number(&mut DateParser_DateStringTokenizer::<u16>::internal_Next_59d08(
+                            scanner,
+                        )),
                     );
-                    if !DateParser_DateStringTokenizer_const_u16::SkipSymbol(scanner, b':' as i8) {
+                    if !DateParser_DateStringTokenizer::<u16>::internal_SkipSymbol_i8_355cb(scanner, b':' as i8) {
                         return DateParser_DateToken::Invalid();
                     }
                     if !DateParser_DateToken::IsFixedLengthNumber(
-                        &mut DateParser_DateStringTokenizer_const_u16::Peek(scanner),
+                        &mut DateParser_DateStringTokenizer::<u16>::Peek(scanner),
                         2,
                     ) || !DateParser_TimeComposer::IsMinute(DateParser_DateToken::number(
-                        &mut DateParser_DateStringTokenizer_const_u16::Peek(scanner),
+                        &mut DateParser_DateStringTokenizer::<u16>::Peek(scanner),
                     )) {
                         return DateParser_DateToken::Invalid();
                     }
                     DateParser_TimeZoneComposer::SetAbsoluteMinute(
                         tz,
-                        DateParser_DateToken::number(&mut DateParser_DateStringTokenizer_const_u16::Next(scanner)),
+                        DateParser_DateToken::number(&mut DateParser_DateStringTokenizer::<u16>::internal_Next_59d08(
+                            scanner,
+                        )),
                     );
                 }
             }
-            if !DateParser_DateToken::IsEndOfInput(&mut DateParser_DateStringTokenizer_const_u16::Peek(scanner)) {
+            if !DateParser_DateToken::IsEndOfInput(&mut DateParser_DateStringTokenizer::<u16>::Peek(scanner)) {
                 return DateParser_DateToken::Invalid();
             }
         }
@@ -996,10 +1192,10 @@ impl DateParser_TimeComposer {
             (*this).index_ = v_1.wrapping_add(1);
             *(&raw mut (*this).comp_ as *mut i32).offset(v_1 as isize) = 0;
         }
-        let hour: *mut i32 = &raw mut (*this).comp_[0];
-        let minute: *mut i32 = &raw mut (*this).comp_[1];
-        let second: *mut i32 = &raw mut (*this).comp_[2];
-        let millisecond: *mut i32 = &raw mut (*this).comp_[3];
+        let hour = &raw mut (*this).comp_[0];
+        let minute = &raw mut (*this).comp_[1];
+        let second = &raw mut (*this).comp_[2];
+        let millisecond = &raw mut (*this).comp_[3];
         if (*this).hour_offset_ != DateParser::kNone {
             if !Self::IsHour12(*hour) {
                 return false;
@@ -1036,7 +1232,7 @@ impl DateParser_TimeZoneComposer {
             }
             // Avoid signed integer overflow (undefined behavior) by doing unsigned
             // arithmetic.
-            let total_seconds_unsigned: u32 =
+            let total_seconds_unsigned =
                 ((*this).hour_ as u32).wrapping_mul(3600).wrapping_add(((*this).minute_ as u32).wrapping_mul(60));
             if total_seconds_unsigned > Smi::kMaxValue as u32 {
                 return false;
@@ -1183,216 +1379,25 @@ impl DateParser {
 // InputReader provides basic string parsing and character classification.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DateParser_InputReader_const_u8 {
+pub struct DateParser_InputReader<Char> {
     pub index_: i32,
-    pub buffer_: Vector_const_u8,
+    pub buffer_: base_Vector_d161b<Char>,
     pub ch_: u32,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DateParser_InputReader_const_u16 {
-    pub index_: i32,
-    pub buffer_: Vector_const_u16,
-    pub ch_: u32,
-}
-
-impl DateParser_InputReader_const_u8 {
-    #[inline]
-    pub unsafe fn new(s: Vector_const_u8) -> Self {
-        let mut this = Self { index_: 0, buffer_: s, ch_: 0 };
-        Self::Next(&raw mut this);
-        this
-    }
-}
-
-impl DateParser_InputReader_const_u16 {
-    #[inline]
-    pub unsafe fn new(s: Vector_const_u16) -> Self {
-        let mut this = Self { index_: 0, buffer_: s, ch_: 0 };
-        Self::Next(&raw mut this);
-        this
-    }
-}
-
-impl DateParser_InputReader_const_u8 {
+impl<Char: Copy> DateParser_InputReader<Char> {
     #[inline]
     pub unsafe fn position(this: *mut Self) -> i32 { (*this).index_ }
-}
 
-impl DateParser_InputReader_const_u16 {
-    #[inline]
-    pub unsafe fn position(this: *mut Self) -> i32 { (*this).index_ }
-}
-
-impl DateParser_InputReader_const_u8 {
-    // Advance to the next character of the string.
-    #[inline]
-    pub unsafe fn Next(this: *mut Self) {
-        (*this).ch_ = if (*this).index_ < (*this).buffer_.length() {
-            *(*this).buffer_.op_index((*this).index_ as usize) as i32
-        } else {
-            0i32
-        } as u32;
-        (*this).index_ = (*this).index_.wrapping_add(1);
-    }
-}
-
-impl DateParser_InputReader_const_u16 {
-    #[inline]
-    pub unsafe fn Next(this: *mut Self) {
-        (*this).ch_ = if (*this).index_ < (*this).buffer_.length() {
-            *(*this).buffer_.op_index((*this).index_ as usize) as i32
-        } else {
-            0i32
-        } as u32;
-        (*this).index_ = (*this).index_.wrapping_add(1);
-    }
-}
-
-impl DateParser_InputReader_const_u8 {
-    // Read a string of digits as an unsigned number. Cap value at
-    // kMaxSignificantDigits, but skip remaining digits if the numeral
-    // is longer.
-    #[inline]
-    pub unsafe fn ReadUnsignedNumeral(this: *mut Self) -> i32 {
-        let mut n: i32 = 0;
-        let mut i: i32 = 0;
-        // First, skip leading zeros
-        while (*this).ch_ == b'0' as u32 {
-            Self::Next(this);
-        }
-        // And then, do the conversion
-        while Self::IsAsciiDigit(this) {
-            if i < DateParser::kMaxSignificantDigits {
-                n = (n.wrapping_mul(10) as u32).wrapping_add((*this).ch_).wrapping_sub(b'0' as u32) as i32;
-            }
-            i = i.wrapping_add(1);
-            Self::Next(this);
-        }
-        n
-    }
-}
-
-impl DateParser_InputReader_const_u16 {
-    #[inline]
-    pub unsafe fn ReadUnsignedNumeral(this: *mut Self) -> i32 {
-        let mut n: i32 = 0;
-        let mut i: i32 = 0;
-        // First, skip leading zeros
-        while (*this).ch_ == b'0' as u32 {
-            Self::Next(this);
-        }
-        // And then, do the conversion
-        while Self::IsAsciiDigit(this) {
-            if i < DateParser::kMaxSignificantDigits {
-                n = (n.wrapping_mul(10) as u32).wrapping_add((*this).ch_).wrapping_sub(b'0' as u32) as i32;
-            }
-            i = i.wrapping_add(1);
-            Self::Next(this);
-        }
-        n
-    }
-}
-
-impl DateParser_InputReader_const_u8 {
-    // Read a word (sequence of chars. >= 'A'), fill the given buffer with a
-    // lower-case prefix, and pad any remainder of the buffer with zeroes.
-    // Return word length.
-    #[inline]
-    pub unsafe fn ReadWord(this: *mut Self, prefix: *mut u32, prefix_size: i32) -> i32 {
-        let mut len: i32 = 0;
-        while Self::IsAsciiAlphaOrAbove(this) && !Self::IsWhiteSpaceChar(this) {
-            if len < prefix_size {
-                *prefix.offset(len as isize) = AsciiAlphaToLower((*this).ch_) as u32;
-            }
-            Self::Next(this);
-            len = len.wrapping_add(1);
-        }
-        for i in len..prefix_size {
-            *prefix.offset(i as isize) = 0;
-        }
-        len
-    }
-}
-
-impl DateParser_InputReader_const_u16 {
-    #[inline]
-    pub unsafe fn ReadWord(this: *mut Self, prefix: *mut u32, prefix_size: i32) -> i32 {
-        let mut len: i32 = 0;
-        while Self::IsAsciiAlphaOrAbove(this) && !Self::IsWhiteSpaceChar(this) {
-            if len < prefix_size {
-                *prefix.offset(len as isize) = AsciiAlphaToLower((*this).ch_) as u32;
-            }
-            Self::Next(this);
-            len = len.wrapping_add(1);
-        }
-        for i in len..prefix_size {
-            *prefix.offset(i as isize) = 0;
-        }
-        len
-    }
-}
-
-impl DateParser_InputReader_const_u8 {
-    // The skip methods return whether they actually skipped something.
-    #[inline]
-    pub unsafe fn Skip(this: *mut Self, c: u32) -> bool {
-        if (*this).ch_ == c {
-            Self::Next(this);
-            return true;
-        }
-        false
-    }
-}
-
-impl DateParser_InputReader_const_u16 {
-    #[inline]
-    pub unsafe fn Skip(this: *mut Self, c: u32) -> bool {
-        if (*this).ch_ == c {
-            Self::Next(this);
-            return true;
-        }
-        false
-    }
-}
-
-impl DateParser_InputReader_const_u8 {
     #[inline]
     pub unsafe fn IsEnd(this: *const Self) -> bool { (*this).ch_ == 0 }
-}
 
-impl DateParser_InputReader_const_u16 {
-    #[inline]
-    pub unsafe fn IsEnd(this: *const Self) -> bool { (*this).ch_ == 0 }
-}
-
-impl DateParser_InputReader_const_u8 {
     #[inline]
     pub unsafe fn IsAsciiDigit(this: *const Self) -> bool { IsDecimalDigit((*this).ch_) }
-}
 
-impl DateParser_InputReader_const_u16 {
-    #[inline]
-    pub unsafe fn IsAsciiDigit(this: *const Self) -> bool { IsDecimalDigit((*this).ch_) }
-}
-
-impl DateParser_InputReader_const_u8 {
     #[inline]
     pub unsafe fn IsAsciiAlphaOrAbove(this: *const Self) -> bool { (*this).ch_ >= b'A' as u32 }
-}
 
-impl DateParser_InputReader_const_u16 {
-    #[inline]
-    pub unsafe fn IsAsciiAlphaOrAbove(this: *const Self) -> bool { (*this).ch_ >= b'A' as u32 }
-}
-
-impl DateParser_InputReader_const_u8 {
-    #[inline]
-    pub unsafe fn IsWhiteSpaceChar(this: *const Self) -> bool { IsWhiteSpace((*this).ch_) }
-}
-
-impl DateParser_InputReader_const_u16 {
     #[inline]
     pub unsafe fn IsWhiteSpaceChar(this: *const Self) -> bool { IsWhiteSpace((*this).ch_) }
 }
@@ -1515,84 +1520,14 @@ impl DateParser_DateToken {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DateParser_DateStringTokenizer_const_u8 {
-    pub in_: *mut DateParser_InputReader_const_u8,
+pub struct DateParser_DateStringTokenizer<Char> {
+    pub in_: *mut DateParser_InputReader<Char>,
     pub next_: DateParser_DateToken,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DateParser_DateStringTokenizer_const_u16 {
-    pub in_: *mut DateParser_InputReader_const_u16,
-    pub next_: DateParser_DateToken,
-}
-
-impl DateParser_DateStringTokenizer_const_u8 {
-    #[inline]
-    pub unsafe fn new(in_: *mut DateParser_InputReader_const_u8) -> Self {
-        let mut this = Self { in_, next_: rt::room!(DateParser_DateToken) };
-        this.next_ = Self::Scan(&raw mut this);
-        this
-    }
-}
-
-impl DateParser_DateStringTokenizer_const_u16 {
-    #[inline]
-    pub unsafe fn new(in_: *mut DateParser_InputReader_const_u16) -> Self {
-        let mut this = Self { in_, next_: rt::room!(DateParser_DateToken) };
-        this.next_ = Self::Scan(&raw mut this);
-        this
-    }
-}
-
-impl DateParser_DateStringTokenizer_const_u8 {
-    #[inline]
-    pub unsafe fn Next(this: *mut Self) -> DateParser_DateToken {
-        let result = (*this).next_;
-        (*this).next_ = Self::Scan(this);
-        result
-    }
-}
-
-impl DateParser_DateStringTokenizer_const_u16 {
-    #[inline]
-    pub unsafe fn Next(this: *mut Self) -> DateParser_DateToken {
-        let result = (*this).next_;
-        (*this).next_ = Self::Scan(this);
-        result
-    }
-}
-
-impl DateParser_DateStringTokenizer_const_u8 {
+impl<Char: Copy> DateParser_DateStringTokenizer<Char> {
     #[inline]
     pub unsafe fn Peek(this: *mut Self) -> DateParser_DateToken { (*this).next_ }
-}
-
-impl DateParser_DateStringTokenizer_const_u16 {
-    #[inline]
-    pub unsafe fn Peek(this: *mut Self) -> DateParser_DateToken { (*this).next_ }
-}
-
-impl DateParser_DateStringTokenizer_const_u8 {
-    #[inline]
-    pub unsafe fn SkipSymbol(this: *mut Self, symbol: i8) -> bool {
-        if DateParser_DateToken::IsSymbol_i8(&raw mut (*this).next_, symbol) {
-            (*this).next_ = Self::Scan(this);
-            return true;
-        }
-        false
-    }
-}
-
-impl DateParser_DateStringTokenizer_const_u16 {
-    #[inline]
-    pub unsafe fn SkipSymbol(this: *mut Self, symbol: i8) -> bool {
-        if DateParser_DateToken::IsSymbol_i8(&raw mut (*this).next_, symbol) {
-            (*this).next_ = Self::Scan(this);
-            return true;
-        }
-        false
-    }
 }
 
 // KeywordTable maps names of months, time zones, am/pm to numbers.
@@ -1663,7 +1598,7 @@ impl DateParser_TimeZoneComposer {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DateParser_TimeComposer {
-    pub comp_: [i32; 4],
+    pub comp_: [i32; DateParser_TimeComposer::kSize as usize],
     pub index_: i32,
     pub hour_offset_: i32,
 }
@@ -1731,7 +1666,7 @@ impl DateParser_TimeComposer {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DateParser_DayComposer {
-    pub comp_: [i32; 3],
+    pub comp_: [i32; DateParser_DayComposer::kSize as usize],
     pub index_: i32,
     pub named_month_: i32,
     // If set, ensures that data is always parsed in year-month-date order.

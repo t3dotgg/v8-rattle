@@ -8,23 +8,21 @@ use crate::builtin_definitions::builtin;
 use crate::include::v8_context::Context;
 use crate::include::v8_data::Data;
 use crate::include::v8_exception::TryCatch;
-use crate::include::v8_local_handle::{
-    Local_Context, Local_Function, Local_Message, Local_Object, Local_Value, MaybeLocal_String_, MaybeLocal_Value,
-    v8_Local_Script_c65f6, v8_MaybeLocal_Script_d6e5f,
-};
-use crate::include::v8_message::ScriptOrigin;
-use crate::include::v8_object::Object;
-use crate::include::v8_primitive::{String_, new_string_type};
+use crate::include::v8_function::Function;
+use crate::include::v8_local_handle::{Local, MaybeLocal};
+use crate::include::v8_message::{Message, ScriptOrigin};
+use crate::include::v8_primitive::new_string_type;
 use crate::include::v8_script::Script;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::include::v8_value::Value;
+use crate::lib::__memory::allocator::allocator;
 use crate::lib::string::{
     op_add_i8_char_traits_i8_allocator_i8_3740, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, string,
 };
 use crate::src::api::api::Utils;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::vector::Vector_const_DirectHandle_Object;
+use crate::src::base::vector::base_Vector_d161b;
 use crate::src::builtins::builtins::Builtins;
 use crate::src::common::globals::{
     BinaryOperationFeedback, BinaryOperationFeedback_Type, CompareOperationFeedback, CompareOperationFeedback_Type,
@@ -32,30 +30,34 @@ use crate::src::common::globals::{
 };
 use crate::src::execution::execution::Execution;
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{
-    DirectHandle_JSFunction, DirectHandle_Object, DirectHandle_String_, Handle_BytecodeArray, Handle_JSAny,
-    Handle_JSFunction, Handle_Object,
-};
-use crate::src::handles::maybe_handles::{MaybeDirectHandle_Object, MaybeHandle_BytecodeArray, MaybeHandle_Object};
-use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::handles::handles::{DirectHandle, Handle};
+use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeHandle};
+use crate::src::heap::factory::Factory;
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::bytecode_array::BytecodeArray;
-use crate::src::objects::casting::{Cast_JSAny_Object_Handle, Cast_JSFunction_JSReceiver_Handle};
+use crate::src::objects::casting::internal_Cast_T_SourceLocation_520_d4b93;
+use crate::src::objects::feedback_vector::FeedbackMetadata;
 use crate::src::objects::js_function::JSFunction;
-use crate::src::objects::objects::UPDATE_WRITE_BARRIER;
+use crate::src::objects::js_objects::JSReceiver;
+use crate::src::objects::objects::{Object, UPDATE_WRITE_BARRIER};
+use crate::src::objects::oddball::Undefined;
 use crate::src::objects::shared_function_info::{IsCompiledScope, SharedFunctionInfo};
+use crate::src::objects::string::{InternalizedString, String_};
 use crate::src::objects::string_table::StringTable;
-use crate::src::objects::tagged::Tagged_487e;
+use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_351e1};
+use crate::src::objects::union::{JSAny, Union_ScopeInfo_5fcd};
 use crate::src::parsing::token::Token_Value;
-use crate::test_::unittests::copies::src::handles::maybe_handles::MaybeHandle_FeedbackMetadata;
 
-pub unsafe fn CallInterpreter(isolate: *mut Isolate, function: DirectHandle_JSFunction) -> MaybeDirectHandle_Object {
-    MaybeDirectHandle_Object::new_Object_MaybeHandle_Object(Execution::Call(
+pub unsafe fn CallInterpreter(isolate: *mut Isolate, function: DirectHandle<JSFunction>) -> MaybeDirectHandle<Object> {
+    MaybeDirectHandle::<Object>::internal_new_T_271_1b3f5(Execution::Call(
         isolate,
-        DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(function),
-        DirectHandle_Object::new_Undefined(FactoryBase_Factory::undefined_value(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
-        )),
-        Vector_const_DirectHandle_Object::new(),
+        DirectHandle::<Object>::new_T_669::<JSFunction>(function),
+        DirectHandle::<Object>::internal_new_T_674_84c5b::<Undefined>(
+            FactoryBase::<Factory>::internal_undefined_value_cd139(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
+        base_Vector_d161b::<DirectHandle<Object>>::new(),
     ))
 }
 
@@ -64,8 +66,8 @@ impl InterpreterTester {
         this: *mut Self,
         isolate: *mut Isolate,
         source: *const i8,
-        bytecode: MaybeHandle_BytecodeArray,
-        feedback_metadata: MaybeHandle_FeedbackMetadata,
+        bytecode: MaybeHandle<BytecodeArray>,
+        feedback_metadata: MaybeHandle<FeedbackMetadata>,
         filter: *const i8,
     ) {
         (*this).vptr = &raw const InterpreterTester_VTABLE.0.0.slots as *const rt::Table;
@@ -78,15 +80,15 @@ impl InterpreterTester {
     pub unsafe fn ctor_Handle_BytecodeArray(
         this: *mut Self,
         isolate: *mut Isolate,
-        bytecode: Handle_BytecodeArray,
-        feedback_metadata: MaybeHandle_FeedbackMetadata,
+        bytecode: Handle<BytecodeArray>,
+        feedback_metadata: MaybeHandle<FeedbackMetadata>,
         filter: *const i8,
     ) {
         Self::ctor_MaybeHandle_BytecodeArray(
             this,
             isolate,
             std::ptr::null::<i8>(),
-            MaybeHandle_BytecodeArray::new_BytecodeArray(bytecode),
+            MaybeHandle::<BytecodeArray>::new_T_39::<BytecodeArray>(bytecode),
             feedback_metadata,
             filter,
         );
@@ -97,8 +99,8 @@ impl InterpreterTester {
             this,
             isolate,
             source,
-            MaybeHandle_BytecodeArray::new(),
-            MaybeHandle_FeedbackMetadata::new(),
+            MaybeHandle::<BytecodeArray>::new(),
+            MaybeHandle::<FeedbackMetadata>::new(),
             filter,
         );
     }
@@ -107,13 +109,13 @@ impl InterpreterTester {
         (*this).vptr = &raw const InterpreterTester_VTABLE.0.0.slots as *const rt::Table;
     }
 
-    pub unsafe fn CheckThrowsReturnMessage(this: *mut Self) -> Local_Message {
+    pub unsafe fn CheckThrowsReturnMessage(this: *mut Self) -> Local<Message> {
         rt::local!(try_catch, TryCatch);
         TryCatch::ctor(try_catch, (*this).isolate_ as *mut crate::include::v8_isolate::Isolate);
         let _try_catch = rt::guard(try_catch);
         let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
         Self::GetCallable(&raw mut callable, this);
-        let no_result = MaybeDirectHandle_Object::new_Object_MaybeHandle_Object(
+        let no_result = MaybeDirectHandle::<Object>::internal_new_T_271_1b3f5(
             InterpreterCallableUndefinedReceiver::call(&raw mut callable),
         );
         rt::check!(Isolate::has_exception((*this).isolate_), V8_Fatal, c"isolate_->has_exception()");
@@ -123,20 +125,22 @@ impl InterpreterTester {
         TryCatch::Message(try_catch)
     }
 
-    pub unsafe fn NewObject(script: *const i8) -> Handle_JSAny {
-        Cast_JSAny_Object_Handle(
-            Utils::OpenHandle_Data_ptr(Local_Value::op_deref(&CompileRun(script)) as *const Data, false),
+    pub unsafe fn NewObject(script: *const i8) -> Handle<JSAny> {
+        internal_Cast_T_SourceLocation_520_d4b93::<Object, JSAny>(
+            Utils::OpenHandle_Data_ptr(Local::<Value>::op_deref(&CompileRun(script)) as *const Data, false),
             SourceLocation::CurrentIfDebug(),
         )
     }
 
-    pub unsafe fn GetName(isolate: *mut Isolate, name: *const i8) -> DirectHandle_String_ {
-        let result = DirectHandle_String_::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
-            name,
-            allocation_type::kYoung,
-        ));
-        DirectHandle_String_::new_InternalizedString_DirectHandle_InternalizedString(StringTable::LookupString(
+    pub unsafe fn GetName(isolate: *mut Isolate, name: *const i8) -> DirectHandle<String_> {
+        let result = DirectHandle::<String_>::internal_new_T_674_f08ef(
+            FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                name,
+                allocation_type::kYoung,
+            ),
+        );
+        DirectHandle::<String_>::new_T_669::<InternalizedString>(StringTable::LookupString(
             Isolate::string_table(isolate),
             isolate,
             result,
@@ -167,7 +171,7 @@ impl InterpreterTester {
                     t_2.live()
                 },
                 {
-                    string::ctor_0(t_5.p(), body, rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_5.p(), body, rt::zeroed!(allocator<i8>));
                     t_5.live()
                 },
             );
@@ -176,7 +180,7 @@ impl InterpreterTester {
     }
 
     pub unsafe fn function_name(ret: *mut string) {
-        string::ctor_0(ret, InterpreterTester_kFunctionName.p() as *const i8, rt::zeroed!(allocator_i8));
+        string::ctor_0(ret, InterpreterTester_kFunctionName.p() as *const i8, rt::zeroed!(allocator<i8>));
     }
 }
 
@@ -189,9 +193,9 @@ impl InterpreterTester {
         bytecode_offset: usize,
         feedback_value_offset: i32,
     ) -> BinaryOperationFeedback_Type {
-        let bytecode_array: Handle_BytecodeArray = (*this).bytecode_.ToHandleChecked();
+        let bytecode_array = (*this).bytecode_.ToHandleChecked();
         let feedback_index = BytecodeArray::get(
-            bytecode_array.op_arrow().op_arrow(),
+            bytecode_array.internal_op_arrow_const_e867b().op_arrow(),
             (bytecode_offset as i32).wrapping_add(feedback_value_offset),
         );
         BinaryOperationFeedback::DecodeTypeIndex(feedback_index)
@@ -203,9 +207,9 @@ impl InterpreterTester {
         bytecode_offset: usize,
         feedback_value_offset: i32,
     ) -> CompareOperationFeedback_Type {
-        let bytecode_array: Handle_BytecodeArray = (*this).bytecode_.ToHandleChecked();
+        let bytecode_array = (*this).bytecode_.ToHandleChecked();
         let feedback_index = BytecodeArray::get(
-            bytecode_array.op_arrow().op_arrow(),
+            bytecode_array.internal_op_arrow_const_e867b().op_arrow(),
             (bytecode_offset as i32).wrapping_add(feedback_value_offset),
         );
         CompareOperationFeedback::DecodeTypeIndex(feedback_index)
@@ -214,184 +218,167 @@ impl InterpreterTester {
 
 pub unsafe fn CallInterpreter_DirectHandle_Object(
     isolate: *mut Isolate,
-    function: DirectHandle_JSFunction,
-    receiver: DirectHandle_Object,
-) -> MaybeHandle_Object {
+    function: DirectHandle<JSFunction>,
+    receiver: DirectHandle<Object>,
+) -> MaybeHandle<Object> {
     // Pad the array with an empty handle to ensure that argv size is at least 1.
     // It avoids MSVC error C2466.
-    let mut arguments: [DirectHandle_Object; 1] = [DirectHandle_Object::new()];
+    let mut arguments: [DirectHandle<Object>; 1] = [DirectHandle::<Object>::new()];
     Execution::Call(
         isolate,
-        DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(function),
+        DirectHandle::<Object>::new_T_669::<JSFunction>(function),
         receiver,
-        Vector_const_DirectHandle_Object::new_DirectHandle_Object_ptr(
-            &raw mut arguments as *const DirectHandle_Object,
-            0,
-        ),
+        base_Vector_d161b::<DirectHandle<Object>>::new_T_usize(&raw mut arguments as *const DirectHandle<Object>, 0),
     )
 }
 
 pub unsafe fn CallInterpreter_Handle_Object_6bc9(
     isolate: *mut Isolate,
-    function: DirectHandle_JSFunction,
-    receiver: DirectHandle_Object,
-    args: Handle_Object,
-    args_5: Handle_Object,
-    args_6: Handle_Object,
-    args_7: Handle_Object,
-    args_8: Handle_Object,
-    args_9: Handle_Object,
-    args_10: Handle_Object,
-) -> MaybeHandle_Object {
+    function: DirectHandle<JSFunction>,
+    receiver: DirectHandle<Object>,
+    args: Handle<Object>,
+    args_5: Handle<Object>,
+    args_6: Handle<Object>,
+    args_7: Handle<Object>,
+    args_8: Handle<Object>,
+    args_9: Handle<Object>,
+    args_10: Handle<Object>,
+) -> MaybeHandle<Object> {
     // Pad the array with an empty handle to ensure that argv size is at least 1.
     // It avoids MSVC error C2466.
-    let mut arguments: [DirectHandle_Object; 8] = [
-        DirectHandle_Object::new_Object(args),
-        DirectHandle_Object::new_Object(args_5),
-        DirectHandle_Object::new_Object(args_6),
-        DirectHandle_Object::new_Object(args_7),
-        DirectHandle_Object::new_Object(args_8),
-        DirectHandle_Object::new_Object(args_9),
-        DirectHandle_Object::new_Object(args_10),
-        DirectHandle_Object::new(),
+    let mut arguments: [DirectHandle<Object>; 8] = [
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args_5),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args_6),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args_7),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args_8),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args_9),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args_10),
+        DirectHandle::<Object>::new(),
     ];
     Execution::Call(
         isolate,
-        DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(function),
+        DirectHandle::<Object>::new_T_669::<JSFunction>(function),
         receiver,
-        Vector_const_DirectHandle_Object::new_DirectHandle_Object_ptr(
-            &raw mut arguments as *const DirectHandle_Object,
-            7,
-        ),
+        base_Vector_d161b::<DirectHandle<Object>>::new_T_usize(&raw mut arguments as *const DirectHandle<Object>, 7),
     )
 }
 
 pub unsafe fn CallInterpreter_Handle_Object_c4e4(
     isolate: *mut Isolate,
-    function: DirectHandle_JSFunction,
-    receiver: DirectHandle_Object,
-    args: Handle_Object,
-    args_5: Handle_Object,
-    args_6: Handle_Object,
-    args_7: Handle_Object,
-    args_8: Handle_Object,
-) -> MaybeHandle_Object {
+    function: DirectHandle<JSFunction>,
+    receiver: DirectHandle<Object>,
+    args: Handle<Object>,
+    args_5: Handle<Object>,
+    args_6: Handle<Object>,
+    args_7: Handle<Object>,
+    args_8: Handle<Object>,
+) -> MaybeHandle<Object> {
     // Pad the array with an empty handle to ensure that argv size is at least 1.
     // It avoids MSVC error C2466.
-    let mut arguments: [DirectHandle_Object; 6] = [
-        DirectHandle_Object::new_Object(args),
-        DirectHandle_Object::new_Object(args_5),
-        DirectHandle_Object::new_Object(args_6),
-        DirectHandle_Object::new_Object(args_7),
-        DirectHandle_Object::new_Object(args_8),
-        DirectHandle_Object::new(),
+    let mut arguments: [DirectHandle<Object>; 6] = [
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args_5),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args_6),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args_7),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args_8),
+        DirectHandle::<Object>::new(),
     ];
     Execution::Call(
         isolate,
-        DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(function),
+        DirectHandle::<Object>::new_T_669::<JSFunction>(function),
         receiver,
-        Vector_const_DirectHandle_Object::new_DirectHandle_Object_ptr(
-            &raw mut arguments as *const DirectHandle_Object,
-            5,
-        ),
+        base_Vector_d161b::<DirectHandle<Object>>::new_T_usize(&raw mut arguments as *const DirectHandle<Object>, 5),
     )
 }
 
 pub unsafe fn CallInterpreter_Handle_Object_1e35(
     isolate: *mut Isolate,
-    function: DirectHandle_JSFunction,
-    receiver: DirectHandle_Object,
-    args: Handle_Object,
-    args_5: Handle_Object,
-    args_6: Handle_Object,
-    args_7: Handle_Object,
-) -> MaybeHandle_Object {
+    function: DirectHandle<JSFunction>,
+    receiver: DirectHandle<Object>,
+    args: Handle<Object>,
+    args_5: Handle<Object>,
+    args_6: Handle<Object>,
+    args_7: Handle<Object>,
+) -> MaybeHandle<Object> {
     // Pad the array with an empty handle to ensure that argv size is at least 1.
     // It avoids MSVC error C2466.
-    let mut arguments: [DirectHandle_Object; 5] = [
-        DirectHandle_Object::new_Object(args),
-        DirectHandle_Object::new_Object(args_5),
-        DirectHandle_Object::new_Object(args_6),
-        DirectHandle_Object::new_Object(args_7),
-        DirectHandle_Object::new(),
+    let mut arguments: [DirectHandle<Object>; 5] = [
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args_5),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args_6),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args_7),
+        DirectHandle::<Object>::new(),
     ];
     Execution::Call(
         isolate,
-        DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(function),
+        DirectHandle::<Object>::new_T_669::<JSFunction>(function),
         receiver,
-        Vector_const_DirectHandle_Object::new_DirectHandle_Object_ptr(
-            &raw mut arguments as *const DirectHandle_Object,
-            4,
-        ),
+        base_Vector_d161b::<DirectHandle<Object>>::new_T_usize(&raw mut arguments as *const DirectHandle<Object>, 4),
     )
 }
 
 pub unsafe fn CallInterpreter_Handle_Object_20c5(
     isolate: *mut Isolate,
-    function: DirectHandle_JSFunction,
-    receiver: DirectHandle_Object,
-    args: Handle_Object,
-    args_5: Handle_Object,
-    args_6: Handle_Object,
-) -> MaybeHandle_Object {
+    function: DirectHandle<JSFunction>,
+    receiver: DirectHandle<Object>,
+    args: Handle<Object>,
+    args_5: Handle<Object>,
+    args_6: Handle<Object>,
+) -> MaybeHandle<Object> {
     // Pad the array with an empty handle to ensure that argv size is at least 1.
     // It avoids MSVC error C2466.
-    let mut arguments: [DirectHandle_Object; 4] = [
-        DirectHandle_Object::new_Object(args),
-        DirectHandle_Object::new_Object(args_5),
-        DirectHandle_Object::new_Object(args_6),
-        DirectHandle_Object::new(),
+    let mut arguments: [DirectHandle<Object>; 4] = [
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args_5),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args_6),
+        DirectHandle::<Object>::new(),
     ];
     Execution::Call(
         isolate,
-        DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(function),
+        DirectHandle::<Object>::new_T_669::<JSFunction>(function),
         receiver,
-        Vector_const_DirectHandle_Object::new_DirectHandle_Object_ptr(
-            &raw mut arguments as *const DirectHandle_Object,
-            3,
-        ),
+        base_Vector_d161b::<DirectHandle<Object>>::new_T_usize(&raw mut arguments as *const DirectHandle<Object>, 3),
     )
 }
 
 pub unsafe fn CallInterpreter_Handle_Object_Handle_Object(
     isolate: *mut Isolate,
-    function: DirectHandle_JSFunction,
-    receiver: DirectHandle_Object,
-    args: Handle_Object,
-    args_5: Handle_Object,
-) -> MaybeHandle_Object {
+    function: DirectHandle<JSFunction>,
+    receiver: DirectHandle<Object>,
+    args: Handle<Object>,
+    args_5: Handle<Object>,
+) -> MaybeHandle<Object> {
     // Pad the array with an empty handle to ensure that argv size is at least 1.
     // It avoids MSVC error C2466.
-    let mut arguments: [DirectHandle_Object; 3] =
-        [DirectHandle_Object::new_Object(args), DirectHandle_Object::new_Object(args_5), DirectHandle_Object::new()];
+    let mut arguments: [DirectHandle<Object>; 3] = [
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args),
+        DirectHandle::<Object>::internal_new_T_674_f08ef(args_5),
+        DirectHandle::<Object>::new(),
+    ];
     Execution::Call(
         isolate,
-        DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(function),
+        DirectHandle::<Object>::new_T_669::<JSFunction>(function),
         receiver,
-        Vector_const_DirectHandle_Object::new_DirectHandle_Object_ptr(
-            &raw mut arguments as *const DirectHandle_Object,
-            2,
-        ),
+        base_Vector_d161b::<DirectHandle<Object>>::new_T_usize(&raw mut arguments as *const DirectHandle<Object>, 2),
     )
 }
 
 pub unsafe fn CallInterpreter_Handle_Object(
     isolate: *mut Isolate,
-    function: DirectHandle_JSFunction,
-    receiver: DirectHandle_Object,
-    args: Handle_Object,
-) -> MaybeHandle_Object {
+    function: DirectHandle<JSFunction>,
+    receiver: DirectHandle<Object>,
+    args: Handle<Object>,
+) -> MaybeHandle<Object> {
     // Pad the array with an empty handle to ensure that argv size is at least 1.
     // It avoids MSVC error C2466.
-    let mut arguments: [DirectHandle_Object; 2] = [DirectHandle_Object::new_Object(args), DirectHandle_Object::new()];
+    let mut arguments: [DirectHandle<Object>; 2] =
+        [DirectHandle::<Object>::internal_new_T_674_f08ef(args), DirectHandle::<Object>::new()];
     Execution::Call(
         isolate,
-        DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(function),
+        DirectHandle::<Object>::new_T_669::<JSFunction>(function),
         receiver,
-        Vector_const_DirectHandle_Object::new_DirectHandle_Object_ptr(
-            &raw mut arguments as *const DirectHandle_Object,
-            1,
-        ),
+        base_Vector_d161b::<DirectHandle<Object>>::new_T_usize(&raw mut arguments as *const DirectHandle<Object>, 1),
     )
 }
 
@@ -407,7 +394,7 @@ pub struct InterpreterCallable_vtable {
 pub struct InterpreterCallable {
     pub vptr: *const rt::Table,
     pub isolate_: *mut Isolate,
-    pub function_: Handle_JSFunction,
+    pub function_: Handle<JSFunction>,
 }
 
 pub static InterpreterCallable_VTABLE: rt::Const<(rt::VTable<InterpreterCallable_vtable>,)> =
@@ -435,7 +422,7 @@ pub struct InterpreterCallable_Handle_Object_c7d7_vtable {
 pub struct InterpreterCallable_Handle_Object_c7d7 {
     pub vptr: *const rt::Table,
     pub isolate_: *mut Isolate,
-    pub function_: Handle_JSFunction,
+    pub function_: Handle<JSFunction>,
 }
 
 pub static InterpreterCallable_Handle_Object_c7d7_VTABLE: rt::Const<(
@@ -464,7 +451,7 @@ pub struct InterpreterCallable_Handle_Object_eff9_vtable {
 pub struct InterpreterCallable_Handle_Object_eff9 {
     pub vptr: *const rt::Table,
     pub isolate_: *mut Isolate,
-    pub function_: Handle_JSFunction,
+    pub function_: Handle<JSFunction>,
 }
 
 pub static InterpreterCallable_Handle_Object_eff9_VTABLE: rt::Const<(
@@ -493,7 +480,7 @@ pub struct InterpreterCallable_Handle_Object_e5f4_vtable {
 pub struct InterpreterCallable_Handle_Object_e5f4 {
     pub vptr: *const rt::Table,
     pub isolate_: *mut Isolate,
-    pub function_: Handle_JSFunction,
+    pub function_: Handle<JSFunction>,
 }
 
 pub static InterpreterCallable_Handle_Object_e5f4_VTABLE: rt::Const<(
@@ -522,7 +509,7 @@ pub struct InterpreterCallable_Handle_Object_41f7_vtable {
 pub struct InterpreterCallable_Handle_Object_41f7 {
     pub vptr: *const rt::Table,
     pub isolate_: *mut Isolate,
-    pub function_: Handle_JSFunction,
+    pub function_: Handle<JSFunction>,
 }
 
 pub static InterpreterCallable_Handle_Object_41f7_VTABLE: rt::Const<(
@@ -551,7 +538,7 @@ pub struct InterpreterCallable_Handle_Object_Handle_Object_vtable {
 pub struct InterpreterCallable_Handle_Object_Handle_Object {
     pub vptr: *const rt::Table,
     pub isolate_: *mut Isolate,
-    pub function_: Handle_JSFunction,
+    pub function_: Handle<JSFunction>,
 }
 
 pub static InterpreterCallable_Handle_Object_Handle_Object_VTABLE: rt::Const<(
@@ -580,7 +567,7 @@ pub struct InterpreterCallable_Handle_Object_vtable {
 pub struct InterpreterCallable_Handle_Object {
     pub vptr: *const rt::Table,
     pub isolate_: *mut Isolate,
-    pub function_: Handle_JSFunction,
+    pub function_: Handle<JSFunction>,
 }
 
 pub static InterpreterCallable_Handle_Object_VTABLE: rt::Const<
@@ -600,41 +587,9 @@ pub static InterpreterCallable_Handle_Object_VTABLE: rt::Const<
 impl InterpreterCallable {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {}
-}
 
-impl InterpreterCallable_Handle_Object_c7d7 {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {}
-}
-
-impl InterpreterCallable_Handle_Object_eff9 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {}
-}
-
-impl InterpreterCallable_Handle_Object_e5f4 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {}
-}
-
-impl InterpreterCallable_Handle_Object_41f7 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {}
-}
-
-impl InterpreterCallable_Handle_Object_Handle_Object {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {}
-}
-
-impl InterpreterCallable_Handle_Object {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {}
-}
-
-impl InterpreterCallable {
-    #[inline]
-    pub unsafe fn new(isolate: *mut Isolate, function: Handle_JSFunction) -> Self {
+    pub unsafe fn new(isolate: *mut Isolate, function: Handle<JSFunction>) -> Self {
         Self {
             vptr: &raw const InterpreterCallable_VTABLE.0.0.slots as *const rt::Table,
             isolate_: isolate,
@@ -645,7 +600,10 @@ impl InterpreterCallable {
 
 impl InterpreterCallable_Handle_Object_c7d7 {
     #[inline]
-    pub unsafe fn new(isolate: *mut Isolate, function: Handle_JSFunction) -> Self {
+    pub unsafe fn dtor(this: *mut Self) {}
+
+    #[inline]
+    pub unsafe fn new(isolate: *mut Isolate, function: Handle<JSFunction>) -> Self {
         Self {
             vptr: &raw const InterpreterCallable_Handle_Object_c7d7_VTABLE.0.0.slots as *const rt::Table,
             isolate_: isolate,
@@ -656,7 +614,10 @@ impl InterpreterCallable_Handle_Object_c7d7 {
 
 impl InterpreterCallable_Handle_Object_eff9 {
     #[inline]
-    pub unsafe fn new(isolate: *mut Isolate, function: Handle_JSFunction) -> Self {
+    pub unsafe fn dtor(this: *mut Self) {}
+
+    #[inline]
+    pub unsafe fn new(isolate: *mut Isolate, function: Handle<JSFunction>) -> Self {
         Self {
             vptr: &raw const InterpreterCallable_Handle_Object_eff9_VTABLE.0.0.slots as *const rt::Table,
             isolate_: isolate,
@@ -667,7 +628,10 @@ impl InterpreterCallable_Handle_Object_eff9 {
 
 impl InterpreterCallable_Handle_Object_e5f4 {
     #[inline]
-    pub unsafe fn new(isolate: *mut Isolate, function: Handle_JSFunction) -> Self {
+    pub unsafe fn dtor(this: *mut Self) {}
+
+    #[inline]
+    pub unsafe fn new(isolate: *mut Isolate, function: Handle<JSFunction>) -> Self {
         Self {
             vptr: &raw const InterpreterCallable_Handle_Object_e5f4_VTABLE.0.0.slots as *const rt::Table,
             isolate_: isolate,
@@ -678,7 +642,10 @@ impl InterpreterCallable_Handle_Object_e5f4 {
 
 impl InterpreterCallable_Handle_Object_41f7 {
     #[inline]
-    pub unsafe fn new(isolate: *mut Isolate, function: Handle_JSFunction) -> Self {
+    pub unsafe fn dtor(this: *mut Self) {}
+
+    #[inline]
+    pub unsafe fn new(isolate: *mut Isolate, function: Handle<JSFunction>) -> Self {
         Self {
             vptr: &raw const InterpreterCallable_Handle_Object_41f7_VTABLE.0.0.slots as *const rt::Table,
             isolate_: isolate,
@@ -689,7 +656,10 @@ impl InterpreterCallable_Handle_Object_41f7 {
 
 impl InterpreterCallable_Handle_Object_Handle_Object {
     #[inline]
-    pub unsafe fn new(isolate: *mut Isolate, function: Handle_JSFunction) -> Self {
+    pub unsafe fn dtor(this: *mut Self) {}
+
+    #[inline]
+    pub unsafe fn new(isolate: *mut Isolate, function: Handle<JSFunction>) -> Self {
         Self {
             vptr: &raw const InterpreterCallable_Handle_Object_Handle_Object_VTABLE.0.0.slots as *const rt::Table,
             isolate_: isolate,
@@ -700,7 +670,10 @@ impl InterpreterCallable_Handle_Object_Handle_Object {
 
 impl InterpreterCallable_Handle_Object {
     #[inline]
-    pub unsafe fn new(isolate: *mut Isolate, function: Handle_JSFunction) -> Self {
+    pub unsafe fn dtor(this: *mut Self) {}
+
+    #[inline]
+    pub unsafe fn new(isolate: *mut Isolate, function: Handle<JSFunction>) -> Self {
         Self {
             vptr: &raw const InterpreterCallable_Handle_Object_VTABLE.0.0.slots as *const rt::Table,
             isolate_: isolate,
@@ -746,6 +719,26 @@ pub static InterpreterCallableUndefinedReceiver_VTABLE: rt::Const<(
 impl InterpreterCallableUndefinedReceiver {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterCallable::dtor(this as *mut InterpreterCallable); }
+
+    #[inline]
+    pub unsafe fn new(isolate: *mut Isolate, function: Handle<JSFunction>) -> Self {
+        let mut this = Self { base: InterpreterCallable::new(isolate, function) };
+        this.base.vptr = &raw const InterpreterCallableUndefinedReceiver_VTABLE.0.0.slots as *const rt::Table;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn call(this: *mut Self) -> MaybeHandle<Object> {
+        CallInterpreter_DirectHandle_Object(
+            (*this).base.isolate_,
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef((*this).base.function_),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<Undefined>(
+                FactoryBase::<Factory>::internal_undefined_value_cd139(
+                    Isolate::factory((*this).base.isolate_) as *mut FactoryBase<Factory>
+                ),
+            ),
+        )
+    }
 }
 
 #[repr(C)]
@@ -779,6 +772,39 @@ impl InterpreterCallableUndefinedReceiver_Handle_Object_e599 {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         InterpreterCallable_Handle_Object_eff9::dtor(this as *mut InterpreterCallable_Handle_Object_eff9);
+    }
+
+    #[inline]
+    pub unsafe fn new(isolate: *mut Isolate, function: Handle<JSFunction>) -> Self {
+        let mut this = Self { base: InterpreterCallable_Handle_Object_eff9::new(isolate, function) };
+        this.base.vptr =
+            &raw const InterpreterCallableUndefinedReceiver_Handle_Object_e599_VTABLE.0.0.slots as *const rt::Table;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn call(
+        this: *mut Self,
+        args: Handle<Object>,
+        args_2: Handle<Object>,
+        args_3: Handle<Object>,
+        args_4: Handle<Object>,
+        args_5: Handle<Object>,
+    ) -> MaybeHandle<Object> {
+        CallInterpreter_Handle_Object_c4e4(
+            (*this).base.isolate_,
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef((*this).base.function_),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<Undefined>(
+                FactoryBase::<Factory>::internal_undefined_value_cd139(
+                    Isolate::factory((*this).base.isolate_) as *mut FactoryBase<Factory>
+                ),
+            ),
+            args,
+            args_2,
+            args_3,
+            args_4,
+            args_5,
+        )
     }
 }
 
@@ -814,6 +840,37 @@ impl InterpreterCallableUndefinedReceiver_Handle_Object_7bc5 {
     pub unsafe fn dtor(this: *mut Self) {
         InterpreterCallable_Handle_Object_e5f4::dtor(this as *mut InterpreterCallable_Handle_Object_e5f4);
     }
+
+    #[inline]
+    pub unsafe fn new(isolate: *mut Isolate, function: Handle<JSFunction>) -> Self {
+        let mut this = Self { base: InterpreterCallable_Handle_Object_e5f4::new(isolate, function) };
+        this.base.vptr =
+            &raw const InterpreterCallableUndefinedReceiver_Handle_Object_7bc5_VTABLE.0.0.slots as *const rt::Table;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn call(
+        this: *mut Self,
+        args: Handle<Object>,
+        args_2: Handle<Object>,
+        args_3: Handle<Object>,
+        args_4: Handle<Object>,
+    ) -> MaybeHandle<Object> {
+        CallInterpreter_Handle_Object_1e35(
+            (*this).base.isolate_,
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef((*this).base.function_),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<Undefined>(
+                FactoryBase::<Factory>::internal_undefined_value_cd139(
+                    Isolate::factory((*this).base.isolate_) as *mut FactoryBase<Factory>
+                ),
+            ),
+            args,
+            args_2,
+            args_3,
+            args_4,
+        )
+    }
 }
 
 #[repr(C)]
@@ -847,6 +904,35 @@ impl InterpreterCallableUndefinedReceiver_Handle_Object_aa7c {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         InterpreterCallable_Handle_Object_41f7::dtor(this as *mut InterpreterCallable_Handle_Object_41f7);
+    }
+
+    #[inline]
+    pub unsafe fn new(isolate: *mut Isolate, function: Handle<JSFunction>) -> Self {
+        let mut this = Self { base: InterpreterCallable_Handle_Object_41f7::new(isolate, function) };
+        this.base.vptr =
+            &raw const InterpreterCallableUndefinedReceiver_Handle_Object_aa7c_VTABLE.0.0.slots as *const rt::Table;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn call(
+        this: *mut Self,
+        args: Handle<Object>,
+        args_2: Handle<Object>,
+        args_3: Handle<Object>,
+    ) -> MaybeHandle<Object> {
+        CallInterpreter_Handle_Object_20c5(
+            (*this).base.isolate_,
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef((*this).base.function_),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<Undefined>(
+                FactoryBase::<Factory>::internal_undefined_value_cd139(
+                    Isolate::factory((*this).base.isolate_) as *mut FactoryBase<Factory>
+                ),
+            ),
+            args,
+            args_2,
+            args_3,
+        )
     }
 }
 
@@ -884,6 +970,29 @@ impl InterpreterCallableUndefinedReceiver_Handle_Object_Handle_Object {
             this as *mut InterpreterCallable_Handle_Object_Handle_Object,
         );
     }
+
+    #[inline]
+    pub unsafe fn new(isolate: *mut Isolate, function: Handle<JSFunction>) -> Self {
+        let mut this = Self { base: InterpreterCallable_Handle_Object_Handle_Object::new(isolate, function) };
+        this.base.vptr = &raw const InterpreterCallableUndefinedReceiver_Handle_Object_Handle_Object_VTABLE.0.0.slots
+            as *const rt::Table;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn call(this: *mut Self, args: Handle<Object>, args_2: Handle<Object>) -> MaybeHandle<Object> {
+        CallInterpreter_Handle_Object_Handle_Object(
+            (*this).base.isolate_,
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef((*this).base.function_),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<Undefined>(
+                FactoryBase::<Factory>::internal_undefined_value_cd139(
+                    Isolate::factory((*this).base.isolate_) as *mut FactoryBase<Factory>
+                ),
+            ),
+            args,
+            args_2,
+        )
+    }
 }
 
 #[repr(C)]
@@ -918,179 +1027,25 @@ impl InterpreterCallableUndefinedReceiver_Handle_Object {
     pub unsafe fn dtor(this: *mut Self) {
         InterpreterCallable_Handle_Object::dtor(this as *mut InterpreterCallable_Handle_Object);
     }
-}
 
-impl InterpreterCallableUndefinedReceiver {
     #[inline]
-    pub unsafe fn new(isolate: *mut Isolate, function: Handle_JSFunction) -> Self {
-        let mut this = Self { base: InterpreterCallable::new(isolate, function) };
-        this.base.vptr = &raw const InterpreterCallableUndefinedReceiver_VTABLE.0.0.slots as *const rt::Table;
-        this
-    }
-}
-
-impl InterpreterCallableUndefinedReceiver_Handle_Object_e599 {
-    #[inline]
-    pub unsafe fn new(isolate: *mut Isolate, function: Handle_JSFunction) -> Self {
-        let mut this = Self { base: InterpreterCallable_Handle_Object_eff9::new(isolate, function) };
-        this.base.vptr =
-            &raw const InterpreterCallableUndefinedReceiver_Handle_Object_e599_VTABLE.0.0.slots as *const rt::Table;
-        this
-    }
-}
-
-impl InterpreterCallableUndefinedReceiver_Handle_Object_7bc5 {
-    #[inline]
-    pub unsafe fn new(isolate: *mut Isolate, function: Handle_JSFunction) -> Self {
-        let mut this = Self { base: InterpreterCallable_Handle_Object_e5f4::new(isolate, function) };
-        this.base.vptr =
-            &raw const InterpreterCallableUndefinedReceiver_Handle_Object_7bc5_VTABLE.0.0.slots as *const rt::Table;
-        this
-    }
-}
-
-impl InterpreterCallableUndefinedReceiver_Handle_Object_aa7c {
-    #[inline]
-    pub unsafe fn new(isolate: *mut Isolate, function: Handle_JSFunction) -> Self {
-        let mut this = Self { base: InterpreterCallable_Handle_Object_41f7::new(isolate, function) };
-        this.base.vptr =
-            &raw const InterpreterCallableUndefinedReceiver_Handle_Object_aa7c_VTABLE.0.0.slots as *const rt::Table;
-        this
-    }
-}
-
-impl InterpreterCallableUndefinedReceiver_Handle_Object_Handle_Object {
-    #[inline]
-    pub unsafe fn new(isolate: *mut Isolate, function: Handle_JSFunction) -> Self {
-        let mut this = Self { base: InterpreterCallable_Handle_Object_Handle_Object::new(isolate, function) };
-        this.base.vptr = &raw const InterpreterCallableUndefinedReceiver_Handle_Object_Handle_Object_VTABLE.0.0.slots
-            as *const rt::Table;
-        this
-    }
-}
-
-impl InterpreterCallableUndefinedReceiver_Handle_Object {
-    #[inline]
-    pub unsafe fn new(isolate: *mut Isolate, function: Handle_JSFunction) -> Self {
+    pub unsafe fn new(isolate: *mut Isolate, function: Handle<JSFunction>) -> Self {
         let mut this = Self { base: InterpreterCallable_Handle_Object::new(isolate, function) };
         this.base.vptr =
             &raw const InterpreterCallableUndefinedReceiver_Handle_Object_VTABLE.0.0.slots as *const rt::Table;
         this
     }
-}
 
-impl InterpreterCallableUndefinedReceiver {
     #[inline]
-    pub unsafe fn call(this: *mut Self) -> MaybeHandle_Object {
-        CallInterpreter_DirectHandle_Object(
-            (*this).base.isolate_,
-            DirectHandle_JSFunction::new_JSFunction((*this).base.function_),
-            DirectHandle_Object::new_Undefined(FactoryBase_Factory::undefined_value(Isolate::factory(
-                (*this).base.isolate_,
-            )
-                as *mut FactoryBase_Factory)),
-        )
-    }
-}
-
-impl InterpreterCallableUndefinedReceiver_Handle_Object_e599 {
-    #[inline]
-    pub unsafe fn call(
-        this: *mut Self,
-        args: Handle_Object,
-        args_2: Handle_Object,
-        args_3: Handle_Object,
-        args_4: Handle_Object,
-        args_5: Handle_Object,
-    ) -> MaybeHandle_Object {
-        CallInterpreter_Handle_Object_c4e4(
-            (*this).base.isolate_,
-            DirectHandle_JSFunction::new_JSFunction((*this).base.function_),
-            DirectHandle_Object::new_Undefined(FactoryBase_Factory::undefined_value(Isolate::factory(
-                (*this).base.isolate_,
-            )
-                as *mut FactoryBase_Factory)),
-            args,
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-        )
-    }
-}
-
-impl InterpreterCallableUndefinedReceiver_Handle_Object_7bc5 {
-    #[inline]
-    pub unsafe fn call(
-        this: *mut Self,
-        args: Handle_Object,
-        args_2: Handle_Object,
-        args_3: Handle_Object,
-        args_4: Handle_Object,
-    ) -> MaybeHandle_Object {
-        CallInterpreter_Handle_Object_1e35(
-            (*this).base.isolate_,
-            DirectHandle_JSFunction::new_JSFunction((*this).base.function_),
-            DirectHandle_Object::new_Undefined(FactoryBase_Factory::undefined_value(Isolate::factory(
-                (*this).base.isolate_,
-            )
-                as *mut FactoryBase_Factory)),
-            args,
-            args_2,
-            args_3,
-            args_4,
-        )
-    }
-}
-
-impl InterpreterCallableUndefinedReceiver_Handle_Object_aa7c {
-    #[inline]
-    pub unsafe fn call(
-        this: *mut Self,
-        args: Handle_Object,
-        args_2: Handle_Object,
-        args_3: Handle_Object,
-    ) -> MaybeHandle_Object {
-        CallInterpreter_Handle_Object_20c5(
-            (*this).base.isolate_,
-            DirectHandle_JSFunction::new_JSFunction((*this).base.function_),
-            DirectHandle_Object::new_Undefined(FactoryBase_Factory::undefined_value(Isolate::factory(
-                (*this).base.isolate_,
-            )
-                as *mut FactoryBase_Factory)),
-            args,
-            args_2,
-            args_3,
-        )
-    }
-}
-
-impl InterpreterCallableUndefinedReceiver_Handle_Object_Handle_Object {
-    #[inline]
-    pub unsafe fn call(this: *mut Self, args: Handle_Object, args_2: Handle_Object) -> MaybeHandle_Object {
-        CallInterpreter_Handle_Object_Handle_Object(
-            (*this).base.isolate_,
-            DirectHandle_JSFunction::new_JSFunction((*this).base.function_),
-            DirectHandle_Object::new_Undefined(FactoryBase_Factory::undefined_value(Isolate::factory(
-                (*this).base.isolate_,
-            )
-                as *mut FactoryBase_Factory)),
-            args,
-            args_2,
-        )
-    }
-}
-
-impl InterpreterCallableUndefinedReceiver_Handle_Object {
-    #[inline]
-    pub unsafe fn call(this: *mut Self, args: Handle_Object) -> MaybeHandle_Object {
+    pub unsafe fn call(this: *mut Self, args: Handle<Object>) -> MaybeHandle<Object> {
         CallInterpreter_Handle_Object(
             (*this).base.isolate_,
-            DirectHandle_JSFunction::new_JSFunction((*this).base.function_),
-            DirectHandle_Object::new_Undefined(FactoryBase_Factory::undefined_value(Isolate::factory(
-                (*this).base.isolate_,
-            )
-                as *mut FactoryBase_Factory)),
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef((*this).base.function_),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<Undefined>(
+                FactoryBase::<Factory>::internal_undefined_value_cd139(
+                    Isolate::factory((*this).base.isolate_) as *mut FactoryBase<Factory>
+                ),
+            ),
             args,
         )
     }
@@ -1125,6 +1080,22 @@ pub static InterpreterCallableWithReceiver_VTABLE: rt::Const<(rt::VTable<Interpr
 impl InterpreterCallableWithReceiver {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { InterpreterCallable::dtor(this as *mut InterpreterCallable); }
+
+    #[inline]
+    pub unsafe fn new(isolate: *mut Isolate, function: Handle<JSFunction>) -> Self {
+        let mut this = Self { base: InterpreterCallable::new(isolate, function) };
+        this.base.vptr = &raw const InterpreterCallableWithReceiver_VTABLE.0.0.slots as *const rt::Table;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn call(this: *mut Self, receiver: DirectHandle<Object>) -> MaybeHandle<Object> {
+        CallInterpreter_DirectHandle_Object(
+            (*this).base.isolate_,
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef((*this).base.function_),
+            receiver,
+        )
+    }
 }
 
 #[repr(C)]
@@ -1159,54 +1130,30 @@ impl InterpreterCallableWithReceiver_Handle_Object_fe05 {
     pub unsafe fn dtor(this: *mut Self) {
         InterpreterCallable_Handle_Object_c7d7::dtor(this as *mut InterpreterCallable_Handle_Object_c7d7);
     }
-}
 
-impl InterpreterCallableWithReceiver {
     #[inline]
-    pub unsafe fn new(isolate: *mut Isolate, function: Handle_JSFunction) -> Self {
-        let mut this = Self { base: InterpreterCallable::new(isolate, function) };
-        this.base.vptr = &raw const InterpreterCallableWithReceiver_VTABLE.0.0.slots as *const rt::Table;
-        this
-    }
-}
-
-impl InterpreterCallableWithReceiver_Handle_Object_fe05 {
-    #[inline]
-    pub unsafe fn new(isolate: *mut Isolate, function: Handle_JSFunction) -> Self {
+    pub unsafe fn new(isolate: *mut Isolate, function: Handle<JSFunction>) -> Self {
         let mut this = Self { base: InterpreterCallable_Handle_Object_c7d7::new(isolate, function) };
         this.base.vptr =
             &raw const InterpreterCallableWithReceiver_Handle_Object_fe05_VTABLE.0.0.slots as *const rt::Table;
         this
     }
-}
 
-impl InterpreterCallableWithReceiver {
-    #[inline]
-    pub unsafe fn call(this: *mut Self, receiver: DirectHandle_Object) -> MaybeHandle_Object {
-        CallInterpreter_DirectHandle_Object(
-            (*this).base.isolate_,
-            DirectHandle_JSFunction::new_JSFunction((*this).base.function_),
-            receiver,
-        )
-    }
-}
-
-impl InterpreterCallableWithReceiver_Handle_Object_fe05 {
     #[inline]
     pub unsafe fn call(
         this: *mut Self,
-        receiver: DirectHandle_Object,
-        args: Handle_Object,
-        args_3: Handle_Object,
-        args_4: Handle_Object,
-        args_5: Handle_Object,
-        args_6: Handle_Object,
-        args_7: Handle_Object,
-        args_8: Handle_Object,
-    ) -> MaybeHandle_Object {
+        receiver: DirectHandle<Object>,
+        args: Handle<Object>,
+        args_3: Handle<Object>,
+        args_4: Handle<Object>,
+        args_5: Handle<Object>,
+        args_6: Handle<Object>,
+        args_7: Handle<Object>,
+        args_8: Handle<Object>,
+    ) -> MaybeHandle<Object> {
         CallInterpreter_Handle_Object_6bc9(
             (*this).base.isolate_,
-            DirectHandle_JSFunction::new_JSFunction((*this).base.function_),
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef((*this).base.function_),
             receiver,
             args,
             args_3,
@@ -1220,15 +1167,17 @@ impl InterpreterCallableWithReceiver_Handle_Object_fe05 {
 }
 
 #[inline]
-pub unsafe fn CompileRun(source: *const i8) -> Local_Value {
+pub unsafe fn CompileRun(source: *const i8) -> Local<Value> {
     let isolate = crate::include::v8_isolate::Isolate::GetCurrent();
     let context = crate::include::v8_isolate::Isolate::GetCurrentContext(isolate);
-    let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
+    let script = MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
         context,
-        MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(isolate, source, new_string_type::kNormal, -1)),
+        MaybeLocal::<crate::include::v8_primitive::String_>::ToLocalChecked(
+            &mut crate::include::v8_primitive::String_::NewFromUtf8(isolate, source, new_string_type::kNormal, -1),
+        ),
         std::ptr::null_mut::<ScriptOrigin>(),
     ));
-    MaybeLocal_Value::ToLocalChecked(&mut Script::Run(v8_Local_Script_c65f6::op_arrow(&raw const script), context))
+    MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(Local::<Script>::op_arrow(&raw const script), context))
 }
 
 #[repr(C)]
@@ -1244,8 +1193,8 @@ pub struct InterpreterTester {
     pub vptr: *const rt::Table,
     pub isolate_: *mut Isolate,
     pub source_: *const i8,
-    pub bytecode_: MaybeHandle_BytecodeArray,
-    pub feedback_metadata_: MaybeHandle_FeedbackMetadata,
+    pub bytecode_: MaybeHandle<BytecodeArray>,
+    pub feedback_metadata_: MaybeHandle<FeedbackMetadata>,
 }
 
 impl rt::Destroy for InterpreterTester {
@@ -1269,7 +1218,7 @@ pub static InterpreterTester_VTABLE: rt::Const<(rt::VTable<InterpreterTester_vta
 impl InterpreterTester {
     #[inline]
     pub unsafe fn GetCallable(ret: *mut InterpreterCallableUndefinedReceiver, this: *mut Self) {
-        *ret = InterpreterCallableUndefinedReceiver::new((*this).isolate_, Self::GetBytecodeFunction(this));
+        *ret = InterpreterCallableUndefinedReceiver::new((*this).isolate_, Self::GetBytecodeFunction::<0>(this));
     }
 
     #[inline]
@@ -1279,7 +1228,7 @@ impl InterpreterTester {
     ) {
         *ret = InterpreterCallableUndefinedReceiver_Handle_Object_e599::new(
             (*this).isolate_,
-            Self::GetBytecodeFunction_Handle_Object_ac5e(this),
+            Self::GetBytecodeFunction::<5>(this),
         );
     }
 
@@ -1290,7 +1239,7 @@ impl InterpreterTester {
     ) {
         *ret = InterpreterCallableUndefinedReceiver_Handle_Object_7bc5::new(
             (*this).isolate_,
-            Self::GetBytecodeFunction_Handle_Object_3d87(this),
+            Self::GetBytecodeFunction::<4>(this),
         );
     }
 
@@ -1301,7 +1250,7 @@ impl InterpreterTester {
     ) {
         *ret = InterpreterCallableUndefinedReceiver_Handle_Object_aa7c::new(
             (*this).isolate_,
-            Self::GetBytecodeFunction_Handle_Object_2b43(this),
+            Self::GetBytecodeFunction::<3>(this),
         );
     }
 
@@ -1312,7 +1261,7 @@ impl InterpreterTester {
     ) {
         *ret = InterpreterCallableUndefinedReceiver_Handle_Object_Handle_Object::new(
             (*this).isolate_,
-            Self::GetBytecodeFunction_Handle_Object_Handle_Object(this),
+            Self::GetBytecodeFunction::<2>(this),
         );
     }
 
@@ -1323,13 +1272,13 @@ impl InterpreterTester {
     ) {
         *ret = InterpreterCallableUndefinedReceiver_Handle_Object::new(
             (*this).isolate_,
-            Self::GetBytecodeFunction_Handle_Object(this),
+            Self::GetBytecodeFunction::<1>(this),
         );
     }
 
     #[inline]
     pub unsafe fn GetCallableWithReceiver(ret: *mut InterpreterCallableWithReceiver, this: *mut Self) {
-        *ret = InterpreterCallableWithReceiver::new((*this).isolate_, Self::GetBytecodeFunction(this));
+        *ret = InterpreterCallableWithReceiver::new((*this).isolate_, Self::GetBytecodeFunction::<0>(this));
     }
 
     #[inline]
@@ -1339,7 +1288,7 @@ impl InterpreterTester {
     ) {
         *ret = InterpreterCallableWithReceiver_Handle_Object_fe05::new(
             (*this).isolate_,
-            Self::GetBytecodeFunction_Handle_Object_90ae(this),
+            Self::GetBytecodeFunction::<7>(this),
         );
     }
 
@@ -1347,35 +1296,41 @@ impl InterpreterTester {
     pub unsafe fn HasFeedbackMetadata(this: *mut Self) -> bool { !(*this).feedback_metadata_.base.is_null() }
 
     #[inline]
-    pub unsafe fn GetBytecodeFunction(this: *mut Self) -> Handle_JSFunction {
+    pub unsafe fn GetBytecodeFunction<const N: i32>(this: *mut Self) -> Handle<JSFunction> {
         let isolate = (*this).isolate_ as *mut crate::include::v8_isolate::Isolate;
-        let function: Handle_JSFunction;
+        let function: Handle<JSFunction>;
         let mut is_compiled_scope: IsCompiledScope;
         if !(*this).source_.is_null() {
             CompileRun((*this).source_);
             let context = crate::include::v8_isolate::Isolate::GetCurrentContext(isolate);
-            let api_function = Local_Function::Cast_Value(MaybeLocal_Value::ToLocalChecked(
-                &mut Object::Get_Local_Context_Local_Value(
-                    Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&raw const context))),
-                    context,
-                    Local_Value::new_String_(MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
-                        isolate,
-                        InterpreterTester_kFunctionName.p() as *const i8,
-                        new_string_type::kNormal,
-                        -1,
+            let api_function = Local::<Function>::v8_Cast_T_416_d5435::<Value>(MaybeLocal::<Value>::ToLocalChecked(
+                &mut crate::include::v8_object::Object::Get_Local_Context_Local_Value(
+                    Local::<crate::include::v8_object::Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(
+                        &raw const context,
                     ))),
+                    context,
+                    Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(MaybeLocal::<
+                        crate::include::v8_primitive::String_,
+                    >::ToLocalChecked(
+                        &mut crate::include::v8_primitive::String_::NewFromUtf8(
+                            isolate,
+                            InterpreterTester_kFunctionName.p() as *const i8,
+                            new_string_type::kNormal,
+                            -1,
+                        ),
+                    )),
                 ),
             ));
-            function = Cast_JSFunction_JSReceiver_Handle(
-                Utils::OpenHandle_Function_ptr(Local_Function::op_deref(&raw const api_function), false),
+            function = internal_Cast_T_SourceLocation_520_d4b93::<JSReceiver, JSFunction>(
+                Utils::OpenHandle_Function_ptr(Local::<Function>::op_deref(&raw const api_function), false),
                 SourceLocation::CurrentIfDebug(),
             );
             is_compiled_scope = SharedFunctionInfo::is_compiled_scope_Isolate(
-                JSFunction::shared(function.op_arrow().op_arrow()).op_arrow(),
+                JSFunction::shared(function.internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
                 (*this).isolate_,
             );
         } else {
-            let arg_count: i32 = 0;
+            let arg_count: i32 = N;
             let mut source = rt::room!(string);
             {
                 rt::temp!(t_2, string);
@@ -1395,658 +1350,58 @@ impl InterpreterTester {
                 string::op_add_assign_i8_ptr(&raw mut source, if i == 0 { c"a".as_ptr() } else { c", a".as_ptr() });
             }
             string::op_add_assign_i8_ptr(&raw mut source, c"){})".as_ptr());
-            function = Cast_JSFunction_JSReceiver_Handle(
+            function = internal_Cast_T_SourceLocation_520_d4b93::<JSReceiver, JSFunction>(
                 Utils::OpenHandle_Function_ptr(
-                    Local_Function::op_deref(&Local_Function::Cast_Value(CompileRun(string::c_str(&raw const source)))),
-                    false,
-                ),
-                SourceLocation::CurrentIfDebug(),
-            );
-            JSFunction::UpdateCode(
-                function.op_arrow().op_arrow(),
-                (*this).isolate_,
-                Builtins::code_handle(Isolate::builtins((*this).isolate_), builtin::InterpreterEntryTrampoline)
-                    .op_deref(),
-                UPDATE_WRITE_BARRIER,
-            );
-            is_compiled_scope = SharedFunctionInfo::is_compiled_scope_Isolate(
-                JSFunction::shared(function.op_arrow().op_arrow()).op_arrow(),
-                (*this).isolate_,
-            );
-        }
-        if !(*this).bytecode_.base.is_null() {
-            SharedFunctionInfo::overwrite_bytecode_array(
-                JSFunction::shared(function.op_arrow().op_arrow()).op_arrow(),
-                (*this).bytecode_.ToHandleChecked().op_deref(),
-            );
-            is_compiled_scope = SharedFunctionInfo::is_compiled_scope_Isolate(
-                JSFunction::shared(function.op_arrow().op_arrow()).op_arrow(),
-                (*this).isolate_,
-            );
-        }
-        if Self::HasFeedbackMetadata(this) {
-            JSFunction::set_raw_feedback_cell(
-                function.op_arrow().op_arrow(),
-                FactoryBase_Factory::many_closures_cell(Isolate::factory((*this).isolate_) as *mut FactoryBase_Factory)
-                    .op_deref(),
-                UPDATE_WRITE_BARRIER,
-            );
-            // Set the raw feedback metadata to circumvent checks that we are not
-            // overwriting existing metadata.
-            SharedFunctionInfo::set_raw_outer_scope_info_or_feedback_metadata(
-                JSFunction::shared(function.op_arrow().op_arrow()).op_arrow(),
-                Tagged_487e::new_FeedbackMetadata((*this).feedback_metadata_.ToHandleChecked().op_deref()),
-                UPDATE_WRITE_BARRIER,
-            );
-            JSFunction::EnsureFeedbackVector(
-                (*this).isolate_,
-                DirectHandle_JSFunction::new_JSFunction(function),
-                &raw mut is_compiled_scope,
-            );
-        }
-        function
-    }
-
-    #[inline]
-    pub unsafe fn GetBytecodeFunction_Handle_Object_90ae(this: *mut Self) -> Handle_JSFunction {
-        let isolate = (*this).isolate_ as *mut crate::include::v8_isolate::Isolate;
-        let function: Handle_JSFunction;
-        let mut is_compiled_scope: IsCompiledScope;
-        if !(*this).source_.is_null() {
-            CompileRun((*this).source_);
-            let context = crate::include::v8_isolate::Isolate::GetCurrentContext(isolate);
-            let api_function = Local_Function::Cast_Value(MaybeLocal_Value::ToLocalChecked(
-                &mut Object::Get_Local_Context_Local_Value(
-                    Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&raw const context))),
-                    context,
-                    Local_Value::new_String_(MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
-                        isolate,
-                        InterpreterTester_kFunctionName.p() as *const i8,
-                        new_string_type::kNormal,
-                        -1,
+                    Local::<Function>::op_deref(&Local::<Function>::v8_Cast_T_416_d5435::<Value>(CompileRun(
+                        string::__Cr_c_str_const_e0295(&raw const source),
                     ))),
-                ),
-            ));
-            function = Cast_JSFunction_JSReceiver_Handle(
-                Utils::OpenHandle_Function_ptr(Local_Function::op_deref(&raw const api_function), false),
-                SourceLocation::CurrentIfDebug(),
-            );
-            is_compiled_scope = SharedFunctionInfo::is_compiled_scope_Isolate(
-                JSFunction::shared(function.op_arrow().op_arrow()).op_arrow(),
-                (*this).isolate_,
-            );
-        } else {
-            let arg_count: i32 = 7;
-            let mut source = rt::room!(string);
-            {
-                rt::temp!(t_2, string);
-                rt::temp!(t_1, string);
-                op_add_i8_char_traits_i8_allocator_i8_3740(t_1.p(), c"(function ".as_ptr(), {
-                    Self::function_name(t_2.p());
-                    t_2.live()
-                });
-                op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-                    &raw mut source,
-                    t_1.live(),
-                    c"(".as_ptr(),
-                );
-            }
-            let _source = rt::guard(&raw mut source);
-            for i in 0..arg_count {
-                string::op_add_assign_i8_ptr(&raw mut source, if i == 0 { c"a".as_ptr() } else { c", a".as_ptr() });
-            }
-            string::op_add_assign_i8_ptr(&raw mut source, c"){})".as_ptr());
-            function = Cast_JSFunction_JSReceiver_Handle(
-                Utils::OpenHandle_Function_ptr(
-                    Local_Function::op_deref(&Local_Function::Cast_Value(CompileRun(string::c_str(&raw const source)))),
                     false,
                 ),
                 SourceLocation::CurrentIfDebug(),
             );
             JSFunction::UpdateCode(
-                function.op_arrow().op_arrow(),
+                function.internal_op_arrow_const_e867b().op_arrow(),
                 (*this).isolate_,
                 Builtins::code_handle(Isolate::builtins((*this).isolate_), builtin::InterpreterEntryTrampoline)
-                    .op_deref(),
+                    .internal_op_deref_const_a21ff(),
                 UPDATE_WRITE_BARRIER,
             );
             is_compiled_scope = SharedFunctionInfo::is_compiled_scope_Isolate(
-                JSFunction::shared(function.op_arrow().op_arrow()).op_arrow(),
+                JSFunction::shared(function.internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
                 (*this).isolate_,
             );
         }
         if !(*this).bytecode_.base.is_null() {
             SharedFunctionInfo::overwrite_bytecode_array(
-                JSFunction::shared(function.op_arrow().op_arrow()).op_arrow(),
-                (*this).bytecode_.ToHandleChecked().op_deref(),
+                JSFunction::shared(function.internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
+                (*this).bytecode_.ToHandleChecked().internal_op_deref_const_a21ff(),
             );
             is_compiled_scope = SharedFunctionInfo::is_compiled_scope_Isolate(
-                JSFunction::shared(function.op_arrow().op_arrow()).op_arrow(),
+                JSFunction::shared(function.internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
                 (*this).isolate_,
             );
         }
         if Self::HasFeedbackMetadata(this) {
             JSFunction::set_raw_feedback_cell(
-                function.op_arrow().op_arrow(),
-                FactoryBase_Factory::many_closures_cell(Isolate::factory((*this).isolate_) as *mut FactoryBase_Factory)
-                    .op_deref(),
+                function.internal_op_arrow_const_e867b().op_arrow(),
+                FactoryBase::<Factory>::internal_many_closures_cell_60126(
+                    Isolate::factory((*this).isolate_) as *mut FactoryBase<Factory>
+                )
+                .internal_op_deref_const_a21ff(),
                 UPDATE_WRITE_BARRIER,
             );
             // Set the raw feedback metadata to circumvent checks that we are not
             // overwriting existing metadata.
             SharedFunctionInfo::set_raw_outer_scope_info_or_feedback_metadata(
-                JSFunction::shared(function.op_arrow().op_arrow()).op_arrow(),
-                Tagged_487e::new_FeedbackMetadata((*this).feedback_metadata_.ToHandleChecked().op_deref()),
+                JSFunction::shared(function.internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
+                internal_Tagged_351e1::<Union_ScopeInfo_5fcd, Tagged_HeapObject>::internal_new_T_674_418ab::<
+                    FeedbackMetadata,
+                >((*this).feedback_metadata_.ToHandleChecked().internal_op_deref_const_a21ff()),
                 UPDATE_WRITE_BARRIER,
             );
             JSFunction::EnsureFeedbackVector(
                 (*this).isolate_,
-                DirectHandle_JSFunction::new_JSFunction(function),
-                &raw mut is_compiled_scope,
-            );
-        }
-        function
-    }
-
-    #[inline]
-    pub unsafe fn GetBytecodeFunction_Handle_Object_ac5e(this: *mut Self) -> Handle_JSFunction {
-        let isolate = (*this).isolate_ as *mut crate::include::v8_isolate::Isolate;
-        let function: Handle_JSFunction;
-        let mut is_compiled_scope: IsCompiledScope;
-        if !(*this).source_.is_null() {
-            CompileRun((*this).source_);
-            let context = crate::include::v8_isolate::Isolate::GetCurrentContext(isolate);
-            let api_function = Local_Function::Cast_Value(MaybeLocal_Value::ToLocalChecked(
-                &mut Object::Get_Local_Context_Local_Value(
-                    Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&raw const context))),
-                    context,
-                    Local_Value::new_String_(MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
-                        isolate,
-                        InterpreterTester_kFunctionName.p() as *const i8,
-                        new_string_type::kNormal,
-                        -1,
-                    ))),
-                ),
-            ));
-            function = Cast_JSFunction_JSReceiver_Handle(
-                Utils::OpenHandle_Function_ptr(Local_Function::op_deref(&raw const api_function), false),
-                SourceLocation::CurrentIfDebug(),
-            );
-            is_compiled_scope = SharedFunctionInfo::is_compiled_scope_Isolate(
-                JSFunction::shared(function.op_arrow().op_arrow()).op_arrow(),
-                (*this).isolate_,
-            );
-        } else {
-            let arg_count: i32 = 5;
-            let mut source = rt::room!(string);
-            {
-                rt::temp!(t_2, string);
-                rt::temp!(t_1, string);
-                op_add_i8_char_traits_i8_allocator_i8_3740(t_1.p(), c"(function ".as_ptr(), {
-                    Self::function_name(t_2.p());
-                    t_2.live()
-                });
-                op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-                    &raw mut source,
-                    t_1.live(),
-                    c"(".as_ptr(),
-                );
-            }
-            let _source = rt::guard(&raw mut source);
-            for i in 0..arg_count {
-                string::op_add_assign_i8_ptr(&raw mut source, if i == 0 { c"a".as_ptr() } else { c", a".as_ptr() });
-            }
-            string::op_add_assign_i8_ptr(&raw mut source, c"){})".as_ptr());
-            function = Cast_JSFunction_JSReceiver_Handle(
-                Utils::OpenHandle_Function_ptr(
-                    Local_Function::op_deref(&Local_Function::Cast_Value(CompileRun(string::c_str(&raw const source)))),
-                    false,
-                ),
-                SourceLocation::CurrentIfDebug(),
-            );
-            JSFunction::UpdateCode(
-                function.op_arrow().op_arrow(),
-                (*this).isolate_,
-                Builtins::code_handle(Isolate::builtins((*this).isolate_), builtin::InterpreterEntryTrampoline)
-                    .op_deref(),
-                UPDATE_WRITE_BARRIER,
-            );
-            is_compiled_scope = SharedFunctionInfo::is_compiled_scope_Isolate(
-                JSFunction::shared(function.op_arrow().op_arrow()).op_arrow(),
-                (*this).isolate_,
-            );
-        }
-        if !(*this).bytecode_.base.is_null() {
-            SharedFunctionInfo::overwrite_bytecode_array(
-                JSFunction::shared(function.op_arrow().op_arrow()).op_arrow(),
-                (*this).bytecode_.ToHandleChecked().op_deref(),
-            );
-            is_compiled_scope = SharedFunctionInfo::is_compiled_scope_Isolate(
-                JSFunction::shared(function.op_arrow().op_arrow()).op_arrow(),
-                (*this).isolate_,
-            );
-        }
-        if Self::HasFeedbackMetadata(this) {
-            JSFunction::set_raw_feedback_cell(
-                function.op_arrow().op_arrow(),
-                FactoryBase_Factory::many_closures_cell(Isolate::factory((*this).isolate_) as *mut FactoryBase_Factory)
-                    .op_deref(),
-                UPDATE_WRITE_BARRIER,
-            );
-            // Set the raw feedback metadata to circumvent checks that we are not
-            // overwriting existing metadata.
-            SharedFunctionInfo::set_raw_outer_scope_info_or_feedback_metadata(
-                JSFunction::shared(function.op_arrow().op_arrow()).op_arrow(),
-                Tagged_487e::new_FeedbackMetadata((*this).feedback_metadata_.ToHandleChecked().op_deref()),
-                UPDATE_WRITE_BARRIER,
-            );
-            JSFunction::EnsureFeedbackVector(
-                (*this).isolate_,
-                DirectHandle_JSFunction::new_JSFunction(function),
-                &raw mut is_compiled_scope,
-            );
-        }
-        function
-    }
-
-    #[inline]
-    pub unsafe fn GetBytecodeFunction_Handle_Object_3d87(this: *mut Self) -> Handle_JSFunction {
-        let isolate = (*this).isolate_ as *mut crate::include::v8_isolate::Isolate;
-        let function: Handle_JSFunction;
-        let mut is_compiled_scope: IsCompiledScope;
-        if !(*this).source_.is_null() {
-            CompileRun((*this).source_);
-            let context = crate::include::v8_isolate::Isolate::GetCurrentContext(isolate);
-            let api_function = Local_Function::Cast_Value(MaybeLocal_Value::ToLocalChecked(
-                &mut Object::Get_Local_Context_Local_Value(
-                    Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&raw const context))),
-                    context,
-                    Local_Value::new_String_(MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
-                        isolate,
-                        InterpreterTester_kFunctionName.p() as *const i8,
-                        new_string_type::kNormal,
-                        -1,
-                    ))),
-                ),
-            ));
-            function = Cast_JSFunction_JSReceiver_Handle(
-                Utils::OpenHandle_Function_ptr(Local_Function::op_deref(&raw const api_function), false),
-                SourceLocation::CurrentIfDebug(),
-            );
-            is_compiled_scope = SharedFunctionInfo::is_compiled_scope_Isolate(
-                JSFunction::shared(function.op_arrow().op_arrow()).op_arrow(),
-                (*this).isolate_,
-            );
-        } else {
-            let arg_count: i32 = 4;
-            let mut source = rt::room!(string);
-            {
-                rt::temp!(t_2, string);
-                rt::temp!(t_1, string);
-                op_add_i8_char_traits_i8_allocator_i8_3740(t_1.p(), c"(function ".as_ptr(), {
-                    Self::function_name(t_2.p());
-                    t_2.live()
-                });
-                op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-                    &raw mut source,
-                    t_1.live(),
-                    c"(".as_ptr(),
-                );
-            }
-            let _source = rt::guard(&raw mut source);
-            for i in 0..arg_count {
-                string::op_add_assign_i8_ptr(&raw mut source, if i == 0 { c"a".as_ptr() } else { c", a".as_ptr() });
-            }
-            string::op_add_assign_i8_ptr(&raw mut source, c"){})".as_ptr());
-            function = Cast_JSFunction_JSReceiver_Handle(
-                Utils::OpenHandle_Function_ptr(
-                    Local_Function::op_deref(&Local_Function::Cast_Value(CompileRun(string::c_str(&raw const source)))),
-                    false,
-                ),
-                SourceLocation::CurrentIfDebug(),
-            );
-            JSFunction::UpdateCode(
-                function.op_arrow().op_arrow(),
-                (*this).isolate_,
-                Builtins::code_handle(Isolate::builtins((*this).isolate_), builtin::InterpreterEntryTrampoline)
-                    .op_deref(),
-                UPDATE_WRITE_BARRIER,
-            );
-            is_compiled_scope = SharedFunctionInfo::is_compiled_scope_Isolate(
-                JSFunction::shared(function.op_arrow().op_arrow()).op_arrow(),
-                (*this).isolate_,
-            );
-        }
-        if !(*this).bytecode_.base.is_null() {
-            SharedFunctionInfo::overwrite_bytecode_array(
-                JSFunction::shared(function.op_arrow().op_arrow()).op_arrow(),
-                (*this).bytecode_.ToHandleChecked().op_deref(),
-            );
-            is_compiled_scope = SharedFunctionInfo::is_compiled_scope_Isolate(
-                JSFunction::shared(function.op_arrow().op_arrow()).op_arrow(),
-                (*this).isolate_,
-            );
-        }
-        if Self::HasFeedbackMetadata(this) {
-            JSFunction::set_raw_feedback_cell(
-                function.op_arrow().op_arrow(),
-                FactoryBase_Factory::many_closures_cell(Isolate::factory((*this).isolate_) as *mut FactoryBase_Factory)
-                    .op_deref(),
-                UPDATE_WRITE_BARRIER,
-            );
-            // Set the raw feedback metadata to circumvent checks that we are not
-            // overwriting existing metadata.
-            SharedFunctionInfo::set_raw_outer_scope_info_or_feedback_metadata(
-                JSFunction::shared(function.op_arrow().op_arrow()).op_arrow(),
-                Tagged_487e::new_FeedbackMetadata((*this).feedback_metadata_.ToHandleChecked().op_deref()),
-                UPDATE_WRITE_BARRIER,
-            );
-            JSFunction::EnsureFeedbackVector(
-                (*this).isolate_,
-                DirectHandle_JSFunction::new_JSFunction(function),
-                &raw mut is_compiled_scope,
-            );
-        }
-        function
-    }
-
-    #[inline]
-    pub unsafe fn GetBytecodeFunction_Handle_Object_2b43(this: *mut Self) -> Handle_JSFunction {
-        let isolate = (*this).isolate_ as *mut crate::include::v8_isolate::Isolate;
-        let function: Handle_JSFunction;
-        let mut is_compiled_scope: IsCompiledScope;
-        if !(*this).source_.is_null() {
-            CompileRun((*this).source_);
-            let context = crate::include::v8_isolate::Isolate::GetCurrentContext(isolate);
-            let api_function = Local_Function::Cast_Value(MaybeLocal_Value::ToLocalChecked(
-                &mut Object::Get_Local_Context_Local_Value(
-                    Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&raw const context))),
-                    context,
-                    Local_Value::new_String_(MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
-                        isolate,
-                        InterpreterTester_kFunctionName.p() as *const i8,
-                        new_string_type::kNormal,
-                        -1,
-                    ))),
-                ),
-            ));
-            function = Cast_JSFunction_JSReceiver_Handle(
-                Utils::OpenHandle_Function_ptr(Local_Function::op_deref(&raw const api_function), false),
-                SourceLocation::CurrentIfDebug(),
-            );
-            is_compiled_scope = SharedFunctionInfo::is_compiled_scope_Isolate(
-                JSFunction::shared(function.op_arrow().op_arrow()).op_arrow(),
-                (*this).isolate_,
-            );
-        } else {
-            let arg_count: i32 = 3;
-            let mut source = rt::room!(string);
-            {
-                rt::temp!(t_2, string);
-                rt::temp!(t_1, string);
-                op_add_i8_char_traits_i8_allocator_i8_3740(t_1.p(), c"(function ".as_ptr(), {
-                    Self::function_name(t_2.p());
-                    t_2.live()
-                });
-                op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-                    &raw mut source,
-                    t_1.live(),
-                    c"(".as_ptr(),
-                );
-            }
-            let _source = rt::guard(&raw mut source);
-            for i in 0..arg_count {
-                string::op_add_assign_i8_ptr(&raw mut source, if i == 0 { c"a".as_ptr() } else { c", a".as_ptr() });
-            }
-            string::op_add_assign_i8_ptr(&raw mut source, c"){})".as_ptr());
-            function = Cast_JSFunction_JSReceiver_Handle(
-                Utils::OpenHandle_Function_ptr(
-                    Local_Function::op_deref(&Local_Function::Cast_Value(CompileRun(string::c_str(&raw const source)))),
-                    false,
-                ),
-                SourceLocation::CurrentIfDebug(),
-            );
-            JSFunction::UpdateCode(
-                function.op_arrow().op_arrow(),
-                (*this).isolate_,
-                Builtins::code_handle(Isolate::builtins((*this).isolate_), builtin::InterpreterEntryTrampoline)
-                    .op_deref(),
-                UPDATE_WRITE_BARRIER,
-            );
-            is_compiled_scope = SharedFunctionInfo::is_compiled_scope_Isolate(
-                JSFunction::shared(function.op_arrow().op_arrow()).op_arrow(),
-                (*this).isolate_,
-            );
-        }
-        if !(*this).bytecode_.base.is_null() {
-            SharedFunctionInfo::overwrite_bytecode_array(
-                JSFunction::shared(function.op_arrow().op_arrow()).op_arrow(),
-                (*this).bytecode_.ToHandleChecked().op_deref(),
-            );
-            is_compiled_scope = SharedFunctionInfo::is_compiled_scope_Isolate(
-                JSFunction::shared(function.op_arrow().op_arrow()).op_arrow(),
-                (*this).isolate_,
-            );
-        }
-        if Self::HasFeedbackMetadata(this) {
-            JSFunction::set_raw_feedback_cell(
-                function.op_arrow().op_arrow(),
-                FactoryBase_Factory::many_closures_cell(Isolate::factory((*this).isolate_) as *mut FactoryBase_Factory)
-                    .op_deref(),
-                UPDATE_WRITE_BARRIER,
-            );
-            // Set the raw feedback metadata to circumvent checks that we are not
-            // overwriting existing metadata.
-            SharedFunctionInfo::set_raw_outer_scope_info_or_feedback_metadata(
-                JSFunction::shared(function.op_arrow().op_arrow()).op_arrow(),
-                Tagged_487e::new_FeedbackMetadata((*this).feedback_metadata_.ToHandleChecked().op_deref()),
-                UPDATE_WRITE_BARRIER,
-            );
-            JSFunction::EnsureFeedbackVector(
-                (*this).isolate_,
-                DirectHandle_JSFunction::new_JSFunction(function),
-                &raw mut is_compiled_scope,
-            );
-        }
-        function
-    }
-
-    #[inline]
-    pub unsafe fn GetBytecodeFunction_Handle_Object_Handle_Object(this: *mut Self) -> Handle_JSFunction {
-        let isolate = (*this).isolate_ as *mut crate::include::v8_isolate::Isolate;
-        let function: Handle_JSFunction;
-        let mut is_compiled_scope: IsCompiledScope;
-        if !(*this).source_.is_null() {
-            CompileRun((*this).source_);
-            let context = crate::include::v8_isolate::Isolate::GetCurrentContext(isolate);
-            let api_function = Local_Function::Cast_Value(MaybeLocal_Value::ToLocalChecked(
-                &mut Object::Get_Local_Context_Local_Value(
-                    Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&raw const context))),
-                    context,
-                    Local_Value::new_String_(MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
-                        isolate,
-                        InterpreterTester_kFunctionName.p() as *const i8,
-                        new_string_type::kNormal,
-                        -1,
-                    ))),
-                ),
-            ));
-            function = Cast_JSFunction_JSReceiver_Handle(
-                Utils::OpenHandle_Function_ptr(Local_Function::op_deref(&raw const api_function), false),
-                SourceLocation::CurrentIfDebug(),
-            );
-            is_compiled_scope = SharedFunctionInfo::is_compiled_scope_Isolate(
-                JSFunction::shared(function.op_arrow().op_arrow()).op_arrow(),
-                (*this).isolate_,
-            );
-        } else {
-            let arg_count: i32 = 2;
-            let mut source = rt::room!(string);
-            {
-                rt::temp!(t_2, string);
-                rt::temp!(t_1, string);
-                op_add_i8_char_traits_i8_allocator_i8_3740(t_1.p(), c"(function ".as_ptr(), {
-                    Self::function_name(t_2.p());
-                    t_2.live()
-                });
-                op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-                    &raw mut source,
-                    t_1.live(),
-                    c"(".as_ptr(),
-                );
-            }
-            let _source = rt::guard(&raw mut source);
-            for i in 0..arg_count {
-                string::op_add_assign_i8_ptr(&raw mut source, if i == 0 { c"a".as_ptr() } else { c", a".as_ptr() });
-            }
-            string::op_add_assign_i8_ptr(&raw mut source, c"){})".as_ptr());
-            function = Cast_JSFunction_JSReceiver_Handle(
-                Utils::OpenHandle_Function_ptr(
-                    Local_Function::op_deref(&Local_Function::Cast_Value(CompileRun(string::c_str(&raw const source)))),
-                    false,
-                ),
-                SourceLocation::CurrentIfDebug(),
-            );
-            JSFunction::UpdateCode(
-                function.op_arrow().op_arrow(),
-                (*this).isolate_,
-                Builtins::code_handle(Isolate::builtins((*this).isolate_), builtin::InterpreterEntryTrampoline)
-                    .op_deref(),
-                UPDATE_WRITE_BARRIER,
-            );
-            is_compiled_scope = SharedFunctionInfo::is_compiled_scope_Isolate(
-                JSFunction::shared(function.op_arrow().op_arrow()).op_arrow(),
-                (*this).isolate_,
-            );
-        }
-        if !(*this).bytecode_.base.is_null() {
-            SharedFunctionInfo::overwrite_bytecode_array(
-                JSFunction::shared(function.op_arrow().op_arrow()).op_arrow(),
-                (*this).bytecode_.ToHandleChecked().op_deref(),
-            );
-            is_compiled_scope = SharedFunctionInfo::is_compiled_scope_Isolate(
-                JSFunction::shared(function.op_arrow().op_arrow()).op_arrow(),
-                (*this).isolate_,
-            );
-        }
-        if Self::HasFeedbackMetadata(this) {
-            JSFunction::set_raw_feedback_cell(
-                function.op_arrow().op_arrow(),
-                FactoryBase_Factory::many_closures_cell(Isolate::factory((*this).isolate_) as *mut FactoryBase_Factory)
-                    .op_deref(),
-                UPDATE_WRITE_BARRIER,
-            );
-            // Set the raw feedback metadata to circumvent checks that we are not
-            // overwriting existing metadata.
-            SharedFunctionInfo::set_raw_outer_scope_info_or_feedback_metadata(
-                JSFunction::shared(function.op_arrow().op_arrow()).op_arrow(),
-                Tagged_487e::new_FeedbackMetadata((*this).feedback_metadata_.ToHandleChecked().op_deref()),
-                UPDATE_WRITE_BARRIER,
-            );
-            JSFunction::EnsureFeedbackVector(
-                (*this).isolate_,
-                DirectHandle_JSFunction::new_JSFunction(function),
-                &raw mut is_compiled_scope,
-            );
-        }
-        function
-    }
-
-    #[inline]
-    pub unsafe fn GetBytecodeFunction_Handle_Object(this: *mut Self) -> Handle_JSFunction {
-        let isolate = (*this).isolate_ as *mut crate::include::v8_isolate::Isolate;
-        let function: Handle_JSFunction;
-        let mut is_compiled_scope: IsCompiledScope;
-        if !(*this).source_.is_null() {
-            CompileRun((*this).source_);
-            let context = crate::include::v8_isolate::Isolate::GetCurrentContext(isolate);
-            let api_function = Local_Function::Cast_Value(MaybeLocal_Value::ToLocalChecked(
-                &mut Object::Get_Local_Context_Local_Value(
-                    Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&raw const context))),
-                    context,
-                    Local_Value::new_String_(MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
-                        isolate,
-                        InterpreterTester_kFunctionName.p() as *const i8,
-                        new_string_type::kNormal,
-                        -1,
-                    ))),
-                ),
-            ));
-            function = Cast_JSFunction_JSReceiver_Handle(
-                Utils::OpenHandle_Function_ptr(Local_Function::op_deref(&raw const api_function), false),
-                SourceLocation::CurrentIfDebug(),
-            );
-            is_compiled_scope = SharedFunctionInfo::is_compiled_scope_Isolate(
-                JSFunction::shared(function.op_arrow().op_arrow()).op_arrow(),
-                (*this).isolate_,
-            );
-        } else {
-            let arg_count: i32 = 1;
-            let mut source = rt::room!(string);
-            {
-                rt::temp!(t_2, string);
-                rt::temp!(t_1, string);
-                op_add_i8_char_traits_i8_allocator_i8_3740(t_1.p(), c"(function ".as_ptr(), {
-                    Self::function_name(t_2.p());
-                    t_2.live()
-                });
-                op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-                    &raw mut source,
-                    t_1.live(),
-                    c"(".as_ptr(),
-                );
-            }
-            let _source = rt::guard(&raw mut source);
-            for i in 0..arg_count {
-                string::op_add_assign_i8_ptr(&raw mut source, if i == 0 { c"a".as_ptr() } else { c", a".as_ptr() });
-            }
-            string::op_add_assign_i8_ptr(&raw mut source, c"){})".as_ptr());
-            function = Cast_JSFunction_JSReceiver_Handle(
-                Utils::OpenHandle_Function_ptr(
-                    Local_Function::op_deref(&Local_Function::Cast_Value(CompileRun(string::c_str(&raw const source)))),
-                    false,
-                ),
-                SourceLocation::CurrentIfDebug(),
-            );
-            JSFunction::UpdateCode(
-                function.op_arrow().op_arrow(),
-                (*this).isolate_,
-                Builtins::code_handle(Isolate::builtins((*this).isolate_), builtin::InterpreterEntryTrampoline)
-                    .op_deref(),
-                UPDATE_WRITE_BARRIER,
-            );
-            is_compiled_scope = SharedFunctionInfo::is_compiled_scope_Isolate(
-                JSFunction::shared(function.op_arrow().op_arrow()).op_arrow(),
-                (*this).isolate_,
-            );
-        }
-        if !(*this).bytecode_.base.is_null() {
-            SharedFunctionInfo::overwrite_bytecode_array(
-                JSFunction::shared(function.op_arrow().op_arrow()).op_arrow(),
-                (*this).bytecode_.ToHandleChecked().op_deref(),
-            );
-            is_compiled_scope = SharedFunctionInfo::is_compiled_scope_Isolate(
-                JSFunction::shared(function.op_arrow().op_arrow()).op_arrow(),
-                (*this).isolate_,
-            );
-        }
-        if Self::HasFeedbackMetadata(this) {
-            JSFunction::set_raw_feedback_cell(
-                function.op_arrow().op_arrow(),
-                FactoryBase_Factory::many_closures_cell(Isolate::factory((*this).isolate_) as *mut FactoryBase_Factory)
-                    .op_deref(),
-                UPDATE_WRITE_BARRIER,
-            );
-            // Set the raw feedback metadata to circumvent checks that we are not
-            // overwriting existing metadata.
-            SharedFunctionInfo::set_raw_outer_scope_info_or_feedback_metadata(
-                JSFunction::shared(function.op_arrow().op_arrow()).op_arrow(),
-                Tagged_487e::new_FeedbackMetadata((*this).feedback_metadata_.ToHandleChecked().op_deref()),
-                UPDATE_WRITE_BARRIER,
-            );
-            JSFunction::EnsureFeedbackVector(
-                (*this).isolate_,
-                DirectHandle_JSFunction::new_JSFunction(function),
+                DirectHandle::<JSFunction>::internal_new_T_674_f08ef(function),
                 &raw mut is_compiled_scope,
             );
         }

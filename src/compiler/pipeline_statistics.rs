@@ -4,14 +4,13 @@
 //
 // From src/compiler/pipeline-statistics.cc, src/compiler/pipeline-statistics.h
 
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__memory::shared_ptr::shared_ptr_CompilationStatistics;
-use crate::lib::__memory::unique_ptr::unique_ptr_i8_array;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::shared_ptr::shared_ptr;
+use crate::lib::__memory::unique_ptr::{unique_ptr_StatsScope, unique_ptr_i8_array};
 use crate::lib::string::string;
 use crate::src::base::platform::elapsed_timer::ElapsedTimer;
 use crate::src::codegen::optimized_compilation_info::OptimizedCompilationInfo;
 use crate::src::compiler::zone_stats::{ZoneStats, ZoneStats_StatsScope};
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_StatsScope;
 use crate::src::diagnostics::compilation_statistics::{CompilationStatistics, CompilationStatistics_BasicStats};
 use crate::src::objects::code_kind::CodeKind;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
@@ -21,7 +20,7 @@ impl PipelineStatisticsBase_CommonStats {
     pub unsafe fn Begin(this: *mut Self, pipeline_stats: *mut PipelineStatisticsBase) {
         let p_1 = rt::operator_new(size_of::<ZoneStats_StatsScope>()) as *mut ZoneStats_StatsScope;
         ZoneStats_StatsScope::ctor(p_1, (*pipeline_stats).zone_stats_);
-        unique_ptr_StatsScope::reset(&raw mut (*this).scope_, p_1);
+        unique_ptr_StatsScope::reset_StatsScope_ptr(&raw mut (*this).scope_, p_1);
         (*this).outer_zone_initial_size_ = PipelineStatisticsBase::OuterZoneSize(pipeline_stats);
         (*this).allocated_bytes_at_start_ = (*this)
             .outer_zone_initial_size_
@@ -49,7 +48,7 @@ impl PipelineStatisticsBase_CommonStats {
             &raw const (*pipeline_stats).function_name_,
         );
         (*diff).delta_ = ElapsedTimer::Elapsed(&raw const (*this).timer_);
-        let outer_zone_diff: usize =
+        let outer_zone_diff =
             PipelineStatisticsBase::OuterZoneSize(pipeline_stats).wrapping_sub((*this).outer_zone_initial_size_);
         (*diff).max_allocated_bytes_ =
             outer_zone_diff.wrapping_add(ZoneStats_StatsScope::GetMaxAllocatedBytes((*this).scope_.op_arrow()));
@@ -66,7 +65,10 @@ impl PipelineStatisticsBase_CommonStats {
         //   diff->output_graph_size_ =
         //       turboshaft::PipelineData::Get().graph().number_of_operations();
         // }
-        unique_ptr_StatsScope::reset(&raw mut (*this).scope_, std::ptr::null_mut::<ZoneStats_StatsScope>());
+        unique_ptr_StatsScope::reset_StatsScope_ptr(
+            &raw mut (*this).scope_,
+            std::ptr::null_mut::<ZoneStats_StatsScope>(),
+        );
         ElapsedTimer::Stop(&raw mut (*this).timer_);
     }
 }
@@ -76,14 +78,14 @@ impl PipelineStatisticsBase {
         this: *mut Self,
         outer_zone: *mut Zone,
         zone_stats: *mut ZoneStats,
-        mut compilation_stats: shared_ptr_CompilationStatistics,
+        mut compilation_stats: shared_ptr<CompilationStatistics, *mut CompilationStatistics>,
         code_kind: CodeKind,
     ) {
         let _compilation_stats = rt::guard(&raw mut compilation_stats);
         (*this).outer_zone_ = outer_zone;
         (*this).zone_stats_ = zone_stats;
         (*this).compilation_stats_ =
-            shared_ptr_CompilationStatistics::__Cr_new_shared_ptr_CompilationStatistics_ref_49ee7(compilation_stats);
+            shared_ptr::<CompilationStatistics, *mut CompilationStatistics>::__Cr_new_T_d58d3(compilation_stats);
         (*this).code_kind_ = code_kind;
         string::ctor(&raw mut (*this).function_name_);
         (*this).total_stats_ = PipelineStatisticsBase_CommonStats::new();
@@ -105,8 +107,8 @@ impl PipelineStatisticsBase {
         PipelineStatisticsBase_CommonStats::dtor(&raw mut (*this).phase_stats_);
         PipelineStatisticsBase_CommonStats::dtor(&raw mut (*this).phase_kind_stats_);
         PipelineStatisticsBase_CommonStats::dtor(&raw mut (*this).total_stats_);
-        string::dtor(&raw mut (*this).function_name_);
-        shared_ptr_CompilationStatistics::dtor(&raw mut (*this).compilation_stats_);
+        string::__Cr_dtor_8796b(&raw mut (*this).function_name_);
+        shared_ptr::<CompilationStatistics, *mut CompilationStatistics>::dtor(&raw mut (*this).compilation_stats_);
     }
 
     pub unsafe fn BeginPhaseKind(this: *mut Self, phase_kind_name: *const i8) {
@@ -143,7 +145,7 @@ impl TurbofanPipelineStatistics {
     pub unsafe fn ctor(
         this: *mut Self,
         info: *mut OptimizedCompilationInfo,
-        mut compilation_stats: shared_ptr_CompilationStatistics,
+        mut compilation_stats: shared_ptr<CompilationStatistics, *mut CompilationStatistics>,
         zone_stats: *mut ZoneStats,
     ) {
         let _compilation_stats = rt::guard(&raw mut compilation_stats);
@@ -151,7 +153,7 @@ impl TurbofanPipelineStatistics {
             this as *mut PipelineStatisticsBase,
             OptimizedCompilationInfo::zone(info),
             zone_stats,
-            shared_ptr_CompilationStatistics::__Cr_new_shared_ptr_CompilationStatistics_ref_49ee7(compilation_stats),
+            shared_ptr::<CompilationStatistics, *mut CompilationStatistics>::__Cr_new_T_d58d3(compilation_stats),
             OptimizedCompilationInfo::code_kind(info),
         );
         if OptimizedCompilationInfo::has_shared_info(info) {
@@ -162,12 +164,12 @@ impl TurbofanPipelineStatistics {
                     t_1.p(),
                     (*{
                         *t_2.p() = SharedFunctionInfo::DebugNameCStr(
-                            OptimizedCompilationInfo::shared_info(info).op_arrow().op_arrow(),
+                            OptimizedCompilationInfo::shared_info(info).internal_op_arrow_const_e867b().op_arrow(),
                         );
                         t_2.live()
                     })
                     .get(),
-                    rt::zeroed!(allocator_i8),
+                    rt::zeroed!(allocator<i8>),
                 );
                 PipelineStatisticsBase::set_function_name(this as *mut PipelineStatisticsBase, t_1.live());
             }
@@ -212,7 +214,7 @@ impl TurbofanPipelineStatistics {
 pub struct PipelineStatisticsBase {
     pub outer_zone_: *mut Zone,
     pub zone_stats_: *mut ZoneStats,
-    pub compilation_stats_: shared_ptr_CompilationStatistics,
+    pub compilation_stats_: shared_ptr<CompilationStatistics, *mut CompilationStatistics>,
     pub code_kind_: CodeKind,
     pub function_name_: string,
     // Stats for the entire compilation.
@@ -242,12 +244,12 @@ pub struct PipelineStatisticsBase_CommonStats {
 
 impl PipelineStatisticsBase_CommonStats {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { unique_ptr_StatsScope::dtor(&raw mut (*this).scope_); }
+    pub unsafe fn dtor(this: *mut Self) { unique_ptr_StatsScope::__Cr_dtor_bf382(&raw mut (*this).scope_); }
 
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            scope_: unique_ptr_StatsScope::new_default_delete_StatsScope_0(),
+            scope_: unique_ptr_StatsScope::new_157(),
             timer_: ElapsedTimer::new(),
             outer_zone_initial_size_: 0,
             allocated_bytes_at_start_: 0,

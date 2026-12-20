@@ -4,13 +4,16 @@
 //
 // From include/v8-script.h
 
-use crate::include::v8_local_handle::{Local_Data, Local_String_, Local_Value};
+use crate::include::v8_data::Data;
+use crate::include::v8_local_handle::Local;
 use crate::include::v8_message::{ScriptOrigin, ScriptOriginOptions};
-use crate::src::codegen::compiler::ScriptStreamingData;
-use crate::src::copies::lib::__memory::unique_ptr::{
+use crate::include::v8_primitive::String_;
+use crate::include::v8_value::Value;
+use crate::lib::__memory::unique_ptr::{
     unique_ptr_BackgroundDeserializeTask, unique_ptr_CachedData, unique_ptr_ConsumeCodeCacheTask,
     unique_ptr_ScriptStreamingData,
 };
+use crate::src::codegen::compiler::ScriptStreamingData;
 
 // *
 // A container type that holds relevant metadata for module loading.
@@ -206,14 +209,14 @@ impl ScriptCompiler_CompilationDetails {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScriptCompiler_Source {
-    pub source_string: Local_String_,
+    pub source_string: Local<String_>,
     // Origin information
-    pub resource_name: Local_Value,
+    pub resource_name: Local<Value>,
     pub resource_line_offset: i32,
     pub resource_column_offset: i32,
     pub resource_options: ScriptOriginOptions,
-    pub source_map_url: Local_Value,
-    pub host_defined_options: Local_Data,
+    pub source_map_url: Local<Value>,
+    pub host_defined_options: Local<Data>,
     // Cached data from previous compilation (if a kConsume*Cache flag is
     // set), or hold newly generated cache data (kProduce*Cache flags) are
     // set when calling a compile method.
@@ -235,8 +238,8 @@ impl rt::Destroy for ScriptCompiler_Source {
 impl ScriptCompiler_Source {
     #[inline(always)]
     pub unsafe fn dtor(this: *mut Self) {
-        unique_ptr_ConsumeCodeCacheTask::dtor(&raw mut (*this).consume_cache_task);
-        unique_ptr_CachedData::dtor(&raw mut (*this).cached_data);
+        unique_ptr_ConsumeCodeCacheTask::__Cr_dtor_768c3(&raw mut (*this).consume_cache_task);
+        unique_ptr_CachedData::__Cr_dtor_32ff3(&raw mut (*this).cached_data);
     }
 }
 
@@ -483,17 +486,16 @@ impl ScriptCompiler {
     #[inline]
     pub unsafe fn CompileOptionsIsValid(compile_options: ScriptCompiler_CompileOptions) -> bool {
         // kConsumeCodeCache is mutually exclusive with all other flag bits.
-        if (compile_options as i32 & Self::kConsumeCodeCache as i32) != 0 && compile_options != Self::kConsumeCodeCache
-        {
+        if (compile_options & Self::kConsumeCodeCache) as i32 != 0 && compile_options != Self::kConsumeCodeCache {
             return false;
         }
         // kEagerCompile is mutually exclusive with all other flag bits.
-        if (compile_options as i32 & Self::kEagerCompile as i32) != 0 && compile_options != Self::kEagerCompile {
+        if (compile_options & Self::kEagerCompile) as i32 != 0 && compile_options != Self::kEagerCompile {
             return false;
         }
         // We don't currently support producing and consuming compile hints at the
         // same time.
-        let produce_and_consume: i32 = Self::kProduceCompileHints as i32 | Self::kConsumeCompileHints as i32;
+        let produce_and_consume = Self::kProduceCompileHints as i32 | Self::kConsumeCompileHints as i32;
         if (compile_options as i32 & produce_and_consume) == produce_and_consume {
             return false;
         }
@@ -527,7 +529,7 @@ impl ScriptCompiler {
 impl ScriptCompiler_Source {
     #[inline(always)]
     pub unsafe fn new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
-        string: Local_String_,
+        string: Local<String_>,
         origin: *const ScriptOrigin,
         data: *mut ScriptCompiler_CachedData,
         consume_cache_task: *mut ScriptCompiler_ConsumeCodeCacheTask,
@@ -540,8 +542,8 @@ impl ScriptCompiler_Source {
             resource_options: ScriptOrigin::Options(origin),
             source_map_url: ScriptOrigin::SourceMapUrl(origin),
             host_defined_options: ScriptOrigin::GetHostDefinedOptions(origin),
-            cached_data: unique_ptr_CachedData::new_default_delete_CachedData_0_CachedData_ptr(data),
-            consume_cache_task: unique_ptr_ConsumeCodeCacheTask::new_bd7c(consume_cache_task),
+            cached_data: unique_ptr_CachedData::new_165(data),
+            consume_cache_task: unique_ptr_ConsumeCodeCacheTask::new_165(consume_cache_task),
             compile_hint_callback: None,
             compile_hint_callback_data: std::ptr::null_mut::<rt::c_void>(),
             compilation_details: ScriptCompiler_CompilationDetails::new(),
@@ -550,20 +552,20 @@ impl ScriptCompiler_Source {
 
     #[inline(always)]
     pub unsafe fn new(
-        string: Local_String_,
+        string: Local<String_>,
         data: *mut ScriptCompiler_CachedData,
         consume_cache_task: *mut ScriptCompiler_ConsumeCodeCacheTask,
     ) -> Self {
         Self {
             source_string: string,
-            resource_name: Local_Value::new(),
+            resource_name: Local::<Value>::new(),
             resource_line_offset: -1,
             resource_column_offset: -1,
             resource_options: ScriptOriginOptions::new_bool(false, false, false, false),
-            source_map_url: Local_Value::new(),
-            host_defined_options: Local_Data::new(),
-            cached_data: unique_ptr_CachedData::new_default_delete_CachedData_0_CachedData_ptr(data),
-            consume_cache_task: unique_ptr_ConsumeCodeCacheTask::new_bd7c(consume_cache_task),
+            source_map_url: Local::<Value>::new(),
+            host_defined_options: Local::<Data>::new(),
+            cached_data: unique_ptr_CachedData::new_165(data),
+            consume_cache_task: unique_ptr_ConsumeCodeCacheTask::new_165(consume_cache_task),
             compile_hint_callback: None,
             compile_hint_callback_data: std::ptr::null_mut::<rt::c_void>(),
             compilation_details: ScriptCompiler_CompilationDetails::new(),
@@ -573,7 +575,7 @@ impl ScriptCompiler_Source {
     #[cfg(feature = "unittests")]
     #[inline(always)]
     pub unsafe fn new_Local_String__ScriptOrigin_ref_fn_void_ptr(
-        string: Local_String_,
+        string: Local<String_>,
         origin: *const ScriptOrigin,
         callback: Option<unsafe fn(i32, *mut rt::c_void) -> bool>,
         callback_data: *mut rt::c_void,
@@ -586,8 +588,8 @@ impl ScriptCompiler_Source {
             resource_options: ScriptOrigin::Options(origin),
             source_map_url: ScriptOrigin::SourceMapUrl(origin),
             host_defined_options: ScriptOrigin::GetHostDefinedOptions(origin),
-            cached_data: unique_ptr_CachedData::new_default_delete_CachedData_0(),
-            consume_cache_task: unique_ptr_ConsumeCodeCacheTask::new_b1de(),
+            cached_data: unique_ptr_CachedData::new_157(),
+            consume_cache_task: unique_ptr_ConsumeCodeCacheTask::new_157(),
             compile_hint_callback: callback,
             compile_hint_callback_data: callback_data,
             compilation_details: ScriptCompiler_CompilationDetails::new(),

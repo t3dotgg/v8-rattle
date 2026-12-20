@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 //
-// From src/utils/memcopy.h, src/utils/memcopy.rs
+// From src/utils/memcopy.h
 
 #[inline]
 pub unsafe fn MemMove(dest: *mut rt::c_void, src: *const rt::c_void, size: usize) {
@@ -17,20 +17,11 @@ pub unsafe fn MemCopy(dest: *mut rt::c_void, src: *const rt::c_void, size: usize
 // Copies words from |src| to |dst|. The data spans must not overlap.
 // |src| and |dst| must be TWord-size aligned.
 #[inline]
-pub unsafe fn CopyImpl_i8_usize(dst_ptr: *mut i8, src_ptr: *const i8, count: usize) {
-    let kTWordSize: usize = size_of::<i8>();
+pub unsafe fn CopyImpl<T: Copy>(dst_ptr: *mut T, src_ptr: *const T, count: usize) {
+    let kTWordSize: usize = size_of::<T>();
     // Preserve the domain of `count`. This ensures that e.g. `uint32_t` counts
     // stay within `uint32_t` byte range for security reasons.
-    let byte_size: usize = count.wrapping_mul(kTWordSize);
-    MemCopy(dst_ptr as *mut rt::c_void, src_ptr as *const rt::c_void, byte_size);
-}
-
-#[inline]
-pub unsafe fn CopyImpl_u8_usize(dst_ptr: *mut u8, src_ptr: *const u8, count: usize) {
-    let kTWordSize: usize = size_of::<u8>();
-    // Preserve the domain of `count`. This ensures that e.g. `uint32_t` counts
-    // stay within `uint32_t` byte range for security reasons.
-    let byte_size: usize = count.wrapping_mul(kTWordSize);
+    let byte_size = count.wrapping_mul(kTWordSize);
     MemCopy(dst_ptr as *mut rt::c_void, src_ptr as *const rt::c_void, byte_size);
 }
 
@@ -39,7 +30,7 @@ pub unsafe fn CopyImpl_u32_u32(dst_ptr: *mut u32, src_ptr: *const u32, count: u3
     let kTWordSize = size_of::<u32>() as u32;
     // Preserve the domain of `count`. This ensures that e.g. `uint32_t` counts
     // stay within `uint32_t` byte range for security reasons.
-    let byte_size: u32 = count.wrapping_mul(kTWordSize);
+    let byte_size = count.wrapping_mul(kTWordSize);
     MemCopy(dst_ptr as *mut rt::c_void, src_ptr as *const rt::c_void, byte_size as usize);
 }
 
@@ -54,10 +45,7 @@ pub unsafe fn CopyTagged(dst: usize, src: usize, count: u32) {
 
 // Copies `count` bytes from `src` to `dst`.  The data spans must not overlap.
 #[inline]
-pub unsafe fn CopyBytes_i8(dst: *mut i8, src: *const i8, count: usize) { CopyImpl_i8_usize(dst, src, count); }
-
-#[inline]
-pub unsafe fn CopyBytes_u8(dst: *mut u8, src: *const u8, count: usize) { CopyImpl_u8_usize(dst, src, count); }
+pub unsafe fn CopyBytes<T: Copy>(dst: *mut T, src: *const T, count: usize) { CopyImpl::<T>(dst, src, count); }
 
 // Copy from 8bit/16bit chars to 8bit/16bit chars. Values are zero-extended if
 // needed. Ranges are not allowed to overlap.

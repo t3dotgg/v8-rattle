@@ -5,8 +5,11 @@
 // From include/v8-extension.h
 
 use crate::include::v8_isolate::Isolate;
-use crate::include::v8_local_handle::{Local_FunctionTemplate, Local_String_};
-use crate::include::v8_primitive::{String__ExternalOneByteStringResource, String__ExternalOneByteStringResource_vtable};
+use crate::include::v8_local_handle::Local;
+use crate::include::v8_primitive::{
+    String_, String__ExternalOneByteStringResource, String__ExternalOneByteStringResource_vtable,
+};
+use crate::include::v8_template::FunctionTemplate;
 
 // *
 // Ignore
@@ -15,7 +18,7 @@ use crate::include::v8_primitive::{String__ExternalOneByteStringResource, String
 pub struct Extension_vtable {
     pub destroy: unsafe fn(*mut Extension),
     pub delete: unsafe fn(*mut Extension),
-    pub GetNativeFunctionTemplate: unsafe fn(*mut Extension, *mut Isolate, usize) -> Local_FunctionTemplate,
+    pub GetNativeFunctionTemplate: unsafe fn(*mut Extension, *mut Isolate, usize) -> Local<FunctionTemplate>,
 }
 
 #[repr(C)]
@@ -59,9 +62,9 @@ impl Extension {
     pub unsafe fn GetNativeFunctionTemplate(
         this: *mut Self,
         isolate: *mut Isolate,
-        name: Local_String_,
-    ) -> Local_FunctionTemplate {
-        Local_FunctionTemplate::new()
+        name: Local<String_>,
+    ) -> Local<FunctionTemplate> {
+        Local::<FunctionTemplate>::new()
     }
 
     #[inline]

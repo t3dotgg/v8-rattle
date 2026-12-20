@@ -4,10 +4,11 @@
 //
 // From src/codegen/signature.h
 
-use crate::src::codegen::signature::FunctionSig;
+use crate::src::codegen::signature::Signature;
 use crate::src::common::globals::kSizetSize;
+use crate::src::wasm::value_type::ValueType;
 
-impl FunctionSig {
+impl Signature<ValueType> {
     pub const kReturnCountOffset: usize = 0;
 
     pub const kParameterCountOffset: usize = Self::kReturnCountOffset + kSizetSize as usize;

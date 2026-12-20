@@ -8,27 +8,27 @@
 //
 // From third_party/libc++/src/include/__random/seed_seq.h
 
-use crate::lib::__algorithm::fill::fill_u32_ptr_u32;
-use crate::src::copies::lib::__iterator::wrap_iter::{__wrap_iter_const_u32_ptr, op_eq___wrap_iter_const_u32_ptr_ref};
-use crate::src::copies::lib::__vector::vector::vector_u32;
+use crate::lib::__algorithm::fill::__Cr_fill_T_T_T_57_ecb6f;
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __wrap_iter};
+use crate::lib::__vector::vector::vector_BigO;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct seed_seq {
-    pub __v_: vector_u32,
+    pub __v_: vector_BigO,
 }
 
 impl seed_seq {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { vector_u32::dtor(&raw mut (*this).__v_); }
+    pub unsafe fn dtor(this: *mut Self) { vector_BigO::__Cr_dtor_6810b(&raw mut (*this).__v_); }
 
     #[inline]
     pub unsafe fn ctor___wrap_iter_const_u32_ptr(
         this: *mut Self,
-        __first: __wrap_iter_const_u32_ptr,
-        __last: __wrap_iter_const_u32_ptr,
+        __first: __wrap_iter<*const u32>,
+        __last: __wrap_iter<*const u32>,
     ) {
-        (*this).__v_ = vector_u32::new();
+        (*this).__v_ = vector_BigO::new();
         Self::__init___wrap_iter_const_u32_ptr(this, __first, __last);
     }
 
@@ -37,21 +37,21 @@ impl seed_seq {
 
     pub unsafe fn __init___wrap_iter_const_u32_ptr(
         this: *mut Self,
-        __first: __wrap_iter_const_u32_ptr,
-        __last: __wrap_iter_const_u32_ptr,
+        __first: __wrap_iter<*const u32>,
+        __last: __wrap_iter<*const u32>,
     ) {
         let mut s = __first;
-        while !op_eq___wrap_iter_const_u32_ptr_ref(s, __last) {
-            vector_u32::__Cr_push_back_u32_ref_6578c(&raw mut (*this).__v_, &mut (*s.op_deref() & 0xFFFFFFFF));
-            __wrap_iter_const_u32_ptr::op_inc(&raw mut s);
+        while !__Cr_op_eq_T_T_1f82b::<u32>(s, __last) {
+            vector_BigO::__Cr_push_back_T_780bf(&raw mut (*this).__v_, *s.op_deref() & 0xFFFFFFFF);
+            __wrap_iter::<*const u32>::__Cr_op_inc_9f5ff(&raw mut s);
         }
     }
 
     pub unsafe fn generate_u32_ptr(this: *mut Self, __first: *mut u32, __last: *mut u32) {
         if __first != __last {
-            fill_u32_ptr_u32(__first, __last, &0x8b8b8b8b);
+            __Cr_fill_T_T_T_57_ecb6f::<u32>(__first, __last, &0x8b8b8b8b);
             let n = rt::ptr_diff(__last, __first) as usize;
-            let s = vector_u32::size(&raw const (*this).__v_);
+            let s = vector_BigO::size(&raw const (*this).__v_);
             let t: usize = if n >= 623 {
                 11
             } else if n >= 68 {
@@ -63,9 +63,9 @@ impl seed_seq {
             } else {
                 n.wrapping_sub(1) / 2
             };
-            let p: usize = n.wrapping_sub(t) / 2;
-            let q: usize = p.wrapping_add(t);
-            let m: usize = s.wrapping_add(1).max(n);
+            let p = n.wrapping_sub(t) / 2;
+            let q = p.wrapping_add(t);
+            let m = s.wrapping_add(1).max(n);
             // __k = 0;
             let mut r: u32 =
                 1664525u32.wrapping_mul(Self::_Tp(*__first.add(0) ^ *__first.add(p) ^ *__first.add(n.wrapping_sub(1))));
@@ -78,7 +78,7 @@ impl seed_seq {
             // Initialize indexing terms used with if statements as an optimization to
             // avoid calculating modulo n on every loop iteration for each term.
             let mut kmodn: usize = 0;
-            let mut k1modn: usize = n.wrapping_sub(1);
+            let mut k1modn = n.wrapping_sub(1);
             let mut kpmodn: usize = rt::rem(p, n);
             let mut kqmodn: usize = rt::rem(q, n);
             let mut k: usize = 1;
@@ -104,7 +104,7 @@ impl seed_seq {
                 let p_3 = __first.add(kpmodn);
                 *p_3 = (*p_3).wrapping_add(r_2);
                 r_2 = r_2.wrapping_add(
-                    (kmodn as u32).wrapping_add(*vector_u32::op_index(&raw mut (*this).__v_, k.wrapping_sub(1))),
+                    (kmodn as u32).wrapping_add(*vector_BigO::op_index(&raw mut (*this).__v_, k.wrapping_sub(1))),
                 );
                 let p_4 = __first.add(kqmodn);
                 *p_4 = (*p_4).wrapping_add(r_2);

@@ -5,11 +5,11 @@
 //
 // From src/parsing/token.cc, src/parsing/token.h
 
-use crate::src::base::bit_field::{BitField_bool_0_1_u8, BitField_bool_1_1_u8};
-use crate::src::base::bounds::IsInRange_Value_Value;
+use crate::src::base::bit_field::{BitField_bool_0_1_u8, BitField_bool_1_1_u8, base_kShift_185f4, base_kShift_41d33};
+use crate::src::base::bounds::base_IsInRange_T_T_T_20_971a3;
 use crate::src::common::globals::{LanguageMode, is_sloppy};
 
-pub static Token_name_: rt::Const<[*const i8; 120]> = rt::Const::new([
+pub static Token_name_: rt::Const<[*const i8; Token::kNumTokens as usize]> = rt::Const::new([
     c"kTemplateSpan".as_ptr(),
     c"kTemplateTail".as_ptr(),
     c"kPeriod".as_ptr(),
@@ -132,7 +132,7 @@ pub static Token_name_: rt::Const<[*const i8; 120]> = rt::Const::new([
     c"kRegExpLiteral".as_ptr(),
 ]);
 
-pub static Token_string_: rt::Const<[*const i8; 120]> = rt::Const::new([
+pub static Token_string_: rt::Const<[*const i8; Token::kNumTokens as usize]> = rt::Const::new([
     std::ptr::null::<i8>(),
     std::ptr::null::<i8>(),
     c".".as_ptr(),
@@ -255,7 +255,7 @@ pub static Token_string_: rt::Const<[*const i8; 120]> = rt::Const::new([
     std::ptr::null::<i8>(),
 ]);
 
-pub static Token_string_length_: rt::Const<[u8; 120]> = rt::Const::new([
+pub static Token_string_length_: rt::Const<[u8; Token::kNumTokens as usize]> = rt::Const::new([
     0, 0, 1, 1, 2, 1, 1, 1, 1, 1, 3, 1, 1, 1, 3, 2, 5, 1, 3, 3, 3, 2, 2, 2, 3, 3, 4, 2, 2, 2, 3, 2, 2, 1, 2, 2, 2, 1,
     1, 1, 2, 2, 3, 1, 1, 1, 2, 1, 1, 1, 1, 6, 6, 4, 2, 2, 2, 3, 2, 3, 1, 1, 2, 2, 10, 2, 5, 4, 5, 8, 8, 7, 2, 4, 7, 3,
     8, 2, 3, 6, 6, 5, 3, 3, 5, 4, 4, 4, 4, 5, 0, 0, 0, 0, 5, 0, 3, 3, 5, 2, 8, 5, 5, 5, 3, 6, 0, 0, 4, 5, 5, 6, 7, 6,
@@ -263,7 +263,7 @@ pub static Token_string_length_: rt::Const<[u8; 120]> = rt::Const::new([
 ]);
 
 // precedence_[0] for accept_IN == false, precedence_[1] for accept_IN = true.
-pub static Token_precedence_: rt::Const<[[i8; 120]; 2]> = rt::Const::new([
+pub static Token_precedence_: rt::Const<[[i8; Token::kNumTokens as usize]; 2]> = rt::Const::new([
     [
         if Token::kTemplateSpan as i32 == Token::kIn as i32 { 0 } else { 0 },
         if Token::kTemplateTail as i32 == Token::kIn as i32 { 0 } else { 0 },
@@ -398,228 +398,320 @@ pub static Token_token_flags: rt::Late<[u8; 120]> = rt::Late::zeroed();
 
 pub unsafe fn start_Token_token_flags() {
     *Token_token_flags.start() = [
-        BitField_bool_1_1_u8::encode(
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
             Token::IsAnyIdentifier(Token::kTemplateSpan) || Token::kTemplateSpan == Token::kEscapedKeyword,
         ),
-        BitField_bool_1_1_u8::encode(
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
             Token::IsAnyIdentifier(Token::kTemplateTail) || Token::kTemplateTail == Token::kEscapedKeyword,
         ),
-        BitField_bool_1_1_u8::encode(
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
             Token::IsAnyIdentifier(Token::kPeriod) || Token::kPeriod == Token::kEscapedKeyword,
         ),
-        BitField_bool_1_1_u8::encode(
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
             Token::IsAnyIdentifier(Token::kLeftBracket) || Token::kLeftBracket == Token::kEscapedKeyword,
         ),
-        BitField_bool_1_1_u8::encode(
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
             Token::IsAnyIdentifier(Token::kQuestionPeriod) || Token::kQuestionPeriod == Token::kEscapedKeyword,
         ),
-        BitField_bool_1_1_u8::encode(
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
             Token::IsAnyIdentifier(Token::kLeftParen) || Token::kLeftParen == Token::kEscapedKeyword,
         ),
-        BitField_bool_1_1_u8::encode(
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
             Token::IsAnyIdentifier(Token::kRightParen) || Token::kRightParen == Token::kEscapedKeyword,
         ),
-        BitField_bool_1_1_u8::encode(
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
             Token::IsAnyIdentifier(Token::kRightBracket) || Token::kRightBracket == Token::kEscapedKeyword,
         ),
-        BitField_bool_1_1_u8::encode(
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
             Token::IsAnyIdentifier(Token::kLeftBrace) || Token::kLeftBrace == Token::kEscapedKeyword,
         ),
-        BitField_bool_1_1_u8::encode(Token::IsAnyIdentifier(Token::kColon) || Token::kColon == Token::kEscapedKeyword),
-        BitField_bool_1_1_u8::encode(
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
+            Token::IsAnyIdentifier(Token::kColon) || Token::kColon == Token::kEscapedKeyword,
+        ),
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
             Token::IsAnyIdentifier(Token::kEllipsis) || Token::kEllipsis == Token::kEscapedKeyword,
         ),
-        BitField_bool_1_1_u8::encode(
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
             Token::IsAnyIdentifier(Token::kConditional) || Token::kConditional == Token::kEscapedKeyword,
         ),
-        BitField_bool_1_1_u8::encode(
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
             Token::IsAnyIdentifier(Token::kSemicolon) || Token::kSemicolon == Token::kEscapedKeyword,
         ),
-        BitField_bool_1_1_u8::encode(
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
             Token::IsAnyIdentifier(Token::kRightBrace) || Token::kRightBrace == Token::kEscapedKeyword,
         ),
-        BitField_bool_1_1_u8::encode(Token::IsAnyIdentifier(Token::kEos) || Token::kEos == Token::kEscapedKeyword),
-        BitField_bool_1_1_u8::encode(Token::IsAnyIdentifier(Token::kArrow) || Token::kArrow == Token::kEscapedKeyword),
-        BitField_bool_1_1_u8::encode(Token::IsAnyIdentifier(Token::kInit) || Token::kInit == Token::kEscapedKeyword),
-        BitField_bool_1_1_u8::encode(
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
+            Token::IsAnyIdentifier(Token::kEos) || Token::kEos == Token::kEscapedKeyword,
+        ),
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
+            Token::IsAnyIdentifier(Token::kArrow) || Token::kArrow == Token::kEscapedKeyword,
+        ),
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
+            Token::IsAnyIdentifier(Token::kInit) || Token::kInit == Token::kEscapedKeyword,
+        ),
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
             Token::IsAnyIdentifier(Token::kAssign) || Token::kAssign == Token::kEscapedKeyword,
         ),
-        BitField_bool_1_1_u8::encode(
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
             Token::IsAnyIdentifier(Token::kAssignNullish) || Token::kAssignNullish == Token::kEscapedKeyword,
         ),
-        BitField_bool_1_1_u8::encode(
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
             Token::IsAnyIdentifier(Token::kAssignOr) || Token::kAssignOr == Token::kEscapedKeyword,
         ),
-        BitField_bool_1_1_u8::encode(
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
             Token::IsAnyIdentifier(Token::kAssignAnd) || Token::kAssignAnd == Token::kEscapedKeyword,
         ),
-        BitField_bool_1_1_u8::encode(
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
             Token::IsAnyIdentifier(Token::kAssignBitOr) || Token::kAssignBitOr == Token::kEscapedKeyword,
         ),
-        BitField_bool_1_1_u8::encode(
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
             Token::IsAnyIdentifier(Token::kAssignBitXor) || Token::kAssignBitXor == Token::kEscapedKeyword,
         ),
-        BitField_bool_1_1_u8::encode(
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
             Token::IsAnyIdentifier(Token::kAssignBitAnd) || Token::kAssignBitAnd == Token::kEscapedKeyword,
         ),
-        BitField_bool_1_1_u8::encode(
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
             Token::IsAnyIdentifier(Token::kAssignShl) || Token::kAssignShl == Token::kEscapedKeyword,
         ),
-        BitField_bool_1_1_u8::encode(
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
             Token::IsAnyIdentifier(Token::kAssignSar) || Token::kAssignSar == Token::kEscapedKeyword,
         ),
-        BitField_bool_1_1_u8::encode(
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
             Token::IsAnyIdentifier(Token::kAssignShr) || Token::kAssignShr == Token::kEscapedKeyword,
         ),
-        BitField_bool_1_1_u8::encode(
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
             Token::IsAnyIdentifier(Token::kAssignMul) || Token::kAssignMul == Token::kEscapedKeyword,
         ),
-        BitField_bool_1_1_u8::encode(
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
             Token::IsAnyIdentifier(Token::kAssignDiv) || Token::kAssignDiv == Token::kEscapedKeyword,
         ),
-        BitField_bool_1_1_u8::encode(
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
             Token::IsAnyIdentifier(Token::kAssignMod) || Token::kAssignMod == Token::kEscapedKeyword,
         ),
-        BitField_bool_1_1_u8::encode(
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
             Token::IsAnyIdentifier(Token::kAssignExp) || Token::kAssignExp == Token::kEscapedKeyword,
         ),
-        BitField_bool_1_1_u8::encode(
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
             Token::IsAnyIdentifier(Token::kAssignAdd) || Token::kAssignAdd == Token::kEscapedKeyword,
         ),
-        BitField_bool_1_1_u8::encode(
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
             Token::IsAnyIdentifier(Token::kAssignSub) || Token::kAssignSub == Token::kEscapedKeyword,
         ),
-        BitField_bool_1_1_u8::encode(Token::IsAnyIdentifier(Token::kComma) || Token::kComma == Token::kEscapedKeyword),
-        BitField_bool_1_1_u8::encode(
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
+            Token::IsAnyIdentifier(Token::kComma) || Token::kComma == Token::kEscapedKeyword,
+        ),
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
             Token::IsAnyIdentifier(Token::kNullish) || Token::kNullish == Token::kEscapedKeyword,
         ),
-        BitField_bool_1_1_u8::encode(Token::IsAnyIdentifier(Token::kOr) || Token::kOr == Token::kEscapedKeyword),
-        BitField_bool_1_1_u8::encode(Token::IsAnyIdentifier(Token::kAnd) || Token::kAnd == Token::kEscapedKeyword),
-        BitField_bool_1_1_u8::encode(Token::IsAnyIdentifier(Token::kBitOr) || Token::kBitOr == Token::kEscapedKeyword),
-        BitField_bool_1_1_u8::encode(
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
+            Token::IsAnyIdentifier(Token::kOr) || Token::kOr == Token::kEscapedKeyword,
+        ),
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
+            Token::IsAnyIdentifier(Token::kAnd) || Token::kAnd == Token::kEscapedKeyword,
+        ),
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
+            Token::IsAnyIdentifier(Token::kBitOr) || Token::kBitOr == Token::kEscapedKeyword,
+        ),
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
             Token::IsAnyIdentifier(Token::kBitXor) || Token::kBitXor == Token::kEscapedKeyword,
         ),
-        BitField_bool_1_1_u8::encode(
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
             Token::IsAnyIdentifier(Token::kBitAnd) || Token::kBitAnd == Token::kEscapedKeyword,
         ),
-        BitField_bool_1_1_u8::encode(Token::IsAnyIdentifier(Token::kShl) || Token::kShl == Token::kEscapedKeyword),
-        BitField_bool_1_1_u8::encode(Token::IsAnyIdentifier(Token::kSar) || Token::kSar == Token::kEscapedKeyword),
-        BitField_bool_1_1_u8::encode(Token::IsAnyIdentifier(Token::kShr) || Token::kShr == Token::kEscapedKeyword),
-        BitField_bool_1_1_u8::encode(Token::IsAnyIdentifier(Token::kMul) || Token::kMul == Token::kEscapedKeyword),
-        BitField_bool_1_1_u8::encode(Token::IsAnyIdentifier(Token::kDiv) || Token::kDiv == Token::kEscapedKeyword),
-        BitField_bool_1_1_u8::encode(Token::IsAnyIdentifier(Token::kMod) || Token::kMod == Token::kEscapedKeyword),
-        BitField_bool_1_1_u8::encode(Token::IsAnyIdentifier(Token::kExp) || Token::kExp == Token::kEscapedKeyword),
-        BitField_bool_1_1_u8::encode(Token::IsAnyIdentifier(Token::kAdd) || Token::kAdd == Token::kEscapedKeyword),
-        BitField_bool_1_1_u8::encode(Token::IsAnyIdentifier(Token::kSub) || Token::kSub == Token::kEscapedKeyword),
-        BitField_bool_1_1_u8::encode(Token::IsAnyIdentifier(Token::kNot) || Token::kNot == Token::kEscapedKeyword),
-        BitField_bool_1_1_u8::encode(
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
+            Token::IsAnyIdentifier(Token::kShl) || Token::kShl == Token::kEscapedKeyword,
+        ),
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
+            Token::IsAnyIdentifier(Token::kSar) || Token::kSar == Token::kEscapedKeyword,
+        ),
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
+            Token::IsAnyIdentifier(Token::kShr) || Token::kShr == Token::kEscapedKeyword,
+        ),
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
+            Token::IsAnyIdentifier(Token::kMul) || Token::kMul == Token::kEscapedKeyword,
+        ),
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
+            Token::IsAnyIdentifier(Token::kDiv) || Token::kDiv == Token::kEscapedKeyword,
+        ),
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
+            Token::IsAnyIdentifier(Token::kMod) || Token::kMod == Token::kEscapedKeyword,
+        ),
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
+            Token::IsAnyIdentifier(Token::kExp) || Token::kExp == Token::kEscapedKeyword,
+        ),
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
+            Token::IsAnyIdentifier(Token::kAdd) || Token::kAdd == Token::kEscapedKeyword,
+        ),
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
+            Token::IsAnyIdentifier(Token::kSub) || Token::kSub == Token::kEscapedKeyword,
+        ),
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
+            Token::IsAnyIdentifier(Token::kNot) || Token::kNot == Token::kEscapedKeyword,
+        ),
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
             Token::IsAnyIdentifier(Token::kBitNot) || Token::kBitNot == Token::kEscapedKeyword,
         ),
-        BitField_bool_0_1_u8::encode(true) | BitField_bool_1_1_u8::encode(true),
-        BitField_bool_0_1_u8::encode(true) | BitField_bool_1_1_u8::encode(true),
-        BitField_bool_0_1_u8::encode(true) | BitField_bool_1_1_u8::encode(true),
-        BitField_bool_1_1_u8::encode(Token::IsAnyIdentifier(Token::kInc) || Token::kInc == Token::kEscapedKeyword),
-        BitField_bool_1_1_u8::encode(Token::IsAnyIdentifier(Token::kDec) || Token::kDec == Token::kEscapedKeyword),
-        BitField_bool_1_1_u8::encode(Token::IsAnyIdentifier(Token::kEq) || Token::kEq == Token::kEscapedKeyword),
-        BitField_bool_1_1_u8::encode(
+        BitField_bool_0_1_u8::base_encode_bool_14005::<{ base_kShift_185f4 }>(true)
+            | BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(true),
+        BitField_bool_0_1_u8::base_encode_bool_14005::<{ base_kShift_185f4 }>(true)
+            | BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(true),
+        BitField_bool_0_1_u8::base_encode_bool_14005::<{ base_kShift_185f4 }>(true)
+            | BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(true),
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
+            Token::IsAnyIdentifier(Token::kInc) || Token::kInc == Token::kEscapedKeyword,
+        ),
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
+            Token::IsAnyIdentifier(Token::kDec) || Token::kDec == Token::kEscapedKeyword,
+        ),
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
+            Token::IsAnyIdentifier(Token::kEq) || Token::kEq == Token::kEscapedKeyword,
+        ),
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
             Token::IsAnyIdentifier(Token::kEqStrict) || Token::kEqStrict == Token::kEscapedKeyword,
         ),
-        BitField_bool_1_1_u8::encode(Token::IsAnyIdentifier(Token::kNotEq) || Token::kNotEq == Token::kEscapedKeyword),
-        BitField_bool_1_1_u8::encode(
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
+            Token::IsAnyIdentifier(Token::kNotEq) || Token::kNotEq == Token::kEscapedKeyword,
+        ),
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
             Token::IsAnyIdentifier(Token::kNotEqStrict) || Token::kNotEqStrict == Token::kEscapedKeyword,
         ),
-        BitField_bool_1_1_u8::encode(
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
             Token::IsAnyIdentifier(Token::kLessThan) || Token::kLessThan == Token::kEscapedKeyword,
         ),
-        BitField_bool_1_1_u8::encode(
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
             Token::IsAnyIdentifier(Token::kGreaterThan) || Token::kGreaterThan == Token::kEscapedKeyword,
         ),
-        BitField_bool_1_1_u8::encode(
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
             Token::IsAnyIdentifier(Token::kLessThanEq) || Token::kLessThanEq == Token::kEscapedKeyword,
         ),
-        BitField_bool_1_1_u8::encode(
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
             Token::IsAnyIdentifier(Token::kGreaterThanEq) || Token::kGreaterThanEq == Token::kEscapedKeyword,
         ),
-        BitField_bool_0_1_u8::encode(true) | BitField_bool_1_1_u8::encode(true),
-        BitField_bool_0_1_u8::encode(true) | BitField_bool_1_1_u8::encode(true),
-        BitField_bool_0_1_u8::encode(true) | BitField_bool_1_1_u8::encode(true),
-        BitField_bool_0_1_u8::encode(true) | BitField_bool_1_1_u8::encode(true),
-        BitField_bool_0_1_u8::encode(true) | BitField_bool_1_1_u8::encode(true),
-        BitField_bool_0_1_u8::encode(true) | BitField_bool_1_1_u8::encode(true),
-        BitField_bool_0_1_u8::encode(true) | BitField_bool_1_1_u8::encode(true),
-        BitField_bool_0_1_u8::encode(true) | BitField_bool_1_1_u8::encode(true),
-        BitField_bool_0_1_u8::encode(true) | BitField_bool_1_1_u8::encode(true),
-        BitField_bool_0_1_u8::encode(true) | BitField_bool_1_1_u8::encode(true),
-        BitField_bool_0_1_u8::encode(true) | BitField_bool_1_1_u8::encode(true),
-        BitField_bool_0_1_u8::encode(true) | BitField_bool_1_1_u8::encode(true),
-        BitField_bool_0_1_u8::encode(true) | BitField_bool_1_1_u8::encode(true),
-        BitField_bool_0_1_u8::encode(true) | BitField_bool_1_1_u8::encode(true),
-        BitField_bool_0_1_u8::encode(true) | BitField_bool_1_1_u8::encode(true),
-        BitField_bool_0_1_u8::encode(true) | BitField_bool_1_1_u8::encode(true),
-        BitField_bool_0_1_u8::encode(true) | BitField_bool_1_1_u8::encode(true),
-        BitField_bool_0_1_u8::encode(true) | BitField_bool_1_1_u8::encode(true),
-        BitField_bool_0_1_u8::encode(true) | BitField_bool_1_1_u8::encode(true),
-        BitField_bool_0_1_u8::encode(true) | BitField_bool_1_1_u8::encode(true),
-        BitField_bool_0_1_u8::encode(true) | BitField_bool_1_1_u8::encode(true),
-        BitField_bool_0_1_u8::encode(true) | BitField_bool_1_1_u8::encode(true),
-        BitField_bool_0_1_u8::encode(true) | BitField_bool_1_1_u8::encode(true),
-        BitField_bool_0_1_u8::encode(true) | BitField_bool_1_1_u8::encode(true),
-        BitField_bool_0_1_u8::encode(true) | BitField_bool_1_1_u8::encode(true),
-        BitField_bool_0_1_u8::encode(true) | BitField_bool_1_1_u8::encode(true),
-        BitField_bool_1_1_u8::encode(
+        BitField_bool_0_1_u8::base_encode_bool_14005::<{ base_kShift_185f4 }>(true)
+            | BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(true),
+        BitField_bool_0_1_u8::base_encode_bool_14005::<{ base_kShift_185f4 }>(true)
+            | BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(true),
+        BitField_bool_0_1_u8::base_encode_bool_14005::<{ base_kShift_185f4 }>(true)
+            | BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(true),
+        BitField_bool_0_1_u8::base_encode_bool_14005::<{ base_kShift_185f4 }>(true)
+            | BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(true),
+        BitField_bool_0_1_u8::base_encode_bool_14005::<{ base_kShift_185f4 }>(true)
+            | BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(true),
+        BitField_bool_0_1_u8::base_encode_bool_14005::<{ base_kShift_185f4 }>(true)
+            | BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(true),
+        BitField_bool_0_1_u8::base_encode_bool_14005::<{ base_kShift_185f4 }>(true)
+            | BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(true),
+        BitField_bool_0_1_u8::base_encode_bool_14005::<{ base_kShift_185f4 }>(true)
+            | BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(true),
+        BitField_bool_0_1_u8::base_encode_bool_14005::<{ base_kShift_185f4 }>(true)
+            | BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(true),
+        BitField_bool_0_1_u8::base_encode_bool_14005::<{ base_kShift_185f4 }>(true)
+            | BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(true),
+        BitField_bool_0_1_u8::base_encode_bool_14005::<{ base_kShift_185f4 }>(true)
+            | BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(true),
+        BitField_bool_0_1_u8::base_encode_bool_14005::<{ base_kShift_185f4 }>(true)
+            | BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(true),
+        BitField_bool_0_1_u8::base_encode_bool_14005::<{ base_kShift_185f4 }>(true)
+            | BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(true),
+        BitField_bool_0_1_u8::base_encode_bool_14005::<{ base_kShift_185f4 }>(true)
+            | BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(true),
+        BitField_bool_0_1_u8::base_encode_bool_14005::<{ base_kShift_185f4 }>(true)
+            | BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(true),
+        BitField_bool_0_1_u8::base_encode_bool_14005::<{ base_kShift_185f4 }>(true)
+            | BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(true),
+        BitField_bool_0_1_u8::base_encode_bool_14005::<{ base_kShift_185f4 }>(true)
+            | BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(true),
+        BitField_bool_0_1_u8::base_encode_bool_14005::<{ base_kShift_185f4 }>(true)
+            | BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(true),
+        BitField_bool_0_1_u8::base_encode_bool_14005::<{ base_kShift_185f4 }>(true)
+            | BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(true),
+        BitField_bool_0_1_u8::base_encode_bool_14005::<{ base_kShift_185f4 }>(true)
+            | BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(true),
+        BitField_bool_0_1_u8::base_encode_bool_14005::<{ base_kShift_185f4 }>(true)
+            | BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(true),
+        BitField_bool_0_1_u8::base_encode_bool_14005::<{ base_kShift_185f4 }>(true)
+            | BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(true),
+        BitField_bool_0_1_u8::base_encode_bool_14005::<{ base_kShift_185f4 }>(true)
+            | BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(true),
+        BitField_bool_0_1_u8::base_encode_bool_14005::<{ base_kShift_185f4 }>(true)
+            | BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(true),
+        BitField_bool_0_1_u8::base_encode_bool_14005::<{ base_kShift_185f4 }>(true)
+            | BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(true),
+        BitField_bool_0_1_u8::base_encode_bool_14005::<{ base_kShift_185f4 }>(true)
+            | BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(true),
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
             Token::IsAnyIdentifier(Token::kNumber) || Token::kNumber == Token::kEscapedKeyword,
         ),
-        BitField_bool_1_1_u8::encode(Token::IsAnyIdentifier(Token::kSmi) || Token::kSmi == Token::kEscapedKeyword),
-        BitField_bool_1_1_u8::encode(
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
+            Token::IsAnyIdentifier(Token::kSmi) || Token::kSmi == Token::kEscapedKeyword,
+        ),
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
             Token::IsAnyIdentifier(Token::kBigInt) || Token::kBigInt == Token::kEscapedKeyword,
         ),
-        BitField_bool_1_1_u8::encode(
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
             Token::IsAnyIdentifier(Token::kString) || Token::kString == Token::kEscapedKeyword,
         ),
-        BitField_bool_0_1_u8::encode(true) | BitField_bool_1_1_u8::encode(true),
-        BitField_bool_1_1_u8::encode(
+        BitField_bool_0_1_u8::base_encode_bool_14005::<{ base_kShift_185f4 }>(true)
+            | BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(true),
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
             Token::IsAnyIdentifier(Token::kIdentifier) || Token::kIdentifier == Token::kEscapedKeyword,
         ),
-        BitField_bool_0_1_u8::encode(true) | BitField_bool_1_1_u8::encode(true),
-        BitField_bool_0_1_u8::encode(true) | BitField_bool_1_1_u8::encode(true),
-        BitField_bool_0_1_u8::encode(true) | BitField_bool_1_1_u8::encode(true),
-        BitField_bool_0_1_u8::encode(true) | BitField_bool_1_1_u8::encode(true),
-        BitField_bool_0_1_u8::encode(true) | BitField_bool_1_1_u8::encode(true),
-        BitField_bool_0_1_u8::encode(true) | BitField_bool_1_1_u8::encode(true),
-        BitField_bool_0_1_u8::encode(true) | BitField_bool_1_1_u8::encode(true),
-        BitField_bool_0_1_u8::encode(true) | BitField_bool_1_1_u8::encode(true),
-        BitField_bool_0_1_u8::encode(true) | BitField_bool_1_1_u8::encode(true),
-        BitField_bool_0_1_u8::encode(true) | BitField_bool_1_1_u8::encode(true),
-        BitField_bool_1_1_u8::encode(
+        BitField_bool_0_1_u8::base_encode_bool_14005::<{ base_kShift_185f4 }>(true)
+            | BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(true),
+        BitField_bool_0_1_u8::base_encode_bool_14005::<{ base_kShift_185f4 }>(true)
+            | BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(true),
+        BitField_bool_0_1_u8::base_encode_bool_14005::<{ base_kShift_185f4 }>(true)
+            | BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(true),
+        BitField_bool_0_1_u8::base_encode_bool_14005::<{ base_kShift_185f4 }>(true)
+            | BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(true),
+        BitField_bool_0_1_u8::base_encode_bool_14005::<{ base_kShift_185f4 }>(true)
+            | BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(true),
+        BitField_bool_0_1_u8::base_encode_bool_14005::<{ base_kShift_185f4 }>(true)
+            | BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(true),
+        BitField_bool_0_1_u8::base_encode_bool_14005::<{ base_kShift_185f4 }>(true)
+            | BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(true),
+        BitField_bool_0_1_u8::base_encode_bool_14005::<{ base_kShift_185f4 }>(true)
+            | BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(true),
+        BitField_bool_0_1_u8::base_encode_bool_14005::<{ base_kShift_185f4 }>(true)
+            | BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(true),
+        BitField_bool_0_1_u8::base_encode_bool_14005::<{ base_kShift_185f4 }>(true)
+            | BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(true),
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
             Token::IsAnyIdentifier(Token::kFutureStrictReservedWord)
                 || Token::kFutureStrictReservedWord == Token::kEscapedKeyword,
         ),
-        BitField_bool_1_1_u8::encode(
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
             Token::IsAnyIdentifier(Token::kEscapedStrictReservedWord)
                 || Token::kEscapedStrictReservedWord == Token::kEscapedKeyword,
         ),
-        BitField_bool_0_1_u8::encode(true) | BitField_bool_1_1_u8::encode(true),
-        BitField_bool_0_1_u8::encode(true) | BitField_bool_1_1_u8::encode(true),
-        BitField_bool_0_1_u8::encode(true) | BitField_bool_1_1_u8::encode(true),
-        BitField_bool_0_1_u8::encode(true) | BitField_bool_1_1_u8::encode(true),
-        BitField_bool_0_1_u8::encode(true) | BitField_bool_1_1_u8::encode(true),
-        BitField_bool_0_1_u8::encode(true) | BitField_bool_1_1_u8::encode(true),
-        BitField_bool_1_1_u8::encode(
+        BitField_bool_0_1_u8::base_encode_bool_14005::<{ base_kShift_185f4 }>(true)
+            | BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(true),
+        BitField_bool_0_1_u8::base_encode_bool_14005::<{ base_kShift_185f4 }>(true)
+            | BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(true),
+        BitField_bool_0_1_u8::base_encode_bool_14005::<{ base_kShift_185f4 }>(true)
+            | BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(true),
+        BitField_bool_0_1_u8::base_encode_bool_14005::<{ base_kShift_185f4 }>(true)
+            | BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(true),
+        BitField_bool_0_1_u8::base_encode_bool_14005::<{ base_kShift_185f4 }>(true)
+            | BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(true),
+        BitField_bool_0_1_u8::base_encode_bool_14005::<{ base_kShift_185f4 }>(true)
+            | BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(true),
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
             Token::IsAnyIdentifier(Token::kPrivateName) || Token::kPrivateName == Token::kEscapedKeyword,
         ),
-        BitField_bool_1_1_u8::encode(
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
             Token::IsAnyIdentifier(Token::kIllegal) || Token::kIllegal == Token::kEscapedKeyword,
         ),
-        BitField_bool_1_1_u8::encode(
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
             Token::IsAnyIdentifier(Token::kEscapedKeyword) || Token::kEscapedKeyword == Token::kEscapedKeyword,
         ),
-        BitField_bool_1_1_u8::encode(
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
             Token::IsAnyIdentifier(Token::kWhitespace) || Token::kWhitespace == Token::kEscapedKeyword,
         ),
-        BitField_bool_1_1_u8::encode(
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
             Token::IsAnyIdentifier(Token::kUninitialized) || Token::kUninitialized == Token::kEscapedKeyword,
         ),
-        BitField_bool_1_1_u8::encode(
+        BitField_bool_1_1_u8::base_encode_bool_14005::<{ base_kShift_41d33 }>(
             Token::IsAnyIdentifier(Token::kRegExpLiteral) || Token::kRegExpLiteral == Token::kEscapedKeyword,
         ),
     ];
@@ -764,7 +856,9 @@ impl Token {
 
     #[inline]
     pub unsafe fn IsPropertyName(token: Token_Value) -> bool {
-        BitField_bool_1_1_u8::decode(*(Token_token_flags.p() as *const u8).offset(token as isize))
+        BitField_bool_1_1_u8::base_decode_u8_9a98b::<{ BitField_bool_1_1_u8::base_kMask_66d35 }>(
+            *(Token_token_flags.p() as *const u8).offset(token as isize),
+        )
     }
 
     #[inline(always)]
@@ -774,7 +868,7 @@ impl Token {
         is_generator: bool,
         disallow_await: bool,
     ) -> bool {
-        if IsInRange_Value_Value(token, Self::kIdentifier, Self::kAsync) {
+        if base_IsInRange_T_T_T_20_971a3(token, Self::kIdentifier, Self::kAsync) {
             return true;
         }
         if token == Self::kAwait {
@@ -788,100 +882,104 @@ impl Token {
 
     #[inline]
     pub unsafe fn IsCallable(token: Token_Value) -> bool {
-        IsInRange_Value_Value(token, Self::kSuper, Self::kEscapedStrictReservedWord)
+        base_IsInRange_T_T_T_20_971a3(token, Self::kSuper, Self::kEscapedStrictReservedWord)
     }
 
     #[inline]
     pub unsafe fn IsAutoSemicolon(token: Token_Value) -> bool {
-        IsInRange_Value_Value(token, Self::kSemicolon, Self::kEos)
+        base_IsInRange_T_T_T_20_971a3(token, Self::kSemicolon, Self::kEos)
     }
 
     #[inline]
     pub unsafe fn IsAnyIdentifier(token: Token_Value) -> bool {
-        IsInRange_Value_Value(token, Self::kIdentifier, Self::kEscapedStrictReservedWord)
+        base_IsInRange_T_T_T_20_971a3(token, Self::kIdentifier, Self::kEscapedStrictReservedWord)
     }
 
     #[inline]
     pub unsafe fn IsStrictReservedWord(token: Token_Value) -> bool {
-        IsInRange_Value_Value(token, Self::kYield, Self::kEscapedStrictReservedWord)
+        base_IsInRange_T_T_T_20_971a3(token, Self::kYield, Self::kEscapedStrictReservedWord)
     }
 
     #[inline]
     pub unsafe fn IsLiteral(token: Token_Value) -> bool {
-        IsInRange_Value_Value(token, Self::kNullLiteral, Self::kString)
+        base_IsInRange_T_T_T_20_971a3(token, Self::kNullLiteral, Self::kString)
     }
 
     #[inline]
     pub unsafe fn IsTemplate(token: Token_Value) -> bool {
-        IsInRange_Value_Value(token, Self::kTemplateSpan, Self::kTemplateTail)
+        base_IsInRange_T_T_T_20_971a3(token, Self::kTemplateSpan, Self::kTemplateTail)
     }
 
     #[inline]
     pub unsafe fn IsMember(token: Token_Value) -> bool {
-        IsInRange_Value_Value(token, Self::kTemplateSpan, Self::kLeftBracket)
+        base_IsInRange_T_T_T_20_971a3(token, Self::kTemplateSpan, Self::kLeftBracket)
     }
 
     #[inline]
     pub unsafe fn IsProperty(token: Token_Value) -> bool {
-        IsInRange_Value_Value(token, Self::kPeriod, Self::kLeftBracket)
+        base_IsInRange_T_T_T_20_971a3(token, Self::kPeriod, Self::kLeftBracket)
     }
 
     #[inline]
     pub unsafe fn IsPropertyOrCall(token: Token_Value) -> bool {
-        IsInRange_Value_Value(token, Self::kTemplateSpan, Self::kLeftParen)
+        base_IsInRange_T_T_T_20_971a3(token, Self::kTemplateSpan, Self::kLeftParen)
     }
 
     #[inline]
     pub unsafe fn IsArrowOrAssignmentOp(token: Token_Value) -> bool {
-        IsInRange_Value_Value(token, Self::kArrow, Self::kAssignSub)
+        base_IsInRange_T_T_T_20_971a3(token, Self::kArrow, Self::kAssignSub)
     }
 
     #[inline]
     pub unsafe fn IsAssignmentOp(token: Token_Value) -> bool {
-        IsInRange_Value_Value(token, Self::kInit, Self::kAssignSub)
+        base_IsInRange_T_T_T_20_971a3(token, Self::kInit, Self::kAssignSub)
     }
 
     #[inline]
     pub unsafe fn IsLogicalAssignmentOp(token: Token_Value) -> bool {
-        IsInRange_Value_Value(token, Self::kAssignNullish, Self::kAssignAnd)
+        base_IsInRange_T_T_T_20_971a3(token, Self::kAssignNullish, Self::kAssignAnd)
     }
 
     #[inline]
-    pub unsafe fn IsBinaryOp(op: Token_Value) -> bool { IsInRange_Value_Value(op, Self::kComma, Self::kSub) }
+    pub unsafe fn IsBinaryOp(op: Token_Value) -> bool { base_IsInRange_T_T_T_20_971a3(op, Self::kComma, Self::kSub) }
 
     #[inline]
-    pub unsafe fn IsCompareOp(op: Token_Value) -> bool { IsInRange_Value_Value(op, Self::kEq, Self::kIn) }
+    pub unsafe fn IsCompareOp(op: Token_Value) -> bool { base_IsInRange_T_T_T_20_971a3(op, Self::kEq, Self::kIn) }
 
     #[inline]
     pub unsafe fn IsOrderedRelationalCompareOp(op: Token_Value) -> bool {
-        IsInRange_Value_Value(op, Self::kLessThan, Self::kGreaterThanEq)
+        base_IsInRange_T_T_T_20_971a3(op, Self::kLessThan, Self::kGreaterThanEq)
     }
 
     #[inline]
-    pub unsafe fn IsEqualityOp(op: Token_Value) -> bool { IsInRange_Value_Value(op, Self::kEq, Self::kEqStrict) }
+    pub unsafe fn IsEqualityOp(op: Token_Value) -> bool {
+        base_IsInRange_T_T_T_20_971a3(op, Self::kEq, Self::kEqStrict)
+    }
 
     #[inline]
     pub unsafe fn BinaryOpForAssignment(op: Token_Value) -> Token_Value {
-        let result: Token_Value = op.wrapping_sub(Self::kAssignNullish).wrapping_add(Self::kNullish);
+        let result = op.wrapping_sub(Self::kAssignNullish).wrapping_add(Self::kNullish);
         result
     }
 
     #[inline]
     pub unsafe fn IsBitOp(op: Token_Value) -> bool {
-        IsInRange_Value_Value(op, Self::kBitOr, Self::kShr) || op == Self::kBitNot
+        base_IsInRange_T_T_T_20_971a3(op, Self::kBitOr, Self::kShr) || op == Self::kBitNot
     }
 
     #[inline]
-    pub unsafe fn IsUnaryOp(op: Token_Value) -> bool { IsInRange_Value_Value(op, Self::kAdd, Self::kVoid) }
+    pub unsafe fn IsUnaryOp(op: Token_Value) -> bool { base_IsInRange_T_T_T_20_971a3(op, Self::kAdd, Self::kVoid) }
 
     #[inline]
-    pub unsafe fn IsCountOp(op: Token_Value) -> bool { IsInRange_Value_Value(op, Self::kInc, Self::kDec) }
+    pub unsafe fn IsCountOp(op: Token_Value) -> bool { base_IsInRange_T_T_T_20_971a3(op, Self::kInc, Self::kDec) }
 
     #[inline]
-    pub unsafe fn IsUnaryOrCountOp(op: Token_Value) -> bool { IsInRange_Value_Value(op, Self::kAdd, Self::kDec) }
+    pub unsafe fn IsUnaryOrCountOp(op: Token_Value) -> bool {
+        base_IsInRange_T_T_T_20_971a3(op, Self::kAdd, Self::kDec)
+    }
 
     #[inline]
-    pub unsafe fn IsShiftOp(op: Token_Value) -> bool { IsInRange_Value_Value(op, Self::kShl, Self::kShr) }
+    pub unsafe fn IsShiftOp(op: Token_Value) -> bool { base_IsInRange_T_T_T_20_971a3(op, Self::kShl, Self::kShr) }
 
     // Returns a string corresponding to the JS token string
     // (.e., "<" for the token kLessThan) or nullptr if the token doesn't

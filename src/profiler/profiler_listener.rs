@@ -8,53 +8,54 @@ use crate::include::v8_profiler::{
     CpuProfileDeoptFrame, CpuProfileNode, CpuProfilingNamingMode, kDebugNaming, kStandardNaming,
 };
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::unique_ptr::unique_ptr_i8_array;
-use crate::lib::string_view::string_view;
+use crate::lib::__algorithm::copy::__Cr_copy_T_T_T_128_abaf9;
+use crate::lib::__hash_table::__Cr_op_ne_T_T_abc4b;
+use crate::lib::__memory::unique_ptr::{
+    unique_ptr_BytecodeOffsetIterator, unique_ptr_SourcePositionTable, unique_ptr_i8_array,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::{ProfileStackTrace, vector_SourcePositionInfo};
+use crate::lib::string_view::basic_string_view;
+use crate::lib::unordered_map::unordered_map_i32_ProfileStackTrace;
+use crate::lib::unordered_set::unordered_set_CodeEntry_ptr_Hasher_Equals;
+use crate::src::base::flags::Flags;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::unique_array::UniqueArray_i8;
-use crate::src::base::vector::{VectorOf_const_i8, Vector_const_i8};
+use crate::src::base::unique_array::UniqueArray;
+use crate::src::base::vector::{base_VectorOf_T_usize_249_128b5, base_Vector_d161b};
 use crate::src::baseline::bytecode_offset_iterator::BytecodeOffsetIterator;
 use crate::src::codegen::bailout_reason::GetBailoutReason;
-use crate::src::codegen::reloc_info::{RelocInfo, RelocIterator, RelocIteratorBase_RelocInfo};
+use crate::src::codegen::reloc_info::{RelocInfo, RelocIterator, RelocIteratorBase};
 use crate::src::codegen::source_position::{SourcePosition, SourcePositionInfo};
 use crate::src::codegen::source_position_table::SourcePositionTableIterator;
 use crate::src::common::globals::{DeoptimizeKind, kNoSourcePosition};
-use crate::src::copies::base::flags::Flags;
-use crate::src::copies::lib::__algorithm::copy::copy_const_i8_ptr_i8_ptr;
-use crate::src::copies::lib::__hash_table::op_ne___hash_const_iterator_f7d7_ref;
-use crate::src::copies::lib::__memory::unique_ptr::{
-    make_unique_7823, unique_ptr_BytecodeOffsetIterator, unique_ptr_SourcePositionTable,
-};
-use crate::src::copies::lib::__vector::vector::{ProfileStackTrace, vector_SourcePositionInfo};
-use crate::src::copies::lib::unordered_map::unordered_map_i32_ProfileStackTrace;
-use crate::src::copies::lib::unordered_set::unordered_set_CodeEntry_ptr_Hasher_Equals;
+use crate::src::copies::lib::__memory::unique_ptr::make_unique_BytecodeOffsetIterator_0;
 use crate::src::deoptimizer::deoptimize_reason::DeoptimizeReasonToString;
 use crate::src::deoptimizer::deoptimizer::Deoptimizer;
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{
-    DirectHandle_AbstractCode, DirectHandle_Code, DirectHandle_Name, DirectHandle_Script,
-    DirectHandle_SharedFunctionInfo, DirectHandle_String_, HandleScope, Handle_BytecodeArray, Handle_TrustedByteArray,
-};
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope};
 use crate::src::logging::code_events::{LogEventListener, LogEventListener_CodeTag, log_event_listener_code_tag};
 use crate::src::objects::abstract_code::AbstractCode;
 use crate::src::objects::bytecode_array::BytecodeArray;
-use crate::src::objects::casting::{Cast_Name_Object_Tagged, Cast_Script_HeapObject_Tagged, Cast_String__Name_Tagged};
+use crate::src::objects::casting::{
+    internal_Cast_T_SourceLocation_520_d1ea1, internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15,
+    internal_Cast_Tagged_Object_SourceLocation_520_19179,
+};
 use crate::src::objects::code::Code;
 use crate::src::objects::code_kind::code_kind;
+use crate::src::objects::fixed_primitive_array::TrustedByteArray;
 use crate::src::objects::heap_object::{IsName, IsScript_Tagged_HeapObject, IsString_Tagged_HeapObject};
 use crate::src::objects::instruction_stream::InstructionStream;
+use crate::src::objects::name::Name;
 use crate::src::objects::script::{Script, Script_PositionInfo, script_offset_flag};
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::string::String_;
-use crate::src::objects::tagged::{
-    Tagged_BytecodeArray, Tagged_Code, Tagged_InstructionStream, Tagged_Name, Tagged_Object, Tagged_SharedFunctionInfo,
-};
+use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
 use crate::src::profiler::cpu_profiler::{
     CodeCreateEventRecord, CodeDeoptEventRecord, CodeDisableOptEventRecord, CodeEventsContainer, CodeMoveEventRecord,
     code_event_record_type,
 };
 use crate::src::profiler::profile_generator::{
-    CodeEntry, CodeEntryAndPosition, CodeEntryStorage, CodeEntry_CodeType, CodeEntry_kEmptyResourceName, LineAndColumn,
+    CodeEntry, CodeEntryAndPosition, CodeEntryStorage, CodeEntry_kEmptyResourceName, LineAndColumn,
     SourcePositionTable, code_entry_code_type,
 };
 use crate::src::profiler::strings_storage::StringsStorage;
@@ -93,20 +94,22 @@ impl ProfilerListener {
     pub unsafe fn CodeCreateEvent(
         this: *mut Self,
         tag: LogEventListener_CodeTag,
-        code: DirectHandle_AbstractCode,
+        code: DirectHandle<AbstractCode>,
         name: *const i8,
     ) {
         rt::local!(evt_rec, CodeEventsContainer);
         CodeEventsContainer::ctor(evt_rec, code_event_record_type::kCodeCreation);
         let rec: *mut CodeCreateEventRecord = (*evt_rec).CodeCreateEventRecord_();
-        (*rec).instruction_start = AbstractCode::InstructionStart(code.op_arrow().op_arrow().op_arrow());
+        (*rec).instruction_start =
+            AbstractCode::InstructionStart(code.op_arrow().internal_op_arrow_const_e867b().op_arrow());
         let mut t_6: *mut rt::c_void = std::ptr::null_mut::<rt::c_void>();
         let a_2 = Self::GetName(this, name);
         let a_4 =
             LineAndColumn { line: CpuProfileNode::kNoLineNumberInfo, column: CpuProfileNode::kNoColumnNumberInfo };
         (*rec).entry =
-            CodeEntryStorage::Create_CodeTag_ref_be9b(tag, a_2, *CodeEntry_kEmptyResourceName.p(), a_4, &raw mut t_6);
-        (*rec).instruction_size = AbstractCode::InstructionSize(code.op_arrow().op_arrow().op_arrow()) as u32;
+            CodeEntryStorage::Create_i8_ptr_ref(tag, a_2, *CodeEntry_kEmptyResourceName.p(), a_4, &raw mut t_6);
+        (*rec).instruction_size =
+            AbstractCode::InstructionSize(code.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as u32;
         WeakCodeRegistry::Track((*this).weak_code_registry_, (*rec).entry, code);
         Self::DispatchCodeEvent(this, evt_rec);
     }
@@ -114,20 +117,22 @@ impl ProfilerListener {
     pub unsafe fn CodeCreateEvent_DirectHandle_Name(
         this: *mut Self,
         tag: LogEventListener_CodeTag,
-        code: DirectHandle_AbstractCode,
-        name: DirectHandle_Name,
+        code: DirectHandle<AbstractCode>,
+        name: DirectHandle<Name>,
     ) {
         rt::local!(evt_rec, CodeEventsContainer);
         CodeEventsContainer::ctor(evt_rec, code_event_record_type::kCodeCreation);
         let rec: *mut CodeCreateEventRecord = (*evt_rec).CodeCreateEventRecord_();
-        (*rec).instruction_start = AbstractCode::InstructionStart(code.op_arrow().op_arrow().op_arrow());
+        (*rec).instruction_start =
+            AbstractCode::InstructionStart(code.op_arrow().internal_op_arrow_const_e867b().op_arrow());
         let mut t_6: *mut rt::c_void = std::ptr::null_mut::<rt::c_void>();
-        let a_2 = Self::GetName_Tagged_Name(this, name.op_deref());
+        let a_2 = Self::GetName_Tagged_Name(this, name.internal_op_deref_const_6bcd5());
         let a_4 =
             LineAndColumn { line: CpuProfileNode::kNoLineNumberInfo, column: CpuProfileNode::kNoColumnNumberInfo };
         (*rec).entry =
-            CodeEntryStorage::Create_CodeTag_ref_be9b(tag, a_2, *CodeEntry_kEmptyResourceName.p(), a_4, &raw mut t_6);
-        (*rec).instruction_size = AbstractCode::InstructionSize(code.op_arrow().op_arrow().op_arrow()) as u32;
+            CodeEntryStorage::Create_i8_ptr_ref(tag, a_2, *CodeEntry_kEmptyResourceName.p(), a_4, &raw mut t_6);
+        (*rec).instruction_size =
+            AbstractCode::InstructionSize(code.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as u32;
         WeakCodeRegistry::Track((*this).weak_code_registry_, (*rec).entry, code);
         Self::DispatchCodeEvent(this, evt_rec);
     }
@@ -135,27 +140,35 @@ impl ProfilerListener {
     pub unsafe fn internal_CodeCreateEvent_CodeTag_DirectHandle_AbstractCode_DirectHandle__7ce72(
         this: *mut Self,
         tag: LogEventListener_CodeTag,
-        code: DirectHandle_AbstractCode,
-        shared: DirectHandle_SharedFunctionInfo,
-        script_name: DirectHandle_Name,
+        code: DirectHandle<AbstractCode>,
+        shared: DirectHandle<SharedFunctionInfo>,
+        script_name: DirectHandle<Name>,
     ) {
         rt::local!(evt_rec, CodeEventsContainer);
         CodeEventsContainer::ctor(evt_rec, code_event_record_type::kCodeCreation);
         let rec: *mut CodeCreateEventRecord = (*evt_rec).CodeCreateEventRecord_();
-        (*rec).instruction_start = AbstractCode::InstructionStart(code.op_arrow().op_arrow().op_arrow());
+        (*rec).instruction_start =
+            AbstractCode::InstructionStart(code.op_arrow().internal_op_arrow_const_e867b().op_arrow());
         {
             rt::temp!(t_6, unique_ptr_i8_array);
             let mut t_7: *mut rt::c_void = std::ptr::null_mut::<rt::c_void>();
-            *t_6.p() = SharedFunctionInfo::DebugNameCStr(shared.op_arrow().op_arrow().op_arrow());
+            *t_6.p() = SharedFunctionInfo::DebugNameCStr(shared.op_arrow().internal_op_arrow_const_e867b().op_arrow());
             let a_2 = Self::GetName(this, (*t_6.live()).get());
-            let a_3 =
-                Self::GetName_Tagged_Name(this, Self::InferScriptName(this, script_name.op_deref(), shared.op_deref()));
+            let a_3 = Self::GetName_Tagged_Name(
+                this,
+                Self::InferScriptName(
+                    this,
+                    script_name.internal_op_deref_const_6bcd5(),
+                    shared.internal_op_deref_const_6bcd5(),
+                ),
+            );
             let a_4 =
                 LineAndColumn { line: CpuProfileNode::kNoLineNumberInfo, column: CpuProfileNode::kNoColumnNumberInfo };
-            (*rec).entry = CodeEntryStorage::Create_CodeTag_ref_355c(tag, a_2, a_3, a_4, &raw mut t_7);
+            (*rec).entry = CodeEntryStorage::Create_i8_ptr_ref(tag, a_2, a_3, a_4, &raw mut t_7);
         }
-        CodeEntry::FillFunctionInfo((*rec).entry, shared.op_deref());
-        (*rec).instruction_size = AbstractCode::InstructionSize(code.op_arrow().op_arrow().op_arrow()) as u32;
+        CodeEntry::FillFunctionInfo((*rec).entry, shared.internal_op_deref_const_6bcd5());
+        (*rec).instruction_size =
+            AbstractCode::InstructionSize(code.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as u32;
         WeakCodeRegistry::Track((*this).weak_code_registry_, (*rec).entry, code);
         Self::DispatchCodeEvent(this, evt_rec);
     }
@@ -166,12 +179,15 @@ pub unsafe fn GetOrInsertCachedEntry(
     search_value: *mut CodeEntry,
     storage: *mut CodeEntryStorage,
 ) -> *mut CodeEntry {
-    let it = unordered_set_CodeEntry_ptr_Hasher_Equals::find(entries, &raw const search_value);
-    if op_ne___hash_const_iterator_f7d7_ref(it, unordered_set_CodeEntry_ptr_Hasher_Equals::end(entries)) {
+    let it = unordered_set_CodeEntry_ptr_Hasher_Equals::find_CodeEntry_ptr_ref(entries, &raw const search_value);
+    if __Cr_op_ne_T_T_abc4b::<*mut CodeEntry, *mut CodeEntry>(
+        it,
+        unordered_set_CodeEntry_ptr_Hasher_Equals::__Cr_end_58833(entries),
+    ) {
         CodeEntryStorage::DecRef(storage, search_value);
         return *it.op_deref();
     }
-    unordered_set_CodeEntry_ptr_Hasher_Equals::insert(entries, &raw const search_value);
+    unordered_set_CodeEntry_ptr_Hasher_Equals::insert_CodeEntry_ptr_ref(entries, &raw const search_value);
     search_value
 }
 
@@ -179,32 +195,35 @@ impl ProfilerListener {
     pub unsafe fn internal_CodeCreateEvent_CodeTag_DirectHandle_AbstractCode_DirectHandle__2050d(
         this: *mut Self,
         tag: LogEventListener_CodeTag,
-        abstract_code: DirectHandle_AbstractCode,
-        shared: DirectHandle_SharedFunctionInfo,
-        script_name: DirectHandle_Name,
+        abstract_code: DirectHandle<AbstractCode>,
+        shared: DirectHandle<SharedFunctionInfo>,
+        script_name: DirectHandle<Name>,
         line: i32,
         column: i32,
     ) {
         rt::local!(evt_rec, CodeEventsContainer);
         CodeEventsContainer::ctor(evt_rec, code_event_record_type::kCodeCreation);
         let rec: *mut CodeCreateEventRecord = (*evt_rec).CodeCreateEventRecord_();
-        (*rec).instruction_start = AbstractCode::InstructionStart(abstract_code.op_arrow().op_arrow().op_arrow());
-        let mut line_table = unique_ptr_SourcePositionTable::new_8630();
+        (*rec).instruction_start =
+            AbstractCode::InstructionStart(abstract_code.op_arrow().internal_op_arrow_const_e867b().op_arrow());
+        let mut line_table = unique_ptr_SourcePositionTable::new_157();
         let _line_table = rt::guard(&raw mut line_table);
         let mut inline_stacks = unordered_map_i32_ProfileStackTrace::new();
         let _inline_stacks = rt::guard(&raw mut inline_stacks);
         let mut cached_inline_entries = unordered_set_CodeEntry_ptr_Hasher_Equals::new();
         let _cached_inline_entries = rt::guard(&raw mut cached_inline_entries);
-        let mut is_shared_cross_origin: bool = false;
-        if IsScript_Tagged_HeapObject(SharedFunctionInfo::script(shared.op_arrow().op_arrow().op_arrow())) {
-            let script = DirectHandle_Script::new_Tagged_Script_Isolate_ptr(
-                Cast_Script_HeapObject_Tagged(
-                    SharedFunctionInfo::script(shared.op_arrow().op_arrow().op_arrow()),
+        let mut is_shared_cross_origin = false;
+        if IsScript_Tagged_HeapObject(SharedFunctionInfo::script(
+            shared.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+        )) {
+            let script = DirectHandle::<Script>::internal_new_T_Isolate_ptr_439a9(
+                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Script>(
+                    SharedFunctionInfo::script(shared.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                     SourceLocation::CurrentIfDebug(),
                 ),
                 (*this).isolate_,
             );
-            unique_ptr_SourcePositionTable::reset(
+            unique_ptr_SourcePositionTable::reset_SourcePositionTable_ptr(
                 &raw mut line_table,
                 rt::new_at(
                     Malloced::op_new(size_of::<SourcePositionTable>()) as *mut SourcePositionTable,
@@ -212,36 +231,38 @@ impl ProfilerListener {
                 ),
             );
             is_shared_cross_origin =
-                Script::origin_options(script.op_arrow().op_arrow().op_arrow()).IsSharedCrossOrigin();
-            let is_baseline: bool =
-                AbstractCode::kind(abstract_code.op_arrow().op_arrow().op_arrow()) == code_kind::BASELINE;
-            let source_position_table = Handle_TrustedByteArray::new_Tagged_TrustedByteArray_Isolate_ptr(
+                Script::origin_options(script.op_arrow().internal_op_arrow_const_e867b().op_arrow())
+                    .IsSharedCrossOrigin();
+            let is_baseline = AbstractCode::kind(abstract_code.op_arrow().internal_op_arrow_const_e867b().op_arrow())
+                == code_kind::BASELINE;
+            let source_position_table = Handle::<TrustedByteArray>::internal_new_T_Isolate_ptr_8d6f3(
                 AbstractCode::SourcePositionTable(
-                    abstract_code.op_arrow().op_arrow().op_arrow(),
+                    abstract_code.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     (*this).isolate_,
-                    shared.op_deref(),
+                    shared.internal_op_deref_const_6bcd5(),
                 ),
                 (*this).isolate_,
             );
-            let mut baseline_iterator = unique_ptr_BytecodeOffsetIterator::new_5e5c();
+            let mut baseline_iterator = unique_ptr_BytecodeOffsetIterator::new_157();
             let _baseline_iterator = rt::guard(&raw mut baseline_iterator);
             if is_baseline {
-                let bytecodes = Handle_BytecodeArray::new_Tagged_BytecodeArray_Isolate_ptr(
+                let bytecodes = Handle::<BytecodeArray>::internal_new_T_Isolate_ptr_8d6f3(
                     SharedFunctionInfo::GetBytecodeArray_Isolate(
-                        shared.op_arrow().op_arrow().op_arrow(),
+                        shared.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                         (*this).isolate_,
                     ),
                     (*this).isolate_,
                 );
-                let bytecode_offsets = Handle_TrustedByteArray::new_Tagged_TrustedByteArray_Isolate_ptr(
+                let bytecode_offsets = Handle::<TrustedByteArray>::internal_new_T_Isolate_ptr_8d6f3(
                     Code::bytecode_offset_table(
-                        AbstractCode::GetCode(abstract_code.op_arrow().op_arrow().op_arrow()).op_arrow(),
+                        AbstractCode::GetCode(abstract_code.op_arrow().internal_op_arrow_const_e867b().op_arrow())
+                            .op_arrow(),
                     ),
                     (*this).isolate_,
                 );
-                unique_ptr_BytecodeOffsetIterator::op_assign(
+                unique_ptr_BytecodeOffsetIterator::op_assign_unique_ptr_BytecodeOffsetIterator_ref(
                     &raw mut baseline_iterator,
-                    &mut rt::scoped(make_unique_7823(bytecode_offsets, bytecodes)).0,
+                    &mut rt::scoped(make_unique_BytecodeOffsetIterator_0(bytecode_offsets, bytecodes)).0,
                 );
             }
             // Add each position to the source position table and store inlining stacks
@@ -258,8 +279,8 @@ impl ProfilerListener {
                     SourcePositionTableIterator::kSkipFunctionEntry,
                 );
                 while !SourcePositionTableIterator::done(it) {
-                    let position: i32 = SourcePositionTableIterator::source_position(it).ScriptOffset();
-                    let mut inlining_id: i32 = SourcePositionTableIterator::source_position(it).InliningId();
+                    let position = SourcePositionTableIterator::source_position(it).ScriptOffset();
+                    let mut inlining_id = SourcePositionTableIterator::source_position(it).InliningId();
                     let mut code_offset = SourcePositionTableIterator::code_offset(it);
                     if is_baseline {
                         // Use the bytecode offset to calculate pc offset for baseline code.
@@ -270,7 +291,7 @@ impl ProfilerListener {
                     if inlining_id == SourcePosition::kNotInlined {
                         let mut info = Script_PositionInfo::new();
                         Script::GetPositionInfo(
-                            script.op_arrow().op_arrow().op_arrow(),
+                            script.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                             position,
                             &raw mut info,
                             script_offset_flag::kWithOffset,
@@ -287,7 +308,7 @@ impl ProfilerListener {
                             stack,
                             &SourcePositionTableIterator::source_position(it),
                             (*this).isolate_,
-                            AbstractCode::GetCode(abstract_code.op_arrow().op_arrow().op_arrow()),
+                            AbstractCode::GetCode(abstract_code.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                         );
                         let _stack = rt::guard(stack);
                         // When we have an inlining id and we are doing cross-script inlining,
@@ -317,7 +338,7 @@ impl ProfilerListener {
                             }
                             let mut script_pos_info = Script_PositionInfo::new();
                             Script::GetPositionInfo(
-                                (*pos_info).script.op_arrow().op_arrow(),
+                                (*pos_info).script.internal_op_arrow_const_e867b().op_arrow(),
                                 (*pos_info).position.ScriptOffset(),
                                 &raw mut script_pos_info,
                                 script_offset_flag::kWithOffset,
@@ -326,20 +347,22 @@ impl ProfilerListener {
                                 line: script_pos_info.line.wrapping_add(1),
                                 column: script_pos_info.column.wrapping_add(1),
                             };
-                            let resource_name: *const i8 =
-                                if IsName(Script::name((*pos_info).script.op_arrow().op_arrow())) {
-                                    Self::GetName_Tagged_Name(
-                                        this,
-                                        Cast_Name_Object_Tagged(
-                                            Script::name((*pos_info).script.op_arrow().op_arrow()),
-                                            SourceLocation::CurrentIfDebug(),
-                                        ),
-                                    )
-                                } else {
-                                    *CodeEntry_kEmptyResourceName.p()
-                                };
-                            let mut inline_is_shared_cross_origin: bool =
-                                Script::origin_options((*pos_info).script.op_arrow().op_arrow()).IsSharedCrossOrigin();
+                            let resource_name: *const i8 = if IsName(Script::name(
+                                (*pos_info).script.internal_op_arrow_const_e867b().op_arrow(),
+                            )) {
+                                Self::GetName_Tagged_Name(
+                                    this,
+                                    internal_Cast_Tagged_Object_SourceLocation_520_19179::<Name>(
+                                        Script::name((*pos_info).script.internal_op_arrow_const_e867b().op_arrow()),
+                                        SourceLocation::CurrentIfDebug(),
+                                    ),
+                                )
+                            } else {
+                                *CodeEntry_kEmptyResourceName.p()
+                            };
+                            let mut inline_is_shared_cross_origin =
+                                Script::origin_options((*pos_info).script.internal_op_arrow_const_e867b().op_arrow())
+                                    .IsSharedCrossOrigin();
                             // We need the start line number and column number of the function for
                             // kLeafNodeLineNumbers mode. Creating a SourcePositionInfo is a handy
                             // way of getting both easily.
@@ -348,18 +371,20 @@ impl ProfilerListener {
                                 start_pos_info,
                                 (*this).isolate_,
                                 SourcePosition::new(
-                                    SharedFunctionInfo::StartPosition((*pos_info).shared.op_arrow().op_arrow()),
+                                    SharedFunctionInfo::StartPosition(
+                                        (*pos_info).shared.internal_op_arrow_const_e867b().op_arrow(),
+                                    ),
                                     SourcePosition::kNotInlined,
                                 ),
-                                DirectHandle_SharedFunctionInfo::new_SharedFunctionInfo((*pos_info).shared),
+                                DirectHandle::<SharedFunctionInfo>::internal_new_T_674_f08ef((*pos_info).shared),
                             );
                             let mut t_8: *mut rt::c_void = std::ptr::null_mut::<rt::c_void>();
-                            let a_3 = Self::GetFunctionName(this, (*pos_info).shared.op_deref());
+                            let a_3 = Self::GetFunctionName(this, (*pos_info).shared.internal_op_deref_const_a21ff());
                             let a_5 = LineAndColumn {
                                 line: (*start_pos_info).line.wrapping_add(1),
                                 column: (*start_pos_info).column.wrapping_add(1),
                             };
-                            let inline_entry: *mut CodeEntry = CodeEntryStorage::Create_CodeTag_ref_0711(
+                            let inline_entry = CodeEntryStorage::Create_CodeTag_ref_0711(
                                 tag,
                                 a_3,
                                 resource_name,
@@ -367,7 +392,10 @@ impl ProfilerListener {
                                 &raw mut t_8,
                                 &raw mut inline_is_shared_cross_origin,
                             );
-                            CodeEntry::FillFunctionInfo(inline_entry, (*pos_info).shared.op_deref());
+                            CodeEntry::FillFunctionInfo(
+                                inline_entry,
+                                (*pos_info).shared.internal_op_deref_const_a21ff(),
+                            );
                             // Create a canonical CodeEntry for each inlined frame and then reuse
                             // them for subsequent inline stacks to avoid a lot of duplication.
                             let cached_entry = GetOrInsertCachedEntry(
@@ -375,12 +403,12 @@ impl ProfilerListener {
                                 inline_entry,
                                 (*this).code_entries_,
                             );
-                            ProfileStackTrace::__Cr_push_back_CodeEntryAndPosition_ref_d6199(
+                            ProfileStackTrace::__Cr_push_back_T_780bf(
                                 &raw mut inline_stack,
-                                &mut CodeEntryAndPosition { code_entry: cached_entry, line_and_column },
+                                CodeEntryAndPosition { code_entry: cached_entry, line_and_column },
                             );
                         }
-                        unordered_map_i32_ProfileStackTrace::emplace_i32_ref_ProfileStackTrace(
+                        unordered_map_i32_ProfileStackTrace::emplace_i32_ref(
                             &raw mut inline_stacks,
                             &raw mut inlining_id,
                             &raw mut inline_stack,
@@ -390,9 +418,15 @@ impl ProfilerListener {
                 }
             }
         }
-        let a_10 = Self::GetFunctionName(this, shared.op_deref());
-        let a_11 =
-            Self::GetName_Tagged_Name(this, Self::InferScriptName(this, script_name.op_deref(), shared.op_deref()));
+        let a_10 = Self::GetFunctionName(this, shared.internal_op_deref_const_6bcd5());
+        let a_11 = Self::GetName_Tagged_Name(
+            this,
+            Self::InferScriptName(
+                this,
+                script_name.internal_op_deref_const_6bcd5(),
+                shared.internal_op_deref_const_6bcd5(),
+            ),
+        );
         let a_12 = LineAndColumn { line, column };
         (*rec).entry = CodeEntryStorage::Create_CodeTag_ref_6710(
             tag,
@@ -409,7 +443,10 @@ impl ProfilerListener {
                 CodeEntry::SetInlineStacks(
                     (*rec).entry,
                     {
-                        unordered_set_CodeEntry_ptr_Hasher_Equals::ctor(t_15.p(), &raw mut cached_inline_entries);
+                        unordered_set_CodeEntry_ptr_Hasher_Equals::ctor_unordered_set_CodeEntry_ptr_Hasher_Equals_ref(
+                            t_15.p(),
+                            &raw mut cached_inline_entries,
+                        );
                         t_15.live()
                     },
                     {
@@ -419,8 +456,9 @@ impl ProfilerListener {
                 );
             }
         }
-        CodeEntry::FillFunctionInfo((*rec).entry, shared.op_deref());
-        (*rec).instruction_size = AbstractCode::InstructionSize(abstract_code.op_arrow().op_arrow().op_arrow()) as u32;
+        CodeEntry::FillFunctionInfo((*rec).entry, shared.internal_op_deref_const_6bcd5());
+        (*rec).instruction_size =
+            AbstractCode::InstructionSize(abstract_code.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as u32;
         WeakCodeRegistry::Track((*this).weak_code_registry_, (*rec).entry, abstract_code);
         Self::DispatchCodeEvent(this, evt_rec);
     }
@@ -429,8 +467,8 @@ impl ProfilerListener {
         this: *mut Self,
         tag: LogEventListener_CodeTag,
         code: *const WasmCode,
-        name: Vector_const_i8,
-        source_url: string_view,
+        name: base_Vector_d161b<i8>,
+        source_url: basic_string_view<i8, char_traits_i8>,
         code_offset: i32,
         script_id: i32,
     ) {
@@ -438,13 +476,13 @@ impl ProfilerListener {
         CodeEventsContainer::ctor(evt_rec, code_event_record_type::kCodeCreation);
         let rec: *mut CodeCreateEventRecord = (*evt_rec).CodeCreateEventRecord_();
         (*rec).instruction_start = WasmCode::instruction_start(code);
-        let source_url_vec = VectorOf_const_i8(source_url.__Cr_data_const_6cc5d(), source_url.__Cr_size_const_ed89c());
+        let source_url_vec = base_VectorOf_T_usize_249_128b5::<i8>(source_url.data(), source_url.size());
         let mut t_8: *mut rt::c_void = std::ptr::null_mut::<rt::c_void>();
-        let mut t_9: bool = true;
+        let mut t_9 = true;
         let a_2 = Self::GetName_Vector_const_i8(this, name);
         let a_3 = Self::GetName_Vector_const_i8(this, source_url_vec);
         let a_4 = LineAndColumn { line: 1, column: code_offset.wrapping_add(1) };
-        let mut t_10: CodeEntry_CodeType = code_entry_code_type::WASM;
+        let mut t_10 = code_entry_code_type::WASM;
         (*rec).entry =
             CodeEntryStorage::Create_CodeTag_ref_d0cb(tag, a_2, a_3, a_4, &raw mut t_8, &raw mut t_9, &raw mut t_10);
         CodeEntry::set_script_id((*rec).entry, script_id);
@@ -453,40 +491,40 @@ impl ProfilerListener {
         Self::DispatchCodeEvent(this, evt_rec);
     }
 
-    pub unsafe fn CallbackEvent(this: *mut Self, name: DirectHandle_Name, entry_point: usize) {
+    pub unsafe fn CallbackEvent(this: *mut Self, name: DirectHandle<Name>, entry_point: usize) {
         rt::local!(evt_rec, CodeEventsContainer);
         CodeEventsContainer::ctor(evt_rec, code_event_record_type::kCodeCreation);
         let rec: *mut CodeCreateEventRecord = (*evt_rec).CodeCreateEventRecord_();
         (*rec).instruction_start = entry_point;
         (*rec).entry = CodeEntryStorage::Create_CodeTag_const_i8_ptr(
             log_event_listener_code_tag::kCallback,
-            Self::GetName_Tagged_Name(this, name.op_deref()),
+            Self::GetName_Tagged_Name(this, name.internal_op_deref_const_6bcd5()),
         );
         (*rec).instruction_size = 1;
         Self::DispatchCodeEvent(this, evt_rec);
     }
 
-    pub unsafe fn GetterCallbackEvent(this: *mut Self, name: DirectHandle_Name, entry_point: usize) {
+    pub unsafe fn GetterCallbackEvent(this: *mut Self, name: DirectHandle<Name>, entry_point: usize) {
         rt::local!(evt_rec, CodeEventsContainer);
         CodeEventsContainer::ctor(evt_rec, code_event_record_type::kCodeCreation);
         let rec: *mut CodeCreateEventRecord = (*evt_rec).CodeCreateEventRecord_();
         (*rec).instruction_start = entry_point;
         (*rec).entry = CodeEntryStorage::Create_CodeTag_const_i8_ptr(
             log_event_listener_code_tag::kCallback,
-            Self::GetConsName(this, c"get ".as_ptr(), name.op_deref()),
+            Self::GetConsName(this, c"get ".as_ptr(), name.internal_op_deref_const_6bcd5()),
         );
         (*rec).instruction_size = 1;
         Self::DispatchCodeEvent(this, evt_rec);
     }
 
-    pub unsafe fn SetterCallbackEvent(this: *mut Self, name: DirectHandle_Name, entry_point: usize) {
+    pub unsafe fn SetterCallbackEvent(this: *mut Self, name: DirectHandle<Name>, entry_point: usize) {
         rt::local!(evt_rec, CodeEventsContainer);
         CodeEventsContainer::ctor(evt_rec, code_event_record_type::kCodeCreation);
         let rec: *mut CodeCreateEventRecord = (*evt_rec).CodeCreateEventRecord_();
         (*rec).instruction_start = entry_point;
         (*rec).entry = CodeEntryStorage::Create_CodeTag_const_i8_ptr(
             log_event_listener_code_tag::kCallback,
-            Self::GetConsName(this, c"set ".as_ptr(), name.op_deref()),
+            Self::GetConsName(this, c"set ".as_ptr(), name.internal_op_deref_const_6bcd5()),
         );
         (*rec).instruction_size = 1;
         Self::DispatchCodeEvent(this, evt_rec);
@@ -494,27 +532,39 @@ impl ProfilerListener {
 
     pub unsafe fn RegExpCodeCreateEvent(
         this: *mut Self,
-        code: DirectHandle_AbstractCode,
-        escaped_source: DirectHandle_String_,
-        flags: Flags,
+        code: DirectHandle<AbstractCode>,
+        escaped_source: DirectHandle<String_>,
+        flags: Flags<i32, i32>,
     ) {
         rt::local!(evt_rec, CodeEventsContainer);
         CodeEventsContainer::ctor(evt_rec, code_event_record_type::kCodeCreation);
         let rec: *mut CodeCreateEventRecord = (*evt_rec).CodeCreateEventRecord_();
-        (*rec).instruction_start = AbstractCode::InstructionStart(code.op_arrow().op_arrow().op_arrow());
-        (*rec).entry = CodeEntryStorage::Create_CodeTag_b34d(
+        (*rec).instruction_start =
+            AbstractCode::InstructionStart(code.op_arrow().internal_op_arrow_const_e867b().op_arrow());
+        (*rec).entry = CodeEntryStorage::Create_i8_ptr_ref(
             log_event_listener_code_tag::kRegExp,
-            Self::GetConsName(this, c"RegExp: ".as_ptr(), Tagged_Name::new_String_(escaped_source.op_deref())),
+            Self::GetConsName(
+                this,
+                c"RegExp: ".as_ptr(),
+                internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(
+                    escaped_source.internal_op_deref_const_6bcd5(),
+                ),
+            ),
             *CodeEntry_kEmptyResourceName.p(),
             LineAndColumn { line: CpuProfileNode::kNoLineNumberInfo, column: CpuProfileNode::kNoColumnNumberInfo },
             &mut std::ptr::null_mut::<rt::c_void>(),
         );
-        (*rec).instruction_size = AbstractCode::InstructionSize(code.op_arrow().op_arrow().op_arrow()) as u32;
+        (*rec).instruction_size =
+            AbstractCode::InstructionSize(code.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as u32;
         WeakCodeRegistry::Track((*this).weak_code_registry_, (*rec).entry, code);
         Self::DispatchCodeEvent(this, evt_rec);
     }
 
-    pub unsafe fn CodeMoveEvent(this: *mut Self, from: Tagged_InstructionStream, to: Tagged_InstructionStream) {
+    pub unsafe fn CodeMoveEvent(
+        this: *mut Self,
+        from: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        to: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+    ) {
         rt::local!(evt_rec, CodeEventsContainer);
         CodeEventsContainer::ctor(evt_rec, code_event_record_type::kCodeMove);
         let rec: *mut CodeMoveEventRecord = (*evt_rec).CodeMoveEventRecord_();
@@ -523,7 +573,11 @@ impl ProfilerListener {
         Self::DispatchCodeEvent(this, evt_rec);
     }
 
-    pub unsafe fn BytecodeMoveEvent(this: *mut Self, from: Tagged_BytecodeArray, to: Tagged_BytecodeArray) {
+    pub unsafe fn BytecodeMoveEvent(
+        this: *mut Self,
+        from: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
+        to: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
+    ) {
         rt::local!(evt_rec, CodeEventsContainer);
         CodeEventsContainer::ctor(evt_rec, code_event_record_type::kCodeMove);
         let rec: *mut CodeMoveEventRecord = (*evt_rec).CodeMoveEventRecord_();
@@ -542,30 +596,32 @@ impl ProfilerListener {
 
     pub unsafe fn CodeDisableOptEvent(
         this: *mut Self,
-        code: DirectHandle_AbstractCode,
-        shared: DirectHandle_SharedFunctionInfo,
+        code: DirectHandle<AbstractCode>,
+        shared: DirectHandle<SharedFunctionInfo>,
     ) {
         rt::local!(evt_rec, CodeEventsContainer);
         CodeEventsContainer::ctor(evt_rec, code_event_record_type::kCodeDisableOpt);
         let rec: *mut CodeDisableOptEventRecord = (*evt_rec).CodeDisableOptEventRecord_();
-        (*rec).instruction_start = AbstractCode::InstructionStart(code.op_arrow().op_arrow().op_arrow());
-        (*rec).bailout_reason =
-            GetBailoutReason(SharedFunctionInfo::disabled_optimization_reason(shared.op_arrow().op_arrow().op_arrow()));
+        (*rec).instruction_start =
+            AbstractCode::InstructionStart(code.op_arrow().internal_op_arrow_const_e867b().op_arrow());
+        (*rec).bailout_reason = GetBailoutReason(SharedFunctionInfo::disabled_optimization_reason(
+            shared.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+        ));
         Self::DispatchCodeEvent(this, evt_rec);
     }
 
     pub unsafe fn CodeDeoptEvent(
         this: *mut Self,
-        code: DirectHandle_Code,
+        code: DirectHandle<Code>,
         kind: DeoptimizeKind,
         pc: usize,
         fp_to_sp_delta: i32,
     ) {
         rt::local!(evt_rec, CodeEventsContainer);
         CodeEventsContainer::ctor(evt_rec, code_event_record_type::kCodeDeopt);
-        let rec: *mut CodeDeoptEventRecord = &raw mut (*evt_rec).CodeDeoptEventRecord_;
-        let info = Deoptimizer::ComputeDeoptInfo(code.op_deref(), pc);
-        (*rec).instruction_start = Code::instruction_start(code.op_arrow().op_arrow().op_arrow());
+        let rec = &raw mut (*evt_rec).CodeDeoptEventRecord_;
+        let info = Deoptimizer::ComputeDeoptInfo(code.internal_op_deref_const_6bcd5(), pc);
+        (*rec).instruction_start = Code::instruction_start(code.op_arrow().internal_op_arrow_const_e867b().op_arrow());
         (*rec).deopt_reason = DeoptimizeReasonToString(info.deopt_reason);
         (*rec).deopt_id = info.deopt_id;
         (*rec).pc = pc;
@@ -591,19 +647,30 @@ impl ProfilerListener {
         WeakCodeRegistry::Sweep((*this).weak_code_registry_, &raw mut (*this).base_Listener);
     }
 
-    pub unsafe fn GetName_Vector_const_i8(this: *mut Self, name: Vector_const_i8) -> *const i8 {
+    pub unsafe fn GetName_Vector_const_i8(this: *mut Self, name: base_Vector_d161b<i8>) -> *const i8 {
         // TODO(all): Change {StringsStorage} to accept non-null-terminated strings.
-        let mut null_terminated = rt::room!(UniqueArray_i8);
-        UniqueArray_i8::New(&raw mut null_terminated, name.size().wrapping_add(1));
+        let mut null_terminated = rt::room!(UniqueArray<i8, *mut i8>);
+        UniqueArray::<i8, *mut i8>::base_New_usize_ecb4d(&raw mut null_terminated, name.size().wrapping_add(1));
         let _null_terminated = rt::guard(&raw mut null_terminated);
-        copy_const_i8_ptr_i8_ptr(name.begin(), name.end(), UniqueArray_i8::begin(&raw const null_terminated));
-        *UniqueArray_i8::op_index(&raw const null_terminated, name.size()) = 0;
-        Self::GetName(this, UniqueArray_i8::begin(&raw const null_terminated))
+        __Cr_copy_T_T_T_128_abaf9::<i8>(
+            name.begin(),
+            name.end(),
+            UniqueArray::<i8, *mut i8>::begin(&raw const null_terminated),
+        );
+        *UniqueArray::<i8, *mut i8>::base_op_index_usize_const_9276d(&raw const null_terminated, name.size()) = 0;
+        Self::GetName(this, UniqueArray::<i8, *mut i8>::begin(&raw const null_terminated))
     }
 
-    pub unsafe fn InferScriptName(this: *mut Self, name: Tagged_Name, info: Tagged_SharedFunctionInfo) -> Tagged_Name {
+    pub unsafe fn InferScriptName(
+        this: *mut Self,
+        name: internal_Tagged_c3d49<Name, Tagged_HeapObject>,
+        info: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+    ) -> internal_Tagged_c3d49<Name, Tagged_HeapObject> {
         if IsString_Tagged_HeapObject(name.base)
-            && String_::length(Cast_String__Name_Tagged(name, SourceLocation::CurrentIfDebug()).op_arrow()) != 0
+            && String_::length(
+                internal_Cast_T_SourceLocation_520_d1ea1::<Name, String_>(name, SourceLocation::CurrentIfDebug())
+                    .op_arrow(),
+            ) != 0
         {
             return name;
         }
@@ -612,7 +679,7 @@ impl ProfilerListener {
         }
         let source_url = Tagged_Object::new_TaggedImpl_1_usize(
             Script::source_url(
-                Cast_Script_HeapObject_Tagged(
+                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Script>(
                     SharedFunctionInfo::script(info.op_arrow()),
                     SourceLocation::CurrentIfDebug(),
                 )
@@ -621,41 +688,51 @@ impl ProfilerListener {
             .base
             .base,
         );
-        if IsName(source_url) { Cast_Name_Object_Tagged(source_url, SourceLocation::CurrentIfDebug()) } else { name }
+        if IsName(source_url) {
+            internal_Cast_Tagged_Object_SourceLocation_520_19179::<Name>(source_url, SourceLocation::CurrentIfDebug())
+        } else {
+            name
+        }
     }
 
-    pub unsafe fn GetFunctionName(this: *mut Self, shared: Tagged_SharedFunctionInfo) -> *const i8 {
+    pub unsafe fn GetFunctionName(
+        this: *mut Self,
+        shared: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+    ) -> *const i8 {
         match (*this).naming_mode_ {
             kDebugNaming => {
                 Self::GetName(this, rt::scoped(SharedFunctionInfo::DebugNameCStr(shared.op_arrow())).0.get())
             }
-            kStandardNaming => {
-                Self::GetName_Tagged_Name(this, Tagged_Name::new_String_(SharedFunctionInfo::Name(shared.op_arrow())))
-            }
+            kStandardNaming => Self::GetName_Tagged_Name(
+                this,
+                internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(
+                    SharedFunctionInfo::Name(shared.op_arrow()),
+                ),
+            ),
             _ => rt::fatal!(V8_Fatal, c"unreachable code"),
         }
     }
 
-    pub unsafe fn AttachDeoptInlinedFrames(this: *mut Self, code: DirectHandle_Code, rec: *mut CodeDeoptEventRecord) {
+    pub unsafe fn AttachDeoptInlinedFrames(this: *mut Self, code: DirectHandle<Code>, rec: *mut CodeDeoptEventRecord) {
         let deopt_id = (*rec).deopt_id;
         let mut last_position = SourcePosition::Unknown();
-        let mask: i32 = RelocInfo::ModeMask(RelocInfo::DEOPT_ID)
+        let mask = RelocInfo::ModeMask(RelocInfo::DEOPT_ID)
             | RelocInfo::ModeMask(RelocInfo::DEOPT_SCRIPT_OFFSET)
             | RelocInfo::ModeMask(RelocInfo::DEOPT_INLINING_ID);
         (*rec).deopt_frames = std::ptr::null_mut::<CpuProfileDeoptFrame>();
         (*rec).deopt_frame_count = 0;
         {
             rt::local!(it, RelocIterator);
-            RelocIterator::ctor_Tagged_Code(it, code.op_deref(), mask);
-            'outer: while !RelocIteratorBase_RelocInfo::done(it as *const RelocIteratorBase_RelocInfo) {
+            RelocIterator::ctor_Tagged_Code(it, code.internal_op_deref_const_6bcd5(), mask);
+            'outer: while !RelocIteratorBase::<RelocInfo>::done(it as *const RelocIteratorBase<RelocInfo>) {
                 'next: {
-                    let info = RelocIteratorBase_RelocInfo::rinfo(it as *mut RelocIteratorBase_RelocInfo);
+                    let info = RelocIteratorBase::<RelocInfo>::rinfo(it as *mut RelocIteratorBase<RelocInfo>);
                     if RelocInfo::rmode(info) == RelocInfo::DEOPT_SCRIPT_OFFSET {
                         let script_offset = RelocInfo::data(info) as i32;
-                        RelocIteratorBase_RelocInfo::next(it as *mut RelocIteratorBase_RelocInfo);
-                        let inlining_id =
-                            RelocInfo::data(RelocIteratorBase_RelocInfo::rinfo(it as *mut RelocIteratorBase_RelocInfo))
-                                as i32;
+                        RelocIteratorBase::<RelocInfo>::internal_next_e2fc6(it as *mut RelocIteratorBase<RelocInfo>);
+                        let inlining_id = RelocInfo::data(RelocIteratorBase::<RelocInfo>::rinfo(
+                            it as *mut RelocIteratorBase<RelocInfo>,
+                        )) as i32;
                         last_position = SourcePosition::new(script_offset, inlining_id);
                         break 'next;
                     }
@@ -675,13 +752,12 @@ impl ProfilerListener {
                             stack,
                             &raw const last_position,
                             (*this).isolate_,
-                            code.op_deref(),
+                            code.internal_op_deref_const_6bcd5(),
                         );
                         let _stack = rt::guard(stack);
                         let n_1 = vector_SourcePositionInfo::size(stack);
-                        let deopt_frames: *mut CpuProfileDeoptFrame =
-                            rt::operator_new(rt::array_size::<CpuProfileDeoptFrame>(n_1, 0))
-                                as *mut CpuProfileDeoptFrame;
+                        let deopt_frames = rt::operator_new(rt::array_size::<CpuProfileDeoptFrame>(n_1, 0))
+                            as *mut CpuProfileDeoptFrame;
                         let mut deopt_frame_count: i32 = 0;
                         for pos_info in rt::each(
                             vector_SourcePositionInfo::begin(stack).__i_,
@@ -693,7 +769,7 @@ impl ProfilerListener {
                             if (*pos_info).script.base.is_null() {
                                 continue;
                             }
-                            let script_id = Script::id((*pos_info).script.op_arrow().op_arrow());
+                            let script_id = Script::id((*pos_info).script.internal_op_arrow_const_e867b().op_arrow());
                             let offset = (*pos_info).position.ScriptOffset() as usize;
                             *deopt_frames.offset(deopt_frame_count as isize) =
                                 CpuProfileDeoptFrame { script_id, position: offset };
@@ -704,7 +780,7 @@ impl ProfilerListener {
                         break 'outer;
                     }
                 }
-                RelocIteratorBase_RelocInfo::next(it as *mut RelocIteratorBase_RelocInfo);
+                RelocIteratorBase::<RelocInfo>::internal_next_e2fc6(it as *mut RelocIteratorBase<RelocInfo>);
             }
         }
     }
@@ -771,8 +847,8 @@ pub struct ProfilerListener_vtable {
         *mut ProfilerListener,
         LogEventListener_CodeTag,
         *const WasmCode,
-        Vector_const_i8,
-        string_view,
+        base_Vector_d161b<i8>,
+        basic_string_view<i8, char_traits_i8>,
         i32,
         i32,
     ),
@@ -898,14 +974,17 @@ impl ProfilerListener {
     #[inline]
     pub unsafe fn CodeDependencyChangeEvent(
         this: *mut Self,
-        code: Tagged_Code,
-        sfi: Tagged_SharedFunctionInfo,
+        code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        sfi: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
         reason: *const i8,
     ) {
     }
 
     #[inline]
-    pub unsafe fn GetName_Tagged_Name(this: *mut Self, name: Tagged_Name) -> *const i8 {
+    pub unsafe fn GetName_Tagged_Name(
+        this: *mut Self,
+        name: internal_Tagged_c3d49<Name, Tagged_HeapObject>,
+    ) -> *const i8 {
         StringsStorage::GetName_Tagged_Name(CodeEntryStorage::strings((*this).code_entries_), name)
     }
 
@@ -915,7 +994,11 @@ impl ProfilerListener {
     }
 
     #[inline]
-    pub unsafe fn GetConsName(this: *mut Self, prefix: *const i8, name: Tagged_Name) -> *const i8 {
+    pub unsafe fn GetConsName(
+        this: *mut Self,
+        prefix: *const i8,
+        name: internal_Tagged_c3d49<Name, Tagged_HeapObject>,
+    ) -> *const i8 {
         StringsStorage::GetConsName(CodeEntryStorage::strings((*this).code_entries_), prefix, name)
     }
 

@@ -5,20 +5,18 @@
 // From src/compiler/branch-elimination.cc, src/compiler/branch-elimination.h
 
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::small_vector::SmallVector_Node_ptr_2;
+use crate::src::base::small_vector::{SmallVector_Node_ptr_2, base_kInlineSize_be768};
 use crate::src::codegen::machine_type::machine_representation;
 use crate::src::compiler::common_operator::{
     BranchParametersOf, BranchSemantics, CommonOperatorBuilder, DeoptimizeParameters, DeoptimizeParametersOf,
     branch_semantics,
 };
-use crate::src::compiler::control_path_state::{
-    AdvancedReducerWithControlPathState_BranchCondition_0, ControlPathState_BranchCondition_0,
-};
+use crate::src::compiler::control_path_state::{AdvancedReducerWithControlPathState, ControlPathState};
 use crate::src::compiler::graph_reducer::{AdvancedReducer, AdvancedReducer_Editor, Reducer, Reduction};
 use crate::src::compiler::js_graph::JSGraph;
 use crate::src::compiler::machine_graph::MachineGraph;
 use crate::src::compiler::node::{Edge, Node, Node_Inputs_const_iterator, Node_UseEdges_iterator, Node_Uses_const_iterator};
-use crate::src::compiler::node_matchers::Int32Matcher;
+use crate::src::compiler::node_matchers::IntMatcher;
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::IrOpcode;
 use crate::src::compiler::operator::Operator;
@@ -34,12 +32,7 @@ impl BranchElimination {
         zone: *mut Zone,
         phase: BranchElimination_Phase,
     ) {
-        *(this as *mut AdvancedReducerWithControlPathState_BranchCondition_0) =
-            AdvancedReducerWithControlPathState_BranchCondition_0::new(
-                editor,
-                zone,
-                MachineGraph::graph(js_graph as *const MachineGraph),
-            );
+        *(this as *mut AdvancedReducerWithControlPathState<BranchCondition, 0>) = AdvancedReducerWithControlPathState::<BranchCondition, 0>::compiler_new_Editor_ptr_Zone_ptr_TFGraph_ptr_00636(editor, zone, MachineGraph::graph(js_graph as *const MachineGraph));
         *(this as *mut *const rt::Table) = &raw const BranchElimination_VTABLE.0.0.slots as *const rt::Table;
         (*this).jsgraph_ = js_graph;
         (*this).dead_ = MachineGraph::Dead(js_graph as *mut MachineGraph);
@@ -47,8 +40,8 @@ impl BranchElimination {
     }
 
     pub unsafe fn dtor(this: *mut Self) {
-        AdvancedReducerWithControlPathState_BranchCondition_0::dtor(
-            this as *mut AdvancedReducerWithControlPathState_BranchCondition_0,
+        AdvancedReducerWithControlPathState::<BranchCondition, 0>::compiler_dtor_69731(
+            this as *mut AdvancedReducerWithControlPathState<BranchCondition, 0>,
         );
     }
 
@@ -83,19 +76,23 @@ impl BranchElimination {
         let semantics = BranchElimination_SimplifyBranchCondition_Lambda::call(&raw const SemanticsOf, branch);
         let graph = MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph);
         rt::local!(phi_inputs, SmallVector_Node_ptr_2);
-        SmallVector_Node_ptr_2::ctor(phi_inputs);
+        SmallVector_Node_ptr_2::ctor::<{ base_kInlineSize_be768 }>(phi_inputs);
         let _phi_inputs = rt::guard(phi_inputs);
         let inputs = Node::inputs(merge);
-        let input_count: i32 = inputs.count();
+        let input_count = inputs.count();
         let mut i: i32 = 0;
         while i != input_count {
-            let input: *mut Node = inputs.op_index(i);
-            let from_input = AdvancedReducerWithControlPathState_BranchCondition_0::GetState(
-                this as *mut AdvancedReducerWithControlPathState_BranchCondition_0,
-                input,
-            );
+            let input = inputs.op_index(i);
+            let from_input =
+                AdvancedReducerWithControlPathState::<BranchCondition, 0>::compiler_GetState_Node_ptr_21eaa(
+                    this as *mut AdvancedReducerWithControlPathState<BranchCondition, 0>,
+                    input,
+                );
             let mut branch_condition =
-                ControlPathState_BranchCondition_0::LookupState(&raw const from_input, condition);
+                ControlPathState::<BranchCondition, 0>::compiler_LookupState_Node_ptr_const_caadc(
+                    &raw const from_input,
+                    condition,
+                );
             if !BranchCondition::IsSet(&raw mut branch_condition) {
                 return;
             }
@@ -111,7 +108,7 @@ impl BranchElimination {
                     &mut JSGraph::BooleanConstant(Self::jsgraph(this), condition_value),
                 );
             } else {
-                SmallVector_Node_ptr_2::emplace_back_Node_ptr(
+                SmallVector_Node_ptr_2::base_emplace_back_T_219_b70d1(
                     phi_inputs,
                     &mut if condition_value {
                         TFGraph::NewNode(
@@ -134,7 +131,7 @@ impl BranchElimination {
             }
             i = i.wrapping_add(1);
         }
-        SmallVector_Node_ptr_2::emplace_back_Node_ptr_ref(phi_inputs, &raw mut merge);
+        SmallVector_Node_ptr_2::base_emplace_back_T_219_b70d1(phi_inputs, &raw mut merge);
         let new_phi = TFGraph::NewNode_i32(
             graph,
             CommonOperatorBuilder::Phi(
@@ -164,7 +161,7 @@ pub struct BranchElimination_SimplifyBranchCondition_Lambda {
 impl BranchElimination_SimplifyBranchCondition_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, branch: *mut Node) -> BranchSemantics {
-        let mut semantics: BranchSemantics = branch_semantics::kUnspecified;
+        let mut semantics = branch_semantics::kUnspecified;
         if Node::opcode(branch) == IrOpcode::kBranch {
             semantics = (*BranchParametersOf(Node::op(branch))).semantics();
         }
@@ -199,19 +196,19 @@ impl BranchElimination {
             return false;
         }
         let phi_inputs = Node::inputs(phi);
-        let first_value: *mut Node = phi_inputs.op_index(0);
-        let second_value: *mut Node = phi_inputs.op_index(1);
+        let first_value = phi_inputs.op_index(0);
+        let second_value = phi_inputs.op_index(1);
         if Node::opcode(first_value) != IrOpcode::kInt32Constant
             || Node::opcode(second_value) != IrOpcode::kInt32Constant
         {
             return false;
         }
         let merge_inputs = Node::inputs(merge);
-        let predecessor0: *mut Node = merge_inputs.op_index(0);
-        let predecessor1: *mut Node = merge_inputs.op_index(1);
-        let projections = Zone::internal_AllocateArray_Node_ptr_Node_ptr_array_usize_115_42a0f(
-            AdvancedReducerWithControlPathState_BranchCondition_0::zone(
-                this as *mut AdvancedReducerWithControlPathState_BranchCondition_0,
+        let predecessor0 = merge_inputs.op_index(0);
+        let predecessor1 = merge_inputs.op_index(1);
+        let projections = Zone::AllocateArray::<*mut Node>(
+            AdvancedReducerWithControlPathState::<BranchCondition, 0>::zone(
+                this as *mut AdvancedReducerWithControlPathState<BranchCondition, 0>,
             ),
             2,
         );
@@ -219,14 +216,18 @@ impl BranchElimination {
         let branch_true = *projections.add(0);
         let branch_false = *projections.add(1);
         // The input values of phi should be true(1) and false(0).
-        let mfirst_value = Int32Matcher::new(first_value);
-        let msecond_value = Int32Matcher::new(second_value);
+        let mfirst_value = IntMatcher::<i32, 27>::compiler_new_Node_ptr_ebc54(first_value);
+        let msecond_value = IntMatcher::<i32, 27>::compiler_new_Node_ptr_ebc54(second_value);
         let predecessor_true: *mut Node;
         let predecessor_false: *mut Node;
-        if Int32Matcher::Is(&raw const mfirst_value, &1) && Int32Matcher::Is(&raw const msecond_value, &0) {
+        if IntMatcher::<i32, 27>::Is(&raw const mfirst_value, &1)
+            && IntMatcher::<i32, 27>::Is(&raw const msecond_value, &0)
+        {
             predecessor_true = predecessor0;
             predecessor_false = predecessor1;
-        } else if Int32Matcher::Is(&raw const mfirst_value, &0) && Int32Matcher::Is(&raw const msecond_value, &1) {
+        } else if IntMatcher::<i32, 27>::Is(&raw const mfirst_value, &0)
+            && IntMatcher::<i32, 27>::Is(&raw const msecond_value, &1)
+        {
             predecessor_true = predecessor1;
             predecessor_false = predecessor0;
         } else {
@@ -234,18 +235,18 @@ impl BranchElimination {
         }
         // Merge the branches successors into its predecessors.
         let range_1 = Node::use_edges(branch_true);
-        let mut begin_1: Node_UseEdges_iterator = range_1.begin();
-        let end_1: Node_UseEdges_iterator = range_1.end();
+        let mut begin_1 = range_1.begin();
+        let end_1 = range_1.end();
         while begin_1.op_ne(end_1) {
-            let mut edge: Edge = begin_1.op_deref();
+            let mut edge = begin_1.op_deref();
             Edge::UpdateTo(&raw mut edge, predecessor_true);
             Node_UseEdges_iterator::op_inc(&raw mut begin_1);
         }
         let range_2 = Node::use_edges(branch_false);
-        let mut begin_2: Node_UseEdges_iterator = range_2.begin();
-        let end_2: Node_UseEdges_iterator = range_2.end();
+        let mut begin_2 = range_2.begin();
+        let end_2 = range_2.end();
         while begin_2.op_ne(end_2) {
-            let mut edge: Edge = begin_2.op_deref();
+            let mut edge = begin_2.op_deref();
             Edge::UpdateTo(&raw mut edge, predecessor_false);
             Node_UseEdges_iterator::op_inc(&raw mut begin_2);
         }
@@ -260,25 +261,28 @@ impl BranchElimination {
     pub unsafe fn ReduceBranch(this: *mut Self, node: *mut Node) -> Reduction {
         let condition = Node::InputAt(node, 0);
         let control_input = NodeProperties::GetControlInput(node, 0);
-        if !AdvancedReducerWithControlPathState_BranchCondition_0::IsReduced(
-            this as *mut AdvancedReducerWithControlPathState_BranchCondition_0,
+        if !AdvancedReducerWithControlPathState::<BranchCondition, 0>::IsReduced(
+            this as *mut AdvancedReducerWithControlPathState<BranchCondition, 0>,
             control_input,
         ) {
             return Reducer::NoChange();
         }
-        let from_input = AdvancedReducerWithControlPathState_BranchCondition_0::GetState(
-            this as *mut AdvancedReducerWithControlPathState_BranchCondition_0,
+        let from_input = AdvancedReducerWithControlPathState::<BranchCondition, 0>::compiler_GetState_Node_ptr_21eaa(
+            this as *mut AdvancedReducerWithControlPathState<BranchCondition, 0>,
             control_input,
         );
         // If we know the condition we can discard the branch.
-        let mut branch_condition = ControlPathState_BranchCondition_0::LookupState(&raw const from_input, condition);
+        let mut branch_condition = ControlPathState::<BranchCondition, 0>::compiler_LookupState_Node_ptr_const_caadc(
+            &raw const from_input,
+            condition,
+        );
         if BranchCondition::IsSet(&raw mut branch_condition) {
             let condition_value = branch_condition.is_true;
             let range_1 = Node::uses(node);
-            let mut begin_1: Node_Uses_const_iterator = range_1.begin();
-            let end_1: Node_Uses_const_iterator = range_1.end();
+            let mut begin_1 = range_1.begin();
+            let end_1 = range_1.end();
             while begin_1.op_ne(end_1) {
-                let use_: *mut Node = begin_1.op_deref();
+                let use_ = begin_1.op_deref();
                 match Node::opcode(use_) {
                     IrOpcode::kIfTrue => {
                         AdvancedReducer::Replace_Node_ptr_Node_ptr(
@@ -312,37 +316,40 @@ impl BranchElimination {
         // Trigger revisits of the IfTrue/IfFalse projections, since they depend on
         // the branch condition.
         let range_2 = Node::uses(node);
-        let mut begin_2: Node_Uses_const_iterator = range_2.begin();
-        let end_2: Node_Uses_const_iterator = range_2.end();
+        let mut begin_2 = range_2.begin();
+        let end_2 = range_2.end();
         while begin_2.op_ne(end_2) {
-            let use_: *mut Node = begin_2.op_deref();
+            let use_ = begin_2.op_deref();
             AdvancedReducer::Revisit(this as *mut AdvancedReducer, use_);
             Node_Uses_const_iterator::op_inc(&raw mut begin_2);
         }
-        AdvancedReducerWithControlPathState_BranchCondition_0::TakeStatesFromFirstControl(
-            this as *mut AdvancedReducerWithControlPathState_BranchCondition_0,
+        AdvancedReducerWithControlPathState::<BranchCondition, 0>::compiler_TakeStatesFromFirstControl_Node_ptr_7c317(
+            this as *mut AdvancedReducerWithControlPathState<BranchCondition, 0>,
             node,
         )
     }
 
     pub unsafe fn ReduceTrapConditional(this: *mut Self, node: *mut Node) -> Reduction {
-        let trapping_condition: bool = Node::opcode(node) == IrOpcode::kTrapIf;
+        let trapping_condition = Node::opcode(node) == IrOpcode::kTrapIf;
         let condition = Node::InputAt(node, 0);
         let control_input = NodeProperties::GetControlInput(node, 0);
         // If we do not know anything about the predecessor, do not propagate just
         // yet because we will have to recompute anyway once we compute the
         // predecessor.
-        if !AdvancedReducerWithControlPathState_BranchCondition_0::IsReduced(
-            this as *mut AdvancedReducerWithControlPathState_BranchCondition_0,
+        if !AdvancedReducerWithControlPathState::<BranchCondition, 0>::IsReduced(
+            this as *mut AdvancedReducerWithControlPathState<BranchCondition, 0>,
             control_input,
         ) {
             return Reducer::NoChange();
         }
-        let from_input = AdvancedReducerWithControlPathState_BranchCondition_0::GetState(
-            this as *mut AdvancedReducerWithControlPathState_BranchCondition_0,
+        let from_input = AdvancedReducerWithControlPathState::<BranchCondition, 0>::compiler_GetState_Node_ptr_21eaa(
+            this as *mut AdvancedReducerWithControlPathState<BranchCondition, 0>,
             control_input,
         );
-        let mut branch_condition = ControlPathState_BranchCondition_0::LookupState(&raw const from_input, condition);
+        let mut branch_condition = ControlPathState::<BranchCondition, 0>::compiler_LookupState_Node_ptr_const_caadc(
+            &raw const from_input,
+            condition,
+        );
         if BranchCondition::IsSet(&raw mut branch_condition) {
             let condition_value = branch_condition.is_true;
             if condition_value == trapping_condition {
@@ -380,7 +387,7 @@ impl BranchElimination {
     }
 
     pub unsafe fn ReduceDeoptimizeConditional(this: *mut Self, node: *mut Node) -> Reduction {
-        let condition_is_true: bool = Node::opcode(node) == IrOpcode::kDeoptimizeUnless;
+        let condition_is_true = Node::opcode(node) == IrOpcode::kDeoptimizeUnless;
         let p = *DeoptimizeParametersOf(Node::op(node));
         let condition = NodeProperties::GetValueInput(node, 0);
         let frame_state = NodeProperties::GetValueInput(node, 1);
@@ -389,17 +396,20 @@ impl BranchElimination {
         // If we do not know anything about the predecessor, do not propagate just
         // yet because we will have to recompute anyway once we compute the
         // predecessor.
-        if !AdvancedReducerWithControlPathState_BranchCondition_0::IsReduced(
-            this as *mut AdvancedReducerWithControlPathState_BranchCondition_0,
+        if !AdvancedReducerWithControlPathState::<BranchCondition, 0>::IsReduced(
+            this as *mut AdvancedReducerWithControlPathState<BranchCondition, 0>,
             control,
         ) {
             return Reducer::NoChange();
         }
-        let conditions = AdvancedReducerWithControlPathState_BranchCondition_0::GetState(
-            this as *mut AdvancedReducerWithControlPathState_BranchCondition_0,
+        let conditions = AdvancedReducerWithControlPathState::<BranchCondition, 0>::compiler_GetState_Node_ptr_21eaa(
+            this as *mut AdvancedReducerWithControlPathState<BranchCondition, 0>,
             control,
         );
-        let mut branch_condition = ControlPathState_BranchCondition_0::LookupState(&raw const conditions, condition);
+        let mut branch_condition = ControlPathState::<BranchCondition, 0>::compiler_LookupState_Node_ptr_const_caadc(
+            &raw const conditions,
+            condition,
+        );
         if BranchCondition::IsSet(&raw mut branch_condition) {
             // If we know the condition we can discard the branch.
             let condition_value = branch_condition.is_true;
@@ -440,15 +450,15 @@ impl BranchElimination {
     pub unsafe fn ReduceIf(this: *mut Self, node: *mut Node, is_true_branch: bool) -> Reduction {
         // Add the condition to the list arriving from the input branch.
         let branch = NodeProperties::GetControlInput(node, 0);
-        let from_branch = AdvancedReducerWithControlPathState_BranchCondition_0::GetState(
-            this as *mut AdvancedReducerWithControlPathState_BranchCondition_0,
+        let from_branch = AdvancedReducerWithControlPathState::<BranchCondition, 0>::compiler_GetState_Node_ptr_21eaa(
+            this as *mut AdvancedReducerWithControlPathState<BranchCondition, 0>,
             branch,
         );
         // If we do not know anything about the predecessor, do not propagate just
         // yet because we will have to recompute anyway once we compute the
         // predecessor.
-        if !AdvancedReducerWithControlPathState_BranchCondition_0::IsReduced(
-            this as *mut AdvancedReducerWithControlPathState_BranchCondition_0,
+        if !AdvancedReducerWithControlPathState::<BranchCondition, 0>::IsReduced(
+            this as *mut AdvancedReducerWithControlPathState<BranchCondition, 0>,
             branch,
         ) {
             return Reducer::NoChange();
@@ -461,8 +471,8 @@ impl BranchElimination {
         // Here we rely on having only reducible loops:
         // The loop entry edge always dominates the header, so we can just use
         // the information from the loop entry edge.
-        AdvancedReducerWithControlPathState_BranchCondition_0::TakeStatesFromFirstControl(
-            this as *mut AdvancedReducerWithControlPathState_BranchCondition_0,
+        AdvancedReducerWithControlPathState::<BranchCondition, 0>::compiler_TakeStatesFromFirstControl_Node_ptr_7c317(
+            this as *mut AdvancedReducerWithControlPathState<BranchCondition, 0>,
             node,
         )
     }
@@ -471,60 +481,51 @@ impl BranchElimination {
         // Shortcut for the case when we do not know anything about some
         // input.
         let inputs = Node::inputs(node);
-        let mut begin_1: Node_Inputs_const_iterator = inputs.begin();
-        let end_1: Node_Inputs_const_iterator = inputs.end();
+        let mut begin_1 = inputs.begin();
+        let end_1 = inputs.end();
         while begin_1.op_ne(end_1) {
-            let input: *mut Node = begin_1.op_deref();
-            if !AdvancedReducerWithControlPathState_BranchCondition_0::IsReduced(
-                this as *mut AdvancedReducerWithControlPathState_BranchCondition_0,
+            let input = begin_1.op_deref();
+            if !AdvancedReducerWithControlPathState::<BranchCondition, 0>::IsReduced(
+                this as *mut AdvancedReducerWithControlPathState<BranchCondition, 0>,
                 input,
             ) {
                 return Reducer::NoChange();
             }
             Node_Inputs_const_iterator::op_inc(&raw mut begin_1);
         }
-        let mut input_it: Node_Inputs_const_iterator = inputs.begin();
-        let mut conditions = AdvancedReducerWithControlPathState_BranchCondition_0::GetState(
-            this as *mut AdvancedReducerWithControlPathState_BranchCondition_0,
-            input_it.op_deref(),
-        );
+        let mut input_it = inputs.begin();
+        let mut conditions =
+            AdvancedReducerWithControlPathState::<BranchCondition, 0>::compiler_GetState_Node_ptr_21eaa(
+                this as *mut AdvancedReducerWithControlPathState<BranchCondition, 0>,
+                input_it.op_deref(),
+            );
         Node_Inputs_const_iterator::op_inc(&raw mut input_it);
         // Merge the first input's conditions with the conditions from the other
         // inputs.
-        let input_end: Node_Inputs_const_iterator = inputs.end();
+        let input_end = inputs.end();
         while input_it.op_ne(input_end) {
             // Change the current condition block list to a longest common tail of this
             // condition list and the other list. (The common tail should correspond to
             // the list from the common dominator.)
-            ControlPathState_BranchCondition_0::ResetToCommonAncestor(
+            ControlPathState::<BranchCondition, 0>::ResetToCommonAncestor_ControlPathState_BranchCondition_0(
                 &raw mut conditions,
-                AdvancedReducerWithControlPathState_BranchCondition_0::GetState(
-                    this as *mut AdvancedReducerWithControlPathState_BranchCondition_0,
+                AdvancedReducerWithControlPathState::<BranchCondition, 0>::compiler_GetState_Node_ptr_21eaa(
+                    this as *mut AdvancedReducerWithControlPathState<BranchCondition, 0>,
                     input_it.op_deref(),
                 ),
             );
             Node_Inputs_const_iterator::op_inc(&raw mut input_it);
         }
-        AdvancedReducerWithControlPathState_BranchCondition_0::UpdateStates(
-            this as *mut AdvancedReducerWithControlPathState_BranchCondition_0,
-            node,
-            conditions,
-        )
+        AdvancedReducerWithControlPathState::<BranchCondition, 0>::UpdateStates_Node_ptr_ControlPathState_BranchCondition_0(this as *mut AdvancedReducerWithControlPathState<BranchCondition, 0>, node, conditions)
     }
 
     pub unsafe fn ReduceStart(this: *mut Self, node: *mut Node) -> Reduction {
-        AdvancedReducerWithControlPathState_BranchCondition_0::UpdateStates(
-            this as *mut AdvancedReducerWithControlPathState_BranchCondition_0,
-            node,
-            ControlPathState_BranchCondition_0::new(AdvancedReducerWithControlPathState_BranchCondition_0::zone(
-                this as *mut AdvancedReducerWithControlPathState_BranchCondition_0,
-            )),
-        )
+        AdvancedReducerWithControlPathState::<BranchCondition, 0>::UpdateStates_Node_ptr_ControlPathState_BranchCondition_0(this as *mut AdvancedReducerWithControlPathState<BranchCondition, 0>, node, ControlPathState::<BranchCondition, 0>::compiler_new_Zone_ptr_beca1(AdvancedReducerWithControlPathState::<BranchCondition, 0>::zone(this as *mut AdvancedReducerWithControlPathState<BranchCondition, 0>)))
     }
 
     pub unsafe fn ReduceOtherControl(this: *mut Self, node: *mut Node) -> Reduction {
-        AdvancedReducerWithControlPathState_BranchCondition_0::TakeStatesFromFirstControl(
-            this as *mut AdvancedReducerWithControlPathState_BranchCondition_0,
+        AdvancedReducerWithControlPathState::<BranchCondition, 0>::compiler_TakeStatesFromFirstControl_Node_ptr_7c317(
+            this as *mut AdvancedReducerWithControlPathState<BranchCondition, 0>,
             node,
         )
     }
@@ -584,7 +585,7 @@ impl BranchCondition {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BranchElimination {
-    pub base: AdvancedReducerWithControlPathState_BranchCondition_0,
+    pub base: AdvancedReducerWithControlPathState<BranchCondition, 0>,
     pub jsgraph_: *mut JSGraph,
     pub dead_: *mut Node,
     pub phase_: BranchElimination_Phase,
@@ -635,20 +636,13 @@ impl BranchElimination {
     pub unsafe fn UpdateStatesHelper(
         this: *mut Self,
         node: *mut Node,
-        prev_conditions: ControlPathState_BranchCondition_0,
+        prev_conditions: ControlPathState<BranchCondition, 0>,
         current_condition: *mut Node,
         current_branch: *mut Node,
         is_true_branch: bool,
         in_new_block: bool,
     ) -> Reduction {
-        AdvancedReducerWithControlPathState_BranchCondition_0::UpdateStates_Node_ptr(
-            this as *mut AdvancedReducerWithControlPathState_BranchCondition_0,
-            node,
-            prev_conditions,
-            current_condition,
-            BranchCondition::new_Node_ptr(current_condition, current_branch, is_true_branch),
-            in_new_block,
-        )
+        AdvancedReducerWithControlPathState::<BranchCondition, 0>::UpdateStates_Node_ptr_ControlPathState_BranchCondition_0_Nod(this as *mut AdvancedReducerWithControlPathState<BranchCondition, 0>, node, prev_conditions, current_condition, BranchCondition::new_Node_ptr(current_condition, current_branch, is_true_branch), in_new_block)
     }
 
     #[inline]

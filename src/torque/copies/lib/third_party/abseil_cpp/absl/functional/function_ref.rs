@@ -52,7 +52,7 @@ use crate::lib::third_party::abseil_cpp::absl::functional::internal::function_re
 use crate::src::torque::copies::lib::third_party::abseil_cpp::absl::functional::internal::function_ref::{
     InvokeObject_8056_plain, InvokeObject_9ebc_plain,
 };
-use crate::src::torque::copies::third_party::abseil_cpp::absl::container::internal::container_memory::{
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
     HashKey_b7f8, HashKey_hash_Item_Item_0_8,
 };
 

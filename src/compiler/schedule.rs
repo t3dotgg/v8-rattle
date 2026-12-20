@@ -4,25 +4,19 @@
 //
 // From src/compiler/schedule.cc, src/compiler/schedule.h
 
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
-use crate::src::base::logging::V8_Fatal;
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::lib::__ostream::basic_ostream::{
+    op_shl_StdoutStream_BasicBlock_0, op_shl_StdoutStream_Id_0, op_shl_i8_array_ref, op_shl_i8_ptr_ref, op_shl_u32_ref,
+};
+use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_870b5, base_CmpNEImpl_T_T_425_f2b8f};
 use crate::src::compiler::node::Node;
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::IrOpcode;
 use crate::src::compiler::operator::Operator;
-use crate::src::copies::base::logging::{CmpEQImpl_Control_Control, CmpNEImpl_Control_Control};
-use crate::src::copies::lib::__ostream::basic_ostream::{
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_2eb80,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_44d40,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_6a92d,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4, op_shl_StdoutStream_BasicBlock_0,
-    op_shl_StdoutStream_Id_0, op_shl_StdoutStream_const_i8_ptr_0, op_shl_StdoutStream_u32_0,
-};
 use crate::src::flags::flags::v8_flags;
 use crate::src::utils::ostreams::StdoutStream;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{internal_ZoneVector_BasicBlock_ptr_6b328, internal_ZoneVector_Node_ptr_45226};
+use crate::src::zone::zone_containers::ZoneVector;
 
 impl BasicBlock {
     pub unsafe fn ctor(this: *mut Self, zone: *mut Zone, id: BasicBlock_Id) {
@@ -37,9 +31,9 @@ impl BasicBlock {
         (*this).loop_depth_ = 0;
         (*this).control_ = Self::kNone;
         (*this).control_input_ = std::ptr::null_mut::<Node>();
-        (*this).nodes_ = internal_ZoneVector_Node_ptr_45226::new(zone);
-        (*this).successors_ = internal_ZoneVector_BasicBlock_ptr_6b328::new(zone);
-        (*this).predecessors_ = internal_ZoneVector_BasicBlock_ptr_6b328::new(zone);
+        (*this).nodes_ = ZoneVector::<*mut Node>::new(zone);
+        (*this).successors_ = ZoneVector::<*mut Self>::new(zone);
+        (*this).predecessors_ = ZoneVector::<*mut Self>::new(zone);
         (*this).id_ = id;
     }
 
@@ -51,34 +45,31 @@ impl BasicBlock {
     }
 
     pub unsafe fn AddSuccessor(this: *mut Self, successor: *mut Self) {
-        internal_ZoneVector_BasicBlock_ptr_6b328::push_back(&raw mut (*this).successors_, &raw const successor);
+        ZoneVector::<*mut Self>::internal_push_back_T_8c5cf(&raw mut (*this).successors_, &raw const successor);
     }
 
     pub unsafe fn AddPredecessor(this: *mut Self, predecessor: *mut Self) {
-        internal_ZoneVector_BasicBlock_ptr_6b328::push_back(&raw mut (*this).predecessors_, &raw const predecessor);
+        ZoneVector::<*mut Self>::internal_push_back_T_8c5cf(&raw mut (*this).predecessors_, &raw const predecessor);
     }
 
     pub unsafe fn RemovePredecessor(this: *mut Self, index: usize) {
-        internal_ZoneVector_BasicBlock_ptr_6b328::erase(
+        ZoneVector::<*mut Self>::erase(
             &raw mut (*this).predecessors_,
-            internal_ZoneVector_BasicBlock_ptr_6b328::begin(&raw mut (*this).predecessors_).add(index),
+            ZoneVector::<*mut Self>::begin(&raw mut (*this).predecessors_).add(index),
         );
     }
 
     pub unsafe fn AddNode(this: *mut Self, node: *mut Node) {
-        internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_deb3f(
-            &raw mut (*this).nodes_,
-            &raw const node,
-        );
+        ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(&raw mut (*this).nodes_, &raw const node);
     }
 
     pub unsafe fn set_control(this: *mut Self, control: BasicBlock_Control) { (*this).control_ = control; }
 
     pub unsafe fn set_control_input(this: *mut Self, control_input: *mut Node) {
-        if !internal_ZoneVector_Node_ptr_45226::empty(&raw const (*this).nodes_)
-            && control_input == *internal_ZoneVector_Node_ptr_45226::back(&raw mut (*this).nodes_)
+        if !ZoneVector::<*mut Node>::empty(&raw const (*this).nodes_)
+            && control_input == *ZoneVector::<*mut Node>::back(&raw mut (*this).nodes_)
         {
-            internal_ZoneVector_Node_ptr_45226::pop_back(&raw mut (*this).nodes_);
+            ZoneVector::<*mut Node>::internal_pop_back_25ff7(&raw mut (*this).nodes_);
         }
         (*this).control_input_ = control_input;
     }
@@ -92,7 +83,7 @@ impl BasicBlock {
     pub unsafe fn set_loop_header(this: *mut Self, loop_header: *mut Self) { (*this).loop_header_ = loop_header; }
 
     pub unsafe fn TrimNodes(this: *mut Self, new_end: *mut *mut Node) {
-        internal_ZoneVector_Node_ptr_45226::erase_Node_ptr_ptr(&raw mut (*this).nodes_, new_end, Self::end(this));
+        ZoneVector::<*mut Node>::erase_T(&raw mut (*this).nodes_, new_end, Self::end(this));
     }
 
     pub unsafe fn ResetRPOInfo(this: *mut Self) {
@@ -122,7 +113,7 @@ impl BasicBlock {
         {
             rt::temp!(t_1, StdoutStream);
             StdoutStream::ctor(t_1.p());
-            __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(
+            op_shl_i8_array_ref::<StdoutStream, 2>(
                 op_shl_StdoutStream_BasicBlock_0(t_1.live(), this),
                 c"\n".as_ptr() as *const [i8; 2],
             );
@@ -158,17 +149,17 @@ pub unsafe fn op_shl(os: *mut ostream, id: *const BasicBlock_Id) -> *mut ostream
 impl Schedule {
     pub unsafe fn ctor(this: *mut Self, zone: *mut Zone, node_count_hint: usize) {
         (*this).zone_ = zone;
-        (*this).all_blocks_ = internal_ZoneVector_BasicBlock_ptr_6b328::new(zone);
-        (*this).nodeid_to_block_ = internal_ZoneVector_BasicBlock_ptr_6b328::new(zone);
-        (*this).rpo_order_ = internal_ZoneVector_BasicBlock_ptr_6b328::new(zone);
+        (*this).all_blocks_ = ZoneVector::<*mut BasicBlock>::new(zone);
+        (*this).nodeid_to_block_ = ZoneVector::<*mut BasicBlock>::new(zone);
+        (*this).rpo_order_ = ZoneVector::<*mut BasicBlock>::new(zone);
         (*this).start_ = Self::NewBasicBlock(this);
         (*this).end_ = Self::NewBasicBlock(this);
-        internal_ZoneVector_BasicBlock_ptr_6b328::reserve(&raw mut (*this).nodeid_to_block_, node_count_hint);
+        ZoneVector::<*mut BasicBlock>::internal_reserve_usize_5e1d3(&raw mut (*this).nodeid_to_block_, node_count_hint);
     }
 
     pub unsafe fn block(this: *const Self, node: *mut Node) -> *mut BasicBlock {
-        if Node::id(node) < internal_ZoneVector_BasicBlock_ptr_6b328::size(&raw const (*this).nodeid_to_block_) as u32 {
-            return *internal_ZoneVector_BasicBlock_ptr_6b328::op_index_const(
+        if Node::id(node) < ZoneVector::<*mut BasicBlock>::size(&raw const (*this).nodeid_to_block_) as u32 {
+            return *ZoneVector::<*mut BasicBlock>::op_index_const(
                 &raw const (*this).nodeid_to_block_,
                 Node::id(node) as usize,
             );
@@ -177,24 +168,19 @@ impl Schedule {
     }
 
     pub unsafe fn IsScheduled(this: *mut Self, node: *mut Node) -> bool {
-        if Node::id(node) as usize
-            >= internal_ZoneVector_BasicBlock_ptr_6b328::size(&raw const (*this).nodeid_to_block_)
-        {
+        if Node::id(node) as usize >= ZoneVector::<*mut BasicBlock>::size(&raw const (*this).nodeid_to_block_) {
             return false;
         }
-        !(*internal_ZoneVector_BasicBlock_ptr_6b328::op_index(
-            &raw mut (*this).nodeid_to_block_,
-            Node::id(node) as usize,
-        ))
-        .is_null()
+        !(*ZoneVector::<*mut BasicBlock>::op_index(&raw mut (*this).nodeid_to_block_, Node::id(node) as usize))
+            .is_null()
     }
 
     pub unsafe fn GetBlockById(this: *mut Self, block_id: BasicBlock_Id) -> *mut BasicBlock {
-        *internal_ZoneVector_BasicBlock_ptr_6b328::op_index(&raw mut (*this).all_blocks_, block_id.ToSize())
+        *ZoneVector::<*mut BasicBlock>::op_index(&raw mut (*this).all_blocks_, block_id.ToSize())
     }
 
     pub unsafe fn ClearBlockById(this: *mut Self, block_id: BasicBlock_Id) {
-        *internal_ZoneVector_BasicBlock_ptr_6b328::op_index(&raw mut (*this).all_blocks_, block_id.ToSize()) =
+        *ZoneVector::<*mut BasicBlock>::op_index(&raw mut (*this).all_blocks_, block_id.ToSize()) =
             std::ptr::null_mut::<BasicBlock>();
     }
 
@@ -204,14 +190,12 @@ impl Schedule {
     }
 
     pub unsafe fn NewBasicBlock(this: *mut Self) -> *mut BasicBlock {
-        let block = Zone::New_BasicBlock_Zone_ptr_ref_Id(
+        let block = Zone::New_BasicBlock(
             (*this).zone_,
-            &raw mut (*this).zone_,
-            &mut BasicBlock_Id::FromSize(internal_ZoneVector_BasicBlock_ptr_6b328::size(
-                &raw const (*this).all_blocks_,
-            )),
+            (*this).zone_,
+            BasicBlock_Id::FromSize(ZoneVector::<*mut BasicBlock>::size(&raw const (*this).all_blocks_)),
         );
-        internal_ZoneVector_BasicBlock_ptr_6b328::push_back(&raw mut (*this).all_blocks_, &raw const block);
+        ZoneVector::<*mut BasicBlock>::internal_push_back_T_8c5cf(&raw mut (*this).all_blocks_, &raw const block);
         block
     }
 
@@ -220,13 +204,13 @@ impl Schedule {
             {
                 rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
-                __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(
+                op_shl_i8_array_ref::<StdoutStream, 2>(
                     op_shl_StdoutStream_Id_0(
-                        __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_2eb80(
-                            op_shl_StdoutStream_const_i8_ptr_0(
-                                __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(
-                                    op_shl_StdoutStream_u32_0(
-                                        __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_44d40(
+                        op_shl_i8_array_ref::<StdoutStream, 23>(
+                            op_shl_i8_ptr_ref::<StdoutStream>(
+                                op_shl_i8_array_ref::<StdoutStream, 2>(
+                                    op_shl_u32_ref::<StdoutStream>(
+                                        op_shl_i8_array_ref::<StdoutStream, 11>(
                                             t_1.live(),
                                             c"Planning #".as_ptr() as *const [i8; 11],
                                         ),
@@ -252,13 +236,13 @@ impl Schedule {
             {
                 rt::temp!(t_1, StdoutStream);
                 StdoutStream::ctor(t_1.p());
-                __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(
+                op_shl_i8_array_ref::<StdoutStream, 2>(
                     op_shl_StdoutStream_Id_0(
-                        __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_6a92d(
-                            op_shl_StdoutStream_const_i8_ptr_0(
-                                __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(
-                                    op_shl_StdoutStream_u32_0(
-                                        __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_704e4(
+                        op_shl_i8_array_ref::<StdoutStream, 8>(
+                            op_shl_i8_ptr_ref::<StdoutStream>(
+                                op_shl_i8_array_ref::<StdoutStream, 2>(
+                                    op_shl_u32_ref::<StdoutStream>(
+                                        op_shl_i8_array_ref::<StdoutStream, 9>(
                                             t_1.live(),
                                             c"Adding #".as_ptr() as *const [i8; 9],
                                         ),
@@ -281,7 +265,7 @@ impl Schedule {
     }
 
     pub unsafe fn AddGoto(this: *mut Self, block: *mut BasicBlock, succ: *mut BasicBlock) {
-        let _cmp = CmpEQImpl_Control_Control(BasicBlock::kNone, BasicBlock::control(block));
+        let _cmp = base_CmpEQImpl_T_T_424_870b5(BasicBlock::kNone, BasicBlock::control(block));
         rt::check!(_cmp, V8_Fatal, c"BasicBlock::kNone == block->control()");
         BasicBlock::set_control(block, BasicBlock::kGoto);
         Self::AddSuccessor(this, block, succ);
@@ -294,7 +278,7 @@ impl Schedule {
         success_block: *mut BasicBlock,
         exception_block: *mut BasicBlock,
     ) {
-        let _cmp = CmpEQImpl_Control_Control(BasicBlock::kNone, BasicBlock::control(block));
+        let _cmp = base_CmpEQImpl_T_T_424_870b5(BasicBlock::kNone, BasicBlock::control(block));
         rt::check!(_cmp, V8_Fatal, c"BasicBlock::kNone == block->control()");
         BasicBlock::set_control(block, BasicBlock::kCall);
         Self::AddSuccessor(this, block, success_block);
@@ -309,7 +293,7 @@ impl Schedule {
         tblock: *mut BasicBlock,
         fblock: *mut BasicBlock,
     ) {
-        let _cmp = CmpEQImpl_Control_Control(BasicBlock::kNone, BasicBlock::control(block));
+        let _cmp = base_CmpEQImpl_T_T_424_870b5(BasicBlock::kNone, BasicBlock::control(block));
         rt::check!(_cmp, V8_Fatal, c"BasicBlock::kNone == block->control()");
         BasicBlock::set_control(block, BasicBlock::kBranch);
         Self::AddSuccessor(this, block, tblock);
@@ -324,7 +308,7 @@ impl Schedule {
         succ_blocks: *mut *mut BasicBlock,
         succ_count: usize,
     ) {
-        let _cmp = CmpEQImpl_Control_Control(BasicBlock::kNone, BasicBlock::control(block));
+        let _cmp = base_CmpEQImpl_T_T_424_870b5(BasicBlock::kNone, BasicBlock::control(block));
         rt::check!(_cmp, V8_Fatal, c"BasicBlock::kNone == block->control()");
         BasicBlock::set_control(block, BasicBlock::kSwitch);
         for index in 0..succ_count {
@@ -334,7 +318,7 @@ impl Schedule {
     }
 
     pub unsafe fn AddTailCall(this: *mut Self, block: *mut BasicBlock, input: *mut Node) {
-        let _cmp = CmpEQImpl_Control_Control(BasicBlock::kNone, BasicBlock::control(block));
+        let _cmp = base_CmpEQImpl_T_T_424_870b5(BasicBlock::kNone, BasicBlock::control(block));
         rt::check!(_cmp, V8_Fatal, c"BasicBlock::kNone == block->control()");
         BasicBlock::set_control(block, BasicBlock::kTailCall);
         Self::SetControlInput(this, block, input);
@@ -344,7 +328,7 @@ impl Schedule {
     }
 
     pub unsafe fn AddReturn(this: *mut Self, block: *mut BasicBlock, input: *mut Node) {
-        let _cmp = CmpEQImpl_Control_Control(BasicBlock::kNone, BasicBlock::control(block));
+        let _cmp = base_CmpEQImpl_T_T_424_870b5(BasicBlock::kNone, BasicBlock::control(block));
         rt::check!(_cmp, V8_Fatal, c"BasicBlock::kNone == block->control()");
         BasicBlock::set_control(block, BasicBlock::kReturn);
         Self::SetControlInput(this, block, input);
@@ -354,7 +338,7 @@ impl Schedule {
     }
 
     pub unsafe fn AddDeoptimize(this: *mut Self, block: *mut BasicBlock, input: *mut Node) {
-        let _cmp = CmpEQImpl_Control_Control(BasicBlock::kNone, BasicBlock::control(block));
+        let _cmp = base_CmpEQImpl_T_T_424_870b5(BasicBlock::kNone, BasicBlock::control(block));
         rt::check!(_cmp, V8_Fatal, c"BasicBlock::kNone == block->control()");
         BasicBlock::set_control(block, BasicBlock::kDeoptimize);
         Self::SetControlInput(this, block, input);
@@ -364,7 +348,7 @@ impl Schedule {
     }
 
     pub unsafe fn AddThrow(this: *mut Self, block: *mut BasicBlock, input: *mut Node) {
-        let _cmp = CmpEQImpl_Control_Control(BasicBlock::kNone, BasicBlock::control(block));
+        let _cmp = base_CmpEQImpl_T_T_424_870b5(BasicBlock::kNone, BasicBlock::control(block));
         rt::check!(_cmp, V8_Fatal, c"BasicBlock::kNone == block->control()");
         BasicBlock::set_control(block, BasicBlock::kThrow);
         Self::SetControlInput(this, block, input);
@@ -381,9 +365,9 @@ impl Schedule {
         tblock: *mut BasicBlock,
         fblock: *mut BasicBlock,
     ) {
-        let _cmp = CmpNEImpl_Control_Control(BasicBlock::kNone, BasicBlock::control(block));
+        let _cmp = base_CmpNEImpl_T_T_425_f2b8f(BasicBlock::kNone, BasicBlock::control(block));
         rt::check!(_cmp, V8_Fatal, c"BasicBlock::kNone != block->control()");
-        let _cmp = CmpEQImpl_Control_Control(BasicBlock::kNone, BasicBlock::control(end));
+        let _cmp = base_CmpEQImpl_T_T_424_870b5(BasicBlock::kNone, BasicBlock::control(end));
         rt::check!(_cmp, V8_Fatal, c"BasicBlock::kNone == end->control()");
         BasicBlock::set_control(end, BasicBlock::control(block));
         BasicBlock::set_control(block, BasicBlock::kBranch);
@@ -404,9 +388,9 @@ impl Schedule {
         succ_blocks: *mut *mut BasicBlock,
         succ_count: usize,
     ) {
-        let _cmp = CmpNEImpl_Control_Control(BasicBlock::kNone, BasicBlock::control(block));
+        let _cmp = base_CmpNEImpl_T_T_425_f2b8f(BasicBlock::kNone, BasicBlock::control(block));
         rt::check!(_cmp, V8_Fatal, c"BasicBlock::kNone != block->control()");
-        let _cmp = CmpEQImpl_Control_Control(BasicBlock::kNone, BasicBlock::control(end));
+        let _cmp = base_CmpEQImpl_T_T_424_870b5(BasicBlock::kNone, BasicBlock::control(end));
         rt::check!(_cmp, V8_Fatal, c"BasicBlock::kNone == end->control()");
         BasicBlock::set_control(end, BasicBlock::control(block));
         BasicBlock::set_control(block, BasicBlock::kSwitch);
@@ -423,8 +407,8 @@ impl Schedule {
     pub unsafe fn EnsureCFGWellFormedness(this: *mut Self) {
         // Ensure there are no critical edges.
         for block in rt::values(
-            internal_ZoneVector_BasicBlock_ptr_6b328::begin(&raw mut (*this).all_blocks_),
-            internal_ZoneVector_BasicBlock_ptr_6b328::end(&raw mut (*this).all_blocks_),
+            ZoneVector::<*mut BasicBlock>::begin(&raw mut (*this).all_blocks_),
+            ZoneVector::<*mut BasicBlock>::end(&raw mut (*this).all_blocks_),
         ) {
             if BasicBlock::PredecessorCount(block) > 1 {
                 if block != (*this).end_ {
@@ -442,12 +426,12 @@ impl Schedule {
         // torque -- are pruned.
         // Since we have strucured control flow, this is enough to minimize the number
         // of phi nodes.
-        let mut reached_fixed_point: bool = false;
+        let mut reached_fixed_point = false;
         while !reached_fixed_point {
             reached_fixed_point = true;
             for block in rt::values(
-                internal_ZoneVector_BasicBlock_ptr_6b328::begin(&raw mut (*this).all_blocks_),
-                internal_ZoneVector_BasicBlock_ptr_6b328::end(&raw mut (*this).all_blocks_),
+                ZoneVector::<*mut BasicBlock>::begin(&raw mut (*this).all_blocks_),
+                ZoneVector::<*mut BasicBlock>::end(&raw mut (*this).all_blocks_),
             ) {
                 let predecessor_count = BasicBlock::PredecessorCount(block) as i32;
                 let mut node_pos: usize = 0;
@@ -456,7 +440,7 @@ impl Schedule {
                         let node = BasicBlock::NodeAt(block, node_pos);
                         if Node::opcode(node) == IrOpcode::kPhi {
                             let first_input = Node::InputAt(node, 0);
-                            let mut inputs_equal: bool = true;
+                            let mut inputs_equal = true;
                             for i in 1..predecessor_count {
                                 let input = Node::InputAt(node, i);
                                 if input != first_input && input != node {
@@ -489,10 +473,8 @@ impl Schedule {
             if Node::opcode(node) == IrOpcode::kPhi {
                 BasicBlock::AddNode(to, node);
                 BasicBlock::RemoveNode(from, BasicBlock::begin(from).add(i));
-                *internal_ZoneVector_BasicBlock_ptr_6b328::op_index(
-                    &raw mut (*this).nodeid_to_block_,
-                    Node::id(node) as usize,
-                ) = to;
+                *ZoneVector::<*mut BasicBlock>::op_index(&raw mut (*this).nodeid_to_block_, Node::id(node) as usize) =
+                    to;
             } else {
                 i = i.wrapping_add(1);
             }
@@ -503,19 +485,19 @@ impl Schedule {
         // Push forward the deferred block marks through newly inserted blocks and
         // other improperly marked blocks until a fixed point is reached.
         // TODO(danno): optimize the propagation
-        let mut done: bool = false;
+        let mut done = false;
         while !done {
             done = true;
             for block in rt::values(
-                internal_ZoneVector_BasicBlock_ptr_6b328::begin(&raw mut (*this).all_blocks_),
-                internal_ZoneVector_BasicBlock_ptr_6b328::end(&raw mut (*this).all_blocks_),
+                ZoneVector::<*mut BasicBlock>::begin(&raw mut (*this).all_blocks_),
+                ZoneVector::<*mut BasicBlock>::end(&raw mut (*this).all_blocks_),
             ) {
                 if !BasicBlock::deferred(block) {
-                    let mut deferred: bool = BasicBlock::PredecessorCount(block) > 0;
-                    let range_2: *mut internal_ZoneVector_BasicBlock_ptr_6b328 = BasicBlock::predecessors(block);
+                    let mut deferred = BasicBlock::PredecessorCount(block) > 0;
+                    let range_2 = BasicBlock::predecessors(block);
                     for pred in rt::values(
-                        internal_ZoneVector_BasicBlock_ptr_6b328::begin(range_2),
-                        internal_ZoneVector_BasicBlock_ptr_6b328::end(range_2),
+                        ZoneVector::<*mut BasicBlock>::begin(range_2),
+                        ZoneVector::<*mut BasicBlock>::end(range_2),
                     ) {
                         if !BasicBlock::deferred(pred) && BasicBlock::rpo_number(pred) < BasicBlock::rpo_number(block) {
                             deferred = false;
@@ -536,17 +518,15 @@ impl Schedule {
     }
 
     pub unsafe fn MoveSuccessors(this: *mut Self, from: *mut BasicBlock, to: *mut BasicBlock) {
-        let range_1: *mut internal_ZoneVector_BasicBlock_ptr_6b328 = BasicBlock::successors(from);
-        for successor in rt::values(
-            internal_ZoneVector_BasicBlock_ptr_6b328::begin(range_1),
-            internal_ZoneVector_BasicBlock_ptr_6b328::end(range_1),
-        ) {
+        let range_1 = BasicBlock::successors(from);
+        for successor in
+            rt::values(ZoneVector::<*mut BasicBlock>::begin(range_1), ZoneVector::<*mut BasicBlock>::end(range_1))
+        {
             BasicBlock::AddSuccessor(to, successor);
-            let range_2: *mut internal_ZoneVector_BasicBlock_ptr_6b328 = BasicBlock::predecessors(successor);
-            for predecessor in rt::each(
-                internal_ZoneVector_BasicBlock_ptr_6b328::begin(range_2),
-                internal_ZoneVector_BasicBlock_ptr_6b328::end(range_2),
-            ) {
+            let range_2 = BasicBlock::predecessors(successor);
+            for predecessor in
+                rt::each(ZoneVector::<*mut BasicBlock>::begin(range_2), ZoneVector::<*mut BasicBlock>::end(range_2))
+            {
                 if *predecessor == from {
                     *predecessor = to;
                 }
@@ -561,27 +541,22 @@ impl Schedule {
     }
 
     pub unsafe fn SetBlockForNode(this: *mut Self, block: *mut BasicBlock, node: *mut Node) {
-        if Node::id(node) as usize
-            >= internal_ZoneVector_BasicBlock_ptr_6b328::size(&raw const (*this).nodeid_to_block_)
-        {
-            internal_ZoneVector_BasicBlock_ptr_6b328::resize(
+        if Node::id(node) as usize >= ZoneVector::<*mut BasicBlock>::size(&raw const (*this).nodeid_to_block_) {
+            ZoneVector::<*mut BasicBlock>::internal_resize_usize_c82b9(
                 &raw mut (*this).nodeid_to_block_,
                 Node::id(node).wrapping_add(1) as usize,
             );
         }
-        *internal_ZoneVector_BasicBlock_ptr_6b328::op_index(
-            &raw mut (*this).nodeid_to_block_,
-            Node::id(node) as usize,
-        ) = block;
+        *ZoneVector::<*mut BasicBlock>::op_index(&raw mut (*this).nodeid_to_block_, Node::id(node) as usize) = block;
     }
 }
 
 pub unsafe fn op_shl_Schedule_ref(os: *mut ostream, s: *const Schedule) -> *mut ostream {
-    let range_1: *const internal_ZoneVector_BasicBlock_ptr_6b328 =
+    let range_1: *const ZoneVector<*mut BasicBlock> =
         if Schedule::RpoBlockCount(s) == 0 { Schedule::all_blocks(s) } else { Schedule::rpo_order_const(s) };
     for block in rt::values(
-        internal_ZoneVector_BasicBlock_ptr_6b328::begin_const(range_1),
-        internal_ZoneVector_BasicBlock_ptr_6b328::end_const(range_1),
+        ZoneVector::<*mut BasicBlock>::begin_const(range_1),
+        ZoneVector::<*mut BasicBlock>::end_const(range_1),
     ) {
         if block.is_null() {
             continue;
@@ -602,12 +577,10 @@ pub unsafe fn op_shl_Schedule_ref(os: *mut ostream, s: *const Schedule) -> *mut 
         if BasicBlock::PredecessorCount(block) != 0 {
             op_shl_char_traits_i8_i8_ptr(os, c" <- ".as_ptr());
         }
-        let mut comma: bool = false;
-        let range_2: *mut internal_ZoneVector_BasicBlock_ptr_6b328 = BasicBlock::predecessors(block);
-        for at_2 in rt::each(
-            internal_ZoneVector_BasicBlock_ptr_6b328::begin(range_2),
-            internal_ZoneVector_BasicBlock_ptr_6b328::end(range_2),
-        ) {
+        let mut comma = false;
+        let range_2 = BasicBlock::predecessors(block);
+        for at_2 in rt::each(ZoneVector::<*mut BasicBlock>::begin(range_2), ZoneVector::<*mut BasicBlock>::end(range_2))
+        {
             let predecessor = *at_2 as *const BasicBlock;
             if comma {
                 op_shl_char_traits_i8_i8_ptr(os, c", ".as_ptr());
@@ -616,8 +589,7 @@ pub unsafe fn op_shl_Schedule_ref(os: *mut ostream, s: *const Schedule) -> *mut 
             ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(os, c"B".as_ptr()), BasicBlock::rpo_number(predecessor));
         }
         op_shl_char_traits_i8_i8_ptr(os, c" ---\n".as_ptr());
-        let range_3: *mut BasicBlock = block;
-        for node in rt::values(BasicBlock::begin(range_3), BasicBlock::end(range_3)) {
+        for node in rt::values(BasicBlock::begin(block), BasicBlock::end(block)) {
             crate::src::compiler::node::op_shl(op_shl_char_traits_i8_i8_ptr(os, c"  ".as_ptr()), node);
             if NodeProperties::IsTyped(node) {
                 crate::src::compiler::turbofan_types::op_shl(
@@ -637,11 +609,10 @@ pub unsafe fn op_shl_Schedule_ref(os: *mut ostream, s: *const Schedule) -> *mut 
             }
             op_shl_char_traits_i8_i8_ptr(os, c" -> ".as_ptr());
             comma = false;
-            let range_4: *mut internal_ZoneVector_BasicBlock_ptr_6b328 = BasicBlock::successors(block);
-            for at_4 in rt::each(
-                internal_ZoneVector_BasicBlock_ptr_6b328::begin(range_4),
-                internal_ZoneVector_BasicBlock_ptr_6b328::end(range_4),
-            ) {
+            let range_4 = BasicBlock::successors(block);
+            for at_4 in
+                rt::each(ZoneVector::<*mut BasicBlock>::begin(range_4), ZoneVector::<*mut BasicBlock>::end(range_4))
+            {
                 let successor = *at_4 as *const BasicBlock;
                 if comma {
                     op_shl_char_traits_i8_i8_ptr(os, c", ".as_ptr());
@@ -674,9 +645,9 @@ pub struct BasicBlock {
     pub loop_depth_: i32,
     pub control_: BasicBlock_Control,
     pub control_input_: *mut Node,
-    pub nodes_: internal_ZoneVector_Node_ptr_45226,
-    pub successors_: internal_ZoneVector_BasicBlock_ptr_6b328,
-    pub predecessors_: internal_ZoneVector_BasicBlock_ptr_6b328,
+    pub nodes_: ZoneVector<*mut Node>,
+    pub successors_: ZoneVector<*mut BasicBlock>,
+    pub predecessors_: ZoneVector<*mut BasicBlock>,
     pub id_: BasicBlock_Id,
 }
 
@@ -723,104 +694,88 @@ impl BasicBlock {
 
     // Predecessors.
     #[inline]
-    pub unsafe fn predecessors(this: *mut Self) -> *mut internal_ZoneVector_BasicBlock_ptr_6b328 {
-        &raw mut (*this).predecessors_
-    }
+    pub unsafe fn predecessors(this: *mut Self) -> *mut ZoneVector<*mut Self> { &raw mut (*this).predecessors_ }
 
     #[inline]
-    pub unsafe fn predecessors_const(this: *const Self) -> *const internal_ZoneVector_BasicBlock_ptr_6b328 {
+    pub unsafe fn predecessors_const(this: *const Self) -> *const ZoneVector<*mut Self> {
         &raw const (*this).predecessors_
     }
 
     #[inline]
     pub unsafe fn PredecessorCount(this: *const Self) -> usize {
-        internal_ZoneVector_BasicBlock_ptr_6b328::size(&raw const (*this).predecessors_)
+        ZoneVector::<*mut Self>::size(&raw const (*this).predecessors_)
     }
 
     #[inline]
     pub unsafe fn PredecessorAt(this: *mut Self, index: usize) -> *mut Self {
-        *internal_ZoneVector_BasicBlock_ptr_6b328::op_index(&raw mut (*this).predecessors_, index)
+        *ZoneVector::<*mut Self>::op_index(&raw mut (*this).predecessors_, index)
     }
 
     #[inline]
     pub unsafe fn ClearPredecessors(this: *mut Self) {
-        internal_ZoneVector_BasicBlock_ptr_6b328::clear(&raw mut (*this).predecessors_);
+        ZoneVector::<*mut Self>::internal_clear_b4641(&raw mut (*this).predecessors_);
     }
 
     // Successors.
     #[inline]
-    pub unsafe fn successors(this: *mut Self) -> *mut internal_ZoneVector_BasicBlock_ptr_6b328 {
-        &raw mut (*this).successors_
-    }
+    pub unsafe fn successors(this: *mut Self) -> *mut ZoneVector<*mut Self> { &raw mut (*this).successors_ }
 
     #[inline]
-    pub unsafe fn successors_const(this: *const Self) -> *const internal_ZoneVector_BasicBlock_ptr_6b328 {
-        &raw const (*this).successors_
-    }
+    pub unsafe fn successors_const(this: *const Self) -> *const ZoneVector<*mut Self> { &raw const (*this).successors_ }
 
     #[inline]
     pub unsafe fn SuccessorCount(this: *const Self) -> usize {
-        internal_ZoneVector_BasicBlock_ptr_6b328::size(&raw const (*this).successors_)
+        ZoneVector::<*mut Self>::size(&raw const (*this).successors_)
     }
 
     #[inline]
     pub unsafe fn SuccessorAt(this: *mut Self, index: usize) -> *mut Self {
-        *internal_ZoneVector_BasicBlock_ptr_6b328::op_index(&raw mut (*this).successors_, index)
+        *ZoneVector::<*mut Self>::op_index(&raw mut (*this).successors_, index)
     }
 
     #[inline]
     pub unsafe fn ClearSuccessors(this: *mut Self) {
-        internal_ZoneVector_BasicBlock_ptr_6b328::clear(&raw mut (*this).successors_);
+        ZoneVector::<*mut Self>::internal_clear_b4641(&raw mut (*this).successors_);
     }
 
     #[inline]
-    pub unsafe fn empty(this: *const Self) -> bool {
-        internal_ZoneVector_Node_ptr_45226::empty(&raw const (*this).nodes_)
-    }
+    pub unsafe fn empty(this: *const Self) -> bool { ZoneVector::<*mut Node>::empty(&raw const (*this).nodes_) }
 
     #[inline]
     pub unsafe fn NodeAt(this: *mut Self, index: usize) -> *mut Node {
-        *internal_ZoneVector_Node_ptr_45226::op_index(&raw mut (*this).nodes_, index)
+        *ZoneVector::<*mut Node>::op_index(&raw mut (*this).nodes_, index)
     }
 
     #[inline]
-    pub unsafe fn NodeCount(this: *const Self) -> usize {
-        internal_ZoneVector_Node_ptr_45226::size(&raw const (*this).nodes_)
-    }
+    pub unsafe fn NodeCount(this: *const Self) -> usize { ZoneVector::<*mut Node>::size(&raw const (*this).nodes_) }
 
     #[inline]
-    pub unsafe fn front(this: *mut Self) -> *mut *mut Node {
-        internal_ZoneVector_Node_ptr_45226::front(&raw mut (*this).nodes_)
-    }
+    pub unsafe fn front(this: *mut Self) -> *mut *mut Node { ZoneVector::<*mut Node>::front(&raw mut (*this).nodes_) }
 
     #[inline]
     pub unsafe fn front_const(this: *const Self) -> *const *mut Node {
-        internal_ZoneVector_Node_ptr_45226::front_const(&raw const (*this).nodes_)
+        ZoneVector::<*mut Node>::front_const(&raw const (*this).nodes_)
     }
 
     #[inline]
-    pub unsafe fn begin(this: *mut Self) -> *mut *mut Node {
-        internal_ZoneVector_Node_ptr_45226::begin(&raw mut (*this).nodes_)
-    }
+    pub unsafe fn begin(this: *mut Self) -> *mut *mut Node { ZoneVector::<*mut Node>::begin(&raw mut (*this).nodes_) }
 
     #[inline]
-    pub unsafe fn end(this: *mut Self) -> *mut *mut Node {
-        internal_ZoneVector_Node_ptr_45226::end(&raw mut (*this).nodes_)
-    }
+    pub unsafe fn end(this: *mut Self) -> *mut *mut Node { ZoneVector::<*mut Node>::end(&raw mut (*this).nodes_) }
 
     #[inline]
     pub unsafe fn RemoveNode(this: *mut Self, it: *mut *mut Node) {
-        internal_ZoneVector_Node_ptr_45226::erase(&raw mut (*this).nodes_, it);
+        ZoneVector::<*mut Node>::erase(&raw mut (*this).nodes_, it);
     }
 
     #[inline]
     pub unsafe fn begin_const(this: *const Self) -> *const *mut Node {
-        internal_ZoneVector_Node_ptr_45226::begin_const(&raw const (*this).nodes_)
+        ZoneVector::<*mut Node>::begin_const(&raw const (*this).nodes_)
     }
 
     #[inline]
     pub unsafe fn end_const(this: *const Self) -> *const *mut Node {
-        internal_ZoneVector_Node_ptr_45226::end_const(&raw const (*this).nodes_)
+        ZoneVector::<*mut Node>::end_const(&raw const (*this).nodes_)
     }
 
     // Accessors.
@@ -873,7 +828,7 @@ impl BasicBlock {
     pub unsafe fn rpo_number(this: *const Self) -> i32 { (*this).rpo_number_ }
 
     #[inline]
-    pub unsafe fn nodes(this: *mut Self) -> *mut internal_ZoneVector_Node_ptr_45226 { &raw mut (*this).nodes_ }
+    pub unsafe fn nodes(this: *mut Self) -> *mut ZoneVector<*mut Node> { &raw mut (*this).nodes_ }
 
     // Loop membership helpers.
     #[inline]
@@ -888,9 +843,9 @@ impl BasicBlock {
 #[derive(Clone, Copy)]
 pub struct Schedule {
     pub zone_: *mut Zone,
-    pub all_blocks_: internal_ZoneVector_BasicBlock_ptr_6b328,
-    pub nodeid_to_block_: internal_ZoneVector_BasicBlock_ptr_6b328,
-    pub rpo_order_: internal_ZoneVector_BasicBlock_ptr_6b328,
+    pub all_blocks_: ZoneVector<*mut BasicBlock>,
+    pub nodeid_to_block_: ZoneVector<*mut BasicBlock>,
+    pub rpo_order_: ZoneVector<*mut BasicBlock>,
     pub start_: *mut BasicBlock,
     pub end_: *mut BasicBlock,
 }
@@ -898,12 +853,12 @@ pub struct Schedule {
 impl Schedule {
     #[inline]
     pub unsafe fn BasicBlockCount(this: *const Self) -> usize {
-        internal_ZoneVector_BasicBlock_ptr_6b328::size(&raw const (*this).all_blocks_)
+        ZoneVector::<*mut BasicBlock>::size(&raw const (*this).all_blocks_)
     }
 
     #[inline]
     pub unsafe fn RpoBlockCount(this: *const Self) -> usize {
-        internal_ZoneVector_BasicBlock_ptr_6b328::size(&raw const (*this).rpo_order_)
+        ZoneVector::<*mut BasicBlock>::size(&raw const (*this).rpo_order_)
     }
 
     // Exposed publicly for testing only.
@@ -913,17 +868,13 @@ impl Schedule {
     }
 
     #[inline]
-    pub unsafe fn all_blocks(this: *const Self) -> *const internal_ZoneVector_BasicBlock_ptr_6b328 {
-        &raw const (*this).all_blocks_
-    }
+    pub unsafe fn all_blocks(this: *const Self) -> *const ZoneVector<*mut BasicBlock> { &raw const (*this).all_blocks_ }
 
     #[inline]
-    pub unsafe fn rpo_order(this: *mut Self) -> *mut internal_ZoneVector_BasicBlock_ptr_6b328 {
-        &raw mut (*this).rpo_order_
-    }
+    pub unsafe fn rpo_order(this: *mut Self) -> *mut ZoneVector<*mut BasicBlock> { &raw mut (*this).rpo_order_ }
 
     #[inline]
-    pub unsafe fn rpo_order_const(this: *const Self) -> *const internal_ZoneVector_BasicBlock_ptr_6b328 {
+    pub unsafe fn rpo_order_const(this: *const Self) -> *const ZoneVector<*mut BasicBlock> {
         &raw const (*this).rpo_order_
     }
 

@@ -8,32 +8,40 @@ use crate::instance_types;
 use crate::include::v8_callbacks::kNoGCCallbackFlags;
 use crate::include::v8_cppgc::CppHeapCreateParams;
 use crate::include::v8_internal::kNullAddress;
-use crate::include::v8_local_handle::{HandleScope, Local_Object};
-use crate::include::v8_persistent_handle::{Global_Object, PersistentBase_Object};
+use crate::include::v8_local_handle::{HandleScope, Local};
+use crate::include::v8_object::Object;
+use crate::include::v8_persistent_handle::{Global, PersistentBase};
 use crate::include::v8_source_location::SourceLocation;
-use crate::include::v8_traced_handle::{BasicTracedReference_Object, TracedReference_Object};
+use crate::include::v8_traced_handle::{BasicTracedReference, TracedReference};
+use crate::lib::__iterator::reverse_iterator::{__Cr_op_ne_T_T_222_5f9c1, reverse_iterator};
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__vector::vector::{
+    vector_Handle_FixedArray, vector_i32, vector_unique_ptr_CustomSpaceBase, vector_vector_i32,
+};
+use crate::opaque::{ClearFreedMemoryModeTag, PerformHeapLimitCheckTag, PerformIneffectiveMarkCompactCheckTag};
 use crate::src::api::api::Utils;
-use crate::src::base::logging::V8_Fatal;
+use crate::src::base::flags::Flags;
+use crate::src::base::iterator::base_Reversed_T_104_3096f;
+use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_88ed3};
 use crate::src::base::platform::time::TimeDelta;
-use crate::src::base::strong_alias::{ClearFreedMemoryMode, PerformHeapLimitCheck, PerformIneffectiveMarkCompactCheck};
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::common::globals::{
     AllocationAlignment, AllocationHint, AllocationType, NEW_SPACE, OLD_SPACE, allocation_type,
     garbage_collection_reason, garbage_collector, kMaxRegularHeapObjectSize, kTaggedAligned, kTaggedSize,
 };
-use crate::src::copies::base::flags::GCFlags;
-use crate::src::copies::base::logging::{CmpEQImpl_u32_u32, CmpGEImpl_i32_i32};
-use crate::src::copies::lib::__optional::optional::optional_AllocationType;
-use crate::src::copies::lib::__vector::vector::{vector_i32, vector_unique_ptr_CustomSpaceBase};
+use crate::src::copies::base::logging::CmpGEImpl_i32_i32;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::isolate_data::IsolateData;
-use crate::src::flags::flags::{FlagValue_bool, FlagValues, v8_flags};
+use crate::src::flags::flags::{FlagValue, FlagValues, v8_flags};
+use crate::src::handles::handles::Handle;
 use crate::src::heap::allocation_observer::PauseAllocationObserversScope;
 use crate::src::heap::allocation_result::{AllocationOrigin, AllocationResult, allocation_origin};
 use crate::src::heap::base_page::BasePage;
 use crate::src::heap::base_space::BaseSpace;
 use crate::src::heap::cppgc_js::cpp_heap::CppHeap;
 use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::free_list::FreeListCategory;
 use crate::src::heap::gc_tracer::GCTracer;
 use crate::src::heap::heap::{
@@ -49,41 +57,33 @@ use crate::src::heap::memory_reducer::{MemoryReducer, MemoryReducer_State};
 use crate::src::heap::mutable_page::MutablePage;
 use crate::src::heap::new_spaces::{NewSpace, NewSpace_vtable, PagedNewSpace, PagedSpaceForNewSpace, SemiSpaceNewSpace};
 use crate::src::heap::normal_page::NormalPage;
-use crate::src::heap::paged_spaces::{OldSpace, PagedSpace, PagedSpaceBase};
+use crate::src::heap::paged_spaces::{PagedSpace, PagedSpaceBase};
 use crate::src::heap::safepoint::{IsolateSafepointScope, SafepointScope, kGlobalSafepointForSharedSpaceIsolate};
-use crate::src::heap::spaces::{PageIterator, Space, Space_vtable};
+use crate::src::heap::spaces::{PageIteratorImpl, Space, Space_vtable};
 use crate::src::init::v8::V8;
-use crate::src::objects::casting::{
-    Cast_ByteArray_HeapObject_Tagged, Cast_FixedArray_HeapObject_Tagged, Cast_Map_HeapObject_Tagged,
-};
+use crate::src::objects::casting::internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15;
+use crate::src::objects::compressed_slots::CompressedObjectSlot;
 use crate::src::objects::elements_kind::TERMINAL_FAST_ELEMENTS_KIND;
 use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
-use crate::src::objects::fixed_primitive_array::PrimitiveArrayBase_ByteArray_u8;
+use crate::src::objects::fixed_primitive_array::{ByteArray, PrimitiveArrayBase_ByteArray_u8};
 use crate::src::objects::free_space::FreeSpace;
 use crate::src::objects::heap_object::{HeapObject, IsJSGlobalObject_Tagged_HeapObject};
 use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::map::Map;
 use crate::src::objects::objects::{SKIP_WRITE_BARRIER, UPDATE_WRITE_BARRIER};
-use crate::src::objects::slots::MemsetTagged_CompressedObjectSlot;
-use crate::src::objects::tagged::{Tagged_FreeSpace, Tagged_HeapObject, Tagged_Map, Tagged_MaybeObject, Tagged_Object};
+use crate::src::objects::oddball::Undefined;
+use crate::src::objects::slots::MemsetTagged_T;
+use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_MaybeObject, Tagged_Object, internal_Tagged_c3d49};
 use crate::src::roots::roots::ReadOnlyRoots;
-use crate::test_::shared::copies::lib::__iterator::reverse_iterator::{
-    op_ne_3ef9, reverse_iterator___wrap_iter_vector_i32_ptr,
-};
-use crate::test_::shared::copies::lib::__vector::vector::vector_vector_i32;
-use crate::test_::shared::copies::src::base::iterator::Reversed_vector_vector_i32;
-use crate::test_::unittests::copies::lib::__iterator::wrap_iter::__wrap_iter_const_Handle_FixedArray_ptr;
-use crate::test_::unittests::copies::lib::__vector::vector::vector_Handle_FixedArray;
 use crate::test_::unittests::heap::heap_unittest::WithStressCompaction_TestWithPlatform;
 use crate::test_::unittests::heap::memory_reducer_unittest::WithMemoryReducerMockPlatformMixin_TestWithPlatform;
+use crate::test_::unittests::heap::spaces_unittest::WithSmallHeapFlagsMixin_Test;
 use crate::test_::unittests::test_utils::{
-    IsolateWrapper, TestJSSharedMemoryWithIsolate, TestWithPlatform,
-    WithDefaultPlatformMixin_WithSmallHeapFlagsMixin_Test, WithInternalIsolateMixin_091f,
-    WithInternalIsolateMixin_4ce3, WithInternalIsolateMixin_9c7e, WithInternalIsolateMixin_aac1,
-    WithInternalIsolateMixin_b23e, WithInternalIsolateMixin_bc1f, WithInternalIsolateMixin_d957,
-    WithIsolateScopeMixin_0583, WithIsolateScopeMixin_2fbc, WithIsolateScopeMixin_7b75, WithIsolateScopeMixin_d3d0,
-    WithIsolateScopeMixin_f9b2, WithIsolateScopeMixin_fc78,
+    IsolateWrapper, WithDefaultPlatformMixin, WithInternalIsolateMixin, WithIsolateMixin, WithIsolateMixin_42f9,
+    WithIsolateMixin_9c72, WithIsolateMixin_TestJSSharedMemoryWithPlatform,
+    WithIsolateMixin_WithCppHeap_TestWithPlatform, WithIsolateMixin_d51d, WithIsolateScopeMixin,
+    WithIsolateScopeMixin_2df2, WithIsolateScopeMixin_2fbc, WithIsolateScopeMixin_fc78,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{Test, Test_Setup_should_be_spelled_SetUp};
 
@@ -130,14 +130,14 @@ impl HeapInternalsBase {
                 NEW_SPACE,
                 garbage_collection_reason::kFinalizeMinorMSForMajorGC,
                 kNoGCCallbackFlags,
-                PerformHeapLimitCheck::new(true),
-                PerformIneffectiveMarkCompactCheck::new(true),
+                StrongAlias::<PerformHeapLimitCheckTag, bool>::base_new_T_68e01(true),
+                StrongAlias::<PerformIneffectiveMarkCompactCheckTag, bool>::base_new_T_68e01(true),
             );
         }
         if IncrementalMarking::IsStopped(marking) {
             Heap::StartIncrementalMarking(
                 heap,
-                GCFlags::new_GCFlag(gc_flag::kNoFlags),
+                Flags::<u8, u8>::base_new_T_a7beb(gc_flag::kNoFlags),
                 garbage_collection_reason::kTesting,
                 kNoGCCallbackFlags,
                 garbage_collector::MARK_COMPACTOR,
@@ -184,15 +184,14 @@ pub unsafe fn FillPageInPagedSpace(page: *mut NormalPage, out_handles: *mut vect
     PauseAllocationObserversScope::ctor(no_observers_scope, heap);
     let _no_observers_scope = rt::guard(no_observers_scope);
     let epoch = GCTracer::CurrentEpoch(Heap::tracer(heap));
-    let range_1: *mut PagedSpaceBase = paged_space;
-    let mut begin_1 = PagedSpaceBase::begin(range_1);
-    let end_1 = PagedSpaceBase::end(range_1);
-    while begin_1.op_ne(end_1) {
-        let p = PageIterator::op_deref(&raw mut begin_1);
+    let mut begin_1 = PagedSpaceBase::begin(paged_space);
+    let end_1 = PagedSpaceBase::end(paged_space);
+    while begin_1.internal_op_ne_T_const_55b61(end_1) {
+        let p = PageIteratorImpl::<NormalPage, *mut NormalPage>::op_deref(&raw mut begin_1);
         if p != page {
             PagedSpaceBase::UnlinkFreeListCategories(paged_space, p);
         }
-        PageIterator::op_inc(&raw mut begin_1);
+        PageIteratorImpl::<NormalPage, *mut NormalPage>::internal_op_inc_eee87(&raw mut begin_1);
     }
     let mut available_sizes = vector_i32::new();
     let _available_sizes = rt::guard(&raw mut available_sizes);
@@ -209,17 +208,14 @@ pub unsafe fn FillPageInPagedSpace(page: *mut NormalPage, out_handles: *mut vect
     while i < vector_i32::size(&raw const available_sizes) {
         let mut available_size = *vector_i32::op_index(&raw mut available_sizes, i);
         while available_size > kMaxRegularHeapObjectSize {
-            let fixed_array = FactoryBase_Factory::NewFixedArray(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory,
+            let fixed_array = FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 max_array_length as u32,
                 allocation_type::kYoung,
                 AllocationHint::new(),
             );
             if !out_handles.is_null() {
-                vector_Handle_FixedArray::__Cr_push_back_Handle_FixedArray_ref_ae60f(
-                    out_handles,
-                    &raw const fixed_array,
-                );
+                vector_Handle_FixedArray::__Cr_push_back_T_7444b(out_handles, fixed_array);
             }
             available_size = available_size.wrapping_sub(kMaxRegularHeapObjectSize);
         }
@@ -234,41 +230,37 @@ pub unsafe fn FillPageInPagedSpace(page: *mut NormalPage, out_handles: *mut vect
         page,
         FillPageInPagedSpace_Lambda_150 { remaining_sizes: &raw mut remaining_sizes },
     );
-    let range_2 = Reversed_vector_vector_i32(&raw mut remaining_sizes);
-    let mut begin_2: reverse_iterator___wrap_iter_vector_i32_ptr = range_2.begin();
-    let end_2: reverse_iterator___wrap_iter_vector_i32_ptr = range_2.end();
-    while op_ne_3ef9(begin_2, end_2) {
-        let sizes_in_category: *const vector_i32 = begin_2.op_deref();
+    let range_2 = base_Reversed_T_104_3096f::<vector_i32>(&raw mut remaining_sizes);
+    let mut begin_2 = range_2.base_begin_const_9c209();
+    let end_2 = range_2.base_end_const_3780d();
+    while __Cr_op_ne_T_T_222_5f9c1::<vector_i32>(begin_2, end_2) {
+        let sizes_in_category = begin_2.__Cr_op_deref_const_390b9() as *const vector_i32;
         for size in
             rt::values(vector_i32::begin_const(sizes_in_category).__i_, vector_i32::end_const(sizes_in_category).__i_)
         {
             let array_length = FixedArrayLenFromSize(size);
-            let fixed_array = FactoryBase_Factory::NewFixedArray(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory,
+            let fixed_array = FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 array_length as u32,
                 allocation_type::kYoung,
                 AllocationHint::new(),
             );
             if !out_handles.is_null() {
-                vector_Handle_FixedArray::__Cr_push_back_Handle_FixedArray_ref_ae60f(
-                    out_handles,
-                    &raw const fixed_array,
-                );
+                vector_Handle_FixedArray::__Cr_push_back_T_7444b(out_handles, fixed_array);
             }
         }
-        reverse_iterator___wrap_iter_vector_i32_ptr::op_inc(&raw mut begin_2);
+        reverse_iterator::<__wrap_iter<*mut vector_i32>>::__Cr_op_inc_993af(&raw mut begin_2);
     }
-    let range_4: *mut PagedSpaceBase = paged_space;
-    let mut begin_4 = PagedSpaceBase::begin(range_4);
-    let end_4 = PagedSpaceBase::end(range_4);
-    while begin_4.op_ne(end_4) {
-        let p = PageIterator::op_deref(&raw mut begin_4);
+    let mut begin_4 = PagedSpaceBase::begin(paged_space);
+    let end_4 = PagedSpaceBase::end(paged_space);
+    while begin_4.internal_op_ne_T_const_55b61(end_4) {
+        let p = PageIteratorImpl::<NormalPage, *mut NormalPage>::op_deref(&raw mut begin_4);
         if p != page {
             PagedSpaceBase::RelinkFreeListCategories(paged_space, p);
         }
-        PageIterator::op_inc(&raw mut begin_4);
+        PageIteratorImpl::<NormalPage, *mut NormalPage>::internal_op_inc_eee87(&raw mut begin_4);
     }
-    let _cmp = CmpEQImpl_u32_u32(epoch, GCTracer::CurrentEpoch(Heap::tracer(heap)));
+    let _cmp = base_CmpEQImpl_T_T_424_88ed3(epoch, GCTracer::CurrentEpoch(Heap::tracer(heap)));
     rt::check!(_cmp, V8_Fatal, c"epoch == heap->tracer()->CurrentEpoch()");
     Heap::FreeLinearAllocationAreas(heap);
 }
@@ -297,10 +289,10 @@ pub struct FillPageInPagedSpace_Lambda_call_Lambda_121 {
 
 impl FillPageInPagedSpace_Lambda_call_Lambda_121 {
     #[inline]
-    pub unsafe fn call(this: *const Self, node: Tagged_FreeSpace) {
+    pub unsafe fn call(this: *const Self, node: internal_Tagged_c3d49<FreeSpace, Tagged_HeapObject>) {
         let node_size = FreeSpace::Size(node.op_arrow());
         if node_size >= kMaxRegularHeapObjectSize {
-            vector_i32::__Cr_push_back_i32_ref_d2721((*this).available_sizes, &raw const node_size);
+            vector_i32::__Cr_push_back_T_7444b((*this).available_sizes, node_size);
         }
     }
 }
@@ -314,8 +306,8 @@ pub struct FillPageInPagedSpace_Lambda_150 {
 impl FillPageInPagedSpace_Lambda_150 {
     #[inline]
     pub unsafe fn call(this: *const Self, category: *mut FreeListCategory) {
-        vector_vector_i32::push_back((*this).remaining_sizes, &mut rt::scoped(vector_i32::new()).0);
-        let sizes_in_category: *mut vector_i32 = vector_vector_i32::op_index(
+        vector_vector_i32::__Cr_push_back_T_5c91b((*this).remaining_sizes, &mut rt::scoped(vector_i32::new()).0);
+        let sizes_in_category = vector_vector_i32::op_index(
             (*this).remaining_sizes,
             vector_vector_i32::size((*this).remaining_sizes).wrapping_sub(1),
         );
@@ -334,9 +326,9 @@ pub struct FillPageInPagedSpace_Lambda_call_Lambda_155 {
 
 impl FillPageInPagedSpace_Lambda_call_Lambda_155 {
     #[inline]
-    pub unsafe fn call(this: *const Self, node: Tagged_FreeSpace) {
+    pub unsafe fn call(this: *const Self, node: internal_Tagged_c3d49<FreeSpace, Tagged_HeapObject>) {
         let node_size = FreeSpace::Size(node.op_arrow());
-        vector_i32::__Cr_push_back_i32_ref_d2721((*this).sizes_in_category, &raw const node_size);
+        vector_i32::__Cr_push_back_T_7444b((*this).sizes_in_category, node_size);
     }
 }
 
@@ -368,13 +360,12 @@ impl HeapInternalsBase {
         if (*v8_flags.p()).minor_ms.to_bool() {
             let space = PagedNewSpace::paged_space(Heap::paged_new_space(heap));
             PagedSpaceForNewSpace::AllocatePageUpToCapacityForTesting(space);
-            let range_1: *mut PagedSpaceForNewSpace = space;
-            let mut begin_1 = PagedSpaceBase::begin(range_1 as *mut PagedSpaceBase);
-            let end_1 = PagedSpaceBase::end(range_1 as *mut PagedSpaceBase);
-            while begin_1.op_ne(end_1) {
-                let page = PageIterator::op_deref(&raw mut begin_1);
+            let mut begin_1 = PagedSpaceBase::begin(space as *mut PagedSpaceBase);
+            let end_1 = PagedSpaceBase::end(space as *mut PagedSpaceBase);
+            while begin_1.internal_op_ne_T_const_55b61(end_1) {
+                let page = PageIteratorImpl::<NormalPage, *mut NormalPage>::op_deref(&raw mut begin_1);
                 FillPageInPagedSpace(page, out_handles);
-                PageIterator::op_inc(&raw mut begin_1);
+                PageIteratorImpl::<NormalPage, *mut NormalPage>::internal_op_inc_eee87(&raw mut begin_1);
             }
         } else {
             let space = SemiSpaceNewSpace::From(Heap::new_space(heap));
@@ -457,8 +448,8 @@ pub unsafe fn CreatePadding(
                         heap,
                         LinearAllocationArea::top(old_space),
                         free_memory,
-                        ClearFreedMemoryMode::new(false),
-                        optional_AllocationType::new(),
+                        StrongAlias::<ClearFreedMemoryModeTag, bool>::base_new_T_68e01(false),
+                        __Cr_optional_15d95::<u8>::__Cr_new_7944d(),
                     );
                 } else {
                     let new_space = IsolateData::new_allocation_info(Isolate::isolate_data(Heap::isolate(heap)));
@@ -466,17 +457,17 @@ pub unsafe fn CreatePadding(
                         heap,
                         LinearAllocationArea::top(new_space),
                         free_memory,
-                        ClearFreedMemoryMode::new(false),
-                        optional_AllocationType::new(),
+                        StrongAlias::<ClearFreedMemoryModeTag, bool>::base_new_T_68e01(false),
+                        __Cr_optional_15d95::<u8>::__Cr_new_7944d(),
                     );
                 }
                 break;
             }
         }
-        vector_Handle_FixedArray::__Cr_push_back_Handle_FixedArray_ref_718ee(
+        vector_Handle_FixedArray::__Cr_push_back_T_780bf(
             ret,
-            &mut FactoryBase_Factory::NewFixedArray(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory,
+            FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 length as u32,
                 allocation,
                 AllocationHint::new(),
@@ -484,14 +475,14 @@ pub unsafe fn CreatePadding(
         );
         rt::check!((allocation == allocation_type::kYoung && {
             let this_3 = Heap::new_space(heap) as *const NewSpace;
-            ((**(this_3 as *const *const NewSpace_vtable)).Contains)(this_3, rt::same_bytes((*vector_Handle_FixedArray::back(ret)).op_deref().base))
-        }) || (allocation == allocation_type::kOld && Heap::InOldSpace(heap, Tagged_Object::new_TaggedImpl_1_usize((*vector_Handle_FixedArray::back(ret)).op_deref().base.base))) || FlagValues::single_generation.to_bool(), V8_Fatal, c"(allocation == AllocationType::kYoung && heap->new_space()->Contains(*handles.back())) || (allocation == AllocationType::kOld && heap->InOldSpace(*handles.back())) || v8_flags.single_generation");
+            ((**(this_3 as *const *const NewSpace_vtable)).Contains)(this_3, rt::same_bytes((*vector_Handle_FixedArray::back(ret)).internal_op_deref_const_a21ff().base))
+        }) || (allocation == allocation_type::kOld && Heap::InOldSpace(heap, Tagged_Object::new_TaggedImpl_1_usize((*vector_Handle_FixedArray::back(ret)).internal_op_deref_const_a21ff().base.base))) || FlagValues::single_generation.to_bool(), V8_Fatal, c"(allocation == AllocationType::kYoung && heap->new_space()->Contains(*handles.back())) || (allocation == AllocationType::kOld && heap->InOldSpace(*handles.back())) || v8_flags.single_generation");
         free_memory = free_memory.wrapping_sub(HeapObject::Size(
-            &raw const (*(*vector_Handle_FixedArray::back(ret)).op_arrow().op_arrow()).base.base.base,
+            (*vector_Handle_FixedArray::back(ret)).internal_op_arrow_const_e867b().op_arrow() as *const HeapObject,
         ));
     }
     Heap::FreeMainThreadLinearAllocationAreas(heap);
-    _handles.forget();
+    core::mem::forget(_handles);
 }
 
 pub unsafe fn FillCurrentSemiSpacePageButNBytes(
@@ -502,7 +493,7 @@ pub unsafe fn FillCurrentSemiSpacePageButNBytes(
     let space_remaining = SemiSpaceNewSpace::GetSpaceRemainingOnCurrentPageForTesting(space);
     let _cmp = CmpGEImpl_i32_i32(space_remaining, extra_bytes);
     rt::check!(_cmp, V8_Fatal, c"space_remaining >= extra_bytes");
-    let new_linear_size: i32 = space_remaining.wrapping_sub(extra_bytes);
+    let new_linear_size = space_remaining.wrapping_sub(extra_bytes);
     if new_linear_size == 0 {
         return;
     }
@@ -516,11 +507,9 @@ pub unsafe fn FillCurrentSemiSpacePageButNBytes(
     );
     let _handles = rt::guard(handles);
     if !out_handles.is_null() {
-        vector_Handle_FixedArray::insert_db56(
+        vector_Handle_FixedArray::__Cr_insert_T_T_T_539_c4e87(
             out_handles,
-            __wrap_iter_const_Handle_FixedArray_ptr::new_Handle_FixedArray_ptr_0(vector_Handle_FixedArray::end(
-                out_handles,
-            )),
+            __wrap_iter::<*const Handle<FixedArray>>::new_T_56(vector_Handle_FixedArray::end(out_handles)),
             vector_Handle_FixedArray::begin(handles),
             vector_Handle_FixedArray::end(handles),
         );
@@ -624,16 +613,16 @@ impl ManualGCScope {
                 InvokeAtomicMajorGC(isolate);
             }
         }
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).concurrent_marking, false);
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).concurrent_sweeping, false);
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).concurrent_minor_ms_marking, false);
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).stress_incremental_marking, false);
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).concurrent_marking, false);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).concurrent_sweeping, false);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).concurrent_minor_ms_marking, false);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).stress_incremental_marking, false);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).stress_concurrent_allocation, false);
         // Parallel marking has a dependency on concurrent marking.
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).parallel_marking, false);
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).detect_ineffective_gcs_near_heap_limit, false);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).parallel_marking, false);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).detect_ineffective_gcs_near_heap_limit, false);
         // CppHeap concurrent marking has a dependency on concurrent marking.
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).cppheap_concurrent_marking, false);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).cppheap_concurrent_marking, false);
         if !(*this).isolate_.is_null() {
             CppHeap::UpdateGCCapabilitiesFromFlagsForTesting(CppHeap::From(Heap::cpp_heap(Isolate::heap(
                 (*this).isolate_,
@@ -642,26 +631,26 @@ impl ManualGCScope {
     }
 
     pub unsafe fn dtor(this: *mut Self) {
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).concurrent_marking, (*this).flag_concurrent_marking_);
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).concurrent_sweeping, (*this).flag_concurrent_sweeping_);
-        FlagValue_bool::Set(
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).concurrent_marking, (*this).flag_concurrent_marking_);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).concurrent_sweeping, (*this).flag_concurrent_sweeping_);
+        FlagValue::<bool>::Set_bool(
             &raw mut (*v8_flags.p()).concurrent_minor_ms_marking,
             (*this).flag_concurrent_minor_ms_marking_,
         );
-        FlagValue_bool::Set(
+        FlagValue::<bool>::Set_bool(
             &raw mut (*v8_flags.p()).stress_concurrent_allocation,
             (*this).flag_stress_concurrent_allocation_,
         );
-        FlagValue_bool::Set(
+        FlagValue::<bool>::Set_bool(
             &raw mut (*v8_flags.p()).stress_incremental_marking,
             (*this).flag_stress_incremental_marking_,
         );
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).parallel_marking, (*this).flag_parallel_marking_);
-        FlagValue_bool::Set(
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).parallel_marking, (*this).flag_parallel_marking_);
+        FlagValue::<bool>::Set_bool(
             &raw mut (*v8_flags.p()).detect_ineffective_gcs_near_heap_limit,
             (*this).flag_detect_ineffective_gcs_near_heap_limit_,
         );
-        FlagValue_bool::Set(
+        FlagValue::<bool>::Set_bool(
             &raw mut (*v8_flags.p()).cppheap_concurrent_marking,
             (*this).flag_cppheap_concurrent_marking_,
         );
@@ -683,13 +672,12 @@ pub unsafe fn AbandonCurrentlyFreeMemory(space: *mut PagedSpace) {
     );
     let _safepoint_scope = rt::guard(safepoint_scope);
     Heap::FreeLinearAllocationAreas(heap);
-    let range_1: *mut PagedSpace = space;
-    let mut begin_1 = PagedSpaceBase::begin(range_1 as *mut PagedSpaceBase);
-    let end_1 = PagedSpaceBase::end(range_1 as *mut PagedSpaceBase);
-    while begin_1.op_ne(end_1) {
-        let page = PageIterator::op_deref(&raw mut begin_1);
+    let mut begin_1 = PagedSpaceBase::begin(space as *mut PagedSpaceBase);
+    let end_1 = PagedSpaceBase::end(space as *mut PagedSpaceBase);
+    while begin_1.internal_op_ne_T_const_55b61(end_1) {
+        let page = PageIteratorImpl::<NormalPage, *mut NormalPage>::op_deref(&raw mut begin_1);
         NormalPage::MarkNeverAllocateForTesting(page);
-        PageIterator::op_inc(&raw mut begin_1);
+        PageIteratorImpl::<NormalPage, *mut NormalPage>::internal_op_inc_eee87(&raw mut begin_1);
     }
 }
 
@@ -707,8 +695,8 @@ pub unsafe fn AllocateAligned(
         heap,
         obj.address(),
         size,
-        ClearFreedMemoryMode::new(false),
-        optional_AllocationType::new(),
+        StrongAlias::<ClearFreedMemoryModeTag, bool>::base_new_T_68e01(false),
+        __Cr_optional_15d95::<u8>::__Cr_new_7944d(),
     );
     obj
 }
@@ -716,7 +704,7 @@ pub unsafe fn AllocateAligned(
 pub unsafe fn AlignOldSpace(heap: *mut Heap, alignment: AllocationAlignment, offset: i32) -> usize {
     let old_space = IsolateData::old_allocation_info(Isolate::isolate_data(Heap::isolate(heap)));
     let fill = MainAllocator::GetFillToAlign(LinearAllocationArea::top(old_space), alignment);
-    let allocation: i32 = fill.wrapping_add(offset);
+    let allocation = fill.wrapping_add(offset);
     if allocation != 0 {
         AllocateAligned(heap, HeapAllocator::old_space_allocator(Heap::allocator(heap)), allocation, kTaggedAligned);
     }
@@ -764,20 +752,26 @@ impl HeapInternalsBase {
         length: u32,
         allocation_type: AllocationType,
     ) -> AllocationResult {
-        let size = PrimitiveArrayBase_ByteArray_u8::SizeFor(length as i32);
+        let size = PrimitiveArrayBase_ByteArray_u8::internal_SizeFor_i32_899b3(length as i32);
         let mut result = Tagged_HeapObject::new();
         let allocation = Heap::AllocateRaw(heap, size, allocation_type, allocation_origin::kRuntime, kTaggedAligned);
         if !allocation.To_HeapObject(&raw mut result) {
             return allocation;
         }
-        HeapObject::set_map_after_allocation_Isolate(
+        HeapObject::set_map_after_allocation::<Isolate>(
             result.op_arrow(),
             Heap::isolate(heap),
-            Tagged_Map::new_ReadOnly_Map(ReadOnlyRoots::new(heap).byte_array_map()),
+            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+                ReadOnlyRoots::new(heap).byte_array_map(),
+            ),
             SKIP_WRITE_BARRIER,
         );
         FixedArrayBase::set_length(
-            &raw mut (*Cast_ByteArray_HeapObject_Tagged(result, SourceLocation::CurrentIfDebug()).op_arrow()).base.base,
+            internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<ByteArray>(
+                result,
+                SourceLocation::CurrentIfDebug(),
+            )
+            .op_arrow() as *mut FixedArrayBase,
             length,
         );
         AllocationResult::FromObject(result)
@@ -789,26 +783,31 @@ impl HeapInternalsBase {
         length: u32,
         allocation: AllocationType,
     ) -> AllocationResult {
-        let size = TaggedArrayBase_FixedArray_Object::SizeFor(length as i32);
+        let size = TaggedArrayBase_FixedArray_Object::internal_SizeFor_i32_c090c(length as i32);
         let mut obj = Tagged_HeapObject::new();
         let result = Heap::AllocateRaw(heap, size, allocation, allocation_origin::kRuntime, kTaggedAligned);
         if !result.To_HeapObject(&raw mut obj) {
             return result;
         }
-        HeapObject::set_map_after_allocation_Isolate(
+        HeapObject::set_map_after_allocation::<Isolate>(
             obj.op_arrow(),
             Heap::isolate(heap),
-            Tagged_Map::new_ReadOnly_Map(ReadOnlyRoots::new(heap).fixed_array_map()),
+            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+                ReadOnlyRoots::new(heap).fixed_array_map(),
+            ),
             SKIP_WRITE_BARRIER,
         );
-        let array = Cast_FixedArray_HeapObject_Tagged(obj, SourceLocation::CurrentIfDebug());
-        FixedArrayBase::set_length(&raw mut (*array.op_arrow()).base.base, length);
-        MemsetTagged_CompressedObjectSlot(
-            TaggedArrayBase_FixedArray_Object::RawFieldOfFirstElement(
+        let array = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<FixedArray>(
+            obj,
+            SourceLocation::CurrentIfDebug(),
+        );
+        FixedArrayBase::set_length(array.op_arrow() as *mut FixedArrayBase, length);
+        MemsetTagged_T::<CompressedObjectSlot>(
+            TaggedArrayBase_FixedArray_Object::internal_RawFieldOfFirstElement_const_04709(
                 array.op_arrow() as *const TaggedArrayBase_FixedArray_Object
             )
             .base,
-            Tagged_MaybeObject::new_ReadOnly_Undefined(ReadOnlyRoots::new(heap).undefined_value()),
+            Tagged_MaybeObject::internal_new_T_674_a92d7::<Undefined>(ReadOnlyRoots::new(heap).undefined_value()),
             length as usize,
         );
         AllocationResult::FromObject(array.base)
@@ -825,16 +824,16 @@ impl HeapInternalsBase {
             return alloc_;
         }
         let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
-        HeapObject::set_map_after_allocation_Isolate(
+        HeapObject::set_map_after_allocation::<Isolate>(
             obj.op_arrow(),
             isolate,
-            Isolate::meta_map(isolate).op_deref(),
+            Isolate::meta_map(isolate).internal_op_deref_const_a21ff(),
             UPDATE_WRITE_BARRIER,
         );
         AllocationResult::FromObject(
             Factory::InitializeMap(
                 Isolate::factory(isolate),
-                Cast_Map_HeapObject_Tagged(obj, SourceLocation::CurrentIfDebug()),
+                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Map>(obj, SourceLocation::CurrentIfDebug()),
                 instance_types::JS_OBJECT_TYPE,
                 JSObject::kHeaderSize,
                 TERMINAL_FAST_ELEMENTS_KIND,
@@ -860,8 +859,8 @@ pub unsafe fn InvokeMajorGC(isolate: *mut Isolate) {
         OLD_SPACE,
         garbage_collection_reason::kTesting,
         kNoGCCallbackFlags,
-        PerformHeapLimitCheck::new(true),
-        PerformIneffectiveMarkCompactCheck::new(true),
+        StrongAlias::<PerformHeapLimitCheckTag, bool>::base_new_T_68e01(true),
+        StrongAlias::<PerformIneffectiveMarkCompactCheckTag, bool>::base_new_T_68e01(true),
     );
 }
 
@@ -869,10 +868,10 @@ pub unsafe fn InvokeMajorGC(isolate: *mut Isolate) {
 pub unsafe fn InvokeMajorGC_GCFlag(isolate: *mut Isolate, gc_flag: GCFlag) {
     Heap::CollectAllGarbage(
         Isolate::heap(isolate),
-        GCFlags::new_GCFlag(gc_flag),
+        Flags::<u8, u8>::base_new_T_a7beb(gc_flag),
         garbage_collection_reason::kTesting,
         kNoGCCallbackFlags,
-        PerformHeapLimitCheck::new(true),
+        StrongAlias::<PerformHeapLimitCheckTag, bool>::base_new_T_68e01(true),
     );
 }
 
@@ -883,8 +882,8 @@ pub unsafe fn InvokeMinorGC(isolate: *mut Isolate) {
         NEW_SPACE,
         garbage_collection_reason::kTesting,
         kNoGCCallbackFlags,
-        PerformHeapLimitCheck::new(true),
-        PerformIneffectiveMarkCompactCheck::new(true),
+        StrongAlias::<PerformHeapLimitCheckTag, bool>::base_new_T_68e01(true),
+        StrongAlias::<PerformIneffectiveMarkCompactCheckTag, bool>::base_new_T_68e01(true),
     );
 }
 
@@ -893,7 +892,7 @@ pub unsafe fn InvokeAtomicMajorGC(isolate: *mut Isolate) {
     let heap = Isolate::heap(isolate);
     Heap::PreciseCollectAllGarbage(
         heap,
-        GCFlags::new_GCFlag(gc_flag::kNoFlags),
+        Flags::<u8, u8>::base_new_T_a7beb(gc_flag::kNoFlags),
         garbage_collection_reason::kTesting,
         kNoGCCallbackFlags,
     );
@@ -926,21 +925,27 @@ pub unsafe fn InvokeMemoryReducingMajorGCs(isolate: *mut Isolate) {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WithHeapInternals_TestJSSharedMemoryWithIsolate {
-    pub base: TestJSSharedMemoryWithIsolate,
+pub struct WithHeapInternals<TMixin> {
+    pub base: TMixin,
 }
+
+pub type WithHeapInternals_TestJSSharedMemoryWithIsolate =
+    WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WithHeapInternals_TestJSSharedMemoryWithIsolate_vtable {
-    pub destroy: unsafe fn(*mut WithHeapInternals_TestJSSharedMemoryWithIsolate),
-    pub delete: unsafe fn(*mut WithHeapInternals_TestJSSharedMemoryWithIsolate),
-    pub SetUp: unsafe fn(*mut WithHeapInternals_TestJSSharedMemoryWithIsolate),
-    pub TearDown: unsafe fn(*mut WithHeapInternals_TestJSSharedMemoryWithIsolate),
-    pub TestBody: unsafe fn(*mut WithHeapInternals_TestJSSharedMemoryWithIsolate),
-    pub Setup:
-        unsafe fn(*mut WithHeapInternals_TestJSSharedMemoryWithIsolate) -> *mut Test_Setup_should_be_spelled_SetUp,
+pub struct WithHeapInternals_vtable<TMixin> {
+    pub destroy: unsafe fn(*mut WithHeapInternals<TMixin>),
+    pub delete: unsafe fn(*mut WithHeapInternals<TMixin>),
+    pub SetUp: unsafe fn(*mut WithHeapInternals<TMixin>),
+    pub TearDown: unsafe fn(*mut WithHeapInternals<TMixin>),
+    pub TestBody: unsafe fn(*mut WithHeapInternals<TMixin>),
+    pub Setup: unsafe fn(*mut WithHeapInternals<TMixin>) -> *mut Test_Setup_should_be_spelled_SetUp,
 }
+
+pub type WithHeapInternals_TestJSSharedMemoryWithIsolate_vtable = WithHeapInternals_vtable<
+    WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>,
+>;
 
 pub static WithHeapInternals_TestJSSharedMemoryWithIsolate_VTABLE: rt::Const<(
     rt::VTable<WithHeapInternals_TestJSSharedMemoryWithIsolate_vtable>,
@@ -948,9 +953,9 @@ pub static WithHeapInternals_TestJSSharedMemoryWithIsolate_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: WithHeapInternals_TestJSSharedMemoryWithIsolate_vtable {
-        destroy: WithHeapInternals_TestJSSharedMemoryWithIsolate::dtor,
+        destroy: WithHeapInternals_TestJSSharedMemoryWithIsolate::internal_dtor_61e9f,
         delete: |p0| unsafe {
-            WithHeapInternals_TestJSSharedMemoryWithIsolate::dtor(p0);
+            WithHeapInternals_TestJSSharedMemoryWithIsolate::internal_dtor_61e9f(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
@@ -962,77 +967,73 @@ pub static WithHeapInternals_TestJSSharedMemoryWithIsolate_VTABLE: rt::Const<(
 
 impl WithHeapInternals_TestJSSharedMemoryWithIsolate {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TestJSSharedMemoryWithIsolate::dtor(this as *mut TestJSSharedMemoryWithIsolate);
+    pub unsafe fn internal_dtor_61e9f(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_dtor_526f5(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WithHeapInternals_bd92 {
-    pub base: WithInternalIsolateMixin_9c7e,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WithHeapInternals_bd92_vtable {
-    pub destroy: unsafe fn(*mut WithHeapInternals_bd92),
-    pub delete: unsafe fn(*mut WithHeapInternals_bd92),
-    pub SetUp: unsafe fn(*mut WithHeapInternals_bd92),
-    pub TearDown: unsafe fn(*mut WithHeapInternals_bd92),
-    pub TestBody: unsafe fn(*mut WithHeapInternals_bd92),
-    pub Setup: unsafe fn(*mut WithHeapInternals_bd92) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static WithHeapInternals_bd92_VTABLE: rt::Const<(rt::VTable<WithHeapInternals_bd92_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: WithHeapInternals_bd92_vtable {
-            destroy: WithHeapInternals_bd92::dtor,
-            delete: |p0| unsafe {
-                WithHeapInternals_bd92::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-impl WithHeapInternals_bd92 {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin_9c7e::dtor(this as *mut WithInternalIsolateMixin_9c7e);
+    pub unsafe fn internal_ctor_447a8(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_ctor_10ddf(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
+        *(this as *mut *const rt::Table) =
+            &raw const WithHeapInternals_TestJSSharedMemoryWithIsolate_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn SetForceGCOnNextAllocation(this: *mut Self, value: bool) {
+        HeapInternalsBase::SetForceGCOnNextAllocation(this as *mut HeapInternalsBase, Self::heap(this), value);
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TestWithHeapInternals {
-    pub base: WithInternalIsolateMixin_091f,
+pub static WithHeapInternals_bd92_VTABLE: rt::Const<(
+    rt::VTable<WithHeapInternals_vtable<WithInternalIsolateMixin<WithIsolateScopeMixin_fc78>>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: WithHeapInternals_vtable::<WithInternalIsolateMixin<WithIsolateScopeMixin_fc78>> {
+        destroy: WithHeapInternals::<WithInternalIsolateMixin<WithIsolateScopeMixin_fc78>>::internal_dtor_5a7c3,
+        delete: |p0| unsafe {
+            WithHeapInternals::<WithInternalIsolateMixin<WithIsolateScopeMixin_fc78>>::internal_dtor_5a7c3(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: |p0| rt::pure_virtual(),
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin_fc78>> {
+    #[inline]
+    pub unsafe fn internal_dtor_5a7c3(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin_fc78>::internal_dtor_89a99(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin_fc78>,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn internal_ctor_7895f(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin_fc78>::internal_ctor_c66c3(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin_fc78>,
+        );
+        *(this as *mut *const rt::Table) = &raw const WithHeapInternals_bd92_VTABLE.0.0.slots as *const rt::Table;
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TestWithHeapInternals_vtable {
-    pub destroy: unsafe fn(*mut TestWithHeapInternals),
-    pub delete: unsafe fn(*mut TestWithHeapInternals),
-    pub SetUp: unsafe fn(*mut TestWithHeapInternals),
-    pub TearDown: unsafe fn(*mut TestWithHeapInternals),
-    pub TestBody: unsafe fn(*mut TestWithHeapInternals),
-    pub Setup: unsafe fn(*mut TestWithHeapInternals) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
+pub type TestWithHeapInternals =
+    WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>>;
+
+pub type TestWithHeapInternals_vtable = WithHeapInternals_vtable<
+    WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>,
+>;
 
 pub static TestWithHeapInternals_VTABLE: rt::Const<(rt::VTable<TestWithHeapInternals_vtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
         slots: TestWithHeapInternals_vtable {
-            destroy: TestWithHeapInternals::dtor,
+            destroy: TestWithHeapInternals::internal_dtor_21f86,
             delete: |p0| unsafe {
-                TestWithHeapInternals::dtor(p0);
+                TestWithHeapInternals::internal_dtor_21f86(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
@@ -1044,403 +1045,44 @@ pub static TestWithHeapInternals_VTABLE: rt::Const<(rt::VTable<TestWithHeapInter
 
 impl TestWithHeapInternals {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin_091f::dtor(this as *mut WithInternalIsolateMixin_091f);
+    pub unsafe fn internal_dtor_21f86(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>::internal_dtor_e3049(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>);
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WithHeapInternals_c91d {
-    pub base: WithInternalIsolateMixin_d957,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WithHeapInternals_c91d_vtable {
-    pub destroy: unsafe fn(*mut WithHeapInternals_c91d),
-    pub delete: unsafe fn(*mut WithHeapInternals_c91d),
-    pub SetUp: unsafe fn(*mut WithHeapInternals_c91d),
-    pub TearDown: unsafe fn(*mut WithHeapInternals_c91d),
-    pub TestBody: unsafe fn(*mut WithHeapInternals_c91d),
-    pub Setup: unsafe fn(*mut WithHeapInternals_c91d) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static WithHeapInternals_c91d_VTABLE: rt::Const<(rt::VTable<WithHeapInternals_c91d_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: WithHeapInternals_c91d_vtable {
-            destroy: WithHeapInternals_c91d::dtor,
-            delete: |p0| unsafe {
-                WithHeapInternals_c91d::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-impl WithHeapInternals_c91d {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin_d957::dtor(this as *mut WithInternalIsolateMixin_d957);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WithHeapInternals_c6dd {
-    pub base: WithInternalIsolateMixin_aac1,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WithHeapInternals_c6dd_vtable {
-    pub destroy: unsafe fn(*mut WithHeapInternals_c6dd),
-    pub delete: unsafe fn(*mut WithHeapInternals_c6dd),
-    pub SetUp: unsafe fn(*mut WithHeapInternals_c6dd),
-    pub TearDown: unsafe fn(*mut WithHeapInternals_c6dd),
-    pub TestBody: unsafe fn(*mut WithHeapInternals_c6dd),
-    pub Setup: unsafe fn(*mut WithHeapInternals_c6dd) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static WithHeapInternals_c6dd_VTABLE: rt::Const<(rt::VTable<WithHeapInternals_c6dd_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: WithHeapInternals_c6dd_vtable {
-            destroy: WithHeapInternals_c6dd::dtor,
-            delete: |p0| unsafe {
-                WithHeapInternals_c6dd::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-impl WithHeapInternals_c6dd {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin_aac1::dtor(this as *mut WithInternalIsolateMixin_aac1);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WithHeapInternals_f0e5 {
-    pub base: WithInternalIsolateMixin_bc1f,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WithHeapInternals_f0e5_vtable {
-    pub destroy: unsafe fn(*mut WithHeapInternals_f0e5),
-    pub delete: unsafe fn(*mut WithHeapInternals_f0e5),
-    pub SetUp: unsafe fn(*mut WithHeapInternals_f0e5),
-    pub TearDown: unsafe fn(*mut WithHeapInternals_f0e5),
-    pub TestBody: unsafe fn(*mut WithHeapInternals_f0e5),
-    pub Setup: unsafe fn(*mut WithHeapInternals_f0e5) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static WithHeapInternals_f0e5_VTABLE: rt::Const<(rt::VTable<WithHeapInternals_f0e5_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: WithHeapInternals_f0e5_vtable {
-            destroy: WithHeapInternals_f0e5::dtor,
-            delete: |p0| unsafe {
-                WithHeapInternals_f0e5::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-impl WithHeapInternals_f0e5 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin_bc1f::dtor(this as *mut WithInternalIsolateMixin_bc1f);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WithHeapInternals_e674 {
-    pub base: WithInternalIsolateMixin_4ce3,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WithHeapInternals_e674_vtable {
-    pub destroy: unsafe fn(*mut WithHeapInternals_e674),
-    pub delete: unsafe fn(*mut WithHeapInternals_e674),
-    pub SetUp: unsafe fn(*mut WithHeapInternals_e674),
-    pub TearDown: unsafe fn(*mut WithHeapInternals_e674),
-    pub TestBody: unsafe fn(*mut WithHeapInternals_e674),
-    pub Setup: unsafe fn(*mut WithHeapInternals_e674) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static WithHeapInternals_e674_VTABLE: rt::Const<(rt::VTable<WithHeapInternals_e674_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: WithHeapInternals_e674_vtable {
-            destroy: WithHeapInternals_e674::dtor,
-            delete: |p0| unsafe {
-                WithHeapInternals_e674::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-impl WithHeapInternals_e674 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin_4ce3::dtor(this as *mut WithInternalIsolateMixin_4ce3);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WithHeapInternals_1c1e {
-    pub base: WithInternalIsolateMixin_b23e,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WithHeapInternals_1c1e_vtable {
-    pub destroy: unsafe fn(*mut WithHeapInternals_1c1e),
-    pub delete: unsafe fn(*mut WithHeapInternals_1c1e),
-    pub SetUp: unsafe fn(*mut WithHeapInternals_1c1e),
-    pub TearDown: unsafe fn(*mut WithHeapInternals_1c1e),
-    pub TestBody: unsafe fn(*mut WithHeapInternals_1c1e),
-    pub Setup: unsafe fn(*mut WithHeapInternals_1c1e) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static WithHeapInternals_1c1e_VTABLE: rt::Const<(rt::VTable<WithHeapInternals_1c1e_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: WithHeapInternals_1c1e_vtable {
-            destroy: WithHeapInternals_1c1e::dtor,
-            delete: |p0| unsafe {
-                WithHeapInternals_1c1e::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-impl WithHeapInternals_1c1e {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin_b23e::dtor(this as *mut WithInternalIsolateMixin_b23e);
-    }
-}
-
-impl WithHeapInternals_TestJSSharedMemoryWithIsolate {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        TestJSSharedMemoryWithIsolate::ctor(this as *mut TestJSSharedMemoryWithIsolate);
-        *(this as *mut *const rt::Table) =
-            &raw const WithHeapInternals_TestJSSharedMemoryWithIsolate_VTABLE.0.0.slots as *const rt::Table;
-    }
-}
-
-impl WithHeapInternals_bd92 {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin_9c7e::ctor(this as *mut WithInternalIsolateMixin_9c7e);
-        *(this as *mut *const rt::Table) = &raw const WithHeapInternals_bd92_VTABLE.0.0.slots as *const rt::Table;
-    }
-}
-
-impl TestWithHeapInternals {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin_091f::ctor(this as *mut WithInternalIsolateMixin_091f);
+    pub unsafe fn internal_ctor_86710(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>::internal_ctor_b9744(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>);
         *(this as *mut *const rt::Table) = &raw const TestWithHeapInternals_VTABLE.0.0.slots as *const rt::Table;
     }
-}
 
-impl WithHeapInternals_c91d {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin_d957::ctor(this as *mut WithInternalIsolateMixin_d957);
-        *(this as *mut *const rt::Table) = &raw const WithHeapInternals_c91d_VTABLE.0.0.slots as *const rt::Table;
-    }
-}
-
-impl WithHeapInternals_c6dd {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin_aac1::ctor(this as *mut WithInternalIsolateMixin_aac1);
-        *(this as *mut *const rt::Table) = &raw const WithHeapInternals_c6dd_VTABLE.0.0.slots as *const rt::Table;
-    }
-}
-
-impl WithHeapInternals_f0e5 {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin_bc1f::ctor(this as *mut WithInternalIsolateMixin_bc1f);
-        *(this as *mut *const rt::Table) = &raw const WithHeapInternals_f0e5_VTABLE.0.0.slots as *const rt::Table;
-    }
-}
-
-impl WithHeapInternals_e674 {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin_4ce3::ctor(this as *mut WithInternalIsolateMixin_4ce3);
-        *(this as *mut *const rt::Table) = &raw const WithHeapInternals_e674_VTABLE.0.0.slots as *const rt::Table;
-    }
-}
-
-impl WithHeapInternals_1c1e {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin_b23e::ctor(this as *mut WithInternalIsolateMixin_b23e);
-        *(this as *mut *const rt::Table) = &raw const WithHeapInternals_1c1e_VTABLE.0.0.slots as *const rt::Table;
-    }
-}
-
-impl WithHeapInternals_bd92 {
-    #[inline]
-    pub unsafe fn InvokeMajorGC(this: *mut Self) {
-        InvokeMajorGC(WithIsolateScopeMixin_fc78::i_isolate(this as *const WithIsolateScopeMixin_fc78));
-    }
-}
-
-impl TestWithHeapInternals {
-    #[inline]
-    pub unsafe fn InvokeMajorGC(this: *mut Self) {
-        InvokeMajorGC(WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583));
-    }
-}
-
-impl WithHeapInternals_c6dd {
-    #[inline]
-    pub unsafe fn InvokeMajorGC(this: *mut Self) {
-        InvokeMajorGC(WithIsolateScopeMixin_f9b2::i_isolate(this as *const WithIsolateScopeMixin_f9b2));
-    }
-}
-
-impl WithHeapInternals_e674 {
-    #[inline]
-    pub unsafe fn InvokeMajorGC(this: *mut Self) {
-        InvokeMajorGC(WithIsolateScopeMixin_2fbc::i_isolate(this as *const WithIsolateScopeMixin_2fbc));
-    }
-}
-
-impl TestWithHeapInternals {
-    #[inline]
-    pub unsafe fn InvokeMinorGC(this: *mut Self) {
-        InvokeMinorGC(WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583));
-    }
-}
-
-impl WithHeapInternals_c6dd {
-    #[inline]
-    pub unsafe fn InvokeMinorGC(this: *mut Self) {
-        InvokeMinorGC(WithIsolateScopeMixin_f9b2::i_isolate(this as *const WithIsolateScopeMixin_f9b2));
-    }
-}
-
-impl TestWithHeapInternals {
     #[inline]
     pub unsafe fn InvokeAtomicMajorGC(this: *mut Self) {
-        InvokeAtomicMajorGC(WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583));
+        InvokeAtomicMajorGC(WithIsolateScopeMixin::<WithIsolateMixin_WithCppHeap_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
+        ));
     }
 
     #[inline]
     pub unsafe fn InvokeAtomicMinorGC(this: *mut Self) {
-        InvokeAtomicMinorGC(WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583));
+        InvokeAtomicMinorGC(WithIsolateScopeMixin::<WithIsolateMixin_WithCppHeap_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
+        ));
     }
 
     #[inline]
     pub unsafe fn InvokeMemoryReducingMajorGCs(this: *mut Self) {
-        InvokeMemoryReducingMajorGCs(WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583));
+        InvokeMemoryReducingMajorGCs(
+            WithIsolateScopeMixin::<WithIsolateMixin_WithCppHeap_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
+            ),
+        );
     }
-}
 
-impl WithHeapInternals_TestJSSharedMemoryWithIsolate {
-    #[inline]
-    pub unsafe fn heap(this: *const Self) -> *mut Heap {
-        Isolate::heap(WithIsolateScopeMixin_d3d0::i_isolate(this as *const WithIsolateScopeMixin_d3d0))
-    }
-}
-
-impl WithHeapInternals_bd92 {
-    #[inline]
-    pub unsafe fn heap(this: *const Self) -> *mut Heap {
-        Isolate::heap(WithIsolateScopeMixin_fc78::i_isolate(this as *const WithIsolateScopeMixin_fc78))
-    }
-}
-
-impl TestWithHeapInternals {
-    #[inline]
-    pub unsafe fn heap(this: *const Self) -> *mut Heap {
-        Isolate::heap(WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583))
-    }
-}
-
-impl WithHeapInternals_c6dd {
-    #[inline]
-    pub unsafe fn heap(this: *const Self) -> *mut Heap {
-        Isolate::heap(WithIsolateScopeMixin_f9b2::i_isolate(this as *const WithIsolateScopeMixin_f9b2))
-    }
-}
-
-impl WithHeapInternals_f0e5 {
-    #[inline]
-    pub unsafe fn heap(this: *const Self) -> *mut Heap {
-        Isolate::heap(WithIsolateScopeMixin_7b75::i_isolate(this as *const WithIsolateScopeMixin_7b75))
-    }
-}
-
-impl TestWithHeapInternals {
     #[inline]
     pub unsafe fn OldGenerationSpaceAvailable(this: *mut Self) -> usize {
         HeapInternalsBase::OldGenerationSpaceAvailable(Self::heap(this))
     }
 
-    #[inline]
-    pub unsafe fn SimulateIncrementalMarking(this: *mut Self, force_completion: bool) {
-        HeapInternalsBase::SimulateIncrementalMarking(
-            this as *mut HeapInternalsBase,
-            Self::heap(this),
-            force_completion,
-        );
-    }
-}
-
-impl WithHeapInternals_c6dd {
-    #[inline]
-    pub unsafe fn SimulateIncrementalMarking(this: *mut Self, force_completion: bool) {
-        HeapInternalsBase::SimulateIncrementalMarking(
-            this as *mut HeapInternalsBase,
-            Self::heap(this),
-            force_completion,
-        );
-    }
-}
-
-impl TestWithHeapInternals {
     #[inline]
     pub unsafe fn SimulateFullSpace_NewSpace_ptr(
         this: *mut Self,
@@ -1449,103 +1091,17 @@ impl TestWithHeapInternals {
     ) {
         HeapInternalsBase::SimulateFullSpace_NewSpace_ptr(this as *mut HeapInternalsBase, space, out_handles);
     }
-}
 
-impl WithHeapInternals_TestJSSharedMemoryWithIsolate {
-    #[inline]
-    pub unsafe fn SimulateFullSpace(space: *mut PagedSpace) { HeapInternalsBase::SimulateFullSpace(space); }
-}
-
-impl TestWithHeapInternals {
-    #[inline]
-    pub unsafe fn SimulateFullSpace(space: *mut PagedSpace) { HeapInternalsBase::SimulateFullSpace(space); }
-}
-
-impl WithHeapInternals_f0e5 {
-    #[inline]
-    pub unsafe fn SimulateFullSpace(space: *mut PagedSpace) { HeapInternalsBase::SimulateFullSpace(space); }
-}
-
-impl TestWithHeapInternals {
     #[inline]
     pub unsafe fn FillCurrentPage(this: *mut Self, space: *mut NewSpace, out_handles: *mut vector_Handle_FixedArray) {
         HeapInternalsBase::FillCurrentPage(this as *mut HeapInternalsBase, space, out_handles);
     }
 
     #[inline]
-    pub unsafe fn AllocateByteArrayForTest(
-        this: *mut Self,
-        heap: *mut Heap,
-        length: u32,
-        allocation_type: AllocationType,
-    ) -> AllocationResult {
-        HeapInternalsBase::AllocateByteArrayForTest(this as *mut HeapInternalsBase, heap, length, allocation_type)
-    }
-}
-
-impl WithHeapInternals_c6dd {
-    #[inline]
-    pub unsafe fn AllocateByteArrayForTest(
-        this: *mut Self,
-        heap: *mut Heap,
-        length: u32,
-        allocation_type: AllocationType,
-    ) -> AllocationResult {
-        HeapInternalsBase::AllocateByteArrayForTest(this as *mut HeapInternalsBase, heap, length, allocation_type)
-    }
-}
-
-impl TestWithHeapInternals {
-    #[inline]
-    pub unsafe fn AllocateFixedArrayForTest(
-        this: *mut Self,
-        heap: *mut Heap,
-        length: u32,
-        allocation: AllocationType,
-    ) -> AllocationResult {
-        HeapInternalsBase::AllocateFixedArrayForTest(this as *mut HeapInternalsBase, heap, length, allocation)
-    }
-}
-
-impl WithHeapInternals_c6dd {
-    #[inline]
-    pub unsafe fn AllocateFixedArrayForTest(
-        this: *mut Self,
-        heap: *mut Heap,
-        length: u32,
-        allocation: AllocationType,
-    ) -> AllocationResult {
-        HeapInternalsBase::AllocateFixedArrayForTest(this as *mut HeapInternalsBase, heap, length, allocation)
-    }
-}
-
-impl TestWithHeapInternals {
-    #[inline]
     pub unsafe fn AllocateMapForTest(this: *mut Self, isolate: *mut Isolate) -> AllocationResult {
         HeapInternalsBase::AllocateMapForTest(this as *mut HeapInternalsBase, isolate)
     }
 
-    #[inline]
-    pub unsafe fn SetForceOOM(this: *mut Self, value: bool) {
-        HeapInternalsBase::SetForceOOM(this as *mut HeapInternalsBase, Self::heap(this), value);
-    }
-}
-
-impl WithHeapInternals_c6dd {
-    #[inline]
-    pub unsafe fn SetForceOOM(this: *mut Self, value: bool) {
-        HeapInternalsBase::SetForceOOM(this as *mut HeapInternalsBase, Self::heap(this), value);
-    }
-}
-
-impl WithHeapInternals_TestJSSharedMemoryWithIsolate {
-    #[inline]
-    pub unsafe fn SetForceGCOnNextAllocation(this: *mut Self, value: bool) {
-        HeapInternalsBase::SetForceGCOnNextAllocation(this as *mut HeapInternalsBase, Self::heap(this), value);
-    }
-}
-
-impl TestWithHeapInternals {
     #[inline]
     pub unsafe fn SetDelaySweeperTasksForTesting(this: *mut Self, value: bool) {
         HeapInternalsBase::SetDelaySweeperTasksForTesting(this as *mut HeapInternalsBase, Self::heap(this), value);
@@ -1580,26 +1136,16 @@ impl TestWithHeapInternals {
             complete_sweeping_reason::kTesting,
         );
         Heap::FreeMainThreadLinearAllocationAreas(Self::heap(this));
-        let range_1: *mut OldSpace = Heap::old_space(Self::heap(this));
+        let range_1 = Heap::old_space(Self::heap(this));
         let mut begin_1 = PagedSpaceBase::begin(range_1 as *mut PagedSpaceBase);
         let end_1 = PagedSpaceBase::end(range_1 as *mut PagedSpaceBase);
-        while begin_1.op_ne(end_1) {
-            let page = PageIterator::op_deref(&raw mut begin_1);
+        while begin_1.internal_op_ne_T_const_55b61(end_1) {
+            let page = PageIteratorImpl::<NormalPage, *mut NormalPage>::op_deref(&raw mut begin_1);
             NormalPage::MarkNeverAllocateForTesting(page);
-            PageIterator::op_inc(&raw mut begin_1);
+            PageIteratorImpl::<NormalPage, *mut NormalPage>::internal_op_inc_eee87(&raw mut begin_1);
         }
     }
 
-    #[inline]
-    pub unsafe fn ForceEvacuationCandidate(this: *mut Self, page: *mut NormalPage) { ForceEvacuationCandidate(page); }
-}
-
-impl WithHeapInternals_c6dd {
-    #[inline]
-    pub unsafe fn ForceEvacuationCandidate(this: *mut Self, page: *mut NormalPage) { ForceEvacuationCandidate(page); }
-}
-
-impl TestWithHeapInternals {
     #[inline]
     pub unsafe fn EmptyNewSpaceUsingGC(this: *mut Self) { Self::InvokeMajorGC(this); }
 
@@ -1638,10 +1184,265 @@ impl TestWithHeapInternals {
     }
 }
 
+pub type WithHeapInternals_c91d =
+    WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_42f9>>>;
+
+pub type WithHeapInternals_c91d_vtable =
+    WithHeapInternals_vtable<WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_42f9>>>;
+
+pub static WithHeapInternals_c91d_VTABLE: rt::Const<(rt::VTable<WithHeapInternals_c91d_vtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: WithHeapInternals_c91d_vtable {
+            destroy: WithHeapInternals_c91d::internal_dtor_65b96,
+            delete: |p0| unsafe {
+                WithHeapInternals_c91d::internal_dtor_65b96(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+            TestBody: |p0| rt::pure_virtual(),
+            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        },
+    },));
+
+impl WithHeapInternals_c91d {
+    #[inline]
+    pub unsafe fn internal_dtor_65b96(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_42f9>>::internal_dtor_5bed1(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_42f9>>,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn internal_ctor_beb99(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_42f9>>::internal_ctor_c0c5e(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_42f9>>,
+        );
+        *(this as *mut *const rt::Table) = &raw const WithHeapInternals_c91d_VTABLE.0.0.slots as *const rt::Table;
+    }
+}
+
+pub type WithHeapInternals_c6dd =
+    WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_d51d>>>;
+
+pub type WithHeapInternals_c6dd_vtable =
+    WithHeapInternals_vtable<WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_d51d>>>;
+
+pub static WithHeapInternals_c6dd_VTABLE: rt::Const<(rt::VTable<WithHeapInternals_c6dd_vtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: WithHeapInternals_c6dd_vtable {
+            destroy: WithHeapInternals_c6dd::internal_dtor_bdd07,
+            delete: |p0| unsafe {
+                WithHeapInternals_c6dd::internal_dtor_bdd07(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+            TestBody: |p0| rt::pure_virtual(),
+            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        },
+    },));
+
+impl WithHeapInternals_c6dd {
+    #[inline]
+    pub unsafe fn internal_dtor_bdd07(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_d51d>>::internal_dtor_77d02(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_d51d>>,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn internal_ctor_90930(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_d51d>>::internal_ctor_c44e9(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_d51d>>,
+        );
+        *(this as *mut *const rt::Table) = &raw const WithHeapInternals_c6dd_VTABLE.0.0.slots as *const rt::Table;
+    }
+}
+
+pub type WithHeapInternals_f0e5 =
+    WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_9c72>>>;
+
+pub type WithHeapInternals_f0e5_vtable =
+    WithHeapInternals_vtable<WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_9c72>>>;
+
+pub static WithHeapInternals_f0e5_VTABLE: rt::Const<(rt::VTable<WithHeapInternals_f0e5_vtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: WithHeapInternals_f0e5_vtable {
+            destroy: WithHeapInternals_f0e5::internal_dtor_0ad82,
+            delete: |p0| unsafe {
+                WithHeapInternals_f0e5::internal_dtor_0ad82(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+            TestBody: |p0| rt::pure_virtual(),
+            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        },
+    },));
+
+impl WithHeapInternals_f0e5 {
+    #[inline]
+    pub unsafe fn internal_dtor_0ad82(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_9c72>>::internal_dtor_1643d(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_9c72>>,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn internal_ctor_f8174(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_9c72>>::internal_ctor_ac255(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_9c72>>,
+        );
+        *(this as *mut *const rt::Table) = &raw const WithHeapInternals_f0e5_VTABLE.0.0.slots as *const rt::Table;
+    }
+}
+
+pub static WithHeapInternals_e674_VTABLE: rt::Const<(
+    rt::VTable<WithHeapInternals_vtable<WithInternalIsolateMixin<WithIsolateScopeMixin_2fbc>>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: WithHeapInternals_vtable::<WithInternalIsolateMixin<WithIsolateScopeMixin_2fbc>> {
+        destroy: WithHeapInternals::<WithInternalIsolateMixin<WithIsolateScopeMixin_2fbc>>::internal_dtor_a1d9e,
+        delete: |p0| unsafe {
+            WithHeapInternals::<WithInternalIsolateMixin<WithIsolateScopeMixin_2fbc>>::internal_dtor_a1d9e(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: |p0| rt::pure_virtual(),
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin_2fbc>> {
+    #[inline]
+    pub unsafe fn internal_dtor_a1d9e(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin_2fbc>::internal_dtor_ef304(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin_2fbc>,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn internal_ctor_4644a(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin_2fbc>::internal_ctor_33caa(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin_2fbc>,
+        );
+        *(this as *mut *const rt::Table) = &raw const WithHeapInternals_e674_VTABLE.0.0.slots as *const rt::Table;
+    }
+}
+
+pub static WithHeapInternals_1c1e_VTABLE: rt::Const<(
+    rt::VTable<WithHeapInternals_vtable<WithInternalIsolateMixin<WithIsolateScopeMixin_2df2>>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: WithHeapInternals_vtable::<WithInternalIsolateMixin<WithIsolateScopeMixin_2df2>> {
+        destroy: WithHeapInternals::<WithInternalIsolateMixin<WithIsolateScopeMixin_2df2>>::internal_dtor_d6668,
+        delete: |p0| unsafe {
+            WithHeapInternals::<WithInternalIsolateMixin<WithIsolateScopeMixin_2df2>>::internal_dtor_d6668(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: |p0| rt::pure_virtual(),
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin_2df2>> {
+    #[inline]
+    pub unsafe fn internal_dtor_d6668(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin_2df2>::internal_dtor_7ee10(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin_2df2>,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn internal_ctor_72107(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin_2df2>::internal_ctor_917dc(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin_2df2>,
+        );
+        *(this as *mut *const rt::Table) = &raw const WithHeapInternals_1c1e_VTABLE.0.0.slots as *const rt::Table;
+    }
+}
+
+impl<T: Copy> WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin<T, 0>>>> {
+    #[inline]
+    pub unsafe fn InvokeMajorGC(this: *mut Self) {
+        InvokeMajorGC(WithIsolateScopeMixin::<WithIsolateMixin<T, 0>>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin<T, 0>>,
+        ));
+    }
+
+    #[inline]
+    pub unsafe fn heap(this: *const Self) -> *mut Heap {
+        Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin<T, 0>>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin<T, 0>>,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn SimulateFullSpace(space: *mut PagedSpace) { HeapInternalsBase::SimulateFullSpace(space); }
+}
+
+impl<T: Copy> WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin<WithCppHeap<T>, 0>>>> {
+    #[inline]
+    pub unsafe fn InvokeMinorGC(this: *mut Self) {
+        InvokeMinorGC(WithIsolateScopeMixin::<WithIsolateMixin<WithCppHeap<T>, 0>>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin<WithCppHeap<T>, 0>>,
+        ));
+    }
+
+    #[inline]
+    pub unsafe fn SimulateIncrementalMarking(this: *mut Self, force_completion: bool) {
+        HeapInternalsBase::SimulateIncrementalMarking(
+            this as *mut HeapInternalsBase,
+            Self::heap(this),
+            force_completion,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn AllocateByteArrayForTest(
+        this: *mut Self,
+        heap: *mut Heap,
+        length: u32,
+        allocation_type: AllocationType,
+    ) -> AllocationResult {
+        HeapInternalsBase::AllocateByteArrayForTest(this as *mut HeapInternalsBase, heap, length, allocation_type)
+    }
+
+    #[inline]
+    pub unsafe fn AllocateFixedArrayForTest(
+        this: *mut Self,
+        heap: *mut Heap,
+        length: u32,
+        allocation: AllocationType,
+    ) -> AllocationResult {
+        HeapInternalsBase::AllocateFixedArrayForTest(this as *mut HeapInternalsBase, heap, length, allocation)
+    }
+
+    #[inline]
+    pub unsafe fn SetForceOOM(this: *mut Self, value: bool) {
+        HeapInternalsBase::SetForceOOM(this as *mut HeapInternalsBase, Self::heap(this), value);
+    }
+
+    #[inline]
+    pub unsafe fn ForceEvacuationCandidate(this: *mut Self, page: *mut NormalPage) { ForceEvacuationCandidate(page); }
+}
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestWithPlatformAndHeapInternals {
-    pub base: TestWithPlatform,
+    pub base: WithDefaultPlatformMixin<Test>,
 }
 
 #[repr(C)]
@@ -1675,77 +1476,42 @@ pub static TestWithPlatformAndHeapInternals_VTABLE: rt::Const<(rt::VTable<TestWi
 impl TestWithPlatformAndHeapInternals {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithPlatform::ctor(this as *mut TestWithPlatform);
+        WithDefaultPlatformMixin::<Test>::v8_ctor_5a2f3(this as *mut WithDefaultPlatformMixin<Test>);
         (*this).base.base.vptr = &raw const TestWithPlatformAndHeapInternals_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithPlatform::dtor(this as *mut TestWithPlatform); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithDefaultPlatformMixin::<Test>::v8_dtor_f9578(this as *mut WithDefaultPlatformMixin<Test>);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WithCppHeap_TestWithPlatform {
-    pub base: TestWithPlatform,
+pub struct WithCppHeap<TMixin> {
+    pub base: TMixin,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WithCppHeap_TestWithPlatform_vtable {
-    pub destroy: unsafe fn(*mut WithCppHeap_TestWithPlatform),
-    pub delete: unsafe fn(*mut WithCppHeap_TestWithPlatform),
-    pub SetUp: unsafe fn(*mut WithCppHeap_TestWithPlatform),
-    pub TearDown: unsafe fn(*mut WithCppHeap_TestWithPlatform),
-    pub TestBody: unsafe fn(*mut WithCppHeap_TestWithPlatform),
-    pub Setup: unsafe fn(*mut WithCppHeap_TestWithPlatform) -> *mut Test_Setup_should_be_spelled_SetUp,
+pub struct WithCppHeap_vtable<TMixin> {
+    pub destroy: unsafe fn(*mut WithCppHeap<TMixin>),
+    pub delete: unsafe fn(*mut WithCppHeap<TMixin>),
+    pub SetUp: unsafe fn(*mut WithCppHeap<TMixin>),
+    pub TearDown: unsafe fn(*mut WithCppHeap<TMixin>),
+    pub TestBody: unsafe fn(*mut WithCppHeap<TMixin>),
+    pub Setup: unsafe fn(*mut WithCppHeap<TMixin>) -> *mut Test_Setup_should_be_spelled_SetUp,
 }
 
-pub static WithCppHeap_TestWithPlatform_VTABLE: rt::Const<(rt::VTable<WithCppHeap_TestWithPlatform_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: WithCppHeap_TestWithPlatform_vtable {
-            destroy: WithCppHeap_TestWithPlatform::dtor,
-            delete: |p0| unsafe {
-                WithCppHeap_TestWithPlatform::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-impl WithCppHeap_TestWithPlatform {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithPlatform::dtor(this as *mut TestWithPlatform); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WithCppHeap_c5ff {
-    pub base: WithDefaultPlatformMixin_WithSmallHeapFlagsMixin_Test,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WithCppHeap_c5ff_vtable {
-    pub destroy: unsafe fn(*mut WithCppHeap_c5ff),
-    pub delete: unsafe fn(*mut WithCppHeap_c5ff),
-    pub SetUp: unsafe fn(*mut WithCppHeap_c5ff),
-    pub TearDown: unsafe fn(*mut WithCppHeap_c5ff),
-    pub TestBody: unsafe fn(*mut WithCppHeap_c5ff),
-    pub Setup: unsafe fn(*mut WithCppHeap_c5ff) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static WithCppHeap_c5ff_VTABLE: rt::Const<(rt::VTable<WithCppHeap_c5ff_vtable>,)> = rt::Const::new((rt::VTable {
+pub static WithCppHeap_TestWithPlatform_VTABLE: rt::Const<(
+    rt::VTable<WithCppHeap_vtable<WithDefaultPlatformMixin<Test>>>,
+)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithCppHeap_c5ff_vtable {
-        destroy: WithCppHeap_c5ff::dtor,
+    slots: WithCppHeap_vtable::<WithDefaultPlatformMixin<Test>> {
+        destroy: WithCppHeap::<WithDefaultPlatformMixin<Test>>::internal_dtor_e3239,
         delete: |p0| unsafe {
-            WithCppHeap_c5ff::dtor(p0);
+            WithCppHeap::<WithDefaultPlatformMixin<Test>>::internal_dtor_e3239(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
@@ -1755,101 +1521,15 @@ pub static WithCppHeap_c5ff_VTABLE: rt::Const<(rt::VTable<WithCppHeap_c5ff_vtabl
     },
 },));
 
-impl WithCppHeap_c5ff {
+impl WithCppHeap<WithDefaultPlatformMixin<Test>> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithDefaultPlatformMixin_WithSmallHeapFlagsMixin_Test::dtor(
-            this as *mut WithDefaultPlatformMixin_WithSmallHeapFlagsMixin_Test,
-        );
+    pub unsafe fn internal_dtor_e3239(this: *mut Self) {
+        WithDefaultPlatformMixin::<Test>::v8_dtor_f9578(this as *mut WithDefaultPlatformMixin<Test>);
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WithCppHeap_bc90 {
-    pub base: WithStressCompaction_TestWithPlatform,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WithCppHeap_bc90_vtable {
-    pub destroy: unsafe fn(*mut WithCppHeap_bc90),
-    pub delete: unsafe fn(*mut WithCppHeap_bc90),
-    pub SetUp: unsafe fn(*mut WithCppHeap_bc90),
-    pub TearDown: unsafe fn(*mut WithCppHeap_bc90),
-    pub TestBody: unsafe fn(*mut WithCppHeap_bc90),
-    pub Setup: unsafe fn(*mut WithCppHeap_bc90) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static WithCppHeap_bc90_VTABLE: rt::Const<(rt::VTable<WithCppHeap_bc90_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: WithCppHeap_bc90_vtable {
-        destroy: WithCppHeap_bc90::dtor,
-        delete: |p0| unsafe {
-            WithCppHeap_bc90::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: |p0| rt::pure_virtual(),
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl WithCppHeap_bc90 {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithStressCompaction_TestWithPlatform::dtor(this as *mut WithStressCompaction_TestWithPlatform);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WithCppHeap_7f58 {
-    pub base: WithMemoryReducerMockPlatformMixin_TestWithPlatform,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WithCppHeap_7f58_vtable {
-    pub destroy: unsafe fn(*mut WithCppHeap_7f58),
-    pub delete: unsafe fn(*mut WithCppHeap_7f58),
-    pub SetUp: unsafe fn(*mut WithCppHeap_7f58),
-    pub TearDown: unsafe fn(*mut WithCppHeap_7f58),
-    pub TestBody: unsafe fn(*mut WithCppHeap_7f58),
-    pub Setup: unsafe fn(*mut WithCppHeap_7f58) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static WithCppHeap_7f58_VTABLE: rt::Const<(rt::VTable<WithCppHeap_7f58_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: WithCppHeap_7f58_vtable {
-        destroy: WithCppHeap_7f58::dtor,
-        delete: |p0| unsafe {
-            WithCppHeap_7f58::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: |p0| rt::pure_virtual(),
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
-
-impl WithCppHeap_7f58 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithMemoryReducerMockPlatformMixin_TestWithPlatform::dtor(
-            this as *mut WithMemoryReducerMockPlatformMixin_TestWithPlatform,
-        );
-    }
-}
-
-impl WithCppHeap_TestWithPlatform {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        TestWithPlatform::ctor(this as *mut TestWithPlatform);
+    pub unsafe fn internal_ctor_c1a02(this: *mut Self) {
+        WithDefaultPlatformMixin::<Test>::v8_ctor_5a2f3(this as *mut WithDefaultPlatformMixin<Test>);
         (*this).base.base.vptr = &raw const WithCppHeap_TestWithPlatform_VTABLE.0.0.slots as *const rt::Table;
         IsolateWrapper::set_cpp_heap_for_next_isolate(crate::include::v8_cppgc::CppHeap::Create(
             V8::GetCurrentPlatform(),
@@ -1858,11 +1538,36 @@ impl WithCppHeap_TestWithPlatform {
     }
 }
 
-impl WithCppHeap_c5ff {
+pub static WithCppHeap_c5ff_VTABLE: rt::Const<(
+    rt::VTable<WithCppHeap_vtable<WithDefaultPlatformMixin<WithSmallHeapFlagsMixin_Test>>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: WithCppHeap_vtable::<WithDefaultPlatformMixin<WithSmallHeapFlagsMixin_Test>> {
+        destroy: WithCppHeap::<WithDefaultPlatformMixin<WithSmallHeapFlagsMixin_Test>>::internal_dtor_90870,
+        delete: |p0| unsafe {
+            WithCppHeap::<WithDefaultPlatformMixin<WithSmallHeapFlagsMixin_Test>>::internal_dtor_90870(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: |p0| rt::pure_virtual(),
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl WithCppHeap<WithDefaultPlatformMixin<WithSmallHeapFlagsMixin_Test>> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        WithDefaultPlatformMixin_WithSmallHeapFlagsMixin_Test::ctor(
-            this as *mut WithDefaultPlatformMixin_WithSmallHeapFlagsMixin_Test,
+    pub unsafe fn internal_dtor_90870(this: *mut Self) {
+        WithDefaultPlatformMixin::<WithSmallHeapFlagsMixin_Test>::v8_dtor_9bd77(
+            this as *mut WithDefaultPlatformMixin<WithSmallHeapFlagsMixin_Test>,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn internal_ctor_0151c(this: *mut Self) {
+        WithDefaultPlatformMixin::<WithSmallHeapFlagsMixin_Test>::v8_ctor_56a7c(
+            this as *mut WithDefaultPlatformMixin<WithSmallHeapFlagsMixin_Test>,
         );
         *(this as *mut *const rt::Table) = &raw const WithCppHeap_c5ff_VTABLE.0.0.slots as *const rt::Table;
         IsolateWrapper::set_cpp_heap_for_next_isolate(crate::include::v8_cppgc::CppHeap::Create(
@@ -1872,9 +1577,32 @@ impl WithCppHeap_c5ff {
     }
 }
 
-impl WithCppHeap_bc90 {
+pub static WithCppHeap_bc90_VTABLE: rt::Const<
+    (rt::VTable<WithCppHeap_vtable<WithStressCompaction_TestWithPlatform>>,),
+> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: WithCppHeap_vtable::<WithStressCompaction_TestWithPlatform> {
+        destroy: WithCppHeap::<WithStressCompaction_TestWithPlatform>::internal_dtor_f1d21,
+        delete: |p0| unsafe {
+            WithCppHeap::<WithStressCompaction_TestWithPlatform>::internal_dtor_f1d21(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: |p0| rt::pure_virtual(),
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl WithCppHeap<WithStressCompaction_TestWithPlatform> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn internal_dtor_f1d21(this: *mut Self) {
+        WithStressCompaction_TestWithPlatform::dtor(this as *mut WithStressCompaction_TestWithPlatform);
+    }
+
+    #[inline]
+    pub unsafe fn internal_ctor_db357(this: *mut Self) {
         WithStressCompaction_TestWithPlatform::ctor(this as *mut WithStressCompaction_TestWithPlatform);
         *(this as *mut *const rt::Table) = &raw const WithCppHeap_bc90_VTABLE.0.0.slots as *const rt::Table;
         IsolateWrapper::set_cpp_heap_for_next_isolate(crate::include::v8_cppgc::CppHeap::Create(
@@ -1884,9 +1612,34 @@ impl WithCppHeap_bc90 {
     }
 }
 
-impl WithCppHeap_7f58 {
+pub static WithCppHeap_7f58_VTABLE: rt::Const<(
+    rt::VTable<WithCppHeap_vtable<WithMemoryReducerMockPlatformMixin_TestWithPlatform>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: WithCppHeap_vtable::<WithMemoryReducerMockPlatformMixin_TestWithPlatform> {
+        destroy: WithCppHeap::<WithMemoryReducerMockPlatformMixin_TestWithPlatform>::internal_dtor_50743,
+        delete: |p0| unsafe {
+            WithCppHeap::<WithMemoryReducerMockPlatformMixin_TestWithPlatform>::internal_dtor_50743(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: |p0| rt::pure_virtual(),
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl WithCppHeap<WithMemoryReducerMockPlatformMixin_TestWithPlatform> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn internal_dtor_50743(this: *mut Self) {
+        WithMemoryReducerMockPlatformMixin_TestWithPlatform::dtor(
+            this as *mut WithMemoryReducerMockPlatformMixin_TestWithPlatform,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn internal_ctor_3fe6f(this: *mut Self) {
         WithMemoryReducerMockPlatformMixin_TestWithPlatform::ctor(
             this as *mut WithMemoryReducerMockPlatformMixin_TestWithPlatform,
         );
@@ -1900,35 +1653,41 @@ impl WithCppHeap_7f58 {
 
 pub unsafe fn InYoungGeneration_Global_Object(
     isolate: *mut crate::include::v8_isolate::Isolate,
-    global: *const Global_Object,
+    global: *const Global<Object>,
 ) -> bool {
     rt::check!(!FlagValues::single_generation.to_bool(), V8_Fatal, c"!v8_flags.single_generation");
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let tmp = PersistentBase_Object::Get(global as *const PersistentBase_Object, isolate);
+    let tmp = PersistentBase::<Object>::Get(global as *const PersistentBase<Object>, isolate);
     HeapLayout::InYoungGeneration_Tagged_HeapObject(
-        Utils::OpenDirectHandle_Object_ptr(Local_Object::op_deref(&raw const tmp), false).op_deref().base,
+        Utils::OpenDirectHandle_Object_ptr(Local::<Object>::op_deref(&raw const tmp), false)
+            .internal_op_deref_const_6bcd5()
+            .base,
     )
 }
 
 pub unsafe fn IsNewObjectInCorrectGeneration_Global_Object(
     isolate: *mut crate::include::v8_isolate::Isolate,
-    global: *const Global_Object,
+    global: *const Global<Object>,
 ) -> bool {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let tmp = PersistentBase_Object::Get(global as *const PersistentBase_Object, isolate);
+    let tmp = PersistentBase::<Object>::Get(global as *const PersistentBase<Object>, isolate);
     IsNewObjectInCorrectGeneration(
-        Utils::OpenDirectHandle_Object_ptr(Local_Object::op_deref(&raw const tmp), false).op_deref().base,
+        Utils::OpenDirectHandle_Object_ptr(Local::<Object>::op_deref(&raw const tmp), false)
+            .internal_op_deref_const_6bcd5()
+            .base,
     )
 }
 
 pub unsafe fn IsNewObjectInCorrectGeneration_TracedReference_Object(
     isolate: *mut crate::include::v8_isolate::Isolate,
-    global: *const TracedReference_Object,
+    global: *const TracedReference<Object>,
 ) -> bool {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let tmp = BasicTracedReference_Object::Get(global as *const BasicTracedReference_Object, isolate);
+    let tmp = BasicTracedReference::<Object>::Get(global as *const BasicTracedReference<Object>, isolate);
     IsNewObjectInCorrectGeneration(
-        Utils::OpenDirectHandle_Object_ptr(Local_Object::op_deref(&raw const tmp), false).op_deref().base,
+        Utils::OpenDirectHandle_Object_ptr(Local::<Object>::op_deref(&raw const tmp), false)
+            .internal_op_deref_const_6bcd5()
+            .base,
     )
 }
 
@@ -1972,12 +1731,12 @@ impl ManualEvacuationCandidatesSelectionScope {
     #[inline]
     pub unsafe fn new(p1: *mut ManualGCScope) -> Self {
         let this = Self { _empty: 0 };
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).manual_evacuation_candidates_selection, true);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).manual_evacuation_candidates_selection, true);
         this
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).manual_evacuation_candidates_selection, false);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).manual_evacuation_candidates_selection, false);
     }
 }

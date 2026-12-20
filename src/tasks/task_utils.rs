@@ -5,11 +5,10 @@
 // From src/tasks/task-utils.cc
 
 use crate::include::v8_platform::{IdleTask_vtable, Task_vtable};
-use crate::lib::__functional::function::__Cr_function_fn_d0930;
-use crate::src::copies::lib::__functional::function::__Cr_function_fn_0d7c3;
+use crate::lib::__functional::function::{__Cr_function_703b7, __Cr_function_fn_d0930, __policy_storage};
+use crate::lib::__memory::unique_ptr::{unique_ptr_CancelableIdleTask, unique_ptr_CancelableTask};
 use crate::src::copies::lib::__memory::unique_ptr::{
-    make_unique_58f3, make_unique_8850, make_unique_8c21, make_unique_92fa, unique_ptr_CancelableIdleTask,
-    unique_ptr_CancelableTask,
+    make_unique_58f3, make_unique_8850, make_unique_8c21, make_unique_92fa,
 };
 use crate::src::execution::isolate::Isolate;
 use crate::src::tasks::cancelable_task::{CancelableIdleTask, CancelableTask, CancelableTaskManager};
@@ -94,7 +93,7 @@ impl CancelableFuncTask {
 #[derive(Clone, Copy)]
 pub struct CancelableIdleFuncTask {
     pub base: CancelableIdleTask,
-    pub func_: __Cr_function_fn_0d7c3,
+    pub func_: __Cr_function_703b7<*const __policy_storage, f64>,
 }
 
 #[repr(C)]
@@ -142,33 +141,40 @@ pub static CancelableIdleFuncTask_VTABLE: rt::Const<(
 impl CancelableIdleFuncTask {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        __Cr_function_fn_0d7c3::dtor(&raw mut (*this).func_);
+        __Cr_function_703b7::<*const __policy_storage, f64>::__Cr_dtor_5b2b6(&raw mut (*this).func_);
         CancelableIdleTask::dtor(this as *mut CancelableIdleTask);
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, func: *mut __Cr_function_fn_0d7c3) {
+    pub unsafe fn ctor(
+        this: *mut Self,
+        isolate: *mut Isolate,
+        func: *mut __Cr_function_703b7<*const __policy_storage, f64>,
+    ) {
         CancelableIdleTask::ctor(this as *mut CancelableIdleTask, isolate);
         (*this).base.base_Cancelable.vptr = &raw const CancelableIdleFuncTask_VTABLE.0.0.slots as *const rt::Table;
         (*this).base.base_IdleTask.vptr = &raw const CancelableIdleFuncTask_VTABLE.0.1.slots as *const rt::Table;
-        (*this).func_ = __Cr_function_fn_0d7c3::__Cr_new_function_fn_ref_ad4a7(func);
+        (*this).func_ = __Cr_function_703b7::<*const __policy_storage, f64>::__Cr_new_function_fn_ref_ad4a7(func);
     }
 
     #[inline]
     pub unsafe fn ctor_CancelableTaskManager_ptr(
         this: *mut Self,
         manager: *mut CancelableTaskManager,
-        func: *mut __Cr_function_fn_0d7c3,
+        func: *mut __Cr_function_703b7<*const __policy_storage, f64>,
     ) {
         CancelableIdleTask::ctor_CancelableTaskManager_ptr(this as *mut CancelableIdleTask, manager);
         (*this).base.base_Cancelable.vptr = &raw const CancelableIdleFuncTask_VTABLE.0.0.slots as *const rt::Table;
         (*this).base.base_IdleTask.vptr = &raw const CancelableIdleFuncTask_VTABLE.0.1.slots as *const rt::Table;
-        (*this).func_ = __Cr_function_fn_0d7c3::__Cr_new_function_fn_ref_ad4a7(func);
+        (*this).func_ = __Cr_function_703b7::<*const __policy_storage, f64>::__Cr_new_function_fn_ref_ad4a7(func);
     }
 
     #[inline]
     pub unsafe fn RunInternal(this: *mut Self, deadline_in_seconds: f64) {
-        __Cr_function_fn_0d7c3::call(&raw const (*this).func_, deadline_in_seconds);
+        __Cr_function_703b7::<*const __policy_storage, f64>::__Cr_call_T_const_fdabb(
+            &raw const (*this).func_,
+            deadline_in_seconds,
+        );
     }
 }
 
@@ -176,26 +182,34 @@ pub unsafe fn MakeCancelableTask(
     isolate: *mut Isolate,
     func: *mut __Cr_function_fn_d0930,
 ) -> unique_ptr_CancelableTask {
-    unique_ptr_CancelableTask::new_d7d7(&mut rt::scoped(make_unique_92fa(isolate, func)).0)
+    unique_ptr_CancelableTask::__Cr_new_T_192_5224d::<CancelableFuncTask>(
+        &mut rt::scoped(make_unique_92fa(isolate, func)).0,
+    )
 }
 
 pub unsafe fn MakeCancelableTask_CancelableTaskManager_ptr(
     manager: *mut CancelableTaskManager,
     func: *mut __Cr_function_fn_d0930,
 ) -> unique_ptr_CancelableTask {
-    unique_ptr_CancelableTask::new_d7d7(&mut rt::scoped(make_unique_58f3(manager, func)).0)
+    unique_ptr_CancelableTask::__Cr_new_T_192_5224d::<CancelableFuncTask>(
+        &mut rt::scoped(make_unique_58f3(manager, func)).0,
+    )
 }
 
 pub unsafe fn MakeCancelableIdleTask(
     isolate: *mut Isolate,
-    func: *mut __Cr_function_fn_0d7c3,
+    func: *mut __Cr_function_703b7<*const __policy_storage, f64>,
 ) -> unique_ptr_CancelableIdleTask {
-    unique_ptr_CancelableIdleTask::new_ff4f(&mut rt::scoped(make_unique_8850(isolate, func)).0)
+    unique_ptr_CancelableIdleTask::__Cr_new_T_192_5224d::<CancelableIdleFuncTask>(
+        &mut rt::scoped(make_unique_8850(isolate, func)).0,
+    )
 }
 
 pub unsafe fn MakeCancelableIdleTask_CancelableTaskManager_ptr(
     manager: *mut CancelableTaskManager,
-    func: *mut __Cr_function_fn_0d7c3,
+    func: *mut __Cr_function_703b7<*const __policy_storage, f64>,
 ) -> unique_ptr_CancelableIdleTask {
-    unique_ptr_CancelableIdleTask::new_ff4f(&mut rt::scoped(make_unique_8c21(manager, func)).0)
+    unique_ptr_CancelableIdleTask::__Cr_new_T_192_5224d::<CancelableIdleFuncTask>(
+        &mut rt::scoped(make_unique_8c21(manager, func)).0,
+    )
 }

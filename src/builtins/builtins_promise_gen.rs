@@ -5,21 +5,26 @@
 // From src/builtins/builtins-promise-gen.cc, src/builtins/builtins-promise-gen.h
 
 use crate::include::v8_promise::Promise;
-use crate::src::builtins::copies::src::base::flags::Flags_AllocationFlag_u8;
+use crate::src::base::flags::Flags;
 use crate::src::codegen::code_stub_assembler::{CodeStubAssembler, code_stub_assembler_allocation_flag};
-use crate::src::codegen::tnode::{TNode_Context, TNode_HeapObject, TNode_JSPromise};
+use crate::src::codegen::tnode::{TNode, internal_MachineRepresentationOf_01265};
 use crate::src::common::globals::{kEmbedderDataSlotSize, kTaggedSize};
 use crate::src::compiler::code_assembler::{CodeAssembler, CodeAssemblerState};
+use crate::src::objects::contexts::Context;
+use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::js_promise::JSPromise;
 use crate::src::objects::smi::Smi;
 
 impl PromiseBuiltinsAssembler {
-    pub unsafe fn ZeroOutEmbedderOffsets(this: *mut Self, promise: TNode_JSPromise) {
+    pub unsafe fn ZeroOutEmbedderOffsets(this: *mut Self, promise: TNode<JSPromise>) {
         let mut offset = size_of::<JSPromise>() as i32;
         while offset < size_of::<JSPromise>() as i32 + Promise::kEmbedderFieldCount * kEmbedderDataSlotSize {
-            CodeStubAssembler::StoreObjectFieldNoWriteBarrier_Smi(
+            CodeStubAssembler::StoreObjectFieldNoWriteBarrier::<
+                Smi,
+                { internal_MachineRepresentationOf_01265::<Smi>::value },
+            >(
                 this as *mut CodeStubAssembler,
-                TNode_HeapObject::new_JSPromise(promise),
+                TNode::<HeapObject>::new_T::<JSPromise>(promise),
                 offset,
                 CodeAssembler::SmiConstant_Tagged_Smi(&raw mut (*this).base.base_CodeAssembler, Smi::zero()),
             );
@@ -27,11 +32,11 @@ impl PromiseBuiltinsAssembler {
         }
     }
 
-    pub unsafe fn AllocateJSPromise(this: *mut Self, context: TNode_Context) -> TNode_HeapObject {
+    pub unsafe fn AllocateJSPromise(this: *mut Self, context: TNode<Context>) -> TNode<HeapObject> {
         CodeStubAssembler::Allocate(
             this as *mut CodeStubAssembler,
             (size_of::<JSPromise>() + (Promise::kEmbedderFieldCount * kEmbedderDataSlotSize) as usize) as i32,
-            Flags_AllocationFlag_u8::new_AllocationFlag(code_stub_assembler_allocation_flag::kNone),
+            Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
         )
     }
 }

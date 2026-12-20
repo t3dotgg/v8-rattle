@@ -5,10 +5,12 @@
 // From src/deoptimizer/x64/deoptimizer-x64.cc
 
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::memory::{ReadUnalignedValue_Float32, ReadUnalignedValue_Float64, WriteUnalignedValue_Float64};
+use crate::src::base::memory::{
+    ReadUnalignedValue_Float32, ReadUnalignedValue_Float64, base_WriteUnalignedValue_usize_T_53_78337,
+};
 use crate::src::codegen::assembler::{AssemblerBase, AssemblerOptions, ExternalAssemblerBuffer, builtin_call_jump_mode};
 use crate::src::codegen::flush_instruction_cache::FlushInstructionCache;
-use crate::src::codegen::reloc_info::{RelocInfo, RelocIterator, RelocIteratorBase_RelocInfo};
+use crate::src::codegen::reloc_info::{RelocInfo, RelocIterator, RelocIteratorBase};
 use crate::src::codegen::x64::assembler_x64::Assembler;
 use crate::src::common::code_memory_access::RwxMemoryWriteScope;
 use crate::src::common::simd128::Simd128;
@@ -51,8 +53,8 @@ impl Deoptimizer {
             ),
         );
         let _masm = rt::guard(masm);
-        while !RelocIteratorBase_RelocInfo::done(it as *const RelocIteratorBase_RelocInfo) {
-            let info = RelocIteratorBase_RelocInfo::rinfo(it as *mut RelocIteratorBase_RelocInfo);
+        while !RelocIteratorBase::<RelocInfo>::done(it as *const RelocIteratorBase<RelocInfo>) {
+            let info = RelocIteratorBase::<RelocInfo>::rinfo(it as *mut RelocIteratorBase<RelocInfo>);
             if RelocInfo::IsGCRelocMode(RelocInfo::rmode(info)) {
                 let next_hole = RelocInfo::target_address_address_for_gc(info);
                 if next_hole > end {
@@ -66,7 +68,7 @@ impl Deoptimizer {
                     RelocInfo::target_address_size_for_gc(info) as i32,
                 );
             }
-            RelocIteratorBase_RelocInfo::next(it as *mut RelocIteratorBase_RelocInfo);
+            RelocIteratorBase::<RelocInfo>::internal_next_e2fc6(it as *mut RelocIteratorBase<RelocInfo>);
         }
         while AssemblerBase::current_pc(masm as *const AssemblerBase) < end {
             Assembler::int3(masm);
@@ -123,7 +125,7 @@ impl RegisterValues {
     }
 
     pub unsafe fn SetDoubleRegister(this: *mut Self, n: u32, value: Float64) {
-        WriteUnalignedValue_Float64(
+        base_WriteUnalignedValue_usize_T_53_78337::<Float64>(
             (&raw mut (*this).simd128_registers_ as *mut Simd128).offset(n as isize) as usize,
             value,
         );

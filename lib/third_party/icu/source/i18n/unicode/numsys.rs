@@ -20,6 +20,12 @@
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 
+// can't be #ifndef U_HIDE_INTERNAL_API; needed for char[] field size
+// *
+// Size of a numbering system name.
+// @internal
+pub const kInternalNumSysNameCapacity: usize = 8;
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NumberingSystem {
@@ -27,7 +33,7 @@ pub struct NumberingSystem {
     pub desc: UnicodeString,
     pub radix: i32,
     pub algorithmic: i8,
-    pub name: [i8; 9],
+    pub name: [i8; kInternalNumSysNameCapacity + 1],
 }
 
 #[repr(C)]

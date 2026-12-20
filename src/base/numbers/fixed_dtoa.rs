@@ -4,7 +4,7 @@
 //
 // From src/base/numbers/fixed-dtoa.cc
 
-use crate::lib::span::span_i8;
+use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::third_party::abseil_cpp::absl::numeric::int128::{MakeUint128, op_eq, op_shl, op_shr, uint128};
 use crate::src::base::numbers::double::Double;
 
@@ -48,39 +48,51 @@ impl UInt128 {
 
 pub const kDoubleSignificandSize: i32 = 53;
 
-pub unsafe fn FillDigits32FixedLength(mut number: u32, requested_length: i32, buffer: span_i8, length: *mut i32) {
-    let mut i: i32 = requested_length.wrapping_sub(1);
+pub unsafe fn FillDigits32FixedLength(
+    mut number: u32,
+    requested_length: i32,
+    buffer: __Cr_span_af3c9<i8, *mut i8>,
+    length: *mut i32,
+) {
+    let mut i = requested_length.wrapping_sub(1);
     while i >= 0 {
-        *buffer.op_index((*length).wrapping_add(i) as usize) = (b'0' as u32).wrapping_add(number % 10) as i8;
+        *buffer.__Cr_op_index_usize_const_83f89((*length).wrapping_add(i) as usize) =
+            (b'0' as u32).wrapping_add(number % 10) as i8;
         number = number / 10;
         i = i.wrapping_sub(1);
     }
     *length = (*length).wrapping_add(requested_length);
 }
 
-pub unsafe fn FillDigits32(mut number: u32, buffer: span_i8, length: *mut i32) {
+pub unsafe fn FillDigits32(mut number: u32, buffer: __Cr_span_af3c9<i8, *mut i8>, length: *mut i32) {
     let mut number_length: i32 = 0;
     // We fill the digits in reverse order and exchange them afterwards.
     while number != 0 {
         let digit = (number % 10) as i32;
         number = number / 10;
-        *buffer.op_index((*length).wrapping_add(number_length) as usize) = (b'0' as i32).wrapping_add(digit) as i8;
+        *buffer.__Cr_op_index_usize_const_83f89((*length).wrapping_add(number_length) as usize) =
+            (b'0' as i32).wrapping_add(digit) as i8;
         number_length = number_length.wrapping_add(1);
     }
     // Exchange the digits.
     let mut i = *length;
-    let mut j: i32 = (*length).wrapping_add(number_length).wrapping_sub(1);
+    let mut j = (*length).wrapping_add(number_length).wrapping_sub(1);
     while i < j {
-        let tmp = *buffer.op_index(i as usize);
-        *buffer.op_index(i as usize) = *buffer.op_index(j as usize);
-        *buffer.op_index(j as usize) = tmp;
+        let tmp = *buffer.__Cr_op_index_usize_const_83f89(i as usize);
+        *buffer.__Cr_op_index_usize_const_83f89(i as usize) = *buffer.__Cr_op_index_usize_const_83f89(j as usize);
+        *buffer.__Cr_op_index_usize_const_83f89(j as usize) = tmp;
         i = i.wrapping_add(1);
         j = j.wrapping_sub(1);
     }
     *length = (*length).wrapping_add(number_length);
 }
 
-pub unsafe fn FillDigits64FixedLength(mut number: usize, requested_length: i32, buffer: span_i8, length: *mut i32) {
+pub unsafe fn FillDigits64FixedLength(
+    mut number: usize,
+    requested_length: i32,
+    buffer: __Cr_span_af3c9<i8, *mut i8>,
+    length: *mut i32,
+) {
     let kTen7: u32 = 10000000;
     // For efficiency cut the number into 3 uint32_t parts, and print those.
     let part2 = (number % kTen7 as usize) as u32;
@@ -92,7 +104,7 @@ pub unsafe fn FillDigits64FixedLength(mut number: usize, requested_length: i32, 
     FillDigits32FixedLength(part2, 7, buffer, length);
 }
 
-pub unsafe fn FillDigits64(mut number: usize, buffer: span_i8, length: *mut i32) {
+pub unsafe fn FillDigits64(mut number: usize, buffer: __Cr_span_af3c9<i8, *mut i8>, length: *mut i32) {
     let kTen7: u32 = 10000000;
     // For efficiency cut the number into 3 uint32_t parts, and print those.
     let part2 = (number % kTen7 as usize) as u32;
@@ -111,25 +123,25 @@ pub unsafe fn FillDigits64(mut number: usize, buffer: span_i8, length: *mut i32)
     }
 }
 
-pub unsafe fn DtoaRoundUp(buffer: span_i8, length: *mut i32, decimal_point: *mut i32) {
+pub unsafe fn DtoaRoundUp(buffer: __Cr_span_af3c9<i8, *mut i8>, length: *mut i32, decimal_point: *mut i32) {
     // An empty buffer represents 0.
     if *length == 0 {
-        *buffer.op_index(0) = b'1' as i8;
+        *buffer.__Cr_op_index_usize_const_83f89(0) = b'1' as i8;
         *decimal_point = 1;
         *length = 1;
         return;
     }
     // Round the last digit until we either have a digit that was not '9' or until
     // we reached the first digit.
-    let p_1 = buffer.op_index((*length).wrapping_sub(1) as usize);
+    let p_1 = buffer.__Cr_op_index_usize_const_83f89((*length).wrapping_sub(1) as usize);
     *p_1 = (*p_1).wrapping_add(1);
-    let mut i: i32 = (*length).wrapping_sub(1);
+    let mut i = (*length).wrapping_sub(1);
     while i > 0 {
-        if *buffer.op_index(i as usize) as i32 != b'0' as i32 + 10 {
+        if *buffer.__Cr_op_index_usize_const_83f89(i as usize) as i32 != b'0' as i32 + 10 {
             return;
         }
-        *buffer.op_index(i as usize) = b'0' as i8;
-        let p_2 = buffer.op_index(i.wrapping_sub(1) as usize);
+        *buffer.__Cr_op_index_usize_const_83f89(i as usize) = b'0' as i8;
+        let p_2 = buffer.__Cr_op_index_usize_const_83f89(i.wrapping_sub(1) as usize);
         *p_2 = (*p_2).wrapping_add(1);
         i = i.wrapping_sub(1);
     }
@@ -138,8 +150,8 @@ pub unsafe fn DtoaRoundUp(buffer: span_i8, length: *mut i32, decimal_point: *mut
     // digits had been '9' before rounding up. Now all trailing digits are '0' and
     // we simply switch the first digit to '1' and update the decimal-point
     // (indicating that the point is now one digit to the right).
-    if *buffer.op_index(0) as i32 == b'0' as i32 + 10 {
-        *buffer.op_index(0) = b'1' as i8;
+    if *buffer.__Cr_op_index_usize_const_83f89(0) as i32 == b'0' as i32 + 10 {
+        *buffer.__Cr_op_index_usize_const_83f89(0) = b'1' as i8;
         *decimal_point = (*decimal_point).wrapping_add(1);
     }
 }
@@ -159,7 +171,7 @@ pub unsafe fn FillFractionals(
     mut fractionals: usize,
     exponent: i32,
     fractional_count: i32,
-    buffer: span_i8,
+    buffer: __Cr_span_af3c9<i8, *mut i8>,
     length: *mut i32,
     decimal_point: *mut i32,
 ) {
@@ -167,7 +179,7 @@ pub unsafe fn FillFractionals(
     // (-exponent). Inside the function the non-converted remainder of fractionals
     // is a fixed-point number, with binary point at bit 'point'.
     if exponent.wrapping_neg() <= 64 {
-        let mut point: i32 = exponent.wrapping_neg();
+        let mut point = exponent.wrapping_neg();
         for _ in 0..fractional_count {
             if fractionals == 0 {
                 break;
@@ -185,7 +197,7 @@ pub unsafe fn FillFractionals(
             fractionals = fractionals.wrapping_mul(5);
             point = point.wrapping_sub(1);
             let digit = fractionals.wrapping_shr(point as u32) as i32;
-            *buffer.op_index(*length as usize) = (b'0' as i32).wrapping_add(digit) as i8;
+            *buffer.__Cr_op_index_usize_const_83f89(*length as usize) = (b'0' as i32).wrapping_add(digit) as i8;
             *length = (*length).wrapping_add(1);
             fractionals = fractionals.wrapping_sub((digit as usize).wrapping_shl(point as u32));
         }
@@ -207,7 +219,7 @@ pub unsafe fn FillFractionals(
             UInt128::Multiply(&raw mut fractionals128, 5);
             point = point.wrapping_sub(1);
             let digit = UInt128::DivModPowerOf2(&raw mut fractionals128, point);
-            *buffer.op_index(*length as usize) = (b'0' as i32).wrapping_add(digit) as i8;
+            *buffer.__Cr_op_index_usize_const_83f89(*length as usize) = (b'0' as i32).wrapping_add(digit) as i8;
             *length = (*length).wrapping_add(1);
         }
         if UInt128::BitAt(&raw mut fractionals128, point.wrapping_sub(1)) == 1 {
@@ -218,18 +230,19 @@ pub unsafe fn FillFractionals(
 
 // Removes leading and trailing zeros.
 // If leading zeros are removed then the decimal point position is adjusted.
-pub unsafe fn TrimZeros(buffer: span_i8, length: *mut i32, decimal_point: *mut i32) {
-    while *length > 0 && *buffer.op_index((*length).wrapping_sub(1) as usize) as u8 == b'0' {
+pub unsafe fn TrimZeros(buffer: __Cr_span_af3c9<i8, *mut i8>, length: *mut i32, decimal_point: *mut i32) {
+    while *length > 0 && *buffer.__Cr_op_index_usize_const_83f89((*length).wrapping_sub(1) as usize) as u8 == b'0' {
         *length = (*length).wrapping_sub(1);
     }
     let mut first_non_zero: i32 = 0;
-    while first_non_zero < *length && *buffer.op_index(first_non_zero as usize) as u8 == b'0' {
+    while first_non_zero < *length && *buffer.__Cr_op_index_usize_const_83f89(first_non_zero as usize) as u8 == b'0' {
         first_non_zero = first_non_zero.wrapping_add(1);
     }
     if first_non_zero != 0 {
         let mut i = first_non_zero;
         while i < *length {
-            *buffer.op_index(i.wrapping_sub(first_non_zero) as usize) = *buffer.op_index(i as usize);
+            *buffer.__Cr_op_index_usize_const_83f89(i.wrapping_sub(first_non_zero) as usize) =
+                *buffer.__Cr_op_index_usize_const_83f89(i as usize);
             i = i.wrapping_add(1);
         }
         *length = (*length).wrapping_sub(first_non_zero);
@@ -240,13 +253,13 @@ pub unsafe fn TrimZeros(buffer: span_i8, length: *mut i32, decimal_point: *mut i
 pub unsafe fn FastFixedDtoa(
     v: f64,
     fractional_count: i32,
-    buffer: span_i8,
+    buffer: __Cr_span_af3c9<i8, *mut i8>,
     length: *mut i32,
     decimal_point: *mut i32,
 ) -> bool {
     let kMaxUInt32: u32 = 0xFFFFFFFF;
-    let mut significand: usize = Double::new(v).Significand();
-    let exponent: i32 = Double::new(v).Exponent();
+    let mut significand = Double::new(v).Significand();
+    let exponent = Double::new(v).Exponent();
     // v = significand * 2^exponent (with significand a 53bit integer).
     // If the exponent is larger than 20 (i.e. we may have a 73bit number) then we
     // don't know how to compute the representation. 2^73 ~= 9.5*10^21.
@@ -306,8 +319,8 @@ pub unsafe fn FastFixedDtoa(
         *decimal_point = *length;
     } else if exponent > -kDoubleSignificandSize {
         // We have to cut the number.
-        let integrals: usize = significand.wrapping_shr(exponent.wrapping_neg() as u32);
-        let fractionals: usize = significand.wrapping_sub(integrals.wrapping_shl(exponent.wrapping_neg() as u32));
+        let integrals = significand.wrapping_shr(exponent.wrapping_neg() as u32);
+        let fractionals = significand.wrapping_sub(integrals.wrapping_shl(exponent.wrapping_neg() as u32));
         if integrals > kMaxUInt32 as usize {
             FillDigits64(integrals, buffer, length);
         } else {
@@ -316,7 +329,7 @@ pub unsafe fn FastFixedDtoa(
         *decimal_point = *length;
         FillFractionals(fractionals, exponent, fractional_count, buffer, length, decimal_point);
     } else if exponent < -128 {
-        *buffer.op_index(0) = 0;
+        *buffer.__Cr_op_index_usize_const_83f89(0) = 0;
         *length = 0;
         *decimal_point = fractional_count.wrapping_neg();
     } else {
@@ -324,7 +337,7 @@ pub unsafe fn FastFixedDtoa(
         FillFractionals(significand, exponent, fractional_count, buffer, length, decimal_point);
     }
     TrimZeros(buffer, length, decimal_point);
-    *buffer.op_index(*length as usize) = 0;
+    *buffer.__Cr_op_index_usize_const_83f89(*length as usize) = 0;
     if *length == 0 {
         // The string is empty and the decimal_point thus has no importance. Mimick
         // Gay's dtoa and and set it to -fractional_count.

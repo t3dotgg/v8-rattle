@@ -4,9 +4,10 @@ use crate::imports::{
     abort, temporal_rs_AnyCalendarKind_get_for_str, temporal_rs_AnyCalendarKind_parse_temporal_calendar_string,
 };
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::string_view::string_view;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::diplomat_runtime::DiplomatStringView;
-use crate::src::copies::lib::__optional::optional::optional_AnyCalendarKind;
 
 pub type capi_AnyCalendarKind = u32;
 pub const AnyCalendarKind_Iso: capi_AnyCalendarKind = 0;
@@ -107,30 +108,32 @@ impl temporal_rs_AnyCalendarKind {
     }
 
     #[inline]
-    pub unsafe fn get_for_str(s: string_view) -> optional_AnyCalendarKind {
+    pub unsafe fn get_for_str(s: basic_string_view<i8, char_traits_i8>) -> __Cr_optional_15d95<Self> {
         let result: temporal_rs_AnyCalendarKind_get_for_str_result =
             rt::same_bytes(temporal_rs_AnyCalendarKind_get_for_str(DiplomatStringView {
-                data: s.__Cr_data_const_6cc5d(),
-                len: s.__Cr_size_const_ed89c(),
+                data: s.data(),
+                len: s.size(),
             }));
         if result.is_ok {
-            optional_AnyCalendarKind::new_AnyCalendarKind_0(Self::FromFFI(result.ok))
+            __Cr_optional_15d95::<Self>::__Cr_new_T_389_124fd(Self::FromFFI(result.ok))
         } else {
-            optional_AnyCalendarKind::new(nullopt)
+            __Cr_optional_15d95::<Self>::__Cr_new_nullopt_t_7c9c5(nullopt)
         }
     }
 
     #[inline]
-    pub unsafe fn parse_temporal_calendar_string(s: string_view) -> optional_AnyCalendarKind {
+    pub unsafe fn parse_temporal_calendar_string(
+        s: basic_string_view<i8, char_traits_i8>,
+    ) -> __Cr_optional_15d95<Self> {
         let result: temporal_rs_AnyCalendarKind_parse_temporal_calendar_string_result =
             rt::same_bytes(temporal_rs_AnyCalendarKind_parse_temporal_calendar_string(DiplomatStringView {
-                data: s.__Cr_data_const_6cc5d(),
-                len: s.__Cr_size_const_ed89c(),
+                data: s.data(),
+                len: s.size(),
             }));
         if result.is_ok {
-            optional_AnyCalendarKind::new_AnyCalendarKind_0(Self::FromFFI(result.ok))
+            __Cr_optional_15d95::<Self>::__Cr_new_T_389_124fd(Self::FromFFI(result.ok))
         } else {
-            optional_AnyCalendarKind::new(nullopt)
+            __Cr_optional_15d95::<Self>::__Cr_new_nullopt_t_7c9c5(nullopt)
         }
     }
 }

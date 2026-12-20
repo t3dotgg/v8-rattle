@@ -4,38 +4,29 @@
 //
 // From src/base/once.h
 
-use crate::include::v8_function_callback::FunctionCallbackInfo_Value;
-use crate::lib::__atomic::atomic::{__atomic_base_u8_0, atomic_u8};
+use crate::include::v8_function_callback::FunctionCallbackInfo;
+use crate::include::v8_value::Value;
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_WaitState_0};
 use crate::lib::__atomic::memory_order::memory_order_acquire;
 use crate::lib::__functional::function::__Cr_function_fn_d0930;
-use crate::src::base::once::{CallOnceImpl, ONCE_STATE_DONE};
+use crate::src::base::once::{CallOnceImpl, CallOnce_Lambda, ONCE_STATE_DONE};
 
 #[inline]
 pub unsafe fn CallOnce_FunctionCallbackInfo_Value_ptr(
-    once: *mut atomic_u8,
-    init_func: Option<unsafe fn(*mut FunctionCallbackInfo_Value)>,
-    args: *mut FunctionCallbackInfo_Value,
+    once: *mut __Cr_atomic_d82f7<u8, __Cr___atomic_base_b8bb1<u8>>,
+    init_func: Option<unsafe fn(*mut FunctionCallbackInfo<Value>)>,
+    args: *mut FunctionCallbackInfo<Value>,
 ) {
-    if __atomic_base_u8_0::load(&raw const (*once).base.base, memory_order_acquire) != ONCE_STATE_DONE {
+    if __atomic_base_WaitState_0::__Cr_load_memory_order_const_a0a8f(&raw const (*once).base.base, memory_order_acquire)
+        != ONCE_STATE_DONE
+    {
         {
             rt::temp!(t_1, __Cr_function_fn_d0930);
             __Cr_function_fn_d0930::__Cr_ctor_Lambda_void_Lambda_647_8bb1e(
                 t_1.p(),
-                CallOnce_FunctionCallbackInfo_Value_ptr_Lambda { init_func, args },
+                CallOnce_Lambda::<*mut FunctionCallbackInfo<Value>> { init_func, args },
             );
             CallOnceImpl(once, t_1.live());
         }
     }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CallOnce_FunctionCallbackInfo_Value_ptr_Lambda {
-    pub init_func: Option<unsafe fn(*mut FunctionCallbackInfo_Value)>,
-    pub args: *mut FunctionCallbackInfo_Value,
-}
-
-impl CallOnce_FunctionCallbackInfo_Value_ptr_Lambda {
-    #[inline]
-    pub unsafe fn call(this: *const Self) { rt::known((*this).init_func)((*this).args); }
 }

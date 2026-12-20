@@ -4,9 +4,9 @@
 //
 // From src/compiler/phase.h
 
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::src::compiler::backend::code_generator::{TurbolizerCodeOffsetsInfo, TurbolizerInstructionStartInfo};
-use crate::src::zone::zone_containers::{IntVector, ZoneVector_TurbolizerInstructionStartInfo};
+use crate::src::zone::zone_containers::ZoneVector;
 
 pub static kCodegenZoneName: rt::Const<[i8; 13]> = rt::Const::new(rt::chars(b"codegen-zone"));
 
@@ -22,20 +22,19 @@ pub static kRegisterAllocatorVerifierZoneName: rt::Const<[i8; 33]> =
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InstructionStartsAsJSON {
-    pub instr_starts: *const ZoneVector_TurbolizerInstructionStartInfo,
+    pub instr_starts: *const ZoneVector<TurbolizerInstructionStartInfo>,
 }
 
 #[inline]
 pub unsafe fn op_shl_InstructionStartsAsJSON(out: *mut ostream, s: InstructionStartsAsJSON) -> *mut ostream {
     op_shl_char_traits_i8_i8_ptr(out, c", \"instructionOffsetToPCOffset\": {".as_ptr());
-    let mut needs_comma: bool = false;
+    let mut needs_comma = false;
     let mut i: usize = 0;
-    while i < ZoneVector_TurbolizerInstructionStartInfo::size(s.instr_starts) {
+    while i < ZoneVector::<TurbolizerInstructionStartInfo>::size(s.instr_starts) {
         if needs_comma {
             op_shl_char_traits_i8_i8_ptr(out, c", ".as_ptr());
         }
-        let info: *const TurbolizerInstructionStartInfo =
-            ZoneVector_TurbolizerInstructionStartInfo::op_index_const(s.instr_starts, i);
+        let info = ZoneVector::<TurbolizerInstructionStartInfo>::op_index_const(s.instr_starts, i);
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(out, c"\"".as_ptr()), i),
             c"\": {".as_ptr(),
@@ -113,19 +112,19 @@ pub unsafe fn op_shl_TurbolizerCodeOffsetsInfoAsJSON(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BlockStartsAsJSON {
-    pub block_starts: *const IntVector,
+    pub block_starts: *const ZoneVector<i32>,
 }
 
 #[inline]
 pub unsafe fn op_shl(out: *mut ostream, s: BlockStartsAsJSON) -> *mut ostream {
     op_shl_char_traits_i8_i8_ptr(out, c", \"blockIdToOffset\": {".as_ptr());
-    let mut needs_comma: bool = false;
+    let mut needs_comma = false;
     let mut i: usize = 0;
-    while i < IntVector::size(s.block_starts) {
+    while i < ZoneVector::<i32>::size(s.block_starts) {
         if needs_comma {
             op_shl_char_traits_i8_i8_ptr(out, c", ".as_ptr());
         }
-        let offset = *IntVector::op_index_const(s.block_starts, i);
+        let offset = *ZoneVector::<i32>::op_index_const(s.block_starts, i);
         ostream::op_shl_i32(
             op_shl_char_traits_i8_i8_ptr(
                 ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(out, c"\"".as_ptr()), i),

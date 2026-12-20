@@ -4,16 +4,18 @@
 //
 // From src/base/pointer-with-payload.h
 
-use crate::src::ast::ast::Expression;
+use crate::src::ast::ast::{BreakableStatement, Expression};
 use crate::src::ast::ast_value_factory::AstRawString;
 use crate::src::ast::scopes::ClassScope_RareData;
-use crate::src::maglev::hamt::HAMT_ValueNode_ptr_Range_NodeType;
+use crate::src::maglev::hamt::HAMT_NodeType;
 use crate::src::maglev::maglev_ir::Node;
 use crate::src::maglev::maglev_reducer::MaybeReduceResult_Kind;
 use crate::src::maglev::maglev_regalloc_data::RegisterStateFlags;
 use crate::src::parsing::func_name_inferrer::FuncNameInferrer_NameType;
-use crate::src::parsing::parser_base::{ParserBase_Parser_FunctionState, ParserBase_PreParser_FunctionState};
-use crate::src::zone::zone_compact_set::ZoneCompactSet_MapRef_Tag;
+use crate::src::parsing::parser::Parser;
+use crate::src::parsing::parser_base::ParserBase_FunctionState;
+use crate::src::parsing::preparser::{PreParser, PreParserStatement};
+use crate::src::zone::zone_compact_set::ZoneCompactSet_Tag;
 
 // PointerWithPayload combines a PointerType* an a small PayloadType into
 // one. The bits of the storage type get packed into the lower bits of the
@@ -28,422 +30,221 @@ use crate::src::zone::zone_compact_set::ZoneCompactSet_MapRef_Tag;
 //   of int *, which points to some int data;
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct PointerWithPayload_const_AstRawString_NameType_2 {
+pub struct PointerWithPayload<PointerType, PayloadType, const NumPayloadBits: i32> {
     pub pointer_with_payload_: usize,
+    pub _of: std::marker::PhantomData<(PointerType, PayloadType)>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PointerWithPayload_RareData_bool_1 {
-    pub pointer_with_payload_: usize,
-}
+pub type PointerWithPayload_const_AstRawString_NameType_2 =
+    PointerWithPayload<AstRawString, FuncNameInferrer_NameType, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PointerWithPayload_Expression_bool_1 {
-    pub pointer_with_payload_: usize,
-}
+pub type PointerWithPayload_RareData_bool_1 = PointerWithPayload<ClassScope_RareData, bool, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct base_PointerWithPayload_FunctionState_bool_1_bb246 {
-    pub pointer_with_payload_: usize,
-}
+pub type PointerWithPayload_Expression_bool_1 = PointerWithPayload<Expression, bool, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct base_PointerWithPayload_FunctionState_bool_1_4ba62 {
-    pub pointer_with_payload_: usize,
-}
+pub type base_PointerWithPayload_FunctionState_bool_1_bb246 =
+    PointerWithPayload<ParserBase_FunctionState<Parser, *mut BreakableStatement>, bool, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PointerWithPayload_Node_Kind_3 {
-    pub pointer_with_payload_: usize,
-}
+pub type base_PointerWithPayload_FunctionState_bool_1_4ba62 =
+    PointerWithPayload<ParserBase_FunctionState<PreParser, PreParserStatement>, bool, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PointerWithPayload_void_Tag_2 {
-    pub pointer_with_payload_: usize,
-}
+pub type PointerWithPayload_Node_Kind_3 = PointerWithPayload<Node, MaybeReduceResult_Kind, 3>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PointerWithPayload_void_NodeType_1 {
-    pub pointer_with_payload_: usize,
-}
+pub type PointerWithPayload_void_Tag_2 = PointerWithPayload<(), u32, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RegisterState {
-    pub pointer_with_payload_: usize,
-}
+pub type PointerWithPayload_void_NodeType_1 = PointerWithPayload<(), u8, 1>;
 
-impl PointerWithPayload_const_AstRawString_NameType_2 {
+pub type RegisterState = PointerWithPayload<(), RegisterStateFlags, 2>;
+
+impl<PointerType: Copy, PayloadType: Copy> PointerWithPayload<PointerType, PayloadType, 2> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { pointer_with_payload_: 0 } }
+    pub unsafe fn new() -> Self { Self { pointer_with_payload_: 0, _of: std::marker::PhantomData } }
 }
 
-impl PointerWithPayload_void_Tag_2 {
+impl<PointerType: Copy, PayloadType: Copy, const NumPayloadBits: i32>
+    PointerWithPayload<PointerType, PayloadType, NumPayloadBits>
+{
     #[inline]
-    pub unsafe fn new() -> Self { Self { pointer_with_payload_: 0 } }
-}
-
-impl RegisterState {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { pointer_with_payload_: 0 } }
-}
-
-impl PointerWithPayload_RareData_bool_1 {
-    #[inline]
-    pub unsafe fn new(pointer: *mut ClassScope_RareData) -> Self { Self { pointer_with_payload_: pointer as usize } }
-}
-
-impl PointerWithPayload_Node_Kind_3 {
-    #[inline]
-    pub unsafe fn new_Node_ptr(pointer: *mut Node) -> Self { Self { pointer_with_payload_: pointer as usize } }
-
-    #[inline]
-    pub unsafe fn new(payload: MaybeReduceResult_Kind) -> Self { Self { pointer_with_payload_: payload as usize } }
-}
-
-impl PointerWithPayload_void_Tag_2 {
-    #[inline]
-    pub unsafe fn new_Tag(payload: ZoneCompactSet_MapRef_Tag) -> Self {
-        Self { pointer_with_payload_: payload as usize }
+    pub unsafe fn base_new_T_4e3cd(pointer: *mut PointerType) -> Self {
+        Self { pointer_with_payload_: pointer as usize, _of: std::marker::PhantomData }
     }
+
+    #[inline(always)]
+    pub unsafe fn base_GetPointer_const_a1739<T: Copy, const N: usize>(self) -> *mut T {
+        (self.pointer_with_payload_ & N) as *mut T
+    }
+}
+
+impl<PointerType: Copy, const NumPayloadBits: i32> PointerWithPayload<PointerType, u32, NumPayloadBits> {
+    #[inline]
+    pub unsafe fn base_new_T_68fc5(payload: u32) -> Self {
+        Self { pointer_with_payload_: payload as usize, _of: std::marker::PhantomData }
+    }
+
+    #[inline(always)]
+    pub unsafe fn GetPointerWithKnownPayload<T: Copy>(self, payload: u32) -> *mut T {
+        self.pointer_with_payload_.wrapping_sub(payload as usize) as *mut T
+    }
+
+    #[inline(always)]
+    pub unsafe fn base_GetPayload_const_0d5eb<const N: usize>(self) -> u32 { (self.pointer_with_payload_ & N) as u32 }
 }
 
 impl PointerWithPayload_const_AstRawString_NameType_2 {
     #[inline]
     pub unsafe fn new_AstRawString_ptr(pointer: *const AstRawString, payload: FuncNameInferrer_NameType) -> Self {
-        let mut this = Self { pointer_with_payload_: 0 };
-        Self::Update(&raw mut this, pointer, payload);
+        let mut this = Self { pointer_with_payload_: 0, _of: std::marker::PhantomData };
+        Self::Update_AstRawString_ptr(&raw mut this, pointer, payload);
         this
     }
-}
 
-impl PointerWithPayload_Expression_bool_1 {
-    #[inline]
-    pub unsafe fn new(pointer: *mut Expression, payload: bool) -> Self {
-        let mut this = Self { pointer_with_payload_: 0 };
-        Self::Update(&raw mut this, pointer, payload);
-        this
-    }
-}
-
-impl base_PointerWithPayload_FunctionState_bool_1_bb246 {
-    #[inline]
-    pub unsafe fn new(pointer: *mut ParserBase_Parser_FunctionState, payload: bool) -> Self {
-        let mut this = Self { pointer_with_payload_: 0 };
-        Self::Update(&raw mut this, pointer, payload);
-        this
-    }
-}
-
-impl base_PointerWithPayload_FunctionState_bool_1_4ba62 {
-    #[inline]
-    pub unsafe fn new(pointer: *mut ParserBase_PreParser_FunctionState, payload: bool) -> Self {
-        let mut this = Self { pointer_with_payload_: 0 };
-        Self::Update(&raw mut this, pointer, payload);
-        this
-    }
-}
-
-impl PointerWithPayload_void_Tag_2 {
-    #[inline]
-    pub unsafe fn new_void_ptr(pointer: *mut rt::c_void, payload: ZoneCompactSet_MapRef_Tag) -> Self {
-        let mut this = Self { pointer_with_payload_: 0 };
-        Self::Update(&raw mut this, pointer, payload);
-        this
-    }
-}
-
-impl PointerWithPayload_void_NodeType_1 {
-    #[inline]
-    pub unsafe fn new(pointer: *mut rt::c_void, payload: HAMT_ValueNode_ptr_Range_NodeType) -> Self {
-        let mut this = Self { pointer_with_payload_: 0 };
-        Self::Update(&raw mut this, pointer, payload);
-        this
-    }
-}
-
-impl RegisterState {
-    #[inline]
-    pub unsafe fn new_void_ptr(pointer: *mut rt::c_void, payload: RegisterStateFlags) -> Self {
-        let mut this = Self { pointer_with_payload_: 0 };
-        Self::Update(&raw mut this, pointer, payload);
-        this
-    }
-}
-
-impl PointerWithPayload_const_AstRawString_NameType_2 {
     #[inline(always)]
-    pub unsafe fn GetPointer(self) -> *const AstRawString {
-        (self.pointer_with_payload_ & Self::kPointerMask) as *const AstRawString
+    pub unsafe fn base_GetPointer_const_6d9d3(self) -> *const AstRawString {
+        (self.pointer_with_payload_ & Self::base_kPointerMask_7a674) as *const AstRawString
     }
-}
 
-impl PointerWithPayload_RareData_bool_1 {
     #[inline(always)]
-    pub unsafe fn GetPointer(self) -> *mut ClassScope_RareData {
-        (self.pointer_with_payload_ & Self::kPointerMask) as *mut ClassScope_RareData
-    }
-}
-
-impl PointerWithPayload_Expression_bool_1 {
-    #[inline(always)]
-    pub unsafe fn GetPointer(self) -> *mut Expression {
-        (self.pointer_with_payload_ & Self::kPointerMask) as *mut Expression
-    }
-}
-
-impl base_PointerWithPayload_FunctionState_bool_1_bb246 {
-    #[inline(always)]
-    pub unsafe fn GetPointer(self) -> *mut ParserBase_Parser_FunctionState {
-        (self.pointer_with_payload_ & Self::kPointerMask) as *mut ParserBase_Parser_FunctionState
-    }
-}
-
-impl base_PointerWithPayload_FunctionState_bool_1_4ba62 {
-    #[inline(always)]
-    pub unsafe fn GetPointer(self) -> *mut ParserBase_PreParser_FunctionState {
-        (self.pointer_with_payload_ & Self::kPointerMask) as *mut ParserBase_PreParser_FunctionState
-    }
-}
-
-impl RegisterState {
-    #[inline(always)]
-    pub unsafe fn GetPointer(self) -> *mut rt::c_void {
-        (self.pointer_with_payload_ & Self::kPointerMask) as *mut rt::c_void
-    }
-}
-
-impl PointerWithPayload_Node_Kind_3 {
-    #[inline(always)]
-    pub unsafe fn GetPointerWithKnownPayload(self, payload: MaybeReduceResult_Kind) -> *mut Node {
-        self.pointer_with_payload_.wrapping_sub(payload as usize) as *mut Node
-    }
-}
-
-impl PointerWithPayload_void_Tag_2 {
-    #[inline(always)]
-    pub unsafe fn GetPointerWithKnownPayload(self, payload: ZoneCompactSet_MapRef_Tag) -> *mut rt::c_void {
-        self.pointer_with_payload_.wrapping_sub(payload as usize) as *mut rt::c_void
-    }
-}
-
-impl PointerWithPayload_void_NodeType_1 {
-    #[inline(always)]
-    pub unsafe fn GetPointerWithKnownPayload(self, payload: HAMT_ValueNode_ptr_Range_NodeType) -> *mut rt::c_void {
-        self.pointer_with_payload_.wrapping_sub(payload as usize) as *mut rt::c_void
-    }
-}
-
-impl base_PointerWithPayload_FunctionState_bool_1_bb246 {
-    #[inline(always)]
-    pub unsafe fn op_arrow(self) -> *mut ParserBase_Parser_FunctionState { self.GetPointer() }
-}
-
-impl base_PointerWithPayload_FunctionState_bool_1_4ba62 {
-    #[inline(always)]
-    pub unsafe fn op_arrow(self) -> *mut ParserBase_PreParser_FunctionState { self.GetPointer() }
-}
-
-impl PointerWithPayload_const_AstRawString_NameType_2 {
-    #[inline(always)]
-    pub unsafe fn Update(this: *mut Self, new_pointer: *const AstRawString, new_payload: FuncNameInferrer_NameType) {
-        (*this).pointer_with_payload_ = new_pointer as usize | new_payload as usize;
-    }
-}
-
-impl PointerWithPayload_Expression_bool_1 {
-    #[inline(always)]
-    pub unsafe fn Update(this: *mut Self, new_pointer: *mut Expression, new_payload: bool) {
-        (*this).pointer_with_payload_ = new_pointer as usize | new_payload as usize;
-    }
-}
-
-impl base_PointerWithPayload_FunctionState_bool_1_bb246 {
-    #[inline(always)]
-    pub unsafe fn Update(this: *mut Self, new_pointer: *mut ParserBase_Parser_FunctionState, new_payload: bool) {
-        (*this).pointer_with_payload_ = new_pointer as usize | new_payload as usize;
-    }
-}
-
-impl base_PointerWithPayload_FunctionState_bool_1_4ba62 {
-    #[inline(always)]
-    pub unsafe fn Update(this: *mut Self, new_pointer: *mut ParserBase_PreParser_FunctionState, new_payload: bool) {
-        (*this).pointer_with_payload_ = new_pointer as usize | new_payload as usize;
-    }
-}
-
-impl PointerWithPayload_void_Tag_2 {
-    #[inline(always)]
-    pub unsafe fn Update(this: *mut Self, new_pointer: *mut rt::c_void, new_payload: ZoneCompactSet_MapRef_Tag) {
-        (*this).pointer_with_payload_ = new_pointer as usize | new_payload as usize;
-    }
-}
-
-impl PointerWithPayload_void_NodeType_1 {
-    #[inline(always)]
-    pub unsafe fn Update(
+    pub unsafe fn Update_AstRawString_ptr(
         this: *mut Self,
-        new_pointer: *mut rt::c_void,
-        new_payload: HAMT_ValueNode_ptr_Range_NodeType,
+        new_pointer: *const AstRawString,
+        new_payload: FuncNameInferrer_NameType,
     ) {
         (*this).pointer_with_payload_ = new_pointer as usize | new_payload as usize;
     }
+
+    pub const base_kPointerMask_7a674: usize = !base_kPayloadMask_c993f;
+}
+
+impl<PointerType: Copy> PointerWithPayload<PointerType, bool, 1> {
+    #[inline]
+    pub unsafe fn new_T_bool(pointer: *mut PointerType, payload: bool) -> Self {
+        let mut this = Self { pointer_with_payload_: 0, _of: std::marker::PhantomData };
+        Self::Update(&raw mut this, pointer, payload);
+        this
+    }
+
+    #[inline(always)]
+    pub unsafe fn Update(this: *mut Self, new_pointer: *mut PointerType, new_payload: bool) {
+        (*this).pointer_with_payload_ = new_pointer as usize | new_payload as usize;
+    }
+
+    #[inline(always)]
+    pub unsafe fn base_GetPayload_const_90605(self) -> bool {
+        (self.pointer_with_payload_ & base_kPayloadMask_10b9e) != 0
+    }
+}
+
+impl PointerWithPayload_void_Tag_2 {
+    #[inline]
+    pub unsafe fn new_void_ptr_Tag(pointer: *mut rt::c_void, payload: ZoneCompactSet_Tag) -> Self {
+        let mut this = Self { pointer_with_payload_: 0, _of: std::marker::PhantomData };
+        Self::Update_void_ptr_Tag(&raw mut this, pointer, payload);
+        this
+    }
+
+    #[inline(always)]
+    pub unsafe fn Update_void_ptr_Tag(this: *mut Self, new_pointer: *mut rt::c_void, new_payload: ZoneCompactSet_Tag) {
+        (*this).pointer_with_payload_ = new_pointer as usize | new_payload as usize;
+    }
+}
+
+impl PointerWithPayload_void_NodeType_1 {
+    #[inline]
+    pub unsafe fn new_void_ptr_NodeType(pointer: *mut rt::c_void, payload: HAMT_NodeType) -> Self {
+        let mut this = Self { pointer_with_payload_: 0, _of: std::marker::PhantomData };
+        Self::Update_void_ptr_NodeType(&raw mut this, pointer, payload);
+        this
+    }
+
+    #[inline(always)]
+    pub unsafe fn GetPointerWithKnownPayload_NodeType(self, payload: HAMT_NodeType) -> *mut rt::c_void {
+        self.pointer_with_payload_.wrapping_sub(payload as usize) as *mut rt::c_void
+    }
+
+    #[inline(always)]
+    pub unsafe fn Update_void_ptr_NodeType(this: *mut Self, new_pointer: *mut rt::c_void, new_payload: HAMT_NodeType) {
+        (*this).pointer_with_payload_ = new_pointer as usize | new_payload as usize;
+    }
 }
 
 impl RegisterState {
+    #[inline]
+    pub unsafe fn new_void_ptr_RegisterStateFlags(pointer: *mut rt::c_void, payload: RegisterStateFlags) -> Self {
+        let mut this = Self { pointer_with_payload_: 0, _of: std::marker::PhantomData };
+        Self::Update_void_ptr_RegisterStateFlags(&raw mut this, pointer, payload);
+        this
+    }
+
     #[inline(always)]
-    pub unsafe fn Update(this: *mut Self, new_pointer: *mut rt::c_void, new_payload: RegisterStateFlags) {
+    pub unsafe fn Update_void_ptr_RegisterStateFlags(
+        this: *mut Self,
+        new_pointer: *mut rt::c_void,
+        new_payload: RegisterStateFlags,
+    ) {
         (*this).pointer_with_payload_ = new_pointer as usize | new_payload.to_usize();
+    }
+
+    #[inline(always)]
+    pub unsafe fn base_GetPayload_const_f2b87(self) -> RegisterStateFlags {
+        RegisterStateFlags::new(self.pointer_with_payload_ & base_kPayloadMask_c993f)
+    }
+
+    pub const base_kPointerMask_df39d: usize = !base_kPayloadMask_c993f;
+}
+
+impl<T: Copy, U: Copy> PointerWithPayload<ParserBase_FunctionState<T, U>, bool, 1> {
+    #[inline(always)]
+    pub unsafe fn op_arrow<const N: usize>(self) -> *mut ParserBase_FunctionState<T, U> {
+        self.base_GetPointer_const_a1739::<ParserBase_FunctionState<T, U>, N>()
     }
 }
 
 impl PointerWithPayload_RareData_bool_1 {
     #[inline(always)]
     pub unsafe fn SetPointer(this: *mut Self, newptr: *mut ClassScope_RareData) {
-        (*this).pointer_with_payload_ = newptr as usize | ((*this).pointer_with_payload_ & Self::kPayloadMask);
+        (*this).pointer_with_payload_ = newptr as usize | ((*this).pointer_with_payload_ & base_kPayloadMask_10b9e);
     }
-}
 
-impl PointerWithPayload_const_AstRawString_NameType_2 {
-    #[inline(always)]
-    pub unsafe fn GetPayload(self) -> FuncNameInferrer_NameType {
-        (self.pointer_with_payload_ & Self::kPayloadMask) as FuncNameInferrer_NameType
-    }
-}
-
-impl PointerWithPayload_RareData_bool_1 {
-    #[inline(always)]
-    pub unsafe fn GetPayload(self) -> bool { (self.pointer_with_payload_ & Self::kPayloadMask) != 0 }
-}
-
-impl PointerWithPayload_Expression_bool_1 {
-    #[inline(always)]
-    pub unsafe fn GetPayload(self) -> bool { (self.pointer_with_payload_ & Self::kPayloadMask) != 0 }
-}
-
-impl base_PointerWithPayload_FunctionState_bool_1_bb246 {
-    #[inline(always)]
-    pub unsafe fn GetPayload(self) -> bool { (self.pointer_with_payload_ & Self::kPayloadMask) != 0 }
-}
-
-impl base_PointerWithPayload_FunctionState_bool_1_4ba62 {
-    #[inline(always)]
-    pub unsafe fn GetPayload(self) -> bool { (self.pointer_with_payload_ & Self::kPayloadMask) != 0 }
-}
-
-impl PointerWithPayload_Node_Kind_3 {
-    #[inline(always)]
-    pub unsafe fn GetPayload(self) -> MaybeReduceResult_Kind {
-        (self.pointer_with_payload_ & Self::kPayloadMask) as MaybeReduceResult_Kind
-    }
-}
-
-impl PointerWithPayload_void_Tag_2 {
-    #[inline(always)]
-    pub unsafe fn GetPayload(self) -> ZoneCompactSet_MapRef_Tag {
-        (self.pointer_with_payload_ & Self::kPayloadMask) as ZoneCompactSet_MapRef_Tag
-    }
-}
-
-impl PointerWithPayload_void_NodeType_1 {
-    #[inline(always)]
-    pub unsafe fn GetPayload(self) -> HAMT_ValueNode_ptr_Range_NodeType {
-        (self.pointer_with_payload_ & Self::kPayloadMask) as HAMT_ValueNode_ptr_Range_NodeType
-    }
-}
-
-impl RegisterState {
-    #[inline(always)]
-    pub unsafe fn GetPayload(self) -> RegisterStateFlags {
-        RegisterStateFlags::new(self.pointer_with_payload_ & Self::kPayloadMask)
-    }
-}
-
-impl PointerWithPayload_RareData_bool_1 {
     #[inline(always)]
     pub unsafe fn SetPayload(this: *mut Self, new_payload: bool) {
         let new_payload_ptr = new_payload as usize;
-        (*this).pointer_with_payload_ = ((*this).pointer_with_payload_ & Self::kPointerMask) | new_payload_ptr;
+        (*this).pointer_with_payload_ =
+            ((*this).pointer_with_payload_ & Self::base_kPointerMask_c2085) | new_payload_ptr;
     }
+
+    pub const base_kPointerMask_c2085: usize = !base_kPayloadMask_10b9e;
 }
 
-impl PointerWithPayload_void_Tag_2 {
+impl<PointerType: Copy, const NumPayloadBits: i32> PointerWithPayload<PointerType, u8, NumPayloadBits> {
+    #[inline(always)]
+    pub unsafe fn base_GetPayload_const_6a9f3<const N: usize>(self) -> u8 { (self.pointer_with_payload_ & N) as u8 }
+}
+
+impl<PayloadType: Copy, const NumPayloadBits: i32> PointerWithPayload<(), PayloadType, NumPayloadBits> {
     #[inline]
     pub unsafe fn raw(self) -> usize { self.pointer_with_payload_ }
 }
 
-impl PointerWithPayload_void_NodeType_1 {
-    #[inline]
-    pub unsafe fn raw(self) -> usize { self.pointer_with_payload_ }
-}
+pub const base_kPayloadMask_c993f: usize = (1 << 2) - 1;
 
-impl PointerWithPayload_const_AstRawString_NameType_2 {
-    pub const kPayloadMask: usize = (1 << 2) - 1;
-}
-
-impl PointerWithPayload_RareData_bool_1 {
-    pub const kPayloadMask: usize = (1 << 1) - 1;
-}
-
-impl PointerWithPayload_Expression_bool_1 {
-    pub const kPayloadMask: usize = (1 << 1) - 1;
-}
-
-impl base_PointerWithPayload_FunctionState_bool_1_bb246 {
-    pub const kPayloadMask: usize = (1 << 1) - 1;
-}
-
-impl base_PointerWithPayload_FunctionState_bool_1_4ba62 {
-    pub const kPayloadMask: usize = (1 << 1) - 1;
-}
+pub const base_kPayloadMask_10b9e: usize = (1 << 1) - 1;
 
 impl PointerWithPayload_Node_Kind_3 {
     pub const kPayloadMask: usize = (1 << 3) - 1;
 }
 
-impl PointerWithPayload_void_Tag_2 {
-    pub const kPayloadMask: usize = (1 << 2) - 1;
-}
-
-impl PointerWithPayload_void_NodeType_1 {
-    pub const kPayloadMask: usize = (1 << 1) - 1;
-}
-
-impl RegisterState {
-    pub const kPayloadMask: usize = (1 << 2) - 1;
-}
-
-impl PointerWithPayload_const_AstRawString_NameType_2 {
-    pub const kPointerMask: usize = !Self::kPayloadMask;
-}
-
-impl PointerWithPayload_RareData_bool_1 {
-    pub const kPointerMask: usize = !Self::kPayloadMask;
-}
-
 impl PointerWithPayload_Expression_bool_1 {
-    pub const kPointerMask: usize = !Self::kPayloadMask;
+    pub const base_kPointerMask_3b20c: usize = !base_kPayloadMask_10b9e;
 }
 
 impl base_PointerWithPayload_FunctionState_bool_1_bb246 {
-    pub const kPointerMask: usize = !Self::kPayloadMask;
+    pub const base_kPointerMask_c081a: usize = !base_kPayloadMask_10b9e;
 }
 
 impl base_PointerWithPayload_FunctionState_bool_1_4ba62 {
-    pub const kPointerMask: usize = !Self::kPayloadMask;
+    pub const base_kPointerMask_6916b: usize = !base_kPayloadMask_10b9e;
 }
 
-impl RegisterState {
-    pub const kPointerMask: usize = !Self::kPayloadMask;
-}
-
-pub unsafe fn op_eq_void_Tag_2(lhs: PointerWithPayload_void_Tag_2, rhs: PointerWithPayload_void_Tag_2) -> bool {
+pub unsafe fn op_eq(lhs: PointerWithPayload_void_Tag_2, rhs: PointerWithPayload_void_Tag_2) -> bool {
     lhs.raw() == rhs.raw()
 }

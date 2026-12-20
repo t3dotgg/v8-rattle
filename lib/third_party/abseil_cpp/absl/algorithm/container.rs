@@ -39,25 +39,30 @@
 //
 // From third_party/abseil-cpp/absl/algorithm/container.h
 
-use crate::lib::__iterator::wrap_iter::__wrap_iter_const_i8_ptr;
+use crate::lib::__algorithm::copy::__Cr_copy_T_T_T_128_e7d7b;
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::test_::unittests::copies::lib::__algorithm::copy::copy___wrap_iter_const_i8_ptr_i8_ptr;
+use crate::lib::string_view::basic_string_view;
 use crate::test_::unittests::copies::lib::__iterator::access::{
     begin_string, begin_string_view, end_string, end_string_view,
 };
 
 #[inline]
-pub unsafe fn c_begin_const_string(c: *const string) -> __wrap_iter_const_i8_ptr { begin_string(c) }
+pub unsafe fn c_begin_const_string(c: *const string) -> __wrap_iter<*const i8> { begin_string(c) }
 
 #[inline]
-pub unsafe fn c_begin_const_string_view(c: string_view) -> __wrap_iter_const_i8_ptr { begin_string_view(c) }
+pub unsafe fn c_begin_const_string_view(c: basic_string_view<i8, char_traits_i8>) -> __wrap_iter<*const i8> {
+    begin_string_view(c)
+}
 
 #[inline]
-pub unsafe fn c_end_const_string(c: *const string) -> __wrap_iter_const_i8_ptr { end_string(c) }
+pub unsafe fn c_end_const_string(c: *const string) -> __wrap_iter<*const i8> { end_string(c) }
 
 #[inline]
-pub unsafe fn c_end_const_string_view(c: string_view) -> __wrap_iter_const_i8_ptr { end_string_view(c) }
+pub unsafe fn c_end_const_string_view(c: basic_string_view<i8, char_traits_i8>) -> __wrap_iter<*const i8> {
+    end_string_view(c)
+}
 
 // c_copy()
 //
@@ -65,10 +70,10 @@ pub unsafe fn c_end_const_string_view(c: string_view) -> __wrap_iter_const_i8_pt
 // container's elements into an iterator.
 #[inline]
 pub unsafe fn c_copy_string_i8_ptr_ref(input: *const string, output: *mut i8) -> *mut i8 {
-    copy___wrap_iter_const_i8_ptr_i8_ptr(c_begin_const_string(input), c_end_const_string(input), output)
+    __Cr_copy_T_T_T_128_e7d7b::<i8>(c_begin_const_string(input), c_end_const_string(input), output)
 }
 
 #[inline]
-pub unsafe fn c_copy_string_view_i8_ptr_ref(input: string_view, output: *mut i8) -> *mut i8 {
-    copy___wrap_iter_const_i8_ptr_i8_ptr(c_begin_const_string_view(input), c_end_const_string_view(input), output)
+pub unsafe fn c_copy_string_view_i8_ptr_ref(input: basic_string_view<i8, char_traits_i8>, output: *mut i8) -> *mut i8 {
+    __Cr_copy_T_T_T_128_e7d7b::<i8>(c_begin_const_string_view(input), c_end_const_string_view(input), output)
 }

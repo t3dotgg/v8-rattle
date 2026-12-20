@@ -8,18 +8,16 @@
 //
 // From third_party/llvm-libc/src/src/__support/math/log1p.h
 
-use crate::third_party::llvm_libc::src::src::__support::CPP::array::array_usize_2;
-use crate::third_party::llvm_libc::src::src::__support::CPP::bit::bit_cast_isize_f64;
+use crate::third_party::llvm_libc::src::src::__support::CPP::array::array;
+use crate::third_party::llvm_libc::src::src::__support::CPP::bit::bit_cast;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{
-    FPBits_f64, FPLayout_2, FPRepSem_2_FPBits_f64, FPStorage_2,
+    FPBits_f64, FPLayout_2, FPRepSem_2_FPBits_f64, FPStorage,
 };
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::PolyEval::polyeval_f64_f64_f64_f64;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::double_double::{exact_add_1_f64, exact_mult_f64_27};
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::dyadic_float::{
-    DyadicFloat_128, quick_add_128, quick_mul_128,
-};
+use crate::third_party::llvm_libc::src::src::__support::FPUtil::dyadic_float::{DyadicFloat, quick_add_128, quick_mul_128};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::multiply_add;
-use crate::third_party::llvm_libc::src::src::__support::big_int::BigInt_128_0;
+use crate::third_party::llvm_libc::src::src::__support::big_int::BigInt;
 use crate::third_party::llvm_libc::src::src::__support::math::common_constants::{LOG_2_HI, LOG_2_LO};
 use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair_f64;
 use crate::third_party::llvm_libc::src::src::__support::sign::Sign;
@@ -184,657 +182,657 @@ pub static P_COEFFS: rt::Const<[f64; 6]> = rt::Const::new([
 
 pub const P_ERR: f64 = 1.7763568394002505e-15;
 
-pub static LOG_2: rt::Const<DyadicFloat_128> = rt::Const::new(DyadicFloat_128 {
+pub static LOG_2: rt::Const<DyadicFloat<128, 2>> = rt::Const::new(DyadicFloat::<128, 2> {
     sign: Sign { is_negative: false },
     exponent: -128,
-    mantissa: BigInt_128_0 { val: array_usize_2 { Data: [14547668686819489455, 12786308645202655659] } },
+    mantissa: BigInt::<128, 2> { val: array::<2> { Data: [14547668686819489455, 12786308645202655659] } },
 });
 
-pub static LOG_R1: rt::Const<[DyadicFloat_128; 129]> = rt::Const::new([
-    DyadicFloat_128 {
+pub static LOG_R1: rt::Const<[DyadicFloat<128, 2>; 129]> = rt::Const::new([
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: 0,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [0, 0] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [0, 0] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -134,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [7362612970628610630, 9259589590286829894] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [7362612970628610630, 9259589590286829894] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -133,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [10507041815882747192, 9296189138325879375] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [10507041815882747192, 9296189138325879375] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -133,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [15735362421392743869, 13999766298462385244] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [15735362421392743869, 13999766298462385244] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -132,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [13394741748010643207, 9370561799719625600] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [13394741748010643207, 9370561799719625600] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -132,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [5913251314163108200, 11760436437674052708] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [5913251314163108200, 11760436437674052708] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -132,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [2867843795270774674, 12962669892948640264] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [2867843795270774674, 12962669892948640264] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -132,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [12240116866129092309, 15381928562504753361] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [12240116866129092309, 15381928562504753361] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -132,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [6948360472697022777, 17821181332034936195] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [6948360472697022777, 17821181332034936195] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -131,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [12090341550465503571, 10140380721138316938] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [12090341550465503571, 10140380721138316938] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -131,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [10911442735390444043, 11380505267594797434] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [10911442735390444043, 11380505267594797434] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -131,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [4505164268277807721, 12004497540154483437] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [4505164268277807721, 12004497540154483437] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -131,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [7667232459316798177, 13260453653711882147] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [7667232459316798177, 13260453653711882147] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -131,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [16930472898880619706, 14527190638267221360] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [16930472898880619706, 14527190638267221360] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -131,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [5096940321440473286, 15164660107211554121] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [5096940321440473286, 15164660107211554121] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -131,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [1831473341248883986, 16447919954975071047] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [1831473341248883986, 16447919954975071047] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -131,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [4561634488246326623, 17093758852680454784] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [4561634488246326623, 17093758852680454784] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -131,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [13941970226130358764, 18393978299679976614] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [13941970226130358764, 18393978299679976614] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -130,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [11266334887985286942, 9852877702202384113] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [11266334887985286942, 9852877702202384113] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -130,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [9831694885999918272, 10183021323638886172] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [9831694885999918272, 10183021323638886172] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -130,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [7332100232270349444, 10847773353914781366] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [7332100232270349444, 10847773353914781366] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -130,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [4691162654327867144, 11182408740596920701] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [4691162654327867144, 11182408740596920701] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -130,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [12248503393583370679, 11856267088793110258] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [12248503393583370679, 11856267088793110258] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -130,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [14615020324987947744, 12195518152132290513] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [14615020324987947744, 12195518152132290513] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -130,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [1483768831463746860, 12536336200537837532] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [1483768831463746860, 12536336200537837532] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -130,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [3803215381363232734, 13222731627397242084] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [3803215381363232734, 13222731627397242084] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -130,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [10335405981623034937, 13568338705581840879] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [10335405981623034937, 13568338705581840879] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -130,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [12289032108223151920, 14264447418349412693] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [12289032108223151920, 14264447418349412693] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -130,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [3193192562509791082, 14614980031484262676] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [3193192562509791082, 14614980031484262676] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -130,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [15045122223926526316, 14967185837655269530] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [15045122223926526316, 14967185837655269530] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -130,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [6388794960549506715, 15676681460774987065] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [6388794960549506715, 15676681460774987065] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -130,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [5573163394617117354, 16034004078174759031] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [5573163394617117354, 16034004078174759031] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -130,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [5663968173278918685, 16393065498612040931] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [5663968173278918685, 16393065498612040931] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -130,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [14205624870930473024, 16753882727596677824] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [14205624870930473024, 16753882727596677824] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -130,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [4251978184537183378, 17480853891686895761] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [4251978184537183378, 17480853891686895761] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -130,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [6111986743361759665, 17847043111230844663] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [6111986743361759665, 17847043111230844663] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -130,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [14559257092972197391, 18215058718475406316] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [14559257092972197391, 18215058718475406316] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -129,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [17707321796240987636, 9292459511593076665] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [17707321796240987636, 9292459511593076665] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -129,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [1602413851996983070, 9665124176647100555] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [1602413851996983070, 9665124176647100555] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -129,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [11266334887985286942, 9852877702202384113] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [11266334887985286942, 9852877702202384113] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -129,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [17844693842480434074, 10041591608024734413] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [17844693842480434074, 10041591608024734413] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -129,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [5856858433521382812, 10231275769554577133] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [5856858433521382812, 10231275769554577133] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -129,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [12579027349730527351, 10421940215341294071] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [12579027349730527351, 10421940215341294071] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -129,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [16094655287693467986, 10613595130224743361] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [16094655287693467986, 10613595130224743361] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -129,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [5354785402677244691, 10806250858599849210] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [5354785402677244691, 10806250858599849210] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -129,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [15598423896579292709, 11194606951370110822] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [15598423896579292709, 11194606951370110822] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -129,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [6558189584457041247, 11390328832927735210] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [6558189584457041247, 11390328832927735210] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -129,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [13484964925366918014, 11587094569455859981] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [13484964925366918014, 11587094569455859981] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -129,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [17768998006194798386, 11784915355189696561] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [17768998006194798386, 11784915355189696561] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -129,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [16498136086788555295, 11983802565405040502] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [16498136086788555295, 11983802565405040502] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -129,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [9323796315381572105, 12183767760343318128] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [9323796315381572105, 12183767760343318128] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -129,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [17811350010496707539, 12384822689243584246] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [17811350010496707539, 12384822689243584246] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -129,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [9067688375501273859, 12586979294484987189] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [9067688375501273859, 12586979294484987189] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -129,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [1787456261958433229, 12790249715843353052] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [1787456261958433229, 12790249715843353052] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -129,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [2834712088100944248, 12994646294865682643] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [2834712088100944248, 12994646294865682643] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -129,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [13695752969766300525, 13200181579366502578] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [13695752969766300525, 13200181579366502578] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -129,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [5322235180224194059, 13406868328050166537] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [5322235180224194059, 13406868328050166537] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -129,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [3385888299480756204, 13614719515263364221] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [3385888299480756204, 13614719515263364221] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -129,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [4030063703885597872, 13823748335882264431] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [4030063703885597872, 13823748335882264431] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -129,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [3689423953623966358, 14033968210338895215] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [3689423953623966358, 14033968210338895215] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -129,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [1880529438704071296, 14245392789791548702] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [1880529438704071296, 14245392789791548702] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -129,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [7533651095606670362, 14458035961444191397] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [7533651095606670362, 14458035961444191397] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -129,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [3278219240385807976, 14671911854020062838] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [3278219240385807976, 14671911854020062838] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -129,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [3278219240385807976, 14671911854020062838] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [3278219240385807976, 14671911854020062838] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -129,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [17235063909755049641, 14887034843394857057] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [17235063909755049641, 14887034843394857057] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -129,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [9195640107834307329, 15103419558395102789] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [9195640107834307329, 15103419558395102789] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -129,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [6869041863017260775, 15321080886767590265] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [6869041863017260775, 15321080886767590265] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -129,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [12504450694831335648, 15540033981325935418] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [12504450694831335648, 15540033981325935418] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -129,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [10863259314756135621, 15760294266280626834] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [10863259314756135621, 15760294266280626834] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -129,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [17584980311337609283, 15981877443759167579] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [17584980311337609283, 15981877443759167579] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -129,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [9216864578002625750, 16204799500523203712] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [9216864578002625750, 16204799500523203712] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -129,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [9216864578002625750, 16204799500523203712] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [9216864578002625750, 16204799500523203712] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -129,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [4516466463361123642, 16429076714889824546] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [4516466463361123642, 16429076714889824546] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -129,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [3480744111619545459, 16654725663864527375] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [3480744111619545459, 16654725663864527375] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -129,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [16836539703425341416, 16881763230493662127] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [16836539703425341416, 16881763230493662127] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -129,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [5733591722519439768, 17110206611444510185] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [5733591722519439768, 17110206611444510185] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -129,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [5733591722519439768, 17110206611444510185] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [5733591722519439768, 17110206611444510185] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -129,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [18187482960062538803, 17340073324821507238] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [18187482960062538803, 17340073324821507238] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -129,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [12433667777233839571, 17571381218227493551] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [12433667777233839571, 17571381218227493551] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -129,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [6505170732938346128, 17804148477079267316] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [6505170732938346128, 17804148477079267316] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -129,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [6505170732938346128, 17804148477079267316] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [6505170732938346128, 17804148477079267316] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -129,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [13222750224444116431, 18038393633187129074] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [13222750224444116431, 18038393633187129074] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -129,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [10305804182347322565, 18274135573608538494] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [10305804182347322565, 18274135573608538494] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -128,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [9930912839281934602, 9255696774893230219] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [9930912839281934602, 9255696774893230219] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -128,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [9930912839281934602, 9255696774893230219] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [9930912839281934602, 9255696774893230219] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -128,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [219929555511732767, 9375093593491728244] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [219929555511732767, 9375093593491728244] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -128,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [2375361824724576441, 9495268247011541137] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [2375361824724576441, 9495268247011541137] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -128,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [16293917390858322098, 9616230936675340826] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [16293917390858322098, 9616230936675340826] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -128,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [16293917390858322098, 9616230936675340826] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [16293917390858322098, 9616230936675340826] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -128,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [135114381573728504, 9737992065713113702] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [135114381573728504, 9737992065713113702] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -128,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [2463769880235007532, 9860562244731223260] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [2463769880235007532, 9860562244731223260] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -128,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [2463769880235007532, 9860562244731223260] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [2463769880235007532, 9860562244731223260] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -128,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [3365922695277692973, 9983952297261044020] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [3365922695277692973, 9983952297261044020] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -128,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [13702995250182497701, 10108173265494422291] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [13702995250182497701, 10108173265494422291] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -128,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [13702995250182497701, 10108173265494422291] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [13702995250182497701, 10108173265494422291] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -128,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [13680495087839377464, 10233236416213563737] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [13680495087839377464, 10233236416213563737] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -128,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [11169137179212765799, 10359153246923310814] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [11169137179212765799, 10359153246923310814] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -128,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [11169137179212765799, 10359153246923310814] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [11169137179212765799, 10359153246923310814] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -128,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [11210050592391346865, 10485935492194156289] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [11210050592391346865, 10485935492194156289] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -128,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [16094655287693467986, 10613595130224743361] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [16094655287693467986, 10613595130224743361] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -128,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [16094655287693467986, 10613595130224743361] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [16094655287693467986, 10613595130224743361] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -128,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [17567350372979277842, 10742144389633029781] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [17567350372979277842, 10742144389633029781] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -128,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [13695878556805902101, 10871595756485744198] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [13695878556805902101, 10871595756485744198] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -128,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [13695878556805902101, 10871595756485744198] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [13695878556805902101, 10871595756485744198] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -128,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [2103050399220478808, 11001961981576239286] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [2103050399220478808, 11001961981576239286] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -128,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [2103050399220478808, 11001961981576239286] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [2103050399220478808, 11001961981576239286] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -128,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [16522011220454979041, 11133256087961349647] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [16522011220454979041, 11133256087961349647] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -128,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [11697338267373510243, 11265491378768394818] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [11697338267373510243, 11265491378768394818] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -128,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [11697338267373510243, 11265491378768394818] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [11697338267373510243, 11265491378768394818] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -128,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [3485853764682744237, 11398681445284030745] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [3485853764682744237, 11398681445284030745] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -128,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [3485853764682744237, 11398681445284030745] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [3485853764682744237, 11398681445284030745] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -128,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [7460103218942251586, 11532840175337248963] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [7460103218942251586, 11532840175337248963] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -128,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [7460103218942251586, 11532840175337248963] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [7460103218942251586, 11532840175337248963] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -128,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [828375223850597910, 11667981761989453435] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [828375223850597910, 11667981761989453435] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -128,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [9464683687897206117, 11804120712545213002] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [9464683687897206117, 11804120712545213002] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -128,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [9464683687897206117, 11804120712545213002] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [9464683687897206117, 11804120712545213002] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -128,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [12640023747240583283, 11941271857897995144] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [12640023747240583283, 11941271857897995144] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -128,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [12640023747240583283, 11941271857897995144] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [12640023747240583283, 11941271857897995144] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -128,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [5275443057572480122, 12079450362225936855] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [5275443057572480122, 12079450362225936855] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -128,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [5275443057572480122, 12079450362225936855] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [5275443057572480122, 12079450362225936855] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -128,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [10062359495789532929, 12218671733053503896] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [10062359495789532929, 12218671733053503896] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -128,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [10062359495789532929, 12218671733053503896] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [10062359495789532929, 12218671733053503896] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -128,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [9216159771693084476, 12358951831695733505] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [9216159771693084476, 12358951831695733505] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -128,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [9216159771693084476, 12358951831695733505] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [9216159771693084476, 12358951831695733505] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -128,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [15422687964212972499, 12500306884102651185] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [15422687964212972499, 12500306884102651185] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -128,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [15422687964212972499, 12500306884102651185] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [15422687964212972499, 12500306884102651185] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -128,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [463065227184862173, 12642753492122403100] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [463065227184862173, 12642753492122403100] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -128,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [463065227184862173, 12642753492122403100] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [463065227184862173, 12642753492122403100] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: 0,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [0, 0] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [0, 0] } },
     },
 ]);
 
@@ -1032,996 +1030,996 @@ pub static S2: rt::Const<[f64; 198]> = rt::Const::new(rt::filled(
     0.0f64,
 ));
 
-pub static LOG_R2: rt::Const<[DyadicFloat_128; 198]> = rt::Const::new([
-    DyadicFloat_128 {
+pub static LOG_R2: rt::Const<[DyadicFloat<128, 2>; 198]> = rt::Const::new([
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [11592372943736478814, 13149854684310618788] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [11592372943736478814, 13149854684310618788] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [6727250275169392364, 13006535519384381753] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [6727250275169392364, 13006535519384381753] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [5550809883062551103, 12863207654739496287] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [5550809883062551103, 12863207654739496287] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [15335713652252169183, 12719871089319722645] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [15335713652252169183, 12719871089319722645] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [12400840287435494569, 12567566453913323591] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [12400840287435494569, 12567566453913323591] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [15398968573916908613, 12424211939808700657] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [15398968573916908613, 12424211939808700657] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [684720148640713060, 12280848721693258454] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [684720148640713060, 12280848721693258454] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [13395671753094622579, 12137476798509975441] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [13395671753094622579, 12137476798509975441] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [8032406124531286242, 11994096169201637522] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [8032406124531286242, 11994096169201637522] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [184490518458175816, 11850706832710837991] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [184490518458175816, 11850706832710837991] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [14523415620368916226, 11698346121019370087] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [14523415620368916226, 11698346121019370087] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [18213537915968077729, 11554938822624414339] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [18213537915968077729, 11554938822624414339] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [4518325227779144758, 11411522813807490305] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [4518325227779144758, 11411522813807490305] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [8162396572913022837, 11268098093510408332] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [8162396572913022837, 11268098093510408332] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [13982001816498816054, 11124664660674785926] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [13982001816498816054, 11124664660674785926] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [14827383890478033859, 10981222514242047702] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [14827383890478033859, 10981222514242047702] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [13862320271289959027, 10837771653153425337] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [13862320271289959027, 10837771653153425337] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [17117600654697903257, 10685345563386594867] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [17117600654697903257, 10685345563386594867] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [4388654449965905148, 10541876724975580640] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [4388654449965905148, 10541876724975580640] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [17494946560146404043, 10398399168665003583] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [17494946560146404043, 10398399168665003583] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [10193855952514995151, 10254912893395311085] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [10193855952514995151, 10254912893395311085] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [10657813423587909332, 10111417898106757356] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [10657813423587909332, 10111417898106757356] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [11499384953414986992, 9967914181739403386] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [11499384953414986992, 9967914181739403386] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [7107042197132440129, 9824401743233116896] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [7107042197132440129, 9824401743233116896] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [12584945688096408532, 9671910219259292796] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [12584945688096408532, 9671910219259292796] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [162900923252083122, 9528379787992518092] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [162900923252083122, 9528379787992518092] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [15756961669143251022, 9384840631338952999] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [15756961669143251022, 9384840631338952999] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [11657272949759473872, 9241292748237679602] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [11657272949759473872, 9241292748237679602] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [11684004018927803860, 18195472275255172951] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [11684004018927803860, 18195472275255172951] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [14069081216484513961, 17908341596894737281] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [14069081216484513961, 17908341596894737281] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [8120734306565104196, 17621193459271055036] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [8120734306565104196, 17621193459271055036] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [2113456581838901680, 17334027860260741760] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [2113456581838901680, 17334027860260741760] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [11250473801813192160, 17028895276440875574] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [11250473801813192160, 17028895276440875574] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [10616420049506853987, 16741693656612899500] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [10616420049506853987, 16741693656612899500] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [13441264610928176382, 16454474568893017255] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [13441264610928176382, 16454474568893017255] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [800105284566179945, 16167238011156270024] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [800105284566179945, 16167238011156270024] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [16878365009984037025, 15879983981277311215] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [16878365009984037025, 15879983981277311215] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [14824604353061241417, 15592712477130406373] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [14824604353061241417, 15592712477130406373] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [15668539190481520672, 15305423496589433077] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [15668539190481520672, 15305423496589433077] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [8455004041771747595, 15018117037527880851] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [8455004041771747595, 15018117037527880851] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [15868781395200129039, 14730793097818851066] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [15868781395200129039, 14730793097818851066] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [16621632741983527062, 14425492255898497181] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [16621632741983527062, 14425492255898497181] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [4387570512583435886, 14138132255635206510] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [4387570512583435886, 14138132255635206510] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [13360625341037844026, 13850754768208395667] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [13360625341037844026, 13850754768208395667] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [12317106607758010271, 13563359791489588190] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [12317106607758010271, 13563359791489588190] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [11860862709170486362, 13275947323349918985] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [11860862709170486362, 13275947323349918985] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [16151403511388791546, 12988517361660134234] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [16151403511388791546, 12988517361660134234] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [10994312407433206933, 12701069904290591301] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [10994312407433206933, 12701069904290591301] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [6740498037584464149, 12413604949111258635] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [6740498037584464149, 12413604949111258635] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [6866883060104006761, 12126122493991715677] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [6866883060104006761, 12126122493991715677] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [12918800235060723642, 11838622536801152765] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [12918800235060723642, 11838622536801152765] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [10473669337860849405, 11551105075408371040] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [10473669337860849405, 11551105075408371040] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [13690360409484843522, 11245598590885215987] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [13690360409484843522, 11245598590885215987] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [5008246845413205325, 10958045020342934052] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [5008246845413205325, 10958045020342934052] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [12427086194393497320, 10670473939069214715] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [12427086194393497320, 10670473939069214715] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [14616910926129094997, 10382885344931277026] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [14616910926129094997, 10382885344931277026] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [8036706432763839987, 10095279235795950356] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [8036706432763839987, 10095279235795950356] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [8115569420168105110, 9807655609529674302] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [8115569420168105110, 9807655609529674302] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [13007028718277094877, 9520014463998498594] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [13007028718277094877, 9520014463998498594] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [3703309874340091007, 9232355797068083000] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [3703309874340091007, 9232355797068083000] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -137,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [16358929251084208853, 17889359213207394455] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [16358929251084208853, 17889359213207394455] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -137,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [16412482538433134661, 17313971780940441667] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [16412482538433134661, 17313971780940441667] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -137,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [4852300006480560941, 16738549293064286252] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [4852300006480560941, 16738549293064286252] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -137,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [8663198176759724459, 16163091745307126138] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [8663198176759724459, 16163091745307126138] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -137,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [5630045192304684835, 15587599133396378379] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [5630045192304684835, 15587599133396378379] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -137,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [10389281581968300840, 15012071453058678960] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [10389281581968300840, 15012071453058678960] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -137,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [11836666012885396993, 14436508700019882610] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [11836666012885396993, 14436508700019882610] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -137,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [1698527795101230310, 13860910870005062610] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [1698527795101230310, 13860910870005062610] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -137,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [2032414408717262210, 13285277958738510601] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [2032414408717262210, 13285277958738510601] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -137,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [10951118017691152958, 12673629547097250013] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [10951118017691152958, 12673629547097250013] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -137,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [10970347070316209679, 12097924267242101349] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [10970347070316209679, 12097924267242101349] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -137,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [8185799226301430195, 11522183893035999490] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [8185799226301430195, 11522183893035999490] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -137,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [4885588277010438806, 10946408420200058712] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [4885588277010438806, 10946408420200058712] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -137,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [8893784942859910464, 10370597844454610687] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [8893784942859910464, 10370597844454610687] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -137,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [17678645626218677167, 9794752161519204293] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [17678645626218677167, 9794752161519204293] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -138,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [2774934880794589753, 18437742734225210848] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [2774934880794589753, 18437742734225210848] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -138,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [9423026568325158954, 17285910913905593587] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [9423026568325158954, 17285910913905593587] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -138,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [15738209294255922160, 16134008853513955502] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [15738209294255922160, 16134008853513955502] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -138,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [15750181887456899604, 14982036544483128173] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [15750181887456899604, 14982036544483128173] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -138,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [13003305819777809158, 13829993978244375680] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [13003305819777809158, 13829993978244375680] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -138,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [12774278174156797216, 12677881146227394221] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [12774278174156797216, 12677881146227394221] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -138,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [12138339616446870839, 11525698039860311730] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [12138339616446870839, 11525698039860311730] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -138,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [6329974011235251612, 10373444650569687494] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [6329974011235251612, 10373444650569687494] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -139,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [4347879750226264739, 18442241939561023539] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [4347879750226264739, 18442241939561023539] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -139,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [3384714827742935082, 16137453977832410801] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [3384714827742935082, 16137453977832410801] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -139,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [4007845770419371875, 13832525398797238871] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [4007845770419371875, 13832525398797238871] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -139,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [4582178941339088727, 11527456185296069488] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [4582178941339088727, 11527456185296069488] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -140,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [15997469940674221213, 18444492640332646533] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [15997469940674221213, 18444492640332646533] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -140,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [17071817882858866226, 13833791572484557861] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [17071817882858866226, 13833791572484557861] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -141,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [8301195658835127634, 18445618265420290184] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [8301195658835127634, 18445618265420290184] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -142,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [9790227622988366708, 18446181146661574024] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [9790227622988366708, 18446181146661574024] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: 0,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [0, 0] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [0, 0] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -141,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [4943152207653686373, 9223653523285256900] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [4943152207653686373, 9223653523285256900] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -140,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [5687826519406562507, 9223935032625376324] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [5687826519406562507, 9223935032625376324] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -140,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [16135069600667071572, 13836324847317421094] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [16135069600667071572, 13836324847317421094] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -139,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [11073194514978729619, 9224498120047117381] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [11073194514978729619, 9224498120047117381] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -139,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [7764735785215215796, 11530974622668792698] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [7764735785215215796, 11530974622668792698] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -139,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [10925431156627358461, 13837591948717769333] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [10925431156627358461, 13837591948717769333] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -139,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [14349672155165698237, 16144350115391229693] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [14349672155165698237, 16144350115391229693] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -138,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [17546508078234823141, 9225624569944753262] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [17546508078234823141, 9225624569944753262] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -138,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [6240624222998489692, 10379144519708041843] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [6240624222998489692, 10379144519708041843] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -138,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [3300952469894377512, 11532734915588798456] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [3300952469894377512, 11532734915588798456] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -138,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [6875156609094794139, 12686395766191917294] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [6875156609094794139, 12686395766191917294] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -138,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [13010519718663517089, 13840127080123869260] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [13010519718663517089, 13840127080123869260] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -138,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [1502468764847309882, 14993928865992702353] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [1502468764847309882, 14993928865992702353] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -138,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [16147276108683894130, 16147801132408042049] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [16147276108683894130, 16147801132408042049] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -138,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [7358340141148306496, 17301743887981091695] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [7358340141148306496, 17301743887981091695] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -137,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [13721325647377105795, 9227878570662316442] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [13721325647377105795, 9227878570662316442] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -137,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [11110866319556412243, 9804920450526512926] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [11110866319556412243, 9804920450526512926] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -137,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [6103923400052081679, 10381997587891104927] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [6103923400052081679, 10381997587891104927] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -137,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [8850111766843264894, 10959109987064851777] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [8850111766843264894, 10959109987064851777] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -137,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [2251633155865230882, 11536257652357302707] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [2251633155865230882, 11536257652357302707] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -137,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [17367488124882534110, 12113440588078797036] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [17367488124882534110, 12113440588078797036] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -137,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [6991918439115051571, 12690658798540464371] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [6991918439115051571, 12690658798540464371] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -137,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [3318869110504424548, 13231832911312039088] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [3318869110504424548, 13231832911312039088] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -137,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [14037073282221549492, 13809119478853939195] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [14037073282221549492, 13809119478853939195] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -137,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [13660881637020224585, 14386441333804527731] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [13660881637020224585, 14386441333804527731] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -137,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [9431161908860571875, 14963798480478047921] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [9431161908860571875, 14963798480478047921] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -137,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [13838231953719156688, 15541190923189534228] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [13838231953719156688, 15541190923189534228] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -137,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [16904714260126656272, 16118618666254812548] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [16904714260126656272, 16118618666254812548] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -137,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [14899810451219500879, 16696081713990500402] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [14899810451219500879, 16696081713990500402] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -137,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [3251675733926387836, 17273580070714007130] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [3251675733926387836, 17273580070714007130] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -137,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [7445270085651807964, 17851113740743534083] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [7445270085651807964, 17851113740743534083] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -137,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [4332134255743209024, 18428682728398074821] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [4332134255743209024, 18428682728398074821] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [5276826262935544640, 9503143518998707651] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [5276826262935544640, 9503143518998707651] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [3018404956321507475, 9791963336931067040] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [3018404956321507475, 9791963336931067040] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [12302119160503643199, 10080800820156801247] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [12302119160503643199, 10080800820156801247] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [2935291690197400675, 10369655970836992435] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [2935291690197400675, 10369655970836992435] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [17807445997570751708, 10658528791133119351] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [17807445997570751708, 10658528791133119351] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [7699365236827711169, 10947419283207057432] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [7699365236827711169, 10947419283207057432] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [17127888095837634585, 11236327449221078892] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [17127888095837634585, 11236327449221078892] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [11570487240817734186, 11507194908310056473] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [11570487240817734186, 11507194908310056473] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [6007048671204101378, 11796137323737656709] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [6007048671204101378, 11796137323737656709] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [10422875528087307854, 12085097419459310556] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [10422875528087307854, 12085097419459310556] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [7559794457261052249, 12374075197638853505] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [7559794457261052249, 12374075197638853505] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [13790120257305370296, 12663070660440518307] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [13790120257305370296, 12663070660440518307] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [9962549001812660741, 12952083810028935074] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [9962549001812660741, 12952083810028935074] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [1924255400270360222, 13241114648569131373] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [1924255400270360222, 13241114648569131373] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [7805211205717370506, 13530163178226532324] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [7805211205717370506, 13530163178226532324] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [8958414521906211767, 13819229401166960700] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [8958414521906211767, 13819229401166960700] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [12130184391393192551, 14108313319556637021] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [12130184391393192551, 14108313319556637021] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [1499793658263193162, 14397414935562179654] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [1499793658263193162, 14397414935562179654] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [9473844113980577467, 14668463775524494263] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [9473844113980577467, 14668463775524494263] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [10386977248951634870, 14957599686827816926] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [10386977248951634870, 14957599686827816926] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [15490313559830704878, 15246753302113749101] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [15490313559830704878, 15246753302113749101] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [11110134767007509831, 15535924623550476620] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [11110134767007509831, 15535924623550476620] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [4356807549205165915, 15825113653306583641] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [4356807549205165915, 15825113653306583641] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [15326520726524348732, 16114320393551052746] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [15326520726524348732, 16114320393551052746] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [14513995853830486303, 16403544846453265042] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [14513995853830486303, 16403544846453265042] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [8350558601412522516, 16692787014183000254] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [8350558601412522516, 16692787014183000254] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [14613356543957714476, 16982046898910436824] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [14613356543957714476, 16982046898910436824] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [14627060960317611690, 17253244133405336835] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [14627060960317611690, 17253244133405336835] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [7533750881901243043, 17542538350992993020] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [7533750881901243043, 17542538350992993020] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [16523318046296001757, 17831850291955556534] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [16523318046296001757, 17831850291955556534] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [14661665966232280526, 18121179958464776722] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [14661665966232280526, 18121179958464776722] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -136,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [17151220055976324100, 18410527352692802127] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [17151220055976324100, 18410527352692802127] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [2339640571586587869, 9349946238406090296] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [2339640571586587869, 9349946238406090296] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [15893419434138614407, 9494637666497929676] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [15893419434138614407, 9494637666497929676] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [1874607125801040049, 9639337961708592572] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [1874607125801040049, 9639337961708592572] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [12929597235446406198, 9784047125124952143] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [12929597235446406198, 9784047125124952143] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [15576339645473765695, 9919720020926628032] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [15576339645473765695, 9919720020926628032] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [13578344385703688893, 10064446369585189728] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [13578344385703688893, 10064446369585189728] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [11491289201035193738, 10209181589643293940] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [11491289201035193738, 10209181589643293940] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [1577681527832687655, 10353925682188601003] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [1577681527832687655, 10353925682188601003] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [11476951507526341786, 10498678648308971288] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [11476951507526341786, 10498678648308971288] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [13014310806119573220, 10643440489092465256] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [13014310806119573220, 10643440489092465256] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [15754471988003461575, 10788211205627343502] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [15754471988003461575, 10788211205627343502] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [8478335609182741429, 10923941814331881827] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [8478335609182741429, 10923941814331881827] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [6659342528685293332, 11068729730732681421] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [6659342528685293332, 11068729730732681421] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [6529796312481583447, 11213526526082788687] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [6529796312481583447, 11213526526082788687] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [17288079614418705431, 11358332201471252733] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [17288079614418705431, 11358332201471252733] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [3072866319650698663, 11503146757987323048] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [3072866319650698663, 11503146757987323048] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [15059612766172002341, 11647970196720449544] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [15059612766172002341, 11647970196720449544] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [16720221598793400530, 11783750238359046928] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [16720221598793400530, 11783750238359046928] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [5985393946613179147, 11928590889488719627] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [5985393946613179147, 11928590889488719627] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [2864324523995315275, 12073440426036867215] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [2864324523995315275, 12073440426036867215] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [8910724315425002856, 12218298849093729269] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [8910724315425002856, 12218298849093729269] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [1174628283041690874, 12363166159749746038] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [1174628283041690874, 12363166159749746038] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [10611545354230796599, 12508042359095558488] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [10611545354230796599, 12508042359095558488] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [4141034134478372770, 12643871869688170633] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [4141034134478372770, 12643871869688170633] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [10465607136290029166, 12788765293974852540] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [10465607136290029166, 12788765293974852540] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [8609566002328210380, 12933667610156249245] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [8609566002328210380, 12933667610156249245] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [6187542847521395166, 13078578819323792529] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [6187542847521395166, 13078578819323792529] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [16689490535960306148, 13223498922569115136] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [16689490535960306148, 13223498922569115136] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [10419131634719675273, 13368427920984050825] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [10419131634719675273, 13368427920984050825] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [6477217417680282868, 13504306936590017400] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [6477217417680282868, 13504306936590017400] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [16731298948057535215, 13649253172503864175] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [16731298948057535215, 13649253172503864175] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -135,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [14187377504730557311, 13794208306795748661] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [14187377504730557311, 13794208306795748661] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: 0,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [0, 0] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [0, 0] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: 0,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [0, 0] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [0, 0] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: 0,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [0, 0] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [0, 0] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: 0,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [0, 0] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [0, 0] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: 0,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [0, 0] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [0, 0] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: 0,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [0, 0] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [0, 0] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: 0,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [0, 0] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [0, 0] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: 0,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [0, 0] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [0, 0] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: 0,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [0, 0] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [0, 0] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: 0,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [0, 0] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [0, 0] } },
     },
 ]);
 
@@ -2167,743 +2165,743 @@ pub static S3: rt::Const<[f64; 139]> = rt::Const::new([
     -3.2901763916015625e-05,
 ]);
 
-pub static LOG_R3: rt::Const<[DyadicFloat_128; 139]> = rt::Const::new([
-    DyadicFloat_128 {
+pub static LOG_R3: rt::Const<[DyadicFloat<128, 2>; 139]> = rt::Const::new([
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -142,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [16401335439915749079, 9943784394107790882] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [16401335439915749079, 9943784394107790882] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -142,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [9219768278019220613, 9799673913162338070] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [9219768278019220613, 9799673913162338070] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -142,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [6678644450752526632, 9655563363501864753] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [6678644450752526632, 9655563363501864753] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -142,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [14823287373358399464, 9511452745126305401] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [14823287373358399464, 9511452745126305401] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -142,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [1076371040935731805, 9367342058035594486] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [1076371040935731805, 9367342058035594486] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [9836762345369861236, 18446462604459332952] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [9836762345369861236, 18446462604459332952] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [17520806795842474371, 18158240955416911684] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [17520806795842474371, 18158240955416911684] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [5015448432060952547, 17870019168943794109] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [5015448432060952547, 17870019168943794109] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [4013143544286126751, 17581797245039849165] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [4013143544286126751, 17581797245039849165] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [5854504749633436792, 17293575183704945792] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [5854504749633436792, 17293575183704945792] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [16868526617099045755, 17005352984938952929] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [16868526617099045755, 17005352984938952929] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [3032346850312918851, 16717130648741739517] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [3032346850312918851, 16717130648741739517] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [651704133662140881, 16428908175113174493] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [651704133662140881, 16428908175113174493] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [5680467093883888319, 16140685564053126796] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [5680467093883888319, 16140685564053126796] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [10614115851319088290, 15852462815561465365] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [10614115851319088290, 15852462815561465365] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [4489735423731248246, 15564239929638059139] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [4489735423731248246, 15564239929638059139] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [9779497277528662753, 15276016906282777055] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [9779497277528662753, 15276016906282777055] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [8603676436713584411, 14987793745495488052] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [8603676436713584411, 14987793745495488052] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [16517621181492081496, 14699570447276061067] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [16517621181492081496, 14699570447276061067] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [8724770157191756422, 14411347011624365039] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [8724770157191756422, 14411347011624365039] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [12310366146549702442, 14123123438540268904] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [12310366146549702442, 14123123438540268904] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [14007729104889217844, 13834899728023641600] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [14007729104889217844, 13834899728023641600] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [15538481784957206687, 13546675880074352064] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [15538481784957206687, 13546675880074352064] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [15165799066907646637, 13258451894692269233] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [15165799066907646637, 13258451894692269233] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [7694401361978881939, 12970227771877262044] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [7694401361978881939, 12970227771877262044] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [2917292089864741477, 12682003511629199433] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [2917292089864741477, 12682003511629199433] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [7169007008650827038, 12393779113947950336] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [7169007008650827038, 12393779113947950336] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [4878863544735074956, 12105554578833383690] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [4878863544735074956, 12105554578833383690] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [13911186417570797558, 11817329906285368430] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [13911186417570797558, 11817329906285368430] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [11778324748427136601, 11529105096303773493] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [11778324748427136601, 11529105096303773493] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [9427621758810202879, 11240880148888467814] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [9427621758810202879, 11240880148888467814] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [14347920026611179341, 10952655064039320328] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [14347920026611179341, 10952655064039320328] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [12122810815948248987, 10664429841756199971] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [12122810815948248987, 10664429841756199971] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [3324115628121450724, 10376204482038975678] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [3324115628121450724, 10376204482038975678] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [3511879605132705064, 10087978984887516383] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [3511879605132705064, 10087978984887516383] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [6340876785771009610, 9799753350301691021] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [6340876785771009610, 9799753350301691021] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [2007347582810562371, 9511527578281368527] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [2007347582810562371, 9511527578281368527] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -144,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [9838216594095867651, 18446603337652835669] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [9838216594095867651, 18446603337652835669] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -144,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [15157368672970610800, 17870151243873415756] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [15157368672970610800, 17870151243873415756] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -144,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [16506839460672374538, 17293698875224215183] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [16506839460672374538, 17293698875224215183] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -144,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [3504196991192611428, 16717246231704971818] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [3504196991192611428, 16717246231704971818] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -144,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [14190108302035732942, 16140793313315423526] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [14190108302035732942, 16140793313315423526] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -144,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [5901117725040665424, 15564340120055308176] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [5901117725040665424, 15564340120055308176] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -144,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [2843586282814225614, 14987886651924363633] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [2843586282814225614, 14987886651924363633] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -144,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [3859958126908870406, 14411432908922327763] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [3859958126908870406, 14411432908922327763] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -144,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [875491418226301454, 13834978891048938432] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [875491418226301454, 13834978891048938432] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -144,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [15791733281099166454, 13258524598303933504] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [15791733281099166454, 13258524598303933504] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -144,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [8252786241374444083, 12682070030687050846] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [8252786241374444083, 12682070030687050846] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -144,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [4772503548979993207, 12105615188198028321] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [4772503548979993207, 12105615188198028321] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -144,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [6500755615945027491, 11529160070836603793] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [6500755615945027491, 11529160070836603793] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -144,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [7670160896646444403, 10952704678602515126] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [7670160896646444403, 10952704678602515126] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -144,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [14042816768023698831, 10376249011495500183] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [14042816768023698831, 10376249011495500183] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -144,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [6016798188633566366, 9799793069515296828] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [6016798188633566366, 9799793069515296828] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -145,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [6379497526151969816, 18446673705323285845] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [6379497526151969816, 18446673705323285845] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -145,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [18037270654552710210, 17293760721868552657] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [18037270654552710210, 17293760721868552657] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -145,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [3192725436020528172, 16140847188665869818] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [3192725436020528172, 16140847188665869818] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -145,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [14877473748179471240, 14987933105714713048] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [14877473748179471240, 14987933105714713048] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -145,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [54718474554567995, 13835018473014558072] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [54718474554567995, 13835018473014558072] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -145,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [2533411927947159336, 12682103290564880609] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [2533411927947159336, 12682103290564880609] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -145,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [15394276873265836821, 11529187558365156380] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [15394276873265836821, 11529187558365156380] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -145,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [17883268287389984784, 10376271276414861106] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [17883268287389984784, 10376271276414861106] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -146,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [6163326164231268098, 18446708889426941013] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [6163326164231268098, 18446708889426941013] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -146,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [11152299654076805781, 16140874126520920596] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [11152299654076805781, 16140874126520920596] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -146,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [3419912813327490, 13835038264110612399] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [3419912813327490, 13835038264110612399] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -146,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [4997367573433729143, 11529201302194967854] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [4997367573433729143, 11529201302194967854] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -147,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [6149815409730337880, 18446726481545876789] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [6149815409730337880, 18446726481545876789] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -147,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [16141114809301493663, 13835048159686950901] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [16141114809301493663, 13835048159686950901] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -148,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [6148970986187120130, 18446735277622121809] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [6148970986187120130, 18446735277622121809] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -149,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [15372290246527103796, 18446739675664438612] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [15372290246527103796, 18446739675664438612] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: 0,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [0, 0] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [0, 0] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -148,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [16909517160119725807, 9223374235878730410] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [16909517160119725807, 9223374235878730410] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -147,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [12297857529993075116, 9223376434904083116] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [12297857529993075116, 9223376434904083116] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -147,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [2306056754528937887, 13835067950896250890] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [2306056754528937887, 13835067950896250890] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -146,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [12298279743151600513, 9223380832958982842] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [12298279743151600513, 9223380832958982842] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -146,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [7303210588108756428, 11529228789985662332] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [7303210588108756428, 11529228789985662332] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -146,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [3419929120781442, 13835077846529212497] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [3419929120781442, 13835077846529212497] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -146,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [13458142704411805675, 16140928002590681920] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [13458142704411805675, 16140928002590681920] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -145,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [12305035164783394348, 9223389629085559594] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [12305035164783394348, 9223389629085559594] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -145,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [589445811163326482, 10376315806635786445] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [589445811163326482, 10376315806635786445] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -145,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [15394277048028503491, 11529242533946545805] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [15394277048028503491, 11529242533946545805] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -145,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [3686333742156730841, 12682169811018361972] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [3686333742156730841, 12682169811018361972] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -145,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [54718996393094472, 13835097637851759240] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [54718996393094472, 13835097637851759240] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -145,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [16030396096332330571, 14988026014447261905] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [16030396096332330571, 14988026014447261905] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -145,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [3192726751902318339, 16140954940805394267] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [3192726751902318339, 16140954940805394267] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -145,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [743450076106005647, 17293884416926680622] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [743450076106005647, 17293884416926680622] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -144,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [12413122265946264481, 9223407221405822634] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [12413122265946264481, 9223407221405822634] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -144,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [6593261050109952603, 9799872509230406254] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [6593261050109952603, 9799872509230406254] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -144,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [4819447703202405939, 10376338071937353320] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [4819447703202405939, 10376338071937353320] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -144,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [17469997796736453574, 10952803909526925982] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [17469997796736453574, 10952803909526925982] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -144,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [6500761208350361206, 11529270021999386393] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [6500761208350361206, 11529270021999386393] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -144,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [14572343832496200875, 12105736409354996702] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [14572343832496200875, 12105736409354996702] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -144,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [17476168185516405435, 12682203071594019062] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [17476168185516405435, 12682203071594019062] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -144,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [16368206968975953115, 13258670008716715625] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [16368206968975953115, 13258670008716715625] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -144,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [875508117059149942, 13835137220723348544] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [875508117059149942, 13835137220723348544] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -144,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [4436440212545629501, 14411604707614179970] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [4436440212545629501, 14411604707614179970] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -144,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [12066985313141399115, 14988072469389472057] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [12066985313141399115, 14988072469389472057] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -144,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [15700984367517758401, 15564540506049486959] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [15700984367517758401, 15564540506049486959] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -144,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [14190150410253022497, 16141008817594486830] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [14190150410253022497, 16141008817594486830] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -144,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [13304081756805704919, 16717477404024733824] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [13304081756805704919, 16717477404024733824] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -144,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [7283531124809608507, 17293946265340490096] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [7283531124809608507, 17293946265340490096] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -144,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [15733906976529031018, 17870415401542017800] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [15733906976529031018, 17870415401542017800] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [14142527246398836268, 9223442406314789546] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [14142527246398836268, 9223442406314789546] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [2295634384058828850, 9511677249301718065] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [2295634384058828850, 9511677249301718065] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [10952630297733215470, 9799912229731925533] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [10952630297733215470, 9799912229731925533] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [8411876314762488157, 10088147347605543030] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [8411876314762488157, 10088147347605543030] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [3324210733192919807, 10376382602922701634] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [3324210733192919807, 10376382602922701634] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [7799467271969892479, 10664617995683532423] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [7799467271969892479, 10664617995683532423] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [512993521146955905, 10952853525888166477] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [512993521146955905, 10952853525888166477] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [492633834367925955, 11241089193536734874] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [492633834367925955, 11241089193536734874] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [11778503705397852096, 11529324998629368693] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [11778503705397852096, 11529324998629368693] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [4976252292088818437, 11817560941166199015] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [4976252292088818437, 11817560941166199015] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [9490789382618784857, 12105797021147356918] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [9490789382618784857, 12105797021147356918] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [2845827550941090805, 12394033238572973483] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [2845827550941090805, 12394033238572973483] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [2917609123054757355, 12682269593443179789] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [2917609123054757355, 12682269593443179789] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [12594680553614106869, 12970506085758106916] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [12594680553614106869, 12970506085758106916] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [1331154949973216462, 13258742715517885946] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [1331154949973216462, 13258742715517885946] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [15827183112212963402, 13546979482722647957] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [15827183112212963402, 13546979482722647957] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [14008263467540526932, 13835216387372524032] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [14008263467540526932, 13835216387372524032] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [12599201257766998281, 14123453429467645251] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [12599201257766998281, 14123453429467645251] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [13337138842286102031, 14411690609008142695] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [13337138842286102031, 14411690609008142695] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [2971562295906854749, 14699927925994147446] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [2971562295906854749, 14699927925994147446] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [8604540227830609319, 14988165380425790584] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [8604540227830609319, 14988165380425790584] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [5457010010967417227, 15276402972303203192] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [5457010010967417227, 15276402972303203192] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [9102504748363637946, 15564640701626516351] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [9102504748363637946, 15564640701626516351] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [1680183576259314759, 15852878568395861144] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [1680183576259314759, 15852878568395861144] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [5681814556837694529, 16141116572611368652] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [5681814556837694529, 16141116572611368652] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [10164804981314065621, 16429354714273169958] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [10164804981314065621, 16429354714273169958] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [7645696115297636622, 16717592993381396145] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [7645696115297636622, 16717592993381396145] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [12546913870459594618, 17005831409936178295] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [12546913870459594618, 17005831409936178295] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [5856543181378688204, 17294069963937647492] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [5856543181378688204, 17294069963937647492] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [8915310898369403060, 17582308655385934818] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [8915310898369403060, 17582308655385934818] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [9629616090649455895, 17870547484281171357] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [9629616090649455895, 17870547484281171357] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [17811768865489881036, 18158786450623488192] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [17811768865489881036, 18158786450623488192] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -142,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [4919882372561769359, 9223512777206508204] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [4919882372561769359, 9223512777206508204] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -142,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [1222133779818108055, 9367632397824943544] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [1222133779818108055, 9367632397824943544] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -142,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [17130935985662850864, 9511752087167115657] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [17130935985662850864, 9511752087167115657] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -142,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [18353950778409640846, 9655871845233090087] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [18353950778409640846, 9655871845233090087] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -142,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [9221928071134672500, 9799991672022932376] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [9221928071134672500, 9799991672022932376] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -142,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [14241965127025050519, 9944111567536708065] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [14241965127025050519, 9944111567536708065] } },
     },
 ]);
 
-pub static BIG_COEFFS: rt::Const<[DyadicFloat_128; 4]> = rt::Const::new([
-    DyadicFloat_128 {
+pub static BIG_COEFFS: rt::Const<[DyadicFloat<128, 2>; 4]> = rt::Const::new([
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -130,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [9139919541661348187, 14757395303985898391] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [9139919541661348187, 14757395303985898391] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -129,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [14283318103400833366, 9223372036855068848] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [14283318103400833366, 9223372036855068848] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -129,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [12285955952845664866, 12297829382473034410] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [12285955952845664866, 12297829382473034410] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -128,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [0, 9223372036854775808] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [0, 9223372036854775808] } },
     },
 ]);
 
 #[inline]
 pub unsafe fn log1p_accurate(e_x: i32, index: i32, m_x: NumberPair_f64) -> f64 {
-    rt::local!(e_x_f128, DyadicFloat_128);
-    DyadicFloat_128::ctor_f32_0(e_x_f128, e_x as f32);
+    rt::local!(e_x_f128, DyadicFloat<128, 2>);
+    DyadicFloat::<128, 2>::ctor_f32_0(e_x_f128, e_x as f32);
     let mut sum = quick_mul_128(LOG_2.p(), e_x_f128);
-    sum = quick_add_128(sum, *(LOG_R1.p() as *const DyadicFloat_128).offset(index as isize));
+    sum = quick_add_128(sum, *(LOG_R1.p() as *const DyadicFloat<128, 2>).offset(index as isize));
     // fputil::DoubleDouble v4;
     let mut v = quick_add_128(
         {
-            rt::local!(v_1, DyadicFloat_128);
-            DyadicFloat_128::ctor_f64_0(v_1, m_x.hi);
+            rt::local!(v_1, DyadicFloat<128, 2>);
+            DyadicFloat::<128, 2>::fputil_ctor_f64_0_f64_115_6b3a0(v_1, m_x.hi);
             *v_1
         },
         {
-            rt::local!(v_2, DyadicFloat_128);
-            DyadicFloat_128::ctor_f64_0(v_2, m_x.lo);
+            rt::local!(v_2, DyadicFloat<128, 2>);
+            DyadicFloat::<128, 2>::fputil_ctor_f64_0_f64_115_6b3a0(v_2, m_x.lo);
             *v_2
         },
     );
@@ -2918,9 +2916,12 @@ pub unsafe fn log1p_accurate(e_x: i32, index: i32, m_x: NumberPair_f64) -> f64 {
         // Output range:
         //   -0x1.1037c00000040271p-15 <= v2.hi + v2.lo <= 0x1.108480000008096cp-15
         let idx2: i32 = rt::f64_to_i32(16384.0 * (m_x.hi + (91.0 * 6.103515625e-05 + 3.0517578125e-05)));
-        sum = quick_add_128(sum, *(LOG_R2.p() as *const DyadicFloat_128).offset(idx2 as isize));
-        let mut s2 = rt::room!(DyadicFloat_128);
-        DyadicFloat_128::ctor_f64_0(&raw mut s2, *(S2.p() as *const f64).offset(idx2 as isize));
+        sum = quick_add_128(sum, *(LOG_R2.p() as *const DyadicFloat<128, 2>).offset(idx2 as isize));
+        let mut s2 = rt::room!(DyadicFloat<128, 2>);
+        DyadicFloat::<128, 2>::fputil_ctor_f64_0_f64_115_6b3a0(
+            &raw mut s2,
+            *(S2.p() as *const f64).offset(idx2 as isize),
+        );
         v = quick_add_128(quick_add_128(v, s2), quick_mul_128(&raw const v, &raw const s2));
     }
     // Skip 3rd range reduction step if |v| <= 2^-22.
@@ -2934,12 +2935,15 @@ pub unsafe fn log1p_accurate(e_x: i32, index: i32, m_x: NumberPair_f64) -> f64 {
         //   -0x1.012bb800000800114p-22 <= v3.hi + v3.lo <= 0x1p-22
         let idx3: i32 = rt::f64_to_i32(
             2097152.0
-                * (DyadicFloat_128::to_f64_f64_void(&raw const v)
+                * (DyadicFloat::<128, 2>::fputil_to_f64_f64_void_const_496_c8e2d(&raw const v)
                     + (69.0 * 4.76837158203125e-07 + 2.384185791015625e-07)),
         );
-        sum = quick_add_128(sum, *(LOG_R3.p() as *const DyadicFloat_128).offset(idx3 as isize));
-        let mut s3 = rt::room!(DyadicFloat_128);
-        DyadicFloat_128::ctor_f64_0(&raw mut s3, *(S3.p() as *const f64).offset(idx3 as isize));
+        sum = quick_add_128(sum, *(LOG_R3.p() as *const DyadicFloat<128, 2>).offset(idx3 as isize));
+        let mut s3 = rt::room!(DyadicFloat<128, 2>);
+        DyadicFloat::<128, 2>::fputil_ctor_f64_0_f64_115_6b3a0(
+            &raw mut s3,
+            *(S3.p() as *const f64).offset(idx3 as isize),
+        );
         v = quick_add_128(quick_add_128(v, s3), quick_mul_128(&raw const v, &raw const s3));
     }
     // Polynomial approximation
@@ -2949,17 +2953,16 @@ pub unsafe fn log1p_accurate(e_x: i32, index: i32, m_x: NumberPair_f64) -> f64 {
     p = quick_mul_128(&raw const v, &quick_add_128(p, (*BIG_COEFFS.p())[3]));
     p = quick_add_128(v, quick_mul_128(&raw const v, &raw const p));
     let r = quick_add_128(sum, p);
-    DyadicFloat_128::to_f64_f64_void(&raw const r)
+    DyadicFloat::<128, 2>::fputil_to_f64_f64_void_const_496_c8e2d(&raw const r)
 }
 
 #[inline]
 pub unsafe fn log1p(x: f64) -> f64 {
-    let EXP_BIAS: i32 = FPStorage_2::EXP_BIAS;
-    let FRACTION_LEN: i32 = FPLayout_2::FRACTION_LEN;
+    let EXP_BIAS = FPStorage::<2, usize>::internal_EXP_BIAS_a0991;
     let xbits = FPBits_f64::new_f64_0(x);
-    let mut x_u: usize = xbits.base.uintval();
+    let mut x_u = xbits.base.uintval();
     let mut x_dd = NumberPair_f64 { lo: 0.0, hi: 0.0 };
-    let x_exp: u16 = xbits.base.get_biased_exponent();
+    let x_exp = xbits.base.get_biased_exponent();
     if x_exp as i32 >= EXP_BIAS {
         // |x| >= 1
         if x_u >= 0x4650_0000_0000_0000 {
@@ -2987,7 +2990,9 @@ pub unsafe fn log1p(x: f64) -> f64 {
         }
     } else {
         // |x| < 1
-        if (xbits.base.get_biased_exponent() as i32) < EXP_BIAS.wrapping_sub(FRACTION_LEN).wrapping_sub(1) {
+        if (xbits.base.get_biased_exponent() as i32)
+            < FPStorage::<2, usize>::internal_EXP_BIAS_a0991 - FPLayout_2::FRACTION_LEN - 1
+        {
             // Quick return when |x| < 2^-53.
             // Since log(1 + x) = x - x^2/2 + x^3/3 - ...,
             // for |x| < 2^-53,
@@ -3005,8 +3010,8 @@ pub unsafe fn log1p(x: f64) -> f64 {
             rt::store_volatile(&raw mut tnv, -1.0f32);
             let tp: f32 = rt::load_volatile(&raw mut tpv) - 2.9802322e-08;
             let tn: f32 = rt::load_volatile(&raw mut tnv) - 2.9802322e-08;
-            let rdp: bool = tp != rt::load_volatile(&raw mut tpv);
-            let rdn: bool = tn != rt::load_volatile(&raw mut tnv);
+            let rdp = tp != rt::load_volatile(&raw mut tpv);
+            let rdn = tn != rt::load_volatile(&raw mut tnv);
             if x > 0.0 && rdp {
                 return FPBits_f64::get_val(&FPBits_f64::new_usize_0(x_u.wrapping_sub(1)));
             }
@@ -3018,14 +3023,14 @@ pub unsafe fn log1p(x: f64) -> f64 {
         x_dd = exact_add_1_f64(1.0, x);
     }
     let xhi_bits = FPBits_f64::new_f64_0(x_dd.hi);
-    let xhi_frac: usize = xhi_bits.base.get_mantissa();
+    let xhi_frac = xhi_bits.base.get_mantissa();
     x_u = xhi_bits.base.uintval();
     // Range reduction:
     // Find k such that |x_hi - k * 2^-7| <= 2^-8.
     let idx = (xhi_frac as u64)
-        .wrapping_add(1u64.wrapping_shl(FRACTION_LEN.wrapping_sub(8) as u32))
-        .wrapping_shr(FRACTION_LEN.wrapping_sub(7) as u32) as i32;
-    let x_e: i32 = xhi_bits.base.get_exponent().wrapping_add(idx >> 7);
+        .wrapping_add(1 << (FPLayout_2::FRACTION_LEN - 8))
+        .wrapping_shr((FPLayout_2::FRACTION_LEN - 7) as u32) as i32;
+    let x_e = xhi_bits.base.get_exponent().wrapping_add(idx >> 7);
     let e_x = x_e as f64;
     // hi is exact
     // ulp(hi) = ulp(LOG_2_HI) = ulp(LOG_R1_DD[idx].hi) = 2^-43
@@ -3036,16 +3041,16 @@ pub unsafe fn log1p(x: f64) -> f64 {
     // Error bound of e_x * log(2) - log(r1)
     let err_hi = *(log1p_ERR_HI.p() as *const f64).offset((hi == 0.0) as isize);
     // Scale x_dd by 2^(-xh_bits.get_exponent()).
-    let s_u: isize =
-        ((x_u & FPStorage_2::EXP_MASK) as isize).wrapping_sub((EXP_BIAS as isize).wrapping_shl(FRACTION_LEN as u32));
+    let s_u = ((x_u & FPStorage::<2, usize>::internal_EXP_MASK_ff9c6) as isize)
+        .wrapping_sub((FPStorage::<2, usize>::internal_EXP_BIAS_a0991 as isize) << FPLayout_2::FRACTION_LEN);
     // Normalize arguments:
     //   1 <= m_dd.hi < 2
     //   |m_dd.lo| < 2^-52.
     // This is exact.
-    let m_hi: usize = FPRepSem_2_FPBits_f64::one(Sign::POS).base.uintval() | xhi_frac;
+    let m_hi = FPRepSem_2_FPBits_f64::one(Sign::POS).base.uintval() | xhi_frac;
     let m_lo: usize =
         if FPBits_f64::get_val(&FPBits_f64::new_f64_0(x_dd.lo).base.abs()) > x_dd.hi * 5.877471754111438e-39 {
-            bit_cast_isize_f64(&raw const x_dd.lo).wrapping_sub(s_u) as usize
+            bit_cast::<f64, isize>(&raw const x_dd.lo).wrapping_sub(s_u) as usize
         } else {
             0
         };
@@ -3077,14 +3082,14 @@ pub unsafe fn log1p(x: f64) -> f64 {
     let r1 = exact_add_1_f64(hi, v_dd.hi);
     // Overall error is bounded by:
     //   C * ulp(v_sq) + err_hi
-    let v_sq: f64 = v_dd.hi * v_dd.hi;
+    let v_sq = v_dd.hi * v_dd.hi;
     let p0 = multiply_add(v_dd.hi, (*P_COEFFS.p())[1], (*P_COEFFS.p())[0]);
     let p1 = multiply_add(v_dd.hi, (*P_COEFFS.p())[3], (*P_COEFFS.p())[2]);
     let p2 = multiply_add(v_dd.hi, (*P_COEFFS.p())[5], (*P_COEFFS.p())[4]);
     let p = polyeval_f64_f64_f64_f64(v_sq, v_dd.lo + r1.lo + lo, p0, p1, p2);
     let err = multiply_add(v_sq, P_ERR, err_hi);
-    let left: f64 = r1.hi + (p - err);
-    let right: f64 = r1.hi + (p + err);
+    let left = r1.hi + (p - err);
+    let right = r1.hi + (p + err);
     // Ziv's test to see if fast pass is accurate enough.
     if left == right {
         return left;

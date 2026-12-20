@@ -7,12 +7,12 @@
 use crate::include::v8_platform::{PagePermissions, SharedMemoryHandle, VirtualAddressSpace, VirtualAddressSpace_vtable};
 use crate::lib::__memory::unique_ptr::unique_ptr_VirtualAddressSpace;
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::{PlatformSharedMemoryHandle, optional_i32};
+use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::string::string;
 use crate::src::base::address_region::AddressRegion;
 use crate::src::base::logging::{CmpEQImpl_usize_usize, FatalNoSecurityImpact, V8_Fatal, kUnimplementedCodeMessage};
 use crate::src::base::macros::RoundDown_usize;
-use crate::src::base::platform::mutex::{Mutex, MutexGuard};
+use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::base::region_allocator::{RegionAllocator, region_allocator_region_state};
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::base::virtual_address_space::kNullAddress;
@@ -57,13 +57,13 @@ impl EmulatedVirtualAddressSubspace {
     }
 
     pub unsafe fn SetRandomSeed(this: *mut Self, seed: isize) {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         RandomNumberGenerator::SetSeed(&raw mut (*this).rng_, seed);
     }
 
     pub unsafe fn RandomPageAddress(this: *mut Self) -> usize {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
-        let addr: usize = VirtualAddressSpace::base(this as *const VirtualAddressSpace).wrapping_add(rt::rem(
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
+        let addr = VirtualAddressSpace::base(this as *const VirtualAddressSpace).wrapping_add(rt::rem(
             RandomNumberGenerator::NextInt64(&raw mut (*this).rng_) as usize,
             VirtualAddressSpace::size(this as *const VirtualAddressSpace),
         ));
@@ -78,7 +78,7 @@ impl EmulatedVirtualAddressSubspace {
         permissions: PagePermissions,
     ) -> usize {
         if hint == VirtualAddressSpace::kNoHint || Self::MappedRegionContains(this, hint, size) {
-            let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
             // Attempt to find a region in the mapped region.
             let address =
                 RegionAllocator::AllocateRegion_usize(&raw mut (*this).region_allocator_, hint, size, alignment);
@@ -141,7 +141,7 @@ pub const EmulatedVirtualAddressSubspace_AllocatePages_kMaxAttempts: i32 = 10;
 impl EmulatedVirtualAddressSubspace {
     pub unsafe fn FreePages(this: *mut Self, address: usize, size: usize) {
         if Self::MappedRegionContains(this, address, size) {
-            let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
             let _cmp = CmpEQImpl_usize_usize(
                 size,
                 RegionAllocator::FreeRegion(
@@ -231,7 +231,7 @@ impl EmulatedVirtualAddressSubspace {
 
     pub unsafe fn AllocateGuardRegion(this: *mut Self, address: usize, size: usize) -> bool {
         if Self::MappedRegionContains(this, address, size) {
-            let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
             return RegionAllocator::AllocateRegionAt(
                 &raw mut (*this).region_allocator_,
                 address,
@@ -251,7 +251,7 @@ impl EmulatedVirtualAddressSubspace {
 
     pub unsafe fn FreeGuardRegion(this: *mut Self, address: usize, size: usize) {
         if Self::MappedRegionContains(this, address, size) {
-            let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
             let _cmp = CmpEQImpl_usize_usize(
                 size,
                 RegionAllocator::FreeRegion(
@@ -281,8 +281,8 @@ impl EmulatedVirtualAddressSubspace {
         size: usize,
         alignment: usize,
         max_page_permissions: PagePermissions,
-        key: optional_i32,
-        handle: PlatformSharedMemoryHandle,
+        key: __Cr_optional_15d95<i32>,
+        handle: __Cr_optional_15d95<SharedMemoryHandle>,
     ) -> unique_ptr_VirtualAddressSpace {
         FatalNoSecurityImpact(*kUnimplementedCodeMessage.p(), rt::va!())
     }
@@ -359,7 +359,7 @@ pub struct EmulatedVirtualAddressSubspace_vtable {
     pub AllocateSharedPages:
         unsafe fn(*mut EmulatedVirtualAddressSubspace, usize, usize, PagePermissions, u32, usize) -> usize,
     pub FreeSharedPages: unsafe fn(*mut EmulatedVirtualAddressSubspace, usize, usize),
-    pub ActiveMemoryProtectionKey: unsafe fn(*mut EmulatedVirtualAddressSubspace) -> optional_i32,
+    pub ActiveMemoryProtectionKey: unsafe fn(*mut EmulatedVirtualAddressSubspace) -> __Cr_optional_15d95<i32>,
     pub CanAllocateSubspaces: unsafe fn(*mut EmulatedVirtualAddressSubspace) -> bool,
     pub AllocateSubspace: unsafe fn(
         *mut EmulatedVirtualAddressSubspace,
@@ -424,8 +424,8 @@ pub static EmulatedVirtualAddressSubspace_VTABLE: rt::Const<(rt::VTable<Emulated
 
 impl EmulatedVirtualAddressSubspace {
     #[inline]
-    pub unsafe fn ActiveMemoryProtectionKey(this: *mut Self) -> optional_i32 {
-        optional_i32::__Cr_new_nullopt_t_c84d6(nullopt)
+    pub unsafe fn ActiveMemoryProtectionKey(this: *mut Self) -> __Cr_optional_15d95<i32> {
+        __Cr_optional_15d95::<i32>::__Cr_new_nullopt_t_f52e7(nullopt)
     }
 
     #[inline]

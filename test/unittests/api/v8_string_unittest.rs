@@ -4,16 +4,15 @@
 //
 // From test/unittests/api/v8-string-unittest.cc
 
-use crate::include::v8_local_handle::{HandleScope, Local_String_};
+use crate::include::v8_local_handle::{HandleScope, Local};
 use crate::include::v8_primitive::{String_, new_string_type};
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_acd4};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{make_unique_9309, unique_ptr_acd4};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_TestWithContext, SuiteApiResolver_TestWithContext,
-};
-use crate::test_::unittests::test_utils::{TestWithContext, v8_TestWithIsolate};
+use crate::lib::string_view::basic_string_view;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithContext;
+use crate::test_::unittests::test_utils::{WithContextMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -23,14 +22,14 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver_TestWithContext, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringApiTest_IsInStringTable_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -65,34 +64,46 @@ pub static StringApiTest_IsInStringTable_Test_VTABLE: rt::Const<(
 impl StringApiTest_IsInStringTable_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const StringApiTest_IsInStringTable_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         let _handle_scope =
-            rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
-        let foo = String_::NewFromUtf8Literal_4(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )));
+        let foo = String_::NewFromUtf8Literal_i8_array_ref::<4, 4>(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             c"foo".as_ptr() as *const [i8; 4],
             new_string_type::kNormal,
         );
-        let foo2 = String_::NewFromUtf8Literal_4(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+        let foo2 = String_::NewFromUtf8Literal_i8_array_ref::<4, 4>(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             c"foo".as_ptr() as *const [i8; 4],
             new_string_type::kNormal,
         );
-        let bar = String_::NewFromUtf8Literal_4(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+        let bar = String_::NewFromUtf8Literal_i8_array_ref::<4, 4>(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             c"bar".as_ptr() as *const [i8; 4],
             new_string_type::kNormal,
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(String_::IsInStringTable(
-                    Local_String_::op_arrow(&raw const foo),
-                    v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+                    Local::<String_>::op_arrow(&raw const foo),
+                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    ),
                 )),
                 expected_result: false,
             };
@@ -107,9 +118,10 @@ impl StringApiTest_IsInStringTable_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/v8-string-unittest.cc".as_ptr(),
                             __size_: 46,
+                            _of: std::marker::PhantomData,
                         },
                         22,
                         string::to_string_view({
@@ -130,8 +142,10 @@ impl StringApiTest_IsInStringTable_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(String_::IsInStringTable(
-                    Local_String_::op_arrow(&raw const foo2),
-                    v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+                    Local::<String_>::op_arrow(&raw const foo2),
+                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    ),
                 )),
                 expected_result: false,
             };
@@ -146,9 +160,10 @@ impl StringApiTest_IsInStringTable_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/v8-string-unittest.cc".as_ptr(),
                             __size_: 46,
+                            _of: std::marker::PhantomData,
                         },
                         23,
                         string::to_string_view({
@@ -169,8 +184,10 @@ impl StringApiTest_IsInStringTable_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(String_::IsInStringTable(
-                    Local_String_::op_arrow(&raw const bar),
-                    v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+                    Local::<String_>::op_arrow(&raw const bar),
+                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    ),
                 )),
                 expected_result: false,
             };
@@ -185,9 +202,10 @@ impl StringApiTest_IsInStringTable_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/v8-string-unittest.cc".as_ptr(),
                             __size_: 46,
+                            _of: std::marker::PhantomData,
                         },
                         24,
                         string::to_string_view({
@@ -207,14 +225,18 @@ impl StringApiTest_IsInStringTable_Test {
         }
         // Internalize 'foo'.
         let foo_internalized = String_::InternalizeString(
-            Local_String_::op_arrow(&raw const foo),
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            Local::<String_>::op_arrow(&raw const foo),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(String_::IsInStringTable(
-                    Local_String_::op_arrow(&raw const foo_internalized),
-                    v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+                    Local::<String_>::op_arrow(&raw const foo_internalized),
+                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    ),
                 )),
                 expected_result: true,
             };
@@ -229,9 +251,10 @@ impl StringApiTest_IsInStringTable_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/v8-string-unittest.cc".as_ptr(),
                             __size_: 46,
+                            _of: std::marker::PhantomData,
                         },
                         28,
                         string::to_string_view({
@@ -252,8 +275,10 @@ impl StringApiTest_IsInStringTable_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(String_::IsInStringTable(
-                    Local_String_::op_arrow(&raw const foo),
-                    v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+                    Local::<String_>::op_arrow(&raw const foo),
+                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    ),
                 )),
                 expected_result: true,
             };
@@ -268,9 +293,10 @@ impl StringApiTest_IsInStringTable_Test {
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/v8-string-unittest.cc".as_ptr(),
                             __size_: 46,
+                            _of: std::marker::PhantomData,
                         },
                         32,
                         string::to_string_view({
@@ -291,8 +317,10 @@ impl StringApiTest_IsInStringTable_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(String_::IsInStringTable(
-                    Local_String_::op_arrow(&raw const foo2),
-                    v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+                    Local::<String_>::op_arrow(&raw const foo2),
+                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    ),
                 )),
                 expected_result: true,
             };
@@ -307,9 +335,10 @@ impl StringApiTest_IsInStringTable_Test {
                     AssertHelper::ctor_string_view(
                         t_23.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/v8-string-unittest.cc".as_ptr(),
                             __size_: 46,
+                            _of: std::marker::PhantomData,
                         },
                         33,
                         string::to_string_view({
@@ -330,8 +359,10 @@ impl StringApiTest_IsInStringTable_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(String_::IsInStringTable(
-                    Local_String_::op_arrow(&raw const bar),
-                    v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+                    Local::<String_>::op_arrow(&raw const bar),
+                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    ),
                 )),
                 expected_result: false,
             };
@@ -346,9 +377,10 @@ impl StringApiTest_IsInStringTable_Test {
                     AssertHelper::ctor_string_view(
                         t_27.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/v8-string-unittest.cc".as_ptr(),
                             __size_: 46,
+                            _of: std::marker::PhantomData,
                         },
                         35,
                         string::to_string_view({
@@ -368,14 +400,18 @@ impl StringApiTest_IsInStringTable_Test {
         }
         // Internalize 'bar'.
         let bar_internalized = String_::InternalizeString(
-            Local_String_::op_arrow(&raw const bar),
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            Local::<String_>::op_arrow(&raw const bar),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(String_::IsInStringTable(
-                    Local_String_::op_arrow(&raw const bar_internalized),
-                    v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+                    Local::<String_>::op_arrow(&raw const bar_internalized),
+                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    ),
                 )),
                 expected_result: true,
             };
@@ -390,9 +426,10 @@ impl StringApiTest_IsInStringTable_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/v8-string-unittest.cc".as_ptr(),
                             __size_: 46,
+                            _of: std::marker::PhantomData,
                         },
                         39,
                         string::to_string_view({
@@ -413,8 +450,10 @@ impl StringApiTest_IsInStringTable_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(String_::IsInStringTable(
-                    Local_String_::op_arrow(&raw const bar),
-                    v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+                    Local::<String_>::op_arrow(&raw const bar),
+                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    ),
                 )),
                 expected_result: true,
             };
@@ -429,9 +468,10 @@ impl StringApiTest_IsInStringTable_Test {
                     AssertHelper::ctor_string_view(
                         t_35.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/v8-string-unittest.cc".as_ptr(),
                             __size_: 46,
+                            _of: std::marker::PhantomData,
                         },
                         40,
                         string::to_string_view({
@@ -460,7 +500,7 @@ pub unsafe fn start_StringApiTest_IsInStringTable_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_acd4);
-        string::ctor_0(t_1.p(), c"StringApiTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StringApiTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IsInStringTable".as_ptr(),
@@ -473,7 +513,7 @@ pub unsafe fn start_StringApiTest_IsInStringTable_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-string-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -482,16 +522,19 @@ pub unsafe fn start_StringApiTest_IsInStringTable_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/v8-string-unittest.cc".as_ptr(),
                 14,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/v8-string-unittest.cc".as_ptr(),
                 14,
             ),
             unique_ptr_acd4::release({
-                *t_4.p() = make_unique_9309();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StringApiTest_IsInStringTable_Test>>(TestFactoryImpl::<
+                    StringApiTest_IsInStringTable_Test,
+                >::internal_new_8ccb5(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -500,5 +543,9 @@ pub unsafe fn start_StringApiTest_IsInStringTable_Test_test_info_() {
 
 impl StringApiTest_IsInStringTable_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }

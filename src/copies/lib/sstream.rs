@@ -10,12 +10,13 @@
 // From third_party/libc++/src/include/sstream
 
 use crate::imports::{istringstream_VTT, stringbuf_VTABLE, stringstream_VTT};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::ios::{ios, ios_base};
 use crate::lib::istream::{iostream, istream};
 use crate::lib::sstream::{ostringstream, stringbuf, stringstream};
 use crate::lib::streambuf::streambuf;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 
 impl stringbuf {
     #[inline]
@@ -31,10 +32,10 @@ impl stringbuf {
     #[inline]
     pub unsafe fn str_(ret: *mut string, this: *mut Self) {
         let view = Self::view(this);
-        let pos = if view.__Cr_empty_const_13357() {
+        let pos = if view.empty() {
             0isize
         } else {
-            rt::ptr_diff(view.__Cr_data_const_6cc5d(), string::data(&raw mut (*this).__str_))
+            rt::ptr_diff(view.data(), string::__Cr_data_2ff9e(&raw mut (*this).__str_))
         } as usize;
         // In C++23, this is just string_type(std::move(__str_), __pos, __view.size(), __str_.get_allocator());
         // But we need something that works in C++20 also.
@@ -44,10 +45,10 @@ impl stringbuf {
             string::get_allocator(&raw const (*this).__str_),
         );
         let ___result = rt::guard(ret);
-        string::resize(ret, pos.wrapping_add(view.__Cr_size_const_ed89c()));
+        string::__Cr_resize_usize_e5ae4(ret, pos.wrapping_add(view.size()));
         string::erase_usize(ret, 0, pos);
         Self::__init_buf_ptrs(this);
-        ___result.forget();
+        core::mem::forget(___result);
     }
 }
 
@@ -107,7 +108,9 @@ impl ostringstream {
     pub unsafe fn str_(ret: *mut string, this: *mut Self) { stringbuf::str_(ret, &raw mut (*this).__sb_); }
 
     #[inline]
-    pub unsafe fn view(this: *const Self) -> string_view { stringbuf::view(&raw const (*this).__sb_) }
+    pub unsafe fn view(this: *const Self) -> basic_string_view<i8, char_traits_i8> {
+        stringbuf::view(&raw const (*this).__sb_)
+    }
 }
 
 impl stringstream {

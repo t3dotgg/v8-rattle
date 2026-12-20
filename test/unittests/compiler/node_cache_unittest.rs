@@ -4,30 +4,30 @@
 //
 // From test/unittests/compiler/node-cache-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_69a9_069a9, __Cr_unique_ptr_7dff_07dff, make_unique_T_712, unique_ptr_0934, unique_ptr_33ed,
+    unique_ptr_3a10, unique_ptr_466e, unique_ptr_6a89,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::src::compiler::common_operator::CommonOperatorBuilder;
 use crate::src::compiler::node::Node;
-use crate::src::compiler::node_cache::{Int32NodeCache, Int64NodeCache};
+use crate::src::compiler::node_cache::NodeCache;
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::internal_ZoneVector_Node_ptr_45226;
+use crate::src::zone::zone_containers::ZoneVector;
 use crate::test_::unittests::compiler::graph_unittest::GraphTest;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_c808_712_cc808, __Cr_unique_ptr_69a9_069a9, __Cr_unique_ptr_7dff_07dff, make_unique_034b,
-    make_unique_298d, make_unique_6e63, make_unique_7453, make_unique_9e8b, make_unique_d299, unique_ptr_0934,
-    unique_ptr_33ed, unique_ptr_3a10, unique_ptr_466e, unique_ptr_6a89,
-};
 use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    Contains_Node_ptr, MakePredicateFormatterFromMatcher_ContainsMatcher_Node_ptr,
-    PredicateFormatterFromMatcher_ContainsMatcher_Node_ptr,
+    ContainsMatcher_Node_ptr, Contains_Node_ptr,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::CmpHelperLT_i32_i32;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_GraphTest, SuiteApiResolver_GraphTest,
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_GraphTest;
+use crate::test_::unittests::test_utils::{TestWithNativeContext, WithZoneMixin};
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
+    PredicateFormatterFromMatcher, internal_MakePredicateFormatterFromMatcher_T_1737_827cb,
 };
-use crate::test_::unittests::test_utils::TestWithNativeContextAndZone;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -37,7 +37,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
@@ -85,12 +85,15 @@ impl NodeCacheTest_Int32Constant_back_to_back_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(cache, Int32NodeCache);
-        Int32NodeCache::ctor(cache, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
+        rt::local!(cache, NodeCache<i32>);
+        NodeCache::<i32>::ctor(
+            cache,
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+        );
         let _cache = rt::guard(cache);
         let mut i: i32 = -2000000000;
         while i < 2000000000 {
-            let pos = Int32NodeCache::Find(cache, i);
+            let pos = NodeCache::<i32>::Find(cache, i);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(!pos.is_null()),
@@ -107,9 +110,10 @@ impl NodeCacheTest_Int32Constant_back_to_back_Test {
                         AssertHelper::ctor_string_view(
                             t_3.p(),
                             TestPartResult::kFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(),
                                 __size_: 52,
+                                _of: std::marker::PhantomData,
                             },
                             24,
                             string::to_string_view({
@@ -129,10 +133,10 @@ impl NodeCacheTest_Int32Constant_back_to_back_Test {
                 }
             }
             for _ in 0..3i32 {
-                let npos = Int32NodeCache::Find(cache, i);
+                let npos = NodeCache::<i32>::Find(cache, i);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::Compare_Node_ptr_ptr_Node_ptr_ptr(
+                    EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<*mut Node>(
                         &raw mut gtest_ar,
                         c"pos".as_ptr(),
                         c"npos".as_ptr(),
@@ -171,7 +175,7 @@ pub unsafe fn start_NodeCacheTest_Int32Constant_back_to_back_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_69a9_069a9);
-        string::ctor_0(t_1.p(), c"NodeCacheTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"NodeCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int32Constant_back_to_back".as_ptr(),
@@ -184,7 +188,7 @@ pub unsafe fn start_NodeCacheTest_Int32Constant_back_to_back_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -193,16 +197,18 @@ pub unsafe fn start_NodeCacheTest_Int32Constant_back_to_back_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_GraphTest(),
-            SuiteApiResolver_GraphTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<GraphTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(),
                 19,
             ),
-            SuiteApiResolver_GraphTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<GraphTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(),
                 19,
             ),
             __Cr_unique_ptr_69a9_069a9::release({
-                *t_4.p() = __Cr_make_unique_c808_712_cc808();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<NodeCacheTest_Int32Constant_back_to_back_Test>>(
+                    TestFactoryImpl::<NodeCacheTest_Int32Constant_back_to_back_Test>::internal_new_bfca8(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -258,11 +264,14 @@ impl NodeCacheTest_Int32Constant_five_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(cache, Int32NodeCache);
-        Int32NodeCache::ctor(cache, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
+        rt::local!(cache, NodeCache<i32>);
+        NodeCache::<i32>::ctor(
+            cache,
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+        );
         let _cache = rt::guard(cache);
         let mut constants: [i32; 5] = [i32::MIN, -77, 0, 1, -1];
-        rt::local!(nodes, [*mut Node; 5]);
+        rt::local!(nodes, [*mut Node; size_of::<[i8; 5]>()]);
         let mut i: usize = 0;
         while i < size_of::<[i8; 5]>() {
             let k = *(&raw mut constants as *mut i32).add(i);
@@ -272,7 +281,7 @@ impl NodeCacheTest_Int32Constant_five_Test {
             );
             let p_1 = (nodes as *mut *mut Node).add(i);
             *p_1 = node;
-            *Int32NodeCache::Find(cache, k) = *p_1;
+            *NodeCache::<i32>::Find(cache, k) = *p_1;
             i = i.wrapping_add(1);
         }
         let mut i: usize = 0;
@@ -280,12 +289,12 @@ impl NodeCacheTest_Int32Constant_five_Test {
             let k = *(&raw mut constants as *mut i32).add(i);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_Node_ptr_Node_ptr(
+                EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                     &raw mut gtest_ar,
                     c"nodes[i]".as_ptr(),
                     c"*cache.Find(k)".as_ptr(),
                     (nodes as *mut *mut Node).add(i),
-                    Int32NodeCache::Find(cache, k),
+                    NodeCache::<i32>::Find(cache, k),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -318,7 +327,7 @@ pub unsafe fn start_NodeCacheTest_Int32Constant_five_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_33ed);
-        string::ctor_0(t_1.p(), c"NodeCacheTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"NodeCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int32Constant_five".as_ptr(),
@@ -331,7 +340,7 @@ pub unsafe fn start_NodeCacheTest_Int32Constant_five_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -340,16 +349,20 @@ pub unsafe fn start_NodeCacheTest_Int32Constant_five_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_GraphTest(),
-            SuiteApiResolver_GraphTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<GraphTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(),
                 33,
             ),
-            SuiteApiResolver_GraphTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<GraphTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(),
                 33,
             ),
             unique_ptr_33ed::release({
-                *t_4.p() = make_unique_298d();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<NodeCacheTest_Int32Constant_five_Test>>(TestFactoryImpl::<
+                        NodeCacheTest_Int32Constant_five_Test,
+                    >::internal_new_d1000(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -405,30 +418,33 @@ impl NodeCacheTest_Int32Constant_hits_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(cache, Int32NodeCache);
-        Int32NodeCache::ctor(cache, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
+        rt::local!(cache, NodeCache<i32>);
+        NodeCache::<i32>::ctor(
+            cache,
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+        );
         let _cache = rt::guard(cache);
         let kSize: i32 = 1500;
-        let nodes = Zone::internal_AllocateArray_Node_ptr_Node_ptr_array_usize_115_42a0f(
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+        let nodes = Zone::AllocateArray::<*mut Node>(
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             kSize as usize,
         );
         for i in 0..kSize {
-            let v: i32 = i.wrapping_mul(-55);
+            let v = i.wrapping_mul(-55);
             *nodes.offset(i as isize) = TFGraph::NewNode(
                 GraphTest::graph(this as *mut GraphTest),
                 CommonOperatorBuilder::Int32Constant(GraphTest::common(this as *mut GraphTest), v),
             );
-            *Int32NodeCache::Find(cache, v) = *nodes.offset(i as isize);
+            *NodeCache::<i32>::Find(cache, v) = *nodes.offset(i as isize);
         }
         let mut hits: i32 = 0;
         for i in 0..kSize {
-            let v: i32 = i.wrapping_mul(-55);
-            let pos = Int32NodeCache::Find(cache, v);
+            let v = i.wrapping_mul(-55);
+            let pos = NodeCache::<i32>::Find(cache, v);
             if !(*pos).is_null() {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::Compare_Node_ptr_Node_ptr(
+                    EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                         &raw mut gtest_ar,
                         c"nodes[i]".as_ptr(),
                         c"*pos".as_ptr(),
@@ -488,7 +504,7 @@ pub unsafe fn start_NodeCacheTest_Int32Constant_hits_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3a10);
-        string::ctor_0(t_1.p(), c"NodeCacheTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"NodeCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int32Constant_hits".as_ptr(),
@@ -501,7 +517,7 @@ pub unsafe fn start_NodeCacheTest_Int32Constant_hits_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -510,16 +526,20 @@ pub unsafe fn start_NodeCacheTest_Int32Constant_hits_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_GraphTest(),
-            SuiteApiResolver_GraphTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<GraphTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(),
                 51,
             ),
-            SuiteApiResolver_GraphTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<GraphTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(),
                 51,
             ),
             unique_ptr_3a10::release({
-                *t_4.p() = make_unique_d299();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<NodeCacheTest_Int32Constant_hits_Test>>(TestFactoryImpl::<
+                        NodeCacheTest_Int32Constant_hits_Test,
+                    >::internal_new_e025c(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -575,12 +595,15 @@ impl NodeCacheTest_Int64Constant_back_to_back_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(cache, Int64NodeCache);
-        Int64NodeCache::ctor(cache, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
+        rt::local!(cache, NodeCache<isize>);
+        NodeCache::<isize>::ctor(
+            cache,
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+        );
         let _cache = rt::guard(cache);
         let mut i: isize = -2000000000;
         while i < 2000000000 {
-            let pos = Int64NodeCache::Find(cache, i);
+            let pos = NodeCache::<isize>::Find_isize(cache, i);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(!pos.is_null()),
@@ -597,9 +620,10 @@ impl NodeCacheTest_Int64Constant_back_to_back_Test {
                         AssertHelper::ctor_string_view(
                             t_3.p(),
                             TestPartResult::kFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(),
                                 __size_: 52,
+                                _of: std::marker::PhantomData,
                             },
                             80,
                             string::to_string_view({
@@ -619,10 +643,10 @@ impl NodeCacheTest_Int64Constant_back_to_back_Test {
                 }
             }
             for _ in 0..3i32 {
-                let npos = Int64NodeCache::Find(cache, i);
+                let npos = NodeCache::<isize>::Find_isize(cache, i);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::Compare_Node_ptr_ptr_Node_ptr_ptr(
+                    EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<*mut Node>(
                         &raw mut gtest_ar,
                         c"pos".as_ptr(),
                         c"npos".as_ptr(),
@@ -661,7 +685,7 @@ pub unsafe fn start_NodeCacheTest_Int64Constant_back_to_back_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_466e);
-        string::ctor_0(t_1.p(), c"NodeCacheTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"NodeCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int64Constant_back_to_back".as_ptr(),
@@ -674,7 +698,7 @@ pub unsafe fn start_NodeCacheTest_Int64Constant_back_to_back_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -683,16 +707,18 @@ pub unsafe fn start_NodeCacheTest_Int64Constant_back_to_back_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_GraphTest(),
-            SuiteApiResolver_GraphTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<GraphTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(),
                 75,
             ),
-            SuiteApiResolver_GraphTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<GraphTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(),
                 75,
             ),
             unique_ptr_466e::release({
-                *t_4.p() = make_unique_6e63();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<NodeCacheTest_Int64Constant_back_to_back_Test>>(
+                    TestFactoryImpl::<NodeCacheTest_Int64Constant_back_to_back_Test>::internal_new_3e6a9(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -748,30 +774,33 @@ impl NodeCacheTest_Int64Constant_hits_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(cache, Int64NodeCache);
-        Int64NodeCache::ctor(cache, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
+        rt::local!(cache, NodeCache<isize>);
+        NodeCache::<isize>::ctor(
+            cache,
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+        );
         let _cache = rt::guard(cache);
         let kSize: i32 = 1500;
-        let nodes = Zone::internal_AllocateArray_Node_ptr_Node_ptr_array_usize_115_42a0f(
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+        let nodes = Zone::AllocateArray::<*mut Node>(
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             kSize as usize,
         );
         for i in 0..kSize {
-            let v: isize = (i as isize).wrapping_mul(5003001);
+            let v = (i as isize).wrapping_mul(5003001);
             *nodes.offset(i as isize) = TFGraph::NewNode(
                 GraphTest::graph(this as *mut GraphTest),
                 CommonOperatorBuilder::Int32Constant(GraphTest::common(this as *mut GraphTest), i),
             );
-            *Int64NodeCache::Find(cache, v) = *nodes.offset(i as isize);
+            *NodeCache::<isize>::Find_isize(cache, v) = *nodes.offset(i as isize);
         }
         let mut hits: i32 = 0;
         for i in 0..kSize {
-            let v: isize = (i as isize).wrapping_mul(5003001);
-            let pos = Int64NodeCache::Find(cache, v);
+            let v = (i as isize).wrapping_mul(5003001);
+            let pos = NodeCache::<isize>::Find_isize(cache, v);
             if !(*pos).is_null() {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::Compare_Node_ptr_Node_ptr(
+                    EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                         &raw mut gtest_ar,
                         c"nodes[i]".as_ptr(),
                         c"*pos".as_ptr(),
@@ -831,7 +860,7 @@ pub unsafe fn start_NodeCacheTest_Int64Constant_hits_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_7dff_07dff);
-        string::ctor_0(t_1.p(), c"NodeCacheTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"NodeCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int64Constant_hits".as_ptr(),
@@ -844,7 +873,7 @@ pub unsafe fn start_NodeCacheTest_Int64Constant_hits_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -853,16 +882,20 @@ pub unsafe fn start_NodeCacheTest_Int64Constant_hits_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_GraphTest(),
-            SuiteApiResolver_GraphTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<GraphTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(),
                 89,
             ),
-            SuiteApiResolver_GraphTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<GraphTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(),
                 89,
             ),
             __Cr_unique_ptr_7dff_07dff::release({
-                *t_4.p() = make_unique_9e8b();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<NodeCacheTest_Int64Constant_hits_Test>>(TestFactoryImpl::<
+                        NodeCacheTest_Int64Constant_hits_Test,
+                    >::internal_new_31d09(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -918,25 +951,30 @@ impl NodeCacheTest_GetCachedNodes_int32_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(cache, Int32NodeCache);
-        Int32NodeCache::ctor(cache, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
+        rt::local!(cache, NodeCache<i32>);
+        NodeCache::<i32>::ctor(
+            cache,
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+        );
         let _cache = rt::guard(cache);
         let mut constants: [i32; 22] =
             [0, 311, 12, 13, 14, 555, -555, -44, -33, -22, -11, 0, 311, 311, 412, 412, 11, 11, -33, -33, -22, -11];
         let mut i: usize = 0;
         while i < size_of::<[i8; 22]>() {
             let k = *(&raw mut constants as *mut i32).add(i);
-            let pos = Int32NodeCache::Find(cache, k);
+            let pos = NodeCache::<i32>::Find(cache, k);
             if !(*pos).is_null() {
-                let mut nodes = internal_ZoneVector_Node_ptr_45226::new(TestWithNativeContextAndZone::zone(
-                    this as *mut TestWithNativeContextAndZone,
+                let mut nodes = ZoneVector::<*mut Node>::new(WithZoneMixin::<TestWithNativeContext>::zone(
+                    this as *mut WithZoneMixin<TestWithNativeContext>,
                 ));
-                Int32NodeCache::GetCachedNodes(cache, &raw mut nodes);
+                NodeCache::<i32>::GetCachedNodes(cache, &raw mut nodes);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    PredicateFormatterFromMatcher_ContainsMatcher_Node_ptr::call_ZoneVector_Node_ptr(
+                    PredicateFormatterFromMatcher::<ContainsMatcher_Node_ptr>::call_ZoneVector_Node_ptr(
                         &raw mut gtest_ar,
-                        &MakePredicateFormatterFromMatcher_ContainsMatcher_Node_ptr(Contains_Node_ptr(*pos)),
+                        &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<ContainsMatcher_Node_ptr>(
+                            Contains_Node_ptr(*pos),
+                        ),
                         c"nodes".as_ptr(),
                         &raw const nodes,
                     );
@@ -959,20 +997,22 @@ impl NodeCacheTest_GetCachedNodes_int32_Test {
                     }
                 }
             } else {
-                let mut nodes = internal_ZoneVector_Node_ptr_45226::new(TestWithNativeContextAndZone::zone(
-                    this as *mut TestWithNativeContextAndZone,
+                let mut nodes = ZoneVector::<*mut Node>::new(WithZoneMixin::<TestWithNativeContext>::zone(
+                    this as *mut WithZoneMixin<TestWithNativeContext>,
                 ));
                 let n = TFGraph::NewNode(
                     GraphTest::graph(this as *mut GraphTest),
                     CommonOperatorBuilder::Int32Constant(GraphTest::common(this as *mut GraphTest), k),
                 );
                 *pos = n;
-                Int32NodeCache::GetCachedNodes(cache, &raw mut nodes);
+                NodeCache::<i32>::GetCachedNodes(cache, &raw mut nodes);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    PredicateFormatterFromMatcher_ContainsMatcher_Node_ptr::call_ZoneVector_Node_ptr(
+                    PredicateFormatterFromMatcher::<ContainsMatcher_Node_ptr>::call_ZoneVector_Node_ptr(
                         &raw mut gtest_ar,
-                        &MakePredicateFormatterFromMatcher_ContainsMatcher_Node_ptr(Contains_Node_ptr(n)),
+                        &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<ContainsMatcher_Node_ptr>(
+                            Contains_Node_ptr(n),
+                        ),
                         c"nodes".as_ptr(),
                         &raw const nodes,
                     );
@@ -1003,47 +1043,50 @@ impl NodeCacheTest_GetCachedNodes_int32_Test {
 pub static NodeCacheTest_GetCachedNodes_int32_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_NodeCacheTest_GetCachedNodes_int32_Test_test_info_() {
-    *NodeCacheTest_GetCachedNodes_int32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_6a89);
-        string::ctor_0(t_1.p(), c"NodeCacheTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"GetCachedNodes_int32".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *NodeCacheTest_GetCachedNodes_int32_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_6a89);
+            string::ctor_0(t_1.p(), c"NodeCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"GetCachedNodes_int32".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        113,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_GraphTest(),
+                SuiteApiResolver::<GraphTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(),
                     113,
-                );
-                t_2.live()
-            },
-            GetTypeId_GraphTest(),
-            SuiteApiResolver_GraphTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(),
-                113,
-            ),
-            SuiteApiResolver_GraphTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(),
-                113,
-            ),
-            unique_ptr_6a89::release({
-                *t_4.p() = make_unique_7453();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<GraphTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(),
+                    113,
+                ),
+                unique_ptr_6a89::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<NodeCacheTest_GetCachedNodes_int32_Test>>(
+                        TestFactoryImpl::<NodeCacheTest_GetCachedNodes_int32_Test>::internal_new_ddedf(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl NodeCacheTest_GetCachedNodes_int32_Test {
@@ -1095,25 +1138,30 @@ impl NodeCacheTest_GetCachedNodes_int64_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(cache, Int64NodeCache);
-        Int64NodeCache::ctor(cache, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
+        rt::local!(cache, NodeCache<isize>);
+        NodeCache::<isize>::ctor(
+            cache,
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+        );
         let _cache = rt::guard(cache);
         let mut constants: [isize; 22] =
             [0, 311, 12, 13, 14, 555, -555, -44, -33, -22, -11, 0, 311, 311, 412, 412, 11, 11, -33, -33, -22, -11];
         let mut i: usize = 0;
         while i < size_of::<[i8; 22]>() {
             let k = *(&raw mut constants as *mut isize).add(i);
-            let pos = Int64NodeCache::Find(cache, k);
+            let pos = NodeCache::<isize>::Find_isize(cache, k);
             if !(*pos).is_null() {
-                let mut nodes = internal_ZoneVector_Node_ptr_45226::new(TestWithNativeContextAndZone::zone(
-                    this as *mut TestWithNativeContextAndZone,
+                let mut nodes = ZoneVector::<*mut Node>::new(WithZoneMixin::<TestWithNativeContext>::zone(
+                    this as *mut WithZoneMixin<TestWithNativeContext>,
                 ));
-                Int64NodeCache::GetCachedNodes(cache, &raw mut nodes);
+                NodeCache::<isize>::GetCachedNodes(cache, &raw mut nodes);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    PredicateFormatterFromMatcher_ContainsMatcher_Node_ptr::call_ZoneVector_Node_ptr(
+                    PredicateFormatterFromMatcher::<ContainsMatcher_Node_ptr>::call_ZoneVector_Node_ptr(
                         &raw mut gtest_ar,
-                        &MakePredicateFormatterFromMatcher_ContainsMatcher_Node_ptr(Contains_Node_ptr(*pos)),
+                        &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<ContainsMatcher_Node_ptr>(
+                            Contains_Node_ptr(*pos),
+                        ),
                         c"nodes".as_ptr(),
                         &raw const nodes,
                     );
@@ -1136,20 +1184,22 @@ impl NodeCacheTest_GetCachedNodes_int64_Test {
                     }
                 }
             } else {
-                let mut nodes = internal_ZoneVector_Node_ptr_45226::new(TestWithNativeContextAndZone::zone(
-                    this as *mut TestWithNativeContextAndZone,
+                let mut nodes = ZoneVector::<*mut Node>::new(WithZoneMixin::<TestWithNativeContext>::zone(
+                    this as *mut WithZoneMixin<TestWithNativeContext>,
                 ));
                 let n = TFGraph::NewNode(
                     GraphTest::graph(this as *mut GraphTest),
                     CommonOperatorBuilder::Int64Constant(GraphTest::common(this as *mut GraphTest), k),
                 );
                 *pos = n;
-                Int64NodeCache::GetCachedNodes(cache, &raw mut nodes);
+                NodeCache::<isize>::GetCachedNodes(cache, &raw mut nodes);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    PredicateFormatterFromMatcher_ContainsMatcher_Node_ptr::call_ZoneVector_Node_ptr(
+                    PredicateFormatterFromMatcher::<ContainsMatcher_Node_ptr>::call_ZoneVector_Node_ptr(
                         &raw mut gtest_ar,
-                        &MakePredicateFormatterFromMatcher_ContainsMatcher_Node_ptr(Contains_Node_ptr(n)),
+                        &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<ContainsMatcher_Node_ptr>(
+                            Contains_Node_ptr(n),
+                        ),
                         c"nodes".as_ptr(),
                         &raw const nodes,
                     );
@@ -1180,47 +1230,50 @@ impl NodeCacheTest_GetCachedNodes_int64_Test {
 pub static NodeCacheTest_GetCachedNodes_int64_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_NodeCacheTest_GetCachedNodes_int64_Test_test_info_() {
-    *NodeCacheTest_GetCachedNodes_int64_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_0934);
-        string::ctor_0(t_1.p(), c"NodeCacheTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"GetCachedNodes_int64".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *NodeCacheTest_GetCachedNodes_int64_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_0934);
+            string::ctor_0(t_1.p(), c"NodeCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"GetCachedNodes_int64".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        136,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_GraphTest(),
+                SuiteApiResolver::<GraphTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(),
                     136,
-                );
-                t_2.live()
-            },
-            GetTypeId_GraphTest(),
-            SuiteApiResolver_GraphTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(),
-                136,
-            ),
-            SuiteApiResolver_GraphTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(),
-                136,
-            ),
-            unique_ptr_0934::release({
-                *t_4.p() = make_unique_034b();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<GraphTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/compiler/node-cache-unittest.cc".as_ptr(),
+                    136,
+                ),
+                unique_ptr_0934::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<NodeCacheTest_GetCachedNodes_int64_Test>>(
+                        TestFactoryImpl::<NodeCacheTest_GetCachedNodes_int64_Test>::internal_new_a9f73(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl NodeCacheTest_GetCachedNodes_int64_Test {

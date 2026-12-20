@@ -12,21 +12,30 @@ use crate::include::v8_platform::{
 };
 use crate::include::v8_script::{ScriptCompiler_CachedData, ScriptCompiler_CachedData_CompatibilityCheckResult};
 use crate::include::v8_source_location::SourceLocation;
+use crate::lib::__algorithm::copy_n::{__Cr_copy_n_T_i32_T_85_f2a71, __Cr_copy_n_T_usize_T_85_fb7cf};
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
+use crate::lib::__memory::unique_ptr::unique_ptr_PersistentHandles;
+use crate::lib::__optional::optional::{__Cr_optional_15d95, optional_Tagged_DebugInfo};
+use crate::lib::__vector::vector::{vector_Handle_Script, vector_JsType};
+use crate::lib::array::{__Cr_array_b7f31, op_eq};
 use crate::lib::openssl::sha2::sha256_state_st;
+use crate::opaque::HeapObjectSizeTag;
 use crate::src::base::atomicops::{Acquire_Load_isize, Relaxed_Load_i8, Release_Store_isize};
-use crate::src::base::bit_field::{BitField_bool_29_1, BitField_bool_30_1, BitField_u32_0_29};
+use crate::src::base::bit_field::{
+    BitField_bool_29_1, BitField_bool_30_1, BitField_u32_0_29, base_kShift_185f4, base_kShift_445f6, base_kShift_ef6c2,
+};
 use crate::src::base::container_utils::contains_dc55;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::macros::RoundUp_usize;
-use crate::src::base::memory::WriteLittleEndianValue_u32;
+use crate::src::base::memory::WriteLittleEndianValue_usize;
 use crate::src::base::numerics::safe_conversions::{
     checked_cast_i32_CheckOnFailure_usize, checked_cast_u32_CheckOnFailure_usize, checked_cast_usize_CheckOnFailure_i32,
 };
 use crate::src::base::platform::elapsed_timer::ElapsedTimer;
 use crate::src::base::platform::platform::{Stack, Stack_PreventNonDefaultParameters, Thread, Thread_Options};
 use crate::src::base::platform::time::TimeDelta;
-use crate::src::base::strong_alias::SafeHeapObjectSize;
-use crate::src::base::vector::{VectorOf_u8, Vector_const_u8};
+use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::vector::{base_VectorOf_T_usize_249_a1b3f, base_Vector_d161b};
 use crate::src::baseline::baseline::CanCompileWithBaseline;
 use crate::src::baseline::baseline_batch_compiler::BaselineBatchCompiler;
 use crate::src::builtins::builtins::Builtins;
@@ -34,37 +43,24 @@ use crate::src::codegen::background_merge_task::BackgroundMergeTask;
 use crate::src::codegen::compiler::SetScriptFieldsFromDetails;
 use crate::src::codegen::external_reference_encoder::ExternalReferenceEncoder_Value;
 use crate::src::codegen::script_details::ScriptDetails;
-use crate::src::common::assert_scope::DisallowGarbageCollection;
+use crate::src::common::assert_scope::internal_PerThreadAssertScopeEmpty_a2f5d;
 use crate::src::common::globals::{
     CachedTieringDecision, GarbageCollector, allocation_type, cached_tiering_decision, kAcquireLoad, kMaxInt,
     kPointerAlignment, kPointerAlignmentMask, kUInt32Size, thread_kind,
 };
 use crate::src::copies::base::logging::CmpLEImpl_u32_i32;
 use crate::src::copies::base::macros::{IsAligned_i32_isize, IsAligned_isize_isize, IsAligned_usize_isize};
-use crate::src::copies::lib::__algorithm::copy_n::{copy_n_const_u8_ptr_i32_u8_ptr_0, copy_n_const_u8_ptr_usize_u8_ptr_0};
 use crate::src::copies::lib::__algorithm::fill_n::fill_n_u8_ptr_u32_i32;
-use crate::src::copies::lib::__iterator::wrap_iter::__wrap_iter_const_u8_ptr;
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_PersistentHandles;
-use crate::src::copies::lib::__optional::optional::{
-    optional_CompatibilityCheckResult, optional_DisallowSandboxAccess, optional_Tagged_DebugInfo,
-};
-use crate::src::copies::lib::__vector::vector::{vector_Handle_Script, vector_u8};
-use crate::src::copies::lib::array::{array_ExternalPointerTag_0, array_u8_32, op_eq_u8_32};
+use crate::src::copies::lib::array::array_ExternalPointerTag_0;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::flags::flags::{FlagList, v8_flags};
 use crate::src::handles::handles::{
-    DirectHandle_BytecodeArray, DirectHandle_DebugInfo, DirectHandle_DependentCode, DirectHandle_FixedArray,
-    DirectHandle_Name, DirectHandle_Object, DirectHandle_Script, DirectHandle_SharedFunctionInfo, DirectHandle_String_,
-    HandleScope, Handle_HeapObject, Handle_SharedFunctionInfo, direct_handle_AbstractCode, direct_handle_DebugInfo,
-    direct_handle_DependentCode, direct_handle_FixedArray, direct_handle_Script_Tagged_Script_LocalHeap_ptr_151,
-    handle_BytecodeArray, handle_SharedFunctionInfo,
+    DirectHandle, Handle, HandleScope, direct_handle_LocalHeap_ptr, internal_direct_handle_T_Isolate_ptr_140_6c2a3,
+    internal_handle_T_Isolate_ptr_72_3c72b,
 };
 use crate::src::handles::local_handles::LocalHandleScope;
-use crate::src::handles::maybe_handles::{
-    MaybeDirectHandle_Script, MaybeDirectHandle_SharedFunctionInfo, MaybeHandle_SharedFunctionInfo,
-    MaybeObjectDirectHandle,
-};
+use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeHandle, MaybeObjectDirectHandle};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::heap::Heap;
 use crate::src::heap::heap_layout::HeapLayout;
@@ -74,33 +70,37 @@ use crate::src::logging::code_events::{Logger, log_event_listener_code_tag};
 use crate::src::logging::counters::{Counters, Histogram};
 use crate::src::logging::counters_scopes::NestedTimedHistogramScope;
 use crate::src::logging::log::V8FileLogger;
+use crate::src::objects::abstract_code::AbstractCode;
+use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::casting::{
-    Cast_AbstractCode_Code_DirectHandle, Cast_ScopeInfo_HeapObject_Handle, Cast_Script_HeapObject_Tagged,
-    Cast_String__Object_Tagged, Cast_String__c240, Cast_d483, OutsideSandboxCast_InterpreterData_a42c,
+    OutsideSandboxCast_InterpreterData_a42c, internal_Cast_T_SourceLocation_520_31341,
+    internal_Cast_T_SourceLocation_520_cef79, internal_Cast_T_SourceLocation_520_d4b93,
+    internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15, internal_Cast_Tagged_Object_SourceLocation_520_19179,
 };
 use crate::src::objects::code::Code;
 use crate::src::objects::debug_objects::DebugInfo;
 use crate::src::objects::dependent_code::DependentCode;
-use crate::src::objects::fixed_array::{TaggedArrayBase_FixedArray_Object, WeakArrayList};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object, WeakArrayList};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::heap_object::{HeapObject, IsInterpreterData_Tagged_HeapObject, IsString};
 use crate::src::objects::instance_type::{
-    InstanceType, IsContext_InstanceType, IsInstructionStream_InstanceType, IsJSFunction_InstanceType,
-    IsJSGlobalObject_InstanceType, IsJSGlobalProxy_InstanceType, IsMap_InstanceType, IsScopeInfo_InstanceType,
-    IsScript_InstanceType, IsSharedFunctionInfo_InstanceType,
+    IsContext_InstanceType, IsInstructionStream_InstanceType, IsJSFunction_InstanceType, IsJSGlobalObject_InstanceType,
+    IsJSGlobalProxy_InstanceType, IsMap_InstanceType, IsScopeInfo_InstanceType, IsScript_InstanceType,
+    IsSharedFunctionInfo_InstanceType,
 };
 use crate::src::objects::map::Map;
-use crate::src::objects::objects::{ShortPrint__IO_FILE_ptr, UPDATE_WRITE_BARRIER};
+use crate::src::objects::name::Name;
+use crate::src::objects::objects::{Object, ShortPrint__IO_FILE_ptr, UPDATE_WRITE_BARRIER};
+use crate::src::objects::oddball::Undefined;
 use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::script::{Script, Script_PositionInfo, script_offset_flag};
 use crate::src::objects::shared_function_info::{
     InterpreterData, IsCompiledScope, SharedFunctionInfo, SharedFunctionInfo_ScriptIterator,
 };
 use crate::src::objects::slots::FullObjectSlot;
-use crate::src::objects::string::{SharedStringAccessGuardIfNeeded, String_, String__FlatContent};
-use crate::src::objects::tagged::{
-    Tagged_5761, Tagged_FixedArray, Tagged_HeapObject, Tagged_Object, Tagged_Script, Tagged_String_,
-};
+use crate::src::objects::string::{InternalizedString, SharedStringAccessGuardIfNeeded, String_, String__FlatContent};
+use crate::src::objects::tagged::{Tagged_5761, Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::union::internal_Union_e13b5;
 use crate::src::objects::visitors::{Root, RootVisitor, VisitorSynchronization_SyncTag, root};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::sandbox::isolate::IsolateForSandbox;
@@ -119,8 +119,8 @@ use crate::src::tracing::trace_event::{
     AddTraceEvent, ScopedTracer, TraceEventHelper, kEnabledForEventCallback_CategoryGroupEnabledFlags,
     kEnabledForRecording_CategoryGroupEnabledFlags, kNoId,
 };
-use crate::src::utils::allocation::{DeleteArray_const_u8, GetPlatformPageAllocator, NewArray_u8, VirtualMemory};
-use crate::src::utils::memcopy::CopyBytes_u8;
+use crate::src::utils::allocation::{GetPlatformPageAllocator, NewArray, VirtualMemory, internal_DeleteArray_T_63_a7703};
+use crate::src::utils::memcopy::CopyBytes;
 use crate::src::utils::sha_256::kSizeOfSha256Digest;
 use crate::src::utils::utils::PrintF;
 use crate::src::utils::version::Version;
@@ -131,8 +131,8 @@ impl AlignedCachedData {
         (*this).data_ = data;
         (*this).length_ = length;
         if !IsAligned_isize_isize(data as usize as isize, kPointerAlignment) {
-            let copy = NewArray_u8(length as usize);
-            CopyBytes_u8(copy, data, length as usize);
+            let copy = NewArray::<u8>(length as usize);
+            CopyBytes::<u8>(copy, data, length as usize);
             (*this).data_ = copy;
             Self::AcquireDataOwnership(this);
         }
@@ -143,7 +143,7 @@ impl GuardedCodeCacheForTesting {
     pub unsafe fn ctor(this: *mut Self, data: *const u8, length: i32) {
         VirtualMemory::ctor(&raw mut (*this).memory_);
         (*this).guard_page_ = kNullAddress;
-        (*this).data_ = Vector_const_u8::new();
+        (*this).data_ = base_Vector_d161b::<u8>::new();
         let page_allocator = GetPlatformPageAllocator();
         let page_size: usize =
             ((**(page_allocator as *const *const PageAllocator_vtable)).AllocatePageSize)(page_allocator);
@@ -174,8 +174,8 @@ impl GuardedCodeCacheForTesting {
         (*this).guard_page_ = VirtualMemory::address(&raw const (*this).memory_).wrapping_add(data_size);
         rt::check!(IsAligned_i32_isize(length, kPointerAlignment), V8_Fatal, c"IsAligned(length, kPointerAlignment)");
         let copy = (*this).guard_page_.wrapping_sub(length as usize) as *mut u8;
-        copy_n_const_u8_ptr_i32_u8_ptr_0(data, length, copy);
-        (*this).data_ = VectorOf_u8(copy, length as usize).to_Vector_const_u8_u8();
+        __Cr_copy_n_T_i32_T_85_f2a71::<u8>(data, length, copy);
+        (*this).data_ = base_VectorOf_T_usize_249_a1b3f::<u8>(copy, length as usize).to_Vector_const_u8_u8();
     }
 
     pub unsafe fn dtor(this: *mut Self) { VirtualMemory::dtor(&raw mut (*this).memory_); }
@@ -190,7 +190,7 @@ impl CodeSerializer {
     }
 
     // static
-    pub unsafe fn Serialize(isolate: *mut Isolate, info: Handle_SharedFunctionInfo) -> *mut ScriptCompiler_CachedData {
+    pub unsafe fn Serialize(isolate: *mut Isolate, info: Handle<SharedFunctionInfo>) -> *mut ScriptCompiler_CachedData {
         rt::local!(histogram_timer, NestedTimedHistogramScope);
         NestedTimedHistogramScope::ctor(
             histogram_timer,
@@ -198,7 +198,7 @@ impl CodeSerializer {
             std::ptr::null_mut::<Isolate>(),
         );
         let _histogram_timer = rt::guard(histogram_timer);
-        let mut trace_event_unique_category_group_enabled101: *const u8 =
+        let mut trace_event_unique_category_group_enabled101 =
             Acquire_Load_isize(CodeSerializer_Serialize_trace_event_unique_atomic101.p()) as usize as *const u8;
         if trace_event_unique_category_group_enabled101.is_null() {
             let this_1 = TraceEventHelper::GetTracingController();
@@ -238,30 +238,33 @@ impl CodeSerializer {
         if (*v8_flags.p()).profile_deserialization.to_bool() {
             ElapsedTimer::Start(&raw mut timer);
         }
-        let script = DirectHandle_Script::new_Tagged_Script_Isolate_ptr(
-            Cast_Script_HeapObject_Tagged(
-                SharedFunctionInfo::script(info.op_arrow().op_arrow()),
+        let script = DirectHandle::<Script>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Script>(
+                SharedFunctionInfo::script(info.internal_op_arrow_const_e867b().op_arrow()),
                 SourceLocation::CurrentIfDebug(),
             ),
             isolate,
         );
         if (*v8_flags.p()).trace_serializer.to_bool() {
             PrintF(c"[Serializing from".as_ptr(), rt::va!());
-            ShortPrint__IO_FILE_ptr(Script::name(script.op_arrow().op_arrow().op_arrow()), *stdout.p());
+            ShortPrint__IO_FILE_ptr(
+                Script::name(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+                *stdout.p(),
+            );
             PrintF(c"]\n".as_ptr(), rt::va!());
         }
         // Serialize code object.
-        let source = DirectHandle_String_::new_Tagged_String__Isolate_ptr(
-            Cast_String__c240(
-                Script::source(script.op_arrow().op_arrow().op_arrow()),
+        let source = DirectHandle::<String_>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<String_, Undefined>, String_>(
+                Script::source(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 SourceLocation::CurrentIfDebug(),
             ),
             isolate,
         );
-        let mut wrapped_arguments = DirectHandle_FixedArray::new();
-        if Script::is_wrapped(script.op_arrow().op_arrow().op_arrow()) {
-            wrapped_arguments = DirectHandle_FixedArray::new_Tagged_FixedArray_Isolate_ptr(
-                Script::wrapped_arguments(script.op_arrow().op_arrow().op_arrow()),
+        let mut wrapped_arguments = DirectHandle::<FixedArray>::new();
+        if Script::is_wrapped(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
+            wrapped_arguments = DirectHandle::<FixedArray>::internal_new_T_Isolate_ptr_439a9(
+                Script::wrapped_arguments(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 isolate,
             );
         }
@@ -273,7 +276,7 @@ impl CodeSerializer {
                 v_2,
                 source,
                 wrapped_arguments,
-                Script::origin_options(script.op_arrow().op_arrow().op_arrow()),
+                Script::origin_options(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 isolate,
             );
             *v_2
@@ -281,7 +284,7 @@ impl CodeSerializer {
         let _cs = rt::guard(cs);
         SerializerReferenceMap::AddAttachedReference(
             Serializer::reference_map(cs as *mut Serializer),
-            source.op_deref().base,
+            source.internal_op_deref_const_6bcd5().base,
         );
         let cached_data = Self::SerializeSharedFunctionInfo(cs, info);
         if (*v8_flags.p()).profile_deserialization.to_bool() {
@@ -289,8 +292,7 @@ impl CodeSerializer {
             let length = AlignedCachedData::length(cached_data);
             PrintF(c"[Serializing to %d bytes took %0.3f ms]\n".as_ptr(), rt::va!(length, ms));
         }
-        let result: *mut ScriptCompiler_CachedData =
-            rt::operator_new(size_of::<ScriptCompiler_CachedData>()) as *mut ScriptCompiler_CachedData;
+        let result = rt::operator_new(size_of::<ScriptCompiler_CachedData>()) as *mut ScriptCompiler_CachedData;
         ScriptCompiler_CachedData::ctor(
             result,
             AlignedCachedData::data(cached_data),
@@ -311,7 +313,7 @@ pub static CodeSerializer_Serialize_trace_event_unique_atomic101: rt::Global<isi
 impl CodeSerializer {
     pub unsafe fn SerializeSharedFunctionInfo(
         this: *mut Self,
-        info: Handle_SharedFunctionInfo,
+        info: Handle<SharedFunctionInfo>,
     ) -> *mut AlignedCachedData {
         if !Isolate::requires_bytecode_for_code_coverage(Serializer::isolate(this as *const Serializer)) {
             RootVisitor::VisitRootPointer(
@@ -342,11 +344,6 @@ impl CodeSerializer {
         reference: ExternalReferenceEncoder_Value,
         tag: ExternalPointerTag,
     ) -> bool {
-        let mut no_sandbox_access = optional_DisallowSandboxAccess::new();
-        optional_DisallowSandboxAccess::__Cr_emplace_i8_array_ref_0_i8_array_ref_467_946bd(
-            &raw mut no_sandbox_access,
-            c"No sandbox access during SBXCHECK".as_ptr() as *const [i8; 34],
-        );
         rt::check!(
             contains_dc55(*CodeSerializer_kSerializableExternalPointerTags.p(), &raw const tag),
             V8_Fatal,
@@ -357,7 +354,7 @@ impl CodeSerializer {
 
     pub unsafe fn SerializeObjectImpl(
         this: *mut Self,
-        mut obj: Handle_HeapObject,
+        mut obj: Handle<HeapObject>,
         slot_type: SerializerDeserializer_SlotType,
     ) {
         // NOTE(mmarchini): If we try to serialize an InterpreterData our process
@@ -366,18 +363,20 @@ impl CodeSerializer {
         // information. On deserialization we'll create our code objects again, if
         // --interpreted-frames-native-stack is on. See v8:9122 for more context
         if Isolate::interpreted_frames_native_stack(Serializer::isolate(this as *const Serializer))
-            && IsInterpreterData_Tagged_HeapObject(obj.op_deref())
+            && IsInterpreterData_Tagged_HeapObject(obj.internal_op_deref_const_34859())
         {
-            obj = Handle_HeapObject::new_BytecodeArray(handle_BytecodeArray(
+            obj = Handle::<HeapObject>::new_T_172::<BytecodeArray>(internal_handle_T_Isolate_ptr_72_3c72b::<
+                BytecodeArray,
+            >(
                 InterpreterData::bytecode_array(
                     OutsideSandboxCast_InterpreterData_a42c(obj, SourceLocation::CurrentIfDebug())
-                        .op_arrow()
+                        .internal_op_arrow_const_e867b()
                         .op_arrow(),
                 ),
                 Serializer::isolate(this as *const Serializer),
             ));
         }
-        let raw: Tagged_HeapObject = obj.op_deref();
+        let raw = obj.internal_op_deref_const_34859();
         if Serializer::SerializeTrustedExport(this as *mut Serializer, raw) {
             return;
         }
@@ -390,7 +389,7 @@ impl CodeSerializer {
         if Serializer::SerializeBackReference(this as *mut Serializer, raw) {
             return;
         }
-        let instance_type: InstanceType = Map::instance_type(HeapObject::map(raw.op_arrow()).op_arrow());
+        let instance_type = Map::instance_type(HeapObject::map(raw.op_arrow()).op_arrow());
         rt::check!(
             !IsInstructionStream_InstanceType(instance_type),
             V8_Fatal,
@@ -399,8 +398,8 @@ impl CodeSerializer {
         rt::check!(!IsMap_InstanceType(instance_type), V8_Fatal, c"!InstanceTypeChecker::IsMap(instance_type)");
         rt::check!(!IsJSGlobalProxy_InstanceType(instance_type) && !IsJSGlobalObject_InstanceType(instance_type), V8_Fatal, c"!InstanceTypeChecker::IsJSGlobalProxy(instance_type) && !InstanceTypeChecker::IsJSGlobalObject(instance_type)");
         rt::check!(
-            !HeapObject::NeedsRehashing(obj.op_arrow().op_arrow())
-                || HeapObject::CanBeRehashed(obj.op_arrow().op_arrow()),
+            !HeapObject::NeedsRehashing(obj.internal_op_arrow_const_3ce6b().op_arrow())
+                || HeapObject::CanBeRehashed(obj.internal_op_arrow_const_3ce6b().op_arrow()),
             V8_Fatal,
             c"obj->NeedsRehashing() implies obj->CanBeRehashed()"
         );
@@ -412,28 +411,34 @@ impl CodeSerializer {
         Self::SerializeGeneric(this, obj, slot_type);
     }
 
-    pub unsafe fn SerializeDeferredObject(this: *mut Self, obj: Handle_HeapObject) {
+    pub unsafe fn SerializeDeferredObject(this: *mut Self, obj: Handle<HeapObject>) {
         Self::SerializeGeneric(this, obj, serializer_deserializer_slot_type::kAnySlot);
     }
 
     pub unsafe fn SerializeGeneric(
         this: *mut Self,
-        heap_object: Handle_HeapObject,
+        heap_object: Handle<HeapObject>,
         slot_type: SerializerDeserializer_SlotType,
     ) {
         let roots = ReadOnlyRoots::new_Isolate_ptr(Serializer::isolate(this as *const Serializer));
-        let instance_type = Map::instance_type(HeapObject::map(heap_object.op_arrow().op_arrow()).op_arrow());
+        let instance_type =
+            Map::instance_type(HeapObject::map(heap_object.internal_op_arrow_const_3ce6b().op_arrow()).op_arrow());
         if IsScript_InstanceType(instance_type) {
-            let script_obj = Cast_Script_HeapObject_Tagged(heap_object.op_deref(), SourceLocation::CurrentIfDebug());
+            let script_obj = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Script>(
+                heap_object.internal_op_deref_const_34859(),
+                SourceLocation::CurrentIfDebug(),
+            );
             // We don't want to serialize host options to avoid serializing
             // unnecessary object graph.
-            let host_options: DirectHandle_FixedArray = direct_handle_FixedArray(
+            let host_options = internal_direct_handle_T_Isolate_ptr_140_6c2a3::<FixedArray>(
                 Script::host_defined_options(script_obj.op_arrow()),
                 Serializer::isolate(this as *const Serializer),
             );
             Script::set_host_defined_options(
                 script_obj.op_arrow(),
-                Tagged_FixedArray::new_ReadOnly_FixedArray(roots.empty_fixed_array()),
+                internal_Tagged_c3d49::<FixedArray, Tagged_HeapObject>::internal_new_T_768_ad19d::<FixedArray>(
+                    roots.empty_fixed_array(),
+                ),
                 UPDATE_WRITE_BARRIER,
             );
             {
@@ -442,28 +447,40 @@ impl CodeSerializer {
                 let _serializer = rt::guard(&raw mut serializer);
                 Serializer_ObjectSerializer::Serialize(&raw mut serializer, slot_type);
             }
-            let script_obj = Cast_Script_HeapObject_Tagged(heap_object.op_deref(), SourceLocation::CurrentIfDebug());
-            Script::set_host_defined_options(script_obj.op_arrow(), host_options.op_deref(), UPDATE_WRITE_BARRIER);
+            let script_obj = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Script>(
+                heap_object.internal_op_deref_const_34859(),
+                SourceLocation::CurrentIfDebug(),
+            );
+            Script::set_host_defined_options(
+                script_obj.op_arrow(),
+                host_options.internal_op_deref_const_6bcd5(),
+                UPDATE_WRITE_BARRIER,
+            );
             return;
         } else if IsSharedFunctionInfo_InstanceType(instance_type) {
-            let mut debug_info = DirectHandle_DebugInfo::new();
+            let mut debug_info = DirectHandle::<DebugInfo>::new();
             let mut cached_tiering_decision: CachedTieringDecision = 0;
-            let mut restore_bytecode: bool = false;
-            let sfi = Cast_d483(heap_object.op_deref(), SourceLocation::CurrentIfDebug());
+            let mut restore_bytecode = false;
+            let sfi = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<SharedFunctionInfo>(
+                heap_object.internal_op_deref_const_34859(),
+                SourceLocation::CurrentIfDebug(),
+            );
             let mut maybe_debug_info =
                 SharedFunctionInfo::TryGetDebugInfo(sfi.op_arrow(), Serializer::isolate(this as *const Serializer));
-            if maybe_debug_info.to_bool() {
-                debug_info = direct_handle_DebugInfo(
-                    *optional_Tagged_DebugInfo::__Cr_value_da7f7(&raw mut maybe_debug_info),
+            if maybe_debug_info.__Cr_to_bool_const_b2e93() {
+                debug_info = internal_direct_handle_T_Isolate_ptr_140_6c2a3::<DebugInfo>(
+                    *optional_Tagged_DebugInfo::__Cr_value_f7c19(&raw mut maybe_debug_info),
                     Serializer::isolate(this as *const Serializer),
                 );
                 // Clear debug info.
-                if DebugInfo::HasInstrumentedBytecodeArray(debug_info.op_arrow().op_arrow().op_arrow()) {
+                if DebugInfo::HasInstrumentedBytecodeArray(
+                    debug_info.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                ) {
                     restore_bytecode = true;
                     SharedFunctionInfo::SetActiveBytecodeArray(
                         sfi.op_arrow(),
                         DebugInfo::OriginalBytecodeArray(
-                            debug_info.op_arrow().op_arrow().op_arrow(),
+                            debug_info.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                             Serializer::isolate(this as *const Serializer),
                         ),
                         IsolateForSandbox::new_Isolate(Serializer::isolate(this as *const Serializer)),
@@ -485,11 +502,14 @@ impl CodeSerializer {
                 let _serializer_2 = rt::guard(&raw mut serializer);
                 Serializer_ObjectSerializer::Serialize(&raw mut serializer, slot_type);
             }
-            let sfi = Cast_d483(heap_object.op_deref(), SourceLocation::CurrentIfDebug());
+            let sfi = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<SharedFunctionInfo>(
+                heap_object.internal_op_deref_const_34859(),
+                SourceLocation::CurrentIfDebug(),
+            );
             if restore_bytecode {
                 SharedFunctionInfo::SetActiveBytecodeArray(
                     sfi.op_arrow(),
-                    DebugInfo::debug_bytecode_array(debug_info.op_arrow().op_arrow().op_arrow()),
+                    DebugInfo::debug_bytecode_array(debug_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                     IsolateForSandbox::new_Isolate(Serializer::isolate(this as *const Serializer)),
                 );
             }
@@ -503,28 +523,31 @@ impl CodeSerializer {
             // TODO(ishell): define a dedicated instance type for DependentCode and
             // serialize DependentCode objects as an empty_dependent_code instead
             // of customizing ScopeInfo serialization.
-            let scope_info = Cast_ScopeInfo_HeapObject_Handle(heap_object, SourceLocation::CurrentIfDebug());
-            let mut dependent_code = DirectHandle_DependentCode::new();
-            let mut restore_dependent_code: bool = false;
-            if ScopeInfo::SloppyEvalCanExtendVars(scope_info.op_arrow().op_arrow()) {
+            let scope_info = internal_Cast_T_SourceLocation_520_d4b93::<HeapObject, ScopeInfo>(
+                heap_object,
+                SourceLocation::CurrentIfDebug(),
+            );
+            let mut dependent_code = DirectHandle::<DependentCode>::new();
+            let mut restore_dependent_code = false;
+            if ScopeInfo::SloppyEvalCanExtendVars(scope_info.internal_op_arrow_const_e867b().op_arrow()) {
                 // If |scope_info| has a dependent code field, serialize it as an empty
                 // dependent code in order to avoid accidental serialization of optimized
                 // code.
                 let empty_dependent_code = DependentCode::empty_dependent_code(&ReadOnlyRoots::new_Isolate_ptr(
                     Serializer::isolate(this as *const Serializer),
                 ));
-                if ScopeInfo::dependent_code(scope_info.op_arrow().op_arrow())
+                if ScopeInfo::dependent_code(scope_info.internal_op_arrow_const_e867b().op_arrow())
                     .base
                     .base
-                    .op_ne_1_usize(empty_dependent_code.base.base)
+                    .op_ne::<1>(empty_dependent_code.base.base)
                 {
-                    dependent_code = direct_handle_DependentCode(
-                        ScopeInfo::dependent_code(scope_info.op_arrow().op_arrow()),
+                    dependent_code = internal_direct_handle_T_Isolate_ptr_140_6c2a3::<DependentCode>(
+                        ScopeInfo::dependent_code(scope_info.internal_op_arrow_const_e867b().op_arrow()),
                         Serializer::isolate(this as *const Serializer),
                     );
                     restore_dependent_code = true;
                     ScopeInfo::set_dependent_code(
-                        scope_info.op_arrow().op_arrow(),
+                        scope_info.internal_op_arrow_const_e867b().op_arrow(),
                         empty_dependent_code,
                         UPDATE_WRITE_BARRIER,
                     );
@@ -533,7 +556,7 @@ impl CodeSerializer {
             {
                 let mut serializer = Serializer_ObjectSerializer::new(
                     this as *mut Serializer,
-                    Handle_HeapObject::new_ScopeInfo(scope_info),
+                    Handle::<HeapObject>::new_T_172::<ScopeInfo>(scope_info),
                     &raw mut (*this).base.sink_,
                 );
                 let _serializer_3 = rt::guard(&raw mut serializer);
@@ -541,8 +564,8 @@ impl CodeSerializer {
             }
             if restore_dependent_code {
                 ScopeInfo::set_dependent_code(
-                    scope_info.op_arrow().op_arrow(),
-                    dependent_code.op_deref(),
+                    scope_info.internal_op_arrow_const_e867b().op_arrow(),
+                    dependent_code.internal_op_deref_const_6bcd5(),
                     UPDATE_WRITE_BARRIER,
                 );
             }
@@ -562,12 +585,12 @@ impl CodeSerializer {
 // is not what a user of this flag wants).
 pub unsafe fn CreateInterpreterDataForDeserializedCode(
     isolate: *mut Isolate,
-    result_sfi: DirectHandle_SharedFunctionInfo,
+    result_sfi: DirectHandle<SharedFunctionInfo>,
     log_code_creation: bool,
 ) {
-    let script = DirectHandle_Script::new_Tagged_Script_Isolate_ptr(
-        Cast_Script_HeapObject_Tagged(
-            SharedFunctionInfo::script(result_sfi.op_arrow().op_arrow().op_arrow()),
+    let script = DirectHandle::<Script>::internal_new_T_Isolate_ptr_439a9(
+        internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Script>(
+            SharedFunctionInfo::script(result_sfi.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             SourceLocation::CurrentIfDebug(),
         ),
         isolate,
@@ -575,17 +598,18 @@ pub unsafe fn CreateInterpreterDataForDeserializedCode(
     if log_code_creation {
         Script::InitLineEnds(isolate, script);
     }
-    let mut name =
-        Tagged_String_::new_ReadOnly_InternalizedString(ReadOnlyRoots::new_Isolate_ptr(isolate).empty_string());
-    if IsString(Script::name(script.op_arrow().op_arrow().op_arrow())) {
-        name = Cast_String__Object_Tagged(
-            Script::name(script.op_arrow().op_arrow().op_arrow()),
+    let mut name = internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
+        ReadOnlyRoots::new_Isolate_ptr(isolate).empty_string(),
+    );
+    if IsString(Script::name(script.op_arrow().internal_op_arrow_const_e867b().op_arrow())) {
+        name = internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
+            Script::name(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             SourceLocation::CurrentIfDebug(),
         );
     }
-    let name_handle = DirectHandle_String_::new_Tagged_String__Isolate_ptr(name, isolate);
+    let name_handle = DirectHandle::<String_>::internal_new_T_Isolate_ptr_439a9(name, isolate);
     rt::local!(iter, SharedFunctionInfo_ScriptIterator);
-    SharedFunctionInfo_ScriptIterator::ctor_Isolate_ptr(iter, isolate, script.op_deref());
+    SharedFunctionInfo_ScriptIterator::ctor_Isolate_ptr(iter, isolate, script.internal_op_deref_const_6bcd5());
     let mut shared_info = SharedFunctionInfo_ScriptIterator::Next(iter);
     while !shared_info.base.is_null() {
         'next: {
@@ -593,46 +617,56 @@ pub unsafe fn CreateInterpreterDataForDeserializedCode(
             if !is_compiled.is_compiled() {
                 break 'next;
             }
-            let sfi = DirectHandle_SharedFunctionInfo::new_Tagged_SharedFunctionInfo_Isolate_ptr(shared_info, isolate);
-            let bytecode = DirectHandle_BytecodeArray::new_Tagged_BytecodeArray(
-                SharedFunctionInfo::GetBytecodeArray_Isolate(sfi.op_arrow().op_arrow().op_arrow(), isolate),
+            let sfi = DirectHandle::<SharedFunctionInfo>::internal_new_T_Isolate_ptr_439a9(shared_info, isolate);
+            let bytecode = DirectHandle::<BytecodeArray>::internal_new_T_Isolate_ptr_439a9(
+                SharedFunctionInfo::GetBytecodeArray_Isolate(
+                    sfi.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                    isolate,
+                ),
                 isolate,
             );
             let code = Builtins::CreateInterpreterEntryTrampolineForProfiling(isolate);
             let interpreter_data = Factory::NewInterpreterData(Isolate::factory(isolate), bytecode, code);
-            if SharedFunctionInfo::HasBaselineCode(sfi.op_arrow().op_arrow().op_arrow()) {
+            if SharedFunctionInfo::HasBaselineCode(sfi.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
                 Code::set_bytecode_or_interpreter_data(
-                    SharedFunctionInfo::baseline_code(sfi.op_arrow().op_arrow().op_arrow(), kAcquireLoad).op_arrow(),
-                    Tagged_5761::new_InterpreterData(interpreter_data.op_deref()),
+                    SharedFunctionInfo::baseline_code(
+                        sfi.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                        kAcquireLoad,
+                    )
+                    .op_arrow(),
+                    Tagged_5761::internal_new_T_674_418ab::<InterpreterData>(
+                        interpreter_data.internal_op_deref_const_6bcd5(),
+                    ),
                     UPDATE_WRITE_BARRIER,
                 );
             } else {
                 SharedFunctionInfo::set_interpreter_data(
-                    sfi.op_arrow().op_arrow().op_arrow(),
+                    sfi.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     isolate,
-                    interpreter_data.op_deref(),
+                    interpreter_data.internal_op_deref_const_6bcd5(),
                     UPDATE_WRITE_BARRIER,
                 );
             }
             if !log_code_creation {
                 break 'next;
             }
-            let abstract_code = Cast_AbstractCode_Code_DirectHandle(code, SourceLocation::CurrentIfDebug());
+            let abstract_code =
+                internal_Cast_T_SourceLocation_520_cef79::<Code, AbstractCode>(code, SourceLocation::CurrentIfDebug());
             let mut info = Script_PositionInfo::new();
             Script::GetPositionInfo_DirectHandle_Script(
                 script,
-                SharedFunctionInfo::StartPosition(sfi.op_arrow().op_arrow().op_arrow()),
+                SharedFunctionInfo::StartPosition(sfi.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 &raw mut info,
                 script_offset_flag::kWithOffset,
             );
-            let line_num: i32 = info.line_start.wrapping_add(1);
-            let column_num: i32 = info.line_end.wrapping_add(1);
+            let line_num = info.line_start.wrapping_add(1);
+            let column_num = info.line_end.wrapping_add(1);
             Logger::internal_CodeCreateEvent_CodeTag_DirectHandle_AbstractCode_DirectHandle__f2958(
                 Isolate::logger(isolate),
                 log_event_listener_code_tag::kFunction,
                 abstract_code,
                 sfi,
-                DirectHandle_Name::new_String__DirectHandle_String_(name_handle),
+                DirectHandle::<Name>::new_T_669::<String_>(name_handle),
                 line_num,
                 column_num,
             );
@@ -726,9 +760,9 @@ impl StressOffThreadDeserializeThread {
     pub unsafe fn Finalize(
         this: *mut Self,
         isolate: *mut Isolate,
-        source: DirectHandle_String_,
+        source: DirectHandle<String_>,
         script_details: *const ScriptDetails,
-    ) -> MaybeDirectHandle_SharedFunctionInfo {
+    ) -> MaybeDirectHandle<SharedFunctionInfo> {
         CodeSerializer::FinishOffThreadDeserialize(
             isolate,
             &raw mut (*this).off_thread_data_,
@@ -742,11 +776,11 @@ impl StressOffThreadDeserializeThread {
 
 pub unsafe fn FinalizeDeserialization(
     isolate: *mut Isolate,
-    result: DirectHandle_SharedFunctionInfo,
+    result: DirectHandle<SharedFunctionInfo>,
     timer: *const ElapsedTimer,
     script_details: *const ScriptDetails,
 ) {
-    let mut trace_event_unique_category_group_enabled413: *const u8 =
+    let mut trace_event_unique_category_group_enabled413 =
         Acquire_Load_isize(FinalizeDeserialization_trace_event_unique_atomic413.p()) as usize as *const u8;
     if trace_event_unique_category_group_enabled413.is_null() {
         let this_1 = TraceEventHelper::GetTracingController();
@@ -786,16 +820,16 @@ pub unsafe fn FinalizeDeserialization(
     if Isolate::interpreted_frames_native_stack(isolate) {
         CreateInterpreterDataForDeserializedCode(isolate, result, log_code_creation);
     }
-    let script = DirectHandle_Script::new_Tagged_Script_Isolate_ptr(
-        Cast_Script_HeapObject_Tagged(
-            SharedFunctionInfo::script(result.op_arrow().op_arrow().op_arrow()),
+    let script = DirectHandle::<Script>::internal_new_T_Isolate_ptr_439a9(
+        internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Script>(
+            SharedFunctionInfo::script(result.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             SourceLocation::CurrentIfDebug(),
         ),
         isolate,
     );
     // Reset the script details, including host-defined options.
-    let mut no_gc = DisallowGarbageCollection::new();
-    SetScriptFieldsFromDetails(isolate, script.op_deref(), script_details, &raw mut no_gc);
+    let mut no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
+    SetScriptFieldsFromDetails(isolate, script.internal_op_deref_const_6bcd5(), script_details, &raw mut no_gc);
     let needs_source_positions = Isolate::NeedsSourcePositions(isolate);
     if !log_code_creation && !needs_source_positions {
         return;
@@ -803,14 +837,16 @@ pub unsafe fn FinalizeDeserialization(
     if needs_source_positions {
         Script::InitLineEnds(isolate, script);
     }
-    let name = DirectHandle_String_::new_Tagged_String__Isolate_ptr(
-        if IsString(Script::name(script.op_arrow().op_arrow().op_arrow())) {
-            Cast_String__Object_Tagged(
-                Script::name(script.op_arrow().op_arrow().op_arrow()),
+    let name = DirectHandle::<String_>::internal_new_T_Isolate_ptr_439a9(
+        if IsString(Script::name(script.op_arrow().internal_op_arrow_const_e867b().op_arrow())) {
+            internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
+                Script::name(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 SourceLocation::CurrentIfDebug(),
             )
         } else {
-            Tagged_String_::new_ReadOnly_InternalizedString(ReadOnlyRoots::new_Isolate_ptr(isolate).empty_string())
+            internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
+                ReadOnlyRoots::new_Isolate_ptr(isolate).empty_string(),
+            )
         },
         isolate,
     );
@@ -819,48 +855,51 @@ pub unsafe fn FinalizeDeserialization(
             V8FileLogger::FunctionEvent(
                 Isolate::v8_file_logger(isolate),
                 c"deserialize".as_ptr(),
-                Script::id(script.op_arrow().op_arrow().op_arrow()),
+                Script::id(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 TimeDelta::InMillisecondsF(&ElapsedTimer::Elapsed(timer)),
-                SharedFunctionInfo::StartPosition(result.op_arrow().op_arrow().op_arrow()),
-                SharedFunctionInfo::EndPosition(result.op_arrow().op_arrow().op_arrow()),
-                name.op_deref(),
+                SharedFunctionInfo::StartPosition(result.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+                SharedFunctionInfo::EndPosition(result.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+                name.internal_op_deref_const_6bcd5(),
             );
         }
     }
     rt::local!(iter, SharedFunctionInfo_ScriptIterator);
-    SharedFunctionInfo_ScriptIterator::ctor_Isolate_ptr(iter, isolate, script.op_deref());
+    SharedFunctionInfo_ScriptIterator::ctor_Isolate_ptr(iter, isolate, script.internal_op_deref_const_6bcd5());
     let mut info = SharedFunctionInfo_ScriptIterator::Next(iter);
     while !info.base.is_null() {
         'next: {
             if !SharedFunctionInfo::is_compiled(info.op_arrow()) {
                 break 'next;
             }
-            let shared_info = DirectHandle_SharedFunctionInfo::new_Tagged_SharedFunctionInfo_Isolate_ptr(info, isolate);
+            let shared_info = DirectHandle::<SharedFunctionInfo>::internal_new_T_Isolate_ptr_439a9(info, isolate);
             if needs_source_positions {
                 SharedFunctionInfo::EnsureSourcePositionsAvailable(isolate, shared_info);
             }
             let mut pos_info = Script_PositionInfo::new();
             Script::GetPositionInfo_DirectHandle_Script(
                 script,
-                SharedFunctionInfo::StartPosition(shared_info.op_arrow().op_arrow().op_arrow()),
+                SharedFunctionInfo::StartPosition(shared_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 &raw mut pos_info,
                 script_offset_flag::kWithOffset,
             );
-            let line_num: i32 = pos_info.line.wrapping_add(1);
-            let column_num: i32 = pos_info.column.wrapping_add(1);
+            let line_num = pos_info.line.wrapping_add(1);
+            let column_num = pos_info.column.wrapping_add(1);
             Logger::internal_CodeCreateEvent_CodeTag_DirectHandle_AbstractCode_DirectHandle__f2958(
                 Isolate::logger(isolate),
-                if SharedFunctionInfo::is_toplevel(shared_info.op_arrow().op_arrow().op_arrow()) {
+                if SharedFunctionInfo::is_toplevel(shared_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
                     log_event_listener_code_tag::kScript
                 } else {
                     log_event_listener_code_tag::kFunction
                 },
-                direct_handle_AbstractCode(
-                    SharedFunctionInfo::abstract_code(shared_info.op_arrow().op_arrow().op_arrow(), isolate),
+                internal_direct_handle_T_Isolate_ptr_140_6c2a3::<AbstractCode>(
+                    SharedFunctionInfo::abstract_code(
+                        shared_info.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                        isolate,
+                    ),
                     isolate,
                 ),
                 shared_info,
-                DirectHandle_Name::new_String__DirectHandle_String_(name),
+                DirectHandle::<Name>::new_T_669::<String_>(name),
                 line_num,
                 column_num,
             );
@@ -871,7 +910,10 @@ pub unsafe fn FinalizeDeserialization(
 
 pub static FinalizeDeserialization_trace_event_unique_atomic413: rt::Global<isize> = rt::Global::new(0);
 
-pub unsafe fn BaselineBatchCompileIfSparkplugCompiled(isolate: *mut Isolate, script: Tagged_Script) {
+pub unsafe fn BaselineBatchCompileIfSparkplugCompiled(
+    isolate: *mut Isolate,
+    script: internal_Tagged_c3d49<Script, Tagged_HeapObject>,
+) {
     // Here is main thread, we trigger early baseline compilation only in
     // concurrent sparkplug and baseline batch compilation mode which consumes
     // little main thread execution time.
@@ -912,10 +954,10 @@ impl CodeSerializer {
     pub unsafe fn Deserialize(
         isolate: *mut Isolate,
         cached_data: *mut AlignedCachedData,
-        source: DirectHandle_String_,
+        source: DirectHandle<String_>,
         script_details: *const ScriptDetails,
-        maybe_cached_script: MaybeDirectHandle_Script,
-    ) -> MaybeDirectHandle_SharedFunctionInfo {
+        maybe_cached_script: MaybeDirectHandle<Script>,
+    ) -> MaybeDirectHandle<SharedFunctionInfo> {
         if (*v8_flags.p()).stress_background_compile.to_bool() {
             rt::local!(thread, StressOffThreadDeserializeThread);
             StressOffThreadDeserializeThread::ctor(thread, isolate, cached_data);
@@ -933,13 +975,13 @@ impl CodeSerializer {
         }
         let mut scope = HandleScope::new(isolate);
         let _scope = rt::guard(&raw mut scope);
-        let mut wrapped_arguments = DirectHandle_FixedArray::new();
+        let mut wrapped_arguments = DirectHandle::<FixedArray>::new();
         if !(*script_details).wrapped_arguments.base.is_null() {
-            wrapped_arguments =
-                DirectHandle_FixedArray::new_FixedArray((*script_details).wrapped_arguments.ToHandleChecked());
+            wrapped_arguments = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
+                (*script_details).wrapped_arguments.ToHandleChecked(),
+            );
         }
-        let mut sanity_check_result: ScriptCompiler_CachedData_CompatibilityCheckResult =
-            ScriptCompiler_CachedData::kSuccess;
+        let mut sanity_check_result = ScriptCompiler_CachedData::kSuccess;
         rt::local!(scd, SerializedCodeData);
         SerializedCodeData::FromCachedData(
             scd,
@@ -967,27 +1009,27 @@ impl CodeSerializer {
                 Counters::code_cache_reject_reason(Isolate::counters(isolate)),
                 sanity_check_result as i32,
             );
-            return MaybeDirectHandle_SharedFunctionInfo::new();
+            return MaybeDirectHandle::<SharedFunctionInfo>::new();
         }
         if SerializedCodeData::IsEmpty(scd) {
-            return MaybeDirectHandle_SharedFunctionInfo::new();
+            return MaybeDirectHandle::<SharedFunctionInfo>::new();
         }
         // Deserialize.
         let maybe_result = ObjectDeserializer::DeserializeSharedFunctionInfo(isolate, scd, source);
-        let mut result = DirectHandle_SharedFunctionInfo::new();
-        if !maybe_result.ToHandle_SharedFunctionInfo(&raw mut result) {
+        let mut result = DirectHandle::<SharedFunctionInfo>::new();
+        if !maybe_result.internal_ToHandle_T_const_282_87837(&raw mut result) {
             // Deserializing may fail if the reservations cannot be fulfilled.
             if (*v8_flags.p()).profile_deserialization.to_bool() {
                 PrintF(c"[Deserializing failed]\n".as_ptr(), rt::va!());
             }
-            return MaybeDirectHandle_SharedFunctionInfo::new();
+            return MaybeDirectHandle::<SharedFunctionInfo>::new();
         }
         // Check whether the newly deserialized data should be merged into an
         // existing Script from the Isolate compilation cache. If so, perform
         // the merge in a single-threaded manner since this deserialization was
         // single-threaded.
-        let mut cached_script = DirectHandle_Script::new();
-        if maybe_cached_script.ToHandle_Script(&raw mut cached_script) {
+        let mut cached_script = DirectHandle::<Script>::new();
+        if maybe_cached_script.internal_ToHandle_T_const_282_87837(&raw mut cached_script) {
             rt::local!(merge, BackgroundMergeTask);
             BackgroundMergeTask::ctor(merge);
             let _merge = rt::guard(merge);
@@ -997,9 +1039,9 @@ impl CodeSerializer {
                 V8_Fatal,
                 c"merge.HasPendingBackgroundWork()"
             );
-            let new_script = DirectHandle_Script::new_Tagged_Script_Isolate_ptr(
-                Cast_Script_HeapObject_Tagged(
-                    SharedFunctionInfo::script(result.op_arrow().op_arrow().op_arrow()),
+            let new_script = DirectHandle::<Script>::internal_new_T_Isolate_ptr_439a9(
+                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Script>(
+                    SharedFunctionInfo::script(result.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                     SourceLocation::CurrentIfDebug(),
                 ),
                 isolate,
@@ -1010,12 +1052,12 @@ impl CodeSerializer {
                 V8_Fatal,
                 c"merge.HasPendingForegroundWork()"
             );
-            result = DirectHandle_SharedFunctionInfo::new_SharedFunctionInfo(
+            result = DirectHandle::<SharedFunctionInfo>::internal_new_T_674_f08ef(
                 BackgroundMergeTask::CompleteMergeInForeground(merge, isolate, new_script),
             );
         }
-        let script = Cast_Script_HeapObject_Tagged(
-            SharedFunctionInfo::script(result.op_arrow().op_arrow().op_arrow()),
+        let script = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Script>(
+            SharedFunctionInfo::script(result.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             SourceLocation::CurrentIfDebug(),
         );
         Script::set_deserialized(script.op_arrow(), true);
@@ -1026,14 +1068,14 @@ impl CodeSerializer {
             PrintF(c"[Deserializing from %d bytes took %0.3f ms]\n".as_ptr(), rt::va!(length, ms));
         }
         FinalizeDeserialization(isolate, result, &raw const timer, script_details);
-        MaybeDirectHandle_SharedFunctionInfo::new_SharedFunctionInfo_DirectHandle_SharedFunctionInfo(
-            HandleScope::CloseAndEscape_SharedFunctionInfo_DirectHandle(&raw mut scope, result),
+        MaybeDirectHandle::<SharedFunctionInfo>::new_T_259::<SharedFunctionInfo>(
+            HandleScope::internal_CloseAndEscape_T_254_693d5::<SharedFunctionInfo>(&raw mut scope, result),
         )
     }
 }
 
 impl OffThreadDeserializeData {
-    pub unsafe fn GetOnlyScript(this: *mut Self, heap: *mut LocalHeap) -> DirectHandle_Script {
+    pub unsafe fn GetOnlyScript(this: *mut Self, heap: *mut LocalHeap) -> DirectHandle<Script> {
         let mut previous_persistent_handles = LocalHeap::DetachPersistentHandles(heap);
         let _previous_persistent_handles = rt::guard(&raw mut previous_persistent_handles);
         LocalHeap::AttachPersistentHandles(
@@ -1041,11 +1083,11 @@ impl OffThreadDeserializeData {
             unique_ptr_PersistentHandles::new(&raw mut (*this).persistent_handles),
         );
         // Make a non-persistent handle to return.
-        let script = direct_handle_Script_Tagged_Script_LocalHeap_ptr_151(
-            (*vector_Handle_Script::op_index(&raw mut (*this).scripts, 0)).op_deref(),
+        let script = direct_handle_LocalHeap_ptr::<Script>(
+            (*vector_Handle_Script::op_index(&raw mut (*this).scripts, 0)).internal_op_deref_const_a21ff(),
             heap,
         );
-        unique_ptr_PersistentHandles::op_assign(
+        unique_ptr_PersistentHandles::op_assign_unique_ptr_PersistentHandles_ref(
             &raw mut (*this).persistent_handles,
             &mut rt::scoped(LocalHeap::DetachPersistentHandles(heap)).0,
         );
@@ -1083,7 +1125,7 @@ impl CodeSerializer {
             OffThreadObjectDeserializer::DeserializeSharedFunctionInfo(local_isolate, scd, &raw mut (*data).scripts);
         (*data).maybe_result =
             LocalHeap::NewPersistentMaybeHandle_3424(LocalIsolate::heap(local_isolate), local_maybe_result);
-        unique_ptr_PersistentHandles::op_assign(
+        unique_ptr_PersistentHandles::op_assign_unique_ptr_PersistentHandles_ref(
             &raw mut (*data).persistent_handles,
             &mut rt::scoped(LocalHeap::DetachPersistentHandles(LocalIsolate::heap(local_isolate))).0,
         );
@@ -1093,7 +1135,7 @@ impl CodeSerializer {
         isolate: *mut Isolate,
         data: *mut OffThreadDeserializeData,
         cached_data: *const AlignedCachedData,
-        source: DirectHandle_String_,
+        source: DirectHandle<String_>,
         script_details: *const ScriptDetails,
     ) -> bool {
         let _scope = rt::scoped(HandleScope::new(isolate));
@@ -1108,8 +1150,7 @@ impl CodeSerializer {
         let _scd = rt::guard(scd);
         let sanity_check_result =
             SerializedCodeData::SanityCheckJustSource_Isolate_ptr(scd, isolate, source, script_details);
-        (*data).source_sanity_check_result =
-            optional_CompatibilityCheckResult::new_CompatibilityCheckResult_ref_0(sanity_check_result);
+        (*data).source_sanity_check_result = __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(sanity_check_result);
         sanity_check_result == ScriptCompiler_CachedData::kSuccess
     }
 
@@ -1117,10 +1158,10 @@ impl CodeSerializer {
         isolate: *mut Isolate,
         data: *mut OffThreadDeserializeData,
         cached_data: *mut AlignedCachedData,
-        source: DirectHandle_String_,
+        source: DirectHandle<String_>,
         script_details: *const ScriptDetails,
         background_merge_task: *mut BackgroundMergeTask,
-    ) -> MaybeDirectHandle_SharedFunctionInfo {
+    ) -> MaybeDirectHandle<SharedFunctionInfo> {
         let mut timer = ElapsedTimer::new();
         if (*v8_flags.p()).profile_deserialization.to_bool() || (*v8_flags.p()).log_function_events.to_bool() {
             ElapsedTimer::Start(&raw mut timer);
@@ -1150,31 +1191,38 @@ impl CodeSerializer {
                 Counters::code_cache_reject_reason(Isolate::counters(isolate)),
                 sanity_check_result as i32,
             );
-            return MaybeDirectHandle_SharedFunctionInfo::new();
+            return MaybeDirectHandle::<SharedFunctionInfo>::new();
         }
-        let mut result = Handle_SharedFunctionInfo::new();
-        if !(*data).maybe_result.ToHandle_SharedFunctionInfo(&raw mut result) {
+        let mut result = Handle::<SharedFunctionInfo>::new();
+        if !(*data).maybe_result.internal_ToHandle_T_const_64_1503d(&raw mut result) {
             // Deserializing may fail if the reservations cannot be fulfilled.
             if (*v8_flags.p()).profile_deserialization.to_bool() {
                 PrintF(c"[Off-thread deserializing failed]\n".as_ptr(), rt::va!());
             }
-            return MaybeDirectHandle_SharedFunctionInfo::new();
+            return MaybeDirectHandle::<SharedFunctionInfo>::new();
         }
-        result = handle_SharedFunctionInfo(result.op_deref(), isolate);
+        result = internal_handle_T_Isolate_ptr_72_3c72b::<SharedFunctionInfo>(
+            result.internal_op_deref_const_a21ff(),
+            isolate,
+        );
         if !background_merge_task.is_null() && BackgroundMergeTask::HasPendingForegroundWork(background_merge_task) {
-            let new_script =
-                DirectHandle_Script::new_Script(*vector_Handle_Script::op_index(&raw mut (*data).scripts, 0));
+            let new_script = DirectHandle::<Script>::internal_new_T_674_f08ef(*vector_Handle_Script::op_index(
+                &raw mut (*data).scripts,
+                0,
+            ));
             result = BackgroundMergeTask::CompleteMergeInForeground(background_merge_task, isolate, new_script);
         } else {
-            let result_script = DirectHandle_Script::new_Tagged_Script_Isolate_ptr(
-                Cast_Script_HeapObject_Tagged(
-                    SharedFunctionInfo::script(result.op_arrow().op_arrow()),
+            let result_script = DirectHandle::<Script>::internal_new_T_Isolate_ptr_439a9(
+                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Script>(
+                    SharedFunctionInfo::script(result.internal_op_arrow_const_e867b().op_arrow()),
                     SourceLocation::CurrentIfDebug(),
                 ),
                 isolate,
             );
             rt::check!(
-                HeapLayout::InReadOnlySpace(Script::source(result_script.op_arrow().op_arrow().op_arrow()).base),
+                HeapLayout::InReadOnlySpace(
+                    Script::source(result_script.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base
+                ),
                 V8_Fatal,
                 c"HeapLayout::InReadOnlySpace(result_script->source())"
             );
@@ -1185,17 +1233,17 @@ impl CodeSerializer {
                 vector_Handle_Script::begin(&raw mut (*data).scripts).__i_,
                 vector_Handle_Script::end(&raw mut (*data).scripts).__i_,
             ) {
-                Script::set_deserialized(script.op_arrow().op_arrow(), true);
-                BaselineBatchCompileIfSparkplugCompiled(isolate, script.op_deref());
+                Script::set_deserialized(script.internal_op_arrow_const_e867b().op_arrow(), true);
+                BaselineBatchCompileIfSparkplugCompiled(isolate, script.internal_op_deref_const_a21ff());
                 list = WeakArrayList::AddToEnd(
                     isolate,
                     list,
-                    MaybeObjectDirectHandle::Weak(DirectHandle_Object::new_Script(script)),
+                    MaybeObjectDirectHandle::Weak(DirectHandle::<Object>::internal_new_T_674_84c5b::<Script>(script)),
                 );
             }
             Heap::SetRootScriptList(
                 Isolate::heap(isolate),
-                Tagged_Object::new_TaggedImpl_1_usize(list.op_deref().base.base),
+                Tagged_Object::new_TaggedImpl_1_usize(list.internal_op_deref_const_a21ff().base.base),
             );
         }
         if (*v8_flags.p()).profile_deserialization.to_bool() {
@@ -1205,12 +1253,12 @@ impl CodeSerializer {
         }
         FinalizeDeserialization(
             isolate,
-            DirectHandle_SharedFunctionInfo::new_SharedFunctionInfo(result),
+            DirectHandle::<SharedFunctionInfo>::internal_new_T_674_f08ef(result),
             &raw const timer,
             script_details,
         );
-        MaybeDirectHandle_SharedFunctionInfo::new_SharedFunctionInfo(
-            HandleScope::CloseAndEscape_SharedFunctionInfo_Handle(&raw mut scope, result),
+        MaybeDirectHandle::<SharedFunctionInfo>::new_T_263::<SharedFunctionInfo>(
+            HandleScope::internal_CloseAndEscape_T_254_d0f9d::<SharedFunctionInfo>(&raw mut scope, result),
         )
     }
 }
@@ -1218,9 +1266,9 @@ impl CodeSerializer {
 impl SerializedCodeData {
     pub unsafe fn ctor_vector_u8_ptr(
         this: *mut Self,
-        untrusted_payload: *const vector_u8,
-        external_references_payload: *const vector_u8,
-        trusted_payload: *const vector_u8,
+        untrusted_payload: *const vector_JsType,
+        external_references_payload: *const vector_JsType,
+        trusted_payload: *const vector_JsType,
         cs: *const CodeSerializer,
     ) {
         let made_1 = SerializedData::new();
@@ -1276,13 +1324,14 @@ impl SerializedCodeData {
     pub unsafe fn SanityCheckJustSource_Isolate_ptr(
         this: *const Self,
         isolate: *mut Isolate,
-        source: DirectHandle_String_,
+        source: DirectHandle<String_>,
         script_details: *const ScriptDetails,
     ) -> ScriptCompiler_CachedData_CompatibilityCheckResult {
-        let mut wrapped_arguments = DirectHandle_FixedArray::new();
+        let mut wrapped_arguments = DirectHandle::<FixedArray>::new();
         if !(*script_details).wrapped_arguments.base.is_null() {
-            wrapped_arguments =
-                DirectHandle_FixedArray::new_FixedArray((*script_details).wrapped_arguments.ToHandleChecked());
+            wrapped_arguments = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
+                (*script_details).wrapped_arguments.ToHandleChecked(),
+            );
         }
         Self::SanityCheckJustSource(this, {
             rt::local!(v_1, SerializedCodeData_SourceHash);
@@ -1337,7 +1386,7 @@ impl SerializedCodeData {
         }
         let payload_length =
             SerializedData::GetHeaderValue(this as *const SerializedData, SerializedData::kPayloadLengthOffset);
-        let max_payload_length: u32 = (*this).base.size_.wrapping_sub(Self::kHeaderSize);
+        let max_payload_length = (*this).base.size_.wrapping_sub(Self::kHeaderSize);
         if payload_length > max_payload_length {
             return ScriptCompiler_CachedData::kLengthMismatch;
         }
@@ -1370,17 +1419,17 @@ impl SerializedCodeData {
     }
 }
 
-pub unsafe fn HashString(ctx: *mut sha256_state_st, isolate: *mut Isolate, mut string: DirectHandle_String_) {
+pub unsafe fn HashString(ctx: *mut sha256_state_st, isolate: *mut Isolate, mut string: DirectHandle<String_>) {
     string = String_::Flatten_String__DirectHandle(isolate, string, allocation_type::kYoung);
-    let no_gc = DisallowGarbageCollection::new();
-    let mut length = String_::length(string.op_arrow().op_arrow().op_arrow());
+    let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
+    let mut length = String_::length(string.op_arrow().internal_op_arrow_const_e867b().op_arrow());
     SHA256_Update(ctx, &raw mut length as *const rt::c_void, size_of::<u32>());
     let mut access_guard = SharedStringAccessGuardIfNeeded::new_Isolate_ptr(isolate);
     let _access_guard = rt::guard(&raw mut access_guard);
     let mut flat = rt::room!(String__FlatContent);
     String_::GetFlatContent_SharedStringAccessGuardIfNeeded_ref(
         &raw mut flat,
-        string.op_arrow().op_arrow().op_arrow(),
+        string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
         &raw const no_gc,
         &raw const access_guard,
     );
@@ -1400,8 +1449,8 @@ pub unsafe fn HashString(ctx: *mut sha256_state_st, isolate: *mut Isolate, mut s
 impl SerializedCodeData_SourceHash {
     pub unsafe fn ctor_DirectHandle_String_(
         this: *mut Self,
-        source: DirectHandle_String_,
-        wrapped_arguments: DirectHandle_FixedArray,
+        source: DirectHandle<String_>,
+        wrapped_arguments: DirectHandle<FixedArray>,
         origin_options: ScriptOriginOptions,
         isolate: *mut Isolate,
     ) {
@@ -1424,16 +1473,16 @@ impl SerializedCodeData_SourceHash {
             // length-prefixed parameter string so parameter changes invalidate the
             // cache.
             if !wrapped_arguments.is_null() {
-                let mut argc = *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(
-                    &raw const (*wrapped_arguments.op_arrow().op_arrow().op_arrow()).base.base,
+                let mut argc = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
+                    wrapped_arguments.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
                 ));
                 SHA256_Update(ctx, &raw mut argc as *const rt::c_void, size_of::<u32>());
                 let mut i: u32 = 0;
                 while i < argc {
-                    let arg = DirectHandle_String_::new_Tagged_String__Isolate_ptr(
-                        Cast_String__Object_Tagged(
-                            TaggedArrayBase_FixedArray_Object::get(
-                                wrapped_arguments.op_arrow().op_arrow().op_arrow()
+                    let arg = DirectHandle::<String_>::internal_new_T_Isolate_ptr_439a9(
+                        internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
+                            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                                wrapped_arguments.op_arrow().internal_op_arrow_const_e867b().op_arrow()
                                     as *const TaggedArrayBase_FixedArray_Object,
                                 i,
                             ),
@@ -1446,14 +1495,27 @@ impl SerializedCodeData_SourceHash {
                 }
             }
             HashString(ctx, isolate, source);
-            SHA256_Final(array_u8_32::data(&raw mut (*this).data_), ctx);
+            SHA256_Final(__Cr_array_b7f31::<u8, 32>::data(&raw mut (*this).data_), ctx);
         } else {
-            array_u8_32::fill(&raw mut (*this).data_, &0);
+            __Cr_array_b7f31::<u8, 32>::fill(&raw mut (*this).data_, &0);
             let mut hash: u32 = 0;
-            hash = BitField_u32_0_29::update(hash, String_::length(source.op_arrow().op_arrow().op_arrow()));
-            hash = BitField_bool_29_1::update(hash, !wrapped_arguments.is_null());
-            hash = BitField_bool_30_1::update(hash, origin_options.IsModule());
-            WriteLittleEndianValue_u32(array_u8_32::data(&raw mut (*this).data_) as usize, hash);
+            hash = BitField_u32_0_29::update_u32_u32::<
+                { BitField_u32_0_29::base_kMask_1006c },
+                { BitField_u32_0_29::base_kMax_14cac },
+                { base_kShift_185f4 },
+            >(hash, String_::length(source.op_arrow().internal_op_arrow_const_e867b().op_arrow()));
+            hash = BitField_bool_29_1::update_u32_bool::<{ BitField_bool_29_1::base_kMask_1d1c1 }, { base_kShift_445f6 }>(
+                hash,
+                !wrapped_arguments.is_null(),
+            );
+            hash = BitField_bool_30_1::update_u32_bool::<{ BitField_bool_30_1::base_kMask_4f662 }, { base_kShift_ef6c2 }>(
+                hash,
+                origin_options.IsModule(),
+            );
+            WriteLittleEndianValue_usize::<u32>(
+                __Cr_array_b7f31::<u8, 32>::data(&raw mut (*this).data_) as usize,
+                hash,
+            );
         }
     }
 }
@@ -1461,7 +1523,7 @@ impl SerializedCodeData_SourceHash {
 impl SerializedCodeData {
     // Return ScriptData object and relinquish ownership over it to the caller.
     pub unsafe fn GetScriptData(this: *mut Self) -> *mut AlignedCachedData {
-        let result: *mut AlignedCachedData = rt::operator_new(size_of::<AlignedCachedData>()) as *mut AlignedCachedData;
+        let result = rt::operator_new(size_of::<AlignedCachedData>()) as *mut AlignedCachedData;
         AlignedCachedData::ctor(result, (*this).base.data_, (*this).base.size_ as i32);
         AlignedCachedData::AcquireDataOwnership(result);
         (*this).base.owns_data_ = false;
@@ -1469,28 +1531,28 @@ impl SerializedCodeData {
         result
     }
 
-    pub unsafe fn UntrustedPayload(this: *const Self) -> Vector_const_u8 {
+    pub unsafe fn UntrustedPayload(this: *const Self) -> base_Vector_d161b<u8> {
         let trusted_length =
             SerializedData::GetHeaderValue(this as *const SerializedData, SerializedData::kTrustedPayloadLengthOffset);
         let payload =
             (*this).base.data_.offset(Self::kHeaderSize as isize).offset(trusted_length as isize) as *const u8;
-        let length: u32 =
+        let length =
             SerializedData::GetHeaderValue(this as *const SerializedData, SerializedData::kPayloadLengthOffset)
                 .wrapping_sub(trusted_length);
-        Vector_const_u8::new_u8_ptr(payload, length as usize)
+        base_Vector_d161b::<u8>::new_T_usize(payload, length as usize)
     }
 
-    pub unsafe fn TrustedPayload(this: *const Self) -> Vector_const_u8 {
+    pub unsafe fn TrustedPayload(this: *const Self) -> base_Vector_d161b<u8> {
         let payload = (*this).base.data_.offset(Self::kHeaderSize as isize) as *const u8;
         let length =
             SerializedData::GetHeaderValue(this as *const SerializedData, SerializedData::kTrustedPayloadLengthOffset);
-        Vector_const_u8::new_u8_ptr(payload, length as usize)
+        base_Vector_d161b::<u8>::new_T_usize(payload, length as usize)
     }
 }
 
 impl CodeSerializer {
     // static
-    pub unsafe fn UntrustedPayloadForTesting(cache: Vector_const_u8) -> Vector_const_u8 {
+    pub unsafe fn UntrustedPayloadForTesting(cache: base_Vector_d161b<u8>) -> base_Vector_d161b<u8> {
         SerializedCodeData::UntrustedPayload(
             &rt::scoped(SerializedCodeData::new_u8_ptr(
                 cache.begin(),
@@ -1502,42 +1564,46 @@ impl CodeSerializer {
 
     // static
     pub unsafe fn WithUntrustedPayloadForTesting(
-        ret: *mut vector_u8,
-        header_and_trusted_section: Vector_const_u8,
-        untrusted: Vector_const_u8,
+        ret: *mut vector_JsType,
+        header_and_trusted_section: base_Vector_d161b<u8>,
+        untrusted: base_Vector_d161b<u8>,
     ) {
-        vector_u8::ctor_const_u8_ptr_0(ret, header_and_trusted_section.begin(), header_and_trusted_section.end());
-        let _result = rt::guard(ret);
-        vector_u8::insert_const_u8_ptr_0(
+        vector_JsType::__Cr_ctor_T_T_211_ffbdf(
             ret,
-            __wrap_iter_const_u8_ptr::new_u8_ptr_0(vector_u8::end(ret)),
+            header_and_trusted_section.begin(),
+            header_and_trusted_section.end(),
+        );
+        let _result = rt::guard(ret);
+        vector_JsType::__Cr_insert_T_T_T_539_8ec91(
+            ret,
+            __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(ret)),
             untrusted.begin(),
             untrusted.end(),
         );
         // Pad like Serializer::Pad: GetUint30 always reads 4 bytes, so a stream
         // needs 3 bytes after its last operand even if it is already aligned.
-        vector_u8::insert_usize(
+        vector_JsType::insert___wrap_iter_const_u8_ptr_usize_u8_ref(
             ret,
-            __wrap_iter_const_u8_ptr::new_u8_ptr_0(vector_u8::end(ret)),
+            __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(ret)),
             size_of::<i32>() - 1,
             &SerializerDeserializer::kNop,
         );
-        while !IsAligned_usize_isize(vector_u8::size(ret), kPointerAlignment) {
-            vector_u8::__Cr_push_back_u8_ref_069f1(ret, &mut SerializerDeserializer::kNop);
+        while !IsAligned_usize_isize(vector_JsType::size(ret), kPointerAlignment) {
+            vector_JsType::__Cr_push_back_T_780bf(ret, SerializerDeserializer::kNop);
         }
         let mut scd = SerializedCodeData::new_u8_ptr(
-            vector_u8::data(ret),
-            checked_cast_i32_CheckOnFailure_usize(vector_u8::size(ret)),
+            vector_JsType::data(ret),
+            checked_cast_i32_CheckOnFailure_usize(vector_JsType::size(ret)),
         );
         let _scd = rt::guard(&raw mut scd);
         SerializedData::SetHeaderValue(
             &raw mut scd.base,
             SerializedData::kPayloadLengthOffset,
             checked_cast_u32_CheckOnFailure_usize(
-                vector_u8::size(ret).wrapping_sub(SerializedCodeData::kHeaderSize as usize),
+                vector_JsType::size(ret).wrapping_sub(SerializedCodeData::kHeaderSize as usize),
             ),
         );
-        _result.forget();
+        core::mem::forget(_result);
     }
 }
 
@@ -1598,7 +1664,7 @@ impl SerializedCodeData {
         isolate: *mut Isolate,
         cached_data: *mut AlignedCachedData,
         data: *const OffThreadDeserializeData,
-        source: DirectHandle_String_,
+        source: DirectHandle<String_>,
         script_details: *const ScriptDetails,
         rejection_result: *mut ScriptCompiler_CachedData_CompatibilityCheckResult,
     ) {
@@ -1614,9 +1680,9 @@ impl SerializedCodeData {
         rt::local!(scd, Self);
         Self::ctor(scd, cached_data);
         let _scd = rt::guard(scd);
-        if (*data).source_sanity_check_result.base.base.base.base.base.has_value() {
+        if (*data).source_sanity_check_result.base.base.base.base.base.__Cr_has_value_const_bef97() {
             *rejection_result =
-                *optional_CompatibilityCheckResult::op_deref(&raw const (*data).source_sanity_check_result);
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_const_d5249(&raw const (*data).source_sanity_check_result);
         } else {
             *rejection_result = Self::SanityCheckJustSource_Isolate_ptr(scd, isolate, source, script_details);
         }
@@ -1660,7 +1726,7 @@ impl AlignedCachedData {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         if (*this).owns_data_() {
-            DeleteArray_const_u8((*this).data_);
+            internal_DeleteArray_T_63_a7703::<u8>((*this).data_);
         }
     }
 
@@ -1696,7 +1762,7 @@ impl AlignedCachedData {
 pub struct GuardedCodeCacheForTesting {
     pub memory_: VirtualMemory,
     pub guard_page_: usize,
-    pub data_: Vector_const_u8,
+    pub data_: base_Vector_d161b<u8>,
 }
 
 impl rt::Destroy for GuardedCodeCacheForTesting {
@@ -1715,29 +1781,29 @@ impl GuardedCodeCacheForTesting {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OffThreadDeserializeData {
-    pub maybe_result: MaybeHandle_SharedFunctionInfo,
+    pub maybe_result: MaybeHandle<SharedFunctionInfo>,
     pub scripts: vector_Handle_Script,
     pub persistent_handles: unique_ptr_PersistentHandles,
     pub sanity_check_result: ScriptCompiler_CachedData_CompatibilityCheckResult,
-    pub source_sanity_check_result: optional_CompatibilityCheckResult,
+    pub source_sanity_check_result: __Cr_optional_15d95<u32>,
 }
 
 impl OffThreadDeserializeData {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            maybe_result: MaybeHandle_SharedFunctionInfo::new(),
+            maybe_result: MaybeHandle::<SharedFunctionInfo>::new(),
             scripts: vector_Handle_Script::new(),
-            persistent_handles: unique_ptr_PersistentHandles::new_98e8(),
+            persistent_handles: unique_ptr_PersistentHandles::new_157(),
             sanity_check_result: ScriptCompiler_CachedData::kSuccess,
-            source_sanity_check_result: optional_CompatibilityCheckResult::new(),
+            source_sanity_check_result: __Cr_optional_15d95::<u32>::__Cr_new_dfa05(),
         }
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        unique_ptr_PersistentHandles::dtor(&raw mut (*this).persistent_handles);
-        vector_Handle_Script::dtor(&raw mut (*this).scripts);
+        unique_ptr_PersistentHandles::__Cr_dtor_6d1e6(&raw mut (*this).persistent_handles);
+        vector_Handle_Script::__Cr_dtor_6810b(&raw mut (*this).scripts);
     }
 
     #[inline]
@@ -1791,18 +1857,20 @@ impl SerializedCodeData {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SerializedCodeData_SourceHash {
-    pub data_: array_u8_32,
+    pub data_: __Cr_array_b7f31<u8, 32>,
 }
 
 impl SerializedCodeData_SourceHash {
     pub const kSize: u32 = kSizeOfSha256Digest as u32;
 
     #[inline]
-    pub unsafe fn data(this: *const Self) -> *const u8 { array_u8_32::data_const(&raw const (*this).data_) }
+    pub unsafe fn data(this: *const Self) -> *const u8 {
+        __Cr_array_b7f31::<u8, 32>::data_const(&raw const (*this).data_)
+    }
 
     #[inline]
     pub unsafe fn op_eq(this: *const Self, other: *const Self) -> bool {
-        op_eq_u8_32(&raw const (*this).data_, &raw const (*other).data_)
+        op_eq::<u8, 32>(&raw const (*this).data_, &raw const (*other).data_)
     }
 
     #[inline]
@@ -1810,7 +1878,11 @@ impl SerializedCodeData_SourceHash {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, bytes: *const u8) {
-        copy_n_const_u8_ptr_usize_u8_ptr_0(bytes, kSizeOfSha256Digest, array_u8_32::data(&raw mut (*this).data_));
+        __Cr_copy_n_T_usize_T_85_fb7cf::<u8>(
+            bytes,
+            kSizeOfSha256Digest,
+            __Cr_array_b7f31::<u8, 32>::data(&raw mut (*this).data_),
+        );
     }
 }
 
@@ -1845,8 +1917,8 @@ impl SerializedCodeData {
     }
 
     #[inline]
-    pub unsafe fn ChecksummedContent(this: *const Self) -> Vector_const_u8 {
-        Vector_const_u8::new_u8_ptr(
+    pub unsafe fn ChecksummedContent(this: *const Self) -> base_Vector_d161b<u8> {
+        base_Vector_d161b::<u8>::new_T_usize(
             (*this).base.data_.offset(Self::kHeaderSize as isize),
             (*this).base.size_.wrapping_sub(Self::kHeaderSize) as usize,
         )

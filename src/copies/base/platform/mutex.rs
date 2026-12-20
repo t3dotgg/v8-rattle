@@ -4,30 +4,32 @@
 //
 // From src/base/platform/mutex.h
 
-use crate::src::base::platform::mutex::{Mutex, MutexGuard, RecursiveMutex};
-use crate::src::copies::lib::__optional::optional::optional_MutexGuard;
+use crate::lib::__optional::optional::optional_MutexGuard;
+use crate::src::base::platform::mutex::{LockGuard, Mutex, RecursiveMutex};
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RecursiveMutexGuard {
-    pub mutex_: *mut RecursiveMutex,
-}
-
-impl rt::Destroy for RecursiveMutexGuard {
+impl rt::Destroy for LockGuard<RecursiveMutex> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut RecursiveMutexGuard) { RecursiveMutexGuard::dtor(this) }
+    unsafe fn destroy(this: *mut LockGuard<RecursiveMutex>) { LockGuard::<RecursiveMutex>::base_dtor_3efab(this) }
 }
 
-impl RecursiveMutexGuard {
+impl LockGuard<RecursiveMutex> {
     #[inline]
-    pub unsafe fn new(mutex: *mut RecursiveMutex) -> Self {
+    pub unsafe fn new_RecursiveMutex_ptr(mutex: *mut RecursiveMutex) -> Self {
         let this = Self { mutex_: mutex };
         RecursiveMutex::Lock(this.mutex_);
         this
     }
+
+    #[inline]
+    pub unsafe fn base_dtor_3efab(this: *mut Self) {
+        if !(*this).mutex_.is_null() {
+            // mutex_ may have been moved away.
+            RecursiveMutex::Unlock((*this).mutex_);
+        }
+    }
 }
 
-impl MutexGuard {
+impl LockGuard<Mutex> {
     #[inline]
     pub unsafe fn new_Mutex_ref(mutex: *mut Mutex) -> Self {
         let this = Self { mutex_: mutex };
@@ -39,7 +41,7 @@ impl MutexGuard {
     #[inline]
     pub unsafe fn TryLock(ret: *mut optional_MutexGuard, mutex: *mut Mutex) {
         if !Mutex::TryLock(mutex) {
-            *ret = optional_MutexGuard::new();
+            *ret = optional_MutexGuard::__Cr_new_5e35f();
             return;
         }
         *ret = {
@@ -55,25 +57,13 @@ impl MutexGuard {
         (*other).mutex_ = std::ptr::null_mut::<Mutex>();
         this
     }
-}
 
-impl RecursiveMutexGuard {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        if !(*this).mutex_.is_null() {
-            // mutex_ may have been moved away.
-            RecursiveMutex::Unlock((*this).mutex_);
-        }
-    }
+    pub unsafe fn new_AdoptLock(mutex: *mut Mutex, p2: MutexGuard_AdoptLock) -> Self { Self { mutex_: mutex } }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MutexGuard_AdoptLock {
     pub _empty: u8,
-}
-
-impl MutexGuard {
-    #[inline]
-    pub unsafe fn new_AdoptLock(mutex: *mut Mutex, p2: MutexGuard_AdoptLock) -> Self { Self { mutex_: mutex } }
 }

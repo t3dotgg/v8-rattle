@@ -11,96 +11,57 @@
 use crate::experimental::redline::copies::lib::__type_traits::invoke::{
     __Cr___invoke_Lambda_Lambda_ref_88_85fa6, __Cr___invoke_Lambda_Lambda_ref_88_8773b,
 };
-use crate::experimental::redline::copies::lib::tuple::{
-    __Cr_get_0_Lambda_ref_tuple_Lambda_ref_ref_1102_8fcf8, __Cr_get_0_Lambda_ref_tuple_Lambda_ref_ref_1102_dcaa3,
-    __Cr_tuple_Lambda_ref_6da3b, __Cr_tuple_Lambda_ref_73d99,
-};
 use crate::experimental::redline::core_::program::Program_scopes_Lambda;
 use crate::experimental::redline::exec::reprl::InitializeProcessOnce_Lambda;
 use crate::imports::__call_once;
-use crate::lib::__mutex::once_flag::once_flag;
+use crate::lib::__mutex::once_flag::{__call_once_param, __call_once_param_call_Lambda, once_flag};
 use crate::lib::__utility::integer_sequence::__integer_sequence_usize_0;
+use crate::lib::tuple::{__Cr_get_T_1102_8b057, __Cr_tuple_39ed7};
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __Cr___call_once_param_tuple_Lambda_ref_ce43a {
-    pub __f_: *mut __Cr_tuple_Lambda_ref_6da3b,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __Cr___call_once_param_tuple_Lambda_ref_32d8b {
-    pub __f_: *mut __Cr_tuple_Lambda_ref_73d99,
-}
-
-impl __Cr___call_once_param_tuple_Lambda_ref_ce43a {
+impl __call_once_param<__Cr_tuple_39ed7<*mut Program_scopes_Lambda>> {
     #[inline]
-    pub unsafe fn new(__f: *mut __Cr_tuple_Lambda_ref_6da3b) -> Self { Self { __f_: __f } }
-}
-
-impl __Cr___call_once_param_tuple_Lambda_ref_32d8b {
-    #[inline]
-    pub unsafe fn new(__f: *mut __Cr_tuple_Lambda_ref_73d99) -> Self { Self { __f_: __f } }
-}
-
-impl __Cr___call_once_param_tuple_Lambda_ref_ce43a {
-    #[inline]
-    pub unsafe fn call(this: *mut Self) {
-        __Cr___call_once_param_tuple_Lambda_ref_call_Lambda_90_742aa::call_0(
-            &__Cr___call_once_param_tuple_Lambda_ref_call_Lambda_90_742aa { this_: this },
-            rt::zeroed!(__integer_sequence_usize_0),
-        );
+    pub unsafe fn __Cr_call_edab7(this: *mut Self) {
+        __call_once_param_call_Lambda::<__Cr_tuple_39ed7<*mut Program_scopes_Lambda>>::__Cr_call_0___integer_sequence_usize_0_const_90_327c3(&__call_once_param_call_Lambda::<__Cr_tuple_39ed7<*mut Program_scopes_Lambda>> { this_: this }, rt::zeroed!(__integer_sequence_usize_0));
     }
 }
 
-impl __Cr___call_once_param_tuple_Lambda_ref_32d8b {
+impl __call_once_param<__Cr_tuple_39ed7<*mut InitializeProcessOnce_Lambda>> {
     #[inline]
-    pub unsafe fn call(this: *mut Self) {
-        __Cr___call_once_param_tuple_Lambda_ref_call_Lambda_90_5a187::call_0(
-            &__Cr___call_once_param_tuple_Lambda_ref_call_Lambda_90_5a187 { this_: this },
-            rt::zeroed!(__integer_sequence_usize_0),
-        );
+    pub unsafe fn __Cr_call_65f29(this: *mut Self) {
+        __call_once_param_call_Lambda::<__Cr_tuple_39ed7<*mut InitializeProcessOnce_Lambda>>::__Cr_call_0___integer_sequence_usize_0_const_90_827f5(&__call_once_param_call_Lambda::<__Cr_tuple_39ed7<*mut InitializeProcessOnce_Lambda>> { this_: this }, rt::zeroed!(__integer_sequence_usize_0));
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __Cr___call_once_param_tuple_Lambda_ref_call_Lambda_90_742aa {
-    pub this_: *mut __Cr___call_once_param_tuple_Lambda_ref_ce43a,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __Cr___call_once_param_tuple_Lambda_ref_call_Lambda_90_5a187 {
-    pub this_: *mut __Cr___call_once_param_tuple_Lambda_ref_32d8b,
-}
-
-impl __Cr___call_once_param_tuple_Lambda_ref_call_Lambda_90_742aa {
+impl __call_once_param_call_Lambda<__Cr_tuple_39ed7<*mut Program_scopes_Lambda>> {
     #[inline]
-    pub unsafe fn call_0(this: *const Self, p1: __integer_sequence_usize_0) {
-        __Cr___invoke_Lambda_Lambda_ref_88_85fa6(__Cr_get_0_Lambda_ref_tuple_Lambda_ref_ref_1102_dcaa3(
-            (*(*this).this_).__f_,
-        ));
+    pub unsafe fn __Cr_call_0___integer_sequence_usize_0_const_90_327c3(
+        this: *const Self,
+        p1: __integer_sequence_usize_0,
+    ) {
+        __Cr___invoke_Lambda_Lambda_ref_88_85fa6(__Cr_get_T_1102_8b057::<Program_scopes_Lambda>((*(*this).this_).__f_));
     }
 }
 
-impl __Cr___call_once_param_tuple_Lambda_ref_call_Lambda_90_5a187 {
+impl __call_once_param_call_Lambda<__Cr_tuple_39ed7<*mut InitializeProcessOnce_Lambda>> {
     #[inline]
-    pub unsafe fn call_0(this: *const Self, p1: __integer_sequence_usize_0) {
-        __Cr___invoke_Lambda_Lambda_ref_88_8773b(__Cr_get_0_Lambda_ref_tuple_Lambda_ref_ref_1102_8fcf8(
+    pub unsafe fn __Cr_call_0___integer_sequence_usize_0_const_90_827f5(
+        this: *const Self,
+        p1: __integer_sequence_usize_0,
+    ) {
+        __Cr___invoke_Lambda_Lambda_ref_88_8773b(__Cr_get_T_1102_8b057::<InitializeProcessOnce_Lambda>(
             (*(*this).this_).__f_,
         ));
     }
 }
 
 pub unsafe fn __Cr___call_once_proxy_tuple_Lambda_ref_void_ptr_111_fd242(__vp: *mut rt::c_void) {
-    let p = __vp as *mut __Cr___call_once_param_tuple_Lambda_ref_ce43a;
-    __Cr___call_once_param_tuple_Lambda_ref_ce43a::call(p);
+    let p = __vp as *mut __call_once_param<__Cr_tuple_39ed7<*mut Program_scopes_Lambda>>;
+    __call_once_param::<__Cr_tuple_39ed7<*mut Program_scopes_Lambda>>::__Cr_call_edab7(p);
 }
 
 pub unsafe fn __Cr___call_once_proxy_tuple_Lambda_ref_void_ptr_111_a4d40(__vp: *mut rt::c_void) {
-    let p = __vp as *mut __Cr___call_once_param_tuple_Lambda_ref_32d8b;
-    __Cr___call_once_param_tuple_Lambda_ref_32d8b::call(p);
+    let p = __vp as *mut __call_once_param<__Cr_tuple_39ed7<*mut InitializeProcessOnce_Lambda>>;
+    __call_once_param::<__Cr_tuple_39ed7<*mut InitializeProcessOnce_Lambda>>::__Cr_call_65f29(p);
 }
 
 #[inline]
@@ -112,8 +73,8 @@ pub unsafe fn __Cr_call_once_Lambda_once_flag_ref_Lambda_ref_132_8709e(
     __func: *mut Program_scopes_Lambda,
 ) {
     if __libcpp_acquire_load_usize(&raw const (*__flag).__state_) != once_flag::_Complete {
-        let mut f = __Cr_tuple_Lambda_ref_6da3b::new_Lambda_0(__func);
-        let mut p = __Cr___call_once_param_tuple_Lambda_ref_ce43a::new(&raw mut f);
+        let mut f = __Cr_tuple_39ed7::<*mut Program_scopes_Lambda>::__Cr_new_T_617_7c417(__func);
+        let mut p = __call_once_param::<__Cr_tuple_39ed7<*mut Program_scopes_Lambda>>::new(&raw mut f);
         __call_once(
             &raw mut (*__flag).__state_,
             &raw mut p as *mut rt::c_void,
@@ -130,8 +91,8 @@ pub unsafe fn __Cr_call_once_Lambda_once_flag_ref_Lambda_ref_132_98632(
     __func: *mut InitializeProcessOnce_Lambda,
 ) {
     if __libcpp_acquire_load_usize(&raw const (*__flag).__state_) != once_flag::_Complete {
-        let mut f = __Cr_tuple_Lambda_ref_73d99::new_Lambda_0(__func);
-        let mut p = __Cr___call_once_param_tuple_Lambda_ref_32d8b::new(&raw mut f);
+        let mut f = __Cr_tuple_39ed7::<*mut InitializeProcessOnce_Lambda>::__Cr_new_T_617_7c417(__func);
+        let mut p = __call_once_param::<__Cr_tuple_39ed7<*mut InitializeProcessOnce_Lambda>>::new(&raw mut f);
         __call_once(
             &raw mut (*__flag).__state_,
             &raw mut p as *mut rt::c_void,

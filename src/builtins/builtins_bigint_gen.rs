@@ -7,19 +7,15 @@
 
 use crate::builtin_definitions::builtin;
 use crate::include::v8_source_location::SourceLocation;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__utility::pair::__Cr_make_pair_T_T_525_9be21;
 use crate::lib::source_location::source_location;
-use crate::src::base::bit_field::{BitField_bool_0_1, BitField_u32_8_24};
+use crate::src::base::bit_field::{BitField_bool_0_1, base_kMask_65ab0, base_kShift_185f4, base_kShift_20d63};
 use crate::src::builtins::builtins::Generate;
-use crate::src::builtins::copies::lib::__utility::pair::{
-    __Cr_make_pair_MachineType_TNode_IntPtrT_ref_MachineType_ref_TNode_IntPtrT_ref_525_37519,
-    make_pair_MachineType_0d3f, make_pair_MachineType_TNode_BigInt_ref, make_pair_MachineType_TNode_Uint32T_ref,
-};
 use crate::src::builtins::copies::lib::source_location::{
     __Cr_source_location___impl_value_3aeca, __Cr_source_location___impl_value_829a4,
     __Cr_source_location___impl_value_8dbce, __Cr_source_location___impl_value_91082,
 };
-use crate::src::builtins::copies::src::codegen::tnode::TNode_BigInt;
-use crate::src::builtins::copies::src::compiler::code_assembler::TypedCodeAssemblerVariable_UintPtrT;
 use crate::src::codegen::code_stub_assembler::CodeStubAssembler;
 use crate::src::codegen::external_reference::ExternalReference;
 use crate::src::codegen::interface_descriptors::{
@@ -29,10 +25,12 @@ use crate::src::codegen::interface_descriptors::{
 };
 use crate::src::codegen::machine_type::MachineType;
 use crate::src::codegen::tnode::{
-    TNode_Context, TNode_Int32T, TNode_IntPtrT, TNode_Object, TNode_Uint32T, TNode_Word32T, TNode_WordT,
+    Int32T, IntPtrT, PhiMachineRepresentationOf_UintPtrT, TNode, Uint32T, UintPtrT, Word32T, WordT,
 };
-use crate::src::compiler::code_assembler::{CodeAssembler, CodeAssemblerState};
-use crate::src::copies::lib::__optional::optional::optional_MachineType;
+use crate::src::compiler::code_assembler::{CodeAssembler, CodeAssemblerState, TypedCodeAssemblerVariable};
+use crate::src::objects::bigint::BigInt;
+use crate::src::objects::contexts::Context;
+use crate::src::objects::objects::Object;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -67,11 +65,17 @@ impl BigIntToI64Assembler {
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_3aeca.p() }),
         );
         let n = CodeStubAssembler::ToBigInt(this as *mut CodeStubAssembler, context, value);
-        rt::local!(var_low, TypedCodeAssemblerVariable_UintPtrT);
-        TypedCodeAssemblerVariable_UintPtrT::ctor(var_low, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_low, TypedCodeAssemblerVariable<UintPtrT>);
+        TypedCodeAssemblerVariable::<UintPtrT>::ctor::<{ PhiMachineRepresentationOf_UintPtrT }>(
+            var_low,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_low = rt::guard(var_low);
-        rt::local!(var_high, TypedCodeAssemblerVariable_UintPtrT);
-        TypedCodeAssemblerVariable_UintPtrT::ctor(var_high, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_high, TypedCodeAssemblerVariable<UintPtrT>);
+        TypedCodeAssemblerVariable::<UintPtrT>::ctor::<{ PhiMachineRepresentationOf_UintPtrT }>(
+            var_high,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_high = rt::guard(var_high);
         CodeStubAssembler::BigIntToRawBytes_TypedCodeAssemblerVariable_UintPtrT_ptr(
             this as *mut CodeStubAssembler,
@@ -81,7 +85,7 @@ impl BigIntToI64Assembler {
         );
         CodeAssembler::Return(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_WordT::new_UintPtrT(TypedCodeAssemblerVariable_UintPtrT::value(var_low)),
+            TNode::<WordT>::new_T::<UintPtrT>(TypedCodeAssemblerVariable::<UintPtrT>::value(var_low)),
         );
     }
 
@@ -90,7 +94,7 @@ impl BigIntToI64Assembler {
         this: *mut Self,
         index: BigIntToI64Descriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -99,7 +103,7 @@ impl BigIntToI64Assembler {
         this: *mut Self,
         index: BigIntToI64Descriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -156,11 +160,17 @@ impl BigIntToI32PairAssembler {
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_8dbce.p() }),
         );
         let bigint = CodeStubAssembler::ToBigInt(this as *mut CodeStubAssembler, context, value);
-        rt::local!(var_low, TypedCodeAssemblerVariable_UintPtrT);
-        TypedCodeAssemblerVariable_UintPtrT::ctor(var_low, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_low, TypedCodeAssemblerVariable<UintPtrT>);
+        TypedCodeAssemblerVariable::<UintPtrT>::ctor::<{ PhiMachineRepresentationOf_UintPtrT }>(
+            var_low,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_low = rt::guard(var_low);
-        rt::local!(var_high, TypedCodeAssemblerVariable_UintPtrT);
-        TypedCodeAssemblerVariable_UintPtrT::ctor(var_high, &raw mut (*this).base.base_CodeAssembler);
+        rt::local!(var_high, TypedCodeAssemblerVariable<UintPtrT>);
+        TypedCodeAssemblerVariable::<UintPtrT>::ctor::<{ PhiMachineRepresentationOf_UintPtrT }>(
+            var_high,
+            &raw mut (*this).base.base_CodeAssembler,
+        );
         let _var_high = rt::guard(var_high);
         CodeStubAssembler::BigIntToRawBytes_TypedCodeAssemblerVariable_UintPtrT_ptr(
             this as *mut CodeStubAssembler,
@@ -170,8 +180,8 @@ impl BigIntToI32PairAssembler {
         );
         CodeAssembler::Return_TNode_WordT(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_WordT::new_UintPtrT(TypedCodeAssemblerVariable_UintPtrT::value(var_low)),
-            TNode_WordT::new_UintPtrT(TypedCodeAssemblerVariable_UintPtrT::value(var_high)),
+            TNode::<WordT>::new_T::<UintPtrT>(TypedCodeAssemblerVariable::<UintPtrT>::value(var_low)),
+            TNode::<WordT>::new_T::<UintPtrT>(TypedCodeAssemblerVariable::<UintPtrT>::value(var_high)),
         );
     }
 
@@ -180,7 +190,7 @@ impl BigIntToI32PairAssembler {
         this: *mut Self,
         index: BigIntToI32PairDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Context {
+    ) -> TNode<Context> {
         CodeAssembler::Parameter_Context(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -189,7 +199,7 @@ impl BigIntToI32PairAssembler {
         this: *mut Self,
         index: BigIntToI32PairDescriptor_ParameterIndices,
         loc: SourceLocation,
-    ) -> TNode_Object {
+    ) -> TNode<Object> {
         CodeAssembler::Parameter_Object(&raw mut (*this).base.base_CodeAssembler, index, loc)
     }
 
@@ -247,7 +257,10 @@ impl I64ToBigIntAssembler {
         let argument = Self::UncheckedParameter_IntPtrT(this, I64ToBigIntDescriptor::kArgument);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_Object::new_BigInt(CodeStubAssembler::BigIntFromInt64(this as *mut CodeStubAssembler, argument)),
+            TNode::<Object>::new_T::<BigInt>(CodeStubAssembler::BigIntFromInt64(
+                this as *mut CodeStubAssembler,
+                argument,
+            )),
         );
     }
 
@@ -260,8 +273,8 @@ impl I64ToBigIntAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: I64ToBigIntDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -305,7 +318,11 @@ impl I32PairToBigIntAssembler {
         let high = Self::UncheckedParameter_IntPtrT(this, I32PairToBigIntDescriptor::kHigh);
         CodeAssembler::Return_TNode_Object(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_Object::new_BigInt(CodeStubAssembler::BigIntFromInt32Pair(this as *mut CodeStubAssembler, low, high)),
+            TNode::<Object>::new_T::<BigInt>(CodeStubAssembler::BigIntFromInt32Pair(
+                this as *mut CodeStubAssembler,
+                low,
+                high,
+            )),
         );
     }
 
@@ -318,8 +335,8 @@ impl I32PairToBigIntAssembler {
     pub unsafe fn UncheckedParameter_IntPtrT(
         this: *mut Self,
         index: I32PairToBigIntDescriptor_ParameterIndices,
-    ) -> TNode_IntPtrT {
-        CodeAssembler::UncheckedParameter_IntPtrT(&raw mut (*this).base.base_CodeAssembler, index)
+    ) -> TNode<IntPtrT> {
+        CodeAssembler::UncheckedParameter::<IntPtrT>(&raw mut (*this).base.base_CodeAssembler, index)
     }
 
     #[inline]
@@ -347,48 +364,51 @@ impl BigIntBuiltinsAssembler {
     }
 
     #[inline]
-    pub unsafe fn ReadBigIntLength(this: *mut Self, value: TNode_BigInt) -> TNode_IntPtrT {
+    pub unsafe fn ReadBigIntLength(this: *mut Self, value: TNode<BigInt>) -> TNode<IntPtrT> {
         let bitfield = CodeStubAssembler::LoadBigIntBitfield(this as *mut CodeStubAssembler, value);
         CodeAssembler::ChangeInt32ToIntPtr(
             &raw mut (*this).base.base_CodeAssembler,
-            TNode_Word32T::new_Int32T(CodeAssembler::Signed_TNode_Word32T(
+            TNode::<Word32T>::new_T::<Int32T>(CodeAssembler::Signed_TNode_Word32T(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_Word32T::new_Uint32T(CodeStubAssembler::DecodeWord32_BitField_u32_8_24(
-                    this as *mut CodeStubAssembler,
-                    bitfield,
-                )),
+                TNode::<Word32T>::new_T::<Uint32T>(CodeStubAssembler::DecodeWord32::<
+                    { base_kShift_20d63 },
+                    { base_kMask_65ab0 },
+                >(this as *mut CodeStubAssembler, bitfield)),
             )),
         )
     }
 
     #[inline]
-    pub unsafe fn ReadBigIntSign(this: *mut Self, value: TNode_BigInt) -> TNode_Uint32T {
+    pub unsafe fn ReadBigIntSign(this: *mut Self, value: TNode<BigInt>) -> TNode<Uint32T> {
         let bitfield = CodeStubAssembler::LoadBigIntBitfield(this as *mut CodeStubAssembler, value);
-        CodeStubAssembler::DecodeWord32_BitField_bool_0_1(this as *mut CodeStubAssembler, bitfield)
+        CodeStubAssembler::DecodeWord32::<{ base_kShift_185f4 }, { BitField_bool_0_1::base_kMask_7f9bd }>(
+            this as *mut CodeStubAssembler,
+            bitfield,
+        )
     }
 
     #[inline]
     pub unsafe fn WriteBigIntSignAndLength(
         this: *mut Self,
-        bigint: TNode_BigInt,
-        sign: TNode_Uint32T,
-        length: TNode_IntPtrT,
+        bigint: TNode<BigInt>,
+        sign: TNode<Uint32T>,
+        length: TNode<IntPtrT>,
     ) {
         let bitfield = CodeAssembler::Unsigned_TNode_Word32T(
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssembler::Word32Or_TNode_Word32T(
                 &raw mut (*this).base.base_CodeAssembler,
-                TNode_Word32T::new_Int32T(CodeAssembler::Word32Shl_TNode_Int32T(
+                TNode::<Word32T>::new_T::<Int32T>(CodeAssembler::Word32Shl_TNode_Int32T(
                     &raw mut (*this).base.base_CodeAssembler,
                     CodeStubAssembler::TruncateIntPtrToInt32(this as *mut CodeStubAssembler, length),
-                    CodeAssembler::Int32Constant(&raw mut (*this).base.base_CodeAssembler, BitField_u32_8_24::kShift),
+                    CodeAssembler::Int32Constant(&raw mut (*this).base.base_CodeAssembler, base_kShift_20d63),
                 )),
                 CodeAssembler::Word32And_TNode_Word32T(
                     &raw mut (*this).base.base_CodeAssembler,
-                    TNode_Word32T::new_Uint32T(sign),
-                    TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
+                    TNode::<Word32T>::new_T::<Uint32T>(sign),
+                    TNode::<Word32T>::new_T::<Int32T>(CodeAssembler::Int32Constant(
                         &raw mut (*this).base.base_CodeAssembler,
-                        BitField_bool_0_1::kMask as i32,
+                        BitField_bool_0_1::base_kMask_7f9bd as i32,
                     )),
                 ),
             ),
@@ -396,59 +416,59 @@ impl BigIntBuiltinsAssembler {
         CodeStubAssembler::StoreBigIntBitfield(
             this as *mut CodeStubAssembler,
             bigint,
-            TNode_Word32T::new_Uint32T(bitfield),
+            TNode::<Word32T>::new_T::<Uint32T>(bitfield),
         );
     }
 
     #[inline]
     pub unsafe fn CppAbsoluteAddAndCanonicalize(
         this: *mut Self,
-        result: TNode_BigInt,
-        x: TNode_BigInt,
-        y: TNode_BigInt,
+        result: TNode<BigInt>,
+        x: TNode<BigInt>,
+        y: TNode<BigInt>,
     ) {
         let mutable_big_int_absolute_add_and_canonicalize = CodeAssembler::ExternalConstant(
             &raw mut (*this).base.base_CodeAssembler,
             ExternalReference::mutable_big_int_absolute_add_and_canonicalize_function(),
         );
-        CodeAssembler::CallCFunction_088e(
+        CodeAssembler::CallCFunction_Node_ptr_optional_MachineType_T_T_T_1647::<BigInt, BigInt, BigInt>(
             &raw mut (*this).base.base_CodeAssembler,
             mutable_big_int_absolute_add_and_canonicalize.to_Node_ptr(),
-            optional_MachineType::new_MachineType_0(MachineType::AnyTagged()),
-            make_pair_MachineType_TNode_BigInt_ref(MachineType::AnyTagged(), result),
-            make_pair_MachineType_TNode_BigInt_ref(MachineType::AnyTagged(), x),
-            make_pair_MachineType_TNode_BigInt_ref(MachineType::AnyTagged(), y),
+            __Cr_optional_15d95::<MachineType>::__Cr_new_T_389_124fd(MachineType::AnyTagged()),
+            __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), result),
+            __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), x),
+            __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), y),
         );
     }
 
     #[inline]
     pub unsafe fn CppAbsoluteSubAndCanonicalize(
         this: *mut Self,
-        result: TNode_BigInt,
-        x: TNode_BigInt,
-        y: TNode_BigInt,
+        result: TNode<BigInt>,
+        x: TNode<BigInt>,
+        y: TNode<BigInt>,
     ) {
         let mutable_big_int_absolute_sub_and_canonicalize = CodeAssembler::ExternalConstant(
             &raw mut (*this).base.base_CodeAssembler,
             ExternalReference::mutable_big_int_absolute_sub_and_canonicalize_function(),
         );
-        CodeAssembler::CallCFunction_088e(
+        CodeAssembler::CallCFunction_Node_ptr_optional_MachineType_T_T_T_1647::<BigInt, BigInt, BigInt>(
             &raw mut (*this).base.base_CodeAssembler,
             mutable_big_int_absolute_sub_and_canonicalize.to_Node_ptr(),
-            optional_MachineType::new_MachineType_0(MachineType::AnyTagged()),
-            make_pair_MachineType_TNode_BigInt_ref(MachineType::AnyTagged(), result),
-            make_pair_MachineType_TNode_BigInt_ref(MachineType::AnyTagged(), x),
-            make_pair_MachineType_TNode_BigInt_ref(MachineType::AnyTagged(), y),
+            __Cr_optional_15d95::<MachineType>::__Cr_new_T_389_124fd(MachineType::AnyTagged()),
+            __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), result),
+            __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), x),
+            __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), y),
         );
     }
 
     #[inline]
     pub unsafe fn CppAbsoluteMulAndCanonicalize(
         this: *mut Self,
-        result: TNode_BigInt,
-        x: TNode_BigInt,
-        y: TNode_BigInt,
-    ) -> TNode_Int32T {
+        result: TNode<BigInt>,
+        x: TNode<BigInt>,
+        y: TNode<BigInt>,
+    ) -> TNode<Int32T> {
         let fn_ = CodeAssembler::ExternalConstant(
             &raw mut (*this).base.base_CodeAssembler,
             ExternalReference::mutable_big_int_absolute_mul_and_canonicalize_function(),
@@ -457,16 +477,24 @@ impl BigIntBuiltinsAssembler {
             &raw mut (*this).base.base_CodeAssembler,
             ExternalReference::isolate_address(),
         );
-        CodeAssembler::UncheckedCast_Int32T(
+        CodeAssembler::UncheckedCast_Node_ptr::<Int32T>(
             &raw mut (*this).base.base_CodeAssembler,
-            CodeAssembler::CallCFunction_a86d(
+            CodeAssembler::CallCFunction_Node_ptr_optional_MachineType_T_T_T_T_1647::<
+                BigInt,
+                BigInt,
+                BigInt,
+                ExternalReference,
+            >(
                 &raw mut (*this).base.base_CodeAssembler,
                 fn_.to_Node_ptr(),
-                optional_MachineType::new_MachineType_0(MachineType::Int32()),
-                make_pair_MachineType_TNode_BigInt_ref(MachineType::AnyTagged(), result),
-                make_pair_MachineType_TNode_BigInt_ref(MachineType::AnyTagged(), x),
-                make_pair_MachineType_TNode_BigInt_ref(MachineType::AnyTagged(), y),
-                make_pair_MachineType_0d3f(MachineType::Pointer(), isolate_ptr),
+                __Cr_optional_15d95::<MachineType>::__Cr_new_T_389_124fd(MachineType::Int32()),
+                __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), result),
+                __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), x),
+                __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), y),
+                __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<ExternalReference>>(
+                    MachineType::Pointer(),
+                    isolate_ptr,
+                ),
             ),
         )
     }
@@ -474,10 +502,10 @@ impl BigIntBuiltinsAssembler {
     #[inline]
     pub unsafe fn CppAbsoluteDivAndCanonicalize(
         this: *mut Self,
-        result: TNode_BigInt,
-        x: TNode_BigInt,
-        y: TNode_BigInt,
-    ) -> TNode_Int32T {
+        result: TNode<BigInt>,
+        x: TNode<BigInt>,
+        y: TNode<BigInt>,
+    ) -> TNode<Int32T> {
         let fn_ = CodeAssembler::ExternalConstant(
             &raw mut (*this).base.base_CodeAssembler,
             ExternalReference::mutable_big_int_absolute_div_and_canonicalize_function(),
@@ -486,16 +514,24 @@ impl BigIntBuiltinsAssembler {
             &raw mut (*this).base.base_CodeAssembler,
             ExternalReference::isolate_address(),
         );
-        CodeAssembler::UncheckedCast_Int32T(
+        CodeAssembler::UncheckedCast_Node_ptr::<Int32T>(
             &raw mut (*this).base.base_CodeAssembler,
-            CodeAssembler::CallCFunction_a86d(
+            CodeAssembler::CallCFunction_Node_ptr_optional_MachineType_T_T_T_T_1647::<
+                BigInt,
+                BigInt,
+                BigInt,
+                ExternalReference,
+            >(
                 &raw mut (*this).base.base_CodeAssembler,
                 fn_.to_Node_ptr(),
-                optional_MachineType::new_MachineType_0(MachineType::Int32()),
-                make_pair_MachineType_TNode_BigInt_ref(MachineType::AnyTagged(), result),
-                make_pair_MachineType_TNode_BigInt_ref(MachineType::AnyTagged(), x),
-                make_pair_MachineType_TNode_BigInt_ref(MachineType::AnyTagged(), y),
-                make_pair_MachineType_0d3f(MachineType::Pointer(), isolate_ptr),
+                __Cr_optional_15d95::<MachineType>::__Cr_new_T_389_124fd(MachineType::Int32()),
+                __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), result),
+                __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), x),
+                __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), y),
+                __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<ExternalReference>>(
+                    MachineType::Pointer(),
+                    isolate_ptr,
+                ),
             ),
         )
     }
@@ -503,10 +539,10 @@ impl BigIntBuiltinsAssembler {
     #[inline]
     pub unsafe fn CppAbsoluteModAndCanonicalize(
         this: *mut Self,
-        result: TNode_BigInt,
-        x: TNode_BigInt,
-        y: TNode_BigInt,
-    ) -> TNode_Int32T {
+        result: TNode<BigInt>,
+        x: TNode<BigInt>,
+        y: TNode<BigInt>,
+    ) -> TNode<Int32T> {
         let fn_ = CodeAssembler::ExternalConstant(
             &raw mut (*this).base.base_CodeAssembler,
             ExternalReference::mutable_big_int_absolute_mod_and_canonicalize_function(),
@@ -515,16 +551,24 @@ impl BigIntBuiltinsAssembler {
             &raw mut (*this).base.base_CodeAssembler,
             ExternalReference::isolate_address(),
         );
-        CodeAssembler::UncheckedCast_Int32T(
+        CodeAssembler::UncheckedCast_Node_ptr::<Int32T>(
             &raw mut (*this).base.base_CodeAssembler,
-            CodeAssembler::CallCFunction_a86d(
+            CodeAssembler::CallCFunction_Node_ptr_optional_MachineType_T_T_T_T_1647::<
+                BigInt,
+                BigInt,
+                BigInt,
+                ExternalReference,
+            >(
                 &raw mut (*this).base.base_CodeAssembler,
                 fn_.to_Node_ptr(),
-                optional_MachineType::new_MachineType_0(MachineType::Int32()),
-                make_pair_MachineType_TNode_BigInt_ref(MachineType::AnyTagged(), result),
-                make_pair_MachineType_TNode_BigInt_ref(MachineType::AnyTagged(), x),
-                make_pair_MachineType_TNode_BigInt_ref(MachineType::AnyTagged(), y),
-                make_pair_MachineType_0d3f(MachineType::Pointer(), isolate_ptr),
+                __Cr_optional_15d95::<MachineType>::__Cr_new_T_389_124fd(MachineType::Int32()),
+                __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), result),
+                __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), x),
+                __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), y),
+                __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<ExternalReference>>(
+                    MachineType::Pointer(),
+                    isolate_ptr,
+                ),
             ),
         )
     }
@@ -532,239 +576,233 @@ impl BigIntBuiltinsAssembler {
     #[inline]
     pub unsafe fn CppBitwiseAndPosPosAndCanonicalize(
         this: *mut Self,
-        result: TNode_BigInt,
-        x: TNode_BigInt,
-        y: TNode_BigInt,
+        result: TNode<BigInt>,
+        x: TNode<BigInt>,
+        y: TNode<BigInt>,
     ) {
         let mutable_big_int_bitwise_and_pos_pos_and_canonicalize = CodeAssembler::ExternalConstant(
             &raw mut (*this).base.base_CodeAssembler,
             ExternalReference::mutable_big_int_bitwise_and_pp_and_canonicalize_function(),
         );
-        CodeAssembler::CallCFunction_088e(
+        CodeAssembler::CallCFunction_Node_ptr_optional_MachineType_T_T_T_1647::<BigInt, BigInt, BigInt>(
             &raw mut (*this).base.base_CodeAssembler,
             mutable_big_int_bitwise_and_pos_pos_and_canonicalize.to_Node_ptr(),
-            optional_MachineType::new_MachineType_0(MachineType::AnyTagged()),
-            make_pair_MachineType_TNode_BigInt_ref(MachineType::AnyTagged(), result),
-            make_pair_MachineType_TNode_BigInt_ref(MachineType::AnyTagged(), x),
-            make_pair_MachineType_TNode_BigInt_ref(MachineType::AnyTagged(), y),
+            __Cr_optional_15d95::<MachineType>::__Cr_new_T_389_124fd(MachineType::AnyTagged()),
+            __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), result),
+            __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), x),
+            __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), y),
         );
     }
 
     #[inline]
     pub unsafe fn CppBitwiseAndNegNegAndCanonicalize(
         this: *mut Self,
-        result: TNode_BigInt,
-        x: TNode_BigInt,
-        y: TNode_BigInt,
+        result: TNode<BigInt>,
+        x: TNode<BigInt>,
+        y: TNode<BigInt>,
     ) {
         let mutable_big_int_bitwise_and_neg_neg_and_canonicalize = CodeAssembler::ExternalConstant(
             &raw mut (*this).base.base_CodeAssembler,
             ExternalReference::mutable_big_int_bitwise_and_nn_and_canonicalize_function(),
         );
-        CodeAssembler::CallCFunction_088e(
+        CodeAssembler::CallCFunction_Node_ptr_optional_MachineType_T_T_T_1647::<BigInt, BigInt, BigInt>(
             &raw mut (*this).base.base_CodeAssembler,
             mutable_big_int_bitwise_and_neg_neg_and_canonicalize.to_Node_ptr(),
-            optional_MachineType::new_MachineType_0(MachineType::AnyTagged()),
-            make_pair_MachineType_TNode_BigInt_ref(MachineType::AnyTagged(), result),
-            make_pair_MachineType_TNode_BigInt_ref(MachineType::AnyTagged(), x),
-            make_pair_MachineType_TNode_BigInt_ref(MachineType::AnyTagged(), y),
+            __Cr_optional_15d95::<MachineType>::__Cr_new_T_389_124fd(MachineType::AnyTagged()),
+            __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), result),
+            __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), x),
+            __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), y),
         );
     }
 
     #[inline]
     pub unsafe fn CppBitwiseAndPosNegAndCanonicalize(
         this: *mut Self,
-        result: TNode_BigInt,
-        x: TNode_BigInt,
-        y: TNode_BigInt,
+        result: TNode<BigInt>,
+        x: TNode<BigInt>,
+        y: TNode<BigInt>,
     ) {
         let mutable_big_int_bitwise_and_pos_neg_and_canonicalize = CodeAssembler::ExternalConstant(
             &raw mut (*this).base.base_CodeAssembler,
             ExternalReference::mutable_big_int_bitwise_and_pn_and_canonicalize_function(),
         );
-        CodeAssembler::CallCFunction_088e(
+        CodeAssembler::CallCFunction_Node_ptr_optional_MachineType_T_T_T_1647::<BigInt, BigInt, BigInt>(
             &raw mut (*this).base.base_CodeAssembler,
             mutable_big_int_bitwise_and_pos_neg_and_canonicalize.to_Node_ptr(),
-            optional_MachineType::new_MachineType_0(MachineType::AnyTagged()),
-            make_pair_MachineType_TNode_BigInt_ref(MachineType::AnyTagged(), result),
-            make_pair_MachineType_TNode_BigInt_ref(MachineType::AnyTagged(), x),
-            make_pair_MachineType_TNode_BigInt_ref(MachineType::AnyTagged(), y),
+            __Cr_optional_15d95::<MachineType>::__Cr_new_T_389_124fd(MachineType::AnyTagged()),
+            __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), result),
+            __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), x),
+            __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), y),
         );
     }
 
     #[inline]
     pub unsafe fn CppBitwiseOrPosPosAndCanonicalize(
         this: *mut Self,
-        result: TNode_BigInt,
-        x: TNode_BigInt,
-        y: TNode_BigInt,
+        result: TNode<BigInt>,
+        x: TNode<BigInt>,
+        y: TNode<BigInt>,
     ) {
         let mutable_big_int_bitwise_or_pos_pos_and_canonicalize = CodeAssembler::ExternalConstant(
             &raw mut (*this).base.base_CodeAssembler,
             ExternalReference::mutable_big_int_bitwise_or_pp_and_canonicalize_function(),
         );
-        CodeAssembler::CallCFunction_088e(
+        CodeAssembler::CallCFunction_Node_ptr_optional_MachineType_T_T_T_1647::<BigInt, BigInt, BigInt>(
             &raw mut (*this).base.base_CodeAssembler,
             mutable_big_int_bitwise_or_pos_pos_and_canonicalize.to_Node_ptr(),
-            optional_MachineType::new_MachineType_0(MachineType::AnyTagged()),
-            make_pair_MachineType_TNode_BigInt_ref(MachineType::AnyTagged(), result),
-            make_pair_MachineType_TNode_BigInt_ref(MachineType::AnyTagged(), x),
-            make_pair_MachineType_TNode_BigInt_ref(MachineType::AnyTagged(), y),
+            __Cr_optional_15d95::<MachineType>::__Cr_new_T_389_124fd(MachineType::AnyTagged()),
+            __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), result),
+            __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), x),
+            __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), y),
         );
     }
 
     #[inline]
     pub unsafe fn CppBitwiseOrNegNegAndCanonicalize(
         this: *mut Self,
-        result: TNode_BigInt,
-        x: TNode_BigInt,
-        y: TNode_BigInt,
+        result: TNode<BigInt>,
+        x: TNode<BigInt>,
+        y: TNode<BigInt>,
     ) {
         let mutable_big_int_bitwise_or_neg_neg_and_canonicalize = CodeAssembler::ExternalConstant(
             &raw mut (*this).base.base_CodeAssembler,
             ExternalReference::mutable_big_int_bitwise_or_nn_and_canonicalize_function(),
         );
-        CodeAssembler::CallCFunction_088e(
+        CodeAssembler::CallCFunction_Node_ptr_optional_MachineType_T_T_T_1647::<BigInt, BigInt, BigInt>(
             &raw mut (*this).base.base_CodeAssembler,
             mutable_big_int_bitwise_or_neg_neg_and_canonicalize.to_Node_ptr(),
-            optional_MachineType::new_MachineType_0(MachineType::AnyTagged()),
-            make_pair_MachineType_TNode_BigInt_ref(MachineType::AnyTagged(), result),
-            make_pair_MachineType_TNode_BigInt_ref(MachineType::AnyTagged(), x),
-            make_pair_MachineType_TNode_BigInt_ref(MachineType::AnyTagged(), y),
+            __Cr_optional_15d95::<MachineType>::__Cr_new_T_389_124fd(MachineType::AnyTagged()),
+            __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), result),
+            __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), x),
+            __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), y),
         );
     }
 
     #[inline]
     pub unsafe fn CppBitwiseOrPosNegAndCanonicalize(
         this: *mut Self,
-        result: TNode_BigInt,
-        x: TNode_BigInt,
-        y: TNode_BigInt,
+        result: TNode<BigInt>,
+        x: TNode<BigInt>,
+        y: TNode<BigInt>,
     ) {
         let mutable_big_int_bitwise_or_pos_neg_and_canonicalize = CodeAssembler::ExternalConstant(
             &raw mut (*this).base.base_CodeAssembler,
             ExternalReference::mutable_big_int_bitwise_or_pn_and_canonicalize_function(),
         );
-        CodeAssembler::CallCFunction_088e(
+        CodeAssembler::CallCFunction_Node_ptr_optional_MachineType_T_T_T_1647::<BigInt, BigInt, BigInt>(
             &raw mut (*this).base.base_CodeAssembler,
             mutable_big_int_bitwise_or_pos_neg_and_canonicalize.to_Node_ptr(),
-            optional_MachineType::new_MachineType_0(MachineType::AnyTagged()),
-            make_pair_MachineType_TNode_BigInt_ref(MachineType::AnyTagged(), result),
-            make_pair_MachineType_TNode_BigInt_ref(MachineType::AnyTagged(), x),
-            make_pair_MachineType_TNode_BigInt_ref(MachineType::AnyTagged(), y),
+            __Cr_optional_15d95::<MachineType>::__Cr_new_T_389_124fd(MachineType::AnyTagged()),
+            __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), result),
+            __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), x),
+            __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), y),
         );
     }
 
     #[inline]
     pub unsafe fn CppBitwiseXorPosPosAndCanonicalize(
         this: *mut Self,
-        result: TNode_BigInt,
-        x: TNode_BigInt,
-        y: TNode_BigInt,
+        result: TNode<BigInt>,
+        x: TNode<BigInt>,
+        y: TNode<BigInt>,
     ) {
         let mutable_big_int_bitwise_xor_pos_pos_and_canonicalize = CodeAssembler::ExternalConstant(
             &raw mut (*this).base.base_CodeAssembler,
             ExternalReference::mutable_big_int_bitwise_xor_pp_and_canonicalize_function(),
         );
-        CodeAssembler::CallCFunction_088e(
+        CodeAssembler::CallCFunction_Node_ptr_optional_MachineType_T_T_T_1647::<BigInt, BigInt, BigInt>(
             &raw mut (*this).base.base_CodeAssembler,
             mutable_big_int_bitwise_xor_pos_pos_and_canonicalize.to_Node_ptr(),
-            optional_MachineType::new_MachineType_0(MachineType::AnyTagged()),
-            make_pair_MachineType_TNode_BigInt_ref(MachineType::AnyTagged(), result),
-            make_pair_MachineType_TNode_BigInt_ref(MachineType::AnyTagged(), x),
-            make_pair_MachineType_TNode_BigInt_ref(MachineType::AnyTagged(), y),
+            __Cr_optional_15d95::<MachineType>::__Cr_new_T_389_124fd(MachineType::AnyTagged()),
+            __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), result),
+            __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), x),
+            __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), y),
         );
     }
 
     #[inline]
     pub unsafe fn CppBitwiseXorNegNegAndCanonicalize(
         this: *mut Self,
-        result: TNode_BigInt,
-        x: TNode_BigInt,
-        y: TNode_BigInt,
+        result: TNode<BigInt>,
+        x: TNode<BigInt>,
+        y: TNode<BigInt>,
     ) {
         let mutable_big_int_bitwise_xor_neg_neg_and_canonicalize = CodeAssembler::ExternalConstant(
             &raw mut (*this).base.base_CodeAssembler,
             ExternalReference::mutable_big_int_bitwise_xor_nn_and_canonicalize_function(),
         );
-        CodeAssembler::CallCFunction_088e(
+        CodeAssembler::CallCFunction_Node_ptr_optional_MachineType_T_T_T_1647::<BigInt, BigInt, BigInt>(
             &raw mut (*this).base.base_CodeAssembler,
             mutable_big_int_bitwise_xor_neg_neg_and_canonicalize.to_Node_ptr(),
-            optional_MachineType::new_MachineType_0(MachineType::AnyTagged()),
-            make_pair_MachineType_TNode_BigInt_ref(MachineType::AnyTagged(), result),
-            make_pair_MachineType_TNode_BigInt_ref(MachineType::AnyTagged(), x),
-            make_pair_MachineType_TNode_BigInt_ref(MachineType::AnyTagged(), y),
+            __Cr_optional_15d95::<MachineType>::__Cr_new_T_389_124fd(MachineType::AnyTagged()),
+            __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), result),
+            __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), x),
+            __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), y),
         );
     }
 
     #[inline]
     pub unsafe fn CppBitwiseXorPosNegAndCanonicalize(
         this: *mut Self,
-        result: TNode_BigInt,
-        x: TNode_BigInt,
-        y: TNode_BigInt,
+        result: TNode<BigInt>,
+        x: TNode<BigInt>,
+        y: TNode<BigInt>,
     ) {
         let mutable_big_int_bitwise_xor_pos_neg_and_canonicalize = CodeAssembler::ExternalConstant(
             &raw mut (*this).base.base_CodeAssembler,
             ExternalReference::mutable_big_int_bitwise_xor_pn_and_canonicalize_function(),
         );
-        CodeAssembler::CallCFunction_088e(
+        CodeAssembler::CallCFunction_Node_ptr_optional_MachineType_T_T_T_1647::<BigInt, BigInt, BigInt>(
             &raw mut (*this).base.base_CodeAssembler,
             mutable_big_int_bitwise_xor_pos_neg_and_canonicalize.to_Node_ptr(),
-            optional_MachineType::new_MachineType_0(MachineType::AnyTagged()),
-            make_pair_MachineType_TNode_BigInt_ref(MachineType::AnyTagged(), result),
-            make_pair_MachineType_TNode_BigInt_ref(MachineType::AnyTagged(), x),
-            make_pair_MachineType_TNode_BigInt_ref(MachineType::AnyTagged(), y),
+            __Cr_optional_15d95::<MachineType>::__Cr_new_T_389_124fd(MachineType::AnyTagged()),
+            __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), result),
+            __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), x),
+            __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), y),
         );
     }
 
     #[inline]
     pub unsafe fn CppLeftShiftAndCanonicalize(
         this: *mut Self,
-        result: TNode_BigInt,
-        x: TNode_BigInt,
-        shift: TNode_IntPtrT,
+        result: TNode<BigInt>,
+        x: TNode<BigInt>,
+        shift: TNode<IntPtrT>,
     ) {
         let mutable_big_int_left_shift_and_canonicalize = CodeAssembler::ExternalConstant(
             &raw mut (*this).base.base_CodeAssembler,
             ExternalReference::mutable_big_int_left_shift_and_canonicalize_function(),
         );
-        CodeAssembler::CallCFunction_ad4f(
+        CodeAssembler::CallCFunction_Node_ptr_optional_MachineType_T_T_T_1647::<BigInt, BigInt, IntPtrT>(
             &raw mut (*this).base.base_CodeAssembler,
             mutable_big_int_left_shift_and_canonicalize.to_Node_ptr(),
-            optional_MachineType::new_MachineType_0(MachineType::AnyTagged()),
-            make_pair_MachineType_TNode_BigInt_ref(MachineType::AnyTagged(), result),
-            make_pair_MachineType_TNode_BigInt_ref(MachineType::AnyTagged(), x),
-            __Cr_make_pair_MachineType_TNode_IntPtrT_ref_MachineType_ref_TNode_IntPtrT_ref_525_37519(
-                MachineType::IntPtr(),
-                shift,
-            ),
+            __Cr_optional_15d95::<MachineType>::__Cr_new_T_389_124fd(MachineType::AnyTagged()),
+            __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), result),
+            __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), x),
+            __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<IntPtrT>>(MachineType::IntPtr(), shift),
         );
     }
 
     #[inline]
     pub unsafe fn CppRightShiftResultLength(
         this: *mut Self,
-        x: TNode_BigInt,
-        x_sign: TNode_Uint32T,
-        shift: TNode_IntPtrT,
-    ) -> TNode_Uint32T {
+        x: TNode<BigInt>,
+        x_sign: TNode<Uint32T>,
+        shift: TNode<IntPtrT>,
+    ) -> TNode<Uint32T> {
         let big_int_right_shift_result_length = CodeAssembler::ExternalConstant(
             &raw mut (*this).base.base_CodeAssembler,
             ExternalReference::big_int_right_shift_result_length_function(),
         );
-        CodeAssembler::UncheckedCast_Uint32T(
+        CodeAssembler::UncheckedCast_Node_ptr::<Uint32T>(
             &raw mut (*this).base.base_CodeAssembler,
-            CodeAssembler::CallCFunction_2b3e(
+            CodeAssembler::CallCFunction_Node_ptr_optional_MachineType_T_T_T_1647::<BigInt, Uint32T, IntPtrT>(
                 &raw mut (*this).base.base_CodeAssembler,
                 big_int_right_shift_result_length.to_Node_ptr(),
-                optional_MachineType::new_MachineType_0(MachineType::Uint32()),
-                make_pair_MachineType_TNode_BigInt_ref(MachineType::AnyTagged(), x),
-                make_pair_MachineType_TNode_Uint32T_ref(MachineType::Uint32(), x_sign),
-                __Cr_make_pair_MachineType_TNode_IntPtrT_ref_MachineType_ref_TNode_IntPtrT_ref_525_37519(
-                    MachineType::IntPtr(),
-                    shift,
-                ),
+                __Cr_optional_15d95::<MachineType>::__Cr_new_T_389_124fd(MachineType::Uint32()),
+                __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), x),
+                __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<Uint32T>>(MachineType::Uint32(), x_sign),
+                __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<IntPtrT>>(MachineType::IntPtr(), shift),
             ),
         )
     }
@@ -772,26 +810,23 @@ impl BigIntBuiltinsAssembler {
     #[inline]
     pub unsafe fn CppRightShiftAndCanonicalize(
         this: *mut Self,
-        result: TNode_BigInt,
-        x: TNode_BigInt,
-        shift: TNode_IntPtrT,
-        must_round_down: TNode_Uint32T,
+        result: TNode<BigInt>,
+        x: TNode<BigInt>,
+        shift: TNode<IntPtrT>,
+        must_round_down: TNode<Uint32T>,
     ) {
         let mutable_big_int_right_shift_and_canonicalize = CodeAssembler::ExternalConstant(
             &raw mut (*this).base.base_CodeAssembler,
             ExternalReference::mutable_big_int_right_shift_and_canonicalize_function(),
         );
-        CodeAssembler::CallCFunction_cedf(
+        CodeAssembler::CallCFunction_Node_ptr_optional_MachineType_T_T_T_T_1647::<BigInt, BigInt, IntPtrT, Uint32T>(
             &raw mut (*this).base.base_CodeAssembler,
             mutable_big_int_right_shift_and_canonicalize.to_Node_ptr(),
-            optional_MachineType::new_MachineType_0(MachineType::AnyTagged()),
-            make_pair_MachineType_TNode_BigInt_ref(MachineType::AnyTagged(), result),
-            make_pair_MachineType_TNode_BigInt_ref(MachineType::AnyTagged(), x),
-            __Cr_make_pair_MachineType_TNode_IntPtrT_ref_MachineType_ref_TNode_IntPtrT_ref_525_37519(
-                MachineType::IntPtr(),
-                shift,
-            ),
-            make_pair_MachineType_TNode_Uint32T_ref(MachineType::Uint32(), must_round_down),
+            __Cr_optional_15d95::<MachineType>::__Cr_new_T_389_124fd(MachineType::AnyTagged()),
+            __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), result),
+            __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<BigInt>>(MachineType::AnyTagged(), x),
+            __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<IntPtrT>>(MachineType::IntPtr(), shift),
+            __Cr_make_pair_T_T_525_9be21::<MachineType, TNode<Uint32T>>(MachineType::Uint32(), must_round_down),
         );
     }
 }

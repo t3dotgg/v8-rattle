@@ -4,25 +4,22 @@
 //
 // From src/builtins/builtins-effects-analyzer.cc, src/builtins/builtins-effects-analyzer.h
 
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::lib::__hash_table::{__Cr_op_ne_T_T_abc4b, __hash_const_iterator___hash_node_i32_void_ptr_ptr};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::fstream::ofstream;
 use crate::lib::ios::ios_base;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
+use crate::lib::unordered_set::unordered_set_i32;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::platform::mutex::{Mutex, MutexGuard};
+use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::builtins::builtins::{Builtin, Builtins};
-use crate::src::copies::lib::__hash_table::{
-    __hash_const_iterator___hash_node_Builtin_void_ptr_ptr,
-    op_ne___hash_const_iterator___hash_node_Builtin_void_ptr_ptr_ref,
-};
-use crate::src::copies::lib::array::array_BuiltinEffects_2537;
-use crate::src::copies::lib::unordered_set::unordered_set_Builtin;
 use crate::src::execution::isolate::Isolate;
 
 impl BuiltinsEffectsAnalyzer {
     // static
     pub unsafe fn Setup(isolate: *mut Isolate) -> *mut Self {
-        let analyzer: *mut Self = rt::operator_new(size_of::<Self>()) as *mut Self;
+        let analyzer = rt::operator_new(size_of::<Self>()) as *mut Self;
         *analyzer = rt::zeroed!(Self);
         Self::ctor(analyzer);
         Isolate::set_builtins_effects_analyzer(isolate, analyzer);
@@ -43,27 +40,25 @@ impl BuiltinsEffectsAnalyzer {
         this: *mut Self,
         builtin: Builtin,
         effects: BuiltinAllocateEffect,
-        callees: *mut unordered_set_Builtin,
+        callees: *mut unordered_set_i32,
     ) {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         let builtin_id = builtin as usize;
         {
             rt::temp!(t_1, BuiltinEffects);
-            let v_2 = t_1.p();
-            (*v_2).can_allocate = effects;
-            unordered_set_Builtin::ctor(&raw mut (*v_2).callees, callees);
-            (*v_2).is_finalized = false;
-            let a_3 = t_1.live();
-            BuiltinEffects::op_assign(
-                array_BuiltinEffects_2537::op_index(&raw mut (*this).builtins_effects_, builtin_id),
-                a_3,
-            );
+            BuiltinEffects::op_assign((&raw mut (*this).builtins_effects_ as *mut BuiltinEffects).add(builtin_id), {
+                let v_2 = t_1.p();
+                (*v_2).can_allocate = effects;
+                unordered_set_i32::ctor_unordered_set_Builtin_ref(&raw mut (*v_2).callees, callees);
+                (*v_2).is_finalized = false;
+                t_1.live()
+            });
         }
     }
 }
 
-pub unsafe fn FinalizeBuiltin(builtin: Builtin, builtins_effects: *mut array_BuiltinEffects_2537) {
-    let effects: *mut BuiltinEffects = array_BuiltinEffects_2537::op_index(builtins_effects, builtin as usize);
+pub unsafe fn FinalizeBuiltin(builtin: Builtin, builtins_effects: *mut BuiltinEffects) {
+    let effects = builtins_effects.add(builtin as usize);
     if (*effects).is_finalized {
         return;
     }
@@ -81,12 +76,11 @@ pub unsafe fn FinalizeBuiltin(builtin: Builtin, builtins_effects: *mut array_Bui
         (*effects).is_finalized = true;
         return;
     }
-    let mut begin_1 = unordered_set_Builtin::begin(&raw mut (*effects).callees);
-    let end_1 = unordered_set_Builtin::end(&raw mut (*effects).callees);
-    while op_ne___hash_const_iterator___hash_node_Builtin_void_ptr_ptr_ref(begin_1, end_1) {
+    let mut begin_1 = unordered_set_i32::__Cr_begin_aca29(&raw mut (*effects).callees);
+    let end_1 = unordered_set_i32::__Cr_end_58833(&raw mut (*effects).callees);
+    while __Cr_op_ne_T_T_abc4b::<Builtin, Builtin>(begin_1, end_1) {
         let callee = *begin_1.op_deref();
-        let callee_effects: *mut BuiltinEffects =
-            array_BuiltinEffects_2537::op_index(builtins_effects, callee as usize);
+        let callee_effects = builtins_effects.add(callee as usize);
         if !(*callee_effects).is_finalized {
             // Note that we rely on builtins not recursviely calling each others. So
             // far, this always hold. If it ever stops holding, then we'll have
@@ -98,7 +92,7 @@ pub unsafe fn FinalizeBuiltin(builtin: Builtin, builtins_effects: *mut array_Bui
             (*effects).is_finalized = true;
             return;
         }
-        __hash_const_iterator___hash_node_Builtin_void_ptr_ptr::op_inc(&raw mut begin_1);
+        __hash_const_iterator___hash_node_i32_void_ptr_ptr::op_inc(&raw mut begin_1);
     }
     // None of the callees can allocate.
     (*effects).can_allocate = builtin_allocate_effect::kNo;
@@ -108,15 +102,13 @@ pub unsafe fn FinalizeBuiltin(builtin: Builtin, builtins_effects: *mut array_Bui
 impl BuiltinsEffectsAnalyzer {
     pub unsafe fn Finalize(this: *mut Self) {
         rt::check!(!(*this).is_finalized_, V8_Fatal, c"!is_finalized_");
-        let mut i: usize = 0;
-        while i < array_BuiltinEffects_2537::size(&raw const (*this).builtins_effects_) {
-            FinalizeBuiltin(i as Builtin, &raw mut (*this).builtins_effects_);
+        for i in 0..crate::builtin_definitions::COUNT as usize {
+            FinalizeBuiltin(i as Builtin, &raw mut (*this).builtins_effects_ as *mut BuiltinEffects);
             rt::check!(
-                (*array_BuiltinEffects_2537::op_index(&raw mut (*this).builtins_effects_, i)).is_finalized,
+                (*(&raw mut (*this).builtins_effects_ as *mut BuiltinEffects).add(i)).is_finalized,
                 V8_Fatal,
                 c"builtins_effects_[i].is_finalized"
             );
-            i = i.wrapping_add(1);
         }
         (*this).is_finalized_ = true;
     }
@@ -129,12 +121,11 @@ impl BuiltinsEffectsAnalyzer {
         rt::local!(out, ofstream);
         ofstream::ctor_i8_ptr(out, file, ios_base::out);
         let _out = rt::guard(out);
-        if string_view::__Cr_new_i8_ptr_1bb49(file).ends_with(c".rs".as_ptr()) {
-            op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(out as *mut ostream, c"// Copyright 2025 the V8 project authors. All rights reserved.\n".as_ptr()), c"// Use of this source code is governed by a BSD-style license that can be\n".as_ptr()), c"// found in the LICENSE file.\n".as_ptr()), c"\n".as_ptr()), c"// This file is automatically generated by mksnapshot (more precisely, by\n".as_ptr()), c"// BuiltinsEffectsAnalyzer::Write). Do not edit manually.\n".as_ptr()), c"\n".as_ptr()), c"pub unsafe fn BuiltinCanAllocate(builtin: i32) -> bool { CAN_ALLOCATE[builtin as usize] }\n".as_ptr()), c"\n".as_ptr()), c"static CAN_ALLOCATE: [bool; ".as_ptr()), array_BuiltinEffects_2537::size(&raw const (*this).builtins_effects_)), c"] = [\n".as_ptr());
-            let mut id: usize = 0;
-            while id < array_BuiltinEffects_2537::size(&raw const (*this).builtins_effects_) {
-                let effects: *const BuiltinEffects =
-                    array_BuiltinEffects_2537::op_index(&raw mut (*this).builtins_effects_, id);
+        if basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(file).ends_with(c".rs".as_ptr()) {
+            op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(out as *mut ostream, c"// Copyright 2025 the V8 project authors. All rights reserved.\n".as_ptr()), c"// Use of this source code is governed by a BSD-style license that can be\n".as_ptr()), c"// found in the LICENSE file.\n".as_ptr()), c"\n".as_ptr()), c"// This file is automatically generated by mksnapshot (more precisely, by\n".as_ptr()), c"// BuiltinsEffectsAnalyzer::Write). Do not edit manually.\n".as_ptr()), c"\n".as_ptr()), c"pub unsafe fn BuiltinCanAllocate(builtin: i32) -> bool { CAN_ALLOCATE[builtin as usize] }\n".as_ptr()), c"\n".as_ptr()), c"static CAN_ALLOCATE: [bool; ".as_ptr()), crate::builtin_definitions::COUNT), c"] = [\n".as_ptr());
+            for id in 0..crate::builtin_definitions::COUNT as usize {
+                let effects =
+                    (&raw mut (*this).builtins_effects_ as *mut BuiltinEffects).add(id) as *const BuiltinEffects;
                 rt::check!((*effects).is_finalized, V8_Fatal, c"effects.is_finalized");
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
@@ -150,43 +141,35 @@ impl BuiltinsEffectsAnalyzer {
                     ),
                     c"\n".as_ptr(),
                 );
-                id = id.wrapping_add(1);
             }
             op_shl_char_traits_i8_i8_ptr(out as *mut ostream, c"];\n".as_ptr());
             return;
         }
         op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(out as *mut ostream, c"// Copyright 2025 the V8 project authors. All rights reserved.\n".as_ptr()), c"// Use of this source code is governed by a BSD-style license that can be\n".as_ptr()), c"// found in the LICENSE file.\n".as_ptr()), c"\n".as_ptr()), c"// This file is automatically generated by mksnapshot (more precisely, by\n".as_ptr()), c"// BuiltinsEffectsState::write in builtins.cc). Do not edit manually.\n".as_ptr()), c"\n".as_ptr()), c"#include \"src/builtins/builtins.h\"\n".as_ptr()), c"\n".as_ptr()), c"namespace v8::internal {\n".as_ptr()), c"\n".as_ptr()), c"bool BuiltinCanAllocate(Builtin builtin) {\n".as_ptr()), c"  switch (builtin) {\n".as_ptr());
-        let mut id: usize = 0;
-        while id < array_BuiltinEffects_2537::size(&raw const (*this).builtins_effects_) {
-            {
-                rt::local!(effects, BuiltinEffects);
-                BuiltinEffects::ctor(
-                    effects,
-                    array_BuiltinEffects_2537::op_index(&raw mut (*this).builtins_effects_, id),
-                );
-                let _effects = rt::guard(effects);
-                rt::check!((*effects).is_finalized, V8_Fatal, c"effects.is_finalized");
+        for id in 0..crate::builtin_definitions::COUNT as usize {
+            rt::local!(effects, BuiltinEffects);
+            BuiltinEffects::ctor(effects, (&raw mut (*this).builtins_effects_ as *mut BuiltinEffects).add(id));
+            let _effects = rt::guard(effects);
+            rt::check!((*effects).is_finalized, V8_Fatal, c"effects.is_finalized");
+            op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
-                    op_shl_char_traits_i8_i8_ptr(
-                        op_shl_char_traits_i8_i8_ptr(out as *mut ostream, c"    case Builtin::k".as_ptr()),
-                        Builtins::name(id as Builtin),
-                    ),
-                    c":\n".as_ptr(),
-                );
-                match (*effects).can_allocate {
-                    builtin_allocate_effect::kNo => {
-                        op_shl_char_traits_i8_i8_ptr(out as *mut ostream, c"      return false;\n".as_ptr());
-                    }
-                    builtin_allocate_effect::kYes => {
-                        op_shl_char_traits_i8_i8_ptr(out as *mut ostream, c"      return true;\n".as_ptr());
-                    }
-                    builtin_allocate_effect::kMaybeWithBuiltinCall | builtin_allocate_effect::kUninitialized => {
-                        rt::fatal!(V8_Fatal, c"unreachable code");
-                    }
-                    _ => {}
+                    op_shl_char_traits_i8_i8_ptr(out as *mut ostream, c"    case Builtin::k".as_ptr()),
+                    Builtins::name(id as Builtin),
+                ),
+                c":\n".as_ptr(),
+            );
+            match (*effects).can_allocate {
+                builtin_allocate_effect::kNo => {
+                    op_shl_char_traits_i8_i8_ptr(out as *mut ostream, c"      return false;\n".as_ptr());
                 }
+                builtin_allocate_effect::kYes => {
+                    op_shl_char_traits_i8_i8_ptr(out as *mut ostream, c"      return true;\n".as_ptr());
+                }
+                builtin_allocate_effect::kMaybeWithBuiltinCall | builtin_allocate_effect::kUninitialized => {
+                    rt::fatal!(V8_Fatal, c"unreachable code");
+                }
+                _ => {}
             }
-            id = id.wrapping_add(1);
         }
         op_shl_char_traits_i8_i8_ptr(
             op_shl_char_traits_i8_i8_ptr(
@@ -226,7 +209,7 @@ pub mod builtin_allocate_effect {
 #[derive(Clone, Copy)]
 pub struct BuiltinEffects {
     pub can_allocate: BuiltinAllocateEffect,
-    pub callees: unordered_set_Builtin,
+    pub callees: unordered_set_i32,
     pub is_finalized: bool,
 }
 
@@ -240,7 +223,7 @@ impl BuiltinEffects {
     pub unsafe fn new() -> Self {
         Self {
             can_allocate: builtin_allocate_effect::kUninitialized,
-            callees: unordered_set_Builtin::new(),
+            callees: unordered_set_i32::new(),
             is_finalized: false,
         }
     }
@@ -248,26 +231,26 @@ impl BuiltinEffects {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
         (*this).can_allocate = (*p1).can_allocate;
-        unordered_set_Builtin::ctor(&raw mut (*this).callees, &raw const (*p1).callees);
+        unordered_set_i32::ctor_unordered_set_Builtin_ref(&raw mut (*this).callees, &raw const (*p1).callees);
         (*this).is_finalized = (*p1).is_finalized;
     }
 
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
         (*this).can_allocate = (*p1).can_allocate;
-        unordered_set_Builtin::op_assign(&raw mut (*this).callees, &raw mut (*p1).callees);
+        unordered_set_i32::op_assign_unordered_set_Builtin_ref(&raw mut (*this).callees, &raw mut (*p1).callees);
         (*this).is_finalized = (*p1).is_finalized;
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { unordered_set_Builtin::dtor(&raw mut (*this).callees); }
+    pub unsafe fn dtor(this: *mut Self) { unordered_set_i32::__Cr_dtor_eee2f(&raw mut (*this).callees); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BuiltinsEffectsAnalyzer {
-    pub builtins_effects_: array_BuiltinEffects_2537,
+    pub builtins_effects_: [BuiltinEffects; crate::builtin_definitions::COUNT as usize],
     pub is_finalized_: bool,
     // Since builtins can be generated in parallel, updating {builtins_effects_}
     // is protected by a mutex.
@@ -277,7 +260,9 @@ pub struct BuiltinsEffectsAnalyzer {
 impl BuiltinsEffectsAnalyzer {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        array_BuiltinEffects_2537::ctor(&raw mut (*this).builtins_effects_);
+        rt::construct_array(&raw mut (*this).builtins_effects_ as *mut BuiltinEffects, 2537usize, |e_1| {
+            *e_1 = BuiltinEffects::new()
+        });
         (*this).is_finalized_ = false;
         Mutex::ctor(&raw mut (*this).mutex_);
     }
@@ -285,6 +270,6 @@ impl BuiltinsEffectsAnalyzer {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         Mutex::dtor(&raw mut (*this).mutex_);
-        array_BuiltinEffects_2537::dtor(&raw mut (*this).builtins_effects_);
+        rt::destroy_array(&raw mut (*this).builtins_effects_ as *mut BuiltinEffects, 2537usize);
     }
 }

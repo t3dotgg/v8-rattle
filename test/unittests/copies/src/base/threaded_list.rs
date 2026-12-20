@@ -5,84 +5,30 @@
 // From src/base/threaded-list.h
 
 use crate::src::ast::ast::Declaration;
-use crate::src::ast::variables::Variable;
-use crate::src::base::logging::V8_Fatal;
+use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_a67a9, base_CmpEQImpl_T_T_424_b3773};
 use crate::src::base::threaded_list::{
-    ThreadedListBase_Declaration_EmptyBase, ThreadedListBase_Declaration_EmptyBase_Iterator_,
-    ThreadedListBase_Variable_EmptyBase_Iterator_,
+    ThreadedListBase, ThreadedListBase_ConstIterator, ThreadedListBase_Declaration_EmptyBase,
+    ThreadedListBase_Declaration_EmptyBase_Iterator_, ThreadedListBase_Iterator_,
+    ThreadedListBase_ThreadedListTestNode_EmptyBase, ThreadedListBase_ThreadedListTestNode_EmptyBase_Iterator_,
+    ThreadedListTraits,
 };
 use crate::test_::unittests::base::threaded_list_unittest::{ThreadedListTestNode, ThreadedListTestNode_OtherTraits};
-use crate::test_::unittests::copies::src::base::logging::{CmpEQImpl_f549, CmpEQImpl_fc3f};
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ThreadedListTraits_ThreadedListTestNode {
-    pub _empty: u8,
-}
-
-impl ThreadedListTraits_ThreadedListTestNode {
+impl ThreadedListTraits<ThreadedListTestNode> {
     #[inline]
-    pub unsafe fn next(t: *mut ThreadedListTestNode) -> *mut *mut ThreadedListTestNode { ThreadedListTestNode::next(t) }
-}
-
-// Represents a linked list that threads through the nodes in the linked list.
-// Entries in the list are pointers to nodes. By default nodes need to have a
-// T** next() method that returns the location where the next value is stored.
-// The kSupportsUnsafeInsertion flag defines whether the list supports insertion
-// of new elements into the list by just rewiring the next pointers without
-// updating the list object itself. Such an insertion might invalidate the
-// pointer to list tail and thus requires additional steps to recover the
-// pointer to the tail.
-// The default can be overwritten by providing a ThreadedTraits class.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ThreadedListBase_fd94 {
-    pub head_: *mut ThreadedListTestNode,
-    pub tail_: *mut *mut ThreadedListTestNode,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ThreadedListBase_ThreadedListTestNode_EmptyBase {
-    pub head_: *mut ThreadedListTestNode,
-    pub tail_: *mut *mut ThreadedListTestNode,
-}
-
-impl ThreadedListBase_fd94 {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        (*this).head_ = std::ptr::null_mut::<ThreadedListTestNode>();
-        (*this).tail_ = &raw mut (*this).head_;
+    pub unsafe fn next_ThreadedListTestNode_ptr(t: *mut ThreadedListTestNode) -> *mut *mut ThreadedListTestNode {
+        ThreadedListTestNode::next(t)
     }
 }
 
-impl ThreadedListBase_ThreadedListTestNode_EmptyBase {
+impl ThreadedListBase<ThreadedListTestNode, ThreadedListTestNode_OtherTraits> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        (*this).head_ = std::ptr::null_mut::<ThreadedListTestNode>();
-        (*this).tail_ = &raw mut (*this).head_;
-    }
-}
-
-impl ThreadedListBase_fd94 {
-    #[inline]
-    pub unsafe fn Add(this: *mut Self, v: *mut ThreadedListTestNode) {
+    pub unsafe fn base_Add_ThreadedListTestNode_ptr_de0af(this: *mut Self, v: *mut ThreadedListTestNode) {
         Self::EnsureValidTail(this);
         *(*this).tail_ = v;
         (*this).tail_ = ThreadedListTestNode_OtherTraits::next(v);
     }
-}
 
-impl ThreadedListBase_ThreadedListTestNode_EmptyBase {
-    #[inline]
-    pub unsafe fn Add(this: *mut Self, v: *mut ThreadedListTestNode) {
-        Self::EnsureValidTail(this);
-        *(*this).tail_ = v;
-        (*this).tail_ = ThreadedListTraits_ThreadedListTestNode::next(v);
-    }
-}
-
-impl ThreadedListBase_fd94 {
     #[inline]
     pub unsafe fn AddFront(this: *mut Self, v: *mut ThreadedListTestNode) {
         let next = ThreadedListTestNode_OtherTraits::next(v);
@@ -94,7 +40,7 @@ impl ThreadedListBase_fd94 {
     }
 
     #[inline]
-    pub unsafe fn DropHead(this: *mut Self) {
+    pub unsafe fn base_DropHead_f4871(this: *mut Self) {
         let old_head = (*this).head_;
         (*this).head_ = *ThreadedListTestNode_OtherTraits::next((*this).head_);
         if (*this).head_.is_null() {
@@ -105,28 +51,22 @@ impl ThreadedListBase_fd94 {
 
     #[inline]
     pub unsafe fn Contains(this: *mut Self, v: *mut ThreadedListTestNode) -> bool {
-        let mut it = Self::begin(this);
+        let mut it = Self::base_begin_1acd5(this);
         while !{
             let a_1 = Self::end(this);
             it.op_eq(a_1)
         } {
-            if *ThreadedListBase_fd94_Iterator_::op_deref(&raw mut it) == v {
+            if *ThreadedListBase_Iterator_::<ThreadedListTestNode, ThreadedListTestNode_OtherTraits>::op_deref(
+                &raw mut it,
+            ) == v
+            {
                 return true;
             }
-            ThreadedListBase_fd94_Iterator_::op_inc(&raw mut it);
+            ThreadedListBase_Iterator_::<ThreadedListTestNode, ThreadedListTestNode_OtherTraits>::base_op_inc_1f8bc(
+                &raw mut it,
+            );
         }
         false
-    }
-
-    #[inline]
-    pub unsafe fn Append(this: *mut Self, list: *mut Self) {
-        if Self::is_empty(list) {
-            return;
-        }
-        Self::EnsureValidTail(this);
-        *(*this).tail_ = (*list).head_;
-        (*this).tail_ = (*list).tail_;
-        Self::Clear(list);
     }
 
     #[inline]
@@ -145,29 +85,16 @@ impl ThreadedListBase_fd94 {
     }
 
     #[inline]
-    pub unsafe fn Clear(this: *mut Self) {
-        (*this).head_ = std::ptr::null_mut::<ThreadedListTestNode>();
-        (*this).tail_ = &raw mut (*this).head_;
-    }
-
-    #[inline]
-    pub unsafe fn op_assign(this: *mut Self, other: *mut Self) -> *mut Self {
-        (*this).head_ = (*other).head_;
-        (*this).tail_ = if !(*other).head_.is_null() { (*other).tail_ } else { &raw mut (*this).head_ };
-        this
-    }
-
-    #[inline]
     pub unsafe fn ctor_ThreadedListBase_fd94_ref(this: *mut Self, other: *mut Self) {
         (*this).head_ = (*other).head_;
         (*this).tail_ = if !(*other).head_.is_null() { (*other).tail_ } else { &raw mut (*this).head_ };
     }
 
     #[inline]
-    pub unsafe fn Remove(this: *mut Self, v: *mut ThreadedListTestNode) -> bool {
+    pub unsafe fn Remove_ThreadedListTestNode_ptr(this: *mut Self, v: *mut ThreadedListTestNode) -> bool {
         let mut current = Self::first(this);
         if current == v {
-            Self::DropHead(this);
+            Self::base_DropHead_f4871(this);
             return true;
         }
         Self::EnsureValidTail(this);
@@ -185,140 +112,6 @@ impl ThreadedListBase_fd94 {
         }
         false
     }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ThreadedListBase_fd94_Iterator_ {
-    pub entry_: *mut *mut ThreadedListTestNode,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ThreadedListBase_ThreadedListTestNode_EmptyBase_Iterator_ {
-    pub entry_: *mut *mut ThreadedListTestNode,
-}
-
-impl ThreadedListBase_fd94_Iterator_ {
-    #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        (*this).entry_ = ThreadedListTestNode_OtherTraits::next(*(*this).entry_);
-        this
-    }
-}
-
-impl ThreadedListBase_ThreadedListTestNode_EmptyBase_Iterator_ {
-    #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        (*this).entry_ = ThreadedListTraits_ThreadedListTestNode::next(*(*this).entry_);
-        this
-    }
-}
-
-impl ThreadedListBase_fd94_Iterator_ {
-    #[inline]
-    pub unsafe fn op_eq(self, other: Self) -> bool { self.entry_ == other.entry_ }
-}
-
-impl ThreadedListBase_ThreadedListTestNode_EmptyBase_Iterator_ {
-    #[inline]
-    pub unsafe fn op_eq(self, other: Self) -> bool { self.entry_ == other.entry_ }
-}
-
-impl ThreadedListBase_fd94_Iterator_ {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> *mut *mut ThreadedListTestNode { (*this).entry_ }
-}
-
-impl ThreadedListBase_ThreadedListTestNode_EmptyBase_Iterator_ {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> *mut *mut ThreadedListTestNode { (*this).entry_ }
-}
-
-impl ThreadedListBase_Variable_EmptyBase_Iterator_ {
-    #[inline]
-    pub unsafe fn op_arrow(this: *mut Self) -> *mut Variable { *(*this).entry_ }
-}
-
-impl ThreadedListBase_fd94_Iterator_ {
-    #[inline]
-    pub unsafe fn new(entry: *mut *mut ThreadedListTestNode) -> Self { Self { entry_: entry } }
-}
-
-impl ThreadedListBase_ThreadedListTestNode_EmptyBase_Iterator_ {
-    #[inline]
-    pub unsafe fn new(entry: *mut *mut ThreadedListTestNode) -> Self { Self { entry_: entry } }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ThreadedListBase_fd94_ConstIterator {
-    pub entry_: *const *mut ThreadedListTestNode,
-}
-
-impl ThreadedListBase_fd94_ConstIterator {
-    #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        (*this).entry_ = ThreadedListTestNode_OtherTraits::next(*(*this).entry_);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn op_eq(self, other: Self) -> bool { self.entry_ == other.entry_ }
-
-    #[inline]
-    pub unsafe fn new(entry: *const *mut ThreadedListTestNode) -> Self { Self { entry_: entry } }
-}
-
-impl ThreadedListBase_fd94 {
-    #[inline]
-    pub unsafe fn begin(this: *mut Self) -> ThreadedListBase_fd94_Iterator_ {
-        ThreadedListBase_fd94_Iterator_::new(&raw mut (*this).head_)
-    }
-}
-
-impl ThreadedListBase_ThreadedListTestNode_EmptyBase {
-    #[inline]
-    pub unsafe fn begin(this: *mut Self) -> ThreadedListBase_ThreadedListTestNode_EmptyBase_Iterator_ {
-        ThreadedListBase_ThreadedListTestNode_EmptyBase_Iterator_::new(&raw mut (*this).head_)
-    }
-}
-
-impl ThreadedListBase_fd94 {
-    #[inline]
-    pub unsafe fn end(this: *mut Self) -> ThreadedListBase_fd94_Iterator_ {
-        Self::EnsureValidTail(this);
-        ThreadedListBase_fd94_Iterator_::new((*this).tail_)
-    }
-}
-
-impl ThreadedListBase_ThreadedListTestNode_EmptyBase {
-    #[inline]
-    pub unsafe fn end(this: *mut Self) -> ThreadedListBase_ThreadedListTestNode_EmptyBase_Iterator_ {
-        Self::EnsureValidTail(this);
-        ThreadedListBase_ThreadedListTestNode_EmptyBase_Iterator_::new((*this).tail_)
-    }
-}
-
-impl ThreadedListBase_fd94 {
-    #[inline]
-    pub unsafe fn begin_const(this: *const Self) -> ThreadedListBase_fd94_ConstIterator {
-        ThreadedListBase_fd94_ConstIterator::new(&raw const (*this).head_)
-    }
-
-    #[inline]
-    pub unsafe fn end_const(this: *const Self) -> ThreadedListBase_fd94_ConstIterator {
-        Self::EnsureValidTail(this);
-        ThreadedListBase_fd94_ConstIterator::new((*(this as *mut Self)).tail_)
-    }
-
-    // Rewinds the list's tail to the reset point, i.e., cutting of the rest of
-    // the list, including the reset_point.
-    #[inline]
-    pub unsafe fn Rewind(this: *mut Self, reset_point: ThreadedListBase_fd94_Iterator_) {
-        (*this).tail_ = reset_point.entry_;
-        *(*this).tail_ = std::ptr::null_mut::<ThreadedListTestNode>();
-    }
 
     // Removes the element at `it`, and returns a new iterator pointing to the
     // element following the removed element (if `it` was pointing to the last
@@ -327,10 +120,13 @@ impl ThreadedListBase_fd94 {
     // `it` are invalidated. Other iterators are not affected. If the last element
     // is removed, existing `end()` iterators will be invalidated.
     #[inline]
-    pub unsafe fn RemoveAt(this: *mut Self, it: ThreadedListBase_fd94_Iterator_) -> ThreadedListBase_fd94_Iterator_ {
+    pub unsafe fn base_RemoveAt_Iterator__8b41f(
+        this: *mut Self,
+        it: ThreadedListBase_Iterator_<ThreadedListTestNode, ThreadedListTestNode_OtherTraits>,
+    ) -> ThreadedListBase_Iterator_<ThreadedListTestNode, ThreadedListTestNode_OtherTraits> {
         if *it.entry_ == (*this).head_ {
-            Self::DropHead(this);
-            Self::begin(this)
+            Self::base_DropHead_f4871(this);
+            Self::base_begin_1acd5(this)
         } else if (*this).tail_ == ThreadedListTestNode_OtherTraits::next(*it.entry_) {
             (*this).tail_ = it.entry_;
             *it.entry_ = std::ptr::null_mut::<ThreadedListTestNode>();
@@ -339,138 +135,60 @@ impl ThreadedListBase_fd94 {
             let old_entry = *it.entry_;
             *it.entry_ = *ThreadedListTestNode_OtherTraits::next(*it.entry_);
             *ThreadedListTestNode_OtherTraits::next(old_entry) = std::ptr::null_mut::<ThreadedListTestNode>();
-            ThreadedListBase_fd94_Iterator_::new(it.entry_)
+            ThreadedListBase_Iterator_::<ThreadedListTestNode, ThreadedListTestNode_OtherTraits>::new_T(it.entry_)
         }
     }
 
-    #[inline]
-    pub unsafe fn is_empty(this: *const Self) -> bool { (*this).head_.is_null() }
-}
-
-impl ThreadedListBase_Declaration_EmptyBase {
-    #[inline]
-    pub unsafe fn is_empty(this: *const Self) -> bool { (*this).head_.is_null() }
-}
-
-impl ThreadedListBase_fd94 {
-    #[inline]
-    pub unsafe fn first(this: *const Self) -> *mut ThreadedListTestNode { (*this).head_ }
-}
-
-impl ThreadedListBase_ThreadedListTestNode_EmptyBase {
-    #[inline]
-    pub unsafe fn first(this: *const Self) -> *mut ThreadedListTestNode { (*this).head_ }
-}
-
-impl ThreadedListBase_fd94 {
     // Slow. For testing purposes.
     #[inline]
-    pub unsafe fn LengthForTest(this: *mut Self) -> i32 {
+    pub unsafe fn base_LengthForTest_9675f(this: *mut Self) -> i32 {
         let mut result: i32 = 0;
-        let mut t = Self::begin(this);
+        let mut t = Self::base_begin_1acd5(this);
         while !{
             let a_1 = Self::end(this);
             t.op_eq(a_1)
         } {
             result = result.wrapping_add(1);
-            ThreadedListBase_fd94_Iterator_::op_inc(&raw mut t);
+            ThreadedListBase_Iterator_::<ThreadedListTestNode, ThreadedListTestNode_OtherTraits>::base_op_inc_1f8bc(
+                &raw mut t,
+            );
         }
         result
     }
-}
 
-impl ThreadedListBase_ThreadedListTestNode_EmptyBase {
     #[inline]
-    pub unsafe fn LengthForTest(this: *mut Self) -> i32 {
-        let mut result: i32 = 0;
-        let mut t = Self::begin(this);
-        while !{
-            let a_1 = Self::end(this);
-            t.op_eq(a_1)
-        } {
-            result = result.wrapping_add(1);
-            ThreadedListBase_ThreadedListTestNode_EmptyBase_Iterator_::op_inc(&raw mut t);
-        }
-        result
-    }
-}
-
-impl ThreadedListBase_Declaration_EmptyBase {
-    #[inline]
-    pub unsafe fn LengthForTest(this: *mut Self) -> i32 {
-        let mut result: i32 = 0;
-        let mut t = Self::begin(this);
-        while !{
-            let a_1 = Self::end(this);
-            t.op_eq(a_1)
-        } {
-            result = result.wrapping_add(1);
-            ThreadedListBase_Declaration_EmptyBase_Iterator_::op_inc(&raw mut t);
-        }
-        result
-    }
-}
-
-impl ThreadedListBase_fd94 {
-    #[inline]
-    pub unsafe fn AtForTest(this: *mut Self, mut i: i32) -> *mut ThreadedListTestNode {
-        let mut t = Self::begin(this);
+    pub unsafe fn base_AtForTest_i32_ea3a1(this: *mut Self, mut i: i32) -> *mut ThreadedListTestNode {
+        let mut t = Self::base_begin_1acd5(this);
         while {
             let v_1 = i;
             i = v_1.wrapping_sub(1);
             v_1
         } > 0
         {
-            ThreadedListBase_fd94_Iterator_::op_inc(&raw mut t);
+            ThreadedListBase_Iterator_::<ThreadedListTestNode, ThreadedListTestNode_OtherTraits>::base_op_inc_1f8bc(
+                &raw mut t,
+            );
         }
-        *ThreadedListBase_fd94_Iterator_::op_deref(&raw mut t)
+        *ThreadedListBase_Iterator_::<ThreadedListTestNode, ThreadedListTestNode_OtherTraits>::op_deref(&raw mut t)
     }
-}
 
-impl ThreadedListBase_ThreadedListTestNode_EmptyBase {
     #[inline]
-    pub unsafe fn AtForTest(this: *mut Self, mut i: i32) -> *mut ThreadedListTestNode {
-        let mut t = Self::begin(this);
-        while {
-            let v_1 = i;
-            i = v_1.wrapping_sub(1);
-            v_1
-        } > 0
-        {
-            ThreadedListBase_ThreadedListTestNode_EmptyBase_Iterator_::op_inc(&raw mut t);
-        }
-        *ThreadedListBase_ThreadedListTestNode_EmptyBase_Iterator_::op_deref(&raw mut t)
-    }
-}
-
-impl ThreadedListBase_Declaration_EmptyBase {
-    #[inline]
-    pub unsafe fn AtForTest(this: *mut Self, mut i: i32) -> *mut Declaration {
-        let mut t = Self::begin(this);
-        while {
-            let v_1 = i;
-            i = v_1.wrapping_sub(1);
-            v_1
-        } > 0
-        {
-            ThreadedListBase_Declaration_EmptyBase_Iterator_::op_inc(&raw mut t);
-        }
-        *ThreadedListBase_Declaration_EmptyBase_Iterator_::op_deref(&raw mut t)
-    }
-}
-
-impl ThreadedListBase_fd94 {
-    #[inline]
-    pub unsafe fn Verify(this: *const Self) -> bool {
+    pub unsafe fn base_Verify_const_83019(this: *const Self) -> bool {
         let mut last = Self::first(this);
         if last.is_null() {
-            let _cmp = CmpEQImpl_f549(&raw const (*this).head_, (*(this as *mut Self)).tail_);
+            let _cmp = base_CmpEQImpl_T_T_424_b3773::<*mut ThreadedListTestNode, *mut ThreadedListTestNode>(
+                &raw const (*this).head_,
+                (*(this as *mut Self)).tail_,
+            );
             rt::check!(_cmp, V8_Fatal, c"&head_ == tail_");
         } else {
             while !(*ThreadedListTestNode_OtherTraits::next(last)).is_null() {
                 last = *ThreadedListTestNode_OtherTraits::next(last);
             }
-            let _cmp = CmpEQImpl_fc3f(ThreadedListTestNode_OtherTraits::next(last), (*(this as *mut Self)).tail_);
+            let _cmp = base_CmpEQImpl_T_T_424_a67a9::<*mut ThreadedListTestNode>(
+                ThreadedListTestNode_OtherTraits::next(last),
+                (*(this as *mut Self)).tail_,
+            );
             rt::check!(_cmp, V8_Fatal, c"TLTraits::next(last) == tail_");
         }
         true
@@ -479,29 +197,113 @@ impl ThreadedListBase_fd94 {
 
 impl ThreadedListBase_ThreadedListTestNode_EmptyBase {
     #[inline]
-    pub unsafe fn Verify(this: *const Self) -> bool {
+    pub unsafe fn base_Add_ThreadedListTestNode_ptr_4e01d(this: *mut Self, v: *mut ThreadedListTestNode) {
+        Self::EnsureValidTail(this);
+        *(*this).tail_ = v;
+        (*this).tail_ = ThreadedListTraits::<ThreadedListTestNode>::next_ThreadedListTestNode_ptr(v);
+    }
+
+    #[inline]
+    pub unsafe fn base_LengthForTest_8fa7c(this: *mut Self) -> i32 {
+        let mut result: i32 = 0;
+        let mut t = Self::base_begin_1acd5(this);
+        while !{
+            let a_1 = Self::end(this);
+            t.op_eq(a_1)
+        } {
+            result = result.wrapping_add(1);
+            ThreadedListBase_ThreadedListTestNode_EmptyBase_Iterator_::base_op_inc_b4a3c(&raw mut t);
+        }
+        result
+    }
+
+    #[inline]
+    pub unsafe fn base_AtForTest_i32_9c2db(this: *mut Self, mut i: i32) -> *mut ThreadedListTestNode {
+        let mut t = Self::base_begin_1acd5(this);
+        while {
+            let v_1 = i;
+            i = v_1.wrapping_sub(1);
+            v_1
+        } > 0
+        {
+            ThreadedListBase_ThreadedListTestNode_EmptyBase_Iterator_::base_op_inc_b4a3c(&raw mut t);
+        }
+        *ThreadedListBase_ThreadedListTestNode_EmptyBase_Iterator_::op_deref(&raw mut t)
+    }
+
+    #[inline]
+    pub unsafe fn base_Verify_const_3fe4a(this: *const Self) -> bool {
         let mut last = Self::first(this);
         if last.is_null() {
-            let _cmp = CmpEQImpl_f549(&raw const (*this).head_, (*(this as *mut Self)).tail_);
+            let _cmp = base_CmpEQImpl_T_T_424_b3773::<*mut ThreadedListTestNode, *mut ThreadedListTestNode>(
+                &raw const (*this).head_,
+                (*(this as *mut Self)).tail_,
+            );
             rt::check!(_cmp, V8_Fatal, c"&head_ == tail_");
         } else {
-            while !(*ThreadedListTraits_ThreadedListTestNode::next(last)).is_null() {
-                last = *ThreadedListTraits_ThreadedListTestNode::next(last);
+            while !(*ThreadedListTraits::<ThreadedListTestNode>::next_ThreadedListTestNode_ptr(last)).is_null() {
+                last = *ThreadedListTraits::<ThreadedListTestNode>::next_ThreadedListTestNode_ptr(last);
             }
-            let _cmp =
-                CmpEQImpl_fc3f(ThreadedListTraits_ThreadedListTestNode::next(last), (*(this as *mut Self)).tail_);
+            let _cmp = base_CmpEQImpl_T_T_424_a67a9::<*mut ThreadedListTestNode>(
+                ThreadedListTraits::<ThreadedListTestNode>::next_ThreadedListTestNode_ptr(last),
+                (*(this as *mut Self)).tail_,
+            );
             rt::check!(_cmp, V8_Fatal, c"TLTraits::next(last) == tail_");
         }
         true
     }
 }
 
-impl ThreadedListBase_fd94 {
+impl ThreadedListBase_Iterator_<ThreadedListTestNode, ThreadedListTestNode_OtherTraits> {
     #[inline]
-    pub unsafe fn EnsureValidTail(this: *const Self) {}
+    pub unsafe fn base_op_inc_1f8bc(this: *mut Self) -> *mut Self {
+        (*this).entry_ = ThreadedListTestNode_OtherTraits::next(*(*this).entry_);
+        this
+    }
 }
 
-impl ThreadedListBase_ThreadedListTestNode_EmptyBase {
+impl ThreadedListBase_ThreadedListTestNode_EmptyBase_Iterator_ {
     #[inline]
-    pub unsafe fn EnsureValidTail(this: *const Self) {}
+    pub unsafe fn base_op_inc_b4a3c(this: *mut Self) -> *mut Self {
+        (*this).entry_ = ThreadedListTraits::<ThreadedListTestNode>::next_ThreadedListTestNode_ptr(*(*this).entry_);
+        this
+    }
+}
+
+impl ThreadedListBase_ConstIterator<ThreadedListTestNode, ThreadedListTestNode_OtherTraits> {
+    #[inline]
+    pub unsafe fn base_op_inc_3e14b(this: *mut Self) -> *mut Self {
+        (*this).entry_ = ThreadedListTestNode_OtherTraits::next(*(*this).entry_);
+        this
+    }
+}
+
+impl ThreadedListBase_Declaration_EmptyBase {
+    #[inline]
+    pub unsafe fn base_LengthForTest_116c4(this: *mut Self) -> i32 {
+        let mut result: i32 = 0;
+        let mut t = Self::base_begin_1acd5(this);
+        while !{
+            let a_1 = Self::end(this);
+            t.op_eq(a_1)
+        } {
+            result = result.wrapping_add(1);
+            ThreadedListBase_Declaration_EmptyBase_Iterator_::base_op_inc_7d594(&raw mut t);
+        }
+        result
+    }
+
+    #[inline]
+    pub unsafe fn base_AtForTest_i32_aee61(this: *mut Self, mut i: i32) -> *mut Declaration {
+        let mut t = Self::base_begin_1acd5(this);
+        while {
+            let v_1 = i;
+            i = v_1.wrapping_sub(1);
+            v_1
+        } > 0
+        {
+            ThreadedListBase_Declaration_EmptyBase_Iterator_::base_op_inc_7d594(&raw mut t);
+        }
+        *ThreadedListBase_Declaration_EmptyBase_Iterator_::op_deref(&raw mut t)
+    }
 }

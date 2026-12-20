@@ -9,9 +9,7 @@
 //
 // From third_party/libc++/src/include/__memory/allocation_guard.h
 
-use crate::test_::shared::copies::lib::__memory::allocator::{allocator_9b4c, allocator_TestPlatform};
-use crate::test_::shared::copies::lib::__memory::allocator_traits::allocator_traits_6395;
-use crate::test_::shared::copies::lib::__memory::shared_ptr::__shared_ptr_emplace_TestPlatform_38ed;
+use crate::lib::__memory::allocation_guard::__allocation_guard_f11e;
 
 // Helper class to allocate memory using an Allocator in an exception safe
 // manner.
@@ -32,44 +30,7 @@ use crate::test_::shared::copies::lib::__memory::shared_ptr::__shared_ptr_emplac
 //
 // This is similar to a unique_ptr, except it's easier to use with a
 // custom allocator.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __allocation_guard_f11e {
-    pub __alloc_: allocator_9b4c,
-    pub __n_: usize,
-    pub __ptr_: *mut __shared_ptr_emplace_TestPlatform_38ed,
-}
-
 impl rt::Destroy for __allocation_guard_f11e {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __allocation_guard_f11e) { __allocation_guard_f11e::dtor(this) }
-}
-
-impl __allocation_guard_f11e {
-    #[inline]
-    pub unsafe fn ctor_allocator_TestPlatform(this: *mut Self, __alloc: allocator_TestPlatform, __n: usize) {
-        _ = allocator_9b4c::new_TestPlatform(__alloc);
-        (*this).__n_ = __n;
-        (*this).__ptr_ = allocator_traits_6395::allocate(&raw mut (*this).__alloc_, (*this).__n_);
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::__destroy(this); }
-
-    #[inline]
-    pub unsafe fn __release_ptr(this: *mut Self) -> *mut __shared_ptr_emplace_TestPlatform_38ed {
-        let tmp = (*this).__ptr_;
-        (*this).__ptr_ = std::ptr::null_mut::<__shared_ptr_emplace_TestPlatform_38ed>();
-        tmp
-    }
-
-    #[inline]
-    pub unsafe fn __get(this: *const Self) -> *mut __shared_ptr_emplace_TestPlatform_38ed { (*this).__ptr_ }
-
-    #[inline]
-    pub unsafe fn __destroy(this: *mut Self) {
-        if !(*this).__ptr_.is_null() {
-            allocator_traits_6395::deallocate(&raw mut (*this).__alloc_, (*this).__ptr_, (*this).__n_);
-        }
-    }
+    unsafe fn destroy(this: *mut __allocation_guard_f11e) { __allocation_guard_f11e::__Cr_dtor_5aaf1(this) }
 }

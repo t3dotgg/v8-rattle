@@ -4,7 +4,7 @@
 //
 // From src/heap/base/unsafe-json-emitter.cc, src/heap/base/unsafe-json-emitter.h
 
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::lib::sstream::stringstream;
 use crate::lib::string::string;
 

@@ -10,7 +10,7 @@ use crate::src::heap::large_spaces::{LargeObjectSpace, LargeObjectSpaceObjectIte
 use crate::src::heap::paged_spaces::{PagedSpace, PagedSpaceBase, PagedSpaceObjectIterator};
 use crate::src::objects::abstract_code::AbstractCode;
 use crate::src::objects::casting::{
-    Cast_AbstractCode_HeapObject_Tagged, Cast_ExternalString_Object_Tagged, Cast_Script_HeapObject_Tagged,
+    internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15, internal_Cast_Tagged_Object_SourceLocation_520_19179,
 };
 use crate::src::objects::heap_object::{
     IsAbstractCode, IsCode_Tagged_HeapObject, IsExternalString, IsScript_Tagged_HeapObject,
@@ -23,19 +23,27 @@ impl CodeStatistics {
     // Record code statistics.
     pub unsafe fn RecordCodeAndMetadataStatistics(object: Tagged_HeapObject, isolate: *mut Isolate) {
         if IsScript_Tagged_HeapObject(object) {
-            let script = Cast_Script_HeapObject_Tagged(object, SourceLocation::CurrentIfDebug());
+            let script = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Script>(
+                object,
+                SourceLocation::CurrentIfDebug(),
+            );
             // Log the size of external source code.
             let source = Tagged_Object::new_TaggedImpl_1_usize(Script::source(script.op_arrow()).base.base);
             if IsExternalString(source) {
-                let external_source_string =
-                    Cast_ExternalString_Object_Tagged(source, SourceLocation::CurrentIfDebug());
+                let external_source_string = internal_Cast_Tagged_Object_SourceLocation_520_19179::<ExternalString>(
+                    source,
+                    SourceLocation::CurrentIfDebug(),
+                );
                 let mut size = Isolate::external_script_source_size(isolate);
                 size = size.wrapping_add(ExternalString::ExternalPayloadSize(external_source_string.op_arrow()));
                 Isolate::set_external_script_source_size(isolate, size);
             }
         } else if IsAbstractCode(object) {
             // Record code+metadata statistics.
-            let abstract_code = Cast_AbstractCode_HeapObject_Tagged(object, SourceLocation::CurrentIfDebug());
+            let abstract_code = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<AbstractCode>(
+                object,
+                SourceLocation::CurrentIfDebug(),
+            );
             let mut size = AbstractCode::SizeIncludingMetadata(abstract_code.op_arrow());
             if IsCode_Tagged_HeapObject(abstract_code.base) {
                 size = size.wrapping_add(Isolate::code_and_metadata_size(isolate));

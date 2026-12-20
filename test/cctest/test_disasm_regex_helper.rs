@@ -4,69 +4,75 @@
 //
 // From test/cctest/test-disasm-regex-helper.cc, test/cctest/test-disasm-regex-helper.h
 
+use crate::copies::lib::__ostream::basic_ostream::{
+    op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream,
+};
 use crate::imports::cout;
+use crate::include::v8_function::Function;
 use crate::include::v8_internal::kNullAddress;
 use crate::include::v8_isolate::Isolate;
-use crate::include::v8_local_handle::{Local_Function, Local_Object, Local_Value, MaybeLocal_Value};
+use crate::include::v8_local_handle::{Local, MaybeLocal};
 use crate::include::v8_object::Object;
+use crate::include::v8_primitive::String_;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__iterator::wrap_iter::op_eq___wrap_iter_const_i8_ptr_ref;
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream};
-use crate::lib::__vector::vector::vector_string;
-use crate::lib::initializer_list::initializer_list_string;
+use crate::include::v8_value::Value;
+use crate::lib::__functional::function::{__Cr_function_703b7, __policy_storage};
+use crate::lib::__iterator::access::__Cr_end_T_50_592b3;
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __Cr_op_eq_T_T_bc68b, __wrap_iter};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
+use crate::lib::__tree::{__tree_const_iterator_b076, __tree_node_98ed};
+use crate::lib::__vector::vector::{vector_SymbolVectorElem, vector_string};
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::ios::{ios, ios_base};
 use crate::lib::istream::{getline_i8_char_traits_i8_allocator_i8, istream};
-use crate::lib::regex::{ECMAScript, match_default, regex, regex_search_const_i8_ptr_6653, smatch, ssub_match};
+use crate::lib::map::{__Cr_op_eq_T_T_70eaf, __Cr_op_ne_T_T_02a41, __map_const_iterator, map_string_SymbolInfo};
+use crate::lib::regex::{ECMAScript, match_default, match_results, regex, regex_search_const_i8_ptr_6653, sub_match};
 use crate::lib::sstream::ostringstream;
 use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8_string_ref, string};
 use crate::src::api::api::Utils;
-use crate::src::base::logging::{CmpEQImpl_i32_i32, CmpEQImpl_usize_usize, V8_Fatal};
+use crate::src::base::logging::{
+    CmpEQImpl_usize_usize, V8_Fatal, base_CmpEQImpl_T_T_424_52daf, base_CmpEQImpl_T_T_424_d4273,
+};
 use crate::src::codegen::code_reference::CodeReference;
-use crate::src::copies::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
 use crate::src::copies::lib::sstream::istringstream;
 use crate::src::diagnostics::disassembler::Disassembler;
-use crate::src::handles::handles::Handle_Code;
-use crate::src::objects::casting::Cast_JSFunction_d281;
+use crate::src::handles::handles::Handle;
+use crate::src::objects::casting::internal_Cast_T_SourceLocation_520_cef79;
 use crate::src::objects::code::Code;
 use crate::src::objects::js_function::JSFunction;
+use crate::src::objects::js_objects::JSReceiver;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::test_::cctest::cctest::{CcTest, v8_str};
 use crate::test_::cctest::copies::lib::__algorithm::find_if::find_if_d616;
-use crate::test_::cctest::copies::lib::__functional::function::__Cr_function_fn_3a4ab;
-use crate::test_::cctest::copies::lib::__iterator::access::{end_map_string_SymbolInfo, end_vector_SymbolVectorElem};
-use crate::test_::cctest::copies::lib::__iterator::wrap_iter::{__wrap_iter_SymbolVectorElem_ptr, op_eq};
-use crate::test_::cctest::copies::lib::__utility::pair::pair_const_string_SymbolInfo;
-use crate::test_::cctest::copies::lib::__vector::vector::vector_SymbolVectorElem;
-use crate::test_::cctest::copies::lib::map::{
-    __map_const_iterator_84d7, map_string_SymbolInfo, op_eq___map_const_iterator_84d7_ref,
-    op_ne___map_const_iterator_84d7_ref,
-};
+use crate::test_::cctest::copies::lib::__iterator::access::end_map_string_SymbolInfo;
 use crate::test_::cctest::copies::lib::regex::regex_search_char_traits_i8_a955;
-use crate::test_::cctest::copies::src::base::logging::base_CmpEQImpl_Status_Status_Status_Status_424_c8957;
 
 pub unsafe fn DisassembleFunction(ret: *mut string, function: *const i8) {
     let context = Isolate::GetCurrentContext(CcTest::isolate());
-    let f = Cast_JSFunction_d281(
+    let f = internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSFunction>(
         Utils::OpenDirectHandle_Function_ptr(
-            Local_Function::op_deref(&Local_Function::Cast_Value(MaybeLocal_Value::ToLocalChecked(
-                &mut Object::Get_Local_Context_Local_Value(
-                    Local_Object::op_arrow(&CcTest::global()),
+            Local::<Function>::op_deref(&Local::<Function>::v8_Cast_T_416_d5435::<Value>(
+                MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
+                    Local::<Object>::op_arrow(&CcTest::global()),
                     context,
-                    Local_Value::new_String_(v8_str(function)),
-                ),
-            ))),
+                    Local::<Value>::new_T_373::<String_>(v8_str(function)),
+                )),
+            )),
             false,
         ),
         SourceLocation::CurrentIfDebug(),
     );
     let isolate = CcTest::i_isolate();
-    let code = Handle_Code::new_Tagged_Code_Isolate_ptr(
-        JSFunction::code(f.op_arrow().op_arrow().op_arrow(), IsolateForSandbox::new_Isolate(isolate)),
+    let code = Handle::<Code>::internal_new_T_Isolate_ptr_8d6f3(
+        JSFunction::code(
+            f.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            IsolateForSandbox::new_Isolate(isolate),
+        ),
         isolate,
     );
-    let begin = Code::instruction_start(code.op_arrow().op_arrow());
-    let end = Code::instruction_end(code.op_arrow().op_arrow());
+    let begin = Code::instruction_start(code.internal_op_arrow_const_e867b().op_arrow());
+    let end = Code::instruction_end(code.internal_op_arrow_const_e867b().op_arrow());
     rt::local!(os, ostringstream);
     ostringstream::ctor(os);
     let _os = rt::guard(os);
@@ -90,15 +96,15 @@ pub unsafe fn CheckDisassemblyRegexPatterns(function_name: *const i8, patterns_a
         istringstream::__Cr_ctor_string_ref_u32_f03a5(reader, t_1.live(), ios_base::in_);
     }
     let _reader = rt::guard(reader);
-    let size = vector_string::__Cr_size_const_b1cb9(patterns_array);
-    let _match_ = rt::scoped(smatch::new());
+    let size = vector_string::size(patterns_array);
+    let _match_ = rt::scoped(match_results::<__wrap_iter<*const i8>>::__Cr_new_34e7e());
     rt::local!(line, string);
     string::ctor(line);
     let _line = rt::guard(line);
     rt::local!(parser, RegexParser);
     RegexParser::ctor(parser);
     let _parser = rt::guard(parser);
-    let first_pattern: *const string = vector_string::__Cr_op_index_usize_const_b1690(patterns_array, 0);
+    let first_pattern = vector_string::op_index_const(patterns_array, 0);
     while ios::to_bool(rt::virtual_base_const::<istream, ios>(
         getline_i8_char_traits_i8_allocator_i8(reader as *mut istream, line),
         -3,
@@ -114,7 +120,7 @@ pub unsafe fn CheckDisassemblyRegexPatterns(function_name: *const i8, patterns_a
                 c"std::getline(reader, line)"
             );
             for i in 1..size {
-                let pattern: *const string = vector_string::__Cr_op_index_usize_const_b1690(patterns_array, i);
+                let pattern = vector_string::op_index_const(patterns_array, i);
                 status = RegexParser::ProcessPattern(parser, line, pattern);
                 if status != regex_parser_status::kSuccess {
                     ostream::__Cr_op_shl_fn_54236(
@@ -159,10 +165,10 @@ pub unsafe fn RegexCheck(
     inputs: *const vector_string,
     patterns: *const vector_string,
     expected_status: RegexParser_Status,
-    func: *mut __Cr_function_fn_3a4ab,
+    func: *mut __Cr_function_703b7<*const __policy_storage, *const RegexParser>,
 ) {
-    let size = vector_string::__Cr_size_const_b1cb9(patterns);
-    let _cmp = CmpEQImpl_usize_usize(size, vector_string::__Cr_size_const_b1cb9(inputs));
+    let size = vector_string::size(patterns);
+    let _cmp = CmpEQImpl_usize_usize(size, vector_string::size(inputs));
     rt::check!(_cmp, V8_Fatal, c"size == inputs.size()");
     rt::local!(parser, RegexParser);
     RegexParser::ctor(parser);
@@ -170,22 +176,22 @@ pub unsafe fn RegexCheck(
     let mut status: RegexParser_Status = 0;
     let mut i: usize = 0;
     while i < size.wrapping_sub(1) {
-        let line: *const string = vector_string::__Cr_op_index_usize_const_b1690(inputs, i);
-        let pattern: *const string = vector_string::__Cr_op_index_usize_const_b1690(patterns, i);
+        let line = vector_string::op_index_const(inputs, i);
+        let pattern = vector_string::op_index_const(patterns, i);
         status = RegexParser::ProcessPattern(parser, line, pattern);
-        let _cmp = base_CmpEQImpl_Status_Status_Status_Status_424_c8957(status, regex_parser_status::kSuccess);
+        let _cmp = base_CmpEQImpl_T_T_424_d4273(status, regex_parser_status::kSuccess);
         rt::check!(_cmp, V8_Fatal, c"status == RegexParser::Status::kSuccess");
         i = i.wrapping_add(1);
     }
-    let line: *const string = vector_string::__Cr_op_index_usize_const_b1690(inputs, i);
-    let pattern: *const string = vector_string::__Cr_op_index_usize_const_b1690(patterns, i);
+    let line = vector_string::op_index_const(inputs, i);
+    let pattern = vector_string::op_index_const(patterns, i);
     status = RegexParser::ProcessPattern(parser, line, pattern);
     if status != expected_status {
         RegexParser::PrintSymbols(parser, cout.p());
     }
-    let _cmp = base_CmpEQImpl_Status_Status_Status_Status_424_c8957(status, expected_status);
+    let _cmp = base_CmpEQImpl_T_T_424_d4273(status, expected_status);
     rt::check!(_cmp, V8_Fatal, c"status == expected_status");
-    __Cr_function_fn_3a4ab::call(func, parser);
+    __Cr_function_703b7::<*const __policy_storage, *const RegexParser>::__Cr_call_T_const_fdabb(func, parser);
 }
 
 #[repr(C)]
@@ -199,15 +205,15 @@ pub unsafe fn RegexCheckOne(
     line: *const string,
     pattern: *const string,
     expected_status: RegexParser_Status,
-    func: *mut __Cr_function_fn_3a4ab,
+    func: *mut __Cr_function_703b7<*const __policy_storage, *const RegexParser>,
 ) {
     rt::local!(parser, RegexParser);
     RegexParser::ctor(parser);
     let _parser = rt::guard(parser);
     let status = RegexParser::ProcessPattern(parser, line, pattern);
-    let _cmp = base_CmpEQImpl_Status_Status_Status_Status_424_c8957(status, expected_status);
+    let _cmp = base_CmpEQImpl_T_T_424_d4273(status, expected_status);
     rt::check!(_cmp, V8_Fatal, c"status == expected_status");
-    __Cr_function_fn_3a4ab::call(func, parser);
+    __Cr_function_703b7::<*const __policy_storage, *const RegexParser>::__Cr_call_T_const_fdabb(func, parser);
 }
 
 #[repr(C)]
@@ -221,7 +227,7 @@ pub unsafe fn TestSymbolValue(sym_name: *const string, value: *const string, p: 
     let _cmp: bool = {
         rt::temp!(t_1, string);
         RegexParser::GetSymbolMatchedValue(t_1.p(), p, sym_name);
-        CmpEQImpl_i32_i32(string::compare_string_ref(t_1.live(), value), 0)
+        base_CmpEQImpl_T_T_424_52daf(string::compare_string_ref(t_1.live(), value), 0)
     };
     rt::check!(_cmp, V8_Fatal, c"p.GetSymbolMatchedValue(sym_name).compare(value) == 0");
 }
@@ -233,17 +239,17 @@ pub unsafe fn TestRegexParserSingleLines() {
     {
         rt::temp!(t_1, string);
         rt::temp!(t_2, string);
-        rt::temp!(t_3, __Cr_function_fn_3a4ab);
-        string::ctor_0(t_1.p(), c" a b a b c a".as_ptr(), rt::zeroed!(allocator_i8));
+        rt::temp!(t_3, __Cr_function_703b7<*const __policy_storage, *const RegexParser>);
+        string::ctor_0(t_1.p(), c" a b a b c a".as_ptr(), rt::zeroed!(allocator<i8>));
         RegexCheckOne(
             t_1.live(),
             {
-                string::ctor_0(t_2.p(), c"a b c".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_2.p(), c"a b c".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             },
             regex_parser_status::kSuccess,
             {
-                __Cr_function_fn_3a4ab::__Cr_ctor_Lambda_void_Lambda_647_40097(t_3.p(), Lambda_99 { _empty: 0 });
+                __Cr_function_703b7::<*const __policy_storage, *const RegexParser>::__Cr_ctor_Lambda_void_Lambda_647_40097(t_3.p(), Lambda_99 { _empty: 0 });
                 t_3.live()
             },
         );
@@ -251,17 +257,17 @@ pub unsafe fn TestRegexParserSingleLines() {
     {
         rt::temp!(t_4, string);
         rt::temp!(t_5, string);
-        rt::temp!(t_6, __Cr_function_fn_3a4ab);
-        string::ctor_0(t_4.p(), c" a b a bc a".as_ptr(), rt::zeroed!(allocator_i8));
+        rt::temp!(t_6, __Cr_function_703b7<*const __policy_storage, *const RegexParser>);
+        string::ctor_0(t_4.p(), c" a b a bc a".as_ptr(), rt::zeroed!(allocator<i8>));
         RegexCheckOne(
             t_4.live(),
             {
-                string::ctor_0(t_5.p(), c"a b c".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_5.p(), c"a b c".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_5.live()
             },
             regex_parser_status::kNotMatched,
             {
-                __Cr_function_fn_3a4ab::__Cr_ctor_Lambda_void_Lambda_647_40097(t_6.p(), Lambda_99 { _empty: 0 });
+                __Cr_function_703b7::<*const __policy_storage, *const RegexParser>::__Cr_ctor_Lambda_void_Lambda_647_40097(t_6.p(), Lambda_99 { _empty: 0 });
                 t_6.live()
             },
         );
@@ -269,17 +275,17 @@ pub unsafe fn TestRegexParserSingleLines() {
     {
         rt::temp!(t_7, string);
         rt::temp!(t_8, string);
-        rt::temp!(t_9, __Cr_function_fn_3a4ab);
-        string::ctor_0(t_7.p(), c"aaabbaaa".as_ptr(), rt::zeroed!(allocator_i8));
+        rt::temp!(t_9, __Cr_function_703b7<*const __policy_storage, *const RegexParser>);
+        string::ctor_0(t_7.p(), c"aaabbaaa".as_ptr(), rt::zeroed!(allocator<i8>));
         RegexCheckOne(
             t_7.live(),
             {
-                string::ctor_0(t_8.p(), c"ab.*?a".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_8.p(), c"ab.*?a".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_8.live()
             },
             regex_parser_status::kSuccess,
             {
-                __Cr_function_fn_3a4ab::__Cr_ctor_Lambda_void_Lambda_647_40097(t_9.p(), Lambda_99 { _empty: 0 });
+                __Cr_function_703b7::<*const __policy_storage, *const RegexParser>::__Cr_ctor_Lambda_void_Lambda_647_40097(t_9.p(), Lambda_99 { _empty: 0 });
                 t_9.live()
             },
         );
@@ -287,17 +293,17 @@ pub unsafe fn TestRegexParserSingleLines() {
     {
         rt::temp!(t_10, string);
         rt::temp!(t_11, string);
-        rt::temp!(t_12, __Cr_function_fn_3a4ab);
-        string::ctor_0(t_10.p(), c"aaabbaa".as_ptr(), rt::zeroed!(allocator_i8));
+        rt::temp!(t_12, __Cr_function_703b7<*const __policy_storage, *const RegexParser>);
+        string::ctor_0(t_10.p(), c"aaabbaa".as_ptr(), rt::zeroed!(allocator<i8>));
         RegexCheckOne(
             t_10.live(),
             {
-                string::ctor_0(t_11.p(), c"^(?:aa+|b)+$".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_11.p(), c"^(?:aa+|b)+$".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_11.live()
             },
             regex_parser_status::kSuccess,
             {
-                __Cr_function_fn_3a4ab::__Cr_ctor_Lambda_void_Lambda_647_40097(t_12.p(), Lambda_99 { _empty: 0 });
+                __Cr_function_703b7::<*const __policy_storage, *const RegexParser>::__Cr_ctor_Lambda_void_Lambda_647_40097(t_12.p(), Lambda_99 { _empty: 0 });
                 t_12.live()
             },
         );
@@ -305,17 +311,17 @@ pub unsafe fn TestRegexParserSingleLines() {
     {
         rt::temp!(t_13, string);
         rt::temp!(t_14, string);
-        rt::temp!(t_15, __Cr_function_fn_3a4ab);
-        string::ctor_0(t_13.p(), c"aaabba".as_ptr(), rt::zeroed!(allocator_i8));
+        rt::temp!(t_15, __Cr_function_703b7<*const __policy_storage, *const RegexParser>);
+        string::ctor_0(t_13.p(), c"aaabba".as_ptr(), rt::zeroed!(allocator<i8>));
         RegexCheckOne(
             t_13.live(),
             {
-                string::ctor_0(t_14.p(), c"^(?:aa+|b)+$".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_14.p(), c"^(?:aa+|b)+$".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_14.live()
             },
             regex_parser_status::kNotMatched,
             {
-                __Cr_function_fn_3a4ab::__Cr_ctor_Lambda_void_Lambda_647_40097(t_15.p(), Lambda_99 { _empty: 0 });
+                __Cr_function_703b7::<*const __policy_storage, *const RegexParser>::__Cr_ctor_Lambda_void_Lambda_647_40097(t_15.p(), Lambda_99 { _empty: 0 });
                 t_15.live()
             },
         );
@@ -323,17 +329,17 @@ pub unsafe fn TestRegexParserSingleLines() {
     {
         rt::temp!(t_16, string);
         rt::temp!(t_17, string);
-        rt::temp!(t_18, __Cr_function_fn_3a4ab);
-        string::ctor_0(t_16.p(), c"(aaa)".as_ptr(), rt::zeroed!(allocator_i8));
+        rt::temp!(t_18, __Cr_function_703b7<*const __policy_storage, *const RegexParser>);
+        string::ctor_0(t_16.p(), c"(aaa)".as_ptr(), rt::zeroed!(allocator<i8>));
         RegexCheckOne(
             t_16.live(),
             {
-                string::ctor_0(t_17.p(), c"\\(a+\\)".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_17.p(), c"\\(a+\\)".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_17.live()
             },
             regex_parser_status::kSuccess,
             {
-                __Cr_function_fn_3a4ab::__Cr_ctor_Lambda_void_Lambda_647_40097(t_18.p(), Lambda_99 { _empty: 0 });
+                __Cr_function_703b7::<*const __policy_storage, *const RegexParser>::__Cr_ctor_Lambda_void_Lambda_647_40097(t_18.p(), Lambda_99 { _empty: 0 });
                 t_18.live()
             },
         );
@@ -341,20 +347,17 @@ pub unsafe fn TestRegexParserSingleLines() {
     {
         rt::temp!(t_19, string);
         rt::temp!(t_20, string);
-        rt::temp!(t_21, __Cr_function_fn_3a4ab);
-        string::ctor_0(t_19.p(), c"r19 qwerty".as_ptr(), rt::zeroed!(allocator_i8));
+        rt::temp!(t_21, __Cr_function_703b7<*const __policy_storage, *const RegexParser>);
+        string::ctor_0(t_19.p(), c"r19 qwerty".as_ptr(), rt::zeroed!(allocator<i8>));
         RegexCheckOne(
             t_19.live(),
             {
-                string::ctor_0(t_20.p(), c"r<<Def:[0-9]+>>".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_20.p(), c"r<<Def:[0-9]+>>".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_20.live()
             },
             regex_parser_status::kSuccess,
             {
-                __Cr_function_fn_3a4ab::__Cr_ctor_Lambda_void_Lambda_647_cc568(
-                    t_21.p(),
-                    TestRegexParserSingleLines_Lambda_146 { _empty: 0 },
-                );
+                __Cr_function_703b7::<*const __policy_storage, *const RegexParser>::__Cr_ctor_Lambda_void_Lambda_647_cc568(t_21.p(), TestRegexParserSingleLines_Lambda_146 { _empty: 0 });
                 t_21.live()
             },
         );
@@ -362,20 +365,17 @@ pub unsafe fn TestRegexParserSingleLines() {
     {
         rt::temp!(t_22, string);
         rt::temp!(t_23, string);
-        rt::temp!(t_24, __Cr_function_fn_3a4ab);
-        string::ctor_0(t_22.p(), c"r19 qwerty".as_ptr(), rt::zeroed!(allocator_i8));
+        rt::temp!(t_24, __Cr_function_703b7<*const __policy_storage, *const RegexParser>);
+        string::ctor_0(t_22.p(), c"r19 qwerty".as_ptr(), rt::zeroed!(allocator<i8>));
         RegexCheckOne(
             t_22.live(),
             {
-                string::ctor_0(t_23.p(), c"r<<Def:[a-z]+>>".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_23.p(), c"r<<Def:[a-z]+>>".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_23.live()
             },
             regex_parser_status::kSuccess,
             {
-                __Cr_function_fn_3a4ab::__Cr_ctor_Lambda_void_Lambda_647_74410(
-                    t_24.p(),
-                    TestRegexParserSingleLines_Lambda_153 { _empty: 0 },
-                );
+                __Cr_function_703b7::<*const __policy_storage, *const RegexParser>::__Cr_ctor_Lambda_void_Lambda_647_74410(t_24.p(), TestRegexParserSingleLines_Lambda_153 { _empty: 0 });
                 t_24.live()
             },
         );
@@ -384,17 +384,17 @@ pub unsafe fn TestRegexParserSingleLines() {
     {
         rt::temp!(t_25, string);
         rt::temp!(t_26, string);
-        rt::temp!(t_27, __Cr_function_fn_3a4ab);
-        string::ctor_0(t_25.p(), c"aaabba".as_ptr(), rt::zeroed!(allocator_i8));
+        rt::temp!(t_27, __Cr_function_703b7<*const __policy_storage, *const RegexParser>);
+        string::ctor_0(t_25.p(), c"aaabba".as_ptr(), rt::zeroed!(allocator<i8>));
         RegexCheckOne(
             t_25.live(),
             {
-                string::ctor_0(t_26.p(), c"((aa+)|b)+?".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_26.p(), c"((aa+)|b)+?".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_26.live()
             },
             regex_parser_status::kWrongPattern,
             {
-                __Cr_function_fn_3a4ab::__Cr_ctor_Lambda_void_Lambda_647_40097(t_27.p(), Lambda_99 { _empty: 0 });
+                __Cr_function_703b7::<*const __policy_storage, *const RegexParser>::__Cr_ctor_Lambda_void_Lambda_647_40097(t_27.p(), Lambda_99 { _empty: 0 });
                 t_27.live()
             },
         );
@@ -403,17 +403,17 @@ pub unsafe fn TestRegexParserSingleLines() {
     {
         rt::temp!(t_28, string);
         rt::temp!(t_29, string);
-        rt::temp!(t_30, __Cr_function_fn_3a4ab);
-        string::ctor_0(t_28.p(), c"aaabba".as_ptr(), rt::zeroed!(allocator_i8));
+        rt::temp!(t_30, __Cr_function_703b7<*const __policy_storage, *const RegexParser>);
+        string::ctor_0(t_28.p(), c"aaabba".as_ptr(), rt::zeroed!(allocator<i8>));
         RegexCheckOne(
             t_28.live(),
             {
-                string::ctor_0(t_29.p(), c"(?:(?:aa+)|b)+?".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_29.p(), c"(?:(?:aa+)|b)+?".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_29.live()
             },
             regex_parser_status::kSuccess,
             {
-                __Cr_function_fn_3a4ab::__Cr_ctor_Lambda_void_Lambda_647_40097(t_30.p(), Lambda_99 { _empty: 0 });
+                __Cr_function_703b7::<*const __policy_storage, *const RegexParser>::__Cr_ctor_Lambda_void_Lambda_647_40097(t_30.p(), Lambda_99 { _empty: 0 });
                 t_30.live()
             },
         );
@@ -424,20 +424,17 @@ pub unsafe fn TestRegexParserSingleLines() {
     {
         rt::temp!(t_31, string);
         rt::temp!(t_32, string);
-        rt::temp!(t_33, __Cr_function_fn_3a4ab);
-        string::ctor_0(t_31.p(), c"r19 r20".as_ptr(), rt::zeroed!(allocator_i8));
+        rt::temp!(t_33, __Cr_function_703b7<*const __policy_storage, *const RegexParser>);
+        string::ctor_0(t_31.p(), c"r19 r20".as_ptr(), rt::zeroed!(allocator<i8>));
         RegexCheckOne(
             t_31.live(),
             {
-                string::ctor_0(t_32.p(), c"r<<Def:19>>".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_32.p(), c"r<<Def:19>>".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_32.live()
             },
             regex_parser_status::kSuccess,
             {
-                __Cr_function_fn_3a4ab::__Cr_ctor_Lambda_void_Lambda_647_2abee(
-                    t_33.p(),
-                    TestRegexParserSingleLines_Lambda_173 { _empty: 0 },
-                );
+                __Cr_function_703b7::<*const __policy_storage, *const RegexParser>::__Cr_ctor_Lambda_void_Lambda_647_2abee(t_33.p(), TestRegexParserSingleLines_Lambda_173 { _empty: 0 });
                 t_33.live()
             },
         );
@@ -445,20 +442,17 @@ pub unsafe fn TestRegexParserSingleLines() {
     {
         rt::temp!(t_34, string);
         rt::temp!(t_35, string);
-        rt::temp!(t_36, __Cr_function_fn_3a4ab);
-        string::ctor_0(t_34.p(), c"r19 r20".as_ptr(), rt::zeroed!(allocator_i8));
+        rt::temp!(t_36, __Cr_function_703b7<*const __policy_storage, *const RegexParser>);
+        string::ctor_0(t_34.p(), c"r19 r20".as_ptr(), rt::zeroed!(allocator<i8>));
         RegexCheckOne(
             t_34.live(),
             {
-                string::ctor_0(t_35.p(), c"r<<Def:[0-9]+>>".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_35.p(), c"r<<Def:[0-9]+>>".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_35.live()
             },
             regex_parser_status::kSuccess,
             {
-                __Cr_function_fn_3a4ab::__Cr_ctor_Lambda_void_Lambda_647_aa656(
-                    t_36.p(),
-                    TestRegexParserSingleLines_Lambda_180 { _empty: 0 },
-                );
+                __Cr_function_703b7::<*const __policy_storage, *const RegexParser>::__Cr_ctor_Lambda_void_Lambda_647_aa656(t_36.p(), TestRegexParserSingleLines_Lambda_180 { _empty: 0 });
                 t_36.live()
             },
         );
@@ -466,20 +460,17 @@ pub unsafe fn TestRegexParserSingleLines() {
     {
         rt::temp!(t_37, string);
         rt::temp!(t_38, string);
-        rt::temp!(t_39, __Cr_function_fn_3a4ab);
-        string::ctor_0(t_37.p(), c"r19 r20".as_ptr(), rt::zeroed!(allocator_i8));
+        rt::temp!(t_39, __Cr_function_703b7<*const __policy_storage, *const RegexParser>);
+        string::ctor_0(t_37.p(), c"r19 r20".as_ptr(), rt::zeroed!(allocator<i8>));
         RegexCheckOne(
             t_37.live(),
             {
-                string::ctor_0(t_38.p(), c"r<<Def0:[0-9]+>>.*?r<<Def1:[0-9]+>>".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_38.p(), c"r<<Def0:[0-9]+>>.*?r<<Def1:[0-9]+>>".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_38.live()
             },
             regex_parser_status::kSuccess,
             {
-                __Cr_function_fn_3a4ab::__Cr_ctor_Lambda_void_Lambda_647_2784f(
-                    t_39.p(),
-                    TestRegexParserSingleLines_Lambda_187 { _empty: 0 },
-                );
+                __Cr_function_703b7::<*const __policy_storage, *const RegexParser>::__Cr_ctor_Lambda_void_Lambda_647_2784f(t_39.p(), TestRegexParserSingleLines_Lambda_187 { _empty: 0 });
                 t_39.live()
             },
         );
@@ -487,20 +478,17 @@ pub unsafe fn TestRegexParserSingleLines() {
     {
         rt::temp!(t_40, string);
         rt::temp!(t_41, string);
-        rt::temp!(t_42, __Cr_function_fn_3a4ab);
-        string::ctor_0(t_40.p(), c"r19 r20".as_ptr(), rt::zeroed!(allocator_i8));
+        rt::temp!(t_42, __Cr_function_703b7<*const __policy_storage, *const RegexParser>);
+        string::ctor_0(t_40.p(), c"r19 r20".as_ptr(), rt::zeroed!(allocator<i8>));
         RegexCheckOne(
             t_40.live(),
             {
-                string::ctor_0(t_41.p(), c"r<<Def0:[0-9]+>>.*?r[0-9]".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_41.p(), c"r<<Def0:[0-9]+>>.*?r[0-9]".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_41.live()
             },
             regex_parser_status::kSuccess,
             {
-                __Cr_function_fn_3a4ab::__Cr_ctor_Lambda_void_Lambda_647_c2f67(
-                    t_42.p(),
-                    TestRegexParserSingleLines_Lambda_195 { _empty: 0 },
-                );
+                __Cr_function_703b7::<*const __policy_storage, *const RegexParser>::__Cr_ctor_Lambda_void_Lambda_647_c2f67(t_42.p(), TestRegexParserSingleLines_Lambda_195 { _empty: 0 });
                 t_42.live()
             },
         );
@@ -509,20 +497,17 @@ pub unsafe fn TestRegexParserSingleLines() {
     {
         rt::temp!(t_43, string);
         rt::temp!(t_44, string);
-        rt::temp!(t_45, __Cr_function_fn_3a4ab);
-        string::ctor_0(t_43.p(), c"r19".as_ptr(), rt::zeroed!(allocator_i8));
+        rt::temp!(t_45, __Cr_function_703b7<*const __policy_storage, *const RegexParser>);
+        string::ctor_0(t_43.p(), c"r19".as_ptr(), rt::zeroed!(allocator<i8>));
         RegexCheckOne(
             t_43.live(),
             {
-                string::ctor_0(t_44.p(), c"r<<Def0:[0-9]+>>.*?r<<Def1:[0-9]+>>".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_44.p(), c"r<<Def0:[0-9]+>>.*?r<<Def1:[0-9]+>>".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_44.live()
             },
             regex_parser_status::kNotMatched,
             {
-                __Cr_function_fn_3a4ab::__Cr_ctor_Lambda_void_Lambda_647_906bb(
-                    t_45.p(),
-                    TestRegexParserSingleLines_Lambda_203 { _empty: 0 },
-                );
+                __Cr_function_703b7::<*const __policy_storage, *const RegexParser>::__Cr_ctor_Lambda_void_Lambda_647_906bb(t_45.p(), TestRegexParserSingleLines_Lambda_203 { _empty: 0 });
                 t_45.live()
             },
         );
@@ -530,24 +515,21 @@ pub unsafe fn TestRegexParserSingleLines() {
     {
         rt::temp!(t_46, string);
         rt::temp!(t_47, string);
-        rt::temp!(t_48, __Cr_function_fn_3a4ab);
-        string::ctor_0(t_46.p(), c"r19 r19 r1".as_ptr(), rt::zeroed!(allocator_i8));
+        rt::temp!(t_48, __Cr_function_703b7<*const __policy_storage, *const RegexParser>);
+        string::ctor_0(t_46.p(), c"r19 r19 r1".as_ptr(), rt::zeroed!(allocator<i8>));
         RegexCheckOne(
             t_46.live(),
             {
                 string::ctor_0(
                     t_47.p(),
                     c"r<<Def0:[0-9]+>>.*?r<<Def0:[0-9]+>> r<<Def1:[0-9]+>>".as_ptr(),
-                    rt::zeroed!(allocator_i8),
+                    rt::zeroed!(allocator<i8>),
                 );
                 t_47.live()
             },
             regex_parser_status::kRedefinition,
             {
-                __Cr_function_fn_3a4ab::__Cr_ctor_Lambda_void_Lambda_647_e6f6f(
-                    t_48.p(),
-                    TestRegexParserSingleLines_Lambda_211 { _empty: 0 },
-                );
+                __Cr_function_703b7::<*const __policy_storage, *const RegexParser>::__Cr_ctor_Lambda_void_Lambda_647_e6f6f(t_48.p(), TestRegexParserSingleLines_Lambda_211 { _empty: 0 });
                 t_48.live()
             },
         );
@@ -555,20 +537,17 @@ pub unsafe fn TestRegexParserSingleLines() {
     {
         rt::temp!(t_49, string);
         rt::temp!(t_50, string);
-        rt::temp!(t_51, __Cr_function_fn_3a4ab);
-        string::ctor_0(t_49.p(), c"r19 r1".as_ptr(), rt::zeroed!(allocator_i8));
+        rt::temp!(t_51, __Cr_function_703b7<*const __policy_storage, *const RegexParser>);
+        string::ctor_0(t_49.p(), c"r19 r1".as_ptr(), rt::zeroed!(allocator<i8>));
         RegexCheckOne(
             t_49.live(),
             {
-                string::ctor_0(t_50.p(), c"r<<Def0:[0-9]+>> (r1)".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_50.p(), c"r<<Def0:[0-9]+>> (r1)".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_50.live()
             },
             regex_parser_status::kWrongPattern,
             {
-                __Cr_function_fn_3a4ab::__Cr_ctor_Lambda_void_Lambda_647_301d2(
-                    t_51.p(),
-                    TestRegexParserSingleLines_Lambda_219 { _empty: 0 },
-                );
+                __Cr_function_703b7::<*const __policy_storage, *const RegexParser>::__Cr_ctor_Lambda_void_Lambda_647_301d2(t_51.p(), TestRegexParserSingleLines_Lambda_219 { _empty: 0 });
                 t_51.live()
             },
         );
@@ -579,20 +558,17 @@ pub unsafe fn TestRegexParserSingleLines() {
     {
         rt::temp!(t_52, string);
         rt::temp!(t_53, string);
-        rt::temp!(t_54, __Cr_function_fn_3a4ab);
-        string::ctor_0(t_52.p(), c"r19 r1".as_ptr(), rt::zeroed!(allocator_i8));
+        rt::temp!(t_54, __Cr_function_703b7<*const __policy_storage, *const RegexParser>);
+        string::ctor_0(t_52.p(), c"r19 r1".as_ptr(), rt::zeroed!(allocator<i8>));
         RegexCheckOne(
             t_52.live(),
             {
-                string::ctor_0(t_53.p(), c"r[0-9].*?r<<Undef>>".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_53.p(), c"r[0-9].*?r<<Undef>>".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_53.live()
             },
             regex_parser_status::kDefNotFound,
             {
-                __Cr_function_fn_3a4ab::__Cr_ctor_Lambda_void_Lambda_647_3b201(
-                    t_54.p(),
-                    TestRegexParserSingleLines_Lambda_229 { _empty: 0 },
-                );
+                __Cr_function_703b7::<*const __policy_storage, *const RegexParser>::__Cr_ctor_Lambda_void_Lambda_647_3b201(t_54.p(), TestRegexParserSingleLines_Lambda_229 { _empty: 0 });
                 t_54.live()
             },
         );
@@ -600,20 +576,17 @@ pub unsafe fn TestRegexParserSingleLines() {
     {
         rt::temp!(t_55, string);
         rt::temp!(t_56, string);
-        rt::temp!(t_57, __Cr_function_fn_3a4ab);
-        string::ctor_0(t_55.p(), c"r19 r1".as_ptr(), rt::zeroed!(allocator_i8));
+        rt::temp!(t_57, __Cr_function_703b7<*const __policy_storage, *const RegexParser>);
+        string::ctor_0(t_55.p(), c"r19 r1".as_ptr(), rt::zeroed!(allocator<i8>));
         RegexCheckOne(
             t_55.live(),
             {
-                string::ctor_0(t_56.p(), c"r<<Def0:[0-9]+>>.*?<<Undef>>".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_56.p(), c"r<<Def0:[0-9]+>>.*?<<Undef>>".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_56.live()
             },
             regex_parser_status::kDefNotFound,
             {
-                __Cr_function_fn_3a4ab::__Cr_ctor_Lambda_void_Lambda_647_a8471(
-                    t_57.p(),
-                    TestRegexParserSingleLines_Lambda_236 { _empty: 0 },
-                );
+                __Cr_function_703b7::<*const __policy_storage, *const RegexParser>::__Cr_ctor_Lambda_void_Lambda_647_a8471(t_57.p(), TestRegexParserSingleLines_Lambda_236 { _empty: 0 });
                 t_57.live()
             },
         );
@@ -621,20 +594,17 @@ pub unsafe fn TestRegexParserSingleLines() {
     {
         rt::temp!(t_58, string);
         rt::temp!(t_59, string);
-        rt::temp!(t_60, __Cr_function_fn_3a4ab);
-        string::ctor_0(t_58.p(), c"r19 r19".as_ptr(), rt::zeroed!(allocator_i8));
+        rt::temp!(t_60, __Cr_function_703b7<*const __policy_storage, *const RegexParser>);
+        string::ctor_0(t_58.p(), c"r19 r19".as_ptr(), rt::zeroed!(allocator<i8>));
         RegexCheckOne(
             t_58.live(),
             {
-                string::ctor_0(t_59.p(), c"r<<Def0:[0-9]+>>.*?<<Def0>>".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_59.p(), c"r<<Def0:[0-9]+>>.*?<<Def0>>".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_59.live()
             },
             regex_parser_status::kDefNotFound,
             {
-                __Cr_function_fn_3a4ab::__Cr_ctor_Lambda_void_Lambda_647_16367(
-                    t_60.p(),
-                    TestRegexParserSingleLines_Lambda_244 { _empty: 0 },
-                );
+                __Cr_function_703b7::<*const __policy_storage, *const RegexParser>::__Cr_ctor_Lambda_void_Lambda_647_16367(t_60.p(), TestRegexParserSingleLines_Lambda_244 { _empty: 0 });
                 t_60.live()
             },
         );
@@ -654,7 +624,7 @@ pub unsafe fn start_register_test_RegexParserSingleLines() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_RegexParserSingleLines.p());
+    rt::at_exit!(register_test_RegexParserSingleLines.p());
 }
 
 #[repr(C)]
@@ -669,11 +639,11 @@ impl TestRegexParserSingleLines_Lambda_146 {
         {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), c"Def".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"Def".as_ptr(), rt::zeroed!(allocator<i8>));
             TestSymbolValue(
                 t_1.live(),
                 {
-                    string::ctor_0(t_2.p(), c"19".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_2.p(), c"19".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 p,
@@ -694,11 +664,11 @@ impl TestRegexParserSingleLines_Lambda_153 {
         {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), c"Def".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"Def".as_ptr(), rt::zeroed!(allocator<i8>));
             TestSymbolValue(
                 t_1.live(),
                 {
-                    string::ctor_0(t_2.p(), c"ty".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_2.p(), c"ty".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 p,
@@ -719,11 +689,11 @@ impl TestRegexParserSingleLines_Lambda_173 {
         {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), c"Def".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"Def".as_ptr(), rt::zeroed!(allocator<i8>));
             TestSymbolValue(
                 t_1.live(),
                 {
-                    string::ctor_0(t_2.p(), c"19".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_2.p(), c"19".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 p,
@@ -744,11 +714,11 @@ impl TestRegexParserSingleLines_Lambda_180 {
         {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), c"Def".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"Def".as_ptr(), rt::zeroed!(allocator<i8>));
             TestSymbolValue(
                 t_1.live(),
                 {
-                    string::ctor_0(t_2.p(), c"19".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_2.p(), c"19".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 p,
@@ -769,11 +739,11 @@ impl TestRegexParserSingleLines_Lambda_187 {
         {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), c"Def0".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"Def0".as_ptr(), rt::zeroed!(allocator<i8>));
             TestSymbolValue(
                 t_1.live(),
                 {
-                    string::ctor_0(t_2.p(), c"19".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_2.p(), c"19".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 p,
@@ -782,11 +752,11 @@ impl TestRegexParserSingleLines_Lambda_187 {
         {
             rt::temp!(t_3, string);
             rt::temp!(t_4, string);
-            string::ctor_0(t_3.p(), c"Def1".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_3.p(), c"Def1".as_ptr(), rt::zeroed!(allocator<i8>));
             TestSymbolValue(
                 t_3.live(),
                 {
-                    string::ctor_0(t_4.p(), c"20".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_4.p(), c"20".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_4.live()
                 },
                 p,
@@ -807,11 +777,11 @@ impl TestRegexParserSingleLines_Lambda_195 {
         {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), c"Def0".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"Def0".as_ptr(), rt::zeroed!(allocator<i8>));
             TestSymbolValue(
                 t_1.live(),
                 {
-                    string::ctor_0(t_2.p(), c"19".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_2.p(), c"19".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 p,
@@ -832,7 +802,7 @@ impl TestRegexParserSingleLines_Lambda_203 {
         rt::check!(
             !{
                 rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), c"Def0".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_1.p(), c"Def0".as_ptr(), rt::zeroed!(allocator<i8>));
                 RegexParser::IsSymbolDefined(p, t_1.live())
             },
             V8_Fatal,
@@ -841,7 +811,7 @@ impl TestRegexParserSingleLines_Lambda_203 {
         rt::check!(
             !{
                 rt::temp!(t_2, string);
-                string::ctor_0(t_2.p(), c"Def1".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_2.p(), c"Def1".as_ptr(), rt::zeroed!(allocator<i8>));
                 RegexParser::IsSymbolDefined(p, t_2.live())
             },
             V8_Fatal,
@@ -862,7 +832,7 @@ impl TestRegexParserSingleLines_Lambda_211 {
         rt::check!(
             !{
                 rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), c"Def0".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_1.p(), c"Def0".as_ptr(), rt::zeroed!(allocator<i8>));
                 RegexParser::IsSymbolDefined(p, t_1.live())
             },
             V8_Fatal,
@@ -871,7 +841,7 @@ impl TestRegexParserSingleLines_Lambda_211 {
         rt::check!(
             !{
                 rt::temp!(t_2, string);
-                string::ctor_0(t_2.p(), c"Def1".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_2.p(), c"Def1".as_ptr(), rt::zeroed!(allocator<i8>));
                 RegexParser::IsSymbolDefined(p, t_2.live())
             },
             V8_Fatal,
@@ -892,7 +862,7 @@ impl TestRegexParserSingleLines_Lambda_219 {
         rt::check!(
             !{
                 rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), c"Def0".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_1.p(), c"Def0".as_ptr(), rt::zeroed!(allocator<i8>));
                 RegexParser::IsSymbolDefined(p, t_1.live())
             },
             V8_Fatal,
@@ -913,7 +883,7 @@ impl TestRegexParserSingleLines_Lambda_229 {
         rt::check!(
             !{
                 rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), c"Undef".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_1.p(), c"Undef".as_ptr(), rt::zeroed!(allocator<i8>));
                 RegexParser::IsSymbolDefined(p, t_1.live())
             },
             V8_Fatal,
@@ -934,7 +904,7 @@ impl TestRegexParserSingleLines_Lambda_236 {
         rt::check!(
             !{
                 rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), c"Undef".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_1.p(), c"Undef".as_ptr(), rt::zeroed!(allocator<i8>));
                 RegexParser::IsSymbolDefined(p, t_1.live())
             },
             V8_Fatal,
@@ -943,7 +913,7 @@ impl TestRegexParserSingleLines_Lambda_236 {
         rt::check!(
             !{
                 rt::temp!(t_2, string);
-                string::ctor_0(t_2.p(), c"Def0".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_2.p(), c"Def0".as_ptr(), rt::zeroed!(allocator<i8>));
                 RegexParser::IsSymbolDefined(p, t_2.live())
             },
             V8_Fatal,
@@ -964,7 +934,7 @@ impl TestRegexParserSingleLines_Lambda_244 {
         rt::check!(
             !{
                 rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), c"Def0".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_1.p(), c"Def0".as_ptr(), rt::zeroed!(allocator<i8>));
                 RegexParser::IsSymbolDefined(p, t_1.live())
             },
             V8_Fatal,
@@ -979,14 +949,14 @@ pub unsafe fn TestRegexParserMultiLines() {
         rt::temp!(t_1, vector_string);
         rt::temp!(t_5, [string; 2]);
         rt::temp!(t_4, vector_string);
-        rt::temp!(t_7, __Cr_function_fn_3a4ab);
+        rt::temp!(t_7, __Cr_function_703b7<*const __policy_storage, *const RegexParser>);
         vector_string::__Cr_ctor_initializer_list_string_a6bf0(
             t_1.p(),
-            initializer_list_string {
+            initializer_list::<string> {
                 __begin_: {
                     let a_3 = t_2.p() as *mut string;
-                    string::ctor_0(a_3, c" a b a b c a".as_ptr(), rt::zeroed!(allocator_i8));
-                    string::ctor_0(a_3.add(1), c" a b a b c a".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(a_3, c" a b a b c a".as_ptr(), rt::zeroed!(allocator<i8>));
+                    string::ctor_0(a_3.add(1), c" a b a b c a".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 } as *const string,
                 __size_: 2,
@@ -997,11 +967,11 @@ pub unsafe fn TestRegexParserMultiLines() {
             {
                 vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                     t_4.p(),
-                    initializer_list_string {
+                    initializer_list::<string> {
                         __begin_: {
                             let a_6 = t_5.p() as *mut string;
-                            string::ctor_0(a_6, c"a b c".as_ptr(), rt::zeroed!(allocator_i8));
-                            string::ctor_0(a_6.add(1), c"a b c".as_ptr(), rt::zeroed!(allocator_i8));
+                            string::ctor_0(a_6, c"a b c".as_ptr(), rt::zeroed!(allocator<i8>));
+                            string::ctor_0(a_6.add(1), c"a b c".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_5.live()
                         } as *const string,
                         __size_: 2,
@@ -1011,7 +981,7 @@ pub unsafe fn TestRegexParserMultiLines() {
             },
             regex_parser_status::kSuccess,
             {
-                __Cr_function_fn_3a4ab::__Cr_ctor_Lambda_void_Lambda_647_a36d1(t_7.p(), Lambda_72 { _empty: 0 });
+                __Cr_function_703b7::<*const __policy_storage, *const RegexParser>::__Cr_ctor_Lambda_void_Lambda_647_a36d1(t_7.p(), Lambda_72 { _empty: 0 });
                 t_7.live()
             },
         );
@@ -1021,14 +991,14 @@ pub unsafe fn TestRegexParserMultiLines() {
         rt::temp!(t_8, vector_string);
         rt::temp!(t_12, [string; 2]);
         rt::temp!(t_11, vector_string);
-        rt::temp!(t_14, __Cr_function_fn_3a4ab);
+        rt::temp!(t_14, __Cr_function_703b7<*const __policy_storage, *const RegexParser>);
         vector_string::__Cr_ctor_initializer_list_string_a6bf0(
             t_8.p(),
-            initializer_list_string {
+            initializer_list::<string> {
                 __begin_: {
                     let a_10 = t_9.p() as *mut string;
-                    string::ctor_0(a_10, c"r16 = r15".as_ptr(), rt::zeroed!(allocator_i8));
-                    string::ctor_0(a_10.add(1), c"r17 = r16".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(a_10, c"r16 = r15".as_ptr(), rt::zeroed!(allocator<i8>));
+                    string::ctor_0(a_10.add(1), c"r17 = r16".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_9.live()
                 } as *const string,
                 __size_: 2,
@@ -1039,11 +1009,11 @@ pub unsafe fn TestRegexParserMultiLines() {
             {
                 vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                     t_11.p(),
-                    initializer_list_string {
+                    initializer_list::<string> {
                         __begin_: {
                             let a_13 = t_12.p() as *mut string;
-                            string::ctor_0(a_13, c"<<Def:r[0-9]+>> = r[0-9]+".as_ptr(), rt::zeroed!(allocator_i8));
-                            string::ctor_0(a_13.add(1), c"[0-9]+ = <<Def>>".as_ptr(), rt::zeroed!(allocator_i8));
+                            string::ctor_0(a_13, c"<<Def:r[0-9]+>> = r[0-9]+".as_ptr(), rt::zeroed!(allocator<i8>));
+                            string::ctor_0(a_13.add(1), c"[0-9]+ = <<Def>>".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_12.live()
                         } as *const string,
                         __size_: 2,
@@ -1053,10 +1023,7 @@ pub unsafe fn TestRegexParserMultiLines() {
             },
             regex_parser_status::kSuccess,
             {
-                __Cr_function_fn_3a4ab::__Cr_ctor_Lambda_void_Lambda_647_c5b8b(
-                    t_14.p(),
-                    TestRegexParserMultiLines_Lambda_261 { _empty: 0 },
-                );
+                __Cr_function_703b7::<*const __policy_storage, *const RegexParser>::__Cr_ctor_Lambda_void_Lambda_647_c5b8b(t_14.p(), TestRegexParserMultiLines_Lambda_261 { _empty: 0 });
                 t_14.live()
             },
         );
@@ -1066,15 +1033,15 @@ pub unsafe fn TestRegexParserMultiLines() {
         rt::temp!(t_15, vector_string);
         rt::temp!(t_19, [string; 3]);
         rt::temp!(t_18, vector_string);
-        rt::temp!(t_21, __Cr_function_fn_3a4ab);
+        rt::temp!(t_21, __Cr_function_703b7<*const __policy_storage, *const RegexParser>);
         vector_string::__Cr_ctor_initializer_list_string_a6bf0(
             t_15.p(),
-            initializer_list_string {
+            initializer_list::<string> {
                 __begin_: {
                     let a_17 = t_16.p() as *mut string;
-                    string::ctor_0(a_17, c"r16 = r15 + r13".as_ptr(), rt::zeroed!(allocator_i8));
-                    string::ctor_0(a_17.add(1), c"r17 = r16 + r14".as_ptr(), rt::zeroed!(allocator_i8));
-                    string::ctor_0(a_17.add(2), c"r19 = r14".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(a_17, c"r16 = r15 + r13".as_ptr(), rt::zeroed!(allocator<i8>));
+                    string::ctor_0(a_17.add(1), c"r17 = r16 + r14".as_ptr(), rt::zeroed!(allocator<i8>));
+                    string::ctor_0(a_17.add(2), c"r19 = r14".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_16.live()
                 } as *const string,
                 __size_: 3,
@@ -1085,19 +1052,19 @@ pub unsafe fn TestRegexParserMultiLines() {
             {
                 vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                     t_18.p(),
-                    initializer_list_string {
+                    initializer_list::<string> {
                         __begin_: {
                             let a_20 = t_19.p() as *mut string;
-                            string::ctor_0(a_20, c"<<Def0:r[0-9]+>> = r[0-9]+".as_ptr(), rt::zeroed!(allocator_i8));
+                            string::ctor_0(a_20, c"<<Def0:r[0-9]+>> = r[0-9]+".as_ptr(), rt::zeroed!(allocator<i8>));
                             string::ctor_0(
                                 a_20.add(1),
                                 c"<<Def1:r[0-9]+>> = <<Def0>> \\+ <<Def2:r[0-9]+>>".as_ptr(),
-                                rt::zeroed!(allocator_i8),
+                                rt::zeroed!(allocator<i8>),
                             );
                             string::ctor_0(
                                 a_20.add(2),
                                 c"<<Def3:r[0-9]+>> = <<Def2>>".as_ptr(),
-                                rt::zeroed!(allocator_i8),
+                                rt::zeroed!(allocator<i8>),
                             );
                             t_19.live()
                         } as *const string,
@@ -1108,10 +1075,7 @@ pub unsafe fn TestRegexParserMultiLines() {
             },
             regex_parser_status::kSuccess,
             {
-                __Cr_function_fn_3a4ab::__Cr_ctor_Lambda_void_Lambda_647_cf093(
-                    t_21.p(),
-                    TestRegexParserMultiLines_Lambda_272 { _empty: 0 },
-                );
+                __Cr_function_703b7::<*const __policy_storage, *const RegexParser>::__Cr_ctor_Lambda_void_Lambda_647_cf093(t_21.p(), TestRegexParserMultiLines_Lambda_272 { _empty: 0 });
                 t_21.live()
             },
         );
@@ -1122,14 +1086,14 @@ pub unsafe fn TestRegexParserMultiLines() {
         rt::temp!(t_22, vector_string);
         rt::temp!(t_26, [string; 2]);
         rt::temp!(t_25, vector_string);
-        rt::temp!(t_28, __Cr_function_fn_3a4ab);
+        rt::temp!(t_28, __Cr_function_703b7<*const __policy_storage, *const RegexParser>);
         vector_string::__Cr_ctor_initializer_list_string_a6bf0(
             t_22.p(),
-            initializer_list_string {
+            initializer_list::<string> {
                 __begin_: {
                     let a_24 = t_23.p() as *mut string;
-                    string::ctor_0(a_24, c"r16 = r15".as_ptr(), rt::zeroed!(allocator_i8));
-                    string::ctor_0(a_24.add(1), c"r17 = r19".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(a_24, c"r16 = r15".as_ptr(), rt::zeroed!(allocator<i8>));
+                    string::ctor_0(a_24.add(1), c"r17 = r19".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_23.live()
                 } as *const string,
                 __size_: 2,
@@ -1140,11 +1104,11 @@ pub unsafe fn TestRegexParserMultiLines() {
             {
                 vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                     t_25.p(),
-                    initializer_list_string {
+                    initializer_list::<string> {
                         __begin_: {
                             let a_27 = t_26.p() as *mut string;
-                            string::ctor_0(a_27, c"<<Def:r[0-9]+>> = r[0-9]+".as_ptr(), rt::zeroed!(allocator_i8));
-                            string::ctor_0(a_27.add(1), c"[0-9]+ = <<Def>>".as_ptr(), rt::zeroed!(allocator_i8));
+                            string::ctor_0(a_27, c"<<Def:r[0-9]+>> = r[0-9]+".as_ptr(), rt::zeroed!(allocator<i8>));
+                            string::ctor_0(a_27.add(1), c"[0-9]+ = <<Def>>".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_26.live()
                         } as *const string,
                         __size_: 2,
@@ -1154,10 +1118,7 @@ pub unsafe fn TestRegexParserMultiLines() {
             },
             regex_parser_status::kNotMatched,
             {
-                __Cr_function_fn_3a4ab::__Cr_ctor_Lambda_void_Lambda_647_4ea5a(
-                    t_28.p(),
-                    TestRegexParserMultiLines_Lambda_285 { _empty: 0 },
-                );
+                __Cr_function_703b7::<*const __policy_storage, *const RegexParser>::__Cr_ctor_Lambda_void_Lambda_647_4ea5a(t_28.p(), TestRegexParserMultiLines_Lambda_285 { _empty: 0 });
                 t_28.live()
             },
         );
@@ -1177,7 +1138,7 @@ pub unsafe fn start_register_test_RegexParserMultiLines() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_RegexParserMultiLines.p());
+    rt::at_exit!(register_test_RegexParserMultiLines.p());
 }
 
 #[repr(C)]
@@ -1192,11 +1153,11 @@ impl TestRegexParserMultiLines_Lambda_261 {
         {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), c"Def".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"Def".as_ptr(), rt::zeroed!(allocator<i8>));
             TestSymbolValue(
                 t_1.live(),
                 {
-                    string::ctor_0(t_2.p(), c"r16".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_2.p(), c"r16".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 p,
@@ -1217,11 +1178,11 @@ impl TestRegexParserMultiLines_Lambda_272 {
         {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), c"Def0".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"Def0".as_ptr(), rt::zeroed!(allocator<i8>));
             TestSymbolValue(
                 t_1.live(),
                 {
-                    string::ctor_0(t_2.p(), c"r16".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_2.p(), c"r16".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 p,
@@ -1230,11 +1191,11 @@ impl TestRegexParserMultiLines_Lambda_272 {
         {
             rt::temp!(t_3, string);
             rt::temp!(t_4, string);
-            string::ctor_0(t_3.p(), c"Def1".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_3.p(), c"Def1".as_ptr(), rt::zeroed!(allocator<i8>));
             TestSymbolValue(
                 t_3.live(),
                 {
-                    string::ctor_0(t_4.p(), c"r17".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_4.p(), c"r17".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_4.live()
                 },
                 p,
@@ -1243,11 +1204,11 @@ impl TestRegexParserMultiLines_Lambda_272 {
         {
             rt::temp!(t_5, string);
             rt::temp!(t_6, string);
-            string::ctor_0(t_5.p(), c"Def2".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_5.p(), c"Def2".as_ptr(), rt::zeroed!(allocator<i8>));
             TestSymbolValue(
                 t_5.live(),
                 {
-                    string::ctor_0(t_6.p(), c"r14".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_6.p(), c"r14".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 },
                 p,
@@ -1256,11 +1217,11 @@ impl TestRegexParserMultiLines_Lambda_272 {
         {
             rt::temp!(t_7, string);
             rt::temp!(t_8, string);
-            string::ctor_0(t_7.p(), c"Def3".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_7.p(), c"Def3".as_ptr(), rt::zeroed!(allocator<i8>));
             TestSymbolValue(
                 t_7.live(),
                 {
-                    string::ctor_0(t_8.p(), c"r19".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_8.p(), c"r19".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_8.live()
                 },
                 p,
@@ -1281,11 +1242,11 @@ impl TestRegexParserMultiLines_Lambda_285 {
         {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), c"Def".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"Def".as_ptr(), rt::zeroed!(allocator<i8>));
             TestSymbolValue(
                 t_1.live(),
                 {
-                    string::ctor_0(t_2.p(), c"r16".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_2.p(), c"r16".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 p,
@@ -1340,7 +1301,7 @@ impl rt::Destroy for RegexParser {
 impl RegexParser {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        map_string_SymbolInfo::dtor(&raw mut (*this).map_);
+        map_string_SymbolInfo::__Cr_dtor_676ba(&raw mut (*this).map_);
         regex::dtor(&raw mut (*this).symbol_ref_regex_);
     }
 
@@ -1384,7 +1345,7 @@ impl RegexParser_SymbolInfo {
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::dtor(&raw mut (*this).matched_value_); }
+    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).matched_value_); }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, matched_value: *const string) {
@@ -1423,7 +1384,7 @@ impl RegexParser_SymbolVectorElem {
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::dtor(&raw mut (*this).symbol_name_); }
+    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).symbol_name_); }
 
     #[inline]
     pub unsafe fn ctor_bool(this: *mut Self, is_def: bool, symbol_name: *const string) {
@@ -1490,7 +1451,7 @@ impl RegexParser {
         if status != regex_parser_status::kSuccess {
             return status;
         }
-        let mut match_ = smatch::new();
+        let mut match_ = match_results::<__wrap_iter<*const i8>>::__Cr_new_34e7e();
         let _match = rt::guard(&raw mut match_);
         if {
             rt::temp!(t_1, regex);
@@ -1501,7 +1462,9 @@ impl RegexParser {
         }
         // This checks that no backreference groups were used in the pattern except
         // for those added by ParseSymbolsInPattern.
-        if vector_SymbolVectorElem::size(&raw const symbols_refs) != smatch::size(&raw const match_).wrapping_sub(1) {
+        if vector_SymbolVectorElem::size(&raw const symbols_refs)
+            != match_results::<__wrap_iter<*const i8>>::size(&raw const match_).wrapping_sub(1)
+        {
             return regex_parser_status::kWrongPattern;
         }
         status = Self::CheckSymbolsMatchedValues(this, &raw const symbols_refs, &raw const match_);
@@ -1515,8 +1478,12 @@ impl RegexParser {
     // Returns whether a symbol is defined in the symbol name.
     #[inline]
     pub unsafe fn IsSymbolDefined(this: *const Self, symbol_name: *const string) -> bool {
-        let symbol_map_iter = map_string_SymbolInfo::find(&raw const (*this).map_, symbol_name);
-        op_ne___map_const_iterator_84d7_ref(symbol_map_iter, end_map_string_SymbolInfo(&raw const (*this).map_))
+        let symbol_map_iter =
+            map_string_SymbolInfo::__Cr_find_string_ref_const_053df(&raw const (*this).map_, symbol_name);
+        __Cr_op_ne_T_T_02a41::<string, RegexParser_SymbolInfo, __tree_node_98ed>(
+            symbol_map_iter,
+            end_map_string_SymbolInfo(&raw const (*this).map_),
+        )
     }
 
     // Returns the matched value for a symbol.
@@ -1525,10 +1492,9 @@ impl RegexParser {
         string::__Cr_ctor_string_ref_366d5(
             ret,
             RegexParser_SymbolInfo::matched_value(
-                &raw const (*__map_const_iterator_84d7::op_arrow(&map_string_SymbolInfo::find(
-                    &raw const (*this).map_,
-                    symbol_name,
-                )))
+                &raw const (*__map_const_iterator::<__tree_const_iterator_b076>::__Cr_op_arrow_const_d574b(
+                    &map_string_SymbolInfo::__Cr_find_string_ref_const_053df(&raw const (*this).map_, symbol_name),
+                ))
                 .second,
             ),
         );
@@ -1541,12 +1507,12 @@ impl RegexParser {
             op_shl_char_traits_i8_i8_ptr(os, c"Printing symbol table...".as_ptr()),
             Some(endl_i8_char_traits_i8),
         );
-        let mut begin_1 = map_string_SymbolInfo::begin(&raw const (*this).map_);
-        let end_1 = map_string_SymbolInfo::end(&raw const (*this).map_);
-        while op_ne___map_const_iterator_84d7_ref(begin_1, end_1) {
-            let t: *const pair_const_string_SymbolInfo = __map_const_iterator_84d7::op_deref(&raw const begin_1);
-            let sym_name: *const string = &raw const (*t).first;
-            let sym_info: *const RegexParser_SymbolInfo = &raw const (*t).second;
+        let mut begin_1 = map_string_SymbolInfo::begin_const::<__tree_node_98ed>(&raw const (*this).map_);
+        let end_1 = map_string_SymbolInfo::end_const::<__tree_node_98ed>(&raw const (*this).map_);
+        while __Cr_op_ne_T_T_02a41::<string, RegexParser_SymbolInfo, __tree_node_98ed>(begin_1, end_1) {
+            let t = __map_const_iterator::<__tree_const_iterator_b076>::__Cr_op_deref_const_ff0ab(&raw const begin_1);
+            let sym_name = &raw const (*t).first;
+            let sym_info = &raw const (*t).second;
             ostream::__Cr_op_shl_fn_54236(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_i8_char_traits_i8_allocator_i8(
@@ -1563,7 +1529,7 @@ impl RegexParser {
                 ),
                 Some(endl_i8_char_traits_i8),
             );
-            __map_const_iterator_84d7::op_inc(&raw mut begin_1);
+            __map_const_iterator::<__tree_const_iterator_b076>::op_inc(&raw mut begin_1);
         }
     }
 }
@@ -1582,17 +1548,23 @@ impl RegexParser {
     #[inline]
     pub unsafe fn ProcessSymbol(
         this: *const Self,
-        match_: *const smatch,
+        match_: *const match_results<__wrap_iter<*const i8>>,
         symbols_refs: *mut vector_SymbolVectorElem,
         new_pattern: *mut string,
     ) -> RegexParser_Status {
-        let is_def: bool = ssub_match::length(smatch::op_index(match_, Self::kDefRegex as usize)) != 0;
+        let is_def = sub_match::<__wrap_iter<*const i8>>::length(match_results::<__wrap_iter<*const i8>>::op_index(
+            match_,
+            Self::kDefRegex as usize,
+        )) != 0;
         let mut symbol_name = rt::room!(string);
-        ssub_match::to_string(&raw mut symbol_name, smatch::op_index(match_, Self::kName as usize));
+        sub_match::<__wrap_iter<*const i8>>::to_string(
+            &raw mut symbol_name,
+            match_results::<__wrap_iter<*const i8>>::op_index(match_, Self::kName as usize),
+        );
         let _symbol_name = rt::guard(&raw mut symbol_name);
         if is_def {
             // Make sure the symbol isn't already defined.
-            let symbol_iter: __wrap_iter_SymbolVectorElem_ptr = {
+            let symbol_iter: __wrap_iter<*mut RegexParser_SymbolVectorElem> = {
                 rt::temp!(t_1, RegexParser_ProcessSymbol_Lambda);
                 find_if_d616(
                     vector_SymbolVectorElem::begin(symbols_refs),
@@ -1604,25 +1576,38 @@ impl RegexParser {
                     },
                 )
             };
-            if !op_eq(symbol_iter, end_vector_SymbolVectorElem(symbols_refs)) {
+            if !__Cr_op_eq_T_T_bc68b::<RegexParser_SymbolVectorElem>(
+                symbol_iter,
+                __Cr_end_T_50_592b3::<RegexParser_SymbolVectorElem>(symbols_refs),
+            ) {
                 return regex_parser_status::kRedefinition;
             }
             vector_SymbolVectorElem::emplace_back_bool_string_ref(symbols_refs, &mut true, &raw const symbol_name);
             string::append(new_pattern, c"(".as_ptr());
             {
                 rt::temp!(t_3, string);
-                ssub_match::to_string(t_3.p(), smatch::op_index(match_, Self::kDefRegex as usize));
+                sub_match::<__wrap_iter<*const i8>>::to_string(
+                    t_3.p(),
+                    match_results::<__wrap_iter<*const i8>>::op_index(match_, Self::kDefRegex as usize),
+                );
                 string::append_string_ref(new_pattern, t_3.live());
             }
             string::append(new_pattern, c")".as_ptr());
         } else {
-            let symbol_map_iter = map_string_SymbolInfo::find(&raw const (*this).map_, &raw const symbol_name);
-            if op_eq___map_const_iterator_84d7_ref(symbol_map_iter, end_map_string_SymbolInfo(&raw const (*this).map_))
-            {
+            let symbol_map_iter = map_string_SymbolInfo::__Cr_find_string_ref_const_053df(
+                &raw const (*this).map_,
+                &raw const symbol_name,
+            );
+            if __Cr_op_eq_T_T_70eaf::<string, RegexParser_SymbolInfo, __tree_node_98ed>(
+                symbol_map_iter,
+                end_map_string_SymbolInfo(&raw const (*this).map_),
+            ) {
                 return regex_parser_status::kDefNotFound;
             }
-            let sym_info: *const RegexParser_SymbolInfo =
-                &raw const (*__map_const_iterator_84d7::op_arrow(&raw const symbol_map_iter)).second;
+            let sym_info = &raw const (*__map_const_iterator::<__tree_const_iterator_b076>::__Cr_op_arrow_const_d574b(
+                &raw const symbol_map_iter,
+            ))
+            .second;
             string::append(new_pattern, c"(".as_ptr());
             string::append_string_ref(new_pattern, RegexParser_SymbolInfo::matched_value(sym_info));
             string::append(new_pattern, c")".as_ptr());
@@ -1653,7 +1638,7 @@ impl RegexParser_ProcessSymbol_Lambda {
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::dtor(&raw mut (*this).symbol_name); }
+    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).symbol_name); }
 }
 
 impl RegexParser {
@@ -1668,9 +1653,9 @@ impl RegexParser {
     ) -> RegexParser_Status {
         let mut low = string::cbegin(pattern);
         let high = string::cend(pattern);
-        let mut match_ = smatch::new();
+        let mut match_ = match_results::<__wrap_iter<*const i8>>::__Cr_new_34e7e();
         let _match = rt::guard(&raw mut match_);
-        while !op_eq___wrap_iter_const_i8_ptr_ref(low, high) {
+        while !__Cr_op_eq_T_T_1f82b::<i8>(low, high) {
             // Search for a symbol reference.
             if !regex_search_const_i8_ptr_6653(
                 low,
@@ -1682,19 +1667,24 @@ impl RegexParser {
                 string::append___wrap_iter_const_i8_ptr_0(raw_pattern, low, high);
                 break;
             }
-            if smatch::size(&raw const match_) != Self::kSize as usize {
+            if match_results::<__wrap_iter<*const i8>>::size(&raw const match_) != Self::kSize as usize {
                 return regex_parser_status::kWrongPattern;
             }
             {
                 rt::temp!(t_1, string);
-                ssub_match::to_string(t_1.p(), smatch::prefix(&raw const match_));
+                sub_match::<__wrap_iter<*const i8>>::to_string(
+                    t_1.p(),
+                    match_results::<__wrap_iter<*const i8>>::prefix(&raw const match_),
+                );
                 string::append_string_ref(raw_pattern, t_1.live());
             }
             let status = Self::ProcessSymbol(this, &raw const match_, symbols_refs, raw_pattern);
             if status != regex_parser_status::kSuccess {
                 return status;
             }
-            low = (*smatch::op_index(&raw const match_, Self::kFullSubmatch as usize)).base.second;
+            low = (*match_results::<__wrap_iter<*const i8>>::op_index(&raw const match_, Self::kFullSubmatch as usize))
+                .base
+                .second;
         }
         regex_parser_status::kSuccess
     }
@@ -1705,7 +1695,7 @@ impl RegexParser {
     pub unsafe fn CheckSymbolsMatchedValues(
         this: *const Self,
         symbols_refs: *const vector_SymbolVectorElem,
-        match_: *const smatch,
+        match_: *const match_results<__wrap_iter<*const i8>>,
     ) -> RegexParser_Status {
         // There is a one-to-one correspondence between matched subexpressions and
         // symbols refences in the vector (by construction).
@@ -1716,16 +1706,18 @@ impl RegexParser {
                 rt::local!(elem, RegexParser_SymbolVectorElem);
                 RegexParser_SymbolVectorElem::internal_ctor_SymbolVectorElem_ref_06ba6(
                     elem,
-                    vector_SymbolVectorElem::op_index(symbols_refs, vec_pos),
+                    vector_SymbolVectorElem::op_index_const(symbols_refs, vec_pos),
                 );
                 let _elem = rt::guard(elem);
-                let map_iter = map_string_SymbolInfo::find(
+                let map_iter = map_string_SymbolInfo::__Cr_find_string_ref_const_053df(
                     &raw const (*this).map_,
                     RegexParser_SymbolVectorElem::symbol_name(elem),
                 );
                 if RegexParser_SymbolVectorElem::is_def(elem) {
-                    if op_ne___map_const_iterator_84d7_ref(map_iter, end_map_string_SymbolInfo(&raw const (*this).map_))
-                    {
+                    if __Cr_op_ne_T_T_02a41::<string, RegexParser_SymbolInfo, __tree_node_98ed>(
+                        map_iter,
+                        end_map_string_SymbolInfo(&raw const (*this).map_),
+                    ) {
                         return regex_parser_status::kRedefinition;
                     }
                 }
@@ -1740,17 +1732,17 @@ impl RegexParser {
     pub unsafe fn CommitSymbolsDefinitions(
         this: *mut Self,
         groups_vector: *const vector_SymbolVectorElem,
-        match_: *const smatch,
+        match_: *const match_results<__wrap_iter<*const i8>>,
     ) {
         let mut vec_pos: usize = 0;
         let size = vector_SymbolVectorElem::size(groups_vector);
         while vec_pos < size {
             {
-                let match_pos: usize = vec_pos.wrapping_add(1);
+                let match_pos = vec_pos.wrapping_add(1);
                 rt::local!(elem, RegexParser_SymbolVectorElem);
                 RegexParser_SymbolVectorElem::internal_ctor_SymbolVectorElem_ref_06ba6(
                     elem,
-                    vector_SymbolVectorElem::op_index(groups_vector, vec_pos),
+                    vector_SymbolVectorElem::op_index_const(groups_vector, vec_pos),
                 );
                 let _elem = rt::guard(elem);
                 if RegexParser_SymbolVectorElem::is_def(elem) {
@@ -1762,7 +1754,10 @@ impl RegexParser {
                             RegexParser_SymbolVectorElem::symbol_name(elem),
                             {
                                 RegexParser_SymbolInfo::ctor(t_1.p(), {
-                                    ssub_match::to_string(t_2.p(), smatch::op_index(match_, match_pos));
+                                    sub_match::<__wrap_iter<*const i8>>::to_string(
+                                        t_2.p(),
+                                        match_results::<__wrap_iter<*const i8>>::op_index(match_, match_pos),
+                                    );
                                     t_2.live()
                                 });
                                 t_1.live()

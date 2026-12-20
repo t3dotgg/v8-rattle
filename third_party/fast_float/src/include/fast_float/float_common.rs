@@ -1,6 +1,6 @@
 // From third_party/fast_float/src/include/fast_float/float_common.h
 
-use crate::lib::__bit::bit_cast::bit_cast_f64_usize;
+use crate::lib::__bit::bit_cast::__Cr_bit_cast_T_34_6f73d;
 use crate::lib::__system_error::errc::errc;
 
 pub const basic_json_fmt: chars_format = 1 << 5;
@@ -29,36 +29,18 @@ pub mod chars_format_ {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct from_chars_result_t_u16 {
-    pub ptr: *const u16,
+pub struct from_chars_result_t<UC> {
+    pub ptr: *const UC,
     pub ec: errc,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct from_chars_result {
-    pub ptr: *const i8,
-    pub ec: errc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct parse_options_t_u16 {
+pub struct parse_options_t<UC> {
     // * Which number formats are accepted
     pub format: chars_format,
     // * The character used as decimal point
-    pub decimal_point: u16,
-    // * The base used for integers
-    pub base: i32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct parse_options {
-    // * Which number formats are accepted
-    pub format: chars_format,
-    // * The character used as decimal point
-    pub decimal_point: i8,
+    pub decimal_point: UC,
     // * The base used for integers
     pub base: i32,
 }
@@ -103,64 +85,23 @@ pub unsafe fn fastfloat_strncasecmp_i8(
 // a pointer and a length to a contiguous block of memory
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct span_const_u16 {
-    pub ptr: *const u16,
+pub struct span<T> {
+    pub ptr: *const T,
     pub length: usize,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct span_const_i8 {
-    pub ptr: *const i8,
-    pub length: usize,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct span_usize {
-    pub ptr: *const usize,
-    pub length: usize,
-}
-
-impl span_const_u16 {
+impl<T: Copy> span<T> {
     #[inline]
-    pub unsafe fn new_u16_ptr(_ptr: *const u16, _length: usize) -> Self { Self { ptr: _ptr, length: _length } }
-}
+    pub unsafe fn new_T(_ptr: *const T, _length: usize) -> Self { Self { ptr: _ptr, length: _length } }
 
-impl span_const_i8 {
     #[inline]
-    pub unsafe fn new_i8_ptr(_ptr: *const i8, _length: usize) -> Self { Self { ptr: _ptr, length: _length } }
-}
+    pub unsafe fn new() -> Self { Self { ptr: std::ptr::null::<T>(), length: 0 } }
 
-impl span_usize {
-    #[inline]
-    pub unsafe fn new(_ptr: *const usize, _length: usize) -> Self { Self { ptr: _ptr, length: _length } }
-}
-
-impl span_const_u16 {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { ptr: std::ptr::null::<u16>(), length: 0 } }
-}
-
-impl span_const_i8 {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { ptr: std::ptr::null::<i8>(), length: 0 } }
-}
-
-impl span_const_u16 {
     #[inline]
     pub unsafe fn len(self) -> usize { self.length }
 }
 
-impl span_const_i8 {
-    #[inline]
-    pub unsafe fn len(self) -> usize { self.length }
-}
-
-impl span_usize {
-    #[inline]
-    pub unsafe fn len(self) -> usize { self.length }
-
+impl span<usize> {
     #[inline]
     pub unsafe fn op_index(self, index: usize) -> *const usize { self.ptr.add(index) }
 }
@@ -220,9 +161,9 @@ pub unsafe fn emulu(x: u32, y: u32) -> usize { (x as usize).wrapping_mul(y as us
 pub unsafe fn umul128_generic(ab: usize, cd: usize, hi: *mut usize) -> usize {
     let ad = emulu((ab >> 32) as u32, cd as u32);
     let bd = emulu(ab as u32, cd as u32);
-    let adbc: usize = ad.wrapping_add(emulu(ab as u32, (cd >> 32) as u32));
+    let adbc = ad.wrapping_add(emulu(ab as u32, (cd >> 32) as u32));
     let adbc_carry = (adbc < ad) as usize;
-    let lo: usize = bd.wrapping_add(adbc << 32);
+    let lo = bd.wrapping_add(adbc << 32);
     *hi = emulu((ab >> 32) as u32, (cd >> 32) as u32)
         .wrapping_add(adbc >> 32)
         .wrapping_add(adbc_carry << 32)
@@ -238,7 +179,7 @@ pub unsafe fn full_multiplication(a: usize, b: usize) -> value128 {
         return answer;
     }
     let mut answer = value128::new();
-    let r: u128 = (a as u128).wrapping_mul(b as u128);
+    let r = (a as u128).wrapping_mul(b as u128);
     answer.low = r as usize;
     answer.high = (r >> 64) as usize;
     answer
@@ -382,7 +323,7 @@ pub unsafe fn to_float_f64(negative: bool, am: adjusted_mantissa, value: *mut f6
     let mut word = am.mantissa;
     word = word | (am.power2 as usize).wrapping_shl(binary_format_f64::mantissa_explicit_bits() as u32);
     word = word | (negative as usize).wrapping_shl(binary_format_f64::sign_index() as u32);
-    *value = bit_cast_f64_usize(&raw const word);
+    *value = __Cr_bit_cast_T_34_6f73d::<usize, f64>(&raw const word);
 }
 
 pub static space_lut_value: rt::Const<[bool; 256]> = rt::Const::new([
@@ -421,10 +362,10 @@ pub unsafe fn is_space_i8(c: i8) -> bool {
 }
 
 #[inline]
-pub unsafe fn int_cmp_zeros_u16() -> usize {
-    if size_of::<u16>() == 1 {
+pub unsafe fn int_cmp_zeros<UC: Copy>() -> usize {
+    if size_of::<UC>() == 1 {
         0x3030303030303030
-    } else if size_of::<u16>() == 2 {
+    } else if size_of::<UC>() == 2 {
         ((b'0' as usize) << 48) | ((b'0' as usize) << 32) | ((b'0' as usize) << 16) | b'0' as usize
     } else {
         ((b'0' as usize) << 32) | b'0' as usize
@@ -432,21 +373,7 @@ pub unsafe fn int_cmp_zeros_u16() -> usize {
 }
 
 #[inline]
-pub unsafe fn int_cmp_zeros_i8() -> usize {
-    if size_of::<i8>() == 1 {
-        0x3030303030303030
-    } else if size_of::<i8>() == 2 {
-        ((b'0' as usize) << 48) | ((b'0' as usize) << 32) | ((b'0' as usize) << 16) | b'0' as usize
-    } else {
-        ((b'0' as usize) << 32) | b'0' as usize
-    }
-}
-
-#[inline]
-pub unsafe fn int_cmp_len_u16() -> i32 { (size_of::<usize>() / size_of::<u16>()) as i32 }
-
-#[inline]
-pub unsafe fn int_cmp_len_i8() -> i32 { (size_of::<usize>() / size_of::<i8>()) as i32 }
+pub unsafe fn int_cmp_len<UC: Copy>() -> i32 { (size_of::<usize>() / size_of::<UC>()) as i32 }
 
 #[inline]
 pub unsafe fn str_const_nan_i8() -> *const i8 { c"nan".as_ptr() }

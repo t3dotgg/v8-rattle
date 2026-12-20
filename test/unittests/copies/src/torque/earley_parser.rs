@@ -10,6 +10,6 @@ use crate::src::torque::earley_parser::{ParseResult, ParseResultHolderBase};
 impl ParseResult {
     #[inline]
     pub unsafe fn Cast_string(this: *mut Self) -> *mut string {
-        ParseResultHolderBase::Cast_string((*this).value_.__Cr_op_arrow_const_d8592())
+        ParseResultHolderBase::Cast_string((*this).value_.op_arrow())
     }
 }

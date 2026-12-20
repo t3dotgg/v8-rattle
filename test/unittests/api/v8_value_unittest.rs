@@ -5,22 +5,20 @@
 // From test/unittests/api/v8-value-unittest.cc
 
 use crate::include::v8_context::Context;
-use crate::include::v8_local_handle::{
-    HandleScope, Local_Context, Local_Number, Local_Uint32, Local_Value, MaybeLocal_Uint32,
-};
-use crate::include::v8_maybe::Maybe_u32;
+use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
+use crate::include::v8_maybe::Maybe;
+use crate::include::v8_object::Object;
 use crate::include::v8_primitive::{Integer, Number, String_, Uint32, new_string_type};
 use crate::include::v8_value::{TypecheckWitness, Value};
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_556d, unique_ptr_fd7d};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    make_unique_0771, make_unique_4fc5, unique_ptr_556d, unique_ptr_fd7d,
+use crate::lib::string_view::basic_string_view;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithContext;
+use crate::test_::unittests::test_utils::{
+    WithContextMixin, WithDefaultPlatformMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
 };
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_TestWithContext, SuiteApiResolver_TestWithContext,
-};
-use crate::test_::unittests::test_utils::{TestWithContext, v8_TestWithIsolate};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -30,14 +28,14 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver_TestWithContext, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValueTest_TypecheckWitness_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -70,25 +68,37 @@ pub static ValueTest_TypecheckWitness_Test_VTABLE: rt::Const<(rt::VTable<ValueTe
 
 impl ValueTest_TypecheckWitness_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let global =
-            Context::Global(Local_Context::op_arrow(&TestWithContext::context(this as *const TestWithContext)));
-        let foo = String_::NewFromUtf8Literal_4(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+        let global = Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<
+            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        >::context::<WithDefaultPlatformMixin<Test>>(
+            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        )));
+        let foo = String_::NewFromUtf8Literal_i8_array_ref::<4, 4>(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             c"foo".as_ptr() as *const [i8; 4],
             new_string_type::kNormal,
         );
-        let bar = String_::NewFromUtf8Literal_4(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+        let bar = String_::NewFromUtf8Literal_i8_array_ref::<4, 4>(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             c"bar".as_ptr() as *const [i8; 4],
             new_string_type::kNormal,
         );
         rt::local!(witness, TypecheckWitness);
-        TypecheckWitness::ctor(witness, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        TypecheckWitness::ctor(
+            witness,
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+        );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(TypecheckWitness::Matches(
                     witness,
-                    Local_Value::new_Object(global),
+                    Local::<Value>::new_T_373::<Object>(global),
                 )),
                 expected_result: false,
             };
@@ -103,7 +113,11 @@ impl ValueTest_TypecheckWitness_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/api/v8-value-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/api/v8-value-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         21,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -124,7 +138,7 @@ impl ValueTest_TypecheckWitness_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(TypecheckWitness::Matches(
                     witness,
-                    Local_Value::new_String_(foo),
+                    Local::<Value>::new_T_373::<String_>(foo),
                 )),
                 expected_result: false,
             };
@@ -139,7 +153,11 @@ impl ValueTest_TypecheckWitness_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/api/v8-value-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/api/v8-value-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         22,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -156,12 +174,12 @@ impl ValueTest_TypecheckWitness_Test {
                 }
             }
         }
-        TypecheckWitness::Update(witness, Local_Value::new_Object(global));
+        TypecheckWitness::Update(witness, Local::<Value>::new_T_373::<Object>(global));
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(TypecheckWitness::Matches(
                     witness,
-                    Local_Value::new_Object(global),
+                    Local::<Value>::new_T_373::<Object>(global),
                 )),
                 expected_result: true,
             };
@@ -176,7 +194,11 @@ impl ValueTest_TypecheckWitness_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/api/v8-value-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/api/v8-value-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         24,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -197,7 +219,7 @@ impl ValueTest_TypecheckWitness_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(TypecheckWitness::Matches(
                     witness,
-                    Local_Value::new_String_(foo),
+                    Local::<Value>::new_T_373::<String_>(foo),
                 )),
                 expected_result: false,
             };
@@ -212,7 +234,11 @@ impl ValueTest_TypecheckWitness_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/api/v8-value-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/api/v8-value-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         25,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -229,12 +255,12 @@ impl ValueTest_TypecheckWitness_Test {
                 }
             }
         }
-        TypecheckWitness::Update(witness, Local_Value::new_String_(foo));
+        TypecheckWitness::Update(witness, Local::<Value>::new_T_373::<String_>(foo));
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(TypecheckWitness::Matches(
                     witness,
-                    Local_Value::new_Object(global),
+                    Local::<Value>::new_T_373::<Object>(global),
                 )),
                 expected_result: false,
             };
@@ -249,7 +275,11 @@ impl ValueTest_TypecheckWitness_Test {
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/api/v8-value-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/api/v8-value-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         27,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -270,7 +300,7 @@ impl ValueTest_TypecheckWitness_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(TypecheckWitness::Matches(
                     witness,
-                    Local_Value::new_String_(foo),
+                    Local::<Value>::new_T_373::<String_>(foo),
                 )),
                 expected_result: true,
             };
@@ -285,7 +315,11 @@ impl ValueTest_TypecheckWitness_Test {
                     AssertHelper::ctor_string_view(
                         t_23.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/api/v8-value-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/api/v8-value-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         28,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -306,7 +340,7 @@ impl ValueTest_TypecheckWitness_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(TypecheckWitness::Matches(
                     witness,
-                    Local_Value::new_String_(bar),
+                    Local::<Value>::new_T_373::<String_>(bar),
                 )),
                 expected_result: true,
             };
@@ -321,7 +355,11 @@ impl ValueTest_TypecheckWitness_Test {
                     AssertHelper::ctor_string_view(
                         t_27.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/api/v8-value-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/api/v8-value-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         29,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -342,7 +380,9 @@ impl ValueTest_TypecheckWitness_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const ValueTest_TypecheckWitness_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -356,7 +396,7 @@ pub unsafe fn start_ValueTest_TypecheckWitness_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fd7d);
-        string::ctor_0(t_1.p(), c"ValueTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ValueTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TypecheckWitness".as_ptr(),
@@ -369,7 +409,7 @@ pub unsafe fn start_ValueTest_TypecheckWitness_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-value-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -378,16 +418,19 @@ pub unsafe fn start_ValueTest_TypecheckWitness_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/v8-value-unittest.cc".as_ptr(),
                 16,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/v8-value-unittest.cc".as_ptr(),
                 16,
             ),
             unique_ptr_fd7d::release({
-                *t_4.p() = make_unique_0771();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ValueTest_TypecheckWitness_Test>>(TestFactoryImpl::<
+                    ValueTest_TypecheckWitness_Test,
+                >::internal_new_c5343(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -396,13 +439,17 @@ pub unsafe fn start_ValueTest_TypecheckWitness_Test_test_info_() {
 
 impl ValueTest_TypecheckWitness_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValueTest_ToUint32_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -435,16 +482,24 @@ pub static ValueTest_ToUint32_Test_VTABLE: rt::Const<(rt::VTable<ValueTest_ToUin
 
 impl ValueTest_ToUint32_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
-        let pos_smi =
-            Local_Value::new_Integer(Integer::New(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate), 42));
-        let pos_uint32 = MaybeLocal_Uint32::ToLocalChecked(&mut Value::ToUint32(
-            Local_Value::op_arrow(&raw const pos_smi),
-            TestWithContext::context(this as *const TestWithContext),
+        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        )));
+        let pos_smi = Local::<Value>::new_T_373::<Integer>(Integer::New(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+            42,
+        ));
+        let pos_uint32 = MaybeLocal::<Uint32>::ToLocalChecked(&mut Value::ToUint32(
+            Local::<Value>::op_arrow(&raw const pos_smi),
+            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
         ));
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Value::IsUint32(Local_Uint32::op_arrow(
+                assertion_result: AssertionResult::new_bool_0(Value::IsUint32(Local::<Uint32>::op_arrow(
                     &raw const pos_uint32,
                 ) as *const Value)),
                 expected_result: true,
@@ -460,7 +515,11 @@ impl ValueTest_ToUint32_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/api/v8-value-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/api/v8-value-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         37,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -484,7 +543,7 @@ impl ValueTest_ToUint32_Test {
                 c"42u".as_ptr(),
                 c"pos_uint32->Value()".as_ptr(),
                 &42,
-                &Uint32::Value(Local_Uint32::op_arrow(&raw const pos_uint32)),
+                &Uint32::Value(Local::<Uint32>::op_arrow(&raw const pos_uint32)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -511,7 +570,7 @@ impl ValueTest_ToUint32_Test {
                 c"42.0".as_ptr(),
                 c"pos_uint32.As<Number>()->Value()".as_ptr(),
                 &42.0,
-                &Number::Value(Local_Number::op_arrow(&pos_uint32.As_Number())),
+                &Number::Value(Local::<Number>::op_arrow(&pos_uint32.v8_As_const_432_fa655::<Number>())),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -538,9 +597,13 @@ impl ValueTest_ToUint32_Test {
                 c"42u".as_ptr(),
                 c"pos_smi->Uint32Value(context()).FromJust()".as_ptr(),
                 &42,
-                &Maybe_u32::FromJust(&mut Value::Uint32Value(
-                    Local_Value::op_arrow(&raw const pos_smi),
-                    TestWithContext::context(this as *const TestWithContext),
+                &Maybe::<u32>::v8_FromJust_d919d(&mut Value::Uint32Value(
+                    Local::<Value>::op_arrow(&raw const pos_smi),
+                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
+                        WithDefaultPlatformMixin<Test>,
+                    >(
+                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    ),
                 )),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -561,15 +624,21 @@ impl ValueTest_ToUint32_Test {
                 }
             }
         }
-        let neg_smi =
-            Local_Value::new_Integer(Integer::New(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate), -37));
-        let neg_uint32 = MaybeLocal_Uint32::ToLocalChecked(&mut Value::ToUint32(
-            Local_Value::op_arrow(&raw const neg_smi),
-            TestWithContext::context(this as *const TestWithContext),
+        let neg_smi = Local::<Value>::new_T_373::<Integer>(Integer::New(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+            -37,
+        ));
+        let neg_uint32 = MaybeLocal::<Uint32>::ToLocalChecked(&mut Value::ToUint32(
+            Local::<Value>::op_arrow(&raw const neg_smi),
+            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
         ));
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Value::IsUint32(Local_Uint32::op_arrow(
+                assertion_result: AssertionResult::new_bool_0(Value::IsUint32(Local::<Uint32>::op_arrow(
                     &raw const neg_uint32,
                 ) as *const Value)),
                 expected_result: true,
@@ -585,7 +654,11 @@ impl ValueTest_ToUint32_Test {
                     AssertHelper::ctor_string_view(
                         t_16.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/api/v8-value-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/api/v8-value-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         44,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -609,7 +682,7 @@ impl ValueTest_ToUint32_Test {
                 c"4294967259u".as_ptr(),
                 c"neg_uint32->Value()".as_ptr(),
                 &4294967259,
-                &Uint32::Value(Local_Uint32::op_arrow(&raw const neg_uint32)),
+                &Uint32::Value(Local::<Uint32>::op_arrow(&raw const neg_uint32)),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -636,7 +709,7 @@ impl ValueTest_ToUint32_Test {
                 c"4294967259.0".as_ptr(),
                 c"neg_uint32.As<Number>()->Value()".as_ptr(),
                 &4294967259.0,
-                &Number::Value(Local_Number::op_arrow(&neg_uint32.As_Number())),
+                &Number::Value(Local::<Number>::op_arrow(&neg_uint32.v8_As_const_432_fa655::<Number>())),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -663,9 +736,13 @@ impl ValueTest_ToUint32_Test {
                 c"4294967259u".as_ptr(),
                 c"neg_smi->Uint32Value(context()).FromJust()".as_ptr(),
                 &4294967259,
-                &Maybe_u32::FromJust(&mut Value::Uint32Value(
-                    Local_Value::op_arrow(&raw const neg_smi),
-                    TestWithContext::context(this as *const TestWithContext),
+                &Maybe::<u32>::v8_FromJust_d919d(&mut Value::Uint32Value(
+                    Local::<Value>::op_arrow(&raw const neg_smi),
+                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
+                        WithDefaultPlatformMixin<Test>,
+                    >(
+                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    ),
                 )),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
@@ -686,18 +763,22 @@ impl ValueTest_ToUint32_Test {
                 }
             }
         }
-        let neg_str = Local_Value::new_String_(String_::NewFromUtf8Literal_4(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+        let neg_str = Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<4, 4>(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             c"-37".as_ptr() as *const [i8; 4],
             new_string_type::kNormal,
         ));
-        let str_uint32 = MaybeLocal_Uint32::ToLocalChecked(&mut Value::ToUint32(
-            Local_Value::op_arrow(&raw const neg_str),
-            TestWithContext::context(this as *const TestWithContext),
+        let str_uint32 = MaybeLocal::<Uint32>::ToLocalChecked(&mut Value::ToUint32(
+            Local::<Value>::op_arrow(&raw const neg_str),
+            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
         ));
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Value::IsUint32(Local_Uint32::op_arrow(
+                assertion_result: AssertionResult::new_bool_0(Value::IsUint32(Local::<Uint32>::op_arrow(
                     &raw const str_uint32,
                 ) as *const Value)),
                 expected_result: true,
@@ -713,7 +794,11 @@ impl ValueTest_ToUint32_Test {
                     AssertHelper::ctor_string_view(
                         t_29.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/api/v8-value-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/api/v8-value-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         51,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -737,7 +822,7 @@ impl ValueTest_ToUint32_Test {
                 c"4294967259u".as_ptr(),
                 c"str_uint32->Value()".as_ptr(),
                 &4294967259,
-                &Uint32::Value(Local_Uint32::op_arrow(&raw const str_uint32)),
+                &Uint32::Value(Local::<Uint32>::op_arrow(&raw const str_uint32)),
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -764,7 +849,7 @@ impl ValueTest_ToUint32_Test {
                 c"4294967259.0".as_ptr(),
                 c"str_uint32.As<Number>()->Value()".as_ptr(),
                 &4294967259.0,
-                &Number::Value(Local_Number::op_arrow(&str_uint32.As_Number())),
+                &Number::Value(Local::<Number>::op_arrow(&str_uint32.v8_As_const_432_fa655::<Number>())),
             );
             let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -791,9 +876,13 @@ impl ValueTest_ToUint32_Test {
                 c"4294967259u".as_ptr(),
                 c"neg_str->Uint32Value(context()).FromJust()".as_ptr(),
                 &4294967259,
-                &Maybe_u32::FromJust(&mut Value::Uint32Value(
-                    Local_Value::op_arrow(&raw const neg_str),
-                    TestWithContext::context(this as *const TestWithContext),
+                &Maybe::<u32>::v8_FromJust_d919d(&mut Value::Uint32Value(
+                    Local::<Value>::op_arrow(&raw const neg_str),
+                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
+                        WithDefaultPlatformMixin<Test>,
+                    >(
+                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    ),
                 )),
             );
             let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
@@ -818,7 +907,9 @@ impl ValueTest_ToUint32_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) = &raw const ValueTest_ToUint32_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 }
@@ -831,7 +922,7 @@ pub unsafe fn start_ValueTest_ToUint32_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_556d);
-        string::ctor_0(t_1.p(), c"ValueTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ValueTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToUint32".as_ptr(),
@@ -844,7 +935,7 @@ pub unsafe fn start_ValueTest_ToUint32_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-value-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -853,16 +944,19 @@ pub unsafe fn start_ValueTest_ToUint32_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/v8-value-unittest.cc".as_ptr(),
                 32,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/v8-value-unittest.cc".as_ptr(),
                 32,
             ),
             unique_ptr_556d::release({
-                *t_4.p() = make_unique_4fc5();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ValueTest_ToUint32_Test>>(TestFactoryImpl::<
+                    ValueTest_ToUint32_Test,
+                >::internal_new_11b94(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -871,5 +965,9 @@ pub unsafe fn start_ValueTest_ToUint32_Test_test_info_() {
 
 impl ValueTest_ToUint32_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }

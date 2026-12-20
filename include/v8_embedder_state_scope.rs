@@ -4,7 +4,7 @@
 //
 // From include/v8-embedder-state-scope.h
 
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_EmbedderState;
+use crate::lib::__memory::unique_ptr::unique_ptr_EmbedderState;
 
 // A StateTag represents a possible state of the embedder.
 pub type EmbedderStateTag = u8;

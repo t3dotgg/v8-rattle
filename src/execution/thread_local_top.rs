@@ -10,17 +10,18 @@ use crate::include::v8_exception::TryCatch;
 use crate::include::v8_internal::{Internals, kNullAddress};
 use crate::include::v8_isolate::Isolate_SuppressMicrotaskExecutionScope;
 use crate::include::v8_unwinder::{IDLE, StateTag};
+use crate::lib::__atomic::atomic::{__Cr_atomic_d82f7, __atomic_base_ThreadId_0};
 use crate::opaque::Simulator;
-use crate::src::api::api::{CallDepthScope_0, CallDepthScope_1};
+use crate::src::api::api::CallDepthScope;
 use crate::src::base::thread_id::ThreadId;
 use crate::src::common::globals::kSystemPointerSize;
-use crate::src::copies::lib::__atomic::atomic::atomic_ThreadId;
 use crate::src::execution::embedder_state::EmbedderState;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::vm_state::ExternalCallbackScope;
 use crate::src::init::bootstrapper::TryCallScope;
+use crate::src::objects::contexts::{Context, NativeContext};
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{Tagged_Context, Tagged_NativeContext, Tagged_Object};
+use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
 
 impl ThreadLocalTop {
     pub unsafe fn Clear(this: *mut Self) {
@@ -28,10 +29,13 @@ impl ThreadLocalTop {
         (*this).isolate_ = std::ptr::null_mut::<Isolate>();
         (*this).c_entry_fp_ = kNullAddress;
         (*this).c_function_ = kNullAddress;
-        (*this).context_ = Tagged_Context::new();
-        (*this).last_entered_context_ = Tagged_NativeContext::new();
-        (*this).topmost_script_having_context_ = Tagged_Context::new();
-        atomic_ThreadId::op_assign(&raw mut (*this).thread_id_, ThreadId::Invalid());
+        (*this).context_ = internal_Tagged_c3d49::<Context, Tagged_HeapObject>::new();
+        (*this).last_entered_context_ = internal_Tagged_c3d49::<NativeContext, Tagged_HeapObject>::new();
+        (*this).topmost_script_having_context_ = internal_Tagged_c3d49::<Context, Tagged_HeapObject>::new();
+        __Cr_atomic_d82f7::<ThreadId, __atomic_base_ThreadId_0>::op_assign(
+            &raw mut (*this).thread_id_,
+            ThreadId::Invalid(),
+        );
         (*this).pending_handler_entrypoint_ = kNullAddress;
         (*this).pending_handler_constant_pool_ = kNullAddress;
         (*this).pending_handler_fp_ = kNullAddress;
@@ -55,7 +59,10 @@ impl ThreadLocalTop {
     pub unsafe fn Initialize(this: *mut Self, isolate: *mut Isolate) {
         Self::Clear(this);
         (*this).isolate_ = isolate;
-        atomic_ThreadId::op_assign(&raw mut (*this).thread_id_, ThreadId::Current());
+        __Cr_atomic_d82f7::<ThreadId, __atomic_base_ThreadId_0>::op_assign(
+            &raw mut (*this).thread_id_,
+            ThreadId::Current(),
+        );
         (*this).is_on_central_stack_flag_ = true as u8;
     }
 
@@ -69,7 +76,7 @@ pub struct ThreadLocalTop {
     pub c_entry_fp_: usize,
     // C function that was called at c entry.
     pub c_function_: usize,
-    pub context_: Tagged_Context,
+    pub context_: internal_Tagged_c3d49<Context, Tagged_HeapObject>,
     // The "topmost script-having execution context" from the Web IDL spec
     // (i.e. the context of the topmost user JavaScript code, see
     // https://html.spec.whatwg.org/multipage/webappapis.html#topmost-script-having-execution-context)
@@ -97,16 +104,16 @@ pub struct ThreadLocalTop {
     //
     // GC treats this value as a weak reference and resets it back to kNoContext
     // if the context dies.
-    pub topmost_script_having_context_: Tagged_Context,
+    pub topmost_script_having_context_: internal_Tagged_c3d49<Context, Tagged_HeapObject>,
     // We cache the last entered context of the HandleScopeImplementer here to
     // have faster lookups in RunMicrotasks().
-    pub last_entered_context_: Tagged_NativeContext,
+    pub last_entered_context_: internal_Tagged_c3d49<NativeContext, Tagged_HeapObject>,
     // This field is updated along with context_ on every operation triggered
     // via V8 Api.
     pub last_api_entry_: usize,
     pub exception_: Tagged_Object,
     // Communication channel between Isolate::FindHandler and the CEntry.
-    pub pending_handler_context_: Tagged_Context,
+    pub pending_handler_context_: internal_Tagged_c3d49<Context, Tagged_HeapObject>,
     pub pending_handler_entrypoint_: usize,
     pub pending_handler_constant_pool_: usize,
     pub pending_handler_fp_: usize,
@@ -119,7 +126,7 @@ pub struct ThreadLocalTop {
     pub try_catch_handler_: *mut TryCatch,
     // These two fields are updated rarely (on every thread restore).
     pub isolate_: *mut Isolate,
-    pub thread_id_: atomic_ThreadId,
+    pub thread_id_: __Cr_atomic_d82f7<ThreadId, __atomic_base_ThreadId_0>,
     // TODO(all): Combine into a bitfield.
     pub num_frames_above_pending_handler_: usize,
     // Wasm Stack Switching: The central stack.
@@ -159,12 +166,13 @@ impl ThreadLocalTop {
     // isolate being present.
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        (*this).context_ = Tagged_Context::new();
-        (*this).topmost_script_having_context_ = Tagged_Context::new();
-        (*this).last_entered_context_ = Tagged_NativeContext::new();
+        (*this).context_ = internal_Tagged_c3d49::<Context, Tagged_HeapObject>::new();
+        (*this).topmost_script_having_context_ = internal_Tagged_c3d49::<Context, Tagged_HeapObject>::new();
+        (*this).last_entered_context_ = internal_Tagged_c3d49::<NativeContext, Tagged_HeapObject>::new();
         (*this).exception_ = Tagged_Object::new_TaggedImpl_1_usize(Smi::zero().base);
-        (*this).pending_handler_context_ = Tagged_Context::new();
-        (*this).thread_id_ = atomic_ThreadId::new(ThreadId::Invalid());
+        (*this).pending_handler_context_ = internal_Tagged_c3d49::<Context, Tagged_HeapObject>::new();
+        (*this).thread_id_ =
+            __Cr_atomic_d82f7::<ThreadId, __atomic_base_ThreadId_0>::__Cr_new_T_e4ee5(ThreadId::Invalid());
         (*this).pending_message_ = Tagged_Object::new_TaggedImpl_1_usize(Smi::zero().base);
         Self::Clear(this);
     }
@@ -192,13 +200,19 @@ impl ThreadLocalTop {
     // additional information is used when we decide whether to trigger a debug
     // break at a function entry.
     #[inline]
-    pub unsafe fn IncrementCallDepth_0_CallDepthScope_0(this: *mut Self, stack_allocated_scope: *mut CallDepthScope_0) {
+    pub unsafe fn IncrementCallDepth_0_CallDepthScope_0(
+        this: *mut Self,
+        stack_allocated_scope: *mut CallDepthScope<false>,
+    ) {
         (*stack_allocated_scope).previous_stack_height_ = (*this).last_api_entry_;
         (*this).last_api_entry_ = stack_allocated_scope as usize;
     }
 
     #[inline]
-    pub unsafe fn IncrementCallDepth_1_CallDepthScope_1(this: *mut Self, stack_allocated_scope: *mut CallDepthScope_1) {
+    pub unsafe fn IncrementCallDepth_1_CallDepthScope_1(
+        this: *mut Self,
+        stack_allocated_scope: *mut CallDepthScope<true>,
+    ) {
         (*stack_allocated_scope).previous_stack_height_ = (*this).last_api_entry_;
         (*this).last_api_entry_ = stack_allocated_scope as usize;
         (*this).exception_ = Tagged_Object::new_usize(Internals::GetRoot(
@@ -231,12 +245,7 @@ impl ThreadLocalTop {
     }
 
     #[inline]
-    pub unsafe fn DecrementCallDepth_CallDepthScope_0(this: *mut Self, stack_allocated_scope: *mut CallDepthScope_0) {
-        (*this).last_api_entry_ = (*stack_allocated_scope).previous_stack_height_;
-    }
-
-    #[inline]
-    pub unsafe fn DecrementCallDepth_CallDepthScope_1(this: *mut Self, stack_allocated_scope: *mut CallDepthScope_1) {
+    pub unsafe fn DecrementCallDepth<const N: bool>(this: *mut Self, stack_allocated_scope: *mut CallDepthScope<N>) {
         (*this).last_api_entry_ = (*stack_allocated_scope).previous_stack_height_;
     }
 

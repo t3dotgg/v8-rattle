@@ -6,32 +6,11 @@
 
 use crate::lib::__math::traits::{isnan, isnan_f64};
 use crate::src::copies::lib::__math::traits::{signbit_void, signbit_void_f64};
+use crate::test_::common::value_helper::FloatCompareWrapper;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FloatCompareWrapper_f64 {
-    pub value: f64,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FloatCompareWrapper_f32 {
-    pub value: f32,
-}
-
-impl FloatCompareWrapper_f64 {
+impl FloatCompareWrapper<f64> {
     #[inline]
-    pub unsafe fn new(x: f64) -> Self { Self { value: x } }
-}
-
-impl FloatCompareWrapper_f32 {
-    #[inline]
-    pub unsafe fn new(x: f32) -> Self { Self { value: x } }
-}
-
-impl FloatCompareWrapper_f64 {
-    #[inline]
-    pub unsafe fn op_eq(self, other: Self) -> bool {
+    pub unsafe fn op_eq_FloatCompareWrapper_f64_ref(self, other: Self) -> bool {
         if isnan_f64(self.value) {
             isnan_f64(other.value)
         } else {
@@ -40,7 +19,7 @@ impl FloatCompareWrapper_f64 {
     }
 }
 
-impl FloatCompareWrapper_f32 {
+impl FloatCompareWrapper<f32> {
     #[inline]
     pub unsafe fn op_eq(self, other: Self) -> bool {
         if isnan(self.value) {

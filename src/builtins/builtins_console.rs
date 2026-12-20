@@ -8,44 +8,46 @@ use crate::builtin_definitions::builtin;
 use crate::include::v8_callbacks::{LogEventStatus, kEnd, kLog, kStart};
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__memory::unique_ptr::unique_ptr_i8_array;
-use crate::lib::string_view::string_view;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::stack::stack_State;
+use crate::lib::string_view::basic_string_view;
 use crate::src::api::api::Utils;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::vector::{
-    base_VectorOf_DirectHandle_Object_array_ref_DirectHandle_Object_array_ref_256_16f7b,
-    base_VectorOf_DirectHandle_Object_array_ref_DirectHandle_Object_array_ref_256_7ce69,
-};
+use crate::src::base::vector::base_VectorOf_T_256_260ef;
 use crate::src::builtins::builtins::{Builtin, CppBuiltin};
 use crate::src::builtins::builtins_utils::BuiltinArguments;
 use crate::src::common::globals::{allocation_type, kDontAdapt, language_mode, new_js_object_type};
 use crate::src::copies::base::logging::CmpEQImpl_Enum_i32;
-use crate::src::copies::lib::stack::__Cr_stack_State_3e492;
 use crate::src::debug::debug::Debug;
 use crate::src::debug::interface_types::{ConsoleCallArguments, ConsoleContext, ConsoleDelegate};
 use crate::src::execution::execution::Execution;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::v8_flags;
-use crate::src::handles::handles::{
-    DirectHandle_Context, DirectHandle_JSFunction, DirectHandle_JSObject, DirectHandle_Map, DirectHandle_Name,
-    DirectHandle_NativeContext, DirectHandle_Object, DirectHandle_SharedFunctionInfo, DirectHandle_String_,
-    HandleScope, Handle_JSFunction, Handle_Object, Handle_String_, direct_handle_String_,
-};
-use crate::src::handles::maybe_handles::MaybeDirectHandle_String_;
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, internal_direct_handle_T_Isolate_ptr_140_6c2a3};
+use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::factory::{Factory, Factory_JSFunctionBuilder};
-use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::logging::log::V8FileLogger;
-use crate::src::objects::casting::{Cast_Smi_Object_Tagged, Cast_String__Object_Handle, Cast_String__Object_Tagged};
-use crate::src::objects::contexts::Context;
+use crate::src::objects::casting::{
+    Cast_Smi_Object_Tagged, internal_Cast_T_SourceLocation_520_d4b93,
+    internal_Cast_Tagged_Object_SourceLocation_520_19179,
+};
+use crate::src::objects::contexts::{Context, NativeContext};
 use crate::src::objects::function_kind::function_kind;
+use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::{IsNativeContext_Tagged_HeapObject, IsString, IsSymbol};
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::JSObject;
+use crate::src::objects::map::Map;
+use crate::src::objects::name::Name;
 use crate::src::objects::objects::{Object, UPDATE_WRITE_BARRIER};
+use crate::src::objects::oddball::Undefined;
 use crate::src::objects::property_details::NONE;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::String_;
+use crate::src::objects::string::{InternalizedString, String_};
 use crate::src::objects::tagged::Tagged_Object;
+use crate::src::objects::union::internal_Union_e13b5;
 use crate::src::roots::roots::ReadOnlyRoots;
 
 // 2.2 Formatter(args) [https://console.spec.whatwg.org/#formatter]
@@ -68,90 +70,103 @@ use crate::src::roots::roots::ReadOnlyRoots;
 // which is different for example in case of `console.log` where it
 // is 1 compared to `console.assert` where it is 2.
 pub unsafe fn Formatter(isolate: *mut Isolate, args: *mut BuiltinArguments, mut index: i32) -> bool {
-    if (*args).length() < index.wrapping_add(2) || !IsString(BuiltinArguments::op_index(args, index)) {
+    if (*args).length() < index.wrapping_add(2) || !IsString((*args).op_index(index)) {
         return true;
     }
-    let mut states = __Cr_stack_State_3e492::new();
+    let mut states = stack_State::new();
     let _states = rt::guard(&raw mut states);
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let percent = FactoryBase_Factory::percent_sign_string(Isolate::factory(isolate) as *mut FactoryBase_Factory);
-    __Cr_stack_State_3e492::push(
+    let percent = FactoryBase::<Factory>::internal_percent_sign_string_3164e(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>
+    );
+    stack_State::__Cr_push_T_13e19::<32>(
         &raw mut states,
-        &mut Formatter_State { str_: BuiltinArguments::at_String_(args, index), off: 0 },
+        &mut Formatter_State { str_: (*args).at::<String_>(index), off: 0 },
     );
     index = index.wrapping_add(1);
-    while !__Cr_stack_State_3e492::empty(&raw const states) && index < (*args).length() {
-        let state: *mut Formatter_State = __Cr_stack_State_3e492::top(&raw mut states);
+    while !stack_State::__Cr_empty_const_a3607(&raw const states) && index < (*args).length() {
+        let state = stack_State::__Cr_top_f4e57::<32>(&raw mut states);
         (*state).off = String_::IndexOf(
             isolate,
-            DirectHandle_String_::new_String_((*state).str_),
-            DirectHandle_String_::new_InternalizedString(percent),
+            DirectHandle::<String_>::internal_new_T_674_f08ef((*state).str_),
+            DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(percent),
             (*state).off as u32,
         );
         if (*state).off < 0
-            || (*state).off == (String_::length((*state).str_.op_arrow().op_arrow()) as i32).wrapping_sub(1)
+            || (*state).off
+                == (String_::length((*state).str_.internal_op_arrow_const_e867b().op_arrow()) as i32).wrapping_sub(1)
         {
-            __Cr_stack_State_3e492::pop(&raw mut states);
+            stack_State::__Cr_pop_60571::<32>(&raw mut states);
             continue;
         }
-        let mut current = BuiltinArguments::at_Object(args, index);
-        let specifier =
-            String_::Get_Isolate_ptr((*state).str_.op_arrow().op_arrow(), (*state).off.wrapping_add(1) as u32, isolate);
+        let mut current = (*args).at::<Object>(index);
+        let specifier = String_::Get_Isolate_ptr(
+            (*state).str_.internal_op_arrow_const_e867b().op_arrow(),
+            (*state).off.wrapping_add(1) as u32,
+            isolate,
+        );
         if specifier == b'd' as u16 || specifier == b'f' as u16 || specifier == b'i' as u16 {
-            if IsSymbol(current.op_deref()) {
-                current = Handle_Object::new_HeapNumber(FactoryBase_Factory::nan_value(
-                    Isolate::factory(isolate) as *mut FactoryBase_Factory
+            if IsSymbol(current.internal_op_deref_const_2e33d()) {
+                current = Handle::<Object>::new_T_172::<HeapNumber>(FactoryBase::<Factory>::internal_nan_value_cf2f3(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 ));
             } else {
-                let mut params: [DirectHandle_Object; 2] = [
-                    DirectHandle_Object::new_Object(current),
-                    DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumberFromInt_0(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
-                        10,
-                    )),
+                let mut params: [DirectHandle<Object>; 2] = [
+                    DirectHandle::<Object>::internal_new_T_674_f08ef(current),
+                    DirectHandle::<Object>::internal_new_T_674_84c5b::<internal_Union_e13b5<Smi, HeapNumber>>(
+                        FactoryBase::<Factory>::NewNumberFromInt_0(
+                            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                            10,
+                        ),
+                    ),
                 ];
-                let builtin: Handle_JSFunction = if specifier == b'f' as u16 {
+                let builtin: Handle<JSFunction> = if specifier == b'f' as u16 {
                     Isolate::global_parse_float_fun(isolate)
                 } else {
                     Isolate::global_parse_int_fun(isolate)
                 };
                 if !Execution::CallBuiltin(
                     isolate,
-                    DirectHandle_JSFunction::new_JSFunction(builtin),
-                    DirectHandle_Object::new_Undefined(FactoryBase_Factory::undefined_value(
-                        Isolate::factory(isolate) as *mut FactoryBase_Factory
-                    )),
-                    base_VectorOf_DirectHandle_Object_array_ref_DirectHandle_Object_array_ref_256_16f7b(
-                        &raw mut params,
-                    )
-                    .to_Vector_const_DirectHandle_Object_DirectHandle_Object(),
+                    DirectHandle::<JSFunction>::internal_new_T_674_f08ef(builtin),
+                    DirectHandle::<Object>::internal_new_T_674_84c5b::<Undefined>(
+                        FactoryBase::<Factory>::internal_undefined_value_cd139(
+                            Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                        ),
+                    ),
+                    base_VectorOf_T_256_260ef::<DirectHandle<Object>, 2>(&raw mut params)
+                        .to_Vector_const_DirectHandle_Object_DirectHandle_Object(),
                 )
-                .ToHandle_Object(&raw mut current)
+                .internal_ToHandle_T_const_64_1503d(&raw mut current)
                 {
                     return false;
                 }
             }
         } else if specifier == b's' as u16 {
-            let mut params: [DirectHandle_Object; 1] = [DirectHandle_Object::new_Object(current)];
+            let mut params: [DirectHandle<Object>; 1] = [DirectHandle::<Object>::internal_new_T_674_f08ef(current)];
             if !Execution::CallBuiltin(
                 isolate,
-                DirectHandle_JSFunction::new_JSFunction(Isolate::string_function(isolate)),
-                DirectHandle_Object::new_Undefined(FactoryBase_Factory::undefined_value(
-                    Isolate::factory(isolate) as *mut FactoryBase_Factory
-                )),
-                base_VectorOf_DirectHandle_Object_array_ref_DirectHandle_Object_array_ref_256_7ce69(&raw mut params)
+                DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::string_function(isolate)),
+                DirectHandle::<Object>::internal_new_T_674_84c5b::<Undefined>(
+                    FactoryBase::<Factory>::internal_undefined_value_cd139(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                    ),
+                ),
+                base_VectorOf_T_256_260ef::<DirectHandle<Object>, 1>(&raw mut params)
                     .to_Vector_const_DirectHandle_Object_DirectHandle_Object(),
             )
-            .ToHandle_Object(&raw mut current)
+            .internal_ToHandle_T_const_64_1503d(&raw mut current)
             {
                 return false;
             }
             // Recurse into string results from type conversions, as they
             // can themselves contain formatting specifiers.
-            __Cr_stack_State_3e492::push(
+            stack_State::__Cr_push_T_13e19::<32>(
                 &raw mut states,
                 &mut Formatter_State {
-                    str_: Cast_String__Object_Handle(current, SourceLocation::CurrentIfDebug()),
+                    str_: internal_Cast_T_SourceLocation_520_d4b93::<Object, String_>(
+                        current,
+                        SourceLocation::CurrentIfDebug(),
+                    ),
                     off: 0,
                 },
             );
@@ -181,7 +196,7 @@ pub unsafe fn Formatter(isolate: *mut Isolate, args: *mut BuiltinArguments, mut 
         // with the |current| value. We perform the replacement only morally
         // by updating the argument to the conversion result, but leave it to
         // the debugger front-end to perform the actual substitution.
-        BuiltinArguments::set_at(args, index, current.op_deref());
+        BuiltinArguments::set_at(args, index, current.internal_op_deref_const_2e33d());
         index = index.wrapping_add(1);
         (*state).off = (*state).off.wrapping_add(2);
     }
@@ -191,7 +206,7 @@ pub unsafe fn Formatter(isolate: *mut Isolate, args: *mut BuiltinArguments, mut 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Formatter_State {
-    pub str_: Handle_String_,
+    pub str_: Handle<String_>,
     pub off: i32,
 }
 
@@ -213,26 +228,35 @@ pub unsafe fn ConsoleCall(isolate: *mut Isolate, args: *const BuiltinArguments, 
     }
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut context_id: i32 = 0;
-    let mut context_name = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::anonymous_string(
-        Isolate::factory(isolate) as *mut FactoryBase_Factory,
-    ));
+    let mut context_name = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+        FactoryBase::<Factory>::internal_anonymous_string_3dda5(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+    );
     if !IsNativeContext_Tagged_HeapObject(
-        JSFunction::context(BuiltinArguments::target(args).op_arrow().op_arrow()).base,
+        JSFunction::context((*args).target().internal_op_arrow_const_e867b().op_arrow()).base,
     ) {
-        let context = DirectHandle_Context::new_Tagged_Context_Isolate_ptr(
-            JSFunction::context(BuiltinArguments::target(args).op_arrow().op_arrow()),
+        let context = DirectHandle::<Context>::internal_new_T_Isolate_ptr_439a9(
+            JSFunction::context((*args).target().internal_op_arrow_const_e867b().op_arrow()),
             isolate,
         );
-        let _cmp = CmpEQImpl_Enum_i32(CONSOLE_CONTEXT_SLOTS, Context::length(context.op_arrow().op_arrow().op_arrow()));
+        let _cmp = CmpEQImpl_Enum_i32(
+            CONSOLE_CONTEXT_SLOTS,
+            Context::length(context.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+        );
         rt::check!(_cmp, V8_Fatal, c"CONSOLE_CONTEXT_SLOTS == context->length()");
         context_id = Cast_Smi_Object_Tagged(
-            Context::GetNoCell(context.op_arrow().op_arrow().op_arrow(), CONSOLE_CONTEXT_ID_INDEX as i32),
+            Context::GetNoCell(
+                context.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                CONSOLE_CONTEXT_ID_INDEX as i32,
+            ),
             SourceLocation::CurrentIfDebug(),
         )
         .value();
-        context_name = direct_handle_String_(
-            Cast_String__Object_Tagged(
-                Context::GetNoCell(context.op_arrow().op_arrow().op_arrow(), CONSOLE_CONTEXT_NAME_INDEX as i32),
+        context_name = internal_direct_handle_T_Isolate_ptr_140_6c2a3::<String_>(
+            internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
+                Context::GetNoCell(
+                    context.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                    CONSOLE_CONTEXT_NAME_INDEX as i32,
+                ),
                 SourceLocation::CurrentIfDebug(),
             ),
             isolate,
@@ -260,15 +284,15 @@ pub unsafe fn LogTimerEvent(isolate: *mut Isolate, args: BuiltinArguments, se: L
         return;
     }
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let mut name = unique_ptr_i8_array::new_default_delete_i8_array_0();
+    let mut name = unique_ptr_i8_array::__Cr_new_435_2f58f();
     let _name = rt::guard(&raw mut name);
     let mut raw_name: *const i8 = c"default".as_ptr();
-    if args.length() > 1 && IsString(BuiltinArguments::op_index(&raw const args, 1)) {
+    if args.length() > 1 && IsString(args.op_index(1)) {
         // Try converting the first argument to a string.
-        unique_ptr_i8_array::op_assign_unique_ptr_i8_array_ref(
+        unique_ptr_i8_array::__Cr_op_assign_T_2ad63(
             &raw mut name,
             &mut rt::scoped(String_::ToCString(
-                BuiltinArguments::at_String_(&raw const args, 1).op_arrow().op_arrow(),
+                args.at::<String_>(1).internal_op_arrow_const_e867b().op_arrow(),
                 std::ptr::null_mut::<usize>(),
             ))
             .0,
@@ -850,39 +874,42 @@ pub unsafe fn Builtin_Impl_ConsoleTimeStamp(args: BuiltinArguments, isolate: *mu
 
 pub unsafe fn InstallContextFunction(
     isolate: *mut Isolate,
-    target: DirectHandle_JSObject,
+    target: DirectHandle<JSObject>,
     name: *const i8,
     builtin: Builtin,
-    context: DirectHandle_Context,
+    context: DirectHandle<Context>,
 ) {
     let factory = Isolate::factory(isolate);
-    let map = DirectHandle_Map::new_Map(Isolate::function_without_prototype_map(isolate));
-    let name_string = DirectHandle_String_::new_String_(Factory::InternalizeUtf8String(
+    let map = DirectHandle::<Map>::internal_new_T_674_f08ef(Isolate::function_without_prototype_map(isolate));
+    let name_string = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
         factory,
-        string_view::__Cr_new_i8_ptr_1bb49(name),
+        basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(name),
     ));
-    let info = DirectHandle_SharedFunctionInfo::new_SharedFunctionInfo(Factory::NewSharedFunctionInfoForBuiltin(
+    let info = DirectHandle::<SharedFunctionInfo>::internal_new_T_674_f08ef(Factory::NewSharedFunctionInfoForBuiltin(
         factory,
-        MaybeDirectHandle_String_::new_String__DirectHandle_String_(name_string),
+        MaybeDirectHandle::<String_>::new_T_259::<String_>(name_string),
         builtin,
         1,
         kDontAdapt,
         function_kind::kNormalFunction,
     ));
-    SharedFunctionInfo::set_language_mode(info.op_arrow().op_arrow().op_arrow(), language_mode::kSloppy);
-    SharedFunctionInfo::set_native(info.op_arrow().op_arrow().op_arrow(), true);
-    let fun: DirectHandle_JSFunction = {
+    SharedFunctionInfo::set_language_mode(
+        info.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+        language_mode::kSloppy,
+    );
+    SharedFunctionInfo::set_native(info.op_arrow().internal_op_arrow_const_e867b().op_arrow(), true);
+    let fun: DirectHandle<JSFunction> = {
         rt::local!(t_1, Factory_JSFunctionBuilder);
         Factory_JSFunctionBuilder::ctor(t_1, isolate, info, context);
-        DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(Factory_JSFunctionBuilder::set_map(
-            t_1, map,
-        )))
+        DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Factory_JSFunctionBuilder::Build(
+            Factory_JSFunctionBuilder::set_map(t_1, map),
+        ))
     };
     JSObject::AddProperty_DirectHandle_Name(
         isolate,
         target,
-        DirectHandle_Name::new_String__DirectHandle_String_(name_string),
-        DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(fun),
+        DirectHandle::<Name>::new_T_669::<String_>(name_string),
+        DirectHandle::<Object>::new_T_669::<JSFunction>(fun),
         NONE,
     );
 }
@@ -901,51 +928,58 @@ pub unsafe fn Builtin_Impl_ConsoleContext(args: BuiltinArguments, isolate: *mut 
     // Generate a unique ID for the new `console.context`
     // and convert the parameter to a string (defaults to
     // 'anonymous' if unspecified).
-    let mut context_name = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::anonymous_string(
-        factory as *mut FactoryBase_Factory,
-    ));
+    let mut context_name = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+        FactoryBase::<Factory>::internal_anonymous_string_3dda5(factory as *mut FactoryBase<Factory>),
+    );
     if args.length() > 1 {
         let isolate__ = isolate;
-        if !Object::ToString_Object_Handle(isolate, BuiltinArguments::at_Object(&raw const args, 1))
-            .To_String__DirectHandle_String__ptr(&raw mut context_name)
+        if !Object::ToString_Object_Handle(isolate, args.at::<Object>(1))
+            .internal_To_T_const_85_50569(&raw mut context_name)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
                 ReadOnlyRoots::new_Isolate_ptr(isolate__).exception().base.base.base,
             );
         }
     }
-    let context_id: i32 = Isolate::last_console_context_id(isolate).wrapping_add(1);
+    let context_id = Isolate::last_console_context_id(isolate).wrapping_add(1);
     Isolate::set_last_console_context_id(isolate, context_id);
-    let info = DirectHandle_SharedFunctionInfo::new_SharedFunctionInfo(Factory::NewSharedFunctionInfoForBuiltin(
+    let info = DirectHandle::<SharedFunctionInfo>::internal_new_T_674_f08ef(Factory::NewSharedFunctionInfoForBuiltin(
         factory,
-        MaybeDirectHandle_String_::new_String_(Factory::InternalizeUtf8String(
+        MaybeDirectHandle::<String_>::new_T_263::<String_>(Factory::InternalizeUtf8String(
             factory,
-            string_view { __data_: c"Context".as_ptr(), __size_: 7 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"Context".as_ptr(),
+                __size_: 7,
+                _of: std::marker::PhantomData,
+            },
         )),
         builtin::Illegal,
         0,
         kDontAdapt,
         function_kind::kNormalFunction,
     ));
-    SharedFunctionInfo::set_language_mode(info.op_arrow().op_arrow().op_arrow(), language_mode::kSloppy);
-    let cons: DirectHandle_JSFunction = {
+    SharedFunctionInfo::set_language_mode(
+        info.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+        language_mode::kSloppy,
+    );
+    let cons: DirectHandle<JSFunction> = {
         rt::local!(t_1, Factory_JSFunctionBuilder);
         Factory_JSFunctionBuilder::ctor(
             t_1,
             isolate,
             info,
-            DirectHandle_Context::new_NativeContext(Isolate::native_context(isolate)),
+            DirectHandle::<Context>::internal_new_T_674_84c5b::<NativeContext>(Isolate::native_context(isolate)),
         );
-        DirectHandle_JSFunction::new_JSFunction(Factory_JSFunctionBuilder::Build(t_1))
+        DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Factory_JSFunctionBuilder::Build(t_1))
     };
-    let prototype = DirectHandle_JSObject::new_JSObject(Factory::NewJSObject(
+    let prototype = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
         factory,
-        DirectHandle_JSFunction::new_JSFunction(Isolate::object_function(isolate)),
+        DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function(isolate)),
         allocation_type::kYoung,
         new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
     ));
-    JSFunction::SetPrototype(isolate, cons, DirectHandle_Object::new_JSObject_DirectHandle_JSObject(prototype));
-    let console_context = DirectHandle_JSObject::new_JSObject(Factory::NewJSObject(
+    JSFunction::SetPrototype(isolate, cons, DirectHandle::<Object>::new_T_669::<JSObject>(prototype));
+    let console_context = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
         factory,
         cons,
         allocation_type::kOld,
@@ -953,19 +987,19 @@ pub unsafe fn Builtin_Impl_ConsoleContext(args: BuiltinArguments, isolate: *mut 
     ));
     let context = Factory::NewBuiltinContext(
         factory,
-        DirectHandle_NativeContext::new_NativeContext(Isolate::native_context(isolate)),
+        DirectHandle::<NativeContext>::internal_new_T_674_f08ef(Isolate::native_context(isolate)),
         CONSOLE_CONTEXT_SLOTS as i32,
     );
     Context::SetNoCell(
-        context.op_arrow().op_arrow().op_arrow(),
+        context.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
         CONSOLE_CONTEXT_ID_INDEX as i32,
         Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(context_id).base),
         UPDATE_WRITE_BARRIER,
     );
     Context::SetNoCell(
-        context.op_arrow().op_arrow().op_arrow(),
+        context.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
         CONSOLE_CONTEXT_NAME_INDEX as i32,
-        Tagged_Object::new_TaggedImpl_1_usize(context_name.op_deref().base.base),
+        Tagged_Object::new_TaggedImpl_1_usize(context_name.internal_op_deref_const_6bcd5().base.base),
         UPDATE_WRITE_BARRIER,
     );
     InstallContextFunction(isolate, console_context, c"dir".as_ptr(), builtin::ConsoleDir, context);
@@ -996,5 +1030,5 @@ pub unsafe fn Builtin_Impl_ConsoleContext(args: BuiltinArguments, isolate: *mut 
     InstallContextFunction(isolate, console_context, c"timeEnd".as_ptr(), builtin::ConsoleTimeEnd, context);
     InstallContextFunction(isolate, console_context, c"timeStamp".as_ptr(), builtin::ConsoleTimeStamp, context);
     InstallContextFunction(isolate, console_context, c"assert".as_ptr(), builtin::FastConsoleAssert, context);
-    Tagged_Object::new_TaggedImpl_1_usize(console_context.op_deref().base.base)
+    Tagged_Object::new_TaggedImpl_1_usize(console_context.internal_op_deref_const_6bcd5().base.base)
 }

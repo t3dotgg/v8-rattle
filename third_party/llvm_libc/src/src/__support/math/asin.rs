@@ -8,13 +8,11 @@
 //
 // From third_party/llvm-libc/src/src/__support/math/asin.h
 
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{FPBits_f64, FPRepSem_2_FPBits_f64, FPStorage_2};
+use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{FPBits_f64, FPRepSem_2_FPBits_f64, FPStorage};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::double_double::{
     exact_add_1_f64, exact_mult_f64_27, quick_mult_27,
 };
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::dyadic_float::{
-    DyadicFloat_128, quick_add_128, quick_mul_128,
-};
+use crate::third_party::llvm_libc::src::src::__support::FPUtil::dyadic_float::{DyadicFloat, quick_add_128, quick_mul_128};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::multiply_add;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::sqrt::sqrt_f64_f64;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::x86_64::nearest_integer::nearest_integer;
@@ -29,20 +27,20 @@ pub unsafe fn asin(x: f64) -> f64 {
     let xbits = FPBits_f64::new_f64_0(x);
     let x_exp = xbits.base.get_biased_exponent() as i32;
     // |x| < 0.5.
-    if x_exp < FPStorage_2::EXP_BIAS - 1 {
+    if x_exp < FPStorage::<2, usize>::internal_EXP_BIAS_a0991 - 1 {
         // |x| < 2^-26.
-        if x_exp < FPStorage_2::EXP_BIAS - 26 {
+        if x_exp < FPStorage::<2, usize>::internal_EXP_BIAS_a0991 - 26 {
             return multiply_add(x, 5.551115123125783e-17, x);
         }
         let mut idx: u32 = 0;
         let x_sq = exact_mult_f64_27(x, x);
-        let mut err: f64 = FPBits_f64::get_val(&xbits.base.abs()) * 4.440892098500626e-16;
+        let mut err = FPBits_f64::get_val(&xbits.base.abs()) * 4.440892098500626e-16;
         let p = asin_eval_NumberPair_f64_ref(&raw const x_sq, &raw mut idx, &raw mut err);
         // asin(x) ~ x * (ASIN_COEFFS[idx][0] + p)
         let r0 = exact_mult_f64_27(x, p.hi);
         let r_lo = multiply_add(x, p.lo, r0.lo);
-        let r_upper: f64 = r0.hi + (r_lo + err);
-        let r_lower: f64 = r0.hi + (r_lo - err);
+        let r_upper = r0.hi + (r_lo + err);
+        let r_lower = r0.hi + (r_lo - err);
         if r_upper == r_lower {
             return r_upper;
         }
@@ -51,25 +49,25 @@ pub unsafe fn asin(x: f64) -> f64 {
         // Get x^2 - idx/64 exactly.  When FMA is available, double-double
         // multiplication will be correct for all rounding modes.  Otherwise we use
         // DFloat128 directly.
-        rt::local!(x_f128, DyadicFloat_128);
-        DyadicFloat_128::ctor_f64_0(x_f128, x);
+        rt::local!(x_f128, DyadicFloat<128, 2>);
+        DyadicFloat::<128, 2>::fputil_ctor_f64_0_f64_115_6b3a0(x_f128, x);
         // u = x^2 - idx/64
-        rt::local!(u_hi, DyadicFloat_128);
-        DyadicFloat_128::ctor_f64_0(u_hi, multiply_add(idx as f64, -0.015625, x_sq.hi));
+        rt::local!(u_hi, DyadicFloat<128, 2>);
+        DyadicFloat::<128, 2>::fputil_ctor_f64_0_f64_115_6b3a0(u_hi, multiply_add(idx as f64, -0.015625, x_sq.hi));
         let u = quick_add_128(*u_hi, {
-            rt::local!(v_1, DyadicFloat_128);
-            DyadicFloat_128::ctor_f64_0(v_1, x_sq.lo);
+            rt::local!(v_1, DyadicFloat<128, 2>);
+            DyadicFloat::<128, 2>::fputil_ctor_f64_0_f64_115_6b3a0(v_1, x_sq.lo);
             *v_1
         });
         let p_f128 = asin_eval(&raw const u, idx);
         let r = quick_mul_128(x_f128, &raw const p_f128);
-        return DyadicFloat_128::to_f64_f64_void(&raw const r);
+        return DyadicFloat::<128, 2>::fputil_to_f64_f64_void_const_496_c8e2d(&raw const r);
     }
     let x_abs = FPBits_f64::get_val(&xbits.base.abs());
     // Maintaining the sign:
     let x_sign = *(asin_SIGN.p() as *const f64).offset(xbits.base.is_neg() as isize);
     // |x| >= 1
-    if x_exp >= FPStorage_2::EXP_BIAS {
+    if x_exp >= FPStorage::<2, usize>::internal_EXP_BIAS_a0991 {
         // x = +-1, asin(x) = +- pi/2
         if x_abs == 1.0 {
             // return +- pi/2
@@ -100,18 +98,18 @@ pub unsafe fn asin(x: f64) -> f64 {
     // Scale v_lo and v_hi by 2 from the formula:
     //   vh = v_hi * 2
     //   vl = 2*v_lo = h / v_hi.
-    let vh: f64 = v_hi * 2.0;
-    let vl: f64 = h / v_hi;
+    let vh = v_hi * 2.0;
+    let vl = h / v_hi;
     // Polynomial approximation:
     //   p ~ asin(sqrt(u))/sqrt(u)
     let mut idx: u32 = 0;
-    let mut err: f64 = vh * 4.440892098500626e-16;
+    let mut err = vh * 4.440892098500626e-16;
     let p = asin_eval_NumberPair_f64_ref(&NumberPair_f64 { lo: 0.0, hi: u }, &raw mut idx, &raw mut err);
     // Perform computations in double-double arithmetic:
     //   asin(x) = pi/2 - (v_hi + v_lo) * (ASIN_COEFFS[idx][0] + p)
     let r0 = quick_mult_27(NumberPair_f64 { lo: vl, hi: vh }, p);
     let r = exact_add_1_f64(PI_OVER_TWO.hi, -r0.hi);
-    let r_lo: f64 = PI_OVER_TWO.lo - r0.lo + r.lo;
+    let r_lo = PI_OVER_TWO.lo - r0.lo + r.lo;
     let r_upper = multiply_add(r.hi, x_sign, multiply_add(r_lo, x_sign, err));
     let r_lower = multiply_add(r.hi, x_sign, multiply_add(r_lo, x_sign, -err));
     if r_upper == r_lower {
@@ -120,26 +118,26 @@ pub unsafe fn asin(x: f64) -> f64 {
     // Ziv's accuracy test failed, we redo the computations in DFloat128.
     // Recalculate mod 1/64.
     idx = rt::f64_to_u32(nearest_integer(u * 64.0));
-    let vl_lo: f64 = multiply_add(-v_hi, vl, h) / v_hi;
+    let vl_lo = multiply_add(-v_hi, vl, h) / v_hi;
     // vll = 2*v_ll = -vl * (h / (4u)).
-    let t: f64 = h * -0.25 / u;
+    let t = h * -0.25 / u;
     let vll = multiply_add(vl, t, vl_lo);
     // m_v = -(v_hi + v_lo + v_ll).
     let mut m_v = quick_add_128(
         {
-            rt::local!(v_2, DyadicFloat_128);
-            DyadicFloat_128::ctor_f64_0(v_2, vh);
+            rt::local!(v_2, DyadicFloat<128, 2>);
+            DyadicFloat::<128, 2>::fputil_ctor_f64_0_f64_115_6b3a0(v_2, vh);
             *v_2
         },
         quick_add_128(
             {
-                rt::local!(v_3, DyadicFloat_128);
-                DyadicFloat_128::ctor_f64_0(v_3, vl);
+                rt::local!(v_3, DyadicFloat<128, 2>);
+                DyadicFloat::<128, 2>::fputil_ctor_f64_0_f64_115_6b3a0(v_3, vl);
                 *v_3
             },
             {
-                rt::local!(v_4, DyadicFloat_128);
-                DyadicFloat_128::ctor_f64_0(v_4, vll);
+                rt::local!(v_4, DyadicFloat<128, 2>);
+                DyadicFloat::<128, 2>::fputil_ctor_f64_0_f64_115_6b3a0(v_4, vll);
                 *v_4
             },
         ),
@@ -147,15 +145,15 @@ pub unsafe fn asin(x: f64) -> f64 {
     m_v.sign = Sign::NEG;
     // Perform computations in DFloat128:
     //   asin(x) = pi/2 - (v_hi + v_lo + vll) * P(u).
-    rt::local!(y_f128, DyadicFloat_128);
-    DyadicFloat_128::ctor_f64_0(y_f128, multiply_add(idx as f64, -0.015625, u));
+    rt::local!(y_f128, DyadicFloat<128, 2>);
+    DyadicFloat::<128, 2>::fputil_ctor_f64_0_f64_115_6b3a0(y_f128, multiply_add(idx as f64, -0.015625, u));
     let p_f128 = asin_eval(y_f128, idx);
     let r0_f128 = quick_mul_128(&raw const m_v, &raw const p_f128);
     let mut r_f128 = quick_add_128(*PI_OVER_TWO_F128.p(), r0_f128);
     if xbits.base.is_neg() {
         r_f128.sign = Sign::NEG;
     }
-    DyadicFloat_128::to_f64_f64_void(&raw const r_f128)
+    DyadicFloat::<128, 2>::fputil_to_f64_f64_void_const_496_c8e2d(&raw const r_f128)
 }
 
 // Maintaining the sign:

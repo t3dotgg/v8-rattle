@@ -7,7 +7,7 @@
 
 use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_traced_handle::TracedReferenceBase;
-use crate::src::copies::lib::__optional::optional::optional_WorklistTarget;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::src::handles::traced_handles::{TracedHandles, TracedHandles_MarkMode, traced_handles_mark_mode};
 use crate::src::heap::cppgc_internal::heap_config::{CollectionType, collection_type};
 use crate::src::heap::heap::Heap;
@@ -50,12 +50,12 @@ impl UnifiedHeapMarkingState {
         }
         let heap_object = Cast_HeapObject_Object_Tagged(object, SourceLocation::CurrentIfDebug());
         let worklist_target = MarkingHelper::ShouldMarkObject((*this).heap_, heap_object);
-        if worklist_target.to_bool() {
+        if worklist_target.__Cr_to_bool_const_b2e93() {
             MarkingHelper::TryMarkAndPush_MarkingState(
                 (*this).heap_,
                 (*this).local_marking_worklist_,
                 (*this).marking_state_,
-                *optional_WorklistTarget::value(&raw const worklist_target),
+                *__Cr_optional_15d95::<u8>::__Cr_value_const_f94f7(&raw const worklist_target),
                 heap_object,
             );
         }

@@ -56,8 +56,8 @@
 //
 // From third_party/libc++/src/include/__format/extended_grapheme_cluster_table.h
 
+use crate::lib::__iterator::access::{__Cr_begin_T_23_2e67b, __Cr_end_T_28_45b61};
 use crate::test_::shared::copies::lib::__algorithm::upper_bound::upper_bound_const_u32_ptr_u32;
-use crate::test_::shared::copies::lib::__iterator::access::{begin_const_u32_1501, end_const_u32_1501};
 
 pub type __property = u8;
 pub mod __property_ {
@@ -246,8 +246,8 @@ pub unsafe fn __get_property(__code_point: u32) -> __property {
     // correct entry.
     let mut i: isize = rt::ptr_diff(
         upper_bound_const_u32_ptr_u32(
-            begin_const_u32_1501(__entries.p()),
-            end_const_u32_1501(__entries.p()),
+            __Cr_begin_T_23_2e67b::<u32, 1501>(__entries.p()),
+            __Cr_end_T_28_45b61::<u32, 1501>(__entries.p()),
             &((__code_point << 11) | 0x7ff),
         ),
         __entries.p() as *const u32,
@@ -256,7 +256,7 @@ pub unsafe fn __get_property(__code_point: u32) -> __property {
         return __property_::__none;
     }
     i = i.wrapping_sub(1);
-    let upper_bound: u32 = (*(__entries.p() as *const u32).offset(i) >> 11)
+    let upper_bound = (*(__entries.p() as *const u32).offset(i) >> 11)
         .wrapping_add((*(__entries.p() as *const u32).offset(i) >> 4) & 0x7f);
     if __code_point <= upper_bound {
         return (*(__entries.p() as *const u32).offset(i) & 0xf) as __property;

@@ -14,6 +14,7 @@
 //
 // From third_party/fuzztest/src/fuzztest/fuzztest_macros.cc
 
+use crate::copies::lib::__ostream::basic_ostream::ostream;
 use crate::imports::{
     CUnescape, StrCat, StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref,
     StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum, ctor_i8_ptr_i32_i8_ptr, op_shl, op_shl_string_view,
@@ -23,14 +24,15 @@ use crate::lib::__filesystem::directory_options::directory_options_;
 use crate::lib::__filesystem::operations::is_directory;
 use crate::lib::__filesystem::path::path;
 use crate::lib::__filesystem::recursive_directory_iterator::{begin, end, op_ne, recursive_directory_iterator};
-use crate::lib::__ostream::basic_ostream::ostream;
-use crate::lib::__vector::vector::vector_string;
+use crate::lib::__functional::function::__Cr_function_fn_b280d;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::{vector_string, vector_tuple_string};
 use crate::lib::fstream::ifstream;
 use crate::lib::ios::{ios, ios_base};
 use crate::lib::sstream::stringstream;
 use crate::lib::streambuf::streambuf;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::{LogMessage, LogMessageFatal};
 use crate::lib::third_party::abseil_cpp::absl::log::internal::voidify::Voidify;
 use crate::lib::third_party::abseil_cpp::absl::strings::internal::str_split_internal::{
@@ -39,19 +41,13 @@ use crate::lib::third_party::abseil_cpp::absl::strings::internal::str_split_inte
 use crate::lib::third_party::abseil_cpp::absl::strings::str_cat::AlphaNum;
 use crate::lib::third_party::abseil_cpp::absl::strings::str_split::StrSplit_i8;
 use crate::lib::third_party::abseil_cpp::absl::types::source_location::{SourceLocation, SourceLocation_PrivateTag};
-use crate::test_::unittests::copies::lib::__functional::function::__Cr_function_fn_b280d;
-use crate::test_::unittests::copies::lib::__vector::vector::vector_tuple_string;
-use crate::test_::unittests::copies::third_party::abseil_cpp::absl::status::internal::statusor_internal::{
-    OperatorBase_string, OperatorBase_vector_string,
-};
 use crate::test_::unittests::copies::third_party::abseil_cpp::absl::status::status::InvalidArgumentError_string_void;
-use crate::test_::unittests::copies::third_party::abseil_cpp::absl::status::statusor::{
-    StatusOr_string, StatusOr_vector_string,
-};
+use crate::third_party::abseil_cpp::absl::status::internal::statusor_internal::OperatorBase;
 use crate::third_party::abseil_cpp::absl::status::status::Status;
+use crate::third_party::abseil_cpp::absl::status::statusor::{StatusOr_string, StatusOr_vector_string};
 use crate::third_party::fuzztest::src::fuzztest::internal::runtime::Runtime;
 
-pub unsafe fn ParseDictionaryEntry(ret: *mut StatusOr_string, entry: string_view) {
+pub unsafe fn ParseDictionaryEntry(ret: *mut StatusOr_string, entry: basic_string_view<i8, char_traits_i8>) {
     // We can't use absl::CUnescape directly on the string, because it assumes hex
     // codes can have more than 2 digits, which is not the case here. "\x41BC" is
     // a valid entry that should be unescaped to "ABC", but absl::CUnescape will
@@ -62,18 +58,18 @@ pub unsafe fn ParseDictionaryEntry(ret: *mut StatusOr_string, entry: string_view
     string::ctor(parsed_entry);
     let _parsed_entry = rt::guard(parsed_entry);
     let mut i: i32 = 0;
-    while (i as usize) < entry.__Cr_size_const_ed89c() {
-        if *entry.__Cr_op_index_usize_const_fff00(i as usize) != 92 {
-            string::push_back(parsed_entry, *entry.__Cr_op_index_usize_const_fff00(i as usize));
+    while (i as usize) < entry.size() {
+        if *entry.op_index(i as usize) != 92 {
+            string::push_back(parsed_entry, *entry.op_index(i as usize));
             i = i.wrapping_add(1);
-        } else if (i.wrapping_add(1) as usize) < entry.__Cr_size_const_ed89c()
-            && (*entry.__Cr_op_index_usize_const_fff00(i.wrapping_add(1) as usize) == 92
-                || *entry.__Cr_op_index_usize_const_fff00(i.wrapping_add(1) as usize) as u8 == b'"')
+        } else if (i.wrapping_add(1) as usize) < entry.size()
+            && (*entry.op_index(i.wrapping_add(1) as usize) == 92
+                || *entry.op_index(i.wrapping_add(1) as usize) as u8 == b'"')
         {
-            string::push_back(parsed_entry, *entry.__Cr_op_index_usize_const_fff00(i.wrapping_add(1) as usize));
+            string::push_back(parsed_entry, *entry.op_index(i.wrapping_add(1) as usize));
             i = i.wrapping_add(2);
-        } else if (i.wrapping_add(3) as usize) < entry.__Cr_size_const_ed89c()
-            && *entry.__Cr_op_index_usize_const_fff00(i.wrapping_add(1) as usize) as u8 == b'x'
+        } else if (i.wrapping_add(3) as usize) < entry.size()
+            && *entry.op_index(i.wrapping_add(1) as usize) as u8 == b'x'
         {
             rt::local!(unescaped_hex, string);
             string::ctor(unescaped_hex);
@@ -121,11 +117,11 @@ pub unsafe fn ParseDictionaryEntry(ret: *mut StatusOr_string, entry: string_view
                             c"../../third_party/fuzztest/src/fuzztest/fuzztest_macros.cc".as_ptr(),
                         ),
                     );
-                    StatusOr_string::ctor_Status_0(ret, t_1.live());
+                    StatusOr_string::absl_ctor_Status_ref_374_99855(ret, t_1.live());
                 }
                 return;
             }
-            if string::size(unescaped_hex) != 1 {
+            if string::__Cr_size_const_a6eef(unescaped_hex) != 1 {
                 {
                     let mut t_9 = rt::room!(AlphaNum);
                     let mut t_10 = rt::room!(AlphaNum);
@@ -155,7 +151,7 @@ pub unsafe fn ParseDictionaryEntry(ret: *mut StatusOr_string, entry: string_view
                             c"../../third_party/fuzztest/src/fuzztest/fuzztest_macros.cc".as_ptr(),
                         ),
                     );
-                    StatusOr_string::ctor_Status_0(ret, t_7.live());
+                    StatusOr_string::absl_ctor_Status_ref_374_99855(ret, t_7.live());
                 }
                 return;
             }
@@ -190,7 +186,7 @@ pub unsafe fn ParseDictionaryEntry(ret: *mut StatusOr_string, entry: string_view
                         c"../../third_party/fuzztest/src/fuzztest/fuzztest_macros.cc".as_ptr(),
                     ),
                 );
-                StatusOr_string::ctor_Status_0(ret, t_11.live());
+                StatusOr_string::absl_ctor_Status_ref_374_99855(ret, t_11.live());
             }
             return;
         }
@@ -198,10 +194,13 @@ pub unsafe fn ParseDictionaryEntry(ret: *mut StatusOr_string, entry: string_view
     StatusOr_string::ctor_string_0(ret, parsed_entry);
 }
 
-pub unsafe fn ReadFilesFromDirectory(ret: *mut vector_tuple_string, dir: string_view) {
+pub unsafe fn ReadFilesFromDirectory(ret: *mut vector_tuple_string, dir: basic_string_view<i8, char_traits_i8>) {
     {
         rt::temp!(t_1, __Cr_function_fn_b280d);
-        __Cr_function_fn_b280d::ctor_Lambda_void(t_1.p(), ReadFilesFromDirectory_Lambda { _empty: 0 });
+        __Cr_function_fn_b280d::__Cr_ctor_Lambda_void_Lambda_647_9df9b(
+            t_1.p(),
+            ReadFilesFromDirectory_Lambda { _empty: 0 },
+        );
         ReadFilesFromDirectory_function_fn(ret, dir, t_1.live());
     }
 }
@@ -214,12 +213,12 @@ pub struct ReadFilesFromDirectory_Lambda {
 
 impl ReadFilesFromDirectory_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: string_view) -> bool { true }
+    pub unsafe fn call(this: *const Self, p1: basic_string_view<i8, char_traits_i8>) -> bool { true }
 }
 
 pub unsafe fn ReadFilesFromDirectory_function_fn(
     ret: *mut vector_tuple_string,
-    dir: string_view,
+    dir: basic_string_view<i8, char_traits_i8>,
     filter: *mut __Cr_function_fn_b280d,
 ) {
     *ret = vector_tuple_string::new();
@@ -238,8 +237,8 @@ pub unsafe fn ReadFilesFromDirectory_function_fn(
                 c"std::filesystem::is_directory(fs_dir)".as_ptr(),
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(op_shl(
-                LogMessage::op_shl_18(
-                    LogMessage::op_shl_40(
+                LogMessage::op_shl_i8_array_ref::<18>(
+                    LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_1.live() as *mut LogMessage),
                         c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
                     ),
@@ -266,14 +265,14 @@ pub unsafe fn ReadFilesFromDirectory_function_fn(
         let ___end1 = rt::guard(&raw mut end_1);
         while op_ne(&raw const begin_1, &raw const end_1) {
             'next: {
-                let entry: *const directory_entry = recursive_directory_iterator::op_deref(&raw const begin_1);
+                let entry = recursive_directory_iterator::op_deref(&raw const begin_1);
                 if is_directory(directory_entry::to_path_ref(entry)) {
                     break 'next;
                 }
                 if {
                     rt::temp!(t_3, string);
                     path::string(t_3.p(), directory_entry::path(entry));
-                    !__Cr_function_fn_b280d::call(filter, string::to_string_view(t_3.live()))
+                    !__Cr_function_fn_b280d::__Cr_call_T_const_bc355(filter, string::to_string_view(t_3.live()))
                 } {
                     break 'next;
                 }
@@ -291,8 +290,8 @@ pub unsafe fn ReadFilesFromDirectory_function_fn(
                             c"stream.good()".as_ptr(),
                         );
                         rt::zeroed!(Voidify).op_land_LogMessage_ref(op_shl(
-                            LogMessage::op_shl_25(
-                                LogMessage::op_shl_40(
+                            LogMessage::op_shl_i8_array_ref::<25>(
+                                LogMessage::op_shl_i8_array_ref::<40>(
                                     LogMessage::InternalStream(t_4.live() as *mut LogMessage),
                                     c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
                                 ),
@@ -315,23 +314,23 @@ pub unsafe fn ReadFilesFromDirectory_function_fn(
                 {
                     rt::temp!(t_6, string);
                     stringstream::str_(t_6.p(), buffer);
-                    vector_tuple_string::emplace_back_string(ret, t_6.live());
+                    vector_tuple_string::__Cr_emplace_back_string_string_ref_1088_eb27e(ret, t_6.live());
                 }
             }
             recursive_directory_iterator::op_inc(&raw mut begin_1);
         }
     }
-    _out.forget();
+    core::mem::forget(_out);
 }
 
-pub unsafe fn ParseDictionary(ret: *mut StatusOr_vector_string, text: string_view) {
-    let mut parsed_entries = vector_string::__Cr_new_5aa64();
+pub unsafe fn ParseDictionary(ret: *mut StatusOr_vector_string, text: basic_string_view<i8, char_traits_i8>) {
+    let mut parsed_entries = vector_string::new();
     let _parsed_entries = rt::guard(&raw mut parsed_entries);
     let mut line_number: i32 = 0;
     let range_1 = StrSplit_i8(
-        ConvertibleToStringView::new_string_view(string_view::new_i8_ptr_usize(
-            text.__Cr_data_const_6cc5d(),
-            text.__Cr_size_const_ed89c(),
+        ConvertibleToStringView::new_string_view(basic_string_view::<i8, char_traits_i8>::new_T(
+            text.data(),
+            text.size(),
         )),
         b'\n' as i8,
     );
@@ -344,11 +343,11 @@ pub unsafe fn ParseDictionary(ret: *mut StatusOr_vector_string, text: string_vie
         'next: {
             let line = *SplitIterator_77b5::op_deref(&raw const begin_1);
             line_number = line_number.wrapping_add(1);
-            if line.__Cr_empty_const_13357() || *line.__Cr_op_index_usize_const_fff00(0) as u8 == b'#' {
+            if line.empty() || *line.op_index(0) as u8 == b'#' {
                 break 'next;
             }
-            let first_index: usize = line.find_first_of(b'"' as i8, 0);
-            let last_index: usize = line.find_last_of(b'"' as i8, usize::MAX);
+            let first_index = line.find_first_of(b'"' as i8, 0);
+            let last_index = line.find_last_of(b'"' as i8, usize::MAX);
             if last_index == usize::MAX {
                 {
                     rt::local!(t_3, AlphaNum);
@@ -382,7 +381,7 @@ pub unsafe fn ParseDictionary(ret: *mut StatusOr_vector_string, text: string_vie
                             c"../../third_party/fuzztest/src/fuzztest/fuzztest_macros.cc".as_ptr(),
                         ),
                     );
-                    StatusOr_vector_string::ctor_Status_0(ret, t_1.live());
+                    StatusOr_vector_string::absl_ctor_Status_ref_374_99855(ret, t_1.live());
                 }
                 return;
             }
@@ -419,19 +418,19 @@ pub unsafe fn ParseDictionary(ret: *mut StatusOr_vector_string, text: string_vie
                             c"../../third_party/fuzztest/src/fuzztest/fuzztest_macros.cc".as_ptr(),
                         ),
                     );
-                    StatusOr_vector_string::ctor_Status_0(ret, t_6.live());
+                    StatusOr_vector_string::absl_ctor_Status_ref_374_99855(ret, t_6.live());
                 }
                 return;
             }
             // Skip characters outside quotations.
-            let entry: string_view = line.__Cr_substr_usize_usize_const_620df(
+            let entry = line.__Cr_substr_usize_usize_const_620df(
                 first_index.wrapping_add(1),
                 last_index.wrapping_sub(first_index).wrapping_sub(1),
             );
             rt::local!(parsed_entry, StatusOr_string);
             ParseDictionaryEntry(parsed_entry, entry);
             let _parsed_entry = rt::guard(parsed_entry);
-            if !StatusOr_string::ok(parsed_entry) {
+            if !StatusOr_string::absl_ok_const_2a577(parsed_entry) {
                 {
                     rt::local!(t_12, AlphaNum);
                     let mut t_13 = rt::room!(AlphaNum);
@@ -471,21 +470,21 @@ pub unsafe fn ParseDictionary(ret: *mut StatusOr_vector_string, text: string_vie
                             c"../../third_party/fuzztest/src/fuzztest/fuzztest_macros.cc".as_ptr(),
                         ),
                     );
-                    StatusOr_vector_string::ctor_Status_0(ret, t_16.live());
+                    StatusOr_vector_string::absl_ctor_Status_ref_374_99855(ret, t_16.live());
                 }
                 return;
             }
-            vector_string::__Cr_emplace_back_string_string_ref_1084_fd5af(
+            vector_string::__Cr_emplace_back_string_string_ref_1088_fd5af(
                 &raw mut parsed_entries,
-                OperatorBase_string::internal_statusor_op_deref_5b75a(parsed_entry as *mut OperatorBase_string),
+                OperatorBase::<string>::internal_statusor_op_deref_a93c3(parsed_entry as *mut OperatorBase<string>),
             );
         }
         SplitIterator_77b5::op_inc(&raw mut begin_1);
     }
-    StatusOr_vector_string::ctor_vector_string_0(ret, &raw mut parsed_entries);
+    StatusOr_vector_string::absl_ctor_T_442_8166d(ret, &raw mut parsed_entries);
 }
 
-pub unsafe fn ReadDictionaryFromFile(ret: *mut vector_string, dictionary_file: string_view) {
+pub unsafe fn ReadDictionaryFromFile(ret: *mut vector_string, dictionary_file: basic_string_view<i8, char_traits_i8>) {
     {
         rt::temp!(t_1, path);
         rt::temp!(t_2, LogMessageFatal);
@@ -498,8 +497,8 @@ pub unsafe fn ReadDictionaryFromFile(ret: *mut vector_string, dictionary_file: s
                 c"!std::filesystem::is_directory(dictionary_file)".as_ptr(),
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(op_shl_string_view(
-                LogMessage::op_shl_13(
-                    LogMessage::op_shl_40(
+                LogMessage::op_shl_i8_array_ref::<13>(
+                    LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_2.live() as *mut LogMessage),
                         c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
                     ),
@@ -526,8 +525,8 @@ pub unsafe fn ReadDictionaryFromFile(ret: *mut vector_string, dictionary_file: s
                 c"stream.good()".as_ptr(),
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(op_shl(
-                LogMessage::op_shl_32(
-                    LogMessage::op_shl_40(
+                LogMessage::op_shl_i8_array_ref::<32>(
+                    LogMessage::op_shl_i8_array_ref::<40>(
                         LogMessage::InternalStream(t_3.live() as *mut LogMessage),
                         c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
                     ),
@@ -565,10 +564,10 @@ pub unsafe fn ReadDictionaryFromFile(ret: *mut vector_string, dictionary_file: s
                 c"parsed_entries.status().ok()".as_ptr(),
             );
             rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_Status(
-                LogMessage::op_shl_3(
+                LogMessage::op_shl_i8_array_ref::<3>(
                     op_shl(
-                        LogMessage::op_shl_33(
-                            LogMessage::op_shl_40(
+                        LogMessage::op_shl_i8_array_ref::<33>(
+                            LogMessage::op_shl_i8_array_ref::<40>(
                                 LogMessage::InternalStream(t_6.live() as *mut LogMessage),
                                 c"[Failed precondition] Incorrect usage: ".as_ptr() as *const [i8; 40],
                             ),
@@ -587,7 +586,9 @@ pub unsafe fn ReadDictionaryFromFile(ret: *mut vector_string, dictionary_file: s
     }
     vector_string::__Cr_ctor_vector_string_ref_80f08(
         ret,
-        OperatorBase_vector_string::internal_statusor_op_deref_bdce4(parsed_entries as *mut OperatorBase_vector_string),
+        OperatorBase::<vector_string>::internal_statusor_op_deref_a93c3(
+            parsed_entries as *mut OperatorBase<vector_string>,
+        ),
     );
 }
 

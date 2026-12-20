@@ -4,26 +4,23 @@
 //
 // From test/unittests/torque/ls-server-data-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_4d4d_24d4d, make_unique_T_712, unique_ptr_0ae2, unique_ptr_0bba, unique_ptr_2432, unique_ptr_2c42,
+    unique_ptr_2d5e, unique_ptr_52ea, unique_ptr_6143, unique_ptr_8993, unique_ptr_f2ae,
+};
+use crate::lib::__optional::optional::{
+    __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_SourceFileMap_0,
+    __optional_storage_base_SourcePosition,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::vector_Declarable_ptr;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::src::torque::copies::lib::__optional::optional::{
-    __optional_storage_base_SourcePosition, optional_SourceFileMap, optional_SourcePosition,
-};
-use crate::src::torque::copies::lib::__vector::vector::vector_Declarable_ptr;
-use crate::src::torque::copies::src::base::contextual::{
-    ContextualVariable_SourceFileMap_SourceFileMap, ContextualVariable_SourceFileMap_SourceFileMap_Scope,
-    ContextualVariable_e067, ContextualVariable_e067_Scope,
-};
+use crate::lib::string_view::basic_string_view;
+use crate::src::base::contextual::{ContextualVariable, ContextualVariable_Scope};
 use crate::src::torque::server_data::LanguageServerData;
 use crate::src::torque::source_positions::{LineAndColumn, SourceFileMap, SourceId, SourcePosition};
 use crate::src::torque::torque_compiler::{CompileTorque, TorqueCompilerOptions, TorqueCompilerResult};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_12d9_712_012d9, __Cr_make_unique_41ab_712_841ab, __Cr_make_unique_a8ff_712_6a8ff,
-    __Cr_unique_ptr_4d4d_24d4d, make_unique_1043, make_unique_50f4, make_unique_57c6, make_unique_67f1,
-    make_unique_6aa6, make_unique_b0c3, make_unique_cc3f, unique_ptr_0ae2, unique_ptr_0bba, unique_ptr_2432,
-    unique_ptr_2c42, unique_ptr_2d5e, unique_ptr_52ea, unique_ptr_6143, unique_ptr_8993, unique_ptr_f2ae,
-};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -33,7 +30,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     GetBoolAssertionFailureMessage, GetTestTypeId, MakeAndRegisterTestInfo,
@@ -42,8 +39,8 @@ use crate::third_party::googletest::src::googletest::src::gtest::{
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestCompiler {
-    pub file_map_scope: ContextualVariable_SourceFileMap_SourceFileMap_Scope,
-    pub server_data_scope: ContextualVariable_e067_Scope,
+    pub file_map_scope: ContextualVariable_Scope<SourceFileMap, SourceFileMap>,
+    pub server_data_scope: ContextualVariable_Scope<LanguageServerData, LanguageServerData>,
 }
 
 impl rt::Destroy for TestCompiler {
@@ -54,17 +51,21 @@ impl rt::Destroy for TestCompiler {
 impl TestCompiler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        ContextualVariable_SourceFileMap_SourceFileMap_Scope::ctor_i8_array_ref(
+        ContextualVariable_Scope::<SourceFileMap, SourceFileMap>::ctor_i8_array_ref(
             &raw mut (*this).file_map_scope,
             rt::EMPTY.as_ptr() as *const [i8; 1],
         );
-        ContextualVariable_e067_Scope::ctor(&raw mut (*this).server_data_scope);
+        ContextualVariable_Scope::<LanguageServerData, LanguageServerData>::base_ctor_39_f6370(
+            &raw mut (*this).server_data_scope,
+        );
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        ContextualVariable_e067_Scope::dtor(&raw mut (*this).server_data_scope);
-        ContextualVariable_SourceFileMap_SourceFileMap_Scope::dtor(&raw mut (*this).file_map_scope);
+        ContextualVariable_Scope::<LanguageServerData, LanguageServerData>::base_dtor_d45c8(
+            &raw mut (*this).server_data_scope,
+        );
+        ContextualVariable_Scope::<SourceFileMap, SourceFileMap>::base_dtor_c490f(&raw mut (*this).file_map_scope);
     }
 
     #[inline]
@@ -83,10 +84,15 @@ impl TestCompiler {
         }
         let _result = rt::guard(result);
         SourceFileMap::op_assign(
-            ContextualVariable_SourceFileMap_SourceFileMap::Get(),
-            optional_SourceFileMap::__Cr_op_deref_57652(&raw mut (*result).source_file_map),
+            ContextualVariable::<SourceFileMap, SourceFileMap>::base_Get_644c8(),
+            __Cr_optional_695cf::<SourceFileMap, __optional_move_base_SourceFileMap_0>::__Cr_op_deref_6c06b(
+                &raw mut (*result).source_file_map,
+            ),
         );
-        LanguageServerData::op_assign(ContextualVariable_e067::Get(), &raw mut (*result).language_server_data);
+        LanguageServerData::op_assign(
+            ContextualVariable::<LanguageServerData, LanguageServerData>::base_Get_189dd(),
+            &raw mut (*result).language_server_data,
+        );
     }
 }
 
@@ -134,7 +140,7 @@ impl LanguageServer_GotoTypeDefinition_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(source, string);
-        string::ctor_0(source, c"type void;\ntype never;\ntype T1 generates 'TNode<Object>';\ntype T2 generates 'TNode<Object>';\nmacro SomeMacro(a: T1, b: T2): T1 { return a; }".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(source, c"type void;\ntype never;\ntype T1 generates 'TNode<Object>';\ntype T2 generates 'TNode<Object>';\nmacro SomeMacro(a: T1, b: T2): T1 { return a; }".as_ptr(), rt::zeroed!(allocator<i8>));
         let _source = rt::guard(source);
         rt::local!(compiler, TestCompiler);
         TestCompiler::ctor(compiler);
@@ -143,14 +149,14 @@ impl LanguageServer_GotoTypeDefinition_Test {
         // Find the definition for type 'T1' of argument 'a' on line 4.
         let id: SourceId = {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"dummy-filename.tq".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"dummy-filename.tq".as_ptr(), rt::zeroed!(allocator<i8>));
             SourceFileMap::GetSourceId(t_1.live())
         };
         let mut maybe_position = LanguageServerData::FindDefinition(id, LineAndColumn::WithUnknownOffset(4, 19));
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
-                    __optional_storage_base_SourcePosition::__Cr_has_value_const_a06c1(
+                    __optional_storage_base_SourcePosition::__Cr_has_value_const_8f61d(
                         &raw const maybe_position.base.base.base.base.base,
                     ),
                 ),
@@ -167,9 +173,10 @@ impl LanguageServer_GotoTypeDefinition_Test {
                     AssertHelper::ctor_string_view(
                         t_4.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/torque/ls-server-data-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         48,
                         string::to_string_view({
@@ -195,7 +202,7 @@ impl LanguageServer_GotoTypeDefinition_Test {
                 c"*maybe_position".as_ptr(),
                 c"(SourcePosition{id, LineAndColumn::WithUnknownOffset(2, 5), LineAndColumn::WithUnknownOffset(2, 7)})"
                     .as_ptr(),
-                optional_SourcePosition::__Cr_op_deref_f0a22(&raw mut maybe_position),
+                __Cr_optional_15d95::<SourcePosition>::__Cr_op_deref_c7901(&raw mut maybe_position),
                 &SourcePosition {
                     source: id,
                     start: LineAndColumn::WithUnknownOffset(2, 5),
@@ -225,7 +232,7 @@ impl LanguageServer_GotoTypeDefinition_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
-                    __optional_storage_base_SourcePosition::__Cr_has_value_const_a06c1(
+                    __optional_storage_base_SourcePosition::__Cr_has_value_const_8f61d(
                         &raw const maybe_position.base.base.base.base.base,
                     ),
                 ),
@@ -242,9 +249,10 @@ impl LanguageServer_GotoTypeDefinition_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/torque/ls-server-data-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         56,
                         string::to_string_view({
@@ -270,7 +278,7 @@ impl LanguageServer_GotoTypeDefinition_Test {
                 c"*maybe_position".as_ptr(),
                 c"(SourcePosition{id, LineAndColumn::WithUnknownOffset(3, 5), LineAndColumn::WithUnknownOffset(3, 7)})"
                     .as_ptr(),
-                optional_SourcePosition::__Cr_op_deref_f0a22(&raw mut maybe_position),
+                __Cr_optional_15d95::<SourcePosition>::__Cr_op_deref_c7901(&raw mut maybe_position),
                 &SourcePosition {
                     source: id,
                     start: LineAndColumn::WithUnknownOffset(3, 5),
@@ -301,47 +309,50 @@ impl LanguageServer_GotoTypeDefinition_Test {
 pub static LanguageServer_GotoTypeDefinition_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_LanguageServer_GotoTypeDefinition_Test_test_info_() {
-    *LanguageServer_GotoTypeDefinition_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_2c42);
-        string::ctor_0(t_1.p(), c"LanguageServer".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"GotoTypeDefinition".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/torque/ls-server-data-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *LanguageServer_GotoTypeDefinition_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_2c42);
+            string::ctor_0(t_1.p(), c"LanguageServer".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"GotoTypeDefinition".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/torque/ls-server-data-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        33,
+                    );
+                    t_2.live()
+                },
+                GetTestTypeId(),
+                SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/torque/ls-server-data-unittest.cc".as_ptr(),
                     33,
-                );
-                t_2.live()
-            },
-            GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
-                c"../../test/unittests/torque/ls-server-data-unittest.cc".as_ptr(),
-                33,
-            ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
-                c"../../test/unittests/torque/ls-server-data-unittest.cc".as_ptr(),
-                33,
-            ),
-            unique_ptr_2c42::release({
-                *t_4.p() = make_unique_57c6();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/torque/ls-server-data-unittest.cc".as_ptr(),
+                    33,
+                ),
+                unique_ptr_2c42::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<LanguageServer_GotoTypeDefinition_Test>>(
+                        TestFactoryImpl::<LanguageServer_GotoTypeDefinition_Test>::internal_new_965e4(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl LanguageServer_GotoTypeDefinition_Test {
@@ -398,7 +409,7 @@ impl LanguageServer_GotoTypeDefinitionExtends_Test {
             source,
             c"type void;\ntype never;\ntype T1 generates 'TNode<T1>';\ntype T2 extends T1 generates 'TNode<T2>';"
                 .as_ptr(),
-            rt::zeroed!(allocator_i8),
+            rt::zeroed!(allocator<i8>),
         );
         let _source = rt::guard(source);
         rt::local!(compiler, TestCompiler);
@@ -408,14 +419,14 @@ impl LanguageServer_GotoTypeDefinitionExtends_Test {
         // Find the definition for 'T1' of the extends clause on line 3.
         let id: SourceId = {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"dummy-filename.tq".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"dummy-filename.tq".as_ptr(), rt::zeroed!(allocator<i8>));
             SourceFileMap::GetSourceId(t_1.live())
         };
         let mut maybe_position = LanguageServerData::FindDefinition(id, LineAndColumn::WithUnknownOffset(3, 16));
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
-                    __optional_storage_base_SourcePosition::__Cr_has_value_const_a06c1(
+                    __optional_storage_base_SourcePosition::__Cr_has_value_const_8f61d(
                         &raw const maybe_position.base.base.base.base.base,
                     ),
                 ),
@@ -432,9 +443,10 @@ impl LanguageServer_GotoTypeDefinitionExtends_Test {
                     AssertHelper::ctor_string_view(
                         t_4.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/torque/ls-server-data-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         76,
                         string::to_string_view({
@@ -460,7 +472,7 @@ impl LanguageServer_GotoTypeDefinitionExtends_Test {
                 c"*maybe_position".as_ptr(),
                 c"(SourcePosition{id, LineAndColumn::WithUnknownOffset(2, 5), LineAndColumn::WithUnknownOffset(2, 7)})"
                     .as_ptr(),
-                optional_SourcePosition::__Cr_op_deref_f0a22(&raw mut maybe_position),
+                __Cr_optional_15d95::<SourcePosition>::__Cr_op_deref_c7901(&raw mut maybe_position),
                 &SourcePosition {
                     source: id,
                     start: LineAndColumn::WithUnknownOffset(2, 5),
@@ -496,7 +508,7 @@ pub unsafe fn start_LanguageServer_GotoTypeDefinitionExtends_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2d5e);
-        string::ctor_0(t_1.p(), c"LanguageServer".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LanguageServer".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GotoTypeDefinitionExtends".as_ptr(),
@@ -509,7 +521,7 @@ pub unsafe fn start_LanguageServer_GotoTypeDefinitionExtends_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/ls-server-data-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -518,16 +530,18 @@ pub unsafe fn start_LanguageServer_GotoTypeDefinitionExtends_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/ls-server-data-unittest.cc".as_ptr(),
                 62,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/ls-server-data-unittest.cc".as_ptr(),
                 62,
             ),
             unique_ptr_2d5e::release({
-                *t_4.p() = __Cr_make_unique_12d9_712_012d9();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LanguageServer_GotoTypeDefinitionExtends_Test>>(
+                    TestFactoryImpl::<LanguageServer_GotoTypeDefinitionExtends_Test>::internal_new_4cfab(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -584,18 +598,18 @@ impl LanguageServer_GotoTypeDefinitionNoDataForFile_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(server_data_scope, ContextualVariable_e067_Scope);
-        ContextualVariable_e067_Scope::ctor(server_data_scope);
+        rt::local!(server_data_scope, ContextualVariable_Scope<LanguageServerData, LanguageServerData>);
+        ContextualVariable_Scope::<LanguageServerData, LanguageServerData>::base_ctor_39_f6370(server_data_scope);
         let _server_data_scope = rt::guard(server_data_scope);
-        rt::local!(file_scope, ContextualVariable_SourceFileMap_SourceFileMap_Scope);
-        ContextualVariable_SourceFileMap_SourceFileMap_Scope::ctor_i8_array_ref(
+        rt::local!(file_scope, ContextualVariable_Scope<SourceFileMap, SourceFileMap>);
+        ContextualVariable_Scope::<SourceFileMap, SourceFileMap>::ctor_i8_array_ref(
             file_scope,
             rt::EMPTY.as_ptr() as *const [i8; 1],
         );
         let _file_scope = rt::guard(file_scope);
         let test_id: SourceId = {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"test.tq".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"test.tq".as_ptr(), rt::zeroed!(allocator<i8>));
             SourceFileMap::AddSource(t_1.live())
         };
         {
@@ -616,9 +630,10 @@ impl LanguageServer_GotoTypeDefinitionNoDataForFile_Test {
                     AssertHelper::ctor_string_view(
                         t_4.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/torque/ls-server-data-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         89,
                         string::to_string_view({
@@ -648,7 +663,7 @@ pub unsafe fn start_LanguageServer_GotoTypeDefinitionNoDataForFile_Test_test_inf
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2432);
-        string::ctor_0(t_1.p(), c"LanguageServer".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LanguageServer".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GotoTypeDefinitionNoDataForFile".as_ptr(),
@@ -661,7 +676,7 @@ pub unsafe fn start_LanguageServer_GotoTypeDefinitionNoDataForFile_Test_test_inf
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/ls-server-data-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -670,16 +685,18 @@ pub unsafe fn start_LanguageServer_GotoTypeDefinitionNoDataForFile_Test_test_inf
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/ls-server-data-unittest.cc".as_ptr(),
                 82,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/ls-server-data-unittest.cc".as_ptr(),
                 82,
             ),
             unique_ptr_2432::release({
-                *t_4.p() = make_unique_67f1();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LanguageServer_GotoTypeDefinitionNoDataForFile_Test>>(
+                    TestFactoryImpl::<LanguageServer_GotoTypeDefinitionNoDataForFile_Test>::internal_new_5435b(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -737,7 +754,7 @@ impl LanguageServer_GotoLabelDefinitionInSignature_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(source, string);
-        string::ctor_0(source, c"type void;\ntype never;\nmacro Foo(): never labels Fail {\n  goto Fail;\n}\nmacro Bar(): void labels Bailout {\n  Foo() otherwise Bailout;\n}\n".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(source, c"type void;\ntype never;\nmacro Foo(): never labels Fail {\n  goto Fail;\n}\nmacro Bar(): void labels Bailout {\n  Foo() otherwise Bailout;\n}\n".as_ptr(), rt::zeroed!(allocator<i8>));
         let _source = rt::guard(source);
         rt::local!(compiler, TestCompiler);
         TestCompiler::ctor(compiler);
@@ -746,14 +763,14 @@ impl LanguageServer_GotoLabelDefinitionInSignature_Test {
         // Find the definition for 'Bailout' of the otherwise clause on line 6.
         let id: SourceId = {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"dummy-filename.tq".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"dummy-filename.tq".as_ptr(), rt::zeroed!(allocator<i8>));
             SourceFileMap::GetSourceId(t_1.live())
         };
         let mut maybe_position = LanguageServerData::FindDefinition(id, LineAndColumn::WithUnknownOffset(6, 18));
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
-                    __optional_storage_base_SourcePosition::__Cr_has_value_const_a06c1(
+                    __optional_storage_base_SourcePosition::__Cr_has_value_const_8f61d(
                         &raw const maybe_position.base.base.base.base.base,
                     ),
                 ),
@@ -770,9 +787,10 @@ impl LanguageServer_GotoLabelDefinitionInSignature_Test {
                     AssertHelper::ctor_string_view(
                         t_4.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/torque/ls-server-data-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         114,
                         string::to_string_view({
@@ -793,7 +811,7 @@ impl LanguageServer_GotoLabelDefinitionInSignature_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_SourcePosition_SourcePosition(&raw mut gtest_ar, c"*maybe_position".as_ptr(), c"(SourcePosition{id, LineAndColumn::WithUnknownOffset(5, 25), LineAndColumn::WithUnknownOffset(5, 32)})".as_ptr(), optional_SourcePosition::__Cr_op_deref_f0a22(&raw mut maybe_position), &SourcePosition { source: id, start: LineAndColumn::WithUnknownOffset(5, 25), end: LineAndColumn::WithUnknownOffset(5, 32) });
+            EqHelper::Compare_SourcePosition_SourcePosition(&raw mut gtest_ar, c"*maybe_position".as_ptr(), c"(SourcePosition{id, LineAndColumn::WithUnknownOffset(5, 25), LineAndColumn::WithUnknownOffset(5, 32)})".as_ptr(), __Cr_optional_15d95::<SourcePosition>::__Cr_op_deref_c7901(&raw mut maybe_position), &SourcePosition { source: id, start: LineAndColumn::WithUnknownOffset(5, 25), end: LineAndColumn::WithUnknownOffset(5, 32) });
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -823,7 +841,7 @@ pub unsafe fn start_LanguageServer_GotoLabelDefinitionInSignature_Test_test_info
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6143);
-        string::ctor_0(t_1.p(), c"LanguageServer".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LanguageServer".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GotoLabelDefinitionInSignature".as_ptr(),
@@ -836,7 +854,7 @@ pub unsafe fn start_LanguageServer_GotoLabelDefinitionInSignature_Test_test_info
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/ls-server-data-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -845,16 +863,18 @@ pub unsafe fn start_LanguageServer_GotoLabelDefinitionInSignature_Test_test_info
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/ls-server-data-unittest.cc".as_ptr(),
                 96,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/ls-server-data-unittest.cc".as_ptr(),
                 96,
             ),
             unique_ptr_6143::release({
-                *t_4.p() = make_unique_1043();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LanguageServer_GotoLabelDefinitionInSignature_Test>>(
+                    TestFactoryImpl::<LanguageServer_GotoLabelDefinitionInSignature_Test>::internal_new_03ece(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -912,7 +932,7 @@ impl LanguageServer_GotoLabelDefinitionInTryBlock_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(source, string);
-        string::ctor_0(source, c"type void;\ntype never;\nmacro Foo(): never labels Fail {\n  goto Fail;\n}\nmacro Bar(): void {\n  try { Foo() otherwise Bailout; }\n  label Bailout {}\n}\n".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(source, c"type void;\ntype never;\nmacro Foo(): never labels Fail {\n  goto Fail;\n}\nmacro Bar(): void {\n  try { Foo() otherwise Bailout; }\n  label Bailout {}\n}\n".as_ptr(), rt::zeroed!(allocator<i8>));
         let _source = rt::guard(source);
         rt::local!(compiler, TestCompiler);
         TestCompiler::ctor(compiler);
@@ -921,14 +941,14 @@ impl LanguageServer_GotoLabelDefinitionInTryBlock_Test {
         // Find the definition for 'Bailout' of the otherwise clause on line 6.
         let id: SourceId = {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"dummy-filename.tq".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"dummy-filename.tq".as_ptr(), rt::zeroed!(allocator<i8>));
             SourceFileMap::GetSourceId(t_1.live())
         };
         let mut maybe_position = LanguageServerData::FindDefinition(id, LineAndColumn::WithUnknownOffset(6, 25));
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
-                    __optional_storage_base_SourcePosition::__Cr_has_value_const_a06c1(
+                    __optional_storage_base_SourcePosition::__Cr_has_value_const_8f61d(
                         &raw const maybe_position.base.base.base.base.base,
                     ),
                 ),
@@ -945,9 +965,10 @@ impl LanguageServer_GotoLabelDefinitionInTryBlock_Test {
                     AssertHelper::ctor_string_view(
                         t_4.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/torque/ls-server-data-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         140,
                         string::to_string_view({
@@ -968,7 +989,7 @@ impl LanguageServer_GotoLabelDefinitionInTryBlock_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_SourcePosition_SourcePosition(&raw mut gtest_ar, c"*maybe_position".as_ptr(), c"(SourcePosition{id, LineAndColumn::WithUnknownOffset(7, 8), LineAndColumn::WithUnknownOffset(7, 15)})".as_ptr(), optional_SourcePosition::__Cr_op_deref_f0a22(&raw mut maybe_position), &SourcePosition { source: id, start: LineAndColumn::WithUnknownOffset(7, 8), end: LineAndColumn::WithUnknownOffset(7, 15) });
+            EqHelper::Compare_SourcePosition_SourcePosition(&raw mut gtest_ar, c"*maybe_position".as_ptr(), c"(SourcePosition{id, LineAndColumn::WithUnknownOffset(7, 8), LineAndColumn::WithUnknownOffset(7, 15)})".as_ptr(), __Cr_optional_15d95::<SourcePosition>::__Cr_op_deref_c7901(&raw mut maybe_position), &SourcePosition { source: id, start: LineAndColumn::WithUnknownOffset(7, 8), end: LineAndColumn::WithUnknownOffset(7, 15) });
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -998,7 +1019,7 @@ pub unsafe fn start_LanguageServer_GotoLabelDefinitionInTryBlock_Test_test_info_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f2ae);
-        string::ctor_0(t_1.p(), c"LanguageServer".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LanguageServer".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GotoLabelDefinitionInTryBlock".as_ptr(),
@@ -1011,7 +1032,7 @@ pub unsafe fn start_LanguageServer_GotoLabelDefinitionInTryBlock_Test_test_info_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/ls-server-data-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1020,16 +1041,18 @@ pub unsafe fn start_LanguageServer_GotoLabelDefinitionInTryBlock_Test_test_info_
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/ls-server-data-unittest.cc".as_ptr(),
                 121,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/ls-server-data-unittest.cc".as_ptr(),
                 121,
             ),
             unique_ptr_f2ae::release({
-                *t_4.p() = __Cr_make_unique_a8ff_712_6a8ff();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LanguageServer_GotoLabelDefinitionInTryBlock_Test>>(
+                    TestFactoryImpl::<LanguageServer_GotoLabelDefinitionInTryBlock_Test>::internal_new_132da(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1087,7 +1110,7 @@ impl LanguageServer_GotoDefinitionClassSuperType_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(source, string);
-        string::ctor_0(source, c"type void;\ntype never;\ntype Tagged generates 'TNode<Object>' constexpr 'ObjectPtr';\nextern class HeapObject extends Tagged {}".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(source, c"type void;\ntype never;\ntype Tagged generates 'TNode<Object>' constexpr 'ObjectPtr';\nextern class HeapObject extends Tagged {}".as_ptr(), rt::zeroed!(allocator<i8>));
         let _source = rt::guard(source);
         rt::local!(compiler, TestCompiler);
         TestCompiler::ctor(compiler);
@@ -1096,14 +1119,14 @@ impl LanguageServer_GotoDefinitionClassSuperType_Test {
         // Find the definition for 'Tagged' of the 'extends' on line 3.
         let id: SourceId = {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"dummy-filename.tq".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"dummy-filename.tq".as_ptr(), rt::zeroed!(allocator<i8>));
             SourceFileMap::GetSourceId(t_1.live())
         };
         let mut maybe_position = LanguageServerData::FindDefinition(id, LineAndColumn::WithUnknownOffset(3, 33));
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
-                    __optional_storage_base_SourcePosition::__Cr_has_value_const_a06c1(
+                    __optional_storage_base_SourcePosition::__Cr_has_value_const_8f61d(
                         &raw const maybe_position.base.base.base.base.base,
                     ),
                 ),
@@ -1120,9 +1143,10 @@ impl LanguageServer_GotoDefinitionClassSuperType_Test {
                     AssertHelper::ctor_string_view(
                         t_4.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/torque/ls-server-data-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         164,
                         string::to_string_view({
@@ -1143,7 +1167,7 @@ impl LanguageServer_GotoDefinitionClassSuperType_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_SourcePosition_SourcePosition(&raw mut gtest_ar, c"*maybe_position".as_ptr(), c"(SourcePosition{id, LineAndColumn::WithUnknownOffset(2, 5), LineAndColumn::WithUnknownOffset(2, 11)})".as_ptr(), optional_SourcePosition::__Cr_op_deref_f0a22(&raw mut maybe_position), &SourcePosition { source: id, start: LineAndColumn::WithUnknownOffset(2, 5), end: LineAndColumn::WithUnknownOffset(2, 11) });
+            EqHelper::Compare_SourcePosition_SourcePosition(&raw mut gtest_ar, c"*maybe_position".as_ptr(), c"(SourcePosition{id, LineAndColumn::WithUnknownOffset(2, 5), LineAndColumn::WithUnknownOffset(2, 11)})".as_ptr(), __Cr_optional_15d95::<SourcePosition>::__Cr_op_deref_c7901(&raw mut maybe_position), &SourcePosition { source: id, start: LineAndColumn::WithUnknownOffset(2, 5), end: LineAndColumn::WithUnknownOffset(2, 11) });
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -1173,7 +1197,7 @@ pub unsafe fn start_LanguageServer_GotoDefinitionClassSuperType_Test_test_info_(
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0bba);
-        string::ctor_0(t_1.p(), c"LanguageServer".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LanguageServer".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GotoDefinitionClassSuperType".as_ptr(),
@@ -1186,7 +1210,7 @@ pub unsafe fn start_LanguageServer_GotoDefinitionClassSuperType_Test_test_info_(
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/ls-server-data-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1195,16 +1219,18 @@ pub unsafe fn start_LanguageServer_GotoDefinitionClassSuperType_Test_test_info_(
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/ls-server-data-unittest.cc".as_ptr(),
                 150,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/ls-server-data-unittest.cc".as_ptr(),
                 150,
             ),
             unique_ptr_0bba::release({
-                *t_4.p() = make_unique_b0c3();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LanguageServer_GotoDefinitionClassSuperType_Test>>(
+                    TestFactoryImpl::<LanguageServer_GotoDefinitionClassSuperType_Test>::internal_new_84ba9(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1266,7 +1292,7 @@ impl LanguageServer_GotoLabelDefinitionInSignatureGotoStmt_Test {
         string::ctor_0(
             source,
             c"type void;\ntype never;\nmacro Foo(): never labels Fail {\n  goto Fail;\n}\n".as_ptr(),
-            rt::zeroed!(allocator_i8),
+            rt::zeroed!(allocator<i8>),
         );
         let _source = rt::guard(source);
         rt::local!(compiler, TestCompiler);
@@ -1276,14 +1302,14 @@ impl LanguageServer_GotoLabelDefinitionInSignatureGotoStmt_Test {
         // Find the definition for 'Fail' of the goto statement on line 3.
         let id: SourceId = {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"dummy-filename.tq".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"dummy-filename.tq".as_ptr(), rt::zeroed!(allocator<i8>));
             SourceFileMap::GetSourceId(t_1.live())
         };
         let mut maybe_position = LanguageServerData::FindDefinition(id, LineAndColumn::WithUnknownOffset(3, 7));
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
-                    __optional_storage_base_SourcePosition::__Cr_has_value_const_a06c1(
+                    __optional_storage_base_SourcePosition::__Cr_has_value_const_8f61d(
                         &raw const maybe_position.base.base.base.base.base,
                     ),
                 ),
@@ -1300,9 +1326,10 @@ impl LanguageServer_GotoLabelDefinitionInSignatureGotoStmt_Test {
                     AssertHelper::ctor_string_view(
                         t_4.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/torque/ls-server-data-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         186,
                         string::to_string_view({
@@ -1323,7 +1350,7 @@ impl LanguageServer_GotoLabelDefinitionInSignatureGotoStmt_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_SourcePosition_SourcePosition(&raw mut gtest_ar, c"*maybe_position".as_ptr(), c"(SourcePosition{id, LineAndColumn::WithUnknownOffset(2, 26), LineAndColumn::WithUnknownOffset(2, 30)})".as_ptr(), optional_SourcePosition::__Cr_op_deref_f0a22(&raw mut maybe_position), &SourcePosition { source: id, start: LineAndColumn::WithUnknownOffset(2, 26), end: LineAndColumn::WithUnknownOffset(2, 30) });
+            EqHelper::Compare_SourcePosition_SourcePosition(&raw mut gtest_ar, c"*maybe_position".as_ptr(), c"(SourcePosition{id, LineAndColumn::WithUnknownOffset(2, 26), LineAndColumn::WithUnknownOffset(2, 30)})".as_ptr(), __Cr_optional_15d95::<SourcePosition>::__Cr_op_deref_c7901(&raw mut maybe_position), &SourcePosition { source: id, start: LineAndColumn::WithUnknownOffset(2, 26), end: LineAndColumn::WithUnknownOffset(2, 30) });
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -1354,7 +1381,7 @@ pub unsafe fn start_LanguageServer_GotoLabelDefinitionInSignatureGotoStmt_Test_t
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_4d4d_24d4d);
-        string::ctor_0(t_1.p(), c"LanguageServer".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LanguageServer".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GotoLabelDefinitionInSignatureGotoStmt".as_ptr(),
@@ -1367,7 +1394,7 @@ pub unsafe fn start_LanguageServer_GotoLabelDefinitionInSignatureGotoStmt_Test_t
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/ls-server-data-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1376,16 +1403,20 @@ pub unsafe fn start_LanguageServer_GotoLabelDefinitionInSignatureGotoStmt_Test_t
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/ls-server-data-unittest.cc".as_ptr(),
                 171,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/ls-server-data-unittest.cc".as_ptr(),
                 171,
             ),
             __Cr_unique_ptr_4d4d_24d4d::release({
-                *t_4.p() = __Cr_make_unique_41ab_712_841ab();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<LanguageServer_GotoLabelDefinitionInSignatureGotoStmt_Test>,
+                >(TestFactoryImpl::<
+                    LanguageServer_GotoLabelDefinitionInSignatureGotoStmt_Test,
+                >::internal_new_44787());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1447,7 +1478,7 @@ impl LanguageServer_GotoLabelDefinitionInTryBlockGoto_Test {
         string::ctor_0(
             source,
             c"type void;\ntype never;\nmacro Bar(): void {\n  try { goto Bailout; }\n  label Bailout {}\n}\n".as_ptr(),
-            rt::zeroed!(allocator_i8),
+            rt::zeroed!(allocator<i8>),
         );
         let _source = rt::guard(source);
         rt::local!(compiler, TestCompiler);
@@ -1457,14 +1488,14 @@ impl LanguageServer_GotoLabelDefinitionInTryBlockGoto_Test {
         // Find the definition for 'Bailout' of the goto statement on line 3.
         let id: SourceId = {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"dummy-filename.tq".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"dummy-filename.tq".as_ptr(), rt::zeroed!(allocator<i8>));
             SourceFileMap::GetSourceId(t_1.live())
         };
         let mut maybe_position = LanguageServerData::FindDefinition(id, LineAndColumn::WithUnknownOffset(3, 13));
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
-                    __optional_storage_base_SourcePosition::__Cr_has_value_const_a06c1(
+                    __optional_storage_base_SourcePosition::__Cr_has_value_const_8f61d(
                         &raw const maybe_position.base.base.base.base.base,
                     ),
                 ),
@@ -1481,9 +1512,10 @@ impl LanguageServer_GotoLabelDefinitionInTryBlockGoto_Test {
                     AssertHelper::ctor_string_view(
                         t_4.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/torque/ls-server-data-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         208,
                         string::to_string_view({
@@ -1504,7 +1536,7 @@ impl LanguageServer_GotoLabelDefinitionInTryBlockGoto_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_SourcePosition_SourcePosition(&raw mut gtest_ar, c"*maybe_position".as_ptr(), c"(SourcePosition{id, LineAndColumn::WithUnknownOffset(4, 8), LineAndColumn::WithUnknownOffset(4, 15)})".as_ptr(), optional_SourcePosition::__Cr_op_deref_f0a22(&raw mut maybe_position), &SourcePosition { source: id, start: LineAndColumn::WithUnknownOffset(4, 8), end: LineAndColumn::WithUnknownOffset(4, 15) });
+            EqHelper::Compare_SourcePosition_SourcePosition(&raw mut gtest_ar, c"*maybe_position".as_ptr(), c"(SourcePosition{id, LineAndColumn::WithUnknownOffset(4, 8), LineAndColumn::WithUnknownOffset(4, 15)})".as_ptr(), __Cr_optional_15d95::<SourcePosition>::__Cr_op_deref_c7901(&raw mut maybe_position), &SourcePosition { source: id, start: LineAndColumn::WithUnknownOffset(4, 8), end: LineAndColumn::WithUnknownOffset(4, 15) });
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -1535,7 +1567,7 @@ pub unsafe fn start_LanguageServer_GotoLabelDefinitionInTryBlockGoto_Test_test_i
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_52ea);
-        string::ctor_0(t_1.p(), c"LanguageServer".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LanguageServer".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GotoLabelDefinitionInTryBlockGoto".as_ptr(),
@@ -1548,7 +1580,7 @@ pub unsafe fn start_LanguageServer_GotoLabelDefinitionInTryBlockGoto_Test_test_i
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/ls-server-data-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1557,16 +1589,18 @@ pub unsafe fn start_LanguageServer_GotoLabelDefinitionInTryBlockGoto_Test_test_i
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/ls-server-data-unittest.cc".as_ptr(),
                 192,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/ls-server-data-unittest.cc".as_ptr(),
                 192,
             ),
             unique_ptr_52ea::release({
-                *t_4.p() = make_unique_50f4();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LanguageServer_GotoLabelDefinitionInTryBlockGoto_Test>>(
+                    TestFactoryImpl::<LanguageServer_GotoLabelDefinitionInTryBlockGoto_Test>::internal_new_3becd(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1625,7 +1659,7 @@ impl LanguageServer_GotoLabelDefinitionGotoInOtherwise_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(source, string);
-        string::ctor_0(source, c"type void;\ntype never;\nmacro Foo(): never labels Fail {\n  goto Fail;\n}\nmacro Bar(): void {\n  try { Foo() otherwise goto Bailout; }\n  label Bailout {}\n}\n".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(source, c"type void;\ntype never;\nmacro Foo(): never labels Fail {\n  goto Fail;\n}\nmacro Bar(): void {\n  try { Foo() otherwise goto Bailout; }\n  label Bailout {}\n}\n".as_ptr(), rt::zeroed!(allocator<i8>));
         let _source = rt::guard(source);
         rt::local!(compiler, TestCompiler);
         TestCompiler::ctor(compiler);
@@ -1634,14 +1668,14 @@ impl LanguageServer_GotoLabelDefinitionGotoInOtherwise_Test {
         // Find the definition for 'Bailout' of the otherwise clause on line 6.
         let id: SourceId = {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"dummy-filename.tq".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"dummy-filename.tq".as_ptr(), rt::zeroed!(allocator<i8>));
             SourceFileMap::GetSourceId(t_1.live())
         };
         let mut maybe_position = LanguageServerData::FindDefinition(id, LineAndColumn::WithUnknownOffset(6, 30));
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
-                    __optional_storage_base_SourcePosition::__Cr_has_value_const_a06c1(
+                    __optional_storage_base_SourcePosition::__Cr_has_value_const_8f61d(
                         &raw const maybe_position.base.base.base.base.base,
                     ),
                 ),
@@ -1658,9 +1692,10 @@ impl LanguageServer_GotoLabelDefinitionGotoInOtherwise_Test {
                     AssertHelper::ctor_string_view(
                         t_4.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/torque/ls-server-data-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         233,
                         string::to_string_view({
@@ -1681,7 +1716,7 @@ impl LanguageServer_GotoLabelDefinitionGotoInOtherwise_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_SourcePosition_SourcePosition(&raw mut gtest_ar, c"*maybe_position".as_ptr(), c"(SourcePosition{id, LineAndColumn::WithUnknownOffset(7, 8), LineAndColumn::WithUnknownOffset(7, 15)})".as_ptr(), optional_SourcePosition::__Cr_op_deref_f0a22(&raw mut maybe_position), &SourcePosition { source: id, start: LineAndColumn::WithUnknownOffset(7, 8), end: LineAndColumn::WithUnknownOffset(7, 15) });
+            EqHelper::Compare_SourcePosition_SourcePosition(&raw mut gtest_ar, c"*maybe_position".as_ptr(), c"(SourcePosition{id, LineAndColumn::WithUnknownOffset(7, 8), LineAndColumn::WithUnknownOffset(7, 15)})".as_ptr(), __Cr_optional_15d95::<SourcePosition>::__Cr_op_deref_c7901(&raw mut maybe_position), &SourcePosition { source: id, start: LineAndColumn::WithUnknownOffset(7, 8), end: LineAndColumn::WithUnknownOffset(7, 15) });
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -1712,7 +1747,7 @@ pub unsafe fn start_LanguageServer_GotoLabelDefinitionGotoInOtherwise_Test_test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0ae2);
-        string::ctor_0(t_1.p(), c"LanguageServer".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LanguageServer".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GotoLabelDefinitionGotoInOtherwise".as_ptr(),
@@ -1725,7 +1760,7 @@ pub unsafe fn start_LanguageServer_GotoLabelDefinitionGotoInOtherwise_Test_test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/ls-server-data-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1734,16 +1769,18 @@ pub unsafe fn start_LanguageServer_GotoLabelDefinitionGotoInOtherwise_Test_test_
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/ls-server-data-unittest.cc".as_ptr(),
                 214,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/ls-server-data-unittest.cc".as_ptr(),
                 214,
             ),
             unique_ptr_0ae2::release({
-                *t_4.p() = make_unique_6aa6();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LanguageServer_GotoLabelDefinitionGotoInOtherwise_Test>>(
+                    TestFactoryImpl::<LanguageServer_GotoLabelDefinitionGotoInOtherwise_Test>::internal_new_ae5c9(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1802,7 +1839,7 @@ impl LanguageServer_SymbolsArePopulated_Test {
         // the LanguageServerData class and declarables are sorted into the
         // SymbolsMap.
         rt::local!(source, string);
-        string::ctor_0(source, c"\n      type void;\n      type never;\n\n      macro Foo(): never labels Fail {\n        goto Fail;\n      }\n  ".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(source, c"\n      type void;\n      type never;\n\n      macro Foo(): never labels Fail {\n        goto Fail;\n      }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
         let _source = rt::guard(source);
         rt::local!(compiler, TestCompiler);
         TestCompiler::ctor(compiler);
@@ -1810,13 +1847,13 @@ impl LanguageServer_SymbolsArePopulated_Test {
         TestCompiler::Compile(compiler, source);
         let id: SourceId = {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"dummy-filename.tq".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"dummy-filename.tq".as_ptr(), rt::zeroed!(allocator<i8>));
             SourceFileMap::GetSourceId(t_1.live())
         };
-        let symbols: *const vector_Declarable_ptr = LanguageServerData::SymbolsForSourceId(id);
+        let symbols = LanguageServerData::SymbolsForSourceId(id);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(vector_Declarable_ptr::__Cr_empty_const_a8c37(symbols)),
+                assertion_result: AssertionResult::new_bool_0(vector_Declarable_ptr::empty(symbols)),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -1830,9 +1867,10 @@ impl LanguageServer_SymbolsArePopulated_Test {
                     AssertHelper::ctor_string_view(
                         t_4.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/torque/ls-server-data-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         257,
                         string::to_string_view({
@@ -1857,47 +1895,50 @@ impl LanguageServer_SymbolsArePopulated_Test {
 pub static LanguageServer_SymbolsArePopulated_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_LanguageServer_SymbolsArePopulated_Test_test_info_() {
-    *LanguageServer_SymbolsArePopulated_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_8993);
-        string::ctor_0(t_1.p(), c"LanguageServer".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"SymbolsArePopulated".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/torque/ls-server-data-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *LanguageServer_SymbolsArePopulated_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_8993);
+            string::ctor_0(t_1.p(), c"LanguageServer".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"SymbolsArePopulated".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/torque/ls-server-data-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        239,
+                    );
+                    t_2.live()
+                },
+                GetTestTypeId(),
+                SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/torque/ls-server-data-unittest.cc".as_ptr(),
                     239,
-                );
-                t_2.live()
-            },
-            GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
-                c"../../test/unittests/torque/ls-server-data-unittest.cc".as_ptr(),
-                239,
-            ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
-                c"../../test/unittests/torque/ls-server-data-unittest.cc".as_ptr(),
-                239,
-            ),
-            unique_ptr_8993::release({
-                *t_4.p() = make_unique_cc3f();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/torque/ls-server-data-unittest.cc".as_ptr(),
+                    239,
+                ),
+                unique_ptr_8993::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<LanguageServer_SymbolsArePopulated_Test>>(
+                        TestFactoryImpl::<LanguageServer_SymbolsArePopulated_Test>::internal_new_d21ff(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl LanguageServer_SymbolsArePopulated_Test {

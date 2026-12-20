@@ -4,10 +4,10 @@
 //
 // From src/compiler/turbofan-graph.h
 
+use crate::lib::array::__Cr_array_b7f31;
 use crate::src::compiler::node::Node;
 use crate::src::compiler::operator::Operator;
 use crate::src::compiler::turbofan_graph::TFGraph;
-use crate::src::copies::lib::array::array_Node_ptr_9;
 
 impl TFGraph {
     // Factory template for nodes with static input counts.
@@ -27,14 +27,14 @@ impl TFGraph {
         nodes_9: *mut Node,
         nodes_10: *mut Node,
     ) -> *mut Node {
-        let mut nodes_arr = array_Node_ptr_9 {
+        let mut nodes_arr = __Cr_array_b7f31::<*mut Node, 9> {
             __elems_: [nodes, nodes_3, nodes_4, nodes_5, nodes_6, nodes_7, nodes_8, nodes_9, nodes_10],
         };
         Self::NewNode_i32(
             this,
             op,
-            array_Node_ptr_9::size(&raw const nodes_arr) as i32,
-            array_Node_ptr_9::data(&raw mut nodes_arr),
+            __Cr_array_b7f31::<*mut Node, 9>::__Cr_size_const_4e757(&raw const nodes_arr) as i32,
+            __Cr_array_b7f31::<*mut Node, 9>::data(&raw mut nodes_arr),
             false,
         )
     }

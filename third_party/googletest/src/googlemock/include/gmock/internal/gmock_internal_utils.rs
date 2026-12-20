@@ -29,7 +29,10 @@
 //
 // From third_party/googletest/src/googlemock/include/gmock/internal/gmock-internal-utils.h
 
+use crate::lib::__functional::function::{__Cr_function_703b7, __Cr_function_7c2b3, __Cr_function_8eaa9, __policy_storage};
+use crate::lib::__utility::integer_sequence::{__Cr_integer_sequence_b4991, integer_sequence_usize_0};
 use crate::lib::string::string;
+use crate::lib::tuple::{__Cr_get_T_1102_891b9, __Cr_tuple_39ed7, __Cr_tuple_ae173};
 use crate::third_party::googletest::src::googlemock::src::gmock_internal_utils::{
     GetFailureReporter, GoogleTestFailureReporter,
 };
@@ -140,5 +143,62 @@ pub static kErrorVerbosity: rt::Const<[i8; 6]> = rt::Const::new(rt::chars(b"erro
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WithoutMatchers {
+    pub _empty: u8,
+}
+
+pub unsafe fn internal_ApplyImpl_function_fn_ref_T_integer_sequence_usize_0_432_54e73<T: Copy, U: Copy>(
+    f: *const __Cr_function_8eaa9<*mut T, U>,
+    args: *mut __Cr_tuple_39ed7<*mut T>,
+    p3: integer_sequence_usize_0,
+) -> U {
+    __Cr_function_8eaa9::<*mut T, U>::__Cr_call_T_const_a7ced(f, *__Cr_get_T_1102_891b9::<*mut T>(args))
+}
+
+pub unsafe fn ApplyImpl_tuple_ref<T: Copy>(
+    f: *const __Cr_function_7c2b3<T>,
+    args: __Cr_tuple_ae173,
+    p3: __Cr_integer_sequence_b4991<usize>,
+) -> T {
+    __Cr_function_7c2b3::<T>::call(f)
+}
+
+pub unsafe fn internal_ApplyImpl_function_fn_ref_T_integer_sequence_usize_0_432_cf413<T: Copy>(
+    f: *const __Cr_function_703b7<*const __policy_storage, T>,
+    args: *mut __Cr_tuple_39ed7<T>,
+    p3: integer_sequence_usize_0,
+) {
+    __Cr_function_703b7::<*const __policy_storage, T>::__Cr_call_T_const_fdabb(f, *__Cr_get_T_1102_891b9::<T>(args));
+}
+
+// Apply the function to a tuple of arguments.
+pub unsafe fn internal_Apply_function_fn_ref_T_440_e3561<T: Copy, U: Copy>(
+    f: *const __Cr_function_8eaa9<*mut T, U>,
+    args: *mut __Cr_tuple_39ed7<*mut T>,
+) -> U {
+    internal_ApplyImpl_function_fn_ref_T_integer_sequence_usize_0_432_54e73::<T, U>(
+        f,
+        args,
+        rt::zeroed!(integer_sequence_usize_0),
+    )
+}
+
+pub unsafe fn Apply_tuple_ref<T: Copy>(f: *const __Cr_function_7c2b3<T>, args: __Cr_tuple_ae173) -> T {
+    ApplyImpl_tuple_ref::<T>(f, args, rt::zeroed!(__Cr_integer_sequence_b4991<usize>))
+}
+
+pub unsafe fn internal_Apply_function_fn_ref_T_440_589d3<T: Copy>(
+    f: *const __Cr_function_703b7<*const __policy_storage, T>,
+    args: *mut __Cr_tuple_39ed7<T>,
+) {
+    internal_ApplyImpl_function_fn_ref_T_integer_sequence_usize_0_432_cf413::<T>(
+        f,
+        args,
+        rt::zeroed!(integer_sequence_usize_0),
+    );
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct Function {
     pub _empty: u8,
 }

@@ -4,17 +4,10 @@
 //
 // From experimental/redline/generators/codegen_typed.cc
 
-use crate::experimental::redline::copies::lib::__utility::pair::{get_0_66ef, get_1_c1cc, pair_d135};
-use crate::experimental::redline::copies::lib::__vector::vector::{
-    vector_8dc0, vector_BuiltinFunction, vector_BuiltinGlobal, vector_Expression_ptr, vector_JsType, vector_Node_ptr,
-    vector_OptionKey, vector_Variable, vector_const_BuiltinGlobal_ptr, vector_const_Variable_ptr,
-};
-use crate::experimental::redline::copies::lib::initializer_list::initializer_list_Expression_ptr;
-use crate::experimental::redline::copies::lib::span::span_const_ArgSpec;
 use crate::experimental::redline::core_::ast_builder::{
     Array, ArrowExpr, Call, CallMethod, Id, Member, New, Num, Object, Prop, Str,
 };
-use crate::experimental::redline::core_::builder::{JsType, Variable, js_type};
+use crate::experimental::redline::core_::builder::{JsType, js_type};
 use crate::experimental::redline::core_::environment::{
     ArgSpec, BuiltinFunction, BuiltinGlobal, Environment, Iterable, arg_kind,
 };
@@ -24,16 +17,23 @@ use crate::experimental::redline::fast::ast::{Expression, Identifier, Node};
 use crate::experimental::redline::fast::tree::Tree;
 use crate::experimental::redline::generators::codegen::{CodeGen, CodeGen_ExprDepthGuard};
 use crate::experimental::redline::generators::generator::GenContext;
-use crate::lib::__bit_reference::__bit_reference_vector_bool_1;
+use crate::lib::__bit_reference::__bit_reference;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__utility::pair::{__Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, pair};
+use crate::lib::__vector::vector::{
+    __Cr_vector_Expression_ptr_1a37f, __Cr_vector_Node_ptr_bfb49, vector_8dc0, vector_BuiltinFunction,
+    vector_BuiltinGlobal, vector_JsType, vector_OptionKey, vector_Variable, vector_const_BuiltinGlobal_ptr,
+    vector_const_Variable_ptr, vector_string_view,
+};
 use crate::lib::__vector::vector_bool::vector_bool;
-use crate::lib::initializer_list::initializer_list_const_i8_ptr;
-use crate::lib::string_view::string_view;
-use crate::src::copies::lib::__vector::vector::vector_string_view;
+use crate::lib::initializer_list::initializer_list;
+use crate::lib::span::__Cr_span_af3c9;
+use crate::lib::string_view::basic_string_view;
 
 pub static kArgumentReuseChance: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_kArgumentReuseChance() {
-    Tunable::ctor(kArgumentReuseChance.p(), string_view { __data_: c"codegen.argument.reuse_chance".as_ptr(), __size_: 29 }, 0.9, 0.0, 1.0, string_view { __data_: c"probability that a typed object argument is a visible variable of its type, if there is one (Fuzzilli: 0.9)".as_ptr(), __size_: 107 });
+    Tunable::ctor(kArgumentReuseChance.p(), basic_string_view::<i8, char_traits_i8> { __data_: c"codegen.argument.reuse_chance".as_ptr(), __size_: 29, _of: std::marker::PhantomData }, 0.9, 0.0, 1.0, basic_string_view::<i8, char_traits_i8> { __data_: c"probability that a typed object argument is a visible variable of its type, if there is one (Fuzzilli: 0.9)".as_ptr(), __size_: 107, _of: std::marker::PhantomData });
 }
 
 pub static kArgumentReusePrimitiveChance: rt::Global<Tunable> = rt::Global::zeroed();
@@ -41,15 +41,20 @@ pub static kArgumentReusePrimitiveChance: rt::Global<Tunable> = rt::Global::zero
 pub unsafe fn start_kArgumentReusePrimitiveChance() {
     Tunable::ctor(
         kArgumentReusePrimitiveChance.p(),
-        string_view { __data_: c"codegen.argument.reuse_primitive_chance".as_ptr(), __size_: 39 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"codegen.argument.reuse_primitive_chance".as_ptr(),
+            __size_: 39,
+            _of: std::marker::PhantomData,
+        },
         0.4,
         0.0,
         1.0,
-        string_view {
+        basic_string_view::<i8, char_traits_i8> {
             __data_:
                 c"probability that an integer, index or length argument is a visible number variable, if there is one"
                     .as_ptr(),
             __size_: 99,
+            _of: std::marker::PhantomData,
         },
     );
 }
@@ -59,13 +64,18 @@ pub static kArgumentOptionalStopChance: rt::Global<Tunable> = rt::Global::zeroed
 pub unsafe fn start_kArgumentOptionalStopChance() {
     Tunable::ctor(
         kArgumentOptionalStopChance.p(),
-        string_view { __data_: c"codegen.argument.optional_stop_chance".as_ptr(), __size_: 37 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"codegen.argument.optional_stop_chance".as_ptr(),
+            __size_: 37,
+            _of: std::marker::PhantomData,
+        },
         0.5,
         0.0,
         1.0,
-        string_view {
+        basic_string_view::<i8, char_traits_i8> {
             __data_: c"probability that a typed call stops at an optional parameter (Fuzzilli: 0.5)".as_ptr(),
             __size_: 76,
+            _of: std::marker::PhantomData,
         },
     );
 }
@@ -75,11 +85,19 @@ pub static kArgumentMaxRestValues: rt::Global<Tunable> = rt::Global::zeroed();
 pub unsafe fn start_kArgumentMaxRestValues() {
     Tunable::ctor(
         kArgumentMaxRestValues.p(),
-        string_view { __data_: c"codegen.argument.max_rest_values".as_ptr(), __size_: 32 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"codegen.argument.max_rest_values".as_ptr(),
+            __size_: 32,
+            _of: std::marker::PhantomData,
+        },
         2.0,
         0.0,
         16.0,
-        string_view { __data_: c"most values that a rest parameter takes".as_ptr(), __size_: 39 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"most values that a rest parameter takes".as_ptr(),
+            __size_: 39,
+            _of: std::marker::PhantomData,
+        },
     );
 }
 
@@ -88,11 +106,19 @@ pub static kArgumentIndexMax: rt::Global<Tunable> = rt::Global::zeroed();
 pub unsafe fn start_kArgumentIndexMax() {
     Tunable::ctor(
         kArgumentIndexMax.p(),
-        string_view { __data_: c"codegen.argument.index_max".as_ptr(), __size_: 26 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"codegen.argument.index_max".as_ptr(),
+            __size_: 26,
+            _of: std::marker::PhantomData,
+        },
         8.0,
         0.0,
         1024.0,
-        string_view { __data_: c"largest value of a new index argument".as_ptr(), __size_: 37 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"largest value of a new index argument".as_ptr(),
+            __size_: 37,
+            _of: std::marker::PhantomData,
+        },
     );
 }
 
@@ -101,11 +127,19 @@ pub static kArgumentLengthMax: rt::Global<Tunable> = rt::Global::zeroed();
 pub unsafe fn start_kArgumentLengthMax() {
     Tunable::ctor(
         kArgumentLengthMax.p(),
-        string_view { __data_: c"codegen.argument.length_max".as_ptr(), __size_: 27 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"codegen.argument.length_max".as_ptr(),
+            __size_: 27,
+            _of: std::marker::PhantomData,
+        },
         16.0,
         0.0,
         4096.0,
-        string_view { __data_: c"largest value of a new length or count argument".as_ptr(), __size_: 47 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"largest value of a new length or count argument".as_ptr(),
+            __size_: 47,
+            _of: std::marker::PhantomData,
+        },
     );
 }
 
@@ -114,15 +148,20 @@ pub static kArgumentBoundaryChance: rt::Global<Tunable> = rt::Global::zeroed();
 pub unsafe fn start_kArgumentBoundaryChance() {
     Tunable::ctor(
         kArgumentBoundaryChance.p(),
-        string_view { __data_: c"codegen.argument.boundary_chance".as_ptr(), __size_: 32 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"codegen.argument.boundary_chance".as_ptr(),
+            __size_: 32,
+            _of: std::marker::PhantomData,
+        },
         0.05,
         0.0,
         1.0,
-        string_view {
+        basic_string_view::<i8, char_traits_i8> {
             __data_:
                 c"probability that a new index or length argument is an interesting integer instead of a small one"
                     .as_ptr(),
             __size_: 96,
+            _of: std::marker::PhantomData,
         },
     );
 }
@@ -132,13 +171,18 @@ pub static kArgumentRangeEdgeChance: rt::Global<Tunable> = rt::Global::zeroed();
 pub unsafe fn start_kArgumentRangeEdgeChance() {
     Tunable::ctor(
         kArgumentRangeEdgeChance.p(),
-        string_view { __data_: c"codegen.argument.range_edge_chance".as_ptr(), __size_: 34 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"codegen.argument.range_edge_chance".as_ptr(),
+            __size_: 34,
+            _of: std::marker::PhantomData,
+        },
         0.01,
         0.0,
         1.0,
-        string_view {
+        basic_string_view::<i8, char_traits_i8> {
             __data_: c"probability that a new range argument is one past the end of its range".as_ptr(),
             __size_: 70,
+            _of: std::marker::PhantomData,
         },
     );
 }
@@ -148,14 +192,19 @@ pub static kArgumentCallbackVariableChance: rt::Global<Tunable> = rt::Global::ze
 pub unsafe fn start_kArgumentCallbackVariableChance() {
     Tunable::ctor(
         kArgumentCallbackVariableChance.p(),
-        string_view { __data_: c"codegen.argument.callback_variable_chance".as_ptr(), __size_: 41 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"codegen.argument.callback_variable_chance".as_ptr(),
+            __size_: 41,
+            _of: std::marker::PhantomData,
+        },
         0.2,
         0.0,
         1.0,
-        string_view {
+        basic_string_view::<i8, char_traits_i8> {
             __data_: c"probability that a callback argument is a visible function variable instead of a new arrow"
                 .as_ptr(),
             __size_: 90,
+            _of: std::marker::PhantomData,
         },
     );
 }
@@ -165,13 +214,18 @@ pub static kArgumentEnumInvalidChance: rt::Global<Tunable> = rt::Global::zeroed(
 pub unsafe fn start_kArgumentEnumInvalidChance() {
     Tunable::ctor(
         kArgumentEnumInvalidChance.p(),
-        string_view { __data_: c"codegen.argument.enum_invalid_chance".as_ptr(), __size_: 36 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"codegen.argument.enum_invalid_chance".as_ptr(),
+            __size_: 36,
+            _of: std::marker::PhantomData,
+        },
         0.02,
         0.0,
         1.0,
-        string_view {
+        basic_string_view::<i8, char_traits_i8> {
             __data_: c"probability that an enum argument is a random string that the builtin rejects".as_ptr(),
             __size_: 77,
+            _of: std::marker::PhantomData,
         },
     );
 }
@@ -181,11 +235,19 @@ pub static kArgumentOptionKeyChance: rt::Global<Tunable> = rt::Global::zeroed();
 pub unsafe fn start_kArgumentOptionKeyChance() {
     Tunable::ctor(
         kArgumentOptionKeyChance.p(),
-        string_view { __data_: c"codegen.argument.option_key_chance".as_ptr(), __size_: 34 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"codegen.argument.option_key_chance".as_ptr(),
+            __size_: 34,
+            _of: std::marker::PhantomData,
+        },
         0.5,
         0.0,
         1.0,
-        string_view { __data_: c"probability that an options bag has each key".as_ptr(), __size_: 44 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"probability that an options bag has each key".as_ptr(),
+            __size_: 44,
+            _of: std::marker::PhantomData,
+        },
     );
 }
 
@@ -194,11 +256,19 @@ pub static kArgumentIterableMaxElements: rt::Global<Tunable> = rt::Global::zeroe
 pub unsafe fn start_kArgumentIterableMaxElements() {
     Tunable::ctor(
         kArgumentIterableMaxElements.p(),
-        string_view { __data_: c"codegen.argument.iterable_max_elements".as_ptr(), __size_: 38 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"codegen.argument.iterable_max_elements".as_ptr(),
+            __size_: 38,
+            _of: std::marker::PhantomData,
+        },
         4.0,
         0.0,
         64.0,
-        string_view { __data_: c"most elements of a new iterable argument".as_ptr(), __size_: 40 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"most elements of a new iterable argument".as_ptr(),
+            __size_: 40,
+            _of: std::marker::PhantomData,
+        },
     );
 }
 
@@ -207,11 +277,19 @@ pub static kArgumentTypedArrayMinLength: rt::Global<Tunable> = rt::Global::zeroe
 pub unsafe fn start_kArgumentTypedArrayMinLength() {
     Tunable::ctor(
         kArgumentTypedArrayMinLength.p(),
-        string_view { __data_: c"codegen.argument.typed_array_min_length".as_ptr(), __size_: 39 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"codegen.argument.typed_array_min_length".as_ptr(),
+            __size_: 39,
+            _of: std::marker::PhantomData,
+        },
         4.0,
         0.0,
         1024.0,
-        string_view { __data_: c"smallest length of a new typed array argument".as_ptr(), __size_: 45 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"smallest length of a new typed array argument".as_ptr(),
+            __size_: 45,
+            _of: std::marker::PhantomData,
+        },
     );
 }
 
@@ -220,11 +298,19 @@ pub static kArgumentTypedArrayMaxLength: rt::Global<Tunable> = rt::Global::zeroe
 pub unsafe fn start_kArgumentTypedArrayMaxLength() {
     Tunable::ctor(
         kArgumentTypedArrayMaxLength.p(),
-        string_view { __data_: c"codegen.argument.typed_array_max_length".as_ptr(), __size_: 39 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"codegen.argument.typed_array_max_length".as_ptr(),
+            __size_: 39,
+            _of: std::marker::PhantomData,
+        },
         16.0,
         1.0,
         4096.0,
-        string_view { __data_: c"largest length of a new typed array argument".as_ptr(), __size_: 44 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"largest length of a new typed array argument".as_ptr(),
+            __size_: 44,
+            _of: std::marker::PhantomData,
+        },
     );
 }
 
@@ -233,13 +319,18 @@ pub static kArgumentMaxDepth: rt::Global<Tunable> = rt::Global::zeroed();
 pub unsafe fn start_kArgumentMaxDepth() {
     Tunable::ctor(
         kArgumentMaxDepth.p(),
-        string_view { __data_: c"codegen.argument.max_depth".as_ptr(), __size_: 26 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"codegen.argument.max_depth".as_ptr(),
+            __size_: 26,
+            _of: std::marker::PhantomData,
+        },
         4.0,
         1.0,
         16.0,
-        string_view {
+        basic_string_view::<i8, char_traits_i8> {
             __data_: c"nesting depth at which typed arguments stop making new instances".as_ptr(),
             __size_: 64,
+            _of: std::marker::PhantomData,
         },
     );
 }
@@ -247,7 +338,7 @@ pub unsafe fn start_kArgumentMaxDepth() {
 pub static kArgumentFactoryChance: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_kArgumentFactoryChance() {
-    Tunable::ctor(kArgumentFactoryChance.p(), string_view { __data_: c"codegen.argument.factory_chance".as_ptr(), __size_: 31 }, 0.3, 0.0, 1.0, string_view { __data_: c"probability that a new instance comes from a static factory of the model (Temporal.PlainDate.from) instead of `new`".as_ptr(), __size_: 115 });
+    Tunable::ctor(kArgumentFactoryChance.p(), basic_string_view::<i8, char_traits_i8> { __data_: c"codegen.argument.factory_chance".as_ptr(), __size_: 31, _of: std::marker::PhantomData }, 0.3, 0.0, 1.0, basic_string_view::<i8, char_traits_i8> { __data_: c"probability that a new instance comes from a static factory of the model (Temporal.PlainDate.from) instead of `new`".as_ptr(), __size_: 115, _of: std::marker::PhantomData });
 }
 
 pub static kTypedReceiverRecentChance: rt::Global<Tunable> = rt::Global::zeroed();
@@ -255,13 +346,18 @@ pub static kTypedReceiverRecentChance: rt::Global<Tunable> = rt::Global::zeroed(
 pub unsafe fn start_kTypedReceiverRecentChance() {
     Tunable::ctor(
         kTypedReceiverRecentChance.p(),
-        string_view { __data_: c"codegen.typed_receiver.recent_chance".as_ptr(), __size_: 36 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"codegen.typed_receiver.recent_chance".as_ptr(),
+            __size_: 36,
+            _of: std::marker::PhantomData,
+        },
         0.5,
         0.0,
         1.0,
-        string_view {
+        basic_string_view::<i8, char_traits_i8> {
             __data_: c"probability that a typed receiver is one of the 4 most recent typed variables".as_ptr(),
             __size_: 77,
+            _of: std::marker::PhantomData,
         },
     );
 }
@@ -282,12 +378,12 @@ pub unsafe fn IsObjectKind(type_: JsType) -> bool {
 }
 
 impl CodeGen {
-    pub unsafe fn GlobalPath(this: *mut Self, path: string_view) -> *mut Expression {
-        let mut dot: usize = path.find(b'.' as i8, 0);
+    pub unsafe fn GlobalPath(this: *mut Self, path: basic_string_view<i8, char_traits_i8>) -> *mut Expression {
+        let mut dot = path.find(b'.' as i8, 0);
         let mut e = Id(Self::tree(this), path.__Cr_substr_usize_usize_const_620df(0, dot)) as *mut Expression;
         while dot != usize::MAX {
-            let next: usize = path.find(b'.' as i8, dot.wrapping_add(1));
-            let part: string_view = path.__Cr_substr_usize_usize_const_620df(
+            let next = path.find(b'.' as i8, dot.wrapping_add(1));
+            let part = path.__Cr_substr_usize_usize_const_620df(
                 dot.wrapping_add(1),
                 if next == usize::MAX { usize::MAX } else { next.wrapping_sub(dot).wrapping_sub(1) },
             );
@@ -300,8 +396,10 @@ impl CodeGen {
     pub unsafe fn TypedReceiver(this: *mut Self) -> *mut Identifier {
         let mut candidates = vector_const_Variable_ptr::new();
         let _candidates = rt::guard(&raw mut candidates);
-        let range_1: *mut vector_Variable = &raw mut (*(*this).ctx_).visible;
-        for v in rt::each(vector_Variable::begin(range_1).__i_, vector_Variable::end(range_1).__i_) {
+        for v in rt::each(
+            vector_Variable::begin(&raw mut (*(*this).ctx_).visible).__i_,
+            vector_Variable::end(&raw mut (*(*this).ctx_).visible).__i_,
+        ) {
             match (*v).type_ {
                 js_type::kUnknown
                 | js_type::kObject
@@ -313,13 +411,13 @@ impl CodeGen {
             }
             let bt = Environment::ForType(Self::env(this), (*v).type_);
             if !bt.is_null() && !vector_BuiltinFunction::empty(&raw const (*bt).methods) {
-                vector_const_Variable_ptr::push_back(&raw mut candidates, &mut (v as *const Variable));
+                vector_const_Variable_ptr::__Cr_push_back_T_780bf(&raw mut candidates, v);
             }
         }
         if vector_const_Variable_ptr::empty(&raw const candidates) {
             return std::ptr::null_mut::<Identifier>();
         }
-        let r: *mut Random = Self::rng(this);
+        let r = Self::rng(this);
         let index: usize = if Random::Chance(r, Tunable::call(kTypedReceiverRecentChance.p())) {
             Random::Index(r, vector_const_Variable_ptr::size(&raw const candidates).min(4))
         } else {
@@ -329,61 +427,68 @@ impl CodeGen {
     }
 
     pub unsafe fn ArgumentsFor_span_const_ArgSpec(
-        ret: *mut vector_Expression_ptr,
+        ret: *mut __Cr_vector_Expression_ptr_1a37f,
         this: *mut Self,
-        params: span_const_ArgSpec,
+        params: __Cr_span_af3c9<ArgSpec, *const ArgSpec>,
         depth: i32,
     ) {
-        let r: *mut Random = Self::rng(this);
-        *ret = vector_Expression_ptr::new();
+        let r = Self::rng(this);
+        *ret = __Cr_vector_Expression_ptr_1a37f::new();
         let _args = rt::guard(ret);
-        for spec_ in rt::each(params.begin().__i_, params.end().__i_) {
+        for spec_ in rt::each(params.begin().__i_, params.__Cr_end_const_2c54d().__i_) {
             if (*spec_).optional && Random::Chance(r, Tunable::call(kArgumentOptionalStopChance.p())) {
                 break;
             }
             if (*spec_).rest {
                 let n = Random::Range(r, 0, Tunable::AsInt(kArgumentMaxRestValues.p()) as isize) as i32;
                 for _ in 0..n {
-                    vector_Expression_ptr::__Cr_push_back_Expression_ptr_ref_1345f(
+                    __Cr_vector_Expression_ptr_1a37f::__Cr_push_back_T_780bf(
                         ret,
-                        &mut Self::ArgumentFor(this, spec_, depth),
+                        Self::ArgumentFor(this, spec_, depth),
                     );
                 }
                 break;
             }
-            vector_Expression_ptr::__Cr_push_back_Expression_ptr_ref_1345f(
-                ret,
-                &mut Self::ArgumentFor(this, spec_, depth),
-            );
+            __Cr_vector_Expression_ptr_1a37f::__Cr_push_back_T_780bf(ret, Self::ArgumentFor(this, spec_, depth));
         }
-        _args.forget();
+        core::mem::forget(_args);
     }
 
     pub unsafe fn ArgumentFor(this: *mut Self, spec_: *const ArgSpec, depth: i32) -> *mut Expression {
         let _guard = rt::scoped(CodeGen_ExprDepthGuard::new((*this).ctx_));
-        let r: *mut Random = Self::rng(this);
+        let r = Self::rng(this);
         let mut t = Self::tree(this);
         if Self::TooDeep(this) || depth > Tunable::AsInt(kArgumentMaxDepth.p()) {
             if Self::TooDeep(this) && (*spec_).kind == arg_kind::kIterable && (*spec_).type_ == js_type::kPromise {
                 return {
                     let mut t_3 = rt::room!([*mut Expression; 1]);
-                    rt::temp!(t_2, vector_Expression_ptr);
+                    rt::temp!(t_2, __Cr_vector_Expression_ptr_1a37f);
                     let mut t_4 = rt::room!([*mut Expression; 1]);
-                    rt::temp!(t_1, vector_Expression_ptr);
+                    rt::temp!(t_1, __Cr_vector_Expression_ptr_1a37f);
                     Array(t, {
-                        vector_Expression_ptr::ctor_initializer_list_Expression_ptr(
+                        __Cr_vector_Expression_ptr_1a37f::__Cr_ctor_T_494ed(
                             t_1.p(),
-                            initializer_list_Expression_ptr {
+                            initializer_list::<*mut Expression> {
                                 __begin_: {
                                     t_4 = [CallMethod(
                                         t,
-                                        Id(t, string_view { __data_: c"Promise".as_ptr(), __size_: 7 })
-                                            as *mut Expression,
-                                        string_view { __data_: c"resolve".as_ptr(), __size_: 7 },
+                                        Id(
+                                            t,
+                                            basic_string_view::<i8, char_traits_i8> {
+                                                __data_: c"Promise".as_ptr(),
+                                                __size_: 7,
+                                                _of: std::marker::PhantomData,
+                                            },
+                                        ) as *mut Expression,
+                                        basic_string_view::<i8, char_traits_i8> {
+                                            __data_: c"resolve".as_ptr(),
+                                            __size_: 7,
+                                            _of: std::marker::PhantomData,
+                                        },
                                         {
-                                            vector_Expression_ptr::ctor_initializer_list_Expression_ptr(
+                                            __Cr_vector_Expression_ptr_1a37f::__Cr_ctor_T_494ed(
                                                 t_2.p(),
-                                                initializer_list_Expression_ptr {
+                                                initializer_list::<*mut Expression> {
                                                     __begin_: {
                                                         t_3 = [Num(t, 0.0) as *mut Expression];
                                                         &raw const t_3
@@ -465,7 +570,7 @@ impl CodeGen {
                         return id as *mut Expression;
                     }
                 }
-                let mut elements = vector_Expression_ptr::new();
+                let mut elements = __Cr_vector_Expression_ptr_1a37f::new();
                 let _elements = rt::guard(&raw mut elements);
                 let mut n = Random::Range(r, 0, Tunable::AsInt(kArgumentIterableMaxElements.p()) as isize) as i32;
                 if (*spec_).type_ == js_type::kPromise && n == 0 {
@@ -481,15 +586,26 @@ impl CodeGen {
                         // Promises and plain values for the combinators.
                         {
                             let mut t_6 = rt::room!([*mut Expression; 1]);
-                            rt::temp!(t_5, vector_Expression_ptr);
+                            rt::temp!(t_5, __Cr_vector_Expression_ptr_1a37f);
                             e = CallMethod(
                                 t,
-                                Id(t, string_view { __data_: c"Promise".as_ptr(), __size_: 7 }) as *mut Expression,
-                                string_view { __data_: c"resolve".as_ptr(), __size_: 7 },
+                                Id(
+                                    t,
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"Promise".as_ptr(),
+                                        __size_: 7,
+                                        _of: std::marker::PhantomData,
+                                    },
+                                ) as *mut Expression,
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"resolve".as_ptr(),
+                                    __size_: 7,
+                                    _of: std::marker::PhantomData,
+                                },
                                 {
-                                    vector_Expression_ptr::ctor_initializer_list_Expression_ptr(
+                                    __Cr_vector_Expression_ptr_1a37f::__Cr_ctor_T_494ed(
                                         t_5.p(),
-                                        initializer_list_Expression_ptr {
+                                        initializer_list::<*mut Expression> {
                                             __begin_: {
                                                 t_6 = [e];
                                                 &raw const t_6
@@ -503,38 +619,53 @@ impl CodeGen {
                             ) as *mut Expression;
                         }
                     }
-                    vector_Expression_ptr::__Cr_push_back_Expression_ptr_ref_0c8e0(&raw mut elements, &raw const e);
+                    __Cr_vector_Expression_ptr_1a37f::__Cr_push_back_T_7444b(&raw mut elements, e);
                 }
-                let array = Array(
-                    t,
-                    &mut rt::scoped(vector_Expression_ptr::new_vector_Expression_ptr_ref(&raw mut elements)).0,
-                ) as *mut Expression;
+                let array =
+                    Array(t, &mut rt::scoped(__Cr_vector_Expression_ptr_1a37f::__Cr_new_T_8c437(&raw mut elements)).0)
+                        as *mut Expression;
                 match Random::Index(r, 6) {
                     0 => {
                         return {
                             let mut t_8 = rt::room!([*mut Expression; 1]);
-                            rt::temp!(t_7, vector_Expression_ptr);
-                            New(t, Id(t, string_view { __data_: c"Set".as_ptr(), __size_: 3 }) as *mut Expression, {
-                                vector_Expression_ptr::ctor_initializer_list_Expression_ptr(
-                                    t_7.p(),
-                                    initializer_list_Expression_ptr {
-                                        __begin_: {
-                                            t_8 = [array];
-                                            &raw const t_8
-                                        } as *const *mut Expression,
-                                        __size_: 1,
+                            rt::temp!(t_7, __Cr_vector_Expression_ptr_1a37f);
+                            New(
+                                t,
+                                Id(
+                                    t,
+                                    basic_string_view::<i8, char_traits_i8> {
+                                        __data_: c"Set".as_ptr(),
+                                        __size_: 3,
+                                        _of: std::marker::PhantomData,
                                     },
-                                );
-                                t_7.live()
-                            }) as *mut Expression
+                                ) as *mut Expression,
+                                {
+                                    __Cr_vector_Expression_ptr_1a37f::__Cr_ctor_T_494ed(
+                                        t_7.p(),
+                                        initializer_list::<*mut Expression> {
+                                            __begin_: {
+                                                t_8 = [array];
+                                                &raw const t_8
+                                            }
+                                                as *const *mut Expression,
+                                            __size_: 1,
+                                        },
+                                    );
+                                    t_7.live()
+                                },
+                            ) as *mut Expression
                         };
                     }
                     1 => {
                         return CallMethod(
                             t,
                             array,
-                            string_view { __data_: c"values".as_ptr(), __size_: 6 },
-                            &mut rt::scoped(vector_Expression_ptr::new()).0,
+                            basic_string_view::<i8, char_traits_i8> {
+                                __data_: c"values".as_ptr(),
+                                __size_: 6,
+                                _of: std::marker::PhantomData,
+                            },
+                            &mut rt::scoped(__Cr_vector_Expression_ptr_1a37f::new()).0,
                         ) as *mut Expression;
                     }
                     _ => return array,
@@ -550,13 +681,17 @@ impl CodeGen {
                 rt::local!(nested, GenContext);
                 GenContext::Nested(nested, (*this).ctx_, true, true, false, false);
                 let _nested = rt::guard(nested);
-                rt::local!(params, vector_Expression_ptr);
+                rt::local!(params, __Cr_vector_Expression_ptr_1a37f);
                 Self::Parameters(
                     params,
                     this,
                     nested,
                     (*spec_).min,
-                    string_view { __data_: c"e".as_ptr(), __size_: 1 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"e".as_ptr(),
+                        __size_: 1,
+                        _of: std::marker::PhantomData,
+                    },
                     std::ptr::null_mut::<vector_string_view>(),
                     std::ptr::null_mut::<vector_JsType>(),
                 );
@@ -568,7 +703,10 @@ impl CodeGen {
                     Self::Expression(&raw mut inner, 2),
                     false,
                 );
-                vector_Expression_ptr::op_assign(&raw mut (*callback).base_FunctionData.params, params);
+                __Cr_vector_Expression_ptr_1a37f::__Cr_op_assign_T_3184f(
+                    &raw mut (*callback).base_FunctionData.params,
+                    params,
+                );
                 return callback as *mut Expression;
             }
             arg_kind::kOptions => {
@@ -582,10 +720,10 @@ impl CodeGen {
                 let mut count: i32 = 0;
                 let mut i: usize = 0;
                 while i < vector_bool::size(chosen) {
-                    if (*vector_OptionKey::op_index(&raw const (*bag).keys, i)).required
+                    if (*vector_OptionKey::op_index_const(&raw const (*bag).keys, i)).required
                         || Random::Chance(r, Tunable::call(kArgumentOptionKeyChance.p()))
                     {
-                        __bit_reference_vector_bool_1::op_assign(&mut vector_bool::op_index(chosen, i), true);
+                        __bit_reference::<vector_bool>::op_assign(&mut vector_bool::op_index(chosen, i), true);
                         count = count.wrapping_add(1);
                     }
                     i = i.wrapping_add(1);
@@ -593,31 +731,31 @@ impl CodeGen {
                 while count < (*bag).min_keys && count < vector_bool::size(chosen) as i32 {
                     let mut i = Random::Index(r, vector_bool::size(chosen));
                     if !vector_bool::op_index(chosen, i).to_bool() {
-                        __bit_reference_vector_bool_1::op_assign(&mut vector_bool::op_index(chosen, i), true);
+                        __bit_reference::<vector_bool>::op_assign(&mut vector_bool::op_index(chosen, i), true);
                         count = count.wrapping_add(1);
                     }
                 }
-                let mut properties = vector_Node_ptr::new();
+                let mut properties = __Cr_vector_Node_ptr_bfb49::new();
                 let _properties = rt::guard(&raw mut properties);
                 let mut i: usize = 0;
                 while i < vector_bool::size(chosen) {
                     if vector_bool::op_index(chosen, i).to_bool() {
-                        vector_Node_ptr::__Cr_push_back_Node_ptr_ref_a33f8(
+                        __Cr_vector_Node_ptr_bfb49::__Cr_push_back_T_780bf(
                             &raw mut properties,
-                            &mut (Prop(
+                            Prop(
                                 t,
-                                (*vector_OptionKey::op_index(&raw const (*bag).keys, i)).key,
+                                (*vector_OptionKey::op_index_const(&raw const (*bag).keys, i)).key,
                                 Self::ArgumentFor(
                                     this,
-                                    &raw const (*vector_OptionKey::op_index(&raw const (*bag).keys, i)).value,
+                                    &raw const (*vector_OptionKey::op_index_const(&raw const (*bag).keys, i)).value,
                                     depth.wrapping_add(1),
                                 ),
-                            ) as *mut Node),
+                            ) as *mut Node,
                         );
                     }
                     i = i.wrapping_add(1);
                 }
-                return Object(t, &mut rt::scoped(vector_Node_ptr::new_vector_Node_ptr_ref(&raw mut properties)).0)
+                return Object(t, &mut rt::scoped(__Cr_vector_Node_ptr_bfb49::__Cr_new_T_8c437(&raw mut properties)).0)
                     as *mut Expression;
             }
             arg_kind::kEnum => {
@@ -628,7 +766,8 @@ impl CodeGen {
                 {
                     return Self::String_(this);
                 }
-                return Str(t, *Random::Pick_string_view(r, &raw const (*list).values)) as *mut Expression;
+                return Str(t, *Random::Pick::<basic_string_view<i8, char_traits_i8>>(r, &raw const (*list).values))
+                    as *mut Expression;
             }
             arg_kind::kInstance => {
                 if Random::Chance(r, Tunable::call(kArgumentReuseChance.p())) {
@@ -673,7 +812,7 @@ impl CodeGen {
         if Self::TooDeep(this) {
             return std::ptr::null_mut::<Expression>();
         }
-        let r: *mut Random = Self::rng(this);
+        let r = Self::rng(this);
         let t = Self::tree(this);
         match type_ {
             js_type::kIterator => {
@@ -681,17 +820,28 @@ impl CodeGen {
                 let source = Self::ArgumentFor(this, &Iterable(js_type::kUnknown), depth);
                 return {
                     let mut t_2 = rt::room!([*mut Expression; 1]);
-                    rt::temp!(t_1, vector_Expression_ptr);
-                    rt::temp!(t_3, vector_Expression_ptr);
+                    rt::temp!(t_1, __Cr_vector_Expression_ptr_1a37f);
+                    rt::temp!(t_3, __Cr_vector_Expression_ptr_1a37f);
                     (if Random::Coin(r) {
                         CallMethod(
                             t,
-                            Id(t, string_view { __data_: c"Iterator".as_ptr(), __size_: 8 }) as *mut Expression,
-                            string_view { __data_: c"from".as_ptr(), __size_: 4 },
+                            Id(
+                                t,
+                                basic_string_view::<i8, char_traits_i8> {
+                                    __data_: c"Iterator".as_ptr(),
+                                    __size_: 8,
+                                    _of: std::marker::PhantomData,
+                                },
+                            ) as *mut Expression,
+                            basic_string_view::<i8, char_traits_i8> {
+                                __data_: c"from".as_ptr(),
+                                __size_: 4,
+                                _of: std::marker::PhantomData,
+                            },
                             {
-                                vector_Expression_ptr::ctor_initializer_list_Expression_ptr(
+                                __Cr_vector_Expression_ptr_1a37f::__Cr_ctor_T_494ed(
                                     t_1.p(),
-                                    initializer_list_Expression_ptr {
+                                    initializer_list::<*mut Expression> {
                                         __begin_: {
                                             t_2 = [source];
                                             &raw const t_2
@@ -706,9 +856,13 @@ impl CodeGen {
                         CallMethod(
                             t,
                             Self::ArrayLiteral(this, depth),
-                            string_view { __data_: c"values".as_ptr(), __size_: 6 },
+                            basic_string_view::<i8, char_traits_i8> {
+                                __data_: c"values".as_ptr(),
+                                __size_: 6,
+                                _of: std::marker::PhantomData,
+                            },
                             {
-                                *t_3.p() = vector_Expression_ptr::new();
+                                *t_3.p() = __Cr_vector_Expression_ptr_1a37f::new();
                                 t_3.live()
                             },
                         )
@@ -717,27 +871,28 @@ impl CodeGen {
             }
             js_type::kTypedArray => {
                 // An integer element type, so that Atomics accepts it.
-                let kind = string_view::__Cr_new_i8_ptr_1bb49(Random::Pick_const_i8_ptr_initializer_list_const_i8_ptr(
-                    r,
-                    initializer_list_const_i8_ptr {
-                        __begin_: &[
-                            c"Int8Array".as_ptr(),
-                            c"Uint8Array".as_ptr(),
-                            c"Int16Array".as_ptr(),
-                            c"Uint16Array".as_ptr(),
-                            c"Int32Array".as_ptr(),
-                            c"Uint32Array".as_ptr(),
-                        ] as *const [*const i8; 6] as *const *const i8,
-                        __size_: 6,
-                    },
-                ));
+                let kind =
+                    basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(Random::Pick_87::<*const i8>(
+                        r,
+                        initializer_list::<*const i8> {
+                            __begin_: &[
+                                c"Int8Array".as_ptr(),
+                                c"Uint8Array".as_ptr(),
+                                c"Int16Array".as_ptr(),
+                                c"Uint16Array".as_ptr(),
+                                c"Int32Array".as_ptr(),
+                                c"Uint32Array".as_ptr(),
+                            ] as *const [*const i8; 6] as *const *const i8,
+                            __size_: 6,
+                        },
+                    ));
                 return {
                     let mut t_5 = rt::room!([*mut Expression; 1]);
-                    rt::temp!(t_4, vector_Expression_ptr);
+                    rt::temp!(t_4, __Cr_vector_Expression_ptr_1a37f);
                     New(t, Id(t, kind) as *mut Expression, {
-                        vector_Expression_ptr::ctor_initializer_list_Expression_ptr(
+                        __Cr_vector_Expression_ptr_1a37f::__Cr_ctor_T_494ed(
                             t_4.p(),
-                            initializer_list_Expression_ptr {
+                            initializer_list::<*mut Expression> {
                                 __begin_: {
                                     t_5 = [Num(
                                         t,
@@ -774,7 +929,7 @@ impl CodeGen {
         if Random::Chance(r, Tunable::call(kArgumentFactoryChance.p())) {
             let mut factories = vector_8dc0::new();
             let _factories = rt::guard(&raw mut factories);
-            let range_1: *const vector_BuiltinGlobal = Environment::globals(Self::env(this));
+            let range_1 = Environment::globals(Self::env(this));
             for g in
                 rt::each(vector_BuiltinGlobal::begin_const(range_1).__i_, vector_BuiltinGlobal::end_const(range_1).__i_)
             {
@@ -783,16 +938,20 @@ impl CodeGen {
                     vector_BuiltinFunction::end_const(&raw const (*g).static_methods).__i_,
                 ) {
                     if (*f).result == type_ && !(*f).params.empty() {
-                        vector_8dc0::push_back(&raw mut factories, &mut pair_d135::new_28c1(g, f));
+                        vector_8dc0::__Cr_push_back_T_780bf(
+                            &raw mut factories,
+                            pair::<*const BuiltinGlobal, *const BuiltinFunction>::__Cr_new_T_T_155_a811d(g, f),
+                        );
                     }
                 }
             }
             if !vector_8dc0::empty(&raw const factories) {
-                let parts: *const pair_d135 = Random::Pick_73ad(r, &raw mut factories);
-                let g: *const *const BuiltinGlobal = get_0_66ef(parts);
-                let f: *const *const BuiltinFunction = get_1_c1cc(parts);
+                let parts = Random::Pick_83::<pair<*const BuiltinGlobal, *const BuiltinFunction>>(r, &raw mut factories)
+                    as *const pair<*const BuiltinGlobal, *const BuiltinFunction>;
+                let g = __Cr_get_T_604_b0417::<*const BuiltinGlobal, *const BuiltinFunction>(parts);
+                let f = __Cr_get_T_604_94f2d::<*const BuiltinGlobal, *const BuiltinFunction>(parts);
                 return {
-                    rt::temp!(t_6, vector_Expression_ptr);
+                    rt::temp!(t_6, __Cr_vector_Expression_ptr_1a37f);
                     Call(t, Member(t, Self::GlobalPath(this, (**g).name), (**f).name) as *mut Expression, {
                         Self::ArgumentsFor_span_const_ArgSpec(t_6.p(), this, (**f).params, depth);
                         t_6.live()
@@ -806,7 +965,7 @@ impl CodeGen {
         if vector_const_BuiltinGlobal_ptr::empty(constructors) {
             return std::ptr::null_mut::<Expression>();
         }
-        let g: *const BuiltinGlobal = *Random::Pick_const_BuiltinGlobal_ptr(r, constructors);
+        let g = *Random::Pick_83::<*const BuiltinGlobal>(r, constructors);
         if (*g).params.empty() {
             let f = BuiltinFunction {
                 name: (*g).name,
@@ -814,10 +973,10 @@ impl CodeGen {
                 max_args: (*g).max_args,
                 result: (*g).instance_type,
                 args: [js_type::kUnknown, js_type::kUnknown, js_type::kUnknown],
-                params: span_const_ArgSpec::new(),
+                params: __Cr_span_af3c9::<ArgSpec, *const ArgSpec>::__Cr_new_3936d(),
             };
             return {
-                rt::temp!(t_7, vector_Expression_ptr);
+                rt::temp!(t_7, __Cr_vector_Expression_ptr_1a37f);
                 New(t, Self::GlobalPath(this, (*g).name), {
                     Self::Arguments(t_7.p(), this, &raw const f);
                     t_7.live()
@@ -825,7 +984,7 @@ impl CodeGen {
             };
         }
         {
-            rt::temp!(t_8, vector_Expression_ptr);
+            rt::temp!(t_8, __Cr_vector_Expression_ptr_1a37f);
             New(t, Self::GlobalPath(this, (*g).name), {
                 Self::ArgumentsFor_span_const_ArgSpec(t_8.p(), this, (*g).params, depth);
                 t_8.live()

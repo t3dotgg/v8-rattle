@@ -8,7 +8,7 @@
 //
 // From third_party/libc++/src/include/__debug_utils/randomize_range.h
 
-use crate::src::copies::lib::__iterator::wrap_iter::__wrap_iter_f64_ptr;
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
 
 #[inline]
-pub unsafe fn __debug_randomize_range_1164(__first: __wrap_iter_f64_ptr, __last: __wrap_iter_f64_ptr) {}
+pub unsafe fn __debug_randomize_range_1164(__first: __wrap_iter<*mut f64>, __last: __wrap_iter<*mut f64>) {}

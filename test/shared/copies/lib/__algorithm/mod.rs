@@ -1,15 +1,4 @@
-pub mod copy;
-pub mod copy_move_common;
 pub mod copy_n;
 pub mod find;
-pub mod in_out_result;
-pub mod iter_swap;
-pub mod iterator_operations;
-pub mod move_;
-pub mod move_backward;
-pub mod rotate;
-pub mod swap_ranges;
 pub mod transform;
-pub mod unwrap_iter;
-pub mod unwrap_range;
 pub mod upper_bound;

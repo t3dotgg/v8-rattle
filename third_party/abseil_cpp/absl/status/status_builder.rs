@@ -32,20 +32,22 @@
 //
 // From third_party/abseil-cpp/absl/status/status_builder.cc, third_party/abseil-cpp/absl/status/status_builder.h
 
+use crate::copies::lib::__ostream::basic_ostream::ostream;
 use crate::imports::{
     StrCat, absl_StrAppend_string_ptr_AlphaNum_ref_AlphaNum_ref_AlphaNum_r_b68f7, ctor_string_ptr,
     strings_internal_dtor,
 };
 use crate::lib::__memory::unique_ptr::{
-    make_unique_Rep_Rep_ref_0, make_unique_Rep_Status_0, op_eq_Rep_default_delete_Rep, unique_ptr_Payloads,
+    __Cr_default_delete_b7b17, make_unique_Rep_0, make_unique_Rep_0_Status_ref, op_eq, unique_ptr_Payloads,
     unique_ptr_Rep,
 };
 use crate::lib::__optional::optional::{
-    __optional_storage_base_Cord, __optional_storage_base_Stream, optional_Cord, optional_Stream,
+    __Cr_optional_695cf, __optional_move_base_Cord_0, __optional_move_base_Stream_0, __optional_storage_base_Cord,
+    __optional_storage_base_Stream,
 };
-use crate::lib::__ostream::basic_ostream::ostream;
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::base::log_severity::LogSeverity;
 use crate::lib::third_party::abseil_cpp::absl::functional::function_ref::absl_FunctionRef_fn_99a9d;
 use crate::lib::third_party::abseil_cpp::absl::log::log_sink::LogSink;
@@ -68,24 +70,23 @@ impl StatusBuilder {
     // binary size. See cl/354351433 for a quantification.
     pub unsafe fn ctor(this: *mut Self) {
         (*this).loc_ = SourceLocation::new();
-        (*this).rep_ = unique_ptr_Rep::new_default_delete_Rep_0();
+        (*this).rep_ = unique_ptr_Rep::new_157();
     }
 
     pub unsafe fn ctor_Status_ref(this: *mut Self, original_status: *const Status, location: SourceLocation) {
         (*this).loc_ = location;
-        (*this).rep_ = unique_ptr_Rep::new_default_delete_Rep_0_Rep_ptr(Self::InitRep(original_status));
+        (*this).rep_ = unique_ptr_Rep::new_165(Self::InitRep(original_status));
     }
 
     pub unsafe fn to_Status_const(ret: *mut Status, this: *const Self) {
-        if op_eq_Rep_default_delete_Rep((*this).rep_, std::ptr::null_mut::<rt::c_void>()) {
+        if op_eq::<StatusBuilder_Rep, __Cr_default_delete_b7b17<StatusBuilder_Rep>>(
+            (*this).rep_,
+            std::ptr::null_mut::<rt::c_void>(),
+        ) {
             *ret = Status::new();
             return;
         }
-        Self::CreateStatusAndConditionallyLog(
-            ret,
-            (*this).loc_,
-            make_unique_Rep_Rep_ref_0((*this).rep_.op_deref_Rep_ptr_0()),
-        );
+        Self::CreateStatusAndConditionallyLog(ret, (*this).loc_, make_unique_Rep_0((*this).rep_.op_deref()));
     }
 }
 
@@ -95,7 +96,7 @@ impl StatusBuilder_Rep {
         (*this).logging_mode = status_builder_rep_logging_mode::kDisabled;
         Duration::ctor(&raw mut (*this).period);
         string::ctor(&raw mut (*this).stream_message);
-        optional_Stream::ctor(&raw mut (*this).stream);
+        __Cr_optional_695cf::<Stream, __optional_move_base_Stream_0>::ctor(&raw mut (*this).stream);
         (*this).sink = std::ptr::null_mut::<LogSink>();
         (*this).message_join_style = message_join_style::kAnnotate;
         (*this).should_log_stack_trace = false;
@@ -107,7 +108,7 @@ impl StatusBuilder_Rep {
         (*this).logging_mode = status_builder_rep_logging_mode::kDisabled;
         Duration::ctor(&raw mut (*this).period);
         string::ctor(&raw mut (*this).stream_message);
-        optional_Stream::ctor(&raw mut (*this).stream);
+        __Cr_optional_695cf::<Stream, __optional_move_base_Stream_0>::ctor(&raw mut (*this).stream);
         (*this).sink = std::ptr::null_mut::<LogSink>();
         (*this).message_join_style = message_join_style::kAnnotate;
         (*this).should_log_stack_trace = false;
@@ -115,8 +116,8 @@ impl StatusBuilder_Rep {
     }
 
     pub unsafe fn dtor(this: *mut Self) {
-        optional_Stream::dtor(&raw mut (*this).stream);
-        string::dtor(&raw mut (*this).stream_message);
+        __Cr_optional_695cf::<Stream, __optional_move_base_Stream_0>::__Cr_dtor_a5aea(&raw mut (*this).stream);
+        string::__Cr_dtor_8796b(&raw mut (*this).stream_message);
         Status::dtor(&raw mut (*this).status);
     }
 }
@@ -142,60 +143,72 @@ impl StatusBuilder_Rep {
         (*this).n = (*r).n;
         (*this).period = (*r).period;
         string::__Cr_ctor_string_ref_366d5(&raw mut (*this).stream_message, &raw const (*r).stream_message);
-        optional_Stream::ctor(&raw mut (*this).stream);
+        __Cr_optional_695cf::<Stream, __optional_move_base_Stream_0>::ctor(&raw mut (*this).stream);
         (*this).sink = (*r).sink;
         (*this).message_join_style = (*r).message_join_style;
         (*this).should_log_stack_trace = (*r).should_log_stack_trace;
         (*this).also_send_to_log = (*r).also_send_to_log;
-        if __optional_storage_base_Stream::has_value(&raw const (*r).stream.base.base.base.base.base) {
+        if __optional_storage_base_Stream::__Cr_has_value_const_c7ad7(&raw const (*r).stream.base.base.base.base.base) {
             Self::InitStream(this);
         }
     }
 
     pub unsafe fn InitStream(this: *mut Self) {
-        optional_Stream::emplace_string_ref_0(&raw mut (*this).stream, &raw mut (*this).stream_message);
+        __Cr_optional_695cf::<Stream, __optional_move_base_Stream_0>::emplace_string_ref_0(
+            &raw mut (*this).stream,
+            &raw mut (*this).stream_message,
+        );
     }
 }
 
 impl StatusBuilder {
     pub unsafe fn HasPayload(this: *const Self) -> bool {
-        rt::temp!(t_1, optional_Cord);
-        !op_eq_Rep_default_delete_Rep((*this).rep_, std::ptr::null_mut::<rt::c_void>())
-            && __optional_storage_base_Cord::has_value(
-                &raw const (*{
-                    Status::GetPayload(
-                        t_1.p(),
-                        &raw const (*(*this).rep_.op_arrow()).status,
-                        *StatusBuilder_HasPayload_kMessageSetUrl.p(),
-                    );
-                    t_1.live()
-                })
-                .base
-                .base
-                .base
-                .base
-                .base,
-            )
+        rt::temp!(t_1, __Cr_optional_695cf<Cord, __optional_move_base_Cord_0>);
+        !op_eq::<StatusBuilder_Rep, __Cr_default_delete_b7b17<StatusBuilder_Rep>>(
+            (*this).rep_,
+            std::ptr::null_mut::<rt::c_void>(),
+        ) && __optional_storage_base_Cord::__Cr_has_value_const_c7ad7(
+            &raw const (*{
+                Status::GetPayload(
+                    t_1.p(),
+                    &raw const (*(*this).rep_.op_arrow()).status,
+                    *StatusBuilder_HasPayload_kMessageSetUrl.p(),
+                );
+                t_1.live()
+            })
+            .base
+            .base
+            .base
+            .base
+            .base,
+        )
     }
 }
 
-pub static StatusBuilder_HasPayload_kMessageSetUrl: rt::Const<string_view> =
-    rt::Const::new(string_view { __data_: c"type.googleapis.com/util.MessageSetPayload".as_ptr(), __size_: 42 });
+pub static StatusBuilder_HasPayload_kMessageSetUrl: rt::Const<basic_string_view<i8, char_traits_i8>> =
+    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
+        __data_: c"type.googleapis.com/util.MessageSetPayload".as_ptr(),
+        __size_: 42,
+        _of: std::marker::PhantomData,
+    });
 
 impl StatusBuilder {
     pub unsafe fn SetCode(this: *mut Self, code: StatusCode) -> *mut Self {
         if code == status_code::kOk {
             // Maintain the invariant that `rep_ == nullptr` iff the status is OK.
-            unique_ptr_Rep::op_assign(&raw mut (*this).rep_, std::ptr::null_mut::<rt::c_void>());
+            unique_ptr_Rep::__Cr_op_assign_mutrtcvoid_b43ce(&raw mut (*this).rep_, std::ptr::null_mut::<rt::c_void>());
             return this;
         }
-        if op_eq_Rep_default_delete_Rep((*this).rep_, std::ptr::null_mut::<rt::c_void>()) {
+        if op_eq::<StatusBuilder_Rep, __Cr_default_delete_b7b17<StatusBuilder_Rep>>(
+            (*this).rep_,
+            std::ptr::null_mut::<rt::c_void>(),
+        ) {
             unique_ptr_Rep::op_assign_unique_ptr_Rep_ref(
                 &raw mut (*this).rep_,
-                &mut rt::scoped(make_unique_Rep_Status_0(
+                &mut rt::scoped(make_unique_Rep_0_Status_ref(
                     &mut rt::scoped(Status::new_StatusCode_string_view_SourceLocation(
                         code,
-                        string_view::__Cr_new_41bb1(),
+                        basic_string_view::<i8, char_traits_i8>::new(),
                         SourceLocation::new(),
                     ))
                     .0,
@@ -205,7 +218,7 @@ impl StatusBuilder {
         } else {
             let mut status = Status::new_StatusCode_string_view_SourceLocation(
                 code,
-                string_view::__Cr_new_41bb1(),
+                basic_string_view::<i8, char_traits_i8>::new(),
                 SourceLocation::new(),
             );
             let _status = rt::guard(&raw mut status);
@@ -229,7 +242,7 @@ pub struct StatusBuilder_SetCode_Lambda {
 
 impl StatusBuilder_SetCode_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, type_url: string_view, payload: *const Cord) {
+    pub unsafe fn call(this: *const Self, type_url: basic_string_view<i8, char_traits_i8>, payload: *const Cord) {
         {
             rt::temp!(t_1, Cord);
             Status::SetPayload((*this).status, type_url, {
@@ -252,8 +265,12 @@ pub struct StatusPrivateAccessorForStatusBuilder {
 
 impl StatusPrivateAccessorForStatusBuilder {
     #[inline]
-    pub unsafe fn SetMessage(ret: *mut Status, status: *const Status, mut message: string_view) {
-        if message.__Cr_empty_const_13357() {
+    pub unsafe fn SetMessage(
+        ret: *mut Status,
+        status: *const Status,
+        mut message: basic_string_view<i8, char_traits_i8>,
+    ) {
+        if message.empty() {
             *ret =
                 Status::new_StatusCode_string_view_SourceLocation(Status::code(status), message, SourceLocation::new());
             return;
@@ -264,7 +281,7 @@ impl StatusPrivateAccessorForStatusBuilder {
                 p_1,
                 Status::InlinedRepToCode((*status).rep_),
                 message,
-                unique_ptr_Payloads::new_default_delete_Payloads_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+                unique_ptr_Payloads::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
             );
             p_1
         } else {
@@ -279,8 +296,13 @@ impl StatusPrivateAccessorForStatusBuilder {
     }
 
     #[inline]
-    pub unsafe fn JoinMessageToStatus(ret: *mut Status, s: *mut Status, mut msg: string_view, style: MessageJoinStyle) {
-        if Status::ok(s) || msg.__Cr_empty_const_13357() {
+    pub unsafe fn JoinMessageToStatus(
+        ret: *mut Status,
+        s: *mut Status,
+        mut msg: basic_string_view<i8, char_traits_i8>,
+        style: MessageJoinStyle,
+    ) {
+        if Status::ok(s) || msg.empty() {
             *ret = Status::absl_new_Status_ref_58f20(s);
             return;
         }
@@ -290,7 +312,7 @@ impl StatusPrivateAccessorForStatusBuilder {
                 rt::local!(annotated, string);
                 string::ctor(annotated);
                 let _annotated = rt::guard(annotated);
-                if !original_message.__Cr_empty_const_13357() {
+                if !original_message.empty() {
                     absl_StrAppend_string_ptr_AlphaNum_ref_AlphaNum_ref_AlphaNum_r_b68f7(
                         annotated,
                         &AlphaNum::new_string_view(original_message),
@@ -338,7 +360,11 @@ impl StatusPrivateAccessorForStatusBuilder {
             _ => {
                 InternalError(
                     ret,
-                    string_view { __data_: c"Unknown MessageJoinStyle".as_ptr(), __size_: 24 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"Unknown MessageJoinStyle".as_ptr(),
+                        __size_: 24,
+                        _of: std::marker::PhantomData,
+                    },
                     SourceLocation::current(
                         rt::zeroed!(SourceLocation_PrivateTag),
                         158,
@@ -355,7 +381,10 @@ impl StatusBuilder {
 
     pub unsafe fn CreateStatusAndConditionallyLog(ret: *mut Status, loc: SourceLocation, mut rep: unique_ptr_Rep) {
         let _rep = rt::guard(&raw mut rep);
-        if op_eq_Rep_default_delete_Rep(rep, std::ptr::null_mut::<rt::c_void>()) {
+        if op_eq::<StatusBuilder_Rep, __Cr_default_delete_b7b17<StatusBuilder_Rep>>(
+            rep,
+            std::ptr::null_mut::<rt::c_void>(),
+        ) {
             OkStatus(ret);
             return;
         }
@@ -368,11 +397,14 @@ impl StatusBuilder {
         let _result = rt::guard(ret);
         // Passing in the `loc` last to ensure the sequence of the source locations.
         Status::AddSourceLocation(ret, loc);
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     pub unsafe fn ToString(ret: *mut string, this: *const Self) {
-        if op_eq_Rep_default_delete_Rep((*this).rep_, std::ptr::null_mut::<rt::c_void>()) {
+        if op_eq::<StatusBuilder_Rep, __Cr_default_delete_b7b17<StatusBuilder_Rep>>(
+            (*this).rep_,
+            std::ptr::null_mut::<rt::c_void>(),
+        ) {
             {
                 rt::temp!(t_1, Status);
                 OkStatus(t_1.p());
@@ -504,7 +536,10 @@ impl StatusBuilder {
     // This is verified in non-opt mode.
     #[inline]
     pub unsafe fn AssumeEmpty(this: *const Self) {
-        if !op_eq_Rep_default_delete_Rep((*this).rep_, std::ptr::null_mut::<rt::c_void>()) {
+        if !op_eq::<StatusBuilder_Rep, __Cr_default_delete_b7b17<StatusBuilder_Rep>>(
+            (*this).rep_,
+            std::ptr::null_mut::<rt::c_void>(),
+        ) {
             rt::trap();
         }
     }
@@ -537,7 +572,7 @@ pub struct StatusBuilder_Rep {
     pub period: Duration,
     // Gathers additional messages added with `<<` for use in the final status.
     pub stream_message: string,
-    pub stream: optional_Stream,
+    pub stream: __Cr_optional_695cf<Stream, __optional_move_base_Stream_0>,
     // If not nullptr, specifies the log sink where log output should be
     // sent to.  Only used when `logging_mode != LoggingMode::kDisabled`.
     pub sink: *mut LogSink,
@@ -581,7 +616,10 @@ impl StatusBuilder {
             OkStatus(ret);
             return;
         }
-        op_eq_Rep_default_delete_Rep((*this).rep_, std::ptr::null_mut::<rt::c_void>());
+        op_eq::<StatusBuilder_Rep, __Cr_default_delete_b7b17<StatusBuilder_Rep>>(
+            (*this).rep_,
+            std::ptr::null_mut::<rt::c_void>(),
+        );
         Self::CreateStatusAndConditionallyLog(ret, (*this).loc_, unique_ptr_Rep::new(&raw mut (*this).rep_));
         let _result = rt::guard(ret);
         // `rep_` is non-null if and only if the builder holds a non-OK status, and
@@ -591,6 +629,6 @@ impl StatusBuilder {
         // `RETURN_IF_ERROR` error path).
         // Tell the compiler that `rep_` was not filled again even if `this` escaped.
         Self::AssumeEmpty(this);
-        _result.forget();
+        core::mem::forget(_result);
     }
 }

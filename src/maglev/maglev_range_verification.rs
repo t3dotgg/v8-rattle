@@ -4,8 +4,8 @@
 //
 // From src/maglev/maglev-range-verification.cc, src/maglev/maglev-range-verification.h
 
+use crate::lib::initializer_list::initializer_list;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::copies::lib::initializer_list::initializer_list_ValueNode_ptr;
 use crate::src::maglev::maglev_basic_block::BasicBlock;
 use crate::src::maglev::maglev_compilation_unit::MaglevCompilationUnit;
 use crate::src::maglev::maglev_graph::Graph;
@@ -50,7 +50,7 @@ impl MaglevRangeVerificationProcessor {
         {
             return process_result::kContinue;
         }
-        if NodeBase::Is_Phi(&raw const (*node).base.base) {
+        if NodeBase::Is::<{ NodeBase::opcode_of_Phi }>(&raw const (*node).base.base) {
             MaglevReducer_MaglevRangeVerificationProcessor::SetNewNodePosition(
                 &raw mut (*this).reducer_,
                 BasicBlockPosition::Start(),
@@ -76,7 +76,7 @@ impl MaglevRangeVerificationProcessor {
             rt::check!(range.IsInt32(), V8_Fatal, c"range.IsInt32()");
             MaglevReducer_MaglevRangeVerificationProcessor::AddNewNodeNoInputConversion_AssertRangeInt32_Range_ref(
                 &raw mut (*this).reducer_,
-                initializer_list_ValueNode_ptr {
+                initializer_list::<*mut ValueNode> {
                     __begin_: &[node] as *const [*mut ValueNode; 1] as *const *mut ValueNode,
                     __size_: 1,
                 },
@@ -86,7 +86,7 @@ impl MaglevRangeVerificationProcessor {
         if ValueNode::is_float64(node) {
             MaglevReducer_MaglevRangeVerificationProcessor::AddNewNodeNoInputConversion_AssertRangeFloat64_Range_ref(
                 &raw mut (*this).reducer_,
-                initializer_list_ValueNode_ptr {
+                initializer_list::<*mut ValueNode> {
                     __begin_: &[node] as *const [*mut ValueNode; 1] as *const *mut ValueNode,
                     __size_: 1,
                 },

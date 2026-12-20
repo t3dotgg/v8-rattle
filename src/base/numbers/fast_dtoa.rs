@@ -4,7 +4,7 @@
 //
 // From src/base/numbers/fast-dtoa.cc, src/base/numbers/fast-dtoa.h
 
-use crate::lib::span::span_i8;
+use crate::lib::span::__Cr_span_af3c9;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::numbers::cached_powers::PowersOfTenCache;
 use crate::src::base::numbers::diy_fp::DiyFp;
@@ -43,8 +43,8 @@ pub unsafe fn RoundWeed(
     ten_kappa: usize,
     unit: usize,
 ) -> bool {
-    let small_distance: usize = distance_too_high_w.wrapping_sub(unit);
-    let big_distance: usize = distance_too_high_w.wrapping_add(unit);
+    let small_distance = distance_too_high_w.wrapping_sub(unit);
+    let big_distance = distance_too_high_w.wrapping_add(unit);
     while rest < small_distance
         && unsafe_interval.wrapping_sub(rest) >= ten_kappa
         && (rest.wrapping_add(ten_kappa) < small_distance
@@ -84,7 +84,7 @@ pub unsafe fn RoundWeed(
 //
 // Precondition: rest < ten_kappa.
 pub unsafe fn RoundWeedCounted(
-    buffer: span_i8,
+    buffer: __Cr_span_af3c9<i8, *mut i8>,
     length: i32,
     rest: usize,
     ten_kappa: usize,
@@ -115,15 +115,15 @@ pub unsafe fn RoundWeedCounted(
     // If 2 * (rest - unit) >= 10^kappa, then we can safely round up.
     if rest > unit && ten_kappa.wrapping_sub(rest.wrapping_sub(unit)) <= rest.wrapping_sub(unit) {
         // Increment the last digit recursively until we find a non '9' digit.
-        let p_1 = buffer.op_index(length.wrapping_sub(1) as usize);
+        let p_1 = buffer.__Cr_op_index_usize_const_83f89(length.wrapping_sub(1) as usize);
         *p_1 = (*p_1).wrapping_add(1);
-        let mut i: i32 = length.wrapping_sub(1);
+        let mut i = length.wrapping_sub(1);
         while i > 0 {
-            if *buffer.op_index(i as usize) as i32 != b'0' as i32 + 10 {
+            if *buffer.__Cr_op_index_usize_const_83f89(i as usize) as i32 != b'0' as i32 + 10 {
                 break;
             }
-            *buffer.op_index(i as usize) = b'0' as i8;
-            let p_2 = buffer.op_index(i.wrapping_sub(1) as usize);
+            *buffer.__Cr_op_index_usize_const_83f89(i as usize) = b'0' as i8;
+            let p_2 = buffer.__Cr_op_index_usize_const_83f89(i.wrapping_sub(1) as usize);
             *p_2 = (*p_2).wrapping_add(1);
             i = i.wrapping_sub(1);
         }
@@ -131,8 +131,8 @@ pub unsafe fn RoundWeedCounted(
         // exception of the first digit all digits are now '0'. Simply switch the
         // first digit to '1' and adjust the kappa. Example: "99" becomes "10" and
         // the power (the kappa) is increased.
-        if *buffer.op_index(0) as i32 == b'0' as i32 + 10 {
-            *buffer.op_index(0) = b'1' as i8;
+        if *buffer.__Cr_op_index_usize_const_83f89(0) as i32 == b'0' as i32 + 10 {
+            *buffer.__Cr_op_index_usize_const_83f89(0) = b'1' as i8;
             *kappa = (*kappa).wrapping_add(1);
         }
         return true;
@@ -196,8 +196,8 @@ pub unsafe fn fast_divmod(val: *mut u32, divisor: u32, d: *const DivMagic) -> u3
         digit
     } else {
         let q = ((*val as usize).wrapping_mul((*d).mul as usize) >> 32) as u32;
-        let t: u32 = ((*val).wrapping_sub(q) >> 1).wrapping_add(q);
-        let digit: u32 = t.wrapping_shr((*d).shift);
+        let t = ((*val).wrapping_sub(q) >> 1).wrapping_add(q);
+        let digit = t.wrapping_shr((*d).shift);
         *val = (*val).wrapping_sub(digit.wrapping_mul(divisor));
         digit
     }
@@ -379,7 +379,7 @@ pub unsafe fn DigitGen(low: DiyFp, w: DiyFp, high: DiyFp, outptr: *mut *mut i8, 
     // Division by one is a shift.
     let mut integrals = too_high.f().wrapping_shr(one.e().wrapping_neg() as u32) as u32;
     // Modulo by one is an and.
-    let mut fractionals: usize = too_high.f() & one.f().wrapping_sub(1);
+    let mut fractionals = too_high.f() & one.f().wrapping_sub(1);
     let mut divisor: u32 = 0;
     let mut divisor_exponent: u32 = 0;
     BiggestPowerTen(
@@ -401,7 +401,7 @@ pub unsafe fn DigitGen(low: DiyFp, w: DiyFp, high: DiyFp, outptr: *mut *mut i8, 
         *kappa = (*kappa).wrapping_sub(1);
         // Note that kappa now equals the exponent of the divisor and that the
         // invariant thus holds again.
-        let rest: usize = (integrals as usize).wrapping_shl(one.e().wrapping_neg() as u32).wrapping_add(fractionals);
+        let rest = (integrals as usize).wrapping_shl(one.e().wrapping_neg() as u32).wrapping_add(fractionals);
         // Invariant: too_high = buffer * 10^kappa + DiyFp(rest, one.e())
         // Reminder: unsafe_interval.e() == one.e()
         if rest < unsafe_interval.f() {
@@ -478,7 +478,7 @@ pub unsafe fn DigitGen(low: DiyFp, w: DiyFp, high: DiyFp, outptr: *mut *mut i8, 
 pub unsafe fn DigitGenCounted(
     w: DiyFp,
     mut requested_digits: i32,
-    buffer: span_i8,
+    buffer: __Cr_span_af3c9<i8, *mut i8>,
     length: *mut i32,
     kappa: *mut i32,
 ) -> bool {
@@ -493,7 +493,7 @@ pub unsafe fn DigitGenCounted(
     // Division by one is a shift.
     let mut integrals = w.f().wrapping_shr(one.e().wrapping_neg() as u32) as u32;
     // Modulo by one is an and.
-    let mut fractionals: usize = w.f() & one.f().wrapping_sub(1);
+    let mut fractionals = w.f() & one.f().wrapping_sub(1);
     let mut divisor: u32 = 0;
     let mut divisor_exponent: u32 = 0;
     BiggestPowerTen(
@@ -511,7 +511,7 @@ pub unsafe fn DigitGenCounted(
     while *kappa > 0 {
         let digit =
             fast_divmod(&raw mut integrals, divisor, (div.p() as *const DivMagic).offset(divisor_exponent as isize));
-        *buffer.op_index(*length as usize) = (b'0' as u32).wrapping_add(digit) as i8;
+        *buffer.__Cr_op_index_usize_const_83f89(*length as usize) = (b'0' as u32).wrapping_add(digit) as i8;
         *length = (*length).wrapping_add(1);
         requested_digits = requested_digits.wrapping_sub(1);
         *kappa = (*kappa).wrapping_sub(1);
@@ -524,7 +524,7 @@ pub unsafe fn DigitGenCounted(
         divisor_exponent = divisor_exponent.wrapping_sub(1);
     }
     if requested_digits == 0 {
-        let rest: usize = (integrals as usize).wrapping_shl(one.e().wrapping_neg() as u32).wrapping_add(fractionals);
+        let rest = (integrals as usize).wrapping_shl(one.e().wrapping_neg() as u32).wrapping_add(fractionals);
         return RoundWeedCounted(
             buffer,
             *length,
@@ -539,7 +539,7 @@ pub unsafe fn DigitGenCounted(
         w_error = w_error.wrapping_mul(10);
         // Integer division by one.
         let digit = fractionals.wrapping_shr(one.e().wrapping_neg() as u32) as i32;
-        *buffer.op_index(*length as usize) = (b'0' as i32).wrapping_add(digit) as i8;
+        *buffer.__Cr_op_index_usize_const_83f89(*length as usize) = (b'0' as i32).wrapping_add(digit) as i8;
         *length = (*length).wrapping_add(1);
         requested_digits = requested_digits.wrapping_sub(1);
         fractionals &= one.f().wrapping_sub(1);
@@ -563,7 +563,7 @@ pub unsafe fn DigitGenCounted(
 // digits might correctly yield 'v' when read again, the closest will be
 // computed.
 pub unsafe fn Grisu3(v: f64, outptr: *mut *mut i8, decimal_exponent: *mut i32) -> bool {
-    let w: DiyFp = Double::new(v).AsNormalizedDiyFp();
+    let w = Double::new(v).AsNormalizedDiyFp();
     // boundary_minus and boundary_plus are the boundaries between v and its
     // closest floating-point neighbors. Any number strictly between
     // boundary_minus and boundary_plus will round to v when convert to a double.
@@ -573,9 +573,9 @@ pub unsafe fn Grisu3(v: f64, outptr: *mut *mut i8, decimal_exponent: *mut i32) -
     Double::new(v).NormalizedBoundaries(&raw mut boundary_minus, &raw mut boundary_plus);
     let mut ten_mk = DiyFp::new();
     let mut mk: i32 = 0;
-    let ten_mk_minimal_binary_exponent: i32 =
+    let ten_mk_minimal_binary_exponent =
         kMinimalTargetExponent.wrapping_sub(w.e().wrapping_add(DiyFp::kSignificandSize));
-    let ten_mk_maximal_binary_exponent: i32 =
+    let ten_mk_maximal_binary_exponent =
         kMaximalTargetExponent.wrapping_sub(w.e().wrapping_add(DiyFp::kSignificandSize));
     PowersOfTenCache::GetCachedPowerForBinaryExponentRange(
         ten_mk_minimal_binary_exponent,
@@ -617,16 +617,16 @@ pub unsafe fn Grisu3(v: f64, outptr: *mut *mut i8, decimal_exponent: *mut i32) -
 pub unsafe fn Grisu3Counted(
     v: f64,
     requested_digits: i32,
-    buffer: span_i8,
+    buffer: __Cr_span_af3c9<i8, *mut i8>,
     length: *mut i32,
     decimal_exponent: *mut i32,
 ) -> bool {
-    let w: DiyFp = Double::new(v).AsNormalizedDiyFp();
+    let w = Double::new(v).AsNormalizedDiyFp();
     let mut ten_mk = DiyFp::new();
     let mut mk: i32 = 0;
-    let ten_mk_minimal_binary_exponent: i32 =
+    let ten_mk_minimal_binary_exponent =
         kMinimalTargetExponent.wrapping_sub(w.e().wrapping_add(DiyFp::kSignificandSize));
-    let ten_mk_maximal_binary_exponent: i32 =
+    let ten_mk_maximal_binary_exponent =
         kMaximalTargetExponent.wrapping_sub(w.e().wrapping_add(DiyFp::kSignificandSize));
     PowersOfTenCache::GetCachedPowerForBinaryExponentRange(
         ten_mk_minimal_binary_exponent,
@@ -656,11 +656,11 @@ pub unsafe fn FastDtoa(
     v: f64,
     mode: FastDtoaMode,
     requested_digits: i32,
-    buffer: span_i8,
+    buffer: __Cr_span_af3c9<i8, *mut i8>,
     length: *mut i32,
     decimal_point: *mut i32,
 ) -> bool {
-    let mut outptr: *mut i8 = buffer.data();
+    let mut outptr = buffer.data();
     let mut decimal_exponent: i32 = 0;
     let result: bool;
     match mode {
@@ -679,7 +679,7 @@ pub unsafe fn FastDtoa(
     }
     if result {
         *decimal_point = (*length).wrapping_add(decimal_exponent);
-        *buffer.op_index(*length as usize) = 0;
+        *buffer.__Cr_op_index_usize_const_83f89(*length as usize) = 0;
     }
     result
 }

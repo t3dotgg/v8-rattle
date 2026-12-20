@@ -4,12 +4,12 @@
 //
 // From src/compiler/wasm-escape-analysis.cc, src/compiler/wasm-escape-analysis.h
 
+use crate::lib::__vector::vector::__Cr_vector_Edge_bf4dd;
 use crate::src::compiler::graph_reducer::{AdvancedReducer, AdvancedReducer_Editor, Reducer, Reduction};
 use crate::src::compiler::machine_graph::MachineGraph;
-use crate::src::compiler::node::{Edge, Node, Node_UseEdges, Node_UseEdges_iterator};
+use crate::src::compiler::node::{Node, Node_UseEdges, Node_UseEdges_iterator};
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::IrOpcode;
-use crate::src::copies::lib::__vector::vector::__Cr_vector_Edge_bf4dd;
 
 impl WasmEscapeAnalysis {
     pub unsafe fn Reduce(this: *mut Self, node: *mut Node) -> Reduction {
@@ -24,10 +24,10 @@ impl WasmEscapeAnalysis {
         let mut value_edges = __Cr_vector_Edge_bf4dd::new();
         let _value_edges = rt::guard(&raw mut value_edges);
         let range_1 = Node::use_edges(node);
-        let mut begin_1: Node_UseEdges_iterator = range_1.begin();
-        let end_1: Node_UseEdges_iterator = range_1.end();
+        let mut begin_1 = range_1.begin();
+        let end_1 = range_1.end();
         while begin_1.op_ne(end_1) {
-            let edge: Edge = begin_1.op_deref();
+            let edge = begin_1.op_deref();
             if NodeProperties::IsValueEdge(edge) {
                 if (Node::opcode(edge.from()) == IrOpcode::kPhi && Node_UseEdges::empty(&Node::use_edges(edge.from())))
                     || (edge.index() == 0
@@ -36,7 +36,7 @@ impl WasmEscapeAnalysis {
                 {
                     // StoreToObject, InitializeImmutableInObject and phis without uses can
                     // be replaced and do not require the allocation.
-                    __Cr_vector_Edge_bf4dd::push_back(&raw mut value_edges, &raw const edge);
+                    __Cr_vector_Edge_bf4dd::__Cr_push_back_T_7444b(&raw mut value_edges, edge);
                 } else {
                     // Allocation not reducible.
                     return Reducer::NoChange();
@@ -49,7 +49,7 @@ impl WasmEscapeAnalysis {
             __Cr_vector_Edge_bf4dd::begin(&raw mut value_edges).__i_,
             __Cr_vector_Edge_bf4dd::end(&raw mut value_edges).__i_,
         ) {
-            let use_: *mut Node = edge.from();
+            let use_ = edge.from();
             if Node::opcode(use_) == IrOpcode::kPhi {
                 // Useless phi. Kill it.
                 Node::Kill(use_);

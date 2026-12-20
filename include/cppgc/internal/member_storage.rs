@@ -4,11 +4,14 @@
 //
 // From include/cppgc/internal/member-storage.h
 
-use crate::include::cppgc::internal::api_constants::{kCagedHeapReservationAlignment, kPointerCompressionShift};
+use crate::include::cppgc::internal::api_constants::{
+    kCachelineSize, kCagedHeapReservationAlignment, kPointerCompressionShift,
+};
 use crate::include::cppgc::sentinel_pointer::SentinelPointer;
-use crate::lib::__atomic::atomic::{__atomic_base_u32_0, atomic_u32};
+use crate::lib::__atomic::atomic::{
+    __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_ForceState_0, __atomic_base_const_void_ptr_0,
+};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
-use crate::src::copies::lib::__atomic::atomic::__atomic_base_const_void_ptr_0;
 use crate::src::heap::cppgc_internal::member_storage::CageBaseGlobal_g_base_;
 use crate::src::heap::cppgc_internal::visitor::{
     ConservativeTracingVisitor_TraceConservativelyIfNeeded_Lambda_104,
@@ -35,7 +38,7 @@ impl CageBaseGlobal {
 #[repr(C, align(64))]
 #[derive(Clone, Copy)]
 pub struct CageBaseGlobal_Base {
-    pub cache_line: [i8; 64],
+    pub cache_line: [i8; kCachelineSize],
 }
 
 impl CageBaseGlobal_Base {
@@ -75,16 +78,20 @@ impl CompressedPointer {
 
     #[inline(always)]
     pub unsafe fn LoadAtomic(this: *const Self) -> *const rt::c_void {
-        Self::Decompress(__atomic_base_u32_0::load(
-            &raw const (*(&raw const (*this).value_ as *const atomic_u32)).base.base,
+        Self::Decompress(__atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*(&raw const (*this).value_ as *const __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>))
+                .base
+                .base,
             memory_order_relaxed,
         ))
     }
 
     #[inline(always)]
     pub unsafe fn StoreAtomic(this: *mut Self, value: *const rt::c_void) {
-        __atomic_base_u32_0::store(
-            &raw mut (*(&raw mut (*this).value_ as *mut atomic_u32)).base.base,
+        __atomic_base_ForceState_0::store(
+            &raw mut (*(&raw mut (*this).value_ as *mut __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>))
+                .base
+                .base,
             Self::Compress(value),
             memory_order_relaxed,
         );
@@ -124,7 +131,7 @@ impl CompressedPointer {
         // pointers have only 1s in the base part of the address. It's also
         // important to shift the unsigned value, as otherwise it would result in
         // undefined behavior.
-        let mask: usize = (ptr as i32 as usize).wrapping_shl(kPointerCompressionShift);
+        let mask = (ptr as i32 as usize).wrapping_shl(kPointerCompressionShift);
         // Set the base part of the address for normal compressed pointers. Note
         // that nullptr and the sentinel value do not have 1s in the base part and
         // remain as-is in this operation.
@@ -156,8 +163,7 @@ impl CompressedPointer {
         // don't assume sign extension is stored and recover that part.
         //
         // Note that this case conveniently also recovers the full pointer.
-        let intermediate_sign_extended: usize =
-            address as usize | internal_CompressedPointer_VisitPossiblePointers_Lambda_kSignExtensionMask_219_27095;
+        let intermediate_sign_extended = address as usize | CompressedPointer_VisitPossiblePointers_kSignExtensionMask;
         ConservativeTracingVisitor_TraceConservativelyIfNeeded_Lambda_104::call(
             &raw const callback,
             (intermediate_sign_extended & base) as *mut rt::c_void,
@@ -187,8 +193,7 @@ impl CompressedPointer {
         // don't assume sign extension is stored and recover that part.
         //
         // Note that this case conveniently also recovers the full pointer.
-        let intermediate_sign_extended: usize =
-            address as usize | internal_CompressedPointer_VisitPossiblePointers_Lambda_kSignExtensionMask_219_211c2;
+        let intermediate_sign_extended = address as usize | CompressedPointer_VisitPossiblePointers_kSignExtensionMask;
         ConservativeTracingVisitor_TraceConservatively_Lambda::call(
             &raw const callback,
             (intermediate_sign_extended & base) as *mut rt::c_void,
@@ -196,22 +201,8 @@ impl CompressedPointer {
     }
 }
 
-// Iterate possible intermediate values, see `Decompress()`. The intermediate
-// value of decompressing is a 64-bit value where 35 bits are the offset. We
-// don't assume sign extension is stored and recover that part.
-//
-// Note that this case conveniently also recovers the full pointer.
-pub const internal_CompressedPointer_VisitPossiblePointers_Lambda_kBitForIntermediateValue_217_d7837: usize =
-    size_of::<u32>() * 8 + kPointerCompressionShift as usize;
-
-pub const internal_CompressedPointer_VisitPossiblePointers_Lambda_kBitForIntermediateValue_217_73884: usize =
-    size_of::<u32>() * 8 + kPointerCompressionShift as usize;
-
-pub const internal_CompressedPointer_VisitPossiblePointers_Lambda_kSignExtensionMask_219_211c2: usize =
-    !((1 << internal_CompressedPointer_VisitPossiblePointers_Lambda_kBitForIntermediateValue_217_d7837) - 1);
-
-pub const internal_CompressedPointer_VisitPossiblePointers_Lambda_kSignExtensionMask_219_27095: usize =
-    !((1 << internal_CompressedPointer_VisitPossiblePointers_Lambda_kBitForIntermediateValue_217_73884) - 1);
+pub const CompressedPointer_VisitPossiblePointers_kSignExtensionMask: usize =
+    !((1 << (size_of::<u32>() * 8 + kPointerCompressionShift as usize)) - 1);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -234,7 +225,7 @@ impl RawPointer {
 
     #[inline(always)]
     pub unsafe fn LoadAtomic(this: *const Self) -> *const rt::c_void {
-        __atomic_base_const_void_ptr_0::load(
+        __atomic_base_const_void_ptr_0::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).ptr_ as *const __atomic_base_const_void_ptr_0,
             memory_order_relaxed,
         )

@@ -4,22 +4,18 @@
 //
 // From test/unittests/interpreter/bytecode-register-allocator-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_59e3, unique_ptr_8bdf, unique_ptr_b376};
 use crate::lib::string::string;
-use crate::src::base::logging::{CmpEQImpl_i32_i32, V8_Fatal};
+use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::interpreter::bytecode_register_allocator::BytecodeRegisterAllocator;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    make_unique_23c5, make_unique_471d, make_unique_4866, unique_ptr_59e3, unique_ptr_8bdf, unique_ptr_b376,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_BytecodeRegisterAllocatorTest, SuiteApiResolver_BytecodeRegisterAllocatorTest,
-};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_BytecodeRegisterAllocatorTest;
 use crate::test_::unittests::test_utils::TestWithIsolateAndZone;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -61,14 +57,16 @@ pub static BytecodeRegisterAllocatorTest_VTABLE: rt::Const<(rt::VTable<BytecodeR
 impl BytecodeRegisterAllocatorTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::ctor(this as *mut TestWithIsolateAndZone);
+        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) =
             &raw const BytecodeRegisterAllocatorTest_VTABLE.0.0.slots as *const rt::Table;
         (*this).allocator_ = BytecodeRegisterAllocator::new(0);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithIsolateAndZone::dtor(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+    }
 
     #[inline]
     pub unsafe fn allocator(this: *mut Self) -> *mut BytecodeRegisterAllocator { &raw mut (*this).allocator_ }
@@ -119,7 +117,7 @@ impl BytecodeRegisterAllocatorTest_SimpleAllocations_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             BytecodeRegisterAllocator::maximum_register_count(BytecodeRegisterAllocatorTest::allocator(
                 this as *mut BytecodeRegisterAllocatorTest,
             )),
@@ -129,16 +127,16 @@ impl BytecodeRegisterAllocatorTest_SimpleAllocations_Test {
         let mut reg0 = BytecodeRegisterAllocator::NewRegister(BytecodeRegisterAllocatorTest::allocator(
             this as *mut BytecodeRegisterAllocatorTest,
         ));
-        let _cmp = CmpEQImpl_i32_i32(reg0.index(), 0);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(reg0.index(), 0);
         rt::check!(_cmp, V8_Fatal, c"reg0.index() == 0");
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             BytecodeRegisterAllocator::maximum_register_count(BytecodeRegisterAllocatorTest::allocator(
                 this as *mut BytecodeRegisterAllocatorTest,
             )),
             1,
         );
         rt::check!(_cmp, V8_Fatal, c"allocator()->maximum_register_count() == 1");
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             BytecodeRegisterAllocator::next_register_index(BytecodeRegisterAllocatorTest::allocator(
                 this as *mut BytecodeRegisterAllocatorTest,
             )),
@@ -165,14 +163,14 @@ impl BytecodeRegisterAllocatorTest_SimpleAllocations_Test {
             V8_Fatal,
             c"!allocator()->RegisterIsLive(reg0)"
         );
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             BytecodeRegisterAllocator::maximum_register_count(BytecodeRegisterAllocatorTest::allocator(
                 this as *mut BytecodeRegisterAllocatorTest,
             )),
             1,
         );
         rt::check!(_cmp, V8_Fatal, c"allocator()->maximum_register_count() == 1");
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             BytecodeRegisterAllocator::next_register_index(BytecodeRegisterAllocatorTest::allocator(
                 this as *mut BytecodeRegisterAllocatorTest,
             )),
@@ -185,9 +183,9 @@ impl BytecodeRegisterAllocatorTest_SimpleAllocations_Test {
         let reg1 = BytecodeRegisterAllocator::NewRegister(BytecodeRegisterAllocatorTest::allocator(
             this as *mut BytecodeRegisterAllocatorTest,
         ));
-        let _cmp = CmpEQImpl_i32_i32(reg0.index(), 0);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(reg0.index(), 0);
         rt::check!(_cmp, V8_Fatal, c"reg0.index() == 0");
-        let _cmp = CmpEQImpl_i32_i32(reg1.index(), 1);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(reg1.index(), 1);
         rt::check!(_cmp, V8_Fatal, c"reg1.index() == 1");
         rt::check!(
             BytecodeRegisterAllocator::RegisterIsLive(
@@ -205,14 +203,14 @@ impl BytecodeRegisterAllocatorTest_SimpleAllocations_Test {
             V8_Fatal,
             c"allocator()->RegisterIsLive(reg1)"
         );
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             BytecodeRegisterAllocator::maximum_register_count(BytecodeRegisterAllocatorTest::allocator(
                 this as *mut BytecodeRegisterAllocatorTest,
             )),
             2,
         );
         rt::check!(_cmp, V8_Fatal, c"allocator()->maximum_register_count() == 2");
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             BytecodeRegisterAllocator::next_register_index(BytecodeRegisterAllocatorTest::allocator(
                 this as *mut BytecodeRegisterAllocatorTest,
             )),
@@ -239,14 +237,14 @@ impl BytecodeRegisterAllocatorTest_SimpleAllocations_Test {
             V8_Fatal,
             c"!allocator()->RegisterIsLive(reg1)"
         );
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             BytecodeRegisterAllocator::maximum_register_count(BytecodeRegisterAllocatorTest::allocator(
                 this as *mut BytecodeRegisterAllocatorTest,
             )),
             2,
         );
         rt::check!(_cmp, V8_Fatal, c"allocator()->maximum_register_count() == 2");
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             BytecodeRegisterAllocator::next_register_index(BytecodeRegisterAllocatorTest::allocator(
                 this as *mut BytecodeRegisterAllocatorTest,
             )),
@@ -265,7 +263,7 @@ pub unsafe fn start_BytecodeRegisterAllocatorTest_SimpleAllocations_Test_test_in
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b376);
-        string::ctor_0(t_1.p(), c"BytecodeRegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BytecodeRegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimpleAllocations".as_ptr(),
@@ -278,7 +276,7 @@ pub unsafe fn start_BytecodeRegisterAllocatorTest_SimpleAllocations_Test_test_in
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -287,16 +285,18 @@ pub unsafe fn start_BytecodeRegisterAllocatorTest_SimpleAllocations_Test_test_in
                 t_2.live()
             },
             GetTypeId_BytecodeRegisterAllocatorTest(),
-            SuiteApiResolver_BytecodeRegisterAllocatorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<BytecodeRegisterAllocatorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/interpreter/bytecode-register-allocator-unittest.cc".as_ptr(),
                 27,
             ),
-            SuiteApiResolver_BytecodeRegisterAllocatorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<BytecodeRegisterAllocatorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/interpreter/bytecode-register-allocator-unittest.cc".as_ptr(),
                 27,
             ),
             unique_ptr_b376::release({
-                *t_4.p() = make_unique_471d();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BytecodeRegisterAllocatorTest_SimpleAllocations_Test>>(
+                    TestFactoryImpl::<BytecodeRegisterAllocatorTest_SimpleAllocations_Test>::internal_new_aca09(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -356,7 +356,7 @@ impl BytecodeRegisterAllocatorTest_RegisterListAllocations_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             BytecodeRegisterAllocator::maximum_register_count(BytecodeRegisterAllocatorTest::allocator(
                 this as *mut BytecodeRegisterAllocatorTest,
             )),
@@ -367,24 +367,24 @@ impl BytecodeRegisterAllocatorTest_RegisterListAllocations_Test {
             BytecodeRegisterAllocatorTest::allocator(this as *mut BytecodeRegisterAllocatorTest),
             3,
         );
-        let _cmp = CmpEQImpl_i32_i32(reg_list.first_register().index(), 0);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(reg_list.first_register().index(), 0);
         rt::check!(_cmp, V8_Fatal, c"reg_list.first_register().index() == 0");
-        let _cmp = CmpEQImpl_i32_i32(reg_list.register_count(), 3);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(reg_list.register_count(), 3);
         rt::check!(_cmp, V8_Fatal, c"reg_list.register_count() == 3");
-        let _cmp = CmpEQImpl_i32_i32(reg_list.op_index(0).index(), 0);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(reg_list.op_index(0).index(), 0);
         rt::check!(_cmp, V8_Fatal, c"reg_list[0].index() == 0");
-        let _cmp = CmpEQImpl_i32_i32(reg_list.op_index(1).index(), 1);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(reg_list.op_index(1).index(), 1);
         rt::check!(_cmp, V8_Fatal, c"reg_list[1].index() == 1");
-        let _cmp = CmpEQImpl_i32_i32(reg_list.op_index(2).index(), 2);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(reg_list.op_index(2).index(), 2);
         rt::check!(_cmp, V8_Fatal, c"reg_list[2].index() == 2");
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             BytecodeRegisterAllocator::maximum_register_count(BytecodeRegisterAllocatorTest::allocator(
                 this as *mut BytecodeRegisterAllocatorTest,
             )),
             3,
         );
         rt::check!(_cmp, V8_Fatal, c"allocator()->maximum_register_count() == 3");
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             BytecodeRegisterAllocator::next_register_index(BytecodeRegisterAllocatorTest::allocator(
                 this as *mut BytecodeRegisterAllocatorTest,
             )),
@@ -406,24 +406,24 @@ impl BytecodeRegisterAllocatorTest_RegisterListAllocations_Test {
             BytecodeRegisterAllocatorTest::allocator(this as *mut BytecodeRegisterAllocatorTest),
             2,
         );
-        let _cmp = CmpEQImpl_i32_i32(reg.index(), 3);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(reg.index(), 3);
         rt::check!(_cmp, V8_Fatal, c"reg.index() == 3");
-        let _cmp = CmpEQImpl_i32_i32(reg_list_2.first_register().index(), 4);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(reg_list_2.first_register().index(), 4);
         rt::check!(_cmp, V8_Fatal, c"reg_list_2.first_register().index() == 4");
-        let _cmp = CmpEQImpl_i32_i32(reg_list_2.register_count(), 2);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(reg_list_2.register_count(), 2);
         rt::check!(_cmp, V8_Fatal, c"reg_list_2.register_count() == 2");
-        let _cmp = CmpEQImpl_i32_i32(reg_list_2.op_index(0).index(), 4);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(reg_list_2.op_index(0).index(), 4);
         rt::check!(_cmp, V8_Fatal, c"reg_list_2[0].index() == 4");
-        let _cmp = CmpEQImpl_i32_i32(reg_list_2.op_index(1).index(), 5);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(reg_list_2.op_index(1).index(), 5);
         rt::check!(_cmp, V8_Fatal, c"reg_list_2[1].index() == 5");
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             BytecodeRegisterAllocator::maximum_register_count(BytecodeRegisterAllocatorTest::allocator(
                 this as *mut BytecodeRegisterAllocatorTest,
             )),
             6,
         );
         rt::check!(_cmp, V8_Fatal, c"allocator()->maximum_register_count() == 6");
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             BytecodeRegisterAllocator::next_register_index(BytecodeRegisterAllocatorTest::allocator(
                 this as *mut BytecodeRegisterAllocatorTest,
             )),
@@ -482,14 +482,14 @@ impl BytecodeRegisterAllocatorTest_RegisterListAllocations_Test {
             V8_Fatal,
             c"allocator()->RegisterIsLive(reg_list[2])"
         );
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             BytecodeRegisterAllocator::maximum_register_count(BytecodeRegisterAllocatorTest::allocator(
                 this as *mut BytecodeRegisterAllocatorTest,
             )),
             6,
         );
         rt::check!(_cmp, V8_Fatal, c"allocator()->maximum_register_count() == 6");
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             BytecodeRegisterAllocator::next_register_index(BytecodeRegisterAllocatorTest::allocator(
                 this as *mut BytecodeRegisterAllocatorTest,
             )),
@@ -500,18 +500,18 @@ impl BytecodeRegisterAllocatorTest_RegisterListAllocations_Test {
             BytecodeRegisterAllocatorTest::allocator(this as *mut BytecodeRegisterAllocatorTest),
             0,
         );
-        let _cmp = CmpEQImpl_i32_i32(empty_reg_list.first_register().index(), 0);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(empty_reg_list.first_register().index(), 0);
         rt::check!(_cmp, V8_Fatal, c"empty_reg_list.first_register().index() == 0");
-        let _cmp = CmpEQImpl_i32_i32(empty_reg_list.register_count(), 0);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(empty_reg_list.register_count(), 0);
         rt::check!(_cmp, V8_Fatal, c"empty_reg_list.register_count() == 0");
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             BytecodeRegisterAllocator::maximum_register_count(BytecodeRegisterAllocatorTest::allocator(
                 this as *mut BytecodeRegisterAllocatorTest,
             )),
             6,
         );
         rt::check!(_cmp, V8_Fatal, c"allocator()->maximum_register_count() == 6");
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             BytecodeRegisterAllocator::next_register_index(BytecodeRegisterAllocatorTest::allocator(
                 this as *mut BytecodeRegisterAllocatorTest,
             )),
@@ -530,7 +530,7 @@ pub unsafe fn start_BytecodeRegisterAllocatorTest_RegisterListAllocations_Test_t
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8bdf);
-        string::ctor_0(t_1.p(), c"BytecodeRegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BytecodeRegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RegisterListAllocations".as_ptr(),
@@ -543,7 +543,7 @@ pub unsafe fn start_BytecodeRegisterAllocatorTest_RegisterListAllocations_Test_t
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -552,16 +552,20 @@ pub unsafe fn start_BytecodeRegisterAllocatorTest_RegisterListAllocations_Test_t
                 t_2.live()
             },
             GetTypeId_BytecodeRegisterAllocatorTest(),
-            SuiteApiResolver_BytecodeRegisterAllocatorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<BytecodeRegisterAllocatorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/interpreter/bytecode-register-allocator-unittest.cc".as_ptr(),
                 56,
             ),
-            SuiteApiResolver_BytecodeRegisterAllocatorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<BytecodeRegisterAllocatorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/interpreter/bytecode-register-allocator-unittest.cc".as_ptr(),
                 56,
             ),
             unique_ptr_8bdf::release({
-                *t_4.p() = make_unique_23c5();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<BytecodeRegisterAllocatorTest_RegisterListAllocations_Test>,
+                >(TestFactoryImpl::<
+                    BytecodeRegisterAllocatorTest_RegisterListAllocations_Test,
+                >::internal_new_966bc());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -622,7 +626,7 @@ impl BytecodeRegisterAllocatorTest_GrowableRegisterListAllocations_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             BytecodeRegisterAllocator::maximum_register_count(BytecodeRegisterAllocatorTest::allocator(
                 this as *mut BytecodeRegisterAllocatorTest,
             )),
@@ -632,12 +636,12 @@ impl BytecodeRegisterAllocatorTest_GrowableRegisterListAllocations_Test {
         let reg = BytecodeRegisterAllocator::NewRegister(BytecodeRegisterAllocatorTest::allocator(
             this as *mut BytecodeRegisterAllocatorTest,
         ));
-        let _cmp = CmpEQImpl_i32_i32(reg.index(), 0);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(reg.index(), 0);
         rt::check!(_cmp, V8_Fatal, c"reg.index() == 0");
         let mut reg_list = BytecodeRegisterAllocator::NewGrowableRegisterList(
             BytecodeRegisterAllocatorTest::allocator(this as *mut BytecodeRegisterAllocatorTest),
         );
-        let _cmp = CmpEQImpl_i32_i32(reg_list.register_count(), 0);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(reg_list.register_count(), 0);
         rt::check!(_cmp, V8_Fatal, c"reg_list.register_count() == 0");
         BytecodeRegisterAllocator::GrowRegisterList(
             BytecodeRegisterAllocatorTest::allocator(this as *mut BytecodeRegisterAllocatorTest),
@@ -651,22 +655,22 @@ impl BytecodeRegisterAllocatorTest_GrowableRegisterListAllocations_Test {
             BytecodeRegisterAllocatorTest::allocator(this as *mut BytecodeRegisterAllocatorTest),
             &raw mut reg_list,
         );
-        let _cmp = CmpEQImpl_i32_i32(reg_list.register_count(), 3);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(reg_list.register_count(), 3);
         rt::check!(_cmp, V8_Fatal, c"reg_list.register_count() == 3");
-        let _cmp = CmpEQImpl_i32_i32(reg_list.op_index(0).index(), 1);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(reg_list.op_index(0).index(), 1);
         rt::check!(_cmp, V8_Fatal, c"reg_list[0].index() == 1");
-        let _cmp = CmpEQImpl_i32_i32(reg_list.op_index(1).index(), 2);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(reg_list.op_index(1).index(), 2);
         rt::check!(_cmp, V8_Fatal, c"reg_list[1].index() == 2");
-        let _cmp = CmpEQImpl_i32_i32(reg_list.op_index(2).index(), 3);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(reg_list.op_index(2).index(), 3);
         rt::check!(_cmp, V8_Fatal, c"reg_list[2].index() == 3");
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             BytecodeRegisterAllocator::maximum_register_count(BytecodeRegisterAllocatorTest::allocator(
                 this as *mut BytecodeRegisterAllocatorTest,
             )),
             4,
         );
         rt::check!(_cmp, V8_Fatal, c"allocator()->maximum_register_count() == 4");
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             BytecodeRegisterAllocator::next_register_index(BytecodeRegisterAllocatorTest::allocator(
                 this as *mut BytecodeRegisterAllocatorTest,
             )),
@@ -685,7 +689,7 @@ pub unsafe fn start_BytecodeRegisterAllocatorTest_GrowableRegisterListAllocation
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_59e3);
-        string::ctor_0(t_1.p(), c"BytecodeRegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BytecodeRegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GrowableRegisterListAllocations".as_ptr(),
@@ -698,7 +702,7 @@ pub unsafe fn start_BytecodeRegisterAllocatorTest_GrowableRegisterListAllocation
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -707,16 +711,20 @@ pub unsafe fn start_BytecodeRegisterAllocatorTest_GrowableRegisterListAllocation
                 t_2.live()
             },
             GetTypeId_BytecodeRegisterAllocatorTest(),
-            SuiteApiResolver_BytecodeRegisterAllocatorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<BytecodeRegisterAllocatorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/interpreter/bytecode-register-allocator-unittest.cc".as_ptr(),
                 95,
             ),
-            SuiteApiResolver_BytecodeRegisterAllocatorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<BytecodeRegisterAllocatorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/interpreter/bytecode-register-allocator-unittest.cc".as_ptr(),
                 95,
             ),
             unique_ptr_59e3::release({
-                *t_4.p() = make_unique_4866();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<BytecodeRegisterAllocatorTest_GrowableRegisterListAllocations_Test>,
+                >(TestFactoryImpl::<
+                    BytecodeRegisterAllocatorTest_GrowableRegisterListAllocations_Test,
+                >::internal_new_ede7c());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

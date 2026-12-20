@@ -5,10 +5,12 @@
 //!
 //! let mut lock = MutexGuard::new(mutex);              // MutexGuard lock(mutex);        something does
 //! let _lock = rt::guard(&raw mut lock);
+//! rt::scoped!(lock = MutexGuard::new(mutex));         //                                the same in one line
 //!
 //! rt::local!(list, List);                             // List list(zone);               its constructor keeps its address
 //! List::ctor(list, zone);                             //                                `list` is a pointer to it
 //! let _list = rt::guard(list);
+//! rt::object!(list = List::ctor(zone));               //                                the same in one line
 //! ```
 //! Rust drops the locals of a block at its end, at `return` and at `break`, the last one first, as C++ does.
 //!
@@ -61,28 +63,73 @@ macro_rules! room {
     };
 }
 
-/// Declares `$name`, a pointer to room for a local object or a buffer.
+/// Declares `$name`, a pointer to room for a local object or a buffer: `rt::local!(buffer, [i8; 1024]);`. With a call, that one builds the object:
+/// `rt::local!(m = Matcher::ctor(node));`, `rt::local!(Matcher, m = match_node(node));`.
 #[macro_export]
 macro_rules! local {
     ($name:ident, $type:ty) => {
-        let mut room = core::mem::MaybeUninit::<$type>::uninit();
+        let mut rt_room = core::mem::MaybeUninit::<$type>::uninit();
         #[allow(unused_unsafe)]
-        unsafe { $crate::zap::blank_at(room.as_mut_ptr()) };
-        let $name = $crate::made(room.as_mut_ptr());
+        unsafe { $crate::zap::blank_at(rt_room.as_mut_ptr()) };
+        let $name = $crate::made(rt_room.as_mut_ptr());
+    };
+    // The type is what stands before the last name of the path.
+    ($name:ident = $($call:tt)*) => { $crate::local!(@type $name [] $($call)*); };
+    (@type $name:ident [$($type:tt)*] :: $f:ident ($($arg:tt)*)) => { $crate::local!(@call $name [$($type)*] [$($type)* :: $f] ($($arg)*)); };
+    (@type $name:ident [$($type:tt)*] $next:tt $($rest:tt)*) => { $crate::local!(@type $name [$($type)* $next] $($rest)*); };
+    (@call $name:ident [$($type:tt)*] [$($f:tt)*] ($($arg:tt)*)) => {
+        $crate::local!($name, $($type)*);
+        $($f)*($name, $($arg)*);
+    };
+    (@call $name:ident [$($type:tt)*] [$($f:tt)*] $next:tt $($rest:tt)*) => { $crate::local!(@call $name [$($type)*] [$($f)* $next] $($rest)*); };
+    ($type:ty, $name:ident = $($call:tt)*) => { $crate::local!(@call $name [$type] [] $($call)*); };
+}
+
+/// Declares `list`, a pointer to an object that a call builds in its place, and destroys the object at the end of the block:
+///
+/// ```
+/// rt::object!(list = List::ctor(zone));       // List list(zone);
+/// rt::object!(List, list = squares(5));       // List list = Squares(5);
+/// ```
+/// The function gets the object's address before its other arguments, and the object may keep it. `rt::local!` is the same for an object that nothing has to
+/// destroy.
+#[macro_export]
+macro_rules! object {
+    ($name:ident = $($call:tt)*) => {
+        $crate::local!($name = $($call)*);
+        let _guard = $crate::guard($name);
+    };
+    ($type:ty, $name:ident = $($call:tt)*) => {
+        $crate::local!($type, $name = $($call)*);
+        let _guard = $crate::guard($name);
+    };
+}
+
+/// Declares `lock` with a value, and destroys it at the end of the block: `rt::scoped!(lock = MutexGuard::new(mutex));`
+#[macro_export]
+macro_rules! scoped {
+    ($name:ident = $value:expr) => {
+        let mut $name = $value;
+        let _guard = $crate::guard(&raw mut $name);
+    };
+    ($type:ty, $name:ident = $value:expr) => {
+        let mut $name: $type = $value;
+        let _guard = $crate::guard(&raw mut $name);
     };
 }
 
 /// Declares `$name`, room for a temporary, which may be made on some paths only: `T::ctor(name.live(), ..)`, and after that `name.p()`. It is destroyed
 /// at the end of the block if it was made.
-// The object and the flag are two locals, so that the flag vanishes when all is known about it.
+// The object and the flag are two locals, so that the flag vanishes when all is known about it. No local may have the name of a static of the program.
 #[macro_export]
 macro_rules! temp {
     ($name:ident, $type:ty) => {
-        let mut room = core::mem::MaybeUninit::<$type>::uninit();
+        let mut rt_room = core::mem::MaybeUninit::<$type>::uninit();
         #[allow(unused_unsafe)]
-        unsafe { $crate::zap::blank_at(room.as_mut_ptr()) };
-        let mut is_live = false;
-        let $name = unsafe { $crate::Temp::<$type>::new(room.as_mut_ptr(), &raw mut is_live) };
+        unsafe { $crate::zap::blank_at(rt_room.as_mut_ptr()) };
+        let mut rt_is_live = false;
+        let $name = unsafe { $crate::Temp::<$type>::new(rt_room.as_mut_ptr(), &raw mut rt_is_live) };
+        let _guard = $crate::TempGuard($name);
     };
 }
 
@@ -110,6 +157,15 @@ pub fn uninit<T>() -> T {
 #[inline(always)]
 pub const fn zeroed<T>() -> T {
     unsafe { core::mem::zeroed() }
+}
+
+/// `room!` in a generic function, where no constant may depend on `T`.
+#[inline(always)]
+pub fn room<T>() -> T {
+    #[cfg(feature = "zap")]
+    return zap::blank();
+    #[cfg(not(feature = "zap"))]
+    zeroed()
 }
 
 /// What has a destructor. Those of numbers and pointers do nothing, so that code for any type can call it.
@@ -140,14 +196,6 @@ pub fn guard<T: Destroy>(object: *mut T) -> Guard<T> {
     Guard(object)
 }
 
-impl<T: Destroy> Guard<T> {
-    /// Leaves the object as it is.
-    #[inline(always)]
-    pub fn forget(self) {
-        core::mem::forget(self);
-    }
-}
-
 impl<T: Destroy> Drop for Guard<T> {
     #[inline(always)]
     fn drop(&mut self) {
@@ -159,12 +207,21 @@ impl<T: Destroy> Drop for Guard<T> {
 }
 
 /// What `temp!` declares.
-pub struct Temp<T: Destroy> {
+// Its methods ask nothing of `T`: in a function with `where Vector<T>: Destroy`, Rattle calls no method that wants `Vector<i32>: Destroy`.
+pub struct Temp<T> {
     object: *mut T,
     is_live: *mut bool,
 }
 
-impl<T: Destroy> Temp<T> {
+impl<T> Clone for Temp<T> {
+    #[inline(always)]
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+impl<T> Copy for Temp<T> {}
+
+impl<T> Temp<T> {
     #[inline(always)]
     pub unsafe fn new(object: *mut T, is_live: *mut bool) -> Self {
         Temp { object, is_live }
@@ -183,13 +240,16 @@ impl<T: Destroy> Temp<T> {
     }
 }
 
-impl<T: Destroy> Drop for Temp<T> {
+/// Destroys it, if it was made.
+pub struct TempGuard<T: Destroy>(pub Temp<T>);
+
+impl<T: Destroy> Drop for TempGuard<T> {
     #[inline(always)]
     fn drop(&mut self) {
         unsafe {
-            if *self.is_live {
-                T::destroy(self.object);
-                zap::dead(self.object);
+            if *self.0.is_live {
+                T::destroy(self.0.object);
+                zap::dead(self.0.object);
             }
         }
     }
@@ -214,15 +274,13 @@ impl<T: Destroy> Drop for Scoped<T> {
     }
 }
 
-impl<T: Destroy> Scoped<T> {
-    /// The object goes elsewhere, and is destroyed there.
-    #[inline(always)]
-    pub fn take(self) -> T {
-        unsafe {
-            let object = core::ptr::read(&raw const self.0);
-            core::mem::forget(self);
-            object
-        }
+/// The object goes elsewhere, and is destroyed there.
+#[inline(always)]
+pub fn take<T: Destroy>(scoped: Scoped<T>) -> T {
+    unsafe {
+        let object = core::ptr::read(&raw const scoped.0);
+        core::mem::forget(scoped);
+        object
     }
 }
 

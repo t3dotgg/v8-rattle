@@ -4,26 +4,69 @@
 //
 // From src/base/intrusive-set.h
 
-use crate::src::compiler::turboshaft::snapshot_table::{SnapshotTableKey_0019, Variable};
-use crate::src::compiler::turboshaft::store_store_elimination_reducer::MaybeRedundantStoresTable_GetActiveKeysIndex;
-use crate::src::compiler::turboshaft::variable_reducer::{
-    VariableReducer_072c_GetActiveLoopVariablesIndex, VariableReducer_0ec2_GetActiveLoopVariablesIndex,
-    VariableReducer_17bd_GetActiveLoopVariablesIndex, VariableReducer_1f75_GetActiveLoopVariablesIndex,
-    VariableReducer_2da5_GetActiveLoopVariablesIndex, VariableReducer_2ee4_GetActiveLoopVariablesIndex,
-    VariableReducer_32cb_GetActiveLoopVariablesIndex, VariableReducer_3786_GetActiveLoopVariablesIndex,
-    VariableReducer_44b5_GetActiveLoopVariablesIndex, VariableReducer_506b_GetActiveLoopVariablesIndex,
-    VariableReducer_554e_GetActiveLoopVariablesIndex, VariableReducer_572b_GetActiveLoopVariablesIndex,
-    VariableReducer_5b8f_GetActiveLoopVariablesIndex, VariableReducer_60fb_GetActiveLoopVariablesIndex,
-    VariableReducer_6376_GetActiveLoopVariablesIndex, VariableReducer_71aa_GetActiveLoopVariablesIndex,
-    VariableReducer_78fd_GetActiveLoopVariablesIndex, VariableReducer_7ccb_GetActiveLoopVariablesIndex,
-    VariableReducer_7d8e_GetActiveLoopVariablesIndex, VariableReducer_8b38_GetActiveLoopVariablesIndex,
-    VariableReducer_96cb_GetActiveLoopVariablesIndex, VariableReducer_9f3b_GetActiveLoopVariablesIndex,
-    VariableReducer_b19b_GetActiveLoopVariablesIndex, VariableReducer_c1ac_GetActiveLoopVariablesIndex,
-    VariableReducer_c558_GetActiveLoopVariablesIndex, VariableReducer_e5dd_GetActiveLoopVariablesIndex,
-    VariableReducer_e806_GetActiveLoopVariablesIndex, VariableReducer_f019_GetActiveLoopVariablesIndex,
-    VariableReducer_fdbf_GetActiveLoopVariablesIndex, VariableReducer_fdf2_GetActiveLoopVariablesIndex,
+use crate::src::compiler::turboshaft::assembler::{
+    EmitProjectionReducer, EmitProjectionReducer_06b8, EmitProjectionReducer_a479, EmitProjectionReducer_cfa1,
+    EmitProjectionReducer_e842,
 };
-use crate::src::zone::zone_containers::{ZoneVector_622f, internal_ZoneVector_Variable_8b273};
+use crate::src::compiler::turboshaft::assert_types_reducer::AssertTypesReducer_be4f;
+use crate::src::compiler::turboshaft::block_instrumentation_reducer::BlockInstrumentationReducer_813f;
+use crate::src::compiler::turboshaft::branch_elimination_reducer::BranchEliminationReducer;
+use crate::src::compiler::turboshaft::dead_code_elimination_reducer::DeadCodeEliminationReducer;
+use crate::src::compiler::turboshaft::duplication_optimization_reducer::DuplicationOptimizationReducer;
+use crate::src::compiler::turboshaft::if_else_cascade_to_switch_reducer::IfElseCascadeToSwitchReducer_84c6;
+use crate::src::compiler::turboshaft::index::OpIndex;
+use crate::src::compiler::turboshaft::instruction_selection_normalization_reducer::InstructionSelectionNormalizationReducer;
+use crate::src::compiler::turboshaft::late_escape_analysis_reducer::LateEscapeAnalysisReducer_fa49;
+use crate::src::compiler::turboshaft::late_load_elimination_reducer::{
+    LateLoadEliminationReducer_9dc1, turboshaft_LateLoadEliminationReducer_5058f,
+};
+use crate::src::compiler::turboshaft::load_store_simplification_reducer::LoadStoreSimplificationReducer;
+use crate::src::compiler::turboshaft::loop_optimization_reducer::LoopOptimizationReducer_e641;
+use crate::src::compiler::turboshaft::loop_peeling_reducer::LoopPeelingReducer_c5ed;
+use crate::src::compiler::turboshaft::loop_unrolling_reducer::{LoopStackCheckElisionReducer, LoopUnrollingReducer_c2d0};
+use crate::src::compiler::turboshaft::machine_lowering_reducer::MachineLoweringReducer;
+use crate::src::compiler::turboshaft::machine_optimization_reducer::{
+    MachineOptimizationReducer, MachineOptimizationReducer_4207, MachineOptimizationReducer_de0b,
+};
+use crate::src::compiler::turboshaft::maglev_assert_types_reducer::MaglevAssertTypesReducer_48ed;
+use crate::src::compiler::turboshaft::operations::VariableData;
+use crate::src::compiler::turboshaft::select_lowering_reducer::{SelectLoweringReducer, SelectLoweringReducer_4c77};
+use crate::src::compiler::turboshaft::snapshot_table::{
+    SnapshotTableKey, SnapshotTableKey_0019, turboshaft_SnapshotTableEntry_13633,
+};
+use crate::src::compiler::turboshaft::store_store_elimination_reducer::{
+    MaybeRedundantStoresTable_GetActiveKeysIndex, StoreStoreEliminationReducer,
+};
+use crate::src::compiler::turboshaft::string_escape_analysis_reducer::StringEscapeAnalysisReducer_6c3f;
+use crate::src::compiler::turboshaft::typed_optimizations_reducer::TypedOptimizationsReducer_5b99;
+use crate::src::compiler::turboshaft::value_numbering_reducer::ValueNumberingReducer_ed69;
+use crate::src::compiler::turboshaft::variable_reducer::{
+    VariableReducer_17bd_GetActiveLoopVariablesIndex, VariableReducer_2da5_GetActiveLoopVariablesIndex,
+    VariableReducer_44b5_GetActiveLoopVariablesIndex, VariableReducer_60fb_GetActiveLoopVariablesIndex,
+    VariableReducer_6376_GetActiveLoopVariablesIndex, VariableReducer_71aa_GetActiveLoopVariablesIndex,
+    VariableReducer_GetActiveLoopVariablesIndex, VariableReducer_e806_GetActiveLoopVariablesIndex,
+};
+use crate::src::compiler::turboshaft::wasm_gc_typed_optimization_reducer::WasmGCTypedOptimizationReducer_50fe;
+use crate::src::compiler::turboshaft::wasm_in_js_inlining_reducer::WasmInJSInliningReducer_25a5;
+use crate::src::compiler::turboshaft::wasm_load_elimination_reducer::WasmLoadEliminationReducer;
+use crate::src::compiler::turboshaft::wasm_lowering_reducer::WasmLoweringReducer;
+use crate::src::compiler::turboshaft::wasm_revec_reducer::WasmRevecReducer_77c2;
+use crate::src::compiler::turboshaft::wasm_shuffle_reducer::WasmShuffleReducer_c6d1;
+use crate::src::zone::zone_containers::{ZoneVector, ZoneVector_Variable};
+#[cfg(feature = "builtins")]
+use crate::src::compiler::turboshaft::assembler::EmitProjectionReducer_5904;
+#[cfg(feature = "unittests")]
+use crate::src::compiler::turboshaft::assembler::{
+    EmitProjectionReducer_1d92, EmitProjectionReducer_31bb, EmitProjectionReducer_3397, EmitProjectionReducer_4497,
+    EmitProjectionReducer_5868, EmitProjectionReducer_6235, EmitProjectionReducer_6aec, EmitProjectionReducer_89b7,
+    EmitProjectionReducer_a2c5, EmitProjectionReducer_a72d, EmitProjectionReducer_c39a, EmitProjectionReducer_dbf2,
+};
+#[cfg(feature = "unittests")]
+use crate::src::compiler::turboshaft::value_numbering_reducer::ValueNumberingReducer_c194;
+#[cfg(feature = "unittests")]
+use crate::src::compiler::turboshaft::variable_reducer::VariableReducer_2c3b_GetActiveLoopVariablesIndex;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::copies::src::compiler::turboshaft::loop_peeling_reducer::LoopPeelingReducer_ec23;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -54,1182 +97,364 @@ impl IntrusiveSetIndex {
 // Remove(T):  O(1)
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_2ea6 {
-    pub elements_: internal_ZoneVector_Variable_8b273,
-    pub index_functor_: VariableReducer_9f3b_GetActiveLoopVariablesIndex,
+pub struct IntrusiveSet<T, GetIntrusiveSetIndex> {
+    pub elements_: ZoneVector<T>,
+    pub index_functor_: GetIntrusiveSetIndex,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_fedb {
-    pub elements_: internal_ZoneVector_Variable_8b273,
-    pub index_functor_: VariableReducer_78fd_GetActiveLoopVariablesIndex,
-}
+pub type IntrusiveSet_Variable_2ea6 = IntrusiveSet<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<AssertTypesReducer_be4f>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_cef3 {
-    pub elements_: internal_ZoneVector_Variable_8b273,
-    pub index_functor_: VariableReducer_17bd_GetActiveLoopVariablesIndex,
-}
+pub type IntrusiveSet_Variable_fedb = IntrusiveSet<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<BlockInstrumentationReducer_813f>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_097e {
-    pub elements_: internal_ZoneVector_Variable_8b273,
-    pub index_functor_: VariableReducer_c558_GetActiveLoopVariablesIndex,
-}
+#[cfg(feature = "unittests")]
+pub type IntrusiveSet_Variable_999d = IntrusiveSet<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<BranchEliminationReducer<EmitProjectionReducer_a72d>>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_fdac {
-    pub elements_: internal_ZoneVector_Variable_8b273,
-    pub index_functor_: VariableReducer_1f75_GetActiveLoopVariablesIndex,
-}
+#[cfg(feature = "unittests")]
+pub type IntrusiveSet_Variable_f279 = IntrusiveSet<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_2c3b_GetActiveLoopVariablesIndex,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_5ef7 {
-    pub elements_: internal_ZoneVector_Variable_8b273,
-    pub index_functor_: VariableReducer_3786_GetActiveLoopVariablesIndex,
-}
+#[cfg(feature = "unittests")]
+pub type IntrusiveSet_Variable_229d = IntrusiveSet<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_e895 {
-    pub elements_: internal_ZoneVector_Variable_8b273,
-    pub index_functor_: VariableReducer_2ee4_GetActiveLoopVariablesIndex,
-}
+pub type IntrusiveSet_Variable_cef3 = IntrusiveSet<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_17bd_GetActiveLoopVariablesIndex,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_a0e3 {
-    pub elements_: internal_ZoneVector_Variable_8b273,
-    pub index_functor_: VariableReducer_fdf2_GetActiveLoopVariablesIndex,
-}
+#[cfg(feature = "unittests")]
+pub type IntrusiveSet_Variable_94b6 = IntrusiveSet<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_c5c7 {
-    pub elements_: internal_ZoneVector_Variable_8b273,
-    pub index_functor_: VariableReducer_5b8f_GetActiveLoopVariablesIndex,
-}
+#[cfg(feature = "builtins")]
+pub type IntrusiveSet_Variable_fc91 = IntrusiveSet<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<EmitProjectionReducer_5904>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_ccff {
-    pub elements_: internal_ZoneVector_Variable_8b273,
-    pub index_functor_: VariableReducer_0ec2_GetActiveLoopVariablesIndex,
-}
+pub type IntrusiveSet_Variable_097e = IntrusiveSet<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<EmitProjectionReducer_cfa1>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_ed50 {
-    pub elements_: internal_ZoneVector_Variable_8b273,
-    pub index_functor_: VariableReducer_60fb_GetActiveLoopVariablesIndex,
-}
+pub type IntrusiveSet_Variable_fdac = IntrusiveSet<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<EmitProjectionReducer_e842>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_dd68 {
-    pub elements_: internal_ZoneVector_Variable_8b273,
-    pub index_functor_: VariableReducer_2da5_GetActiveLoopVariablesIndex,
-}
+pub type IntrusiveSet_Variable_5ef7 = IntrusiveSet<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<EmitProjectionReducer_06b8>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_e310 {
-    pub elements_: internal_ZoneVector_Variable_8b273,
-    pub index_functor_: VariableReducer_6376_GetActiveLoopVariablesIndex,
-}
+pub type IntrusiveSet_Variable_e895 = IntrusiveSet<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<EmitProjectionReducer_a479>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_8604 {
-    pub elements_: internal_ZoneVector_Variable_8b273,
-    pub index_functor_: VariableReducer_96cb_GetActiveLoopVariablesIndex,
-}
+#[cfg(feature = "unittests")]
+pub type IntrusiveSet_Variable_5e5a = IntrusiveSet<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<EmitProjectionReducer_dbf2>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_3ad2 {
-    pub elements_: internal_ZoneVector_Variable_8b273,
-    pub index_functor_: VariableReducer_7d8e_GetActiveLoopVariablesIndex,
-}
+pub type IntrusiveSet_Variable_a0e3 = IntrusiveSet<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<EmitProjectionReducer<ValueNumberingReducer_ed69>>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_51f2 {
-    pub elements_: internal_ZoneVector_Variable_8b273,
-    pub index_functor_: VariableReducer_072c_GetActiveLoopVariablesIndex,
-}
+#[cfg(feature = "unittests")]
+pub type IntrusiveSet_Variable_989c = IntrusiveSet<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<EmitProjectionReducer<ValueNumberingReducer_c194>>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_1c44 {
-    pub elements_: internal_ZoneVector_Variable_8b273,
-    pub index_functor_: VariableReducer_8b38_GetActiveLoopVariablesIndex,
-}
+pub type IntrusiveSet_Variable_c5c7 = IntrusiveSet<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<IfElseCascadeToSwitchReducer_84c6>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_cf3e {
-    pub elements_: internal_ZoneVector_Variable_8b273,
-    pub index_functor_: VariableReducer_fdbf_GetActiveLoopVariablesIndex,
-}
+#[cfg(feature = "unittests")]
+pub type IntrusiveSet_Variable_92ed = IntrusiveSet<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<InstructionSelectionNormalizationReducer<EmitProjectionReducer_3397>>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_24a7 {
-    pub elements_: internal_ZoneVector_Variable_8b273,
-    pub index_functor_: VariableReducer_e806_GetActiveLoopVariablesIndex,
-}
+pub type IntrusiveSet_Variable_ccff = IntrusiveSet<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<LateEscapeAnalysisReducer_fa49>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_67ec {
-    pub elements_: internal_ZoneVector_Variable_8b273,
-    pub index_functor_: VariableReducer_506b_GetActiveLoopVariablesIndex,
-}
+pub type IntrusiveSet_Variable_ed50 = IntrusiveSet<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_60fb_GetActiveLoopVariablesIndex,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_9e3d {
-    pub elements_: internal_ZoneVector_Variable_8b273,
-    pub index_functor_: VariableReducer_f019_GetActiveLoopVariablesIndex,
-}
+#[cfg(feature = "unittests")]
+pub type IntrusiveSet_Variable_3c00 = IntrusiveSet<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<
+        turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionReducer_6235>,
+    >,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_a7bd {
-    pub elements_: internal_ZoneVector_Variable_8b273,
-    pub index_functor_: VariableReducer_44b5_GetActiveLoopVariablesIndex,
-}
+pub type IntrusiveSet_Variable_dd68 = IntrusiveSet<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_2da5_GetActiveLoopVariablesIndex,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_5dc6 {
-    pub elements_: internal_ZoneVector_Variable_8b273,
-    pub index_functor_: VariableReducer_32cb_GetActiveLoopVariablesIndex,
-}
+#[cfg(feature = "unittests")]
+pub type IntrusiveSet_Variable_4429 = IntrusiveSet<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_89e3 {
-    pub elements_: internal_ZoneVector_Variable_8b273,
-    pub index_functor_: VariableReducer_572b_GetActiveLoopVariablesIndex,
-}
+pub type IntrusiveSet_Variable_e310 = IntrusiveSet<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_6376_GetActiveLoopVariablesIndex,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_c7a3 {
-    pub elements_: internal_ZoneVector_Variable_8b273,
-    pub index_functor_: VariableReducer_554e_GetActiveLoopVariablesIndex,
-}
+pub type IntrusiveSet_Variable_8604 = IntrusiveSet<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<LoopOptimizationReducer_e641>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_84cd {
-    pub elements_: internal_ZoneVector_Variable_8b273,
-    pub index_functor_: VariableReducer_e5dd_GetActiveLoopVariablesIndex,
-}
+#[cfg(feature = "unittests")]
+pub type IntrusiveSet_Variable_ca20 = IntrusiveSet<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<LoopPeelingReducer_ec23>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_1ba9 {
-    pub elements_: internal_ZoneVector_Variable_8b273,
-    pub index_functor_: VariableReducer_71aa_GetActiveLoopVariablesIndex,
-}
+pub type IntrusiveSet_Variable_3ad2 = IntrusiveSet<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<LoopPeelingReducer_c5ed>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_5d99 {
-    pub elements_: internal_ZoneVector_Variable_8b273,
-    pub index_functor_: VariableReducer_7ccb_GetActiveLoopVariablesIndex,
-}
+pub type IntrusiveSet_Variable_51f2 = IntrusiveSet<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<LoopStackCheckElisionReducer<LateLoadEliminationReducer_9dc1>>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_2e2e {
-    pub elements_: internal_ZoneVector_Variable_8b273,
-    pub index_functor_: VariableReducer_c1ac_GetActiveLoopVariablesIndex,
-}
+pub type IntrusiveSet_Variable_1c44 = IntrusiveSet<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<LoopStackCheckElisionReducer<LoopUnrollingReducer_c2d0>>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_e876 {
-    pub elements_: internal_ZoneVector_Variable_8b273,
-    pub index_functor_: VariableReducer_b19b_GetActiveLoopVariablesIndex,
-}
+#[cfg(feature = "unittests")]
+pub type IntrusiveSet_Variable_bb63 = IntrusiveSet<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<MachineLoweringReducer<EmitProjectionReducer_4497>>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_acad {
-    pub elements_: ZoneVector_622f,
-    pub index_functor_: MaybeRedundantStoresTable_GetActiveKeysIndex,
-}
+pub type IntrusiveSet_Variable_cf3e = IntrusiveSet<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<MachineOptimizationReducer_4207>,
+>;
 
-impl IntrusiveSet_Variable_2ea6 {
+#[cfg(feature = "unittests")]
+pub type IntrusiveSet_Variable_14fb = IntrusiveSet<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<MachineOptimizationReducer<EmitProjectionReducer_c39a>>,
+>;
+
+pub type IntrusiveSet_Variable_24a7 = IntrusiveSet<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_e806_GetActiveLoopVariablesIndex,
+>;
+
+pub type IntrusiveSet_Variable_67ec = IntrusiveSet<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<MachineOptimizationReducer_de0b>,
+>;
+
+pub type IntrusiveSet_Variable_9e3d = IntrusiveSet<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<MaglevAssertTypesReducer_48ed>,
+>;
+
+pub type IntrusiveSet_Variable_a7bd = IntrusiveSet<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_44b5_GetActiveLoopVariablesIndex,
+>;
+
+#[cfg(feature = "unittests")]
+pub type IntrusiveSet_Variable_c882 = IntrusiveSet<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<SelectLoweringReducer<EmitProjectionReducer_31bb>>,
+>;
+
+pub type IntrusiveSet_Variable_5dc6 = IntrusiveSet<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<SelectLoweringReducer_4c77>,
+>;
+
+#[cfg(feature = "unittests")]
+pub type IntrusiveSet_Variable_43bc = IntrusiveSet<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>>,
+>;
+
+pub type IntrusiveSet_Variable_89e3 = IntrusiveSet<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<TypedOptimizationsReducer_5b99>,
+>;
+
+pub type IntrusiveSet_Variable_c7a3 = IntrusiveSet<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<WasmInJSInliningReducer_25a5>,
+>;
+
+#[cfg(feature = "unittests")]
+pub type IntrusiveSet_Variable_53cb = IntrusiveSet<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>>,
+>;
+
+pub type IntrusiveSet_Variable_84cd = IntrusiveSet<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<WasmLoadEliminationReducer<WasmGCTypedOptimizationReducer_50fe>>,
+>;
+
+pub type IntrusiveSet_Variable_1ba9 = IntrusiveSet<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_71aa_GetActiveLoopVariablesIndex,
+>;
+
+pub type IntrusiveSet_Variable_5d99 = IntrusiveSet<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f>>,
+>;
+
+pub type IntrusiveSet_Variable_2e2e = IntrusiveSet<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<WasmRevecReducer_77c2>,
+>;
+
+pub type IntrusiveSet_Variable_e876 = IntrusiveSet<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<WasmShuffleReducer_c6d1>,
+>;
+
+impl<T: Copy, U: Copy, GetIntrusiveSetIndex: Copy>
+    IntrusiveSet<SnapshotTableKey<T, U, turboshaft_SnapshotTableEntry_13633<T, U>>, GetIntrusiveSetIndex>
+{
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
-        container: *mut internal_ZoneVector_Variable_8b273,
-        index_functor: VariableReducer_9f3b_GetActiveLoopVariablesIndex,
+        container: *mut ZoneVector<SnapshotTableKey<T, U, turboshaft_SnapshotTableEntry_13633<T, U>>>,
+        index_functor: GetIntrusiveSetIndex,
     ) {
-        internal_ZoneVector_Variable_8b273::ctor(&raw mut (*this).elements_, container);
+        ZoneVector::<SnapshotTableKey<T, U, turboshaft_SnapshotTableEntry_13633<T, U>>>::internal_ctor_T_526a1(
+            &raw mut (*this).elements_,
+            container,
+        );
     }
-}
 
-impl IntrusiveSet_Variable_fedb {
+    // These iterators are only intended for range-based for loops.
     #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        container: *mut internal_ZoneVector_Variable_8b273,
-        index_functor: VariableReducer_78fd_GetActiveLoopVariablesIndex,
-    ) {
-        internal_ZoneVector_Variable_8b273::ctor(&raw mut (*this).elements_, container);
+    pub unsafe fn begin(
+        this: *const Self,
+    ) -> IntrusiveSet_iterator<SnapshotTableKey<T, U, turboshaft_SnapshotTableEntry_13633<T, U>>, GetIntrusiveSetIndex>
+    {
+        IntrusiveSet_iterator::<SnapshotTableKey<T, U, turboshaft_SnapshotTableEntry_13633<T, U>>, GetIntrusiveSetIndex>::new(this)
     }
-}
 
-impl IntrusiveSet_Variable_cef3 {
     #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        container: *mut internal_ZoneVector_Variable_8b273,
-        index_functor: VariableReducer_17bd_GetActiveLoopVariablesIndex,
-    ) {
-        internal_ZoneVector_Variable_8b273::ctor(&raw mut (*this).elements_, container);
+    pub unsafe fn end(
+        this: *const Self,
+    ) -> IntrusiveSet_end_iterator<
+        SnapshotTableKey<T, U, turboshaft_SnapshotTableEntry_13633<T, U>>,
+        GetIntrusiveSetIndex,
+    > {
+        IntrusiveSet_end_iterator::<
+            SnapshotTableKey<T, U, turboshaft_SnapshotTableEntry_13633<T, U>>,
+            GetIntrusiveSetIndex,
+        > {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }
     }
 }
 
-impl IntrusiveSet_Variable_097e {
-    #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        container: *mut internal_ZoneVector_Variable_8b273,
-        index_functor: VariableReducer_c558_GetActiveLoopVariablesIndex,
-    ) {
-        internal_ZoneVector_Variable_8b273::ctor(&raw mut (*this).elements_, container);
-    }
-}
-
-impl IntrusiveSet_Variable_fdac {
-    #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        container: *mut internal_ZoneVector_Variable_8b273,
-        index_functor: VariableReducer_1f75_GetActiveLoopVariablesIndex,
-    ) {
-        internal_ZoneVector_Variable_8b273::ctor(&raw mut (*this).elements_, container);
-    }
-}
-
-impl IntrusiveSet_Variable_5ef7 {
-    #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        container: *mut internal_ZoneVector_Variable_8b273,
-        index_functor: VariableReducer_3786_GetActiveLoopVariablesIndex,
-    ) {
-        internal_ZoneVector_Variable_8b273::ctor(&raw mut (*this).elements_, container);
-    }
-}
-
-impl IntrusiveSet_Variable_e895 {
-    #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        container: *mut internal_ZoneVector_Variable_8b273,
-        index_functor: VariableReducer_2ee4_GetActiveLoopVariablesIndex,
-    ) {
-        internal_ZoneVector_Variable_8b273::ctor(&raw mut (*this).elements_, container);
-    }
-}
-
-impl IntrusiveSet_Variable_a0e3 {
-    #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        container: *mut internal_ZoneVector_Variable_8b273,
-        index_functor: VariableReducer_fdf2_GetActiveLoopVariablesIndex,
-    ) {
-        internal_ZoneVector_Variable_8b273::ctor(&raw mut (*this).elements_, container);
-    }
-}
-
-impl IntrusiveSet_Variable_c5c7 {
-    #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        container: *mut internal_ZoneVector_Variable_8b273,
-        index_functor: VariableReducer_5b8f_GetActiveLoopVariablesIndex,
-    ) {
-        internal_ZoneVector_Variable_8b273::ctor(&raw mut (*this).elements_, container);
-    }
-}
-
-impl IntrusiveSet_Variable_ccff {
-    #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        container: *mut internal_ZoneVector_Variable_8b273,
-        index_functor: VariableReducer_0ec2_GetActiveLoopVariablesIndex,
-    ) {
-        internal_ZoneVector_Variable_8b273::ctor(&raw mut (*this).elements_, container);
-    }
-}
-
-impl IntrusiveSet_Variable_ed50 {
-    #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        container: *mut internal_ZoneVector_Variable_8b273,
-        index_functor: VariableReducer_60fb_GetActiveLoopVariablesIndex,
-    ) {
-        internal_ZoneVector_Variable_8b273::ctor(&raw mut (*this).elements_, container);
-    }
-}
-
-impl IntrusiveSet_Variable_dd68 {
-    #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        container: *mut internal_ZoneVector_Variable_8b273,
-        index_functor: VariableReducer_2da5_GetActiveLoopVariablesIndex,
-    ) {
-        internal_ZoneVector_Variable_8b273::ctor(&raw mut (*this).elements_, container);
-    }
-}
-
-impl IntrusiveSet_Variable_e310 {
-    #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        container: *mut internal_ZoneVector_Variable_8b273,
-        index_functor: VariableReducer_6376_GetActiveLoopVariablesIndex,
-    ) {
-        internal_ZoneVector_Variable_8b273::ctor(&raw mut (*this).elements_, container);
-    }
-}
-
-impl IntrusiveSet_Variable_8604 {
-    #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        container: *mut internal_ZoneVector_Variable_8b273,
-        index_functor: VariableReducer_96cb_GetActiveLoopVariablesIndex,
-    ) {
-        internal_ZoneVector_Variable_8b273::ctor(&raw mut (*this).elements_, container);
-    }
-}
-
-impl IntrusiveSet_Variable_3ad2 {
-    #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        container: *mut internal_ZoneVector_Variable_8b273,
-        index_functor: VariableReducer_7d8e_GetActiveLoopVariablesIndex,
-    ) {
-        internal_ZoneVector_Variable_8b273::ctor(&raw mut (*this).elements_, container);
-    }
-}
-
-impl IntrusiveSet_Variable_51f2 {
-    #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        container: *mut internal_ZoneVector_Variable_8b273,
-        index_functor: VariableReducer_072c_GetActiveLoopVariablesIndex,
-    ) {
-        internal_ZoneVector_Variable_8b273::ctor(&raw mut (*this).elements_, container);
-    }
-}
-
-impl IntrusiveSet_Variable_1c44 {
-    #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        container: *mut internal_ZoneVector_Variable_8b273,
-        index_functor: VariableReducer_8b38_GetActiveLoopVariablesIndex,
-    ) {
-        internal_ZoneVector_Variable_8b273::ctor(&raw mut (*this).elements_, container);
-    }
-}
-
-impl IntrusiveSet_Variable_cf3e {
-    #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        container: *mut internal_ZoneVector_Variable_8b273,
-        index_functor: VariableReducer_fdbf_GetActiveLoopVariablesIndex,
-    ) {
-        internal_ZoneVector_Variable_8b273::ctor(&raw mut (*this).elements_, container);
-    }
-}
-
-impl IntrusiveSet_Variable_24a7 {
-    #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        container: *mut internal_ZoneVector_Variable_8b273,
-        index_functor: VariableReducer_e806_GetActiveLoopVariablesIndex,
-    ) {
-        internal_ZoneVector_Variable_8b273::ctor(&raw mut (*this).elements_, container);
-    }
-}
-
-impl IntrusiveSet_Variable_67ec {
-    #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        container: *mut internal_ZoneVector_Variable_8b273,
-        index_functor: VariableReducer_506b_GetActiveLoopVariablesIndex,
-    ) {
-        internal_ZoneVector_Variable_8b273::ctor(&raw mut (*this).elements_, container);
-    }
-}
-
-impl IntrusiveSet_Variable_9e3d {
-    #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        container: *mut internal_ZoneVector_Variable_8b273,
-        index_functor: VariableReducer_f019_GetActiveLoopVariablesIndex,
-    ) {
-        internal_ZoneVector_Variable_8b273::ctor(&raw mut (*this).elements_, container);
-    }
-}
-
-impl IntrusiveSet_Variable_a7bd {
-    #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        container: *mut internal_ZoneVector_Variable_8b273,
-        index_functor: VariableReducer_44b5_GetActiveLoopVariablesIndex,
-    ) {
-        internal_ZoneVector_Variable_8b273::ctor(&raw mut (*this).elements_, container);
-    }
-}
-
-impl IntrusiveSet_Variable_5dc6 {
-    #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        container: *mut internal_ZoneVector_Variable_8b273,
-        index_functor: VariableReducer_32cb_GetActiveLoopVariablesIndex,
-    ) {
-        internal_ZoneVector_Variable_8b273::ctor(&raw mut (*this).elements_, container);
-    }
-}
-
-impl IntrusiveSet_Variable_89e3 {
-    #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        container: *mut internal_ZoneVector_Variable_8b273,
-        index_functor: VariableReducer_572b_GetActiveLoopVariablesIndex,
-    ) {
-        internal_ZoneVector_Variable_8b273::ctor(&raw mut (*this).elements_, container);
-    }
-}
-
-impl IntrusiveSet_Variable_c7a3 {
-    #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        container: *mut internal_ZoneVector_Variable_8b273,
-        index_functor: VariableReducer_554e_GetActiveLoopVariablesIndex,
-    ) {
-        internal_ZoneVector_Variable_8b273::ctor(&raw mut (*this).elements_, container);
-    }
-}
-
-impl IntrusiveSet_Variable_84cd {
-    #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        container: *mut internal_ZoneVector_Variable_8b273,
-        index_functor: VariableReducer_e5dd_GetActiveLoopVariablesIndex,
-    ) {
-        internal_ZoneVector_Variable_8b273::ctor(&raw mut (*this).elements_, container);
-    }
-}
-
-impl IntrusiveSet_Variable_1ba9 {
-    #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        container: *mut internal_ZoneVector_Variable_8b273,
-        index_functor: VariableReducer_71aa_GetActiveLoopVariablesIndex,
-    ) {
-        internal_ZoneVector_Variable_8b273::ctor(&raw mut (*this).elements_, container);
-    }
-}
-
-impl IntrusiveSet_Variable_5d99 {
-    #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        container: *mut internal_ZoneVector_Variable_8b273,
-        index_functor: VariableReducer_7ccb_GetActiveLoopVariablesIndex,
-    ) {
-        internal_ZoneVector_Variable_8b273::ctor(&raw mut (*this).elements_, container);
-    }
-}
-
-impl IntrusiveSet_Variable_2e2e {
-    #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        container: *mut internal_ZoneVector_Variable_8b273,
-        index_functor: VariableReducer_c1ac_GetActiveLoopVariablesIndex,
-    ) {
-        internal_ZoneVector_Variable_8b273::ctor(&raw mut (*this).elements_, container);
-    }
-}
-
-impl IntrusiveSet_Variable_e876 {
-    #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        container: *mut internal_ZoneVector_Variable_8b273,
-        index_functor: VariableReducer_b19b_GetActiveLoopVariablesIndex,
-    ) {
-        internal_ZoneVector_Variable_8b273::ctor(&raw mut (*this).elements_, container);
-    }
-}
-
-impl IntrusiveSet_acad {
-    #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        container: *mut ZoneVector_622f,
-        index_functor: MaybeRedundantStoresTable_GetActiveKeysIndex,
-    ) {
-        ZoneVector_622f::ctor(&raw mut (*this).elements_, container);
-    }
-}
-
-impl IntrusiveSet_Variable_2ea6 {
+impl<T: Copy>
+    IntrusiveSet<
+        SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+        VariableReducer_GetActiveLoopVariablesIndex<T>,
+    >
+{
     // Adding elements while iterating is allowed.
     #[inline]
-    pub unsafe fn Add(this: *mut Self, x: Variable) {
-        *Self::Index(this, x) = internal_ZoneVector_Variable_8b273::size(&raw const (*this).elements_);
-        internal_ZoneVector_Variable_8b273::push_back(&raw mut (*this).elements_, &raw const x);
+    pub unsafe fn Add(
+        this: *mut Self,
+        x: SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    ) {
+        *Self::Index(this, x) = ZoneVector_Variable::size(&raw const (*this).elements_);
+        ZoneVector_Variable::internal_push_back_T_8c5cf(&raw mut (*this).elements_, &raw const x);
     }
-}
 
-impl IntrusiveSet_Variable_fedb {
-    #[inline]
-    pub unsafe fn Add(this: *mut Self, x: Variable) {
-        *Self::Index(this, x) = internal_ZoneVector_Variable_8b273::size(&raw const (*this).elements_);
-        internal_ZoneVector_Variable_8b273::push_back(&raw mut (*this).elements_, &raw const x);
-    }
-}
-
-impl IntrusiveSet_Variable_cef3 {
-    #[inline]
-    pub unsafe fn Add(this: *mut Self, x: Variable) {
-        *Self::Index(this, x) = internal_ZoneVector_Variable_8b273::size(&raw const (*this).elements_);
-        internal_ZoneVector_Variable_8b273::push_back(&raw mut (*this).elements_, &raw const x);
-    }
-}
-
-impl IntrusiveSet_Variable_097e {
-    #[inline]
-    pub unsafe fn Add(this: *mut Self, x: Variable) {
-        *Self::Index(this, x) = internal_ZoneVector_Variable_8b273::size(&raw const (*this).elements_);
-        internal_ZoneVector_Variable_8b273::push_back(&raw mut (*this).elements_, &raw const x);
-    }
-}
-
-impl IntrusiveSet_Variable_fdac {
-    #[inline]
-    pub unsafe fn Add(this: *mut Self, x: Variable) {
-        *Self::Index(this, x) = internal_ZoneVector_Variable_8b273::size(&raw const (*this).elements_);
-        internal_ZoneVector_Variable_8b273::push_back(&raw mut (*this).elements_, &raw const x);
-    }
-}
-
-impl IntrusiveSet_Variable_5ef7 {
-    #[inline]
-    pub unsafe fn Add(this: *mut Self, x: Variable) {
-        *Self::Index(this, x) = internal_ZoneVector_Variable_8b273::size(&raw const (*this).elements_);
-        internal_ZoneVector_Variable_8b273::push_back(&raw mut (*this).elements_, &raw const x);
-    }
-}
-
-impl IntrusiveSet_Variable_e895 {
-    #[inline]
-    pub unsafe fn Add(this: *mut Self, x: Variable) {
-        *Self::Index(this, x) = internal_ZoneVector_Variable_8b273::size(&raw const (*this).elements_);
-        internal_ZoneVector_Variable_8b273::push_back(&raw mut (*this).elements_, &raw const x);
-    }
-}
-
-impl IntrusiveSet_Variable_a0e3 {
-    #[inline]
-    pub unsafe fn Add(this: *mut Self, x: Variable) {
-        *Self::Index(this, x) = internal_ZoneVector_Variable_8b273::size(&raw const (*this).elements_);
-        internal_ZoneVector_Variable_8b273::push_back(&raw mut (*this).elements_, &raw const x);
-    }
-}
-
-impl IntrusiveSet_Variable_c5c7 {
-    #[inline]
-    pub unsafe fn Add(this: *mut Self, x: Variable) {
-        *Self::Index(this, x) = internal_ZoneVector_Variable_8b273::size(&raw const (*this).elements_);
-        internal_ZoneVector_Variable_8b273::push_back(&raw mut (*this).elements_, &raw const x);
-    }
-}
-
-impl IntrusiveSet_Variable_ccff {
-    #[inline]
-    pub unsafe fn Add(this: *mut Self, x: Variable) {
-        *Self::Index(this, x) = internal_ZoneVector_Variable_8b273::size(&raw const (*this).elements_);
-        internal_ZoneVector_Variable_8b273::push_back(&raw mut (*this).elements_, &raw const x);
-    }
-}
-
-impl IntrusiveSet_Variable_ed50 {
-    #[inline]
-    pub unsafe fn Add(this: *mut Self, x: Variable) {
-        *Self::Index(this, x) = internal_ZoneVector_Variable_8b273::size(&raw const (*this).elements_);
-        internal_ZoneVector_Variable_8b273::push_back(&raw mut (*this).elements_, &raw const x);
-    }
-}
-
-impl IntrusiveSet_Variable_dd68 {
-    #[inline]
-    pub unsafe fn Add(this: *mut Self, x: Variable) {
-        *Self::Index(this, x) = internal_ZoneVector_Variable_8b273::size(&raw const (*this).elements_);
-        internal_ZoneVector_Variable_8b273::push_back(&raw mut (*this).elements_, &raw const x);
-    }
-}
-
-impl IntrusiveSet_Variable_e310 {
-    #[inline]
-    pub unsafe fn Add(this: *mut Self, x: Variable) {
-        *Self::Index(this, x) = internal_ZoneVector_Variable_8b273::size(&raw const (*this).elements_);
-        internal_ZoneVector_Variable_8b273::push_back(&raw mut (*this).elements_, &raw const x);
-    }
-}
-
-impl IntrusiveSet_Variable_8604 {
-    #[inline]
-    pub unsafe fn Add(this: *mut Self, x: Variable) {
-        *Self::Index(this, x) = internal_ZoneVector_Variable_8b273::size(&raw const (*this).elements_);
-        internal_ZoneVector_Variable_8b273::push_back(&raw mut (*this).elements_, &raw const x);
-    }
-}
-
-impl IntrusiveSet_Variable_3ad2 {
-    #[inline]
-    pub unsafe fn Add(this: *mut Self, x: Variable) {
-        *Self::Index(this, x) = internal_ZoneVector_Variable_8b273::size(&raw const (*this).elements_);
-        internal_ZoneVector_Variable_8b273::push_back(&raw mut (*this).elements_, &raw const x);
-    }
-}
-
-impl IntrusiveSet_Variable_51f2 {
-    #[inline]
-    pub unsafe fn Add(this: *mut Self, x: Variable) {
-        *Self::Index(this, x) = internal_ZoneVector_Variable_8b273::size(&raw const (*this).elements_);
-        internal_ZoneVector_Variable_8b273::push_back(&raw mut (*this).elements_, &raw const x);
-    }
-}
-
-impl IntrusiveSet_Variable_1c44 {
-    #[inline]
-    pub unsafe fn Add(this: *mut Self, x: Variable) {
-        *Self::Index(this, x) = internal_ZoneVector_Variable_8b273::size(&raw const (*this).elements_);
-        internal_ZoneVector_Variable_8b273::push_back(&raw mut (*this).elements_, &raw const x);
-    }
-}
-
-impl IntrusiveSet_Variable_cf3e {
-    #[inline]
-    pub unsafe fn Add(this: *mut Self, x: Variable) {
-        *Self::Index(this, x) = internal_ZoneVector_Variable_8b273::size(&raw const (*this).elements_);
-        internal_ZoneVector_Variable_8b273::push_back(&raw mut (*this).elements_, &raw const x);
-    }
-}
-
-impl IntrusiveSet_Variable_24a7 {
-    #[inline]
-    pub unsafe fn Add(this: *mut Self, x: Variable) {
-        *Self::Index(this, x) = internal_ZoneVector_Variable_8b273::size(&raw const (*this).elements_);
-        internal_ZoneVector_Variable_8b273::push_back(&raw mut (*this).elements_, &raw const x);
-    }
-}
-
-impl IntrusiveSet_Variable_67ec {
-    #[inline]
-    pub unsafe fn Add(this: *mut Self, x: Variable) {
-        *Self::Index(this, x) = internal_ZoneVector_Variable_8b273::size(&raw const (*this).elements_);
-        internal_ZoneVector_Variable_8b273::push_back(&raw mut (*this).elements_, &raw const x);
-    }
-}
-
-impl IntrusiveSet_Variable_9e3d {
-    #[inline]
-    pub unsafe fn Add(this: *mut Self, x: Variable) {
-        *Self::Index(this, x) = internal_ZoneVector_Variable_8b273::size(&raw const (*this).elements_);
-        internal_ZoneVector_Variable_8b273::push_back(&raw mut (*this).elements_, &raw const x);
-    }
-}
-
-impl IntrusiveSet_Variable_a7bd {
-    #[inline]
-    pub unsafe fn Add(this: *mut Self, x: Variable) {
-        *Self::Index(this, x) = internal_ZoneVector_Variable_8b273::size(&raw const (*this).elements_);
-        internal_ZoneVector_Variable_8b273::push_back(&raw mut (*this).elements_, &raw const x);
-    }
-}
-
-impl IntrusiveSet_Variable_5dc6 {
-    #[inline]
-    pub unsafe fn Add(this: *mut Self, x: Variable) {
-        *Self::Index(this, x) = internal_ZoneVector_Variable_8b273::size(&raw const (*this).elements_);
-        internal_ZoneVector_Variable_8b273::push_back(&raw mut (*this).elements_, &raw const x);
-    }
-}
-
-impl IntrusiveSet_Variable_89e3 {
-    #[inline]
-    pub unsafe fn Add(this: *mut Self, x: Variable) {
-        *Self::Index(this, x) = internal_ZoneVector_Variable_8b273::size(&raw const (*this).elements_);
-        internal_ZoneVector_Variable_8b273::push_back(&raw mut (*this).elements_, &raw const x);
-    }
-}
-
-impl IntrusiveSet_Variable_c7a3 {
-    #[inline]
-    pub unsafe fn Add(this: *mut Self, x: Variable) {
-        *Self::Index(this, x) = internal_ZoneVector_Variable_8b273::size(&raw const (*this).elements_);
-        internal_ZoneVector_Variable_8b273::push_back(&raw mut (*this).elements_, &raw const x);
-    }
-}
-
-impl IntrusiveSet_Variable_84cd {
-    #[inline]
-    pub unsafe fn Add(this: *mut Self, x: Variable) {
-        *Self::Index(this, x) = internal_ZoneVector_Variable_8b273::size(&raw const (*this).elements_);
-        internal_ZoneVector_Variable_8b273::push_back(&raw mut (*this).elements_, &raw const x);
-    }
-}
-
-impl IntrusiveSet_Variable_1ba9 {
-    #[inline]
-    pub unsafe fn Add(this: *mut Self, x: Variable) {
-        *Self::Index(this, x) = internal_ZoneVector_Variable_8b273::size(&raw const (*this).elements_);
-        internal_ZoneVector_Variable_8b273::push_back(&raw mut (*this).elements_, &raw const x);
-    }
-}
-
-impl IntrusiveSet_Variable_5d99 {
-    #[inline]
-    pub unsafe fn Add(this: *mut Self, x: Variable) {
-        *Self::Index(this, x) = internal_ZoneVector_Variable_8b273::size(&raw const (*this).elements_);
-        internal_ZoneVector_Variable_8b273::push_back(&raw mut (*this).elements_, &raw const x);
-    }
-}
-
-impl IntrusiveSet_Variable_2e2e {
-    #[inline]
-    pub unsafe fn Add(this: *mut Self, x: Variable) {
-        *Self::Index(this, x) = internal_ZoneVector_Variable_8b273::size(&raw const (*this).elements_);
-        internal_ZoneVector_Variable_8b273::push_back(&raw mut (*this).elements_, &raw const x);
-    }
-}
-
-impl IntrusiveSet_Variable_e876 {
-    #[inline]
-    pub unsafe fn Add(this: *mut Self, x: Variable) {
-        *Self::Index(this, x) = internal_ZoneVector_Variable_8b273::size(&raw const (*this).elements_);
-        internal_ZoneVector_Variable_8b273::push_back(&raw mut (*this).elements_, &raw const x);
-    }
-}
-
-impl IntrusiveSet_acad {
-    #[inline]
-    pub unsafe fn Add(this: *mut Self, x: SnapshotTableKey_0019) {
-        *Self::Index(this, x) = ZoneVector_622f::size(&raw const (*this).elements_);
-        ZoneVector_622f::push_back(&raw mut (*this).elements_, &raw const x);
-    }
-}
-
-impl IntrusiveSet_Variable_2ea6 {
     // Removing while iterating is allowed under very specific circumstances. See
     // comment on `IntrusiveSet::iterator`.
     #[inline]
-    pub unsafe fn Remove(this: *mut Self, x: Variable) {
-        let index: *mut usize = Self::Index(this, x);
-        *Self::Index(this, *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_)) = *index;
-        *internal_ZoneVector_Variable_8b273::op_index(&raw mut (*this).elements_, *index) =
-            *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_);
+    pub unsafe fn Remove(
+        this: *mut Self,
+        x: SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    ) {
+        let index = Self::Index(this, x);
+        *Self::Index(this, *ZoneVector_Variable::back(&raw mut (*this).elements_)) = *index;
+        *ZoneVector_Variable::op_index(&raw mut (*this).elements_, *index) =
+            *ZoneVector_Variable::back(&raw mut (*this).elements_);
         *index = IntrusiveSetIndex::kNotInSet;
-        internal_ZoneVector_Variable_8b273::pop_back(&raw mut (*this).elements_);
+        ZoneVector_Variable::internal_pop_back_25ff7(&raw mut (*this).elements_);
+    }
+
+    #[inline]
+    pub unsafe fn Index(
+        this: *const Self,
+        x: SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    ) -> *mut usize {
+        &raw mut (*(*this).index_functor_.call(x)).value
     }
 }
 
-impl IntrusiveSet_Variable_fedb {
+impl IntrusiveSet<SnapshotTableKey_0019, MaybeRedundantStoresTable_GetActiveKeysIndex> {
     #[inline]
-    pub unsafe fn Remove(this: *mut Self, x: Variable) {
-        let index: *mut usize = Self::Index(this, x);
-        *Self::Index(this, *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_)) = *index;
-        *internal_ZoneVector_Variable_8b273::op_index(&raw mut (*this).elements_, *index) =
-            *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_);
-        *index = IntrusiveSetIndex::kNotInSet;
-        internal_ZoneVector_Variable_8b273::pop_back(&raw mut (*this).elements_);
+    pub unsafe fn Add_SnapshotTableKey_0019(this: *mut Self, x: SnapshotTableKey_0019) {
+        *Self::Index_SnapshotTableKey_0019(this, x) =
+            ZoneVector::<SnapshotTableKey_0019>::size(&raw const (*this).elements_);
+        ZoneVector::<SnapshotTableKey_0019>::internal_push_back_T_8c5cf(&raw mut (*this).elements_, &raw const x);
     }
-}
 
-impl IntrusiveSet_Variable_cef3 {
     #[inline]
-    pub unsafe fn Remove(this: *mut Self, x: Variable) {
-        let index: *mut usize = Self::Index(this, x);
-        *Self::Index(this, *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_)) = *index;
-        *internal_ZoneVector_Variable_8b273::op_index(&raw mut (*this).elements_, *index) =
-            *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_);
+    pub unsafe fn Remove_SnapshotTableKey_0019(this: *mut Self, x: SnapshotTableKey_0019) {
+        let index = Self::Index_SnapshotTableKey_0019(this, x);
+        *Self::Index_SnapshotTableKey_0019(
+            this,
+            *ZoneVector::<SnapshotTableKey_0019>::back(&raw mut (*this).elements_),
+        ) = *index;
+        *ZoneVector::<SnapshotTableKey_0019>::op_index(&raw mut (*this).elements_, *index) =
+            *ZoneVector::<SnapshotTableKey_0019>::back(&raw mut (*this).elements_);
         *index = IntrusiveSetIndex::kNotInSet;
-        internal_ZoneVector_Variable_8b273::pop_back(&raw mut (*this).elements_);
+        ZoneVector::<SnapshotTableKey_0019>::internal_pop_back_25ff7(&raw mut (*this).elements_);
     }
-}
 
-impl IntrusiveSet_Variable_097e {
     #[inline]
-    pub unsafe fn Remove(this: *mut Self, x: Variable) {
-        let index: *mut usize = Self::Index(this, x);
-        *Self::Index(this, *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_)) = *index;
-        *internal_ZoneVector_Variable_8b273::op_index(&raw mut (*this).elements_, *index) =
-            *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_);
-        *index = IntrusiveSetIndex::kNotInSet;
-        internal_ZoneVector_Variable_8b273::pop_back(&raw mut (*this).elements_);
-    }
-}
-
-impl IntrusiveSet_Variable_fdac {
-    #[inline]
-    pub unsafe fn Remove(this: *mut Self, x: Variable) {
-        let index: *mut usize = Self::Index(this, x);
-        *Self::Index(this, *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_)) = *index;
-        *internal_ZoneVector_Variable_8b273::op_index(&raw mut (*this).elements_, *index) =
-            *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_);
-        *index = IntrusiveSetIndex::kNotInSet;
-        internal_ZoneVector_Variable_8b273::pop_back(&raw mut (*this).elements_);
-    }
-}
-
-impl IntrusiveSet_Variable_5ef7 {
-    #[inline]
-    pub unsafe fn Remove(this: *mut Self, x: Variable) {
-        let index: *mut usize = Self::Index(this, x);
-        *Self::Index(this, *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_)) = *index;
-        *internal_ZoneVector_Variable_8b273::op_index(&raw mut (*this).elements_, *index) =
-            *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_);
-        *index = IntrusiveSetIndex::kNotInSet;
-        internal_ZoneVector_Variable_8b273::pop_back(&raw mut (*this).elements_);
-    }
-}
-
-impl IntrusiveSet_Variable_e895 {
-    #[inline]
-    pub unsafe fn Remove(this: *mut Self, x: Variable) {
-        let index: *mut usize = Self::Index(this, x);
-        *Self::Index(this, *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_)) = *index;
-        *internal_ZoneVector_Variable_8b273::op_index(&raw mut (*this).elements_, *index) =
-            *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_);
-        *index = IntrusiveSetIndex::kNotInSet;
-        internal_ZoneVector_Variable_8b273::pop_back(&raw mut (*this).elements_);
-    }
-}
-
-impl IntrusiveSet_Variable_a0e3 {
-    #[inline]
-    pub unsafe fn Remove(this: *mut Self, x: Variable) {
-        let index: *mut usize = Self::Index(this, x);
-        *Self::Index(this, *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_)) = *index;
-        *internal_ZoneVector_Variable_8b273::op_index(&raw mut (*this).elements_, *index) =
-            *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_);
-        *index = IntrusiveSetIndex::kNotInSet;
-        internal_ZoneVector_Variable_8b273::pop_back(&raw mut (*this).elements_);
-    }
-}
-
-impl IntrusiveSet_Variable_c5c7 {
-    #[inline]
-    pub unsafe fn Remove(this: *mut Self, x: Variable) {
-        let index: *mut usize = Self::Index(this, x);
-        *Self::Index(this, *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_)) = *index;
-        *internal_ZoneVector_Variable_8b273::op_index(&raw mut (*this).elements_, *index) =
-            *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_);
-        *index = IntrusiveSetIndex::kNotInSet;
-        internal_ZoneVector_Variable_8b273::pop_back(&raw mut (*this).elements_);
-    }
-}
-
-impl IntrusiveSet_Variable_ccff {
-    #[inline]
-    pub unsafe fn Remove(this: *mut Self, x: Variable) {
-        let index: *mut usize = Self::Index(this, x);
-        *Self::Index(this, *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_)) = *index;
-        *internal_ZoneVector_Variable_8b273::op_index(&raw mut (*this).elements_, *index) =
-            *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_);
-        *index = IntrusiveSetIndex::kNotInSet;
-        internal_ZoneVector_Variable_8b273::pop_back(&raw mut (*this).elements_);
-    }
-}
-
-impl IntrusiveSet_Variable_ed50 {
-    #[inline]
-    pub unsafe fn Remove(this: *mut Self, x: Variable) {
-        let index: *mut usize = Self::Index(this, x);
-        *Self::Index(this, *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_)) = *index;
-        *internal_ZoneVector_Variable_8b273::op_index(&raw mut (*this).elements_, *index) =
-            *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_);
-        *index = IntrusiveSetIndex::kNotInSet;
-        internal_ZoneVector_Variable_8b273::pop_back(&raw mut (*this).elements_);
-    }
-}
-
-impl IntrusiveSet_Variable_dd68 {
-    #[inline]
-    pub unsafe fn Remove(this: *mut Self, x: Variable) {
-        let index: *mut usize = Self::Index(this, x);
-        *Self::Index(this, *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_)) = *index;
-        *internal_ZoneVector_Variable_8b273::op_index(&raw mut (*this).elements_, *index) =
-            *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_);
-        *index = IntrusiveSetIndex::kNotInSet;
-        internal_ZoneVector_Variable_8b273::pop_back(&raw mut (*this).elements_);
-    }
-}
-
-impl IntrusiveSet_Variable_e310 {
-    #[inline]
-    pub unsafe fn Remove(this: *mut Self, x: Variable) {
-        let index: *mut usize = Self::Index(this, x);
-        *Self::Index(this, *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_)) = *index;
-        *internal_ZoneVector_Variable_8b273::op_index(&raw mut (*this).elements_, *index) =
-            *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_);
-        *index = IntrusiveSetIndex::kNotInSet;
-        internal_ZoneVector_Variable_8b273::pop_back(&raw mut (*this).elements_);
-    }
-}
-
-impl IntrusiveSet_Variable_8604 {
-    #[inline]
-    pub unsafe fn Remove(this: *mut Self, x: Variable) {
-        let index: *mut usize = Self::Index(this, x);
-        *Self::Index(this, *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_)) = *index;
-        *internal_ZoneVector_Variable_8b273::op_index(&raw mut (*this).elements_, *index) =
-            *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_);
-        *index = IntrusiveSetIndex::kNotInSet;
-        internal_ZoneVector_Variable_8b273::pop_back(&raw mut (*this).elements_);
-    }
-}
-
-impl IntrusiveSet_Variable_3ad2 {
-    #[inline]
-    pub unsafe fn Remove(this: *mut Self, x: Variable) {
-        let index: *mut usize = Self::Index(this, x);
-        *Self::Index(this, *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_)) = *index;
-        *internal_ZoneVector_Variable_8b273::op_index(&raw mut (*this).elements_, *index) =
-            *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_);
-        *index = IntrusiveSetIndex::kNotInSet;
-        internal_ZoneVector_Variable_8b273::pop_back(&raw mut (*this).elements_);
-    }
-}
-
-impl IntrusiveSet_Variable_51f2 {
-    #[inline]
-    pub unsafe fn Remove(this: *mut Self, x: Variable) {
-        let index: *mut usize = Self::Index(this, x);
-        *Self::Index(this, *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_)) = *index;
-        *internal_ZoneVector_Variable_8b273::op_index(&raw mut (*this).elements_, *index) =
-            *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_);
-        *index = IntrusiveSetIndex::kNotInSet;
-        internal_ZoneVector_Variable_8b273::pop_back(&raw mut (*this).elements_);
-    }
-}
-
-impl IntrusiveSet_Variable_1c44 {
-    #[inline]
-    pub unsafe fn Remove(this: *mut Self, x: Variable) {
-        let index: *mut usize = Self::Index(this, x);
-        *Self::Index(this, *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_)) = *index;
-        *internal_ZoneVector_Variable_8b273::op_index(&raw mut (*this).elements_, *index) =
-            *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_);
-        *index = IntrusiveSetIndex::kNotInSet;
-        internal_ZoneVector_Variable_8b273::pop_back(&raw mut (*this).elements_);
-    }
-}
-
-impl IntrusiveSet_Variable_cf3e {
-    #[inline]
-    pub unsafe fn Remove(this: *mut Self, x: Variable) {
-        let index: *mut usize = Self::Index(this, x);
-        *Self::Index(this, *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_)) = *index;
-        *internal_ZoneVector_Variable_8b273::op_index(&raw mut (*this).elements_, *index) =
-            *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_);
-        *index = IntrusiveSetIndex::kNotInSet;
-        internal_ZoneVector_Variable_8b273::pop_back(&raw mut (*this).elements_);
-    }
-}
-
-impl IntrusiveSet_Variable_24a7 {
-    #[inline]
-    pub unsafe fn Remove(this: *mut Self, x: Variable) {
-        let index: *mut usize = Self::Index(this, x);
-        *Self::Index(this, *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_)) = *index;
-        *internal_ZoneVector_Variable_8b273::op_index(&raw mut (*this).elements_, *index) =
-            *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_);
-        *index = IntrusiveSetIndex::kNotInSet;
-        internal_ZoneVector_Variable_8b273::pop_back(&raw mut (*this).elements_);
-    }
-}
-
-impl IntrusiveSet_Variable_67ec {
-    #[inline]
-    pub unsafe fn Remove(this: *mut Self, x: Variable) {
-        let index: *mut usize = Self::Index(this, x);
-        *Self::Index(this, *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_)) = *index;
-        *internal_ZoneVector_Variable_8b273::op_index(&raw mut (*this).elements_, *index) =
-            *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_);
-        *index = IntrusiveSetIndex::kNotInSet;
-        internal_ZoneVector_Variable_8b273::pop_back(&raw mut (*this).elements_);
-    }
-}
-
-impl IntrusiveSet_Variable_9e3d {
-    #[inline]
-    pub unsafe fn Remove(this: *mut Self, x: Variable) {
-        let index: *mut usize = Self::Index(this, x);
-        *Self::Index(this, *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_)) = *index;
-        *internal_ZoneVector_Variable_8b273::op_index(&raw mut (*this).elements_, *index) =
-            *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_);
-        *index = IntrusiveSetIndex::kNotInSet;
-        internal_ZoneVector_Variable_8b273::pop_back(&raw mut (*this).elements_);
-    }
-}
-
-impl IntrusiveSet_Variable_a7bd {
-    #[inline]
-    pub unsafe fn Remove(this: *mut Self, x: Variable) {
-        let index: *mut usize = Self::Index(this, x);
-        *Self::Index(this, *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_)) = *index;
-        *internal_ZoneVector_Variable_8b273::op_index(&raw mut (*this).elements_, *index) =
-            *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_);
-        *index = IntrusiveSetIndex::kNotInSet;
-        internal_ZoneVector_Variable_8b273::pop_back(&raw mut (*this).elements_);
-    }
-}
-
-impl IntrusiveSet_Variable_5dc6 {
-    #[inline]
-    pub unsafe fn Remove(this: *mut Self, x: Variable) {
-        let index: *mut usize = Self::Index(this, x);
-        *Self::Index(this, *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_)) = *index;
-        *internal_ZoneVector_Variable_8b273::op_index(&raw mut (*this).elements_, *index) =
-            *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_);
-        *index = IntrusiveSetIndex::kNotInSet;
-        internal_ZoneVector_Variable_8b273::pop_back(&raw mut (*this).elements_);
-    }
-}
-
-impl IntrusiveSet_Variable_89e3 {
-    #[inline]
-    pub unsafe fn Remove(this: *mut Self, x: Variable) {
-        let index: *mut usize = Self::Index(this, x);
-        *Self::Index(this, *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_)) = *index;
-        *internal_ZoneVector_Variable_8b273::op_index(&raw mut (*this).elements_, *index) =
-            *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_);
-        *index = IntrusiveSetIndex::kNotInSet;
-        internal_ZoneVector_Variable_8b273::pop_back(&raw mut (*this).elements_);
-    }
-}
-
-impl IntrusiveSet_Variable_c7a3 {
-    #[inline]
-    pub unsafe fn Remove(this: *mut Self, x: Variable) {
-        let index: *mut usize = Self::Index(this, x);
-        *Self::Index(this, *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_)) = *index;
-        *internal_ZoneVector_Variable_8b273::op_index(&raw mut (*this).elements_, *index) =
-            *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_);
-        *index = IntrusiveSetIndex::kNotInSet;
-        internal_ZoneVector_Variable_8b273::pop_back(&raw mut (*this).elements_);
-    }
-}
-
-impl IntrusiveSet_Variable_84cd {
-    #[inline]
-    pub unsafe fn Remove(this: *mut Self, x: Variable) {
-        let index: *mut usize = Self::Index(this, x);
-        *Self::Index(this, *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_)) = *index;
-        *internal_ZoneVector_Variable_8b273::op_index(&raw mut (*this).elements_, *index) =
-            *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_);
-        *index = IntrusiveSetIndex::kNotInSet;
-        internal_ZoneVector_Variable_8b273::pop_back(&raw mut (*this).elements_);
-    }
-}
-
-impl IntrusiveSet_Variable_1ba9 {
-    #[inline]
-    pub unsafe fn Remove(this: *mut Self, x: Variable) {
-        let index: *mut usize = Self::Index(this, x);
-        *Self::Index(this, *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_)) = *index;
-        *internal_ZoneVector_Variable_8b273::op_index(&raw mut (*this).elements_, *index) =
-            *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_);
-        *index = IntrusiveSetIndex::kNotInSet;
-        internal_ZoneVector_Variable_8b273::pop_back(&raw mut (*this).elements_);
-    }
-}
-
-impl IntrusiveSet_Variable_5d99 {
-    #[inline]
-    pub unsafe fn Remove(this: *mut Self, x: Variable) {
-        let index: *mut usize = Self::Index(this, x);
-        *Self::Index(this, *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_)) = *index;
-        *internal_ZoneVector_Variable_8b273::op_index(&raw mut (*this).elements_, *index) =
-            *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_);
-        *index = IntrusiveSetIndex::kNotInSet;
-        internal_ZoneVector_Variable_8b273::pop_back(&raw mut (*this).elements_);
-    }
-}
-
-impl IntrusiveSet_Variable_2e2e {
-    #[inline]
-    pub unsafe fn Remove(this: *mut Self, x: Variable) {
-        let index: *mut usize = Self::Index(this, x);
-        *Self::Index(this, *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_)) = *index;
-        *internal_ZoneVector_Variable_8b273::op_index(&raw mut (*this).elements_, *index) =
-            *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_);
-        *index = IntrusiveSetIndex::kNotInSet;
-        internal_ZoneVector_Variable_8b273::pop_back(&raw mut (*this).elements_);
-    }
-}
-
-impl IntrusiveSet_Variable_e876 {
-    #[inline]
-    pub unsafe fn Remove(this: *mut Self, x: Variable) {
-        let index: *mut usize = Self::Index(this, x);
-        *Self::Index(this, *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_)) = *index;
-        *internal_ZoneVector_Variable_8b273::op_index(&raw mut (*this).elements_, *index) =
-            *internal_ZoneVector_Variable_8b273::back(&raw mut (*this).elements_);
-        *index = IntrusiveSetIndex::kNotInSet;
-        internal_ZoneVector_Variable_8b273::pop_back(&raw mut (*this).elements_);
-    }
-}
-
-impl IntrusiveSet_acad {
-    #[inline]
-    pub unsafe fn Remove(this: *mut Self, x: SnapshotTableKey_0019) {
-        let index: *mut usize = Self::Index(this, x);
-        *Self::Index(this, *ZoneVector_622f::back(&raw mut (*this).elements_)) = *index;
-        *ZoneVector_622f::op_index(&raw mut (*this).elements_, *index) =
-            *ZoneVector_622f::back(&raw mut (*this).elements_);
-        *index = IntrusiveSetIndex::kNotInSet;
-        ZoneVector_622f::pop_back(&raw mut (*this).elements_);
+    pub unsafe fn Index_SnapshotTableKey_0019(this: *const Self, x: SnapshotTableKey_0019) -> *mut usize {
+        &raw mut (*(*this).index_functor_.call(x)).value
     }
 }
 
@@ -1237,189 +462,258 @@ impl IntrusiveSet_acad {
 // iterator itself.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_2ea6_end_iterator {
+pub struct IntrusiveSet_end_iterator<T, GetIntrusiveSetIndex> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<(T, GetIntrusiveSetIndex)>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_fedb_end_iterator {
-    pub _empty: u8,
-}
+pub type IntrusiveSet_Variable_2ea6_end_iterator = IntrusiveSet_end_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<AssertTypesReducer_be4f>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_cef3_end_iterator {
-    pub _empty: u8,
-}
+pub type IntrusiveSet_Variable_fedb_end_iterator = IntrusiveSet_end_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<BlockInstrumentationReducer_813f>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_097e_end_iterator {
-    pub _empty: u8,
-}
+#[cfg(feature = "unittests")]
+pub type IntrusiveSet_Variable_999d_end_iterator = IntrusiveSet_end_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<BranchEliminationReducer<EmitProjectionReducer_a72d>>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_fdac_end_iterator {
-    pub _empty: u8,
-}
+#[cfg(feature = "unittests")]
+pub type IntrusiveSet_Variable_f279_end_iterator = IntrusiveSet_end_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_2c3b_GetActiveLoopVariablesIndex,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_5ef7_end_iterator {
-    pub _empty: u8,
-}
+#[cfg(feature = "unittests")]
+pub type IntrusiveSet_Variable_229d_end_iterator = IntrusiveSet_end_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_e895_end_iterator {
-    pub _empty: u8,
-}
+pub type IntrusiveSet_Variable_cef3_end_iterator = IntrusiveSet_end_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_17bd_GetActiveLoopVariablesIndex,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_a0e3_end_iterator {
-    pub _empty: u8,
-}
+#[cfg(feature = "unittests")]
+pub type IntrusiveSet_Variable_94b6_end_iterator = IntrusiveSet_end_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_c5c7_end_iterator {
-    pub _empty: u8,
-}
+#[cfg(feature = "builtins")]
+pub type IntrusiveSet_Variable_fc91_end_iterator = IntrusiveSet_end_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<EmitProjectionReducer_5904>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_ccff_end_iterator {
-    pub _empty: u8,
-}
+pub type IntrusiveSet_Variable_097e_end_iterator = IntrusiveSet_end_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<EmitProjectionReducer_cfa1>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_ed50_end_iterator {
-    pub _empty: u8,
-}
+pub type IntrusiveSet_Variable_fdac_end_iterator = IntrusiveSet_end_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<EmitProjectionReducer_e842>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_dd68_end_iterator {
-    pub _empty: u8,
-}
+pub type IntrusiveSet_Variable_5ef7_end_iterator = IntrusiveSet_end_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<EmitProjectionReducer_06b8>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_e310_end_iterator {
-    pub _empty: u8,
-}
+pub type IntrusiveSet_Variable_e895_end_iterator = IntrusiveSet_end_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<EmitProjectionReducer_a479>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_8604_end_iterator {
-    pub _empty: u8,
-}
+#[cfg(feature = "unittests")]
+pub type IntrusiveSet_Variable_5e5a_end_iterator = IntrusiveSet_end_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<EmitProjectionReducer_dbf2>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_3ad2_end_iterator {
-    pub _empty: u8,
-}
+pub type IntrusiveSet_Variable_a0e3_end_iterator = IntrusiveSet_end_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<EmitProjectionReducer<ValueNumberingReducer_ed69>>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_51f2_end_iterator {
-    pub _empty: u8,
-}
+#[cfg(feature = "unittests")]
+pub type IntrusiveSet_Variable_989c_end_iterator = IntrusiveSet_end_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<EmitProjectionReducer<ValueNumberingReducer_c194>>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_1c44_end_iterator {
-    pub _empty: u8,
-}
+pub type IntrusiveSet_Variable_c5c7_end_iterator = IntrusiveSet_end_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<IfElseCascadeToSwitchReducer_84c6>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_cf3e_end_iterator {
-    pub _empty: u8,
-}
+#[cfg(feature = "unittests")]
+pub type IntrusiveSet_Variable_92ed_end_iterator = IntrusiveSet_end_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<InstructionSelectionNormalizationReducer<EmitProjectionReducer_3397>>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_24a7_end_iterator {
-    pub _empty: u8,
-}
+pub type IntrusiveSet_Variable_ccff_end_iterator = IntrusiveSet_end_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<LateEscapeAnalysisReducer_fa49>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_67ec_end_iterator {
-    pub _empty: u8,
-}
+pub type IntrusiveSet_Variable_ed50_end_iterator = IntrusiveSet_end_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_60fb_GetActiveLoopVariablesIndex,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_9e3d_end_iterator {
-    pub _empty: u8,
-}
+#[cfg(feature = "unittests")]
+pub type IntrusiveSet_Variable_3c00_end_iterator = IntrusiveSet_end_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<
+        turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionReducer_6235>,
+    >,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_a7bd_end_iterator {
-    pub _empty: u8,
-}
+pub type IntrusiveSet_Variable_dd68_end_iterator = IntrusiveSet_end_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_2da5_GetActiveLoopVariablesIndex,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_5dc6_end_iterator {
-    pub _empty: u8,
-}
+#[cfg(feature = "unittests")]
+pub type IntrusiveSet_Variable_4429_end_iterator = IntrusiveSet_end_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_89e3_end_iterator {
-    pub _empty: u8,
-}
+pub type IntrusiveSet_Variable_e310_end_iterator = IntrusiveSet_end_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_6376_GetActiveLoopVariablesIndex,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_c7a3_end_iterator {
-    pub _empty: u8,
-}
+pub type IntrusiveSet_Variable_8604_end_iterator = IntrusiveSet_end_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<LoopOptimizationReducer_e641>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_84cd_end_iterator {
-    pub _empty: u8,
-}
+#[cfg(feature = "unittests")]
+pub type IntrusiveSet_Variable_ca20_end_iterator = IntrusiveSet_end_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<LoopPeelingReducer_ec23>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_1ba9_end_iterator {
-    pub _empty: u8,
-}
+pub type IntrusiveSet_Variable_3ad2_end_iterator = IntrusiveSet_end_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<LoopPeelingReducer_c5ed>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_5d99_end_iterator {
-    pub _empty: u8,
-}
+pub type IntrusiveSet_Variable_51f2_end_iterator = IntrusiveSet_end_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<LoopStackCheckElisionReducer<LateLoadEliminationReducer_9dc1>>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_2e2e_end_iterator {
-    pub _empty: u8,
-}
+pub type IntrusiveSet_Variable_1c44_end_iterator = IntrusiveSet_end_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<LoopStackCheckElisionReducer<LoopUnrollingReducer_c2d0>>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_e876_end_iterator {
-    pub _empty: u8,
-}
+#[cfg(feature = "unittests")]
+pub type IntrusiveSet_Variable_bb63_end_iterator = IntrusiveSet_end_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<MachineLoweringReducer<EmitProjectionReducer_4497>>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_acad_end_iterator {
-    pub _empty: u8,
-}
+pub type IntrusiveSet_Variable_cf3e_end_iterator = IntrusiveSet_end_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<MachineOptimizationReducer_4207>,
+>;
+
+#[cfg(feature = "unittests")]
+pub type IntrusiveSet_Variable_14fb_end_iterator = IntrusiveSet_end_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<MachineOptimizationReducer<EmitProjectionReducer_c39a>>,
+>;
+
+pub type IntrusiveSet_Variable_24a7_end_iterator = IntrusiveSet_end_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_e806_GetActiveLoopVariablesIndex,
+>;
+
+pub type IntrusiveSet_Variable_67ec_end_iterator = IntrusiveSet_end_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<MachineOptimizationReducer_de0b>,
+>;
+
+pub type IntrusiveSet_Variable_9e3d_end_iterator = IntrusiveSet_end_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<MaglevAssertTypesReducer_48ed>,
+>;
+
+pub type IntrusiveSet_Variable_a7bd_end_iterator = IntrusiveSet_end_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_44b5_GetActiveLoopVariablesIndex,
+>;
+
+#[cfg(feature = "unittests")]
+pub type IntrusiveSet_Variable_c882_end_iterator = IntrusiveSet_end_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<SelectLoweringReducer<EmitProjectionReducer_31bb>>,
+>;
+
+pub type IntrusiveSet_Variable_5dc6_end_iterator = IntrusiveSet_end_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<SelectLoweringReducer_4c77>,
+>;
+
+#[cfg(feature = "unittests")]
+pub type IntrusiveSet_Variable_43bc_end_iterator = IntrusiveSet_end_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>>,
+>;
+
+pub type IntrusiveSet_Variable_89e3_end_iterator = IntrusiveSet_end_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<TypedOptimizationsReducer_5b99>,
+>;
+
+pub type IntrusiveSet_Variable_c7a3_end_iterator = IntrusiveSet_end_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<WasmInJSInliningReducer_25a5>,
+>;
+
+#[cfg(feature = "unittests")]
+pub type IntrusiveSet_Variable_53cb_end_iterator = IntrusiveSet_end_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>>,
+>;
+
+pub type IntrusiveSet_Variable_84cd_end_iterator = IntrusiveSet_end_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<WasmLoadEliminationReducer<WasmGCTypedOptimizationReducer_50fe>>,
+>;
+
+pub type IntrusiveSet_Variable_1ba9_end_iterator = IntrusiveSet_end_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_71aa_GetActiveLoopVariablesIndex,
+>;
+
+pub type IntrusiveSet_Variable_5d99_end_iterator = IntrusiveSet_end_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f>>,
+>;
+
+pub type IntrusiveSet_Variable_2e2e_end_iterator = IntrusiveSet_end_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<WasmRevecReducer_77c2>,
+>;
+
+pub type IntrusiveSet_Variable_e876_end_iterator = IntrusiveSet_end_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<WasmShuffleReducer_c6d1>,
+>;
 
 // This iterator supports insertion (newly inserted elements will be visited
 // as part of the iteration) and removal of the current element while
@@ -1428,8 +722,8 @@ pub struct IntrusiveSet_acad_end_iterator {
 // until the end of the iteration.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_2ea6_iterator {
-    pub set_: *const IntrusiveSet_Variable_2ea6,
+pub struct IntrusiveSet_iterator<T, GetIntrusiveSetIndex> {
+    pub set_: *const IntrusiveSet<T, GetIntrusiveSetIndex>,
     pub index_: usize,
     // If the current element is removed, another element is swapped in to the
     // same position. We notice this by remembering the index memory location of
@@ -1437,2311 +731,335 @@ pub struct IntrusiveSet_Variable_2ea6_iterator {
     pub last_index_location_: *const usize,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_fedb_iterator {
-    pub set_: *const IntrusiveSet_Variable_fedb,
-    pub index_: usize,
-    // If the current element is removed, another element is swapped in to the
-    // same position. We notice this by remembering the index memory location of
-    // the last retrieved element.
-    pub last_index_location_: *const usize,
-}
+pub type IntrusiveSet_Variable_2ea6_iterator = IntrusiveSet_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<AssertTypesReducer_be4f>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_cef3_iterator {
-    pub set_: *const IntrusiveSet_Variable_cef3,
-    pub index_: usize,
-    // If the current element is removed, another element is swapped in to the
-    // same position. We notice this by remembering the index memory location of
-    // the last retrieved element.
-    pub last_index_location_: *const usize,
-}
+pub type IntrusiveSet_Variable_fedb_iterator = IntrusiveSet_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<BlockInstrumentationReducer_813f>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_097e_iterator {
-    pub set_: *const IntrusiveSet_Variable_097e,
-    pub index_: usize,
-    // If the current element is removed, another element is swapped in to the
-    // same position. We notice this by remembering the index memory location of
-    // the last retrieved element.
-    pub last_index_location_: *const usize,
-}
+#[cfg(feature = "unittests")]
+pub type IntrusiveSet_Variable_999d_iterator = IntrusiveSet_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<BranchEliminationReducer<EmitProjectionReducer_a72d>>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_fdac_iterator {
-    pub set_: *const IntrusiveSet_Variable_fdac,
-    pub index_: usize,
-    // If the current element is removed, another element is swapped in to the
-    // same position. We notice this by remembering the index memory location of
-    // the last retrieved element.
-    pub last_index_location_: *const usize,
-}
+#[cfg(feature = "unittests")]
+pub type IntrusiveSet_Variable_f279_iterator = IntrusiveSet_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_2c3b_GetActiveLoopVariablesIndex,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_5ef7_iterator {
-    pub set_: *const IntrusiveSet_Variable_5ef7,
-    pub index_: usize,
-    // If the current element is removed, another element is swapped in to the
-    // same position. We notice this by remembering the index memory location of
-    // the last retrieved element.
-    pub last_index_location_: *const usize,
-}
+#[cfg(feature = "unittests")]
+pub type IntrusiveSet_Variable_229d_iterator = IntrusiveSet_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_e895_iterator {
-    pub set_: *const IntrusiveSet_Variable_e895,
-    pub index_: usize,
-    // If the current element is removed, another element is swapped in to the
-    // same position. We notice this by remembering the index memory location of
-    // the last retrieved element.
-    pub last_index_location_: *const usize,
-}
+pub type IntrusiveSet_Variable_cef3_iterator = IntrusiveSet_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_17bd_GetActiveLoopVariablesIndex,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_a0e3_iterator {
-    pub set_: *const IntrusiveSet_Variable_a0e3,
-    pub index_: usize,
-    // If the current element is removed, another element is swapped in to the
-    // same position. We notice this by remembering the index memory location of
-    // the last retrieved element.
-    pub last_index_location_: *const usize,
-}
+#[cfg(feature = "unittests")]
+pub type IntrusiveSet_Variable_94b6_iterator = IntrusiveSet_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_c5c7_iterator {
-    pub set_: *const IntrusiveSet_Variable_c5c7,
-    pub index_: usize,
-    // If the current element is removed, another element is swapped in to the
-    // same position. We notice this by remembering the index memory location of
-    // the last retrieved element.
-    pub last_index_location_: *const usize,
-}
+#[cfg(feature = "builtins")]
+pub type IntrusiveSet_Variable_fc91_iterator = IntrusiveSet_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<EmitProjectionReducer_5904>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_ccff_iterator {
-    pub set_: *const IntrusiveSet_Variable_ccff,
-    pub index_: usize,
-    // If the current element is removed, another element is swapped in to the
-    // same position. We notice this by remembering the index memory location of
-    // the last retrieved element.
-    pub last_index_location_: *const usize,
-}
+pub type IntrusiveSet_Variable_097e_iterator = IntrusiveSet_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<EmitProjectionReducer_cfa1>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_ed50_iterator {
-    pub set_: *const IntrusiveSet_Variable_ed50,
-    pub index_: usize,
-    // If the current element is removed, another element is swapped in to the
-    // same position. We notice this by remembering the index memory location of
-    // the last retrieved element.
-    pub last_index_location_: *const usize,
-}
+pub type IntrusiveSet_Variable_fdac_iterator = IntrusiveSet_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<EmitProjectionReducer_e842>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_dd68_iterator {
-    pub set_: *const IntrusiveSet_Variable_dd68,
-    pub index_: usize,
-    // If the current element is removed, another element is swapped in to the
-    // same position. We notice this by remembering the index memory location of
-    // the last retrieved element.
-    pub last_index_location_: *const usize,
-}
+pub type IntrusiveSet_Variable_5ef7_iterator = IntrusiveSet_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<EmitProjectionReducer_06b8>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_e310_iterator {
-    pub set_: *const IntrusiveSet_Variable_e310,
-    pub index_: usize,
-    // If the current element is removed, another element is swapped in to the
-    // same position. We notice this by remembering the index memory location of
-    // the last retrieved element.
-    pub last_index_location_: *const usize,
-}
+pub type IntrusiveSet_Variable_e895_iterator = IntrusiveSet_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<EmitProjectionReducer_a479>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_8604_iterator {
-    pub set_: *const IntrusiveSet_Variable_8604,
-    pub index_: usize,
-    // If the current element is removed, another element is swapped in to the
-    // same position. We notice this by remembering the index memory location of
-    // the last retrieved element.
-    pub last_index_location_: *const usize,
-}
+#[cfg(feature = "unittests")]
+pub type IntrusiveSet_Variable_5e5a_iterator = IntrusiveSet_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<EmitProjectionReducer_dbf2>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_3ad2_iterator {
-    pub set_: *const IntrusiveSet_Variable_3ad2,
-    pub index_: usize,
-    // If the current element is removed, another element is swapped in to the
-    // same position. We notice this by remembering the index memory location of
-    // the last retrieved element.
-    pub last_index_location_: *const usize,
-}
+pub type IntrusiveSet_Variable_a0e3_iterator = IntrusiveSet_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<EmitProjectionReducer<ValueNumberingReducer_ed69>>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_51f2_iterator {
-    pub set_: *const IntrusiveSet_Variable_51f2,
-    pub index_: usize,
-    // If the current element is removed, another element is swapped in to the
-    // same position. We notice this by remembering the index memory location of
-    // the last retrieved element.
-    pub last_index_location_: *const usize,
-}
+#[cfg(feature = "unittests")]
+pub type IntrusiveSet_Variable_989c_iterator = IntrusiveSet_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<EmitProjectionReducer<ValueNumberingReducer_c194>>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_1c44_iterator {
-    pub set_: *const IntrusiveSet_Variable_1c44,
-    pub index_: usize,
-    // If the current element is removed, another element is swapped in to the
-    // same position. We notice this by remembering the index memory location of
-    // the last retrieved element.
-    pub last_index_location_: *const usize,
-}
+pub type IntrusiveSet_Variable_c5c7_iterator = IntrusiveSet_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<IfElseCascadeToSwitchReducer_84c6>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_cf3e_iterator {
-    pub set_: *const IntrusiveSet_Variable_cf3e,
-    pub index_: usize,
-    // If the current element is removed, another element is swapped in to the
-    // same position. We notice this by remembering the index memory location of
-    // the last retrieved element.
-    pub last_index_location_: *const usize,
-}
+#[cfg(feature = "unittests")]
+pub type IntrusiveSet_Variable_92ed_iterator = IntrusiveSet_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<InstructionSelectionNormalizationReducer<EmitProjectionReducer_3397>>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_24a7_iterator {
-    pub set_: *const IntrusiveSet_Variable_24a7,
-    pub index_: usize,
-    // If the current element is removed, another element is swapped in to the
-    // same position. We notice this by remembering the index memory location of
-    // the last retrieved element.
-    pub last_index_location_: *const usize,
-}
+pub type IntrusiveSet_Variable_ccff_iterator = IntrusiveSet_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<LateEscapeAnalysisReducer_fa49>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_67ec_iterator {
-    pub set_: *const IntrusiveSet_Variable_67ec,
-    pub index_: usize,
-    // If the current element is removed, another element is swapped in to the
-    // same position. We notice this by remembering the index memory location of
-    // the last retrieved element.
-    pub last_index_location_: *const usize,
-}
+pub type IntrusiveSet_Variable_ed50_iterator = IntrusiveSet_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_60fb_GetActiveLoopVariablesIndex,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_9e3d_iterator {
-    pub set_: *const IntrusiveSet_Variable_9e3d,
-    pub index_: usize,
-    // If the current element is removed, another element is swapped in to the
-    // same position. We notice this by remembering the index memory location of
-    // the last retrieved element.
-    pub last_index_location_: *const usize,
-}
+#[cfg(feature = "unittests")]
+pub type IntrusiveSet_Variable_3c00_iterator = IntrusiveSet_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<
+        turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionReducer_6235>,
+    >,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_a7bd_iterator {
-    pub set_: *const IntrusiveSet_Variable_a7bd,
-    pub index_: usize,
-    // If the current element is removed, another element is swapped in to the
-    // same position. We notice this by remembering the index memory location of
-    // the last retrieved element.
-    pub last_index_location_: *const usize,
-}
+pub type IntrusiveSet_Variable_dd68_iterator = IntrusiveSet_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_2da5_GetActiveLoopVariablesIndex,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_5dc6_iterator {
-    pub set_: *const IntrusiveSet_Variable_5dc6,
-    pub index_: usize,
-    // If the current element is removed, another element is swapped in to the
-    // same position. We notice this by remembering the index memory location of
-    // the last retrieved element.
-    pub last_index_location_: *const usize,
-}
+#[cfg(feature = "unittests")]
+pub type IntrusiveSet_Variable_4429_iterator = IntrusiveSet_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_89e3_iterator {
-    pub set_: *const IntrusiveSet_Variable_89e3,
-    pub index_: usize,
-    // If the current element is removed, another element is swapped in to the
-    // same position. We notice this by remembering the index memory location of
-    // the last retrieved element.
-    pub last_index_location_: *const usize,
-}
+pub type IntrusiveSet_Variable_e310_iterator = IntrusiveSet_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_6376_GetActiveLoopVariablesIndex,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_c7a3_iterator {
-    pub set_: *const IntrusiveSet_Variable_c7a3,
-    pub index_: usize,
-    // If the current element is removed, another element is swapped in to the
-    // same position. We notice this by remembering the index memory location of
-    // the last retrieved element.
-    pub last_index_location_: *const usize,
-}
+pub type IntrusiveSet_Variable_8604_iterator = IntrusiveSet_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<LoopOptimizationReducer_e641>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_84cd_iterator {
-    pub set_: *const IntrusiveSet_Variable_84cd,
-    pub index_: usize,
-    // If the current element is removed, another element is swapped in to the
-    // same position. We notice this by remembering the index memory location of
-    // the last retrieved element.
-    pub last_index_location_: *const usize,
-}
+#[cfg(feature = "unittests")]
+pub type IntrusiveSet_Variable_ca20_iterator = IntrusiveSet_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<LoopPeelingReducer_ec23>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_1ba9_iterator {
-    pub set_: *const IntrusiveSet_Variable_1ba9,
-    pub index_: usize,
-    // If the current element is removed, another element is swapped in to the
-    // same position. We notice this by remembering the index memory location of
-    // the last retrieved element.
-    pub last_index_location_: *const usize,
-}
+pub type IntrusiveSet_Variable_3ad2_iterator = IntrusiveSet_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<LoopPeelingReducer_c5ed>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_5d99_iterator {
-    pub set_: *const IntrusiveSet_Variable_5d99,
-    pub index_: usize,
-    // If the current element is removed, another element is swapped in to the
-    // same position. We notice this by remembering the index memory location of
-    // the last retrieved element.
-    pub last_index_location_: *const usize,
-}
+pub type IntrusiveSet_Variable_51f2_iterator = IntrusiveSet_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<LoopStackCheckElisionReducer<LateLoadEliminationReducer_9dc1>>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_2e2e_iterator {
-    pub set_: *const IntrusiveSet_Variable_2e2e,
-    pub index_: usize,
-    // If the current element is removed, another element is swapped in to the
-    // same position. We notice this by remembering the index memory location of
-    // the last retrieved element.
-    pub last_index_location_: *const usize,
-}
+pub type IntrusiveSet_Variable_1c44_iterator = IntrusiveSet_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<LoopStackCheckElisionReducer<LoopUnrollingReducer_c2d0>>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_Variable_e876_iterator {
-    pub set_: *const IntrusiveSet_Variable_e876,
-    pub index_: usize,
-    // If the current element is removed, another element is swapped in to the
-    // same position. We notice this by remembering the index memory location of
-    // the last retrieved element.
-    pub last_index_location_: *const usize,
-}
+#[cfg(feature = "unittests")]
+pub type IntrusiveSet_Variable_bb63_iterator = IntrusiveSet_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<MachineLoweringReducer<EmitProjectionReducer_4497>>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IntrusiveSet_acad_iterator {
-    pub set_: *const IntrusiveSet_acad,
-    pub index_: usize,
-    // If the current element is removed, another element is swapped in to the
-    // same position. We notice this by remembering the index memory location of
-    // the last retrieved element.
-    pub last_index_location_: *const usize,
-}
+pub type IntrusiveSet_Variable_cf3e_iterator = IntrusiveSet_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<MachineOptimizationReducer_4207>,
+>;
 
-impl IntrusiveSet_Variable_2ea6_iterator {
+#[cfg(feature = "unittests")]
+pub type IntrusiveSet_Variable_14fb_iterator = IntrusiveSet_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<MachineOptimizationReducer<EmitProjectionReducer_c39a>>,
+>;
+
+pub type IntrusiveSet_Variable_24a7_iterator = IntrusiveSet_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_e806_GetActiveLoopVariablesIndex,
+>;
+
+pub type IntrusiveSet_Variable_67ec_iterator = IntrusiveSet_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<MachineOptimizationReducer_de0b>,
+>;
+
+pub type IntrusiveSet_Variable_9e3d_iterator = IntrusiveSet_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<MaglevAssertTypesReducer_48ed>,
+>;
+
+pub type IntrusiveSet_Variable_a7bd_iterator = IntrusiveSet_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_44b5_GetActiveLoopVariablesIndex,
+>;
+
+#[cfg(feature = "unittests")]
+pub type IntrusiveSet_Variable_c882_iterator = IntrusiveSet_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<SelectLoweringReducer<EmitProjectionReducer_31bb>>,
+>;
+
+pub type IntrusiveSet_Variable_5dc6_iterator = IntrusiveSet_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<SelectLoweringReducer_4c77>,
+>;
+
+#[cfg(feature = "unittests")]
+pub type IntrusiveSet_Variable_43bc_iterator = IntrusiveSet_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>>,
+>;
+
+pub type IntrusiveSet_Variable_89e3_iterator = IntrusiveSet_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<TypedOptimizationsReducer_5b99>,
+>;
+
+pub type IntrusiveSet_Variable_c7a3_iterator = IntrusiveSet_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<WasmInJSInliningReducer_25a5>,
+>;
+
+#[cfg(feature = "unittests")]
+pub type IntrusiveSet_Variable_53cb_iterator = IntrusiveSet_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>>,
+>;
+
+pub type IntrusiveSet_Variable_84cd_iterator = IntrusiveSet_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<WasmLoadEliminationReducer<WasmGCTypedOptimizationReducer_50fe>>,
+>;
+
+pub type IntrusiveSet_Variable_1ba9_iterator = IntrusiveSet_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_71aa_GetActiveLoopVariablesIndex,
+>;
+
+pub type IntrusiveSet_Variable_5d99_iterator = IntrusiveSet_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f>>,
+>;
+
+pub type IntrusiveSet_Variable_2e2e_iterator = IntrusiveSet_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<WasmRevecReducer_77c2>,
+>;
+
+pub type IntrusiveSet_Variable_e876_iterator = IntrusiveSet_iterator<
+    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    VariableReducer_GetActiveLoopVariablesIndex<WasmShuffleReducer_c6d1>,
+>;
+
+impl<T: Copy, U: Copy, GetIntrusiveSetIndex: Copy>
+    IntrusiveSet_iterator<SnapshotTableKey<T, U, turboshaft_SnapshotTableEntry_13633<T, U>>, GetIntrusiveSetIndex>
+{
     #[inline]
-    pub unsafe fn new(set: *const IntrusiveSet_Variable_2ea6) -> Self {
+    pub unsafe fn new(
+        set: *const IntrusiveSet<
+            SnapshotTableKey<T, U, turboshaft_SnapshotTableEntry_13633<T, U>>,
+            GetIntrusiveSetIndex,
+        >,
+    ) -> Self {
         Self { set_: set, index_: 0, last_index_location_: std::ptr::null::<usize>() }
+    }
+
+    #[inline]
+    pub unsafe fn op_ne(
+        this: *const Self,
+        p1: IntrusiveSet_end_iterator<
+            SnapshotTableKey<T, U, turboshaft_SnapshotTableEntry_13633<T, U>>,
+            GetIntrusiveSetIndex,
+        >,
+    ) -> bool {
+        (*this).index_
+            < ZoneVector::<SnapshotTableKey<T, U, turboshaft_SnapshotTableEntry_13633<T, U>>>::size(
+                &raw const (*(*this).set_).elements_,
+            )
     }
 }
 
-impl IntrusiveSet_Variable_fedb_iterator {
+impl<T: Copy>
+    IntrusiveSet_iterator<
+        SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+        VariableReducer_GetActiveLoopVariablesIndex<T>,
+    >
+{
     #[inline]
-    pub unsafe fn new(set: *const IntrusiveSet_Variable_fedb) -> Self {
-        Self { set_: set, index_: 0, last_index_location_: std::ptr::null::<usize>() }
+    pub unsafe fn base_op_deref_562dd(
+        this: *mut Self,
+    ) -> SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>> {
+        let result = *ZoneVector_Variable::op_index_const(&raw const (*(*this).set_).elements_, (*this).index_);
+        (*this).last_index_location_ = IntrusiveSet::<
+            SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+            VariableReducer_GetActiveLoopVariablesIndex<T>,
+        >::Index((*this).set_, result);
+        result
+    }
+
+    #[inline]
+    pub unsafe fn base_op_inc_f5863(this: *mut Self) -> *mut Self {
+        if (*this).index_ < ZoneVector_Variable::size(&raw const (*(*this).set_).elements_)
+            && (*this).last_index_location_
+                == IntrusiveSet::<
+                    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+                    VariableReducer_GetActiveLoopVariablesIndex<T>,
+                >::Index(
+                    (*this).set_,
+                    *ZoneVector_Variable::op_index_const(&raw const (*(*this).set_).elements_, (*this).index_),
+                ) as *const usize
+        {
+            (*this).index_ = (*this).index_.wrapping_add(1);
+        }
+        this
     }
 }
 
-impl IntrusiveSet_Variable_cef3_iterator {
+impl IntrusiveSet_iterator<SnapshotTableKey_0019, MaybeRedundantStoresTable_GetActiveKeysIndex> {
     #[inline]
-    pub unsafe fn new(set: *const IntrusiveSet_Variable_cef3) -> Self {
-        Self { set_: set, index_: 0, last_index_location_: std::ptr::null::<usize>() }
-    }
-}
-
-impl IntrusiveSet_Variable_097e_iterator {
-    #[inline]
-    pub unsafe fn new(set: *const IntrusiveSet_Variable_097e) -> Self {
-        Self { set_: set, index_: 0, last_index_location_: std::ptr::null::<usize>() }
-    }
-}
-
-impl IntrusiveSet_Variable_fdac_iterator {
-    #[inline]
-    pub unsafe fn new(set: *const IntrusiveSet_Variable_fdac) -> Self {
-        Self { set_: set, index_: 0, last_index_location_: std::ptr::null::<usize>() }
-    }
-}
-
-impl IntrusiveSet_Variable_5ef7_iterator {
-    #[inline]
-    pub unsafe fn new(set: *const IntrusiveSet_Variable_5ef7) -> Self {
-        Self { set_: set, index_: 0, last_index_location_: std::ptr::null::<usize>() }
-    }
-}
-
-impl IntrusiveSet_Variable_e895_iterator {
-    #[inline]
-    pub unsafe fn new(set: *const IntrusiveSet_Variable_e895) -> Self {
-        Self { set_: set, index_: 0, last_index_location_: std::ptr::null::<usize>() }
-    }
-}
-
-impl IntrusiveSet_Variable_a0e3_iterator {
-    #[inline]
-    pub unsafe fn new(set: *const IntrusiveSet_Variable_a0e3) -> Self {
-        Self { set_: set, index_: 0, last_index_location_: std::ptr::null::<usize>() }
-    }
-}
-
-impl IntrusiveSet_Variable_c5c7_iterator {
-    #[inline]
-    pub unsafe fn new(set: *const IntrusiveSet_Variable_c5c7) -> Self {
-        Self { set_: set, index_: 0, last_index_location_: std::ptr::null::<usize>() }
-    }
-}
-
-impl IntrusiveSet_Variable_ccff_iterator {
-    #[inline]
-    pub unsafe fn new(set: *const IntrusiveSet_Variable_ccff) -> Self {
-        Self { set_: set, index_: 0, last_index_location_: std::ptr::null::<usize>() }
-    }
-}
-
-impl IntrusiveSet_Variable_ed50_iterator {
-    #[inline]
-    pub unsafe fn new(set: *const IntrusiveSet_Variable_ed50) -> Self {
-        Self { set_: set, index_: 0, last_index_location_: std::ptr::null::<usize>() }
-    }
-}
-
-impl IntrusiveSet_Variable_dd68_iterator {
-    #[inline]
-    pub unsafe fn new(set: *const IntrusiveSet_Variable_dd68) -> Self {
-        Self { set_: set, index_: 0, last_index_location_: std::ptr::null::<usize>() }
-    }
-}
-
-impl IntrusiveSet_Variable_e310_iterator {
-    #[inline]
-    pub unsafe fn new(set: *const IntrusiveSet_Variable_e310) -> Self {
-        Self { set_: set, index_: 0, last_index_location_: std::ptr::null::<usize>() }
-    }
-}
-
-impl IntrusiveSet_Variable_8604_iterator {
-    #[inline]
-    pub unsafe fn new(set: *const IntrusiveSet_Variable_8604) -> Self {
-        Self { set_: set, index_: 0, last_index_location_: std::ptr::null::<usize>() }
-    }
-}
-
-impl IntrusiveSet_Variable_3ad2_iterator {
-    #[inline]
-    pub unsafe fn new(set: *const IntrusiveSet_Variable_3ad2) -> Self {
-        Self { set_: set, index_: 0, last_index_location_: std::ptr::null::<usize>() }
-    }
-}
-
-impl IntrusiveSet_Variable_51f2_iterator {
-    #[inline]
-    pub unsafe fn new(set: *const IntrusiveSet_Variable_51f2) -> Self {
-        Self { set_: set, index_: 0, last_index_location_: std::ptr::null::<usize>() }
-    }
-}
-
-impl IntrusiveSet_Variable_1c44_iterator {
-    #[inline]
-    pub unsafe fn new(set: *const IntrusiveSet_Variable_1c44) -> Self {
-        Self { set_: set, index_: 0, last_index_location_: std::ptr::null::<usize>() }
-    }
-}
-
-impl IntrusiveSet_Variable_cf3e_iterator {
-    #[inline]
-    pub unsafe fn new(set: *const IntrusiveSet_Variable_cf3e) -> Self {
-        Self { set_: set, index_: 0, last_index_location_: std::ptr::null::<usize>() }
-    }
-}
-
-impl IntrusiveSet_Variable_24a7_iterator {
-    #[inline]
-    pub unsafe fn new(set: *const IntrusiveSet_Variable_24a7) -> Self {
-        Self { set_: set, index_: 0, last_index_location_: std::ptr::null::<usize>() }
-    }
-}
-
-impl IntrusiveSet_Variable_67ec_iterator {
-    #[inline]
-    pub unsafe fn new(set: *const IntrusiveSet_Variable_67ec) -> Self {
-        Self { set_: set, index_: 0, last_index_location_: std::ptr::null::<usize>() }
-    }
-}
-
-impl IntrusiveSet_Variable_9e3d_iterator {
-    #[inline]
-    pub unsafe fn new(set: *const IntrusiveSet_Variable_9e3d) -> Self {
-        Self { set_: set, index_: 0, last_index_location_: std::ptr::null::<usize>() }
-    }
-}
-
-impl IntrusiveSet_Variable_a7bd_iterator {
-    #[inline]
-    pub unsafe fn new(set: *const IntrusiveSet_Variable_a7bd) -> Self {
-        Self { set_: set, index_: 0, last_index_location_: std::ptr::null::<usize>() }
-    }
-}
-
-impl IntrusiveSet_Variable_5dc6_iterator {
-    #[inline]
-    pub unsafe fn new(set: *const IntrusiveSet_Variable_5dc6) -> Self {
-        Self { set_: set, index_: 0, last_index_location_: std::ptr::null::<usize>() }
-    }
-}
-
-impl IntrusiveSet_Variable_89e3_iterator {
-    #[inline]
-    pub unsafe fn new(set: *const IntrusiveSet_Variable_89e3) -> Self {
-        Self { set_: set, index_: 0, last_index_location_: std::ptr::null::<usize>() }
-    }
-}
-
-impl IntrusiveSet_Variable_c7a3_iterator {
-    #[inline]
-    pub unsafe fn new(set: *const IntrusiveSet_Variable_c7a3) -> Self {
-        Self { set_: set, index_: 0, last_index_location_: std::ptr::null::<usize>() }
-    }
-}
-
-impl IntrusiveSet_Variable_84cd_iterator {
-    #[inline]
-    pub unsafe fn new(set: *const IntrusiveSet_Variable_84cd) -> Self {
-        Self { set_: set, index_: 0, last_index_location_: std::ptr::null::<usize>() }
-    }
-}
-
-impl IntrusiveSet_Variable_1ba9_iterator {
-    #[inline]
-    pub unsafe fn new(set: *const IntrusiveSet_Variable_1ba9) -> Self {
-        Self { set_: set, index_: 0, last_index_location_: std::ptr::null::<usize>() }
-    }
-}
-
-impl IntrusiveSet_Variable_5d99_iterator {
-    #[inline]
-    pub unsafe fn new(set: *const IntrusiveSet_Variable_5d99) -> Self {
-        Self { set_: set, index_: 0, last_index_location_: std::ptr::null::<usize>() }
-    }
-}
-
-impl IntrusiveSet_Variable_2e2e_iterator {
-    #[inline]
-    pub unsafe fn new(set: *const IntrusiveSet_Variable_2e2e) -> Self {
-        Self { set_: set, index_: 0, last_index_location_: std::ptr::null::<usize>() }
-    }
-}
-
-impl IntrusiveSet_Variable_e876_iterator {
-    #[inline]
-    pub unsafe fn new(set: *const IntrusiveSet_Variable_e876) -> Self {
-        Self { set_: set, index_: 0, last_index_location_: std::ptr::null::<usize>() }
-    }
-}
-
-impl IntrusiveSet_acad_iterator {
-    #[inline]
-    pub unsafe fn new(set: *const IntrusiveSet_acad) -> Self {
-        Self { set_: set, index_: 0, last_index_location_: std::ptr::null::<usize>() }
-    }
-}
-
-impl IntrusiveSet_Variable_2ea6_iterator {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> Variable {
+    pub unsafe fn base_op_deref_96390(this: *mut Self) -> SnapshotTableKey_0019 {
         let result =
-            *internal_ZoneVector_Variable_8b273::op_index_const(&raw const (*(*this).set_).elements_, (*this).index_);
-        (*this).last_index_location_ = IntrusiveSet_Variable_2ea6::Index((*this).set_, result);
+            *ZoneVector::<SnapshotTableKey_0019>::op_index_const(&raw const (*(*this).set_).elements_, (*this).index_);
+        (*this).last_index_location_ = IntrusiveSet::<
+            SnapshotTableKey_0019,
+            MaybeRedundantStoresTable_GetActiveKeysIndex,
+        >::Index_SnapshotTableKey_0019((*this).set_, result);
         result
     }
-}
 
-impl IntrusiveSet_Variable_fedb_iterator {
     #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> Variable {
-        let result =
-            *internal_ZoneVector_Variable_8b273::op_index_const(&raw const (*(*this).set_).elements_, (*this).index_);
-        (*this).last_index_location_ = IntrusiveSet_Variable_fedb::Index((*this).set_, result);
-        result
-    }
-}
-
-impl IntrusiveSet_Variable_cef3_iterator {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> Variable {
-        let result =
-            *internal_ZoneVector_Variable_8b273::op_index_const(&raw const (*(*this).set_).elements_, (*this).index_);
-        (*this).last_index_location_ = IntrusiveSet_Variable_cef3::Index((*this).set_, result);
-        result
-    }
-}
-
-impl IntrusiveSet_Variable_097e_iterator {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> Variable {
-        let result =
-            *internal_ZoneVector_Variable_8b273::op_index_const(&raw const (*(*this).set_).elements_, (*this).index_);
-        (*this).last_index_location_ = IntrusiveSet_Variable_097e::Index((*this).set_, result);
-        result
-    }
-}
-
-impl IntrusiveSet_Variable_fdac_iterator {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> Variable {
-        let result =
-            *internal_ZoneVector_Variable_8b273::op_index_const(&raw const (*(*this).set_).elements_, (*this).index_);
-        (*this).last_index_location_ = IntrusiveSet_Variable_fdac::Index((*this).set_, result);
-        result
-    }
-}
-
-impl IntrusiveSet_Variable_5ef7_iterator {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> Variable {
-        let result =
-            *internal_ZoneVector_Variable_8b273::op_index_const(&raw const (*(*this).set_).elements_, (*this).index_);
-        (*this).last_index_location_ = IntrusiveSet_Variable_5ef7::Index((*this).set_, result);
-        result
-    }
-}
-
-impl IntrusiveSet_Variable_e895_iterator {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> Variable {
-        let result =
-            *internal_ZoneVector_Variable_8b273::op_index_const(&raw const (*(*this).set_).elements_, (*this).index_);
-        (*this).last_index_location_ = IntrusiveSet_Variable_e895::Index((*this).set_, result);
-        result
-    }
-}
-
-impl IntrusiveSet_Variable_a0e3_iterator {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> Variable {
-        let result =
-            *internal_ZoneVector_Variable_8b273::op_index_const(&raw const (*(*this).set_).elements_, (*this).index_);
-        (*this).last_index_location_ = IntrusiveSet_Variable_a0e3::Index((*this).set_, result);
-        result
-    }
-}
-
-impl IntrusiveSet_Variable_c5c7_iterator {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> Variable {
-        let result =
-            *internal_ZoneVector_Variable_8b273::op_index_const(&raw const (*(*this).set_).elements_, (*this).index_);
-        (*this).last_index_location_ = IntrusiveSet_Variable_c5c7::Index((*this).set_, result);
-        result
-    }
-}
-
-impl IntrusiveSet_Variable_ccff_iterator {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> Variable {
-        let result =
-            *internal_ZoneVector_Variable_8b273::op_index_const(&raw const (*(*this).set_).elements_, (*this).index_);
-        (*this).last_index_location_ = IntrusiveSet_Variable_ccff::Index((*this).set_, result);
-        result
-    }
-}
-
-impl IntrusiveSet_Variable_ed50_iterator {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> Variable {
-        let result =
-            *internal_ZoneVector_Variable_8b273::op_index_const(&raw const (*(*this).set_).elements_, (*this).index_);
-        (*this).last_index_location_ = IntrusiveSet_Variable_ed50::Index((*this).set_, result);
-        result
-    }
-}
-
-impl IntrusiveSet_Variable_dd68_iterator {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> Variable {
-        let result =
-            *internal_ZoneVector_Variable_8b273::op_index_const(&raw const (*(*this).set_).elements_, (*this).index_);
-        (*this).last_index_location_ = IntrusiveSet_Variable_dd68::Index((*this).set_, result);
-        result
-    }
-}
-
-impl IntrusiveSet_Variable_e310_iterator {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> Variable {
-        let result =
-            *internal_ZoneVector_Variable_8b273::op_index_const(&raw const (*(*this).set_).elements_, (*this).index_);
-        (*this).last_index_location_ = IntrusiveSet_Variable_e310::Index((*this).set_, result);
-        result
-    }
-}
-
-impl IntrusiveSet_Variable_8604_iterator {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> Variable {
-        let result =
-            *internal_ZoneVector_Variable_8b273::op_index_const(&raw const (*(*this).set_).elements_, (*this).index_);
-        (*this).last_index_location_ = IntrusiveSet_Variable_8604::Index((*this).set_, result);
-        result
-    }
-}
-
-impl IntrusiveSet_Variable_3ad2_iterator {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> Variable {
-        let result =
-            *internal_ZoneVector_Variable_8b273::op_index_const(&raw const (*(*this).set_).elements_, (*this).index_);
-        (*this).last_index_location_ = IntrusiveSet_Variable_3ad2::Index((*this).set_, result);
-        result
-    }
-}
-
-impl IntrusiveSet_Variable_51f2_iterator {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> Variable {
-        let result =
-            *internal_ZoneVector_Variable_8b273::op_index_const(&raw const (*(*this).set_).elements_, (*this).index_);
-        (*this).last_index_location_ = IntrusiveSet_Variable_51f2::Index((*this).set_, result);
-        result
-    }
-}
-
-impl IntrusiveSet_Variable_1c44_iterator {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> Variable {
-        let result =
-            *internal_ZoneVector_Variable_8b273::op_index_const(&raw const (*(*this).set_).elements_, (*this).index_);
-        (*this).last_index_location_ = IntrusiveSet_Variable_1c44::Index((*this).set_, result);
-        result
-    }
-}
-
-impl IntrusiveSet_Variable_cf3e_iterator {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> Variable {
-        let result =
-            *internal_ZoneVector_Variable_8b273::op_index_const(&raw const (*(*this).set_).elements_, (*this).index_);
-        (*this).last_index_location_ = IntrusiveSet_Variable_cf3e::Index((*this).set_, result);
-        result
-    }
-}
-
-impl IntrusiveSet_Variable_24a7_iterator {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> Variable {
-        let result =
-            *internal_ZoneVector_Variable_8b273::op_index_const(&raw const (*(*this).set_).elements_, (*this).index_);
-        (*this).last_index_location_ = IntrusiveSet_Variable_24a7::Index((*this).set_, result);
-        result
-    }
-}
-
-impl IntrusiveSet_Variable_67ec_iterator {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> Variable {
-        let result =
-            *internal_ZoneVector_Variable_8b273::op_index_const(&raw const (*(*this).set_).elements_, (*this).index_);
-        (*this).last_index_location_ = IntrusiveSet_Variable_67ec::Index((*this).set_, result);
-        result
-    }
-}
-
-impl IntrusiveSet_Variable_9e3d_iterator {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> Variable {
-        let result =
-            *internal_ZoneVector_Variable_8b273::op_index_const(&raw const (*(*this).set_).elements_, (*this).index_);
-        (*this).last_index_location_ = IntrusiveSet_Variable_9e3d::Index((*this).set_, result);
-        result
-    }
-}
-
-impl IntrusiveSet_Variable_a7bd_iterator {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> Variable {
-        let result =
-            *internal_ZoneVector_Variable_8b273::op_index_const(&raw const (*(*this).set_).elements_, (*this).index_);
-        (*this).last_index_location_ = IntrusiveSet_Variable_a7bd::Index((*this).set_, result);
-        result
-    }
-}
-
-impl IntrusiveSet_Variable_5dc6_iterator {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> Variable {
-        let result =
-            *internal_ZoneVector_Variable_8b273::op_index_const(&raw const (*(*this).set_).elements_, (*this).index_);
-        (*this).last_index_location_ = IntrusiveSet_Variable_5dc6::Index((*this).set_, result);
-        result
-    }
-}
-
-impl IntrusiveSet_Variable_89e3_iterator {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> Variable {
-        let result =
-            *internal_ZoneVector_Variable_8b273::op_index_const(&raw const (*(*this).set_).elements_, (*this).index_);
-        (*this).last_index_location_ = IntrusiveSet_Variable_89e3::Index((*this).set_, result);
-        result
-    }
-}
-
-impl IntrusiveSet_Variable_c7a3_iterator {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> Variable {
-        let result =
-            *internal_ZoneVector_Variable_8b273::op_index_const(&raw const (*(*this).set_).elements_, (*this).index_);
-        (*this).last_index_location_ = IntrusiveSet_Variable_c7a3::Index((*this).set_, result);
-        result
-    }
-}
-
-impl IntrusiveSet_Variable_84cd_iterator {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> Variable {
-        let result =
-            *internal_ZoneVector_Variable_8b273::op_index_const(&raw const (*(*this).set_).elements_, (*this).index_);
-        (*this).last_index_location_ = IntrusiveSet_Variable_84cd::Index((*this).set_, result);
-        result
-    }
-}
-
-impl IntrusiveSet_Variable_1ba9_iterator {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> Variable {
-        let result =
-            *internal_ZoneVector_Variable_8b273::op_index_const(&raw const (*(*this).set_).elements_, (*this).index_);
-        (*this).last_index_location_ = IntrusiveSet_Variable_1ba9::Index((*this).set_, result);
-        result
-    }
-}
-
-impl IntrusiveSet_Variable_5d99_iterator {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> Variable {
-        let result =
-            *internal_ZoneVector_Variable_8b273::op_index_const(&raw const (*(*this).set_).elements_, (*this).index_);
-        (*this).last_index_location_ = IntrusiveSet_Variable_5d99::Index((*this).set_, result);
-        result
-    }
-}
-
-impl IntrusiveSet_Variable_2e2e_iterator {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> Variable {
-        let result =
-            *internal_ZoneVector_Variable_8b273::op_index_const(&raw const (*(*this).set_).elements_, (*this).index_);
-        (*this).last_index_location_ = IntrusiveSet_Variable_2e2e::Index((*this).set_, result);
-        result
-    }
-}
-
-impl IntrusiveSet_Variable_e876_iterator {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> Variable {
-        let result =
-            *internal_ZoneVector_Variable_8b273::op_index_const(&raw const (*(*this).set_).elements_, (*this).index_);
-        (*this).last_index_location_ = IntrusiveSet_Variable_e876::Index((*this).set_, result);
-        result
-    }
-}
-
-impl IntrusiveSet_acad_iterator {
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> SnapshotTableKey_0019 {
-        let result = *ZoneVector_622f::op_index_const(&raw const (*(*this).set_).elements_, (*this).index_);
-        (*this).last_index_location_ = IntrusiveSet_acad::Index((*this).set_, result);
-        result
-    }
-}
-
-impl IntrusiveSet_Variable_2ea6_iterator {
-    #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        if (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-            && (*this).last_index_location_
-                == IntrusiveSet_Variable_2ea6::Index(
-                    (*this).set_,
-                    *internal_ZoneVector_Variable_8b273::op_index_const(
-                        &raw const (*(*this).set_).elements_,
-                        (*this).index_,
-                    ),
-                ) as *const usize
-        {
+    pub unsafe fn base_op_inc_68063(this: *mut Self) -> *mut Self {
+        if (*this).index_ < ZoneVector::<SnapshotTableKey_0019>::size(&raw const (*(*this).set_).elements_) && (*this).last_index_location_ == IntrusiveSet::<SnapshotTableKey_0019, MaybeRedundantStoresTable_GetActiveKeysIndex>::Index_SnapshotTableKey_0019((*this).set_, *ZoneVector::<SnapshotTableKey_0019>::op_index_const(&raw const (*(*this).set_).elements_, (*this).index_)) as *const usize {
             (*this).index_ = (*this).index_.wrapping_add(1);
         }
         this
-    }
-}
-
-impl IntrusiveSet_Variable_fedb_iterator {
-    #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        if (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-            && (*this).last_index_location_
-                == IntrusiveSet_Variable_fedb::Index(
-                    (*this).set_,
-                    *internal_ZoneVector_Variable_8b273::op_index_const(
-                        &raw const (*(*this).set_).elements_,
-                        (*this).index_,
-                    ),
-                ) as *const usize
-        {
-            (*this).index_ = (*this).index_.wrapping_add(1);
-        }
-        this
-    }
-}
-
-impl IntrusiveSet_Variable_cef3_iterator {
-    #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        if (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-            && (*this).last_index_location_
-                == IntrusiveSet_Variable_cef3::Index(
-                    (*this).set_,
-                    *internal_ZoneVector_Variable_8b273::op_index_const(
-                        &raw const (*(*this).set_).elements_,
-                        (*this).index_,
-                    ),
-                ) as *const usize
-        {
-            (*this).index_ = (*this).index_.wrapping_add(1);
-        }
-        this
-    }
-}
-
-impl IntrusiveSet_Variable_097e_iterator {
-    #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        if (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-            && (*this).last_index_location_
-                == IntrusiveSet_Variable_097e::Index(
-                    (*this).set_,
-                    *internal_ZoneVector_Variable_8b273::op_index_const(
-                        &raw const (*(*this).set_).elements_,
-                        (*this).index_,
-                    ),
-                ) as *const usize
-        {
-            (*this).index_ = (*this).index_.wrapping_add(1);
-        }
-        this
-    }
-}
-
-impl IntrusiveSet_Variable_fdac_iterator {
-    #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        if (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-            && (*this).last_index_location_
-                == IntrusiveSet_Variable_fdac::Index(
-                    (*this).set_,
-                    *internal_ZoneVector_Variable_8b273::op_index_const(
-                        &raw const (*(*this).set_).elements_,
-                        (*this).index_,
-                    ),
-                ) as *const usize
-        {
-            (*this).index_ = (*this).index_.wrapping_add(1);
-        }
-        this
-    }
-}
-
-impl IntrusiveSet_Variable_5ef7_iterator {
-    #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        if (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-            && (*this).last_index_location_
-                == IntrusiveSet_Variable_5ef7::Index(
-                    (*this).set_,
-                    *internal_ZoneVector_Variable_8b273::op_index_const(
-                        &raw const (*(*this).set_).elements_,
-                        (*this).index_,
-                    ),
-                ) as *const usize
-        {
-            (*this).index_ = (*this).index_.wrapping_add(1);
-        }
-        this
-    }
-}
-
-impl IntrusiveSet_Variable_e895_iterator {
-    #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        if (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-            && (*this).last_index_location_
-                == IntrusiveSet_Variable_e895::Index(
-                    (*this).set_,
-                    *internal_ZoneVector_Variable_8b273::op_index_const(
-                        &raw const (*(*this).set_).elements_,
-                        (*this).index_,
-                    ),
-                ) as *const usize
-        {
-            (*this).index_ = (*this).index_.wrapping_add(1);
-        }
-        this
-    }
-}
-
-impl IntrusiveSet_Variable_a0e3_iterator {
-    #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        if (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-            && (*this).last_index_location_
-                == IntrusiveSet_Variable_a0e3::Index(
-                    (*this).set_,
-                    *internal_ZoneVector_Variable_8b273::op_index_const(
-                        &raw const (*(*this).set_).elements_,
-                        (*this).index_,
-                    ),
-                ) as *const usize
-        {
-            (*this).index_ = (*this).index_.wrapping_add(1);
-        }
-        this
-    }
-}
-
-impl IntrusiveSet_Variable_c5c7_iterator {
-    #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        if (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-            && (*this).last_index_location_
-                == IntrusiveSet_Variable_c5c7::Index(
-                    (*this).set_,
-                    *internal_ZoneVector_Variable_8b273::op_index_const(
-                        &raw const (*(*this).set_).elements_,
-                        (*this).index_,
-                    ),
-                ) as *const usize
-        {
-            (*this).index_ = (*this).index_.wrapping_add(1);
-        }
-        this
-    }
-}
-
-impl IntrusiveSet_Variable_ccff_iterator {
-    #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        if (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-            && (*this).last_index_location_
-                == IntrusiveSet_Variable_ccff::Index(
-                    (*this).set_,
-                    *internal_ZoneVector_Variable_8b273::op_index_const(
-                        &raw const (*(*this).set_).elements_,
-                        (*this).index_,
-                    ),
-                ) as *const usize
-        {
-            (*this).index_ = (*this).index_.wrapping_add(1);
-        }
-        this
-    }
-}
-
-impl IntrusiveSet_Variable_ed50_iterator {
-    #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        if (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-            && (*this).last_index_location_
-                == IntrusiveSet_Variable_ed50::Index(
-                    (*this).set_,
-                    *internal_ZoneVector_Variable_8b273::op_index_const(
-                        &raw const (*(*this).set_).elements_,
-                        (*this).index_,
-                    ),
-                ) as *const usize
-        {
-            (*this).index_ = (*this).index_.wrapping_add(1);
-        }
-        this
-    }
-}
-
-impl IntrusiveSet_Variable_dd68_iterator {
-    #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        if (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-            && (*this).last_index_location_
-                == IntrusiveSet_Variable_dd68::Index(
-                    (*this).set_,
-                    *internal_ZoneVector_Variable_8b273::op_index_const(
-                        &raw const (*(*this).set_).elements_,
-                        (*this).index_,
-                    ),
-                ) as *const usize
-        {
-            (*this).index_ = (*this).index_.wrapping_add(1);
-        }
-        this
-    }
-}
-
-impl IntrusiveSet_Variable_e310_iterator {
-    #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        if (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-            && (*this).last_index_location_
-                == IntrusiveSet_Variable_e310::Index(
-                    (*this).set_,
-                    *internal_ZoneVector_Variable_8b273::op_index_const(
-                        &raw const (*(*this).set_).elements_,
-                        (*this).index_,
-                    ),
-                ) as *const usize
-        {
-            (*this).index_ = (*this).index_.wrapping_add(1);
-        }
-        this
-    }
-}
-
-impl IntrusiveSet_Variable_8604_iterator {
-    #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        if (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-            && (*this).last_index_location_
-                == IntrusiveSet_Variable_8604::Index(
-                    (*this).set_,
-                    *internal_ZoneVector_Variable_8b273::op_index_const(
-                        &raw const (*(*this).set_).elements_,
-                        (*this).index_,
-                    ),
-                ) as *const usize
-        {
-            (*this).index_ = (*this).index_.wrapping_add(1);
-        }
-        this
-    }
-}
-
-impl IntrusiveSet_Variable_3ad2_iterator {
-    #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        if (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-            && (*this).last_index_location_
-                == IntrusiveSet_Variable_3ad2::Index(
-                    (*this).set_,
-                    *internal_ZoneVector_Variable_8b273::op_index_const(
-                        &raw const (*(*this).set_).elements_,
-                        (*this).index_,
-                    ),
-                ) as *const usize
-        {
-            (*this).index_ = (*this).index_.wrapping_add(1);
-        }
-        this
-    }
-}
-
-impl IntrusiveSet_Variable_51f2_iterator {
-    #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        if (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-            && (*this).last_index_location_
-                == IntrusiveSet_Variable_51f2::Index(
-                    (*this).set_,
-                    *internal_ZoneVector_Variable_8b273::op_index_const(
-                        &raw const (*(*this).set_).elements_,
-                        (*this).index_,
-                    ),
-                ) as *const usize
-        {
-            (*this).index_ = (*this).index_.wrapping_add(1);
-        }
-        this
-    }
-}
-
-impl IntrusiveSet_Variable_1c44_iterator {
-    #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        if (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-            && (*this).last_index_location_
-                == IntrusiveSet_Variable_1c44::Index(
-                    (*this).set_,
-                    *internal_ZoneVector_Variable_8b273::op_index_const(
-                        &raw const (*(*this).set_).elements_,
-                        (*this).index_,
-                    ),
-                ) as *const usize
-        {
-            (*this).index_ = (*this).index_.wrapping_add(1);
-        }
-        this
-    }
-}
-
-impl IntrusiveSet_Variable_cf3e_iterator {
-    #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        if (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-            && (*this).last_index_location_
-                == IntrusiveSet_Variable_cf3e::Index(
-                    (*this).set_,
-                    *internal_ZoneVector_Variable_8b273::op_index_const(
-                        &raw const (*(*this).set_).elements_,
-                        (*this).index_,
-                    ),
-                ) as *const usize
-        {
-            (*this).index_ = (*this).index_.wrapping_add(1);
-        }
-        this
-    }
-}
-
-impl IntrusiveSet_Variable_24a7_iterator {
-    #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        if (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-            && (*this).last_index_location_
-                == IntrusiveSet_Variable_24a7::Index(
-                    (*this).set_,
-                    *internal_ZoneVector_Variable_8b273::op_index_const(
-                        &raw const (*(*this).set_).elements_,
-                        (*this).index_,
-                    ),
-                ) as *const usize
-        {
-            (*this).index_ = (*this).index_.wrapping_add(1);
-        }
-        this
-    }
-}
-
-impl IntrusiveSet_Variable_67ec_iterator {
-    #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        if (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-            && (*this).last_index_location_
-                == IntrusiveSet_Variable_67ec::Index(
-                    (*this).set_,
-                    *internal_ZoneVector_Variable_8b273::op_index_const(
-                        &raw const (*(*this).set_).elements_,
-                        (*this).index_,
-                    ),
-                ) as *const usize
-        {
-            (*this).index_ = (*this).index_.wrapping_add(1);
-        }
-        this
-    }
-}
-
-impl IntrusiveSet_Variable_9e3d_iterator {
-    #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        if (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-            && (*this).last_index_location_
-                == IntrusiveSet_Variable_9e3d::Index(
-                    (*this).set_,
-                    *internal_ZoneVector_Variable_8b273::op_index_const(
-                        &raw const (*(*this).set_).elements_,
-                        (*this).index_,
-                    ),
-                ) as *const usize
-        {
-            (*this).index_ = (*this).index_.wrapping_add(1);
-        }
-        this
-    }
-}
-
-impl IntrusiveSet_Variable_a7bd_iterator {
-    #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        if (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-            && (*this).last_index_location_
-                == IntrusiveSet_Variable_a7bd::Index(
-                    (*this).set_,
-                    *internal_ZoneVector_Variable_8b273::op_index_const(
-                        &raw const (*(*this).set_).elements_,
-                        (*this).index_,
-                    ),
-                ) as *const usize
-        {
-            (*this).index_ = (*this).index_.wrapping_add(1);
-        }
-        this
-    }
-}
-
-impl IntrusiveSet_Variable_5dc6_iterator {
-    #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        if (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-            && (*this).last_index_location_
-                == IntrusiveSet_Variable_5dc6::Index(
-                    (*this).set_,
-                    *internal_ZoneVector_Variable_8b273::op_index_const(
-                        &raw const (*(*this).set_).elements_,
-                        (*this).index_,
-                    ),
-                ) as *const usize
-        {
-            (*this).index_ = (*this).index_.wrapping_add(1);
-        }
-        this
-    }
-}
-
-impl IntrusiveSet_Variable_89e3_iterator {
-    #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        if (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-            && (*this).last_index_location_
-                == IntrusiveSet_Variable_89e3::Index(
-                    (*this).set_,
-                    *internal_ZoneVector_Variable_8b273::op_index_const(
-                        &raw const (*(*this).set_).elements_,
-                        (*this).index_,
-                    ),
-                ) as *const usize
-        {
-            (*this).index_ = (*this).index_.wrapping_add(1);
-        }
-        this
-    }
-}
-
-impl IntrusiveSet_Variable_c7a3_iterator {
-    #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        if (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-            && (*this).last_index_location_
-                == IntrusiveSet_Variable_c7a3::Index(
-                    (*this).set_,
-                    *internal_ZoneVector_Variable_8b273::op_index_const(
-                        &raw const (*(*this).set_).elements_,
-                        (*this).index_,
-                    ),
-                ) as *const usize
-        {
-            (*this).index_ = (*this).index_.wrapping_add(1);
-        }
-        this
-    }
-}
-
-impl IntrusiveSet_Variable_84cd_iterator {
-    #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        if (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-            && (*this).last_index_location_
-                == IntrusiveSet_Variable_84cd::Index(
-                    (*this).set_,
-                    *internal_ZoneVector_Variable_8b273::op_index_const(
-                        &raw const (*(*this).set_).elements_,
-                        (*this).index_,
-                    ),
-                ) as *const usize
-        {
-            (*this).index_ = (*this).index_.wrapping_add(1);
-        }
-        this
-    }
-}
-
-impl IntrusiveSet_Variable_1ba9_iterator {
-    #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        if (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-            && (*this).last_index_location_
-                == IntrusiveSet_Variable_1ba9::Index(
-                    (*this).set_,
-                    *internal_ZoneVector_Variable_8b273::op_index_const(
-                        &raw const (*(*this).set_).elements_,
-                        (*this).index_,
-                    ),
-                ) as *const usize
-        {
-            (*this).index_ = (*this).index_.wrapping_add(1);
-        }
-        this
-    }
-}
-
-impl IntrusiveSet_Variable_5d99_iterator {
-    #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        if (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-            && (*this).last_index_location_
-                == IntrusiveSet_Variable_5d99::Index(
-                    (*this).set_,
-                    *internal_ZoneVector_Variable_8b273::op_index_const(
-                        &raw const (*(*this).set_).elements_,
-                        (*this).index_,
-                    ),
-                ) as *const usize
-        {
-            (*this).index_ = (*this).index_.wrapping_add(1);
-        }
-        this
-    }
-}
-
-impl IntrusiveSet_Variable_2e2e_iterator {
-    #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        if (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-            && (*this).last_index_location_
-                == IntrusiveSet_Variable_2e2e::Index(
-                    (*this).set_,
-                    *internal_ZoneVector_Variable_8b273::op_index_const(
-                        &raw const (*(*this).set_).elements_,
-                        (*this).index_,
-                    ),
-                ) as *const usize
-        {
-            (*this).index_ = (*this).index_.wrapping_add(1);
-        }
-        this
-    }
-}
-
-impl IntrusiveSet_Variable_e876_iterator {
-    #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        if (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-            && (*this).last_index_location_
-                == IntrusiveSet_Variable_e876::Index(
-                    (*this).set_,
-                    *internal_ZoneVector_Variable_8b273::op_index_const(
-                        &raw const (*(*this).set_).elements_,
-                        (*this).index_,
-                    ),
-                ) as *const usize
-        {
-            (*this).index_ = (*this).index_.wrapping_add(1);
-        }
-        this
-    }
-}
-
-impl IntrusiveSet_acad_iterator {
-    #[inline]
-    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
-        if (*this).index_ < ZoneVector_622f::size(&raw const (*(*this).set_).elements_)
-            && (*this).last_index_location_
-                == IntrusiveSet_acad::Index(
-                    (*this).set_,
-                    *ZoneVector_622f::op_index_const(&raw const (*(*this).set_).elements_, (*this).index_),
-                ) as *const usize
-        {
-            (*this).index_ = (*this).index_.wrapping_add(1);
-        }
-        this
-    }
-}
-
-impl IntrusiveSet_Variable_2ea6_iterator {
-    #[inline]
-    pub unsafe fn op_ne(this: *const Self, p1: IntrusiveSet_Variable_2ea6_end_iterator) -> bool {
-        (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-    }
-}
-
-impl IntrusiveSet_Variable_fedb_iterator {
-    #[inline]
-    pub unsafe fn op_ne(this: *const Self, p1: IntrusiveSet_Variable_fedb_end_iterator) -> bool {
-        (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-    }
-}
-
-impl IntrusiveSet_Variable_cef3_iterator {
-    #[inline]
-    pub unsafe fn op_ne(this: *const Self, p1: IntrusiveSet_Variable_cef3_end_iterator) -> bool {
-        (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-    }
-}
-
-impl IntrusiveSet_Variable_097e_iterator {
-    #[inline]
-    pub unsafe fn op_ne(this: *const Self, p1: IntrusiveSet_Variable_097e_end_iterator) -> bool {
-        (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-    }
-}
-
-impl IntrusiveSet_Variable_fdac_iterator {
-    #[inline]
-    pub unsafe fn op_ne(this: *const Self, p1: IntrusiveSet_Variable_fdac_end_iterator) -> bool {
-        (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-    }
-}
-
-impl IntrusiveSet_Variable_5ef7_iterator {
-    #[inline]
-    pub unsafe fn op_ne(this: *const Self, p1: IntrusiveSet_Variable_5ef7_end_iterator) -> bool {
-        (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-    }
-}
-
-impl IntrusiveSet_Variable_e895_iterator {
-    #[inline]
-    pub unsafe fn op_ne(this: *const Self, p1: IntrusiveSet_Variable_e895_end_iterator) -> bool {
-        (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-    }
-}
-
-impl IntrusiveSet_Variable_a0e3_iterator {
-    #[inline]
-    pub unsafe fn op_ne(this: *const Self, p1: IntrusiveSet_Variable_a0e3_end_iterator) -> bool {
-        (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-    }
-}
-
-impl IntrusiveSet_Variable_c5c7_iterator {
-    #[inline]
-    pub unsafe fn op_ne(this: *const Self, p1: IntrusiveSet_Variable_c5c7_end_iterator) -> bool {
-        (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-    }
-}
-
-impl IntrusiveSet_Variable_ccff_iterator {
-    #[inline]
-    pub unsafe fn op_ne(this: *const Self, p1: IntrusiveSet_Variable_ccff_end_iterator) -> bool {
-        (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-    }
-}
-
-impl IntrusiveSet_Variable_ed50_iterator {
-    #[inline]
-    pub unsafe fn op_ne(this: *const Self, p1: IntrusiveSet_Variable_ed50_end_iterator) -> bool {
-        (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-    }
-}
-
-impl IntrusiveSet_Variable_dd68_iterator {
-    #[inline]
-    pub unsafe fn op_ne(this: *const Self, p1: IntrusiveSet_Variable_dd68_end_iterator) -> bool {
-        (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-    }
-}
-
-impl IntrusiveSet_Variable_e310_iterator {
-    #[inline]
-    pub unsafe fn op_ne(this: *const Self, p1: IntrusiveSet_Variable_e310_end_iterator) -> bool {
-        (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-    }
-}
-
-impl IntrusiveSet_Variable_8604_iterator {
-    #[inline]
-    pub unsafe fn op_ne(this: *const Self, p1: IntrusiveSet_Variable_8604_end_iterator) -> bool {
-        (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-    }
-}
-
-impl IntrusiveSet_Variable_3ad2_iterator {
-    #[inline]
-    pub unsafe fn op_ne(this: *const Self, p1: IntrusiveSet_Variable_3ad2_end_iterator) -> bool {
-        (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-    }
-}
-
-impl IntrusiveSet_Variable_51f2_iterator {
-    #[inline]
-    pub unsafe fn op_ne(this: *const Self, p1: IntrusiveSet_Variable_51f2_end_iterator) -> bool {
-        (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-    }
-}
-
-impl IntrusiveSet_Variable_1c44_iterator {
-    #[inline]
-    pub unsafe fn op_ne(this: *const Self, p1: IntrusiveSet_Variable_1c44_end_iterator) -> bool {
-        (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-    }
-}
-
-impl IntrusiveSet_Variable_cf3e_iterator {
-    #[inline]
-    pub unsafe fn op_ne(this: *const Self, p1: IntrusiveSet_Variable_cf3e_end_iterator) -> bool {
-        (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-    }
-}
-
-impl IntrusiveSet_Variable_24a7_iterator {
-    #[inline]
-    pub unsafe fn op_ne(this: *const Self, p1: IntrusiveSet_Variable_24a7_end_iterator) -> bool {
-        (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-    }
-}
-
-impl IntrusiveSet_Variable_67ec_iterator {
-    #[inline]
-    pub unsafe fn op_ne(this: *const Self, p1: IntrusiveSet_Variable_67ec_end_iterator) -> bool {
-        (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-    }
-}
-
-impl IntrusiveSet_Variable_9e3d_iterator {
-    #[inline]
-    pub unsafe fn op_ne(this: *const Self, p1: IntrusiveSet_Variable_9e3d_end_iterator) -> bool {
-        (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-    }
-}
-
-impl IntrusiveSet_Variable_a7bd_iterator {
-    #[inline]
-    pub unsafe fn op_ne(this: *const Self, p1: IntrusiveSet_Variable_a7bd_end_iterator) -> bool {
-        (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-    }
-}
-
-impl IntrusiveSet_Variable_5dc6_iterator {
-    #[inline]
-    pub unsafe fn op_ne(this: *const Self, p1: IntrusiveSet_Variable_5dc6_end_iterator) -> bool {
-        (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-    }
-}
-
-impl IntrusiveSet_Variable_89e3_iterator {
-    #[inline]
-    pub unsafe fn op_ne(this: *const Self, p1: IntrusiveSet_Variable_89e3_end_iterator) -> bool {
-        (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-    }
-}
-
-impl IntrusiveSet_Variable_c7a3_iterator {
-    #[inline]
-    pub unsafe fn op_ne(this: *const Self, p1: IntrusiveSet_Variable_c7a3_end_iterator) -> bool {
-        (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-    }
-}
-
-impl IntrusiveSet_Variable_84cd_iterator {
-    #[inline]
-    pub unsafe fn op_ne(this: *const Self, p1: IntrusiveSet_Variable_84cd_end_iterator) -> bool {
-        (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-    }
-}
-
-impl IntrusiveSet_Variable_1ba9_iterator {
-    #[inline]
-    pub unsafe fn op_ne(this: *const Self, p1: IntrusiveSet_Variable_1ba9_end_iterator) -> bool {
-        (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-    }
-}
-
-impl IntrusiveSet_Variable_5d99_iterator {
-    #[inline]
-    pub unsafe fn op_ne(this: *const Self, p1: IntrusiveSet_Variable_5d99_end_iterator) -> bool {
-        (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-    }
-}
-
-impl IntrusiveSet_Variable_2e2e_iterator {
-    #[inline]
-    pub unsafe fn op_ne(this: *const Self, p1: IntrusiveSet_Variable_2e2e_end_iterator) -> bool {
-        (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-    }
-}
-
-impl IntrusiveSet_Variable_e876_iterator {
-    #[inline]
-    pub unsafe fn op_ne(this: *const Self, p1: IntrusiveSet_Variable_e876_end_iterator) -> bool {
-        (*this).index_ < internal_ZoneVector_Variable_8b273::size(&raw const (*(*this).set_).elements_)
-    }
-}
-
-impl IntrusiveSet_acad_iterator {
-    #[inline]
-    pub unsafe fn op_ne(this: *const Self, p1: IntrusiveSet_acad_end_iterator) -> bool {
-        (*this).index_ < ZoneVector_622f::size(&raw const (*(*this).set_).elements_)
-    }
-}
-
-impl IntrusiveSet_Variable_2ea6 {
-    // These iterators are only intended for range-based for loops.
-    #[inline]
-    pub unsafe fn begin(this: *const Self) -> IntrusiveSet_Variable_2ea6_iterator {
-        IntrusiveSet_Variable_2ea6_iterator::new(this)
-    }
-}
-
-impl IntrusiveSet_Variable_fedb {
-    #[inline]
-    pub unsafe fn begin(this: *const Self) -> IntrusiveSet_Variable_fedb_iterator {
-        IntrusiveSet_Variable_fedb_iterator::new(this)
-    }
-}
-
-impl IntrusiveSet_Variable_cef3 {
-    #[inline]
-    pub unsafe fn begin(this: *const Self) -> IntrusiveSet_Variable_cef3_iterator {
-        IntrusiveSet_Variable_cef3_iterator::new(this)
-    }
-}
-
-impl IntrusiveSet_Variable_097e {
-    #[inline]
-    pub unsafe fn begin(this: *const Self) -> IntrusiveSet_Variable_097e_iterator {
-        IntrusiveSet_Variable_097e_iterator::new(this)
-    }
-}
-
-impl IntrusiveSet_Variable_fdac {
-    #[inline]
-    pub unsafe fn begin(this: *const Self) -> IntrusiveSet_Variable_fdac_iterator {
-        IntrusiveSet_Variable_fdac_iterator::new(this)
-    }
-}
-
-impl IntrusiveSet_Variable_5ef7 {
-    #[inline]
-    pub unsafe fn begin(this: *const Self) -> IntrusiveSet_Variable_5ef7_iterator {
-        IntrusiveSet_Variable_5ef7_iterator::new(this)
-    }
-}
-
-impl IntrusiveSet_Variable_e895 {
-    #[inline]
-    pub unsafe fn begin(this: *const Self) -> IntrusiveSet_Variable_e895_iterator {
-        IntrusiveSet_Variable_e895_iterator::new(this)
-    }
-}
-
-impl IntrusiveSet_Variable_a0e3 {
-    #[inline]
-    pub unsafe fn begin(this: *const Self) -> IntrusiveSet_Variable_a0e3_iterator {
-        IntrusiveSet_Variable_a0e3_iterator::new(this)
-    }
-}
-
-impl IntrusiveSet_Variable_c5c7 {
-    #[inline]
-    pub unsafe fn begin(this: *const Self) -> IntrusiveSet_Variable_c5c7_iterator {
-        IntrusiveSet_Variable_c5c7_iterator::new(this)
-    }
-}
-
-impl IntrusiveSet_Variable_ccff {
-    #[inline]
-    pub unsafe fn begin(this: *const Self) -> IntrusiveSet_Variable_ccff_iterator {
-        IntrusiveSet_Variable_ccff_iterator::new(this)
-    }
-}
-
-impl IntrusiveSet_Variable_ed50 {
-    #[inline]
-    pub unsafe fn begin(this: *const Self) -> IntrusiveSet_Variable_ed50_iterator {
-        IntrusiveSet_Variable_ed50_iterator::new(this)
-    }
-}
-
-impl IntrusiveSet_Variable_dd68 {
-    #[inline]
-    pub unsafe fn begin(this: *const Self) -> IntrusiveSet_Variable_dd68_iterator {
-        IntrusiveSet_Variable_dd68_iterator::new(this)
-    }
-}
-
-impl IntrusiveSet_Variable_e310 {
-    #[inline]
-    pub unsafe fn begin(this: *const Self) -> IntrusiveSet_Variable_e310_iterator {
-        IntrusiveSet_Variable_e310_iterator::new(this)
-    }
-}
-
-impl IntrusiveSet_Variable_8604 {
-    #[inline]
-    pub unsafe fn begin(this: *const Self) -> IntrusiveSet_Variable_8604_iterator {
-        IntrusiveSet_Variable_8604_iterator::new(this)
-    }
-}
-
-impl IntrusiveSet_Variable_3ad2 {
-    #[inline]
-    pub unsafe fn begin(this: *const Self) -> IntrusiveSet_Variable_3ad2_iterator {
-        IntrusiveSet_Variable_3ad2_iterator::new(this)
-    }
-}
-
-impl IntrusiveSet_Variable_51f2 {
-    #[inline]
-    pub unsafe fn begin(this: *const Self) -> IntrusiveSet_Variable_51f2_iterator {
-        IntrusiveSet_Variable_51f2_iterator::new(this)
-    }
-}
-
-impl IntrusiveSet_Variable_1c44 {
-    #[inline]
-    pub unsafe fn begin(this: *const Self) -> IntrusiveSet_Variable_1c44_iterator {
-        IntrusiveSet_Variable_1c44_iterator::new(this)
-    }
-}
-
-impl IntrusiveSet_Variable_cf3e {
-    #[inline]
-    pub unsafe fn begin(this: *const Self) -> IntrusiveSet_Variable_cf3e_iterator {
-        IntrusiveSet_Variable_cf3e_iterator::new(this)
-    }
-}
-
-impl IntrusiveSet_Variable_24a7 {
-    #[inline]
-    pub unsafe fn begin(this: *const Self) -> IntrusiveSet_Variable_24a7_iterator {
-        IntrusiveSet_Variable_24a7_iterator::new(this)
-    }
-}
-
-impl IntrusiveSet_Variable_67ec {
-    #[inline]
-    pub unsafe fn begin(this: *const Self) -> IntrusiveSet_Variable_67ec_iterator {
-        IntrusiveSet_Variable_67ec_iterator::new(this)
-    }
-}
-
-impl IntrusiveSet_Variable_9e3d {
-    #[inline]
-    pub unsafe fn begin(this: *const Self) -> IntrusiveSet_Variable_9e3d_iterator {
-        IntrusiveSet_Variable_9e3d_iterator::new(this)
-    }
-}
-
-impl IntrusiveSet_Variable_a7bd {
-    #[inline]
-    pub unsafe fn begin(this: *const Self) -> IntrusiveSet_Variable_a7bd_iterator {
-        IntrusiveSet_Variable_a7bd_iterator::new(this)
-    }
-}
-
-impl IntrusiveSet_Variable_5dc6 {
-    #[inline]
-    pub unsafe fn begin(this: *const Self) -> IntrusiveSet_Variable_5dc6_iterator {
-        IntrusiveSet_Variable_5dc6_iterator::new(this)
-    }
-}
-
-impl IntrusiveSet_Variable_89e3 {
-    #[inline]
-    pub unsafe fn begin(this: *const Self) -> IntrusiveSet_Variable_89e3_iterator {
-        IntrusiveSet_Variable_89e3_iterator::new(this)
-    }
-}
-
-impl IntrusiveSet_Variable_c7a3 {
-    #[inline]
-    pub unsafe fn begin(this: *const Self) -> IntrusiveSet_Variable_c7a3_iterator {
-        IntrusiveSet_Variable_c7a3_iterator::new(this)
-    }
-}
-
-impl IntrusiveSet_Variable_84cd {
-    #[inline]
-    pub unsafe fn begin(this: *const Self) -> IntrusiveSet_Variable_84cd_iterator {
-        IntrusiveSet_Variable_84cd_iterator::new(this)
-    }
-}
-
-impl IntrusiveSet_Variable_1ba9 {
-    #[inline]
-    pub unsafe fn begin(this: *const Self) -> IntrusiveSet_Variable_1ba9_iterator {
-        IntrusiveSet_Variable_1ba9_iterator::new(this)
-    }
-}
-
-impl IntrusiveSet_Variable_5d99 {
-    #[inline]
-    pub unsafe fn begin(this: *const Self) -> IntrusiveSet_Variable_5d99_iterator {
-        IntrusiveSet_Variable_5d99_iterator::new(this)
-    }
-}
-
-impl IntrusiveSet_Variable_2e2e {
-    #[inline]
-    pub unsafe fn begin(this: *const Self) -> IntrusiveSet_Variable_2e2e_iterator {
-        IntrusiveSet_Variable_2e2e_iterator::new(this)
-    }
-}
-
-impl IntrusiveSet_Variable_e876 {
-    #[inline]
-    pub unsafe fn begin(this: *const Self) -> IntrusiveSet_Variable_e876_iterator {
-        IntrusiveSet_Variable_e876_iterator::new(this)
-    }
-}
-
-impl IntrusiveSet_acad {
-    #[inline]
-    pub unsafe fn begin(this: *const Self) -> IntrusiveSet_acad_iterator { IntrusiveSet_acad_iterator::new(this) }
-}
-
-impl IntrusiveSet_Variable_2ea6 {
-    #[inline]
-    pub unsafe fn end(this: *const Self) -> IntrusiveSet_Variable_2ea6_end_iterator {
-        IntrusiveSet_Variable_2ea6_end_iterator { _empty: 0 }
-    }
-}
-
-impl IntrusiveSet_Variable_fedb {
-    #[inline]
-    pub unsafe fn end(this: *const Self) -> IntrusiveSet_Variable_fedb_end_iterator {
-        IntrusiveSet_Variable_fedb_end_iterator { _empty: 0 }
-    }
-}
-
-impl IntrusiveSet_Variable_cef3 {
-    #[inline]
-    pub unsafe fn end(this: *const Self) -> IntrusiveSet_Variable_cef3_end_iterator {
-        IntrusiveSet_Variable_cef3_end_iterator { _empty: 0 }
-    }
-}
-
-impl IntrusiveSet_Variable_097e {
-    #[inline]
-    pub unsafe fn end(this: *const Self) -> IntrusiveSet_Variable_097e_end_iterator {
-        IntrusiveSet_Variable_097e_end_iterator { _empty: 0 }
-    }
-}
-
-impl IntrusiveSet_Variable_fdac {
-    #[inline]
-    pub unsafe fn end(this: *const Self) -> IntrusiveSet_Variable_fdac_end_iterator {
-        IntrusiveSet_Variable_fdac_end_iterator { _empty: 0 }
-    }
-}
-
-impl IntrusiveSet_Variable_5ef7 {
-    #[inline]
-    pub unsafe fn end(this: *const Self) -> IntrusiveSet_Variable_5ef7_end_iterator {
-        IntrusiveSet_Variable_5ef7_end_iterator { _empty: 0 }
-    }
-}
-
-impl IntrusiveSet_Variable_e895 {
-    #[inline]
-    pub unsafe fn end(this: *const Self) -> IntrusiveSet_Variable_e895_end_iterator {
-        IntrusiveSet_Variable_e895_end_iterator { _empty: 0 }
-    }
-}
-
-impl IntrusiveSet_Variable_a0e3 {
-    #[inline]
-    pub unsafe fn end(this: *const Self) -> IntrusiveSet_Variable_a0e3_end_iterator {
-        IntrusiveSet_Variable_a0e3_end_iterator { _empty: 0 }
-    }
-}
-
-impl IntrusiveSet_Variable_c5c7 {
-    #[inline]
-    pub unsafe fn end(this: *const Self) -> IntrusiveSet_Variable_c5c7_end_iterator {
-        IntrusiveSet_Variable_c5c7_end_iterator { _empty: 0 }
-    }
-}
-
-impl IntrusiveSet_Variable_ccff {
-    #[inline]
-    pub unsafe fn end(this: *const Self) -> IntrusiveSet_Variable_ccff_end_iterator {
-        IntrusiveSet_Variable_ccff_end_iterator { _empty: 0 }
-    }
-}
-
-impl IntrusiveSet_Variable_ed50 {
-    #[inline]
-    pub unsafe fn end(this: *const Self) -> IntrusiveSet_Variable_ed50_end_iterator {
-        IntrusiveSet_Variable_ed50_end_iterator { _empty: 0 }
-    }
-}
-
-impl IntrusiveSet_Variable_dd68 {
-    #[inline]
-    pub unsafe fn end(this: *const Self) -> IntrusiveSet_Variable_dd68_end_iterator {
-        IntrusiveSet_Variable_dd68_end_iterator { _empty: 0 }
-    }
-}
-
-impl IntrusiveSet_Variable_e310 {
-    #[inline]
-    pub unsafe fn end(this: *const Self) -> IntrusiveSet_Variable_e310_end_iterator {
-        IntrusiveSet_Variable_e310_end_iterator { _empty: 0 }
-    }
-}
-
-impl IntrusiveSet_Variable_8604 {
-    #[inline]
-    pub unsafe fn end(this: *const Self) -> IntrusiveSet_Variable_8604_end_iterator {
-        IntrusiveSet_Variable_8604_end_iterator { _empty: 0 }
-    }
-}
-
-impl IntrusiveSet_Variable_3ad2 {
-    #[inline]
-    pub unsafe fn end(this: *const Self) -> IntrusiveSet_Variable_3ad2_end_iterator {
-        IntrusiveSet_Variable_3ad2_end_iterator { _empty: 0 }
-    }
-}
-
-impl IntrusiveSet_Variable_51f2 {
-    #[inline]
-    pub unsafe fn end(this: *const Self) -> IntrusiveSet_Variable_51f2_end_iterator {
-        IntrusiveSet_Variable_51f2_end_iterator { _empty: 0 }
-    }
-}
-
-impl IntrusiveSet_Variable_1c44 {
-    #[inline]
-    pub unsafe fn end(this: *const Self) -> IntrusiveSet_Variable_1c44_end_iterator {
-        IntrusiveSet_Variable_1c44_end_iterator { _empty: 0 }
-    }
-}
-
-impl IntrusiveSet_Variable_cf3e {
-    #[inline]
-    pub unsafe fn end(this: *const Self) -> IntrusiveSet_Variable_cf3e_end_iterator {
-        IntrusiveSet_Variable_cf3e_end_iterator { _empty: 0 }
-    }
-}
-
-impl IntrusiveSet_Variable_24a7 {
-    #[inline]
-    pub unsafe fn end(this: *const Self) -> IntrusiveSet_Variable_24a7_end_iterator {
-        IntrusiveSet_Variable_24a7_end_iterator { _empty: 0 }
-    }
-}
-
-impl IntrusiveSet_Variable_67ec {
-    #[inline]
-    pub unsafe fn end(this: *const Self) -> IntrusiveSet_Variable_67ec_end_iterator {
-        IntrusiveSet_Variable_67ec_end_iterator { _empty: 0 }
-    }
-}
-
-impl IntrusiveSet_Variable_9e3d {
-    #[inline]
-    pub unsafe fn end(this: *const Self) -> IntrusiveSet_Variable_9e3d_end_iterator {
-        IntrusiveSet_Variable_9e3d_end_iterator { _empty: 0 }
-    }
-}
-
-impl IntrusiveSet_Variable_a7bd {
-    #[inline]
-    pub unsafe fn end(this: *const Self) -> IntrusiveSet_Variable_a7bd_end_iterator {
-        IntrusiveSet_Variable_a7bd_end_iterator { _empty: 0 }
-    }
-}
-
-impl IntrusiveSet_Variable_5dc6 {
-    #[inline]
-    pub unsafe fn end(this: *const Self) -> IntrusiveSet_Variable_5dc6_end_iterator {
-        IntrusiveSet_Variable_5dc6_end_iterator { _empty: 0 }
-    }
-}
-
-impl IntrusiveSet_Variable_89e3 {
-    #[inline]
-    pub unsafe fn end(this: *const Self) -> IntrusiveSet_Variable_89e3_end_iterator {
-        IntrusiveSet_Variable_89e3_end_iterator { _empty: 0 }
-    }
-}
-
-impl IntrusiveSet_Variable_c7a3 {
-    #[inline]
-    pub unsafe fn end(this: *const Self) -> IntrusiveSet_Variable_c7a3_end_iterator {
-        IntrusiveSet_Variable_c7a3_end_iterator { _empty: 0 }
-    }
-}
-
-impl IntrusiveSet_Variable_84cd {
-    #[inline]
-    pub unsafe fn end(this: *const Self) -> IntrusiveSet_Variable_84cd_end_iterator {
-        IntrusiveSet_Variable_84cd_end_iterator { _empty: 0 }
-    }
-}
-
-impl IntrusiveSet_Variable_1ba9 {
-    #[inline]
-    pub unsafe fn end(this: *const Self) -> IntrusiveSet_Variable_1ba9_end_iterator {
-        IntrusiveSet_Variable_1ba9_end_iterator { _empty: 0 }
-    }
-}
-
-impl IntrusiveSet_Variable_5d99 {
-    #[inline]
-    pub unsafe fn end(this: *const Self) -> IntrusiveSet_Variable_5d99_end_iterator {
-        IntrusiveSet_Variable_5d99_end_iterator { _empty: 0 }
-    }
-}
-
-impl IntrusiveSet_Variable_2e2e {
-    #[inline]
-    pub unsafe fn end(this: *const Self) -> IntrusiveSet_Variable_2e2e_end_iterator {
-        IntrusiveSet_Variable_2e2e_end_iterator { _empty: 0 }
-    }
-}
-
-impl IntrusiveSet_Variable_e876 {
-    #[inline]
-    pub unsafe fn end(this: *const Self) -> IntrusiveSet_Variable_e876_end_iterator {
-        IntrusiveSet_Variable_e876_end_iterator { _empty: 0 }
-    }
-}
-
-impl IntrusiveSet_acad {
-    #[inline]
-    pub unsafe fn end(this: *const Self) -> IntrusiveSet_acad_end_iterator {
-        IntrusiveSet_acad_end_iterator { _empty: 0 }
-    }
-}
-
-impl IntrusiveSet_Variable_2ea6 {
-    #[inline]
-    pub unsafe fn Index(this: *const Self, x: Variable) -> *mut usize {
-        &raw mut (*(*this).index_functor_.call(x)).value
-    }
-}
-
-impl IntrusiveSet_Variable_fedb {
-    #[inline]
-    pub unsafe fn Index(this: *const Self, x: Variable) -> *mut usize {
-        &raw mut (*(*this).index_functor_.call(x)).value
-    }
-}
-
-impl IntrusiveSet_Variable_cef3 {
-    #[inline]
-    pub unsafe fn Index(this: *const Self, x: Variable) -> *mut usize {
-        &raw mut (*(*this).index_functor_.call(x)).value
-    }
-}
-
-impl IntrusiveSet_Variable_097e {
-    #[inline]
-    pub unsafe fn Index(this: *const Self, x: Variable) -> *mut usize {
-        &raw mut (*(*this).index_functor_.call(x)).value
-    }
-}
-
-impl IntrusiveSet_Variable_fdac {
-    #[inline]
-    pub unsafe fn Index(this: *const Self, x: Variable) -> *mut usize {
-        &raw mut (*(*this).index_functor_.call(x)).value
-    }
-}
-
-impl IntrusiveSet_Variable_5ef7 {
-    #[inline]
-    pub unsafe fn Index(this: *const Self, x: Variable) -> *mut usize {
-        &raw mut (*(*this).index_functor_.call(x)).value
-    }
-}
-
-impl IntrusiveSet_Variable_e895 {
-    #[inline]
-    pub unsafe fn Index(this: *const Self, x: Variable) -> *mut usize {
-        &raw mut (*(*this).index_functor_.call(x)).value
-    }
-}
-
-impl IntrusiveSet_Variable_a0e3 {
-    #[inline]
-    pub unsafe fn Index(this: *const Self, x: Variable) -> *mut usize {
-        &raw mut (*(*this).index_functor_.call(x)).value
-    }
-}
-
-impl IntrusiveSet_Variable_c5c7 {
-    #[inline]
-    pub unsafe fn Index(this: *const Self, x: Variable) -> *mut usize {
-        &raw mut (*(*this).index_functor_.call(x)).value
-    }
-}
-
-impl IntrusiveSet_Variable_ccff {
-    #[inline]
-    pub unsafe fn Index(this: *const Self, x: Variable) -> *mut usize {
-        &raw mut (*(*this).index_functor_.call(x)).value
-    }
-}
-
-impl IntrusiveSet_Variable_ed50 {
-    #[inline]
-    pub unsafe fn Index(this: *const Self, x: Variable) -> *mut usize {
-        &raw mut (*(*this).index_functor_.call(x)).value
-    }
-}
-
-impl IntrusiveSet_Variable_dd68 {
-    #[inline]
-    pub unsafe fn Index(this: *const Self, x: Variable) -> *mut usize {
-        &raw mut (*(*this).index_functor_.call(x)).value
-    }
-}
-
-impl IntrusiveSet_Variable_e310 {
-    #[inline]
-    pub unsafe fn Index(this: *const Self, x: Variable) -> *mut usize {
-        &raw mut (*(*this).index_functor_.call(x)).value
-    }
-}
-
-impl IntrusiveSet_Variable_8604 {
-    #[inline]
-    pub unsafe fn Index(this: *const Self, x: Variable) -> *mut usize {
-        &raw mut (*(*this).index_functor_.call(x)).value
-    }
-}
-
-impl IntrusiveSet_Variable_3ad2 {
-    #[inline]
-    pub unsafe fn Index(this: *const Self, x: Variable) -> *mut usize {
-        &raw mut (*(*this).index_functor_.call(x)).value
-    }
-}
-
-impl IntrusiveSet_Variable_51f2 {
-    #[inline]
-    pub unsafe fn Index(this: *const Self, x: Variable) -> *mut usize {
-        &raw mut (*(*this).index_functor_.call(x)).value
-    }
-}
-
-impl IntrusiveSet_Variable_1c44 {
-    #[inline]
-    pub unsafe fn Index(this: *const Self, x: Variable) -> *mut usize {
-        &raw mut (*(*this).index_functor_.call(x)).value
-    }
-}
-
-impl IntrusiveSet_Variable_cf3e {
-    #[inline]
-    pub unsafe fn Index(this: *const Self, x: Variable) -> *mut usize {
-        &raw mut (*(*this).index_functor_.call(x)).value
-    }
-}
-
-impl IntrusiveSet_Variable_24a7 {
-    #[inline]
-    pub unsafe fn Index(this: *const Self, x: Variable) -> *mut usize {
-        &raw mut (*(*this).index_functor_.call(x)).value
-    }
-}
-
-impl IntrusiveSet_Variable_67ec {
-    #[inline]
-    pub unsafe fn Index(this: *const Self, x: Variable) -> *mut usize {
-        &raw mut (*(*this).index_functor_.call(x)).value
-    }
-}
-
-impl IntrusiveSet_Variable_9e3d {
-    #[inline]
-    pub unsafe fn Index(this: *const Self, x: Variable) -> *mut usize {
-        &raw mut (*(*this).index_functor_.call(x)).value
-    }
-}
-
-impl IntrusiveSet_Variable_a7bd {
-    #[inline]
-    pub unsafe fn Index(this: *const Self, x: Variable) -> *mut usize {
-        &raw mut (*(*this).index_functor_.call(x)).value
-    }
-}
-
-impl IntrusiveSet_Variable_5dc6 {
-    #[inline]
-    pub unsafe fn Index(this: *const Self, x: Variable) -> *mut usize {
-        &raw mut (*(*this).index_functor_.call(x)).value
-    }
-}
-
-impl IntrusiveSet_Variable_89e3 {
-    #[inline]
-    pub unsafe fn Index(this: *const Self, x: Variable) -> *mut usize {
-        &raw mut (*(*this).index_functor_.call(x)).value
-    }
-}
-
-impl IntrusiveSet_Variable_c7a3 {
-    #[inline]
-    pub unsafe fn Index(this: *const Self, x: Variable) -> *mut usize {
-        &raw mut (*(*this).index_functor_.call(x)).value
-    }
-}
-
-impl IntrusiveSet_Variable_84cd {
-    #[inline]
-    pub unsafe fn Index(this: *const Self, x: Variable) -> *mut usize {
-        &raw mut (*(*this).index_functor_.call(x)).value
-    }
-}
-
-impl IntrusiveSet_Variable_1ba9 {
-    #[inline]
-    pub unsafe fn Index(this: *const Self, x: Variable) -> *mut usize {
-        &raw mut (*(*this).index_functor_.call(x)).value
-    }
-}
-
-impl IntrusiveSet_Variable_5d99 {
-    #[inline]
-    pub unsafe fn Index(this: *const Self, x: Variable) -> *mut usize {
-        &raw mut (*(*this).index_functor_.call(x)).value
-    }
-}
-
-impl IntrusiveSet_Variable_2e2e {
-    #[inline]
-    pub unsafe fn Index(this: *const Self, x: Variable) -> *mut usize {
-        &raw mut (*(*this).index_functor_.call(x)).value
-    }
-}
-
-impl IntrusiveSet_Variable_e876 {
-    #[inline]
-    pub unsafe fn Index(this: *const Self, x: Variable) -> *mut usize {
-        &raw mut (*(*this).index_functor_.call(x)).value
-    }
-}
-
-impl IntrusiveSet_acad {
-    #[inline]
-    pub unsafe fn Index(this: *const Self, x: SnapshotTableKey_0019) -> *mut usize {
-        &raw mut (*(*this).index_functor_.call(x)).value
     }
 }

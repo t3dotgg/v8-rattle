@@ -5,44 +5,49 @@
 // From src/compiler/turboshaft/if-else-cascade-to-switch-reducer.h
 
 use crate::lib::__algorithm::adjacent_find::adjacent_find_Case_ptr_Lambda;
+use crate::lib::__algorithm::stable_sort::stable_sort_Case_ptr_Lambda;
+use crate::src::base::iterator::iterator_range;
 use crate::src::base::logging::{CmpEQImpl_usize_usize, V8_Fatal};
-use crate::src::base::small_vector::{SmallVector_Case_16, SmallVector_const_Block_ptr_16};
-use crate::src::base::vector::VectorOf_SmallVector_Case_16_ref;
+use crate::src::base::small_vector::{SmallVector_Case_16, SmallVector_const_Block_ptr_16, base_kInlineSize_d7631};
+use crate::src::base::vector::base_VectorOf_T_256_5c07f;
 use crate::src::common::globals::{BranchHint, branch_hint};
-use crate::src::compiler::turboshaft::assembler::{AssemblerOpInterface_bed2, Assembler_GraphVisitor_83cf};
-use crate::src::compiler::turboshaft::copying_phase::GraphVisitor_32bb;
-use crate::src::compiler::turboshaft::graph::{
-    Block, Graph, Graph_OpIndexIterator, Graph_OperationIterator_const_Operation_const_Graph,
+use crate::src::compiler::turboshaft::assembler::{
+    AssemblerOpInterface, Assembler_GraphVisitor_83cf, GraphEmitter_048c, ReducerBase,
 };
-use crate::src::compiler::turboshaft::index::{OpIndex, V_None_, V_Word32};
-use crate::src::compiler::turboshaft::late_escape_analysis_reducer::LateEscapeAnalysisReducer_3718;
+use crate::src::compiler::turboshaft::copying_phase::GraphVisitor;
+use crate::src::compiler::turboshaft::graph::{Block, Graph, Graph_OpIndexIterator, Graph_OperationIterator};
+use crate::src::compiler::turboshaft::index::{Any, None_, OpIndex, V, WordWithBits};
+use crate::src::compiler::turboshaft::late_escape_analysis_reducer::LateEscapeAnalysisReducer;
+use crate::src::compiler::turboshaft::memory_optimization_reducer::MemoryOptimizationReducer_7f5c;
 use crate::src::compiler::turboshaft::operations::{
-    BranchOp, ComparisonOp, ConstantOp, OpEffects, Operation, SwitchOp_Case,
+    BranchOp, ComparisonOp, ConstantOp, OpEffects, Operation, OperationT, SwitchOp_Case, turboshaft_mask_4d841,
+    turboshaft_mask_dc9b0, turboshaft_value_85f4c, turboshaft_value_fdfc2,
 };
-use crate::src::compiler::turboshaft::uniform_reducer_adapter::UniformReducerAdapter_da37;
+use crate::src::compiler::turboshaft::uniform_reducer_adapter::UniformReducerAdapter;
 use crate::src::compiler::turboshaft::utils::ShouldSkipOptimizationStep;
-use crate::src::copies::base::iterator::{
-    IterateWithoutLast_9368, IterateWithoutLast_iterator_range_OpIndexIterator, iterator_range_OpIndexIterator,
-    iterator_range_b68d,
-};
-use crate::src::copies::lib::__algorithm::stable_sort::stable_sort_Case_ptr_Lambda;
+use crate::src::compiler::turboshaft::value_numbering_reducer::ValueNumberingReducer_490a;
+use crate::src::copies::base::iterator::{IterateWithoutLast_9368, IterateWithoutLast_iterator_range_OpIndexIterator};
 use crate::src::zone::zone::Zone;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IfElseCascadeToSwitchReducer_84c6 {
-    pub base: LateEscapeAnalysisReducer_3718,
+    pub base: LateEscapeAnalysisReducer<MemoryOptimizationReducer_7f5c>,
 }
 
 impl IfElseCascadeToSwitchReducer_84c6 {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        LateEscapeAnalysisReducer_3718::ctor(this as *mut LateEscapeAnalysisReducer_3718);
+        LateEscapeAnalysisReducer::<MemoryOptimizationReducer_7f5c>::turboshaft_ctor_ffc30(
+            this as *mut LateEscapeAnalysisReducer<MemoryOptimizationReducer_7f5c>,
+        );
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        LateEscapeAnalysisReducer_3718::dtor(this as *mut LateEscapeAnalysisReducer_3718);
+        LateEscapeAnalysisReducer::<MemoryOptimizationReducer_7f5c>::turboshaft_dtor_63a6a(
+            this as *mut LateEscapeAnalysisReducer<MemoryOptimizationReducer_7f5c>,
+        );
     }
 
     #[inline]
@@ -61,22 +66,24 @@ impl IfElseCascadeToSwitchReducer_84c6 {
                 break 'no_change;
             }
             rt::local!(cases, SmallVector_Case_16);
-            SmallVector_Case_16::ctor(cases);
+            SmallVector_Case_16::ctor::<{ base_kInlineSize_d7631 }>(cases);
             let _cases = rt::guard(cases);
             rt::local!(false_blocks, SmallVector_const_Block_ptr_16);
-            SmallVector_const_Block_ptr_16::ctor(false_blocks);
+            SmallVector_const_Block_ptr_16::ctor::<{ base_kInlineSize_d7631 }>(false_blocks);
             let _false_blocks = rt::guard(false_blocks);
             let mut current_branch = branch;
-            let mut next_hint: BranchHint = branch_hint::kNone;
+            let mut next_hint = branch_hint::kNone;
             let mut switch_var = OpIndex::Invalid();
             loop {
                 // If we encounter a condition that is not equality, we can't turn it
                 // into a switch case.
-                let cond: *const Operation = Graph::Get_const(
+                let cond = Graph::Get_const(
                     Assembler_GraphVisitor_83cf::input_graph(Self::Asm(this)),
                     BranchOp::condition(current_branch).base,
                 );
-                if !Operation::Is_ComparisonOp(cond) {
+                if !Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<ComparisonOp>::turboshaft_opcode_3c93f }>(
+                    cond,
+                ) {
                     // The "false" destination will be inlined before the switch is emitted,
                     // so it should only contain pure operations.
                     if !Self::ContainsOnlyPureOps(
@@ -104,17 +111,23 @@ impl IfElseCascadeToSwitchReducer_84c6 {
                         branch_hint::kTrue
                     };
                 } else {
-                    let equal = Operation::TryCast_be1c(cond);
+                    let equal = Operation::turboshaft_TryCast_const_1024_ea395::<
+                        ComparisonOp,
+                        { turboshaft_mask_4d841 },
+                        { turboshaft_value_85f4c },
+                    >(cond);
                     if equal.is_null() {
                         break;
                     }
                     // MachineOptimizationReducer should normalize equality to put constants
                     // right.
-                    let right_op: *const Operation = Graph::Get_const(
+                    let right_op = Graph::Get_const(
                         Assembler_GraphVisitor_83cf::input_graph(Self::Asm(this)),
-                        ComparisonOp::right_Any(equal).base,
+                        ComparisonOp::right::<Any>(equal).base,
                     );
-                    if !Operation::Is_3d40(right_op) {
+                    if !Operation::turboshaft_Is_const_1005_782df::<{ turboshaft_mask_dc9b0 }, { turboshaft_value_fdfc2 }>(
+                        right_op,
+                    ) {
                         break;
                     }
                     // The "false" destination will be inlined before the switch is emitted,
@@ -125,11 +138,11 @@ impl IfElseCascadeToSwitchReducer_84c6 {
                     ) {
                         break;
                     }
-                    let const_op: *const ConstantOp = Operation::Cast_ConstantOp_const(right_op);
+                    let const_op = Operation::Cast_const::<ConstantOp>(right_op);
                     value = ConstantOp::word32(const_op);
                     // If we encounter equal to a different value, we can't introduce
                     // a switch.
-                    let current_var = ComparisonOp::left_Any(equal).base;
+                    let current_var = ComparisonOp::left::<Any>(equal).base;
                     if !switch_var.valid() {
                         switch_var = current_var;
                     } else if switch_var.op_ne(current_var) {
@@ -157,7 +170,7 @@ impl IfElseCascadeToSwitchReducer_84c6 {
                 SmallVector_Case_16::emplace_back_u32_ref_Block_ptr_BranchHint_ref(
                     cases,
                     &raw mut value,
-                    &mut GraphVisitor_32bb::MapToNewGraph(
+                    &mut GraphVisitor::<Self>::MapToNewGraph(
                         &raw const (*Self::Asm(this)).base_GraphVisitor_32bb,
                         current_if_true,
                     ),
@@ -168,15 +181,17 @@ impl IfElseCascadeToSwitchReducer_84c6 {
                 SmallVector_const_Block_ptr_16::push_back(false_blocks, current_if_false);
                 // If we encounter a if_false block that doesn't end with a Branch,
                 // this means we've reached the end of the cascade.
-                let maybe_branch: *const Operation = Block::turboshaft_LastOperation_Graph_ref_const_7c866(
+                let maybe_branch = Block::turboshaft_LastOperation_Graph_ref_const_7c866(
                     current_if_false,
                     Assembler_GraphVisitor_83cf::input_graph(Self::Asm(this)),
                 );
-                if !Operation::Is_BranchOp(maybe_branch) {
+                if !Operation::turboshaft_Is_const_1005_d8ecd::<{ OperationT::<BranchOp>::turboshaft_opcode_5cf51 }>(
+                    maybe_branch,
+                ) {
                     break;
                 }
                 // Iterate to the next if_false block in the cascade.
-                current_branch = Operation::Cast_BranchOp_const(maybe_branch);
+                current_branch = Operation::Cast_const::<BranchOp>(maybe_branch);
             }
             // Probably better to keep short if-else cascades as they are.
             if SmallVector_Case_16::size(cases) <= 2 {
@@ -208,7 +223,68 @@ impl IfElseCascadeToSwitchReducer_84c6 {
             }
             return Self::EmitSwitch(this, switch_var, cases, false_blocks, current_if_false, next_hint).base;
         }
-        UniformReducerAdapter_da37::ReduceInputGraphBranch(this as *mut UniformReducerAdapter_da37, input_index, branch)
+        UniformReducerAdapter::<ValueNumberingReducer_490a>::turboshaft_ReduceInputGraphBranch_OpIndex_BranchOp_ref_b3793(this as *mut UniformReducerAdapter<ValueNumberingReducer_490a>, input_index, branch)
+    }
+
+    #[inline]
+    pub unsafe fn ContainsOnlyPureOps(block: *const Block, graph: *const Graph) -> bool {
+        let range_1 = IterateWithoutLast_9368(&Graph::operations_const(graph, block));
+        let mut begin_1 =
+            iterator_range::<Graph_OperationIterator<*const Graph>>::base_begin_const_1eae7(&raw const range_1);
+        let end_1 = iterator_range::<Graph_OperationIterator<*const Graph>>::base_end_const_5cd47(&raw const range_1);
+        while begin_1.op_ne(end_1) {
+            let op = Graph_OperationIterator::<*const Graph>::turboshaft_op_deref_5e513(&raw mut begin_1);
+            // We are moving the block content to before the switch, effectively
+            // moving it before the previously existing branches.
+            if !OpEffects::hoistable_before_a_branch(&Operation::Effects(op)) {
+                return false;
+            }
+            Graph_OperationIterator::<*const Graph>::turboshaft_op_inc_fade3(&raw mut begin_1);
+        }
+        true
+    }
+
+    // Visits and emits {input_block} right now (ie, in the current block)
+    // until the one before the last operation is reached.
+    #[inline]
+    pub unsafe fn InlineAllOperationsWithoutLast(this: *mut Self, input_block: *const Block) {
+        let mut all_ops =
+            Graph::OperationIndices(Assembler_GraphVisitor_83cf::input_graph(Self::Asm(this)), input_block);
+        let range_1 = IterateWithoutLast_iterator_range_OpIndexIterator(&raw mut all_ops);
+        let mut begin_1 = iterator_range::<Graph_OpIndexIterator>::base_begin_const_1eae7(&raw const range_1);
+        let end_1 = iterator_range::<Graph_OpIndexIterator>::base_end_const_5cd47(&raw const range_1);
+        while begin_1.op_ne(end_1) {
+            let op = begin_1.op_deref();
+            GraphVisitor::<Self>::turboshaft_InlineOp_OpIndex_Block_ptr_a34b8(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_32bb,
+                op,
+                input_block,
+            );
+            Graph_OpIndexIterator::op_inc(&raw mut begin_1);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn EmitSwitch(
+        this: *mut Self,
+        switch_var: OpIndex,
+        cases: *mut SmallVector_Case_16,
+        false_blocks: *mut SmallVector_const_Block_ptr_16,
+        current_if_false: *mut Block,
+        next_hint: BranchHint,
+    ) -> V<None_> {
+        // We're skipping the last false block, as it becomes the default block.
+        let mut i: usize = 0;
+        while i < SmallVector_const_Block_ptr_16::size(false_blocks).wrapping_sub(1) {
+            let block = *SmallVector_const_Block_ptr_16::op_index(false_blocks, i);
+            Self::InlineAllOperationsWithoutLast(this, block);
+            i = i.wrapping_add(1);
+        }
+        // The last current_if_true block that ends the cascade becomes the default
+        // case.
+        let default_block = current_if_false;
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_Switch_V_Word32_Vector_Case_Block_ptr_BranchHint_3c56c(&raw mut (*Self::Asm(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, V::<WordWithBits<32>>::new_OpIndex(GraphVisitor::<Self>::turboshaft_MapToNewGraph_0_OpIndex_i32_237_5d529(&raw mut (*Self::Asm(this)).base_GraphVisitor_32bb, switch_var, -1)), Zone::internal_CloneVector_T_149_dd0fb::<SwitchOp_Case>(Graph::graph_zone(Assembler_GraphVisitor_83cf::output_graph(Self::Asm(this))), base_VectorOf_T_256_5c07f::<SwitchOp_Case, 16, 256>(cases)), GraphVisitor::<Self>::MapToNewGraph(&raw const (*Self::Asm(this)).base_GraphVisitor_32bb, default_block), next_hint);
+        V::<None_>::new_OpIndex(OpIndex::Invalid())
     }
 }
 
@@ -232,75 +308,4 @@ pub struct IfElseCascadeToSwitchReducer_84c6_ReduceInputGraphBranch_Lambda_256 {
 impl IfElseCascadeToSwitchReducer_84c6_ReduceInputGraphBranch_Lambda_256 {
     #[inline]
     pub unsafe fn call(this: *const Self, a: SwitchOp_Case, b: SwitchOp_Case) -> bool { a.value == b.value }
-}
-
-impl IfElseCascadeToSwitchReducer_84c6 {
-    #[inline]
-    pub unsafe fn ContainsOnlyPureOps(block: *const Block, graph: *const Graph) -> bool {
-        let range_1 = IterateWithoutLast_9368(&Graph::operations_const(graph, block));
-        let mut begin_1 = iterator_range_b68d::begin(&raw const range_1);
-        let end_1 = iterator_range_b68d::end(&raw const range_1);
-        while begin_1.op_ne(end_1) {
-            let op: *const Operation = Graph_OperationIterator_const_Operation_const_Graph::op_deref(&raw mut begin_1);
-            // We are moving the block content to before the switch, effectively
-            // moving it before the previously existing branches.
-            if !OpEffects::hoistable_before_a_branch(&Operation::Effects(op)) {
-                return false;
-            }
-            Graph_OperationIterator_const_Operation_const_Graph::op_inc(&raw mut begin_1);
-        }
-        true
-    }
-
-    // Visits and emits {input_block} right now (ie, in the current block)
-    // until the one before the last operation is reached.
-    #[inline]
-    pub unsafe fn InlineAllOperationsWithoutLast(this: *mut Self, input_block: *const Block) {
-        let mut all_ops =
-            Graph::OperationIndices(Assembler_GraphVisitor_83cf::input_graph(Self::Asm(this)), input_block);
-        let range_1 = IterateWithoutLast_iterator_range_OpIndexIterator(&raw mut all_ops);
-        let mut begin_1 = iterator_range_OpIndexIterator::begin(&raw const range_1);
-        let end_1 = iterator_range_OpIndexIterator::end(&raw const range_1);
-        while begin_1.op_ne(end_1) {
-            let op: OpIndex = begin_1.op_deref();
-            GraphVisitor_32bb::InlineOp(&raw mut (*Self::Asm(this)).base_GraphVisitor_32bb, op, input_block);
-            Graph_OpIndexIterator::op_inc(&raw mut begin_1);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn EmitSwitch(
-        this: *mut Self,
-        switch_var: OpIndex,
-        cases: *mut SmallVector_Case_16,
-        false_blocks: *mut SmallVector_const_Block_ptr_16,
-        current_if_false: *mut Block,
-        next_hint: BranchHint,
-    ) -> V_None_ {
-        // We're skipping the last false block, as it becomes the default block.
-        let mut i: usize = 0;
-        while i < SmallVector_const_Block_ptr_16::size(false_blocks).wrapping_sub(1) {
-            let block = *SmallVector_const_Block_ptr_16::op_index(false_blocks, i);
-            Self::InlineAllOperationsWithoutLast(this, block);
-            i = i.wrapping_add(1);
-        }
-        // The last current_if_true block that ends the cascade becomes the default
-        // case.
-        let default_block = current_if_false;
-        AssemblerOpInterface_bed2::Switch(
-            &raw mut (*Self::Asm(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base,
-            V_Word32::new_OpIndex(GraphVisitor_32bb::MapToNewGraph_0(
-                &raw mut (*Self::Asm(this)).base_GraphVisitor_32bb,
-                switch_var,
-                -1,
-            )),
-            Zone::CloneVector_Case_Case_array(
-                Graph::graph_zone(Assembler_GraphVisitor_83cf::output_graph(Self::Asm(this))),
-                VectorOf_SmallVector_Case_16_ref(cases),
-            ),
-            GraphVisitor_32bb::MapToNewGraph(&raw const (*Self::Asm(this)).base_GraphVisitor_32bb, default_block),
-            next_hint,
-        );
-        V_None_::new_OpIndex(OpIndex::Invalid())
-    }
 }

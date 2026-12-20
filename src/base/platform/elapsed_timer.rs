@@ -50,7 +50,7 @@ impl ElapsedTimer {
 
     #[inline]
     pub unsafe fn Restart_TimeTicks(this: *mut Self, now: TimeTicks) -> TimeDelta {
-        let elapsed: TimeDelta = now.base.op_sub_TimeTicks((*this).start_ticks_);
+        let elapsed = now.base.op_sub_TimeTicks((*this).start_ticks_);
         Self::set_start_ticks(this, now);
         elapsed
     }
@@ -60,7 +60,7 @@ impl ElapsedTimer {
 
     #[inline]
     pub unsafe fn Pause_TimeTicks(this: *mut Self, now: TimeTicks) {
-        let elapsed: TimeDelta = (*this).Elapsed_TimeTicks(now);
+        let elapsed = (*this).Elapsed_TimeTicks(now);
         Self::set_paused_elapsed(this, elapsed);
     }
 
@@ -70,7 +70,7 @@ impl ElapsedTimer {
     #[inline]
     pub unsafe fn Resume_TimeTicks(this: *mut Self, now: TimeTicks) {
         let elapsed = Self::paused_elapsed(this);
-        Self::set_start_ticks(this, now.base.op_sub(elapsed));
+        Self::set_start_ticks(this, now.base.time_internal_op_sub_TimeDelta_const_5745c(elapsed));
     }
 
     // Returns the time elapsed since the previous start. This method may only
@@ -83,7 +83,7 @@ impl ElapsedTimer {
 
     #[inline]
     pub unsafe fn Elapsed_TimeTicks(self, now: TimeTicks) -> TimeDelta {
-        let elapsed: TimeDelta = now.base.op_sub_TimeTicks(self.start_ticks());
+        let elapsed = now.base.op_sub_TimeTicks(self.start_ticks());
         elapsed
     }
 

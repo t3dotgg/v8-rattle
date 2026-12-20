@@ -4,17 +4,18 @@
 //
 // From src/codegen/external-reference.cc, src/codegen/external-reference.h
 
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::include::cppgc::allocation::{AdditionalBytes, MakeGarbageCollected_GCedBuffer};
 use crate::include::v8_cppgc::CppHeap;
 use crate::include::v8_fast_api_calls::CFunctionInfo;
-use crate::include::v8_function_callback::{
-    FunctionCallbackInfo_Value, PropertyCallbackInfo_Boolean, PropertyCallbackInfo_Value,
-};
+use crate::include::v8_function_callback::{FunctionCallbackInfo, PropertyCallbackInfo};
 use crate::include::v8_internal::{kFastApiExternalTypeTag, kNullAddress};
+use crate::include::v8_primitive::Boolean;
 use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_template::Intercepted;
-use crate::lib::__atomic::atomic::{atomic_isize, atomic_usize};
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::include::v8_value::Value;
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, atomic_isize};
+use crate::lib::__optional::optional::optional_Tagged_DebugInfo;
 use crate::lib::stdio::printf_plain;
 use crate::lib::string::memchr_void_ptr_i32_usize_de366;
 use crate::src::api::api::{
@@ -24,13 +25,13 @@ use crate::src::api::api::{
 use crate::src::base::abort_mode::{abort_mode, g_abort_mode};
 use crate::src::base::atomicops::{Relaxed_Memcpy, Relaxed_Memmove};
 use crate::src::base::bits::{CountTrailingZeros_usize_64, SignedMulHigh64};
-use crate::src::base::hashing::hash_usize;
+use crate::src::base::hashing::hash;
 use crate::src::base::ieee754::{
     acos, acosh, asin, asinh, atan, atan2, atanh, cbrt, cos, cosh, exp, expm1, log, log10, log1p, log2, sin, sinh, tan,
     tanh,
 };
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::macros::bit_cast_f64_usize;
+use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
 use crate::src::base::platform::platform::OS;
 use crate::src::codegen::assembler::{CpuFeatures_supported_, CpuFeatures_supports_cetss_, CpuFeatures_supports_simd_128_};
 use crate::src::codegen::bailout_reason::{AbortReason, GetAbortReason, IsValidAbortReason};
@@ -39,12 +40,10 @@ use crate::src::common::globals::{
     kHoleNanInt64,
 };
 use crate::src::copies::base::bits::{CountPopulation_u32, CountPopulation_usize, CountTrailingZeros_u32_32};
-use crate::src::copies::base::macros::bit_cast_u32_f32;
 use crate::src::copies::lib::__atomic::atomic::{
     atomic_compare_exchange_strong_usize, atomic_exchange_isize, atomic_fetch_add_isize, atomic_fetch_and_isize_0,
     atomic_fetch_or_isize_0, atomic_fetch_sub_isize, atomic_fetch_xor_isize_0, atomic_load_isize, atomic_store_isize,
 };
-use crate::src::copies::lib::__optional::optional::optional_Tagged_DebugInfo;
 use crate::src::debug::debug::Debug;
 use crate::src::deoptimizer::deoptimizer::Deoptimizer;
 use crate::src::execution::futex_emulation::FutexEmulation;
@@ -81,11 +80,11 @@ use crate::src::objects::bigint::{
     MutableBigInt_LeftShiftAndCanonicalize, MutableBigInt_RightShiftAndCanonicalize, RightShiftResultLength,
 };
 use crate::src::objects::casting::{
-    Cast_0a4b, Cast_938b, Cast_JSReceiver_Object_Tagged, Cast_Map_Object_Tagged, Cast_NativeContext_Object_Tagged,
-    Cast_SharedFunctionInfo_Object_Tagged, Cast_String__Object_Tagged, SbxCast_BytecodeArray_3dec,
-    SbxCast_Code_TrustedObject_Tagged, TrustedCast_TrustedObject_Object_Tagged,
+    SbxCast_BytecodeArray_3dec, SbxCast_Code_TrustedObject_Tagged,
+    internal_Cast_Tagged_Object_SourceLocation_520_19179, internal_TrustedCast_Tagged_Object_SourceLocation_390_e77cb,
 };
 use crate::src::objects::code::Code;
+use crate::src::objects::contexts::NativeContext;
 use crate::src::objects::debug_objects::DebugInfo;
 use crate::src::objects::elements::{
     CopyFastNumberJSArrayElementsToTypedArray, CopyTypedArrayElementsSlice, CopyTypedArrayElementsToTypedArray,
@@ -98,6 +97,7 @@ use crate::src::objects::intl_objects::Intl;
 use crate::src::objects::js_array::JSArray;
 use crate::src::objects::js_array_buffer::JSArrayBuffer;
 use crate::src::objects::js_objects::{JSDate, JSObject, JSReceiver};
+use crate::src::objects::map::Map;
 use crate::src::objects::object_type::CheckObjectType;
 use crate::src::objects::objects::Object;
 use crate::src::objects::ordered_hash_table::OrderedHashMap;
@@ -107,6 +107,7 @@ use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{ExternalOneByteString, ExternalTwoByteString, String_};
 use crate::src::objects::string_table::StringTable;
 use crate::src::objects::tagged::{Tagged_Object, Tagged_Smi};
+use crate::src::objects::trusted_object::TrustedObject;
 use crate::src::regexp::experimental::experimental::ExperimentalRegExp;
 use crate::src::regexp::regexp::{RegExp, RegExp_CallOrigin, ResultsCache};
 use crate::src::regexp::regexp_interpreter::IrregexpInterpreter;
@@ -536,15 +537,15 @@ pub unsafe fn fp64_to_fp16_raw_bits(input: f64) -> u32 { DoubleToFloat16(input) 
 // Since floating point parameters and return value are not supported
 // for C-linkage functions on 32bit architectures, we should use raw bits.
 pub unsafe fn fp64_raw_bits_to_fp16_raw_bits_for_32bit_arch(hi: u32, lo: u32) -> u32 {
-    let input: usize = ((hi as usize) << 32) | lo as usize;
-    DoubleToFloat16(bit_cast_f64_usize(&raw const input)) as u32
+    let input = ((hi as usize) << 32) | lo as usize;
+    DoubleToFloat16(base_bit_cast_T_144_2b5b3::<usize, f64>(&raw const input)) as u32
 }
 
 // Since floating point parameters and return value are not supported
 // for C-linkage functions on 32bit architectures, we should use raw bits.
 pub unsafe fn fp16_raw_bits_ieee_to_fp32_raw_bits(input: u32) -> u32 {
     let value = fp16_ieee_to_fp32_value(input as u16);
-    bit_cast_u32_f32(&raw const value)
+    base_bit_cast_T_144_2b5b3::<f32, u32>(&raw const value)
 }
 
 impl ExternalReference {
@@ -621,8 +622,10 @@ impl ExternalReference {
 
 // Returns an smi if it needs to break, Code otherwise.
 pub unsafe fn DebugBreakAtEntry(isolate: *mut Isolate, raw_sfi: usize) -> usize {
-    let sfi =
-        Cast_SharedFunctionInfo_Object_Tagged(Tagged_Object::new_usize(raw_sfi), SourceLocation::CurrentIfDebug());
+    let sfi = internal_Cast_Tagged_Object_SourceLocation_520_19179::<SharedFunctionInfo>(
+        Tagged_Object::new_usize(raw_sfi),
+        SourceLocation::CurrentIfDebug(),
+    );
     if Debug::BreakAtEntry(Isolate::debug(isolate), sfi) {
         Smi::zero().base.ptr()
     } else {
@@ -631,14 +634,16 @@ pub unsafe fn DebugBreakAtEntry(isolate: *mut Isolate, raw_sfi: usize) -> usize 
 }
 
 pub unsafe fn DebugGetCoverageInfo(isolate: *mut Isolate, raw_sfi: usize) -> usize {
-    let sfi =
-        Cast_SharedFunctionInfo_Object_Tagged(Tagged_Object::new_usize(raw_sfi), SourceLocation::CurrentIfDebug());
+    let sfi = internal_Cast_Tagged_Object_SourceLocation_520_19179::<SharedFunctionInfo>(
+        Tagged_Object::new_usize(raw_sfi),
+        SourceLocation::CurrentIfDebug(),
+    );
     let mut debug_info = Debug::TryGetDebugInfo(Isolate::debug(isolate), sfi);
-    if debug_info.base.base.base.base.base.has_value()
-        && DebugInfo::HasCoverageInfo((*optional_Tagged_DebugInfo::__Cr_value_da7f7(&raw mut debug_info)).op_arrow())
+    if debug_info.base.base.base.base.base.__Cr_has_value_const_bef97()
+        && DebugInfo::HasCoverageInfo((*optional_Tagged_DebugInfo::__Cr_value_f7c19(&raw mut debug_info)).op_arrow())
     {
         return DebugInfo::coverage_info(
-            (*optional_Tagged_DebugInfo::__Cr_value_da7f7(&raw mut debug_info)).op_arrow(),
+            (*optional_Tagged_DebugInfo::__Cr_value_f7c19(&raw mut debug_info)).op_arrow(),
         )
         .base
         .base
@@ -711,7 +716,7 @@ impl ExternalReference {
 
     // Generated code calls C functions as C does, and ours want their arguments in other registers. So it gets the address of a stub, which hands
     // them on. The same function always has the same stub. What the function takes was told where its address was taken (rt::fn_address_with), so
-    // the kind of the reference isn't needed.
+    // the kind of the reference isn't needed. A simulator has its own way for that, and calls functions as C++ does.
     pub unsafe fn Redirect(external_function: usize, _type: ExternalReference_Type) -> usize {
         rt::stub(external_function)
     }
@@ -1335,107 +1340,109 @@ impl ExternalReference {
     }
 
     pub unsafe fn wasm_WebAssemblyCompile() -> Self {
-        Self::new_usize(rt::fn_address(WebAssemblyCompile as unsafe fn(*const FunctionCallbackInfo_Value)))
+        Self::new_usize(rt::fn_address(WebAssemblyCompile as unsafe fn(*const FunctionCallbackInfo<Value>)))
     }
 
     pub unsafe fn wasm_WebAssemblyExceptionGetArg() -> Self {
-        Self::new_usize(rt::fn_address(WebAssemblyExceptionGetArg as unsafe fn(*const FunctionCallbackInfo_Value)))
+        Self::new_usize(rt::fn_address(WebAssemblyExceptionGetArg as unsafe fn(*const FunctionCallbackInfo<Value>)))
     }
 
     pub unsafe fn wasm_WebAssemblyExceptionGetStack() -> Self {
-        Self::new_usize(rt::fn_address(WebAssemblyExceptionGetStack as unsafe fn(*const FunctionCallbackInfo_Value)))
+        Self::new_usize(rt::fn_address(WebAssemblyExceptionGetStack as unsafe fn(*const FunctionCallbackInfo<Value>)))
     }
 
     pub unsafe fn wasm_WebAssemblyExceptionIs() -> Self {
-        Self::new_usize(rt::fn_address(WebAssemblyExceptionIs as unsafe fn(*const FunctionCallbackInfo_Value)))
+        Self::new_usize(rt::fn_address(WebAssemblyExceptionIs as unsafe fn(*const FunctionCallbackInfo<Value>)))
     }
 
     pub unsafe fn wasm_WebAssemblyGlobalGetValue() -> Self {
-        Self::new_usize(rt::fn_address(WebAssemblyGlobalGetValue as unsafe fn(*const FunctionCallbackInfo_Value)))
+        Self::new_usize(rt::fn_address(WebAssemblyGlobalGetValue as unsafe fn(*const FunctionCallbackInfo<Value>)))
     }
 
     pub unsafe fn wasm_WebAssemblyGlobalSetValue() -> Self {
-        Self::new_usize(rt::fn_address(WebAssemblyGlobalSetValue as unsafe fn(*const FunctionCallbackInfo_Value)))
+        Self::new_usize(rt::fn_address(WebAssemblyGlobalSetValue as unsafe fn(*const FunctionCallbackInfo<Value>)))
     }
 
     pub unsafe fn wasm_WebAssemblyGlobalValueOf() -> Self {
-        Self::new_usize(rt::fn_address(WebAssemblyGlobalValueOf as unsafe fn(*const FunctionCallbackInfo_Value)))
+        Self::new_usize(rt::fn_address(WebAssemblyGlobalValueOf as unsafe fn(*const FunctionCallbackInfo<Value>)))
     }
 
     pub unsafe fn wasm_WebAssemblyInstanceGetExports() -> Self {
-        Self::new_usize(rt::fn_address(WebAssemblyInstanceGetExports as unsafe fn(*const FunctionCallbackInfo_Value)))
+        Self::new_usize(rt::fn_address(WebAssemblyInstanceGetExports as unsafe fn(*const FunctionCallbackInfo<Value>)))
     }
 
     pub unsafe fn wasm_WebAssemblyInstantiate() -> Self {
-        Self::new_usize(rt::fn_address(WebAssemblyInstantiate as unsafe fn(*const FunctionCallbackInfo_Value)))
+        Self::new_usize(rt::fn_address(WebAssemblyInstantiate as unsafe fn(*const FunctionCallbackInfo<Value>)))
     }
 
     pub unsafe fn wasm_WebAssemblyMemoryGetBuffer() -> Self {
-        Self::new_usize(rt::fn_address(WebAssemblyMemoryGetBuffer as unsafe fn(*const FunctionCallbackInfo_Value)))
+        Self::new_usize(rt::fn_address(WebAssemblyMemoryGetBuffer as unsafe fn(*const FunctionCallbackInfo<Value>)))
     }
 
     pub unsafe fn wasm_WebAssemblyMemoryGrow() -> Self {
-        Self::new_usize(rt::fn_address(WebAssemblyMemoryGrow as unsafe fn(*const FunctionCallbackInfo_Value)))
+        Self::new_usize(rt::fn_address(WebAssemblyMemoryGrow as unsafe fn(*const FunctionCallbackInfo<Value>)))
     }
 
     pub unsafe fn wasm_WebAssemblyMemoryMapDescriptor() -> Self {
-        Self::new_usize(rt::fn_address(WebAssemblyMemoryMapDescriptor as unsafe fn(*const FunctionCallbackInfo_Value)))
+        Self::new_usize(rt::fn_address(WebAssemblyMemoryMapDescriptor as unsafe fn(*const FunctionCallbackInfo<Value>)))
     }
 
     pub unsafe fn wasm_WebAssemblyMemoryMapDescriptorMap() -> Self {
         Self::new_usize(rt::fn_address(
-            WebAssemblyMemoryMapDescriptorMap as unsafe fn(*const FunctionCallbackInfo_Value),
+            WebAssemblyMemoryMapDescriptorMap as unsafe fn(*const FunctionCallbackInfo<Value>),
         ))
     }
 
     pub unsafe fn wasm_WebAssemblyMemoryMapDescriptorUnmap() -> Self {
         Self::new_usize(rt::fn_address(
-            WebAssemblyMemoryMapDescriptorUnmap as unsafe fn(*const FunctionCallbackInfo_Value),
+            WebAssemblyMemoryMapDescriptorUnmap as unsafe fn(*const FunctionCallbackInfo<Value>),
         ))
     }
 
     pub unsafe fn wasm_WebAssemblyMemoryToFixedLengthBuffer() -> Self {
         Self::new_usize(rt::fn_address(
-            WebAssemblyMemoryToFixedLengthBuffer as unsafe fn(*const FunctionCallbackInfo_Value),
+            WebAssemblyMemoryToFixedLengthBuffer as unsafe fn(*const FunctionCallbackInfo<Value>),
         ))
     }
 
     pub unsafe fn wasm_WebAssemblyMemoryToResizableBuffer() -> Self {
         Self::new_usize(rt::fn_address(
-            WebAssemblyMemoryToResizableBuffer as unsafe fn(*const FunctionCallbackInfo_Value),
+            WebAssemblyMemoryToResizableBuffer as unsafe fn(*const FunctionCallbackInfo<Value>),
         ))
     }
 
     pub unsafe fn wasm_WebAssemblyModuleCustomSections() -> Self {
-        Self::new_usize(rt::fn_address(WebAssemblyModuleCustomSections as unsafe fn(*const FunctionCallbackInfo_Value)))
+        Self::new_usize(rt::fn_address(
+            WebAssemblyModuleCustomSections as unsafe fn(*const FunctionCallbackInfo<Value>),
+        ))
     }
 
     pub unsafe fn wasm_WebAssemblyModuleExports() -> Self {
-        Self::new_usize(rt::fn_address(WebAssemblyModuleExports as unsafe fn(*const FunctionCallbackInfo_Value)))
+        Self::new_usize(rt::fn_address(WebAssemblyModuleExports as unsafe fn(*const FunctionCallbackInfo<Value>)))
     }
 
     pub unsafe fn wasm_WebAssemblyModuleImports() -> Self {
-        Self::new_usize(rt::fn_address(WebAssemblyModuleImports as unsafe fn(*const FunctionCallbackInfo_Value)))
+        Self::new_usize(rt::fn_address(WebAssemblyModuleImports as unsafe fn(*const FunctionCallbackInfo<Value>)))
     }
 
     pub unsafe fn wasm_WebAssemblyTableGet() -> Self {
-        Self::new_usize(rt::fn_address(WebAssemblyTableGet as unsafe fn(*const FunctionCallbackInfo_Value)))
+        Self::new_usize(rt::fn_address(WebAssemblyTableGet as unsafe fn(*const FunctionCallbackInfo<Value>)))
     }
 
     pub unsafe fn wasm_WebAssemblyTableGetLength() -> Self {
-        Self::new_usize(rt::fn_address(WebAssemblyTableGetLength as unsafe fn(*const FunctionCallbackInfo_Value)))
+        Self::new_usize(rt::fn_address(WebAssemblyTableGetLength as unsafe fn(*const FunctionCallbackInfo<Value>)))
     }
 
     pub unsafe fn wasm_WebAssemblyTableGrow() -> Self {
-        Self::new_usize(rt::fn_address(WebAssemblyTableGrow as unsafe fn(*const FunctionCallbackInfo_Value)))
+        Self::new_usize(rt::fn_address(WebAssemblyTableGrow as unsafe fn(*const FunctionCallbackInfo<Value>)))
     }
 
     pub unsafe fn wasm_WebAssemblyTableSet() -> Self {
-        Self::new_usize(rt::fn_address(WebAssemblyTableSet as unsafe fn(*const FunctionCallbackInfo_Value)))
+        Self::new_usize(rt::fn_address(WebAssemblyTableSet as unsafe fn(*const FunctionCallbackInfo<Value>)))
     }
 
     pub unsafe fn wasm_WebAssemblyValidate() -> Self {
-        Self::new_usize(rt::fn_address(WebAssemblyValidate as unsafe fn(*const FunctionCallbackInfo_Value)))
+        Self::new_usize(rt::fn_address(WebAssemblyValidate as unsafe fn(*const FunctionCallbackInfo<Value>)))
     }
 
     pub unsafe fn wasm_code_pointer_table() -> Self {
@@ -1647,14 +1654,14 @@ pub unsafe fn BaselinePCForNextExecutedBytecode(
     raw_bytecode_array: usize,
 ) -> usize {
     let code_obj = SbxCast_Code_TrustedObject_Tagged(
-        TrustedCast_TrustedObject_Object_Tagged(
+        internal_TrustedCast_Tagged_Object_SourceLocation_390_e77cb::<TrustedObject>(
             Tagged_Object::new_usize(raw_code_obj),
             SourceLocation::CurrentIfDebug(),
         ),
         SourceLocation::CurrentIfDebug(),
     );
     let bytecode_array = SbxCast_BytecodeArray_3dec(
-        TrustedCast_TrustedObject_Object_Tagged(
+        internal_TrustedCast_Tagged_Object_SourceLocation_390_e77cb::<TrustedObject>(
             Tagged_Object::new_usize(raw_bytecode_array),
             SourceLocation::CurrentIfDebug(),
         ),
@@ -1673,16 +1680,16 @@ impl ExternalReference {
 
     pub unsafe fn invoke_function_callback_generic() -> Self {
         let thunk_address: usize =
-            rt::fn_address(InvokeFunctionCallbackGeneric as unsafe fn(*const FunctionCallbackInfo_Value));
-        let thunk_type: ExternalReference_Type = Self::DIRECT_API_CALL;
+            rt::fn_address(InvokeFunctionCallbackGeneric as unsafe fn(*const FunctionCallbackInfo<Value>));
+        let thunk_type = Self::DIRECT_API_CALL;
         let mut thunk_fun = ApiFunction::new(thunk_address);
         Self::Create_ApiFunction_ptr(&raw mut thunk_fun, thunk_type)
     }
 
     pub unsafe fn invoke_function_callback_optimized() -> Self {
         let thunk_address: usize =
-            rt::fn_address(InvokeFunctionCallbackOptimized as unsafe fn(*const FunctionCallbackInfo_Value));
-        let thunk_type: ExternalReference_Type = Self::DIRECT_API_CALL;
+            rt::fn_address(InvokeFunctionCallbackOptimized as unsafe fn(*const FunctionCallbackInfo<Value>));
+        let thunk_type = Self::DIRECT_API_CALL;
         let mut thunk_fun = ApiFunction::new(thunk_address);
         Self::Create_ApiFunction_ptr(&raw mut thunk_fun, thunk_type)
     }
@@ -1700,8 +1707,8 @@ impl ExternalReference {
 
     pub unsafe fn invoke_accessor_getter_callback() -> Self {
         let thunk_address: usize =
-            rt::fn_address(InvokeAccessorGetterCallback_plain as unsafe fn(usize, *const PropertyCallbackInfo_Value));
-        let thunk_type: ExternalReference_Type = Self::DIRECT_GETTER_CALL;
+            rt::fn_address(InvokeAccessorGetterCallback_plain as unsafe fn(usize, *const PropertyCallbackInfo<Value>));
+        let thunk_type = Self::DIRECT_GETTER_CALL;
         let mut thunk_fun = ApiFunction::new(thunk_address);
         Self::Create_ApiFunction_ptr(&raw mut thunk_fun, thunk_type)
     }
@@ -1709,9 +1716,9 @@ impl ExternalReference {
     pub unsafe fn invoke_named_interceptor_getter_callback() -> Self {
         let thunk_address: usize = rt::fn_address(
             InvokeNamedInterceptorGetterCallback_plain
-                as unsafe fn(usize, *const PropertyCallbackInfo_Value) -> Intercepted,
+                as unsafe fn(usize, *const PropertyCallbackInfo<Value>) -> Intercepted,
         );
-        let thunk_type: ExternalReference_Type = Self::DIRECT_GETTER_CALL;
+        let thunk_type = Self::DIRECT_GETTER_CALL;
         let mut thunk_fun = ApiFunction::new(thunk_address);
         Self::Create_ApiFunction_ptr(&raw mut thunk_fun, thunk_type)
     }
@@ -1719,9 +1726,9 @@ impl ExternalReference {
     pub unsafe fn invoke_named_interceptor_setter_callback() -> Self {
         let thunk_address: usize = rt::fn_address(
             InvokeNamedInterceptorSetterCallback_plain
-                as unsafe fn(usize, usize, *const PropertyCallbackInfo_Boolean) -> Intercepted,
+                as unsafe fn(usize, usize, *const PropertyCallbackInfo<Boolean>) -> Intercepted,
         );
-        let thunk_type: ExternalReference_Type = Self::DIRECT_SETTER_CALL;
+        let thunk_type = Self::DIRECT_SETTER_CALL;
         let mut thunk_fun = ApiFunction::new(thunk_address);
         Self::Create_ApiFunction_ptr(&raw mut thunk_fun, thunk_type)
     }
@@ -2146,7 +2153,10 @@ impl ExternalReference {
 
 pub unsafe fn StringWriteToFlatOneByte(source: usize, sink: *mut u8, start: i32, length: i32) {
     String_::WriteToFlat_u8(
-        Cast_String__Object_Tagged(Tagged_Object::new_usize(source), SourceLocation::CurrentIfDebug()),
+        internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
+            Tagged_Object::new_usize(source),
+            SourceLocation::CurrentIfDebug(),
+        ),
         sink,
         start as u32,
         length as u32,
@@ -2155,7 +2165,10 @@ pub unsafe fn StringWriteToFlatOneByte(source: usize, sink: *mut u8, start: i32,
 
 pub unsafe fn StringWriteToFlatTwoByte(source: usize, sink: *mut u16, start: i32, length: i32) {
     String_::WriteToFlat_u16(
-        Cast_String__Object_Tagged(Tagged_Object::new_usize(source), SourceLocation::CurrentIfDebug()),
+        internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
+            Tagged_Object::new_usize(source),
+            SourceLocation::CurrentIfDebug(),
+        ),
         sink,
         start as u32,
         length as u32,
@@ -2169,7 +2182,11 @@ pub unsafe fn ExternalOneByteStringGetChars(string: usize) -> *const u8 {
         c"IsExternalOneByteString(Tagged<Object>(string))"
     );
     ExternalOneByteString::GetChars(
-        Cast_0a4b(Tagged_Object::new_usize(string), SourceLocation::CurrentIfDebug()).op_arrow(),
+        internal_Cast_Tagged_Object_SourceLocation_520_19179::<ExternalOneByteString>(
+            Tagged_Object::new_usize(string),
+            SourceLocation::CurrentIfDebug(),
+        )
+        .op_arrow(),
     )
 }
 
@@ -2180,7 +2197,11 @@ pub unsafe fn ExternalTwoByteStringGetChars(string: usize) -> *const u16 {
         c"IsExternalTwoByteString(Tagged<Object>(string))"
     );
     ExternalTwoByteString::GetChars(
-        Cast_938b(Tagged_Object::new_usize(string), SourceLocation::CurrentIfDebug()).op_arrow(),
+        internal_Cast_Tagged_Object_SourceLocation_520_19179::<ExternalTwoByteString>(
+            Tagged_Object::new_usize(string),
+            SourceLocation::CurrentIfDebug(),
+        )
+        .op_arrow(),
     )
 }
 
@@ -2278,7 +2299,10 @@ impl ExternalReference {
 }
 
 pub unsafe fn JSReceiverCreateIdentityHash(isolate: *mut Isolate, raw_key: usize) -> usize {
-    let key = Cast_JSReceiver_Object_Tagged(Tagged_Object::new_usize(raw_key), SourceLocation::CurrentIfDebug());
+    let key = internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSReceiver>(
+        Tagged_Object::new_usize(raw_key),
+        SourceLocation::CurrentIfDebug(),
+    );
     JSReceiver::CreateIdentityHash(isolate, key).base.ptr()
 }
 
@@ -2531,8 +2555,14 @@ impl ExternalReference {
 }
 
 pub unsafe fn ConvertOneByteToLower(raw_src: usize, raw_dst: usize) -> usize {
-    let src = Cast_String__Object_Tagged(Tagged_Object::new_usize(raw_src), SourceLocation::CurrentIfDebug());
-    let dst = Cast_String__Object_Tagged(Tagged_Object::new_usize(raw_dst), SourceLocation::CurrentIfDebug());
+    let src = internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
+        Tagged_Object::new_usize(raw_src),
+        SourceLocation::CurrentIfDebug(),
+    );
+    let dst = internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
+        Tagged_Object::new_usize(raw_dst),
+        SourceLocation::CurrentIfDebug(),
+    );
     Intl::ConvertOneByteToLower(src, dst).base.base.ptr()
 }
 
@@ -2603,7 +2633,10 @@ impl ExternalReference {
 }
 
 pub unsafe fn InvalidatePrototypeChainsWrapper(raw_map: usize) -> usize {
-    let map = Cast_Map_Object_Tagged(Tagged_Object::new_usize(raw_map), SourceLocation::CurrentIfDebug());
+    let map = internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
+        Tagged_Object::new_usize(raw_map),
+        SourceLocation::CurrentIfDebug(),
+    );
     JSObject::InvalidatePrototypeChains(map).base.base.ptr()
 }
 
@@ -2661,7 +2694,7 @@ impl ExternalReference {
 }
 
 pub unsafe fn atomic_pair_store(address: isize, value_low: i32, value_high: i32) {
-    let value: isize = ((value_high as isize) << 32) | (value_low as u32 & 0xFFFFFFFF) as isize;
+    let value = ((value_high as isize) << 32) | (value_low & -1) as u32 as isize;
     atomic_store_isize(address as usize as *mut atomic_isize, value);
 }
 
@@ -2675,7 +2708,7 @@ impl ExternalReference {
 }
 
 pub unsafe fn atomic_pair_add(address: isize, value_low: i32, value_high: i32) -> isize {
-    let value: isize = ((value_high as isize) << 32) | (value_low as u32 & 0xFFFFFFFF) as isize;
+    let value = ((value_high as isize) << 32) | (value_low & -1) as u32 as isize;
     atomic_fetch_add_isize(address as usize as *mut atomic_isize, value)
 }
 
@@ -2689,7 +2722,7 @@ impl ExternalReference {
 }
 
 pub unsafe fn atomic_pair_sub(address: isize, value_low: i32, value_high: i32) -> isize {
-    let value: isize = ((value_high as isize) << 32) | (value_low as u32 & 0xFFFFFFFF) as isize;
+    let value = ((value_high as isize) << 32) | (value_low & -1) as u32 as isize;
     atomic_fetch_sub_isize(address as usize as *mut atomic_isize, value)
 }
 
@@ -2703,7 +2736,7 @@ impl ExternalReference {
 }
 
 pub unsafe fn atomic_pair_and(address: isize, value_low: i32, value_high: i32) -> isize {
-    let value: isize = ((value_high as isize) << 32) | (value_low as u32 & 0xFFFFFFFF) as isize;
+    let value = ((value_high as isize) << 32) | (value_low & -1) as u32 as isize;
     atomic_fetch_and_isize_0(address as usize as *mut atomic_isize, value)
 }
 
@@ -2717,7 +2750,7 @@ impl ExternalReference {
 }
 
 pub unsafe fn atomic_pair_or(address: isize, value_low: i32, value_high: i32) -> isize {
-    let value: isize = ((value_high as isize) << 32) | (value_low as u32 & 0xFFFFFFFF) as isize;
+    let value = ((value_high as isize) << 32) | (value_low & -1) as u32 as isize;
     atomic_fetch_or_isize_0(address as usize as *mut atomic_isize, value)
 }
 
@@ -2731,7 +2764,7 @@ impl ExternalReference {
 }
 
 pub unsafe fn atomic_pair_xor(address: isize, value_low: i32, value_high: i32) -> isize {
-    let value: isize = ((value_high as isize) << 32) | (value_low as u32 & 0xFFFFFFFF) as isize;
+    let value = ((value_high as isize) << 32) | (value_low & -1) as u32 as isize;
     atomic_fetch_xor_isize_0(address as usize as *mut atomic_isize, value)
 }
 
@@ -2745,7 +2778,7 @@ impl ExternalReference {
 }
 
 pub unsafe fn atomic_pair_exchange(address: isize, value_low: i32, value_high: i32) -> isize {
-    let value: isize = ((value_high as isize) << 32) | (value_low as u32 & 0xFFFFFFFF) as isize;
+    let value = ((value_high as isize) << 32) | (value_low & -1) as u32 as isize;
     atomic_exchange_isize(address as usize as *mut atomic_isize, value)
 }
 
@@ -2765,9 +2798,13 @@ pub unsafe fn atomic_pair_compare_exchange(
     new_value_low: i32,
     new_value_high: i32,
 ) -> usize {
-    let mut old_value: usize = ((old_value_high as usize) << 32) | (old_value_low as u32 & 0xFFFFFFFF) as usize;
-    let new_value: usize = ((new_value_high as usize) << 32) | (new_value_low as u32 & 0xFFFFFFFF) as usize;
-    atomic_compare_exchange_strong_usize(address as usize as *mut atomic_usize, &raw mut old_value, new_value);
+    let mut old_value = ((old_value_high as usize) << 32) | (old_value_low & -1) as u32 as usize;
+    let new_value = ((new_value_high as usize) << 32) | (new_value_low & -1) as u32 as usize;
+    atomic_compare_exchange_strong_usize(
+        address as usize as *mut __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+        &raw mut old_value,
+        new_value,
+    );
     old_value
 }
 
@@ -2781,8 +2818,10 @@ impl ExternalReference {
 }
 
 pub unsafe fn EnterContextWrapper(hsi: *mut HandleScopeImplementer, raw_context: usize) -> i32 {
-    let context =
-        Cast_NativeContext_Object_Tagged(Tagged_Object::new_usize(raw_context), SourceLocation::CurrentIfDebug());
+    let context = internal_Cast_Tagged_Object_SourceLocation_520_19179::<NativeContext>(
+        Tagged_Object::new_usize(raw_context),
+        SourceLocation::CurrentIfDebug(),
+    );
     HandleScopeImplementer::EnterContext(hsi, context);
     0
 }
@@ -2804,9 +2843,9 @@ pub unsafe fn hash_value(reference: ExternalReference) -> usize {
     if (*v8_flags.p()).predictable.to_bool() {
         // Avoid ASLR non-determinism in predictable mode. For this, just take the
         // lowest 12 bit corresponding to a 4K page size.
-        return rt::zeroed!(hash_usize).call(reference.raw() & 0xfff);
+        return rt::zeroed!(hash<usize>).call_usize_ref(reference.raw() & 0xfff);
     }
-    rt::zeroed!(hash_usize).call(reference.raw())
+    rt::zeroed!(hash<usize>).call_usize_ref(reference.raw())
 }
 
 #[inline]
@@ -3005,6 +3044,11 @@ impl ExternalReference {
 
     #[inline]
     pub unsafe fn raw(self) -> usize { self.raw_ }
+
+    // Returns the machine code behind a function pointer or a redirection
+    // trampoline: the symbol table has the function's name for that address.
+    // Returns the same address where a function pointer is one of code.
+    pub unsafe fn EntrypointOf(function: usize) -> usize { rt::code_of(function) }
 
     // IsolateFieldId's are encoded as `id + kFirstIsolateFieldIdValue` in order
     // to avoid clash between first IsolateFieldId and kNullAddress.

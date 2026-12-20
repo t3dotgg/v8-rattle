@@ -4,28 +4,27 @@
 //
 // From test/unittests/parser/ast-value-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_173b, unique_ptr_49ca, unique_ptr_7bb3};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::src::ast::ast::{AstNodeFactory, Literal};
 use crate::src::ast::ast_value_factory::{AstBigInt, AstRawString, AstValueFactory};
-use crate::src::common::assert_scope::DisallowGarbageCollection;
+use crate::src::common::assert_scope::internal_PerThreadAssertScopeEmpty_a2f5d;
 use crate::src::common::globals::{AllocationHint, allocation_type, kNoSourcePosition};
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{DirectHandle_SeqTwoByteString, DirectHandle_String_};
+use crate::src::handles::handles::DirectHandle;
 use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::numbers::hash_seed::HashSeed;
 use crate::src::objects::name::Name;
 use crate::src::objects::string::{SeqTwoByteString, SharedStringAccessGuardIfNeeded, String_};
 use crate::src::utils::memcopy::CopyChars_i8_u16;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    make_unique_2955, make_unique_6770, make_unique_a64d, unique_ptr_173b, unique_ptr_49ca, unique_ptr_7bb3,
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_AstValueTest;
+use crate::test_::unittests::test_utils::{
+    TestWithIsolateAndZone, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
 };
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_AstValueTest, SuiteApiResolver_AstValueTest,
-};
-use crate::test_::unittests::test_utils::{TestWithIsolateAndZone, v8_TestWithIsolate};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -35,7 +34,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
@@ -79,18 +78,22 @@ impl AstValueTest {
     pub unsafe fn dtor(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const AstValueTest_VTABLE.0.0.slots as *const rt::Table;
         AstValueFactory::dtor(&raw mut (*this).ast_value_factory_);
-        TestWithIsolateAndZone::dtor(this as *mut TestWithIsolateAndZone);
+        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::ctor(this as *mut TestWithIsolateAndZone);
+        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) = &raw const AstValueTest_VTABLE.0.0.slots as *const rt::Table;
         AstValueFactory::ctor(
             &raw mut (*this).ast_value_factory_,
             TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-            Isolate::ast_string_constants(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
-            HashSeed::new_Isolate_ptr(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
+            Isolate::ast_string_constants(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )),
+            HashSeed::new_Isolate_ptr(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )),
         );
         (*this).ast_node_factory_ = AstNodeFactory::new(
             &raw mut (*this).ast_value_factory_,
@@ -109,42 +112,45 @@ impl AstValueTest {
     }
 
     #[inline]
-    pub unsafe fn CreateTwoByteString(this: *mut Self, str_: *const i8) -> DirectHandle_String_ {
+    pub unsafe fn CreateTwoByteString(this: *mut Self, str_: *const i8) -> DirectHandle<String_> {
         let length = rt::strlen(str_) as i32;
-        let result = DirectHandle_SeqTwoByteString::new_SeqTwoByteString(
-            FactoryBase_Factory::NewRawTwoByteString(
-                Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate))
-                    as *mut FactoryBase_Factory,
+        let result = DirectHandle::<SeqTwoByteString>::internal_new_T_674_f08ef(
+            FactoryBase::<Factory>::internal_NewRawTwoByteString_u32_AllocationType_AllocationHint_2cbcf(
+                Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                )) as *mut FactoryBase<Factory>,
                 length as u32,
                 allocation_type::kYoung,
                 AllocationHint::new(),
             )
             .ToHandleChecked(),
         );
-        let no_gc = DisallowGarbageCollection::new();
+        let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
         CopyChars_i8_u16(
-            SeqTwoByteString::GetChars(result.op_arrow().op_arrow().op_arrow(), no_gc),
+            SeqTwoByteString::GetChars(result.op_arrow().internal_op_arrow_const_e867b().op_arrow(), no_gc),
             str_,
             length as usize,
         );
-        DirectHandle_String_::new_SeqTwoByteString_DirectHandle_SeqTwoByteString(result)
+        DirectHandle::<String_>::new_T_669::<SeqTwoByteString>(result)
     }
 
     #[inline]
-    pub unsafe fn CreateTwoByteStringWithNonOneByte(this: *mut Self) -> DirectHandle_String_ {
-        let result = DirectHandle_SeqTwoByteString::new_SeqTwoByteString(
-            FactoryBase_Factory::NewRawTwoByteString(
-                Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate))
-                    as *mut FactoryBase_Factory,
+    pub unsafe fn CreateTwoByteStringWithNonOneByte(this: *mut Self) -> DirectHandle<String_> {
+        let result = DirectHandle::<SeqTwoByteString>::internal_new_T_674_f08ef(
+            FactoryBase::<Factory>::internal_NewRawTwoByteString_u32_AllocationType_AllocationHint_2cbcf(
+                Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                )) as *mut FactoryBase<Factory>,
                 1,
                 allocation_type::kYoung,
                 AllocationHint::new(),
             )
             .ToHandleChecked(),
         );
-        let no_gc = DisallowGarbageCollection::new();
-        *SeqTwoByteString::GetChars(result.op_arrow().op_arrow().op_arrow(), no_gc).add(0) = 0x1234;
-        DirectHandle_String_::new_SeqTwoByteString_DirectHandle_SeqTwoByteString(result)
+        let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
+        *SeqTwoByteString::GetChars(result.op_arrow().internal_op_arrow_const_e867b().op_arrow(), no_gc).add(0) =
+            0x1234;
+        DirectHandle::<String_>::new_T_669::<SeqTwoByteString>(result)
     }
 }
 
@@ -276,7 +282,7 @@ pub unsafe fn start_AstValueTest_AstRawStringAsArrayIndex_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7bb3);
-        string::ctor_0(t_1.p(), c"AstValueTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AstValueTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AstRawStringAsArrayIndex".as_ptr(),
@@ -289,7 +295,7 @@ pub unsafe fn start_AstValueTest_AstRawStringAsArrayIndex_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -298,16 +304,18 @@ pub unsafe fn start_AstValueTest_AstRawStringAsArrayIndex_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_AstValueTest(),
-            SuiteApiResolver_AstValueTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<AstValueTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(),
                 54,
             ),
-            SuiteApiResolver_AstValueTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<AstValueTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(),
                 54,
             ),
             unique_ptr_7bb3::release({
-                *t_4.p() = make_unique_2955();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AstValueTest_AstRawStringAsArrayIndex_Test>>(
+                    TestFactoryImpl::<AstValueTest_AstRawStringAsArrayIndex_Test>::internal_new_f7cab(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -345,9 +353,10 @@ impl AstValueTest_AstRawStringAsArrayIndex_Test_TestBody_Lambda {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         58,
                         string::to_string_view({
@@ -474,7 +483,7 @@ impl AstValueTest_GetStringNormalizesOneByteContent_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(String_::IsTwoByteRepresentation(
-                    two_byte_str.op_arrow().op_arrow().op_arrow(),
+                    two_byte_str.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 )),
                 expected_result: true,
             };
@@ -489,9 +498,10 @@ impl AstValueTest_GetStringNormalizesOneByteContent_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         92,
                         string::to_string_view({
@@ -511,10 +521,14 @@ impl AstValueTest_GetStringNormalizesOneByteContent_Test {
         }
         let raw: *const AstRawString = {
             rt::temp!(t_5, SharedStringAccessGuardIfNeeded);
-            AstValueFactory::GetString(&raw mut (*this).base.ast_value_factory_, two_byte_str.op_deref(), {
-                SharedStringAccessGuardIfNeeded::NotNeeded(t_5.p());
-                t_5.live()
-            })
+            AstValueFactory::GetString(
+                &raw mut (*this).base.ast_value_factory_,
+                two_byte_str.internal_op_deref_const_6bcd5(),
+                {
+                    SharedStringAccessGuardIfNeeded::NotNeeded(t_5.p());
+                    t_5.live()
+                },
+            )
         };
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -532,9 +546,10 @@ impl AstValueTest_GetStringNormalizesOneByteContent_Test {
                     AssertHelper::ctor_string_view(
                         t_8.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         95,
                         string::to_string_view({
@@ -569,9 +584,10 @@ impl AstValueTest_GetStringNormalizesOneByteContent_Test {
                     AssertHelper::ctor_string_view(
                         t_12.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         97,
                         string::to_string_view({
@@ -619,13 +635,15 @@ impl AstValueTest_GetStringNormalizesOneByteContent_Test {
         // Also check that internalizing a two-byte integer-index string (unhashed or
         // pre-hashed) canonicalizes it to one-byte in the StringTable.
         let internalized_unhashed = Factory::InternalizeString_String__DirectHandle_String_(
-            Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
+            Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )),
             two_byte_str,
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(String_::IsOneByteRepresentation(
-                    internalized_unhashed.op_arrow().op_arrow().op_arrow(),
+                    internalized_unhashed.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 )),
                 expected_result: true,
             };
@@ -640,9 +658,10 @@ impl AstValueTest_GetStringNormalizesOneByteContent_Test {
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         104,
                         string::to_string_view({
@@ -662,15 +681,17 @@ impl AstValueTest_GetStringNormalizesOneByteContent_Test {
         }
         let prehashed_two_byte_str =
             AstValueTest::CreateTwoByteString(this as *mut AstValueTest, c"1000000001".as_ptr());
-        Name::EnsureRawHash(prehashed_two_byte_str.op_arrow().op_arrow().op_arrow() as *mut Name);
+        Name::EnsureRawHash(prehashed_two_byte_str.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Name);
         let internalized_prehashed = Factory::InternalizeString_String__DirectHandle_String_(
-            Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
+            Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )),
             prehashed_two_byte_str,
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(String_::IsOneByteRepresentation(
-                    internalized_prehashed.op_arrow().op_arrow().op_arrow(),
+                    internalized_prehashed.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 )),
                 expected_result: true,
             };
@@ -685,9 +706,10 @@ impl AstValueTest_GetStringNormalizesOneByteContent_Test {
                     AssertHelper::ctor_string_view(
                         t_23.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         111,
                         string::to_string_view({
@@ -709,7 +731,7 @@ impl AstValueTest_GetStringNormalizesOneByteContent_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(String_::IsTwoByteRepresentation(
-                    non_one_byte_str.op_arrow().op_arrow().op_arrow(),
+                    non_one_byte_str.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 )),
                 expected_result: true,
             };
@@ -724,9 +746,10 @@ impl AstValueTest_GetStringNormalizesOneByteContent_Test {
                     AssertHelper::ctor_string_view(
                         t_27.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         114,
                         string::to_string_view({
@@ -746,10 +769,14 @@ impl AstValueTest_GetStringNormalizesOneByteContent_Test {
         }
         let raw_non_one_byte: *const AstRawString = {
             rt::temp!(t_29, SharedStringAccessGuardIfNeeded);
-            AstValueFactory::GetString(&raw mut (*this).base.ast_value_factory_, non_one_byte_str.op_deref(), {
-                SharedStringAccessGuardIfNeeded::NotNeeded(t_29.p());
-                t_29.live()
-            })
+            AstValueFactory::GetString(
+                &raw mut (*this).base.ast_value_factory_,
+                non_one_byte_str.internal_op_deref_const_6bcd5(),
+                {
+                    SharedStringAccessGuardIfNeeded::NotNeeded(t_29.p());
+                    t_29.live()
+                },
+            )
         };
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -767,9 +794,10 @@ impl AstValueTest_GetStringNormalizesOneByteContent_Test {
                     AssertHelper::ctor_string_view(
                         t_32.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         117,
                         string::to_string_view({
@@ -806,9 +834,10 @@ impl AstValueTest_GetStringNormalizesOneByteContent_Test {
                     AssertHelper::ctor_string_view(
                         t_36.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         118,
                         string::to_string_view({
@@ -837,7 +866,7 @@ pub unsafe fn start_AstValueTest_GetStringNormalizesOneByteContent_Test_test_inf
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_49ca);
-        string::ctor_0(t_1.p(), c"AstValueTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AstValueTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetStringNormalizesOneByteContent".as_ptr(),
@@ -850,7 +879,7 @@ pub unsafe fn start_AstValueTest_GetStringNormalizesOneByteContent_Test_test_inf
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -859,16 +888,18 @@ pub unsafe fn start_AstValueTest_GetStringNormalizesOneByteContent_Test_test_inf
                 t_2.live()
             },
             GetTypeId_AstValueTest(),
-            SuiteApiResolver_AstValueTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<AstValueTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(),
                 90,
             ),
-            SuiteApiResolver_AstValueTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<AstValueTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(),
                 90,
             ),
             unique_ptr_49ca::release({
-                *t_4.p() = make_unique_6770();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AstValueTest_GetStringNormalizesOneByteContent_Test>>(
+                    TestFactoryImpl::<AstValueTest_GetStringNormalizesOneByteContent_Test>::internal_new_3decb(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -943,9 +974,10 @@ impl AstValueTest_BigIntToBooleanIsTrue_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         122,
                         string::to_string_view({
@@ -982,9 +1014,10 @@ impl AstValueTest_BigIntToBooleanIsTrue_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         123,
                         string::to_string_view({
@@ -1021,9 +1054,10 @@ impl AstValueTest_BigIntToBooleanIsTrue_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         124,
                         string::to_string_view({
@@ -1060,9 +1094,10 @@ impl AstValueTest_BigIntToBooleanIsTrue_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         125,
                         string::to_string_view({
@@ -1099,9 +1134,10 @@ impl AstValueTest_BigIntToBooleanIsTrue_Test {
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         126,
                         string::to_string_view({
@@ -1138,9 +1174,10 @@ impl AstValueTest_BigIntToBooleanIsTrue_Test {
                     AssertHelper::ctor_string_view(
                         t_23.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         127,
                         string::to_string_view({
@@ -1177,9 +1214,10 @@ impl AstValueTest_BigIntToBooleanIsTrue_Test {
                     AssertHelper::ctor_string_view(
                         t_27.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         128,
                         string::to_string_view({
@@ -1216,9 +1254,10 @@ impl AstValueTest_BigIntToBooleanIsTrue_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         130,
                         string::to_string_view({
@@ -1255,9 +1294,10 @@ impl AstValueTest_BigIntToBooleanIsTrue_Test {
                     AssertHelper::ctor_string_view(
                         t_35.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         131,
                         string::to_string_view({
@@ -1294,9 +1334,10 @@ impl AstValueTest_BigIntToBooleanIsTrue_Test {
                     AssertHelper::ctor_string_view(
                         t_39.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         132,
                         string::to_string_view({
@@ -1333,9 +1374,10 @@ impl AstValueTest_BigIntToBooleanIsTrue_Test {
                     AssertHelper::ctor_string_view(
                         t_43.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         133,
                         string::to_string_view({
@@ -1372,9 +1414,10 @@ impl AstValueTest_BigIntToBooleanIsTrue_Test {
                     AssertHelper::ctor_string_view(
                         t_47.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         134,
                         string::to_string_view({
@@ -1411,9 +1454,10 @@ impl AstValueTest_BigIntToBooleanIsTrue_Test {
                     AssertHelper::ctor_string_view(
                         t_51.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         135,
                         string::to_string_view({
@@ -1450,9 +1494,10 @@ impl AstValueTest_BigIntToBooleanIsTrue_Test {
                     AssertHelper::ctor_string_view(
                         t_55.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         136,
                         string::to_string_view({
@@ -1476,47 +1521,50 @@ impl AstValueTest_BigIntToBooleanIsTrue_Test {
 pub static AstValueTest_BigIntToBooleanIsTrue_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_AstValueTest_BigIntToBooleanIsTrue_Test_test_info_() {
-    *AstValueTest_BigIntToBooleanIsTrue_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_173b);
-        string::ctor_0(t_1.p(), c"AstValueTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"BigIntToBooleanIsTrue".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *AstValueTest_BigIntToBooleanIsTrue_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_173b);
+            string::ctor_0(t_1.p(), c"AstValueTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"BigIntToBooleanIsTrue".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        121,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_AstValueTest(),
+                SuiteApiResolver::<AstValueTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(),
                     121,
-                );
-                t_2.live()
-            },
-            GetTypeId_AstValueTest(),
-            SuiteApiResolver_AstValueTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(),
-                121,
-            ),
-            SuiteApiResolver_AstValueTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(),
-                121,
-            ),
-            unique_ptr_173b::release({
-                *t_4.p() = make_unique_a64d();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<AstValueTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/parser/ast-value-unittest.cc".as_ptr(),
+                    121,
+                ),
+                unique_ptr_173b::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<AstValueTest_BigIntToBooleanIsTrue_Test>>(
+                        TestFactoryImpl::<AstValueTest_BigIntToBooleanIsTrue_Test>::internal_new_bae22(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl AstValueTest_BigIntToBooleanIsTrue_Test {

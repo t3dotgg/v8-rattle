@@ -4,21 +4,22 @@
 //
 // From src/sandbox/bytecode-verifier.cc, src/sandbox/bytecode-verifier.h
 
+use crate::opaque::HeapObjectSizeTag;
 use crate::src::base::bounds::IsInHalfOpenRange_i32_i32;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::numerics::checked_math::CheckedNumeric_i32;
-use crate::src::base::strong_alias::SafeHeapObjectSize;
+use crate::src::base::numerics::checked_math::CheckedNumeric;
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::codegen::bailout_reason::IsValidAbortReason;
 use crate::src::codegen::handler_table::HandlerTable;
 use crate::src::common::globals::kJSArgcReceiverSlots;
 use crate::src::flags::flags::v8_flags;
-use crate::src::handles::handles::Handle_BytecodeArray;
+use crate::src::handles::handles::Handle;
 use crate::src::interpreter::bytecode_array_iterator::{
     BytecodeArrayIterator, JumpTableTargetOffsets, JumpTableTargetOffsets_iterator,
 };
 use crate::src::interpreter::bytecode_operands::{operand_scale, operand_type};
 use crate::src::interpreter::bytecode_register::Register;
-use crate::src::interpreter::bytecodes::{Bytecode, Bytecodes, bytecode};
+use crate::src::interpreter::bytecodes::{Bytecodes, bytecode};
 use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::fixed_array_base::TrustedFixedArrayBase;
 use crate::src::runtime::runtime::{Runtime, Runtime_FunctionId};
@@ -28,18 +29,18 @@ use crate::src::zone::zone::Zone;
 
 impl BytecodeVerifier {
     // static
-    pub unsafe fn Verify(isolate: IsolateForSandbox, bytecode: Handle_BytecodeArray, zone: *mut Zone) {
+    pub unsafe fn Verify(isolate: IsolateForSandbox, bytecode: Handle<BytecodeArray>, zone: *mut Zone) {
         if (*v8_flags.p()).verify_bytecode_full.to_bool() {
             Self::VerifyFull(isolate, bytecode, zone);
         } else if (*v8_flags.p()).verify_bytecode_light.to_bool() {
             Self::VerifyLight(isolate, bytecode, zone);
         }
-        BytecodeArray::MarkVerified(bytecode.op_arrow().op_arrow(), isolate);
+        BytecodeArray::MarkVerified(bytecode.internal_op_arrow_const_e867b().op_arrow(), isolate);
     }
 
     // static
-    pub unsafe fn VerifyLight(isolate: IsolateForSandbox, bytecode: Handle_BytecodeArray, zone: *mut Zone) {
-        let bytecode_length = BytecodeArray::length(bytecode.op_arrow().op_arrow()) as u32;
+    pub unsafe fn VerifyLight(isolate: IsolateForSandbox, bytecode: Handle<BytecodeArray>, zone: *mut Zone) {
+        let bytecode_length = BytecodeArray::length(bytecode.internal_op_arrow_const_e867b().op_arrow()) as u32;
         rt::local!(valid_offsets, BitVector);
         BitVector::ctor_i32(valid_offsets, bytecode_length as i32, zone);
         rt::local!(seen_jumps, BitVector);
@@ -79,7 +80,7 @@ impl BytecodeVerifier {
         }
         Self::Check(BitVector::IsSubsetOf(seen_jumps, valid_offsets), c"Invalid control-flow".as_ptr());
         rt::local!(table, HandlerTable);
-        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode.op_deref());
+        HandlerTable::ctor_Tagged_BytecodeArray(table, bytecode.internal_op_deref_const_a21ff());
         let mut i: u32 = 0;
         while i < HandlerTable::NumberOfRangeEntries(table) {
             let start = HandlerTable::GetRangeStart(table, i) as u32;
@@ -93,7 +94,7 @@ impl BytecodeVerifier {
             );
             let data = HandlerTable::GetRangeData(table, i);
             Self::Check(
-                data >= 0 && data < BytecodeArray::register_count(bytecode.op_arrow().op_arrow()),
+                data >= 0 && data < BytecodeArray::register_count(bytecode.internal_op_arrow_const_e867b().op_arrow()),
                 c"Invalid exception handler data".as_ptr(),
             );
             i = i.wrapping_add(1);
@@ -101,20 +102,23 @@ impl BytecodeVerifier {
     }
 
     // static
-    pub unsafe fn VerifyFull(isolate: IsolateForSandbox, mut bytecode: Handle_BytecodeArray, zone: *mut Zone) {
+    pub unsafe fn VerifyFull(isolate: IsolateForSandbox, mut bytecode: Handle<BytecodeArray>, zone: *mut Zone) {
         let VerifyRegister = BytecodeVerifier_VerifyFull_Lambda { bytecode: &raw mut bytecode };
-        let incoming_new_target_or_generator =
-            BytecodeArray::incoming_new_target_or_generator_register(bytecode.op_arrow().op_arrow());
+        let incoming_new_target_or_generator = BytecodeArray::incoming_new_target_or_generator_register(
+            bytecode.internal_op_arrow_const_e867b().op_arrow(),
+        );
         if incoming_new_target_or_generator.is_valid() {
             BytecodeVerifier_VerifyFull_Lambda::call(&raw const VerifyRegister, incoming_new_target_or_generator, true);
         }
-        let constant_pool_length = *SafeHeapObjectSize::base_value_a903e(&mut TrustedFixedArrayBase::ulength(
-            &raw const (*BytecodeArray::constant_pool(bytecode.op_arrow().op_arrow()).op_arrow()).base.base,
-        ));
+        let constant_pool_length =
+            *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut TrustedFixedArrayBase::ulength(
+                BytecodeArray::constant_pool(bytecode.internal_op_arrow_const_e867b().op_arrow()).op_arrow()
+                    as *const TrustedFixedArrayBase,
+            ));
         rt::local!(iterator, BytecodeArrayIterator);
         BytecodeArrayIterator::ctor(iterator, bytecode, 0);
         let _iterator = rt::guard(iterator);
-        let mut previous_bytecode: Bytecode = bytecode::kIllegal;
+        let mut previous_bytecode = bytecode::kIllegal;
         let mut previous_bytecode_end: i32 = 0;
         while !BytecodeArrayIterator::done(iterator) {
             let current_bytecode = BytecodeArrayIterator::current_bytecode(iterator);
@@ -125,7 +129,7 @@ impl BytecodeVerifier {
             // a bug, so we have to disallow it here for fuzzer cleanliness.
             Self::Check(current_bytecode != bytecode::kIllegal, c"Illegal bytecode".as_ptr());
             let current_bytecode_start = BytecodeArrayIterator::current_offset(iterator);
-            let current_bytecode_end: i32 =
+            let current_bytecode_end =
                 current_bytecode_start.wrapping_add(BytecodeArrayIterator::current_bytecode_size(iterator));
             previous_bytecode_end = current_bytecode_end;
             if BytecodeArrayIterator::current_operand_scale(iterator) > operand_scale::kSingle {
@@ -161,8 +165,8 @@ impl BytecodeVerifier {
                                 );
                             }
                             if count > 1 {
-                                let mut end_index = CheckedNumeric_i32::new_i32(start.index());
-                                CheckedNumeric_i32::op_add_assign_u32(&raw mut end_index, count.wrapping_sub(1));
+                                let mut end_index = CheckedNumeric::<i32>::new_i32(start.index());
+                                CheckedNumeric::<i32>::op_add_assign_u32(&raw mut end_index, count.wrapping_sub(1));
                                 Self::Check(end_index.IsValid_i32(), c"Register range end overflows".as_ptr());
                                 let end = Register::new(end_index.ValueOrDie_i32_CheckOnFailure().to_i32_i32());
                                 BytecodeVerifier_VerifyFull_Lambda::call(&raw const VerifyRegister, end, is_output);
@@ -215,7 +219,7 @@ impl BytecodeVerifier {
             BytecodeArrayIterator::Advance(iterator);
         }
         Self::Check(
-            previous_bytecode_end == BytecodeArray::length(bytecode.op_arrow().op_arrow()),
+            previous_bytecode_end == BytecodeArray::length(bytecode.internal_op_arrow_const_e867b().op_arrow()),
             c"Final instruction does not end at the end of the bytecode array".as_ptr(),
         );
         if !Bytecodes::Returns(previous_bytecode)
@@ -225,11 +229,12 @@ impl BytecodeVerifier {
             Self::FailVerification(c"Bytecode does not end with a control-flow terminating instruction".as_ptr());
         }
         Self::Check(
-            BytecodeArray::frame_size(bytecode.op_arrow().op_arrow()) >= 0,
+            BytecodeArray::frame_size(bytecode.internal_op_arrow_const_e867b().op_arrow()) >= 0,
             c"Invalid bytecode array frame size".as_ptr(),
         );
         Self::Check(
-            BytecodeArray::parameter_count(bytecode.op_arrow().op_arrow()) as i32 >= kJSArgcReceiverSlots,
+            BytecodeArray::parameter_count(bytecode.internal_op_arrow_const_e867b().op_arrow()) as i32
+                >= kJSArgcReceiverSlots,
             c"Invalid bytecode array parameter count".as_ptr(),
         );
         // Finally perform lightweight verification for CFI. If we ever enable full
@@ -249,15 +254,16 @@ impl BytecodeVerifier {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeVerifier_VerifyFull_Lambda {
-    pub bytecode: *mut Handle_BytecodeArray,
+    pub bytecode: *mut Handle<BytecodeArray>,
 }
 
 impl BytecodeVerifier_VerifyFull_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, reg: Register, is_output: bool) {
         if reg.is_parameter() {
-            let param_index: i32 = reg.ToParameterIndex();
-            let parameter_count = BytecodeArray::parameter_count((*(*this).bytecode).op_arrow().op_arrow()) as i32;
+            let param_index = reg.ToParameterIndex();
+            let parameter_count =
+                BytecodeArray::parameter_count((*(*this).bytecode).internal_op_arrow_const_e867b().op_arrow()) as i32;
             if !IsInHalfOpenRange_i32_i32(param_index, 0, parameter_count) {
                 // Access to these special objects is fine as they are inside the
                 // sandbox and so anyway untrusted. However, we must not access trusted
@@ -281,7 +287,7 @@ impl BytecodeVerifier_VerifyFull_Lambda {
                 IsInHalfOpenRange_i32_i32(
                     reg.index(),
                     0,
-                    BytecodeArray::register_count((*(*this).bytecode).op_arrow().op_arrow()),
+                    BytecodeArray::register_count((*(*this).bytecode).internal_op_arrow_const_e867b().op_arrow()),
                 ),
                 c"Register index out of bounds".as_ptr(),
             );

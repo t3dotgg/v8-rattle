@@ -4,12 +4,13 @@
 //
 // From src/compiler/turboshaft/explicit-truncation-reducer.h
 
-use crate::include::v8_internal::ExternalPointerTag;
-use crate::src::base::small_vector::SmallVector_usize_32;
-use crate::src::base::strong_alias::LazyDeoptOnThrow;
-use crate::src::base::vector::{
-    Vector_Case, Vector_OpIndex, Vector_const_OpIndex, Vector_const_RegisterRepresentation, Vector_const_V_Any,
-};
+use crate::include::v8_internal::{ExternalPointerTag, TagRange};
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::opaque::LazyDeoptOnThrowTag;
+use crate::src::base::flags::Flags;
+use crate::src::base::small_vector::{SmallVector_usize_32, base_kInlineSize_ac348};
+use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::vector::{base_Vector_02473, base_Vector_d161b};
 use crate::src::codegen::atomic_memory_order::AtomicMemoryOrder;
 use crate::src::codegen::bailout_reason::AbortReason;
 use crate::src::codegen::external_reference::ExternalReference;
@@ -19,7 +20,7 @@ use crate::src::common::globals::{
 use crate::src::compiler::common_operator::{DeoptimizeParameters, TrapId};
 use crate::src::compiler::feedback_source::FeedbackSource;
 use crate::src::compiler::globals::{CheckForMinusZeroMode, MemoryAccessKind, StackCheckKind};
-use crate::src::compiler::heap_refs::{NameRef, WeakHomomorphicFixedArrayRef};
+use crate::src::compiler::heap_refs::{MapRef, NameRef, WeakHomomorphicFixedArrayRef};
 use crate::src::compiler::simplified_operator::{
     ElementsTransition, ElementsTransitionWithMultipleSources, GrowFastElementsMode,
 };
@@ -27,11 +28,8 @@ use crate::src::compiler::turboshaft::assembler::Assembler_ee4f;
 use crate::src::compiler::turboshaft::deopt_data::FrameStateData;
 use crate::src::compiler::turboshaft::graph::{Block, Graph};
 use crate::src::compiler::turboshaft::index::{
-    OpIndex, OptionalOpIndex, OptionalV_EagerFrameState, OptionalV_LazyFrameState, OptionalV_Map, OptionalV_Word32,
-    OptionalV_Word64, V_Any, V_BigInt, V_CallTarget, V_Context, V_EagerFrameState, V_FixedArray, V_Float, V_Float32,
-    V_Float64, V_HeapObject, V_JSArray, V_JSFunction, V_JSGlobalProxy, V_JSPrimitive, V_JSReceiver, V_JSTypedArray,
-    V_JSWeakCollection, V_LazyFrameState, V_Map, V_Object, V_Simd128, V_Smi, V_String_, V_Undefined,
-    V_Union_String__Undefined, V_Untagged, V_Word, V_Word32, V_Word64,
+    Any, CallTarget, EagerFrameState, Float, FloatWithBits, LazyFrameState, OpIndex, OptionalOpIndex, OptionalV, V,
+    V_Union_String__Undefined, V_Untagged, Word, WordWithBits,
 };
 use crate::src::compiler::turboshaft::operations::{
     AbortCSADcheckOp, AllocateOp, ArgumentsLengthOp, ArgumentsLengthOp_Kind, AtomicRMWOp, AtomicRMWOp_BinOp,
@@ -45,28 +43,22 @@ use crate::src::compiler::turboshaft::operations::{
     ConvertJSPrimitiveToUntaggedOrDeoptOp_JSPrimitiveKind, ConvertJSPrimitiveToUntaggedOrDeoptOp_UntaggedKind,
     ConvertOp, ConvertOp_Kind, ConvertUntaggedToJSPrimitiveOp, ConvertUntaggedToJSPrimitiveOp_InputInterpretation,
     ConvertUntaggedToJSPrimitiveOp_JSPrimitiveKind, ConvertWordToSmiOrDeoptOp,
-    ConvertWordToSmiOrDeoptOp_InputInterpretation, CreateOperation_0a4d, CreateOperation_13bd, CreateOperation_17d9,
-    CreateOperation_1ee2, CreateOperation_205f, CreateOperation_39dd, CreateOperation_3a4f, CreateOperation_3f87,
-    CreateOperation_437e, CreateOperation_4593, CreateOperation_4901, CreateOperation_4a6f, CreateOperation_57bb,
-    CreateOperation_5b57, CreateOperation_60ad, CreateOperation_60c0, CreateOperation_6102, CreateOperation_622b,
-    CreateOperation_65b1, CreateOperation_69f7, CreateOperation_6a55, CreateOperation_6d09, CreateOperation_7281,
-    CreateOperation_7d0d, CreateOperation_803e, CreateOperation_8661, CreateOperation_8726, CreateOperation_9623,
-    CreateOperation_AbortCSADcheckOp_V_String_, CreateOperation_AllocateOp_1183,
+    ConvertWordToSmiOrDeoptOp_InputInterpretation, CreateOperation_13bd, CreateOperation_17d9, CreateOperation_1ee2,
+    CreateOperation_205f, CreateOperation_39dd, CreateOperation_3a4f, CreateOperation_3f87, CreateOperation_437e,
+    CreateOperation_4593, CreateOperation_4901, CreateOperation_4a6f, CreateOperation_57bb, CreateOperation_5b57,
+    CreateOperation_60ad, CreateOperation_6102, CreateOperation_622b, CreateOperation_65b1, CreateOperation_6a55,
+    CreateOperation_6d09, CreateOperation_7281, CreateOperation_7d0d, CreateOperation_8661, CreateOperation_8726,
+    CreateOperation_9623, CreateOperation_AbortCSADcheckOp_V_String_, CreateOperation_AllocateOp_1183,
     CreateOperation_ArgumentsLengthOp_Kind_i32, CreateOperation_AtomicRMWOp_f41a, CreateOperation_BigIntBinopOp_b646,
     CreateOperation_BigIntUnaryOp_V_BigInt_Kind, CreateOperation_BranchOp_c239, CreateOperation_CallOp_0adb,
-    CreateOperation_CatchBlockBeginOp, CreateOperation_ChangeOp_1cbb, CreateOperation_ChangeOp_6f40,
-    CreateOperation_ChangeOp_744f, CreateOperation_ChangeOp_8478, CreateOperation_ChangeOp_b1c7,
-    CreateOperation_ChangeOp_c7b6, CreateOperation_ChangeOp_d1d0, CreateOperation_ChangeOp_ea7c,
-    CreateOperation_ChangeOrDeoptOp_8a11, CreateOperation_CheckMapsOp_ccb6, CreateOperation_CheckedClosureOp_faee,
-    CreateOperation_CommentOp_const_i8_ptr, CreateOperation_CompareMapsOp_acaa, CreateOperation_ComparisonOp_0699,
-    CreateOperation_ComparisonOp_45dd, CreateOperation_ComparisonOp_a2aa, CreateOperation_ComparisonOp_b192,
-    CreateOperation_ComparisonOp_ffd7, CreateOperation_ConstantOp_Kind_7b60, CreateOperation_ConstantOp_Kind_Float32,
+    CreateOperation_CatchBlockBeginOp, CreateOperation_ChangeOrDeoptOp_8a11, CreateOperation_CheckMapsOp_ccb6,
+    CreateOperation_CheckedClosureOp_faee, CreateOperation_CommentOp_const_i8_ptr, CreateOperation_CompareMapsOp_acaa,
+    CreateOperation_ComparisonOp_a2aa, CreateOperation_ConstantOp_Kind_7b60, CreateOperation_ConstantOp_Kind_Float32,
     CreateOperation_ConstantOp_Kind_Float64, CreateOperation_ConstantOp_Kind_Storage,
     CreateOperation_ConstantOp_Kind_Tagged_Smi, CreateOperation_ConstantOp_Kind_c8bb,
     CreateOperation_ConstantOp_Kind_usize, CreateOperation_ConvertOp_V_Object_Kind_Kind, CreateOperation_DebugBreakOp,
     CreateOperation_DeoptimizeIfOp_976d, CreateOperation_DeoptimizeOp_e73a, CreateOperation_FastApiCallOp_233e,
-    CreateOperation_FloatBinopOp_6529, CreateOperation_FloatBinopOp_b9a8, CreateOperation_FloatIsOp_6e65,
-    CreateOperation_FloatUnaryOp_6a32, CreateOperation_FloatUnaryOp_a7c1, CreateOperation_FrameConstantOp_Kind,
+    CreateOperation_FloatIsOp_6e65, CreateOperation_FloatRepresentation, CreateOperation_FrameConstantOp_Kind,
     CreateOperation_FrameStateOp_de82, CreateOperation_GotoOp_Block_ptr_bool, CreateOperation_JSStackCheckOp_adf9,
     CreateOperation_LoadMessageOp_V_Word64, CreateOperation_LoadOp_OpIndex_ef9d, CreateOperation_LoadRootRegisterOp,
     CreateOperation_LoadStackPointerOp, CreateOperation_MajorGCForCompilerTestingOp,
@@ -75,133 +67,61 @@ use crate::src::compiler::turboshaft::operations::{
     CreateOperation_OsrValueOp_i32, CreateOperation_ParameterOp_i32_d238, CreateOperation_PendingLoopPhiOp_c24f,
     CreateOperation_PhiOp_0e1b, CreateOperation_PrepareForLoopOp_49dc, CreateOperation_ProjectionOp_038f,
     CreateOperation_RetainOp_V_Object, CreateOperation_ReturnOp_08ff, CreateOperation_RttCanonOp_e8bd,
-    CreateOperation_RuntimeAbortOp_AbortReason, CreateOperation_SameValueOp_c1b4, CreateOperation_SelectOp_0cf4,
-    CreateOperation_SelectOp_2c67, CreateOperation_SelectOp_3491, CreateOperation_SelectOp_488f,
-    CreateOperation_SelectOp_4ffd, CreateOperation_SetStackPointerOp_V_Word64, CreateOperation_ShiftOp_V_Word32_d7ff,
-    CreateOperation_ShiftOp_V_Word64_1878, CreateOperation_ShiftOp_V_Word_d2fd, CreateOperation_Simd128BinopOp_fdc3,
-    CreateOperation_Simd128ShiftOp_49fd, CreateOperation_Simd128SplatOp_V_Any_Kind,
-    CreateOperation_Simd128TernaryOp_14a6, CreateOperation_Simd128TestOp_V_Simd128_Kind,
-    CreateOperation_Simd128UnaryOp_V_Simd128_Kind, CreateOperation_StackSlotOp_i32_i32_bool,
+    CreateOperation_RuntimeAbortOp_AbortReason, CreateOperation_SameValueOp_c1b4, CreateOperation_SelectOp_3491,
+    CreateOperation_SetStackPointerOp_V_Word64, CreateOperation_ShiftOp_V_Word_d2fd,
+    CreateOperation_Simd128BinopOp_fdc3, CreateOperation_Simd128ShiftOp_49fd,
+    CreateOperation_Simd128SplatOp_V_Any_Kind, CreateOperation_Simd128TernaryOp_14a6,
+    CreateOperation_Simd128TestOp_V_Simd128_Kind, CreateOperation_Simd128UnaryOp_V_Simd128_Kind,
+    CreateOperation_SmallVector_usize_32_ref_T_V_Word32_Kind_WordRe,
+    CreateOperation_SmallVector_usize_32_ref_V_Word32_T_T_RegisterR, CreateOperation_StackSlotOp_i32_i32_bool,
     CreateOperation_StaticAssertOp_dcd2, CreateOperation_StoreMessageOp_V_Word64_V_Object,
     CreateOperation_StoreOp_OpIndex_a619, CreateOperation_StringAtOp_7605, CreateOperation_StringConcatOp_eae4,
     CreateOperation_StringIndexOfOp_829a, CreateOperation_StringLengthOp_V_String_, CreateOperation_SwitchOp_cc92,
     CreateOperation_TaggedBitcastOp_e256, CreateOperation_TailCallOp_918d, CreateOperation_TrapIfOp_0d06,
-    CreateOperation_TryChangeOp_734a, CreateOperation_UnreachableOp, CreateOperation_WordBinopOp_50dd,
-    CreateOperation_WordBinopOp_616f, CreateOperation_WordUnaryOp_3e56, CreateOperation_WordUnaryOp_abc0,
-    CreateOperation_a2bc, CreateOperation_a736, CreateOperation_ad7c, CreateOperation_af33, CreateOperation_b11a,
-    CreateOperation_b25b, CreateOperation_b381, CreateOperation_b538, CreateOperation_bd7f, CreateOperation_be1f,
-    CreateOperation_cd7a, CreateOperation_d2bb, CreateOperation_d92b, CreateOperation_e086, CreateOperation_e537,
-    CreateOperation_e653, CreateOperation_e9e2, CreateOperation_ef3f, CreateOperation_f2cf, CreateOperation_f5ee,
-    CreateOperation_f600, CreateOperation_fe05, CreateOperation_febc, DebugBreakOp, DeoptimizeIfOp, DeoptimizeOp,
-    DoubleArrayMinMaxOp, DoubleArrayMinMaxOp_Kind, EnsureWritableFastElementsOp, FastApiCallOp, FastApiCallParameters,
-    FindOrderedHashEntryOp, FindOrderedHashEntryOp_Kind, FixedArityOperationT_0_ArgumentsLengthOp,
-    FixedArityOperationT_0_CatchBlockBeginOp, FixedArityOperationT_0_CommentOp, FixedArityOperationT_0_ConstantOp,
-    FixedArityOperationT_0_DebugBreakOp, FixedArityOperationT_0_FrameConstantOp, FixedArityOperationT_0_GotoOp,
-    FixedArityOperationT_0_LoadRootRegisterOp, FixedArityOperationT_0_LoadStackPointerOp,
-    FixedArityOperationT_0_MajorGCForCompilerTestingOp, FixedArityOperationT_0_MemoryBarrierOp,
-    FixedArityOperationT_0_OsrValueOp, FixedArityOperationT_0_ParameterOp, FixedArityOperationT_0_RuntimeAbortOp,
-    FixedArityOperationT_0_StackSlotOp, FixedArityOperationT_0_UnreachableOp, FixedArityOperationT_0_d8d6,
-    FixedArityOperationT_1_3461, FixedArityOperationT_1_AbortCSADcheckOp, FixedArityOperationT_1_AllocateOp,
-    FixedArityOperationT_1_BigIntUnaryOp, FixedArityOperationT_1_BranchOp, FixedArityOperationT_1_ChangeOp,
-    FixedArityOperationT_1_CheckTurboshaftTypeOfOp, FixedArityOperationT_1_ConvertJSPrimitiveToUntaggedOp,
-    FixedArityOperationT_1_ConvertOp, FixedArityOperationT_1_ConvertUntaggedToJSPrimitiveOp,
-    FixedArityOperationT_1_DeoptimizeOp, FixedArityOperationT_1_DoubleArrayMinMaxOp, FixedArityOperationT_1_FloatIsOp,
-    FixedArityOperationT_1_FloatUnaryOp, FixedArityOperationT_1_LoadExternalPointerOp,
-    FixedArityOperationT_1_LoadMessageOp, FixedArityOperationT_1_NewArgumentsElementsOp,
-    FixedArityOperationT_1_NewArrayOp, FixedArityOperationT_1_ObjectIsNumericValueOp,
-    FixedArityOperationT_1_ObjectIsOp, FixedArityOperationT_1_OverflowCheckedUnaryOp,
-    FixedArityOperationT_1_PendingLoopPhiOp, FixedArityOperationT_1_PrepareForLoopOp,
-    FixedArityOperationT_1_ProjectionOp, FixedArityOperationT_1_RetainOp, FixedArityOperationT_1_RttCanonOp,
-    FixedArityOperationT_1_SetStackPointerOp, FixedArityOperationT_1_Simd128ExtractLaneOp,
-    FixedArityOperationT_1_Simd128SplatOp, FixedArityOperationT_1_Simd128TestOp, FixedArityOperationT_1_Simd128UnaryOp,
-    FixedArityOperationT_1_StackPointerGreaterThanOp, FixedArityOperationT_1_StaticAssertOp,
-    FixedArityOperationT_1_StringLengthOp, FixedArityOperationT_1_SwitchOp, FixedArityOperationT_1_TaggedBitcastOp,
-    FixedArityOperationT_1_TransitionElementsKindOp, FixedArityOperationT_1_TryChangeOp,
-    FixedArityOperationT_1_TypedArrayLengthOp, FixedArityOperationT_1_WordUnaryOp, FixedArityOperationT_1_a297,
-    FixedArityOperationT_2_951e, FixedArityOperationT_2_BigIntComparisonOp,
-    FixedArityOperationT_2_BitcastWord32PairToFloat64Op, FixedArityOperationT_2_ChangeOrDeoptOp,
-    FixedArityOperationT_2_CheckHomomorphicOp, FixedArityOperationT_2_CheckedClosureOp,
-    FixedArityOperationT_2_ComparisonOp, FixedArityOperationT_2_ConvertWordToSmiOrDeoptOp,
-    FixedArityOperationT_2_DeoptimizeIfOp, FixedArityOperationT_2_EnsureWritableFastElementsOp,
-    FixedArityOperationT_2_FindOrderedHashEntryOp, FixedArityOperationT_2_Float64SameValueOp,
-    FixedArityOperationT_2_FloatBinopOp, FixedArityOperationT_2_LoadFieldByIndexOp,
-    FixedArityOperationT_2_LoadStackArgumentOp, FixedArityOperationT_2_LoadTrustedPointerOp,
-    FixedArityOperationT_2_OverflowCheckedBinopOp, FixedArityOperationT_2_SameValueOp, FixedArityOperationT_2_ShiftOp,
-    FixedArityOperationT_2_Simd128BinopOp, FixedArityOperationT_2_Simd128ReplaceLaneOp,
-    FixedArityOperationT_2_Simd128ShiftOp, FixedArityOperationT_2_StoreMessageOp, FixedArityOperationT_2_StringAtOp,
-    FixedArityOperationT_2_StringComparisonOp, FixedArityOperationT_2_StringFromCodePointAtOp,
-    FixedArityOperationT_2_StringOrOddballStrictEqualOp, FixedArityOperationT_2_WeakCollectionGetOp,
-    FixedArityOperationT_2_WordBinopOp, FixedArityOperationT_2_c8bc, FixedArityOperationT_3_487d,
-    FixedArityOperationT_3_62d3, FixedArityOperationT_3_BigIntBinopOp,
-    FixedArityOperationT_3_ConvertJSPrimitiveToObjectOp, FixedArityOperationT_3_NewConsStringOp,
-    FixedArityOperationT_3_SelectOp, FixedArityOperationT_3_Simd128TernaryOp, FixedArityOperationT_3_StringConcatOp,
-    FixedArityOperationT_3_StringIndexOfOp, FixedArityOperationT_3_StringSubstringOp,
-    FixedArityOperationT_3_StringToCaseIntlOp, FixedArityOperationT_3_WordBinopDeoptOnOverflowOp,
-    FixedArityOperationT_3_e1e1, FixedArityOperationT_4_LoadDataViewElementOp,
-    FixedArityOperationT_4_LoadDictionaryFieldOp, FixedArityOperationT_4_LoadTypedElementOp,
-    FixedArityOperationT_4_Word32PairBinopOp, FixedArityOperationT_5_MaybeGrowFastElementsOp,
-    FixedArityOperationT_5_StoreDataViewElementOp, FixedArityOperationT_5_StoreTypedElementOp,
-    FixedArityOperationT_6_StringLocaleCompareIntlOp, Float64SameValueOp, FloatBinopOp, FloatBinopOp_Kind, FloatIsOp,
+    CreateOperation_TryChangeOp_734a, CreateOperation_UnreachableOp, CreateOperation_a2bc, CreateOperation_a736,
+    CreateOperation_ad7c, CreateOperation_af33, CreateOperation_b11a, CreateOperation_b25b, CreateOperation_b381,
+    CreateOperation_b538, CreateOperation_bd7f, CreateOperation_be1f, CreateOperation_cd7a, CreateOperation_d2bb,
+    CreateOperation_d92b, CreateOperation_e086, CreateOperation_e537, CreateOperation_e653, CreateOperation_e9e2,
+    CreateOperation_ef3f, CreateOperation_f2cf, CreateOperation_f5ee, CreateOperation_f600, CreateOperation_fe05,
+    CreateOperation_febc, DebugBreakOp, DeoptimizeIfOp, DeoptimizeOp, DoubleArrayMinMaxOp, DoubleArrayMinMaxOp_Kind,
+    EnsureWritableFastElementsOp, FastApiCallOp, FastApiCallParameters, FindOrderedHashEntryOp,
+    FindOrderedHashEntryOp_Kind, FixedArityOperationT, Float64SameValueOp, FloatBinopOp, FloatBinopOp_Kind, FloatIsOp,
     FloatUnaryOp, FloatUnaryOp_Kind, FrameConstantOp, FrameConstantOp_Kind, FrameStateOp,
     GetContinuationPreservedEmbedderDataOp, GotoOp, JSStackCheckOp, JSStackCheckOp_Kind, LoadDataViewElementOp,
     LoadDictionaryFieldOp, LoadExternalPointerOp, LoadFieldByIndexOp, LoadMessageOp, LoadOp, LoadOp_Kind,
     LoadRootRegisterOp, LoadStackArgumentOp, LoadStackPointerOp, LoadTrustedPointerOp, LoadTypedElementOp,
     MajorGCForCompilerTestingOp, MakeTupleOp, MaybeGrowFastElementsOp, MemoryBarrierOp, NewArgumentsElementsOp,
     NewArrayOp, NewArrayOp_Kind, NewConsStringOp, NumericKind, ObjectIsNumericValueOp, ObjectIsOp,
-    ObjectIsOp_InputAssumptions, ObjectIsOp_Kind, OpEffects, Operation, OperationT_83b8, OperationT_8435,
-    OperationT_AbortCSADcheckOp, OperationT_AllocateOp, OperationT_ArgumentsLengthOp, OperationT_AtomicRMWOp,
-    OperationT_AtomicWord32PairOp, OperationT_BigIntBinopOp, OperationT_BigIntComparisonOp, OperationT_BigIntUnaryOp,
-    OperationT_BitcastWord32PairToFloat64Op, OperationT_BranchOp, OperationT_CallOp, OperationT_CatchBlockBeginOp,
-    OperationT_ChangeOp, OperationT_ChangeOrDeoptOp, OperationT_CheckEqualsInternalizedStringOp,
-    OperationT_CheckHomomorphicOp, OperationT_CheckMapsOp, OperationT_CheckTurboshaftTypeOfOp,
-    OperationT_CheckedClosureOp, OperationT_CommentOp, OperationT_CompareMapsOp, OperationT_ComparisonOp,
-    OperationT_ConstantOp, OperationT_ConvertJSPrimitiveToObjectOp, OperationT_ConvertJSPrimitiveToUntaggedOp,
-    OperationT_ConvertOp, OperationT_ConvertUntaggedToJSPrimitiveOp, OperationT_ConvertWordToSmiOrDeoptOp,
-    OperationT_DebugBreakOp, OperationT_DeoptimizeIfOp, OperationT_DeoptimizeOp, OperationT_DoubleArrayMinMaxOp,
-    OperationT_EnsureWritableFastElementsOp, OperationT_FastApiCallOp, OperationT_FindOrderedHashEntryOp,
-    OperationT_Float64SameValueOp, OperationT_FloatBinopOp, OperationT_FloatIsOp, OperationT_FloatUnaryOp,
-    OperationT_FrameConstantOp, OperationT_FrameStateOp, OperationT_GotoOp, OperationT_JSStackCheckOp,
-    OperationT_LoadDataViewElementOp, OperationT_LoadDictionaryFieldOp, OperationT_LoadExternalPointerOp,
-    OperationT_LoadFieldByIndexOp, OperationT_LoadMessageOp, OperationT_LoadOp, OperationT_LoadRootRegisterOp,
-    OperationT_LoadStackArgumentOp, OperationT_LoadStackPointerOp, OperationT_LoadTrustedPointerOp,
-    OperationT_LoadTypedElementOp, OperationT_MajorGCForCompilerTestingOp, OperationT_MakeTupleOp,
-    OperationT_MaybeGrowFastElementsOp, OperationT_MemoryBarrierOp, OperationT_NewArgumentsElementsOp,
-    OperationT_NewArrayOp, OperationT_NewConsStringOp, OperationT_ObjectIsNumericValueOp, OperationT_ObjectIsOp,
-    OperationT_OsrValueOp, OperationT_OverflowCheckedBinopOp, OperationT_OverflowCheckedUnaryOp,
-    OperationT_ParameterOp, OperationT_PendingLoopPhiOp, OperationT_PhiOp, OperationT_PrepareForLoopOp,
-    OperationT_ProjectionOp, OperationT_RetainOp, OperationT_ReturnOp, OperationT_RttCanonOp,
-    OperationT_RuntimeAbortOp, OperationT_SameValueOp, OperationT_SelectOp, OperationT_SetStackPointerOp,
-    OperationT_ShiftOp, OperationT_Simd128BinopOp, OperationT_Simd128ExtractLaneOp, OperationT_Simd128ReplaceLaneOp,
-    OperationT_Simd128ShiftOp, OperationT_Simd128SplatOp, OperationT_Simd128TernaryOp, OperationT_Simd128TestOp,
-    OperationT_Simd128UnaryOp, OperationT_StackPointerGreaterThanOp, OperationT_StackSlotOp, OperationT_StaticAssertOp,
-    OperationT_StoreDataViewElementOp, OperationT_StoreMessageOp, OperationT_StoreOp, OperationT_StoreTypedElementOp,
-    OperationT_StringAtOp, OperationT_StringComparisonOp, OperationT_StringConcatOp,
-    OperationT_StringFromCodePointAtOp, OperationT_StringIndexOfOp, OperationT_StringLengthOp,
-    OperationT_StringLocaleCompareIntlOp, OperationT_StringOrOddballStrictEqualOp, OperationT_StringSubstringOp,
-    OperationT_StringToCaseIntlOp, OperationT_SwitchOp, OperationT_TaggedBitcastOp, OperationT_TailCallOp,
-    OperationT_TransitionAndStoreArrayElementOp, OperationT_TransitionElementsKindOp, OperationT_TrapIfOp,
-    OperationT_TruncateJSPrimitiveToUntaggedOp, OperationT_TryChangeOp, OperationT_TypedArrayLengthOp,
-    OperationT_UnreachableOp, OperationT_WeakCollectionGetOp, OperationT_Word32PairBinopOp,
-    OperationT_WordBinopDeoptOnOverflowOp, OperationT_WordBinopOp, OperationT_WordUnaryOp, OperationT_b460,
-    OperationT_ce60, OperationT_f9dd, Operation_IdentityMapper, OsrValueOp, OverflowCheckedBinopOp,
-    OverflowCheckedBinopOp_Kind, OverflowCheckedUnaryOp, OverflowCheckedUnaryOp_Kind, ParameterOp, PendingLoopPhiOp,
-    PhiOp, PrepareForLoopOp, ProjectionOp, RetainOp, ReturnOp, RttCanonOp, RuntimeAbortOp, SameValueOp,
-    SameValueOp_Mode, SelectOp, SelectOp_Implementation, SetContinuationPreservedEmbedderDataOp, SetStackPointerOp,
-    ShiftOp, ShiftOp_Kind, Simd128BinopOp, Simd128BinopOp_Kind, Simd128ExtractLaneOp, Simd128ExtractLaneOp_Kind,
-    Simd128ReplaceLaneOp, Simd128ReplaceLaneOp_Kind, Simd128ShiftOp, Simd128ShiftOp_Kind, Simd128SplatOp,
-    Simd128SplatOp_Kind, Simd128TernaryOp, Simd128TernaryOp_Kind, Simd128TestOp, Simd128TestOp_Kind, Simd128UnaryOp,
-    Simd128UnaryOp_Kind, StackPointerGreaterThanOp, StackSlotOp, StaticAssertOp, StoreDataViewElementOp,
-    StoreMessageOp, StoreOp, StoreTypedElementOp, StringAtOp, StringAtOp_Kind, StringComparisonOp,
-    StringComparisonOp_Kind, StringConcatOp, StringFromCodePointAtOp, StringIndexOfOp, StringLengthOp,
-    StringLocaleCompareIntlOp, StringOrOddballStrictEqualOp, StringSubstringOp, StringToCaseIntlOp,
-    StringToCaseIntlOp_Kind, SwitchOp, TSCallDescriptor, TaggedBitcastOp, TaggedBitcastOp_Kind, TailCallOp,
-    TransitionAndStoreArrayElementOp, TransitionAndStoreArrayElementOp_Kind, TransitionElementsKindOp,
-    TransitionElementsKindOrCheckMapOp, TrapIfOp, TruncateJSPrimitiveToUntaggedOp,
-    TruncateJSPrimitiveToUntaggedOp_InputAssumptions, TruncateJSPrimitiveToUntaggedOp_UntaggedKind,
-    TruncateJSPrimitiveToWord32OrDeoptOp, TryChangeOp, TryChangeOp_Kind, TypedArrayLengthOp, UnreachableOp,
-    WeakCollectionGetOp, Word32PairBinopOp, Word32PairBinopOp_Kind, WordBinopDeoptOnOverflowOp,
-    WordBinopDeoptOnOverflowOp_Kind, WordBinopOp, WordBinopOp_Kind, WordUnaryOp, WordUnaryOp_Kind,
-    change_op_assumption, change_op_kind,
+    ObjectIsOp_InputAssumptions, ObjectIsOp_Kind, OpEffects, Operation, OperationT, Operation_IdentityMapper,
+    OsrValueOp, OverflowCheckedBinopOp, OverflowCheckedBinopOp_Kind, OverflowCheckedUnaryOp,
+    OverflowCheckedUnaryOp_Kind, ParameterOp, PendingLoopPhiOp, PhiOp, PrepareForLoopOp, ProjectionOp, RetainOp,
+    ReturnOp, RttCanonOp, RuntimeAbortOp, SameValueOp, SameValueOp_Mode, SelectOp, SelectOp_Implementation,
+    SetContinuationPreservedEmbedderDataOp, SetStackPointerOp, ShiftOp, ShiftOp_Kind, Simd128BinopOp,
+    Simd128BinopOp_Kind, Simd128ExtractLaneOp, Simd128ExtractLaneOp_Kind, Simd128ReplaceLaneOp,
+    Simd128ReplaceLaneOp_Kind, Simd128ShiftOp, Simd128ShiftOp_Kind, Simd128SplatOp, Simd128SplatOp_Kind,
+    Simd128TernaryOp, Simd128TernaryOp_Kind, Simd128TestOp, Simd128TestOp_Kind, Simd128UnaryOp, Simd128UnaryOp_Kind,
+    StackPointerGreaterThanOp, StackSlotOp, StaticAssertOp, StoreDataViewElementOp, StoreMessageOp, StoreOp,
+    StoreTypedElementOp, StringAtOp, StringAtOp_Kind, StringComparisonOp, StringComparisonOp_Kind, StringConcatOp,
+    StringFromCodePointAtOp, StringIndexOfOp, StringLengthOp, StringLocaleCompareIntlOp, StringOrOddballStrictEqualOp,
+    StringSubstringOp, StringToCaseIntlOp, StringToCaseIntlOp_Kind, SwitchOp, SwitchOp_Case, TSCallDescriptor,
+    TaggedBitcastOp, TaggedBitcastOp_Kind, TailCallOp, TransitionAndStoreArrayElementOp,
+    TransitionAndStoreArrayElementOp_Kind, TransitionElementsKindOp, TransitionElementsKindOrCheckMapOp, TrapIfOp,
+    TruncateJSPrimitiveToUntaggedOp, TruncateJSPrimitiveToUntaggedOp_InputAssumptions,
+    TruncateJSPrimitiveToUntaggedOp_UntaggedKind, TruncateJSPrimitiveToWord32OrDeoptOp, TryChangeOp, TryChangeOp_Kind,
+    TypedArrayLengthOp, UnreachableOp, WeakCollectionGetOp, Word32PairBinopOp, Word32PairBinopOp_Kind,
+    WordBinopDeoptOnOverflowOp, WordBinopDeoptOnOverflowOp_Kind, WordBinopOp, WordBinopOp_Kind, WordUnaryOp,
+    WordUnaryOp_Kind, change_op_assumption, change_op_kind,
+    turboshaft_CreateOperation_SmallVector_usize_32_ref_T_Kind_Assumption_Floa_a6545,
+    turboshaft_CreateOperation_SmallVector_usize_32_ref_T_Kind_Assumption_Floa_ba9ad,
+    turboshaft_CreateOperation_SmallVector_usize_32_ref_T_Kind_Assumption_Word_1c6bb,
+    turboshaft_CreateOperation_SmallVector_usize_32_ref_T_Kind_Assumption_Word_87bb9,
+    turboshaft_CreateOperation_SmallVector_usize_32_ref_T_Kind_WordRepresentat_c5409,
+    turboshaft_CreateOperation_SmallVector_usize_32_ref_T_Kind_WordRepresentat_dde3f,
+    turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_FloatRepresen_06481,
+    turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_FloatRepresen_55d37,
+    turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_WordRepresent_07a87,
+    turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_WordRepresent_755a7,
+    turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_WordRepresent_77955,
 };
 use crate::src::compiler::turboshaft::representations::{
     FloatRepresentation, MaybeRegisterRepresentation, MemoryRepresentation, RegisterRepresentation, WordRepresentation,
@@ -210,127 +130,158 @@ use crate::src::compiler::turboshaft::representations::{
 use crate::src::compiler::turboshaft::simplified_optimization_reducer::SimplifiedOptimizationReducer_52fc;
 use crate::src::compiler::turboshaft::types::Type;
 use crate::src::compiler::turboshaft::uniform_reducer_adapter::{
-    UniformReducerAdapter_2e55, UniformReducerAdapter_9d63,
-    UniformReducerAdapter_9d63_ReduceAbortCSADcheckContinuation, UniformReducerAdapter_9d63_ReduceAllocateContinuation,
-    UniformReducerAdapter_9d63_ReduceArgumentsLengthContinuation,
-    UniformReducerAdapter_9d63_ReduceAtomicRMWContinuation,
-    UniformReducerAdapter_9d63_ReduceAtomicWord32PairContinuation,
-    UniformReducerAdapter_9d63_ReduceBigIntBinopContinuation,
-    UniformReducerAdapter_9d63_ReduceBigIntComparisonContinuation,
-    UniformReducerAdapter_9d63_ReduceBigIntUnaryContinuation,
-    UniformReducerAdapter_9d63_ReduceBitcastWord32PairToFloat64Continuation,
-    UniformReducerAdapter_9d63_ReduceBranchContinuation, UniformReducerAdapter_9d63_ReduceCallContinuation,
-    UniformReducerAdapter_9d63_ReduceCatchBlockBeginContinuation, UniformReducerAdapter_9d63_ReduceChangeContinuation,
-    UniformReducerAdapter_9d63_ReduceChangeOrDeoptContinuation,
-    UniformReducerAdapter_9d63_ReduceCheckEqualsInternalizedStringContinuation,
-    UniformReducerAdapter_9d63_ReduceCheckHomomorphicContinuation,
-    UniformReducerAdapter_9d63_ReduceCheckMapsContinuation,
-    UniformReducerAdapter_9d63_ReduceCheckTurboshaftTypeOfContinuation,
-    UniformReducerAdapter_9d63_ReduceCheckedClosureContinuation, UniformReducerAdapter_9d63_ReduceCommentContinuation,
-    UniformReducerAdapter_9d63_ReduceCompareMapsContinuation, UniformReducerAdapter_9d63_ReduceComparisonContinuation,
-    UniformReducerAdapter_9d63_ReduceConstantContinuation, UniformReducerAdapter_9d63_ReduceConvertContinuation,
-    UniformReducerAdapter_9d63_ReduceConvertJSPrimitiveToObjectContinuation,
-    UniformReducerAdapter_9d63_ReduceConvertJSPrimitiveToUntaggedContinuation,
-    UniformReducerAdapter_9d63_ReduceConvertJSPrimitiveToUntaggedOrDeoptContinuation,
-    UniformReducerAdapter_9d63_ReduceConvertUntaggedToJSPrimitiveContinuation,
-    UniformReducerAdapter_9d63_ReduceConvertWordToSmiOrDeoptContinuation,
-    UniformReducerAdapter_9d63_ReduceDebugBreakContinuation, UniformReducerAdapter_9d63_ReduceDeoptimizeContinuation,
-    UniformReducerAdapter_9d63_ReduceDeoptimizeIfContinuation,
-    UniformReducerAdapter_9d63_ReduceDoubleArrayMinMaxContinuation,
-    UniformReducerAdapter_9d63_ReduceEnsureWritableFastElementsContinuation,
-    UniformReducerAdapter_9d63_ReduceFastApiCallContinuation,
-    UniformReducerAdapter_9d63_ReduceFindOrderedHashEntryContinuation,
-    UniformReducerAdapter_9d63_ReduceFloat64SameValueContinuation,
-    UniformReducerAdapter_9d63_ReduceFloatBinopContinuation, UniformReducerAdapter_9d63_ReduceFloatIsContinuation,
-    UniformReducerAdapter_9d63_ReduceFloatUnaryContinuation,
-    UniformReducerAdapter_9d63_ReduceFrameConstantContinuation,
-    UniformReducerAdapter_9d63_ReduceFrameStateContinuation,
-    UniformReducerAdapter_9d63_ReduceGetContinuationPreservedEmbedderDataContinuation,
-    UniformReducerAdapter_9d63_ReduceGotoContinuation, UniformReducerAdapter_9d63_ReduceJSStackCheckContinuation,
-    UniformReducerAdapter_9d63_ReduceLoadContinuation,
-    UniformReducerAdapter_9d63_ReduceLoadDataViewElementContinuation,
-    UniformReducerAdapter_9d63_ReduceLoadDictionaryFieldContinuation,
-    UniformReducerAdapter_9d63_ReduceLoadExternalPointerContinuation,
-    UniformReducerAdapter_9d63_ReduceLoadFieldByIndexContinuation,
-    UniformReducerAdapter_9d63_ReduceLoadMessageContinuation,
-    UniformReducerAdapter_9d63_ReduceLoadRootRegisterContinuation,
-    UniformReducerAdapter_9d63_ReduceLoadStackArgumentContinuation,
-    UniformReducerAdapter_9d63_ReduceLoadStackPointerContinuation,
-    UniformReducerAdapter_9d63_ReduceLoadTrustedPointerContinuation,
-    UniformReducerAdapter_9d63_ReduceLoadTypedElementContinuation,
-    UniformReducerAdapter_9d63_ReduceMajorGCForCompilerTestingContinuation,
-    UniformReducerAdapter_9d63_ReduceMakeTupleContinuation,
-    UniformReducerAdapter_9d63_ReduceMaybeGrowFastElementsContinuation,
-    UniformReducerAdapter_9d63_ReduceMemoryBarrierContinuation,
-    UniformReducerAdapter_9d63_ReduceNewArgumentsElementsContinuation,
-    UniformReducerAdapter_9d63_ReduceNewArrayContinuation, UniformReducerAdapter_9d63_ReduceNewConsStringContinuation,
-    UniformReducerAdapter_9d63_ReduceObjectIsContinuation,
-    UniformReducerAdapter_9d63_ReduceObjectIsNumericValueContinuation,
-    UniformReducerAdapter_9d63_ReduceOsrValueContinuation,
-    UniformReducerAdapter_9d63_ReduceOverflowCheckedBinopContinuation,
-    UniformReducerAdapter_9d63_ReduceOverflowCheckedUnaryContinuation,
-    UniformReducerAdapter_9d63_ReduceParameterContinuation,
-    UniformReducerAdapter_9d63_ReducePendingLoopPhiContinuation, UniformReducerAdapter_9d63_ReducePhiContinuation,
-    UniformReducerAdapter_9d63_ReducePrepareForLoopContinuation,
-    UniformReducerAdapter_9d63_ReduceProjectionContinuation, UniformReducerAdapter_9d63_ReduceRetainContinuation,
-    UniformReducerAdapter_9d63_ReduceReturnContinuation, UniformReducerAdapter_9d63_ReduceRttCanonContinuation,
-    UniformReducerAdapter_9d63_ReduceRuntimeAbortContinuation, UniformReducerAdapter_9d63_ReduceSameValueContinuation,
-    UniformReducerAdapter_9d63_ReduceSelectContinuation,
-    UniformReducerAdapter_9d63_ReduceSetContinuationPreservedEmbedderDataContinuation,
-    UniformReducerAdapter_9d63_ReduceSetStackPointerContinuation, UniformReducerAdapter_9d63_ReduceShiftContinuation,
-    UniformReducerAdapter_9d63_ReduceSimd128BinopContinuation,
-    UniformReducerAdapter_9d63_ReduceSimd128ExtractLaneContinuation,
-    UniformReducerAdapter_9d63_ReduceSimd128ReplaceLaneContinuation,
-    UniformReducerAdapter_9d63_ReduceSimd128ShiftContinuation,
-    UniformReducerAdapter_9d63_ReduceSimd128SplatContinuation,
-    UniformReducerAdapter_9d63_ReduceSimd128TernaryContinuation,
-    UniformReducerAdapter_9d63_ReduceSimd128TestContinuation,
-    UniformReducerAdapter_9d63_ReduceSimd128UnaryContinuation,
-    UniformReducerAdapter_9d63_ReduceStackPointerGreaterThanContinuation,
-    UniformReducerAdapter_9d63_ReduceStackSlotContinuation, UniformReducerAdapter_9d63_ReduceStaticAssertContinuation,
-    UniformReducerAdapter_9d63_ReduceStoreContinuation,
-    UniformReducerAdapter_9d63_ReduceStoreDataViewElementContinuation,
-    UniformReducerAdapter_9d63_ReduceStoreMessageContinuation,
-    UniformReducerAdapter_9d63_ReduceStoreTypedElementContinuation,
-    UniformReducerAdapter_9d63_ReduceStringAtContinuation,
-    UniformReducerAdapter_9d63_ReduceStringComparisonContinuation,
-    UniformReducerAdapter_9d63_ReduceStringConcatContinuation,
-    UniformReducerAdapter_9d63_ReduceStringFromCodePointAtContinuation,
-    UniformReducerAdapter_9d63_ReduceStringIndexOfContinuation,
-    UniformReducerAdapter_9d63_ReduceStringLengthContinuation,
-    UniformReducerAdapter_9d63_ReduceStringLocaleCompareIntlContinuation,
-    UniformReducerAdapter_9d63_ReduceStringOrOddballStrictEqualContinuation,
-    UniformReducerAdapter_9d63_ReduceStringSubstringContinuation,
-    UniformReducerAdapter_9d63_ReduceStringToCaseIntlContinuation, UniformReducerAdapter_9d63_ReduceSwitchContinuation,
-    UniformReducerAdapter_9d63_ReduceTaggedBitcastContinuation, UniformReducerAdapter_9d63_ReduceTailCallContinuation,
-    UniformReducerAdapter_9d63_ReduceTransitionAndStoreArrayElementContinuation,
-    UniformReducerAdapter_9d63_ReduceTransitionElementsKindContinuation,
-    UniformReducerAdapter_9d63_ReduceTransitionElementsKindOrCheckMapContinuation,
-    UniformReducerAdapter_9d63_ReduceTrapIfContinuation,
-    UniformReducerAdapter_9d63_ReduceTruncateJSPrimitiveToUntaggedContinuation,
-    UniformReducerAdapter_9d63_ReduceTruncateJSPrimitiveToWord32OrDeoptContinuation,
-    UniformReducerAdapter_9d63_ReduceTryChangeContinuation,
-    UniformReducerAdapter_9d63_ReduceTypedArrayLengthContinuation,
-    UniformReducerAdapter_9d63_ReduceUnreachableContinuation,
-    UniformReducerAdapter_9d63_ReduceWeakCollectionGetContinuation,
-    UniformReducerAdapter_9d63_ReduceWord32PairBinopContinuation,
-    UniformReducerAdapter_9d63_ReduceWordBinopContinuation,
-    UniformReducerAdapter_9d63_ReduceWordBinopDeoptOnOverflowContinuation,
-    UniformReducerAdapter_9d63_ReduceWordUnaryContinuation,
+    UniformReducerAdapter, turboshaft_UniformReducerAdapter_ReduceAbortCSADcheckContinuation_f6ccf,
+    turboshaft_UniformReducerAdapter_ReduceAllocateContinuation_2172b,
+    turboshaft_UniformReducerAdapter_ReduceArgumentsLengthContinuation_a2d95,
+    turboshaft_UniformReducerAdapter_ReduceAtomicRMWContinuation_032db,
+    turboshaft_UniformReducerAdapter_ReduceAtomicWord32PairContinuation_973d1,
+    turboshaft_UniformReducerAdapter_ReduceBigIntBinopContinuation_3c4c5,
+    turboshaft_UniformReducerAdapter_ReduceBigIntComparisonContinuation_d095f,
+    turboshaft_UniformReducerAdapter_ReduceBigIntUnaryContinuation_e4d29,
+    turboshaft_UniformReducerAdapter_ReduceBitcastWord32PairToFloat64Continuation_4b7ed,
+    turboshaft_UniformReducerAdapter_ReduceBranchContinuation_e02ab,
+    turboshaft_UniformReducerAdapter_ReduceCallContinuation_892a3,
+    turboshaft_UniformReducerAdapter_ReduceCatchBlockBeginContinuation_7b033,
+    turboshaft_UniformReducerAdapter_ReduceChangeContinuation_8aa35,
+    turboshaft_UniformReducerAdapter_ReduceChangeOrDeoptContinuation_f8a27,
+    turboshaft_UniformReducerAdapter_ReduceCheckEqualsInternalizedStringContinuation_f741f,
+    turboshaft_UniformReducerAdapter_ReduceCheckHomomorphicContinuation_b3ac3,
+    turboshaft_UniformReducerAdapter_ReduceCheckMapsContinuation_0f7f3,
+    turboshaft_UniformReducerAdapter_ReduceCheckTurboshaftTypeOfContinuation_8f82b,
+    turboshaft_UniformReducerAdapter_ReduceCheckedClosureContinuation_7bdfd,
+    turboshaft_UniformReducerAdapter_ReduceCommentContinuation_a6e3f,
+    turboshaft_UniformReducerAdapter_ReduceCompareMapsContinuation_43f13,
+    turboshaft_UniformReducerAdapter_ReduceComparisonContinuation_dc647,
+    turboshaft_UniformReducerAdapter_ReduceConstantContinuation_9d3e3,
+    turboshaft_UniformReducerAdapter_ReduceConvertContinuation_09593,
+    turboshaft_UniformReducerAdapter_ReduceConvertJSPrimitiveToObjectContinuation_3fca1,
+    turboshaft_UniformReducerAdapter_ReduceConvertJSPrimitiveToUntaggedContinuation_581e9,
+    turboshaft_UniformReducerAdapter_ReduceConvertJSPrimitiveToUntaggedOrDeoptContinuation_a7b35,
+    turboshaft_UniformReducerAdapter_ReduceConvertUntaggedToJSPrimitiveContinuation_462f9,
+    turboshaft_UniformReducerAdapter_ReduceConvertWordToSmiOrDeoptContinuation_63aa7,
+    turboshaft_UniformReducerAdapter_ReduceDebugBreakContinuation_02baf,
+    turboshaft_UniformReducerAdapter_ReduceDeoptimizeContinuation_54491,
+    turboshaft_UniformReducerAdapter_ReduceDeoptimizeIfContinuation_f8a79,
+    turboshaft_UniformReducerAdapter_ReduceDoubleArrayMinMaxContinuation_a6479,
+    turboshaft_UniformReducerAdapter_ReduceEnsureWritableFastElementsContinuation_8f37f,
+    turboshaft_UniformReducerAdapter_ReduceFastApiCallContinuation_91e79,
+    turboshaft_UniformReducerAdapter_ReduceFindOrderedHashEntryContinuation_41517,
+    turboshaft_UniformReducerAdapter_ReduceFloat64SameValueContinuation_ba8cd,
+    turboshaft_UniformReducerAdapter_ReduceFloatBinopContinuation_d6a41,
+    turboshaft_UniformReducerAdapter_ReduceFloatIsContinuation_0ef5b,
+    turboshaft_UniformReducerAdapter_ReduceFloatUnaryContinuation_c28c5,
+    turboshaft_UniformReducerAdapter_ReduceFrameConstantContinuation_888ab,
+    turboshaft_UniformReducerAdapter_ReduceFrameStateContinuation_414e5,
+    turboshaft_UniformReducerAdapter_ReduceGetContinuationPreservedEmbedderDataContinuation_c794f,
+    turboshaft_UniformReducerAdapter_ReduceGotoContinuation_8c871,
+    turboshaft_UniformReducerAdapter_ReduceJSStackCheckContinuation_350b9,
+    turboshaft_UniformReducerAdapter_ReduceLoadContinuation_d54cf,
+    turboshaft_UniformReducerAdapter_ReduceLoadDataViewElementContinuation_d9b03,
+    turboshaft_UniformReducerAdapter_ReduceLoadDictionaryFieldContinuation_c8f35,
+    turboshaft_UniformReducerAdapter_ReduceLoadExternalPointerContinuation_5a95b,
+    turboshaft_UniformReducerAdapter_ReduceLoadFieldByIndexContinuation_30e5d,
+    turboshaft_UniformReducerAdapter_ReduceLoadMessageContinuation_1b55b,
+    turboshaft_UniformReducerAdapter_ReduceLoadRootRegisterContinuation_04fcd,
+    turboshaft_UniformReducerAdapter_ReduceLoadStackArgumentContinuation_60343,
+    turboshaft_UniformReducerAdapter_ReduceLoadStackPointerContinuation_c4b57,
+    turboshaft_UniformReducerAdapter_ReduceLoadTrustedPointerContinuation_8ef8b,
+    turboshaft_UniformReducerAdapter_ReduceLoadTypedElementContinuation_67f01,
+    turboshaft_UniformReducerAdapter_ReduceMajorGCForCompilerTestingContinuation_51aff,
+    turboshaft_UniformReducerAdapter_ReduceMakeTupleContinuation_29427,
+    turboshaft_UniformReducerAdapter_ReduceMaybeGrowFastElementsContinuation_57bbf,
+    turboshaft_UniformReducerAdapter_ReduceMemoryBarrierContinuation_585a7,
+    turboshaft_UniformReducerAdapter_ReduceNewArgumentsElementsContinuation_a4dd3,
+    turboshaft_UniformReducerAdapter_ReduceNewArrayContinuation_8df7b,
+    turboshaft_UniformReducerAdapter_ReduceNewConsStringContinuation_f9a01,
+    turboshaft_UniformReducerAdapter_ReduceObjectIsContinuation_6a3d7,
+    turboshaft_UniformReducerAdapter_ReduceObjectIsNumericValueContinuation_6548d,
+    turboshaft_UniformReducerAdapter_ReduceOsrValueContinuation_eca33,
+    turboshaft_UniformReducerAdapter_ReduceOverflowCheckedBinopContinuation_c5b6d,
+    turboshaft_UniformReducerAdapter_ReduceOverflowCheckedUnaryContinuation_f71db,
+    turboshaft_UniformReducerAdapter_ReduceParameterContinuation_83809,
+    turboshaft_UniformReducerAdapter_ReducePendingLoopPhiContinuation_7c251,
+    turboshaft_UniformReducerAdapter_ReducePhiContinuation_62059,
+    turboshaft_UniformReducerAdapter_ReducePrepareForLoopContinuation_fa301,
+    turboshaft_UniformReducerAdapter_ReduceProjectionContinuation_ffa27,
+    turboshaft_UniformReducerAdapter_ReduceRetainContinuation_fb573,
+    turboshaft_UniformReducerAdapter_ReduceReturnContinuation_36c61,
+    turboshaft_UniformReducerAdapter_ReduceRttCanonContinuation_487b7,
+    turboshaft_UniformReducerAdapter_ReduceRuntimeAbortContinuation_7c185,
+    turboshaft_UniformReducerAdapter_ReduceSameValueContinuation_338c5,
+    turboshaft_UniformReducerAdapter_ReduceSelectContinuation_c0f79,
+    turboshaft_UniformReducerAdapter_ReduceSetContinuationPreservedEmbedderDataContinuation_8077b,
+    turboshaft_UniformReducerAdapter_ReduceSetStackPointerContinuation_dcfd3,
+    turboshaft_UniformReducerAdapter_ReduceShiftContinuation_bf627,
+    turboshaft_UniformReducerAdapter_ReduceSimd128BinopContinuation_4345b,
+    turboshaft_UniformReducerAdapter_ReduceSimd128ExtractLaneContinuation_b9fb7,
+    turboshaft_UniformReducerAdapter_ReduceSimd128ReplaceLaneContinuation_80efb,
+    turboshaft_UniformReducerAdapter_ReduceSimd128ShiftContinuation_778c5,
+    turboshaft_UniformReducerAdapter_ReduceSimd128SplatContinuation_178eb,
+    turboshaft_UniformReducerAdapter_ReduceSimd128TernaryContinuation_f480d,
+    turboshaft_UniformReducerAdapter_ReduceSimd128TestContinuation_46313,
+    turboshaft_UniformReducerAdapter_ReduceSimd128UnaryContinuation_ceb23,
+    turboshaft_UniformReducerAdapter_ReduceStackPointerGreaterThanContinuation_c6a63,
+    turboshaft_UniformReducerAdapter_ReduceStackSlotContinuation_4f419,
+    turboshaft_UniformReducerAdapter_ReduceStaticAssertContinuation_b5fc7,
+    turboshaft_UniformReducerAdapter_ReduceStoreContinuation_a11f9,
+    turboshaft_UniformReducerAdapter_ReduceStoreDataViewElementContinuation_6acb3,
+    turboshaft_UniformReducerAdapter_ReduceStoreMessageContinuation_c2907,
+    turboshaft_UniformReducerAdapter_ReduceStoreTypedElementContinuation_6e735,
+    turboshaft_UniformReducerAdapter_ReduceStringAtContinuation_df29d,
+    turboshaft_UniformReducerAdapter_ReduceStringComparisonContinuation_1de39,
+    turboshaft_UniformReducerAdapter_ReduceStringConcatContinuation_0045f,
+    turboshaft_UniformReducerAdapter_ReduceStringFromCodePointAtContinuation_a3261,
+    turboshaft_UniformReducerAdapter_ReduceStringIndexOfContinuation_51ec5,
+    turboshaft_UniformReducerAdapter_ReduceStringLengthContinuation_18ba9,
+    turboshaft_UniformReducerAdapter_ReduceStringLocaleCompareIntlContinuation_fb631,
+    turboshaft_UniformReducerAdapter_ReduceStringOrOddballStrictEqualContinuation_b9347,
+    turboshaft_UniformReducerAdapter_ReduceStringSubstringContinuation_9ea99,
+    turboshaft_UniformReducerAdapter_ReduceStringToCaseIntlContinuation_bdb6d,
+    turboshaft_UniformReducerAdapter_ReduceSwitchContinuation_f3b33,
+    turboshaft_UniformReducerAdapter_ReduceTaggedBitcastContinuation_d3561,
+    turboshaft_UniformReducerAdapter_ReduceTailCallContinuation_bbf0d,
+    turboshaft_UniformReducerAdapter_ReduceTransitionAndStoreArrayElementContinuation_3a4bf,
+    turboshaft_UniformReducerAdapter_ReduceTransitionElementsKindContinuation_53d65,
+    turboshaft_UniformReducerAdapter_ReduceTransitionElementsKindOrCheckMapContinuation_996cb,
+    turboshaft_UniformReducerAdapter_ReduceTrapIfContinuation_f0b55,
+    turboshaft_UniformReducerAdapter_ReduceTruncateJSPrimitiveToUntaggedContinuation_1d223,
+    turboshaft_UniformReducerAdapter_ReduceTruncateJSPrimitiveToWord32OrDeoptContinuation_54647,
+    turboshaft_UniformReducerAdapter_ReduceTryChangeContinuation_a746b,
+    turboshaft_UniformReducerAdapter_ReduceTypedArrayLengthContinuation_e8d61,
+    turboshaft_UniformReducerAdapter_ReduceUnreachableContinuation_8fa79,
+    turboshaft_UniformReducerAdapter_ReduceWeakCollectionGetContinuation_d5e5f,
+    turboshaft_UniformReducerAdapter_ReduceWord32PairBinopContinuation_3587b,
+    turboshaft_UniformReducerAdapter_ReduceWordBinopContinuation_17761,
+    turboshaft_UniformReducerAdapter_ReduceWordBinopDeoptOnOverflowContinuation_9ab05,
+    turboshaft_UniformReducerAdapter_ReduceWordUnaryContinuation_284a7,
 };
+use crate::src::compiler::turboshaft::value_numbering_reducer::ValueNumberingReducer_ed69;
 use crate::src::compiler::write_barrier_kind::WriteBarrierKind;
-use crate::src::copies::base::flags::CheckMapsFlags;
-use crate::src::copies::include::v8_internal::{ExternalPointerTagRange, TrustedPointerTagRange};
-use crate::src::copies::lib::__optional::optional::optional_AtomicMemoryOrder;
-use crate::src::handles::handles::{Handle_FeedbackCell, Handle_HeapObject};
-use crate::src::handles::maybe_handles::MaybeHandle_Map;
+use crate::src::handles::handles::Handle;
+use crate::src::handles::maybe_handles::MaybeHandle;
+use crate::src::objects::bigint::BigInt;
+use crate::src::objects::contexts::Context;
 use crate::src::objects::elements_kind::ElementsKind;
+use crate::src::objects::feedback_cell::FeedbackCell;
+use crate::src::objects::fixed_array::FixedArray;
+use crate::src::objects::heap_object::HeapObject;
+use crate::src::objects::js_array::JSArray;
+use crate::src::objects::js_array_buffer::JSTypedArray;
+use crate::src::objects::js_collection::JSWeakCollection;
+use crate::src::objects::js_function::JSFunction;
+use crate::src::objects::js_objects::{JSGlobalProxy, JSReceiver};
+use crate::src::objects::map::Map;
+use crate::src::objects::objects::Object;
+use crate::src::objects::oddball::Undefined;
+use crate::src::objects::smi::Smi;
+use crate::src::objects::string::String_;
 use crate::src::objects::tagged::Tagged_Smi;
+use crate::src::objects::union::JSPrimitive;
 use crate::src::sandbox::trusted_pointer_tag::TrustedPointerTag;
 use crate::src::utils::boxed_float::{Float32, Float64};
 use crate::src::wasm::value_type::ModuleTypeIndex;
-use crate::src::zone::zone_compact_set::ZoneCompactSet_MapRef;
-use crate::src::zone::zone_containers::ZoneVector_MaybeRegisterRepresentation;
+use crate::src::zone::zone_compact_set::ZoneCompactSet;
+use crate::src::zone::zone_containers::ZoneVector;
 
 // This reducer adds explicit int64 -> int32 truncation operations. This is
 // needed as Turbofan does not have an explicit truncation operation.
@@ -339,37 +290,41 @@ use crate::src::zone::zone_containers::ZoneVector_MaybeRegisterRepresentation;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExplicitTruncationReducer_14fc {
-    pub base: UniformReducerAdapter_9d63,
-    pub inputs_rep_storage_: ZoneVector_MaybeRegisterRepresentation,
+    pub base: UniformReducerAdapter<SimplifiedOptimizationReducer_52fc>,
+    pub inputs_rep_storage_: ZoneVector<MaybeRegisterRepresentation>,
     pub storage_: SmallVector_usize_32,
 }
 
 impl ExplicitTruncationReducer_14fc {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        UniformReducerAdapter_9d63::ctor(this as *mut UniformReducerAdapter_9d63);
+        UniformReducerAdapter::<SimplifiedOptimizationReducer_52fc>::turboshaft_ctor_96fbd(
+            this as *mut UniformReducerAdapter<SimplifiedOptimizationReducer_52fc>,
+        );
         (*this).inputs_rep_storage_ =
-            ZoneVector_MaybeRegisterRepresentation::new(Assembler_ee4f::phase_zone(Self::Asm(this)));
-        SmallVector_usize_32::ctor(&raw mut (*this).storage_);
+            ZoneVector::<MaybeRegisterRepresentation>::new(Assembler_ee4f::phase_zone(Self::Asm(this)));
+        SmallVector_usize_32::ctor::<{ base_kInlineSize_ac348 }>(&raw mut (*this).storage_);
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        SmallVector_usize_32::dtor(&raw mut (*this).storage_);
-        UniformReducerAdapter_9d63::dtor(this as *mut UniformReducerAdapter_9d63);
+        SmallVector_usize_32::base_dtor_3888b(&raw mut (*this).storage_);
+        UniformReducerAdapter::<SimplifiedOptimizationReducer_52fc>::turboshaft_dtor_175c6(
+            this as *mut UniformReducerAdapter<SimplifiedOptimizationReducer_52fc>,
+        );
     }
 
     #[inline]
     pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_ee4f { (this as *mut u8).sub(32) as *mut Assembler_ee4f }
 
     #[inline]
-    pub unsafe fn ReduceOperation_114_3316(this: *mut Self, args: V_String_) -> OpIndex {
+    pub unsafe fn ReduceOperation_114_3316(this: *mut Self, args: V<String_>) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_AbortCSADcheckOp_V_String_(&raw mut (*this).storage_, args);
         let reps = AbortCSADcheckOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_AbortCSADcheckOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<AbortCSADcheckOp>::turboshaft_inputs_ade39(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -387,36 +342,33 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceAbortCSADcheckContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_String_(args);
+            return turboshaft_UniformReducerAdapter_ReduceAbortCSADcheckContinuation_f6ccf::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_V_String__V_String__const_147_782d0(args);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_1_AbortCSADcheckOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_1_AbortCSADcheckOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_114_3316_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<1, AbortCSADcheckOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_e5570(operation as *const FixedArityOperationT<1, AbortCSADcheckOp>, ExplicitTruncationReducer_14fc_ReduceOperation_114_3316_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_184_fdf3(
         this: *mut Self,
-        args: V_Word64,
+        args: V<WordWithBits<64>>,
         args_2: AllocationType,
         args_3: AllocationAlignment,
     ) -> OpIndex {
@@ -424,8 +376,8 @@ impl ExplicitTruncationReducer_14fc {
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_AllocateOp_1183(&raw mut (*this).storage_, args, args_2, args_3);
         let reps = AllocateOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_AllocateOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<AllocateOp>::turboshaft_inputs_ade39(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -443,30 +395,27 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceAllocateContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
+            return turboshaft_UniformReducerAdapter_ReduceAllocateContinuation_2172b::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
             .Reduce_V_Word64_f2fa(args, args_2, args_3);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_1_AllocateOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_1_AllocateOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_184_fdf3_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<1, AllocateOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_f2efc(operation as *const FixedArityOperationT<1, AllocateOp>, ExplicitTruncationReducer_14fc_ReduceOperation_184_fdf3_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
@@ -475,8 +424,8 @@ impl ExplicitTruncationReducer_14fc {
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_ArgumentsLengthOp_Kind_i32(&raw mut (*this).storage_, args, args_2);
         let reps = ArgumentsLengthOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_ArgumentsLengthOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<ArgumentsLengthOp>::turboshaft_inputs_a7de1(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -494,37 +443,34 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceArgumentsLengthContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_Kind_i32(args, args_2);
+            return turboshaft_UniformReducerAdapter_ReduceArgumentsLengthContinuation_a2d95::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_Kind_i32_Kind_i32_const_147_4df5d(args, args_2);
         }
         let mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_0_ArgumentsLengthOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_0_ArgumentsLengthOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_118_d63e_Lambda { this_: this },
-            mapper,
-        )
+        FixedArityOperationT::<0, ArgumentsLengthOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_68e4c(operation as *const FixedArityOperationT<0, ArgumentsLengthOp>, ExplicitTruncationReducer_14fc_ReduceOperation_118_d63e_Lambda { this_: this, _of: std::marker::PhantomData }, mapper)
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_109_07db(
         this: *mut Self,
-        args: V_Any,
-        args_2: V_Word64,
+        args: V<Any>,
+        args_2: V<WordWithBits<64>>,
         args_3: OpIndex,
         args_4: OpIndex,
         args_5: AtomicRMWOp_BinOp,
@@ -548,8 +494,8 @@ impl ExplicitTruncationReducer_14fc {
             args_9,
         );
         let reps = AtomicRMWOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_AtomicRMWOp::inputs(operation as *mut OperationT_AtomicRMWOp);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<AtomicRMWOp>::turboshaft_inputs_127e0(operation as *mut OperationT<AtomicRMWOp>);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -567,28 +513,32 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceAtomicRMWContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
+            return turboshaft_UniformReducerAdapter_ReduceAtomicRMWContinuation_032db::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
             .Reduce_V_Any_V_Word64_c00e(args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
         AtomicRMWOp::Explode_Lambda_IdentityMapper(
             operation,
-            ExplicitTruncationReducer_14fc_ReduceOperation_109_07db_Lambda { this_: this },
+            ExplicitTruncationReducer_14fc_ReduceOperation_109_07db_Lambda {
+                this_: this,
+                _of: std::marker::PhantomData,
+            },
             &raw mut mapper,
         )
     }
@@ -596,12 +546,12 @@ impl ExplicitTruncationReducer_14fc {
     #[inline]
     pub unsafe fn ReduceOperation_110_a677(
         this: *mut Self,
-        args: V_Word64,
-        args_2: OptionalV_Word64,
-        args_3: OptionalV_Word32,
-        args_4: OptionalV_Word32,
-        args_5: OptionalV_Word32,
-        args_6: OptionalV_Word32,
+        args: V<WordWithBits<64>>,
+        args_2: OptionalV<WordWithBits<64>>,
+        args_3: OptionalV<WordWithBits<32>>,
+        args_4: OptionalV<WordWithBits<32>>,
+        args_5: OptionalV<WordWithBits<32>>,
+        args_6: OptionalV<WordWithBits<32>>,
         args_7: AtomicWord32PairOp_Kind,
         args_8: i32,
     ) -> OpIndex {
@@ -619,8 +569,9 @@ impl ExplicitTruncationReducer_14fc {
             args_8,
         );
         let reps = AtomicWord32PairOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_AtomicWord32PairOp::inputs(operation as *mut OperationT_AtomicWord32PairOp);
-        let mut has_truncation: bool = false;
+        let inputs =
+            OperationT::<AtomicWord32PairOp>::turboshaft_inputs_f8838(operation as *mut OperationT<AtomicWord32PairOp>);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -638,22 +589,23 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceAtomicWord32PairContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
+            return turboshaft_UniformReducerAdapter_ReduceAtomicWord32PairContinuation_973d1::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
             .Reduce_V_Word64_1556(args, args_2, args_3, args_4, args_5, args_6, args_7, args_8);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
@@ -667,17 +619,17 @@ impl ExplicitTruncationReducer_14fc {
     #[inline]
     pub unsafe fn ReduceOperation_119_79a1(
         this: *mut Self,
-        args: V_BigInt,
-        args_2: V_BigInt,
-        args_3: V_EagerFrameState,
+        args: V<BigInt>,
+        args_2: V<BigInt>,
+        args_3: V<EagerFrameState>,
         args_4: BigIntBinopOp_Kind,
     ) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_BigIntBinopOp_b646(&raw mut (*this).storage_, args, args_2, args_3, args_4);
         let reps = BigIntBinopOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_BigIntBinopOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<BigIntBinopOp>::turboshaft_inputs_e0121(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -695,45 +647,42 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceBigIntBinopContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
+            return turboshaft_UniformReducerAdapter_ReduceBigIntBinopContinuation_3c4c5::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
             .Reduce_V_BigInt_70e6(args, args_2, args_3, args_4);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_3_BigIntBinopOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_3_BigIntBinopOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_119_79a1_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<3, BigIntBinopOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_a91a0(operation as *const FixedArityOperationT<3, BigIntBinopOp>, ExplicitTruncationReducer_14fc_ReduceOperation_119_79a1_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_120_053d(
         this: *mut Self,
-        args: V_BigInt,
-        args_2: V_BigInt,
+        args: V<BigInt>,
+        args_2: V<BigInt>,
         args_3: BigIntComparisonOp_Kind,
     ) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_6d09(&raw mut (*this).storage_, args, args_2, args_3);
         let reps = BigIntComparisonOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_BigIntComparisonOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<BigIntComparisonOp>::turboshaft_inputs_d5d49(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -751,40 +700,37 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceBigIntComparisonContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_BigInt_V_BigInt_Kind(args, args_2, args_3);
+            return turboshaft_UniformReducerAdapter_ReduceBigIntComparisonContinuation_d095f::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_V_BigInt_V_BigInt_Kind_V_BigInt_V_BigInt_Kind_const_147_f9cc0(args, args_2, args_3);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_2_BigIntComparisonOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_2_BigIntComparisonOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_120_053d_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<2, BigIntComparisonOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_b3e1b(operation as *const FixedArityOperationT<2, BigIntComparisonOp>, ExplicitTruncationReducer_14fc_ReduceOperation_120_053d_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_121_52b5(this: *mut Self, args: V_BigInt, args_2: BigIntUnaryOp_Kind) -> OpIndex {
+    pub unsafe fn ReduceOperation_121_52b5(this: *mut Self, args: V<BigInt>, args_2: BigIntUnaryOp_Kind) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_BigIntUnaryOp_V_BigInt_Kind(&raw mut (*this).storage_, args, args_2);
         let reps = BigIntUnaryOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_BigIntUnaryOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<BigIntUnaryOp>::turboshaft_inputs_ade39(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -802,40 +748,42 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceBigIntUnaryContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_BigInt_Kind(args, args_2);
+            return turboshaft_UniformReducerAdapter_ReduceBigIntUnaryContinuation_e4d29::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_V_BigInt_Kind_V_BigInt_Kind_const_147_baa4d(args, args_2);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_1_BigIntUnaryOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_1_BigIntUnaryOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_121_52b5_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<1, BigIntUnaryOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_b5ae9(operation as *const FixedArityOperationT<1, BigIntUnaryOp>, ExplicitTruncationReducer_14fc_ReduceOperation_121_52b5_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_78_09fb(this: *mut Self, args: V_Word32, args_2: V_Word32) -> OpIndex {
+    pub unsafe fn ReduceOperation_78_09fb(
+        this: *mut Self,
+        args: V<WordWithBits<32>>,
+        args_2: V<WordWithBits<32>>,
+    ) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_e537(&raw mut (*this).storage_, args, args_2);
         let reps = BitcastWord32PairToFloat64Op::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_BitcastWord32PairToFloat64Op::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs =
+            OperationT::<BitcastWord32PairToFloat64Op>::turboshaft_inputs_d5d49(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -853,36 +801,33 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceBitcastWord32PairToFloat64Continuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Word32_V_Word32(args, args_2);
+            return turboshaft_UniformReducerAdapter_ReduceBitcastWord32PairToFloat64Continuation_4b7ed::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_V_Word32_V_Word32_V_Word32_V_Word32_const_147_57b11(args, args_2);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_2_BitcastWord32PairToFloat64Op::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_2_BitcastWord32PairToFloat64Op,
-            ExplicitTruncationReducer_14fc_ReduceOperation_78_09fb_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<2, BitcastWord32PairToFloat64Op>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_3b45b(operation as *const FixedArityOperationT<2, BitcastWord32PairToFloat64Op>, ExplicitTruncationReducer_14fc_ReduceOperation_78_09fb_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_5_e5cc(
         this: *mut Self,
-        args: V_Word32,
+        args: V<WordWithBits<32>>,
         args_2: *mut Block,
         args_3: *mut Block,
         args_4: BranchHint,
@@ -891,8 +836,8 @@ impl ExplicitTruncationReducer_14fc {
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_BranchOp_c239(&raw mut (*this).storage_, args, args_2, args_3, args_4);
         let reps = BranchOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_BranchOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<BranchOp>::turboshaft_inputs_ade39(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -910,38 +855,32 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceBranchContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Word32_e99f(args, args_2, args_3, args_4);
+            return turboshaft_UniformReducerAdapter_ReduceBranchContinuation_e02ab::<SimplifiedOptimizationReducer_52fc>::new(this as *mut SimplifiedOptimizationReducer_52fc).Reduce_V_Word32_e99f(args, args_2, args_3, args_4);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_1_BranchOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_1_BranchOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_5_e5cc_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<1, BranchOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_e76eb(operation as *const FixedArityOperationT<1, BranchOp>, ExplicitTruncationReducer_14fc_ReduceOperation_5_e5cc_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_102_31cc(
         this: *mut Self,
-        args: V_CallTarget,
-        args_2: OptionalV_LazyFrameState,
-        args_3: Vector_const_OpIndex,
+        args: V<CallTarget>,
+        args_2: OptionalV<LazyFrameState>,
+        args_3: base_Vector_d161b<OpIndex>,
         args_4: *const TSCallDescriptor,
         args_5: OpEffects,
     ) -> OpIndex {
@@ -949,8 +888,8 @@ impl ExplicitTruncationReducer_14fc {
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_CallOp_0adb(&raw mut (*this).storage_, args, args_2, args_3, args_4, args_5);
         let reps = CallOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_CallOp::inputs(operation as *mut OperationT_CallOp);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<CallOp>::turboshaft_inputs_f45e5(operation as *mut OperationT<CallOp>);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -968,28 +907,29 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceCallContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_CallTarget_9ddb(args, args_2, args_3, args_4, args_5);
+            return turboshaft_UniformReducerAdapter_ReduceCallContinuation_892a3::<SimplifiedOptimizationReducer_52fc>::new(this as *mut SimplifiedOptimizationReducer_52fc).Reduce_V_CallTarget_9ddb(args, args_2, args_3, args_4, args_5);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
         CallOp::Explode_Lambda_IdentityMapper(
             operation,
-            ExplicitTruncationReducer_14fc_ReduceOperation_102_31cc_Lambda { this_: this },
+            ExplicitTruncationReducer_14fc_ReduceOperation_102_31cc_Lambda {
+                this_: this,
+                _of: std::marker::PhantomData,
+            },
             &raw mut mapper,
         )
     }
@@ -1000,8 +940,8 @@ impl ExplicitTruncationReducer_14fc {
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_CatchBlockBeginOp(&raw mut (*this).storage_);
         let reps = CatchBlockBeginOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_CatchBlockBeginOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<CatchBlockBeginOp>::turboshaft_inputs_a7de1(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -1019,91 +959,112 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceCatchBlockBeginContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce()
+            return turboshaft_UniformReducerAdapter_ReduceCatchBlockBeginContinuation_7b033::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_const_147_a4c01()
             .base;
         }
         let mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_0_CatchBlockBeginOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_0_CatchBlockBeginOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_103_dac3_Lambda { this_: this },
-            mapper,
+        FixedArityOperationT::<0, CatchBlockBeginOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_d357f(operation as *const FixedArityOperationT<0, CatchBlockBeginOp>, ExplicitTruncationReducer_14fc_ReduceOperation_103_dac3_Lambda { this_: this, _of: std::marker::PhantomData }, mapper)
+    }
+
+    #[inline]
+    pub unsafe fn ReduceOperation_T_Kind_Assumption_FloatRepresentation_FloatRepr<const N: usize>(
+        this: *mut Self,
+        args: V<FloatWithBits<N>>,
+        args_2: ChangeOp_Kind,
+        args_3: ChangeOp_Assumption,
+        args_4: FloatRepresentation,
+        args_5: FloatRepresentation,
+    ) -> OpIndex {
+        // Construct a temporary operation. The operation is needed for generic
+        // access to the inputs and the inputs representation.
+        let operation = turboshaft_CreateOperation_SmallVector_usize_32_ref_T_Kind_Assumption_Floa_a6545::<N>(
+            &raw mut (*this).storage_,
+            args,
+            args_2,
+            args_3,
+            args_4,
+            args_5,
+        );
+        let reps = ChangeOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
+        let inputs = OperationT::<ChangeOp>::turboshaft_inputs_ade39(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
+        for i in 0..reps.size() {
+            if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
+                let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
+                    Assembler_ee4f::input_graph(Self::Asm(this)),
+                    *inputs.op_index(i),
+                ));
+                // We ignore any input operation that produces more than one value.
+                // These cannot be consumed directly and therefore require a projection.
+                // Assumption: A projection never performs an implicit truncation from
+                // word64 to word32.
+                if actual_inputs_rep.size() == 1
+                    && op_eq_MaybeRegisterRepresentation(
+                        (*actual_inputs_rep.op_index(0)).base,
+                        RegisterRepresentation::Word64().base,
+                    )
+                {
+                    has_truncation = true;
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
+                }
+            }
+        }
+        if !has_truncation {
+            // Just call the regular Reduce without any remapped values.
+            return turboshaft_UniformReducerAdapter_ReduceChangeContinuation_8aa35::<SimplifiedOptimizationReducer_52fc>::new(this as *mut SimplifiedOptimizationReducer_52fc).turboshaft_Reduce_T_Kind_Assumption_FloatRepresentation_FloatRepr_80a0d::<N>(args, args_2, args_3, args_4, args_5);
+        }
+        let mut mapper = rt::room!(Operation_IdentityMapper);
+        FixedArityOperationT::<1, ChangeOp>::turboshaft_Explode_Lambda_IdentityMapper_ref_const_1407_7186d::<
+            FloatWithBits<N>,
+            FloatRepresentation,
+            FloatRepresentation,
+        >(
+            operation as *const FixedArityOperationT<1, ChangeOp>,
+            turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_5cf5b::<
+                76,
+                turboshaft_UniformReducerAdapter_ReduceChangeContinuation_8aa35<SimplifiedOptimizationReducer_52fc>,
+                V<FloatWithBits<N>>,
+                ChangeOp_Kind,
+                ChangeOp_Assumption,
+                FloatRepresentation,
+                FloatRepresentation,
+            > {
+                this_: this,
+                _of: std::marker::PhantomData,
+            },
+            &raw mut mapper,
         )
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_76_3d74(
+    pub unsafe fn ReduceOperation_T_Kind_Assumption_FloatRepresentation_WordRepre<const N: usize>(
         this: *mut Self,
-        args: V_Float32,
-        args_2: ChangeOp_Kind,
-        args_3: ChangeOp_Assumption,
-        args_4: FloatRepresentation,
-        args_5: FloatRepresentation,
-    ) -> OpIndex {
-        // Construct a temporary operation. The operation is needed for generic
-        // access to the inputs and the inputs representation.
-        let operation = CreateOperation_ChangeOp_ea7c(&raw mut (*this).storage_, args, args_2, args_3, args_4, args_5);
-        let reps = ChangeOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_ChangeOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
-        for i in 0..reps.size() {
-            if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
-                let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
-                    Assembler_ee4f::input_graph(Self::Asm(this)),
-                    *inputs.op_index(i),
-                ));
-                // We ignore any input operation that produces more than one value.
-                // These cannot be consumed directly and therefore require a projection.
-                // Assumption: A projection never performs an implicit truncation from
-                // word64 to word32.
-                if actual_inputs_rep.size() == 1
-                    && op_eq_MaybeRegisterRepresentation(
-                        (*actual_inputs_rep.op_index(0)).base,
-                        RegisterRepresentation::Word64().base,
-                    )
-                {
-                    has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
-                }
-            }
-        }
-        if !has_truncation {
-            // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceChangeContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Float32_Kind_3280(args, args_2, args_3, args_4, args_5);
-        }
-        let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_1_ChangeOp::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_56d4a(operation as *const FixedArityOperationT_1_ChangeOp, ExplicitTruncationReducer_14fc_ReduceOperation_76_3d74_Lambda { this_: this }, &raw mut mapper)
-    }
-
-    #[inline]
-    pub unsafe fn ReduceOperation_76_db1b(
-        this: *mut Self,
-        args: V_Float32,
+        args: V<FloatWithBits<N>>,
         args_2: ChangeOp_Kind,
         args_3: ChangeOp_Assumption,
         args_4: FloatRepresentation,
@@ -1111,10 +1072,17 @@ impl ExplicitTruncationReducer_14fc {
     ) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
-        let operation = CreateOperation_ChangeOp_c7b6(&raw mut (*this).storage_, args, args_2, args_3, args_4, args_5);
+        let operation = turboshaft_CreateOperation_SmallVector_usize_32_ref_T_Kind_Assumption_Floa_ba9ad::<N>(
+            &raw mut (*this).storage_,
+            args,
+            args_2,
+            args_3,
+            args_4,
+            args_5,
+        );
         let reps = ChangeOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_ChangeOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<ChangeOp>::turboshaft_inputs_ade39(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -1132,140 +1100,49 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceChangeContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Float32_Kind_fe03(args, args_2, args_3, args_4, args_5);
+            return turboshaft_UniformReducerAdapter_ReduceChangeContinuation_8aa35::<SimplifiedOptimizationReducer_52fc>::new(this as *mut SimplifiedOptimizationReducer_52fc).turboshaft_Reduce_T_Kind_Assumption_FloatRepresentation_WordRepre_d6411::<N>(args, args_2, args_3, args_4, args_5);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_1_ChangeOp::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_963c9(operation as *const FixedArityOperationT_1_ChangeOp, ExplicitTruncationReducer_14fc_ReduceOperation_76_db1b_Lambda { this_: this }, &raw mut mapper)
+        FixedArityOperationT::<1, ChangeOp>::turboshaft_Explode_Lambda_IdentityMapper_ref_const_1407_7186d::<
+            FloatWithBits<N>,
+            FloatRepresentation,
+            WordRepresentation,
+        >(
+            operation as *const FixedArityOperationT<1, ChangeOp>,
+            turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_5cf5b::<
+                76,
+                turboshaft_UniformReducerAdapter_ReduceChangeContinuation_8aa35<SimplifiedOptimizationReducer_52fc>,
+                V<FloatWithBits<N>>,
+                ChangeOp_Kind,
+                ChangeOp_Assumption,
+                FloatRepresentation,
+                WordRepresentation,
+            > {
+                this_: this,
+                _of: std::marker::PhantomData,
+            },
+            &raw mut mapper,
+        )
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_76_b4b2(
+    pub unsafe fn ReduceOperation_T_Kind_Assumption_WordRepresentation_FloatRepre<const N: usize>(
         this: *mut Self,
-        args: V_Float64,
-        args_2: ChangeOp_Kind,
-        args_3: ChangeOp_Assumption,
-        args_4: FloatRepresentation,
-        args_5: FloatRepresentation,
-    ) -> OpIndex {
-        // Construct a temporary operation. The operation is needed for generic
-        // access to the inputs and the inputs representation.
-        let operation = CreateOperation_ChangeOp_b1c7(&raw mut (*this).storage_, args, args_2, args_3, args_4, args_5);
-        let reps = ChangeOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_ChangeOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
-        for i in 0..reps.size() {
-            if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
-                let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
-                    Assembler_ee4f::input_graph(Self::Asm(this)),
-                    *inputs.op_index(i),
-                ));
-                // We ignore any input operation that produces more than one value.
-                // These cannot be consumed directly and therefore require a projection.
-                // Assumption: A projection never performs an implicit truncation from
-                // word64 to word32.
-                if actual_inputs_rep.size() == 1
-                    && op_eq_MaybeRegisterRepresentation(
-                        (*actual_inputs_rep.op_index(0)).base,
-                        RegisterRepresentation::Word64().base,
-                    )
-                {
-                    has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
-                }
-            }
-        }
-        if !has_truncation {
-            // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceChangeContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Float64_Kind_1b75(args, args_2, args_3, args_4, args_5);
-        }
-        let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_1_ChangeOp::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_f76b4(operation as *const FixedArityOperationT_1_ChangeOp, ExplicitTruncationReducer_14fc_ReduceOperation_76_b4b2_Lambda { this_: this }, &raw mut mapper)
-    }
-
-    #[inline]
-    pub unsafe fn ReduceOperation_76_3e2a(
-        this: *mut Self,
-        args: V_Float64,
-        args_2: ChangeOp_Kind,
-        args_3: ChangeOp_Assumption,
-        args_4: FloatRepresentation,
-        args_5: WordRepresentation,
-    ) -> OpIndex {
-        // Construct a temporary operation. The operation is needed for generic
-        // access to the inputs and the inputs representation.
-        let operation = CreateOperation_ChangeOp_6f40(&raw mut (*this).storage_, args, args_2, args_3, args_4, args_5);
-        let reps = ChangeOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_ChangeOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
-        for i in 0..reps.size() {
-            if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
-                let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
-                    Assembler_ee4f::input_graph(Self::Asm(this)),
-                    *inputs.op_index(i),
-                ));
-                // We ignore any input operation that produces more than one value.
-                // These cannot be consumed directly and therefore require a projection.
-                // Assumption: A projection never performs an implicit truncation from
-                // word64 to word32.
-                if actual_inputs_rep.size() == 1
-                    && op_eq_MaybeRegisterRepresentation(
-                        (*actual_inputs_rep.op_index(0)).base,
-                        RegisterRepresentation::Word64().base,
-                    )
-                {
-                    has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
-                }
-            }
-        }
-        if !has_truncation {
-            // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceChangeContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Float64_Kind_6aa1(args, args_2, args_3, args_4, args_5);
-        }
-        let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_1_ChangeOp::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_daf67(operation as *const FixedArityOperationT_1_ChangeOp, ExplicitTruncationReducer_14fc_ReduceOperation_76_3e2a_Lambda { this_: this }, &raw mut mapper)
-    }
-
-    #[inline]
-    pub unsafe fn ReduceOperation_76_2f82(
-        this: *mut Self,
-        args: V_Word32,
+        args: V<WordWithBits<N>>,
         args_2: ChangeOp_Kind,
         args_3: ChangeOp_Assumption,
         args_4: WordRepresentation,
@@ -1273,10 +1150,17 @@ impl ExplicitTruncationReducer_14fc {
     ) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
-        let operation = CreateOperation_ChangeOp_1cbb(&raw mut (*this).storage_, args, args_2, args_3, args_4, args_5);
+        let operation = turboshaft_CreateOperation_SmallVector_usize_32_ref_T_Kind_Assumption_Word_87bb9::<N>(
+            &raw mut (*this).storage_,
+            args,
+            args_2,
+            args_3,
+            args_4,
+            args_5,
+        );
         let reps = ChangeOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_ChangeOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<ChangeOp>::turboshaft_inputs_ade39(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -1294,32 +1178,49 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceChangeContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Word32_Kind_d33f(args, args_2, args_3, args_4, args_5);
+            return turboshaft_UniformReducerAdapter_ReduceChangeContinuation_8aa35::<SimplifiedOptimizationReducer_52fc>::new(this as *mut SimplifiedOptimizationReducer_52fc).turboshaft_Reduce_T_Kind_Assumption_WordRepresentation_FloatRepre_289e3::<N>(args, args_2, args_3, args_4, args_5);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_1_ChangeOp::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_ec314(operation as *const FixedArityOperationT_1_ChangeOp, ExplicitTruncationReducer_14fc_ReduceOperation_76_2f82_Lambda { this_: this }, &raw mut mapper)
+        FixedArityOperationT::<1, ChangeOp>::turboshaft_Explode_Lambda_IdentityMapper_ref_const_1407_7186d::<
+            WordWithBits<N>,
+            WordRepresentation,
+            FloatRepresentation,
+        >(
+            operation as *const FixedArityOperationT<1, ChangeOp>,
+            turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_5cf5b::<
+                76,
+                turboshaft_UniformReducerAdapter_ReduceChangeContinuation_8aa35<SimplifiedOptimizationReducer_52fc>,
+                V<WordWithBits<N>>,
+                ChangeOp_Kind,
+                ChangeOp_Assumption,
+                WordRepresentation,
+                FloatRepresentation,
+            > {
+                this_: this,
+                _of: std::marker::PhantomData,
+            },
+            &raw mut mapper,
+        )
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_76_da5f(
+    pub unsafe fn ReduceOperation_T_Kind_Assumption_WordRepresentation_WordRepres<const N: usize>(
         this: *mut Self,
-        args: V_Word32,
+        args: V<WordWithBits<N>>,
         args_2: ChangeOp_Kind,
         args_3: ChangeOp_Assumption,
         args_4: WordRepresentation,
@@ -1327,10 +1228,17 @@ impl ExplicitTruncationReducer_14fc {
     ) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
-        let operation = CreateOperation_ChangeOp_8478(&raw mut (*this).storage_, args, args_2, args_3, args_4, args_5);
+        let operation = turboshaft_CreateOperation_SmallVector_usize_32_ref_T_Kind_Assumption_Word_1c6bb::<N>(
+            &raw mut (*this).storage_,
+            args,
+            args_2,
+            args_3,
+            args_4,
+            args_5,
+        );
         let reps = ChangeOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_ChangeOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<ChangeOp>::turboshaft_inputs_ade39(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -1348,141 +1256,50 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceChangeContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Word32_Kind_b171(args, args_2, args_3, args_4, args_5);
+            return turboshaft_UniformReducerAdapter_ReduceChangeContinuation_8aa35::<SimplifiedOptimizationReducer_52fc>::new(this as *mut SimplifiedOptimizationReducer_52fc).turboshaft_Reduce_T_Kind_Assumption_WordRepresentation_WordRepres_575b1::<N>(args, args_2, args_3, args_4, args_5);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_1_ChangeOp::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_ac4e0(operation as *const FixedArityOperationT_1_ChangeOp, ExplicitTruncationReducer_14fc_ReduceOperation_76_da5f_Lambda { this_: this }, &raw mut mapper)
-    }
-
-    #[inline]
-    pub unsafe fn ReduceOperation_76_6994(
-        this: *mut Self,
-        args: V_Word64,
-        args_2: ChangeOp_Kind,
-        args_3: ChangeOp_Assumption,
-        args_4: WordRepresentation,
-        args_5: FloatRepresentation,
-    ) -> OpIndex {
-        // Construct a temporary operation. The operation is needed for generic
-        // access to the inputs and the inputs representation.
-        let operation = CreateOperation_ChangeOp_744f(&raw mut (*this).storage_, args, args_2, args_3, args_4, args_5);
-        let reps = ChangeOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_ChangeOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
-        for i in 0..reps.size() {
-            if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
-                let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
-                    Assembler_ee4f::input_graph(Self::Asm(this)),
-                    *inputs.op_index(i),
-                ));
-                // We ignore any input operation that produces more than one value.
-                // These cannot be consumed directly and therefore require a projection.
-                // Assumption: A projection never performs an implicit truncation from
-                // word64 to word32.
-                if actual_inputs_rep.size() == 1
-                    && op_eq_MaybeRegisterRepresentation(
-                        (*actual_inputs_rep.op_index(0)).base,
-                        RegisterRepresentation::Word64().base,
-                    )
-                {
-                    has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
-                }
-            }
-        }
-        if !has_truncation {
-            // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceChangeContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Word64_Kind_971e(args, args_2, args_3, args_4, args_5);
-        }
-        let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_1_ChangeOp::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_e1768(operation as *const FixedArityOperationT_1_ChangeOp, ExplicitTruncationReducer_14fc_ReduceOperation_76_6994_Lambda { this_: this }, &raw mut mapper)
-    }
-
-    #[inline]
-    pub unsafe fn ReduceOperation_76_74f6(
-        this: *mut Self,
-        args: V_Word64,
-        args_2: ChangeOp_Kind,
-        args_3: ChangeOp_Assumption,
-        args_4: WordRepresentation,
-        args_5: WordRepresentation,
-    ) -> OpIndex {
-        // Construct a temporary operation. The operation is needed for generic
-        // access to the inputs and the inputs representation.
-        let operation = CreateOperation_ChangeOp_d1d0(&raw mut (*this).storage_, args, args_2, args_3, args_4, args_5);
-        let reps = ChangeOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_ChangeOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
-        for i in 0..reps.size() {
-            if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
-                let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
-                    Assembler_ee4f::input_graph(Self::Asm(this)),
-                    *inputs.op_index(i),
-                ));
-                // We ignore any input operation that produces more than one value.
-                // These cannot be consumed directly and therefore require a projection.
-                // Assumption: A projection never performs an implicit truncation from
-                // word64 to word32.
-                if actual_inputs_rep.size() == 1
-                    && op_eq_MaybeRegisterRepresentation(
-                        (*actual_inputs_rep.op_index(0)).base,
-                        RegisterRepresentation::Word64().base,
-                    )
-                {
-                    has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
-                }
-            }
-        }
-        if !has_truncation {
-            // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceChangeContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Word64_Kind_6b60(args, args_2, args_3, args_4, args_5);
-        }
-        let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_1_ChangeOp::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_9d630(operation as *const FixedArityOperationT_1_ChangeOp, ExplicitTruncationReducer_14fc_ReduceOperation_76_74f6_Lambda { this_: this }, &raw mut mapper)
+        FixedArityOperationT::<1, ChangeOp>::turboshaft_Explode_Lambda_IdentityMapper_ref_const_1407_7186d::<
+            WordWithBits<N>,
+            WordRepresentation,
+            WordRepresentation,
+        >(
+            operation as *const FixedArityOperationT<1, ChangeOp>,
+            turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_5cf5b::<
+                76,
+                turboshaft_UniformReducerAdapter_ReduceChangeContinuation_8aa35<SimplifiedOptimizationReducer_52fc>,
+                V<WordWithBits<N>>,
+                ChangeOp_Kind,
+                ChangeOp_Assumption,
+                WordRepresentation,
+                WordRepresentation,
+            > {
+                this_: this,
+                _of: std::marker::PhantomData,
+            },
+            &raw mut mapper,
+        )
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_133_51e1(
         this: *mut Self,
         args: V_Untagged,
-        args_2: V_EagerFrameState,
+        args_2: V<EagerFrameState>,
         args_3: ChangeOrDeoptOp_Kind,
         args_4: CheckForMinusZeroMode,
         args_5: FeedbackSource,
@@ -1492,8 +1309,8 @@ impl ExplicitTruncationReducer_14fc {
         let operation =
             CreateOperation_ChangeOrDeoptOp_8a11(&raw mut (*this).storage_, args, args_2, args_3, args_4, args_5);
         let reps = ChangeOrDeoptOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_ChangeOrDeoptOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<ChangeOrDeoptOp>::turboshaft_inputs_d5d49(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -1511,46 +1328,44 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceChangeOrDeoptContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
+            return turboshaft_UniformReducerAdapter_ReduceChangeOrDeoptContinuation_f8a27::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
             .Reduce_V_Untagged_64b2(args, args_2, args_3, args_4, args_5)
             .base;
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_2_ChangeOrDeoptOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_2_ChangeOrDeoptOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_133_51e1_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<2, ChangeOrDeoptOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_a0072(operation as *const FixedArityOperationT<2, ChangeOrDeoptOp>, ExplicitTruncationReducer_14fc_ReduceOperation_133_51e1_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_124_a671(
         this: *mut Self,
-        args: V_Object,
-        args_2: V_Object,
-        args_3: V_EagerFrameState,
+        args: V<Object>,
+        args_2: V<Object>,
+        args_3: V<EagerFrameState>,
     ) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_17d9(&raw mut (*this).storage_, args, args_2, args_3);
         let reps = CheckEqualsInternalizedStringOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_CheckEqualsInternalizedStringOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs =
+            OperationT::<CheckEqualsInternalizedStringOp>::turboshaft_inputs_e0121(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -1568,37 +1383,34 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceCheckEqualsInternalizedStringContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
+            return turboshaft_UniformReducerAdapter_ReduceCheckEqualsInternalizedStringContinuation_f741f::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
             .Reduce_V_Object_49b8(args, args_2, args_3);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_3_487d::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_3_487d,
-            ExplicitTruncationReducer_14fc_ReduceOperation_124_a671_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<3, CheckEqualsInternalizedStringOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_2a50e(operation as *const FixedArityOperationT<3, CheckEqualsInternalizedStringOp>, ExplicitTruncationReducer_14fc_ReduceOperation_124_a671_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_125_62ae(
         this: *mut Self,
-        args: V_HeapObject,
-        args_2: V_EagerFrameState,
+        args: V<HeapObject>,
+        args_2: V<EagerFrameState>,
         args_3: NameRef,
         args_4: WeakHomomorphicFixedArrayRef,
         args_5: i32,
@@ -1610,8 +1422,8 @@ impl ExplicitTruncationReducer_14fc {
         let operation =
             CreateOperation_5b57(&raw mut (*this).storage_, args, args_2, args_3, args_4, args_5, args_6, args_7);
         let reps = CheckHomomorphicOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_CheckHomomorphicOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<CheckHomomorphicOp>::turboshaft_inputs_d5d49(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -1629,40 +1441,37 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceCheckHomomorphicContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
+            return turboshaft_UniformReducerAdapter_ReduceCheckHomomorphicContinuation_b3ac3::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
             .Reduce_V_HeapObject_cb16(args, args_2, args_3, args_4, args_5, args_6, args_7);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_2_CheckHomomorphicOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_2_CheckHomomorphicOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_125_62ae_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<2, CheckHomomorphicOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_b9014(operation as *const FixedArityOperationT<2, CheckHomomorphicOp>, ExplicitTruncationReducer_14fc_ReduceOperation_125_62ae_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_126_d9ee(
         this: *mut Self,
-        args: V_HeapObject,
-        args_2: V_EagerFrameState,
-        args_3: OptionalV_Map,
-        args_4: ZoneCompactSet_MapRef,
-        args_5: CheckMapsFlags,
+        args: V<HeapObject>,
+        args_2: V<EagerFrameState>,
+        args_3: OptionalV<Map>,
+        args_4: ZoneCompactSet<MapRef>,
+        args_5: Flags<u8, u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
@@ -1670,8 +1479,8 @@ impl ExplicitTruncationReducer_14fc {
         let operation =
             CreateOperation_CheckMapsOp_ccb6(&raw mut (*this).storage_, args, args_2, args_3, args_4, args_5, args_6);
         let reps = CheckMapsOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_CheckMapsOp::inputs(operation as *mut OperationT_CheckMapsOp);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<CheckMapsOp>::turboshaft_inputs_a7f59(operation as *mut OperationT<CheckMapsOp>);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -1689,28 +1498,32 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceCheckMapsContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
+            return turboshaft_UniformReducerAdapter_ReduceCheckMapsContinuation_0f7f3::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
             .Reduce_V_HeapObject_857a(args, args_2, args_3, args_4, args_5, args_6);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
         CheckMapsOp::Explode_Lambda_IdentityMapper(
             operation,
-            ExplicitTruncationReducer_14fc_ReduceOperation_126_d9ee_Lambda { this_: this },
+            ExplicitTruncationReducer_14fc_ReduceOperation_126_d9ee_Lambda {
+                this_: this,
+                _of: std::marker::PhantomData,
+            },
             &raw mut mapper,
         )
     }
@@ -1727,8 +1540,8 @@ impl ExplicitTruncationReducer_14fc {
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_be1f(&raw mut (*this).storage_, args, args_2, args_3, args_4);
         let reps = CheckTurboshaftTypeOfOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_CheckTurboshaftTypeOfOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<CheckTurboshaftTypeOfOp>::turboshaft_inputs_ade39(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -1746,45 +1559,42 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceCheckTurboshaftTypeOfContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
+            return turboshaft_UniformReducerAdapter_ReduceCheckTurboshaftTypeOfContinuation_8f82b::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
             .Reduce_OpIndex_14b7(args, args_2, args_3, args_4);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_1_CheckTurboshaftTypeOfOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_1_CheckTurboshaftTypeOfOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_175_7f0c_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<1, CheckTurboshaftTypeOfOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_28a9c(operation as *const FixedArityOperationT<1, CheckTurboshaftTypeOfOp>, ExplicitTruncationReducer_14fc_ReduceOperation_175_7f0c_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_122_bf39(
         this: *mut Self,
-        args: V_Object,
-        args_2: V_EagerFrameState,
-        args_3: Handle_FeedbackCell,
+        args: V<Object>,
+        args_2: V<EagerFrameState>,
+        args_3: Handle<FeedbackCell>,
     ) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_CheckedClosureOp_faee(&raw mut (*this).storage_, args, args_2, args_3);
         let reps = CheckedClosureOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_CheckedClosureOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<CheckedClosureOp>::turboshaft_inputs_d5d49(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -1802,30 +1612,27 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceCheckedClosureContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
+            return turboshaft_UniformReducerAdapter_ReduceCheckedClosureContinuation_7bdfd::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
             .Reduce_V_Object_14be(args, args_2, args_3);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_2_CheckedClosureOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_2_CheckedClosureOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_122_bf39_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<2, CheckedClosureOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_a87be(operation as *const FixedArityOperationT<2, CheckedClosureOp>, ExplicitTruncationReducer_14fc_ReduceOperation_122_bf39_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
@@ -1834,8 +1641,8 @@ impl ExplicitTruncationReducer_14fc {
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_CommentOp_const_i8_ptr(&raw mut (*this).storage_, args);
         let reps = CommentOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_CommentOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<CommentOp>::turboshaft_inputs_a7de1(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -1853,45 +1660,42 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceCommentContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_const_i8_ptr(args);
+            return turboshaft_UniformReducerAdapter_ReduceCommentContinuation_a6e3f::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_const_i8_ptr_i8_ptr_const_147_4c3cd(args);
         }
         let mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_0_CommentOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_0_CommentOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_112_2813_Lambda { this_: this },
-            mapper,
-        )
+        FixedArityOperationT::<0, CommentOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_54910(operation as *const FixedArityOperationT<0, CommentOp>, ExplicitTruncationReducer_14fc_ReduceOperation_112_2813_Lambda { this_: this, _of: std::marker::PhantomData }, mapper)
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_127_c6df(
         this: *mut Self,
-        args: V_HeapObject,
-        args_2: OptionalV_Map,
-        args_3: ZoneCompactSet_MapRef,
+        args: V<HeapObject>,
+        args_2: OptionalV<Map>,
+        args_3: ZoneCompactSet<MapRef>,
     ) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_CompareMapsOp_acaa(&raw mut (*this).storage_, args, args_2, args_3);
         let reps = CompareMapsOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_CompareMapsOp::inputs(operation as *mut OperationT_CompareMapsOp);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<CompareMapsOp>::turboshaft_inputs_f9215(operation as *mut OperationT<CompareMapsOp>);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -1909,28 +1713,32 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceCompareMapsContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
+            return turboshaft_UniformReducerAdapter_ReduceCompareMapsContinuation_43f13::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
             .Reduce_V_HeapObject_edbc(args, args_2, args_3);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
         CompareMapsOp::Explode_Lambda_IdentityMapper(
             operation,
-            ExplicitTruncationReducer_14fc_ReduceOperation_127_c6df_Lambda { this_: this },
+            ExplicitTruncationReducer_14fc_ReduceOperation_127_c6df_Lambda {
+                this_: this,
+                _of: std::marker::PhantomData,
+            },
             &raw mut mapper,
         )
     }
@@ -1947,8 +1755,8 @@ impl ExplicitTruncationReducer_14fc {
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_ComparisonOp_a2aa(&raw mut (*this).storage_, args, args_2, args_3, args_4);
         let reps = ComparisonOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_ComparisonOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<ComparisonOp>::turboshaft_inputs_d5d49(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -1966,42 +1774,59 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceComparisonContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
+            return turboshaft_UniformReducerAdapter_ReduceComparisonContinuation_dc647::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
             .Reduce_OpIndex_OpIndex_ba1b(args, args_2, args_3, args_4);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_2_ComparisonOp::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_adb23(operation as *const FixedArityOperationT_2_ComparisonOp, ExplicitTruncationReducer_14fc_ReduceOperation_75_6e30_Lambda { this_: this }, &raw mut mapper)
+        FixedArityOperationT::<2, ComparisonOp>::turboshaft_Explode_Lambda_IdentityMapper_ref_const_1407_18e41::<
+            OpIndex,
+            RegisterRepresentation,
+        >(
+            operation as *const FixedArityOperationT<2, ComparisonOp>,
+            ExplicitTruncationReducer_14fc_ReduceOperation_75_6e30_Lambda {
+                this_: this,
+                _of: std::marker::PhantomData,
+            },
+            &raw mut mapper,
+        )
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_75_7c8c(
+    pub unsafe fn turboshaft_ReduceOperation_T_T_Kind_FloatRepresentation_27_edaf7<const N: usize>(
         this: *mut Self,
-        args: V_Float32,
-        args_2: V_Float32,
+        args: V<FloatWithBits<N>>,
+        args_2: V<FloatWithBits<N>>,
         args_3: ComparisonOp_Kind,
         args_4: FloatRepresentation,
     ) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
-        let operation = CreateOperation_ComparisonOp_0699(&raw mut (*this).storage_, args, args_2, args_3, args_4);
+        let operation = turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_FloatRepresen_06481::<N>(
+            &raw mut (*this).storage_,
+            args,
+            args_2,
+            args_3,
+            args_4,
+        );
         let reps = ComparisonOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_ComparisonOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<ComparisonOp>::turboshaft_inputs_d5d49(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -2019,95 +1844,62 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceComparisonContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Float32_b9fa(args, args_2, args_3, args_4);
+            return turboshaft_UniformReducerAdapter_ReduceComparisonContinuation_dc647::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_T_T_Kind_FloatRepresentation_const_147_53a0d::<N>(args, args_2, args_3, args_4);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_2_ComparisonOp::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_c0a7c(operation as *const FixedArityOperationT_2_ComparisonOp, ExplicitTruncationReducer_14fc_ReduceOperation_75_7c8c_Lambda { this_: this }, &raw mut mapper)
+        FixedArityOperationT::<2, ComparisonOp>::turboshaft_Explode_Lambda_IdentityMapper_ref_const_1407_18e41::<
+            V<FloatWithBits<N>>,
+            FloatRepresentation,
+        >(
+            operation as *const FixedArityOperationT<2, ComparisonOp>,
+            turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a6e65::<
+                75,
+                turboshaft_UniformReducerAdapter_ReduceComparisonContinuation_dc647<SimplifiedOptimizationReducer_52fc>,
+                V<FloatWithBits<N>>,
+                V<FloatWithBits<N>>,
+                ComparisonOp_Kind,
+                FloatRepresentation,
+            > {
+                this_: this,
+                _of: std::marker::PhantomData,
+            },
+            &raw mut mapper,
+        )
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_75_20e4(
+    pub unsafe fn turboshaft_ReduceOperation_T_T_Kind_WordRepresentation_27_2b3d1<const N: usize>(
         this: *mut Self,
-        args: V_Float64,
-        args_2: V_Float64,
-        args_3: ComparisonOp_Kind,
-        args_4: FloatRepresentation,
-    ) -> OpIndex {
-        // Construct a temporary operation. The operation is needed for generic
-        // access to the inputs and the inputs representation.
-        let operation = CreateOperation_ComparisonOp_45dd(&raw mut (*this).storage_, args, args_2, args_3, args_4);
-        let reps = ComparisonOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_ComparisonOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
-        for i in 0..reps.size() {
-            if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
-                let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
-                    Assembler_ee4f::input_graph(Self::Asm(this)),
-                    *inputs.op_index(i),
-                ));
-                // We ignore any input operation that produces more than one value.
-                // These cannot be consumed directly and therefore require a projection.
-                // Assumption: A projection never performs an implicit truncation from
-                // word64 to word32.
-                if actual_inputs_rep.size() == 1
-                    && op_eq_MaybeRegisterRepresentation(
-                        (*actual_inputs_rep.op_index(0)).base,
-                        RegisterRepresentation::Word64().base,
-                    )
-                {
-                    has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
-                }
-            }
-        }
-        if !has_truncation {
-            // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceComparisonContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Float64_6902(args, args_2, args_3, args_4);
-        }
-        let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_2_ComparisonOp::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_38835(operation as *const FixedArityOperationT_2_ComparisonOp, ExplicitTruncationReducer_14fc_ReduceOperation_75_20e4_Lambda { this_: this }, &raw mut mapper)
-    }
-
-    #[inline]
-    pub unsafe fn ReduceOperation_75_1735(
-        this: *mut Self,
-        args: V_Word32,
-        args_2: V_Word32,
+        args: V<WordWithBits<N>>,
+        args_2: V<WordWithBits<N>>,
         args_3: ComparisonOp_Kind,
         args_4: WordRepresentation,
     ) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
-        let operation = CreateOperation_ComparisonOp_ffd7(&raw mut (*this).storage_, args, args_2, args_3, args_4);
+        let operation = turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_WordRepresent_755a7::<
+            WordWithBits<N>,
+        >(&raw mut (*this).storage_, args, args_2, args_3, args_4);
         let reps = ComparisonOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_ComparisonOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<ComparisonOp>::turboshaft_inputs_d5d49(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -2125,79 +1917,44 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceComparisonContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Word32_f21e(args, args_2, args_3, args_4);
+            return turboshaft_UniformReducerAdapter_ReduceComparisonContinuation_dc647::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_T_T_Kind_WordRepresentation_const_147_4b7ab::<N>(args, args_2, args_3, args_4);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_2_ComparisonOp::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_6d033(operation as *const FixedArityOperationT_2_ComparisonOp, ExplicitTruncationReducer_14fc_ReduceOperation_75_1735_Lambda { this_: this }, &raw mut mapper)
-    }
-
-    #[inline]
-    pub unsafe fn ReduceOperation_75_62e4(
-        this: *mut Self,
-        args: V_Word64,
-        args_2: V_Word64,
-        args_3: ComparisonOp_Kind,
-        args_4: WordRepresentation,
-    ) -> OpIndex {
-        // Construct a temporary operation. The operation is needed for generic
-        // access to the inputs and the inputs representation.
-        let operation = CreateOperation_ComparisonOp_b192(&raw mut (*this).storage_, args, args_2, args_3, args_4);
-        let reps = ComparisonOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_ComparisonOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
-        for i in 0..reps.size() {
-            if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
-                let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
-                    Assembler_ee4f::input_graph(Self::Asm(this)),
-                    *inputs.op_index(i),
-                ));
-                // We ignore any input operation that produces more than one value.
-                // These cannot be consumed directly and therefore require a projection.
-                // Assumption: A projection never performs an implicit truncation from
-                // word64 to word32.
-                if actual_inputs_rep.size() == 1
-                    && op_eq_MaybeRegisterRepresentation(
-                        (*actual_inputs_rep.op_index(0)).base,
-                        RegisterRepresentation::Word64().base,
-                    )
-                {
-                    has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
-                }
-            }
-        }
-        if !has_truncation {
-            // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceComparisonContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Word64_6648(args, args_2, args_3, args_4);
-        }
-        let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_2_ComparisonOp::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_676f6(operation as *const FixedArityOperationT_2_ComparisonOp, ExplicitTruncationReducer_14fc_ReduceOperation_75_62e4_Lambda { this_: this }, &raw mut mapper)
+        FixedArityOperationT::<2, ComparisonOp>::turboshaft_Explode_Lambda_IdentityMapper_ref_const_1407_18e41::<
+            V<WordWithBits<N>>,
+            WordRepresentation,
+        >(
+            operation as *const FixedArityOperationT<2, ComparisonOp>,
+            turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a6e65::<
+                75,
+                turboshaft_UniformReducerAdapter_ReduceComparisonContinuation_dc647<SimplifiedOptimizationReducer_52fc>,
+                V<WordWithBits<N>>,
+                V<WordWithBits<N>>,
+                ComparisonOp_Kind,
+                WordRepresentation,
+            > {
+                this_: this,
+                _of: std::marker::PhantomData,
+            },
+            &raw mut mapper,
+        )
     }
 
     #[inline]
@@ -2206,8 +1963,8 @@ impl ExplicitTruncationReducer_14fc {
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_ConstantOp_Kind_usize(&raw mut (*this).storage_, args, args_2);
         let reps = ConstantOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_ConstantOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<ConstantOp>::turboshaft_inputs_a7de1(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -2225,26 +1982,34 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceConstantContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_Kind_usize(args, args_2);
+            return turboshaft_UniformReducerAdapter_ReduceConstantContinuation_9d3e3::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_Kind_usize_Kind_usize_const_147_fbaa2(args, args_2);
         }
         let mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_0_ConstantOp::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_173b0(operation as *const FixedArityOperationT_0_ConstantOp, ExplicitTruncationReducer_14fc_ReduceOperation_82_6dfc_Lambda { this_: this }, mapper)
+        FixedArityOperationT::<0, ConstantOp>::turboshaft_Explode_Lambda_IdentityMapper_ref_const_1407_0029f::<usize>(
+            operation as *const FixedArityOperationT<0, ConstantOp>,
+            ExplicitTruncationReducer_14fc_ReduceOperation_82_6dfc_Lambda {
+                this_: this,
+                _of: std::marker::PhantomData,
+            },
+            mapper,
+        )
     }
 
     #[inline]
@@ -2257,8 +2022,8 @@ impl ExplicitTruncationReducer_14fc {
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_ConstantOp_Kind_7b60(&raw mut (*this).storage_, args, args_2);
         let reps = ConstantOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_ConstantOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<ConstantOp>::turboshaft_inputs_a7de1(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -2276,26 +2041,36 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceConstantContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_Kind_ExternalReference(args, args_2);
+            return turboshaft_UniformReducerAdapter_ReduceConstantContinuation_9d3e3::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_Kind_ExternalReference_Kind_ExternalReference_const_147_a0b74(args, args_2);
         }
         let mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_0_ConstantOp::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_4e179(operation as *const FixedArityOperationT_0_ConstantOp, ExplicitTruncationReducer_14fc_ReduceOperation_82_efd1_Lambda { this_: this }, mapper)
+        FixedArityOperationT::<0, ConstantOp>::turboshaft_Explode_Lambda_IdentityMapper_ref_const_1407_0029f::<
+            ExternalReference,
+        >(
+            operation as *const FixedArityOperationT<0, ConstantOp>,
+            ExplicitTruncationReducer_14fc_ReduceOperation_82_efd1_Lambda {
+                this_: this,
+                _of: std::marker::PhantomData,
+            },
+            mapper,
+        )
     }
 
     #[inline]
@@ -2304,8 +2079,8 @@ impl ExplicitTruncationReducer_14fc {
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_ConstantOp_Kind_Float32(&raw mut (*this).storage_, args, args_2);
         let reps = ConstantOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_ConstantOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<ConstantOp>::turboshaft_inputs_a7de1(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -2323,26 +2098,34 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceConstantContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_Kind_Float32(args, args_2);
+            return turboshaft_UniformReducerAdapter_ReduceConstantContinuation_9d3e3::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_Kind_Float32_Kind_Float32_const_147_c2c06(args, args_2);
         }
         let mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_0_ConstantOp::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_fa0f7(operation as *const FixedArityOperationT_0_ConstantOp, ExplicitTruncationReducer_14fc_ReduceOperation_82_e37d_Lambda { this_: this }, mapper)
+        FixedArityOperationT::<0, ConstantOp>::turboshaft_Explode_Lambda_IdentityMapper_ref_const_1407_0029f::<Float32>(
+            operation as *const FixedArityOperationT<0, ConstantOp>,
+            ExplicitTruncationReducer_14fc_ReduceOperation_82_e37d_Lambda {
+                this_: this,
+                _of: std::marker::PhantomData,
+            },
+            mapper,
+        )
     }
 
     #[inline]
@@ -2351,8 +2134,8 @@ impl ExplicitTruncationReducer_14fc {
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_ConstantOp_Kind_Float64(&raw mut (*this).storage_, args, args_2);
         let reps = ConstantOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_ConstantOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<ConstantOp>::turboshaft_inputs_a7de1(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -2370,40 +2153,48 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceConstantContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_Kind_Float64(args, args_2);
+            return turboshaft_UniformReducerAdapter_ReduceConstantContinuation_9d3e3::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_Kind_Float64_Kind_Float64_const_147_98df0(args, args_2);
         }
         let mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_0_ConstantOp::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_e15da(operation as *const FixedArityOperationT_0_ConstantOp, ExplicitTruncationReducer_14fc_ReduceOperation_82_c6d0_Lambda { this_: this }, mapper)
+        FixedArityOperationT::<0, ConstantOp>::turboshaft_Explode_Lambda_IdentityMapper_ref_const_1407_0029f::<Float64>(
+            operation as *const FixedArityOperationT<0, ConstantOp>,
+            ExplicitTruncationReducer_14fc_ReduceOperation_82_c6d0_Lambda {
+                this_: this,
+                _of: std::marker::PhantomData,
+            },
+            mapper,
+        )
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_82_1a8d(
         this: *mut Self,
         args: ConstantOp_Kind,
-        args_2: Handle_HeapObject,
+        args_2: Handle<HeapObject>,
     ) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_ConstantOp_Kind_c8bb(&raw mut (*this).storage_, args, args_2);
         let reps = ConstantOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_ConstantOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<ConstantOp>::turboshaft_inputs_a7de1(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -2421,26 +2212,36 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceConstantContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_Kind_Handle_HeapObject(args, args_2);
+            return turboshaft_UniformReducerAdapter_ReduceConstantContinuation_9d3e3::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_Kind_Handle_HeapObject_Kind_Handle_HeapObject_const_147_62c13(args, args_2);
         }
         let mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_0_ConstantOp::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_89ce3(operation as *const FixedArityOperationT_0_ConstantOp, ExplicitTruncationReducer_14fc_ReduceOperation_82_1a8d_Lambda { this_: this }, mapper)
+        FixedArityOperationT::<0, ConstantOp>::turboshaft_Explode_Lambda_IdentityMapper_ref_const_1407_0029f::<
+            Handle<HeapObject>,
+        >(
+            operation as *const FixedArityOperationT<0, ConstantOp>,
+            ExplicitTruncationReducer_14fc_ReduceOperation_82_1a8d_Lambda {
+                this_: this,
+                _of: std::marker::PhantomData,
+            },
+            mapper,
+        )
     }
 
     #[inline]
@@ -2449,8 +2250,8 @@ impl ExplicitTruncationReducer_14fc {
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_ConstantOp_Kind_Tagged_Smi(&raw mut (*this).storage_, args, args_2);
         let reps = ConstantOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_ConstantOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<ConstantOp>::turboshaft_inputs_a7de1(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -2468,26 +2269,34 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceConstantContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_Kind_Tagged_Smi(args, args_2);
+            return turboshaft_UniformReducerAdapter_ReduceConstantContinuation_9d3e3::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_Kind_Tagged_Smi_Kind_Tagged_Smi_const_147_0859c(args, args_2);
         }
         let mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_0_ConstantOp::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_46a6c(operation as *const FixedArityOperationT_0_ConstantOp, ExplicitTruncationReducer_14fc_ReduceOperation_82_f699_Lambda { this_: this }, mapper)
+        FixedArityOperationT::<0, ConstantOp>::turboshaft_Explode_Lambda_IdentityMapper_ref_const_1407_0029f::<Tagged_Smi>(
+            operation as *const FixedArityOperationT<0, ConstantOp>,
+            ExplicitTruncationReducer_14fc_ReduceOperation_82_f699_Lambda {
+                this_: this,
+                _of: std::marker::PhantomData,
+            },
+            mapper,
+        )
     }
 
     #[inline]
@@ -2500,8 +2309,8 @@ impl ExplicitTruncationReducer_14fc {
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_ConstantOp_Kind_Storage(&raw mut (*this).storage_, args, args_2);
         let reps = ConstantOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_ConstantOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<ConstantOp>::turboshaft_inputs_a7de1(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -2519,32 +2328,42 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceConstantContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_Kind_Storage(args, args_2);
+            return turboshaft_UniformReducerAdapter_ReduceConstantContinuation_9d3e3::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_Kind_Storage_Kind_Storage_const_147_6b55e(args, args_2);
         }
         let mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_0_ConstantOp::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_032ba(operation as *const FixedArityOperationT_0_ConstantOp, ExplicitTruncationReducer_14fc_ReduceOperation_82_c18d_Lambda { this_: this }, mapper)
+        FixedArityOperationT::<0, ConstantOp>::turboshaft_Explode_Lambda_IdentityMapper_ref_const_1407_0029f::<
+            ConstantOp_Storage,
+        >(
+            operation as *const FixedArityOperationT<0, ConstantOp>,
+            ExplicitTruncationReducer_14fc_ReduceOperation_82_c18d_Lambda {
+                this_: this,
+                _of: std::marker::PhantomData,
+            },
+            mapper,
+        )
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_134_e5b6(
         this: *mut Self,
-        args: V_Object,
+        args: V<Object>,
         args_2: ConvertOp_Kind,
         args_3: ConvertOp_Kind,
     ) -> OpIndex {
@@ -2552,8 +2371,8 @@ impl ExplicitTruncationReducer_14fc {
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_ConvertOp_V_Object_Kind_Kind(&raw mut (*this).storage_, args, args_2, args_3);
         let reps = ConvertOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_ConvertOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<ConvertOp>::turboshaft_inputs_ade39(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -2571,47 +2390,45 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceConvertContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Object_Kind_Kind(args, args_2, args_3)
+            return turboshaft_UniformReducerAdapter_ReduceConvertContinuation_09593::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_V_Object_Kind_Kind_V_Object_Kind_Kind_const_147_c7de2(args, args_2, args_3)
             .base;
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_1_ConvertOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_1_ConvertOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_134_e5b6_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<1, ConvertOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_045a1(operation as *const FixedArityOperationT<1, ConvertOp>, ExplicitTruncationReducer_14fc_ReduceOperation_134_e5b6_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_135_d366(
         this: *mut Self,
-        args: V_JSPrimitive,
-        args_2: V_Context,
-        args_3: V_JSGlobalProxy,
+        args: V<JSPrimitive>,
+        args_2: V<Context>,
+        args_3: V<JSGlobalProxy>,
         args_4: ConvertReceiverMode,
     ) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_ef3f(&raw mut (*this).storage_, args, args_2, args_3, args_4);
         let reps = ConvertJSPrimitiveToObjectOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_ConvertJSPrimitiveToObjectOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs =
+            OperationT::<ConvertJSPrimitiveToObjectOp>::turboshaft_inputs_e0121(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -2629,36 +2446,33 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceConvertJSPrimitiveToObjectContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
+            return turboshaft_UniformReducerAdapter_ReduceConvertJSPrimitiveToObjectContinuation_3fca1::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
             .Reduce_V_JSPrimitive_c442(args, args_2, args_3, args_4);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_3_ConvertJSPrimitiveToObjectOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_3_ConvertJSPrimitiveToObjectOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_135_d366_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<3, ConvertJSPrimitiveToObjectOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_13ee1(operation as *const FixedArityOperationT<3, ConvertJSPrimitiveToObjectOp>, ExplicitTruncationReducer_14fc_ReduceOperation_135_d366_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_136_1771(
         this: *mut Self,
-        args: V_JSPrimitive,
+        args: V<JSPrimitive>,
         args_2: ConvertJSPrimitiveToUntaggedOp_UntaggedKind,
         args_3: ConvertJSPrimitiveToUntaggedOp_InputAssumptions,
     ) -> OpIndex {
@@ -2666,8 +2480,9 @@ impl ExplicitTruncationReducer_14fc {
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_57bb(&raw mut (*this).storage_, args, args_2, args_3);
         let reps = ConvertJSPrimitiveToUntaggedOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_ConvertJSPrimitiveToUntaggedOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs =
+            OperationT::<ConvertJSPrimitiveToUntaggedOp>::turboshaft_inputs_ade39(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -2685,37 +2500,34 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceConvertJSPrimitiveToUntaggedContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
+            return turboshaft_UniformReducerAdapter_ReduceConvertJSPrimitiveToUntaggedContinuation_581e9::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
             .Reduce_V_JSPrimitive_1a40(args, args_2, args_3);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_1_ConvertJSPrimitiveToUntaggedOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_1_ConvertJSPrimitiveToUntaggedOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_136_1771_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<1, ConvertJSPrimitiveToUntaggedOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_30fd6(operation as *const FixedArityOperationT<1, ConvertJSPrimitiveToUntaggedOp>, ExplicitTruncationReducer_14fc_ReduceOperation_136_1771_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_137_8041(
         this: *mut Self,
-        args: V_Object,
-        args_2: V_EagerFrameState,
+        args: V<Object>,
+        args_2: V<EagerFrameState>,
         args_3: ConvertJSPrimitiveToUntaggedOrDeoptOp_JSPrimitiveKind,
         args_4: ConvertJSPrimitiveToUntaggedOrDeoptOp_UntaggedKind,
         args_5: CheckForMinusZeroMode,
@@ -2725,8 +2537,10 @@ impl ExplicitTruncationReducer_14fc {
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_13bd(&raw mut (*this).storage_, args, args_2, args_3, args_4, args_5, args_6);
         let reps = ConvertJSPrimitiveToUntaggedOrDeoptOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_83b8::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<ConvertJSPrimitiveToUntaggedOrDeoptOp>::turboshaft_inputs_d5d49(
+            &raw mut (*operation).base.base,
+        );
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -2744,30 +2558,27 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceConvertJSPrimitiveToUntaggedOrDeoptContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
+            return turboshaft_UniformReducerAdapter_ReduceConvertJSPrimitiveToUntaggedOrDeoptContinuation_a7b35::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
             .Reduce_V_Object_d949(args, args_2, args_3, args_4, args_5, args_6);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_2_951e::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_2_951e,
-            ExplicitTruncationReducer_14fc_ReduceOperation_137_8041_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<2, ConvertJSPrimitiveToUntaggedOrDeoptOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_b9b8b(operation as *const FixedArityOperationT<2, ConvertJSPrimitiveToUntaggedOrDeoptOp>, ExplicitTruncationReducer_14fc_ReduceOperation_137_8041_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
@@ -2783,8 +2594,9 @@ impl ExplicitTruncationReducer_14fc {
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_d2bb(&raw mut (*this).storage_, args, args_2, args_3, args_4, args_5);
         let reps = ConvertUntaggedToJSPrimitiveOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_ConvertUntaggedToJSPrimitiveOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs =
+            OperationT::<ConvertUntaggedToJSPrimitiveOp>::turboshaft_inputs_ade39(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -2802,37 +2614,34 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceConvertUntaggedToJSPrimitiveContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
+            return turboshaft_UniformReducerAdapter_ReduceConvertUntaggedToJSPrimitiveContinuation_462f9::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
             .Reduce_V_Untagged_2262(args, args_2, args_3, args_4, args_5);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_1_ConvertUntaggedToJSPrimitiveOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_1_ConvertUntaggedToJSPrimitiveOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_138_a909_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<1, ConvertUntaggedToJSPrimitiveOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_f22b2(operation as *const FixedArityOperationT<1, ConvertUntaggedToJSPrimitiveOp>, ExplicitTruncationReducer_14fc_ReduceOperation_138_a909_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_139_19de(
         this: *mut Self,
-        args: V_Word,
-        args_2: V_EagerFrameState,
+        args: V<Word>,
+        args_2: V<EagerFrameState>,
         args_3: RegisterRepresentation,
         args_4: ConvertWordToSmiOrDeoptOp_InputInterpretation,
         args_5: FeedbackSource,
@@ -2841,8 +2650,8 @@ impl ExplicitTruncationReducer_14fc {
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_e9e2(&raw mut (*this).storage_, args, args_2, args_3, args_4, args_5);
         let reps = ConvertWordToSmiOrDeoptOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_ConvertWordToSmiOrDeoptOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<ConvertWordToSmiOrDeoptOp>::turboshaft_inputs_d5d49(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -2860,30 +2669,27 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceConvertWordToSmiOrDeoptContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
+            return turboshaft_UniformReducerAdapter_ReduceConvertWordToSmiOrDeoptContinuation_63aa7::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
             .Reduce_V_Word_5335(args, args_2, args_3, args_4, args_5);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_2_ConvertWordToSmiOrDeoptOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_2_ConvertWordToSmiOrDeoptOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_139_19de_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<2, ConvertWordToSmiOrDeoptOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_2b903(operation as *const FixedArityOperationT<2, ConvertWordToSmiOrDeoptOp>, ExplicitTruncationReducer_14fc_ReduceOperation_139_19de_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
@@ -2892,8 +2698,8 @@ impl ExplicitTruncationReducer_14fc {
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_DebugBreakOp(&raw mut (*this).storage_);
         let reps = DebugBreakOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_DebugBreakOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<DebugBreakOp>::turboshaft_inputs_a7de1(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -2911,44 +2717,41 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceDebugBreakContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce();
+            return turboshaft_UniformReducerAdapter_ReduceDebugBreakContinuation_02baf::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_const_147_8b1f3();
         }
         let mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_0_DebugBreakOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_0_DebugBreakOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_107_ReduceDebugBreakContinuation_Lambda { this_: this },
-            mapper,
-        )
+        FixedArityOperationT::<0, DebugBreakOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_49c53(operation as *const FixedArityOperationT<0, DebugBreakOp>, ExplicitTruncationReducer_14fc_ReduceOperation_107_ReduceDebugBreakContinuation_Lambda { this_: this, _of: std::marker::PhantomData }, mapper)
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_7_1be4(
         this: *mut Self,
-        args: V_EagerFrameState,
+        args: V<EagerFrameState>,
         args_2: *const DeoptimizeParameters,
     ) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_DeoptimizeOp_e73a(&raw mut (*this).storage_, args, args_2);
         let reps = DeoptimizeOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_DeoptimizeOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<DeoptimizeOp>::turboshaft_inputs_ade39(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -2966,37 +2769,34 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceDeoptimizeContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
+            return turboshaft_UniformReducerAdapter_ReduceDeoptimizeContinuation_54491::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
             .Reduce_4a12(args, args_2);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_1_DeoptimizeOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_1_DeoptimizeOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_7_1be4_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<1, DeoptimizeOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_81eb8(operation as *const FixedArityOperationT<1, DeoptimizeOp>, ExplicitTruncationReducer_14fc_ReduceOperation_7_1be4_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_93_a8c3(
         this: *mut Self,
-        args: V_Word32,
-        args_2: V_EagerFrameState,
+        args: V<WordWithBits<32>>,
+        args_2: V<EagerFrameState>,
         args_3: bool,
         args_4: *const DeoptimizeParameters,
     ) -> OpIndex {
@@ -3004,8 +2804,8 @@ impl ExplicitTruncationReducer_14fc {
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_DeoptimizeIfOp_976d(&raw mut (*this).storage_, args, args_2, args_3, args_4);
         let reps = DeoptimizeIfOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_DeoptimizeIfOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<DeoptimizeIfOp>::turboshaft_inputs_d5d49(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -3023,44 +2823,41 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceDeoptimizeIfContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
+            return turboshaft_UniformReducerAdapter_ReduceDeoptimizeIfContinuation_f8a79::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
             .Reduce_V_Word32_f548(args, args_2, args_3, args_4);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_2_DeoptimizeIfOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_2_DeoptimizeIfOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_93_a8c3_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<2, DeoptimizeIfOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_f5a24(operation as *const FixedArityOperationT<2, DeoptimizeIfOp>, ExplicitTruncationReducer_14fc_ReduceOperation_93_a8c3_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_142_4bce(
         this: *mut Self,
-        args: V_JSArray,
+        args: V<JSArray>,
         args_2: DoubleArrayMinMaxOp_Kind,
     ) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_205f(&raw mut (*this).storage_, args, args_2);
         let reps = DoubleArrayMinMaxOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_DoubleArrayMinMaxOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<DoubleArrayMinMaxOp>::turboshaft_inputs_ade39(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -3078,40 +2875,38 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceDoubleArrayMinMaxContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_JSArray_Kind(args, args_2);
+            return turboshaft_UniformReducerAdapter_ReduceDoubleArrayMinMaxContinuation_a6479::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_V_JSArray_Kind_V_JSArray_Kind_const_147_54387(args, args_2);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_1_DoubleArrayMinMaxOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_1_DoubleArrayMinMaxOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_142_4bce_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<1, DoubleArrayMinMaxOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_8b529(operation as *const FixedArityOperationT<1, DoubleArrayMinMaxOp>, ExplicitTruncationReducer_14fc_ReduceOperation_142_4bce_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_143_7fed(this: *mut Self, args: V_Object, args_2: V_Object) -> OpIndex {
+    pub unsafe fn ReduceOperation_143_7fed(this: *mut Self, args: V<Object>, args_2: V<Object>) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_9623(&raw mut (*this).storage_, args, args_2);
         let reps = EnsureWritableFastElementsOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_EnsureWritableFastElementsOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs =
+            OperationT::<EnsureWritableFastElementsOp>::turboshaft_inputs_d5d49(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -3129,49 +2924,46 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceEnsureWritableFastElementsContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Object_V_Object(args, args_2);
+            return turboshaft_UniformReducerAdapter_ReduceEnsureWritableFastElementsContinuation_8f37f::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_V_Object_V_Object_V_Object_V_Object_const_147_f14b9(args, args_2);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_2_EnsureWritableFastElementsOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_2_EnsureWritableFastElementsOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_143_7fed_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<2, EnsureWritableFastElementsOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_fae87(operation as *const FixedArityOperationT<2, EnsureWritableFastElementsOp>, ExplicitTruncationReducer_14fc_ReduceOperation_143_7fed_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_144_1a38(
         this: *mut Self,
-        args: V_LazyFrameState,
-        args_2: V_Object,
-        args_3: V_Context,
-        args_4: Vector_const_OpIndex,
+        args: V<LazyFrameState>,
+        args_2: V<Object>,
+        args_3: V<Context>,
+        args_4: base_Vector_d161b<OpIndex>,
         args_5: *const FastApiCallParameters,
-        args_6: Vector_const_RegisterRepresentation,
+        args_6: base_Vector_d161b<RegisterRepresentation>,
     ) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation =
             CreateOperation_FastApiCallOp_233e(&raw mut (*this).storage_, args, args_2, args_3, args_4, args_5, args_6);
         let reps = FastApiCallOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_FastApiCallOp::inputs(operation as *mut OperationT_FastApiCallOp);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<FastApiCallOp>::turboshaft_inputs_8ef69(operation as *mut OperationT<FastApiCallOp>);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -3189,28 +2981,32 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceFastApiCallContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
+            return turboshaft_UniformReducerAdapter_ReduceFastApiCallContinuation_91e79::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
             .Reduce_V_LazyFrameState_38c7(args, args_2, args_3, args_4, args_5, args_6);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
         FastApiCallOp::Explode_Lambda_IdentityMapper(
             operation,
-            ExplicitTruncationReducer_14fc_ReduceOperation_144_1a38_Lambda { this_: this },
+            ExplicitTruncationReducer_14fc_ReduceOperation_144_1a38_Lambda {
+                this_: this,
+                _of: std::marker::PhantomData,
+            },
             &raw mut mapper,
         )
     }
@@ -3218,7 +3014,7 @@ impl ExplicitTruncationReducer_14fc {
     #[inline]
     pub unsafe fn ReduceOperation_145_2806(
         this: *mut Self,
-        args: V_Object,
+        args: V<Object>,
         args_2: OpIndex,
         args_3: FindOrderedHashEntryOp_Kind,
     ) -> OpIndex {
@@ -3226,8 +3022,8 @@ impl ExplicitTruncationReducer_14fc {
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_b381(&raw mut (*this).storage_, args, args_2, args_3);
         let reps = FindOrderedHashEntryOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_FindOrderedHashEntryOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<FindOrderedHashEntryOp>::turboshaft_inputs_d5d49(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -3245,40 +3041,41 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceFindOrderedHashEntryContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Object_OpIndex_Kind(args, args_2, args_3);
+            return turboshaft_UniformReducerAdapter_ReduceFindOrderedHashEntryContinuation_41517::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_V_Object_OpIndex_Kind_V_Object_OpIndex_Kind_const_147_fb54b(args, args_2, args_3);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_2_FindOrderedHashEntryOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_2_FindOrderedHashEntryOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_145_2806_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<2, FindOrderedHashEntryOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_87460(operation as *const FixedArityOperationT<2, FindOrderedHashEntryOp>, ExplicitTruncationReducer_14fc_ReduceOperation_145_2806_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_131_4d06(this: *mut Self, args: V_Float64, args_2: V_Float64) -> OpIndex {
+    pub unsafe fn ReduceOperation_131_4d06(
+        this: *mut Self,
+        args: V<FloatWithBits<64>>,
+        args_2: V<FloatWithBits<64>>,
+    ) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_622b(&raw mut (*this).storage_, args, args_2);
         let reps = Float64SameValueOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_Float64SameValueOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<Float64SameValueOp>::turboshaft_inputs_d5d49(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -3296,142 +3093,107 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceFloat64SameValueContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Float64_V_Float64(args, args_2);
+            return turboshaft_UniformReducerAdapter_ReduceFloat64SameValueContinuation_ba8cd::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_V_Float64_V_Float64_V_Float64_V_Float64_const_147_23ac4(args, args_2);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_2_Float64SameValueOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_2_Float64SameValueOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_131_4d06_Lambda { this_: this },
+        FixedArityOperationT::<2, Float64SameValueOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_a197c(operation as *const FixedArityOperationT<2, Float64SameValueOp>, ExplicitTruncationReducer_14fc_ReduceOperation_131_4d06_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_ReduceOperation_T_T_Kind_FloatRepresentation_27_09471<const N: usize>(
+        this: *mut Self,
+        args: V<FloatWithBits<N>>,
+        args_2: V<FloatWithBits<N>>,
+        args_3: FloatBinopOp_Kind,
+        args_4: FloatRepresentation,
+    ) -> OpIndex {
+        // Construct a temporary operation. The operation is needed for generic
+        // access to the inputs and the inputs representation.
+        let operation = turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_FloatRepresen_55d37::<N>(
+            &raw mut (*this).storage_,
+            args,
+            args_2,
+            args_3,
+            args_4,
+        );
+        let reps = FloatBinopOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
+        let inputs = OperationT::<FloatBinopOp>::turboshaft_inputs_d5d49(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
+        for i in 0..reps.size() {
+            if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
+                let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
+                    Assembler_ee4f::input_graph(Self::Asm(this)),
+                    *inputs.op_index(i),
+                ));
+                // We ignore any input operation that produces more than one value.
+                // These cannot be consumed directly and therefore require a projection.
+                // Assumption: A projection never performs an implicit truncation from
+                // word64 to word32.
+                if actual_inputs_rep.size() == 1
+                    && op_eq_MaybeRegisterRepresentation(
+                        (*actual_inputs_rep.op_index(0)).base,
+                        RegisterRepresentation::Word64().base,
+                    )
+                {
+                    has_truncation = true;
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
+                }
+            }
+        }
+        if !has_truncation {
+            // Just call the regular Reduce without any remapped values.
+            return turboshaft_UniformReducerAdapter_ReduceFloatBinopContinuation_d6a41::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_T_T_Kind_FloatRepresentation_const_147_2c913::<N>(args, args_2, args_3, args_4);
+        }
+        let mut mapper = rt::room!(Operation_IdentityMapper);
+        FixedArityOperationT::<2, FloatBinopOp>::turboshaft_Explode_Lambda_IdentityMapper_ref_const_1407_e51c1::<N>(
+            operation as *const FixedArityOperationT<2, FloatBinopOp>,
+            turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a6e65::<
+                65,
+                turboshaft_UniformReducerAdapter_ReduceFloatBinopContinuation_d6a41<SimplifiedOptimizationReducer_52fc>,
+                V<FloatWithBits<N>>,
+                V<FloatWithBits<N>>,
+                FloatBinopOp_Kind,
+                FloatRepresentation,
+            > {
+                this_: this,
+                _of: std::marker::PhantomData,
+            },
             &raw mut mapper,
         )
-    }
-
-    #[inline]
-    pub unsafe fn ReduceOperation_65_db70(
-        this: *mut Self,
-        args: V_Float32,
-        args_2: V_Float32,
-        args_3: FloatBinopOp_Kind,
-        args_4: FloatRepresentation,
-    ) -> OpIndex {
-        // Construct a temporary operation. The operation is needed for generic
-        // access to the inputs and the inputs representation.
-        let operation = CreateOperation_FloatBinopOp_b9a8(&raw mut (*this).storage_, args, args_2, args_3, args_4);
-        let reps = FloatBinopOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_FloatBinopOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
-        for i in 0..reps.size() {
-            if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
-                let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
-                    Assembler_ee4f::input_graph(Self::Asm(this)),
-                    *inputs.op_index(i),
-                ));
-                // We ignore any input operation that produces more than one value.
-                // These cannot be consumed directly and therefore require a projection.
-                // Assumption: A projection never performs an implicit truncation from
-                // word64 to word32.
-                if actual_inputs_rep.size() == 1
-                    && op_eq_MaybeRegisterRepresentation(
-                        (*actual_inputs_rep.op_index(0)).base,
-                        RegisterRepresentation::Word64().base,
-                    )
-                {
-                    has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
-                }
-            }
-        }
-        if !has_truncation {
-            // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceFloatBinopContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Float32_8ea7(args, args_2, args_3, args_4);
-        }
-        let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_2_FloatBinopOp::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_6e6bf(operation as *const FixedArityOperationT_2_FloatBinopOp, ExplicitTruncationReducer_14fc_ReduceOperation_65_db70_Lambda { this_: this }, &raw mut mapper)
-    }
-
-    #[inline]
-    pub unsafe fn ReduceOperation_65_22c5(
-        this: *mut Self,
-        args: V_Float64,
-        args_2: V_Float64,
-        args_3: FloatBinopOp_Kind,
-        args_4: FloatRepresentation,
-    ) -> OpIndex {
-        // Construct a temporary operation. The operation is needed for generic
-        // access to the inputs and the inputs representation.
-        let operation = CreateOperation_FloatBinopOp_6529(&raw mut (*this).storage_, args, args_2, args_3, args_4);
-        let reps = FloatBinopOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_FloatBinopOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
-        for i in 0..reps.size() {
-            if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
-                let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
-                    Assembler_ee4f::input_graph(Self::Asm(this)),
-                    *inputs.op_index(i),
-                ));
-                // We ignore any input operation that produces more than one value.
-                // These cannot be consumed directly and therefore require a projection.
-                // Assumption: A projection never performs an implicit truncation from
-                // word64 to word32.
-                if actual_inputs_rep.size() == 1
-                    && op_eq_MaybeRegisterRepresentation(
-                        (*actual_inputs_rep.op_index(0)).base,
-                        RegisterRepresentation::Word64().base,
-                    )
-                {
-                    has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
-                }
-            }
-        }
-        if !has_truncation {
-            // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceFloatBinopContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Float64_f300(args, args_2, args_3, args_4);
-        }
-        let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_2_FloatBinopOp::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_da991(operation as *const FixedArityOperationT_2_FloatBinopOp, ExplicitTruncationReducer_14fc_ReduceOperation_65_22c5_Lambda { this_: this }, &raw mut mapper)
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_128_330d(
         this: *mut Self,
-        args: V_Float,
+        args: V<Float>,
         args_2: NumericKind,
         args_3: FloatRepresentation,
     ) -> OpIndex {
@@ -3439,8 +3201,8 @@ impl ExplicitTruncationReducer_14fc {
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_FloatIsOp_6e65(&raw mut (*this).storage_, args, args_2, args_3);
         let reps = FloatIsOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_FloatIsOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<FloatIsOp>::turboshaft_inputs_ade39(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -3458,134 +3220,93 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceFloatIsContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
+            return turboshaft_UniformReducerAdapter_ReduceFloatIsContinuation_0ef5b::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
             .Reduce_V_Float_3aa8(args, args_2, args_3);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_1_FloatIsOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_1_FloatIsOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_128_330d_Lambda { this_: this },
+        FixedArityOperationT::<1, FloatIsOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_a89e6(operation as *const FixedArityOperationT<1, FloatIsOp>, ExplicitTruncationReducer_14fc_ReduceOperation_128_330d_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
+    }
+
+    #[inline]
+    pub unsafe fn ReduceOperation_FloatRepresentation<const N: usize>(
+        this: *mut Self,
+        args: V<FloatWithBits<N>>,
+        args_2: FloatUnaryOp_Kind,
+        args_3: FloatRepresentation,
+    ) -> OpIndex {
+        // Construct a temporary operation. The operation is needed for generic
+        // access to the inputs and the inputs representation.
+        let operation = CreateOperation_FloatRepresentation::<N>(&raw mut (*this).storage_, args, args_2, args_3);
+        let reps = FloatUnaryOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
+        let inputs = OperationT::<FloatUnaryOp>::turboshaft_inputs_ade39(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
+        for i in 0..reps.size() {
+            if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
+                let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
+                    Assembler_ee4f::input_graph(Self::Asm(this)),
+                    *inputs.op_index(i),
+                ));
+                // We ignore any input operation that produces more than one value.
+                // These cannot be consumed directly and therefore require a projection.
+                // Assumption: A projection never performs an implicit truncation from
+                // word64 to word32.
+                if actual_inputs_rep.size() == 1
+                    && op_eq_MaybeRegisterRepresentation(
+                        (*actual_inputs_rep.op_index(0)).base,
+                        RegisterRepresentation::Word64().base,
+                    )
+                {
+                    has_truncation = true;
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
+                }
+            }
+        }
+        if !has_truncation {
+            // Just call the regular Reduce without any remapped values.
+            return turboshaft_UniformReducerAdapter_ReduceFloatUnaryContinuation_c28c5::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_T_Kind_FloatRepresentation_const_147_d76eb::<N>(args, args_2, args_3);
+        }
+        let mut mapper = rt::room!(Operation_IdentityMapper);
+        FixedArityOperationT::<1, FloatUnaryOp>::turboshaft_Explode_Lambda_IdentityMapper_ref_const_1407_135df::<N>(
+            operation as *const FixedArityOperationT<1, FloatUnaryOp>,
+            turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_8a9f5::<
+                73,
+                turboshaft_UniformReducerAdapter_ReduceFloatUnaryContinuation_c28c5<SimplifiedOptimizationReducer_52fc>,
+                V<FloatWithBits<N>>,
+                FloatUnaryOp_Kind,
+                FloatRepresentation,
+            > {
+                this_: this,
+                _of: std::marker::PhantomData,
+            },
             &raw mut mapper,
         )
-    }
-
-    #[inline]
-    pub unsafe fn ReduceOperation_73_afeb(
-        this: *mut Self,
-        args: V_Float32,
-        args_2: FloatUnaryOp_Kind,
-        args_3: FloatRepresentation,
-    ) -> OpIndex {
-        // Construct a temporary operation. The operation is needed for generic
-        // access to the inputs and the inputs representation.
-        let operation = CreateOperation_FloatUnaryOp_a7c1(&raw mut (*this).storage_, args, args_2, args_3);
-        let reps = FloatUnaryOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_FloatUnaryOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
-        for i in 0..reps.size() {
-            if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
-                let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
-                    Assembler_ee4f::input_graph(Self::Asm(this)),
-                    *inputs.op_index(i),
-                ));
-                // We ignore any input operation that produces more than one value.
-                // These cannot be consumed directly and therefore require a projection.
-                // Assumption: A projection never performs an implicit truncation from
-                // word64 to word32.
-                if actual_inputs_rep.size() == 1
-                    && op_eq_MaybeRegisterRepresentation(
-                        (*actual_inputs_rep.op_index(0)).base,
-                        RegisterRepresentation::Word64().base,
-                    )
-                {
-                    has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
-                }
-            }
-        }
-        if !has_truncation {
-            // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceFloatUnaryContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Float32_Kind_0197(args, args_2, args_3);
-        }
-        let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_1_FloatUnaryOp::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_3c07a(operation as *const FixedArityOperationT_1_FloatUnaryOp, ExplicitTruncationReducer_14fc_ReduceOperation_73_afeb_Lambda { this_: this }, &raw mut mapper)
-    }
-
-    #[inline]
-    pub unsafe fn ReduceOperation_73_f532(
-        this: *mut Self,
-        args: V_Float64,
-        args_2: FloatUnaryOp_Kind,
-        args_3: FloatRepresentation,
-    ) -> OpIndex {
-        // Construct a temporary operation. The operation is needed for generic
-        // access to the inputs and the inputs representation.
-        let operation = CreateOperation_FloatUnaryOp_6a32(&raw mut (*this).storage_, args, args_2, args_3);
-        let reps = FloatUnaryOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_FloatUnaryOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
-        for i in 0..reps.size() {
-            if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
-                let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
-                    Assembler_ee4f::input_graph(Self::Asm(this)),
-                    *inputs.op_index(i),
-                ));
-                // We ignore any input operation that produces more than one value.
-                // These cannot be consumed directly and therefore require a projection.
-                // Assumption: A projection never performs an implicit truncation from
-                // word64 to word32.
-                if actual_inputs_rep.size() == 1
-                    && op_eq_MaybeRegisterRepresentation(
-                        (*actual_inputs_rep.op_index(0)).base,
-                        RegisterRepresentation::Word64().base,
-                    )
-                {
-                    has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
-                }
-            }
-        }
-        if !has_truncation {
-            // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceFloatUnaryContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Float64_Kind_c0af(args, args_2, args_3);
-        }
-        let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_1_FloatUnaryOp::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_958a2(operation as *const FixedArityOperationT_1_FloatUnaryOp, ExplicitTruncationReducer_14fc_ReduceOperation_73_f532_Lambda { this_: this }, &raw mut mapper)
     }
 
     #[inline]
@@ -3594,8 +3315,8 @@ impl ExplicitTruncationReducer_14fc {
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_FrameConstantOp_Kind(&raw mut (*this).storage_, args);
         let reps = FrameConstantOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_FrameConstantOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<FrameConstantOp>::turboshaft_inputs_a7de1(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -3613,36 +3334,33 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceFrameConstantContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_Kind(args);
+            return turboshaft_UniformReducerAdapter_ReduceFrameConstantContinuation_888ab::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_Kind_Kind_const_147_c524c(args);
         }
         let mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_0_FrameConstantOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_0_FrameConstantOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_92_c2bb_Lambda { this_: this },
-            mapper,
-        )
+        FixedArityOperationT::<0, FrameConstantOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_730e2(operation as *const FixedArityOperationT<0, FrameConstantOp>, ExplicitTruncationReducer_14fc_ReduceOperation_92_c2bb_Lambda { this_: this, _of: std::marker::PhantomData }, mapper)
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_101_f446(
         this: *mut Self,
-        args: Vector_const_OpIndex,
+        args: base_Vector_d161b<OpIndex>,
         args_2: bool,
         args_3: *const FrameStateData,
     ) -> OpIndex {
@@ -3650,8 +3368,8 @@ impl ExplicitTruncationReducer_14fc {
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_FrameStateOp_de82(&raw mut (*this).storage_, args, args_2, args_3);
         let reps = FrameStateOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_FrameStateOp::inputs(operation as *mut OperationT_FrameStateOp);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<FrameStateOp>::turboshaft_inputs_827e9(operation as *mut OperationT<FrameStateOp>);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -3669,28 +3387,32 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceFrameStateContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
+            return turboshaft_UniformReducerAdapter_ReduceFrameStateContinuation_414e5::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
             .Reduce_02c1(args, args_2, args_3);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
         FrameStateOp::Explode_Lambda_IdentityMapper(
             operation,
-            ExplicitTruncationReducer_14fc_ReduceOperation_101_f446_Lambda { this_: this },
+            ExplicitTruncationReducer_14fc_ReduceOperation_101_f446_Lambda {
+                this_: this,
+                _of: std::marker::PhantomData,
+            },
             &raw mut mapper,
         )
     }
@@ -3701,8 +3423,10 @@ impl ExplicitTruncationReducer_14fc {
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_b538(&raw mut (*this).storage_);
         let reps = GetContinuationPreservedEmbedderDataOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_b460::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<GetContinuationPreservedEmbedderDataOp>::turboshaft_inputs_a7de1(
+            &raw mut (*operation).base.base,
+        );
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -3720,30 +3444,27 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceGetContinuationPreservedEmbedderDataContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce();
+            return turboshaft_UniformReducerAdapter_ReduceGetContinuationPreservedEmbedderDataContinuation_c794f::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_const_147_0fb32();
         }
         let mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_0_d8d6::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_0_d8d6,
-            ExplicitTruncationReducer_14fc_ReduceOperation_116_0c5c_Lambda { this_: this },
-            mapper,
-        )
+        FixedArityOperationT::<0, GetContinuationPreservedEmbedderDataOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_cac2d(operation as *const FixedArityOperationT<0, GetContinuationPreservedEmbedderDataOp>, ExplicitTruncationReducer_14fc_ReduceOperation_116_0c5c_Lambda { this_: this, _of: std::marker::PhantomData }, mapper)
     }
 
     #[inline]
@@ -3752,8 +3473,8 @@ impl ExplicitTruncationReducer_14fc {
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_GotoOp_Block_ptr_bool(&raw mut (*this).storage_, args, args_2);
         let reps = GotoOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_GotoOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<GotoOp>::turboshaft_inputs_a7de1(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -3771,46 +3492,40 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceGotoContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_Block_ptr_bool(args, args_2)
-            .base;
+            return turboshaft_UniformReducerAdapter_ReduceGotoContinuation_8c871::<SimplifiedOptimizationReducer_52fc>::new(this as *mut SimplifiedOptimizationReducer_52fc).turboshaft_Reduce_Block_ptr_bool_Block_ptr_bool_const_147_dc042(args, args_2).base;
         }
         let mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_0_GotoOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_0_GotoOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_1_6639_Lambda { this_: this },
-            mapper,
-        )
+        FixedArityOperationT::<0, GotoOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_b5967(operation as *const FixedArityOperationT<0, GotoOp>, ExplicitTruncationReducer_14fc_ReduceOperation_1_6639_Lambda { this_: this, _of: std::marker::PhantomData }, mapper)
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_186_71e6(
         this: *mut Self,
-        args: V_Context,
-        args_2: OptionalV_LazyFrameState,
+        args: V<Context>,
+        args_2: OptionalV<LazyFrameState>,
         args_3: JSStackCheckOp_Kind,
     ) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_JSStackCheckOp_adf9(&raw mut (*this).storage_, args, args_2, args_3);
         let reps = JSStackCheckOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_JSStackCheckOp::inputs(operation as *mut OperationT_JSStackCheckOp);
-        let mut has_truncation: bool = false;
+        let inputs =
+            OperationT::<JSStackCheckOp>::turboshaft_inputs_5412e(operation as *mut OperationT<JSStackCheckOp>);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -3828,28 +3543,32 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceJSStackCheckContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
+            return turboshaft_UniformReducerAdapter_ReduceJSStackCheckContinuation_350b9::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
             .Reduce_V_Context_4ce7(args, args_2, args_3);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
         JSStackCheckOp::Explode_Lambda_IdentityMapper(
             operation,
-            ExplicitTruncationReducer_14fc_ReduceOperation_186_71e6_Lambda { this_: this },
+            ExplicitTruncationReducer_14fc_ReduceOperation_186_71e6_Lambda {
+                this_: this,
+                _of: std::marker::PhantomData,
+            },
             &raw mut mapper,
         )
     }
@@ -3878,8 +3597,8 @@ impl ExplicitTruncationReducer_14fc {
             args_7,
         );
         let reps = LoadOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_LoadOp::inputs(operation as *mut OperationT_LoadOp);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<LoadOp>::turboshaft_inputs_63ff3(operation as *mut OperationT<LoadOp>);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -3897,28 +3616,29 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceLoadContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_OpIndex_1168(args, args_2, args_3, args_4, args_5, args_6, args_7);
+            return turboshaft_UniformReducerAdapter_ReduceLoadContinuation_d54cf::<SimplifiedOptimizationReducer_52fc>::new(this as *mut SimplifiedOptimizationReducer_52fc).Reduce_OpIndex_1168(args, args_2, args_3, args_4, args_5, args_6, args_7);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
         LoadOp::Explode_Lambda_IdentityMapper(
             operation,
-            ExplicitTruncationReducer_14fc_ReduceOperation_84_6cc6_Lambda { this_: this },
+            ExplicitTruncationReducer_14fc_ReduceOperation_84_6cc6_Lambda {
+                this_: this,
+                _of: std::marker::PhantomData,
+            },
             &raw mut mapper,
         )
     }
@@ -3926,18 +3646,18 @@ impl ExplicitTruncationReducer_14fc {
     #[inline]
     pub unsafe fn ReduceOperation_147_cfbe(
         this: *mut Self,
-        args: V_Object,
-        args_2: V_Word64,
-        args_3: V_Word64,
-        args_4: V_Word32,
+        args: V<Object>,
+        args_2: V<WordWithBits<64>>,
+        args_3: V<WordWithBits<64>>,
+        args_4: V<WordWithBits<32>>,
         args_5: ExternalArrayType,
     ) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_3f87(&raw mut (*this).storage_, args, args_2, args_3, args_4, args_5);
         let reps = LoadDataViewElementOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_LoadDataViewElementOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<LoadDataViewElementOp>::turboshaft_inputs_4f1e3(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -3955,44 +3675,41 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceLoadDataViewElementContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
+            return turboshaft_UniformReducerAdapter_ReduceLoadDataViewElementContinuation_d9b03::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
             .Reduce_V_Object_de76(args, args_2, args_3, args_4, args_5);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_4_LoadDataViewElementOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_4_LoadDataViewElementOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_147_cfbe_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<4, LoadDataViewElementOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_da987(operation as *const FixedArityOperationT<4, LoadDataViewElementOp>, ExplicitTruncationReducer_14fc_ReduceOperation_147_cfbe_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_183_22ac(
         this: *mut Self,
-        args: V_JSReceiver,
-        args_2: V_Object,
-        args_3: V_Context,
-        args_4: V_LazyFrameState,
+        args: V<JSReceiver>,
+        args_2: V<Object>,
+        args_3: V<Context>,
+        args_4: V<LazyFrameState>,
         args_5: usize,
         args_6: NameRef,
         args_7: FeedbackSource,
         args_8: bool,
-        args_9: LazyDeoptOnThrow,
+        args_9: StrongAlias<LazyDeoptOnThrowTag, bool>,
     ) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
@@ -4009,8 +3726,8 @@ impl ExplicitTruncationReducer_14fc {
             args_9,
         );
         let reps = LoadDictionaryFieldOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_LoadDictionaryFieldOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<LoadDictionaryFieldOp>::turboshaft_inputs_4f1e3(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -4028,40 +3745,41 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceLoadDictionaryFieldContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
+            return turboshaft_UniformReducerAdapter_ReduceLoadDictionaryFieldContinuation_c8f35::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
             .Reduce_V_JSReceiver_d628(args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_4_LoadDictionaryFieldOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_4_LoadDictionaryFieldOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_183_22ac_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<4, LoadDictionaryFieldOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_099aa(operation as *const FixedArityOperationT<4, LoadDictionaryFieldOp>, ExplicitTruncationReducer_14fc_ReduceOperation_183_22ac_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_187_850f(this: *mut Self, args: V_Word32, args_2: ExternalPointerTag) -> OpIndex {
+    pub unsafe fn ReduceOperation_187_850f(
+        this: *mut Self,
+        args: V<WordWithBits<32>>,
+        args_2: ExternalPointerTag,
+    ) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_f2cf(&raw mut (*this).storage_, args, args_2);
         let reps = LoadExternalPointerOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_LoadExternalPointerOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<LoadExternalPointerOp>::turboshaft_inputs_ade39(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -4079,40 +3797,37 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceLoadExternalPointerContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Word32_ExternalPointerTag(args, args_2);
+            return turboshaft_UniformReducerAdapter_ReduceLoadExternalPointerContinuation_5a95b::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_V_Word32_ExternalPointerTag_V_Word32_ExternalPointerTag_const_147_2207b(args, args_2);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_1_LoadExternalPointerOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_1_LoadExternalPointerOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_187_850f_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<1, LoadExternalPointerOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_ba066(operation as *const FixedArityOperationT<1, LoadExternalPointerOp>, ExplicitTruncationReducer_14fc_ReduceOperation_187_850f_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_148_8f49(this: *mut Self, args: V_Object, args_2: V_Word32) -> OpIndex {
+    pub unsafe fn ReduceOperation_148_8f49(this: *mut Self, args: V<Object>, args_2: V<WordWithBits<32>>) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_cd7a(&raw mut (*this).storage_, args, args_2);
         let reps = LoadFieldByIndexOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_LoadFieldByIndexOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<LoadFieldByIndexOp>::turboshaft_inputs_d5d49(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -4130,40 +3845,37 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceLoadFieldByIndexContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Object_V_Word32(args, args_2);
+            return turboshaft_UniformReducerAdapter_ReduceLoadFieldByIndexContinuation_30e5d::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_V_Object_V_Word32_V_Object_V_Word32_const_147_4d87f(args, args_2);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_2_LoadFieldByIndexOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_2_LoadFieldByIndexOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_148_8f49_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<2, LoadFieldByIndexOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_a7653(operation as *const FixedArityOperationT<2, LoadFieldByIndexOp>, ExplicitTruncationReducer_14fc_ReduceOperation_148_8f49_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_149_d44c(this: *mut Self, args: V_Word64) -> OpIndex {
+    pub unsafe fn ReduceOperation_149_d44c(this: *mut Self, args: V<WordWithBits<64>>) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_LoadMessageOp_V_Word64(&raw mut (*this).storage_, args);
         let reps = LoadMessageOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_LoadMessageOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<LoadMessageOp>::turboshaft_inputs_ade39(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -4181,30 +3893,27 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceLoadMessageContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Word64(args);
+            return turboshaft_UniformReducerAdapter_ReduceLoadMessageContinuation_1b55b::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_V_Word64_V_Word64_const_147_7f785(args);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_1_LoadMessageOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_1_LoadMessageOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_149_d44c_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<1, LoadMessageOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_e557f(operation as *const FixedArityOperationT<1, LoadMessageOp>, ExplicitTruncationReducer_14fc_ReduceOperation_149_d44c_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
@@ -4213,8 +3922,8 @@ impl ExplicitTruncationReducer_14fc {
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_LoadRootRegisterOp(&raw mut (*this).storage_);
         let reps = LoadRootRegisterOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_LoadRootRegisterOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<LoadRootRegisterOp>::turboshaft_inputs_a7de1(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -4232,40 +3941,37 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceLoadRootRegisterContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce();
+            return turboshaft_UniformReducerAdapter_ReduceLoadRootRegisterContinuation_04fcd::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_const_147_8d07d();
         }
         let mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_0_LoadRootRegisterOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_0_LoadRootRegisterOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_83_ff42_Lambda { this_: this },
-            mapper,
-        )
+        FixedArityOperationT::<0, LoadRootRegisterOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_fd70e(operation as *const FixedArityOperationT<0, LoadRootRegisterOp>, ExplicitTruncationReducer_14fc_ReduceOperation_83_ff42_Lambda { this_: this, _of: std::marker::PhantomData }, mapper)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_150_1f64(this: *mut Self, args: V_Object, args_2: V_Word64) -> OpIndex {
+    pub unsafe fn ReduceOperation_150_1f64(this: *mut Self, args: V<Object>, args_2: V<WordWithBits<64>>) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_65b1(&raw mut (*this).storage_, args, args_2);
         let reps = LoadStackArgumentOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_LoadStackArgumentOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<LoadStackArgumentOp>::turboshaft_inputs_d5d49(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -4283,30 +3989,27 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceLoadStackArgumentContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Object_V_Word64(args, args_2);
+            return turboshaft_UniformReducerAdapter_ReduceLoadStackArgumentContinuation_60343::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_V_Object_V_Word64_V_Object_V_Word64_const_147_28bbf(args, args_2);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_2_LoadStackArgumentOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_2_LoadStackArgumentOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_150_1f64_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<2, LoadStackArgumentOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_c0fd7(operation as *const FixedArityOperationT<2, LoadStackArgumentOp>, ExplicitTruncationReducer_14fc_ReduceOperation_150_1f64_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
@@ -4315,8 +4018,8 @@ impl ExplicitTruncationReducer_14fc {
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_LoadStackPointerOp(&raw mut (*this).storage_);
         let reps = LoadStackPointerOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_LoadStackPointerOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<LoadStackPointerOp>::turboshaft_inputs_a7de1(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -4334,47 +4037,44 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceLoadStackPointerContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce();
+            return turboshaft_UniformReducerAdapter_ReduceLoadStackPointerContinuation_c4b57::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_const_147_323c5();
         }
         let mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_0_LoadStackPointerOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_0_LoadStackPointerOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_95_b155_Lambda { this_: this },
-            mapper,
-        )
+        FixedArityOperationT::<0, LoadStackPointerOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_b9914(operation as *const FixedArityOperationT<0, LoadStackPointerOp>, ExplicitTruncationReducer_14fc_ReduceOperation_95_b155_Lambda { this_: this, _of: std::marker::PhantomData }, mapper)
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_85_3697(
         this: *mut Self,
-        args: V_HeapObject,
-        args_2: V_Word64,
+        args: V<HeapObject>,
+        args_2: V<WordWithBits<64>>,
         args_3: LoadOp_Kind,
-        args_4: TrustedPointerTagRange,
+        args_4: TagRange,
         args_5: i32,
     ) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_3a4f(&raw mut (*this).storage_, args, args_2, args_3, args_4, args_5);
         let reps = LoadTrustedPointerOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_LoadTrustedPointerOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<LoadTrustedPointerOp>::turboshaft_inputs_d5d49(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -4392,47 +4092,44 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceLoadTrustedPointerContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
+            return turboshaft_UniformReducerAdapter_ReduceLoadTrustedPointerContinuation_8ef8b::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
             .Reduce_V_HeapObject_9ec3(args, args_2, args_3, args_4, args_5);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_2_LoadTrustedPointerOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_2_LoadTrustedPointerOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_85_3697_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<2, LoadTrustedPointerOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_82f14(operation as *const FixedArityOperationT<2, LoadTrustedPointerOp>, ExplicitTruncationReducer_14fc_ReduceOperation_85_3697_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_151_436e(
         this: *mut Self,
         args: OpIndex,
-        args_2: V_Object,
-        args_3: V_Word64,
-        args_4: V_Word64,
+        args_2: V<Object>,
+        args_3: V<WordWithBits<64>>,
+        args_4: V<WordWithBits<64>>,
         args_5: ExternalArrayType,
     ) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_a2bc(&raw mut (*this).storage_, args, args_2, args_3, args_4, args_5);
         let reps = LoadTypedElementOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_LoadTypedElementOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<LoadTypedElementOp>::turboshaft_inputs_4f1e3(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -4450,30 +4147,27 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceLoadTypedElementContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
+            return turboshaft_UniformReducerAdapter_ReduceLoadTypedElementContinuation_67f01::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
             .Reduce_OpIndex_V_Object_0400(args, args_2, args_3, args_4, args_5);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_4_LoadTypedElementOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_4_LoadTypedElementOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_151_436e_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<4, LoadTypedElementOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_d1029(operation as *const FixedArityOperationT<4, LoadTypedElementOp>, ExplicitTruncationReducer_14fc_ReduceOperation_151_436e_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
@@ -4482,8 +4176,9 @@ impl ExplicitTruncationReducer_14fc {
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_MajorGCForCompilerTestingOp(&raw mut (*this).storage_);
         let reps = MajorGCForCompilerTestingOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_MajorGCForCompilerTestingOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs =
+            OperationT::<MajorGCForCompilerTestingOp>::turboshaft_inputs_a7de1(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -4501,40 +4196,37 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceMajorGCForCompilerTestingContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce();
+            return turboshaft_UniformReducerAdapter_ReduceMajorGCForCompilerTestingContinuation_51aff::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_const_147_6534c();
         }
         let mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_0_MajorGCForCompilerTestingOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_0_MajorGCForCompilerTestingOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_185_bd9b_Lambda { this_: this },
-            mapper,
-        )
+        FixedArityOperationT::<0, MajorGCForCompilerTestingOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_5d9a2(operation as *const FixedArityOperationT<0, MajorGCForCompilerTestingOp>, ExplicitTruncationReducer_14fc_ReduceOperation_185_bd9b_Lambda { this_: this, _of: std::marker::PhantomData }, mapper)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_105_da76(this: *mut Self, args: Vector_const_V_Any) -> OpIndex {
+    pub unsafe fn ReduceOperation_105_da76(this: *mut Self, args: base_Vector_d161b<V<Any>>) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_MakeTupleOp_Vector_const_V_Any(&raw mut (*this).storage_, args);
         let reps = MakeTupleOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_MakeTupleOp::inputs(operation as *mut OperationT_MakeTupleOp);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<MakeTupleOp>::turboshaft_inputs_8ef14(operation as *mut OperationT<MakeTupleOp>);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -4552,28 +4244,32 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceMakeTupleContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_Vector_const_V_Any(args);
+            return turboshaft_UniformReducerAdapter_ReduceMakeTupleContinuation_29427::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_Vector_const_V_Any_Vector_const_V_Any_const_147_f25d5(args);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
         MakeTupleOp::Explode_Lambda_IdentityMapper(
             operation,
-            ExplicitTruncationReducer_14fc_ReduceOperation_105_da76_Lambda { this_: this },
+            ExplicitTruncationReducer_14fc_ReduceOperation_105_da76_Lambda {
+                this_: this,
+                _of: std::marker::PhantomData,
+            },
             &raw mut mapper,
         )
     }
@@ -4581,11 +4277,11 @@ impl ExplicitTruncationReducer_14fc {
     #[inline]
     pub unsafe fn ReduceOperation_155_3738(
         this: *mut Self,
-        args: V_Object,
-        args_2: V_Object,
-        args_3: V_Word32,
-        args_4: V_Word32,
-        args_5: V_EagerFrameState,
+        args: V<Object>,
+        args_2: V<Object>,
+        args_3: V<WordWithBits<32>>,
+        args_4: V<WordWithBits<32>>,
+        args_5: V<EagerFrameState>,
         args_6: GrowFastElementsMode,
         args_7: FeedbackSource,
     ) -> OpIndex {
@@ -4594,8 +4290,8 @@ impl ExplicitTruncationReducer_14fc {
         let operation =
             CreateOperation_8661(&raw mut (*this).storage_, args, args_2, args_3, args_4, args_5, args_6, args_7);
         let reps = MaybeGrowFastElementsOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_MaybeGrowFastElementsOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<MaybeGrowFastElementsOp>::turboshaft_inputs_3d8c7(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -4613,30 +4309,27 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceMaybeGrowFastElementsContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
+            return turboshaft_UniformReducerAdapter_ReduceMaybeGrowFastElementsContinuation_57bbf::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
             .Reduce_V_Object_4caf(args, args_2, args_3, args_4, args_5, args_6, args_7);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_5_MaybeGrowFastElementsOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_5_MaybeGrowFastElementsOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_155_3738_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<5, MaybeGrowFastElementsOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_e2d74(operation as *const FixedArityOperationT<5, MaybeGrowFastElementsOp>, ExplicitTruncationReducer_14fc_ReduceOperation_155_3738_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
@@ -4645,8 +4338,8 @@ impl ExplicitTruncationReducer_14fc {
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_MemoryBarrierOp_372a(&raw mut (*this).storage_, args);
         let reps = MemoryBarrierOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_MemoryBarrierOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<MemoryBarrierOp>::turboshaft_inputs_a7de1(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -4664,36 +4357,33 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceMemoryBarrierContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_AtomicMemoryOrder(args);
+            return turboshaft_UniformReducerAdapter_ReduceMemoryBarrierContinuation_585a7::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_AtomicMemoryOrder_AtomicMemoryOrder_const_147_5ad08(args);
         }
         let mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_0_MemoryBarrierOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_0_MemoryBarrierOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_111_143f_Lambda { this_: this },
-            mapper,
-        )
+        FixedArityOperationT::<0, MemoryBarrierOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_3903e(operation as *const FixedArityOperationT<0, MemoryBarrierOp>, ExplicitTruncationReducer_14fc_ReduceOperation_111_143f_Lambda { this_: this, _of: std::marker::PhantomData }, mapper)
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_156_48f0(
         this: *mut Self,
-        args: V_Smi,
+        args: V<Smi>,
         args_2: CreateArgumentsType,
         args_3: i32,
     ) -> OpIndex {
@@ -4701,8 +4391,8 @@ impl ExplicitTruncationReducer_14fc {
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_febc(&raw mut (*this).storage_, args, args_2, args_3);
         let reps = NewArgumentsElementsOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_NewArgumentsElementsOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<NewArgumentsElementsOp>::turboshaft_inputs_ade39(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -4720,36 +4410,35 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceNewArgumentsElementsContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Smi_CreateArgumentsType_i32(args, args_2, args_3);
+            return turboshaft_UniformReducerAdapter_ReduceNewArgumentsElementsContinuation_a4dd3::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_V_Smi_CreateArgumentsType_i32_V_Smi_CreateArgumentsType_i32_const_147_f2cec(
+                args, args_2, args_3,
+            );
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_1_NewArgumentsElementsOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_1_NewArgumentsElementsOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_156_48f0_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<1, NewArgumentsElementsOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_d63f5(operation as *const FixedArityOperationT<1, NewArgumentsElementsOp>, ExplicitTruncationReducer_14fc_ReduceOperation_156_48f0_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_157_3e54(
         this: *mut Self,
-        args: V_Word64,
+        args: V<WordWithBits<64>>,
         args_2: NewArrayOp_Kind,
         args_3: AllocationType,
     ) -> OpIndex {
@@ -4757,8 +4446,8 @@ impl ExplicitTruncationReducer_14fc {
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_NewArrayOp_d312(&raw mut (*this).storage_, args, args_2, args_3);
         let reps = NewArrayOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_NewArrayOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<NewArrayOp>::turboshaft_inputs_ade39(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -4776,45 +4465,44 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceNewArrayContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Word64_Kind_AllocationType(args, args_2, args_3);
+            return turboshaft_UniformReducerAdapter_ReduceNewArrayContinuation_8df7b::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_V_Word64_Kind_AllocationType_V_Word64_Kind_AllocationType_const_147_71be2(
+                args, args_2, args_3,
+            );
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_1_NewArrayOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_1_NewArrayOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_157_3e54_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<1, NewArrayOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_14964(operation as *const FixedArityOperationT<1, NewArrayOp>, ExplicitTruncationReducer_14fc_ReduceOperation_157_3e54_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_170_5236(
         this: *mut Self,
-        args: V_Word32,
-        args_2: V_String_,
-        args_3: V_String_,
+        args: V<WordWithBits<32>>,
+        args_2: V<String_>,
+        args_3: V<String_>,
     ) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_NewConsStringOp_1f10(&raw mut (*this).storage_, args, args_2, args_3);
         let reps = NewConsStringOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_NewConsStringOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<NewConsStringOp>::turboshaft_inputs_e0121(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -4832,36 +4520,35 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceNewConsStringContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Word32_V_String__V_String_(args, args_2, args_3);
+            return turboshaft_UniformReducerAdapter_ReduceNewConsStringContinuation_f9a01::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_V_Word32_V_String__V_String__V_Word32_V_String__V_String__const_147_4412d(
+                args, args_2, args_3,
+            );
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_3_NewConsStringOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_3_NewConsStringOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_170_5236_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<3, NewConsStringOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_99e14(operation as *const FixedArityOperationT<3, NewConsStringOp>, ExplicitTruncationReducer_14fc_ReduceOperation_170_5236_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_129_0284(
         this: *mut Self,
-        args: V_Object,
+        args: V<Object>,
         args_2: ObjectIsOp_Kind,
         args_3: ObjectIsOp_InputAssumptions,
     ) -> OpIndex {
@@ -4869,8 +4556,8 @@ impl ExplicitTruncationReducer_14fc {
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_ObjectIsOp_c965(&raw mut (*this).storage_, args, args_2, args_3);
         let reps = ObjectIsOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_ObjectIsOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<ObjectIsOp>::turboshaft_inputs_ade39(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -4888,36 +4575,35 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceObjectIsContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Object_Kind_InputAssumptions(args, args_2, args_3);
+            return turboshaft_UniformReducerAdapter_ReduceObjectIsContinuation_6a3d7::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_V_Object_Kind_InputAssumptions_V_Object_Kind_InputAssumptions_const_147_5dee6(
+                args, args_2, args_3,
+            );
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_1_ObjectIsOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_1_ObjectIsOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_129_0284_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<1, ObjectIsOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_b18b4(operation as *const FixedArityOperationT<1, ObjectIsOp>, ExplicitTruncationReducer_14fc_ReduceOperation_129_0284_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_130_d390(
         this: *mut Self,
-        args: V_Object,
+        args: V<Object>,
         args_2: NumericKind,
         args_3: FloatRepresentation,
     ) -> OpIndex {
@@ -4925,8 +4611,8 @@ impl ExplicitTruncationReducer_14fc {
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_60ad(&raw mut (*this).storage_, args, args_2, args_3);
         let reps = ObjectIsNumericValueOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_ObjectIsNumericValueOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<ObjectIsNumericValueOp>::turboshaft_inputs_ade39(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -4944,30 +4630,27 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceObjectIsNumericValueContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
+            return turboshaft_UniformReducerAdapter_ReduceObjectIsNumericValueContinuation_6548d::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
             .Reduce_V_Object_97a5(args, args_2, args_3);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_1_ObjectIsNumericValueOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_1_ObjectIsNumericValueOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_130_d390_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<1, ObjectIsNumericValueOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_d7325(operation as *const FixedArityOperationT<1, ObjectIsNumericValueOp>, ExplicitTruncationReducer_14fc_ReduceOperation_130_d390_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
@@ -4976,8 +4659,8 @@ impl ExplicitTruncationReducer_14fc {
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_OsrValueOp_i32(&raw mut (*this).storage_, args);
         let reps = OsrValueOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_OsrValueOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<OsrValueOp>::turboshaft_inputs_a7de1(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -4995,151 +4678,125 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceOsrValueContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_i32(args);
+            return turboshaft_UniformReducerAdapter_ReduceOsrValueContinuation_eca33::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_i32_i32_const_147_0c271(args);
         }
         let mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_0_OsrValueOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_0_OsrValueOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_89_8e27_Lambda { this_: this },
-            mapper,
+        FixedArityOperationT::<0, OsrValueOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_a9061(operation as *const FixedArityOperationT<0, OsrValueOp>, ExplicitTruncationReducer_14fc_ReduceOperation_89_8e27_Lambda { this_: this, _of: std::marker::PhantomData }, mapper)
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_ReduceOperation_T_T_Kind_WordRepresentation_27_1addd<const N: usize>(
+        this: *mut Self,
+        args: V<WordWithBits<N>>,
+        args_2: V<WordWithBits<N>>,
+        args_3: OverflowCheckedBinopOp_Kind,
+        args_4: WordRepresentation,
+    ) -> OpIndex {
+        // Construct a temporary operation. The operation is needed for generic
+        // access to the inputs and the inputs representation.
+        let operation = turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_WordRepresent_07a87::<N>(
+            &raw mut (*this).storage_,
+            args,
+            args_2,
+            args_3,
+            args_4,
+        );
+        let reps = OverflowCheckedBinopOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
+        let inputs = OperationT::<OverflowCheckedBinopOp>::turboshaft_inputs_d5d49(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
+        for i in 0..reps.size() {
+            if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
+                let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
+                    Assembler_ee4f::input_graph(Self::Asm(this)),
+                    *inputs.op_index(i),
+                ));
+                // We ignore any input operation that produces more than one value.
+                // These cannot be consumed directly and therefore require a projection.
+                // Assumption: A projection never performs an implicit truncation from
+                // word64 to word32.
+                if actual_inputs_rep.size() == 1
+                    && op_eq_MaybeRegisterRepresentation(
+                        (*actual_inputs_rep.op_index(0)).base,
+                        RegisterRepresentation::Word64().base,
+                    )
+                {
+                    has_truncation = true;
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
+                }
+            }
+        }
+        if !has_truncation {
+            // Just call the regular Reduce without any remapped values.
+            return turboshaft_UniformReducerAdapter_ReduceOverflowCheckedBinopContinuation_c5b6d::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_T_T_Kind_WordRepresentation_const_147_d2985::<N>(args, args_2, args_3, args_4);
+        }
+        let mut mapper = rt::room!(Operation_IdentityMapper);
+        FixedArityOperationT::<2, OverflowCheckedBinopOp>::turboshaft_Explode_Lambda_IdentityMapper_ref_const_1407_46b6b::<
+            N,
+        >(
+            operation as *const FixedArityOperationT<2, OverflowCheckedBinopOp>,
+            turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a6e65::<
+                70,
+                turboshaft_UniformReducerAdapter_ReduceOverflowCheckedBinopContinuation_c5b6d<
+                    SimplifiedOptimizationReducer_52fc,
+                >,
+                V<WordWithBits<N>>,
+                V<WordWithBits<N>>,
+                OverflowCheckedBinopOp_Kind,
+                WordRepresentation,
+            > {
+                this_: this,
+                _of: std::marker::PhantomData,
+            },
+            &raw mut mapper,
         )
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_70_7827(
+    pub unsafe fn turboshaft_ReduceOperation_T_Kind_WordRepresentation_27_d543b<const N: usize>(
         this: *mut Self,
-        args: V_Word32,
-        args_2: V_Word32,
-        args_3: OverflowCheckedBinopOp_Kind,
-        args_4: WordRepresentation,
-    ) -> OpIndex {
-        // Construct a temporary operation. The operation is needed for generic
-        // access to the inputs and the inputs representation.
-        let operation = CreateOperation_69f7(&raw mut (*this).storage_, args, args_2, args_3, args_4);
-        let reps = OverflowCheckedBinopOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_OverflowCheckedBinopOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
-        for i in 0..reps.size() {
-            if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
-                let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
-                    Assembler_ee4f::input_graph(Self::Asm(this)),
-                    *inputs.op_index(i),
-                ));
-                // We ignore any input operation that produces more than one value.
-                // These cannot be consumed directly and therefore require a projection.
-                // Assumption: A projection never performs an implicit truncation from
-                // word64 to word32.
-                if actual_inputs_rep.size() == 1
-                    && op_eq_MaybeRegisterRepresentation(
-                        (*actual_inputs_rep.op_index(0)).base,
-                        RegisterRepresentation::Word64().base,
-                    )
-                {
-                    has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
-                }
-            }
-        }
-        if !has_truncation {
-            // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceOverflowCheckedBinopContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Word32_951f(args, args_2, args_3, args_4);
-        }
-        let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_2_OverflowCheckedBinopOp::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_4b385(operation as *const FixedArityOperationT_2_OverflowCheckedBinopOp, ExplicitTruncationReducer_14fc_ReduceOperation_70_7827_Lambda { this_: this }, &raw mut mapper)
-    }
-
-    #[inline]
-    pub unsafe fn ReduceOperation_70_bf11(
-        this: *mut Self,
-        args: V_Word64,
-        args_2: V_Word64,
-        args_3: OverflowCheckedBinopOp_Kind,
-        args_4: WordRepresentation,
-    ) -> OpIndex {
-        // Construct a temporary operation. The operation is needed for generic
-        // access to the inputs and the inputs representation.
-        let operation = CreateOperation_0a4d(&raw mut (*this).storage_, args, args_2, args_3, args_4);
-        let reps = OverflowCheckedBinopOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_OverflowCheckedBinopOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
-        for i in 0..reps.size() {
-            if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
-                let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
-                    Assembler_ee4f::input_graph(Self::Asm(this)),
-                    *inputs.op_index(i),
-                ));
-                // We ignore any input operation that produces more than one value.
-                // These cannot be consumed directly and therefore require a projection.
-                // Assumption: A projection never performs an implicit truncation from
-                // word64 to word32.
-                if actual_inputs_rep.size() == 1
-                    && op_eq_MaybeRegisterRepresentation(
-                        (*actual_inputs_rep.op_index(0)).base,
-                        RegisterRepresentation::Word64().base,
-                    )
-                {
-                    has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
-                }
-            }
-        }
-        if !has_truncation {
-            // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceOverflowCheckedBinopContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Word64_e081(args, args_2, args_3, args_4);
-        }
-        let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_2_OverflowCheckedBinopOp::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_dc4fe(operation as *const FixedArityOperationT_2_OverflowCheckedBinopOp, ExplicitTruncationReducer_14fc_ReduceOperation_70_bf11_Lambda { this_: this }, &raw mut mapper)
-    }
-
-    #[inline]
-    pub unsafe fn ReduceOperation_72_7c24(
-        this: *mut Self,
-        args: V_Word32,
+        args: V<WordWithBits<N>>,
         args_2: OverflowCheckedUnaryOp_Kind,
         args_3: WordRepresentation,
     ) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
-        let operation = CreateOperation_803e(&raw mut (*this).storage_, args, args_2, args_3);
+        let operation = turboshaft_CreateOperation_SmallVector_usize_32_ref_T_Kind_WordRepresentat_c5409::<N>(
+            &raw mut (*this).storage_,
+            args,
+            args_2,
+            args_3,
+        );
         let reps = OverflowCheckedUnaryOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_OverflowCheckedUnaryOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<OverflowCheckedUnaryOp>::turboshaft_inputs_ade39(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -5157,78 +4814,44 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceOverflowCheckedUnaryContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Word32_Kind_WordRepresentation(args, args_2, args_3);
+            return turboshaft_UniformReducerAdapter_ReduceOverflowCheckedUnaryContinuation_f71db::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_T_Kind_WordRepresentation_const_147_31921::<N>(args, args_2, args_3);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_1_OverflowCheckedUnaryOp::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_9b1d7(operation as *const FixedArityOperationT_1_OverflowCheckedUnaryOp, ExplicitTruncationReducer_14fc_ReduceOperation_72_7c24_Lambda { this_: this }, &raw mut mapper)
-    }
-
-    #[inline]
-    pub unsafe fn ReduceOperation_72_0cc8(
-        this: *mut Self,
-        args: V_Word64,
-        args_2: OverflowCheckedUnaryOp_Kind,
-        args_3: WordRepresentation,
-    ) -> OpIndex {
-        // Construct a temporary operation. The operation is needed for generic
-        // access to the inputs and the inputs representation.
-        let operation = CreateOperation_60c0(&raw mut (*this).storage_, args, args_2, args_3);
-        let reps = OverflowCheckedUnaryOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_OverflowCheckedUnaryOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
-        for i in 0..reps.size() {
-            if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
-                let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
-                    Assembler_ee4f::input_graph(Self::Asm(this)),
-                    *inputs.op_index(i),
-                ));
-                // We ignore any input operation that produces more than one value.
-                // These cannot be consumed directly and therefore require a projection.
-                // Assumption: A projection never performs an implicit truncation from
-                // word64 to word32.
-                if actual_inputs_rep.size() == 1
-                    && op_eq_MaybeRegisterRepresentation(
-                        (*actual_inputs_rep.op_index(0)).base,
-                        RegisterRepresentation::Word64().base,
-                    )
-                {
-                    has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
-                }
-            }
-        }
-        if !has_truncation {
-            // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceOverflowCheckedUnaryContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Word64_Kind_WordRepresentation(args, args_2, args_3);
-        }
-        let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_1_OverflowCheckedUnaryOp::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_00440(operation as *const FixedArityOperationT_1_OverflowCheckedUnaryOp, ExplicitTruncationReducer_14fc_ReduceOperation_72_0cc8_Lambda { this_: this }, &raw mut mapper)
+        FixedArityOperationT::<1, OverflowCheckedUnaryOp>::turboshaft_Explode_Lambda_IdentityMapper_ref_const_1407_bb9df::<
+            N,
+        >(
+            operation as *const FixedArityOperationT<1, OverflowCheckedUnaryOp>,
+            turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_8a9f5::<
+                72,
+                turboshaft_UniformReducerAdapter_ReduceOverflowCheckedUnaryContinuation_f71db<
+                    SimplifiedOptimizationReducer_52fc,
+                >,
+                V<WordWithBits<N>>,
+                OverflowCheckedUnaryOp_Kind,
+                WordRepresentation,
+            > {
+                this_: this,
+                _of: std::marker::PhantomData,
+            },
+            &raw mut mapper,
+        )
     }
 
     #[inline]
@@ -5242,8 +4865,8 @@ impl ExplicitTruncationReducer_14fc {
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_ParameterOp_i32_d238(&raw mut (*this).storage_, args, args_2, args_3);
         let reps = ParameterOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_ParameterOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<ParameterOp>::turboshaft_inputs_a7de1(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -5261,30 +4884,27 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceParameterContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
+            return turboshaft_UniformReducerAdapter_ReduceParameterContinuation_83809::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
             .Reduce_i32_034e(args, args_2, args_3);
         }
         let mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_0_ParameterOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_0_ParameterOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_88_68dd_Lambda { this_: this },
-            mapper,
-        )
+        FixedArityOperationT::<0, ParameterOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_6950a(operation as *const FixedArityOperationT<0, ParameterOp>, ExplicitTruncationReducer_14fc_ReduceOperation_88_68dd_Lambda { this_: this, _of: std::marker::PhantomData }, mapper)
     }
 
     #[inline]
@@ -5293,8 +4913,8 @@ impl ExplicitTruncationReducer_14fc {
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_PendingLoopPhiOp_c24f(&raw mut (*this).storage_, args, args_2);
         let reps = PendingLoopPhiOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_PendingLoopPhiOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<PendingLoopPhiOp>::turboshaft_inputs_ade39(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -5312,44 +4932,43 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReducePendingLoopPhiContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_OpIndex_RegisterRepresentation(args, args_2);
+            return turboshaft_UniformReducerAdapter_ReducePendingLoopPhiContinuation_7c251::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_OpIndex_RegisterRepresentation_OpIndex_RegisterRepresentation_const_147_743a5(
+                args, args_2,
+            );
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_1_PendingLoopPhiOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_1_PendingLoopPhiOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_81_1f86_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<1, PendingLoopPhiOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_98f62(operation as *const FixedArityOperationT<1, PendingLoopPhiOp>, ExplicitTruncationReducer_14fc_ReduceOperation_81_1f86_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_100_fd17(
         this: *mut Self,
-        args: Vector_const_OpIndex,
+        args: base_Vector_d161b<OpIndex>,
         args_2: RegisterRepresentation,
     ) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_PhiOp_0e1b(&raw mut (*this).storage_, args, args_2);
         let reps = PhiOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_PhiOp::inputs(operation as *mut OperationT_PhiOp);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<PhiOp>::turboshaft_inputs_bd213(operation as *mut OperationT<PhiOp>);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -5367,28 +4986,29 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReducePhiContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_5545(args, args_2);
+            return turboshaft_UniformReducerAdapter_ReducePhiContinuation_62059::<SimplifiedOptimizationReducer_52fc>::new(this as *mut SimplifiedOptimizationReducer_52fc).Reduce_5545(args, args_2);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
         PhiOp::Explode_Lambda_IdentityMapper(
             operation,
-            ExplicitTruncationReducer_14fc_ReduceOperation_100_fd17_Lambda { this_: this },
+            ExplicitTruncationReducer_14fc_ReduceOperation_100_fd17_Lambda {
+                this_: this,
+                _of: std::marker::PhantomData,
+            },
             &raw mut mapper,
         )
     }
@@ -5396,15 +5016,15 @@ impl ExplicitTruncationReducer_14fc {
     #[inline]
     pub unsafe fn ReduceOperation_177_363a(
         this: *mut Self,
-        args: V_EagerFrameState,
+        args: V<EagerFrameState>,
         args_2: FeedbackSource,
     ) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_PrepareForLoopOp_49dc(&raw mut (*this).storage_, args, args_2);
         let reps = PrepareForLoopOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_PrepareForLoopOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<PrepareForLoopOp>::turboshaft_inputs_ade39(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -5422,36 +5042,35 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReducePrepareForLoopContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_EagerFrameState_FeedbackSource(args, args_2);
+            return turboshaft_UniformReducerAdapter_ReducePrepareForLoopContinuation_fa301::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_V_EagerFrameState_FeedbackSource_V_EagerFrameState_FeedbackSource_const_147_c907e(
+                args, args_2,
+            );
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_1_PrepareForLoopOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_1_PrepareForLoopOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_177_363a_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<1, PrepareForLoopOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_8bffd(operation as *const FixedArityOperationT<1, PrepareForLoopOp>, ExplicitTruncationReducer_14fc_ReduceOperation_177_363a_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_106_8ae0(
         this: *mut Self,
-        args: V_Any,
+        args: V<Any>,
         args_2: u16,
         args_3: RegisterRepresentation,
     ) -> OpIndex {
@@ -5459,8 +5078,8 @@ impl ExplicitTruncationReducer_14fc {
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_ProjectionOp_038f(&raw mut (*this).storage_, args, args_2, args_3);
         let reps = ProjectionOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_ProjectionOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<ProjectionOp>::turboshaft_inputs_ade39(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -5478,40 +5097,39 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceProjectionContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Any_u16_RegisterRepresentation(args, args_2, args_3);
+            return turboshaft_UniformReducerAdapter_ReduceProjectionContinuation_ffa27::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_V_Any_u16_RegisterRepresentation_V_Any_u16_RegisterRepresentation_const_147_6529b(
+                args, args_2, args_3,
+            );
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_1_ProjectionOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_1_ProjectionOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_106_8ae0_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<1, ProjectionOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_ac871(operation as *const FixedArityOperationT<1, ProjectionOp>, ExplicitTruncationReducer_14fc_ReduceOperation_106_8ae0_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_87_d073(this: *mut Self, args: V_Object) -> OpIndex {
+    pub unsafe fn ReduceOperation_87_d073(this: *mut Self, args: V<Object>) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_RetainOp_V_Object(&raw mut (*this).storage_, args);
         let reps = RetainOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_RetainOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<RetainOp>::turboshaft_inputs_ade39(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -5529,40 +5147,38 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceRetainContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Object(args);
+            return turboshaft_UniformReducerAdapter_ReduceRetainContinuation_fb573::<SimplifiedOptimizationReducer_52fc>::new(this as *mut SimplifiedOptimizationReducer_52fc).turboshaft_Reduce_V_Object_V_Object_const_147_b3231(args);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_1_RetainOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_1_RetainOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_87_d073_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<1, RetainOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_0f94e(operation as *const FixedArityOperationT<1, RetainOp>, ExplicitTruncationReducer_14fc_ReduceOperation_87_d073_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_4_8dd2(this: *mut Self, args: V_Word32, args_2: Vector_const_OpIndex) -> OpIndex {
+    pub unsafe fn ReduceOperation_4_8dd2(
+        this: *mut Self,
+        args: V<WordWithBits<32>>,
+        args_2: base_Vector_d161b<OpIndex>,
+    ) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_ReturnOp_08ff(&raw mut (*this).storage_, args, args_2);
         let reps = ReturnOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_ReturnOp::inputs(operation as *mut OperationT_ReturnOp);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<ReturnOp>::turboshaft_inputs_d2097(operation as *mut OperationT<ReturnOp>);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -5580,40 +5196,38 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceReturnContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Word32_Vector_const_OpIndex(args, args_2);
+            return turboshaft_UniformReducerAdapter_ReduceReturnContinuation_36c61::<SimplifiedOptimizationReducer_52fc>::new(this as *mut SimplifiedOptimizationReducer_52fc).turboshaft_Reduce_V_Word32_Vector_const_OpIndex_V_Word32_Vector_const_OpIndex_const_147_d6786(args, args_2);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
         ReturnOp::Explode_Lambda_IdentityMapper(
             operation,
-            ExplicitTruncationReducer_14fc_ReduceOperation_4_8dd2_Lambda { this_: this },
+            ExplicitTruncationReducer_14fc_ReduceOperation_4_8dd2_Lambda { this_: this, _of: std::marker::PhantomData },
             &raw mut mapper,
         )
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_18_9dd6(this: *mut Self, args: V_FixedArray, args_2: ModuleTypeIndex) -> OpIndex {
+    pub unsafe fn ReduceOperation_18_9dd6(this: *mut Self, args: V<FixedArray>, args_2: ModuleTypeIndex) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_RttCanonOp_e8bd(&raw mut (*this).storage_, args, args_2);
         let reps = RttCanonOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_RttCanonOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<RttCanonOp>::turboshaft_inputs_ade39(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -5631,30 +5245,27 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceRttCanonContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_FixedArray_ModuleTypeIndex(args, args_2);
+            return turboshaft_UniformReducerAdapter_ReduceRttCanonContinuation_487b7::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_V_FixedArray_ModuleTypeIndex_V_FixedArray_ModuleTypeIndex_const_147_2b48f(args, args_2);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_1_RttCanonOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_1_RttCanonOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_18_9dd6_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<1, RttCanonOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_36fc7(operation as *const FixedArityOperationT<1, RttCanonOp>, ExplicitTruncationReducer_14fc_ReduceOperation_18_9dd6_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
@@ -5663,8 +5274,8 @@ impl ExplicitTruncationReducer_14fc {
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_RuntimeAbortOp_AbortReason(&raw mut (*this).storage_, args);
         let reps = RuntimeAbortOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_RuntimeAbortOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<RuntimeAbortOp>::turboshaft_inputs_a7de1(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -5682,45 +5293,42 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceRuntimeAbortContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_AbortReason(args);
+            return turboshaft_UniformReducerAdapter_ReduceRuntimeAbortContinuation_7c185::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_AbortReason_AbortReason_const_147_51c2c(args);
         }
         let mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_0_RuntimeAbortOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_0_RuntimeAbortOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_158_27de_Lambda { this_: this },
-            mapper,
-        )
+        FixedArityOperationT::<0, RuntimeAbortOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_9a518(operation as *const FixedArityOperationT<0, RuntimeAbortOp>, ExplicitTruncationReducer_14fc_ReduceOperation_158_27de_Lambda { this_: this, _of: std::marker::PhantomData }, mapper)
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_132_066b(
         this: *mut Self,
-        args: V_Object,
-        args_2: V_Object,
+        args: V<Object>,
+        args_2: V<Object>,
         args_3: SameValueOp_Mode,
     ) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_SameValueOp_c1b4(&raw mut (*this).storage_, args, args_2, args_3);
         let reps = SameValueOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_SameValueOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<SameValueOp>::turboshaft_inputs_d5d49(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -5738,49 +5346,53 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceSameValueContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Object_V_Object_Mode(args, args_2, args_3);
+            return turboshaft_UniformReducerAdapter_ReduceSameValueContinuation_338c5::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_V_Object_V_Object_Mode_V_Object_V_Object_Mode_const_147_174e5(args, args_2, args_3);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_2_SameValueOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_2_SameValueOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_132_066b_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<2, SameValueOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_921c4(operation as *const FixedArityOperationT<2, SameValueOp>, ExplicitTruncationReducer_14fc_ReduceOperation_132_066b_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_80_c3d5(
+    pub unsafe fn ReduceOperation_V_Word32_T_T_RegisterRepresentation_BranchHint_<T: Copy, U: Copy>(
         this: *mut Self,
-        args: V_Word32,
-        args_2: V_Undefined,
-        args_3: V_Object,
+        args: V<WordWithBits<32>>,
+        args_2: V<T>,
+        args_3: V<U>,
         args_4: RegisterRepresentation,
         args_5: BranchHint,
         args_6: SelectOp_Implementation,
     ) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
-        let operation =
-            CreateOperation_SelectOp_4ffd(&raw mut (*this).storage_, args, args_2, args_3, args_4, args_5, args_6);
+        let operation = CreateOperation_SmallVector_usize_32_ref_V_Word32_T_T_RegisterR::<T, U>(
+            &raw mut (*this).storage_,
+            args,
+            args_2,
+            args_3,
+            args_4,
+            args_5,
+            args_6,
+        );
         let reps = SelectOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_SelectOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<SelectOp>::turboshaft_inputs_e0121(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -5798,34 +5410,48 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceSelectContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Word32_ac76(args, args_2, args_3, args_4, args_5, args_6);
+            return turboshaft_UniformReducerAdapter_ReduceSelectContinuation_c0f79::<SimplifiedOptimizationReducer_52fc>::new(this as *mut SimplifiedOptimizationReducer_52fc).turboshaft_Reduce_V_Word32_T_T_RegisterRepresentation_BranchHint__790d5::<T, U>(args, args_2, args_3, args_4, args_5, args_6);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_3_SelectOp::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_93070(operation as *const FixedArityOperationT_3_SelectOp, ExplicitTruncationReducer_14fc_ReduceOperation_80_c3d5_Lambda { this_: this }, &raw mut mapper)
+        FixedArityOperationT::<3, SelectOp>::turboshaft_Explode_Lambda_IdentityMapper_ref_const_1407_19833::<T, U>(
+            operation as *const FixedArityOperationT<3, SelectOp>,
+            turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_1845d::<
+                80,
+                turboshaft_UniformReducerAdapter_ReduceSelectContinuation_c0f79<SimplifiedOptimizationReducer_52fc>,
+                V<WordWithBits<32>>,
+                V<T>,
+                V<U>,
+                RegisterRepresentation,
+                BranchHint,
+                SelectOp_Implementation,
+            > {
+                this_: this,
+                _of: std::marker::PhantomData,
+            },
+            &raw mut mapper,
+        )
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_80_a4e2(
         this: *mut Self,
-        args: V_Word32,
-        args_2: V_Any,
-        args_3: V_Any,
+        args: V<WordWithBits<32>>,
+        args_2: V<Any>,
+        args_3: V<Any>,
         args_4: RegisterRepresentation,
         args_5: BranchHint,
         args_6: SelectOp_Implementation,
@@ -5835,8 +5461,8 @@ impl ExplicitTruncationReducer_14fc {
         let operation =
             CreateOperation_SelectOp_3491(&raw mut (*this).storage_, args, args_2, args_3, args_4, args_5, args_6);
         let reps = SelectOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_SelectOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<SelectOp>::turboshaft_inputs_e0121(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -5854,204 +5480,43 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceSelectContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Word32_V_Any_28c5(args, args_2, args_3, args_4, args_5, args_6);
+            return turboshaft_UniformReducerAdapter_ReduceSelectContinuation_c0f79::<SimplifiedOptimizationReducer_52fc>::new(this as *mut SimplifiedOptimizationReducer_52fc).turboshaft_Reduce_V_Word32_T_T_RegisterRepresentation_BranchHint__790d5::<Any, Any>(args, args_2, args_3, args_4, args_5, args_6);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_3_SelectOp::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_24b40(operation as *const FixedArityOperationT_3_SelectOp, ExplicitTruncationReducer_14fc_ReduceOperation_80_a4e2_Lambda { this_: this }, &raw mut mapper)
+        FixedArityOperationT::<3, SelectOp>::turboshaft_Explode_Lambda_IdentityMapper_ref_const_1407_19833::<Any, Any>(
+            operation as *const FixedArityOperationT<3, SelectOp>,
+            ExplicitTruncationReducer_14fc_ReduceOperation_80_a4e2_Lambda {
+                this_: this,
+                _of: std::marker::PhantomData,
+            },
+            &raw mut mapper,
+        )
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_80_e8ec(
-        this: *mut Self,
-        args: V_Word32,
-        args_2: V_Float32,
-        args_3: V_Float32,
-        args_4: RegisterRepresentation,
-        args_5: BranchHint,
-        args_6: SelectOp_Implementation,
-    ) -> OpIndex {
-        // Construct a temporary operation. The operation is needed for generic
-        // access to the inputs and the inputs representation.
-        let operation =
-            CreateOperation_SelectOp_488f(&raw mut (*this).storage_, args, args_2, args_3, args_4, args_5, args_6);
-        let reps = SelectOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_SelectOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
-        for i in 0..reps.size() {
-            if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
-                let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
-                    Assembler_ee4f::input_graph(Self::Asm(this)),
-                    *inputs.op_index(i),
-                ));
-                // We ignore any input operation that produces more than one value.
-                // These cannot be consumed directly and therefore require a projection.
-                // Assumption: A projection never performs an implicit truncation from
-                // word64 to word32.
-                if actual_inputs_rep.size() == 1
-                    && op_eq_MaybeRegisterRepresentation(
-                        (*actual_inputs_rep.op_index(0)).base,
-                        RegisterRepresentation::Word64().base,
-                    )
-                {
-                    has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
-                }
-            }
-        }
-        if !has_truncation {
-            // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceSelectContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Word32_2f05(args, args_2, args_3, args_4, args_5, args_6);
-        }
-        let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_3_SelectOp::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_b6ecd(operation as *const FixedArityOperationT_3_SelectOp, ExplicitTruncationReducer_14fc_ReduceOperation_80_e8ec_Lambda { this_: this }, &raw mut mapper)
-    }
-
-    #[inline]
-    pub unsafe fn ReduceOperation_80_2c29(
-        this: *mut Self,
-        args: V_Word32,
-        args_2: V_Word32,
-        args_3: V_Word32,
-        args_4: RegisterRepresentation,
-        args_5: BranchHint,
-        args_6: SelectOp_Implementation,
-    ) -> OpIndex {
-        // Construct a temporary operation. The operation is needed for generic
-        // access to the inputs and the inputs representation.
-        let operation =
-            CreateOperation_SelectOp_2c67(&raw mut (*this).storage_, args, args_2, args_3, args_4, args_5, args_6);
-        let reps = SelectOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_SelectOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
-        for i in 0..reps.size() {
-            if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
-                let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
-                    Assembler_ee4f::input_graph(Self::Asm(this)),
-                    *inputs.op_index(i),
-                ));
-                // We ignore any input operation that produces more than one value.
-                // These cannot be consumed directly and therefore require a projection.
-                // Assumption: A projection never performs an implicit truncation from
-                // word64 to word32.
-                if actual_inputs_rep.size() == 1
-                    && op_eq_MaybeRegisterRepresentation(
-                        (*actual_inputs_rep.op_index(0)).base,
-                        RegisterRepresentation::Word64().base,
-                    )
-                {
-                    has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
-                }
-            }
-        }
-        if !has_truncation {
-            // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceSelectContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Word32_8c92(args, args_2, args_3, args_4, args_5, args_6);
-        }
-        let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_3_SelectOp::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_a436b(operation as *const FixedArityOperationT_3_SelectOp, ExplicitTruncationReducer_14fc_ReduceOperation_80_2c29_Lambda { this_: this }, &raw mut mapper)
-    }
-
-    #[inline]
-    pub unsafe fn ReduceOperation_80_3c6e(
-        this: *mut Self,
-        args: V_Word32,
-        args_2: V_Word64,
-        args_3: V_Word64,
-        args_4: RegisterRepresentation,
-        args_5: BranchHint,
-        args_6: SelectOp_Implementation,
-    ) -> OpIndex {
-        // Construct a temporary operation. The operation is needed for generic
-        // access to the inputs and the inputs representation.
-        let operation =
-            CreateOperation_SelectOp_0cf4(&raw mut (*this).storage_, args, args_2, args_3, args_4, args_5, args_6);
-        let reps = SelectOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_SelectOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
-        for i in 0..reps.size() {
-            if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
-                let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
-                    Assembler_ee4f::input_graph(Self::Asm(this)),
-                    *inputs.op_index(i),
-                ));
-                // We ignore any input operation that produces more than one value.
-                // These cannot be consumed directly and therefore require a projection.
-                // Assumption: A projection never performs an implicit truncation from
-                // word64 to word32.
-                if actual_inputs_rep.size() == 1
-                    && op_eq_MaybeRegisterRepresentation(
-                        (*actual_inputs_rep.op_index(0)).base,
-                        RegisterRepresentation::Word64().base,
-                    )
-                {
-                    has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
-                }
-            }
-        }
-        if !has_truncation {
-            // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceSelectContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Word32_8542(args, args_2, args_3, args_4, args_5, args_6);
-        }
-        let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_3_SelectOp::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_bb219(operation as *const FixedArityOperationT_3_SelectOp, ExplicitTruncationReducer_14fc_ReduceOperation_80_3c6e_Lambda { this_: this }, &raw mut mapper)
-    }
-
-    #[inline]
-    pub unsafe fn ReduceOperation_117_7247(this: *mut Self, args: V_Object) -> OpIndex {
+    pub unsafe fn ReduceOperation_117_7247(this: *mut Self, args: V<Object>) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_bd7f(&raw mut (*this).storage_, args);
         let reps = SetContinuationPreservedEmbedderDataOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_ce60::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<SetContinuationPreservedEmbedderDataOp>::turboshaft_inputs_ade39(
+            &raw mut (*operation).base.base,
+        );
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -6069,40 +5534,37 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceSetContinuationPreservedEmbedderDataContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Object(args);
+            return turboshaft_UniformReducerAdapter_ReduceSetContinuationPreservedEmbedderDataContinuation_8077b::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_V_Object_V_Object_const_147_43c8e(args);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_1_a297::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_1_a297,
-            ExplicitTruncationReducer_14fc_ReduceOperation_117_7247_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<1, SetContinuationPreservedEmbedderDataOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_5593d(operation as *const FixedArityOperationT<1, SetContinuationPreservedEmbedderDataOp>, ExplicitTruncationReducer_14fc_ReduceOperation_117_7247_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_96_5081(this: *mut Self, args: V_Word64) -> OpIndex {
+    pub unsafe fn ReduceOperation_96_5081(this: *mut Self, args: V<WordWithBits<64>>) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_SetStackPointerOp_V_Word64(&raw mut (*this).storage_, args);
         let reps = SetStackPointerOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_SetStackPointerOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<SetStackPointerOp>::turboshaft_inputs_ade39(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -6120,37 +5582,34 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceSetStackPointerContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Word64(args);
+            return turboshaft_UniformReducerAdapter_ReduceSetStackPointerContinuation_dcfd3::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_V_Word64_V_Word64_const_147_0a784(args);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_1_SetStackPointerOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_1_SetStackPointerOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_96_5081_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<1, SetStackPointerOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_7d433(operation as *const FixedArityOperationT<1, SetStackPointerOp>, ExplicitTruncationReducer_14fc_ReduceOperation_96_5081_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_74_305a(
         this: *mut Self,
-        args: V_Word,
-        args_2: V_Word32,
+        args: V<Word>,
+        args_2: V<WordWithBits<32>>,
         args_3: ShiftOp_Kind,
         args_4: WordRepresentation,
     ) -> OpIndex {
@@ -6158,8 +5617,8 @@ impl ExplicitTruncationReducer_14fc {
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_ShiftOp_V_Word_d2fd(&raw mut (*this).storage_, args, args_2, args_3, args_4);
         let reps = ShiftOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_ShiftOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<ShiftOp>::turboshaft_inputs_d5d49(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -6177,42 +5636,53 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceShiftContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Word_V_Word32_72c9(args, args_2, args_3, args_4);
+            return turboshaft_UniformReducerAdapter_ReduceShiftContinuation_bf627::<SimplifiedOptimizationReducer_52fc>::new(this as *mut SimplifiedOptimizationReducer_52fc).turboshaft_Reduce_T_V_Word32_Kind_WordRepresentation_const_147_25247::<Word>(args, args_2, args_3, args_4);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_2_ShiftOp::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_b0ef2(operation as *const FixedArityOperationT_2_ShiftOp, ExplicitTruncationReducer_14fc_ReduceOperation_74_305a_Lambda { this_: this }, &raw mut mapper)
+        FixedArityOperationT::<2, ShiftOp>::turboshaft_Explode_Lambda_IdentityMapper_ref_const_1407_faa51::<Word>(
+            operation as *const FixedArityOperationT<2, ShiftOp>,
+            ExplicitTruncationReducer_14fc_ReduceOperation_74_305a_Lambda {
+                this_: this,
+                _of: std::marker::PhantomData,
+            },
+            &raw mut mapper,
+        )
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_74_479a(
+    pub unsafe fn ReduceOperation_T_V_Word32_Kind_WordRepresentation_27<const N: usize>(
         this: *mut Self,
-        args: V_Word32,
-        args_2: V_Word32,
+        args: V<WordWithBits<N>>,
+        args_2: V<WordWithBits<32>>,
         args_3: ShiftOp_Kind,
         args_4: WordRepresentation,
     ) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
-        let operation = CreateOperation_ShiftOp_V_Word32_d7ff(&raw mut (*this).storage_, args, args_2, args_3, args_4);
+        let operation = CreateOperation_SmallVector_usize_32_ref_T_V_Word32_Kind_WordRe::<N>(
+            &raw mut (*this).storage_,
+            args,
+            args_2,
+            args_3,
+            args_4,
+        );
         let reps = ShiftOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_ShiftOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<ShiftOp>::turboshaft_inputs_d5d49(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -6230,94 +5700,55 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceShiftContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Word32_24e8(args, args_2, args_3, args_4);
+            return turboshaft_UniformReducerAdapter_ReduceShiftContinuation_bf627::<SimplifiedOptimizationReducer_52fc>::new(this as *mut SimplifiedOptimizationReducer_52fc).turboshaft_Reduce_T_V_Word32_Kind_WordRepresentation_const_147_25247::<WordWithBits<N>>(args, args_2, args_3, args_4);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_2_ShiftOp::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_932e1(operation as *const FixedArityOperationT_2_ShiftOp, ExplicitTruncationReducer_14fc_ReduceOperation_74_479a_Lambda { this_: this }, &raw mut mapper)
-    }
-
-    #[inline]
-    pub unsafe fn ReduceOperation_74_cdea(
-        this: *mut Self,
-        args: V_Word64,
-        args_2: V_Word32,
-        args_3: ShiftOp_Kind,
-        args_4: WordRepresentation,
-    ) -> OpIndex {
-        // Construct a temporary operation. The operation is needed for generic
-        // access to the inputs and the inputs representation.
-        let operation = CreateOperation_ShiftOp_V_Word64_1878(&raw mut (*this).storage_, args, args_2, args_3, args_4);
-        let reps = ShiftOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_ShiftOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
-        for i in 0..reps.size() {
-            if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
-                let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
-                    Assembler_ee4f::input_graph(Self::Asm(this)),
-                    *inputs.op_index(i),
-                ));
-                // We ignore any input operation that produces more than one value.
-                // These cannot be consumed directly and therefore require a projection.
-                // Assumption: A projection never performs an implicit truncation from
-                // word64 to word32.
-                if actual_inputs_rep.size() == 1
-                    && op_eq_MaybeRegisterRepresentation(
-                        (*actual_inputs_rep.op_index(0)).base,
-                        RegisterRepresentation::Word64().base,
-                    )
-                {
-                    has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
-                }
-            }
-        }
-        if !has_truncation {
-            // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceShiftContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Word64_a3c1(args, args_2, args_3, args_4);
-        }
-        let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_2_ShiftOp::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_d0629(operation as *const FixedArityOperationT_2_ShiftOp, ExplicitTruncationReducer_14fc_ReduceOperation_74_cdea_Lambda { this_: this }, &raw mut mapper)
+        FixedArityOperationT::<2, ShiftOp>::turboshaft_Explode_Lambda_IdentityMapper_ref_const_1407_faa51::<
+            WordWithBits<N>,
+        >(
+            operation as *const FixedArityOperationT<2, ShiftOp>,
+            turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a6e65::<
+                74,
+                turboshaft_UniformReducerAdapter_ReduceShiftContinuation_bf627<SimplifiedOptimizationReducer_52fc>,
+                V<WordWithBits<N>>,
+                V<WordWithBits<32>>,
+                ShiftOp_Kind,
+                WordRepresentation,
+            > {
+                this_: this,
+                _of: std::marker::PhantomData,
+            },
+            &raw mut mapper,
+        )
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_38_3905(
         this: *mut Self,
-        args: V_Simd128,
-        args_2: V_Simd128,
+        args: V<WordWithBits<128>>,
+        args_2: V<WordWithBits<128>>,
         args_3: Simd128BinopOp_Kind,
     ) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_Simd128BinopOp_fdc3(&raw mut (*this).storage_, args, args_2, args_3);
         let reps = Simd128BinopOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_Simd128BinopOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<Simd128BinopOp>::turboshaft_inputs_d5d49(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -6335,36 +5766,33 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceSimd128BinopContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Simd128_V_Simd128_Kind(args, args_2, args_3);
+            return turboshaft_UniformReducerAdapter_ReduceSimd128BinopContinuation_4345b::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_V_Simd128_V_Simd128_Kind_V_Simd128_V_Simd128_Kind_const_147_669ff(args, args_2, args_3);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_2_Simd128BinopOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_2_Simd128BinopOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_38_3905_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<2, Simd128BinopOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_5c349(operation as *const FixedArityOperationT<2, Simd128BinopOp>, ExplicitTruncationReducer_14fc_ReduceOperation_38_3905_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_45_4112(
         this: *mut Self,
-        args: V_Simd128,
+        args: V<WordWithBits<128>>,
         args_2: Simd128ExtractLaneOp_Kind,
         args_3: u8,
     ) -> OpIndex {
@@ -6372,8 +5800,8 @@ impl ExplicitTruncationReducer_14fc {
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_b11a(&raw mut (*this).storage_, args, args_2, args_3);
         let reps = Simd128ExtractLaneOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_Simd128ExtractLaneOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<Simd128ExtractLaneOp>::turboshaft_inputs_ade39(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -6391,37 +5819,34 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceSimd128ExtractLaneContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Simd128_Kind_u8(args, args_2, args_3);
+            return turboshaft_UniformReducerAdapter_ReduceSimd128ExtractLaneContinuation_b9fb7::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_V_Simd128_Kind_u8_V_Simd128_Kind_u8_const_147_98034(args, args_2, args_3);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_1_Simd128ExtractLaneOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_1_Simd128ExtractLaneOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_45_4112_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<1, Simd128ExtractLaneOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_bb556(operation as *const FixedArityOperationT<1, Simd128ExtractLaneOp>, ExplicitTruncationReducer_14fc_ReduceOperation_45_4112_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_46_b532(
         this: *mut Self,
-        args: V_Simd128,
-        args_2: V_Any,
+        args: V<WordWithBits<128>>,
+        args_2: V<Any>,
         args_3: Simd128ReplaceLaneOp_Kind,
         args_4: u8,
     ) -> OpIndex {
@@ -6429,8 +5854,8 @@ impl ExplicitTruncationReducer_14fc {
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_6102(&raw mut (*this).storage_, args, args_2, args_3, args_4);
         let reps = Simd128ReplaceLaneOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_Simd128ReplaceLaneOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<Simd128ReplaceLaneOp>::turboshaft_inputs_d5d49(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -6448,45 +5873,44 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceSimd128ReplaceLaneContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Simd128_V_Any_Kind_u8(args, args_2, args_3, args_4);
+            return turboshaft_UniformReducerAdapter_ReduceSimd128ReplaceLaneContinuation_80efb::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_V_Simd128_V_Any_Kind_u8_V_Simd128_V_Any_Kind_u8_const_147_170d0(
+                args, args_2, args_3, args_4,
+            );
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_2_Simd128ReplaceLaneOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_2_Simd128ReplaceLaneOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_46_b532_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<2, Simd128ReplaceLaneOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_f5704(operation as *const FixedArityOperationT<2, Simd128ReplaceLaneOp>, ExplicitTruncationReducer_14fc_ReduceOperation_46_b532_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_41_ddf5(
         this: *mut Self,
-        args: V_Simd128,
-        args_2: V_Word32,
+        args: V<WordWithBits<128>>,
+        args_2: V<WordWithBits<32>>,
         args_3: Simd128ShiftOp_Kind,
     ) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_Simd128ShiftOp_49fd(&raw mut (*this).storage_, args, args_2, args_3);
         let reps = Simd128ShiftOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_Simd128ShiftOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<Simd128ShiftOp>::turboshaft_inputs_d5d49(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -6504,40 +5928,37 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceSimd128ShiftContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Simd128_V_Word32_Kind(args, args_2, args_3);
+            return turboshaft_UniformReducerAdapter_ReduceSimd128ShiftContinuation_778c5::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_V_Simd128_V_Word32_Kind_V_Simd128_V_Word32_Kind_const_147_2c641(args, args_2, args_3);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_2_Simd128ShiftOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_2_Simd128ShiftOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_41_ddf5_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<2, Simd128ShiftOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_4adc2(operation as *const FixedArityOperationT<2, Simd128ShiftOp>, ExplicitTruncationReducer_14fc_ReduceOperation_41_ddf5_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_43_7e03(this: *mut Self, args: V_Any, args_2: Simd128SplatOp_Kind) -> OpIndex {
+    pub unsafe fn ReduceOperation_43_7e03(this: *mut Self, args: V<Any>, args_2: Simd128SplatOp_Kind) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_Simd128SplatOp_V_Any_Kind(&raw mut (*this).storage_, args, args_2);
         let reps = Simd128SplatOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_Simd128SplatOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<Simd128SplatOp>::turboshaft_inputs_ade39(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -6555,46 +5976,43 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceSimd128SplatContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Any_Kind(args, args_2);
+            return turboshaft_UniformReducerAdapter_ReduceSimd128SplatContinuation_178eb::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_V_Any_Kind_V_Any_Kind_const_147_480ac(args, args_2);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_1_Simd128SplatOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_1_Simd128SplatOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_43_7e03_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<1, Simd128SplatOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_5101f(operation as *const FixedArityOperationT<1, Simd128SplatOp>, ExplicitTruncationReducer_14fc_ReduceOperation_43_7e03_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_44_1d43(
         this: *mut Self,
-        args: V_Simd128,
-        args_2: V_Simd128,
-        args_3: V_Simd128,
+        args: V<WordWithBits<128>>,
+        args_2: V<WordWithBits<128>>,
+        args_3: V<WordWithBits<128>>,
         args_4: Simd128TernaryOp_Kind,
     ) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_Simd128TernaryOp_14a6(&raw mut (*this).storage_, args, args_2, args_3, args_4);
         let reps = Simd128TernaryOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_Simd128TernaryOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<Simd128TernaryOp>::turboshaft_inputs_e0121(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -6612,40 +6030,41 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceSimd128TernaryContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
+            return turboshaft_UniformReducerAdapter_ReduceSimd128TernaryContinuation_f480d::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
             .Reduce_V_Simd128_44f5(args, args_2, args_3, args_4);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_3_Simd128TernaryOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_3_Simd128TernaryOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_44_1d43_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<3, Simd128TernaryOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_f47d0(operation as *const FixedArityOperationT<3, Simd128TernaryOp>, ExplicitTruncationReducer_14fc_ReduceOperation_44_1d43_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_42_93ac(this: *mut Self, args: V_Simd128, args_2: Simd128TestOp_Kind) -> OpIndex {
+    pub unsafe fn ReduceOperation_42_93ac(
+        this: *mut Self,
+        args: V<WordWithBits<128>>,
+        args_2: Simd128TestOp_Kind,
+    ) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_Simd128TestOp_V_Simd128_Kind(&raw mut (*this).storage_, args, args_2);
         let reps = Simd128TestOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_Simd128TestOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<Simd128TestOp>::turboshaft_inputs_ade39(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -6663,40 +6082,41 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceSimd128TestContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Simd128_Kind(args, args_2);
+            return turboshaft_UniformReducerAdapter_ReduceSimd128TestContinuation_46313::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_V_Simd128_Kind_V_Simd128_Kind_const_147_85ad3(args, args_2);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_1_Simd128TestOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_1_Simd128TestOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_42_93ac_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<1, Simd128TestOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_818f8(operation as *const FixedArityOperationT<1, Simd128TestOp>, ExplicitTruncationReducer_14fc_ReduceOperation_42_93ac_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_39_cd5e(this: *mut Self, args: V_Simd128, args_2: Simd128UnaryOp_Kind) -> OpIndex {
+    pub unsafe fn ReduceOperation_39_cd5e(
+        this: *mut Self,
+        args: V<WordWithBits<128>>,
+        args_2: Simd128UnaryOp_Kind,
+    ) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_Simd128UnaryOp_V_Simd128_Kind(&raw mut (*this).storage_, args, args_2);
         let reps = Simd128UnaryOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_Simd128UnaryOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<Simd128UnaryOp>::turboshaft_inputs_ade39(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -6714,40 +6134,41 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceSimd128UnaryContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Simd128_Kind(args, args_2);
+            return turboshaft_UniformReducerAdapter_ReduceSimd128UnaryContinuation_ceb23::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_V_Simd128_Kind_V_Simd128_Kind_const_147_5dae5(args, args_2);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_1_Simd128UnaryOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_1_Simd128UnaryOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_39_cd5e_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<1, Simd128UnaryOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_3e358(operation as *const FixedArityOperationT<1, Simd128UnaryOp>, ExplicitTruncationReducer_14fc_ReduceOperation_39_cd5e_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_90_82c1(this: *mut Self, args: V_Word64, args_2: StackCheckKind) -> OpIndex {
+    pub unsafe fn ReduceOperation_90_82c1(
+        this: *mut Self,
+        args: V<WordWithBits<64>>,
+        args_2: StackCheckKind,
+    ) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_e086(&raw mut (*this).storage_, args, args_2);
         let reps = StackPointerGreaterThanOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_StackPointerGreaterThanOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<StackPointerGreaterThanOp>::turboshaft_inputs_ade39(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -6765,30 +6186,27 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceStackPointerGreaterThanContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Word64_StackCheckKind(args, args_2);
+            return turboshaft_UniformReducerAdapter_ReduceStackPointerGreaterThanContinuation_c6a63::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_V_Word64_StackCheckKind_V_Word64_StackCheckKind_const_147_de6dc(args, args_2);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_1_StackPointerGreaterThanOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_1_StackPointerGreaterThanOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_90_82c1_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<1, StackPointerGreaterThanOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_40821(operation as *const FixedArityOperationT<1, StackPointerGreaterThanOp>, ExplicitTruncationReducer_14fc_ReduceOperation_90_82c1_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
@@ -6797,8 +6215,8 @@ impl ExplicitTruncationReducer_14fc {
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_StackSlotOp_i32_i32_bool(&raw mut (*this).storage_, args, args_2, args_3);
         let reps = StackSlotOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_StackSlotOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<StackSlotOp>::turboshaft_inputs_a7de1(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -6816,40 +6234,37 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceStackSlotContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_i32_i32_bool(args, args_2, args_3);
+            return turboshaft_UniformReducerAdapter_ReduceStackSlotContinuation_4f419::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_i32_i32_bool_i32_i32_bool_const_147_d576b(args, args_2, args_3);
         }
         let mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_0_StackSlotOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_0_StackSlotOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_91_73ad_Lambda { this_: this },
-            mapper,
-        )
+        FixedArityOperationT::<0, StackSlotOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_9a99e(operation as *const FixedArityOperationT<0, StackSlotOp>, ExplicitTruncationReducer_14fc_ReduceOperation_91_73ad_Lambda { this_: this, _of: std::marker::PhantomData }, mapper)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_159_6e24(this: *mut Self, args: V_Word32, args_2: *const i8) -> OpIndex {
+    pub unsafe fn ReduceOperation_159_6e24(this: *mut Self, args: V<WordWithBits<32>>, args_2: *const i8) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_StaticAssertOp_dcd2(&raw mut (*this).storage_, args, args_2);
         let reps = StaticAssertOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_StaticAssertOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<StaticAssertOp>::turboshaft_inputs_ade39(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -6867,30 +6282,27 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceStaticAssertContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Word32_const_i8_ptr(args, args_2);
+            return turboshaft_UniformReducerAdapter_ReduceStaticAssertContinuation_b5fc7::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_V_Word32_const_i8_ptr_V_Word32_i8_ptr_const_147_df209(args, args_2);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_1_StaticAssertOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_1_StaticAssertOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_159_6e24_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<1, StaticAssertOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_a4f4a(operation as *const FixedArityOperationT<1, StaticAssertOp>, ExplicitTruncationReducer_14fc_ReduceOperation_159_6e24_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
@@ -6902,7 +6314,7 @@ impl ExplicitTruncationReducer_14fc {
         args_4: LoadOp_Kind,
         args_5: MemoryRepresentation,
         args_6: WriteBarrierKind,
-        args_7: optional_AtomicMemoryOrder,
+        args_7: __Cr_optional_15d95<u8>,
         args_8: i32,
         args_9: u8,
         args_10: bool,
@@ -6925,8 +6337,8 @@ impl ExplicitTruncationReducer_14fc {
             args_11,
         );
         let reps = StoreOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_StoreOp::inputs(operation as *mut OperationT_StoreOp);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<StoreOp>::turboshaft_inputs_034c1(operation as *mut OperationT<StoreOp>);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -6944,25 +6356,21 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceStoreContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_OpIndex_ddf6(
-                args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9, args_10, args_11,
-            );
+            return turboshaft_UniformReducerAdapter_ReduceStoreContinuation_a11f9::<SimplifiedOptimizationReducer_52fc>::new(this as *mut SimplifiedOptimizationReducer_52fc).Reduce_OpIndex_ddf6(args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9, args_10, args_11);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
         StoreOp::Explode_Lambda_IdentityMapper(
@@ -6975,19 +6383,19 @@ impl ExplicitTruncationReducer_14fc {
     #[inline]
     pub unsafe fn ReduceOperation_152_f0a7(
         this: *mut Self,
-        args: V_Object,
-        args_2: V_Word64,
-        args_3: V_Word64,
+        args: V<Object>,
+        args_2: V<WordWithBits<64>>,
+        args_3: V<WordWithBits<64>>,
         args_4: OpIndex,
-        args_5: V_Word32,
+        args_5: V<WordWithBits<32>>,
         args_6: ExternalArrayType,
     ) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_a736(&raw mut (*this).storage_, args, args_2, args_3, args_4, args_5, args_6);
         let reps = StoreDataViewElementOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_StoreDataViewElementOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<StoreDataViewElementOp>::turboshaft_inputs_3d8c7(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -7005,40 +6413,37 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceStoreDataViewElementContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
+            return turboshaft_UniformReducerAdapter_ReduceStoreDataViewElementContinuation_6acb3::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
             .Reduce_V_Object_0cdc(args, args_2, args_3, args_4, args_5, args_6);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_5_StoreDataViewElementOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_5_StoreDataViewElementOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_152_f0a7_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<5, StoreDataViewElementOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_eff28(operation as *const FixedArityOperationT<5, StoreDataViewElementOp>, ExplicitTruncationReducer_14fc_ReduceOperation_152_f0a7_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_153_51a8(this: *mut Self, args: V_Word64, args_2: V_Object) -> OpIndex {
+    pub unsafe fn ReduceOperation_153_51a8(this: *mut Self, args: V<WordWithBits<64>>, args_2: V<Object>) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_StoreMessageOp_V_Word64_V_Object(&raw mut (*this).storage_, args, args_2);
         let reps = StoreMessageOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_StoreMessageOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<StoreMessageOp>::turboshaft_inputs_d5d49(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -7056,39 +6461,36 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceStoreMessageContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Word64_V_Object(args, args_2);
+            return turboshaft_UniformReducerAdapter_ReduceStoreMessageContinuation_c2907::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_V_Word64_V_Object_V_Word64_V_Object_const_147_45f40(args, args_2);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_2_StoreMessageOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_2_StoreMessageOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_153_51a8_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<2, StoreMessageOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_a07d9(operation as *const FixedArityOperationT<2, StoreMessageOp>, ExplicitTruncationReducer_14fc_ReduceOperation_153_51a8_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_154_0094(
         this: *mut Self,
         args: OpIndex,
-        args_2: V_Object,
-        args_3: V_Word64,
-        args_4: V_Word64,
+        args_2: V<Object>,
+        args_3: V<WordWithBits<64>>,
+        args_4: V<WordWithBits<64>>,
         args_5: OpIndex,
         args_6: ExternalArrayType,
     ) -> OpIndex {
@@ -7096,8 +6498,8 @@ impl ExplicitTruncationReducer_14fc {
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_e653(&raw mut (*this).storage_, args, args_2, args_3, args_4, args_5, args_6);
         let reps = StoreTypedElementOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_StoreTypedElementOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<StoreTypedElementOp>::turboshaft_inputs_3d8c7(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -7115,45 +6517,42 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceStoreTypedElementContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
+            return turboshaft_UniformReducerAdapter_ReduceStoreTypedElementContinuation_6e735::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
             .Reduce_OpIndex_V_Object_f84e(args, args_2, args_3, args_4, args_5, args_6);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_5_StoreTypedElementOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_5_StoreTypedElementOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_154_0094_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<5, StoreTypedElementOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_df71c(operation as *const FixedArityOperationT<5, StoreTypedElementOp>, ExplicitTruncationReducer_14fc_ReduceOperation_154_0094_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_160_5211(
         this: *mut Self,
-        args: V_String_,
-        args_2: V_Word64,
+        args: V<String_>,
+        args_2: V<WordWithBits<64>>,
         args_3: StringAtOp_Kind,
     ) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_StringAtOp_7605(&raw mut (*this).storage_, args, args_2, args_3);
         let reps = StringAtOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_StringAtOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<StringAtOp>::turboshaft_inputs_d5d49(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -7171,45 +6570,42 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceStringAtContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_String__V_Word64_Kind(args, args_2, args_3);
+            return turboshaft_UniformReducerAdapter_ReduceStringAtContinuation_df29d::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_V_String__V_Word64_Kind_V_String__V_Word64_Kind_const_147_eb3c1(args, args_2, args_3);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_2_StringAtOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_2_StringAtOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_160_5211_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<2, StringAtOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_15e7a(operation as *const FixedArityOperationT<2, StringAtOp>, ExplicitTruncationReducer_14fc_ReduceOperation_160_5211_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_161_6080(
         this: *mut Self,
-        args: V_String_,
-        args_2: V_String_,
+        args: V<String_>,
+        args_2: V<String_>,
         args_3: StringComparisonOp_Kind,
     ) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_f600(&raw mut (*this).storage_, args, args_2, args_3);
         let reps = StringComparisonOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_StringComparisonOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<StringComparisonOp>::turboshaft_inputs_d5d49(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -7227,45 +6623,42 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceStringComparisonContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_String__V_String__Kind(args, args_2, args_3);
+            return turboshaft_UniformReducerAdapter_ReduceStringComparisonContinuation_1de39::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_V_String__V_String__Kind_V_String__V_String__Kind_const_147_5f5b5(args, args_2, args_3);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_2_StringComparisonOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_2_StringComparisonOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_161_6080_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<2, StringComparisonOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_53d53(operation as *const FixedArityOperationT<2, StringComparisonOp>, ExplicitTruncationReducer_14fc_ReduceOperation_161_6080_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_162_2a7d(
         this: *mut Self,
-        args: V_Smi,
-        args_2: V_String_,
-        args_3: V_String_,
+        args: V<Smi>,
+        args_2: V<String_>,
+        args_3: V<String_>,
     ) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_StringConcatOp_eae4(&raw mut (*this).storage_, args, args_2, args_3);
         let reps = StringConcatOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_StringConcatOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<StringConcatOp>::turboshaft_inputs_e0121(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -7283,40 +6676,39 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceStringConcatContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Smi_V_String__V_String_(args, args_2, args_3);
+            return turboshaft_UniformReducerAdapter_ReduceStringConcatContinuation_0045f::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_V_Smi_V_String__V_String__V_Smi_V_String__V_String__const_147_c5192(
+                args, args_2, args_3,
+            );
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_3_StringConcatOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_3_StringConcatOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_162_2a7d_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<3, StringConcatOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_7ef44(operation as *const FixedArityOperationT<3, StringConcatOp>, ExplicitTruncationReducer_14fc_ReduceOperation_162_2a7d_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_163_52da(this: *mut Self, args: V_String_, args_2: V_Word64) -> OpIndex {
+    pub unsafe fn ReduceOperation_163_52da(this: *mut Self, args: V<String_>, args_2: V<WordWithBits<64>>) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_4593(&raw mut (*this).storage_, args, args_2);
         let reps = StringFromCodePointAtOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_StringFromCodePointAtOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<StringFromCodePointAtOp>::turboshaft_inputs_d5d49(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -7334,45 +6726,42 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceStringFromCodePointAtContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_String__V_Word64(args, args_2);
+            return turboshaft_UniformReducerAdapter_ReduceStringFromCodePointAtContinuation_a3261::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_V_String__V_Word64_V_String__V_Word64_const_147_e12e6(args, args_2);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_2_StringFromCodePointAtOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_2_StringFromCodePointAtOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_163_52da_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<2, StringFromCodePointAtOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_7d199(operation as *const FixedArityOperationT<2, StringFromCodePointAtOp>, ExplicitTruncationReducer_14fc_ReduceOperation_163_52da_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_164_883b(
         this: *mut Self,
-        args: V_String_,
-        args_2: V_String_,
-        args_3: V_Smi,
+        args: V<String_>,
+        args_2: V<String_>,
+        args_3: V<Smi>,
     ) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_StringIndexOfOp_829a(&raw mut (*this).storage_, args, args_2, args_3);
         let reps = StringIndexOfOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_StringIndexOfOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<StringIndexOfOp>::turboshaft_inputs_e0121(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -7390,40 +6779,39 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceStringIndexOfContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_String__V_String__V_Smi(args, args_2, args_3);
+            return turboshaft_UniformReducerAdapter_ReduceStringIndexOfContinuation_51ec5::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_V_String__V_String__V_Smi_V_String__V_String__V_Smi_const_147_0a6a5(
+                args, args_2, args_3,
+            );
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_3_StringIndexOfOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_3_StringIndexOfOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_164_883b_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<3, StringIndexOfOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_e52b5(operation as *const FixedArityOperationT<3, StringIndexOfOp>, ExplicitTruncationReducer_14fc_ReduceOperation_164_883b_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_165_5367(this: *mut Self, args: V_String_) -> OpIndex {
+    pub unsafe fn ReduceOperation_165_5367(this: *mut Self, args: V<String_>) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_StringLengthOp_V_String_(&raw mut (*this).storage_, args);
         let reps = StringLengthOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_StringLengthOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<StringLengthOp>::turboshaft_inputs_ade39(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -7441,50 +6829,47 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceStringLengthContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_String_(args);
+            return turboshaft_UniformReducerAdapter_ReduceStringLengthContinuation_18ba9::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_V_String__V_String__const_147_3f49b(args);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_1_StringLengthOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_1_StringLengthOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_165_5367_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<1, StringLengthOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_0df31(operation as *const FixedArityOperationT<1, StringLengthOp>, ExplicitTruncationReducer_14fc_ReduceOperation_165_5367_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_180_751e(
         this: *mut Self,
-        args: V_JSFunction,
-        args_2: V_Object,
-        args_3: V_Object,
+        args: V<JSFunction>,
+        args_2: V<Object>,
+        args_3: V<Object>,
         args_4: V_Union_String__Undefined,
-        args_5: V_LazyFrameState,
-        args_6: V_Context,
-        args_7: LazyDeoptOnThrow,
+        args_5: V<LazyFrameState>,
+        args_6: V<Context>,
+        args_7: StrongAlias<LazyDeoptOnThrowTag, bool>,
     ) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation =
             CreateOperation_b25b(&raw mut (*this).storage_, args, args_2, args_3, args_4, args_5, args_6, args_7);
         let reps = StringLocaleCompareIntlOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_StringLocaleCompareIntlOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<StringLocaleCompareIntlOp>::turboshaft_inputs_63c8f(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -7502,40 +6887,38 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceStringLocaleCompareIntlContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
+            return turboshaft_UniformReducerAdapter_ReduceStringLocaleCompareIntlContinuation_fb631::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
             .Reduce_V_JSFunction_b63a(args, args_2, args_3, args_4, args_5, args_6, args_7);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_6_StringLocaleCompareIntlOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_6_StringLocaleCompareIntlOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_180_751e_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<6, StringLocaleCompareIntlOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_f61cb(operation as *const FixedArityOperationT<6, StringLocaleCompareIntlOp>, ExplicitTruncationReducer_14fc_ReduceOperation_180_751e_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_166_9e71(this: *mut Self, args: V_String_, args_2: V_String_) -> OpIndex {
+    pub unsafe fn ReduceOperation_166_9e71(this: *mut Self, args: V<String_>, args_2: V<String_>) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_8726(&raw mut (*this).storage_, args, args_2);
         let reps = StringOrOddballStrictEqualOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_StringOrOddballStrictEqualOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs =
+            OperationT::<StringOrOddballStrictEqualOp>::turboshaft_inputs_d5d49(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -7553,45 +6936,42 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceStringOrOddballStrictEqualContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_String__V_String_(args, args_2);
+            return turboshaft_UniformReducerAdapter_ReduceStringOrOddballStrictEqualContinuation_b9347::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_V_String__V_String__V_String__V_String__const_147_bce0f(args, args_2);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_2_StringOrOddballStrictEqualOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_2_StringOrOddballStrictEqualOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_166_9e71_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<2, StringOrOddballStrictEqualOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_fae8c(operation as *const FixedArityOperationT<2, StringOrOddballStrictEqualOp>, ExplicitTruncationReducer_14fc_ReduceOperation_166_9e71_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_168_5f45(
         this: *mut Self,
-        args: V_String_,
-        args_2: V_Word32,
-        args_3: V_Word32,
+        args: V<String_>,
+        args_2: V<WordWithBits<32>>,
+        args_3: V<WordWithBits<32>>,
     ) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_f5ee(&raw mut (*this).storage_, args, args_2, args_3);
         let reps = StringSubstringOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_StringSubstringOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<StringSubstringOp>::turboshaft_inputs_e0121(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -7609,47 +6989,46 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceStringSubstringContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_String__V_Word32_V_Word32(args, args_2, args_3);
+            return turboshaft_UniformReducerAdapter_ReduceStringSubstringContinuation_9ea99::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_V_String__V_Word32_V_Word32_V_String__V_Word32_V_Word32_const_147_fa35b(
+                args, args_2, args_3,
+            );
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_3_StringSubstringOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_3_StringSubstringOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_168_5f45_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<3, StringSubstringOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_5643f(operation as *const FixedArityOperationT<3, StringSubstringOp>, ExplicitTruncationReducer_14fc_ReduceOperation_168_5f45_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_181_9795(
         this: *mut Self,
-        args: V_String_,
-        args_2: V_LazyFrameState,
-        args_3: V_Context,
+        args: V<String_>,
+        args_2: V<LazyFrameState>,
+        args_3: V<Context>,
         args_4: StringToCaseIntlOp_Kind,
-        args_5: LazyDeoptOnThrow,
+        args_5: StrongAlias<LazyDeoptOnThrowTag, bool>,
     ) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_d92b(&raw mut (*this).storage_, args, args_2, args_3, args_4, args_5);
         let reps = StringToCaseIntlOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_StringToCaseIntlOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<StringToCaseIntlOp>::turboshaft_inputs_e0121(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -7667,37 +7046,34 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceStringToCaseIntlContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
+            return turboshaft_UniformReducerAdapter_ReduceStringToCaseIntlContinuation_bdb6d::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
             .Reduce_V_String__ffc8(args, args_2, args_3, args_4, args_5);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_3_StringToCaseIntlOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_3_StringToCaseIntlOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_181_9795_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<3, StringToCaseIntlOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_0017a(operation as *const FixedArityOperationT<3, StringToCaseIntlOp>, ExplicitTruncationReducer_14fc_ReduceOperation_181_9795_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_6_450f(
         this: *mut Self,
-        args: V_Word32,
-        args_2: Vector_Case,
+        args: V<WordWithBits<32>>,
+        args_2: base_Vector_02473<SwitchOp_Case>,
         args_3: *mut Block,
         args_4: BranchHint,
     ) -> OpIndex {
@@ -7705,8 +7081,8 @@ impl ExplicitTruncationReducer_14fc {
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_SwitchOp_cc92(&raw mut (*this).storage_, args, args_2, args_3, args_4);
         let reps = SwitchOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_SwitchOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<SwitchOp>::turboshaft_inputs_ade39(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -7724,30 +7100,24 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceSwitchContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Word32_901b(args, args_2, args_3, args_4);
+            return turboshaft_UniformReducerAdapter_ReduceSwitchContinuation_f3b33::<SimplifiedOptimizationReducer_52fc>::new(this as *mut SimplifiedOptimizationReducer_52fc).Reduce_V_Word32_901b(args, args_2, args_3, args_4);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_1_SwitchOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_1_SwitchOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_6_450f_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<1, SwitchOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_39042(operation as *const FixedArityOperationT<1, SwitchOp>, ExplicitTruncationReducer_14fc_ReduceOperation_6_450f_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
@@ -7762,8 +7132,8 @@ impl ExplicitTruncationReducer_14fc {
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_TaggedBitcastOp_e256(&raw mut (*this).storage_, args, args_2, args_3, args_4);
         let reps = TaggedBitcastOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_TaggedBitcastOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<TaggedBitcastOp>::turboshaft_inputs_ade39(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -7781,45 +7151,42 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceTaggedBitcastContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
+            return turboshaft_UniformReducerAdapter_ReduceTaggedBitcastContinuation_d3561::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
             .Reduce_OpIndex_4abe(args, args_2, args_3, args_4);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_1_TaggedBitcastOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_1_TaggedBitcastOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_79_9743_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<1, TaggedBitcastOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_308d6(operation as *const FixedArityOperationT<1, TaggedBitcastOp>, ExplicitTruncationReducer_14fc_ReduceOperation_79_9743_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_2_b03a(
         this: *mut Self,
-        args: V_CallTarget,
-        args_2: Vector_const_OpIndex,
+        args: V<CallTarget>,
+        args_2: base_Vector_d161b<OpIndex>,
         args_3: *const TSCallDescriptor,
     ) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_TailCallOp_918d(&raw mut (*this).storage_, args, args_2, args_3);
         let reps = TailCallOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_TailCallOp::inputs(operation as *mut OperationT_TailCallOp);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<TailCallOp>::turboshaft_inputs_c6d90(operation as *mut OperationT<TailCallOp>);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -7837,28 +7204,29 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceTailCallContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
+            return turboshaft_UniformReducerAdapter_ReduceTailCallContinuation_bbf0d::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
             .Reduce_V_CallTarget_282c(args, args_2, args_3);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
         TailCallOp::Explode_Lambda_IdentityMapper(
             operation,
-            ExplicitTruncationReducer_14fc_ReduceOperation_2_b03a_Lambda { this_: this },
+            ExplicitTruncationReducer_14fc_ReduceOperation_2_b03a_Lambda { this_: this, _of: std::marker::PhantomData },
             &raw mut mapper,
         )
     }
@@ -7866,19 +7234,20 @@ impl ExplicitTruncationReducer_14fc {
     #[inline]
     pub unsafe fn ReduceOperation_171_fab7(
         this: *mut Self,
-        args: V_JSArray,
-        args_2: V_Word64,
-        args_3: V_Any,
+        args: V<JSArray>,
+        args_2: V<WordWithBits<64>>,
+        args_3: V<Any>,
         args_4: TransitionAndStoreArrayElementOp_Kind,
-        args_5: MaybeHandle_Map,
-        args_6: MaybeHandle_Map,
+        args_5: MaybeHandle<Map>,
+        args_6: MaybeHandle<Map>,
     ) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_39dd(&raw mut (*this).storage_, args, args_2, args_3, args_4, args_5, args_6);
         let reps = TransitionAndStoreArrayElementOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_TransitionAndStoreArrayElementOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs =
+            OperationT::<TransitionAndStoreArrayElementOp>::turboshaft_inputs_e0121(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -7896,40 +7265,41 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceTransitionAndStoreArrayElementContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
+            return turboshaft_UniformReducerAdapter_ReduceTransitionAndStoreArrayElementContinuation_3a4bf::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
             .Reduce_V_JSArray_eb6e(args, args_2, args_3, args_4, args_5, args_6);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_3_62d3::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_3_62d3,
-            ExplicitTruncationReducer_14fc_ReduceOperation_171_fab7_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<3, TransitionAndStoreArrayElementOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_691de(operation as *const FixedArityOperationT<3, TransitionAndStoreArrayElementOp>, ExplicitTruncationReducer_14fc_ReduceOperation_171_fab7_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_172_fa01(this: *mut Self, args: V_HeapObject, args_2: ElementsTransition) -> OpIndex {
+    pub unsafe fn ReduceOperation_172_fa01(
+        this: *mut Self,
+        args: V<HeapObject>,
+        args_2: ElementsTransition,
+    ) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_437e(&raw mut (*this).storage_, args, args_2);
         let reps = TransitionElementsKindOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_TransitionElementsKindOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<TransitionElementsKindOp>::turboshaft_inputs_ade39(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -7947,46 +7317,46 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceTransitionElementsKindContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_HeapObject_ElementsTransition(args, args_2);
+            return turboshaft_UniformReducerAdapter_ReduceTransitionElementsKindContinuation_53d65::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_V_HeapObject_ElementsTransition_V_HeapObject_ElementsTransition_const_147_26394(
+                args, args_2,
+            );
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_1_TransitionElementsKindOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_1_TransitionElementsKindOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_172_fa01_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<1, TransitionElementsKindOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_6c1a8(operation as *const FixedArityOperationT<1, TransitionElementsKindOp>, ExplicitTruncationReducer_14fc_ReduceOperation_172_fa01_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_173_8995(
         this: *mut Self,
-        args: V_HeapObject,
-        args_2: V_Map,
-        args_3: V_EagerFrameState,
+        args: V<HeapObject>,
+        args_2: V<Map>,
+        args_3: V<EagerFrameState>,
         args_4: ElementsTransitionWithMultipleSources,
     ) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_4a6f(&raw mut (*this).storage_, args, args_2, args_3, args_4);
         let reps = TransitionElementsKindOrCheckMapOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_f9dd::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs =
+            OperationT::<TransitionElementsKindOrCheckMapOp>::turboshaft_inputs_e0121(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -8004,37 +7374,34 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceTransitionElementsKindOrCheckMapContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
+            return turboshaft_UniformReducerAdapter_ReduceTransitionElementsKindOrCheckMapContinuation_996cb::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
             .Reduce_V_HeapObject_270f(args, args_2, args_3, args_4);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_3_e1e1::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_3_e1e1,
-            ExplicitTruncationReducer_14fc_ReduceOperation_173_8995_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<3, TransitionElementsKindOrCheckMapOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_23712(operation as *const FixedArityOperationT<3, TransitionElementsKindOrCheckMapOp>, ExplicitTruncationReducer_14fc_ReduceOperation_173_8995_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_94_e03d(
         this: *mut Self,
-        args: V_Word32,
-        args_2: OptionalV_EagerFrameState,
+        args: V<WordWithBits<32>>,
+        args_2: OptionalV<EagerFrameState>,
         args_3: bool,
         args_4: TrapId,
     ) -> OpIndex {
@@ -8042,8 +7409,8 @@ impl ExplicitTruncationReducer_14fc {
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_TrapIfOp_0d06(&raw mut (*this).storage_, args, args_2, args_3, args_4);
         let reps = TrapIfOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_TrapIfOp::inputs(operation as *mut OperationT_TrapIfOp);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<TrapIfOp>::turboshaft_inputs_984de(operation as *mut OperationT<TrapIfOp>);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -8061,28 +7428,29 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceTrapIfContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Word32_3df0(args, args_2, args_3, args_4);
+            return turboshaft_UniformReducerAdapter_ReduceTrapIfContinuation_f0b55::<SimplifiedOptimizationReducer_52fc>::new(this as *mut SimplifiedOptimizationReducer_52fc).Reduce_V_Word32_3df0(args, args_2, args_3, args_4);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
         TrapIfOp::Explode_Lambda_IdentityMapper(
             operation,
-            ExplicitTruncationReducer_14fc_ReduceOperation_94_e03d_Lambda { this_: this },
+            ExplicitTruncationReducer_14fc_ReduceOperation_94_e03d_Lambda {
+                this_: this,
+                _of: std::marker::PhantomData,
+            },
             &raw mut mapper,
         )
     }
@@ -8090,7 +7458,7 @@ impl ExplicitTruncationReducer_14fc {
     #[inline]
     pub unsafe fn ReduceOperation_140_939f(
         this: *mut Self,
-        args: V_JSPrimitive,
+        args: V<JSPrimitive>,
         args_2: TruncateJSPrimitiveToUntaggedOp_UntaggedKind,
         args_3: TruncateJSPrimitiveToUntaggedOp_InputAssumptions,
     ) -> OpIndex {
@@ -8098,8 +7466,9 @@ impl ExplicitTruncationReducer_14fc {
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_ad7c(&raw mut (*this).storage_, args, args_2, args_3);
         let reps = TruncateJSPrimitiveToUntaggedOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_TruncateJSPrimitiveToUntaggedOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs =
+            OperationT::<TruncateJSPrimitiveToUntaggedOp>::turboshaft_inputs_ade39(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -8117,38 +7486,35 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceTruncateJSPrimitiveToUntaggedContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
+            return turboshaft_UniformReducerAdapter_ReduceTruncateJSPrimitiveToUntaggedContinuation_1d223::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
             .Reduce_V_JSPrimitive_8da0(args, args_2, args_3)
             .base;
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_1_3461::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_1_3461,
-            ExplicitTruncationReducer_14fc_ReduceOperation_140_939f_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<1, TruncateJSPrimitiveToUntaggedOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_84c54(operation as *const FixedArityOperationT<1, TruncateJSPrimitiveToUntaggedOp>, ExplicitTruncationReducer_14fc_ReduceOperation_140_939f_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_141_927e(
         this: *mut Self,
-        args: V_JSPrimitive,
-        args_2: V_EagerFrameState,
+        args: V<JSPrimitive>,
+        args_2: V<EagerFrameState>,
         args_3: ConvertJSPrimitiveToUntaggedOrDeoptOp_JSPrimitiveKind,
         args_4: FeedbackSource,
     ) -> OpIndex {
@@ -8156,8 +7522,10 @@ impl ExplicitTruncationReducer_14fc {
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_7281(&raw mut (*this).storage_, args, args_2, args_3, args_4);
         let reps = TruncateJSPrimitiveToWord32OrDeoptOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_8435::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<TruncateJSPrimitiveToWord32OrDeoptOp>::turboshaft_inputs_d5d49(
+            &raw mut (*operation).base.base,
+        );
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -8175,37 +7543,34 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceTruncateJSPrimitiveToWord32OrDeoptContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
+            return turboshaft_UniformReducerAdapter_ReduceTruncateJSPrimitiveToWord32OrDeoptContinuation_54647::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
             .Reduce_V_JSPrimitive_e6d8(args, args_2, args_3, args_4)
             .base;
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_2_c8bc::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_2_c8bc,
-            ExplicitTruncationReducer_14fc_ReduceOperation_141_927e_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<2, TruncateJSPrimitiveToWord32OrDeoptOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_9f810(operation as *const FixedArityOperationT<2, TruncateJSPrimitiveToWord32OrDeoptOp>, ExplicitTruncationReducer_14fc_ReduceOperation_141_927e_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_77_6b10(
         this: *mut Self,
-        args: V_Float,
+        args: V<Float>,
         args_2: TryChangeOp_Kind,
         args_3: FloatRepresentation,
         args_4: WordRepresentation,
@@ -8214,8 +7579,8 @@ impl ExplicitTruncationReducer_14fc {
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_TryChangeOp_734a(&raw mut (*this).storage_, args, args_2, args_3, args_4);
         let reps = TryChangeOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_TryChangeOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<TryChangeOp>::turboshaft_inputs_ade39(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -8233,40 +7598,37 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceTryChangeContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
+            return turboshaft_UniformReducerAdapter_ReduceTryChangeContinuation_a746b::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
             .Reduce_V_Float_Kind_96f1(args, args_2, args_3, args_4);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_1_TryChangeOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_1_TryChangeOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_77_6b10_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<1, TryChangeOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_90f45(operation as *const FixedArityOperationT<1, TryChangeOp>, ExplicitTruncationReducer_14fc_ReduceOperation_77_6b10_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_167_2a04(this: *mut Self, args: V_JSTypedArray, args_2: ElementsKind) -> OpIndex {
+    pub unsafe fn ReduceOperation_167_2a04(this: *mut Self, args: V<JSTypedArray>, args_2: ElementsKind) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_fe05(&raw mut (*this).storage_, args, args_2);
         let reps = TypedArrayLengthOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_TypedArrayLengthOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<TypedArrayLengthOp>::turboshaft_inputs_ade39(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -8284,30 +7646,27 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceTypedArrayLengthContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_JSTypedArray_ElementsKind(args, args_2);
+            return turboshaft_UniformReducerAdapter_ReduceTypedArrayLengthContinuation_e8d61::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_V_JSTypedArray_ElementsKind_V_JSTypedArray_ElementsKind_const_147_5658d(args, args_2);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_1_TypedArrayLengthOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_1_TypedArrayLengthOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_167_2a04_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<1, TypedArrayLengthOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_dea54(operation as *const FixedArityOperationT<1, TypedArrayLengthOp>, ExplicitTruncationReducer_14fc_ReduceOperation_167_2a04_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
@@ -8316,8 +7675,8 @@ impl ExplicitTruncationReducer_14fc {
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_UnreachableOp(&raw mut (*this).storage_);
         let reps = UnreachableOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_UnreachableOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<UnreachableOp>::turboshaft_inputs_a7de1(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -8335,40 +7694,37 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceUnreachableContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce();
+            return turboshaft_UniformReducerAdapter_ReduceUnreachableContinuation_8fa79::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_const_147_d7d42();
         }
         let mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_0_UnreachableOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_0_UnreachableOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_3_ReduceUnreachableContinuation_Lambda { this_: this },
-            mapper,
-        )
+        FixedArityOperationT::<0, UnreachableOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_33562(operation as *const FixedArityOperationT<0, UnreachableOp>, ExplicitTruncationReducer_14fc_ReduceOperation_3_ReduceUnreachableContinuation_Lambda { this_: this, _of: std::marker::PhantomData }, mapper)
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_146_19cd(this: *mut Self, args: V_JSWeakCollection, args_2: V_Object) -> OpIndex {
+    pub unsafe fn ReduceOperation_146_19cd(this: *mut Self, args: V<JSWeakCollection>, args_2: V<Object>) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_7d0d(&raw mut (*this).storage_, args, args_2);
         let reps = WeakCollectionGetOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_WeakCollectionGetOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<WeakCollectionGetOp>::turboshaft_inputs_d5d49(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -8386,47 +7742,44 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceWeakCollectionGetContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_JSWeakCollection_V_Object(args, args_2);
+            return turboshaft_UniformReducerAdapter_ReduceWeakCollectionGetContinuation_d5e5f::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_V_JSWeakCollection_V_Object_V_JSWeakCollection_V_Object_const_147_f1b5d(args, args_2);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_2_WeakCollectionGetOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_2_WeakCollectionGetOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_146_19cd_Lambda { this_: this },
-            &raw mut mapper,
-        )
+        FixedArityOperationT::<2, WeakCollectionGetOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_47d54(operation as *const FixedArityOperationT<2, WeakCollectionGetOp>, ExplicitTruncationReducer_14fc_ReduceOperation_146_19cd_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
     }
 
     #[inline]
     pub unsafe fn ReduceOperation_66_b6a5(
         this: *mut Self,
-        args: V_Word32,
-        args_2: V_Word32,
-        args_3: V_Word32,
-        args_4: V_Word32,
+        args: V<WordWithBits<32>>,
+        args_2: V<WordWithBits<32>>,
+        args_3: V<WordWithBits<32>>,
+        args_4: V<WordWithBits<32>>,
         args_5: Word32PairBinopOp_Kind,
     ) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
         // access to the inputs and the inputs representation.
         let operation = CreateOperation_4901(&raw mut (*this).storage_, args, args_2, args_3, args_4, args_5);
         let reps = Word32PairBinopOp::inputs_rep(operation, &raw const (*this).inputs_rep_storage_);
-        let inputs = OperationT_Word32PairBinopOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<Word32PairBinopOp>::turboshaft_inputs_4f1e3(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -8444,144 +7797,109 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceWord32PairBinopContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
+            return turboshaft_UniformReducerAdapter_ReduceWord32PairBinopContinuation_3587b::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
             .Reduce_V_Word32_74d7(args, args_2, args_3, args_4, args_5);
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_4_Word32PairBinopOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_4_Word32PairBinopOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_66_b6a5_Lambda { this_: this },
+        FixedArityOperationT::<4, Word32PairBinopOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_834e3(operation as *const FixedArityOperationT<4, Word32PairBinopOp>, ExplicitTruncationReducer_14fc_ReduceOperation_66_b6a5_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_ReduceOperation_T_T_Kind_WordRepresentation_27_b45ef<const N: usize>(
+        this: *mut Self,
+        args: V<WordWithBits<N>>,
+        args_2: V<WordWithBits<N>>,
+        args_3: WordBinopOp_Kind,
+        args_4: WordRepresentation,
+    ) -> OpIndex {
+        // Construct a temporary operation. The operation is needed for generic
+        // access to the inputs and the inputs representation.
+        let operation = turboshaft_CreateOperation_SmallVector_usize_32_ref_T_T_Kind_WordRepresent_77955::<N>(
+            &raw mut (*this).storage_,
+            args,
+            args_2,
+            args_3,
+            args_4,
+        );
+        let reps = WordBinopOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
+        let inputs = OperationT::<WordBinopOp>::turboshaft_inputs_d5d49(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
+        for i in 0..reps.size() {
+            if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
+                let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
+                    Assembler_ee4f::input_graph(Self::Asm(this)),
+                    *inputs.op_index(i),
+                ));
+                // We ignore any input operation that produces more than one value.
+                // These cannot be consumed directly and therefore require a projection.
+                // Assumption: A projection never performs an implicit truncation from
+                // word64 to word32.
+                if actual_inputs_rep.size() == 1
+                    && op_eq_MaybeRegisterRepresentation(
+                        (*actual_inputs_rep.op_index(0)).base,
+                        RegisterRepresentation::Word64().base,
+                    )
+                {
+                    has_truncation = true;
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
+                }
+            }
+        }
+        if !has_truncation {
+            // Just call the regular Reduce without any remapped values.
+            return turboshaft_UniformReducerAdapter_ReduceWordBinopContinuation_17761::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_T_T_Kind_WordRepresentation_const_147_3aaf9::<N>(args, args_2, args_3, args_4);
+        }
+        let mut mapper = rt::room!(Operation_IdentityMapper);
+        FixedArityOperationT::<2, WordBinopOp>::turboshaft_Explode_Lambda_IdentityMapper_ref_const_1407_f0ce3::<N>(
+            operation as *const FixedArityOperationT<2, WordBinopOp>,
+            turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a6e65::<
+                64,
+                turboshaft_UniformReducerAdapter_ReduceWordBinopContinuation_17761<SimplifiedOptimizationReducer_52fc>,
+                V<WordWithBits<N>>,
+                V<WordWithBits<N>>,
+                WordBinopOp_Kind,
+                WordRepresentation,
+            > {
+                this_: this,
+                _of: std::marker::PhantomData,
+            },
             &raw mut mapper,
         )
     }
 
     #[inline]
-    pub unsafe fn ReduceOperation_64_5bb9(
-        this: *mut Self,
-        args: V_Word32,
-        args_2: V_Word32,
-        args_3: WordBinopOp_Kind,
-        args_4: WordRepresentation,
-    ) -> OpIndex {
-        // Construct a temporary operation. The operation is needed for generic
-        // access to the inputs and the inputs representation.
-        let operation = CreateOperation_WordBinopOp_616f(&raw mut (*this).storage_, args, args_2, args_3, args_4);
-        let reps = WordBinopOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_WordBinopOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
-        for i in 0..reps.size() {
-            if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
-                let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
-                    Assembler_ee4f::input_graph(Self::Asm(this)),
-                    *inputs.op_index(i),
-                ));
-                // We ignore any input operation that produces more than one value.
-                // These cannot be consumed directly and therefore require a projection.
-                // Assumption: A projection never performs an implicit truncation from
-                // word64 to word32.
-                if actual_inputs_rep.size() == 1
-                    && op_eq_MaybeRegisterRepresentation(
-                        (*actual_inputs_rep.op_index(0)).base,
-                        RegisterRepresentation::Word64().base,
-                    )
-                {
-                    has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
-                }
-            }
-        }
-        if !has_truncation {
-            // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceWordBinopContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Word32_1e50(args, args_2, args_3, args_4);
-        }
-        let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_2_WordBinopOp::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_f99db(operation as *const FixedArityOperationT_2_WordBinopOp, ExplicitTruncationReducer_14fc_ReduceOperation_64_5bb9_Lambda { this_: this }, &raw mut mapper)
-    }
-
-    #[inline]
-    pub unsafe fn ReduceOperation_64_62b4(
-        this: *mut Self,
-        args: V_Word64,
-        args_2: V_Word64,
-        args_3: WordBinopOp_Kind,
-        args_4: WordRepresentation,
-    ) -> OpIndex {
-        // Construct a temporary operation. The operation is needed for generic
-        // access to the inputs and the inputs representation.
-        let operation = CreateOperation_WordBinopOp_50dd(&raw mut (*this).storage_, args, args_2, args_3, args_4);
-        let reps = WordBinopOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_WordBinopOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
-        for i in 0..reps.size() {
-            if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
-                let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
-                    Assembler_ee4f::input_graph(Self::Asm(this)),
-                    *inputs.op_index(i),
-                ));
-                // We ignore any input operation that produces more than one value.
-                // These cannot be consumed directly and therefore require a projection.
-                // Assumption: A projection never performs an implicit truncation from
-                // word64 to word32.
-                if actual_inputs_rep.size() == 1
-                    && op_eq_MaybeRegisterRepresentation(
-                        (*actual_inputs_rep.op_index(0)).base,
-                        RegisterRepresentation::Word64().base,
-                    )
-                {
-                    has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
-                }
-            }
-        }
-        if !has_truncation {
-            // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceWordBinopContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Word64_3ea0(args, args_2, args_3, args_4);
-        }
-        let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_2_WordBinopOp::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_1d62b(operation as *const FixedArityOperationT_2_WordBinopOp, ExplicitTruncationReducer_14fc_ReduceOperation_64_62b4_Lambda { this_: this }, &raw mut mapper)
-    }
-
-    #[inline]
     pub unsafe fn ReduceOperation_123_d578(
         this: *mut Self,
-        args: V_Word,
-        args_2: V_Word,
-        args_3: V_EagerFrameState,
+        args: V<Word>,
+        args_2: V<Word>,
+        args_3: V<EagerFrameState>,
         args_4: WordBinopDeoptOnOverflowOp_Kind,
         args_5: WordRepresentation,
         args_6: FeedbackSource,
@@ -8592,8 +7910,8 @@ impl ExplicitTruncationReducer_14fc {
         let operation =
             CreateOperation_6a55(&raw mut (*this).storage_, args, args_2, args_3, args_4, args_5, args_6, args_7);
         let reps = WordBinopDeoptOnOverflowOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_WordBinopDeoptOnOverflowOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
+        let inputs = OperationT::<WordBinopDeoptOnOverflowOp>::turboshaft_inputs_e0121(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
         for i in 0..reps.size() {
             if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
                 let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
@@ -8611,353 +7929,551 @@ impl ExplicitTruncationReducer_14fc {
                     )
                 {
                     has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
                 }
             }
         }
         if !has_truncation {
             // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceWordBinopDeoptOnOverflowContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
+            return turboshaft_UniformReducerAdapter_ReduceWordBinopDeoptOnOverflowContinuation_9ab05::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
             .Reduce_V_Word_V_Word_31d5(args, args_2, args_3, args_4, args_5, args_6, args_7)
             .base;
         }
         let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_3_WordBinopDeoptOnOverflowOp::Explode_Lambda_IdentityMapper(
-            operation as *const FixedArityOperationT_3_WordBinopDeoptOnOverflowOp,
-            ExplicitTruncationReducer_14fc_ReduceOperation_123_d578_Lambda { this_: this },
+        FixedArityOperationT::<3, WordBinopDeoptOnOverflowOp>::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_8d0e3(operation as *const FixedArityOperationT<3, WordBinopDeoptOnOverflowOp>, ExplicitTruncationReducer_14fc_ReduceOperation_123_d578_Lambda { this_: this, _of: std::marker::PhantomData }, &raw mut mapper)
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_ReduceOperation_T_Kind_WordRepresentation_27_6ec3b<const N: usize>(
+        this: *mut Self,
+        args: V<WordWithBits<N>>,
+        args_2: WordUnaryOp_Kind,
+        args_3: WordRepresentation,
+    ) -> OpIndex {
+        // Construct a temporary operation. The operation is needed for generic
+        // access to the inputs and the inputs representation.
+        let operation = turboshaft_CreateOperation_SmallVector_usize_32_ref_T_Kind_WordRepresentat_dde3f::<N>(
+            &raw mut (*this).storage_,
+            args,
+            args_2,
+            args_3,
+        );
+        let reps = WordUnaryOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
+        let inputs = OperationT::<WordUnaryOp>::turboshaft_inputs_ade39(&raw mut (*operation).base.base);
+        let mut has_truncation = false;
+        for i in 0..reps.size() {
+            if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
+                let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
+                    Assembler_ee4f::input_graph(Self::Asm(this)),
+                    *inputs.op_index(i),
+                ));
+                // We ignore any input operation that produces more than one value.
+                // These cannot be consumed directly and therefore require a projection.
+                // Assumption: A projection never performs an implicit truncation from
+                // word64 to word32.
+                if actual_inputs_rep.size() == 1
+                    && op_eq_MaybeRegisterRepresentation(
+                        (*actual_inputs_rep.op_index(0)).base,
+                        RegisterRepresentation::Word64().base,
+                    )
+                {
+                    has_truncation = true;
+                    *inputs.op_index(i) =
+                        UniformReducerAdapter::<ValueNumberingReducer_ed69>::ReduceChange_OpIndex_Kind_8269(
+                            this as *mut UniformReducerAdapter<ValueNumberingReducer_ed69>,
+                            *inputs.op_index(i),
+                            change_op_kind::kTruncate,
+                            change_op_assumption::kNoAssumption,
+                            RegisterRepresentation::Word64(),
+                            RegisterRepresentation::Word32(),
+                        );
+                }
+            }
+        }
+        if !has_truncation {
+            // Just call the regular Reduce without any remapped values.
+            return turboshaft_UniformReducerAdapter_ReduceWordUnaryContinuation_284a7::<
+                SimplifiedOptimizationReducer_52fc,
+            >::new(this as *mut SimplifiedOptimizationReducer_52fc)
+            .turboshaft_Reduce_T_Kind_WordRepresentation_const_147_686b1::<N>(args, args_2, args_3);
+        }
+        let mut mapper = rt::room!(Operation_IdentityMapper);
+        FixedArityOperationT::<1, WordUnaryOp>::turboshaft_Explode_Lambda_IdentityMapper_ref_const_1407_b5c25::<N>(
+            operation as *const FixedArityOperationT<1, WordUnaryOp>,
+            turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_8a9f5::<
+                71,
+                turboshaft_UniformReducerAdapter_ReduceWordUnaryContinuation_284a7<SimplifiedOptimizationReducer_52fc>,
+                V<WordWithBits<N>>,
+                WordUnaryOp_Kind,
+                WordRepresentation,
+            > {
+                this_: this,
+                _of: std::marker::PhantomData,
+            },
             &raw mut mapper,
         )
     }
-
-    #[inline]
-    pub unsafe fn ReduceOperation_71_4359(
-        this: *mut Self,
-        args: V_Word32,
-        args_2: WordUnaryOp_Kind,
-        args_3: WordRepresentation,
-    ) -> OpIndex {
-        // Construct a temporary operation. The operation is needed for generic
-        // access to the inputs and the inputs representation.
-        let operation = CreateOperation_WordUnaryOp_3e56(&raw mut (*this).storage_, args, args_2, args_3);
-        let reps = WordUnaryOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_WordUnaryOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
-        for i in 0..reps.size() {
-            if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
-                let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
-                    Assembler_ee4f::input_graph(Self::Asm(this)),
-                    *inputs.op_index(i),
-                ));
-                // We ignore any input operation that produces more than one value.
-                // These cannot be consumed directly and therefore require a projection.
-                // Assumption: A projection never performs an implicit truncation from
-                // word64 to word32.
-                if actual_inputs_rep.size() == 1
-                    && op_eq_MaybeRegisterRepresentation(
-                        (*actual_inputs_rep.op_index(0)).base,
-                        RegisterRepresentation::Word64().base,
-                    )
-                {
-                    has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
-                }
-            }
-        }
-        if !has_truncation {
-            // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceWordUnaryContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Word32_Kind_WordRepresentation(args, args_2, args_3);
-        }
-        let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_1_WordUnaryOp::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_d11fe(operation as *const FixedArityOperationT_1_WordUnaryOp, ExplicitTruncationReducer_14fc_ReduceOperation_71_4359_Lambda { this_: this }, &raw mut mapper)
-    }
-
-    #[inline]
-    pub unsafe fn ReduceOperation_71_0bc5(
-        this: *mut Self,
-        args: V_Word64,
-        args_2: WordUnaryOp_Kind,
-        args_3: WordRepresentation,
-    ) -> OpIndex {
-        // Construct a temporary operation. The operation is needed for generic
-        // access to the inputs and the inputs representation.
-        let operation = CreateOperation_WordUnaryOp_abc0(&raw mut (*this).storage_, args, args_2, args_3);
-        let reps = WordUnaryOp::inputs_rep(operation, &raw mut (*this).inputs_rep_storage_);
-        let inputs = OperationT_WordUnaryOp::inputs(&raw mut (*operation).base.base);
-        let mut has_truncation: bool = false;
-        for i in 0..reps.size() {
-            if op_eq_MaybeRegisterRepresentation(*reps.op_index(i), MaybeRegisterRepresentation::Word32()) {
-                let actual_inputs_rep = Operation::outputs_rep(Graph::Get_const(
-                    Assembler_ee4f::input_graph(Self::Asm(this)),
-                    *inputs.op_index(i),
-                ));
-                // We ignore any input operation that produces more than one value.
-                // These cannot be consumed directly and therefore require a projection.
-                // Assumption: A projection never performs an implicit truncation from
-                // word64 to word32.
-                if actual_inputs_rep.size() == 1
-                    && op_eq_MaybeRegisterRepresentation(
-                        (*actual_inputs_rep.op_index(0)).base,
-                        RegisterRepresentation::Word64().base,
-                    )
-                {
-                    has_truncation = true;
-                    *inputs.op_index(i) = UniformReducerAdapter_2e55::ReduceChange_OpIndex_Kind_8269(
-                        this as *mut UniformReducerAdapter_2e55,
-                        *inputs.op_index(i),
-                        change_op_kind::kTruncate,
-                        change_op_assumption::kNoAssumption,
-                        RegisterRepresentation::Word64(),
-                        RegisterRepresentation::Word32(),
-                    );
-                }
-            }
-        }
-        if !has_truncation {
-            // Just call the regular Reduce without any remapped values.
-            return UniformReducerAdapter_9d63_ReduceWordUnaryContinuation::new(
-                this as *mut SimplifiedOptimizationReducer_52fc,
-            )
-            .Reduce_V_Word64_Kind_WordRepresentation(args, args_2, args_3);
-        }
-        let mut mapper = rt::room!(Operation_IdentityMapper);
-        FixedArityOperationT_1_WordUnaryOp::turboshaft_Explode_Lambda_IdentityMapper_Lambda_IdentityMapper_ref_const_1407_b76fd(operation as *const FixedArityOperationT_1_WordUnaryOp, ExplicitTruncationReducer_14fc_ReduceOperation_71_0bc5_Lambda { this_: this }, &raw mut mapper)
-    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_72_7c24_Lambda {
+pub struct turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_8a9f5<
+    const opcode: u8,
+    Continuation,
+    Ts0,
+    Ts1,
+    Ts2,
+> {
     pub this_: *mut ExplicitTruncationReducer_14fc,
+    pub _of: std::marker::PhantomData<(Continuation, Ts0, Ts1, Ts2)>,
 }
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_72_7c24_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_8a9f5<
+        72,
+        turboshaft_UniformReducerAdapter_ReduceOverflowCheckedUnaryContinuation_f71db<
+            SimplifiedOptimizationReducer_52fc,
+        >,
+        V<WordWithBits<32>>,
+        OverflowCheckedUnaryOp_Kind,
+        WordRepresentation,
+    >;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_148_8f49_Lambda {
+pub struct turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a2561<
+    const opcode: u8,
+    Continuation,
+    Ts0,
+    Ts1,
+> {
     pub this_: *mut ExplicitTruncationReducer_14fc,
+    pub _of: std::marker::PhantomData<(Continuation, Ts0, Ts1)>,
 }
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_148_8f49_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a2561<
+        148,
+        turboshaft_UniformReducerAdapter_ReduceLoadFieldByIndexContinuation_30e5d<SimplifiedOptimizationReducer_52fc>,
+        V<Object>,
+        V<WordWithBits<32>>,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_127_c6df_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_8a9f5<
+        127,
+        turboshaft_UniformReducerAdapter_ReduceCompareMapsContinuation_43f13<SimplifiedOptimizationReducer_52fc>,
+        V<HeapObject>,
+        OptionalV<Map>,
+        ZoneCompactSet<MapRef>,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_73_afeb_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_8a9f5<
+        73,
+        turboshaft_UniformReducerAdapter_ReduceFloatUnaryContinuation_c28c5<SimplifiedOptimizationReducer_52fc>,
+        V<FloatWithBits<32>>,
+        FloatUnaryOp_Kind,
+        FloatRepresentation,
+    >;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_127_c6df_Lambda {
+pub struct turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_5cf5b<
+    const opcode: u8,
+    Continuation,
+    Ts0,
+    Ts1,
+    Ts2,
+    Ts3,
+    Ts4,
+> {
     pub this_: *mut ExplicitTruncationReducer_14fc,
+    pub _of: std::marker::PhantomData<(Continuation, Ts0, Ts1, Ts2, Ts3, Ts4)>,
 }
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_102_31cc_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_5cf5b<
+        102,
+        turboshaft_UniformReducerAdapter_ReduceCallContinuation_892a3<SimplifiedOptimizationReducer_52fc>,
+        V<CallTarget>,
+        OptionalV<LazyFrameState>,
+        base_Vector_d161b<OpIndex>,
+        *const TSCallDescriptor,
+        OpEffects,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_7_1be4_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a2561<
+        7,
+        turboshaft_UniformReducerAdapter_ReduceDeoptimizeContinuation_54491<SimplifiedOptimizationReducer_52fc>,
+        V<EagerFrameState>,
+        *const DeoptimizeParameters,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_121_52b5_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a2561<
+        121,
+        turboshaft_UniformReducerAdapter_ReduceBigIntUnaryContinuation_e4d29<SimplifiedOptimizationReducer_52fc>,
+        V<BigInt>,
+        BigIntUnaryOp_Kind,
+    >;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_73_afeb_Lambda {
+pub struct turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_9e795<
+    const opcode: u8,
+    Continuation,
+    Ts0,
+    Ts1,
+    Ts2,
+    Ts3,
+    Ts4,
+    Ts5,
+    Ts6,
+> {
     pub this_: *mut ExplicitTruncationReducer_14fc,
+    pub _of: std::marker::PhantomData<(Continuation, Ts0, Ts1, Ts2, Ts3, Ts4, Ts5, Ts6)>,
 }
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_123_d578_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_9e795<
+        123,
+        turboshaft_UniformReducerAdapter_ReduceWordBinopDeoptOnOverflowContinuation_9ab05<
+            SimplifiedOptimizationReducer_52fc,
+        >,
+        V<Word>,
+        V<Word>,
+        V<EagerFrameState>,
+        WordBinopDeoptOnOverflowOp_Kind,
+        WordRepresentation,
+        FeedbackSource,
+        CheckForMinusZeroMode,
+    >;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_102_31cc_Lambda {
+pub struct turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_1845d<
+    const opcode: u8,
+    Continuation,
+    Ts0,
+    Ts1,
+    Ts2,
+    Ts3,
+    Ts4,
+    Ts5,
+> {
     pub this_: *mut ExplicitTruncationReducer_14fc,
+    pub _of: std::marker::PhantomData<(Continuation, Ts0, Ts1, Ts2, Ts3, Ts4, Ts5)>,
 }
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_80_e8ec_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_1845d<
+        80,
+        turboshaft_UniformReducerAdapter_ReduceSelectContinuation_c0f79<SimplifiedOptimizationReducer_52fc>,
+        V<WordWithBits<32>>,
+        V<FloatWithBits<32>>,
+        V<FloatWithBits<32>>,
+        RegisterRepresentation,
+        BranchHint,
+        SelectOp_Implementation,
+    >;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_7_1be4_Lambda {
+pub struct turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a6e65<
+    const opcode: u8,
+    Continuation,
+    Ts0,
+    Ts1,
+    Ts2,
+    Ts3,
+> {
     pub this_: *mut ExplicitTruncationReducer_14fc,
+    pub _of: std::marker::PhantomData<(Continuation, Ts0, Ts1, Ts2, Ts3)>,
 }
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_75_20e4_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a6e65<
+        75,
+        turboshaft_UniformReducerAdapter_ReduceComparisonContinuation_dc647<SimplifiedOptimizationReducer_52fc>,
+        V<FloatWithBits<64>>,
+        V<FloatWithBits<64>>,
+        ComparisonOp_Kind,
+        FloatRepresentation,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_18_9dd6_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a2561<
+        18,
+        turboshaft_UniformReducerAdapter_ReduceRttCanonContinuation_487b7<SimplifiedOptimizationReducer_52fc>,
+        V<FixedArray>,
+        ModuleTypeIndex,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_71_0bc5_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_8a9f5<
+        71,
+        turboshaft_UniformReducerAdapter_ReduceWordUnaryContinuation_284a7<SimplifiedOptimizationReducer_52fc>,
+        V<WordWithBits<64>>,
+        WordUnaryOp_Kind,
+        WordRepresentation,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_76_3d74_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_5cf5b<
+        76,
+        turboshaft_UniformReducerAdapter_ReduceChangeContinuation_8aa35<SimplifiedOptimizationReducer_52fc>,
+        V<FloatWithBits<32>>,
+        ChangeOp_Kind,
+        ChangeOp_Assumption,
+        FloatRepresentation,
+        FloatRepresentation,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_187_850f_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a2561<
+        187,
+        turboshaft_UniformReducerAdapter_ReduceLoadExternalPointerContinuation_5a95b<
+            SimplifiedOptimizationReducer_52fc,
+        >,
+        V<WordWithBits<32>>,
+        ExternalPointerTag,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_76_db1b_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_5cf5b<
+        76,
+        turboshaft_UniformReducerAdapter_ReduceChangeContinuation_8aa35<SimplifiedOptimizationReducer_52fc>,
+        V<FloatWithBits<32>>,
+        ChangeOp_Kind,
+        ChangeOp_Assumption,
+        FloatRepresentation,
+        WordRepresentation,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_80_a4e2_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_1845d<
+        80,
+        turboshaft_UniformReducerAdapter_ReduceSelectContinuation_c0f79<SimplifiedOptimizationReducer_52fc>,
+        V<WordWithBits<32>>,
+        V<Any>,
+        V<Any>,
+        RegisterRepresentation,
+        BranchHint,
+        SelectOp_Implementation,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_70_bf11_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a6e65<
+        70,
+        turboshaft_UniformReducerAdapter_ReduceOverflowCheckedBinopContinuation_c5b6d<
+            SimplifiedOptimizationReducer_52fc,
+        >,
+        V<WordWithBits<64>>,
+        V<WordWithBits<64>>,
+        OverflowCheckedBinopOp_Kind,
+        WordRepresentation,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_130_d390_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_8a9f5<
+        130,
+        turboshaft_UniformReducerAdapter_ReduceObjectIsNumericValueContinuation_6548d<
+            SimplifiedOptimizationReducer_52fc,
+        >,
+        V<Object>,
+        NumericKind,
+        FloatRepresentation,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_81_1f86_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a2561<
+        81,
+        turboshaft_UniformReducerAdapter_ReducePendingLoopPhiContinuation_7c251<SimplifiedOptimizationReducer_52fc>,
+        OpIndex,
+        RegisterRepresentation,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_76_2f82_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_5cf5b<
+        76,
+        turboshaft_UniformReducerAdapter_ReduceChangeContinuation_8aa35<SimplifiedOptimizationReducer_52fc>,
+        V<WordWithBits<32>>,
+        ChangeOp_Kind,
+        ChangeOp_Assumption,
+        WordRepresentation,
+        FloatRepresentation,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_106_8ae0_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_8a9f5<
+        106,
+        turboshaft_UniformReducerAdapter_ReduceProjectionContinuation_ffa27<SimplifiedOptimizationReducer_52fc>,
+        V<Any>,
+        u16,
+        RegisterRepresentation,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_43_7e03_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a2561<
+        43,
+        turboshaft_UniformReducerAdapter_ReduceSimd128SplatContinuation_178eb<SimplifiedOptimizationReducer_52fc>,
+        V<Any>,
+        Simd128SplatOp_Kind,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_75_1735_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a6e65<
+        75,
+        turboshaft_UniformReducerAdapter_ReduceComparisonContinuation_dc647<SimplifiedOptimizationReducer_52fc>,
+        V<WordWithBits<32>>,
+        V<WordWithBits<32>>,
+        ComparisonOp_Kind,
+        WordRepresentation,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_1_6639_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a2561<
+        1,
+        turboshaft_UniformReducerAdapter_ReduceGotoContinuation_8c871<SimplifiedOptimizationReducer_52fc>,
+        *mut Block,
+        bool,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_147_cfbe_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_5cf5b<
+        147,
+        turboshaft_UniformReducerAdapter_ReduceLoadDataViewElementContinuation_d9b03<
+            SimplifiedOptimizationReducer_52fc,
+        >,
+        V<Object>,
+        V<WordWithBits<64>>,
+        V<WordWithBits<64>>,
+        V<WordWithBits<32>>,
+        ExternalArrayType,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_74_305a_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a6e65<
+        74,
+        turboshaft_UniformReducerAdapter_ReduceShiftContinuation_bf627<SimplifiedOptimizationReducer_52fc>,
+        V<Word>,
+        V<WordWithBits<32>>,
+        ShiftOp_Kind,
+        WordRepresentation,
+    >;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_121_52b5_Lambda {
+pub struct turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_cfdab<const opcode: u8, Continuation, Ts0> {
     pub this_: *mut ExplicitTruncationReducer_14fc,
+    pub _of: std::marker::PhantomData<(Continuation, Ts0)>,
 }
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_92_c2bb_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_cfdab<
+        92,
+        turboshaft_UniformReducerAdapter_ReduceFrameConstantContinuation_888ab<SimplifiedOptimizationReducer_52fc>,
+        FrameConstantOp_Kind,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_105_da76_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_cfdab<
+        105,
+        turboshaft_UniformReducerAdapter_ReduceMakeTupleContinuation_29427<SimplifiedOptimizationReducer_52fc>,
+        base_Vector_d161b<V<Any>>,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_129_0284_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_8a9f5<
+        129,
+        turboshaft_UniformReducerAdapter_ReduceObjectIsContinuation_6a3d7<SimplifiedOptimizationReducer_52fc>,
+        V<Object>,
+        ObjectIsOp_Kind,
+        ObjectIsOp_InputAssumptions,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_82_efd1_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a2561<
+        82,
+        turboshaft_UniformReducerAdapter_ReduceConstantContinuation_9d3e3<SimplifiedOptimizationReducer_52fc>,
+        ConstantOp_Kind,
+        ExternalReference,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_157_3e54_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_8a9f5<
+        157,
+        turboshaft_UniformReducerAdapter_ReduceNewArrayContinuation_8df7b<SimplifiedOptimizationReducer_52fc>,
+        V<WordWithBits<64>>,
+        NewArrayOp_Kind,
+        AllocationType,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_2_b03a_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_8a9f5<
+        2,
+        turboshaft_UniformReducerAdapter_ReduceTailCallContinuation_bbf0d<SimplifiedOptimizationReducer_52fc>,
+        V<CallTarget>,
+        base_Vector_d161b<OpIndex>,
+        *const TSCallDescriptor,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_94_e03d_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a6e65<
+        94,
+        turboshaft_UniformReducerAdapter_ReduceTrapIfContinuation_f0b55<SimplifiedOptimizationReducer_52fc>,
+        V<WordWithBits<32>>,
+        OptionalV<EagerFrameState>,
+        bool,
+        TrapId,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_101_f446_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_8a9f5<
+        101,
+        turboshaft_UniformReducerAdapter_ReduceFrameStateContinuation_414e5<SimplifiedOptimizationReducer_52fc>,
+        base_Vector_d161b<OpIndex>,
+        bool,
+        *const FrameStateData,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_138_a909_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_5cf5b<
+        138,
+        turboshaft_UniformReducerAdapter_ReduceConvertUntaggedToJSPrimitiveContinuation_462f9<
+            SimplifiedOptimizationReducer_52fc,
+        >,
+        V_Untagged,
+        ConvertUntaggedToJSPrimitiveOp_JSPrimitiveKind,
+        RegisterRepresentation,
+        ConvertUntaggedToJSPrimitiveOp_InputInterpretation,
+        CheckForMinusZeroMode,
+    >;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_123_d578_Lambda {
+pub struct turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_3fcc5<const opcode: u8, Continuation> {
     pub this_: *mut ExplicitTruncationReducer_14fc,
+    pub _of: std::marker::PhantomData<Continuation>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_80_e8ec_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_75_20e4_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_18_9dd6_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_71_0bc5_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_76_3d74_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_187_850f_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_76_db1b_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_80_a4e2_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_70_bf11_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_130_d390_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_81_1f86_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_76_2f82_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_106_8ae0_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_43_7e03_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_75_1735_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_1_6639_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_147_cfbe_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_74_305a_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_92_c2bb_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_105_da76_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_129_0284_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_82_efd1_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_157_3e54_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_2_b03a_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_94_e03d_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_101_f446_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_138_a909_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_3_ReduceUnreachableContinuation_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_3_ReduceUnreachableContinuation_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_3fcc5<
+        3,
+        turboshaft_UniformReducerAdapter_ReduceUnreachableContinuation_8fa79<SimplifiedOptimizationReducer_52fc>,
+    >;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -8965,509 +8481,836 @@ pub struct ExplicitTruncationReducer_14fc_ReduceOperation_86_85ce_Lambda {
     pub this_: *mut ExplicitTruncationReducer_14fc,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_139_19de_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_162_2a7d_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_137_8041_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_117_7247_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_158_27de_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_150_1f64_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_100_fd17_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_163_52da_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_89_8e27_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_186_71e6_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_78_09fb_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_134_e5b6_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_75_6e30_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_153_51a8_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_80_2c29_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_87_d073_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_168_5f45_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_65_db70_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_114_3316_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_70_7827_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_38_3905_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_181_9795_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_82_c18d_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_103_dac3_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_82_f699_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_76_6994_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_124_a671_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_95_b155_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_165_5367_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_80_3c6e_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_41_ddf5_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_39_cd5e_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_172_fa01_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_154_0094_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_107_ReduceDebugBreakContinuation_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_173_8995_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_183_22ac_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_142_4bce_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_75_62e4_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_145_2806_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_156_48f0_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_82_1a8d_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_185_bd9b_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_159_6e24_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_76_b4b2_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_166_9e71_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_146_19cd_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_90_82c1_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_140_939f_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_128_330d_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_180_751e_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_143_7fed_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_152_f0a7_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_135_d366_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_132_066b_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_77_6b10_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_96_5081_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_167_2a04_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_175_7f0c_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_120_053d_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_126_d9ee_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_136_1771_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_76_3e2a_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_79_9743_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_45_4112_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_93_a8c3_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_74_479a_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_177_363a_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_83_ff42_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_74_cdea_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_119_79a1_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_149_d44c_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_112_2813_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_171_fab7_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_85_3697_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_75_7c8c_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_118_d63e_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_161_6080_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_144_1a38_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_4_8dd2_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_76_74f6_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_88_68dd_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_82_c6d0_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_151_436e_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_139_19de_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_5cf5b<
+        139,
+        turboshaft_UniformReducerAdapter_ReduceConvertWordToSmiOrDeoptContinuation_63aa7<
+            SimplifiedOptimizationReducer_52fc,
+        >,
+        V<Word>,
+        V<EagerFrameState>,
+        RegisterRepresentation,
+        ConvertWordToSmiOrDeoptOp_InputInterpretation,
+        FeedbackSource,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_162_2a7d_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_8a9f5<
+        162,
+        turboshaft_UniformReducerAdapter_ReduceStringConcatContinuation_0045f<SimplifiedOptimizationReducer_52fc>,
+        V<Smi>,
+        V<String_>,
+        V<String_>,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_137_8041_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_1845d<
+        137,
+        turboshaft_UniformReducerAdapter_ReduceConvertJSPrimitiveToUntaggedOrDeoptContinuation_a7b35<
+            SimplifiedOptimizationReducer_52fc,
+        >,
+        V<Object>,
+        V<EagerFrameState>,
+        ConvertJSPrimitiveToUntaggedOrDeoptOp_JSPrimitiveKind,
+        ConvertJSPrimitiveToUntaggedOrDeoptOp_UntaggedKind,
+        CheckForMinusZeroMode,
+        FeedbackSource,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_117_7247_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_cfdab<
+        117,
+        turboshaft_UniformReducerAdapter_ReduceSetContinuationPreservedEmbedderDataContinuation_8077b<
+            SimplifiedOptimizationReducer_52fc,
+        >,
+        V<Object>,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_158_27de_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_cfdab<
+        158,
+        turboshaft_UniformReducerAdapter_ReduceRuntimeAbortContinuation_7c185<SimplifiedOptimizationReducer_52fc>,
+        AbortReason,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_150_1f64_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a2561<
+        150,
+        turboshaft_UniformReducerAdapter_ReduceLoadStackArgumentContinuation_60343<SimplifiedOptimizationReducer_52fc>,
+        V<Object>,
+        V<WordWithBits<64>>,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_100_fd17_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a2561<
+        100,
+        turboshaft_UniformReducerAdapter_ReducePhiContinuation_62059<SimplifiedOptimizationReducer_52fc>,
+        base_Vector_d161b<OpIndex>,
+        RegisterRepresentation,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_163_52da_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a2561<
+        163,
+        turboshaft_UniformReducerAdapter_ReduceStringFromCodePointAtContinuation_a3261<
+            SimplifiedOptimizationReducer_52fc,
+        >,
+        V<String_>,
+        V<WordWithBits<64>>,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_89_8e27_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_cfdab<
+        89,
+        turboshaft_UniformReducerAdapter_ReduceOsrValueContinuation_eca33<SimplifiedOptimizationReducer_52fc>,
+        i32,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_186_71e6_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_8a9f5<
+        186,
+        turboshaft_UniformReducerAdapter_ReduceJSStackCheckContinuation_350b9<SimplifiedOptimizationReducer_52fc>,
+        V<Context>,
+        OptionalV<LazyFrameState>,
+        JSStackCheckOp_Kind,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_78_09fb_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a2561<
+        78,
+        turboshaft_UniformReducerAdapter_ReduceBitcastWord32PairToFloat64Continuation_4b7ed<
+            SimplifiedOptimizationReducer_52fc,
+        >,
+        V<WordWithBits<32>>,
+        V<WordWithBits<32>>,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_134_e5b6_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_8a9f5<
+        134,
+        turboshaft_UniformReducerAdapter_ReduceConvertContinuation_09593<SimplifiedOptimizationReducer_52fc>,
+        V<Object>,
+        ConvertOp_Kind,
+        ConvertOp_Kind,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_75_6e30_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a6e65<
+        75,
+        turboshaft_UniformReducerAdapter_ReduceComparisonContinuation_dc647<SimplifiedOptimizationReducer_52fc>,
+        OpIndex,
+        OpIndex,
+        ComparisonOp_Kind,
+        RegisterRepresentation,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_153_51a8_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a2561<
+        153,
+        turboshaft_UniformReducerAdapter_ReduceStoreMessageContinuation_c2907<SimplifiedOptimizationReducer_52fc>,
+        V<WordWithBits<64>>,
+        V<Object>,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_80_2c29_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_1845d<
+        80,
+        turboshaft_UniformReducerAdapter_ReduceSelectContinuation_c0f79<SimplifiedOptimizationReducer_52fc>,
+        V<WordWithBits<32>>,
+        V<WordWithBits<32>>,
+        V<WordWithBits<32>>,
+        RegisterRepresentation,
+        BranchHint,
+        SelectOp_Implementation,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_87_d073_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_cfdab<
+        87,
+        turboshaft_UniformReducerAdapter_ReduceRetainContinuation_fb573<SimplifiedOptimizationReducer_52fc>,
+        V<Object>,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_168_5f45_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_8a9f5<
+        168,
+        turboshaft_UniformReducerAdapter_ReduceStringSubstringContinuation_9ea99<SimplifiedOptimizationReducer_52fc>,
+        V<String_>,
+        V<WordWithBits<32>>,
+        V<WordWithBits<32>>,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_65_db70_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a6e65<
+        65,
+        turboshaft_UniformReducerAdapter_ReduceFloatBinopContinuation_d6a41<SimplifiedOptimizationReducer_52fc>,
+        V<FloatWithBits<32>>,
+        V<FloatWithBits<32>>,
+        FloatBinopOp_Kind,
+        FloatRepresentation,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_114_3316_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_cfdab<
+        114,
+        turboshaft_UniformReducerAdapter_ReduceAbortCSADcheckContinuation_f6ccf<SimplifiedOptimizationReducer_52fc>,
+        V<String_>,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_70_7827_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a6e65<
+        70,
+        turboshaft_UniformReducerAdapter_ReduceOverflowCheckedBinopContinuation_c5b6d<
+            SimplifiedOptimizationReducer_52fc,
+        >,
+        V<WordWithBits<32>>,
+        V<WordWithBits<32>>,
+        OverflowCheckedBinopOp_Kind,
+        WordRepresentation,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_38_3905_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_8a9f5<
+        38,
+        turboshaft_UniformReducerAdapter_ReduceSimd128BinopContinuation_4345b<SimplifiedOptimizationReducer_52fc>,
+        V<WordWithBits<128>>,
+        V<WordWithBits<128>>,
+        Simd128BinopOp_Kind,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_181_9795_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_5cf5b<
+        181,
+        turboshaft_UniformReducerAdapter_ReduceStringToCaseIntlContinuation_bdb6d<SimplifiedOptimizationReducer_52fc>,
+        V<String_>,
+        V<LazyFrameState>,
+        V<Context>,
+        StringToCaseIntlOp_Kind,
+        StrongAlias<LazyDeoptOnThrowTag, bool>,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_82_c18d_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a2561<
+        82,
+        turboshaft_UniformReducerAdapter_ReduceConstantContinuation_9d3e3<SimplifiedOptimizationReducer_52fc>,
+        ConstantOp_Kind,
+        ConstantOp_Storage,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_103_dac3_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_3fcc5<
+        103,
+        turboshaft_UniformReducerAdapter_ReduceCatchBlockBeginContinuation_7b033<SimplifiedOptimizationReducer_52fc>,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_82_f699_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a2561<
+        82,
+        turboshaft_UniformReducerAdapter_ReduceConstantContinuation_9d3e3<SimplifiedOptimizationReducer_52fc>,
+        ConstantOp_Kind,
+        Tagged_Smi,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_76_6994_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_5cf5b<
+        76,
+        turboshaft_UniformReducerAdapter_ReduceChangeContinuation_8aa35<SimplifiedOptimizationReducer_52fc>,
+        V<WordWithBits<64>>,
+        ChangeOp_Kind,
+        ChangeOp_Assumption,
+        WordRepresentation,
+        FloatRepresentation,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_124_a671_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_8a9f5<
+        124,
+        turboshaft_UniformReducerAdapter_ReduceCheckEqualsInternalizedStringContinuation_f741f<
+            SimplifiedOptimizationReducer_52fc,
+        >,
+        V<Object>,
+        V<Object>,
+        V<EagerFrameState>,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_95_b155_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_3fcc5<
+        95,
+        turboshaft_UniformReducerAdapter_ReduceLoadStackPointerContinuation_c4b57<SimplifiedOptimizationReducer_52fc>,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_165_5367_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_cfdab<
+        165,
+        turboshaft_UniformReducerAdapter_ReduceStringLengthContinuation_18ba9<SimplifiedOptimizationReducer_52fc>,
+        V<String_>,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_80_3c6e_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_1845d<
+        80,
+        turboshaft_UniformReducerAdapter_ReduceSelectContinuation_c0f79<SimplifiedOptimizationReducer_52fc>,
+        V<WordWithBits<32>>,
+        V<WordWithBits<64>>,
+        V<WordWithBits<64>>,
+        RegisterRepresentation,
+        BranchHint,
+        SelectOp_Implementation,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_41_ddf5_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_8a9f5<
+        41,
+        turboshaft_UniformReducerAdapter_ReduceSimd128ShiftContinuation_778c5<SimplifiedOptimizationReducer_52fc>,
+        V<WordWithBits<128>>,
+        V<WordWithBits<32>>,
+        Simd128ShiftOp_Kind,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_39_cd5e_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a2561<
+        39,
+        turboshaft_UniformReducerAdapter_ReduceSimd128UnaryContinuation_ceb23<SimplifiedOptimizationReducer_52fc>,
+        V<WordWithBits<128>>,
+        Simd128UnaryOp_Kind,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_172_fa01_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a2561<
+        172,
+        turboshaft_UniformReducerAdapter_ReduceTransitionElementsKindContinuation_53d65<
+            SimplifiedOptimizationReducer_52fc,
+        >,
+        V<HeapObject>,
+        ElementsTransition,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_154_0094_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_1845d<
+        154,
+        turboshaft_UniformReducerAdapter_ReduceStoreTypedElementContinuation_6e735<SimplifiedOptimizationReducer_52fc>,
+        OpIndex,
+        V<Object>,
+        V<WordWithBits<64>>,
+        V<WordWithBits<64>>,
+        OpIndex,
+        ExternalArrayType,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_107_ReduceDebugBreakContinuation_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_3fcc5<
+        107,
+        turboshaft_UniformReducerAdapter_ReduceDebugBreakContinuation_02baf<SimplifiedOptimizationReducer_52fc>,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_173_8995_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a6e65<
+        173,
+        turboshaft_UniformReducerAdapter_ReduceTransitionElementsKindOrCheckMapContinuation_996cb<
+            SimplifiedOptimizationReducer_52fc,
+        >,
+        V<HeapObject>,
+        V<Map>,
+        V<EagerFrameState>,
+        ElementsTransitionWithMultipleSources,
+    >;
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a96f1<
+    const opcode: u8,
+    Continuation,
+    Ts0,
+    Ts1,
+    Ts2,
+    Ts3,
+    Ts4,
+    Ts5,
+    Ts6,
+    Ts7,
+    Ts8,
+> {
+    pub this_: *mut ExplicitTruncationReducer_14fc,
+    pub _of: std::marker::PhantomData<(Continuation, Ts0, Ts1, Ts2, Ts3, Ts4, Ts5, Ts6, Ts7, Ts8)>,
+}
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_183_22ac_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a96f1<
+        183,
+        turboshaft_UniformReducerAdapter_ReduceLoadDictionaryFieldContinuation_c8f35<
+            SimplifiedOptimizationReducer_52fc,
+        >,
+        V<JSReceiver>,
+        V<Object>,
+        V<Context>,
+        V<LazyFrameState>,
+        usize,
+        NameRef,
+        FeedbackSource,
+        bool,
+        StrongAlias<LazyDeoptOnThrowTag, bool>,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_142_4bce_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a2561<
+        142,
+        turboshaft_UniformReducerAdapter_ReduceDoubleArrayMinMaxContinuation_a6479<SimplifiedOptimizationReducer_52fc>,
+        V<JSArray>,
+        DoubleArrayMinMaxOp_Kind,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_75_62e4_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a6e65<
+        75,
+        turboshaft_UniformReducerAdapter_ReduceComparisonContinuation_dc647<SimplifiedOptimizationReducer_52fc>,
+        V<WordWithBits<64>>,
+        V<WordWithBits<64>>,
+        ComparisonOp_Kind,
+        WordRepresentation,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_145_2806_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_8a9f5<
+        145,
+        turboshaft_UniformReducerAdapter_ReduceFindOrderedHashEntryContinuation_41517<
+            SimplifiedOptimizationReducer_52fc,
+        >,
+        V<Object>,
+        OpIndex,
+        FindOrderedHashEntryOp_Kind,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_156_48f0_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_8a9f5<
+        156,
+        turboshaft_UniformReducerAdapter_ReduceNewArgumentsElementsContinuation_a4dd3<
+            SimplifiedOptimizationReducer_52fc,
+        >,
+        V<Smi>,
+        CreateArgumentsType,
+        i32,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_82_1a8d_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a2561<
+        82,
+        turboshaft_UniformReducerAdapter_ReduceConstantContinuation_9d3e3<SimplifiedOptimizationReducer_52fc>,
+        ConstantOp_Kind,
+        Handle<HeapObject>,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_185_bd9b_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_3fcc5<
+        185,
+        turboshaft_UniformReducerAdapter_ReduceMajorGCForCompilerTestingContinuation_51aff<
+            SimplifiedOptimizationReducer_52fc,
+        >,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_159_6e24_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a2561<
+        159,
+        turboshaft_UniformReducerAdapter_ReduceStaticAssertContinuation_b5fc7<SimplifiedOptimizationReducer_52fc>,
+        V<WordWithBits<32>>,
+        *const i8,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_76_b4b2_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_5cf5b<
+        76,
+        turboshaft_UniformReducerAdapter_ReduceChangeContinuation_8aa35<SimplifiedOptimizationReducer_52fc>,
+        V<FloatWithBits<64>>,
+        ChangeOp_Kind,
+        ChangeOp_Assumption,
+        FloatRepresentation,
+        FloatRepresentation,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_166_9e71_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a2561<
+        166,
+        turboshaft_UniformReducerAdapter_ReduceStringOrOddballStrictEqualContinuation_b9347<
+            SimplifiedOptimizationReducer_52fc,
+        >,
+        V<String_>,
+        V<String_>,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_146_19cd_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a2561<
+        146,
+        turboshaft_UniformReducerAdapter_ReduceWeakCollectionGetContinuation_d5e5f<SimplifiedOptimizationReducer_52fc>,
+        V<JSWeakCollection>,
+        V<Object>,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_90_82c1_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a2561<
+        90,
+        turboshaft_UniformReducerAdapter_ReduceStackPointerGreaterThanContinuation_c6a63<
+            SimplifiedOptimizationReducer_52fc,
+        >,
+        V<WordWithBits<64>>,
+        StackCheckKind,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_140_939f_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_8a9f5<
+        140,
+        turboshaft_UniformReducerAdapter_ReduceTruncateJSPrimitiveToUntaggedContinuation_1d223<
+            SimplifiedOptimizationReducer_52fc,
+        >,
+        V<JSPrimitive>,
+        TruncateJSPrimitiveToUntaggedOp_UntaggedKind,
+        TruncateJSPrimitiveToUntaggedOp_InputAssumptions,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_128_330d_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_8a9f5<
+        128,
+        turboshaft_UniformReducerAdapter_ReduceFloatIsContinuation_0ef5b<SimplifiedOptimizationReducer_52fc>,
+        V<Float>,
+        NumericKind,
+        FloatRepresentation,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_180_751e_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_9e795<
+        180,
+        turboshaft_UniformReducerAdapter_ReduceStringLocaleCompareIntlContinuation_fb631<
+            SimplifiedOptimizationReducer_52fc,
+        >,
+        V<JSFunction>,
+        V<Object>,
+        V<Object>,
+        V_Union_String__Undefined,
+        V<LazyFrameState>,
+        V<Context>,
+        StrongAlias<LazyDeoptOnThrowTag, bool>,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_143_7fed_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a2561<
+        143,
+        turboshaft_UniformReducerAdapter_ReduceEnsureWritableFastElementsContinuation_8f37f<
+            SimplifiedOptimizationReducer_52fc,
+        >,
+        V<Object>,
+        V<Object>,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_152_f0a7_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_1845d<
+        152,
+        turboshaft_UniformReducerAdapter_ReduceStoreDataViewElementContinuation_6acb3<
+            SimplifiedOptimizationReducer_52fc,
+        >,
+        V<Object>,
+        V<WordWithBits<64>>,
+        V<WordWithBits<64>>,
+        OpIndex,
+        V<WordWithBits<32>>,
+        ExternalArrayType,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_135_d366_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a6e65<
+        135,
+        turboshaft_UniformReducerAdapter_ReduceConvertJSPrimitiveToObjectContinuation_3fca1<
+            SimplifiedOptimizationReducer_52fc,
+        >,
+        V<JSPrimitive>,
+        V<Context>,
+        V<JSGlobalProxy>,
+        ConvertReceiverMode,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_132_066b_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_8a9f5<
+        132,
+        turboshaft_UniformReducerAdapter_ReduceSameValueContinuation_338c5<SimplifiedOptimizationReducer_52fc>,
+        V<Object>,
+        V<Object>,
+        SameValueOp_Mode,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_77_6b10_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a6e65<
+        77,
+        turboshaft_UniformReducerAdapter_ReduceTryChangeContinuation_a746b<SimplifiedOptimizationReducer_52fc>,
+        V<Float>,
+        TryChangeOp_Kind,
+        FloatRepresentation,
+        WordRepresentation,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_96_5081_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_cfdab<
+        96,
+        turboshaft_UniformReducerAdapter_ReduceSetStackPointerContinuation_dcfd3<SimplifiedOptimizationReducer_52fc>,
+        V<WordWithBits<64>>,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_167_2a04_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a2561<
+        167,
+        turboshaft_UniformReducerAdapter_ReduceTypedArrayLengthContinuation_e8d61<SimplifiedOptimizationReducer_52fc>,
+        V<JSTypedArray>,
+        ElementsKind,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_175_7f0c_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a6e65<
+        175,
+        turboshaft_UniformReducerAdapter_ReduceCheckTurboshaftTypeOfContinuation_8f82b<
+            SimplifiedOptimizationReducer_52fc,
+        >,
+        OpIndex,
+        RegisterRepresentation,
+        Type,
+        bool,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_120_053d_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_8a9f5<
+        120,
+        turboshaft_UniformReducerAdapter_ReduceBigIntComparisonContinuation_d095f<SimplifiedOptimizationReducer_52fc>,
+        V<BigInt>,
+        V<BigInt>,
+        BigIntComparisonOp_Kind,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_126_d9ee_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_1845d<
+        126,
+        turboshaft_UniformReducerAdapter_ReduceCheckMapsContinuation_0f7f3<SimplifiedOptimizationReducer_52fc>,
+        V<HeapObject>,
+        V<EagerFrameState>,
+        OptionalV<Map>,
+        ZoneCompactSet<MapRef>,
+        Flags<u8, u8>,
+        FeedbackSource,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_136_1771_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_8a9f5<
+        136,
+        turboshaft_UniformReducerAdapter_ReduceConvertJSPrimitiveToUntaggedContinuation_581e9<
+            SimplifiedOptimizationReducer_52fc,
+        >,
+        V<JSPrimitive>,
+        ConvertJSPrimitiveToUntaggedOp_UntaggedKind,
+        ConvertJSPrimitiveToUntaggedOp_InputAssumptions,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_76_3e2a_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_5cf5b<
+        76,
+        turboshaft_UniformReducerAdapter_ReduceChangeContinuation_8aa35<SimplifiedOptimizationReducer_52fc>,
+        V<FloatWithBits<64>>,
+        ChangeOp_Kind,
+        ChangeOp_Assumption,
+        FloatRepresentation,
+        WordRepresentation,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_79_9743_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a6e65<
+        79,
+        turboshaft_UniformReducerAdapter_ReduceTaggedBitcastContinuation_d3561<SimplifiedOptimizationReducer_52fc>,
+        OpIndex,
+        RegisterRepresentation,
+        RegisterRepresentation,
+        TaggedBitcastOp_Kind,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_45_4112_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_8a9f5<
+        45,
+        turboshaft_UniformReducerAdapter_ReduceSimd128ExtractLaneContinuation_b9fb7<SimplifiedOptimizationReducer_52fc>,
+        V<WordWithBits<128>>,
+        Simd128ExtractLaneOp_Kind,
+        u8,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_93_a8c3_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a6e65<
+        93,
+        turboshaft_UniformReducerAdapter_ReduceDeoptimizeIfContinuation_f8a79<SimplifiedOptimizationReducer_52fc>,
+        V<WordWithBits<32>>,
+        V<EagerFrameState>,
+        bool,
+        *const DeoptimizeParameters,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_74_479a_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a6e65<
+        74,
+        turboshaft_UniformReducerAdapter_ReduceShiftContinuation_bf627<SimplifiedOptimizationReducer_52fc>,
+        V<WordWithBits<32>>,
+        V<WordWithBits<32>>,
+        ShiftOp_Kind,
+        WordRepresentation,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_177_363a_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a2561<
+        177,
+        turboshaft_UniformReducerAdapter_ReducePrepareForLoopContinuation_fa301<SimplifiedOptimizationReducer_52fc>,
+        V<EagerFrameState>,
+        FeedbackSource,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_83_ff42_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_3fcc5<
+        83,
+        turboshaft_UniformReducerAdapter_ReduceLoadRootRegisterContinuation_04fcd<SimplifiedOptimizationReducer_52fc>,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_74_cdea_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a6e65<
+        74,
+        turboshaft_UniformReducerAdapter_ReduceShiftContinuation_bf627<SimplifiedOptimizationReducer_52fc>,
+        V<WordWithBits<64>>,
+        V<WordWithBits<32>>,
+        ShiftOp_Kind,
+        WordRepresentation,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_119_79a1_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a6e65<
+        119,
+        turboshaft_UniformReducerAdapter_ReduceBigIntBinopContinuation_3c4c5<SimplifiedOptimizationReducer_52fc>,
+        V<BigInt>,
+        V<BigInt>,
+        V<EagerFrameState>,
+        BigIntBinopOp_Kind,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_149_d44c_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_cfdab<
+        149,
+        turboshaft_UniformReducerAdapter_ReduceLoadMessageContinuation_1b55b<SimplifiedOptimizationReducer_52fc>,
+        V<WordWithBits<64>>,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_112_2813_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_cfdab<
+        112,
+        turboshaft_UniformReducerAdapter_ReduceCommentContinuation_a6e3f<SimplifiedOptimizationReducer_52fc>,
+        *const i8,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_171_fab7_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_1845d<
+        171,
+        turboshaft_UniformReducerAdapter_ReduceTransitionAndStoreArrayElementContinuation_3a4bf<
+            SimplifiedOptimizationReducer_52fc,
+        >,
+        V<JSArray>,
+        V<WordWithBits<64>>,
+        V<Any>,
+        TransitionAndStoreArrayElementOp_Kind,
+        MaybeHandle<Map>,
+        MaybeHandle<Map>,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_85_3697_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_5cf5b<
+        85,
+        turboshaft_UniformReducerAdapter_ReduceLoadTrustedPointerContinuation_8ef8b<SimplifiedOptimizationReducer_52fc>,
+        V<HeapObject>,
+        V<WordWithBits<64>>,
+        LoadOp_Kind,
+        TagRange,
+        i32,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_75_7c8c_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a6e65<
+        75,
+        turboshaft_UniformReducerAdapter_ReduceComparisonContinuation_dc647<SimplifiedOptimizationReducer_52fc>,
+        V<FloatWithBits<32>>,
+        V<FloatWithBits<32>>,
+        ComparisonOp_Kind,
+        FloatRepresentation,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_118_d63e_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a2561<
+        118,
+        turboshaft_UniformReducerAdapter_ReduceArgumentsLengthContinuation_a2d95<SimplifiedOptimizationReducer_52fc>,
+        ArgumentsLengthOp_Kind,
+        i32,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_161_6080_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_8a9f5<
+        161,
+        turboshaft_UniformReducerAdapter_ReduceStringComparisonContinuation_1de39<SimplifiedOptimizationReducer_52fc>,
+        V<String_>,
+        V<String_>,
+        StringComparisonOp_Kind,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_144_1a38_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_1845d<
+        144,
+        turboshaft_UniformReducerAdapter_ReduceFastApiCallContinuation_91e79<SimplifiedOptimizationReducer_52fc>,
+        V<LazyFrameState>,
+        V<Object>,
+        V<Context>,
+        base_Vector_d161b<OpIndex>,
+        *const FastApiCallParameters,
+        base_Vector_d161b<RegisterRepresentation>,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_4_8dd2_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a2561<
+        4,
+        turboshaft_UniformReducerAdapter_ReduceReturnContinuation_36c61<SimplifiedOptimizationReducer_52fc>,
+        V<WordWithBits<32>>,
+        base_Vector_d161b<OpIndex>,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_76_74f6_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_5cf5b<
+        76,
+        turboshaft_UniformReducerAdapter_ReduceChangeContinuation_8aa35<SimplifiedOptimizationReducer_52fc>,
+        V<WordWithBits<64>>,
+        ChangeOp_Kind,
+        ChangeOp_Assumption,
+        WordRepresentation,
+        WordRepresentation,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_88_68dd_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_8a9f5<
+        88,
+        turboshaft_UniformReducerAdapter_ReduceParameterContinuation_83809<SimplifiedOptimizationReducer_52fc>,
+        i32,
+        RegisterRepresentation,
+        *const i8,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_82_c6d0_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a2561<
+        82,
+        turboshaft_UniformReducerAdapter_ReduceConstantContinuation_9d3e3<SimplifiedOptimizationReducer_52fc>,
+        ConstantOp_Kind,
+        Float64,
+    >;
+
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_151_436e_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_5cf5b<
+        151,
+        turboshaft_UniformReducerAdapter_ReduceLoadTypedElementContinuation_67f01<SimplifiedOptimizationReducer_52fc>,
+        OpIndex,
+        V<Object>,
+        V<WordWithBits<64>>,
+        V<WordWithBits<64>>,
+        ExternalArrayType,
+    >;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -9475,290 +9318,407 @@ pub struct ExplicitTruncationReducer_14fc_ReduceOperation_110_a677_Lambda {
     pub this_: *mut ExplicitTruncationReducer_14fc,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_111_143f_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_111_143f_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_cfdab<
+        111,
+        turboshaft_UniformReducerAdapter_ReduceMemoryBarrierContinuation_585a7<SimplifiedOptimizationReducer_52fc>,
+        AtomicMemoryOrder,
+    >;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_170_5236_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_170_5236_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_8a9f5<
+        170,
+        turboshaft_UniformReducerAdapter_ReduceNewConsStringContinuation_f9a01<SimplifiedOptimizationReducer_52fc>,
+        V<WordWithBits<32>>,
+        V<String_>,
+        V<String_>,
+    >;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_80_c3d5_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_80_c3d5_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_1845d<
+        80,
+        turboshaft_UniformReducerAdapter_ReduceSelectContinuation_c0f79<SimplifiedOptimizationReducer_52fc>,
+        V<WordWithBits<32>>,
+        V<Undefined>,
+        V<Object>,
+        RegisterRepresentation,
+        BranchHint,
+        SelectOp_Implementation,
+    >;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_5_e5cc_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_5_e5cc_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a6e65<
+        5,
+        turboshaft_UniformReducerAdapter_ReduceBranchContinuation_e02ab<SimplifiedOptimizationReducer_52fc>,
+        V<WordWithBits<32>>,
+        *mut Block,
+        *mut Block,
+        BranchHint,
+    >;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_72_0cc8_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_72_0cc8_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_8a9f5<
+        72,
+        turboshaft_UniformReducerAdapter_ReduceOverflowCheckedUnaryContinuation_f71db<
+            SimplifiedOptimizationReducer_52fc,
+        >,
+        V<WordWithBits<64>>,
+        OverflowCheckedUnaryOp_Kind,
+        WordRepresentation,
+    >;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_64_62b4_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_64_62b4_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a6e65<
+        64,
+        turboshaft_UniformReducerAdapter_ReduceWordBinopContinuation_17761<SimplifiedOptimizationReducer_52fc>,
+        V<WordWithBits<64>>,
+        V<WordWithBits<64>>,
+        WordBinopOp_Kind,
+        WordRepresentation,
+    >;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_84_6cc6_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_84_6cc6_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_9e795<
+        84,
+        turboshaft_UniformReducerAdapter_ReduceLoadContinuation_d54cf<SimplifiedOptimizationReducer_52fc>,
+        OpIndex,
+        OptionalOpIndex,
+        LoadOp_Kind,
+        MemoryRepresentation,
+        RegisterRepresentation,
+        i32,
+        u8,
+    >;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_66_b6a5_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_66_b6a5_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_5cf5b<
+        66,
+        turboshaft_UniformReducerAdapter_ReduceWord32PairBinopContinuation_3587b<SimplifiedOptimizationReducer_52fc>,
+        V<WordWithBits<32>>,
+        V<WordWithBits<32>>,
+        V<WordWithBits<32>>,
+        V<WordWithBits<32>>,
+        Word32PairBinopOp_Kind,
+    >;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_184_fdf3_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_184_fdf3_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_8a9f5<
+        184,
+        turboshaft_UniformReducerAdapter_ReduceAllocateContinuation_2172b<SimplifiedOptimizationReducer_52fc>,
+        V<WordWithBits<64>>,
+        AllocationType,
+        AllocationAlignment,
+    >;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_44_1d43_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_44_1d43_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a6e65<
+        44,
+        turboshaft_UniformReducerAdapter_ReduceSimd128TernaryContinuation_f480d<SimplifiedOptimizationReducer_52fc>,
+        V<WordWithBits<128>>,
+        V<WordWithBits<128>>,
+        V<WordWithBits<128>>,
+        Simd128TernaryOp_Kind,
+    >;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_6_450f_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_6_450f_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a6e65<
+        6,
+        turboshaft_UniformReducerAdapter_ReduceSwitchContinuation_f3b33<SimplifiedOptimizationReducer_52fc>,
+        V<WordWithBits<32>>,
+        base_Vector_02473<SwitchOp_Case>,
+        *mut Block,
+        BranchHint,
+    >;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_116_0c5c_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_116_0c5c_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_3fcc5<
+        116,
+        turboshaft_UniformReducerAdapter_ReduceGetContinuationPreservedEmbedderDataContinuation_c794f<
+            SimplifiedOptimizationReducer_52fc,
+        >,
+    >;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_82_6dfc_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_82_6dfc_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a2561<
+        82,
+        turboshaft_UniformReducerAdapter_ReduceConstantContinuation_9d3e3<SimplifiedOptimizationReducer_52fc>,
+        ConstantOp_Kind,
+        usize,
+    >;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_160_5211_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_160_5211_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_8a9f5<
+        160,
+        turboshaft_UniformReducerAdapter_ReduceStringAtContinuation_df29d<SimplifiedOptimizationReducer_52fc>,
+        V<String_>,
+        V<WordWithBits<64>>,
+        StringAtOp_Kind,
+    >;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_133_51e1_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_133_51e1_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_5cf5b<
+        133,
+        turboshaft_UniformReducerAdapter_ReduceChangeOrDeoptContinuation_f8a27<SimplifiedOptimizationReducer_52fc>,
+        V_Untagged,
+        V<EagerFrameState>,
+        ChangeOrDeoptOp_Kind,
+        CheckForMinusZeroMode,
+        FeedbackSource,
+    >;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_91_73ad_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_91_73ad_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_8a9f5<
+        91,
+        turboshaft_UniformReducerAdapter_ReduceStackSlotContinuation_4f419<SimplifiedOptimizationReducer_52fc>,
+        i32,
+        i32,
+        bool,
+    >;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_46_b532_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_46_b532_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a6e65<
+        46,
+        turboshaft_UniformReducerAdapter_ReduceSimd128ReplaceLaneContinuation_80efb<SimplifiedOptimizationReducer_52fc>,
+        V<WordWithBits<128>>,
+        V<Any>,
+        Simd128ReplaceLaneOp_Kind,
+        u8,
+    >;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_65_22c5_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_65_22c5_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a6e65<
+        65,
+        turboshaft_UniformReducerAdapter_ReduceFloatBinopContinuation_d6a41<SimplifiedOptimizationReducer_52fc>,
+        V<FloatWithBits<64>>,
+        V<FloatWithBits<64>>,
+        FloatBinopOp_Kind,
+        FloatRepresentation,
+    >;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_164_883b_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_164_883b_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_8a9f5<
+        164,
+        turboshaft_UniformReducerAdapter_ReduceStringIndexOfContinuation_51ec5<SimplifiedOptimizationReducer_52fc>,
+        V<String_>,
+        V<String_>,
+        V<Smi>,
+    >;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_155_3738_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_155_3738_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_9e795<
+        155,
+        turboshaft_UniformReducerAdapter_ReduceMaybeGrowFastElementsContinuation_57bbf<
+            SimplifiedOptimizationReducer_52fc,
+        >,
+        V<Object>,
+        V<Object>,
+        V<WordWithBits<32>>,
+        V<WordWithBits<32>>,
+        V<EagerFrameState>,
+        GrowFastElementsMode,
+        FeedbackSource,
+    >;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_125_62ae_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_125_62ae_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_9e795<
+        125,
+        turboshaft_UniformReducerAdapter_ReduceCheckHomomorphicContinuation_b3ac3<SimplifiedOptimizationReducer_52fc>,
+        V<HeapObject>,
+        V<EagerFrameState>,
+        NameRef,
+        WeakHomomorphicFixedArrayRef,
+        i32,
+        bool,
+        FeedbackSource,
+    >;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_109_07db_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_109_07db_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a96f1<
+        109,
+        turboshaft_UniformReducerAdapter_ReduceAtomicRMWContinuation_032db<SimplifiedOptimizationReducer_52fc>,
+        V<Any>,
+        V<WordWithBits<64>>,
+        OpIndex,
+        OpIndex,
+        AtomicRMWOp_BinOp,
+        RegisterRepresentation,
+        MemoryRepresentation,
+        MemoryAccessKind,
+        RegisterRepresentation,
+    >;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_122_bf39_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_122_bf39_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_8a9f5<
+        122,
+        turboshaft_UniformReducerAdapter_ReduceCheckedClosureContinuation_7bdfd<SimplifiedOptimizationReducer_52fc>,
+        V<Object>,
+        V<EagerFrameState>,
+        Handle<FeedbackCell>,
+    >;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_131_4d06_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_131_4d06_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a2561<
+        131,
+        turboshaft_UniformReducerAdapter_ReduceFloat64SameValueContinuation_ba8cd<SimplifiedOptimizationReducer_52fc>,
+        V<FloatWithBits<64>>,
+        V<FloatWithBits<64>>,
+    >;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_141_927e_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_141_927e_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a6e65<
+        141,
+        turboshaft_UniformReducerAdapter_ReduceTruncateJSPrimitiveToWord32OrDeoptContinuation_54647<
+            SimplifiedOptimizationReducer_52fc,
+        >,
+        V<JSPrimitive>,
+        V<EagerFrameState>,
+        ConvertJSPrimitiveToUntaggedOrDeoptOp_JSPrimitiveKind,
+        FeedbackSource,
+    >;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_71_4359_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_71_4359_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_8a9f5<
+        71,
+        turboshaft_UniformReducerAdapter_ReduceWordUnaryContinuation_284a7<SimplifiedOptimizationReducer_52fc>,
+        V<WordWithBits<32>>,
+        WordUnaryOp_Kind,
+        WordRepresentation,
+    >;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_42_93ac_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_42_93ac_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a2561<
+        42,
+        turboshaft_UniformReducerAdapter_ReduceSimd128TestContinuation_46313<SimplifiedOptimizationReducer_52fc>,
+        V<WordWithBits<128>>,
+        Simd128TestOp_Kind,
+    >;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_76_da5f_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_76_da5f_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_5cf5b<
+        76,
+        turboshaft_UniformReducerAdapter_ReduceChangeContinuation_8aa35<SimplifiedOptimizationReducer_52fc>,
+        V<WordWithBits<32>>,
+        ChangeOp_Kind,
+        ChangeOp_Assumption,
+        WordRepresentation,
+        WordRepresentation,
+    >;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_82_e37d_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_82_e37d_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a2561<
+        82,
+        turboshaft_UniformReducerAdapter_ReduceConstantContinuation_9d3e3<SimplifiedOptimizationReducer_52fc>,
+        ConstantOp_Kind,
+        Float32,
+    >;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_73_f532_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_73_f532_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_8a9f5<
+        73,
+        turboshaft_UniformReducerAdapter_ReduceFloatUnaryContinuation_c28c5<SimplifiedOptimizationReducer_52fc>,
+        V<FloatWithBits<64>>,
+        FloatUnaryOp_Kind,
+        FloatRepresentation,
+    >;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExplicitTruncationReducer_14fc_ReduceOperation_64_5bb9_Lambda {
-    pub this_: *mut ExplicitTruncationReducer_14fc,
-}
+pub type ExplicitTruncationReducer_14fc_ReduceOperation_64_5bb9_Lambda =
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a6e65<
+        64,
+        turboshaft_UniformReducerAdapter_ReduceWordBinopContinuation_17761<SimplifiedOptimizationReducer_52fc>,
+        V<WordWithBits<32>>,
+        V<WordWithBits<32>>,
+        WordBinopOp_Kind,
+        WordRepresentation,
+    >;
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_3_ReduceUnreachableContinuation_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceUnreachableContinuation::new(
+    pub unsafe fn turboshaft_call_const_63_14bb0(this: *const Self) -> OpIndex {
+        turboshaft_UniformReducerAdapter_ReduceUnreachableContinuation_8fa79::<SimplifiedOptimizationReducer_52fc>::new(
             (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
         )
-        .Reduce()
+        .turboshaft_Reduce_const_147_d7d42()
     }
 }
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_103_dac3_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceCatchBlockBeginContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce()
-        .base
+    pub unsafe fn turboshaft_call_const_63_57676(this: *const Self) -> OpIndex {
+        turboshaft_UniformReducerAdapter_ReduceCatchBlockBeginContinuation_7b033::<SimplifiedOptimizationReducer_52fc>::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc).turboshaft_Reduce_const_147_a4c01().base
     }
 }
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_95_b155_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceLoadStackPointerContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce()
+    pub unsafe fn turboshaft_call_const_63_839a0(this: *const Self) -> OpIndex {
+        turboshaft_UniformReducerAdapter_ReduceLoadStackPointerContinuation_c4b57::<SimplifiedOptimizationReducer_52fc>::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc).turboshaft_Reduce_const_147_323c5()
     }
 }
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_107_ReduceDebugBreakContinuation_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceDebugBreakContinuation::new(
+    pub unsafe fn turboshaft_call_const_63_495a1(this: *const Self) -> OpIndex {
+        turboshaft_UniformReducerAdapter_ReduceDebugBreakContinuation_02baf::<SimplifiedOptimizationReducer_52fc>::new(
             (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
         )
-        .Reduce()
+        .turboshaft_Reduce_const_147_8b1f3()
     }
 }
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_185_bd9b_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceMajorGCForCompilerTestingContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce()
+    pub unsafe fn turboshaft_call_const_63_0af85(this: *const Self) -> OpIndex {
+        turboshaft_UniformReducerAdapter_ReduceMajorGCForCompilerTestingContinuation_51aff::<
+            SimplifiedOptimizationReducer_52fc,
+        >::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc)
+        .turboshaft_Reduce_const_147_6534c()
     }
 }
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_83_ff42_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceLoadRootRegisterContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce()
+    pub unsafe fn turboshaft_call_const_63_76a0c(this: *const Self) -> OpIndex {
+        turboshaft_UniformReducerAdapter_ReduceLoadRootRegisterContinuation_04fcd::<SimplifiedOptimizationReducer_52fc>::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc).turboshaft_Reduce_const_147_8d07d()
     }
 }
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_116_0c5c_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceGetContinuationPreservedEmbedderDataContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce()
+    pub unsafe fn turboshaft_call_const_63_39939(this: *const Self) -> OpIndex {
+        turboshaft_UniformReducerAdapter_ReduceGetContinuationPreservedEmbedderDataContinuation_c794f::<
+            SimplifiedOptimizationReducer_52fc,
+        >::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc)
+        .turboshaft_Reduce_const_147_0fb32()
     }
 }
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_112_2813_Lambda {
     #[inline]
     pub unsafe fn call_const_i8_ptr(this: *const Self, args: *const i8) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceCommentContinuation::new(
+        turboshaft_UniformReducerAdapter_ReduceCommentContinuation_a6e3f::<SimplifiedOptimizationReducer_52fc>::new(
             (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
         )
-        .Reduce_const_i8_ptr(args)
+        .turboshaft_Reduce_const_i8_ptr_i8_ptr_const_147_4c3cd(args)
     }
 }
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_89_8e27_Lambda {
     #[inline]
     pub unsafe fn call_i32(this: *const Self, args: i32) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceOsrValueContinuation::new(
+        turboshaft_UniformReducerAdapter_ReduceOsrValueContinuation_eca33::<SimplifiedOptimizationReducer_52fc>::new(
             (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
         )
-        .Reduce_i32(args)
+        .turboshaft_Reduce_i32_i32_const_147_0c271(args)
     }
 }
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_91_73ad_Lambda {
     #[inline]
     pub unsafe fn call_i32_i32_bool(this: *const Self, args: i32, args_2: i32, args_3: bool) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceStackSlotContinuation::new(
+        turboshaft_UniformReducerAdapter_ReduceStackSlotContinuation_4f419::<SimplifiedOptimizationReducer_52fc>::new(
             (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
         )
-        .Reduce_i32_i32_bool(args, args_2, args_3)
+        .turboshaft_Reduce_i32_i32_bool_i32_i32_bool_const_147_d576b(args, args_2, args_3)
     }
 }
 
@@ -9770,7 +9730,7 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_88_68dd_Lambda {
         args_2: RegisterRepresentation,
         args_3: *const i8,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceParameterContinuation::new(
+        turboshaft_UniformReducerAdapter_ReduceParameterContinuation_83809::<SimplifiedOptimizationReducer_52fc>::new(
             (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
         )
         .Reduce_i32_034e(args, args_2, args_3)
@@ -9781,11 +9741,11 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_101_f446_Lambda {
     #[inline]
     pub unsafe fn call_Vector_OpIndex_31d4(
         this: *const Self,
-        args: Vector_OpIndex,
+        args: base_Vector_02473<OpIndex>,
         args_2: bool,
         args_3: *const FrameStateData,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceFrameStateContinuation::new(
+        turboshaft_UniformReducerAdapter_ReduceFrameStateContinuation_414e5::<SimplifiedOptimizationReducer_52fc>::new(
             (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
         )
         .Reduce_Vector_OpIndex_d787(args, args_2, args_3)
@@ -9796,153 +9756,101 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_100_fd17_Lambda {
     #[inline]
     pub unsafe fn call_Vector_OpIndex_d96a(
         this: *const Self,
-        args: Vector_OpIndex,
+        args: base_Vector_02473<OpIndex>,
         args_2: RegisterRepresentation,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReducePhiContinuation::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc)
-            .Reduce_Vector_OpIndex_3c4c(args, args_2)
+        turboshaft_UniformReducerAdapter_ReducePhiContinuation_62059::<SimplifiedOptimizationReducer_52fc>::new(
+            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
+        )
+        .Reduce_Vector_OpIndex_3c4c(args, args_2)
     }
 }
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_105_da76_Lambda {
     #[inline]
-    pub unsafe fn call_Vector_OpIndex(this: *const Self, args: Vector_OpIndex) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceMakeTupleContinuation::new(
+    pub unsafe fn call_Vector_OpIndex(this: *const Self, args: base_Vector_02473<OpIndex>) -> OpIndex {
+        turboshaft_UniformReducerAdapter_ReduceMakeTupleContinuation_29427::<SimplifiedOptimizationReducer_52fc>::new(
             (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
         )
-        .Reduce_Vector_OpIndex(args)
+        .turboshaft_Reduce_Vector_OpIndex_Vector_OpIndex_const_147_c8d3b(args)
     }
 }
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_158_27de_Lambda {
     #[inline]
     pub unsafe fn call_AbortReason(this: *const Self, args: AbortReason) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceRuntimeAbortContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_AbortReason(args)
+        turboshaft_UniformReducerAdapter_ReduceRuntimeAbortContinuation_7c185::<SimplifiedOptimizationReducer_52fc>::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc).turboshaft_Reduce_AbortReason_AbortReason_const_147_51c2c(args)
     }
 }
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_111_143f_Lambda {
     #[inline]
     pub unsafe fn call_AtomicMemoryOrder(this: *const Self, args: AtomicMemoryOrder) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceMemoryBarrierContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_AtomicMemoryOrder(args)
+        turboshaft_UniformReducerAdapter_ReduceMemoryBarrierContinuation_585a7::<SimplifiedOptimizationReducer_52fc>::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc).turboshaft_Reduce_AtomicMemoryOrder_AtomicMemoryOrder_const_147_5ad08(args)
     }
 }
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_118_d63e_Lambda {
     #[inline]
     pub unsafe fn call_Kind_i32(this: *const Self, args: ArgumentsLengthOp_Kind, args_2: i32) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceArgumentsLengthContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_Kind_i32(args, args_2)
+        turboshaft_UniformReducerAdapter_ReduceArgumentsLengthContinuation_a2d95::<SimplifiedOptimizationReducer_52fc>::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc).turboshaft_Reduce_Kind_i32_Kind_i32_const_147_4df5d(args, args_2)
     }
 }
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_1_6639_Lambda {
     #[inline]
     pub unsafe fn call_Block_ptr_bool(this: *const Self, args: *mut Block, args_2: bool) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceGotoContinuation::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc)
-            .Reduce_Block_ptr_bool(args, args_2)
-            .base
+        turboshaft_UniformReducerAdapter_ReduceGotoContinuation_8c871::<SimplifiedOptimizationReducer_52fc>::new(
+            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
+        )
+        .turboshaft_Reduce_Block_ptr_bool_Block_ptr_bool_const_147_dc042(args, args_2)
+        .base
     }
 }
 
-impl ExplicitTruncationReducer_14fc_ReduceOperation_82_6dfc_Lambda {
+impl<Ts1: Copy>
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a2561<
+        82,
+        turboshaft_UniformReducerAdapter_ReduceConstantContinuation_9d3e3<SimplifiedOptimizationReducer_52fc>,
+        ConstantOp_Kind,
+        Ts1,
+    >
+{
     #[inline]
-    pub unsafe fn call_Kind_Storage(this: *const Self, args: ConstantOp_Kind, args_2: ConstantOp_Storage) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceConstantContinuation::new(
+    pub unsafe fn call(this: *const Self, args: ConstantOp_Kind, args_2: ConstantOp_Storage) -> OpIndex {
+        turboshaft_UniformReducerAdapter_ReduceConstantContinuation_9d3e3::<SimplifiedOptimizationReducer_52fc>::new(
             (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
         )
-        .Reduce_Kind_Storage(args, args_2)
-    }
-}
-
-impl ExplicitTruncationReducer_14fc_ReduceOperation_82_efd1_Lambda {
-    #[inline]
-    pub unsafe fn call_Kind_Storage(this: *const Self, args: ConstantOp_Kind, args_2: ConstantOp_Storage) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceConstantContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_Kind_Storage(args, args_2)
-    }
-}
-
-impl ExplicitTruncationReducer_14fc_ReduceOperation_82_e37d_Lambda {
-    #[inline]
-    pub unsafe fn call_Kind_Storage(this: *const Self, args: ConstantOp_Kind, args_2: ConstantOp_Storage) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceConstantContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_Kind_Storage(args, args_2)
-    }
-}
-
-impl ExplicitTruncationReducer_14fc_ReduceOperation_82_c6d0_Lambda {
-    #[inline]
-    pub unsafe fn call_Kind_Storage(this: *const Self, args: ConstantOp_Kind, args_2: ConstantOp_Storage) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceConstantContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_Kind_Storage(args, args_2)
-    }
-}
-
-impl ExplicitTruncationReducer_14fc_ReduceOperation_82_1a8d_Lambda {
-    #[inline]
-    pub unsafe fn call_Kind_Storage(this: *const Self, args: ConstantOp_Kind, args_2: ConstantOp_Storage) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceConstantContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_Kind_Storage(args, args_2)
-    }
-}
-
-impl ExplicitTruncationReducer_14fc_ReduceOperation_82_f699_Lambda {
-    #[inline]
-    pub unsafe fn call_Kind_Storage(this: *const Self, args: ConstantOp_Kind, args_2: ConstantOp_Storage) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceConstantContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_Kind_Storage(args, args_2)
-    }
-}
-
-impl ExplicitTruncationReducer_14fc_ReduceOperation_82_c18d_Lambda {
-    #[inline]
-    pub unsafe fn call_Kind_Storage(this: *const Self, args: ConstantOp_Kind, args_2: ConstantOp_Storage) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceConstantContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_Kind_Storage(args, args_2)
+        .turboshaft_Reduce_Kind_Storage_Kind_Storage_const_147_6b55e(args, args_2)
     }
 }
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_92_c2bb_Lambda {
     #[inline]
     pub unsafe fn call_Kind(this: *const Self, args: FrameConstantOp_Kind) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceFrameConstantContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_Kind(args)
+        turboshaft_UniformReducerAdapter_ReduceFrameConstantContinuation_888ab::<SimplifiedOptimizationReducer_52fc>::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc).turboshaft_Reduce_Kind_Kind_const_147_c524c(args)
     }
 }
 
-impl ExplicitTruncationReducer_14fc_ReduceOperation_75_6e30_Lambda {
+impl<Ts0: Copy, Ts3: Copy>
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a6e65<
+        75,
+        turboshaft_UniformReducerAdapter_ReduceComparisonContinuation_dc647<SimplifiedOptimizationReducer_52fc>,
+        Ts0,
+        Ts0,
+        ComparisonOp_Kind,
+        Ts3,
+    >
+{
     #[inline]
-    pub unsafe fn call_OpIndex_OpIndex_b715(
+    pub unsafe fn call_RegisterRepresentation(
         this: *const Self,
         args: OpIndex,
         args_2: OpIndex,
         args_3: ComparisonOp_Kind,
         args_4: RegisterRepresentation,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceComparisonContinuation::new(
+        turboshaft_UniformReducerAdapter_ReduceComparisonContinuation_dc647::<SimplifiedOptimizationReducer_52fc>::new(
             (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
         )
         .Reduce_OpIndex_OpIndex_ba1b(args, args_2, args_3, args_4)
@@ -9961,8 +9869,10 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_84_6cc6_Lambda {
         args_6: i32,
         args_7: u8,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceLoadContinuation::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc)
-            .Reduce_OpIndex_1168(args, args_2, args_3, args_4, args_5, args_6, args_7)
+        turboshaft_UniformReducerAdapter_ReduceLoadContinuation_d54cf::<SimplifiedOptimizationReducer_52fc>::new(
+            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
+        )
+        .Reduce_OpIndex_1168(args, args_2, args_3, args_4, args_5, args_6, args_7)
     }
 }
 
@@ -9976,13 +9886,13 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_86_85ce_Lambda {
         args_4: LoadOp_Kind,
         args_5: MemoryRepresentation,
         args_6: WriteBarrierKind,
-        args_7: optional_AtomicMemoryOrder,
+        args_7: __Cr_optional_15d95<u8>,
         args_8: i32,
         args_9: u8,
         args_10: bool,
         args_11: TrustedPointerTag,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceStoreContinuation::new(
+        turboshaft_UniformReducerAdapter_ReduceStoreContinuation_a11f9::<SimplifiedOptimizationReducer_52fc>::new(
             (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
         )
         .Reduce_OpIndex_ddf6(args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9, args_10, args_11)
@@ -9996,10 +9906,7 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_81_1f86_Lambda {
         args: OpIndex,
         args_2: RegisterRepresentation,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReducePendingLoopPhiContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_RegisterRepresentation(args, args_2)
+        turboshaft_UniformReducerAdapter_ReducePendingLoopPhiContinuation_7c251::<SimplifiedOptimizationReducer_52fc>::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc).turboshaft_Reduce_OpIndex_RegisterRepresentation_OpIndex_RegisterRepresentation_const_147_743a5(args, args_2)
     }
 }
 
@@ -10012,10 +9919,7 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_79_9743_Lambda {
         args_3: RegisterRepresentation,
         args_4: TaggedBitcastOp_Kind,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceTaggedBitcastContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_4abe(args, args_2, args_3, args_4)
+        turboshaft_UniformReducerAdapter_ReduceTaggedBitcastContinuation_d3561::<SimplifiedOptimizationReducer_52fc>::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc).Reduce_OpIndex_4abe(args, args_2, args_3, args_4)
     }
 }
 
@@ -10028,9 +9932,9 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_175_7f0c_Lambda {
         args_3: Type,
         args_4: bool,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceCheckTurboshaftTypeOfContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
+        turboshaft_UniformReducerAdapter_ReduceCheckTurboshaftTypeOfContinuation_8f82b::<
+            SimplifiedOptimizationReducer_52fc,
+        >::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc)
         .Reduce_OpIndex_14b7(args, args_2, args_3, args_4)
     }
 }
@@ -10045,10 +9949,7 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_151_436e_Lambda {
         args_4: OpIndex,
         args_5: ExternalArrayType,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceLoadTypedElementContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_OpIndex_5e46(args, args_2, args_3, args_4, args_5)
+        turboshaft_UniformReducerAdapter_ReduceLoadTypedElementContinuation_67f01::<SimplifiedOptimizationReducer_52fc>::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc).Reduce_OpIndex_OpIndex_5e46(args, args_2, args_3, args_4, args_5)
     }
 }
 
@@ -10063,51 +9964,51 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_154_0094_Lambda {
         args_5: OpIndex,
         args_6: ExternalArrayType,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceStoreTypedElementContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_OpIndex_9745(args, args_2, args_3, args_4, args_5, args_6)
+        turboshaft_UniformReducerAdapter_ReduceStoreTypedElementContinuation_6e735::<SimplifiedOptimizationReducer_52fc>::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc).Reduce_OpIndex_OpIndex_9745(args, args_2, args_3, args_4, args_5, args_6)
     }
 }
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_121_52b5_Lambda {
     #[inline]
-    pub unsafe fn call_OpIndex_Kind(this: *const Self, args: OpIndex, args_2: BigIntUnaryOp_Kind) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceBigIntUnaryContinuation::new(
+    pub unsafe fn turboshaft_call_OpIndex_Kind_OpIndex_Kind_const_63_82206(
+        this: *const Self,
+        args: OpIndex,
+        args_2: BigIntUnaryOp_Kind,
+    ) -> OpIndex {
+        turboshaft_UniformReducerAdapter_ReduceBigIntUnaryContinuation_e4d29::<SimplifiedOptimizationReducer_52fc>::new(
             (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
         )
-        .Reduce_OpIndex_Kind(args, args_2)
+        .turboshaft_Reduce_OpIndex_Kind_OpIndex_Kind_const_147_12e4a(args, args_2)
     }
 }
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_120_053d_Lambda {
     #[inline]
-    pub unsafe fn call_OpIndex_OpIndex_Kind(
+    pub unsafe fn turboshaft_call_OpIndex_OpIndex_Kind_OpIndex_OpIndex_Kind_const_63_32f01(
         this: *const Self,
         args: OpIndex,
         args_2: OpIndex,
         args_3: BigIntComparisonOp_Kind,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceBigIntComparisonContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_OpIndex_Kind(args, args_2, args_3)
+        turboshaft_UniformReducerAdapter_ReduceBigIntComparisonContinuation_d095f::<SimplifiedOptimizationReducer_52fc>::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc).turboshaft_Reduce_OpIndex_OpIndex_Kind_OpIndex_OpIndex_Kind_const_147_3b062(args, args_2, args_3)
     }
 }
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_119_79a1_Lambda {
     #[inline]
-    pub unsafe fn call_OpIndex_OpIndex_OpIndex_Kind(
+    pub unsafe fn turboshaft_call_OpIndex_OpIndex_OpIndex_Kind_OpIndex_OpIndex_OpIndex_Kind_const_63_4fc98(
         this: *const Self,
         args: OpIndex,
         args_2: OpIndex,
         args_3: OpIndex,
         args_4: BigIntBinopOp_Kind,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceBigIntBinopContinuation::new(
+        turboshaft_UniformReducerAdapter_ReduceBigIntBinopContinuation_3c4c5::<SimplifiedOptimizationReducer_52fc>::new(
             (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
         )
-        .Reduce_OpIndex_OpIndex_OpIndex_Kind(args, args_2, args_3, args_4)
+        .turboshaft_Reduce_OpIndex_OpIndex_OpIndex_Kind_OpIndex_OpIndex_OpIndex_Kind_const_147_a3849(
+            args, args_2, args_3, args_4,
+        )
     }
 }
 
@@ -10119,20 +10020,17 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_186_71e6_Lambda {
         args_2: OptionalOpIndex,
         args_3: JSStackCheckOp_Kind,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceJSStackCheckContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_OptionalOpIndex_Kind(args, args_2, args_3)
+        turboshaft_UniformReducerAdapter_ReduceJSStackCheckContinuation_350b9::<SimplifiedOptimizationReducer_52fc>::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc).turboshaft_Reduce_OpIndex_OptionalOpIndex_Kind_OpIndex_OptionalOpIndex_Kind_const_147_9d4c3(args, args_2, args_3)
     }
 }
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_18_9dd6_Lambda {
     #[inline]
     pub unsafe fn call_OpIndex_ModuleTypeIndex(this: *const Self, args: OpIndex, args_2: ModuleTypeIndex) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceRttCanonContinuation::new(
+        turboshaft_UniformReducerAdapter_ReduceRttCanonContinuation_487b7::<SimplifiedOptimizationReducer_52fc>::new(
             (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
         )
-        .Reduce_OpIndex_ModuleTypeIndex(args, args_2)
+        .turboshaft_Reduce_OpIndex_ModuleTypeIndex_OpIndex_ModuleTypeIndex_const_147_e916d(args, args_2)
     }
 }
 
@@ -10143,10 +10041,10 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_172_fa01_Lambda {
         args: OpIndex,
         args_2: ElementsTransition,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceTransitionElementsKindContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_ElementsTransition(args, args_2)
+        turboshaft_UniformReducerAdapter_ReduceTransitionElementsKindContinuation_53d65::<
+            SimplifiedOptimizationReducer_52fc,
+        >::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc)
+        .turboshaft_Reduce_OpIndex_ElementsTransition_OpIndex_ElementsTransition_const_147_35f10(args, args_2)
     }
 }
 
@@ -10156,9 +10054,9 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_127_c6df_Lambda {
         this: *const Self,
         args: OpIndex,
         args_2: OptionalOpIndex,
-        args_3: ZoneCompactSet_MapRef,
+        args_3: ZoneCompactSet<MapRef>,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceCompareMapsContinuation::new(
+        turboshaft_UniformReducerAdapter_ReduceCompareMapsContinuation_43f13::<SimplifiedOptimizationReducer_52fc>::new(
             (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
         )
         .Reduce_OpIndex_899a(args, args_2, args_3)
@@ -10174,9 +10072,9 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_173_8995_Lambda {
         args_3: OpIndex,
         args_4: ElementsTransitionWithMultipleSources,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceTransitionElementsKindOrCheckMapContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
+        turboshaft_UniformReducerAdapter_ReduceTransitionElementsKindOrCheckMapContinuation_996cb::<
+            SimplifiedOptimizationReducer_52fc,
+        >::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc)
         .Reduce_OpIndex_OpIndex_7c2c(args, args_2, args_3, args_4)
     }
 }
@@ -10193,10 +10091,7 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_125_62ae_Lambda {
         args_6: bool,
         args_7: FeedbackSource,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceCheckHomomorphicContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_OpIndex_f63d(args, args_2, args_3, args_4, args_5, args_6, args_7)
+        turboshaft_UniformReducerAdapter_ReduceCheckHomomorphicContinuation_b3ac3::<SimplifiedOptimizationReducer_52fc>::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc).Reduce_OpIndex_OpIndex_f63d(args, args_2, args_3, args_4, args_5, args_6, args_7)
     }
 }
 
@@ -10207,11 +10102,11 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_126_d9ee_Lambda {
         args: OpIndex,
         args_2: OpIndex,
         args_3: OptionalOpIndex,
-        args_4: ZoneCompactSet_MapRef,
-        args_5: CheckMapsFlags,
+        args_4: ZoneCompactSet<MapRef>,
+        args_5: Flags<u8, u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceCheckMapsContinuation::new(
+        turboshaft_UniformReducerAdapter_ReduceCheckMapsContinuation_0f7f3::<SimplifiedOptimizationReducer_52fc>::new(
             (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
         )
         .Reduce_OpIndex_OpIndex_02e6(args, args_2, args_3, args_4, args_5, args_6)
@@ -10225,23 +10120,21 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_85_3697_Lambda {
         args: OpIndex,
         args_2: OpIndex,
         args_3: LoadOp_Kind,
-        args_4: TrustedPointerTagRange,
+        args_4: TagRange,
         args_5: i32,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceLoadTrustedPointerContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_OpIndex_eb3a(args, args_2, args_3, args_4, args_5)
+        turboshaft_UniformReducerAdapter_ReduceLoadTrustedPointerContinuation_8ef8b::<SimplifiedOptimizationReducer_52fc>::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc).Reduce_OpIndex_OpIndex_eb3a(args, args_2, args_3, args_4, args_5)
     }
 }
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_142_4bce_Lambda {
     #[inline]
-    pub unsafe fn call_OpIndex_Kind(this: *const Self, args: OpIndex, args_2: DoubleArrayMinMaxOp_Kind) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceDoubleArrayMinMaxContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_Kind(args, args_2)
+    pub unsafe fn turboshaft_call_OpIndex_Kind_OpIndex_Kind_const_63_562ce(
+        this: *const Self,
+        args: OpIndex,
+        args_2: DoubleArrayMinMaxOp_Kind,
+    ) -> OpIndex {
+        turboshaft_UniformReducerAdapter_ReduceDoubleArrayMinMaxContinuation_a6479::<SimplifiedOptimizationReducer_52fc>::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc).turboshaft_Reduce_OpIndex_Kind_OpIndex_Kind_const_147_3a3cd(args, args_2)
     }
 }
 
@@ -10253,12 +10146,12 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_171_fab7_Lambda {
         args_2: OpIndex,
         args_3: OpIndex,
         args_4: TransitionAndStoreArrayElementOp_Kind,
-        args_5: MaybeHandle_Map,
-        args_6: MaybeHandle_Map,
+        args_5: MaybeHandle<Map>,
+        args_6: MaybeHandle<Map>,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceTransitionAndStoreArrayElementContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
+        turboshaft_UniformReducerAdapter_ReduceTransitionAndStoreArrayElementContinuation_3a4bf::<
+            SimplifiedOptimizationReducer_52fc,
+        >::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc)
         .Reduce_OpIndex_OpIndex_f2ca(args, args_2, args_3, args_4, args_5, args_6)
     }
 }
@@ -10273,11 +10166,11 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_180_751e_Lambda {
         args_4: OpIndex,
         args_5: OpIndex,
         args_6: OpIndex,
-        args_7: LazyDeoptOnThrow,
+        args_7: StrongAlias<LazyDeoptOnThrowTag, bool>,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceStringLocaleCompareIntlContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
+        turboshaft_UniformReducerAdapter_ReduceStringLocaleCompareIntlContinuation_fb631::<
+            SimplifiedOptimizationReducer_52fc,
+        >::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc)
         .Reduce_OpIndex_OpIndex_4d33(args, args_2, args_3, args_4, args_5, args_6, args_7)
     }
 }
@@ -10294,52 +10187,47 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_183_22ac_Lambda {
         args_6: NameRef,
         args_7: FeedbackSource,
         args_8: bool,
-        args_9: LazyDeoptOnThrow,
+        args_9: StrongAlias<LazyDeoptOnThrowTag, bool>,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceLoadDictionaryFieldContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_OpIndex_4286(args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9)
+        turboshaft_UniformReducerAdapter_ReduceLoadDictionaryFieldContinuation_c8f35::<SimplifiedOptimizationReducer_52fc>::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc).Reduce_OpIndex_OpIndex_4286(args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9)
     }
 }
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_167_2a04_Lambda {
     #[inline]
     pub unsafe fn call_OpIndex_ElementsKind(this: *const Self, args: OpIndex, args_2: ElementsKind) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceTypedArrayLengthContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_ElementsKind(args, args_2)
+        turboshaft_UniformReducerAdapter_ReduceTypedArrayLengthContinuation_e8d61::<SimplifiedOptimizationReducer_52fc>::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc).turboshaft_Reduce_OpIndex_ElementsKind_OpIndex_ElementsKind_const_147_3b5bf(args, args_2)
     }
 }
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_146_19cd_Lambda {
     #[inline]
-    pub unsafe fn call_OpIndex_OpIndex(this: *const Self, args: OpIndex, args_2: OpIndex) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceWeakCollectionGetContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_OpIndex(args, args_2)
+    pub unsafe fn turboshaft_call_OpIndex_OpIndex_OpIndex_OpIndex_const_63_7945b(
+        this: *const Self,
+        args: OpIndex,
+        args_2: OpIndex,
+    ) -> OpIndex {
+        turboshaft_UniformReducerAdapter_ReduceWeakCollectionGetContinuation_d5e5f::<SimplifiedOptimizationReducer_52fc>::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc).turboshaft_Reduce_OpIndex_OpIndex_OpIndex_OpIndex_const_147_6ff11(args, args_2)
     }
 }
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_117_7247_Lambda {
     #[inline]
-    pub unsafe fn call_OpIndex(this: *const Self, args: OpIndex) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceSetContinuationPreservedEmbedderDataContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex(args)
+    pub unsafe fn turboshaft_call_OpIndex_OpIndex_const_63_94dc2(this: *const Self, args: OpIndex) -> OpIndex {
+        turboshaft_UniformReducerAdapter_ReduceSetContinuationPreservedEmbedderDataContinuation_8077b::<
+            SimplifiedOptimizationReducer_52fc,
+        >::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc)
+        .turboshaft_Reduce_OpIndex_OpIndex_const_147_6c4f5(args)
     }
 }
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_87_d073_Lambda {
     #[inline]
-    pub unsafe fn call_OpIndex(this: *const Self, args: OpIndex) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceRetainContinuation::new(
+    pub unsafe fn turboshaft_call_OpIndex_OpIndex_const_63_e5f09(this: *const Self, args: OpIndex) -> OpIndex {
+        turboshaft_UniformReducerAdapter_ReduceRetainContinuation_fb573::<SimplifiedOptimizationReducer_52fc>::new(
             (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
         )
-        .Reduce_OpIndex(args)
+        .turboshaft_Reduce_OpIndex_OpIndex_const_147_dd15d(args)
     }
 }
 
@@ -10351,10 +10239,10 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_134_e5b6_Lambda {
         args_2: ConvertOp_Kind,
         args_3: ConvertOp_Kind,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceConvertContinuation::new(
+        turboshaft_UniformReducerAdapter_ReduceConvertContinuation_09593::<SimplifiedOptimizationReducer_52fc>::new(
             (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
         )
-        .Reduce_OpIndex_Kind_Kind(args, args_2, args_3)
+        .turboshaft_Reduce_OpIndex_Kind_Kind_OpIndex_Kind_Kind_const_147_c9855(args, args_2, args_3)
         .base
     }
 }
@@ -10367,9 +10255,9 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_130_d390_Lambda {
         args_2: NumericKind,
         args_3: FloatRepresentation,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceObjectIsNumericValueContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
+        turboshaft_UniformReducerAdapter_ReduceObjectIsNumericValueContinuation_6548d::<
+            SimplifiedOptimizationReducer_52fc,
+        >::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc)
         .Reduce_OpIndex_dc0c(args, args_2, args_3)
     }
 }
@@ -10382,35 +10270,41 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_129_0284_Lambda {
         args_2: ObjectIsOp_Kind,
         args_3: ObjectIsOp_InputAssumptions,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceObjectIsContinuation::new(
+        turboshaft_UniformReducerAdapter_ReduceObjectIsContinuation_6a3d7::<SimplifiedOptimizationReducer_52fc>::new(
             (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
         )
-        .Reduce_OpIndex_Kind_InputAssumptions(args, args_2, args_3)
+        .turboshaft_Reduce_OpIndex_Kind_InputAssumptions_OpIndex_Kind_InputAssumptions_const_147_e0ec2(
+            args, args_2, args_3,
+        )
     }
 }
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_145_2806_Lambda {
     #[inline]
-    pub unsafe fn call_OpIndex_OpIndex_Kind(
+    pub unsafe fn turboshaft_call_OpIndex_OpIndex_Kind_OpIndex_OpIndex_Kind_const_63_e282a(
         this: *const Self,
         args: OpIndex,
         args_2: OpIndex,
         args_3: FindOrderedHashEntryOp_Kind,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceFindOrderedHashEntryContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_OpIndex_Kind(args, args_2, args_3)
+        turboshaft_UniformReducerAdapter_ReduceFindOrderedHashEntryContinuation_41517::<
+            SimplifiedOptimizationReducer_52fc,
+        >::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc)
+        .turboshaft_Reduce_OpIndex_OpIndex_Kind_OpIndex_OpIndex_Kind_const_147_073ff(args, args_2, args_3)
     }
 }
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_143_7fed_Lambda {
     #[inline]
-    pub unsafe fn call_OpIndex_OpIndex(this: *const Self, args: OpIndex, args_2: OpIndex) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceEnsureWritableFastElementsContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_OpIndex(args, args_2)
+    pub unsafe fn turboshaft_call_OpIndex_OpIndex_OpIndex_OpIndex_const_63_e1723(
+        this: *const Self,
+        args: OpIndex,
+        args_2: OpIndex,
+    ) -> OpIndex {
+        turboshaft_UniformReducerAdapter_ReduceEnsureWritableFastElementsContinuation_8f37f::<
+            SimplifiedOptimizationReducer_52fc,
+        >::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc)
+        .turboshaft_Reduce_OpIndex_OpIndex_OpIndex_OpIndex_const_147_40be9(args, args_2)
     }
 }
 
@@ -10422,25 +10316,25 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_132_066b_Lambda {
         args_2: OpIndex,
         args_3: SameValueOp_Mode,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceSameValueContinuation::new(
+        turboshaft_UniformReducerAdapter_ReduceSameValueContinuation_338c5::<SimplifiedOptimizationReducer_52fc>::new(
             (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
         )
-        .Reduce_OpIndex_OpIndex_Mode(args, args_2, args_3)
+        .turboshaft_Reduce_OpIndex_OpIndex_Mode_OpIndex_OpIndex_Mode_const_147_d7a32(args, args_2, args_3)
     }
 }
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_124_a671_Lambda {
     #[inline]
-    pub unsafe fn call_OpIndex_OpIndex_OpIndex(
+    pub unsafe fn turboshaft_call_OpIndex_OpIndex_OpIndex_OpIndex_OpIndex_OpIndex_const_63_361e9(
         this: *const Self,
         args: OpIndex,
         args_2: OpIndex,
         args_3: OpIndex,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceCheckEqualsInternalizedStringContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_OpIndex_OpIndex(args, args_2, args_3)
+        turboshaft_UniformReducerAdapter_ReduceCheckEqualsInternalizedStringContinuation_f741f::<
+            SimplifiedOptimizationReducer_52fc,
+        >::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc)
+        .turboshaft_Reduce_OpIndex_OpIndex_OpIndex_OpIndex_OpIndex_OpIndex_const_147_0ad9d(args, args_2, args_3)
     }
 }
 
@@ -10456,9 +10350,9 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_155_3738_Lambda {
         args_6: GrowFastElementsMode,
         args_7: FeedbackSource,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceMaybeGrowFastElementsContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
+        turboshaft_UniformReducerAdapter_ReduceMaybeGrowFastElementsContinuation_57bbf::<
+            SimplifiedOptimizationReducer_52fc,
+        >::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc)
         .Reduce_OpIndex_OpIndex_884e(args, args_2, args_3, args_4, args_5, args_6, args_7)
     }
 }
@@ -10469,12 +10363,9 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_122_bf39_Lambda {
         this: *const Self,
         args: OpIndex,
         args_2: OpIndex,
-        args_3: Handle_FeedbackCell,
+        args_3: Handle<FeedbackCell>,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceCheckedClosureContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_OpIndex_859e(args, args_2, args_3)
+        turboshaft_UniformReducerAdapter_ReduceCheckedClosureContinuation_7bdfd::<SimplifiedOptimizationReducer_52fc>::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc).Reduce_OpIndex_OpIndex_859e(args, args_2, args_3)
     }
 }
 
@@ -10489,30 +10380,32 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_137_8041_Lambda {
         args_5: CheckForMinusZeroMode,
         args_6: FeedbackSource,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceConvertJSPrimitiveToUntaggedOrDeoptContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
+        turboshaft_UniformReducerAdapter_ReduceConvertJSPrimitiveToUntaggedOrDeoptContinuation_a7b35::<
+            SimplifiedOptimizationReducer_52fc,
+        >::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc)
         .Reduce_OpIndex_OpIndex_19f1(args, args_2, args_3, args_4, args_5, args_6)
     }
 }
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_148_8f49_Lambda {
     #[inline]
-    pub unsafe fn call_OpIndex_OpIndex(this: *const Self, args: OpIndex, args_2: OpIndex) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceLoadFieldByIndexContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_OpIndex(args, args_2)
+    pub unsafe fn turboshaft_call_OpIndex_OpIndex_OpIndex_OpIndex_const_63_83c3a(
+        this: *const Self,
+        args: OpIndex,
+        args_2: OpIndex,
+    ) -> OpIndex {
+        turboshaft_UniformReducerAdapter_ReduceLoadFieldByIndexContinuation_30e5d::<SimplifiedOptimizationReducer_52fc>::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc).turboshaft_Reduce_OpIndex_OpIndex_OpIndex_OpIndex_const_147_281f6(args, args_2)
     }
 }
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_150_1f64_Lambda {
     #[inline]
-    pub unsafe fn call_OpIndex_OpIndex(this: *const Self, args: OpIndex, args_2: OpIndex) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceLoadStackArgumentContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_OpIndex(args, args_2)
+    pub unsafe fn turboshaft_call_OpIndex_OpIndex_OpIndex_OpIndex_const_63_967c6(
+        this: *const Self,
+        args: OpIndex,
+        args_2: OpIndex,
+    ) -> OpIndex {
+        turboshaft_UniformReducerAdapter_ReduceLoadStackArgumentContinuation_60343::<SimplifiedOptimizationReducer_52fc>::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc).turboshaft_Reduce_OpIndex_OpIndex_OpIndex_OpIndex_const_147_562f5(args, args_2)
     }
 }
 
@@ -10527,9 +10420,9 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_152_f0a7_Lambda {
         args_5: OpIndex,
         args_6: ExternalArrayType,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceStoreDataViewElementContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
+        turboshaft_UniformReducerAdapter_ReduceStoreDataViewElementContinuation_6acb3::<
+            SimplifiedOptimizationReducer_52fc,
+        >::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc)
         .Reduce_OpIndex_OpIndex_145a(args, args_2, args_3, args_4, args_5, args_6)
     }
 }
@@ -10544,10 +10437,7 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_147_cfbe_Lambda {
         args_4: OpIndex,
         args_5: ExternalArrayType,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceLoadDataViewElementContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_OpIndex_02ea(args, args_2, args_3, args_4, args_5)
+        turboshaft_UniformReducerAdapter_ReduceLoadDataViewElementContinuation_d9b03::<SimplifiedOptimizationReducer_52fc>::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc).Reduce_OpIndex_OpIndex_02ea(args, args_2, args_3, args_4, args_5)
     }
 }
 
@@ -10559,85 +10449,76 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_156_48f0_Lambda {
         args_2: CreateArgumentsType,
         args_3: i32,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceNewArgumentsElementsContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
+        turboshaft_UniformReducerAdapter_ReduceNewArgumentsElementsContinuation_a4dd3::<
+            SimplifiedOptimizationReducer_52fc,
+        >::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc)
+        .turboshaft_Reduce_OpIndex_CreateArgumentsType_i32_OpIndex_CreateArgumentsType_i32_const_147_e442e(
+            args, args_2, args_3,
         )
-        .Reduce_OpIndex_CreateArgumentsType_i32(args, args_2, args_3)
     }
 }
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_162_2a7d_Lambda {
     #[inline]
-    pub unsafe fn call_OpIndex_OpIndex_OpIndex(
+    pub unsafe fn turboshaft_call_OpIndex_OpIndex_OpIndex_OpIndex_OpIndex_OpIndex_const_63_aba48(
         this: *const Self,
         args: OpIndex,
         args_2: OpIndex,
         args_3: OpIndex,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceStringConcatContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_OpIndex_OpIndex(args, args_2, args_3)
+        turboshaft_UniformReducerAdapter_ReduceStringConcatContinuation_0045f::<SimplifiedOptimizationReducer_52fc>::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc).turboshaft_Reduce_OpIndex_OpIndex_OpIndex_OpIndex_OpIndex_OpIndex_const_147_94c8d(args, args_2, args_3)
     }
 }
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_114_3316_Lambda {
     #[inline]
-    pub unsafe fn call_OpIndex(this: *const Self, args: OpIndex) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceAbortCSADcheckContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex(args)
+    pub unsafe fn turboshaft_call_OpIndex_OpIndex_const_63_48b9e(this: *const Self, args: OpIndex) -> OpIndex {
+        turboshaft_UniformReducerAdapter_ReduceAbortCSADcheckContinuation_f6ccf::<SimplifiedOptimizationReducer_52fc>::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc).turboshaft_Reduce_OpIndex_OpIndex_const_147_b3b45(args)
     }
 }
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_165_5367_Lambda {
     #[inline]
-    pub unsafe fn call_OpIndex(this: *const Self, args: OpIndex) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceStringLengthContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex(args)
+    pub unsafe fn turboshaft_call_OpIndex_OpIndex_const_63_c3dd3(this: *const Self, args: OpIndex) -> OpIndex {
+        turboshaft_UniformReducerAdapter_ReduceStringLengthContinuation_18ba9::<SimplifiedOptimizationReducer_52fc>::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc).turboshaft_Reduce_OpIndex_OpIndex_const_147_60670(args)
     }
 }
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_166_9e71_Lambda {
     #[inline]
-    pub unsafe fn call_OpIndex_OpIndex(this: *const Self, args: OpIndex, args_2: OpIndex) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceStringOrOddballStrictEqualContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_OpIndex(args, args_2)
+    pub unsafe fn turboshaft_call_OpIndex_OpIndex_OpIndex_OpIndex_const_63_f7073(
+        this: *const Self,
+        args: OpIndex,
+        args_2: OpIndex,
+    ) -> OpIndex {
+        turboshaft_UniformReducerAdapter_ReduceStringOrOddballStrictEqualContinuation_b9347::<
+            SimplifiedOptimizationReducer_52fc,
+        >::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc)
+        .turboshaft_Reduce_OpIndex_OpIndex_OpIndex_OpIndex_const_147_79493(args, args_2)
     }
 }
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_161_6080_Lambda {
     #[inline]
-    pub unsafe fn call_OpIndex_OpIndex_Kind(
+    pub unsafe fn turboshaft_call_OpIndex_OpIndex_Kind_OpIndex_OpIndex_Kind_const_63_29446(
         this: *const Self,
         args: OpIndex,
         args_2: OpIndex,
         args_3: StringComparisonOp_Kind,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceStringComparisonContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_OpIndex_Kind(args, args_2, args_3)
+        turboshaft_UniformReducerAdapter_ReduceStringComparisonContinuation_1de39::<SimplifiedOptimizationReducer_52fc>::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc).turboshaft_Reduce_OpIndex_OpIndex_Kind_OpIndex_OpIndex_Kind_const_147_ebbd4(args, args_2, args_3)
     }
 }
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_164_883b_Lambda {
     #[inline]
-    pub unsafe fn call_OpIndex_OpIndex_OpIndex(
+    pub unsafe fn turboshaft_call_OpIndex_OpIndex_OpIndex_OpIndex_OpIndex_OpIndex_const_63_d6870(
         this: *const Self,
         args: OpIndex,
         args_2: OpIndex,
         args_3: OpIndex,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceStringIndexOfContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_OpIndex_OpIndex(args, args_2, args_3)
+        turboshaft_UniformReducerAdapter_ReduceStringIndexOfContinuation_51ec5::<SimplifiedOptimizationReducer_52fc>::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc).turboshaft_Reduce_OpIndex_OpIndex_OpIndex_OpIndex_OpIndex_OpIndex_const_147_742e1(args, args_2, args_3)
     }
 }
 
@@ -10649,52 +10530,50 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_181_9795_Lambda {
         args_2: OpIndex,
         args_3: OpIndex,
         args_4: StringToCaseIntlOp_Kind,
-        args_5: LazyDeoptOnThrow,
+        args_5: StrongAlias<LazyDeoptOnThrowTag, bool>,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceStringToCaseIntlContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_OpIndex_020e(args, args_2, args_3, args_4, args_5)
+        turboshaft_UniformReducerAdapter_ReduceStringToCaseIntlContinuation_bdb6d::<SimplifiedOptimizationReducer_52fc>::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc).Reduce_OpIndex_OpIndex_020e(args, args_2, args_3, args_4, args_5)
     }
 }
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_168_5f45_Lambda {
     #[inline]
-    pub unsafe fn call_OpIndex_OpIndex_OpIndex(
+    pub unsafe fn turboshaft_call_OpIndex_OpIndex_OpIndex_OpIndex_OpIndex_OpIndex_const_63_e81a1(
         this: *const Self,
         args: OpIndex,
         args_2: OpIndex,
         args_3: OpIndex,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceStringSubstringContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_OpIndex_OpIndex(args, args_2, args_3)
+        turboshaft_UniformReducerAdapter_ReduceStringSubstringContinuation_9ea99::<SimplifiedOptimizationReducer_52fc>::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc).turboshaft_Reduce_OpIndex_OpIndex_OpIndex_OpIndex_OpIndex_OpIndex_const_147_24281(args, args_2, args_3)
     }
 }
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_163_52da_Lambda {
     #[inline]
-    pub unsafe fn call_OpIndex_OpIndex(this: *const Self, args: OpIndex, args_2: OpIndex) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceStringFromCodePointAtContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_OpIndex(args, args_2)
+    pub unsafe fn turboshaft_call_OpIndex_OpIndex_OpIndex_OpIndex_const_63_5ba6a(
+        this: *const Self,
+        args: OpIndex,
+        args_2: OpIndex,
+    ) -> OpIndex {
+        turboshaft_UniformReducerAdapter_ReduceStringFromCodePointAtContinuation_a3261::<
+            SimplifiedOptimizationReducer_52fc,
+        >::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc)
+        .turboshaft_Reduce_OpIndex_OpIndex_OpIndex_OpIndex_const_147_14308(args, args_2)
     }
 }
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_160_5211_Lambda {
     #[inline]
-    pub unsafe fn call_OpIndex_OpIndex_Kind(
+    pub unsafe fn turboshaft_call_OpIndex_OpIndex_Kind_OpIndex_OpIndex_Kind_const_63_13a68(
         this: *const Self,
         args: OpIndex,
         args_2: OpIndex,
         args_3: StringAtOp_Kind,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceStringAtContinuation::new(
+        turboshaft_UniformReducerAdapter_ReduceStringAtContinuation_df29d::<SimplifiedOptimizationReducer_52fc>::new(
             (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
         )
-        .Reduce_OpIndex_OpIndex_Kind(args, args_2, args_3)
+        .turboshaft_Reduce_OpIndex_OpIndex_Kind_OpIndex_OpIndex_Kind_const_147_a8f8f(args, args_2, args_3)
     }
 }
 
@@ -10706,9 +10585,9 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_136_1771_Lambda {
         args_2: ConvertJSPrimitiveToUntaggedOp_UntaggedKind,
         args_3: ConvertJSPrimitiveToUntaggedOp_InputAssumptions,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceConvertJSPrimitiveToUntaggedContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
+        turboshaft_UniformReducerAdapter_ReduceConvertJSPrimitiveToUntaggedContinuation_581e9::<
+            SimplifiedOptimizationReducer_52fc,
+        >::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc)
         .Reduce_OpIndex_9a0b(args, args_2, args_3)
     }
 }
@@ -10721,9 +10600,9 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_140_939f_Lambda {
         args_2: TruncateJSPrimitiveToUntaggedOp_UntaggedKind,
         args_3: TruncateJSPrimitiveToUntaggedOp_InputAssumptions,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceTruncateJSPrimitiveToUntaggedContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
+        turboshaft_UniformReducerAdapter_ReduceTruncateJSPrimitiveToUntaggedContinuation_1d223::<
+            SimplifiedOptimizationReducer_52fc,
+        >::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc)
         .Reduce_OpIndex_e2c4(args, args_2, args_3)
         .base
     }
@@ -10738,9 +10617,9 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_135_d366_Lambda {
         args_3: OpIndex,
         args_4: ConvertReceiverMode,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceConvertJSPrimitiveToObjectContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
+        turboshaft_UniformReducerAdapter_ReduceConvertJSPrimitiveToObjectContinuation_3fca1::<
+            SimplifiedOptimizationReducer_52fc,
+        >::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc)
         .Reduce_OpIndex_OpIndex_ebb9(args, args_2, args_3, args_4)
     }
 }
@@ -10754,9 +10633,9 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_141_927e_Lambda {
         args_3: ConvertJSPrimitiveToUntaggedOrDeoptOp_JSPrimitiveKind,
         args_4: FeedbackSource,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceTruncateJSPrimitiveToWord32OrDeoptContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
+        turboshaft_UniformReducerAdapter_ReduceTruncateJSPrimitiveToWord32OrDeoptContinuation_54647::<
+            SimplifiedOptimizationReducer_52fc,
+        >::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc)
         .Reduce_OpIndex_OpIndex_c502(args, args_2, args_3, args_4)
         .base
     }
@@ -10770,7 +10649,7 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_106_8ae0_Lambda {
         args_2: u16,
         args_3: RegisterRepresentation,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceProjectionContinuation::new(
+        turboshaft_UniformReducerAdapter_ReduceProjectionContinuation_ffa27::<SimplifiedOptimizationReducer_52fc>::new(
             (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
         )
         .Reduce_OpIndex_u16_20a4(args, args_2, args_3)
@@ -10779,11 +10658,12 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_106_8ae0_Lambda {
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_43_7e03_Lambda {
     #[inline]
-    pub unsafe fn call_OpIndex_Kind(this: *const Self, args: OpIndex, args_2: Simd128SplatOp_Kind) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceSimd128SplatContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_Kind(args, args_2)
+    pub unsafe fn turboshaft_call_OpIndex_Kind_OpIndex_Kind_const_63_1ec0f(
+        this: *const Self,
+        args: OpIndex,
+        args_2: Simd128SplatOp_Kind,
+    ) -> OpIndex {
+        turboshaft_UniformReducerAdapter_ReduceSimd128SplatContinuation_178eb::<SimplifiedOptimizationReducer_52fc>::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc).turboshaft_Reduce_OpIndex_Kind_OpIndex_Kind_const_147_03283(args, args_2)
     }
 }
 
@@ -10801,7 +10681,7 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_109_07db_Lambda {
         args_8: MemoryAccessKind,
         args_9: RegisterRepresentation,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceAtomicRMWContinuation::new(
+        turboshaft_UniformReducerAdapter_ReduceAtomicRMWContinuation_032db::<SimplifiedOptimizationReducer_52fc>::new(
             (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
         )
         .Reduce_OpIndex_OpIndex_aec8(args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9)
@@ -10811,7 +10691,7 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_109_07db_Lambda {
 impl ExplicitTruncationReducer_14fc_ReduceOperation_7_1be4_Lambda {
     #[inline]
     pub unsafe fn call_OpIndex_56fc(this: *const Self, args: OpIndex, args_2: *const DeoptimizeParameters) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceDeoptimizeContinuation::new(
+        turboshaft_UniformReducerAdapter_ReduceDeoptimizeContinuation_54491::<SimplifiedOptimizationReducer_52fc>::new(
             (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
         )
         .Reduce_OpIndex_0c8d(args, args_2)
@@ -10821,16 +10701,23 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_7_1be4_Lambda {
 impl ExplicitTruncationReducer_14fc_ReduceOperation_177_363a_Lambda {
     #[inline]
     pub unsafe fn call_OpIndex_FeedbackSource(this: *const Self, args: OpIndex, args_2: FeedbackSource) -> OpIndex {
-        UniformReducerAdapter_9d63_ReducePrepareForLoopContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_FeedbackSource(args, args_2)
+        turboshaft_UniformReducerAdapter_ReducePrepareForLoopContinuation_fa301::<SimplifiedOptimizationReducer_52fc>::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc).turboshaft_Reduce_OpIndex_FeedbackSource_OpIndex_FeedbackSource_const_147_c9959(args, args_2)
     }
 }
 
-impl ExplicitTruncationReducer_14fc_ReduceOperation_76_3d74_Lambda {
+impl<T: Copy, Ts3: Copy, Ts4: Copy>
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_5cf5b<
+        76,
+        turboshaft_UniformReducerAdapter_ReduceChangeContinuation_8aa35<SimplifiedOptimizationReducer_52fc>,
+        V<T>,
+        ChangeOp_Kind,
+        ChangeOp_Assumption,
+        Ts3,
+        Ts4,
+    >
+{
     #[inline]
-    pub unsafe fn call_OpIndex_Kind_4b1e(
+    pub unsafe fn call(
         this: *const Self,
         args: OpIndex,
         args_2: ChangeOp_Kind,
@@ -10838,165 +10725,71 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_76_3d74_Lambda {
         args_4: RegisterRepresentation,
         args_5: RegisterRepresentation,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceChangeContinuation::new(
+        turboshaft_UniformReducerAdapter_ReduceChangeContinuation_8aa35::<SimplifiedOptimizationReducer_52fc>::new(
             (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
         )
         .Reduce_OpIndex_Kind_83ee(args, args_2, args_3, args_4, args_5)
     }
 }
 
-impl ExplicitTruncationReducer_14fc_ReduceOperation_76_db1b_Lambda {
+impl<const N: usize>
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_8a9f5<
+        73,
+        turboshaft_UniformReducerAdapter_ReduceFloatUnaryContinuation_c28c5<SimplifiedOptimizationReducer_52fc>,
+        V<FloatWithBits<N>>,
+        FloatUnaryOp_Kind,
+        FloatRepresentation,
+    >
+{
     #[inline]
-    pub unsafe fn call_OpIndex_Kind_7b29(
-        this: *const Self,
-        args: OpIndex,
-        args_2: ChangeOp_Kind,
-        args_3: ChangeOp_Assumption,
-        args_4: RegisterRepresentation,
-        args_5: RegisterRepresentation,
-    ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceChangeContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_Kind_83ee(args, args_2, args_3, args_4, args_5)
-    }
-}
-
-impl ExplicitTruncationReducer_14fc_ReduceOperation_73_afeb_Lambda {
-    #[inline]
-    pub unsafe fn call_OpIndex_Kind_FloatRepresentation(
+    pub unsafe fn call_FloatRepresentation(
         this: *const Self,
         args: OpIndex,
         args_2: FloatUnaryOp_Kind,
         args_3: FloatRepresentation,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceFloatUnaryContinuation::new(
+        turboshaft_UniformReducerAdapter_ReduceFloatUnaryContinuation_c28c5::<SimplifiedOptimizationReducer_52fc>::new(
             (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
         )
-        .Reduce_OpIndex_Kind_FloatRepresentation(args, args_2, args_3)
+        .turboshaft_Reduce_OpIndex_Kind_FloatRepresentation_OpIndex_Kind_FloatRepresentation_const_147_d11fe(
+            args, args_2, args_3,
+        )
     }
 }
 
-impl ExplicitTruncationReducer_14fc_ReduceOperation_75_7c8c_Lambda {
+impl<const N: usize>
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a6e65<
+        65,
+        turboshaft_UniformReducerAdapter_ReduceFloatBinopContinuation_d6a41<SimplifiedOptimizationReducer_52fc>,
+        V<FloatWithBits<N>>,
+        V<FloatWithBits<N>>,
+        FloatBinopOp_Kind,
+        FloatRepresentation,
+    >
+{
     #[inline]
-    pub unsafe fn call_OpIndex_OpIndex_c7df(
-        this: *const Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: ComparisonOp_Kind,
-        args_4: RegisterRepresentation,
-    ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceComparisonContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_OpIndex_ba1b(args, args_2, args_3, args_4)
-    }
-}
-
-impl ExplicitTruncationReducer_14fc_ReduceOperation_65_db70_Lambda {
-    #[inline]
-    pub unsafe fn call_OpIndex_OpIndex_9186(
+    pub unsafe fn call_FloatRepresentation(
         this: *const Self,
         args: OpIndex,
         args_2: OpIndex,
         args_3: FloatBinopOp_Kind,
         args_4: FloatRepresentation,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceFloatBinopContinuation::new(
+        turboshaft_UniformReducerAdapter_ReduceFloatBinopContinuation_d6a41::<SimplifiedOptimizationReducer_52fc>::new(
             (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
         )
         .Reduce_OpIndex_OpIndex_6e7b(args, args_2, args_3, args_4)
-    }
-}
-
-impl ExplicitTruncationReducer_14fc_ReduceOperation_76_b4b2_Lambda {
-    #[inline]
-    pub unsafe fn call_OpIndex_Kind_30cd(
-        this: *const Self,
-        args: OpIndex,
-        args_2: ChangeOp_Kind,
-        args_3: ChangeOp_Assumption,
-        args_4: RegisterRepresentation,
-        args_5: RegisterRepresentation,
-    ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceChangeContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_Kind_83ee(args, args_2, args_3, args_4, args_5)
-    }
-}
-
-impl ExplicitTruncationReducer_14fc_ReduceOperation_76_3e2a_Lambda {
-    #[inline]
-    pub unsafe fn call_OpIndex_Kind_5972(
-        this: *const Self,
-        args: OpIndex,
-        args_2: ChangeOp_Kind,
-        args_3: ChangeOp_Assumption,
-        args_4: RegisterRepresentation,
-        args_5: RegisterRepresentation,
-    ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceChangeContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_Kind_83ee(args, args_2, args_3, args_4, args_5)
-    }
-}
-
-impl ExplicitTruncationReducer_14fc_ReduceOperation_73_f532_Lambda {
-    #[inline]
-    pub unsafe fn call_OpIndex_Kind_FloatRepresentation(
-        this: *const Self,
-        args: OpIndex,
-        args_2: FloatUnaryOp_Kind,
-        args_3: FloatRepresentation,
-    ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceFloatUnaryContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_Kind_FloatRepresentation(args, args_2, args_3)
     }
 }
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_131_4d06_Lambda {
     #[inline]
-    pub unsafe fn call_OpIndex_OpIndex(this: *const Self, args: OpIndex, args_2: OpIndex) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceFloat64SameValueContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_OpIndex(args, args_2)
-    }
-}
-
-impl ExplicitTruncationReducer_14fc_ReduceOperation_75_20e4_Lambda {
-    #[inline]
-    pub unsafe fn call_OpIndex_OpIndex_d83a(
+    pub unsafe fn turboshaft_call_OpIndex_OpIndex_OpIndex_OpIndex_const_63_1e09c(
         this: *const Self,
         args: OpIndex,
         args_2: OpIndex,
-        args_3: ComparisonOp_Kind,
-        args_4: RegisterRepresentation,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceComparisonContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_OpIndex_ba1b(args, args_2, args_3, args_4)
-    }
-}
-
-impl ExplicitTruncationReducer_14fc_ReduceOperation_65_22c5_Lambda {
-    #[inline]
-    pub unsafe fn call_OpIndex_OpIndex_3055(
-        this: *const Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: FloatBinopOp_Kind,
-        args_4: FloatRepresentation,
-    ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceFloatBinopContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_OpIndex_6e7b(args, args_2, args_3, args_4)
+        turboshaft_UniformReducerAdapter_ReduceFloat64SameValueContinuation_ba8cd::<SimplifiedOptimizationReducer_52fc>::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc).turboshaft_Reduce_OpIndex_OpIndex_OpIndex_OpIndex_const_147_63549(args, args_2)
     }
 }
 
@@ -11004,14 +10797,14 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_144_1a38_Lambda {
     #[inline]
     pub unsafe fn call_V_LazyFrameState_efc8(
         this: *const Self,
-        args: V_LazyFrameState,
+        args: V<LazyFrameState>,
         args_2: OpIndex,
-        args_3: V_Context,
-        args_4: Vector_OpIndex,
+        args_3: V<Context>,
+        args_4: base_Vector_02473<OpIndex>,
         args_5: *const FastApiCallParameters,
-        args_6: Vector_const_RegisterRepresentation,
+        args_6: base_Vector_d161b<RegisterRepresentation>,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceFastApiCallContinuation::new(
+        turboshaft_UniformReducerAdapter_ReduceFastApiCallContinuation_91e79::<SimplifiedOptimizationReducer_52fc>::new(
             (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
         )
         .Reduce_V_LazyFrameState_3a47(args, args_2, args_3, args_4, args_5, args_6)
@@ -11026,7 +10819,7 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_128_330d_Lambda {
         args_2: NumericKind,
         args_3: FloatRepresentation,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceFloatIsContinuation::new(
+        turboshaft_UniformReducerAdapter_ReduceFloatIsContinuation_0ef5b::<SimplifiedOptimizationReducer_52fc>::new(
             (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
         )
         .Reduce_OpIndex_fad8(args, args_2, args_3)
@@ -11042,7 +10835,7 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_77_6b10_Lambda {
         args_3: FloatRepresentation,
         args_4: WordRepresentation,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceTryChangeContinuation::new(
+        turboshaft_UniformReducerAdapter_ReduceTryChangeContinuation_a746b::<SimplifiedOptimizationReducer_52fc>::new(
             (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
         )
         .Reduce_OpIndex_Kind_9ab1(args, args_2, args_3, args_4)
@@ -11059,9 +10852,9 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_138_a909_Lambda {
         args_4: ConvertUntaggedToJSPrimitiveOp_InputInterpretation,
         args_5: CheckForMinusZeroMode,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceConvertUntaggedToJSPrimitiveContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
+        turboshaft_UniformReducerAdapter_ReduceConvertUntaggedToJSPrimitiveContinuation_462f9::<
+            SimplifiedOptimizationReducer_52fc,
+        >::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc)
         .Reduce_OpIndex_cc5b(args, args_2, args_3, args_4, args_5)
     }
 }
@@ -11076,11 +10869,7 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_133_51e1_Lambda {
         args_4: CheckForMinusZeroMode,
         args_5: FeedbackSource,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceChangeOrDeoptContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_OpIndex_4e13(args, args_2, args_3, args_4, args_5)
-        .base
+        turboshaft_UniformReducerAdapter_ReduceChangeOrDeoptContinuation_f8a27::<SimplifiedOptimizationReducer_52fc>::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc).Reduce_OpIndex_OpIndex_4e13(args, args_2, args_3, args_4, args_5).base
     }
 }
 
@@ -11094,9 +10883,9 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_139_19de_Lambda {
         args_4: ConvertWordToSmiOrDeoptOp_InputInterpretation,
         args_5: FeedbackSource,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceConvertWordToSmiOrDeoptContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
+        turboshaft_UniformReducerAdapter_ReduceConvertWordToSmiOrDeoptContinuation_63aa7::<
+            SimplifiedOptimizationReducer_52fc,
+        >::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc)
         .Reduce_OpIndex_OpIndex_9e88(args, args_2, args_3, args_4, args_5)
     }
 }
@@ -11113,24 +10902,33 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_123_d578_Lambda {
         args_6: FeedbackSource,
         args_7: CheckForMinusZeroMode,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceWordBinopDeoptOnOverflowContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
+        turboshaft_UniformReducerAdapter_ReduceWordBinopDeoptOnOverflowContinuation_9ab05::<
+            SimplifiedOptimizationReducer_52fc,
+        >::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc)
         .Reduce_OpIndex_OpIndex_7eb2(args, args_2, args_3, args_4, args_5, args_6, args_7)
         .base
     }
 }
 
-impl ExplicitTruncationReducer_14fc_ReduceOperation_74_305a_Lambda {
+impl<T: Copy>
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a6e65<
+        74,
+        turboshaft_UniformReducerAdapter_ReduceShiftContinuation_bf627<SimplifiedOptimizationReducer_52fc>,
+        V<T>,
+        V<WordWithBits<32>>,
+        ShiftOp_Kind,
+        WordRepresentation,
+    >
+{
     #[inline]
-    pub unsafe fn call_OpIndex_OpIndex_a1e7(
+    pub unsafe fn turboshaft_call_OpIndex_OpIndex_Kind_WordRepresentation_const_6_b68fd(
         this: *const Self,
         args: OpIndex,
         args_2: OpIndex,
         args_3: ShiftOp_Kind,
         args_4: WordRepresentation,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceShiftContinuation::new(
+        turboshaft_UniformReducerAdapter_ReduceShiftContinuation_bf627::<SimplifiedOptimizationReducer_52fc>::new(
             (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
         )
         .Reduce_OpIndex_OpIndex_f31a(args, args_2, args_3, args_4)
@@ -11142,10 +10940,10 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_2_b03a_Lambda {
     pub unsafe fn call_OpIndex_a7e6(
         this: *const Self,
         args: OpIndex,
-        args_2: Vector_OpIndex,
+        args_2: base_Vector_02473<OpIndex>,
         args_3: *const TSCallDescriptor,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceTailCallContinuation::new(
+        turboshaft_UniformReducerAdapter_ReduceTailCallContinuation_bbf0d::<SimplifiedOptimizationReducer_52fc>::new(
             (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
         )
         .Reduce_OpIndex_151d(args, args_2, args_3)
@@ -11156,14 +10954,16 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_102_31cc_Lambda {
     #[inline]
     pub unsafe fn call_V_CallTarget_f64b(
         this: *const Self,
-        args: V_CallTarget,
-        args_2: OptionalV_LazyFrameState,
-        args_3: Vector_OpIndex,
+        args: V<CallTarget>,
+        args_2: OptionalV<LazyFrameState>,
+        args_3: base_Vector_02473<OpIndex>,
         args_4: *const TSCallDescriptor,
         args_5: OpEffects,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceCallContinuation::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc)
-            .Reduce_V_CallTarget_c28e(args, args_2, args_3, args_4, args_5)
+        turboshaft_UniformReducerAdapter_ReduceCallContinuation_892a3::<SimplifiedOptimizationReducer_52fc>::new(
+            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
+        )
+        .Reduce_V_CallTarget_c28e(args, args_2, args_3, args_4, args_5)
     }
 }
 
@@ -11175,30 +10975,32 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_45_4112_Lambda {
         args_2: Simd128ExtractLaneOp_Kind,
         args_3: u8,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceSimd128ExtractLaneContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_Kind_u8(args, args_2, args_3)
+        turboshaft_UniformReducerAdapter_ReduceSimd128ExtractLaneContinuation_b9fb7::<SimplifiedOptimizationReducer_52fc>::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc).turboshaft_Reduce_OpIndex_Kind_u8_OpIndex_Kind_u8_const_147_1fa7d(args, args_2, args_3)
     }
 }
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_42_93ac_Lambda {
     #[inline]
-    pub unsafe fn call_OpIndex_Kind(this: *const Self, args: OpIndex, args_2: Simd128TestOp_Kind) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceSimd128TestContinuation::new(
+    pub unsafe fn turboshaft_call_OpIndex_Kind_OpIndex_Kind_const_63_df00b(
+        this: *const Self,
+        args: OpIndex,
+        args_2: Simd128TestOp_Kind,
+    ) -> OpIndex {
+        turboshaft_UniformReducerAdapter_ReduceSimd128TestContinuation_46313::<SimplifiedOptimizationReducer_52fc>::new(
             (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
         )
-        .Reduce_OpIndex_Kind(args, args_2)
+        .turboshaft_Reduce_OpIndex_Kind_OpIndex_Kind_const_147_be9f9(args, args_2)
     }
 }
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_39_cd5e_Lambda {
     #[inline]
-    pub unsafe fn call_OpIndex_Kind(this: *const Self, args: OpIndex, args_2: Simd128UnaryOp_Kind) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceSimd128UnaryContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_Kind(args, args_2)
+    pub unsafe fn turboshaft_call_OpIndex_Kind_OpIndex_Kind_const_63_2af2e(
+        this: *const Self,
+        args: OpIndex,
+        args_2: Simd128UnaryOp_Kind,
+    ) -> OpIndex {
+        turboshaft_UniformReducerAdapter_ReduceSimd128UnaryContinuation_ceb23::<SimplifiedOptimizationReducer_52fc>::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc).turboshaft_Reduce_OpIndex_Kind_OpIndex_Kind_const_147_554ce(args, args_2)
     }
 }
 
@@ -11211,76 +11013,65 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_46_b532_Lambda {
         args_3: Simd128ReplaceLaneOp_Kind,
         args_4: u8,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceSimd128ReplaceLaneContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_OpIndex_Kind_u8(args, args_2, args_3, args_4)
+        turboshaft_UniformReducerAdapter_ReduceSimd128ReplaceLaneContinuation_80efb::<SimplifiedOptimizationReducer_52fc>::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc).turboshaft_Reduce_OpIndex_OpIndex_Kind_u8_OpIndex_OpIndex_Kind_u8_const_147_9b75d(args, args_2, args_3, args_4)
     }
 }
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_38_3905_Lambda {
     #[inline]
-    pub unsafe fn call_OpIndex_OpIndex_Kind(
+    pub unsafe fn turboshaft_call_OpIndex_OpIndex_Kind_OpIndex_OpIndex_Kind_const_63_45025(
         this: *const Self,
         args: OpIndex,
         args_2: OpIndex,
         args_3: Simd128BinopOp_Kind,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceSimd128BinopContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_OpIndex_Kind(args, args_2, args_3)
+        turboshaft_UniformReducerAdapter_ReduceSimd128BinopContinuation_4345b::<SimplifiedOptimizationReducer_52fc>::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc).turboshaft_Reduce_OpIndex_OpIndex_Kind_OpIndex_OpIndex_Kind_const_147_9b3f0(args, args_2, args_3)
     }
 }
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_44_1d43_Lambda {
     #[inline]
-    pub unsafe fn call_OpIndex_OpIndex_OpIndex_Kind(
+    pub unsafe fn turboshaft_call_OpIndex_OpIndex_OpIndex_Kind_OpIndex_OpIndex_OpIndex_Kind_const_63_f48e7(
         this: *const Self,
         args: OpIndex,
         args_2: OpIndex,
         args_3: OpIndex,
         args_4: Simd128TernaryOp_Kind,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceSimd128TernaryContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_OpIndex_OpIndex_Kind(args, args_2, args_3, args_4)
+        turboshaft_UniformReducerAdapter_ReduceSimd128TernaryContinuation_f480d::<SimplifiedOptimizationReducer_52fc>::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc).turboshaft_Reduce_OpIndex_OpIndex_OpIndex_Kind_OpIndex_OpIndex_OpIndex_Kind_const_147_bd830(args, args_2, args_3, args_4)
     }
 }
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_41_ddf5_Lambda {
     #[inline]
-    pub unsafe fn call_OpIndex_OpIndex_Kind(
+    pub unsafe fn turboshaft_call_OpIndex_OpIndex_Kind_OpIndex_OpIndex_Kind_const_63_b7870(
         this: *const Self,
         args: OpIndex,
         args_2: OpIndex,
         args_3: Simd128ShiftOp_Kind,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceSimd128ShiftContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_OpIndex_Kind(args, args_2, args_3)
+        turboshaft_UniformReducerAdapter_ReduceSimd128ShiftContinuation_778c5::<SimplifiedOptimizationReducer_52fc>::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc).turboshaft_Reduce_OpIndex_OpIndex_Kind_OpIndex_OpIndex_Kind_const_147_e93f5(args, args_2, args_3)
     }
 }
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_159_6e24_Lambda {
     #[inline]
     pub unsafe fn call_OpIndex_const_i8_ptr(this: *const Self, args: OpIndex, args_2: *const i8) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceStaticAssertContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_const_i8_ptr(args, args_2)
+        turboshaft_UniformReducerAdapter_ReduceStaticAssertContinuation_b5fc7::<SimplifiedOptimizationReducer_52fc>::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc).turboshaft_Reduce_OpIndex_const_i8_ptr_OpIndex_i8_ptr_const_147_d6cbb(args, args_2)
     }
 }
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_4_8dd2_Lambda {
     #[inline]
-    pub unsafe fn call_OpIndex_Vector_OpIndex(this: *const Self, args: OpIndex, args_2: Vector_OpIndex) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceReturnContinuation::new(
+    pub unsafe fn call_OpIndex_Vector_OpIndex(
+        this: *const Self,
+        args: OpIndex,
+        args_2: base_Vector_02473<OpIndex>,
+    ) -> OpIndex {
+        turboshaft_UniformReducerAdapter_ReduceReturnContinuation_36c61::<SimplifiedOptimizationReducer_52fc>::new(
             (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
         )
-        .Reduce_OpIndex_Vector_OpIndex(args, args_2)
+        .turboshaft_Reduce_OpIndex_Vector_OpIndex_OpIndex_Vector_OpIndex_const_147_5fb33(args, args_2)
     }
 }
 
@@ -11289,11 +11080,11 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_6_450f_Lambda {
     pub unsafe fn call_OpIndex_3ae8(
         this: *const Self,
         args: OpIndex,
-        args_2: Vector_Case,
+        args_2: base_Vector_02473<SwitchOp_Case>,
         args_3: *mut Block,
         args_4: BranchHint,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceSwitchContinuation::new(
+        turboshaft_UniformReducerAdapter_ReduceSwitchContinuation_f3b33::<SimplifiedOptimizationReducer_52fc>::new(
             (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
         )
         .Reduce_OpIndex_4aa0(args, args_2, args_3, args_4)
@@ -11302,15 +11093,8 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_6_450f_Lambda {
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_187_850f_Lambda {
     #[inline]
-    pub unsafe fn call_OpIndex_ExternalPointerTagRange(
-        this: *const Self,
-        args: OpIndex,
-        args_2: ExternalPointerTagRange,
-    ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceLoadExternalPointerContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_ExternalPointerTagRange(args, args_2)
+    pub unsafe fn call_OpIndex_ExternalPointerTagRange(this: *const Self, args: OpIndex, args_2: TagRange) -> OpIndex {
+        turboshaft_UniformReducerAdapter_ReduceLoadExternalPointerContinuation_5a95b::<SimplifiedOptimizationReducer_52fc>::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc).turboshaft_Reduce_OpIndex_ExternalPointerTagRange_OpIndex_ExternalPointerTagRange_const_147_01a7d(args, args_2)
     }
 }
 
@@ -11323,44 +11107,10 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_5_e5cc_Lambda {
         args_3: *mut Block,
         args_4: BranchHint,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceBranchContinuation::new(
+        turboshaft_UniformReducerAdapter_ReduceBranchContinuation_e02ab::<SimplifiedOptimizationReducer_52fc>::new(
             (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
         )
         .Reduce_OpIndex_f59e(args, args_2, args_3, args_4)
-    }
-}
-
-impl ExplicitTruncationReducer_14fc_ReduceOperation_76_2f82_Lambda {
-    #[inline]
-    pub unsafe fn call_OpIndex_Kind_1670(
-        this: *const Self,
-        args: OpIndex,
-        args_2: ChangeOp_Kind,
-        args_3: ChangeOp_Assumption,
-        args_4: RegisterRepresentation,
-        args_5: RegisterRepresentation,
-    ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceChangeContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_Kind_83ee(args, args_2, args_3, args_4, args_5)
-    }
-}
-
-impl ExplicitTruncationReducer_14fc_ReduceOperation_76_da5f_Lambda {
-    #[inline]
-    pub unsafe fn call_OpIndex_Kind_c61b(
-        this: *const Self,
-        args: OpIndex,
-        args_2: ChangeOp_Kind,
-        args_3: ChangeOp_Assumption,
-        args_4: RegisterRepresentation,
-        args_5: RegisterRepresentation,
-    ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceChangeContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_Kind_83ee(args, args_2, args_3, args_4, args_5)
     }
 }
 
@@ -11373,46 +11123,66 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_94_e03d_Lambda {
         args_3: bool,
         args_4: TrapId,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceTrapIfContinuation::new(
+        turboshaft_UniformReducerAdapter_ReduceTrapIfContinuation_f0b55::<SimplifiedOptimizationReducer_52fc>::new(
             (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
         )
         .Reduce_OpIndex_218e(args, args_2, args_3, args_4)
     }
 }
 
-impl ExplicitTruncationReducer_14fc_ReduceOperation_72_7c24_Lambda {
+impl<const N: usize>
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_8a9f5<
+        72,
+        turboshaft_UniformReducerAdapter_ReduceOverflowCheckedUnaryContinuation_f71db<
+            SimplifiedOptimizationReducer_52fc,
+        >,
+        V<WordWithBits<N>>,
+        OverflowCheckedUnaryOp_Kind,
+        WordRepresentation,
+    >
+{
     #[inline]
-    pub unsafe fn call_OpIndex_Kind_WordRepresentation(
+    pub unsafe fn turboshaft_call_OpIndex_Kind_WordRepresentation_const_63_ea321(
         this: *const Self,
         args: OpIndex,
         args_2: OverflowCheckedUnaryOp_Kind,
         args_3: WordRepresentation,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceOverflowCheckedUnaryContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
+        turboshaft_UniformReducerAdapter_ReduceOverflowCheckedUnaryContinuation_f71db::<
+            SimplifiedOptimizationReducer_52fc,
+        >::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc)
+        .turboshaft_Reduce_OpIndex_Kind_WordRepresentation_OpIndex_Kind_WordRepresentation_const_147_317ad(
+            args, args_2, args_3,
         )
-        .Reduce_OpIndex_Kind_WordRepresentation(args, args_2, args_3)
     }
 }
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_170_5236_Lambda {
     #[inline]
-    pub unsafe fn call_OpIndex_OpIndex_OpIndex(
+    pub unsafe fn turboshaft_call_OpIndex_OpIndex_OpIndex_OpIndex_OpIndex_OpIndex_const_63_61895(
         this: *const Self,
         args: OpIndex,
         args_2: OpIndex,
         args_3: OpIndex,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceNewConsStringContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_OpIndex_OpIndex(args, args_2, args_3)
+        turboshaft_UniformReducerAdapter_ReduceNewConsStringContinuation_f9a01::<SimplifiedOptimizationReducer_52fc>::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc).turboshaft_Reduce_OpIndex_OpIndex_OpIndex_OpIndex_OpIndex_OpIndex_const_147_91f90(args, args_2, args_3)
     }
 }
 
-impl ExplicitTruncationReducer_14fc_ReduceOperation_80_c3d5_Lambda {
+impl<T: Copy, U: Copy>
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_1845d<
+        80,
+        turboshaft_UniformReducerAdapter_ReduceSelectContinuation_c0f79<SimplifiedOptimizationReducer_52fc>,
+        V<WordWithBits<32>>,
+        V<T>,
+        V<U>,
+        RegisterRepresentation,
+        BranchHint,
+        SelectOp_Implementation,
+    >
+{
     #[inline]
-    pub unsafe fn call_OpIndex_OpIndex_f1fd(
+    pub unsafe fn call(
         this: *const Self,
         args: OpIndex,
         args_2: OpIndex,
@@ -11421,25 +11191,7 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_80_c3d5_Lambda {
         args_5: BranchHint,
         args_6: SelectOp_Implementation,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceSelectContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_OpIndex_a8b3(args, args_2, args_3, args_4, args_5, args_6)
-    }
-}
-
-impl ExplicitTruncationReducer_14fc_ReduceOperation_80_a4e2_Lambda {
-    #[inline]
-    pub unsafe fn call_OpIndex_OpIndex_871e(
-        this: *const Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: OpIndex,
-        args_4: RegisterRepresentation,
-        args_5: BranchHint,
-        args_6: SelectOp_Implementation,
-    ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceSelectContinuation::new(
+        turboshaft_UniformReducerAdapter_ReduceSelectContinuation_c0f79::<SimplifiedOptimizationReducer_52fc>::new(
             (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
         )
         .Reduce_OpIndex_OpIndex_a8b3(args, args_2, args_3, args_4, args_5, args_6)
@@ -11455,104 +11207,48 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_93_a8c3_Lambda {
         args_3: bool,
         args_4: *const DeoptimizeParameters,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceDeoptimizeIfContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_OpIndex_f3c6(args, args_2, args_3, args_4)
-    }
-}
-
-impl ExplicitTruncationReducer_14fc_ReduceOperation_80_e8ec_Lambda {
-    #[inline]
-    pub unsafe fn call_OpIndex_OpIndex_03bd(
-        this: *const Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: OpIndex,
-        args_4: RegisterRepresentation,
-        args_5: BranchHint,
-        args_6: SelectOp_Implementation,
-    ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceSelectContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_OpIndex_a8b3(args, args_2, args_3, args_4, args_5, args_6)
+        turboshaft_UniformReducerAdapter_ReduceDeoptimizeIfContinuation_f8a79::<SimplifiedOptimizationReducer_52fc>::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc).Reduce_OpIndex_OpIndex_f3c6(args, args_2, args_3, args_4)
     }
 }
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_78_09fb_Lambda {
     #[inline]
-    pub unsafe fn call_OpIndex_OpIndex(this: *const Self, args: OpIndex, args_2: OpIndex) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceBitcastWord32PairToFloat64Continuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_OpIndex(args, args_2)
-    }
-}
-
-impl ExplicitTruncationReducer_14fc_ReduceOperation_75_1735_Lambda {
-    #[inline]
-    pub unsafe fn call_OpIndex_OpIndex_0375(
+    pub unsafe fn turboshaft_call_OpIndex_OpIndex_OpIndex_OpIndex_const_63_4baad(
         this: *const Self,
         args: OpIndex,
         args_2: OpIndex,
-        args_3: ComparisonOp_Kind,
-        args_4: RegisterRepresentation,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceComparisonContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_OpIndex_ba1b(args, args_2, args_3, args_4)
+        turboshaft_UniformReducerAdapter_ReduceBitcastWord32PairToFloat64Continuation_4b7ed::<
+            SimplifiedOptimizationReducer_52fc,
+        >::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc)
+        .turboshaft_Reduce_OpIndex_OpIndex_OpIndex_OpIndex_const_147_1bb01(args, args_2)
     }
 }
 
-impl ExplicitTruncationReducer_14fc_ReduceOperation_70_7827_Lambda {
+impl<const N: usize>
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a6e65<
+        70,
+        turboshaft_UniformReducerAdapter_ReduceOverflowCheckedBinopContinuation_c5b6d<
+            SimplifiedOptimizationReducer_52fc,
+        >,
+        V<WordWithBits<N>>,
+        V<WordWithBits<N>>,
+        OverflowCheckedBinopOp_Kind,
+        WordRepresentation,
+    >
+{
     #[inline]
-    pub unsafe fn call_OpIndex_OpIndex_6c84(
+    pub unsafe fn turboshaft_call_OpIndex_OpIndex_Kind_WordRepresentation_const_6_51f2f(
         this: *const Self,
         args: OpIndex,
         args_2: OpIndex,
         args_3: OverflowCheckedBinopOp_Kind,
         args_4: WordRepresentation,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceOverflowCheckedBinopContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
+        turboshaft_UniformReducerAdapter_ReduceOverflowCheckedBinopContinuation_c5b6d::<
+            SimplifiedOptimizationReducer_52fc,
+        >::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc)
         .Reduce_OpIndex_OpIndex_9553(args, args_2, args_3, args_4)
-    }
-}
-
-impl ExplicitTruncationReducer_14fc_ReduceOperation_74_479a_Lambda {
-    #[inline]
-    pub unsafe fn call_OpIndex_OpIndex_cb73(
-        this: *const Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: ShiftOp_Kind,
-        args_4: WordRepresentation,
-    ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceShiftContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_OpIndex_f31a(args, args_2, args_3, args_4)
-    }
-}
-
-impl ExplicitTruncationReducer_14fc_ReduceOperation_80_2c29_Lambda {
-    #[inline]
-    pub unsafe fn call_OpIndex_OpIndex_96f5(
-        this: *const Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: OpIndex,
-        args_4: RegisterRepresentation,
-        args_5: BranchHint,
-        args_6: SelectOp_Implementation,
-    ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceSelectContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_OpIndex_a8b3(args, args_2, args_3, args_4, args_5, args_6)
     }
 }
 
@@ -11566,79 +11262,74 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_66_b6a5_Lambda {
         args_4: OpIndex,
         args_5: Word32PairBinopOp_Kind,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceWord32PairBinopContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_OpIndex_76c1(args, args_2, args_3, args_4, args_5)
+        turboshaft_UniformReducerAdapter_ReduceWord32PairBinopContinuation_3587b::<SimplifiedOptimizationReducer_52fc>::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc).Reduce_OpIndex_OpIndex_76c1(args, args_2, args_3, args_4, args_5)
     }
 }
 
-impl ExplicitTruncationReducer_14fc_ReduceOperation_64_5bb9_Lambda {
+impl<const N: usize>
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_a6e65<
+        64,
+        turboshaft_UniformReducerAdapter_ReduceWordBinopContinuation_17761<SimplifiedOptimizationReducer_52fc>,
+        V<WordWithBits<N>>,
+        V<WordWithBits<N>>,
+        WordBinopOp_Kind,
+        WordRepresentation,
+    >
+{
     #[inline]
-    pub unsafe fn call_OpIndex_OpIndex_60d2(
+    pub unsafe fn turboshaft_call_OpIndex_OpIndex_Kind_WordRepresentation_const_6_b5237(
         this: *const Self,
         args: OpIndex,
         args_2: OpIndex,
         args_3: WordBinopOp_Kind,
         args_4: WordRepresentation,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceWordBinopContinuation::new(
+        turboshaft_UniformReducerAdapter_ReduceWordBinopContinuation_17761::<SimplifiedOptimizationReducer_52fc>::new(
             (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
         )
         .Reduce_OpIndex_OpIndex_db00(args, args_2, args_3, args_4)
     }
 }
 
-impl ExplicitTruncationReducer_14fc_ReduceOperation_80_3c6e_Lambda {
+impl<const N: usize>
+    turboshaft_ExplicitTruncationReducer_ReduceOperation_Lambda_63_8a9f5<
+        71,
+        turboshaft_UniformReducerAdapter_ReduceWordUnaryContinuation_284a7<SimplifiedOptimizationReducer_52fc>,
+        V<WordWithBits<N>>,
+        WordUnaryOp_Kind,
+        WordRepresentation,
+    >
+{
     #[inline]
-    pub unsafe fn call_OpIndex_OpIndex_dbab(
-        this: *const Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: OpIndex,
-        args_4: RegisterRepresentation,
-        args_5: BranchHint,
-        args_6: SelectOp_Implementation,
-    ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceSelectContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_OpIndex_a8b3(args, args_2, args_3, args_4, args_5, args_6)
-    }
-}
-
-impl ExplicitTruncationReducer_14fc_ReduceOperation_71_4359_Lambda {
-    #[inline]
-    pub unsafe fn call_OpIndex_Kind_WordRepresentation(
+    pub unsafe fn turboshaft_call_OpIndex_Kind_WordRepresentation_const_63_364f7(
         this: *const Self,
         args: OpIndex,
         args_2: WordUnaryOp_Kind,
         args_3: WordRepresentation,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceWordUnaryContinuation::new(
+        turboshaft_UniformReducerAdapter_ReduceWordUnaryContinuation_284a7::<SimplifiedOptimizationReducer_52fc>::new(
             (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
         )
-        .Reduce_OpIndex_Kind_WordRepresentation(args, args_2, args_3)
+        .turboshaft_Reduce_OpIndex_Kind_WordRepresentation_OpIndex_Kind_WordRepresentation_const_147_1171a(
+            args, args_2, args_3,
+        )
     }
 }
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_96_5081_Lambda {
     #[inline]
-    pub unsafe fn call_OpIndex(this: *const Self, args: OpIndex) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceSetStackPointerContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex(args)
+    pub unsafe fn turboshaft_call_OpIndex_OpIndex_const_63_f5d77(this: *const Self, args: OpIndex) -> OpIndex {
+        turboshaft_UniformReducerAdapter_ReduceSetStackPointerContinuation_dcfd3::<SimplifiedOptimizationReducer_52fc>::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc).turboshaft_Reduce_OpIndex_OpIndex_const_147_0b7ca(args)
     }
 }
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_149_d44c_Lambda {
     #[inline]
-    pub unsafe fn call_OpIndex(this: *const Self, args: OpIndex) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceLoadMessageContinuation::new(
+    pub unsafe fn turboshaft_call_OpIndex_OpIndex_const_63_131a8(this: *const Self, args: OpIndex) -> OpIndex {
+        turboshaft_UniformReducerAdapter_ReduceLoadMessageContinuation_1b55b::<SimplifiedOptimizationReducer_52fc>::new(
             (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
         )
-        .Reduce_OpIndex(args)
+        .turboshaft_Reduce_OpIndex_OpIndex_const_147_59c6e(args)
     }
 }
 
@@ -11650,7 +11341,7 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_184_fdf3_Lambda {
         args_2: AllocationType,
         args_3: AllocationAlignment,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceAllocateContinuation::new(
+        turboshaft_UniformReducerAdapter_ReduceAllocateContinuation_2172b::<SimplifiedOptimizationReducer_52fc>::new(
             (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
         )
         .Reduce_OpIndex_453e(args, args_2, args_3)
@@ -11660,44 +11351,10 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_184_fdf3_Lambda {
 impl ExplicitTruncationReducer_14fc_ReduceOperation_90_82c1_Lambda {
     #[inline]
     pub unsafe fn call_OpIndex_StackCheckKind(this: *const Self, args: OpIndex, args_2: StackCheckKind) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceStackPointerGreaterThanContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_StackCheckKind(args, args_2)
-    }
-}
-
-impl ExplicitTruncationReducer_14fc_ReduceOperation_76_6994_Lambda {
-    #[inline]
-    pub unsafe fn call_OpIndex_Kind_016f(
-        this: *const Self,
-        args: OpIndex,
-        args_2: ChangeOp_Kind,
-        args_3: ChangeOp_Assumption,
-        args_4: RegisterRepresentation,
-        args_5: RegisterRepresentation,
-    ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceChangeContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_Kind_83ee(args, args_2, args_3, args_4, args_5)
-    }
-}
-
-impl ExplicitTruncationReducer_14fc_ReduceOperation_76_74f6_Lambda {
-    #[inline]
-    pub unsafe fn call_OpIndex_Kind_dc3e(
-        this: *const Self,
-        args: OpIndex,
-        args_2: ChangeOp_Kind,
-        args_3: ChangeOp_Assumption,
-        args_4: RegisterRepresentation,
-        args_5: RegisterRepresentation,
-    ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceChangeContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_Kind_83ee(args, args_2, args_3, args_4, args_5)
+        turboshaft_UniformReducerAdapter_ReduceStackPointerGreaterThanContinuation_c6a63::<
+            SimplifiedOptimizationReducer_52fc,
+        >::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc)
+        .turboshaft_Reduce_OpIndex_StackCheckKind_OpIndex_StackCheckKind_const_147_f0106(args, args_2)
     }
 }
 
@@ -11709,10 +11366,10 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_157_3e54_Lambda {
         args_2: NewArrayOp_Kind,
         args_3: AllocationType,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceNewArrayContinuation::new(
+        turboshaft_UniformReducerAdapter_ReduceNewArrayContinuation_8df7b::<SimplifiedOptimizationReducer_52fc>::new(
             (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
         )
-        .Reduce_OpIndex_Kind_AllocationType(args, args_2, args_3)
+        .turboshaft_Reduce_OpIndex_Kind_AllocationType_OpIndex_Kind_AllocationType_const_147_0ad26(args, args_2, args_3)
     }
 }
 
@@ -11729,113 +11386,17 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_110_a677_Lambda {
         args_7: AtomicWord32PairOp_Kind,
         args_8: i32,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceAtomicWord32PairContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_13d6(args, args_2, args_3, args_4, args_5, args_6, args_7, args_8)
-    }
-}
-
-impl ExplicitTruncationReducer_14fc_ReduceOperation_72_0cc8_Lambda {
-    #[inline]
-    pub unsafe fn call_OpIndex_Kind_WordRepresentation(
-        this: *const Self,
-        args: OpIndex,
-        args_2: OverflowCheckedUnaryOp_Kind,
-        args_3: WordRepresentation,
-    ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceOverflowCheckedUnaryContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_Kind_WordRepresentation(args, args_2, args_3)
+        turboshaft_UniformReducerAdapter_ReduceAtomicWord32PairContinuation_973d1::<SimplifiedOptimizationReducer_52fc>::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc).Reduce_OpIndex_13d6(args, args_2, args_3, args_4, args_5, args_6, args_7, args_8)
     }
 }
 
 impl ExplicitTruncationReducer_14fc_ReduceOperation_153_51a8_Lambda {
     #[inline]
-    pub unsafe fn call_OpIndex_OpIndex(this: *const Self, args: OpIndex, args_2: OpIndex) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceStoreMessageContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_OpIndex(args, args_2)
-    }
-}
-
-impl ExplicitTruncationReducer_14fc_ReduceOperation_74_cdea_Lambda {
-    #[inline]
-    pub unsafe fn call_OpIndex_OpIndex_cd51(
+    pub unsafe fn turboshaft_call_OpIndex_OpIndex_OpIndex_OpIndex_const_63_489da(
         this: *const Self,
         args: OpIndex,
         args_2: OpIndex,
-        args_3: ShiftOp_Kind,
-        args_4: WordRepresentation,
     ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceShiftContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_OpIndex_f31a(args, args_2, args_3, args_4)
-    }
-}
-
-impl ExplicitTruncationReducer_14fc_ReduceOperation_75_62e4_Lambda {
-    #[inline]
-    pub unsafe fn call_OpIndex_OpIndex_4c5a(
-        this: *const Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: ComparisonOp_Kind,
-        args_4: RegisterRepresentation,
-    ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceComparisonContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_OpIndex_ba1b(args, args_2, args_3, args_4)
-    }
-}
-
-impl ExplicitTruncationReducer_14fc_ReduceOperation_70_bf11_Lambda {
-    #[inline]
-    pub unsafe fn call_OpIndex_OpIndex_a4f2(
-        this: *const Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: OverflowCheckedBinopOp_Kind,
-        args_4: WordRepresentation,
-    ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceOverflowCheckedBinopContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_OpIndex_9553(args, args_2, args_3, args_4)
-    }
-}
-
-impl ExplicitTruncationReducer_14fc_ReduceOperation_64_62b4_Lambda {
-    #[inline]
-    pub unsafe fn call_OpIndex_OpIndex_1e50(
-        this: *const Self,
-        args: OpIndex,
-        args_2: OpIndex,
-        args_3: WordBinopOp_Kind,
-        args_4: WordRepresentation,
-    ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceWordBinopContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_OpIndex_db00(args, args_2, args_3, args_4)
-    }
-}
-
-impl ExplicitTruncationReducer_14fc_ReduceOperation_71_0bc5_Lambda {
-    #[inline]
-    pub unsafe fn call_OpIndex_Kind_WordRepresentation(
-        this: *const Self,
-        args: OpIndex,
-        args_2: WordUnaryOp_Kind,
-        args_3: WordRepresentation,
-    ) -> OpIndex {
-        UniformReducerAdapter_9d63_ReduceWordUnaryContinuation::new(
-            (*this).this_ as *mut SimplifiedOptimizationReducer_52fc,
-        )
-        .Reduce_OpIndex_Kind_WordRepresentation(args, args_2, args_3)
+        turboshaft_UniformReducerAdapter_ReduceStoreMessageContinuation_c2907::<SimplifiedOptimizationReducer_52fc>::new((*this).this_ as *mut SimplifiedOptimizationReducer_52fc).turboshaft_Reduce_OpIndex_OpIndex_OpIndex_OpIndex_const_147_67c1c(args, args_2)
     }
 }

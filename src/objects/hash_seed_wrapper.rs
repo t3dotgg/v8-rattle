@@ -6,12 +6,12 @@
 
 use crate::src::numbers::hash_seed::HashSeed_Data;
 use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::tagged_field::UnalignedValueMember_Data;
+use crate::src::objects::tagged_field::UnalignedValueMember;
 
 impl HashSeedWrapper {
     #[inline]
     pub unsafe fn data(this: *const Self) -> *const HashSeed_Data {
-        UnalignedValueMember_Data::address_const(&raw const (*this).data_)
+        UnalignedValueMember::<HashSeed_Data, 32>::address_const(&raw const (*this).data_)
     }
 }
 
@@ -19,5 +19,5 @@ impl HashSeedWrapper {
 #[derive(Clone, Copy)]
 pub struct HashSeedWrapper {
     pub base: HeapObject,
-    pub data_: UnalignedValueMember_Data,
+    pub data_: UnalignedValueMember<HashSeed_Data, 32>,
 }

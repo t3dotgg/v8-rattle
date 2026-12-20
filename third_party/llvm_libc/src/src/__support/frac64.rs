@@ -12,29 +12,34 @@
 //===----------------------------------------------------------------------===//
 //
 // From third_party/llvm-libc/src/src/__support/frac64.h
-use crate::third_party::llvm_libc::src::src::__support::CPP::array::array_usize_1;
-use crate::third_party::llvm_libc::src::src::__support::big_int::BigInt_64_0;
+use crate::third_party::llvm_libc::src::src::__support::CPP::array::array;
+use crate::third_party::llvm_libc::src::src::__support::big_int::BigInt;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Frac64 {
-    pub base: BigInt_64_0,
+    pub base: BigInt<64, 1>,
 }
 
 impl Frac64 {
     #[inline]
-    pub unsafe fn new(p1: array_usize_1) -> Self { Self { base: BigInt_64_0::new(p1) } }
+    pub unsafe fn new(p1: array<1>) -> Self { Self { base: BigInt::<64, 1>::new(p1) } }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: usize) { BigInt_64_0::ctor_usize_void(this as *mut BigInt_64_0, p1); }
+    pub unsafe fn ctor(this: *mut Self, p1: usize) {
+        BigInt::<64, 1>::ctor_usize::<{ BigInt::<64, 1>::__llvm_libc_cr_WORD_COUNT_a7428 }>(
+            this as *mut BigInt<64, 1>,
+            p1,
+        );
+    }
 
     #[inline(always)]
     pub unsafe fn op_add(this: *const Self, mut other: Self) -> Self {
         rt::local!(v_1, Self);
         Self::ctor(
             v_1,
-            (*array_usize_1::op_index_const(&raw const (*this).base.val, 0))
-                .wrapping_add(*array_usize_1::op_index(&raw mut other.base.val, 0)),
+            (*array::<1>::op_index_const(&raw const (*this).base.val, 0))
+                .wrapping_add(*array::<1>::op_index(&raw mut other.base.val, 0)),
         );
         *v_1
     }
@@ -44,21 +49,23 @@ impl Frac64 {
         rt::local!(v_1, Self);
         Self::ctor(
             v_1,
-            (*array_usize_1::op_index_const(&raw const (*this).base.val, 0))
-                .wrapping_sub(*array_usize_1::op_index(&raw mut other.base.val, 0)),
+            (*array::<1>::op_index_const(&raw const (*this).base.val, 0))
+                .wrapping_sub(*array::<1>::op_index(&raw mut other.base.val, 0)),
         );
         *v_1
     }
 
     #[inline(always)]
     pub unsafe fn op_mul(this: *const Self, other: Self) -> Self {
-        Self::new(BigInt_64_0::quick_mul_hi(this as *const BigInt_64_0, &raw const other.base).val)
+        Self::new(
+            BigInt::<64, 1>::quick_mul_hi_BigInt_64_0_ref(this as *const BigInt<64, 1>, &raw const other.base).val,
+        )
     }
 
     #[inline(always)]
     pub unsafe fn op_shl(this: *const Self, s: usize) -> Self {
         rt::local!(v_1, Self);
-        Self::ctor(v_1, (*array_usize_1::op_index_const(&raw const (*this).base.val, 0)).wrapping_shl(s as u32));
+        Self::ctor(v_1, (*array::<1>::op_index_const(&raw const (*this).base.val, 0)).wrapping_shl(s as u32));
         *v_1
     }
 }

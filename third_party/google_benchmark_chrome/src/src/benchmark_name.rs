@@ -30,7 +30,8 @@ pub unsafe fn size_impl_string_string_f2ce(
     tail_7: *const string,
     tail_8: *const string,
 ) -> usize {
-    string::size(head).wrapping_add(size_impl_string_string_f10a(tail, tail_3, tail_4, tail_5, tail_6, tail_7, tail_8))
+    string::__Cr_size_const_a6eef(head)
+        .wrapping_add(size_impl_string_string_f10a(tail, tail_3, tail_4, tail_5, tail_6, tail_7, tail_8))
 }
 
 pub unsafe fn size_impl_string_string_f10a(
@@ -42,7 +43,8 @@ pub unsafe fn size_impl_string_string_f10a(
     tail_6: *const string,
     tail_7: *const string,
 ) -> usize {
-    string::size(head).wrapping_add(size_impl_string_string_7327(tail, tail_3, tail_4, tail_5, tail_6, tail_7))
+    string::__Cr_size_const_a6eef(head)
+        .wrapping_add(size_impl_string_string_7327(tail, tail_3, tail_4, tail_5, tail_6, tail_7))
 }
 
 pub unsafe fn size_impl_string_string_7327(
@@ -53,7 +55,7 @@ pub unsafe fn size_impl_string_string_7327(
     tail_5: *const string,
     tail_6: *const string,
 ) -> usize {
-    string::size(head).wrapping_add(size_impl_string_string_2a7e(tail, tail_3, tail_4, tail_5, tail_6))
+    string::__Cr_size_const_a6eef(head).wrapping_add(size_impl_string_string_2a7e(tail, tail_3, tail_4, tail_5, tail_6))
 }
 
 pub unsafe fn size_impl_string_string_2a7e(
@@ -63,7 +65,8 @@ pub unsafe fn size_impl_string_string_2a7e(
     tail_4: *const string,
     tail_5: *const string,
 ) -> usize {
-    string::size(head).wrapping_add(size_impl_string_string_string_string(tail, tail_3, tail_4, tail_5))
+    string::__Cr_size_const_a6eef(head)
+        .wrapping_add(size_impl_string_string_string_string(tail, tail_3, tail_4, tail_5))
 }
 
 pub unsafe fn size_impl_string_string_string_string(
@@ -72,18 +75,20 @@ pub unsafe fn size_impl_string_string_string_string(
     tail_3: *const string,
     tail_4: *const string,
 ) -> usize {
-    string::size(head).wrapping_add(size_impl_string_string_string(tail, tail_3, tail_4))
+    string::__Cr_size_const_a6eef(head).wrapping_add(size_impl_string_string_string(tail, tail_3, tail_4))
 }
 
 pub unsafe fn size_impl_string_string_string(head: *const string, tail: *const string, tail_3: *const string) -> usize {
-    string::size(head).wrapping_add(size_impl_string_string(tail, tail_3))
+    string::__Cr_size_const_a6eef(head).wrapping_add(size_impl_string_string(tail, tail_3))
 }
 
 pub unsafe fn size_impl_string_string(head: *const string, tail: *const string) -> usize {
-    string::size(head).wrapping_add(size_impl_string(tail))
+    string::__Cr_size_const_a6eef(head).wrapping_add(size_impl_string(tail))
 }
 
-pub unsafe fn size_impl_string(head: *const string) -> usize { string::size(head).wrapping_add(size_impl()) }
+pub unsafe fn size_impl_string(head: *const string) -> usize {
+    string::__Cr_size_const_a6eef(head).wrapping_add(size_impl())
+}
 
 pub unsafe fn join_impl_string_string_7a2d(
     s: *mut string,
@@ -97,7 +102,7 @@ pub unsafe fn join_impl_string_string_7a2d(
     tail_9: *const string,
     tail_10: *const string,
 ) {
-    if !string::empty(s) && !string::empty(head) {
+    if !string::__Cr_empty_const_672c8(s) && !string::__Cr_empty_const_672c8(head) {
         string::op_add_assign(s, delimiter);
     }
     string::op_add_assign_string_ref(s, head);
@@ -115,7 +120,7 @@ pub unsafe fn join_impl_string_string_3ef0(
     tail_8: *const string,
     tail_9: *const string,
 ) {
-    if !string::empty(s) && !string::empty(head) {
+    if !string::__Cr_empty_const_672c8(s) && !string::__Cr_empty_const_672c8(head) {
         string::op_add_assign(s, delimiter);
     }
     string::op_add_assign_string_ref(s, head);
@@ -132,7 +137,7 @@ pub unsafe fn join_impl_string_string_c365(
     tail_7: *const string,
     tail_8: *const string,
 ) {
-    if !string::empty(s) && !string::empty(head) {
+    if !string::__Cr_empty_const_672c8(s) && !string::__Cr_empty_const_672c8(head) {
         string::op_add_assign(s, delimiter);
     }
     string::op_add_assign_string_ref(s, head);
@@ -148,7 +153,7 @@ pub unsafe fn join_impl_string_string_ac10(
     tail_6: *const string,
     tail_7: *const string,
 ) {
-    if !string::empty(s) && !string::empty(head) {
+    if !string::__Cr_empty_const_672c8(s) && !string::__Cr_empty_const_672c8(head) {
         string::op_add_assign(s, delimiter);
     }
     string::op_add_assign_string_ref(s, head);
@@ -163,7 +168,7 @@ pub unsafe fn join_impl_string_string_string_string(
     tail_5: *const string,
     tail_6: *const string,
 ) {
-    if !string::empty(s) && !string::empty(head) {
+    if !string::__Cr_empty_const_672c8(s) && !string::__Cr_empty_const_672c8(head) {
         string::op_add_assign(s, delimiter);
     }
     string::op_add_assign_string_ref(s, head);
@@ -177,7 +182,7 @@ pub unsafe fn join_impl_string_string_string(
     tail: *const string,
     tail_5: *const string,
 ) {
-    if !string::empty(s) && !string::empty(head) {
+    if !string::__Cr_empty_const_672c8(s) && !string::__Cr_empty_const_672c8(head) {
         string::op_add_assign(s, delimiter);
     }
     string::op_add_assign_string_ref(s, head);
@@ -185,7 +190,7 @@ pub unsafe fn join_impl_string_string_string(
 }
 
 pub unsafe fn join_impl_string_string(s: *mut string, delimiter: i8, head: *const string, tail: *const string) {
-    if !string::empty(s) && !string::empty(head) {
+    if !string::__Cr_empty_const_672c8(s) && !string::__Cr_empty_const_672c8(head) {
         string::op_add_assign(s, delimiter);
     }
     string::op_add_assign_string_ref(s, head);
@@ -193,7 +198,7 @@ pub unsafe fn join_impl_string_string(s: *mut string, delimiter: i8, head: *cons
 }
 
 pub unsafe fn join_impl_string(s: *mut string, delimiter: i8, head: *const string) {
-    if !string::empty(s) && !string::empty(head) {
+    if !string::__Cr_empty_const_672c8(s) && !string::__Cr_empty_const_672c8(head) {
         string::op_add_assign(s, delimiter);
     }
     string::op_add_assign_string_ref(s, head);
@@ -213,12 +218,12 @@ pub unsafe fn join_string_string_ac04(
 ) {
     string::ctor(ret);
     let _s = rt::guard(ret);
-    string::reserve(
+    string::__Cr_reserve_usize_7eeac(
         ret,
         8usize.wrapping_add(size_impl_string_string_f2ce(ts, ts_3, ts_4, ts_5, ts_6, ts_7, ts_8, ts_9)),
     );
     join_impl_string_string_7a2d(ret, delimiter, ts, ts_3, ts_4, ts_5, ts_6, ts_7, ts_8, ts_9);
-    _s.forget();
+    core::mem::forget(_s);
 }
 
 impl BenchmarkName {

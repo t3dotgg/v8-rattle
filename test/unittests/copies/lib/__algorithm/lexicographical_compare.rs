@@ -8,10 +8,10 @@
 //
 // From third_party/libc++/src/include/__algorithm/lexicographical_compare.h
 
-use crate::lib::__algorithm::comp::__less;
+use crate::lib::__algorithm::comp::__Cr___less_9257e;
+use crate::lib::__algorithm::unwrap_iter::__Cr___unwrap_iter_T_62_94129;
 use crate::lib::__functional::identity::__identity;
-use crate::lib::__iterator::wrap_iter::__wrap_iter_i8_ptr;
-use crate::src::copies::lib::__algorithm::unwrap_iter::__unwrap_iter_4941;
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
 use crate::test_::unittests::copies::lib::__algorithm::mismatch::mismatch_i8_ptr_i8_ptr;
 
 // If the comparison operation is equivalent to < and that is a total order, we know that we can use equality comparison
@@ -25,7 +25,7 @@ pub unsafe fn __lexicographical_compare_i8___identity_5f40(
     __last1: *mut i8,
     __first2: *mut i8,
     __last2: *mut i8,
-    p5: __less,
+    p5: __Cr___less_9257e,
     p6: __identity,
     p7: __identity,
 ) -> bool {
@@ -41,18 +41,18 @@ pub unsafe fn __lexicographical_compare_i8___identity_5f40(
 
 #[inline]
 pub unsafe fn lexicographical_compare_018c(
-    __first1: __wrap_iter_i8_ptr,
-    __last1: __wrap_iter_i8_ptr,
-    __first2: __wrap_iter_i8_ptr,
-    __last2: __wrap_iter_i8_ptr,
-    __comp: __less,
+    __first1: __wrap_iter<*mut i8>,
+    __last1: __wrap_iter<*mut i8>,
+    __first2: __wrap_iter<*mut i8>,
+    __last2: __wrap_iter<*mut i8>,
+    __comp: __Cr___less_9257e,
 ) -> bool {
     let proj = rt::room!(__identity);
     __lexicographical_compare_i8___identity_5f40(
-        __unwrap_iter_4941(__first1),
-        __unwrap_iter_4941(__last1),
-        __unwrap_iter_4941(__first2),
-        __unwrap_iter_4941(__last2),
+        __Cr___unwrap_iter_T_62_94129::<*mut i8>(__first1),
+        __Cr___unwrap_iter_T_62_94129::<*mut i8>(__last1),
+        __Cr___unwrap_iter_T_62_94129::<*mut i8>(__first2),
+        __Cr___unwrap_iter_T_62_94129::<*mut i8>(__last2),
         __comp,
         proj,
         proj,
@@ -61,10 +61,10 @@ pub unsafe fn lexicographical_compare_018c(
 
 #[inline]
 pub unsafe fn lexicographical_compare_5cce(
-    __first1: __wrap_iter_i8_ptr,
-    __last1: __wrap_iter_i8_ptr,
-    __first2: __wrap_iter_i8_ptr,
-    __last2: __wrap_iter_i8_ptr,
+    __first1: __wrap_iter<*mut i8>,
+    __last1: __wrap_iter<*mut i8>,
+    __first2: __wrap_iter<*mut i8>,
+    __last2: __wrap_iter<*mut i8>,
 ) -> bool {
-    lexicographical_compare_018c(__first1, __last1, __first2, __last2, rt::zeroed!(__less))
+    lexicographical_compare_018c(__first1, __last1, __first2, __last2, rt::zeroed!(__Cr___less_9257e))
 }

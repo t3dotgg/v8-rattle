@@ -9,9 +9,10 @@
 //
 // From third_party/libc++/src/include/__bit_reference
 
-use crate::lib::__bit_reference::__bit_reference_vector_bool_1;
+use crate::lib::__bit_reference::__bit_reference;
+use crate::lib::__vector::vector_bool::vector_bool;
 
-impl __bit_reference_vector_bool_1 {
+impl __bit_reference<vector_bool> {
     #[inline]
     pub unsafe fn op_assign___bit_reference_vector_bool_1_ref(this: *mut Self, __x: Self) -> *mut Self {
         Self::op_assign(this, __x.to_bool())

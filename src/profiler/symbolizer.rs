@@ -11,8 +11,8 @@ use crate::include::v8_unwinder::{
     ATOMICS_WAIT, BYTECODE_COMPILER, COMPILER, EXTERNAL, GC, IDLE, IDLE_EXTERNAL, IsExternal, JS, LOGGING, OTHER,
     PARSER, StateTag,
 };
+use crate::lib::__vector::vector::ProfileStackTrace;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::copies::lib::__vector::vector::ProfileStackTrace;
 use crate::src::flags::flags::v8_flags;
 use crate::src::profiler::profile_generator::{CodeEntry, CodeEntryAndPosition, InstructionStreamMap, LineAndColumn};
 use crate::src::profiler::profiler_stats::ProfilerStats;
@@ -55,14 +55,11 @@ pub unsafe fn UnwindInlineStack(
     }
     if !inline_stack.is_null() {
         let topmost_frame_index = ProfileStackTrace::size(stack_trace);
-        let range_1: *const ProfileStackTrace = inline_stack;
-        for inline_stack_entry in
-            rt::values(ProfileStackTrace::begin_const(range_1).__i_, ProfileStackTrace::end_const(range_1).__i_)
-        {
-            ProfileStackTrace::__Cr_push_back_CodeEntryAndPosition_ref_fcbdc(
-                stack_trace,
-                &raw const inline_stack_entry,
-            );
+        for inline_stack_entry in rt::values(
+            ProfileStackTrace::begin_const(inline_stack).__i_,
+            ProfileStackTrace::end_const(inline_stack).__i_,
+        ) {
+            ProfileStackTrace::__Cr_push_back_T_7444b(stack_trace, inline_stack_entry);
         }
         // This is a bit of a messy hack. The position for the most-inlined
         // frame (the function at the end of the chain of function calls) has
@@ -73,9 +70,9 @@ pub unsafe fn UnwindInlineStack(
         // inlining_id.
         (*ProfileStackTrace::op_index(stack_trace, topmost_frame_index)).line_and_column = entry_pos;
     } else {
-        ProfileStackTrace::__Cr_push_back_CodeEntryAndPosition_ref_d6199(
+        ProfileStackTrace::__Cr_push_back_T_780bf(
             stack_trace,
-            &mut CodeEntryAndPosition { code_entry: entry, line_and_column: entry_pos },
+            CodeEntryAndPosition { code_entry: entry, line_and_column: entry_pos },
         );
     }
 }
@@ -90,7 +87,10 @@ impl Symbolizer {
         let _stack_trace = rt::guard(&raw mut stack_trace);
         // Conservatively reserve space for stack frames + pc + function + vm-state.
         // There could in fact be more of them because of inlined entries.
-        ProfileStackTrace::reserve(&raw mut stack_trace, ((*sample).frames_count as i32).wrapping_add(3) as usize);
+        ProfileStackTrace::__Cr_reserve_usize_4df19(
+            &raw mut stack_trace,
+            ((*sample).frames_count as i32).wrapping_add(3) as usize,
+        );
         // The ProfileNode knows nothing about all versions of generated code for
         // the same JS function. The position information associated with
         // the latest version of generated code is used to find a source position
@@ -108,9 +108,9 @@ impl Symbolizer {
                 // Don't use PC when in external callback code, as it can point
                 // inside a callback's code, and we will erroneously report
                 // that a callback calls itself.
-                ProfileStackTrace::__Cr_push_back_CodeEntryAndPosition_ref_d6199(
+                ProfileStackTrace::__Cr_push_back_T_780bf(
                     &raw mut stack_trace,
-                    &mut CodeEntryAndPosition {
+                    CodeEntryAndPosition {
                         code_entry: Self::FindEntry(
                             this,
                             *(*sample).external_callback_entry() as usize,
@@ -124,7 +124,7 @@ impl Symbolizer {
                 );
             } else {
                 let mut attributed_pc = (*sample).pc as usize;
-                let mut pc_entry_instruction_start: usize = kNullAddress;
+                let mut pc_entry_instruction_start = kNullAddress;
                 let mut pc_entry = Self::FindEntry(this, attributed_pc, &raw mut pc_entry_instruction_start);
                 // If there is no pc_entry, we're likely in native code. Find out if the
                 // top of the stack (the return address) was pointing inside a JS
@@ -152,9 +152,9 @@ impl Symbolizer {
                         // 'unresolved' entry.
                         if !(*sample).has_external_callback {
                             ProfilerStats::AddReason(ProfilerStats::Instance(), ProfilerStats::kInCallOrApply);
-                            ProfileStackTrace::__Cr_push_back_CodeEntryAndPosition_ref_d6199(
+                            ProfileStackTrace::__Cr_push_back_T_780bf(
                                 &raw mut stack_trace,
-                                &mut CodeEntryAndPosition {
+                                CodeEntryAndPosition {
                                     code_entry: CodeEntry::unresolved_entry(),
                                     line_and_column: LineAndColumn {
                                         line: CpuProfileNode::kNoLineNumberInfo,
@@ -169,16 +169,16 @@ impl Symbolizer {
             let mut i: u32 = 0;
             while i < (*sample).frames_count as u32 {
                 let stack_pos = *(&raw const (*sample).stack as *const *mut rt::c_void).offset(i as isize) as usize;
-                let mut instruction_start: usize = kNullAddress;
+                let mut instruction_start = kNullAddress;
                 let entry = Self::FindEntry(this, stack_pos, &raw mut instruction_start);
                 if !entry.is_null() {
                     let pc_offset = stack_pos.wrapping_sub(instruction_start) as i32;
                     // TODO(petermarshall): pc_offset can still be negative in some cases.
                     UnwindInlineStack(entry, pc_offset, &raw mut stack_trace, &raw mut first_js_frame);
                 } else {
-                    ProfileStackTrace::__Cr_push_back_CodeEntryAndPosition_ref_d6199(
+                    ProfileStackTrace::__Cr_push_back_T_780bf(
                         &raw mut stack_trace,
-                        &mut CodeEntryAndPosition {
+                        CodeEntryAndPosition {
                             code_entry: entry,
                             line_and_column: LineAndColumn {
                                 line: CpuProfileNode::kNoLineNumberInfo,
@@ -191,7 +191,7 @@ impl Symbolizer {
             }
         }
         if (*v8_flags.p()).prof_browser_mode.to_bool() {
-            let mut no_symbolized_entries: bool = true;
+            let mut no_symbolized_entries = true;
             for e in rt::values(
                 ProfileStackTrace::begin(&raw mut stack_trace).__i_,
                 ProfileStackTrace::end(&raw mut stack_trace).__i_,
@@ -208,9 +208,9 @@ impl Symbolizer {
                 } else {
                     ProfilerStats::AddReason(ProfilerStats::Instance(), ProfilerStats::kNoSymbolizedFrames);
                 }
-                ProfileStackTrace::__Cr_push_back_CodeEntryAndPosition_ref_d6199(
+                ProfileStackTrace::__Cr_push_back_T_780bf(
                     &raw mut stack_trace,
-                    &mut CodeEntryAndPosition {
+                    CodeEntryAndPosition {
                         code_entry: EntryForVMState((*sample).state),
                         line_and_column: LineAndColumn {
                             line: CpuProfileNode::kNoLineNumberInfo,
@@ -225,7 +225,7 @@ impl Symbolizer {
         if !first_js_frame.code_entry.is_null() && src_pos.line == CpuProfileNode::kNoLineNumberInfo {
             src_pos = CodeEntry::line_and_column(first_js_frame.code_entry);
         }
-        ProfileStackTrace::ctor(&raw mut (*ret).stack_trace, &raw const stack_trace);
+        ProfileStackTrace::__Cr_ctor_T_b7b0f(&raw mut (*ret).stack_trace, &raw const stack_trace);
         (*ret).src_pos = src_pos;
     }
 }
@@ -252,16 +252,13 @@ impl Symbolizer_SymbolizedSample {
     #[cfg(feature = "cctest")]
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
-        ProfileStackTrace::__Cr_op_assign_ProfileStackTrace_ref_2e0d5(
-            &raw mut (*this).stack_trace,
-            &raw mut (*p1).stack_trace,
-        );
+        ProfileStackTrace::__Cr_op_assign_T_3184f(&raw mut (*this).stack_trace, &raw mut (*p1).stack_trace);
         (*this).src_pos = (*p1).src_pos;
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { ProfileStackTrace::dtor(&raw mut (*this).stack_trace); }
+    pub unsafe fn dtor(this: *mut Self) { ProfileStackTrace::__Cr_dtor_6810b(&raw mut (*this).stack_trace); }
 }
 
 impl Symbolizer {

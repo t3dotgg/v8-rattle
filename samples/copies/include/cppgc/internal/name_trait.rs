@@ -5,17 +5,10 @@
 // From include/cppgc/internal/name-trait.h
 
 use crate::include::cppgc::internal::name_trait::{
-    HeapObjectName, HeapObjectNameForUnnamedObject, heap_object_name_for_unnamed_object,
+    HeapObjectName, HeapObjectNameForUnnamedObject, NameBuffer, NameTrait, heap_object_name_for_unnamed_object,
 };
 use crate::include::cppgc::name_provider::NameProvider_kHiddenName;
-
-// Provides constexpr c-string storage for a name of fixed |Size| characters.
-// Automatically appends terminating 0 byte.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_4 {
-    pub name: [i8; 5],
-}
+use crate::samples::cppgc::hello_world::Rope;
 
 pub unsafe fn GetTypename_Rope() -> *const i8 {
     // NameBuffer is an indirection that is needed to make sure that only a
@@ -25,27 +18,20 @@ pub unsafe fn GetTypename_Rope() -> *const i8 {
 
 // NameBuffer is an indirection that is needed to make sure that only a
 // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-pub static GetTypename_Rope_buffer: rt::Const<NameBuffer_4> = rt::Const::new(NameBuffer_4 { name: rt::chars(b"Rope") });
+pub static GetTypename_Rope_buffer: rt::Const<NameBuffer<4, 5>> =
+    rt::Const::new(NameBuffer::<4, 5> { name: rt::chars(b"Rope") });
 
-// Trait that specifies how the garbage collector retrieves the name for a
-// given object.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameTrait_Rope {
-    pub _empty: u8,
-}
-
-impl NameTrait_Rope {
+impl NameTrait<Rope> {
     #[inline]
-    pub unsafe fn GetName(
+    pub unsafe fn internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_8570b(
         obj: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        Self::GetNameFor(obj, name_retrieval_mode)
+        Self::internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_a1e4a(obj, name_retrieval_mode)
     }
 
     #[inline]
-    pub unsafe fn GetNameFor(
+    pub unsafe fn internal_GetNameFor_void_ptr_HeapObjectNameForUnnamedObject_a1e4a(
         p1: *const rt::c_void,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {

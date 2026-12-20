@@ -2,15 +2,16 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 //
-// From src/objects/simd.cc, src/objects/simd.rs
+// From src/objects/simd.cc, src/objects/simd.h
 
 use core::sync::atomic::AtomicU8;
 use core::sync::atomic::Ordering::Relaxed;
 use crate::include::v8_internal::kHeapObjectTag;
+use crate::opaque::SharedFlagTag;
 use crate::src::base::logging::dcheck;
-use crate::src::base::strong_alias::SharedFlag;
-use crate::src::base::vector::{Vector_const_u16, Vector_const_u8};
-use crate::src::handles::handles::DirectHandle_SeqOneByteString;
+use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::vector::base_Vector_d161b;
+use crate::src::handles::handles::DirectHandle;
 use crate::src::objects::fixed_array::FixedArray;
 use crate::src::objects::fixed_primitive_array::FixedDoubleArray;
 use crate::src::objects::heap_number::HeapNumber;
@@ -71,10 +72,10 @@ pub unsafe fn ArrayIndexOfIncludesDouble(
 pub unsafe fn Uint8ArrayToHex(
     bytes: *const i8,
     length: usize,
-    is_shared: SharedFlag,
-    string_output: DirectHandle_SeqOneByteString,
+    is_shared: StrongAlias<SharedFlagTag, bool>,
+    string_output: DirectHandle<SeqOneByteString>,
 ) -> Tagged_Object {
-    let string = *rt::bit_cast::<DirectHandle_SeqOneByteString, *const usize>(string_output);
+    let string = *rt::bit_cast::<DirectHandle<SeqOneByteString>, *const usize>(string_output);
     let bytes = bytes.cast::<u8>();
     let output = (&raw mut (*((string - kHeapObjectTag as usize) as *mut SeqOneByteString))
         .flexible_array_member_data_)
@@ -106,13 +107,13 @@ pub unsafe fn Uint8ArrayToHex(
 
 /// Writes the bytes that the text names, up to the first pair with a character that is no digit. False if there is one.
 pub unsafe fn ArrayBufferFromHex_const_u8(
-    input_vector: *const Vector_const_u8,
-    is_shared: SharedFlag,
+    input_vector: *const base_Vector_d161b<u8>,
+    is_shared: StrongAlias<SharedFlagTag, bool>,
     buffer: *mut u8,
     output_length: usize,
 ) -> bool {
-    dcheck!(output_length <= Vector_const_u8::size(*input_vector) / 2, c"output_length <= input_length / 2");
-    let input = Vector_const_u8::begin(*input_vector);
+    dcheck!(output_length <= base_Vector_d161b::<u8>::size(*input_vector) / 2, c"output_length <= input_length / 2");
+    let input = base_Vector_d161b::<u8>::begin(*input_vector);
     let mut i = 0;
     if !is_shared.value_ && output_length >= 16 {
         while output_length.wrapping_sub(i) >= 16 && read_hex(input.add(i).add(i), buffer.add(i)) {
@@ -140,13 +141,13 @@ pub unsafe fn ArrayBufferFromHex_const_u8(
 }
 
 pub unsafe fn ArrayBufferFromHex_const_u16(
-    input_vector: *const Vector_const_u16,
-    is_shared: SharedFlag,
+    input_vector: *const base_Vector_d161b<u16>,
+    is_shared: StrongAlias<SharedFlagTag, bool>,
     buffer: *mut u8,
     output_length: usize,
 ) -> bool {
-    dcheck!(output_length <= Vector_const_u16::size(*input_vector) / 2, c"output_length <= input_length / 2");
-    let input = Vector_const_u16::begin(*input_vector);
+    dcheck!(output_length <= base_Vector_d161b::<u16>::size(*input_vector) / 2, c"output_length <= input_length / 2");
+    let input = base_Vector_d161b::<u16>::begin(*input_vector);
     let mut i = 0;
     if !is_shared.value_ && output_length >= 16 {
         while output_length.wrapping_sub(i) >= 16 && read_hex(input.add(i).add(i), buffer.add(i)) {

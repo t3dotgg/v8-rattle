@@ -4,23 +4,24 @@
 //
 // From third_party/inspector_protocol/crdtp/serializable.cc, third_party/inspector_protocol/crdtp/serializable.h
 
-use crate::src::copies::lib::__iterator::wrap_iter::__wrap_iter_const_u8_ptr;
-use crate::src::copies::lib::__memory::unique_ptr::{make_unique_PreSerialized_vector_u8_0, unique_ptr_Serializable};
-use crate::src::copies::lib::__vector::vector::vector_u8;
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
+use crate::lib::__memory::unique_ptr::unique_ptr_Serializable;
+use crate::lib::__vector::vector::vector_JsType;
+use crate::src::copies::lib::__memory::unique_ptr::make_unique_PreSerialized_vector_u8_0;
 
 impl Serializable {
-    pub unsafe fn Serialize(ret: *mut vector_u8, this: *const Self) {
-        *ret = vector_u8::new();
+    pub unsafe fn Serialize(ret: *mut vector_JsType, this: *const Self) {
+        *ret = vector_JsType::new();
         let _out = rt::guard(ret);
         ((**(this as *const *const Serializable_vtable)).AppendSerialized)(this, ret);
-        _out.forget();
+        core::mem::forget(_out);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PreSerialized_vtable {
-    pub AppendSerialized: unsafe fn(*const PreSerialized, *mut vector_u8),
+    pub AppendSerialized: unsafe fn(*const PreSerialized, *mut vector_JsType),
     pub destroy: unsafe fn(*mut PreSerialized),
     pub delete: unsafe fn(*mut PreSerialized),
 }
@@ -29,7 +30,7 @@ pub struct PreSerialized_vtable {
 #[derive(Clone, Copy)]
 pub struct PreSerialized {
     pub base: Serializable,
-    pub bytes_: vector_u8,
+    pub bytes_: vector_JsType,
 }
 
 pub static PreSerialized_VTABLE: rt::Const<(rt::VTable<PreSerialized_vtable>,)> = rt::Const::new((rt::VTable {
@@ -49,32 +50,34 @@ impl PreSerialized {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const PreSerialized_VTABLE.0.0.slots as *const rt::Table;
-        vector_u8::dtor(&raw mut (*this).bytes_);
+        vector_JsType::__Cr_dtor_6810b(&raw mut (*this).bytes_);
         Serializable::dtor(this as *mut Serializable);
     }
 
     #[inline]
-    pub unsafe fn new(bytes: *mut vector_u8) -> Self {
-        let mut this = Self { base: Serializable::new(), bytes_: vector_u8::new_vector_u8_ref(bytes) };
+    pub unsafe fn new(bytes: *mut vector_JsType) -> Self {
+        let mut this = Self { base: Serializable::new(), bytes_: vector_JsType::__Cr_new_T_8c437(bytes) };
         this.base.vptr = &raw const PreSerialized_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn AppendSerialized(this: *const Self, out: *mut vector_u8) {
-        vector_u8::insert___wrap_iter_const_u8_ptr_0(
+    pub unsafe fn AppendSerialized(this: *const Self, out: *mut vector_JsType) {
+        vector_JsType::__Cr_insert_T_T_T_539_3e311(
             out,
-            __wrap_iter_const_u8_ptr::new_u8_ptr_0(vector_u8::end(out)),
-            vector_u8::begin_const(&raw const (*this).bytes_),
-            vector_u8::end_const(&raw const (*this).bytes_),
+            __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(out)),
+            vector_JsType::begin_const(&raw const (*this).bytes_),
+            vector_JsType::end_const(&raw const (*this).bytes_),
         );
     }
 }
 
 impl Serializable {
     // static
-    pub unsafe fn From(bytes: *mut vector_u8) -> unique_ptr_Serializable {
-        unique_ptr_Serializable::new_PreSerialized_fd7d(&mut rt::scoped(make_unique_PreSerialized_vector_u8_0(bytes)).0)
+    pub unsafe fn From(bytes: *mut vector_JsType) -> unique_ptr_Serializable {
+        unique_ptr_Serializable::__Cr_new_T_192_5224d::<PreSerialized>(
+            &mut rt::scoped(make_unique_PreSerialized_vector_u8_0(bytes)).0,
+        )
     }
 }
 
@@ -84,7 +87,7 @@ impl Serializable {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Serializable_vtable {
-    pub AppendSerialized: unsafe fn(*const Serializable, *mut vector_u8),
+    pub AppendSerialized: unsafe fn(*const Serializable, *mut vector_JsType),
     pub destroy: unsafe fn(*mut Serializable),
     pub delete: unsafe fn(*mut Serializable),
 }

@@ -4,22 +4,17 @@
 //
 // From test/unittests/heap/base/worklist-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_5d23_25d23, __Cr_unique_ptr_8026_08026, __Cr_unique_ptr_923c_c923c, __Cr_unique_ptr_e79e_0e79e,
+    make_unique_T_712, unique_ptr_0798, unique_ptr_1963, unique_ptr_2ad5, unique_ptr_304e, unique_ptr_5685,
+    unique_ptr_606c, unique_ptr_77cc, unique_ptr_7c39, unique_ptr_8616, unique_ptr_8c2b, unique_ptr_98ea,
+    unique_ptr_Segment_fn, unique_ptr_af80, unique_ptr_c528, unique_ptr_dcad, unique_ptr_efd6, unique_ptr_f2e5,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::src::heap::base::worklist::SegmentBase;
-use crate::test_::common::copies::lib::__memory::unique_ptr::{
-    make_unique_0669, make_unique_1432, make_unique_1b71, make_unique_1ee7, make_unique_22fe, make_unique_27bf,
-    make_unique_32fe, make_unique_3327, make_unique_52ca, make_unique_76d4, make_unique_7acc, make_unique_8494,
-    make_unique_9758, make_unique_a3d4, make_unique_b1fb, make_unique_b7a2, make_unique_c2cc, make_unique_c4d5,
-    make_unique_ce16, make_unique_f3f6, unique_ptr_0798, unique_ptr_1963, unique_ptr_2ad5, unique_ptr_304e,
-    unique_ptr_5685, unique_ptr_5d23, unique_ptr_606c, unique_ptr_77cc, unique_ptr_7c39, unique_ptr_8026,
-    unique_ptr_8616, unique_ptr_8c2b, unique_ptr_923c, unique_ptr_98ea, unique_ptr_Segment_fn, unique_ptr_af80,
-    unique_ptr_c528, unique_ptr_dcad, unique_ptr_e79e, unique_ptr_efd6, unique_ptr_f2e5,
-};
-use crate::test_::common::copies::src::heap::base::worklist::{
-    Worklist_SomeObject_ptr_64, Worklist_SomeObject_ptr_64_Local, Worklist_SomeObject_ptr_64_Segment,
-};
+use crate::lib::string_view::basic_string_view;
+use crate::src::heap::base::worklist::{SegmentBase, Worklist, Worklist_Local, Worklist_Segment};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, CmpHelperNE_SomeObject_ptr_SomeObject_ptr, EqHelper, Test, TestInfo,
     Test_Setup_should_be_spelled_SetUp,
@@ -30,7 +25,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     GetBoolAssertionFailureMessage, GetTestTypeId, MakeAndRegisterTestInfo,
@@ -45,8 +40,8 @@ pub struct SomeObject {
 pub const kMinSegmentSize: usize = 64;
 
 pub unsafe fn CreateTemporarySegment(min_segment_size: usize) -> unique_ptr_Segment_fn {
-    unique_ptr_Segment_fn::new_fn_0(
-        Worklist_SomeObject_ptr_64_Segment::Create(min_segment_size as u16),
+    unique_ptr_Segment_fn::new_T_T_176(
+        Worklist_Segment::<*mut SomeObject, 64>::Create(min_segment_size as u16),
         CreateTemporarySegment_Lambda::to_fn(&CreateTemporarySegment_Lambda { _empty: 0 }),
     )
 }
@@ -59,16 +54,16 @@ pub struct CreateTemporarySegment_Lambda {
 
 impl CreateTemporarySegment_Lambda {
     #[inline]
-    pub unsafe fn __invoke(s: *mut Worklist_SomeObject_ptr_64_Segment) { Self::call(std::ptr::null::<Self>(), s); }
+    pub unsafe fn __invoke(s: *mut Worklist_Segment<*mut SomeObject, 64>) { Self::call(std::ptr::null::<Self>(), s); }
 
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut Worklist_SomeObject_ptr_64_Segment)> {
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut Worklist_Segment<*mut SomeObject, 64>)> {
         Some(Self::__invoke)
     }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, s: *mut Worklist_SomeObject_ptr_64_Segment) {
-        Worklist_SomeObject_ptr_64_Segment::Delete(s);
+    pub unsafe fn call(this: *const Self, s: *mut Worklist_Segment<*mut SomeObject, 64>) {
+        Worklist_Segment::<*mut SomeObject, 64>::Delete(s);
     }
 }
 
@@ -112,7 +107,7 @@ impl WorkListTest_SegmentCreate_Test {
         let _segment = rt::guard(&raw mut segment);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0((*segment.op_arrow()).base.IsEmpty()),
+                assertion_result: AssertionResult::new_bool_0((*segment.__Cr_op_arrow_const_84ff0()).base.IsEmpty()),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -126,9 +121,10 @@ impl WorkListTest_SegmentCreate_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         26,
                         string::to_string_view({
@@ -153,7 +149,7 @@ impl WorkListTest_SegmentCreate_Test {
                 c"0u".as_ptr(),
                 c"segment->Size()".as_ptr(),
                 &0,
-                &(*segment.op_arrow()).base.Size(),
+                &(*segment.__Cr_op_arrow_const_84ff0()).base.Size(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -175,7 +171,7 @@ impl WorkListTest_SegmentCreate_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0((*segment.op_arrow()).base.IsFull()),
+                assertion_result: AssertionResult::new_bool_0((*segment.__Cr_op_arrow_const_84ff0()).base.IsFull()),
                 expected_result: false,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -189,9 +185,10 @@ impl WorkListTest_SegmentCreate_Test {
                     AssertHelper::ctor_string_view(
                         t_10.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         28,
                         string::to_string_view({
@@ -225,8 +222,8 @@ pub unsafe fn start_WorkListTest_SegmentCreate_Test_test_info_() {
         rt::temp!(t_1, string);
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_8026);
-        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator_i8));
+        rt::temp!(t_4, __Cr_unique_ptr_8026_08026);
+        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SegmentCreate".as_ptr(),
@@ -239,7 +236,7 @@ pub unsafe fn start_WorkListTest_SegmentCreate_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -248,16 +245,19 @@ pub unsafe fn start_WorkListTest_SegmentCreate_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                 24,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                 24,
             ),
-            unique_ptr_8026::release({
-                *t_4.p() = make_unique_0669();
+            __Cr_unique_ptr_8026_08026::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WorkListTest_SegmentCreate_Test>>(TestFactoryImpl::<
+                    WorkListTest_SegmentCreate_Test,
+                >::internal_new_a4127(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -314,7 +314,7 @@ impl WorkListTest_SegmentPush_Test {
                 c"0u".as_ptr(),
                 c"segment->Size()".as_ptr(),
                 &0,
-                &(*segment.op_arrow()).base.Size(),
+                &(*segment.__Cr_op_arrow_const_84ff0()).base.Size(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -334,7 +334,10 @@ impl WorkListTest_SegmentPush_Test {
                 }
             }
         }
-        Worklist_SomeObject_ptr_64_Segment::Push(segment.op_arrow(), std::ptr::null_mut::<SomeObject>());
+        Worklist_Segment::<*mut SomeObject, 64>::Push(
+            segment.__Cr_op_arrow_const_84ff0(),
+            std::ptr::null_mut::<SomeObject>(),
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -342,7 +345,7 @@ impl WorkListTest_SegmentPush_Test {
                 c"1u".as_ptr(),
                 c"segment->Size()".as_ptr(),
                 &1,
-                &(*segment.op_arrow()).base.Size(),
+                &(*segment.__Cr_op_arrow_const_84ff0()).base.Size(),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -379,7 +382,7 @@ pub unsafe fn start_WorkListTest_SegmentPush_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_efd6);
-        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SegmentPush".as_ptr(),
@@ -392,7 +395,7 @@ pub unsafe fn start_WorkListTest_SegmentPush_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -401,16 +404,19 @@ pub unsafe fn start_WorkListTest_SegmentPush_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                 31,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                 31,
             ),
             unique_ptr_efd6::release({
-                *t_4.p() = make_unique_c4d5();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WorkListTest_SegmentPush_Test>>(TestFactoryImpl::<
+                    WorkListTest_SegmentPush_Test,
+                >::internal_new_bddcd(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -460,7 +466,10 @@ impl WorkListTest_SegmentPushPop_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut segment = CreateTemporarySegment(kMinSegmentSize);
         let _segment = rt::guard(&raw mut segment);
-        Worklist_SomeObject_ptr_64_Segment::Push(segment.op_arrow(), std::ptr::null_mut::<SomeObject>());
+        Worklist_Segment::<*mut SomeObject, 64>::Push(
+            segment.__Cr_op_arrow_const_84ff0(),
+            std::ptr::null_mut::<SomeObject>(),
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -468,7 +477,7 @@ impl WorkListTest_SegmentPushPop_Test {
                 c"1u".as_ptr(),
                 c"segment->Size()".as_ptr(),
                 &1,
-                &(*segment.op_arrow()).base.Size(),
+                &(*segment.__Cr_op_arrow_const_84ff0()).base.Size(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -489,8 +498,8 @@ impl WorkListTest_SegmentPushPop_Test {
             }
         }
         let mut dummy = rt::room!(SomeObject);
-        let mut object: *mut SomeObject = &raw mut dummy;
-        Worklist_SomeObject_ptr_64_Segment::Pop(segment.op_arrow(), &raw mut object);
+        let mut object = &raw mut dummy;
+        Worklist_Segment::<*mut SomeObject, 64>::Pop(segment.__Cr_op_arrow_const_84ff0(), &raw mut object);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -498,7 +507,7 @@ impl WorkListTest_SegmentPushPop_Test {
                 c"0u".as_ptr(),
                 c"segment->Size()".as_ptr(),
                 &0,
-                &(*segment.op_arrow()).base.Size(),
+                &(*segment.__Cr_op_arrow_const_84ff0()).base.Size(),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -520,7 +529,7 @@ impl WorkListTest_SegmentPushPop_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_SomeObject(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_1dfdb::<SomeObject>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"object".as_ptr(),
@@ -561,8 +570,8 @@ pub unsafe fn start_WorkListTest_SegmentPushPop_Test_test_info_() {
         rt::temp!(t_1, string);
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_923c);
-        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator_i8));
+        rt::temp!(t_4, __Cr_unique_ptr_923c_c923c);
+        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SegmentPushPop".as_ptr(),
@@ -575,7 +584,7 @@ pub unsafe fn start_WorkListTest_SegmentPushPop_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -584,16 +593,19 @@ pub unsafe fn start_WorkListTest_SegmentPushPop_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                 38,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                 38,
             ),
-            unique_ptr_923c::release({
-                *t_4.p() = make_unique_9758();
+            __Cr_unique_ptr_923c_c923c::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WorkListTest_SegmentPushPop_Test>>(TestFactoryImpl::<
+                    WorkListTest_SegmentPushPop_Test,
+                >::internal_new_44b7e(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -645,7 +657,7 @@ impl WorkListTest_SegmentIsEmpty_Test {
         let _segment = rt::guard(&raw mut segment);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0((*segment.op_arrow()).base.IsEmpty()),
+                assertion_result: AssertionResult::new_bool_0((*segment.__Cr_op_arrow_const_84ff0()).base.IsEmpty()),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -659,9 +671,10 @@ impl WorkListTest_SegmentIsEmpty_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         51,
                         string::to_string_view({
@@ -679,10 +692,13 @@ impl WorkListTest_SegmentIsEmpty_Test {
                 }
             }
         }
-        Worklist_SomeObject_ptr_64_Segment::Push(segment.op_arrow(), std::ptr::null_mut::<SomeObject>());
+        Worklist_Segment::<*mut SomeObject, 64>::Push(
+            segment.__Cr_op_arrow_const_84ff0(),
+            std::ptr::null_mut::<SomeObject>(),
+        );
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0((*segment.op_arrow()).base.IsEmpty()),
+                assertion_result: AssertionResult::new_bool_0((*segment.__Cr_op_arrow_const_84ff0()).base.IsEmpty()),
                 expected_result: false,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -696,9 +712,10 @@ impl WorkListTest_SegmentIsEmpty_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         53,
                         string::to_string_view({
@@ -733,7 +750,7 @@ pub unsafe fn start_WorkListTest_SegmentIsEmpty_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_77cc);
-        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SegmentIsEmpty".as_ptr(),
@@ -746,7 +763,7 @@ pub unsafe fn start_WorkListTest_SegmentIsEmpty_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -755,16 +772,19 @@ pub unsafe fn start_WorkListTest_SegmentIsEmpty_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                 49,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                 49,
             ),
             unique_ptr_77cc::release({
-                *t_4.p() = make_unique_32fe();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WorkListTest_SegmentIsEmpty_Test>>(TestFactoryImpl::<
+                    WorkListTest_SegmentIsEmpty_Test,
+                >::internal_new_a62a0(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -816,7 +836,7 @@ impl WorkListTest_SegmentIsFull_Test {
         let _segment = rt::guard(&raw mut segment);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0((*segment.op_arrow()).base.IsFull()),
+                assertion_result: AssertionResult::new_bool_0((*segment.__Cr_op_arrow_const_84ff0()).base.IsFull()),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -830,9 +850,10 @@ impl WorkListTest_SegmentIsFull_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         58,
                         string::to_string_view({
@@ -851,13 +872,16 @@ impl WorkListTest_SegmentIsFull_Test {
             }
         }
         let mut i: usize = 0;
-        while i < (*segment.op_arrow()).base.Capacity() {
-            Worklist_SomeObject_ptr_64_Segment::Push(segment.op_arrow(), std::ptr::null_mut::<SomeObject>());
+        while i < (*segment.__Cr_op_arrow_const_84ff0()).base.Capacity() {
+            Worklist_Segment::<*mut SomeObject, 64>::Push(
+                segment.__Cr_op_arrow_const_84ff0(),
+                std::ptr::null_mut::<SomeObject>(),
+            );
             i = i.wrapping_add(1);
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0((*segment.op_arrow()).base.IsFull()),
+                assertion_result: AssertionResult::new_bool_0((*segment.__Cr_op_arrow_const_84ff0()).base.IsFull()),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -871,9 +895,10 @@ impl WorkListTest_SegmentIsFull_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         62,
                         string::to_string_view({
@@ -908,7 +933,7 @@ pub unsafe fn start_WorkListTest_SegmentIsFull_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8616);
-        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SegmentIsFull".as_ptr(),
@@ -921,7 +946,7 @@ pub unsafe fn start_WorkListTest_SegmentIsFull_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -930,16 +955,19 @@ pub unsafe fn start_WorkListTest_SegmentIsFull_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                 56,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                 56,
             ),
             unique_ptr_8616::release({
-                *t_4.p() = make_unique_27bf();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WorkListTest_SegmentIsFull_Test>>(TestFactoryImpl::<
+                    WorkListTest_SegmentIsFull_Test,
+                >::internal_new_06700(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -989,10 +1017,13 @@ impl WorkListTest_SegmentClear_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut segment = CreateTemporarySegment(kMinSegmentSize);
         let _segment = rt::guard(&raw mut segment);
-        Worklist_SomeObject_ptr_64_Segment::Push(segment.op_arrow(), std::ptr::null_mut::<SomeObject>());
+        Worklist_Segment::<*mut SomeObject, 64>::Push(
+            segment.__Cr_op_arrow_const_84ff0(),
+            std::ptr::null_mut::<SomeObject>(),
+        );
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0((*segment.op_arrow()).base.IsEmpty()),
+                assertion_result: AssertionResult::new_bool_0((*segment.__Cr_op_arrow_const_84ff0()).base.IsEmpty()),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -1006,9 +1037,10 @@ impl WorkListTest_SegmentClear_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         68,
                         string::to_string_view({
@@ -1026,10 +1058,10 @@ impl WorkListTest_SegmentClear_Test {
                 }
             }
         }
-        SegmentBase::Clear(segment.op_arrow() as *mut SegmentBase);
+        SegmentBase::Clear(segment.__Cr_op_arrow_const_84ff0() as *mut SegmentBase);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0((*segment.op_arrow()).base.IsEmpty()),
+                assertion_result: AssertionResult::new_bool_0((*segment.__Cr_op_arrow_const_84ff0()).base.IsEmpty()),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -1043,9 +1075,10 @@ impl WorkListTest_SegmentClear_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         70,
                         string::to_string_view({
@@ -1064,8 +1097,11 @@ impl WorkListTest_SegmentClear_Test {
             }
         }
         let mut i: usize = 0;
-        while i < (*segment.op_arrow()).base.Capacity() {
-            Worklist_SomeObject_ptr_64_Segment::Push(segment.op_arrow(), std::ptr::null_mut::<SomeObject>());
+        while i < (*segment.__Cr_op_arrow_const_84ff0()).base.Capacity() {
+            Worklist_Segment::<*mut SomeObject, 64>::Push(
+                segment.__Cr_op_arrow_const_84ff0(),
+                std::ptr::null_mut::<SomeObject>(),
+            );
             i = i.wrapping_add(1);
         }
     }
@@ -1084,8 +1120,8 @@ pub unsafe fn start_WorkListTest_SegmentClear_Test_test_info_() {
         rt::temp!(t_1, string);
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_5d23);
-        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator_i8));
+        rt::temp!(t_4, __Cr_unique_ptr_5d23_25d23);
+        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SegmentClear".as_ptr(),
@@ -1098,7 +1134,7 @@ pub unsafe fn start_WorkListTest_SegmentClear_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1107,16 +1143,19 @@ pub unsafe fn start_WorkListTest_SegmentClear_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                 65,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                 65,
             ),
-            unique_ptr_5d23::release({
-                *t_4.p() = make_unique_1b71();
+            __Cr_unique_ptr_5d23_25d23::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WorkListTest_SegmentClear_Test>>(TestFactoryImpl::<
+                    WorkListTest_SegmentClear_Test,
+                >::internal_new_1bafe(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1169,14 +1208,14 @@ impl WorkListTest_SegmentUpdateFalse_Test {
         let _segment = rt::guard(&raw mut segment);
         let mut object = std::ptr::null_mut::<SomeObject>();
         object = &raw mut object as *mut SomeObject;
-        Worklist_SomeObject_ptr_64_Segment::Push(segment.op_arrow(), object);
-        Worklist_SomeObject_ptr_64_Segment::base_Update_Lambda_Lambda_283_cd5cc(
-            segment.op_arrow(),
+        Worklist_Segment::<*mut SomeObject, 64>::Push(segment.__Cr_op_arrow_const_84ff0(), object);
+        Worklist_Segment::<*mut SomeObject, 64>::base_Update_Lambda_Lambda_283_cd5cc(
+            segment.__Cr_op_arrow_const_84ff0(),
             WorkListTest_SegmentUpdateFalse_Test_TestBody_Lambda { _empty: 0 },
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0((*segment.op_arrow()).base.IsEmpty()),
+                assertion_result: AssertionResult::new_bool_0((*segment.__Cr_op_arrow_const_84ff0()).base.IsEmpty()),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -1190,9 +1229,10 @@ impl WorkListTest_SegmentUpdateFalse_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         82,
                         string::to_string_view({
@@ -1226,8 +1266,8 @@ pub unsafe fn start_WorkListTest_SegmentUpdateFalse_Test_test_info_() {
         rt::temp!(t_1, string);
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_e79e);
-        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator_i8));
+        rt::temp!(t_4, __Cr_unique_ptr_e79e_0e79e);
+        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SegmentUpdateFalse".as_ptr(),
@@ -1240,7 +1280,7 @@ pub unsafe fn start_WorkListTest_SegmentUpdateFalse_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1249,16 +1289,20 @@ pub unsafe fn start_WorkListTest_SegmentUpdateFalse_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                 76,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                 76,
             ),
-            unique_ptr_e79e::release({
-                *t_4.p() = make_unique_22fe();
+            __Cr_unique_ptr_e79e_0e79e::release({
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<WorkListTest_SegmentUpdateFalse_Test>>(TestFactoryImpl::<
+                        WorkListTest_SegmentUpdateFalse_Test,
+                    >::internal_new_5ee99(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1323,16 +1367,16 @@ impl WorkListTest_SegmentUpdate_Test {
         objectA = &raw mut objectA as *mut SomeObject;
         let mut objectB = std::ptr::null_mut::<SomeObject>();
         objectB = &raw mut objectB as *mut SomeObject;
-        Worklist_SomeObject_ptr_64_Segment::Push(segment.op_arrow(), objectA);
-        Worklist_SomeObject_ptr_64_Segment::base_Update_Lambda_Lambda_283_1061c(
-            segment.op_arrow(),
+        Worklist_Segment::<*mut SomeObject, 64>::Push(segment.__Cr_op_arrow_const_84ff0(), objectA);
+        Worklist_Segment::<*mut SomeObject, 64>::base_Update_Lambda_Lambda_283_1061c(
+            segment.__Cr_op_arrow_const_84ff0(),
             WorkListTest_SegmentUpdate_Test_TestBody_Lambda { objectB },
         );
         let mut object = std::ptr::null_mut::<SomeObject>();
-        Worklist_SomeObject_ptr_64_Segment::Pop(segment.op_arrow(), &raw mut object);
+        Worklist_Segment::<*mut SomeObject, 64>::Pop(segment.__Cr_op_arrow_const_84ff0(), &raw mut object);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_SomeObject_ptr_SomeObject_ptr(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<SomeObject>(
                 &raw mut gtest_ar,
                 c"object".as_ptr(),
                 c"objectB".as_ptr(),
@@ -1374,7 +1418,7 @@ pub unsafe fn start_WorkListTest_SegmentUpdate_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1963);
-        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SegmentUpdate".as_ptr(),
@@ -1387,7 +1431,7 @@ pub unsafe fn start_WorkListTest_SegmentUpdate_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1396,16 +1440,19 @@ pub unsafe fn start_WorkListTest_SegmentUpdate_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                 85,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                 85,
             ),
             unique_ptr_1963::release({
-                *t_4.p() = make_unique_c2cc();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WorkListTest_SegmentUpdate_Test>>(TestFactoryImpl::<
+                    WorkListTest_SegmentUpdate_Test,
+                >::internal_new_50147(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1467,14 +1514,14 @@ pub static WorkListTest_CreateEmpty_Test_VTABLE: rt::Const<(rt::VTable<WorkListT
 
 impl WorkListTest_CreateEmpty_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(worklist, Worklist_SomeObject_ptr_64);
-        Worklist_SomeObject_ptr_64::ctor(worklist);
+        rt::local!(worklist, Worklist<*mut SomeObject, 64>);
+        Worklist::<*mut SomeObject, 64>::ctor(worklist);
         let _worklist = rt::guard(worklist);
-        let mut worklist_local = Worklist_SomeObject_ptr_64_Local::new(worklist);
+        let mut worklist_local = Worklist_Local::<*mut SomeObject, 64>::new(worklist);
         let _worklist_local = rt::guard(&raw mut worklist_local);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Worklist_SomeObject_ptr_64_Local::IsLocalEmpty(
+                assertion_result: AssertionResult::new_bool_0(Worklist_Local::<*mut SomeObject, 64>::IsLocalEmpty(
                     &raw const worklist_local,
                 )),
                 expected_result: true,
@@ -1490,9 +1537,10 @@ impl WorkListTest_CreateEmpty_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         104,
                         string::to_string_view({
@@ -1512,7 +1560,7 @@ impl WorkListTest_CreateEmpty_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Worklist_SomeObject_ptr_64::IsEmpty(worklist)),
+                assertion_result: AssertionResult::new_bool_0(Worklist::<*mut SomeObject, 64>::IsEmpty(worklist)),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -1526,9 +1574,10 @@ impl WorkListTest_CreateEmpty_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         105,
                         string::to_string_view({
@@ -1563,7 +1612,7 @@ pub unsafe fn start_WorkListTest_CreateEmpty_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_98ea);
-        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CreateEmpty".as_ptr(),
@@ -1576,7 +1625,7 @@ pub unsafe fn start_WorkListTest_CreateEmpty_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1585,16 +1634,19 @@ pub unsafe fn start_WorkListTest_CreateEmpty_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                 101,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                 101,
             ),
             unique_ptr_98ea::release({
-                *t_4.p() = make_unique_8494();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WorkListTest_CreateEmpty_Test>>(TestFactoryImpl::<
+                    WorkListTest_CreateEmpty_Test,
+                >::internal_new_f7617(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1642,17 +1694,17 @@ pub static WorkListTest_LocalPushPop_Test_VTABLE: rt::Const<(rt::VTable<WorkList
 
 impl WorkListTest_LocalPushPop_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(worklist, Worklist_SomeObject_ptr_64);
-        Worklist_SomeObject_ptr_64::ctor(worklist);
+        rt::local!(worklist, Worklist<*mut SomeObject, 64>);
+        Worklist::<*mut SomeObject, 64>::ctor(worklist);
         let _worklist = rt::guard(worklist);
-        let mut worklist_local = Worklist_SomeObject_ptr_64_Local::new(worklist);
+        let mut worklist_local = Worklist_Local::<*mut SomeObject, 64>::new(worklist);
         let _worklist_local = rt::guard(&raw mut worklist_local);
         let mut dummy = rt::room!(SomeObject);
         let mut retrieved: *mut SomeObject = std::ptr::null_mut::<SomeObject>();
-        Worklist_SomeObject_ptr_64_Local::Push(&raw mut worklist_local, &raw mut dummy);
+        Worklist_Local::<*mut SomeObject, 64>::Push(&raw mut worklist_local, &raw mut dummy);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Worklist_SomeObject_ptr_64_Local::IsLocalEmpty(
+                assertion_result: AssertionResult::new_bool_0(Worklist_Local::<*mut SomeObject, 64>::IsLocalEmpty(
                     &raw const worklist_local,
                 )),
                 expected_result: false,
@@ -1668,9 +1720,10 @@ impl WorkListTest_LocalPushPop_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         114,
                         string::to_string_view({
@@ -1690,7 +1743,7 @@ impl WorkListTest_LocalPushPop_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Worklist_SomeObject_ptr_64_Local::Pop(
+                assertion_result: AssertionResult::new_bool_0(Worklist_Local::<*mut SomeObject, 64>::Pop(
                     &raw mut worklist_local,
                     &raw mut retrieved,
                 )),
@@ -1707,9 +1760,10 @@ impl WorkListTest_LocalPushPop_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         115,
                         string::to_string_view({
@@ -1729,7 +1783,7 @@ impl WorkListTest_LocalPushPop_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_SomeObject_ptr_SomeObject_ptr(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<SomeObject>(
                 &raw mut gtest_ar,
                 c"&dummy".as_ptr(),
                 c"retrieved".as_ptr(),
@@ -1771,7 +1825,7 @@ pub unsafe fn start_WorkListTest_LocalPushPop_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_606c);
-        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LocalPushPop".as_ptr(),
@@ -1784,7 +1838,7 @@ pub unsafe fn start_WorkListTest_LocalPushPop_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1793,16 +1847,19 @@ pub unsafe fn start_WorkListTest_LocalPushPop_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                 108,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                 108,
             ),
             unique_ptr_606c::release({
-                *t_4.p() = make_unique_b7a2();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WorkListTest_LocalPushPop_Test>>(TestFactoryImpl::<
+                    WorkListTest_LocalPushPop_Test,
+                >::internal_new_5829e(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1851,18 +1908,18 @@ pub static WorkListTest_LocalPushStaysPrivate_Test_VTABLE: rt::Const<(
 
 impl WorkListTest_LocalPushStaysPrivate_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(worklist, Worklist_SomeObject_ptr_64);
-        Worklist_SomeObject_ptr_64::ctor(worklist);
+        rt::local!(worklist, Worklist<*mut SomeObject, 64>);
+        Worklist::<*mut SomeObject, 64>::ctor(worklist);
         let _worklist = rt::guard(worklist);
-        let mut worklist_local1 = Worklist_SomeObject_ptr_64_Local::new(worklist);
+        let mut worklist_local1 = Worklist_Local::<*mut SomeObject, 64>::new(worklist);
         let _worklist_local1 = rt::guard(&raw mut worklist_local1);
-        let mut worklist_local2 = Worklist_SomeObject_ptr_64_Local::new(worklist);
+        let mut worklist_local2 = Worklist_Local::<*mut SomeObject, 64>::new(worklist);
         let _worklist_local2 = rt::guard(&raw mut worklist_local2);
         let mut dummy = rt::room!(SomeObject);
         let mut retrieved: *mut SomeObject = std::ptr::null_mut::<SomeObject>();
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Worklist_SomeObject_ptr_64::IsEmpty(worklist)),
+                assertion_result: AssertionResult::new_bool_0(Worklist::<*mut SomeObject, 64>::IsEmpty(worklist)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -1876,9 +1933,10 @@ impl WorkListTest_LocalPushStaysPrivate_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         125,
                         string::to_string_view({
@@ -1903,7 +1961,7 @@ impl WorkListTest_LocalPushStaysPrivate_Test {
                 c"0U".as_ptr(),
                 c"worklist.Size()".as_ptr(),
                 &0,
-                &Worklist_SomeObject_ptr_64::Size(worklist),
+                &Worklist::<*mut SomeObject, 64>::Size(worklist),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1923,7 +1981,7 @@ impl WorkListTest_LocalPushStaysPrivate_Test {
                 }
             }
         }
-        Worklist_SomeObject_ptr_64_Local::Push(&raw mut worklist_local1, &raw mut dummy);
+        Worklist_Local::<*mut SomeObject, 64>::Push(&raw mut worklist_local1, &raw mut dummy);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -1931,7 +1989,7 @@ impl WorkListTest_LocalPushStaysPrivate_Test {
                 c"0U".as_ptr(),
                 c"worklist.Size()".as_ptr(),
                 &0,
-                &Worklist_SomeObject_ptr_64::Size(worklist),
+                &Worklist::<*mut SomeObject, 64>::Size(worklist),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1953,7 +2011,7 @@ impl WorkListTest_LocalPushStaysPrivate_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Worklist_SomeObject_ptr_64_Local::Pop(
+                assertion_result: AssertionResult::new_bool_0(Worklist_Local::<*mut SomeObject, 64>::Pop(
                     &raw mut worklist_local2,
                     &raw mut retrieved,
                 )),
@@ -1970,9 +2028,10 @@ impl WorkListTest_LocalPushStaysPrivate_Test {
                     AssertHelper::ctor_string_view(
                         t_13.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         129,
                         string::to_string_view({
@@ -1992,7 +2051,7 @@ impl WorkListTest_LocalPushStaysPrivate_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_SomeObject(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_1dfdb::<SomeObject>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"retrieved".as_ptr(),
@@ -2019,7 +2078,7 @@ impl WorkListTest_LocalPushStaysPrivate_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Worklist_SomeObject_ptr_64_Local::Pop(
+                assertion_result: AssertionResult::new_bool_0(Worklist_Local::<*mut SomeObject, 64>::Pop(
                     &raw mut worklist_local1,
                     &raw mut retrieved,
                 )),
@@ -2036,9 +2095,10 @@ impl WorkListTest_LocalPushStaysPrivate_Test {
                     AssertHelper::ctor_string_view(
                         t_20.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         131,
                         string::to_string_view({
@@ -2058,7 +2118,7 @@ impl WorkListTest_LocalPushStaysPrivate_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_SomeObject_ptr_SomeObject_ptr(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<SomeObject>(
                 &raw mut gtest_ar,
                 c"&dummy".as_ptr(),
                 c"retrieved".as_ptr(),
@@ -2090,7 +2150,7 @@ impl WorkListTest_LocalPushStaysPrivate_Test {
                 c"0U".as_ptr(),
                 c"worklist.Size()".as_ptr(),
                 &0,
-                &Worklist_SomeObject_ptr_64::Size(worklist),
+                &Worklist::<*mut SomeObject, 64>::Size(worklist),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2122,47 +2182,50 @@ impl WorkListTest_LocalPushStaysPrivate_Test {
 pub static WorkListTest_LocalPushStaysPrivate_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_WorkListTest_LocalPushStaysPrivate_Test_test_info_() {
-    *WorkListTest_LocalPushStaysPrivate_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_af80);
-        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"LocalPushStaysPrivate".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *WorkListTest_LocalPushStaysPrivate_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_af80);
+            string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"LocalPushStaysPrivate".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        119,
+                    );
+                    t_2.live()
+                },
+                GetTestTypeId(),
+                SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                     119,
-                );
-                t_2.live()
-            },
-            GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
-                c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
-                119,
-            ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
-                c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
-                119,
-            ),
-            unique_ptr_af80::release({
-                *t_4.p() = make_unique_52ca();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
+                    119,
+                ),
+                unique_ptr_af80::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<WorkListTest_LocalPushStaysPrivate_Test>>(
+                        TestFactoryImpl::<WorkListTest_LocalPushStaysPrivate_Test>::internal_new_2fcc9(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl WorkListTest_LocalPushStaysPrivate_Test {
@@ -2206,16 +2269,16 @@ pub static WorkListTest_LocalClear_Test_VTABLE: rt::Const<(rt::VTable<WorkListTe
 
 impl WorkListTest_LocalClear_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(worklist, Worklist_SomeObject_ptr_64);
-        Worklist_SomeObject_ptr_64::ctor(worklist);
+        rt::local!(worklist, Worklist<*mut SomeObject, 64>);
+        Worklist::<*mut SomeObject, 64>::ctor(worklist);
         let _worklist = rt::guard(worklist);
-        let mut worklist_local = Worklist_SomeObject_ptr_64_Local::new(worklist);
+        let mut worklist_local = Worklist_Local::<*mut SomeObject, 64>::new(worklist);
         let _worklist_local = rt::guard(&raw mut worklist_local);
         let mut object = std::ptr::null_mut::<SomeObject>();
         object = &raw mut object as *mut SomeObject;
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Worklist_SomeObject_ptr_64_Local::IsLocalEmpty(
+                assertion_result: AssertionResult::new_bool_0(Worklist_Local::<*mut SomeObject, 64>::IsLocalEmpty(
                     &raw const worklist_local,
                 )),
                 expected_result: true,
@@ -2231,9 +2294,10 @@ impl WorkListTest_LocalClear_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         142,
                         string::to_string_view({
@@ -2251,10 +2315,10 @@ impl WorkListTest_LocalClear_Test {
                 }
             }
         }
-        Worklist_SomeObject_ptr_64_Local::Push(&raw mut worklist_local, object);
+        Worklist_Local::<*mut SomeObject, 64>::Push(&raw mut worklist_local, object);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Worklist_SomeObject_ptr_64_Local::IsLocalEmpty(
+                assertion_result: AssertionResult::new_bool_0(Worklist_Local::<*mut SomeObject, 64>::IsLocalEmpty(
                     &raw const worklist_local,
                 )),
                 expected_result: false,
@@ -2270,9 +2334,10 @@ impl WorkListTest_LocalClear_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         144,
                         string::to_string_view({
@@ -2290,10 +2355,10 @@ impl WorkListTest_LocalClear_Test {
                 }
             }
         }
-        Worklist_SomeObject_ptr_64_Local::Clear(&raw mut worklist_local);
+        Worklist_Local::<*mut SomeObject, 64>::Clear(&raw mut worklist_local);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Worklist_SomeObject_ptr_64_Local::IsLocalEmpty(
+                assertion_result: AssertionResult::new_bool_0(Worklist_Local::<*mut SomeObject, 64>::IsLocalEmpty(
                     &raw const worklist_local,
                 )),
                 expected_result: true,
@@ -2309,9 +2374,10 @@ impl WorkListTest_LocalClear_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         146,
                         string::to_string_view({
@@ -2330,11 +2396,11 @@ impl WorkListTest_LocalClear_Test {
             }
         }
         // Check pop segment:
-        Worklist_SomeObject_ptr_64_Local::Push(&raw mut worklist_local, object);
-        Worklist_SomeObject_ptr_64_Local::Push(&raw mut worklist_local, object);
+        Worklist_Local::<*mut SomeObject, 64>::Push(&raw mut worklist_local, object);
+        Worklist_Local::<*mut SomeObject, 64>::Push(&raw mut worklist_local, object);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Worklist_SomeObject_ptr_64_Local::IsLocalEmpty(
+                assertion_result: AssertionResult::new_bool_0(Worklist_Local::<*mut SomeObject, 64>::IsLocalEmpty(
                     &raw const worklist_local,
                 )),
                 expected_result: false,
@@ -2350,9 +2416,10 @@ impl WorkListTest_LocalClear_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         150,
                         string::to_string_view({
@@ -2370,10 +2437,10 @@ impl WorkListTest_LocalClear_Test {
                 }
             }
         }
-        Worklist_SomeObject_ptr_64_Local::Publish(&raw mut worklist_local);
+        Worklist_Local::<*mut SomeObject, 64>::Publish(&raw mut worklist_local);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Worklist_SomeObject_ptr_64_Local::IsLocalEmpty(
+                assertion_result: AssertionResult::new_bool_0(Worklist_Local::<*mut SomeObject, 64>::IsLocalEmpty(
                     &raw const worklist_local,
                 )),
                 expected_result: true,
@@ -2389,9 +2456,10 @@ impl WorkListTest_LocalClear_Test {
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         152,
                         string::to_string_view({
@@ -2410,10 +2478,10 @@ impl WorkListTest_LocalClear_Test {
             }
         }
         let mut retrieved = std::ptr::null_mut::<SomeObject>();
-        Worklist_SomeObject_ptr_64_Local::Pop(&raw mut worklist_local, &raw mut retrieved);
+        Worklist_Local::<*mut SomeObject, 64>::Pop(&raw mut worklist_local, &raw mut retrieved);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Worklist_SomeObject_ptr_64_Local::IsLocalEmpty(
+                assertion_result: AssertionResult::new_bool_0(Worklist_Local::<*mut SomeObject, 64>::IsLocalEmpty(
                     &raw const worklist_local,
                 )),
                 expected_result: false,
@@ -2429,9 +2497,10 @@ impl WorkListTest_LocalClear_Test {
                     AssertHelper::ctor_string_view(
                         t_23.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         155,
                         string::to_string_view({
@@ -2449,10 +2518,10 @@ impl WorkListTest_LocalClear_Test {
                 }
             }
         }
-        Worklist_SomeObject_ptr_64_Local::Clear(&raw mut worklist_local);
+        Worklist_Local::<*mut SomeObject, 64>::Clear(&raw mut worklist_local);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Worklist_SomeObject_ptr_64_Local::IsLocalEmpty(
+                assertion_result: AssertionResult::new_bool_0(Worklist_Local::<*mut SomeObject, 64>::IsLocalEmpty(
                     &raw const worklist_local,
                 )),
                 expected_result: true,
@@ -2468,9 +2537,10 @@ impl WorkListTest_LocalClear_Test {
                     AssertHelper::ctor_string_view(
                         t_27.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         157,
                         string::to_string_view({
@@ -2505,7 +2575,7 @@ pub unsafe fn start_WorkListTest_LocalClear_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8c2b);
-        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LocalClear".as_ptr(),
@@ -2518,7 +2588,7 @@ pub unsafe fn start_WorkListTest_LocalClear_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2527,16 +2597,19 @@ pub unsafe fn start_WorkListTest_LocalClear_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                 136,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                 136,
             ),
             unique_ptr_8c2b::release({
-                *t_4.p() = make_unique_1ee7();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WorkListTest_LocalClear_Test>>(TestFactoryImpl::<
+                    WorkListTest_LocalClear_Test,
+                >::internal_new_e8bb9(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2585,25 +2658,25 @@ pub static WorkListTest_GlobalUpdateNull_Test_VTABLE: rt::Const<(
 
 impl WorkListTest_GlobalUpdateNull_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(worklist, Worklist_SomeObject_ptr_64);
-        Worklist_SomeObject_ptr_64::ctor(worklist);
+        rt::local!(worklist, Worklist<*mut SomeObject, 64>);
+        Worklist::<*mut SomeObject, 64>::ctor(worklist);
         let _worklist = rt::guard(worklist);
-        let mut worklist_local = Worklist_SomeObject_ptr_64_Local::new(worklist);
+        let mut worklist_local = Worklist_Local::<*mut SomeObject, 64>::new(worklist);
         let _worklist_local = rt::guard(&raw mut worklist_local);
         let mut object = std::ptr::null_mut::<SomeObject>();
         object = &raw mut object as *mut SomeObject;
-        for _ in 0..Worklist_SomeObject_ptr_64::kMinSegmentSize as usize {
-            Worklist_SomeObject_ptr_64_Local::Push(&raw mut worklist_local, object);
+        for _ in 0..Worklist::<*mut SomeObject, 64>::base_kMinSegmentSize_e5a2d as usize {
+            Worklist_Local::<*mut SomeObject, 64>::Push(&raw mut worklist_local, object);
         }
-        Worklist_SomeObject_ptr_64_Local::Push(&raw mut worklist_local, object);
-        Worklist_SomeObject_ptr_64_Local::Publish(&raw mut worklist_local);
-        Worklist_SomeObject_ptr_64::base_Update_Lambda_Lambda_153_f0fa5(
+        Worklist_Local::<*mut SomeObject, 64>::Push(&raw mut worklist_local, object);
+        Worklist_Local::<*mut SomeObject, 64>::Publish(&raw mut worklist_local);
+        Worklist::<*mut SomeObject, 64>::base_Update_Lambda_Lambda_153_f0fa5(
             worklist,
             WorkListTest_GlobalUpdateNull_Test_TestBody_Lambda { _empty: 0 },
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Worklist_SomeObject_ptr_64::IsEmpty(worklist)),
+                assertion_result: AssertionResult::new_bool_0(Worklist::<*mut SomeObject, 64>::IsEmpty(worklist)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -2617,9 +2690,10 @@ impl WorkListTest_GlobalUpdateNull_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         171,
                         string::to_string_view({
@@ -2644,7 +2718,7 @@ impl WorkListTest_GlobalUpdateNull_Test {
                 c"0U".as_ptr(),
                 c"worklist.Size()".as_ptr(),
                 &0,
-                &Worklist_SomeObject_ptr_64::Size(worklist),
+                &Worklist::<*mut SomeObject, 64>::Size(worklist),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2681,7 +2755,7 @@ pub unsafe fn start_WorkListTest_GlobalUpdateNull_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dcad);
-        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GlobalUpdateNull".as_ptr(),
@@ -2694,7 +2768,7 @@ pub unsafe fn start_WorkListTest_GlobalUpdateNull_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2703,16 +2777,19 @@ pub unsafe fn start_WorkListTest_GlobalUpdateNull_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                 160,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                 160,
             ),
             unique_ptr_dcad::release({
-                *t_4.p() = make_unique_b1fb();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WorkListTest_GlobalUpdateNull_Test>>(TestFactoryImpl::<
+                    WorkListTest_GlobalUpdateNull_Test,
+                >::internal_new_506bd(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2771,10 +2848,10 @@ pub static WorkListTest_GlobalUpdate_Test_VTABLE: rt::Const<(rt::VTable<WorkList
 
 impl WorkListTest_GlobalUpdate_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(worklist, Worklist_SomeObject_ptr_64);
-        Worklist_SomeObject_ptr_64::ctor(worklist);
+        rt::local!(worklist, Worklist<*mut SomeObject, 64>);
+        Worklist::<*mut SomeObject, 64>::ctor(worklist);
         let _worklist = rt::guard(worklist);
-        let mut worklist_local = Worklist_SomeObject_ptr_64_Local::new(worklist);
+        let mut worklist_local = Worklist_Local::<*mut SomeObject, 64>::new(worklist);
         let _worklist_local = rt::guard(&raw mut worklist_local);
         let mut objectA: *mut SomeObject = std::ptr::null_mut::<SomeObject>();
         objectA = &raw mut objectA as *mut SomeObject;
@@ -2782,23 +2859,23 @@ impl WorkListTest_GlobalUpdate_Test {
         objectB = &raw mut objectB as *mut SomeObject;
         let mut objectC: *mut SomeObject = std::ptr::null_mut::<SomeObject>();
         objectC = &raw mut objectC as *mut SomeObject;
-        for _ in 0..Worklist_SomeObject_ptr_64::kMinSegmentSize as usize {
-            Worklist_SomeObject_ptr_64_Local::Push(&raw mut worklist_local, objectA);
+        for _ in 0..Worklist::<*mut SomeObject, 64>::base_kMinSegmentSize_e5a2d as usize {
+            Worklist_Local::<*mut SomeObject, 64>::Push(&raw mut worklist_local, objectA);
         }
-        for _ in 0..Worklist_SomeObject_ptr_64::kMinSegmentSize as usize {
-            Worklist_SomeObject_ptr_64_Local::Push(&raw mut worklist_local, objectB);
+        for _ in 0..Worklist::<*mut SomeObject, 64>::base_kMinSegmentSize_e5a2d as usize {
+            Worklist_Local::<*mut SomeObject, 64>::Push(&raw mut worklist_local, objectB);
         }
-        Worklist_SomeObject_ptr_64_Local::Push(&raw mut worklist_local, objectA);
-        Worklist_SomeObject_ptr_64_Local::Publish(&raw mut worklist_local);
-        Worklist_SomeObject_ptr_64::base_Update_Lambda_Lambda_153_27c15(
+        Worklist_Local::<*mut SomeObject, 64>::Push(&raw mut worklist_local, objectA);
+        Worklist_Local::<*mut SomeObject, 64>::Publish(&raw mut worklist_local);
+        Worklist::<*mut SomeObject, 64>::base_Update_Lambda_Lambda_153_27c15(
             worklist,
             WorkListTest_GlobalUpdate_Test_TestBody_Lambda { objectA, objectC },
         );
-        for _ in 0..Worklist_SomeObject_ptr_64::kMinSegmentSize as usize {
+        for _ in 0..Worklist::<*mut SomeObject, 64>::base_kMinSegmentSize_e5a2d as usize {
             let mut object = std::ptr::null_mut::<SomeObject>();
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Worklist_SomeObject_ptr_64_Local::Pop(
+                    assertion_result: AssertionResult::new_bool_0(Worklist_Local::<*mut SomeObject, 64>::Pop(
                         &raw mut worklist_local,
                         &raw mut object,
                     )),
@@ -2815,9 +2892,10 @@ impl WorkListTest_GlobalUpdate_Test {
                         AssertHelper::ctor_string_view(
                             t_3.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                                 __size_: 51,
+                                _of: std::marker::PhantomData,
                             },
                             201,
                             string::to_string_view({
@@ -2837,7 +2915,7 @@ impl WorkListTest_GlobalUpdate_Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_SomeObject_ptr_SomeObject_ptr(
+                EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<SomeObject>(
                     &raw mut gtest_ar,
                     c"object".as_ptr(),
                     c"objectC".as_ptr(),
@@ -2880,7 +2958,7 @@ pub unsafe fn start_WorkListTest_GlobalUpdate_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0798);
-        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GlobalUpdate".as_ptr(),
@@ -2893,7 +2971,7 @@ pub unsafe fn start_WorkListTest_GlobalUpdate_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2902,16 +2980,19 @@ pub unsafe fn start_WorkListTest_GlobalUpdate_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                 175,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                 175,
             ),
             unique_ptr_0798::release({
-                *t_4.p() = make_unique_ce16();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WorkListTest_GlobalUpdate_Test>>(TestFactoryImpl::<
+                    WorkListTest_GlobalUpdate_Test,
+                >::internal_new_6e6f7(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2978,18 +3059,18 @@ pub static WorkListTest_FlushToGlobalPushSegment_Test_VTABLE: rt::Const<(
 
 impl WorkListTest_FlushToGlobalPushSegment_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(worklist, Worklist_SomeObject_ptr_64);
-        Worklist_SomeObject_ptr_64::ctor(worklist);
+        rt::local!(worklist, Worklist<*mut SomeObject, 64>);
+        Worklist::<*mut SomeObject, 64>::ctor(worklist);
         let _worklist = rt::guard(worklist);
-        let mut worklist_local0 = Worklist_SomeObject_ptr_64_Local::new(worklist);
+        let mut worklist_local0 = Worklist_Local::<*mut SomeObject, 64>::new(worklist);
         let _worklist_local0 = rt::guard(&raw mut worklist_local0);
-        let mut worklist_local1 = Worklist_SomeObject_ptr_64_Local::new(worklist);
+        let mut worklist_local1 = Worklist_Local::<*mut SomeObject, 64>::new(worklist);
         let _worklist_local1 = rt::guard(&raw mut worklist_local1);
         let mut object: *mut SomeObject = std::ptr::null_mut::<SomeObject>();
         let mut objectA: *mut SomeObject = std::ptr::null_mut::<SomeObject>();
         objectA = &raw mut objectA as *mut SomeObject;
-        Worklist_SomeObject_ptr_64_Local::Push(&raw mut worklist_local0, objectA);
-        Worklist_SomeObject_ptr_64_Local::Publish(&raw mut worklist_local0);
+        Worklist_Local::<*mut SomeObject, 64>::Push(&raw mut worklist_local0, objectA);
+        Worklist_Local::<*mut SomeObject, 64>::Publish(&raw mut worklist_local0);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -2997,7 +3078,7 @@ impl WorkListTest_FlushToGlobalPushSegment_Test {
                 c"1U".as_ptr(),
                 c"worklist.Size()".as_ptr(),
                 &1,
-                &Worklist_SomeObject_ptr_64::Size(worklist),
+                &Worklist::<*mut SomeObject, 64>::Size(worklist),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3019,7 +3100,7 @@ impl WorkListTest_FlushToGlobalPushSegment_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Worklist_SomeObject_ptr_64_Local::Pop(
+                assertion_result: AssertionResult::new_bool_0(Worklist_Local::<*mut SomeObject, 64>::Pop(
                     &raw mut worklist_local1,
                     &raw mut object,
                 )),
@@ -3036,9 +3117,10 @@ impl WorkListTest_FlushToGlobalPushSegment_Test {
                     AssertHelper::ctor_string_view(
                         t_6.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         216,
                         string::to_string_view({
@@ -3073,7 +3155,7 @@ pub unsafe fn start_WorkListTest_FlushToGlobalPushSegment_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_304e);
-        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FlushToGlobalPushSegment".as_ptr(),
@@ -3086,7 +3168,7 @@ pub unsafe fn start_WorkListTest_FlushToGlobalPushSegment_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3095,16 +3177,18 @@ pub unsafe fn start_WorkListTest_FlushToGlobalPushSegment_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                 206,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                 206,
             ),
             unique_ptr_304e::release({
-                *t_4.p() = make_unique_1432();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WorkListTest_FlushToGlobalPushSegment_Test>>(
+                    TestFactoryImpl::<WorkListTest_FlushToGlobalPushSegment_Test>::internal_new_cf556(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3153,20 +3237,20 @@ pub static WorkListTest_FlushToGlobalPopSegment_Test_VTABLE: rt::Const<(
 
 impl WorkListTest_FlushToGlobalPopSegment_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(worklist, Worklist_SomeObject_ptr_64);
-        Worklist_SomeObject_ptr_64::ctor(worklist);
+        rt::local!(worklist, Worklist<*mut SomeObject, 64>);
+        Worklist::<*mut SomeObject, 64>::ctor(worklist);
         let _worklist = rt::guard(worklist);
-        let mut worklist_local0 = Worklist_SomeObject_ptr_64_Local::new(worklist);
+        let mut worklist_local0 = Worklist_Local::<*mut SomeObject, 64>::new(worklist);
         let _worklist_local0 = rt::guard(&raw mut worklist_local0);
-        let mut worklist_local1 = Worklist_SomeObject_ptr_64_Local::new(worklist);
+        let mut worklist_local1 = Worklist_Local::<*mut SomeObject, 64>::new(worklist);
         let _worklist_local1 = rt::guard(&raw mut worklist_local1);
         let mut object: *mut SomeObject = std::ptr::null_mut::<SomeObject>();
         let mut objectA: *mut SomeObject = std::ptr::null_mut::<SomeObject>();
         objectA = &raw mut objectA as *mut SomeObject;
-        Worklist_SomeObject_ptr_64_Local::Push(&raw mut worklist_local0, objectA);
-        Worklist_SomeObject_ptr_64_Local::Push(&raw mut worklist_local0, objectA);
-        Worklist_SomeObject_ptr_64_Local::Pop(&raw mut worklist_local0, &raw mut object);
-        Worklist_SomeObject_ptr_64_Local::Publish(&raw mut worklist_local0);
+        Worklist_Local::<*mut SomeObject, 64>::Push(&raw mut worklist_local0, objectA);
+        Worklist_Local::<*mut SomeObject, 64>::Push(&raw mut worklist_local0, objectA);
+        Worklist_Local::<*mut SomeObject, 64>::Pop(&raw mut worklist_local0, &raw mut object);
+        Worklist_Local::<*mut SomeObject, 64>::Publish(&raw mut worklist_local0);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -3174,7 +3258,7 @@ impl WorkListTest_FlushToGlobalPopSegment_Test {
                 c"1U".as_ptr(),
                 c"worklist.Size()".as_ptr(),
                 &1,
-                &Worklist_SomeObject_ptr_64::Size(worklist),
+                &Worklist::<*mut SomeObject, 64>::Size(worklist),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3196,7 +3280,7 @@ impl WorkListTest_FlushToGlobalPopSegment_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Worklist_SomeObject_ptr_64_Local::Pop(
+                assertion_result: AssertionResult::new_bool_0(Worklist_Local::<*mut SomeObject, 64>::Pop(
                     &raw mut worklist_local1,
                     &raw mut object,
                 )),
@@ -3213,9 +3297,10 @@ impl WorkListTest_FlushToGlobalPopSegment_Test {
                     AssertHelper::ctor_string_view(
                         t_6.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         231,
                         string::to_string_view({
@@ -3245,47 +3330,50 @@ impl WorkListTest_FlushToGlobalPopSegment_Test {
 pub static WorkListTest_FlushToGlobalPopSegment_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_WorkListTest_FlushToGlobalPopSegment_Test_test_info_() {
-    *WorkListTest_FlushToGlobalPopSegment_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_7c39);
-        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"FlushToGlobalPopSegment".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *WorkListTest_FlushToGlobalPopSegment_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_7c39);
+            string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"FlushToGlobalPopSegment".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        219,
+                    );
+                    t_2.live()
+                },
+                GetTestTypeId(),
+                SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                     219,
-                );
-                t_2.live()
-            },
-            GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
-                c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
-                219,
-            ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
-                c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
-                219,
-            ),
-            unique_ptr_7c39::release({
-                *t_4.p() = make_unique_a3d4();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
+                    219,
+                ),
+                unique_ptr_7c39::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<WorkListTest_FlushToGlobalPopSegment_Test>>(
+                        TestFactoryImpl::<WorkListTest_FlushToGlobalPopSegment_Test>::internal_new_b8c53(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl WorkListTest_FlushToGlobalPopSegment_Test {
@@ -3329,15 +3417,15 @@ pub static WorkListTest_Clear_Test_VTABLE: rt::Const<(rt::VTable<WorkListTest_Cl
 
 impl WorkListTest_Clear_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(worklist, Worklist_SomeObject_ptr_64);
-        Worklist_SomeObject_ptr_64::ctor(worklist);
+        rt::local!(worklist, Worklist<*mut SomeObject, 64>);
+        Worklist::<*mut SomeObject, 64>::ctor(worklist);
         let _worklist = rt::guard(worklist);
-        let mut worklist_local = Worklist_SomeObject_ptr_64_Local::new(worklist);
+        let mut worklist_local = Worklist_Local::<*mut SomeObject, 64>::new(worklist);
         let _worklist_local = rt::guard(&raw mut worklist_local);
         let mut object = std::ptr::null_mut::<SomeObject>();
         object = &raw mut object as *mut SomeObject;
-        Worklist_SomeObject_ptr_64_Local::Push(&raw mut worklist_local, object);
-        Worklist_SomeObject_ptr_64_Local::Publish(&raw mut worklist_local);
+        Worklist_Local::<*mut SomeObject, 64>::Push(&raw mut worklist_local, object);
+        Worklist_Local::<*mut SomeObject, 64>::Publish(&raw mut worklist_local);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -3345,7 +3433,7 @@ impl WorkListTest_Clear_Test {
                 c"1U".as_ptr(),
                 c"worklist.Size()".as_ptr(),
                 &1,
-                &Worklist_SomeObject_ptr_64::Size(worklist),
+                &Worklist::<*mut SomeObject, 64>::Size(worklist),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3365,10 +3453,10 @@ impl WorkListTest_Clear_Test {
                 }
             }
         }
-        Worklist_SomeObject_ptr_64::Clear(worklist);
+        Worklist::<*mut SomeObject, 64>::Clear(worklist);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Worklist_SomeObject_ptr_64::IsEmpty(worklist)),
+                assertion_result: AssertionResult::new_bool_0(Worklist::<*mut SomeObject, 64>::IsEmpty(worklist)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -3382,9 +3470,10 @@ impl WorkListTest_Clear_Test {
                     AssertHelper::ctor_string_view(
                         t_6.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         243,
                         string::to_string_view({
@@ -3409,7 +3498,7 @@ impl WorkListTest_Clear_Test {
                 c"0U".as_ptr(),
                 c"worklist.Size()".as_ptr(),
                 &0,
-                &Worklist_SomeObject_ptr_64::Size(worklist),
+                &Worklist::<*mut SomeObject, 64>::Size(worklist),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3446,7 +3535,7 @@ pub unsafe fn start_WorkListTest_Clear_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c528);
-        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Clear".as_ptr(),
@@ -3459,7 +3548,7 @@ pub unsafe fn start_WorkListTest_Clear_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3468,16 +3557,19 @@ pub unsafe fn start_WorkListTest_Clear_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                 234,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                 234,
             ),
             unique_ptr_c528::release({
-                *t_4.p() = make_unique_7acc();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WorkListTest_Clear_Test>>(TestFactoryImpl::<
+                    WorkListTest_Clear_Test,
+                >::internal_new_ba130(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3526,18 +3618,18 @@ pub static WorkListTest_SingleSegmentSteal_Test_VTABLE: rt::Const<(
 
 impl WorkListTest_SingleSegmentSteal_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(worklist, Worklist_SomeObject_ptr_64);
-        Worklist_SomeObject_ptr_64::ctor(worklist);
+        rt::local!(worklist, Worklist<*mut SomeObject, 64>);
+        Worklist::<*mut SomeObject, 64>::ctor(worklist);
         let _worklist = rt::guard(worklist);
-        let mut worklist_local1 = Worklist_SomeObject_ptr_64_Local::new(worklist);
+        let mut worklist_local1 = Worklist_Local::<*mut SomeObject, 64>::new(worklist);
         let _worklist_local1 = rt::guard(&raw mut worklist_local1);
-        let mut worklist_local2 = Worklist_SomeObject_ptr_64_Local::new(worklist);
+        let mut worklist_local2 = Worklist_Local::<*mut SomeObject, 64>::new(worklist);
         let _worklist_local2 = rt::guard(&raw mut worklist_local2);
         let mut dummy = rt::room!(SomeObject);
-        for _ in 0..Worklist_SomeObject_ptr_64::kMinSegmentSize as usize {
-            Worklist_SomeObject_ptr_64_Local::Push(&raw mut worklist_local1, &raw mut dummy);
+        for _ in 0..Worklist::<*mut SomeObject, 64>::base_kMinSegmentSize_e5a2d as usize {
+            Worklist_Local::<*mut SomeObject, 64>::Push(&raw mut worklist_local1, &raw mut dummy);
         }
-        Worklist_SomeObject_ptr_64_Local::Publish(&raw mut worklist_local1);
+        Worklist_Local::<*mut SomeObject, 64>::Publish(&raw mut worklist_local1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -3545,7 +3637,7 @@ impl WorkListTest_SingleSegmentSteal_Test {
                 c"1U".as_ptr(),
                 c"worklist.Size()".as_ptr(),
                 &1,
-                &Worklist_SomeObject_ptr_64::Size(worklist),
+                &Worklist::<*mut SomeObject, 64>::Size(worklist),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3567,10 +3659,10 @@ impl WorkListTest_SingleSegmentSteal_Test {
         }
         // Stealing.
         let mut retrieved: *mut SomeObject = std::ptr::null_mut::<SomeObject>();
-        for _ in 0..Worklist_SomeObject_ptr_64::kMinSegmentSize as usize {
+        for _ in 0..Worklist::<*mut SomeObject, 64>::base_kMinSegmentSize_e5a2d as usize {
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Worklist_SomeObject_ptr_64_Local::Pop(
+                    assertion_result: AssertionResult::new_bool_0(Worklist_Local::<*mut SomeObject, 64>::Pop(
                         &raw mut worklist_local2,
                         &raw mut retrieved,
                     )),
@@ -3587,9 +3679,10 @@ impl WorkListTest_SingleSegmentSteal_Test {
                         AssertHelper::ctor_string_view(
                             t_6.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                                 __size_: 51,
+                                _of: std::marker::PhantomData,
                             },
                             260,
                             string::to_string_view({
@@ -3609,7 +3702,7 @@ impl WorkListTest_SingleSegmentSteal_Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_SomeObject_ptr_SomeObject_ptr(
+                EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<SomeObject>(
                     &raw mut gtest_ar,
                     c"&dummy".as_ptr(),
                     c"retrieved".as_ptr(),
@@ -3636,7 +3729,7 @@ impl WorkListTest_SingleSegmentSteal_Test {
             }
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Worklist_SomeObject_ptr_64_Local::Pop(
+                    assertion_result: AssertionResult::new_bool_0(Worklist_Local::<*mut SomeObject, 64>::Pop(
                         &raw mut worklist_local1,
                         &raw mut retrieved,
                     )),
@@ -3653,9 +3746,10 @@ impl WorkListTest_SingleSegmentSteal_Test {
                         AssertHelper::ctor_string_view(
                             t_13.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                                 __size_: 51,
+                                _of: std::marker::PhantomData,
                             },
                             262,
                             string::to_string_view({
@@ -3676,7 +3770,7 @@ impl WorkListTest_SingleSegmentSteal_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Worklist_SomeObject_ptr_64::IsEmpty(worklist)),
+                assertion_result: AssertionResult::new_bool_0(Worklist::<*mut SomeObject, 64>::IsEmpty(worklist)),
                 expected_result: true,
             };
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -3690,9 +3784,10 @@ impl WorkListTest_SingleSegmentSteal_Test {
                     AssertHelper::ctor_string_view(
                         t_17.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         264,
                         string::to_string_view({
@@ -3717,7 +3812,7 @@ impl WorkListTest_SingleSegmentSteal_Test {
                 c"0U".as_ptr(),
                 c"worklist.Size()".as_ptr(),
                 &0,
-                &Worklist_SomeObject_ptr_64::Size(worklist),
+                &Worklist::<*mut SomeObject, 64>::Size(worklist),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3754,7 +3849,7 @@ pub unsafe fn start_WorkListTest_SingleSegmentSteal_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2ad5);
-        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleSegmentSteal".as_ptr(),
@@ -3767,7 +3862,7 @@ pub unsafe fn start_WorkListTest_SingleSegmentSteal_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3776,16 +3871,20 @@ pub unsafe fn start_WorkListTest_SingleSegmentSteal_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                 247,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                 247,
             ),
             unique_ptr_2ad5::release({
-                *t_4.p() = make_unique_76d4();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<WorkListTest_SingleSegmentSteal_Test>>(TestFactoryImpl::<
+                        WorkListTest_SingleSegmentSteal_Test,
+                    >::internal_new_b9cf3(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3834,25 +3933,25 @@ pub static WorkListTest_MultipleSegmentsStolen_Test_VTABLE: rt::Const<(
 
 impl WorkListTest_MultipleSegmentsStolen_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(worklist, Worklist_SomeObject_ptr_64);
-        Worklist_SomeObject_ptr_64::ctor(worklist);
+        rt::local!(worklist, Worklist<*mut SomeObject, 64>);
+        Worklist::<*mut SomeObject, 64>::ctor(worklist);
         let _worklist = rt::guard(worklist);
-        let mut worklist_local1 = Worklist_SomeObject_ptr_64_Local::new(worklist);
+        let mut worklist_local1 = Worklist_Local::<*mut SomeObject, 64>::new(worklist);
         let _worklist_local1 = rt::guard(&raw mut worklist_local1);
-        let mut worklist_local2 = Worklist_SomeObject_ptr_64_Local::new(worklist);
+        let mut worklist_local2 = Worklist_Local::<*mut SomeObject, 64>::new(worklist);
         let _worklist_local2 = rt::guard(&raw mut worklist_local2);
-        let mut worklist_local3 = Worklist_SomeObject_ptr_64_Local::new(worklist);
+        let mut worklist_local3 = Worklist_Local::<*mut SomeObject, 64>::new(worklist);
         let _worklist_local3 = rt::guard(&raw mut worklist_local3);
         let mut dummy1 = rt::room!(SomeObject);
         let mut dummy2 = rt::room!(SomeObject);
-        for _ in 0..Worklist_SomeObject_ptr_64::kMinSegmentSize as usize {
-            Worklist_SomeObject_ptr_64_Local::Push(&raw mut worklist_local1, &raw mut dummy1);
+        for _ in 0..Worklist::<*mut SomeObject, 64>::base_kMinSegmentSize_e5a2d as usize {
+            Worklist_Local::<*mut SomeObject, 64>::Push(&raw mut worklist_local1, &raw mut dummy1);
         }
-        Worklist_SomeObject_ptr_64_Local::Publish(&raw mut worklist_local1);
-        for _ in 0..Worklist_SomeObject_ptr_64::kMinSegmentSize as usize {
-            Worklist_SomeObject_ptr_64_Local::Push(&raw mut worklist_local1, &raw mut dummy2);
+        Worklist_Local::<*mut SomeObject, 64>::Publish(&raw mut worklist_local1);
+        for _ in 0..Worklist::<*mut SomeObject, 64>::base_kMinSegmentSize_e5a2d as usize {
+            Worklist_Local::<*mut SomeObject, 64>::Push(&raw mut worklist_local1, &raw mut dummy2);
         }
-        Worklist_SomeObject_ptr_64_Local::Publish(&raw mut worklist_local1);
+        Worklist_Local::<*mut SomeObject, 64>::Publish(&raw mut worklist_local1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -3860,7 +3959,7 @@ impl WorkListTest_MultipleSegmentsStolen_Test {
                 c"2U".as_ptr(),
                 c"worklist.Size()".as_ptr(),
                 &2,
-                &Worklist_SomeObject_ptr_64::Size(worklist),
+                &Worklist::<*mut SomeObject, 64>::Size(worklist),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3884,7 +3983,7 @@ impl WorkListTest_MultipleSegmentsStolen_Test {
         let mut retrieved: *mut SomeObject = std::ptr::null_mut::<SomeObject>();
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Worklist_SomeObject_ptr_64_Local::Pop(
+                assertion_result: AssertionResult::new_bool_0(Worklist_Local::<*mut SomeObject, 64>::Pop(
                     &raw mut worklist_local2,
                     &raw mut retrieved,
                 )),
@@ -3901,9 +4000,10 @@ impl WorkListTest_MultipleSegmentsStolen_Test {
                     AssertHelper::ctor_string_view(
                         t_6.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         286,
                         string::to_string_view({
@@ -3924,7 +4024,7 @@ impl WorkListTest_MultipleSegmentsStolen_Test {
         let expect_bag2 = retrieved;
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Worklist_SomeObject_ptr_64_Local::Pop(
+                assertion_result: AssertionResult::new_bool_0(Worklist_Local::<*mut SomeObject, 64>::Pop(
                     &raw mut worklist_local3,
                     &raw mut retrieved,
                 )),
@@ -3941,9 +4041,10 @@ impl WorkListTest_MultipleSegmentsStolen_Test {
                     AssertHelper::ctor_string_view(
                         t_10.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         288,
                         string::to_string_view({
@@ -3969,7 +4070,7 @@ impl WorkListTest_MultipleSegmentsStolen_Test {
                 c"0U".as_ptr(),
                 c"worklist.Size()".as_ptr(),
                 &0,
-                &Worklist_SomeObject_ptr_64::Size(worklist),
+                &Worklist::<*mut SomeObject, 64>::Size(worklist),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4034,9 +4135,10 @@ impl WorkListTest_MultipleSegmentsStolen_Test {
                     AssertHelper::ctor_string_view(
                         t_20.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         292,
                         string::to_string_view({
@@ -4072,9 +4174,10 @@ impl WorkListTest_MultipleSegmentsStolen_Test {
                     AssertHelper::ctor_string_view(
                         t_24.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         293,
                         string::to_string_view({
@@ -4092,10 +4195,10 @@ impl WorkListTest_MultipleSegmentsStolen_Test {
                 }
             }
         }
-        for _ in 1..Worklist_SomeObject_ptr_64::kMinSegmentSize as usize {
+        for _ in 1..Worklist::<*mut SomeObject, 64>::base_kMinSegmentSize_e5a2d as usize {
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Worklist_SomeObject_ptr_64_Local::Pop(
+                    assertion_result: AssertionResult::new_bool_0(Worklist_Local::<*mut SomeObject, 64>::Pop(
                         &raw mut worklist_local2,
                         &raw mut retrieved,
                     )),
@@ -4112,9 +4215,10 @@ impl WorkListTest_MultipleSegmentsStolen_Test {
                         AssertHelper::ctor_string_view(
                             t_28.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                                 __size_: 51,
+                                _of: std::marker::PhantomData,
                             },
                             295,
                             string::to_string_view({
@@ -4134,7 +4238,7 @@ impl WorkListTest_MultipleSegmentsStolen_Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_SomeObject_ptr_SomeObject_ptr(
+                EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<SomeObject>(
                     &raw mut gtest_ar,
                     c"expect_bag2".as_ptr(),
                     c"retrieved".as_ptr(),
@@ -4161,7 +4265,7 @@ impl WorkListTest_MultipleSegmentsStolen_Test {
             }
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Worklist_SomeObject_ptr_64_Local::Pop(
+                    assertion_result: AssertionResult::new_bool_0(Worklist_Local::<*mut SomeObject, 64>::Pop(
                         &raw mut worklist_local1,
                         &raw mut retrieved,
                     )),
@@ -4178,9 +4282,10 @@ impl WorkListTest_MultipleSegmentsStolen_Test {
                         AssertHelper::ctor_string_view(
                             t_35.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                                 __size_: 51,
+                                _of: std::marker::PhantomData,
                             },
                             297,
                             string::to_string_view({
@@ -4199,10 +4304,10 @@ impl WorkListTest_MultipleSegmentsStolen_Test {
                 }
             }
         }
-        for _ in 1..Worklist_SomeObject_ptr_64::kMinSegmentSize as usize {
+        for _ in 1..Worklist::<*mut SomeObject, 64>::base_kMinSegmentSize_e5a2d as usize {
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Worklist_SomeObject_ptr_64_Local::Pop(
+                    assertion_result: AssertionResult::new_bool_0(Worklist_Local::<*mut SomeObject, 64>::Pop(
                         &raw mut worklist_local3,
                         &raw mut retrieved,
                     )),
@@ -4219,9 +4324,10 @@ impl WorkListTest_MultipleSegmentsStolen_Test {
                         AssertHelper::ctor_string_view(
                             t_39.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                                 __size_: 51,
+                                _of: std::marker::PhantomData,
                             },
                             300,
                             string::to_string_view({
@@ -4241,7 +4347,7 @@ impl WorkListTest_MultipleSegmentsStolen_Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_SomeObject_ptr_SomeObject_ptr(
+                EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<SomeObject>(
                     &raw mut gtest_ar,
                     c"expect_bag3".as_ptr(),
                     c"retrieved".as_ptr(),
@@ -4268,7 +4374,7 @@ impl WorkListTest_MultipleSegmentsStolen_Test {
             }
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Worklist_SomeObject_ptr_64_Local::Pop(
+                    assertion_result: AssertionResult::new_bool_0(Worklist_Local::<*mut SomeObject, 64>::Pop(
                         &raw mut worklist_local1,
                         &raw mut retrieved,
                     )),
@@ -4285,9 +4391,10 @@ impl WorkListTest_MultipleSegmentsStolen_Test {
                         AssertHelper::ctor_string_view(
                             t_46.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                                 __size_: 51,
+                                _of: std::marker::PhantomData,
                             },
                             302,
                             string::to_string_view({
@@ -4308,7 +4415,7 @@ impl WorkListTest_MultipleSegmentsStolen_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Worklist_SomeObject_ptr_64::IsEmpty(worklist)),
+                assertion_result: AssertionResult::new_bool_0(Worklist::<*mut SomeObject, 64>::IsEmpty(worklist)),
                 expected_result: true,
             };
             let _gtest_are__9 = rt::guard(&raw mut gtest_are_);
@@ -4322,9 +4429,10 @@ impl WorkListTest_MultipleSegmentsStolen_Test {
                     AssertHelper::ctor_string_view(
                         t_50.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         304,
                         string::to_string_view({
@@ -4354,47 +4462,50 @@ impl WorkListTest_MultipleSegmentsStolen_Test {
 pub static WorkListTest_MultipleSegmentsStolen_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_WorkListTest_MultipleSegmentsStolen_Test_test_info_() {
-    *WorkListTest_MultipleSegmentsStolen_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_f2e5);
-        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"MultipleSegmentsStolen".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *WorkListTest_MultipleSegmentsStolen_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_f2e5);
+            string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"MultipleSegmentsStolen".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        268,
+                    );
+                    t_2.live()
+                },
+                GetTestTypeId(),
+                SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                     268,
-                );
-                t_2.live()
-            },
-            GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
-                c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
-                268,
-            ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
-                c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
-                268,
-            ),
-            unique_ptr_f2e5::release({
-                *t_4.p() = make_unique_f3f6();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
+                    268,
+                ),
+                unique_ptr_f2e5::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<WorkListTest_MultipleSegmentsStolen_Test>>(
+                        TestFactoryImpl::<WorkListTest_MultipleSegmentsStolen_Test>::internal_new_a4a6b(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl WorkListTest_MultipleSegmentsStolen_Test {
@@ -4439,22 +4550,22 @@ pub static WorkListTest_MergeGlobalPool_Test_VTABLE: rt::Const<
 
 impl WorkListTest_MergeGlobalPool_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(worklist1, Worklist_SomeObject_ptr_64);
-        Worklist_SomeObject_ptr_64::ctor(worklist1);
+        rt::local!(worklist1, Worklist<*mut SomeObject, 64>);
+        Worklist::<*mut SomeObject, 64>::ctor(worklist1);
         let _worklist1 = rt::guard(worklist1);
-        let mut worklist_local1 = Worklist_SomeObject_ptr_64_Local::new(worklist1);
+        let mut worklist_local1 = Worklist_Local::<*mut SomeObject, 64>::new(worklist1);
         let _worklist_local1 = rt::guard(&raw mut worklist_local1);
         let mut dummy = rt::room!(SomeObject);
-        for _ in 0..Worklist_SomeObject_ptr_64::kMinSegmentSize as usize {
-            Worklist_SomeObject_ptr_64_Local::Push(&raw mut worklist_local1, &raw mut dummy);
+        for _ in 0..Worklist::<*mut SomeObject, 64>::base_kMinSegmentSize_e5a2d as usize {
+            Worklist_Local::<*mut SomeObject, 64>::Push(&raw mut worklist_local1, &raw mut dummy);
         }
         // One more push/pop to publish the full segment.
-        Worklist_SomeObject_ptr_64_Local::Publish(&raw mut worklist_local1);
+        Worklist_Local::<*mut SomeObject, 64>::Publish(&raw mut worklist_local1);
         // Merging global pool into a new Worklist.
-        rt::local!(worklist2, Worklist_SomeObject_ptr_64);
-        Worklist_SomeObject_ptr_64::ctor(worklist2);
+        rt::local!(worklist2, Worklist<*mut SomeObject, 64>);
+        Worklist::<*mut SomeObject, 64>::ctor(worklist2);
         let _worklist2 = rt::guard(worklist2);
-        let mut worklist_local2 = Worklist_SomeObject_ptr_64_Local::new(worklist2);
+        let mut worklist_local2 = Worklist_Local::<*mut SomeObject, 64>::new(worklist2);
         let _worklist_local2 = rt::guard(&raw mut worklist_local2);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -4463,7 +4574,7 @@ impl WorkListTest_MergeGlobalPool_Test {
                 c"0U".as_ptr(),
                 c"worklist2.Size()".as_ptr(),
                 &0,
-                &Worklist_SomeObject_ptr_64::Size(worklist2),
+                &Worklist::<*mut SomeObject, 64>::Size(worklist2),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4483,7 +4594,7 @@ impl WorkListTest_MergeGlobalPool_Test {
                 }
             }
         }
-        Worklist_SomeObject_ptr_64::Merge(worklist2, worklist1);
+        Worklist::<*mut SomeObject, 64>::Merge(worklist2, worklist1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -4491,7 +4602,7 @@ impl WorkListTest_MergeGlobalPool_Test {
                 c"1U".as_ptr(),
                 c"worklist2.Size()".as_ptr(),
                 &1,
-                &Worklist_SomeObject_ptr_64::Size(worklist2),
+                &Worklist::<*mut SomeObject, 64>::Size(worklist2),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4513,7 +4624,7 @@ impl WorkListTest_MergeGlobalPool_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Worklist_SomeObject_ptr_64::IsEmpty(worklist2)),
+                assertion_result: AssertionResult::new_bool_0(Worklist::<*mut SomeObject, 64>::IsEmpty(worklist2)),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -4527,9 +4638,10 @@ impl WorkListTest_MergeGlobalPool_Test {
                     AssertHelper::ctor_string_view(
                         t_9.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         322,
                         string::to_string_view({
@@ -4548,10 +4660,10 @@ impl WorkListTest_MergeGlobalPool_Test {
             }
         }
         let mut retrieved: *mut SomeObject = std::ptr::null_mut::<SomeObject>();
-        for _ in 0..Worklist_SomeObject_ptr_64::kMinSegmentSize as usize {
+        for _ in 0..Worklist::<*mut SomeObject, 64>::base_kMinSegmentSize_e5a2d as usize {
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Worklist_SomeObject_ptr_64_Local::Pop(
+                    assertion_result: AssertionResult::new_bool_0(Worklist_Local::<*mut SomeObject, 64>::Pop(
                         &raw mut worklist_local2,
                         &raw mut retrieved,
                     )),
@@ -4568,9 +4680,10 @@ impl WorkListTest_MergeGlobalPool_Test {
                         AssertHelper::ctor_string_view(
                             t_13.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                                 __size_: 51,
+                                _of: std::marker::PhantomData,
                             },
                             325,
                             string::to_string_view({
@@ -4590,7 +4703,7 @@ impl WorkListTest_MergeGlobalPool_Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::Compare_SomeObject_ptr_SomeObject_ptr(
+                EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<SomeObject>(
                     &raw mut gtest_ar,
                     c"&dummy".as_ptr(),
                     c"retrieved".as_ptr(),
@@ -4617,7 +4730,7 @@ impl WorkListTest_MergeGlobalPool_Test {
             }
             {
                 let mut gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(Worklist_SomeObject_ptr_64_Local::Pop(
+                    assertion_result: AssertionResult::new_bool_0(Worklist_Local::<*mut SomeObject, 64>::Pop(
                         &raw mut worklist_local1,
                         &raw mut retrieved,
                     )),
@@ -4634,9 +4747,10 @@ impl WorkListTest_MergeGlobalPool_Test {
                         AssertHelper::ctor_string_view(
                             t_20.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                                 __size_: 51,
+                                _of: std::marker::PhantomData,
                             },
                             327,
                             string::to_string_view({
@@ -4657,7 +4771,7 @@ impl WorkListTest_MergeGlobalPool_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Worklist_SomeObject_ptr_64::IsEmpty(worklist1)),
+                assertion_result: AssertionResult::new_bool_0(Worklist::<*mut SomeObject, 64>::IsEmpty(worklist1)),
                 expected_result: true,
             };
             let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -4671,9 +4785,10 @@ impl WorkListTest_MergeGlobalPool_Test {
                     AssertHelper::ctor_string_view(
                         t_24.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         329,
                         string::to_string_view({
@@ -4693,7 +4808,7 @@ impl WorkListTest_MergeGlobalPool_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Worklist_SomeObject_ptr_64::IsEmpty(worklist2)),
+                assertion_result: AssertionResult::new_bool_0(Worklist::<*mut SomeObject, 64>::IsEmpty(worklist2)),
                 expected_result: true,
             };
             let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
@@ -4707,9 +4822,10 @@ impl WorkListTest_MergeGlobalPool_Test {
                     AssertHelper::ctor_string_view(
                         t_28.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                             __size_: 51,
+                            _of: std::marker::PhantomData,
                         },
                         330,
                         string::to_string_view({
@@ -4744,7 +4860,7 @@ pub unsafe fn start_WorkListTest_MergeGlobalPool_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5685);
-        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WorkListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MergeGlobalPool".as_ptr(),
@@ -4757,7 +4873,7 @@ pub unsafe fn start_WorkListTest_MergeGlobalPool_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4766,16 +4882,19 @@ pub unsafe fn start_WorkListTest_MergeGlobalPool_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                 307,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/base/worklist-unittest.cc".as_ptr(),
                 307,
             ),
             unique_ptr_5685::release({
-                *t_4.p() = make_unique_3327();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WorkListTest_MergeGlobalPool_Test>>(TestFactoryImpl::<
+                    WorkListTest_MergeGlobalPool_Test,
+                >::internal_new_65b13(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

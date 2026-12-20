@@ -4,79 +4,49 @@
 //
 // From include/cppgc/internal/finalizer-trait.h
 
+use crate::include::cppgc::internal::finalizer_trait::{FinalizerTrait, FinalizerTraitImpl, FinalizerTraitImpl_Destructor};
 use crate::test_::benchmarks::cpp::bindings::{
     ManagedGlobalWrappable, ManagedGlobalWrappable_vtable, ManagedWrappableValue, ManagedWrappableValue_vtable,
 };
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FinalizerTraitImpl_ManagedGlobalWrappable_1 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FinalizerTraitImpl_ManagedWrappableValue_1 {
-    pub _empty: u8,
-}
-
-// Dispatch to regular destructor.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FinalizerTraitImpl_ManagedGlobalWrappable_1_Destructor {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FinalizerTraitImpl_ManagedWrappableValue_1_Destructor {
-    pub _empty: u8,
-}
-
-impl FinalizerTraitImpl_ManagedGlobalWrappable_1_Destructor {
+impl FinalizerTraitImpl_Destructor<ManagedGlobalWrappable> {
     #[inline]
-    pub unsafe fn Call(obj: *mut rt::c_void) {
+    pub unsafe fn internal_Call_void_ptr_e9e77(obj: *mut rt::c_void) {
         ((**(obj as *const *const ManagedGlobalWrappable_vtable)).destroy)(obj as *mut ManagedGlobalWrappable);
     }
 }
 
-impl FinalizerTraitImpl_ManagedWrappableValue_1_Destructor {
+impl FinalizerTraitImpl_Destructor<ManagedWrappableValue> {
     #[inline]
-    pub unsafe fn Call(obj: *mut rt::c_void) {
+    pub unsafe fn internal_Call_void_ptr_269d1(obj: *mut rt::c_void) {
         ((**(obj as *const *const ManagedWrappableValue_vtable)).destroy)(obj as *mut ManagedWrappableValue);
     }
 }
 
-impl FinalizerTraitImpl_ManagedGlobalWrappable_1 {
+impl FinalizerTraitImpl<ManagedGlobalWrappable> {
     #[inline]
-    pub unsafe fn Finalize(obj: *mut rt::c_void) { FinalizerTraitImpl_ManagedGlobalWrappable_1_Destructor::Call(obj); }
+    pub unsafe fn internal_Finalize_void_ptr_b96e3(obj: *mut rt::c_void) {
+        FinalizerTraitImpl_Destructor::<ManagedGlobalWrappable>::internal_Call_void_ptr_e9e77(obj);
+    }
 }
 
-impl FinalizerTraitImpl_ManagedWrappableValue_1 {
+impl FinalizerTraitImpl<ManagedWrappableValue> {
     #[inline]
-    pub unsafe fn Finalize(obj: *mut rt::c_void) { FinalizerTraitImpl_ManagedWrappableValue_1_Destructor::Call(obj); }
+    pub unsafe fn internal_Finalize_void_ptr_2adc4(obj: *mut rt::c_void) {
+        FinalizerTraitImpl_Destructor::<ManagedWrappableValue>::internal_Call_void_ptr_269d1(obj);
+    }
 }
 
-// The FinalizerTrait is used to determine if a type requires finalization and
-// what finalization means.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FinalizerTrait_ManagedGlobalWrappable {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FinalizerTrait_ManagedWrappableValue {
-    pub _empty: u8,
-}
-
-impl FinalizerTrait_ManagedGlobalWrappable {
+impl FinalizerTrait<ManagedGlobalWrappable> {
     #[inline]
-    pub unsafe fn Finalize(obj: *mut rt::c_void) { FinalizerTraitImpl_ManagedGlobalWrappable_1::Finalize(obj); }
+    pub unsafe fn internal_Finalize_void_ptr_f5f53(obj: *mut rt::c_void) {
+        FinalizerTraitImpl::<ManagedGlobalWrappable>::internal_Finalize_void_ptr_b96e3(obj);
+    }
 }
 
-impl FinalizerTrait_ManagedWrappableValue {
+impl FinalizerTrait<ManagedWrappableValue> {
     #[inline]
-    pub unsafe fn Finalize(obj: *mut rt::c_void) { FinalizerTraitImpl_ManagedWrappableValue_1::Finalize(obj); }
+    pub unsafe fn internal_Finalize_void_ptr_2b601(obj: *mut rt::c_void) {
+        FinalizerTraitImpl::<ManagedWrappableValue>::internal_Finalize_void_ptr_2adc4(obj);
+    }
 }

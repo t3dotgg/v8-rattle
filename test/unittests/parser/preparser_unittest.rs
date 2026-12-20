@@ -6,33 +6,41 @@
 
 use crate::imports::stdout;
 use crate::include::v8_data::Data;
-use crate::include::v8_local_handle::{Local_Value, MaybeLocal_Value};
+use crate::include::v8_local_handle::{Local, MaybeLocal};
 use crate::include::v8_source_location::SourceLocation;
+use crate::include::v8_value::Value;
 use crate::lib::__functional::function::__Cr_function_fn_d0930;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_1cb9_bd3a43a87a8f1cb9, __Cr_unique_ptr_3585_13585, make_unique_T_712, unique_ptr_3ce1,
+    unique_ptr_4bd4, unique_ptr_d61d, unique_ptr_f0f3,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::vector_JsType;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
+use crate::opaque::ReportStatisticsModeTag;
 use crate::src::api::api::Utils;
 use crate::src::ast::ast::FunctionLiteral;
 use crate::src::ast::scopes::Scope;
-use crate::src::base::logging::{CmpEQImpl_i32_i32, V8_Fatal};
-use crate::src::base::strings::SNPrintF;
-use crate::src::base::strong_alias::ReportStatisticsMode;
-use crate::src::base::unique_array::UniqueArray_i8;
-use crate::src::common::globals::script_event_type;
-use crate::src::copies::base::logging::{CmpEQImpl_i32_u16, CmpEQImpl_u8_u8, CmpEQImpl_usize_i32};
-use crate::src::copies::lib::__vector::vector::vector_u8;
-use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{
-    DirectHandle_JSFunction, DirectHandle_PreparseData, DirectHandle_Script, DirectHandle_SharedFunctionInfo,
-    DirectHandle_Smi, DirectHandle_String_, DirectHandle_Union_String__Undefined, HandleScope, Handle_PreparseData,
+use crate::src::base::logging::{
+    V8_Fatal, base_CmpEQImpl_T_T_424_16181, base_CmpEQImpl_T_T_424_52daf, base_CmpEQImpl_i32_T_443_fb101,
 };
+use crate::src::base::strings::SNPrintF;
+use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::unique_array::UniqueArray;
+use crate::src::common::globals::script_event_type;
+use crate::src::copies::base::logging::CmpEQImpl_usize_i32;
+use crate::src::execution::isolate::Isolate;
+use crate::src::handles::handles::{DirectHandle, DirectHandle_Union_String__Undefined, Handle, HandleScope};
 use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase_Factory;
-use crate::src::objects::casting::Cast_JSFunction_Object_DirectHandle;
+use crate::src::heap::factory_base::FactoryBase;
+use crate::src::objects::casting::internal_Cast_T_SourceLocation_520_cef79;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::objects::Object;
+use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::{PreparseData, SharedFunctionInfo, UncompiledDataWithPreparseData};
+use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String_;
 use crate::src::objects::tagged::Tagged_Object;
 use crate::src::parsing::parse_info::{
@@ -41,26 +49,20 @@ use crate::src::parsing::parse_info::{
 use crate::src::parsing::parsing::{ParseFunction, ParseProgram};
 use crate::src::parsing::preparse_data::{ConsumedPreparseData, PreparseDataBuilder_ByteData};
 use crate::src::parsing::preparse_data_impl::{
+    BaseConsumedPreparseData_ByteData, BaseConsumedPreparseData_ByteData_ReadingScope,
     BaseConsumedPreparseData_Tagged_PreparseData_ByteData,
-    BaseConsumedPreparseData_Tagged_PreparseData_ByteData_ReadingScope,
-    BaseConsumedPreparseData_ZoneVectorWrapper_ByteData,
-    BaseConsumedPreparseData_ZoneVectorWrapper_ByteData_ReadingScope, ZonePreparseData, ZoneVectorWrapper,
+    BaseConsumedPreparseData_Tagged_PreparseData_ByteData_ReadingScope, ZonePreparseData, ZoneVectorWrapper,
 };
 use crate::src::parsing::preparser::PreParserExpression;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::zone::zone::Zone;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_3585_13585, make_unique_2319, make_unique_46c1, make_unique_6f99, make_unique_7bba,
-    make_unique_8f65, make_unique_c834, unique_ptr_1cb9, unique_ptr_3ce1, unique_ptr_4bd4, unique_ptr_d61d,
-    unique_ptr_f0f3,
-};
 use crate::test_::unittests::copies::src::base::logging::CmpEQImpl_u8_i32;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_PreParserTest, SuiteApiResolver_PreParserTest,
-};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_PreParserTest;
 use crate::test_::unittests::parser::scope_test_helper::ScopeTestHelper;
 use crate::test_::unittests::parser::unicode_helpers::Utf8LengthHelper;
-use crate::test_::unittests::test_utils::{TestWithNativeContext, v8_TestWithIsolate};
+use crate::test_::unittests::test_utils::{
+    TestWithNativeContext, WithDefaultPlatformMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
+};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -70,7 +72,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
@@ -122,11 +124,13 @@ pub static PreParserTest_VTABLE: rt::Const<(rt::VTable<PreParserTest_vtable>,)> 
 
 impl PreParserTest {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithNativeContext::dtor(this as *mut TestWithNativeContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+    }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::ctor(this as *mut TestWithNativeContext);
+        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
         *(this as *mut *const rt::Table) = &raw const PreParserTest_VTABLE.0.0.slots as *const rt::Table;
     }
 }
@@ -176,27 +180,43 @@ impl PreParserTest_LazyFunctionLength_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let script_source: *const i8 = c"function lazy(a, b, c) { } lazy".as_ptr();
-        let lazy_function = DirectHandle_JSFunction::new_JSFunction(TestWithNativeContext::RunJS_JSFunction(
+        let lazy_function = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(TestWithNativeContext::RunJS::<
+            JSFunction,
+            WithDefaultPlatformMixin<Test>,
+            0,
+        >(
             this as *mut TestWithNativeContext,
             script_source,
         ));
-        let shared = DirectHandle_SharedFunctionInfo::new_Tagged_SharedFunctionInfo_Isolate_ptr(
-            JSFunction::shared(lazy_function.op_arrow().op_arrow().op_arrow()),
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+        let shared = DirectHandle::<SharedFunctionInfo>::internal_new_T_Isolate_ptr_439a9(
+            JSFunction::shared(lazy_function.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
         );
-        let _cmp = CmpEQImpl_i32_u16(3, SharedFunctionInfo::length(shared.op_arrow().op_arrow().op_arrow()));
+        let _cmp = base_CmpEQImpl_i32_T_443_fb101(
+            3,
+            SharedFunctionInfo::length(shared.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+        );
         rt::check!(_cmp, V8_Fatal, c"3 == shared->length()");
-        let length = DirectHandle_Smi::new_Smi(TestWithNativeContext::RunJS_Smi(
+        let length = DirectHandle::<Smi>::internal_new_T_674_f08ef(TestWithNativeContext::RunJS::<
+            Smi,
+            WithDefaultPlatformMixin<Test>,
+            0,
+        >(
             this as *mut TestWithNativeContext,
             c"lazy.length".as_ptr(),
         ));
         let mut value: i32 = 0;
         rt::check!(
-            Object::ToInt32(Tagged_Object::new_TaggedImpl_1_usize(length.op_deref().base), &raw mut value),
+            Object::ToInt32(
+                Tagged_Object::new_TaggedImpl_1_usize(length.internal_op_deref_const_d0b72().base),
+                &raw mut value
+            ),
             V8_Fatal,
             c"Object::ToInt32(*length, &value)"
         );
-        let _cmp = CmpEQImpl_i32_i32(3, value);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(3, value);
         rt::check!(_cmp, V8_Fatal, c"3 == value");
     }
 }
@@ -209,7 +229,7 @@ pub unsafe fn start_PreParserTest_LazyFunctionLength_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f0f3);
-        string::ctor_0(t_1.p(), c"PreParserTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"PreParserTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LazyFunctionLength".as_ptr(),
@@ -222,7 +242,7 @@ pub unsafe fn start_PreParserTest_LazyFunctionLength_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -231,16 +251,20 @@ pub unsafe fn start_PreParserTest_LazyFunctionLength_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_PreParserTest(),
-            SuiteApiResolver_PreParserTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<PreParserTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
                 49,
             ),
-            SuiteApiResolver_PreParserTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<PreParserTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
                 49,
             ),
             unique_ptr_f0f3::release({
-                *t_4.p() = make_unique_7bba();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<PreParserTest_LazyFunctionLength_Test>>(TestFactoryImpl::<
+                        PreParserTest_LazyFunctionLength_Test,
+                    >::internal_new_c7372(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -296,7 +320,9 @@ impl PreParserTest_PreParserScopeAnalysis_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         let factory = Isolate::factory(isolate);
         let mut outers: [PreParserTest_PreParserScopeAnalysis_Test_TestBody_Outer; 11] = [PreParserTest_PreParserScopeAnalysis_Test_TestBody_Outer { code: c"function test(%s) { %s function skippable() { } } test;".as_ptr(), strict_outer: false, strict_test_function: false, arrow: false }, PreParserTest_PreParserScopeAnalysis_Test_TestBody_Outer { code: c"var test2 = function test(%s) { %s function skippable() { } }; test2".as_ptr(), strict_outer: false, strict_test_function: false, arrow: false }, PreParserTest_PreParserScopeAnalysis_Test_TestBody_Outer { code: c"function test() { (%s) => { %s }; function skippable() { } } test;".as_ptr(), strict_outer: false, strict_test_function: false, arrow: true }, PreParserTest_PreParserScopeAnalysis_Test_TestBody_Outer { code: c"'use strict'; function test(%s) { %s function skippable() { } } test;".as_ptr(), strict_outer: true, strict_test_function: false, arrow: false }, PreParserTest_PreParserScopeAnalysis_Test_TestBody_Outer { code: c"'use strict'; var test2 = function test(%s) { %s \nfunction skippable() { } }; test2".as_ptr(), strict_outer: true, strict_test_function: false, arrow: false }, PreParserTest_PreParserScopeAnalysis_Test_TestBody_Outer { code: c"'use strict'; function test() { (%s) => { %s };\nfunction skippable() { } } test;".as_ptr(), strict_outer: true, strict_test_function: false, arrow: true }, PreParserTest_PreParserScopeAnalysis_Test_TestBody_Outer { code: c"function test(%s) { 'use strict'; %s function skippable() { } } test;".as_ptr(), strict_outer: false, strict_test_function: true, arrow: false }, PreParserTest_PreParserScopeAnalysis_Test_TestBody_Outer { code: c"var test2 = function test(%s) { 'use strict'; %s \nfunction skippable() { } }; test2".as_ptr(), strict_outer: false, strict_test_function: true, arrow: false }, PreParserTest_PreParserScopeAnalysis_Test_TestBody_Outer { code: c"function test() { 'use strict'; (%s) => { %s };\nfunction skippable() { } } test;".as_ptr(), strict_outer: false, strict_test_function: true, arrow: true }, PreParserTest_PreParserScopeAnalysis_Test_TestBody_Outer { code: c"function get_method() {\n  class MyClass { test_method(%s) { %s function skippable() { } } }\n  var o = new MyClass(); return o.test_method;\n}\nget_method();".as_ptr(), strict_outer: true, strict_test_function: true, arrow: false }, PreParserTest_PreParserScopeAnalysis_Test_TestBody_Outer { code: c"var test = function arguments(%s) { %s function skippable() { } };\ntest;\n".as_ptr(), strict_outer: false, strict_test_function: false, arrow: false }];
         rt::local!(inners, [PreParserTest_PreParserScopeAnalysis_Test_TestBody_Inner; 369]);
@@ -1245,31 +1271,31 @@ impl PreParserTest_PreParserScopeAnalysis_Test {
             PreParserTest_PreParserScopeAnalysis_Test_TestBody_Inner::new_i8_ptr_i8_ptr_SkipTests(
                 c"var1, var1".as_ptr(),
                 rt::EMPTY.as_ptr(),
-                (SKIP_STRICT as i32 | SKIP_ARROW as i32) as SkipTests,
+                SKIP_STRICT | SKIP_ARROW,
             );
         *(inners as *mut PreParserTest_PreParserScopeAnalysis_Test_TestBody_Inner).add(249) =
             PreParserTest_PreParserScopeAnalysis_Test_TestBody_Inner::new_i8_ptr_i8_ptr_SkipTests(
                 c"var1, var1".as_ptr(),
                 c"var1;".as_ptr(),
-                (SKIP_STRICT as i32 | SKIP_ARROW as i32) as SkipTests,
+                SKIP_STRICT | SKIP_ARROW,
             );
         *(inners as *mut PreParserTest_PreParserScopeAnalysis_Test_TestBody_Inner).add(250) =
             PreParserTest_PreParserScopeAnalysis_Test_TestBody_Inner::new_i8_ptr_i8_ptr_SkipTests(
                 c"var1, var1".as_ptr(),
                 c"var1 = 9;".as_ptr(),
-                (SKIP_STRICT as i32 | SKIP_ARROW as i32) as SkipTests,
+                SKIP_STRICT | SKIP_ARROW,
             );
         *(inners as *mut PreParserTest_PreParserScopeAnalysis_Test_TestBody_Inner).add(251) =
             PreParserTest_PreParserScopeAnalysis_Test_TestBody_Inner::new_i8_ptr_i8_ptr_SkipTests(
                 c"var1, var1".as_ptr(),
                 c"function f1() { var1; }".as_ptr(),
-                (SKIP_STRICT as i32 | SKIP_ARROW as i32) as SkipTests,
+                SKIP_STRICT | SKIP_ARROW,
             );
         *(inners as *mut PreParserTest_PreParserScopeAnalysis_Test_TestBody_Inner).add(252) =
             PreParserTest_PreParserScopeAnalysis_Test_TestBody_Inner::new_i8_ptr_i8_ptr_SkipTests(
                 c"var1, var1".as_ptr(),
                 c"function f1() { var1 = 9; }".as_ptr(),
-                (SKIP_STRICT as i32 | SKIP_ARROW as i32) as SkipTests,
+                SKIP_STRICT | SKIP_ARROW,
             );
         *(inners as *mut PreParserTest_PreParserScopeAnalysis_Test_TestBody_Inner).add(253) =
             PreParserTest_PreParserScopeAnalysis_Test_TestBody_Inner::new_i8_ptr_i8_ptr_SkipTests(
@@ -1837,64 +1863,83 @@ impl PreParserTest_PreParserScopeAnalysis_Test {
                         (inners as *mut PreParserTest_PreParserScopeAnalysis_Test_TestBody_Inner).offset(j as isize),
                     );
                     let _inner = rt::guard(&raw mut inner);
-                    if outer.strict_outer && (inner.skip as i32 & SKIP_STRICT_OUTER as i32) != 0 {
+                    if outer.strict_outer && (inner.skip & SKIP_STRICT_OUTER) as i32 != 0 {
                         break 'next;
                     }
-                    if outer.strict_test_function && (inner.skip as i32 & SKIP_STRICT_FUNCTION as i32) != 0 {
+                    if outer.strict_test_function && (inner.skip & SKIP_STRICT_FUNCTION) as i32 != 0 {
                         break 'next;
                     }
-                    if outer.arrow && (inner.skip as i32 & SKIP_ARROW as i32) != 0 {
+                    if outer.arrow && (inner.skip & SKIP_ARROW) as i32 != 0 {
                         break 'next;
                     }
                     let code = outer.code;
                     let code_len = Utf8LengthHelper(code);
                     let params_len = Utf8LengthHelper(inner.params);
                     let source_len = Utf8LengthHelper(inner.source);
-                    let len: i32 = code_len.wrapping_add(params_len).wrapping_add(source_len);
-                    let mut program = rt::room!(UniqueArray_i8);
-                    UniqueArray_i8::NewForOverwrite(&raw mut program, len.wrapping_add(1) as usize);
+                    let len = code_len.wrapping_add(params_len).wrapping_add(source_len);
+                    let mut program = rt::room!(UniqueArray<i8, *mut i8>);
+                    UniqueArray::<i8, *mut i8>::base_NewForOverwrite_usize_e4919(
+                        &raw mut program,
+                        len.wrapping_add(1) as usize,
+                    );
                     let _program = rt::guard(&raw mut program);
-                    SNPrintF(UniqueArray_i8::as_span(&raw const program), code, rt::va!(inner.params, inner.source));
+                    SNPrintF(
+                        UniqueArray::<i8, *mut i8>::base_as_span_const_05b4d(&raw const program),
+                        code,
+                        rt::va!(inner.params, inner.source),
+                    );
                     let _scope = rt::scoped(HandleScope::new(isolate));
                     rt::local!(reusable_state, ReusableUnoptimizedCompileState);
                     ReusableUnoptimizedCompileState::ctor(reusable_state, isolate);
                     let _reusable_state = rt::guard(reusable_state);
-                    let source = DirectHandle_String_::new_String_(Factory::InternalizeUtf8String(
+                    let source = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
                         factory,
-                        string_view::__Cr_new_i8_ptr_1bb49(UniqueArray_i8::begin(&raw const program)),
+                        basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(
+                            UniqueArray::<i8, *mut i8>::begin(&raw const program),
+                        ),
                     ));
-                    String_::PrintOn__IO_FILE_ptr(source.op_arrow().op_arrow().op_arrow(), *stdout.p());
+                    String_::PrintOn__IO_FILE_ptr(
+                        source.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                        *stdout.p(),
+                    );
                     rt::printf(c"\n".as_ptr(), rt::va!());
                     // Compile and run the script to get a pointer to the lazy function.
-                    let v = MaybeLocal_Value::ToLocalChecked(&mut v8_TestWithIsolate::TryRunJS(
-                        this as *mut v8_TestWithIsolate,
-                        UniqueArray_i8::begin(&raw const program),
+                    let v = MaybeLocal::<Value>::ToLocalChecked(&mut WithIsolateScopeMixin::<
+                        WithIsolateMixin_TestWithPlatform,
+                    >::TryRunJS(
+                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        UniqueArray::<i8, *mut i8>::begin(&raw const program),
                     ));
-                    let o = Utils::OpenDirectHandle_Data_ptr(Local_Value::op_deref(&raw const v) as *const Data, false);
-                    let f = Cast_JSFunction_Object_DirectHandle(o, SourceLocation::CurrentIfDebug());
-                    let shared = DirectHandle_SharedFunctionInfo::new_Tagged_SharedFunctionInfo_Isolate_ptr(
-                        JSFunction::shared(f.op_arrow().op_arrow().op_arrow()),
+                    let o =
+                        Utils::OpenDirectHandle_Data_ptr(Local::<Value>::op_deref(&raw const v) as *const Data, false);
+                    let f = internal_Cast_T_SourceLocation_520_cef79::<Object, JSFunction>(
+                        o,
+                        SourceLocation::CurrentIfDebug(),
+                    );
+                    let shared = DirectHandle::<SharedFunctionInfo>::internal_new_T_Isolate_ptr_439a9(
+                        JSFunction::shared(f.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                         isolate,
                     );
                     rt::check!(
                         SharedFunctionInfo::HasUncompiledDataWithPreparseData(
-                            shared.op_arrow().op_arrow().op_arrow(),
+                            shared.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                             IsolateForSandbox::new_Isolate(isolate)
                         ),
                         V8_Fatal,
                         c"shared->HasUncompiledDataWithPreparseData(isolate)"
                     );
-                    let produced_data_on_heap = Handle_PreparseData::new(
+                    let produced_data_on_heap = Handle::<PreparseData>::internal_new_T_Isolate_ptr_8d6f3(
                         UncompiledDataWithPreparseData::preparse_data(
                             SharedFunctionInfo::uncompiled_data_with_preparse_data(
-                                shared.op_arrow().op_arrow().op_arrow(),
+                                shared.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                                 IsolateForSandbox::new_Isolate(isolate),
                             )
                             .op_arrow(),
                         ),
                         isolate,
                     );
-                    let mut flags = UnoptimizedCompileFlags::ForFunctionCompile(isolate, shared.op_deref());
+                    let mut flags =
+                        UnoptimizedCompileFlags::ForFunctionCompile(isolate, shared.internal_op_deref_const_6bcd5());
                     UnoptimizedCompileFlags::set_is_lazy_compile(&raw mut flags, true);
                     // Parse the lazy function using the scope data.
                     let mut using_scope_state = UnoptimizedCompileState::new();
@@ -1906,7 +1951,7 @@ impl PreParserTest_PreParserScopeAnalysis_Test {
                         using_scope_data,
                         ConsumedPreparseData::For_Isolate_ptr(isolate, produced_data_on_heap),
                     );
-                    rt::check!(ParseFunction(using_scope_data, shared, isolate, ReportStatisticsMode::new(true)), V8_Fatal, c"i::parsing::ParseFunction(&using_scope_data, shared, isolate, i::parsing::ReportStatisticsMode{true})");
+                    rt::check!(ParseFunction(using_scope_data, shared, isolate, StrongAlias::<ReportStatisticsModeTag, bool>::base_new_T_68e01(true)), V8_Fatal, c"i::parsing::ParseFunction(&using_scope_data, shared, isolate, i::parsing::ReportStatisticsMode{true})");
                     // Verify that we skipped at least one function inside that scope.
                     let scope_with_skipped_functions = FunctionLiteral::scope(ParseInfo::literal(using_scope_data));
                     rt::check!(
@@ -1926,7 +1971,7 @@ impl PreParserTest_PreParserScopeAnalysis_Test {
                         reusable_state,
                     );
                     let _not_using_scope_data = rt::guard(not_using_scope_data);
-                    rt::check!(ParseFunction(not_using_scope_data, shared, isolate, ReportStatisticsMode::new(true)), V8_Fatal, c"i::parsing::ParseFunction(&not_using_scope_data, shared, isolate, i::parsing::ReportStatisticsMode{true})");
+                    rt::check!(ParseFunction(not_using_scope_data, shared, isolate, StrongAlias::<ReportStatisticsModeTag, bool>::base_new_T_68e01(true)), V8_Fatal, c"i::parsing::ParseFunction(&not_using_scope_data, shared, isolate, i::parsing::ReportStatisticsMode{true})");
                     // Verify that we didn't skip anything (there's no preparsed scope data,
                     // so we cannot skip).
                     let scope_without_skipped_functions =
@@ -1954,47 +1999,50 @@ impl PreParserTest_PreParserScopeAnalysis_Test {
 pub static PreParserTest_PreParserScopeAnalysis_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_PreParserTest_PreParserScopeAnalysis_Test_test_info_() {
-    *PreParserTest_PreParserScopeAnalysis_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_d61d);
-        string::ctor_0(t_1.p(), c"PreParserTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"PreParserScopeAnalysis".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *PreParserTest_PreParserScopeAnalysis_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_d61d);
+            string::ctor_0(t_1.p(), c"PreParserTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"PreParserScopeAnalysis".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        63,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_PreParserTest(),
+                SuiteApiResolver::<PreParserTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
                     63,
-                );
-                t_2.live()
-            },
-            GetTypeId_PreParserTest(),
-            SuiteApiResolver_PreParserTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
-                63,
-            ),
-            SuiteApiResolver_PreParserTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
-                63,
-            ),
-            unique_ptr_d61d::release({
-                *t_4.p() = make_unique_6f99();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<PreParserTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
+                    63,
+                ),
+                unique_ptr_d61d::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<PreParserTest_PreParserScopeAnalysis_Test>>(
+                        TestFactoryImpl::<PreParserTest_PreParserScopeAnalysis_Test>::internal_new_7bdef(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl PreParserTest_PreParserScopeAnalysis_Test {
@@ -2173,30 +2221,38 @@ impl PreParserTest_Regress753896_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         let factory = Isolate::factory(isolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let source = DirectHandle_String_::new_String_(Factory::InternalizeUtf8String(
+        let source = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
             factory,
-            string_view { __data_: c"function lazy() { let v = 0; if (true) { var v = 0; } }".as_ptr(), __size_: 55 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"function lazy() { let v = 0; if (true) { var v = 0; } }".as_ptr(),
+                __size_: 55,
+                _of: std::marker::PhantomData,
+            },
         ));
-        let script = DirectHandle_Script::new_Script(FactoryBase_Factory::NewScript(
-            factory as *mut FactoryBase_Factory,
-            DirectHandle_Union_String__Undefined::new_String__DirectHandle_String_(source),
-            script_event_type::kCreate,
-        ));
+        let script = DirectHandle::<Script>::internal_new_T_674_f08ef(
+            FactoryBase::<Factory>::internal_NewScript_DirectHandle_Union_String__Undefined_ScriptEven_db99e(
+                factory as *mut FactoryBase<Factory>,
+                DirectHandle_Union_String__Undefined::new_T_669::<String_>(source),
+                script_event_type::kCreate,
+            ),
+        );
         let mut state = UnoptimizedCompileState::new();
         let _state = rt::guard(&raw mut state);
         rt::local!(reusable_state, ReusableUnoptimizedCompileState);
         ReusableUnoptimizedCompileState::ctor(reusable_state, isolate);
         let _reusable_state = rt::guard(reusable_state);
-        let flags = UnoptimizedCompileFlags::ForScriptCompile(isolate, script.op_deref());
+        let flags = UnoptimizedCompileFlags::ForScriptCompile(isolate, script.internal_op_deref_const_6bcd5());
         rt::local!(info, ParseInfo);
         ParseInfo::ctor(info, isolate, flags, &raw mut state, reusable_state);
         let _info = rt::guard(info);
         // We don't assert that parsing succeeded or that it failed; currently the
         // error is not detected inside lazy functions, but it might be in the future.
-        ParseProgram(info, script, isolate, ReportStatisticsMode::new(true));
+        ParseProgram(info, script, isolate, StrongAlias::<ReportStatisticsModeTag, bool>::base_new_T_68e01(true));
     }
 }
 
@@ -2208,7 +2264,7 @@ pub unsafe fn start_PreParserTest_Regress753896_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4bd4);
-        string::ctor_0(t_1.p(), c"PreParserTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"PreParserTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Regress753896".as_ptr(),
@@ -2221,7 +2277,7 @@ pub unsafe fn start_PreParserTest_Regress753896_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2230,16 +2286,19 @@ pub unsafe fn start_PreParserTest_Regress753896_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_PreParserTest(),
-            SuiteApiResolver_PreParserTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<PreParserTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
                 778,
             ),
-            SuiteApiResolver_PreParserTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<PreParserTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
                 778,
             ),
             unique_ptr_4bd4::release({
-                *t_4.p() = make_unique_c834();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<PreParserTest_Regress753896_Test>>(TestFactoryImpl::<
+                    PreParserTest_Regress753896_Test,
+                >::internal_new_6bae7(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2295,10 +2354,12 @@ impl PreParserTest_TopLevelArrowFunctions_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let mut isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         let _scope = rt::scoped(HandleScope::new(isolate));
-        MaybeLocal_Value::ToLocalChecked(&mut v8_TestWithIsolate::TryRunJS(
-            this as *mut v8_TestWithIsolate,
+        MaybeLocal::<Value>::ToLocalChecked(&mut WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             PreParserTest_TopLevelArrowFunctions_Test_TestBody_kSource.p() as *const i8,
         ));
         let IsCompiled =
@@ -2324,9 +2385,10 @@ impl PreParserTest_TopLevelArrowFunctions_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         821,
                         string::to_string_view({
@@ -2365,9 +2427,10 @@ impl PreParserTest_TopLevelArrowFunctions_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         822,
                         string::to_string_view({
@@ -2406,9 +2469,10 @@ impl PreParserTest_TopLevelArrowFunctions_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         823,
                         string::to_string_view({
@@ -2447,9 +2511,10 @@ impl PreParserTest_TopLevelArrowFunctions_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         824,
                         string::to_string_view({
@@ -2488,9 +2553,10 @@ impl PreParserTest_TopLevelArrowFunctions_Test {
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         825,
                         string::to_string_view({
@@ -2529,9 +2595,10 @@ impl PreParserTest_TopLevelArrowFunctions_Test {
                     AssertHelper::ctor_string_view(
                         t_23.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         826,
                         string::to_string_view({
@@ -2570,9 +2637,10 @@ impl PreParserTest_TopLevelArrowFunctions_Test {
                     AssertHelper::ctor_string_view(
                         t_27.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         827,
                         string::to_string_view({
@@ -2611,9 +2679,10 @@ impl PreParserTest_TopLevelArrowFunctions_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         828,
                         string::to_string_view({
@@ -2652,9 +2721,10 @@ impl PreParserTest_TopLevelArrowFunctions_Test {
                     AssertHelper::ctor_string_view(
                         t_35.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         829,
                         string::to_string_view({
@@ -2693,9 +2763,10 @@ impl PreParserTest_TopLevelArrowFunctions_Test {
                     AssertHelper::ctor_string_view(
                         t_39.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         830,
                         string::to_string_view({
@@ -2734,9 +2805,10 @@ impl PreParserTest_TopLevelArrowFunctions_Test {
                     AssertHelper::ctor_string_view(
                         t_43.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         831,
                         string::to_string_view({
@@ -2775,9 +2847,10 @@ impl PreParserTest_TopLevelArrowFunctions_Test {
                     AssertHelper::ctor_string_view(
                         t_47.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         832,
                         string::to_string_view({
@@ -2801,47 +2874,50 @@ impl PreParserTest_TopLevelArrowFunctions_Test {
 pub static PreParserTest_TopLevelArrowFunctions_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_PreParserTest_TopLevelArrowFunctions_Test_test_info_() {
-    *PreParserTest_TopLevelArrowFunctions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_3585_13585);
-        string::ctor_0(t_1.p(), c"PreParserTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"TopLevelArrowFunctions".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *PreParserTest_TopLevelArrowFunctions_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, __Cr_unique_ptr_3585_13585);
+            string::ctor_0(t_1.p(), c"PreParserTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"TopLevelArrowFunctions".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        798,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_PreParserTest(),
+                SuiteApiResolver::<PreParserTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
                     798,
-                );
-                t_2.live()
-            },
-            GetTypeId_PreParserTest(),
-            SuiteApiResolver_PreParserTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
-                798,
-            ),
-            SuiteApiResolver_PreParserTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
-                798,
-            ),
-            __Cr_unique_ptr_3585_13585::release({
-                *t_4.p() = make_unique_8f65();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<PreParserTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
+                    798,
+                ),
+                __Cr_unique_ptr_3585_13585::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<PreParserTest_TopLevelArrowFunctions_Test>>(
+                        TestFactoryImpl::<PreParserTest_TopLevelArrowFunctions_Test>::internal_new_b0ee3(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl PreParserTest_TopLevelArrowFunctions_Test {
@@ -2861,17 +2937,19 @@ pub struct PreParserTest_TopLevelArrowFunctions_Test_TestBody_Lambda {
 impl PreParserTest_TopLevelArrowFunctions_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, name: *const i8) -> bool {
-        let v = MaybeLocal_Value::ToLocalChecked(&mut v8_TestWithIsolate::TryRunJS(
-            (*this).this_ as *mut v8_TestWithIsolate,
-            name,
-        ));
-        let o = Utils::OpenDirectHandle_Data_ptr(Local_Value::op_deref(&raw const v) as *const Data, false);
-        let f = Cast_JSFunction_Object_DirectHandle(o, SourceLocation::CurrentIfDebug());
-        let shared = DirectHandle_SharedFunctionInfo::new_Tagged_SharedFunctionInfo_Isolate_ptr(
-            JSFunction::shared(f.op_arrow().op_arrow().op_arrow()),
+        let v = MaybeLocal::<Value>::ToLocalChecked(
+            &mut WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
+                (*this).this_ as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                name,
+            ),
+        );
+        let o = Utils::OpenDirectHandle_Data_ptr(Local::<Value>::op_deref(&raw const v) as *const Data, false);
+        let f = internal_Cast_T_SourceLocation_520_cef79::<Object, JSFunction>(o, SourceLocation::CurrentIfDebug());
+        let shared = DirectHandle::<SharedFunctionInfo>::internal_new_T_Isolate_ptr_439a9(
+            JSFunction::shared(f.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             *(*this).isolate,
         );
-        SharedFunctionInfo::is_compiled(shared.op_arrow().op_arrow().op_arrow())
+        SharedFunctionInfo::is_compiled(shared.op_arrow().internal_op_arrow_const_e867b().op_arrow())
     }
 }
 
@@ -2920,22 +2998,24 @@ impl PreParserTest_ProducingAndConsumingByteData_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         let _scope = rt::scoped(HandleScope::new(isolate));
         rt::local!(zone, Zone);
         Zone::ctor(zone, Isolate::allocator(isolate), c"TestBody".as_ptr());
         let _zone = rt::guard(zone);
-        let mut buffer = vector_u8::new();
+        let mut buffer = vector_JsType::new();
         let _buffer = rt::guard(&raw mut buffer);
         let mut bytes = PreparseDataBuilder_ByteData::new();
         PreparseDataBuilder_ByteData::Start(&raw mut bytes, &raw mut buffer);
         PreparseDataBuilder_ByteData::Reserve(&raw mut bytes, 32);
         PreparseDataBuilder_ByteData::Reserve(&raw mut bytes, 32);
-        let _cmp = CmpEQImpl_usize_i32(vector_u8::size(&raw const buffer), 32);
+        let _cmp = CmpEQImpl_usize_i32(vector_JsType::size(&raw const buffer), 32);
         rt::check!(_cmp, V8_Fatal, c"buffer.size() == 32");
         let kBufferSize: i32 = 64;
         PreparseDataBuilder_ByteData::Reserve(&raw mut bytes, kBufferSize as usize);
-        let _cmp = CmpEQImpl_usize_i32(vector_u8::size(&raw const buffer), kBufferSize);
+        let _cmp = CmpEQImpl_usize_i32(vector_JsType::size(&raw const buffer), kBufferSize);
         rt::check!(_cmp, V8_Fatal, c"buffer.size() == kBufferSize");
         PreparseDataBuilder_ByteData::WriteVarint32(&raw mut bytes, 1983);
         PreparseDataBuilder_ByteData::WriteVarint32(&raw mut bytes, 2147483647);
@@ -2964,300 +3044,393 @@ impl PreParserTest_ProducingAndConsumingByteData_Test {
         PreparseDataBuilder_ByteData::WriteVarint32(&raw mut bytes, 0xff);
         // End with a lonely quarter.
         PreparseDataBuilder_ByteData::WriteQuarter(&raw mut bytes, 2);
-        let _cmp = CmpEQImpl_usize_i32(vector_u8::size(&raw const buffer), 64);
+        let _cmp = CmpEQImpl_usize_i32(vector_JsType::size(&raw const buffer), 64);
         rt::check!(_cmp, V8_Fatal, c"buffer.size() == 64");
         let kDataSize: i32 = 21;
-        let _cmp = CmpEQImpl_i32_i32(PreparseDataBuilder_ByteData::length(&raw const bytes), kDataSize);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(PreparseDataBuilder_ByteData::length(&raw const bytes), kDataSize);
         rt::check!(_cmp, V8_Fatal, c"bytes.length() == kDataSize");
-        let _cmp = CmpEQImpl_usize_i32(vector_u8::size(&raw const buffer), kBufferSize);
+        let _cmp = CmpEQImpl_usize_i32(vector_JsType::size(&raw const buffer), kBufferSize);
         rt::check!(_cmp, V8_Fatal, c"buffer.size() == kBufferSize");
         // Copy buffer for sanity checks later-on.
-        rt::local!(copied_buffer, vector_u8);
-        vector_u8::ctor_vector_u8_ref(copied_buffer, &raw const buffer);
+        rt::local!(copied_buffer, vector_JsType);
+        vector_JsType::__Cr_ctor_T_b7b0f(copied_buffer, &raw const buffer);
         let _copied_buffer = rt::guard(copied_buffer);
         // Move the data from the temporary buffer into the zone for later
         // serialization.
         PreparseDataBuilder_ByteData::Finalize(&raw mut bytes, zone);
-        let _cmp = CmpEQImpl_usize_i32(vector_u8::size(&raw const buffer), 0);
+        let _cmp = CmpEQImpl_usize_i32(vector_JsType::size(&raw const buffer), 0);
         rt::check!(_cmp, V8_Fatal, c"buffer.size() == 0");
-        let _cmp = CmpEQImpl_usize_i32(vector_u8::size(copied_buffer), kBufferSize);
+        let _cmp = CmpEQImpl_usize_i32(vector_JsType::size(copied_buffer), kBufferSize);
         rt::check!(_cmp, V8_Fatal, c"copied_buffer.size() == kBufferSize");
         // Serialize as a ZoneConsumedPreparseData, and read back data.
         let data_in_zone = PreparseDataBuilder_ByteData::CopyToZone(&raw mut bytes, zone, 0);
-        let mut bytes_for_reading = BaseConsumedPreparseData_ZoneVectorWrapper_ByteData::new();
+        let mut bytes_for_reading = BaseConsumedPreparseData_ByteData::<ZoneVectorWrapper>::internal_new_b68ca();
         let wrapper = ZoneVectorWrapper::new_ZoneVector_u8_ptr(ZonePreparseData::byte_data(data_in_zone));
-        BaseConsumedPreparseData_ZoneVectorWrapper_ByteData_ReadingScope::new_ByteData_ptr(
+        BaseConsumedPreparseData_ByteData_ReadingScope::<ZoneVectorWrapper>::new_ByteData_ptr(
             &raw mut bytes_for_reading,
             wrapper,
         );
-        let _cmp = CmpEQImpl_i32_i32((*ZoneVectorWrapper::op_arrow(&raw const wrapper)).data_length(), kDataSize);
+        let _cmp =
+            base_CmpEQImpl_T_T_424_52daf((*ZoneVectorWrapper::op_arrow(&raw const wrapper)).data_length(), kDataSize);
         rt::check!(_cmp, V8_Fatal, c"wrapper->data_length() == kDataSize");
         for i in 0..kDataSize {
-            let _cmp = CmpEQImpl_u8_u8(
-                *vector_u8::at(copied_buffer, i as usize),
+            let _cmp = base_CmpEQImpl_T_T_424_16181(
+                *vector_JsType::__Cr_at_usize_ca7ed(copied_buffer, i as usize),
                 (*ZoneVectorWrapper::op_arrow(&raw const wrapper)).get(i),
             );
             rt::check!(_cmp, V8_Fatal, c"copied_buffer.at(i) == wrapper->get(i)");
         }
-        let _cmp = CmpEQImpl_i32_i32(
-            BaseConsumedPreparseData_ZoneVectorWrapper_ByteData::ReadVarint32(&raw mut bytes_for_reading),
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            BaseConsumedPreparseData_ByteData::<ZoneVectorWrapper>::internal_ReadVarint32_345c0(
+                &raw mut bytes_for_reading,
+            ),
             1983,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadVarint32() == 1983");
-        let _cmp = CmpEQImpl_i32_i32(
-            BaseConsumedPreparseData_ZoneVectorWrapper_ByteData::ReadVarint32(&raw mut bytes_for_reading),
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            BaseConsumedPreparseData_ByteData::<ZoneVectorWrapper>::internal_ReadVarint32_345c0(
+                &raw mut bytes_for_reading,
+            ),
             i32::MAX,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadVarint32() == 2147483647");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_ZoneVectorWrapper_ByteData::ReadUint8(&raw mut bytes_for_reading),
+            BaseConsumedPreparseData_ByteData::<ZoneVectorWrapper>::internal_ReadUint8_2cdb2(
+                &raw mut bytes_for_reading,
+            ),
             4,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadUint8() == 4");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_ZoneVectorWrapper_ByteData::ReadUint8(&raw mut bytes_for_reading),
+            BaseConsumedPreparseData_ByteData::<ZoneVectorWrapper>::internal_ReadUint8_2cdb2(
+                &raw mut bytes_for_reading,
+            ),
             255,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadUint8() == 255");
-        let _cmp = CmpEQImpl_i32_i32(
-            BaseConsumedPreparseData_ZoneVectorWrapper_ByteData::ReadVarint32(&raw mut bytes_for_reading),
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            BaseConsumedPreparseData_ByteData::<ZoneVectorWrapper>::internal_ReadVarint32_345c0(
+                &raw mut bytes_for_reading,
+            ),
             0,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadVarint32() == 0");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_ZoneVectorWrapper_ByteData::ReadUint8(&raw mut bytes_for_reading),
+            BaseConsumedPreparseData_ByteData::<ZoneVectorWrapper>::internal_ReadUint8_2cdb2(
+                &raw mut bytes_for_reading,
+            ),
             0,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadUint8() == 0");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_ZoneVectorWrapper_ByteData::ReadUint8(&raw mut bytes_for_reading),
+            BaseConsumedPreparseData_ByteData::<ZoneVectorWrapper>::internal_ReadUint8_2cdb2(
+                &raw mut bytes_for_reading,
+            ),
             100,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadUint8() == 100");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_ZoneVectorWrapper_ByteData::ReadQuarter(&raw mut bytes_for_reading),
+            BaseConsumedPreparseData_ByteData::<ZoneVectorWrapper>::internal_ReadQuarter_28a35(
+                &raw mut bytes_for_reading,
+            ),
             3,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadQuarter() == 3");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_ZoneVectorWrapper_ByteData::ReadQuarter(&raw mut bytes_for_reading),
+            BaseConsumedPreparseData_ByteData::<ZoneVectorWrapper>::internal_ReadQuarter_28a35(
+                &raw mut bytes_for_reading,
+            ),
             0,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadQuarter() == 0");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_ZoneVectorWrapper_ByteData::ReadQuarter(&raw mut bytes_for_reading),
+            BaseConsumedPreparseData_ByteData::<ZoneVectorWrapper>::internal_ReadQuarter_28a35(
+                &raw mut bytes_for_reading,
+            ),
             2,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadQuarter() == 2");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_ZoneVectorWrapper_ByteData::ReadQuarter(&raw mut bytes_for_reading),
+            BaseConsumedPreparseData_ByteData::<ZoneVectorWrapper>::internal_ReadQuarter_28a35(
+                &raw mut bytes_for_reading,
+            ),
             1,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadQuarter() == 1");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_ZoneVectorWrapper_ByteData::ReadQuarter(&raw mut bytes_for_reading),
+            BaseConsumedPreparseData_ByteData::<ZoneVectorWrapper>::internal_ReadQuarter_28a35(
+                &raw mut bytes_for_reading,
+            ),
             0,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadQuarter() == 0");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_ZoneVectorWrapper_ByteData::ReadUint8(&raw mut bytes_for_reading),
+            BaseConsumedPreparseData_ByteData::<ZoneVectorWrapper>::internal_ReadUint8_2cdb2(
+                &raw mut bytes_for_reading,
+            ),
             50,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadUint8() == 50");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_ZoneVectorWrapper_ByteData::ReadQuarter(&raw mut bytes_for_reading),
+            BaseConsumedPreparseData_ByteData::<ZoneVectorWrapper>::internal_ReadQuarter_28a35(
+                &raw mut bytes_for_reading,
+            ),
             0,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadQuarter() == 0");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_ZoneVectorWrapper_ByteData::ReadQuarter(&raw mut bytes_for_reading),
+            BaseConsumedPreparseData_ByteData::<ZoneVectorWrapper>::internal_ReadQuarter_28a35(
+                &raw mut bytes_for_reading,
+            ),
             1,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadQuarter() == 1");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_ZoneVectorWrapper_ByteData::ReadQuarter(&raw mut bytes_for_reading),
+            BaseConsumedPreparseData_ByteData::<ZoneVectorWrapper>::internal_ReadQuarter_28a35(
+                &raw mut bytes_for_reading,
+            ),
             2,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadQuarter() == 2");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_ZoneVectorWrapper_ByteData::ReadQuarter(&raw mut bytes_for_reading),
+            BaseConsumedPreparseData_ByteData::<ZoneVectorWrapper>::internal_ReadQuarter_28a35(
+                &raw mut bytes_for_reading,
+            ),
             3,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadQuarter() == 3");
-        let _cmp = CmpEQImpl_i32_i32(
-            BaseConsumedPreparseData_ZoneVectorWrapper_ByteData::ReadVarint32(&raw mut bytes_for_reading),
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            BaseConsumedPreparseData_ByteData::<ZoneVectorWrapper>::internal_ReadVarint32_345c0(
+                &raw mut bytes_for_reading,
+            ),
             50,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadVarint32() == 50");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_ZoneVectorWrapper_ByteData::ReadQuarter(&raw mut bytes_for_reading),
+            BaseConsumedPreparseData_ByteData::<ZoneVectorWrapper>::internal_ReadQuarter_28a35(
+                &raw mut bytes_for_reading,
+            ),
             0,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadQuarter() == 0");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_ZoneVectorWrapper_ByteData::ReadQuarter(&raw mut bytes_for_reading),
+            BaseConsumedPreparseData_ByteData::<ZoneVectorWrapper>::internal_ReadQuarter_28a35(
+                &raw mut bytes_for_reading,
+            ),
             1,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadQuarter() == 1");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_ZoneVectorWrapper_ByteData::ReadQuarter(&raw mut bytes_for_reading),
+            BaseConsumedPreparseData_ByteData::<ZoneVectorWrapper>::internal_ReadQuarter_28a35(
+                &raw mut bytes_for_reading,
+            ),
             2,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadQuarter() == 2");
-        let _cmp = CmpEQImpl_i32_i32(
-            BaseConsumedPreparseData_ZoneVectorWrapper_ByteData::ReadVarint32(&raw mut bytes_for_reading),
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            BaseConsumedPreparseData_ByteData::<ZoneVectorWrapper>::internal_ReadVarint32_345c0(
+                &raw mut bytes_for_reading,
+            ),
             0xff,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadVarint32() == 0xff");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_ZoneVectorWrapper_ByteData::ReadQuarter(&raw mut bytes_for_reading),
+            BaseConsumedPreparseData_ByteData::<ZoneVectorWrapper>::internal_ReadQuarter_28a35(
+                &raw mut bytes_for_reading,
+            ),
             2,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadQuarter() == 2");
         rt::check!(
-            !BaseConsumedPreparseData_ZoneVectorWrapper_ByteData::HasRemainingBytes(&raw const bytes_for_reading, 1),
+            !BaseConsumedPreparseData_ByteData::<ZoneVectorWrapper>::internal_HasRemainingBytes_usize_const_33acb(
+                &raw const bytes_for_reading,
+                1
+            ),
             V8_Fatal,
             c"!bytes_for_reading.HasRemainingBytes(1)"
         );
         // Serialize as an OnHeapConsumedPreparseData, and read back data.
-        let data_on_heap = DirectHandle_PreparseData::new_PreparseData(PreparseDataBuilder_ByteData::CopyToHeap(
-            &raw mut bytes,
-            isolate,
-            0,
-        ));
-        let _cmp =
-            CmpEQImpl_i32_i32(PreparseData::data_length(data_on_heap.op_arrow().op_arrow().op_arrow()), kDataSize);
+        let data_on_heap = DirectHandle::<PreparseData>::internal_new_T_674_f08ef(
+            PreparseDataBuilder_ByteData::CopyToHeap(&raw mut bytes, isolate, 0),
+        );
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            PreparseData::data_length(data_on_heap.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+            kDataSize,
+        );
         rt::check!(_cmp, V8_Fatal, c"data_on_heap->data_length() == kDataSize");
-        let _cmp = CmpEQImpl_i32_i32(PreparseData::children_length(data_on_heap.op_arrow().op_arrow().op_arrow()), 0);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            PreparseData::children_length(data_on_heap.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+            0,
+        );
         rt::check!(_cmp, V8_Fatal, c"data_on_heap->children_length() == 0");
-        let mut bytes_for_reading = BaseConsumedPreparseData_Tagged_PreparseData_ByteData::new();
+        let mut bytes_for_reading = BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_new_9c199();
         BaseConsumedPreparseData_Tagged_PreparseData_ByteData_ReadingScope::new_ByteData_ptr(
             &raw mut bytes_for_reading,
-            data_on_heap.op_deref(),
+            data_on_heap.internal_op_deref_const_6bcd5(),
         );
         for i in 0..kDataSize {
-            let _cmp = CmpEQImpl_u8_u8(
-                *vector_u8::op_index(copied_buffer, i as usize),
-                PreparseData::get(data_on_heap.op_arrow().op_arrow().op_arrow(), i),
+            let _cmp = base_CmpEQImpl_T_T_424_16181(
+                *vector_JsType::op_index(copied_buffer, i as usize),
+                PreparseData::get(data_on_heap.op_arrow().internal_op_arrow_const_e867b().op_arrow(), i),
             );
             rt::check!(_cmp, V8_Fatal, c"copied_buffer[i] == data_on_heap->get(i)");
         }
-        let _cmp = CmpEQImpl_i32_i32(
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::ReadVarint32(&raw mut bytes_for_reading),
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadVarint32_1d108(
+                &raw mut bytes_for_reading,
+            ),
             1983,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadVarint32() == 1983");
-        let _cmp = CmpEQImpl_i32_i32(
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::ReadVarint32(&raw mut bytes_for_reading),
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadVarint32_1d108(
+                &raw mut bytes_for_reading,
+            ),
             i32::MAX,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadVarint32() == 2147483647");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::ReadUint8(&raw mut bytes_for_reading),
+            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadUint8_fb58b(&raw mut bytes_for_reading),
             4,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadUint8() == 4");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::ReadUint8(&raw mut bytes_for_reading),
+            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadUint8_fb58b(&raw mut bytes_for_reading),
             255,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadUint8() == 255");
-        let _cmp = CmpEQImpl_i32_i32(
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::ReadVarint32(&raw mut bytes_for_reading),
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadVarint32_1d108(
+                &raw mut bytes_for_reading,
+            ),
             0,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadVarint32() == 0");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::ReadUint8(&raw mut bytes_for_reading),
+            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadUint8_fb58b(&raw mut bytes_for_reading),
             0,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadUint8() == 0");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::ReadUint8(&raw mut bytes_for_reading),
+            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadUint8_fb58b(&raw mut bytes_for_reading),
             100,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadUint8() == 100");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::ReadQuarter(&raw mut bytes_for_reading),
+            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadQuarter_dde90(
+                &raw mut bytes_for_reading,
+            ),
             3,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadQuarter() == 3");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::ReadQuarter(&raw mut bytes_for_reading),
+            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadQuarter_dde90(
+                &raw mut bytes_for_reading,
+            ),
             0,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadQuarter() == 0");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::ReadQuarter(&raw mut bytes_for_reading),
+            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadQuarter_dde90(
+                &raw mut bytes_for_reading,
+            ),
             2,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadQuarter() == 2");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::ReadQuarter(&raw mut bytes_for_reading),
+            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadQuarter_dde90(
+                &raw mut bytes_for_reading,
+            ),
             1,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadQuarter() == 1");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::ReadQuarter(&raw mut bytes_for_reading),
+            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadQuarter_dde90(
+                &raw mut bytes_for_reading,
+            ),
             0,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadQuarter() == 0");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::ReadUint8(&raw mut bytes_for_reading),
+            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadUint8_fb58b(&raw mut bytes_for_reading),
             50,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadUint8() == 50");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::ReadQuarter(&raw mut bytes_for_reading),
+            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadQuarter_dde90(
+                &raw mut bytes_for_reading,
+            ),
             0,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadQuarter() == 0");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::ReadQuarter(&raw mut bytes_for_reading),
+            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadQuarter_dde90(
+                &raw mut bytes_for_reading,
+            ),
             1,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadQuarter() == 1");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::ReadQuarter(&raw mut bytes_for_reading),
+            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadQuarter_dde90(
+                &raw mut bytes_for_reading,
+            ),
             2,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadQuarter() == 2");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::ReadQuarter(&raw mut bytes_for_reading),
+            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadQuarter_dde90(
+                &raw mut bytes_for_reading,
+            ),
             3,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadQuarter() == 3");
-        let _cmp = CmpEQImpl_i32_i32(
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::ReadVarint32(&raw mut bytes_for_reading),
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadVarint32_1d108(
+                &raw mut bytes_for_reading,
+            ),
             50,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadVarint32() == 50");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::ReadQuarter(&raw mut bytes_for_reading),
+            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadQuarter_dde90(
+                &raw mut bytes_for_reading,
+            ),
             0,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadQuarter() == 0");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::ReadQuarter(&raw mut bytes_for_reading),
+            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadQuarter_dde90(
+                &raw mut bytes_for_reading,
+            ),
             1,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadQuarter() == 1");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::ReadQuarter(&raw mut bytes_for_reading),
+            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadQuarter_dde90(
+                &raw mut bytes_for_reading,
+            ),
             2,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadQuarter() == 2");
-        let _cmp = CmpEQImpl_i32_i32(
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::ReadVarint32(&raw mut bytes_for_reading),
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadVarint32_1d108(
+                &raw mut bytes_for_reading,
+            ),
             0xff,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadVarint32() == 0xff");
         let _cmp = CmpEQImpl_u8_i32(
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::ReadQuarter(&raw mut bytes_for_reading),
+            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadQuarter_dde90(
+                &raw mut bytes_for_reading,
+            ),
             2,
         );
         rt::check!(_cmp, V8_Fatal, c"bytes_for_reading.ReadQuarter() == 2");
-        rt::check!(!bytes_for_reading.HasRemainingBytes(1), V8_Fatal, c"!bytes_for_reading.HasRemainingBytes(1)");
+        rt::check!(
+            !bytes_for_reading.internal_HasRemainingBytes_usize_const_e8c1c(1),
+            V8_Fatal,
+            c"!bytes_for_reading.HasRemainingBytes(1)"
+        );
     }
 }
 
@@ -3269,7 +3442,7 @@ pub unsafe fn start_PreParserTest_ProducingAndConsumingByteData_Test_test_info_(
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3ce1);
-        string::ctor_0(t_1.p(), c"PreParserTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"PreParserTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ProducingAndConsumingByteData".as_ptr(),
@@ -3282,7 +3455,7 @@ pub unsafe fn start_PreParserTest_ProducingAndConsumingByteData_Test_test_info_(
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3291,16 +3464,18 @@ pub unsafe fn start_PreParserTest_ProducingAndConsumingByteData_Test_test_info_(
                 t_2.live()
             },
             GetTypeId_PreParserTest(),
-            SuiteApiResolver_PreParserTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<PreParserTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
                 835,
             ),
-            SuiteApiResolver_PreParserTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<PreParserTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
                 835,
             ),
             unique_ptr_3ce1::release({
-                *t_4.p() = make_unique_46c1();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<PreParserTest_ProducingAndConsumingByteData_Test>>(
+                    TestFactoryImpl::<PreParserTest_ProducingAndConsumingByteData_Test>::internal_new_b79f2(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3388,8 +3563,8 @@ pub unsafe fn start_PreParserTest_DefaultExpressionIsNotThis_Test_test_info_() {
         rt::temp!(t_1, string);
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_1cb9);
-        string::ctor_0(t_1.p(), c"PreParserTest".as_ptr(), rt::zeroed!(allocator_i8));
+        rt::temp!(t_4, __Cr_unique_ptr_1cb9_bd3a43a87a8f1cb9);
+        string::ctor_0(t_1.p(), c"PreParserTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DefaultExpressionIsNotThis".as_ptr(),
@@ -3402,7 +3577,7 @@ pub unsafe fn start_PreParserTest_DefaultExpressionIsNotThis_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3411,16 +3586,18 @@ pub unsafe fn start_PreParserTest_DefaultExpressionIsNotThis_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_PreParserTest(),
-            SuiteApiResolver_PreParserTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<PreParserTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
                 1010,
             ),
-            SuiteApiResolver_PreParserTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<PreParserTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/parser/preparser-unittest.cc".as_ptr(),
                 1010,
             ),
-            unique_ptr_1cb9::release({
-                *t_4.p() = make_unique_2319();
+            __Cr_unique_ptr_1cb9_bd3a43a87a8f1cb9::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<PreParserTest_DefaultExpressionIsNotThis_Test>>(
+                    TestFactoryImpl::<PreParserTest_DefaultExpressionIsNotThis_Test>::internal_new_04f43(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

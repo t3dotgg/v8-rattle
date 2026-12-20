@@ -34,35 +34,28 @@ use crate::include::v8_exception::TryCatch;
 use crate::include::v8_external::External;
 use crate::include::v8_fast_api_calls::CFunction;
 use crate::include::v8_function::Function;
-use crate::include::v8_function_callback::{
-    FunctionCallbackInfo_Value, PropertyCallbackInfo_Array, PropertyCallbackInfo_Boolean, PropertyCallbackInfo_Value,
-    ReturnValue_Array, ReturnValue_Value,
-};
+use crate::include::v8_function_callback::{FunctionCallbackInfo, PropertyCallbackInfo, ReturnValue};
 use crate::include::v8_isolate::Isolate;
-use crate::include::v8_local_handle::{
-    HandleScope, Local_Array, Local_Context, Local_Data, Local_External, Local_Function, Local_FunctionTemplate,
-    Local_Integer, Local_Name, Local_Object, Local_ObjectTemplate, Local_Signature, Local_String_, Local_Value,
-    MaybeLocal_Function, MaybeLocal_Object, MaybeLocal_Value, v8_Local_Script_c65f6, v8_MaybeLocal_Script_d6e5f,
-};
-use crate::include::v8_maybe::{Maybe_bool, Maybe_i32};
+use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
+use crate::include::v8_maybe::Maybe;
 use crate::include::v8_message::ScriptOrigin;
 use crate::include::v8_object::{None_, Object, side_effect_type};
-use crate::include::v8_persistent_handle::{Global_Context, Global_Object, PersistentBase_Context, PersistentBase_Object};
-use crate::include::v8_primitive::{Integer, String_, Undefined, new_string_type};
+use crate::include::v8_persistent_handle::{Global, PersistentBase};
+use crate::include::v8_primitive::{Boolean, Integer, Name, Number, Primitive, String_, Undefined, new_string_type};
 use crate::include::v8_script::Script;
 use crate::include::v8_template::{
-    FunctionTemplate, Intercepted, NamedPropertyHandlerConfiguration, ObjectTemplate, Template, constructor_behavior,
-    intercepted, property_handler_flags,
+    FunctionTemplate, Intercepted, NamedPropertyHandlerConfiguration, ObjectTemplate, Signature, Template,
+    constructor_behavior, intercepted, property_handler_flags,
 };
 use crate::include::v8_value::Value;
 use crate::src::api::api::{Utils, ValidateCallbackInfo_Value_PropertyCallbackInfo_Value_ref};
-use crate::src::base::logging::{CmpEQImpl_i32_i32, V8_Fatal};
-use crate::src::base::macros::Use;
-use crate::src::copies::base::logging::{
-    CmpEQImpl_u32_u32, base_CmpEQImpl_Isolate_ptr_Isolate_ptr_Isolate_ptr_Isolate_ptr_424_fae69,
+use crate::src::base::logging::{
+    V8_Fatal, base_CmpEQImpl_T_T_424_52daf, base_CmpEQImpl_T_T_424_5d25d, base_CmpEQImpl_T_T_424_88ed3,
+    base_CmpEQImpl_T_T_424_8b9dd,
 };
+use crate::src::base::macros::Use;
 use crate::src::execution::frames::{StackFrame, StackFrameIterator, StackFrameIteratorBase};
-use crate::src::flags::flags::{FlagValue_bool, v8_flags};
+use crate::src::flags::flags::{FlagValue, v8_flags};
 use crate::src::handles::handle_scope_implementer::kHandleBlockSize;
 use crate::src::objects::code::Code;
 use crate::src::objects::heap_object::IsJSGlobalProxy;
@@ -72,31 +65,45 @@ use crate::test_::cctest::cctest::{
     RegisterThreadedTest, v8_compile, v8_num, v8_str,
 };
 use crate::test_::cctest::heap::heap_utils::InvokeMajorGC;
-use crate::test_::shared::copies::src::base::logging::CmpEQImpl_12b8;
 
-pub unsafe fn handle_property_Local_Name(name: Local_Name, info: *const PropertyCallbackInfo_Value) {
+pub unsafe fn handle_property_Local_Name(name: Local<Name>, info: *const PropertyCallbackInfo<Value>) {
     ApiTestFuzzer::Fuzz();
-    ReturnValue_Value::Set_Number(&mut PropertyCallbackInfo_Value::GetReturnValue(info), v8_num(9e02));
+    ReturnValue::<Value>::Set_T::<Number>(
+        &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
+            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
+        >(info),
+        v8_num(9e02),
+    );
 }
 
-pub unsafe fn handle_property_plain(p0: usize, p1: *const PropertyCallbackInfo_Value) {
+pub unsafe fn handle_property_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
     handle_property_Local_Name(rt::same_bytes(p0), p1)
 }
 
-pub unsafe fn handle_property_2(name: Local_Name, info: *const PropertyCallbackInfo_Value) {
+pub unsafe fn handle_property_2(name: Local<Name>, info: *const PropertyCallbackInfo<Value>) {
     ApiTestFuzzer::Fuzz();
-    ReturnValue_Value::Set_Number(&mut PropertyCallbackInfo_Value::GetReturnValue(info), v8_num(902.0));
+    ReturnValue::<Value>::Set_T::<Number>(
+        &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
+            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
+        >(info),
+        v8_num(902.0),
+    );
 }
 
-pub unsafe fn handle_property_2_plain(p0: usize, p1: *const PropertyCallbackInfo_Value) {
+pub unsafe fn handle_property_2_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
     handle_property_2(rt::same_bytes(p0), p1)
 }
 
-pub unsafe fn handle_property(info: *const FunctionCallbackInfo_Value) {
+pub unsafe fn handle_property(info: *const FunctionCallbackInfo<Value>) {
     ApiTestFuzzer::Fuzz();
-    let _cmp = CmpEQImpl_i32_i32(0, FunctionCallbackInfo_Value::Length(info));
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, FunctionCallbackInfo::<Value>::Length(info));
     rt::check!(_cmp, V8_Fatal, c"0 == info.Length()");
-    ReturnValue_Value::Set_Number(&mut FunctionCallbackInfo_Value::GetReturnValue(info), v8_num(907.0));
+    ReturnValue::<Value>::Set_T::<Number>(
+        &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+        >(info),
+        v8_num(907.0),
+    );
 }
 
 pub unsafe fn TestPropertyHandler() {
@@ -104,8 +111,8 @@ pub unsafe fn TestPropertyHandler() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
@@ -113,8 +120,8 @@ pub unsafe fn TestPropertyHandler() {
     let fun_templ = FunctionTemplate::New(
         isolate,
         None,
-        Local_Data::new(),
-        Local_Signature::new(),
+        Local::<Data>::new(),
+        Local::<Signature>::new(),
         0,
         constructor_behavior::kAllow,
         side_effect_type::kHasSideEffect,
@@ -124,13 +131,13 @@ pub unsafe fn TestPropertyHandler() {
         0,
     );
     Template::SetNativeDataProperty(
-        Local_ObjectTemplate::op_arrow(&FunctionTemplate::InstanceTemplate(Local_FunctionTemplate::op_arrow(
+        Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(Local::<FunctionTemplate>::op_arrow(
             &raw const fun_templ,
         ))) as *mut Template,
-        Local_Name::new_String_(v8_str(c"foo".as_ptr())),
+        Local::<Name>::new_T_373::<String_>(v8_str(c"foo".as_ptr())),
         Some(handle_property_plain),
         None,
-        Local_Data::new(),
+        Local::<Data>::new(),
         None_,
         side_effect_type::kHasSideEffect,
         side_effect_type::kHasSideEffect,
@@ -138,8 +145,8 @@ pub unsafe fn TestPropertyHandler() {
     let getter_templ = FunctionTemplate::New(
         isolate,
         Some(handle_property),
-        Local_Data::new(),
-        Local_Signature::new(),
+        Local::<Data>::new(),
+        Local::<Signature>::new(),
         0,
         constructor_behavior::kAllow,
         side_effect_type::kHasSideEffect,
@@ -148,60 +155,60 @@ pub unsafe fn TestPropertyHandler() {
         0,
         0,
     );
-    FunctionTemplate::SetLength(Local_FunctionTemplate::op_arrow(&raw const getter_templ), 0);
+    FunctionTemplate::SetLength(Local::<FunctionTemplate>::op_arrow(&raw const getter_templ), 0);
     Template::SetAccessorProperty(
-        Local_ObjectTemplate::op_arrow(&FunctionTemplate::InstanceTemplate(Local_FunctionTemplate::op_arrow(
+        Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(Local::<FunctionTemplate>::op_arrow(
             &raw const fun_templ,
         ))) as *mut Template,
-        Local_Name::new_String_(v8_str(c"bar".as_ptr())),
+        Local::<Name>::new_T_373::<String_>(v8_str(c"bar".as_ptr())),
         getter_templ,
-        Local_FunctionTemplate::new(),
+        Local::<FunctionTemplate>::new(),
         None_,
     );
     Template::SetNativeDataProperty(
-        Local_ObjectTemplate::op_arrow(&FunctionTemplate::InstanceTemplate(Local_FunctionTemplate::op_arrow(
+        Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(Local::<FunctionTemplate>::op_arrow(
             &raw const fun_templ,
         ))) as *mut Template,
-        Local_Name::new_String_(v8_str(c"instance_foo".as_ptr())),
+        Local::<Name>::new_T_373::<String_>(v8_str(c"instance_foo".as_ptr())),
         Some(handle_property_plain),
         None,
-        Local_Data::new(),
+        Local::<Data>::new(),
         None_,
         side_effect_type::kHasSideEffect,
         side_effect_type::kHasSideEffect,
     );
     Template::SetNativeDataProperty(
-        Local_FunctionTemplate::op_arrow(&raw const fun_templ) as *mut Template,
-        Local_Name::new_String_(v8_str(c"object_foo".as_ptr())),
+        Local::<FunctionTemplate>::op_arrow(&raw const fun_templ) as *mut Template,
+        Local::<Name>::new_T_373::<String_>(v8_str(c"object_foo".as_ptr())),
         Some(handle_property_2_plain),
         None,
-        Local_Data::new(),
+        Local::<Data>::new(),
         None_,
         side_effect_type::kHasSideEffect,
         side_effect_type::kHasSideEffect,
     );
-    let fun = MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
-        Local_FunctionTemplate::op_arrow(&raw const fun_templ),
+    let fun = MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
+        Local::<FunctionTemplate>::op_arrow(&raw const fun_templ),
         LocalContext::local(env),
     ));
     rt::check!(
-        Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
+            Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
             LocalContext::local(env),
-            Local_Value::new_String_(v8_str(c"Fun".as_ptr())),
-            Local_Value::new_Function(fun)
+            Local::<Value>::new_T_373::<String_>(v8_str(c"Fun".as_ptr())),
+            Local::<Value>::new_T_373::<Function>(fun)
         )),
         V8_Fatal,
         c"env->Global()->Set(env.local(), v8_str(\"Fun\"), fun).FromJust()"
     );
     // check function instance accessors
-    let mut getter: v8_Local_Script_c65f6 = v8_compile(c"var obj = new Fun(); obj.instance_foo;".as_ptr());
+    let mut getter = v8_compile(c"var obj = new Fun(); obj.instance_foo;".as_ptr());
     for _ in 0..4i32 {
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             900,
-            Maybe_i32::FromJust(&mut Value::Int32Value(
-                Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
-                    v8_Local_Script_c65f6::op_arrow(&raw const getter),
+            Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+                Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+                    Local::<Script>::op_arrow(&raw const getter),
                     LocalContext::local(env),
                 ))),
                 LocalContext::local(env),
@@ -213,13 +220,13 @@ pub unsafe fn TestPropertyHandler() {
             c"900 == getter->Run(env.local()) .ToLocalChecked() ->Int32Value(env.local()) .FromJust()"
         );
     }
-    let mut setter: v8_Local_Script_c65f6 = v8_compile(c"obj.instance_foo = 901;".as_ptr());
+    let mut setter = v8_compile(c"obj.instance_foo = 901;".as_ptr());
     for _ in 0..4i32 {
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             901,
-            Maybe_i32::FromJust(&mut Value::Int32Value(
-                Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
-                    v8_Local_Script_c65f6::op_arrow(&raw const setter),
+            Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+                Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+                    Local::<Script>::op_arrow(&raw const setter),
                     LocalContext::local(env),
                 ))),
                 LocalContext::local(env),
@@ -233,11 +240,11 @@ pub unsafe fn TestPropertyHandler() {
     }
     getter = v8_compile(c"obj.bar;".as_ptr());
     for _ in 0..4i32 {
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             907,
-            Maybe_i32::FromJust(&mut Value::Int32Value(
-                Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
-                    v8_Local_Script_c65f6::op_arrow(&raw const getter),
+            Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+                Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+                    Local::<Script>::op_arrow(&raw const getter),
                     LocalContext::local(env),
                 ))),
                 LocalContext::local(env),
@@ -251,11 +258,11 @@ pub unsafe fn TestPropertyHandler() {
     }
     setter = v8_compile(c"obj.bar = 908;".as_ptr());
     for _ in 0..4i32 {
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             908,
-            Maybe_i32::FromJust(&mut Value::Int32Value(
-                Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
-                    v8_Local_Script_c65f6::op_arrow(&raw const setter),
+            Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+                Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+                    Local::<Script>::op_arrow(&raw const setter),
                     LocalContext::local(env),
                 ))),
                 LocalContext::local(env),
@@ -270,11 +277,11 @@ pub unsafe fn TestPropertyHandler() {
     // check function static accessors
     getter = v8_compile(c"Fun.object_foo;".as_ptr());
     for _ in 0..4i32 {
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             902,
-            Maybe_i32::FromJust(&mut Value::Int32Value(
-                Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
-                    v8_Local_Script_c65f6::op_arrow(&raw const getter),
+            Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+                Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+                    Local::<Script>::op_arrow(&raw const getter),
                     LocalContext::local(env),
                 ))),
                 LocalContext::local(env),
@@ -288,11 +295,11 @@ pub unsafe fn TestPropertyHandler() {
     }
     setter = v8_compile(c"Fun.object_foo = 903;".as_ptr());
     for _ in 0..4i32 {
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             903,
-            Maybe_i32::FromJust(&mut Value::Int32Value(
-                Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
-                    v8_Local_Script_c65f6::op_arrow(&raw const setter),
+            Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+                Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+                    Local::<Script>::op_arrow(&raw const setter),
                     LocalContext::local(env),
                 ))),
                 LocalContext::local(env),
@@ -308,11 +315,11 @@ pub unsafe fn TestPropertyHandler() {
     CompileRun_Local_Context_i8_ptr(LocalContext::local(env), c"obj.__proto__ = null;".as_ptr());
     getter = v8_compile(c"obj.bar;".as_ptr());
     for _ in 0..4i32 {
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             907,
-            Maybe_i32::FromJust(&mut Value::Int32Value(
-                Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
-                    v8_Local_Script_c65f6::op_arrow(&raw const getter),
+            Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+                Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+                    Local::<Script>::op_arrow(&raw const getter),
                     LocalContext::local(env),
                 ))),
                 LocalContext::local(env),
@@ -326,11 +333,11 @@ pub unsafe fn TestPropertyHandler() {
     }
     setter = v8_compile(c"obj.bar = 908;".as_ptr());
     for _ in 0..4i32 {
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             908,
-            Maybe_i32::FromJust(&mut Value::Int32Value(
-                Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
-                    v8_Local_Script_c65f6::op_arrow(&raw const setter),
+            Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+                Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+                    Local::<Script>::op_arrow(&raw const setter),
                     LocalContext::local(env),
                 ))),
                 LocalContext::local(env),
@@ -363,38 +370,57 @@ pub unsafe fn start_register_test_PropertyHandler() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_PropertyHandler.p());
+    rt::at_exit!(register_test_PropertyHandler.p());
 }
 
 // This tag value has been picked arbitrarily between 0 and
 // V8_EXTERNAL_POINTER_TAG_COUNT.
 pub const kIntPointerTag: u16 = 12;
 
-pub unsafe fn GetIntValue_plain(p0: usize, p1: *const PropertyCallbackInfo_Value) {
+pub unsafe fn GetIntValue_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
     GetIntValue(rt::same_bytes(p0), p1)
 }
 
-pub unsafe fn GetIntValue(property: Local_Name, info: *const PropertyCallbackInfo_Value) {
+pub unsafe fn GetIntValue(property: Local<Name>, info: *const PropertyCallbackInfo<Value>) {
     ApiTestFuzzer::Fuzz();
     let value = External::Value(
-        Local_External::op_arrow(&PropertyCallbackInfo_Value::DataV2(info).As_External()),
+        Local::<External>::op_arrow(
+            &PropertyCallbackInfo::<Value>::DataV2::<
+                { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kCallbackInfoIndex },
+                { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info)
+            .v8_As_const_432_fa655::<External>(),
+        ),
         kIntPointerTag,
     ) as *mut i32;
-    ReturnValue_Value::Set_Number(&mut PropertyCallbackInfo_Value::GetReturnValue(info), v8_num(*value as f64));
+    ReturnValue::<Value>::Set_T::<Number>(
+        &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
+            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
+        >(info),
+        v8_num(*value as f64),
+    );
 }
 
-pub unsafe fn SetIntValue_plain(p0: usize, p1: usize, p2: *const PropertyCallbackInfo_Boolean) {
+pub unsafe fn SetIntValue_plain(p0: usize, p1: usize, p2: *const PropertyCallbackInfo<Boolean>) {
     SetIntValue(rt::same_bytes(p0), rt::same_bytes(p1), p2)
 }
 
-pub unsafe fn SetIntValue(property: Local_Name, value: Local_Value, info: *const PropertyCallbackInfo_Boolean) {
+pub unsafe fn SetIntValue(property: Local<Name>, value: Local<Value>, info: *const PropertyCallbackInfo<Boolean>) {
     let field = External::Value(
-        Local_External::op_arrow(&PropertyCallbackInfo_Boolean::DataV2(info).As_External()),
+        Local::<External>::op_arrow(
+            &PropertyCallbackInfo::<Boolean>::DataV2::<
+                { PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kCallbackInfoIndex },
+                { PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kIsolateIndex },
+            >(info)
+            .v8_As_const_432_fa655::<External>(),
+        ),
         kIntPointerTag,
     ) as *mut i32;
-    *field = Maybe_i32::FromJust(&mut Value::Int32Value(
-        Local_Value::op_arrow(&raw const value),
-        Isolate::GetCurrentContext(PropertyCallbackInfo_Boolean::GetIsolate(info)),
+    *field = Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+        Local::<Value>::op_arrow(&raw const value),
+        Isolate::GetCurrentContext(PropertyCallbackInfo::<Boolean>::GetIsolate::<
+            { PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kIsolateIndex },
+        >(info)),
     ));
 }
 
@@ -413,8 +439,8 @@ pub unsafe fn TestGlobalVariableAccess() {
     let templ = FunctionTemplate::New(
         isolate,
         None,
-        Local_Data::new(),
-        Local_Signature::new(),
+        Local::<Data>::new(),
+        Local::<Signature>::new(),
         0,
         constructor_behavior::kAllow,
         side_effect_type::kHasSideEffect,
@@ -424,37 +450,37 @@ pub unsafe fn TestGlobalVariableAccess() {
         0,
     );
     Template::SetNativeDataProperty(
-        Local_ObjectTemplate::op_arrow(&FunctionTemplate::InstanceTemplate(Local_FunctionTemplate::op_arrow(
+        Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(Local::<FunctionTemplate>::op_arrow(
             &raw const templ,
         ))) as *mut Template,
-        Local_Name::new_String_(v8_str(c"foo".as_ptr())),
+        Local::<Name>::new_T_373::<String_>(v8_str(c"foo".as_ptr())),
         Some(GetIntValue_plain),
         Some(SetIntValue_plain),
-        Local_Data::new_External(External::New(isolate, foo.p() as *mut rt::c_void, kIntPointerTag)),
+        Local::<Data>::new_T_373::<External>(External::New(isolate, foo.p() as *mut rt::c_void, kIntPointerTag)),
         None_,
         side_effect_type::kHasSideEffect,
         side_effect_type::kHasSideEffect,
     );
     Template::SetNativeDataProperty(
-        Local_ObjectTemplate::op_arrow(&FunctionTemplate::InstanceTemplate(Local_FunctionTemplate::op_arrow(
+        Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(Local::<FunctionTemplate>::op_arrow(
             &raw const templ,
         ))) as *mut Template,
-        Local_Name::new_String_(v8_str(c"bar".as_ptr())),
+        Local::<Name>::new_T_373::<String_>(v8_str(c"bar".as_ptr())),
         Some(GetIntValue_plain),
         Some(SetIntValue_plain),
-        Local_Data::new_External(External::New(isolate, bar.p() as *mut rt::c_void, kIntPointerTag)),
+        Local::<Data>::new_T_373::<External>(External::New(isolate, bar.p() as *mut rt::c_void, kIntPointerTag)),
         None_,
         side_effect_type::kHasSideEffect,
         side_effect_type::kHasSideEffect,
     );
     Template::SetNativeDataProperty(
-        Local_ObjectTemplate::op_arrow(&FunctionTemplate::InstanceTemplate(Local_FunctionTemplate::op_arrow(
+        Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(Local::<FunctionTemplate>::op_arrow(
             &raw const templ,
         ))) as *mut Template,
-        Local_Name::new_String_(v8_str(c"baz".as_ptr())),
+        Local::<Name>::new_T_373::<String_>(v8_str(c"baz".as_ptr())),
         Some(GetIntValue_plain),
         Some(SetIntValue_plain),
-        Local_Data::new_External(External::New(isolate, baz.p() as *mut rt::c_void, kIntPointerTag)),
+        Local::<Data>::new_T_373::<External>(External::New(isolate, baz.p() as *mut rt::c_void, kIntPointerTag)),
         None_,
         side_effect_type::kHasSideEffect,
         side_effect_type::kHasSideEffect,
@@ -463,17 +489,17 @@ pub unsafe fn TestGlobalVariableAccess() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        FunctionTemplate::InstanceTemplate(Local_FunctionTemplate::op_arrow(&raw const templ)),
-        Local_Value::new(),
+        FunctionTemplate::InstanceTemplate(Local::<FunctionTemplate>::op_arrow(&raw const templ)),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
-    MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
-        v8_Local_Script_c65f6::op_arrow(&v8_compile(c"foo = (++bar) + baz".as_ptr())),
+    MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+        Local::<Script>::op_arrow(&v8_compile(c"foo = (++bar) + baz".as_ptr())),
         LocalContext::local(env),
     ));
-    let _cmp = CmpEQImpl_i32_i32(-3, *bar.p());
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(-3, *bar.p());
     rt::check!(_cmp, V8_Fatal, c"-3 == bar");
-    let _cmp = CmpEQImpl_i32_i32(7, *foo.p());
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(7, *foo.p());
     rt::check!(_cmp, V8_Fatal, c"7 == foo");
 }
 
@@ -500,57 +526,73 @@ pub unsafe fn start_register_test_GlobalVariableAccess() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_GlobalVariableAccess.p());
+    rt::at_exit!(register_test_GlobalVariableAccess.p());
 }
 
 pub static x_register: rt::Global<[i32; 2]> = rt::Global::zeroed();
 
-pub static x_receiver_global: rt::Global<Global_Object> = rt::Global::zeroed();
+pub static x_receiver_global: rt::Global<Global<Object>> = rt::Global::zeroed();
 
-pub unsafe fn start_x_receiver_global() { rt::at_exit(x_receiver_global.p()); }
+pub unsafe fn start_x_receiver_global() {
+    rt::at_exit!(x_receiver_global.p());
+}
 
-pub static x_holder_global: rt::Global<Global_Object> = rt::Global::zeroed();
+pub static x_holder_global: rt::Global<Global<Object>> = rt::Global::zeroed();
 
-pub unsafe fn start_x_holder_global() { rt::at_exit(x_holder_global.p()); }
+pub unsafe fn start_x_holder_global() {
+    rt::at_exit!(x_holder_global.p());
+}
 
-pub unsafe fn XGetter_FunctionCallbackInfo_Value(info: *const FunctionCallbackInfo_Value, offset: i32) {
+pub unsafe fn XGetter_FunctionCallbackInfo_Value(info: *const FunctionCallbackInfo<Value>, offset: i32) {
     ApiTestFuzzer::Fuzz();
     let isolate = CcTest::isolate();
-    let _cmp = base_CmpEQImpl_Isolate_ptr_Isolate_ptr_Isolate_ptr_Isolate_ptr_424_fae69(
+    let _cmp = base_CmpEQImpl_T_T_424_5d25d::<Isolate>(
         isolate,
-        FunctionCallbackInfo_Value::GetIsolate(info),
+        FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info),
     );
     rt::check!(_cmp, V8_Fatal, c"isolate == info.GetIsolate()");
-    ReturnValue_Value::Set_Number(
-        &mut FunctionCallbackInfo_Value::GetReturnValue(info),
+    ReturnValue::<Value>::Set_T::<Number>(
+        &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+        >(info),
         v8_num(*(x_register.p() as *mut i32).offset(offset as isize) as f64),
     );
 }
 
-pub unsafe fn XGetter_PropertyCallbackInfo_Value(info: *const PropertyCallbackInfo_Value, offset: i32) {
+pub unsafe fn XGetter_PropertyCallbackInfo_Value(info: *const PropertyCallbackInfo<Value>, offset: i32) {
     ApiTestFuzzer::Fuzz();
     let isolate = CcTest::isolate();
-    let _cmp = base_CmpEQImpl_Isolate_ptr_Isolate_ptr_Isolate_ptr_Isolate_ptr_424_fae69(
+    let _cmp = base_CmpEQImpl_T_T_424_5d25d::<Isolate>(
         isolate,
-        PropertyCallbackInfo_Value::GetIsolate(info),
+        PropertyCallbackInfo::<Value>::GetIsolate::<
+            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info),
     );
     rt::check!(_cmp, V8_Fatal, c"isolate == info.GetIsolate()");
-    ReturnValue_Value::Set_Number(
-        &mut PropertyCallbackInfo_Value::GetReturnValue(info),
+    ReturnValue::<Value>::Set_T::<Number>(
+        &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
+            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
+        >(info),
         v8_num(*(x_register.p() as *mut i32).offset(offset as isize) as f64),
     );
 }
 
-pub unsafe fn XGetter_Local_Name(name: Local_Name, info: *const PropertyCallbackInfo_Value) {
-    let isolate = PropertyCallbackInfo_Value::GetIsolate(info);
+pub unsafe fn XGetter_Local_Name(name: Local<Name>, info: *const PropertyCallbackInfo<Value>) {
+    let isolate = PropertyCallbackInfo::<Value>::GetIsolate::<
+        { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
+    >(info);
     rt::check!(
-        Maybe_bool::FromJust(&mut Value::Equals(
-            Local_Object::op_arrow(&PersistentBase_Object::Get(
-                x_holder_global.p() as *const PersistentBase_Object,
+        Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
+            Local::<Object>::op_arrow(&PersistentBase::<Object>::Get(
+                x_holder_global.p() as *const PersistentBase<Object>,
                 isolate
             )) as *const Value,
             Isolate::GetCurrentContext(isolate),
-            Local_Value::new_Object(PropertyCallbackInfo_Value::Holder(info))
+            Local::<Value>::new_T_373::<Object>(PropertyCallbackInfo::<Value>::Holder::<
+                { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kHolderIndex },
+            >(info))
         )),
         V8_Fatal,
         c"x_holder_global.Get(isolate) ->Equals(isolate->GetCurrentContext(), info.Holder()) .FromJust()"
@@ -558,20 +600,24 @@ pub unsafe fn XGetter_Local_Name(name: Local_Name, info: *const PropertyCallback
     XGetter_PropertyCallbackInfo_Value(info, 0);
 }
 
-pub unsafe fn XGetter_plain(p0: usize, p1: *const PropertyCallbackInfo_Value) {
+pub unsafe fn XGetter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
     XGetter_Local_Name(rt::same_bytes(p0), p1)
 }
 
-pub unsafe fn XGetter(info: *const FunctionCallbackInfo_Value) {
-    let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
+pub unsafe fn XGetter(info: *const FunctionCallbackInfo<Value>) {
+    let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
+        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+    >(info);
     rt::check!(
-        Maybe_bool::FromJust(&mut Value::Equals(
-            Local_Object::op_arrow(&PersistentBase_Object::Get(
-                x_receiver_global.p() as *const PersistentBase_Object,
+        Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
+            Local::<Object>::op_arrow(&PersistentBase::<Object>::Get(
+                x_receiver_global.p() as *const PersistentBase<Object>,
                 isolate
             )) as *const Value,
             Isolate::GetCurrentContext(isolate),
-            Local_Value::new_Object(FunctionCallbackInfo_Value::This(info))
+            Local::<Value>::new_T_373::<Object>(FunctionCallbackInfo::<Value>::This::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
+            >(info))
         )),
         V8_Fatal,
         c"x_receiver_global.Get(isolate) ->Equals(isolate->GetCurrentContext(), info.This()) .FromJust()"
@@ -579,85 +625,105 @@ pub unsafe fn XGetter(info: *const FunctionCallbackInfo_Value) {
     XGetter_FunctionCallbackInfo_Value(info, 1);
 }
 
-pub unsafe fn GetHolder_PropertyCallbackInfo_Boolean(info: *const PropertyCallbackInfo_Boolean) -> Local_Object {
-    PropertyCallbackInfo_Boolean::Holder(info)
+pub unsafe fn GetHolder_PropertyCallbackInfo_Boolean(info: *const PropertyCallbackInfo<Boolean>) -> Local<Object> {
+    PropertyCallbackInfo::<Boolean>::Holder::<
+        { PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kHolderIndex },
+    >(info)
 }
 
-pub unsafe fn GetHolder_FunctionCallbackInfo_Value(info: *const FunctionCallbackInfo_Value) -> Local_Object {
-    FunctionCallbackInfo_Value::This(info)
+pub unsafe fn GetHolder_FunctionCallbackInfo_Value(info: *const FunctionCallbackInfo<Value>) -> Local<Object> {
+    FunctionCallbackInfo::<Value>::This::<
+        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex },
+    >(info)
 }
 
 pub unsafe fn XSetter_FunctionCallbackInfo_Value(
-    value: Local_Value,
-    info: *const FunctionCallbackInfo_Value,
+    value: Local<Value>,
+    info: *const FunctionCallbackInfo<Value>,
     offset: i32,
 ) {
     let isolate = CcTest::isolate();
-    let _cmp = base_CmpEQImpl_Isolate_ptr_Isolate_ptr_Isolate_ptr_Isolate_ptr_424_fae69(
+    let _cmp = base_CmpEQImpl_T_T_424_5d25d::<Isolate>(
         isolate,
-        FunctionCallbackInfo_Value::GetIsolate(info),
+        FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info),
     );
     rt::check!(_cmp, V8_Fatal, c"isolate == info.GetIsolate()");
     rt::check!(
-        Maybe_bool::FromJust(&mut Value::Equals(
-            Local_Object::op_arrow(&PersistentBase_Object::Get(
-                x_holder_global.p() as *const PersistentBase_Object,
+        Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
+            Local::<Object>::op_arrow(&PersistentBase::<Object>::Get(
+                x_holder_global.p() as *const PersistentBase<Object>,
                 isolate
             )) as *const Value,
             Isolate::GetCurrentContext(isolate),
-            Local_Value::new_Object(GetHolder_FunctionCallbackInfo_Value(info))
+            Local::<Value>::new_T_373::<Object>(GetHolder_FunctionCallbackInfo_Value(info))
         )),
         V8_Fatal,
         c"x_holder_global.Get(isolate) ->Equals(isolate->GetCurrentContext(), GetHolder(info)) .FromJust()"
     );
-    *(x_register.p() as *mut i32).offset(offset as isize) = Maybe_i32::FromJust(&mut Value::Int32Value(
-        Local_Value::op_arrow(&raw const value),
+    *(x_register.p() as *mut i32).offset(offset as isize) = Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+        Local::<Value>::op_arrow(&raw const value),
         Isolate::GetCurrentContext(isolate),
     ));
 }
 
 pub unsafe fn XSetter_PropertyCallbackInfo_Boolean(
-    value: Local_Value,
-    info: *const PropertyCallbackInfo_Boolean,
+    value: Local<Value>,
+    info: *const PropertyCallbackInfo<Boolean>,
     offset: i32,
 ) {
     let isolate = CcTest::isolate();
-    let _cmp = base_CmpEQImpl_Isolate_ptr_Isolate_ptr_Isolate_ptr_Isolate_ptr_424_fae69(
+    let _cmp = base_CmpEQImpl_T_T_424_5d25d::<Isolate>(
         isolate,
-        PropertyCallbackInfo_Boolean::GetIsolate(info),
+        PropertyCallbackInfo::<Boolean>::GetIsolate::<
+            { PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kIsolateIndex },
+        >(info),
     );
     rt::check!(_cmp, V8_Fatal, c"isolate == info.GetIsolate()");
     rt::check!(
-        Maybe_bool::FromJust(&mut Value::Equals(
-            Local_Object::op_arrow(&PersistentBase_Object::Get(
-                x_holder_global.p() as *const PersistentBase_Object,
+        Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
+            Local::<Object>::op_arrow(&PersistentBase::<Object>::Get(
+                x_holder_global.p() as *const PersistentBase<Object>,
                 isolate
             )) as *const Value,
             Isolate::GetCurrentContext(isolate),
-            Local_Value::new_Object(GetHolder_PropertyCallbackInfo_Boolean(info))
+            Local::<Value>::new_T_373::<Object>(GetHolder_PropertyCallbackInfo_Boolean(info))
         )),
         V8_Fatal,
         c"x_holder_global.Get(isolate) ->Equals(isolate->GetCurrentContext(), GetHolder(info)) .FromJust()"
     );
-    *(x_register.p() as *mut i32).offset(offset as isize) = Maybe_i32::FromJust(&mut Value::Int32Value(
-        Local_Value::op_arrow(&raw const value),
+    *(x_register.p() as *mut i32).offset(offset as isize) = Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+        Local::<Value>::op_arrow(&raw const value),
         Isolate::GetCurrentContext(isolate),
     ));
 }
 
-pub unsafe fn XSetter_Local_Name(name: Local_Name, value: Local_Value, info: *const PropertyCallbackInfo_Boolean) {
+pub unsafe fn XSetter_Local_Name(name: Local<Name>, value: Local<Value>, info: *const PropertyCallbackInfo<Boolean>) {
     XSetter_PropertyCallbackInfo_Boolean(value, info, 0);
 }
 
-pub unsafe fn XSetter_plain(p0: usize, p1: usize, p2: *const PropertyCallbackInfo_Boolean) {
+pub unsafe fn XSetter_plain(p0: usize, p1: usize, p2: *const PropertyCallbackInfo<Boolean>) {
     XSetter_Local_Name(rt::same_bytes(p0), rt::same_bytes(p1), p2)
 }
 
-pub unsafe fn XSetter(info: *const FunctionCallbackInfo_Value) {
-    let _cmp = CmpEQImpl_i32_i32(1, FunctionCallbackInfo_Value::Length(info));
+pub unsafe fn XSetter(info: *const FunctionCallbackInfo<Value>) {
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(1, FunctionCallbackInfo::<Value>::Length(info));
     rt::check!(_cmp, V8_Fatal, c"1 == info.Length()");
-    XSetter_FunctionCallbackInfo_Value(FunctionCallbackInfo_Value::op_index(info, 0), info, 1);
-    ReturnValue_Value::Set_Number(&mut FunctionCallbackInfo_Value::GetReturnValue(info), v8_num(-1.0));
+    XSetter_FunctionCallbackInfo_Value(
+        FunctionCallbackInfo::<Value>::op_index::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info, 0),
+        info,
+        1,
+    );
+    ReturnValue::<Value>::Set_T::<Number>(
+        &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+        >(info),
+        v8_num(-1.0),
+    );
 }
 
 pub unsafe fn TestAccessorIC() {
@@ -665,31 +731,31 @@ pub unsafe fn TestAccessorIC() {
     LocalContext::ctor(
         context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _context = rt::guard(context);
     let isolate = LocalContext::isolate(context);
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let obj = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
+    let obj = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
     Template::SetNativeDataProperty(
-        Local_ObjectTemplate::op_arrow(&raw const obj) as *mut Template,
-        Local_Name::new_String_(v8_str(c"x0".as_ptr())),
+        Local::<ObjectTemplate>::op_arrow(&raw const obj) as *mut Template,
+        Local::<Name>::new_T_373::<String_>(v8_str(c"x0".as_ptr())),
         Some(XGetter_plain),
         Some(XSetter_plain),
-        Local_Data::new(),
+        Local::<Data>::new(),
         None_,
         side_effect_type::kHasSideEffect,
         side_effect_type::kHasSideEffect,
     );
     Template::SetAccessorProperty(
-        Local_ObjectTemplate::op_arrow(&raw const obj) as *mut Template,
-        Local_Name::new_String_(v8_str(c"x1".as_ptr())),
+        Local::<ObjectTemplate>::op_arrow(&raw const obj) as *mut Template,
+        Local::<Name>::new_T_373::<String_>(v8_str(c"x1".as_ptr())),
         FunctionTemplate::New(
             isolate,
             Some(XGetter),
-            Local_Data::new(),
-            Local_Signature::new(),
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
             0,
             constructor_behavior::kAllow,
             side_effect_type::kHasSideEffect,
@@ -701,8 +767,8 @@ pub unsafe fn TestAccessorIC() {
         FunctionTemplate::New(
             isolate,
             Some(XSetter),
-            Local_Data::new(),
-            Local_Signature::new(),
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
             0,
             constructor_behavior::kAllow,
             side_effect_type::kHasSideEffect,
@@ -713,53 +779,53 @@ pub unsafe fn TestAccessorIC() {
         ),
         None_,
     );
-    let x_holder = MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
-        Local_ObjectTemplate::op_arrow(&raw const obj),
+    let x_holder = MaybeLocal::<Object>::ToLocalChecked(&mut ObjectTemplate::NewInstance(
+        Local::<ObjectTemplate>::op_arrow(&raw const obj),
         LocalContext::local(context),
     ));
-    PersistentBase_Object::Reset_Object(
-        x_holder_global.p() as *mut PersistentBase_Object,
+    PersistentBase::<Object>::v8_Reset_Isolate_ptr_T_465_379b9(
+        x_holder_global.p() as *mut PersistentBase<Object>,
         isolate,
         &raw const x_holder,
     );
     rt::check!(
-        Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
+            Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
             LocalContext::local(context),
-            Local_Value::new_String_(v8_str(c"holder".as_ptr())),
-            Local_Value::new_Object(x_holder)
+            Local::<Value>::new_T_373::<String_>(v8_str(c"holder".as_ptr())),
+            Local::<Value>::new_T_373::<Object>(x_holder)
         )),
         V8_Fatal,
         c"context->Global() ->Set(context.local(), v8_str(\"holder\"), x_holder) .FromJust()"
     );
     let x_receiver = Object::New(isolate);
-    PersistentBase_Object::Reset_Object(
-        x_receiver_global.p() as *mut PersistentBase_Object,
+    PersistentBase::<Object>::v8_Reset_Isolate_ptr_T_465_379b9(
+        x_receiver_global.p() as *mut PersistentBase<Object>,
         isolate,
         &raw const x_receiver,
     );
     rt::check!(
-        Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
+            Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
             LocalContext::local(context),
-            Local_Value::new_String_(v8_str(c"obj".as_ptr())),
-            Local_Value::new_Object(x_receiver)
+            Local::<Value>::new_T_373::<String_>(v8_str(c"obj".as_ptr())),
+            Local::<Value>::new_T_373::<Object>(x_receiver)
         )),
         V8_Fatal,
         c"context->Global() ->Set(context.local(), v8_str(\"obj\"), x_receiver) .FromJust()"
     );
-    let array = Local_Array::Cast_Value(CompileRun(c"obj.__proto__ = holder;var result = [];var key_0 = 'x0';var key_1 = 'x1';for (var j = 0; j < 10; j++) {  var i = 4*j;  result.push(holder.x0 = i);  result.push(obj.x0);  result.push(holder.x1 = i + 1);  result.push(obj.x1);  result.push(holder[key_0] = i + 2);  result.push(obj[key_0]);  result.push(holder[key_1] = i + 3);  result.push(obj[key_1]);}result".as_ptr()));
-    let _cmp = CmpEQImpl_u32_u32(80, Array::Length(Local_Array::op_arrow(&raw const array)));
+    let array = Local::<Array>::v8_Cast_T_416_d5435::<Value>(CompileRun(c"obj.__proto__ = holder;var result = [];var key_0 = 'x0';var key_1 = 'x1';for (var j = 0; j < 10; j++) {  var i = 4*j;  result.push(holder.x0 = i);  result.push(obj.x0);  result.push(holder.x1 = i + 1);  result.push(obj.x1);  result.push(holder[key_0] = i + 2);  result.push(obj[key_0]);  result.push(holder[key_1] = i + 3);  result.push(obj[key_1]);}result".as_ptr()));
+    let _cmp = base_CmpEQImpl_T_T_424_88ed3(80, Array::Length(Local::<Array>::op_arrow(&raw const array)));
     rt::check!(_cmp, V8_Fatal, c"80u == array->Length()");
     for i in 0..80i32 {
-        let entry = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-            Local_Array::op_arrow(&raw const array) as *mut Object,
+        let entry = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
+            Local::<Array>::op_arrow(&raw const array) as *mut Object,
             LocalContext::local(context),
-            Local_Value::new_Integer(Integer::New(isolate, i)),
+            Local::<Value>::new_T_373::<Integer>(Integer::New(isolate, i)),
         ));
         rt::check!(
-            Maybe_bool::FromJust(&mut Value::Equals(
-                Local_Integer::op_arrow(&Integer::New(isolate, i / 2)) as *const Value,
+            Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
+                Local::<Integer>::op_arrow(&Integer::New(isolate, i / 2)) as *const Value,
                 LocalContext::local(context),
                 entry
             )),
@@ -767,8 +833,8 @@ pub unsafe fn TestAccessorIC() {
             c"v8::Integer::New(isolate, i / 2) ->Equals(context.local(), entry) .FromJust()"
         );
     }
-    PersistentBase_Object::Reset(x_holder_global.p() as *mut PersistentBase_Object);
-    PersistentBase_Object::Reset(x_receiver_global.p() as *mut PersistentBase_Object);
+    PersistentBase::<Object>::Reset(x_holder_global.p() as *mut PersistentBase<Object>);
+    PersistentBase::<Object>::Reset(x_receiver_global.p() as *mut PersistentBase<Object>);
 }
 
 pub static register_AccessorIC: rt::Global<RegisterThreadedTest> = rt::Global::zeroed();
@@ -790,53 +856,41 @@ pub unsafe fn start_register_test_AccessorIC() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_AccessorIC.p());
+    rt::at_exit!(register_test_AccessorIC.p());
 }
 
-pub unsafe fn HandleAllocatingGetter_1024(name: Local_Name, info: *const PropertyCallbackInfo_Value) {
+pub unsafe fn HandleAllocatingGetter<const C: i32>(name: Local<Name>, info: *const PropertyCallbackInfo<Value>) {
     ApiTestFuzzer::Fuzz();
-    for _ in 0..1024i32 {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_Local_String_(&mut String_::NewFromUtf8Literal_4(
-            PropertyCallbackInfo_Value::GetIsolate(info),
-            c"foo".as_ptr() as *const [i8; 4],
-            new_string_type::kNormal,
-        ))];
+    for _ in 0..C {
+        let unused_tmp_array_for_use_macro: [Use; 1] =
+            [Use::new::<Local<String_>>(&mut String_::NewFromUtf8Literal_i8_array_ref::<4, 4>(
+                PropertyCallbackInfo::<Value>::GetIsolate::<
+                    { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
+                c"foo".as_ptr() as *const [i8; 4],
+                new_string_type::kNormal,
+            ))];
     }
-    ReturnValue_Value::Set_String_(
-        &mut PropertyCallbackInfo_Value::GetReturnValue(info),
-        String_::NewFromUtf8Literal_4(
-            PropertyCallbackInfo_Value::GetIsolate(info),
+    ReturnValue::<Value>::Set_T::<String_>(
+        &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
+            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
+        >(info),
+        String_::NewFromUtf8Literal_i8_array_ref::<4, 4>(
+            PropertyCallbackInfo::<Value>::GetIsolate::<
+                { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info),
             c"foo".as_ptr() as *const [i8; 4],
             new_string_type::kNormal,
         ),
     );
 }
 
-pub unsafe fn HandleAllocatingGetter_1024_plain(p0: usize, p1: *const PropertyCallbackInfo_Value) {
-    HandleAllocatingGetter_1024(rt::same_bytes(p0), p1)
+pub unsafe fn HandleAllocatingGetter_1024_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
+    HandleAllocatingGetter::<1024>(rt::same_bytes(p0), p1)
 }
 
-pub unsafe fn HandleAllocatingGetter_1(name: Local_Name, info: *const PropertyCallbackInfo_Value) {
-    ApiTestFuzzer::Fuzz();
-    for _ in 0..1i32 {
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_Local_String_(&mut String_::NewFromUtf8Literal_4(
-            PropertyCallbackInfo_Value::GetIsolate(info),
-            c"foo".as_ptr() as *const [i8; 4],
-            new_string_type::kNormal,
-        ))];
-    }
-    ReturnValue_Value::Set_String_(
-        &mut PropertyCallbackInfo_Value::GetReturnValue(info),
-        String_::NewFromUtf8Literal_4(
-            PropertyCallbackInfo_Value::GetIsolate(info),
-            c"foo".as_ptr() as *const [i8; 4],
-            new_string_type::kNormal,
-        ),
-    );
-}
-
-pub unsafe fn HandleAllocatingGetter_1_plain(p0: usize, p1: *const PropertyCallbackInfo_Value) {
-    HandleAllocatingGetter_1(rt::same_bytes(p0), p1)
+pub unsafe fn HandleAllocatingGetter_1_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
+    HandleAllocatingGetter::<1>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn TestHandleScopePop() {
@@ -844,43 +898,43 @@ pub unsafe fn TestHandleScopePop() {
     LocalContext::ctor(
         context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _context = rt::guard(context);
     let isolate = LocalContext::isolate(context);
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let obj = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
+    let obj = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
     Template::SetNativeDataProperty(
-        Local_ObjectTemplate::op_arrow(&raw const obj) as *mut Template,
-        Local_Name::new_String_(v8_str(c"one".as_ptr())),
+        Local::<ObjectTemplate>::op_arrow(&raw const obj) as *mut Template,
+        Local::<Name>::new_T_373::<String_>(v8_str(c"one".as_ptr())),
         Some(HandleAllocatingGetter_1_plain),
         None,
-        Local_Data::new(),
+        Local::<Data>::new(),
         None_,
         side_effect_type::kHasSideEffect,
         side_effect_type::kHasSideEffect,
     );
     Template::SetNativeDataProperty(
-        Local_ObjectTemplate::op_arrow(&raw const obj) as *mut Template,
-        Local_Name::new_String_(v8_str(c"many".as_ptr())),
+        Local::<ObjectTemplate>::op_arrow(&raw const obj) as *mut Template,
+        Local::<Name>::new_T_373::<String_>(v8_str(c"many".as_ptr())),
         Some(HandleAllocatingGetter_1024_plain),
         None,
-        Local_Data::new(),
+        Local::<Data>::new(),
         None_,
         side_effect_type::kHasSideEffect,
         side_effect_type::kHasSideEffect,
     );
-    let inst = MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
-        Local_ObjectTemplate::op_arrow(&raw const obj),
+    let inst = MaybeLocal::<Object>::ToLocalChecked(&mut ObjectTemplate::NewInstance(
+        Local::<ObjectTemplate>::op_arrow(&raw const obj),
         LocalContext::local(context),
     ));
     rt::check!(
-        Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
+            Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
             LocalContext::local(context),
-            Local_Value::new_String_(v8_str(c"obj".as_ptr())),
-            Local_Value::new_Object(inst)
+            Local::<Value>::new_T_373::<String_>(v8_str(c"obj".as_ptr())),
+            Local::<Value>::new_T_373::<Object>(inst)
         )),
         V8_Fatal,
         c"context->Global()->Set(context.local(), v8_str(\"obj\"), inst).FromJust()"
@@ -895,7 +949,7 @@ pub unsafe fn TestHandleScopePop() {
     let count_after = crate::src::handles::handles::HandleScope::NumberOfHandles(
         isolate as *mut crate::src::execution::isolate::Isolate,
     );
-    let _cmp = CmpEQImpl_i32_i32(count_before, count_after);
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(count_before, count_after);
     rt::check!(_cmp, V8_Fatal, c"count_before == count_after");
 }
 
@@ -918,35 +972,49 @@ pub unsafe fn start_register_test_HandleScopePop() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_HandleScopePop.p());
+    rt::at_exit!(register_test_HandleScopePop.p());
 }
 
-pub unsafe fn CheckAccessorArgsCorrect(name: Local_Name, info: *const PropertyCallbackInfo_Value) {
+pub unsafe fn CheckAccessorArgsCorrect(name: Local<Name>, info: *const PropertyCallbackInfo<Value>) {
     ValidateCallbackInfo_Value_PropertyCallbackInfo_Value_ref(info);
     rt::check!(
-        PropertyCallbackInfo_Value::GetIsolate(info) == CcTest::isolate(),
+        PropertyCallbackInfo::<Value>::GetIsolate::<
+            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info)
+            == CcTest::isolate(),
         V8_Fatal,
         c"info.GetIsolate() == CcTest::isolate()"
     );
-    rt::check!(Maybe_bool::FromJust(&mut Value::Equals(Local_Value::op_arrow(&PropertyCallbackInfo_Value::DataV2(info).As_Value()), Isolate::GetCurrentContext(PropertyCallbackInfo_Value::GetIsolate(info)), Local_Value::new_String_(v8_str(c"data".as_ptr())))), V8_Fatal, c"info.DataV2() .As<v8::Value>() ->Equals(info.GetIsolate()->GetCurrentContext(), v8_str(\"data\")) .FromJust()");
+    rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(Local::<Value>::op_arrow(&PropertyCallbackInfo::<Value>::DataV2::<{ PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kCallbackInfoIndex }, { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex }>(info).v8_As_const_432_fa655::<Value>()), Isolate::GetCurrentContext(PropertyCallbackInfo::<Value>::GetIsolate::<{ PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex }>(info)), Local::<Value>::new_T_373::<String_>(v8_str(c"data".as_ptr())))), V8_Fatal, c"info.DataV2() .As<v8::Value>() ->Equals(info.GetIsolate()->GetCurrentContext(), v8_str(\"data\")) .FromJust()");
     ApiTestFuzzer::Fuzz();
     rt::check!(
-        PropertyCallbackInfo_Value::GetIsolate(info) == CcTest::isolate(),
+        PropertyCallbackInfo::<Value>::GetIsolate::<
+            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info)
+            == CcTest::isolate(),
         V8_Fatal,
         c"info.GetIsolate() == CcTest::isolate()"
     );
-    rt::check!(Maybe_bool::FromJust(&mut Value::Equals(Local_Value::op_arrow(&PropertyCallbackInfo_Value::DataV2(info).As_Value()), Isolate::GetCurrentContext(PropertyCallbackInfo_Value::GetIsolate(info)), Local_Value::new_String_(v8_str(c"data".as_ptr())))), V8_Fatal, c"info.DataV2() .As<v8::Value>() ->Equals(info.GetIsolate()->GetCurrentContext(), v8_str(\"data\")) .FromJust()");
+    rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(Local::<Value>::op_arrow(&PropertyCallbackInfo::<Value>::DataV2::<{ PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kCallbackInfoIndex }, { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex }>(info).v8_As_const_432_fa655::<Value>()), Isolate::GetCurrentContext(PropertyCallbackInfo::<Value>::GetIsolate::<{ PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex }>(info)), Local::<Value>::new_T_373::<String_>(v8_str(c"data".as_ptr())))), V8_Fatal, c"info.DataV2() .As<v8::Value>() ->Equals(info.GetIsolate()->GetCurrentContext(), v8_str(\"data\")) .FromJust()");
     rt::check!(
-        PropertyCallbackInfo_Value::GetIsolate(info) == CcTest::isolate(),
+        PropertyCallbackInfo::<Value>::GetIsolate::<
+            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info)
+            == CcTest::isolate(),
         V8_Fatal,
         c"info.GetIsolate() == CcTest::isolate()"
     );
     InvokeMajorGC(CcTest::heap());
-    rt::check!(Maybe_bool::FromJust(&mut Value::Equals(Local_Value::op_arrow(&PropertyCallbackInfo_Value::DataV2(info).As_Value()), Isolate::GetCurrentContext(PropertyCallbackInfo_Value::GetIsolate(info)), Local_Value::new_String_(v8_str(c"data".as_ptr())))), V8_Fatal, c"info.DataV2() .As<v8::Value>() ->Equals(info.GetIsolate()->GetCurrentContext(), v8_str(\"data\")) .FromJust()");
-    ReturnValue_Value::Set_i32(&mut PropertyCallbackInfo_Value::GetReturnValue(info), 17);
+    rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(Local::<Value>::op_arrow(&PropertyCallbackInfo::<Value>::DataV2::<{ PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kCallbackInfoIndex }, { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex }>(info).v8_As_const_432_fa655::<Value>()), Isolate::GetCurrentContext(PropertyCallbackInfo::<Value>::GetIsolate::<{ PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex }>(info)), Local::<Value>::new_T_373::<String_>(v8_str(c"data".as_ptr())))), V8_Fatal, c"info.DataV2() .As<v8::Value>() ->Equals(info.GetIsolate()->GetCurrentContext(), v8_str(\"data\")) .FromJust()");
+    ReturnValue::<Value>::Set_i32(
+        &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
+            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
+        >(info),
+        17,
+    );
 }
 
-pub unsafe fn CheckAccessorArgsCorrect_plain(p0: usize, p1: *const PropertyCallbackInfo_Value) {
+pub unsafe fn CheckAccessorArgsCorrect_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
     CheckAccessorArgsCorrect(rt::same_bytes(p0), p1)
 }
 
@@ -955,52 +1023,52 @@ pub unsafe fn TestDirectCall() {
     LocalContext::ctor(
         context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _context = rt::guard(context);
     let isolate = LocalContext::isolate(context);
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let obj = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
+    let obj = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
     Template::SetNativeDataProperty(
-        Local_ObjectTemplate::op_arrow(&raw const obj) as *mut Template,
-        Local_Name::new_String_(v8_str(c"xxx".as_ptr())),
+        Local::<ObjectTemplate>::op_arrow(&raw const obj) as *mut Template,
+        Local::<Name>::new_T_373::<String_>(v8_str(c"xxx".as_ptr())),
         Some(CheckAccessorArgsCorrect_plain),
         None,
-        Local_Data::new_String_(v8_str(c"data".as_ptr())),
+        Local::<Data>::new_T_373::<String_>(v8_str(c"data".as_ptr())),
         None_,
         side_effect_type::kHasSideEffect,
         side_effect_type::kHasSideEffect,
     );
-    let inst = MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
-        Local_ObjectTemplate::op_arrow(&raw const obj),
+    let inst = MaybeLocal::<Object>::ToLocalChecked(&mut ObjectTemplate::NewInstance(
+        Local::<ObjectTemplate>::op_arrow(&raw const obj),
         LocalContext::local(context),
     ));
     rt::check!(
-        Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
+            Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
             LocalContext::local(context),
-            Local_Value::new_String_(v8_str(c"obj".as_ptr())),
-            Local_Value::new_Object(inst)
+            Local::<Value>::new_T_373::<String_>(v8_str(c"obj".as_ptr())),
+            Local::<Value>::new_T_373::<Object>(inst)
         )),
         V8_Fatal,
         c"context->Global()->Set(context.local(), v8_str(\"obj\"), inst).FromJust()"
     );
-    let scr = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
+    let scr = MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
         LocalContext::local(context),
         v8_str(c"obj.xxx".as_ptr()),
         std::ptr::null_mut::<ScriptOrigin>(),
     ));
     for _ in 0..10i32 {
-        let result = MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
-            v8_Local_Script_c65f6::op_arrow(&raw const scr),
+        let result = MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+            Local::<Script>::op_arrow(&raw const scr),
             LocalContext::local(context),
         ));
         rt::check!(!result.base.base.IsEmpty(), V8_Fatal, c"!result.IsEmpty()");
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             17,
-            Maybe_i32::FromJust(&mut Value::Int32Value(
-                Local_Value::op_arrow(&raw const result),
+            Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+                Local::<Value>::op_arrow(&raw const result),
                 LocalContext::local(context),
             )),
         );
@@ -1027,17 +1095,22 @@ pub unsafe fn start_register_test_DirectCall() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_DirectCall.p());
+    rt::at_exit!(register_test_DirectCall.p());
 }
 
-pub unsafe fn EmptyGetter(name: Local_Name, info: *const PropertyCallbackInfo_Value) {
+pub unsafe fn EmptyGetter(name: Local<Name>, info: *const PropertyCallbackInfo<Value>) {
     CheckAccessorArgsCorrect(name, info);
     ApiTestFuzzer::Fuzz();
     CheckAccessorArgsCorrect(name, info);
-    ReturnValue_Value::Set_Value(&mut PropertyCallbackInfo_Value::GetReturnValue(info), Local_Value::new());
+    ReturnValue::<Value>::Set_T::<Value>(
+        &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
+            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
+        >(info),
+        Local::<Value>::new(),
+    );
 }
 
-pub unsafe fn EmptyGetter_plain(p0: usize, p1: *const PropertyCallbackInfo_Value) {
+pub unsafe fn EmptyGetter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
     EmptyGetter(rt::same_bytes(p0), p1)
 }
 
@@ -1046,49 +1119,49 @@ pub unsafe fn TestEmptyResult() {
     LocalContext::ctor(
         context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _context = rt::guard(context);
     let isolate = LocalContext::isolate(context);
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let obj = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
+    let obj = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
     Template::SetNativeDataProperty(
-        Local_ObjectTemplate::op_arrow(&raw const obj) as *mut Template,
-        Local_Name::new_String_(v8_str(c"xxx".as_ptr())),
+        Local::<ObjectTemplate>::op_arrow(&raw const obj) as *mut Template,
+        Local::<Name>::new_T_373::<String_>(v8_str(c"xxx".as_ptr())),
         Some(EmptyGetter_plain),
         None,
-        Local_Data::new_String_(v8_str(c"data".as_ptr())),
+        Local::<Data>::new_T_373::<String_>(v8_str(c"data".as_ptr())),
         None_,
         side_effect_type::kHasSideEffect,
         side_effect_type::kHasSideEffect,
     );
-    let inst = MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
-        Local_ObjectTemplate::op_arrow(&raw const obj),
+    let inst = MaybeLocal::<Object>::ToLocalChecked(&mut ObjectTemplate::NewInstance(
+        Local::<ObjectTemplate>::op_arrow(&raw const obj),
         LocalContext::local(context),
     ));
     rt::check!(
-        Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+        Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
+            Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
             LocalContext::local(context),
-            Local_Value::new_String_(v8_str(c"obj".as_ptr())),
-            Local_Value::new_Object(inst)
+            Local::<Value>::new_T_373::<String_>(v8_str(c"obj".as_ptr())),
+            Local::<Value>::new_T_373::<Object>(inst)
         )),
         V8_Fatal,
         c"context->Global()->Set(context.local(), v8_str(\"obj\"), inst).FromJust()"
     );
-    let scr = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
+    let scr = MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
         LocalContext::local(context),
         v8_str(c"obj.xxx".as_ptr()),
         std::ptr::null_mut::<ScriptOrigin>(),
     ));
     for _ in 0..10i32 {
-        let result = MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
-            v8_Local_Script_c65f6::op_arrow(&raw const scr),
+        let result = MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+            Local::<Script>::op_arrow(&raw const scr),
             LocalContext::local(context),
         ));
         rt::check!(
-            Local_Value::op_eq_Primitive(&raw const result, &Undefined(isolate)),
+            Local::<Value>::op_eq::<Primitive>(&raw const result, &Undefined(isolate)),
             V8_Fatal,
             c"result == v8::Undefined(isolate)"
         );
@@ -1114,7 +1187,7 @@ pub unsafe fn start_register_test_EmptyResult() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_EmptyResult.p());
+    rt::at_exit!(register_test_EmptyResult.p());
 }
 
 pub unsafe fn TestNoReuseRegress() {
@@ -1123,13 +1196,13 @@ pub unsafe fn TestNoReuseRegress() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
     {
-        let obj = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
+        let obj = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
         Template::SetNativeDataProperty(
-            Local_ObjectTemplate::op_arrow(&raw const obj) as *mut Template,
-            Local_Name::new_String_(v8_str(c"xxx".as_ptr())),
+            Local::<ObjectTemplate>::op_arrow(&raw const obj) as *mut Template,
+            Local::<Name>::new_T_373::<String_>(v8_str(c"xxx".as_ptr())),
             Some(EmptyGetter_plain),
             None,
-            Local_Data::new_String_(v8_str(c"data".as_ptr())),
+            Local::<Data>::new_T_373::<String_>(v8_str(c"data".as_ptr())),
             None_,
             side_effect_type::kHasSideEffect,
             side_effect_type::kHasSideEffect,
@@ -1138,49 +1211,49 @@ pub unsafe fn TestNoReuseRegress() {
         LocalContext::ctor(
             context,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            Local_ObjectTemplate::new(),
-            Local_Value::new(),
+            Local::<ObjectTemplate>::new(),
+            Local::<Value>::new(),
         );
         let _context = rt::guard(context);
-        let inst = MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
-            Local_ObjectTemplate::op_arrow(&raw const obj),
+        let inst = MaybeLocal::<Object>::ToLocalChecked(&mut ObjectTemplate::NewInstance(
+            Local::<ObjectTemplate>::op_arrow(&raw const obj),
             LocalContext::local(context),
         ));
         rt::check!(
-            Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+            Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
+                Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
                 LocalContext::local(context),
-                Local_Value::new_String_(v8_str(c"obj".as_ptr())),
-                Local_Value::new_Object(inst)
+                Local::<Value>::new_T_373::<String_>(v8_str(c"obj".as_ptr())),
+                Local::<Value>::new_T_373::<Object>(inst)
             )),
             V8_Fatal,
             c"context->Global() ->Set(context.local(), v8_str(\"obj\"), inst) .FromJust()"
         );
-        let scr = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
+        let scr = MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
             LocalContext::local(context),
             v8_str(c"obj.xxx".as_ptr()),
             std::ptr::null_mut::<ScriptOrigin>(),
         ));
         for _ in 0..2i32 {
-            let result = MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
-                v8_Local_Script_c65f6::op_arrow(&raw const scr),
+            let result = MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+                Local::<Script>::op_arrow(&raw const scr),
                 LocalContext::local(context),
             ));
             rt::check!(
-                Local_Value::op_eq_Primitive(&raw const result, &Undefined(isolate)),
+                Local::<Value>::op_eq::<Primitive>(&raw const result, &Undefined(isolate)),
                 V8_Fatal,
                 c"result == v8::Undefined(isolate)"
             );
         }
     }
     {
-        let obj = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
+        let obj = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
         Template::SetNativeDataProperty(
-            Local_ObjectTemplate::op_arrow(&raw const obj) as *mut Template,
-            Local_Name::new_String_(v8_str(c"xxx".as_ptr())),
+            Local::<ObjectTemplate>::op_arrow(&raw const obj) as *mut Template,
+            Local::<Name>::new_T_373::<String_>(v8_str(c"xxx".as_ptr())),
             Some(CheckAccessorArgsCorrect_plain),
             None,
-            Local_Data::new_String_(v8_str(c"data".as_ptr())),
+            Local::<Data>::new_T_373::<String_>(v8_str(c"data".as_ptr())),
             None_,
             side_effect_type::kHasSideEffect,
             side_effect_type::kHasSideEffect,
@@ -1189,39 +1262,39 @@ pub unsafe fn TestNoReuseRegress() {
         LocalContext::ctor(
             context,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            Local_ObjectTemplate::new(),
-            Local_Value::new(),
+            Local::<ObjectTemplate>::new(),
+            Local::<Value>::new(),
         );
         let _context_2 = rt::guard(context);
-        let inst = MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
-            Local_ObjectTemplate::op_arrow(&raw const obj),
+        let inst = MaybeLocal::<Object>::ToLocalChecked(&mut ObjectTemplate::NewInstance(
+            Local::<ObjectTemplate>::op_arrow(&raw const obj),
             LocalContext::local(context),
         ));
         rt::check!(
-            Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-                Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+            Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
+                Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
                 LocalContext::local(context),
-                Local_Value::new_String_(v8_str(c"obj".as_ptr())),
-                Local_Value::new_Object(inst)
+                Local::<Value>::new_T_373::<String_>(v8_str(c"obj".as_ptr())),
+                Local::<Value>::new_T_373::<Object>(inst)
             )),
             V8_Fatal,
             c"context->Global() ->Set(context.local(), v8_str(\"obj\"), inst) .FromJust()"
         );
-        let scr = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
+        let scr = MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
             LocalContext::local(context),
             v8_str(c"obj.xxx".as_ptr()),
             std::ptr::null_mut::<ScriptOrigin>(),
         ));
         for _ in 0..10i32 {
-            let result = MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
-                v8_Local_Script_c65f6::op_arrow(&raw const scr),
+            let result = MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+                Local::<Script>::op_arrow(&raw const scr),
                 LocalContext::local(context),
             ));
             rt::check!(!result.base.base.IsEmpty(), V8_Fatal, c"!result.IsEmpty()");
-            let _cmp = CmpEQImpl_i32_i32(
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(
                 17,
-                Maybe_i32::FromJust(&mut Value::Int32Value(
-                    Local_Value::op_arrow(&raw const result),
+                Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+                    Local::<Value>::op_arrow(&raw const result),
                     LocalContext::local(context),
                 )),
             );
@@ -1249,26 +1322,33 @@ pub unsafe fn start_register_test_NoReuseRegress() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_NoReuseRegress.p());
+    rt::at_exit!(register_test_NoReuseRegress.p());
 }
 
-pub unsafe fn ThrowingGetAccessor(name: Local_Name, info: *const PropertyCallbackInfo_Value) {
+pub unsafe fn ThrowingGetAccessor(name: Local<Name>, info: *const PropertyCallbackInfo<Value>) {
     ApiTestFuzzer::Fuzz();
     Isolate::ThrowException(
-        PropertyCallbackInfo_Value::GetIsolate(info),
-        Local_Value::new_String_(v8_str(c"g".as_ptr())),
+        PropertyCallbackInfo::<Value>::GetIsolate::<
+            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info),
+        Local::<Value>::new_T_373::<String_>(v8_str(c"g".as_ptr())),
     );
 }
 
-pub unsafe fn ThrowingGetAccessor_plain(p0: usize, p1: *const PropertyCallbackInfo_Value) {
+pub unsafe fn ThrowingGetAccessor_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
     ThrowingGetAccessor(rt::same_bytes(p0), p1)
 }
 
-pub unsafe fn ThrowingSetAccessor(name: Local_Name, value: Local_Value, info: *const PropertyCallbackInfo_Boolean) {
-    Isolate::ThrowException(PropertyCallbackInfo_Boolean::GetIsolate(info), value);
+pub unsafe fn ThrowingSetAccessor(name: Local<Name>, value: Local<Value>, info: *const PropertyCallbackInfo<Boolean>) {
+    Isolate::ThrowException(
+        PropertyCallbackInfo::<Boolean>::GetIsolate::<
+            { PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kIsolateIndex },
+        >(info),
+        value,
+    );
 }
 
-pub unsafe fn ThrowingSetAccessor_plain(p0: usize, p1: usize, p2: *const PropertyCallbackInfo_Boolean) {
+pub unsafe fn ThrowingSetAccessor_plain(p0: usize, p1: usize, p2: *const PropertyCallbackInfo<Boolean>) {
     ThrowingSetAccessor(rt::same_bytes(p0), rt::same_bytes(p1), p2)
 }
 
@@ -1277,28 +1357,28 @@ pub unsafe fn TestRegress1054726() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let obj = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
+    let obj = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
     Template::SetNativeDataProperty(
-        Local_ObjectTemplate::op_arrow(&raw const obj) as *mut Template,
-        Local_Name::new_String_(v8_str(c"x".as_ptr())),
+        Local::<ObjectTemplate>::op_arrow(&raw const obj) as *mut Template,
+        Local::<Name>::new_T_373::<String_>(v8_str(c"x".as_ptr())),
         Some(ThrowingGetAccessor_plain),
         Some(ThrowingSetAccessor_plain),
-        Local_Data::new_Value(Local_Value::new()),
+        Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
         None_,
         side_effect_type::kHasSideEffect,
         side_effect_type::kHasSideEffect,
     );
-    rt::check!(Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))), LocalContext::local(env), Local_Value::new_String_(v8_str(c"obj".as_ptr())), Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(Local_ObjectTemplate::op_arrow(&raw const obj), LocalContext::local(env)))))), V8_Fatal, c"env->Global() ->Set(env.local(), v8_str(\"obj\"), obj->NewInstance(env.local()).ToLocalChecked()) .FromJust()");
+    rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(env))), LocalContext::local(env), Local::<Value>::new_T_373::<String_>(v8_str(c"obj".as_ptr())), Local::<Value>::new_T_373::<Object>(MaybeLocal::<Object>::ToLocalChecked(&mut ObjectTemplate::NewInstance(Local::<ObjectTemplate>::op_arrow(&raw const obj), LocalContext::local(env)))))), V8_Fatal, c"env->Global() ->Set(env.local(), v8_str(\"obj\"), obj->NewInstance(env.local()).ToLocalChecked()) .FromJust()");
     // Use the throwing property setter/getter in a loop to force
     // the accessor ICs to be initialized.
-    let mut result: Local_Value = MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
-        v8_Local_Script_c65f6::op_arrow(&v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
+    let mut result = MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+        Local::<Script>::op_arrow(&MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
             LocalContext::local(env),
             v8_str(
                 c"var result = '';for (var i = 0; i < 5; i++) {  try { obj.x; } catch (e) { result += e; }}; result"
@@ -1309,18 +1389,18 @@ pub unsafe fn TestRegress1054726() {
         LocalContext::local(env),
     ));
     rt::check!(
-        Maybe_bool::FromJust(&mut Value::Equals(
-            Local_String_::op_arrow(&v8_str(c"ggggg".as_ptr())) as *const Value,
+        Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
+            Local::<String_>::op_arrow(&v8_str(c"ggggg".as_ptr())) as *const Value,
             LocalContext::local(env),
             result
         )),
         V8_Fatal,
         c"v8_str(\"ggggg\")->Equals(env.local(), result).FromJust()"
     );
-    result = MaybeLocal_Value::ToLocalChecked(&mut Script::Run(v8_Local_Script_c65f6::op_arrow(&v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(LocalContext::local(env), v8_str(c"var result = '';for (var i = 0; i < 5; i++) {  try { obj.x = i; } catch (e) { result += e; }}; result".as_ptr()), std::ptr::null_mut::<ScriptOrigin>()))), LocalContext::local(env)));
+    result = MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(Local::<Script>::op_arrow(&MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(LocalContext::local(env), v8_str(c"var result = '';for (var i = 0; i < 5; i++) {  try { obj.x = i; } catch (e) { result += e; }}; result".as_ptr()), std::ptr::null_mut::<ScriptOrigin>()))), LocalContext::local(env)));
     rt::check!(
-        Maybe_bool::FromJust(&mut Value::Equals(
-            Local_String_::op_arrow(&v8_str(c"01234".as_ptr())) as *const Value,
+        Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
+            Local::<String_>::op_arrow(&v8_str(c"01234".as_ptr())) as *const Value,
             LocalContext::local(env),
             result
         )),
@@ -1348,18 +1428,25 @@ pub unsafe fn start_register_test_Regress1054726() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_Regress1054726.p());
+    rt::at_exit!(register_test_Regress1054726.p());
 }
 
-pub unsafe fn AllocGetter(name: Local_Name, info: *const PropertyCallbackInfo_Value) {
+pub unsafe fn AllocGetter(name: Local<Name>, info: *const PropertyCallbackInfo<Value>) {
     ApiTestFuzzer::Fuzz();
-    ReturnValue_Value::Set_Array(
-        &mut PropertyCallbackInfo_Value::GetReturnValue(info),
-        Array::New(PropertyCallbackInfo_Value::GetIsolate(info), 1000),
+    ReturnValue::<Value>::Set_T::<Array>(
+        &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
+            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
+        >(info),
+        Array::New(
+            PropertyCallbackInfo::<Value>::GetIsolate::<
+                { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info),
+            1000,
+        ),
     );
 }
 
-pub unsafe fn AllocGetter_plain(p0: usize, p1: *const PropertyCallbackInfo_Value) {
+pub unsafe fn AllocGetter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
     AllocGetter(rt::same_bytes(p0), p1)
 }
 
@@ -1368,25 +1455,25 @@ pub unsafe fn TestGc() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let obj = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
+    let obj = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
     Template::SetNativeDataProperty(
-        Local_ObjectTemplate::op_arrow(&raw const obj) as *mut Template,
-        Local_Name::new_String_(v8_str(c"xxx".as_ptr())),
+        Local::<ObjectTemplate>::op_arrow(&raw const obj) as *mut Template,
+        Local::<Name>::new_T_373::<String_>(v8_str(c"xxx".as_ptr())),
         Some(AllocGetter_plain),
         None,
-        Local_Data::new(),
+        Local::<Data>::new(),
         None_,
         side_effect_type::kHasSideEffect,
         side_effect_type::kHasSideEffect,
     );
-    rt::check!(Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))), LocalContext::local(env), Local_Value::new_String_(v8_str(c"obj".as_ptr())), Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(Local_ObjectTemplate::op_arrow(&raw const obj), LocalContext::local(env)))))), V8_Fatal, c"env->Global() ->Set(env.local(), v8_str(\"obj\"), obj->NewInstance(env.local()).ToLocalChecked()) .FromJust()");
-    MaybeLocal_Value::ToLocalChecked(&mut Script::Run(v8_Local_Script_c65f6::op_arrow(&v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(LocalContext::local(env), v8_str(c"var last = [];for (var i = 0; i < 2048; i++) {  var result = obj.xxx;  result[0] = last;  last = result;}".as_ptr()), std::ptr::null_mut::<ScriptOrigin>()))), LocalContext::local(env)));
+    rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(env))), LocalContext::local(env), Local::<Value>::new_T_373::<String_>(v8_str(c"obj".as_ptr())), Local::<Value>::new_T_373::<Object>(MaybeLocal::<Object>::ToLocalChecked(&mut ObjectTemplate::NewInstance(Local::<ObjectTemplate>::op_arrow(&raw const obj), LocalContext::local(env)))))), V8_Fatal, c"env->Global() ->Set(env.local(), v8_str(\"obj\"), obj->NewInstance(env.local()).ToLocalChecked()) .FromJust()");
+    MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(Local::<Script>::op_arrow(&MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(LocalContext::local(env), v8_str(c"var last = [];for (var i = 0; i < 2048; i++) {  var result = obj.xxx;  result[0] = last;  last = result;}".as_ptr()), std::ptr::null_mut::<ScriptOrigin>()))), LocalContext::local(env)));
 }
 
 pub static register_Gc: rt::Global<RegisterThreadedTest> = rt::Global::zeroed();
@@ -1406,11 +1493,13 @@ pub unsafe fn start_register_test_Gc() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_Gc.p());
+    rt::at_exit!(register_test_Gc.p());
 }
 
-pub unsafe fn StackCheck(name: Local_Name, info: *const PropertyCallbackInfo_Value) {
-    let isolate = PropertyCallbackInfo_Value::GetIsolate(info) as *mut crate::src::execution::isolate::Isolate;
+pub unsafe fn StackCheck(name: Local<Name>, info: *const PropertyCallbackInfo<Value>) {
+    let isolate = PropertyCallbackInfo::<Value>::GetIsolate::<
+        { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
+    >(info) as *mut crate::src::execution::isolate::Isolate;
     rt::local!(iter, StackFrameIterator);
     StackFrameIterator::ctor(iter, isolate);
     let mut i: i32 = 0;
@@ -1434,34 +1523,34 @@ pub unsafe fn StackCheck(name: Local_Name, info: *const PropertyCallbackInfo_Val
     }
 }
 
-pub unsafe fn StackCheck_plain(p0: usize, p1: *const PropertyCallbackInfo_Value) { StackCheck(rt::same_bytes(p0), p1) }
+pub unsafe fn StackCheck_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) { StackCheck(rt::same_bytes(p0), p1) }
 
 pub unsafe fn TestStackIteration() {
     rt::local!(env, LocalContext);
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let obj = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
+    let obj = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
     StringStream::ClearMentionedObjectCache(isolate as *mut crate::src::execution::isolate::Isolate);
     Template::SetNativeDataProperty(
-        Local_ObjectTemplate::op_arrow(&raw const obj) as *mut Template,
-        Local_Name::new_String_(v8_str(c"xxx".as_ptr())),
+        Local::<ObjectTemplate>::op_arrow(&raw const obj) as *mut Template,
+        Local::<Name>::new_T_373::<String_>(v8_str(c"xxx".as_ptr())),
         Some(StackCheck_plain),
         None,
-        Local_Data::new(),
+        Local::<Data>::new(),
         None_,
         side_effect_type::kHasSideEffect,
         side_effect_type::kHasSideEffect,
     );
-    rt::check!(Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))), LocalContext::local(env), Local_Value::new_String_(v8_str(c"obj".as_ptr())), Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(Local_ObjectTemplate::op_arrow(&raw const obj), LocalContext::local(env)))))), V8_Fatal, c"env->Global() ->Set(env.local(), v8_str(\"obj\"), obj->NewInstance(env.local()).ToLocalChecked()) .FromJust()");
-    MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
-        v8_Local_Script_c65f6::op_arrow(&v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
+    rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(env))), LocalContext::local(env), Local::<Value>::new_T_373::<String_>(v8_str(c"obj".as_ptr())), Local::<Value>::new_T_373::<Object>(MaybeLocal::<Object>::ToLocalChecked(&mut ObjectTemplate::NewInstance(Local::<ObjectTemplate>::op_arrow(&raw const obj), LocalContext::local(env)))))), V8_Fatal, c"env->Global() ->Set(env.local(), v8_str(\"obj\"), obj->NewInstance(env.local()).ToLocalChecked()) .FromJust()");
+    MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+        Local::<Script>::op_arrow(&MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
             LocalContext::local(env),
             v8_str(c"function foo() {  return obj.xxx;}for (var i = 0; i < 100; i++) {  foo();}".as_ptr()),
             std::ptr::null_mut::<ScriptOrigin>(),
@@ -1489,20 +1578,32 @@ pub unsafe fn start_register_test_StackIteration() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_StackIteration.p());
+    rt::at_exit!(register_test_StackIteration.p());
 }
 
-pub unsafe fn AllocateHandles(name: Local_Name, info: *const PropertyCallbackInfo_Value) {
+pub unsafe fn AllocateHandles(name: Local<Name>, info: *const PropertyCallbackInfo<Value>) {
     for _ in 0..kHandleBlockSize + 1 {
-        Local_Value::New_Local_Value(PropertyCallbackInfo_Value::GetIsolate(info), Local_Value::new_Name(name));
+        Local::<Value>::v8_New_Isolate_ptr_T_bdcdd(
+            PropertyCallbackInfo::<Value>::GetIsolate::<
+                { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info),
+            Local::<Value>::new_T_373::<Name>(name),
+        );
     }
-    ReturnValue_Value::Set_Integer(
-        &mut PropertyCallbackInfo_Value::GetReturnValue(info),
-        Integer::New(PropertyCallbackInfo_Value::GetIsolate(info), 100),
+    ReturnValue::<Value>::Set_T::<Integer>(
+        &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
+            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
+        >(info),
+        Integer::New(
+            PropertyCallbackInfo::<Value>::GetIsolate::<
+                { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info),
+            100,
+        ),
     );
 }
 
-pub unsafe fn AllocateHandles_plain(p0: usize, p1: *const PropertyCallbackInfo_Value) {
+pub unsafe fn AllocateHandles_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
     AllocateHandles(rt::same_bytes(p0), p1)
 }
 
@@ -1513,35 +1614,38 @@ pub unsafe fn TestHandleScopeSegment() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let obj = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
+    let obj = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
     Template::SetNativeDataProperty(
-        Local_ObjectTemplate::op_arrow(&raw const obj) as *mut Template,
-        Local_Name::new_String_(v8_str(c"xxx".as_ptr())),
+        Local::<ObjectTemplate>::op_arrow(&raw const obj) as *mut Template,
+        Local::<Name>::new_T_373::<String_>(v8_str(c"xxx".as_ptr())),
         Some(AllocateHandles_plain),
         None,
-        Local_Data::new(),
+        Local::<Data>::new(),
         None_,
         side_effect_type::kHasSideEffect,
         side_effect_type::kHasSideEffect,
     );
-    rt::check!(Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))), LocalContext::local(env), Local_Value::new_String_(v8_str(c"obj".as_ptr())), Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(Local_ObjectTemplate::op_arrow(&raw const obj), LocalContext::local(env)))))), V8_Fatal, c"env->Global() ->Set(env.local(), v8_str(\"obj\"), obj->NewInstance(env.local()).ToLocalChecked()) .FromJust()");
-    let result = MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
-        v8_Local_Script_c65f6::op_arrow(&v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
+    rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(env))), LocalContext::local(env), Local::<Value>::new_T_373::<String_>(v8_str(c"obj".as_ptr())), Local::<Value>::new_T_373::<Object>(MaybeLocal::<Object>::ToLocalChecked(&mut ObjectTemplate::NewInstance(Local::<ObjectTemplate>::op_arrow(&raw const obj), LocalContext::local(env)))))), V8_Fatal, c"env->Global() ->Set(env.local(), v8_str(\"obj\"), obj->NewInstance(env.local()).ToLocalChecked()) .FromJust()");
+    let result = MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+        Local::<Script>::op_arrow(&MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
             LocalContext::local(env),
             v8_str(c"var result;for (var i = 0; i < 4; i++)  result = obj.xxx;result;".as_ptr()),
             std::ptr::null_mut::<ScriptOrigin>(),
         ))),
         LocalContext::local(env),
     ));
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         100,
-        Maybe_i32::FromJust(&mut Value::Int32Value(Local_Value::op_arrow(&raw const result), LocalContext::local(env))),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+            Local::<Value>::op_arrow(&raw const result),
+            LocalContext::local(env),
+        )),
     );
     rt::check!(_cmp, V8_Fatal, c"100 == result->Int32Value(env.local()).FromJust()");
 }
@@ -1569,33 +1673,47 @@ pub unsafe fn start_register_test_HandleScopeSegment() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_HandleScopeSegment.p());
+    rt::at_exit!(register_test_HandleScopeSegment.p());
 }
 
-pub unsafe fn JSONStringifyEnumerator(info: *const PropertyCallbackInfo_Array) {
-    let array = Array::New(PropertyCallbackInfo_Array::GetIsolate(info), 1);
+pub unsafe fn JSONStringifyEnumerator(info: *const PropertyCallbackInfo<Array>) {
+    let array = Array::New(
+        PropertyCallbackInfo::<Array>::GetIsolate::<
+            { PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kIsolateIndex },
+        >(info),
+        1,
+    );
     rt::check!(
-        Maybe_bool::FromJust(&mut Object::Set(
-            Local_Array::op_arrow(&raw const array) as *mut Object,
-            Isolate::GetCurrentContext(PropertyCallbackInfo_Array::GetIsolate(info)),
+        Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set(
+            Local::<Array>::op_arrow(&raw const array) as *mut Object,
+            Isolate::GetCurrentContext(PropertyCallbackInfo::<Array>::GetIsolate::<
+                { PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kIsolateIndex },
+            >(info)),
             0,
-            Local_Value::new_String_(v8_str(c"regress".as_ptr()))
+            Local::<Value>::new_T_373::<String_>(v8_str(c"regress".as_ptr()))
         )),
         V8_Fatal,
         c"array->Set(info.GetIsolate()->GetCurrentContext(), 0, v8_str(\"regress\")) .FromJust()"
     );
-    ReturnValue_Array::Set_Array(&mut PropertyCallbackInfo_Array::GetReturnValue(info), array);
+    ReturnValue::<Array>::Set_T::<Array>(
+        &mut PropertyCallbackInfo::<Array>::GetReturnValue::<
+            { PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kReturnValueIndex },
+        >(info),
+        array,
+    );
 }
 
-pub unsafe fn JSONStringifyGetter(name: Local_Name, info: *const PropertyCallbackInfo_Value) -> Intercepted {
-    ReturnValue_Value::Set_String_(
-        &mut PropertyCallbackInfo_Value::GetReturnValue(info),
+pub unsafe fn JSONStringifyGetter(name: Local<Name>, info: *const PropertyCallbackInfo<Value>) -> Intercepted {
+    ReturnValue::<Value>::Set_T::<String_>(
+        &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
+            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
+        >(info),
         v8_str(c"crbug-161028".as_ptr()),
     );
     intercepted::kYes
 }
 
-pub unsafe fn JSONStringifyGetter_plain(p0: usize, p1: *const PropertyCallbackInfo_Value) -> Intercepted {
+pub unsafe fn JSONStringifyGetter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> Intercepted {
     JSONStringifyGetter(rt::same_bytes(p0), p1)
 }
 
@@ -1604,32 +1722,32 @@ pub unsafe fn TestJSONStringifyNamedInterceptorObject() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let obj = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
+    let obj = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
     ObjectTemplate::SetHandler(
-        Local_ObjectTemplate::op_arrow(&raw const obj),
+        Local::<ObjectTemplate>::op_arrow(&raw const obj),
         &NamedPropertyHandlerConfiguration::new(
             Some(JSONStringifyGetter_plain),
             None,
             None,
             None,
             Some(JSONStringifyEnumerator),
-            Local_Data::new(),
+            Local::<Data>::new(),
             property_handler_flags::kNone,
         ),
     );
-    rt::check!(Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))), LocalContext::local(env), Local_Value::new_String_(v8_str(c"obj".as_ptr())), Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(Local_ObjectTemplate::op_arrow(&raw const obj), LocalContext::local(env)))))), V8_Fatal, c"env->Global() ->Set(env.local(), v8_str(\"obj\"), obj->NewInstance(env.local()).ToLocalChecked()) .FromJust()");
+    rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(env))), LocalContext::local(env), Local::<Value>::new_T_373::<String_>(v8_str(c"obj".as_ptr())), Local::<Value>::new_T_373::<Object>(MaybeLocal::<Object>::ToLocalChecked(&mut ObjectTemplate::NewInstance(Local::<ObjectTemplate>::op_arrow(&raw const obj), LocalContext::local(env)))))), V8_Fatal, c"env->Global() ->Set(env.local(), v8_str(\"obj\"), obj->NewInstance(env.local()).ToLocalChecked()) .FromJust()");
     let expected = v8_str(c"{\"regress\":\"crbug-161028\"}".as_ptr());
     rt::check!(
-        Maybe_bool::FromJust(&mut Value::Equals(
-            Local_Value::op_arrow(&CompileRun(c"JSON.stringify(obj)".as_ptr())),
+        Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
+            Local::<Value>::op_arrow(&CompileRun(c"JSON.stringify(obj)".as_ptr())),
             LocalContext::local(env),
-            Local_Value::new_String_(expected)
+            Local::<Value>::new_T_373::<String_>(expected)
         )),
         V8_Fatal,
         c"CompileRun(\"JSON.stringify(obj)\") ->Equals(env.local(), expected) .FromJust()"
@@ -1659,18 +1777,22 @@ pub unsafe fn start_register_test_JSONStringifyNamedInterceptorObject() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_JSONStringifyNamedInterceptorObject.p());
+    rt::at_exit!(register_test_JSONStringifyNamedInterceptorObject.p());
 }
 
-pub static expected_current_context_global: rt::Global<Global_Context> = rt::Global::zeroed();
+pub static expected_current_context_global: rt::Global<Global<Context>> = rt::Global::zeroed();
 
-pub unsafe fn start_expected_current_context_global() { rt::at_exit(expected_current_context_global.p()); }
+pub unsafe fn start_expected_current_context_global() {
+    rt::at_exit!(expected_current_context_global.p());
+}
 
-pub unsafe fn check_contexts(info: *const FunctionCallbackInfo_Value) {
+pub unsafe fn check_contexts(info: *const FunctionCallbackInfo<Value>) {
     ApiTestFuzzer::Fuzz();
-    let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
-    let _cmp = CmpEQImpl_12b8(
-        &PersistentBase_Context::Get(expected_current_context_global.p() as *const PersistentBase_Context, isolate),
+    let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
+        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+    >(info);
+    let _cmp = base_CmpEQImpl_T_T_424_8b9dd::<Context, Context>(
+        &PersistentBase::<Context>::Get(expected_current_context_global.p() as *const PersistentBase<Context>, isolate),
         &Isolate::GetCurrentContext(isolate),
     );
     rt::check!(_cmp, V8_Fatal, c"expected_current_context_global.Get(isolate) == isolate->GetCurrentContext()");
@@ -1681,16 +1803,16 @@ pub unsafe fn TestAccessorPropertyCrossContext() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let fun = MaybeLocal_Function::ToLocalChecked(&mut Function::New(
+    let fun = MaybeLocal::<Function>::ToLocalChecked(&mut Function::New(
         LocalContext::local(env),
         Some(check_contexts),
-        Local_Data::new(),
+        Local::<Data>::new(),
         0,
         constructor_behavior::kAllow,
         side_effect_type::kHasSideEffect,
@@ -1699,16 +1821,16 @@ pub unsafe fn TestAccessorPropertyCrossContext() {
     LocalContext::ctor(
         switch_context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _switch_context = rt::guard(switch_context);
     rt::check!(
-        Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(switch_context))),
+        Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
+            Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(switch_context))),
             LocalContext::local(switch_context),
-            Local_Value::new_String_(v8_str(c"fun".as_ptr())),
-            Local_Value::new_Function(fun)
+            Local::<Value>::new_T_373::<String_>(v8_str(c"fun".as_ptr())),
+            Local::<Value>::new_T_373::<Function>(fun)
         )),
         V8_Fatal,
         c"switch_context->Global() ->Set(switch_context.local(), v8_str(\"fun\"), fun) .FromJust()"
@@ -1716,14 +1838,14 @@ pub unsafe fn TestAccessorPropertyCrossContext() {
     rt::local!(try_catch, TryCatch);
     TryCatch::ctor(try_catch, isolate);
     let _try_catch = rt::guard(try_catch);
-    PersistentBase_Context::Reset_Context(
-        expected_current_context_global.p() as *mut PersistentBase_Context,
+    PersistentBase::<Context>::v8_Reset_Isolate_ptr_T_465_379b9(
+        expected_current_context_global.p() as *mut PersistentBase<Context>,
         isolate,
         &LocalContext::local(env),
     );
     CompileRun(c"var o = Object.create(null, { n: { get:fun } });for (var i = 0; i < 10; i++) o.n;".as_ptr());
     rt::check!(!TryCatch::HasCaught(try_catch), V8_Fatal, c"!try_catch.HasCaught()");
-    PersistentBase_Context::Reset(expected_current_context_global.p() as *mut PersistentBase_Context);
+    PersistentBase::<Context>::Reset(expected_current_context_global.p() as *mut PersistentBase<Context>);
 }
 
 pub static register_AccessorPropertyCrossContext: rt::Global<RegisterThreadedTest> = rt::Global::zeroed();
@@ -1749,7 +1871,7 @@ pub unsafe fn start_register_test_AccessorPropertyCrossContext() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_AccessorPropertyCrossContext.p());
+    rt::at_exit!(register_test_AccessorPropertyCrossContext.p());
 }
 
 pub unsafe fn TestGlobalObjectAccessor() {
@@ -1757,8 +1879,8 @@ pub unsafe fn TestGlobalObjectAccessor() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
@@ -1773,13 +1895,13 @@ pub unsafe fn TestGlobalObjectAccessor() {
         rt::check!(
             IsJSGlobalProxy(
                 Utils::OpenDirectHandle_Data_ptr(
-                    Local_Value::op_deref(&MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
-                        v8_Local_Script_c65f6::op_arrow(&raw const check_getter),
+                    Local::<Value>::op_deref(&MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+                        Local::<Script>::op_arrow(&raw const check_getter),
                         LocalContext::local(env)
                     ))) as *const Data,
                     false
                 )
-                .op_deref()
+                .internal_op_deref_const_1a7e3()
             ),
             V8_Fatal,
             c"IsJSGlobalProxy(*v8::Utils::OpenDirectHandle( *check_getter->Run(env.local()).ToLocalChecked()))"
@@ -1789,13 +1911,13 @@ pub unsafe fn TestGlobalObjectAccessor() {
         rt::check!(
             IsJSGlobalProxy(
                 Utils::OpenDirectHandle_Data_ptr(
-                    Local_Value::op_deref(&MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
-                        v8_Local_Script_c65f6::op_arrow(&raw const check_setter),
+                    Local::<Value>::op_deref(&MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+                        Local::<Script>::op_arrow(&raw const check_setter),
                         LocalContext::local(env)
                     ))) as *const Data,
                     false
                 )
-                .op_deref()
+                .internal_op_deref_const_1a7e3()
             ),
             V8_Fatal,
             c"IsJSGlobalProxy(*v8::Utils::OpenDirectHandle( *check_setter->Run(env.local()).ToLocalChecked()))"
@@ -1805,13 +1927,13 @@ pub unsafe fn TestGlobalObjectAccessor() {
         rt::check!(
             IsJSGlobalProxy(
                 Utils::OpenDirectHandle_Data_ptr(
-                    Local_Value::op_deref(&MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
-                        v8_Local_Script_c65f6::op_arrow(&raw const check_getter),
+                    Local::<Value>::op_deref(&MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+                        Local::<Script>::op_arrow(&raw const check_getter),
                         LocalContext::local(env)
                     ))) as *const Data,
                     false
                 )
-                .op_deref()
+                .internal_op_deref_const_1a7e3()
             ),
             V8_Fatal,
             c"IsJSGlobalProxy(*v8::Utils::OpenDirectHandle( *check_getter->Run(env.local()).ToLocalChecked()))"
@@ -1819,13 +1941,13 @@ pub unsafe fn TestGlobalObjectAccessor() {
         rt::check!(
             IsJSGlobalProxy(
                 Utils::OpenDirectHandle_Data_ptr(
-                    Local_Value::op_deref(&MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
-                        v8_Local_Script_c65f6::op_arrow(&raw const check_setter),
+                    Local::<Value>::op_deref(&MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+                        Local::<Script>::op_arrow(&raw const check_setter),
                         LocalContext::local(env)
                     ))) as *const Data,
                     false
                 )
-                .op_deref()
+                .internal_op_deref_const_1a7e3()
             ),
             V8_Fatal,
             c"IsJSGlobalProxy(*v8::Utils::OpenDirectHandle( *check_setter->Run(env.local()).ToLocalChecked()))"
@@ -1856,24 +1978,29 @@ pub unsafe fn start_register_test_GlobalObjectAccessor() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_GlobalObjectAccessor.p());
+    rt::at_exit!(register_test_GlobalObjectAccessor.p());
 }
 
-pub unsafe fn EmptyGenericGetter(name: Local_Name, info: *const PropertyCallbackInfo_Value) -> Intercepted {
+pub unsafe fn EmptyGenericGetter(name: Local<Name>, info: *const PropertyCallbackInfo<Value>) -> Intercepted {
     // The request is not intercepted so don't call ApiTestFuzzer::Fuzz() here.
     intercepted::kNo
 }
 
-pub unsafe fn EmptyGenericGetter_plain(p0: usize, p1: *const PropertyCallbackInfo_Value) -> Intercepted {
+pub unsafe fn EmptyGenericGetter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> Intercepted {
     EmptyGenericGetter(rt::same_bytes(p0), p1)
 }
 
-pub unsafe fn OneProperty(name: Local_Name, info: *const PropertyCallbackInfo_Value) {
+pub unsafe fn OneProperty(name: Local<Name>, info: *const PropertyCallbackInfo<Value>) {
     ApiTestFuzzer::Fuzz();
-    ReturnValue_Value::Set_Number(&mut PropertyCallbackInfo_Value::GetReturnValue(info), v8_num(1.0));
+    ReturnValue::<Value>::Set_T::<Number>(
+        &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
+            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
+        >(info),
+        v8_num(1.0),
+    );
 }
 
-pub unsafe fn OneProperty_plain(p0: usize, p1: *const PropertyCallbackInfo_Value) {
+pub unsafe fn OneProperty_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
     OneProperty(rt::same_bytes(p0), p1)
 }
 
@@ -1882,36 +2009,36 @@ pub unsafe fn TestRegress433458() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let obj = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
+    let obj = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
     ObjectTemplate::SetHandler(
-        Local_ObjectTemplate::op_arrow(&raw const obj),
+        Local::<ObjectTemplate>::op_arrow(&raw const obj),
         &NamedPropertyHandlerConfiguration::new(
             Some(EmptyGenericGetter_plain),
             None,
             None,
             None,
             None,
-            Local_Data::new(),
+            Local::<Data>::new(),
             property_handler_flags::kNone,
         ),
     );
     Template::SetNativeDataProperty(
-        Local_ObjectTemplate::op_arrow(&raw const obj) as *mut Template,
-        Local_Name::new_String_(v8_str(c"prop".as_ptr())),
+        Local::<ObjectTemplate>::op_arrow(&raw const obj) as *mut Template,
+        Local::<Name>::new_T_373::<String_>(v8_str(c"prop".as_ptr())),
         Some(OneProperty_plain),
         None,
-        Local_Data::new(),
+        Local::<Data>::new(),
         None_,
         side_effect_type::kHasSideEffect,
         side_effect_type::kHasSideEffect,
     );
-    rt::check!(Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))), LocalContext::local(env), Local_Value::new_String_(v8_str(c"obj".as_ptr())), Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(Local_ObjectTemplate::op_arrow(&raw const obj), LocalContext::local(env)))))), V8_Fatal, c"env->Global() ->Set(env.local(), v8_str(\"obj\"), obj->NewInstance(env.local()).ToLocalChecked()) .FromJust()");
+    rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(env))), LocalContext::local(env), Local::<Value>::new_T_373::<String_>(v8_str(c"obj".as_ptr())), Local::<Value>::new_T_373::<Object>(MaybeLocal::<Object>::ToLocalChecked(&mut ObjectTemplate::NewInstance(Local::<ObjectTemplate>::op_arrow(&raw const obj), LocalContext::local(env)))))), V8_Fatal, c"env->Global() ->Set(env.local(), v8_str(\"obj\"), obj->NewInstance(env.local()).ToLocalChecked()) .FromJust()");
     CompileRun(c"Object.defineProperty(obj, 'prop', { writable: false });Object.defineProperty(obj, 'prop', { writable: true });".as_ptr());
 }
 
@@ -1934,15 +2061,15 @@ pub unsafe fn start_register_test_Regress433458() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_Regress433458.p());
+    rt::at_exit!(register_test_Regress433458.p());
 }
 
 pub static security_check_value: rt::Global<bool> = rt::Global::new(false);
 
 pub unsafe fn SecurityTestCallback(
-    accessing_context: Local_Context,
-    accessed_object: Local_Object,
-    data: Local_Value,
+    accessing_context: Local<Context>,
+    accessed_object: Local<Object>,
+    data: Local<Value>,
 ) -> bool {
     *security_check_value.p()
 }
@@ -1952,13 +2079,13 @@ pub unsafe fn SecurityTestCallback_plain(p0: usize, p1: usize, p2: usize) -> boo
 }
 
 pub unsafe fn TestPrototypeGetterAccessCheck() {
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
     rt::local!(env, LocalContext);
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
@@ -1966,8 +2093,8 @@ pub unsafe fn TestPrototypeGetterAccessCheck() {
     let fun_templ = FunctionTemplate::New(
         isolate,
         None,
-        Local_Data::new(),
-        Local_Signature::new(),
+        Local::<Data>::new(),
+        Local::<Signature>::new(),
         0,
         constructor_behavior::kAllow,
         side_effect_type::kHasSideEffect,
@@ -1979,8 +2106,8 @@ pub unsafe fn TestPrototypeGetterAccessCheck() {
     let getter_templ = FunctionTemplate::New(
         isolate,
         Some(handle_property),
-        Local_Data::new(),
-        Local_Signature::new(),
+        Local::<Data>::new(),
+        Local::<Signature>::new(),
         0,
         constructor_behavior::kAllow,
         side_effect_type::kHasSideEffect,
@@ -1989,25 +2116,25 @@ pub unsafe fn TestPrototypeGetterAccessCheck() {
         0,
         0,
     );
-    FunctionTemplate::SetAcceptAnyReceiver(Local_FunctionTemplate::op_arrow(&raw const getter_templ), false);
+    FunctionTemplate::SetAcceptAnyReceiver(Local::<FunctionTemplate>::op_arrow(&raw const getter_templ), false);
     Template::SetAccessorProperty(
-        Local_ObjectTemplate::op_arrow(&FunctionTemplate::InstanceTemplate(Local_FunctionTemplate::op_arrow(
+        Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(Local::<FunctionTemplate>::op_arrow(
             &raw const fun_templ,
         ))) as *mut Template,
-        Local_Name::new_String_(v8_str(c"foo".as_ptr())),
+        Local::<Name>::new_T_373::<String_>(v8_str(c"foo".as_ptr())),
         getter_templ,
-        Local_FunctionTemplate::new(),
+        Local::<FunctionTemplate>::new(),
         None_,
     );
-    let obj_templ = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
+    let obj_templ = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
     ObjectTemplate::SetAccessCheckCallback(
-        Local_ObjectTemplate::op_arrow(&raw const obj_templ),
+        Local::<ObjectTemplate>::op_arrow(&raw const obj_templ),
         Some(SecurityTestCallback_plain),
-        Local_Value::new(),
+        Local::<Value>::new(),
     );
-    rt::check!(Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))), LocalContext::local(env), Local_Value::new_String_(v8_str(c"Fun".as_ptr())), Local_Value::new_Function(MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(Local_FunctionTemplate::op_arrow(&raw const fun_templ), LocalContext::local(env)))))), V8_Fatal, c"env->Global() ->Set(env.local(), v8_str(\"Fun\"), fun_templ->GetFunction(env.local()).ToLocalChecked()) .FromJust()");
-    rt::check!(Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))), LocalContext::local(env), Local_Value::new_String_(v8_str(c"obj".as_ptr())), Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(Local_ObjectTemplate::op_arrow(&raw const obj_templ), LocalContext::local(env)))))), V8_Fatal, c"env->Global() ->Set(env.local(), v8_str(\"obj\"), obj_templ->NewInstance(env.local()).ToLocalChecked()) .FromJust()");
-    rt::check!(Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))), LocalContext::local(env), Local_Value::new_String_(v8_str(c"obj2".as_ptr())), Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(Local_ObjectTemplate::op_arrow(&raw const obj_templ), LocalContext::local(env)))))), V8_Fatal, c"env->Global() ->Set(env.local(), v8_str(\"obj2\"), obj_templ->NewInstance(env.local()).ToLocalChecked()) .FromJust()");
+    rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(env))), LocalContext::local(env), Local::<Value>::new_T_373::<String_>(v8_str(c"Fun".as_ptr())), Local::<Value>::new_T_373::<Function>(MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(Local::<FunctionTemplate>::op_arrow(&raw const fun_templ), LocalContext::local(env)))))), V8_Fatal, c"env->Global() ->Set(env.local(), v8_str(\"Fun\"), fun_templ->GetFunction(env.local()).ToLocalChecked()) .FromJust()");
+    rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(env))), LocalContext::local(env), Local::<Value>::new_T_373::<String_>(v8_str(c"obj".as_ptr())), Local::<Value>::new_T_373::<Object>(MaybeLocal::<Object>::ToLocalChecked(&mut ObjectTemplate::NewInstance(Local::<ObjectTemplate>::op_arrow(&raw const obj_templ), LocalContext::local(env)))))), V8_Fatal, c"env->Global() ->Set(env.local(), v8_str(\"obj\"), obj_templ->NewInstance(env.local()).ToLocalChecked()) .FromJust()");
+    rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(env))), LocalContext::local(env), Local::<Value>::new_T_373::<String_>(v8_str(c"obj2".as_ptr())), Local::<Value>::new_T_373::<Object>(MaybeLocal::<Object>::ToLocalChecked(&mut ObjectTemplate::NewInstance(Local::<ObjectTemplate>::op_arrow(&raw const obj_templ), LocalContext::local(env)))))), V8_Fatal, c"env->Global() ->Set(env.local(), v8_str(\"obj2\"), obj_templ->NewInstance(env.local()).ToLocalChecked()) .FromJust()");
     *security_check_value.p() = true;
     CompileRun(c"var proto = new Fun();".as_ptr());
     CompileRun(c"obj.__proto__ = proto;".as_ptr());
@@ -2073,7 +2200,7 @@ pub unsafe fn start_register_test_PrototypeGetterAccessCheck() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_PrototypeGetterAccessCheck.p());
+    rt::at_exit!(register_test_PrototypeGetterAccessCheck.p());
 }
 
 pub unsafe fn TestObjectSetLazyDataProperty() {
@@ -2081,19 +2208,19 @@ pub unsafe fn TestObjectSetLazyDataProperty() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let obj = Object::New(isolate);
     rt::check!(
-        Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
+            Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
             LocalContext::local(env),
-            Local_Value::new_String_(v8_str(c"obj".as_ptr())),
-            Local_Value::new_Object(obj)
+            Local::<Value>::new_T_373::<String_>(v8_str(c"obj".as_ptr())),
+            Local::<Value>::new_T_373::<Object>(obj)
         )),
         V8_Fatal,
         c"env->Global()->Set(env.local(), v8_str(\"obj\"), obj).FromJust()"
@@ -2103,35 +2230,35 @@ pub unsafe fn TestObjectSetLazyDataProperty() {
     // value.
     *TestObjectSetLazyDataProperty_getter_call_count.p() = 0;
     let mut result = Object::SetLazyDataProperty(
-        Local_Object::op_arrow(&raw const obj),
+        Local::<Object>::op_arrow(&raw const obj),
         LocalContext::local(env),
-        Local_Name::new_String_(v8_str(c"foo".as_ptr())),
+        Local::<Name>::new_T_373::<String_>(v8_str(c"foo".as_ptr())),
         TestObjectSetLazyDataProperty_Lambda_844::to_fn(&TestObjectSetLazyDataProperty_Lambda_844 { _empty: 0 }),
-        Local_Data::new(),
+        Local::<Data>::new(),
         None_,
         side_effect_type::kHasSideEffect,
         side_effect_type::kHasSideEffect,
     );
-    rt::check!(Maybe_bool::FromJust_const(&raw const result), V8_Fatal, c"result.FromJust()");
-    let _cmp = CmpEQImpl_i32_i32(0, *TestObjectSetLazyDataProperty_getter_call_count.p());
+    rt::check!(Maybe::<bool>::v8_FromJust_const_fc48b(&raw const result), V8_Fatal, c"result.FromJust()");
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, *TestObjectSetLazyDataProperty_getter_call_count.p());
     rt::check!(_cmp, V8_Fatal, c"0 == getter_call_count");
     for _ in 0..2i32 {
         ExpectInt32(c"obj.foo".as_ptr(), 1);
-        let _cmp = CmpEQImpl_i32_i32(1, *TestObjectSetLazyDataProperty_getter_call_count.p());
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(1, *TestObjectSetLazyDataProperty_getter_call_count.p());
         rt::check!(_cmp, V8_Fatal, c"1 == getter_call_count");
     }
     // Setting should overwrite the data property.
     result = Object::SetLazyDataProperty(
-        Local_Object::op_arrow(&raw const obj),
+        Local::<Object>::op_arrow(&raw const obj),
         LocalContext::local(env),
-        Local_Name::new_String_(v8_str(c"bar".as_ptr())),
+        Local::<Name>::new_T_373::<String_>(v8_str(c"bar".as_ptr())),
         TestObjectSetLazyDataProperty_Lambda_858::to_fn(&TestObjectSetLazyDataProperty_Lambda_858 { _empty: 0 }),
-        Local_Data::new(),
+        Local::<Data>::new(),
         None_,
         side_effect_type::kHasSideEffect,
         side_effect_type::kHasSideEffect,
     );
-    rt::check!(Maybe_bool::FromJust_const(&raw const result), V8_Fatal, c"result.FromJust()");
+    rt::check!(Maybe::<bool>::v8_FromJust_const_fc48b(&raw const result), V8_Fatal, c"result.FromJust()");
     ExpectInt32(c"obj.bar = -1; obj.bar;".as_ptr(), -1);
 }
 
@@ -2148,7 +2275,7 @@ pub unsafe fn start_register_test_ObjectSetLazyDataProperty() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_ObjectSetLazyDataProperty.p());
+    rt::at_exit!(register_test_ObjectSetLazyDataProperty.p());
 }
 
 // Despite getting the property multiple times, the getter should only be
@@ -2164,25 +2291,27 @@ pub struct TestObjectSetLazyDataProperty_Lambda_844 {
 
 impl TestObjectSetLazyDataProperty_Lambda_844 {
     #[inline]
-    pub unsafe fn __invoke(name: Local_Name, info: *const PropertyCallbackInfo_Value) {
+    pub unsafe fn __invoke(name: Local<Name>, info: *const PropertyCallbackInfo<Value>) {
         Self::call(std::ptr::null::<Self>(), name, info);
     }
 
-    pub unsafe fn __invoke_plain(p0: usize, p1: *const PropertyCallbackInfo_Value) {
+    pub unsafe fn __invoke_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
         Self::__invoke(rt::same_bytes(p0), p1)
     }
 
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(usize, *const PropertyCallbackInfo_Value)> {
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(usize, *const PropertyCallbackInfo<Value>)> {
         Some(Self::__invoke_plain)
     }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, name: Local_Name, info: *const PropertyCallbackInfo_Value) {
+    pub unsafe fn call(this: *const Self, name: Local<Name>, info: *const PropertyCallbackInfo<Value>) {
         *TestObjectSetLazyDataProperty_getter_call_count.p() =
             (*TestObjectSetLazyDataProperty_getter_call_count.p()).wrapping_add(1);
-        ReturnValue_Value::Set_i32(
-            &mut PropertyCallbackInfo_Value::GetReturnValue(info),
+        ReturnValue::<Value>::Set_i32(
+            &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
+                { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
+            >(info),
             *TestObjectSetLazyDataProperty_getter_call_count.p(),
         );
     }
@@ -2196,21 +2325,21 @@ pub struct TestObjectSetLazyDataProperty_Lambda_858 {
 
 impl TestObjectSetLazyDataProperty_Lambda_858 {
     #[inline]
-    pub unsafe fn __invoke(name: Local_Name, info: *const PropertyCallbackInfo_Value) {
+    pub unsafe fn __invoke(name: Local<Name>, info: *const PropertyCallbackInfo<Value>) {
         Self::call(std::ptr::null::<Self>(), name, info);
     }
 
-    pub unsafe fn __invoke_plain(p0: usize, p1: *const PropertyCallbackInfo_Value) {
+    pub unsafe fn __invoke_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
         Self::__invoke(rt::same_bytes(p0), p1)
     }
 
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(usize, *const PropertyCallbackInfo_Value)> {
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(usize, *const PropertyCallbackInfo<Value>)> {
         Some(Self::__invoke_plain)
     }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, name: Local_Name, info: *const PropertyCallbackInfo_Value) {
+    pub unsafe fn call(this: *const Self, name: Local<Name>, info: *const PropertyCallbackInfo<Value>) {
         V8_Fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"false".as_ptr()))
     }
 }
@@ -2220,19 +2349,19 @@ pub unsafe fn TestGlobalObjectSetLazyDataProperty() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let obj = Context::Global(LocalContext::op_arrow(env));
     rt::check!(
-        Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
+            Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
             LocalContext::local(env),
-            Local_Value::new_String_(v8_str(c"obj".as_ptr())),
-            Local_Value::new_Object(obj)
+            Local::<Value>::new_T_373::<String_>(v8_str(c"obj".as_ptr())),
+            Local::<Value>::new_T_373::<Object>(obj)
         )),
         V8_Fatal,
         c"env->Global()->Set(env.local(), v8_str(\"obj\"), obj).FromJust()"
@@ -2242,76 +2371,76 @@ pub unsafe fn TestGlobalObjectSetLazyDataProperty() {
     // value.
     *TestGlobalObjectSetLazyDataProperty_getter_call_count.p() = 0;
     let mut result = Object::SetLazyDataProperty(
-        Local_Object::op_arrow(&raw const obj),
+        Local::<Object>::op_arrow(&raw const obj),
         LocalContext::local(env),
-        Local_Name::new_String_(v8_str(c"foo".as_ptr())),
+        Local::<Name>::new_T_373::<String_>(v8_str(c"foo".as_ptr())),
         TestGlobalObjectSetLazyDataProperty_Lambda_879::to_fn(&TestGlobalObjectSetLazyDataProperty_Lambda_879 {
             _empty: 0,
         }),
-        Local_Data::new(),
+        Local::<Data>::new(),
         None_,
         side_effect_type::kHasSideEffect,
         side_effect_type::kHasSideEffect,
     );
-    rt::check!(Maybe_bool::FromJust_const(&raw const result), V8_Fatal, c"result.FromJust()");
-    let _cmp = CmpEQImpl_i32_i32(0, *TestGlobalObjectSetLazyDataProperty_getter_call_count.p());
+    rt::check!(Maybe::<bool>::v8_FromJust_const_fc48b(&raw const result), V8_Fatal, c"result.FromJust()");
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, *TestGlobalObjectSetLazyDataProperty_getter_call_count.p());
     rt::check!(_cmp, V8_Fatal, c"0 == getter_call_count");
     for _ in 0..2i32 {
         ExpectInt32(c"obj.foo".as_ptr(), 1);
-        let _cmp = CmpEQImpl_i32_i32(1, *TestGlobalObjectSetLazyDataProperty_getter_call_count.p());
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(1, *TestGlobalObjectSetLazyDataProperty_getter_call_count.p());
         rt::check!(_cmp, V8_Fatal, c"1 == getter_call_count");
     }
     // Try with contextful access.
     *TestGlobalObjectSetLazyDataProperty_getter_call_count.p() = 0;
     result = Object::SetLazyDataProperty(
-        Local_Object::op_arrow(&raw const obj),
+        Local::<Object>::op_arrow(&raw const obj),
         LocalContext::local(env),
-        Local_Name::new_String_(v8_str(c"foo2".as_ptr())),
+        Local::<Name>::new_T_373::<String_>(v8_str(c"foo2".as_ptr())),
         TestGlobalObjectSetLazyDataProperty_Lambda_894::to_fn(&TestGlobalObjectSetLazyDataProperty_Lambda_894 {
             _empty: 0,
         }),
-        Local_Data::new(),
+        Local::<Data>::new(),
         None_,
         side_effect_type::kHasSideEffect,
         side_effect_type::kHasSideEffect,
     );
-    rt::check!(Maybe_bool::FromJust_const(&raw const result), V8_Fatal, c"result.FromJust()");
-    let _cmp = CmpEQImpl_i32_i32(0, *TestGlobalObjectSetLazyDataProperty_getter_call_count.p());
+    rt::check!(Maybe::<bool>::v8_FromJust_const_fc48b(&raw const result), V8_Fatal, c"result.FromJust()");
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, *TestGlobalObjectSetLazyDataProperty_getter_call_count.p());
     rt::check!(_cmp, V8_Fatal, c"0 == getter_call_count");
     for _ in 0..2i32 {
         ExpectInt32(c"var foo2; foo2".as_ptr(), 1);
-        let _cmp = CmpEQImpl_i32_i32(1, *TestGlobalObjectSetLazyDataProperty_getter_call_count.p());
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(1, *TestGlobalObjectSetLazyDataProperty_getter_call_count.p());
         rt::check!(_cmp, V8_Fatal, c"1 == getter_call_count");
     }
     // Setting should overwrite the data property.
     result = Object::SetLazyDataProperty(
-        Local_Object::op_arrow(&raw const obj),
+        Local::<Object>::op_arrow(&raw const obj),
         LocalContext::local(env),
-        Local_Name::new_String_(v8_str(c"bar".as_ptr())),
+        Local::<Name>::new_T_373::<String_>(v8_str(c"bar".as_ptr())),
         TestGlobalObjectSetLazyDataProperty_Lambda_908::to_fn(&TestGlobalObjectSetLazyDataProperty_Lambda_908 {
             _empty: 0,
         }),
-        Local_Data::new(),
+        Local::<Data>::new(),
         None_,
         side_effect_type::kHasSideEffect,
         side_effect_type::kHasSideEffect,
     );
-    rt::check!(Maybe_bool::FromJust_const(&raw const result), V8_Fatal, c"result.FromJust()");
+    rt::check!(Maybe::<bool>::v8_FromJust_const_fc48b(&raw const result), V8_Fatal, c"result.FromJust()");
     ExpectInt32(c"obj.bar = -1; obj.bar;".as_ptr(), -1);
     // Try with contextful access.
     result = Object::SetLazyDataProperty(
-        Local_Object::op_arrow(&raw const obj),
+        Local::<Object>::op_arrow(&raw const obj),
         LocalContext::local(env),
-        Local_Name::new_String_(v8_str(c"bar2".as_ptr())),
+        Local::<Name>::new_T_373::<String_>(v8_str(c"bar2".as_ptr())),
         TestGlobalObjectSetLazyDataProperty_Lambda_917::to_fn(&TestGlobalObjectSetLazyDataProperty_Lambda_917 {
             _empty: 0,
         }),
-        Local_Data::new(),
+        Local::<Data>::new(),
         None_,
         side_effect_type::kHasSideEffect,
         side_effect_type::kHasSideEffect,
     );
-    rt::check!(Maybe_bool::FromJust_const(&raw const result), V8_Fatal, c"result.FromJust()");
+    rt::check!(Maybe::<bool>::v8_FromJust_const_fc48b(&raw const result), V8_Fatal, c"result.FromJust()");
     ExpectInt32(c"var bar2; bar2 = -11; bar2;".as_ptr(), -11);
 }
 
@@ -2328,7 +2457,7 @@ pub unsafe fn start_register_test_GlobalObjectSetLazyDataProperty() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_GlobalObjectSetLazyDataProperty.p());
+    rt::at_exit!(register_test_GlobalObjectSetLazyDataProperty.p());
 }
 
 // Despite getting the property multiple times, the getter should only be
@@ -2344,25 +2473,27 @@ pub struct TestGlobalObjectSetLazyDataProperty_Lambda_879 {
 
 impl TestGlobalObjectSetLazyDataProperty_Lambda_879 {
     #[inline]
-    pub unsafe fn __invoke(name: Local_Name, info: *const PropertyCallbackInfo_Value) {
+    pub unsafe fn __invoke(name: Local<Name>, info: *const PropertyCallbackInfo<Value>) {
         Self::call(std::ptr::null::<Self>(), name, info);
     }
 
-    pub unsafe fn __invoke_plain(p0: usize, p1: *const PropertyCallbackInfo_Value) {
+    pub unsafe fn __invoke_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
         Self::__invoke(rt::same_bytes(p0), p1)
     }
 
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(usize, *const PropertyCallbackInfo_Value)> {
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(usize, *const PropertyCallbackInfo<Value>)> {
         Some(Self::__invoke_plain)
     }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, name: Local_Name, info: *const PropertyCallbackInfo_Value) {
+    pub unsafe fn call(this: *const Self, name: Local<Name>, info: *const PropertyCallbackInfo<Value>) {
         *TestGlobalObjectSetLazyDataProperty_getter_call_count.p() =
             (*TestGlobalObjectSetLazyDataProperty_getter_call_count.p()).wrapping_add(1);
-        ReturnValue_Value::Set_i32(
-            &mut PropertyCallbackInfo_Value::GetReturnValue(info),
+        ReturnValue::<Value>::Set_i32(
+            &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
+                { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
+            >(info),
             *TestGlobalObjectSetLazyDataProperty_getter_call_count.p(),
         );
     }
@@ -2376,25 +2507,27 @@ pub struct TestGlobalObjectSetLazyDataProperty_Lambda_894 {
 
 impl TestGlobalObjectSetLazyDataProperty_Lambda_894 {
     #[inline]
-    pub unsafe fn __invoke(name: Local_Name, info: *const PropertyCallbackInfo_Value) {
+    pub unsafe fn __invoke(name: Local<Name>, info: *const PropertyCallbackInfo<Value>) {
         Self::call(std::ptr::null::<Self>(), name, info);
     }
 
-    pub unsafe fn __invoke_plain(p0: usize, p1: *const PropertyCallbackInfo_Value) {
+    pub unsafe fn __invoke_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
         Self::__invoke(rt::same_bytes(p0), p1)
     }
 
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(usize, *const PropertyCallbackInfo_Value)> {
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(usize, *const PropertyCallbackInfo<Value>)> {
         Some(Self::__invoke_plain)
     }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, name: Local_Name, info: *const PropertyCallbackInfo_Value) {
+    pub unsafe fn call(this: *const Self, name: Local<Name>, info: *const PropertyCallbackInfo<Value>) {
         *TestGlobalObjectSetLazyDataProperty_getter_call_count.p() =
             (*TestGlobalObjectSetLazyDataProperty_getter_call_count.p()).wrapping_add(1);
-        ReturnValue_Value::Set_i32(
-            &mut PropertyCallbackInfo_Value::GetReturnValue(info),
+        ReturnValue::<Value>::Set_i32(
+            &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
+                { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
+            >(info),
             *TestGlobalObjectSetLazyDataProperty_getter_call_count.p(),
         );
     }
@@ -2408,21 +2541,21 @@ pub struct TestGlobalObjectSetLazyDataProperty_Lambda_908 {
 
 impl TestGlobalObjectSetLazyDataProperty_Lambda_908 {
     #[inline]
-    pub unsafe fn __invoke(name: Local_Name, info: *const PropertyCallbackInfo_Value) {
+    pub unsafe fn __invoke(name: Local<Name>, info: *const PropertyCallbackInfo<Value>) {
         Self::call(std::ptr::null::<Self>(), name, info);
     }
 
-    pub unsafe fn __invoke_plain(p0: usize, p1: *const PropertyCallbackInfo_Value) {
+    pub unsafe fn __invoke_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
         Self::__invoke(rt::same_bytes(p0), p1)
     }
 
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(usize, *const PropertyCallbackInfo_Value)> {
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(usize, *const PropertyCallbackInfo<Value>)> {
         Some(Self::__invoke_plain)
     }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, name: Local_Name, info: *const PropertyCallbackInfo_Value) {
+    pub unsafe fn call(this: *const Self, name: Local<Name>, info: *const PropertyCallbackInfo<Value>) {
         V8_Fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"false".as_ptr()))
     }
 }
@@ -2435,55 +2568,55 @@ pub struct TestGlobalObjectSetLazyDataProperty_Lambda_917 {
 
 impl TestGlobalObjectSetLazyDataProperty_Lambda_917 {
     #[inline]
-    pub unsafe fn __invoke(name: Local_Name, info: *const PropertyCallbackInfo_Value) {
+    pub unsafe fn __invoke(name: Local<Name>, info: *const PropertyCallbackInfo<Value>) {
         Self::call(std::ptr::null::<Self>(), name, info);
     }
 
-    pub unsafe fn __invoke_plain(p0: usize, p1: *const PropertyCallbackInfo_Value) {
+    pub unsafe fn __invoke_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
         Self::__invoke(rt::same_bytes(p0), p1)
     }
 
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(usize, *const PropertyCallbackInfo_Value)> {
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(usize, *const PropertyCallbackInfo<Value>)> {
         Some(Self::__invoke_plain)
     }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, name: Local_Name, info: *const PropertyCallbackInfo_Value) {
+    pub unsafe fn call(this: *const Self, name: Local<Name>, info: *const PropertyCallbackInfo<Value>) {
         V8_Fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"false".as_ptr()))
     }
 }
 
-pub unsafe fn TestObjectSetLazyDataPropertyForIndex_LocalContext_ref(env: *mut LocalContext, obj: Local_Object) {
+pub unsafe fn TestObjectSetLazyDataPropertyForIndex_LocalContext_ref(env: *mut LocalContext, obj: Local<Object>) {
     rt::check!(
-        Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
+        Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
+            Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
             LocalContext::local(env),
-            Local_Value::new_String_(v8_str(c"obj".as_ptr())),
-            Local_Value::new_Object(obj)
+            Local::<Value>::new_T_373::<String_>(v8_str(c"obj".as_ptr())),
+            Local::<Value>::new_T_373::<Object>(obj)
         )),
         V8_Fatal,
         c"env->Global()->Set(env.local(), v8_str(\"obj\"), obj).FromJust()"
     );
     *TestObjectSetLazyDataPropertyForIndex_getter_call_count.p() = 0;
     let result = Object::SetLazyDataProperty(
-        Local_Object::op_arrow(&raw const obj),
+        Local::<Object>::op_arrow(&raw const obj),
         LocalContext::local(env),
-        Local_Name::new_String_(v8_str(c"1".as_ptr())),
+        Local::<Name>::new_T_373::<String_>(v8_str(c"1".as_ptr())),
         TestObjectSetLazyDataPropertyForIndex_Lambda::to_fn(&TestObjectSetLazyDataPropertyForIndex_Lambda {
             _empty: 0,
         }),
-        Local_Data::new(),
+        Local::<Data>::new(),
         None_,
         side_effect_type::kHasSideEffect,
         side_effect_type::kHasSideEffect,
     );
-    rt::check!(Maybe_bool::FromJust_const(&raw const result), V8_Fatal, c"result.FromJust()");
-    let _cmp = CmpEQImpl_i32_i32(0, *TestObjectSetLazyDataPropertyForIndex_getter_call_count.p());
+    rt::check!(Maybe::<bool>::v8_FromJust_const_fc48b(&raw const result), V8_Fatal, c"result.FromJust()");
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(0, *TestObjectSetLazyDataPropertyForIndex_getter_call_count.p());
     rt::check!(_cmp, V8_Fatal, c"0 == getter_call_count");
     for _ in 0..2i32 {
         ExpectInt32(c"obj[1]".as_ptr(), 1);
-        let _cmp = CmpEQImpl_i32_i32(1, *TestObjectSetLazyDataPropertyForIndex_getter_call_count.p());
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(1, *TestObjectSetLazyDataPropertyForIndex_getter_call_count.p());
         rt::check!(_cmp, V8_Fatal, c"1 == getter_call_count");
     }
 }
@@ -2492,25 +2625,27 @@ pub static TestObjectSetLazyDataPropertyForIndex_getter_call_count: rt::Global<i
 
 impl TestObjectSetLazyDataPropertyForIndex_Lambda {
     #[inline]
-    pub unsafe fn __invoke(name: Local_Name, info: *const PropertyCallbackInfo_Value) {
+    pub unsafe fn __invoke(name: Local<Name>, info: *const PropertyCallbackInfo<Value>) {
         Self::call(std::ptr::null::<Self>(), name, info);
     }
 
-    pub unsafe fn __invoke_plain(p0: usize, p1: *const PropertyCallbackInfo_Value) {
+    pub unsafe fn __invoke_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
         Self::__invoke(rt::same_bytes(p0), p1)
     }
 
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(usize, *const PropertyCallbackInfo_Value)> {
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(usize, *const PropertyCallbackInfo<Value>)> {
         Some(Self::__invoke_plain)
     }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, name: Local_Name, info: *const PropertyCallbackInfo_Value) {
+    pub unsafe fn call(this: *const Self, name: Local<Name>, info: *const PropertyCallbackInfo<Value>) {
         *TestObjectSetLazyDataPropertyForIndex_getter_call_count.p() =
             (*TestObjectSetLazyDataPropertyForIndex_getter_call_count.p()).wrapping_add(1);
-        ReturnValue_Value::Set_i32(
-            &mut PropertyCallbackInfo_Value::GetReturnValue(info),
+        ReturnValue::<Value>::Set_i32(
+            &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
+                { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
+            >(info),
             *TestObjectSetLazyDataPropertyForIndex_getter_call_count.p(),
         );
     }
@@ -2528,8 +2663,8 @@ pub unsafe fn TestObjectSetLazyDataPropertyForIndex() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
@@ -2551,7 +2686,7 @@ pub unsafe fn start_register_test_ObjectSetLazyDataPropertyForIndex() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_ObjectSetLazyDataPropertyForIndex.p());
+    rt::at_exit!(register_test_ObjectSetLazyDataPropertyForIndex.p());
 }
 
 pub unsafe fn TestGlobalObjectSetLazyDataPropertyForIndex() {
@@ -2559,8 +2694,8 @@ pub unsafe fn TestGlobalObjectSetLazyDataPropertyForIndex() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
@@ -2581,62 +2716,60 @@ pub unsafe fn start_register_test_GlobalObjectSetLazyDataPropertyForIndex() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_GlobalObjectSetLazyDataPropertyForIndex.p());
+    rt::at_exit!(register_test_GlobalObjectSetLazyDataPropertyForIndex.p());
 }
 
 pub unsafe fn TestObjectTemplateSetLazyPropertySurvivesIC() {
-    FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
+    FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
     rt::local!(env, LocalContext);
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let context = Isolate::GetCurrentContext(isolate);
-    let templ = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
+    let templ = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
     Template::SetLazyDataProperty(
-        Local_ObjectTemplate::op_arrow(&raw const templ) as *mut Template,
-        Local_Name::new_String_(v8_str(c"foo".as_ptr())),
+        Local::<ObjectTemplate>::op_arrow(&raw const templ) as *mut Template,
+        Local::<Name>::new_T_373::<String_>(v8_str(c"foo".as_ptr())),
         TestObjectTemplateSetLazyPropertySurvivesIC_Lambda::to_fn(
             &TestObjectTemplateSetLazyPropertySurvivesIC_Lambda { _empty: 0 },
         ),
-        Local_Data::new(),
+        Local::<Data>::new(),
         None_,
         side_effect_type::kHasSideEffect,
         side_effect_type::kHasSideEffect,
     );
-    let f: Local_Function =
-        CompileRun(c"function f(obj) {  obj.foo;  obj.foo;};%PrepareFunctionForOptimization(f);f".as_ptr())
-            .As_Function();
-    let mut obj = Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
-        Local_ObjectTemplate::op_arrow(&raw const templ),
+    let f = CompileRun(c"function f(obj) {  obj.foo;  obj.foo;};%PrepareFunctionForOptimization(f);f".as_ptr())
+        .v8_As_const_432_fa655::<Function>();
+    let mut obj = Local::<Value>::new_T_373::<Object>(MaybeLocal::<Object>::ToLocalChecked(
+        &mut ObjectTemplate::NewInstance(Local::<ObjectTemplate>::op_arrow(&raw const templ), context),
+    ));
+    MaybeLocal::<Value>::ToLocalChecked(&mut Function::Call(
+        Local::<Function>::op_arrow(&raw const f),
         context,
-    )));
-    MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
-        Local_Function::op_arrow(&raw const f),
-        context,
-        Local_Value::new_Object(Context::Global(Local_Context::op_arrow(&raw const context))),
+        Local::<Value>::new_T_373::<Object>(Context::Global(Local::<Context>::op_arrow(&raw const context))),
         1,
         &raw mut obj,
     ));
-    let _cmp = CmpEQImpl_i32_i32(*TestObjectTemplateSetLazyPropertySurvivesIC_getter_call_count.p(), 1);
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(*TestObjectTemplateSetLazyPropertySurvivesIC_getter_call_count.p(), 1);
     rt::check!(_cmp, V8_Fatal, c"getter_call_count == 1");
-    obj = Local_Value::new_Object(MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
-        Local_ObjectTemplate::op_arrow(&raw const templ),
+    obj = Local::<Value>::new_T_373::<Object>(MaybeLocal::<Object>::ToLocalChecked(&mut ObjectTemplate::NewInstance(
+        Local::<ObjectTemplate>::op_arrow(&raw const templ),
         context,
     )));
-    MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
-        Local_Function::op_arrow(&raw const f),
+    MaybeLocal::<Value>::ToLocalChecked(&mut Function::Call(
+        Local::<Function>::op_arrow(&raw const f),
         context,
-        Local_Value::new_Object(Context::Global(Local_Context::op_arrow(&raw const context))),
+        Local::<Value>::new_T_373::<Object>(Context::Global(Local::<Context>::op_arrow(&raw const context))),
         1,
         &raw mut obj,
     ));
-    let _cmp = CmpEQImpl_i32_i32(*TestObjectTemplateSetLazyPropertySurvivesIC_getter_call_count.p(), 2);
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(*TestObjectTemplateSetLazyPropertySurvivesIC_getter_call_count.p(), 2);
     rt::check!(_cmp, V8_Fatal, c"getter_call_count == 2");
 }
 
@@ -2653,7 +2786,7 @@ pub unsafe fn start_register_test_ObjectTemplateSetLazyPropertySurvivesIC() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_ObjectTemplateSetLazyPropertySurvivesIC.p());
+    rt::at_exit!(register_test_ObjectTemplateSetLazyPropertySurvivesIC.p());
 }
 
 pub static TestObjectTemplateSetLazyPropertySurvivesIC_getter_call_count: rt::Global<i32> = rt::Global::new(0);
@@ -2666,25 +2799,27 @@ pub struct TestObjectTemplateSetLazyPropertySurvivesIC_Lambda {
 
 impl TestObjectTemplateSetLazyPropertySurvivesIC_Lambda {
     #[inline]
-    pub unsafe fn __invoke(name: Local_Name, info: *const PropertyCallbackInfo_Value) {
+    pub unsafe fn __invoke(name: Local<Name>, info: *const PropertyCallbackInfo<Value>) {
         Self::call(std::ptr::null::<Self>(), name, info);
     }
 
-    pub unsafe fn __invoke_plain(p0: usize, p1: *const PropertyCallbackInfo_Value) {
+    pub unsafe fn __invoke_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
         Self::__invoke(rt::same_bytes(p0), p1)
     }
 
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(usize, *const PropertyCallbackInfo_Value)> {
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(usize, *const PropertyCallbackInfo<Value>)> {
         Some(Self::__invoke_plain)
     }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, name: Local_Name, info: *const PropertyCallbackInfo_Value) {
+    pub unsafe fn call(this: *const Self, name: Local<Name>, info: *const PropertyCallbackInfo<Value>) {
         *TestObjectTemplateSetLazyPropertySurvivesIC_getter_call_count.p() =
             (*TestObjectTemplateSetLazyPropertySurvivesIC_getter_call_count.p()).wrapping_add(1);
-        ReturnValue_Value::Set_i32(
-            &mut PropertyCallbackInfo_Value::GetReturnValue(info),
+        ReturnValue::<Value>::Set_i32(
+            &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
+                { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
+            >(info),
             *TestObjectTemplateSetLazyPropertySurvivesIC_getter_call_count.p(),
         );
     }

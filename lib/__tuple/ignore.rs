@@ -16,7 +16,7 @@ pub struct __ignore_type {
 
 impl __ignore_type {
     #[inline]
-    pub unsafe fn op_assign_bool(this: *const Self, p1: *const bool) -> *const Self { this }
+    pub unsafe fn op_assign<_Tp: Copy>(this: *const Self, p1: *const _Tp) -> *const Self { this }
 }
 
 pub const ignore: __ignore_type = __ignore_type { _empty: 0 };

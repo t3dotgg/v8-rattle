@@ -33,31 +33,40 @@
 //
 // From third_party/abseil-cpp/absl/strings/match.h
 
-use crate::lib::string_view::{op_eq_i8_char_traits_i8_1, string_view};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 
 // StrContains()
 //
 // Returns whether a given string `haystack` contains the substring `needle`.
 #[inline]
-pub unsafe fn StrContains_string_view(haystack: string_view, needle: string_view) -> bool {
+pub unsafe fn StrContains_string_view(
+    haystack: basic_string_view<i8, char_traits_i8>,
+    needle: basic_string_view<i8, char_traits_i8>,
+) -> bool {
     haystack.find_string_view(needle, 0) != usize::MAX
 }
 
 #[inline]
-pub unsafe fn StrContains(haystack: string_view, needle: i8) -> bool { haystack.find(needle, 0) != usize::MAX }
+pub unsafe fn StrContains(haystack: basic_string_view<i8, char_traits_i8>, needle: i8) -> bool {
+    haystack.find(needle, 0) != usize::MAX
+}
 
 // StartsWith()
 //
 // Returns whether a given string `text` begins with `prefix`.
 #[inline]
-pub unsafe fn StartsWith(text: string_view, prefix: string_view) -> bool {
-    if prefix.__Cr_empty_const_13357() {
+pub unsafe fn StartsWith(
+    text: basic_string_view<i8, char_traits_i8>,
+    prefix: basic_string_view<i8, char_traits_i8>,
+) -> bool {
+    if prefix.empty() {
         return true;
     }
-    if text.__Cr_size_const_ed89c() < prefix.__Cr_size_const_ed89c() {
+    if text.size() < prefix.size() {
         return false;
     }
-    let possible_match: string_view = text.__Cr_substr_usize_usize_const_620df(0, prefix.__Cr_size_const_ed89c());
+    let possible_match = text.__Cr_substr_usize_usize_const_620df(0, prefix.size());
     op_eq_i8_char_traits_i8_1(possible_match, prefix)
 }
 
@@ -65,16 +74,17 @@ pub unsafe fn StartsWith(text: string_view, prefix: string_view) -> bool {
 //
 // Returns whether a given string `text` ends with `suffix`.
 #[inline]
-pub unsafe fn EndsWith(text: string_view, suffix: string_view) -> bool {
-    if suffix.__Cr_empty_const_13357() {
+pub unsafe fn EndsWith(
+    text: basic_string_view<i8, char_traits_i8>,
+    suffix: basic_string_view<i8, char_traits_i8>,
+) -> bool {
+    if suffix.empty() {
         return true;
     }
-    if text.__Cr_size_const_ed89c() < suffix.__Cr_size_const_ed89c() {
+    if text.size() < suffix.size() {
         return false;
     }
-    let possible_match: string_view = text.__Cr_substr_usize_usize_const_620df(
-        text.__Cr_size_const_ed89c().wrapping_sub(suffix.__Cr_size_const_ed89c()),
-        suffix.__Cr_size_const_ed89c(),
-    );
+    let possible_match =
+        text.__Cr_substr_usize_usize_const_620df(text.size().wrapping_sub(suffix.size()), suffix.size());
     op_eq_i8_char_traits_i8_1(possible_match, suffix)
 }

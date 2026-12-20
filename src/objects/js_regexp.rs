@@ -6,86 +6,93 @@
 // From src/objects/js-regexp-inl.h, src/objects/js-regexp.cc, src/objects/js-regexp.h
 
 use crate::builtin_definitions::builtin;
-use crate::include::v8_maybe::{Nothing_ShouldThrow, kNullMaybe};
+use crate::include::v8_maybe::{kNullMaybe, v8_Nothing_135_f3b17};
 use crate::include::v8_source_location::SourceLocation;
+use crate::lib::__optional::optional::{__Cr_optional_15d95, optional_Flags_Flag_u32};
+use crate::lib::__utility::pair::{__Cr_get_T_616_631ff, __Cr_get_T_616_81f49, pair};
+use crate::lib::array::__Cr_array_b7f31;
+use crate::opaque::HeapObjectSizeTag;
 use crate::src::base::bit_field::{
     BitField_bool_0_1, BitField_bool_1_1, BitField_bool_2_1, BitField_bool_3_1, BitField_bool_4_1, BitField_bool_5_1,
-    BitField_bool_6_1, BitField_bool_7_1, BitField_bool_8_1,
+    BitField_bool_6_1, BitField_bool_7_1, BitField_bool_8_1, base_kShift_185f4, base_kShift_41d33,
 };
+use crate::src::base::flags::{Flags, base_op_and_T_T_10d27, base_op_and_T_T_26ac5, base_op_or_T_T_bc933};
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::memory::ReadUnalignedValue_u32;
-use crate::src::base::strong_alias::SafeHeapObjectSize;
-use crate::src::base::vector::Vector_const_u8;
+use crate::src::base::memory::base_ReadUnalignedValue_usize_28_77a81;
+use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::vector::base_Vector_d161b;
 use crate::src::builtins::builtins::Builtins;
 use crate::src::common::globals::{AllocationHint, allocation_type, kTaggedSize, new_js_object_type, store_origin};
 use crate::src::common::message_template::message_template;
-use crate::src::copies::base::flags::{Flags, base_Flags_Flag_u32_bca5a, base_op_and_Flags_Flag_u32_ref_Flag_013a6, op_and};
-use crate::src::copies::lib::__optional::optional::{optional_Flag, optional_Flags_Flag_u32};
-use crate::src::copies::lib::__utility::pair::{get_0_i32_u32_616, get_1_i32_u32_616, pair_i32_u32};
-use crate::src::copies::lib::array::array_i8_10;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::messages::MessageLocation;
 use crate::src::flags::flags::v8_flags;
-use crate::src::handles::handles::{
-    DirectHandle_FixedArray, DirectHandle_FixedArrayBase, DirectHandle_HeapObject, DirectHandle_JSAny,
-    DirectHandle_JSArray, DirectHandle_JSFunction, DirectHandle_JSPrototype, DirectHandle_JSRegExp,
-    DirectHandle_JSRegExpResultIndices, DirectHandle_Map, DirectHandle_Name, DirectHandle_Null, DirectHandle_Object,
-    DirectHandle_RegExpData, DirectHandle_RegExpMatchInfo, DirectHandle_Smi, DirectHandle_String_,
-    DirectHandle_TrustedFixedArray, direct_handle_TrustedFixedArray,
-};
-use crate::src::handles::maybe_handles::{MaybeDirectHandle_AllocationSite, MaybeDirectHandle_JSRegExp, kNullMaybeHandle};
+use crate::src::handles::handles::{DirectHandle, DirectHandle_JSPrototype, internal_direct_handle_T_Isolate_ptr_140_6c2a3};
+use crate::src::handles::maybe_handles::{MaybeDirectHandle, kNullMaybeHandle};
 use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::heap_write_barrier::WriteBarrier;
-use crate::src::objects::bit_field_group::internal_BitFieldGroup_Bits_u32_8de45;
+use crate::src::objects::allocation_site::AllocationSite;
+use crate::src::objects::bit_field_group::BitFieldGroup;
 use crate::src::objects::casting::{
-    Cast_4ff1, Cast_JSArray_Object_DirectHandle, Cast_JSFunction_Object_Tagged, Cast_JSRegExp_JSObject_Handle,
-    Cast_NameDictionary_9e3a, Cast_Smi_Object_Tagged, Cast_String__Object_Tagged, TrustedCast_IrRegExpData_2832,
-    TrustedCast_IrRegExpData_RegExpData, UncheckedCast_IrRegExpData_RegExpData,
+    Cast_Smi_Object_Tagged, TrustedCast, UncheckedCast_543, internal_Cast_T_SourceLocation_520_cef79,
+    internal_Cast_T_SourceLocation_520_d4b93, internal_Cast_Tagged_Object_SourceLocation_520_19179,
+    internal_TrustedCast_T_SourceLocation_390_5e17d,
 };
-use crate::src::objects::dictionary::{BaseNameDictionary_NameDictionary_b017, Dictionary_NameDictionary_67b6};
+use crate::src::objects::code::Code;
+use crate::src::objects::dictionary::{BaseNameDictionary, Dictionary, NameDictionary, NameDictionaryShape};
 use crate::src::objects::elements_kind::PACKED_SMI_ELEMENTS;
 use crate::src::objects::field_index::FieldIndex;
-use crate::src::objects::fixed_array::{TaggedArrayBase_FixedArray_Object, TaggedArrayBase_bb52};
-use crate::src::objects::fixed_array_base::TrustedFixedArrayBase;
-use crate::src::objects::hash_table::HashTable_NameDictionary_bcd9;
+use crate::src::objects::fixed_array::{
+    FixedArray, TaggedArrayBase_FixedArray_Object, TaggedArrayBase_bb52, TrustedFixedArray, kDefaultMode,
+};
+use crate::src::objects::fixed_array_base::{FixedArrayBase, TrustedFixedArrayBase};
+use crate::src::objects::fixed_primitive_array::TrustedByteArray;
+use crate::src::objects::hash_table::HashTable;
 use crate::src::objects::heap_object::{AllocationWitness, HeapObject, IsJSFunction};
 use crate::src::objects::internal_index::InternalIndex;
 use crate::src::objects::js_array::JSArray;
 use crate::src::objects::js_function::{JSFunction, JSFunctionWithPrototype};
 use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::map::Map;
+use crate::src::objects::name::Name;
 use crate::src::objects::objects::{Object, SKIP_WRITE_BARRIER, UPDATE_WRITE_BARRIER, WriteBarrierMode};
+use crate::src::objects::oddball::Null;
 use crate::src::objects::oddball_predicates::IsUndefined;
 use crate::src::objects::property_details::{PropertyDetails, property_cell_type};
 use crate::src::objects::regexp_match_info::RegExpMatchInfo;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::{FlatStringReader, String_};
+use crate::src::objects::string::{FlatStringReader, InternalizedString, String_};
 use crate::src::objects::struct_::Struct;
-use crate::src::objects::tagged::{
-    Tagged_Code, Tagged_HeapObject, Tagged_Object, Tagged_RegExpData, Tagged_RegExpDataWrapper, Tagged_String_,
-    Tagged_TrustedByteArray, Tagged_TrustedFixedArray,
-};
+use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
 use crate::src::objects::tagged_field::{
-    SmiBitFieldMember_Bits, TaggedField_Object_20, TaggedMember_7b52, TaggedMember_Object,
-    TaggedMember_RegExpDataWrapper, TaggedMember_Smi, TaggedMember_String_, TaggedMember_TrustedByteArray_f465,
+    SmiBitFieldMember, TaggedField_Object_20, TaggedMember_7b52, TaggedMember_Object, TaggedMember_RegExpDataWrapper,
+    TaggedMember_Smi, TaggedMember_String_, TaggedMember_TrustedByteArray_f465,
 };
 use crate::src::objects::trusted_object::ExposedTrustedObject;
+use crate::src::objects::union::JSAny;
 use crate::src::regexp::regexp::RegExp;
 use crate::src::regexp::regexp_flags::{TryFlagFromChar, flag};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::sandbox::isolate::IsolateForSandbox;
-use crate::src::sandbox::trusted_pointer::{CodePointerMember, TrustedPointerMember_RegExpData_7_7};
+use crate::src::sandbox::trusted_pointer::TrustedPointerMember;
+use crate::src::sandbox::trusted_pointer_tag::kRegExpDataTrustedPointerTag;
 
 impl JSRegExp {
     #[inline]
     pub unsafe fn last_index(this: *const Self) -> Tagged_Object {
-        TaggedField_Object_20::load(Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base.base), 0)
+        TaggedField_Object_20::internal_load_Tagged_HeapObject_i32_bd42d::<20>(
+            Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base.base),
+            0,
+        )
     }
 
     #[inline]
     pub unsafe fn set_last_index(this: *mut Self, value: Tagged_Object, mode: WriteBarrierMode) {
-        TaggedField_Object_20::store(Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base.base), value);
+        TaggedField_Object_20::store_Tagged_Object::<20>(
+            Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base.base),
+            value,
+        );
         WriteBarrier::ForValue_Object_CompressedMaybeObjectSlot(
             &raw mut (*this).base.base.base,
             HeapObject::RawMaybeWeakField(&raw const (*this).base.base.base, Self::kLastIndexOffset),
@@ -95,141 +102,174 @@ impl JSRegExp {
     }
 
     #[inline]
-    pub unsafe fn source(this: *const Self, isolate: IsolateForSandbox) -> Tagged_String_ {
+    pub unsafe fn source(
+        this: *const Self,
+        isolate: IsolateForSandbox,
+    ) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
         RegExpData::escaped_source(Self::data(this, isolate).op_arrow())
     }
 
     #[inline]
-    pub unsafe fn flags(this: *const Self) -> base_Flags_Flag_u32_bca5a {
-        let smi = Cast_Smi_Object_Tagged((*this).flags_.load(), SourceLocation::CurrentIfDebug());
-        base_Flags_Flag_u32_bca5a::new_u32(smi.value() as u32)
+    pub unsafe fn flags(this: *const Self) -> Flags<u32, u32> {
+        let smi = Cast_Smi_Object_Tagged((*this).flags_.internal_load_const_8fdac(), SourceLocation::CurrentIfDebug());
+        Flags::<u32, u32>::base_new_T_8f479(smi.value() as u32)
     }
 
     #[inline]
     pub unsafe fn set_flags(this: *mut Self, value: Tagged_Object, mode: WriteBarrierMode) {
-        TaggedMember_Object::store(&raw mut (*this).flags_, &raw mut (*this).base.base.base, value, mode);
+        TaggedMember_Object::store_Tagged_Object(&raw mut (*this).flags_, &raw mut (*this).base.base.base, value, mode);
     }
 
     #[inline]
-    pub unsafe fn data(this: *const Self, isolate: IsolateForSandbox) -> Tagged_RegExpData {
-        TrustedPointerMember_RegExpData_7_7::load(&raw const (*this).data_, isolate)
+    pub unsafe fn data(
+        this: *const Self,
+        isolate: IsolateForSandbox,
+    ) -> internal_Tagged_c3d49<RegExpData, Tagged_HeapObject> {
+        TrustedPointerMember::<RegExpData>::internal_load_IsolateForSandbox_const_10bbf::<
+            { kRegExpDataTrustedPointerTag },
+        >(&raw const (*this).data_, isolate)
     }
 
     #[inline]
-    pub unsafe fn set_data(this: *mut Self, value: Tagged_RegExpData, mode: WriteBarrierMode) {
-        TrustedPointerMember_RegExpData_7_7::store(
-            &raw mut (*this).data_,
-            &raw mut (*this).base.base.base,
+    pub unsafe fn set_data(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<RegExpData, Tagged_HeapObject>,
+        mode: WriteBarrierMode,
+    ) {
+        TrustedPointerMember::<RegExpData>::internal_store_HeapObject_ptr_T_WriteBarrierMode_9fe3b::<
+            { kRegExpDataTrustedPointerTag },
+        >(&raw mut (*this).data_, &raw mut (*this).base.base.base, value, mode);
+    }
+
+    #[inline]
+    pub unsafe fn has_data(this: *const Self) -> bool {
+        !TrustedPointerMember::<RegExpData>::is_empty(&raw const (*this).data_)
+    }
+
+    #[inline]
+    pub unsafe fn clear_data(this: *mut Self) {
+        TrustedPointerMember::<RegExpData>::clear(&raw mut (*this).data_, &raw mut (*this).base.base.base);
+    }
+
+    // static
+    #[inline]
+    pub unsafe fn FlagsToString(flags: Flags<u32, u32>, out_buffer: *mut __Cr_array_b7f31<i8, 10>) -> *const i8 {
+        let mut cursor: i32 = 0;
+        let buffer = out_buffer;
+        if base_op_and_T_T_26ac5(flags, Self::kHasIndices).to_u32() != 0 {
+            let v_1 = cursor;
+            cursor = v_1.wrapping_add(1);
+            *__Cr_array_b7f31::<i8, 10>::op_index(buffer, v_1 as usize) = b'd' as i8;
+        }
+        if base_op_and_T_T_26ac5(flags, Self::kGlobal).to_u32() != 0 {
+            let v_2 = cursor;
+            cursor = v_2.wrapping_add(1);
+            *__Cr_array_b7f31::<i8, 10>::op_index(buffer, v_2 as usize) = b'g' as i8;
+        }
+        if base_op_and_T_T_26ac5(flags, Self::kIgnoreCase).to_u32() != 0 {
+            let v_3 = cursor;
+            cursor = v_3.wrapping_add(1);
+            *__Cr_array_b7f31::<i8, 10>::op_index(buffer, v_3 as usize) = b'i' as i8;
+        }
+        if base_op_and_T_T_26ac5(flags, Self::kLinear).to_u32() != 0 {
+            let v_4 = cursor;
+            cursor = v_4.wrapping_add(1);
+            *__Cr_array_b7f31::<i8, 10>::op_index(buffer, v_4 as usize) = b'l' as i8;
+        }
+        if base_op_and_T_T_26ac5(flags, Self::kMultiline).to_u32() != 0 {
+            let v_5 = cursor;
+            cursor = v_5.wrapping_add(1);
+            *__Cr_array_b7f31::<i8, 10>::op_index(buffer, v_5 as usize) = b'm' as i8;
+        }
+        if base_op_and_T_T_26ac5(flags, Self::kDotAll).to_u32() != 0 {
+            let v_6 = cursor;
+            cursor = v_6.wrapping_add(1);
+            *__Cr_array_b7f31::<i8, 10>::op_index(buffer, v_6 as usize) = b's' as i8;
+        }
+        if base_op_and_T_T_26ac5(flags, Self::kUnicode).to_u32() != 0 {
+            let v_7 = cursor;
+            cursor = v_7.wrapping_add(1);
+            *__Cr_array_b7f31::<i8, 10>::op_index(buffer, v_7 as usize) = b'u' as i8;
+        }
+        if base_op_and_T_T_26ac5(flags, Self::kUnicodeSets).to_u32() != 0 {
+            let v_8 = cursor;
+            cursor = v_8.wrapping_add(1);
+            *__Cr_array_b7f31::<i8, 10>::op_index(buffer, v_8 as usize) = b'v' as i8;
+        }
+        if base_op_and_T_T_26ac5(flags, Self::kSticky).to_u32() != 0 {
+            let v_9 = cursor;
+            cursor = v_9.wrapping_add(1);
+            *__Cr_array_b7f31::<i8, 10>::op_index(buffer, v_9 as usize) = b'y' as i8;
+        }
+        let v_10 = cursor;
+        cursor = v_10.wrapping_add(1);
+        *__Cr_array_b7f31::<i8, 10>::op_index(buffer, v_10 as usize) = 0;
+        __Cr_array_b7f31::<i8, 10>::data(buffer)
+    }
+}
+
+impl RegExpData {
+    #[inline]
+    pub unsafe fn type_tag(this: *const Self) -> RegExpData_Type {
+        (*this).type_tag_.internal_load_const_f32e3().value() as RegExpData_Type
+    }
+
+    #[inline]
+    pub unsafe fn set_type_tag(this: *mut Self, type_: RegExpData_Type) {
+        TaggedMember_Smi::store_Tagged_Smi(
+            &raw mut (*this).type_tag_,
+            this as *mut HeapObject,
+            Smi::internal_FromEnum_T_92_1a48d(type_),
+            UPDATE_WRITE_BARRIER,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn original_source(this: *const Self) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
+        (*this).original_source_.internal_load_const_2c95f()
+    }
+
+    #[inline]
+    pub unsafe fn set_original_source(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        mode: WriteBarrierMode,
+    ) {
+        TaggedMember_String_::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+            &raw mut (*this).original_source_,
+            this as *mut HeapObject,
             value,
             mode,
         );
     }
 
     #[inline]
-    pub unsafe fn has_data(this: *const Self) -> bool {
-        !TrustedPointerMember_RegExpData_7_7::is_empty(&raw const (*this).data_)
+    pub unsafe fn escaped_source(this: *const Self) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
+        (*this).escaped_source_.internal_load_const_2c95f()
     }
 
     #[inline]
-    pub unsafe fn clear_data(this: *mut Self) {
-        TrustedPointerMember_RegExpData_7_7::clear(&raw mut (*this).data_, &raw mut (*this).base.base.base);
-    }
-
-    // static
-    #[inline]
-    pub unsafe fn FlagsToString(flags: base_Flags_Flag_u32_bca5a, out_buffer: *mut array_i8_10) -> *const i8 {
-        let mut cursor: i32 = 0;
-        let buffer: *mut array_i8_10 = out_buffer;
-        if base_op_and_Flags_Flag_u32_ref_Flag_013a6(flags, Self::kHasIndices).to_u32() != 0 {
-            let v_1 = cursor;
-            cursor = v_1.wrapping_add(1);
-            *array_i8_10::op_index(buffer, v_1 as usize) = b'd' as i8;
-        }
-        if base_op_and_Flags_Flag_u32_ref_Flag_013a6(flags, Self::kGlobal).to_u32() != 0 {
-            let v_2 = cursor;
-            cursor = v_2.wrapping_add(1);
-            *array_i8_10::op_index(buffer, v_2 as usize) = b'g' as i8;
-        }
-        if base_op_and_Flags_Flag_u32_ref_Flag_013a6(flags, Self::kIgnoreCase).to_u32() != 0 {
-            let v_3 = cursor;
-            cursor = v_3.wrapping_add(1);
-            *array_i8_10::op_index(buffer, v_3 as usize) = b'i' as i8;
-        }
-        if base_op_and_Flags_Flag_u32_ref_Flag_013a6(flags, Self::kLinear).to_u32() != 0 {
-            let v_4 = cursor;
-            cursor = v_4.wrapping_add(1);
-            *array_i8_10::op_index(buffer, v_4 as usize) = b'l' as i8;
-        }
-        if base_op_and_Flags_Flag_u32_ref_Flag_013a6(flags, Self::kMultiline).to_u32() != 0 {
-            let v_5 = cursor;
-            cursor = v_5.wrapping_add(1);
-            *array_i8_10::op_index(buffer, v_5 as usize) = b'm' as i8;
-        }
-        if base_op_and_Flags_Flag_u32_ref_Flag_013a6(flags, Self::kDotAll).to_u32() != 0 {
-            let v_6 = cursor;
-            cursor = v_6.wrapping_add(1);
-            *array_i8_10::op_index(buffer, v_6 as usize) = b's' as i8;
-        }
-        if base_op_and_Flags_Flag_u32_ref_Flag_013a6(flags, Self::kUnicode).to_u32() != 0 {
-            let v_7 = cursor;
-            cursor = v_7.wrapping_add(1);
-            *array_i8_10::op_index(buffer, v_7 as usize) = b'u' as i8;
-        }
-        if base_op_and_Flags_Flag_u32_ref_Flag_013a6(flags, Self::kUnicodeSets).to_u32() != 0 {
-            let v_8 = cursor;
-            cursor = v_8.wrapping_add(1);
-            *array_i8_10::op_index(buffer, v_8 as usize) = b'v' as i8;
-        }
-        if base_op_and_Flags_Flag_u32_ref_Flag_013a6(flags, Self::kSticky).to_u32() != 0 {
-            let v_9 = cursor;
-            cursor = v_9.wrapping_add(1);
-            *array_i8_10::op_index(buffer, v_9 as usize) = b'y' as i8;
-        }
-        let v_10 = cursor;
-        cursor = v_10.wrapping_add(1);
-        *array_i8_10::op_index(buffer, v_10 as usize) = 0;
-        array_i8_10::data(buffer)
-    }
-}
-
-impl RegExpData {
-    #[inline]
-    pub unsafe fn type_tag(this: *const Self) -> RegExpData_Type { (*this).type_tag_.load().value() as RegExpData_Type }
-
-    #[inline]
-    pub unsafe fn set_type_tag(this: *mut Self, type_: RegExpData_Type) {
-        TaggedMember_Smi::store(
-            &raw mut (*this).type_tag_,
+    pub unsafe fn set_escaped_source(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        mode: WriteBarrierMode,
+    ) {
+        TaggedMember_String_::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+            &raw mut (*this).escaped_source_,
             this as *mut HeapObject,
-            Smi::internal_FromEnum_Type_Type_92_02278(type_),
-            UPDATE_WRITE_BARRIER,
+            value,
+            mode,
         );
     }
 
     #[inline]
-    pub unsafe fn original_source(this: *const Self) -> Tagged_String_ { (*this).original_source_.load() }
-
-    #[inline]
-    pub unsafe fn set_original_source(this: *mut Self, value: Tagged_String_, mode: WriteBarrierMode) {
-        TaggedMember_String_::store(&raw mut (*this).original_source_, this as *mut HeapObject, value, mode);
+    pub unsafe fn flags(this: *const Self) -> Flags<u32, u32> {
+        Flags::<u32, u32>::base_new_T_8f479((*this).flags_.internal_load_const_f32e3().value() as u32)
     }
 
     #[inline]
-    pub unsafe fn escaped_source(this: *const Self) -> Tagged_String_ { (*this).escaped_source_.load() }
-
-    #[inline]
-    pub unsafe fn set_escaped_source(this: *mut Self, value: Tagged_String_, mode: WriteBarrierMode) {
-        TaggedMember_String_::store(&raw mut (*this).escaped_source_, this as *mut HeapObject, value, mode);
-    }
-
-    #[inline]
-    pub unsafe fn flags(this: *const Self) -> base_Flags_Flag_u32_bca5a {
-        base_Flags_Flag_u32_bca5a::new_u32((*this).flags_.load().value() as u32)
-    }
-
-    #[inline]
-    pub unsafe fn set_flags(this: *mut Self, flags: base_Flags_Flag_u32_bca5a) {
-        TaggedMember_Smi::store(
+    pub unsafe fn set_flags(this: *mut Self, flags: Flags<u32, u32>) {
+        TaggedMember_Smi::store_Tagged_Smi(
             &raw mut (*this).flags_,
             this as *mut HeapObject,
             Smi::FromInt(flags.to_u32() as i32),
@@ -238,11 +278,22 @@ impl RegExpData {
     }
 
     #[inline]
-    pub unsafe fn wrapper(this: *const Self) -> Tagged_RegExpDataWrapper { (*this).wrapper_.load() }
+    pub unsafe fn wrapper(this: *const Self) -> internal_Tagged_c3d49<RegExpDataWrapper, Tagged_HeapObject> {
+        (*this).wrapper_.internal_load_const_2c95f()
+    }
 
     #[inline]
-    pub unsafe fn set_wrapper(this: *mut Self, value: Tagged_RegExpDataWrapper, mode: WriteBarrierMode) {
-        TaggedMember_RegExpDataWrapper::store(&raw mut (*this).wrapper_, this as *mut HeapObject, value, mode);
+    pub unsafe fn set_wrapper(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<RegExpDataWrapper, Tagged_HeapObject>,
+        mode: WriteBarrierMode,
+    ) {
+        TaggedMember_RegExpDataWrapper::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+            &raw mut (*this).wrapper_,
+            this as *mut HeapObject,
+            value,
+            mode,
+        );
     }
 
     #[inline]
@@ -286,7 +337,7 @@ impl RegExpData {
         match Self::type_tag(this) {
             reg_exp_data_type::ATOM => return 0,
             reg_exp_data_type::EXPERIMENTAL | reg_exp_data_type::IRREGEXP => {
-                return IrRegExpData::capture_count(UncheckedCast_IrRegExpData_RegExpData(this).op_arrow());
+                return IrRegExpData::capture_count(UncheckedCast_543::<Self, IrRegExpData>(this).op_arrow());
             }
             _ => {}
         }
@@ -298,69 +349,121 @@ impl RegExpDataWrapper {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness) {
         Struct::ctor(this as *mut Struct, AllocationWitness::roots(witness).regexp_data_wrapper_map());
-        (*this).data_ = TrustedPointerMember_RegExpData_7_7::new();
+        (*this).data_ = TrustedPointerMember::<RegExpData>::new();
     }
 
     #[inline]
-    pub unsafe fn data(this: *const Self, isolate: IsolateForSandbox) -> Tagged_RegExpData {
-        TrustedPointerMember_RegExpData_7_7::load(&raw const (*this).data_, isolate)
+    pub unsafe fn data(
+        this: *const Self,
+        isolate: IsolateForSandbox,
+    ) -> internal_Tagged_c3d49<RegExpData, Tagged_HeapObject> {
+        TrustedPointerMember::<RegExpData>::internal_load_IsolateForSandbox_const_10bbf::<
+            { kRegExpDataTrustedPointerTag },
+        >(&raw const (*this).data_, isolate)
     }
 
     #[inline]
-    pub unsafe fn set_data(this: *mut Self, value: Tagged_RegExpData, mode: WriteBarrierMode) {
-        TrustedPointerMember_RegExpData_7_7::store(&raw mut (*this).data_, &raw mut (*this).base.base, value, mode);
+    pub unsafe fn set_data(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<RegExpData, Tagged_HeapObject>,
+        mode: WriteBarrierMode,
+    ) {
+        TrustedPointerMember::<RegExpData>::internal_store_HeapObject_ptr_T_WriteBarrierMode_9fe3b::<
+            { kRegExpDataTrustedPointerTag },
+        >(&raw mut (*this).data_, &raw mut (*this).base.base, value, mode);
     }
 }
 
 impl AtomRegExpData {
     #[inline]
-    pub unsafe fn pattern(this: *const Self) -> Tagged_String_ { (*this).pattern_.load() }
+    pub unsafe fn pattern(this: *const Self) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
+        (*this).pattern_.internal_load_const_2c95f()
+    }
 
     #[inline]
-    pub unsafe fn set_pattern(this: *mut Self, value: Tagged_String_, mode: WriteBarrierMode) {
-        TaggedMember_String_::store(&raw mut (*this).pattern_, this as *mut HeapObject, value, mode);
+    pub unsafe fn set_pattern(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        mode: WriteBarrierMode,
+    ) {
+        TaggedMember_String_::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+            &raw mut (*this).pattern_,
+            this as *mut HeapObject,
+            value,
+            mode,
+        );
     }
 }
 
 impl IrRegExpData {
     #[inline]
-    pub unsafe fn latin1_code(this: *const Self, isolate: IsolateForSandbox) -> Tagged_Code {
-        CodePointerMember::load(&raw const (*this).latin1_code_, isolate)
+    pub unsafe fn latin1_code(
+        this: *const Self,
+        isolate: IsolateForSandbox,
+    ) -> internal_Tagged_c3d49<Code, Tagged_HeapObject> {
+        TrustedPointerMember::<Code>::internal_load_IsolateForSandbox_const_69df5::<13>(
+            &raw const (*this).latin1_code_,
+            isolate,
+        )
     }
 
     #[inline]
-    pub unsafe fn set_latin1_code(this: *mut Self, value: Tagged_Code, mode: WriteBarrierMode) {
-        CodePointerMember::store(&raw mut (*this).latin1_code_, this as *mut HeapObject, value, mode);
+    pub unsafe fn set_latin1_code(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        mode: WriteBarrierMode,
+    ) {
+        TrustedPointerMember::<Code>::internal_store_HeapObject_ptr_T_WriteBarrierMode_7faff::<13>(
+            &raw mut (*this).latin1_code_,
+            this as *mut HeapObject,
+            value,
+            mode,
+        );
     }
 
     #[inline]
     pub unsafe fn has_latin1_code(this: *const Self) -> bool {
-        !CodePointerMember::is_empty(&raw const (*this).latin1_code_)
+        !TrustedPointerMember::<Code>::is_empty(&raw const (*this).latin1_code_)
     }
 
     #[inline]
     pub unsafe fn clear_latin1_code(this: *mut Self) {
-        CodePointerMember::clear(&raw mut (*this).latin1_code_, this as *mut HeapObject);
+        TrustedPointerMember::<Code>::clear(&raw mut (*this).latin1_code_, this as *mut HeapObject);
     }
 
     #[inline]
-    pub unsafe fn uc16_code(this: *const Self, isolate: IsolateForSandbox) -> Tagged_Code {
-        CodePointerMember::load(&raw const (*this).uc16_code_, isolate)
+    pub unsafe fn uc16_code(
+        this: *const Self,
+        isolate: IsolateForSandbox,
+    ) -> internal_Tagged_c3d49<Code, Tagged_HeapObject> {
+        TrustedPointerMember::<Code>::internal_load_IsolateForSandbox_const_69df5::<13>(
+            &raw const (*this).uc16_code_,
+            isolate,
+        )
     }
 
     #[inline]
-    pub unsafe fn set_uc16_code(this: *mut Self, value: Tagged_Code, mode: WriteBarrierMode) {
-        CodePointerMember::store(&raw mut (*this).uc16_code_, this as *mut HeapObject, value, mode);
+    pub unsafe fn set_uc16_code(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        mode: WriteBarrierMode,
+    ) {
+        TrustedPointerMember::<Code>::internal_store_HeapObject_ptr_T_WriteBarrierMode_7faff::<13>(
+            &raw mut (*this).uc16_code_,
+            this as *mut HeapObject,
+            value,
+            mode,
+        );
     }
 
     #[inline]
     pub unsafe fn has_uc16_code(this: *const Self) -> bool {
-        !CodePointerMember::is_empty(&raw const (*this).uc16_code_)
+        !TrustedPointerMember::<Code>::is_empty(&raw const (*this).uc16_code_)
     }
 
     #[inline]
     pub unsafe fn clear_uc16_code(this: *mut Self) {
-        CodePointerMember::clear(&raw mut (*this).uc16_code_, this as *mut HeapObject);
+        TrustedPointerMember::<Code>::clear(&raw mut (*this).uc16_code_, this as *mut HeapObject);
     }
 
     #[inline]
@@ -369,7 +472,7 @@ impl IrRegExpData {
     }
 
     #[inline]
-    pub unsafe fn set_code(this: *mut Self, is_one_byte: bool, code: Tagged_Code) {
+    pub unsafe fn set_code(this: *mut Self, is_one_byte: bool, code: internal_Tagged_c3d49<Code, Tagged_HeapObject>) {
         if is_one_byte {
             Self::set_latin1_code(this, code, UPDATE_WRITE_BARRIER);
         } else {
@@ -378,16 +481,26 @@ impl IrRegExpData {
     }
 
     #[inline]
-    pub unsafe fn code(this: *const Self, isolate: IsolateForSandbox, is_one_byte: bool) -> Tagged_Code {
+    pub unsafe fn code(
+        this: *const Self,
+        isolate: IsolateForSandbox,
+        is_one_byte: bool,
+    ) -> internal_Tagged_c3d49<Code, Tagged_HeapObject> {
         if is_one_byte { Self::latin1_code(this, isolate) } else { Self::uc16_code(this, isolate) }
     }
 
     #[inline]
-    pub unsafe fn latin1_bytecode(this: *const Self) -> Tagged_TrustedByteArray { (*this).latin1_bytecode_.load() }
+    pub unsafe fn latin1_bytecode(this: *const Self) -> internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject> {
+        (*this).latin1_bytecode_.internal_load_const_c9841()
+    }
 
     #[inline]
-    pub unsafe fn set_latin1_bytecode(this: *mut Self, value: Tagged_TrustedByteArray, mode: WriteBarrierMode) {
-        TaggedMember_TrustedByteArray_f465::store(
+    pub unsafe fn set_latin1_bytecode(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject>,
+        mode: WriteBarrierMode,
+    ) {
+        TaggedMember_TrustedByteArray_f465::internal_store_HeapObject_ptr_T_WriteBarrierMode_ee807(
             &raw mut (*this).latin1_bytecode_,
             this as *mut HeapObject,
             value,
@@ -396,24 +509,32 @@ impl IrRegExpData {
     }
 
     #[inline]
-    pub unsafe fn has_latin1_bytecode(this: *const Self) -> bool { !(*this).latin1_bytecode_.load().base.is_null() }
+    pub unsafe fn has_latin1_bytecode(this: *const Self) -> bool {
+        !(*this).latin1_bytecode_.internal_load_const_c9841().base.is_null()
+    }
 
     #[inline]
     pub unsafe fn clear_latin1_bytecode(this: *mut Self) {
-        TaggedMember_TrustedByteArray_f465::store(
+        TaggedMember_TrustedByteArray_f465::internal_store_HeapObject_ptr_T_WriteBarrierMode_ee807(
             &raw mut (*this).latin1_bytecode_,
             this as *mut HeapObject,
-            Tagged_TrustedByteArray::new(),
+            internal_Tagged_c3d49::<TrustedByteArray, Tagged_HeapObject>::new(),
             SKIP_WRITE_BARRIER,
         );
     }
 
     #[inline]
-    pub unsafe fn uc16_bytecode(this: *const Self) -> Tagged_TrustedByteArray { (*this).uc16_bytecode_.load() }
+    pub unsafe fn uc16_bytecode(this: *const Self) -> internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject> {
+        (*this).uc16_bytecode_.internal_load_const_c9841()
+    }
 
     #[inline]
-    pub unsafe fn set_uc16_bytecode(this: *mut Self, value: Tagged_TrustedByteArray, mode: WriteBarrierMode) {
-        TaggedMember_TrustedByteArray_f465::store(
+    pub unsafe fn set_uc16_bytecode(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject>,
+        mode: WriteBarrierMode,
+    ) {
+        TaggedMember_TrustedByteArray_f465::internal_store_HeapObject_ptr_T_WriteBarrierMode_ee807(
             &raw mut (*this).uc16_bytecode_,
             this as *mut HeapObject,
             value,
@@ -422,48 +543,63 @@ impl IrRegExpData {
     }
 
     #[inline]
-    pub unsafe fn has_uc16_bytecode(this: *const Self) -> bool { !(*this).uc16_bytecode_.load().base.is_null() }
+    pub unsafe fn has_uc16_bytecode(this: *const Self) -> bool {
+        !(*this).uc16_bytecode_.internal_load_const_c9841().base.is_null()
+    }
 
     #[inline]
     pub unsafe fn clear_uc16_bytecode(this: *mut Self) {
-        TaggedMember_TrustedByteArray_f465::store(
+        TaggedMember_TrustedByteArray_f465::internal_store_HeapObject_ptr_T_WriteBarrierMode_ee807(
             &raw mut (*this).uc16_bytecode_,
             this as *mut HeapObject,
-            Tagged_TrustedByteArray::new(),
+            internal_Tagged_c3d49::<TrustedByteArray, Tagged_HeapObject>::new(),
             SKIP_WRITE_BARRIER,
         );
     }
 
     #[inline]
-    pub unsafe fn capture_name_map(this: *const Self) -> Tagged_TrustedFixedArray { (*this).capture_name_map_.load() }
+    pub unsafe fn capture_name_map(this: *const Self) -> internal_Tagged_c3d49<TrustedFixedArray, Tagged_HeapObject> {
+        (*this).capture_name_map_.internal_load_const_c9841()
+    }
 
     #[inline]
     pub unsafe fn set_capture_name_map_Tagged_TrustedFixedArray(
         this: *mut Self,
-        value: Tagged_TrustedFixedArray,
+        value: internal_Tagged_c3d49<TrustedFixedArray, Tagged_HeapObject>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_7b52::store(&raw mut (*this).capture_name_map_, this as *mut HeapObject, value, mode);
+        TaggedMember_7b52::internal_store_HeapObject_ptr_T_WriteBarrierMode_ee807(
+            &raw mut (*this).capture_name_map_,
+            this as *mut HeapObject,
+            value,
+            mode,
+        );
     }
 
     #[inline]
-    pub unsafe fn set_capture_name_map(this: *mut Self, value: DirectHandle_TrustedFixedArray) {
+    pub unsafe fn set_capture_name_map(this: *mut Self, value: DirectHandle<TrustedFixedArray>) {
         if value.is_null() {
             Self::clear_capture_name_map(this);
         } else {
-            Self::set_capture_name_map_Tagged_TrustedFixedArray(this, value.op_deref(), UPDATE_WRITE_BARRIER);
+            Self::set_capture_name_map_Tagged_TrustedFixedArray(
+                this,
+                value.internal_op_deref_const_6bcd5(),
+                UPDATE_WRITE_BARRIER,
+            );
         }
     }
 
     #[inline]
-    pub unsafe fn has_capture_name_map(this: *const Self) -> bool { !(*this).capture_name_map_.load().base.is_null() }
+    pub unsafe fn has_capture_name_map(this: *const Self) -> bool {
+        !(*this).capture_name_map_.internal_load_const_c9841().base.is_null()
+    }
 
     #[inline]
     pub unsafe fn clear_capture_name_map(this: *mut Self) {
-        TaggedMember_7b52::store(
+        TaggedMember_7b52::internal_store_HeapObject_ptr_T_WriteBarrierMode_ee807(
             &raw mut (*this).capture_name_map_,
             this as *mut HeapObject,
-            Tagged_TrustedFixedArray::new(),
+            internal_Tagged_c3d49::<TrustedFixedArray, Tagged_HeapObject>::new(),
             SKIP_WRITE_BARRIER,
         );
     }
@@ -483,7 +619,11 @@ impl IrRegExpData {
     }
 
     #[inline]
-    pub unsafe fn set_bytecode(this: *mut Self, is_one_byte: bool, bytecode: Tagged_TrustedByteArray) {
+    pub unsafe fn set_bytecode(
+        this: *mut Self,
+        is_one_byte: bool,
+        bytecode: internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject>,
+    ) {
         if is_one_byte {
             Self::set_latin1_bytecode(this, bytecode, UPDATE_WRITE_BARRIER);
         } else {
@@ -492,16 +632,21 @@ impl IrRegExpData {
     }
 
     #[inline]
-    pub unsafe fn bytecode(this: *const Self, is_one_byte: bool) -> Tagged_TrustedByteArray {
+    pub unsafe fn bytecode(
+        this: *const Self,
+        is_one_byte: bool,
+    ) -> internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject> {
         if is_one_byte { Self::latin1_bytecode(this) } else { Self::uc16_bytecode(this) }
     }
 
     #[inline]
-    pub unsafe fn max_register_count(this: *const Self) -> i32 { (*this).max_register_count_.load().value() }
+    pub unsafe fn max_register_count(this: *const Self) -> i32 {
+        (*this).max_register_count_.internal_load_const_f32e3().value()
+    }
 
     #[inline]
     pub unsafe fn set_max_register_count(this: *mut Self, value: i32) {
-        TaggedMember_Smi::store(
+        TaggedMember_Smi::store_Tagged_Smi(
             &raw mut (*this).max_register_count_,
             this as *mut HeapObject,
             Smi::FromInt(value),
@@ -510,11 +655,11 @@ impl IrRegExpData {
     }
 
     #[inline]
-    pub unsafe fn capture_count(this: *const Self) -> i32 { (*this).capture_count_.load().value() }
+    pub unsafe fn capture_count(this: *const Self) -> i32 { (*this).capture_count_.internal_load_const_f32e3().value() }
 
     #[inline]
     pub unsafe fn set_capture_count(this: *mut Self, value: i32) {
-        TaggedMember_Smi::store(
+        TaggedMember_Smi::store_Tagged_Smi(
             &raw mut (*this).capture_count_,
             this as *mut HeapObject,
             Smi::FromInt(value),
@@ -523,11 +668,13 @@ impl IrRegExpData {
     }
 
     #[inline]
-    pub unsafe fn ticks_until_tier_up(this: *const Self) -> i32 { (*this).ticks_until_tier_up_.load().value() }
+    pub unsafe fn ticks_until_tier_up(this: *const Self) -> i32 {
+        (*this).ticks_until_tier_up_.internal_load_const_f32e3().value()
+    }
 
     #[inline]
     pub unsafe fn set_ticks_until_tier_up(this: *mut Self, value: i32) {
-        TaggedMember_Smi::store(
+        TaggedMember_Smi::store_Tagged_Smi(
             &raw mut (*this).ticks_until_tier_up_,
             this as *mut HeapObject,
             Smi::FromInt(value),
@@ -536,11 +683,13 @@ impl IrRegExpData {
     }
 
     #[inline]
-    pub unsafe fn backtrack_limit(this: *const Self) -> i32 { (*this).backtrack_limit_.load().value() }
+    pub unsafe fn backtrack_limit(this: *const Self) -> i32 {
+        (*this).backtrack_limit_.internal_load_const_f32e3().value()
+    }
 
     #[inline]
     pub unsafe fn set_backtrack_limit(this: *mut Self, value: i32) {
-        TaggedMember_Smi::store(
+        TaggedMember_Smi::store_Tagged_Smi(
             &raw mut (*this).backtrack_limit_,
             this as *mut HeapObject,
             Smi::FromInt(value),
@@ -549,125 +698,154 @@ impl IrRegExpData {
     }
 
     #[inline]
-    pub unsafe fn bit_field(this: *const Self) -> IrRegExpData_Bits { (*this).bit_field_.load() }
+    pub unsafe fn bit_field(this: *const Self) -> IrRegExpData_Bits { (*this).bit_field_.internal_load_const_ce3f3() }
 
     #[inline]
     pub unsafe fn set_bit_field(this: *mut Self, value: IrRegExpData_Bits) {
-        SmiBitFieldMember_Bits::store(&raw mut (*this).bit_field_, value);
+        SmiBitFieldMember::<IrRegExpData_Bits>::store(&raw mut (*this).bit_field_, value);
     }
 
     #[inline]
-    pub unsafe fn can_be_zero_length(this: *const Self) -> bool { Self::bit_field(this).base.get_BitField_bool_0_1() }
+    pub unsafe fn can_be_zero_length(this: *const Self) -> bool {
+        Self::bit_field(this).base.internal_get_const_64_fa84f::<0, { BitField_bool_0_1::base_kMask_7f9bd }>()
+    }
 
     #[inline]
     pub unsafe fn set_can_be_zero_length(this: *mut Self, value: bool) {
-        Self::set_bit_field(this, Self::bit_field(this).base.with_BitField_bool_0_1(value));
+        Self::set_bit_field(
+            this,
+            Self::bit_field(this)
+                .base
+                .internal_with_bool_const_70_a0e89::<0, { BitField_bool_0_1::base_kMask_7f9bd }, { base_kShift_185f4 }>(
+                    value,
+                ),
+        );
     }
 
     #[inline]
-    pub unsafe fn is_linear_executable(this: *const Self) -> bool { Self::bit_field(this).base.get_BitField_bool_1_1() }
+    pub unsafe fn is_linear_executable(this: *const Self) -> bool {
+        Self::bit_field(this).base.internal_get_const_64_fa84f::<1, { BitField_bool_1_1::base_kMask_abb4b }>()
+    }
 }
 
 impl JSRegExpResultIndices {
     pub unsafe fn BuildIndices(
         isolate: *mut Isolate,
-        match_info: DirectHandle_RegExpMatchInfo,
-        re_data: DirectHandle_RegExpData,
-    ) -> DirectHandle_JSRegExpResultIndices {
-        let indices = DirectHandle_JSRegExpResultIndices::new_JSRegExpResultIndices(Cast_4ff1(
-            Factory::NewJSObjectFromMap(
-                Isolate::factory(isolate),
-                DirectHandle_Map::new_Map(Isolate::regexp_result_indices_map(isolate)),
-                allocation_type::kYoung,
-                MaybeDirectHandle_AllocationSite::new_NullMaybeHandleType(kNullMaybeHandle),
-                new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
-            ),
-            SourceLocation::CurrentIfDebug(),
-        ));
+        match_info: DirectHandle<RegExpMatchInfo>,
+        re_data: DirectHandle<RegExpData>,
+    ) -> DirectHandle<Self> {
+        let indices =
+            DirectHandle::<Self>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<JSObject, Self>(
+                Factory::NewJSObjectFromMap(
+                    Isolate::factory(isolate),
+                    DirectHandle::<Map>::internal_new_T_674_f08ef(Isolate::regexp_result_indices_map(isolate)),
+                    allocation_type::kYoung,
+                    MaybeDirectHandle::<AllocationSite>::new_NullMaybeHandleType(kNullMaybeHandle),
+                    new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
+                ),
+                SourceLocation::CurrentIfDebug(),
+            ));
         // Initialize indices length to avoid having a partially initialized object
         // should GC be triggered by creating a NewFixedArray.
-        JSArray::set_length(indices.op_arrow().op_arrow().op_arrow() as *mut JSArray, Smi::zero());
+        JSArray::set_length(indices.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut JSArray, Smi::zero());
         // Build indices array from RegExpMatchInfo.
-        let num_indices = RegExpMatchInfo::number_of_capture_registers(match_info.op_arrow().op_arrow().op_arrow());
-        let num_results: i32 = num_indices >> 1;
-        let indices_array = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::NewFixedArray(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
-            num_results as u32,
-            allocation_type::kYoung,
-            AllocationHint::new(),
-        ));
+        let num_indices = RegExpMatchInfo::number_of_capture_registers(
+            match_info.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+        );
+        let num_results = num_indices >> 1;
+        let indices_array = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
+            FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                num_results as u32,
+                allocation_type::kYoung,
+                AllocationHint::new(),
+            ),
+        );
         JSArray::SetContent(
             isolate,
-            DirectHandle_JSArray::new_JSRegExpResultIndices(indices),
-            DirectHandle_FixedArrayBase::new_FixedArray_DirectHandle_FixedArray(indices_array),
+            DirectHandle::<JSArray>::new_T_669::<Self>(indices),
+            DirectHandle::<FixedArrayBase>::new_T_669::<FixedArray>(indices_array),
         );
         for i in 0..num_results {
             let start_offset = RegExpMatchInfo::capture(
-                match_info.op_arrow().op_arrow().op_arrow(),
+                match_info.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 RegExpMatchInfo::capture_start_index(i),
             );
             let end_offset = RegExpMatchInfo::capture(
-                match_info.op_arrow().op_arrow().op_arrow(),
+                match_info.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 RegExpMatchInfo::capture_end_index(i),
             );
             // Any unmatched captures are set to undefined, otherwise we set them to a
             // subarray of the indices.
             if start_offset == -1 {
-                TaggedArrayBase_FixedArray_Object::set(
-                    indices_array.op_arrow().op_arrow().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                    indices_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                        as *mut TaggedArrayBase_FixedArray_Object,
                     i as u32,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base,
                     ),
-                    TaggedArrayBase_FixedArray_Object::kDefaultMode,
+                    kDefaultMode,
                 );
             } else {
-                let indices_sub_array = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::NewFixedArray(
-                    Isolate::factory(isolate) as *mut FactoryBase_Factory,
-                    2,
-                    allocation_type::kYoung,
-                    AllocationHint::new(),
-                ));
-                TaggedArrayBase_FixedArray_Object::set_Object_enable_if_0(
-                    indices_sub_array.op_arrow().op_arrow().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                let indices_sub_array = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
+                    FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                        2,
+                        allocation_type::kYoung,
+                        AllocationHint::new(),
+                    ),
+                );
+                TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                    indices_sub_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                        as *mut TaggedArrayBase_FixedArray_Object,
                     0,
                     Smi::FromInt(start_offset),
                 );
-                TaggedArrayBase_FixedArray_Object::set_Object_enable_if_0(
-                    indices_sub_array.op_arrow().op_arrow().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                    indices_sub_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                        as *mut TaggedArrayBase_FixedArray_Object,
                     1,
                     Smi::FromInt(end_offset),
                 );
-                let indices_sub_jsarray = DirectHandle_JSArray::new_JSArray(Factory::NewJSArrayWithElements_u32(
-                    Isolate::factory(isolate),
-                    DirectHandle_FixedArrayBase::new_FixedArray_DirectHandle_FixedArray(indices_sub_array),
-                    PACKED_SMI_ELEMENTS,
-                    2,
-                    allocation_type::kYoung,
-                ));
-                TaggedArrayBase_FixedArray_Object::set(
-                    indices_array.op_arrow().op_arrow().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                let indices_sub_jsarray =
+                    DirectHandle::<JSArray>::internal_new_T_674_f08ef(Factory::NewJSArrayWithElements_u32(
+                        Isolate::factory(isolate),
+                        DirectHandle::<FixedArrayBase>::new_T_669::<FixedArray>(indices_sub_array),
+                        PACKED_SMI_ELEMENTS,
+                        2,
+                        allocation_type::kYoung,
+                    ));
+                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                    indices_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                        as *mut TaggedArrayBase_FixedArray_Object,
                     i as u32,
-                    Tagged_Object::new_TaggedImpl_1_usize(indices_sub_jsarray.op_deref().base.base),
-                    TaggedArrayBase_FixedArray_Object::kDefaultMode,
+                    Tagged_Object::new_TaggedImpl_1_usize(
+                        indices_sub_jsarray.internal_op_deref_const_6bcd5().base.base,
+                    ),
+                    kDefaultMode,
                 );
             }
         }
         // If there are no capture groups, set the groups property to undefined.
         let groups_index = FieldIndex::ForDescriptor(
-            HeapObject::map(&raw const (*indices.op_arrow().op_arrow().op_arrow()).base.base.base.base),
+            HeapObject::map(indices.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject),
             InternalIndex::new(Self::kGroupsDescriptorIndex as usize),
         );
-        if RegExpData::type_tag(re_data.op_arrow().op_arrow().op_arrow()) != reg_exp_data_type::IRREGEXP
+        if RegExpData::type_tag(re_data.op_arrow().internal_op_arrow_const_e867b().op_arrow())
+            != reg_exp_data_type::IRREGEXP
             || !IrRegExpData::has_capture_name_map(
-                TrustedCast_IrRegExpData_2832(re_data, SourceLocation::CurrentIfDebug())
-                    .op_arrow()
-                    .op_arrow()
-                    .op_arrow(),
+                internal_TrustedCast_T_SourceLocation_390_5e17d::<RegExpData, IrRegExpData>(
+                    re_data,
+                    SourceLocation::CurrentIfDebug(),
+                )
+                .op_arrow()
+                .internal_op_arrow_const_e867b()
+                .op_arrow(),
             )
         {
             JSObject::FastPropertyAtPut(
-                &raw mut (*indices.op_arrow().op_arrow().op_arrow()).base.base,
+                indices.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut JSObject,
                 groups_index,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base,
@@ -678,32 +856,37 @@ impl JSRegExpResultIndices {
         }
         // Create a groups property which returns a dictionary of named captures to
         // their corresponding capture indices.
-        let names = direct_handle_TrustedFixedArray(
+        let names = internal_direct_handle_T_Isolate_ptr_140_6c2a3::<TrustedFixedArray>(
             IrRegExpData::capture_name_map(
-                TrustedCast_IrRegExpData_2832(re_data, SourceLocation::CurrentIfDebug())
-                    .op_arrow()
-                    .op_arrow()
-                    .op_arrow(),
+                internal_TrustedCast_T_SourceLocation_390_5e17d::<RegExpData, IrRegExpData>(
+                    re_data,
+                    SourceLocation::CurrentIfDebug(),
+                )
+                .op_arrow()
+                .internal_op_arrow_const_e867b()
+                .op_arrow(),
             ),
             isolate,
         );
-        let num_names = (*SafeHeapObjectSize::base_value_a903e(&mut TrustedFixedArrayBase::ulength(
-            &raw const (*names.op_arrow().op_arrow().op_arrow()).base.base,
+        let num_names = (*StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut TrustedFixedArrayBase::ulength(
+            names.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TrustedFixedArrayBase,
         )) >> 1) as i32;
-        let group_names: DirectHandle_HeapObject =
-            DirectHandle_HeapObject::new_NameDictionary_DirectHandle_NameDictionary(Factory::NewNameDictionary(
-                Isolate::factory(isolate),
-                num_names,
-            ));
-        let mut group_names_dict = Cast_NameDictionary_9e3a(group_names, SourceLocation::CurrentIfDebug());
+        let group_names = DirectHandle::<HeapObject>::new_T_669::<NameDictionary>(Factory::NewNameDictionary(
+            Isolate::factory(isolate),
+            num_names,
+        ));
+        let mut group_names_dict = internal_Cast_T_SourceLocation_520_cef79::<HeapObject, NameDictionary>(
+            group_names,
+            SourceLocation::CurrentIfDebug(),
+        );
         for i in 0..num_names {
-            let base_offset: i32 = i.wrapping_mul(2);
+            let base_offset = i.wrapping_mul(2);
             let name_offset = base_offset;
-            let index_offset: i32 = base_offset.wrapping_add(1);
-            let name = DirectHandle_String_::new_Tagged_String__Isolate_ptr(
-                Cast_String__Object_Tagged(
-                    TaggedArrayBase_bb52::get(
-                        names.op_arrow().op_arrow().op_arrow() as *const TaggedArrayBase_bb52,
+            let index_offset = base_offset.wrapping_add(1);
+            let name = DirectHandle::<String_>::internal_new_T_Isolate_ptr_439a9(
+                internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
+                    TaggedArrayBase_bb52::internal_get_u32_const_83419(
+                        names.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_bb52,
                         name_offset as u32,
                     ),
                     SourceLocation::CurrentIfDebug(),
@@ -711,28 +894,38 @@ impl JSRegExpResultIndices {
                 isolate,
             );
             let smi_index = Cast_Smi_Object_Tagged(
-                TaggedArrayBase_bb52::get(
-                    names.op_arrow().op_arrow().op_arrow() as *const TaggedArrayBase_bb52,
+                TaggedArrayBase_bb52::internal_get_u32_const_83419(
+                    names.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_bb52,
                     index_offset as u32,
                 ),
                 SourceLocation::CurrentIfDebug(),
             );
-            let mut capture_indices = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(
-                TaggedArrayBase_FixedArray_Object::get(
-                    indices_array.op_arrow().op_arrow().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            let mut capture_indices = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
+                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    indices_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                        as *const TaggedArrayBase_FixedArray_Object,
                     smi_index.value() as u32,
                 ),
                 isolate,
             );
-            if !IsUndefined(capture_indices.op_deref()) {
-                capture_indices = DirectHandle_Object::new_JSArray_DirectHandle_JSArray(
-                    Cast_JSArray_Object_DirectHandle(capture_indices, SourceLocation::CurrentIfDebug()),
-                );
+            if !IsUndefined(capture_indices.internal_op_deref_const_1a7e3()) {
+                capture_indices =
+                    DirectHandle::<Object>::new_T_669::<JSArray>(internal_Cast_T_SourceLocation_520_cef79::<
+                        Object,
+                        JSArray,
+                    >(
+                        capture_indices, SourceLocation::CurrentIfDebug()
+                    ));
             }
-            let group_entry = HashTable_NameDictionary_bcd9::FindEntry_Isolate(
-                &raw mut (*group_names_dict.op_arrow().op_arrow().op_arrow()).base.base.base,
+            let group_entry = HashTable::<NameDictionary, NameDictionaryShape>::FindEntry_DirectHandle_Name::<
+                { NameDictionaryShape::kMatchNeedsHoleCheck },
+                { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
+                { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
+            >(
+                group_names_dict.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                    as *mut HashTable<NameDictionary, NameDictionaryShape>,
                 isolate,
-                DirectHandle_Name::new_String__DirectHandle_String_(name),
+                DirectHandle::<Name>::new_T_669::<String_>(name),
             );
             // Duplicate group entries are possible if the capture groups are in
             // different alternatives, i.e. only one of them can actually match.
@@ -741,19 +934,24 @@ impl JSRegExpResultIndices {
             // are undefined. In the latter case we don't do anything, in the former
             // case we update the entry.
             if group_entry.is_found() {
-                if !IsUndefined(capture_indices.op_deref()) {
-                    Dictionary_NameDictionary_67b6::ValueAtPut(
-                        &raw mut (*group_names_dict.op_arrow().op_arrow().op_arrow()).base.base,
+                if !IsUndefined(capture_indices.internal_op_deref_const_1a7e3()) {
+                    Dictionary::<NameDictionary, NameDictionaryShape>::ValueAtPut::<
+                        { NameDictionary::kEntryValueIndex },
+                        { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
+                        { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
+                    >(
+                        group_names_dict.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                            as *mut Dictionary<NameDictionary, NameDictionaryShape>,
                         group_entry,
-                        capture_indices.op_deref(),
+                        capture_indices.internal_op_deref_const_1a7e3(),
                         UPDATE_WRITE_BARRIER,
                     );
                 }
             } else {
-                group_names_dict = BaseNameDictionary_NameDictionary_b017::Add_DirectHandle(
+                group_names_dict = BaseNameDictionary::<NameDictionary, NameDictionaryShape>::Add_DirectHandle(
                     isolate,
                     group_names_dict,
-                    DirectHandle_Name::new_String__DirectHandle_String_(name),
+                    DirectHandle::<Name>::new_T_669::<String_>(name),
                     capture_indices,
                     PropertyDetails::Empty(property_cell_type::kNoCell),
                     std::ptr::null_mut::<InternalIndex>(),
@@ -763,22 +961,24 @@ impl JSRegExpResultIndices {
         }
         // Convert group_names to a JSObject and store at the groups property of the
         // result indices.
-        let elements = DirectHandle_FixedArrayBase::new_FixedArray(FactoryBase_Factory::empty_fixed_array(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
-        ));
-        let null = DirectHandle_Null::new_Null(FactoryBase_Factory::null_value(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory
+        let elements = DirectHandle::<FixedArrayBase>::internal_new_T_674_84c5b::<FixedArray>(
+            FactoryBase::<Factory>::internal_empty_fixed_array_fccb0(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        );
+        let null = DirectHandle::<Null>::internal_new_T_674_f08ef(FactoryBase::<Factory>::internal_null_value_df4cf(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         ));
         let js_group_names = Factory::NewSlowJSObjectWithPropertiesAndElements(
             Isolate::factory(isolate),
-            DirectHandle_JSPrototype::new_Null_DirectHandle_Null(null),
+            DirectHandle_JSPrototype::new_T_669::<Null>(null),
             group_names,
             elements,
         );
         JSObject::FastPropertyAtPut(
-            &raw mut (*indices.op_arrow().op_arrow().op_arrow()).base.base,
+            indices.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut JSObject,
             groups_index,
-            Tagged_Object::new_TaggedImpl_1_usize(js_group_names.op_deref().base.base),
+            Tagged_Object::new_TaggedImpl_1_usize(js_group_names.internal_op_deref_const_6bcd5().base.base),
             UPDATE_WRITE_BARRIER,
         );
         indices
@@ -787,13 +987,13 @@ impl JSRegExpResultIndices {
 
 impl JSRegExp {
     // static
-    pub unsafe fn FlagsFromString(isolate: *mut Isolate, flags: DirectHandle_String_) -> optional_Flags_Flag_u32 {
-        let length = String_::length(flags.op_arrow().op_arrow().op_arrow()) as i32;
+    pub unsafe fn FlagsFromString(isolate: *mut Isolate, flags: DirectHandle<String_>) -> optional_Flags_Flag_u32 {
+        let length = String_::length(flags.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as i32;
         // A longer flags string cannot be valid.
         if length > Self::kFlagCount {
-            return optional_Flags_Flag_u32::new();
+            return optional_Flags_Flag_u32::__Cr_new_0c043();
         }
-        let mut value = Flags::new();
+        let mut value = Flags::<i32, i32>::base_new_c6769();
         rt::local!(reader, FlatStringReader);
         FlatStringReader::ctor(
             reader,
@@ -803,60 +1003,67 @@ impl JSRegExp {
         let _reader = rt::guard(reader);
         for i in 0..length {
             let mut flag = Self::FlagFromChar(FlatStringReader::Get(reader, i as u32) as i8);
-            if !flag.base.base.base.base.base.has_value() {
-                return optional_Flags_Flag_u32::new();
+            if !flag.base.base.base.base.base.__Cr_has_value_const_bef97() {
+                return optional_Flags_Flag_u32::__Cr_new_0c043();
             }
-            if op_and(value, *optional_Flag::__Cr_value_6ccef(&raw mut flag)).to_i32() != 0 {
-                return optional_Flags_Flag_u32::new();
+            if base_op_and_T_T_10d27(value, *__Cr_optional_15d95::<i32>::__Cr_value_f7c19(&raw mut flag)).to_i32() != 0
+            {
+                return optional_Flags_Flag_u32::__Cr_new_0c043();
             }
-            Flags::op_or_assign(&raw mut value, *optional_Flag::__Cr_value_6ccef(&raw mut flag));
+            Flags::<i32, i32>::base_op_or_assign_T_4c4fb(
+                &raw mut value,
+                *__Cr_optional_15d95::<i32>::__Cr_value_f7c19(&raw mut flag),
+            );
         }
-        optional_Flags_Flag_u32::new_Flags_Flag_u32_0(Self::AsJSRegExpFlags(value))
+        optional_Flags_Flag_u32::__Cr_new_T_389_124fd(Self::AsJSRegExpFlags(value))
     }
 
     // static
-    pub unsafe fn StringFromFlags(isolate: *mut Isolate, flags: base_Flags_Flag_u32_bca5a) -> DirectHandle_String_ {
-        rt::local!(buffer, array_i8_10);
-        DirectHandle_String_::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
-            Self::FlagsToString(flags, buffer),
-            allocation_type::kYoung,
-        ))
+    pub unsafe fn StringFromFlags(isolate: *mut Isolate, flags: Flags<u32, u32>) -> DirectHandle<String_> {
+        rt::local!(buffer, __Cr_array_b7f31<i8, 10>);
+        DirectHandle::<String_>::internal_new_T_674_f08ef(
+            FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                Self::FlagsToString(flags, buffer),
+                allocation_type::kYoung,
+            ),
+        )
     }
 
     // static
     pub unsafe fn New(
         isolate: *mut Isolate,
-        original_source: DirectHandle_String_,
-        flags: base_Flags_Flag_u32_bca5a,
+        original_source: DirectHandle<String_>,
+        flags: Flags<u32, u32>,
         backtrack_limit: u32,
-    ) -> MaybeDirectHandle_JSRegExp {
-        let constructor = DirectHandle_JSFunction::new_JSFunction(Isolate::regexp_function(isolate));
-        let regexp = DirectHandle_JSRegExp::new_JSRegExp(Cast_JSRegExp_JSObject_Handle(
-            Factory::NewJSObject(
-                Isolate::factory(isolate),
-                constructor,
-                allocation_type::kYoung,
-                new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
-            ),
-            SourceLocation::CurrentIfDebug(),
-        ));
+    ) -> MaybeDirectHandle<Self> {
+        let constructor = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::regexp_function(isolate));
+        let regexp =
+            DirectHandle::<Self>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<JSObject, Self>(
+                Factory::NewJSObject(
+                    Isolate::factory(isolate),
+                    constructor,
+                    allocation_type::kYoung,
+                    new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
+                ),
+                SourceLocation::CurrentIfDebug(),
+            ));
         // Clear the data field, as a GC can be triggered before the field is set
         // during compilation.
-        Self::clear_data(regexp.op_arrow().op_arrow().op_arrow());
+        Self::clear_data(regexp.op_arrow().internal_op_arrow_const_e867b().op_arrow());
         Self::Initialize_Flags_Flag_u32(isolate, regexp, original_source, flags, backtrack_limit)
     }
 
     // static
     pub unsafe fn Initialize(
         isolate: *mut Isolate,
-        regexp: DirectHandle_JSRegExp,
-        original_source: DirectHandle_String_,
-        flags_string: DirectHandle_String_,
-    ) -> MaybeDirectHandle_JSRegExp {
+        regexp: DirectHandle<Self>,
+        original_source: DirectHandle<String_>,
+        flags_string: DirectHandle<String_>,
+    ) -> MaybeDirectHandle<Self> {
         let mut flags = Self::FlagsFromString(isolate, flags_string);
-        if !flags.base.base.base.base.base.has_value()
-            || !RegExp::VerifyFlags(Self::AsRegExpFlags(*optional_Flags_Flag_u32::value(&raw mut flags)))
+        if !flags.base.base.base.base.base.__Cr_has_value_const_bef97()
+            || !RegExp::VerifyFlags(Self::AsRegExpFlags(*optional_Flags_Flag_u32::__Cr_value_f7c19(&raw mut flags)))
         {
             let isolate__ = isolate;
             Isolate::Throw(
@@ -867,20 +1074,20 @@ impl JSRegExp {
                         message_template::kInvalidRegExpFlags,
                         flags_string,
                     )
-                    .op_deref()
+                    .internal_op_deref_const_a21ff()
                     .base
                     .base,
                 ),
                 std::ptr::null_mut::<MessageLocation>(),
                 false,
             );
-            return MaybeDirectHandle_JSRegExp::new_NullMaybeType(kNullMaybe);
+            return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
         }
         Self::Initialize_Flags_Flag_u32(
             isolate,
             regexp,
             original_source,
-            *optional_Flags_Flag_u32::value(&raw mut flags),
+            *optional_Flags_Flag_u32::__Cr_value_f7c19(&raw mut flags),
             Self::kNoBacktrackLimit,
         )
     }
@@ -888,63 +1095,67 @@ impl JSRegExp {
     // static
     pub unsafe fn Initialize_Flags_Flag_u32(
         isolate: *mut Isolate,
-        regexp: DirectHandle_JSRegExp,
-        mut original_source: DirectHandle_String_,
-        flags: base_Flags_Flag_u32_bca5a,
+        regexp: DirectHandle<Self>,
+        mut original_source: DirectHandle<String_>,
+        flags: Flags<u32, u32>,
         backtrack_limit: u32,
-    ) -> MaybeDirectHandle_JSRegExp {
+    ) -> MaybeDirectHandle<Self> {
         let factory = Isolate::factory(isolate);
         // If source is the empty string we set it to "(?:)" instead as
         // suggested by ECMA-262, 5th, section 15.10.4.1.
-        if String_::length(original_source.op_arrow().op_arrow().op_arrow()) == 0 {
-            original_source = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::query_colon_string(
-                factory as *mut FactoryBase_Factory,
-            ));
+        if String_::length(original_source.op_arrow().internal_op_arrow_const_e867b().op_arrow()) == 0 {
+            original_source = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_query_colon_string_97e00(factory as *mut FactoryBase<Factory>),
+            );
         }
         original_source = String_::Flatten_String__DirectHandle(isolate, original_source, allocation_type::kYoung);
         if RegExp::Compile(isolate, regexp, original_source, Self::AsRegExpFlags(flags), backtrack_limit).IsEmpty() {
-            return MaybeDirectHandle_JSRegExp::new_NullMaybeType(kNullMaybe);
+            return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
         }
         Self::set_flags(
-            regexp.op_arrow().op_arrow().op_arrow(),
+            regexp.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
             Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(flags.to_u32() as i32).base),
             UPDATE_WRITE_BARRIER,
         );
-        let map = HeapObject::map(&raw const (*regexp.op_arrow().op_arrow().op_arrow()).base.base.base);
+        let map = HeapObject::map(regexp.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject);
         let constructor = Map::GetConstructor(map.op_arrow());
         if IsJSFunction(constructor)
             && JSFunction::initial_map(
-                Cast_JSFunction_Object_Tagged(constructor, SourceLocation::CurrentIfDebug()).op_arrow(),
+                internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
+                    constructor,
+                    SourceLocation::CurrentIfDebug(),
+                )
+                .op_arrow(),
             )
             .base
             .base
-            .op_eq_1_usize(map.base.base)
+            .op_eq::<1>(map.base.base)
         {
             // If we still have the original map, set in-object properties directly.
             JSObject::InObjectPropertyPutAtOffset(
-                regexp.op_arrow().op_arrow().op_arrow() as *mut JSObject,
+                regexp.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut JSObject,
                 Self::kLastIndexOffset,
                 Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(Self::kInitialLastIndexValue).base),
                 SKIP_WRITE_BARRIER,
             );
         } else if Object::SetProperty_Isolate_ptr(
             isolate,
-            DirectHandle_JSAny::new_JSRegExp(regexp),
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::lastIndex_string(
-                factory as *mut FactoryBase_Factory,
-            )),
-            DirectHandle_Object::new_Smi_DirectHandle_Smi(DirectHandle_Smi::new_Tagged_Smi_Isolate_ptr(
+            DirectHandle::<JSAny>::new_T_669::<Self>(regexp),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_lastIndex_string_c2485(factory as *mut FactoryBase<Factory>),
+            ),
+            DirectHandle::<Object>::new_T_669::<Smi>(DirectHandle::<Smi>::new_Tagged_Smi_Isolate_ptr(
                 Smi::FromInt(Self::kInitialLastIndexValue),
                 isolate,
             )),
             store_origin::kMaybeKeyed,
-            Nothing_ShouldThrow(),
+            v8_Nothing_135_f3b17(),
         )
         .IsEmpty()
         {
-            return MaybeDirectHandle_JSRegExp::new_NullMaybeType(kNullMaybe);
+            return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
         }
-        MaybeDirectHandle_JSRegExp::new_JSRegExp(regexp)
+        MaybeDirectHandle::<Self>::new_T_259::<Self>(regexp)
     }
 }
 
@@ -953,20 +1164,20 @@ impl RegExpData {
         if Self::type_tag(this) != reg_exp_data_type::IRREGEXP {
             return false;
         }
-        let re_data = TrustedCast_IrRegExpData_RegExpData(this);
+        let re_data = TrustedCast::<Self, IrRegExpData>(this);
         IrRegExpData::has_latin1_code(re_data.op_arrow()) || IrRegExpData::has_uc16_code(re_data.op_arrow())
     }
 
-    pub unsafe fn QuickCheckRejects(this: *const Self, subject: Vector_const_u8, index: i32) -> bool {
+    pub unsafe fn QuickCheckRejects(this: *const Self, subject: base_Vector_d161b<u8>, index: i32) -> bool {
         if (Self::internal_flags(this) & Self::kHasQuickCheck) == 0 {
             return false;
         }
-        let remaining: i32 = subject.length().wrapping_sub(index);
+        let remaining = subject.length().wrapping_sub(index);
         // The mask compares four characters at once, so it needs four to be left.
         // Near the end of the subject we skip it and fall through to the bitset,
         // which only ever looks at one.
         if Self::quick_check_mask(this) != 0 && remaining >= size_of::<u32>() as i32 {
-            let chars = ReadUnalignedValue_u32(subject.begin().offset(index as isize) as usize);
+            let chars = base_ReadUnalignedValue_usize_28_77a81::<u32>(subject.begin().offset(index as isize) as usize);
             if (chars & Self::quick_check_mask(this)) != Self::quick_check_value(this) {
                 return true;
             }
@@ -978,8 +1189,8 @@ impl RegExpData {
             return false;
         }
         let parts = Self::QuickCheckBitsetBit(*subject.op_index(index as usize));
-        let word: *const i32 = get_0_i32_u32_616(&raw const parts);
-        let bit: *const u32 = get_1_i32_u32_616(&raw const parts);
+        let word = __Cr_get_T_616_81f49::<i32, u32>(&raw const parts);
+        let bit = __Cr_get_T_616_631ff::<i32, u32>(&raw const parts);
         (*(&raw const (*this).quick_check_reject_bitset_ as *const u32).offset(*word as isize) & *bit) != 0
     }
 }
@@ -1030,12 +1241,12 @@ impl IrRegExpData {
     pub unsafe fn SetBytecodeForExperimental(
         this: *mut Self,
         isolate: *mut Isolate,
-        bytecode: Tagged_TrustedByteArray,
+        bytecode: internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject>,
     ) {
         Self::set_latin1_bytecode(this, bytecode, UPDATE_WRITE_BARRIER);
         Self::set_uc16_bytecode(this, bytecode, UPDATE_WRITE_BARRIER);
-        let trampoline: Tagged_Code =
-            Builtins::code_handle(Isolate::builtins(isolate), builtin::RegExpExperimentalTrampoline).op_deref();
+        let trampoline = Builtins::code_handle(Isolate::builtins(isolate), builtin::RegExpExperimentalTrampoline)
+            .internal_op_deref_const_a21ff();
         Self::set_latin1_code(this, trampoline, UPDATE_WRITE_BARRIER);
         Self::set_uc16_code(this, trampoline, UPDATE_WRITE_BARRIER);
     }
@@ -1045,43 +1256,45 @@ impl IrRegExpData {
 #[derive(Clone, Copy)]
 pub struct JSRegExp {
     pub base: JSObject,
-    pub data_: TrustedPointerMember_RegExpData_7_7,
+    pub data_: TrustedPointerMember<RegExpData>,
     pub flags_: TaggedMember_Object,
 }
 
 pub type JSRegExp_Flag = u32;
 impl JSRegExp {
     pub const kNone: JSRegExp_Flag = 0;
-    pub const kGlobal: JSRegExp_Flag = BitField_bool_0_1::kMask;
-    pub const kIgnoreCase: JSRegExp_Flag = BitField_bool_1_1::kMask;
-    pub const kMultiline: JSRegExp_Flag = BitField_bool_2_1::kMask;
-    pub const kSticky: JSRegExp_Flag = BitField_bool_3_1::kMask;
-    pub const kUnicode: JSRegExp_Flag = BitField_bool_4_1::kMask;
-    pub const kDotAll: JSRegExp_Flag = BitField_bool_5_1::kMask;
-    pub const kLinear: JSRegExp_Flag = BitField_bool_6_1::kMask;
-    pub const kHasIndices: JSRegExp_Flag = BitField_bool_7_1::kMask;
-    pub const kUnicodeSets: JSRegExp_Flag = BitField_bool_8_1::kMask;
+    pub const kGlobal: JSRegExp_Flag = BitField_bool_0_1::base_kMask_7f9bd;
+    pub const kIgnoreCase: JSRegExp_Flag = BitField_bool_1_1::base_kMask_abb4b;
+    pub const kMultiline: JSRegExp_Flag = BitField_bool_2_1::base_kMask_79836;
+    pub const kSticky: JSRegExp_Flag = BitField_bool_3_1::base_kMask_5ca20;
+    pub const kUnicode: JSRegExp_Flag = BitField_bool_4_1::base_kMask_3af7d;
+    pub const kDotAll: JSRegExp_Flag = BitField_bool_5_1::base_kMask_1b288;
+    pub const kLinear: JSRegExp_Flag = BitField_bool_6_1::base_kMask_f0941;
+    pub const kHasIndices: JSRegExp_Flag = BitField_bool_7_1::base_kMask_b92b5;
+    pub const kUnicodeSets: JSRegExp_Flag = BitField_bool_8_1::base_kMask_60a10;
 
     pub const kFlagCount: i32 = 9;
 
     #[inline]
-    pub unsafe fn AsJSRegExpFlags(f: Flags) -> base_Flags_Flag_u32_bca5a {
-        base_Flags_Flag_u32_bca5a::new_u32(f.to_i32() as u32)
+    pub unsafe fn AsJSRegExpFlags(f: Flags<i32, i32>) -> Flags<u32, u32> {
+        Flags::<u32, u32>::base_new_T_8f479(f.to_i32() as u32)
     }
 
     #[inline]
-    pub unsafe fn AsRegExpFlags(f: base_Flags_Flag_u32_bca5a) -> Flags { Flags::new_i32(f.to_u32() as i32) }
+    pub unsafe fn AsRegExpFlags(f: Flags<u32, u32>) -> Flags<i32, i32> {
+        Flags::<i32, i32>::base_new_T_8f479(f.to_u32() as i32)
+    }
 
     #[inline]
-    pub unsafe fn FlagFromChar(c: i8) -> optional_Flag {
+    pub unsafe fn FlagFromChar(c: i8) -> __Cr_optional_15d95<i32> {
         let mut f = TryFlagFromChar(c);
-        if !f.base.base.base.base.base.has_value() {
+        if !f.base.base.base.base.base.__Cr_has_value_const_bef97() {
             return f;
         }
-        if *optional_Flag::__Cr_value_6ccef(&raw mut f) == flag::kLinear
+        if *__Cr_optional_15d95::<i32>::__Cr_value_f7c19(&raw mut f) == flag::kLinear
             && !(*v8_flags.p()).enable_experimental_regexp_engine.to_bool()
         {
-            return optional_Flag::new();
+            return __Cr_optional_15d95::<i32>::__Cr_new_fc009();
         }
         f
     }
@@ -1137,8 +1350,8 @@ impl JSRegExp {
 }
 
 #[inline]
-pub unsafe fn op_or(lhs: JSRegExp_Flag, rhs: JSRegExp_Flag) -> base_Flags_Flag_u32_bca5a {
-    crate::src::copies::base::flags::op_or(base_Flags_Flag_u32_bca5a::new_Flag(lhs), rhs)
+pub unsafe fn op_or(lhs: JSRegExp_Flag, rhs: JSRegExp_Flag) -> Flags<u32, u32> {
+    base_op_or_T_T_bc933(Flags::<u32, u32>::base_new_T_a7beb(lhs), rhs)
 }
 
 #[repr(C)]
@@ -1160,7 +1373,7 @@ pub struct RegExpData {
     // EXPERIMENTAL data is already an IrRegExpData, but shares the exec path's
     // check with IRREGEXP and does not fill the fields in either, so the fields
     // stay dead there whichever class they live on.
-    pub quick_check_reject_bitset_: [u32; 8],
+    pub quick_check_reject_bitset_: [u32; RegExpData::kQuickCheckBitsetWords as usize],
     pub internal_flags_: u32,
 }
 
@@ -1182,8 +1395,8 @@ impl RegExpData {
     // Where |c| lives in the bitset: which word to load, and which bit to test
     // in it.  For 'a' (97) that is word 3, bit 1.
     #[inline]
-    pub unsafe fn QuickCheckBitsetBit(c: u8) -> pair_i32_u32 {
-        pair_i32_u32::new_i32_u32_0(
+    pub unsafe fn QuickCheckBitsetBit(c: u8) -> pair<i32, u32> {
+        pair::<i32, u32>::__Cr_new_T_T_155_a811d(
             c as i32 / Self::kQuickCheckBitsetBitsPerWord,
             1u32.wrapping_shl((c as i32 % Self::kQuickCheckBitsetBitsPerWord) as u32),
         )
@@ -1206,7 +1419,7 @@ impl RegExpData {
 #[derive(Clone, Copy)]
 pub struct RegExpDataWrapper {
     pub base: Struct,
-    pub data_: TrustedPointerMember_RegExpData_7_7,
+    pub data_: TrustedPointerMember<RegExpData>,
 }
 
 #[repr(C)]
@@ -1223,33 +1436,43 @@ pub struct IrRegExpData {
     pub latin1_bytecode_: TaggedMember_TrustedByteArray_f465,
     pub uc16_bytecode_: TaggedMember_TrustedByteArray_f465,
     pub capture_name_map_: TaggedMember_7b52,
-    pub latin1_code_: CodePointerMember,
-    pub uc16_code_: CodePointerMember,
+    pub latin1_code_: TrustedPointerMember<Code>,
+    pub uc16_code_: TrustedPointerMember<Code>,
     pub max_register_count_: TaggedMember_Smi,
     pub capture_count_: TaggedMember_Smi,
     pub ticks_until_tier_up_: TaggedMember_Smi,
     pub backtrack_limit_: TaggedMember_Smi,
-    pub bit_field_: SmiBitFieldMember_Bits,
+    pub bit_field_: SmiBitFieldMember<IrRegExpData_Bits>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IrRegExpData_Bits {
-    pub base: internal_BitFieldGroup_Bits_u32_8de45,
+    pub base: BitFieldGroup<IrRegExpData_Bits, u32>,
 }
 
 impl IrRegExpData_Bits {
     #[inline]
-    pub unsafe fn new_u32(p1: u32) -> Self { Self { base: internal_BitFieldGroup_Bits_u32_8de45::new_u32(p1) } }
+    pub unsafe fn new_u32(p1: u32) -> Self { Self { base: BitFieldGroup::<Self, u32>::new_T(p1) } }
 
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: internal_BitFieldGroup_Bits_u32_8de45::new() } }
+    pub unsafe fn new() -> Self { Self { base: BitFieldGroup::<Self, u32>::internal_new_19a1f() } }
 
     #[inline]
-    pub unsafe fn with_can_be_zero_length(self, value: bool) -> Self { self.base.with_BitField_bool_0_1(value) }
+    pub unsafe fn with_can_be_zero_length(self, value: bool) -> Self {
+        self.base
+            .internal_with_bool_const_70_a0e89::<0, { BitField_bool_0_1::base_kMask_7f9bd }, { base_kShift_185f4 }>(
+                value,
+            )
+    }
 
     #[inline]
-    pub unsafe fn with_is_linear_executable(self, value: bool) -> Self { self.base.with_BitField_bool_1_1(value) }
+    pub unsafe fn with_is_linear_executable(self, value: bool) -> Self {
+        self.base
+            .internal_with_bool_const_70_a0e89::<1, { BitField_bool_1_1::base_kMask_abb4b }, { base_kShift_41d33 }>(
+                value,
+            )
+    }
 }
 
 #[repr(C)]

@@ -1,14 +1,14 @@
 // From third_party/fast_float/src/include/fast_float/digit_comparison.h
 
-use crate::lib::__bit::bit_cast::bit_cast_usize_f64;
-use crate::lib::__iterator::distance::{__Cr_distance_const_u16_ptr_u16_ptr_u16_ptr_73_250fa, distance_const_i8_ptr};
+use crate::lib::__bit::bit_cast::__Cr_bit_cast_T_34_6f73d;
+use crate::lib::__iterator::distance::__Cr_distance_T_T_73_8171f;
 use crate::third_party::fast_float::src::include::fast_float::ascii_number::{
-    parse_eight_digits_unrolled_i8, parse_eight_digits_unrolled_u16, parsed_number_string, parsed_number_string_t_u16,
+    parse_eight_digits_unrolled_i8, parse_eight_digits_unrolled_u16, parsed_number_string_t,
 };
 use crate::third_party::fast_float::src::include::fast_float::bigint::bigint;
 use crate::third_party::fast_float::src::include::fast_float::float_common::{
-    adjusted_mantissa, binary_format_f64, cpp20_and_in_constexpr, int_cmp_len_i8, int_cmp_len_u16, int_cmp_zeros_i8,
-    int_cmp_zeros_u16, invalid_am_bias, span_const_i8, span_const_u16, to_float_f64,
+    adjusted_mantissa, binary_format_f64, cpp20_and_in_constexpr, int_cmp_len, int_cmp_zeros, invalid_am_bias, span,
+    to_float_f64,
 };
 
 // 1e0 to 1e19
@@ -59,8 +59,8 @@ pub unsafe fn to_extended_f64(value: f64) -> adjusted_mantissa {
     let mantissa_mask: usize = 0xfffffffffffff;
     let hidden_bit_mask: usize = 4503599627370496;
     let mut am = adjusted_mantissa::new();
-    let bias: i32 = binary_format_f64::mantissa_explicit_bits().wrapping_sub(binary_format_f64::minimum_exponent());
-    let bits: usize = bit_cast_usize_f64(&raw const value);
+    let bias = binary_format_f64::mantissa_explicit_bits().wrapping_sub(binary_format_f64::minimum_exponent());
+    let bits = __Cr_bit_cast_T_34_6f73d::<f64, usize>(&raw const value);
     if (bits & exponent_mask) == 0 {
         // denormal
         am.power2 = 1i32.wrapping_sub(bias);
@@ -95,7 +95,7 @@ pub unsafe fn fast_float_round_f64_Lambda_adjusted_mantissa_ref_Lambda_105_f07e7
     let mantissa_shift: i32 = 64i32.wrapping_sub(binary_format_f64::mantissa_explicit_bits()).wrapping_sub(1);
     if (*am).power2.wrapping_neg() >= mantissa_shift {
         // have a denormal float
-        let shift: i32 = (*am).power2.wrapping_neg().wrapping_add(1);
+        let shift = (*am).power2.wrapping_neg().wrapping_add(1);
         positive_digit_comp_f64_Lambda::call(&raw const cb, am, if shift < 64 { shift } else { 64 });
         // check for round-up: if rounding-nearest carried us to the hidden bit.
         (*am).power2 = if (*am).mantissa < 1usize.wrapping_shl(binary_format_f64::mantissa_explicit_bits() as u32) {
@@ -128,7 +128,7 @@ pub unsafe fn fast_float_round_f64_Lambda_adjusted_mantissa_ref_Lambda_105_68dbd
     let mantissa_shift: i32 = 64i32.wrapping_sub(binary_format_f64::mantissa_explicit_bits()).wrapping_sub(1);
     if (*am).power2.wrapping_neg() >= mantissa_shift {
         // have a denormal float
-        let shift: i32 = (*am).power2.wrapping_neg().wrapping_add(1);
+        let shift = (*am).power2.wrapping_neg().wrapping_add(1);
         negative_digit_comp_f64_Lambda_374::call(&raw const cb, am, if shift < 64 { shift } else { 64 });
         // check for round-up: if rounding-nearest carried us to the hidden bit.
         (*am).power2 = if (*am).mantissa < 1usize.wrapping_shl(binary_format_f64::mantissa_explicit_bits() as u32) {
@@ -161,7 +161,7 @@ pub unsafe fn fast_float_round_f64_Lambda_adjusted_mantissa_ref_Lambda_105_4664f
     let mantissa_shift: i32 = 64i32.wrapping_sub(binary_format_f64::mantissa_explicit_bits()).wrapping_sub(1);
     if (*am).power2.wrapping_neg() >= mantissa_shift {
         // have a denormal float
-        let shift: i32 = (*am).power2.wrapping_neg().wrapping_add(1);
+        let shift = (*am).power2.wrapping_neg().wrapping_add(1);
         negative_digit_comp_f64_Lambda_396::call(&raw const cb, am, if shift < 64 { shift } else { 64 });
         // check for round-up: if rounding-nearest carried us to the hidden bit.
         (*am).power2 = if (*am).mantissa < 1usize.wrapping_shl(binary_format_f64::mantissa_explicit_bits() as u32) {
@@ -194,9 +194,9 @@ pub unsafe fn fast_float_round_nearest_tie_even_Lambda_adjusted_mantissa_ref_i32
 ) {
     let mask: usize = if shift == 64 { usize::MAX } else { 1usize.wrapping_shl(shift as u32).wrapping_sub(1) };
     let halfway: usize = if shift == 0 { 0 } else { 1usize.wrapping_shl(shift.wrapping_sub(1) as u32) };
-    let truncated_bits: usize = (*am).mantissa & mask;
-    let is_above: bool = truncated_bits > halfway;
-    let is_halfway: bool = truncated_bits == halfway;
+    let truncated_bits = (*am).mantissa & mask;
+    let is_above = truncated_bits > halfway;
+    let is_halfway = truncated_bits == halfway;
     // shift digits into position
     if shift == 64 {
         (*am).mantissa = 0;
@@ -204,7 +204,7 @@ pub unsafe fn fast_float_round_nearest_tie_even_Lambda_adjusted_mantissa_ref_i32
         (*am).mantissa = (*am).mantissa.wrapping_shr(shift as u32);
     }
     (*am).power2 = (*am).power2.wrapping_add(shift);
-    let is_odd: bool = ((*am).mantissa & 1) == 1;
+    let is_odd = ((*am).mantissa & 1) == 1;
     (*am).mantissa = (*am).mantissa.wrapping_add(positive_digit_comp_f64_Lambda_call_Lambda::call(
         &raw const cb,
         is_odd,
@@ -221,9 +221,9 @@ pub unsafe fn fast_float_round_nearest_tie_even_Lambda_adjusted_mantissa_ref_i32
 ) {
     let mask: usize = if shift == 64 { usize::MAX } else { 1usize.wrapping_shl(shift as u32).wrapping_sub(1) };
     let halfway: usize = if shift == 0 { 0 } else { 1usize.wrapping_shl(shift.wrapping_sub(1) as u32) };
-    let truncated_bits: usize = (*am).mantissa & mask;
-    let is_above: bool = truncated_bits > halfway;
-    let is_halfway: bool = truncated_bits == halfway;
+    let truncated_bits = (*am).mantissa & mask;
+    let is_above = truncated_bits > halfway;
+    let is_halfway = truncated_bits == halfway;
     // shift digits into position
     if shift == 64 {
         (*am).mantissa = 0;
@@ -231,7 +231,7 @@ pub unsafe fn fast_float_round_nearest_tie_even_Lambda_adjusted_mantissa_ref_i32
         (*am).mantissa = (*am).mantissa.wrapping_shr(shift as u32);
     }
     (*am).power2 = (*am).power2.wrapping_add(shift);
-    let is_odd: bool = ((*am).mantissa & 1) == 1;
+    let is_odd = ((*am).mantissa & 1) == 1;
     (*am).mantissa = (*am).mantissa.wrapping_add(negative_digit_comp_f64_Lambda_call_Lambda::call(
         &raw const cb,
         is_odd,
@@ -253,14 +253,13 @@ pub unsafe fn round_down(am: *mut adjusted_mantissa, shift: i32) {
 #[inline(always)]
 pub unsafe fn skip_zeros_u16(first: *mut *const u16, last: *const u16) {
     let mut val: usize = 0;
-    while !cpp20_and_in_constexpr()
-        && __Cr_distance_const_u16_ptr_u16_ptr_u16_ptr_73_250fa(*first, last) >= int_cmp_len_u16() as isize
+    while !cpp20_and_in_constexpr() && __Cr_distance_T_T_73_8171f::<u16>(*first, last) >= int_cmp_len::<u16>() as isize
     {
         val = (*first as *const usize).read_unaligned();
-        if val != int_cmp_zeros_u16() {
+        if val != int_cmp_zeros::<u16>() {
             break;
         }
-        *first = (*first).offset(int_cmp_len_u16() as isize);
+        *first = (*first).offset(int_cmp_len::<u16>() as isize);
     }
     while *first != last {
         if **first != b'0' as u16 {
@@ -273,12 +272,12 @@ pub unsafe fn skip_zeros_u16(first: *mut *const u16, last: *const u16) {
 #[inline(always)]
 pub unsafe fn skip_zeros_i8(first: *mut *const i8, last: *const i8) {
     let mut val: usize = 0;
-    while !cpp20_and_in_constexpr() && distance_const_i8_ptr(*first, last) >= int_cmp_len_i8() as isize {
+    while !cpp20_and_in_constexpr() && __Cr_distance_T_T_73_8171f::<i8>(*first, last) >= int_cmp_len::<i8>() as isize {
         val = (*first as *const usize).read_unaligned();
-        if val != int_cmp_zeros_i8() {
+        if val != int_cmp_zeros::<i8>() {
             break;
         }
-        *first = (*first).offset(int_cmp_len_i8() as isize);
+        *first = (*first).offset(int_cmp_len::<i8>() as isize);
     }
     while *first != last {
         if **first as u8 != b'0' {
@@ -294,14 +293,12 @@ pub unsafe fn skip_zeros_i8(first: *mut *const i8, last: *const i8) {
 pub unsafe fn is_truncated_u16_u16_ptr(mut first: *const u16, last: *const u16) -> bool {
     // do 8-bit optimizations, can just compare to 8 literal 0s.
     let mut val: usize = 0;
-    while !cpp20_and_in_constexpr()
-        && __Cr_distance_const_u16_ptr_u16_ptr_u16_ptr_73_250fa(first, last) >= int_cmp_len_u16() as isize
-    {
+    while !cpp20_and_in_constexpr() && __Cr_distance_T_T_73_8171f::<u16>(first, last) >= int_cmp_len::<u16>() as isize {
         val = (first as *const usize).read_unaligned();
-        if val != int_cmp_zeros_u16() {
+        if val != int_cmp_zeros::<u16>() {
             return true;
         }
-        first = first.offset(int_cmp_len_u16() as isize);
+        first = first.offset(int_cmp_len::<u16>() as isize);
     }
     while first != last {
         if *first != b'0' as u16 {
@@ -316,12 +313,12 @@ pub unsafe fn is_truncated_u16_u16_ptr(mut first: *const u16, last: *const u16) 
 pub unsafe fn is_truncated_i8_i8_ptr(mut first: *const i8, last: *const i8) -> bool {
     // do 8-bit optimizations, can just compare to 8 literal 0s.
     let mut val: usize = 0;
-    while !cpp20_and_in_constexpr() && distance_const_i8_ptr(first, last) >= int_cmp_len_i8() as isize {
+    while !cpp20_and_in_constexpr() && __Cr_distance_T_T_73_8171f::<i8>(first, last) >= int_cmp_len::<i8>() as isize {
         val = (first as *const usize).read_unaligned();
-        if val != int_cmp_zeros_i8() {
+        if val != int_cmp_zeros::<i8>() {
             return true;
         }
-        first = first.offset(int_cmp_len_i8() as isize);
+        first = first.offset(int_cmp_len::<i8>() as isize);
     }
     while first != last {
         if *first as u8 != b'0' {
@@ -333,10 +330,10 @@ pub unsafe fn is_truncated_i8_i8_ptr(mut first: *const i8, last: *const i8) -> b
 }
 
 #[inline(always)]
-pub unsafe fn is_truncated_u16(s: span_const_u16) -> bool { is_truncated_u16_u16_ptr(s.ptr, s.ptr.add(s.len())) }
+pub unsafe fn is_truncated_u16(s: span<u16>) -> bool { is_truncated_u16_u16_ptr(s.ptr, s.ptr.add(s.len())) }
 
 #[inline(always)]
-pub unsafe fn is_truncated_i8(s: span_const_i8) -> bool { is_truncated_i8_i8_ptr(s.ptr, s.ptr.add(s.len())) }
+pub unsafe fn is_truncated_i8(s: span<i8>) -> bool { is_truncated_i8_i8_ptr(s.ptr, s.ptr.add(s.len())) }
 
 #[inline(always)]
 pub unsafe fn parse_eight_digits_u16(p: *mut *const u16, value: *mut usize, counter: *mut usize, count: *mut usize) {
@@ -388,7 +385,7 @@ pub unsafe fn round_up_bigint(big: *mut bigint, count: *mut usize) {
 #[inline]
 pub unsafe fn parse_mantissa_u16(
     result: *mut bigint,
-    num: *mut parsed_number_string_t_u16,
+    num: *mut parsed_number_string_t<u16>,
     max_digits: usize,
     digits: *mut usize,
 ) {
@@ -401,11 +398,11 @@ pub unsafe fn parse_mantissa_u16(
     let step: usize = 19;
     // process all integer digits.
     let mut p = (*num).integer.ptr;
-    let mut pend: *const u16 = p.add((*num).integer.len());
+    let mut pend = p.add((*num).integer.len());
     skip_zeros_u16(&raw mut p, pend);
     // process all digits, in increments of step per loop
     while p != pend {
-        while __Cr_distance_const_u16_ptr_u16_ptr_u16_ptr_73_250fa(p, pend) >= 8
+        while __Cr_distance_T_T_73_8171f::<u16>(p, pend) >= 8
             && step.wrapping_sub(counter) >= 8
             && max_digits.wrapping_sub(*digits) >= 8
         {
@@ -440,7 +437,7 @@ pub unsafe fn parse_mantissa_u16(
         }
         // process all digits, in increments of step per loop
         while p != pend {
-            while __Cr_distance_const_u16_ptr_u16_ptr_u16_ptr_73_250fa(p, pend) >= 8
+            while __Cr_distance_T_T_73_8171f::<u16>(p, pend) >= 8
                 && step.wrapping_sub(counter) >= 8
                 && max_digits.wrapping_sub(*digits) >= 8
             {
@@ -469,7 +466,7 @@ pub unsafe fn parse_mantissa_u16(
 #[inline]
 pub unsafe fn parse_mantissa_i8(
     result: *mut bigint,
-    num: *mut parsed_number_string,
+    num: *mut parsed_number_string_t<i8>,
     max_digits: usize,
     digits: *mut usize,
 ) {
@@ -482,11 +479,11 @@ pub unsafe fn parse_mantissa_i8(
     let step: usize = 19;
     // process all integer digits.
     let mut p = (*num).integer.ptr;
-    let mut pend: *const i8 = p.add((*num).integer.len());
+    let mut pend = p.add((*num).integer.len());
     skip_zeros_i8(&raw mut p, pend);
     // process all digits, in increments of step per loop
     while p != pend {
-        while distance_const_i8_ptr(p, pend) >= 8
+        while __Cr_distance_T_T_73_8171f::<i8>(p, pend) >= 8
             && step.wrapping_sub(counter) >= 8
             && max_digits.wrapping_sub(*digits) >= 8
         {
@@ -521,7 +518,7 @@ pub unsafe fn parse_mantissa_i8(
         }
         // process all digits, in increments of step per loop
         while p != pend {
-            while distance_const_i8_ptr(p, pend) >= 8
+            while __Cr_distance_T_T_73_8171f::<i8>(p, pend) >= 8
                 && step.wrapping_sub(counter) >= 8
                 && max_digits.wrapping_sub(*digits) >= 8
             {
@@ -553,7 +550,7 @@ pub unsafe fn positive_digit_comp_f64(bigmant: *mut bigint, exponent: i32) -> ad
     let mut answer = adjusted_mantissa::new();
     let mut truncated = false;
     answer.mantissa = bigint::hi64(bigmant, &raw mut truncated);
-    let bias: i32 = binary_format_f64::mantissa_explicit_bits().wrapping_sub(binary_format_f64::minimum_exponent());
+    let bias = binary_format_f64::mantissa_explicit_bits().wrapping_sub(binary_format_f64::minimum_exponent());
     answer.power2 = bigint::bit_length(bigmant).wrapping_sub(64).wrapping_add(bias);
     fast_float_round_f64_Lambda_adjusted_mantissa_ref_Lambda_105_f07e7(
         &raw mut answer,
@@ -599,7 +596,7 @@ impl positive_digit_comp_f64_Lambda_call_Lambda {
 // are of the same magnitude.
 #[inline]
 pub unsafe fn negative_digit_comp_f64(bigmant: *mut bigint, am: adjusted_mantissa, exponent: i32) -> adjusted_mantissa {
-    let real_digits: *mut bigint = bigmant;
+    let real_digits = bigmant;
     let real_exp = exponent;
     // get the value of `b`, rounded down, and get a bigint representation of b+h
     let mut am_b = am;
@@ -616,7 +613,7 @@ pub unsafe fn negative_digit_comp_f64(bigmant: *mut bigint, am: adjusted_mantiss
     bigint::ctor_usize(theor_digits, theor.mantissa);
     let theor_exp = theor.power2;
     // scale real digits and theor digits to be same power.
-    let pow2_exp: i32 = theor_exp.wrapping_sub(real_exp);
+    let pow2_exp = theor_exp.wrapping_sub(real_exp);
     let pow5_exp = real_exp.wrapping_neg() as u32;
     if pow5_exp != 0 {
         bigint::pow5(theor_digits, pow5_exp);
@@ -697,7 +694,10 @@ impl negative_digit_comp_f64_Lambda_call_Lambda {
 // the actual digits. we then compare the big integer representations
 // of both, and use that to direct rounding.
 #[inline]
-pub unsafe fn digit_comp_f64_u16(num: *mut parsed_number_string_t_u16, mut am: adjusted_mantissa) -> adjusted_mantissa {
+pub unsafe fn digit_comp_f64_u16(
+    num: *mut parsed_number_string_t<u16>,
+    mut am: adjusted_mantissa,
+) -> adjusted_mantissa {
     // remove the invalid exponent bias
     am.power2 = am.power2.wrapping_sub(invalid_am_bias);
     let sci_exp = scientific_exponent((*num).mantissa, (*num).exponent as i32);
@@ -707,7 +707,7 @@ pub unsafe fn digit_comp_f64_u16(num: *mut parsed_number_string_t_u16, mut am: a
     bigint::ctor(bigmant);
     parse_mantissa_u16(bigmant, num, max_digits, &raw mut digits);
     // can't underflow, since digits is at most max_digits.
-    let exponent: i32 = sci_exp.wrapping_add(1).wrapping_sub(digits as i32);
+    let exponent = sci_exp.wrapping_add(1).wrapping_sub(digits as i32);
     if exponent >= 0 {
         positive_digit_comp_f64(bigmant, exponent)
     } else {
@@ -716,7 +716,7 @@ pub unsafe fn digit_comp_f64_u16(num: *mut parsed_number_string_t_u16, mut am: a
 }
 
 #[inline]
-pub unsafe fn digit_comp_f64_i8(num: *mut parsed_number_string, mut am: adjusted_mantissa) -> adjusted_mantissa {
+pub unsafe fn digit_comp_f64_i8(num: *mut parsed_number_string_t<i8>, mut am: adjusted_mantissa) -> adjusted_mantissa {
     // remove the invalid exponent bias
     am.power2 = am.power2.wrapping_sub(invalid_am_bias);
     let sci_exp = scientific_exponent((*num).mantissa, (*num).exponent as i32);
@@ -726,7 +726,7 @@ pub unsafe fn digit_comp_f64_i8(num: *mut parsed_number_string, mut am: adjusted
     bigint::ctor(bigmant);
     parse_mantissa_i8(bigmant, num, max_digits, &raw mut digits);
     // can't underflow, since digits is at most max_digits.
-    let exponent: i32 = sci_exp.wrapping_add(1).wrapping_sub(digits as i32);
+    let exponent = sci_exp.wrapping_add(1).wrapping_sub(digits as i32);
     if exponent >= 0 {
         positive_digit_comp_f64(bigmant, exponent)
     } else {

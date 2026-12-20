@@ -5,9 +5,9 @@
 // From src/flags/flag-definitions.h
 
 use crate::include::v8_internal::{KB, MB};
+use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::src::common::globals::{kDefaultMaxWasmCodeSpaceSizeMb, kMaxCommittedWasmCodeMB, kMaxUInt32};
-use crate::src::copies::lib::__optional::optional::optional_bool;
-use crate::src::flags::flags::{FlagValue_bool, FlagValue_i32, FlagValues};
+use crate::src::flags::flags::{FlagValue, FlagValues};
 use crate::src::wasm::wasm_constants::kGenericWrapperBudget;
 use crate::src::wasm::wasm_limits::{kV8MaxWasmDefinedFunctions, kV8MaxWasmModuleSize, kV8MaxWasmTableSize};
 
@@ -108,10 +108,10 @@ pub static FLAGDEFAULT_enable_allocation_folding_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_enable_allocation_folding);
 
 impl FlagValues {
-    pub const enable_allocation_folding: FlagValue_bool = FlagValue_bool { value_: true };
+    pub const enable_allocation_folding: FlagValue<bool> = FlagValue::<bool> { value_: true };
 }
 
-pub static FlagValues_enable_allocation_folding_: rt::Const<FlagValue_bool> =
+pub static FlagValues_enable_allocation_folding_: rt::Const<FlagValue<bool>> =
     rt::Const::new(FlagValues::enable_allocation_folding);
 
 pub const FLAGDEFAULT_disable_write_barriers: bool = false;
@@ -119,10 +119,10 @@ pub const FLAGDEFAULT_disable_write_barriers: bool = false;
 pub static FLAGDEFAULT_disable_write_barriers_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_disable_write_barriers);
 
 impl FlagValues {
-    pub const disable_write_barriers: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const disable_write_barriers: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
-pub static FlagValues_disable_write_barriers_: rt::Const<FlagValue_bool> =
+pub static FlagValues_disable_write_barriers_: rt::Const<FlagValue<bool>> =
     rt::Const::new(FlagValues::disable_write_barriers);
 
 pub const FLAGDEFAULT_enable_unconditional_write_barriers: bool = false;
@@ -131,7 +131,7 @@ pub static FLAGDEFAULT_enable_unconditional_write_barriers_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_enable_unconditional_write_barriers);
 
 impl FlagValues {
-    pub const enable_unconditional_write_barriers: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const enable_unconditional_write_barriers: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
 pub const FLAGDEFAULT_single_generation: bool = false;
@@ -139,7 +139,7 @@ pub const FLAGDEFAULT_single_generation: bool = false;
 pub static FLAGDEFAULT_single_generation_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_single_generation);
 
 impl FlagValues {
-    pub const single_generation: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const single_generation: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
 pub const FLAGDEFAULT_conservative_stack_scanning: bool = false;
@@ -152,10 +152,10 @@ pub const FLAGDEFAULT_direct_handle: bool = false;
 pub static FLAGDEFAULT_direct_handle_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_direct_handle);
 
 impl FlagValues {
-    pub const direct_handle: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const direct_handle: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
-pub static FlagValues_direct_handle_: rt::Const<FlagValue_bool> = rt::Const::new(FlagValues::direct_handle);
+pub static FlagValues_direct_handle_: rt::Const<FlagValue<bool>> = rt::Const::new(FlagValues::direct_handle);
 
 pub const FLAGDEFAULT_scavenger_conservative_object_pinning: bool = false;
 
@@ -470,7 +470,7 @@ pub static FLAGDEFAULT_maglev_assert_stack_size_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_maglev_assert_stack_size);
 
 impl FlagValues {
-    pub const maglev_assert_stack_size: FlagValue_bool = FlagValue_bool { value_: true };
+    pub const maglev_assert_stack_size: FlagValue<bool> = FlagValue::<bool> { value_: true };
 }
 
 pub const FLAGDEFAULT_maglev_assert_types: bool = false;
@@ -591,7 +591,7 @@ pub static FLAGDEFAULT_turbofan_additive_safe_int_feedback_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_turbofan_additive_safe_int_feedback);
 
 impl FlagValues {
-    pub const turbofan_additive_safe_int_feedback: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const turbofan_additive_safe_int_feedback: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
 pub const FLAGDEFAULT_enable_enumerated_keyed_access_bytecode: bool = true;
@@ -677,11 +677,11 @@ pub const FLAGDEFAULT_max_opt: u32 = 999;
 
 pub static FLAGDEFAULT_max_opt_: rt::Const<u32> = rt::Const::new(FLAGDEFAULT_max_opt);
 
-pub static FLAGDEFAULT_efficiency_mode: rt::Const<optional_bool> = rt::Const::new(rt::zeroed());
+pub static FLAGDEFAULT_efficiency_mode: rt::Const<__Cr_optional_15d95<bool>> = rt::Const::new(rt::zeroed());
 
-pub static FLAGDEFAULT_battery_saver_mode: rt::Const<optional_bool> = rt::Const::new(rt::zeroed());
+pub static FLAGDEFAULT_battery_saver_mode: rt::Const<__Cr_optional_15d95<bool>> = rt::Const::new(rt::zeroed());
 
-pub static FLAGDEFAULT_memory_saver_mode: rt::Const<optional_bool> = rt::Const::new(rt::zeroed());
+pub static FLAGDEFAULT_memory_saver_mode: rt::Const<__Cr_optional_15d95<bool>> = rt::Const::new(rt::zeroed());
 
 pub const FLAGDEFAULT_efficiency_mode_disable_turbofan: bool = false;
 
@@ -808,7 +808,7 @@ pub static FLAGDEFAULT_minor_ms_shortcut_strings_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_minor_ms_shortcut_strings);
 
 impl FlagValues {
-    pub const minor_ms_shortcut_strings: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const minor_ms_shortcut_strings: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
 pub const FLAGDEFAULT_internalize_on_the_fly: bool = true;
@@ -816,7 +816,7 @@ pub const FLAGDEFAULT_internalize_on_the_fly: bool = true;
 pub static FLAGDEFAULT_internalize_on_the_fly_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_internalize_on_the_fly);
 
 impl FlagValues {
-    pub const internalize_on_the_fly: FlagValue_bool = FlagValue_bool { value_: true };
+    pub const internalize_on_the_fly: FlagValue<bool> = FlagValue::<bool> { value_: true };
 }
 
 pub const FLAGDEFAULT_unbox_double_arrays: bool = true;
@@ -828,7 +828,7 @@ pub const FLAGDEFAULT_string_slices: bool = true;
 pub static FLAGDEFAULT_string_slices_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_string_slices);
 
 impl FlagValues {
-    pub const string_slices: FlagValue_bool = FlagValue_bool { value_: true };
+    pub const string_slices: FlagValue<bool> = FlagValue::<bool> { value_: true };
 }
 
 pub const FLAGDEFAULT_invocation_count_for_feedback_allocation: i32 = 8;
@@ -1030,10 +1030,11 @@ pub const FLAGDEFAULT_shared_string_table: bool = false;
 pub static FLAGDEFAULT_shared_string_table_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_shared_string_table);
 
 impl FlagValues {
-    pub const shared_string_table: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const shared_string_table: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
-pub static FlagValues_shared_string_table_: rt::Const<FlagValue_bool> = rt::Const::new(FlagValues::shared_string_table);
+pub static FlagValues_shared_string_table_: rt::Const<FlagValue<bool>> =
+    rt::Const::new(FlagValues::shared_string_table);
 
 pub const FLAGDEFAULT_always_use_string_forwarding_table: bool = false;
 
@@ -1041,7 +1042,7 @@ pub static FLAGDEFAULT_always_use_string_forwarding_table_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_always_use_string_forwarding_table);
 
 impl FlagValues {
-    pub const always_use_string_forwarding_table: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const always_use_string_forwarding_table: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
 pub const FLAGDEFAULT_initial_shared_heap_size: usize = 0;
@@ -1199,7 +1200,7 @@ pub const FLAGDEFAULT_trace_turbo_trimming: bool = false;
 pub static FLAGDEFAULT_trace_turbo_trimming_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_trace_turbo_trimming);
 
 impl FlagValues {
-    pub const trace_turbo_trimming: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const trace_turbo_trimming: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
 pub const FLAGDEFAULT_trace_turbo_jt: bool = false;
@@ -1207,7 +1208,7 @@ pub const FLAGDEFAULT_trace_turbo_jt: bool = false;
 pub static FLAGDEFAULT_trace_turbo_jt_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_trace_turbo_jt);
 
 impl FlagValues {
-    pub const trace_turbo_jt: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const trace_turbo_jt: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
 pub const FLAGDEFAULT_trace_turbo_ceq: bool = false;
@@ -1215,7 +1216,7 @@ pub const FLAGDEFAULT_trace_turbo_ceq: bool = false;
 pub static FLAGDEFAULT_trace_turbo_ceq_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_trace_turbo_ceq);
 
 impl FlagValues {
-    pub const trace_turbo_ceq: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const trace_turbo_ceq: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
 pub const FLAGDEFAULT_trace_turbo_loop: bool = false;
@@ -1223,7 +1224,7 @@ pub const FLAGDEFAULT_trace_turbo_loop: bool = false;
 pub static FLAGDEFAULT_trace_turbo_loop_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_trace_turbo_loop);
 
 impl FlagValues {
-    pub const trace_turbo_loop: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const trace_turbo_loop: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
 pub const FLAGDEFAULT_trace_turbo_alloc: bool = false;
@@ -1231,7 +1232,7 @@ pub const FLAGDEFAULT_trace_turbo_alloc: bool = false;
 pub static FLAGDEFAULT_trace_turbo_alloc_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_trace_turbo_alloc);
 
 impl FlagValues {
-    pub const trace_turbo_alloc: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const trace_turbo_alloc: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
 pub const FLAGDEFAULT_trace_all_uses: bool = false;
@@ -1239,7 +1240,7 @@ pub const FLAGDEFAULT_trace_all_uses: bool = false;
 pub static FLAGDEFAULT_trace_all_uses_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_trace_all_uses);
 
 impl FlagValues {
-    pub const trace_all_uses: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const trace_all_uses: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
 pub const FLAGDEFAULT_trace_representation: bool = false;
@@ -1247,7 +1248,7 @@ pub const FLAGDEFAULT_trace_representation: bool = false;
 pub static FLAGDEFAULT_trace_representation_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_trace_representation);
 
 impl FlagValues {
-    pub const trace_representation: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const trace_representation: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
 pub const FLAGDEFAULT_trace_turbo_stack_accesses: bool = false;
@@ -1271,7 +1272,7 @@ pub const FLAGDEFAULT_verify_csa: bool = false;
 pub static FLAGDEFAULT_verify_csa_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_verify_csa);
 
 impl FlagValues {
-    pub const verify_csa: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const verify_csa: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
 pub const FLAGDEFAULT_trace_verify_csa: bool = false;
@@ -1288,7 +1289,7 @@ pub static FLAGDEFAULT_fixed_array_bounds_checks_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_fixed_array_bounds_checks);
 
 impl FlagValues {
-    pub const fixed_array_bounds_checks: FlagValue_bool = FlagValue_bool { value_: true };
+    pub const fixed_array_bounds_checks: FlagValue<bool> = FlagValue::<bool> { value_: true };
 }
 
 pub const FLAGDEFAULT_turbo_stats: bool = false;
@@ -1308,7 +1309,7 @@ pub const FLAGDEFAULT_turbo_splitting: bool = true;
 pub static FLAGDEFAULT_turbo_splitting_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_turbo_splitting);
 
 impl FlagValues {
-    pub const turbo_splitting: FlagValue_bool = FlagValue_bool { value_: true };
+    pub const turbo_splitting: FlagValue<bool> = FlagValue::<bool> { value_: true };
 }
 
 pub const FLAGDEFAULT_turbo_inlining: bool = true;
@@ -1548,7 +1549,7 @@ pub const FLAGDEFAULT_turbo_typer_hardening: bool = true;
 pub static FLAGDEFAULT_turbo_typer_hardening_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_turbo_typer_hardening);
 
 impl FlagValues {
-    pub const turbo_typer_hardening: FlagValue_bool = FlagValue_bool { value_: true };
+    pub const turbo_typer_hardening: FlagValue<bool> = FlagValue::<bool> { value_: true };
 }
 
 pub const FLAGDEFAULT_turbo_rewrite_far_jumps: bool = true;
@@ -1665,7 +1666,7 @@ pub const FLAGDEFAULT_future_wasm_simd_opt: bool = false;
 pub static FLAGDEFAULT_future_wasm_simd_opt_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_future_wasm_simd_opt);
 
 impl FlagValues {
-    pub const future_wasm_simd_opt: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const future_wasm_simd_opt: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
 pub const FLAGDEFAULT_wasm_deinterleave_loads: bool = false;
@@ -1673,7 +1674,7 @@ pub const FLAGDEFAULT_wasm_deinterleave_loads: bool = false;
 pub static FLAGDEFAULT_wasm_deinterleave_loads_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_wasm_deinterleave_loads);
 
 impl FlagValues {
-    pub const wasm_deinterleave_loads: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const wasm_deinterleave_loads: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
 pub const FLAGDEFAULT_turbolev: bool = false;
@@ -1721,7 +1722,7 @@ pub static FLAGDEFAULT_turboshaft_trace_reduction_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_turboshaft_trace_reduction);
 
 impl FlagValues {
-    pub const turboshaft_trace_reduction: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const turboshaft_trace_reduction: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
 pub const FLAGDEFAULT_turboshaft_trace_emitted: bool = false;
@@ -1730,7 +1731,7 @@ pub static FLAGDEFAULT_turboshaft_trace_emitted_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_turboshaft_trace_emitted);
 
 impl FlagValues {
-    pub const turboshaft_trace_emitted: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const turboshaft_trace_emitted: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
 pub const FLAGDEFAULT_turboshaft_trace_intermediate_reductions: bool = false;
@@ -1744,7 +1745,7 @@ pub static FLAGDEFAULT_turboshaft_trace_load_elimination_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_turboshaft_trace_load_elimination);
 
 impl FlagValues {
-    pub const turboshaft_trace_load_elimination: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const turboshaft_trace_load_elimination: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
 pub const FLAGDEFAULT_turboshaft_trace_store_store_elimination: bool = false;
@@ -1762,7 +1763,7 @@ pub const FLAGDEFAULT_verify_turboshaft: bool = false;
 pub static FLAGDEFAULT_verify_turboshaft_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_verify_turboshaft);
 
 impl FlagValues {
-    pub const verify_turboshaft: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const verify_turboshaft: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
 pub const FLAGDEFAULT_profile_guided_optimization: bool = true;
@@ -2001,7 +2002,7 @@ pub const FLAGDEFAULT_trace_wasm_native_heap: bool = false;
 pub static FLAGDEFAULT_trace_wasm_native_heap_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_trace_wasm_native_heap);
 
 impl FlagValues {
-    pub const trace_wasm_native_heap: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const trace_wasm_native_heap: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
 pub const FLAGDEFAULT_trace_wasm_offheap_memory: bool = false;
@@ -2020,7 +2021,7 @@ pub static FLAGDEFAULT_trace_wasm_serialization_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_trace_wasm_serialization);
 
 impl FlagValues {
-    pub const trace_wasm_serialization: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const trace_wasm_serialization: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
 pub const FLAGDEFAULT_wasm_test_streaming: bool = false;
@@ -2107,7 +2108,7 @@ pub const FLAGDEFAULT_trace_wasm_decoder: bool = false;
 pub static FLAGDEFAULT_trace_wasm_decoder_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_trace_wasm_decoder);
 
 impl FlagValues {
-    pub const trace_wasm_decoder: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const trace_wasm_decoder: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
 pub const FLAGDEFAULT_trace_wasm_compiler: bool = false;
@@ -2115,7 +2116,7 @@ pub const FLAGDEFAULT_trace_wasm_compiler: bool = false;
 pub static FLAGDEFAULT_trace_wasm_compiler_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_trace_wasm_compiler);
 
 impl FlagValues {
-    pub const trace_wasm_compiler: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const trace_wasm_compiler: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
 pub const FLAGDEFAULT_trace_wasm_streaming: bool = false;
@@ -2123,7 +2124,7 @@ pub const FLAGDEFAULT_trace_wasm_streaming: bool = false;
 pub static FLAGDEFAULT_trace_wasm_streaming_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_trace_wasm_streaming);
 
 impl FlagValues {
-    pub const trace_wasm_streaming: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const trace_wasm_streaming: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
 pub const FLAGDEFAULT_trace_wasm_stack_switching: bool = false;
@@ -2132,7 +2133,7 @@ pub static FLAGDEFAULT_trace_wasm_stack_switching_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_trace_wasm_stack_switching);
 
 impl FlagValues {
-    pub const trace_wasm_stack_switching: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const trace_wasm_stack_switching: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
 pub const FLAGDEFAULT_stress_wasm_stack_switching: bool = false;
@@ -2164,10 +2165,10 @@ pub static FLAGDEFAULT_enable_testing_opcode_in_wasm_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_enable_testing_opcode_in_wasm);
 
 impl FlagValues {
-    pub const enable_testing_opcode_in_wasm: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const enable_testing_opcode_in_wasm: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
-pub static FlagValues_enable_testing_opcode_in_wasm_: rt::Const<FlagValue_bool> =
+pub static FlagValues_enable_testing_opcode_in_wasm_: rt::Const<FlagValue<bool>> =
     rt::Const::new(FlagValues::enable_testing_opcode_in_wasm);
 
 pub const FLAGDEFAULT_trace_liftoff: bool = false;
@@ -2175,7 +2176,7 @@ pub const FLAGDEFAULT_trace_liftoff: bool = false;
 pub static FLAGDEFAULT_trace_liftoff_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_trace_liftoff);
 
 impl FlagValues {
-    pub const trace_liftoff: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const trace_liftoff: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
 pub const FLAGDEFAULT_trace_wasm_memory: bool = false;
@@ -2209,7 +2210,7 @@ pub const FLAGDEFAULT_dump_wasm_module: bool = false;
 pub static FLAGDEFAULT_dump_wasm_module_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_dump_wasm_module);
 
 impl FlagValues {
-    pub const dump_wasm_module: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const dump_wasm_module: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
 pub static FLAGDEFAULT_dump_wasm_module_path: rt::Const<*const i8> = rt::Const::new(std::ptr::null::<i8>());
@@ -2266,10 +2267,10 @@ pub const FLAGDEFAULT_wasm_opt: bool = true;
 pub static FLAGDEFAULT_wasm_opt_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_wasm_opt);
 
 impl FlagValues {
-    pub const wasm_opt: FlagValue_bool = FlagValue_bool { value_: true };
+    pub const wasm_opt: FlagValue<bool> = FlagValue::<bool> { value_: true };
 }
 
-pub static FlagValues_wasm_opt_: rt::Const<FlagValue_bool> = rt::Const::new(FlagValues::wasm_opt);
+pub static FlagValues_wasm_opt_: rt::Const<FlagValue<bool>> = rt::Const::new(FlagValues::wasm_opt);
 
 pub const FLAGDEFAULT_wasm_bounds_checks: bool = true;
 
@@ -2389,7 +2390,7 @@ pub static FLAGDEFAULT_trace_wasm_lazy_compilation_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_trace_wasm_lazy_compilation);
 
 impl FlagValues {
-    pub const trace_wasm_lazy_compilation: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const trace_wasm_lazy_compilation: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
 pub const FLAGDEFAULT_wasm_code_gc: bool = true;
@@ -2444,7 +2445,7 @@ pub const FLAGDEFAULT_trace_wasm_instances: bool = false;
 pub static FLAGDEFAULT_trace_wasm_instances_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_trace_wasm_instances);
 
 impl FlagValues {
-    pub const trace_wasm_instances: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const trace_wasm_instances: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
 pub const FLAGDEFAULT_trace_wasm_revectorize: bool = false;
@@ -2461,10 +2462,10 @@ pub const FLAGDEFAULT_wasm_jitless: bool = false;
 pub static FLAGDEFAULT_wasm_jitless_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_wasm_jitless);
 
 impl FlagValues {
-    pub const wasm_jitless: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const wasm_jitless: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
-pub static FlagValues_wasm_jitless_: rt::Const<FlagValue_bool> = rt::Const::new(FlagValues::wasm_jitless);
+pub static FlagValues_wasm_jitless_: rt::Const<FlagValue<bool>> = rt::Const::new(FlagValues::wasm_jitless);
 
 pub const FLAGDEFAULT_wasm_jitless_if_available_for_testing: bool = false;
 
@@ -2823,7 +2824,7 @@ pub const FLAGDEFAULT_trace_backing_store: bool = false;
 pub static FLAGDEFAULT_trace_backing_store_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_trace_backing_store);
 
 impl FlagValues {
-    pub const trace_backing_store: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const trace_backing_store: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
 pub const FLAGDEFAULT_gc_stats: i32 = 0;
@@ -2848,7 +2849,7 @@ pub const FLAGDEFAULT_verify_heap: bool = false;
 pub static FLAGDEFAULT_verify_heap_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_verify_heap);
 
 impl FlagValues {
-    pub const verify_heap: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const verify_heap: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
 pub const FLAGDEFAULT_verify_write_barriers: bool = false;
@@ -2856,7 +2857,7 @@ pub const FLAGDEFAULT_verify_write_barriers: bool = false;
 pub static FLAGDEFAULT_verify_write_barriers_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_verify_write_barriers);
 
 impl FlagValues {
-    pub const verify_write_barriers: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const verify_write_barriers: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
 pub const FLAGDEFAULT_safepoint_bump_qos_class: bool = true;
@@ -3188,7 +3189,7 @@ pub const FLAGDEFAULT_debug_code: bool = false;
 pub static FLAGDEFAULT_debug_code_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_debug_code);
 
 impl FlagValues {
-    pub const debug_code: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const debug_code: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
 pub const FLAGDEFAULT_trap_on_abort: bool = true;
@@ -3196,7 +3197,7 @@ pub const FLAGDEFAULT_trap_on_abort: bool = true;
 pub static FLAGDEFAULT_trap_on_abort_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_trap_on_abort);
 
 impl FlagValues {
-    pub const trap_on_abort: FlagValue_bool = FlagValue_bool { value_: true };
+    pub const trap_on_abort: FlagValue<bool> = FlagValue::<bool> { value_: true };
 }
 
 pub const FLAGDEFAULT_slow_debug_code: bool = false;
@@ -3204,7 +3205,7 @@ pub const FLAGDEFAULT_slow_debug_code: bool = false;
 pub static FLAGDEFAULT_slow_debug_code_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_slow_debug_code);
 
 impl FlagValues {
-    pub const slow_debug_code: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const slow_debug_code: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
 pub const FLAGDEFAULT_code_comments: bool = false;
@@ -3212,7 +3213,7 @@ pub const FLAGDEFAULT_code_comments: bool = false;
 pub static FLAGDEFAULT_code_comments_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_code_comments);
 
 impl FlagValues {
-    pub const code_comments: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const code_comments: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
 pub const FLAGDEFAULT_enable_sse3: bool = true;
@@ -3303,17 +3304,17 @@ pub const FLAGDEFAULT_enable_source_at_csa_bind: bool = false;
 pub static FLAGDEFAULT_enable_source_at_csa_bind_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_enable_source_at_csa_bind);
 
-pub static FLAGDEFAULT_enable_armv7: rt::Const<optional_bool> = rt::Const::new(rt::zeroed());
+pub static FLAGDEFAULT_enable_armv7: rt::Const<__Cr_optional_15d95<bool>> = rt::Const::new(rt::zeroed());
 
-pub static FLAGDEFAULT_enable_vfp3: rt::Const<optional_bool> = rt::Const::new(rt::zeroed());
+pub static FLAGDEFAULT_enable_vfp3: rt::Const<__Cr_optional_15d95<bool>> = rt::Const::new(rt::zeroed());
 
-pub static FLAGDEFAULT_enable_32dregs: rt::Const<optional_bool> = rt::Const::new(rt::zeroed());
+pub static FLAGDEFAULT_enable_32dregs: rt::Const<__Cr_optional_15d95<bool>> = rt::Const::new(rt::zeroed());
 
-pub static FLAGDEFAULT_enable_neon: rt::Const<optional_bool> = rt::Const::new(rt::zeroed());
+pub static FLAGDEFAULT_enable_neon: rt::Const<__Cr_optional_15d95<bool>> = rt::Const::new(rt::zeroed());
 
-pub static FLAGDEFAULT_enable_sudiv: rt::Const<optional_bool> = rt::Const::new(rt::zeroed());
+pub static FLAGDEFAULT_enable_sudiv: rt::Const<__Cr_optional_15d95<bool>> = rt::Const::new(rt::zeroed());
 
-pub static FLAGDEFAULT_enable_armv8: rt::Const<optional_bool> = rt::Const::new(rt::zeroed());
+pub static FLAGDEFAULT_enable_armv8: rt::Const<__Cr_optional_15d95<bool>> = rt::Const::new(rt::zeroed());
 
 pub const FLAGDEFAULT_enable_regexp_unaligned_accesses: bool = true;
 
@@ -3627,7 +3628,7 @@ pub const FLAGDEFAULT_fast_map_update: bool = false;
 pub static FLAGDEFAULT_fast_map_update_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_fast_map_update);
 
 impl FlagValues {
-    pub const fast_map_update: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const fast_map_update: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
 pub const FLAGDEFAULT_max_valid_polymorphic_map_count: i32 = 4;
@@ -3859,7 +3860,7 @@ pub static FLAGDEFAULT_trace_regexp_peephole_optimization_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_trace_regexp_peephole_optimization);
 
 impl FlagValues {
-    pub const trace_regexp_peephole_optimization: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const trace_regexp_peephole_optimization: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
 pub const FLAGDEFAULT_trace_regexp_bytecodes: bool = false;
@@ -3880,7 +3881,7 @@ pub const FLAGDEFAULT_trace_regexp_assembler: bool = false;
 pub static FLAGDEFAULT_trace_regexp_assembler_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_trace_regexp_assembler);
 
 impl FlagValues {
-    pub const trace_regexp_assembler: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const trace_regexp_assembler: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
 pub const FLAGDEFAULT_trace_regexp_compiler: bool = false;
@@ -3909,7 +3910,7 @@ pub const FLAGDEFAULT_trace_regexp_tier_up: bool = false;
 pub static FLAGDEFAULT_trace_regexp_tier_up_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_trace_regexp_tier_up);
 
 impl FlagValues {
-    pub const trace_regexp_tier_up: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const trace_regexp_tier_up: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
 pub const FLAGDEFAULT_enable_experimental_regexp_engine: bool = false;
@@ -3965,7 +3966,7 @@ pub const FLAGDEFAULT_testing_bool_flag: bool = true;
 
 pub static FLAGDEFAULT_testing_bool_flag_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_testing_bool_flag);
 
-pub static FLAGDEFAULT_testing_maybe_bool_flag: rt::Const<optional_bool> = rt::Const::new(rt::zeroed());
+pub static FLAGDEFAULT_testing_maybe_bool_flag: rt::Const<__Cr_optional_15d95<bool>> = rt::Const::new(rt::zeroed());
 
 pub const FLAGDEFAULT_testing_int_flag: i32 = 13;
 
@@ -4015,7 +4016,7 @@ pub const FLAGDEFAULT_validate_generated_code: bool = false;
 pub static FLAGDEFAULT_validate_generated_code_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_validate_generated_code);
 
 impl FlagValues {
-    pub const validate_generated_code: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const validate_generated_code: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
 pub const FLAGDEFAULT_validate_generated_code_include_code: bool = false;
@@ -4033,10 +4034,10 @@ pub const FLAGDEFAULT_sandbox_fuzzing: bool = false;
 pub static FLAGDEFAULT_sandbox_fuzzing_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_sandbox_fuzzing);
 
 impl FlagValues {
-    pub const sandbox_fuzzing: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const sandbox_fuzzing: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
-pub static FlagValues_sandbox_fuzzing_: rt::Const<FlagValue_bool> = rt::Const::new(FlagValues::sandbox_fuzzing);
+pub static FlagValues_sandbox_fuzzing_: rt::Const<FlagValue<bool>> = rt::Const::new(FlagValues::sandbox_fuzzing);
 
 pub const FLAGDEFAULT_sandbox_trap_fuzzing: bool = false;
 
@@ -4047,7 +4048,7 @@ pub const FLAGDEFAULT_code_cache_fuzzing: bool = false;
 pub static FLAGDEFAULT_code_cache_fuzzing_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_code_cache_fuzzing);
 
 impl FlagValues {
-    pub const code_cache_fuzzing: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const code_cache_fuzzing: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
 pub const FLAGDEFAULT_verify_bytecode_light: bool = false;
@@ -4064,10 +4065,10 @@ pub static FLAGDEFAULT_expose_memory_corruption_api_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_expose_memory_corruption_api);
 
 impl FlagValues {
-    pub const expose_memory_corruption_api: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const expose_memory_corruption_api: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
-pub static FlagValues_expose_memory_corruption_api_: rt::Const<FlagValue_bool> =
+pub static FlagValues_expose_memory_corruption_api_: rt::Const<FlagValue<bool>> =
     rt::Const::new(FlagValues::expose_memory_corruption_api);
 
 pub const FLAGDEFAULT_sandbox_prohibit_insecure_mode: bool = false;
@@ -4084,7 +4085,7 @@ pub const FLAGDEFAULT_cet_compatible: bool = false;
 pub static FLAGDEFAULT_cet_compatible_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_cet_compatible);
 
 impl FlagValues {
-    pub const cet_compatible: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const cet_compatible: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
 pub static FLAGDEFAULT_embedded_src: rt::Const<*const i8> = rt::Const::new(std::ptr::null::<i8>());
@@ -4130,7 +4131,7 @@ pub const FLAGDEFAULT_black_allocated_pages: bool = true;
 pub static FLAGDEFAULT_black_allocated_pages_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_black_allocated_pages);
 
 impl FlagValues {
-    pub const black_allocated_pages: FlagValue_bool = FlagValue_bool { value_: true };
+    pub const black_allocated_pages: FlagValue<bool> = FlagValue::<bool> { value_: true };
 }
 
 pub const FLAGDEFAULT_sticky_mark_bits: bool = false;
@@ -4138,10 +4139,10 @@ pub const FLAGDEFAULT_sticky_mark_bits: bool = false;
 pub static FLAGDEFAULT_sticky_mark_bits_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_sticky_mark_bits);
 
 impl FlagValues {
-    pub const sticky_mark_bits: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const sticky_mark_bits: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
-pub static FlagValues_sticky_mark_bits_: rt::Const<FlagValue_bool> = rt::Const::new(FlagValues::sticky_mark_bits);
+pub static FlagValues_sticky_mark_bits_: rt::Const<FlagValue<bool>> = rt::Const::new(FlagValues::sticky_mark_bits);
 
 pub const FLAGDEFAULT_minor_ms_min_new_space_capacity_for_concurrent_marking_mb: u32 = 8;
 
@@ -4206,10 +4207,10 @@ pub const FLAGDEFAULT_gdbjit: bool = false;
 pub static FLAGDEFAULT_gdbjit_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_gdbjit);
 
 impl FlagValues {
-    pub const gdbjit: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const gdbjit: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
-pub static FlagValues_gdbjit_: rt::Const<FlagValue_bool> = rt::Const::new(FlagValues::gdbjit);
+pub static FlagValues_gdbjit_: rt::Const<FlagValue<bool>> = rt::Const::new(FlagValues::gdbjit);
 
 pub const FLAGDEFAULT_gdbjit_full: bool = false;
 
@@ -4224,7 +4225,7 @@ pub const FLAGDEFAULT_torque_dwarf: bool = false;
 pub static FLAGDEFAULT_torque_dwarf_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_torque_dwarf);
 
 impl FlagValues {
-    pub const torque_dwarf: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const torque_dwarf: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
 pub static FLAGDEFAULT_gdbjit_dump_filter: rt::Const<*const i8> = rt::Const::new(rt::EMPTY.as_ptr());
@@ -4234,60 +4235,61 @@ pub const FLAGDEFAULT_enable_slow_asserts: bool = false;
 pub static FLAGDEFAULT_enable_slow_asserts_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_enable_slow_asserts);
 
 impl FlagValues {
-    pub const enable_slow_asserts: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const enable_slow_asserts: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
-pub static FlagValues_enable_slow_asserts_: rt::Const<FlagValue_bool> = rt::Const::new(FlagValues::enable_slow_asserts);
+pub static FlagValues_enable_slow_asserts_: rt::Const<FlagValue<bool>> =
+    rt::Const::new(FlagValues::enable_slow_asserts);
 
 pub const FLAGDEFAULT_print_ast: bool = false;
 
 pub static FLAGDEFAULT_print_ast_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_print_ast);
 
 impl FlagValues {
-    pub const print_ast: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const print_ast: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
-pub static FlagValues_print_ast_: rt::Const<FlagValue_bool> = rt::Const::new(FlagValues::print_ast);
+pub static FlagValues_print_ast_: rt::Const<FlagValue<bool>> = rt::Const::new(FlagValues::print_ast);
 
 pub const FLAGDEFAULT_print_scopes: bool = false;
 
 pub static FLAGDEFAULT_print_scopes_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_print_scopes);
 
 impl FlagValues {
-    pub const print_scopes: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const print_scopes: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
-pub static FlagValues_print_scopes_: rt::Const<FlagValue_bool> = rt::Const::new(FlagValues::print_scopes);
+pub static FlagValues_print_scopes_: rt::Const<FlagValue<bool>> = rt::Const::new(FlagValues::print_scopes);
 
 pub const FLAGDEFAULT_trace_contexts: bool = false;
 
 pub static FLAGDEFAULT_trace_contexts_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_trace_contexts);
 
 impl FlagValues {
-    pub const trace_contexts: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const trace_contexts: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
-pub static FlagValues_trace_contexts_: rt::Const<FlagValue_bool> = rt::Const::new(FlagValues::trace_contexts);
+pub static FlagValues_trace_contexts_: rt::Const<FlagValue<bool>> = rt::Const::new(FlagValues::trace_contexts);
 
 pub const FLAGDEFAULT_code_stats: bool = false;
 
 pub static FLAGDEFAULT_code_stats_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_code_stats);
 
 impl FlagValues {
-    pub const code_stats: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const code_stats: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
-pub static FlagValues_code_stats_: rt::Const<FlagValue_bool> = rt::Const::new(FlagValues::code_stats);
+pub static FlagValues_code_stats_: rt::Const<FlagValue<bool>> = rt::Const::new(FlagValues::code_stats);
 
 pub const FLAGDEFAULT_print_handles: bool = false;
 
 pub static FLAGDEFAULT_print_handles_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_print_handles);
 
 impl FlagValues {
-    pub const print_handles: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const print_handles: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
-pub static FlagValues_print_handles_: rt::Const<FlagValue_bool> = rt::Const::new(FlagValues::print_handles);
+pub static FlagValues_print_handles_: rt::Const<FlagValue<bool>> = rt::Const::new(FlagValues::print_handles);
 
 pub const FLAGDEFAULT_check_handle_count: bool = false;
 
@@ -4298,10 +4300,10 @@ pub const FLAGDEFAULT_print_global_handles: bool = false;
 pub static FLAGDEFAULT_print_global_handles_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_print_global_handles);
 
 impl FlagValues {
-    pub const print_global_handles: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const print_global_handles: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
-pub static FlagValues_print_global_handles_: rt::Const<FlagValue_bool> =
+pub static FlagValues_print_global_handles_: rt::Const<FlagValue<bool>> =
     rt::Const::new(FlagValues::print_global_handles);
 
 pub const FLAGDEFAULT_trace_turbo_escape: bool = false;
@@ -4309,50 +4311,52 @@ pub const FLAGDEFAULT_trace_turbo_escape: bool = false;
 pub static FLAGDEFAULT_trace_turbo_escape_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_trace_turbo_escape);
 
 impl FlagValues {
-    pub const trace_turbo_escape: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const trace_turbo_escape: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
-pub static FlagValues_trace_turbo_escape_: rt::Const<FlagValue_bool> = rt::Const::new(FlagValues::trace_turbo_escape);
+pub static FlagValues_trace_turbo_escape_: rt::Const<FlagValue<bool>> = rt::Const::new(FlagValues::trace_turbo_escape);
 
 pub const FLAGDEFAULT_trace_module_status: bool = false;
 
 pub static FLAGDEFAULT_trace_module_status_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_trace_module_status);
 
 impl FlagValues {
-    pub const trace_module_status: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const trace_module_status: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
-pub static FlagValues_trace_module_status_: rt::Const<FlagValue_bool> = rt::Const::new(FlagValues::trace_module_status);
+pub static FlagValues_trace_module_status_: rt::Const<FlagValue<bool>> =
+    rt::Const::new(FlagValues::trace_module_status);
 
 pub const FLAGDEFAULT_trace_normalization: bool = false;
 
 pub static FLAGDEFAULT_trace_normalization_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_trace_normalization);
 
 impl FlagValues {
-    pub const trace_normalization: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const trace_normalization: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
-pub static FlagValues_trace_normalization_: rt::Const<FlagValue_bool> = rt::Const::new(FlagValues::trace_normalization);
+pub static FlagValues_trace_normalization_: rt::Const<FlagValue<bool>> =
+    rt::Const::new(FlagValues::trace_normalization);
 
 pub const FLAGDEFAULT_trace_lazy: bool = false;
 
 pub static FLAGDEFAULT_trace_lazy_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_trace_lazy);
 
 impl FlagValues {
-    pub const trace_lazy: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const trace_lazy: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
-pub static FlagValues_trace_lazy_: rt::Const<FlagValue_bool> = rt::Const::new(FlagValues::trace_lazy);
+pub static FlagValues_trace_lazy_: rt::Const<FlagValue<bool>> = rt::Const::new(FlagValues::trace_lazy);
 
 pub const FLAGDEFAULT_trace_isolates: bool = false;
 
 pub static FLAGDEFAULT_trace_isolates_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_trace_isolates);
 
 impl FlagValues {
-    pub const trace_isolates: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const trace_isolates: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
-pub static FlagValues_trace_isolates_: rt::Const<FlagValue_bool> = rt::Const::new(FlagValues::trace_isolates);
+pub static FlagValues_trace_isolates_: rt::Const<FlagValue<bool>> = rt::Const::new(FlagValues::trace_isolates);
 
 pub const FLAGDEFAULT_regexp_possessive_quantifier: bool = false;
 
@@ -4360,7 +4364,7 @@ pub static FLAGDEFAULT_regexp_possessive_quantifier_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_regexp_possessive_quantifier);
 
 impl FlagValues {
-    pub const regexp_possessive_quantifier: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const regexp_possessive_quantifier: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
 pub const FLAGDEFAULT_print_break_location: bool = false;
@@ -4368,10 +4372,10 @@ pub const FLAGDEFAULT_print_break_location: bool = false;
 pub static FLAGDEFAULT_print_break_location_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_print_break_location);
 
 impl FlagValues {
-    pub const print_break_location: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const print_break_location: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
-pub static FlagValues_print_break_location_: rt::Const<FlagValue_bool> =
+pub static FlagValues_print_break_location_: rt::Const<FlagValue<bool>> =
     rt::Const::new(FlagValues::print_break_location);
 
 pub static FLAGDEFAULT_logfile: rt::Const<*const i8> = rt::Const::new(c"v8.log".as_ptr());
@@ -4533,10 +4537,10 @@ pub static FLAGDEFAULT_trace_elements_transitions_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_trace_elements_transitions);
 
 impl FlagValues {
-    pub const trace_elements_transitions: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const trace_elements_transitions: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
-pub static FlagValues_trace_elements_transitions_: rt::Const<FlagValue_bool> =
+pub static FlagValues_trace_elements_transitions_: rt::Const<FlagValue<bool>> =
     rt::Const::new(FlagValues::trace_elements_transitions);
 
 pub const FLAGDEFAULT_trace_creation_allocation_sites: bool = false;
@@ -4545,10 +4549,10 @@ pub static FLAGDEFAULT_trace_creation_allocation_sites_: rt::Const<bool> =
     rt::Const::new(FLAGDEFAULT_trace_creation_allocation_sites);
 
 impl FlagValues {
-    pub const trace_creation_allocation_sites: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const trace_creation_allocation_sites: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
-pub static FlagValues_trace_creation_allocation_sites_: rt::Const<FlagValue_bool> =
+pub static FlagValues_trace_creation_allocation_sites_: rt::Const<FlagValue<bool>> =
     rt::Const::new(FlagValues::trace_creation_allocation_sites);
 
 pub const FLAGDEFAULT_print_code: bool = false;
@@ -4556,20 +4560,20 @@ pub const FLAGDEFAULT_print_code: bool = false;
 pub static FLAGDEFAULT_print_code_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_print_code);
 
 impl FlagValues {
-    pub const print_code: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const print_code: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
-pub static FlagValues_print_code_: rt::Const<FlagValue_bool> = rt::Const::new(FlagValues::print_code);
+pub static FlagValues_print_code_: rt::Const<FlagValue<bool>> = rt::Const::new(FlagValues::print_code);
 
 pub const FLAGDEFAULT_print_opt_code: bool = false;
 
 pub static FLAGDEFAULT_print_opt_code_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_print_opt_code);
 
 impl FlagValues {
-    pub const print_opt_code: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const print_opt_code: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
-pub static FlagValues_print_opt_code_: rt::Const<FlagValue_bool> = rt::Const::new(FlagValues::print_opt_code);
+pub static FlagValues_print_opt_code_: rt::Const<FlagValue<bool>> = rt::Const::new(FlagValues::print_opt_code);
 
 pub static FLAGDEFAULT_print_opt_code_filter: rt::Const<*const i8> = rt::Const::new(c"*".as_ptr());
 
@@ -4578,20 +4582,20 @@ pub const FLAGDEFAULT_print_code_verbose: bool = false;
 pub static FLAGDEFAULT_print_code_verbose_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_print_code_verbose);
 
 impl FlagValues {
-    pub const print_code_verbose: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const print_code_verbose: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
-pub static FlagValues_print_code_verbose_: rt::Const<FlagValue_bool> = rt::Const::new(FlagValues::print_code_verbose);
+pub static FlagValues_print_code_verbose_: rt::Const<FlagValue<bool>> = rt::Const::new(FlagValues::print_code_verbose);
 
 pub const FLAGDEFAULT_print_builtin_code: bool = false;
 
 pub static FLAGDEFAULT_print_builtin_code_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_print_builtin_code);
 
 impl FlagValues {
-    pub const print_builtin_code: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const print_builtin_code: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
-pub static FlagValues_print_builtin_code_: rt::Const<FlagValue_bool> = rt::Const::new(FlagValues::print_builtin_code);
+pub static FlagValues_print_builtin_code_: rt::Const<FlagValue<bool>> = rt::Const::new(FlagValues::print_builtin_code);
 
 pub static FLAGDEFAULT_print_builtin_code_filter: rt::Const<*const i8> = rt::Const::new(c"*".as_ptr());
 
@@ -4600,20 +4604,20 @@ pub const FLAGDEFAULT_print_regexp_code: bool = false;
 pub static FLAGDEFAULT_print_regexp_code_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_print_regexp_code);
 
 impl FlagValues {
-    pub const print_regexp_code: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const print_regexp_code: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
-pub static FlagValues_print_regexp_code_: rt::Const<FlagValue_bool> = rt::Const::new(FlagValues::print_regexp_code);
+pub static FlagValues_print_regexp_code_: rt::Const<FlagValue<bool>> = rt::Const::new(FlagValues::print_regexp_code);
 
 pub const FLAGDEFAULT_print_regexp_bytecode: bool = false;
 
 pub static FLAGDEFAULT_print_regexp_bytecode_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_print_regexp_bytecode);
 
 impl FlagValues {
-    pub const print_regexp_bytecode: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const print_regexp_bytecode: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
-pub static FlagValues_print_regexp_bytecode_: rt::Const<FlagValue_bool> =
+pub static FlagValues_print_regexp_bytecode_: rt::Const<FlagValue<bool>> =
     rt::Const::new(FlagValues::print_regexp_bytecode);
 
 pub const FLAGDEFAULT_predictable: bool = false;
@@ -4704,10 +4708,10 @@ pub const FLAGDEFAULT_verify_predictable: bool = false;
 pub static FLAGDEFAULT_verify_predictable_: rt::Const<bool> = rt::Const::new(FLAGDEFAULT_verify_predictable);
 
 impl FlagValues {
-    pub const verify_predictable: FlagValue_bool = FlagValue_bool { value_: false };
+    pub const verify_predictable: FlagValue<bool> = FlagValue::<bool> { value_: false };
 }
 
-pub static FlagValues_verify_predictable_: rt::Const<FlagValue_bool> = rt::Const::new(FlagValues::verify_predictable);
+pub static FlagValues_verify_predictable_: rt::Const<FlagValue<bool>> = rt::Const::new(FlagValues::verify_predictable);
 
 pub const FLAGDEFAULT_dump_allocations_digest_at_alloc: i32 = -1;
 
@@ -4715,5 +4719,5 @@ pub static FLAGDEFAULT_dump_allocations_digest_at_alloc_: rt::Const<i32> =
     rt::Const::new(FLAGDEFAULT_dump_allocations_digest_at_alloc);
 
 impl FlagValues {
-    pub const dump_allocations_digest_at_alloc: FlagValue_i32 = FlagValue_i32 { value_: -1 };
+    pub const dump_allocations_digest_at_alloc: FlagValue<i32> = FlagValue::<i32> { value_: -1 };
 }

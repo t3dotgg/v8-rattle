@@ -7,76 +7,80 @@
 // From src/logging/log-inl.h, src/logging/log.cc, src/logging/log.h
 
 use crate::builtin_definitions::builtin;
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8, op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::imports::{fwrite, setvbuf};
 use crate::include::v8_callbacks::{
-    JitCodeEvent, JitCodeEvent_CodeType, JitCodeEvent_PositionType, JitCodeEvent_line_info_t, LogEventStatus, kEnd,
-    kJitCodeEventEnumExisting, kLog, kStart,
+    JitCodeEvent, JitCodeEvent_CodeType, JitCodeEvent_PositionType, JitCodeEvent_line_info_t,
+    JitCodeEvent_wasm_source_info_t, LogEventStatus, kEnd, kJitCodeEventEnumExisting, kLog, kStart,
 };
-use crate::include::v8_internal::{KB, kNullAddress};
-use crate::include::v8_local_handle::Local_UnboundScript;
+use crate::include::v8_internal::{KB, WrappedIterator_cab9, kNullAddress};
+use crate::include::v8_local_handle::Local;
 use crate::include::v8_platform::Platform;
 use crate::include::v8_profiler::{
     CodeEventHandler, CodeEventHandler_vtable, CodeEventType, kBuiltinType, kBytecodeHandlerType, kCallbackType,
     kEvalType, kFunctionType, kHandlerType, kRegExpType, kRelocationType, kScriptType, kStubType,
 };
+use crate::include::v8_script::UnboundScript;
 use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_unwinder::{IsIdle, LOGGING, RegisterState};
-use crate::lib::__atomic::atomic::{__atomic_base_bool_0, __atomic_base_u32_0, atomic_bool};
+use crate::lib::__atomic::atomic::{__Cr_atomic_d82f7, __atomic_base_ForceState_0, __atomic_base_bool_0};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
+use crate::lib::__functional::operations::__Cr_equal_to_7c429;
+use crate::lib::__hash_table::__hash_const_iterator_0cb0;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_default_delete_b7b17, make_unique_T_712, unique_ptr_JitLogger, unique_ptr_LogFile, unique_ptr_LowLevelLogger,
+    unique_ptr_NameBuffer, unique_ptr_PerfBasicLogger, unique_ptr_PerfJitLogger, unique_ptr_Profiler,
+    unique_ptr_SamplingThread, unique_ptr_Ticker, unique_ptr_wasm_source_info_t,
+};
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::optional_usize;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8, op_shl_char_traits_i8_i8_ptr, ostream};
-use crate::lib::__vector::vector::vector_SharedLibraryAddress;
+use crate::lib::__optional::optional::{
+    __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_BytecodeOffsetIterator_0, optional_VMState_9,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__tree::{__Cr___tree_node_51565, __Cr_op_ne_T_T_76893};
+use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, pair_d290};
+use crate::lib::__vector::vector::{vector_61ba, vector_SharedLibraryAddress, vector_WasmFunction, vector_line_info_t};
 use crate::lib::ios::{dec, hex};
-use crate::lib::span::span_i8;
+use crate::lib::set::set_i32;
+use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::sstream::ostringstream;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
+use crate::lib::unordered_set::unordered_set_b965;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::_IO_FILE;
-use crate::src::api::api::ToApiHandle_UnboundScript;
+use crate::opaque::{AllowAllocationTag, HeapObjectSizeTag};
+use crate::src::api::api::ToApiHandle;
 use crate::src::base::atomicops::{Acquire_Load_i32, Relaxed_Load_i32, Relaxed_Store_i32, Release_Store_i32};
+use crate::src::base::flags::Flags;
 use crate::src::base::hashing::hash_combine;
+use crate::src::base::lazy_instance::LazyRecursiveMutex;
 use crate::src::base::logging::{FatalNoSecurityImpact, V8_Fatal};
 use crate::src::base::platform::elapsed_timer::ElapsedTimer;
-use crate::src::base::platform::mutex::{Mutex, MutexGuard};
+use crate::src::base::platform::mutex::{LockGuard, Mutex, RecursiveMutex};
 use crate::src::base::platform::platform::{OS, Thread, Thread_Options};
 use crate::src::base::platform::platform_posix::OS_LogFileOpenMode;
 use crate::src::base::platform::semaphore::Semaphore;
 use crate::src::base::platform::time::TimeDelta;
 use crate::src::base::platform::wrappers::Fclose;
 use crate::src::base::strings::SNPrintF;
-use crate::src::base::strong_alias::{AllowAllocation, SafeHeapObjectSize};
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::thread_id::ThreadId;
-use crate::src::base::unique_array::UniqueArray_i8;
-use crate::src::base::vector::{Vector_const_i8, Vector_const_u8, Vector_i8};
+use crate::src::base::unique_array::UniqueArray;
+use crate::src::base::vector::{base_Vector_02473, base_Vector_d161b};
 use crate::src::baseline::bytecode_offset_iterator::BytecodeOffsetIterator;
 use crate::src::builtins::builtins::Builtins;
 use crate::src::codegen::bailout_reason::GetBailoutReason;
-use crate::src::codegen::source_position::SourcePosition;
+use crate::src::codegen::external_reference::ExternalReference;
+use crate::src::codegen::source_position::{InliningPosition, SourcePosition};
 use crate::src::codegen::source_position_table::{SourcePositionTableIterator, SourcePositionTableIterator_IterationFilter};
-use crate::src::common::assert_scope::DisallowGarbageCollection;
+use crate::src::common::assert_scope::internal_PerThreadAssertScopeEmpty_a2f5d;
 use crate::src::common::globals::{DeoptimizeKind, ScriptEventType, kAcquireLoad, script_event_type};
-use crate::src::copies::base::flags::Flags;
-use crate::src::copies::base::lazy_instance::LazyRecursiveMutex;
 use crate::src::copies::base::logging::CmpNEImpl_i32_i32;
-use crate::src::copies::base::platform::mutex::RecursiveMutexGuard;
-use crate::src::copies::include::v8_internal::WrappedIterator_cab9;
-use crate::src::copies::lib::__functional::operations::equal_to_18ea;
 use crate::src::copies::lib::__memory::unique_ptr::{
-    make_unique_JitLogger_0505, make_unique_LogFile_41ad, make_unique_LowLevelLogger_e32d, make_unique_NameBuffer_0,
-    make_unique_PerfBasicLogger_4ec2, make_unique_PerfJitLogger_Isolate_ptr_ref_0,
-    make_unique_Profiler_Isolate_ptr_ref_0, make_unique_SamplingThread_a8b0, make_unique_Ticker_d0d1,
-    make_unique_wasm_source_info_t_0, op_eq_JitLogger_8a8e, op_eq_Profiler_default_delete_Profiler,
-    unique_ptr_JitLogger, unique_ptr_LogFile, unique_ptr_LowLevelLogger, unique_ptr_NameBuffer,
-    unique_ptr_PerfBasicLogger, unique_ptr_PerfJitLogger, unique_ptr_Profiler, unique_ptr_SamplingThread,
-    unique_ptr_Ticker, unique_ptr_wasm_source_info_t,
+    make_unique_JitLogger_0, make_unique_LogFile_41ad, make_unique_LowLevelLogger_0, make_unique_NameBuffer_0,
+    make_unique_PerfBasicLogger_0, make_unique_PerfJitLogger_0, make_unique_Profiler_0, make_unique_SamplingThread_0,
+    make_unique_Ticker_0,
 };
-use crate::src::copies::lib::__optional::optional::{optional_BytecodeOffsetIterator, optional_VMState_9};
-use crate::src::copies::lib::__tree::op_ne___tree_const_iterator_i32_50d3_ref;
-use crate::src::copies::lib::__utility::pair::{get_1_5bb8, pair_d290};
-use crate::src::copies::lib::__vector::vector::{vector_61ba, vector_WasmFunction, vector_line_info_t};
-use crate::src::copies::lib::set::set_i32;
-use crate::src::copies::lib::unordered_set::unordered_set_b965;
 use crate::src::deoptimizer::deoptimize_reason::DeoptimizeReasonToString;
 use crate::src::deoptimizer::deoptimizer::Deoptimizer;
 use crate::src::diagnostics::perf_jit::PerfJitLogger;
@@ -84,16 +88,13 @@ use crate::src::execution::isolate::{Isolate, Isolate_PerIsolateThreadData};
 use crate::src::execution::v8threads::ThreadManager;
 use crate::src::flags::flags::{FlagValues, v8_flags};
 use crate::src::handles::handles::{
-    DirectHandleVector_WasmModuleObject, DirectHandle_AbstractCode, DirectHandle_Code,
-    DirectHandle_FunctionTemplateInfo, DirectHandle_HeapObject, DirectHandle_Map, DirectHandle_Name,
-    DirectHandle_Object, DirectHandle_Script, DirectHandle_SharedFunctionInfo, DirectHandle_String_, HandleScope,
-    Handle_BytecodeArray, Handle_TrustedByteArray, direct_handle_AbstractCode,
-    direct_handle_Script_Tagged_Script_Isolate_ptr_140, direct_handle_String_, handle_AbstractCode,
-    handle_SharedFunctionInfo,
+    DirectHandle, DirectHandleVector, Handle, HandleScope, internal_direct_handle_T_Isolate_ptr_140_6c2a3,
+    internal_handle_T_Isolate_ptr_72_3c72b,
 };
-use crate::src::handles::maybe_handles::MaybeDirectHandle_SharedFunctionInfo;
+use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::combined_heap::CombinedHeapObjectIterator;
-use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::heap::factory::Factory;
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::heap::{Heap, HeapObjectIterator};
 use crate::src::heap::heap_layout::TrustedHeapLayout;
 use crate::src::init::bootstrapper::Bootstrapper;
@@ -109,12 +110,9 @@ use crate::src::objects::abstract_code::{AbstractCode, op_eq};
 use crate::src::objects::api_callbacks::AccessorInfo;
 use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::casting::{
-    Cast_AbstractCode_AbstractCode_Tagged, Cast_AbstractCode_Code_Tagged, Cast_AbstractCode_HeapObject_Tagged,
-    Cast_AccessorInfo_HeapObject_Tagged, Cast_JSFunction_HeapObject_Tagged, Cast_Map_HeapObject_Tagged,
-    Cast_Name_Name_Tagged, Cast_Name_Object_Tagged, Cast_Script_HeapObject_Tagged, Cast_Script_Object_Tagged,
-    Cast_String__Name_Tagged, Cast_String__Object_Tagged, Cast_String__c240, Cast_Symbol_Name_Tagged,
-    Cast_WasmModuleObject_51c7, Cast_d483, CheckedCast_Code_AbstractCode_Tagged, TryCast_5d64,
-    TryCast_Name_HeapObject_Tagged,
+    CheckedCast_Code_AbstractCode_Tagged, TryCast_5d64, TryCast_Name_HeapObject_Tagged,
+    internal_Cast_T_SourceLocation_520_31341, internal_Cast_T_SourceLocation_520_d1ea1,
+    internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15, internal_Cast_Tagged_Object_SourceLocation_520_19179,
 };
 use crate::src::objects::code::Code;
 use crate::src::objects::code_kind::{
@@ -122,6 +120,7 @@ use crate::src::objects::code_kind::{
 };
 use crate::src::objects::deoptimization_data::DeoptimizationData;
 use crate::src::objects::feedback_vector::FeedbackVector;
+use crate::src::objects::fixed_primitive_array::TrustedByteArray;
 use crate::src::objects::heap_object::{
     HeapObject, IsAccessorInfo_Tagged_HeapObject, IsCode_Tagged_HeapObject, IsJSFunction_Tagged_HeapObject,
     IsMap_Tagged_HeapObject, IsName, IsName_Tagged_HeapObject, IsScript, IsScript_Tagged_HeapObject,
@@ -131,23 +130,21 @@ use crate::src::objects::instance_type::{IsBytecodeArray_InstanceType, IsCode_In
 use crate::src::objects::instruction_stream::InstructionStream;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_regexp::JSRegExp;
-use crate::src::objects::managed::CppGCManaged_NativeModule_Ptr;
+use crate::src::objects::managed::CppGCManaged_Ptr;
 use crate::src::objects::map::Map;
 use crate::src::objects::name::{Name, Symbol};
 use crate::src::objects::object_predicates::{IsNumber, IsSmi_Tagged_Object};
 use crate::src::objects::objects::Object;
+use crate::src::objects::oddball::Undefined;
 use crate::src::objects::oddball_predicates::{IsInaccessible, IsUndefined_Tagged_HeapObject};
-use crate::src::objects::pod_array::PodArrayBase_InliningPosition_9040;
+use crate::src::objects::pod_array::PodArrayBase;
 use crate::src::objects::script::{Script, Script_Iterator_, Script_PositionInfo, script_offset_flag, script_type};
 use crate::src::objects::shared_function_info::{SharedFunctionInfo, SharedFunctionInfo_ScriptIterator};
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::String_;
-use crate::src::objects::tagged::{
-    Tagged_AbstractCode, Tagged_BytecodeArray, Tagged_Code, Tagged_FeedbackVector, Tagged_HeapObject,
-    Tagged_InstructionStream, Tagged_Map, Tagged_Name, Tagged_Object, Tagged_Script, Tagged_SharedFunctionInfo,
-    Tagged_String_, Tagged_TrustedByteArray,
-};
+use crate::src::objects::string::{InternalizedString, String_};
+use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
 use crate::src::objects::templates::FunctionTemplateInfo;
+use crate::src::objects::union::internal_Union_e13b5;
 use crate::src::profiler::tick_sample::TickSample;
 use crate::src::sandbox::hardware_support::HardwareSandboxingDisabledOrSupportsSignalDeliveryInSandbox;
 use crate::src::sandbox::isolate::IsolateForSandbox;
@@ -156,16 +153,19 @@ use crate::src::utils::memcopy::MemCopy;
 use crate::src::utils::ostreams::AsHex;
 use crate::src::wasm::wasm_code_manager::{NativeModule, WasmCode};
 use crate::src::wasm::wasm_engine::{GetWasmEngine, GetWasmImportWrapperCache, GetWasmStackEntryWrapperCache, WasmEngine};
+use crate::src::wasm::wasm_import_wrapper_cache::{ImportWrapperCacheKey, ImportWrapperCacheKey_Hash};
 use crate::src::wasm::wasm_module_sourcemap::WasmModuleSourceMap;
 use crate::src::wasm::wasm_objects::WasmModuleObject;
+use crate::src::wasm::wasm_stack_wrapper_cache::{StackEntryWrapperCacheKey, StackEntryWrapperCacheKey_Hash};
 use crate::src::wasm::wasm_tier::ExecutionTierToString;
-use crate::src::wasm::wasm_wrapper_cache::{
-    WasmWrapperCache_ImportWrapperCacheKey, WasmWrapperCache_StackEntryWrapperCacheKey,
-};
+use crate::src::wasm::wasm_wrapper_cache::WasmWrapperCache;
 
 impl V8FileLogger {
     #[inline(always)]
-    pub unsafe fn ToNativeByScript(tag: LogEventListener_CodeTag, script: Tagged_Script) -> LogEventListener_CodeTag {
+    pub unsafe fn ToNativeByScript(
+        tag: LogEventListener_CodeTag,
+        script: internal_Tagged_c3d49<Script, Tagged_HeapObject>,
+    ) -> LogEventListener_CodeTag {
         if Script::type_(script.op_arrow()) != script_type::kNative {
             return tag;
         }
@@ -177,8 +177,8 @@ impl V8FileLogger {
     }
 }
 
-impl TimerEventScope_TimerEventCompileCode {
-    pub unsafe fn LogTimerEvent(this: *mut Self, se: LogEventStatus) {
+impl TimerEventScope<TimerEventCompileCode> {
+    pub unsafe fn internal_LogTimerEvent_LogEventStatus_415d7(this: *mut Self, se: LogEventStatus) {
         V8FileLogger::CallEventLogger(
             (*this).isolate_,
             TimerEventCompileCode::name(std::ptr::null_mut::<rt::c_void>()),
@@ -186,10 +186,22 @@ impl TimerEventScope_TimerEventCompileCode {
             TimerEventCompileCode::expose_to_api(),
         );
     }
+
+    #[inline]
+    pub unsafe fn internal_new_Isolate_ptr_49fd0(isolate: *mut Isolate) -> Self {
+        let mut this = Self { isolate_: isolate, _of: std::marker::PhantomData };
+        Self::internal_LogTimerEvent_LogEventStatus_415d7(&raw mut this, kStart);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn internal_dtor_71458(this: *mut Self) {
+        Self::internal_LogTimerEvent_LogEventStatus_415d7(this, kEnd);
+    }
 }
 
-impl TimerEventScope_TimerEventCompileCodeBackground {
-    pub unsafe fn LogTimerEvent(this: *mut Self, se: LogEventStatus) {
+impl TimerEventScope<TimerEventCompileCodeBackground> {
+    pub unsafe fn internal_LogTimerEvent_LogEventStatus_ced14(this: *mut Self, se: LogEventStatus) {
         V8FileLogger::CallEventLogger(
             (*this).isolate_,
             TimerEventCompileCodeBackground::name(std::ptr::null_mut::<rt::c_void>()),
@@ -199,8 +211,8 @@ impl TimerEventScope_TimerEventCompileCodeBackground {
     }
 }
 
-impl TimerEventScope_TimerEventCompileFullCode {
-    pub unsafe fn LogTimerEvent(this: *mut Self, se: LogEventStatus) {
+impl TimerEventScope<TimerEventCompileFullCode> {
+    pub unsafe fn internal_LogTimerEvent_LogEventStatus_75377(this: *mut Self, se: LogEventStatus) {
         V8FileLogger::CallEventLogger(
             (*this).isolate_,
             TimerEventCompileFullCode::name(std::ptr::null_mut::<rt::c_void>()),
@@ -210,8 +222,8 @@ impl TimerEventScope_TimerEventCompileFullCode {
     }
 }
 
-impl TimerEventScope_TimerEventCompileIgnition {
-    pub unsafe fn LogTimerEvent(this: *mut Self, se: LogEventStatus) {
+impl TimerEventScope<TimerEventCompileIgnition> {
+    pub unsafe fn internal_LogTimerEvent_LogEventStatus_21bfb(this: *mut Self, se: LogEventStatus) {
         V8FileLogger::CallEventLogger(
             (*this).isolate_,
             TimerEventCompileIgnition::name(std::ptr::null_mut::<rt::c_void>()),
@@ -221,8 +233,8 @@ impl TimerEventScope_TimerEventCompileIgnition {
     }
 }
 
-impl TimerEventScope_TimerEventDeoptimizeCode {
-    pub unsafe fn LogTimerEvent(this: *mut Self, se: LogEventStatus) {
+impl TimerEventScope<TimerEventDeoptimizeCode> {
+    pub unsafe fn internal_LogTimerEvent_LogEventStatus_c6cfc(this: *mut Self, se: LogEventStatus) {
         V8FileLogger::CallEventLogger(
             (*this).isolate_,
             TimerEventDeoptimizeCode::name(std::ptr::null_mut::<rt::c_void>()),
@@ -230,10 +242,21 @@ impl TimerEventScope_TimerEventDeoptimizeCode {
             TimerEventDeoptimizeCode::expose_to_api(),
         );
     }
+
+    #[inline]
+    pub unsafe fn internal_ctor_Isolate_ptr_cc125(this: *mut Self, isolate: *mut Isolate) {
+        (*this).isolate_ = isolate;
+        Self::internal_LogTimerEvent_LogEventStatus_c6cfc(this, kStart);
+    }
+
+    #[inline]
+    pub unsafe fn internal_dtor_0db84(this: *mut Self) {
+        Self::internal_LogTimerEvent_LogEventStatus_c6cfc(this, kEnd);
+    }
 }
 
-impl TimerEventScope_TimerEventExecute {
-    pub unsafe fn LogTimerEvent(this: *mut Self, se: LogEventStatus) {
+impl TimerEventScope<TimerEventExecute> {
+    pub unsafe fn internal_LogTimerEvent_LogEventStatus_47375(this: *mut Self, se: LogEventStatus) {
         V8FileLogger::CallEventLogger(
             (*this).isolate_,
             TimerEventExecute::name(std::ptr::null_mut::<rt::c_void>()),
@@ -241,10 +264,21 @@ impl TimerEventScope_TimerEventExecute {
             TimerEventExecute::expose_to_api(),
         );
     }
+
+    #[inline]
+    pub unsafe fn internal_ctor_Isolate_ptr_318f3(this: *mut Self, isolate: *mut Isolate) {
+        (*this).isolate_ = isolate;
+        Self::internal_LogTimerEvent_LogEventStatus_47375(this, kStart);
+    }
+
+    #[inline]
+    pub unsafe fn internal_dtor_0178a(this: *mut Self) {
+        Self::internal_LogTimerEvent_LogEventStatus_47375(this, kEnd);
+    }
 }
 
-impl TimerEventScope_TimerEventOptimizeCode {
-    pub unsafe fn LogTimerEvent(this: *mut Self, se: LogEventStatus) {
+impl TimerEventScope<TimerEventOptimizeCode> {
+    pub unsafe fn internal_LogTimerEvent_LogEventStatus_be26c(this: *mut Self, se: LogEventStatus) {
         V8FileLogger::CallEventLogger(
             (*this).isolate_,
             TimerEventOptimizeCode::name(std::ptr::null_mut::<rt::c_void>()),
@@ -252,10 +286,22 @@ impl TimerEventScope_TimerEventOptimizeCode {
             TimerEventOptimizeCode::expose_to_api(),
         );
     }
+
+    #[inline]
+    pub unsafe fn internal_new_Isolate_ptr_5c21c(isolate: *mut Isolate) -> Self {
+        let mut this = Self { isolate_: isolate, _of: std::marker::PhantomData };
+        Self::internal_LogTimerEvent_LogEventStatus_be26c(&raw mut this, kStart);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn internal_dtor_8e6fe(this: *mut Self) {
+        Self::internal_LogTimerEvent_LogEventStatus_be26c(this, kEnd);
+    }
 }
 
-impl TimerEventScope_TimerEventRecompileConcurrent {
-    pub unsafe fn LogTimerEvent(this: *mut Self, se: LogEventStatus) {
+impl TimerEventScope<TimerEventRecompileConcurrent> {
+    pub unsafe fn internal_LogTimerEvent_LogEventStatus_3365c(this: *mut Self, se: LogEventStatus) {
         V8FileLogger::CallEventLogger(
             (*this).isolate_,
             TimerEventRecompileConcurrent::name(std::ptr::null_mut::<rt::c_void>()),
@@ -263,16 +309,39 @@ impl TimerEventScope_TimerEventRecompileConcurrent {
             TimerEventRecompileConcurrent::expose_to_api(),
         );
     }
+
+    #[inline]
+    pub unsafe fn internal_ctor_Isolate_ptr_73fce(this: *mut Self, isolate: *mut Isolate) {
+        (*this).isolate_ = isolate;
+        Self::internal_LogTimerEvent_LogEventStatus_3365c(this, kStart);
+    }
+
+    #[inline]
+    pub unsafe fn internal_dtor_9a409(this: *mut Self) {
+        Self::internal_LogTimerEvent_LogEventStatus_3365c(this, kEnd);
+    }
 }
 
-impl TimerEventScope_TimerEventRecompileSynchronous {
-    pub unsafe fn LogTimerEvent(this: *mut Self, se: LogEventStatus) {
+impl TimerEventScope<TimerEventRecompileSynchronous> {
+    pub unsafe fn internal_LogTimerEvent_LogEventStatus_dfe25(this: *mut Self, se: LogEventStatus) {
         V8FileLogger::CallEventLogger(
             (*this).isolate_,
             TimerEventRecompileSynchronous::name(std::ptr::null_mut::<rt::c_void>()),
             se,
             TimerEventRecompileSynchronous::expose_to_api(),
         );
+    }
+
+    #[inline]
+    pub unsafe fn internal_new_Isolate_ptr_26710(isolate: *mut Isolate) -> Self {
+        let mut this = Self { isolate_: isolate, _of: std::marker::PhantomData };
+        Self::internal_LogTimerEvent_LogEventStatus_dfe25(&raw mut this, kStart);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn internal_dtor_71526(this: *mut Self) {
+        Self::internal_LogTimerEvent_LogEventStatus_dfe25(this, kEnd);
     }
 }
 
@@ -329,8 +398,8 @@ pub unsafe fn GetCodeEventTypeForTag(tag: LogEventListener_CodeTag) -> CodeEvent
 }
 
 pub unsafe fn ComputeMarker_Tagged_SharedFunctionInfo(
-    shared: Tagged_SharedFunctionInfo,
-    code: Tagged_AbstractCode,
+    shared: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+    code: internal_Tagged_c3d49<AbstractCode, Tagged_HeapObject>,
 ) -> *const i8 {
     let mut kind = AbstractCode::kind(code.op_arrow());
     // We record interpreter trampoline builtin copies as having the
@@ -369,7 +438,7 @@ pub unsafe fn ComputeMarker(code: *const WasmCode) -> *const i8 {
 #[derive(Clone, Copy)]
 pub struct CodeEventLogger_NameBuffer {
     pub utf8_pos_: usize,
-    pub utf8_buffer_: [i8; 4096],
+    pub utf8_buffer_: [i8; CodeEventLogger_NameBuffer::kUtf8BufferSize],
 }
 
 impl CodeEventLogger_NameBuffer {
@@ -387,17 +456,24 @@ impl CodeEventLogger_NameBuffer {
     }
 
     #[inline]
-    pub unsafe fn AppendName(this: *mut Self, name: Tagged_Name) {
+    pub unsafe fn AppendName(this: *mut Self, name: internal_Tagged_c3d49<Name, Tagged_HeapObject>) {
         if IsString_Tagged_HeapObject(name.base) {
-            Self::AppendString(this, Cast_String__Name_Tagged(name, SourceLocation::CurrentIfDebug()));
+            Self::AppendString(
+                this,
+                internal_Cast_T_SourceLocation_520_d1ea1::<Name, String_>(name, SourceLocation::CurrentIfDebug()),
+            );
         } else {
-            let symbol = Cast_Symbol_Name_Tagged(name, SourceLocation::CurrentIfDebug());
+            let symbol =
+                internal_Cast_T_SourceLocation_520_d1ea1::<Name, Symbol>(name, SourceLocation::CurrentIfDebug());
             Self::AppendBytes(this, c"symbol(".as_ptr());
             if !IsUndefined_Tagged_HeapObject(Symbol::description(symbol.op_arrow()).base) {
                 Self::AppendBytes(this, c"\"".as_ptr());
                 Self::AppendString(
                     this,
-                    Cast_String__c240(Symbol::description(symbol.op_arrow()), SourceLocation::CurrentIfDebug()),
+                    internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<String_, Undefined>, String_>(
+                        Symbol::description(symbol.op_arrow()),
+                        SourceLocation::CurrentIfDebug(),
+                    ),
                 );
                 Self::AppendBytes(this, c"\" ".as_ptr());
             }
@@ -408,7 +484,7 @@ impl CodeEventLogger_NameBuffer {
     }
 
     #[inline]
-    pub unsafe fn AppendString(this: *mut Self, str_: Tagged_String_) {
+    pub unsafe fn AppendString(this: *mut Self, str_: internal_Tagged_c3d49<String_, Tagged_HeapObject>) {
         if str_.base.is_null() {
             return;
         }
@@ -450,9 +526,12 @@ impl CodeEventLogger_NameBuffer {
         if (*this).utf8_pos_ >= Self::kUtf8BufferSize {
             return;
         }
-        let space: usize = Self::kUtf8BufferSize.wrapping_sub((*this).utf8_pos_);
-        let buffer = Vector_i8::new_i8_ptr((&raw mut (*this).utf8_buffer_ as *mut i8).add((*this).utf8_pos_), space);
-        let size = SNPrintF(span_i8::new_Vector_i8_ref(buffer), c"%d".as_ptr(), rt::va!(n));
+        let space = Self::kUtf8BufferSize.wrapping_sub((*this).utf8_pos_);
+        let buffer = base_Vector_02473::<i8>::new_T_usize(
+            (&raw mut (*this).utf8_buffer_ as *mut i8).add((*this).utf8_pos_),
+            space,
+        );
+        let size = SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer), c"%d".as_ptr(), rt::va!(n));
         if size > 0 && (*this).utf8_pos_.wrapping_add(size as usize) <= Self::kUtf8BufferSize {
             (*this).utf8_pos_ = (*this).utf8_pos_.wrapping_add(size as usize);
         }
@@ -463,9 +542,12 @@ impl CodeEventLogger_NameBuffer {
         if (*this).utf8_pos_ >= Self::kUtf8BufferSize {
             return;
         }
-        let space: usize = Self::kUtf8BufferSize.wrapping_sub((*this).utf8_pos_);
-        let buffer = Vector_i8::new_i8_ptr((&raw mut (*this).utf8_buffer_ as *mut i8).add((*this).utf8_pos_), space);
-        let size = SNPrintF(span_i8::new_Vector_i8_ref(buffer), c"%x".as_ptr(), rt::va!(n));
+        let space = Self::kUtf8BufferSize.wrapping_sub((*this).utf8_pos_);
+        let buffer = base_Vector_02473::<i8>::new_T_usize(
+            (&raw mut (*this).utf8_buffer_ as *mut i8).add((*this).utf8_pos_),
+            space,
+        );
+        let size = SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer), c"%x".as_ptr(), rt::va!(n));
         if size > 0 && (*this).utf8_pos_.wrapping_add(size as usize) <= Self::kUtf8BufferSize {
             (*this).utf8_pos_ = (*this).utf8_pos_.wrapping_add(size as usize);
         }
@@ -490,22 +572,22 @@ impl CodeEventLogger {
 
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const CodeEventLogger_VTABLE.0.0.slots as *const rt::Table;
-        unique_ptr_NameBuffer::dtor(&raw mut (*this).name_buffer_);
+        unique_ptr_NameBuffer::__Cr_dtor_e449d(&raw mut (*this).name_buffer_);
         LogEventListener::dtor(this as *mut LogEventListener);
     }
 
     pub unsafe fn CodeCreateEvent(
         this: *mut Self,
         tag: LogEventListener_CodeTag,
-        code: DirectHandle_AbstractCode,
+        code: DirectHandle<AbstractCode>,
         comment: *const i8,
     ) {
         CodeEventLogger_NameBuffer::Init((*this).name_buffer_.op_arrow(), tag);
         CodeEventLogger_NameBuffer::AppendBytes((*this).name_buffer_.op_arrow(), comment);
         ((**(this as *const *const CodeEventLogger_vtable)).LogRecordedBuffer)(
             this,
-            rt::same_bytes(code.op_deref()),
-            rt::same_bytes(MaybeDirectHandle_SharedFunctionInfo::new()),
+            rt::same_bytes(code.internal_op_deref_const_6bcd5()),
+            rt::same_bytes(MaybeDirectHandle::<SharedFunctionInfo>::new()),
             CodeEventLogger_NameBuffer::get((*this).name_buffer_.op_arrow()),
             CodeEventLogger_NameBuffer::size((*this).name_buffer_.op_arrow()),
         );
@@ -514,15 +596,15 @@ impl CodeEventLogger {
     pub unsafe fn CodeCreateEvent_DirectHandle_Name(
         this: *mut Self,
         tag: LogEventListener_CodeTag,
-        code: DirectHandle_AbstractCode,
-        name: DirectHandle_Name,
+        code: DirectHandle<AbstractCode>,
+        name: DirectHandle<Name>,
     ) {
         CodeEventLogger_NameBuffer::Init((*this).name_buffer_.op_arrow(), tag);
-        CodeEventLogger_NameBuffer::AppendName((*this).name_buffer_.op_arrow(), name.op_deref());
+        CodeEventLogger_NameBuffer::AppendName((*this).name_buffer_.op_arrow(), name.internal_op_deref_const_6bcd5());
         ((**(this as *const *const CodeEventLogger_vtable)).LogRecordedBuffer)(
             this,
-            rt::same_bytes(code.op_deref()),
-            rt::same_bytes(MaybeDirectHandle_SharedFunctionInfo::new()),
+            rt::same_bytes(code.internal_op_deref_const_6bcd5()),
+            rt::same_bytes(MaybeDirectHandle::<SharedFunctionInfo>::new()),
             CodeEventLogger_NameBuffer::get((*this).name_buffer_.op_arrow()),
             CodeEventLogger_NameBuffer::size((*this).name_buffer_.op_arrow()),
         );
@@ -531,23 +613,27 @@ impl CodeEventLogger {
     pub unsafe fn internal_CodeCreateEvent_CodeTag_DirectHandle_AbstractCode_DirectHandle__dbead(
         this: *mut Self,
         tag: LogEventListener_CodeTag,
-        code: DirectHandle_AbstractCode,
-        shared: DirectHandle_SharedFunctionInfo,
-        script_name: DirectHandle_Name,
+        code: DirectHandle<AbstractCode>,
+        shared: DirectHandle<SharedFunctionInfo>,
+        script_name: DirectHandle<Name>,
     ) {
         CodeEventLogger_NameBuffer::Init((*this).name_buffer_.op_arrow(), tag);
         CodeEventLogger_NameBuffer::AppendBytes(
             (*this).name_buffer_.op_arrow(),
-            ComputeMarker_Tagged_SharedFunctionInfo(shared.op_deref(), code.op_deref()),
+            ComputeMarker_Tagged_SharedFunctionInfo(
+                shared.internal_op_deref_const_6bcd5(),
+                code.internal_op_deref_const_6bcd5(),
+            ),
         );
         CodeEventLogger_NameBuffer::AppendByte((*this).name_buffer_.op_arrow(), b' ' as i8);
-        CodeEventLogger_NameBuffer::AppendName((*this).name_buffer_.op_arrow(), script_name.op_deref());
+        CodeEventLogger_NameBuffer::AppendName(
+            (*this).name_buffer_.op_arrow(),
+            script_name.internal_op_deref_const_6bcd5(),
+        );
         ((**(this as *const *const CodeEventLogger_vtable)).LogRecordedBuffer)(
             this,
-            rt::same_bytes(code.op_deref()),
-            rt::same_bytes(
-                MaybeDirectHandle_SharedFunctionInfo::new_SharedFunctionInfo_DirectHandle_SharedFunctionInfo(shared),
-            ),
+            rt::same_bytes(code.internal_op_deref_const_6bcd5()),
+            rt::same_bytes(MaybeDirectHandle::<SharedFunctionInfo>::new_T_259::<SharedFunctionInfo>(shared)),
             CodeEventLogger_NameBuffer::get((*this).name_buffer_.op_arrow()),
             CodeEventLogger_NameBuffer::size((*this).name_buffer_.op_arrow()),
         );
@@ -556,32 +642,46 @@ impl CodeEventLogger {
     pub unsafe fn internal_CodeCreateEvent_CodeTag_DirectHandle_AbstractCode_DirectHandle__ae25f(
         this: *mut Self,
         tag: LogEventListener_CodeTag,
-        code: DirectHandle_AbstractCode,
-        shared: DirectHandle_SharedFunctionInfo,
-        script_name: DirectHandle_Name,
+        code: DirectHandle<AbstractCode>,
+        shared: DirectHandle<SharedFunctionInfo>,
+        script_name: DirectHandle<Name>,
         line: i32,
         column: i32,
     ) {
         CodeEventLogger_NameBuffer::Init((*this).name_buffer_.op_arrow(), tag);
         CodeEventLogger_NameBuffer::AppendBytes(
             (*this).name_buffer_.op_arrow(),
-            ComputeMarker_Tagged_SharedFunctionInfo(shared.op_deref(), code.op_deref()),
+            ComputeMarker_Tagged_SharedFunctionInfo(
+                shared.internal_op_deref_const_6bcd5(),
+                code.internal_op_deref_const_6bcd5(),
+            ),
         );
         CodeEventLogger_NameBuffer::AppendBytes(
             (*this).name_buffer_.op_arrow(),
-            rt::scoped(SharedFunctionInfo::DebugNameCStr(shared.op_arrow().op_arrow().op_arrow())).0.get(),
+            rt::scoped(SharedFunctionInfo::DebugNameCStr(shared.op_arrow().internal_op_arrow_const_e867b().op_arrow()))
+                .0
+                .get(),
         );
         CodeEventLogger_NameBuffer::AppendByte((*this).name_buffer_.op_arrow(), b' ' as i8);
-        if IsString_Tagged_HeapObject(script_name.op_deref().base) {
+        if IsString_Tagged_HeapObject(script_name.internal_op_deref_const_6bcd5().base) {
             CodeEventLogger_NameBuffer::AppendString(
                 (*this).name_buffer_.op_arrow(),
-                Cast_String__Name_Tagged(script_name.op_deref(), SourceLocation::CurrentIfDebug()),
+                internal_Cast_T_SourceLocation_520_d1ea1::<Name, String_>(
+                    script_name.internal_op_deref_const_6bcd5(),
+                    SourceLocation::CurrentIfDebug(),
+                ),
             );
         } else {
             CodeEventLogger_NameBuffer::AppendBytes((*this).name_buffer_.op_arrow(), c"symbol(hash ".as_ptr());
             CodeEventLogger_NameBuffer::AppendHex(
                 (*this).name_buffer_.op_arrow(),
-                Name::hash(Cast_Name_Name_Tagged(script_name.op_deref(), SourceLocation::CurrentIfDebug()).op_arrow()),
+                Name::hash(
+                    internal_Cast_T_SourceLocation_520_d1ea1::<Name, Name>(
+                        script_name.internal_op_deref_const_6bcd5(),
+                        SourceLocation::CurrentIfDebug(),
+                    )
+                    .op_arrow(),
+                ),
             );
             CodeEventLogger_NameBuffer::AppendByte((*this).name_buffer_.op_arrow(), b')' as i8);
         }
@@ -591,10 +691,8 @@ impl CodeEventLogger {
         CodeEventLogger_NameBuffer::AppendInt((*this).name_buffer_.op_arrow(), column);
         ((**(this as *const *const CodeEventLogger_vtable)).LogRecordedBuffer)(
             this,
-            rt::same_bytes(code.op_deref()),
-            rt::same_bytes(
-                MaybeDirectHandle_SharedFunctionInfo::new_SharedFunctionInfo_DirectHandle_SharedFunctionInfo(shared),
-            ),
+            rt::same_bytes(code.internal_op_deref_const_6bcd5()),
+            rt::same_bytes(MaybeDirectHandle::<SharedFunctionInfo>::new_T_259::<SharedFunctionInfo>(shared)),
             CodeEventLogger_NameBuffer::get((*this).name_buffer_.op_arrow()),
             CodeEventLogger_NameBuffer::size((*this).name_buffer_.op_arrow()),
         );
@@ -604,8 +702,8 @@ impl CodeEventLogger {
         this: *mut Self,
         tag: LogEventListener_CodeTag,
         code: *const WasmCode,
-        name: Vector_const_i8,
-        source_url: string_view,
+        name: base_Vector_d161b<i8>,
+        source_url: basic_string_view<i8, char_traits_i8>,
         p5: i32,
         p6: i32,
     ) {
@@ -636,9 +734,9 @@ impl CodeEventLogger {
 
     pub unsafe fn RegExpCodeCreateEvent(
         this: *mut Self,
-        code: DirectHandle_AbstractCode,
-        escaped_source: DirectHandle_String_,
-        flags: Flags,
+        code: DirectHandle<AbstractCode>,
+        escaped_source: DirectHandle<String_>,
+        flags: Flags<i32, i32>,
     ) {
         // Note we don't call Init due to the required pprof demangling hack for
         // regexp patterns.
@@ -646,15 +744,21 @@ impl CodeEventLogger {
         // https://github.com/google/pprof/blob/4cf4322d492d108a9d6526d10844e04792982cbb/internal/symbolizer/symbolizer.go#L312.
         CodeEventLogger_NameBuffer::AppendBytes((*this).name_buffer_.op_arrow(), c"RegExp.<".as_ptr());
         CodeEventLogger_NameBuffer::AppendBytes((*this).name_buffer_.op_arrow(), c" src: '".as_ptr());
-        CodeEventLogger_NameBuffer::AppendString((*this).name_buffer_.op_arrow(), escaped_source.op_deref());
+        CodeEventLogger_NameBuffer::AppendString(
+            (*this).name_buffer_.op_arrow(),
+            escaped_source.internal_op_deref_const_6bcd5(),
+        );
         CodeEventLogger_NameBuffer::AppendBytes((*this).name_buffer_.op_arrow(), c"' flags: '".as_ptr());
         let flags_str = JSRegExp::StringFromFlags((*this).isolate_, JSRegExp::AsJSRegExpFlags(flags));
-        CodeEventLogger_NameBuffer::AppendString((*this).name_buffer_.op_arrow(), flags_str.op_deref());
+        CodeEventLogger_NameBuffer::AppendString(
+            (*this).name_buffer_.op_arrow(),
+            flags_str.internal_op_deref_const_6bcd5(),
+        );
         CodeEventLogger_NameBuffer::AppendBytes((*this).name_buffer_.op_arrow(), c"'".as_ptr());
         ((**(this as *const *const CodeEventLogger_vtable)).LogRecordedBuffer)(
             this,
-            rt::same_bytes(code.op_deref()),
-            rt::same_bytes(MaybeDirectHandle_SharedFunctionInfo::new()),
+            rt::same_bytes(code.internal_op_deref_const_6bcd5()),
+            rt::same_bytes(MaybeDirectHandle::<SharedFunctionInfo>::new()),
             CodeEventLogger_NameBuffer::get((*this).name_buffer_.op_arrow()),
             CodeEventLogger_NameBuffer::size((*this).name_buffer_.op_arrow()),
         );
@@ -680,8 +784,8 @@ pub struct PerfBasicLogger_vtable {
         *mut PerfBasicLogger,
         LogEventListener_CodeTag,
         *const WasmCode,
-        Vector_const_i8,
-        string_view,
+        base_Vector_d161b<i8>,
+        basic_string_view<i8, char_traits_i8>,
         i32,
         i32,
     ),
@@ -805,16 +909,26 @@ pub static PerfBasicLogger_VTABLE: rt::Const<(rt::VTable<PerfBasicLogger_vtable>
 
 impl PerfBasicLogger {
     #[inline]
-    pub unsafe fn CodeMoveEvent(this: *mut Self, from: Tagged_InstructionStream, to: Tagged_InstructionStream) {}
+    pub unsafe fn CodeMoveEvent(
+        this: *mut Self,
+        from: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        to: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+    ) {
+    }
 
     #[inline]
-    pub unsafe fn BytecodeMoveEvent(this: *mut Self, from: Tagged_BytecodeArray, to: Tagged_BytecodeArray) {}
+    pub unsafe fn BytecodeMoveEvent(
+        this: *mut Self,
+        from: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
+        to: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
+    ) {
+    }
 
     #[inline]
     pub unsafe fn CodeDisableOptEvent(
         this: *mut Self,
-        code: DirectHandle_AbstractCode,
-        shared: DirectHandle_SharedFunctionInfo,
+        code: DirectHandle<AbstractCode>,
+        shared: DirectHandle<SharedFunctionInfo>,
     ) {
     }
 
@@ -838,7 +952,9 @@ impl PerfBasicLogger {
     pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate) {
         CodeEventLogger::ctor(this as *mut CodeEventLogger, isolate);
         (*this).base.base.vptr = &raw const PerfBasicLogger_VTABLE.0.0.slots as *const rt::Table;
-        let _guard_file = rt::scoped(RecursiveMutexGuard::new(LazyRecursiveMutex::Pointer(Self::GetFileMutex())));
+        let _guard_file = rt::scoped(LockGuard::<RecursiveMutex>::new_RecursiveMutex_ptr(
+            LazyRecursiveMutex::base_Pointer_b39cb(Self::GetFileMutex()),
+        ));
         let process_id_ = OS::GetCurrentProcessId();
         *PerfBasicLogger_reference_count_.p() = (*PerfBasicLogger_reference_count_.p()).wrapping_add(1);
         // If this is the first logger, open the file.
@@ -853,23 +969,23 @@ impl PerfBasicLogger {
                 V8_Fatal,
                 c"(v8_flags.perf_basic_prof_path) != nullptr"
             );
-            let base_dir: *const i8 = (*v8_flags.p()).perf_basic_prof_path.to_i8_ptr();
+            let base_dir = (*v8_flags.p()).perf_basic_prof_path.to_i8_ptr();
             // Open the perf JIT dump file.
-            let mut perf_dump_name = rt::room!(UniqueArray_i8);
-            UniqueArray_i8::NewForOverwrite(
+            let mut perf_dump_name = rt::room!(UniqueArray<i8, *mut i8>);
+            UniqueArray::<i8, *mut i8>::base_NewForOverwrite_usize_e4919(
                 &raw mut perf_dump_name,
                 rt::strlen(base_dir).wrapping_add(Self::kFilenameBufferPadding as usize),
             );
             let _perf_dump_name = rt::guard(&raw mut perf_dump_name);
             let size = SNPrintF(
-                UniqueArray_i8::as_span(&raw const perf_dump_name),
+                UniqueArray::<i8, *mut i8>::base_as_span_const_05b4d(&raw const perf_dump_name),
                 c"%s/perf-%d.map".as_ptr(),
                 rt::va!(base_dir, process_id_),
             );
             let _cmp = CmpNEImpl_i32_i32(size, -1);
             rt::check!(_cmp, V8_Fatal, c"size != -1");
             *PerfBasicLogger_perf_output_handle_.p() =
-                OS::FOpen(UniqueArray_i8::begin(&raw const perf_dump_name), *OS_LogFileOpenMode.p());
+                OS::FOpen(UniqueArray::<i8, *mut i8>::begin(&raw const perf_dump_name), *OS_LogFileOpenMode.p());
             if (*PerfBasicLogger_perf_output_handle_.p()).is_null() {
                 FatalNoSecurityImpact(c"perf_output_handle_ != nullptr".as_ptr(), rt::va!());
             }
@@ -880,7 +996,9 @@ impl PerfBasicLogger {
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.base.vptr = &raw const PerfBasicLogger_VTABLE.0.0.slots as *const rt::Table;
         {
-            let _guard_file = rt::scoped(RecursiveMutexGuard::new(LazyRecursiveMutex::Pointer(Self::GetFileMutex())));
+            let _guard_file = rt::scoped(LockGuard::<RecursiveMutex>::new_RecursiveMutex_ptr(
+                LazyRecursiveMutex::base_Pointer_b39cb(Self::GetFileMutex()),
+            ));
             *PerfBasicLogger_reference_count_.p() = (*PerfBasicLogger_reference_count_.p()).wrapping_sub(1);
             // If this was the last logger, close the file.
             if *PerfBasicLogger_reference_count_.p() == 0 {
@@ -920,8 +1038,8 @@ impl PerfBasicLogger {
 
     pub unsafe fn LogRecordedBuffer_Tagged_AbstractCode(
         this: *mut Self,
-        code: Tagged_AbstractCode,
-        p2: MaybeDirectHandle_SharedFunctionInfo,
+        code: internal_Tagged_c3d49<AbstractCode, Tagged_HeapObject>,
+        p2: MaybeDirectHandle<SharedFunctionInfo>,
         name: *const i8,
         length: usize,
     ) {
@@ -998,18 +1116,24 @@ impl ExternalLogEventListener {
     pub unsafe fn CodeCreateEvent(
         this: *mut Self,
         tag: LogEventListener_CodeTag,
-        code: DirectHandle_AbstractCode,
+        code: DirectHandle<AbstractCode>,
         comment: *const i8,
     ) {
         let mut code_event = CodeEvent::new();
-        code_event.code_start_address = AbstractCode::InstructionStart(code.op_arrow().op_arrow().op_arrow());
-        code_event.code_size = AbstractCode::InstructionSize(code.op_arrow().op_arrow().op_arrow()) as usize;
-        code_event.function_name = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::empty_string(
-            Isolate::factory((*this).isolate_) as *mut FactoryBase_Factory,
-        ));
-        code_event.script_name = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::empty_string(
-            Isolate::factory((*this).isolate_) as *mut FactoryBase_Factory,
-        ));
+        code_event.code_start_address =
+            AbstractCode::InstructionStart(code.op_arrow().internal_op_arrow_const_e867b().op_arrow());
+        code_event.code_size =
+            AbstractCode::InstructionSize(code.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as usize;
+        code_event.function_name = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_empty_string_2ea47(
+                Isolate::factory((*this).isolate_) as *mut FactoryBase<Factory>
+            ),
+        );
+        code_event.script_name = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_empty_string_2ea47(
+                Isolate::factory((*this).isolate_) as *mut FactoryBase<Factory>
+            ),
+        );
         code_event.script_line = 0;
         code_event.script_column = 0;
         code_event.code_type = GetCodeEventTypeForTag(tag);
@@ -1023,17 +1147,21 @@ impl ExternalLogEventListener {
     pub unsafe fn CodeCreateEvent_DirectHandle_Name(
         this: *mut Self,
         tag: LogEventListener_CodeTag,
-        code: DirectHandle_AbstractCode,
-        name: DirectHandle_Name,
+        code: DirectHandle<AbstractCode>,
+        name: DirectHandle<Name>,
     ) {
-        let name_string: DirectHandle_String_ = Name::ToFunctionName((*this).isolate_, name).ToHandleChecked();
+        let name_string = Name::ToFunctionName((*this).isolate_, name).ToHandleChecked();
         let mut code_event = CodeEvent::new();
-        code_event.code_start_address = AbstractCode::InstructionStart(code.op_arrow().op_arrow().op_arrow());
-        code_event.code_size = AbstractCode::InstructionSize(code.op_arrow().op_arrow().op_arrow()) as usize;
+        code_event.code_start_address =
+            AbstractCode::InstructionStart(code.op_arrow().internal_op_arrow_const_e867b().op_arrow());
+        code_event.code_size =
+            AbstractCode::InstructionSize(code.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as usize;
         code_event.function_name = name_string;
-        code_event.script_name = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::empty_string(
-            Isolate::factory((*this).isolate_) as *mut FactoryBase_Factory,
-        ));
+        code_event.script_name = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_empty_string_2ea47(
+                Isolate::factory((*this).isolate_) as *mut FactoryBase<Factory>
+            ),
+        );
         code_event.script_line = 0;
         code_event.script_column = 0;
         code_event.code_type = GetCodeEventTypeForTag(tag);
@@ -1047,18 +1175,22 @@ impl ExternalLogEventListener {
     pub unsafe fn internal_CodeCreateEvent_CodeTag_DirectHandle_AbstractCode_DirectHandle__e4f38(
         this: *mut Self,
         tag: LogEventListener_CodeTag,
-        code: DirectHandle_AbstractCode,
-        shared: DirectHandle_SharedFunctionInfo,
-        name: DirectHandle_Name,
+        code: DirectHandle<AbstractCode>,
+        shared: DirectHandle<SharedFunctionInfo>,
+        name: DirectHandle<Name>,
     ) {
-        let name_string: DirectHandle_String_ = Name::ToFunctionName((*this).isolate_, name).ToHandleChecked();
+        let name_string = Name::ToFunctionName((*this).isolate_, name).ToHandleChecked();
         let mut code_event = CodeEvent::new();
-        code_event.code_start_address = AbstractCode::InstructionStart(code.op_arrow().op_arrow().op_arrow());
-        code_event.code_size = AbstractCode::InstructionSize(code.op_arrow().op_arrow().op_arrow()) as usize;
+        code_event.code_start_address =
+            AbstractCode::InstructionStart(code.op_arrow().internal_op_arrow_const_e867b().op_arrow());
+        code_event.code_size =
+            AbstractCode::InstructionSize(code.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as usize;
         code_event.function_name = name_string;
-        code_event.script_name = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::empty_string(
-            Isolate::factory((*this).isolate_) as *mut FactoryBase_Factory,
-        ));
+        code_event.script_name = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_empty_string_2ea47(
+                Isolate::factory((*this).isolate_) as *mut FactoryBase<Factory>
+            ),
+        );
         code_event.script_line = 0;
         code_event.script_column = 0;
         code_event.code_type = GetCodeEventTypeForTag(tag);
@@ -1072,24 +1204,26 @@ impl ExternalLogEventListener {
     pub unsafe fn internal_CodeCreateEvent_CodeTag_DirectHandle_AbstractCode_DirectHandle__6149c(
         this: *mut Self,
         tag: LogEventListener_CodeTag,
-        code: DirectHandle_AbstractCode,
-        shared: DirectHandle_SharedFunctionInfo,
-        source: DirectHandle_Name,
+        code: DirectHandle<AbstractCode>,
+        shared: DirectHandle<SharedFunctionInfo>,
+        source: DirectHandle<Name>,
         line: i32,
         column: i32,
     ) {
-        let name_string: DirectHandle_String_ = Name::ToFunctionName(
+        let name_string = Name::ToFunctionName(
             (*this).isolate_,
-            DirectHandle_Name::new_String__DirectHandle_String_(direct_handle_String_(
-                SharedFunctionInfo::Name(shared.op_arrow().op_arrow().op_arrow()),
+            DirectHandle::<Name>::new_T_669::<String_>(internal_direct_handle_T_Isolate_ptr_140_6c2a3::<String_>(
+                SharedFunctionInfo::Name(shared.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 (*this).isolate_,
             )),
         )
         .ToHandleChecked();
-        let source_string: DirectHandle_String_ = Name::ToFunctionName((*this).isolate_, source).ToHandleChecked();
+        let source_string = Name::ToFunctionName((*this).isolate_, source).ToHandleChecked();
         let mut code_event = CodeEvent::new();
-        code_event.code_start_address = AbstractCode::InstructionStart(code.op_arrow().op_arrow().op_arrow());
-        code_event.code_size = AbstractCode::InstructionSize(code.op_arrow().op_arrow().op_arrow()) as usize;
+        code_event.code_start_address =
+            AbstractCode::InstructionStart(code.op_arrow().internal_op_arrow_const_e867b().op_arrow());
+        code_event.code_size =
+            AbstractCode::InstructionSize(code.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as usize;
         code_event.function_name = name_string;
         code_event.script_name = source_string;
         code_event.script_line = line;
@@ -1106,8 +1240,8 @@ impl ExternalLogEventListener {
         this: *mut Self,
         tag: LogEventListener_CodeTag,
         code: *const WasmCode,
-        name: Vector_const_i8,
-        source_url: string_view,
+        name: base_Vector_d161b<i8>,
+        source_url: basic_string_view<i8, char_traits_i8>,
         code_offset: i32,
         script_id: i32,
     ) {
@@ -1115,17 +1249,21 @@ impl ExternalLogEventListener {
 
     pub unsafe fn RegExpCodeCreateEvent(
         this: *mut Self,
-        code: DirectHandle_AbstractCode,
-        escaped_source: DirectHandle_String_,
-        flags: Flags,
+        code: DirectHandle<AbstractCode>,
+        escaped_source: DirectHandle<String_>,
+        flags: Flags<i32, i32>,
     ) {
         let mut code_event = CodeEvent::new();
-        code_event.code_start_address = AbstractCode::InstructionStart(code.op_arrow().op_arrow().op_arrow());
-        code_event.code_size = AbstractCode::InstructionSize(code.op_arrow().op_arrow().op_arrow()) as usize;
+        code_event.code_start_address =
+            AbstractCode::InstructionStart(code.op_arrow().internal_op_arrow_const_e867b().op_arrow());
+        code_event.code_size =
+            AbstractCode::InstructionSize(code.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as usize;
         code_event.function_name = escaped_source;
-        code_event.script_name = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::empty_string(
-            Isolate::factory((*this).isolate_) as *mut FactoryBase_Factory,
-        ));
+        code_event.script_name = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_empty_string_2ea47(
+                Isolate::factory((*this).isolate_) as *mut FactoryBase<Factory>
+            ),
+        );
         code_event.script_line = 0;
         code_event.script_column = 0;
         code_event.code_type = GetCodeEventTypeForTag(log_event_listener_code_tag::kRegExp);
@@ -1147,12 +1285,12 @@ pub unsafe fn InitializeCodeEvent(
     (*event).previous_code_start_address = previous_code_start_address;
     (*event).code_start_address = code_start_address;
     (*event).code_size = code_size as usize;
-    (*event).function_name = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::empty_string(
-        Isolate::factory(isolate) as *mut FactoryBase_Factory,
-    ));
-    (*event).script_name = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::empty_string(
-        Isolate::factory(isolate) as *mut FactoryBase_Factory,
-    ));
+    (*event).function_name = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+        FactoryBase::<Factory>::internal_empty_string_2ea47(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+    );
+    (*event).script_name = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+        FactoryBase::<Factory>::internal_empty_string_2ea47(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
+    );
     (*event).script_line = 0;
     (*event).script_column = 0;
     (*event).code_type = kRelocationType;
@@ -1160,7 +1298,11 @@ pub unsafe fn InitializeCodeEvent(
 }
 
 impl ExternalLogEventListener {
-    pub unsafe fn CodeMoveEvent(this: *mut Self, from: Tagged_InstructionStream, to: Tagged_InstructionStream) {
+    pub unsafe fn CodeMoveEvent(
+        this: *mut Self,
+        from: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        to: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+    ) {
         let mut code_event = CodeEvent::new();
         InitializeCodeEvent(
             (*this).isolate_,
@@ -1175,7 +1317,11 @@ impl ExternalLogEventListener {
         );
     }
 
-    pub unsafe fn BytecodeMoveEvent(this: *mut Self, from: Tagged_BytecodeArray, to: Tagged_BytecodeArray) {
+    pub unsafe fn BytecodeMoveEvent(
+        this: *mut Self,
+        from: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
+        to: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
+    ) {
         let mut code_event = CodeEvent::new();
         InitializeCodeEvent(
             (*this).isolate_,
@@ -1212,8 +1358,8 @@ pub struct LowLevelLogger_vtable {
         *mut LowLevelLogger,
         LogEventListener_CodeTag,
         *const WasmCode,
-        Vector_const_i8,
-        string_view,
+        base_Vector_d161b<i8>,
+        basic_string_view<i8, char_traits_i8>,
         i32,
         i32,
     ),
@@ -1339,8 +1485,8 @@ impl LowLevelLogger {
     #[inline]
     pub unsafe fn CodeDisableOptEvent(
         this: *mut Self,
-        code: DirectHandle_AbstractCode,
-        shared: DirectHandle_SharedFunctionInfo,
+        code: DirectHandle<AbstractCode>,
+        shared: DirectHandle<SharedFunctionInfo>,
     ) {
     }
 }
@@ -1373,17 +1519,10 @@ impl LowLevelLogger {
     pub const kCodeMovingGCTag: i8 = b'G' as i8;
 
     #[inline]
-    pub unsafe fn LogWriteStruct_CodeCreateStruct(this: *mut Self, s: *const LowLevelLogger_CodeCreateStruct) {
-        let tag: i8 = LowLevelLogger_CodeCreateStruct::kTag;
+    pub unsafe fn LogWriteStruct<T: Copy, const N: i8>(this: *mut Self, s: *const T) {
+        let tag = N;
         Self::LogWriteBytes(this, &raw const tag, size_of::<i8>());
-        Self::LogWriteBytes(this, s as *const i8, size_of::<LowLevelLogger_CodeCreateStruct>());
-    }
-
-    #[inline]
-    pub unsafe fn LogWriteStruct_CodeMoveStruct(this: *mut Self, s: *const LowLevelLogger_CodeMoveStruct) {
-        let tag: i8 = LowLevelLogger_CodeMoveStruct::kTag;
-        Self::LogWriteBytes(this, &raw const tag, size_of::<i8>());
-        Self::LogWriteBytes(this, s as *const i8, size_of::<LowLevelLogger_CodeMoveStruct>());
+        Self::LogWriteBytes(this, s as *const i8, size_of::<T>());
     }
 }
 
@@ -1396,16 +1535,24 @@ impl LowLevelLogger {
         (*this).ll_output_handle_ = std::ptr::null_mut::<_IO_FILE>();
         // Open the low-level log file.
         let len: usize = rt::strlen(name);
-        let mut ll_name = rt::room!(UniqueArray_i8);
-        UniqueArray_i8::NewForOverwrite(&raw mut ll_name, len.wrapping_add(size_of::<[i8; 4]>()));
+        let mut ll_name = rt::room!(UniqueArray<i8, *mut i8>);
+        UniqueArray::<i8, *mut i8>::base_NewForOverwrite_usize_e4919(
+            &raw mut ll_name,
+            len.wrapping_add(size_of::<[i8; 4]>()),
+        );
         let _ll_name = rt::guard(&raw mut ll_name);
-        MemCopy(UniqueArray_i8::begin(&raw const ll_name) as *mut rt::c_void, name as *const rt::c_void, len);
         MemCopy(
-            UniqueArray_i8::begin(&raw const ll_name).add(len) as *mut rt::c_void,
+            UniqueArray::<i8, *mut i8>::begin(&raw const ll_name) as *mut rt::c_void,
+            name as *const rt::c_void,
+            len,
+        );
+        MemCopy(
+            UniqueArray::<i8, *mut i8>::begin(&raw const ll_name).add(len) as *mut rt::c_void,
             LowLevelLogger_kLogExt.p() as *const rt::c_void,
             size_of::<[i8; 4]>(),
         );
-        (*this).ll_output_handle_ = OS::FOpen(UniqueArray_i8::begin(&raw const ll_name), *OS_LogFileOpenMode.p());
+        (*this).ll_output_handle_ =
+            OS::FOpen(UniqueArray::<i8, *mut i8>::begin(&raw const ll_name), *OS_LogFileOpenMode.p());
         setvbuf((*this).ll_output_handle_, std::ptr::null_mut::<i8>(), 1, 0);
         Self::LogCodeInfo(this);
     }
@@ -1427,8 +1574,8 @@ pub static LowLevelLogger_LogCodeInfo_arch: rt::Const<[i8; 4]> = rt::Const::new(
 impl LowLevelLogger {
     pub unsafe fn LogRecordedBuffer_Tagged_AbstractCode(
         this: *mut Self,
-        code: Tagged_AbstractCode,
-        p2: MaybeDirectHandle_SharedFunctionInfo,
+        code: internal_Tagged_c3d49<AbstractCode, Tagged_HeapObject>,
+        p2: MaybeDirectHandle<SharedFunctionInfo>,
         name: *const i8,
         length: usize,
     ) {
@@ -1436,7 +1583,10 @@ impl LowLevelLogger {
         event.name_size = length as i32;
         event.code_address = AbstractCode::InstructionStart(code.op_arrow());
         event.code_size = AbstractCode::InstructionSize(code.op_arrow());
-        Self::LogWriteStruct_CodeCreateStruct(this, &raw const event);
+        Self::LogWriteStruct::<LowLevelLogger_CodeCreateStruct, { LowLevelLogger_CodeCreateStruct::kTag }>(
+            this,
+            &raw const event,
+        );
         Self::LogWriteBytes(this, name, length);
         Self::LogWriteBytes(
             this,
@@ -1450,7 +1600,10 @@ impl LowLevelLogger {
         event.name_size = length as i32;
         event.code_address = WasmCode::instruction_start(code);
         event.code_size = WasmCode::instructions(code).length();
-        Self::LogWriteStruct_CodeCreateStruct(this, &raw const event);
+        Self::LogWriteStruct::<LowLevelLogger_CodeCreateStruct, { LowLevelLogger_CodeCreateStruct::kTag }>(
+            this,
+            &raw const event,
+        );
         Self::LogWriteBytes(this, name, length);
         Self::LogWriteBytes(
             this,
@@ -1459,18 +1612,32 @@ impl LowLevelLogger {
         );
     }
 
-    pub unsafe fn CodeMoveEvent(this: *mut Self, from: Tagged_InstructionStream, to: Tagged_InstructionStream) {
+    pub unsafe fn CodeMoveEvent(
+        this: *mut Self,
+        from: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        to: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+    ) {
         let mut event = rt::room!(LowLevelLogger_CodeMoveStruct);
         event.from_address = InstructionStream::instruction_start(from.op_arrow());
         event.to_address = InstructionStream::instruction_start(to.op_arrow());
-        Self::LogWriteStruct_CodeMoveStruct(this, &raw const event);
+        Self::LogWriteStruct::<LowLevelLogger_CodeMoveStruct, { LowLevelLogger_CodeMoveStruct::kTag }>(
+            this,
+            &raw const event,
+        );
     }
 
-    pub unsafe fn BytecodeMoveEvent(this: *mut Self, from: Tagged_BytecodeArray, to: Tagged_BytecodeArray) {
+    pub unsafe fn BytecodeMoveEvent(
+        this: *mut Self,
+        from: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
+        to: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
+    ) {
         let mut event = rt::room!(LowLevelLogger_CodeMoveStruct);
         event.from_address = BytecodeArray::GetFirstBytecodeAddress(from.op_arrow());
         event.to_address = BytecodeArray::GetFirstBytecodeAddress(to.op_arrow());
-        Self::LogWriteStruct_CodeMoveStruct(this, &raw const event);
+        Self::LogWriteStruct::<LowLevelLogger_CodeMoveStruct, { LowLevelLogger_CodeMoveStruct::kTag }>(
+            this,
+            &raw const event,
+        );
     }
 
     pub unsafe fn LogWriteBytes(this: *mut Self, bytes: *const i8, size: usize) {
@@ -1478,7 +1645,7 @@ impl LowLevelLogger {
     }
 
     pub unsafe fn CodeMovingGCEvent(this: *mut Self) {
-        let tag: i8 = Self::kCodeMovingGCTag;
+        let tag = Self::kCodeMovingGCTag;
         Self::LogWriteBytes(this, &raw const tag, size_of::<i8>());
     }
 }
@@ -1500,8 +1667,15 @@ pub struct JitLogger_vtable {
     pub CodeCreateEvent_2: unsafe fn(*mut JitLogger, LogEventListener_CodeTag, usize, usize),
     pub CodeCreateEvent_3: unsafe fn(*mut JitLogger, LogEventListener_CodeTag, usize, usize, usize),
     pub CodeCreateEvent_4: unsafe fn(*mut JitLogger, LogEventListener_CodeTag, usize, usize, usize, i32, i32),
-    pub CodeCreateEvent_5:
-        unsafe fn(*mut JitLogger, LogEventListener_CodeTag, *const WasmCode, Vector_const_i8, string_view, i32, i32),
+    pub CodeCreateEvent_5: unsafe fn(
+        *mut JitLogger,
+        LogEventListener_CodeTag,
+        *const WasmCode,
+        base_Vector_d161b<i8>,
+        basic_string_view<i8, char_traits_i8>,
+        i32,
+        i32,
+    ),
     pub CallbackEvent: unsafe fn(*mut JitLogger, usize, usize),
     pub GetterCallbackEvent: unsafe fn(*mut JitLogger, usize, usize),
     pub SetterCallbackEvent: unsafe fn(*mut JitLogger, usize, usize),
@@ -1629,8 +1803,8 @@ impl JitLogger {
     #[inline]
     pub unsafe fn CodeDisableOptEvent(
         this: *mut Self,
-        code: DirectHandle_AbstractCode,
-        shared: DirectHandle_SharedFunctionInfo,
+        code: DirectHandle<AbstractCode>,
+        shared: DirectHandle<SharedFunctionInfo>,
     ) {
     }
 
@@ -1647,8 +1821,8 @@ impl JitLogger {
 
     pub unsafe fn LogRecordedBuffer_Tagged_AbstractCode(
         this: *mut Self,
-        code: Tagged_AbstractCode,
-        maybe_shared: MaybeDirectHandle_SharedFunctionInfo,
+        code: internal_Tagged_c3d49<AbstractCode, Tagged_HeapObject>,
+        maybe_shared: MaybeDirectHandle<SharedFunctionInfo>,
         name: *const i8,
         length: usize,
     ) {
@@ -1658,15 +1832,16 @@ impl JitLogger {
         event.code_type =
             if IsCode_Tagged_HeapObject(code.base) { JitCodeEvent::JIT_CODE } else { JitCodeEvent::BYTE_CODE };
         event.code_len = AbstractCode::InstructionSize(code.op_arrow()) as usize;
-        let mut shared = DirectHandle_SharedFunctionInfo::new();
-        if maybe_shared.ToHandle_SharedFunctionInfo(&raw mut shared)
-            && IsScript_Tagged_HeapObject(SharedFunctionInfo::script(shared.op_arrow().op_arrow().op_arrow()))
+        let mut shared = DirectHandle::<SharedFunctionInfo>::new();
+        if maybe_shared.internal_ToHandle_T_const_282_87837(&raw mut shared)
+            && IsScript_Tagged_HeapObject(SharedFunctionInfo::script(
+                shared.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            ))
         {
-            event.script = ToApiHandle_UnboundScript(
-                DirectHandle_Object::new_SharedFunctionInfo_DirectHandle_SharedFunctionInfo(shared),
-            );
+            event.script =
+                ToApiHandle::<UnboundScript>(DirectHandle::<Object>::new_T_669::<SharedFunctionInfo>(shared));
         } else {
-            event.script = Local_UnboundScript::new();
+            event.script = Local::<UnboundScript>::new();
         }
         (*event.name()).str_ = name;
         (*event.name()).len = length;
@@ -1690,14 +1865,14 @@ impl JitLogger {
                 WasmCode::index(code) as usize,
             ))
             .code;
-            let code_offset: u32 = code_ref.offset();
-            let code_end_offset: u32 = code_ref.end_offset();
+            let code_offset = code_ref.offset();
+            let code_end_offset = code_ref.end_offset();
             let mut mapping_info = vector_line_info_t::new();
             let _mapping_info = rt::guard(&raw mut mapping_info);
             rt::local!(filename, string);
             string::ctor(filename);
             let _filename = rt::guard(filename);
-            let mut wasm_source_info = unique_ptr_wasm_source_info_t::new_8b40();
+            let mut wasm_source_info = unique_ptr_wasm_source_info_t::new_157();
             let _wasm_source_info = rt::guard(&raw mut wasm_source_info);
             if !source_map.is_null()
                 && WasmModuleSourceMap::IsValid(source_map)
@@ -1714,20 +1889,19 @@ impl JitLogger {
                     );
                     while !SourcePositionTableIterator::done(iterator) {
                         'next: {
-                            let offset: u32 = (SourcePositionTableIterator::source_position(iterator).ScriptOffset()
-                                as u32)
+                            let offset = (SourcePositionTableIterator::source_position(iterator).ScriptOffset() as u32)
                                 .wrapping_add(code_offset);
                             if !WasmModuleSourceMap::HasValidEntry(source_map, code_offset as usize, offset as usize) {
                                 break 'next;
                             }
-                            if string::empty(filename) {
+                            if string::__Cr_empty_const_672c8(filename) {
                                 {
                                     rt::temp!(t_1, string);
                                     WasmModuleSourceMap::GetFilename(t_1.p(), source_map, offset as usize);
                                     string::__Cr_op_assign_string_ref_7549b(filename, t_1.live());
                                 }
                             }
-                            vector_line_info_t::push_back(
+                            vector_line_info_t::__Cr_push_back_T_6da8b(
                                 &raw mut mapping_info,
                                 &mut JitCodeEvent_line_info_t {
                                     offset: SourcePositionTableIterator::code_offset(iterator) as usize,
@@ -1741,12 +1915,15 @@ impl JitLogger {
                         SourcePositionTableIterator::Advance(iterator);
                     }
                 }
-                unique_ptr_wasm_source_info_t::op_assign(
+                unique_ptr_wasm_source_info_t::__Cr_op_assign_T_93b4f(
                     &raw mut wasm_source_info,
-                    &mut rt::scoped(make_unique_wasm_source_info_t_0()).0,
+                    &mut rt::scoped(make_unique_T_712::<JitCodeEvent_wasm_source_info_t>(rt::zeroed!(
+                        JitCodeEvent_wasm_source_info_t
+                    )))
+                    .0,
                 );
-                (*wasm_source_info.op_arrow()).filename = string::c_str(filename);
-                (*wasm_source_info.op_arrow()).filename_size = string::size(filename);
+                (*wasm_source_info.op_arrow()).filename = string::__Cr_c_str_const_e0295(filename);
+                (*wasm_source_info.op_arrow()).filename_size = string::__Cr_size_const_a6eef(filename);
                 (*wasm_source_info.op_arrow()).line_number_table_size =
                     vector_line_info_t::size(&raw const mapping_info);
                 (*wasm_source_info.op_arrow()).line_number_table = vector_line_info_t::data(&raw mut mapping_info);
@@ -1756,9 +1933,13 @@ impl JitLogger {
         rt::known((*this).code_event_handler_)(&raw const event);
     }
 
-    pub unsafe fn CodeMoveEvent(this: *mut Self, from: Tagged_InstructionStream, to: Tagged_InstructionStream) {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).logger_mutex_));
-        let mut code = Tagged_Code::new();
+    pub unsafe fn CodeMoveEvent(
+        this: *mut Self,
+        from: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        to: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+    ) {
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).logger_mutex_));
+        let mut code = internal_Tagged_c3d49::<Code, Tagged_HeapObject>::new();
         if !InstructionStream::TryGetCodeUnchecked(from.op_arrow(), &raw mut code, kAcquireLoad) {
             // Not yet fully initialized and no CodeCreateEvent has been emitted yet.
             return;
@@ -1773,8 +1954,12 @@ impl JitLogger {
         rt::known((*this).code_event_handler_)(&raw const event);
     }
 
-    pub unsafe fn BytecodeMoveEvent(this: *mut Self, from: Tagged_BytecodeArray, to: Tagged_BytecodeArray) {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).logger_mutex_));
+    pub unsafe fn BytecodeMoveEvent(
+        this: *mut Self,
+        from: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
+        to: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
+    ) {
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).logger_mutex_));
         let mut event = JitCodeEvent::new();
         event.type_ = JitCodeEvent::CODE_MOVED;
         event.code_type = JitCodeEvent::BYTE_CODE;
@@ -1901,7 +2086,7 @@ impl SamplingThread {
 pub struct Profiler {
     pub base: Thread,
     pub isolate_: *mut Isolate,
-    pub buffer_: [TickSample; 128],
+    pub buffer_: [TickSample; Profiler::kBufferSize as usize],
     pub head_: i32,
     pub tail_: i32,
     pub overflow_: i32,
@@ -1962,7 +2147,7 @@ impl Profiler {
         Semaphore::Wait(&raw mut (*this).buffer_semaphore_);
         *sample =
             *(&raw mut (*this).buffer_ as *mut TickSample).offset(Relaxed_Load_i32(&raw const (*this).tail_) as isize);
-        let result: bool = Relaxed_Load_i32(&raw const (*this).overflow_) != 0;
+        let result = Relaxed_Load_i32(&raw const (*this).overflow_) != 0;
         Release_Store_i32(&raw mut (*this).tail_, Self::Succ(this, Relaxed_Load_i32(&raw const (*this).tail_)));
         Relaxed_Store_i32(&raw mut (*this).overflow_, false as i32);
         result
@@ -2017,7 +2202,7 @@ impl Ticker {
         Sampler::ctor(this as *mut Sampler, isolate as *mut crate::include::v8_isolate::Isolate);
         (*this).base.vptr = &raw const Ticker_VTABLE.0.0.slots as *const rt::Table;
         (*this).profiler_ = std::ptr::null_mut::<Profiler>();
-        (*this).sampling_thread_ = make_unique_SamplingThread_a8b0(this, interval_microseconds);
+        (*this).sampling_thread_ = make_unique_SamplingThread_0(this as *mut Sampler, interval_microseconds);
         (*this).perThreadData_ = Isolate::FindPerThreadDataForThisThread(isolate);
     }
 
@@ -2027,7 +2212,7 @@ impl Ticker {
         if Sampler::IsActive(this as *const Sampler) {
             Sampler::Stop(this as *mut Sampler);
         }
-        unique_ptr_SamplingThread::dtor(&raw mut (*this).sampling_thread_);
+        unique_ptr_SamplingThread::__Cr_dtor_d4ba9(&raw mut (*this).sampling_thread_);
         Sampler::dtor(this as *mut Sampler);
     }
 
@@ -2089,7 +2274,7 @@ impl Ticker {
             true,
             true,
             TimeDelta::new(),
-            optional_usize::__Cr_new_nullopt_t_5a8fc(nullopt),
+            __Cr_optional_15d95::<usize>::__Cr_new_nullopt_t_17fdb(nullopt),
             std::ptr::null_mut::<rt::c_void>(),
         );
         Profiler::Insert((*this).profiler_, sample);
@@ -2182,14 +2367,14 @@ impl V8FileLogger {
         *(this as *mut LogEventListener) = LogEventListener::new();
         (*this).base.vptr = &raw const V8FileLogger_VTABLE.0.0.slots as *const rt::Table;
         (*this).isolate_ = isolate;
-        (*this).ticker_ = unique_ptr_Ticker::new_default_delete_Ticker_0();
-        (*this).profiler_ = unique_ptr_Profiler::new_default_delete_Profiler_0();
-        (*this).is_logging_ = atomic_bool::new_bool(false);
-        (*this).log_file_ = unique_ptr_LogFile::new_default_delete_LogFile_0();
-        (*this).perf_basic_logger_ = unique_ptr_PerfBasicLogger::new_default_delete_PerfBasicLogger_0();
-        (*this).perf_jit_logger_ = unique_ptr_PerfJitLogger::new_default_delete_PerfJitLogger_0();
-        (*this).ll_logger_ = unique_ptr_LowLevelLogger::new_default_delete_LowLevelLogger_0();
-        (*this).jit_logger_ = unique_ptr_JitLogger::new_default_delete_JitLogger_0();
+        (*this).ticker_ = unique_ptr_Ticker::new_157();
+        (*this).profiler_ = unique_ptr_Profiler::new_157();
+        (*this).is_logging_ = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false);
+        (*this).log_file_ = unique_ptr_LogFile::new_157();
+        (*this).perf_basic_logger_ = unique_ptr_PerfBasicLogger::new_157();
+        (*this).perf_jit_logger_ = unique_ptr_PerfJitLogger::new_157();
+        (*this).ll_logger_ = unique_ptr_LowLevelLogger::new_157();
+        (*this).jit_logger_ = unique_ptr_JitLogger::new_157();
         set_i32::ctor(&raw mut (*this).logged_source_code_);
         (*this).next_source_info_id_ = 0;
         (*this).is_initialized_ = false;
@@ -2199,14 +2384,14 @@ impl V8FileLogger {
 
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const V8FileLogger_VTABLE.0.0.slots as *const rt::Table;
-        set_i32::dtor(&raw mut (*this).logged_source_code_);
-        unique_ptr_JitLogger::dtor(&raw mut (*this).jit_logger_);
-        unique_ptr_LowLevelLogger::dtor(&raw mut (*this).ll_logger_);
-        unique_ptr_PerfJitLogger::dtor(&raw mut (*this).perf_jit_logger_);
-        unique_ptr_PerfBasicLogger::dtor(&raw mut (*this).perf_basic_logger_);
-        unique_ptr_LogFile::dtor(&raw mut (*this).log_file_);
-        unique_ptr_Profiler::dtor(&raw mut (*this).profiler_);
-        unique_ptr_Ticker::dtor(&raw mut (*this).ticker_);
+        set_i32::__Cr_dtor_92975(&raw mut (*this).logged_source_code_);
+        unique_ptr_JitLogger::__Cr_dtor_d77a7(&raw mut (*this).jit_logger_);
+        unique_ptr_LowLevelLogger::__Cr_dtor_bd7ca(&raw mut (*this).ll_logger_);
+        unique_ptr_PerfJitLogger::__Cr_dtor_69fd2(&raw mut (*this).perf_jit_logger_);
+        unique_ptr_PerfBasicLogger::__Cr_dtor_a91d3(&raw mut (*this).perf_basic_logger_);
+        unique_ptr_LogFile::__Cr_dtor_2df4e(&raw mut (*this).log_file_);
+        unique_ptr_Profiler::__Cr_dtor_f968a(&raw mut (*this).profiler_);
+        unique_ptr_Ticker::__Cr_dtor_25b5c(&raw mut (*this).ticker_);
         LogEventListener::dtor(this as *mut LogEventListener);
     }
 }
@@ -2237,13 +2422,13 @@ impl rt::Destroy for VMStateIfMainThread_9 {
 
 impl VMStateIfMainThread_9 {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { optional_VMState_9::dtor(&raw mut (*this).vm_state_); }
+    pub unsafe fn dtor(this: *mut Self) { optional_VMState_9::__Cr_dtor_6dfd3(&raw mut (*this).vm_state_); }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, mut isolate: *mut Isolate) {
-        (*this).vm_state_ = optional_VMState_9::new();
+        (*this).vm_state_ = optional_VMState_9::__Cr_new_5e35f();
         if ThreadId::Current().op_eq(Isolate::thread_id(isolate)) {
-            optional_VMState_9::emplace_Isolate_ptr_ref_0(&raw mut (*this).vm_state_, &raw mut isolate);
+            optional_VMState_9::__Cr_emplace_Isolate_ptr_ref_467_47113(&raw mut (*this).vm_state_, &raw mut isolate);
         }
     }
 }
@@ -2258,7 +2443,7 @@ impl V8FileLogger {
         if !msg_ptr.to_bool() {
             return;
         }
-        let msg: *mut LogFile_MessageBuilder = msg_ptr.get();
+        let msg = msg_ptr.get();
         LogFile_MessageBuilder::op_shl_FlagValue_i32(
             LogFile_MessageBuilder::op_shl_LogSeparator(
                 LogFile_MessageBuilder::op_shl_const_i8_ptr(
@@ -2290,7 +2475,7 @@ impl V8FileLogger {
         if !msg_ptr.to_bool() {
             return;
         }
-        let msg: *mut LogFile_MessageBuilder = msg_ptr.get();
+        let msg = msg_ptr.get();
         LogFile_MessageBuilder::op_shl_const_i8_ptr(
             LogFile_MessageBuilder::op_shl_LogSeparator(
                 LogFile_MessageBuilder::op_shl_const_i8_ptr(msg, name),
@@ -2313,7 +2498,7 @@ impl V8FileLogger {
         if !msg_ptr.to_bool() {
             return;
         }
-        let msg: *mut LogFile_MessageBuilder = msg_ptr.get();
+        let msg = msg_ptr.get();
         LogFile_MessageBuilder::op_shl_LogSeparator(
             LogFile_MessageBuilder::op_shl_const_i8_ptr(msg, name),
             *V8FileLogger_kNext.p(),
@@ -2340,7 +2525,7 @@ impl V8FileLogger {
         if !msg_ptr.to_bool() {
             return;
         }
-        let msg: *mut LogFile_MessageBuilder = msg_ptr.get();
+        let msg = msg_ptr.get();
         LogFile_MessageBuilder::op_shl_isize(
             LogFile_MessageBuilder::op_shl_LogSeparator(
                 LogFile_MessageBuilder::op_shl_void_ptr(
@@ -2352,7 +2537,7 @@ impl V8FileLogger {
                                         LogFile_MessageBuilder::op_shl_const_i8_ptr(msg, c"shared-library".as_ptr()),
                                         *V8FileLogger_kNext.p(),
                                     ),
-                                    string::c_str(library_path),
+                                    string::__Cr_c_str_const_e0295(library_path),
                                 ),
                                 *V8FileLogger_kNext.p(),
                             ),
@@ -2381,7 +2566,7 @@ impl V8FileLogger {
         if !msg_ptr.to_bool() {
             return;
         }
-        let msg: *mut LogFile_MessageBuilder = msg_ptr.get();
+        let msg = msg_ptr.get();
         LogFile_MessageBuilder::op_shl_const_i8_ptr(msg, c"shared-library-end".as_ptr());
         LogFile_MessageBuilder::WriteToLogFile(msg);
     }
@@ -2395,7 +2580,7 @@ impl V8FileLogger {
         if !msg_ptr.to_bool() {
             return;
         }
-        let msg: *mut LogFile_MessageBuilder = msg_ptr.get();
+        let msg = msg_ptr.get();
         LogFile_MessageBuilder::op_shl_isize(
             LogFile_MessageBuilder::op_shl_LogSeparator(
                 LogFile_MessageBuilder::op_shl_const_i8_ptr(msg, c"current-time".as_ptr()),
@@ -2415,7 +2600,7 @@ impl V8FileLogger {
         if !msg_ptr.to_bool() {
             return;
         }
-        let msg: *mut LogFile_MessageBuilder = msg_ptr.get();
+        let msg = msg_ptr.get();
         match se {
             kStart => {
                 LogFile_MessageBuilder::op_shl_const_i8_ptr(msg, c"timer-event-start".as_ptr());
@@ -2446,7 +2631,10 @@ impl V8FileLogger {
         if Isolate::is_profiling((*this).isolate_) {
             return false;
         }
-        __atomic_base_bool_0::load(&raw const (*this).is_logging_.base, memory_order_relaxed)
+        __atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).is_logging_.base,
+            memory_order_relaxed,
+        )
     }
 
     pub unsafe fn NewEvent(this: *mut Self, name: *const i8, object: *mut rt::c_void, size: usize) {
@@ -2461,7 +2649,7 @@ impl V8FileLogger {
         if !msg_ptr.to_bool() {
             return;
         }
-        let msg: *mut LogFile_MessageBuilder = msg_ptr.get();
+        let msg = msg_ptr.get();
         LogFile_MessageBuilder::op_shl_u32(
             LogFile_MessageBuilder::op_shl_LogSeparator(
                 LogFile_MessageBuilder::op_shl_void_ptr(
@@ -2496,7 +2684,7 @@ impl V8FileLogger {
         if !msg_ptr.to_bool() {
             return;
         }
-        let msg: *mut LogFile_MessageBuilder = msg_ptr.get();
+        let msg = msg_ptr.get();
         LogFile_MessageBuilder::op_shl_void_ptr(
             LogFile_MessageBuilder::op_shl_LogSeparator(
                 LogFile_MessageBuilder::op_shl_const_i8_ptr(
@@ -2565,7 +2753,7 @@ pub unsafe fn AppendCodeCreateHeader(
     isolate: *mut Isolate,
     msg: *mut LogFile_MessageBuilder,
     tag: LogEventListener_CodeTag,
-    code: Tagged_AbstractCode,
+    code: internal_Tagged_c3d49<AbstractCode, Tagged_HeapObject>,
     time: usize,
 ) {
     AppendCodeCreateHeader_MessageBuilder_ref(
@@ -2581,16 +2769,19 @@ pub unsafe fn AppendCodeCreateHeader(
 impl V8FileLogger {
     pub unsafe fn LogSourceCodeInformation(
         this: *mut Self,
-        code: DirectHandle_AbstractCode,
-        shared: DirectHandle_SharedFunctionInfo,
+        code: DirectHandle<AbstractCode>,
+        shared: DirectHandle<SharedFunctionInfo>,
     ) {
         let script_object = Tagged_Object::new_TaggedImpl_1_usize(
-            SharedFunctionInfo::script(shared.op_arrow().op_arrow().op_arrow()).base,
+            SharedFunctionInfo::script(shared.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base,
         );
         if !IsScript(script_object) {
             return;
         }
-        let script = Cast_Script_Object_Tagged(script_object, SourceLocation::CurrentIfDebug());
+        let script = internal_Cast_Tagged_Object_SourceLocation_520_19179::<Script>(
+            script_object,
+            SourceLocation::CurrentIfDebug(),
+        );
         Self::EnsureLogScriptSource(this, script);
         if !(*v8_flags.p()).log_source_position.to_bool() {
             return;
@@ -2603,7 +2794,7 @@ impl V8FileLogger {
         if !msg_ptr.to_bool() {
             return;
         }
-        let msg: *mut LogFile_MessageBuilder = msg_ptr.get();
+        let msg = msg_ptr.get();
         LogFile_MessageBuilder::op_shl_LogSeparator(
             LogFile_MessageBuilder::op_shl_i32(
                 LogFile_MessageBuilder::op_shl_LogSeparator(
@@ -2619,8 +2810,9 @@ impl V8FileLogger {
                                             ),
                                             *V8FileLogger_kNext.p(),
                                         ),
-                                        AbstractCode::InstructionStart(code.op_arrow().op_arrow().op_arrow())
-                                            as *mut rt::c_void,
+                                        AbstractCode::InstructionStart(
+                                            code.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                                        ) as *mut rt::c_void,
                                     ),
                                     *V8FileLogger_kNext.p(),
                                 ),
@@ -2628,38 +2820,47 @@ impl V8FileLogger {
                             ),
                             *V8FileLogger_kNext.p(),
                         ),
-                        SharedFunctionInfo::StartPosition(shared.op_arrow().op_arrow().op_arrow()),
+                        SharedFunctionInfo::StartPosition(shared.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                     ),
                     *V8FileLogger_kNext.p(),
                 ),
-                SharedFunctionInfo::EndPosition(shared.op_arrow().op_arrow().op_arrow()),
+                SharedFunctionInfo::EndPosition(shared.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             ),
             *V8FileLogger_kNext.p(),
         );
-        let mut hasInlined: bool = false;
-        let isBaseline: bool = AbstractCode::kind(code.op_arrow().op_arrow().op_arrow()) == code_kind::BASELINE;
-        let mut baseline_iterator = optional_BytecodeOffsetIterator::new();
+        let mut hasInlined = false;
+        let isBaseline =
+            AbstractCode::kind(code.op_arrow().internal_op_arrow_const_e867b().op_arrow()) == code_kind::BASELINE;
+        let mut baseline_iterator = __Cr_optional_695cf::<
+            BytecodeOffsetIterator,
+            __optional_move_base_BytecodeOffsetIterator_0,
+        >::__Cr_new_5e35f();
         let _baseline_iterator = rt::guard(&raw mut baseline_iterator);
         if isBaseline {
-            let mut bytecodes = Handle_BytecodeArray::new_Tagged_BytecodeArray_Isolate_ptr(
-                SharedFunctionInfo::GetBytecodeArray_Isolate(shared.op_arrow().op_arrow().op_arrow(), (*this).isolate_),
+            let mut bytecodes = Handle::<BytecodeArray>::internal_new_T_Isolate_ptr_8d6f3(
+                SharedFunctionInfo::GetBytecodeArray_Isolate(
+                    shared.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                    (*this).isolate_,
+                ),
                 (*this).isolate_,
             );
-            let mut bytecode_offsets = Handle_TrustedByteArray::new_Tagged_TrustedByteArray_Isolate_ptr(
-                Code::bytecode_offset_table(AbstractCode::GetCode(code.op_arrow().op_arrow().op_arrow()).op_arrow()),
+            let mut bytecode_offsets = Handle::<TrustedByteArray>::internal_new_T_Isolate_ptr_8d6f3(
+                Code::bytecode_offset_table(
+                    AbstractCode::GetCode(code.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
+                ),
                 (*this).isolate_,
             );
-            optional_BytecodeOffsetIterator::emplace_c945(
+            __Cr_optional_695cf::<BytecodeOffsetIterator, __optional_move_base_BytecodeOffsetIterator_0>::emplace_c945(
                 &raw mut baseline_iterator,
                 &raw mut bytecode_offsets,
                 &raw mut bytecodes,
             );
         }
-        let source_position_table = Handle_TrustedByteArray::new_Tagged_TrustedByteArray_Isolate_ptr(
+        let source_position_table = Handle::<TrustedByteArray>::internal_new_T_Isolate_ptr_8d6f3(
             AbstractCode::SourcePositionTable(
-                code.op_arrow().op_arrow().op_arrow(),
+                code.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 (*this).isolate_,
-                shared.op_deref(),
+                shared.internal_op_deref_const_6bcd5(),
             ),
             (*this).isolate_,
         );
@@ -2675,13 +2876,13 @@ impl V8FileLogger {
             let mut code_offset = SourcePositionTableIterator::code_offset(iterator);
             if isBaseline {
                 // Use the bytecode offset to calculate pc offset for baseline code.
-                BytecodeOffsetIterator::AdvanceToBytecodeOffset(
-                    optional_BytecodeOffsetIterator::op_arrow(&raw mut baseline_iterator),
-                    code_offset,
-                );
-                code_offset = BytecodeOffsetIterator::current_pc_start_offset(
-                    optional_BytecodeOffsetIterator::op_arrow(&raw mut baseline_iterator),
-                ) as i32;
+                BytecodeOffsetIterator::AdvanceToBytecodeOffset(__Cr_optional_695cf::<BytecodeOffsetIterator, __optional_move_base_BytecodeOffsetIterator_0>::__Cr_op_arrow_f3827(&raw mut baseline_iterator), code_offset);
+                code_offset = BytecodeOffsetIterator::current_pc_start_offset(__Cr_optional_695cf::<
+                    BytecodeOffsetIterator,
+                    __optional_move_base_BytecodeOffsetIterator_0,
+                >::__Cr_op_arrow_f3827(
+                    &raw mut baseline_iterator
+                )) as i32;
             }
             LogFile_MessageBuilder::op_shl_i32(
                 LogFile_MessageBuilder::op_shl_const_i8_ptr(
@@ -2707,17 +2908,24 @@ impl V8FileLogger {
         if hasInlined {
             let inlining_positions = DeoptimizationData::InliningPositions(
                 Code::deoptimization_data(
-                    CheckedCast_Code_AbstractCode_Tagged(code.op_deref(), SourceLocation::CurrentIfDebug()).op_arrow(),
+                    CheckedCast_Code_AbstractCode_Tagged(
+                        code.internal_op_deref_const_6bcd5(),
+                        SourceLocation::CurrentIfDebug(),
+                    )
+                    .op_arrow(),
                 )
                 .op_arrow(),
             );
             let inlining_positions_len =
-                *SafeHeapObjectSize::base_value_a903e(&mut PodArrayBase_InliningPosition_9040::length(
-                    inlining_positions.op_arrow() as *const PodArrayBase_InliningPosition_9040,
+                *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut PodArrayBase::<
+                    InliningPosition,
+                    TrustedByteArray,
+                >::internal_length_const_dd151(
+                    inlining_positions.op_arrow() as *const PodArrayBase<InliningPosition, TrustedByteArray>
                 ));
             for i in 0..inlining_positions_len {
-                let inlining_pos = PodArrayBase_InliningPosition_9040::get(
-                    inlining_positions.op_arrow() as *mut PodArrayBase_InliningPosition_9040,
+                let inlining_pos = PodArrayBase::<InliningPosition, TrustedByteArray>::internal_get_u32_61371(
+                    inlining_positions.op_arrow() as *mut PodArrayBase<InliningPosition, TrustedByteArray>,
                     i,
                 );
                 LogFile_MessageBuilder::op_shl_const_i8_ptr(msg, c"F".as_ptr());
@@ -2743,7 +2951,11 @@ impl V8FileLogger {
         LogFile_MessageBuilder::op_shl_LogSeparator(msg, *V8FileLogger_kNext.p());
         if hasInlined {
             let deopt_data = Code::deoptimization_data(
-                CheckedCast_Code_AbstractCode_Tagged(code.op_deref(), SourceLocation::CurrentIfDebug()).op_arrow(),
+                CheckedCast_Code_AbstractCode_Tagged(
+                    code.internal_op_deref_const_6bcd5(),
+                    SourceLocation::CurrentIfDebug(),
+                )
+                .op_arrow(),
             );
             LogFile_MessageBuilder::op_shl_fn(msg, Some(hex));
             let mut i: i32 = 0;
@@ -2759,7 +2971,7 @@ impl V8FileLogger {
         LogFile_MessageBuilder::WriteToLogFile(msg);
     }
 
-    pub unsafe fn LogCodeDisassemble(this: *mut Self, code: DirectHandle_AbstractCode) {
+    pub unsafe fn LogCodeDisassemble(this: *mut Self, code: DirectHandle<AbstractCode>) {
         if !(*v8_flags.p()).log_code_disassemble.to_bool() {
             return;
         }
@@ -2771,7 +2983,7 @@ impl V8FileLogger {
         if !msg_ptr.to_bool() {
             return;
         }
-        let msg: *mut LogFile_MessageBuilder = msg_ptr.get();
+        let msg = msg_ptr.get();
         LogFile_MessageBuilder::op_shl_LogSeparator(
             LogFile_MessageBuilder::op_shl_const_i8_ptr(
                 LogFile_MessageBuilder::op_shl_LogSeparator(
@@ -2780,11 +2992,12 @@ impl V8FileLogger {
                             LogFile_MessageBuilder::op_shl_const_i8_ptr(msg, c"code-disassemble".as_ptr()),
                             *V8FileLogger_kNext.p(),
                         ),
-                        AbstractCode::InstructionStart(code.op_arrow().op_arrow().op_arrow()) as *mut rt::c_void,
+                        AbstractCode::InstructionStart(code.op_arrow().internal_op_arrow_const_e867b().op_arrow())
+                            as *mut rt::c_void,
                     ),
                     *V8FileLogger_kNext.p(),
                 ),
-                CodeKindToString(AbstractCode::kind(code.op_arrow().op_arrow().op_arrow())),
+                CodeKindToString(AbstractCode::kind(code.op_arrow().internal_op_arrow_const_e867b().op_arrow())),
             ),
             *V8FileLogger_kNext.p(),
         );
@@ -2792,9 +3005,10 @@ impl V8FileLogger {
             rt::local!(stream, ostringstream);
             ostringstream::ctor(stream);
             let _stream = rt::guard(stream);
-            if !IsCode_Tagged_HeapObject(code.op_deref().base) {
+            if !IsCode_Tagged_HeapObject(code.internal_op_deref_const_6bcd5().base) {
                 BytecodeArray::Disassemble(
-                    AbstractCode::GetBytecodeArray(code.op_arrow().op_arrow().op_arrow()).op_arrow(),
+                    AbstractCode::GetBytecodeArray(code.op_arrow().internal_op_arrow_const_e867b().op_arrow())
+                        .op_arrow(),
                     stream as *mut ostream,
                 );
             }
@@ -2803,8 +3017,8 @@ impl V8FileLogger {
             let _string = rt::guard(&raw mut string);
             LogFile_MessageBuilder::AppendString_usize(
                 msg,
-                string::c_str(&raw const string),
-                string::length(&raw const string),
+                string::__Cr_c_str_const_e0295(&raw const string),
+                string::__Cr_length_const_f9999(&raw const string),
                 true,
             );
         }
@@ -2815,7 +3029,7 @@ impl V8FileLogger {
     pub unsafe fn CodeCreateEvent(
         this: *mut Self,
         tag: LogEventListener_CodeTag,
-        code: DirectHandle_AbstractCode,
+        code: DirectHandle<AbstractCode>,
         name: *const i8,
     ) {
         if !Self::is_listening_to_code_events(this) {
@@ -2833,8 +3047,14 @@ impl V8FileLogger {
             if !msg_ptr.to_bool() {
                 return;
             }
-            let msg: *mut LogFile_MessageBuilder = msg_ptr.get();
-            AppendCodeCreateHeader((*this).isolate_, msg, tag, code.op_deref(), Self::Time(this) as usize);
+            let msg = msg_ptr.get();
+            AppendCodeCreateHeader(
+                (*this).isolate_,
+                msg,
+                tag,
+                code.internal_op_deref_const_6bcd5(),
+                Self::Time(this) as usize,
+            );
             LogFile_MessageBuilder::op_shl_const_i8_ptr(msg, name);
             LogFile_MessageBuilder::WriteToLogFile(msg);
         }
@@ -2844,8 +3064,8 @@ impl V8FileLogger {
     pub unsafe fn CodeCreateEvent_DirectHandle_Name(
         this: *mut Self,
         tag: LogEventListener_CodeTag,
-        code: DirectHandle_AbstractCode,
-        name: DirectHandle_Name,
+        code: DirectHandle<AbstractCode>,
+        name: DirectHandle<Name>,
     ) {
         if !Self::is_listening_to_code_events(this) {
             return;
@@ -2862,9 +3082,15 @@ impl V8FileLogger {
             if !msg_ptr.to_bool() {
                 return;
             }
-            let msg: *mut LogFile_MessageBuilder = msg_ptr.get();
-            AppendCodeCreateHeader((*this).isolate_, msg, tag, code.op_deref(), Self::Time(this) as usize);
-            LogFile_MessageBuilder::op_shl_Tagged_Name(msg, name.op_deref());
+            let msg = msg_ptr.get();
+            AppendCodeCreateHeader(
+                (*this).isolate_,
+                msg,
+                tag,
+                code.internal_op_deref_const_6bcd5(),
+                Self::Time(this) as usize,
+            );
+            LogFile_MessageBuilder::op_shl_Tagged_Name(msg, name.internal_op_deref_const_6bcd5());
             LogFile_MessageBuilder::WriteToLogFile(msg);
         }
         Self::LogCodeDisassemble(this, code);
@@ -2874,9 +3100,9 @@ impl V8FileLogger {
     pub unsafe fn internal_CodeCreateEvent_CodeTag_DirectHandle_AbstractCode_DirectHandle__eea7d(
         this: *mut Self,
         tag: LogEventListener_CodeTag,
-        code: DirectHandle_AbstractCode,
-        shared: DirectHandle_SharedFunctionInfo,
-        script_name: DirectHandle_Name,
+        code: DirectHandle<AbstractCode>,
+        shared: DirectHandle<SharedFunctionInfo>,
+        script_name: DirectHandle<Name>,
     ) {
         if !Self::is_listening_to_code_events(this) {
             return;
@@ -2888,8 +3114,8 @@ impl V8FileLogger {
         VMStateIfMainThread_9::ctor(state, (*this).isolate_);
         let _state = rt::guard(state);
         if op_eq(
-            code.op_deref(),
-            Cast_AbstractCode_Code_Tagged(
+            code.internal_op_deref_const_6bcd5(),
+            internal_Cast_T_SourceLocation_520_d1ea1::<Code, AbstractCode>(
                 Builtins::code(Isolate::builtins((*this).isolate_), builtin::CompileLazy),
                 SourceLocation::CurrentIfDebug(),
             ),
@@ -2902,21 +3128,34 @@ impl V8FileLogger {
             if !msg_ptr.to_bool() {
                 return;
             }
-            let msg: *mut LogFile_MessageBuilder = msg_ptr.get();
-            AppendCodeCreateHeader((*this).isolate_, msg, tag, code.op_deref(), Self::Time(this) as usize);
+            let msg = msg_ptr.get();
+            AppendCodeCreateHeader(
+                (*this).isolate_,
+                msg,
+                tag,
+                code.internal_op_deref_const_6bcd5(),
+                Self::Time(this) as usize,
+            );
             LogFile_MessageBuilder::op_shl_const_i8_ptr(
                 LogFile_MessageBuilder::op_shl_LogSeparator(
                     LogFile_MessageBuilder::op_shl_void_ptr(
                         LogFile_MessageBuilder::op_shl_LogSeparator(
-                            LogFile_MessageBuilder::op_shl_Tagged_Name(msg, script_name.op_deref()),
+                            LogFile_MessageBuilder::op_shl_Tagged_Name(
+                                msg,
+                                script_name.internal_op_deref_const_6bcd5(),
+                            ),
                             *V8FileLogger_kNext.p(),
                         ),
-                        HeapObject::address(shared.op_arrow().op_arrow().op_arrow() as *const HeapObject)
-                            as *mut rt::c_void,
+                        HeapObject::address(
+                            shared.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject
+                        ) as *mut rt::c_void,
                     ),
                     *V8FileLogger_kNext.p(),
                 ),
-                ComputeMarker_Tagged_SharedFunctionInfo(shared.op_deref(), code.op_deref()),
+                ComputeMarker_Tagged_SharedFunctionInfo(
+                    shared.internal_op_deref_const_6bcd5(),
+                    code.internal_op_deref_const_6bcd5(),
+                ),
             );
             LogFile_MessageBuilder::WriteToLogFile(msg);
         }
@@ -2924,7 +3163,11 @@ impl V8FileLogger {
         Self::LogCodeDisassemble(this, code);
     }
 
-    pub unsafe fn FeedbackVectorEvent(this: *mut Self, vector: Tagged_FeedbackVector, code: Tagged_AbstractCode) {
+    pub unsafe fn FeedbackVectorEvent(
+        this: *mut Self,
+        vector: internal_Tagged_c3d49<FeedbackVector, Tagged_HeapObject>,
+        code: internal_Tagged_c3d49<AbstractCode, Tagged_HeapObject>,
+    ) {
         if !(*v8_flags.p()).log_feedback_vector.to_bool() {
             return;
         }
@@ -2936,7 +3179,7 @@ impl V8FileLogger {
         if !msg_ptr.to_bool() {
             return;
         }
-        let msg: *mut LogFile_MessageBuilder = msg_ptr.get();
+        let msg = msg_ptr.get();
         LogFile_MessageBuilder::op_shl_isize(
             LogFile_MessageBuilder::op_shl_LogSeparator(
                 LogFile_MessageBuilder::op_shl_const_i8_ptr(msg, c"feedback-vector".as_ptr()),
@@ -2973,9 +3216,9 @@ impl V8FileLogger {
     pub unsafe fn internal_CodeCreateEvent_CodeTag_DirectHandle_AbstractCode_DirectHandle__5cd4f(
         this: *mut Self,
         tag: LogEventListener_CodeTag,
-        code: DirectHandle_AbstractCode,
-        shared: DirectHandle_SharedFunctionInfo,
-        script_name: DirectHandle_Name,
+        code: DirectHandle<AbstractCode>,
+        shared: DirectHandle<SharedFunctionInfo>,
+        script_name: DirectHandle<Name>,
         line: i32,
         column: i32,
     ) {
@@ -2994,8 +3237,14 @@ impl V8FileLogger {
             if !msg_ptr.to_bool() {
                 return;
             }
-            let msg: *mut LogFile_MessageBuilder = msg_ptr.get();
-            AppendCodeCreateHeader((*this).isolate_, msg, tag, code.op_deref(), Self::Time(this) as usize);
+            let msg = msg_ptr.get();
+            AppendCodeCreateHeader(
+                (*this).isolate_,
+                msg,
+                tag,
+                code.internal_op_deref_const_6bcd5(),
+                Self::Time(this) as usize,
+            );
             LogFile_MessageBuilder::op_shl_const_i8_ptr(
                 LogFile_MessageBuilder::op_shl_LogSeparator(
                     LogFile_MessageBuilder::op_shl_void_ptr(
@@ -3009,14 +3258,17 @@ impl V8FileLogger {
                                                     LogFile_MessageBuilder::op_shl_i8_ptr(
                                                         msg,
                                                         rt::scoped(SharedFunctionInfo::DebugNameCStr(
-                                                            shared.op_arrow().op_arrow().op_arrow(),
+                                                            shared
+                                                                .op_arrow()
+                                                                .internal_op_arrow_const_e867b()
+                                                                .op_arrow(),
                                                         ))
                                                         .0
                                                         .get(),
                                                     ),
                                                     c" ".as_ptr(),
                                                 ),
-                                                script_name.op_deref(),
+                                                script_name.internal_op_deref_const_6bcd5(),
                                             ),
                                             c":".as_ptr(),
                                         ),
@@ -3028,12 +3280,16 @@ impl V8FileLogger {
                             ),
                             *V8FileLogger_kNext.p(),
                         ),
-                        HeapObject::address(shared.op_arrow().op_arrow().op_arrow() as *const HeapObject)
-                            as *mut rt::c_void,
+                        HeapObject::address(
+                            shared.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject
+                        ) as *mut rt::c_void,
                     ),
                     *V8FileLogger_kNext.p(),
                 ),
-                ComputeMarker_Tagged_SharedFunctionInfo(shared.op_deref(), code.op_deref()),
+                ComputeMarker_Tagged_SharedFunctionInfo(
+                    shared.internal_op_deref_const_6bcd5(),
+                    code.internal_op_deref_const_6bcd5(),
+                ),
             );
             LogFile_MessageBuilder::WriteToLogFile(msg);
         }
@@ -3045,8 +3301,8 @@ impl V8FileLogger {
         this: *mut Self,
         tag: LogEventListener_CodeTag,
         code: *const WasmCode,
-        name: Vector_const_i8,
-        p4: string_view,
+        name: base_Vector_d161b<i8>,
+        p4: basic_string_view<i8, char_traits_i8>,
         p5: i32,
         p6: i32,
     ) {
@@ -3064,7 +3320,7 @@ impl V8FileLogger {
         if !msg_ptr.to_bool() {
             return;
         }
-        let msg: *mut LogFile_MessageBuilder = msg_ptr.get();
+        let msg = msg_ptr.get();
         AppendCodeCreateHeader_MessageBuilder_ref(
             msg,
             tag,
@@ -3101,7 +3357,7 @@ impl V8FileLogger {
     pub unsafe fn CallbackEventInternal(
         this: *mut Self,
         prefix: *const i8,
-        name: DirectHandle_Name,
+        name: DirectHandle<Name>,
         entry_point: usize,
     ) {
         if !(*v8_flags.p()).log_code.to_bool() {
@@ -3115,7 +3371,7 @@ impl V8FileLogger {
         if !msg_ptr.to_bool() {
             return;
         }
-        let msg: *mut LogFile_MessageBuilder = msg_ptr.get();
+        let msg = msg_ptr.get();
         LogFile_MessageBuilder::op_shl_Tagged_Name(
             LogFile_MessageBuilder::op_shl_const_i8_ptr(
                 LogFile_MessageBuilder::op_shl_LogSeparator(
@@ -3157,28 +3413,28 @@ impl V8FileLogger {
                 ),
                 prefix,
             ),
-            name.op_deref(),
+            name.internal_op_deref_const_6bcd5(),
         );
         LogFile_MessageBuilder::WriteToLogFile(msg);
     }
 
-    pub unsafe fn CallbackEvent(this: *mut Self, name: DirectHandle_Name, entry_point: usize) {
+    pub unsafe fn CallbackEvent(this: *mut Self, name: DirectHandle<Name>, entry_point: usize) {
         Self::CallbackEventInternal(this, rt::EMPTY.as_ptr(), name, entry_point);
     }
 
-    pub unsafe fn GetterCallbackEvent(this: *mut Self, name: DirectHandle_Name, entry_point: usize) {
+    pub unsafe fn GetterCallbackEvent(this: *mut Self, name: DirectHandle<Name>, entry_point: usize) {
         Self::CallbackEventInternal(this, c"get ".as_ptr(), name, entry_point);
     }
 
-    pub unsafe fn SetterCallbackEvent(this: *mut Self, name: DirectHandle_Name, entry_point: usize) {
+    pub unsafe fn SetterCallbackEvent(this: *mut Self, name: DirectHandle<Name>, entry_point: usize) {
         Self::CallbackEventInternal(this, c"set ".as_ptr(), name, entry_point);
     }
 
     pub unsafe fn RegExpCodeCreateEvent(
         this: *mut Self,
-        code: DirectHandle_AbstractCode,
-        escaped_source: DirectHandle_String_,
-        flags: Flags,
+        code: DirectHandle<AbstractCode>,
+        escaped_source: DirectHandle<String_>,
+        flags: Flags<i32, i32>,
     ) {
         if !Self::is_listening_to_code_events(this) {
             return;
@@ -3194,19 +3450,23 @@ impl V8FileLogger {
         if !msg_ptr.to_bool() {
             return;
         }
-        let msg: *mut LogFile_MessageBuilder = msg_ptr.get();
+        let msg = msg_ptr.get();
         AppendCodeCreateHeader(
             (*this).isolate_,
             msg,
             log_event_listener_code_tag::kRegExp,
-            code.op_deref(),
+            code.internal_op_deref_const_6bcd5(),
             Self::Time(this) as usize,
         );
-        LogFile_MessageBuilder::op_shl_Tagged_String_(msg, escaped_source.op_deref());
+        LogFile_MessageBuilder::op_shl_Tagged_String_(msg, escaped_source.internal_op_deref_const_6bcd5());
         LogFile_MessageBuilder::WriteToLogFile(msg);
     }
 
-    pub unsafe fn CodeMoveEvent(this: *mut Self, from: Tagged_InstructionStream, to: Tagged_InstructionStream) {
+    pub unsafe fn CodeMoveEvent(
+        this: *mut Self,
+        from: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        to: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+    ) {
         if !Self::is_listening_to_code_events(this) {
             return;
         }
@@ -3218,7 +3478,11 @@ impl V8FileLogger {
         );
     }
 
-    pub unsafe fn BytecodeMoveEvent(this: *mut Self, from: Tagged_BytecodeArray, to: Tagged_BytecodeArray) {
+    pub unsafe fn BytecodeMoveEvent(
+        this: *mut Self,
+        from: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
+        to: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
+    ) {
         if !Self::is_listening_to_code_events(this) {
             return;
         }
@@ -3249,8 +3513,8 @@ impl V8FileLogger {
 
     pub unsafe fn CodeDisableOptEvent(
         this: *mut Self,
-        code: DirectHandle_AbstractCode,
-        shared: DirectHandle_SharedFunctionInfo,
+        code: DirectHandle<AbstractCode>,
+        shared: DirectHandle<SharedFunctionInfo>,
     ) {
         if !Self::is_listening_to_code_events(this) {
             return;
@@ -3266,7 +3530,7 @@ impl V8FileLogger {
         if !msg_ptr.to_bool() {
             return;
         }
-        let msg: *mut LogFile_MessageBuilder = msg_ptr.get();
+        let msg = msg_ptr.get();
         LogFile_MessageBuilder::op_shl_const_i8_ptr(
             LogFile_MessageBuilder::op_shl_LogSeparator(
                 LogFile_MessageBuilder::op_shl_i8_ptr(
@@ -3274,18 +3538,24 @@ impl V8FileLogger {
                         LogFile_MessageBuilder::op_shl_Event(msg, log_event_listener_event::kCodeDisableOpt),
                         *V8FileLogger_kNext.p(),
                     ),
-                    rt::scoped(SharedFunctionInfo::DebugNameCStr(shared.op_arrow().op_arrow().op_arrow())).0.get(),
+                    rt::scoped(SharedFunctionInfo::DebugNameCStr(
+                        shared.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                    ))
+                    .0
+                    .get(),
                 ),
                 *V8FileLogger_kNext.p(),
             ),
-            GetBailoutReason(SharedFunctionInfo::disabled_optimization_reason(shared.op_arrow().op_arrow().op_arrow())),
+            GetBailoutReason(SharedFunctionInfo::disabled_optimization_reason(
+                shared.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            )),
         );
         LogFile_MessageBuilder::WriteToLogFile(msg);
     }
 
     pub unsafe fn ProcessDeoptEvent(
         this: *mut Self,
-        code: Tagged_Code,
+        code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
         position: SourcePosition,
         kind: *const i8,
         reason: *const i8,
@@ -3298,7 +3568,7 @@ impl V8FileLogger {
         if !msg_ptr.to_bool() {
             return;
         }
-        let msg: *mut LogFile_MessageBuilder = msg_ptr.get();
+        let msg = msg_ptr.get();
         LogFile_MessageBuilder::op_shl_void_ptr(
             LogFile_MessageBuilder::op_shl_LogSeparator(
                 LogFile_MessageBuilder::op_shl_i32(
@@ -3352,7 +3622,7 @@ impl V8FileLogger {
             ostringstream::str__const(t_1.p(), deopt_location);
             LogFile_MessageBuilder::op_shl_const_i8_ptr(
                 LogFile_MessageBuilder::op_shl_LogSeparator(
-                    LogFile_MessageBuilder::op_shl_const_i8_ptr(msg, string::c_str(t_1.live())),
+                    LogFile_MessageBuilder::op_shl_const_i8_ptr(msg, string::__Cr_c_str_const_e0295(t_1.live())),
                     *V8FileLogger_kNext.p(),
                 ),
                 reason,
@@ -3363,7 +3633,7 @@ impl V8FileLogger {
 
     pub unsafe fn CodeDeoptEvent(
         this: *mut Self,
-        code: DirectHandle_Code,
+        code: DirectHandle<Code>,
         kind: DeoptimizeKind,
         pc: usize,
         fp_to_sp_delta: i32,
@@ -3374,10 +3644,10 @@ impl V8FileLogger {
         rt::local!(state, VMStateIfMainThread_9);
         VMStateIfMainThread_9::ctor(state, (*this).isolate_);
         let _state = rt::guard(state);
-        let info = Deoptimizer::ComputeDeoptInfo(code.op_deref(), pc);
+        let info = Deoptimizer::ComputeDeoptInfo(code.internal_op_deref_const_6bcd5(), pc);
         Self::ProcessDeoptEvent(
             this,
-            code.op_deref(),
+            code.internal_op_deref_const_6bcd5(),
             info.position,
             Deoptimizer::MessageFor(kind),
             DeoptimizeReasonToString(info.deopt_reason),
@@ -3386,8 +3656,8 @@ impl V8FileLogger {
 
     pub unsafe fn CodeDependencyChangeEvent(
         this: *mut Self,
-        code: Tagged_Code,
-        sfi: Tagged_SharedFunctionInfo,
+        code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        sfi: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
         reason: *const i8,
     ) {
         if !Self::is_logging(this) || !(*v8_flags.p()).log_deopt.to_bool() {
@@ -3442,7 +3712,7 @@ pub unsafe fn CodeLinePosInfoRecordEventHelper_Vector_const_u8(
     jit_logger: *mut JitLogger,
     gdb_jit_logger: *mut JitLogger,
     code_start: usize,
-    source_position_table: Vector_const_u8,
+    source_position_table: base_Vector_d161b<u8>,
     code_type: JitCodeEvent_CodeType,
     filter: SourcePositionTableIterator_IterationFilter,
 ) {
@@ -3469,7 +3739,7 @@ pub unsafe fn CodeLinePosInfoRecordEventHelper_Tagged_TrustedByteArray(
     jit_logger: *mut JitLogger,
     gdb_jit_logger: *mut JitLogger,
     code_start: usize,
-    source_position_table: Tagged_TrustedByteArray,
+    source_position_table: internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject>,
     code_type: JitCodeEvent_CodeType,
     filter: SourcePositionTableIterator_IterationFilter,
 ) {
@@ -3495,7 +3765,7 @@ impl V8FileLogger {
     pub unsafe fn CodeLinePosInfoRecordEvent(
         this: *mut Self,
         code_start: usize,
-        source_position_table: Tagged_TrustedByteArray,
+        source_position_table: internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject>,
         code_type: JitCodeEvent_CodeType,
     ) {
         let gdb_jit_logger: *mut JitLogger = std::ptr::null_mut::<JitLogger>();
@@ -3513,7 +3783,7 @@ impl V8FileLogger {
     pub unsafe fn WasmCodeLinePosInfoRecordEvent(
         this: *mut Self,
         code_start: usize,
-        source_position_table: Vector_const_u8,
+        source_position_table: base_Vector_d161b<u8>,
     ) {
         let gdb_jit_logger: *mut JitLogger = std::ptr::null_mut::<JitLogger>();
         CodeLinePosInfoRecordEventHelper_Vector_const_u8(
@@ -3542,7 +3812,7 @@ impl V8FileLogger {
         if !msg_ptr.to_bool() {
             return;
         }
-        let msg: *mut LogFile_MessageBuilder = msg_ptr.get();
+        let msg = msg_ptr.get();
         LogFile_MessageBuilder::op_shl_const_i8_ptr(
             LogFile_MessageBuilder::op_shl_LogSeparator(
                 LogFile_MessageBuilder::op_shl_i32(
@@ -3571,7 +3841,7 @@ impl V8FileLogger {
         if !msg_ptr.to_bool() {
             return;
         }
-        let msg: *mut LogFile_MessageBuilder = msg_ptr.get();
+        let msg = msg_ptr.get();
         LogFile_MessageBuilder::op_shl_void_ptr(
             LogFile_MessageBuilder::op_shl_LogSeparator(
                 LogFile_MessageBuilder::op_shl_void_ptr(
@@ -3648,7 +3918,7 @@ impl V8FileLogger {
         time_delta: f64,
         start_position: i32,
         end_position: i32,
-        function_name: Tagged_String_,
+        function_name: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
     ) {
         if !(*v8_flags.p()).log_function_events.to_bool() {
             return;
@@ -3661,7 +3931,7 @@ impl V8FileLogger {
         if !msg_ptr.to_bool() {
             return;
         }
-        let msg: *mut LogFile_MessageBuilder = msg_ptr.get();
+        let msg = msg_ptr.get();
         AppendFunctionMessage(
             msg,
             reason,
@@ -3699,7 +3969,7 @@ impl V8FileLogger {
         if !msg_ptr.to_bool() {
             return;
         }
-        let msg: *mut LogFile_MessageBuilder = msg_ptr.get();
+        let msg = msg_ptr.get();
         AppendFunctionMessage(
             msg,
             reason,
@@ -3719,7 +3989,7 @@ impl V8FileLogger {
         this: *mut Self,
         action: *const i8,
         cache_type: *const i8,
-        sfi: Tagged_SharedFunctionInfo,
+        sfi: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
     ) {
         if !(*v8_flags.p()).log_function_events.to_bool() {
             return;
@@ -3732,11 +4002,11 @@ impl V8FileLogger {
         if !msg_ptr.to_bool() {
             return;
         }
-        let msg: *mut LogFile_MessageBuilder = msg_ptr.get();
+        let msg = msg_ptr.get();
         let mut script_id: i32 = -1;
         if IsScript_Tagged_HeapObject(SharedFunctionInfo::script(sfi.op_arrow())) {
             script_id = Script::id(
-                Cast_Script_HeapObject_Tagged(
+                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Script>(
                     SharedFunctionInfo::script(sfi.op_arrow()),
                     SourceLocation::CurrentIfDebug(),
                 )
@@ -3798,7 +4068,7 @@ impl V8FileLogger {
         if !msg_ptr.to_bool() {
             return;
         }
-        let msg: *mut LogFile_MessageBuilder = msg_ptr.get();
+        let msg = msg_ptr.get();
         LogFile_MessageBuilder::op_shl_LogSeparator(
             LogFile_MessageBuilder::op_shl_const_i8_ptr(msg, c"script".as_ptr()),
             *V8FileLogger_kNext.p(),
@@ -3837,7 +4107,7 @@ impl V8FileLogger {
         LogFile_MessageBuilder::WriteToLogFile(msg);
     }
 
-    pub unsafe fn ScriptDetails(this: *mut Self, script: Tagged_Script) {
+    pub unsafe fn ScriptDetails(this: *mut Self, script: internal_Tagged_c3d49<Script, Tagged_HeapObject>) {
         if !(*v8_flags.p()).log_function_events.to_bool() {
             return;
         }
@@ -3850,7 +4120,7 @@ impl V8FileLogger {
             if !msg_ptr.to_bool() {
                 return;
             }
-            let msg: *mut LogFile_MessageBuilder = msg_ptr.get();
+            let msg = msg_ptr.get();
             LogFile_MessageBuilder::op_shl_LogSeparator(
                 LogFile_MessageBuilder::op_shl_i32(
                     LogFile_MessageBuilder::op_shl_LogSeparator(
@@ -3864,7 +4134,10 @@ impl V8FileLogger {
             if IsString(Script::name(script.op_arrow())) {
                 LogFile_MessageBuilder::op_shl_Tagged_String_(
                     msg,
-                    Cast_String__Object_Tagged(Script::name(script.op_arrow()), SourceLocation::CurrentIfDebug()),
+                    internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
+                        Script::name(script.op_arrow()),
+                        SourceLocation::CurrentIfDebug(),
+                    ),
                 );
             }
             LogFile_MessageBuilder::op_shl_LogSeparator(
@@ -3883,7 +4156,7 @@ impl V8FileLogger {
             if IsString(Script::source_mapping_url(script.op_arrow())) {
                 LogFile_MessageBuilder::op_shl_Tagged_String_(
                     msg,
-                    Cast_String__Object_Tagged(
+                    internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
                         Script::source_mapping_url(script.op_arrow()),
                         SourceLocation::CurrentIfDebug(),
                     ),
@@ -3894,7 +4167,10 @@ impl V8FileLogger {
         Self::EnsureLogScriptSource(this, script);
     }
 
-    pub unsafe fn EnsureLogScriptSource(this: *mut Self, script: Tagged_Script) -> bool {
+    pub unsafe fn EnsureLogScriptSource(
+        this: *mut Self,
+        script: internal_Tagged_c3d49<Script, Tagged_HeapObject>,
+    ) -> bool {
         if !(*v8_flags.p()).log_source_code.to_bool() {
             return true;
         }
@@ -3903,9 +4179,9 @@ impl V8FileLogger {
         let _state = rt::guard(state);
         // Make sure the script is written to the log file.
         let script_id = Script::id(script.op_arrow());
-        if op_ne___tree_const_iterator_i32_50d3_ref(
-            set_i32::find(&raw mut (*this).logged_source_code_, &raw const script_id),
-            set_i32::end(&raw mut (*this).logged_source_code_),
+        if __Cr_op_ne_T_T_76893::<i32, __Cr___tree_node_51565<i32, i32>>(
+            set_i32::find_i32_ref(&raw mut (*this).logged_source_code_, &raw const script_id),
+            set_i32::__Cr_end_f4c17::<__Cr___tree_node_51565<i32, i32>>(&raw mut (*this).logged_source_code_),
         ) {
             return true;
         }
@@ -3920,8 +4196,11 @@ impl V8FileLogger {
         if !msg_ptr.to_bool() {
             return false;
         }
-        let msg: *mut LogFile_MessageBuilder = msg_ptr.get();
-        let source_code = Cast_String__Object_Tagged(source_object, SourceLocation::CurrentIfDebug());
+        let msg = msg_ptr.get();
+        let source_code = internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
+            source_object,
+            SourceLocation::CurrentIfDebug(),
+        );
         LogFile_MessageBuilder::op_shl_LogSeparator(
             LogFile_MessageBuilder::op_shl_i32(
                 LogFile_MessageBuilder::op_shl_LogSeparator(
@@ -3937,7 +4216,10 @@ impl V8FileLogger {
             LogFile_MessageBuilder::op_shl_LogSeparator(
                 LogFile_MessageBuilder::op_shl_Tagged_String_(
                     msg,
-                    Cast_String__Object_Tagged(Script::name(script.op_arrow()), SourceLocation::CurrentIfDebug()),
+                    internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
+                        Script::name(script.op_arrow()),
+                        SourceLocation::CurrentIfDebug(),
+                    ),
                 ),
                 *V8FileLogger_kNext.p(),
             );
@@ -3968,8 +4250,10 @@ impl V8FileLogger {
         rt::local!(state, VMStateIfMainThread_9);
         VMStateIfMainThread_9::ctor(state, (*this).isolate_);
         let _state = rt::guard(state);
-        if __atomic_base_u32_0::load(&raw const (*TracingFlags_runtime_stats.p()).base.base, memory_order_relaxed)
-            == TracingCategoryObserver::ENABLED_BY_NATIVE
+        if __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*TracingFlags_runtime_stats.p()).base.base,
+            memory_order_relaxed,
+        ) == TracingCategoryObserver::ENABLED_BY_NATIVE
         {
             Self::RuntimeCallTimerEvent(this);
         }
@@ -3978,7 +4262,7 @@ impl V8FileLogger {
         if !msg_ptr.to_bool() {
             return;
         }
-        let msg: *mut LogFile_MessageBuilder = msg_ptr.get();
+        let msg = msg_ptr.get();
         LogFile_MessageBuilder::op_shl_isize(
             LogFile_MessageBuilder::op_shl_LogSeparator(
                 LogFile_MessageBuilder::op_shl_void_ptr(
@@ -4001,7 +4285,7 @@ impl V8FileLogger {
                     ),
                     *V8FileLogger_kNext.p(),
                 ),
-                *(*sample).external_callback_entry(),
+                ExternalReference::EntrypointOf(*(*sample).external_callback_entry() as usize) as *mut rt::c_void,
             );
         } else {
             LogFile_MessageBuilder::op_shl_void_ptr(
@@ -4040,8 +4324,8 @@ impl V8FileLogger {
         this: *mut Self,
         type_: *const i8,
         keyed: bool,
-        map: DirectHandle_Map,
-        key: DirectHandle_Object,
+        map: DirectHandle<Map>,
+        key: DirectHandle<Object>,
         old_state: i8,
         new_state: i8,
         modifier: *const i8,
@@ -4063,7 +4347,7 @@ impl V8FileLogger {
         if !msg_ptr.to_bool() {
             return;
         }
-        let msg: *mut LogFile_MessageBuilder = msg_ptr.get();
+        let msg = msg_ptr.get();
         if keyed {
             LogFile_MessageBuilder::op_shl_const_i8_ptr(msg, c"Keyed".as_ptr());
         }
@@ -4114,19 +4398,25 @@ impl V8FileLogger {
                 AsHex::Address(if map.is_null() {
                     kNullAddress
                 } else {
-                    HeapObject::ptr(map.op_arrow().op_arrow().op_arrow() as *const HeapObject)
+                    HeapObject::ptr(map.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
                 }),
             ),
             *V8FileLogger_kNext.p(),
         );
-        if IsSmi_Tagged_Object(key.op_deref()) {
-            LogFile_MessageBuilder::op_shl_i32(msg, Smi::ToInt(key.op_deref()));
-        } else if IsNumber(key.op_deref()) {
-            LogFile_MessageBuilder::op_shl_f64(msg, Object::NumberValue_Tagged_Object(key.op_deref()));
-        } else if IsName(key.op_deref()) {
+        if IsSmi_Tagged_Object(key.internal_op_deref_const_1a7e3()) {
+            LogFile_MessageBuilder::op_shl_i32(msg, Smi::ToInt(key.internal_op_deref_const_1a7e3()));
+        } else if IsNumber(key.internal_op_deref_const_1a7e3()) {
+            LogFile_MessageBuilder::op_shl_f64(
+                msg,
+                Object::NumberValue_Tagged_Object(key.internal_op_deref_const_1a7e3()),
+            );
+        } else if IsName(key.internal_op_deref_const_1a7e3()) {
             LogFile_MessageBuilder::op_shl_Tagged_Name(
                 msg,
-                Cast_Name_Object_Tagged(key.op_deref(), SourceLocation::CurrentIfDebug()),
+                internal_Cast_Tagged_Object_SourceLocation_520_19179::<Name>(
+                    key.internal_op_deref_const_1a7e3(),
+                    SourceLocation::CurrentIfDebug(),
+                ),
             );
         }
         LogFile_MessageBuilder::op_shl_LogSeparator(
@@ -4145,10 +4435,10 @@ impl V8FileLogger {
     pub unsafe fn MapEvent(
         this: *mut Self,
         type_: *const i8,
-        from: DirectHandle_Map,
-        to: DirectHandle_Map,
+        from: DirectHandle<Map>,
+        to: DirectHandle<Map>,
         reason: *const i8,
-        name_or_sfi: DirectHandle_HeapObject,
+        name_or_sfi: DirectHandle<HeapObject>,
     ) {
         if !(*v8_flags.p()).log_maps.to_bool() {
             return;
@@ -4157,7 +4447,7 @@ impl V8FileLogger {
         VMStateIfMainThread_9::ctor(state, (*this).isolate_);
         let _state = rt::guard(state);
         if !to.is_null() {
-            Self::MapDetails(this, to.op_deref());
+            Self::MapDetails(this, to.internal_op_deref_const_6bcd5());
         }
         let mut line: i32 = -1;
         let mut column: i32 = -1;
@@ -4170,7 +4460,7 @@ impl V8FileLogger {
         if !msg_ptr.to_bool() {
             return;
         }
-        let msg: *mut LogFile_MessageBuilder = msg_ptr.get();
+        let msg = msg_ptr.get();
         LogFile_MessageBuilder::op_shl_LogSeparator(
             LogFile_MessageBuilder::op_shl_const_i8_ptr(
                 LogFile_MessageBuilder::op_shl_LogSeparator(
@@ -4205,8 +4495,12 @@ impl V8FileLogger {
                                                         AsHex::Address(if from.is_null() {
                                                             kNullAddress
                                                         } else {
-                                                            HeapObject::ptr(from.op_arrow().op_arrow().op_arrow()
-                                                                as *const HeapObject)
+                                                            HeapObject::ptr(
+                                                                from.op_arrow()
+                                                                    .internal_op_arrow_const_e867b()
+                                                                    .op_arrow()
+                                                                    as *const HeapObject,
+                                                            )
                                                         }),
                                                     ),
                                                     *V8FileLogger_kNext.p(),
@@ -4215,7 +4509,8 @@ impl V8FileLogger {
                                                     kNullAddress
                                                 } else {
                                                     HeapObject::ptr(
-                                                        to.op_arrow().op_arrow().op_arrow() as *const HeapObject
+                                                        to.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                                                            as *const HeapObject,
                                                     )
                                                 }),
                                             ),
@@ -4238,12 +4533,12 @@ impl V8FileLogger {
             *V8FileLogger_kNext.p(),
         );
         if !name_or_sfi.is_null() {
-            let mut name = Tagged_Name::new();
-            if TryCast_Name_HeapObject_Tagged(name_or_sfi.op_deref(), &raw mut name) {
+            let mut name = internal_Tagged_c3d49::<Name, Tagged_HeapObject>::new();
+            if TryCast_Name_HeapObject_Tagged(name_or_sfi.internal_op_deref_const_e170f(), &raw mut name) {
                 LogFile_MessageBuilder::op_shl_Tagged_Name(msg, name);
             } else {
-                let mut sfi = Tagged_SharedFunctionInfo::new();
-                if TryCast_5d64(name_or_sfi.op_deref(), &raw mut sfi) {
+                let mut sfi = internal_Tagged_c3d49::<SharedFunctionInfo, Tagged_HeapObject>::new();
+                if TryCast_5d64(name_or_sfi.internal_op_deref_const_e170f(), &raw mut sfi) {
                     LogFile_MessageBuilder::op_shl_i8_ptr(
                         msg,
                         rt::scoped(SharedFunctionInfo::DebugNameCStr(sfi.op_arrow())).0.get(),
@@ -4260,10 +4555,10 @@ impl V8FileLogger {
 
     pub unsafe fn MapEvent_DisallowGarbageCollection_ref(
         this: *mut Self,
-        no_gc: *mut DisallowGarbageCollection,
+        no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
         type_: *const i8,
-        from: Tagged_Map,
-        to: Tagged_Map,
+        from: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        to: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
         reason: *const i8,
         name_or_sfi: Tagged_HeapObject,
     ) {
@@ -4287,7 +4582,7 @@ impl V8FileLogger {
         if !msg_ptr.to_bool() {
             return;
         }
-        let msg: *mut LogFile_MessageBuilder = msg_ptr.get();
+        let msg = msg_ptr.get();
         LogFile_MessageBuilder::op_shl_LogSeparator(
             LogFile_MessageBuilder::op_shl_const_i8_ptr(
                 LogFile_MessageBuilder::op_shl_LogSeparator(
@@ -4352,11 +4647,11 @@ impl V8FileLogger {
             *V8FileLogger_kNext.p(),
         );
         if !name_or_sfi.is_null() {
-            let mut name = Tagged_Name::new();
+            let mut name = internal_Tagged_c3d49::<Name, Tagged_HeapObject>::new();
             if TryCast_Name_HeapObject_Tagged(name_or_sfi, &raw mut name) {
                 LogFile_MessageBuilder::op_shl_Tagged_Name(msg, name);
             } else {
-                let mut sfi = Tagged_SharedFunctionInfo::new();
+                let mut sfi = internal_Tagged_c3d49::<SharedFunctionInfo, Tagged_HeapObject>::new();
                 if TryCast_5d64(name_or_sfi, &raw mut sfi) {
                     LogFile_MessageBuilder::op_shl_i8_ptr(
                         msg,
@@ -4372,7 +4667,7 @@ impl V8FileLogger {
         LogFile_MessageBuilder::WriteToLogFile(msg);
     }
 
-    pub unsafe fn MapCreate(this: *mut Self, map: Tagged_Map) {
+    pub unsafe fn MapCreate(this: *mut Self, map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         if !(*v8_flags.p()).log_maps.to_bool() {
             return;
         }
@@ -4384,7 +4679,7 @@ impl V8FileLogger {
         if !msg_ptr.to_bool() {
             return;
         }
-        let msg: *mut LogFile_MessageBuilder = msg_ptr.get();
+        let msg = msg_ptr.get();
         LogFile_MessageBuilder::op_shl_AsHex(
             LogFile_MessageBuilder::op_shl_LogSeparator(
                 LogFile_MessageBuilder::op_shl_isize(
@@ -4401,7 +4696,7 @@ impl V8FileLogger {
         LogFile_MessageBuilder::WriteToLogFile(msg);
     }
 
-    pub unsafe fn MapDetails(this: *mut Self, map: Tagged_Map) {
+    pub unsafe fn MapDetails(this: *mut Self, map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
         if !(*v8_flags.p()).log_maps.to_bool() {
             return;
         }
@@ -4413,7 +4708,7 @@ impl V8FileLogger {
         if !msg_ptr.to_bool() {
             return;
         }
-        let msg: *mut LogFile_MessageBuilder = msg_ptr.get();
+        let msg = msg_ptr.get();
         LogFile_MessageBuilder::op_shl_LogSeparator(
             LogFile_MessageBuilder::op_shl_AsHex(
                 LogFile_MessageBuilder::op_shl_LogSeparator(
@@ -4438,13 +4733,17 @@ impl V8FileLogger {
             {
                 rt::temp!(t_1, string);
                 ostringstream::str__const(t_1.p(), buffer);
-                LogFile_MessageBuilder::op_shl_const_i8_ptr(msg, string::c_str(t_1.live()));
+                LogFile_MessageBuilder::op_shl_const_i8_ptr(msg, string::__Cr_c_str_const_e0295(t_1.live()));
             }
         }
         LogFile_MessageBuilder::WriteToLogFile(msg);
     }
 
-    pub unsafe fn MapMoveEvent(this: *mut Self, from: Tagged_Map, to: Tagged_Map) {
+    pub unsafe fn MapMoveEvent(
+        this: *mut Self,
+        from: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        to: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    ) {
         if !(*v8_flags.p()).log_maps.to_bool() {
             return;
         }
@@ -4456,7 +4755,7 @@ impl V8FileLogger {
         if !msg_ptr.to_bool() {
             return;
         }
-        let msg: *mut LogFile_MessageBuilder = msg_ptr.get();
+        let msg = msg_ptr.get();
         LogFile_MessageBuilder::op_shl_AsHex(
             LogFile_MessageBuilder::op_shl_LogSeparator(
                 LogFile_MessageBuilder::op_shl_AsHex(
@@ -4489,7 +4788,12 @@ pub unsafe fn EnumerateCompiledFunctions(ret: *mut vector_61ba, heap: *mut Heap)
     let mut isolate = Heap::isolate(heap);
     let hash = EnumerateCompiledFunctions_Lambda_2173 { _empty: 0 };
     rt::local!(seen, unordered_set_b965);
-    unordered_set_b965::ctor(seen, 8, &raw const hash, &rt::zeroed!(equal_to_18ea));
+    unordered_set_b965::ctor_usize_Lambda_ref_equal_to_18ea_ref(
+        seen,
+        8,
+        &raw const hash,
+        &rt::zeroed!(__Cr_equal_to_7c429<pair_d290>),
+    );
     let _seen = rt::guard(seen);
     let record = EnumerateCompiledFunctions_Lambda_2181 { seen, compiled_funcs: ret, isolate: &raw mut isolate };
     // Iterate the heap to find JSFunctions and record their optimized code.
@@ -4497,7 +4801,10 @@ pub unsafe fn EnumerateCompiledFunctions(ret: *mut vector_61ba, heap: *mut Heap)
     while !obj.is_null() {
         'next: {
             if IsSharedFunctionInfo_Tagged_HeapObject(obj) {
-                let mut sfi = Cast_d483(obj, SourceLocation::CurrentIfDebug());
+                let mut sfi = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<SharedFunctionInfo>(
+                    obj,
+                    SourceLocation::CurrentIfDebug(),
+                );
                 // We have to skip over a special case here: Wasm functions created by
                 // instantiation attempts that failed to complete have inaccessible
                 // WasmFunctionData. They are also unreachable, but since we're walking
@@ -4520,7 +4827,7 @@ pub unsafe fn EnumerateCompiledFunctions(ret: *mut vector_61ba, heap: *mut Heap)
                     EnumerateCompiledFunctions_Lambda_2181::call(
                         &raw const record,
                         sfi,
-                        Cast_AbstractCode_AbstractCode_Tagged(
+                        internal_Cast_T_SourceLocation_520_d1ea1::<AbstractCode, AbstractCode>(
                             SharedFunctionInfo::abstract_code(sfi.op_arrow(), isolate),
                             SourceLocation::CurrentIfDebug(),
                         ),
@@ -4529,14 +4836,17 @@ pub unsafe fn EnumerateCompiledFunctions(ret: *mut vector_61ba, heap: *mut Heap)
             } else if IsJSFunction_Tagged_HeapObject(obj) {
                 // Given that we no longer iterate over all optimized JSFunctions, we need
                 // to take care of this here.
-                let function = Cast_JSFunction_HeapObject_Tagged(obj, SourceLocation::CurrentIfDebug());
+                let function = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<JSFunction>(
+                    obj,
+                    SourceLocation::CurrentIfDebug(),
+                );
                 let mut sfi = JSFunction::shared(function.op_arrow());
                 // TODO(jarin) This leaves out deoptimized code that might still be on the
                 // stack. Also note that we will not log optimized code objects that are
                 // only on a type feedback vector. We should make this more precise.
                 if (JSFunction::HasAttachedOptimizedCode(function.op_arrow(), IsolateForSandbox::new_Isolate(isolate))
                     && Script::HasValidSource(
-                        Cast_Script_HeapObject_Tagged(
+                        internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Script>(
                             SharedFunctionInfo::script(sfi.op_arrow()),
                             SourceLocation::CurrentIfDebug(),
                         )
@@ -4550,7 +4860,7 @@ pub unsafe fn EnumerateCompiledFunctions(ret: *mut vector_61ba, heap: *mut Heap)
                     EnumerateCompiledFunctions_Lambda_2181::call(
                         &raw const record,
                         sfi,
-                        Cast_AbstractCode_Code_Tagged(
+                        internal_Cast_T_SourceLocation_520_d1ea1::<Code, AbstractCode>(
                             JSFunction::code(function.op_arrow(), IsolateForSandbox::new_Isolate(isolate)),
                             SourceLocation::CurrentIfDebug(),
                         ),
@@ -4576,7 +4886,7 @@ pub unsafe fn EnumerateCompiledFunctions(ret: *mut vector_61ba, heap: *mut Heap)
                     EnumerateCompiledFunctions_Lambda_2181::call(
                         &raw const record,
                         sfi,
-                        Cast_AbstractCode_AbstractCode_Tagged(
+                        internal_Cast_T_SourceLocation_520_d1ea1::<AbstractCode, AbstractCode>(
                             SharedFunctionInfo::abstract_code(sfi.op_arrow(), isolate),
                             SourceLocation::CurrentIfDebug(),
                         ),
@@ -4587,7 +4897,7 @@ pub unsafe fn EnumerateCompiledFunctions(ret: *mut vector_61ba, heap: *mut Heap)
         }
         script = Script_Iterator_::Next(script_iterator);
     }
-    _compiled_funcs.forget();
+    core::mem::forget(_compiled_funcs);
 }
 
 #[repr(C)]
@@ -4613,14 +4923,18 @@ pub struct EnumerateCompiledFunctions_Lambda_2181 {
 
 impl EnumerateCompiledFunctions_Lambda_2181 {
     #[inline]
-    pub unsafe fn call(this: *const Self, mut sfi: Tagged_SharedFunctionInfo, mut c: Tagged_AbstractCode) {
+    pub unsafe fn call(
+        this: *const Self,
+        mut sfi: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+        mut c: internal_Tagged_c3d49<AbstractCode, Tagged_HeapObject>,
+    ) {
         let mut parts = unordered_set_b965::emplace_e766((*this).seen, &raw mut sfi, &raw mut c);
-        let inserted: *mut bool = get_1_5bb8(&raw mut parts);
+        let inserted = __Cr_get_T_610_04e97::<__hash_const_iterator_0cb0, bool>(&raw mut parts);
         if *inserted {
-            vector_61ba::emplace_back_0555(
+            vector_61ba::__Cr_emplace_back_T_T_1088_e37cb(
                 (*this).compiled_funcs,
-                &mut handle_SharedFunctionInfo(sfi, *(*this).isolate),
-                &mut handle_AbstractCode(c, *(*this).isolate),
+                internal_handle_T_Isolate_ptr_72_3c72b::<SharedFunctionInfo>(sfi, *(*this).isolate),
+                internal_handle_T_Isolate_ptr_72_3c72b::<AbstractCode>(c, *(*this).isolate),
             );
         }
     }
@@ -4633,8 +4947,8 @@ impl V8FileLogger {
 
     pub unsafe fn LogExistingFunction(
         this: *mut Self,
-        shared: DirectHandle_SharedFunctionInfo,
-        code: DirectHandle_AbstractCode,
+        shared: DirectHandle<SharedFunctionInfo>,
+        code: DirectHandle<AbstractCode>,
     ) {
         ExistingCodeLogger::LogExistingFunction(
             &raw mut (*this).existing_code_logger_,
@@ -4666,15 +4980,21 @@ impl V8FileLogger {
                 if !IsAccessorInfo_Tagged_HeapObject(obj) {
                     break 'next;
                 }
-                let ai = Cast_AccessorInfo_HeapObject_Tagged(obj, SourceLocation::CurrentIfDebug());
+                let ai = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<AccessorInfo>(
+                    obj,
+                    SourceLocation::CurrentIfDebug(),
+                );
                 if !IsName_Tagged_HeapObject(AccessorInfo::name(ai.op_arrow()).base) {
                     break 'next;
                 }
                 let getter_entry =
                     AccessorInfo::getter(ai.op_arrow(), IsolateForSandbox::new_Isolate((*this).isolate_));
                 let _scope = rt::scoped(HandleScope::new((*this).isolate_));
-                let name = DirectHandle_Name::new_Tagged_Name_Isolate_ptr(
-                    Cast_Name_Name_Tagged(AccessorInfo::name(ai.op_arrow()), SourceLocation::CurrentIfDebug()),
+                let name = DirectHandle::<Name>::internal_new_T_Isolate_ptr_439a9(
+                    internal_Cast_T_SourceLocation_520_d1ea1::<Name, Name>(
+                        AccessorInfo::name(ai.op_arrow()),
+                        SourceLocation::CurrentIfDebug(),
+                    ),
                     (*this).isolate_,
                 );
                 if getter_entry != kNullAddress {
@@ -4704,7 +5024,10 @@ impl V8FileLogger {
                 if !IsMap_Tagged_HeapObject(obj) {
                     break 'next;
                 }
-                let map = Cast_Map_HeapObject_Tagged(obj, SourceLocation::CurrentIfDebug());
+                let map = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Map>(
+                    obj,
+                    SourceLocation::CurrentIfDebug(),
+                );
                 Self::MapCreate(this, map);
                 Self::MapDetails(this, map);
             }
@@ -4798,12 +5121,12 @@ impl V8FileLogger {
             rt::temp!(t_2, unique_ptr_LogFile);
             ostringstream::str__const(t_1.p(), log_file_name);
             *t_2.p() = make_unique_LogFile_41ad(this, t_1.live());
-            unique_ptr_LogFile::op_assign(&raw mut (*this).log_file_, t_2.live());
+            unique_ptr_LogFile::op_assign_unique_ptr_LogFile_ref(&raw mut (*this).log_file_, t_2.live());
         }
         if (*v8_flags.p()).perf_basic_prof.to_bool() {
-            unique_ptr_PerfBasicLogger::op_assign(
+            unique_ptr_PerfBasicLogger::op_assign_unique_ptr_PerfBasicLogger_ref(
                 &raw mut (*this).perf_basic_logger_,
-                &mut rt::scoped(make_unique_PerfBasicLogger_4ec2(isolate)).0,
+                &mut rt::scoped(make_unique_PerfBasicLogger_0(isolate)).0,
             );
             rt::check!(
                 Logger::AddListener(Self::logger(this), &raw mut (*(*this).perf_basic_logger_.get()).base.base),
@@ -4812,9 +5135,9 @@ impl V8FileLogger {
             );
         }
         if (*v8_flags.p()).perf_prof.to_bool() {
-            unique_ptr_PerfJitLogger::op_assign(
+            unique_ptr_PerfJitLogger::op_assign_unique_ptr_PerfJitLogger_ref(
                 &raw mut (*this).perf_jit_logger_,
-                &mut rt::scoped(make_unique_PerfJitLogger_Isolate_ptr_ref_0(isolate)).0,
+                &mut rt::scoped(make_unique_PerfJitLogger_0(isolate)).0,
             );
             rt::check!(
                 Logger::AddListener(Self::logger(this), &raw mut (*(*this).perf_jit_logger_.get()).base.base),
@@ -4824,12 +5147,15 @@ impl V8FileLogger {
         }
         if (*v8_flags.p()).ll_prof.to_bool() {
             {
-                rt::temp!(t_4, string);
-                rt::temp!(t_6, unique_ptr_LowLevelLogger);
-                ostringstream::str__const(t_4.p(), log_file_name);
-                let a_5 = string::c_str(t_4.live());
-                *t_6.p() = make_unique_LowLevelLogger_e32d(isolate, a_5);
-                unique_ptr_LowLevelLogger::op_assign(&raw mut (*this).ll_logger_, t_6.live());
+                rt::temp!(t_3, string);
+                rt::temp!(t_5, unique_ptr_LowLevelLogger);
+                ostringstream::str__const(t_3.p(), log_file_name);
+                let a_4 = string::__Cr_c_str_const_e0295(t_3.live());
+                *t_5.p() = make_unique_LowLevelLogger_0(isolate, a_4);
+                unique_ptr_LowLevelLogger::op_assign_unique_ptr_LowLevelLogger_ref(
+                    &raw mut (*this).ll_logger_,
+                    t_5.live(),
+                );
             }
             rt::check!(
                 Logger::AddListener(Self::logger(this), &raw mut (*(*this).ll_logger_.get()).base.base),
@@ -4837,9 +5163,9 @@ impl V8FileLogger {
                 c"logger()->AddListener(ll_logger_.get())"
             );
         }
-        unique_ptr_Ticker::op_assign(
+        unique_ptr_Ticker::op_assign_unique_ptr_Ticker_ref(
             &raw mut (*this).ticker_,
-            &mut rt::scoped(make_unique_Ticker_d0d1(isolate, (*v8_flags.p()).prof_sampling_interval)).0,
+            &mut rt::scoped(make_unique_Ticker_0(isolate, (*v8_flags.p()).prof_sampling_interval.to_i32())).0,
         );
         if (*v8_flags.p()).log.to_bool() {
             Self::UpdateIsLogging(this, true);
@@ -4848,9 +5174,9 @@ impl V8FileLogger {
         if (*v8_flags.p()).prof_cpp.to_bool() {
             rt::check!((*v8_flags.p()).log.to_bool(), V8_Fatal, c"v8_flags.log");
             rt::check!(Self::is_logging(this), V8_Fatal, c"is_logging()");
-            unique_ptr_Profiler::op_assign(
+            unique_ptr_Profiler::op_assign_unique_ptr_Profiler_ref(
                 &raw mut (*this).profiler_,
-                &mut rt::scoped(make_unique_Profiler_Isolate_ptr_ref_0(isolate)).0,
+                &mut rt::scoped(make_unique_Profiler_0(isolate)).0,
             );
             Profiler::Engage((*this).profiler_.op_arrow());
         }
@@ -4883,14 +5209,14 @@ impl V8FileLogger {
                 V8_Fatal,
                 c"logger()->RemoveListener(jit_logger_.get())"
             );
-            unique_ptr_JitLogger::reset(&raw mut (*this).jit_logger_, std::ptr::null_mut::<JitLogger>());
+            unique_ptr_JitLogger::reset_JitLogger_ptr(&raw mut (*this).jit_logger_, std::ptr::null_mut::<JitLogger>());
             Isolate::UpdateLogObjectRelocation((*this).isolate_);
         }
         if event_handler.is_some() {
             WasmEngine::EnableCodeLogging(GetWasmEngine(), (*this).isolate_);
-            unique_ptr_JitLogger::op_assign(
+            unique_ptr_JitLogger::op_assign_unique_ptr_JitLogger_ref(
                 &raw mut (*this).jit_logger_,
-                &mut rt::scoped(make_unique_JitLogger_0505((*this).isolate_, event_handler)).0,
+                &mut rt::scoped(make_unique_JitLogger_0((*this).isolate_, event_handler)).0,
             );
             Isolate::UpdateLogObjectRelocation((*this).isolate_);
             rt::check!(
@@ -4912,9 +5238,12 @@ impl V8FileLogger {
     pub unsafe fn file_name(ret: *mut string, this: *const Self) { LogFile::file_name(ret, (*this).log_file_.get()); }
 
     pub unsafe fn StopProfilerThread(this: *mut Self) {
-        if !op_eq_Profiler_default_delete_Profiler((*this).profiler_, std::ptr::null_mut::<rt::c_void>()) {
+        if !crate::lib::__memory::unique_ptr::op_eq::<Profiler, __Cr_default_delete_b7b17<Profiler>>(
+            (*this).profiler_,
+            std::ptr::null_mut::<rt::c_void>(),
+        ) {
             Profiler::Disengage((*this).profiler_.op_arrow());
-            unique_ptr_Profiler::reset(&raw mut (*this).profiler_, std::ptr::null_mut::<Profiler>());
+            unique_ptr_Profiler::reset_Profiler_ptr(&raw mut (*this).profiler_, std::ptr::null_mut::<Profiler>());
         }
     }
 
@@ -4926,7 +5255,7 @@ impl V8FileLogger {
         Self::UpdateIsLogging(this, false);
         // Stop the profiler thread before closing the file.
         Self::StopProfilerThread(this);
-        unique_ptr_Ticker::reset(&raw mut (*this).ticker_, std::ptr::null_mut::<Ticker>());
+        unique_ptr_Ticker::reset_Ticker_ptr(&raw mut (*this).ticker_, std::ptr::null_mut::<Ticker>());
         ElapsedTimer::Stop(&raw mut (*this).timer_);
         if (*this).perf_basic_logger_.to_bool() {
             rt::check!(
@@ -4934,7 +5263,7 @@ impl V8FileLogger {
                 V8_Fatal,
                 c"logger()->RemoveListener(perf_basic_logger_.get())"
             );
-            unique_ptr_PerfBasicLogger::reset(
+            unique_ptr_PerfBasicLogger::reset_PerfBasicLogger_ptr(
                 &raw mut (*this).perf_basic_logger_,
                 std::ptr::null_mut::<PerfBasicLogger>(),
             );
@@ -4945,7 +5274,10 @@ impl V8FileLogger {
                 V8_Fatal,
                 c"logger()->RemoveListener(perf_jit_logger_.get())"
             );
-            unique_ptr_PerfJitLogger::reset(&raw mut (*this).perf_jit_logger_, std::ptr::null_mut::<PerfJitLogger>());
+            unique_ptr_PerfJitLogger::reset_PerfJitLogger_ptr(
+                &raw mut (*this).perf_jit_logger_,
+                std::ptr::null_mut::<PerfJitLogger>(),
+            );
         }
         if (*this).ll_logger_.to_bool() {
             rt::check!(
@@ -4953,7 +5285,10 @@ impl V8FileLogger {
                 V8_Fatal,
                 c"logger()->RemoveListener(ll_logger_.get())"
             );
-            unique_ptr_LowLevelLogger::reset(&raw mut (*this).ll_logger_, std::ptr::null_mut::<LowLevelLogger>());
+            unique_ptr_LowLevelLogger::reset_LowLevelLogger_ptr(
+                &raw mut (*this).ll_logger_,
+                std::ptr::null_mut::<LowLevelLogger>(),
+            );
         }
         if (*this).jit_logger_.to_bool() {
             rt::check!(
@@ -4961,7 +5296,7 @@ impl V8FileLogger {
                 V8_Fatal,
                 c"logger()->RemoveListener(jit_logger_.get())"
             );
-            unique_ptr_JitLogger::reset(&raw mut (*this).jit_logger_, std::ptr::null_mut::<JitLogger>());
+            unique_ptr_JitLogger::reset_JitLogger_ptr(&raw mut (*this).jit_logger_, std::ptr::null_mut::<JitLogger>());
             Isolate::UpdateLogObjectRelocation((*this).isolate_);
         }
         LogFile::Close((*this).log_file_.op_arrow())
@@ -4974,7 +5309,7 @@ impl V8FileLogger {
             Isolate::CollectSourcePositionsForAllBytecodeArrays((*this).isolate_);
         }
         {
-            let _guard = rt::scoped(MutexGuard::new(LogFile::mutex((*this).log_file_.op_arrow())));
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(LogFile::mutex((*this).log_file_.op_arrow())));
             // Relaxed atomic to avoid locking the mutex for the most common case: when
             // logging is disabled.
             __atomic_base_bool_0::store(&raw mut (*this).is_logging_.base, value, memory_order_relaxed);
@@ -4984,12 +5319,12 @@ impl V8FileLogger {
 }
 
 impl ExistingCodeLogger {
-    pub unsafe fn LogCodeObject(this: *mut Self, object: Tagged_AbstractCode) {
+    pub unsafe fn LogCodeObject(this: *mut Self, object: internal_Tagged_c3d49<AbstractCode, Tagged_HeapObject>) {
         let _scope = rt::scoped(HandleScope::new((*this).isolate_));
-        let abstract_code = DirectHandle_AbstractCode::new(object, (*this).isolate_);
-        let mut tag: LogEventListener_CodeTag = log_event_listener_code_tag::kStub;
+        let abstract_code = DirectHandle::<AbstractCode>::internal_new_T_Isolate_ptr_439a9(object, (*this).isolate_);
+        let mut tag = log_event_listener_code_tag::kStub;
         let mut description: *const i8 = c"Unknown code from before profiling".as_ptr();
-        match AbstractCode::kind(abstract_code.op_arrow().op_arrow().op_arrow()) {
+        match AbstractCode::kind(abstract_code.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
             code_kind::INTERPRETED_FUNCTION | code_kind::TURBOFAN_JS | code_kind::BASELINE | code_kind::MAGLEV => {
                 return;
             }
@@ -5006,16 +5341,22 @@ impl ExistingCodeLogger {
                 tag = log_event_listener_code_tag::kRegExp;
             }
             code_kind::BYTECODE_HANDLER => {
-                description = Builtins::name(AbstractCode::builtin_id(abstract_code.op_arrow().op_arrow().op_arrow()));
+                description = Builtins::name(AbstractCode::builtin_id(
+                    abstract_code.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                ));
                 tag = log_event_listener_code_tag::kBytecodeHandler;
             }
             code_kind::BUILTIN => {
-                if AbstractCode::has_instruction_stream(abstract_code.op_arrow().op_arrow().op_arrow()) {
+                if AbstractCode::has_instruction_stream(
+                    abstract_code.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                ) {
                     // We treat interpreter trampoline builtin copies as
                     // INTERPRETED_FUNCTION, which are logged using LogCompiledFunctions.
                     return;
                 }
-                description = Builtins::name(AbstractCode::builtin_id(abstract_code.op_arrow().op_arrow().op_arrow()));
+                description = Builtins::name(AbstractCode::builtin_id(
+                    abstract_code.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                ));
                 tag = log_event_listener_code_tag::kBuiltin;
             }
             code_kind::WASM_FUNCTION => {
@@ -5071,7 +5412,10 @@ impl ExistingCodeLogger {
                 if IsCode_InstanceType(instance_type) || IsBytecodeArray_InstanceType(instance_type) {
                     Self::LogCodeObject(
                         this,
-                        Cast_AbstractCode_HeapObject_Tagged(obj, SourceLocation::CurrentIfDebug()),
+                        internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<AbstractCode>(
+                            obj,
+                            SourceLocation::CurrentIfDebug(),
+                        ),
                     );
                 }
             }
@@ -5090,10 +5434,13 @@ impl ExistingCodeLogger {
         // During iteration, there can be heap allocation due to
         // GetScriptLineNumber call.
         for pair in rt::each(vector_61ba::begin(compiled_funcs).__i_, vector_61ba::end(compiled_funcs).__i_) {
-            let shared = DirectHandle_SharedFunctionInfo::new_SharedFunctionInfo((*pair).first);
+            let shared = DirectHandle::<SharedFunctionInfo>::internal_new_T_674_f08ef((*pair).first);
             // If the script is a Smi, then the SharedFunctionInfo is in
             // the process of being deserialized.
-            let script = SharedFunctionInfo::raw_script(shared.op_arrow().op_arrow().op_arrow(), kAcquireLoad);
+            let script = SharedFunctionInfo::raw_script(
+                shared.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                kAcquireLoad,
+            );
             if IsSmi_Tagged_Object(script) {
                 continue;
             }
@@ -5101,16 +5448,16 @@ impl ExistingCodeLogger {
                 SharedFunctionInfo::EnsureSourcePositionsAvailable((*this).isolate_, shared);
             }
             if SharedFunctionInfo::HasInterpreterData(
-                shared.op_arrow().op_arrow().op_arrow(),
+                shared.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 IsolateForSandbox::new_Isolate((*this).isolate_),
             ) {
                 Self::LogExistingFunction(
                     this,
                     shared,
-                    direct_handle_AbstractCode(
-                        Cast_AbstractCode_Code_Tagged(
+                    internal_direct_handle_T_Isolate_ptr_140_6c2a3::<AbstractCode>(
+                        internal_Cast_T_SourceLocation_520_d1ea1::<Code, AbstractCode>(
                             SharedFunctionInfo::InterpreterTrampoline(
-                                shared.op_arrow().op_arrow().op_arrow(),
+                                shared.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                                 IsolateForSandbox::new_Isolate((*this).isolate_),
                             ),
                             SourceLocation::CurrentIfDebug(),
@@ -5120,13 +5467,16 @@ impl ExistingCodeLogger {
                     log_event_listener_code_tag::kFunction,
                 );
             }
-            if SharedFunctionInfo::HasBaselineCode(shared.op_arrow().op_arrow().op_arrow()) {
+            if SharedFunctionInfo::HasBaselineCode(shared.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
                 Self::LogExistingFunction(
                     this,
                     shared,
-                    direct_handle_AbstractCode(
-                        Cast_AbstractCode_Code_Tagged(
-                            SharedFunctionInfo::baseline_code(shared.op_arrow().op_arrow().op_arrow(), kAcquireLoad),
+                    internal_direct_handle_T_Isolate_ptr_140_6c2a3::<AbstractCode>(
+                        internal_Cast_T_SourceLocation_520_d1ea1::<Code, AbstractCode>(
+                            SharedFunctionInfo::baseline_code(
+                                shared.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                                kAcquireLoad,
+                            ),
                             SourceLocation::CurrentIfDebug(),
                         ),
                         (*this).isolate_,
@@ -5137,7 +5487,7 @@ impl ExistingCodeLogger {
             // TODO(saelo): remove the "!IsTrustedSpaceObject" once builtin Code
             // objects are also in trusted space. Currently this breaks because we must
             // not compare objects in trusted space with ones inside the sandbox.
-            if !TrustedHeapLayout::InTrustedSpace((*pair).second.op_deref().base) && {
+            if !TrustedHeapLayout::InTrustedSpace((*pair).second.internal_op_deref_const_a21ff().base) && {
                 let a_1 = Builtins::code_handle(Isolate::builtins((*this).isolate_), builtin::CompileLazy).base;
                 (*pair).second.base.is_identical_to(a_1)
             } {
@@ -5145,12 +5495,12 @@ impl ExistingCodeLogger {
             }
             Self::LogExistingFunction(
                 this,
-                DirectHandle_SharedFunctionInfo::new_SharedFunctionInfo((*pair).first),
-                DirectHandle_AbstractCode::new_AbstractCode((*pair).second),
+                DirectHandle::<SharedFunctionInfo>::internal_new_T_674_f08ef((*pair).first),
+                DirectHandle::<AbstractCode>::internal_new_T_674_f08ef((*pair).second),
                 log_event_listener_code_tag::kFunction,
             );
         }
-        let mut module_objects = DirectHandleVector_WasmModuleObject::new_Isolate((*this).isolate_);
+        let mut module_objects = DirectHandleVector::<WasmModuleObject>::new_T::<Isolate>((*this).isolate_);
         let _module_objects = rt::guard(&raw mut module_objects);
         {
             rt::local!(iterator, HeapObjectIterator);
@@ -5162,51 +5512,60 @@ impl ExistingCodeLogger {
                     if !IsWasmModuleObject_Tagged_HeapObject(obj) {
                         break 'next;
                     }
-                    DirectHandleVector_WasmModuleObject::emplace_back_50a4(
+                    DirectHandleVector::<WasmModuleObject>::emplace_back(
                         &raw mut module_objects,
-                        Cast_WasmModuleObject_51c7(obj, SourceLocation::CurrentIfDebug()),
+                        internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<WasmModuleObject>(
+                            obj,
+                            SourceLocation::CurrentIfDebug(),
+                        ),
                         (*this).isolate_,
                     );
                 }
                 obj = HeapObjectIterator::Next(iterator);
             }
         }
-        let mut begin_2 = DirectHandleVector_WasmModuleObject::begin(&raw mut module_objects);
-        let end_2 = DirectHandleVector_WasmModuleObject::end(&raw mut module_objects);
-        while !WrappedIterator_cab9::op_eq_a82c(&raw const begin_2, &raw const end_2) {
-            let module_object = *begin_2.op_deref();
+        let mut begin_2 = DirectHandleVector::<WasmModuleObject>::begin(&raw mut module_objects);
+        let end_2 = DirectHandleVector::<WasmModuleObject>::end(&raw mut module_objects);
+        while !WrappedIterator_cab9::internal_op_eq_T_const_1692_250b7(&raw const begin_2, &raw const end_2) {
+            let module_object = *begin_2.internal_op_deref_const_f1dff();
             NativeModule::LogWasmCodes(
-                CppGCManaged_NativeModule_Ptr::op_arrow(
-                    &mut rt::scoped(WasmModuleObject::native_module(module_object.op_arrow().op_arrow().op_arrow())).0,
+                CppGCManaged_Ptr::<NativeModule>::op_arrow(
+                    &mut rt::scoped(WasmModuleObject::native_module(
+                        module_object.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                    ))
+                    .0,
                 ),
                 (*this).isolate_,
-                direct_handle_Script_Tagged_Script_Isolate_ptr_140(
-                    WasmModuleObject::script(module_object.op_arrow().op_arrow().op_arrow()),
+                internal_direct_handle_T_Isolate_ptr_140_6c2a3::<Script>(
+                    WasmModuleObject::script(module_object.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                     (*this).isolate_,
                 ),
             );
-            WrappedIterator_cab9::op_inc(&raw mut begin_2);
+            WrappedIterator_cab9::internal_op_inc_44c09(&raw mut begin_2);
         }
-        WasmWrapperCache_ImportWrapperCacheKey::LogForIsolate(
-            GetWasmImportWrapperCache() as *mut WasmWrapperCache_ImportWrapperCacheKey,
+        WasmWrapperCache::<ImportWrapperCacheKey, ImportWrapperCacheKey_Hash>::LogForIsolate(
+            GetWasmImportWrapperCache() as *mut WasmWrapperCache<ImportWrapperCacheKey, ImportWrapperCacheKey_Hash>,
             (*this).isolate_,
         );
-        WasmWrapperCache_StackEntryWrapperCacheKey::LogForIsolate(
-            GetWasmStackEntryWrapperCache() as *mut WasmWrapperCache_StackEntryWrapperCacheKey,
+        WasmWrapperCache::<StackEntryWrapperCacheKey, StackEntryWrapperCacheKey_Hash>::LogForIsolate(
+            GetWasmStackEntryWrapperCache()
+                as *mut WasmWrapperCache<StackEntryWrapperCacheKey, StackEntryWrapperCacheKey_Hash>,
             (*this).isolate_,
         );
     }
 
     pub unsafe fn LogExistingFunction(
         this: *mut Self,
-        shared: DirectHandle_SharedFunctionInfo,
-        code: DirectHandle_AbstractCode,
+        shared: DirectHandle<SharedFunctionInfo>,
+        code: DirectHandle<AbstractCode>,
         tag: LogEventListener_CodeTag,
     ) {
-        if IsScript_Tagged_HeapObject(SharedFunctionInfo::script(shared.op_arrow().op_arrow().op_arrow())) {
-            let script = DirectHandle_Script::new_Tagged_Script_Isolate_ptr(
-                Cast_Script_HeapObject_Tagged(
-                    SharedFunctionInfo::script(shared.op_arrow().op_arrow().op_arrow()),
+        if IsScript_Tagged_HeapObject(SharedFunctionInfo::script(
+            shared.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+        )) {
+            let script = DirectHandle::<Script>::internal_new_T_Isolate_ptr_439a9(
+                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Script>(
+                    SharedFunctionInfo::script(shared.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                     SourceLocation::CurrentIfDebug(),
                 ),
                 (*this).isolate_,
@@ -5214,38 +5573,38 @@ impl ExistingCodeLogger {
             let mut info = Script_PositionInfo::new();
             Script::GetPositionInfo_DirectHandle_Script(
                 script,
-                SharedFunctionInfo::StartPosition(shared.op_arrow().op_arrow().op_arrow()),
+                SharedFunctionInfo::StartPosition(shared.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 &raw mut info,
                 script_offset_flag::kWithOffset,
             );
-            let line_num: i32 = info.line.wrapping_add(1);
-            let column_num: i32 = info.column.wrapping_add(1);
-            if IsString(Script::name(script.op_arrow().op_arrow().op_arrow())) {
-                let script_name = DirectHandle_String_::new_Tagged_String__Isolate_ptr(
-                    Cast_String__Object_Tagged(
-                        Script::name(script.op_arrow().op_arrow().op_arrow()),
+            let line_num = info.line.wrapping_add(1);
+            let column_num = info.column.wrapping_add(1);
+            if IsString(Script::name(script.op_arrow().internal_op_arrow_const_e867b().op_arrow())) {
+                let script_name = DirectHandle::<String_>::internal_new_T_Isolate_ptr_439a9(
+                    internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
+                        Script::name(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                         SourceLocation::CurrentIfDebug(),
                     ),
                     (*this).isolate_,
                 );
-                if !SharedFunctionInfo::is_toplevel(shared.op_arrow().op_arrow().op_arrow()) {
+                if !SharedFunctionInfo::is_toplevel(shared.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
                     if !(*this).listener_.is_null() {
                         ((**((*this).listener_ as *const *const LogEventListener_vtable)).CodeCreateEvent_4)(
                             (*this).listener_,
-                            V8FileLogger::ToNativeByScript(tag, script.op_deref()),
+                            V8FileLogger::ToNativeByScript(tag, script.internal_op_deref_const_6bcd5()),
                             rt::same_bytes(code),
                             rt::same_bytes(shared),
-                            rt::same_bytes(DirectHandle_Name::new_String__DirectHandle_String_(script_name)),
+                            rt::same_bytes(DirectHandle::<Name>::new_T_669::<String_>(script_name)),
                             line_num,
                             column_num,
                         );
                     } else {
                         Logger::internal_CodeCreateEvent_CodeTag_DirectHandle_AbstractCode_DirectHandle__f2958(
                             Isolate::logger((*this).isolate_),
-                            V8FileLogger::ToNativeByScript(tag, script.op_deref()),
+                            V8FileLogger::ToNativeByScript(tag, script.internal_op_deref_const_6bcd5()),
                             code,
                             shared,
-                            DirectHandle_Name::new_String__DirectHandle_String_(script_name),
+                            DirectHandle::<Name>::new_T_669::<String_>(script_name),
                             line_num,
                             column_num,
                         );
@@ -5253,90 +5612,111 @@ impl ExistingCodeLogger {
                 } else if !(*this).listener_.is_null() {
                     ((**((*this).listener_ as *const *const LogEventListener_vtable)).CodeCreateEvent_3)(
                         (*this).listener_,
-                        V8FileLogger::ToNativeByScript(log_event_listener_code_tag::kScript, script.op_deref()),
+                        V8FileLogger::ToNativeByScript(
+                            log_event_listener_code_tag::kScript,
+                            script.internal_op_deref_const_6bcd5(),
+                        ),
                         rt::same_bytes(code),
                         rt::same_bytes(shared),
-                        rt::same_bytes(DirectHandle_Name::new_String__DirectHandle_String_(script_name)),
+                        rt::same_bytes(DirectHandle::<Name>::new_T_669::<String_>(script_name)),
                     );
                 } else {
                     Logger::internal_CodeCreateEvent_CodeTag_DirectHandle_AbstractCode_DirectHandle__b6472(
                         Isolate::logger((*this).isolate_),
-                        V8FileLogger::ToNativeByScript(log_event_listener_code_tag::kScript, script.op_deref()),
+                        V8FileLogger::ToNativeByScript(
+                            log_event_listener_code_tag::kScript,
+                            script.internal_op_deref_const_6bcd5(),
+                        ),
                         code,
                         shared,
-                        DirectHandle_Name::new_String__DirectHandle_String_(script_name),
+                        DirectHandle::<Name>::new_T_669::<String_>(script_name),
                     );
                 }
             } else if !(*this).listener_.is_null() {
                 ((**((*this).listener_ as *const *const LogEventListener_vtable)).CodeCreateEvent_4)(
                     (*this).listener_,
-                    V8FileLogger::ToNativeByScript(tag, script.op_deref()),
+                    V8FileLogger::ToNativeByScript(tag, script.internal_op_deref_const_6bcd5()),
                     rt::same_bytes(code),
                     rt::same_bytes(shared),
-                    rt::same_bytes(DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::empty_string(
-                        Isolate::factory((*this).isolate_) as *mut FactoryBase_Factory,
-                    ))),
+                    rt::same_bytes(DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                        FactoryBase::<Factory>::internal_empty_string_2ea47(
+                            Isolate::factory((*this).isolate_) as *mut FactoryBase<Factory>
+                        ),
+                    )),
                     line_num,
                     column_num,
                 );
             } else {
                 Logger::internal_CodeCreateEvent_CodeTag_DirectHandle_AbstractCode_DirectHandle__f2958(
                     Isolate::logger((*this).isolate_),
-                    V8FileLogger::ToNativeByScript(tag, script.op_deref()),
+                    V8FileLogger::ToNativeByScript(tag, script.internal_op_deref_const_6bcd5()),
                     code,
                     shared,
-                    DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::empty_string(Isolate::factory(
-                        (*this).isolate_,
-                    )
-                        as *mut FactoryBase_Factory)),
+                    DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                        FactoryBase::<Factory>::internal_empty_string_2ea47(
+                            Isolate::factory((*this).isolate_) as *mut FactoryBase<Factory>
+                        ),
+                    ),
                     line_num,
                     column_num,
                 );
             }
-        } else if SharedFunctionInfo::IsApiFunction(shared.op_arrow().op_arrow().op_arrow()) {
+        } else if SharedFunctionInfo::IsApiFunction(shared.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
             // API function.
-            let fun_data = DirectHandle_FunctionTemplateInfo::new_Tagged_FunctionTemplateInfo(
-                SharedFunctionInfo::api_func_data(shared.op_arrow().op_arrow().op_arrow()),
+            let fun_data = DirectHandle::<FunctionTemplateInfo>::internal_new_T_Isolate_ptr_439a9(
+                SharedFunctionInfo::api_func_data(shared.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 (*this).isolate_,
             );
-            if FunctionTemplateInfo::has_callback_Isolate(fun_data.op_arrow().op_arrow().op_arrow(), (*this).isolate_) {
+            if FunctionTemplateInfo::has_callback::<Isolate>(
+                fun_data.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                (*this).isolate_,
+            ) {
                 let entry_point = FunctionTemplateInfo::callback(
-                    fun_data.op_arrow().op_arrow().op_arrow(),
+                    fun_data.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     IsolateForSandbox::new_Isolate((*this).isolate_),
                 );
-                let fun_name = DirectHandle_String_::new_String_(SharedFunctionInfo::DebugName(
+                let fun_name = DirectHandle::<String_>::internal_new_T_674_f08ef(SharedFunctionInfo::DebugName(
                     (*this).isolate_,
                     shared,
-                    AllowAllocation::new(true),
+                    StrongAlias::<AllowAllocationTag, bool>::base_new_T_68e01(true),
                 ));
                 if !(*this).listener_.is_null() {
                     ((**((*this).listener_ as *const *const LogEventListener_vtable)).CallbackEvent)(
                         (*this).listener_,
-                        rt::same_bytes(DirectHandle_Name::new_String__DirectHandle_String_(fun_name)),
+                        rt::same_bytes(DirectHandle::<Name>::new_T_669::<String_>(fun_name)),
                         entry_point,
                     );
                 } else {
                     Logger::CallbackEvent(
                         Isolate::logger((*this).isolate_),
-                        DirectHandle_Name::new_String__DirectHandle_String_(fun_name),
+                        DirectHandle::<Name>::new_T_669::<String_>(fun_name),
                         entry_point,
                     );
                 }
                 // Fast API function.
-                let c_functions_count =
-                    FunctionTemplateInfo::GetCFunctionsCount(fun_data.op_arrow().op_arrow().op_arrow());
+                let c_functions_count = FunctionTemplateInfo::GetCFunctionsCount(
+                    fun_data.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                );
                 for i in 0..c_functions_count {
                     if !(*this).listener_.is_null() {
                         ((**((*this).listener_ as *const *const LogEventListener_vtable)).CallbackEvent)(
                             (*this).listener_,
-                            rt::same_bytes(DirectHandle_Name::new_String__DirectHandle_String_(fun_name)),
-                            FunctionTemplateInfo::GetCFunction(fun_data.op_arrow().op_arrow().op_arrow(), i).address,
+                            rt::same_bytes(DirectHandle::<Name>::new_T_669::<String_>(fun_name)),
+                            FunctionTemplateInfo::GetCFunction(
+                                fun_data.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                                i,
+                            )
+                            .address,
                         );
                     } else {
                         Logger::CallbackEvent(
                             Isolate::logger((*this).isolate_),
-                            DirectHandle_Name::new_String__DirectHandle_String_(fun_name),
-                            FunctionTemplateInfo::GetCFunction(fun_data.op_arrow().op_arrow().op_arrow(), i).address,
+                            DirectHandle::<Name>::new_T_669::<String_>(fun_name),
+                            FunctionTemplateInfo::GetCFunction(
+                                fun_data.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                                i,
+                            )
+                            .address,
                         );
                     }
                 }
@@ -5370,7 +5750,7 @@ pub struct V8FileLogger {
     // points to a Profiler, that handles collection
     // of samples.
     pub profiler_: unique_ptr_Profiler,
-    pub is_logging_: atomic_bool,
+    pub is_logging_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
     pub log_file_: unique_ptr_LogFile,
     pub perf_basic_logger_: unique_ptr_PerfBasicLogger,
     pub perf_jit_logger_: unique_ptr_PerfJitLogger,
@@ -5394,8 +5774,15 @@ pub struct V8FileLogger_vtable {
     pub CodeCreateEvent_2: unsafe fn(*mut V8FileLogger, LogEventListener_CodeTag, usize, usize),
     pub CodeCreateEvent_3: unsafe fn(*mut V8FileLogger, LogEventListener_CodeTag, usize, usize, usize),
     pub CodeCreateEvent_4: unsafe fn(*mut V8FileLogger, LogEventListener_CodeTag, usize, usize, usize, i32, i32),
-    pub CodeCreateEvent_5:
-        unsafe fn(*mut V8FileLogger, LogEventListener_CodeTag, *const WasmCode, Vector_const_i8, string_view, i32, i32),
+    pub CodeCreateEvent_5: unsafe fn(
+        *mut V8FileLogger,
+        LogEventListener_CodeTag,
+        *const WasmCode,
+        base_Vector_d161b<i8>,
+        basic_string_view<i8, char_traits_i8>,
+        i32,
+        i32,
+    ),
     pub CallbackEvent: unsafe fn(*mut V8FileLogger, usize, usize),
     pub GetterCallbackEvent: unsafe fn(*mut V8FileLogger, usize, usize),
     pub SetterCallbackEvent: unsafe fn(*mut V8FileLogger, usize, usize),
@@ -5506,7 +5893,11 @@ impl V8FileLogger {
 
     #[inline]
     pub unsafe fn is_listening_to_code_events(this: *mut Self) -> bool {
-        Self::is_logging(this) || !op_eq_JitLogger_8a8e((*this).jit_logger_, std::ptr::null_mut::<rt::c_void>())
+        Self::is_logging(this)
+            || !crate::lib::__memory::unique_ptr::op_eq::<JitLogger, __Cr_default_delete_b7b17<JitLogger>>(
+                (*this).jit_logger_,
+                std::ptr::null_mut::<rt::c_void>(),
+            )
     }
 
     #[inline]
@@ -5641,177 +6032,51 @@ impl TimerEventRecompileSynchronous {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TimerEventScope_TimerEventCompileCode {
+pub struct TimerEventScope<TimerEvent> {
     pub isolate_: *mut Isolate,
+    pub _of: std::marker::PhantomData<TimerEvent>,
 }
 
-impl rt::Destroy for TimerEventScope_TimerEventCompileCode {
+impl rt::Destroy for TimerEventScope<TimerEventCompileCode> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TimerEventScope_TimerEventCompileCode) {
-        TimerEventScope_TimerEventCompileCode::dtor(this)
+    unsafe fn destroy(this: *mut TimerEventScope<TimerEventCompileCode>) {
+        TimerEventScope::<TimerEventCompileCode>::internal_dtor_71458(this)
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TimerEventScope_TimerEventCompileCodeBackground {
-    pub isolate_: *mut Isolate,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TimerEventScope_TimerEventCompileFullCode {
-    pub isolate_: *mut Isolate,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TimerEventScope_TimerEventCompileIgnition {
-    pub isolate_: *mut Isolate,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TimerEventScope_TimerEventDeoptimizeCode {
-    pub isolate_: *mut Isolate,
-}
-
-impl rt::Destroy for TimerEventScope_TimerEventDeoptimizeCode {
+impl rt::Destroy for TimerEventScope<TimerEventDeoptimizeCode> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TimerEventScope_TimerEventDeoptimizeCode) {
-        TimerEventScope_TimerEventDeoptimizeCode::dtor(this)
+    unsafe fn destroy(this: *mut TimerEventScope<TimerEventDeoptimizeCode>) {
+        TimerEventScope::<TimerEventDeoptimizeCode>::internal_dtor_0db84(this)
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TimerEventScope_TimerEventExecute {
-    pub isolate_: *mut Isolate,
-}
-
-impl rt::Destroy for TimerEventScope_TimerEventExecute {
+impl rt::Destroy for TimerEventScope<TimerEventExecute> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TimerEventScope_TimerEventExecute) { TimerEventScope_TimerEventExecute::dtor(this) }
+    unsafe fn destroy(this: *mut TimerEventScope<TimerEventExecute>) {
+        TimerEventScope::<TimerEventExecute>::internal_dtor_0178a(this)
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TimerEventScope_TimerEventOptimizeCode {
-    pub isolate_: *mut Isolate,
-}
-
-impl rt::Destroy for TimerEventScope_TimerEventOptimizeCode {
+impl rt::Destroy for TimerEventScope<TimerEventOptimizeCode> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TimerEventScope_TimerEventOptimizeCode) {
-        TimerEventScope_TimerEventOptimizeCode::dtor(this)
+    unsafe fn destroy(this: *mut TimerEventScope<TimerEventOptimizeCode>) {
+        TimerEventScope::<TimerEventOptimizeCode>::internal_dtor_8e6fe(this)
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TimerEventScope_TimerEventRecompileConcurrent {
-    pub isolate_: *mut Isolate,
-}
-
-impl rt::Destroy for TimerEventScope_TimerEventRecompileConcurrent {
+impl rt::Destroy for TimerEventScope<TimerEventRecompileConcurrent> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TimerEventScope_TimerEventRecompileConcurrent) {
-        TimerEventScope_TimerEventRecompileConcurrent::dtor(this)
+    unsafe fn destroy(this: *mut TimerEventScope<TimerEventRecompileConcurrent>) {
+        TimerEventScope::<TimerEventRecompileConcurrent>::internal_dtor_9a409(this)
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TimerEventScope_TimerEventRecompileSynchronous {
-    pub isolate_: *mut Isolate,
-}
-
-impl rt::Destroy for TimerEventScope_TimerEventRecompileSynchronous {
+impl rt::Destroy for TimerEventScope<TimerEventRecompileSynchronous> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TimerEventScope_TimerEventRecompileSynchronous) {
-        TimerEventScope_TimerEventRecompileSynchronous::dtor(this)
+    unsafe fn destroy(this: *mut TimerEventScope<TimerEventRecompileSynchronous>) {
+        TimerEventScope::<TimerEventRecompileSynchronous>::internal_dtor_71526(this)
     }
-}
-
-impl TimerEventScope_TimerEventCompileCode {
-    #[inline]
-    pub unsafe fn new(isolate: *mut Isolate) -> Self {
-        let mut this = Self { isolate_: isolate };
-        Self::LogTimerEvent(&raw mut this, kStart);
-        this
-    }
-}
-
-impl TimerEventScope_TimerEventDeoptimizeCode {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate) {
-        (*this).isolate_ = isolate;
-        Self::LogTimerEvent(this, kStart);
-    }
-}
-
-impl TimerEventScope_TimerEventExecute {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate) {
-        (*this).isolate_ = isolate;
-        Self::LogTimerEvent(this, kStart);
-    }
-}
-
-impl TimerEventScope_TimerEventOptimizeCode {
-    #[inline]
-    pub unsafe fn new(isolate: *mut Isolate) -> Self {
-        let mut this = Self { isolate_: isolate };
-        Self::LogTimerEvent(&raw mut this, kStart);
-        this
-    }
-}
-
-impl TimerEventScope_TimerEventRecompileConcurrent {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate) {
-        (*this).isolate_ = isolate;
-        Self::LogTimerEvent(this, kStart);
-    }
-}
-
-impl TimerEventScope_TimerEventRecompileSynchronous {
-    #[inline]
-    pub unsafe fn new(isolate: *mut Isolate) -> Self {
-        let mut this = Self { isolate_: isolate };
-        Self::LogTimerEvent(&raw mut this, kStart);
-        this
-    }
-}
-
-impl TimerEventScope_TimerEventCompileCode {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::LogTimerEvent(this, kEnd); }
-}
-
-impl TimerEventScope_TimerEventDeoptimizeCode {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::LogTimerEvent(this, kEnd); }
-}
-
-impl TimerEventScope_TimerEventExecute {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::LogTimerEvent(this, kEnd); }
-}
-
-impl TimerEventScope_TimerEventOptimizeCode {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::LogTimerEvent(this, kEnd); }
-}
-
-impl TimerEventScope_TimerEventRecompileConcurrent {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::LogTimerEvent(this, kEnd); }
-}
-
-impl TimerEventScope_TimerEventRecompileSynchronous {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::LogTimerEvent(this, kEnd); }
 }
 
 // Abstract
@@ -5836,8 +6101,8 @@ pub struct CodeEventLogger_vtable {
         *mut CodeEventLogger,
         LogEventListener_CodeTag,
         *const WasmCode,
-        Vector_const_i8,
-        string_view,
+        base_Vector_d161b<i8>,
+        basic_string_view<i8, char_traits_i8>,
         i32,
         i32,
     ),
@@ -5922,13 +6187,13 @@ pub static CodeEventLogger_VTABLE: rt::Const<(rt::VTable<CodeEventLogger_vtable>
 
 impl CodeEventLogger {
     #[inline]
-    pub unsafe fn CallbackEvent(this: *mut Self, name: DirectHandle_Name, entry_point: usize) {}
+    pub unsafe fn CallbackEvent(this: *mut Self, name: DirectHandle<Name>, entry_point: usize) {}
 
     #[inline]
-    pub unsafe fn GetterCallbackEvent(this: *mut Self, name: DirectHandle_Name, entry_point: usize) {}
+    pub unsafe fn GetterCallbackEvent(this: *mut Self, name: DirectHandle<Name>, entry_point: usize) {}
 
     #[inline]
-    pub unsafe fn SetterCallbackEvent(this: *mut Self, name: DirectHandle_Name, entry_point: usize) {}
+    pub unsafe fn SetterCallbackEvent(this: *mut Self, name: DirectHandle<Name>, entry_point: usize) {}
 
     #[inline]
     pub unsafe fn SharedFunctionInfoMoveEvent(this: *mut Self, from: usize, to: usize) {}
@@ -5942,7 +6207,7 @@ impl CodeEventLogger {
     #[inline]
     pub unsafe fn CodeDeoptEvent(
         this: *mut Self,
-        code: DirectHandle_Code,
+        code: DirectHandle<Code>,
         kind: DeoptimizeKind,
         pc: usize,
         fp_to_sp_delta: i32,
@@ -5952,8 +6217,8 @@ impl CodeEventLogger {
     #[inline]
     pub unsafe fn CodeDependencyChangeEvent(
         this: *mut Self,
-        code: Tagged_Code,
-        sfi: Tagged_SharedFunctionInfo,
+        code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        sfi: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
         reason: *const i8,
     ) {
     }
@@ -5971,8 +6236,8 @@ pub struct CodeEvent {
     pub isolate_: *mut Isolate,
     pub code_start_address: usize,
     pub code_size: usize,
-    pub function_name: DirectHandle_String_,
-    pub script_name: DirectHandle_String_,
+    pub function_name: DirectHandle<String_>,
+    pub script_name: DirectHandle<String_>,
     pub script_line: i32,
     pub script_column: i32,
     pub code_type: CodeEventType,
@@ -5987,8 +6252,8 @@ impl CodeEvent {
             isolate_: std::ptr::null_mut::<Isolate>(),
             code_start_address: 0,
             code_size: 0,
-            function_name: DirectHandle_String_::new(),
-            script_name: DirectHandle_String_::new(),
+            function_name: DirectHandle::<String_>::new(),
+            script_name: DirectHandle::<String_>::new(),
             script_line: 0,
             script_column: 0,
             code_type: 0,
@@ -6021,8 +6286,8 @@ pub struct ExternalLogEventListener_vtable {
         *mut ExternalLogEventListener,
         LogEventListener_CodeTag,
         *const WasmCode,
-        Vector_const_i8,
-        string_view,
+        base_Vector_d161b<i8>,
+        basic_string_view<i8, char_traits_i8>,
         i32,
         i32,
     ),
@@ -6129,13 +6394,13 @@ pub static ExternalLogEventListener_VTABLE: rt::Const<(rt::VTable<ExternalLogEve
 
 impl ExternalLogEventListener {
     #[inline]
-    pub unsafe fn CallbackEvent(this: *mut Self, name: DirectHandle_Name, entry_point: usize) {}
+    pub unsafe fn CallbackEvent(this: *mut Self, name: DirectHandle<Name>, entry_point: usize) {}
 
     #[inline]
-    pub unsafe fn GetterCallbackEvent(this: *mut Self, name: DirectHandle_Name, entry_point: usize) {}
+    pub unsafe fn GetterCallbackEvent(this: *mut Self, name: DirectHandle<Name>, entry_point: usize) {}
 
     #[inline]
-    pub unsafe fn SetterCallbackEvent(this: *mut Self, name: DirectHandle_Name, entry_point: usize) {}
+    pub unsafe fn SetterCallbackEvent(this: *mut Self, name: DirectHandle<Name>, entry_point: usize) {}
 
     #[inline]
     pub unsafe fn SharedFunctionInfoMoveEvent(this: *mut Self, from: usize, to: usize) {}
@@ -6146,8 +6411,8 @@ impl ExternalLogEventListener {
     #[inline]
     pub unsafe fn CodeDisableOptEvent(
         this: *mut Self,
-        code: DirectHandle_AbstractCode,
-        shared: DirectHandle_SharedFunctionInfo,
+        code: DirectHandle<AbstractCode>,
+        shared: DirectHandle<SharedFunctionInfo>,
     ) {
     }
 
@@ -6157,7 +6422,7 @@ impl ExternalLogEventListener {
     #[inline]
     pub unsafe fn CodeDeoptEvent(
         this: *mut Self,
-        code: DirectHandle_Code,
+        code: DirectHandle<Code>,
         kind: DeoptimizeKind,
         pc: usize,
         fp_to_sp_delta: i32,
@@ -6167,8 +6432,8 @@ impl ExternalLogEventListener {
     #[inline]
     pub unsafe fn CodeDependencyChangeEvent(
         this: *mut Self,
-        code: Tagged_Code,
-        sfi: Tagged_SharedFunctionInfo,
+        code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        sfi: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
         reason: *const i8,
     ) {
     }

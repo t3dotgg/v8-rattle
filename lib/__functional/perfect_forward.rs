@@ -10,45 +10,31 @@
 // From third_party/libc++/src/include/__functional/perfect_forward.h
 
 use crate::lib::__functional::bind_front::__bind_front_op;
-use crate::src::copies::lib::tuple::{
-    get_0_member_1189, get_0_member_bdea, get_1_member_09c8, get_1_member_df83, tuple_member_9dce, tuple_member_ac7f,
+use crate::lib::tuple::{
+    __Cr___tuple_impl_03b83, __Cr_get_T_1086_50eef, __Cr_get_T_1086_db03f, __Cr_tuple_273e7, tuple_member_9dce,
 };
 use crate::src::wasm::canonical_types::{TypeCanonicalizer_CanonicalEquality, TypeCanonicalizer_CanonicalType};
 use crate::src::wasm::value_type::CanonicalValueType;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __perfect_forward_impl___bind_front_op_2092 {
-    pub __bound_args_: tuple_member_9dce,
+pub struct __perfect_forward_impl<_BoundArgs1, T> {
+    pub __bound_args_: __Cr_tuple_273e7<rt::MemberFn, _BoundArgs1, T>,
+    pub _of: std::marker::PhantomData<_BoundArgs1>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct __perfect_forward_impl___bind_front_op_7509 {
-    pub __bound_args_: tuple_member_ac7f,
-}
-
-impl __perfect_forward_impl___bind_front_op_2092 {
+impl __perfect_forward_impl<*const TypeCanonicalizer_CanonicalEquality, __Cr___tuple_impl_03b83> {
     #[inline]
-    pub unsafe fn new_member_9a9e(
+    pub unsafe fn new(
         __bound_args: *mut rt::MemberFn,
         __bound_args_2: *const TypeCanonicalizer_CanonicalEquality,
     ) -> Self {
-        Self { __bound_args_: tuple_member_9dce::new_member_4e8c(__bound_args, __bound_args_2) }
+        Self {
+            __bound_args_: tuple_member_9dce::new_member_ref(__bound_args, __bound_args_2),
+            _of: std::marker::PhantomData,
+        }
     }
-}
 
-impl __perfect_forward_impl___bind_front_op_7509 {
-    #[inline]
-    pub unsafe fn new_member_cfd0(
-        __bound_args: *mut rt::MemberFn,
-        __bound_args_2: *const TypeCanonicalizer_CanonicalEquality,
-    ) -> Self {
-        Self { __bound_args_: tuple_member_ac7f::new_member_2faf(__bound_args, __bound_args_2) }
-    }
-}
-
-impl __perfect_forward_impl___bind_front_op_2092 {
     #[inline]
     pub unsafe fn call_eb76(
         this: *mut Self,
@@ -56,20 +42,18 @@ impl __perfect_forward_impl___bind_front_op_2092 {
         __args_2: *const TypeCanonicalizer_CanonicalType,
     ) -> bool {
         rt::zeroed!(__bind_front_op).call_member_ref_4898(
-            get_0_member_bdea(&raw mut (*this).__bound_args_),
-            *get_1_member_09c8(&raw mut (*this).__bound_args_),
+            __Cr_get_T_1086_50eef(&raw mut (*this).__bound_args_),
+            *__Cr_get_T_1086_db03f(&raw mut (*this).__bound_args_),
             __args,
             __args_2,
         )
     }
-}
 
-impl __perfect_forward_impl___bind_front_op_7509 {
     #[inline]
     pub unsafe fn call_8482(this: *mut Self, __args: CanonicalValueType, __args_2: CanonicalValueType) -> bool {
         rt::zeroed!(__bind_front_op).call_member_ref_a98d(
-            get_0_member_1189(&raw mut (*this).__bound_args_),
-            *get_1_member_df83(&raw mut (*this).__bound_args_),
+            __Cr_get_T_1086_50eef(&raw mut (*this).__bound_args_),
+            *__Cr_get_T_1086_db03f(&raw mut (*this).__bound_args_),
             __args,
             __args_2,
         )

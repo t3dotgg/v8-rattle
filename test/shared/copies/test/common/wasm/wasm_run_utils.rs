@@ -6,19 +6,25 @@
 
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__utility::empty::__empty;
+use crate::lib::array::{__Cr_array_8103f, __Cr_array_92459, __Cr_array_b7f31};
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::vector::Vector_MachineType;
-use crate::src::codegen::signature::FunctionSig;
+use crate::src::base::vector::base_Vector_02473;
+use crate::src::codegen::machine_type::MachineType;
+use crate::src::codegen::signature::Signature;
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::DirectHandle_Object;
-use crate::src::objects::casting::Cast_Number_Object_Tagged;
+use crate::src::handles::handles::DirectHandle;
+use crate::src::objects::casting::internal_Cast_Tagged_Object_SourceLocation_520_4a3b5;
+use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::object_predicates::IsNumber;
 use crate::src::objects::objects::Object;
+use crate::src::objects::smi::Smi;
+use crate::src::objects::union::internal_Union_e13b5;
+use crate::src::wasm::value_type::ValueType;
 use crate::test_::common::c_signature::MachineTypeForC_i32;
 use crate::test_::common::wasm::wasm_run_utils::{
-    ManuallyImportedJSFunction, TestExecutionTier, WasmFunctionCompiler, WasmRunnerBase,
+    CommonWasmRunner_i32_i32_i32, ManuallyImportedJSFunction, TestExecutionTier, WasmFunctionCompiler, WasmRunnerBase,
+    wasm_CommonWasmRunner_43501,
 };
-use crate::test_::shared::copies::lib::array::{array_DirectHandle_Object_0, array_MachineType_0, array_MachineType_2};
 use crate::test_::shared::copies::src::base::vector::VectorOf_array_DirectHandle_Object_0_ref;
 
 impl WasmRunnerBase {
@@ -35,51 +41,31 @@ impl WasmRunnerBase {
     }
 
     #[inline]
-    pub unsafe fn CreateSig_i32_i32_i32(this: *mut Self) -> *mut FunctionSig {
-        let mut param_machine_types = array_MachineType_2 { __elems_: [MachineTypeForC_i32(), MachineTypeForC_i32()] };
-        let param_vec = Vector_MachineType::new(
-            array_MachineType_2::data(&raw mut param_machine_types),
-            param_machine_types.size(),
+    pub unsafe fn CreateSig_i32_i32_i32(this: *mut Self) -> *mut Signature<ValueType> {
+        let mut param_machine_types =
+            __Cr_array_b7f31::<MachineType, 2> { __elems_: [MachineTypeForC_i32(), MachineTypeForC_i32()] };
+        let param_vec = base_Vector_02473::<MachineType>::new_T_usize(
+            __Cr_array_b7f31::<MachineType, 2>::data(&raw mut param_machine_types),
+            param_machine_types.__Cr_size_const_2ee19(),
         );
         Self::CreateSig(this, MachineTypeForC_i32(), param_vec)
     }
 
     #[inline]
-    pub unsafe fn CreateSig_i32(this: *mut Self) -> *mut FunctionSig {
-        let mut param_machine_types = array_MachineType_0 { __elems_: [__empty { _empty: 0 }; 2] };
-        let param_vec = Vector_MachineType::new(
-            array_MachineType_0::data(&raw mut param_machine_types),
+    pub unsafe fn CreateSig_i32(this: *mut Self) -> *mut Signature<ValueType> {
+        let mut param_machine_types =
+            __Cr_array_8103f::<MachineType, 2> { __elems_: [__empty { _empty: 0 }; 2], _of: std::marker::PhantomData };
+        let param_vec = base_Vector_02473::<MachineType>::new_T_usize(
+            __Cr_array_8103f::<MachineType, 2>::data(&raw mut param_machine_types),
             param_machine_types.size(),
         );
         Self::CreateSig(this, MachineTypeForC_i32(), param_vec)
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonWasmRunner_i32_i32_i32 {
-    pub base: WasmRunnerBase,
-}
-
 impl CommonWasmRunner_i32_i32_i32 {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WasmRunnerBase::dtor(this as *mut WasmRunnerBase); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommonWasmRunner_i32 {
-    pub base: WasmRunnerBase,
-}
-
-impl CommonWasmRunner_i32 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { WasmRunnerBase::dtor(this as *mut WasmRunnerBase); }
-}
-
-impl CommonWasmRunner_i32_i32_i32 {
-    #[inline]
-    pub unsafe fn ctor(
+    pub unsafe fn wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_85029(
         this: *mut Self,
         isolate: *mut Isolate,
         execution_tier: TestExecutionTier,
@@ -87,16 +73,15 @@ impl CommonWasmRunner_i32_i32_i32 {
         main_fn_name: *const i8,
     ) {
         WasmRunnerBase::ctor(this as *mut WasmRunnerBase, maybe_import, execution_tier, 2, isolate);
-        let main_fn: *mut WasmFunctionCompiler =
-            WasmRunnerBase::NewFunction_i32_i32_i32(this as *mut WasmRunnerBase, main_fn_name);
+        let main_fn = WasmRunnerBase::NewFunction_i32_i32_i32(this as *mut WasmRunnerBase, main_fn_name);
         // Non-zero if there is an import.
         (*this).base.main_fn_index_ = WasmFunctionCompiler::function_index(main_fn) as i32;
     }
 }
 
-impl CommonWasmRunner_i32 {
+impl wasm_CommonWasmRunner_43501<i32> {
     #[inline]
-    pub unsafe fn ctor(
+    pub unsafe fn wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_d8f09(
         this: *mut Self,
         isolate: *mut Isolate,
         execution_tier: TestExecutionTier,
@@ -104,16 +89,18 @@ impl CommonWasmRunner_i32 {
         main_fn_name: *const i8,
     ) {
         WasmRunnerBase::ctor(this as *mut WasmRunnerBase, maybe_import, execution_tier, 0, isolate);
-        let main_fn: *mut WasmFunctionCompiler =
-            WasmRunnerBase::NewFunction_i32(this as *mut WasmRunnerBase, main_fn_name);
+        let main_fn = WasmRunnerBase::NewFunction_i32(this as *mut WasmRunnerBase, main_fn_name);
         // Non-zero if there is an import.
         (*this).base.main_fn_index_ = WasmFunctionCompiler::function_index(main_fn) as i32;
     }
 
     #[inline]
-    pub unsafe fn Call(this: *mut Self) -> i32 {
+    pub unsafe fn wasm_Call_a3a11(this: *mut Self) -> i32 {
         rt::check!((*this).base.compiled_, V8_Fatal, c"compiled_");
-        let mut param_objs = array_DirectHandle_Object_0 { __elems_: [__empty { _empty: 0 }; 8] };
+        let mut param_objs = __Cr_array_92459::<DirectHandle<Object>> {
+            __elems_: [__empty { _empty: 0 }; 8],
+            _of: std::marker::PhantomData,
+        };
         let retval = WasmRunnerBase::CallViaJS(
             this as *mut WasmRunnerBase,
             (*WasmRunnerBase::function(this as *mut WasmRunnerBase)).func_index,
@@ -123,11 +110,13 @@ impl CommonWasmRunner_i32 {
         if retval.is_null() {
             return -559038737;
         }
-        let result: DirectHandle_Object = retval.ToHandleChecked();
+        let result = retval.ToHandleChecked();
         // For int64_t and uint64_t returns we will get a BigInt.
-        rt::check!(IsNumber(result.op_deref()), V8_Fatal, c"IsNumber(*result)");
-        let value = Object::NumberValue_Tagged_Number(Cast_Number_Object_Tagged(
-            result.op_deref(),
+        rt::check!(IsNumber(result.internal_op_deref_const_1a7e3()), V8_Fatal, c"IsNumber(*result)");
+        let value = Object::NumberValue_Tagged_Number(internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<
+            internal_Union_e13b5<Smi, HeapNumber>,
+        >(
+            result.internal_op_deref_const_1a7e3(),
             SourceLocation::CurrentIfDebug(),
         ));
         // The JS API interprets all Wasm values as signed, hence we cast via the

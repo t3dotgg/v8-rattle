@@ -4,7 +4,7 @@
 //
 // From src/objects/heap-number-inl.h, src/objects/heap-number.h
 
-use crate::src::base::macros::bit_cast_f64_usize;
+use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
 use crate::src::objects::heap_object::{AllocationWitness, HeapObject};
 use crate::src::objects::primitive_heap_object::PrimitiveHeapObject;
 use crate::src::objects::tagged_field::UnalignedDoubleMember;
@@ -83,6 +83,9 @@ pub struct UninitializedHeapNumber {
 impl UninitializedHeapNumber {
     #[inline]
     pub unsafe fn set_value_as_bits(this: *mut Self, bits: usize) {
-        UnalignedDoubleMember::set_value(&raw mut (*this).value_, bit_cast_f64_usize(&raw const bits));
+        UnalignedDoubleMember::set_value(
+            &raw mut (*this).value_,
+            base_bit_cast_T_144_2b5b3::<usize, f64>(&raw const bits),
+        );
     }
 }

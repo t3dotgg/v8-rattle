@@ -5,14 +5,15 @@
 // From src/compiler/turboshaft/register-allocation-phase.h
 
 use crate::builtin_definitions::builtin;
-use crate::lib::string_view::string_view;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::string_view::basic_string_view;
 use crate::src::base::synchronization_point_support::SynchronizationPointSupport;
-use crate::src::base::vector::VectorOf_IntVector_ref;
+use crate::src::base::vector::base_VectorOf_T_256_de741;
 use crate::src::codegen::optimized_compilation_info::OptimizedCompilationInfo;
 use crate::src::compiler::backend::block_position::BlockPositionNumberer;
 use crate::src::compiler::backend::code_generator::CodeGenerator;
 use crate::src::compiler::backend::frame_elider::FrameElider;
-use crate::src::compiler::backend::instruction::InstructionSequence;
+use crate::src::compiler::backend::instruction::{InstructionSequence, RpoNumber};
 use crate::src::compiler::backend::jump_threading::JumpThreading;
 use crate::src::compiler::backend::move_optimizer::MoveOptimizer;
 use crate::src::compiler::backend::register_allocation::register_kind;
@@ -24,7 +25,7 @@ use crate::src::compiler::js_heap_broker::JSHeapBroker;
 use crate::src::compiler::turboshaft::phase::PipelineData;
 use crate::src::objects::code_kind::code_kind;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{IntVector, ZoneVector_RpoNumber};
+use crate::src::zone::zone_containers::ZoneVector;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -37,8 +38,12 @@ impl MeetRegisterConstraintsPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFMeetRegisterConstraints".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurboshaftMeetRegisterConstraints".as_ptr(), __size_: 33 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurboshaftMeetRegisterConstraints".as_ptr(),
+            __size_: 33,
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -60,8 +65,12 @@ impl ResolvePhisPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFResolvePhis".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurboshaftResolvePhis".as_ptr(), __size_: 21 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurboshaftResolvePhis".as_ptr(),
+            __size_: 21,
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -83,8 +92,12 @@ impl BuildLiveRangesPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFBuildLiveRanges".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurboshaftBuildLiveRanges".as_ptr(), __size_: 25 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurboshaftBuildLiveRanges".as_ptr(),
+            __size_: 25,
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -107,8 +120,12 @@ impl BuildLiveRangeBundlesPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFBuildLiveRangeBundles".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurboshaftBuildLiveRangeBundles".as_ptr(), __size_: 31 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurboshaftBuildLiveRangeBundles".as_ptr(),
+            __size_: 31,
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -129,8 +146,12 @@ impl AllocateGeneralRegistersPhase_LinearScanAllocator {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFAllocateGeneralRegisters".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurboshaftAllocateGeneralRegisters".as_ptr(), __size_: 34 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurboshaftAllocateGeneralRegisters".as_ptr(),
+            __size_: 34,
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -158,8 +179,12 @@ impl AllocateFPRegistersPhase_LinearScanAllocator {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFAllocateFPRegisters".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurboshaftAllocateFPRegisters".as_ptr(), __size_: 29 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurboshaftAllocateFPRegisters".as_ptr(),
+            __size_: 29,
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -187,8 +212,12 @@ impl AllocateSimd128RegistersPhase_LinearScanAllocator {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFAllocateSimd128Registers".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurboshaftAllocateSimd128Registers".as_ptr(), __size_: 34 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurboshaftAllocateSimd128Registers".as_ptr(),
+            __size_: 34,
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -216,8 +245,12 @@ impl AssignSpillSlotsPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFAssignSpillSlots".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurboshaftAssignSpillSlots".as_ptr(), __size_: 26 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurboshaftAssignSpillSlots".as_ptr(),
+            __size_: 26,
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -239,8 +272,12 @@ impl CommitAssignmentPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFCommitAssignment".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurboshaftCommitAssignment".as_ptr(), __size_: 26 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurboshaftCommitAssignment".as_ptr(),
+            __size_: 26,
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -262,8 +299,12 @@ impl PopulateReferenceMapsPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFPopulateReferenceMaps".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurboshaftPopulateReferenceMaps".as_ptr(), __size_: 31 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurboshaftPopulateReferenceMaps".as_ptr(),
+            __size_: 31,
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -285,8 +326,12 @@ impl ConnectRangesPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFConnectRanges".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurboshaftConnectRanges".as_ptr(), __size_: 23 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurboshaftConnectRanges".as_ptr(),
+            __size_: 23,
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -308,8 +353,12 @@ impl ResolveControlFlowPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFResolveControlFlow".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurboshaftResolveControlFlow".as_ptr(), __size_: 28 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurboshaftResolveControlFlow".as_ptr(),
+            __size_: 28,
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -331,8 +380,12 @@ impl OptimizeMovesPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFOptimizeMoves".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurboshaftOptimizeMoves".as_ptr(), __size_: 23 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurboshaftOptimizeMoves".as_ptr(),
+            __size_: 23,
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -354,17 +407,21 @@ impl BlockPositioningPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFBlockPositioning".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurboshaftBlockPositioning".as_ptr(), __size_: 26 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurboshaftBlockPositioning".as_ptr(),
+            __size_: 26,
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
     pub unsafe fn Run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
         let sequence = PipelineData::sequence(data);
         let mut block_position_numberer = BlockPositionNumberer::new(sequence, temp_zone);
-        rt::local!(block_permutation, IntVector);
+        rt::local!(block_permutation, ZoneVector<i32>);
         BlockPositionNumberer::ComputeProfileGuidedBlockPosition(block_permutation, &raw mut block_position_numberer);
-        InstructionSequence::ReorderBlocks(sequence, VectorOf_IntVector_ref(block_permutation));
+        InstructionSequence::ReorderBlocks(sequence, base_VectorOf_T_256_de741::<i32>(block_permutation));
     }
 }
 
@@ -379,13 +436,17 @@ impl FrameElisionPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFFrameElision".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurboshaftFrameElision".as_ptr(), __size_: 22 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurboshaftFrameElision".as_ptr(),
+            __size_: 22,
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
     pub unsafe fn Run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        let is_wasm_to_js: bool = OptimizedCompilationInfo::code_kind(PipelineData::info(data))
+        let is_wasm_to_js = OptimizedCompilationInfo::code_kind(PipelineData::info(data))
             == code_kind::WASM_TO_JS_FUNCTION
             || OptimizedCompilationInfo::builtin(PipelineData::info(data)) == builtin::WasmToJsWrapperCSA;
         {
@@ -407,13 +468,17 @@ impl JumpThreadingPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFJumpThreading".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurboshaftJumpThreading".as_ptr(), __size_: 23 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurboshaftJumpThreading".as_ptr(),
+            __size_: 23,
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
     pub unsafe fn Run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        let mut result = ZoneVector_RpoNumber::new(temp_zone);
+        let mut result = ZoneVector::<RpoNumber>::new(temp_zone);
         if JumpThreading::ComputeForwarding(temp_zone, &raw mut result, PipelineData::sequence(data)) {
             JumpThreading::ApplyForwarding(temp_zone, &raw const result, PipelineData::sequence(data));
         }
@@ -431,8 +496,12 @@ impl AssembleCodePhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFAssembleCode".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurboshaftAssembleCode".as_ptr(), __size_: 22 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurboshaftAssembleCode".as_ptr(),
+            __size_: 22,
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -447,7 +516,11 @@ impl AssembleCodePhase {
         }
         SynchronizationPointSupport::BlockIfRequested(
             SynchronizationPointSupport::Get(),
-            string_view { __data_: c"TurboshaftAfterAssembleCode".as_ptr(), __size_: 27 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"TurboshaftAfterAssembleCode".as_ptr(),
+                __size_: 27,
+                _of: std::marker::PhantomData,
+            },
         );
     }
 }
@@ -463,8 +536,12 @@ impl FinalizeCodePhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFFinalizeCode".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurboshaftFinalizeCode".as_ptr(), __size_: 22 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurboshaftFinalizeCode".as_ptr(),
+            __size_: 22,
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]

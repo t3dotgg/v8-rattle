@@ -6,18 +6,17 @@
 
 use crate::imports::{sigemptyset, siglongjmp};
 use crate::include::v8_initialization::V8;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_062e};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::setjmp::__jmp_buf_tag;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::lib::x86_64_linux_gnu::bits::sigaction::sigaction;
 use crate::lib::x86_64_linux_gnu::bits::types::siginfo_t::siginfo_t;
 use crate::src::base::platform::memory_protection_key::MemoryProtectionKey;
 use crate::src::trap_handler::handler_outside_posix::RemoveTrapHandler;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{make_unique_c8e6, unique_ptr_062e};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_SignalHandlerFallbackTest, SuiteApiResolver_SignalHandlerFallbackTest,
-};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_SignalHandlerFallbackTest;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -27,7 +26,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
@@ -114,7 +113,7 @@ impl SignalHandlerFallbackTest {
         // Since we use siglongjmp to "return" from the signal handler, we need to
         // restore pkey permissions with full access here. Normally we would only
         // give the signal handler read access.
-        let kNeedsFullAccess: bool = true;
+        let kNeedsFullAccess = true;
         MemoryProtectionKey::SetDefaultPermissionsForAllKeysInSignalHandler(kNeedsFullAccess);
         siglongjmp(SignalHandlerFallbackTest_continuation_.p() as *mut __jmp_buf_tag, 1)
     }
@@ -168,7 +167,7 @@ impl SignalHandlerFallbackTest_DoTest_Test {
         let save_sigs: i32 = 1;
         let mut is_done = false;
         let way = rt::set_jump(SignalHandlerFallbackTest_continuation_.p() as *mut rt::c_void, save_sigs, || unsafe {
-            let kUseDefaultTrapHandler: bool = true;
+            let kUseDefaultTrapHandler = true;
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(V8::EnableWebAssemblyTrapHandler(
@@ -187,9 +186,10 @@ impl SignalHandlerFallbackTest_DoTest_Test {
                         AssertHelper::ctor_string_view(
                             t_3.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/wasm/trap-handler-posix-unittest.cc".as_ptr(),
                                 __size_: 56,
+                                _of: std::marker::PhantomData,
                             },
                             66,
                             string::to_string_view({
@@ -272,7 +272,7 @@ pub unsafe fn start_SignalHandlerFallbackTest_DoTest_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_062e);
-        string::ctor_0(t_1.p(), c"SignalHandlerFallbackTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SignalHandlerFallbackTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DoTest".as_ptr(),
@@ -285,7 +285,7 @@ pub unsafe fn start_SignalHandlerFallbackTest_DoTest_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/trap-handler-posix-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -294,16 +294,20 @@ pub unsafe fn start_SignalHandlerFallbackTest_DoTest_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_SignalHandlerFallbackTest(),
-            SuiteApiResolver_SignalHandlerFallbackTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<SignalHandlerFallbackTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/trap-handler-posix-unittest.cc".as_ptr(),
                 62,
             ),
-            SuiteApiResolver_SignalHandlerFallbackTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<SignalHandlerFallbackTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/trap-handler-posix-unittest.cc".as_ptr(),
                 62,
             ),
             unique_ptr_062e::release({
-                *t_4.p() = make_unique_c8e6();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<SignalHandlerFallbackTest_DoTest_Test>>(TestFactoryImpl::<
+                        SignalHandlerFallbackTest_DoTest_Test,
+                    >::internal_new_a5995(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

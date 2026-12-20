@@ -52,15 +52,75 @@
 
 use crate::imports::{StrCat, internal_log_function, std__dtor_3cda0};
 use crate::lib::__exception::exception::exception;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_string_0};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__utility::in_place::{in_place, in_place_t};
+use crate::lib::__vector::vector::{__Cr_vector_a38e9, vector_JsType, vector_i32, vector_string, vector_u16};
+use crate::lib::array::__Cr_array_b7f31;
+use crate::lib::list::{__Cr_list_f801f, list_ElementOfImplCorpusType, list_i32, list_tuple_i8};
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::base::call_once::{call_once_Lambda, once_flag};
 use crate::lib::third_party::abseil_cpp::absl::base::internal::atomic_hook::base_internal_AtomicHook_fn_ec1d5;
 use crate::lib::third_party::abseil_cpp::absl::base::log_severity::log_severity;
 use crate::lib::third_party::abseil_cpp::absl::strings::str_cat::AlphaNum;
+use crate::lib::third_party::abseil_cpp::absl::time::time::{Duration, Time};
 use crate::lib::third_party::abseil_cpp::absl::types::source_location::{SourceLocation, SourceLocation_PrivateTag};
-use crate::third_party::abseil_cpp::absl::status::internal::statusor_internal::Helper;
-use crate::third_party::abseil_cpp::absl::status::status::{InternalError, Status, status_to_string_mode};
+use crate::lib::tuple::{__Cr_tuple_273e7, __Cr_tuple_39ed7, tuple_array_i32_4};
+use crate::third_party::abseil_cpp::absl::status::internal::statusor_internal::{
+    Helper, StatusOrData_4cde, StatusOrData_array_i32_4, StatusOrData_array_u8_16, StatusOrData_optional_string,
+    StatusOrData_string_view, internal_statusor_StatusOrData_af54d, internal_statusor_StatusOrData_c3f43,
+};
+use crate::third_party::abseil_cpp::absl::status::status::{InternalError, OkStatus, Status, status_to_string_mode};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImplCorpusType;
+#[cfg(feature = "unittests")]
+use crate::lib::__vector::vector::__Cr_vector_Edge_d92ad;
+#[cfg(feature = "unittests")]
+use crate::lib::list::{
+    list_6dd3, list_98dd, list_CopyableAny, list_c7b7, list_c801, list_db77, list_ff33,
+    list_tuple_ElementOfImplCorpusType_u8, list_tuple_string_CopyableAny, list_tuple_u8_ElementOfImplCorpusType,
+};
+#[cfg(feature = "unittests")]
+use crate::lib::tuple::{
+    tuple_1705, tuple_225c, tuple_292b, tuple_4b37, tuple_59c5, tuple_5abf, tuple_5bd2, tuple_7018, tuple_7caf,
+    tuple_8356, tuple_8723, tuple_ASTNode_CopyableAny_CopyableAny, tuple_CopyableAny_7dda, tuple_CopyableAny_aefe,
+    tuple_ElementOfImplCorpusType_u8, tuple_b38f, tuple_c20e, tuple_cefd, tuple_d73d, tuple_f893, tuple_fff1,
+    tuple_i32_i32_tuple_i32, tuple_i32_i32_vector_u8, tuple_i32_i32_vector_u8_bool, tuple_list_i32_list_i32,
+    tuple_string_CopyableAny, tuple_string_string, tuple_vector_i32_i32,
+};
+#[cfg(feature = "unittests")]
+use crate::lib::variant::{
+    variant_00fe, variant_CopyableAny_dc04, variant_CopyableAny_f486, variant_d3fa, variant_e1d0, variant_ede0,
+};
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::copies::lib::list::list_24c3;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::copies::lib::tuple::{__tuple_impl_2842, __tuple_impl_d752};
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::copies::lib::variant::{variant_09ab, variant_1f78};
+#[cfg(feature = "unittests")]
+use crate::third_party::abseil_cpp::absl::status::internal::statusor_internal::{
+    StatusOrData_4951, StatusOrData_tuple_CopyableAny_CopyableAny, StatusOrData_tuple_tuple_CopyableAny,
+    StatusOrData_tuple_u8_ElementOfImplCorpusType,
+};
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::common::crashing_input_filename::InputFileComponents;
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::common::remote_file::RemoteFile;
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::common::remote_file_oss::LocalRemoteFile;
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::internal::any::CopyableAny;
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::internal::configuration::Configuration;
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_grammar_impl::ASTNode;
+#[cfg(feature = "v8")]
+use crate::lib::variant::{
+    __Cr_variant_38731, __union_0_0_ElementOfImplCorpusType_i32, variant_ElementOfImplCorpusType_u32,
+    variant_ExitCodeT_SignalT, variant_i8_ElementOfImplCorpusType,
+};
 
 impl BadStatusOrAccess {
     pub unsafe fn ctor(this: *mut Self, status: *mut Status) {
@@ -107,7 +167,7 @@ impl BadStatusOrAccess {
 
     pub unsafe fn what(this: *const Self) -> *const i8 {
         Self::InitWhat(this);
-        string::c_str(&raw const (*(this as *mut Self)).what_)
+        string::__Cr_c_str_const_e0295(&raw const (*(this as *mut Self)).what_)
     }
 
     pub unsafe fn status(this: *const Self) -> *const Status { &raw const (*this).status_ }
@@ -170,7 +230,7 @@ impl Helper {
             rt::temp!(t_1, Status);
             InternalError(
                 t_1.p(),
-                string_view::__Cr_new_i8_ptr_1bb49(kMessage),
+                basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(kMessage),
                 SourceLocation::current(
                     rt::zeroed!(SourceLocation_PrivateTag),
                     82,
@@ -189,7 +249,7 @@ impl Helper {
             rt::temp!(t_2, string);
             let mut t_4 = rt::room!(AlphaNum);
             rt::temp!(t_1, string);
-            base_internal_AtomicHook_fn_ec1d5::call_LogSeverity_dd1a(
+            base_internal_AtomicHook_fn_ec1d5::call(
                 internal_log_function.p(),
                 &mut log_severity::kFatal,
                 &raw const absl_raw_log_internal_filename,
@@ -222,7 +282,7 @@ pub unsafe fn ThrowBadStatusOrAccess(status: *mut Status) -> ! {
         rt::temp!(t_2, string);
         let mut t_4 = rt::room!(AlphaNum);
         rt::temp!(t_1, string);
-        base_internal_AtomicHook_fn_ec1d5::call_LogSeverity_dd1a(
+        base_internal_AtomicHook_fn_ec1d5::call(
             internal_log_function.p(),
             &mut log_severity::kFatal,
             &raw const absl_raw_log_internal_filename,
@@ -303,8 +363,613 @@ impl BadStatusOrAccess {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const BadStatusOrAccess_VTABLE.0.0.slots as *const rt::Table;
-        string::dtor(&raw mut (*this).what_);
+        string::__Cr_dtor_8796b(&raw mut (*this).what_);
         Status::dtor(&raw mut (*this).status_);
         std__dtor_3cda0(this as *mut exception);
+    }
+}
+
+// absl::StatusOr<T>
+//
+// The `absl::StatusOr<T>` class template is a union of an `absl::Status` object
+// and an object of type `T`. The `absl::StatusOr<T>` models an object that is
+// either a usable object, or an error (of type `absl::Status`) explaining why
+// such an object is not present. An `absl::StatusOr<T>` is typically the return
+// value of a function which may fail.
+//
+// An `absl::StatusOr<T>` can never hold an "OK" status (an
+// `absl::StatusCode::kOk` value); instead, the presence of an object of type
+// `T` indicates success. Instead of checking for a `kOk` value, use the
+// `absl::StatusOr<T>::ok()` member function. (It is for this reason, and code
+// readability, that using the `ok()` function is preferred for `absl::Status`
+// as well.)
+//
+// Example:
+//
+//   StatusOr<Foo> result = DoBigCalculationThatCouldFail();
+//   if (result.ok()) {
+//     result->DoSomethingCool();
+//   } else {
+//     LOG(ERROR) << result.status();
+//   }
+//
+// Accessing the object held by an `absl::StatusOr<T>` should be performed via
+// `operator*` or `operator->`, after a call to `ok()` confirms that the
+// `absl::StatusOr<T>` holds an object of type `T`:
+//
+// Example:
+//
+//   absl::StatusOr<int> i = GetCount();
+//   if (i.ok()) {
+//     updated_total += *i;
+//   }
+//
+// NOTE: using `absl::StatusOr<T>::value()` when no valid value is present will
+// throw an exception if exceptions are enabled or terminate the process when
+// exceptions are not enabled.
+//
+// Example:
+//
+//   StatusOr<Foo> result = DoBigCalculationThatCouldFail();
+//   const Foo& foo = result.value();    // Crash/exception if no value present
+//   foo.DoSomethingCool();
+//
+// A `absl::StatusOr<T*>` can be constructed from a null pointer like any other
+// pointer value, and the result will be that `ok()` returns `true` and
+// `value()` returns `nullptr`. Checking the value of pointer in an
+// `absl::StatusOr<T*>` generally requires a bit more care, to ensure both that
+// a value is present and that value is not null:
+//
+//  StatusOr<std::unique_ptr<Foo>> result = FooFactory::MakeNewFoo(arg);
+//  if (!result.ok()) {
+//    LOG(ERROR) << result.status();
+//  } else if (*result == nullptr) {
+//    LOG(ERROR) << "Unexpected null pointer";
+//  } else {
+//    (*result)->DoSomethingCool();
+//  }
+//
+// Example factory implementation returning StatusOr<T>:
+//
+//  StatusOr<Foo> FooFactory::MakeFoo(int arg) {
+//    if (arg <= 0) {
+//      return absl::Status(absl::StatusCode::kInvalidArgument,
+//                          "Arg must be positive");
+//    }
+//    return Foo(arg);
+//  }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StatusOr<T, U> {
+    pub base: U,
+    pub _of: std::marker::PhantomData<T>,
+}
+
+pub type StatusOr_Duration = StatusOr<Duration, internal_statusor_StatusOrData_c3f43<Duration>>;
+
+impl<T: Copy> StatusOr<T, internal_statusor_StatusOrData_c3f43<T>> {
+    #[inline]
+    pub unsafe fn absl_dtor_4c959(this: *mut Self) {
+        internal_statusor_StatusOrData_c3f43::<T>::internal_statusor_dtor_de2c7(
+            this as *mut internal_statusor_StatusOrData_c3f43<T>,
+        );
+    }
+
+    // Constructs a new `absl::StatusOr<T>` with a non-ok status. After calling
+    // this constructor, `this->ok()` will be `false` and calls to `value()` will
+    // crash, or produce an exception if exceptions are enabled.
+    //
+    // The constructor also takes any type `U` that is convertible to
+    // `absl::Status`. This constructor is explicit if an only if `U` is not of
+    // type `absl::Status` and the conversion from `U` to `Status` is explicit.
+    //
+    // REQUIRES: !Status(std::forward<U>(v)).ok(). This requirement is DCHECKed.
+    // In optimized builds, passing absl::OkStatus() here will have the effect
+    // of passing absl::StatusCode::kInternal as a fallback.
+    #[inline]
+    pub unsafe fn absl_ctor_Status_ref_374_99855(this: *mut Self, v: *mut Status) {
+        internal_statusor_StatusOrData_c3f43::<T>::internal_statusor_ctor_Status_ref_338_47697(
+            this as *mut internal_statusor_StatusOrData_c3f43<T>,
+            v,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn absl_ctor_Status_ref_374_736bf(this: *mut Self, v: *const Status) {
+        internal_statusor_StatusOrData_c3f43::<T>::internal_statusor_ctor_Status_ref_338_c1c07(
+            this as *mut internal_statusor_StatusOrData_c3f43<T>,
+            v,
+        );
+    }
+
+    // Constructs the inner value `T` in-place using the provided args, using the
+    // `T(U)` (direct-initialization) constructor. This constructor is only valid
+    // if `T` can be constructed from a `U`. Can accept move or copy constructors.
+    //
+    // This constructor is explicit if `U` is not convertible to `T`. To avoid
+    // ambiguity, this constructor is disabled if `U` is a `StatusOr<J>`, where
+    // `J` is convertible to `T`.
+    #[inline]
+    pub unsafe fn absl_ctor_T_442_15f49(this: *mut Self, u: T) {
+        Self::absl_ctor_in_place_t_T_783_661af(this, in_place, u);
+    }
+
+    #[inline]
+    pub unsafe fn absl_ctor_T_442_df1f9(this: *mut Self, u: *mut T) {
+        Self::absl_ctor_in_place_t_T_783_faed7(this, in_place, u);
+    }
+
+    #[inline]
+    pub unsafe fn absl_ok_const_2a577(this: *const Self) -> bool { Status::ok(&raw const (*this).base.status_) }
+
+    pub unsafe fn absl_ctor_in_place_t_T_783_661af(this: *mut Self, p1: in_place_t, args: T) {
+        internal_statusor_StatusOrData_c3f43::<T>::internal_statusor_ctor_in_place_t_T_330_4587f(
+            this as *mut internal_statusor_StatusOrData_c3f43<T>,
+            in_place,
+            args,
+        );
+    }
+
+    pub unsafe fn absl_ctor_in_place_t_T_783_faed7(this: *mut Self, p1: in_place_t, args: *mut T) {
+        internal_statusor_StatusOrData_c3f43::<T>::internal_statusor_ctor_in_place_t_T_330_3a1eb(
+            this as *mut internal_statusor_StatusOrData_c3f43<T>,
+            in_place,
+            args,
+        );
+    }
+
+    pub unsafe fn status_const(this: *const Self) -> *const Status { &raw const (*this).base.status_ }
+
+    pub unsafe fn absl_status_97f4b(ret: *mut Status, this: *mut Self) {
+        if Self::absl_ok_const_2a577(this) {
+            OkStatus(ret);
+        } else {
+            *ret = Status::absl_new_Status_ref_58f20(&raw mut (*this).base.status_);
+        }
+    }
+}
+
+pub type StatusOr_Time = StatusOr<Time, internal_statusor_StatusOrData_c3f43<Time>>;
+
+pub type StatusOr_bool = StatusOr<bool, internal_statusor_StatusOrData_af54d<bool>>;
+
+impl<T: Copy> StatusOr<T, internal_statusor_StatusOrData_af54d<T>> {
+    #[inline]
+    pub unsafe fn absl_dtor_bf963(this: *mut Self) {
+        internal_statusor_StatusOrData_af54d::<T>::dtor(this as *mut internal_statusor_StatusOrData_af54d<T>);
+    }
+
+    #[inline]
+    pub unsafe fn absl_ctor_Status_ref_374_9f517(this: *mut Self, v: *const Status) {
+        internal_statusor_StatusOrData_af54d::<T>::ctor(this as *mut internal_statusor_StatusOrData_af54d<T>, v);
+    }
+
+    #[inline]
+    pub unsafe fn absl_ctor_T_442_07089(this: *mut Self, u: T) {
+        Self::absl_ctor_in_place_t_T_783_36f99(this, in_place, u);
+    }
+
+    #[inline]
+    pub unsafe fn absl_ok_const_85209(this: *const Self) -> bool { Status::ok(&raw const (*this).base.status_) }
+
+    pub unsafe fn absl_ctor_in_place_t_T_783_36f99(this: *mut Self, p1: in_place_t, args: T) {
+        internal_statusor_StatusOrData_af54d::<T>::ctor_in_place_t(
+            this as *mut internal_statusor_StatusOrData_af54d<T>,
+            in_place,
+            args,
+        );
+    }
+
+    pub unsafe fn absl_status_667df(ret: *mut Status, this: *mut Self) {
+        if Self::absl_ok_const_85209(this) {
+            OkStatus(ret);
+        } else {
+            *ret = Status::absl_new_Status_ref_58f20(&raw mut (*this).base.status_);
+        }
+    }
+}
+
+pub type StatusOr_i8 = StatusOr<i8, internal_statusor_StatusOrData_af54d<i8>>;
+
+pub type StatusOr_f64 = StatusOr<f64, internal_statusor_StatusOrData_c3f43<f64>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_LocalRemoteFile_ptr =
+    StatusOr<*mut LocalRemoteFile, internal_statusor_StatusOrData_c3f43<*mut LocalRemoteFile>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_Configuration = StatusOr<Configuration, internal_statusor_StatusOrData_c3f43<Configuration>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_CopyableAny = StatusOr<CopyableAny, internal_statusor_StatusOrData_c3f43<CopyableAny>>;
+
+pub type StatusOr_ElementOfImplCorpusType = StatusOr<usize, internal_statusor_StatusOrData_c3f43<usize>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_InputFileComponents =
+    StatusOr<InputFileComponents, internal_statusor_StatusOrData_c3f43<InputFileComponents>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_RemoteFile_ptr = StatusOr<*mut RemoteFile, internal_statusor_StatusOrData_c3f43<*mut RemoteFile>>;
+
+pub type StatusOr_TimeBudgetType = StatusOr<i32, internal_statusor_StatusOrData_c3f43<i32>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_ASTNode = StatusOr<ASTNode, internal_statusor_StatusOrData_c3f43<ASTNode>>;
+
+pub type StatusOr_isize = StatusOr<isize, internal_statusor_StatusOrData_c3f43<isize>>;
+
+pub type StatusOr_array_i32_4 = StatusOr<__Cr_array_b7f31<i32, 4>, StatusOrData_array_i32_4>;
+
+pub type StatusOr_array_u8_16 = StatusOr<__Cr_array_b7f31<u8, 16>, StatusOrData_array_u8_16>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_list_CopyableAny = StatusOr<list_CopyableAny, internal_statusor_StatusOrData_c3f43<list_CopyableAny>>;
+
+pub type StatusOr_list_ElementOfImplCorpusType =
+    StatusOr<list_ElementOfImplCorpusType, internal_statusor_StatusOrData_c3f43<list_ElementOfImplCorpusType>>;
+
+impl<T: Copy>
+    StatusOr<__Cr_list_f801f<T, allocator<T>>, internal_statusor_StatusOrData_c3f43<__Cr_list_f801f<T, allocator<T>>>>
+{
+    #[inline]
+    pub unsafe fn absl_dtor_f481d(this: *mut Self) {
+        internal_statusor_StatusOrData_c3f43::<__Cr_list_f801f<T, allocator<T>>>::internal_statusor_dtor_40bcb(
+            this as *mut internal_statusor_StatusOrData_c3f43<__Cr_list_f801f<T, allocator<T>>>,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn absl_ctor_T_442_9ae1f(this: *mut Self, u: *mut __Cr_list_f801f<T, allocator<T>>) {
+        Self::absl_ctor_in_place_t_T_783_4bae9(this, in_place, u);
+    }
+
+    pub unsafe fn absl_ctor_in_place_t_T_783_4bae9(
+        this: *mut Self,
+        p1: in_place_t,
+        args: *mut __Cr_list_f801f<T, allocator<T>>,
+    ) {
+        internal_statusor_StatusOrData_c3f43::<__Cr_list_f801f<T, allocator<T>>>::internal_statusor_ctor_in_place_t_T_330_0a6c7(this as *mut internal_statusor_StatusOrData_c3f43<__Cr_list_f801f<T, allocator<T>>>, in_place, args);
+    }
+}
+
+pub type StatusOr_list_i32 = StatusOr<list_i32, internal_statusor_StatusOrData_c3f43<list_i32>>;
+
+pub type StatusOr_list_tuple_i8 = StatusOr<list_tuple_i8, internal_statusor_StatusOrData_c3f43<list_tuple_i8>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_47b1 = StatusOr<list_db77, internal_statusor_StatusOrData_c3f43<list_db77>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_4c5d = StatusOr<
+    list_tuple_ElementOfImplCorpusType_u8,
+    internal_statusor_StatusOrData_c3f43<list_tuple_ElementOfImplCorpusType_u8>,
+>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_3c9e = StatusOr<list_6dd3, internal_statusor_StatusOrData_c3f43<list_6dd3>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_list_tuple_string_CopyableAny =
+    StatusOr<list_tuple_string_CopyableAny, internal_statusor_StatusOrData_c3f43<list_tuple_string_CopyableAny>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_abb4 = StatusOr<list_ff33, internal_statusor_StatusOrData_c3f43<list_ff33>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_bba2 = StatusOr<list_98dd, internal_statusor_StatusOrData_c3f43<list_98dd>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_66a2 = StatusOr<list_c7b7, internal_statusor_StatusOrData_c3f43<list_c7b7>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_bd8f = StatusOr<list_c801, internal_statusor_StatusOrData_c3f43<list_c801>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_bec1 = StatusOr<
+    list_tuple_u8_ElementOfImplCorpusType,
+    internal_statusor_StatusOrData_c3f43<list_tuple_u8_ElementOfImplCorpusType>,
+>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_81aa = StatusOr<list_24c3, internal_statusor_StatusOrData_c3f43<list_24c3>>;
+
+pub type StatusOr_optional_string =
+    StatusOr<__Cr_optional_695cf<string, __optional_move_base_string_0>, StatusOrData_optional_string>;
+
+pub type StatusOr_string = StatusOr<string, internal_statusor_StatusOrData_c3f43<string>>;
+
+pub type StatusOr_string_view = StatusOr<basic_string_view<i8, char_traits_i8>, StatusOrData_string_view>;
+
+pub type StatusOr_tuple_bool =
+    StatusOr<__Cr_tuple_39ed7<bool>, internal_statusor_StatusOrData_af54d<__Cr_tuple_39ed7<bool>>>;
+
+pub type StatusOr_tuple_i8 = StatusOr<__Cr_tuple_39ed7<i8>, internal_statusor_StatusOrData_af54d<__Cr_tuple_39ed7<i8>>>;
+
+pub type StatusOr_tuple_f64 =
+    StatusOr<__Cr_tuple_39ed7<f64>, internal_statusor_StatusOrData_c3f43<__Cr_tuple_39ed7<f64>>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_2655 = StatusOr<tuple_CopyableAny_7dda, internal_statusor_StatusOrData_c3f43<tuple_CopyableAny_7dda>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_4dbb = StatusOr<tuple_CopyableAny_aefe, internal_statusor_StatusOrData_c3f43<tuple_CopyableAny_aefe>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_tuple_CopyableAny_CopyableAny =
+    StatusOr<__Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>, StatusOrData_tuple_CopyableAny_CopyableAny>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_tuple_CopyableAny =
+    StatusOr<__Cr_tuple_39ed7<CopyableAny>, internal_statusor_StatusOrData_c3f43<__Cr_tuple_39ed7<CopyableAny>>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_e147 = StatusOr<tuple_b38f, internal_statusor_StatusOrData_c3f43<tuple_b38f>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_103a = StatusOr<tuple_1705, internal_statusor_StatusOrData_c3f43<tuple_1705>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_3fb6 = StatusOr<tuple_c20e, internal_statusor_StatusOrData_c3f43<tuple_c20e>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_6ff8 = StatusOr<tuple_5abf, internal_statusor_StatusOrData_c3f43<tuple_5abf>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_8702 = StatusOr<tuple_8723, internal_statusor_StatusOrData_c3f43<tuple_8723>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_cd92 = StatusOr<tuple_59c5, internal_statusor_StatusOrData_c3f43<tuple_59c5>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_f401 = StatusOr<tuple_cefd, internal_statusor_StatusOrData_c3f43<tuple_cefd>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_6f44 = StatusOr<tuple_225c, internal_statusor_StatusOrData_c3f43<tuple_225c>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_e584 = StatusOr<tuple_292b, internal_statusor_StatusOrData_c3f43<tuple_292b>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_tuple_ElementOfImplCorpusType_u8 =
+    StatusOr<tuple_ElementOfImplCorpusType_u8, internal_statusor_StatusOrData_c3f43<tuple_ElementOfImplCorpusType_u8>>;
+
+pub type StatusOr_tuple_ElementOfImplCorpusType =
+    StatusOr<__Cr_tuple_39ed7<usize>, internal_statusor_StatusOrData_c3f43<__Cr_tuple_39ed7<usize>>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_84ae = StatusOr<
+    tuple_ASTNode_CopyableAny_CopyableAny,
+    internal_statusor_StatusOrData_c3f43<tuple_ASTNode_CopyableAny_CopyableAny>,
+>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_tuple_i32_i32_tuple_i32 =
+    StatusOr<tuple_i32_i32_tuple_i32, internal_statusor_StatusOrData_c3f43<tuple_i32_i32_tuple_i32>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_tuple_i32_i32_vector_u8_bool =
+    StatusOr<tuple_i32_i32_vector_u8_bool, internal_statusor_StatusOrData_c3f43<tuple_i32_i32_vector_u8_bool>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_tuple_i32_i32_vector_u8 =
+    StatusOr<tuple_i32_i32_vector_u8, internal_statusor_StatusOrData_c3f43<tuple_i32_i32_vector_u8>>;
+
+pub type StatusOr_tuple_i32 =
+    StatusOr<__Cr_tuple_39ed7<i32>, internal_statusor_StatusOrData_c3f43<__Cr_tuple_39ed7<i32>>>;
+
+pub type StatusOr_tuple_array_i32_4 =
+    StatusOr<tuple_array_i32_4, internal_statusor_StatusOrData_c3f43<tuple_array_i32_4>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_tuple_list_CopyableAny = StatusOr<
+    __Cr_tuple_39ed7<list_CopyableAny>,
+    internal_statusor_StatusOrData_c3f43<__Cr_tuple_39ed7<list_CopyableAny>>,
+>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_tuple_list_i32_list_i32 =
+    StatusOr<tuple_list_i32_list_i32, internal_statusor_StatusOrData_c3f43<tuple_list_i32_list_i32>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_7747 = StatusOr<tuple_fff1, internal_statusor_StatusOrData_c3f43<tuple_fff1>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_1a1c = StatusOr<
+    __Cr_tuple_39ed7<list_tuple_string_CopyableAny>,
+    internal_statusor_StatusOrData_c3f43<__Cr_tuple_39ed7<list_tuple_string_CopyableAny>>,
+>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_f579 = StatusOr<tuple_4b37, internal_statusor_StatusOrData_c3f43<tuple_4b37>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_ddc9 = StatusOr<tuple_7018, internal_statusor_StatusOrData_c3f43<tuple_7018>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_d821 =
+    StatusOr<__Cr_tuple_39ed7<list_c801>, internal_statusor_StatusOrData_c3f43<__Cr_tuple_39ed7<list_c801>>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_bae4 = StatusOr<tuple_5bd2, internal_statusor_StatusOrData_c3f43<tuple_5bd2>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_6a39 =
+    StatusOr<__Cr_tuple_39ed7<list_24c3>, internal_statusor_StatusOrData_c3f43<__Cr_tuple_39ed7<list_24c3>>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_tuple_string_CopyableAny =
+    StatusOr<tuple_string_CopyableAny, internal_statusor_StatusOrData_c3f43<tuple_string_CopyableAny>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_tuple_string_string =
+    StatusOr<tuple_string_string, internal_statusor_StatusOrData_c3f43<tuple_string_string>>;
+
+pub type StatusOr_tuple_string =
+    StatusOr<__Cr_tuple_39ed7<string>, internal_statusor_StatusOrData_c3f43<__Cr_tuple_39ed7<string>>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_6dbf = StatusOr<tuple_8356, internal_statusor_StatusOrData_c3f43<tuple_8356>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_tuple_tuple_CopyableAny =
+    StatusOr<__Cr_tuple_39ed7<__Cr_tuple_39ed7<CopyableAny>>, StatusOrData_tuple_tuple_CopyableAny>;
+
+pub type StatusOr_5edc = StatusOr<__Cr_tuple_39ed7<__Cr_tuple_39ed7<usize>>, StatusOrData_4cde>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_4693 =
+    StatusOr<__Cr_tuple_39ed7<tuple_fff1>, internal_statusor_StatusOrData_c3f43<__Cr_tuple_39ed7<tuple_fff1>>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_14a7 =
+    StatusOr<__Cr_tuple_39ed7<tuple_f893>, internal_statusor_StatusOrData_c3f43<__Cr_tuple_39ed7<tuple_f893>>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_feb7 = StatusOr<
+    __Cr_tuple_39ed7<variant_i8_ElementOfImplCorpusType>,
+    internal_statusor_StatusOrData_c3f43<__Cr_tuple_39ed7<variant_i8_ElementOfImplCorpusType>>,
+>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_4d45 = StatusOr<tuple_7caf, internal_statusor_StatusOrData_c3f43<tuple_7caf>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_00e4 =
+    StatusOr<__Cr_tuple_39ed7<variant_09ab>, internal_statusor_StatusOrData_c3f43<__Cr_tuple_39ed7<variant_09ab>>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_e301 = StatusOr<tuple_d73d, internal_statusor_StatusOrData_c3f43<tuple_d73d>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_02d2 = StatusOr<tuple_f893, internal_statusor_StatusOrData_c3f43<tuple_f893>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_tuple_variant_Flag_Flag = StatusOr<
+    __Cr_tuple_39ed7<variant_ExitCodeT_SignalT>,
+    internal_statusor_StatusOrData_c3f43<__Cr_tuple_39ed7<variant_ExitCodeT_SignalT>>,
+>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_tuple_vector_i32_i32 =
+    StatusOr<tuple_vector_i32_i32, internal_statusor_StatusOrData_c3f43<tuple_vector_i32_i32>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_tuple_u8_ElementOfImplCorpusType = StatusOr<
+    __Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842>,
+    StatusOrData_tuple_u8_ElementOfImplCorpusType,
+>;
+
+pub type StatusOr_tuple_u32 =
+    StatusOr<__Cr_tuple_39ed7<u32>, internal_statusor_StatusOrData_c3f43<__Cr_tuple_39ed7<u32>>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_c69a = StatusOr<
+    variant_i8_ElementOfImplCorpusType,
+    internal_statusor_StatusOrData_c3f43<variant_i8_ElementOfImplCorpusType>,
+>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_dac1 =
+    StatusOr<variant_CopyableAny_dc04, internal_statusor_StatusOrData_c3f43<variant_CopyableAny_dc04>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_7880 =
+    StatusOr<variant_CopyableAny_f486, internal_statusor_StatusOrData_c3f43<variant_CopyableAny_f486>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_c1d8 = StatusOr<variant_ede0, internal_statusor_StatusOrData_c3f43<variant_ede0>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_4eef = StatusOr<
+    __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
+    StatusOrData_4951,
+>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_fbb2 = StatusOr<variant_d3fa, internal_statusor_StatusOrData_c3f43<variant_d3fa>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_5ea9 = StatusOr<variant_e1d0, internal_statusor_StatusOrData_c3f43<variant_e1d0>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_99e3 = StatusOr<
+    variant_ElementOfImplCorpusType_u32,
+    internal_statusor_StatusOrData_c3f43<variant_ElementOfImplCorpusType_u32>,
+>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_5ffb = StatusOr<variant_09ab, internal_statusor_StatusOrData_c3f43<variant_09ab>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_3308 = StatusOr<variant_00fe, internal_statusor_StatusOrData_c3f43<variant_00fe>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_149d = StatusOr<variant_1f78, internal_statusor_StatusOrData_c3f43<variant_1f78>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_variant_Flag_Flag =
+    StatusOr<variant_ExitCodeT_SignalT, internal_statusor_StatusOrData_c3f43<variant_ExitCodeT_SignalT>>;
+
+#[cfg(feature = "unittests")]
+pub type StatusOr_vector_Edge =
+    StatusOr<__Cr_vector_Edge_d92ad, internal_statusor_StatusOrData_c3f43<__Cr_vector_Edge_d92ad>>;
+
+impl<T: Copy>
+    StatusOr<
+        __Cr_vector_a38e9<T, allocator<T>>,
+        internal_statusor_StatusOrData_c3f43<__Cr_vector_a38e9<T, allocator<T>>>,
+    >
+{
+    #[inline]
+    pub unsafe fn absl_dtor_7dba5(this: *mut Self) {
+        internal_statusor_StatusOrData_c3f43::<__Cr_vector_a38e9<T, allocator<T>>>::internal_statusor_dtor_6459b(
+            this as *mut internal_statusor_StatusOrData_c3f43<__Cr_vector_a38e9<T, allocator<T>>>,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn absl_ctor_T_442_8166d(this: *mut Self, u: *mut __Cr_vector_a38e9<T, allocator<T>>) {
+        Self::absl_ctor_in_place_t_T_783_22f61(this, in_place, u);
+    }
+
+    pub unsafe fn absl_ctor_in_place_t_T_783_22f61(
+        this: *mut Self,
+        p1: in_place_t,
+        args: *mut __Cr_vector_a38e9<T, allocator<T>>,
+    ) {
+        internal_statusor_StatusOrData_c3f43::<__Cr_vector_a38e9<T, allocator<T>>>::internal_statusor_ctor_in_place_t_T_330_959e5(this as *mut internal_statusor_StatusOrData_c3f43<__Cr_vector_a38e9<T, allocator<T>>>, in_place, args);
+    }
+}
+
+pub type StatusOr_vector_i32 = StatusOr<vector_i32, internal_statusor_StatusOrData_c3f43<vector_i32>>;
+
+pub type StatusOr_vector_string = StatusOr<vector_string, internal_statusor_StatusOrData_c3f43<vector_string>>;
+
+pub type StatusOr_vector_u8 = StatusOr<vector_JsType, internal_statusor_StatusOrData_c3f43<vector_JsType>>;
+
+pub type StatusOr_vector_u16 = StatusOr<vector_u16, internal_statusor_StatusOrData_c3f43<vector_u16>>;
+
+pub type StatusOr_u32 = StatusOr<u32, internal_statusor_StatusOrData_c3f43<u32>>;
+
+pub type StatusOr_u16 = StatusOr<u16, internal_statusor_StatusOrData_c3f43<u16>>;
+
+impl<T: Copy>
+    StatusOr<
+        __Cr_tuple_39ed7<__Cr_list_f801f<T, allocator<T>>>,
+        internal_statusor_StatusOrData_c3f43<__Cr_tuple_39ed7<__Cr_list_f801f<T, allocator<T>>>>,
+    >
+{
+    #[inline]
+    pub unsafe fn absl_ctor_T_442_7947d(this: *mut Self, u: *mut __Cr_tuple_39ed7<__Cr_list_f801f<T, allocator<T>>>) {
+        Self::absl_ctor_in_place_t_T_783_4f287(this, in_place, u);
+    }
+
+    pub unsafe fn absl_ctor_in_place_t_T_783_4f287(
+        this: *mut Self,
+        p1: in_place_t,
+        args: *mut __Cr_tuple_39ed7<__Cr_list_f801f<T, allocator<T>>>,
+    ) {
+        internal_statusor_StatusOrData_c3f43::<__Cr_tuple_39ed7<__Cr_list_f801f<T, allocator<T>>>>::internal_statusor_ctor_in_place_t_T_330_30851(this as *mut internal_statusor_StatusOrData_c3f43<__Cr_tuple_39ed7<__Cr_list_f801f<T, allocator<T>>>>, in_place, args);
     }
 }

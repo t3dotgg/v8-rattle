@@ -8,7 +8,7 @@
 //
 // From third_party/libc++/src/include/__memory/destruct_n.h
 
-use crate::lib::__type_traits::integral_constant::false_type;
+use crate::lib::__type_traits::integral_constant::integral_constant;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -18,7 +18,9 @@ pub struct __destruct_n {
 
 impl __destruct_n {
     #[inline]
-    pub unsafe fn __incr(this: *mut Self, p1: false_type) { (*this).__size_ = (*this).__size_.wrapping_add(1); }
+    pub unsafe fn __incr(this: *mut Self, p1: integral_constant<bool>) {
+        (*this).__size_ = (*this).__size_.wrapping_add(1);
+    }
 
     #[inline]
     pub unsafe fn __Cr_new_usize_e0045(__s: usize) -> Self { Self { __size_: __s } }

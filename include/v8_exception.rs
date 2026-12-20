@@ -5,7 +5,9 @@
 // From include/v8-exception.h
 
 use crate::include::v8_isolate::Isolate;
-use crate::include::v8_local_handle::{Local_Object, Local_String_};
+use crate::include::v8_local_handle::Local;
+use crate::include::v8_object::Object;
+use crate::include::v8_primitive::String_;
 
 // *
 // Create new error objects by calling the corresponding error object
@@ -50,9 +52,9 @@ pub mod exception_context {
 #[derive(Clone, Copy)]
 pub struct ExceptionPropagationMessage {
     pub isolate_: *mut Isolate,
-    pub exception_: Local_Object,
-    pub interface_name_: Local_String_,
-    pub property_name_: Local_String_,
+    pub exception_: Local<Object>,
+    pub interface_name_: Local<String_>,
+    pub property_name_: Local<String_>,
     pub exception_context_: ExceptionContext,
 }
 
@@ -60,9 +62,9 @@ impl ExceptionPropagationMessage {
     #[inline]
     pub unsafe fn new(
         isolate: *mut Isolate,
-        exception: Local_Object,
-        interface_name: Local_String_,
-        property_name: Local_String_,
+        exception: Local<Object>,
+        interface_name: Local<String_>,
+        property_name: Local<String_>,
         exception_context: ExceptionContext,
     ) -> Self {
         Self {
@@ -78,13 +80,13 @@ impl ExceptionPropagationMessage {
     pub unsafe fn GetIsolate(this: *const Self) -> *mut Isolate { (*this).isolate_ }
 
     #[inline(always)]
-    pub unsafe fn GetException(this: *const Self) -> Local_Object { (*this).exception_ }
+    pub unsafe fn GetException(this: *const Self) -> Local<Object> { (*this).exception_ }
 
     #[inline(always)]
-    pub unsafe fn GetInterfaceName(this: *const Self) -> Local_String_ { (*this).interface_name_ }
+    pub unsafe fn GetInterfaceName(this: *const Self) -> Local<String_> { (*this).interface_name_ }
 
     #[inline(always)]
-    pub unsafe fn GetPropertyName(this: *const Self) -> Local_String_ { (*this).property_name_ }
+    pub unsafe fn GetPropertyName(this: *const Self) -> Local<String_> { (*this).property_name_ }
 
     #[inline(always)]
     pub unsafe fn GetExceptionContext(this: *const Self) -> ExceptionContext { (*this).exception_context_ }

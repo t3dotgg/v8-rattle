@@ -1,10 +1,15 @@
-//! Memory from libc's heap, which the C++ libraries use too, so that either side can free what the other made.
+//! Memory from the heap that the C and C++ libraries use too, so that either side can free what the other made: Rattle's own (heap.rs), or libc's.
 
-pub use crate::direct::calloc;
 pub use crate::zap::{free, malloc, operator_new_aligned_nothrow, operator_new_nothrow, realloc};
 
 use crate::hint::trap;
-use crate::{c_void, direct};
+use crate::c_void;
+#[cfg(not(feature = "heap"))]
+use crate::direct as heap;
+#[cfg(feature = "heap")]
+use crate::heap;
+
+pub use heap::{calloc, malloc_usable_size};
 #[cfg(not(any(feature = "swap", feature = "rattle")))]
 use crate::libc;
 
@@ -15,7 +20,7 @@ pub use crate::swap::{new_aligned_nothrow, new_nothrow, operator_delete, operato
 #[cfg(not(feature = "swap"))]
 #[inline]
 pub unsafe fn operator_new(size: usize) -> *mut c_void {
-    let room = crate::zap::new(direct::new(size), size);
+    let room = crate::zap::new(heap::new(size), size);
     if room.is_null() {
         out_of_memory();
     }
@@ -41,7 +46,7 @@ pub use crate::swap::{operator_delete as delete, operator_delete_aligned as dele
 #[cfg(not(feature = "swap"))]
 #[inline]
 pub unsafe fn operator_new_aligned(size: usize, align: usize) -> *mut c_void {
-    let room = crate::zap::new(direct::new_aligned(size, align), size);
+    let room = crate::zap::new(heap::new_aligned(size, align), size);
     if room.is_null() {
         out_of_memory();
     }
@@ -63,7 +68,7 @@ pub unsafe fn aligned(size: usize, align: usize) -> *mut c_void {
 #[inline(always)]
 pub unsafe fn operator_delete(p: *mut c_void) {
     crate::zap::ended(p);
-    direct::delete(p);
+    heap::delete(p);
 }
 
 /// With a `std::align_val_t`.
@@ -71,7 +76,7 @@ pub unsafe fn operator_delete(p: *mut c_void) {
 #[inline(always)]
 pub unsafe fn operator_delete_aligned(p: *mut c_void) {
     crate::zap::ended(p);
-    direct::delete_aligned(p);
+    heap::delete_aligned(p);
 }
 
 #[cold]

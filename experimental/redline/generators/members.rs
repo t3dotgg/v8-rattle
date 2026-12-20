@@ -6,119 +6,97 @@
 
 use crate::experimental::redline::copies::lib::__algorithm::all_of::all_of___wrap_iter_const_i8_ptr_Lambda;
 use crate::experimental::redline::copies::lib::__algorithm::any_of::{any_of_166b, any_of_33c8, any_of_adce};
-use crate::experimental::redline::copies::lib::__algorithm::none_of::{
-    none_of_10ac, none_of_563e, none_of_87a1, none_of___wrap_iter_KnownKey_ptr_Lambda,
-};
 use crate::experimental::redline::copies::lib::__algorithm::remove_if::remove_if_e55b;
-use crate::experimental::redline::copies::lib::__iterator::size::{size_CommonMethod_6, size_JsType_10};
-use crate::experimental::redline::copies::lib::__iterator::wrap_iter::{
-    __wrap_iter_const_Node_ptr_ptr, __wrap_iter_const_PrivateName_ptr, op_eq___wrap_iter_const_Node_ptr_ptr_ref,
-};
-use crate::experimental::redline::copies::lib::__optional::optional::optional_KnownKey;
-use crate::experimental::redline::copies::lib::__vector::vector::{
-    vector_Expression_ptr, vector_JsType, vector_KnownKey, vector_Member, vector_Node_ptr, vector_PrivateName,
-    vector_Statement_ptr, vector_VariableDeclarator_ptr, vector_const_KnownKey_ptr, vector_const_PrivateName_ptr,
-};
-use crate::experimental::redline::copies::lib::initializer_list::{
-    initializer_list_KnownKey, initializer_list_Statement_ptr,
-};
 use crate::experimental::redline::core_::ast_builder::{
     Assign, Binary, Call, Chain, ClassField_Expression_ptr, ClassMethod_Expression_ptr, Function, Id, Index, Member,
     Null, Num, PrivateId, PrivateMember, Prop, Prop_Expression_ptr, Return, Spread, Str, This, Try, Update,
 };
-use crate::experimental::redline::core_::builder::{Builder, Builder_Context, JsType, KnownKey, PrivateName, js_type};
+use crate::experimental::redline::core_::builder::{Builder, JsType, KnownKey, PrivateName, js_type};
 use crate::experimental::redline::core_::known_keys::{
     AddClassKeys, AddInstanceKeys, AddKnownKey, AddObjectLiteralKeys, KeyName,
 };
 use crate::experimental::redline::core_::random::Random;
 use crate::experimental::redline::core_::tunable::Tunable;
 use crate::experimental::redline::fast::ast::{
-    ClassData, Expression, FunctionExpression, Identifier, MethodDefinition, Node, ObjectExpression, Statement,
-    assign_op, binary_op, fast_AsClassData_Node_ptr_755c8, method_kind, property_kind, update_op,
+    ClassBody, ClassData, ClassDeclaration, ClassExpression, Expression, FunctionExpression, Identifier,
+    MemberExpression, MethodDefinition, NewExpression, Node, ObjectExpression, Property, Statement,
+    VariableDeclaration, assign_op, binary_op, fast_AsClassData_Node_ptr_755c8, method_kind, property_kind, update_op,
 };
 use crate::experimental::redline::fast::tree::Tree;
 use crate::experimental::redline::generators::codegen::{CodeGen, IsIdentifierName};
 use crate::experimental::redline::generators::generator::GenContext;
 use crate::imports::strtod;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__algorithm::none_of::{none_of, none_of_563e, none_of___wrap_iter_KnownKey_ptr_Lambda};
+use crate::lib::__iterator::size::size_34;
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __wrap_iter};
+use crate::lib::__memory::allocator::allocator;
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::initializer_list::initializer_list_string_view;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::{
+    __Cr_vector_Expression_ptr_1a37f, __Cr_vector_Node_ptr_bfb49, __Cr_vector_Statement_ptr_35b77, vector_JsType,
+    vector_KnownKey, vector_Member, vector_PrivateName, vector_VariableDeclarator_ptr, vector_const_KnownKey_ptr,
+    vector_const_PrivateName_ptr, vector_f64, vector_i32, vector_string_view,
+};
+use crate::lib::initializer_list::{initializer_list, initializer_list_string_view};
 use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8_3740, string};
-use crate::lib::string_view::{op_eq_i8_char_traits_i8_1, string_view};
-use crate::src::copies::lib::__vector::vector::{vector_f64, vector_i32, vector_string_view};
-use crate::src::copies::lib::initializer_list::initializer_list_f64;
+use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 
 // Fuzzilli: Environment/JavaScriptEnvironment.swift:307-310.
-pub static kPropertyNames: rt::Const<[string_view; 8]> = rt::Const::new([
-    string_view { __data_: c"a".as_ptr(), __size_: 1 },
-    string_view { __data_: c"b".as_ptr(), __size_: 1 },
-    string_view { __data_: c"c".as_ptr(), __size_: 1 },
-    string_view { __data_: c"d".as_ptr(), __size_: 1 },
-    string_view { __data_: c"e".as_ptr(), __size_: 1 },
-    string_view { __data_: c"f".as_ptr(), __size_: 1 },
-    string_view { __data_: c"!".as_ptr(), __size_: 1 },
-    string_view { __data_: c"42".as_ptr(), __size_: 2 },
+pub static kPropertyNames: rt::Const<[basic_string_view<i8, char_traits_i8>; 8]> = rt::Const::new([
+    basic_string_view::<i8, char_traits_i8> { __data_: c"a".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
+    basic_string_view::<i8, char_traits_i8> { __data_: c"b".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
+    basic_string_view::<i8, char_traits_i8> { __data_: c"c".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
+    basic_string_view::<i8, char_traits_i8> { __data_: c"d".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
+    basic_string_view::<i8, char_traits_i8> { __data_: c"e".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
+    basic_string_view::<i8, char_traits_i8> { __data_: c"f".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
+    basic_string_view::<i8, char_traits_i8> { __data_: c"!".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
+    basic_string_view::<i8, char_traits_i8> { __data_: c"42".as_ptr(), __size_: 2, _of: std::marker::PhantomData },
 ]);
 
-pub static kMethodNames: rt::Const<[string_view; 7]> = rt::Const::new([
-    string_view { __data_: c"m".as_ptr(), __size_: 1 },
-    string_view { __data_: c"n".as_ptr(), __size_: 1 },
-    string_view { __data_: c"o".as_ptr(), __size_: 1 },
-    string_view { __data_: c"?".as_ptr(), __size_: 1 },
-    string_view { __data_: c"67".as_ptr(), __size_: 2 },
-    string_view { __data_: c"valueOf".as_ptr(), __size_: 7 },
-    string_view { __data_: c"toString".as_ptr(), __size_: 8 },
+pub static kMethodNames: rt::Const<[basic_string_view<i8, char_traits_i8>; 7]> = rt::Const::new([
+    basic_string_view::<i8, char_traits_i8> { __data_: c"m".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
+    basic_string_view::<i8, char_traits_i8> { __data_: c"n".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
+    basic_string_view::<i8, char_traits_i8> { __data_: c"o".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
+    basic_string_view::<i8, char_traits_i8> { __data_: c"?".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
+    basic_string_view::<i8, char_traits_i8> { __data_: c"67".as_ptr(), __size_: 2, _of: std::marker::PhantomData },
+    basic_string_view::<i8, char_traits_i8> { __data_: c"valueOf".as_ptr(), __size_: 7, _of: std::marker::PhantomData },
+    basic_string_view::<i8, char_traits_i8> {
+        __data_: c"toString".as_ptr(),
+        __size_: 8,
+        _of: std::marker::PhantomData,
+    },
 ]);
 
-pub static kPrivateFieldNames: rt::Const<[string_view; 6]> = rt::Const::new([
-    string_view { __data_: c"a".as_ptr(), __size_: 1 },
-    string_view { __data_: c"b".as_ptr(), __size_: 1 },
-    string_view { __data_: c"c".as_ptr(), __size_: 1 },
-    string_view { __data_: c"d".as_ptr(), __size_: 1 },
-    string_view { __data_: c"e".as_ptr(), __size_: 1 },
-    string_view { __data_: c"f".as_ptr(), __size_: 1 },
+pub static kPrivateFieldNames: rt::Const<[basic_string_view<i8, char_traits_i8>; 6]> = rt::Const::new([
+    basic_string_view::<i8, char_traits_i8> { __data_: c"a".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
+    basic_string_view::<i8, char_traits_i8> { __data_: c"b".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
+    basic_string_view::<i8, char_traits_i8> { __data_: c"c".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
+    basic_string_view::<i8, char_traits_i8> { __data_: c"d".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
+    basic_string_view::<i8, char_traits_i8> { __data_: c"e".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
+    basic_string_view::<i8, char_traits_i8> { __data_: c"f".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
 ]);
 
-pub static kPrivateMethodNames: rt::Const<[string_view; 4]> = rt::Const::new([
-    string_view { __data_: c"m".as_ptr(), __size_: 1 },
-    string_view { __data_: c"n".as_ptr(), __size_: 1 },
-    string_view { __data_: c"o".as_ptr(), __size_: 1 },
-    string_view { __data_: c"p".as_ptr(), __size_: 1 },
+pub static kPrivateMethodNames: rt::Const<[basic_string_view<i8, char_traits_i8>; 4]> = rt::Const::new([
+    basic_string_view::<i8, char_traits_i8> { __data_: c"m".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
+    basic_string_view::<i8, char_traits_i8> { __data_: c"n".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
+    basic_string_view::<i8, char_traits_i8> { __data_: c"o".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
+    basic_string_view::<i8, char_traits_i8> { __data_: c"p".as_ptr(), __size_: 1, _of: std::marker::PhantomData },
 ]);
 
-pub unsafe fn PickName_13(r: *mut Random, names: *const [string_view; 13]) -> string_view {
-    *(names as *const string_view).add(Random::Index(r, 13))
-}
-
-pub unsafe fn PickName_4(r: *mut Random, names: *const [string_view; 4]) -> string_view {
-    *(names as *const string_view).add(Random::Index(r, 4))
-}
-
-pub unsafe fn PickName_6(r: *mut Random, names: *const [string_view; 6]) -> string_view {
-    *(names as *const string_view).add(Random::Index(r, 6))
-}
-
-pub unsafe fn PickName_7(r: *mut Random, names: *const [string_view; 7]) -> string_view {
-    *(names as *const string_view).add(Random::Index(r, 7))
-}
-
-pub unsafe fn PickName_8(r: *mut Random, names: *const [string_view; 8]) -> string_view {
-    *(names as *const string_view).add(Random::Index(r, 8))
+pub unsafe fn PickName<const N: usize>(
+    r: *mut Random,
+    names: *const [basic_string_view<i8, char_traits_i8>; N],
+) -> basic_string_view<i8, char_traits_i8> {
+    *(names as *const basic_string_view<i8, char_traits_i8>).add(Random::Index(r, N))
 }
 
 // True for a canonical array index such as "42": a numeric literal key.
-pub unsafe fn IsIndexName(name: string_view) -> bool {
-    if name.__Cr_empty_const_13357()
-        || name.__Cr_size_const_ed89c() > 9
-        || (name.__Cr_size_const_ed89c() > 1 && *name.__Cr_op_index_usize_const_fff00(0) as u8 == b'0')
-    {
+pub unsafe fn IsIndexName(name: basic_string_view<i8, char_traits_i8>) -> bool {
+    if name.empty() || name.size() > 9 || (name.size() > 1 && *name.op_index(0) as u8 == b'0') {
         return false;
     }
-    all_of___wrap_iter_const_i8_ptr_Lambda(
-        name.__Cr_begin_const_61e5c(),
-        name.__Cr_end_const_25be7(),
-        IsIndexName_Lambda { _empty: 0 },
-    )
+    all_of___wrap_iter_const_i8_ptr_Lambda(name.begin(), name.end(), IsIndexName_Lambda { _empty: 0 })
 }
 
 #[repr(C)]
@@ -132,23 +110,32 @@ impl IsIndexName_Lambda {
     pub unsafe fn call(this: *const Self, c: i8) -> bool { c >= b'0' as i8 && c <= b'9' as i8 }
 }
 
-pub unsafe fn RandomMemberPropertyName(r: *mut Random) -> string_view { PickName_8(r, kPropertyNames.p()) }
+pub unsafe fn RandomMemberPropertyName(r: *mut Random) -> basic_string_view<i8, char_traits_i8> {
+    PickName::<8>(r, kPropertyNames.p())
+}
 
-pub unsafe fn RandomMemberMethodName(r: *mut Random) -> string_view { PickName_7(r, kMethodNames.p()) }
+pub unsafe fn RandomMemberMethodName(r: *mut Random) -> basic_string_view<i8, char_traits_i8> {
+    PickName::<7>(r, kMethodNames.p())
+}
 
-pub unsafe fn RandomPrivateFieldName(r: *mut Random) -> string_view { PickName_6(r, kPrivateFieldNames.p()) }
+pub unsafe fn RandomPrivateFieldName(r: *mut Random) -> basic_string_view<i8, char_traits_i8> {
+    PickName::<6>(r, kPrivateFieldNames.p())
+}
 
-pub unsafe fn RandomPrivateMethodName(r: *mut Random) -> string_view { PickName_4(r, kPrivateMethodNames.p()) }
+pub unsafe fn RandomPrivateMethodName(r: *mut Random) -> basic_string_view<i8, char_traits_i8> {
+    PickName::<4>(r, kPrivateMethodNames.p())
+}
 
-pub unsafe fn MemberKey(t: *mut Tree, name: string_view) -> *mut Expression {
+pub unsafe fn MemberKey(t: *mut Tree, name: basic_string_view<i8, char_traits_i8>) -> *mut Expression {
     if IsIdentifierName(name) {
         return Id(t, name) as *mut Expression;
     }
     if IsIndexName(name) {
         return {
             rt::temp!(t_1, string);
-            string::ctor_string_view_0(t_1.p(), name, rt::zeroed!(allocator_i8));
-            Num(t, strtod(string::c_str(t_1.live()), std::ptr::null_mut::<*mut i8>())) as *mut Expression
+            string::ctor_string_view_0(t_1.p(), name, rt::zeroed!(allocator<i8>));
+            Num(t, strtod(string::__Cr_c_str_const_e0295(t_1.live()), std::ptr::null_mut::<*mut i8>()))
+                as *mut Expression
         };
     }
     Str(t, name) as *mut Expression
@@ -159,11 +146,19 @@ pub static kClassMemberFieldWeight: rt::Global<Tunable> = rt::Global::zeroed();
 pub unsafe fn start_kClassMemberFieldWeight() {
     Tunable::ctor(
         kClassMemberFieldWeight.p(),
-        string_view { __data_: c"generators.ClassDecl.field_weight".as_ptr(), __size_: 33 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"generators.ClassDecl.field_weight".as_ptr(),
+            __size_: 33,
+            _of: std::marker::PhantomData,
+        },
         1.0,
         0.0,
         1e02,
-        string_view { __data_: c"relative weight of a field among the members".as_ptr(), __size_: 44 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"relative weight of a field among the members".as_ptr(),
+            __size_: 44,
+            _of: std::marker::PhantomData,
+        },
     );
 }
 
@@ -172,11 +167,19 @@ pub static kClassMemberMethodWeight: rt::Global<Tunable> = rt::Global::zeroed();
 pub unsafe fn start_kClassMemberMethodWeight() {
     Tunable::ctor(
         kClassMemberMethodWeight.p(),
-        string_view { __data_: c"generators.ClassDecl.method_weight".as_ptr(), __size_: 34 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"generators.ClassDecl.method_weight".as_ptr(),
+            __size_: 34,
+            _of: std::marker::PhantomData,
+        },
         3.0,
         0.0,
         1e02,
-        string_view { __data_: c"relative weight of a method among the members".as_ptr(), __size_: 45 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"relative weight of a method among the members".as_ptr(),
+            __size_: 45,
+            _of: std::marker::PhantomData,
+        },
     );
 }
 
@@ -185,11 +188,19 @@ pub static kClassMemberGetterWeight: rt::Global<Tunable> = rt::Global::zeroed();
 pub unsafe fn start_kClassMemberGetterWeight() {
     Tunable::ctor(
         kClassMemberGetterWeight.p(),
-        string_view { __data_: c"generators.ClassDecl.getter_weight".as_ptr(), __size_: 34 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"generators.ClassDecl.getter_weight".as_ptr(),
+            __size_: 34,
+            _of: std::marker::PhantomData,
+        },
         1.0,
         0.0,
         1e02,
-        string_view { __data_: c"relative weight of a getter among the members".as_ptr(), __size_: 45 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"relative weight of a getter among the members".as_ptr(),
+            __size_: 45,
+            _of: std::marker::PhantomData,
+        },
     );
 }
 
@@ -198,13 +209,18 @@ pub static kClassMemberSetterWeight: rt::Global<Tunable> = rt::Global::zeroed();
 pub unsafe fn start_kClassMemberSetterWeight() {
     Tunable::ctor(
         kClassMemberSetterWeight.p(),
-        string_view { __data_: c"generators.ClassDecl.setter_weight".as_ptr(), __size_: 34 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"generators.ClassDecl.setter_weight".as_ptr(),
+            __size_: 34,
+            _of: std::marker::PhantomData,
+        },
         0.3,
         0.0,
         1e02,
-        string_view {
+        basic_string_view::<i8, char_traits_i8> {
             __data_: c"relative weight of a setter without a getter among the members".as_ptr(),
             __size_: 62,
+            _of: std::marker::PhantomData,
         },
     );
 }
@@ -214,11 +230,19 @@ pub static kClassMemberAccessorPairChance: rt::Global<Tunable> = rt::Global::zer
 pub unsafe fn start_kClassMemberAccessorPairChance() {
     Tunable::ctor(
         kClassMemberAccessorPairChance.p(),
-        string_view { __data_: c"generators.ClassDecl.accessor_pair_chance".as_ptr(), __size_: 41 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"generators.ClassDecl.accessor_pair_chance".as_ptr(),
+            __size_: 41,
+            _of: std::marker::PhantomData,
+        },
         0.5,
         0.0,
         1.0,
-        string_view { __data_: c"probability that a getter gets a setter with the same key".as_ptr(), __size_: 57 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"probability that a getter gets a setter with the same key".as_ptr(),
+            __size_: 57,
+            _of: std::marker::PhantomData,
+        },
     );
 }
 
@@ -227,11 +251,19 @@ pub static kClassMemberPrivateChance: rt::Global<Tunable> = rt::Global::zeroed()
 pub unsafe fn start_kClassMemberPrivateChance() {
     Tunable::ctor(
         kClassMemberPrivateChance.p(),
-        string_view { __data_: c"generators.ClassDecl.private_chance".as_ptr(), __size_: 35 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"generators.ClassDecl.private_chance".as_ptr(),
+            __size_: 35,
+            _of: std::marker::PhantomData,
+        },
         0.25,
         0.0,
         1.0,
-        string_view { __data_: c"probability that a member has a private name (#x)".as_ptr(), __size_: 49 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"probability that a member has a private name (#x)".as_ptr(),
+            __size_: 49,
+            _of: std::marker::PhantomData,
+        },
     );
 }
 
@@ -240,13 +272,18 @@ pub static kClassMemberComputedChance: rt::Global<Tunable> = rt::Global::zeroed(
 pub unsafe fn start_kClassMemberComputedChance() {
     Tunable::ctor(
         kClassMemberComputedChance.p(),
-        string_view { __data_: c"generators.ClassDecl.computed_chance".as_ptr(), __size_: 36 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"generators.ClassDecl.computed_chance".as_ptr(),
+            __size_: 36,
+            _of: std::marker::PhantomData,
+        },
         0.15,
         0.0,
         1.0,
-        string_view {
+        basic_string_view::<i8, char_traits_i8> {
             __data_: c"probability that a member without a private name has a computed key ([k])".as_ptr(),
             __size_: 73,
+            _of: std::marker::PhantomData,
         },
     );
 }
@@ -256,13 +293,18 @@ pub static kClassMemberComputedVariableChance: rt::Global<Tunable> = rt::Global:
 pub unsafe fn start_kClassMemberComputedVariableChance() {
     Tunable::ctor(
         kClassMemberComputedVariableChance.p(),
-        string_view { __data_: c"generators.ClassDecl.computed_variable_chance".as_ptr(), __size_: 45 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"generators.ClassDecl.computed_variable_chance".as_ptr(),
+            __size_: 45,
+            _of: std::marker::PhantomData,
+        },
         0.5,
         0.0,
         1.0,
-        string_view {
+        basic_string_view::<i8, char_traits_i8> {
             __data_: c"probability that a computed key is a visible variable, not a symbol or a literal".as_ptr(),
             __size_: 80,
+            _of: std::marker::PhantomData,
         },
     );
 }
@@ -272,11 +314,19 @@ pub static kClassMemberFieldInitChance: rt::Global<Tunable> = rt::Global::zeroed
 pub unsafe fn start_kClassMemberFieldInitChance() {
     Tunable::ctor(
         kClassMemberFieldInitChance.p(),
-        string_view { __data_: c"generators.ClassDecl.field_init_chance".as_ptr(), __size_: 38 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"generators.ClassDecl.field_init_chance".as_ptr(),
+            __size_: 38,
+            _of: std::marker::PhantomData,
+        },
         0.8,
         0.0,
         1.0,
-        string_view { __data_: c"probability that a field has an initializer".as_ptr(), __size_: 43 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"probability that a field has an initializer".as_ptr(),
+            __size_: 43,
+            _of: std::marker::PhantomData,
+        },
     );
 }
 
@@ -285,13 +335,18 @@ pub static kClassMemberAccessorMaxStatements: rt::Global<Tunable> = rt::Global::
 pub unsafe fn start_kClassMemberAccessorMaxStatements() {
     Tunable::ctor(
         kClassMemberAccessorMaxStatements.p(),
-        string_view { __data_: c"generators.ClassDecl.accessor_max_statements".as_ptr(), __size_: 44 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"generators.ClassDecl.accessor_max_statements".as_ptr(),
+            __size_: 44,
+            _of: std::marker::PhantomData,
+        },
         2.0,
         0.0,
         64.0,
-        string_view {
+        basic_string_view::<i8, char_traits_i8> {
             __data_: c"most statements in a getter or setter body before its return or store".as_ptr(),
             __size_: 69,
+            _of: std::marker::PhantomData,
         },
     );
 }
@@ -301,13 +356,18 @@ pub static kClassMemberSetterStoreChance: rt::Global<Tunable> = rt::Global::zero
 pub unsafe fn start_kClassMemberSetterStoreChance() {
     Tunable::ctor(
         kClassMemberSetterStoreChance.p(),
-        string_view { __data_: c"generators.ClassDecl.setter_store_chance".as_ptr(), __size_: 40 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"generators.ClassDecl.setter_store_chance".as_ptr(),
+            __size_: 40,
+            _of: std::marker::PhantomData,
+        },
         0.7,
         0.0,
         1.0,
-        string_view {
+        basic_string_view::<i8, char_traits_i8> {
             __data_: c"probability that a setter stores its argument to a property of this".as_ptr(),
             __size_: 67,
+            _of: std::marker::PhantomData,
         },
     );
 }
@@ -315,30 +375,62 @@ pub unsafe fn start_kClassMemberSetterStoreChance() {
 pub static kClassMemberPrivateUseChance: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_kClassMemberPrivateUseChance() {
-    Tunable::ctor(kClassMemberPrivateUseChance.p(), string_view { __data_: c"generators.ClassDecl.private_use_chance".as_ptr(), __size_: 39 }, 0.5, 0.0, 1.0, string_view { __data_: c"probability that a getter returns, or a method or setter stores to, a private field of this when the class has one".as_ptr(), __size_: 114 });
+    Tunable::ctor(kClassMemberPrivateUseChance.p(), basic_string_view::<i8, char_traits_i8> { __data_: c"generators.ClassDecl.private_use_chance".as_ptr(), __size_: 39, _of: std::marker::PhantomData }, 0.5, 0.0, 1.0, basic_string_view::<i8, char_traits_i8> { __data_: c"probability that a getter returns, or a method or setter stores to, a private field of this when the class has one".as_ptr(), __size_: 114, _of: std::marker::PhantomData });
 }
 
 // The well-known symbols, as keys of computed members.
-pub static kWellKnownSymbols: rt::Const<[string_view; 13]> = rt::Const::new([
-    string_view { __data_: c"iterator".as_ptr(), __size_: 8 },
-    string_view { __data_: c"asyncIterator".as_ptr(), __size_: 13 },
-    string_view { __data_: c"toPrimitive".as_ptr(), __size_: 11 },
-    string_view { __data_: c"hasInstance".as_ptr(), __size_: 11 },
-    string_view { __data_: c"toStringTag".as_ptr(), __size_: 11 },
-    string_view { __data_: c"species".as_ptr(), __size_: 7 },
-    string_view { __data_: c"isConcatSpreadable".as_ptr(), __size_: 18 },
-    string_view { __data_: c"unscopables".as_ptr(), __size_: 11 },
-    string_view { __data_: c"match".as_ptr(), __size_: 5 },
-    string_view { __data_: c"matchAll".as_ptr(), __size_: 8 },
-    string_view { __data_: c"replace".as_ptr(), __size_: 7 },
-    string_view { __data_: c"search".as_ptr(), __size_: 6 },
-    string_view { __data_: c"split".as_ptr(), __size_: 5 },
+pub static kWellKnownSymbols: rt::Const<[basic_string_view<i8, char_traits_i8>; 13]> = rt::Const::new([
+    basic_string_view::<i8, char_traits_i8> {
+        __data_: c"iterator".as_ptr(),
+        __size_: 8,
+        _of: std::marker::PhantomData,
+    },
+    basic_string_view::<i8, char_traits_i8> {
+        __data_: c"asyncIterator".as_ptr(),
+        __size_: 13,
+        _of: std::marker::PhantomData,
+    },
+    basic_string_view::<i8, char_traits_i8> {
+        __data_: c"toPrimitive".as_ptr(),
+        __size_: 11,
+        _of: std::marker::PhantomData,
+    },
+    basic_string_view::<i8, char_traits_i8> {
+        __data_: c"hasInstance".as_ptr(),
+        __size_: 11,
+        _of: std::marker::PhantomData,
+    },
+    basic_string_view::<i8, char_traits_i8> {
+        __data_: c"toStringTag".as_ptr(),
+        __size_: 11,
+        _of: std::marker::PhantomData,
+    },
+    basic_string_view::<i8, char_traits_i8> { __data_: c"species".as_ptr(), __size_: 7, _of: std::marker::PhantomData },
+    basic_string_view::<i8, char_traits_i8> {
+        __data_: c"isConcatSpreadable".as_ptr(),
+        __size_: 18,
+        _of: std::marker::PhantomData,
+    },
+    basic_string_view::<i8, char_traits_i8> {
+        __data_: c"unscopables".as_ptr(),
+        __size_: 11,
+        _of: std::marker::PhantomData,
+    },
+    basic_string_view::<i8, char_traits_i8> { __data_: c"match".as_ptr(), __size_: 5, _of: std::marker::PhantomData },
+    basic_string_view::<i8, char_traits_i8> {
+        __data_: c"matchAll".as_ptr(),
+        __size_: 8,
+        _of: std::marker::PhantomData,
+    },
+    basic_string_view::<i8, char_traits_i8> { __data_: c"replace".as_ptr(), __size_: 7, _of: std::marker::PhantomData },
+    basic_string_view::<i8, char_traits_i8> { __data_: c"search".as_ptr(), __size_: 6, _of: std::marker::PhantomData },
+    basic_string_view::<i8, char_traits_i8> { __data_: c"split".as_ptr(), __size_: 5, _of: std::marker::PhantomData },
 ]);
 
 // A key for a computed member: a visible variable, a well-known symbol or a
 // literal. Fuzzilli uses a random variable (CodeGenerators.swift:1164).
 pub unsafe fn ComputedKey(ctx: *mut GenContext, cg: *mut CodeGen) -> *mut Expression {
-    let r: *mut Random = GenContext::rng(ctx);
+    let r = GenContext::rng(ctx);
     let t = GenContext::tree(ctx);
     if !(*ctx).cannot_throw && Random::Chance(r, Tunable::call(kClassMemberComputedVariableChance.p())) {
         let id = CodeGen::Variable(cg, js_type::kUnknown);
@@ -349,72 +441,47 @@ pub unsafe fn ComputedKey(ctx: *mut GenContext, cg: *mut CodeGen) -> *mut Expres
     if Random::Coin(r) {
         return Member(
             t,
-            Id(t, string_view { __data_: c"Symbol".as_ptr(), __size_: 6 }) as *mut Expression,
-            PickName_13(r, kWellKnownSymbols.p()),
+            Id(
+                t,
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"Symbol".as_ptr(),
+                    __size_: 6,
+                    _of: std::marker::PhantomData,
+                },
+            ) as *mut Expression,
+            PickName::<13>(r, kWellKnownSymbols.p()),
         ) as *mut Expression;
     }
     CodeGen::Key(cg)
 }
 
 // A private name of the pool that `taken` does not hold yet, or "".
-pub unsafe fn FreePrivateName_4(
+pub unsafe fn FreePrivateName<const N: usize>(
     r: *mut Random,
-    names: *const [string_view; 4],
+    names: *const [basic_string_view<i8, char_traits_i8>; N],
     taken: *const vector_PrivateName,
-) -> string_view {
-    let start = Random::Index(r, 4);
-    for i in 0..4usize {
-        let mut name = *(names as *const string_view).add(start.wrapping_add(i) % 4);
-        if none_of_87a1(
+) -> basic_string_view<i8, char_traits_i8> {
+    let start = Random::Index(r, N);
+    for i in 0..N {
+        let mut name = *(names as *const basic_string_view<i8, char_traits_i8>).add(start.wrapping_add(i) % N);
+        if none_of::<N>(
             vector_PrivateName::begin_const(taken),
             vector_PrivateName::end_const(taken),
-            FreePrivateName_4_Lambda { name: &raw mut name },
+            FreePrivateName_Lambda::<N> { name: &raw mut name },
         ) {
             return name;
         }
     }
-    string_view::__Cr_new_41bb1()
-}
-
-pub unsafe fn FreePrivateName_6(
-    r: *mut Random,
-    names: *const [string_view; 6],
-    taken: *const vector_PrivateName,
-) -> string_view {
-    let start = Random::Index(r, 6);
-    for i in 0..6usize {
-        let mut name = *(names as *const string_view).add(start.wrapping_add(i) % 6);
-        if none_of_10ac(
-            vector_PrivateName::begin_const(taken),
-            vector_PrivateName::end_const(taken),
-            FreePrivateName_6_Lambda { name: &raw mut name },
-        ) {
-            return name;
-        }
-    }
-    string_view::__Cr_new_41bb1()
+    basic_string_view::<i8, char_traits_i8>::new()
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FreePrivateName_6_Lambda {
-    pub name: *mut string_view,
+pub struct FreePrivateName_Lambda<const N: usize> {
+    pub name: *mut basic_string_view<i8, char_traits_i8>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FreePrivateName_4_Lambda {
-    pub name: *mut string_view,
-}
-
-impl FreePrivateName_4_Lambda {
-    #[inline]
-    pub unsafe fn call(this: *const Self, p: *const PrivateName) -> bool {
-        op_eq_i8_char_traits_i8_1((*p).name, *(*this).name)
-    }
-}
-
-impl FreePrivateName_6_Lambda {
+impl<const N: usize> FreePrivateName_Lambda<N> {
     #[inline]
     pub unsafe fn call(this: *const Self, p: *const PrivateName) -> bool {
         op_eq_i8_char_traits_i8_1((*p).name, *(*this).name)
@@ -437,7 +504,7 @@ pub unsafe fn MemberBodyContext(
     (*ret).syntax.has_super_class = has_super_class;
     (*ret).syntax.static_member = is_static;
     (*ret).syntax.class_this = true;
-    _nested.forget();
+    core::mem::forget(_nested);
 }
 
 // The context of a field initializer: strict code with `this`, without
@@ -452,7 +519,7 @@ pub unsafe fn FieldInitContext(ret: *mut GenContext, ctx: *const GenContext, is_
     (*ret).syntax.has_super_class = has_super_class;
     (*ret).syntax.static_member = is_static;
     (*ret).syntax.class_this = true;
-    _nested.forget();
+    core::mem::forget(_nested);
 }
 
 // A private field of the class with the given staticness, or nullptr. Only
@@ -471,13 +538,13 @@ pub unsafe fn OwnPrivateField(r: *mut Random, plan: *const ClassMemberPlan, is_s
             OwnPrivateField_Lambda { p },
         );
         if field && (*p).is_static == is_static {
-            vector_const_PrivateName_ptr::push_back(&raw mut candidates, &mut { p });
+            vector_const_PrivateName_ptr::__Cr_push_back_T_780bf(&raw mut candidates, p);
         }
     }
     if vector_const_PrivateName_ptr::empty(&raw const candidates) {
         std::ptr::null::<PrivateName>()
     } else {
-        *Random::Pick_const_PrivateName_ptr(r, &raw mut candidates)
+        *Random::Pick_83::<*const PrivateName>(r, &raw mut candidates)
     }
 }
 
@@ -505,7 +572,7 @@ pub unsafe fn ThisStore(
     is_static: bool,
     value: *mut Expression,
 ) -> *mut Statement {
-    let r: *mut Random = GenContext::rng(ctx);
+    let r = GenContext::rng(ctx);
     let t = GenContext::tree(ctx);
     if Random::Chance(r, Tunable::call(kClassMemberPrivateUseChance.p())) {
         let p = OwnPrivateField(r, plan, is_static);
@@ -530,7 +597,7 @@ pub unsafe fn ThisStore(
             ThisStore_Lambda { name: &raw mut name },
         );
         if !accessor {
-            vector_string_view::__Cr_push_back_string_view_ref_d2951(&raw mut names, &raw const name);
+            vector_string_view::__Cr_push_back_T_7444b(&raw mut names, name);
         }
     }
     if vector_string_view::empty(&raw const names) {
@@ -543,7 +610,7 @@ pub unsafe fn ThisStore(
             CodeGen::Property_string_view(
                 inner,
                 This(t) as *mut Expression,
-                *Random::Pick_string_view_83(r, &raw mut names),
+                *Random::Pick_83::<basic_string_view<i8, char_traits_i8>>(r, &raw mut names),
             ),
             value,
             assign_op::kAssign,
@@ -554,7 +621,7 @@ pub unsafe fn ThisStore(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ThisStore_Lambda {
-    pub name: *mut string_view,
+    pub name: *mut basic_string_view<i8, char_traits_i8>,
 }
 
 impl ThisStore_Lambda {
@@ -573,9 +640,9 @@ pub unsafe fn BuildMember(
     plan: *const ClassMemberPlan,
     m: *const ClassMemberPlan_Member,
 ) -> *mut Node {
-    let r: *mut Random = GenContext::rng(ctx);
+    let r = GenContext::rng(ctx);
     let t = GenContext::tree(ctx);
-    let mut computed: bool = false;
+    let mut computed = false;
     let mut key: *mut Expression = std::ptr::null_mut::<Expression>();
     match (*m).key_kind {
         class_member_plan_key_kind::kName => {
@@ -617,19 +684,23 @@ pub unsafe fn BuildMember(
             );
             let _nested_2 = rt::guard(nested);
             let np = Random::Range(r, 0, (*settings).method_max_params as isize) as i32;
-            rt::local!(params, vector_Expression_ptr);
+            rt::local!(params, __Cr_vector_Expression_ptr_1a37f);
             CodeGen::Parameters(
                 params,
                 cg,
                 nested,
                 np,
-                string_view { __data_: c"a".as_ptr(), __size_: 1 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"a".as_ptr(),
+                    __size_: 1,
+                    _of: std::marker::PhantomData,
+                },
                 std::ptr::null_mut::<vector_string_view>(),
                 std::ptr::null_mut::<vector_JsType>(),
             );
             let _params = rt::guard(params);
             let mut inner = CodeGen::new(nested);
-            rt::local!(body, vector_Statement_ptr);
+            rt::local!(body, __Cr_vector_Statement_ptr_35b77);
             CodeGen::Body(
                 body,
                 &raw mut inner,
@@ -646,32 +717,36 @@ pub unsafe fn BuildMember(
                     CodeGen::Value(&raw mut inner, js_type::kUnknown, 1),
                 );
                 if !s.is_null() {
-                    vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_7ac48(body, &raw const s);
+                    __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_7444b(body, s);
                 }
             }
             if (*settings).has_super_class && Random::Chance(r, (*settings).super_call_chance) {
                 SuperMethodCall(nested, &raw mut inner, body);
             }
-            vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_2c45e(
+            __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_780bf(
                 body,
-                &mut (Return(
+                Return(
                     t,
                     if Random::Coin(r) {
                         This(t) as *mut Expression
                     } else {
                         CodeGen::Value(&raw mut inner, js_type::kUnknown, 1)
                     },
-                ) as *mut Statement),
+                ) as *mut Statement,
             );
             let fn_ = Function(
                 t,
-                string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: rt::EMPTY.as_ptr(),
+                    __size_: 0,
+                    _of: std::marker::PhantomData,
+                },
                 &mut rt::scoped(vector_string_view::new()).0,
-                &mut rt::scoped(vector_Statement_ptr::new_vector_Statement_ptr_ref(body)).0,
+                &mut rt::scoped(__Cr_vector_Statement_ptr_35b77::__Cr_new_T_8c437(body)).0,
                 (*nested).syntax.in_async,
                 (*nested).syntax.in_generator,
             );
-            vector_Expression_ptr::op_assign(&raw mut (*fn_).base_FunctionData.params, params);
+            __Cr_vector_Expression_ptr_1a37f::__Cr_op_assign_T_3184f(&raw mut (*fn_).base_FunctionData.params, params);
             let method = ClassMethod_Expression_ptr(t, key, fn_, method_kind::kMethod, (*m).is_static);
             (*method).computed = computed;
             return method as *mut Node;
@@ -681,7 +756,7 @@ pub unsafe fn BuildMember(
             MemberBodyContext(nested, ctx, (*m).is_static, (*settings).has_super_class, false, false);
             let _nested_3 = rt::guard(nested);
             let mut inner = CodeGen::new(nested);
-            rt::local!(body, vector_Statement_ptr);
+            rt::local!(body, __Cr_vector_Statement_ptr_35b77);
             CodeGen::Body(
                 body,
                 &raw mut inner,
@@ -699,18 +774,19 @@ pub unsafe fn BuildMember(
             if result.is_null() {
                 result = CodeGen::Value(&raw mut inner, js_type::kUnknown, 1);
             }
-            vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_2c45e(
-                body,
-                &mut (Return(t, result) as *mut Statement),
-            );
+            __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_780bf(body, Return(t, result) as *mut Statement);
             let getter = ClassMethod_Expression_ptr(
                 t,
                 key,
                 Function(
                     t,
-                    string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: rt::EMPTY.as_ptr(),
+                        __size_: 0,
+                        _of: std::marker::PhantomData,
+                    },
                     &mut rt::scoped(vector_string_view::new()).0,
-                    &mut rt::scoped(vector_Statement_ptr::new_vector_Statement_ptr_ref(body)).0,
+                    &mut rt::scoped(__Cr_vector_Statement_ptr_35b77::__Cr_new_T_8c437(body)).0,
                     false,
                     false,
                 ),
@@ -721,13 +797,20 @@ pub unsafe fn BuildMember(
             return getter as *mut Node;
         }
         class_member_plan_kind::kSetter => {
-            let param = Builder::FreshName((*ctx).builder, string_view { __data_: c"v".as_ptr(), __size_: 1 });
+            let param = Builder::FreshName(
+                (*ctx).builder,
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"v".as_ptr(),
+                    __size_: 1,
+                    _of: std::marker::PhantomData,
+                },
+            );
             rt::local!(nested, GenContext);
             MemberBodyContext(nested, ctx, (*m).is_static, (*settings).has_super_class, false, false);
             let _nested_4 = rt::guard(nested);
             GenContext::Declare(nested, param, js_type::kUnknown, false);
             let mut inner = CodeGen::new(nested);
-            rt::local!(body, vector_Statement_ptr);
+            rt::local!(body, __Cr_vector_Statement_ptr_35b77);
             CodeGen::Body(
                 body,
                 &raw mut inner,
@@ -738,34 +821,39 @@ pub unsafe fn BuildMember(
             if Random::Chance(r, Tunable::call(kClassMemberSetterStoreChance.p())) {
                 let s = ThisStore(ctx, &raw mut inner, plan, (*m).is_static, Id(t, param) as *mut Expression);
                 if !s.is_null() {
-                    vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_7ac48(body, &raw const s);
+                    __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_7444b(body, s);
                 }
             }
             let setter: *mut MethodDefinition = {
-                let mut t_2 = rt::room!([string_view; 1]);
+                let mut t_2 = rt::room!([basic_string_view<i8, char_traits_i8>; 1]);
                 rt::temp!(t_1, vector_string_view);
-                rt::temp!(t_3, vector_Statement_ptr);
+                rt::temp!(t_3, __Cr_vector_Statement_ptr_35b77);
                 ClassMethod_Expression_ptr(
                     t,
                     key,
                     Function(
                         t,
-                        string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: rt::EMPTY.as_ptr(),
+                            __size_: 0,
+                            _of: std::marker::PhantomData,
+                        },
                         {
-                            vector_string_view::ctor_initializer_list_string_view(
+                            vector_string_view::__Cr_ctor_T_494ed(
                                 t_1.p(),
                                 initializer_list_string_view {
                                     __begin_: {
                                         t_2 = [param];
                                         &raw const t_2
-                                    } as *const string_view,
+                                    }
+                                        as *const basic_string_view<i8, char_traits_i8>,
                                     __size_: 1,
                                 },
                             );
                             t_1.live()
                         },
                         {
-                            *t_3.p() = vector_Statement_ptr::new_vector_Statement_ptr_ref(body);
+                            *t_3.p() = __Cr_vector_Statement_ptr_35b77::__Cr_new_T_8c437(body);
                             t_3.live()
                         },
                         false,
@@ -789,13 +877,13 @@ pub unsafe fn PlanClassMembers(
     cg: *mut CodeGen,
     settings: *const ClassMemberSettings,
 ) {
-    let r: *mut Random = GenContext::rng(ctx);
+    let r = GenContext::rng(ctx);
     *ret = ClassMemberPlan::new();
     let _plan = rt::guard(ret);
     rt::local!(weights, vector_f64);
-    vector_f64::ctor_initializer_list_f64(
+    vector_f64::__Cr_ctor_T_494ed(
         weights,
-        initializer_list_f64 {
+        initializer_list::<f64> {
             __begin_: &[
                 Tunable::call(kClassMemberFieldWeight.p()),
                 Tunable::call(kClassMemberMethodWeight.p()),
@@ -824,15 +912,15 @@ pub unsafe fn PlanClassMembers(
             }
         }
         m.is_static = Random::Chance(r, (*settings).static_chance);
-        let pair: bool = m.kind == class_member_plan_kind::kGetter
+        let pair = m.kind == class_member_plan_kind::kGetter
             && Random::Chance(r, Tunable::call(kClassMemberAccessorPairChance.p()));
         if Random::Chance(r, Tunable::call(kClassMemberPrivateChance.p())) {
-            let name: string_view = if m.kind == class_member_plan_kind::kMethod {
-                FreePrivateName_4(r, kPrivateMethodNames.p(), &raw const (*ret).private_names)
+            let name: basic_string_view<i8, char_traits_i8> = if m.kind == class_member_plan_kind::kMethod {
+                FreePrivateName::<4>(r, kPrivateMethodNames.p(), &raw const (*ret).private_names)
             } else {
-                FreePrivateName_6(r, kPrivateFieldNames.p(), &raw const (*ret).private_names)
+                FreePrivateName::<6>(r, kPrivateFieldNames.p(), &raw const (*ret).private_names)
             };
-            if !name.__Cr_empty_const_13357() {
+            if !name.empty() {
                 m.key_kind = class_member_plan_key_kind::kPrivate;
                 m.name = name;
                 let mut p = PrivateName::new();
@@ -842,7 +930,7 @@ pub unsafe fn PlanClassMembers(
                 p.writable =
                     m.kind == class_member_plan_kind::kField || m.kind == class_member_plan_kind::kSetter || pair;
                 p.callable = m.kind == class_member_plan_kind::kMethod;
-                vector_PrivateName::push_back(&raw mut (*ret).private_names, &raw const p);
+                vector_PrivateName::__Cr_push_back_T_e0fab(&raw mut (*ret).private_names, &raw const p);
             }
         }
         if m.key_kind != class_member_plan_key_kind::kPrivate {
@@ -856,15 +944,15 @@ pub unsafe fn PlanClassMembers(
                 };
             }
         }
-        vector_Member::push_back(&raw mut (*ret).members, &raw const m);
+        vector_Member::__Cr_push_back_T_e0fab(&raw mut (*ret).members, &raw const m);
         if pair && m.key_kind != class_member_plan_key_kind::kComputed {
             let mut setter = m;
             setter.kind = class_member_plan_kind::kSetter;
-            vector_Member::push_back(&raw mut (*ret).members, &raw const setter);
+            vector_Member::__Cr_push_back_T_e0fab(&raw mut (*ret).members, &raw const setter);
         }
         i = i.wrapping_add(1);
     }
-    _plan.forget();
+    core::mem::forget(_plan);
 }
 
 pub unsafe fn BuildClassMembers(
@@ -872,7 +960,7 @@ pub unsafe fn BuildClassMembers(
     cg: *mut CodeGen,
     settings: *const ClassMemberSettings,
     plan: *const ClassMemberPlan,
-    members: *mut vector_Node_ptr,
+    members: *mut __Cr_vector_Node_ptr_bfb49,
 ) {
     for m in rt::each(
         vector_Member::begin_const(&raw const (*plan).members).__i_,
@@ -880,7 +968,7 @@ pub unsafe fn BuildClassMembers(
     ) {
         let member = BuildMember(ctx, cg, settings, plan, m);
         if !member.is_null() {
-            vector_Node_ptr::__Cr_push_back_Node_ptr_ref_8e021(members, &raw const member);
+            __Cr_vector_Node_ptr_bfb49::__Cr_push_back_T_7444b(members, member);
         }
     }
 }
@@ -888,10 +976,10 @@ pub unsafe fn BuildClassMembers(
 impl ScopedPrivateNames {
     pub unsafe fn ctor(this: *mut Self, ctx: *mut GenContext, names: *const vector_PrivateName) {
         (*this).ctx_ = ctx;
-        vector_PrivateName::ctor(&raw mut (*this).saved_, &raw const (*ctx).syntax.private_names);
+        vector_PrivateName::__Cr_ctor_T_44dc3::<21>(&raw mut (*this).saved_, &raw const (*ctx).syntax.private_names);
         (*this).restored_ = false;
         rt::local!(all, vector_PrivateName);
-        vector_PrivateName::ctor(all, names);
+        vector_PrivateName::__Cr_ctor_T_44dc3::<21>(all, names);
         let _all = rt::guard(all);
         for p in rt::each(
             vector_PrivateName::begin(&raw mut (*this).saved_).__i_,
@@ -904,13 +992,10 @@ impl ScopedPrivateNames {
             ) {
                 let mut outer = *p;
                 outer.outer = true;
-                vector_PrivateName::push_back(all, &raw const outer);
+                vector_PrivateName::__Cr_push_back_T_e0fab(all, &raw const outer);
             }
         }
-        vector_PrivateName::__Cr_op_assign_vector_PrivateName_ref_26383(
-            &raw mut (*(*this).ctx_).syntax.private_names,
-            all,
-        );
+        vector_PrivateName::__Cr_op_assign_T_3184f(&raw mut (*(*this).ctx_).syntax.private_names, all);
     }
 }
 
@@ -930,12 +1015,12 @@ impl ScopedPrivateNames_ctor_Lambda {
 impl ScopedPrivateNames {
     pub unsafe fn dtor(this: *mut Self) {
         Self::Restore(this);
-        vector_PrivateName::dtor(&raw mut (*this).saved_);
+        vector_PrivateName::__Cr_dtor_6810b(&raw mut (*this).saved_);
     }
 
     pub unsafe fn Restore(this: *mut Self) {
         if !(*this).restored_ {
-            vector_PrivateName::__Cr_op_assign_vector_PrivateName_ref_26383(
+            vector_PrivateName::__Cr_op_assign_T_3184f(
                 &raw mut (*(*this).ctx_).syntax.private_names,
                 &raw mut (*this).saved_,
             );
@@ -949,18 +1034,26 @@ pub static kLiteralSetterChance: rt::Global<Tunable> = rt::Global::zeroed();
 pub unsafe fn start_kLiteralSetterChance() {
     Tunable::ctor(
         kLiteralSetterChance.p(),
-        string_view { __data_: c"codegen.object.setter_chance".as_ptr(), __size_: 28 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"codegen.object.setter_chance".as_ptr(),
+            __size_: 28,
+            _of: std::marker::PhantomData,
+        },
         0.2,
         0.0,
         1.0,
-        string_view { __data_: c"probability that an object-literal method is a setter".as_ptr(), __size_: 53 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"probability that an object-literal method is a setter".as_ptr(),
+            __size_: 53,
+            _of: std::marker::PhantomData,
+        },
     );
 }
 
 pub static kLiteralComputedChance: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_kLiteralComputedChance() {
-    Tunable::ctor(kLiteralComputedChance.p(), string_view { __data_: c"codegen.object.computed_method_chance".as_ptr(), __size_: 37 }, 0.25, 0.0, 1.0, string_view { __data_: c"probability that an object-literal method or accessor has a computed key (a symbol, a variable or a literal)".as_ptr(), __size_: 108 });
+    Tunable::ctor(kLiteralComputedChance.p(), basic_string_view::<i8, char_traits_i8> { __data_: c"codegen.object.computed_method_chance".as_ptr(), __size_: 37, _of: std::marker::PhantomData }, 0.25, 0.0, 1.0, basic_string_view::<i8, char_traits_i8> { __data_: c"probability that an object-literal method or accessor has a computed key (a symbol, a variable or a literal)".as_ptr(), __size_: 108, _of: std::marker::PhantomData });
 }
 
 pub static kLiteralMethodPoolChance: rt::Global<Tunable> = rt::Global::zeroed();
@@ -968,13 +1061,18 @@ pub static kLiteralMethodPoolChance: rt::Global<Tunable> = rt::Global::zeroed();
 pub unsafe fn start_kLiteralMethodPoolChance() {
     Tunable::ctor(
         kLiteralMethodPoolChance.p(),
-        string_view { __data_: c"codegen.object.method_pool_name_chance".as_ptr(), __size_: 38 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"codegen.object.method_pool_name_chance".as_ptr(),
+            __size_: 38,
+            _of: std::marker::PhantomData,
+        },
         0.5,
         0.0,
         1.0,
-        string_view {
+        basic_string_view::<i8, char_traits_i8> {
             __data_: c"probability that an object-literal method takes its name from the method name pool".as_ptr(),
             __size_: 82,
+            _of: std::marker::PhantomData,
         },
     );
 }
@@ -984,11 +1082,19 @@ pub static kLiteralMethodMaxParams: rt::Global<Tunable> = rt::Global::zeroed();
 pub unsafe fn start_kLiteralMethodMaxParams() {
     Tunable::ctor(
         kLiteralMethodMaxParams.p(),
-        string_view { __data_: c"codegen.object.method_max_params".as_ptr(), __size_: 32 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"codegen.object.method_max_params".as_ptr(),
+            __size_: 32,
+            _of: std::marker::PhantomData,
+        },
         2.0,
         0.0,
         16.0,
-        string_view { __data_: c"most parameters of an object-literal method".as_ptr(), __size_: 43 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"most parameters of an object-literal method".as_ptr(),
+            __size_: 43,
+            _of: std::marker::PhantomData,
+        },
     );
 }
 
@@ -997,11 +1103,19 @@ pub static kLiteralMethodAsyncChance: rt::Global<Tunable> = rt::Global::zeroed()
 pub unsafe fn start_kLiteralMethodAsyncChance() {
     Tunable::ctor(
         kLiteralMethodAsyncChance.p(),
-        string_view { __data_: c"codegen.object.method_async_chance".as_ptr(), __size_: 34 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"codegen.object.method_async_chance".as_ptr(),
+            __size_: 34,
+            _of: std::marker::PhantomData,
+        },
         0.05,
         0.0,
         1.0,
-        string_view { __data_: c"probability that an object-literal method is async only".as_ptr(), __size_: 55 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"probability that an object-literal method is async only".as_ptr(),
+            __size_: 55,
+            _of: std::marker::PhantomData,
+        },
     );
 }
 
@@ -1010,11 +1124,19 @@ pub static kLiteralMethodGeneratorChance: rt::Global<Tunable> = rt::Global::zero
 pub unsafe fn start_kLiteralMethodGeneratorChance() {
     Tunable::ctor(
         kLiteralMethodGeneratorChance.p(),
-        string_view { __data_: c"codegen.object.method_generator_chance".as_ptr(), __size_: 38 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"codegen.object.method_generator_chance".as_ptr(),
+            __size_: 38,
+            _of: std::marker::PhantomData,
+        },
         0.05,
         0.0,
         1.0,
-        string_view { __data_: c"probability that an object-literal method is a generator only".as_ptr(), __size_: 61 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"probability that an object-literal method is a generator only".as_ptr(),
+            __size_: 61,
+            _of: std::marker::PhantomData,
+        },
     );
 }
 
@@ -1023,13 +1145,18 @@ pub static kLiteralMethodAsyncGeneratorChance: rt::Global<Tunable> = rt::Global:
 pub unsafe fn start_kLiteralMethodAsyncGeneratorChance() {
     Tunable::ctor(
         kLiteralMethodAsyncGeneratorChance.p(),
-        string_view { __data_: c"codegen.object.method_async_generator_chance".as_ptr(), __size_: 44 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"codegen.object.method_async_generator_chance".as_ptr(),
+            __size_: 44,
+            _of: std::marker::PhantomData,
+        },
         0.05,
         0.0,
         1.0,
-        string_view {
+        basic_string_view::<i8, char_traits_i8> {
             __data_: c"probability that an object-literal method is an async generator".as_ptr(),
             __size_: 63,
+            _of: std::marker::PhantomData,
         },
     );
 }
@@ -1039,14 +1166,19 @@ pub static kLiteralSetterStoreChance: rt::Global<Tunable> = rt::Global::zeroed()
 pub unsafe fn start_kLiteralSetterStoreChance() {
     Tunable::ctor(
         kLiteralSetterStoreChance.p(),
-        string_view { __data_: c"codegen.object.setter_store_chance".as_ptr(), __size_: 34 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"codegen.object.setter_store_chance".as_ptr(),
+            __size_: 34,
+            _of: std::marker::PhantomData,
+        },
         0.7,
         0.0,
         1.0,
-        string_view {
+        basic_string_view::<i8, char_traits_i8> {
             __data_: c"probability that an object-literal setter stores its argument to a backing property of this"
                 .as_ptr(),
             __size_: 91,
+            _of: std::marker::PhantomData,
         },
     );
 }
@@ -1056,11 +1188,19 @@ pub static kLiteralProtoNullChance: rt::Global<Tunable> = rt::Global::zeroed();
 pub unsafe fn start_kLiteralProtoNullChance() {
     Tunable::ctor(
         kLiteralProtoNullChance.p(),
-        string_view { __data_: c"codegen.object.proto_null_chance".as_ptr(), __size_: 32 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"codegen.object.proto_null_chance".as_ptr(),
+            __size_: 32,
+            _of: std::marker::PhantomData,
+        },
         0.1,
         0.0,
         1.0,
-        string_view { __data_: c"probability that a __proto__ entry is null".as_ptr(), __size_: 42 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"probability that a __proto__ entry is null".as_ptr(),
+            __size_: 42,
+            _of: std::marker::PhantomData,
+        },
     );
 }
 
@@ -1077,13 +1217,24 @@ pub static kPrototypeTypes: rt::Const<[JsType; 10]> = rt::Const::new([
     js_type::kPromise,
 ]);
 
-pub unsafe fn LiteralKey(t: *mut Tree, name: string_view, computed: *mut bool) -> *mut Expression {
+pub unsafe fn LiteralKey(
+    t: *mut Tree,
+    name: basic_string_view<i8, char_traits_i8>,
+    computed: *mut bool,
+) -> *mut Expression {
     *computed = false;
     if name.__Cr_starts_with_i8_ptr_const_e23b3(c"Symbol.".as_ptr()) {
         *computed = true;
         return Member(
             t,
-            Id(t, string_view { __data_: c"Symbol".as_ptr(), __size_: 6 }) as *mut Expression,
+            Id(
+                t,
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"Symbol".as_ptr(),
+                    __size_: 6,
+                    _of: std::marker::PhantomData,
+                },
+            ) as *mut Expression,
             name.__Cr_substr_usize_usize_const_620df(7, usize::MAX),
         ) as *mut Expression;
     }
@@ -1093,12 +1244,12 @@ pub unsafe fn LiteralKey(t: *mut Tree, name: string_view, computed: *mut bool) -
 pub unsafe fn LiteralMethod(
     ctx: *mut GenContext,
     cg: *mut CodeGen,
-    mut name: string_view,
+    mut name: basic_string_view<i8, char_traits_i8>,
     settings: *const LiteralMemberSettings,
 ) -> *mut Node {
-    let r: *mut Random = GenContext::rng(ctx);
+    let r = GenContext::rng(ctx);
     let t = GenContext::tree(ctx);
-    let mut kind: LiteralMethod_Enum = kMethod;
+    let mut kind = kMethod;
     if Random::Chance(r, (*settings).getter_chance) {
         kind = kGetter;
     } else if Random::Chance(r, Tunable::call(kLiteralSetterChance.p())) {
@@ -1107,7 +1258,7 @@ pub unsafe fn LiteralMethod(
     if kind == kMethod && Random::Chance(r, Tunable::call(kLiteralMethodPoolChance.p())) {
         name = RandomMemberMethodName(r);
     }
-    let mut computed: bool = false;
+    let mut computed = false;
     let key: *mut Expression;
     if Random::Chance(r, Tunable::call(kLiteralComputedChance.p())) {
         key = ComputedKey(ctx, cg);
@@ -1115,15 +1266,15 @@ pub unsafe fn LiteralMethod(
     } else {
         key = LiteralKey(t, name, &raw mut computed);
     }
-    let mut is_async: bool = false;
-    let mut is_generator: bool = false;
+    let mut is_async = false;
+    let mut is_generator = false;
     if kind == kMethod {
         match {
             let mut t_2 = rt::room!([f64; 4]);
             rt::temp!(t_1, vector_f64);
-            vector_f64::ctor_initializer_list_f64(
+            vector_f64::__Cr_ctor_T_494ed(
                 t_1.p(),
-                initializer_list_f64 {
+                initializer_list::<f64> {
                     __begin_: {
                         t_2 = [
                             Tunable::call(kLiteralMethodAsyncChance.p()),
@@ -1157,29 +1308,40 @@ pub unsafe fn LiteralMethod(
     GenContext::Nested(nested, ctx, true, false, is_async, is_generator);
     let _nested = rt::guard(nested);
     (*nested).syntax.in_method = true;
-    let mut params = vector_Expression_ptr::new();
+    let mut params = __Cr_vector_Expression_ptr_1a37f::new();
     let _params = rt::guard(&raw mut params);
-    let mut param = string_view::__Cr_new_41bb1();
+    let mut param = basic_string_view::<i8, char_traits_i8>::new();
     if kind == kMethod {
         {
-            rt::temp!(t_3, vector_Expression_ptr);
+            rt::temp!(t_3, __Cr_vector_Expression_ptr_1a37f);
             CodeGen::Parameters(
                 t_3.p(),
                 cg,
                 nested,
                 Random::Range(r, 0, Tunable::AsInt(kLiteralMethodMaxParams.p()) as isize) as i32,
-                string_view { __data_: c"a".as_ptr(), __size_: 1 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"a".as_ptr(),
+                    __size_: 1,
+                    _of: std::marker::PhantomData,
+                },
                 std::ptr::null_mut::<vector_string_view>(),
                 std::ptr::null_mut::<vector_JsType>(),
             );
-            vector_Expression_ptr::op_assign(&raw mut params, t_3.live());
+            __Cr_vector_Expression_ptr_1a37f::__Cr_op_assign_T_3184f(&raw mut params, t_3.live());
         }
     } else if kind == kSetter {
-        param = Builder::FreshName((*ctx).builder, string_view { __data_: c"v".as_ptr(), __size_: 1 });
+        param = Builder::FreshName(
+            (*ctx).builder,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"v".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
+        );
         GenContext::Declare(nested, param, js_type::kUnknown, false);
     }
     let mut inner = CodeGen::new(nested);
-    rt::local!(body, vector_Statement_ptr);
+    rt::local!(body, __Cr_vector_Statement_ptr_35b77);
     CodeGen::Body(
         body,
         &raw mut inner,
@@ -1201,16 +1363,24 @@ pub unsafe fn LiteralMethod(
                 op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut backing, c"_".as_ptr(), {
                     string::ctor_string_view_0(
                         t_4.p(),
-                        if IsIdentifierName(name) { name } else { string_view { __data_: c"p".as_ptr(), __size_: 1 } },
-                        rt::zeroed!(allocator_i8),
+                        if IsIdentifierName(name) {
+                            name
+                        } else {
+                            basic_string_view::<i8, char_traits_i8> {
+                                __data_: c"p".as_ptr(),
+                                __size_: 1,
+                                _of: std::marker::PhantomData,
+                            }
+                        },
+                        rt::zeroed!(allocator<i8>),
                     );
                     t_4.live()
                 });
             }
             let _backing = rt::guard(&raw mut backing);
-            vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_2c45e(
+            __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_780bf(
                 body,
-                &mut CodeGen::Stmt(
+                CodeGen::Stmt(
                     &raw mut inner,
                     Assign(
                         t,
@@ -1226,28 +1396,32 @@ pub unsafe fn LiteralMethod(
             );
         }
     } else {
-        vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_2c45e(
+        __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_780bf(
             body,
-            &mut (Return(t, CodeGen::Value(&raw mut inner, js_type::kUnknown, (*settings).depth.wrapping_add(1)))
-                as *mut Statement),
+            Return(t, CodeGen::Value(&raw mut inner, js_type::kUnknown, (*settings).depth.wrapping_add(1)))
+                as *mut Statement,
         );
     }
     let fn_: *mut FunctionExpression = {
-        let mut t_6 = rt::room!([string_view; 1]);
+        let mut t_6 = rt::room!([basic_string_view<i8, char_traits_i8>; 1]);
         rt::temp!(t_5, vector_string_view);
-        rt::temp!(t_7, vector_Statement_ptr);
+        rt::temp!(t_7, __Cr_vector_Statement_ptr_35b77);
         Function(
             t,
-            string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: rt::EMPTY.as_ptr(),
+                __size_: 0,
+                _of: std::marker::PhantomData,
+            },
             {
                 if kind == kSetter {
-                    vector_string_view::ctor_initializer_list_string_view(
+                    vector_string_view::__Cr_ctor_T_494ed(
                         t_5.p(),
                         initializer_list_string_view {
                             __begin_: {
                                 t_6 = [param];
                                 &raw const t_6
-                            } as *const string_view,
+                            } as *const basic_string_view<i8, char_traits_i8>,
                             __size_: 1,
                         },
                     );
@@ -1257,7 +1431,7 @@ pub unsafe fn LiteralMethod(
                 t_5.live()
             },
             {
-                *t_7.p() = vector_Statement_ptr::new_vector_Statement_ptr_ref(body);
+                *t_7.p() = __Cr_vector_Statement_ptr_35b77::__Cr_new_T_8c437(body);
                 t_7.live()
             },
             is_async,
@@ -1265,7 +1439,10 @@ pub unsafe fn LiteralMethod(
         )
     };
     if kind == kMethod {
-        vector_Expression_ptr::op_assign(&raw mut (*fn_).base_FunctionData.params, &raw mut params);
+        __Cr_vector_Expression_ptr_1a37f::__Cr_op_assign_T_3184f(
+            &raw mut (*fn_).base_FunctionData.params,
+            &raw mut params,
+        );
     }
     let property = Prop_Expression_ptr(t, key, fn_ as *mut Expression, computed);
     if kind == kMethod {
@@ -1282,7 +1459,7 @@ pub const kGetter: LiteralMethod_Enum = 1;
 pub const kSetter: LiteralMethod_Enum = 2;
 
 pub unsafe fn LiteralPrototype(ctx: *mut GenContext, cg: *mut CodeGen, depth: i32) -> *mut Node {
-    let r: *mut Random = GenContext::rng(ctx);
+    let r = GenContext::rng(ctx);
     let t = GenContext::tree(ctx);
     let mut value: *mut Expression;
     if Random::Chance(r, Tunable::call(kLiteralProtoNullChance.p())) {
@@ -1290,7 +1467,7 @@ pub unsafe fn LiteralPrototype(ctx: *mut GenContext, cg: *mut CodeGen, depth: i3
     } else {
         value = CodeGen::Variable(
             cg,
-            *(kPrototypeTypes.p() as *const JsType).add(Random::Index(r, size_JsType_10(kPrototypeTypes.p()))),
+            *(kPrototypeTypes.p() as *const JsType).add(Random::Index(r, size_34::<JsType, 10>(kPrototypeTypes.p()))),
         ) as *mut Expression;
         if value.is_null() {
             value = CodeGen::Variable(cg, js_type::kObject) as *mut Expression;
@@ -1299,48 +1476,64 @@ pub unsafe fn LiteralPrototype(ctx: *mut GenContext, cg: *mut CodeGen, depth: i3
             value = CodeGen::ObjectLiteral(cg, depth.wrapping_add(1));
         }
     }
-    Prop(t, string_view { __data_: c"__proto__".as_ptr(), __size_: 9 }, value) as *mut Node
+    Prop(
+        t,
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"__proto__".as_ptr(),
+            __size_: 9,
+            _of: std::marker::PhantomData,
+        },
+        value,
+    ) as *mut Node
 }
 
 // The variable name of `expression`, or "".
-pub unsafe fn VariableName(expression: *const Expression) -> string_view {
+pub unsafe fn VariableName(expression: *const Expression) -> basic_string_view<i8, char_traits_i8> {
     let id: *const Identifier = if !expression.is_null() {
-        Node::As_Identifier_const(expression as *const Node)
+        Node::As_const::<Identifier, { Identifier::kKind }>(expression as *const Node)
     } else {
         std::ptr::null::<Identifier>()
     };
-    if !id.is_null() { (*id).name } else { string_view::__Cr_new_41bb1() }
+    if !id.is_null() { (*id).name } else { basic_string_view::<i8, char_traits_i8>::new() }
 }
 
-pub unsafe fn RecordKeys(ctx: *mut GenContext, name: string_view, keys: *const vector_KnownKey) {
+pub unsafe fn RecordKeys(
+    ctx: *mut GenContext,
+    name: basic_string_view<i8, char_traits_i8>,
+    keys: *const vector_KnownKey,
+) {
     if vector_KnownKey::empty(keys) {
         return;
     }
-    let recorded: *mut vector_KnownKey = &raw mut (*Builder::RecordInfo((*ctx).builder, name)).keys;
+    let recorded = &raw mut (*Builder::RecordInfo((*ctx).builder, name)).keys;
     for key in rt::each(vector_KnownKey::begin_const(keys).__i_, vector_KnownKey::end_const(keys).__i_) {
         AddKnownKey(recorded, key);
     }
 }
 
-pub unsafe fn RecordDeclaredKeys(ctx: *mut GenContext, name: string_view, init: *const Expression) {
+pub unsafe fn RecordDeclaredKeys(
+    ctx: *mut GenContext,
+    name: basic_string_view<i8, char_traits_i8>,
+    init: *const Expression,
+) {
     if init.is_null() {
         return;
     }
     let t = GenContext::tree(ctx);
     let mut keys = vector_KnownKey::new();
     let _keys = rt::guard(&raw mut keys);
-    let object = Node::As_ObjectExpression_const(init as *const Node);
+    let object = Node::As_const::<ObjectExpression, { ObjectExpression::kKind }>(init as *const Node);
     if !object.is_null() {
         AddObjectLiteralKeys(t, object, &raw mut keys);
     } else {
-        let cls = Node::As_ClassExpression_const(init as *const Node);
+        let cls = Node::As_const::<ClassExpression, { ClassExpression::kKind }>(init as *const Node);
         if !cls.is_null() {
             AddClassKeys(t, (*cls).base_ClassData.body, &raw mut keys);
         } else {
-            let construct = Node::As_NewExpression_const(init as *const Node);
+            let construct = Node::As_const::<NewExpression, { NewExpression::kKind }>(init as *const Node);
             if !construct.is_null() {
                 let callee = VariableName((*construct).callee);
-                if !callee.__Cr_empty_const_13357() {
+                if !callee.empty() {
                     let info = Builder::InfoOf((*ctx).builder, callee);
                     if !info.is_null() {
                         AddInstanceKeys(&raw const (*info).keys, &raw mut keys);
@@ -1352,9 +1545,13 @@ pub unsafe fn RecordDeclaredKeys(ctx: *mut GenContext, name: string_view, init: 
     RecordKeys(ctx, name, &raw const keys);
 }
 
-pub unsafe fn RecordClassKeys(ctx: *mut GenContext, name: string_view, statement: *const Statement) {
+pub unsafe fn RecordClassKeys(
+    ctx: *mut GenContext,
+    name: basic_string_view<i8, char_traits_i8>,
+    statement: *const Statement,
+) {
     let mut cls: *const ClassData = std::ptr::null::<ClassData>();
-    let declaration = Node::As_ClassDeclaration_const(statement as *const Node);
+    let declaration = Node::As_const::<ClassDeclaration, { ClassDeclaration::kKind }>(statement as *const Node);
     if !declaration.is_null() {
         cls = if declaration.is_null() {
             std::ptr::null::<ClassData>()
@@ -1362,14 +1559,14 @@ pub unsafe fn RecordClassKeys(ctx: *mut GenContext, name: string_view, statement
             &raw const (*declaration).base_ClassData
         };
     } else {
-        let variable = Node::As_VariableDeclaration_const(statement as *const Node);
+        let variable = Node::As_const::<VariableDeclaration, { VariableDeclaration::kKind }>(statement as *const Node);
         if !variable.is_null() {
             if vector_VariableDeclarator_ptr::size(&raw const (*variable).declarations) == 1
                 && !(**vector_VariableDeclarator_ptr::op_index_const(&raw const (*variable).declarations, 0))
                     .init
                     .is_null()
             {
-                let p_ = Node::As_ClassExpression(
+                let p_ = Node::As::<ClassExpression, { ClassExpression::kKind }>(
                     (**vector_VariableDeclarator_ptr::op_index_const(&raw const (*variable).declarations, 0)).init
                         as *mut Node,
                 );
@@ -1385,17 +1582,19 @@ pub unsafe fn RecordClassKeys(ctx: *mut GenContext, name: string_view, statement
     AddClassKeys(GenContext::tree(ctx), (*cls).body, &raw mut keys);
     // The members of a known superclass, unless the class replaces them.
     let super_name = VariableName((*cls).super_class);
-    if !super_name.__Cr_empty_const_13357() {
+    if !super_name.empty() {
         let info = Builder::InfoOf((*ctx).builder, super_name);
         if !info.is_null() {
-            let range_1: *const vector_KnownKey = &raw const (*info).keys;
-            for key in rt::each(vector_KnownKey::begin_const(range_1).__i_, vector_KnownKey::end_const(range_1).__i_) {
+            for key in rt::each(
+                vector_KnownKey::begin_const(&raw const (*info).keys).__i_,
+                vector_KnownKey::end_const(&raw const (*info).keys).__i_,
+            ) {
                 if none_of___wrap_iter_KnownKey_ptr_Lambda(
                     vector_KnownKey::begin(&raw mut keys),
                     vector_KnownKey::end(&raw mut keys),
                     RecordClassKeys_Lambda { key },
                 ) {
-                    vector_KnownKey::push_back(&raw mut keys, key);
+                    vector_KnownKey::__Cr_push_back_T_e0fab(&raw mut keys, key);
                 }
             }
         }
@@ -1417,21 +1616,21 @@ impl RecordClassKeys_Lambda {
 }
 
 pub unsafe fn RecordStore(ctx: *mut GenContext, target: *const Expression, value: *const Expression) {
-    let member = Node::As_MemberExpression_const(target as *const Node);
+    let member = Node::As_const::<MemberExpression, { MemberExpression::kKind }>(target as *const Node);
     if member.is_null() {
         return;
     }
     let object = VariableName((*member).object);
     let key = KeyName(GenContext::tree(ctx), (*member).property, (*member).computed);
-    if object.__Cr_empty_const_13357() || key.__Cr_empty_const_13357() {
+    if object.empty() || key.empty() {
         return;
     }
     {
         let mut t_2 = rt::room!([KnownKey; 1]);
         rt::temp!(t_1, vector_KnownKey);
-        vector_KnownKey::ctor(
+        vector_KnownKey::__Cr_ctor_T_8ffb9::<25>(
             t_1.p(),
-            initializer_list_KnownKey {
+            initializer_list::<KnownKey> {
                 __begin_: {
                     t_2 = [KnownKey {
                         name: key,
@@ -1448,50 +1647,61 @@ pub unsafe fn RecordStore(ctx: *mut GenContext, target: *const Expression, value
     }
 }
 
-pub unsafe fn RandomKnownKey(ctx: *mut GenContext, object: *const Expression, methods_only: bool) -> optional_KnownKey {
+pub unsafe fn RandomKnownKey(
+    ctx: *mut GenContext,
+    object: *const Expression,
+    methods_only: bool,
+) -> __Cr_optional_15d95<KnownKey> {
     let name = VariableName(object);
-    if name.__Cr_empty_const_13357() {
-        return optional_KnownKey::new(nullopt);
+    if name.empty() {
+        return __Cr_optional_15d95::<KnownKey>::__Cr_new_nullopt_t_7c9c5(nullopt);
     }
     let info = Builder::InfoOf((*ctx).builder, name);
     if info.is_null() {
-        return optional_KnownKey::new(nullopt);
+        return __Cr_optional_15d95::<KnownKey>::__Cr_new_nullopt_t_7c9c5(nullopt);
     }
     let mut candidates = vector_const_KnownKey_ptr::new();
     let _candidates = rt::guard(&raw mut candidates);
-    let range_1: *const vector_KnownKey = &raw const (*info).keys;
-    for key in rt::each(vector_KnownKey::begin_const(range_1).__i_, vector_KnownKey::end_const(range_1).__i_) {
+    for key in rt::each(
+        vector_KnownKey::begin_const(&raw const (*info).keys).__i_,
+        vector_KnownKey::end_const(&raw const (*info).keys).__i_,
+    ) {
         if !(*key).on_instance && (!methods_only || (*key).arity >= 0) {
-            vector_const_KnownKey_ptr::push_back(&raw mut candidates, &mut { key });
+            vector_const_KnownKey_ptr::__Cr_push_back_T_780bf(&raw mut candidates, key);
         }
     }
     if vector_const_KnownKey_ptr::empty(&raw const candidates) {
-        return optional_KnownKey::new(nullopt);
+        return __Cr_optional_15d95::<KnownKey>::__Cr_new_nullopt_t_7c9c5(nullopt);
     }
-    optional_KnownKey::new_KnownKey_ref_0(*Random::Pick_const_KnownKey_ptr(GenContext::rng(ctx), &raw mut candidates))
+    __Cr_optional_15d95::<KnownKey>::__Cr_new_T_389_bd653(*Random::Pick_83::<*const KnownKey>(
+        GenContext::rng(ctx),
+        &raw mut candidates,
+    ))
 }
 
-pub unsafe fn KnownKeyOf(ctx: *mut GenContext, target: *const Expression) -> optional_KnownKey {
-    let member = Node::As_MemberExpression_const(target as *const Node);
+pub unsafe fn KnownKeyOf(ctx: *mut GenContext, target: *const Expression) -> __Cr_optional_15d95<KnownKey> {
+    let member = Node::As_const::<MemberExpression, { MemberExpression::kKind }>(target as *const Node);
     if member.is_null() {
-        return optional_KnownKey::new(nullopt);
+        return __Cr_optional_15d95::<KnownKey>::__Cr_new_nullopt_t_7c9c5(nullopt);
     }
     let object = VariableName((*member).object);
     let key = KeyName(GenContext::tree(ctx), (*member).property, (*member).computed);
-    if object.__Cr_empty_const_13357() || key.__Cr_empty_const_13357() {
-        return optional_KnownKey::new(nullopt);
+    if object.empty() || key.empty() {
+        return __Cr_optional_15d95::<KnownKey>::__Cr_new_nullopt_t_7c9c5(nullopt);
     }
     let info = Builder::InfoOf((*ctx).builder, object);
     if info.is_null() {
-        return optional_KnownKey::new(nullopt);
+        return __Cr_optional_15d95::<KnownKey>::__Cr_new_nullopt_t_7c9c5(nullopt);
     }
-    let range_1: *const vector_KnownKey = &raw const (*info).keys;
-    for known in rt::each(vector_KnownKey::begin_const(range_1).__i_, vector_KnownKey::end_const(range_1).__i_) {
+    for known in rt::each(
+        vector_KnownKey::begin_const(&raw const (*info).keys).__i_,
+        vector_KnownKey::end_const(&raw const (*info).keys).__i_,
+    ) {
         if !(*known).on_instance && op_eq_i8_char_traits_i8_1((*known).name, key) {
-            return optional_KnownKey::new_KnownKey_ref_0(known);
+            return __Cr_optional_15d95::<KnownKey>::__Cr_new_T_389_bd653(known);
         }
     }
-    optional_KnownKey::new(nullopt)
+    __Cr_optional_15d95::<KnownKey>::__Cr_new_nullopt_t_7c9c5(nullopt)
 }
 
 pub static kPrivateAccessThisChance: rt::Global<Tunable> = rt::Global::zeroed();
@@ -1499,13 +1709,18 @@ pub static kPrivateAccessThisChance: rt::Global<Tunable> = rt::Global::zeroed();
 pub unsafe fn start_kPrivateAccessThisChance() {
     Tunable::ctor(
         kPrivateAccessThisChance.p(),
-        string_view { __data_: c"generators.PrivateAccess.this_chance".as_ptr(), __size_: 36 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"generators.PrivateAccess.this_chance".as_ptr(),
+            __size_: 36,
+            _of: std::marker::PhantomData,
+        },
         0.75,
         0.0,
         1.0,
-        string_view {
+        basic_string_view::<i8, char_traits_i8> {
             __data_: c"probability that the receiver is this when this has the private name".as_ptr(),
             __size_: 68,
+            _of: std::marker::PhantomData,
         },
     );
 }
@@ -1515,11 +1730,19 @@ pub static kPrivateAccessGuardChance: rt::Global<Tunable> = rt::Global::zeroed()
 pub unsafe fn start_kPrivateAccessGuardChance() {
     Tunable::ctor(
         kPrivateAccessGuardChance.p(),
-        string_view { __data_: c"generators.PrivateAccess.guard_chance".as_ptr(), __size_: 37 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"generators.PrivateAccess.guard_chance".as_ptr(),
+            __size_: 37,
+            _of: std::marker::PhantomData,
+        },
         0.1,
         0.0,
         1.0,
-        string_view { __data_: c"probability that an access on this is in a try block too".as_ptr(), __size_: 56 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"probability that an access on this is in a try block too".as_ptr(),
+            __size_: 56,
+            _of: std::marker::PhantomData,
+        },
     );
 }
 
@@ -1528,11 +1751,19 @@ pub static kPrivateAccessBrandCheckChance: rt::Global<Tunable> = rt::Global::zer
 pub unsafe fn start_kPrivateAccessBrandCheckChance() {
     Tunable::ctor(
         kPrivateAccessBrandCheckChance.p(),
-        string_view { __data_: c"generators.PrivateAccess.brand_check_chance".as_ptr(), __size_: 43 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"generators.PrivateAccess.brand_check_chance".as_ptr(),
+            __size_: 43,
+            _of: std::marker::PhantomData,
+        },
         0.15,
         0.0,
         1.0,
-        string_view { __data_: c"probability of a brand check (#x in o) instead of an access".as_ptr(), __size_: 59 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"probability of a brand check (#x in o) instead of an access".as_ptr(),
+            __size_: 59,
+            _of: std::marker::PhantomData,
+        },
     );
 }
 
@@ -1541,11 +1772,19 @@ pub static kPrivateAccessOptionalChance: rt::Global<Tunable> = rt::Global::zeroe
 pub unsafe fn start_kPrivateAccessOptionalChance() {
     Tunable::ctor(
         kPrivateAccessOptionalChance.p(),
-        string_view { __data_: c"generators.PrivateAccess.optional_chance".as_ptr(), __size_: 40 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"generators.PrivateAccess.optional_chance".as_ptr(),
+            __size_: 40,
+            _of: std::marker::PhantomData,
+        },
         0.1,
         0.0,
         1.0,
-        string_view { __data_: c"probability that a load is an optional chain (o?.#x)".as_ptr(), __size_: 52 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"probability that a load is an optional chain (o?.#x)".as_ptr(),
+            __size_: 52,
+            _of: std::marker::PhantomData,
+        },
     );
 }
 
@@ -1554,13 +1793,18 @@ pub static kPrivateAccessUpdateChance: rt::Global<Tunable> = rt::Global::zeroed(
 pub unsafe fn start_kPrivateAccessUpdateChance() {
     Tunable::ctor(
         kPrivateAccessUpdateChance.p(),
-        string_view { __data_: c"generators.PrivateAccess.update_chance".as_ptr(), __size_: 38 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"generators.PrivateAccess.update_chance".as_ptr(),
+            __size_: 38,
+            _of: std::marker::PhantomData,
+        },
         0.2,
         0.0,
         1.0,
-        string_view {
+        basic_string_view::<i8, char_traits_i8> {
             __data_: c"probability that a store to a readable name is a compound assignment or an increment".as_ptr(),
             __size_: 84,
+            _of: std::marker::PhantomData,
         },
     );
 }
@@ -1570,106 +1814,142 @@ pub static kPrivateAccessMaxArgs: rt::Global<Tunable> = rt::Global::zeroed();
 pub unsafe fn start_kPrivateAccessMaxArgs() {
     Tunable::ctor(
         kPrivateAccessMaxArgs.p(),
-        string_view { __data_: c"generators.PrivateAccess.max_args".as_ptr(), __size_: 33 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"generators.PrivateAccess.max_args".as_ptr(),
+            __size_: 33,
+            _of: std::marker::PhantomData,
+        },
         3.0,
         0.0,
         16.0,
-        string_view { __data_: c"most arguments of a private method call".as_ptr(), __size_: 39 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"most arguments of a private method call".as_ptr(),
+            __size_: 39,
+            _of: std::marker::PhantomData,
+        },
     );
 }
 
-pub unsafe fn GenPrivateAccess(ctx: *mut GenContext, cg: *mut CodeGen, mut out: *mut vector_Statement_ptr) -> bool {
-    let r: *mut Random = GenContext::rng(ctx);
+pub unsafe fn GenPrivateAccess(
+    ctx: *mut GenContext,
+    cg: *mut CodeGen,
+    mut out: *mut __Cr_vector_Statement_ptr_35b77,
+) -> bool {
+    let r = GenContext::rng(ctx);
     let mut t = GenContext::tree(ctx);
     if vector_PrivateName::empty(&raw const (*ctx).syntax.private_names) {
         return false;
     }
-    let name = *Random::Pick_PrivateName(r, &raw mut (*ctx).syntax.private_names);
-    let s: *const Builder_Context = &raw const (*ctx).syntax;
+    let name = *Random::Pick_83::<PrivateName>(r, &raw mut (*ctx).syntax.private_names);
+    let s = &raw const (*ctx).syntax;
     // `this` before super() in a derived constructor is a ReferenceError.
-    let this_usable: bool = (*s).has_this && (*s).class_this && !((*s).in_constructor && (*s).has_super_class);
-    let this_fits: bool = this_usable && !name.outer && name.is_static == (*s).static_member;
+    let this_usable = (*s).has_this && (*s).class_this && !((*s).in_constructor && (*s).has_super_class);
+    let this_fits = this_usable && !name.outer && name.is_static == (*s).static_member;
     let guarded = GenPrivateAccess_Lambda { out: &raw mut out, t: &raw mut t };
     if Random::Chance(r, Tunable::call(kPrivateAccessBrandCheckChance.p())) {
         // `#x in o` throws only if o is not an object.
-        let on_this: bool = this_usable && Random::Coin(r);
+        let on_this = this_usable && Random::Coin(r);
         let object: *mut Expression = if on_this { This(t) as *mut Expression } else { CodeGen::ObjectLike(cg) };
         let check = Binary(t, binary_op::kIn, PrivateId(t, name.name) as *mut Expression, object) as *mut Expression;
         if on_this {
-            vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_2c45e(
+            __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_780bf(
                 out,
-                &mut CodeGen::Declare(cg, check, js_type::kBoolean, string_view { __data_: c"b".as_ptr(), __size_: 1 }),
+                CodeGen::Declare(
+                    cg,
+                    check,
+                    js_type::kBoolean,
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"b".as_ptr(),
+                        __size_: 1,
+                        _of: std::marker::PhantomData,
+                    },
+                ),
             );
         } else {
             {
-                rt::local!(range_1, vector_Statement_ptr);
+                rt::local!(range_1, __Cr_vector_Statement_ptr_35b77);
                 CodeGen::DeclareGuarded(
                     range_1,
                     cg,
                     check,
                     js_type::kBoolean,
-                    string_view { __data_: c"b".as_ptr(), __size_: 1 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"b".as_ptr(),
+                        __size_: 1,
+                        _of: std::marker::PhantomData,
+                    },
                 );
                 let ___range3 = rt::guard(range_1);
-                for st in rt::values(vector_Statement_ptr::begin(range_1).__i_, vector_Statement_ptr::end(range_1).__i_)
-                {
-                    vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_7ac48(out, &raw const st);
+                for st in rt::values(
+                    __Cr_vector_Statement_ptr_35b77::begin(range_1).__i_,
+                    __Cr_vector_Statement_ptr_35b77::end(range_1).__i_,
+                ) {
+                    __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_7444b(out, st);
                 }
             }
         }
         return true;
     }
-    let on_this: bool = this_fits && Random::Chance(r, Tunable::call(kPrivateAccessThisChance.p()));
+    let on_this = this_fits && Random::Chance(r, Tunable::call(kPrivateAccessThisChance.p()));
     let receiver: *mut Expression = if on_this { This(t) as *mut Expression } else { CodeGen::ObjectLike(cg) };
-    let guard: bool = !on_this || Random::Chance(r, Tunable::call(kPrivateAccessGuardChance.p()));
+    let guard = !on_this || Random::Chance(r, Tunable::call(kPrivateAccessGuardChance.p()));
     // Choose an operation that the kind of the name allows.
     let mut ops = vector_i32::new();
     let _ops = rt::guard(&raw mut ops);
     if name.readable {
-        vector_i32::__Cr_push_back_i32_ref_f0add(&raw mut ops, &mut 0);
+        vector_i32::__Cr_push_back_T_780bf(&raw mut ops, 0);
     }
     if name.writable {
-        vector_i32::__Cr_push_back_i32_ref_f0add(&raw mut ops, &mut 1);
+        vector_i32::__Cr_push_back_T_780bf(&raw mut ops, 1);
     }
     if name.callable {
-        vector_i32::__Cr_push_back_i32_ref_f0add(&raw mut ops, &mut 2);
-        vector_i32::__Cr_push_back_i32_ref_f0add(&raw mut ops, &mut 2);
+        vector_i32::__Cr_push_back_T_780bf(&raw mut ops, 2);
+        vector_i32::__Cr_push_back_T_780bf(&raw mut ops, 2);
     }
     if vector_i32::empty(&raw const ops) {
         return false;
     }
-    match *Random::Pick_i32(r, &raw mut ops) {
+    match *Random::Pick_83::<i32>(r, &raw mut ops) {
         0 => {
             let mut load = PrivateMember(t, receiver, name.name) as *mut Expression;
             if Random::Chance(r, Tunable::call(kPrivateAccessOptionalChance.p())) {
-                (*Node::Cast_MemberExpression(load as *mut Node)).optional = true;
+                (*Node::Cast::<MemberExpression>(load as *mut Node)).optional = true;
                 load = Chain(t, load) as *mut Expression;
             }
             if guard {
                 {
-                    rt::local!(range_2, vector_Statement_ptr);
+                    rt::local!(range_2, __Cr_vector_Statement_ptr_35b77);
                     CodeGen::DeclareGuarded(
                         range_2,
                         cg,
                         load,
                         js_type::kUnknown,
-                        string_view { __data_: c"v".as_ptr(), __size_: 1 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"v".as_ptr(),
+                            __size_: 1,
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let ___range4 = rt::guard(range_2);
-                    for st in
-                        rt::values(vector_Statement_ptr::begin(range_2).__i_, vector_Statement_ptr::end(range_2).__i_)
-                    {
-                        vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_7ac48(out, &raw const st);
+                    for st in rt::values(
+                        __Cr_vector_Statement_ptr_35b77::begin(range_2).__i_,
+                        __Cr_vector_Statement_ptr_35b77::end(range_2).__i_,
+                    ) {
+                        __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_7444b(out, st);
                     }
                 }
             } else {
-                vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_2c45e(
+                __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_780bf(
                     out,
-                    &mut CodeGen::Declare(
+                    CodeGen::Declare(
                         cg,
                         load,
                         js_type::kUnknown,
-                        string_view { __data_: c"v".as_ptr(), __size_: 1 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"v".as_ptr(),
+                            __size_: 1,
+                            _of: std::marker::PhantomData,
+                        },
                     ),
                 );
             }
@@ -1698,7 +1978,7 @@ pub unsafe fn GenPrivateAccess(ctx: *mut GenContext, cg: *mut CodeGen, mut out: 
         }
         _ => {
             let call: *mut Expression = {
-                rt::temp!(t_1, vector_Expression_ptr);
+                rt::temp!(t_1, __Cr_vector_Expression_ptr_1a37f);
                 Call(t, PrivateMember(t, receiver, name.name) as *mut Expression, {
                     CodeGen::Arguments_i32(t_1.p(), cg, 0, Tunable::AsInt(kPrivateAccessMaxArgs.p()));
                     t_1.live()
@@ -1706,29 +1986,38 @@ pub unsafe fn GenPrivateAccess(ctx: *mut GenContext, cg: *mut CodeGen, mut out: 
             };
             if guard {
                 {
-                    rt::local!(range_3, vector_Statement_ptr);
+                    rt::local!(range_3, __Cr_vector_Statement_ptr_35b77);
                     CodeGen::DeclareGuarded(
                         range_3,
                         cg,
                         call,
                         js_type::kUnknown,
-                        string_view { __data_: c"v".as_ptr(), __size_: 1 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"v".as_ptr(),
+                            __size_: 1,
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let ___range4_2 = rt::guard(range_3);
-                    for st in
-                        rt::values(vector_Statement_ptr::begin(range_3).__i_, vector_Statement_ptr::end(range_3).__i_)
-                    {
-                        vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_7ac48(out, &raw const st);
+                    for st in rt::values(
+                        __Cr_vector_Statement_ptr_35b77::begin(range_3).__i_,
+                        __Cr_vector_Statement_ptr_35b77::end(range_3).__i_,
+                    ) {
+                        __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_7444b(out, st);
                     }
                 }
             } else {
-                vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_2c45e(
+                __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_780bf(
                     out,
-                    &mut CodeGen::Declare(
+                    CodeGen::Declare(
                         cg,
                         call,
                         js_type::kUnknown,
-                        string_view { __data_: c"v".as_ptr(), __size_: 1 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"v".as_ptr(),
+                            __size_: 1,
+                            _of: std::marker::PhantomData,
+                        },
                     ),
                 );
             }
@@ -1740,7 +2029,7 @@ pub unsafe fn GenPrivateAccess(ctx: *mut GenContext, cg: *mut CodeGen, mut out: 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GenPrivateAccess_Lambda {
-    pub out: *mut *mut vector_Statement_ptr,
+    pub out: *mut *mut __Cr_vector_Statement_ptr_35b77,
     pub t: *mut *mut Tree,
 }
 
@@ -1749,17 +2038,17 @@ impl GenPrivateAccess_Lambda {
     pub unsafe fn call(this: *const Self, statement: *mut Statement, guard: bool) {
         {
             let mut t_2 = rt::room!([*mut Statement; 1]);
-            rt::temp!(t_1, vector_Statement_ptr);
-            rt::temp!(t_3, vector_Statement_ptr);
-            vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_2c45e(
+            rt::temp!(t_1, __Cr_vector_Statement_ptr_35b77);
+            rt::temp!(t_3, __Cr_vector_Statement_ptr_35b77);
+            __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_780bf(
                 *(*this).out,
-                &mut if guard {
+                if guard {
                     Try(
                         *(*this).t,
                         {
-                            vector_Statement_ptr::ctor_initializer_list_Statement_ptr(
+                            __Cr_vector_Statement_ptr_35b77::__Cr_ctor_T_494ed(
                                 t_1.p(),
-                                initializer_list_Statement_ptr {
+                                initializer_list::<*mut Statement> {
                                     __begin_: {
                                         t_2 = [statement];
                                         &raw const t_2
@@ -1769,12 +2058,16 @@ impl GenPrivateAccess_Lambda {
                             );
                             t_1.live()
                         },
-                        string_view { __data_: c"e".as_ptr(), __size_: 1 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"e".as_ptr(),
+                            __size_: 1,
+                            _of: std::marker::PhantomData,
+                        },
                         {
-                            *t_3.p() = vector_Statement_ptr::new();
+                            *t_3.p() = __Cr_vector_Statement_ptr_35b77::new();
                             t_3.live()
                         },
-                        std::ptr::null_mut::<vector_Statement_ptr>(),
+                        std::ptr::null_mut::<__Cr_vector_Statement_ptr_35b77>(),
                     ) as *mut Statement
                 } else {
                     statement
@@ -1789,11 +2082,19 @@ pub static kSuperAccessLoadWeight: rt::Global<Tunable> = rt::Global::zeroed();
 pub unsafe fn start_kSuperAccessLoadWeight() {
     Tunable::ctor(
         kSuperAccessLoadWeight.p(),
-        string_view { __data_: c"generators.SuperAccess.load_weight".as_ptr(), __size_: 34 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"generators.SuperAccess.load_weight".as_ptr(),
+            __size_: 34,
+            _of: std::marker::PhantomData,
+        },
         4.0,
         0.0,
         1e02,
-        string_view { __data_: c"relative weight of super.p and super[k] loads".as_ptr(), __size_: 45 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"relative weight of super.p and super[k] loads".as_ptr(),
+            __size_: 45,
+            _of: std::marker::PhantomData,
+        },
     );
 }
 
@@ -1802,11 +2103,19 @@ pub static kSuperAccessStoreWeight: rt::Global<Tunable> = rt::Global::zeroed();
 pub unsafe fn start_kSuperAccessStoreWeight() {
     Tunable::ctor(
         kSuperAccessStoreWeight.p(),
-        string_view { __data_: c"generators.SuperAccess.store_weight".as_ptr(), __size_: 35 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"generators.SuperAccess.store_weight".as_ptr(),
+            __size_: 35,
+            _of: std::marker::PhantomData,
+        },
         4.0,
         0.0,
         1e02,
-        string_view { __data_: c"relative weight of super.p = v and super[k] = v stores".as_ptr(), __size_: 54 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"relative weight of super.p = v and super[k] = v stores".as_ptr(),
+            __size_: 54,
+            _of: std::marker::PhantomData,
+        },
     );
 }
 
@@ -1815,11 +2124,19 @@ pub static kSuperAccessUpdateWeight: rt::Global<Tunable> = rt::Global::zeroed();
 pub unsafe fn start_kSuperAccessUpdateWeight() {
     Tunable::ctor(
         kSuperAccessUpdateWeight.p(),
-        string_view { __data_: c"generators.SuperAccess.update_weight".as_ptr(), __size_: 36 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"generators.SuperAccess.update_weight".as_ptr(),
+            __size_: 36,
+            _of: std::marker::PhantomData,
+        },
         1.0,
         0.0,
         1e02,
-        string_view { __data_: c"relative weight of super.p op= v updates".as_ptr(), __size_: 40 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"relative weight of super.p op= v updates".as_ptr(),
+            __size_: 40,
+            _of: std::marker::PhantomData,
+        },
     );
 }
 
@@ -1828,11 +2145,19 @@ pub static kSuperAccessCallWeight: rt::Global<Tunable> = rt::Global::zeroed();
 pub unsafe fn start_kSuperAccessCallWeight() {
     Tunable::ctor(
         kSuperAccessCallWeight.p(),
-        string_view { __data_: c"generators.SuperAccess.call_weight".as_ptr(), __size_: 34 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"generators.SuperAccess.call_weight".as_ptr(),
+            __size_: 34,
+            _of: std::marker::PhantomData,
+        },
         2.0,
         0.0,
         1e02,
-        string_view { __data_: c"relative weight of super.m(...) calls".as_ptr(), __size_: 37 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"relative weight of super.m(...) calls".as_ptr(),
+            __size_: 37,
+            _of: std::marker::PhantomData,
+        },
     );
 }
 
@@ -1841,13 +2166,18 @@ pub static kSuperAccessComputedChance: rt::Global<Tunable> = rt::Global::zeroed(
 pub unsafe fn start_kSuperAccessComputedChance() {
     Tunable::ctor(
         kSuperAccessComputedChance.p(),
-        string_view { __data_: c"generators.SuperAccess.computed_chance".as_ptr(), __size_: 38 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"generators.SuperAccess.computed_chance".as_ptr(),
+            __size_: 38,
+            _of: std::marker::PhantomData,
+        },
         0.5,
         0.0,
         1.0,
-        string_view {
+        basic_string_view::<i8, char_traits_i8> {
             __data_: c"probability that a load or a store has a computed key (super[k])".as_ptr(),
             __size_: 64,
+            _of: std::marker::PhantomData,
         },
     );
 }
@@ -1857,13 +2187,18 @@ pub static kSuperAccessVariableKeyChance: rt::Global<Tunable> = rt::Global::zero
 pub unsafe fn start_kSuperAccessVariableKeyChance() {
     Tunable::ctor(
         kSuperAccessVariableKeyChance.p(),
-        string_view { __data_: c"generators.SuperAccess.variable_key_chance".as_ptr(), __size_: 42 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"generators.SuperAccess.variable_key_chance".as_ptr(),
+            __size_: 42,
+            _of: std::marker::PhantomData,
+        },
         0.5,
         0.0,
         1.0,
-        string_view {
+        basic_string_view::<i8, char_traits_i8> {
             __data_: c"probability that a computed key is a visible variable rather than a key literal".as_ptr(),
             __size_: 79,
+            _of: std::marker::PhantomData,
         },
     );
 }
@@ -1873,14 +2208,19 @@ pub static kSuperAccessMethodNameChance: rt::Global<Tunable> = rt::Global::zeroe
 pub unsafe fn start_kSuperAccessMethodNameChance() {
     Tunable::ctor(
         kSuperAccessMethodNameChance.p(),
-        string_view { __data_: c"generators.SuperAccess.method_name_chance".as_ptr(), __size_: 41 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"generators.SuperAccess.method_name_chance".as_ptr(),
+            __size_: 41,
+            _of: std::marker::PhantomData,
+        },
         0.3,
         0.0,
         1.0,
-        string_view {
+        basic_string_view::<i8, char_traits_i8> {
             __data_: c"probability that a load or a store uses a method name of the pool rather than a property name"
                 .as_ptr(),
             __size_: 93,
+            _of: std::marker::PhantomData,
         },
     );
 }
@@ -1888,7 +2228,7 @@ pub unsafe fn start_kSuperAccessMethodNameChance() {
 pub static kSuperAccessCommonMethodChance: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_kSuperAccessCommonMethodChance() {
-    Tunable::ctor(kSuperAccessCommonMethodChance.p(), string_view { __data_: c"generators.SuperAccess.common_method_chance".as_ptr(), __size_: 43 }, 0.5, 0.0, 1.0, string_view { __data_: c"probability that a call uses a method that every object has, rather than a method name of the pool in a try block".as_ptr(), __size_: 113 });
+    Tunable::ctor(kSuperAccessCommonMethodChance.p(), basic_string_view::<i8, char_traits_i8> { __data_: c"generators.SuperAccess.common_method_chance".as_ptr(), __size_: 43, _of: std::marker::PhantomData }, 0.5, 0.0, 1.0, basic_string_view::<i8, char_traits_i8> { __data_: c"probability that a call uses a method that every object has, rather than a method name of the pool in a try block".as_ptr(), __size_: 113, _of: std::marker::PhantomData });
 }
 
 pub static kSuperAccessMaxArgs: rt::Global<Tunable> = rt::Global::zeroed();
@@ -1896,11 +2236,19 @@ pub static kSuperAccessMaxArgs: rt::Global<Tunable> = rt::Global::zeroed();
 pub unsafe fn start_kSuperAccessMaxArgs() {
     Tunable::ctor(
         kSuperAccessMaxArgs.p(),
-        string_view { __data_: c"generators.SuperAccess.max_args".as_ptr(), __size_: 31 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"generators.SuperAccess.max_args".as_ptr(),
+            __size_: 31,
+            _of: std::marker::PhantomData,
+        },
         3.0,
         0.0,
         16.0,
-        string_view { __data_: c"most arguments of a super method call".as_ptr(), __size_: 37 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"most arguments of a super method call".as_ptr(),
+            __size_: 37,
+            _of: std::marker::PhantomData,
+        },
     );
 }
 
@@ -1909,11 +2257,19 @@ pub static kSuperAccessDeclareChance: rt::Global<Tunable> = rt::Global::zeroed()
 pub unsafe fn start_kSuperAccessDeclareChance() {
     Tunable::ctor(
         kSuperAccessDeclareChance.p(),
-        string_view { __data_: c"generators.SuperAccess.declare_chance".as_ptr(), __size_: 37 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"generators.SuperAccess.declare_chance".as_ptr(),
+            __size_: 37,
+            _of: std::marker::PhantomData,
+        },
         0.6,
         0.0,
         1.0,
-        string_view { __data_: c"probability that the result of a call is bound to a variable".as_ptr(), __size_: 60 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"probability that the result of a call is bound to a variable".as_ptr(),
+            __size_: 60,
+            _of: std::marker::PhantomData,
+        },
     );
 }
 
@@ -1922,22 +2278,64 @@ pub unsafe fn start_kSuperAccessDeclareChance() {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CommonMethod {
-    pub name: string_view,
+    pub name: basic_string_view<i8, char_traits_i8>,
     pub arity: i32,
 }
 
 pub static kCommonMethods: rt::Const<[CommonMethod; 6]> = rt::Const::new([
-    CommonMethod { name: string_view { __data_: c"toString".as_ptr(), __size_: 8 }, arity: 0 },
-    CommonMethod { name: string_view { __data_: c"valueOf".as_ptr(), __size_: 7 }, arity: 0 },
-    CommonMethod { name: string_view { __data_: c"toLocaleString".as_ptr(), __size_: 14 }, arity: 0 },
-    CommonMethod { name: string_view { __data_: c"hasOwnProperty".as_ptr(), __size_: 14 }, arity: 1 },
-    CommonMethod { name: string_view { __data_: c"isPrototypeOf".as_ptr(), __size_: 13 }, arity: 1 },
-    CommonMethod { name: string_view { __data_: c"propertyIsEnumerable".as_ptr(), __size_: 20 }, arity: 1 },
+    CommonMethod {
+        name: basic_string_view::<i8, char_traits_i8> {
+            __data_: c"toString".as_ptr(),
+            __size_: 8,
+            _of: std::marker::PhantomData,
+        },
+        arity: 0,
+    },
+    CommonMethod {
+        name: basic_string_view::<i8, char_traits_i8> {
+            __data_: c"valueOf".as_ptr(),
+            __size_: 7,
+            _of: std::marker::PhantomData,
+        },
+        arity: 0,
+    },
+    CommonMethod {
+        name: basic_string_view::<i8, char_traits_i8> {
+            __data_: c"toLocaleString".as_ptr(),
+            __size_: 14,
+            _of: std::marker::PhantomData,
+        },
+        arity: 0,
+    },
+    CommonMethod {
+        name: basic_string_view::<i8, char_traits_i8> {
+            __data_: c"hasOwnProperty".as_ptr(),
+            __size_: 14,
+            _of: std::marker::PhantomData,
+        },
+        arity: 1,
+    },
+    CommonMethod {
+        name: basic_string_view::<i8, char_traits_i8> {
+            __data_: c"isPrototypeOf".as_ptr(),
+            __size_: 13,
+            _of: std::marker::PhantomData,
+        },
+        arity: 1,
+    },
+    CommonMethod {
+        name: basic_string_view::<i8, char_traits_i8> {
+            __data_: c"propertyIsEnumerable".as_ptr(),
+            __size_: 20,
+            _of: std::marker::PhantomData,
+        },
+        arity: 1,
+    },
 ]);
 
 // `super.<name>` or `super[key]`.
 pub unsafe fn SuperMember(ctx: *mut GenContext, cg: *mut CodeGen) -> *mut Expression {
-    let r: *mut Random = GenContext::rng(ctx);
+    let r = GenContext::rng(ctx);
     let t = GenContext::tree(ctx);
     if Random::Chance(r, Tunable::call(kSuperAccessComputedChance.p())) {
         let mut key: *mut Expression = std::ptr::null_mut::<Expression>();
@@ -1949,88 +2347,109 @@ pub unsafe fn SuperMember(ctx: *mut GenContext, cg: *mut CodeGen) -> *mut Expres
         }
         return Index(t, Tree::New_Super(t, -1, -1) as *mut Expression, key) as *mut Expression;
     }
-    let name: string_view = if Random::Chance(r, Tunable::call(kSuperAccessMethodNameChance.p())) {
-        RandomMemberMethodName(r)
-    } else {
-        RandomMemberPropertyName(r)
-    };
+    let name: basic_string_view<i8, char_traits_i8> =
+        if Random::Chance(r, Tunable::call(kSuperAccessMethodNameChance.p())) {
+            RandomMemberMethodName(r)
+        } else {
+            RandomMemberPropertyName(r)
+        };
     CodeGen::Property_string_view(cg, Tree::New_Super(t, -1, -1) as *mut Expression, name)
 }
 
-pub unsafe fn SuperMethodCall(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut vector_Statement_ptr) {
-    let r: *mut Random = GenContext::rng(ctx);
+pub unsafe fn SuperMethodCall(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __Cr_vector_Statement_ptr_35b77) {
+    let r = GenContext::rng(ctx);
     let t = GenContext::tree(ctx);
     let common = Random::Chance(r, Tunable::call(kSuperAccessCommonMethodChance.p()));
-    let mut args = vector_Expression_ptr::new();
+    let mut args = __Cr_vector_Expression_ptr_1a37f::new();
     let _args = rt::guard(&raw mut args);
-    let name: string_view;
+    let name: basic_string_view<i8, char_traits_i8>;
     if common {
-        let method: *const CommonMethod =
-            (kCommonMethods.p() as *const CommonMethod).add(Random::Index(r, size_CommonMethod_6(kCommonMethods.p())));
+        let method = (kCommonMethods.p() as *const CommonMethod)
+            .add(Random::Index(r, size_34::<CommonMethod, 6>(kCommonMethods.p())));
         name = (*method).name;
         let mut i: i32 = 0;
         while i < (*method).arity {
-            vector_Expression_ptr::__Cr_push_back_Expression_ptr_ref_1345f(
+            __Cr_vector_Expression_ptr_1a37f::__Cr_push_back_T_780bf(
                 &raw mut args,
-                &mut CodeGen::Value(cg, js_type::kUnknown, 1),
+                CodeGen::Value(cg, js_type::kUnknown, 1),
             );
             i = i.wrapping_add(1);
         }
     } else {
         name = RandomMemberMethodName(r);
         {
-            rt::temp!(t_1, vector_Expression_ptr);
+            rt::temp!(t_1, __Cr_vector_Expression_ptr_1a37f);
             CodeGen::Arguments_i32(t_1.p(), cg, 0, Tunable::AsInt(kSuperAccessMaxArgs.p()));
-            vector_Expression_ptr::op_assign(&raw mut args, t_1.live());
+            __Cr_vector_Expression_ptr_1a37f::__Cr_op_assign_T_3184f(&raw mut args, t_1.live());
         }
     }
     let call = Call(
         t,
         CodeGen::Property_string_view(cg, Tree::New_Super(t, -1, -1) as *mut Expression, name),
-        &mut rt::scoped(vector_Expression_ptr::new_vector_Expression_ptr_ref(&raw mut args)).0,
+        &mut rt::scoped(__Cr_vector_Expression_ptr_1a37f::__Cr_new_T_8c437(&raw mut args)).0,
     ) as *mut Expression;
     // Before super() in a derived constructor, the call throws too.
     if !common || ((*ctx).syntax.in_constructor && (*ctx).syntax.has_super_class) {
         {
-            rt::local!(range_1, vector_Statement_ptr);
+            rt::local!(range_1, __Cr_vector_Statement_ptr_35b77);
             CodeGen::DeclareGuarded(
                 range_1,
                 cg,
                 call,
                 js_type::kUnknown,
-                string_view { __data_: c"v".as_ptr(), __size_: 1 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"v".as_ptr(),
+                    __size_: 1,
+                    _of: std::marker::PhantomData,
+                },
             );
             let ___range2 = rt::guard(range_1);
-            for s in rt::values(vector_Statement_ptr::begin(range_1).__i_, vector_Statement_ptr::end(range_1).__i_) {
-                vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_7ac48(out, &raw const s);
+            for s in rt::values(
+                __Cr_vector_Statement_ptr_35b77::begin(range_1).__i_,
+                __Cr_vector_Statement_ptr_35b77::end(range_1).__i_,
+            ) {
+                __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_7444b(out, s);
             }
         }
     } else if Random::Chance(r, Tunable::call(kSuperAccessDeclareChance.p())) {
-        vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_2c45e(
+        __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_780bf(
             out,
-            &mut CodeGen::Declare(cg, call, js_type::kUnknown, string_view { __data_: c"v".as_ptr(), __size_: 1 }),
+            CodeGen::Declare(
+                cg,
+                call,
+                js_type::kUnknown,
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"v".as_ptr(),
+                    __size_: 1,
+                    _of: std::marker::PhantomData,
+                },
+            ),
         );
     } else {
-        vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_2c45e(out, &mut CodeGen::Stmt(cg, call));
+        __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_780bf(out, CodeGen::Stmt(cg, call));
     }
 }
 
-pub unsafe fn GenSuperAccess(ctx: *mut GenContext, cg: *mut CodeGen, mut out: *mut vector_Statement_ptr) -> bool {
-    let r: *mut Random = GenContext::rng(ctx);
+pub unsafe fn GenSuperAccess(
+    ctx: *mut GenContext,
+    cg: *mut CodeGen,
+    mut out: *mut __Cr_vector_Statement_ptr_35b77,
+) -> bool {
+    let r = GenContext::rng(ctx);
     let mut t = GenContext::tree(ctx);
     if !(*ctx).syntax.in_method {
         return false;
     }
     // In a derived constructor, code before super() cannot use `super.x`:
     // the access reads `this`. Such code goes into a try block.
-    let guard: bool = (*ctx).syntax.in_constructor && (*ctx).syntax.has_super_class;
+    let guard = (*ctx).syntax.in_constructor && (*ctx).syntax.has_super_class;
     let statement = GenSuperAccess_Lambda { cg, out: &raw mut out, guard: &raw const guard, t: &raw mut t };
     match {
         let mut t_2 = rt::room!([f64; 4]);
         rt::temp!(t_1, vector_f64);
-        vector_f64::ctor_initializer_list_f64(
+        vector_f64::__Cr_ctor_T_494ed(
             t_1.p(),
-            initializer_list_f64 {
+            initializer_list::<f64> {
                 __begin_: {
                     t_2 = [
                         Tunable::call(kSuperAccessLoadWeight.p()),
@@ -2048,29 +2467,38 @@ pub unsafe fn GenSuperAccess(ctx: *mut GenContext, cg: *mut CodeGen, mut out: *m
         0 => {
             if guard {
                 {
-                    rt::local!(range_1, vector_Statement_ptr);
+                    rt::local!(range_1, __Cr_vector_Statement_ptr_35b77);
                     CodeGen::DeclareGuarded(
                         range_1,
                         cg,
                         SuperMember(ctx, cg),
                         js_type::kUnknown,
-                        string_view { __data_: c"v".as_ptr(), __size_: 1 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"v".as_ptr(),
+                            __size_: 1,
+                            _of: std::marker::PhantomData,
+                        },
                     );
                     let ___range3 = rt::guard(range_1);
-                    for s in
-                        rt::values(vector_Statement_ptr::begin(range_1).__i_, vector_Statement_ptr::end(range_1).__i_)
-                    {
-                        vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_7ac48(out, &raw const s);
+                    for s in rt::values(
+                        __Cr_vector_Statement_ptr_35b77::begin(range_1).__i_,
+                        __Cr_vector_Statement_ptr_35b77::end(range_1).__i_,
+                    ) {
+                        __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_7444b(out, s);
                     }
                 }
             } else {
-                vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_2c45e(
+                __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_780bf(
                     out,
-                    &mut CodeGen::Declare(
+                    CodeGen::Declare(
                         cg,
                         SuperMember(ctx, cg),
                         js_type::kUnknown,
-                        string_view { __data_: c"v".as_ptr(), __size_: 1 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"v".as_ptr(),
+                            __size_: 1,
+                            _of: std::marker::PhantomData,
+                        },
                     ),
                 );
             }
@@ -2111,7 +2539,7 @@ pub unsafe fn GenSuperAccess(ctx: *mut GenContext, cg: *mut CodeGen, mut out: *m
 #[derive(Clone, Copy)]
 pub struct GenSuperAccess_Lambda {
     pub cg: *mut CodeGen,
-    pub out: *mut *mut vector_Statement_ptr,
+    pub out: *mut *mut __Cr_vector_Statement_ptr_35b77,
     pub guard: *const bool,
     pub t: *mut *mut Tree,
 }
@@ -2122,17 +2550,17 @@ impl GenSuperAccess_Lambda {
         let s = CodeGen::Stmt((*this).cg, e);
         {
             let mut t_2 = rt::room!([*mut Statement; 1]);
-            rt::temp!(t_1, vector_Statement_ptr);
-            rt::temp!(t_3, vector_Statement_ptr);
-            vector_Statement_ptr::__Cr_push_back_Statement_ptr_ref_2c45e(
+            rt::temp!(t_1, __Cr_vector_Statement_ptr_35b77);
+            rt::temp!(t_3, __Cr_vector_Statement_ptr_35b77);
+            __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_780bf(
                 *(*this).out,
-                &mut if *(*this).guard {
+                if *(*this).guard {
                     Try(
                         *(*this).t,
                         {
-                            vector_Statement_ptr::ctor_initializer_list_Statement_ptr(
+                            __Cr_vector_Statement_ptr_35b77::__Cr_ctor_T_494ed(
                                 t_1.p(),
-                                initializer_list_Statement_ptr {
+                                initializer_list::<*mut Statement> {
                                     __begin_: {
                                         t_2 = [s];
                                         &raw const t_2
@@ -2142,12 +2570,16 @@ impl GenSuperAccess_Lambda {
                             );
                             t_1.live()
                         },
-                        string_view { __data_: c"e".as_ptr(), __size_: 1 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"e".as_ptr(),
+                            __size_: 1,
+                            _of: std::marker::PhantomData,
+                        },
                         {
-                            *t_3.p() = vector_Statement_ptr::new();
+                            *t_3.p() = __Cr_vector_Statement_ptr_35b77::new();
                             t_3.live()
                         },
-                        std::ptr::null_mut::<vector_Statement_ptr>(),
+                        std::ptr::null_mut::<__Cr_vector_Statement_ptr_35b77>(),
                     ) as *mut Statement
                 } else {
                     s
@@ -2162,11 +2594,19 @@ pub static kClassMemberStaticChance: rt::Global<Tunable> = rt::Global::zeroed();
 pub unsafe fn start_kClassMemberStaticChance() {
     Tunable::ctor(
         kClassMemberStaticChance.p(),
-        string_view { __data_: c"generators.ClassMember.static_chance".as_ptr(), __size_: 36 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"generators.ClassMember.static_chance".as_ptr(),
+            __size_: 36,
+            _of: std::marker::PhantomData,
+        },
         0.2,
         0.0,
         1.0,
-        string_view { __data_: c"probability that the new member is static".as_ptr(), __size_: 41 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"probability that the new member is static".as_ptr(),
+            __size_: 41,
+            _of: std::marker::PhantomData,
+        },
     );
 }
 
@@ -2175,11 +2615,19 @@ pub static kClassMemberMethodMaxParams: rt::Global<Tunable> = rt::Global::zeroed
 pub unsafe fn start_kClassMemberMethodMaxParams() {
     Tunable::ctor(
         kClassMemberMethodMaxParams.p(),
-        string_view { __data_: c"generators.ClassMember.method_max_params".as_ptr(), __size_: 40 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"generators.ClassMember.method_max_params".as_ptr(),
+            __size_: 40,
+            _of: std::marker::PhantomData,
+        },
         2.0,
         0.0,
         16.0,
-        string_view { __data_: c"most parameters of a new method".as_ptr(), __size_: 31 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"most parameters of a new method".as_ptr(),
+            __size_: 31,
+            _of: std::marker::PhantomData,
+        },
     );
 }
 
@@ -2188,11 +2636,19 @@ pub static kClassMemberMethodMaxStatements: rt::Global<Tunable> = rt::Global::ze
 pub unsafe fn start_kClassMemberMethodMaxStatements() {
     Tunable::ctor(
         kClassMemberMethodMaxStatements.p(),
-        string_view { __data_: c"generators.ClassMember.method_max_statements".as_ptr(), __size_: 44 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"generators.ClassMember.method_max_statements".as_ptr(),
+            __size_: 44,
+            _of: std::marker::PhantomData,
+        },
         3.0,
         1.0,
         64.0,
-        string_view { __data_: c"most statements in the body of a new method before its return".as_ptr(), __size_: 61 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"most statements in the body of a new method before its return".as_ptr(),
+            __size_: 61,
+            _of: std::marker::PhantomData,
+        },
     );
 }
 
@@ -2201,11 +2657,19 @@ pub static kClassMemberAsyncChance: rt::Global<Tunable> = rt::Global::zeroed();
 pub unsafe fn start_kClassMemberAsyncChance() {
     Tunable::ctor(
         kClassMemberAsyncChance.p(),
-        string_view { __data_: c"generators.ClassMember.async_chance".as_ptr(), __size_: 35 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"generators.ClassMember.async_chance".as_ptr(),
+            __size_: 35,
+            _of: std::marker::PhantomData,
+        },
         0.1,
         0.0,
         1.0,
-        string_view { __data_: c"probability that a new method is async".as_ptr(), __size_: 38 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"probability that a new method is async".as_ptr(),
+            __size_: 38,
+            _of: std::marker::PhantomData,
+        },
     );
 }
 
@@ -2214,11 +2678,19 @@ pub static kClassMemberGeneratorChance: rt::Global<Tunable> = rt::Global::zeroed
 pub unsafe fn start_kClassMemberGeneratorChance() {
     Tunable::ctor(
         kClassMemberGeneratorChance.p(),
-        string_view { __data_: c"generators.ClassMember.generator_chance".as_ptr(), __size_: 39 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"generators.ClassMember.generator_chance".as_ptr(),
+            __size_: 39,
+            _of: std::marker::PhantomData,
+        },
         0.1,
         0.0,
         1.0,
-        string_view { __data_: c"probability that a new method is a generator".as_ptr(), __size_: 44 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"probability that a new method is a generator".as_ptr(),
+            __size_: 44,
+            _of: std::marker::PhantomData,
+        },
     );
 }
 
@@ -2227,11 +2699,19 @@ pub static kClassMemberThisStoreChance: rt::Global<Tunable> = rt::Global::zeroed
 pub unsafe fn start_kClassMemberThisStoreChance() {
     Tunable::ctor(
         kClassMemberThisStoreChance.p(),
-        string_view { __data_: c"generators.ClassMember.this_store_chance".as_ptr(), __size_: 40 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"generators.ClassMember.this_store_chance".as_ptr(),
+            __size_: 40,
+            _of: std::marker::PhantomData,
+        },
         0.3,
         0.0,
         1.0,
-        string_view { __data_: c"probability that a new method stores to a property of this".as_ptr(), __size_: 58 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"probability that a new method stores to a property of this".as_ptr(),
+            __size_: 58,
+            _of: std::marker::PhantomData,
+        },
     );
 }
 
@@ -2240,13 +2720,18 @@ pub static kClassMemberSuperCallChance: rt::Global<Tunable> = rt::Global::zeroed
 pub unsafe fn start_kClassMemberSuperCallChance() {
     Tunable::ctor(
         kClassMemberSuperCallChance.p(),
-        string_view { __data_: c"generators.ClassMember.super_call_chance".as_ptr(), __size_: 40 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"generators.ClassMember.super_call_chance".as_ptr(),
+            __size_: 40,
+            _of: std::marker::PhantomData,
+        },
         0.3,
         0.0,
         1.0,
-        string_view {
+        basic_string_view::<i8, char_traits_i8> {
             __data_: c"probability that a new method of a derived class calls a super method".as_ptr(),
             __size_: 69,
+            _of: std::marker::PhantomData,
         },
     );
 }
@@ -2256,11 +2741,19 @@ pub static kLiteralMemberPropertyWeight: rt::Global<Tunable> = rt::Global::zeroe
 pub unsafe fn start_kLiteralMemberPropertyWeight() {
     Tunable::ctor(
         kLiteralMemberPropertyWeight.p(),
-        string_view { __data_: c"generators.LiteralMember.property_weight".as_ptr(), __size_: 40 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"generators.LiteralMember.property_weight".as_ptr(),
+            __size_: 40,
+            _of: std::marker::PhantomData,
+        },
         4.0,
         0.0,
         1e02,
-        string_view { __data_: c"relative weight of a plain property".as_ptr(), __size_: 35 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"relative weight of a plain property".as_ptr(),
+            __size_: 35,
+            _of: std::marker::PhantomData,
+        },
     );
 }
 
@@ -2269,11 +2762,19 @@ pub static kLiteralMemberMethodWeight: rt::Global<Tunable> = rt::Global::zeroed(
 pub unsafe fn start_kLiteralMemberMethodWeight() {
     Tunable::ctor(
         kLiteralMemberMethodWeight.p(),
-        string_view { __data_: c"generators.LiteralMember.method_weight".as_ptr(), __size_: 38 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"generators.LiteralMember.method_weight".as_ptr(),
+            __size_: 38,
+            _of: std::marker::PhantomData,
+        },
         3.0,
         0.0,
         1e02,
-        string_view { __data_: c"relative weight of a method or an accessor".as_ptr(), __size_: 42 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"relative weight of a method or an accessor".as_ptr(),
+            __size_: 42,
+            _of: std::marker::PhantomData,
+        },
     );
 }
 
@@ -2282,13 +2783,18 @@ pub static kLiteralMemberComputedWeight: rt::Global<Tunable> = rt::Global::zeroe
 pub unsafe fn start_kLiteralMemberComputedWeight() {
     Tunable::ctor(
         kLiteralMemberComputedWeight.p(),
-        string_view { __data_: c"generators.LiteralMember.computed_weight".as_ptr(), __size_: 40 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"generators.LiteralMember.computed_weight".as_ptr(),
+            __size_: 40,
+            _of: std::marker::PhantomData,
+        },
         1.0,
         0.0,
         1e02,
-        string_view {
+        basic_string_view::<i8, char_traits_i8> {
             __data_: c"relative weight of a property with a visible variable as computed key".as_ptr(),
             __size_: 69,
+            _of: std::marker::PhantomData,
         },
     );
 }
@@ -2298,11 +2804,19 @@ pub static kLiteralMemberSpreadWeight: rt::Global<Tunable> = rt::Global::zeroed(
 pub unsafe fn start_kLiteralMemberSpreadWeight() {
     Tunable::ctor(
         kLiteralMemberSpreadWeight.p(),
-        string_view { __data_: c"generators.LiteralMember.spread_weight".as_ptr(), __size_: 38 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"generators.LiteralMember.spread_weight".as_ptr(),
+            __size_: 38,
+            _of: std::marker::PhantomData,
+        },
         1.0,
         0.0,
         1e02,
-        string_view { __data_: c"relative weight of a spread of a visible object".as_ptr(), __size_: 47 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"relative weight of a spread of a visible object".as_ptr(),
+            __size_: 47,
+            _of: std::marker::PhantomData,
+        },
     );
 }
 
@@ -2311,11 +2825,19 @@ pub static kLiteralMemberProtoWeight: rt::Global<Tunable> = rt::Global::zeroed()
 pub unsafe fn start_kLiteralMemberProtoWeight() {
     Tunable::ctor(
         kLiteralMemberProtoWeight.p(),
-        string_view { __data_: c"generators.LiteralMember.proto_weight".as_ptr(), __size_: 37 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"generators.LiteralMember.proto_weight".as_ptr(),
+            __size_: 37,
+            _of: std::marker::PhantomData,
+        },
         1.0,
         0.0,
         1e02,
-        string_view { __data_: c"relative weight of a __proto__ entry, if the literal has none".as_ptr(), __size_: 61 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"relative weight of a __proto__ entry, if the literal has none".as_ptr(),
+            __size_: 61,
+            _of: std::marker::PhantomData,
+        },
     );
 }
 
@@ -2324,11 +2846,19 @@ pub static kLiteralMemberGetterChance: rt::Global<Tunable> = rt::Global::zeroed(
 pub unsafe fn start_kLiteralMemberGetterChance() {
     Tunable::ctor(
         kLiteralMemberGetterChance.p(),
-        string_view { __data_: c"generators.LiteralMember.getter_chance".as_ptr(), __size_: 38 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"generators.LiteralMember.getter_chance".as_ptr(),
+            __size_: 38,
+            _of: std::marker::PhantomData,
+        },
         0.3,
         0.0,
         1.0,
-        string_view { __data_: c"probability that a new method is a getter".as_ptr(), __size_: 41 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"probability that a new method is a getter".as_ptr(),
+            __size_: 41,
+            _of: std::marker::PhantomData,
+        },
     );
 }
 
@@ -2337,16 +2867,31 @@ pub static kLiteralMemberMaxExtraStatements: rt::Global<Tunable> = rt::Global::z
 pub unsafe fn start_kLiteralMemberMaxExtraStatements() {
     Tunable::ctor(
         kLiteralMemberMaxExtraStatements.p(),
-        string_view { __data_: c"generators.LiteralMember.max_extra_statements".as_ptr(), __size_: 45 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"generators.LiteralMember.max_extra_statements".as_ptr(),
+            __size_: 45,
+            _of: std::marker::PhantomData,
+        },
         2.0,
         0.0,
         64.0,
-        string_view { __data_: c"most statements a new method gets beyond its first one".as_ptr(), __size_: 54 },
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"most statements a new method gets beyond its first one".as_ptr(),
+            __size_: 54,
+            _of: std::marker::PhantomData,
+        },
     );
 }
 
-pub unsafe fn GenClassMember(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut vector_Statement_ptr) -> bool {
-    if (*ctx).member_owner.is_null() || !(*(*ctx).member_owner).Is_ClassBody() || (*ctx).member_out.is_null() {
+pub unsafe fn GenClassMember(
+    ctx: *mut GenContext,
+    cg: *mut CodeGen,
+    out: *mut __Cr_vector_Statement_ptr_35b77,
+) -> bool {
+    if (*ctx).member_owner.is_null()
+        || !(*(*ctx).member_owner).Is::<{ ClassBody::kKind }>()
+        || (*ctx).member_out.is_null()
+    {
         return false;
     }
     let cls = Builder::ParentOf((*ctx).builder, (*ctx).member_owner);
@@ -2379,16 +2924,14 @@ pub unsafe fn GenClassMember(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut v
             GenClassMember_Lambda_1120 { m },
         );
         if taken {
-            vector_PrivateName::erase(
+            vector_PrivateName::__Cr_erase_T_T_6f3bd::<21>(
                 &raw mut (*plan).private_names,
-                __wrap_iter_const_PrivateName_ptr::new_PrivateName_ptr_0(remove_if_e55b(
+                __wrap_iter::<*const PrivateName>::new_T_56(remove_if_e55b(
                     vector_PrivateName::begin(&raw mut (*plan).private_names),
                     vector_PrivateName::end(&raw mut (*plan).private_names),
                     GenClassMember_Lambda_1125 { m },
                 )),
-                __wrap_iter_const_PrivateName_ptr::new_PrivateName_ptr_0(vector_PrivateName::end(
-                    &raw mut (*plan).private_names,
-                )),
+                __wrap_iter::<*const PrivateName>::new_T_56(vector_PrivateName::end(&raw mut (*plan).private_names)),
             );
             (*m).key_kind = class_member_plan_key_kind::kName;
             (*m).name = if (*m).kind == class_member_plan_kind::kMethod {
@@ -2401,9 +2944,9 @@ pub unsafe fn GenClassMember(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut v
     rt::local!(private_names, ScopedPrivateNames);
     ScopedPrivateNames::ctor(private_names, ctx, &raw const (*plan).private_names);
     let _private_names = rt::guard(private_names);
-    let before = vector_Node_ptr::size((*ctx).member_out);
+    let before = __Cr_vector_Node_ptr_bfb49::size((*ctx).member_out);
     BuildClassMembers(ctx, cg, &raw const settings, plan, (*ctx).member_out);
-    vector_Node_ptr::size((*ctx).member_out) > before
+    __Cr_vector_Node_ptr_bfb49::size((*ctx).member_out) > before
 }
 
 #[repr(C)]
@@ -2432,20 +2975,26 @@ impl GenClassMember_Lambda_1125 {
     }
 }
 
-pub unsafe fn GenLiteralMember(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut vector_Statement_ptr) -> bool {
-    if (*ctx).member_owner.is_null() || !(*(*ctx).member_owner).Is_ObjectExpression() || (*ctx).member_out.is_null() {
+pub unsafe fn GenLiteralMember(
+    ctx: *mut GenContext,
+    cg: *mut CodeGen,
+    out: *mut __Cr_vector_Statement_ptr_35b77,
+) -> bool {
+    if (*ctx).member_owner.is_null()
+        || !(*(*ctx).member_owner).Is::<{ ObjectExpression::kKind }>()
+        || (*ctx).member_out.is_null()
+    {
         return false;
     }
-    let r: *mut Random = GenContext::rng(ctx);
+    let r = GenContext::rng(ctx);
     let t = GenContext::tree(ctx);
-    let object = Node::Cast_ObjectExpression((*ctx).member_owner) as *const ObjectExpression;
-    let mut has_proto: bool = false;
-    let range_1: *const vector_Node_ptr = &raw const (*object).properties;
-    let mut begin_1 = vector_Node_ptr::begin_const(range_1);
-    let end_1 = vector_Node_ptr::end_const(range_1);
-    while !op_eq___wrap_iter_const_Node_ptr_ptr_ref(begin_1, end_1) {
+    let object = Node::Cast::<ObjectExpression>((*ctx).member_owner) as *const ObjectExpression;
+    let mut has_proto = false;
+    let mut begin_1 = __Cr_vector_Node_ptr_bfb49::begin_const(&raw const (*object).properties);
+    let end_1 = __Cr_vector_Node_ptr_bfb49::end_const(&raw const (*object).properties);
+    while !__Cr_op_eq_T_T_1f82b::<*mut Node>(begin_1, end_1) {
         let node = *begin_1.op_deref() as *const Node;
-        let property = Node::As_Property_const(node);
+        let property = Node::As_const::<Property, { Property::kKind }>(node);
         if !property.is_null()
             && !(*property).computed
             && (*property).property_kind == property_kind::kInit
@@ -2453,19 +3002,23 @@ pub unsafe fn GenLiteralMember(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut
             && !(*property).shorthand
             && op_eq_i8_char_traits_i8_1(
                 KeyName(t, (*property).key, false),
-                string_view { __data_: c"__proto__".as_ptr(), __size_: 9 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"__proto__".as_ptr(),
+                    __size_: 9,
+                    _of: std::marker::PhantomData,
+                },
             )
         {
             has_proto = true;
         }
-        __wrap_iter_const_Node_ptr_ptr::op_inc(&raw mut begin_1);
+        __wrap_iter::<*const *mut Node>::__Cr_op_inc_9f5ff(&raw mut begin_1);
     }
     let member: *mut Node = match {
         let mut t_2 = rt::room!([f64; 5]);
         rt::temp!(t_1, vector_f64);
-        vector_f64::ctor_initializer_list_f64(
+        vector_f64::__Cr_ctor_T_494ed(
             t_1.p(),
-            initializer_list_f64 {
+            initializer_list::<f64> {
                 __begin_: {
                     t_2 = [
                         Tunable::call(kLiteralMemberPropertyWeight.p()),
@@ -2482,12 +3035,16 @@ pub unsafe fn GenLiteralMember(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut
         Random::Weighted(r, t_1.live())
     } {
         0 => {
-            let mut computed: bool = false;
+            let mut computed = false;
             let key = LiteralKey(t, CodeGen::PropertyName(cg), &raw mut computed);
             if !computed
                 && op_eq_i8_char_traits_i8_1(
                     KeyName(t, key, false),
-                    string_view { __data_: c"__proto__".as_ptr(), __size_: 9 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"__proto__".as_ptr(),
+                        __size_: 9,
+                        _of: std::marker::PhantomData,
+                    },
                 )
             {
                 return false;
@@ -2517,7 +3074,7 @@ pub unsafe fn GenLiteralMember(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut
         }
         _ => LiteralPrototype(ctx, cg, 1),
     };
-    vector_Node_ptr::__Cr_push_back_Node_ptr_ref_8e021((*ctx).member_out, &raw const member);
+    __Cr_vector_Node_ptr_bfb49::__Cr_push_back_T_7444b((*ctx).member_out, member);
     true
 }
 
@@ -2575,8 +3132,8 @@ impl ClassMemberPlan {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        vector_PrivateName::dtor(&raw mut (*this).private_names);
-        vector_Member::dtor(&raw mut (*this).members);
+        vector_PrivateName::__Cr_dtor_6810b(&raw mut (*this).private_names);
+        vector_Member::__Cr_dtor_6810b(&raw mut (*this).members);
     }
 }
 
@@ -2601,7 +3158,7 @@ pub struct ClassMemberPlan_Member {
     pub kind: ClassMemberPlan_Kind,
     pub key_kind: ClassMemberPlan_KeyKind,
     pub is_static: bool,
-    pub name: string_view,
+    pub name: basic_string_view<i8, char_traits_i8>,
 }
 
 impl ClassMemberPlan_Member {
@@ -2611,7 +3168,7 @@ impl ClassMemberPlan_Member {
             kind: class_member_plan_kind::kField,
             key_kind: class_member_plan_key_kind::kName,
             is_static: false,
-            name: string_view::__Cr_new_41bb1(),
+            name: basic_string_view::<i8, char_traits_i8>::new(),
         }
     }
 }

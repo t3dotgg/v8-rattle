@@ -4,15 +4,17 @@
 //
 // From src/heap/slot-set.h
 
-use crate::src::base::bit_field::{BitField_SlotType_29_3, BitField_i32_0_29};
-use crate::src::copies::lib::__vector::vector::vector_TypedSlot;
-use crate::src::heap::base::basic_slot_set::{
-    BasicSlotSet_4, BasicSlotSet_4_EmptyBucketMode, KEEP_SLOT, SlotCallbackResult,
+use crate::lib::__vector::vector::vector_TypedSlot;
+use crate::src::base::bit_field::{
+    BitField_SlotType_29_3, BitField_i32_0_29, base_kMask_06b60, base_kShift_185f4, base_kShift_445f6,
 };
-use crate::src::heap::slot_set::{SlotSet, TypedSlotSet, TypedSlotSet_IterationMode, TypedSlots_Chunk, slot_type};
+use crate::src::heap::base::basic_slot_set::{BasicSlotSet, BasicSlotSet_EmptyBucketMode, KEEP_SLOT, SlotCallbackResult};
+use crate::src::heap::slot_set::{
+    SlotSet, SlotSet_Iterate_Lambda_158, SlotSet_Iterate_Lambda_159, TypedSlotSet, TypedSlotSet_IterationMode,
+    TypedSlots_Chunk, slot_type,
+};
 use crate::src::objects::compressed_slots::CompressedMaybeObjectSlot;
 use crate::test_::unittests::heap::heap_unittest::{
-    GetRememberedSetSize_0_Lambda, GetRememberedSetSize_1_Lambda,
     HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3690,
     HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3701,
     HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3714,
@@ -35,15 +37,21 @@ impl SlotSet {
         start_bucket: usize,
         end_bucket: usize,
         mut callback: HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3690,
-        mode: BasicSlotSet_4_EmptyBucketMode,
+        mode: BasicSlotSet_EmptyBucketMode,
     ) -> usize {
-        BasicSlotSet_4::base_Iterate_0_Lambda_Lambda_usize_usize_usize_Lambda_Lambda_347_33b19(
-            this as *mut BasicSlotSet_4,
+        BasicSlotSet::<4>::base_Iterate_0_Lambda_Lambda_usize_usize_usize_Lambda_Lambda_347_33b19(
+            this as *mut BasicSlotSet<4>,
             chunk_start,
             start_bucket,
             end_bucket,
-            internal_SlotSet_Iterate_0_Lambda_Lambda_158_62e78 { callback: &raw mut callback },
-            internal_SlotSet_Iterate_0_Lambda_Lambda_159_ab997 { this_: this, mode },
+            SlotSet_Iterate_Lambda_158::<0, HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3690> {
+                callback: &raw mut callback,
+            },
+            SlotSet_Iterate_Lambda_159::<0, HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3690> {
+                this_: this,
+                mode,
+                _of: std::marker::PhantomData,
+            },
         )
     }
 
@@ -54,15 +62,21 @@ impl SlotSet {
         start_bucket: usize,
         end_bucket: usize,
         mut callback: HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3701,
-        mode: BasicSlotSet_4_EmptyBucketMode,
+        mode: BasicSlotSet_EmptyBucketMode,
     ) -> usize {
-        BasicSlotSet_4::base_Iterate_0_Lambda_Lambda_usize_usize_usize_Lambda_Lambda_347_654d7(
-            this as *mut BasicSlotSet_4,
+        BasicSlotSet::<4>::base_Iterate_0_Lambda_Lambda_usize_usize_usize_Lambda_Lambda_347_654d7(
+            this as *mut BasicSlotSet<4>,
             chunk_start,
             start_bucket,
             end_bucket,
-            internal_SlotSet_Iterate_0_Lambda_Lambda_158_94f3a { callback: &raw mut callback },
-            internal_SlotSet_Iterate_0_Lambda_Lambda_159_9acab { this_: this, mode },
+            SlotSet_Iterate_Lambda_158::<0, HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3701> {
+                callback: &raw mut callback,
+            },
+            SlotSet_Iterate_Lambda_159::<0, HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3701> {
+                this_: this,
+                mode,
+                _of: std::marker::PhantomData,
+            },
         )
     }
 
@@ -73,15 +87,21 @@ impl SlotSet {
         start_bucket: usize,
         end_bucket: usize,
         mut callback: HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3714,
-        mode: BasicSlotSet_4_EmptyBucketMode,
+        mode: BasicSlotSet_EmptyBucketMode,
     ) -> usize {
-        BasicSlotSet_4::base_Iterate_0_Lambda_Lambda_usize_usize_usize_Lambda_Lambda_347_b115b(
-            this as *mut BasicSlotSet_4,
+        BasicSlotSet::<4>::base_Iterate_0_Lambda_Lambda_usize_usize_usize_Lambda_Lambda_347_b115b(
+            this as *mut BasicSlotSet<4>,
             chunk_start,
             start_bucket,
             end_bucket,
-            internal_SlotSet_Iterate_0_Lambda_Lambda_158_896b8 { callback: &raw mut callback },
-            internal_SlotSet_Iterate_0_Lambda_Lambda_159_f3e11 { this_: this, mode },
+            SlotSet_Iterate_Lambda_158::<0, HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3714> {
+                callback: &raw mut callback,
+            },
+            SlotSet_Iterate_Lambda_159::<0, HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3714> {
+                this_: this,
+                mode,
+                _of: std::marker::PhantomData,
+            },
         )
     }
 
@@ -92,15 +112,21 @@ impl SlotSet {
         start_bucket: usize,
         end_bucket: usize,
         mut callback: HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3726,
-        mode: BasicSlotSet_4_EmptyBucketMode,
+        mode: BasicSlotSet_EmptyBucketMode,
     ) -> usize {
-        BasicSlotSet_4::base_Iterate_0_Lambda_Lambda_usize_usize_usize_Lambda_Lambda_347_64406(
-            this as *mut BasicSlotSet_4,
+        BasicSlotSet::<4>::base_Iterate_0_Lambda_Lambda_usize_usize_usize_Lambda_Lambda_347_64406(
+            this as *mut BasicSlotSet<4>,
             chunk_start,
             start_bucket,
             end_bucket,
-            internal_SlotSet_Iterate_0_Lambda_Lambda_158_9158c { callback: &raw mut callback },
-            internal_SlotSet_Iterate_0_Lambda_Lambda_159_72b81 { this_: this, mode },
+            SlotSet_Iterate_Lambda_158::<0, HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3726> {
+                callback: &raw mut callback,
+            },
+            SlotSet_Iterate_Lambda_159::<0, HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3726> {
+                this_: this,
+                mode,
+                _of: std::marker::PhantomData,
+            },
         )
     }
 
@@ -111,102 +137,28 @@ impl SlotSet {
         start_bucket: usize,
         end_bucket: usize,
         mut callback: HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3738,
-        mode: BasicSlotSet_4_EmptyBucketMode,
+        mode: BasicSlotSet_EmptyBucketMode,
     ) -> usize {
-        BasicSlotSet_4::base_Iterate_0_Lambda_Lambda_usize_usize_usize_Lambda_Lambda_347_0def6(
-            this as *mut BasicSlotSet_4,
+        BasicSlotSet::<4>::base_Iterate_0_Lambda_Lambda_usize_usize_usize_Lambda_Lambda_347_0def6(
+            this as *mut BasicSlotSet<4>,
             chunk_start,
             start_bucket,
             end_bucket,
-            internal_SlotSet_Iterate_0_Lambda_Lambda_158_ca07d { callback: &raw mut callback },
-            internal_SlotSet_Iterate_0_Lambda_Lambda_159_7be3e { this_: this, mode },
-        )
-    }
-
-    #[inline]
-    pub unsafe fn internal_Iterate_0_Lambda_usize_usize_usize_Lambda_EmptyBucketMode_154_47278(
-        this: *mut Self,
-        chunk_start: usize,
-        start_bucket: usize,
-        end_bucket: usize,
-        mut callback: GetRememberedSetSize_1_Lambda,
-        mode: BasicSlotSet_4_EmptyBucketMode,
-    ) -> usize {
-        BasicSlotSet_4::base_Iterate_0_Lambda_Lambda_usize_usize_usize_Lambda_Lambda_347_b21e0(
-            this as *mut BasicSlotSet_4,
-            chunk_start,
-            start_bucket,
-            end_bucket,
-            internal_SlotSet_Iterate_0_Lambda_Lambda_158_e4a76 { callback: &raw mut callback },
-            internal_SlotSet_Iterate_0_Lambda_Lambda_159_c9da3 { this_: this, mode },
-        )
-    }
-
-    #[inline]
-    pub unsafe fn internal_Iterate_0_Lambda_usize_usize_usize_Lambda_EmptyBucketMode_154_35018(
-        this: *mut Self,
-        chunk_start: usize,
-        start_bucket: usize,
-        end_bucket: usize,
-        mut callback: GetRememberedSetSize_0_Lambda,
-        mode: BasicSlotSet_4_EmptyBucketMode,
-    ) -> usize {
-        BasicSlotSet_4::base_Iterate_0_Lambda_Lambda_usize_usize_usize_Lambda_Lambda_347_1931a(
-            this as *mut BasicSlotSet_4,
-            chunk_start,
-            start_bucket,
-            end_bucket,
-            internal_SlotSet_Iterate_0_Lambda_Lambda_158_9cf0c { callback: &raw mut callback },
-            internal_SlotSet_Iterate_0_Lambda_Lambda_159_c90e2 { this_: this, mode },
+            SlotSet_Iterate_Lambda_158::<0, HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3738> {
+                callback: &raw mut callback,
+            },
+            SlotSet_Iterate_Lambda_159::<0, HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3738> {
+                this_: this,
+                mode,
+                _of: std::marker::PhantomData,
+            },
         )
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SlotSet_Iterate_0_Lambda_Lambda_158_ca07d {
-    pub callback: *mut HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3738,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SlotSet_Iterate_0_Lambda_Lambda_158_e4a76 {
-    pub callback: *mut GetRememberedSetSize_1_Lambda,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SlotSet_Iterate_0_Lambda_Lambda_158_9cf0c {
-    pub callback: *mut GetRememberedSetSize_0_Lambda,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SlotSet_Iterate_0_Lambda_Lambda_158_94f3a {
-    pub callback: *mut HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3701,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SlotSet_Iterate_0_Lambda_Lambda_158_896b8 {
-    pub callback: *mut HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3714,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SlotSet_Iterate_0_Lambda_Lambda_158_9158c {
-    pub callback: *mut HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3726,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SlotSet_Iterate_0_Lambda_Lambda_158_62e78 {
-    pub callback: *mut HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3690,
-}
-
-impl internal_SlotSet_Iterate_0_Lambda_Lambda_158_62e78 {
+impl SlotSet_Iterate_Lambda_158<0, HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3690> {
     #[inline]
-    pub unsafe fn call(this: *const Self, slot: usize) -> SlotCallbackResult {
+    pub unsafe fn internal_call_usize_const_7a9cd(this: *const Self, slot: usize) -> SlotCallbackResult {
         HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3690::call(
             (*this).callback,
             CompressedMaybeObjectSlot::new(slot),
@@ -214,9 +166,9 @@ impl internal_SlotSet_Iterate_0_Lambda_Lambda_158_62e78 {
     }
 }
 
-impl internal_SlotSet_Iterate_0_Lambda_Lambda_158_94f3a {
+impl SlotSet_Iterate_Lambda_158<0, HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3701> {
     #[inline]
-    pub unsafe fn call(this: *const Self, slot: usize) -> SlotCallbackResult {
+    pub unsafe fn internal_call_usize_const_5f0e6(this: *const Self, slot: usize) -> SlotCallbackResult {
         HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3701::call(
             (*this).callback,
             CompressedMaybeObjectSlot::new(slot),
@@ -224,9 +176,9 @@ impl internal_SlotSet_Iterate_0_Lambda_Lambda_158_94f3a {
     }
 }
 
-impl internal_SlotSet_Iterate_0_Lambda_Lambda_158_896b8 {
+impl SlotSet_Iterate_Lambda_158<0, HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3714> {
     #[inline]
-    pub unsafe fn call(this: *const Self, slot: usize) -> SlotCallbackResult {
+    pub unsafe fn internal_call_usize_const_61f5b(this: *const Self, slot: usize) -> SlotCallbackResult {
         HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3714::call(
             (*this).callback,
             CompressedMaybeObjectSlot::new(slot),
@@ -234,9 +186,9 @@ impl internal_SlotSet_Iterate_0_Lambda_Lambda_158_896b8 {
     }
 }
 
-impl internal_SlotSet_Iterate_0_Lambda_Lambda_158_9158c {
+impl SlotSet_Iterate_Lambda_158<0, HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3726> {
     #[inline]
-    pub unsafe fn call(this: *const Self, slot: usize) -> SlotCallbackResult {
+    pub unsafe fn internal_call_usize_const_7120e(this: *const Self, slot: usize) -> SlotCallbackResult {
         HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3726::call(
             (*this).callback,
             CompressedMaybeObjectSlot::new(slot),
@@ -244,139 +196,13 @@ impl internal_SlotSet_Iterate_0_Lambda_Lambda_158_9158c {
     }
 }
 
-impl internal_SlotSet_Iterate_0_Lambda_Lambda_158_ca07d {
+impl SlotSet_Iterate_Lambda_158<0, HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3738> {
     #[inline]
-    pub unsafe fn call(this: *const Self, slot: usize) -> SlotCallbackResult {
+    pub unsafe fn internal_call_usize_const_08962(this: *const Self, slot: usize) -> SlotCallbackResult {
         HeapTest_RememberedSetRemoveRange_Test_TestBody_Lambda_3738::call(
             (*this).callback,
             CompressedMaybeObjectSlot::new(slot),
         )
-    }
-}
-
-impl internal_SlotSet_Iterate_0_Lambda_Lambda_158_e4a76 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, slot: usize) -> SlotCallbackResult {
-        GetRememberedSetSize_1_Lambda::call((*this).callback, CompressedMaybeObjectSlot::new(slot))
-    }
-}
-
-impl internal_SlotSet_Iterate_0_Lambda_Lambda_158_9cf0c {
-    #[inline]
-    pub unsafe fn call(this: *const Self, slot: usize) -> SlotCallbackResult {
-        GetRememberedSetSize_0_Lambda::call((*this).callback, CompressedMaybeObjectSlot::new(slot))
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SlotSet_Iterate_0_Lambda_Lambda_159_72b81 {
-    pub this_: *mut SlotSet,
-    pub mode: BasicSlotSet_4_EmptyBucketMode,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SlotSet_Iterate_0_Lambda_Lambda_159_ab997 {
-    pub this_: *mut SlotSet,
-    pub mode: BasicSlotSet_4_EmptyBucketMode,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SlotSet_Iterate_0_Lambda_Lambda_159_c9da3 {
-    pub this_: *mut SlotSet,
-    pub mode: BasicSlotSet_4_EmptyBucketMode,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SlotSet_Iterate_0_Lambda_Lambda_159_c90e2 {
-    pub this_: *mut SlotSet,
-    pub mode: BasicSlotSet_4_EmptyBucketMode,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SlotSet_Iterate_0_Lambda_Lambda_159_9acab {
-    pub this_: *mut SlotSet,
-    pub mode: BasicSlotSet_4_EmptyBucketMode,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SlotSet_Iterate_0_Lambda_Lambda_159_f3e11 {
-    pub this_: *mut SlotSet,
-    pub mode: BasicSlotSet_4_EmptyBucketMode,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_SlotSet_Iterate_0_Lambda_Lambda_159_7be3e {
-    pub this_: *mut SlotSet,
-    pub mode: BasicSlotSet_4_EmptyBucketMode,
-}
-
-impl internal_SlotSet_Iterate_0_Lambda_Lambda_159_ab997 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, bucket_index: usize) {
-        if (*this).mode == BasicSlotSet_4::FREE_EMPTY_BUCKETS {
-            BasicSlotSet_4::ReleaseBucket_0((*this).this_ as *mut BasicSlotSet_4, bucket_index);
-        }
-    }
-}
-
-impl internal_SlotSet_Iterate_0_Lambda_Lambda_159_9acab {
-    #[inline]
-    pub unsafe fn call(this: *const Self, bucket_index: usize) {
-        if (*this).mode == BasicSlotSet_4::FREE_EMPTY_BUCKETS {
-            BasicSlotSet_4::ReleaseBucket_0((*this).this_ as *mut BasicSlotSet_4, bucket_index);
-        }
-    }
-}
-
-impl internal_SlotSet_Iterate_0_Lambda_Lambda_159_f3e11 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, bucket_index: usize) {
-        if (*this).mode == BasicSlotSet_4::FREE_EMPTY_BUCKETS {
-            BasicSlotSet_4::ReleaseBucket_0((*this).this_ as *mut BasicSlotSet_4, bucket_index);
-        }
-    }
-}
-
-impl internal_SlotSet_Iterate_0_Lambda_Lambda_159_72b81 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, bucket_index: usize) {
-        if (*this).mode == BasicSlotSet_4::FREE_EMPTY_BUCKETS {
-            BasicSlotSet_4::ReleaseBucket_0((*this).this_ as *mut BasicSlotSet_4, bucket_index);
-        }
-    }
-}
-
-impl internal_SlotSet_Iterate_0_Lambda_Lambda_159_7be3e {
-    #[inline]
-    pub unsafe fn call(this: *const Self, bucket_index: usize) {
-        if (*this).mode == BasicSlotSet_4::FREE_EMPTY_BUCKETS {
-            BasicSlotSet_4::ReleaseBucket_0((*this).this_ as *mut BasicSlotSet_4, bucket_index);
-        }
-    }
-}
-
-impl internal_SlotSet_Iterate_0_Lambda_Lambda_159_c9da3 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, bucket_index: usize) {
-        if (*this).mode == BasicSlotSet_4::FREE_EMPTY_BUCKETS {
-            BasicSlotSet_4::ReleaseBucket_0((*this).this_ as *mut BasicSlotSet_4, bucket_index);
-        }
-    }
-}
-
-impl internal_SlotSet_Iterate_0_Lambda_Lambda_159_c90e2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, bucket_index: usize) {
-        if (*this).mode == BasicSlotSet_4::FREE_EMPTY_BUCKETS {
-            BasicSlotSet_4::ReleaseBucket_0((*this).this_ as *mut BasicSlotSet_4, bucket_index);
-        }
     }
 }
 
@@ -401,13 +227,20 @@ impl TypedSlotSet {
         let mut previous: *mut TypedSlots_Chunk = std::ptr::null_mut::<TypedSlots_Chunk>();
         let mut new_count: i32 = 0;
         while !chunk.is_null() {
-            let mut empty: bool = true;
-            let range_1: *mut vector_TypedSlot = &raw mut (*chunk).buffer;
-            for slot in rt::each(vector_TypedSlot::begin(range_1).__i_, vector_TypedSlot::end(range_1).__i_) {
-                let type_ = BitField_SlotType_29_3::decode((*slot).type_and_offset);
+            let mut empty = true;
+            for slot in rt::each(
+                vector_TypedSlot::begin(&raw mut (*chunk).buffer).__i_,
+                vector_TypedSlot::end(&raw mut (*chunk).buffer).__i_,
+            ) {
+                let type_ = BitField_SlotType_29_3::base_decode_u32_b9b77::<{ base_kMask_06b60 }, { base_kShift_445f6 }>(
+                    (*slot).type_and_offset,
+                );
                 if type_ != slot_type::kCleared {
-                    let offset = BitField_i32_0_29::decode((*slot).type_and_offset) as u32;
-                    let addr: usize = (*this).page_start_.wrapping_add(offset as usize);
+                    let offset = BitField_i32_0_29::base_decode_u32_94e85::<
+                        { BitField_i32_0_29::base_kMask_01f78 },
+                        { base_kShift_185f4 },
+                    >((*slot).type_and_offset) as u32;
+                    let addr = (*this).page_start_.wrapping_add(offset as usize);
                     if TypedSlotSet_ClearInvalidSlots_Test_TestBody_Lambda::call(&raw const callback, type_, addr)
                         == KEEP_SLOT
                     {
@@ -449,13 +282,20 @@ impl TypedSlotSet {
         let mut previous: *mut TypedSlots_Chunk = std::ptr::null_mut::<TypedSlots_Chunk>();
         let mut new_count: i32 = 0;
         while !chunk.is_null() {
-            let mut empty: bool = true;
-            let range_1: *mut vector_TypedSlot = &raw mut (*chunk).buffer;
-            for slot in rt::each(vector_TypedSlot::begin(range_1).__i_, vector_TypedSlot::end(range_1).__i_) {
-                let type_ = BitField_SlotType_29_3::decode((*slot).type_and_offset);
+            let mut empty = true;
+            for slot in rt::each(
+                vector_TypedSlot::begin(&raw mut (*chunk).buffer).__i_,
+                vector_TypedSlot::end(&raw mut (*chunk).buffer).__i_,
+            ) {
+                let type_ = BitField_SlotType_29_3::base_decode_u32_b9b77::<{ base_kMask_06b60 }, { base_kShift_445f6 }>(
+                    (*slot).type_and_offset,
+                );
                 if type_ != slot_type::kCleared {
-                    let offset = BitField_i32_0_29::decode((*slot).type_and_offset) as u32;
-                    let addr: usize = (*this).page_start_.wrapping_add(offset as usize);
+                    let offset = BitField_i32_0_29::base_decode_u32_94e85::<
+                        { BitField_i32_0_29::base_kMask_01f78 },
+                        { base_kShift_185f4 },
+                    >((*slot).type_and_offset) as u32;
+                    let addr = (*this).page_start_.wrapping_add(offset as usize);
                     if TypedSlotSet_Merge_Test_TestBody_Lambda_139::call(&raw const callback, type_, addr) == KEEP_SLOT
                     {
                         new_count = new_count.wrapping_add(1);
@@ -496,13 +336,20 @@ impl TypedSlotSet {
         let mut previous: *mut TypedSlots_Chunk = std::ptr::null_mut::<TypedSlots_Chunk>();
         let mut new_count: i32 = 0;
         while !chunk.is_null() {
-            let mut empty: bool = true;
-            let range_1: *mut vector_TypedSlot = &raw mut (*chunk).buffer;
-            for slot in rt::each(vector_TypedSlot::begin(range_1).__i_, vector_TypedSlot::end(range_1).__i_) {
-                let type_ = BitField_SlotType_29_3::decode((*slot).type_and_offset);
+            let mut empty = true;
+            for slot in rt::each(
+                vector_TypedSlot::begin(&raw mut (*chunk).buffer).__i_,
+                vector_TypedSlot::end(&raw mut (*chunk).buffer).__i_,
+            ) {
+                let type_ = BitField_SlotType_29_3::base_decode_u32_b9b77::<{ base_kMask_06b60 }, { base_kShift_445f6 }>(
+                    (*slot).type_and_offset,
+                );
                 if type_ != slot_type::kCleared {
-                    let offset = BitField_i32_0_29::decode((*slot).type_and_offset) as u32;
-                    let addr: usize = (*this).page_start_.wrapping_add(offset as usize);
+                    let offset = BitField_i32_0_29::base_decode_u32_94e85::<
+                        { BitField_i32_0_29::base_kMask_01f78 },
+                        { base_kShift_185f4 },
+                    >((*slot).type_and_offset) as u32;
+                    let addr = (*this).page_start_.wrapping_add(offset as usize);
                     if TypedSlotSet_Merge_Test_TestBody_Lambda_151::call(&raw const callback, type_, addr) == KEEP_SLOT
                     {
                         new_count = new_count.wrapping_add(1);
@@ -543,13 +390,20 @@ impl TypedSlotSet {
         let mut previous: *mut TypedSlots_Chunk = std::ptr::null_mut::<TypedSlots_Chunk>();
         let mut new_count: i32 = 0;
         while !chunk.is_null() {
-            let mut empty: bool = true;
-            let range_1: *mut vector_TypedSlot = &raw mut (*chunk).buffer;
-            for slot in rt::each(vector_TypedSlot::begin(range_1).__i_, vector_TypedSlot::end(range_1).__i_) {
-                let type_ = BitField_SlotType_29_3::decode((*slot).type_and_offset);
+            let mut empty = true;
+            for slot in rt::each(
+                vector_TypedSlot::begin(&raw mut (*chunk).buffer).__i_,
+                vector_TypedSlot::end(&raw mut (*chunk).buffer).__i_,
+            ) {
+                let type_ = BitField_SlotType_29_3::base_decode_u32_b9b77::<{ base_kMask_06b60 }, { base_kShift_445f6 }>(
+                    (*slot).type_and_offset,
+                );
                 if type_ != slot_type::kCleared {
-                    let offset = BitField_i32_0_29::decode((*slot).type_and_offset) as u32;
-                    let addr: usize = (*this).page_start_.wrapping_add(offset as usize);
+                    let offset = BitField_i32_0_29::base_decode_u32_94e85::<
+                        { BitField_i32_0_29::base_kMask_01f78 },
+                        { base_kShift_185f4 },
+                    >((*slot).type_and_offset) as u32;
+                    let addr = (*this).page_start_.wrapping_add(offset as usize);
                     if TypedSlotSet_Iterate_Test_TestBody_Lambda_77::call(&raw const callback, type_, addr) == KEEP_SLOT
                     {
                         new_count = new_count.wrapping_add(1);
@@ -590,13 +444,20 @@ impl TypedSlotSet {
         let mut previous: *mut TypedSlots_Chunk = std::ptr::null_mut::<TypedSlots_Chunk>();
         let mut new_count: i32 = 0;
         while !chunk.is_null() {
-            let mut empty: bool = true;
-            let range_1: *mut vector_TypedSlot = &raw mut (*chunk).buffer;
-            for slot in rt::each(vector_TypedSlot::begin(range_1).__i_, vector_TypedSlot::end(range_1).__i_) {
-                let type_ = BitField_SlotType_29_3::decode((*slot).type_and_offset);
+            let mut empty = true;
+            for slot in rt::each(
+                vector_TypedSlot::begin(&raw mut (*chunk).buffer).__i_,
+                vector_TypedSlot::end(&raw mut (*chunk).buffer).__i_,
+            ) {
+                let type_ = BitField_SlotType_29_3::base_decode_u32_b9b77::<{ base_kMask_06b60 }, { base_kShift_445f6 }>(
+                    (*slot).type_and_offset,
+                );
                 if type_ != slot_type::kCleared {
-                    let offset = BitField_i32_0_29::decode((*slot).type_and_offset) as u32;
-                    let addr: usize = (*this).page_start_.wrapping_add(offset as usize);
+                    let offset = BitField_i32_0_29::base_decode_u32_94e85::<
+                        { BitField_i32_0_29::base_kMask_01f78 },
+                        { base_kShift_185f4 },
+                    >((*slot).type_and_offset) as u32;
+                    let addr = (*this).page_start_.wrapping_add(offset as usize);
                     if TypedSlotSet_Iterate_Test_TestBody_Lambda_89::call(&raw const callback, type_, addr) == KEEP_SLOT
                     {
                         new_count = new_count.wrapping_add(1);

@@ -20,33 +20,38 @@
 //
 // From third_party/abseil-cpp/absl/strings/internal/str_format/output.h
 
-use crate::lib::__ostream::basic_ostream::ostream;
+use crate::copies::lib::__ostream::basic_ostream::ostream;
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::strings::str_format::FormatSink;
 use crate::third_party::fuzztest::src::fuzztest::internal::runtime::FILESink;
 
 // Provide RawSink integration with common types from the STL.
 #[inline]
-pub unsafe fn AbslFormatFlush(out: *mut string, s: string_view) {
-    string::append_i8_ptr_usize(out, s.__Cr_data_const_6cc5d(), s.__Cr_size_const_ed89c());
+pub unsafe fn AbslFormatFlush(out: *mut string, s: basic_string_view<i8, char_traits_i8>) {
+    string::append_i8_ptr_usize(out, s.data(), s.size());
 }
 
 #[inline]
-pub unsafe fn AbslFormatFlush_ostream_ptr(out: *mut ostream, s: string_view) {
-    ostream::write(out, s.__Cr_data_const_6cc5d(), s.__Cr_size_const_ed89c() as isize);
+pub unsafe fn AbslFormatFlush_ostream_ptr(out: *mut ostream, s: basic_string_view<i8, char_traits_i8>) {
+    ostream::write(out, s.data(), s.size() as isize);
 }
 
 // This is a SFINAE to get a better compiler error message when the type
 // is not supported.
-pub unsafe fn InvokeFlush_FormatSink(out: *mut FormatSink, s: string_view) {
+pub unsafe fn InvokeFlush_FormatSink(out: *mut FormatSink, s: basic_string_view<i8, char_traits_i8>) {
     crate::lib::third_party::abseil_cpp::absl::strings::str_format::AbslFormatFlush(out, s);
 }
 
-pub unsafe fn InvokeFlush_FILESink(out: *mut FILESink, s: string_view) {
+pub unsafe fn InvokeFlush_FILESink(out: *mut FILESink, s: basic_string_view<i8, char_traits_i8>) {
     crate::third_party::fuzztest::src::fuzztest::internal::runtime::AbslFormatFlush(out, s);
 }
 
-pub unsafe fn InvokeFlush_ostream(out: *mut ostream, s: string_view) { AbslFormatFlush_ostream_ptr(out, s); }
+pub unsafe fn InvokeFlush_ostream(out: *mut ostream, s: basic_string_view<i8, char_traits_i8>) {
+    AbslFormatFlush_ostream_ptr(out, s);
+}
 
-pub unsafe fn InvokeFlush_string(out: *mut string, s: string_view) { AbslFormatFlush(out, s); }
+pub unsafe fn InvokeFlush_string(out: *mut string, s: basic_string_view<i8, char_traits_i8>) {
+    AbslFormatFlush(out, s);
+}

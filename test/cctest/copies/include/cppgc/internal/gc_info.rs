@@ -4,41 +4,27 @@
 //
 // From include/cppgc/internal/gc-info.h
 
-use crate::include::cppgc::internal::gc_info::{GCInfo, GCInfoTableSection, gc_info_section};
+use crate::include::cppgc::internal::gc_info::{GCInfo, GCInfoTableSection, GCInfoTrait, gc_info_section};
+use crate::test_::cctest::test_api::{GCedWithCppHeapExternalJSRef, TestGarbagedCollectedData};
+use crate::test_::cctest::test_api_array_buffer::TestArrayBuffer_DetachCallback_Wrapped_Wrapper;
 
-// Trait determines how the garbage collector treats objects wrt. to traversing,
-// finalization, and naming.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GCInfoTrait_GCedWithCppHeapExternalJSRef {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GCInfoTrait_TestGarbagedCollectedData {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GCInfoTrait_Wrapper {
-    pub _empty: u8,
-}
-
-impl GCInfoTrait_GCedWithCppHeapExternalJSRef {
+impl GCInfoTrait<GCedWithCppHeapExternalJSRef> {
     #[inline(always)]
-    pub unsafe fn Index() -> u16 { GCInfoTableSection::Index(GCInfoTrait_GCedWithCppHeapExternalJSRef_gc_info.p()) }
+    pub unsafe fn internal_Index_16487() -> u16 {
+        GCInfoTableSection::Index(GCInfoTrait_GCedWithCppHeapExternalJSRef_gc_info.p())
+    }
 }
 
-impl GCInfoTrait_TestGarbagedCollectedData {
+impl GCInfoTrait<TestGarbagedCollectedData> {
     #[inline(always)]
-    pub unsafe fn Index() -> u16 { GCInfoTableSection::Index(GCInfoTrait_TestGarbagedCollectedData_gc_info.p()) }
+    pub unsafe fn internal_Index_de941() -> u16 {
+        GCInfoTableSection::Index(GCInfoTrait_TestGarbagedCollectedData_gc_info.p())
+    }
 }
 
-impl GCInfoTrait_Wrapper {
+impl GCInfoTrait<TestArrayBuffer_DetachCallback_Wrapped_Wrapper> {
     #[inline(always)]
-    pub unsafe fn Index() -> u16 { GCInfoTableSection::Index(GCInfoTrait_Wrapper_gc_info.p()) }
+    pub unsafe fn internal_Index_8b4ab() -> u16 { GCInfoTableSection::Index(GCInfoTrait_Wrapper_gc_info.p()) }
 }
 
 pub static GCInfoTrait_GCedWithCppHeapExternalJSRef_gc_info: rt::InSection<GCInfo> =

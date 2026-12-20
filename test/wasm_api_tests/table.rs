@@ -4,23 +4,23 @@
 //
 // From test/wasm-api-tests/table.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_3dab3, make_unique_T_712, unique_ptr_63e2};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::src::codegen::signature::FunctionSig;
+use crate::lib::string_view::basic_string_view;
+use crate::src::codegen::signature::Signature;
 use crate::src::wasm::value_type::{ValueType, kNoSuperType, kWasmFuncRef, kWasmI32};
 use crate::src::wasm::wasm_constants::kExternalTable;
 use crate::src::wasm::wasm_module::address_type;
 use crate::src::wasm::wasm_module_builder::WasmModuleBuilder;
 use crate::src::wasm::wasm_opcodes::{kExprCallIndirect, kExprI32Const, kExprLocalGet};
-use crate::test_::common::copies::lib::__memory::unique_ptr::{
-    make_unique_086d, unique_ptr_63e2, unique_ptr_Trap_destroyer,
-};
+use crate::test_::common::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_WasmCapiTest;
 use crate::test_::common::wasm::wasm_macro_gen::ToByte_ModuleTypeIndex;
 use crate::test_::wasm_api_tests::wasm_api_test::WasmCapiTest;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, CmpHelperNE_mutrtcvoid_7b96, CmpHelperNE_mutrtcvoid_d92e, EqHelper, Test, TestInfo,
-    Test_Setup_should_be_spelled_SetUp,
+    AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_a4239,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -28,43 +28,43 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, GetTypeId_WasmCapiTest, SuiteApiResolver_WasmCapiTest, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 use crate::third_party::wasm_api::wasm::{
-    Func, Limits, Ref, Table, TableType, Val, ValType, val_kind, vec_Extern_ptr, vec_Val,
+    Extern, Func, Limits, Ref, Table, TableType, Trap, Val, ValType, destroyer, val_kind, vec,
 };
 
-pub unsafe fn Negate(args: *const vec_Val, results: *mut vec_Val) -> unique_ptr_Trap_destroyer {
+pub unsafe fn Negate(args: *const vec<Val>, results: *mut vec<Val>) -> __Cr_unique_ptr_3dab3<Trap, destroyer> {
     {
         rt::temp!(t_2, Val);
-        *t_2.p() = Val::new_i32(Val::i32__const(vec_Val::op_index_const(args, 0)).wrapping_neg());
+        *t_2.p() = Val::new_i32(Val::i32__const(vec::<Val>::wasm_op_index_usize_const_964e9(args, 0)).wrapping_neg());
         let a_1 = t_2.live();
-        Val::op_assign(vec_Val::op_index(results, 0), a_1);
+        Val::op_assign(vec::<Val>::wasm_op_index_usize_9cb95(results, 0), a_1);
     }
-    unique_ptr_Trap_destroyer::new_destroyer_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
+    __Cr_unique_ptr_3dab3::<Trap, destroyer>::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
 }
 
 pub unsafe fn ExpectTrap(func: *const Func, arg1: i32, arg2: i32) {
-    let mut args = rt::room!(vec_Val);
+    let mut args = rt::room!(vec<Val>);
     {
         rt::temp!(t_1, Val);
         rt::temp!(t_2, Val);
         Val::i32_(t_1.p(), arg1);
-        vec_Val::make_Val_Val(&raw mut args, t_1.live(), {
+        vec::<Val>::make_Val_Val(&raw mut args, t_1.live(), {
             Val::i32_(t_2.p(), arg2);
             t_2.live()
         });
     }
     let _args = rt::guard(&raw mut args);
-    let mut results = rt::room!(vec_Val);
-    vec_Val::make_uninitialized(&raw mut results, 1);
+    let mut results = rt::room!(vec<Val>);
+    vec::<Val>::wasm_make_uninitialized_usize_b94ff(&raw mut results, 1);
     let _results = rt::guard(&raw mut results);
     let mut trap = Func::call(func, &raw const args, &raw mut results);
     let _trap = rt::guard(&raw mut trap);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        CmpHelperNE_mutrtcvoid_7b96(
+        internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_a4239::<Trap>(
             &raw mut gtest_ar,
             c"nullptr".as_ptr(),
             c"trap".as_ptr(),
@@ -92,25 +92,25 @@ pub unsafe fn ExpectTrap(func: *const Func, arg1: i32, arg2: i32) {
 }
 
 pub unsafe fn ExpectResult(expected: i32, func: *const Func, arg1: i32, arg2: i32) {
-    let mut args = rt::room!(vec_Val);
+    let mut args = rt::room!(vec<Val>);
     {
         rt::temp!(t_1, Val);
         rt::temp!(t_2, Val);
         Val::i32_(t_1.p(), arg1);
-        vec_Val::make_Val_Val(&raw mut args, t_1.live(), {
+        vec::<Val>::make_Val_Val(&raw mut args, t_1.live(), {
             Val::i32_(t_2.p(), arg2);
             t_2.live()
         });
     }
     let _args = rt::guard(&raw mut args);
-    let mut results = rt::room!(vec_Val);
-    vec_Val::make_uninitialized(&raw mut results, 1);
+    let mut results = rt::room!(vec<Val>);
+    vec::<Val>::wasm_make_uninitialized_usize_b94ff(&raw mut results, 1);
     let _results = rt::guard(&raw mut results);
     let mut trap = Func::call(func, &raw const args, &raw mut results);
     let _trap = rt::guard(&raw mut trap);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::Compare_mutrtcvoid_354b(
+        EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1415_017fb::<Trap>(
             &raw mut gtest_ar,
             c"nullptr".as_ptr(),
             c"trap".as_ptr(),
@@ -142,7 +142,7 @@ pub unsafe fn ExpectResult(expected: i32, func: *const Func, arg1: i32, arg2: i3
             c"expected".as_ptr(),
             c"results[0].i32()".as_ptr(),
             &raw const expected,
-            &Val::i32__const(vec_Val::op_index(&raw mut results, 0)),
+            &Val::i32__const(vec::<Val>::wasm_op_index_usize_9cb95(&raw mut results, 0)),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -209,7 +209,11 @@ impl WasmCapiTest_Table_Test {
         );
         WasmModuleBuilder::AddExport_ImportExportKindCode(
             WasmCapiTest::builder(this as *mut WasmCapiTest),
-            string_view { __data_: c"table".as_ptr(), __size_: 5 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"table".as_ptr(),
+                __size_: 5,
+                _of: std::marker::PhantomData,
+            },
             kExternalTable,
             table_index,
         );
@@ -220,7 +224,7 @@ impl WasmCapiTest_Table_Test {
             kNoSuperType,
         );
         let mut reps: [ValueType; 3] = [kWasmI32.to_ValueType(), kWasmI32.to_ValueType(), kWasmI32.to_ValueType()];
-        let mut call_sig = FunctionSig::new(1, 2, &raw mut reps as *const ValueType);
+        let mut call_sig = Signature::<ValueType>::new(1, 2, &raw mut reps as *const ValueType);
         let mut call_code: [u8; 7] = [
             kExprLocalGet as u8,
             0,
@@ -232,7 +236,11 @@ impl WasmCapiTest_Table_Test {
         ];
         WasmCapiTest::AddExportedFunction(
             this as *mut WasmCapiTest,
-            string_view { __data_: c"call_indirect".as_ptr(), __size_: 13 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"call_indirect".as_ptr(),
+                __size_: 13,
+                _of: std::marker::PhantomData,
+            },
             &raw mut call_code as *mut u8,
             size_of::<[u8; 7]>(),
             &raw mut call_sig,
@@ -240,7 +248,11 @@ impl WasmCapiTest_Table_Test {
         let mut f_code: [u8; 2] = [kExprLocalGet as u8, 0];
         WasmCapiTest::AddExportedFunction(
             this as *mut WasmCapiTest,
-            string_view { __data_: c"f".as_ptr(), __size_: 1 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"f".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
             &raw mut f_code as *mut u8,
             size_of::<[u8; 2]>(),
             WasmCapiTest::wasm_i_i_sig(this as *mut WasmCapiTest),
@@ -248,15 +260,19 @@ impl WasmCapiTest_Table_Test {
         let mut g_code: [u8; 2] = [kExprI32Const as u8, (42i32 & ((1 << 7) - 1)) as u8];
         WasmCapiTest::AddExportedFunction(
             this as *mut WasmCapiTest,
-            string_view { __data_: c"g".as_ptr(), __size_: 1 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"g".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
             &raw mut g_code as *mut u8,
             size_of::<[u8; 2]>(),
             WasmCapiTest::wasm_i_i_sig(this as *mut WasmCapiTest),
         );
         // Set table[1] to {f}, which has function index 1.
         WasmModuleBuilder::SetIndirectFunction(WasmCapiTest::builder(this as *mut WasmCapiTest), table_index, 1, 1);
-        let mut imports = rt::room!(vec_Extern_ptr);
-        vec_Extern_ptr::make_uninitialized(&raw mut imports, 0);
+        let mut imports = rt::room!(vec<*mut Extern>);
+        vec::<*mut Extern>::wasm_make_uninitialized_usize_5e58d(&raw mut imports, 0);
         let _imports = rt::guard(&raw mut imports);
         WasmCapiTest::Instantiate(this as *mut WasmCapiTest, &raw mut imports);
         let table = WasmCapiTest::GetExportedTable(this as *mut WasmCapiTest, 0);
@@ -288,7 +304,11 @@ impl WasmCapiTest_Table_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/wasm-api-tests/table.cc".as_ptr(), __size_: 34 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/wasm-api-tests/table.cc".as_ptr(),
+                            __size_: 34,
+                            _of: std::marker::PhantomData,
+                        },
                         67,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -334,7 +354,7 @@ impl WasmCapiTest_Table_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_mutrtcvoid_f009(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1415_017fb::<Ref>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"table->get(0)".as_ptr(),
@@ -361,7 +381,7 @@ impl WasmCapiTest_Table_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_d92e(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_a4239::<Ref>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"table->get(1)".as_ptr(),
@@ -405,7 +425,11 @@ impl WasmCapiTest_Table_Test {
                     AssertHelper::ctor_string_view(
                         t_16.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/wasm-api-tests/table.cc".as_ptr(), __size_: 34 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/wasm-api-tests/table.cc".as_ptr(),
+                            __size_: 34,
+                            _of: std::marker::PhantomData,
+                        },
                         78,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -438,7 +462,11 @@ impl WasmCapiTest_Table_Test {
                     AssertHelper::ctor_string_view(
                         t_20.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/wasm-api-tests/table.cc".as_ptr(), __size_: 34 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/wasm-api-tests/table.cc".as_ptr(),
+                            __size_: 34,
+                            _of: std::marker::PhantomData,
+                        },
                         79,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -471,7 +499,11 @@ impl WasmCapiTest_Table_Test {
                     AssertHelper::ctor_string_view(
                         t_24.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/wasm-api-tests/table.cc".as_ptr(), __size_: 34 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/wasm-api-tests/table.cc".as_ptr(),
+                            __size_: 34,
+                            _of: std::marker::PhantomData,
+                        },
                         80,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -490,7 +522,7 @@ impl WasmCapiTest_Table_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_d92e(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_a4239::<Ref>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"table->get(0)".as_ptr(),
@@ -517,7 +549,7 @@ impl WasmCapiTest_Table_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_mutrtcvoid_f009(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1415_017fb::<Ref>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"table->get(1)".as_ptr(),
@@ -561,7 +593,11 @@ impl WasmCapiTest_Table_Test {
                     AssertHelper::ctor_string_view(
                         t_34.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/wasm-api-tests/table.cc".as_ptr(), __size_: 34 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/wasm-api-tests/table.cc".as_ptr(),
+                            __size_: 34,
+                            _of: std::marker::PhantomData,
+                        },
                         88,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -621,7 +657,11 @@ impl WasmCapiTest_Table_Test {
                     AssertHelper::ctor_string_view(
                         t_41.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/wasm-api-tests/table.cc".as_ptr(), __size_: 34 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/wasm-api-tests/table.cc".as_ptr(),
+                            __size_: 34,
+                            _of: std::marker::PhantomData,
+                        },
                         90,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -654,7 +694,11 @@ impl WasmCapiTest_Table_Test {
                     AssertHelper::ctor_string_view(
                         t_45.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/wasm-api-tests/table.cc".as_ptr(), __size_: 34 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/wasm-api-tests/table.cc".as_ptr(),
+                            __size_: 34,
+                            _of: std::marker::PhantomData,
+                        },
                         91,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -687,7 +731,11 @@ impl WasmCapiTest_Table_Test {
                     AssertHelper::ctor_string_view(
                         t_49.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/wasm-api-tests/table.cc".as_ptr(), __size_: 34 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/wasm-api-tests/table.cc".as_ptr(),
+                            __size_: 34,
+                            _of: std::marker::PhantomData,
+                        },
                         92,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -706,7 +754,7 @@ impl WasmCapiTest_Table_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_d92e(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_a4239::<Ref>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"table->get(2)".as_ptr(),
@@ -733,7 +781,7 @@ impl WasmCapiTest_Table_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_d92e(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_a4239::<Ref>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"table->get(3)".as_ptr(),
@@ -760,7 +808,7 @@ impl WasmCapiTest_Table_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_mutrtcvoid_f009(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1415_017fb::<Ref>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"table->get(4)".as_ptr(),
@@ -805,7 +853,11 @@ impl WasmCapiTest_Table_Test {
                     AssertHelper::ctor_string_view(
                         t_62.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/wasm-api-tests/table.cc".as_ptr(), __size_: 34 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/wasm-api-tests/table.cc".as_ptr(),
+                            __size_: 34,
+                            _of: std::marker::PhantomData,
+                        },
                         100,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -851,7 +903,7 @@ impl WasmCapiTest_Table_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_d92e(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_a4239::<Ref>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"table->get(5)".as_ptr(),
@@ -878,7 +930,7 @@ impl WasmCapiTest_Table_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_d92e(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_a4239::<Ref>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"table->get(6)".as_ptr(),
@@ -919,7 +971,11 @@ impl WasmCapiTest_Table_Test {
                     AssertHelper::ctor_string_view(
                         t_75.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/wasm-api-tests/table.cc".as_ptr(), __size_: 34 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/wasm-api-tests/table.cc".as_ptr(),
+                            __size_: 34,
+                            _of: std::marker::PhantomData,
+                        },
                         104,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -952,7 +1008,11 @@ impl WasmCapiTest_Table_Test {
                     AssertHelper::ctor_string_view(
                         t_79.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/wasm-api-tests/table.cc".as_ptr(), __size_: 34 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/wasm-api-tests/table.cc".as_ptr(),
+                            __size_: 34,
+                            _of: std::marker::PhantomData,
+                        },
                         105,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -985,7 +1045,11 @@ impl WasmCapiTest_Table_Test {
                     AssertHelper::ctor_string_view(
                         t_83.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/wasm-api-tests/table.cc".as_ptr(), __size_: 34 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/wasm-api-tests/table.cc".as_ptr(),
+                            __size_: 34,
+                            _of: std::marker::PhantomData,
+                        },
                         106,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -1038,7 +1102,7 @@ impl WasmCapiTest_Table_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_mutrtcvoid_f009(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1415_017fb::<Ref>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"table2->get(0)".as_ptr(),
@@ -1083,7 +1147,11 @@ impl WasmCapiTest_Table_Test {
                     AssertHelper::ctor_string_view(
                         t_93.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/wasm-api-tests/table.cc".as_ptr(), __size_: 34 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/wasm-api-tests/table.cc".as_ptr(),
+                            __size_: 34,
+                            _of: std::marker::PhantomData,
+                        },
                         115,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -1120,7 +1188,11 @@ impl WasmCapiTest_Table_Test {
                     AssertHelper::ctor_string_view(
                         t_97.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/wasm-api-tests/table.cc".as_ptr(), __size_: 34 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/wasm-api-tests/table.cc".as_ptr(),
+                            __size_: 34,
+                            _of: std::marker::PhantomData,
+                        },
                         116,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -1141,7 +1213,7 @@ impl WasmCapiTest_Table_Test {
         let _table3 = rt::guard(&raw mut table3);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_d92e(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_a4239::<Ref>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"table3->get(0)".as_ptr(),
@@ -1186,7 +1258,11 @@ impl WasmCapiTest_Table_Test {
                     AssertHelper::ctor_string_view(
                         t_104.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/wasm-api-tests/table.cc".as_ptr(), __size_: 34 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/wasm-api-tests/table.cc".as_ptr(),
+                            __size_: 34,
+                            _of: std::marker::PhantomData,
+                        },
                         120,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -1220,7 +1296,7 @@ pub unsafe fn start_WasmCapiTest_Table_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_63e2);
-        string::ctor_0(t_1.p(), c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Table".as_ptr(),
@@ -1233,7 +1309,7 @@ pub unsafe fn start_WasmCapiTest_Table_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/wasm-api-tests/table.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1242,10 +1318,19 @@ pub unsafe fn start_WasmCapiTest_Table_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_WasmCapiTest(),
-            SuiteApiResolver_WasmCapiTest::GetSetUpCaseOrSuite(c"../../test/wasm-api-tests/table.cc".as_ptr(), 40),
-            SuiteApiResolver_WasmCapiTest::GetTearDownCaseOrSuite(c"../../test/wasm-api-tests/table.cc".as_ptr(), 40),
+            SuiteApiResolver::<WasmCapiTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/wasm-api-tests/table.cc".as_ptr(),
+                40,
+            ),
+            SuiteApiResolver::<WasmCapiTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/wasm-api-tests/table.cc".as_ptr(),
+                40,
+            ),
             unique_ptr_63e2::release({
-                *t_4.p() = make_unique_086d();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmCapiTest_Table_Test>>(TestFactoryImpl::<
+                    WasmCapiTest_Table_Test,
+                >::internal_new_3878d(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

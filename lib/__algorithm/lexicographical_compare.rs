@@ -8,10 +8,10 @@
 //
 // From third_party/libc++/src/include/__algorithm/lexicographical_compare.h
 
-use crate::lib::__algorithm::comp::__less;
+use crate::lib::__algorithm::comp::__Cr___less_9257e;
 use crate::lib::__algorithm::mismatch::mismatch_const_u16_ptr_const_u16_ptr;
+use crate::lib::__algorithm::unwrap_iter::__Cr___unwrap_iter_T_62_5a597;
 use crate::lib::__functional::identity::__identity;
-use crate::src::copies::lib::__algorithm::unwrap_iter::__unwrap_iter_const_u16_ptr_97a7;
 
 // If the comparison operation is equivalent to < and that is a total order, we know that we can use equality comparison
 // on that type instead to extract some information. Furthermore, if equality comparison on that type is trivial, the
@@ -24,7 +24,7 @@ pub unsafe fn __lexicographical_compare_const_u16_2594(
     __last1: *const u16,
     __first2: *const u16,
     __last2: *const u16,
-    p5: __less,
+    p5: __Cr___less_9257e,
     p6: __identity,
     p7: __identity,
 ) -> bool {
@@ -44,14 +44,14 @@ pub unsafe fn lexicographical_compare_const_u16_ptr_8321(
     __last1: *const u16,
     __first2: *const u16,
     __last2: *const u16,
-    __comp: __less,
+    __comp: __Cr___less_9257e,
 ) -> bool {
     let proj = rt::room!(__identity);
     __lexicographical_compare_const_u16_2594(
-        __unwrap_iter_const_u16_ptr_97a7(__first1),
-        __unwrap_iter_const_u16_ptr_97a7(__last1),
-        __unwrap_iter_const_u16_ptr_97a7(__first2),
-        __unwrap_iter_const_u16_ptr_97a7(__last2),
+        __Cr___unwrap_iter_T_62_5a597::<*const u16>(__first1),
+        __Cr___unwrap_iter_T_62_5a597::<*const u16>(__last1),
+        __Cr___unwrap_iter_T_62_5a597::<*const u16>(__first2),
+        __Cr___unwrap_iter_T_62_5a597::<*const u16>(__last2),
         __comp,
         proj,
         proj,
@@ -65,5 +65,5 @@ pub unsafe fn lexicographical_compare_const_u16_ptr_const_u16_ptr(
     __first2: *const u16,
     __last2: *const u16,
 ) -> bool {
-    lexicographical_compare_const_u16_ptr_8321(__first1, __last1, __first2, __last2, rt::zeroed!(__less))
+    lexicographical_compare_const_u16_ptr_8321(__first1, __last1, __first2, __last2, rt::zeroed!(__Cr___less_9257e))
 }

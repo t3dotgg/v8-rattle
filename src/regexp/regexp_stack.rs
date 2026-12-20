@@ -9,7 +9,7 @@ use crate::src::base::logging::V8_Fatal;
 use crate::src::common::globals::kInt32Size;
 use crate::src::copies::base::logging::CmpEQImpl_isize_isize;
 use crate::src::execution::isolate::Isolate;
-use crate::src::utils::allocation::{DeleteArray_u8, NewArray_u8};
+use crate::src::utils::allocation::{NewArray, internal_DeleteArray_T_63_f1433};
 use crate::src::utils::memcopy::MemCopy;
 use rt::offset_of;
 
@@ -101,13 +101,13 @@ impl Stack_ThreadLocal {
 
     // static
     pub unsafe fn NewDynamicStack(size: usize) -> *mut u8 {
-        let new_memory = NewArray_u8(size);
+        let new_memory = NewArray::<u8>(size);
         new_memory
     }
 
     pub unsafe fn DeleteDynamicStack(this: *mut Self) {
         if (*this).owns_memory_ {
-            DeleteArray_u8((*this).memory_);
+            internal_DeleteArray_T_63_f1433::<u8>((*this).memory_);
         }
     }
 }
@@ -167,7 +167,7 @@ pub struct Stack {
     // TODO(426514762): this buffer is being written to from generated code.
     // We could probably just allocate dedicated OS pages for it like we do for
     // dynamically-sized stack buffers though (see EnsureCapacity).
-    pub static_stack_: [u8; 1024],
+    pub static_stack_: [u8; Stack::kStaticStackSize],
     pub thread_local_: Stack_ThreadLocal,
 }
 
@@ -272,7 +272,7 @@ impl Stack {
     // A position-independent representation of the stack pointer.
     #[inline]
     pub unsafe fn sp_top_delta(this: *const Self) -> isize {
-        let result: isize = ((*this).thread_local_.stack_pointer_ as usize as isize)
+        let result = ((*this).thread_local_.stack_pointer_ as usize as isize)
             .wrapping_sub((*this).thread_local_.memory_top_ as usize as isize);
         result
     }

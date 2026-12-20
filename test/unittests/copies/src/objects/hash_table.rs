@@ -5,15 +5,27 @@
 // From src/objects/hash-table-inl.h
 
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::DirectHandle_Object;
-use crate::src::objects::hash_table::{HashTable_ObjectHashTable_132a, ObjectHashTableShapeBase};
+use crate::src::handles::handles::DirectHandle;
+use crate::src::objects::hash_table::{
+    HashTable, ObjectHashTable, ObjectHashTableShape, ObjectHashTableShapeBase, kElementsStartIndex, kEntrySize,
+};
 use crate::src::objects::internal_index::InternalIndex;
+use crate::src::objects::objects::Object;
 use crate::src::roots::roots::ReadOnlyRoots;
 
-impl HashTable_ObjectHashTable_132a {
+impl HashTable<ObjectHashTable, ObjectHashTableShape> {
     #[inline]
-    pub unsafe fn FindEntry_Isolate(this: *mut Self, isolate: *mut Isolate, key: DirectHandle_Object) -> InternalIndex {
+    pub unsafe fn FindEntry_Isolate_DirectHandle_Object(
+        this: *mut Self,
+        isolate: *mut Isolate,
+        key: DirectHandle<Object>,
+    ) -> InternalIndex {
         let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
-        Self::FindEntry(this, roots, key, ObjectHashTableShapeBase::Hash(roots, key) as i32)
+        Self::internal_FindEntry_ReadOnlyRoots_DirectHandle_Object_i32_4665b::<{ kEntrySize }, { kElementsStartIndex }>(
+            this,
+            roots,
+            key,
+            ObjectHashTableShapeBase::Hash(roots, key) as i32,
+        )
     }
 }

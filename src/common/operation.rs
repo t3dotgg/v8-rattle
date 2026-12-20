@@ -4,7 +4,7 @@
 //
 // From src/common/operation.h
 
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::src::base::logging::V8_Fatal;
 
 pub type Operation = u8;
@@ -34,138 +34,8 @@ pub mod operation {
 }
 
 #[inline]
-pub unsafe fn IsBitwiseBinaryOperation_0() -> bool {
-    match 0 as Operation {
-        operation::kBitwiseAnd
-        | operation::kBitwiseOr
-        | operation::kBitwiseXor
-        | operation::kShiftLeft
-        | operation::kShiftRight
-        | operation::kShiftRightLogical => true,
-        _ => false,
-    }
-}
-
-#[inline]
-pub unsafe fn IsBitwiseBinaryOperation_6() -> bool {
-    match 6 as Operation {
-        operation::kBitwiseAnd
-        | operation::kBitwiseOr
-        | operation::kBitwiseXor
-        | operation::kShiftLeft
-        | operation::kShiftRight
-        | operation::kShiftRightLogical => true,
-        _ => false,
-    }
-}
-
-#[inline]
-pub unsafe fn IsBitwiseBinaryOperation_7() -> bool {
-    match 7 as Operation {
-        operation::kBitwiseAnd
-        | operation::kBitwiseOr
-        | operation::kBitwiseXor
-        | operation::kShiftLeft
-        | operation::kShiftRight
-        | operation::kShiftRightLogical => true,
-        _ => false,
-    }
-}
-
-#[inline]
-pub unsafe fn IsBitwiseBinaryOperation_8() -> bool {
-    match 8 as Operation {
-        operation::kBitwiseAnd
-        | operation::kBitwiseOr
-        | operation::kBitwiseXor
-        | operation::kShiftLeft
-        | operation::kShiftRight
-        | operation::kShiftRightLogical => true,
-        _ => false,
-    }
-}
-
-#[inline]
-pub unsafe fn IsBitwiseBinaryOperation_3() -> bool {
-    match 3 as Operation {
-        operation::kBitwiseAnd
-        | operation::kBitwiseOr
-        | operation::kBitwiseXor
-        | operation::kShiftLeft
-        | operation::kShiftRight
-        | operation::kShiftRightLogical => true,
-        _ => false,
-    }
-}
-
-#[inline]
-pub unsafe fn IsBitwiseBinaryOperation_4() -> bool {
-    match 4 as Operation {
-        operation::kBitwiseAnd
-        | operation::kBitwiseOr
-        | operation::kBitwiseXor
-        | operation::kShiftLeft
-        | operation::kShiftRight
-        | operation::kShiftRightLogical => true,
-        _ => false,
-    }
-}
-
-#[inline]
-pub unsafe fn IsBitwiseBinaryOperation_2() -> bool {
-    match 2 as Operation {
-        operation::kBitwiseAnd
-        | operation::kBitwiseOr
-        | operation::kBitwiseXor
-        | operation::kShiftLeft
-        | operation::kShiftRight
-        | operation::kShiftRightLogical => true,
-        _ => false,
-    }
-}
-
-#[inline]
-pub unsafe fn IsBitwiseBinaryOperation_9() -> bool {
-    match 9 as Operation {
-        operation::kBitwiseAnd
-        | operation::kBitwiseOr
-        | operation::kBitwiseXor
-        | operation::kShiftLeft
-        | operation::kShiftRight
-        | operation::kShiftRightLogical => true,
-        _ => false,
-    }
-}
-
-#[inline]
-pub unsafe fn IsBitwiseBinaryOperation_10() -> bool {
-    match 10 as Operation {
-        operation::kBitwiseAnd
-        | operation::kBitwiseOr
-        | operation::kBitwiseXor
-        | operation::kShiftLeft
-        | operation::kShiftRight
-        | operation::kShiftRightLogical => true,
-        _ => false,
-    }
-}
-
-#[inline]
-pub unsafe fn IsBitwiseBinaryOperation_11() -> bool {
-    match 11 as Operation {
-        operation::kBitwiseAnd
-        | operation::kBitwiseOr
-        | operation::kBitwiseXor
-        | operation::kShiftLeft
-        | operation::kShiftRight
-        | operation::kShiftRightLogical => true,
-        _ => false,
-    }
-}
-
-#[inline]
-pub unsafe fn IsBitwiseBinaryOperation_1() -> bool {
-    match 1 as Operation {
+pub unsafe fn IsBitwiseBinaryOperation<const kOperation: u8>() -> bool {
+    match kOperation as Operation {
         operation::kBitwiseAnd
         | operation::kBitwiseOr
         | operation::kBitwiseXor

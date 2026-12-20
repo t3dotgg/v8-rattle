@@ -4,18 +4,17 @@
 //
 // From test/unittests/sandbox/sandbox-crash-filter-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_f4e6_bf4e6, make_unique_T_712, unique_ptr_329d, unique_ptr_5c39, unique_ptr_DeathTest,
+};
 use crate::lib::string::string;
 use crate::src::sandbox::sandbox_zero_segment::{kZeroSegmentBaseSize, kZeroSegmentPadding};
 use crate::src::sandbox::testing::{SandboxTesting, sandbox_testing_mode};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_f4e6_bf4e6, make_unique_3870, make_unique_40fe, make_unique_7870, unique_ptr_329d, unique_ptr_5c39,
-    unique_ptr_DeathTest,
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::internal_GetTypeId_TestWithIsolate_417_06a64;
+use crate::test_::unittests::test_utils::{
+    WithInternalIsolateMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
 };
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    internal_GetTypeId_TestWithIsolate_417_06a64, internal_SuiteApiResolver_TestWithIsolate_ac8b2,
-};
-use crate::test_::unittests::test_utils::internal_TestWithIsolate;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -27,7 +26,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     DeathTest, DeathTest_ReturnSentinel, DeathTest_vtable, MakeDeathTestMatcher,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver_TestWithIsolate, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{AlwaysTrue, MakeAndRegisterTestInfo};
 use crate::third_party::googletest::src::googletest::src::gtest_death_test::{DeathTestImpl, ForkingDeathTest};
@@ -35,7 +34,7 @@ use crate::third_party::googletest::src::googletest::src::gtest_death_test::{Dea
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SandboxCrashFilterTest_SandboxCrashFilterUnaddressableAccess_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -72,7 +71,9 @@ pub static SandboxCrashFilterTest_SandboxCrashFilterUnaddressableAccess_Test_VTA
 impl SandboxCrashFilterTest_SandboxCrashFilterUnaddressableAccess_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SandboxCrashFilterTest_SandboxCrashFilterUnaddressableAccess_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -94,7 +95,7 @@ impl SandboxCrashFilterTest_SandboxCrashFilterUnaddressableAccess_Test {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(unique_ptr_DeathTest::new_default_delete_DeathTest_0(gtest_dt));
+                    let _gtest_dt_ptr = rt::scoped(unique_ptr_DeathTest::new_165(gtest_dt));
                     match ((**(gtest_dt as *const *const DeathTest_vtable)).AssumeRole)(gtest_dt) {
                         DeathTest::OVERSEE_TEST => {
                             if {
@@ -158,7 +159,7 @@ pub unsafe fn start_SandboxCrashFilterTest_SandboxCrashFilterUnaddressableAccess
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_329d);
-        string::ctor_0(t_1.p(), c"SandboxCrashFilterTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SandboxCrashFilterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SandboxCrashFilterUnaddressableAccess".as_ptr(),
@@ -171,7 +172,7 @@ pub unsafe fn start_SandboxCrashFilterTest_SandboxCrashFilterUnaddressableAccess
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/sandbox-crash-filter-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -180,16 +181,20 @@ pub unsafe fn start_SandboxCrashFilterTest_SandboxCrashFilterUnaddressableAccess
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/sandbox/sandbox-crash-filter-unittest.cc".as_ptr(),
                 39,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/sandbox/sandbox-crash-filter-unittest.cc".as_ptr(),
                 39,
             ),
             unique_ptr_329d::release({
-                *t_4.p() = make_unique_3870();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<SandboxCrashFilterTest_SandboxCrashFilterUnaddressableAccess_Test>,
+                >(TestFactoryImpl::<
+                    SandboxCrashFilterTest_SandboxCrashFilterUnaddressableAccess_Test,
+                >::internal_new_16ce5());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -198,13 +203,17 @@ pub unsafe fn start_SandboxCrashFilterTest_SandboxCrashFilterUnaddressableAccess
 
 impl SandboxCrashFilterTest_SandboxCrashFilterUnaddressableAccess_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SandboxCrashFilterTest_SandboxCrashFilterZeroSegmentBaseAccess_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -241,7 +250,9 @@ pub static SandboxCrashFilterTest_SandboxCrashFilterZeroSegmentBaseAccess_Test_V
 impl SandboxCrashFilterTest_SandboxCrashFilterZeroSegmentBaseAccess_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SandboxCrashFilterTest_SandboxCrashFilterZeroSegmentBaseAccess_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -263,7 +274,7 @@ impl SandboxCrashFilterTest_SandboxCrashFilterZeroSegmentBaseAccess_Test {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(unique_ptr_DeathTest::new_default_delete_DeathTest_0(gtest_dt));
+                    let _gtest_dt_ptr = rt::scoped(unique_ptr_DeathTest::new_165(gtest_dt));
                     match ((**(gtest_dt as *const *const DeathTest_vtable)).AssumeRole)(gtest_dt) {
                         DeathTest::OVERSEE_TEST => {
                             if {
@@ -327,7 +338,7 @@ pub unsafe fn start_SandboxCrashFilterTest_SandboxCrashFilterZeroSegmentBaseAcce
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5c39);
-        string::ctor_0(t_1.p(), c"SandboxCrashFilterTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SandboxCrashFilterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SandboxCrashFilterZeroSegmentBaseAccess".as_ptr(),
@@ -340,7 +351,7 @@ pub unsafe fn start_SandboxCrashFilterTest_SandboxCrashFilterZeroSegmentBaseAcce
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/sandbox-crash-filter-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -349,16 +360,20 @@ pub unsafe fn start_SandboxCrashFilterTest_SandboxCrashFilterZeroSegmentBaseAcce
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/sandbox/sandbox-crash-filter-unittest.cc".as_ptr(),
                 52,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/sandbox/sandbox-crash-filter-unittest.cc".as_ptr(),
                 52,
             ),
             unique_ptr_5c39::release({
-                *t_4.p() = make_unique_40fe();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<SandboxCrashFilterTest_SandboxCrashFilterZeroSegmentBaseAccess_Test>,
+                >(TestFactoryImpl::<
+                    SandboxCrashFilterTest_SandboxCrashFilterZeroSegmentBaseAccess_Test,
+                >::internal_new_65d96());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -367,13 +382,17 @@ pub unsafe fn start_SandboxCrashFilterTest_SandboxCrashFilterZeroSegmentBaseAcce
 
 impl SandboxCrashFilterTest_SandboxCrashFilterZeroSegmentBaseAccess_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SandboxCrashFilterTest_SandboxCrashFilterZeroSegmentPaddingAccess_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -410,7 +429,9 @@ pub static SandboxCrashFilterTest_SandboxCrashFilterZeroSegmentPaddingAccess_Tes
 impl SandboxCrashFilterTest_SandboxCrashFilterZeroSegmentPaddingAccess_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SandboxCrashFilterTest_SandboxCrashFilterZeroSegmentPaddingAccess_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -432,7 +453,7 @@ impl SandboxCrashFilterTest_SandboxCrashFilterZeroSegmentPaddingAccess_Test {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(unique_ptr_DeathTest::new_default_delete_DeathTest_0(gtest_dt));
+                    let _gtest_dt_ptr = rt::scoped(unique_ptr_DeathTest::new_165(gtest_dt));
                     match ((**(gtest_dt as *const *const DeathTest_vtable)).AssumeRole)(gtest_dt) {
                         DeathTest::OVERSEE_TEST => {
                             if {
@@ -496,7 +517,7 @@ pub unsafe fn start_SandboxCrashFilterTest_SandboxCrashFilterZeroSegmentPaddingA
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_f4e6_bf4e6);
-        string::ctor_0(t_1.p(), c"SandboxCrashFilterTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SandboxCrashFilterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SandboxCrashFilterZeroSegmentPaddingAccess".as_ptr(),
@@ -509,7 +530,7 @@ pub unsafe fn start_SandboxCrashFilterTest_SandboxCrashFilterZeroSegmentPaddingA
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/sandbox-crash-filter-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -518,16 +539,20 @@ pub unsafe fn start_SandboxCrashFilterTest_SandboxCrashFilterZeroSegmentPaddingA
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/sandbox/sandbox-crash-filter-unittest.cc".as_ptr(),
                 68,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/sandbox/sandbox-crash-filter-unittest.cc".as_ptr(),
                 68,
             ),
             __Cr_unique_ptr_f4e6_bf4e6::release({
-                *t_4.p() = make_unique_7870();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<SandboxCrashFilterTest_SandboxCrashFilterZeroSegmentPaddingAccess_Test>,
+                >(TestFactoryImpl::<
+                    SandboxCrashFilterTest_SandboxCrashFilterZeroSegmentPaddingAccess_Test,
+                >::internal_new_556bd());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -536,5 +561,9 @@ pub unsafe fn start_SandboxCrashFilterTest_SandboxCrashFilterZeroSegmentPaddingA
 
 impl SandboxCrashFilterTest_SandboxCrashFilterZeroSegmentPaddingAccess_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }

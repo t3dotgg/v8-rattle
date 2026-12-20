@@ -119,12 +119,12 @@ impl PowersOfTenCache {
         power: *mut DiyFp,
         decimal_exponent: *mut i32,
     ) {
-        let kQ: i32 = DiyFp::kSignificandSize;
+        let kQ = DiyFp::kSignificandSize;
         // Some platforms return incorrect sign on 0 result. We can ignore that here,
         // which means we can avoid depending on platform.h.
         let k: f64 = rt::math::ceil(min_exponent.wrapping_add(kQ).wrapping_sub(1) as f64 * kD_1_LOG2_10);
-        let foo: i32 = kCachedPowersOffset;
-        let index: i32 = (foo.wrapping_add(rt::f64_to_i32(k)).wrapping_sub(1)
+        let foo = kCachedPowersOffset;
+        let index = (foo.wrapping_add(rt::f64_to_i32(k)).wrapping_sub(1)
             / *PowersOfTenCache_kDecimalExponentDistance.p())
         .wrapping_add(1);
         let cached_power = *(kCachedPowers.p() as *const CachedPower).offset(index as isize);

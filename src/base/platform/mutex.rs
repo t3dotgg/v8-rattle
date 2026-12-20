@@ -2,13 +2,12 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 //
-// From src/base/platform/mutex.cc, src/base/platform/mutex.h, src/base/platform/mutex.rs
+// From src/base/platform/mutex.cc, src/base/platform/mutex.h
 
 use crate::imports::{absl_lock, absl_unlock, try_lock};
 use crate::lib::__atomic::atomic::{__atomic_base_i32_0, atomic_i32};
+use crate::lib::__optional::optional::optional_MutexGuard;
 use crate::src::base::platform::platform::OS;
-#[cfg(feature = "v8")]
-use crate::src::copies::lib::__optional::optional::optional_MutexGuard;
 
 impl RecursiveMutex {
     pub unsafe fn dtor(this: *mut Self) { Mutex::dtor(&raw mut (*this).mutex_); }
@@ -117,7 +116,7 @@ impl rt::Destroy for RecursiveMutex {
 impl RecursiveMutex {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        (*this).thread_id_ = atomic_i32::new_i32(0);
+        (*this).thread_id_ = atomic_i32::__Cr_new_T_c444d(0);
         (*this).level_ = 0;
         Mutex::ctor(&raw mut (*this).mutex_);
     }
@@ -125,16 +124,16 @@ impl RecursiveMutex {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MutexGuard {
+pub struct LockGuard<Mutex> {
     pub mutex_: *mut Mutex,
 }
 
-impl rt::Destroy for MutexGuard {
+impl rt::Destroy for LockGuard<Mutex> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MutexGuard) { MutexGuard::dtor(this) }
+    unsafe fn destroy(this: *mut LockGuard<Mutex>) { LockGuard::<Mutex>::base_dtor_4ba6f(this) }
 }
 
-impl MutexGuard {
+impl LockGuard<Mutex> {
     #[inline]
     pub unsafe fn new(mutex: *mut Mutex) -> Self {
         let this = Self { mutex_: mutex };
@@ -143,7 +142,7 @@ impl MutexGuard {
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
+    pub unsafe fn base_dtor_4ba6f(this: *mut Self) {
         if !(*this).mutex_.is_null() {
             // mutex_ may have been moved away.
             Mutex::Unlock((*this).mutex_);
@@ -151,7 +150,6 @@ impl MutexGuard {
     }
 }
 
-#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MutexGuardIf {
@@ -164,16 +162,17 @@ impl rt::Destroy for MutexGuardIf {
     unsafe fn destroy(this: *mut MutexGuardIf) { MutexGuardIf::dtor(this) }
 }
 
-#[cfg(feature = "v8")]
 impl MutexGuardIf {
+    #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { optional_MutexGuard::dtor(&raw mut (*this).mutex_); }
+    pub unsafe fn dtor(this: *mut Self) { optional_MutexGuard::__Cr_dtor_02cad(&raw mut (*this).mutex_); }
 
+    #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn ctor(this: *mut Self, mut mutex: *mut Mutex, enable_mutex: bool) {
-        (*this).mutex_ = optional_MutexGuard::new();
+        (*this).mutex_ = optional_MutexGuard::__Cr_new_5e35f();
         if enable_mutex {
-            optional_MutexGuard::emplace_Mutex_ptr_ref_0(&raw mut (*this).mutex_, &raw mut mutex);
+            optional_MutexGuard::emplace_Mutex_ptr_ref(&raw mut (*this).mutex_, &raw mut mutex);
         }
     }
 }

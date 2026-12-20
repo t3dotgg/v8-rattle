@@ -4,15 +4,15 @@
 //
 // From src/compiler/backend/gap-resolver.cc, src/compiler/backend/gap-resolver.h
 
-use crate::src::base::enum_set::EnumSet_MoveOperandKind_u8;
+use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
+use crate::lib::__vector::vector::vector_MoveOperands_ptr;
+use crate::src::base::enum_set::EnumSet;
 use crate::src::codegen::machine_type::{IsFloatingPoint, MachineRepresentation};
 use crate::src::compiler::backend::instruction::{
     AllocatedOperand, InstructionOperand, Is32BitOperand_InstructionOperand_ref, LocationOperand, MoveOperands,
     ParallelMove,
 };
-use crate::src::copies::lib::__utility::swap::swap_InstructionOperand_ptr;
-use crate::src::copies::lib::__vector::vector::vector_MoveOperands_ptr;
-use crate::src::zone::zone_containers::ZoneVector_MoveOperands_ptr;
+use crate::src::zone::zone_containers::ZoneVector;
 
 pub type MoveOperandKind = u8;
 pub const kConstant: MoveOperandKind = 0;
@@ -37,7 +37,7 @@ pub unsafe fn WiderGpRepresentation(
     src: *const InstructionOperand,
     dst: *const InstructionOperand,
 ) -> MachineRepresentation {
-    let src_rep: MachineRepresentation = LocationOperand::cast_InstructionOperand_ref(src).representation();
+    let src_rep = LocationOperand::cast_InstructionOperand_ref(src).representation();
     if Is32BitOperand_InstructionOperand_ref(src) {
         return LocationOperand::cast_InstructionOperand_ref(dst).representation();
     }
@@ -46,38 +46,43 @@ pub unsafe fn WiderGpRepresentation(
 
 impl GapResolver {
     pub unsafe fn Resolve(this: *mut Self, moves: *mut ParallelMove) {
-        let mut source_kinds = EnumSet_MoveOperandKind_u8::new();
-        let mut destination_kinds = EnumSet_MoveOperandKind_u8::new();
+        let mut source_kinds = EnumSet::<u8, u8>::base_new_eaa76();
+        let mut destination_kinds = EnumSet::<u8, u8>::base_new_eaa76();
         // Remove redundant moves, collect source kinds and destination kinds to
         // detect simple non-overlapping moves, and collect FP move representations if
         // aliasing is non-simple.
-        let mut nmoves = ZoneVector_MoveOperands_ptr::size(moves as *const ZoneVector_MoveOperands_ptr);
+        let mut nmoves = ZoneVector::<*mut MoveOperands>::size(moves as *const ZoneVector<*mut MoveOperands>);
         let mut i: usize = 0;
         while i < nmoves {
-            let move_ = *ZoneVector_MoveOperands_ptr::op_index(moves as *mut ZoneVector_MoveOperands_ptr, i);
+            let move_ = *ZoneVector::<*mut MoveOperands>::op_index(moves as *mut ZoneVector<*mut MoveOperands>, i);
             if MoveOperands::IsRedundant(move_) {
                 nmoves = nmoves.wrapping_sub(1);
                 if i < nmoves {
-                    *ZoneVector_MoveOperands_ptr::op_index(moves as *mut ZoneVector_MoveOperands_ptr, i) =
-                        *ZoneVector_MoveOperands_ptr::op_index(moves as *mut ZoneVector_MoveOperands_ptr, nmoves);
+                    *ZoneVector::<*mut MoveOperands>::op_index(moves as *mut ZoneVector<*mut MoveOperands>, i) =
+                        *ZoneVector::<*mut MoveOperands>::op_index(moves as *mut ZoneVector<*mut MoveOperands>, nmoves);
                 }
                 continue;
             }
             i = i.wrapping_add(1);
-            EnumSet_MoveOperandKind_u8::Add(&raw mut source_kinds, GetKind(MoveOperands::source(move_)));
-            EnumSet_MoveOperandKind_u8::Add(&raw mut destination_kinds, GetKind(MoveOperands::destination(move_)));
+            EnumSet::<u8, u8>::Add_MoveOperandKind(&raw mut source_kinds, GetKind(MoveOperands::source(move_)));
+            EnumSet::<u8, u8>::Add_MoveOperandKind(
+                &raw mut destination_kinds,
+                GetKind(MoveOperands::destination(move_)),
+            );
         }
-        if nmoves != ZoneVector_MoveOperands_ptr::size(moves as *const ZoneVector_MoveOperands_ptr) {
-            ZoneVector_MoveOperands_ptr::resize(moves as *mut ZoneVector_MoveOperands_ptr, nmoves);
+        if nmoves != ZoneVector::<*mut MoveOperands>::size(moves as *const ZoneVector<*mut MoveOperands>) {
+            ZoneVector::<*mut MoveOperands>::internal_resize_usize_c82b9(
+                moves as *mut ZoneVector<*mut MoveOperands>,
+                nmoves,
+            );
         }
-        if source_kinds.op_and(destination_kinds).empty()
-            || ZoneVector_MoveOperands_ptr::size(moves as *const ZoneVector_MoveOperands_ptr) < 2
+        if source_kinds.op_and_EnumSet_MoveOperandKind_u8(destination_kinds).base_empty_const_c795a()
+            || ZoneVector::<*mut MoveOperands>::size(moves as *const ZoneVector<*mut MoveOperands>) < 2
         {
             // Fast path for non-conflicting parallel moves.
-            let range_1: *mut ParallelMove = moves;
             for move_ in rt::values(
-                ZoneVector_MoveOperands_ptr::begin(range_1 as *mut ZoneVector_MoveOperands_ptr),
-                ZoneVector_MoveOperands_ptr::end(range_1 as *mut ZoneVector_MoveOperands_ptr),
+                ZoneVector::<*mut MoveOperands>::begin(moves as *mut ZoneVector<*mut MoveOperands>),
+                ZoneVector::<*mut MoveOperands>::end(moves as *mut ZoneVector<*mut MoveOperands>),
             ) {
                 ((**((*this).assembler_ as *const *const GapResolver_Assembler_vtable)).AssembleMove)(
                     (*this).assembler_,
@@ -88,8 +93,8 @@ impl GapResolver {
             return;
         }
         let mut i: usize = 0;
-        while i < ZoneVector_MoveOperands_ptr::size(moves as *const ZoneVector_MoveOperands_ptr) {
-            let move_ = *ZoneVector_MoveOperands_ptr::op_index(moves as *mut ZoneVector_MoveOperands_ptr, i);
+        while i < ZoneVector::<*mut MoveOperands>::size(moves as *const ZoneVector<*mut MoveOperands>) {
+            let move_ = *ZoneVector::<*mut MoveOperands>::op_index(moves as *mut ZoneVector<*mut MoveOperands>, i);
             if !MoveOperands::IsEliminated(move_) {
                 Self::PerformMove(this, moves, move_);
             }
@@ -132,7 +137,7 @@ impl GapResolver {
             // Ensure source is a register or both are stack slots, to limit swap
             // cases.
             if InstructionOperand::IsAnyStackSlot(source) {
-                swap_InstructionOperand_ptr(&raw mut source, &raw mut destination);
+                __Cr_swap_T_T_41_4e003::<*mut InstructionOperand>(&raw mut source, &raw mut destination);
             }
             ((**((*this).assembler_ as *const *const GapResolver_Assembler_vtable)).AssembleSwap)(
                 (*this).assembler_,
@@ -155,8 +160,7 @@ impl GapResolver {
         // register used during the move cycle, the platform implements
         // {SetPendingMove}, which marks the registers needed for the given moves.
         // {MoveToTempLocation} will then choose the location accordingly.
-        let src_rep: MachineRepresentation =
-            LocationOperand::cast_InstructionOperand_ref(MoveOperands::source(move1)).representation();
+        let src_rep = LocationOperand::cast_InstructionOperand_ref(MoveOperands::source(move1)).representation();
         // Splitting {source -> destination} into {source -> temp[rep]} followed by
         // {temp[rep] -> destination} must preserve all live bits of {source} in
         // {temp} and match the width behavior of a direct {source -> destination}
@@ -182,7 +186,7 @@ impl GapResolver {
         while i < vector_MoveOperands_ptr::size(cycle).wrapping_sub(1) {
             ((**((*this).assembler_ as *const *const GapResolver_Assembler_vtable)).SetPendingMove)(
                 (*this).assembler_,
-                *vector_MoveOperands_ptr::op_index(cycle, i),
+                *vector_MoveOperands_ptr::op_index_const(cycle, i),
             );
             i = i.wrapping_add(1);
         }
@@ -197,10 +201,10 @@ impl GapResolver {
         while i < vector_MoveOperands_ptr::size(cycle).wrapping_sub(1) {
             ((**((*this).assembler_ as *const *const GapResolver_Assembler_vtable)).AssembleMove)(
                 (*this).assembler_,
-                MoveOperands::source(*vector_MoveOperands_ptr::op_index(cycle, i)),
-                MoveOperands::destination(*vector_MoveOperands_ptr::op_index(cycle, i)),
+                MoveOperands::source(*vector_MoveOperands_ptr::op_index_const(cycle, i)),
+                MoveOperands::destination(*vector_MoveOperands_ptr::op_index_const(cycle, i)),
             );
-            MoveOperands::Eliminate(*vector_MoveOperands_ptr::op_index(cycle, i));
+            MoveOperands::Eliminate(*vector_MoveOperands_ptr::op_index_const(cycle, i));
             i = i.wrapping_add(1);
         }
         ((**((*this).assembler_ as *const *const GapResolver_Assembler_vtable)).MoveTempLocationTo)(
@@ -229,16 +233,15 @@ impl GapResolver {
                 (*this).assembler_, MoveOperands::source(blocking_move)
             );
             let source = *MoveOperands::source(blocking_move);
-            let range_1: *mut ParallelMove = moves;
             for m in rt::values(
-                ZoneVector_MoveOperands_ptr::begin(range_1 as *mut ZoneVector_MoveOperands_ptr),
-                ZoneVector_MoveOperands_ptr::end(range_1 as *mut ZoneVector_MoveOperands_ptr),
+                ZoneVector::<*mut MoveOperands>::begin(moves as *mut ZoneVector<*mut MoveOperands>),
+                ZoneVector::<*mut MoveOperands>::end(moves as *mut ZoneVector<*mut MoveOperands>),
             ) {
                 if InstructionOperand::op_eq(MoveOperands::source(m), &raw const source) {
                     MoveOperands::set_source(m, scratch.base.base);
                 }
             }
-            vector_MoveOperands_ptr::clear(&raw mut cycle);
+            vector_MoveOperands_ptr::__Cr_clear_b473f(&raw mut cycle);
         }
     }
 
@@ -255,9 +258,9 @@ impl GapResolver {
         MoveOperands::SetPending(move_);
         let mut blocking_move: *mut MoveOperands = std::ptr::null_mut::<MoveOperands>();
         let mut i: usize = 0;
-        'outer: while i < ZoneVector_MoveOperands_ptr::size(moves as *const ZoneVector_MoveOperands_ptr) {
+        'outer: while i < ZoneVector::<*mut MoveOperands>::size(moves as *const ZoneVector<*mut MoveOperands>) {
             'next: {
-                let other = *ZoneVector_MoveOperands_ptr::op_index(moves as *mut ZoneVector_MoveOperands_ptr, i);
+                let other = *ZoneVector::<*mut MoveOperands>::op_index(moves as *mut ZoneVector<*mut MoveOperands>, i);
                 if MoveOperands::IsEliminated(other) {
                     break 'next;
                 }
@@ -275,7 +278,7 @@ impl GapResolver {
                         }
                         // Initialize the cycle with {other} and reconstruct the rest of the
                         // cycle on the way back.
-                        vector_MoveOperands_ptr::push_back(cycle, &raw const other);
+                        vector_MoveOperands_ptr::__Cr_push_back_T_7444b(cycle, other);
                     } else {
                         let mut cycle_rec = vector_MoveOperands_ptr::new();
                         let _cycle_rec = rt::guard(&raw mut cycle_rec);
@@ -292,7 +295,7 @@ impl GapResolver {
                         if vector_MoveOperands_ptr::empty(cycle)
                             && !vector_MoveOperands_ptr::empty(&raw const cycle_rec)
                         {
-                            vector_MoveOperands_ptr::op_assign(cycle, &raw mut cycle_rec);
+                            vector_MoveOperands_ptr::__Cr_op_assign_T_3184f(cycle, &raw mut cycle_rec);
                         }
                     }
                 }
@@ -310,9 +313,9 @@ impl GapResolver {
                 // We returned to the topmost move in the cycle and assembled all the
                 // other dependencies. Assemble the cycle.
                 Self::PerformCycle(this, cycle);
-                vector_MoveOperands_ptr::clear(cycle);
+                vector_MoveOperands_ptr::__Cr_clear_b473f(cycle);
             } else {
-                vector_MoveOperands_ptr::push_back(cycle, &raw const move_);
+                vector_MoveOperands_ptr::__Cr_push_back_T_7444b(cycle, move_);
             }
         } else {
             ((**((*this).assembler_ as *const *const GapResolver_Assembler_vtable)).AssembleMove)(

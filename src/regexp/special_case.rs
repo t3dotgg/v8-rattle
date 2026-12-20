@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 //
-// From src/regexp/special-case.h, src/regexp/special-case.rs
+// From src/regexp/special-case.h
 
 use crate::imports::{
     addAll, add_i32, closeOver, contains, containsAll, containsNone, freeze, icu_78_ctor_UnicodeSet_ref_8a0f8,

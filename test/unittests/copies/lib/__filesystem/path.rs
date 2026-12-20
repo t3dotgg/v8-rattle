@@ -10,8 +10,9 @@
 // From third_party/libc++/src/include/__filesystem/path.h
 
 use crate::lib::__filesystem::path::{_PathCVT_i8, path, path_format};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -21,15 +22,15 @@ pub struct __is_pathable_string_string_view {
 
 impl __is_pathable_string_string_view {
     #[inline]
-    pub unsafe fn __range_begin(__s: string_view) -> *const i8 { __s.__Cr_data_const_6cc5d() }
+    pub unsafe fn __range_begin(__s: basic_string_view<i8, char_traits_i8>) -> *const i8 { __s.data() }
 
     #[inline]
-    pub unsafe fn __range_end(__s: string_view) -> *const i8 { __s.__Cr_data_const_6cc5d().add(__s.length()) }
+    pub unsafe fn __range_end(__s: basic_string_view<i8, char_traits_i8>) -> *const i8 { __s.data().add(__s.length()) }
 }
 
 impl _PathCVT_i8 {
     #[inline]
-    pub unsafe fn __append_source_string_view(__dest: *mut string, __s: string_view) {
+    pub unsafe fn __append_source_string_view(__dest: *mut string, __s: basic_string_view<i8, char_traits_i8>) {
         Self::__append_range_const_i8_ptr(
             __dest,
             __is_pathable_string_string_view::__range_begin(__s),
@@ -40,7 +41,11 @@ impl _PathCVT_i8 {
 
 impl path {
     #[inline]
-    pub unsafe fn ctor_string_view_void(this: *mut Self, __src: string_view, p2: path_format) {
+    pub unsafe fn ctor_string_view_void(
+        this: *mut Self,
+        __src: basic_string_view<i8, char_traits_i8>,
+        p2: path_format,
+    ) {
         string::ctor(&raw mut (*this).__pn_);
         _PathCVT_i8::__append_source_string_view(&raw mut (*this).__pn_, __src);
     }
@@ -51,7 +56,10 @@ impl path {
     }
 
     #[inline]
-    pub unsafe fn op_assign_string_view(this: *mut Self, __src: *const string_view) -> *mut Self {
+    pub unsafe fn op_assign_string_view(
+        this: *mut Self,
+        __src: *const basic_string_view<i8, char_traits_i8>,
+    ) -> *mut Self {
         Self::assign_string_view(this, __src)
     }
 
@@ -63,7 +71,10 @@ impl path {
     }
 
     #[inline]
-    pub unsafe fn assign_string_view(this: *mut Self, __src: *const string_view) -> *mut Self {
+    pub unsafe fn assign_string_view(
+        this: *mut Self,
+        __src: *const basic_string_view<i8, char_traits_i8>,
+    ) -> *mut Self {
         string::clear(&raw mut (*this).__pn_);
         _PathCVT_i8::__append_source_string_view(&raw mut (*this).__pn_, *__src);
         this

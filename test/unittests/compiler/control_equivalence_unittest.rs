@@ -4,9 +4,14 @@
 //
 // From test/unittests/compiler/control-equivalence-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_2ef9_52ef9, __Cr_unique_ptr_39f7_439f7, __Cr_unique_ptr_a25e_ca25e, make_unique_T_712,
+    unique_ptr_0098, unique_ptr_0166, unique_ptr_1a5c, unique_ptr_83f6, unique_ptr_ea6a, unique_ptr_f0a2,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::src::common::globals::branch_hint;
 use crate::src::compiler::common_operator::{CommonOperatorBuilder, branch_semantics};
 use crate::src::compiler::compiler_source_position_table::SourcePositionTable;
@@ -19,19 +24,11 @@ use crate::src::compiler::turbofan_graph_visualizer::AsJSON_TFGraph_ref;
 use crate::src::flags::flags::v8_flags;
 use crate::src::utils::bit_vector::BitVector;
 use crate::src::utils::ostreams::StdoutStream;
-use crate::src::zone::zone_containers::{ZoneVector_usize, internal_ZoneVector_Node_ptr_45226};
+use crate::src::zone::zone_containers::ZoneVector;
 use crate::test_::unittests::compiler::graph_unittest::GraphTest;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_adb9_712_5adb9, __Cr_unique_ptr_2ef9_52ef9, __Cr_unique_ptr_39f7_439f7,
-    __Cr_unique_ptr_a25e_ca25e, make_unique_28ee, make_unique_5a6a, make_unique_5dac, make_unique_89a1,
-    make_unique_8f48, make_unique_9a45, make_unique_df01, make_unique_ffef, unique_ptr_0098, unique_ptr_0166,
-    unique_ptr_1a5c, unique_ptr_83f6, unique_ptr_ea6a, unique_ptr_f0a2,
-};
 use crate::test_::unittests::copies::lib::__ostream::basic_ostream::op_shl_StdoutStream_GraphAsJSON_0;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_ControlEquivalenceTest, SuiteApiResolver_ControlEquivalenceTest,
-};
-use crate::test_::unittests::test_utils::TestWithNativeContextAndZone;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_ControlEquivalenceTest;
+use crate::test_::unittests::test_utils::{TestWithNativeContext, WithZoneMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -41,7 +38,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
@@ -49,8 +46,8 @@ use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAsserti
 #[derive(Clone, Copy)]
 pub struct ControlEquivalenceTest {
     pub base: GraphTest,
-    pub all_nodes_: internal_ZoneVector_Node_ptr_45226,
-    pub classes_: ZoneVector_usize,
+    pub all_nodes_: ZoneVector<*mut Node>,
+    pub classes_: ZoneVector<usize>,
 }
 
 #[repr(C)]
@@ -89,11 +86,12 @@ impl ControlEquivalenceTest {
     pub unsafe fn ctor(this: *mut Self) {
         GraphTest::ctor(this as *mut GraphTest, 1);
         *(this as *mut *const rt::Table) = &raw const ControlEquivalenceTest_VTABLE.0.0.slots as *const rt::Table;
-        (*this).all_nodes_ = internal_ZoneVector_Node_ptr_45226::new(TestWithNativeContextAndZone::zone(
-            this as *mut TestWithNativeContextAndZone,
+        (*this).all_nodes_ = ZoneVector::<*mut Node>::new(WithZoneMixin::<TestWithNativeContext>::zone(
+            this as *mut WithZoneMixin<TestWithNativeContext>,
         ));
-        (*this).classes_ =
-            ZoneVector_usize::new(TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
+        (*this).classes_ = ZoneVector::<usize>::new(WithZoneMixin::<TestWithNativeContext>::zone(
+            this as *mut WithZoneMixin<TestWithNativeContext>,
+        ));
         Self::Store(this, TFGraph::start(GraphTest::graph(this as *mut GraphTest)));
     }
 
@@ -101,7 +99,7 @@ impl ControlEquivalenceTest {
     pub unsafe fn ComputeEquivalence(this: *mut Self, end_node: *mut Node) {
         TFGraph::SetEnd(
             GraphTest::graph(this as *mut GraphTest),
-            TFGraph::NewNode_Node_ptr(
+            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                 GraphTest::graph(this as *mut GraphTest),
                 CommonOperatorBuilder::End(GraphTest::common(this as *mut GraphTest), 1),
                 end_node,
@@ -122,19 +120,19 @@ impl ControlEquivalenceTest {
             }
         }
         let mut equivalence = ControlEquivalence::new(
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             GraphTest::graph(this as *mut GraphTest),
         );
         ControlEquivalence::Run(&raw mut equivalence, end_node);
-        ZoneVector_usize::resize(
+        ZoneVector::<usize>::internal_resize_usize_448f7(
             &raw mut (*this).classes_,
             TFGraph::NodeCount(GraphTest::graph(this as *mut GraphTest)),
         );
         for node in rt::values(
-            internal_ZoneVector_Node_ptr_45226::begin(&raw mut (*this).all_nodes_),
-            internal_ZoneVector_Node_ptr_45226::end(&raw mut (*this).all_nodes_),
+            ZoneVector::<*mut Node>::begin(&raw mut (*this).all_nodes_),
+            ZoneVector::<*mut Node>::end(&raw mut (*this).all_nodes_),
         ) {
-            *ZoneVector_usize::op_index(&raw mut (*this).classes_, Node::id(node) as usize) =
+            *ZoneVector::<usize>::op_index(&raw mut (*this).classes_, Node::id(node) as usize) =
                 ControlEquivalence::ClassOf(&raw mut equivalence, node);
         }
     }
@@ -145,21 +143,24 @@ impl ControlEquivalenceTest {
         BitVector::ctor_i32(
             in_class,
             TFGraph::NodeCount(GraphTest::graph(this as *mut GraphTest)) as i32,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
         );
-        let expected_class = *ZoneVector_usize::op_index(&raw mut (*this).classes_, Node::id(*nodes.add(0)) as usize);
+        let expected_class =
+            *ZoneVector::<usize>::op_index(&raw mut (*this).classes_, Node::id(*nodes.add(0)) as usize);
         for i in 0..length {
             BitVector::Add(in_class, Node::id(*nodes.add(i)) as i32);
         }
         for node in rt::values(
-            internal_ZoneVector_Node_ptr_45226::begin(&raw mut (*this).all_nodes_),
-            internal_ZoneVector_Node_ptr_45226::end(&raw mut (*this).all_nodes_),
+            ZoneVector::<*mut Node>::begin(&raw mut (*this).all_nodes_),
+            ZoneVector::<*mut Node>::end(&raw mut (*this).all_nodes_),
         ) {
             if BitVector::Contains(in_class, Node::id(node) as i32) {
-                if *ZoneVector_usize::op_index(&raw mut (*this).classes_, Node::id(node) as usize) != expected_class {
+                if *ZoneVector::<usize>::op_index(&raw mut (*this).classes_, Node::id(node) as usize) != expected_class
+                {
                     return false;
                 }
-            } else if *ZoneVector_usize::op_index(&raw mut (*this).classes_, Node::id(node) as usize) == expected_class
+            } else if *ZoneVector::<usize>::op_index(&raw mut (*this).classes_, Node::id(node) as usize)
+                == expected_class
             {
                 return false;
             }
@@ -191,7 +192,7 @@ impl ControlEquivalenceTest {
     pub unsafe fn IfTrue(this: *mut Self, control: *mut Node) -> *mut Node {
         Self::Store(
             this,
-            TFGraph::NewNode_Node_ptr(
+            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                 GraphTest::graph(this as *mut GraphTest),
                 CommonOperatorBuilder::IfTrue(GraphTest::common(this as *mut GraphTest)),
                 control,
@@ -203,7 +204,7 @@ impl ControlEquivalenceTest {
     pub unsafe fn IfFalse(this: *mut Self, control: *mut Node) -> *mut Node {
         Self::Store(
             this,
-            TFGraph::NewNode_Node_ptr(
+            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                 GraphTest::graph(this as *mut GraphTest),
                 CommonOperatorBuilder::IfFalse(GraphTest::common(this as *mut GraphTest)),
                 control,
@@ -215,7 +216,7 @@ impl ControlEquivalenceTest {
     pub unsafe fn Merge1(this: *mut Self, control: *mut Node) -> *mut Node {
         Self::Store(
             this,
-            TFGraph::NewNode_Node_ptr(
+            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                 GraphTest::graph(this as *mut GraphTest),
                 CommonOperatorBuilder::Merge(GraphTest::common(this as *mut GraphTest), 1),
                 control,
@@ -251,10 +252,7 @@ impl ControlEquivalenceTest {
 
     #[inline]
     pub unsafe fn Store(this: *mut Self, node: *mut Node) -> *mut Node {
-        internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_deb3f(
-            &raw mut (*this).all_nodes_,
-            &raw const node,
-        );
+        ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(&raw mut (*this).all_nodes_, &raw const node);
         node
     }
 }
@@ -326,9 +324,10 @@ impl ControlEquivalenceTest_Empty1_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                             __size_: 61,
+                            _of: std::marker::PhantomData,
                         },
                         111,
                         string::to_string_view({
@@ -358,7 +357,7 @@ pub unsafe fn start_ControlEquivalenceTest_Empty1_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_83f6);
-        string::ctor_0(t_1.p(), c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Empty1".as_ptr(),
@@ -371,7 +370,7 @@ pub unsafe fn start_ControlEquivalenceTest_Empty1_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -380,16 +379,19 @@ pub unsafe fn start_ControlEquivalenceTest_Empty1_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_ControlEquivalenceTest(),
-            SuiteApiResolver_ControlEquivalenceTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ControlEquivalenceTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                 107,
             ),
-            SuiteApiResolver_ControlEquivalenceTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ControlEquivalenceTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                 107,
             ),
             unique_ptr_83f6::release({
-                *t_4.p() = make_unique_8f48();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ControlEquivalenceTest_Empty1_Test>>(TestFactoryImpl::<
+                    ControlEquivalenceTest_Empty1_Test,
+                >::internal_new_ceb2a(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -469,9 +471,10 @@ impl ControlEquivalenceTest_Empty2_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                             __size_: 61,
+                            _of: std::marker::PhantomData,
                         },
                         120,
                         string::to_string_view({
@@ -501,7 +504,7 @@ pub unsafe fn start_ControlEquivalenceTest_Empty2_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_39f7_439f7);
-        string::ctor_0(t_1.p(), c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Empty2".as_ptr(),
@@ -514,7 +517,7 @@ pub unsafe fn start_ControlEquivalenceTest_Empty2_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -523,16 +526,19 @@ pub unsafe fn start_ControlEquivalenceTest_Empty2_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_ControlEquivalenceTest(),
-            SuiteApiResolver_ControlEquivalenceTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ControlEquivalenceTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                 115,
             ),
-            SuiteApiResolver_ControlEquivalenceTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ControlEquivalenceTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                 115,
             ),
             __Cr_unique_ptr_39f7_439f7::release({
-                *t_4.p() = make_unique_5dac();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ControlEquivalenceTest_Empty2_Test>>(TestFactoryImpl::<
+                    ControlEquivalenceTest_Empty2_Test,
+                >::internal_new_70d79(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -616,9 +622,10 @@ impl ControlEquivalenceTest_Diamond1_Test {
                         AssertHelper::ctor_string_view(
                             t_3.p(),
                             TestPartResult::kFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                                 __size_: 61,
+                                _of: std::marker::PhantomData,
                             },
                             132,
                             string::to_string_view({
@@ -660,9 +667,10 @@ impl ControlEquivalenceTest_Diamond1_Test {
                         AssertHelper::ctor_string_view(
                             t_7.p(),
                             TestPartResult::kFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                                 __size_: 61,
+                                _of: std::marker::PhantomData,
                             },
                             133,
                             string::to_string_view({
@@ -703,9 +711,10 @@ impl ControlEquivalenceTest_Diamond1_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                             __size_: 61,
+                            _of: std::marker::PhantomData,
                         },
                         134,
                         string::to_string_view({
@@ -735,7 +744,7 @@ pub unsafe fn start_ControlEquivalenceTest_Diamond1_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1a5c);
-        string::ctor_0(t_1.p(), c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Diamond1".as_ptr(),
@@ -748,7 +757,7 @@ pub unsafe fn start_ControlEquivalenceTest_Diamond1_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -757,16 +766,20 @@ pub unsafe fn start_ControlEquivalenceTest_Diamond1_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_ControlEquivalenceTest(),
-            SuiteApiResolver_ControlEquivalenceTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ControlEquivalenceTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                 124,
             ),
-            SuiteApiResolver_ControlEquivalenceTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ControlEquivalenceTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                 124,
             ),
             unique_ptr_1a5c::release({
-                *t_4.p() = __Cr_make_unique_adb9_712_5adb9();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<ControlEquivalenceTest_Diamond1_Test>>(TestFactoryImpl::<
+                        ControlEquivalenceTest_Diamond1_Test,
+                    >::internal_new_d4f38(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -854,9 +867,10 @@ impl ControlEquivalenceTest_Diamond2_Test {
                         AssertHelper::ctor_string_view(
                             t_3.p(),
                             TestPartResult::kFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                                 __size_: 61,
+                                _of: std::marker::PhantomData,
                             },
                             150,
                             string::to_string_view({
@@ -898,9 +912,10 @@ impl ControlEquivalenceTest_Diamond2_Test {
                         AssertHelper::ctor_string_view(
                             t_7.p(),
                             TestPartResult::kFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                                 __size_: 61,
+                                _of: std::marker::PhantomData,
                             },
                             151,
                             string::to_string_view({
@@ -942,9 +957,10 @@ impl ControlEquivalenceTest_Diamond2_Test {
                         AssertHelper::ctor_string_view(
                             t_11.p(),
                             TestPartResult::kFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                                 __size_: 61,
+                                _of: std::marker::PhantomData,
                             },
                             152,
                             string::to_string_view({
@@ -986,9 +1002,10 @@ impl ControlEquivalenceTest_Diamond2_Test {
                         AssertHelper::ctor_string_view(
                             t_15.p(),
                             TestPartResult::kFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                                 __size_: 61,
+                                _of: std::marker::PhantomData,
                             },
                             153,
                             string::to_string_view({
@@ -1029,9 +1046,10 @@ impl ControlEquivalenceTest_Diamond2_Test {
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                             __size_: 61,
+                            _of: std::marker::PhantomData,
                         },
                         154,
                         string::to_string_view({
@@ -1061,7 +1079,7 @@ pub unsafe fn start_ControlEquivalenceTest_Diamond2_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f0a2);
-        string::ctor_0(t_1.p(), c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Diamond2".as_ptr(),
@@ -1074,7 +1092,7 @@ pub unsafe fn start_ControlEquivalenceTest_Diamond2_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1083,16 +1101,20 @@ pub unsafe fn start_ControlEquivalenceTest_Diamond2_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_ControlEquivalenceTest(),
-            SuiteApiResolver_ControlEquivalenceTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ControlEquivalenceTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                 138,
             ),
-            SuiteApiResolver_ControlEquivalenceTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ControlEquivalenceTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                 138,
             ),
             unique_ptr_f0a2::release({
-                *t_4.p() = make_unique_9a45();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<ControlEquivalenceTest_Diamond2_Test>>(TestFactoryImpl::<
+                        ControlEquivalenceTest_Diamond2_Test,
+                    >::internal_new_a78f2(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1180,9 +1202,10 @@ impl ControlEquivalenceTest_Diamond3_Test {
                         AssertHelper::ctor_string_view(
                             t_3.p(),
                             TestPartResult::kFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                                 __size_: 61,
+                                _of: std::marker::PhantomData,
                             },
                             170,
                             string::to_string_view({
@@ -1224,9 +1247,10 @@ impl ControlEquivalenceTest_Diamond3_Test {
                         AssertHelper::ctor_string_view(
                             t_7.p(),
                             TestPartResult::kFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                                 __size_: 61,
+                                _of: std::marker::PhantomData,
                             },
                             171,
                             string::to_string_view({
@@ -1268,9 +1292,10 @@ impl ControlEquivalenceTest_Diamond3_Test {
                         AssertHelper::ctor_string_view(
                             t_11.p(),
                             TestPartResult::kFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                                 __size_: 61,
+                                _of: std::marker::PhantomData,
                             },
                             172,
                             string::to_string_view({
@@ -1312,9 +1337,10 @@ impl ControlEquivalenceTest_Diamond3_Test {
                         AssertHelper::ctor_string_view(
                             t_15.p(),
                             TestPartResult::kFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                                 __size_: 61,
+                                _of: std::marker::PhantomData,
                             },
                             173,
                             string::to_string_view({
@@ -1355,9 +1381,10 @@ impl ControlEquivalenceTest_Diamond3_Test {
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                             __size_: 61,
+                            _of: std::marker::PhantomData,
                         },
                         174,
                         string::to_string_view({
@@ -1387,7 +1414,7 @@ pub unsafe fn start_ControlEquivalenceTest_Diamond3_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a25e_ca25e);
-        string::ctor_0(t_1.p(), c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Diamond3".as_ptr(),
@@ -1400,7 +1427,7 @@ pub unsafe fn start_ControlEquivalenceTest_Diamond3_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1409,16 +1436,20 @@ pub unsafe fn start_ControlEquivalenceTest_Diamond3_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_ControlEquivalenceTest(),
-            SuiteApiResolver_ControlEquivalenceTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ControlEquivalenceTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                 158,
             ),
-            SuiteApiResolver_ControlEquivalenceTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ControlEquivalenceTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                 158,
             ),
             __Cr_unique_ptr_a25e_ca25e::release({
-                *t_4.p() = make_unique_df01();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<ControlEquivalenceTest_Diamond3_Test>>(TestFactoryImpl::<
+                        ControlEquivalenceTest_Diamond3_Test,
+                    >::internal_new_b91fc(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1510,9 +1541,10 @@ impl ControlEquivalenceTest_Switch1_Test {
                         AssertHelper::ctor_string_view(
                             t_3.p(),
                             TestPartResult::kFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                                 __size_: 61,
+                                _of: std::marker::PhantomData,
                             },
                             194,
                             string::to_string_view({
@@ -1554,9 +1586,10 @@ impl ControlEquivalenceTest_Switch1_Test {
                         AssertHelper::ctor_string_view(
                             t_7.p(),
                             TestPartResult::kFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                                 __size_: 61,
+                                _of: std::marker::PhantomData,
                             },
                             195,
                             string::to_string_view({
@@ -1598,9 +1631,10 @@ impl ControlEquivalenceTest_Switch1_Test {
                         AssertHelper::ctor_string_view(
                             t_11.p(),
                             TestPartResult::kFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                                 __size_: 61,
+                                _of: std::marker::PhantomData,
                             },
                             196,
                             string::to_string_view({
@@ -1642,9 +1676,10 @@ impl ControlEquivalenceTest_Switch1_Test {
                         AssertHelper::ctor_string_view(
                             t_15.p(),
                             TestPartResult::kFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                                 __size_: 61,
+                                _of: std::marker::PhantomData,
                             },
                             197,
                             string::to_string_view({
@@ -1686,9 +1721,10 @@ impl ControlEquivalenceTest_Switch1_Test {
                         AssertHelper::ctor_string_view(
                             t_19.p(),
                             TestPartResult::kFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                                 __size_: 61,
+                                _of: std::marker::PhantomData,
                             },
                             198,
                             string::to_string_view({
@@ -1730,9 +1766,10 @@ impl ControlEquivalenceTest_Switch1_Test {
                         AssertHelper::ctor_string_view(
                             t_23.p(),
                             TestPartResult::kFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                                 __size_: 61,
+                                _of: std::marker::PhantomData,
                             },
                             199,
                             string::to_string_view({
@@ -1774,9 +1811,10 @@ impl ControlEquivalenceTest_Switch1_Test {
                         AssertHelper::ctor_string_view(
                             t_27.p(),
                             TestPartResult::kFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                                 __size_: 61,
+                                _of: std::marker::PhantomData,
                             },
                             200,
                             string::to_string_view({
@@ -1818,9 +1856,10 @@ impl ControlEquivalenceTest_Switch1_Test {
                         AssertHelper::ctor_string_view(
                             t_31.p(),
                             TestPartResult::kFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                                 __size_: 61,
+                                _of: std::marker::PhantomData,
                             },
                             201,
                             string::to_string_view({
@@ -1861,9 +1900,10 @@ impl ControlEquivalenceTest_Switch1_Test {
                     AssertHelper::ctor_string_view(
                         t_35.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                             __size_: 61,
+                            _of: std::marker::PhantomData,
                         },
                         202,
                         string::to_string_view({
@@ -1893,7 +1933,7 @@ pub unsafe fn start_ControlEquivalenceTest_Switch1_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_2ef9_52ef9);
-        string::ctor_0(t_1.p(), c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Switch1".as_ptr(),
@@ -1906,7 +1946,7 @@ pub unsafe fn start_ControlEquivalenceTest_Switch1_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1915,16 +1955,20 @@ pub unsafe fn start_ControlEquivalenceTest_Switch1_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_ControlEquivalenceTest(),
-            SuiteApiResolver_ControlEquivalenceTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ControlEquivalenceTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                 178,
             ),
-            SuiteApiResolver_ControlEquivalenceTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ControlEquivalenceTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                 178,
             ),
             __Cr_unique_ptr_2ef9_52ef9::release({
-                *t_4.p() = make_unique_28ee();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<ControlEquivalenceTest_Switch1_Test>>(TestFactoryImpl::<
+                        ControlEquivalenceTest_Switch1_Test,
+                    >::internal_new_88977(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2006,9 +2050,10 @@ impl ControlEquivalenceTest_Loop1_Test {
                         AssertHelper::ctor_string_view(
                             t_3.p(),
                             TestPartResult::kFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                                 __size_: 61,
+                                _of: std::marker::PhantomData,
                             },
                             212,
                             string::to_string_view({
@@ -2049,9 +2094,10 @@ impl ControlEquivalenceTest_Loop1_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                             __size_: 61,
+                            _of: std::marker::PhantomData,
                         },
                         213,
                         string::to_string_view({
@@ -2081,7 +2127,7 @@ pub unsafe fn start_ControlEquivalenceTest_Loop1_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ea6a);
-        string::ctor_0(t_1.p(), c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Loop1".as_ptr(),
@@ -2094,7 +2140,7 @@ pub unsafe fn start_ControlEquivalenceTest_Loop1_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2103,16 +2149,19 @@ pub unsafe fn start_ControlEquivalenceTest_Loop1_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_ControlEquivalenceTest(),
-            SuiteApiResolver_ControlEquivalenceTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ControlEquivalenceTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                 206,
             ),
-            SuiteApiResolver_ControlEquivalenceTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ControlEquivalenceTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                 206,
             ),
             unique_ptr_ea6a::release({
-                *t_4.p() = make_unique_ffef();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ControlEquivalenceTest_Loop1_Test>>(TestFactoryImpl::<
+                    ControlEquivalenceTest_Loop1_Test,
+                >::internal_new_b72f2(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2197,9 +2246,10 @@ impl ControlEquivalenceTest_Loop2_Test {
                         AssertHelper::ctor_string_view(
                             t_3.p(),
                             TestPartResult::kFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                                 __size_: 61,
+                                _of: std::marker::PhantomData,
                             },
                             226,
                             string::to_string_view({
@@ -2241,9 +2291,10 @@ impl ControlEquivalenceTest_Loop2_Test {
                         AssertHelper::ctor_string_view(
                             t_7.p(),
                             TestPartResult::kFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                                 __size_: 61,
+                                _of: std::marker::PhantomData,
                             },
                             227,
                             string::to_string_view({
@@ -2284,9 +2335,10 @@ impl ControlEquivalenceTest_Loop2_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                             __size_: 61,
+                            _of: std::marker::PhantomData,
                         },
                         228,
                         string::to_string_view({
@@ -2316,7 +2368,7 @@ pub unsafe fn start_ControlEquivalenceTest_Loop2_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0166);
-        string::ctor_0(t_1.p(), c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Loop2".as_ptr(),
@@ -2329,7 +2381,7 @@ pub unsafe fn start_ControlEquivalenceTest_Loop2_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2338,16 +2390,19 @@ pub unsafe fn start_ControlEquivalenceTest_Loop2_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_ControlEquivalenceTest(),
-            SuiteApiResolver_ControlEquivalenceTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ControlEquivalenceTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                 217,
             ),
-            SuiteApiResolver_ControlEquivalenceTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ControlEquivalenceTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                 217,
             ),
             unique_ptr_0166::release({
-                *t_4.p() = make_unique_5a6a();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ControlEquivalenceTest_Loop2_Test>>(TestFactoryImpl::<
+                    ControlEquivalenceTest_Loop2_Test,
+                >::internal_new_fdea3(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2440,9 +2495,10 @@ impl ControlEquivalenceTest_Irreducible_Test {
                         AssertHelper::ctor_string_view(
                             t_3.p(),
                             TestPartResult::kFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                                 __size_: 61,
+                                _of: std::marker::PhantomData,
                             },
                             249,
                             string::to_string_view({
@@ -2484,9 +2540,10 @@ impl ControlEquivalenceTest_Irreducible_Test {
                         AssertHelper::ctor_string_view(
                             t_7.p(),
                             TestPartResult::kFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                                 __size_: 61,
+                                _of: std::marker::PhantomData,
                             },
                             250,
                             string::to_string_view({
@@ -2528,9 +2585,10 @@ impl ControlEquivalenceTest_Irreducible_Test {
                         AssertHelper::ctor_string_view(
                             t_11.p(),
                             TestPartResult::kFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                                 __size_: 61,
+                                _of: std::marker::PhantomData,
                             },
                             251,
                             string::to_string_view({
@@ -2572,9 +2630,10 @@ impl ControlEquivalenceTest_Irreducible_Test {
                         AssertHelper::ctor_string_view(
                             t_15.p(),
                             TestPartResult::kFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                                 __size_: 61,
+                                _of: std::marker::PhantomData,
                             },
                             252,
                             string::to_string_view({
@@ -2616,9 +2675,10 @@ impl ControlEquivalenceTest_Irreducible_Test {
                         AssertHelper::ctor_string_view(
                             t_19.p(),
                             TestPartResult::kFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                                 __size_: 61,
+                                _of: std::marker::PhantomData,
                             },
                             253,
                             string::to_string_view({
@@ -2660,9 +2720,10 @@ impl ControlEquivalenceTest_Irreducible_Test {
                         AssertHelper::ctor_string_view(
                             t_23.p(),
                             TestPartResult::kFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                                 __size_: 61,
+                                _of: std::marker::PhantomData,
                             },
                             254,
                             string::to_string_view({
@@ -2704,9 +2765,10 @@ impl ControlEquivalenceTest_Irreducible_Test {
                         AssertHelper::ctor_string_view(
                             t_27.p(),
                             TestPartResult::kFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                                 __size_: 61,
+                                _of: std::marker::PhantomData,
                             },
                             255,
                             string::to_string_view({
@@ -2747,9 +2809,10 @@ impl ControlEquivalenceTest_Irreducible_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                             __size_: 61,
+                            _of: std::marker::PhantomData,
                         },
                         256,
                         string::to_string_view({
@@ -2774,47 +2837,50 @@ impl ControlEquivalenceTest_Irreducible_Test {
 pub static ControlEquivalenceTest_Irreducible_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_ControlEquivalenceTest_Irreducible_Test_test_info_() {
-    *ControlEquivalenceTest_Irreducible_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_0098);
-        string::ctor_0(t_1.p(), c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"Irreducible".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *ControlEquivalenceTest_Irreducible_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_0098);
+            string::ctor_0(t_1.p(), c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"Irreducible".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        232,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_ControlEquivalenceTest(),
+                SuiteApiResolver::<ControlEquivalenceTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                     232,
-                );
-                t_2.live()
-            },
-            GetTypeId_ControlEquivalenceTest(),
-            SuiteApiResolver_ControlEquivalenceTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
-                232,
-            ),
-            SuiteApiResolver_ControlEquivalenceTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
-                232,
-            ),
-            unique_ptr_0098::release({
-                *t_4.p() = make_unique_89a1();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<ControlEquivalenceTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
+                    232,
+                ),
+                unique_ptr_0098::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<ControlEquivalenceTest_Irreducible_Test>>(
+                        TestFactoryImpl::<ControlEquivalenceTest_Irreducible_Test>::internal_new_9b03f(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl ControlEquivalenceTest_Irreducible_Test {

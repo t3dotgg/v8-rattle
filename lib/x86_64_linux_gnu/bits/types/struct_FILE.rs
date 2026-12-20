@@ -58,5 +58,5 @@ pub struct _IO_FILE {
     pub __pad5: usize,
     pub _mode: i32,
     // Make sure we don't get into trouble again.
-    pub _unused2: [i8; 20],
+    pub _unused2: [i8; 15 * size_of::<i32>() - 4 * size_of::<*mut rt::c_void>() - size_of::<usize>()],
 }

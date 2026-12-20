@@ -4,20 +4,21 @@
 //
 // From src/regexp/gen-regexp-special-case.cc
 
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::imports::{
     add, cerr, char32At, closeOver, ctor_UnicodeString_ref_UErrorCode_ref, ctor_i32, exit, getRangeCount, getRangeEnd,
     getRangeStart, getRoot, icu_78_ctor_cbc22, icu_78_ctor_i8_ptr_e511e, removeAll, remove_i32, set, toUpper,
 };
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::fstream::ofstream;
 use crate::lib::iomanip::{op_shl_char_traits_i8, op_shl_i8_char_traits_i8, setfill_i8, setw};
 use crate::lib::ios::{dec, hex, ios_base};
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::icu::source::common::unicode::uniset::UnicodeSet;
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
 use crate::lib::third_party::icu::source::common::unicode::uset::USET_SIMPLE_CASE_INSENSITIVE;
-use crate::lib::third_party::icu::source::common::unicode::utypes::{UErrorCode, U_SUCCESS, U_ZERO_ERROR};
-use crate::src::base::logging::{CmpEQImpl_i32_i32, CmpLEImpl_i32_i32, V8_Fatal};
+use crate::lib::third_party::icu::source::common::unicode::utypes::{U_SUCCESS, U_ZERO_ERROR};
+use crate::src::base::logging::{CmpLEImpl_i32_i32, V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 
 pub const kSurrogateStart: u32 = 0xd800;
 
@@ -38,7 +39,7 @@ pub unsafe fn Canonicalize(ch: i32) -> i32 {
     // c. Let u be the same result produced as if by performing the algorithm
     // for String.prototype.toUpperCase using s as the this value.
     // d. Assert: Type(u) is String.
-    let u: *mut UnicodeString = toUpper(s, getRoot());
+    let u = toUpper(s, getRoot());
     // e. If u does not consist of a single code unit, return ch.
     if UnicodeString::length(u) != 1 {
         return ch;
@@ -227,7 +228,7 @@ pub unsafe fn PrintSpecial(out: *mut ofstream, is_rust: bool) {
     rt::local!(supplementary_equivalents, UnicodeSet);
     icu_78_ctor_cbc22(supplementary_equivalents);
     let _supplementary_equivalents = rt::guard(supplementary_equivalents);
-    let mut status: UErrorCode = U_ZERO_ERROR;
+    let mut status = U_ZERO_ERROR;
     rt::local!(upper, UnicodeSet);
     {
         rt::temp!(t_1, UnicodeString);
@@ -250,8 +251,8 @@ pub unsafe fn PrintSpecial(out: *mut ofstream, is_rust: bool) {
         // class as defined by UnicodeSet::closeOver all map to the same
         // canonical value.
         let canonical = Canonicalize(i);
-        let mut class_has_matching_canonical_char: bool = false;
-        let mut class_has_non_matching_canonical_char: bool = false;
+        let mut class_has_matching_canonical_char = false;
+        let mut class_has_non_matching_canonical_char = false;
         let mut j: i32 = 0;
         while j < getRangeCount(current) {
             let mut c = getRangeStart(current, j);
@@ -305,7 +306,7 @@ pub unsafe fn PrintSpecial(out: *mut ofstream, is_rust: bool) {
             while j < getRangeCount(current) {
                 let mut c2 = getRangeStart(current, j);
                 while c2 <= getRangeEnd(current, j) {
-                    let _cmp = CmpEQImpl_i32_i32(canonical, Canonicalize(c2));
+                    let _cmp = base_CmpEQImpl_T_T_424_52daf(canonical, Canonicalize(c2));
                     rt::check!(_cmp, V8_Fatal, c"canonical == Canonicalize(c2)");
                     c2 = c2.wrapping_add(1);
                 }
@@ -393,7 +394,7 @@ pub unsafe fn main_(argc: i32, argv: *mut *const i8) -> i32 {
         );
         exit(1);
     }
-    if string_view::__Cr_new_i8_ptr_1bb49(*argv.add(1)).ends_with(c".rs".as_ptr()) {
+    if basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(*argv.add(1)).ends_with(c".rs".as_ptr()) {
         WriteRust(*argv.add(1));
     } else {
         WriteHeader(*argv.add(1));

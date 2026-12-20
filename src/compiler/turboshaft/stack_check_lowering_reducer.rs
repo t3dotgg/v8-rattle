@@ -5,7 +5,11 @@
 // From src/compiler/turboshaft/stack-check-lowering-reducer.h
 
 use crate::builtin_definitions::builtin;
-use crate::src::base::strong_alias::{CanThrow, LazyDeoptOnThrow};
+use crate::lib::initializer_list::initializer_list;
+use crate::opaque::{CanThrowTag, LazyDeoptOnThrowTag};
+use crate::src::base::flags::Flags;
+use crate::src::base::iterator::iterator_range;
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::codegen::interface_descriptors::NoContextDescriptor;
 use crate::src::common::globals::{branch_hint, stub_call_mode};
 use crate::src::compiler::frame_states::{FrameStateInfo, frame_state_type};
@@ -14,325 +18,83 @@ use crate::src::compiler::js_operator::JSWasmCallParameters;
 use crate::src::compiler::linkage::{CallDescriptor, Linkage};
 use crate::src::compiler::operator::Operator;
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface_13d8, AssemblerOpInterface_13d8_ControlFlowHelper_IfState, AssemblerOpInterface_7df2,
-    AssemblerOpInterface_7df2_ControlFlowHelper_IfState, Assembler_GraphVisitor_46d9, Assembler_GraphVisitor_81c9,
-    ConditionWithHint,
+    AssemblerOpInterface, AssemblerOpInterface_ControlFlowHelper_IfState, Assembler_GraphVisitor_46d9,
+    Assembler_GraphVisitor_81c9, ConditionWithHint, GraphEmitter_002e, GraphEmitter_2ebf, ReducerBase,
 };
 use crate::src::compiler::turboshaft::call_descriptors_util::CallDescriptorBuilder_NoArguments;
 use crate::src::compiler::turboshaft::dead_code_elimination_reducer::{
-    DeadCodeEliminationReducer_0696, DeadCodeEliminationReducer_ca24,
+    DeadCodeEliminationReducer, DeadCodeEliminationReducer_ca24,
 };
-use crate::src::compiler::turboshaft::graph::{Graph, Graph_OperationIterator_const_Operation_const_Graph};
+use crate::src::compiler::turboshaft::graph::{Graph, Graph_OperationIterator};
 use crate::src::compiler::turboshaft::growable_stacks_reducer::GrowableStacksReducer_5e3e;
 use crate::src::compiler::turboshaft::index::{
-    ConstOrV_Word32_u32, OpIndex, OptionalV_LazyFrameState, V_CallTarget, V_Context, V_None_, V_Word32, V_Word64,
+    CallTarget, ConstOrV_Word32_u32, LazyFrameState, None_, OpIndex, OptionalV, V, WordWithBits,
 };
 use crate::src::compiler::turboshaft::operations::{
-    JSStackCheckOp_Kind, LoadOp_Kind, OpEffects, Operation, TSCallDescriptor, js_stack_check_op_kind,
+    FrameStateOp, JSStackCheckOp_Kind, LoadOp_Kind, OpEffects, Operation, OperationT, TSCallDescriptor,
+    js_stack_check_op_kind,
 };
 use crate::src::compiler::turboshaft::representations::MemoryRepresentation;
 use crate::src::compiler::turboshaft::runtime_call_descriptors::runtime_StackGuardWithGap_Arguments;
-use crate::src::compiler::turboshaft::store_store_elimination_reducer::StoreStoreEliminationReducer_28cc;
-use crate::src::compiler::turboshaft::uniform_reducer_adapter::UniformReducerAdapter_7eb0;
-use crate::src::copies::base::flags::{Flags_Property_u8, base_Flags_Flag_u32_e813d};
-use crate::src::copies::base::iterator::iterator_range_b68d;
-use crate::src::copies::lib::initializer_list::initializer_list_OpIndex;
+use crate::src::compiler::turboshaft::store_store_elimination_reducer::StoreStoreEliminationReducer;
+use crate::src::compiler::turboshaft::uniform_reducer_adapter::UniformReducerAdapter;
+use crate::src::compiler::turboshaft::value_numbering_reducer::ValueNumberingReducer_5f26;
+use crate::src::compiler::turboshaft::wasm_js_lowering_reducer::WasmJSLoweringReducer_a4ab;
 use crate::src::execution::isolate_data_fields::isolate_field_id;
 use crate::src::flags::flags::{FlagValues, v8_flags};
 use crate::src::gen_::intl_wasm::interface_descriptors::WasmStackGuardDescriptor;
+use crate::src::objects::contexts::Context;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StackCheckLoweringReducer_8c24 {
-    pub base: GrowableStacksReducer_5e3e,
+pub struct StackCheckLoweringReducer<Next> {
+    pub base: Next,
 }
 
-impl StackCheckLoweringReducer_8c24 {
+impl StackCheckLoweringReducer<GrowableStacksReducer_5e3e> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) { GrowableStacksReducer_5e3e::ctor(this as *mut GrowableStacksReducer_5e3e); }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { GrowableStacksReducer_5e3e::dtor(this as *mut GrowableStacksReducer_5e3e); }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StackCheckLoweringReducer_7a47 {
-    pub base: StoreStoreEliminationReducer_28cc,
-}
-
-impl StackCheckLoweringReducer_7a47 {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        StoreStoreEliminationReducer_28cc::ctor(this as *mut StoreStoreEliminationReducer_28cc);
+    pub unsafe fn turboshaft_ctor_4fa93(this: *mut Self) {
+        GrowableStacksReducer_5e3e::ctor(this as *mut GrowableStacksReducer_5e3e);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        StoreStoreEliminationReducer_28cc::dtor(this as *mut StoreStoreEliminationReducer_28cc);
+    pub unsafe fn turboshaft_dtor_49dca(this: *mut Self) {
+        GrowableStacksReducer_5e3e::dtor(this as *mut GrowableStacksReducer_5e3e);
     }
-}
 
-impl StackCheckLoweringReducer_8c24 {
     #[inline]
-    pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_GraphVisitor_81c9 {
-        (this as *mut u8).sub(32) as *mut Assembler_GraphVisitor_81c9
-    }
-}
-
-impl StackCheckLoweringReducer_7a47 {
-    #[inline]
-    pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_GraphVisitor_46d9 {
-        (this as *mut u8).sub(32) as *mut Assembler_GraphVisitor_46d9
-    }
-}
-
-impl StackCheckLoweringReducer_8c24 {
-    #[inline]
-    pub unsafe fn ReduceJSStackCheck(
+    pub unsafe fn turboshaft_ReduceJSStackCheck_V_Context_OptionalV_LazyFrameState_Kind_69fca(
         this: *mut Self,
-        context: V_Context,
-        frame_state: OptionalV_LazyFrameState,
+        context: V<Context>,
+        frame_state: OptionalV<LazyFrameState>,
         kind: JSStackCheckOp_Kind,
-    ) -> V_None_ {
+    ) -> V<None_> {
         if FlagValues::verify_write_barriers.to_bool() {
-            AssemblerOpInterface_13d8::StoreOffHeap(
-                &raw mut (*Self::Asm(this))
-                    .base_GraphVisitor_0735
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base,
-                AssemblerOpInterface_13d8::IsolateField(
-                    &raw mut (*Self::Asm(this))
-                        .base_GraphVisitor_0735
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base,
-                    isolate_field_id::kLastYoungAllocation,
-                ),
-                AssemblerOpInterface_13d8::IntPtrConstant(
-                    &raw mut (*Self::Asm(this))
-                        .base_GraphVisitor_0735
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base,
-                    0,
-                )
-                .base,
-                MemoryRepresentation::UintPtr(),
-                0,
-            );
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_StoreOffHeap_OpIndex_OpIndex_MemoryRepresentation_i32_340f2(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_IsolateField_IsolateFieldId_83810(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, isolate_field_id::kLastYoungAllocation), AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_IntPtrConstant_isize_dcd0d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, 0).base, MemoryRepresentation::UintPtr(), 0);
         }
         match kind {
             js_stack_check_op_kind::kFunctionEntry => {
                 // Loads of the stack limit should not be load-eliminated as it can be
                 // modified by another thread.
-                let limit = V_Word64::new_OpIndex(AssemblerOpInterface_13d8::Load(
-                    &raw mut (*Self::Asm(this))
-                        .base_GraphVisitor_0735
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base,
-                    AssemblerOpInterface_13d8::IsolateField(
-                        &raw mut (*Self::Asm(this))
-                            .base_GraphVisitor_0735
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        isolate_field_id::kJsLimit,
-                    ),
-                    LoadOp_Kind::NotLoadEliminable(&mut LoadOp_Kind::RawAligned()),
-                    MemoryRepresentation::UintPtr(),
-                    0,
-                ));
+                let limit = V::<WordWithBits<64>>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_Load_OpIndex_Kind_MemoryRepresentation_i32_d60fb(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_IsolateField_IsolateFieldId_83810(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, isolate_field_id::kJsLimit), LoadOp_Kind::NotLoadEliminable(&mut LoadOp_Kind::RawAligned()), MemoryRepresentation::UintPtr(), 0));
                 {
-                    let mut state = rt::room!(AssemblerOpInterface_13d8_ControlFlowHelper_IfState);
+                    let mut state =
+                        rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_002e>>);
                     let mut iteration: i32 = 0;
                     let mut bound = false as i32;
                     while iteration < 3 {
                         if iteration == 2 {
-                            AssemblerOpInterface_13d8::ControlFlowHelper_EndIf(
-                                &raw mut (*Self::Asm(this))
-                                    .base_GraphVisitor_0735
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                &raw mut state,
-                            );
-                        } else if iteration == 0 && {
-                            bound = AssemblerOpInterface_13d8::ControlFlowHelper_BindIfNot(
-                                &raw mut (*Self::Asm(this))
-                                    .base_GraphVisitor_0735
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                ConditionWithHint::new(
-                                    AssemblerOpInterface_13d8::StackPointerGreaterThan(
-                                        &raw mut (*Self::Asm(this))
-                                            .base_GraphVisitor_0735
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base,
-                                        limit,
-                                        stack_check_kind::kJSFunctionEntry,
-                                    ),
-                                    branch_hint::kTrue,
-                                ),
-                                &raw mut state,
-                            ) as i32;
-                            bound
-                        } != 0
+                            AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_ControlFlowHelper_EndIf_ControlFlowHelper_IfState_ptr_5013a(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, &raw mut state);
+                        } else if iteration == 0
+                            && {
+                                bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_ControlFlowHelper_BindIfNot_ConditionWithHint_ControlFlowHelper_IfState_ptr_4a7f3(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_StackPointerGreaterThan_V_Word64_StackCheckKind_f49f8(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, limit, stack_check_kind::kJSFunctionEntry), branch_hint::kTrue), &raw mut state) as i32;
+                                bound
+                            } != 0
                         {
-                            AssemblerOpInterface_13d8::CallRuntime_StackGuardWithGap(
-                                &raw mut (*Self::Asm(this))
-                                    .base_GraphVisitor_0735
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                OptionalV_LazyFrameState::new_LazyFrameState(frame_state.value()),
-                                context,
-                                &runtime_StackGuardWithGap_Arguments {
-                                    gap: AssemblerOpInterface_13d8::StackCheckOffset(
-                                        &raw mut (*Self::Asm(this))
-                                            .base_GraphVisitor_0735
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base,
-                                    ),
-                                },
-                                LazyDeoptOnThrow::new(false),
-                            );
+                            AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_CallRuntime_StackGuardWithGap_OptionalV_LazyFrameState_V_Context_Arguments_re_30d78(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, OptionalV::<LazyFrameState>::new_T::<LazyFrameState>(frame_state.value()), context, &runtime_StackGuardWithGap_Arguments { gap: AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_StackCheckOffset_32bdb(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base) }, StrongAlias::<LazyDeoptOnThrowTag, bool>::base_new_T_68e01(false));
                         }
                         if bound != 0 {
-                            AssemblerOpInterface_13d8::ControlFlowHelper_FinishIfBlock(
-                                &raw mut (*Self::Asm(this))
-                                    .base_GraphVisitor_0735
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                &raw mut state,
-                            );
+                            AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_1d6f5(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                         }
                         bound = false as i32;
                         iteration = iteration.wrapping_add(1);
@@ -340,156 +102,25 @@ impl StackCheckLoweringReducer_8c24 {
                 }
             }
             js_stack_check_op_kind::kBuiltinEntry => {
-                let stack_limit = V_Word64::new_OpIndex(AssemblerOpInterface_13d8::LoadOffHeap(
-                    &raw mut (*Self::Asm(this))
-                        .base_GraphVisitor_0735
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base,
-                    AssemblerOpInterface_13d8::IsolateField(
-                        &raw mut (*Self::Asm(this))
-                            .base_GraphVisitor_0735
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        isolate_field_id::kJsLimit,
-                    ),
-                    MemoryRepresentation::UintPtr(),
-                ));
+                let stack_limit = V::<WordWithBits<64>>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_LoadOffHeap_OpIndex_MemoryRepresentation_eff30(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_IsolateField_IsolateFieldId_83810(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, isolate_field_id::kJsLimit), MemoryRepresentation::UintPtr()));
                 {
-                    let mut state = rt::room!(AssemblerOpInterface_13d8_ControlFlowHelper_IfState);
+                    let mut state =
+                        rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_002e>>);
                     let mut iteration: i32 = 0;
                     let mut bound = false as i32;
                     while iteration < 3 {
                         if iteration == 2 {
-                            AssemblerOpInterface_13d8::ControlFlowHelper_EndIf(
-                                &raw mut (*Self::Asm(this))
-                                    .base_GraphVisitor_0735
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                &raw mut state,
-                            );
-                        } else if iteration == 0 && {
-                            bound = AssemblerOpInterface_13d8::ControlFlowHelper_BindIfNot(
-                                &raw mut (*Self::Asm(this))
-                                    .base_GraphVisitor_0735
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                ConditionWithHint::new(
-                                    AssemblerOpInterface_13d8::StackPointerGreaterThan(
-                                        &raw mut (*Self::Asm(this))
-                                            .base_GraphVisitor_0735
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base,
-                                        stack_limit,
-                                        stack_check_kind::kCodeStubAssembler,
-                                    ),
-                                    branch_hint::kTrue,
-                                ),
-                                &raw mut state,
-                            ) as i32;
-                            bound
-                        } != 0
+                            AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_ControlFlowHelper_EndIf_ControlFlowHelper_IfState_ptr_5013a(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, &raw mut state);
+                        } else if iteration == 0
+                            && {
+                                bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_ControlFlowHelper_BindIfNot_ConditionWithHint_ControlFlowHelper_IfState_ptr_4a7f3(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_StackPointerGreaterThan_V_Word64_StackCheckKind_f49f8(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, stack_limit, stack_check_kind::kCodeStubAssembler), branch_hint::kTrue), &raw mut state) as i32;
+                                bound
+                            } != 0
                         {
-                            AssemblerOpInterface_13d8::CallRuntime_StackGuard(
-                                &raw mut (*Self::Asm(this))
-                                    .base_GraphVisitor_0735
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                context,
-                                &CallDescriptorBuilder_NoArguments { _empty: 0 },
-                            );
+                            AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_CallRuntime_StackGuard_V_Context_NoArguments_ref_4065_3ccdd(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, context, &CallDescriptorBuilder_NoArguments { _empty: 0 });
                         }
                         if bound != 0 {
-                            AssemblerOpInterface_13d8::ControlFlowHelper_FinishIfBlock(
-                                &raw mut (*Self::Asm(this))
-                                    .base_GraphVisitor_0735
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                &raw mut state,
-                            );
+                            AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_1d6f5(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                         }
                         bound = false as i32;
                         iteration = iteration.wrapping_add(1);
@@ -497,160 +128,25 @@ impl StackCheckLoweringReducer_8c24 {
                 }
             }
             js_stack_check_op_kind::kLoop => {
-                let limit = V_Word32::new_OpIndex(AssemblerOpInterface_13d8::Load(
-                    &raw mut (*Self::Asm(this))
-                        .base_GraphVisitor_0735
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base,
-                    AssemblerOpInterface_13d8::IsolateField(
-                        &raw mut (*Self::Asm(this))
-                            .base_GraphVisitor_0735
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        isolate_field_id::kNoHeapWriteInterruptRequest,
-                    ),
-                    LoadOp_Kind::NotLoadEliminable(&mut LoadOp_Kind::RawAligned()),
-                    MemoryRepresentation::Uint8(),
-                    0,
-                ));
+                let limit = V::<WordWithBits<32>>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_Load_OpIndex_Kind_MemoryRepresentation_i32_d60fb(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_IsolateField_IsolateFieldId_83810(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, isolate_field_id::kNoHeapWriteInterruptRequest), LoadOp_Kind::NotLoadEliminable(&mut LoadOp_Kind::RawAligned()), MemoryRepresentation::Uint8(), 0));
                 {
-                    let mut state = rt::room!(AssemblerOpInterface_13d8_ControlFlowHelper_IfState);
+                    let mut state =
+                        rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_002e>>);
                     let mut iteration: i32 = 0;
                     let mut bound = false as i32;
                     while iteration < 3 {
                         if iteration == 2 {
-                            AssemblerOpInterface_13d8::ControlFlowHelper_EndIf(
-                                &raw mut (*Self::Asm(this))
-                                    .base_GraphVisitor_0735
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                &raw mut state,
-                            );
-                        } else if iteration == 0 && {
-                            bound = AssemblerOpInterface_13d8::ControlFlowHelper_BindIfNot(
-                                &raw mut (*Self::Asm(this))
-                                    .base_GraphVisitor_0735
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                ConditionWithHint::new(
-                                    AssemblerOpInterface_13d8::Word32Equal(
-                                        &raw mut (*Self::Asm(this))
-                                            .base_GraphVisitor_0735
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base,
-                                        ConstOrV_Word32_u32::new_Word32(limit),
-                                        ConstOrV_Word32_u32::new(0),
-                                    ),
-                                    branch_hint::kTrue,
-                                ),
-                                &raw mut state,
-                            ) as i32;
-                            bound
-                        } != 0
+                            AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_ControlFlowHelper_EndIf_ControlFlowHelper_IfState_ptr_5013a(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, &raw mut state);
+                        } else if iteration == 0
+                            && {
+                                bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_ControlFlowHelper_BindIfNot_ConditionWithHint_ControlFlowHelper_IfState_ptr_4a7f3(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_d1d1d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(limit), ConstOrV_Word32_u32::new(0)), branch_hint::kTrue), &raw mut state) as i32;
+                                bound
+                            } != 0
                         {
-                            AssemblerOpInterface_13d8::CallRuntime_HandleNoHeapWritesInterrupts(
-                                &raw mut (*Self::Asm(this))
-                                    .base_GraphVisitor_0735
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                OptionalV_LazyFrameState::new_LazyFrameState(frame_state.value()),
-                                context,
-                                &CallDescriptorBuilder_NoArguments { _empty: 0 },
-                                LazyDeoptOnThrow::new(false),
-                            );
+                            AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_CallRuntime_HandleNoHeapWritesInterrupts_OptionalV_LazyFrameState_V_Context_NoArguments__15fba(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, OptionalV::<LazyFrameState>::new_T::<LazyFrameState>(frame_state.value()), context, &CallDescriptorBuilder_NoArguments { _empty: 0 }, StrongAlias::<LazyDeoptOnThrowTag, bool>::base_new_T_68e01(false));
                         }
                         if bound != 0 {
-                            AssemblerOpInterface_13d8::ControlFlowHelper_FinishIfBlock(
-                                &raw mut (*Self::Asm(this))
-                                    .base_GraphVisitor_0735
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                &raw mut state,
-                            );
+                            AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_1d6f5(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                         }
                         bound = false as i32;
                         iteration = iteration.wrapping_add(1);
@@ -659,639 +155,11 @@ impl StackCheckLoweringReducer_8c24 {
             }
             _ => {}
         }
-        V_None_::Invalid()
+        V::<None_>::Invalid()
     }
-}
 
-impl StackCheckLoweringReducer_7a47 {
     #[inline]
-    pub unsafe fn ReduceJSStackCheck(
-        this: *mut Self,
-        context: V_Context,
-        frame_state: OptionalV_LazyFrameState,
-        kind: JSStackCheckOp_Kind,
-    ) -> V_None_ {
-        if FlagValues::verify_write_barriers.to_bool() {
-            AssemblerOpInterface_7df2::StoreOffHeap(
-                &raw mut (*Self::Asm(this))
-                    .base_GraphVisitor_d752
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base,
-                AssemblerOpInterface_7df2::IsolateField(
-                    &raw mut (*Self::Asm(this))
-                        .base_GraphVisitor_d752
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base,
-                    isolate_field_id::kLastYoungAllocation,
-                ),
-                AssemblerOpInterface_7df2::IntPtrConstant(
-                    &raw mut (*Self::Asm(this))
-                        .base_GraphVisitor_d752
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base,
-                    0,
-                )
-                .base,
-                MemoryRepresentation::UintPtr(),
-                0,
-            );
-        }
-        match kind {
-            js_stack_check_op_kind::kFunctionEntry => {
-                // Loads of the stack limit should not be load-eliminated as it can be
-                // modified by another thread.
-                let limit = V_Word64::new_OpIndex(AssemblerOpInterface_7df2::Load(
-                    &raw mut (*Self::Asm(this))
-                        .base_GraphVisitor_d752
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base,
-                    AssemblerOpInterface_7df2::IsolateField(
-                        &raw mut (*Self::Asm(this))
-                            .base_GraphVisitor_d752
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        isolate_field_id::kJsLimit,
-                    ),
-                    LoadOp_Kind::NotLoadEliminable(&mut LoadOp_Kind::RawAligned()),
-                    MemoryRepresentation::UintPtr(),
-                    0,
-                ));
-                {
-                    let mut state = rt::room!(AssemblerOpInterface_7df2_ControlFlowHelper_IfState);
-                    let mut iteration: i32 = 0;
-                    let mut bound = false as i32;
-                    while iteration < 3 {
-                        if iteration == 2 {
-                            AssemblerOpInterface_7df2::ControlFlowHelper_EndIf(
-                                &raw mut (*Self::Asm(this))
-                                    .base_GraphVisitor_d752
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                &raw mut state,
-                            );
-                        } else if iteration == 0 && {
-                            bound = AssemblerOpInterface_7df2::ControlFlowHelper_BindIfNot(
-                                &raw mut (*Self::Asm(this))
-                                    .base_GraphVisitor_d752
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                ConditionWithHint::new(
-                                    AssemblerOpInterface_7df2::StackPointerGreaterThan(
-                                        &raw mut (*Self::Asm(this))
-                                            .base_GraphVisitor_d752
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base,
-                                        limit,
-                                        stack_check_kind::kJSFunctionEntry,
-                                    ),
-                                    branch_hint::kTrue,
-                                ),
-                                &raw mut state,
-                            ) as i32;
-                            bound
-                        } != 0
-                        {
-                            AssemblerOpInterface_7df2::CallRuntime_StackGuardWithGap(
-                                &raw mut (*Self::Asm(this))
-                                    .base_GraphVisitor_d752
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                OptionalV_LazyFrameState::new_LazyFrameState(frame_state.value()),
-                                context,
-                                &runtime_StackGuardWithGap_Arguments {
-                                    gap: AssemblerOpInterface_7df2::StackCheckOffset(
-                                        &raw mut (*Self::Asm(this))
-                                            .base_GraphVisitor_d752
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base,
-                                    ),
-                                },
-                                LazyDeoptOnThrow::new(false),
-                            );
-                        }
-                        if bound != 0 {
-                            AssemblerOpInterface_7df2::ControlFlowHelper_FinishIfBlock(
-                                &raw mut (*Self::Asm(this))
-                                    .base_GraphVisitor_d752
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                &raw mut state,
-                            );
-                        }
-                        bound = false as i32;
-                        iteration = iteration.wrapping_add(1);
-                    }
-                }
-            }
-            js_stack_check_op_kind::kBuiltinEntry => {
-                let stack_limit = V_Word64::new_OpIndex(AssemblerOpInterface_7df2::LoadOffHeap(
-                    &raw mut (*Self::Asm(this))
-                        .base_GraphVisitor_d752
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base,
-                    AssemblerOpInterface_7df2::IsolateField(
-                        &raw mut (*Self::Asm(this))
-                            .base_GraphVisitor_d752
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        isolate_field_id::kJsLimit,
-                    ),
-                    MemoryRepresentation::UintPtr(),
-                ));
-                {
-                    let mut state = rt::room!(AssemblerOpInterface_7df2_ControlFlowHelper_IfState);
-                    let mut iteration: i32 = 0;
-                    let mut bound = false as i32;
-                    while iteration < 3 {
-                        if iteration == 2 {
-                            AssemblerOpInterface_7df2::ControlFlowHelper_EndIf(
-                                &raw mut (*Self::Asm(this))
-                                    .base_GraphVisitor_d752
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                &raw mut state,
-                            );
-                        } else if iteration == 0 && {
-                            bound = AssemblerOpInterface_7df2::ControlFlowHelper_BindIfNot(
-                                &raw mut (*Self::Asm(this))
-                                    .base_GraphVisitor_d752
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                ConditionWithHint::new(
-                                    AssemblerOpInterface_7df2::StackPointerGreaterThan(
-                                        &raw mut (*Self::Asm(this))
-                                            .base_GraphVisitor_d752
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base,
-                                        stack_limit,
-                                        stack_check_kind::kCodeStubAssembler,
-                                    ),
-                                    branch_hint::kTrue,
-                                ),
-                                &raw mut state,
-                            ) as i32;
-                            bound
-                        } != 0
-                        {
-                            AssemblerOpInterface_7df2::CallRuntime_StackGuard(
-                                &raw mut (*Self::Asm(this))
-                                    .base_GraphVisitor_d752
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                context,
-                                &CallDescriptorBuilder_NoArguments { _empty: 0 },
-                            );
-                        }
-                        if bound != 0 {
-                            AssemblerOpInterface_7df2::ControlFlowHelper_FinishIfBlock(
-                                &raw mut (*Self::Asm(this))
-                                    .base_GraphVisitor_d752
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                &raw mut state,
-                            );
-                        }
-                        bound = false as i32;
-                        iteration = iteration.wrapping_add(1);
-                    }
-                }
-            }
-            js_stack_check_op_kind::kLoop => {
-                let limit = V_Word32::new_OpIndex(AssemblerOpInterface_7df2::Load(
-                    &raw mut (*Self::Asm(this))
-                        .base_GraphVisitor_d752
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base,
-                    AssemblerOpInterface_7df2::IsolateField(
-                        &raw mut (*Self::Asm(this))
-                            .base_GraphVisitor_d752
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        isolate_field_id::kNoHeapWriteInterruptRequest,
-                    ),
-                    LoadOp_Kind::NotLoadEliminable(&mut LoadOp_Kind::RawAligned()),
-                    MemoryRepresentation::Uint8(),
-                    0,
-                ));
-                {
-                    let mut state = rt::room!(AssemblerOpInterface_7df2_ControlFlowHelper_IfState);
-                    let mut iteration: i32 = 0;
-                    let mut bound = false as i32;
-                    while iteration < 3 {
-                        if iteration == 2 {
-                            AssemblerOpInterface_7df2::ControlFlowHelper_EndIf(
-                                &raw mut (*Self::Asm(this))
-                                    .base_GraphVisitor_d752
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                &raw mut state,
-                            );
-                        } else if iteration == 0 && {
-                            bound = AssemblerOpInterface_7df2::ControlFlowHelper_BindIfNot(
-                                &raw mut (*Self::Asm(this))
-                                    .base_GraphVisitor_d752
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                ConditionWithHint::new(
-                                    AssemblerOpInterface_7df2::Word32Equal(
-                                        &raw mut (*Self::Asm(this))
-                                            .base_GraphVisitor_d752
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base,
-                                        ConstOrV_Word32_u32::new_Word32(limit),
-                                        ConstOrV_Word32_u32::new(0),
-                                    ),
-                                    branch_hint::kTrue,
-                                ),
-                                &raw mut state,
-                            ) as i32;
-                            bound
-                        } != 0
-                        {
-                            AssemblerOpInterface_7df2::CallRuntime_HandleNoHeapWritesInterrupts(
-                                &raw mut (*Self::Asm(this))
-                                    .base_GraphVisitor_d752
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                OptionalV_LazyFrameState::new_LazyFrameState(frame_state.value()),
-                                context,
-                                &CallDescriptorBuilder_NoArguments { _empty: 0 },
-                                LazyDeoptOnThrow::new(false),
-                            );
-                        }
-                        if bound != 0 {
-                            AssemblerOpInterface_7df2::ControlFlowHelper_FinishIfBlock(
-                                &raw mut (*Self::Asm(this))
-                                    .base_GraphVisitor_d752
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                &raw mut state,
-                            );
-                        }
-                        bound = false as i32;
-                        iteration = iteration.wrapping_add(1);
-                    }
-                }
-            }
-            _ => {}
-        }
-        V_None_::Invalid()
-    }
-}
-
-impl StackCheckLoweringReducer_8c24 {
-    #[inline]
-    pub unsafe fn ReduceWasmStackCheck(this: *mut Self, kind: JSStackCheckOp_Kind) -> V_None_ {
+    pub unsafe fn turboshaft_ReduceWasmStackCheck_Kind_13aec(this: *mut Self, kind: JSStackCheckOp_Kind) -> V<None_> {
         if kind == js_stack_check_op_kind::kFunctionEntry {
             // As an optimization, skip stack checks in leaf functions. Rely on
             // their callers checking the stack height instead.
@@ -1301,14 +169,20 @@ impl StackCheckLoweringReducer_8c24 {
             // during deoptimization requires extra stack space (the stack check gap).
             // We must not eliminate the stack check in this case, even if it is a
             // leaf function, to ensure enough stack space is reserved for deopt.
-            let mut has_liftoff_frame: bool = false;
-            let range_1 = Graph::AllOperations_const(Assembler_GraphVisitor_81c9::input_graph(Self::Asm(this)));
-            let mut begin_1 = iterator_range_b68d::begin(&raw const range_1);
-            let end_1 = iterator_range_b68d::end(&raw const range_1);
+            let mut has_liftoff_frame = false;
+            let range_1 = Graph::AllOperations_const(Assembler_GraphVisitor_81c9::input_graph(Self::Asm::<
+                Assembler_GraphVisitor_81c9,
+            >(this)));
+            let mut begin_1 =
+                iterator_range::<Graph_OperationIterator<*const Graph>>::base_begin_const_1eae7(&raw const range_1);
+            let end_1 =
+                iterator_range::<Graph_OperationIterator<*const Graph>>::base_end_const_5cd47(&raw const range_1);
             while begin_1.op_ne(end_1) {
-                let op: *const Operation =
-                    Graph_OperationIterator_const_Operation_const_Graph::op_deref(&raw mut begin_1);
-                let frame_state = Operation::TryCast_FrameStateOp_const(op);
+                let op = Graph_OperationIterator::<*const Graph>::turboshaft_op_deref_5e513(&raw mut begin_1);
+                let frame_state = Operation::turboshaft_TryCast_const_1024_c504d::<
+                    FrameStateOp,
+                    { OperationT::<FrameStateOp>::turboshaft_opcode_3cb91 },
+                >(op);
                 if !frame_state.is_null() {
                     if FrameStateInfo::type_((*(*frame_state).data).frame_state_info)
                         == frame_state_type::kLiftoffFunction
@@ -1317,13 +191,13 @@ impl StackCheckLoweringReducer_8c24 {
                         break;
                     }
                 }
-                Graph_OperationIterator_const_Operation_const_Graph::op_inc(&raw mut begin_1);
+                Graph_OperationIterator::<*const Graph>::turboshaft_op_inc_fade3(&raw mut begin_1);
             }
-            if DeadCodeEliminationReducer_0696::IsLeafFunction(
-                &raw const (*Self::Asm(this)).base_GraphVisitor_0735.base.base.base.base,
+            if DeadCodeEliminationReducer::<StackCheckLoweringReducer<GrowableStacksReducer_5e3e>>::IsLeafFunction(
+                &raw const (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base,
             ) && !has_liftoff_frame
             {
-                return V_None_::Invalid();
+                return V::<None_>::Invalid();
             }
             if (*v8_flags.p()).wasm_growable_stacks.to_bool() {
                 // WasmStackCheck should be lowered by GrowableStacksReducer
@@ -1331,460 +205,207 @@ impl StackCheckLoweringReducer_8c24 {
                 return GrowableStacksReducer_5e3e::ReduceWasmStackCheck(this as *mut GrowableStacksReducer_5e3e, kind);
             }
             let entry_call_descriptor = Linkage::GetStubCallDescriptor(
-                Assembler_GraphVisitor_81c9::graph_zone(Self::Asm(this)),
+                Assembler_GraphVisitor_81c9::graph_zone(Self::Asm::<Assembler_GraphVisitor_81c9>(this)),
                 &WasmStackGuardDescriptor::new().base.base,
                 0,
-                base_Flags_Flag_u32_e813d::new_Flag(CallDescriptor::kNoFlags),
-                Flags_Property_u8::new_Property(Operator::kNoProperties),
+                Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+                Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
                 stub_call_mode::kCallWasmRuntimeStub,
             ) as *const CallDescriptor;
             let entry_ts_call_descriptor = TSCallDescriptor::Create(
                 entry_call_descriptor,
-                CanThrow::new(true),
-                LazyDeoptOnThrow::new(false),
-                Assembler_GraphVisitor_81c9::graph_zone(Self::Asm(this)),
+                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true),
+                StrongAlias::<LazyDeoptOnThrowTag, bool>::base_new_T_68e01(false),
+                Assembler_GraphVisitor_81c9::graph_zone(Self::Asm::<Assembler_GraphVisitor_81c9>(this)),
                 std::ptr::null::<JSWasmCallParameters>(),
             );
             // Loads of the stack limit should not be load-eliminated as it can be
             // modified by another thread.
-            let limit = V_Word64::new_OpIndex(AssemblerOpInterface_13d8::Load(
-                &raw mut (*Self::Asm(this))
-                    .base_GraphVisitor_0735
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base,
-                AssemblerOpInterface_13d8::IsolateField(
-                    &raw mut (*Self::Asm(this))
-                        .base_GraphVisitor_0735
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base,
-                    isolate_field_id::kJsLimit,
-                ),
-                LoadOp_Kind::NotLoadEliminable(&mut LoadOp_Kind::RawAligned()),
-                MemoryRepresentation::UintPtr(),
-                0,
-            ));
+            let limit = V::<WordWithBits<64>>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_Load_OpIndex_Kind_MemoryRepresentation_i32_d60fb(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_IsolateField_IsolateFieldId_83810(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, isolate_field_id::kJsLimit), LoadOp_Kind::NotLoadEliminable(&mut LoadOp_Kind::RawAligned()), MemoryRepresentation::UintPtr(), 0));
             {
-                let mut state = rt::room!(AssemblerOpInterface_13d8_ControlFlowHelper_IfState);
+                let mut state =
+                    rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_002e>>);
                 let mut iteration: i32 = 0;
                 let mut bound = false as i32;
                 while iteration < 3 {
                     if iteration == 2 {
-                        AssemblerOpInterface_13d8::ControlFlowHelper_EndIf(
-                            &raw mut (*Self::Asm(this))
-                                .base_GraphVisitor_0735
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            &raw mut state,
-                        );
-                    } else if iteration == 0 && {
-                        bound = AssemblerOpInterface_13d8::ControlFlowHelper_BindIfNot(
-                            &raw mut (*Self::Asm(this))
-                                .base_GraphVisitor_0735
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            ConditionWithHint::new(
-                                AssemblerOpInterface_13d8::StackPointerGreaterThan(
-                                    &raw mut (*Self::Asm(this))
-                                        .base_GraphVisitor_0735
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base,
-                                    limit,
-                                    stack_check_kind::kWasm,
-                                ),
-                                branch_hint::kTrue,
-                            ),
-                            &raw mut state,
-                        ) as i32;
-                        bound
-                    } != 0
+                        AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_ControlFlowHelper_EndIf_ControlFlowHelper_IfState_ptr_5013a(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, &raw mut state);
+                    } else if iteration == 0
+                        && {
+                            bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_ControlFlowHelper_BindIfNot_ConditionWithHint_ControlFlowHelper_IfState_ptr_4a7f3(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_StackPointerGreaterThan_V_Word64_StackCheckKind_f49f8(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, limit, stack_check_kind::kWasm), branch_hint::kTrue), &raw mut state) as i32;
+                            bound
+                        } != 0
                     {
-                        let gap = AssemblerOpInterface_13d8::ChangeInt32ToIntPtr(
-                            &raw mut (*Self::Asm(this))
-                                .base_GraphVisitor_0735
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_13d8::UntagSmi(
-                                &raw mut (*Self::Asm(this))
-                                    .base_GraphVisitor_0735
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                AssemblerOpInterface_13d8::StackCheckOffset(
-                                    &raw mut (*Self::Asm(this))
-                                        .base_GraphVisitor_0735
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base,
-                                ),
-                            )),
-                        );
-                        let target = AssemblerOpInterface_13d8::RelocatableWasmBuiltinCallTarget(
-                            &raw mut (*Self::Asm(this))
-                                .base_GraphVisitor_0735
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            builtin::WasmStackGuard,
-                        );
-                        AssemblerOpInterface_13d8::Call_AnyOrNone(
-                            &raw mut (*Self::Asm(this))
-                                .base_GraphVisitor_0735
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            V_CallTarget::new_Word64(target),
-                            initializer_list_OpIndex {
-                                __begin_: &[gap.base] as *const [OpIndex; 1] as *const OpIndex,
-                                __size_: 1,
-                            },
-                            entry_ts_call_descriptor,
-                            OpEffects::new().CanCallAnything(),
-                        );
+                        let gap = AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_ChangeInt32ToIntPtr_ConstOrV_Word32_u32_072c3(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_UntagSmi_V_Smi_7c264(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_StackCheckOffset_32bdb(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base))));
+                        let target = AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_RelocatableWasmBuiltinCallTarget_Builtin_f0793(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, builtin::WasmStackGuard);
+                        AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_Call_AnyOrNone_V_CallTarget_initializer_list_OpIndex_TSCallDes_25eca(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, V::<CallTarget>::new_T::<WordWithBits<64>>(target), initializer_list::<OpIndex> { __begin_: &[gap.base] as *const [OpIndex; 1] as *const OpIndex, __size_: 1 }, entry_ts_call_descriptor, OpEffects::new().CanCallAnything());
                     }
                     if bound != 0 {
-                        AssemblerOpInterface_13d8::ControlFlowHelper_FinishIfBlock(
-                            &raw mut (*Self::Asm(this))
-                                .base_GraphVisitor_0735
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            &raw mut state,
-                        );
+                        AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_1d6f5(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                     }
                     bound = false as i32;
                     iteration = iteration.wrapping_add(1);
                 }
             }
-            return V_None_::Invalid();
+            return V::<None_>::Invalid();
         }
         // TODO(14108): Cache descriptor.
         let loop_call_descriptor = Linkage::GetStubCallDescriptor(
-            Assembler_GraphVisitor_81c9::graph_zone(Self::Asm(this)),
+            Assembler_GraphVisitor_81c9::graph_zone(Self::Asm::<Assembler_GraphVisitor_81c9>(this)),
             &NoContextDescriptor::new().base.base,
             0,
-            base_Flags_Flag_u32_e813d::new_Flag(CallDescriptor::kNoFlags),
-            Flags_Property_u8::new_Property(Operator::kNoProperties),
+            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
             stub_call_mode::kCallWasmRuntimeStub,
         ) as *const CallDescriptor;
         let loop_ts_call_descriptor = TSCallDescriptor::Create(
             loop_call_descriptor,
-            CanThrow::new(false),
-            LazyDeoptOnThrow::new(false),
-            Assembler_GraphVisitor_81c9::graph_zone(Self::Asm(this)),
+            StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false),
+            StrongAlias::<LazyDeoptOnThrowTag, bool>::base_new_T_68e01(false),
+            Assembler_GraphVisitor_81c9::graph_zone(Self::Asm::<Assembler_GraphVisitor_81c9>(this)),
             std::ptr::null::<JSWasmCallParameters>(),
         );
-        let limit = V_Word32::new_OpIndex(AssemblerOpInterface_13d8::Load(
-            &raw mut (*Self::Asm(this))
-                .base_GraphVisitor_0735
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base,
-            AssemblerOpInterface_13d8::IsolateField(
-                &raw mut (*Self::Asm(this))
-                    .base_GraphVisitor_0735
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base,
-                isolate_field_id::kNoHeapWriteInterruptRequest,
-            ),
-            LoadOp_Kind::NotLoadEliminable(&mut LoadOp_Kind::RawAligned()),
-            MemoryRepresentation::Uint8(),
-            0,
-        ));
+        let limit = V::<WordWithBits<32>>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_Load_OpIndex_Kind_MemoryRepresentation_i32_d60fb(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_IsolateField_IsolateFieldId_83810(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, isolate_field_id::kNoHeapWriteInterruptRequest), LoadOp_Kind::NotLoadEliminable(&mut LoadOp_Kind::RawAligned()), MemoryRepresentation::Uint8(), 0));
         {
-            let mut state = rt::room!(AssemblerOpInterface_13d8_ControlFlowHelper_IfState);
+            let mut state = rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_002e>>);
             let mut iteration: i32 = 0;
             let mut bound = false as i32;
             while iteration < 3 {
                 if iteration == 2 {
-                    AssemblerOpInterface_13d8::ControlFlowHelper_EndIf(
-                        &raw mut (*Self::Asm(this))
-                            .base_GraphVisitor_0735
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        &raw mut state,
-                    );
-                } else if iteration == 0 && {
-                    bound = AssemblerOpInterface_13d8::ControlFlowHelper_BindIfNot(
-                        &raw mut (*Self::Asm(this))
-                            .base_GraphVisitor_0735
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        ConditionWithHint::new(
-                            AssemblerOpInterface_13d8::Word32Equal(
-                                &raw mut (*Self::Asm(this))
-                                    .base_GraphVisitor_0735
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                ConstOrV_Word32_u32::new_Word32(limit),
-                                ConstOrV_Word32_u32::new(0),
-                            ),
-                            branch_hint::kTrue,
-                        ),
-                        &raw mut state,
-                    ) as i32;
-                    bound
-                } != 0
+                    AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_ControlFlowHelper_EndIf_ControlFlowHelper_IfState_ptr_5013a(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, &raw mut state);
+                } else if iteration == 0
+                    && {
+                        bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_ControlFlowHelper_BindIfNot_ConditionWithHint_ControlFlowHelper_IfState_ptr_4a7f3(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_d1d1d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(limit), ConstOrV_Word32_u32::new(0)), branch_hint::kTrue), &raw mut state) as i32;
+                        bound
+                    } != 0
                 {
-                    let target = AssemblerOpInterface_13d8::RelocatableWasmBuiltinCallTarget(
-                        &raw mut (*Self::Asm(this))
-                            .base_GraphVisitor_0735
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        builtin::WasmStackGuardLoop,
-                    );
-                    AssemblerOpInterface_13d8::Call_AnyOrNone(
-                        &raw mut (*Self::Asm(this))
-                            .base_GraphVisitor_0735
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        V_CallTarget::new_Word64(target),
-                        initializer_list_OpIndex::new(),
-                        loop_ts_call_descriptor,
-                        OpEffects::new().CanCallAnything(),
-                    );
+                    let target = AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_RelocatableWasmBuiltinCallTarget_Builtin_f0793(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, builtin::WasmStackGuardLoop);
+                    AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_Call_AnyOrNone_V_CallTarget_initializer_list_OpIndex_TSCallDes_25eca(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, V::<CallTarget>::new_T::<WordWithBits<64>>(target), initializer_list::<OpIndex>::new(), loop_ts_call_descriptor, OpEffects::new().CanCallAnything());
                 }
                 if bound != 0 {
-                    AssemblerOpInterface_13d8::ControlFlowHelper_FinishIfBlock(
-                        &raw mut (*Self::Asm(this))
-                            .base_GraphVisitor_0735
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        &raw mut state,
-                    );
+                    AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_1d6f5(&raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base.base.base.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
                 iteration = iteration.wrapping_add(1);
             }
         }
-        V_None_::Invalid()
+        V::<None_>::Invalid()
     }
 }
 
-impl StackCheckLoweringReducer_7a47 {
+impl StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>> {
     #[inline]
-    pub unsafe fn ReduceWasmStackCheck(this: *mut Self, kind: JSStackCheckOp_Kind) -> V_None_ {
+    pub unsafe fn turboshaft_ctor_5bcfa(this: *mut Self) {
+        StoreStoreEliminationReducer::<WasmJSLoweringReducer_a4ab>::turboshaft_ctor_25479(
+            this as *mut StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_dtor_fc304(this: *mut Self) {
+        StoreStoreEliminationReducer::<WasmJSLoweringReducer_a4ab>::turboshaft_dtor_969d9(
+            this as *mut StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_ReduceJSStackCheck_V_Context_OptionalV_LazyFrameState_Kind_58598(
+        this: *mut Self,
+        context: V<Context>,
+        frame_state: OptionalV<LazyFrameState>,
+        kind: JSStackCheckOp_Kind,
+    ) -> V<None_> {
+        if FlagValues::verify_write_barriers.to_bool() {
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_StoreOffHeap_OpIndex_OpIndex_MemoryRepresentation_i32_6ff65(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_IsolateField_IsolateFieldId_363cf(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, isolate_field_id::kLastYoungAllocation), AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_IntPtrConstant_isize_80c64(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, 0).base, MemoryRepresentation::UintPtr(), 0);
+        }
+        match kind {
+            js_stack_check_op_kind::kFunctionEntry => {
+                // Loads of the stack limit should not be load-eliminated as it can be
+                // modified by another thread.
+                let limit = V::<WordWithBits<64>>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_Load_OpIndex_Kind_MemoryRepresentation_i32_dc0b8(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_IsolateField_IsolateFieldId_363cf(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, isolate_field_id::kJsLimit), LoadOp_Kind::NotLoadEliminable(&mut LoadOp_Kind::RawAligned()), MemoryRepresentation::UintPtr(), 0));
+                {
+                    let mut state =
+                        rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_2ebf>>);
+                    let mut iteration: i32 = 0;
+                    let mut bound = false as i32;
+                    while iteration < 3 {
+                        if iteration == 2 {
+                            AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_ControlFlowHelper_EndIf_ControlFlowHelper_IfState_ptr_87b5b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, &raw mut state);
+                        } else if iteration == 0
+                            && {
+                                bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_ControlFlowHelper_BindIfNot_ConditionWithHint_ControlFlowHelper_IfState_ptr_a84ee(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_StackPointerGreaterThan_V_Word64_StackCheckKind_dbb0d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, limit, stack_check_kind::kJSFunctionEntry), branch_hint::kTrue), &raw mut state) as i32;
+                                bound
+                            } != 0
+                        {
+                            AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_CallRuntime_StackGuardWithGap_OptionalV_LazyFrameState_V_Context_Arguments_re_f3681(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, OptionalV::<LazyFrameState>::new_T::<LazyFrameState>(frame_state.value()), context, &runtime_StackGuardWithGap_Arguments { gap: AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_StackCheckOffset_0bae3(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base) }, StrongAlias::<LazyDeoptOnThrowTag, bool>::base_new_T_68e01(false));
+                        }
+                        if bound != 0 {
+                            AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_6dce8(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, &raw mut state);
+                        }
+                        bound = false as i32;
+                        iteration = iteration.wrapping_add(1);
+                    }
+                }
+            }
+            js_stack_check_op_kind::kBuiltinEntry => {
+                let stack_limit = V::<WordWithBits<64>>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_LoadOffHeap_OpIndex_MemoryRepresentation_15c1f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_IsolateField_IsolateFieldId_363cf(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, isolate_field_id::kJsLimit), MemoryRepresentation::UintPtr()));
+                {
+                    let mut state =
+                        rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_2ebf>>);
+                    let mut iteration: i32 = 0;
+                    let mut bound = false as i32;
+                    while iteration < 3 {
+                        if iteration == 2 {
+                            AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_ControlFlowHelper_EndIf_ControlFlowHelper_IfState_ptr_87b5b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, &raw mut state);
+                        } else if iteration == 0
+                            && {
+                                bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_ControlFlowHelper_BindIfNot_ConditionWithHint_ControlFlowHelper_IfState_ptr_a84ee(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_StackPointerGreaterThan_V_Word64_StackCheckKind_dbb0d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, stack_limit, stack_check_kind::kCodeStubAssembler), branch_hint::kTrue), &raw mut state) as i32;
+                                bound
+                            } != 0
+                        {
+                            AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_CallRuntime_StackGuard_V_Context_NoArguments_ref_4065_dc460(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, context, &CallDescriptorBuilder_NoArguments { _empty: 0 });
+                        }
+                        if bound != 0 {
+                            AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_6dce8(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, &raw mut state);
+                        }
+                        bound = false as i32;
+                        iteration = iteration.wrapping_add(1);
+                    }
+                }
+            }
+            js_stack_check_op_kind::kLoop => {
+                let limit = V::<WordWithBits<32>>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_Load_OpIndex_Kind_MemoryRepresentation_i32_dc0b8(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_IsolateField_IsolateFieldId_363cf(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, isolate_field_id::kNoHeapWriteInterruptRequest), LoadOp_Kind::NotLoadEliminable(&mut LoadOp_Kind::RawAligned()), MemoryRepresentation::Uint8(), 0));
+                {
+                    let mut state =
+                        rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_2ebf>>);
+                    let mut iteration: i32 = 0;
+                    let mut bound = false as i32;
+                    while iteration < 3 {
+                        if iteration == 2 {
+                            AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_ControlFlowHelper_EndIf_ControlFlowHelper_IfState_ptr_87b5b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, &raw mut state);
+                        } else if iteration == 0
+                            && {
+                                bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_ControlFlowHelper_BindIfNot_ConditionWithHint_ControlFlowHelper_IfState_ptr_a84ee(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_1a15a(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(limit), ConstOrV_Word32_u32::new(0)), branch_hint::kTrue), &raw mut state) as i32;
+                                bound
+                            } != 0
+                        {
+                            AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_CallRuntime_HandleNoHeapWritesInterrupts_OptionalV_LazyFrameState_V_Context_NoArguments__0f29b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, OptionalV::<LazyFrameState>::new_T::<LazyFrameState>(frame_state.value()), context, &CallDescriptorBuilder_NoArguments { _empty: 0 }, StrongAlias::<LazyDeoptOnThrowTag, bool>::base_new_T_68e01(false));
+                        }
+                        if bound != 0 {
+                            AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_6dce8(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, &raw mut state);
+                        }
+                        bound = false as i32;
+                        iteration = iteration.wrapping_add(1);
+                    }
+                }
+            }
+            _ => {}
+        }
+        V::<None_>::Invalid()
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_ReduceWasmStackCheck_Kind_4e3fd(this: *mut Self, kind: JSStackCheckOp_Kind) -> V<None_> {
         if kind == js_stack_check_op_kind::kFunctionEntry {
             // As an optimization, skip stack checks in leaf functions. Rely on
             // their callers checking the stack height instead.
@@ -1794,14 +415,20 @@ impl StackCheckLoweringReducer_7a47 {
             // during deoptimization requires extra stack space (the stack check gap).
             // We must not eliminate the stack check in this case, even if it is a
             // leaf function, to ensure enough stack space is reserved for deopt.
-            let mut has_liftoff_frame: bool = false;
-            let range_1 = Graph::AllOperations_const(Assembler_GraphVisitor_46d9::input_graph(Self::Asm(this)));
-            let mut begin_1 = iterator_range_b68d::begin(&raw const range_1);
-            let end_1 = iterator_range_b68d::end(&raw const range_1);
+            let mut has_liftoff_frame = false;
+            let range_1 = Graph::AllOperations_const(Assembler_GraphVisitor_46d9::input_graph(Self::Asm::<
+                Assembler_GraphVisitor_46d9,
+            >(this)));
+            let mut begin_1 =
+                iterator_range::<Graph_OperationIterator<*const Graph>>::base_begin_const_1eae7(&raw const range_1);
+            let end_1 =
+                iterator_range::<Graph_OperationIterator<*const Graph>>::base_end_const_5cd47(&raw const range_1);
             while begin_1.op_ne(end_1) {
-                let op: *const Operation =
-                    Graph_OperationIterator_const_Operation_const_Graph::op_deref(&raw mut begin_1);
-                let frame_state = Operation::TryCast_FrameStateOp_const(op);
+                let op = Graph_OperationIterator::<*const Graph>::turboshaft_op_deref_5e513(&raw mut begin_1);
+                let frame_state = Operation::turboshaft_TryCast_const_1024_c504d::<
+                    FrameStateOp,
+                    { OperationT::<FrameStateOp>::turboshaft_opcode_3cb91 },
+                >(op);
                 if !frame_state.is_null() {
                     if FrameStateInfo::type_((*(*frame_state).data).frame_state_info)
                         == frame_state_type::kLiftoffFunction
@@ -1810,508 +437,115 @@ impl StackCheckLoweringReducer_7a47 {
                         break;
                     }
                 }
-                Graph_OperationIterator_const_Operation_const_Graph::op_inc(&raw mut begin_1);
+                Graph_OperationIterator::<*const Graph>::turboshaft_op_inc_fade3(&raw mut begin_1);
             }
             if DeadCodeEliminationReducer_ca24::IsLeafFunction(
-                &raw const (*Self::Asm(this)).base_GraphVisitor_d752.base.base.base.base.base,
-            ) && !has_liftoff_frame
-            {
-                return V_None_::Invalid();
-            }
-            if (*v8_flags.p()).wasm_growable_stacks.to_bool() {
-                // WasmStackCheck should be lowered by GrowableStacksReducer
-                // in a special way.
-                return V_None_::new_OpIndex(UniformReducerAdapter_7eb0::ReduceWasmStackCheck_Kind(
-                    this as *mut UniformReducerAdapter_7eb0,
-                    kind,
-                ));
-            }
-            let entry_call_descriptor = Linkage::GetStubCallDescriptor(
-                Assembler_GraphVisitor_46d9::graph_zone(Self::Asm(this)),
-                &WasmStackGuardDescriptor::new().base.base,
-                0,
-                base_Flags_Flag_u32_e813d::new_Flag(CallDescriptor::kNoFlags),
-                Flags_Property_u8::new_Property(Operator::kNoProperties),
-                stub_call_mode::kCallWasmRuntimeStub,
-            ) as *const CallDescriptor;
-            let entry_ts_call_descriptor = TSCallDescriptor::Create(
-                entry_call_descriptor,
-                CanThrow::new(true),
-                LazyDeoptOnThrow::new(false),
-                Assembler_GraphVisitor_46d9::graph_zone(Self::Asm(this)),
-                std::ptr::null::<JSWasmCallParameters>(),
-            );
-            // Loads of the stack limit should not be load-eliminated as it can be
-            // modified by another thread.
-            let limit = V_Word64::new_OpIndex(AssemblerOpInterface_7df2::Load(
-                &raw mut (*Self::Asm(this))
+                &raw const (*Self::Asm::<Assembler_GraphVisitor_46d9>(this))
                     .base_GraphVisitor_d752
                     .base
                     .base
                     .base
                     .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
                     .base,
-                AssemblerOpInterface_7df2::IsolateField(
-                    &raw mut (*Self::Asm(this))
-                        .base_GraphVisitor_d752
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base
-                        .base,
-                    isolate_field_id::kJsLimit,
-                ),
-                LoadOp_Kind::NotLoadEliminable(&mut LoadOp_Kind::RawAligned()),
-                MemoryRepresentation::UintPtr(),
-                0,
-            ));
+            ) && !has_liftoff_frame
             {
-                let mut state = rt::room!(AssemblerOpInterface_7df2_ControlFlowHelper_IfState);
+                return V::<None_>::Invalid();
+            }
+            if (*v8_flags.p()).wasm_growable_stacks.to_bool() {
+                // WasmStackCheck should be lowered by GrowableStacksReducer
+                // in a special way.
+                return V::<None_>::new_OpIndex(UniformReducerAdapter::<ValueNumberingReducer_5f26>::turboshaft_ReduceWasmStackCheck_Kind_Kind_147_95f22(this as *mut UniformReducerAdapter<ValueNumberingReducer_5f26>, kind));
+            }
+            let entry_call_descriptor = Linkage::GetStubCallDescriptor(
+                Assembler_GraphVisitor_46d9::graph_zone(Self::Asm::<Assembler_GraphVisitor_46d9>(this)),
+                &WasmStackGuardDescriptor::new().base.base,
+                0,
+                Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+                Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+                stub_call_mode::kCallWasmRuntimeStub,
+            ) as *const CallDescriptor;
+            let entry_ts_call_descriptor = TSCallDescriptor::Create(
+                entry_call_descriptor,
+                StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true),
+                StrongAlias::<LazyDeoptOnThrowTag, bool>::base_new_T_68e01(false),
+                Assembler_GraphVisitor_46d9::graph_zone(Self::Asm::<Assembler_GraphVisitor_46d9>(this)),
+                std::ptr::null::<JSWasmCallParameters>(),
+            );
+            // Loads of the stack limit should not be load-eliminated as it can be
+            // modified by another thread.
+            let limit = V::<WordWithBits<64>>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_Load_OpIndex_Kind_MemoryRepresentation_i32_dc0b8(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_IsolateField_IsolateFieldId_363cf(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, isolate_field_id::kJsLimit), LoadOp_Kind::NotLoadEliminable(&mut LoadOp_Kind::RawAligned()), MemoryRepresentation::UintPtr(), 0));
+            {
+                let mut state =
+                    rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_2ebf>>);
                 let mut iteration: i32 = 0;
                 let mut bound = false as i32;
                 while iteration < 3 {
                     if iteration == 2 {
-                        AssemblerOpInterface_7df2::ControlFlowHelper_EndIf(
-                            &raw mut (*Self::Asm(this))
-                                .base_GraphVisitor_d752
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            &raw mut state,
-                        );
-                    } else if iteration == 0 && {
-                        bound = AssemblerOpInterface_7df2::ControlFlowHelper_BindIfNot(
-                            &raw mut (*Self::Asm(this))
-                                .base_GraphVisitor_d752
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            ConditionWithHint::new(
-                                AssemblerOpInterface_7df2::StackPointerGreaterThan(
-                                    &raw mut (*Self::Asm(this))
-                                        .base_GraphVisitor_d752
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base,
-                                    limit,
-                                    stack_check_kind::kWasm,
-                                ),
-                                branch_hint::kTrue,
-                            ),
-                            &raw mut state,
-                        ) as i32;
-                        bound
-                    } != 0
+                        AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_ControlFlowHelper_EndIf_ControlFlowHelper_IfState_ptr_87b5b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, &raw mut state);
+                    } else if iteration == 0
+                        && {
+                            bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_ControlFlowHelper_BindIfNot_ConditionWithHint_ControlFlowHelper_IfState_ptr_a84ee(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_StackPointerGreaterThan_V_Word64_StackCheckKind_dbb0d(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, limit, stack_check_kind::kWasm), branch_hint::kTrue), &raw mut state) as i32;
+                            bound
+                        } != 0
                     {
-                        let gap = AssemblerOpInterface_7df2::ChangeInt32ToIntPtr(
-                            &raw mut (*Self::Asm(this))
-                                .base_GraphVisitor_d752
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_7df2::UntagSmi(
-                                &raw mut (*Self::Asm(this))
-                                    .base_GraphVisitor_d752
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                AssemblerOpInterface_7df2::StackCheckOffset(
-                                    &raw mut (*Self::Asm(this))
-                                        .base_GraphVisitor_d752
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base,
-                                ),
-                            )),
-                        );
-                        let target = AssemblerOpInterface_7df2::RelocatableWasmBuiltinCallTarget(
-                            &raw mut (*Self::Asm(this))
-                                .base_GraphVisitor_d752
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            builtin::WasmStackGuard,
-                        );
-                        AssemblerOpInterface_7df2::Call_AnyOrNone(
-                            &raw mut (*Self::Asm(this))
-                                .base_GraphVisitor_d752
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            V_CallTarget::new_Word64(target),
-                            initializer_list_OpIndex {
-                                __begin_: &[gap.base] as *const [OpIndex; 1] as *const OpIndex,
-                                __size_: 1,
-                            },
-                            entry_ts_call_descriptor,
-                            OpEffects::new().CanCallAnything(),
-                        );
+                        let gap = AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_ChangeInt32ToIntPtr_ConstOrV_Word32_u32_d787c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_UntagSmi_V_Smi_a0223(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_StackCheckOffset_0bae3(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base))));
+                        let target = AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_RelocatableWasmBuiltinCallTarget_Builtin_b2d8c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, builtin::WasmStackGuard);
+                        AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_Call_AnyOrNone_V_CallTarget_initializer_list_OpIndex_TSCallDes_95d32(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, V::<CallTarget>::new_T::<WordWithBits<64>>(target), initializer_list::<OpIndex> { __begin_: &[gap.base] as *const [OpIndex; 1] as *const OpIndex, __size_: 1 }, entry_ts_call_descriptor, OpEffects::new().CanCallAnything());
                     }
                     if bound != 0 {
-                        AssemblerOpInterface_7df2::ControlFlowHelper_FinishIfBlock(
-                            &raw mut (*Self::Asm(this))
-                                .base_GraphVisitor_d752
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            &raw mut state,
-                        );
+                        AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_6dce8(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                     }
                     bound = false as i32;
                     iteration = iteration.wrapping_add(1);
                 }
             }
-            return V_None_::Invalid();
+            return V::<None_>::Invalid();
         }
         // TODO(14108): Cache descriptor.
         let loop_call_descriptor = Linkage::GetStubCallDescriptor(
-            Assembler_GraphVisitor_46d9::graph_zone(Self::Asm(this)),
+            Assembler_GraphVisitor_46d9::graph_zone(Self::Asm::<Assembler_GraphVisitor_46d9>(this)),
             &NoContextDescriptor::new().base.base,
             0,
-            base_Flags_Flag_u32_e813d::new_Flag(CallDescriptor::kNoFlags),
-            Flags_Property_u8::new_Property(Operator::kNoProperties),
+            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
             stub_call_mode::kCallWasmRuntimeStub,
         ) as *const CallDescriptor;
         let loop_ts_call_descriptor = TSCallDescriptor::Create(
             loop_call_descriptor,
-            CanThrow::new(false),
-            LazyDeoptOnThrow::new(false),
-            Assembler_GraphVisitor_46d9::graph_zone(Self::Asm(this)),
+            StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false),
+            StrongAlias::<LazyDeoptOnThrowTag, bool>::base_new_T_68e01(false),
+            Assembler_GraphVisitor_46d9::graph_zone(Self::Asm::<Assembler_GraphVisitor_46d9>(this)),
             std::ptr::null::<JSWasmCallParameters>(),
         );
-        let limit = V_Word32::new_OpIndex(AssemblerOpInterface_7df2::Load(
-            &raw mut (*Self::Asm(this))
-                .base_GraphVisitor_d752
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base
-                .base,
-            AssemblerOpInterface_7df2::IsolateField(
-                &raw mut (*Self::Asm(this))
-                    .base_GraphVisitor_d752
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base,
-                isolate_field_id::kNoHeapWriteInterruptRequest,
-            ),
-            LoadOp_Kind::NotLoadEliminable(&mut LoadOp_Kind::RawAligned()),
-            MemoryRepresentation::Uint8(),
-            0,
-        ));
+        let limit = V::<WordWithBits<32>>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_Load_OpIndex_Kind_MemoryRepresentation_i32_dc0b8(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_IsolateField_IsolateFieldId_363cf(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, isolate_field_id::kNoHeapWriteInterruptRequest), LoadOp_Kind::NotLoadEliminable(&mut LoadOp_Kind::RawAligned()), MemoryRepresentation::Uint8(), 0));
         {
-            let mut state = rt::room!(AssemblerOpInterface_7df2_ControlFlowHelper_IfState);
+            let mut state = rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_2ebf>>);
             let mut iteration: i32 = 0;
             let mut bound = false as i32;
             while iteration < 3 {
                 if iteration == 2 {
-                    AssemblerOpInterface_7df2::ControlFlowHelper_EndIf(
-                        &raw mut (*Self::Asm(this))
-                            .base_GraphVisitor_d752
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        &raw mut state,
-                    );
-                } else if iteration == 0 && {
-                    bound = AssemblerOpInterface_7df2::ControlFlowHelper_BindIfNot(
-                        &raw mut (*Self::Asm(this))
-                            .base_GraphVisitor_d752
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        ConditionWithHint::new(
-                            AssemblerOpInterface_7df2::Word32Equal(
-                                &raw mut (*Self::Asm(this))
-                                    .base_GraphVisitor_d752
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                ConstOrV_Word32_u32::new_Word32(limit),
-                                ConstOrV_Word32_u32::new(0),
-                            ),
-                            branch_hint::kTrue,
-                        ),
-                        &raw mut state,
-                    ) as i32;
-                    bound
-                } != 0
+                    AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_ControlFlowHelper_EndIf_ControlFlowHelper_IfState_ptr_87b5b(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, &raw mut state);
+                } else if iteration == 0
+                    && {
+                        bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_ControlFlowHelper_BindIfNot_ConditionWithHint_ControlFlowHelper_IfState_ptr_a84ee(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_1a15a(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(limit), ConstOrV_Word32_u32::new(0)), branch_hint::kTrue), &raw mut state) as i32;
+                        bound
+                    } != 0
                 {
-                    let target = AssemblerOpInterface_7df2::RelocatableWasmBuiltinCallTarget(
-                        &raw mut (*Self::Asm(this))
-                            .base_GraphVisitor_d752
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        builtin::WasmStackGuardLoop,
-                    );
-                    AssemblerOpInterface_7df2::Call_AnyOrNone(
-                        &raw mut (*Self::Asm(this))
-                            .base_GraphVisitor_d752
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        V_CallTarget::new_Word64(target),
-                        initializer_list_OpIndex::new(),
-                        loop_ts_call_descriptor,
-                        OpEffects::new().CanCallAnything(),
-                    );
+                    let target = AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_RelocatableWasmBuiltinCallTarget_Builtin_b2d8c(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, builtin::WasmStackGuardLoop);
+                    AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_Call_AnyOrNone_V_CallTarget_initializer_list_OpIndex_TSCallDes_95d32(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, V::<CallTarget>::new_T::<WordWithBits<64>>(target), initializer_list::<OpIndex>::new(), loop_ts_call_descriptor, OpEffects::new().CanCallAnything());
                 }
                 if bound != 0 {
-                    AssemblerOpInterface_7df2::ControlFlowHelper_FinishIfBlock(
-                        &raw mut (*Self::Asm(this))
-                            .base_GraphVisitor_d752
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        &raw mut state,
-                    );
+                    AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_6dce8(&raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
                 iteration = iteration.wrapping_add(1);
             }
         }
-        V_None_::Invalid()
+        V::<None_>::Invalid()
     }
+}
+
+impl<Next: Copy> StackCheckLoweringReducer<Next> {
+    #[inline]
+    pub unsafe fn Asm<T: Copy>(this: *mut Self) -> *mut T { (this as *mut u8).sub(32) as *mut T }
 }

@@ -5,7 +5,7 @@
 //
 // From src/diagnostics/disassembler.cc, src/diagnostics/disassembler.h
 
-use crate::lib::__ostream::basic_ostream::ostream;
+use crate::copies::lib::__ostream::basic_ostream::ostream;
 use crate::src::codegen::code_reference::CodeReference;
 use crate::src::execution::isolate::Isolate;
 

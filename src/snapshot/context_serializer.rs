@@ -5,32 +5,33 @@
 // From src/snapshot/context-serializer.cc, src/snapshot/context-serializer.h
 
 use crate::include::v8_internal::{ExternalPointerTag, kNullAddress};
-use crate::include::v8_local_handle::{Local_Context, Local_Object};
+use crate::include::v8_local_handle::Local;
+use crate::include::v8_object::Object;
 use crate::include::v8_sandbox::kAnyCppHeapPointer;
-use crate::include::v8_snapshot::{
-    SerializeAPIWrapperCallback, SerializeContextDataCallback, SerializeInternalFieldsCallback, StartupData,
-};
+use crate::include::v8_snapshot::{SerializeContextDataCallback, SerializeInternalFieldsCallback, StartupData};
 use crate::include::v8_source_location::SourceLocation;
+use crate::lib::__functional::function::__Cr_function_fn_667c0;
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__vector::vector::vector_usize;
+use crate::lib::__optional::optional::{
+    __Cr___optional_move_base_function_fn_0_1039c, __Cr_optional_15d95, __Cr_optional_695cf,
+};
+use crate::lib::__vector::vector::{vector_ElementOfImplCorpusType, vector_JsType, vector_StartupData};
 use crate::lib::__vector::vector_bool::vector_bool;
 use crate::src::api::api::Utils;
+use crate::src::base::flags::Flags;
 use crate::src::base::logging::{CmpGTImpl_i32_i32, V8_Fatal};
-use crate::src::common::assert_scope::{DisallowCompilation, DisallowGarbageCollection, DisallowJavascriptExecution};
-use crate::src::common::globals::GarbageCollector;
-use crate::src::copies::base::flags::Flags_SerializerFlag_u32;
-use crate::src::copies::lib::__optional::optional::{__Cr_optional_function_fn_d5052, optional_CodeKind};
-use crate::src::copies::lib::__vector::vector::{vector_StartupData, vector_u8};
-use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{
-    DirectHandle_Context, DirectHandle_JSObject, Handle_EmbedderDataArray, Handle_HeapObject, Handle_JSObject,
+use crate::src::common::assert_scope::{
+    DisallowCompilation, DisallowJavascriptExecution, internal_PerThreadAssertScopeEmpty_a2f5d,
 };
+use crate::src::common::globals::GarbageCollector;
+use crate::src::execution::isolate::Isolate;
+use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::numbers::math_random::MathRandom;
 use crate::src::objects::casting::{
-    Cast_43f1, Cast_FeedbackVector_HeapObject_Handle, Cast_JSFunction_HeapObject_Tagged,
-    Cast_JSObject_HeapObject_Handle, Cast_NativeContext_d24b,
+    internal_Cast_T_SourceLocation_520_cef79, internal_Cast_T_SourceLocation_520_d4b93,
+    internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15,
 };
-use crate::src::objects::contexts::Context;
+use crate::src::objects::contexts::{Context, NativeContext};
 use crate::src::objects::cpp_heap_object_wrapper::CppHeapObjectWrapper;
 use crate::src::objects::embedder_data_array::EmbedderDataArray;
 use crate::src::objects::embedder_data_slot::EmbedderDataSlot;
@@ -53,9 +54,7 @@ use crate::src::objects::objects::UPDATE_WRITE_BARRIER;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::slots::FullObjectSlot;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{
-    Tagged_Context, Tagged_EmbedderDataArray, Tagged_HeapObject, Tagged_JSObject, Tagged_Object,
-};
+use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
 use crate::src::objects::visitors::{Root, RootVisitor, VisitorSynchronization_SyncTag, root};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::sandbox::isolate::{IsolateForPointerCompression, IsolateForSandbox};
@@ -73,7 +72,7 @@ impl ContextSerializer {
     pub unsafe fn ctor(
         this: *mut Self,
         isolate: *mut Isolate,
-        flags: Flags_SerializerFlag_u32,
+        flags: Flags<u32, u32>,
         startup_serializer: *mut StartupSerializer,
         callback: SerializeEmbedderFieldsCallback,
     ) {
@@ -82,7 +81,7 @@ impl ContextSerializer {
         (*this).startup_serializer_ = startup_serializer;
         (*this).serialize_embedder_fields_ = callback;
         (*this).can_be_rehashed_ = true;
-        (*this).context_ = Tagged_Context::new();
+        (*this).context_ = internal_Tagged_c3d49::<Context, Tagged_HeapObject>::new();
         (*this).embedder_fields_sink_ = SnapshotByteSink::new();
         (*this).api_wrapper_sink_ = SnapshotByteSink::new();
         Serializer::InitializeCodeAddressMap(this as *mut Serializer);
@@ -96,7 +95,11 @@ impl ContextSerializer {
         Serializer::dtor(this as *mut Serializer);
     }
 
-    pub unsafe fn Serialize(this: *mut Self, o: *mut Tagged_Context, no_gc: *const DisallowGarbageCollection) {
+    pub unsafe fn Serialize(
+        this: *mut Self,
+        o: *mut internal_Tagged_c3d49<Context, Tagged_HeapObject>,
+        no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
+    ) {
         (*this).context_ = *o;
         // Upon deserialization, references to the global proxy and its map will be
         // replaced.
@@ -106,10 +109,7 @@ impl ContextSerializer {
         );
         SerializerReferenceMap::AddAttachedReference(
             Serializer::reference_map(this as *mut Serializer),
-            HeapObject::map(
-                &raw const (*Context::global_proxy((*this).context_.op_arrow()).op_arrow()).base.base.base.base.base,
-            )
-            .base,
+            HeapObject::map(Context::global_proxy((*this).context_.op_arrow()).op_arrow() as *const HeapObject).base,
         );
         // Reset math random cache to get fresh random numbers.
         MathRandom::ResetContext((*this).context_);
@@ -121,7 +121,7 @@ impl ContextSerializer {
         );
         Serializer::SerializeDeferredObjects(this as *mut Serializer);
         // Add section for embedder-serialized embedder fields.
-        if !vector_u8::empty(SnapshotByteSink::data(&raw const (*this).embedder_fields_sink_)) {
+        if !vector_JsType::empty(SnapshotByteSink::data(&raw const (*this).embedder_fields_sink_)) {
             SnapshotByteSink::Put(
                 &raw mut (*this).base.sink_,
                 SerializerDeserializer::kEmbedderFieldsData,
@@ -135,7 +135,7 @@ impl ContextSerializer {
             );
         }
         // Add section for embedder-serializer API wrappers.
-        if !vector_u8::empty(SnapshotByteSink::data(&raw const (*this).api_wrapper_sink_)) {
+        if !vector_JsType::empty(SnapshotByteSink::data(&raw const (*this).api_wrapper_sink_)) {
             SnapshotByteSink::Put(
                 &raw mut (*this).base.sink_,
                 SerializerDeserializer::kApiWrapperFieldsData,
@@ -157,7 +157,7 @@ pub unsafe fn InternalFieldSerializeWrapper(
     index: i32,
     field_is_nullptr: bool,
     user_callback: SerializeInternalFieldsCallback,
-    api_obj: Local_Object,
+    api_obj: Local<Object>,
 ) -> StartupData {
     // If no serializer is provided and the field was empty, we
     // serialize it by default to nullptr.
@@ -180,7 +180,7 @@ pub unsafe fn ContextDataSerializeWrapper(
     index: i32,
     field_is_nullptr: bool,
     user_callback: SerializeContextDataCallback,
-    api_obj: Local_Context,
+    api_obj: Local<crate::include::v8_context::Context>,
 ) -> StartupData {
     // For compatibility, we do not require all non-null context pointer
     // fields to be serialized by a proper user callback. Instead, if no
@@ -204,11 +204,11 @@ pub unsafe fn ContextDataSerializeWrapper_plain(
 impl ContextSerializer {
     pub unsafe fn SerializeObjectImpl(
         this: *mut Self,
-        obj: Handle_HeapObject,
+        obj: Handle<HeapObject>,
         slot_type: SerializerDeserializer_SlotType,
     ) {
         if !Serializer::allow_active_isolate_for_testing(this as *const Serializer) {}
-        let raw: Tagged_HeapObject = obj.op_deref();
+        let raw = obj.internal_op_deref_const_34859();
         if Serializer::SerializeRoot(this as *mut Serializer, raw) {
             return;
         }
@@ -225,7 +225,7 @@ impl ContextSerializer {
         ) {
             return;
         }
-        if Self::ShouldBeInTheStartupObjectCache(this, obj.op_deref()) {
+        if Self::ShouldBeInTheStartupObjectCache(this, obj.internal_op_deref_const_34859()) {
             StartupSerializer::SerializeUsingStartupObjectCache(
                 (*this).startup_serializer_,
                 &raw mut (*this).base.sink_,
@@ -233,16 +233,24 @@ impl ContextSerializer {
             );
             return;
         }
-        let instance_type = Map::instance_type(HeapObject::map(obj.op_arrow().op_arrow()).op_arrow());
+        let instance_type =
+            Map::instance_type(HeapObject::map(obj.internal_op_arrow_const_3ce6b().op_arrow()).op_arrow());
         if IsFeedbackVector_InstanceType(instance_type) {
             // Clear literal boilerplates and feedback.
             FeedbackVector::ClearSlots(
-                Cast_FeedbackVector_HeapObject_Handle(obj, SourceLocation::CurrentIfDebug()).op_arrow().op_arrow(),
+                internal_Cast_T_SourceLocation_520_d4b93::<HeapObject, FeedbackVector>(
+                    obj,
+                    SourceLocation::CurrentIfDebug(),
+                )
+                .internal_op_arrow_const_e867b()
+                .op_arrow(),
                 Serializer::isolate(this as *const Serializer),
             );
         } else if IsJSObject_InstanceType(instance_type) {
-            let js_obj = Cast_JSObject_HeapObject_Handle(obj, SourceLocation::CurrentIfDebug());
-            let embedder_fields_count = JSObject::GetEmbedderFieldCount(js_obj.op_arrow().op_arrow());
+            let js_obj =
+                internal_Cast_T_SourceLocation_520_d4b93::<HeapObject, JSObject>(obj, SourceLocation::CurrentIfDebug());
+            let embedder_fields_count =
+                JSObject::GetEmbedderFieldCount(js_obj.internal_op_arrow_const_e867b().op_arrow());
             if embedder_fields_count > 0 {
                 let api_obj = Utils::ToLocal_Handle_JSObject(js_obj);
                 let user_callback = (*this).serialize_embedder_fields_.js_object_callback;
@@ -254,27 +262,34 @@ impl ContextSerializer {
                     user_callback,
                     api_obj,
                 );
-                if IsJSApiWrapperObject(js_obj.op_deref().base) {
-                    Self::SerializeApiWrapperFields(this, DirectHandle_JSObject::new_JSObject(js_obj));
+                if IsJSApiWrapperObject(js_obj.internal_op_deref_const_a21ff().base) {
+                    Self::SerializeApiWrapperFields(this, DirectHandle::<JSObject>::internal_new_T_674_f08ef(js_obj));
                 }
                 return;
             }
             if IsJSFunction_InstanceType(instance_type) {
                 // Unconditionally reset the JSFunction to its SFI's code, since we can't
                 // serialize optimized code anyway.
-                let closure = Cast_JSFunction_HeapObject_Tagged(obj.op_deref(), SourceLocation::CurrentIfDebug());
+                let closure = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<JSFunction>(
+                    obj.internal_op_deref_const_34859(),
+                    SourceLocation::CurrentIfDebug(),
+                );
                 if SharedFunctionInfo::HasBytecodeArray(JSFunction::shared(closure.op_arrow()).op_arrow()) {
                     JSFunction::SetInterruptBudget(
                         closure.op_arrow(),
                         Serializer::isolate(this as *const Serializer),
                         budget_modification::kReset,
-                        optional_CodeKind::new(),
+                        __Cr_optional_15d95::<u8>::__Cr_new_7944d(),
                     );
                 }
                 JSFunction::ResetIfCodeFlushed(
                     closure.op_arrow(),
                     Serializer::isolate(this as *const Serializer),
-                    &mut rt::scoped(__Cr_optional_function_fn_d5052::new(nullopt)).0,
+                    &mut rt::scoped(__Cr_optional_695cf::<
+                        __Cr_function_fn_667c0,
+                        __Cr___optional_move_base_function_fn_0_1039c,
+                    >::__Cr_new_nullopt_t_77985(nullopt))
+                    .0,
                 );
                 if JSFunction::is_compiled(
                     closure.op_arrow(),
@@ -307,14 +322,21 @@ impl ContextSerializer {
         } else if IsEmbedderDataArray_InstanceType(instance_type)
             && !Serializer::allow_active_isolate_for_testing(this as *const Serializer)
         {
-            let embedder_data = Cast_43f1(obj, SourceLocation::CurrentIfDebug());
-            let embedder_fields_count = EmbedderDataArray::length(embedder_data.op_arrow().op_arrow());
-            if EmbedderDataArray::length(embedder_data.op_arrow().op_arrow()) > 0 {
-                let context_handle = DirectHandle_Context::new_Tagged_Context_Isolate_ptr(
+            let embedder_data = internal_Cast_T_SourceLocation_520_d4b93::<HeapObject, EmbedderDataArray>(
+                obj,
+                SourceLocation::CurrentIfDebug(),
+            );
+            let embedder_fields_count =
+                EmbedderDataArray::length(embedder_data.internal_op_arrow_const_e867b().op_arrow());
+            if EmbedderDataArray::length(embedder_data.internal_op_arrow_const_e867b().op_arrow()) > 0 {
+                let context_handle = DirectHandle::<Context>::internal_new_T_Isolate_ptr_439a9(
                     (*this).context_,
                     Serializer::isolate(this as *const Serializer),
                 );
-                let api_obj = Utils::ToLocal_DirectHandle_NativeContext(Cast_NativeContext_d24b(
+                let api_obj = Utils::ToLocal_DirectHandle_NativeContext(internal_Cast_T_SourceLocation_520_cef79::<
+                    Context,
+                    NativeContext,
+                >(
                     context_handle,
                     SourceLocation::CurrentIfDebug(),
                 ));
@@ -330,7 +352,7 @@ impl ContextSerializer {
                 return;
             }
         }
-        Self::CheckRehashability(this, obj.op_deref());
+        Self::CheckRehashability(this, obj.internal_op_deref_const_34859());
         // Object has not yet been serialized.  Serialize it here.
         let mut serializer =
             Serializer_ObjectSerializer::new(this as *mut Serializer, obj, &raw mut (*this).base.sink_);
@@ -339,9 +361,11 @@ impl ContextSerializer {
         if IsJSApiWrapperObject_InstanceType(instance_type) {
             Self::SerializeApiWrapperFields(
                 this,
-                DirectHandle_JSObject::new_JSObject(Cast_JSObject_HeapObject_Handle(
-                    obj,
-                    SourceLocation::CurrentIfDebug(),
+                DirectHandle::<JSObject>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
+                    HeapObject,
+                    JSObject,
+                >(
+                    obj, SourceLocation::CurrentIfDebug()
                 )),
             );
         }
@@ -362,7 +386,7 @@ impl ContextSerializer {
             || IsInterceptorInfo(o)
             || IsTemplateInfo_Tagged_HeapObject(o)
             || IsClassPositions_Tagged_HeapObject(o)
-            || HeapObject::map(o.op_arrow()).base.base.op_eq_1_usize(
+            || HeapObject::map(o.op_arrow()).base.base.op_eq::<1>(
                 ReadOnlyRoots::new_Isolate_ptr(Serializer::isolate(this as *const Serializer))
                     .fixed_cow_array_map()
                     .base
@@ -375,13 +399,13 @@ impl ContextSerializer {
 pub unsafe fn DataIsEmpty(data: StartupData) -> bool { data.raw_size == 0 }
 
 impl ContextSerializer {
-    pub unsafe fn SerializeApiWrapperFields(this: *mut Self, js_object: DirectHandle_JSObject) {
-        let cpp_heap_pointer: *mut rt::c_void = CppHeapObjectWrapper::new(js_object.op_deref()).GetCppHeapWrappable(
-            IsolateForPointerCompression::new_Isolate(Serializer::isolate(this as *const Serializer)),
-            kAnyCppHeapPointer,
-        );
-        let callback_data: *const SerializeAPIWrapperCallback =
-            &raw const (*this).serialize_embedder_fields_.api_wrapper_callback;
+    pub unsafe fn SerializeApiWrapperFields(this: *mut Self, js_object: DirectHandle<JSObject>) {
+        let cpp_heap_pointer = CppHeapObjectWrapper::new(js_object.internal_op_deref_const_6bcd5())
+            .GetCppHeapWrappable(
+                IsolateForPointerCompression::new_Isolate(Serializer::isolate(this as *const Serializer)),
+                kAnyCppHeapPointer,
+            );
+        let callback_data = &raw const (*this).serialize_embedder_fields_.api_wrapper_callback;
         if (*callback_data).callback.is_none() && cpp_heap_pointer.is_null() {
             // No need to serialize anything as empty handles or handles pointing to
             // null objects will be preserved.
@@ -397,7 +421,7 @@ impl ContextSerializer {
         }
         let reference = SerializerReferenceMap::LookupReference(
             Serializer::reference_map(this as *mut Serializer),
-            js_object.op_deref().base,
+            js_object.internal_op_deref_const_6bcd5().base,
         );
         SnapshotByteSink::Put(
             &raw mut (*this).api_wrapper_sink_,
@@ -424,13 +448,13 @@ impl ContextSerializer {
 
     pub unsafe fn SerializeObjectWithEmbedderFields_0b07(
         this: *mut Self,
-        data_holder: Handle_EmbedderDataArray,
+        data_holder: Handle<EmbedderDataArray>,
         embedder_fields_count: i32,
         wrapper: Option<unsafe fn(i32, bool, SerializeContextDataCallback, usize) -> StartupData>,
         user_callback: SerializeContextDataCallback,
-        api_obj: Local_Context,
+        api_obj: Local<crate::include::v8_context::Context>,
     ) {
-        let no_gc = DisallowGarbageCollection::new();
+        let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
         let _cmp = CmpGTImpl_i32_i32(embedder_fields_count, 0);
         rt::check!(_cmp, V8_Fatal, c"embedder_fields_count > 0");
         rt::local!(no_js, DisallowJavascriptExecution);
@@ -439,8 +463,8 @@ impl ContextSerializer {
         rt::local!(no_compile, DisallowCompilation);
         DisallowCompilation::ctor_Isolate_ptr(no_compile, Serializer::isolate(this as *const Serializer));
         let _no_compile = rt::guard(no_compile);
-        let mut raw_obj: Tagged_EmbedderDataArray = data_holder.op_deref();
-        let mut original_embedder_values = vector_usize::__Cr_new_ed013();
+        let mut raw_obj = data_holder.internal_op_deref_const_a21ff();
+        let mut original_embedder_values = vector_ElementOfImplCorpusType::new();
         let _original_embedder_values = rt::guard(&raw mut original_embedder_values);
         let mut serialized_data = vector_StartupData::new();
         let _serialized_data = rt::guard(&raw mut serialized_data);
@@ -452,29 +476,29 @@ impl ContextSerializer {
         //    onto the result.
         for i in 0..embedder_fields_count {
             let mut slot = EmbedderDataSlot::new_Tagged_EmbedderDataArray(raw_obj, i);
-            vector_usize::emplace_back_usize(
+            vector_ElementOfImplCorpusType::emplace_back_usize_ref_1088(
                 &raw mut original_embedder_values,
-                &mut slot.load_raw(
+                slot.load_raw(
                     IsolateForPointerCompression::new_Isolate(Serializer::isolate(this as *const Serializer)),
                     no_gc,
                 ),
             );
-            let object: Tagged_Object = slot.load_tagged();
+            let object = slot.load_tagged();
             if IsHeapObject(object) {
-                vector_StartupData::__Cr_push_back_StartupData_ref_550e1(
+                vector_StartupData::__Cr_push_back_T_780bf(
                     &raw mut serialized_data,
-                    &mut StartupData { data: std::ptr::null::<i8>(), raw_size: 0 },
+                    StartupData { data: std::ptr::null::<i8>(), raw_size: 0 },
                 );
                 vector_bool::push_back(&raw mut should_clear_slot, &false);
             } else {
                 let data: StartupData = rt::known(wrapper)(
                     i,
-                    object.base.op_eq_1_usize(Smi::zero().base),
+                    object.base.op_eq::<1>(Smi::zero().base),
                     user_callback,
                     rt::same_bytes(api_obj),
                 );
-                vector_StartupData::__Cr_push_back_StartupData_ref_df565(&raw mut serialized_data, &raw const data);
-                let clear_slot: bool =
+                vector_StartupData::__Cr_push_back_T_7444b(&raw mut serialized_data, data);
+                let clear_slot =
                     !DataIsEmpty(data) || EmbedderDataSlot::MustClearDuringSerialization(&raw mut slot, no_gc);
                 vector_bool::push_back(&raw mut should_clear_slot, &raw const clear_slot);
             }
@@ -497,14 +521,14 @@ impl ContextSerializer {
         Serializer_ObjectSerializer::Serialize(
             &mut rt::scoped(Serializer_ObjectSerializer::new(
                 this as *mut Serializer,
-                Handle_HeapObject::new_EmbedderDataArray(data_holder),
+                Handle::<HeapObject>::new_T_172::<EmbedderDataArray>(data_holder),
                 &raw mut (*this).base.sink_,
             ))
             .0,
             serializer_deserializer_slot_type::kAnySlot,
         );
         // Reload raw pointer.
-        raw_obj = data_holder.op_deref();
+        raw_obj = data_holder.internal_op_deref_const_a21ff();
         // 4) Obtain back reference for the serialized object.
         let reference =
             SerializerReferenceMap::LookupReference(Serializer::reference_map(this as *mut Serializer), raw_obj.base);
@@ -519,7 +543,7 @@ impl ContextSerializer {
             EmbedderDataSlot::store_raw(
                 &mut EmbedderDataSlot::new_Tagged_EmbedderDataArray(raw_obj, i),
                 IsolateForPointerCompression::new_Isolate(Serializer::isolate(this as *const Serializer)),
-                *vector_usize::__Cr_op_index_usize_9ebea(&raw mut original_embedder_values, i as usize),
+                *vector_ElementOfImplCorpusType::op_index(&raw mut original_embedder_values, i as usize),
                 no_gc,
             );
             if DataIsEmpty(data) {
@@ -559,13 +583,13 @@ impl ContextSerializer {
 
     pub unsafe fn SerializeObjectWithEmbedderFields_JSObject_fn_f652(
         this: *mut Self,
-        data_holder: Handle_JSObject,
+        data_holder: Handle<JSObject>,
         embedder_fields_count: i32,
         wrapper: Option<unsafe fn(i32, bool, SerializeInternalFieldsCallback, usize) -> StartupData>,
         user_callback: SerializeInternalFieldsCallback,
-        api_obj: Local_Object,
+        api_obj: Local<Object>,
     ) {
-        let no_gc = DisallowGarbageCollection::new();
+        let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
         let _cmp = CmpGTImpl_i32_i32(embedder_fields_count, 0);
         rt::check!(_cmp, V8_Fatal, c"embedder_fields_count > 0");
         rt::local!(no_js, DisallowJavascriptExecution);
@@ -574,8 +598,8 @@ impl ContextSerializer {
         rt::local!(no_compile, DisallowCompilation);
         DisallowCompilation::ctor_Isolate_ptr(no_compile, Serializer::isolate(this as *const Serializer));
         let _no_compile = rt::guard(no_compile);
-        let mut raw_obj: Tagged_JSObject = data_holder.op_deref();
-        let mut original_embedder_values = vector_usize::__Cr_new_ed013();
+        let mut raw_obj = data_holder.internal_op_deref_const_a21ff();
+        let mut original_embedder_values = vector_ElementOfImplCorpusType::new();
         let _original_embedder_values = rt::guard(&raw mut original_embedder_values);
         let mut serialized_data = vector_StartupData::new();
         let _serialized_data = rt::guard(&raw mut serialized_data);
@@ -587,29 +611,29 @@ impl ContextSerializer {
         //    onto the result.
         for i in 0..embedder_fields_count {
             let mut slot = EmbedderDataSlot::new(raw_obj, i);
-            vector_usize::emplace_back_usize(
+            vector_ElementOfImplCorpusType::emplace_back_usize_ref_1088(
                 &raw mut original_embedder_values,
-                &mut slot.load_raw(
+                slot.load_raw(
                     IsolateForPointerCompression::new_Isolate(Serializer::isolate(this as *const Serializer)),
                     no_gc,
                 ),
             );
-            let object: Tagged_Object = slot.load_tagged();
+            let object = slot.load_tagged();
             if IsHeapObject(object) {
-                vector_StartupData::__Cr_push_back_StartupData_ref_550e1(
+                vector_StartupData::__Cr_push_back_T_780bf(
                     &raw mut serialized_data,
-                    &mut StartupData { data: std::ptr::null::<i8>(), raw_size: 0 },
+                    StartupData { data: std::ptr::null::<i8>(), raw_size: 0 },
                 );
                 vector_bool::push_back(&raw mut should_clear_slot, &false);
             } else {
                 let data: StartupData = rt::known(wrapper)(
                     i,
-                    object.base.op_eq_1_usize(Smi::zero().base),
+                    object.base.op_eq::<1>(Smi::zero().base),
                     user_callback,
                     rt::same_bytes(api_obj),
                 );
-                vector_StartupData::__Cr_push_back_StartupData_ref_df565(&raw mut serialized_data, &raw const data);
-                let clear_slot: bool =
+                vector_StartupData::__Cr_push_back_T_7444b(&raw mut serialized_data, data);
+                let clear_slot =
                     !DataIsEmpty(data) || EmbedderDataSlot::MustClearDuringSerialization(&raw mut slot, no_gc);
                 vector_bool::push_back(&raw mut should_clear_slot, &raw const clear_slot);
             }
@@ -632,14 +656,14 @@ impl ContextSerializer {
         Serializer_ObjectSerializer::Serialize(
             &mut rt::scoped(Serializer_ObjectSerializer::new(
                 this as *mut Serializer,
-                Handle_HeapObject::new_JSObject(data_holder),
+                Handle::<HeapObject>::new_T_172::<JSObject>(data_holder),
                 &raw mut (*this).base.sink_,
             ))
             .0,
             serializer_deserializer_slot_type::kAnySlot,
         );
         // Reload raw pointer.
-        raw_obj = data_holder.op_deref();
+        raw_obj = data_holder.internal_op_deref_const_a21ff();
         // 4) Obtain back reference for the serialized object.
         let reference =
             SerializerReferenceMap::LookupReference(Serializer::reference_map(this as *mut Serializer), raw_obj.base);
@@ -654,7 +678,7 @@ impl ContextSerializer {
             EmbedderDataSlot::store_raw(
                 &mut EmbedderDataSlot::new(raw_obj, i),
                 IsolateForPointerCompression::new_Isolate(Serializer::isolate(this as *const Serializer)),
-                *vector_usize::__Cr_op_index_usize_9ebea(&raw mut original_embedder_values, i as usize),
+                *vector_ElementOfImplCorpusType::op_index(&raw mut original_embedder_values, i as usize),
                 no_gc,
             );
             if DataIsEmpty(data) {
@@ -715,7 +739,7 @@ pub struct ContextSerializer {
     // Indicates whether we only serialized hash tables that we can rehash.
     // TODO(yangguo): generalize rehashing, and remove this flag.
     pub can_be_rehashed_: bool,
-    pub context_: Tagged_Context,
+    pub context_: internal_Tagged_c3d49<Context, Tagged_HeapObject>,
     // Used to store serialized data for embedder fields.
     pub embedder_fields_sink_: SnapshotByteSink,
     // Used to store serialized data for API wrappers.

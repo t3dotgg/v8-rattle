@@ -4,17 +4,10 @@
 //
 // From include/v8-function-callback.h
 
-use crate::include::v8_function_callback::{ReturnValue_Boolean, ReturnValue_Value};
-use crate::include::v8_local_handle::Local_Value;
+use crate::include::v8_function_callback::ReturnValue;
+use crate::include::v8_primitive::Boolean;
 
-impl ReturnValue_Value {
-    #[inline(always)]
-    pub unsafe fn SetNonEmpty_Value(this: *mut Self, handle: Local_Value) {
-        Self::SetInternal(this, handle.base.base.ptr());
-    }
-}
-
-impl ReturnValue_Boolean {
+impl ReturnValue<Boolean> {
     #[inline(always)]
     pub unsafe fn SetFalse(this: *mut Self) { Self::SetInternal(this, crate::static_roots::FalseValue as usize); }
 }

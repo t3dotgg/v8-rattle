@@ -5,7 +5,7 @@
 // From test/unittests/parser/unicode-helpers.cc
 
 use crate::src::strings::unicode::Utf8;
-use crate::third_party::utf8_decoder::utf8_decoder::{Utf8DfaDecoder, Utf8DfaDecoder_State};
+use crate::third_party::utf8_decoder::utf8_decoder::Utf8DfaDecoder;
 
 pub unsafe fn Ucs2CharLength(c: u32) -> i32 {
     if c == Utf8::kIncomplete || c == Utf8::kBufferEmpty {
@@ -18,8 +18,8 @@ pub unsafe fn Ucs2CharLength(c: u32) -> i32 {
 }
 
 pub unsafe fn Utf8LengthHelper(s: *const i8) -> i32 {
-    let mut buffer: u32 = Utf8::kBufferEmpty;
-    let mut state: Utf8DfaDecoder_State = Utf8DfaDecoder::kAccept;
+    let mut buffer = Utf8::kBufferEmpty;
+    let mut state = Utf8DfaDecoder::kAccept;
     let mut length: i32 = 0;
     let mut c = s as *const u8;
     while *c != 0 {

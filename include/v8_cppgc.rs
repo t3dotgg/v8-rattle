@@ -4,17 +4,17 @@
 //
 // From include/v8-cppgc.h
 
-use crate::include::cppgc::heap::{Heap_MarkingType, Heap_SweepingType, heap_marking_type, heap_sweeping_type};
+use crate::include::cppgc::heap::{
+    Heap_MarkingType, Heap_SweepingType, StackStartMarker, heap_marking_type, heap_sweeping_type,
+};
 use crate::include::cppgc::liveness_broker::LivenessBroker;
 use crate::include::cppgc::platform::AllocationSampler;
 use crate::include::cppgc::trace_trait::TraceDescriptor;
 use crate::include::cppgc::visitor::{Visitor, Visitor_Key};
-use crate::include::v8_traced_handle::{
-    TracedReferenceBase, TracedReference_Object, TracedReference_ObjectTemplate, TracedReference_PrimitiveArray,
-};
+use crate::include::v8_traced_handle::{TracedReference, TracedReferenceBase};
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::src::copies::lib::__optional::optional::optional_StackStartMarker;
-use crate::src::copies::lib::__vector::vector::vector_unique_ptr_CustomSpaceBase;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__vector::vector::vector_unique_ptr_CustomSpaceBase;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -28,7 +28,7 @@ pub struct CppHeapCreateParams {
     // Specifies which kind of sweeping is supported by the heap. The type may be
     // further reduced via runtime flags when attaching the heap to an Isolate.
     pub sweeping_support: Heap_SweepingType,
-    pub stack_start_marker: optional_StackStartMarker,
+    pub stack_start_marker: __Cr_optional_15d95<StackStartMarker>,
     // *
     // Optional allocation sampler.
     pub allocation_sampler: *mut AllocationSampler,
@@ -41,15 +41,17 @@ impl rt::Destroy for CppHeapCreateParams {
 
 impl CppHeapCreateParams {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { vector_unique_ptr_CustomSpaceBase::dtor(&raw mut (*this).custom_spaces); }
+    pub unsafe fn dtor(this: *mut Self) {
+        vector_unique_ptr_CustomSpaceBase::__Cr_dtor_659fa(&raw mut (*this).custom_spaces);
+    }
 
     #[inline]
     pub unsafe fn new(custom_spaces: *mut vector_unique_ptr_CustomSpaceBase) -> Self {
         Self {
-            custom_spaces: vector_unique_ptr_CustomSpaceBase::new_vector_unique_ptr_CustomSpaceBase_ref(custom_spaces),
+            custom_spaces: vector_unique_ptr_CustomSpaceBase::__Cr_new_T_8c437(custom_spaces),
             marking_support: heap_marking_type::kIncrementalAndConcurrent,
             sweeping_support: heap_sweeping_type::kIncrementalAndConcurrent,
-            stack_start_marker: optional_StackStartMarker::new(nullopt),
+            stack_start_marker: __Cr_optional_15d95::<StackStartMarker>::__Cr_new_nullopt_t_7c9c5(nullopt),
             allocation_sampler: std::ptr::null_mut::<AllocationSampler>(),
         }
     }
@@ -233,45 +235,14 @@ impl CustomSpaceStatisticsReceiver {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TraceTrait_TracedReference_Object {
+pub struct TraceTrait<T> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<T>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTrait_TracedReference_ObjectTemplate {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceTrait_TracedReference_PrimitiveArray {
-    pub _empty: u8,
-}
-
-impl TraceTrait_TracedReference_Object {
+impl<T: Copy> TraceTrait<TracedReference<T>> {
     #[inline]
     pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        JSVisitor::Trace(visitor as *mut JSVisitor, &raw const (*(self_ as *const TracedReference_Object)).base.base);
-    }
-}
-
-impl TraceTrait_TracedReference_ObjectTemplate {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        JSVisitor::Trace(
-            visitor as *mut JSVisitor,
-            &raw const (*(self_ as *const TracedReference_ObjectTemplate)).base.base,
-        );
-    }
-}
-
-impl TraceTrait_TracedReference_PrimitiveArray {
-    #[inline]
-    pub unsafe fn Trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        JSVisitor::Trace(
-            visitor as *mut JSVisitor,
-            &raw const (*(self_ as *const TracedReference_PrimitiveArray)).base.base,
-        );
+        JSVisitor::Trace(visitor as *mut JSVisitor, &raw const (*(self_ as *const TracedReference<T>)).base.base);
     }
 }

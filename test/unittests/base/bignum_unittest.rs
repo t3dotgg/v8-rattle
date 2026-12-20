@@ -5,17 +5,17 @@
 // From test/unittests/base/bignum-unittest.cc
 
 use crate::imports::strcmp;
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::src::base::numbers::bignum::Bignum;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_27f1_712_c9f087d9e05527f1, __Cr_make_unique_cbdc_712_6cbdc, __Cr_unique_ptr_4c51_d4c51,
-    __Cr_unique_ptr_6059_86059, make_unique_11b8, make_unique_2b13, make_unique_3a1f, make_unique_5510,
-    make_unique_6b67, make_unique_7e02, make_unique_af0a, make_unique_ca10, make_unique_d198, unique_ptr_1d2d,
-    unique_ptr_2aaf, unique_ptr_311d, unique_ptr_69f8, unique_ptr_75be, unique_ptr_8156, unique_ptr_b233,
-    unique_ptr_b610, unique_ptr_c46c,
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_4c51_d4c51, __Cr_unique_ptr_6059_86059, make_unique_T_712, unique_ptr_1d2d, unique_ptr_2aaf,
+    unique_ptr_311d, unique_ptr_69f8, unique_ptr_75be, unique_ptr_8156, unique_ptr_b233, unique_ptr_b610,
+    unique_ptr_c46c,
 };
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::string::string;
+use crate::lib::string_view::basic_string_view;
+use crate::src::base::numbers::bignum::Bignum;
+use crate::test_::common::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_Test;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -25,14 +25,14 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, GetTypeId_Test, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
 pub const kBufferSize: i32 = 1024;
 
 pub unsafe fn AssignHexString(bignum: *mut Bignum, str_: *const i8) {
-    Bignum::AssignHexString(bignum, string_view::__Cr_new_i8_ptr_1bb49(str_));
+    Bignum::AssignHexString(bignum, basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(str_));
 }
 
 #[repr(C)]
@@ -77,7 +77,7 @@ impl BignumTest_Assign_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(buffer, [i8; 1024]);
+        rt::local!(buffer, [i8; kBufferSize as usize]);
         rt::local!(bignum, Bignum);
         Bignum::ctor(bignum);
         rt::local!(bignum2, Bignum);
@@ -103,7 +103,11 @@ impl BignumTest_Assign_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         29,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -168,7 +172,11 @@ impl BignumTest_Assign_Test {
                     AssertHelper::ctor_string_view(
                         t_10.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         32,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -233,7 +241,11 @@ impl BignumTest_Assign_Test {
                     AssertHelper::ctor_string_view(
                         t_17.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         35,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -298,7 +310,11 @@ impl BignumTest_Assign_Test {
                     AssertHelper::ctor_string_view(
                         t_24.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         39,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -363,7 +379,11 @@ impl BignumTest_Assign_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         42,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -428,7 +448,11 @@ impl BignumTest_Assign_Test {
                     AssertHelper::ctor_string_view(
                         t_38.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         45,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -493,7 +517,11 @@ impl BignumTest_Assign_Test {
                     AssertHelper::ctor_string_view(
                         t_45.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         48,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -559,7 +587,11 @@ impl BignumTest_Assign_Test {
                     AssertHelper::ctor_string_view(
                         t_52.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         53,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -625,7 +657,11 @@ impl BignumTest_Assign_Test {
                     AssertHelper::ctor_string_view(
                         t_59.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         58,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -691,7 +727,11 @@ impl BignumTest_Assign_Test {
                     AssertHelper::ctor_string_view(
                         t_66.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         63,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -756,7 +796,11 @@ impl BignumTest_Assign_Test {
                     AssertHelper::ctor_string_view(
                         t_73.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         67,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -821,7 +865,11 @@ impl BignumTest_Assign_Test {
                     AssertHelper::ctor_string_view(
                         t_80.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         71,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -886,7 +934,11 @@ impl BignumTest_Assign_Test {
                     AssertHelper::ctor_string_view(
                         t_87.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         75,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -941,7 +993,7 @@ pub unsafe fn start_BignumTest_Assign_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_4c51_d4c51);
-        string::ctor_0(t_1.p(), c"BignumTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Assign".as_ptr(),
@@ -954,7 +1006,7 @@ pub unsafe fn start_BignumTest_Assign_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -963,10 +1015,19 @@ pub unsafe fn start_BignumTest_Assign_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_Test(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), 24),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), 24),
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                24,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                24,
+            ),
             __Cr_unique_ptr_4c51_d4c51::release({
-                *t_4.p() = make_unique_11b8();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BignumTest_Assign_Test>>(TestFactoryImpl::<
+                    BignumTest_Assign_Test,
+                >::internal_new_e9def(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1020,7 +1081,7 @@ impl BignumTest_ShiftLeft_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(buffer, [i8; 1024]);
+        rt::local!(buffer, [i8; kBufferSize as usize]);
         rt::local!(bignum, Bignum);
         Bignum::ctor(bignum);
         AssignHexString(bignum, c"0".as_ptr());
@@ -1045,7 +1106,11 @@ impl BignumTest_ShiftLeft_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         84,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -1111,7 +1176,11 @@ impl BignumTest_ShiftLeft_Test {
                     AssertHelper::ctor_string_view(
                         t_10.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         89,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -1177,7 +1246,11 @@ impl BignumTest_ShiftLeft_Test {
                     AssertHelper::ctor_string_view(
                         t_17.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         94,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -1243,7 +1316,11 @@ impl BignumTest_ShiftLeft_Test {
                     AssertHelper::ctor_string_view(
                         t_24.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         99,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -1309,7 +1386,11 @@ impl BignumTest_ShiftLeft_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         104,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -1375,7 +1456,11 @@ impl BignumTest_ShiftLeft_Test {
                     AssertHelper::ctor_string_view(
                         t_38.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         109,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -1440,7 +1525,11 @@ impl BignumTest_ShiftLeft_Test {
                     AssertHelper::ctor_string_view(
                         t_45.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         112,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -1495,7 +1584,7 @@ pub unsafe fn start_BignumTest_ShiftLeft_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_311d);
-        string::ctor_0(t_1.p(), c"BignumTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ShiftLeft".as_ptr(),
@@ -1508,7 +1597,7 @@ pub unsafe fn start_BignumTest_ShiftLeft_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1517,10 +1606,19 @@ pub unsafe fn start_BignumTest_ShiftLeft_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_Test(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), 79),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), 79),
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                79,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                79,
+            ),
             unique_ptr_311d::release({
-                *t_4.p() = __Cr_make_unique_cbdc_712_6cbdc();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BignumTest_ShiftLeft_Test>>(TestFactoryImpl::<
+                    BignumTest_ShiftLeft_Test,
+                >::internal_new_3e942(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1574,7 +1672,7 @@ impl BignumTest_AddBignum_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(buffer, [i8; 1024]);
+        rt::local!(buffer, [i8; kBufferSize as usize]);
         rt::local!(bignum, Bignum);
         Bignum::ctor(bignum);
         rt::local!(other, Bignum);
@@ -1602,7 +1700,11 @@ impl BignumTest_AddBignum_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         124,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -1668,7 +1770,11 @@ impl BignumTest_AddBignum_Test {
                     AssertHelper::ctor_string_view(
                         t_10.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         129,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -1734,7 +1840,11 @@ impl BignumTest_AddBignum_Test {
                     AssertHelper::ctor_string_view(
                         t_17.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         134,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -1800,7 +1910,11 @@ impl BignumTest_AddBignum_Test {
                     AssertHelper::ctor_string_view(
                         t_24.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         139,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -1866,7 +1980,11 @@ impl BignumTest_AddBignum_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         144,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -1933,7 +2051,11 @@ impl BignumTest_AddBignum_Test {
                     AssertHelper::ctor_string_view(
                         t_38.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         151,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -1999,7 +2121,11 @@ impl BignumTest_AddBignum_Test {
                     AssertHelper::ctor_string_view(
                         t_45.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         156,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -2065,7 +2191,11 @@ impl BignumTest_AddBignum_Test {
                     AssertHelper::ctor_string_view(
                         t_52.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         161,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -2131,7 +2261,11 @@ impl BignumTest_AddBignum_Test {
                     AssertHelper::ctor_string_view(
                         t_59.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         166,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -2198,7 +2332,11 @@ impl BignumTest_AddBignum_Test {
                     AssertHelper::ctor_string_view(
                         t_66.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         172,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -2265,7 +2403,11 @@ impl BignumTest_AddBignum_Test {
                     AssertHelper::ctor_string_view(
                         t_73.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         180,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -2331,7 +2473,11 @@ impl BignumTest_AddBignum_Test {
                     AssertHelper::ctor_string_view(
                         t_80.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         185,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -2397,7 +2543,11 @@ impl BignumTest_AddBignum_Test {
                     AssertHelper::ctor_string_view(
                         t_87.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         190,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -2463,7 +2613,11 @@ impl BignumTest_AddBignum_Test {
                     AssertHelper::ctor_string_view(
                         t_94.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         195,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -2530,7 +2684,11 @@ impl BignumTest_AddBignum_Test {
                     AssertHelper::ctor_string_view(
                         t_101.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         201,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -2585,7 +2743,7 @@ pub unsafe fn start_BignumTest_AddBignum_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b610);
-        string::ctor_0(t_1.p(), c"BignumTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AddBignum".as_ptr(),
@@ -2598,7 +2756,7 @@ pub unsafe fn start_BignumTest_AddBignum_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2607,13 +2765,19 @@ pub unsafe fn start_BignumTest_AddBignum_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_Test(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), 116),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                116,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
                 116,
             ),
             unique_ptr_b610::release({
-                *t_4.p() = make_unique_ca10();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BignumTest_AddBignum_Test>>(TestFactoryImpl::<
+                    BignumTest_AddBignum_Test,
+                >::internal_new_70e27(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2667,7 +2831,7 @@ impl BignumTest_SubtractBignum_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(buffer, [i8; 1024]);
+        rt::local!(buffer, [i8; kBufferSize as usize]);
         rt::local!(bignum, Bignum);
         Bignum::ctor(bignum);
         rt::local!(other, Bignum);
@@ -2695,7 +2859,11 @@ impl BignumTest_SubtractBignum_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         213,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -2762,7 +2930,11 @@ impl BignumTest_SubtractBignum_Test {
                     AssertHelper::ctor_string_view(
                         t_10.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         219,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -2829,7 +3001,11 @@ impl BignumTest_SubtractBignum_Test {
                     AssertHelper::ctor_string_view(
                         t_17.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         225,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -2896,7 +3072,11 @@ impl BignumTest_SubtractBignum_Test {
                     AssertHelper::ctor_string_view(
                         t_24.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         231,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -2963,7 +3143,11 @@ impl BignumTest_SubtractBignum_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         237,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -3030,7 +3214,11 @@ impl BignumTest_SubtractBignum_Test {
                     AssertHelper::ctor_string_view(
                         t_38.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         243,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -3097,7 +3285,11 @@ impl BignumTest_SubtractBignum_Test {
                     AssertHelper::ctor_string_view(
                         t_45.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         249,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -3164,7 +3356,11 @@ impl BignumTest_SubtractBignum_Test {
                     AssertHelper::ctor_string_view(
                         t_52.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         255,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -3231,7 +3427,11 @@ impl BignumTest_SubtractBignum_Test {
                     AssertHelper::ctor_string_view(
                         t_59.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         261,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -3300,7 +3500,11 @@ impl BignumTest_SubtractBignum_Test {
                     AssertHelper::ctor_string_view(
                         t_66.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         269,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -3370,7 +3574,11 @@ impl BignumTest_SubtractBignum_Test {
                     AssertHelper::ctor_string_view(
                         t_73.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         280,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -3441,7 +3649,11 @@ impl BignumTest_SubtractBignum_Test {
                     AssertHelper::ctor_string_view(
                         t_80.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         290,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -3507,7 +3719,11 @@ impl BignumTest_SubtractBignum_Test {
                     AssertHelper::ctor_string_view(
                         t_87.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         295,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -3573,7 +3789,11 @@ impl BignumTest_SubtractBignum_Test {
                     AssertHelper::ctor_string_view(
                         t_94.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         300,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -3628,7 +3848,7 @@ pub unsafe fn start_BignumTest_SubtractBignum_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_69f8);
-        string::ctor_0(t_1.p(), c"BignumTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SubtractBignum".as_ptr(),
@@ -3641,7 +3861,7 @@ pub unsafe fn start_BignumTest_SubtractBignum_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3650,13 +3870,19 @@ pub unsafe fn start_BignumTest_SubtractBignum_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_Test(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), 205),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                205,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
                 205,
             ),
             unique_ptr_69f8::release({
-                *t_4.p() = make_unique_2b13();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BignumTest_SubtractBignum_Test>>(TestFactoryImpl::<
+                    BignumTest_SubtractBignum_Test,
+                >::internal_new_cc485(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3710,7 +3936,7 @@ impl BignumTest_MultiplyUInt32_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(buffer, [i8; 1024]);
+        rt::local!(buffer, [i8; kBufferSize as usize]);
         rt::local!(bignum, Bignum);
         Bignum::ctor(bignum);
         AssignHexString(bignum, c"0".as_ptr());
@@ -3735,7 +3961,11 @@ impl BignumTest_MultiplyUInt32_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         310,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -3801,7 +4031,11 @@ impl BignumTest_MultiplyUInt32_Test {
                     AssertHelper::ctor_string_view(
                         t_10.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         315,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -3867,7 +4101,11 @@ impl BignumTest_MultiplyUInt32_Test {
                     AssertHelper::ctor_string_view(
                         t_17.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         320,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -3933,7 +4171,11 @@ impl BignumTest_MultiplyUInt32_Test {
                     AssertHelper::ctor_string_view(
                         t_24.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         325,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -3999,7 +4241,11 @@ impl BignumTest_MultiplyUInt32_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         330,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -4065,7 +4311,11 @@ impl BignumTest_MultiplyUInt32_Test {
                     AssertHelper::ctor_string_view(
                         t_38.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         335,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -4131,7 +4381,11 @@ impl BignumTest_MultiplyUInt32_Test {
                     AssertHelper::ctor_string_view(
                         t_45.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         340,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -4197,7 +4451,11 @@ impl BignumTest_MultiplyUInt32_Test {
                     AssertHelper::ctor_string_view(
                         t_52.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         345,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -4263,7 +4521,11 @@ impl BignumTest_MultiplyUInt32_Test {
                     AssertHelper::ctor_string_view(
                         t_59.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         350,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -4329,7 +4591,11 @@ impl BignumTest_MultiplyUInt32_Test {
                     AssertHelper::ctor_string_view(
                         t_66.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         355,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -4395,7 +4661,11 @@ impl BignumTest_MultiplyUInt32_Test {
                     AssertHelper::ctor_string_view(
                         t_73.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         360,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -4463,7 +4733,11 @@ impl BignumTest_MultiplyUInt32_Test {
                     AssertHelper::ctor_string_view(
                         t_80.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         367,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -4531,7 +4805,11 @@ impl BignumTest_MultiplyUInt32_Test {
                     AssertHelper::ctor_string_view(
                         t_87.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         374,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -4599,7 +4877,11 @@ impl BignumTest_MultiplyUInt32_Test {
                     AssertHelper::ctor_string_view(
                         t_94.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         381,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -4667,7 +4949,11 @@ impl BignumTest_MultiplyUInt32_Test {
                     AssertHelper::ctor_string_view(
                         t_101.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         388,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -4735,7 +5021,11 @@ impl BignumTest_MultiplyUInt32_Test {
                     AssertHelper::ctor_string_view(
                         t_108.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         395,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -4801,7 +5091,11 @@ impl BignumTest_MultiplyUInt32_Test {
                     AssertHelper::ctor_string_view(
                         t_115.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         400,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -4856,7 +5150,7 @@ pub unsafe fn start_BignumTest_MultiplyUInt32_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_6059_86059);
-        string::ctor_0(t_1.p(), c"BignumTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MultiplyUInt32".as_ptr(),
@@ -4869,7 +5163,7 @@ pub unsafe fn start_BignumTest_MultiplyUInt32_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4878,13 +5172,19 @@ pub unsafe fn start_BignumTest_MultiplyUInt32_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_Test(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), 304),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                304,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
                 304,
             ),
             __Cr_unique_ptr_6059_86059::release({
-                *t_4.p() = make_unique_3a1f();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BignumTest_MultiplyUInt32_Test>>(TestFactoryImpl::<
+                    BignumTest_MultiplyUInt32_Test,
+                >::internal_new_1aaaa(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4938,7 +5238,7 @@ impl BignumTest_MultiplyUInt64_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(buffer, [i8; 1024]);
+        rt::local!(buffer, [i8; kBufferSize as usize]);
         rt::local!(bignum, Bignum);
         Bignum::ctor(bignum);
         AssignHexString(bignum, c"0".as_ptr());
@@ -4963,7 +5263,11 @@ impl BignumTest_MultiplyUInt64_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         410,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -5029,7 +5333,11 @@ impl BignumTest_MultiplyUInt64_Test {
                     AssertHelper::ctor_string_view(
                         t_10.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         415,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -5095,7 +5403,11 @@ impl BignumTest_MultiplyUInt64_Test {
                     AssertHelper::ctor_string_view(
                         t_17.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         420,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -5161,7 +5473,11 @@ impl BignumTest_MultiplyUInt64_Test {
                     AssertHelper::ctor_string_view(
                         t_24.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         425,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -5227,7 +5543,11 @@ impl BignumTest_MultiplyUInt64_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         430,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -5293,7 +5613,11 @@ impl BignumTest_MultiplyUInt64_Test {
                     AssertHelper::ctor_string_view(
                         t_38.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         435,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -5359,7 +5683,11 @@ impl BignumTest_MultiplyUInt64_Test {
                     AssertHelper::ctor_string_view(
                         t_45.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         440,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -5425,7 +5753,11 @@ impl BignumTest_MultiplyUInt64_Test {
                     AssertHelper::ctor_string_view(
                         t_52.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         445,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -5491,7 +5823,11 @@ impl BignumTest_MultiplyUInt64_Test {
                     AssertHelper::ctor_string_view(
                         t_59.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         450,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -5557,7 +5893,11 @@ impl BignumTest_MultiplyUInt64_Test {
                     AssertHelper::ctor_string_view(
                         t_66.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         455,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -5623,7 +5963,11 @@ impl BignumTest_MultiplyUInt64_Test {
                     AssertHelper::ctor_string_view(
                         t_73.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         460,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -5691,7 +6035,11 @@ impl BignumTest_MultiplyUInt64_Test {
                     AssertHelper::ctor_string_view(
                         t_80.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         467,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -5759,7 +6107,11 @@ impl BignumTest_MultiplyUInt64_Test {
                     AssertHelper::ctor_string_view(
                         t_87.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         474,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -5827,7 +6179,11 @@ impl BignumTest_MultiplyUInt64_Test {
                     AssertHelper::ctor_string_view(
                         t_94.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         481,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -5895,7 +6251,11 @@ impl BignumTest_MultiplyUInt64_Test {
                     AssertHelper::ctor_string_view(
                         t_101.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         488,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -5963,7 +6323,11 @@ impl BignumTest_MultiplyUInt64_Test {
                     AssertHelper::ctor_string_view(
                         t_108.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         495,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -6029,7 +6393,11 @@ impl BignumTest_MultiplyUInt64_Test {
                     AssertHelper::ctor_string_view(
                         t_115.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         500,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -6084,7 +6452,7 @@ pub unsafe fn start_BignumTest_MultiplyUInt64_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_75be);
-        string::ctor_0(t_1.p(), c"BignumTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MultiplyUInt64".as_ptr(),
@@ -6097,7 +6465,7 @@ pub unsafe fn start_BignumTest_MultiplyUInt64_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6106,13 +6474,19 @@ pub unsafe fn start_BignumTest_MultiplyUInt64_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_Test(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), 404),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                404,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
                 404,
             ),
             unique_ptr_75be::release({
-                *t_4.p() = make_unique_5510();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BignumTest_MultiplyUInt64_Test>>(TestFactoryImpl::<
+                    BignumTest_MultiplyUInt64_Test,
+                >::internal_new_7b7f4(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6167,7 +6541,7 @@ impl BignumTest_DivideModuloIntBignum_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(buffer, [i8; 1024]);
+        rt::local!(buffer, [i8; kBufferSize as usize]);
         rt::local!(bignum, Bignum);
         Bignum::ctor(bignum);
         rt::local!(other, Bignum);
@@ -6223,7 +6597,11 @@ impl BignumTest_DivideModuloIntBignum_Test {
                     AssertHelper::ctor_string_view(
                         t_6.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         513,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -6374,7 +6752,11 @@ impl BignumTest_DivideModuloIntBignum_Test {
                     AssertHelper::ctor_string_view(
                         t_22.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         526,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -6471,7 +6853,11 @@ impl BignumTest_DivideModuloIntBignum_Test {
                     AssertHelper::ctor_string_view(
                         t_32.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         536,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -6568,7 +6954,11 @@ impl BignumTest_DivideModuloIntBignum_Test {
                     AssertHelper::ctor_string_view(
                         t_42.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         546,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -6661,7 +7051,11 @@ impl BignumTest_DivideModuloIntBignum_Test {
                     AssertHelper::ctor_string_view(
                         t_52.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         552,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -6754,7 +7148,11 @@ impl BignumTest_DivideModuloIntBignum_Test {
                     AssertHelper::ctor_string_view(
                         t_62.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         558,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -6847,7 +7245,11 @@ impl BignumTest_DivideModuloIntBignum_Test {
                     AssertHelper::ctor_string_view(
                         t_72.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         564,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -6940,7 +7342,11 @@ impl BignumTest_DivideModuloIntBignum_Test {
                     AssertHelper::ctor_string_view(
                         t_82.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         570,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -7037,7 +7443,11 @@ impl BignumTest_DivideModuloIntBignum_Test {
                     AssertHelper::ctor_string_view(
                         t_92.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         580,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -7128,7 +7538,11 @@ impl BignumTest_DivideModuloIntBignum_Test {
                     AssertHelper::ctor_string_view(
                         t_102.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         583,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -7183,7 +7597,7 @@ pub unsafe fn start_BignumTest_DivideModuloIntBignum_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8156);
-        string::ctor_0(t_1.p(), c"BignumTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DivideModuloIntBignum".as_ptr(),
@@ -7196,7 +7610,7 @@ pub unsafe fn start_BignumTest_DivideModuloIntBignum_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7205,13 +7619,20 @@ pub unsafe fn start_BignumTest_DivideModuloIntBignum_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_Test(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), 504),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                504,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
                 504,
             ),
             unique_ptr_8156::release({
-                *t_4.p() = make_unique_7e02();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<BignumTest_DivideModuloIntBignum_Test>>(TestFactoryImpl::<
+                        BignumTest_DivideModuloIntBignum_Test,
+                    >::internal_new_0e6b0(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7314,7 +7735,11 @@ impl BignumTest_Compare_Test {
                     AssertHelper::ctor_string_view(
                         t_6.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         593,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -7347,7 +7772,11 @@ impl BignumTest_Compare_Test {
                     AssertHelper::ctor_string_view(
                         t_10.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         594,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -7380,7 +7809,11 @@ impl BignumTest_Compare_Test {
                     AssertHelper::ctor_string_view(
                         t_14.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         595,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -7469,7 +7902,11 @@ impl BignumTest_Compare_Test {
                     AssertHelper::ctor_string_view(
                         t_24.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         601,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -7502,7 +7939,11 @@ impl BignumTest_Compare_Test {
                     AssertHelper::ctor_string_view(
                         t_28.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         602,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -7535,7 +7976,11 @@ impl BignumTest_Compare_Test {
                     AssertHelper::ctor_string_view(
                         t_32.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         603,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -7568,7 +8013,11 @@ impl BignumTest_Compare_Test {
                     AssertHelper::ctor_string_view(
                         t_36.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         604,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -7601,7 +8050,11 @@ impl BignumTest_Compare_Test {
                     AssertHelper::ctor_string_view(
                         t_40.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         605,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -7634,7 +8087,11 @@ impl BignumTest_Compare_Test {
                     AssertHelper::ctor_string_view(
                         t_44.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         606,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -8410,7 +8867,7 @@ pub unsafe fn start_BignumTest_Compare_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b233);
-        string::ctor_0(t_1.p(), c"BignumTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Compare".as_ptr(),
@@ -8423,7 +8880,7 @@ pub unsafe fn start_BignumTest_Compare_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -8432,13 +8889,19 @@ pub unsafe fn start_BignumTest_Compare_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_Test(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), 587),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                587,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
                 587,
             ),
             unique_ptr_b233::release({
-                *t_4.p() = make_unique_d198();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BignumTest_Compare_Test>>(TestFactoryImpl::<
+                    BignumTest_Compare_Test,
+                >::internal_new_5dea3(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -8544,7 +9007,11 @@ impl BignumTest_PlusCompare_Test {
                     AssertHelper::ctor_string_view(
                         t_6.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         703,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -8577,7 +9044,11 @@ impl BignumTest_PlusCompare_Test {
                     AssertHelper::ctor_string_view(
                         t_10.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         704,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -8610,7 +9081,11 @@ impl BignumTest_PlusCompare_Test {
                     AssertHelper::ctor_string_view(
                         t_14.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         705,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -8700,7 +9175,11 @@ impl BignumTest_PlusCompare_Test {
                     AssertHelper::ctor_string_view(
                         t_24.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         712,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -8733,7 +9212,11 @@ impl BignumTest_PlusCompare_Test {
                     AssertHelper::ctor_string_view(
                         t_28.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         713,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -8766,7 +9249,11 @@ impl BignumTest_PlusCompare_Test {
                     AssertHelper::ctor_string_view(
                         t_32.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         714,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -8799,7 +9286,11 @@ impl BignumTest_PlusCompare_Test {
                     AssertHelper::ctor_string_view(
                         t_36.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         715,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -8832,7 +9323,11 @@ impl BignumTest_PlusCompare_Test {
                     AssertHelper::ctor_string_view(
                         t_40.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         716,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -8865,7 +9360,11 @@ impl BignumTest_PlusCompare_Test {
                     AssertHelper::ctor_string_view(
                         t_44.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         717,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -9654,7 +10153,7 @@ pub unsafe fn start_BignumTest_PlusCompare_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c46c);
-        string::ctor_0(t_1.p(), c"BignumTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PlusCompare".as_ptr(),
@@ -9667,7 +10166,7 @@ pub unsafe fn start_BignumTest_PlusCompare_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -9676,13 +10175,19 @@ pub unsafe fn start_BignumTest_PlusCompare_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_Test(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), 695),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                695,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
                 695,
             ),
             unique_ptr_c46c::release({
-                *t_4.p() = make_unique_af0a();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BignumTest_PlusCompare_Test>>(TestFactoryImpl::<
+                    BignumTest_PlusCompare_Test,
+                >::internal_new_6d4b8(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -9738,7 +10243,7 @@ impl BignumTest_Square_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(bignum, Bignum);
         Bignum::ctor(bignum);
-        rt::local!(buffer, [i8; 1024]);
+        rt::local!(buffer, [i8; kBufferSize as usize]);
         Bignum::AssignUInt16(bignum, 1);
         Bignum::Square(bignum);
         {
@@ -9761,7 +10266,11 @@ impl BignumTest_Square_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         887,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -9827,7 +10336,11 @@ impl BignumTest_Square_Test {
                     AssertHelper::ctor_string_view(
                         t_10.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         892,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -9893,7 +10406,11 @@ impl BignumTest_Square_Test {
                     AssertHelper::ctor_string_view(
                         t_17.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         897,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -9959,7 +10476,11 @@ impl BignumTest_Square_Test {
                     AssertHelper::ctor_string_view(
                         t_24.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         902,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -10025,7 +10546,11 @@ impl BignumTest_Square_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         907,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -10080,7 +10605,7 @@ pub unsafe fn start_BignumTest_Square_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1d2d);
-        string::ctor_0(t_1.p(), c"BignumTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Square".as_ptr(),
@@ -10093,7 +10618,7 @@ pub unsafe fn start_BignumTest_Square_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -10102,13 +10627,19 @@ pub unsafe fn start_BignumTest_Square_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_Test(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), 881),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                881,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
                 881,
             ),
             unique_ptr_1d2d::release({
-                *t_4.p() = make_unique_6b67();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BignumTest_Square_Test>>(TestFactoryImpl::<
+                    BignumTest_Square_Test,
+                >::internal_new_bfad0(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -10165,7 +10696,7 @@ impl BignumTest_AssignPowerUInt16_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(bignum, Bignum);
         Bignum::ctor(bignum);
-        rt::local!(buffer, [i8; 1024]);
+        rt::local!(buffer, [i8; kBufferSize as usize]);
         Bignum::AssignPowerUInt16(bignum, 1, 0);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -10187,7 +10718,11 @@ impl BignumTest_AssignPowerUInt16_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         916,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -10252,7 +10787,11 @@ impl BignumTest_AssignPowerUInt16_Test {
                     AssertHelper::ctor_string_view(
                         t_10.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         920,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -10317,7 +10856,11 @@ impl BignumTest_AssignPowerUInt16_Test {
                     AssertHelper::ctor_string_view(
                         t_17.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         924,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -10382,7 +10925,11 @@ impl BignumTest_AssignPowerUInt16_Test {
                     AssertHelper::ctor_string_view(
                         t_24.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         928,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -10447,7 +10994,11 @@ impl BignumTest_AssignPowerUInt16_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         932,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -10512,7 +11063,11 @@ impl BignumTest_AssignPowerUInt16_Test {
                     AssertHelper::ctor_string_view(
                         t_38.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         936,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -10577,7 +11132,11 @@ impl BignumTest_AssignPowerUInt16_Test {
                     AssertHelper::ctor_string_view(
                         t_45.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         940,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -10642,7 +11201,11 @@ impl BignumTest_AssignPowerUInt16_Test {
                     AssertHelper::ctor_string_view(
                         t_52.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         944,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -10707,7 +11270,11 @@ impl BignumTest_AssignPowerUInt16_Test {
                     AssertHelper::ctor_string_view(
                         t_59.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         948,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -10772,7 +11339,11 @@ impl BignumTest_AssignPowerUInt16_Test {
                     AssertHelper::ctor_string_view(
                         t_66.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         952,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -10837,7 +11408,11 @@ impl BignumTest_AssignPowerUInt16_Test {
                     AssertHelper::ctor_string_view(
                         t_73.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         956,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -10902,7 +11477,11 @@ impl BignumTest_AssignPowerUInt16_Test {
                     AssertHelper::ctor_string_view(
                         t_80.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         960,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -10967,7 +11546,11 @@ impl BignumTest_AssignPowerUInt16_Test {
                     AssertHelper::ctor_string_view(
                         t_87.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         964,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -11032,7 +11615,11 @@ impl BignumTest_AssignPowerUInt16_Test {
                     AssertHelper::ctor_string_view(
                         t_94.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         968,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -11097,7 +11684,11 @@ impl BignumTest_AssignPowerUInt16_Test {
                     AssertHelper::ctor_string_view(
                         t_101.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         972,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -11162,7 +11753,11 @@ impl BignumTest_AssignPowerUInt16_Test {
                     AssertHelper::ctor_string_view(
                         t_108.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         976,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -11227,7 +11822,11 @@ impl BignumTest_AssignPowerUInt16_Test {
                     AssertHelper::ctor_string_view(
                         t_115.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         980,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -11292,7 +11891,11 @@ impl BignumTest_AssignPowerUInt16_Test {
                     AssertHelper::ctor_string_view(
                         t_122.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         984,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -11357,7 +11960,11 @@ impl BignumTest_AssignPowerUInt16_Test {
                     AssertHelper::ctor_string_view(
                         t_129.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         988,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -11422,7 +12029,11 @@ impl BignumTest_AssignPowerUInt16_Test {
                     AssertHelper::ctor_string_view(
                         t_136.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         992,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -11487,7 +12098,11 @@ impl BignumTest_AssignPowerUInt16_Test {
                     AssertHelper::ctor_string_view(
                         t_143.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         996,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -11552,7 +12167,11 @@ impl BignumTest_AssignPowerUInt16_Test {
                     AssertHelper::ctor_string_view(
                         t_150.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         1000,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -11617,7 +12236,11 @@ impl BignumTest_AssignPowerUInt16_Test {
                     AssertHelper::ctor_string_view(
                         t_157.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         1004,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -11682,7 +12305,11 @@ impl BignumTest_AssignPowerUInt16_Test {
                     AssertHelper::ctor_string_view(
                         t_164.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         1008,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -11741,7 +12368,11 @@ impl BignumTest_AssignPowerUInt16_Test {
                     AssertHelper::ctor_string_view(
                         t_171.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         1014,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -11790,7 +12421,7 @@ pub unsafe fn start_BignumTest_AssignPowerUInt16_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2aaf);
-        string::ctor_0(t_1.p(), c"BignumTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AssignPowerUInt16".as_ptr(),
@@ -11803,7 +12434,7 @@ pub unsafe fn start_BignumTest_AssignPowerUInt16_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -11812,13 +12443,19 @@ pub unsafe fn start_BignumTest_AssignPowerUInt16_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_Test(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/bignum-unittest.cc".as_ptr(), 911),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
+                911,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
                 911,
             ),
             unique_ptr_2aaf::release({
-                *t_4.p() = __Cr_make_unique_27f1_712_c9f087d9e05527f1();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<BignumTest_AssignPowerUInt16_Test>>(TestFactoryImpl::<
+                    BignumTest_AssignPowerUInt16_Test,
+                >::internal_new_1b53d(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

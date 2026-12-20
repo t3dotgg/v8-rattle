@@ -6,37 +6,39 @@
 // From src/logging/log-file.cc, src/logging/log-file.h
 
 use crate::builtin::__va_list_tag;
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8, op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::imports::{fflush, stdout};
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::unique_ptr::unique_ptr_i8_array;
+use crate::lib::__memory::unique_ptr::{unique_ptr_MessageBuilder, unique_ptr_i8_array};
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::optional_i32;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8, op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
 use crate::lib::ctype::isprint;
 use crate::lib::ios::{dec, hex, ios_base};
-use crate::lib::span::span_i8;
+use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::string::string;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::_IO_FILE;
+use crate::opaque::HeapObjectSizeTag;
 use crate::src::base::platform::mutex::Mutex;
 use crate::src::base::platform::platform::OS;
 use crate::src::base::platform::platform_posix::OS_LogFileOpenMode;
 use crate::src::base::strings::VSNPrintF;
-use crate::src::base::strong_alias::{SafeHeapObjectSize, op_shl_HeapObjectSizeTag_u32};
-use crate::src::base::vector::{Vector_const_i8, Vector_i8};
+use crate::src::base::strong_alias::{StrongAlias, op_shl};
+use crate::src::base::vector::{base_Vector_02473, base_Vector_d161b};
 use crate::src::common::assert_scope::NoGarbageCollectionMutexGuard;
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_MessageBuilder;
-use crate::src::copies::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
-use crate::src::flags::flags::{FlagValue_i32, v8_flags};
+use crate::src::flags::flags::{FlagValue, v8_flags};
 use crate::src::logging::code_events::{LogEventListener_CodeTag, LogEventListener_Event};
 use crate::src::logging::log::{V8FileLogger, op_shl_CodeTag};
-use crate::src::objects::casting::{Cast_String__Name_Tagged, Cast_String__c240, Cast_Symbol_Name_Tagged};
+use crate::src::objects::casting::{internal_Cast_T_SourceLocation_520_31341, internal_Cast_T_SourceLocation_520_d1ea1};
 use crate::src::objects::heap_object::IsString_Tagged_HeapObject;
 use crate::src::objects::name::{Name, Symbol};
+use crate::src::objects::oddball::Undefined;
 use crate::src::objects::oddball_predicates::IsUndefined_Tagged_HeapObject;
 use crate::src::objects::string::{SharedStringAccessGuardIfNeeded, StringShape, String_};
-use crate::src::objects::tagged::{Tagged_Name, Tagged_String_, Tagged_Symbol};
-use crate::src::utils::allocation::NewArray_i8;
-use crate::src::utils::ostreams::{AsHex, OFStream, op_shl};
+use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::union::internal_Union_e13b5;
+use crate::src::utils::allocation::NewArray;
+use crate::src::utils::ostreams::{AsHex, OFStream};
 use crate::src::utils::version::Version;
 
 pub static LogFile_kLogToTemporaryFile: rt::Const<*const i8> = rt::Const::new(c"+".as_ptr());
@@ -62,7 +64,7 @@ impl LogFile {
         } {
             OS::OpenTemporaryFile()
         } else {
-            OS::FOpen(string::c_str(file_name), *OS_LogFileOpenMode.p())
+            OS::FOpen(string::__Cr_c_str_const_e0295(file_name), *OS_LogFileOpenMode.p())
         }
     }
 
@@ -89,7 +91,7 @@ impl LogFile {
             if (*this).output_handle_.is_null() { *stdout.p() } else { (*this).output_handle_ },
         );
         Mutex::ctor(&raw mut (*this).mutex_);
-        (*this).format_buffer_ = unique_ptr_i8_array::new_i8_ptr_496f(NewArray_i8(Self::kMessageBufferSize as usize));
+        (*this).format_buffer_ = unique_ptr_i8_array::new_445(NewArray::<i8>(Self::kMessageBufferSize as usize));
         if !(*this).output_handle_.is_null() {
             Self::WriteLogHeader(this);
         }
@@ -99,7 +101,7 @@ impl LogFile {
         rt::local!(msg, LogFile_MessageBuilder);
         LogFile_MessageBuilder::ctor(msg, this);
         let _msg = rt::guard(msg);
-        let kNext: LogSeparator = log_separator::kSeparator;
+        let kNext = log_separator::kSeparator;
         LogFile_MessageBuilder::op_shl_i32(
             LogFile_MessageBuilder::op_shl_LogSeparator(
                 LogFile_MessageBuilder::op_shl_i32(
@@ -156,17 +158,17 @@ impl LogFile {
         // Fast check of is_logging() without taking the lock. Bail out immediately if
         // logging isn't enabled.
         if !V8FileLogger::is_logging((*this).logger_) {
-            return unique_ptr_MessageBuilder::new_default_delete_MessageBuilder_0();
+            return unique_ptr_MessageBuilder::new_157();
         }
         let p_1 = rt::operator_new(size_of::<LogFile_MessageBuilder>()) as *mut LogFile_MessageBuilder;
         LogFile_MessageBuilder::ctor(p_1, this);
-        let mut result = unique_ptr_MessageBuilder::new_default_delete_MessageBuilder_0_MessageBuilder_ptr(p_1);
+        let mut result = unique_ptr_MessageBuilder::new_165(p_1);
         let _result = rt::guard(&raw mut result);
         // The first invocation of is_logging() might still read an old value. It is
         // fine if a background thread starts logging a bit later, but we want to
         // avoid background threads continue logging after logging was already closed.
         if !V8FileLogger::is_logging((*this).logger_) {
-            return unique_ptr_MessageBuilder::new_default_delete_MessageBuilder_0();
+            return unique_ptr_MessageBuilder::new_157();
         }
         unique_ptr_MessageBuilder::new(&raw mut result)
     }
@@ -178,7 +180,10 @@ impl LogFile {
             result = (*this).output_handle_;
         }
         (*this).output_handle_ = std::ptr::null_mut::<_IO_FILE>();
-        unique_ptr_i8_array::reset(&raw mut (*this).format_buffer_, std::ptr::null_mut::<rt::c_void>());
+        unique_ptr_i8_array::__Cr_reset_mutrtcvoid_e8569(
+            &raw mut (*this).format_buffer_,
+            std::ptr::null_mut::<rt::c_void>(),
+        );
         result
     }
 
@@ -193,7 +198,11 @@ impl LogFile_MessageBuilder {
         (*this).lock_guard_ = NoGarbageCollectionMutexGuard::new(&raw mut (*(*this).log_).mutex_);
     }
 
-    pub unsafe fn AppendString_Tagged_String_(this: *mut Self, str_: Tagged_String_, mut length_limit: optional_i32) {
+    pub unsafe fn AppendString_Tagged_String_(
+        this: *mut Self,
+        str_: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        mut length_limit: __Cr_optional_15d95<i32>,
+    ) {
         if str_.base.is_null() {
             return;
         }
@@ -201,8 +210,8 @@ impl LogFile_MessageBuilder {
         SharedStringAccessGuardIfNeeded::ctor(access_guard, str_);
         let _access_guard = rt::guard(access_guard);
         let mut length = String_::length(str_.op_arrow()) as i32;
-        if length_limit.__Cr_to_bool_const_7d003() {
-            length = length.min(*optional_i32::__Cr_op_deref_ddeea(&raw mut length_limit));
+        if length_limit.__Cr_to_bool_const_b2e93() {
+            length = length.min(*__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut length_limit));
         }
         for i in 0..length {
             let c = String_::Get_SharedStringAccessGuardIfNeeded_ref(str_.op_arrow(), i as u32, access_guard);
@@ -215,8 +224,8 @@ impl LogFile_MessageBuilder {
         }
     }
 
-    pub unsafe fn AppendString_Vector_const_i8(this: *mut Self, str_: Vector_const_i8) {
-        let mut i: *const i8 = str_.begin();
+    pub unsafe fn AppendString_Vector_const_i8(this: *mut Self, str_: base_Vector_d161b<i8>) {
+        let mut i = str_.begin();
         while i < str_.end() {
             Self::AppendCharacter(this, *i);
             i = i.add(1);
@@ -252,7 +261,7 @@ impl LogFile_MessageBuilder {
         rt::va_start(&raw mut args as *mut rt::VaList, va_);
         let length = Self::FormatStringIntoBuffer(this, format, &raw mut args as *mut __va_list_tag);
         for i in 0..length {
-            Self::AppendCharacter(this, *(*(*this).log_).format_buffer_.op_index(i as usize));
+            Self::AppendCharacter(this, *(*(*this).log_).format_buffer_.__Cr_op_index_usize_const_49957(i as usize));
         }
     }
 
@@ -285,14 +294,17 @@ impl LogFile_MessageBuilder {
         }
     }
 
-    pub unsafe fn AppendSymbolName(this: *mut Self, symbol: Tagged_Symbol) {
-        let os: *mut OFStream = &raw mut (*(*this).log_).os_;
+    pub unsafe fn AppendSymbolName(this: *mut Self, symbol: internal_Tagged_c3d49<Symbol, Tagged_HeapObject>) {
+        let os = &raw mut (*(*this).log_).os_;
         op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"symbol(".as_ptr());
         if !IsUndefined_Tagged_HeapObject(Symbol::description(symbol.op_arrow()).base) {
             op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"\"".as_ptr());
             Self::AppendSymbolNameDetails(
                 this,
-                Cast_String__c240(Symbol::description(symbol.op_arrow()), SourceLocation::CurrentIfDebug()),
+                internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<String_, Undefined>, String_>(
+                    Symbol::description(symbol.op_arrow()),
+                    SourceLocation::CurrentIfDebug(),
+                ),
                 false,
             );
             op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"\" ".as_ptr());
@@ -312,11 +324,15 @@ impl LogFile_MessageBuilder {
         );
     }
 
-    pub unsafe fn AppendSymbolNameDetails(this: *mut Self, str_: Tagged_String_, show_impl_info: bool) {
+    pub unsafe fn AppendSymbolNameDetails(
+        this: *mut Self,
+        str_: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        show_impl_info: bool,
+    ) {
         if str_.base.is_null() {
             return;
         }
-        let os: *mut OFStream = &raw mut (*(*this).log_).os_;
+        let os = &raw mut (*(*this).log_).os_;
         let mut limit = String_::length(str_.op_arrow()) as i32;
         if limit > 0x1000 {
             limit = 0x1000;
@@ -340,12 +356,15 @@ impl LogFile_MessageBuilder {
                 b':' as i8,
             );
         }
-        Self::AppendString_Tagged_String_(this, str_, optional_i32::__Cr_new_i32_ref_0_i32_ref_389_b1f9e(limit));
+        Self::AppendString_Tagged_String_(this, str_, __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(limit));
     }
 
     pub unsafe fn FormatStringIntoBuffer(this: *mut Self, format: *const i8, args: *mut __va_list_tag) -> i32 {
-        let buf = Vector_i8::new_i8_ptr((*(*this).log_).format_buffer_.get(), LogFile::kMessageBufferSize as usize);
-        let mut length = VSNPrintF(span_i8::new_Vector_i8_ref(buf), format, args);
+        let buf = base_Vector_02473::<i8>::new_T_usize(
+            (*(*this).log_).format_buffer_.get(),
+            LogFile::kMessageBufferSize as usize,
+        );
+        let mut length = VSNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buf), format, args);
         // |length| is -1 if output was truncated.
         if length == -1 {
             length = LogFile::kMessageBufferSize;
@@ -358,7 +377,7 @@ impl LogFile_MessageBuilder {
         rt::va_start(&raw mut args as *mut rt::VaList, va_);
         let length = Self::FormatStringIntoBuffer(this, format, &raw mut args as *mut __va_list_tag);
         for i in 0..length {
-            Self::AppendRawCharacter(this, *(*(*this).log_).format_buffer_.op_index(i as usize));
+            Self::AppendRawCharacter(this, *(*(*this).log_).format_buffer_.__Cr_op_index_usize_const_49957(i as usize));
         }
     }
 
@@ -380,7 +399,7 @@ impl LogFile_MessageBuilder {
     }
 
     pub unsafe fn op_shl_void_ptr(this: *mut Self, pointer: *mut rt::c_void) -> *mut Self {
-        let os: *mut OFStream = &raw mut (*(*this).log_).os_;
+        let os = &raw mut (*(*this).log_).os_;
         // Manually format the pointer since on Windows we do not consistently
         // get a "0x" prefix.
         ostream::__Cr_op_shl_fn_912af(
@@ -401,25 +420,37 @@ impl LogFile_MessageBuilder {
         this
     }
 
-    pub unsafe fn op_shl_Tagged_String_(this: *mut Self, string: Tagged_String_) -> *mut Self {
-        Self::AppendString_Tagged_String_(this, string, optional_i32::__Cr_new_nullopt_t_c84d6(nullopt));
+    pub unsafe fn op_shl_Tagged_String_(
+        this: *mut Self,
+        string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    ) -> *mut Self {
+        Self::AppendString_Tagged_String_(this, string, __Cr_optional_15d95::<i32>::__Cr_new_nullopt_t_f52e7(nullopt));
         this
     }
 
-    pub unsafe fn op_shl_Tagged_Symbol(this: *mut Self, symbol: Tagged_Symbol) -> *mut Self {
+    pub unsafe fn op_shl_Tagged_Symbol(
+        this: *mut Self,
+        symbol: internal_Tagged_c3d49<Symbol, Tagged_HeapObject>,
+    ) -> *mut Self {
         Self::AppendSymbolName(this, symbol);
         this
     }
 
-    pub unsafe fn op_shl_Tagged_Name(this: *mut Self, name: Tagged_Name) -> *mut Self {
+    pub unsafe fn op_shl_Tagged_Name(
+        this: *mut Self,
+        name: internal_Tagged_c3d49<Name, Tagged_HeapObject>,
+    ) -> *mut Self {
         if IsString_Tagged_HeapObject(name.base) {
             Self::AppendString_Tagged_String_(
                 this,
-                Cast_String__Name_Tagged(name, SourceLocation::CurrentIfDebug()),
-                optional_i32::__Cr_new_nullopt_t_c84d6(nullopt),
+                internal_Cast_T_SourceLocation_520_d1ea1::<Name, String_>(name, SourceLocation::CurrentIfDebug()),
+                __Cr_optional_15d95::<i32>::__Cr_new_nullopt_t_f52e7(nullopt),
             );
         } else {
-            Self::AppendSymbolName(this, Cast_Symbol_Name_Tagged(name, SourceLocation::CurrentIfDebug()));
+            Self::AppendSymbolName(
+                this,
+                internal_Cast_T_SourceLocation_520_d1ea1::<Name, Symbol>(name, SourceLocation::CurrentIfDebug()),
+            );
         }
         this
     }
@@ -457,10 +488,10 @@ pub struct LogFile {
 impl LogFile {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        unique_ptr_i8_array::dtor(&raw mut (*this).format_buffer_);
+        unique_ptr_i8_array::__Cr_dtor_1d923(&raw mut (*this).format_buffer_);
         Mutex::dtor(&raw mut (*this).mutex_);
         OFStream::dtor(&raw mut (*this).os_);
-        string::dtor(&raw mut (*this).file_name_);
+        string::__Cr_dtor_8796b(&raw mut (*this).file_name_);
     }
 
     // Size of buffer used for formatting log messages.
@@ -542,19 +573,19 @@ impl LogFile_MessageBuilder {
     }
 
     #[inline]
-    pub unsafe fn op_shl_SafeHeapObjectSize(this: *mut Self, value: SafeHeapObjectSize) -> *mut Self {
-        op_shl_HeapObjectSizeTag_u32(&raw mut (*(*this).log_).os_ as *mut ostream, &raw const value);
+    pub unsafe fn op_shl_SafeHeapObjectSize(this: *mut Self, value: StrongAlias<HeapObjectSizeTag, u32>) -> *mut Self {
+        op_shl::<HeapObjectSizeTag>(&raw mut (*(*this).log_).os_ as *mut ostream, &raw const value);
         this
     }
 
     #[inline]
     pub unsafe fn op_shl_AsHex(this: *mut Self, value: AsHex) -> *mut Self {
-        op_shl(&raw mut (*(*this).log_).os_ as *mut ostream, &raw const value);
+        crate::src::utils::ostreams::op_shl(&raw mut (*(*this).log_).os_ as *mut ostream, &raw const value);
         this
     }
 
     #[inline]
-    pub unsafe fn op_shl_FlagValue_i32(this: *mut Self, value: FlagValue_i32) -> *mut Self {
+    pub unsafe fn op_shl_FlagValue_i32(this: *mut Self, value: FlagValue<i32>) -> *mut Self {
         ostream::op_shl_i32(&raw mut (*(*this).log_).os_ as *mut ostream, value.to_i32());
         this
     }

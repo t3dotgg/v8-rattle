@@ -4,10 +4,40 @@
 //
 // From test/unittests/torque/torque-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream};
-use crate::lib::__vector::vector::vector_string;
+use crate::copies::lib::__ostream::basic_ostream::{
+    op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream,
+};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_1006_51006, __Cr_unique_ptr_1a82_01a82, __Cr_unique_ptr_1e64_d1e64, __Cr_unique_ptr_2e0e_72e0e,
+    __Cr_unique_ptr_5572_25572, __Cr_unique_ptr_5e30_75e30, __Cr_unique_ptr_728c_f728c, __Cr_unique_ptr_83ff_b83ff,
+    __Cr_unique_ptr_8429_c8429, __Cr_unique_ptr_8736_78736, __Cr_unique_ptr_8c8c_f8c8c, __Cr_unique_ptr_8dd9_b8dd9,
+    __Cr_unique_ptr_9b6b_c9b6b, __Cr_unique_ptr_a29e_ea29e, __Cr_unique_ptr_a539_4a539, __Cr_unique_ptr_b225_1b225,
+    __Cr_unique_ptr_dc0a_3dc0a, __Cr_unique_ptr_ea6d_2ea6d, __Cr_unique_ptr_f12f_8f12f, __Cr_unique_ptr_fc9e_5fc9e,
+    __Cr_unique_ptr_fe84_5fe84, make_unique_T_712, unique_ptr_015b, unique_ptr_0306, unique_ptr_0532, unique_ptr_080a,
+    unique_ptr_1c33, unique_ptr_2622, unique_ptr_2cd6, unique_ptr_3343, unique_ptr_33c0, unique_ptr_33c2,
+    unique_ptr_33e6, unique_ptr_35f9, unique_ptr_3a35, unique_ptr_3a4d, unique_ptr_3b91, unique_ptr_3ec0,
+    unique_ptr_496f, unique_ptr_5bb3, unique_ptr_5e79, unique_ptr_6487, unique_ptr_671d, unique_ptr_67d6,
+    unique_ptr_6974, unique_ptr_6cbb, unique_ptr_6e66, unique_ptr_704b, unique_ptr_73dc, unique_ptr_76f0,
+    unique_ptr_7a0a, unique_ptr_7afc, unique_ptr_7b42, unique_ptr_83fb, unique_ptr_8515, unique_ptr_872d,
+    unique_ptr_89a5, unique_ptr_8be2, unique_ptr_8eea, unique_ptr_92da, unique_ptr_9571, unique_ptr_9579,
+    unique_ptr_98fa, unique_ptr_a174, unique_ptr_a2da, unique_ptr_a521, unique_ptr_ad0d, unique_ptr_b4e9,
+    unique_ptr_b8d1, unique_ptr_badf, unique_ptr_bd7f, unique_ptr_bdcd, unique_ptr_bed0, unique_ptr_c060,
+    unique_ptr_c56a, unique_ptr_c666, unique_ptr_c872, unique_ptr_ccc7, unique_ptr_cf3d, unique_ptr_d4a6,
+    unique_ptr_d786, unique_ptr_d99c, unique_ptr_dde7, unique_ptr_de7f, unique_ptr_e120, unique_ptr_e2cd,
+    unique_ptr_e800, unique_ptr_e9fd, unique_ptr_ec38, unique_ptr_efeb, unique_ptr_f03c, unique_ptr_f19b,
+    unique_ptr_f1ec, unique_ptr_f21c, unique_ptr_f3e2, unique_ptr_f484, unique_ptr_f5e1, unique_ptr_f876,
+    unique_ptr_fc54,
+};
+use crate::lib::__optional::optional::{
+    __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_SourceFileMap_0,
+    __optional_storage_base_SourcePosition,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__utility::pair::pair_3bd7;
+use crate::lib::__vector::vector::{vector_542c, vector_TorqueMessage, vector_string};
 use crate::lib::fstream::ofstream;
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::ios::ios_base;
 use crate::lib::sstream::stringstream;
 use crate::lib::string::{
@@ -17,90 +47,28 @@ use crate::lib::string::{
     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, string,
 };
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
+use crate::src::base::contextual::ContextualVariable_Scope;
 use crate::src::base::logging::{CmpNEImpl_usize_usize, V8_Fatal};
 use crate::src::common::globals::{
     kCppHeapPointerSlotSize, kExternalPointerSlotSize, kSystemPointerSize, kTaggedSize, kTrustedPointerSize,
 };
-use crate::src::copies::lib::initializer_list::{initializer_list_bool, initializer_list_i32};
 use crate::src::copies::lib::string::op_add_i8_char_traits_i8_allocator_i8_string_ref;
-use crate::src::torque::copies::lib::__optional::optional::{
-    __optional_storage_base_SourcePosition, optional_SourceFileMap, optional_SourcePosition,
-};
-use crate::src::torque::copies::lib::__vector::vector::vector_TorqueMessage;
-use crate::src::torque::copies::src::base::contextual::ContextualVariable_SourceFileMap_SourceFileMap_Scope;
-use crate::src::torque::source_positions::{LineAndColumn, SourceFileMap};
+use crate::src::torque::source_positions::{LineAndColumn, SourceFileMap, SourcePosition};
 use crate::src::torque::torque_compiler::{CompileTorque, TorqueCompilerOptions, TorqueCompilerResult};
-use crate::src::torque::utils::{BottomOffset, StackRange, TorqueMessage};
+use crate::src::torque::utils::{BottomOffset, Stack, StackRange, TorqueMessage};
 use crate::test_::unittests::copies::lib::__algorithm::count::count___wrap_iter_i8_ptr_i8;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_147d_712_1147d, __Cr_make_unique_1cdd_712_c1cdd, __Cr_make_unique_1d9b_712_31d9b,
-    __Cr_make_unique_283f_712_b7da2f372ac4283f, __Cr_make_unique_4122_712_64122, __Cr_make_unique_4f23_712_c4f23,
-    __Cr_make_unique_6410_712_96410, __Cr_make_unique_a1be_712_9a1be, __Cr_make_unique_b1ba_712_7b1ba,
-    __Cr_make_unique_b448_712_cb448, __Cr_make_unique_cc43_712_0cc43, __Cr_make_unique_d3b0_712_cd3b0,
-    __Cr_make_unique_edf7_712_0edf7, __Cr_make_unique_edf7_712_aedf7, __Cr_unique_ptr_1006_51006,
-    __Cr_unique_ptr_1a82_01a82, __Cr_unique_ptr_2e0e_72e0e, __Cr_unique_ptr_5572_25572, __Cr_unique_ptr_5e30_75e30,
-    __Cr_unique_ptr_728c_f728c, __Cr_unique_ptr_83ff_b83ff, __Cr_unique_ptr_8736_78736, __Cr_unique_ptr_8c8c_f8c8c,
-    __Cr_unique_ptr_9b6b_c9b6b, __Cr_unique_ptr_a29e_ea29e, __Cr_unique_ptr_a539_4a539, __Cr_unique_ptr_b225_1b225,
-    __Cr_unique_ptr_dc0a_3dc0a, __Cr_unique_ptr_ea6d_2ea6d, __Cr_unique_ptr_f12f_8f12f, __Cr_unique_ptr_fc9e_5fc9e,
-    __Cr_unique_ptr_fe84_5fe84, make_unique_01e0, make_unique_05aa, make_unique_06d0, make_unique_08fd,
-    make_unique_0dcb, make_unique_0ea2, make_unique_13ba, make_unique_1610, make_unique_16ef, make_unique_1d17,
-    make_unique_1d37, make_unique_1e5c, make_unique_2254, make_unique_29dd, make_unique_2f65, make_unique_394f,
-    make_unique_3ccd, make_unique_3f32, make_unique_48d2, make_unique_49da, make_unique_522a, make_unique_53c0,
-    make_unique_553f, make_unique_5da3, make_unique_5ef6, make_unique_5f28, make_unique_644b, make_unique_6672,
-    make_unique_6cd5, make_unique_6f28, make_unique_6fb6, make_unique_74a6, make_unique_7d59, make_unique_81ce,
-    make_unique_84da, make_unique_8593, make_unique_8597, make_unique_8657, make_unique_8b05, make_unique_8ba1,
-    make_unique_9193, make_unique_9304, make_unique_9313, make_unique_9807, make_unique_a2dd, make_unique_a6e7,
-    make_unique_a7ed, make_unique_a8a6, make_unique_a8fc, make_unique_a9c4, make_unique_aa01, make_unique_aa4d,
-    make_unique_b04c, make_unique_b108, make_unique_b223, make_unique_b2cb, make_unique_b34a, make_unique_b451,
-    make_unique_bd44, make_unique_c349, make_unique_c7c1, make_unique_c8b2, make_unique_c997, make_unique_d241,
-    make_unique_d776, make_unique_db3e, make_unique_db81, make_unique_dda5, make_unique_e090, make_unique_e375,
-    make_unique_e42e, make_unique_ed65, make_unique_ef10, make_unique_ef17, make_unique_f2c8, make_unique_f61c,
-    make_unique_f74e, make_unique_f7b1, make_unique_f962, make_unique_faf3, make_unique_fcf4, make_unique_fd84,
-    make_unique_ffc0, make_unique_ffde, unique_ptr_015b, unique_ptr_0306, unique_ptr_0532, unique_ptr_080a,
-    unique_ptr_1c33, unique_ptr_1e64, unique_ptr_2622, unique_ptr_2cd6, unique_ptr_3343, unique_ptr_33c0,
-    unique_ptr_33c2, unique_ptr_33e6, unique_ptr_35f9, unique_ptr_3a35, unique_ptr_3a4d, unique_ptr_3b91,
-    unique_ptr_3ec0, unique_ptr_496f, unique_ptr_5bb3, unique_ptr_5e79, unique_ptr_6487, unique_ptr_671d,
-    unique_ptr_67d6, unique_ptr_6974, unique_ptr_6cbb, unique_ptr_6e66, unique_ptr_704b, unique_ptr_73dc,
-    unique_ptr_76f0, unique_ptr_7a0a, unique_ptr_7afc, unique_ptr_7b42, unique_ptr_83fb, unique_ptr_8429,
-    unique_ptr_8515, unique_ptr_872d, unique_ptr_89a5, unique_ptr_8be2, unique_ptr_8dd9, unique_ptr_8eea,
-    unique_ptr_92da, unique_ptr_9571, unique_ptr_9579, unique_ptr_98fa, unique_ptr_a174, unique_ptr_a2da,
-    unique_ptr_a521, unique_ptr_ad0d, unique_ptr_b4e9, unique_ptr_b8d1, unique_ptr_badf, unique_ptr_bd7f,
-    unique_ptr_bdcd, unique_ptr_bed0, unique_ptr_c060, unique_ptr_c56a, unique_ptr_c666, unique_ptr_c872,
-    unique_ptr_ccc7, unique_ptr_cf3d, unique_ptr_d4a6, unique_ptr_d786, unique_ptr_d99c, unique_ptr_dde7,
-    unique_ptr_de7f, unique_ptr_e120, unique_ptr_e2cd, unique_ptr_e800, unique_ptr_e9fd, unique_ptr_ec38,
-    unique_ptr_efeb, unique_ptr_f03c, unique_ptr_f19b, unique_ptr_f1ec, unique_ptr_f21c, unique_ptr_f3e2,
-    unique_ptr_f484, unique_ptr_f5e1, unique_ptr_f876, unique_ptr_fc54,
-};
-use crate::test_::unittests::copies::lib::__utility::pair::pair_3bd7;
-use crate::test_::unittests::copies::lib::__vector::vector::vector_542c;
-use crate::test_::unittests::copies::lib::initializer_list::initializer_list_7ed4;
 use crate::test_::unittests::copies::lib::string::string_npos_;
-use crate::test_::unittests::copies::src::torque::utils::Stack_i32;
 use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    HasSubstr_string, MakePredicateFormatterFromMatcher_2cd2, MakePredicateFormatterFromMatcher_6e65,
-    PredicateFormatterFromMatcher_3630, PredicateFormatterFromMatcher_e0ac,
-    testing_EndsWith_i8_array_i8_array_ref_5026_81285, testing_HasSubstr_i8_array_i8_array_ref_5009_0928b,
-    testing_HasSubstr_i8_array_i8_array_ref_5009_0ea5d, testing_HasSubstr_i8_array_i8_array_ref_5009_145be,
-    testing_HasSubstr_i8_array_i8_array_ref_5009_22702, testing_HasSubstr_i8_array_i8_array_ref_5009_26d1f,
-    testing_HasSubstr_i8_array_i8_array_ref_5009_2a150, testing_HasSubstr_i8_array_i8_array_ref_5009_38c92,
-    testing_HasSubstr_i8_array_i8_array_ref_5009_41760, testing_HasSubstr_i8_array_i8_array_ref_5009_42dce,
-    testing_HasSubstr_i8_array_i8_array_ref_5009_4f432, testing_HasSubstr_i8_array_i8_array_ref_5009_55273,
-    testing_HasSubstr_i8_array_i8_array_ref_5009_6896e, testing_HasSubstr_i8_array_i8_array_ref_5009_798e4,
-    testing_HasSubstr_i8_array_i8_array_ref_5009_842d6, testing_HasSubstr_i8_array_i8_array_ref_5009_9ba75,
-    testing_HasSubstr_i8_array_i8_array_ref_5009_9f169, testing_HasSubstr_i8_array_i8_array_ref_5009_a07b1,
-    testing_HasSubstr_i8_array_i8_array_ref_5009_aa0fa, testing_HasSubstr_i8_array_i8_array_ref_5009_ace40,
-    testing_HasSubstr_i8_array_i8_array_ref_5009_ae28b, testing_HasSubstr_i8_array_i8_array_ref_5009_c18ca,
-    testing_HasSubstr_i8_array_i8_array_ref_5009_cad28, testing_HasSubstr_i8_array_i8_array_ref_5009_dbfdf,
-    testing_HasSubstr_i8_array_i8_array_ref_5009_e7919, testing_HasSubstr_i8_array_i8_array_ref_5009_f5b66,
-    testing_HasSubstr_i8_array_i8_array_ref_5009_fafce,
+    EndsWithMatcher_string, HasSubstrMatcher_string, HasSubstr_string, MakePredicateFormatterFromMatcher_2cd2,
+    MakePredicateFormatterFromMatcher_6e65,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
     CmpHelperGE_usize_usize, CmpHelperLT_usize_usize,
     internal_CmpHelperNE_usize_usize_i8_ptr_i8_ptr_usize_ref_usize_ref_1477_f75db,
 };
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
-    PolymorphicMatcher_EndsWithMatcher_string, PolymorphicMatcher_HasSubstrMatcher_string,
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
+    EndsWith, HasSubstr, PredicateFormatterFromMatcher,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp, UnitTest,
@@ -108,10 +76,11 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
 };
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::PolymorphicMatcher;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     GetBoolAssertionFailureMessage, GetTestTypeId, MakeAndRegisterTestInfo, TempDir,
@@ -151,11 +120,11 @@ pub unsafe fn ExpectSuccessfulCompilation(source: *mut string) {
         TestCompileTorque(result, t_1.live());
     }
     let _result = rt::guard(result);
-    let mut messages = vector_string::__Cr_new_5aa64();
+    let mut messages = vector_string::new();
     let _messages = rt::guard(&raw mut messages);
     for message in rt::each(
-        vector_TorqueMessage::__Cr_begin_f6f39(&raw mut (*result).messages).__i_,
-        vector_TorqueMessage::__Cr_end_98be4(&raw mut (*result).messages).__i_,
+        vector_TorqueMessage::begin(&raw mut (*result).messages).__i_,
+        vector_TorqueMessage::end(&raw mut (*result).messages).__i_,
     ) {
         vector_string::__Cr_push_back_string_ref_ccded(&raw mut messages, &raw const (*message).message);
     }
@@ -166,7 +135,7 @@ pub unsafe fn ExpectSuccessfulCompilation(source: *mut string) {
             c"messages".as_ptr(),
             c"std::vector<std::string>{}".as_ptr(),
             &raw const messages,
-            &rt::scoped(vector_string::__Cr_new_5aa64()).0,
+            &rt::scoped(vector_string::new()).0,
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -201,9 +170,7 @@ pub unsafe fn ExpectFailingCompilation_HasSubstrMatcher_string(
     let _result = rt::guard(result);
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(vector_TorqueMessage::__Cr_empty_const_29a64(
-                &raw const (*result).messages,
-            )),
+            assertion_result: AssertionResult::new_bool_0(vector_TorqueMessage::empty(&raw const (*result).messages)),
             expected_result: false,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -217,7 +184,11 @@ pub unsafe fn ExpectFailingCompilation_HasSubstrMatcher_string(
                 AssertHelper::ctor_string_view(
                     t_4.p(),
                     TestPartResult::kFatalFailure,
-                    string_view { __data_: c"../../test/unittests/torque/torque-unittest.cc".as_ptr(), __size_: 46 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
+                        __size_: 46,
+                        _of: std::marker::PhantomData,
+                    },
                     254,
                     string::to_string_view({
                         GetBoolAssertionFailureMessage(
@@ -241,7 +212,7 @@ pub unsafe fn ExpectFailingCompilation_HasSubstrMatcher_string(
             &raw mut gtest_ar,
             c"result.messages.size()".as_ptr(),
             c"message_patterns.size()".as_ptr(),
-            &vector_TorqueMessage::__Cr_size_const_90389(&raw const (*result).messages),
+            &vector_TorqueMessage::size(&raw const (*result).messages),
             &vector_542c::size(message_patterns),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -263,25 +234,20 @@ pub unsafe fn ExpectFailingCompilation_HasSubstrMatcher_string(
         }
     }
     let mut limit = vector_542c::size(message_patterns);
-    if vector_TorqueMessage::__Cr_size_const_90389(&raw const (*result).messages) < limit {
-        limit = vector_TorqueMessage::__Cr_size_const_90389(&raw const (*result).messages);
+    if vector_TorqueMessage::size(&raw const (*result).messages) < limit {
+        limit = vector_TorqueMessage::size(&raw const (*result).messages);
     }
     for i in 0..limit {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_10, PolymorphicMatcher_HasSubstrMatcher_string);
-                rt::temp!(t_9, PredicateFormatterFromMatcher_3630);
+                rt::temp!(t_10, PolymorphicMatcher<HasSubstrMatcher_string>);
+                rt::temp!(t_9, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                 MakePredicateFormatterFromMatcher_6e65(t_9.p(), {
-                    PolymorphicMatcher_HasSubstrMatcher_string::testing_ctor_PolymorphicMatcher_HasSubstrMatcher_string_ref_0baa4(t_10.p(), &raw const (*vector_542c::op_index(message_patterns, i)).first);
+                    PolymorphicMatcher::<HasSubstrMatcher_string>::testing_ctor_PolymorphicMatcher_HasSubstrMatcher_string_ref_0baa4(t_10.p(), &raw const (*vector_542c::op_index(message_patterns, i)).first);
                     t_10.live()
                 });
-                PredicateFormatterFromMatcher_3630::call_string(
-                    &raw mut gtest_ar,
-                    t_9.live(),
-                    c"result.messages[i].message".as_ptr(),
-                    &raw const (*vector_TorqueMessage::op_index(&raw mut (*result).messages, i)).message,
-                );
+                PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_9.live(), c"result.messages[i].message".as_ptr(), &raw const (*vector_TorqueMessage::op_index(&raw mut (*result).messages, i)).message);
             }
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -306,7 +272,7 @@ pub unsafe fn ExpectFailingCompilation_HasSubstrMatcher_string(
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(
-                        __optional_storage_base_SourcePosition::__Cr_has_value_const_a06c1(
+                        __optional_storage_base_SourcePosition::__Cr_has_value_const_8f61d(
                             &raw const actual.base.base.base.base.base,
                         ),
                     ),
@@ -323,9 +289,10 @@ pub unsafe fn ExpectFailingCompilation_HasSubstrMatcher_string(
                         AssertHelper::ctor_string_view(
                             t_16.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                                 __size_: 46,
+                                _of: std::marker::PhantomData,
                             },
                             264,
                             string::to_string_view({
@@ -349,7 +316,7 @@ pub unsafe fn ExpectFailingCompilation_HasSubstrMatcher_string(
                     &raw mut gtest_ar,
                     c"actual->start".as_ptr(),
                     c"message_patterns[i].second".as_ptr(),
-                    &raw const (*optional_SourcePosition::op_arrow(&raw mut actual)).start,
+                    &raw const (*__Cr_optional_15d95::<SourcePosition>::__Cr_op_arrow_35013(&raw mut actual)).start,
                     &raw const (*vector_542c::op_index(message_patterns, i)).second,
                 );
                 let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -376,7 +343,7 @@ pub unsafe fn ExpectFailingCompilation_HasSubstrMatcher_string(
 
 pub unsafe fn ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(
     source: *mut string,
-    message_pattern: *mut PolymorphicMatcher_HasSubstrMatcher_string,
+    message_pattern: *mut PolymorphicMatcher<HasSubstrMatcher_string>,
 ) {
     {
         rt::temp!(t_1, string);
@@ -385,9 +352,9 @@ pub unsafe fn ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatche
         rt::temp!(t_2, vector_542c);
         string::__Cr_ctor_string_ref_366d5(t_1.p(), source);
         ExpectFailingCompilation_HasSubstrMatcher_string(t_1.live(), {
-            vector_542c::ctor(
+            vector_542c::ctor_initializer_list_7ed4(
                 t_2.p(),
-                initializer_list_7ed4 {
+                initializer_list::<pair_3bd7> {
                     __begin_: {
                         let a_4 = t_3.p() as *mut pair_3bd7;
                         t_5 = LineAndColumn::Invalid();
@@ -405,10 +372,10 @@ pub unsafe fn ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatche
 pub unsafe fn CountPreludeLines() -> i32 {
     if *CountPreludeLines_result.p() == -1 {
         rt::local!(prelude, string);
-        string::ctor_0(prelude, *kTestTorquePrelude.p(), rt::zeroed!(allocator_i8));
+        string::ctor_0(prelude, *kTestTorquePrelude.p(), rt::zeroed!(allocator<i8>));
         let _prelude = rt::guard(prelude);
         *CountPreludeLines_result.p() =
-            count___wrap_iter_i8_ptr_i8(string::begin(prelude), string::end(prelude), &(b'\n' as i8)) as i32;
+            count___wrap_iter_i8_ptr_i8(string::__Cr_begin_97e26(prelude), string::end(prelude), &(b'\n' as i8)) as i32;
     }
     *CountPreludeLines_result.p()
 }
@@ -418,7 +385,7 @@ pub static CountPreludeLines_result: rt::Global<i32> = rt::Global::new(-1);
 pub unsafe fn SubstrTester(ret: *mut pair_3bd7, message: *const string, line: i32, col: i32) {
     // Change line and column from 1-based to 0-based.
     {
-        rt::temp!(t_1, PolymorphicMatcher_HasSubstrMatcher_string);
+        rt::temp!(t_1, PolymorphicMatcher<HasSubstrMatcher_string>);
         HasSubstr_string(t_1.p(), message);
         pair_3bd7::ctor_68ef(
             ret,
@@ -469,7 +436,7 @@ impl Torque_Prelude_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulCompilation(t_1.live());
         }
     }
@@ -489,7 +456,7 @@ pub unsafe fn start_Torque_Prelude_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_5572_25572);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Prelude".as_ptr(),
@@ -502,7 +469,7 @@ pub unsafe fn start_Torque_Prelude_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -511,13 +478,19 @@ pub unsafe fn start_Torque_Prelude_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/torque/torque-unittest.cc".as_ptr(), 312),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
+                312,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 312,
             ),
             __Cr_unique_ptr_5572_25572::release({
-                *t_4.p() = make_unique_49da();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Torque_Prelude_Test>>(TestFactoryImpl::<
+                    Torque_Prelude_Test,
+                >::internal_new_bd0c1(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -565,20 +538,23 @@ pub static Torque_StackDeleteRange_Test_VTABLE: rt::Const<(rt::VTable<Torque_Sta
 
 impl Torque_StackDeleteRange_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut stack = Stack_i32::new_initializer_list_i32(initializer_list_i32 {
+        let mut stack = Stack::<i32>::new_initializer_list_i32(initializer_list::<i32> {
             __begin_: &[1i32, 2, 3, 4, 5, 6, 7] as *const [i32; 7] as *const i32,
             __size_: 7,
         });
         let _stack = rt::guard(&raw mut stack);
-        Stack_i32::DeleteRange(&raw mut stack, StackRange::new(BottomOffset { offset: 2 }, BottomOffset { offset: 4 }));
-        let mut result = Stack_i32::new_initializer_list_i32(initializer_list_i32 {
+        Stack::<i32>::torque_DeleteRange_StackRange_9f988(
+            &raw mut stack,
+            StackRange::new(BottomOffset { offset: 2 }, BottomOffset { offset: 4 }),
+        );
+        let mut result = Stack::<i32>::new_initializer_list_i32(initializer_list::<i32> {
             __begin_: &[1i32, 2, 5, 6, 7] as *const [i32; 5] as *const i32,
             __size_: 5,
         });
         let _result = rt::guard(&raw mut result);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Stack_i32::op_eq(&raw const stack, &raw const result)),
+                assertion_result: AssertionResult::new_bool_0(Stack::<i32>::op_eq(&raw const stack, &raw const result)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -592,9 +568,10 @@ impl Torque_StackDeleteRange_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             __size_: 46,
+                            _of: std::marker::PhantomData,
                         },
                         318,
                         string::to_string_view({
@@ -630,7 +607,7 @@ pub unsafe fn start_Torque_StackDeleteRange_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c56a);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StackDeleteRange".as_ptr(),
@@ -643,7 +620,7 @@ pub unsafe fn start_Torque_StackDeleteRange_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -652,13 +629,19 @@ pub unsafe fn start_Torque_StackDeleteRange_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/torque/torque-unittest.cc".as_ptr(), 314),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
+                314,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 314,
             ),
             unique_ptr_c56a::release({
-                *t_4.p() = __Cr_make_unique_cc43_712_0cc43();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Torque_StackDeleteRange_Test>>(TestFactoryImpl::<
+                    Torque_StackDeleteRange_Test,
+                >::internal_new_26852(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -709,10 +692,10 @@ impl Torque_TypeNamingConventionLintError_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             rt::temp!(t_1, string);
-            rt::temp!(t_2, PolymorphicMatcher_HasSubstrMatcher_string);
-            string::ctor_0(t_1.p(), c"\n    type foo generates 'TNode<Foo>';\n  ".as_ptr(), rt::zeroed!(allocator_i8));
+            rt::temp!(t_2, PolymorphicMatcher<HasSubstrMatcher_string>);
+            string::ctor_0(t_1.p(), c"\n    type foo generates 'TNode<Foo>';\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_1.live(), {
-                testing_HasSubstr_i8_array_i8_array_ref_5009_55273(t_2.p(), c"\"foo\"".as_ptr() as *const [i8; 6]);
+                HasSubstr::<6>(t_2.p(), c"\"foo\"".as_ptr() as *const [i8; 6]);
                 t_2.live()
             });
         }
@@ -728,44 +711,50 @@ impl Torque_TypeNamingConventionLintError_Test {
 pub static Torque_TypeNamingConventionLintError_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_Torque_TypeNamingConventionLintError_Test_test_info_() {
-    *Torque_TypeNamingConventionLintError_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_a174);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"TypeNamingConventionLintError".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *Torque_TypeNamingConventionLintError_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_a174);
+            string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"TypeNamingConventionLintError".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        322,
+                    );
+                    t_2.live()
+                },
+                GetTestTypeId(),
+                SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                     322,
-                );
-                t_2.live()
-            },
-            GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/torque/torque-unittest.cc".as_ptr(), 322),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
-                c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                322,
-            ),
-            unique_ptr_a174::release({
-                *t_4.p() = make_unique_6f28();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
+                    322,
+                ),
+                unique_ptr_a174::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<Torque_TypeNamingConventionLintError_Test>>(
+                        TestFactoryImpl::<Torque_TypeNamingConventionLintError_Test>::internal_new_07642(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl Torque_TypeNamingConventionLintError_Test {
@@ -812,10 +801,10 @@ impl Torque_StructNamingConventionLintError_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             rt::temp!(t_1, string);
-            rt::temp!(t_2, PolymorphicMatcher_HasSubstrMatcher_string);
-            string::ctor_0(t_1.p(), c"\n    struct foo {}\n  ".as_ptr(), rt::zeroed!(allocator_i8));
+            rt::temp!(t_2, PolymorphicMatcher<HasSubstrMatcher_string>);
+            string::ctor_0(t_1.p(), c"\n    struct foo {}\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_1.live(), {
-                testing_HasSubstr_i8_array_i8_array_ref_5009_55273(t_2.p(), c"\"foo\"".as_ptr() as *const [i8; 6]);
+                HasSubstr::<6>(t_2.p(), c"\"foo\"".as_ptr() as *const [i8; 6]);
                 t_2.live()
             });
         }
@@ -836,7 +825,7 @@ pub unsafe fn start_Torque_StructNamingConventionLintError_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f19b);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StructNamingConventionLintError".as_ptr(),
@@ -849,7 +838,7 @@ pub unsafe fn start_Torque_StructNamingConventionLintError_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -858,13 +847,18 @@ pub unsafe fn start_Torque_StructNamingConventionLintError_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/torque/torque-unittest.cc".as_ptr(), 329),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
+                329,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 329,
             ),
             unique_ptr_f19b::release({
-                *t_4.p() = make_unique_16ef();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Torque_StructNamingConventionLintError_Test>>(
+                    TestFactoryImpl::<Torque_StructNamingConventionLintError_Test>::internal_new_70c19(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -914,7 +908,7 @@ impl Torque_ClassDefinition_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"\n    extern class TestClassWithAllTypes extends HeapObject {\n      a: int8;\n      b: uint8;\n      b2: uint8;\n      b3: uint8;\n      c: int16;\n      d: uint16;\n      e: int32;\n      f: uint32;\n      g: RawPtr;\n      h: intptr;\n      i: uintptr;\n    }\n\n    @export\n    macro TestClassWithAllTypesLoadsAndStores(\n        t: TestClassWithAllTypes, r: RawPtr, v1: int8, v2: uint8, v3: int16,\n        v4: uint16, v5: int32, v6: uint32, v7: intptr, v8: uintptr): void {\n      t.a = v1;\n      t.b = v2;\n      t.c = v3;\n      t.d = v4;\n      t.e = v5;\n      t.f = v6;\n      t.g = r;\n      t.h = v7;\n      t.i = v8;\n      t.a = t.a;\n      t.b = t.b;\n      t.c = t.c;\n      t.d = t.d;\n      t.e = t.e;\n      t.f = t.f;\n      t.g = t.g;\n      t.h = t.h;\n      t.i = t.i;\n    }\n  ".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"\n    extern class TestClassWithAllTypes extends HeapObject {\n      a: int8;\n      b: uint8;\n      b2: uint8;\n      b3: uint8;\n      c: int16;\n      d: uint16;\n      e: int32;\n      f: uint32;\n      g: RawPtr;\n      h: intptr;\n      i: uintptr;\n    }\n\n    @export\n    macro TestClassWithAllTypesLoadsAndStores(\n        t: TestClassWithAllTypes, r: RawPtr, v1: int8, v2: uint8, v3: int16,\n        v4: uint16, v5: int32, v6: uint32, v7: intptr, v8: uintptr): void {\n      t.a = v1;\n      t.b = v2;\n      t.c = v3;\n      t.d = v4;\n      t.e = v5;\n      t.f = v6;\n      t.g = r;\n      t.h = v7;\n      t.i = v8;\n      t.a = t.a;\n      t.b = t.b;\n      t.c = t.c;\n      t.d = t.d;\n      t.e = t.e;\n      t.f = t.f;\n      t.g = t.g;\n      t.h = t.h;\n      t.i = t.i;\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulCompilation(t_1.live());
         }
     }
@@ -934,7 +928,7 @@ pub unsafe fn start_Torque_ClassDefinition_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_ea6d_2ea6d);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ClassDefinition".as_ptr(),
@@ -947,7 +941,7 @@ pub unsafe fn start_Torque_ClassDefinition_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -956,13 +950,19 @@ pub unsafe fn start_Torque_ClassDefinition_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/torque/torque-unittest.cc".as_ptr(), 336),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
+                336,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 336,
             ),
             __Cr_unique_ptr_ea6d_2ea6d::release({
-                *t_4.p() = make_unique_db3e();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Torque_ClassDefinition_Test>>(TestFactoryImpl::<
+                    Torque_ClassDefinition_Test,
+                >::internal_new_1bfd0(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1012,7 +1012,7 @@ impl Torque_TypeDeclarationOrder_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"\n    type Baztype = Foo | FooType;\n\n    @abstract\n    extern class Foo extends HeapObject {\n      fooField: FooType;\n    }\n\n    extern class Bar extends Foo {\n      barField: Bartype;\n      bazfield: Baztype;\n    }\n\n    type Bartype = FooType;\n\n    type FooType = Smi | Bar;\n  ".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"\n    type Baztype = Foo | FooType;\n\n    @abstract\n    extern class Foo extends HeapObject {\n      fooField: FooType;\n    }\n\n    extern class Bar extends Foo {\n      barField: Bartype;\n      bazfield: Baztype;\n    }\n\n    type Bartype = FooType;\n\n    type FooType = Smi | Bar;\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulCompilation(t_1.live());
         }
     }
@@ -1032,7 +1032,7 @@ pub unsafe fn start_Torque_TypeDeclarationOrder_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2cd6);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TypeDeclarationOrder".as_ptr(),
@@ -1045,7 +1045,7 @@ pub unsafe fn start_Torque_TypeDeclarationOrder_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1054,13 +1054,19 @@ pub unsafe fn start_Torque_TypeDeclarationOrder_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/torque/torque-unittest.cc".as_ptr(), 378),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
+                378,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 378,
             ),
             unique_ptr_2cd6::release({
-                *t_4.p() = __Cr_make_unique_1cdd_712_c1cdd();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Torque_TypeDeclarationOrder_Test>>(TestFactoryImpl::<
+                    Torque_TypeDeclarationOrder_Test,
+                >::internal_new_8099f(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1112,15 +1118,15 @@ impl Torque_ConditionalFields_Test {
         // working.
         {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"\n  extern class PreprocessingTest extends HeapObject {\n    @if(FALSE_FOR_TESTING) a: int8;\n    @if(TRUE_FOR_TESTING) a: int16;\n    b: int16;\n    d: int32;\n    @ifnot(TRUE_FOR_TESTING) e: int8;\n    @ifnot(FALSE_FOR_TESTING) f: int16;\n    g: int16;\n    h: int32;\n  }\n  ".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"\n  extern class PreprocessingTest extends HeapObject {\n    @if(FALSE_FOR_TESTING) a: int8;\n    @if(TRUE_FOR_TESTING) a: int16;\n    b: int16;\n    d: int32;\n    @ifnot(TRUE_FOR_TESTING) e: int8;\n    @ifnot(FALSE_FOR_TESTING) f: int16;\n    g: int16;\n    h: int32;\n  }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulCompilation(t_1.live());
         }
         {
             rt::temp!(t_2, string);
-            rt::temp!(t_3, PolymorphicMatcher_HasSubstrMatcher_string);
-            string::ctor_0(t_2.p(), c"\n  extern class PreprocessingTest extends HeapObject {\n    @if(TRUE_FOR_TESTING) a: int8;\n    @if(FALSE_FOR_TESTING) a: int16;\n    b: int16;\n    d: int32;\n    @ifnot(FALSE_FOR_TESTING) e: int8;\n    @ifnot(TRUE_FOR_TESTING) f: int16;\n    g: int16;\n    h: int32;\n  }\n  ".as_ptr(), rt::zeroed!(allocator_i8));
+            rt::temp!(t_3, PolymorphicMatcher<HasSubstrMatcher_string>);
+            string::ctor_0(t_2.p(), c"\n  extern class PreprocessingTest extends HeapObject {\n    @if(TRUE_FOR_TESTING) a: int8;\n    @if(FALSE_FOR_TESTING) a: int16;\n    b: int16;\n    d: int32;\n    @ifnot(FALSE_FOR_TESTING) e: int8;\n    @ifnot(TRUE_FOR_TESTING) f: int16;\n    g: int16;\n    h: int32;\n  }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_2.live(), {
-                testing_HasSubstr_i8_array_i8_array_ref_5009_42dce(t_3.p(), c"aligned".as_ptr() as *const [i8; 8]);
+                HasSubstr::<8>(t_3.p(), c"aligned".as_ptr() as *const [i8; 8]);
                 t_3.live()
             });
         }
@@ -1141,7 +1147,7 @@ pub unsafe fn start_Torque_ConditionalFields_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5bb3);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConditionalFields".as_ptr(),
@@ -1154,7 +1160,7 @@ pub unsafe fn start_Torque_ConditionalFields_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1163,13 +1169,19 @@ pub unsafe fn start_Torque_ConditionalFields_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/torque/torque-unittest.cc".as_ptr(), 402),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
+                402,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 402,
             ),
             unique_ptr_5bb3::release({
-                *t_4.p() = make_unique_5ef6();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Torque_ConditionalFields_Test>>(TestFactoryImpl::<
+                    Torque_ConditionalFields_Test,
+                >::internal_new_13ad9(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1220,14 +1232,14 @@ impl Torque_ConstexprLetBindingDoesNotCrash_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             rt::temp!(t_1, string);
-            rt::temp!(t_2, PolymorphicMatcher_HasSubstrMatcher_string);
+            rt::temp!(t_2, PolymorphicMatcher<HasSubstrMatcher_string>);
             string::ctor_0(
                 t_1.p(),
                 c"@export macro FooBar(): void { let foo = 0; check(foo >= 0); }".as_ptr(),
-                rt::zeroed!(allocator_i8),
+                rt::zeroed!(allocator<i8>),
             );
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_1.live(), {
-                testing_HasSubstr_i8_array_i8_array_ref_5009_e7919(
+                HasSubstr::<48>(
                     t_2.p(),
                     c"Use 'const' instead of 'let' for variable 'foo'".as_ptr() as *const [i8; 48],
                 );
@@ -1251,7 +1263,7 @@ pub unsafe fn start_Torque_ConstexprLetBindingDoesNotCrash_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fc54);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConstexprLetBindingDoesNotCrash".as_ptr(),
@@ -1264,7 +1276,7 @@ pub unsafe fn start_Torque_ConstexprLetBindingDoesNotCrash_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1273,13 +1285,18 @@ pub unsafe fn start_Torque_ConstexprLetBindingDoesNotCrash_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/torque/torque-unittest.cc".as_ptr(), 432),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
+                432,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 432,
             ),
             unique_ptr_fc54::release({
-                *t_4.p() = make_unique_a2dd();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Torque_ConstexprLetBindingDoesNotCrash_Test>>(
+                    TestFactoryImpl::<Torque_ConstexprLetBindingDoesNotCrash_Test>::internal_new_fa3f3(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1332,10 +1349,10 @@ impl Torque_FailedImplicitCastFromConstexprDoesNotCrash_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             rt::temp!(t_1, string);
-            rt::temp!(t_2, PolymorphicMatcher_HasSubstrMatcher_string);
-            string::ctor_0(t_1.p(), c"\n    extern enum SomeEnum {\n      kValue,\n      ...\n    }\n    macro Foo(): void {\n      Bar(SomeEnum::kValue);\n    }\n    macro Bar<T: type>(value: T): void {}\n  ".as_ptr(), rt::zeroed!(allocator_i8));
+            rt::temp!(t_2, PolymorphicMatcher<HasSubstrMatcher_string>);
+            string::ctor_0(t_1.p(), c"\n    extern enum SomeEnum {\n      kValue,\n      ...\n    }\n    macro Foo(): void {\n      Bar(SomeEnum::kValue);\n    }\n    macro Bar<T: type>(value: T): void {}\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_1.live(), {
-                testing_HasSubstr_i8_array_i8_array_ref_5009_798e4(
+                HasSubstr::<65>(
                     t_2.p(),
                     c"Cannot find non-constexpr type corresponding to constexpr kValue".as_ptr() as *const [i8; 65],
                 );
@@ -1361,7 +1378,7 @@ pub unsafe fn start_Torque_FailedImplicitCastFromConstexprDoesNotCrash_Test_test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3ec0);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FailedImplicitCastFromConstexprDoesNotCrash".as_ptr(),
@@ -1374,7 +1391,7 @@ pub unsafe fn start_Torque_FailedImplicitCastFromConstexprDoesNotCrash_Test_test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1383,13 +1400,18 @@ pub unsafe fn start_Torque_FailedImplicitCastFromConstexprDoesNotCrash_Test_test
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/torque/torque-unittest.cc".as_ptr(), 438),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
+                438,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 438,
             ),
             unique_ptr_3ec0::release({
-                *t_4.p() = make_unique_db81();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Torque_FailedImplicitCastFromConstexprDoesNotCrash_Test>>(
+                    TestFactoryImpl::<Torque_FailedImplicitCastFromConstexprDoesNotCrash_Test>::internal_new_0cf9e(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1442,14 +1464,14 @@ impl Torque_DoubleUnderScorePrefixIllegalForIdentifiers_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             rt::temp!(t_1, string);
-            rt::temp!(t_2, PolymorphicMatcher_HasSubstrMatcher_string);
+            rt::temp!(t_2, PolymorphicMatcher<HasSubstrMatcher_string>);
             string::ctor_0(
                 t_1.p(),
                 c"\n    @export macro Foo(): void {\n      let __x;\n    }\n  ".as_ptr(),
-                rt::zeroed!(allocator_i8),
+                rt::zeroed!(allocator<i8>),
             );
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_1.live(), {
-                testing_HasSubstr_i8_array_i8_array_ref_5009_dbfdf(t_2.p(), c"Lexer Error".as_ptr() as *const [i8; 12]);
+                HasSubstr::<12>(t_2.p(), c"Lexer Error".as_ptr() as *const [i8; 12]);
                 t_2.live()
             });
         }
@@ -1472,7 +1494,7 @@ pub unsafe fn start_Torque_DoubleUnderScorePrefixIllegalForIdentifiers_Test_test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dde7);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DoubleUnderScorePrefixIllegalForIdentifiers".as_ptr(),
@@ -1485,7 +1507,7 @@ pub unsafe fn start_Torque_DoubleUnderScorePrefixIllegalForIdentifiers_Test_test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1494,13 +1516,18 @@ pub unsafe fn start_Torque_DoubleUnderScorePrefixIllegalForIdentifiers_Test_test
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/torque/torque-unittest.cc".as_ptr(), 454),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
+                454,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 454,
             ),
             unique_ptr_dde7::release({
-                *t_4.p() = make_unique_ed65();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Torque_DoubleUnderScorePrefixIllegalForIdentifiers_Test>>(
+                    TestFactoryImpl::<Torque_DoubleUnderScorePrefixIllegalForIdentifiers_Test>::internal_new_49de6(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1551,17 +1578,14 @@ impl Torque_UnusedLetBindingLintError_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             rt::temp!(t_1, string);
-            rt::temp!(t_2, PolymorphicMatcher_HasSubstrMatcher_string);
+            rt::temp!(t_2, PolymorphicMatcher<HasSubstrMatcher_string>);
             string::ctor_0(
                 t_1.p(),
                 c"\n    @export macro Foo(y: Smi): void {\n      let x: Smi = y;\n    }\n  ".as_ptr(),
-                rt::zeroed!(allocator_i8),
+                rt::zeroed!(allocator<i8>),
             );
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_1.live(), {
-                testing_HasSubstr_i8_array_i8_array_ref_5009_145be(
-                    t_2.p(),
-                    c"Variable 'x' is never used.".as_ptr() as *const [i8; 28],
-                );
+                HasSubstr::<28>(t_2.p(), c"Variable 'x' is never used.".as_ptr() as *const [i8; 28]);
                 t_2.live()
             });
         }
@@ -1582,7 +1606,7 @@ pub unsafe fn start_Torque_UnusedLetBindingLintError_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f03c);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UnusedLetBindingLintError".as_ptr(),
@@ -1595,7 +1619,7 @@ pub unsafe fn start_Torque_UnusedLetBindingLintError_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1604,13 +1628,20 @@ pub unsafe fn start_Torque_UnusedLetBindingLintError_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/torque/torque-unittest.cc".as_ptr(), 464),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
+                464,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 464,
             ),
             unique_ptr_f03c::release({
-                *t_4.p() = make_unique_5da3();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<Torque_UnusedLetBindingLintError_Test>>(TestFactoryImpl::<
+                        Torque_UnusedLetBindingLintError_Test,
+                    >::internal_new_3b6a6(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1665,7 +1696,7 @@ impl Torque_UnderscorePrefixSilencesUnusedWarning_Test {
             string::ctor_0(
                 t_1.p(),
                 c"\n    @export macro Foo(y: Smi): void {\n      let _x: Smi = y;\n    }\n  ".as_ptr(),
-                rt::zeroed!(allocator_i8),
+                rt::zeroed!(allocator<i8>),
             );
             ExpectSuccessfulCompilation(t_1.live());
         }
@@ -1687,7 +1718,7 @@ pub unsafe fn start_Torque_UnderscorePrefixSilencesUnusedWarning_Test_test_info_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f5e1);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UnderscorePrefixSilencesUnusedWarning".as_ptr(),
@@ -1700,7 +1731,7 @@ pub unsafe fn start_Torque_UnderscorePrefixSilencesUnusedWarning_Test_test_info_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1709,13 +1740,18 @@ pub unsafe fn start_Torque_UnderscorePrefixSilencesUnusedWarning_Test_test_info_
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/torque/torque-unittest.cc".as_ptr(), 473),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
+                473,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 473,
             ),
             unique_ptr_f5e1::release({
-                *t_4.p() = make_unique_b04c();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Torque_UnderscorePrefixSilencesUnusedWarning_Test>>(
+                    TestFactoryImpl::<Torque_UnderscorePrefixSilencesUnusedWarning_Test>::internal_new_d2796(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1767,18 +1803,15 @@ impl Torque_UsingUnderscorePrefixedIdentifierError_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             rt::temp!(t_1, string);
-            rt::temp!(t_2, PolymorphicMatcher_HasSubstrMatcher_string);
+            rt::temp!(t_2, PolymorphicMatcher<HasSubstrMatcher_string>);
             string::ctor_0(
                 t_1.p(),
                 c"\n    @export macro Foo(y: Smi): void {\n      let _x: Smi = y;\n      check(_x == y);\n    }\n  "
                     .as_ptr(),
-                rt::zeroed!(allocator_i8),
+                rt::zeroed!(allocator<i8>),
             );
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_1.live(), {
-                testing_HasSubstr_i8_array_i8_array_ref_5009_a07b1(
-                    t_2.p(),
-                    c"Trying to reference '_x'".as_ptr() as *const [i8; 25],
-                );
+                HasSubstr::<25>(t_2.p(), c"Trying to reference '_x'".as_ptr() as *const [i8; 25]);
                 t_2.live()
             });
         }
@@ -1800,7 +1833,7 @@ pub unsafe fn start_Torque_UsingUnderscorePrefixedIdentifierError_Test_test_info
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bd7f);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UsingUnderscorePrefixedIdentifierError".as_ptr(),
@@ -1813,7 +1846,7 @@ pub unsafe fn start_Torque_UsingUnderscorePrefixedIdentifierError_Test_test_info
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1822,13 +1855,18 @@ pub unsafe fn start_Torque_UsingUnderscorePrefixedIdentifierError_Test_test_info
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/torque/torque-unittest.cc".as_ptr(), 485),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
+                485,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 485,
             ),
             unique_ptr_bd7f::release({
-                *t_4.p() = make_unique_29dd();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Torque_UsingUnderscorePrefixedIdentifierError_Test>>(
+                    TestFactoryImpl::<Torque_UsingUnderscorePrefixedIdentifierError_Test>::internal_new_7f43c(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1879,17 +1917,14 @@ impl Torque_UnusedArgumentLintError_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             rt::temp!(t_1, string);
-            rt::temp!(t_2, PolymorphicMatcher_HasSubstrMatcher_string);
+            rt::temp!(t_2, PolymorphicMatcher<HasSubstrMatcher_string>);
             string::ctor_0(
                 t_1.p(),
                 c"\n    @export macro Foo(x: Smi): void {}\n  ".as_ptr(),
-                rt::zeroed!(allocator_i8),
+                rt::zeroed!(allocator<i8>),
             );
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_1.live(), {
-                testing_HasSubstr_i8_array_i8_array_ref_5009_145be(
-                    t_2.p(),
-                    c"Variable 'x' is never used.".as_ptr() as *const [i8; 28],
-                );
+                HasSubstr::<28>(t_2.p(), c"Variable 'x' is never used.".as_ptr() as *const [i8; 28]);
                 t_2.live()
             });
         }
@@ -1910,7 +1945,7 @@ pub unsafe fn start_Torque_UnusedArgumentLintError_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1a82_01a82);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UnusedArgumentLintError".as_ptr(),
@@ -1923,7 +1958,7 @@ pub unsafe fn start_Torque_UnusedArgumentLintError_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1932,13 +1967,20 @@ pub unsafe fn start_Torque_UnusedArgumentLintError_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/torque/torque-unittest.cc".as_ptr(), 496),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
+                496,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 496,
             ),
             __Cr_unique_ptr_1a82_01a82::release({
-                *t_4.p() = make_unique_fcf4();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<Torque_UnusedArgumentLintError_Test>>(TestFactoryImpl::<
+                        Torque_UnusedArgumentLintError_Test,
+                    >::internal_new_a7d50(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1994,7 +2036,7 @@ impl Torque_UsingUnderscorePrefixedArgumentSilencesWarning_Test {
             string::ctor_0(
                 t_1.p(),
                 c"\n    @export macro Foo(_y: Smi): void {}\n  ".as_ptr(),
-                rt::zeroed!(allocator_i8),
+                rt::zeroed!(allocator<i8>),
             );
             ExpectSuccessfulCompilation(t_1.live());
         }
@@ -2017,7 +2059,7 @@ pub unsafe fn start_Torque_UsingUnderscorePrefixedArgumentSilencesWarning_Test_t
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7b42);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UsingUnderscorePrefixedArgumentSilencesWarning".as_ptr(),
@@ -2030,7 +2072,7 @@ pub unsafe fn start_Torque_UsingUnderscorePrefixedArgumentSilencesWarning_Test_t
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2039,13 +2081,20 @@ pub unsafe fn start_Torque_UsingUnderscorePrefixedArgumentSilencesWarning_Test_t
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/torque/torque-unittest.cc".as_ptr(), 503),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
+                503,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 503,
             ),
             unique_ptr_7b42::release({
-                *t_4.p() = make_unique_3ccd();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<Torque_UsingUnderscorePrefixedArgumentSilencesWarning_Test>,
+                >(TestFactoryImpl::<
+                    Torque_UsingUnderscorePrefixedArgumentSilencesWarning_Test,
+                >::internal_new_c0707());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2095,17 +2144,14 @@ impl Torque_UnusedLabelLintError_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             rt::temp!(t_1, string);
-            rt::temp!(t_2, PolymorphicMatcher_HasSubstrMatcher_string);
+            rt::temp!(t_2, PolymorphicMatcher<HasSubstrMatcher_string>);
             string::ctor_0(
                 t_1.p(),
                 c"\n    @export macro Foo(): void labels Bar {}\n  ".as_ptr(),
-                rt::zeroed!(allocator_i8),
+                rt::zeroed!(allocator<i8>),
             );
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_1.live(), {
-                testing_HasSubstr_i8_array_i8_array_ref_5009_aa0fa(
-                    t_2.p(),
-                    c"Label 'Bar' is never used.".as_ptr() as *const [i8; 27],
-                );
+                HasSubstr::<27>(t_2.p(), c"Label 'Bar' is never used.".as_ptr() as *const [i8; 27]);
                 t_2.live()
             });
         }
@@ -2126,7 +2172,7 @@ pub unsafe fn start_Torque_UnusedLabelLintError_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_080a);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UnusedLabelLintError".as_ptr(),
@@ -2139,7 +2185,7 @@ pub unsafe fn start_Torque_UnusedLabelLintError_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2148,13 +2194,19 @@ pub unsafe fn start_Torque_UnusedLabelLintError_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/torque/torque-unittest.cc".as_ptr(), 509),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
+                509,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 509,
             ),
             unique_ptr_080a::release({
-                *t_4.p() = make_unique_aa01();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Torque_UnusedLabelLintError_Test>>(TestFactoryImpl::<
+                    Torque_UnusedLabelLintError_Test,
+                >::internal_new_c69f9(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2210,7 +2262,7 @@ impl Torque_UsingUnderScorePrefixLabelSilencesWarning_Test {
             string::ctor_0(
                 t_1.p(),
                 c"\n    @export macro Foo(): void labels _Bar {}\n  ".as_ptr(),
-                rt::zeroed!(allocator_i8),
+                rt::zeroed!(allocator<i8>),
             );
             ExpectSuccessfulCompilation(t_1.live());
         }
@@ -2233,7 +2285,7 @@ pub unsafe fn start_Torque_UsingUnderScorePrefixLabelSilencesWarning_Test_test_i
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_dc0a_3dc0a);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UsingUnderScorePrefixLabelSilencesWarning".as_ptr(),
@@ -2246,7 +2298,7 @@ pub unsafe fn start_Torque_UsingUnderScorePrefixLabelSilencesWarning_Test_test_i
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2255,13 +2307,18 @@ pub unsafe fn start_Torque_UsingUnderScorePrefixLabelSilencesWarning_Test_test_i
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/torque/torque-unittest.cc".as_ptr(), 516),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
+                516,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 516,
             ),
             __Cr_unique_ptr_dc0a_3dc0a::release({
-                *t_4.p() = make_unique_a8fc();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Torque_UsingUnderScorePrefixLabelSilencesWarning_Test>>(
+                    TestFactoryImpl::<Torque_UsingUnderScorePrefixLabelSilencesWarning_Test>::internal_new_21748(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2316,7 +2373,7 @@ impl Torque_NoUnusedWarningForImplicitArguments_Test {
             string::ctor_0(
                 t_1.p(),
                 c"\n    @export macro Foo(implicit c: Context, r: JSReceiver)(): void {}\n  ".as_ptr(),
-                rt::zeroed!(allocator_i8),
+                rt::zeroed!(allocator<i8>),
             );
             ExpectSuccessfulCompilation(t_1.live());
         }
@@ -2338,7 +2395,7 @@ pub unsafe fn start_Torque_NoUnusedWarningForImplicitArguments_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bed0);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoUnusedWarningForImplicitArguments".as_ptr(),
@@ -2351,7 +2408,7 @@ pub unsafe fn start_Torque_NoUnusedWarningForImplicitArguments_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2360,13 +2417,18 @@ pub unsafe fn start_Torque_NoUnusedWarningForImplicitArguments_Test_test_info_()
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/torque/torque-unittest.cc".as_ptr(), 522),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
+                522,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 522,
             ),
             unique_ptr_bed0::release({
-                *t_4.p() = make_unique_05aa();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Torque_NoUnusedWarningForImplicitArguments_Test>>(
+                    TestFactoryImpl::<Torque_NoUnusedWarningForImplicitArguments_Test>::internal_new_41e2b(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2422,7 +2484,7 @@ impl Torque_NoUnusedWarningForVariablesOnlyUsedInDchecks_Test {
             string::ctor_0(
                 t_1.p(),
                 c"\n    @export macro Foo(x: bool): void {\n      dcheck(x);\n    }\n  ".as_ptr(),
-                rt::zeroed!(allocator_i8),
+                rt::zeroed!(allocator<i8>),
             );
             ExpectSuccessfulCompilation(t_1.live());
         }
@@ -2445,7 +2507,7 @@ pub unsafe fn start_Torque_NoUnusedWarningForVariablesOnlyUsedInDchecks_Test_tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e9fd);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoUnusedWarningForVariablesOnlyUsedInDchecks".as_ptr(),
@@ -2458,7 +2520,7 @@ pub unsafe fn start_Torque_NoUnusedWarningForVariablesOnlyUsedInDchecks_Test_tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2467,13 +2529,18 @@ pub unsafe fn start_Torque_NoUnusedWarningForVariablesOnlyUsedInDchecks_Test_tes
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/torque/torque-unittest.cc".as_ptr(), 528),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
+                528,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 528,
             ),
             unique_ptr_e9fd::release({
-                *t_4.p() = make_unique_ffc0();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Torque_NoUnusedWarningForVariablesOnlyUsedInDchecks_Test>>(
+                    TestFactoryImpl::<Torque_NoUnusedWarningForVariablesOnlyUsedInDchecks_Test>::internal_new_7ec86(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2524,13 +2591,10 @@ impl Torque_ImportNonExistentFile_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             rt::temp!(t_1, string);
-            rt::temp!(t_2, PolymorphicMatcher_HasSubstrMatcher_string);
-            string::ctor_0(t_1.p(), c"import \"foo/bar.tq\"".as_ptr(), rt::zeroed!(allocator_i8));
+            rt::temp!(t_2, PolymorphicMatcher<HasSubstrMatcher_string>);
+            string::ctor_0(t_1.p(), c"import \"foo/bar.tq\"".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_1.live(), {
-                testing_HasSubstr_i8_array_i8_array_ref_5009_9f169(
-                    t_2.p(),
-                    c"File 'foo/bar.tq' not found.".as_ptr() as *const [i8; 29],
-                );
+                HasSubstr::<29>(t_2.p(), c"File 'foo/bar.tq' not found.".as_ptr() as *const [i8; 29]);
                 t_2.live()
             });
         }
@@ -2551,7 +2615,7 @@ pub unsafe fn start_Torque_ImportNonExistentFile_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_83fb);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImportNonExistentFile".as_ptr(),
@@ -2564,7 +2628,7 @@ pub unsafe fn start_Torque_ImportNonExistentFile_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2573,13 +2637,19 @@ pub unsafe fn start_Torque_ImportNonExistentFile_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/torque/torque-unittest.cc".as_ptr(), 540),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
+                540,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 540,
             ),
             unique_ptr_83fb::release({
-                *t_4.p() = make_unique_0ea2();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Torque_ImportNonExistentFile_Test>>(TestFactoryImpl::<
+                    Torque_ImportNonExistentFile_Test,
+                >::internal_new_775fe(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2630,17 +2700,14 @@ impl Torque_LetShouldBeConstLintError_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             rt::temp!(t_1, string);
-            rt::temp!(t_2, PolymorphicMatcher_HasSubstrMatcher_string);
+            rt::temp!(t_2, PolymorphicMatcher<HasSubstrMatcher_string>);
             string::ctor_0(
                 t_1.p(),
                 c"\n    @export macro Foo(y: Smi): Smi {\n      let x: Smi = y;\n      return x;\n    }".as_ptr(),
-                rt::zeroed!(allocator_i8),
+                rt::zeroed!(allocator<i8>),
             );
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_1.live(), {
-                testing_HasSubstr_i8_array_i8_array_ref_5009_4f432(
-                    t_2.p(),
-                    c"Variable 'x' is never assigned to.".as_ptr() as *const [i8; 35],
-                );
+                HasSubstr::<35>(t_2.p(), c"Variable 'x' is never assigned to.".as_ptr() as *const [i8; 35]);
                 t_2.live()
             });
         }
@@ -2661,7 +2728,7 @@ pub unsafe fn start_Torque_LetShouldBeConstLintError_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ec38);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LetShouldBeConstLintError".as_ptr(),
@@ -2674,7 +2741,7 @@ pub unsafe fn start_Torque_LetShouldBeConstLintError_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2683,13 +2750,20 @@ pub unsafe fn start_Torque_LetShouldBeConstLintError_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/torque/torque-unittest.cc".as_ptr(), 546),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
+                546,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 546,
             ),
             unique_ptr_ec38::release({
-                *t_4.p() = make_unique_c7c1();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<Torque_LetShouldBeConstLintError_Test>>(TestFactoryImpl::<
+                        Torque_LetShouldBeConstLintError_Test,
+                    >::internal_new_65e45(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2741,7 +2815,7 @@ impl Torque_LetShouldBeConstIsSkippedForStructs_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"\n    struct Foo{ a: Smi; }\n    @export macro Bar(x: Smi): Foo {\n      let foo = Foo{a: x};\n      return foo;\n    }\n  ".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"\n    struct Foo{ a: Smi; }\n    @export macro Bar(x: Smi): Foo {\n      let foo = Foo{a: x};\n      return foo;\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulCompilation(t_1.live());
         }
     }
@@ -2762,7 +2836,7 @@ pub unsafe fn start_Torque_LetShouldBeConstIsSkippedForStructs_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ccc7);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LetShouldBeConstIsSkippedForStructs".as_ptr(),
@@ -2775,7 +2849,7 @@ pub unsafe fn start_Torque_LetShouldBeConstIsSkippedForStructs_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2784,13 +2858,18 @@ pub unsafe fn start_Torque_LetShouldBeConstIsSkippedForStructs_Test_test_info_()
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/torque/torque-unittest.cc".as_ptr(), 555),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
+                555,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 555,
             ),
             unique_ptr_ccc7::release({
-                *t_4.p() = make_unique_1d17();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Torque_LetShouldBeConstIsSkippedForStructs_Test>>(
+                    TestFactoryImpl::<Torque_LetShouldBeConstIsSkippedForStructs_Test>::internal_new_c94a3(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2840,30 +2919,24 @@ impl Torque_GenericAbstractType_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"\n    type Foo<T: type> extends HeapObject;\n    extern macro F1(HeapObject): void;\n    macro F2<T: type>(x: Foo<T>): void {\n      F1(x);\n    }\n    @export\n    macro F3(a: Foo<Smi>, b: Foo<HeapObject>): void {\n      F2(a);\n      F2(b);\n    }\n  ".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"\n    type Foo<T: type> extends HeapObject;\n    extern macro F1(HeapObject): void;\n    macro F2<T: type>(x: Foo<T>): void {\n      F1(x);\n    }\n    @export\n    macro F3(a: Foo<Smi>, b: Foo<HeapObject>): void {\n      F2(a);\n      F2(b);\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulCompilation(t_1.live());
         }
         {
             rt::temp!(t_2, string);
-            rt::temp!(t_3, PolymorphicMatcher_HasSubstrMatcher_string);
-            string::ctor_0(t_2.p(), c"\n    type Foo<T: type> extends HeapObject;\n    macro F1<T: type>(x: Foo<T>): void {}\n    @export\n    macro F2(a: Foo<Smi>): void {\n      F1<HeapObject>(a);\n    }".as_ptr(), rt::zeroed!(allocator_i8));
+            rt::temp!(t_3, PolymorphicMatcher<HasSubstrMatcher_string>);
+            string::ctor_0(t_2.p(), c"\n    type Foo<T: type> extends HeapObject;\n    macro F1<T: type>(x: Foo<T>): void {}\n    @export\n    macro F2(a: Foo<Smi>): void {\n      F1<HeapObject>(a);\n    }".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_2.live(), {
-                testing_HasSubstr_i8_array_i8_array_ref_5009_6896e(
-                    t_3.p(),
-                    c"cannot find suitable callable".as_ptr() as *const [i8; 30],
-                );
+                HasSubstr::<30>(t_3.p(), c"cannot find suitable callable".as_ptr() as *const [i8; 30]);
                 t_3.live()
             });
         }
         {
             rt::temp!(t_4, string);
-            rt::temp!(t_5, PolymorphicMatcher_HasSubstrMatcher_string);
-            string::ctor_0(t_4.p(), c"\n    type Foo<T: type> extends HeapObject;\n    extern macro F1(Foo<HeapObject>): void;\n    @export\n    macro F2(a: Foo<Smi>): void {\n      F1(a);\n    }".as_ptr(), rt::zeroed!(allocator_i8));
+            rt::temp!(t_5, PolymorphicMatcher<HasSubstrMatcher_string>);
+            string::ctor_0(t_4.p(), c"\n    type Foo<T: type> extends HeapObject;\n    extern macro F1(Foo<HeapObject>): void;\n    @export\n    macro F2(a: Foo<Smi>): void {\n      F1(a);\n    }".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_4.live(), {
-                testing_HasSubstr_i8_array_i8_array_ref_5009_6896e(
-                    t_5.p(),
-                    c"cannot find suitable callable".as_ptr() as *const [i8; 30],
-                );
+                HasSubstr::<30>(t_5.p(), c"cannot find suitable callable".as_ptr() as *const [i8; 30]);
                 t_5.live()
             });
         }
@@ -2884,7 +2957,7 @@ pub unsafe fn start_Torque_GenericAbstractType_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6cbb);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GenericAbstractType".as_ptr(),
@@ -2897,7 +2970,7 @@ pub unsafe fn start_Torque_GenericAbstractType_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2906,13 +2979,19 @@ pub unsafe fn start_Torque_GenericAbstractType_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/torque/torque-unittest.cc".as_ptr(), 569),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
+                569,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 569,
             ),
             unique_ptr_6cbb::release({
-                *t_4.p() = make_unique_1610();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Torque_GenericAbstractType_Test>>(TestFactoryImpl::<
+                    Torque_GenericAbstractType_Test,
+                >::internal_new_45bf6(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2968,17 +3047,17 @@ impl Torque_SpecializationRequesters_Test {
             rt::temp!(t_7, string);
             rt::temp!(t_3, [pair_3bd7; 3]);
             rt::temp!(t_2, vector_542c);
-            string::ctor_0(t_1.p(), c"\n    macro A<T: type extends HeapObject>(): void {}\n    macro B<T: type>(): void {\n      A<T>();\n    }\n    macro C<T: type>(): void {\n      B<T>();\n    }\n    macro D(): void {\n      C<Smi>();\n    }\n  ".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"\n    macro A<T: type extends HeapObject>(): void {}\n    macro B<T: type>(): void {\n      A<T>();\n    }\n    macro C<T: type>(): void {\n      B<T>();\n    }\n    macro D(): void {\n      C<Smi>();\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string(t_1.live(), {
-                vector_542c::ctor(
+                vector_542c::ctor_initializer_list_7ed4(
                     t_2.p(),
-                    initializer_list_7ed4 {
+                    initializer_list::<pair_3bd7> {
                         __begin_: {
                             let a_4 = t_3.p() as *mut pair_3bd7;
                             string::ctor_0(
                                 t_5.p(),
                                 c"cannot find suitable callable".as_ptr(),
-                                rt::zeroed!(allocator_i8),
+                                rt::zeroed!(allocator<i8>),
                             );
                             SubstrTester(a_4, t_5.live(), 4, 7);
                             SubstrTester(
@@ -2987,7 +3066,7 @@ impl Torque_SpecializationRequesters_Test {
                                     string::ctor_0(
                                         t_6.p(),
                                         c"Note: in specialization B<Smi> requested here".as_ptr(),
-                                        rt::zeroed!(allocator_i8),
+                                        rt::zeroed!(allocator<i8>),
                                     );
                                     t_6.live()
                                 },
@@ -3000,7 +3079,7 @@ impl Torque_SpecializationRequesters_Test {
                                     string::ctor_0(
                                         t_7.p(),
                                         c"Note: in specialization C<Smi> requested here".as_ptr(),
-                                        rt::zeroed!(allocator_i8),
+                                        rt::zeroed!(allocator<i8>),
                                     );
                                     t_7.live()
                                 },
@@ -3022,17 +3101,17 @@ impl Torque_SpecializationRequesters_Test {
             rt::temp!(t_14, string);
             rt::temp!(t_10, [pair_3bd7; 3]);
             rt::temp!(t_9, vector_542c);
-            string::ctor_0(t_8.p(), c"\n    extern macro RetVal(): Object;\n    builtin A<T: type extends HeapObject>(implicit context: Context)(): Object {\n      return RetVal();\n    }\n    builtin B<T: type>(implicit context: Context)(): Object {\n      return A<T>();\n    }\n    builtin C<T: type>(implicit context: Context)(): Object {\n      return B<T>();\n    }\n    builtin D(implicit context: Context)(): Object {\n      return C<Smi>();\n    }\n  ".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_8.p(), c"\n    extern macro RetVal(): Object;\n    builtin A<T: type extends HeapObject>(implicit context: Context)(): Object {\n      return RetVal();\n    }\n    builtin B<T: type>(implicit context: Context)(): Object {\n      return A<T>();\n    }\n    builtin C<T: type>(implicit context: Context)(): Object {\n      return B<T>();\n    }\n    builtin D(implicit context: Context)(): Object {\n      return C<Smi>();\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string(t_8.live(), {
-                vector_542c::ctor(
+                vector_542c::ctor_initializer_list_7ed4(
                     t_9.p(),
-                    initializer_list_7ed4 {
+                    initializer_list::<pair_3bd7> {
                         __begin_: {
                             let a_11 = t_10.p() as *mut pair_3bd7;
                             string::ctor_0(
                                 t_12.p(),
                                 c"cannot find suitable callable".as_ptr(),
-                                rt::zeroed!(allocator_i8),
+                                rt::zeroed!(allocator<i8>),
                             );
                             SubstrTester(a_11, t_12.live(), 7, 14);
                             SubstrTester(
@@ -3041,7 +3120,7 @@ impl Torque_SpecializationRequesters_Test {
                                     string::ctor_0(
                                         t_13.p(),
                                         c"Note: in specialization B<Smi> requested here".as_ptr(),
-                                        rt::zeroed!(allocator_i8),
+                                        rt::zeroed!(allocator<i8>),
                                     );
                                     t_13.live()
                                 },
@@ -3054,7 +3133,7 @@ impl Torque_SpecializationRequesters_Test {
                                     string::ctor_0(
                                         t_14.p(),
                                         c"Note: in specialization C<Smi> requested here".as_ptr(),
-                                        rt::zeroed!(allocator_i8),
+                                        rt::zeroed!(allocator<i8>),
                                     );
                                     t_14.live()
                                 },
@@ -3076,17 +3155,17 @@ impl Torque_SpecializationRequesters_Test {
             rt::temp!(t_21, string);
             rt::temp!(t_17, [pair_3bd7; 3]);
             rt::temp!(t_16, vector_542c);
-            string::ctor_0(t_15.p(), c"\n    struct A<T: type extends HeapObject> {}\n    struct B<T: type> {\n      a: A<T>;\n    }\n    struct C<T: type> {\n      b: B<T>;\n    }\n    struct D {\n      c: C<Smi>;\n    }\n  ".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_15.p(), c"\n    struct A<T: type extends HeapObject> {}\n    struct B<T: type> {\n      a: A<T>;\n    }\n    struct C<T: type> {\n      b: B<T>;\n    }\n    struct D {\n      c: C<Smi>;\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string(t_15.live(), {
-                vector_542c::ctor(
+                vector_542c::ctor_initializer_list_7ed4(
                     t_16.p(),
-                    initializer_list_7ed4 {
+                    initializer_list::<pair_3bd7> {
                         __begin_: {
                             let a_18 = t_17.p() as *mut pair_3bd7;
                             string::ctor_0(
                                 t_19.p(),
                                 c"Could not instantiate generic".as_ptr(),
-                                rt::zeroed!(allocator_i8),
+                                rt::zeroed!(allocator<i8>),
                             );
                             SubstrTester(a_18, t_19.live(), 4, 10);
                             SubstrTester(
@@ -3095,7 +3174,7 @@ impl Torque_SpecializationRequesters_Test {
                                     string::ctor_0(
                                         t_20.p(),
                                         c"Note: in specialization B<Smi> requested here".as_ptr(),
-                                        rt::zeroed!(allocator_i8),
+                                        rt::zeroed!(allocator<i8>),
                                     );
                                     t_20.live()
                                 },
@@ -3108,7 +3187,7 @@ impl Torque_SpecializationRequesters_Test {
                                     string::ctor_0(
                                         t_21.p(),
                                         c"Note: in specialization C<Smi> requested here".as_ptr(),
-                                        rt::zeroed!(allocator_i8),
+                                        rt::zeroed!(allocator<i8>),
                                     );
                                     t_21.live()
                                 },
@@ -3130,17 +3209,17 @@ impl Torque_SpecializationRequesters_Test {
             rt::temp!(t_28, string);
             rt::temp!(t_24, [pair_3bd7; 3]);
             rt::temp!(t_23, vector_542c);
-            string::ctor_0(t_22.p(), c"\n    macro A<T: type extends HeapObject>(): void {}\n    macro B<T: type>(): void {\n      A<T>();\n    }\n    struct C<T: type> {\n      macro Method(): void {\n        B<T>();\n      }\n    }\n    macro D(_b: C<Smi>): void {}\n  ".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_22.p(), c"\n    macro A<T: type extends HeapObject>(): void {}\n    macro B<T: type>(): void {\n      A<T>();\n    }\n    struct C<T: type> {\n      macro Method(): void {\n        B<T>();\n      }\n    }\n    macro D(_b: C<Smi>): void {}\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string(t_22.live(), {
-                vector_542c::ctor(
+                vector_542c::ctor_initializer_list_7ed4(
                     t_23.p(),
-                    initializer_list_7ed4 {
+                    initializer_list::<pair_3bd7> {
                         __begin_: {
                             let a_25 = t_24.p() as *mut pair_3bd7;
                             string::ctor_0(
                                 t_26.p(),
                                 c"cannot find suitable callable".as_ptr(),
-                                rt::zeroed!(allocator_i8),
+                                rt::zeroed!(allocator<i8>),
                             );
                             SubstrTester(a_25, t_26.live(), 4, 7);
                             SubstrTester(
@@ -3149,7 +3228,7 @@ impl Torque_SpecializationRequesters_Test {
                                     string::ctor_0(
                                         t_27.p(),
                                         c"Note: in specialization B<Smi> requested here".as_ptr(),
-                                        rt::zeroed!(allocator_i8),
+                                        rt::zeroed!(allocator<i8>),
                                     );
                                     t_27.live()
                                 },
@@ -3162,7 +3241,7 @@ impl Torque_SpecializationRequesters_Test {
                                     string::ctor_0(
                                         t_28.p(),
                                         c"Note: in specialization C<Smi> requested here".as_ptr(),
-                                        rt::zeroed!(allocator_i8),
+                                        rt::zeroed!(allocator<i8>),
                                     );
                                     t_28.live()
                                 },
@@ -3194,7 +3273,7 @@ pub unsafe fn start_Torque_SpecializationRequesters_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f3e2);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SpecializationRequesters".as_ptr(),
@@ -3207,7 +3286,7 @@ pub unsafe fn start_Torque_SpecializationRequesters_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3216,13 +3295,20 @@ pub unsafe fn start_Torque_SpecializationRequesters_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/torque/torque-unittest.cc".as_ptr(), 602),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
+                602,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 602,
             ),
             unique_ptr_f3e2::release({
-                *t_4.p() = make_unique_a6e7();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<Torque_SpecializationRequesters_Test>>(TestFactoryImpl::<
+                        Torque_SpecializationRequesters_Test,
+                    >::internal_new_1fdf6(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3272,18 +3358,15 @@ impl Torque_Enums_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"\n    extern enum MyEnum {\n      kValue0,\n      kValue1,\n      @sameEnumValueAs(kValue0) kValue2,\n      kValue3\n    }\n  ".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"\n    extern enum MyEnum {\n      kValue0,\n      kValue1,\n      @sameEnumValueAs(kValue0) kValue2,\n      kValue3\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulCompilation(t_1.live());
         }
         {
             rt::temp!(t_2, string);
-            rt::temp!(t_3, PolymorphicMatcher_HasSubstrMatcher_string);
-            string::ctor_0(t_2.p(), c"\n    extern enum MyEmptyEnum {\n    }\n  ".as_ptr(), rt::zeroed!(allocator_i8));
+            rt::temp!(t_3, PolymorphicMatcher<HasSubstrMatcher_string>);
+            string::ctor_0(t_2.p(), c"\n    extern enum MyEmptyEnum {\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_2.live(), {
-                testing_HasSubstr_i8_array_i8_array_ref_5009_22702(
-                    t_3.p(),
-                    c"unexpected token \"}\"".as_ptr() as *const [i8; 21],
-                );
+                HasSubstr::<21>(t_3.p(), c"unexpected token \"}\"".as_ptr() as *const [i8; 21]);
                 t_3.live()
             });
         }
@@ -3304,7 +3387,7 @@ pub unsafe fn start_Torque_Enums_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f21c);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Enums".as_ptr(),
@@ -3317,7 +3400,7 @@ pub unsafe fn start_Torque_Enums_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3326,13 +3409,18 @@ pub unsafe fn start_Torque_Enums_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/torque/torque-unittest.cc".as_ptr(), 684),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
+                684,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 684,
             ),
             unique_ptr_f21c::release({
-                *t_4.p() = make_unique_48d2();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Torque_Enums_Test>>(
+                    TestFactoryImpl::<Torque_Enums_Test>::internal_new_eae4e(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3382,17 +3470,17 @@ impl Torque_EnumInTypeswitch_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"\n    extern enum MyEnum extends Smi {\n      kA,\n      kB,\n      kC\n    }\n\n    @export\n    macro Test(implicit context: Context)(v : MyEnum): Smi {\n      typeswitch(v) {\n        case (MyEnum::kA | MyEnum::kB): {\n          return 1;\n        }\n        case (MyEnum::kC): {\n          return 2;\n        }\n      }\n    }\n  ".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"\n    extern enum MyEnum extends Smi {\n      kA,\n      kB,\n      kC\n    }\n\n    @export\n    macro Test(implicit context: Context)(v : MyEnum): Smi {\n      typeswitch(v) {\n        case (MyEnum::kA | MyEnum::kB): {\n          return 1;\n        }\n        case (MyEnum::kC): {\n          return 2;\n        }\n      }\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulCompilation(t_1.live());
         }
         {
             rt::temp!(t_2, string);
-            string::ctor_0(t_2.p(), c"\n    extern enum MyEnum extends Smi {\n      kA,\n      kB,\n      kC,\n      ...\n    }\n\n    @export\n    macro Test(implicit context: Context)(v : MyEnum): Smi {\n      typeswitch(v) {\n         case (MyEnum::kC): {\n          return 2;\n        }\n        case (MyEnum::kA | MyEnum::kB): {\n          return 1;\n        }\n       case (MyEnum): {\n          return 0;\n        }\n      }\n    }\n  ".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_2.p(), c"\n    extern enum MyEnum extends Smi {\n      kA,\n      kB,\n      kC,\n      ...\n    }\n\n    @export\n    macro Test(implicit context: Context)(v : MyEnum): Smi {\n      typeswitch(v) {\n         case (MyEnum::kC): {\n          return 2;\n        }\n        case (MyEnum::kA | MyEnum::kB): {\n          return 1;\n        }\n       case (MyEnum): {\n          return 0;\n        }\n      }\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulCompilation(t_2.live());
         }
         {
             rt::temp!(t_3, string);
-            string::ctor_0(t_3.p(), c"\n  extern enum MyEnum extends Smi {\n    kA,\n    kB,\n    kC,\n    ...\n  }\n\n  @export\n  macro Test(implicit context: Context)(b: bool): Smi {\n    return b ? MyEnum::kB : MyEnum::kA;\n  }\n".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_3.p(), c"\n  extern enum MyEnum extends Smi {\n    kA,\n    kB,\n    kC,\n    ...\n  }\n\n  @export\n  macro Test(implicit context: Context)(b: bool): Smi {\n    return b ? MyEnum::kB : MyEnum::kA;\n  }\n".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulCompilation(t_3.live());
         }
     }
@@ -3412,7 +3500,7 @@ pub unsafe fn start_Torque_EnumInTypeswitch_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7afc);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EnumInTypeswitch".as_ptr(),
@@ -3425,7 +3513,7 @@ pub unsafe fn start_Torque_EnumInTypeswitch_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3434,13 +3522,19 @@ pub unsafe fn start_Torque_EnumInTypeswitch_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/torque/torque-unittest.cc".as_ptr(), 701),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
+                701,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 701,
             ),
             unique_ptr_7afc::release({
-                *t_4.p() = make_unique_394f();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Torque_EnumInTypeswitch_Test>>(TestFactoryImpl::<
+                    Torque_EnumInTypeswitch_Test,
+                >::internal_new_7567e(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3490,7 +3584,7 @@ impl Torque_EnumTypeAnnotations_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"\n    type Type1 extends intptr;\n    type Type2 extends intptr;\n    extern enum MyEnum extends intptr {\n      kValue1: Type1,\n      kValue2: Type2,\n      kValue3\n    }\n    @export macro Foo(): void {\n      const _a: Type1 = MyEnum::kValue1;\n      const _b: Type2 = MyEnum::kValue2;\n      const _c: intptr = MyEnum::kValue3;\n    }\n  ".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"\n    type Type1 extends intptr;\n    type Type2 extends intptr;\n    extern enum MyEnum extends intptr {\n      kValue1: Type1,\n      kValue2: Type2,\n      kValue3\n    }\n    @export macro Foo(): void {\n      const _a: Type1 = MyEnum::kValue1;\n      const _b: Type2 = MyEnum::kValue2;\n      const _c: intptr = MyEnum::kValue3;\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulCompilation(t_1.live());
         }
     }
@@ -3510,7 +3604,7 @@ pub unsafe fn start_Torque_EnumTypeAnnotations_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2622);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EnumTypeAnnotations".as_ptr(),
@@ -3523,7 +3617,7 @@ pub unsafe fn start_Torque_EnumTypeAnnotations_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3532,13 +3626,19 @@ pub unsafe fn start_Torque_EnumTypeAnnotations_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/torque/torque-unittest.cc".as_ptr(), 761),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
+                761,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 761,
             ),
             unique_ptr_2622::release({
-                *t_4.p() = make_unique_e090();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Torque_EnumTypeAnnotations_Test>>(TestFactoryImpl::<
+                    Torque_EnumTypeAnnotations_Test,
+                >::internal_new_57c28(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3588,47 +3688,38 @@ impl Torque_ConstClassFields_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"\n    class Foo extends HeapObject {\n      const x: int32;\n      y: int32;\n    }\n\n    @export\n    macro Test(implicit context: Context)(o: Foo, n: int32): void {\n      const _x: int32 = o.x;\n      o.y = n;\n    }\n  ".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"\n    class Foo extends HeapObject {\n      const x: int32;\n      y: int32;\n    }\n\n    @export\n    macro Test(implicit context: Context)(o: Foo, n: int32): void {\n      const _x: int32 = o.x;\n      o.y = n;\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulCompilation(t_1.live());
         }
         {
             rt::temp!(t_2, string);
-            rt::temp!(t_3, PolymorphicMatcher_HasSubstrMatcher_string);
-            string::ctor_0(t_2.p(), c"\n    class Foo extends HeapObject {\n      const x: int32;\n    }\n\n    @export\n    macro Test(implicit context: Context)(o: Foo, n: int32): void {\n      o.x = n;\n    }\n  ".as_ptr(), rt::zeroed!(allocator_i8));
+            rt::temp!(t_3, PolymorphicMatcher<HasSubstrMatcher_string>);
+            string::ctor_0(t_2.p(), c"\n    class Foo extends HeapObject {\n      const x: int32;\n    }\n\n    @export\n    macro Test(implicit context: Context)(o: Foo, n: int32): void {\n      o.x = n;\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_2.live(), {
-                testing_HasSubstr_i8_array_i8_array_ref_5009_9f169(
-                    t_3.p(),
-                    c"cannot assign to const value".as_ptr() as *const [i8; 29],
-                );
+                HasSubstr::<29>(t_3.p(), c"cannot assign to const value".as_ptr() as *const [i8; 29]);
                 t_3.live()
             });
         }
         {
             rt::temp!(t_4, string);
-            string::ctor_0(t_4.p(), c"\n    class Foo extends HeapObject {\n      s: Bar;\n    }\n    struct Bar {\n      const x: int32;\n      y: int32;\n    }\n\n    @export\n    macro Test(implicit context: Context)(o: Foo, n: int32): void {\n      const _x: int32 = o.s.x;\n      // Assigning a struct as a value is OK, even when the struct contains\n      // const fields.\n      o.s = Bar{x: n, y: n};\n      o.s.y = n;\n    }\n  ".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_4.p(), c"\n    class Foo extends HeapObject {\n      s: Bar;\n    }\n    struct Bar {\n      const x: int32;\n      y: int32;\n    }\n\n    @export\n    macro Test(implicit context: Context)(o: Foo, n: int32): void {\n      const _x: int32 = o.s.x;\n      // Assigning a struct as a value is OK, even when the struct contains\n      // const fields.\n      o.s = Bar{x: n, y: n};\n      o.s.y = n;\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulCompilation(t_4.live());
         }
         {
             rt::temp!(t_5, string);
-            rt::temp!(t_6, PolymorphicMatcher_HasSubstrMatcher_string);
-            string::ctor_0(t_5.p(), c"\n    class Foo extends HeapObject {\n      const s: Bar;\n    }\n    struct Bar {\n      const x: int32;\n      y: int32;\n    }\n\n    @export\n    macro Test(implicit context: Context)(o: Foo, n: int32): void {\n      o.s.y = n;\n    }\n  ".as_ptr(), rt::zeroed!(allocator_i8));
+            rt::temp!(t_6, PolymorphicMatcher<HasSubstrMatcher_string>);
+            string::ctor_0(t_5.p(), c"\n    class Foo extends HeapObject {\n      const s: Bar;\n    }\n    struct Bar {\n      const x: int32;\n      y: int32;\n    }\n\n    @export\n    macro Test(implicit context: Context)(o: Foo, n: int32): void {\n      o.s.y = n;\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_5.live(), {
-                testing_HasSubstr_i8_array_i8_array_ref_5009_9f169(
-                    t_6.p(),
-                    c"cannot assign to const value".as_ptr() as *const [i8; 29],
-                );
+                HasSubstr::<29>(t_6.p(), c"cannot assign to const value".as_ptr() as *const [i8; 29]);
                 t_6.live()
             });
         }
         {
             rt::temp!(t_7, string);
-            rt::temp!(t_8, PolymorphicMatcher_HasSubstrMatcher_string);
-            string::ctor_0(t_7.p(), c"\n    class Foo extends HeapObject {\n      s: Bar;\n    }\n    struct Bar {\n      const x: int32;\n      y: int32;\n    }\n\n    @export\n    macro Test(implicit context: Context)(o: Foo, n: int32): void {\n      o.s.x = n;\n    }\n  ".as_ptr(), rt::zeroed!(allocator_i8));
+            rt::temp!(t_8, PolymorphicMatcher<HasSubstrMatcher_string>);
+            string::ctor_0(t_7.p(), c"\n    class Foo extends HeapObject {\n      s: Bar;\n    }\n    struct Bar {\n      const x: int32;\n      y: int32;\n    }\n\n    @export\n    macro Test(implicit context: Context)(o: Foo, n: int32): void {\n      o.s.x = n;\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_7.live(), {
-                testing_HasSubstr_i8_array_i8_array_ref_5009_9f169(
-                    t_8.p(),
-                    c"cannot assign to const value".as_ptr() as *const [i8; 29],
-                );
+                HasSubstr::<29>(t_8.p(), c"cannot assign to const value".as_ptr() as *const [i8; 29]);
                 t_8.live()
             });
         }
@@ -3649,7 +3740,7 @@ pub unsafe fn start_Torque_ConstClassFields_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a2da);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConstClassFields".as_ptr(),
@@ -3662,7 +3753,7 @@ pub unsafe fn start_Torque_ConstClassFields_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3671,13 +3762,19 @@ pub unsafe fn start_Torque_ConstClassFields_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/torque/torque-unittest.cc".as_ptr(), 778),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
+                778,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 778,
             ),
             unique_ptr_a2da::release({
-                *t_4.p() = make_unique_f61c();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Torque_ConstClassFields_Test>>(TestFactoryImpl::<
+                    Torque_ConstClassFields_Test,
+                >::internal_new_9dc2f(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3727,15 +3824,15 @@ impl Torque_References_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"\n    class Foo extends HeapObject {\n      const x: int32;\n      y: int32;\n    }\n\n    @export\n    macro Test(implicit context: Context)(o: Foo, n: int32): void {\n      const constRefX: const &int32 = &o.x;\n      const refY: &int32 = &o.y;\n      const constRefY: const &int32 = refY;\n      const _x: int32 = *constRefX;\n      const _y1: int32 = *refY;\n      const _y2: int32 = *constRefY;\n      *refY = n;\n      let r: const &int32 = constRefX;\n      r = constRefY;\n    }\n  ".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"\n    class Foo extends HeapObject {\n      const x: int32;\n      y: int32;\n    }\n\n    @export\n    macro Test(implicit context: Context)(o: Foo, n: int32): void {\n      const constRefX: const &int32 = &o.x;\n      const refY: &int32 = &o.y;\n      const constRefY: const &int32 = refY;\n      const _x: int32 = *constRefX;\n      const _y1: int32 = *refY;\n      const _y2: int32 = *constRefY;\n      *refY = n;\n      let r: const &int32 = constRefX;\n      r = constRefY;\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulCompilation(t_1.live());
         }
         {
             rt::temp!(t_2, string);
-            rt::temp!(t_3, PolymorphicMatcher_HasSubstrMatcher_string);
-            string::ctor_0(t_2.p(), c"\n    class Foo extends HeapObject {\n      const x: int32;\n      y: int32;\n    }\n\n    @export\n    macro Test(implicit context: Context)(o: Foo): void {\n      const _refX: &int32 = &o.x;\n    }\n  ".as_ptr(), rt::zeroed!(allocator_i8));
+            rt::temp!(t_3, PolymorphicMatcher<HasSubstrMatcher_string>);
+            string::ctor_0(t_2.p(), c"\n    class Foo extends HeapObject {\n      const x: int32;\n      y: int32;\n    }\n\n    @export\n    macro Test(implicit context: Context)(o: Foo): void {\n      const _refX: &int32 = &o.x;\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_2.live(), {
-                testing_HasSubstr_i8_array_i8_array_ref_5009_38c92(
+                HasSubstr::<69>(
                     t_3.p(),
                     c"cannot use expression of type const &int32 as a value of type &int32".as_ptr() as *const [i8; 69],
                 );
@@ -3744,13 +3841,10 @@ impl Torque_References_Test {
         }
         {
             rt::temp!(t_4, string);
-            rt::temp!(t_5, PolymorphicMatcher_HasSubstrMatcher_string);
-            string::ctor_0(t_4.p(), c"\n    class Foo extends HeapObject {\n      const x: int32;\n      y: int32;\n    }\n\n    @export\n    macro Test(implicit context: Context)(o: Foo, n: int32): void {\n      const constRefX: const &int32 = &o.x;\n      *constRefX = n;\n    }\n  ".as_ptr(), rt::zeroed!(allocator_i8));
+            rt::temp!(t_5, PolymorphicMatcher<HasSubstrMatcher_string>);
+            string::ctor_0(t_4.p(), c"\n    class Foo extends HeapObject {\n      const x: int32;\n      y: int32;\n    }\n\n    @export\n    macro Test(implicit context: Context)(o: Foo, n: int32): void {\n      const constRefX: const &int32 = &o.x;\n      *constRefX = n;\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_4.live(), {
-                testing_HasSubstr_i8_array_i8_array_ref_5009_9f169(
-                    t_5.p(),
-                    c"cannot assign to const value".as_ptr() as *const [i8; 29],
-                );
+                HasSubstr::<29>(t_5.p(), c"cannot assign to const value".as_ptr() as *const [i8; 29]);
                 t_5.live()
             });
         }
@@ -3771,7 +3865,7 @@ pub unsafe fn start_Torque_References_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0306);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"References".as_ptr(),
@@ -3784,7 +3878,7 @@ pub unsafe fn start_Torque_References_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3793,13 +3887,19 @@ pub unsafe fn start_Torque_References_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/torque/torque-unittest.cc".as_ptr(), 856),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
+                856,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 856,
             ),
             unique_ptr_0306::release({
-                *t_4.p() = make_unique_8597();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Torque_References_Test>>(TestFactoryImpl::<
+                    Torque_References_Test,
+                >::internal_new_ed8a8(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3849,10 +3949,10 @@ impl Torque_CatchFirstHandler_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             rt::temp!(t_1, string);
-            rt::temp!(t_2, PolymorphicMatcher_HasSubstrMatcher_string);
-            string::ctor_0(t_1.p(), c"\n    @export\n    macro Test(): void {\n      try {\n      } label Foo {\n      } catch (_e, _m) {}\n    }\n  ".as_ptr(), rt::zeroed!(allocator_i8));
+            rt::temp!(t_2, PolymorphicMatcher<HasSubstrMatcher_string>);
+            string::ctor_0(t_1.p(), c"\n    @export\n    macro Test(): void {\n      try {\n      } label Foo {\n      } catch (_e, _m) {}\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_1.live(), {
-                testing_HasSubstr_i8_array_i8_array_ref_5009_ace40(
+                HasSubstr::<63>(
                     t_2.p(),
                     c"catch handler always has to be first, before any label handler".as_ptr() as *const [i8; 63],
                 );
@@ -3876,7 +3976,7 @@ pub unsafe fn start_Torque_CatchFirstHandler_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_fe84_5fe84);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CatchFirstHandler".as_ptr(),
@@ -3889,7 +3989,7 @@ pub unsafe fn start_Torque_CatchFirstHandler_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3898,13 +3998,19 @@ pub unsafe fn start_Torque_CatchFirstHandler_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/torque/torque-unittest.cc".as_ptr(), 906),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
+                906,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 906,
             ),
             __Cr_unique_ptr_fe84_5fe84::release({
-                *t_4.p() = __Cr_make_unique_283f_712_b7da2f372ac4283f();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Torque_CatchFirstHandler_Test>>(TestFactoryImpl::<
+                    Torque_CatchFirstHandler_Test,
+                >::internal_new_0ed2b(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3954,17 +4060,14 @@ pub static Torque_OverlappingBitFieldInitializers_Test_VTABLE: rt::Const<(
 impl Torque_OverlappingBitFieldInitializers_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(source, string);
-        string::ctor_0(source, c"\n    extern macro Unsigned(int32): uint32;\n    bitfield struct S extends uint32 {\n      a: uint32: 3 bit;\n      b: uint32: 3 bit at 2;\n    }\n    @export\n    macro Test(a: uint32, b: uint32): S {\n      return S{a: a, b: b};\n    }\n  ".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(source, c"\n    extern macro Unsigned(int32): uint32;\n    bitfield struct S extends uint32 {\n      a: uint32: 3 bit;\n      b: uint32: 3 bit at 2;\n    }\n    @export\n    macro Test(a: uint32, b: uint32): S {\n      return S{a: a, b: b};\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
         let _source = rt::guard(source);
         {
             rt::temp!(t_1, string);
-            rt::temp!(t_2, PolymorphicMatcher_HasSubstrMatcher_string);
+            rt::temp!(t_2, PolymorphicMatcher<HasSubstrMatcher_string>);
             string::__Cr_ctor_string_ref_366d5(t_1.p(), source);
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_1.live(), {
-                testing_HasSubstr_i8_array_i8_array_ref_5009_c18ca(
-                    t_2.p(),
-                    c"Overlapping bitfield initializer: b".as_ptr() as *const [i8; 36],
-                );
+                HasSubstr::<36>(t_2.p(), c"Overlapping bitfield initializer: b".as_ptr() as *const [i8; 36]);
                 t_2.live()
             });
         }
@@ -3985,7 +4088,7 @@ pub unsafe fn start_Torque_OverlappingBitFieldInitializers_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3a4d);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OverlappingBitFieldInitializers".as_ptr(),
@@ -3998,7 +4101,7 @@ pub unsafe fn start_Torque_OverlappingBitFieldInitializers_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4007,13 +4110,18 @@ pub unsafe fn start_Torque_OverlappingBitFieldInitializers_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/torque/torque-unittest.cc".as_ptr(), 920),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
+                920,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 920,
             ),
             unique_ptr_3a4d::release({
-                *t_4.p() = make_unique_ef10();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Torque_OverlappingBitFieldInitializers_Test>>(
+                    TestFactoryImpl::<Torque_OverlappingBitFieldInitializers_Test>::internal_new_fd059(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4062,18 +4170,18 @@ pub static Torque_BitFieldLogicalAnd_Test_VTABLE: rt::Const<(rt::VTable<Torque_B
 impl Torque_BitFieldLogicalAnd_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(prelude, string);
-        string::ctor_0(prelude, c"\n    bitfield struct S extends uint32 {\n      a: bool: 1 bit;\n      b: bool: 1 bit;\n      c: int32: 5 bit;\n    }\n    macro Test(s: S): bool { return\n  ".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(prelude, c"\n    bitfield struct S extends uint32 {\n      a: bool: 1 bit;\n      b: bool: 1 bit;\n      c: int32: 5 bit;\n    }\n    macro Test(s: S): bool { return\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
         let _prelude = rt::guard(prelude);
         rt::local!(postlude, string);
-        string::ctor_0(postlude, c";}".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(postlude, c";}".as_ptr(), rt::zeroed!(allocator<i8>));
         let _postlude = rt::guard(postlude);
         rt::local!(message, string);
-        string::ctor_0(message, c"use & rather than &&".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(message, c"use & rather than &&".as_ptr(), rt::zeroed!(allocator<i8>));
         let _message = rt::guard(message);
         {
             rt::temp!(t_2, string);
             rt::temp!(t_1, string);
-            rt::temp!(t_3, PolymorphicMatcher_HasSubstrMatcher_string);
+            rt::temp!(t_3, PolymorphicMatcher<HasSubstrMatcher_string>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
                 {
@@ -4094,7 +4202,7 @@ impl Torque_BitFieldLogicalAnd_Test {
         {
             rt::temp!(t_5, string);
             rt::temp!(t_4, string);
-            rt::temp!(t_6, PolymorphicMatcher_HasSubstrMatcher_string);
+            rt::temp!(t_6, PolymorphicMatcher<HasSubstrMatcher_string>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_4.p(),
                 {
@@ -4115,7 +4223,7 @@ impl Torque_BitFieldLogicalAnd_Test {
         {
             rt::temp!(t_8, string);
             rt::temp!(t_7, string);
-            rt::temp!(t_9, PolymorphicMatcher_HasSubstrMatcher_string);
+            rt::temp!(t_9, PolymorphicMatcher<HasSubstrMatcher_string>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_7.p(),
                 {
@@ -4150,7 +4258,7 @@ pub unsafe fn start_Torque_BitFieldLogicalAnd_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3343);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BitFieldLogicalAnd".as_ptr(),
@@ -4163,7 +4271,7 @@ pub unsafe fn start_Torque_BitFieldLogicalAnd_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4172,13 +4280,19 @@ pub unsafe fn start_Torque_BitFieldLogicalAnd_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/torque/torque-unittest.cc".as_ptr(), 936),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
+                936,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 936,
             ),
             unique_ptr_3343::release({
-                *t_4.p() = make_unique_aa4d();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Torque_BitFieldLogicalAnd_Test>>(TestFactoryImpl::<
+                    Torque_BitFieldLogicalAnd_Test,
+                >::internal_new_2957e(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4229,14 +4343,14 @@ impl Torque_FieldAccessOnNonClassType_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             rt::temp!(t_1, string);
-            rt::temp!(t_2, PolymorphicMatcher_HasSubstrMatcher_string);
+            rt::temp!(t_2, PolymorphicMatcher<HasSubstrMatcher_string>);
             string::ctor_0(
                 t_1.p(),
                 c"\n    @export\n    macro Test(x: Number): Map {\n      return x.map;\n    }\n  ".as_ptr(),
-                rt::zeroed!(allocator_i8),
+                rt::zeroed!(allocator<i8>),
             );
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_1.live(), {
-                testing_HasSubstr_i8_array_i8_array_ref_5009_cad28(t_2.p(), c"map".as_ptr() as *const [i8; 4]);
+                HasSubstr::<4>(t_2.p(), c"map".as_ptr() as *const [i8; 4]);
                 t_2.live()
             });
         }
@@ -4256,8 +4370,8 @@ pub unsafe fn start_Torque_FieldAccessOnNonClassType_Test_test_info_() {
         rt::temp!(t_1, string);
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_8dd9);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator_i8));
+        rt::temp!(t_4, __Cr_unique_ptr_8dd9_b8dd9);
+        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FieldAccessOnNonClassType".as_ptr(),
@@ -4270,7 +4384,7 @@ pub unsafe fn start_Torque_FieldAccessOnNonClassType_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4279,13 +4393,20 @@ pub unsafe fn start_Torque_FieldAccessOnNonClassType_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/torque/torque-unittest.cc".as_ptr(), 955),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 955,
             ),
-            unique_ptr_8dd9::release({
-                *t_4.p() = make_unique_08fd();
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
+                955,
+            ),
+            __Cr_unique_ptr_8dd9_b8dd9::release({
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<Torque_FieldAccessOnNonClassType_Test>>(TestFactoryImpl::<
+                        Torque_FieldAccessOnNonClassType_Test,
+                    >::internal_new_141cb(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4335,38 +4456,38 @@ impl Torque_UnusedImplicit_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"\n    @export\n    macro Test1(implicit c: Smi)(a: Object): Object { return a; }\n    @export\n    macro Test2(b: Object): void { Test1(b);  }\n  ".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"\n    @export\n    macro Test1(implicit c: Smi)(a: Object): Object { return a; }\n    @export\n    macro Test2(b: Object): void { Test1(b);  }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulCompilation(t_1.live());
         }
         {
             rt::temp!(t_2, string);
-            rt::temp!(t_3, PolymorphicMatcher_HasSubstrMatcher_string);
-            string::ctor_0(t_2.p(), c"\n    macro Test1(implicit c: Smi)(_a: Object): Smi { return c; }\n    @export\n    macro Test2(b: Smi): void { Test1(b);  }\n  ".as_ptr(), rt::zeroed!(allocator_i8));
+            rt::temp!(t_3, PolymorphicMatcher<HasSubstrMatcher_string>);
+            string::ctor_0(t_2.p(), c"\n    macro Test1(implicit c: Smi)(_a: Object): Smi { return c; }\n    @export\n    macro Test2(b: Smi): void { Test1(b);  }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_2.live(), {
-                testing_HasSubstr_i8_array_i8_array_ref_5009_f5b66(t_3.p(), c"undefined expression of type Smi: the implicit parameter 'c' is not defined when invoking Test1 at".as_ptr() as *const [i8; 99]);
+                HasSubstr::<99>(t_3.p(), c"undefined expression of type Smi: the implicit parameter 'c' is not defined when invoking Test1 at".as_ptr() as *const [i8; 99]);
                 t_3.live()
             });
         }
         {
             rt::temp!(t_4, string);
-            rt::temp!(t_5, PolymorphicMatcher_HasSubstrMatcher_string);
-            string::ctor_0(t_4.p(), c"\n    extern macro Test3(implicit c: Smi)(Object): Smi;\n    @export\n    macro Test4(b: Smi): void { Test3(b);  }\n  ".as_ptr(), rt::zeroed!(allocator_i8));
+            rt::temp!(t_5, PolymorphicMatcher<HasSubstrMatcher_string>);
+            string::ctor_0(t_4.p(), c"\n    extern macro Test3(implicit c: Smi)(Object): Smi;\n    @export\n    macro Test4(b: Smi): void { Test3(b);  }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_4.live(), {
-                testing_HasSubstr_i8_array_i8_array_ref_5009_41760(t_5.p(), c"unititialized implicit parameters can only be passed to Torque-defined macros: the implicit parameter 'c' is not defined when invoking Test3".as_ptr() as *const [i8; 141]);
+                HasSubstr::<141>(t_5.p(), c"unititialized implicit parameters can only be passed to Torque-defined macros: the implicit parameter 'c' is not defined when invoking Test3".as_ptr() as *const [i8; 141]);
                 t_5.live()
             });
         }
         {
             rt::temp!(t_6, string);
-            string::ctor_0(t_6.p(), c"\n    macro Test7<T: type>(implicit c: Smi)(o: T): Smi;\n    Test7<Smi>(implicit c: Smi)(o: Smi): Smi { return o; }\n    @export\n    macro Test8(b: Smi): void { Test7(b); }\n  ".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_6.p(), c"\n    macro Test7<T: type>(implicit c: Smi)(o: T): Smi;\n    Test7<Smi>(implicit c: Smi)(o: Smi): Smi { return o; }\n    @export\n    macro Test8(b: Smi): void { Test7(b); }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulCompilation(t_6.live());
         }
         {
             rt::temp!(t_7, string);
-            rt::temp!(t_8, PolymorphicMatcher_HasSubstrMatcher_string);
-            string::ctor_0(t_7.p(), c"\n    macro Test6<T: type>(_o: T): T;\n    macro Test6<T: type>(implicit c: T)(_o: T): T {\n      return c;\n    }\n    macro Test7<T: type>(o: T): Smi;\n    Test7<Smi>(o: Smi): Smi { return Test6<Smi>(o); }\n    @export\n    macro Test8(b: Smi): void { Test7(b); }\n  ".as_ptr(), rt::zeroed!(allocator_i8));
+            rt::temp!(t_8, PolymorphicMatcher<HasSubstrMatcher_string>);
+            string::ctor_0(t_7.p(), c"\n    macro Test6<T: type>(_o: T): T;\n    macro Test6<T: type>(implicit c: T)(_o: T): T {\n      return c;\n    }\n    macro Test7<T: type>(o: T): Smi;\n    Test7<Smi>(o: Smi): Smi { return Test6<Smi>(o); }\n    @export\n    macro Test8(b: Smi): void { Test7(b); }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_7.live(), {
-                testing_HasSubstr_i8_array_i8_array_ref_5009_9ba75(t_8.p(), c"\nambiguous callable : \n  Test6(Smi)\ncandidates are:\n  Test6(Smi): Smi\n  Test6(implicit Smi)(Smi): Smi".as_ptr() as *const [i8; 102]);
+                HasSubstr::<102>(t_8.p(), c"\nambiguous callable : \n  Test6(Smi)\ncandidates are:\n  Test6(Smi): Smi\n  Test6(implicit Smi)(Smi): Smi".as_ptr() as *const [i8; 102]);
                 t_8.live()
             });
         }
@@ -4387,7 +4508,7 @@ pub unsafe fn start_Torque_UnusedImplicit_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8515);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UnusedImplicit".as_ptr(),
@@ -4400,7 +4521,7 @@ pub unsafe fn start_Torque_UnusedImplicit_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4409,13 +4530,19 @@ pub unsafe fn start_Torque_UnusedImplicit_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/torque/torque-unittest.cc".as_ptr(), 966),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
+                966,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 966,
             ),
             unique_ptr_8515::release({
-                *t_4.p() = __Cr_make_unique_4122_712_64122();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Torque_UnusedImplicit_Test>>(TestFactoryImpl::<
+                    Torque_UnusedImplicit_Test,
+                >::internal_new_55da8(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4467,30 +4594,24 @@ impl Torque_ImplicitTemplateParameterInference_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"\n    macro Foo(_x: Map): void {}\n    macro Foo(_x: Smi): void {}\n    macro GenericMacro<T: type>(implicit x: T)(): void {\n      Foo(x);\n    }\n    @export\n    macro Test1(implicit x: Smi)(): void { GenericMacro(); }\n    @export\n    macro Test2(implicit x: Map)(): void { GenericMacro();  }\n  ".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"\n    macro Foo(_x: Map): void {}\n    macro Foo(_x: Smi): void {}\n    macro GenericMacro<T: type>(implicit x: T)(): void {\n      Foo(x);\n    }\n    @export\n    macro Test1(implicit x: Smi)(): void { GenericMacro(); }\n    @export\n    macro Test2(implicit x: Map)(): void { GenericMacro();  }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulCompilation(t_1.live());
         }
         {
             rt::temp!(t_2, string);
-            rt::temp!(t_3, PolymorphicMatcher_HasSubstrMatcher_string);
-            string::ctor_0(t_2.p(), c"\n    // Wrap in namespace to avoid redeclaration error.\n    namespace foo {\n    macro Foo(implicit x: Map)(): void {}\n    }\n    macro Foo(implicit x: Smi)(): void {}\n    namespace foo{\n    @export\n    macro Test(implicit x: Smi)(): void { Foo(); }\n    }\n  ".as_ptr(), rt::zeroed!(allocator_i8));
+            rt::temp!(t_3, PolymorphicMatcher<HasSubstrMatcher_string>);
+            string::ctor_0(t_2.p(), c"\n    // Wrap in namespace to avoid redeclaration error.\n    namespace foo {\n    macro Foo(implicit x: Map)(): void {}\n    }\n    macro Foo(implicit x: Smi)(): void {}\n    namespace foo{\n    @export\n    macro Test(implicit x: Smi)(): void { Foo(); }\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_2.live(), {
-                testing_HasSubstr_i8_array_i8_array_ref_5009_0928b(
-                    t_3.p(),
-                    c"ambiguous callable".as_ptr() as *const [i8; 19],
-                );
+                HasSubstr::<19>(t_3.p(), c"ambiguous callable".as_ptr() as *const [i8; 19]);
                 t_3.live()
             });
         }
         {
             rt::temp!(t_4, string);
-            rt::temp!(t_5, PolymorphicMatcher_HasSubstrMatcher_string);
-            string::ctor_0(t_4.p(), c"\n    // Wrap in namespace to avoid redeclaration error.\n    namespace foo {\n    macro Foo(implicit x: Map)(): void {}\n    }\n    macro Foo(implicit x: Smi)(): void {}\n    namespace foo{\n    @export\n    macro Test(implicit x: Map)(): void { Foo(); }\n    }\n  ".as_ptr(), rt::zeroed!(allocator_i8));
+            rt::temp!(t_5, PolymorphicMatcher<HasSubstrMatcher_string>);
+            string::ctor_0(t_4.p(), c"\n    // Wrap in namespace to avoid redeclaration error.\n    namespace foo {\n    macro Foo(implicit x: Map)(): void {}\n    }\n    macro Foo(implicit x: Smi)(): void {}\n    namespace foo{\n    @export\n    macro Test(implicit x: Map)(): void { Foo(); }\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_4.live(), {
-                testing_HasSubstr_i8_array_i8_array_ref_5009_0928b(
-                    t_5.p(),
-                    c"ambiguous callable".as_ptr() as *const [i8; 19],
-                );
+                HasSubstr::<19>(t_5.p(), c"ambiguous callable".as_ptr() as *const [i8; 19]);
                 t_5.live()
             });
         }
@@ -4512,7 +4633,7 @@ pub unsafe fn start_Torque_ImplicitTemplateParameterInference_Test_test_info_() 
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d4a6);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImplicitTemplateParameterInference".as_ptr(),
@@ -4525,7 +4646,7 @@ pub unsafe fn start_Torque_ImplicitTemplateParameterInference_Test_test_info_() 
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4534,16 +4655,18 @@ pub unsafe fn start_Torque_ImplicitTemplateParameterInference_Test_test_info_() 
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1015,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1015,
             ),
             unique_ptr_d4a6::release({
-                *t_4.p() = __Cr_make_unique_edf7_712_aedf7();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Torque_ImplicitTemplateParameterInference_Test>>(
+                    TestFactoryImpl::<Torque_ImplicitTemplateParameterInference_Test>::internal_new_b6596(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4593,10 +4716,10 @@ impl Torque_BuiltinReturnsNever_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             rt::temp!(t_1, string);
-            rt::temp!(t_2, PolymorphicMatcher_HasSubstrMatcher_string);
-            string::ctor_0(t_1.p(), c"builtin Never(): never {}".as_ptr(), rt::zeroed!(allocator_i8));
+            rt::temp!(t_2, PolymorphicMatcher<HasSubstrMatcher_string>);
+            string::ctor_0(t_1.p(), c"builtin Never(): never {}".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_1.live(), {
-                testing_HasSubstr_i8_array_i8_array_ref_5009_ae28b(
+                HasSubstr::<59>(
                     t_2.p(),
                     c"control reaches end of builtin, expected return of a value".as_ptr() as *const [i8; 59],
                 );
@@ -4605,10 +4728,10 @@ impl Torque_BuiltinReturnsNever_Test {
         }
         {
             rt::temp!(t_3, string);
-            rt::temp!(t_4, PolymorphicMatcher_HasSubstrMatcher_string);
-            string::ctor_0(t_3.p(), c"builtin Never(): never { return 1; }".as_ptr(), rt::zeroed!(allocator_i8));
+            rt::temp!(t_4, PolymorphicMatcher<HasSubstrMatcher_string>);
+            string::ctor_0(t_3.p(), c"builtin Never(): never { return 1; }".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_3.live(), {
-                testing_HasSubstr_i8_array_i8_array_ref_5009_0ea5d(
+                HasSubstr::<53>(
                     t_4.p(),
                     c"cannot return from a function with return type never".as_ptr() as *const [i8; 53],
                 );
@@ -4617,13 +4740,10 @@ impl Torque_BuiltinReturnsNever_Test {
         }
         {
             rt::temp!(t_5, string);
-            rt::temp!(t_6, PolymorphicMatcher_HasSubstrMatcher_string);
-            string::ctor_0(t_5.p(), c"\n    extern macro Throw(): never;\n    builtin Never(): never {\n      Throw();\n    }\n    builtin CallsNever(): Smi {\n      Never();\n      return 1;\n    }\n  ".as_ptr(), rt::zeroed!(allocator_i8));
+            rt::temp!(t_6, PolymorphicMatcher<HasSubstrMatcher_string>);
+            string::ctor_0(t_5.p(), c"\n    extern macro Throw(): never;\n    builtin Never(): never {\n      Throw();\n    }\n    builtin CallsNever(): Smi {\n      Never();\n      return 1;\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_5.live(), {
-                testing_HasSubstr_i8_array_i8_array_ref_5009_842d6(
-                    t_6.p(),
-                    c"statement after non-returning statement".as_ptr() as *const [i8; 40],
-                );
+                HasSubstr::<40>(t_6.p(), c"statement after non-returning statement".as_ptr() as *const [i8; 40]);
                 t_6.live()
             });
         }
@@ -4632,13 +4752,13 @@ impl Torque_BuiltinReturnsNever_Test {
             string::ctor_0(
                 t_7.p(),
                 c"extern macro Throw(): never;builtin Never(): never { Throw(); }".as_ptr(),
-                rt::zeroed!(allocator_i8),
+                rt::zeroed!(allocator<i8>),
             );
             ExpectSuccessfulCompilation(t_7.live());
         }
         {
             rt::temp!(t_8, string);
-            string::ctor_0(t_8.p(), c"\n    extern macro Throw(): never;\n    builtin Never(implicit c: Context, a: int32)(): never {\n      if(a == 1) {\n        Throw();\n      } else {\n        Throw();\n      }\n    }\n  ".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_8.p(), c"\n    extern macro Throw(): never;\n    builtin Never(implicit c: Context, a: int32)(): never {\n      if(a == 1) {\n        Throw();\n      } else {\n        Throw();\n      }\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulCompilation(t_8.live());
         }
     }
@@ -4658,7 +4778,7 @@ pub unsafe fn start_Torque_BuiltinReturnsNever_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_9b6b_c9b6b);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BuiltinReturnsNever".as_ptr(),
@@ -4671,7 +4791,7 @@ pub unsafe fn start_Torque_BuiltinReturnsNever_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4680,16 +4800,19 @@ pub unsafe fn start_Torque_BuiltinReturnsNever_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1057,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1057,
             ),
             __Cr_unique_ptr_9b6b_c9b6b::release({
-                *t_4.p() = make_unique_8b05();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Torque_BuiltinReturnsNever_Test>>(TestFactoryImpl::<
+                    Torque_BuiltinReturnsNever_Test,
+                >::internal_new_b5abf(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4910,11 +5033,11 @@ pub unsafe fn ExpectSuccessfulLayoutCompilation(
         TestCompileTorqueWithLayout(result, t_1.live(), layout_json, use_cpp_layouts, std::ptr::null::<i8>());
     }
     let _result = rt::guard(result);
-    let mut messages = vector_string::__Cr_new_5aa64();
+    let mut messages = vector_string::new();
     let _messages = rt::guard(&raw mut messages);
     for message in rt::each(
-        vector_TorqueMessage::__Cr_begin_f6f39(&raw mut (*result).messages).__i_,
-        vector_TorqueMessage::__Cr_end_98be4(&raw mut (*result).messages).__i_,
+        vector_TorqueMessage::begin(&raw mut (*result).messages).__i_,
+        vector_TorqueMessage::end(&raw mut (*result).messages).__i_,
     ) {
         vector_string::__Cr_push_back_string_ref_ccded(&raw mut messages, &raw const (*message).message);
     }
@@ -4925,7 +5048,7 @@ pub unsafe fn ExpectSuccessfulLayoutCompilation(
             c"messages".as_ptr(),
             c"std::vector<std::string>{}".as_ptr(),
             &raw const messages,
-            &rt::scoped(vector_string::__Cr_new_5aa64()).0,
+            &rt::scoped(vector_string::new()).0,
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4962,9 +5085,7 @@ pub unsafe fn ExpectFailingLayoutCompilation(
     let _result = rt::guard(result);
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(vector_TorqueMessage::__Cr_empty_const_29a64(
-                &raw const (*result).messages,
-            )),
+            assertion_result: AssertionResult::new_bool_0(vector_TorqueMessage::empty(&raw const (*result).messages)),
             expected_result: false,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -4978,7 +5099,11 @@ pub unsafe fn ExpectFailingLayoutCompilation(
                 AssertHelper::ctor_string_view(
                     t_4.p(),
                     TestPartResult::kFatalFailure,
-                    string_view { __data_: c"../../test/unittests/torque/torque-unittest.cc".as_ptr(), __size_: 46 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
+                        __size_: 46,
+                        _of: std::marker::PhantomData,
+                    },
                     1203,
                     string::to_string_view({
                         GetBoolAssertionFailureMessage(
@@ -4999,18 +5124,13 @@ pub unsafe fn ExpectFailingLayoutCompilation(
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         {
-            rt::temp!(t_7, PolymorphicMatcher_HasSubstrMatcher_string);
-            rt::temp!(t_6, PredicateFormatterFromMatcher_3630);
+            rt::temp!(t_7, PolymorphicMatcher<HasSubstrMatcher_string>);
+            rt::temp!(t_6, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
             MakePredicateFormatterFromMatcher_6e65(t_6.p(), {
                 HasSubstr_string(t_7.p(), expected_substring);
                 t_7.live()
             });
-            PredicateFormatterFromMatcher_3630::call_string(
-                &raw mut gtest_ar,
-                t_6.live(),
-                c"result.messages.front().message".as_ptr(),
-                &raw const (*vector_TorqueMessage::__Cr_front_84112(&raw mut (*result).messages)).message,
-            );
+            PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_6.live(), c"result.messages.front().message".as_ptr(), &raw const (*vector_TorqueMessage::front(&raw mut (*result).messages)).message);
         }
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5074,7 +5194,7 @@ impl TorqueLayoutLoader_VerifierAcceptsMatchingRecord_Test {
         {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), *kTestLayoutClass.p(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), *kTestLayoutClass.p(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulLayoutCompilation(
                 t_1.live(),
                 {
@@ -5103,7 +5223,7 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierAcceptsMatchingRecord_Test_test_i
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_73dc);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VerifierAcceptsMatchingRecord".as_ptr(),
@@ -5116,7 +5236,7 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierAcceptsMatchingRecord_Test_test_i
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5125,16 +5245,18 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierAcceptsMatchingRecord_Test_test_i
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1209,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1209,
             ),
             unique_ptr_73dc::release({
-                *t_4.p() = make_unique_553f();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TorqueLayoutLoader_VerifierAcceptsMatchingRecord_Test>>(
+                    TestFactoryImpl::<TorqueLayoutLoader_VerifierAcceptsMatchingRecord_Test>::internal_new_0b5a4(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5189,7 +5311,7 @@ impl TorqueLayoutLoader_VerifierRejectsOffsetMismatch_Test {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
             rt::temp!(t_3, string);
-            string::ctor_0(t_1.p(), *kTestLayoutClass.p(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), *kTestLayoutClass.p(), rt::zeroed!(allocator<i8>));
             ExpectFailingLayoutCompilation(
                 t_1.live(),
                 {
@@ -5198,7 +5320,7 @@ impl TorqueLayoutLoader_VerifierRejectsOffsetMismatch_Test {
                 },
                 false,
                 {
-                    string::ctor_0(t_3.p(), c"offset is".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_3.p(), c"offset is".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 },
             );
@@ -5221,8 +5343,8 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierRejectsOffsetMismatch_Test_test_i
         rt::temp!(t_1, string);
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_8429);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        rt::temp!(t_4, __Cr_unique_ptr_8429_c8429);
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VerifierRejectsOffsetMismatch".as_ptr(),
@@ -5235,7 +5357,7 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierRejectsOffsetMismatch_Test_test_i
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5244,16 +5366,18 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierRejectsOffsetMismatch_Test_test_i
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1214,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1214,
             ),
-            unique_ptr_8429::release({
-                *t_4.p() = make_unique_2254();
+            __Cr_unique_ptr_8429_c8429::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TorqueLayoutLoader_VerifierRejectsOffsetMismatch_Test>>(
+                    TestFactoryImpl::<TorqueLayoutLoader_VerifierRejectsOffsetMismatch_Test>::internal_new_6162a(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5307,7 +5431,7 @@ impl TorqueLayoutLoader_SchemaVersionMismatchAborts_Test {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
             rt::temp!(t_3, string);
-            string::ctor_0(t_1.p(), *kTestLayoutClass.p(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), *kTestLayoutClass.p(), rt::zeroed!(allocator<i8>));
             ExpectFailingLayoutCompilation(
                 t_1.live(),
                 {
@@ -5316,7 +5440,7 @@ impl TorqueLayoutLoader_SchemaVersionMismatchAborts_Test {
                 },
                 false,
                 {
-                    string::ctor_0(t_3.p(), c"unsupported schema version".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_3.p(), c"unsupported schema version".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 },
             );
@@ -5339,7 +5463,7 @@ pub unsafe fn start_TorqueLayoutLoader_SchemaVersionMismatchAborts_Test_test_inf
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6487);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SchemaVersionMismatchAborts".as_ptr(),
@@ -5352,7 +5476,7 @@ pub unsafe fn start_TorqueLayoutLoader_SchemaVersionMismatchAborts_Test_test_inf
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5361,16 +5485,18 @@ pub unsafe fn start_TorqueLayoutLoader_SchemaVersionMismatchAborts_Test_test_inf
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1220,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1220,
             ),
             unique_ptr_6487::release({
-                *t_4.p() = make_unique_06d0();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TorqueLayoutLoader_SchemaVersionMismatchAborts_Test>>(
+                    TestFactoryImpl::<TorqueLayoutLoader_SchemaVersionMismatchAborts_Test>::internal_new_c6b84(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5469,20 +5595,29 @@ impl TorqueLayoutLoader_RejectsAMismatchedBuildConfiguration_Test {
         {
             rt::temp!(t_6, string);
             rt::temp!(t_5, string);
-            string::replace_usize_usize_string_ref(layout_json, pos, string::size(&raw const tagged), {
-                op_add_i8_char_traits_i8_allocator_i8_3740(t_5.p(), c"\"tagged_size\": ".as_ptr(), {
-                    to_string_i32(t_6.p(), kTaggedSize * 2);
-                    t_6.live()
-                });
-                t_5.live()
-            });
+            string::replace_usize_usize_string_ref(
+                layout_json,
+                pos,
+                string::__Cr_size_const_a6eef(&raw const tagged),
+                {
+                    op_add_i8_char_traits_i8_allocator_i8_3740(t_5.p(), c"\"tagged_size\": ".as_ptr(), {
+                        to_string_i32(t_6.p(), kTaggedSize * 2);
+                        t_6.live()
+                    });
+                    t_5.live()
+                },
+            );
         }
         {
             rt::temp!(t_7, string);
             rt::temp!(t_8, string);
-            string::ctor_0(t_7.p(), *kTestLayoutClass.p(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_7.p(), *kTestLayoutClass.p(), rt::zeroed!(allocator<i8>));
             ExpectFailingLayoutCompilation(t_7.live(), layout_json, false, {
-                string::ctor_0(t_8.p(), c"does not match this build configuration".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(
+                    t_8.p(),
+                    c"does not match this build configuration".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 t_8.live()
             });
         }
@@ -5505,7 +5640,7 @@ pub unsafe fn start_TorqueLayoutLoader_RejectsAMismatchedBuildConfiguration_Test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c666);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RejectsAMismatchedBuildConfiguration".as_ptr(),
@@ -5518,7 +5653,7 @@ pub unsafe fn start_TorqueLayoutLoader_RejectsAMismatchedBuildConfiguration_Test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5527,16 +5662,20 @@ pub unsafe fn start_TorqueLayoutLoader_RejectsAMismatchedBuildConfiguration_Test
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1226,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1226,
             ),
             unique_ptr_c666::release({
-                *t_4.p() = make_unique_5f28();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TorqueLayoutLoader_RejectsAMismatchedBuildConfiguration_Test>,
+                >(TestFactoryImpl::<
+                    TorqueLayoutLoader_RejectsAMismatchedBuildConfiguration_Test,
+                >::internal_new_f6677());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5652,9 +5791,9 @@ impl TorqueLayoutLoader_RejectsALayoutJsonWithoutAConfig_Test {
         {
             rt::temp!(t_7, string);
             rt::temp!(t_8, string);
-            string::ctor_0(t_7.p(), *kTestLayoutClass.p(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_7.p(), *kTestLayoutClass.p(), rt::zeroed!(allocator<i8>));
             ExpectFailingLayoutCompilation(t_7.live(), layout_json, false, {
-                string::ctor_0(t_8.p(), c"missing key \"config\"".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_8.p(), c"missing key \"config\"".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_8.live()
             });
         }
@@ -5677,7 +5816,7 @@ pub unsafe fn start_TorqueLayoutLoader_RejectsALayoutJsonWithoutAConfig_Test_tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1c33);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RejectsALayoutJsonWithoutAConfig".as_ptr(),
@@ -5690,7 +5829,7 @@ pub unsafe fn start_TorqueLayoutLoader_RejectsALayoutJsonWithoutAConfig_Test_tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5699,16 +5838,18 @@ pub unsafe fn start_TorqueLayoutLoader_RejectsALayoutJsonWithoutAConfig_Test_tes
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1242,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1242,
             ),
             unique_ptr_1c33::release({
-                *t_4.p() = make_unique_13ba();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TorqueLayoutLoader_RejectsALayoutJsonWithoutAConfig_Test>>(
+                    TestFactoryImpl::<TorqueLayoutLoader_RejectsALayoutJsonWithoutAConfig_Test>::internal_new_2713a(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5763,7 +5904,7 @@ impl TorqueLayoutLoader_RecordsWithoutConsumerAreSkipped_Test {
         {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulLayoutCompilation(
                 t_1.live(),
                 {
@@ -5792,7 +5933,7 @@ pub unsafe fn start_TorqueLayoutLoader_RecordsWithoutConsumerAreSkipped_Test_tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_98fa);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RecordsWithoutConsumerAreSkipped".as_ptr(),
@@ -5805,7 +5946,7 @@ pub unsafe fn start_TorqueLayoutLoader_RecordsWithoutConsumerAreSkipped_Test_tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5814,16 +5955,18 @@ pub unsafe fn start_TorqueLayoutLoader_RecordsWithoutConsumerAreSkipped_Test_tes
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1254,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1254,
             ),
             unique_ptr_98fa::release({
-                *t_4.p() = __Cr_make_unique_b448_712_cb448();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TorqueLayoutLoader_RecordsWithoutConsumerAreSkipped_Test>>(
+                    TestFactoryImpl::<TorqueLayoutLoader_RecordsWithoutConsumerAreSkipped_Test>::internal_new_c1a6b(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5878,7 +6021,7 @@ impl TorqueLayoutLoader_ImporterImportsBodyLessClass_Test {
         {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), *kTestLayoutBodyLessClass.p(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), *kTestLayoutBodyLessClass.p(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulLayoutCompilation(
                 t_1.live(),
                 {
@@ -5907,7 +6050,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterImportsBodyLessClass_Test_test_in
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c872);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImporterImportsBodyLessClass".as_ptr(),
@@ -5920,7 +6063,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterImportsBodyLessClass_Test_test_in
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5929,16 +6072,18 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterImportsBodyLessClass_Test_test_in
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1260,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1260,
             ),
             unique_ptr_c872::release({
-                *t_4.p() = make_unique_84da();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TorqueLayoutLoader_ImporterImportsBodyLessClass_Test>>(
+                    TestFactoryImpl::<TorqueLayoutLoader_ImporterImportsBodyLessClass_Test>::internal_new_b24f9(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5995,7 +6140,7 @@ impl TorqueLayoutLoader_ImporterRequiresRecordForBodyLessClass_Test {
             rt::temp!(t_3, string);
             rt::temp!(t_2, string);
             rt::temp!(t_5, string);
-            string::ctor_0(t_1.p(), *kTestLayoutBodyLessClass.p(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), *kTestLayoutBodyLessClass.p(), rt::zeroed!(allocator<i8>));
             ExpectFailingLayoutCompilation(
                 t_1.live(),
                 {
@@ -6018,7 +6163,7 @@ impl TorqueLayoutLoader_ImporterRequiresRecordForBodyLessClass_Test {
                 },
                 true,
                 {
-                    string::ctor_0(t_5.p(), c"has no layout record".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_5.p(), c"has no layout record".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_5.live()
                 },
             );
@@ -6042,7 +6187,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterRequiresRecordForBodyLessClass_Te
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_f12f_8f12f);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImporterRequiresRecordForBodyLessClass".as_ptr(),
@@ -6055,7 +6200,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterRequiresRecordForBodyLessClass_Te
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6064,16 +6209,20 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterRequiresRecordForBodyLessClass_Te
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1267,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1267,
             ),
             __Cr_unique_ptr_f12f_8f12f::release({
-                *t_4.p() = make_unique_f962();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TorqueLayoutLoader_ImporterRequiresRecordForBodyLessClass_Test>,
+                >(TestFactoryImpl::<
+                    TorqueLayoutLoader_ImporterRequiresRecordForBodyLessClass_Test,
+                >::internal_new_2481b());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6127,7 +6276,7 @@ impl TorqueLayoutLoader_ImporterReplacesMatchingTqFieldBlock_Test {
         {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), *kTestLayoutClass.p(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), *kTestLayoutClass.p(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulLayoutCompilation(
                 t_1.live(),
                 {
@@ -6156,7 +6305,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterReplacesMatchingTqFieldBlock_Test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b4e9);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImporterReplacesMatchingTqFieldBlock".as_ptr(),
@@ -6169,7 +6318,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterReplacesMatchingTqFieldBlock_Test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6178,16 +6327,20 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterReplacesMatchingTqFieldBlock_Test
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1274,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1274,
             ),
             unique_ptr_b4e9::release({
-                *t_4.p() = __Cr_make_unique_6410_712_96410();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TorqueLayoutLoader_ImporterReplacesMatchingTqFieldBlock_Test>,
+                >(TestFactoryImpl::<
+                    TorqueLayoutLoader_ImporterReplacesMatchingTqFieldBlock_Test,
+                >::internal_new_a8e30());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6244,7 +6397,7 @@ impl TorqueLayoutLoader_ClassTemplateArgumentIsTypedByItsBase_Test {
         {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), kSource, rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), kSource, rt::zeroed!(allocator<i8>));
             ExpectSuccessfulLayoutCompilation(
                 t_1.live(),
                 {
@@ -6273,7 +6426,7 @@ pub unsafe fn start_TorqueLayoutLoader_ClassTemplateArgumentIsTypedByItsBase_Tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a29e_ea29e);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ClassTemplateArgumentIsTypedByItsBase".as_ptr(),
@@ -6286,7 +6439,7 @@ pub unsafe fn start_TorqueLayoutLoader_ClassTemplateArgumentIsTypedByItsBase_Tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6295,16 +6448,20 @@ pub unsafe fn start_TorqueLayoutLoader_ClassTemplateArgumentIsTypedByItsBase_Tes
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1279,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1279,
             ),
             __Cr_unique_ptr_a29e_ea29e::release({
-                *t_4.p() = make_unique_6672();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TorqueLayoutLoader_ClassTemplateArgumentIsTypedByItsBase_Test>,
+                >(TestFactoryImpl::<
+                    TorqueLayoutLoader_ClassTemplateArgumentIsTypedByItsBase_Test,
+                >::internal_new_ff1bc());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6361,7 +6518,7 @@ impl TorqueLayoutLoader_ImporterRejectsMismatchedTqFieldBlock_Test {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
             rt::temp!(t_3, string);
-            string::ctor_0(t_1.p(), *kTestLayoutClass.p(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), *kTestLayoutClass.p(), rt::zeroed!(allocator<i8>));
             ExpectFailingLayoutCompilation(
                 t_1.live(),
                 {
@@ -6370,7 +6527,7 @@ impl TorqueLayoutLoader_ImporterRejectsMismatchedTqFieldBlock_Test {
                 },
                 true,
                 {
-                    string::ctor_0(t_3.p(), c"differs from C++ field".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_3.p(), c"differs from C++ field".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 },
             );
@@ -6394,7 +6551,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterRejectsMismatchedTqFieldBlock_Tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_67d6);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImporterRejectsMismatchedTqFieldBlock".as_ptr(),
@@ -6407,7 +6564,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterRejectsMismatchedTqFieldBlock_Tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6416,16 +6573,20 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterRejectsMismatchedTqFieldBlock_Tes
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1295,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1295,
             ),
             unique_ptr_67d6::release({
-                *t_4.p() = make_unique_522a();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TorqueLayoutLoader_ImporterRejectsMismatchedTqFieldBlock_Test>,
+                >(TestFactoryImpl::<
+                    TorqueLayoutLoader_ImporterRejectsMismatchedTqFieldBlock_Test,
+                >::internal_new_0bb83());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6482,7 +6643,7 @@ impl TorqueLayoutLoader_ImporterReportsEveryMismatchedField_Test {
         {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), *kTestLayoutClass.p(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), *kTestLayoutClass.p(), rt::zeroed!(allocator<i8>));
             TestCompileTorqueWithLayout(
                 result,
                 t_1.live(),
@@ -6495,11 +6656,11 @@ impl TorqueLayoutLoader_ImporterReportsEveryMismatchedField_Test {
             );
         }
         let _result = rt::guard(result);
-        let mut mismatches = vector_string::__Cr_new_5aa64();
+        let mut mismatches = vector_string::new();
         let _mismatches = rt::guard(&raw mut mismatches);
         for message in rt::each(
-            vector_TorqueMessage::__Cr_begin_f6f39(&raw mut (*result).messages).__i_,
-            vector_TorqueMessage::__Cr_end_98be4(&raw mut (*result).messages).__i_,
+            vector_TorqueMessage::begin(&raw mut (*result).messages).__i_,
+            vector_TorqueMessage::end(&raw mut (*result).messages).__i_,
         ) {
             if string::find_i8_ptr_usize_const(&raw const (*message).message, c"differs from C++ field".as_ptr(), 0)
                 != usize::MAX
@@ -6513,7 +6674,7 @@ impl TorqueLayoutLoader_ImporterReportsEveryMismatchedField_Test {
                 &raw mut gtest_ar,
                 c"mismatches.size()".as_ptr(),
                 c"2u".as_ptr(),
-                &vector_string::__Cr_size_const_b1cb9(&raw const mismatches),
+                &vector_string::size(&raw const mismatches),
                 &2,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -6538,18 +6699,13 @@ impl TorqueLayoutLoader_ImporterReportsEveryMismatchedField_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_7, PolymorphicMatcher_HasSubstrMatcher_string);
-                rt::temp!(t_6, PredicateFormatterFromMatcher_3630);
+                rt::temp!(t_7, PolymorphicMatcher<HasSubstrMatcher_string>);
+                rt::temp!(t_6, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                 MakePredicateFormatterFromMatcher_6e65(t_6.p(), {
-                    testing_HasSubstr_i8_array_i8_array_ref_5009_fafce(t_7.p(), c"a: Smi".as_ptr() as *const [i8; 7]);
+                    HasSubstr::<7>(t_7.p(), c"a: Smi".as_ptr() as *const [i8; 7]);
                     t_7.live()
                 });
-                PredicateFormatterFromMatcher_3630::call_string(
-                    &raw mut gtest_ar,
-                    t_6.live(),
-                    c"mismatches[0]".as_ptr(),
-                    vector_string::__Cr_op_index_usize_63c67(&raw mut mismatches, 0),
-                );
+                PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_6.live(), c"mismatches[0]".as_ptr(), vector_string::op_index(&raw mut mismatches, 0));
             }
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6572,21 +6728,13 @@ impl TorqueLayoutLoader_ImporterReportsEveryMismatchedField_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_12, PolymorphicMatcher_HasSubstrMatcher_string);
-                rt::temp!(t_11, PredicateFormatterFromMatcher_3630);
+                rt::temp!(t_12, PolymorphicMatcher<HasSubstrMatcher_string>);
+                rt::temp!(t_11, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                 MakePredicateFormatterFromMatcher_6e65(t_11.p(), {
-                    testing_HasSubstr_i8_array_i8_array_ref_5009_2a150(
-                        t_12.p(),
-                        c"a: HeapObject".as_ptr() as *const [i8; 14],
-                    );
+                    HasSubstr::<14>(t_12.p(), c"a: HeapObject".as_ptr() as *const [i8; 14]);
                     t_12.live()
                 });
-                PredicateFormatterFromMatcher_3630::call_string(
-                    &raw mut gtest_ar,
-                    t_11.live(),
-                    c"mismatches[0]".as_ptr(),
-                    vector_string::__Cr_op_index_usize_63c67(&raw mut mismatches, 0),
-                );
+                PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_11.live(), c"mismatches[0]".as_ptr(), vector_string::op_index(&raw mut mismatches, 0));
             }
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6609,18 +6757,13 @@ impl TorqueLayoutLoader_ImporterReportsEveryMismatchedField_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_17, PolymorphicMatcher_HasSubstrMatcher_string);
-                rt::temp!(t_16, PredicateFormatterFromMatcher_3630);
+                rt::temp!(t_17, PolymorphicMatcher<HasSubstrMatcher_string>);
+                rt::temp!(t_16, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                 MakePredicateFormatterFromMatcher_6e65(t_16.p(), {
-                    testing_HasSubstr_i8_array_i8_array_ref_5009_fafce(t_17.p(), c"b: Map".as_ptr() as *const [i8; 7]);
+                    HasSubstr::<7>(t_17.p(), c"b: Map".as_ptr() as *const [i8; 7]);
                     t_17.live()
                 });
-                PredicateFormatterFromMatcher_3630::call_string(
-                    &raw mut gtest_ar,
-                    t_16.live(),
-                    c"mismatches[1]".as_ptr(),
-                    vector_string::__Cr_op_index_usize_63c67(&raw mut mismatches, 1),
-                );
+                PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_16.live(), c"mismatches[1]".as_ptr(), vector_string::op_index(&raw mut mismatches, 1));
             }
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6643,18 +6786,13 @@ impl TorqueLayoutLoader_ImporterReportsEveryMismatchedField_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_22, PolymorphicMatcher_HasSubstrMatcher_string);
-                rt::temp!(t_21, PredicateFormatterFromMatcher_3630);
+                rt::temp!(t_22, PolymorphicMatcher<HasSubstrMatcher_string>);
+                rt::temp!(t_21, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                 MakePredicateFormatterFromMatcher_6e65(t_21.p(), {
-                    testing_HasSubstr_i8_array_i8_array_ref_5009_fafce(t_22.p(), c"b: Smi".as_ptr() as *const [i8; 7]);
+                    HasSubstr::<7>(t_22.p(), c"b: Smi".as_ptr() as *const [i8; 7]);
                     t_22.live()
                 });
-                PredicateFormatterFromMatcher_3630::call_string(
-                    &raw mut gtest_ar,
-                    t_21.live(),
-                    c"mismatches[1]".as_ptr(),
-                    vector_string::__Cr_op_index_usize_63c67(&raw mut mismatches, 1),
-                );
+                PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_21.live(), c"mismatches[1]".as_ptr(), vector_string::op_index(&raw mut mismatches, 1));
             }
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6693,7 +6831,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterReportsEveryMismatchedField_Test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_5e30_75e30);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImporterReportsEveryMismatchedField".as_ptr(),
@@ -6706,7 +6844,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterReportsEveryMismatchedField_Test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6715,16 +6853,20 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterReportsEveryMismatchedField_Test_
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1303,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1303,
             ),
             __Cr_unique_ptr_5e30_75e30::release({
-                *t_4.p() = make_unique_0dcb();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TorqueLayoutLoader_ImporterReportsEveryMismatchedField_Test>,
+                >(TestFactoryImpl::<
+                    TorqueLayoutLoader_ImporterReportsEveryMismatchedField_Test,
+                >::internal_new_19c45());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6974,7 +7116,7 @@ impl TorqueLayoutLoader_ImportsATailWithAnExpressionLength_Test {
         {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), *kTestLayoutExpressionTailClass.p(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), *kTestLayoutExpressionTailClass.p(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulLayoutCompilation(
                 t_1.live(),
                 {
@@ -7003,7 +7145,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImportsATailWithAnExpressionLength_Test_t
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_33c2);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImportsATailWithAnExpressionLength".as_ptr(),
@@ -7016,7 +7158,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImportsATailWithAnExpressionLength_Test_t
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7025,16 +7167,20 @@ pub unsafe fn start_TorqueLayoutLoader_ImportsATailWithAnExpressionLength_Test_t
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1481,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1481,
             ),
             unique_ptr_33c2::release({
-                *t_4.p() = __Cr_make_unique_1d9b_712_31d9b();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TorqueLayoutLoader_ImportsATailWithAnExpressionLength_Test>,
+                >(TestFactoryImpl::<
+                    TorqueLayoutLoader_ImportsATailWithAnExpressionLength_Test,
+                >::internal_new_b35b2());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7088,7 +7234,7 @@ impl TorqueLayoutLoader_ImportsABodyLessTailWithAnExpressionLength_Test {
         {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), *kTestLayoutTailBodyLessClass.p(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), *kTestLayoutTailBodyLessClass.p(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulLayoutCompilation(
                 t_1.live(),
                 {
@@ -7118,7 +7264,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImportsABodyLessTailWithAnExpressionLengt
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f484);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImportsABodyLessTailWithAnExpressionLength".as_ptr(),
@@ -7131,7 +7277,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImportsABodyLessTailWithAnExpressionLengt
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7140,16 +7286,20 @@ pub unsafe fn start_TorqueLayoutLoader_ImportsABodyLessTailWithAnExpressionLengt
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1487,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1487,
             ),
             unique_ptr_f484::release({
-                *t_4.p() = make_unique_faf3();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TorqueLayoutLoader_ImportsABodyLessTailWithAnExpressionLength_Test>,
+                >(TestFactoryImpl::<
+                    TorqueLayoutLoader_ImportsABodyLessTailWithAnExpressionLength_Test,
+                >::internal_new_544c6());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7206,7 +7356,7 @@ impl TorqueLayoutLoader_RejectsAComplexExtentThatDiffers_Test {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
             rt::temp!(t_3, string);
-            string::ctor_0(t_1.p(), *kTestLayoutExpressionTailClass.p(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), *kTestLayoutExpressionTailClass.p(), rt::zeroed!(allocator<i8>));
             ExpectFailingLayoutCompilation(
                 t_1.live(),
                 {
@@ -7215,7 +7365,7 @@ impl TorqueLayoutLoader_RejectsAComplexExtentThatDiffers_Test {
                 },
                 true,
                 {
-                    string::ctor_0(t_3.p(), c"(Convert<intptr>(length) * 4)".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_3.p(), c"(Convert<intptr>(length) * 4)".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 },
             );
@@ -7239,7 +7389,7 @@ pub unsafe fn start_TorqueLayoutLoader_RejectsAComplexExtentThatDiffers_Test_tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_704b);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RejectsAComplexExtentThatDiffers".as_ptr(),
@@ -7252,7 +7402,7 @@ pub unsafe fn start_TorqueLayoutLoader_RejectsAComplexExtentThatDiffers_Test_tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7261,16 +7411,18 @@ pub unsafe fn start_TorqueLayoutLoader_RejectsAComplexExtentThatDiffers_Test_tes
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1493,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1493,
             ),
             unique_ptr_704b::release({
-                *t_4.p() = make_unique_8ba1();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TorqueLayoutLoader_RejectsAComplexExtentThatDiffers_Test>>(
+                    TestFactoryImpl::<TorqueLayoutLoader_RejectsAComplexExtentThatDiffers_Test>::internal_new_e7a40(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7325,7 +7477,7 @@ impl TorqueLayoutLoader_VerifierRejectsAComplexExtentThatDiffers_Test {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
             rt::temp!(t_3, string);
-            string::ctor_0(t_1.p(), *kTestLayoutExpressionTailClass.p(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), *kTestLayoutExpressionTailClass.p(), rt::zeroed!(allocator<i8>));
             ExpectFailingLayoutCompilation(
                 t_1.live(),
                 {
@@ -7337,7 +7489,7 @@ impl TorqueLayoutLoader_VerifierRejectsAComplexExtentThatDiffers_Test {
                     string::ctor_0(
                         t_3.p(),
                         c"Torque uses a different index expression".as_ptr(),
-                        rt::zeroed!(allocator_i8),
+                        rt::zeroed!(allocator<i8>),
                     );
                     t_3.live()
                 },
@@ -7362,7 +7514,7 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierRejectsAComplexExtentThatDiffers_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e120);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VerifierRejectsAComplexExtentThatDiffers".as_ptr(),
@@ -7375,7 +7527,7 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierRejectsAComplexExtentThatDiffers_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7384,16 +7536,20 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierRejectsAComplexExtentThatDiffers_
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1502,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1502,
             ),
             unique_ptr_e120::release({
-                *t_4.p() = make_unique_d776();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TorqueLayoutLoader_VerifierRejectsAComplexExtentThatDiffers_Test>,
+                >(TestFactoryImpl::<
+                    TorqueLayoutLoader_VerifierRejectsAComplexExtentThatDiffers_Test,
+                >::internal_new_00d91());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7447,7 +7603,7 @@ impl TorqueLayoutLoader_RejectsAMalformedTailLength_Test {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
             rt::temp!(t_3, string);
-            string::ctor_0(t_1.p(), *kTestLayoutTailClass.p(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), *kTestLayoutTailClass.p(), rt::zeroed!(allocator<i8>));
             ExpectFailingLayoutCompilation(
                 t_1.live(),
                 {
@@ -7456,7 +7612,7 @@ impl TorqueLayoutLoader_RejectsAMalformedTailLength_Test {
                 },
                 true,
                 {
-                    string::ctor_0(t_3.p(), c"unexpected end of input".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_3.p(), c"unexpected end of input".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 },
             );
@@ -7479,7 +7635,7 @@ pub unsafe fn start_TorqueLayoutLoader_RejectsAMalformedTailLength_Test_test_inf
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bdcd);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RejectsAMalformedTailLength".as_ptr(),
@@ -7492,7 +7648,7 @@ pub unsafe fn start_TorqueLayoutLoader_RejectsAMalformedTailLength_Test_test_inf
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7501,16 +7657,18 @@ pub unsafe fn start_TorqueLayoutLoader_RejectsAMalformedTailLength_Test_test_inf
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1509,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1509,
             ),
             unique_ptr_bdcd::release({
-                *t_4.p() = make_unique_ef17();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TorqueLayoutLoader_RejectsAMalformedTailLength_Test>>(
+                    TestFactoryImpl::<TorqueLayoutLoader_RejectsAMalformedTailLength_Test>::internal_new_a4222(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7565,7 +7723,7 @@ impl TorqueLayoutLoader_ImportsFixedHeaderWithNoTail_Test {
         {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), *kTestLayoutNoTailClass.p(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), *kTestLayoutNoTailClass.p(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulLayoutCompilation(
                 t_1.live(),
                 {
@@ -7594,7 +7752,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImportsFixedHeaderWithNoTail_Test_test_in
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_33c0);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImportsFixedHeaderWithNoTail".as_ptr(),
@@ -7607,7 +7765,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImportsFixedHeaderWithNoTail_Test_test_in
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7616,16 +7774,18 @@ pub unsafe fn start_TorqueLayoutLoader_ImportsFixedHeaderWithNoTail_Test_test_in
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1515,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1515,
             ),
             unique_ptr_33c0::release({
-                *t_4.p() = make_unique_6fb6();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TorqueLayoutLoader_ImportsFixedHeaderWithNoTail_Test>>(
+                    TestFactoryImpl::<TorqueLayoutLoader_ImportsFixedHeaderWithNoTail_Test>::internal_new_ccca9(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7680,7 +7840,7 @@ impl TorqueLayoutLoader_RejectsATailThatIsBothIndexedAndOmitted_Test {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
             rt::temp!(t_3, string);
-            string::ctor_0(t_1.p(), *kTestLayoutNoTailClass.p(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), *kTestLayoutNoTailClass.p(), rt::zeroed!(allocator<i8>));
             ExpectFailingLayoutCompilation(
                 t_1.live(),
                 {
@@ -7692,7 +7852,7 @@ impl TorqueLayoutLoader_RejectsATailThatIsBothIndexedAndOmitted_Test {
                     string::ctor_0(
                         t_3.p(),
                         c"V8_TQ_TAIL_LENGTH and V8_TQ_NO_TAIL are exclusive".as_ptr(),
-                        rt::zeroed!(allocator_i8),
+                        rt::zeroed!(allocator<i8>),
                     );
                     t_3.live()
                 },
@@ -7717,7 +7877,7 @@ pub unsafe fn start_TorqueLayoutLoader_RejectsATailThatIsBothIndexedAndOmitted_T
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e2cd);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RejectsATailThatIsBothIndexedAndOmitted".as_ptr(),
@@ -7730,7 +7890,7 @@ pub unsafe fn start_TorqueLayoutLoader_RejectsATailThatIsBothIndexedAndOmitted_T
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7739,16 +7899,20 @@ pub unsafe fn start_TorqueLayoutLoader_RejectsATailThatIsBothIndexedAndOmitted_T
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1522,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1522,
             ),
             unique_ptr_e2cd::release({
-                *t_4.p() = make_unique_6cd5();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TorqueLayoutLoader_RejectsATailThatIsBothIndexedAndOmitted_Test>,
+                >(TestFactoryImpl::<
+                    TorqueLayoutLoader_RejectsATailThatIsBothIndexedAndOmitted_Test,
+                >::internal_new_0fe5d());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7805,7 +7969,7 @@ impl TorqueLayoutLoader_OmittedTailStillRejectsAnIndexedField_Test {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
             rt::temp!(t_3, string);
-            string::ctor_0(t_1.p(), *kTestLayoutTailClass.p(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), *kTestLayoutTailClass.p(), rt::zeroed!(allocator<i8>));
             ExpectFailingLayoutCompilation(
                 t_1.live(),
                 {
@@ -7814,7 +7978,7 @@ impl TorqueLayoutLoader_OmittedTailStillRejectsAnIndexedField_Test {
                 },
                 true,
                 {
-                    string::ctor_0(t_3.p(), c".tq declares 2 field(s), C++ 1".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_3.p(), c".tq declares 2 field(s), C++ 1".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 },
             );
@@ -7838,7 +8002,7 @@ pub unsafe fn start_TorqueLayoutLoader_OmittedTailStillRejectsAnIndexedField_Tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_33e6);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OmittedTailStillRejectsAnIndexedField".as_ptr(),
@@ -7851,7 +8015,7 @@ pub unsafe fn start_TorqueLayoutLoader_OmittedTailStillRejectsAnIndexedField_Tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7860,16 +8024,20 @@ pub unsafe fn start_TorqueLayoutLoader_OmittedTailStillRejectsAnIndexedField_Tes
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1529,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1529,
             ),
             unique_ptr_33e6::release({
-                *t_4.p() = make_unique_1d37();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TorqueLayoutLoader_OmittedTailStillRejectsAnIndexedField_Test>,
+                >(TestFactoryImpl::<
+                    TorqueLayoutLoader_OmittedTailStillRejectsAnIndexedField_Test,
+                >::internal_new_8fea4());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7922,7 +8090,7 @@ impl TorqueLayoutLoader_VerifierAcceptsTailedRecord_Test {
         {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), *kTestLayoutTailClass.p(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), *kTestLayoutTailClass.p(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulLayoutCompilation(
                 t_1.live(),
                 {
@@ -7950,7 +8118,7 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierAcceptsTailedRecord_Test_test_inf
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_015b);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VerifierAcceptsTailedRecord".as_ptr(),
@@ -7963,7 +8131,7 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierAcceptsTailedRecord_Test_test_inf
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7972,16 +8140,18 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierAcceptsTailedRecord_Test_test_inf
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1537,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1537,
             ),
             unique_ptr_015b::release({
-                *t_4.p() = make_unique_dda5();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TorqueLayoutLoader_VerifierAcceptsTailedRecord_Test>>(
+                    TestFactoryImpl::<TorqueLayoutLoader_VerifierAcceptsTailedRecord_Test>::internal_new_2806d(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -8036,7 +8206,7 @@ impl TorqueLayoutLoader_VerifierRejectsTailIndexMismatch_Test {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
             rt::temp!(t_3, string);
-            string::ctor_0(t_1.p(), *kTestLayoutTailClass.p(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), *kTestLayoutTailClass.p(), rt::zeroed!(allocator<i8>));
             ExpectFailingLayoutCompilation(
                 t_1.live(),
                 {
@@ -8045,7 +8215,7 @@ impl TorqueLayoutLoader_VerifierRejectsTailIndexMismatch_Test {
                 },
                 false,
                 {
-                    string::ctor_0(t_3.p(), c"indexed by".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_3.p(), c"indexed by".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 },
             );
@@ -8069,7 +8239,7 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierRejectsTailIndexMismatch_Test_tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d786);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VerifierRejectsTailIndexMismatch".as_ptr(),
@@ -8082,7 +8252,7 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierRejectsTailIndexMismatch_Test_tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -8091,16 +8261,18 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierRejectsTailIndexMismatch_Test_tes
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1542,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1542,
             ),
             unique_ptr_d786::release({
-                *t_4.p() = make_unique_e375();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TorqueLayoutLoader_VerifierRejectsTailIndexMismatch_Test>>(
+                    TestFactoryImpl::<TorqueLayoutLoader_VerifierRejectsTailIndexMismatch_Test>::internal_new_4cc10(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -8156,7 +8328,7 @@ impl TorqueLayoutLoader_ImporterImportsTailedBodyLessClass_Test {
         {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), *kTestLayoutTailBodyLessClass.p(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), *kTestLayoutTailBodyLessClass.p(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulLayoutCompilation(
                 t_1.live(),
                 {
@@ -8185,7 +8357,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterImportsTailedBodyLessClass_Test_t
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_76f0);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImporterImportsTailedBodyLessClass".as_ptr(),
@@ -8198,7 +8370,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterImportsTailedBodyLessClass_Test_t
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -8207,16 +8379,20 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterImportsTailedBodyLessClass_Test_t
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1547,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1547,
             ),
             unique_ptr_76f0::release({
-                *t_4.p() = make_unique_b2cb();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TorqueLayoutLoader_ImporterImportsTailedBodyLessClass_Test>,
+                >(TestFactoryImpl::<
+                    TorqueLayoutLoader_ImporterImportsTailedBodyLessClass_Test,
+                >::internal_new_6f2a1());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -8271,7 +8447,7 @@ impl TorqueLayoutLoader_ImporterAppliesTypeOverride_Test {
         {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), *kTestLayoutOverrideClass.p(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), *kTestLayoutOverrideClass.p(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulLayoutCompilation(
                 t_1.live(),
                 {
@@ -8299,7 +8475,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterAppliesTypeOverride_Test_test_inf
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6e66);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImporterAppliesTypeOverride".as_ptr(),
@@ -8312,7 +8488,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterAppliesTypeOverride_Test_test_inf
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -8321,16 +8497,18 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterAppliesTypeOverride_Test_test_inf
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1555,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1555,
             ),
             unique_ptr_6e66::release({
-                *t_4.p() = make_unique_53c0();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TorqueLayoutLoader_ImporterAppliesTypeOverride_Test>>(
+                    TestFactoryImpl::<TorqueLayoutLoader_ImporterAppliesTypeOverride_Test>::internal_new_367b0(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -8387,7 +8565,7 @@ impl TorqueLayoutLoader_ImporterRejectsMalformedTypeOverride_Test {
         {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), *kTestLayoutOverrideClass.p(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), *kTestLayoutOverrideClass.p(), rt::zeroed!(allocator<i8>));
             TestCompileTorqueWithLayout(
                 result,
                 t_1.live(),
@@ -8402,7 +8580,7 @@ impl TorqueLayoutLoader_ImporterRejectsMalformedTypeOverride_Test {
         let _result = rt::guard(result);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(vector_TorqueMessage::__Cr_empty_const_29a64(
+                assertion_result: AssertionResult::new_bool_0(vector_TorqueMessage::empty(
                     &raw const (*result).messages,
                 )),
                 expected_result: false,
@@ -8418,9 +8596,10 @@ impl TorqueLayoutLoader_ImporterRejectsMalformedTypeOverride_Test {
                     AssertHelper::ctor_string_view(
                         t_5.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             __size_: 46,
+                            _of: std::marker::PhantomData,
                         },
                         1572,
                         string::to_string_view({
@@ -8439,25 +8618,17 @@ impl TorqueLayoutLoader_ImporterRejectsMalformedTypeOverride_Test {
                 return;
             }
         }
-        let message: *const TorqueMessage = vector_TorqueMessage::__Cr_front_84112(&raw mut (*result).messages);
+        let message = vector_TorqueMessage::front(&raw mut (*result).messages) as *const TorqueMessage;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_8, PolymorphicMatcher_HasSubstrMatcher_string);
-                rt::temp!(t_7, PredicateFormatterFromMatcher_3630);
+                rt::temp!(t_8, PolymorphicMatcher<HasSubstrMatcher_string>);
+                rt::temp!(t_7, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                 MakePredicateFormatterFromMatcher_6e65(t_7.p(), {
-                    testing_HasSubstr_i8_array_i8_array_ref_5009_26d1f(
-                        t_8.p(),
-                        c"unexpected end of input".as_ptr() as *const [i8; 24],
-                    );
+                    HasSubstr::<24>(t_8.p(), c"unexpected end of input".as_ptr() as *const [i8; 24]);
                     t_8.live()
                 });
-                PredicateFormatterFromMatcher_3630::call_string(
-                    &raw mut gtest_ar,
-                    t_7.live(),
-                    c"message.message".as_ptr(),
-                    &raw const (*message).message,
-                );
+                PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_7.live(), c"message.message".as_ptr(), &raw const (*message).message);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8480,7 +8651,7 @@ impl TorqueLayoutLoader_ImporterRejectsMalformedTypeOverride_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
-                    __optional_storage_base_SourcePosition::__Cr_has_value_const_a06c1(
+                    __optional_storage_base_SourcePosition::__Cr_has_value_const_8f61d(
                         &raw const (*message).position.base.base.base.base.base,
                     ),
                 ),
@@ -8497,9 +8668,10 @@ impl TorqueLayoutLoader_ImporterRejectsMalformedTypeOverride_Test {
                     AssertHelper::ctor_string_view(
                         t_14.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             __size_: 46,
+                            _of: std::marker::PhantomData,
                         },
                         1575,
                         string::to_string_view({
@@ -8518,20 +8690,23 @@ impl TorqueLayoutLoader_ImporterRejectsMalformedTypeOverride_Test {
                 return;
             }
         }
-        rt::local!(source_map_scope, ContextualVariable_SourceFileMap_SourceFileMap_Scope);
-        ContextualVariable_SourceFileMap_SourceFileMap_Scope::ctor_SourceFileMap_ref(
+        rt::local!(source_map_scope, ContextualVariable_Scope<SourceFileMap, SourceFileMap>);
+        ContextualVariable_Scope::<SourceFileMap, SourceFileMap>::ctor_SourceFileMap_ref(
             source_map_scope,
-            optional_SourceFileMap::__Cr_op_deref_57652(&raw mut (*result).source_file_map),
+            __Cr_optional_695cf::<SourceFileMap, __optional_move_base_SourceFileMap_0>::__Cr_op_deref_6c06b(
+                &raw mut (*result).source_file_map,
+            ),
         );
         let _source_map_scope = rt::guard(source_map_scope);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_string_i8_array_i8_ptr_i8_ptr_string_ref_i8_array_ref_1415_cbc10(
+            EqHelper::Compare_string_ref::<26>(
                 &raw mut gtest_ar,
                 c"SourceFileMap::PathFromV8Root(message.position->source)".as_ptr(),
                 c"\"src/objects/test-layout.h\"".as_ptr(),
                 SourceFileMap::PathFromV8Root(
-                    (*optional_SourcePosition::__Cr_op_arrow_const_42771(&raw const (*message).position)).source,
+                    (*__Cr_optional_15d95::<SourcePosition>::__Cr_op_arrow_const_ae4a1(&raw const (*message).position))
+                        .source,
                 ),
                 c"src/objects/test-layout.h".as_ptr() as *const [i8; 26],
             );
@@ -8572,7 +8747,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterRejectsMalformedTypeOverride_Test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_92da);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImporterRejectsMalformedTypeOverride".as_ptr(),
@@ -8585,7 +8760,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterRejectsMalformedTypeOverride_Test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -8594,16 +8769,20 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterRejectsMalformedTypeOverride_Test
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1565,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1565,
             ),
             unique_ptr_92da::release({
-                *t_4.p() = __Cr_make_unique_edf7_712_0edf7();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TorqueLayoutLoader_ImporterRejectsMalformedTypeOverride_Test>,
+                >(TestFactoryImpl::<
+                    TorqueLayoutLoader_ImporterRejectsMalformedTypeOverride_Test,
+                >::internal_new_97cb7());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -8660,7 +8839,7 @@ impl TorqueLayoutLoader_ImporterFallsBackToClassPosition_Test {
         {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), *kTestLayoutOverrideClass.p(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), *kTestLayoutOverrideClass.p(), rt::zeroed!(allocator<i8>));
             TestCompileTorqueWithLayout(
                 result,
                 t_1.live(),
@@ -8675,7 +8854,7 @@ impl TorqueLayoutLoader_ImporterFallsBackToClassPosition_Test {
         let _result = rt::guard(result);
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(vector_TorqueMessage::__Cr_empty_const_29a64(
+                assertion_result: AssertionResult::new_bool_0(vector_TorqueMessage::empty(
                     &raw const (*result).messages,
                 )),
                 expected_result: false,
@@ -8691,9 +8870,10 @@ impl TorqueLayoutLoader_ImporterFallsBackToClassPosition_Test {
                     AssertHelper::ctor_string_view(
                         t_5.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             __size_: 46,
+                            _of: std::marker::PhantomData,
                         },
                         1588,
                         string::to_string_view({
@@ -8712,25 +8892,17 @@ impl TorqueLayoutLoader_ImporterFallsBackToClassPosition_Test {
                 return;
             }
         }
-        let message: *const TorqueMessage = vector_TorqueMessage::__Cr_front_84112(&raw mut (*result).messages);
+        let message = vector_TorqueMessage::front(&raw mut (*result).messages) as *const TorqueMessage;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_8, PolymorphicMatcher_HasSubstrMatcher_string);
-                rt::temp!(t_7, PredicateFormatterFromMatcher_3630);
+                rt::temp!(t_8, PolymorphicMatcher<HasSubstrMatcher_string>);
+                rt::temp!(t_7, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                 MakePredicateFormatterFromMatcher_6e65(t_7.p(), {
-                    testing_HasSubstr_i8_array_i8_array_ref_5009_26d1f(
-                        t_8.p(),
-                        c"unexpected end of input".as_ptr() as *const [i8; 24],
-                    );
+                    HasSubstr::<24>(t_8.p(), c"unexpected end of input".as_ptr() as *const [i8; 24]);
                     t_8.live()
                 });
-                PredicateFormatterFromMatcher_3630::call_string(
-                    &raw mut gtest_ar,
-                    t_7.live(),
-                    c"message.message".as_ptr(),
-                    &raw const (*message).message,
-                );
+                PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_7.live(), c"message.message".as_ptr(), &raw const (*message).message);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8753,7 +8925,7 @@ impl TorqueLayoutLoader_ImporterFallsBackToClassPosition_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
-                    __optional_storage_base_SourcePosition::__Cr_has_value_const_a06c1(
+                    __optional_storage_base_SourcePosition::__Cr_has_value_const_8f61d(
                         &raw const (*message).position.base.base.base.base.base,
                     ),
                 ),
@@ -8770,9 +8942,10 @@ impl TorqueLayoutLoader_ImporterFallsBackToClassPosition_Test {
                     AssertHelper::ctor_string_view(
                         t_14.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             __size_: 46,
+                            _of: std::marker::PhantomData,
                         },
                         1591,
                         string::to_string_view({
@@ -8791,29 +8964,24 @@ impl TorqueLayoutLoader_ImporterFallsBackToClassPosition_Test {
                 return;
             }
         }
-        rt::local!(source_map_scope, ContextualVariable_SourceFileMap_SourceFileMap_Scope);
-        ContextualVariable_SourceFileMap_SourceFileMap_Scope::ctor_SourceFileMap_ref(
+        rt::local!(source_map_scope, ContextualVariable_Scope<SourceFileMap, SourceFileMap>);
+        ContextualVariable_Scope::<SourceFileMap, SourceFileMap>::ctor_SourceFileMap_ref(
             source_map_scope,
-            optional_SourceFileMap::__Cr_op_deref_57652(&raw mut (*result).source_file_map),
+            __Cr_optional_695cf::<SourceFileMap, __optional_move_base_SourceFileMap_0>::__Cr_op_deref_6c06b(
+                &raw mut (*result).source_file_map,
+            ),
         );
         let _source_map_scope = rt::guard(source_map_scope);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_17, PolymorphicMatcher_EndsWithMatcher_string);
-                rt::temp!(t_16, PredicateFormatterFromMatcher_e0ac);
+                rt::temp!(t_17, PolymorphicMatcher<EndsWithMatcher_string>);
+                rt::temp!(t_16, PredicateFormatterFromMatcher<PolymorphicMatcher<EndsWithMatcher_string>>);
                 MakePredicateFormatterFromMatcher_2cd2(t_16.p(), {
-                    testing_EndsWith_i8_array_i8_array_ref_5026_81285(t_17.p(), c".tq".as_ptr() as *const [i8; 4]);
+                    EndsWith::<4>(t_17.p(), c".tq".as_ptr() as *const [i8; 4]);
                     t_17.live()
                 });
-                PredicateFormatterFromMatcher_e0ac::call_string(
-                    &raw mut gtest_ar,
-                    t_16.live(),
-                    c"SourceFileMap::PathFromV8Root(message.position->source)".as_ptr(),
-                    SourceFileMap::PathFromV8Root(
-                        (*optional_SourcePosition::__Cr_op_arrow_const_42771(&raw const (*message).position)).source,
-                    ),
-                );
+                PredicateFormatterFromMatcher::<PolymorphicMatcher<EndsWithMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_23844(&raw mut gtest_ar, t_16.live(), c"SourceFileMap::PathFromV8Root(message.position->source)".as_ptr(), SourceFileMap::PathFromV8Root((*__Cr_optional_15d95::<SourcePosition>::__Cr_op_arrow_const_ae4a1(&raw const (*message).position)).source));
             }
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -8852,7 +9020,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterFallsBackToClassPosition_Test_tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a539_4a539);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImporterFallsBackToClassPosition".as_ptr(),
@@ -8865,7 +9033,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterFallsBackToClassPosition_Test_tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -8874,16 +9042,18 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterFallsBackToClassPosition_Test_tes
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1581,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1581,
             ),
             __Cr_unique_ptr_a539_4a539::release({
-                *t_4.p() = make_unique_a7ed();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TorqueLayoutLoader_ImporterFallsBackToClassPosition_Test>>(
+                    TestFactoryImpl::<TorqueLayoutLoader_ImporterFallsBackToClassPosition_Test>::internal_new_5220a(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -8940,7 +9110,7 @@ impl TorqueLayoutLoader_DerivesIntTypeFromWidthAndSign_Test {
             rt::temp!(t_4, string);
             rt::temp!(t_3, string);
             TestScalarClass(t_1.p(), {
-                string::ctor_0(t_2.p(), c"uint32".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_2.p(), c"uint32".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
             ExpectSuccessfulLayoutCompilation(
@@ -8952,7 +9122,7 @@ impl TorqueLayoutLoader_DerivesIntTypeFromWidthAndSign_Test {
                             string::ctor_0(
                                 t_4.p(),
                                 c"{\"kind\": \"int\", \"width\": 4, \"signed\": false}".as_ptr(),
-                                rt::zeroed!(allocator_i8),
+                                rt::zeroed!(allocator<i8>),
                             );
                             t_4.live()
                         },
@@ -8970,7 +9140,7 @@ impl TorqueLayoutLoader_DerivesIntTypeFromWidthAndSign_Test {
             rt::temp!(t_8, string);
             rt::temp!(t_7, string);
             TestScalarClass(t_5.p(), {
-                string::ctor_0(t_6.p(), c"int32".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_6.p(), c"int32".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_6.live()
             });
             ExpectSuccessfulLayoutCompilation(
@@ -8982,7 +9152,7 @@ impl TorqueLayoutLoader_DerivesIntTypeFromWidthAndSign_Test {
                             string::ctor_0(
                                 t_8.p(),
                                 c"{\"kind\": \"int\", \"width\": 4, \"signed\": true}".as_ptr(),
-                                rt::zeroed!(allocator_i8),
+                                rt::zeroed!(allocator<i8>),
                             );
                             t_8.live()
                         },
@@ -9013,7 +9183,7 @@ pub unsafe fn start_TorqueLayoutLoader_DerivesIntTypeFromWidthAndSign_Test_test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a521);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DerivesIntTypeFromWidthAndSign".as_ptr(),
@@ -9026,7 +9196,7 @@ pub unsafe fn start_TorqueLayoutLoader_DerivesIntTypeFromWidthAndSign_Test_test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -9035,16 +9205,18 @@ pub unsafe fn start_TorqueLayoutLoader_DerivesIntTypeFromWidthAndSign_Test_test_
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1597,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1597,
             ),
             unique_ptr_a521::release({
-                *t_4.p() = make_unique_f7b1();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TorqueLayoutLoader_DerivesIntTypeFromWidthAndSign_Test>>(
+                    TestFactoryImpl::<TorqueLayoutLoader_DerivesIntTypeFromWidthAndSign_Test>::internal_new_02f00(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -9106,7 +9278,7 @@ impl TorqueLayoutLoader_DerivesPointerWidthAliasAsUintptr_Test {
             rt::temp!(t_4, string);
             rt::temp!(t_3, string);
             TestScalarClass(t_1.p(), {
-                string::ctor_0(t_2.p(), c"uintptr".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_2.p(), c"uintptr".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
             ExpectSuccessfulLayoutCompilation(
@@ -9159,7 +9331,7 @@ pub unsafe fn start_TorqueLayoutLoader_DerivesPointerWidthAliasAsUintptr_Test_te
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_fc9e_5fc9e);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DerivesPointerWidthAliasAsUintptr".as_ptr(),
@@ -9172,7 +9344,7 @@ pub unsafe fn start_TorqueLayoutLoader_DerivesPointerWidthAliasAsUintptr_Test_te
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -9181,16 +9353,20 @@ pub unsafe fn start_TorqueLayoutLoader_DerivesPointerWidthAliasAsUintptr_Test_te
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1608,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1608,
             ),
             __Cr_unique_ptr_fc9e_5fc9e::release({
-                *t_4.p() = make_unique_a8a6();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TorqueLayoutLoader_DerivesPointerWidthAliasAsUintptr_Test>,
+                >(TestFactoryImpl::<
+                    TorqueLayoutLoader_DerivesPointerWidthAliasAsUintptr_Test,
+                >::internal_new_6110e());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -9252,7 +9428,7 @@ impl TorqueLayoutLoader_PointerSizedIntIsNotItsFixedWidthType_Test {
             rt::temp!(t_3, string);
             rt::temp!(t_7, string);
             TestScalarClass(t_1.p(), {
-                string::ctor_0(t_2.p(), c"uint64".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_2.p(), c"uint64".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
             ExpectFailingLayoutCompilation(
@@ -9285,7 +9461,7 @@ impl TorqueLayoutLoader_PointerSizedIntIsNotItsFixedWidthType_Test {
                 },
                 true,
                 {
-                    string::ctor_0(t_7.p(), c"differs from C++ field".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_7.p(), c"differs from C++ field".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_7.live()
                 },
             );
@@ -9309,7 +9485,7 @@ pub unsafe fn start_TorqueLayoutLoader_PointerSizedIntIsNotItsFixedWidthType_Tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5e79);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PointerSizedIntIsNotItsFixedWidthType".as_ptr(),
@@ -9322,7 +9498,7 @@ pub unsafe fn start_TorqueLayoutLoader_PointerSizedIntIsNotItsFixedWidthType_Tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -9331,16 +9507,20 @@ pub unsafe fn start_TorqueLayoutLoader_PointerSizedIntIsNotItsFixedWidthType_Tes
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1621,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1621,
             ),
             unique_ptr_5e79::release({
-                *t_4.p() = make_unique_e42e();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TorqueLayoutLoader_PointerSizedIntIsNotItsFixedWidthType_Test>,
+                >(TestFactoryImpl::<
+                    TorqueLayoutLoader_PointerSizedIntIsNotItsFixedWidthType_Test,
+                >::internal_new_a02ae());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -9397,7 +9577,7 @@ impl TorqueLayoutLoader_DerivesVoidForZeroSizedField_Test {
             rt::temp!(t_4, string);
             rt::temp!(t_3, string);
             TestScalarClass(t_1.p(), {
-                string::ctor_0(t_2.p(), c"void".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_2.p(), c"void".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
             ExpectSuccessfulLayoutCompilation(
@@ -9409,7 +9589,7 @@ impl TorqueLayoutLoader_DerivesVoidForZeroSizedField_Test {
                             string::ctor_0(
                                 t_4.p(),
                                 c"{\"kind\": \"int\", \"width\": 1, \"signed\": true}".as_ptr(),
-                                rt::zeroed!(allocator_i8),
+                                rt::zeroed!(allocator<i8>),
                             );
                             t_4.live()
                         },
@@ -9440,7 +9620,7 @@ pub unsafe fn start_TorqueLayoutLoader_DerivesVoidForZeroSizedField_Test_test_in
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3a35);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DerivesVoidForZeroSizedField".as_ptr(),
@@ -9453,7 +9633,7 @@ pub unsafe fn start_TorqueLayoutLoader_DerivesVoidForZeroSizedField_Test_test_in
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -9462,16 +9642,18 @@ pub unsafe fn start_TorqueLayoutLoader_DerivesVoidForZeroSizedField_Test_test_in
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1633,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1633,
             ),
             unique_ptr_3a35::release({
-                *t_4.p() = make_unique_d241();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TorqueLayoutLoader_DerivesVoidForZeroSizedField_Test>>(
+                    TestFactoryImpl::<TorqueLayoutLoader_DerivesVoidForZeroSizedField_Test>::internal_new_efbfb(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -9528,7 +9710,7 @@ impl TorqueLayoutLoader_DerivesNamedTypeForEnumStorage_Test {
             rt::temp!(t_4, string);
             rt::temp!(t_3, string);
             TestScalarClass(t_1.p(), {
-                string::ctor_0(t_2.p(), c"uint8".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_2.p(), c"uint8".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
             ExpectSuccessfulLayoutCompilation(
@@ -9540,7 +9722,7 @@ impl TorqueLayoutLoader_DerivesNamedTypeForEnumStorage_Test {
                             string::ctor_0(
                                 t_4.p(),
                                 c"{\"kind\": \"enum\", \"name\": \"uint8\", \"width\": 1, \"signed\": false}".as_ptr(),
-                                rt::zeroed!(allocator_i8),
+                                rt::zeroed!(allocator<i8>),
                             );
                             t_4.live()
                         },
@@ -9571,7 +9753,7 @@ pub unsafe fn start_TorqueLayoutLoader_DerivesNamedTypeForEnumStorage_Test_test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_efeb);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DerivesNamedTypeForEnumStorage".as_ptr(),
@@ -9584,7 +9766,7 @@ pub unsafe fn start_TorqueLayoutLoader_DerivesNamedTypeForEnumStorage_Test_test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -9593,16 +9775,18 @@ pub unsafe fn start_TorqueLayoutLoader_DerivesNamedTypeForEnumStorage_Test_test_
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1641,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1641,
             ),
             unique_ptr_efeb::release({
-                *t_4.p() = __Cr_make_unique_b1ba_712_7b1ba();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TorqueLayoutLoader_DerivesNamedTypeForEnumStorage_Test>>(
+                    TestFactoryImpl::<TorqueLayoutLoader_DerivesNamedTypeForEnumStorage_Test>::internal_new_317e3(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -9670,7 +9854,7 @@ impl TorqueLayoutLoader_ImporterDeclaresBitFieldStructFromRecord_Test {
             rt::temp!(t_4, string);
             rt::temp!(t_3, string);
             TestScalarClass(t_1.p(), {
-                string::ctor_0(t_2.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_2.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
             ExpectSuccessfulLayoutCompilation(
@@ -9680,7 +9864,7 @@ impl TorqueLayoutLoader_ImporterDeclaresBitFieldStructFromRecord_Test {
                         t_3.p(),
                         {
                             TestBitFieldStorage(t_4.p(), {
-                                string::ctor_0(t_5.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"BarBits\", \"type\": \"uint8_t\", \"offset\": 1, \"num_bits\": 3}".as_ptr(), rt::zeroed!(allocator_i8));
+                                string::ctor_0(t_5.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"BarBits\", \"type\": \"uint8_t\", \"offset\": 1, \"num_bits\": 3}".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_5.live()
                             });
                             t_4.live()
@@ -9712,7 +9896,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterDeclaresBitFieldStructFromRecord_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_8736_78736);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImporterDeclaresBitFieldStructFromRecord".as_ptr(),
@@ -9725,7 +9909,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterDeclaresBitFieldStructFromRecord_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -9734,16 +9918,20 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterDeclaresBitFieldStructFromRecord_
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1663,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1663,
             ),
             __Cr_unique_ptr_8736_78736::release({
-                *t_4.p() = make_unique_f74e();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TorqueLayoutLoader_ImporterDeclaresBitFieldStructFromRecord_Test>,
+                >(TestFactoryImpl::<
+                    TorqueLayoutLoader_ImporterDeclaresBitFieldStructFromRecord_Test,
+                >::internal_new_af66f());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -9807,14 +9995,14 @@ impl TorqueLayoutLoader_ImporterReplacesMatchingBitFieldStruct_Test {
                 t_1.p(),
                 {
                     TestBitFieldStruct(t_2.p(), {
-                        string::ctor_0(t_3.p(), c"bar: uint8: 3 bit;".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_3.p(), c"bar: uint8: 3 bit;".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     });
                     t_2.live()
                 },
                 {
                     TestScalarClass(t_4.p(), {
-                        string::ctor_0(t_5.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_5.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_5.live()
                     });
                     t_4.live()
@@ -9827,7 +10015,7 @@ impl TorqueLayoutLoader_ImporterReplacesMatchingBitFieldStruct_Test {
                         t_6.p(),
                         {
                             TestBitFieldStorage(t_7.p(), {
-                                string::ctor_0(t_8.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"BarBits\", \"type\": \"uint8_t\", \"offset\": 1, \"num_bits\": 3}".as_ptr(), rt::zeroed!(allocator_i8));
+                                string::ctor_0(t_8.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"BarBits\", \"type\": \"uint8_t\", \"offset\": 1, \"num_bits\": 3}".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_8.live()
                             });
                             t_7.live()
@@ -9859,7 +10047,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterReplacesMatchingBitFieldStruct_Te
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f876);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImporterReplacesMatchingBitFieldStruct".as_ptr(),
@@ -9872,7 +10060,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterReplacesMatchingBitFieldStruct_Te
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -9881,16 +10069,20 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterReplacesMatchingBitFieldStruct_Te
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1669,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1669,
             ),
             unique_ptr_f876::release({
-                *t_4.p() = make_unique_644b();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TorqueLayoutLoader_ImporterReplacesMatchingBitFieldStruct_Test>,
+                >(TestFactoryImpl::<
+                    TorqueLayoutLoader_ImporterReplacesMatchingBitFieldStruct_Test,
+                >::internal_new_2bc03());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -9955,14 +10147,14 @@ impl TorqueLayoutLoader_ImporterRejectsMismatchedBitFieldStruct_Test {
                 t_1.p(),
                 {
                     TestBitFieldStruct(t_2.p(), {
-                        string::ctor_0(t_3.p(), c"bar: uint8: 2 bit;".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_3.p(), c"bar: uint8: 2 bit;".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     });
                     t_2.live()
                 },
                 {
                     TestScalarClass(t_4.p(), {
-                        string::ctor_0(t_5.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_5.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_5.live()
                     });
                     t_4.live()
@@ -9975,7 +10167,7 @@ impl TorqueLayoutLoader_ImporterRejectsMismatchedBitFieldStruct_Test {
                         t_6.p(),
                         {
                             TestBitFieldStorage(t_7.p(), {
-                                string::ctor_0(t_8.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"BarBits\", \"type\": \"uint8_t\", \"offset\": 1, \"num_bits\": 3}".as_ptr(), rt::zeroed!(allocator_i8));
+                                string::ctor_0(t_8.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"BarBits\", \"type\": \"uint8_t\", \"offset\": 1, \"num_bits\": 3}".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_8.live()
                             });
                             t_7.live()
@@ -9991,7 +10183,7 @@ impl TorqueLayoutLoader_ImporterRejectsMismatchedBitFieldStruct_Test {
                         t_9.p(),
                         c".tq field \"bar: uint8: 2 bit at 1\" differs from C++ field \"bar: uint8: 3 bit at 1\""
                             .as_ptr(),
-                        rt::zeroed!(allocator_i8),
+                        rt::zeroed!(allocator<i8>),
                     );
                     t_9.live()
                 },
@@ -10016,7 +10208,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterRejectsMismatchedBitFieldStruct_T
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_872d);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImporterRejectsMismatchedBitFieldStruct".as_ptr(),
@@ -10029,7 +10221,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterRejectsMismatchedBitFieldStruct_T
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -10038,16 +10230,20 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterRejectsMismatchedBitFieldStruct_T
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1676,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1676,
             ),
             unique_ptr_872d::release({
-                *t_4.p() = make_unique_8657();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TorqueLayoutLoader_ImporterRejectsMismatchedBitFieldStruct_Test>,
+                >(TestFactoryImpl::<
+                    TorqueLayoutLoader_ImporterRejectsMismatchedBitFieldStruct_Test,
+                >::internal_new_95bb6());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -10111,14 +10307,14 @@ impl TorqueLayoutLoader_VerifierAcceptsMatchingBitFieldStruct_Test {
                 t_1.p(),
                 {
                     TestBitFieldStruct(t_2.p(), {
-                        string::ctor_0(t_3.p(), c"bar: uint8: 3 bit;".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_3.p(), c"bar: uint8: 3 bit;".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     });
                     t_2.live()
                 },
                 {
                     TestScalarClass(t_4.p(), {
-                        string::ctor_0(t_5.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_5.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_5.live()
                     });
                     t_4.live()
@@ -10131,7 +10327,7 @@ impl TorqueLayoutLoader_VerifierAcceptsMatchingBitFieldStruct_Test {
                         t_6.p(),
                         {
                             TestBitFieldStorage(t_7.p(), {
-                                string::ctor_0(t_8.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"BarBits\", \"type\": \"uint8_t\", \"offset\": 1, \"num_bits\": 3}".as_ptr(), rt::zeroed!(allocator_i8));
+                                string::ctor_0(t_8.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"BarBits\", \"type\": \"uint8_t\", \"offset\": 1, \"num_bits\": 3}".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_8.live()
                             });
                             t_7.live()
@@ -10163,7 +10359,7 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierAcceptsMatchingBitFieldStruct_Tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0532);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VerifierAcceptsMatchingBitFieldStruct".as_ptr(),
@@ -10176,7 +10372,7 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierAcceptsMatchingBitFieldStruct_Tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -10185,16 +10381,20 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierAcceptsMatchingBitFieldStruct_Tes
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1686,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1686,
             ),
             unique_ptr_0532::release({
-                *t_4.p() = make_unique_f2c8();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TorqueLayoutLoader_VerifierAcceptsMatchingBitFieldStruct_Test>,
+                >(TestFactoryImpl::<
+                    TorqueLayoutLoader_VerifierAcceptsMatchingBitFieldStruct_Test,
+                >::internal_new_12aaf());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -10259,14 +10459,14 @@ impl TorqueLayoutLoader_VerifierRejectsBitFieldCountMismatch_Test {
                 t_1.p(),
                 {
                     TestBitFieldStruct(t_2.p(), {
-                        string::ctor_0(t_3.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_3.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     });
                     t_2.live()
                 },
                 {
                     TestScalarClass(t_4.p(), {
-                        string::ctor_0(t_5.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_5.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_5.live()
                     });
                     t_4.live()
@@ -10279,7 +10479,7 @@ impl TorqueLayoutLoader_VerifierRejectsBitFieldCountMismatch_Test {
                         t_6.p(),
                         {
                             TestBitFieldStorage(t_7.p(), {
-                                string::ctor_0(t_8.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"BarBits\", \"type\": \"uint8_t\", \"offset\": 1, \"num_bits\": 3}".as_ptr(), rt::zeroed!(allocator_i8));
+                                string::ctor_0(t_8.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"BarBits\", \"type\": \"uint8_t\", \"offset\": 1, \"num_bits\": 3}".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_8.live()
                             });
                             t_7.live()
@@ -10294,7 +10494,7 @@ impl TorqueLayoutLoader_VerifierRejectsBitFieldCountMismatch_Test {
                     string::ctor_0(
                         t_9.p(),
                         c"C++ declares 2 bit field(s), Torque has 1".as_ptr(),
-                        rt::zeroed!(allocator_i8),
+                        rt::zeroed!(allocator<i8>),
                     );
                     t_9.live()
                 },
@@ -10319,7 +10519,7 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierRejectsBitFieldCountMismatch_Test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_83ff_b83ff);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VerifierRejectsBitFieldCountMismatch".as_ptr(),
@@ -10332,7 +10532,7 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierRejectsBitFieldCountMismatch_Test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -10341,16 +10541,20 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierRejectsBitFieldCountMismatch_Test
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1693,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1693,
             ),
             __Cr_unique_ptr_83ff_b83ff::release({
-                *t_4.p() = make_unique_2f65();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TorqueLayoutLoader_VerifierRejectsBitFieldCountMismatch_Test>,
+                >(TestFactoryImpl::<
+                    TorqueLayoutLoader_VerifierRejectsBitFieldCountMismatch_Test,
+                >::internal_new_d273f());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -10415,14 +10619,14 @@ impl TorqueLayoutLoader_VerifierRejectsBitFieldNameMismatch_Test {
                 t_1.p(),
                 {
                     TestBitFieldStruct(t_2.p(), {
-                        string::ctor_0(t_3.p(), c"baz: uint8: 3 bit;".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_3.p(), c"baz: uint8: 3 bit;".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     });
                     t_2.live()
                 },
                 {
                     TestScalarClass(t_4.p(), {
-                        string::ctor_0(t_5.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_5.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_5.live()
                     });
                     t_4.live()
@@ -10435,7 +10639,7 @@ impl TorqueLayoutLoader_VerifierRejectsBitFieldNameMismatch_Test {
                         t_6.p(),
                         {
                             TestBitFieldStorage(t_7.p(), {
-                                string::ctor_0(t_8.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"BarBits\", \"type\": \"uint8_t\", \"offset\": 1, \"num_bits\": 3}".as_ptr(), rt::zeroed!(allocator_i8));
+                                string::ctor_0(t_8.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"BarBits\", \"type\": \"uint8_t\", \"offset\": 1, \"num_bits\": 3}".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_8.live()
                             });
                             t_7.live()
@@ -10450,7 +10654,7 @@ impl TorqueLayoutLoader_VerifierRejectsBitFieldNameMismatch_Test {
                     string::ctor_0(
                         t_9.p(),
                         c"C++ bit field 1 is bar, Torque declares baz".as_ptr(),
-                        rt::zeroed!(allocator_i8),
+                        rt::zeroed!(allocator<i8>),
                     );
                     t_9.live()
                 },
@@ -10475,7 +10679,7 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierRejectsBitFieldNameMismatch_Test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c060);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VerifierRejectsBitFieldNameMismatch".as_ptr(),
@@ -10488,7 +10692,7 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierRejectsBitFieldNameMismatch_Test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -10497,16 +10701,20 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierRejectsBitFieldNameMismatch_Test_
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1700,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1700,
             ),
             unique_ptr_c060::release({
-                *t_4.p() = make_unique_c349();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TorqueLayoutLoader_VerifierRejectsBitFieldNameMismatch_Test>,
+                >(TestFactoryImpl::<
+                    TorqueLayoutLoader_VerifierRejectsBitFieldNameMismatch_Test,
+                >::internal_new_7ad7a());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -10571,14 +10779,14 @@ impl TorqueLayoutLoader_VerifierRejectsBitFieldWidthMismatch_Test {
                 t_1.p(),
                 {
                     TestBitFieldStruct(t_2.p(), {
-                        string::ctor_0(t_3.p(), c"bar: uint8: 2 bit;".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_3.p(), c"bar: uint8: 2 bit;".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     });
                     t_2.live()
                 },
                 {
                     TestScalarClass(t_4.p(), {
-                        string::ctor_0(t_5.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_5.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_5.live()
                     });
                     t_4.live()
@@ -10591,7 +10799,7 @@ impl TorqueLayoutLoader_VerifierRejectsBitFieldWidthMismatch_Test {
                         t_6.p(),
                         {
                             TestBitFieldStorage(t_7.p(), {
-                                string::ctor_0(t_8.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"BarBits\", \"type\": \"uint8_t\", \"offset\": 1, \"num_bits\": 3}".as_ptr(), rt::zeroed!(allocator_i8));
+                                string::ctor_0(t_8.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"BarBits\", \"type\": \"uint8_t\", \"offset\": 1, \"num_bits\": 3}".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_8.live()
                             });
                             t_7.live()
@@ -10606,7 +10814,7 @@ impl TorqueLayoutLoader_VerifierRejectsBitFieldWidthMismatch_Test {
                     string::ctor_0(
                         t_9.p(),
                         c"3 bit(s) at 1 in C++, 2 at 1 in Torque".as_ptr(),
-                        rt::zeroed!(allocator_i8),
+                        rt::zeroed!(allocator<i8>),
                     );
                     t_9.live()
                 },
@@ -10631,7 +10839,7 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierRejectsBitFieldWidthMismatch_Test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f1ec);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VerifierRejectsBitFieldWidthMismatch".as_ptr(),
@@ -10644,7 +10852,7 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierRejectsBitFieldWidthMismatch_Test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -10653,16 +10861,20 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierRejectsBitFieldWidthMismatch_Test
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1708,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1708,
             ),
             unique_ptr_f1ec::release({
-                *t_4.p() = make_unique_3f32();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TorqueLayoutLoader_VerifierRejectsBitFieldWidthMismatch_Test>,
+                >(TestFactoryImpl::<
+                    TorqueLayoutLoader_VerifierRejectsBitFieldWidthMismatch_Test,
+                >::internal_new_dde67());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -10722,7 +10934,7 @@ impl TorqueLayoutLoader_VerifierRejectsNonBitFieldTorqueType_Test {
             rt::temp!(t_3, string);
             rt::temp!(t_6, string);
             TestScalarClass(t_1.p(), {
-                string::ctor_0(t_2.p(), c"uint8".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_2.p(), c"uint8".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
             ExpectFailingLayoutCompilation(
@@ -10732,7 +10944,7 @@ impl TorqueLayoutLoader_VerifierRejectsNonBitFieldTorqueType_Test {
                         t_3.p(),
                         {
                             TestBitFieldStorage(t_4.p(), {
-                                string::ctor_0(t_5.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"BarBits\", \"type\": \"uint8_t\", \"offset\": 1, \"num_bits\": 3}".as_ptr(), rt::zeroed!(allocator_i8));
+                                string::ctor_0(t_5.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"BarBits\", \"type\": \"uint8_t\", \"offset\": 1, \"num_bits\": 3}".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_5.live()
                             });
                             t_4.live()
@@ -10747,7 +10959,7 @@ impl TorqueLayoutLoader_VerifierRejectsNonBitFieldTorqueType_Test {
                     string::ctor_0(
                         t_6.p(),
                         c"a bit field group in C++, uint8 in Torque".as_ptr(),
-                        rt::zeroed!(allocator_i8),
+                        rt::zeroed!(allocator<i8>),
                     );
                     t_6.live()
                 },
@@ -10772,7 +10984,7 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierRejectsNonBitFieldTorqueType_Test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_496f);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VerifierRejectsNonBitFieldTorqueType".as_ptr(),
@@ -10785,7 +10997,7 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierRejectsNonBitFieldTorqueType_Test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -10794,16 +11006,20 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierRejectsNonBitFieldTorqueType_Test
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1716,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1716,
             ),
             unique_ptr_496f::release({
-                *t_4.p() = __Cr_make_unique_4f23_712_c4f23();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TorqueLayoutLoader_VerifierRejectsNonBitFieldTorqueType_Test>,
+                >(TestFactoryImpl::<
+                    TorqueLayoutLoader_VerifierRejectsNonBitFieldTorqueType_Test,
+                >::internal_new_4d8fe());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -10863,12 +11079,12 @@ impl TorqueLayoutLoader_VerifierRejectsBitFieldStructNameMismatch_Test {
             rt::temp!(t_4, string);
             rt::temp!(t_3, string);
             TestBitFieldStruct(t_1.p(), {
-                string::ctor_0(t_2.p(), c"bar: uint8: 3 bit;".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_2.p(), c"bar: uint8: 3 bit;".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(&raw mut source, t_1.live(), {
                 TestScalarClass(t_3.p(), {
-                    string::ctor_0(t_4.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_4.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_4.live()
                 });
                 t_3.live()
@@ -10886,8 +11102,8 @@ impl TorqueLayoutLoader_VerifierRejectsBitFieldStructNameMismatch_Test {
                 string::replace(
                     &raw mut source,
                     pos,
-                    string::size({
-                        string::ctor_0(t_5.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::__Cr_size_const_a6eef({
+                        string::ctor_0(t_5.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_5.live()
                     }),
                     c"OtherBits".as_ptr(),
@@ -10903,7 +11119,7 @@ impl TorqueLayoutLoader_VerifierRejectsBitFieldStructNameMismatch_Test {
                 t_6.p(),
                 {
                     TestBitFieldStorage(t_7.p(), {
-                        string::ctor_0(t_8.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"BarBits\", \"type\": \"uint8_t\", \"offset\": 1, \"num_bits\": 3}".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_8.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"BarBits\", \"type\": \"uint8_t\", \"offset\": 1, \"num_bits\": 3}".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_8.live()
                     });
                     t_7.live()
@@ -10915,7 +11131,7 @@ impl TorqueLayoutLoader_VerifierRejectsBitFieldStructNameMismatch_Test {
                 string::ctor_0(
                     t_9.p(),
                     c"the C++ bit field group is Test::BitFields, Torque uses OtherBits".as_ptr(),
-                    rt::zeroed!(allocator_i8),
+                    rt::zeroed!(allocator<i8>),
                 );
                 t_9.live()
             });
@@ -10939,8 +11155,8 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierRejectsBitFieldStructNameMismatch
         rt::temp!(t_1, string);
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_1e64);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        rt::temp!(t_4, __Cr_unique_ptr_1e64_d1e64);
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VerifierRejectsBitFieldStructNameMismatch".as_ptr(),
@@ -10953,7 +11169,7 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierRejectsBitFieldStructNameMismatch
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -10962,16 +11178,20 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierRejectsBitFieldStructNameMismatch
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1723,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1723,
             ),
-            unique_ptr_1e64::release({
-                *t_4.p() = make_unique_b451();
+            __Cr_unique_ptr_1e64_d1e64::release({
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TorqueLayoutLoader_VerifierRejectsBitFieldStructNameMismatch_Test>,
+                >(TestFactoryImpl::<
+                    TorqueLayoutLoader_VerifierRejectsBitFieldStructNameMismatch_Test,
+                >::internal_new_83d59());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -11001,7 +11221,7 @@ pub unsafe fn TestModeEnum(ret: *mut string, name: *const string) {
 pub unsafe fn TestModeBitFieldStorage(ret: *mut string) {
     {
         rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"ModeBit\", \"type\": \"TestScalar::Mode\", \"offset\": 1, \"num_bits\": 1}".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"ModeBit\", \"type\": \"TestScalar::Mode\", \"offset\": 1, \"num_bits\": 1}".as_ptr(), rt::zeroed!(allocator<i8>));
         TestBitFieldStorage(ret, t_1.live());
     }
 }
@@ -11057,14 +11277,14 @@ impl TorqueLayoutLoader_ImporterDerivesClassScopedEnumBitFieldType_Test {
                 t_1.p(),
                 {
                     TestModeEnum(t_2.p(), {
-                        string::ctor_0(t_3.p(), c"TestScalarMode".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_3.p(), c"TestScalarMode".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     });
                     t_2.live()
                 },
                 {
                     TestScalarClass(t_4.p(), {
-                        string::ctor_0(t_5.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_5.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_5.live()
                     });
                     t_4.live()
@@ -11107,7 +11327,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterDerivesClassScopedEnumBitFieldTyp
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b8d1);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImporterDerivesClassScopedEnumBitFieldType".as_ptr(),
@@ -11120,7 +11340,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterDerivesClassScopedEnumBitFieldTyp
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -11129,16 +11349,20 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterDerivesClassScopedEnumBitFieldTyp
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1753,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1753,
             ),
             unique_ptr_b8d1::release({
-                *t_4.p() = make_unique_fd84();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TorqueLayoutLoader_ImporterDerivesClassScopedEnumBitFieldType_Test>,
+                >(TestFactoryImpl::<
+                    TorqueLayoutLoader_ImporterDerivesClassScopedEnumBitFieldType_Test,
+                >::internal_new_84a12());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -11207,7 +11431,7 @@ impl TorqueLayoutLoader_ImporterReplacesBitFieldStructWithClassScopedEnum_Test {
                         t_2.p(),
                         {
                             TestModeEnum(t_3.p(), {
-                                string::ctor_0(t_4.p(), c"TestScalarMode".as_ptr(), rt::zeroed!(allocator_i8));
+                                string::ctor_0(t_4.p(), c"TestScalarMode".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_4.live()
                             });
                             t_3.live()
@@ -11217,7 +11441,7 @@ impl TorqueLayoutLoader_ImporterReplacesBitFieldStructWithClassScopedEnum_Test {
                                 string::ctor_0(
                                     t_6.p(),
                                     c"mode: TestScalarMode: 1 bit;".as_ptr(),
-                                    rt::zeroed!(allocator_i8),
+                                    rt::zeroed!(allocator<i8>),
                                 );
                                 t_6.live()
                             });
@@ -11228,7 +11452,7 @@ impl TorqueLayoutLoader_ImporterReplacesBitFieldStructWithClassScopedEnum_Test {
                 },
                 {
                     TestScalarClass(t_7.p(), {
-                        string::ctor_0(t_8.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_8.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_8.live()
                     });
                     t_7.live()
@@ -11272,7 +11496,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterReplacesBitFieldStructWithClassSc
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_de7f);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImporterReplacesBitFieldStructWithClassScopedEnum".as_ptr(),
@@ -11285,7 +11509,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterReplacesBitFieldStructWithClassSc
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -11294,16 +11518,20 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterReplacesBitFieldStructWithClassSc
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1760,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1760,
             ),
             unique_ptr_de7f::release({
-                *t_4.p() = __Cr_make_unique_a1be_712_9a1be();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TorqueLayoutLoader_ImporterReplacesBitFieldStructWithClassScopedEnum_Test>,
+                >(TestFactoryImpl::<
+                    TorqueLayoutLoader_ImporterReplacesBitFieldStructWithClassScopedEnum_Test,
+                >::internal_new_86650());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -11367,14 +11595,14 @@ impl TorqueLayoutLoader_ImporterRejectsEnumNotNamedAfterCppType_Test {
                 t_1.p(),
                 {
                     TestModeEnum(t_2.p(), {
-                        string::ctor_0(t_3.p(), c"TestMode".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_3.p(), c"TestMode".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     });
                     t_2.live()
                 },
                 {
                     TestScalarClass(t_4.p(), {
-                        string::ctor_0(t_5.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_5.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_5.live()
                     });
                     t_4.live()
@@ -11396,7 +11624,7 @@ impl TorqueLayoutLoader_ImporterRejectsEnumNotNamedAfterCppType_Test {
                 },
                 true,
                 {
-                    string::ctor_0(t_8.p(), c"cannot find \"TestScalarMode\"".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_8.p(), c"cannot find \"TestScalarMode\"".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_8.live()
                 },
             );
@@ -11420,7 +11648,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterRejectsEnumNotNamedAfterCppType_T
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_b225_1b225);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImporterRejectsEnumNotNamedAfterCppType".as_ptr(),
@@ -11433,7 +11661,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterRejectsEnumNotNamedAfterCppType_T
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -11442,16 +11670,20 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterRejectsEnumNotNamedAfterCppType_T
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1768,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1768,
             ),
             __Cr_unique_ptr_b225_1b225::release({
-                *t_4.p() = make_unique_ffde();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TorqueLayoutLoader_ImporterRejectsEnumNotNamedAfterCppType_Test>,
+                >(TestFactoryImpl::<
+                    TorqueLayoutLoader_ImporterRejectsEnumNotNamedAfterCppType_Test,
+                >::internal_new_4f7ac());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -11505,7 +11737,7 @@ impl TorqueLayoutLoader_AcceptsBitFieldNamedType_Test {
             let mut t_1 = rt::room!([bool; 2]);
             *(&raw mut t_1 as *mut bool) = true;
             *(&raw mut t_1 as *mut bool).add(1) = false;
-            let range_1 = initializer_list_bool { __begin_: &raw mut t_1 as *const bool, __size_: 2 };
+            let range_1 = initializer_list::<bool> { __begin_: &raw mut t_1 as *const bool, __size_: 2 };
             for use_cpp_layouts in rt::values(range_1.begin(), range_1.end()) {
                 {
                     rt::temp!(t_4, string);
@@ -11520,14 +11752,14 @@ impl TorqueLayoutLoader_AcceptsBitFieldNamedType_Test {
                         t_2.p(),
                         {
                             TestBitFieldStruct(t_3.p(), {
-                                string::ctor_0(t_4.p(), c"type: uint8: 3 bit;".as_ptr(), rt::zeroed!(allocator_i8));
+                                string::ctor_0(t_4.p(), c"type: uint8: 3 bit;".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_4.live()
                             });
                             t_3.live()
                         },
                         {
                             TestScalarClass(t_5.p(), {
-                                string::ctor_0(t_6.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator_i8));
+                                string::ctor_0(t_6.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_6.live()
                             });
                             t_5.live()
@@ -11540,7 +11772,7 @@ impl TorqueLayoutLoader_AcceptsBitFieldNamedType_Test {
                                 t_7.p(),
                                 {
                                     TestBitFieldStorage(t_8.p(), {
-                                        string::ctor_0(t_9.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"TypeBits\", \"type\": \"uint8_t\", \"offset\": 1, \"num_bits\": 3}".as_ptr(), rt::zeroed!(allocator_i8));
+                                        string::ctor_0(t_9.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"TypeBits\", \"type\": \"uint8_t\", \"offset\": 1, \"num_bits\": 3}".as_ptr(), rt::zeroed!(allocator<i8>));
                                         t_9.live()
                                     });
                                     t_8.live()
@@ -11573,7 +11805,7 @@ pub unsafe fn start_TorqueLayoutLoader_AcceptsBitFieldNamedType_Test_test_info_(
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9571);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AcceptsBitFieldNamedType".as_ptr(),
@@ -11586,7 +11818,7 @@ pub unsafe fn start_TorqueLayoutLoader_AcceptsBitFieldNamedType_Test_test_info_(
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -11595,16 +11827,18 @@ pub unsafe fn start_TorqueLayoutLoader_AcceptsBitFieldNamedType_Test_test_info_(
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1775,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1775,
             ),
             unique_ptr_9571::release({
-                *t_4.p() = make_unique_b108();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TorqueLayoutLoader_AcceptsBitFieldNamedType_Test>>(
+                    TestFactoryImpl::<TorqueLayoutLoader_AcceptsBitFieldNamedType_Test>::internal_new_d27de(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -11670,7 +11904,7 @@ impl TorqueLayoutLoader_ImporterDeclaresBitFieldStructFromCppOnlyBase_Test {
                 t_1.live()
             }), c"\"classes\": [".as_ptr()), c"{\"cpp_name\": \"v8::internal::TestBase\", ".as_ptr()), c"\"base\": \"v8::internal::HeapObject\", \"base_size\": ".as_ptr()), t), c", \"size\": ".as_ptr()), t.wrapping_add(1)), c", \"alignment\": ".as_ptr()), t), c", \"fields\": [{\"cpp_name\": \"value_\", \"offset\": ".as_ptr()), t), c", \"size\": 1, \"storage\": ".as_ptr()), {
                 TestBitFieldStorage(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"BarBits\", \"type\": \"uint8_t\", \"offset\": 1, \"num_bits\": 3}".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_3.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"BarBits\", \"type\": \"uint8_t\", \"offset\": 1, \"num_bits\": 3}".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 });
                 t_2.live()
@@ -11679,7 +11913,7 @@ impl TorqueLayoutLoader_ImporterDeclaresBitFieldStructFromCppOnlyBase_Test {
         {
             rt::temp!(t_4, string);
             rt::temp!(t_5, string);
-            string::ctor_0(t_4.p(), c"\n  @cppObjectLayoutDefinition\n  extern class TestScalar extends HeapObject {\n    value: TestBitFields;\n    other: uint8;\n  }\n".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_4.p(), c"\n  @cppObjectLayoutDefinition\n  extern class TestScalar extends HeapObject {\n    value: TestBitFields;\n    other: uint8;\n  }\n".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulLayoutCompilation(
                 t_4.live(),
                 {
@@ -11709,7 +11943,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterDeclaresBitFieldStructFromCppOnly
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8eea);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImporterDeclaresBitFieldStructFromCppOnlyBase".as_ptr(),
@@ -11722,7 +11956,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterDeclaresBitFieldStructFromCppOnly
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -11731,16 +11965,20 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterDeclaresBitFieldStructFromCppOnly
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1791,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1791,
             ),
             unique_ptr_8eea::release({
-                *t_4.p() = make_unique_a9c4();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TorqueLayoutLoader_ImporterDeclaresBitFieldStructFromCppOnlyBase_Test>,
+                >(TestFactoryImpl::<
+                    TorqueLayoutLoader_ImporterDeclaresBitFieldStructFromCppOnlyBase_Test,
+                >::internal_new_4a72c());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -11753,7 +11991,7 @@ impl TorqueLayoutLoader_ImporterDeclaresBitFieldStructFromCppOnlyBase_Test {
 }
 
 pub unsafe fn TestSmiBitFieldStorage(ret: *mut string) {
-    string::ctor_0(ret, c"{\"kind\": \"smi_bitfield\", \"name\": \"TestFlags\", \"bits\": [{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"CountBits\", \"type\": \"uint32_t\", \"offset\": 1, \"num_bits\": 30}]}".as_ptr(), rt::zeroed!(allocator_i8));
+    string::ctor_0(ret, c"{\"kind\": \"smi_bitfield\", \"name\": \"TestFlags\", \"bits\": [{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"CountBits\", \"type\": \"uint32_t\", \"offset\": 1, \"num_bits\": 30}]}".as_ptr(), rt::zeroed!(allocator<i8>));
 }
 
 pub unsafe fn TestSmiBitFieldStruct(ret: *mut string, count: *const string) {
@@ -11809,7 +12047,7 @@ impl TorqueLayoutLoader_ImporterDeclaresSmiBitFieldStructFromRecord_Test {
             rt::temp!(t_4, string);
             rt::temp!(t_3, string);
             TestScalarClass(t_1.p(), {
-                string::ctor_0(t_2.p(), c"SmiTagged<TestFlags>".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_2.p(), c"SmiTagged<TestFlags>".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
             ExpectSuccessfulLayoutCompilation(
@@ -11849,7 +12087,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterDeclaresSmiBitFieldStructFromReco
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_89a5);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImporterDeclaresSmiBitFieldStructFromRecord".as_ptr(),
@@ -11862,7 +12100,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterDeclaresSmiBitFieldStructFromReco
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -11871,16 +12109,20 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterDeclaresSmiBitFieldStructFromReco
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1839,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1839,
             ),
             unique_ptr_89a5::release({
-                *t_4.p() = make_unique_c8b2();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TorqueLayoutLoader_ImporterDeclaresSmiBitFieldStructFromRecord_Test>,
+                >(TestFactoryImpl::<
+                    TorqueLayoutLoader_ImporterDeclaresSmiBitFieldStructFromRecord_Test,
+                >::internal_new_b4c79());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -11943,14 +12185,14 @@ impl TorqueLayoutLoader_ImporterReplacesMatchingSmiBitFieldStruct_Test {
                 t_1.p(),
                 {
                     TestSmiBitFieldStruct(t_2.p(), {
-                        string::ctor_0(t_3.p(), c"count: uint32: 30 bit;".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_3.p(), c"count: uint32: 30 bit;".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     });
                     t_2.live()
                 },
                 {
                     TestScalarClass(t_4.p(), {
-                        string::ctor_0(t_5.p(), c"SmiTagged<TestFlags>".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_5.p(), c"SmiTagged<TestFlags>".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_5.live()
                     });
                     t_4.live()
@@ -11993,7 +12235,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterReplacesMatchingSmiBitFieldStruct
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e800);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImporterReplacesMatchingSmiBitFieldStruct".as_ptr(),
@@ -12006,7 +12248,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterReplacesMatchingSmiBitFieldStruct
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -12015,16 +12257,20 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterReplacesMatchingSmiBitFieldStruct
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1846,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1846,
             ),
             unique_ptr_e800::release({
-                *t_4.p() = make_unique_7d59();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TorqueLayoutLoader_ImporterReplacesMatchingSmiBitFieldStruct_Test>,
+                >(TestFactoryImpl::<
+                    TorqueLayoutLoader_ImporterReplacesMatchingSmiBitFieldStruct_Test,
+                >::internal_new_59b96());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -12078,7 +12324,7 @@ impl TorqueLayoutLoader_ImporterRejectsSmiBitFieldStructWithWrongParent_Test {
         rt::local!(source, string);
         {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"count: uint32: 30 bit;".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"count: uint32: 30 bit;".as_ptr(), rt::zeroed!(allocator<i8>));
             TestSmiBitFieldStruct(source, t_1.live());
         }
         let _source = rt::guard(source);
@@ -12095,7 +12341,7 @@ impl TorqueLayoutLoader_ImporterRejectsSmiBitFieldStructWithWrongParent_Test {
             rt::temp!(t_7, string);
             op_add_i8_char_traits_i8_allocator_i8_string_ref(t_2.p(), source, {
                 TestScalarClass(t_3.p(), {
-                    string::ctor_0(t_4.p(), c"SmiTagged<TestFlags>".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_4.p(), c"SmiTagged<TestFlags>".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_4.live()
                 });
                 t_3.live()
@@ -12116,7 +12362,7 @@ impl TorqueLayoutLoader_ImporterRejectsSmiBitFieldStructWithWrongParent_Test {
                 },
                 true,
                 {
-                    string::ctor_0(t_7.p(), c".tq extends uint32, C++ uint31".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_7.p(), c".tq extends uint32, C++ uint31".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_7.live()
                 },
             );
@@ -12141,7 +12387,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterRejectsSmiBitFieldStructWithWrong
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_8c8c_f8c8c);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImporterRejectsSmiBitFieldStructWithWrongParent".as_ptr(),
@@ -12154,7 +12400,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterRejectsSmiBitFieldStructWithWrong
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -12163,16 +12409,20 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterRejectsSmiBitFieldStructWithWrong
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1853,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1853,
             ),
             __Cr_unique_ptr_8c8c_f8c8c::release({
-                *t_4.p() = make_unique_1e5c();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TorqueLayoutLoader_ImporterRejectsSmiBitFieldStructWithWrongParent_Test>,
+                >(TestFactoryImpl::<
+                    TorqueLayoutLoader_ImporterRejectsSmiBitFieldStructWithWrongParent_Test,
+                >::internal_new_ce4ce());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -12235,14 +12485,14 @@ impl TorqueLayoutLoader_VerifierAcceptsMatchingSmiBitFieldStruct_Test {
                 t_1.p(),
                 {
                     TestSmiBitFieldStruct(t_2.p(), {
-                        string::ctor_0(t_3.p(), c"count: uint32: 30 bit;".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_3.p(), c"count: uint32: 30 bit;".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     });
                     t_2.live()
                 },
                 {
                     TestScalarClass(t_4.p(), {
-                        string::ctor_0(t_5.p(), c"SmiTagged<TestFlags>".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_5.p(), c"SmiTagged<TestFlags>".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_5.live()
                     });
                     t_4.live()
@@ -12284,7 +12534,7 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierAcceptsMatchingSmiBitFieldStruct_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_728c_f728c);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VerifierAcceptsMatchingSmiBitFieldStruct".as_ptr(),
@@ -12297,7 +12547,7 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierAcceptsMatchingSmiBitFieldStruct_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -12306,16 +12556,20 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierAcceptsMatchingSmiBitFieldStruct_
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1864,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1864,
             ),
             __Cr_unique_ptr_728c_f728c::release({
-                *t_4.p() = make_unique_c997();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TorqueLayoutLoader_VerifierAcceptsMatchingSmiBitFieldStruct_Test>,
+                >(TestFactoryImpl::<
+                    TorqueLayoutLoader_VerifierAcceptsMatchingSmiBitFieldStruct_Test,
+                >::internal_new_2da8b());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -12379,14 +12633,14 @@ impl TorqueLayoutLoader_VerifierRejectsSmiBitFieldWidthMismatch_Test {
                 t_1.p(),
                 {
                     TestSmiBitFieldStruct(t_2.p(), {
-                        string::ctor_0(t_3.p(), c"count: uint32: 29 bit;".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_3.p(), c"count: uint32: 29 bit;".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     });
                     t_2.live()
                 },
                 {
                     TestScalarClass(t_4.p(), {
-                        string::ctor_0(t_5.p(), c"SmiTagged<TestFlags>".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_5.p(), c"SmiTagged<TestFlags>".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_5.live()
                     });
                     t_4.live()
@@ -12411,7 +12665,7 @@ impl TorqueLayoutLoader_VerifierRejectsSmiBitFieldWidthMismatch_Test {
                     string::ctor_0(
                         t_8.p(),
                         c"30 bit(s) at 1 in C++, 29 at 1 in Torque".as_ptr(),
-                        rt::zeroed!(allocator_i8),
+                        rt::zeroed!(allocator<i8>),
                     );
                     t_8.live()
                 },
@@ -12436,7 +12690,7 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierRejectsSmiBitFieldWidthMismatch_T
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9579);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VerifierRejectsSmiBitFieldWidthMismatch".as_ptr(),
@@ -12449,7 +12703,7 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierRejectsSmiBitFieldWidthMismatch_T
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -12458,16 +12712,20 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierRejectsSmiBitFieldWidthMismatch_T
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1871,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1871,
             ),
             unique_ptr_9579::release({
-                *t_4.p() = __Cr_make_unique_d3b0_712_cd3b0();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TorqueLayoutLoader_VerifierRejectsSmiBitFieldWidthMismatch_Test>,
+                >(TestFactoryImpl::<
+                    TorqueLayoutLoader_VerifierRejectsSmiBitFieldWidthMismatch_Test,
+                >::internal_new_c0ace());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -12531,14 +12789,14 @@ impl TorqueLayoutLoader_VerifierRejectsSmiBitFieldWithoutSmiTagged_Test {
                 t_1.p(),
                 {
                     TestSmiBitFieldStruct(t_2.p(), {
-                        string::ctor_0(t_3.p(), c"count: uint32: 30 bit;".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_3.p(), c"count: uint32: 30 bit;".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     });
                     t_2.live()
                 },
                 {
                     TestScalarClass(t_4.p(), {
-                        string::ctor_0(t_5.p(), c"Smi".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_5.p(), c"Smi".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_5.live()
                     });
                     t_4.live()
@@ -12563,7 +12821,7 @@ impl TorqueLayoutLoader_VerifierRejectsSmiBitFieldWithoutSmiTagged_Test {
                     string::ctor_0(
                         t_8.p(),
                         c"a bit field group in a Smi in C++, Smi in Torque".as_ptr(),
-                        rt::zeroed!(allocator_i8),
+                        rt::zeroed!(allocator<i8>),
                     );
                     t_8.live()
                 },
@@ -12589,7 +12847,7 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierRejectsSmiBitFieldWithoutSmiTagge
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ad0d);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VerifierRejectsSmiBitFieldWithoutSmiTagged".as_ptr(),
@@ -12602,7 +12860,7 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierRejectsSmiBitFieldWithoutSmiTagge
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -12611,16 +12869,20 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierRejectsSmiBitFieldWithoutSmiTagge
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1879,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1879,
             ),
             unique_ptr_ad0d::release({
-                *t_4.p() = make_unique_b223();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TorqueLayoutLoader_VerifierRejectsSmiBitFieldWithoutSmiTagged_Test>,
+                >(TestFactoryImpl::<
+                    TorqueLayoutLoader_VerifierRejectsSmiBitFieldWithoutSmiTagged_Test,
+                >::internal_new_230fd());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -12676,7 +12938,7 @@ impl TorqueLayoutLoader_AcceptsBitFieldGap_Test {
             rt::temp!(t_4, string);
             rt::temp!(t_3, string);
             TestScalarClass(t_1.p(), {
-                string::ctor_0(t_2.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_2.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
             ExpectSuccessfulLayoutCompilation(
@@ -12686,7 +12948,7 @@ impl TorqueLayoutLoader_AcceptsBitFieldGap_Test {
                         t_3.p(),
                         {
                             TestBitFieldStorage(t_4.p(), {
-                                string::ctor_0(t_5.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"BarBits\", \"type\": \"uint8_t\", \"offset\": 2, \"num_bits\": 3}".as_ptr(), rt::zeroed!(allocator_i8));
+                                string::ctor_0(t_5.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"BarBits\", \"type\": \"uint8_t\", \"offset\": 2, \"num_bits\": 3}".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_5.live()
                             });
                             t_4.live()
@@ -12716,7 +12978,7 @@ pub unsafe fn start_TorqueLayoutLoader_AcceptsBitFieldGap_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1006_51006);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AcceptsBitFieldGap".as_ptr(),
@@ -12729,7 +12991,7 @@ pub unsafe fn start_TorqueLayoutLoader_AcceptsBitFieldGap_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -12738,16 +13000,18 @@ pub unsafe fn start_TorqueLayoutLoader_AcceptsBitFieldGap_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1887,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1887,
             ),
             __Cr_unique_ptr_1006_51006::release({
-                *t_4.p() = make_unique_74a6();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TorqueLayoutLoader_AcceptsBitFieldGap_Test>>(
+                    TestFactoryImpl::<TorqueLayoutLoader_AcceptsBitFieldGap_Test>::internal_new_24e8d(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -12807,7 +13071,7 @@ impl TorqueLayoutLoader_RejectsBitFieldNameThatDoesNotRoundTrip_Test {
             rt::temp!(t_3, string);
             rt::temp!(t_6, string);
             TestScalarClass(t_1.p(), {
-                string::ctor_0(t_2.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_2.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
             ExpectFailingLayoutCompilation(
@@ -12821,7 +13085,7 @@ impl TorqueLayoutLoader_RejectsBitFieldNameThatDoesNotRoundTrip_Test {
                                     t_5.p(),
                                     c"{\"cpp_name\": \"isFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}"
                                         .as_ptr(),
-                                    rt::zeroed!(allocator_i8),
+                                    rt::zeroed!(allocator<i8>),
                                 );
                                 t_5.live()
                             });
@@ -12837,7 +13101,7 @@ impl TorqueLayoutLoader_RejectsBitFieldNameThatDoesNotRoundTrip_Test {
                     string::ctor_0(
                         t_6.p(),
                         c"cannot be derived from a Torque field name".as_ptr(),
-                        rt::zeroed!(allocator_i8),
+                        rt::zeroed!(allocator<i8>),
                     );
                     t_6.live()
                 },
@@ -12862,7 +13126,7 @@ pub unsafe fn start_TorqueLayoutLoader_RejectsBitFieldNameThatDoesNotRoundTrip_T
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7a0a);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RejectsBitFieldNameThatDoesNotRoundTrip".as_ptr(),
@@ -12875,7 +13139,7 @@ pub unsafe fn start_TorqueLayoutLoader_RejectsBitFieldNameThatDoesNotRoundTrip_T
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -12884,16 +13148,20 @@ pub unsafe fn start_TorqueLayoutLoader_RejectsBitFieldNameThatDoesNotRoundTrip_T
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1899,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1899,
             ),
             unique_ptr_7a0a::release({
-                *t_4.p() = __Cr_make_unique_147d_712_1147d();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TorqueLayoutLoader_RejectsBitFieldNameThatDoesNotRoundTrip_Test>,
+                >(TestFactoryImpl::<
+                    TorqueLayoutLoader_RejectsBitFieldNameThatDoesNotRoundTrip_Test,
+                >::internal_new_6d113());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -12953,7 +13221,7 @@ impl TorqueLayoutLoader_RejectsBitFieldNameWithoutTheExpectedSuffix_Test {
             rt::temp!(t_3, string);
             rt::temp!(t_6, string);
             TestScalarClass(t_1.p(), {
-                string::ctor_0(t_2.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_2.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
             ExpectFailingLayoutCompilation(
@@ -12963,7 +13231,7 @@ impl TorqueLayoutLoader_RejectsBitFieldNameWithoutTheExpectedSuffix_Test {
                         t_3.p(),
                         {
                             TestBitFieldStorage(t_4.p(), {
-                                string::ctor_0(t_5.p(), c"{\"cpp_name\": \"IsFooBits\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}".as_ptr(), rt::zeroed!(allocator_i8));
+                                string::ctor_0(t_5.p(), c"{\"cpp_name\": \"IsFooBits\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_5.live()
                             });
                             t_4.live()
@@ -12975,7 +13243,7 @@ impl TorqueLayoutLoader_RejectsBitFieldNameWithoutTheExpectedSuffix_Test {
                 },
                 true,
                 {
-                    string::ctor_0(t_6.p(), c"does not end in \"Bit\"".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_6.p(), c"does not end in \"Bit\"".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 },
             );
@@ -13000,7 +13268,7 @@ pub unsafe fn start_TorqueLayoutLoader_RejectsBitFieldNameWithoutTheExpectedSuff
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cf3d);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RejectsBitFieldNameWithoutTheExpectedSuffix".as_ptr(),
@@ -13013,7 +13281,7 @@ pub unsafe fn start_TorqueLayoutLoader_RejectsBitFieldNameWithoutTheExpectedSuff
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -13022,16 +13290,20 @@ pub unsafe fn start_TorqueLayoutLoader_RejectsBitFieldNameWithoutTheExpectedSuff
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1910,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1910,
             ),
             unique_ptr_cf3d::release({
-                *t_4.p() = make_unique_9313();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TorqueLayoutLoader_RejectsBitFieldNameWithoutTheExpectedSuffix_Test>,
+                >(TestFactoryImpl::<
+                    TorqueLayoutLoader_RejectsBitFieldNameWithoutTheExpectedSuffix_Test,
+                >::internal_new_fb2f7());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -13087,7 +13359,7 @@ impl TorqueLayoutLoader_DerivesWrappedPointerTypes_Test {
             rt::temp!(t_4, string);
             rt::temp!(t_3, string);
             TestScalarClass(t_1.p(), {
-                string::ctor_0(t_2.p(), c"ExternalPointer".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_2.p(), c"ExternalPointer".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
             ExpectSuccessfulLayoutCompilation(
@@ -13099,7 +13371,7 @@ impl TorqueLayoutLoader_DerivesWrappedPointerTypes_Test {
                             string::ctor_0(
                                 t_4.p(),
                                 c"{\"kind\": \"external_pointer\", \"tag\": \"kTestTag\"}".as_ptr(),
-                                rt::zeroed!(allocator_i8),
+                                rt::zeroed!(allocator<i8>),
                             );
                             t_4.live()
                         },
@@ -13129,7 +13401,7 @@ pub unsafe fn start_TorqueLayoutLoader_DerivesWrappedPointerTypes_Test_test_info
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d99c);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DerivesWrappedPointerTypes".as_ptr(),
@@ -13142,7 +13414,7 @@ pub unsafe fn start_TorqueLayoutLoader_DerivesWrappedPointerTypes_Test_test_info
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -13151,16 +13423,18 @@ pub unsafe fn start_TorqueLayoutLoader_DerivesWrappedPointerTypes_Test_test_info
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1921,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1921,
             ),
             unique_ptr_d99c::release({
-                *t_4.p() = make_unique_8593();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TorqueLayoutLoader_DerivesWrappedPointerTypes_Test>>(
+                    TestFactoryImpl::<TorqueLayoutLoader_DerivesWrappedPointerTypes_Test>::internal_new_dd620(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -13217,7 +13491,7 @@ impl TorqueLayoutLoader_RejectsUnknownStorageKind_Test {
             rt::temp!(t_3, string);
             rt::temp!(t_5, string);
             TestScalarClass(t_1.p(), {
-                string::ctor_0(t_2.p(), c"uint32".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_2.p(), c"uint32".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
             ExpectFailingLayoutCompilation(
@@ -13226,7 +13500,7 @@ impl TorqueLayoutLoader_RejectsUnknownStorageKind_Test {
                     TestScalarJson(
                         t_3.p(),
                         {
-                            string::ctor_0(t_4.p(), c"{\"kind\": \"quantum\"}".as_ptr(), rt::zeroed!(allocator_i8));
+                            string::ctor_0(t_4.p(), c"{\"kind\": \"quantum\"}".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_4.live()
                         },
                         4,
@@ -13236,7 +13510,7 @@ impl TorqueLayoutLoader_RejectsUnknownStorageKind_Test {
                 },
                 true,
                 {
-                    string::ctor_0(t_5.p(), c"unknown storage kind".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_5.p(), c"unknown storage kind".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_5.live()
                 },
             );
@@ -13259,7 +13533,7 @@ pub unsafe fn start_TorqueLayoutLoader_RejectsUnknownStorageKind_Test_test_info_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_2e0e_72e0e);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RejectsUnknownStorageKind".as_ptr(),
@@ -13272,7 +13546,7 @@ pub unsafe fn start_TorqueLayoutLoader_RejectsUnknownStorageKind_Test_test_info_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -13281,16 +13555,18 @@ pub unsafe fn start_TorqueLayoutLoader_RejectsUnknownStorageKind_Test_test_info_
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1929,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1929,
             ),
             __Cr_unique_ptr_2e0e_72e0e::release({
-                *t_4.p() = make_unique_81ce();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TorqueLayoutLoader_RejectsUnknownStorageKind_Test>>(
+                    TestFactoryImpl::<TorqueLayoutLoader_RejectsUnknownStorageKind_Test>::internal_new_3b704(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -13347,7 +13623,7 @@ impl TorqueLayoutLoader_RejectsUnknownAnnotation_Test {
             rt::temp!(t_3, string);
             rt::temp!(t_5, string);
             TestScalarClass(t_1.p(), {
-                string::ctor_0(t_2.p(), c"uint32".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_2.p(), c"uint32".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
             ExpectFailingLayoutCompilation(
@@ -13359,7 +13635,7 @@ impl TorqueLayoutLoader_RejectsUnknownAnnotation_Test {
                             string::ctor_0(
                                 t_4.p(),
                                 c"{\"kind\": \"int\", \"width\": 4, \"signed\": false}".as_ptr(),
-                                rt::zeroed!(allocator_i8),
+                                rt::zeroed!(allocator<i8>),
                             );
                             t_4.live()
                         },
@@ -13370,7 +13646,7 @@ impl TorqueLayoutLoader_RejectsUnknownAnnotation_Test {
                 },
                 true,
                 {
-                    string::ctor_0(t_5.p(), c"unknown annotation V8_TQ_BOGUS".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_5.p(), c"unknown annotation V8_TQ_BOGUS".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_5.live()
                 },
             );
@@ -13393,7 +13669,7 @@ pub unsafe fn start_TorqueLayoutLoader_RejectsUnknownAnnotation_Test_test_info_(
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_35f9);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RejectsUnknownAnnotation".as_ptr(),
@@ -13406,7 +13682,7 @@ pub unsafe fn start_TorqueLayoutLoader_RejectsUnknownAnnotation_Test_test_info_(
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -13415,16 +13691,18 @@ pub unsafe fn start_TorqueLayoutLoader_RejectsUnknownAnnotation_Test_test_info_(
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1935,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1935,
             ),
             unique_ptr_35f9::release({
-                *t_4.p() = make_unique_9304();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TorqueLayoutLoader_RejectsUnknownAnnotation_Test>>(
+                    TestFactoryImpl::<TorqueLayoutLoader_RejectsUnknownAnnotation_Test>::internal_new_f3789(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -13482,7 +13760,7 @@ impl TorqueLayoutLoader_RejectsAnnotationWithWrongArity_Test {
             rt::temp!(t_3, string);
             rt::temp!(t_5, string);
             TestScalarClass(t_1.p(), {
-                string::ctor_0(t_2.p(), c"uint32".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_2.p(), c"uint32".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
             ExpectFailingLayoutCompilation(
@@ -13494,7 +13772,7 @@ impl TorqueLayoutLoader_RejectsAnnotationWithWrongArity_Test {
                             string::ctor_0(
                                 t_4.p(),
                                 c"{\"kind\": \"int\", \"width\": 4, \"signed\": false}".as_ptr(),
-                                rt::zeroed!(allocator_i8),
+                                rt::zeroed!(allocator<i8>),
                             );
                             t_4.live()
                         },
@@ -13505,7 +13783,7 @@ impl TorqueLayoutLoader_RejectsAnnotationWithWrongArity_Test {
                 },
                 true,
                 {
-                    string::ctor_0(t_5.p(), c"V8_TQ_CONST takes no argument".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_5.p(), c"V8_TQ_CONST takes no argument".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_5.live()
                 },
             );
@@ -13517,7 +13795,7 @@ impl TorqueLayoutLoader_RejectsAnnotationWithWrongArity_Test {
             rt::temp!(t_8, string);
             rt::temp!(t_10, string);
             TestScalarClass(t_6.p(), {
-                string::ctor_0(t_7.p(), c"uint32".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_7.p(), c"uint32".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_7.live()
             });
             ExpectFailingLayoutCompilation(
@@ -13529,7 +13807,7 @@ impl TorqueLayoutLoader_RejectsAnnotationWithWrongArity_Test {
                             string::ctor_0(
                                 t_9.p(),
                                 c"{\"kind\": \"int\", \"width\": 4, \"signed\": false}".as_ptr(),
-                                rt::zeroed!(allocator_i8),
+                                rt::zeroed!(allocator<i8>),
                             );
                             t_9.live()
                         },
@@ -13540,7 +13818,7 @@ impl TorqueLayoutLoader_RejectsAnnotationWithWrongArity_Test {
                 },
                 true,
                 {
-                    string::ctor_0(t_10.p(), c"V8_TQ_NAME needs an argument".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_10.p(), c"V8_TQ_NAME needs an argument".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_10.live()
                 },
             );
@@ -13564,7 +13842,7 @@ pub unsafe fn start_TorqueLayoutLoader_RejectsAnnotationWithWrongArity_Test_test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8be2);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RejectsAnnotationWithWrongArity".as_ptr(),
@@ -13577,7 +13855,7 @@ pub unsafe fn start_TorqueLayoutLoader_RejectsAnnotationWithWrongArity_Test_test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -13586,16 +13864,18 @@ pub unsafe fn start_TorqueLayoutLoader_RejectsAnnotationWithWrongArity_Test_test
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1943,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1943,
             ),
             unique_ptr_8be2::release({
-                *t_4.p() = make_unique_bd44();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TorqueLayoutLoader_RejectsAnnotationWithWrongArity_Test>>(
+                    TestFactoryImpl::<TorqueLayoutLoader_RejectsAnnotationWithWrongArity_Test>::internal_new_b6397(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -13654,7 +13934,7 @@ impl TorqueLayoutLoader_RejectsAnnotationOnTheWrongDeclaration_Test {
             rt::temp!(t_3, string);
             rt::temp!(t_5, string);
             TestScalarClass(t_1.p(), {
-                string::ctor_0(t_2.p(), c"uint32".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_2.p(), c"uint32".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
             ExpectFailingLayoutCompilation(
@@ -13666,7 +13946,7 @@ impl TorqueLayoutLoader_RejectsAnnotationOnTheWrongDeclaration_Test {
                             string::ctor_0(
                                 t_4.p(),
                                 c"{\"kind\": \"int\", \"width\": 4, \"signed\": false}".as_ptr(),
-                                rt::zeroed!(allocator_i8),
+                                rt::zeroed!(allocator<i8>),
                             );
                             t_4.live()
                         },
@@ -13680,7 +13960,7 @@ impl TorqueLayoutLoader_RejectsAnnotationOnTheWrongDeclaration_Test {
                     string::ctor_0(
                         t_5.p(),
                         c"V8_TQ_TAIL_LENGTH is not allowed here".as_ptr(),
-                        rt::zeroed!(allocator_i8),
+                        rt::zeroed!(allocator<i8>),
                     );
                     t_5.live()
                 },
@@ -13705,7 +13985,7 @@ pub unsafe fn start_TorqueLayoutLoader_RejectsAnnotationOnTheWrongDeclaration_Te
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_671d);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RejectsAnnotationOnTheWrongDeclaration".as_ptr(),
@@ -13718,7 +13998,7 @@ pub unsafe fn start_TorqueLayoutLoader_RejectsAnnotationOnTheWrongDeclaration_Te
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -13727,16 +14007,20 @@ pub unsafe fn start_TorqueLayoutLoader_RejectsAnnotationOnTheWrongDeclaration_Te
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1956,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1956,
             ),
             unique_ptr_671d::release({
-                *t_4.p() = make_unique_9807();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TorqueLayoutLoader_RejectsAnnotationOnTheWrongDeclaration_Test>,
+                >(TestFactoryImpl::<
+                    TorqueLayoutLoader_RejectsAnnotationOnTheWrongDeclaration_Test,
+                >::internal_new_bb80b());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -13794,7 +14078,7 @@ impl TorqueLayoutLoader_RejectsConflictingSynchronizationAnnotations_Test {
             rt::temp!(t_3, string);
             rt::temp!(t_5, string);
             TestScalarClass(t_1.p(), {
-                string::ctor_0(t_2.p(), c"uint32".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_2.p(), c"uint32".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
             ExpectFailingLayoutCompilation(
@@ -13806,7 +14090,7 @@ impl TorqueLayoutLoader_RejectsConflictingSynchronizationAnnotations_Test {
                             string::ctor_0(
                                 t_4.p(),
                                 c"{\"kind\": \"int\", \"width\": 4, \"signed\": false}".as_ptr(),
-                                rt::zeroed!(allocator_i8),
+                                rt::zeroed!(allocator<i8>),
                             );
                             t_4.live()
                         },
@@ -13817,7 +14101,7 @@ impl TorqueLayoutLoader_RejectsConflictingSynchronizationAnnotations_Test {
                 },
                 true,
                 {
-                    string::ctor_0(t_5.p(), c"on the same member".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_5.p(), c"on the same member".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_5.live()
                 },
             );
@@ -13842,7 +14126,7 @@ pub unsafe fn start_TorqueLayoutLoader_RejectsConflictingSynchronizationAnnotati
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_badf);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RejectsConflictingSynchronizationAnnotations".as_ptr(),
@@ -13855,7 +14139,7 @@ pub unsafe fn start_TorqueLayoutLoader_RejectsConflictingSynchronizationAnnotati
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -13864,16 +14148,20 @@ pub unsafe fn start_TorqueLayoutLoader_RejectsConflictingSynchronizationAnnotati
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1965,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1965,
             ),
             unique_ptr_badf::release({
-                *t_4.p() = make_unique_b34a();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TorqueLayoutLoader_RejectsConflictingSynchronizationAnnotations_Test>,
+                >(TestFactoryImpl::<
+                    TorqueLayoutLoader_RejectsConflictingSynchronizationAnnotations_Test,
+                >::internal_new_4dc07());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -13929,7 +14217,7 @@ impl TorqueLayoutLoader_AppliesFieldNameAnnotation_Test {
             rt::temp!(t_4, string);
             rt::temp!(t_3, string);
             TestScalarClass(t_1.p(), {
-                string::ctor_0(t_2.p(), c"renamed: uint32".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_2.p(), c"renamed: uint32".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
             ExpectSuccessfulLayoutCompilation(
@@ -13941,7 +14229,7 @@ impl TorqueLayoutLoader_AppliesFieldNameAnnotation_Test {
                             string::ctor_0(
                                 t_4.p(),
                                 c"{\"kind\": \"int\", \"width\": 4, \"signed\": false}".as_ptr(),
-                                rt::zeroed!(allocator_i8),
+                                rt::zeroed!(allocator<i8>),
                             );
                             t_4.live()
                         },
@@ -13971,7 +14259,7 @@ pub unsafe fn start_TorqueLayoutLoader_AppliesFieldNameAnnotation_Test_test_info
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6974);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AppliesFieldNameAnnotation".as_ptr(),
@@ -13984,7 +14272,7 @@ pub unsafe fn start_TorqueLayoutLoader_AppliesFieldNameAnnotation_Test_test_info
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -13993,16 +14281,18 @@ pub unsafe fn start_TorqueLayoutLoader_AppliesFieldNameAnnotation_Test_test_info
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1974,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1974,
             ),
             unique_ptr_6974::release({
-                *t_4.p() = make_unique_9193();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TorqueLayoutLoader_AppliesFieldNameAnnotation_Test>>(
+                    TestFactoryImpl::<TorqueLayoutLoader_AppliesFieldNameAnnotation_Test>::internal_new_94c48(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -14058,7 +14348,7 @@ impl TorqueLayoutLoader_ImporterAppliesNamedExtent_Test {
         {
             rt::temp!(t_1, string);
             rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), *kTestLayoutNamedExtentClass.p(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), *kTestLayoutNamedExtentClass.p(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulLayoutCompilation(
                 t_1.live(),
                 {
@@ -14086,7 +14376,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterAppliesNamedExtent_Test_test_info
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3b91);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImporterAppliesNamedExtent".as_ptr(),
@@ -14099,7 +14389,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterAppliesNamedExtent_Test_test_info
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -14108,16 +14398,18 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterAppliesNamedExtent_Test_test_info
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1982,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                 1982,
             ),
             unique_ptr_3b91::release({
-                *t_4.p() = make_unique_01e0();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TorqueLayoutLoader_ImporterAppliesNamedExtent_Test>>(
+                    TestFactoryImpl::<TorqueLayoutLoader_ImporterAppliesNamedExtent_Test>::internal_new_bd0b9(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

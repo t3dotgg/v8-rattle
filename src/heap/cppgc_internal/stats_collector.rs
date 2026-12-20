@@ -6,16 +6,16 @@
 
 use crate::include::cppgc::heap::{Heap_MarkingType, Heap_SweepingType, heap_marking_type, heap_sweeping_type};
 use crate::include::cppgc::platform::Platform;
+use crate::lib::__algorithm::find::__Cr_find_T_T_T_232_a6d55;
 use crate::lib::__algorithm::remove::remove_e598;
-use crate::lib::__atomic::atomic::{__atomic_base_usize_0, __atomic_base_usize_1, atomic_usize};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_usize_0};
 use crate::lib::__atomic::memory_order::{memory_order_relaxed, memory_order_seq_cst};
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
 use crate::lib::__math::abs::abs_i32;
+use crate::lib::__memory::unique_ptr::unique_ptr_MetricRecorder;
+use crate::lib::__vector::vector::vector_AllocationObserver_ptr;
 use crate::src::base::atomicops::{Relaxed_AtomicIncrement_isize, Relaxed_Load_isize};
-use crate::src::base::platform::time::{TimeDelta, TimeTicks};
-use crate::src::copies::lib::__algorithm::find::find_dca0;
-use crate::src::copies::lib::__iterator::wrap_iter::__wrap_iter_const_AllocationObserver_ptr_ptr;
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_MetricRecorder;
-use crate::src::copies::lib::__vector::vector::vector_AllocationObserver_ptr;
+use crate::src::base::platform::time::{TimeBase, TimeDelta, TimeTicks};
 use crate::src::heap::cppgc_internal::heap_config::{
     CollectionType, MarkingConfig_IsForcedGC, collection_type, marking_config_is_forced_gc,
 };
@@ -33,22 +33,22 @@ impl StatsCollector {
         (*this).marked_bytes_so_far_ = 0;
         (*this).memory_allocated_bytes_ = 0;
         (*this).memory_freed_bytes_since_end_of_marking_ = 0;
-        (*this).discarded_bytes_ = atomic_usize::new_usize(0);
+        (*this).discarded_bytes_ = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
         (*this).allocation_observers_ = vector_AllocationObserver_ptr::new();
         (*this).allocation_observer_deleted_ = false;
         (*this).gc_state_ = stats_collector_garbage_collection_state::kNotRunning;
         StatsCollector_Event::ctor(&raw mut (*this).current_);
         StatsCollector_Event::ctor(&raw mut (*this).previous_);
-        (*this).metric_recorder_ = unique_ptr_MetricRecorder::new_default_delete_MetricRecorder_0();
+        (*this).metric_recorder_ = unique_ptr_MetricRecorder::new_157();
         (*this).platform_ = platform;
     }
 
     pub unsafe fn RegisterObserver(this: *mut Self, observer: *mut StatsCollector_AllocationObserver) {
-        vector_AllocationObserver_ptr::push_back(&raw mut (*this).allocation_observers_, &raw const observer);
+        vector_AllocationObserver_ptr::__Cr_push_back_T_7444b(&raw mut (*this).allocation_observers_, observer);
     }
 
     pub unsafe fn UnregisterObserver(this: *mut Self, observer: *mut StatsCollector_AllocationObserver) {
-        let it = find_dca0(
+        let it = __Cr_find_T_T_T_232_a6d55::<StatsCollector_AllocationObserver>(
             vector_AllocationObserver_ptr::begin(&raw mut (*this).allocation_observers_),
             vector_AllocationObserver_ptr::end(&raw mut (*this).allocation_observers_),
             &raw const observer,
@@ -61,13 +61,13 @@ impl StatsCollector {
         // The current GC may not have been started. This is ok as recording considers
         // the whole time range between garbage collections.
         (*this).allocated_bytes_since_safepoint_ =
-            ((*this).allocated_bytes_since_safepoint_ as usize).wrapping_add(bytes) as isize;
+            (*this).allocated_bytes_since_safepoint_.wrapping_add(bytes as isize);
     }
 
     pub unsafe fn NotifyExplicitFree(this: *mut Self, bytes: usize) {
         // See IncreaseAllocatedObjectSize for lifetime of the counter.
         (*this).explicitly_freed_bytes_since_safepoint_ =
-            ((*this).explicitly_freed_bytes_since_safepoint_ as usize).wrapping_add(bytes) as isize;
+            (*this).explicitly_freed_bytes_since_safepoint_.wrapping_add(bytes as isize);
     }
 
     pub unsafe fn NotifySafePointForConservativeCollection(this: *mut Self) {
@@ -117,7 +117,7 @@ impl StatsCollector_AllocatedObjectSizeSafepointImpl_Lambda {
     pub unsafe fn call(this: *const Self, observer: *mut StatsCollector_AllocationObserver) {
         // Recompute delta here so that a GC finalization is able to clear the
         // delta for other observer calls.
-        let delta: isize = (*(*this).this_)
+        let delta = (*(*this).this_)
             .allocated_bytes_since_safepoint_
             .wrapping_sub((*(*this).this_).explicitly_freed_bytes_since_safepoint_);
         if delta < 0 {
@@ -146,15 +146,17 @@ impl StatsCollector_Event {
         (*this).marked_bytes = 0;
         (*this).object_size_before_sweep_bytes = usize::MAX;
         (*this).memory_size_before_sweep_bytes = usize::MAX;
-        (*this).epoch = __atomic_base_usize_1::fetch_add(
-            StatsCollector_Event_ctor_epoch_counter.p() as *mut __atomic_base_usize_1,
+        (*this).epoch = __Cr___atomic_base_b8bb1::<usize>::fetch_add_usize(
+            StatsCollector_Event_ctor_epoch_counter.p() as *mut __Cr___atomic_base_b8bb1<usize>,
             1,
             memory_order_seq_cst,
         );
     }
 }
 
-pub static StatsCollector_Event_ctor_epoch_counter: rt::Global<atomic_usize> = rt::Global::zeroed();
+pub static StatsCollector_Event_ctor_epoch_counter: rt::Global<
+    __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+> = rt::Global::zeroed();
 
 impl StatsCollector {
     pub unsafe fn NotifyUnmarkingStarted(this: *mut Self, collection_type: CollectionType) {
@@ -348,10 +350,8 @@ impl StatsCollector {
                 (*this).marked_bytes_so_far_ as isize,
                 (*this).previous_.object_size_before_sweep_bytes.wrapping_sub((*this).marked_bytes_so_far_) as isize,
                 (*this).previous_.memory_size_before_sweep_bytes as isize,
-                (*this)
-                    .previous_
-                    .memory_size_before_sweep_bytes
-                    .wrapping_sub((*this).memory_freed_bytes_since_end_of_marking_ as usize) as isize,
+                ((*this).previous_.memory_size_before_sweep_bytes as isize)
+                    .wrapping_sub((*this).memory_freed_bytes_since_end_of_marking_),
                 (*this).memory_freed_bytes_since_end_of_marking_,
             );
             let this_2 = (*this).metric_recorder_.op_arrow();
@@ -440,11 +440,19 @@ impl StatsCollector_NotifyFreedMemory_Lambda {
 
 impl StatsCollector {
     pub unsafe fn IncrementDiscardedMemory(this: *mut Self, value: usize) {
-        __atomic_base_usize_1::fetch_add(&raw mut (*this).discarded_bytes_.base, value, memory_order_relaxed);
+        __Cr___atomic_base_b8bb1::<usize>::fetch_add_usize(
+            &raw mut (*this).discarded_bytes_.base,
+            value,
+            memory_order_relaxed,
+        );
     }
 
     pub unsafe fn DecrementDiscardedMemory(this: *mut Self, value: usize) {
-        __atomic_base_usize_1::fetch_sub(&raw mut (*this).discarded_bytes_.base, value, memory_order_relaxed);
+        __Cr___atomic_base_b8bb1::<usize>::fetch_sub_usize(
+            &raw mut (*this).discarded_bytes_.base,
+            value,
+            memory_order_relaxed,
+        );
     }
 
     pub unsafe fn ResetDiscardedMemory(this: *mut Self) {
@@ -452,7 +460,10 @@ impl StatsCollector {
     }
 
     pub unsafe fn discarded_memory_size(this: *const Self) -> usize {
-        __atomic_base_usize_0::load(&raw const (*this).discarded_bytes_.base.base, memory_order_relaxed)
+        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).discarded_bytes_.base.base,
+            memory_order_relaxed,
+        )
     }
 
     pub unsafe fn resident_memory_size(this: *const Self) -> usize {
@@ -503,7 +514,7 @@ pub struct StatsCollector {
     pub marked_bytes_so_far_: usize,
     pub memory_allocated_bytes_: isize,
     pub memory_freed_bytes_since_end_of_marking_: isize,
-    pub discarded_bytes_: atomic_usize,
+    pub discarded_bytes_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     // vector to allow fast iteration of observers. Register/Unregisters only
     // happens on startup/teardown.
     pub allocation_observers_: vector_AllocationObserver_ptr,
@@ -527,8 +538,8 @@ impl rt::Destroy for StatsCollector {
 impl StatsCollector {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        unique_ptr_MetricRecorder::dtor(&raw mut (*this).metric_recorder_);
-        vector_AllocationObserver_ptr::dtor(&raw mut (*this).allocation_observers_);
+        unique_ptr_MetricRecorder::__Cr_dtor_730cc(&raw mut (*this).metric_recorder_);
+        vector_AllocationObserver_ptr::__Cr_dtor_6810b(&raw mut (*this).allocation_observers_);
     }
 }
 
@@ -598,8 +609,8 @@ impl StatsCollector {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StatsCollector_Event {
-    pub scope_data: [TimeDelta; 6],
-    pub concurrent_scope_data: [isize; 3],
+    pub scope_data: [TimeDelta; StatsCollector::kNumHistogramScopeIds as usize],
+    pub concurrent_scope_data: [isize; StatsCollector::kNumHistogramConcurrentScopeIds as usize],
     pub epoch: usize,
     pub collection_type: CollectionType,
     pub marking_type: Heap_MarkingType,
@@ -621,149 +632,185 @@ impl StatsCollector {
 // the corresponding StatsCollector.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StatsCollector_InternalScope_1_1 {
+pub struct StatsCollector_InternalScope<const trace_category: u32, const scope_category: u32> {
     pub stats_collector_: *mut StatsCollector,
     pub start_time_: TimeTicks,
-    pub scope_id_: StatsCollector_ConcurrentScopeId,
+    pub scope_id_: u32,
 }
 
-impl rt::Destroy for StatsCollector_InternalScope_1_1 {
+impl rt::Destroy for StatsCollector_InternalScope<1, 1> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatsCollector_InternalScope_1_1) { StatsCollector_InternalScope_1_1::dtor(this) }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StatsCollector_InternalScope_1_0 {
-    pub stats_collector_: *mut StatsCollector,
-    pub start_time_: TimeTicks,
-    pub scope_id_: StatsCollector_ScopeId,
-}
-
-impl rt::Destroy for StatsCollector_InternalScope_1_0 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut StatsCollector_InternalScope_1_0) { StatsCollector_InternalScope_1_0::dtor(this) }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StatsCollector_InternalScope_0_1 {
-    pub stats_collector_: *mut StatsCollector,
-    pub start_time_: TimeTicks,
-    pub scope_id_: StatsCollector_ConcurrentScopeId,
-}
-
-impl rt::Destroy for StatsCollector_InternalScope_0_1 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut StatsCollector_InternalScope_0_1) { StatsCollector_InternalScope_0_1::dtor(this) }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StatsCollector_InternalScope_0_0 {
-    pub stats_collector_: *mut StatsCollector,
-    pub start_time_: TimeTicks,
-    pub scope_id_: StatsCollector_ScopeId,
-}
-
-impl rt::Destroy for StatsCollector_InternalScope_0_0 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut StatsCollector_InternalScope_0_0) { StatsCollector_InternalScope_0_0::dtor(this) }
-}
-
-impl StatsCollector_InternalScope_1_1 {
-    #[inline]
-    pub unsafe fn new(stats_collector: *mut StatsCollector, scope_id: StatsCollector_ConcurrentScopeId) -> Self {
-        let mut this = Self { stats_collector_: stats_collector, start_time_: TimeTicks::Now(), scope_id_: scope_id };
-        Self::StartTrace(&raw mut this);
-        this
+    unsafe fn destroy(this: *mut StatsCollector_InternalScope<1, 1>) {
+        StatsCollector_InternalScope::<1, 1>::internal_dtor_bcfb3(this)
     }
 }
 
-impl StatsCollector_InternalScope_1_0 {
-    #[inline]
-    pub unsafe fn new(stats_collector: *mut StatsCollector, scope_id: StatsCollector_ScopeId) -> Self {
-        let mut this = Self { stats_collector_: stats_collector, start_time_: TimeTicks::Now(), scope_id_: scope_id };
-        Self::StartTrace(&raw mut this);
-        this
+impl rt::Destroy for StatsCollector_InternalScope<1, 0> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut StatsCollector_InternalScope<1, 0>) {
+        StatsCollector_InternalScope::<1, 0>::internal_dtor_17783(this)
     }
 }
 
-impl StatsCollector_InternalScope_0_1 {
-    #[inline]
-    pub unsafe fn new(stats_collector: *mut StatsCollector, scope_id: StatsCollector_ConcurrentScopeId) -> Self {
-        let mut this = Self { stats_collector_: stats_collector, start_time_: TimeTicks::Now(), scope_id_: scope_id };
-        Self::StartTrace(&raw mut this);
-        this
+impl rt::Destroy for StatsCollector_InternalScope<0, 1> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut StatsCollector_InternalScope<0, 1>) {
+        StatsCollector_InternalScope::<0, 1>::internal_dtor_bcfb3(this)
     }
 }
 
-impl StatsCollector_InternalScope_0_0 {
+impl rt::Destroy for StatsCollector_InternalScope<0, 0> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut StatsCollector_InternalScope<0, 0>) {
+        StatsCollector_InternalScope::<0, 0>::internal_dtor_17783(this)
+    }
+}
+
+impl<const trace_category: u32, const scope_category: u32>
+    StatsCollector_InternalScope<trace_category, scope_category>
+{
     #[inline]
-    pub unsafe fn new(stats_collector: *mut StatsCollector, scope_id: StatsCollector_ScopeId) -> Self {
+    pub unsafe fn new(stats_collector: *mut StatsCollector, scope_id: u32) -> Self {
         let mut this = Self { stats_collector_: stats_collector, start_time_: TimeTicks::Now(), scope_id_: scope_id };
         Self::StartTrace(&raw mut this);
         this
     }
 
     #[inline]
-    pub unsafe fn new_const_i8_ptr_f64_9aa0(
+    pub unsafe fn StartTrace(this: *mut Self) { Self::StartTraceImpl(this); }
+
+    #[inline]
+    pub unsafe fn StopTrace(this: *mut Self) { Self::StopTraceImpl(this); }
+
+    #[inline]
+    pub unsafe fn StartTraceImpl(this: *mut Self) {}
+
+    #[inline]
+    pub unsafe fn StopTraceImpl(this: *mut Self) {}
+}
+
+impl StatsCollector_InternalScope<0, 0> {
+    #[inline]
+    pub unsafe fn new_ScopeId<Args3: Copy>(
         stats_collector: *mut StatsCollector,
         scope_id: StatsCollector_ScopeId,
         args: *const i8,
         args_4: f64,
         args_5: *const i8,
-        args_6: *const i8,
+        args_6: Args3,
     ) -> Self {
         let mut this = Self { stats_collector_: stats_collector, start_time_: TimeTicks::Now(), scope_id_: scope_id };
-        Self::StartTrace_const_i8_ptr_f64_548d(&raw mut this, args, args_4, args_5, args_6);
+        Self::StartTrace_i8_ptr::<Args3>(&raw mut this, args, args_4, args_5, args_6);
         this
     }
 
     #[inline]
-    pub unsafe fn new_const_i8_ptr_f64_679e(
-        stats_collector: *mut StatsCollector,
-        scope_id: StatsCollector_ScopeId,
+    pub unsafe fn StartTrace_i8_ptr<Args3: Copy>(
+        this: *mut Self,
         args: *const i8,
-        args_4: f64,
-        args_5: *const i8,
-        args_6: usize,
-    ) -> Self {
-        let mut this = Self { stats_collector_: stats_collector, start_time_: TimeTicks::Now(), scope_id_: scope_id };
-        Self::StartTrace_const_i8_ptr_f64_e44a(&raw mut this, args, args_4, args_5, args_6);
-        this
+        args_2: f64,
+        args_3: *const i8,
+        args_4: Args3,
+    ) {
+        Self::StartTraceImpl_i8_ptr::<Args3>(this, args, args_2, args_3, args_4);
+    }
+
+    #[inline]
+    pub unsafe fn StartTraceImpl_i8_ptr<Value2: Copy>(
+        this: *mut Self,
+        k1: *const i8,
+        v1: f64,
+        k2: *const i8,
+        v2: Value2,
+    ) {
     }
 }
 
-impl StatsCollector_InternalScope_1_1 {
+impl<const trace_category: u32> StatsCollector_InternalScope<trace_category, 1> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
+    pub unsafe fn internal_dtor_bcfb3(this: *mut Self) {
         Self::StopTrace(this);
-        Self::IncreaseScopeTime(this);
+        Self::internal_IncreaseScopeTime_59e77(this);
+    }
+
+    #[inline]
+    pub unsafe fn internal_IncreaseScopeTime_59e77(this: *mut Self) {
+        // Only record top level scopes.
+        if (*this).scope_id_ as i32
+            >= if 1 == StatsCollector::kMutatorThread {
+                StatsCollector::kNumHistogramScopeIds as i32
+            } else {
+                StatsCollector::kNumHistogramConcurrentScopeIds as i32
+            }
+        {
+            return;
+        }
+        let time = TimeTicks::Now().base.op_sub_TimeTicks((*this).start_time_);
+        if 1 == StatsCollector::kMutatorThread {
+            TimeDelta::op_add_assign(
+                (&raw mut (*(*this).stats_collector_).current_.scope_data as *mut TimeDelta)
+                    .offset((*this).scope_id_ as isize),
+                time,
+            );
+            (*(*this).stats_collector_).metric_recorder_.to_bool();
+            return;
+        }
+        // scope_category == StatsCollector::ScopeContext::kConcurrentThread
+        let us = TimeDelta::InMicroseconds(&raw const time);
+        Relaxed_AtomicIncrement_isize(
+            (&raw mut (*(*this).stats_collector_).current_.concurrent_scope_data as *mut isize)
+                .offset((*this).scope_id_ as isize),
+            us,
+        );
     }
 }
 
-impl StatsCollector_InternalScope_1_0 {
+impl<const trace_category: u32> StatsCollector_InternalScope<trace_category, 0> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
+    pub unsafe fn internal_dtor_17783(this: *mut Self) {
         Self::StopTrace(this);
-        Self::IncreaseScopeTime(this);
+        Self::internal_IncreaseScopeTime_3dcc7(this);
+    }
+
+    #[inline]
+    pub unsafe fn internal_IncreaseScopeTime_3dcc7(this: *mut Self) {
+        // Only record top level scopes.
+        if (*this).scope_id_ as i32
+            >= if 0 == StatsCollector::kMutatorThread {
+                StatsCollector::kNumHistogramScopeIds as i32
+            } else {
+                StatsCollector::kNumHistogramConcurrentScopeIds as i32
+            }
+        {
+            return;
+        }
+        let time = TimeTicks::Now().base.op_sub_TimeTicks((*this).start_time_);
+        if 0 == StatsCollector::kMutatorThread {
+            TimeDelta::op_add_assign(
+                (&raw mut (*(*this).stats_collector_).current_.scope_data as *mut TimeDelta)
+                    .offset((*this).scope_id_ as isize),
+                time,
+            );
+            if (*(*this).stats_collector_).metric_recorder_.to_bool() {
+                StatsCollector::RecordHistogramSample((*this).stats_collector_, (*this).scope_id_, time);
+            }
+            return;
+        }
+        // scope_category == StatsCollector::ScopeContext::kConcurrentThread
+        let us = TimeDelta::InMicroseconds(&raw const time);
+        Relaxed_AtomicIncrement_isize(
+            (&raw mut (*(*this).stats_collector_).current_.concurrent_scope_data as *mut isize)
+                .offset((*this).scope_id_ as isize),
+            us,
+        );
     }
 }
 
-impl StatsCollector_InternalScope_0_1 {
+impl<const scope_category: u32> StatsCollector_InternalScope<0, scope_category> {
+    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        Self::StopTrace(this);
-        Self::IncreaseScopeTime(this);
-    }
-}
-
-impl StatsCollector_InternalScope_0_0 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        Self::StopTrace(this);
-        Self::IncreaseScopeTime(this);
+    pub unsafe fn DecreaseStartTimeForTesting(this: *mut Self, delta: TimeDelta) {
+        TimeBase::<TimeTicks>::op_sub_assign(&raw mut (*this).start_time_.base, delta);
     }
 }
 
@@ -855,7 +902,10 @@ impl StatsCollector {
     #[inline]
     pub unsafe fn SetMetricRecorder(this: *mut Self, mut histogram_recorder: unique_ptr_MetricRecorder) {
         let _histogram_recorder = rt::guard(&raw mut histogram_recorder);
-        unique_ptr_MetricRecorder::op_assign(&raw mut (*this).metric_recorder_, &raw mut histogram_recorder);
+        unique_ptr_MetricRecorder::op_assign_unique_ptr_MetricRecorder_ref(
+            &raw mut (*this).metric_recorder_,
+            &raw mut histogram_recorder,
+        );
     }
 
     #[inline]
@@ -885,14 +935,14 @@ impl StatsCollector {
             i = i.wrapping_add(1);
         }
         if (*this).allocation_observer_deleted_ {
-            vector_AllocationObserver_ptr::erase(
+            vector_AllocationObserver_ptr::__Cr_erase_T_T_dadc1(
                 &raw mut (*this).allocation_observers_,
-                __wrap_iter_const_AllocationObserver_ptr_ptr::new_AllocationObserver_ptr_ptr_0(remove_e598(
+                __wrap_iter::<*const *mut StatsCollector_AllocationObserver>::new_T_56(remove_e598(
                     vector_AllocationObserver_ptr::begin(&raw mut (*this).allocation_observers_),
                     vector_AllocationObserver_ptr::end(&raw mut (*this).allocation_observers_),
                     &std::ptr::null_mut::<rt::c_void>(),
                 )),
-                __wrap_iter_const_AllocationObserver_ptr_ptr::new_AllocationObserver_ptr_ptr_0(
+                __wrap_iter::<*const *mut StatsCollector_AllocationObserver>::new_T_56(
                     vector_AllocationObserver_ptr::end(&raw mut (*this).allocation_observers_),
                 ),
             );
@@ -914,14 +964,14 @@ impl StatsCollector {
             i = i.wrapping_add(1);
         }
         if (*this).allocation_observer_deleted_ {
-            vector_AllocationObserver_ptr::erase(
+            vector_AllocationObserver_ptr::__Cr_erase_T_T_dadc1(
                 &raw mut (*this).allocation_observers_,
-                __wrap_iter_const_AllocationObserver_ptr_ptr::new_AllocationObserver_ptr_ptr_0(remove_e598(
+                __wrap_iter::<*const *mut StatsCollector_AllocationObserver>::new_T_56(remove_e598(
                     vector_AllocationObserver_ptr::begin(&raw mut (*this).allocation_observers_),
                     vector_AllocationObserver_ptr::end(&raw mut (*this).allocation_observers_),
                     &std::ptr::null_mut::<rt::c_void>(),
                 )),
-                __wrap_iter_const_AllocationObserver_ptr_ptr::new_AllocationObserver_ptr_ptr_0(
+                __wrap_iter::<*const *mut StatsCollector_AllocationObserver>::new_T_56(
                     vector_AllocationObserver_ptr::end(&raw mut (*this).allocation_observers_),
                 ),
             );
@@ -943,14 +993,14 @@ impl StatsCollector {
             i = i.wrapping_add(1);
         }
         if (*this).allocation_observer_deleted_ {
-            vector_AllocationObserver_ptr::erase(
+            vector_AllocationObserver_ptr::__Cr_erase_T_T_dadc1(
                 &raw mut (*this).allocation_observers_,
-                __wrap_iter_const_AllocationObserver_ptr_ptr::new_AllocationObserver_ptr_ptr_0(remove_e598(
+                __wrap_iter::<*const *mut StatsCollector_AllocationObserver>::new_T_56(remove_e598(
                     vector_AllocationObserver_ptr::begin(&raw mut (*this).allocation_observers_),
                     vector_AllocationObserver_ptr::end(&raw mut (*this).allocation_observers_),
                     &std::ptr::null_mut::<rt::c_void>(),
                 )),
-                __wrap_iter_const_AllocationObserver_ptr_ptr::new_AllocationObserver_ptr_ptr_0(
+                __wrap_iter::<*const *mut StatsCollector_AllocationObserver>::new_T_56(
                     vector_AllocationObserver_ptr::end(&raw mut (*this).allocation_observers_),
                 ),
             );
@@ -972,269 +1022,18 @@ impl StatsCollector {
             i = i.wrapping_add(1);
         }
         if (*this).allocation_observer_deleted_ {
-            vector_AllocationObserver_ptr::erase(
+            vector_AllocationObserver_ptr::__Cr_erase_T_T_dadc1(
                 &raw mut (*this).allocation_observers_,
-                __wrap_iter_const_AllocationObserver_ptr_ptr::new_AllocationObserver_ptr_ptr_0(remove_e598(
+                __wrap_iter::<*const *mut StatsCollector_AllocationObserver>::new_T_56(remove_e598(
                     vector_AllocationObserver_ptr::begin(&raw mut (*this).allocation_observers_),
                     vector_AllocationObserver_ptr::end(&raw mut (*this).allocation_observers_),
                     &std::ptr::null_mut::<rt::c_void>(),
                 )),
-                __wrap_iter_const_AllocationObserver_ptr_ptr::new_AllocationObserver_ptr_ptr_0(
+                __wrap_iter::<*const *mut StatsCollector_AllocationObserver>::new_T_56(
                     vector_AllocationObserver_ptr::end(&raw mut (*this).allocation_observers_),
                 ),
             );
             (*this).allocation_observer_deleted_ = false;
         }
-    }
-}
-
-impl StatsCollector_InternalScope_1_1 {
-    #[inline]
-    pub unsafe fn StartTrace(this: *mut Self) { Self::StartTraceImpl(this); }
-}
-
-impl StatsCollector_InternalScope_1_0 {
-    #[inline]
-    pub unsafe fn StartTrace(this: *mut Self) { Self::StartTraceImpl(this); }
-}
-
-impl StatsCollector_InternalScope_0_1 {
-    #[inline]
-    pub unsafe fn StartTrace(this: *mut Self) { Self::StartTraceImpl(this); }
-}
-
-impl StatsCollector_InternalScope_0_0 {
-    #[inline]
-    pub unsafe fn StartTrace(this: *mut Self) { Self::StartTraceImpl(this); }
-
-    #[inline]
-    pub unsafe fn StartTrace_const_i8_ptr_f64_548d(
-        this: *mut Self,
-        args: *const i8,
-        args_2: f64,
-        args_3: *const i8,
-        args_4: *const i8,
-    ) {
-        Self::StartTraceImpl_f64_const_i8_ptr(this, args, args_2, args_3, args_4);
-    }
-
-    #[inline]
-    pub unsafe fn StartTrace_const_i8_ptr_f64_e44a(
-        this: *mut Self,
-        args: *const i8,
-        args_2: f64,
-        args_3: *const i8,
-        args_4: usize,
-    ) {
-        Self::StartTraceImpl_f64_usize(this, args, args_2, args_3, args_4);
-    }
-}
-
-impl StatsCollector_InternalScope_1_1 {
-    #[inline]
-    pub unsafe fn StopTrace(this: *mut Self) { Self::StopTraceImpl(this); }
-}
-
-impl StatsCollector_InternalScope_1_0 {
-    #[inline]
-    pub unsafe fn StopTrace(this: *mut Self) { Self::StopTraceImpl(this); }
-}
-
-impl StatsCollector_InternalScope_0_1 {
-    #[inline]
-    pub unsafe fn StopTrace(this: *mut Self) { Self::StopTraceImpl(this); }
-}
-
-impl StatsCollector_InternalScope_0_0 {
-    #[inline]
-    pub unsafe fn StopTrace(this: *mut Self) { Self::StopTraceImpl(this); }
-}
-
-impl StatsCollector_InternalScope_1_1 {
-    #[inline]
-    pub unsafe fn StartTraceImpl(this: *mut Self) {}
-}
-
-impl StatsCollector_InternalScope_1_0 {
-    #[inline]
-    pub unsafe fn StartTraceImpl(this: *mut Self) {}
-}
-
-impl StatsCollector_InternalScope_0_1 {
-    #[inline]
-    pub unsafe fn StartTraceImpl(this: *mut Self) {}
-}
-
-impl StatsCollector_InternalScope_0_0 {
-    #[inline]
-    pub unsafe fn StartTraceImpl(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn StartTraceImpl_f64_const_i8_ptr(
-        this: *mut Self,
-        k1: *const i8,
-        v1: f64,
-        k2: *const i8,
-        v2: *const i8,
-    ) {
-    }
-
-    #[inline]
-    pub unsafe fn StartTraceImpl_f64_usize(this: *mut Self, k1: *const i8, v1: f64, k2: *const i8, v2: usize) {}
-}
-
-impl StatsCollector_InternalScope_1_1 {
-    #[inline]
-    pub unsafe fn StopTraceImpl(this: *mut Self) {}
-}
-
-impl StatsCollector_InternalScope_1_0 {
-    #[inline]
-    pub unsafe fn StopTraceImpl(this: *mut Self) {}
-}
-
-impl StatsCollector_InternalScope_0_1 {
-    #[inline]
-    pub unsafe fn StopTraceImpl(this: *mut Self) {}
-}
-
-impl StatsCollector_InternalScope_0_0 {
-    #[inline]
-    pub unsafe fn StopTraceImpl(this: *mut Self) {}
-}
-
-impl StatsCollector_InternalScope_1_1 {
-    #[inline]
-    pub unsafe fn IncreaseScopeTime(this: *mut Self) {
-        // Only record top level scopes.
-        if (*this).scope_id_ as i32
-            >= if 1 == StatsCollector::kMutatorThread {
-                StatsCollector::kNumHistogramScopeIds as i32
-            } else {
-                StatsCollector::kNumHistogramConcurrentScopeIds as i32
-            }
-        {
-            return;
-        }
-        let time: TimeDelta = TimeTicks::Now().base.op_sub_TimeTicks((*this).start_time_);
-        if 1 == StatsCollector::kMutatorThread {
-            TimeDelta::op_add_assign(
-                (&raw mut (*(*this).stats_collector_).current_.scope_data as *mut TimeDelta)
-                    .offset((*this).scope_id_ as isize),
-                time,
-            );
-            (*(*this).stats_collector_).metric_recorder_.to_bool();
-            return;
-        }
-        // scope_category == StatsCollector::ScopeContext::kConcurrentThread
-        let us = TimeDelta::InMicroseconds(&raw const time);
-        Relaxed_AtomicIncrement_isize(
-            (&raw mut (*(*this).stats_collector_).current_.concurrent_scope_data as *mut isize)
-                .offset((*this).scope_id_ as isize),
-            us,
-        );
-    }
-}
-
-impl StatsCollector_InternalScope_1_0 {
-    #[inline]
-    pub unsafe fn IncreaseScopeTime(this: *mut Self) {
-        // Only record top level scopes.
-        if (*this).scope_id_ as i32
-            >= if 0 == StatsCollector::kMutatorThread {
-                StatsCollector::kNumHistogramScopeIds as i32
-            } else {
-                StatsCollector::kNumHistogramConcurrentScopeIds as i32
-            }
-        {
-            return;
-        }
-        let time: TimeDelta = TimeTicks::Now().base.op_sub_TimeTicks((*this).start_time_);
-        if 0 == StatsCollector::kMutatorThread {
-            TimeDelta::op_add_assign(
-                (&raw mut (*(*this).stats_collector_).current_.scope_data as *mut TimeDelta)
-                    .offset((*this).scope_id_ as isize),
-                time,
-            );
-            if (*(*this).stats_collector_).metric_recorder_.to_bool() {
-                StatsCollector::RecordHistogramSample((*this).stats_collector_, (*this).scope_id_, time);
-            }
-            return;
-        }
-        // scope_category == StatsCollector::ScopeContext::kConcurrentThread
-        let us = TimeDelta::InMicroseconds(&raw const time);
-        Relaxed_AtomicIncrement_isize(
-            (&raw mut (*(*this).stats_collector_).current_.concurrent_scope_data as *mut isize)
-                .offset((*this).scope_id_ as isize),
-            us,
-        );
-    }
-}
-
-impl StatsCollector_InternalScope_0_1 {
-    #[inline]
-    pub unsafe fn IncreaseScopeTime(this: *mut Self) {
-        // Only record top level scopes.
-        if (*this).scope_id_ as i32
-            >= if 1 == StatsCollector::kMutatorThread {
-                StatsCollector::kNumHistogramScopeIds as i32
-            } else {
-                StatsCollector::kNumHistogramConcurrentScopeIds as i32
-            }
-        {
-            return;
-        }
-        let time: TimeDelta = TimeTicks::Now().base.op_sub_TimeTicks((*this).start_time_);
-        if 1 == StatsCollector::kMutatorThread {
-            TimeDelta::op_add_assign(
-                (&raw mut (*(*this).stats_collector_).current_.scope_data as *mut TimeDelta)
-                    .offset((*this).scope_id_ as isize),
-                time,
-            );
-            (*(*this).stats_collector_).metric_recorder_.to_bool();
-            return;
-        }
-        // scope_category == StatsCollector::ScopeContext::kConcurrentThread
-        let us = TimeDelta::InMicroseconds(&raw const time);
-        Relaxed_AtomicIncrement_isize(
-            (&raw mut (*(*this).stats_collector_).current_.concurrent_scope_data as *mut isize)
-                .offset((*this).scope_id_ as isize),
-            us,
-        );
-    }
-}
-
-impl StatsCollector_InternalScope_0_0 {
-    #[inline]
-    pub unsafe fn IncreaseScopeTime(this: *mut Self) {
-        // Only record top level scopes.
-        if (*this).scope_id_ as i32
-            >= if 0 == StatsCollector::kMutatorThread {
-                StatsCollector::kNumHistogramScopeIds as i32
-            } else {
-                StatsCollector::kNumHistogramConcurrentScopeIds as i32
-            }
-        {
-            return;
-        }
-        let time: TimeDelta = TimeTicks::Now().base.op_sub_TimeTicks((*this).start_time_);
-        if 0 == StatsCollector::kMutatorThread {
-            TimeDelta::op_add_assign(
-                (&raw mut (*(*this).stats_collector_).current_.scope_data as *mut TimeDelta)
-                    .offset((*this).scope_id_ as isize),
-                time,
-            );
-            if (*(*this).stats_collector_).metric_recorder_.to_bool() {
-                StatsCollector::RecordHistogramSample((*this).stats_collector_, (*this).scope_id_, time);
-            }
-            return;
-        }
-        // scope_category == StatsCollector::ScopeContext::kConcurrentThread
-        let us = TimeDelta::InMicroseconds(&raw const time);
-        Relaxed_AtomicIncrement_isize(
-            (&raw mut (*(*this).stats_collector_).current_.concurrent_scope_data as *mut isize)
-                .offset((*this).scope_id_ as isize),
-            us,
-        );
     }
 }

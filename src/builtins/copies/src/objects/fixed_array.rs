@@ -8,23 +8,17 @@ use crate::src::objects::dictionary::{NameDictionary, SimpleNameDictionary};
 use crate::src::objects::fixed_array::{
     FixedArray, TaggedArrayBase_ArrayList_Object_HeapObject, TaggedArrayBase_RegExpMatchInfo_Smi, WeakFixedArray,
 };
-use crate::src::objects::fixed_array_base::kMaxFixedArrayCapacity;
 use crate::src::objects::transitions::TransitionArray;
 use rt::offset_of;
 
 impl TaggedArrayBase_ArrayList_Object_HeapObject {
-    // Maximal allowed capacity, in number of elements. Chosen s.t. the byte size
-    // fits into a Smi which is necessary for being able to create a free space
-    // filler.
-    pub const kMaxCapacity: u32 = kMaxFixedArrayCapacity;
-
     #[inline]
-    pub unsafe fn OffsetOfElementAt(index: i32) -> i32 { Self::SizeFor(index) }
+    pub unsafe fn internal_OffsetOfElementAt_i32_c54c0(index: i32) -> i32 { Self::internal_SizeFor_i32_49a29(index) }
 }
 
 impl TaggedArrayBase_RegExpMatchInfo_Smi {
     #[inline]
-    pub unsafe fn OffsetOfElementAt(index: i32) -> i32 { Self::SizeFor(index) }
+    pub unsafe fn internal_OffsetOfElementAt_i32_afcaa(index: i32) -> i32 { Self::internal_SizeFor_i32_1cede(index) }
 }
 
 impl FixedArray {

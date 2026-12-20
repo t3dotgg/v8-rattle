@@ -15,109 +15,81 @@
 //
 // From third_party/highway/src/hwy/ops/inside-inl.h
 
-use crate::third_party::highway::src::hwy::base::{
-    LimitsMax_u16, LimitsMax_u8, SizeTag_2, SizeTag_4, TypeTag_u16_Relations_u16, TypeTag_u32_Relations_u32,
-    TypeTag_u8_Relations_u8, UnsignedTag,
-};
-use crate::third_party::highway::src::hwy::ops::shared::{Simd_u16_8_0, Simd_u32_4_0};
+use crate::third_party::highway::src::hwy::base::{LimitsMax_u16, LimitsMax_u8, SizeTag, TypeTag};
+use crate::third_party::highway::src::hwy::ops::shared::Simd;
 use crate::third_party::highway::src::hwy::ops::x86_128::{
-    And_u16_8, And_u32_4, BitCast_Simd_u16_8_0_u8, BitCast_Simd_u32_4_0_u16, Set_Simd_u16_8_0, Set_Simd_u32_4_0,
-    ShiftRight_16_4, ShiftRight_8_8, Vec128_u16_8, Vec128_u32_4, Vec128_u8_16,
+    And, BitCast, Set_Simd_u16_8_0, Set_Simd_u32_4_0, ShiftRight_16_4, ShiftRight_8_8, Vec128,
 };
 
 // Unsigned to unsigned PromoteEvenTo/PromoteOddTo
 #[inline(always)]
 pub unsafe fn PromoteEvenTo_2_Simd_u16_8_0_Vec128_u8_16(
-    p1: UnsignedTag,
-    p2: SizeTag_2,
-    p3: UnsignedTag,
-    d_to: Simd_u16_8_0,
-    v: Vec128_u8_16,
-) -> Vec128_u16_8 {
+    p1: SizeTag<0>,
+    p2: SizeTag<2>,
+    p3: SizeTag<0>,
+    d_to: Simd<u16, 8>,
+    v: Vec128<u8, 16>,
+) -> Vec128<u16, 8> {
     // Simply need to zero out the upper bits of each lane of the bitcasted
     // vector.
-    And_u16_8(BitCast_Simd_u16_8_0_u8(d_to, v), Set_Simd_u16_8_0(d_to, LimitsMax_u8() as u16))
+    And::<u16, 8>(BitCast::<u16, 8, u8, 16>(d_to, v), Set_Simd_u16_8_0(d_to, LimitsMax_u8() as u16))
 }
 
 #[inline(always)]
 pub unsafe fn PromoteEvenTo_4_Simd_u32_4_0_Vec128_u16_8(
-    p1: UnsignedTag,
-    p2: SizeTag_4,
-    p3: UnsignedTag,
-    d_to: Simd_u32_4_0,
-    v: Vec128_u16_8,
-) -> Vec128_u32_4 {
+    p1: SizeTag<0>,
+    p2: SizeTag<4>,
+    p3: SizeTag<0>,
+    d_to: Simd<u32, 4>,
+    v: Vec128<u16, 8>,
+) -> Vec128<u32, 4> {
     // Simply need to zero out the upper bits of each lane of the bitcasted
     // vector.
-    And_u32_4(BitCast_Simd_u32_4_0_u16(d_to, v), Set_Simd_u32_4_0(d_to, LimitsMax_u16() as u32))
+    And::<u32, 4>(BitCast::<u32, 4, u16, 8>(d_to, v), Set_Simd_u32_4_0(d_to, LimitsMax_u16() as u32))
 }
 
 #[inline(always)]
 pub unsafe fn PromoteOddTo_2_Simd_u16_8_0_Vec128_u8_16(
-    p1: UnsignedTag,
-    p2: SizeTag_2,
-    p3: UnsignedTag,
-    d_to: Simd_u16_8_0,
-    v: Vec128_u8_16,
-) -> Vec128_u16_8 {
+    p1: SizeTag<0>,
+    p2: SizeTag<2>,
+    p3: SizeTag<0>,
+    d_to: Simd<u16, 8>,
+    v: Vec128<u8, 16>,
+) -> Vec128<u16, 8> {
     // The right shift below will zero out the upper kToLaneSize * 4 bits of the
     // result.
-    ShiftRight_8_8(BitCast_Simd_u16_8_0_u8(d_to, v))
+    ShiftRight_8_8(BitCast::<u16, 8, u8, 16>(d_to, v))
 }
 
 #[inline(always)]
 pub unsafe fn PromoteOddTo_4_Simd_u32_4_0_Vec128_u16_8(
-    p1: UnsignedTag,
-    p2: SizeTag_4,
-    p3: UnsignedTag,
-    d_to: Simd_u32_4_0,
-    v: Vec128_u16_8,
-) -> Vec128_u32_4 {
+    p1: SizeTag<0>,
+    p2: SizeTag<4>,
+    p3: SizeTag<0>,
+    d_to: Simd<u32, 4>,
+    v: Vec128<u16, 8>,
+) -> Vec128<u32, 4> {
     // The right shift below will zero out the upper kToLaneSize * 4 bits of the
     // result.
-    ShiftRight_16_4(BitCast_Simd_u32_4_0_u16(d_to, v))
+    ShiftRight_16_4(BitCast::<u32, 4, u16, 8>(d_to, v))
 }
 
 #[inline(always)]
-pub unsafe fn PromoteEvenTo_Simd_u32_4_0_c84d(d: Simd_u32_4_0, v: Vec128_u16_8) -> Vec128_u32_4 {
-    PromoteEvenTo_4_Simd_u32_4_0_Vec128_u16_8(
-        TypeTag_u32_Relations_u32(),
-        rt::zeroed!(SizeTag_4),
-        TypeTag_u16_Relations_u16(),
-        d,
-        v,
-    )
+pub unsafe fn PromoteEvenTo_Simd_u32_4_0_c84d(d: Simd<u32, 4>, v: Vec128<u16, 8>) -> Vec128<u32, 4> {
+    PromoteEvenTo_4_Simd_u32_4_0_Vec128_u16_8(TypeTag::<0>(), rt::zeroed!(SizeTag<4>), TypeTag::<0>(), d, v)
 }
 
 #[inline(always)]
-pub unsafe fn PromoteEvenTo_Simd_u16_8_0_3f27(d: Simd_u16_8_0, v: Vec128_u8_16) -> Vec128_u16_8 {
-    PromoteEvenTo_2_Simd_u16_8_0_Vec128_u8_16(
-        TypeTag_u16_Relations_u16(),
-        rt::zeroed!(SizeTag_2),
-        TypeTag_u8_Relations_u8(),
-        d,
-        v,
-    )
+pub unsafe fn PromoteEvenTo_Simd_u16_8_0_3f27(d: Simd<u16, 8>, v: Vec128<u8, 16>) -> Vec128<u16, 8> {
+    PromoteEvenTo_2_Simd_u16_8_0_Vec128_u8_16(TypeTag::<0>(), rt::zeroed!(SizeTag<2>), TypeTag::<0>(), d, v)
 }
 
 #[inline(always)]
-pub unsafe fn PromoteOddTo_Simd_u32_4_0_5dd1(d: Simd_u32_4_0, v: Vec128_u16_8) -> Vec128_u32_4 {
-    PromoteOddTo_4_Simd_u32_4_0_Vec128_u16_8(
-        TypeTag_u32_Relations_u32(),
-        rt::zeroed!(SizeTag_4),
-        TypeTag_u16_Relations_u16(),
-        d,
-        v,
-    )
+pub unsafe fn PromoteOddTo_Simd_u32_4_0_5dd1(d: Simd<u32, 4>, v: Vec128<u16, 8>) -> Vec128<u32, 4> {
+    PromoteOddTo_4_Simd_u32_4_0_Vec128_u16_8(TypeTag::<0>(), rt::zeroed!(SizeTag<4>), TypeTag::<0>(), d, v)
 }
 
 #[inline(always)]
-pub unsafe fn PromoteOddTo_Simd_u16_8_0_8043(d: Simd_u16_8_0, v: Vec128_u8_16) -> Vec128_u16_8 {
-    PromoteOddTo_2_Simd_u16_8_0_Vec128_u8_16(
-        TypeTag_u16_Relations_u16(),
-        rt::zeroed!(SizeTag_2),
-        TypeTag_u8_Relations_u8(),
-        d,
-        v,
-    )
+pub unsafe fn PromoteOddTo_Simd_u16_8_0_8043(d: Simd<u16, 8>, v: Vec128<u8, 16>) -> Vec128<u16, 8> {
+    PromoteOddTo_2_Simd_u16_8_0_Vec128_u8_16(TypeTag::<0>(), rt::zeroed!(SizeTag<2>), TypeTag::<0>(), d, v)
 }

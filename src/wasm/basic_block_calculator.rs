@@ -4,9 +4,10 @@
 //
 // From src/wasm/basic-block-calculator.cc, src/wasm/basic-block-calculator.h
 
-use crate::src::base::vector::{Vector_const_WasmCodeRange, Vector_const_u8};
+use crate::src::base::vector::base_Vector_d161b;
 use crate::src::wasm::decoder::Decoder;
 use crate::src::wasm::function_body_decoder::{BodyLocalDecls, BytecodeIterator, OpcodeLength};
+use crate::src::wasm::wasm_code_coverage::WasmCodeRange;
 use crate::src::wasm::wasm_opcodes::{
     kExprBr, kExprBrIf, kExprBrOnCast, kExprBrOnCastDescEq, kExprBrOnCastDescEqFail, kExprBrOnCastFail,
     kExprBrOnNonNull, kExprBrOnNull, kExprBrTable, kExprCallFunction, kExprCallIndirect, kExprCallRef, kExprCatch,
@@ -14,7 +15,7 @@ use crate::src::wasm::wasm_opcodes::{
     kExprReturnCallIndirect, kExprReturnCallRef, kExprThrow, kExprThrowRef, kExprUnreachable,
 };
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::ZoneVector_WasmCodeRange;
+use crate::src::zone::zone_containers::ZoneVector;
 
 impl BasicBlockCalculator {
     pub unsafe fn StartNewBlock(this: *mut Self, decoder: *mut Decoder) {
@@ -24,7 +25,7 @@ impl BasicBlockCalculator {
 
     pub unsafe fn EndCurrentBlock(this: *mut Self, decoder: *mut Decoder) {
         let final_instruction_length = OpcodeLength(Decoder::pc(decoder), Decoder::end(decoder)) as i32;
-        ZoneVector_WasmCodeRange::emplace_back_u32_ref_u32(
+        ZoneVector::<WasmCodeRange>::emplace_back_u32_ref_u32(
             &raw mut (*this).basic_block_ranges_,
             &raw mut (*this).current_basic_block_start_pos_,
             &mut Decoder::position(decoder).wrapping_add(final_instruction_length as u32).wrapping_sub(1),
@@ -45,7 +46,7 @@ impl BasicBlockCalculator {
         // Start function.
         (*this).current_basic_block_ = 0;
         (*this).current_basic_block_start_pos_ = 0;
-        let mut at_block_end: bool = false;
+        let mut at_block_end = false;
         while BytecodeIterator::has_next(iterator) {
             let opcode = BytecodeIterator::current(iterator);
             if at_block_end {
@@ -55,7 +56,7 @@ impl BasicBlockCalculator {
             match opcode {
                 kExprLoop => {
                     if Decoder::position(iterator as *const Decoder) > (*this).current_basic_block_start_pos_ {
-                        ZoneVector_WasmCodeRange::emplace_back_u32_ref_u32(
+                        ZoneVector::<WasmCodeRange>::emplace_back_u32_ref_u32(
                             &raw mut (*this).basic_block_ranges_,
                             &raw mut (*this).current_basic_block_start_pos_,
                             &mut Decoder::position(iterator as *const Decoder).wrapping_sub(1),
@@ -97,7 +98,7 @@ impl BasicBlockCalculator {
             BytecodeIterator::next(iterator);
         }
         if !at_block_end {
-            ZoneVector_WasmCodeRange::emplace_back_u32_ref_u32(
+            ZoneVector::<WasmCodeRange>::emplace_back_u32_ref_u32(
                 &raw mut (*this).basic_block_ranges_,
                 &raw mut (*this).current_basic_block_start_pos_,
                 &mut Decoder::position(iterator as *const Decoder).wrapping_sub(1),
@@ -114,27 +115,27 @@ pub struct BasicBlockCalculator {
     pub end_: *const u8,
     pub current_basic_block_: i32,
     pub current_basic_block_start_pos_: u32,
-    pub basic_block_ranges_: ZoneVector_WasmCodeRange,
+    pub basic_block_ranges_: ZoneVector<WasmCodeRange>,
 }
 
 impl BasicBlockCalculator {
     #[inline]
-    pub unsafe fn new(zone: *mut Zone, func_code: Vector_const_u8) -> Self {
+    pub unsafe fn new(zone: *mut Zone, func_code: base_Vector_d161b<u8>) -> Self {
         Self {
             zone_: zone,
             start_: func_code.begin(),
             end_: func_code.end(),
             current_basic_block_: -1,
             current_basic_block_start_pos_: 0,
-            basic_block_ranges_: ZoneVector_WasmCodeRange::new(zone),
+            basic_block_ranges_: ZoneVector::<WasmCodeRange>::new(zone),
         }
     }
 
     #[inline]
-    pub unsafe fn GetCodeRanges(this: *const Self) -> Vector_const_WasmCodeRange {
-        Vector_const_WasmCodeRange::new_WasmCodeRange_ptr(
-            ZoneVector_WasmCodeRange::begin(&raw const (*this).basic_block_ranges_),
-            ZoneVector_WasmCodeRange::size(&raw const (*this).basic_block_ranges_),
+    pub unsafe fn GetCodeRanges(this: *const Self) -> base_Vector_d161b<WasmCodeRange> {
+        base_Vector_d161b::<WasmCodeRange>::new_T_usize(
+            ZoneVector::<WasmCodeRange>::begin_const(&raw const (*this).basic_block_ranges_),
+            ZoneVector::<WasmCodeRange>::size(&raw const (*this).basic_block_ranges_),
         )
     }
 }

@@ -14,9 +14,9 @@
 //
 // From third_party/abseil-cpp/absl/random/bernoulli_distribution.h
 
+use crate::lib::__random::mersenne_twister_engine::mt19937;
 use crate::lib::third_party::abseil_cpp::absl::random::bit_gen_ref::BitGenRef;
-use crate::lib::third_party::abseil_cpp::absl::random::internal::fast_uniform_bits::FastUniformBits_u32;
-use crate::test_::common::copies::lib::__random::mersenne_twister_engine::mt19937;
+use crate::lib::third_party::abseil_cpp::absl::random::internal::fast_uniform_bits::FastUniformBits;
 
 // absl::bernoulli_distribution is a drop in replacement for
 // std::bernoulli_distribution. It guarantees that (given a perfect
@@ -61,7 +61,7 @@ impl bernoulli_distribution {
     pub const kP32: usize = 1 << 32;
 
     pub unsafe fn Generate_BitGenRef(mut p: f64, g: *mut BitGenRef) -> bool {
-        let mut fast_u32 = rt::room!(FastUniformBits_u32);
+        let mut fast_u32 = rt::room!(FastUniformBits<u32>);
         loop {
             // There are two aspects of the definition of `c` below that are worth
             // commenting on.  First, because `p` is in the range [0, 1], `c` is in the
@@ -79,7 +79,8 @@ impl bernoulli_distribution {
             // implementation converts first to the signed type and then convert to
             // unsigned (which is a no-op).
             let c = rt::f64_to_isize(p * Self::kP32 as f64) as usize;
-            let v = FastUniformBits_u32::call_BitGenRef(&raw mut fast_u32, g);
+            let v =
+                FastUniformBits::<u32>::random_internal_call_BitGenRef_BitGenRef_ref_122_5752d(&raw mut fast_u32, g);
             // FAST PATH: this path fails with probability 1/2^32.  Note that simply
             // returning v <= c would approximate P very well (up to an absolute error
             // of 1/2^32); the slow path (taken in that range of possible error, in the
@@ -91,7 +92,7 @@ impl bernoulli_distribution {
             // greater than or equal to 1, the same would be true for `p`. Certainly `p`
             // cannot be greater than 1, and if `p == 1`, then the fast path would
             // necessary have been taken already.
-            let q: f64 = c as f64 / Self::kP32 as f64;
+            let q = c as f64 / Self::kP32 as f64;
             // The probability of acceptance on the fast path is `q` and so the
             // probability of acceptance here should be `p - q`.
             //
@@ -108,11 +109,11 @@ impl bernoulli_distribution {
             // The difference `p - q` has exactly the nonzero mantissa bits that were
             // "lost" in `q` producing a number which is certainly representable in a
             // double.
-            let left: f64 = p - q;
+            let left = p - q;
             // By construction, the probability of being on this slow path is 1/2^32, so
             // P(accept in slow path) = P(accept| in slow path) * P(slow path),
             // which means the probability of acceptance here is `1 / (left * kP32)`:
-            let here: f64 = left * Self::kP32 as f64;
+            let here = left * Self::kP32 as f64;
             // The simplest way to compute the result of this trial is to repeat the
             // whole algorithm with the new probability. This terminates because even
             // given  arbitrarily unfriendly "random" bits, each iteration either
@@ -126,7 +127,7 @@ impl bernoulli_distribution {
     }
 
     pub unsafe fn Generate_mt19937(mut p: f64, g: *mut mt19937) -> bool {
-        let mut fast_u32 = rt::room!(FastUniformBits_u32);
+        let mut fast_u32 = rt::room!(FastUniformBits<u32>);
         loop {
             // There are two aspects of the definition of `c` below that are worth
             // commenting on.  First, because `p` is in the range [0, 1], `c` is in the
@@ -144,7 +145,7 @@ impl bernoulli_distribution {
             // implementation converts first to the signed type and then convert to
             // unsigned (which is a no-op).
             let c = rt::f64_to_isize(p * Self::kP32 as f64) as usize;
-            let v = FastUniformBits_u32::call_mt19937(&raw mut fast_u32, g);
+            let v = FastUniformBits::<u32>::random_internal_call_mt19937_mt19937_ref_122_75360(&raw mut fast_u32, g);
             // FAST PATH: this path fails with probability 1/2^32.  Note that simply
             // returning v <= c would approximate P very well (up to an absolute error
             // of 1/2^32); the slow path (taken in that range of possible error, in the
@@ -156,7 +157,7 @@ impl bernoulli_distribution {
             // greater than or equal to 1, the same would be true for `p`. Certainly `p`
             // cannot be greater than 1, and if `p == 1`, then the fast path would
             // necessary have been taken already.
-            let q: f64 = c as f64 / Self::kP32 as f64;
+            let q = c as f64 / Self::kP32 as f64;
             // The probability of acceptance on the fast path is `q` and so the
             // probability of acceptance here should be `p - q`.
             //
@@ -173,11 +174,11 @@ impl bernoulli_distribution {
             // The difference `p - q` has exactly the nonzero mantissa bits that were
             // "lost" in `q` producing a number which is certainly representable in a
             // double.
-            let left: f64 = p - q;
+            let left = p - q;
             // By construction, the probability of being on this slow path is 1/2^32, so
             // P(accept in slow path) = P(accept| in slow path) * P(slow path),
             // which means the probability of acceptance here is `1 / (left * kP32)`:
-            let here: f64 = left * Self::kP32 as f64;
+            let here = left * Self::kP32 as f64;
             // The simplest way to compute the result of this trial is to repeat the
             // whole algorithm with the new probability. This terminates because even
             // given  arbitrarily unfriendly "random" bits, each iteration either

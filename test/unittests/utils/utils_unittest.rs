@@ -5,44 +5,37 @@
 // From test/unittests/utils/utils-unittest.cc
 
 use crate::imports::strncmp;
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__vector::vector::vector_string;
-use crate::lib::span::span_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_3863_93863, make_unique_T_712, unique_ptr_101d, unique_ptr_3c77, unique_ptr_6899, unique_ptr_6e77,
+    unique_ptr_a039, unique_ptr_bf99, unique_ptr_c129, unique_ptr_d7c3, unique_ptr_ed3c,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::{vector_i32, vector_string};
+use crate::lib::initializer_list::initializer_list;
+use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
+use crate::src::base::bit_field::{BitSetComputer_bool_1_31_u32, BitSetComputer_u8_2_8_u8};
 use crate::src::base::bounds::IsInBounds_usize;
-use crate::src::base::logging::{CmpEQImpl_i32_i32, CmpEQImpl_i32_usize, CmpEQImpl_usize_usize, V8_Fatal};
+use crate::src::base::logging::{CmpEQImpl_i32_usize, CmpEQImpl_usize_usize, V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::base::strings::SNPrintF;
-use crate::src::base::unique_array::{UniqueArray_i32, UniqueArray_i8, UniqueArray_u8};
-use crate::src::base::vector::{Vector_const_i8, Vector_i8};
+use crate::src::base::unique_array::UniqueArray;
+use crate::src::base::vector::{base_Vector_02473, base_Vector_d161b};
 use crate::src::copies::base::logging::CmpEQImpl_i8_i8;
-use crate::src::copies::lib::__vector::vector::vector_i32;
-use crate::src::copies::lib::initializer_list::initializer_list_i32;
 use crate::src::numbers::conversions::{FastD2I, FastD2IChecked};
 use crate::src::utils::memcopy::MemMove;
 use crate::src::utils::utils::{PassesFilter, SaturateAdd_u16};
-use crate::test_::common::collector::Collector_i8;
+use crate::test_::common::collector::{Collector, SequenceCollector};
 use crate::test_::shared::copies::src::base::logging::CmpEQImpl_i32_u8;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_4f27_712_94f27, __Cr_unique_ptr_3863_93863, make_unique_0dd9, make_unique_10f5, make_unique_148f,
-    make_unique_51ac, make_unique_6c47, make_unique_90a8, make_unique_961e, make_unique_e0c7, make_unique_e36f,
-    unique_ptr_101d, unique_ptr_3c77, unique_ptr_6899, unique_ptr_6e77, unique_ptr_a039, unique_ptr_bf99,
-    unique_ptr_c129, unique_ptr_d7c3, unique_ptr_ed3c,
-};
-use crate::test_::unittests::copies::src::base::bit_field::{BitSetComputer_bool_1_31_u32, BitSetComputer_u8_2_8_u8};
-use crate::test_::unittests::copies::src::base::unique_array::{UniqueArray_const_i8, UniqueCopyOf_string_view};
+use crate::test_::unittests::copies::src::base::unique_array::UniqueCopyOf_string_view;
 use crate::test_::unittests::copies::src::utils::utils::{
     SaturateAdd_i16, SaturateAdd_i32, SaturateAdd_i64, SaturateAdd_i8, SaturateAdd_isize, SaturateAdd_u32,
     SaturateAdd_u64, SaturateAdd_u8, SaturateAdd_usize, SaturateSub_i16, SaturateSub_i32, SaturateSub_i64,
     SaturateSub_i8, SaturateSub_isize, SaturateSub_u16, SaturateSub_u32, SaturateSub_u64, SaturateSub_u8,
     SaturateSub_usize,
 };
-use crate::test_::unittests::copies::test_::common::collector::{
-    Collector_i32, SequenceCollector_i32, SequenceCollector_i8,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GenerateNames_4621, TypeParameterizedTest_UtilsTest_dbe6, TypeParameterizedTest_UtilsTest_f996,
-};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GenerateNames_4621;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, ScopedTrace, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -52,488 +45,351 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl, internal_TypeParameterizedTest_97c4b,
 };
+use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_type_util::Types_i8_u8_i16_u16_d9f0;
 use crate::third_party::googletest::src::googletest::src::gtest::{
     GetBoolAssertionFailureMessage, GetTestTypeId, MakeAndRegisterTestInfo,
 };
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UtilsTest_i32 {
+pub struct UtilsTest<T> {
     pub base: Test,
+    pub _of: std::marker::PhantomData<T>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UtilsTest_i32_vtable {
-    pub destroy: unsafe fn(*mut UtilsTest_i32),
-    pub delete: unsafe fn(*mut UtilsTest_i32),
-    pub SetUp: unsafe fn(*mut UtilsTest_i32),
-    pub TearDown: unsafe fn(*mut UtilsTest_i32),
-    pub TestBody: unsafe fn(*mut UtilsTest_i32),
-    pub Setup: unsafe fn(*mut UtilsTest_i32) -> *mut Test_Setup_should_be_spelled_SetUp,
+pub struct UtilsTest_vtable<T> {
+    pub destroy: unsafe fn(*mut UtilsTest<T>),
+    pub delete: unsafe fn(*mut UtilsTest<T>),
+    pub SetUp: unsafe fn(*mut UtilsTest<T>),
+    pub TearDown: unsafe fn(*mut UtilsTest<T>),
+    pub TestBody: unsafe fn(*mut UtilsTest<T>),
+    pub Setup: unsafe fn(*mut UtilsTest<T>) -> *mut Test_Setup_should_be_spelled_SetUp,
+    pub _of: std::marker::PhantomData<T>,
 }
 
-pub static UtilsTest_i32_VTABLE: rt::Const<(rt::VTable<UtilsTest_i32_vtable>,)> = rt::Const::new((rt::VTable {
+pub static UtilsTest_i32_VTABLE: rt::Const<(rt::VTable<UtilsTest_vtable<i32>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: UtilsTest_i32_vtable {
-        destroy: UtilsTest_i32::dtor,
+    slots: UtilsTest_vtable::<i32> {
+        destroy: UtilsTest::<i32>::utils_unittest_dtor_8e6b1,
         delete: |p0| unsafe {
-            UtilsTest_i32::dtor(p0);
+            UtilsTest::<i32>::utils_unittest_dtor_8e6b1(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
         TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
         TestBody: |p0| rt::pure_virtual(),
         Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        _of: std::marker::PhantomData,
     },
 },));
 
-impl UtilsTest_i32 {
+impl UtilsTest<i32> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn utils_unittest_ctor_814cb(this: *mut Self) {
         Test::ctor(this as *mut Test);
         (*this).base.vptr = &raw const UtilsTest_i32_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn utils_unittest_dtor_8e6b1(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_i64 {
-    pub base: Test,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_i64_vtable {
-    pub destroy: unsafe fn(*mut UtilsTest_i64),
-    pub delete: unsafe fn(*mut UtilsTest_i64),
-    pub SetUp: unsafe fn(*mut UtilsTest_i64),
-    pub TearDown: unsafe fn(*mut UtilsTest_i64),
-    pub TestBody: unsafe fn(*mut UtilsTest_i64),
-    pub Setup: unsafe fn(*mut UtilsTest_i64) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UtilsTest_i64_VTABLE: rt::Const<(rt::VTable<UtilsTest_i64_vtable>,)> = rt::Const::new((rt::VTable {
+pub static UtilsTest_i64_VTABLE: rt::Const<(rt::VTable<UtilsTest_vtable<i64>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: UtilsTest_i64_vtable {
-        destroy: UtilsTest_i64::dtor,
+    slots: UtilsTest_vtable::<i64> {
+        destroy: UtilsTest::<i64>::utils_unittest_dtor_39ff9,
         delete: |p0| unsafe {
-            UtilsTest_i64::dtor(p0);
+            UtilsTest::<i64>::utils_unittest_dtor_39ff9(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
         TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
         TestBody: |p0| rt::pure_virtual(),
         Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        _of: std::marker::PhantomData,
     },
 },));
 
-impl UtilsTest_i64 {
+impl UtilsTest<i64> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn utils_unittest_ctor_73620(this: *mut Self) {
         Test::ctor(this as *mut Test);
         (*this).base.vptr = &raw const UtilsTest_i64_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn utils_unittest_dtor_39ff9(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_isize {
-    pub base: Test,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_isize_vtable {
-    pub destroy: unsafe fn(*mut UtilsTest_isize),
-    pub delete: unsafe fn(*mut UtilsTest_isize),
-    pub SetUp: unsafe fn(*mut UtilsTest_isize),
-    pub TearDown: unsafe fn(*mut UtilsTest_isize),
-    pub TestBody: unsafe fn(*mut UtilsTest_isize),
-    pub Setup: unsafe fn(*mut UtilsTest_isize) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UtilsTest_isize_VTABLE: rt::Const<(rt::VTable<UtilsTest_isize_vtable>,)> = rt::Const::new((rt::VTable {
+pub static UtilsTest_isize_VTABLE: rt::Const<(rt::VTable<UtilsTest_vtable<isize>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: UtilsTest_isize_vtable {
-        destroy: UtilsTest_isize::dtor,
+    slots: UtilsTest_vtable::<isize> {
+        destroy: UtilsTest::<isize>::utils_unittest_dtor_12c06,
         delete: |p0| unsafe {
-            UtilsTest_isize::dtor(p0);
+            UtilsTest::<isize>::utils_unittest_dtor_12c06(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
         TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
         TestBody: |p0| rt::pure_virtual(),
         Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        _of: std::marker::PhantomData,
     },
 },));
 
-impl UtilsTest_isize {
+impl UtilsTest<isize> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn utils_unittest_ctor_5697b(this: *mut Self) {
         Test::ctor(this as *mut Test);
         (*this).base.vptr = &raw const UtilsTest_isize_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn utils_unittest_dtor_12c06(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_i16 {
-    pub base: Test,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_i16_vtable {
-    pub destroy: unsafe fn(*mut UtilsTest_i16),
-    pub delete: unsafe fn(*mut UtilsTest_i16),
-    pub SetUp: unsafe fn(*mut UtilsTest_i16),
-    pub TearDown: unsafe fn(*mut UtilsTest_i16),
-    pub TestBody: unsafe fn(*mut UtilsTest_i16),
-    pub Setup: unsafe fn(*mut UtilsTest_i16) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UtilsTest_i16_VTABLE: rt::Const<(rt::VTable<UtilsTest_i16_vtable>,)> = rt::Const::new((rt::VTable {
+pub static UtilsTest_i16_VTABLE: rt::Const<(rt::VTable<UtilsTest_vtable<i16>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: UtilsTest_i16_vtable {
-        destroy: UtilsTest_i16::dtor,
+    slots: UtilsTest_vtable::<i16> {
+        destroy: UtilsTest::<i16>::utils_unittest_dtor_9e17c,
         delete: |p0| unsafe {
-            UtilsTest_i16::dtor(p0);
+            UtilsTest::<i16>::utils_unittest_dtor_9e17c(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
         TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
         TestBody: |p0| rt::pure_virtual(),
         Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        _of: std::marker::PhantomData,
     },
 },));
 
-impl UtilsTest_i16 {
+impl UtilsTest<i16> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn utils_unittest_ctor_dc7a0(this: *mut Self) {
         Test::ctor(this as *mut Test);
         (*this).base.vptr = &raw const UtilsTest_i16_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn utils_unittest_dtor_9e17c(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_i8 {
-    pub base: Test,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_i8_vtable {
-    pub destroy: unsafe fn(*mut UtilsTest_i8),
-    pub delete: unsafe fn(*mut UtilsTest_i8),
-    pub SetUp: unsafe fn(*mut UtilsTest_i8),
-    pub TearDown: unsafe fn(*mut UtilsTest_i8),
-    pub TestBody: unsafe fn(*mut UtilsTest_i8),
-    pub Setup: unsafe fn(*mut UtilsTest_i8) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UtilsTest_i8_VTABLE: rt::Const<(rt::VTable<UtilsTest_i8_vtable>,)> = rt::Const::new((rt::VTable {
+pub static UtilsTest_i8_VTABLE: rt::Const<(rt::VTable<UtilsTest_vtable<i8>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: UtilsTest_i8_vtable {
-        destroy: UtilsTest_i8::dtor,
+    slots: UtilsTest_vtable::<i8> {
+        destroy: UtilsTest::<i8>::utils_unittest_dtor_9aa5a,
         delete: |p0| unsafe {
-            UtilsTest_i8::dtor(p0);
+            UtilsTest::<i8>::utils_unittest_dtor_9aa5a(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
         TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
         TestBody: |p0| rt::pure_virtual(),
         Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        _of: std::marker::PhantomData,
     },
 },));
 
-impl UtilsTest_i8 {
+impl UtilsTest<i8> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn utils_unittest_ctor_d96b8(this: *mut Self) {
         Test::ctor(this as *mut Test);
         (*this).base.vptr = &raw const UtilsTest_i8_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn utils_unittest_dtor_9aa5a(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_u8 {
-    pub base: Test,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_u8_vtable {
-    pub destroy: unsafe fn(*mut UtilsTest_u8),
-    pub delete: unsafe fn(*mut UtilsTest_u8),
-    pub SetUp: unsafe fn(*mut UtilsTest_u8),
-    pub TearDown: unsafe fn(*mut UtilsTest_u8),
-    pub TestBody: unsafe fn(*mut UtilsTest_u8),
-    pub Setup: unsafe fn(*mut UtilsTest_u8) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UtilsTest_u8_VTABLE: rt::Const<(rt::VTable<UtilsTest_u8_vtable>,)> = rt::Const::new((rt::VTable {
+pub static UtilsTest_u8_VTABLE: rt::Const<(rt::VTable<UtilsTest_vtable<u8>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: UtilsTest_u8_vtable {
-        destroy: UtilsTest_u8::dtor,
+    slots: UtilsTest_vtable::<u8> {
+        destroy: UtilsTest::<u8>::utils_unittest_dtor_15db8,
         delete: |p0| unsafe {
-            UtilsTest_u8::dtor(p0);
+            UtilsTest::<u8>::utils_unittest_dtor_15db8(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
         TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
         TestBody: |p0| rt::pure_virtual(),
         Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        _of: std::marker::PhantomData,
     },
 },));
 
-impl UtilsTest_u8 {
+impl UtilsTest<u8> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn utils_unittest_ctor_72e51(this: *mut Self) {
         Test::ctor(this as *mut Test);
         (*this).base.vptr = &raw const UtilsTest_u8_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn utils_unittest_dtor_15db8(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_u32 {
-    pub base: Test,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_u32_vtable {
-    pub destroy: unsafe fn(*mut UtilsTest_u32),
-    pub delete: unsafe fn(*mut UtilsTest_u32),
-    pub SetUp: unsafe fn(*mut UtilsTest_u32),
-    pub TearDown: unsafe fn(*mut UtilsTest_u32),
-    pub TestBody: unsafe fn(*mut UtilsTest_u32),
-    pub Setup: unsafe fn(*mut UtilsTest_u32) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UtilsTest_u32_VTABLE: rt::Const<(rt::VTable<UtilsTest_u32_vtable>,)> = rt::Const::new((rt::VTable {
+pub static UtilsTest_u32_VTABLE: rt::Const<(rt::VTable<UtilsTest_vtable<u32>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: UtilsTest_u32_vtable {
-        destroy: UtilsTest_u32::dtor,
+    slots: UtilsTest_vtable::<u32> {
+        destroy: UtilsTest::<u32>::utils_unittest_dtor_7b51f,
         delete: |p0| unsafe {
-            UtilsTest_u32::dtor(p0);
+            UtilsTest::<u32>::utils_unittest_dtor_7b51f(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
         TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
         TestBody: |p0| rt::pure_virtual(),
         Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        _of: std::marker::PhantomData,
     },
 },));
 
-impl UtilsTest_u32 {
+impl UtilsTest<u32> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn utils_unittest_ctor_afda9(this: *mut Self) {
         Test::ctor(this as *mut Test);
         (*this).base.vptr = &raw const UtilsTest_u32_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn utils_unittest_dtor_7b51f(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_u64 {
-    pub base: Test,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_u64_vtable {
-    pub destroy: unsafe fn(*mut UtilsTest_u64),
-    pub delete: unsafe fn(*mut UtilsTest_u64),
-    pub SetUp: unsafe fn(*mut UtilsTest_u64),
-    pub TearDown: unsafe fn(*mut UtilsTest_u64),
-    pub TestBody: unsafe fn(*mut UtilsTest_u64),
-    pub Setup: unsafe fn(*mut UtilsTest_u64) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UtilsTest_u64_VTABLE: rt::Const<(rt::VTable<UtilsTest_u64_vtable>,)> = rt::Const::new((rt::VTable {
+pub static UtilsTest_u64_VTABLE: rt::Const<(rt::VTable<UtilsTest_vtable<u64>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: UtilsTest_u64_vtable {
-        destroy: UtilsTest_u64::dtor,
+    slots: UtilsTest_vtable::<u64> {
+        destroy: UtilsTest::<u64>::utils_unittest_dtor_b5672,
         delete: |p0| unsafe {
-            UtilsTest_u64::dtor(p0);
+            UtilsTest::<u64>::utils_unittest_dtor_b5672(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
         TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
         TestBody: |p0| rt::pure_virtual(),
         Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        _of: std::marker::PhantomData,
     },
 },));
 
-impl UtilsTest_u64 {
+impl UtilsTest<u64> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn utils_unittest_ctor_43c33(this: *mut Self) {
         Test::ctor(this as *mut Test);
         (*this).base.vptr = &raw const UtilsTest_u64_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn utils_unittest_dtor_b5672(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_usize {
-    pub base: Test,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_usize_vtable {
-    pub destroy: unsafe fn(*mut UtilsTest_usize),
-    pub delete: unsafe fn(*mut UtilsTest_usize),
-    pub SetUp: unsafe fn(*mut UtilsTest_usize),
-    pub TearDown: unsafe fn(*mut UtilsTest_usize),
-    pub TestBody: unsafe fn(*mut UtilsTest_usize),
-    pub Setup: unsafe fn(*mut UtilsTest_usize) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UtilsTest_usize_VTABLE: rt::Const<(rt::VTable<UtilsTest_usize_vtable>,)> = rt::Const::new((rt::VTable {
+pub static UtilsTest_usize_VTABLE: rt::Const<(rt::VTable<UtilsTest_vtable<usize>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: UtilsTest_usize_vtable {
-        destroy: UtilsTest_usize::dtor,
+    slots: UtilsTest_vtable::<usize> {
+        destroy: UtilsTest::<usize>::utils_unittest_dtor_9af61,
         delete: |p0| unsafe {
-            UtilsTest_usize::dtor(p0);
+            UtilsTest::<usize>::utils_unittest_dtor_9af61(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
         TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
         TestBody: |p0| rt::pure_virtual(),
         Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        _of: std::marker::PhantomData,
     },
 },));
 
-impl UtilsTest_usize {
+impl UtilsTest<usize> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn utils_unittest_ctor_ee28c(this: *mut Self) {
         Test::ctor(this as *mut Test);
         (*this).base.vptr = &raw const UtilsTest_usize_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn utils_unittest_dtor_9af61(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_u16 {
-    pub base: Test,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_u16_vtable {
-    pub destroy: unsafe fn(*mut UtilsTest_u16),
-    pub delete: unsafe fn(*mut UtilsTest_u16),
-    pub SetUp: unsafe fn(*mut UtilsTest_u16),
-    pub TearDown: unsafe fn(*mut UtilsTest_u16),
-    pub TestBody: unsafe fn(*mut UtilsTest_u16),
-    pub Setup: unsafe fn(*mut UtilsTest_u16) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UtilsTest_u16_VTABLE: rt::Const<(rt::VTable<UtilsTest_u16_vtable>,)> = rt::Const::new((rt::VTable {
+pub static UtilsTest_u16_VTABLE: rt::Const<(rt::VTable<UtilsTest_vtable<u16>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: UtilsTest_u16_vtable {
-        destroy: UtilsTest_u16::dtor,
+    slots: UtilsTest_vtable::<u16> {
+        destroy: UtilsTest::<u16>::utils_unittest_dtor_633ff,
         delete: |p0| unsafe {
-            UtilsTest_u16::dtor(p0);
+            UtilsTest::<u16>::utils_unittest_dtor_633ff(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
         TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
         TestBody: |p0| rt::pure_virtual(),
         Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        _of: std::marker::PhantomData,
     },
 },));
 
-impl UtilsTest_u16 {
+impl UtilsTest<u16> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn utils_unittest_ctor_e339c(this: *mut Self) {
         Test::ctor(this as *mut Test);
         (*this).base.vptr = &raw const UtilsTest_u16_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+    pub unsafe fn utils_unittest_dtor_633ff(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UtilsTest_SaturateSub_Test_i32 {
-    pub base: UtilsTest_i32,
+pub struct UtilsTest_SaturateSub_Test<gtest_TypeParam_> {
+    pub base: UtilsTest<gtest_TypeParam_>,
+    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UtilsTest_SaturateSub_Test_i32_vtable {
-    pub destroy: unsafe fn(*mut UtilsTest_SaturateSub_Test_i32),
-    pub delete: unsafe fn(*mut UtilsTest_SaturateSub_Test_i32),
-    pub SetUp: unsafe fn(*mut UtilsTest_SaturateSub_Test_i32),
-    pub TearDown: unsafe fn(*mut UtilsTest_SaturateSub_Test_i32),
-    pub TestBody: unsafe fn(*mut UtilsTest_SaturateSub_Test_i32),
-    pub Setup: unsafe fn(*mut UtilsTest_SaturateSub_Test_i32) -> *mut Test_Setup_should_be_spelled_SetUp,
+pub struct UtilsTest_SaturateSub_Test_vtable<gtest_TypeParam_> {
+    pub destroy: unsafe fn(*mut UtilsTest_SaturateSub_Test<gtest_TypeParam_>),
+    pub delete: unsafe fn(*mut UtilsTest_SaturateSub_Test<gtest_TypeParam_>),
+    pub SetUp: unsafe fn(*mut UtilsTest_SaturateSub_Test<gtest_TypeParam_>),
+    pub TearDown: unsafe fn(*mut UtilsTest_SaturateSub_Test<gtest_TypeParam_>),
+    pub TestBody: unsafe fn(*mut UtilsTest_SaturateSub_Test<gtest_TypeParam_>),
+    pub Setup: unsafe fn(*mut UtilsTest_SaturateSub_Test<gtest_TypeParam_>) -> *mut Test_Setup_should_be_spelled_SetUp,
+    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
 }
 
-pub static UtilsTest_SaturateSub_Test_i32_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateSub_Test_i32_vtable>,)> =
+pub static UtilsTest_SaturateSub_Test_i32_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateSub_Test_vtable<i32>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: UtilsTest_SaturateSub_Test_i32_vtable {
-            destroy: UtilsTest_SaturateSub_Test_i32::dtor,
+        slots: UtilsTest_SaturateSub_Test_vtable::<i32> {
+            destroy: UtilsTest_SaturateSub_Test::<i32>::utils_unittest_dtor_388fa,
             delete: |p0| unsafe {
-                UtilsTest_SaturateSub_Test_i32::dtor(p0);
+                UtilsTest_SaturateSub_Test::<i32>::utils_unittest_dtor_388fa(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
             TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: UtilsTest_SaturateSub_Test_i32::TestBody,
+            TestBody: UtilsTest_SaturateSub_Test::<i32>::utils_unittest_TestBody_a155e,
             Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
         },
     },));
 
-impl UtilsTest_SaturateSub_Test_i32 {
-    pub unsafe fn TestBody(this: *mut Self) {
+impl UtilsTest_SaturateSub_Test<i32> {
+    pub unsafe fn utils_unittest_TestBody_a155e(this: *mut Self) {
         let min: i32 = i32::MIN;
         let max: i32 = i32::MAX;
         {
@@ -970,7 +826,7 @@ impl UtilsTest_SaturateSub_Test_i32 {
         }
         let test_cases: [i32; 13] = [min / 23, max / 3, 63, min / 6, max / 55, min / 2, max / 2, 0, 1, 2, 3, 4, 42];
         for x in rt::values_in(&raw const test_cases) {
-            let mut x_done: bool = false;
+            let mut x_done = false;
             while !x_done {
                 {
                     rt::local!(gtest_trace_86, ScopedTrace);
@@ -981,8 +837,8 @@ impl UtilsTest_SaturateSub_Test_i32 {
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             86,
                             Message::op_shl_i32(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<2>(
                                         {
                                             Message::ctor(t_49.p());
                                             t_49.live()
@@ -998,7 +854,7 @@ impl UtilsTest_SaturateSub_Test_i32 {
                     let _gtest_trace_86 = rt::guard(gtest_trace_86);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
-                            let mut y_done: bool = false;
+                            let mut y_done = false;
                             while !y_done {
                                 {
                                     rt::local!(gtest_trace_87, ScopedTrace);
@@ -1009,8 +865,8 @@ impl UtilsTest_SaturateSub_Test_i32 {
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             87,
                                             Message::op_shl_i32(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<2>(
                                                         {
                                                             Message::ctor(t_50.p());
                                                             t_50.live()
@@ -1065,51 +921,37 @@ impl UtilsTest_SaturateSub_Test_i32 {
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        UtilsTest_i32::ctor(this as *mut UtilsTest_i32);
+    pub unsafe fn utils_unittest_ctor_f68b0(this: *mut Self) {
+        UtilsTest::<i32>::utils_unittest_ctor_814cb(this as *mut UtilsTest<i32>);
         (*this).base.base.vptr = &raw const UtilsTest_SaturateSub_Test_i32_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { UtilsTest_i32::dtor(this as *mut UtilsTest_i32); }
+    pub unsafe fn utils_unittest_dtor_388fa(this: *mut Self) {
+        UtilsTest::<i32>::utils_unittest_dtor_8e6b1(this as *mut UtilsTest<i32>);
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_SaturateSub_Test_i64 {
-    pub base: UtilsTest_i64,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_SaturateSub_Test_i64_vtable {
-    pub destroy: unsafe fn(*mut UtilsTest_SaturateSub_Test_i64),
-    pub delete: unsafe fn(*mut UtilsTest_SaturateSub_Test_i64),
-    pub SetUp: unsafe fn(*mut UtilsTest_SaturateSub_Test_i64),
-    pub TearDown: unsafe fn(*mut UtilsTest_SaturateSub_Test_i64),
-    pub TestBody: unsafe fn(*mut UtilsTest_SaturateSub_Test_i64),
-    pub Setup: unsafe fn(*mut UtilsTest_SaturateSub_Test_i64) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UtilsTest_SaturateSub_Test_i64_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateSub_Test_i64_vtable>,)> =
+pub static UtilsTest_SaturateSub_Test_i64_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateSub_Test_vtable<i64>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: UtilsTest_SaturateSub_Test_i64_vtable {
-            destroy: UtilsTest_SaturateSub_Test_i64::dtor,
+        slots: UtilsTest_SaturateSub_Test_vtable::<i64> {
+            destroy: UtilsTest_SaturateSub_Test::<i64>::utils_unittest_dtor_f27de,
             delete: |p0| unsafe {
-                UtilsTest_SaturateSub_Test_i64::dtor(p0);
+                UtilsTest_SaturateSub_Test::<i64>::utils_unittest_dtor_f27de(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
             TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: UtilsTest_SaturateSub_Test_i64::TestBody,
+            TestBody: UtilsTest_SaturateSub_Test::<i64>::utils_unittest_TestBody_4245a,
             Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
         },
     },));
 
-impl UtilsTest_SaturateSub_Test_i64 {
-    pub unsafe fn TestBody(this: *mut Self) {
+impl UtilsTest_SaturateSub_Test<i64> {
+    pub unsafe fn utils_unittest_TestBody_4245a(this: *mut Self) {
         let min: i64 = i64::MIN;
         let max: i64 = i64::MAX;
         {
@@ -1546,7 +1388,7 @@ impl UtilsTest_SaturateSub_Test_i64 {
         }
         let test_cases: [i64; 13] = [min / 23, max / 3, 63, min / 6, max / 55, min / 2, max / 2, 0, 1, 2, 3, 4, 42];
         for x in rt::values_in(&raw const test_cases) {
-            let mut x_done: bool = false;
+            let mut x_done = false;
             while !x_done {
                 {
                     rt::local!(gtest_trace_86, ScopedTrace);
@@ -1557,8 +1399,8 @@ impl UtilsTest_SaturateSub_Test_i64 {
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             86,
                             Message::op_shl_i64(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<2>(
                                         {
                                             Message::ctor(t_49.p());
                                             t_49.live()
@@ -1574,7 +1416,7 @@ impl UtilsTest_SaturateSub_Test_i64 {
                     let _gtest_trace_86 = rt::guard(gtest_trace_86);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
-                            let mut y_done: bool = false;
+                            let mut y_done = false;
                             while !y_done {
                                 {
                                     rt::local!(gtest_trace_87, ScopedTrace);
@@ -1585,8 +1427,8 @@ impl UtilsTest_SaturateSub_Test_i64 {
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             87,
                                             Message::op_shl_i64(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<2>(
                                                         {
                                                             Message::ctor(t_50.p());
                                                             t_50.live()
@@ -1641,51 +1483,37 @@ impl UtilsTest_SaturateSub_Test_i64 {
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        UtilsTest_i64::ctor(this as *mut UtilsTest_i64);
+    pub unsafe fn utils_unittest_ctor_8dc33(this: *mut Self) {
+        UtilsTest::<i64>::utils_unittest_ctor_73620(this as *mut UtilsTest<i64>);
         (*this).base.base.vptr = &raw const UtilsTest_SaturateSub_Test_i64_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { UtilsTest_i64::dtor(this as *mut UtilsTest_i64); }
+    pub unsafe fn utils_unittest_dtor_f27de(this: *mut Self) {
+        UtilsTest::<i64>::utils_unittest_dtor_39ff9(this as *mut UtilsTest<i64>);
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_SaturateSub_Test_isize {
-    pub base: UtilsTest_isize,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_SaturateSub_Test_isize_vtable {
-    pub destroy: unsafe fn(*mut UtilsTest_SaturateSub_Test_isize),
-    pub delete: unsafe fn(*mut UtilsTest_SaturateSub_Test_isize),
-    pub SetUp: unsafe fn(*mut UtilsTest_SaturateSub_Test_isize),
-    pub TearDown: unsafe fn(*mut UtilsTest_SaturateSub_Test_isize),
-    pub TestBody: unsafe fn(*mut UtilsTest_SaturateSub_Test_isize),
-    pub Setup: unsafe fn(*mut UtilsTest_SaturateSub_Test_isize) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UtilsTest_SaturateSub_Test_isize_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateSub_Test_isize_vtable>,)> =
+pub static UtilsTest_SaturateSub_Test_isize_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateSub_Test_vtable<isize>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: UtilsTest_SaturateSub_Test_isize_vtable {
-            destroy: UtilsTest_SaturateSub_Test_isize::dtor,
+        slots: UtilsTest_SaturateSub_Test_vtable::<isize> {
+            destroy: UtilsTest_SaturateSub_Test::<isize>::utils_unittest_dtor_850f7,
             delete: |p0| unsafe {
-                UtilsTest_SaturateSub_Test_isize::dtor(p0);
+                UtilsTest_SaturateSub_Test::<isize>::utils_unittest_dtor_850f7(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
             TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: UtilsTest_SaturateSub_Test_isize::TestBody,
+            TestBody: UtilsTest_SaturateSub_Test::<isize>::utils_unittest_TestBody_9e9e9,
             Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
         },
     },));
 
-impl UtilsTest_SaturateSub_Test_isize {
-    pub unsafe fn TestBody(this: *mut Self) {
+impl UtilsTest_SaturateSub_Test<isize> {
+    pub unsafe fn utils_unittest_TestBody_9e9e9(this: *mut Self) {
         let min: isize = isize::MIN;
         let max: isize = isize::MAX;
         {
@@ -2122,7 +1950,7 @@ impl UtilsTest_SaturateSub_Test_isize {
         }
         let test_cases: [isize; 13] = [min / 23, max / 3, 63, min / 6, max / 55, min / 2, max / 2, 0, 1, 2, 3, 4, 42];
         for x in rt::values_in(&raw const test_cases) {
-            let mut x_done: bool = false;
+            let mut x_done = false;
             while !x_done {
                 {
                     rt::local!(gtest_trace_86, ScopedTrace);
@@ -2133,8 +1961,8 @@ impl UtilsTest_SaturateSub_Test_isize {
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             86,
                             Message::op_shl_isize(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<2>(
                                         {
                                             Message::ctor(t_49.p());
                                             t_49.live()
@@ -2150,7 +1978,7 @@ impl UtilsTest_SaturateSub_Test_isize {
                     let _gtest_trace_86 = rt::guard(gtest_trace_86);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
-                            let mut y_done: bool = false;
+                            let mut y_done = false;
                             while !y_done {
                                 {
                                     rt::local!(gtest_trace_87, ScopedTrace);
@@ -2161,8 +1989,8 @@ impl UtilsTest_SaturateSub_Test_isize {
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             87,
                                             Message::op_shl_isize(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<2>(
                                                         {
                                                             Message::ctor(t_50.p());
                                                             t_50.live()
@@ -2217,51 +2045,37 @@ impl UtilsTest_SaturateSub_Test_isize {
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        UtilsTest_isize::ctor(this as *mut UtilsTest_isize);
+    pub unsafe fn utils_unittest_ctor_9b7de(this: *mut Self) {
+        UtilsTest::<isize>::utils_unittest_ctor_5697b(this as *mut UtilsTest<isize>);
         (*this).base.base.vptr = &raw const UtilsTest_SaturateSub_Test_isize_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { UtilsTest_isize::dtor(this as *mut UtilsTest_isize); }
+    pub unsafe fn utils_unittest_dtor_850f7(this: *mut Self) {
+        UtilsTest::<isize>::utils_unittest_dtor_12c06(this as *mut UtilsTest<isize>);
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_SaturateSub_Test_i16 {
-    pub base: UtilsTest_i16,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_SaturateSub_Test_i16_vtable {
-    pub destroy: unsafe fn(*mut UtilsTest_SaturateSub_Test_i16),
-    pub delete: unsafe fn(*mut UtilsTest_SaturateSub_Test_i16),
-    pub SetUp: unsafe fn(*mut UtilsTest_SaturateSub_Test_i16),
-    pub TearDown: unsafe fn(*mut UtilsTest_SaturateSub_Test_i16),
-    pub TestBody: unsafe fn(*mut UtilsTest_SaturateSub_Test_i16),
-    pub Setup: unsafe fn(*mut UtilsTest_SaturateSub_Test_i16) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UtilsTest_SaturateSub_Test_i16_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateSub_Test_i16_vtable>,)> =
+pub static UtilsTest_SaturateSub_Test_i16_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateSub_Test_vtable<i16>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: UtilsTest_SaturateSub_Test_i16_vtable {
-            destroy: UtilsTest_SaturateSub_Test_i16::dtor,
+        slots: UtilsTest_SaturateSub_Test_vtable::<i16> {
+            destroy: UtilsTest_SaturateSub_Test::<i16>::utils_unittest_dtor_f2cdb,
             delete: |p0| unsafe {
-                UtilsTest_SaturateSub_Test_i16::dtor(p0);
+                UtilsTest_SaturateSub_Test::<i16>::utils_unittest_dtor_f2cdb(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
             TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: UtilsTest_SaturateSub_Test_i16::TestBody,
+            TestBody: UtilsTest_SaturateSub_Test::<i16>::utils_unittest_TestBody_fd242,
             Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
         },
     },));
 
-impl UtilsTest_SaturateSub_Test_i16 {
-    pub unsafe fn TestBody(this: *mut Self) {
+impl UtilsTest_SaturateSub_Test<i16> {
+    pub unsafe fn utils_unittest_TestBody_fd242(this: *mut Self) {
         let min: i16 = i16::MIN;
         let max: i16 = i16::MAX;
         {
@@ -2712,7 +2526,7 @@ impl UtilsTest_SaturateSub_Test_i16 {
             42,
         ];
         for x in rt::values_in(&raw const test_cases) {
-            let mut x_done: bool = false;
+            let mut x_done = false;
             while !x_done {
                 {
                     rt::local!(gtest_trace_86, ScopedTrace);
@@ -2723,8 +2537,8 @@ impl UtilsTest_SaturateSub_Test_i16 {
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             86,
                             Message::op_shl_i16(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<2>(
                                         {
                                             Message::ctor(t_49.p());
                                             t_49.live()
@@ -2740,7 +2554,7 @@ impl UtilsTest_SaturateSub_Test_i16 {
                     let _gtest_trace_86 = rt::guard(gtest_trace_86);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
-                            let mut y_done: bool = false;
+                            let mut y_done = false;
                             while !y_done {
                                 {
                                     rt::local!(gtest_trace_87, ScopedTrace);
@@ -2751,8 +2565,8 @@ impl UtilsTest_SaturateSub_Test_i16 {
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             87,
                                             Message::op_shl_i16(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<2>(
                                                         {
                                                             Message::ctor(t_50.p());
                                                             t_50.live()
@@ -2807,51 +2621,37 @@ impl UtilsTest_SaturateSub_Test_i16 {
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        UtilsTest_i16::ctor(this as *mut UtilsTest_i16);
+    pub unsafe fn utils_unittest_ctor_7ba2c(this: *mut Self) {
+        UtilsTest::<i16>::utils_unittest_ctor_dc7a0(this as *mut UtilsTest<i16>);
         (*this).base.base.vptr = &raw const UtilsTest_SaturateSub_Test_i16_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { UtilsTest_i16::dtor(this as *mut UtilsTest_i16); }
+    pub unsafe fn utils_unittest_dtor_f2cdb(this: *mut Self) {
+        UtilsTest::<i16>::utils_unittest_dtor_9e17c(this as *mut UtilsTest<i16>);
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_SaturateSub_Test_i8 {
-    pub base: UtilsTest_i8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_SaturateSub_Test_i8_vtable {
-    pub destroy: unsafe fn(*mut UtilsTest_SaturateSub_Test_i8),
-    pub delete: unsafe fn(*mut UtilsTest_SaturateSub_Test_i8),
-    pub SetUp: unsafe fn(*mut UtilsTest_SaturateSub_Test_i8),
-    pub TearDown: unsafe fn(*mut UtilsTest_SaturateSub_Test_i8),
-    pub TestBody: unsafe fn(*mut UtilsTest_SaturateSub_Test_i8),
-    pub Setup: unsafe fn(*mut UtilsTest_SaturateSub_Test_i8) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UtilsTest_SaturateSub_Test_i8_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateSub_Test_i8_vtable>,)> =
+pub static UtilsTest_SaturateSub_Test_i8_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateSub_Test_vtable<i8>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: UtilsTest_SaturateSub_Test_i8_vtable {
-            destroy: UtilsTest_SaturateSub_Test_i8::dtor,
+        slots: UtilsTest_SaturateSub_Test_vtable::<i8> {
+            destroy: UtilsTest_SaturateSub_Test::<i8>::utils_unittest_dtor_17722,
             delete: |p0| unsafe {
-                UtilsTest_SaturateSub_Test_i8::dtor(p0);
+                UtilsTest_SaturateSub_Test::<i8>::utils_unittest_dtor_17722(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
             TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: UtilsTest_SaturateSub_Test_i8::TestBody,
+            TestBody: UtilsTest_SaturateSub_Test::<i8>::utils_unittest_TestBody_9ac7a,
             Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
         },
     },));
 
-impl UtilsTest_SaturateSub_Test_i8 {
-    pub unsafe fn TestBody(this: *mut Self) {
+impl UtilsTest_SaturateSub_Test<i8> {
+    pub unsafe fn utils_unittest_TestBody_9ac7a(this: *mut Self) {
         let min: i8 = i8::MIN;
         let max: i8 = i8::MAX;
         {
@@ -3302,7 +3102,7 @@ impl UtilsTest_SaturateSub_Test_i8 {
             42,
         ];
         for x in rt::values_in(&raw const test_cases) {
-            let mut x_done: bool = false;
+            let mut x_done = false;
             while !x_done {
                 {
                     rt::local!(gtest_trace_86, ScopedTrace);
@@ -3313,8 +3113,8 @@ impl UtilsTest_SaturateSub_Test_i8 {
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             86,
                             Message::testing_op_shl_i8_i8_ref_132_79f97(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<2>(
                                         {
                                             Message::ctor(t_49.p());
                                             t_49.live()
@@ -3330,7 +3130,7 @@ impl UtilsTest_SaturateSub_Test_i8 {
                     let _gtest_trace_86 = rt::guard(gtest_trace_86);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
-                            let mut y_done: bool = false;
+                            let mut y_done = false;
                             while !y_done {
                                 {
                                     rt::local!(gtest_trace_87, ScopedTrace);
@@ -3341,8 +3141,8 @@ impl UtilsTest_SaturateSub_Test_i8 {
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             87,
                                             Message::testing_op_shl_i8_i8_ref_132_79f97(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<2>(
                                                         {
                                                             Message::ctor(t_50.p());
                                                             t_50.live()
@@ -3397,51 +3197,37 @@ impl UtilsTest_SaturateSub_Test_i8 {
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        UtilsTest_i8::ctor(this as *mut UtilsTest_i8);
+    pub unsafe fn utils_unittest_ctor_2414e(this: *mut Self) {
+        UtilsTest::<i8>::utils_unittest_ctor_d96b8(this as *mut UtilsTest<i8>);
         (*this).base.base.vptr = &raw const UtilsTest_SaturateSub_Test_i8_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { UtilsTest_i8::dtor(this as *mut UtilsTest_i8); }
+    pub unsafe fn utils_unittest_dtor_17722(this: *mut Self) {
+        UtilsTest::<i8>::utils_unittest_dtor_9aa5a(this as *mut UtilsTest<i8>);
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_SaturateSub_Test_u8 {
-    pub base: UtilsTest_u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_SaturateSub_Test_u8_vtable {
-    pub destroy: unsafe fn(*mut UtilsTest_SaturateSub_Test_u8),
-    pub delete: unsafe fn(*mut UtilsTest_SaturateSub_Test_u8),
-    pub SetUp: unsafe fn(*mut UtilsTest_SaturateSub_Test_u8),
-    pub TearDown: unsafe fn(*mut UtilsTest_SaturateSub_Test_u8),
-    pub TestBody: unsafe fn(*mut UtilsTest_SaturateSub_Test_u8),
-    pub Setup: unsafe fn(*mut UtilsTest_SaturateSub_Test_u8) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UtilsTest_SaturateSub_Test_u8_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateSub_Test_u8_vtable>,)> =
+pub static UtilsTest_SaturateSub_Test_u8_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateSub_Test_vtable<u8>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: UtilsTest_SaturateSub_Test_u8_vtable {
-            destroy: UtilsTest_SaturateSub_Test_u8::dtor,
+        slots: UtilsTest_SaturateSub_Test_vtable::<u8> {
+            destroy: UtilsTest_SaturateSub_Test::<u8>::utils_unittest_dtor_629bb,
             delete: |p0| unsafe {
-                UtilsTest_SaturateSub_Test_u8::dtor(p0);
+                UtilsTest_SaturateSub_Test::<u8>::utils_unittest_dtor_629bb(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
             TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: UtilsTest_SaturateSub_Test_u8::TestBody,
+            TestBody: UtilsTest_SaturateSub_Test::<u8>::utils_unittest_TestBody_cd25e,
             Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
         },
     },));
 
-impl UtilsTest_SaturateSub_Test_u8 {
-    pub unsafe fn TestBody(this: *mut Self) {
+impl UtilsTest_SaturateSub_Test<u8> {
+    pub unsafe fn utils_unittest_TestBody_cd25e(this: *mut Self) {
         let min: u8 = u8::MIN;
         let max: u8 = u8::MAX;
         {
@@ -3757,7 +3543,7 @@ impl UtilsTest_SaturateSub_Test_u8 {
             42,
         ];
         for x in rt::values_in(&raw const test_cases) {
-            let mut x_done: bool = false;
+            let mut x_done = false;
             while !x_done {
                 {
                     rt::local!(gtest_trace_86, ScopedTrace);
@@ -3768,8 +3554,8 @@ impl UtilsTest_SaturateSub_Test_u8 {
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             86,
                             Message::op_shl_u8(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<2>(
                                         {
                                             Message::ctor(t_34.p());
                                             t_34.live()
@@ -3785,7 +3571,7 @@ impl UtilsTest_SaturateSub_Test_u8 {
                     let _gtest_trace_86 = rt::guard(gtest_trace_86);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
-                            let mut y_done: bool = false;
+                            let mut y_done = false;
                             while !y_done {
                                 {
                                     rt::local!(gtest_trace_87, ScopedTrace);
@@ -3796,8 +3582,8 @@ impl UtilsTest_SaturateSub_Test_u8 {
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             87,
                                             Message::op_shl_u8(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<2>(
                                                         {
                                                             Message::ctor(t_35.p());
                                                             t_35.live()
@@ -3852,51 +3638,37 @@ impl UtilsTest_SaturateSub_Test_u8 {
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        UtilsTest_u8::ctor(this as *mut UtilsTest_u8);
+    pub unsafe fn utils_unittest_ctor_07cc3(this: *mut Self) {
+        UtilsTest::<u8>::utils_unittest_ctor_72e51(this as *mut UtilsTest<u8>);
         (*this).base.base.vptr = &raw const UtilsTest_SaturateSub_Test_u8_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { UtilsTest_u8::dtor(this as *mut UtilsTest_u8); }
+    pub unsafe fn utils_unittest_dtor_629bb(this: *mut Self) {
+        UtilsTest::<u8>::utils_unittest_dtor_15db8(this as *mut UtilsTest<u8>);
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_SaturateSub_Test_u32 {
-    pub base: UtilsTest_u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_SaturateSub_Test_u32_vtable {
-    pub destroy: unsafe fn(*mut UtilsTest_SaturateSub_Test_u32),
-    pub delete: unsafe fn(*mut UtilsTest_SaturateSub_Test_u32),
-    pub SetUp: unsafe fn(*mut UtilsTest_SaturateSub_Test_u32),
-    pub TearDown: unsafe fn(*mut UtilsTest_SaturateSub_Test_u32),
-    pub TestBody: unsafe fn(*mut UtilsTest_SaturateSub_Test_u32),
-    pub Setup: unsafe fn(*mut UtilsTest_SaturateSub_Test_u32) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UtilsTest_SaturateSub_Test_u32_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateSub_Test_u32_vtable>,)> =
+pub static UtilsTest_SaturateSub_Test_u32_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateSub_Test_vtable<u32>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: UtilsTest_SaturateSub_Test_u32_vtable {
-            destroy: UtilsTest_SaturateSub_Test_u32::dtor,
+        slots: UtilsTest_SaturateSub_Test_vtable::<u32> {
+            destroy: UtilsTest_SaturateSub_Test::<u32>::utils_unittest_dtor_1b000,
             delete: |p0| unsafe {
-                UtilsTest_SaturateSub_Test_u32::dtor(p0);
+                UtilsTest_SaturateSub_Test::<u32>::utils_unittest_dtor_1b000(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
             TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: UtilsTest_SaturateSub_Test_u32::TestBody,
+            TestBody: UtilsTest_SaturateSub_Test::<u32>::utils_unittest_TestBody_4a857,
             Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
         },
     },));
 
-impl UtilsTest_SaturateSub_Test_u32 {
-    pub unsafe fn TestBody(this: *mut Self) {
+impl UtilsTest_SaturateSub_Test<u32> {
+    pub unsafe fn utils_unittest_TestBody_4a857(this: *mut Self) {
         let min: u32 = u32::MIN;
         let max: u32 = u32::MAX;
         {
@@ -4198,7 +3970,7 @@ impl UtilsTest_SaturateSub_Test_u32 {
         }
         let test_cases: [u32; 13] = [min / 23, max / 3, 63, min / 6, max / 55, min / 2, max / 2, 0, 1, 2, 3, 4, 42];
         for x in rt::values_in(&raw const test_cases) {
-            let mut x_done: bool = false;
+            let mut x_done = false;
             while !x_done {
                 {
                     rt::local!(gtest_trace_86, ScopedTrace);
@@ -4209,8 +3981,8 @@ impl UtilsTest_SaturateSub_Test_u32 {
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             86,
                             Message::op_shl_u32(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<2>(
                                         {
                                             Message::ctor(t_34.p());
                                             t_34.live()
@@ -4226,7 +3998,7 @@ impl UtilsTest_SaturateSub_Test_u32 {
                     let _gtest_trace_86 = rt::guard(gtest_trace_86);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
-                            let mut y_done: bool = false;
+                            let mut y_done = false;
                             while !y_done {
                                 {
                                     rt::local!(gtest_trace_87, ScopedTrace);
@@ -4237,8 +4009,8 @@ impl UtilsTest_SaturateSub_Test_u32 {
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             87,
                                             Message::op_shl_u32(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<2>(
                                                         {
                                                             Message::ctor(t_35.p());
                                                             t_35.live()
@@ -4293,51 +4065,37 @@ impl UtilsTest_SaturateSub_Test_u32 {
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        UtilsTest_u32::ctor(this as *mut UtilsTest_u32);
+    pub unsafe fn utils_unittest_ctor_c26eb(this: *mut Self) {
+        UtilsTest::<u32>::utils_unittest_ctor_afda9(this as *mut UtilsTest<u32>);
         (*this).base.base.vptr = &raw const UtilsTest_SaturateSub_Test_u32_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { UtilsTest_u32::dtor(this as *mut UtilsTest_u32); }
+    pub unsafe fn utils_unittest_dtor_1b000(this: *mut Self) {
+        UtilsTest::<u32>::utils_unittest_dtor_7b51f(this as *mut UtilsTest<u32>);
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_SaturateSub_Test_u64 {
-    pub base: UtilsTest_u64,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_SaturateSub_Test_u64_vtable {
-    pub destroy: unsafe fn(*mut UtilsTest_SaturateSub_Test_u64),
-    pub delete: unsafe fn(*mut UtilsTest_SaturateSub_Test_u64),
-    pub SetUp: unsafe fn(*mut UtilsTest_SaturateSub_Test_u64),
-    pub TearDown: unsafe fn(*mut UtilsTest_SaturateSub_Test_u64),
-    pub TestBody: unsafe fn(*mut UtilsTest_SaturateSub_Test_u64),
-    pub Setup: unsafe fn(*mut UtilsTest_SaturateSub_Test_u64) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UtilsTest_SaturateSub_Test_u64_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateSub_Test_u64_vtable>,)> =
+pub static UtilsTest_SaturateSub_Test_u64_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateSub_Test_vtable<u64>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: UtilsTest_SaturateSub_Test_u64_vtable {
-            destroy: UtilsTest_SaturateSub_Test_u64::dtor,
+        slots: UtilsTest_SaturateSub_Test_vtable::<u64> {
+            destroy: UtilsTest_SaturateSub_Test::<u64>::utils_unittest_dtor_05385,
             delete: |p0| unsafe {
-                UtilsTest_SaturateSub_Test_u64::dtor(p0);
+                UtilsTest_SaturateSub_Test::<u64>::utils_unittest_dtor_05385(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
             TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: UtilsTest_SaturateSub_Test_u64::TestBody,
+            TestBody: UtilsTest_SaturateSub_Test::<u64>::utils_unittest_TestBody_a55b3,
             Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
         },
     },));
 
-impl UtilsTest_SaturateSub_Test_u64 {
-    pub unsafe fn TestBody(this: *mut Self) {
+impl UtilsTest_SaturateSub_Test<u64> {
+    pub unsafe fn utils_unittest_TestBody_a55b3(this: *mut Self) {
         let min: u64 = u64::MIN;
         let max: u64 = u64::MAX;
         {
@@ -4639,7 +4397,7 @@ impl UtilsTest_SaturateSub_Test_u64 {
         }
         let test_cases: [u64; 13] = [min / 23, max / 3, 63, min / 6, max / 55, min / 2, max / 2, 0, 1, 2, 3, 4, 42];
         for x in rt::values_in(&raw const test_cases) {
-            let mut x_done: bool = false;
+            let mut x_done = false;
             while !x_done {
                 {
                     rt::local!(gtest_trace_86, ScopedTrace);
@@ -4650,8 +4408,8 @@ impl UtilsTest_SaturateSub_Test_u64 {
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             86,
                             Message::op_shl_u64(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<2>(
                                         {
                                             Message::ctor(t_34.p());
                                             t_34.live()
@@ -4667,7 +4425,7 @@ impl UtilsTest_SaturateSub_Test_u64 {
                     let _gtest_trace_86 = rt::guard(gtest_trace_86);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
-                            let mut y_done: bool = false;
+                            let mut y_done = false;
                             while !y_done {
                                 {
                                     rt::local!(gtest_trace_87, ScopedTrace);
@@ -4678,8 +4436,8 @@ impl UtilsTest_SaturateSub_Test_u64 {
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             87,
                                             Message::op_shl_u64(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<2>(
                                                         {
                                                             Message::ctor(t_35.p());
                                                             t_35.live()
@@ -4734,51 +4492,37 @@ impl UtilsTest_SaturateSub_Test_u64 {
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        UtilsTest_u64::ctor(this as *mut UtilsTest_u64);
+    pub unsafe fn utils_unittest_ctor_506d8(this: *mut Self) {
+        UtilsTest::<u64>::utils_unittest_ctor_43c33(this as *mut UtilsTest<u64>);
         (*this).base.base.vptr = &raw const UtilsTest_SaturateSub_Test_u64_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { UtilsTest_u64::dtor(this as *mut UtilsTest_u64); }
+    pub unsafe fn utils_unittest_dtor_05385(this: *mut Self) {
+        UtilsTest::<u64>::utils_unittest_dtor_b5672(this as *mut UtilsTest<u64>);
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_SaturateSub_Test_usize {
-    pub base: UtilsTest_usize,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_SaturateSub_Test_usize_vtable {
-    pub destroy: unsafe fn(*mut UtilsTest_SaturateSub_Test_usize),
-    pub delete: unsafe fn(*mut UtilsTest_SaturateSub_Test_usize),
-    pub SetUp: unsafe fn(*mut UtilsTest_SaturateSub_Test_usize),
-    pub TearDown: unsafe fn(*mut UtilsTest_SaturateSub_Test_usize),
-    pub TestBody: unsafe fn(*mut UtilsTest_SaturateSub_Test_usize),
-    pub Setup: unsafe fn(*mut UtilsTest_SaturateSub_Test_usize) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UtilsTest_SaturateSub_Test_usize_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateSub_Test_usize_vtable>,)> =
+pub static UtilsTest_SaturateSub_Test_usize_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateSub_Test_vtable<usize>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: UtilsTest_SaturateSub_Test_usize_vtable {
-            destroy: UtilsTest_SaturateSub_Test_usize::dtor,
+        slots: UtilsTest_SaturateSub_Test_vtable::<usize> {
+            destroy: UtilsTest_SaturateSub_Test::<usize>::utils_unittest_dtor_30d02,
             delete: |p0| unsafe {
-                UtilsTest_SaturateSub_Test_usize::dtor(p0);
+                UtilsTest_SaturateSub_Test::<usize>::utils_unittest_dtor_30d02(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
             TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: UtilsTest_SaturateSub_Test_usize::TestBody,
+            TestBody: UtilsTest_SaturateSub_Test::<usize>::utils_unittest_TestBody_c16b9,
             Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
         },
     },));
 
-impl UtilsTest_SaturateSub_Test_usize {
-    pub unsafe fn TestBody(this: *mut Self) {
+impl UtilsTest_SaturateSub_Test<usize> {
+    pub unsafe fn utils_unittest_TestBody_c16b9(this: *mut Self) {
         let min: usize = usize::MIN;
         let max: usize = usize::MAX;
         {
@@ -5080,7 +4824,7 @@ impl UtilsTest_SaturateSub_Test_usize {
         }
         let test_cases: [usize; 13] = [min / 23, max / 3, 63, min / 6, max / 55, min / 2, max / 2, 0, 1, 2, 3, 4, 42];
         for x in rt::values_in(&raw const test_cases) {
-            let mut x_done: bool = false;
+            let mut x_done = false;
             while !x_done {
                 {
                     rt::local!(gtest_trace_86, ScopedTrace);
@@ -5091,8 +4835,8 @@ impl UtilsTest_SaturateSub_Test_usize {
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             86,
                             Message::op_shl_usize(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<2>(
                                         {
                                             Message::ctor(t_34.p());
                                             t_34.live()
@@ -5108,7 +4852,7 @@ impl UtilsTest_SaturateSub_Test_usize {
                     let _gtest_trace_86 = rt::guard(gtest_trace_86);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
-                            let mut y_done: bool = false;
+                            let mut y_done = false;
                             while !y_done {
                                 {
                                     rt::local!(gtest_trace_87, ScopedTrace);
@@ -5119,8 +4863,8 @@ impl UtilsTest_SaturateSub_Test_usize {
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             87,
                                             Message::op_shl_usize(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<2>(
                                                         {
                                                             Message::ctor(t_35.p());
                                                             t_35.live()
@@ -5175,51 +4919,37 @@ impl UtilsTest_SaturateSub_Test_usize {
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        UtilsTest_usize::ctor(this as *mut UtilsTest_usize);
+    pub unsafe fn utils_unittest_ctor_4e80b(this: *mut Self) {
+        UtilsTest::<usize>::utils_unittest_ctor_ee28c(this as *mut UtilsTest<usize>);
         (*this).base.base.vptr = &raw const UtilsTest_SaturateSub_Test_usize_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { UtilsTest_usize::dtor(this as *mut UtilsTest_usize); }
+    pub unsafe fn utils_unittest_dtor_30d02(this: *mut Self) {
+        UtilsTest::<usize>::utils_unittest_dtor_9af61(this as *mut UtilsTest<usize>);
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_SaturateSub_Test_u16 {
-    pub base: UtilsTest_u16,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_SaturateSub_Test_u16_vtable {
-    pub destroy: unsafe fn(*mut UtilsTest_SaturateSub_Test_u16),
-    pub delete: unsafe fn(*mut UtilsTest_SaturateSub_Test_u16),
-    pub SetUp: unsafe fn(*mut UtilsTest_SaturateSub_Test_u16),
-    pub TearDown: unsafe fn(*mut UtilsTest_SaturateSub_Test_u16),
-    pub TestBody: unsafe fn(*mut UtilsTest_SaturateSub_Test_u16),
-    pub Setup: unsafe fn(*mut UtilsTest_SaturateSub_Test_u16) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UtilsTest_SaturateSub_Test_u16_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateSub_Test_u16_vtable>,)> =
+pub static UtilsTest_SaturateSub_Test_u16_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateSub_Test_vtable<u16>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: UtilsTest_SaturateSub_Test_u16_vtable {
-            destroy: UtilsTest_SaturateSub_Test_u16::dtor,
+        slots: UtilsTest_SaturateSub_Test_vtable::<u16> {
+            destroy: UtilsTest_SaturateSub_Test::<u16>::utils_unittest_dtor_bb75d,
             delete: |p0| unsafe {
-                UtilsTest_SaturateSub_Test_u16::dtor(p0);
+                UtilsTest_SaturateSub_Test::<u16>::utils_unittest_dtor_bb75d(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
             TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: UtilsTest_SaturateSub_Test_u16::TestBody,
+            TestBody: UtilsTest_SaturateSub_Test::<u16>::utils_unittest_TestBody_58b8e,
             Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
         },
     },));
 
-impl UtilsTest_SaturateSub_Test_u16 {
-    pub unsafe fn TestBody(this: *mut Self) {
+impl UtilsTest_SaturateSub_Test<u16> {
+    pub unsafe fn utils_unittest_TestBody_58b8e(this: *mut Self) {
         let min: u16 = u16::MIN;
         let max: u16 = u16::MAX;
         {
@@ -5535,7 +5265,7 @@ impl UtilsTest_SaturateSub_Test_u16 {
             42,
         ];
         for x in rt::values_in(&raw const test_cases) {
-            let mut x_done: bool = false;
+            let mut x_done = false;
             while !x_done {
                 {
                     rt::local!(gtest_trace_86, ScopedTrace);
@@ -5546,8 +5276,8 @@ impl UtilsTest_SaturateSub_Test_u16 {
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             86,
                             Message::op_shl_u16(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<2>(
                                         {
                                             Message::ctor(t_34.p());
                                             t_34.live()
@@ -5563,7 +5293,7 @@ impl UtilsTest_SaturateSub_Test_u16 {
                     let _gtest_trace_86 = rt::guard(gtest_trace_86);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
-                            let mut y_done: bool = false;
+                            let mut y_done = false;
                             while !y_done {
                                 {
                                     rt::local!(gtest_trace_87, ScopedTrace);
@@ -5574,8 +5304,8 @@ impl UtilsTest_SaturateSub_Test_u16 {
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             87,
                                             Message::op_shl_u16(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<2>(
                                                         {
                                                             Message::ctor(t_35.p());
                                                             t_35.live()
@@ -5630,13 +5360,15 @@ impl UtilsTest_SaturateSub_Test_u16 {
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        UtilsTest_u16::ctor(this as *mut UtilsTest_u16);
+    pub unsafe fn utils_unittest_ctor_8536f(this: *mut Self) {
+        UtilsTest::<u16>::utils_unittest_ctor_e339c(this as *mut UtilsTest<u16>);
         (*this).base.base.vptr = &raw const UtilsTest_SaturateSub_Test_u16_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { UtilsTest_u16::dtor(this as *mut UtilsTest_u16); }
+    pub unsafe fn utils_unittest_dtor_bb75d(this: *mut Self) {
+        UtilsTest::<u16>::utils_unittest_dtor_633ff(this as *mut UtilsTest<u16>);
+    }
 }
 
 pub static gtest_UtilsTest_SaturateSub_registered_: rt::Global<bool> = rt::Global::zeroed();
@@ -5646,70 +5378,58 @@ pub unsafe fn start_gtest_UtilsTest_SaturateSub_registered_() {
         rt::temp!(t_2, string);
         rt::temp!(t_1, CodeLocation);
         rt::temp!(t_3, vector_string);
-        TypeParameterizedTest_UtilsTest_f996::Register(
-            rt::EMPTY.as_ptr(),
-            {
-                CodeLocation::ctor_string(
-                    t_1.p(),
-                    {
-                        string::ctor_0(
-                            t_2.p(),
-                            c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_2.live()
-                    },
-                    46,
-                );
-                t_1.live()
-            },
-            c"UtilsTest".as_ptr(),
-            c"SaturateSub".as_ptr(),
-            0,
-            {
-                GenerateNames_4621(t_3.p());
-                t_3.live()
-            },
-        )
+        internal_TypeParameterizedTest_97c4b::<Types_i8_u8_i16_u16_d9f0>::internal_Register_i8_ptr_CodeLocation_i8_ptr_i8_ptr_i32_vector_st_d6c4b(rt::EMPTY.as_ptr(), {
+            CodeLocation::ctor_string(t_1.p(), {
+                string::ctor_0(t_2.p(), c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_2.live()
+            }, 46);
+            t_1.live()
+        }, c"UtilsTest".as_ptr(), c"SaturateSub".as_ptr(), 0, {
+            GenerateNames_4621(t_3.p());
+            t_3.live()
+        })
     };
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UtilsTest_SaturateAdd_Test_i32 {
-    pub base: UtilsTest_i32,
+pub struct UtilsTest_SaturateAdd_Test<gtest_TypeParam_> {
+    pub base: UtilsTest<gtest_TypeParam_>,
+    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UtilsTest_SaturateAdd_Test_i32_vtable {
-    pub destroy: unsafe fn(*mut UtilsTest_SaturateAdd_Test_i32),
-    pub delete: unsafe fn(*mut UtilsTest_SaturateAdd_Test_i32),
-    pub SetUp: unsafe fn(*mut UtilsTest_SaturateAdd_Test_i32),
-    pub TearDown: unsafe fn(*mut UtilsTest_SaturateAdd_Test_i32),
-    pub TestBody: unsafe fn(*mut UtilsTest_SaturateAdd_Test_i32),
-    pub Setup: unsafe fn(*mut UtilsTest_SaturateAdd_Test_i32) -> *mut Test_Setup_should_be_spelled_SetUp,
+pub struct UtilsTest_SaturateAdd_Test_vtable<gtest_TypeParam_> {
+    pub destroy: unsafe fn(*mut UtilsTest_SaturateAdd_Test<gtest_TypeParam_>),
+    pub delete: unsafe fn(*mut UtilsTest_SaturateAdd_Test<gtest_TypeParam_>),
+    pub SetUp: unsafe fn(*mut UtilsTest_SaturateAdd_Test<gtest_TypeParam_>),
+    pub TearDown: unsafe fn(*mut UtilsTest_SaturateAdd_Test<gtest_TypeParam_>),
+    pub TestBody: unsafe fn(*mut UtilsTest_SaturateAdd_Test<gtest_TypeParam_>),
+    pub Setup: unsafe fn(*mut UtilsTest_SaturateAdd_Test<gtest_TypeParam_>) -> *mut Test_Setup_should_be_spelled_SetUp,
+    pub _of: std::marker::PhantomData<gtest_TypeParam_>,
 }
 
-pub static UtilsTest_SaturateAdd_Test_i32_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateAdd_Test_i32_vtable>,)> =
+pub static UtilsTest_SaturateAdd_Test_i32_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateAdd_Test_vtable<i32>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: UtilsTest_SaturateAdd_Test_i32_vtable {
-            destroy: UtilsTest_SaturateAdd_Test_i32::dtor,
+        slots: UtilsTest_SaturateAdd_Test_vtable::<i32> {
+            destroy: UtilsTest_SaturateAdd_Test::<i32>::utils_unittest_dtor_0250d,
             delete: |p0| unsafe {
-                UtilsTest_SaturateAdd_Test_i32::dtor(p0);
+                UtilsTest_SaturateAdd_Test::<i32>::utils_unittest_dtor_0250d(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
             TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: UtilsTest_SaturateAdd_Test_i32::TestBody,
+            TestBody: UtilsTest_SaturateAdd_Test::<i32>::utils_unittest_TestBody_cba05,
             Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
         },
     },));
 
-impl UtilsTest_SaturateAdd_Test_i32 {
-    pub unsafe fn TestBody(this: *mut Self) {
+impl UtilsTest_SaturateAdd_Test<i32> {
+    pub unsafe fn utils_unittest_TestBody_cba05(this: *mut Self) {
         let min: i32 = i32::MIN;
         let max: i32 = i32::MAX;
         {
@@ -5957,7 +5677,7 @@ impl UtilsTest_SaturateAdd_Test_i32 {
         }
         let test_cases: [i32; 13] = [min / 23, max / 3, 63, min / 6, max / 55, min / 2, max / 2, 0, 1, 2, 3, 4, 42];
         for x in rt::values_in(&raw const test_cases) {
-            let mut x_done: bool = false;
+            let mut x_done = false;
             while !x_done {
                 {
                     rt::local!(gtest_trace_122, ScopedTrace);
@@ -5968,8 +5688,8 @@ impl UtilsTest_SaturateAdd_Test_i32 {
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             122,
                             Message::op_shl_i32(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<2>(
                                         {
                                             Message::ctor(t_28.p());
                                             t_28.live()
@@ -5985,7 +5705,7 @@ impl UtilsTest_SaturateAdd_Test_i32 {
                     let _gtest_trace_122 = rt::guard(gtest_trace_122);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
-                            let mut y_done: bool = false;
+                            let mut y_done = false;
                             while !y_done {
                                 {
                                     rt::local!(gtest_trace_123, ScopedTrace);
@@ -5996,8 +5716,8 @@ impl UtilsTest_SaturateAdd_Test_i32 {
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             123,
                                             Message::op_shl_i32(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<2>(
                                                         {
                                                             Message::ctor(t_29.p());
                                                             t_29.live()
@@ -6052,51 +5772,37 @@ impl UtilsTest_SaturateAdd_Test_i32 {
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        UtilsTest_i32::ctor(this as *mut UtilsTest_i32);
+    pub unsafe fn utils_unittest_ctor_321e5(this: *mut Self) {
+        UtilsTest::<i32>::utils_unittest_ctor_814cb(this as *mut UtilsTest<i32>);
         (*this).base.base.vptr = &raw const UtilsTest_SaturateAdd_Test_i32_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { UtilsTest_i32::dtor(this as *mut UtilsTest_i32); }
+    pub unsafe fn utils_unittest_dtor_0250d(this: *mut Self) {
+        UtilsTest::<i32>::utils_unittest_dtor_8e6b1(this as *mut UtilsTest<i32>);
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_SaturateAdd_Test_i64 {
-    pub base: UtilsTest_i64,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_SaturateAdd_Test_i64_vtable {
-    pub destroy: unsafe fn(*mut UtilsTest_SaturateAdd_Test_i64),
-    pub delete: unsafe fn(*mut UtilsTest_SaturateAdd_Test_i64),
-    pub SetUp: unsafe fn(*mut UtilsTest_SaturateAdd_Test_i64),
-    pub TearDown: unsafe fn(*mut UtilsTest_SaturateAdd_Test_i64),
-    pub TestBody: unsafe fn(*mut UtilsTest_SaturateAdd_Test_i64),
-    pub Setup: unsafe fn(*mut UtilsTest_SaturateAdd_Test_i64) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UtilsTest_SaturateAdd_Test_i64_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateAdd_Test_i64_vtable>,)> =
+pub static UtilsTest_SaturateAdd_Test_i64_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateAdd_Test_vtable<i64>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: UtilsTest_SaturateAdd_Test_i64_vtable {
-            destroy: UtilsTest_SaturateAdd_Test_i64::dtor,
+        slots: UtilsTest_SaturateAdd_Test_vtable::<i64> {
+            destroy: UtilsTest_SaturateAdd_Test::<i64>::utils_unittest_dtor_f3b18,
             delete: |p0| unsafe {
-                UtilsTest_SaturateAdd_Test_i64::dtor(p0);
+                UtilsTest_SaturateAdd_Test::<i64>::utils_unittest_dtor_f3b18(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
             TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: UtilsTest_SaturateAdd_Test_i64::TestBody,
+            TestBody: UtilsTest_SaturateAdd_Test::<i64>::utils_unittest_TestBody_87998,
             Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
         },
     },));
 
-impl UtilsTest_SaturateAdd_Test_i64 {
-    pub unsafe fn TestBody(this: *mut Self) {
+impl UtilsTest_SaturateAdd_Test<i64> {
+    pub unsafe fn utils_unittest_TestBody_87998(this: *mut Self) {
         let min: i64 = i64::MIN;
         let max: i64 = i64::MAX;
         {
@@ -6344,7 +6050,7 @@ impl UtilsTest_SaturateAdd_Test_i64 {
         }
         let test_cases: [i64; 13] = [min / 23, max / 3, 63, min / 6, max / 55, min / 2, max / 2, 0, 1, 2, 3, 4, 42];
         for x in rt::values_in(&raw const test_cases) {
-            let mut x_done: bool = false;
+            let mut x_done = false;
             while !x_done {
                 {
                     rt::local!(gtest_trace_122, ScopedTrace);
@@ -6355,8 +6061,8 @@ impl UtilsTest_SaturateAdd_Test_i64 {
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             122,
                             Message::op_shl_i64(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<2>(
                                         {
                                             Message::ctor(t_28.p());
                                             t_28.live()
@@ -6372,7 +6078,7 @@ impl UtilsTest_SaturateAdd_Test_i64 {
                     let _gtest_trace_122 = rt::guard(gtest_trace_122);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
-                            let mut y_done: bool = false;
+                            let mut y_done = false;
                             while !y_done {
                                 {
                                     rt::local!(gtest_trace_123, ScopedTrace);
@@ -6383,8 +6089,8 @@ impl UtilsTest_SaturateAdd_Test_i64 {
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             123,
                                             Message::op_shl_i64(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<2>(
                                                         {
                                                             Message::ctor(t_29.p());
                                                             t_29.live()
@@ -6439,51 +6145,37 @@ impl UtilsTest_SaturateAdd_Test_i64 {
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        UtilsTest_i64::ctor(this as *mut UtilsTest_i64);
+    pub unsafe fn utils_unittest_ctor_7d1f1(this: *mut Self) {
+        UtilsTest::<i64>::utils_unittest_ctor_73620(this as *mut UtilsTest<i64>);
         (*this).base.base.vptr = &raw const UtilsTest_SaturateAdd_Test_i64_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { UtilsTest_i64::dtor(this as *mut UtilsTest_i64); }
+    pub unsafe fn utils_unittest_dtor_f3b18(this: *mut Self) {
+        UtilsTest::<i64>::utils_unittest_dtor_39ff9(this as *mut UtilsTest<i64>);
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_SaturateAdd_Test_isize {
-    pub base: UtilsTest_isize,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_SaturateAdd_Test_isize_vtable {
-    pub destroy: unsafe fn(*mut UtilsTest_SaturateAdd_Test_isize),
-    pub delete: unsafe fn(*mut UtilsTest_SaturateAdd_Test_isize),
-    pub SetUp: unsafe fn(*mut UtilsTest_SaturateAdd_Test_isize),
-    pub TearDown: unsafe fn(*mut UtilsTest_SaturateAdd_Test_isize),
-    pub TestBody: unsafe fn(*mut UtilsTest_SaturateAdd_Test_isize),
-    pub Setup: unsafe fn(*mut UtilsTest_SaturateAdd_Test_isize) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UtilsTest_SaturateAdd_Test_isize_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateAdd_Test_isize_vtable>,)> =
+pub static UtilsTest_SaturateAdd_Test_isize_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateAdd_Test_vtable<isize>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: UtilsTest_SaturateAdd_Test_isize_vtable {
-            destroy: UtilsTest_SaturateAdd_Test_isize::dtor,
+        slots: UtilsTest_SaturateAdd_Test_vtable::<isize> {
+            destroy: UtilsTest_SaturateAdd_Test::<isize>::utils_unittest_dtor_55248,
             delete: |p0| unsafe {
-                UtilsTest_SaturateAdd_Test_isize::dtor(p0);
+                UtilsTest_SaturateAdd_Test::<isize>::utils_unittest_dtor_55248(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
             TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: UtilsTest_SaturateAdd_Test_isize::TestBody,
+            TestBody: UtilsTest_SaturateAdd_Test::<isize>::utils_unittest_TestBody_e78ad,
             Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
         },
     },));
 
-impl UtilsTest_SaturateAdd_Test_isize {
-    pub unsafe fn TestBody(this: *mut Self) {
+impl UtilsTest_SaturateAdd_Test<isize> {
+    pub unsafe fn utils_unittest_TestBody_e78ad(this: *mut Self) {
         let min: isize = isize::MIN;
         let max: isize = isize::MAX;
         {
@@ -6731,7 +6423,7 @@ impl UtilsTest_SaturateAdd_Test_isize {
         }
         let test_cases: [isize; 13] = [min / 23, max / 3, 63, min / 6, max / 55, min / 2, max / 2, 0, 1, 2, 3, 4, 42];
         for x in rt::values_in(&raw const test_cases) {
-            let mut x_done: bool = false;
+            let mut x_done = false;
             while !x_done {
                 {
                     rt::local!(gtest_trace_122, ScopedTrace);
@@ -6742,8 +6434,8 @@ impl UtilsTest_SaturateAdd_Test_isize {
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             122,
                             Message::op_shl_isize(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<2>(
                                         {
                                             Message::ctor(t_28.p());
                                             t_28.live()
@@ -6759,7 +6451,7 @@ impl UtilsTest_SaturateAdd_Test_isize {
                     let _gtest_trace_122 = rt::guard(gtest_trace_122);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
-                            let mut y_done: bool = false;
+                            let mut y_done = false;
                             while !y_done {
                                 {
                                     rt::local!(gtest_trace_123, ScopedTrace);
@@ -6770,8 +6462,8 @@ impl UtilsTest_SaturateAdd_Test_isize {
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             123,
                                             Message::op_shl_isize(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<2>(
                                                         {
                                                             Message::ctor(t_29.p());
                                                             t_29.live()
@@ -6826,51 +6518,37 @@ impl UtilsTest_SaturateAdd_Test_isize {
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        UtilsTest_isize::ctor(this as *mut UtilsTest_isize);
+    pub unsafe fn utils_unittest_ctor_30f75(this: *mut Self) {
+        UtilsTest::<isize>::utils_unittest_ctor_5697b(this as *mut UtilsTest<isize>);
         (*this).base.base.vptr = &raw const UtilsTest_SaturateAdd_Test_isize_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { UtilsTest_isize::dtor(this as *mut UtilsTest_isize); }
+    pub unsafe fn utils_unittest_dtor_55248(this: *mut Self) {
+        UtilsTest::<isize>::utils_unittest_dtor_12c06(this as *mut UtilsTest<isize>);
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_SaturateAdd_Test_i16 {
-    pub base: UtilsTest_i16,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_SaturateAdd_Test_i16_vtable {
-    pub destroy: unsafe fn(*mut UtilsTest_SaturateAdd_Test_i16),
-    pub delete: unsafe fn(*mut UtilsTest_SaturateAdd_Test_i16),
-    pub SetUp: unsafe fn(*mut UtilsTest_SaturateAdd_Test_i16),
-    pub TearDown: unsafe fn(*mut UtilsTest_SaturateAdd_Test_i16),
-    pub TestBody: unsafe fn(*mut UtilsTest_SaturateAdd_Test_i16),
-    pub Setup: unsafe fn(*mut UtilsTest_SaturateAdd_Test_i16) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UtilsTest_SaturateAdd_Test_i16_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateAdd_Test_i16_vtable>,)> =
+pub static UtilsTest_SaturateAdd_Test_i16_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateAdd_Test_vtable<i16>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: UtilsTest_SaturateAdd_Test_i16_vtable {
-            destroy: UtilsTest_SaturateAdd_Test_i16::dtor,
+        slots: UtilsTest_SaturateAdd_Test_vtable::<i16> {
+            destroy: UtilsTest_SaturateAdd_Test::<i16>::utils_unittest_dtor_067d7,
             delete: |p0| unsafe {
-                UtilsTest_SaturateAdd_Test_i16::dtor(p0);
+                UtilsTest_SaturateAdd_Test::<i16>::utils_unittest_dtor_067d7(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
             TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: UtilsTest_SaturateAdd_Test_i16::TestBody,
+            TestBody: UtilsTest_SaturateAdd_Test::<i16>::utils_unittest_TestBody_25612,
             Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
         },
     },));
 
-impl UtilsTest_SaturateAdd_Test_i16 {
-    pub unsafe fn TestBody(this: *mut Self) {
+impl UtilsTest_SaturateAdd_Test<i16> {
+    pub unsafe fn utils_unittest_TestBody_25612(this: *mut Self) {
         let min: i16 = i16::MIN;
         let max: i16 = i16::MAX;
         {
@@ -7132,7 +6810,7 @@ impl UtilsTest_SaturateAdd_Test_i16 {
             42,
         ];
         for x in rt::values_in(&raw const test_cases) {
-            let mut x_done: bool = false;
+            let mut x_done = false;
             while !x_done {
                 {
                     rt::local!(gtest_trace_122, ScopedTrace);
@@ -7143,8 +6821,8 @@ impl UtilsTest_SaturateAdd_Test_i16 {
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             122,
                             Message::op_shl_i16(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<2>(
                                         {
                                             Message::ctor(t_28.p());
                                             t_28.live()
@@ -7160,7 +6838,7 @@ impl UtilsTest_SaturateAdd_Test_i16 {
                     let _gtest_trace_122 = rt::guard(gtest_trace_122);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
-                            let mut y_done: bool = false;
+                            let mut y_done = false;
                             while !y_done {
                                 {
                                     rt::local!(gtest_trace_123, ScopedTrace);
@@ -7171,8 +6849,8 @@ impl UtilsTest_SaturateAdd_Test_i16 {
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             123,
                                             Message::op_shl_i16(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<2>(
                                                         {
                                                             Message::ctor(t_29.p());
                                                             t_29.live()
@@ -7227,51 +6905,37 @@ impl UtilsTest_SaturateAdd_Test_i16 {
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        UtilsTest_i16::ctor(this as *mut UtilsTest_i16);
+    pub unsafe fn utils_unittest_ctor_da552(this: *mut Self) {
+        UtilsTest::<i16>::utils_unittest_ctor_dc7a0(this as *mut UtilsTest<i16>);
         (*this).base.base.vptr = &raw const UtilsTest_SaturateAdd_Test_i16_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { UtilsTest_i16::dtor(this as *mut UtilsTest_i16); }
+    pub unsafe fn utils_unittest_dtor_067d7(this: *mut Self) {
+        UtilsTest::<i16>::utils_unittest_dtor_9e17c(this as *mut UtilsTest<i16>);
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_SaturateAdd_Test_i8 {
-    pub base: UtilsTest_i8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_SaturateAdd_Test_i8_vtable {
-    pub destroy: unsafe fn(*mut UtilsTest_SaturateAdd_Test_i8),
-    pub delete: unsafe fn(*mut UtilsTest_SaturateAdd_Test_i8),
-    pub SetUp: unsafe fn(*mut UtilsTest_SaturateAdd_Test_i8),
-    pub TearDown: unsafe fn(*mut UtilsTest_SaturateAdd_Test_i8),
-    pub TestBody: unsafe fn(*mut UtilsTest_SaturateAdd_Test_i8),
-    pub Setup: unsafe fn(*mut UtilsTest_SaturateAdd_Test_i8) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UtilsTest_SaturateAdd_Test_i8_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateAdd_Test_i8_vtable>,)> =
+pub static UtilsTest_SaturateAdd_Test_i8_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateAdd_Test_vtable<i8>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: UtilsTest_SaturateAdd_Test_i8_vtable {
-            destroy: UtilsTest_SaturateAdd_Test_i8::dtor,
+        slots: UtilsTest_SaturateAdd_Test_vtable::<i8> {
+            destroy: UtilsTest_SaturateAdd_Test::<i8>::utils_unittest_dtor_0e046,
             delete: |p0| unsafe {
-                UtilsTest_SaturateAdd_Test_i8::dtor(p0);
+                UtilsTest_SaturateAdd_Test::<i8>::utils_unittest_dtor_0e046(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
             TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: UtilsTest_SaturateAdd_Test_i8::TestBody,
+            TestBody: UtilsTest_SaturateAdd_Test::<i8>::utils_unittest_TestBody_2642e,
             Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
         },
     },));
 
-impl UtilsTest_SaturateAdd_Test_i8 {
-    pub unsafe fn TestBody(this: *mut Self) {
+impl UtilsTest_SaturateAdd_Test<i8> {
+    pub unsafe fn utils_unittest_TestBody_2642e(this: *mut Self) {
         let min: i8 = i8::MIN;
         let max: i8 = i8::MAX;
         {
@@ -7533,7 +7197,7 @@ impl UtilsTest_SaturateAdd_Test_i8 {
             42,
         ];
         for x in rt::values_in(&raw const test_cases) {
-            let mut x_done: bool = false;
+            let mut x_done = false;
             while !x_done {
                 {
                     rt::local!(gtest_trace_122, ScopedTrace);
@@ -7544,8 +7208,8 @@ impl UtilsTest_SaturateAdd_Test_i8 {
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             122,
                             Message::testing_op_shl_i8_i8_ref_132_79f97(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<2>(
                                         {
                                             Message::ctor(t_28.p());
                                             t_28.live()
@@ -7561,7 +7225,7 @@ impl UtilsTest_SaturateAdd_Test_i8 {
                     let _gtest_trace_122 = rt::guard(gtest_trace_122);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
-                            let mut y_done: bool = false;
+                            let mut y_done = false;
                             while !y_done {
                                 {
                                     rt::local!(gtest_trace_123, ScopedTrace);
@@ -7572,8 +7236,8 @@ impl UtilsTest_SaturateAdd_Test_i8 {
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             123,
                                             Message::testing_op_shl_i8_i8_ref_132_79f97(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<2>(
                                                         {
                                                             Message::ctor(t_29.p());
                                                             t_29.live()
@@ -7628,51 +7292,37 @@ impl UtilsTest_SaturateAdd_Test_i8 {
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        UtilsTest_i8::ctor(this as *mut UtilsTest_i8);
+    pub unsafe fn utils_unittest_ctor_df192(this: *mut Self) {
+        UtilsTest::<i8>::utils_unittest_ctor_d96b8(this as *mut UtilsTest<i8>);
         (*this).base.base.vptr = &raw const UtilsTest_SaturateAdd_Test_i8_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { UtilsTest_i8::dtor(this as *mut UtilsTest_i8); }
+    pub unsafe fn utils_unittest_dtor_0e046(this: *mut Self) {
+        UtilsTest::<i8>::utils_unittest_dtor_9aa5a(this as *mut UtilsTest<i8>);
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_SaturateAdd_Test_u8 {
-    pub base: UtilsTest_u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_SaturateAdd_Test_u8_vtable {
-    pub destroy: unsafe fn(*mut UtilsTest_SaturateAdd_Test_u8),
-    pub delete: unsafe fn(*mut UtilsTest_SaturateAdd_Test_u8),
-    pub SetUp: unsafe fn(*mut UtilsTest_SaturateAdd_Test_u8),
-    pub TearDown: unsafe fn(*mut UtilsTest_SaturateAdd_Test_u8),
-    pub TestBody: unsafe fn(*mut UtilsTest_SaturateAdd_Test_u8),
-    pub Setup: unsafe fn(*mut UtilsTest_SaturateAdd_Test_u8) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UtilsTest_SaturateAdd_Test_u8_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateAdd_Test_u8_vtable>,)> =
+pub static UtilsTest_SaturateAdd_Test_u8_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateAdd_Test_vtable<u8>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: UtilsTest_SaturateAdd_Test_u8_vtable {
-            destroy: UtilsTest_SaturateAdd_Test_u8::dtor,
+        slots: UtilsTest_SaturateAdd_Test_vtable::<u8> {
+            destroy: UtilsTest_SaturateAdd_Test::<u8>::utils_unittest_dtor_674b1,
             delete: |p0| unsafe {
-                UtilsTest_SaturateAdd_Test_u8::dtor(p0);
+                UtilsTest_SaturateAdd_Test::<u8>::utils_unittest_dtor_674b1(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
             TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: UtilsTest_SaturateAdd_Test_u8::TestBody,
+            TestBody: UtilsTest_SaturateAdd_Test::<u8>::utils_unittest_TestBody_b8f4a,
             Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
         },
     },));
 
-impl UtilsTest_SaturateAdd_Test_u8 {
-    pub unsafe fn TestBody(this: *mut Self) {
+impl UtilsTest_SaturateAdd_Test<u8> {
+    pub unsafe fn utils_unittest_TestBody_b8f4a(this: *mut Self) {
         let min: u8 = u8::MIN;
         let max: u8 = u8::MAX;
         {
@@ -7934,7 +7584,7 @@ impl UtilsTest_SaturateAdd_Test_u8 {
             42,
         ];
         for x in rt::values_in(&raw const test_cases) {
-            let mut x_done: bool = false;
+            let mut x_done = false;
             while !x_done {
                 {
                     rt::local!(gtest_trace_122, ScopedTrace);
@@ -7945,8 +7595,8 @@ impl UtilsTest_SaturateAdd_Test_u8 {
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             122,
                             Message::op_shl_u8(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<2>(
                                         {
                                             Message::ctor(t_28.p());
                                             t_28.live()
@@ -7962,7 +7612,7 @@ impl UtilsTest_SaturateAdd_Test_u8 {
                     let _gtest_trace_122 = rt::guard(gtest_trace_122);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
-                            let mut y_done: bool = false;
+                            let mut y_done = false;
                             while !y_done {
                                 {
                                     rt::local!(gtest_trace_123, ScopedTrace);
@@ -7973,8 +7623,8 @@ impl UtilsTest_SaturateAdd_Test_u8 {
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             123,
                                             Message::op_shl_u8(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<2>(
                                                         {
                                                             Message::ctor(t_29.p());
                                                             t_29.live()
@@ -8029,51 +7679,37 @@ impl UtilsTest_SaturateAdd_Test_u8 {
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        UtilsTest_u8::ctor(this as *mut UtilsTest_u8);
+    pub unsafe fn utils_unittest_ctor_93c32(this: *mut Self) {
+        UtilsTest::<u8>::utils_unittest_ctor_72e51(this as *mut UtilsTest<u8>);
         (*this).base.base.vptr = &raw const UtilsTest_SaturateAdd_Test_u8_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { UtilsTest_u8::dtor(this as *mut UtilsTest_u8); }
+    pub unsafe fn utils_unittest_dtor_674b1(this: *mut Self) {
+        UtilsTest::<u8>::utils_unittest_dtor_15db8(this as *mut UtilsTest<u8>);
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_SaturateAdd_Test_u32 {
-    pub base: UtilsTest_u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_SaturateAdd_Test_u32_vtable {
-    pub destroy: unsafe fn(*mut UtilsTest_SaturateAdd_Test_u32),
-    pub delete: unsafe fn(*mut UtilsTest_SaturateAdd_Test_u32),
-    pub SetUp: unsafe fn(*mut UtilsTest_SaturateAdd_Test_u32),
-    pub TearDown: unsafe fn(*mut UtilsTest_SaturateAdd_Test_u32),
-    pub TestBody: unsafe fn(*mut UtilsTest_SaturateAdd_Test_u32),
-    pub Setup: unsafe fn(*mut UtilsTest_SaturateAdd_Test_u32) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UtilsTest_SaturateAdd_Test_u32_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateAdd_Test_u32_vtable>,)> =
+pub static UtilsTest_SaturateAdd_Test_u32_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateAdd_Test_vtable<u32>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: UtilsTest_SaturateAdd_Test_u32_vtable {
-            destroy: UtilsTest_SaturateAdd_Test_u32::dtor,
+        slots: UtilsTest_SaturateAdd_Test_vtable::<u32> {
+            destroy: UtilsTest_SaturateAdd_Test::<u32>::utils_unittest_dtor_e6c28,
             delete: |p0| unsafe {
-                UtilsTest_SaturateAdd_Test_u32::dtor(p0);
+                UtilsTest_SaturateAdd_Test::<u32>::utils_unittest_dtor_e6c28(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
             TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: UtilsTest_SaturateAdd_Test_u32::TestBody,
+            TestBody: UtilsTest_SaturateAdd_Test::<u32>::utils_unittest_TestBody_8145f,
             Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
         },
     },));
 
-impl UtilsTest_SaturateAdd_Test_u32 {
-    pub unsafe fn TestBody(this: *mut Self) {
+impl UtilsTest_SaturateAdd_Test<u32> {
+    pub unsafe fn utils_unittest_TestBody_8145f(this: *mut Self) {
         let min: u32 = u32::MIN;
         let max: u32 = u32::MAX;
         {
@@ -8321,7 +7957,7 @@ impl UtilsTest_SaturateAdd_Test_u32 {
         }
         let test_cases: [u32; 13] = [min / 23, max / 3, 63, min / 6, max / 55, min / 2, max / 2, 0, 1, 2, 3, 4, 42];
         for x in rt::values_in(&raw const test_cases) {
-            let mut x_done: bool = false;
+            let mut x_done = false;
             while !x_done {
                 {
                     rt::local!(gtest_trace_122, ScopedTrace);
@@ -8332,8 +7968,8 @@ impl UtilsTest_SaturateAdd_Test_u32 {
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             122,
                             Message::op_shl_u32(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<2>(
                                         {
                                             Message::ctor(t_28.p());
                                             t_28.live()
@@ -8349,7 +7985,7 @@ impl UtilsTest_SaturateAdd_Test_u32 {
                     let _gtest_trace_122 = rt::guard(gtest_trace_122);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
-                            let mut y_done: bool = false;
+                            let mut y_done = false;
                             while !y_done {
                                 {
                                     rt::local!(gtest_trace_123, ScopedTrace);
@@ -8360,8 +7996,8 @@ impl UtilsTest_SaturateAdd_Test_u32 {
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             123,
                                             Message::op_shl_u32(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<2>(
                                                         {
                                                             Message::ctor(t_29.p());
                                                             t_29.live()
@@ -8416,51 +8052,37 @@ impl UtilsTest_SaturateAdd_Test_u32 {
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        UtilsTest_u32::ctor(this as *mut UtilsTest_u32);
+    pub unsafe fn utils_unittest_ctor_a315f(this: *mut Self) {
+        UtilsTest::<u32>::utils_unittest_ctor_afda9(this as *mut UtilsTest<u32>);
         (*this).base.base.vptr = &raw const UtilsTest_SaturateAdd_Test_u32_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { UtilsTest_u32::dtor(this as *mut UtilsTest_u32); }
+    pub unsafe fn utils_unittest_dtor_e6c28(this: *mut Self) {
+        UtilsTest::<u32>::utils_unittest_dtor_7b51f(this as *mut UtilsTest<u32>);
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_SaturateAdd_Test_u64 {
-    pub base: UtilsTest_u64,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_SaturateAdd_Test_u64_vtable {
-    pub destroy: unsafe fn(*mut UtilsTest_SaturateAdd_Test_u64),
-    pub delete: unsafe fn(*mut UtilsTest_SaturateAdd_Test_u64),
-    pub SetUp: unsafe fn(*mut UtilsTest_SaturateAdd_Test_u64),
-    pub TearDown: unsafe fn(*mut UtilsTest_SaturateAdd_Test_u64),
-    pub TestBody: unsafe fn(*mut UtilsTest_SaturateAdd_Test_u64),
-    pub Setup: unsafe fn(*mut UtilsTest_SaturateAdd_Test_u64) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UtilsTest_SaturateAdd_Test_u64_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateAdd_Test_u64_vtable>,)> =
+pub static UtilsTest_SaturateAdd_Test_u64_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateAdd_Test_vtable<u64>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: UtilsTest_SaturateAdd_Test_u64_vtable {
-            destroy: UtilsTest_SaturateAdd_Test_u64::dtor,
+        slots: UtilsTest_SaturateAdd_Test_vtable::<u64> {
+            destroy: UtilsTest_SaturateAdd_Test::<u64>::utils_unittest_dtor_eb353,
             delete: |p0| unsafe {
-                UtilsTest_SaturateAdd_Test_u64::dtor(p0);
+                UtilsTest_SaturateAdd_Test::<u64>::utils_unittest_dtor_eb353(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
             TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: UtilsTest_SaturateAdd_Test_u64::TestBody,
+            TestBody: UtilsTest_SaturateAdd_Test::<u64>::utils_unittest_TestBody_54166,
             Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
         },
     },));
 
-impl UtilsTest_SaturateAdd_Test_u64 {
-    pub unsafe fn TestBody(this: *mut Self) {
+impl UtilsTest_SaturateAdd_Test<u64> {
+    pub unsafe fn utils_unittest_TestBody_54166(this: *mut Self) {
         let min: u64 = u64::MIN;
         let max: u64 = u64::MAX;
         {
@@ -8708,7 +8330,7 @@ impl UtilsTest_SaturateAdd_Test_u64 {
         }
         let test_cases: [u64; 13] = [min / 23, max / 3, 63, min / 6, max / 55, min / 2, max / 2, 0, 1, 2, 3, 4, 42];
         for x in rt::values_in(&raw const test_cases) {
-            let mut x_done: bool = false;
+            let mut x_done = false;
             while !x_done {
                 {
                     rt::local!(gtest_trace_122, ScopedTrace);
@@ -8719,8 +8341,8 @@ impl UtilsTest_SaturateAdd_Test_u64 {
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             122,
                             Message::op_shl_u64(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<2>(
                                         {
                                             Message::ctor(t_28.p());
                                             t_28.live()
@@ -8736,7 +8358,7 @@ impl UtilsTest_SaturateAdd_Test_u64 {
                     let _gtest_trace_122 = rt::guard(gtest_trace_122);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
-                            let mut y_done: bool = false;
+                            let mut y_done = false;
                             while !y_done {
                                 {
                                     rt::local!(gtest_trace_123, ScopedTrace);
@@ -8747,8 +8369,8 @@ impl UtilsTest_SaturateAdd_Test_u64 {
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             123,
                                             Message::op_shl_u64(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<2>(
                                                         {
                                                             Message::ctor(t_29.p());
                                                             t_29.live()
@@ -8803,51 +8425,37 @@ impl UtilsTest_SaturateAdd_Test_u64 {
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        UtilsTest_u64::ctor(this as *mut UtilsTest_u64);
+    pub unsafe fn utils_unittest_ctor_2b0ef(this: *mut Self) {
+        UtilsTest::<u64>::utils_unittest_ctor_43c33(this as *mut UtilsTest<u64>);
         (*this).base.base.vptr = &raw const UtilsTest_SaturateAdd_Test_u64_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { UtilsTest_u64::dtor(this as *mut UtilsTest_u64); }
+    pub unsafe fn utils_unittest_dtor_eb353(this: *mut Self) {
+        UtilsTest::<u64>::utils_unittest_dtor_b5672(this as *mut UtilsTest<u64>);
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_SaturateAdd_Test_usize {
-    pub base: UtilsTest_usize,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_SaturateAdd_Test_usize_vtable {
-    pub destroy: unsafe fn(*mut UtilsTest_SaturateAdd_Test_usize),
-    pub delete: unsafe fn(*mut UtilsTest_SaturateAdd_Test_usize),
-    pub SetUp: unsafe fn(*mut UtilsTest_SaturateAdd_Test_usize),
-    pub TearDown: unsafe fn(*mut UtilsTest_SaturateAdd_Test_usize),
-    pub TestBody: unsafe fn(*mut UtilsTest_SaturateAdd_Test_usize),
-    pub Setup: unsafe fn(*mut UtilsTest_SaturateAdd_Test_usize) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UtilsTest_SaturateAdd_Test_usize_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateAdd_Test_usize_vtable>,)> =
+pub static UtilsTest_SaturateAdd_Test_usize_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateAdd_Test_vtable<usize>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: UtilsTest_SaturateAdd_Test_usize_vtable {
-            destroy: UtilsTest_SaturateAdd_Test_usize::dtor,
+        slots: UtilsTest_SaturateAdd_Test_vtable::<usize> {
+            destroy: UtilsTest_SaturateAdd_Test::<usize>::utils_unittest_dtor_6f5df,
             delete: |p0| unsafe {
-                UtilsTest_SaturateAdd_Test_usize::dtor(p0);
+                UtilsTest_SaturateAdd_Test::<usize>::utils_unittest_dtor_6f5df(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
             TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: UtilsTest_SaturateAdd_Test_usize::TestBody,
+            TestBody: UtilsTest_SaturateAdd_Test::<usize>::utils_unittest_TestBody_79061,
             Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
         },
     },));
 
-impl UtilsTest_SaturateAdd_Test_usize {
-    pub unsafe fn TestBody(this: *mut Self) {
+impl UtilsTest_SaturateAdd_Test<usize> {
+    pub unsafe fn utils_unittest_TestBody_79061(this: *mut Self) {
         let min: usize = usize::MIN;
         let max: usize = usize::MAX;
         {
@@ -9095,7 +8703,7 @@ impl UtilsTest_SaturateAdd_Test_usize {
         }
         let test_cases: [usize; 13] = [min / 23, max / 3, 63, min / 6, max / 55, min / 2, max / 2, 0, 1, 2, 3, 4, 42];
         for x in rt::values_in(&raw const test_cases) {
-            let mut x_done: bool = false;
+            let mut x_done = false;
             while !x_done {
                 {
                     rt::local!(gtest_trace_122, ScopedTrace);
@@ -9106,8 +8714,8 @@ impl UtilsTest_SaturateAdd_Test_usize {
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             122,
                             Message::op_shl_usize(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<2>(
                                         {
                                             Message::ctor(t_28.p());
                                             t_28.live()
@@ -9123,7 +8731,7 @@ impl UtilsTest_SaturateAdd_Test_usize {
                     let _gtest_trace_122 = rt::guard(gtest_trace_122);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
-                            let mut y_done: bool = false;
+                            let mut y_done = false;
                             while !y_done {
                                 {
                                     rt::local!(gtest_trace_123, ScopedTrace);
@@ -9134,8 +8742,8 @@ impl UtilsTest_SaturateAdd_Test_usize {
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             123,
                                             Message::op_shl_usize(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<2>(
                                                         {
                                                             Message::ctor(t_29.p());
                                                             t_29.live()
@@ -9190,51 +8798,37 @@ impl UtilsTest_SaturateAdd_Test_usize {
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        UtilsTest_usize::ctor(this as *mut UtilsTest_usize);
+    pub unsafe fn utils_unittest_ctor_84358(this: *mut Self) {
+        UtilsTest::<usize>::utils_unittest_ctor_ee28c(this as *mut UtilsTest<usize>);
         (*this).base.base.vptr = &raw const UtilsTest_SaturateAdd_Test_usize_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { UtilsTest_usize::dtor(this as *mut UtilsTest_usize); }
+    pub unsafe fn utils_unittest_dtor_6f5df(this: *mut Self) {
+        UtilsTest::<usize>::utils_unittest_dtor_9af61(this as *mut UtilsTest<usize>);
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_SaturateAdd_Test_u16 {
-    pub base: UtilsTest_u16,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UtilsTest_SaturateAdd_Test_u16_vtable {
-    pub destroy: unsafe fn(*mut UtilsTest_SaturateAdd_Test_u16),
-    pub delete: unsafe fn(*mut UtilsTest_SaturateAdd_Test_u16),
-    pub SetUp: unsafe fn(*mut UtilsTest_SaturateAdd_Test_u16),
-    pub TearDown: unsafe fn(*mut UtilsTest_SaturateAdd_Test_u16),
-    pub TestBody: unsafe fn(*mut UtilsTest_SaturateAdd_Test_u16),
-    pub Setup: unsafe fn(*mut UtilsTest_SaturateAdd_Test_u16) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
-
-pub static UtilsTest_SaturateAdd_Test_u16_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateAdd_Test_u16_vtable>,)> =
+pub static UtilsTest_SaturateAdd_Test_u16_VTABLE: rt::Const<(rt::VTable<UtilsTest_SaturateAdd_Test_vtable<u16>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: UtilsTest_SaturateAdd_Test_u16_vtable {
-            destroy: UtilsTest_SaturateAdd_Test_u16::dtor,
+        slots: UtilsTest_SaturateAdd_Test_vtable::<u16> {
+            destroy: UtilsTest_SaturateAdd_Test::<u16>::utils_unittest_dtor_71e43,
             delete: |p0| unsafe {
-                UtilsTest_SaturateAdd_Test_u16::dtor(p0);
+                UtilsTest_SaturateAdd_Test::<u16>::utils_unittest_dtor_71e43(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
             TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: UtilsTest_SaturateAdd_Test_u16::TestBody,
+            TestBody: UtilsTest_SaturateAdd_Test::<u16>::utils_unittest_TestBody_5d640,
             Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
         },
     },));
 
-impl UtilsTest_SaturateAdd_Test_u16 {
-    pub unsafe fn TestBody(this: *mut Self) {
+impl UtilsTest_SaturateAdd_Test<u16> {
+    pub unsafe fn utils_unittest_TestBody_5d640(this: *mut Self) {
         let min: u16 = u16::MIN;
         let max: u16 = u16::MAX;
         {
@@ -9496,7 +9090,7 @@ impl UtilsTest_SaturateAdd_Test_u16 {
             42,
         ];
         for x in rt::values_in(&raw const test_cases) {
-            let mut x_done: bool = false;
+            let mut x_done = false;
             while !x_done {
                 {
                     rt::local!(gtest_trace_122, ScopedTrace);
@@ -9507,8 +9101,8 @@ impl UtilsTest_SaturateAdd_Test_u16 {
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                             122,
                             Message::op_shl_u16(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<2>(
                                         {
                                             Message::ctor(t_28.p());
                                             t_28.live()
@@ -9524,7 +9118,7 @@ impl UtilsTest_SaturateAdd_Test_u16 {
                     let _gtest_trace_122 = rt::guard(gtest_trace_122);
                     while !x_done {
                         for y in rt::values_in(&raw const test_cases) {
-                            let mut y_done: bool = false;
+                            let mut y_done = false;
                             while !y_done {
                                 {
                                     rt::local!(gtest_trace_123, ScopedTrace);
@@ -9535,8 +9129,8 @@ impl UtilsTest_SaturateAdd_Test_u16 {
                                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                                             123,
                                             Message::op_shl_u16(
-                                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                                    Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+                                                Message::op_shl_i8_array_ref::<4>(
+                                                    Message::op_shl_i8_array_ref::<2>(
                                                         {
                                                             Message::ctor(t_29.p());
                                                             t_29.live()
@@ -9591,13 +9185,15 @@ impl UtilsTest_SaturateAdd_Test_u16 {
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        UtilsTest_u16::ctor(this as *mut UtilsTest_u16);
+    pub unsafe fn utils_unittest_ctor_0425e(this: *mut Self) {
+        UtilsTest::<u16>::utils_unittest_ctor_e339c(this as *mut UtilsTest<u16>);
         (*this).base.base.vptr = &raw const UtilsTest_SaturateAdd_Test_u16_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { UtilsTest_u16::dtor(this as *mut UtilsTest_u16); }
+    pub unsafe fn utils_unittest_dtor_71e43(this: *mut Self) {
+        UtilsTest::<u16>::utils_unittest_dtor_633ff(this as *mut UtilsTest<u16>);
+    }
 }
 
 pub static gtest_UtilsTest_SaturateAdd_registered_: rt::Global<bool> = rt::Global::zeroed();
@@ -9607,31 +9203,16 @@ pub unsafe fn start_gtest_UtilsTest_SaturateAdd_registered_() {
         rt::temp!(t_2, string);
         rt::temp!(t_1, CodeLocation);
         rt::temp!(t_3, vector_string);
-        TypeParameterizedTest_UtilsTest_dbe6::Register(
-            rt::EMPTY.as_ptr(),
-            {
-                CodeLocation::ctor_string(
-                    t_1.p(),
-                    {
-                        string::ctor_0(
-                            t_2.p(),
-                            c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_2.live()
-                    },
-                    97,
-                );
-                t_1.live()
-            },
-            c"UtilsTest".as_ptr(),
-            c"SaturateAdd".as_ptr(),
-            0,
-            {
-                GenerateNames_4621(t_3.p());
-                t_3.live()
-            },
-        )
+        internal_TypeParameterizedTest_97c4b::<Types_i8_u8_i16_u16_d9f0>::internal_Register_i8_ptr_CodeLocation_i8_ptr_i8_ptr_i32_vector_st_f16d8(rt::EMPTY.as_ptr(), {
+            CodeLocation::ctor_string(t_1.p(), {
+                string::ctor_0(t_2.p(), c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_2.live()
+            }, 97);
+            t_1.live()
+        }, c"UtilsTest".as_ptr(), c"SaturateAdd".as_ptr(), 0, {
+            GenerateNames_4621(t_3.p());
+            t_3.live()
+        })
     };
 }
 
@@ -9674,8 +9255,16 @@ impl UtilsTest_PassesFilterTest_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(PassesFilter(
-                    string_view { __data_: c"abcdefg".as_ptr(), __size_: 7 },
-                    string_view { __data_: c"abcdefg".as_ptr(), __size_: 7 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"abcdefg".as_ptr(),
+                        __size_: 7,
+                        _of: std::marker::PhantomData,
+                    },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"abcdefg".as_ptr(),
+                        __size_: 7,
+                        _of: std::marker::PhantomData,
+                    },
                 )),
                 expected_result: true,
             };
@@ -9690,7 +9279,11 @@ impl UtilsTest_PassesFilterTest_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         130,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -9710,8 +9303,16 @@ impl UtilsTest_PassesFilterTest_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(PassesFilter(
-                    string_view { __data_: c"abcdefg".as_ptr(), __size_: 7 },
-                    string_view { __data_: c"abcdefg*".as_ptr(), __size_: 8 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"abcdefg".as_ptr(),
+                        __size_: 7,
+                        _of: std::marker::PhantomData,
+                    },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"abcdefg*".as_ptr(),
+                        __size_: 8,
+                        _of: std::marker::PhantomData,
+                    },
                 )),
                 expected_result: true,
             };
@@ -9726,7 +9327,11 @@ impl UtilsTest_PassesFilterTest_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         131,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -9746,8 +9351,16 @@ impl UtilsTest_PassesFilterTest_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(PassesFilter(
-                    string_view { __data_: c"abcdefg".as_ptr(), __size_: 7 },
-                    string_view { __data_: c"abc*".as_ptr(), __size_: 4 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"abcdefg".as_ptr(),
+                        __size_: 7,
+                        _of: std::marker::PhantomData,
+                    },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"abc*".as_ptr(),
+                        __size_: 4,
+                        _of: std::marker::PhantomData,
+                    },
                 )),
                 expected_result: true,
             };
@@ -9762,7 +9375,11 @@ impl UtilsTest_PassesFilterTest_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         132,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -9782,8 +9399,16 @@ impl UtilsTest_PassesFilterTest_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(PassesFilter(
-                    string_view { __data_: c"abcdefg".as_ptr(), __size_: 7 },
-                    string_view { __data_: c"*".as_ptr(), __size_: 1 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"abcdefg".as_ptr(),
+                        __size_: 7,
+                        _of: std::marker::PhantomData,
+                    },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"*".as_ptr(),
+                        __size_: 1,
+                        _of: std::marker::PhantomData,
+                    },
                 )),
                 expected_result: true,
             };
@@ -9798,7 +9423,11 @@ impl UtilsTest_PassesFilterTest_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         133,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -9818,8 +9447,16 @@ impl UtilsTest_PassesFilterTest_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(PassesFilter(
-                    string_view { __data_: c"abcdefg".as_ptr(), __size_: 7 },
-                    string_view { __data_: c"-~".as_ptr(), __size_: 2 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"abcdefg".as_ptr(),
+                        __size_: 7,
+                        _of: std::marker::PhantomData,
+                    },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"-~".as_ptr(),
+                        __size_: 2,
+                        _of: std::marker::PhantomData,
+                    },
                 )),
                 expected_result: true,
             };
@@ -9834,7 +9471,11 @@ impl UtilsTest_PassesFilterTest_Test {
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         134,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -9854,8 +9495,16 @@ impl UtilsTest_PassesFilterTest_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(PassesFilter(
-                    string_view { __data_: c"abcdefg".as_ptr(), __size_: 7 },
-                    string_view { __data_: c"-abcdefgh".as_ptr(), __size_: 9 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"abcdefg".as_ptr(),
+                        __size_: 7,
+                        _of: std::marker::PhantomData,
+                    },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"-abcdefgh".as_ptr(),
+                        __size_: 9,
+                        _of: std::marker::PhantomData,
+                    },
                 )),
                 expected_result: true,
             };
@@ -9870,7 +9519,11 @@ impl UtilsTest_PassesFilterTest_Test {
                     AssertHelper::ctor_string_view(
                         t_23.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         135,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -9890,8 +9543,16 @@ impl UtilsTest_PassesFilterTest_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(PassesFilter(
-                    string_view { __data_: c"abdefg".as_ptr(), __size_: 6 },
-                    string_view { __data_: c"-".as_ptr(), __size_: 1 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"abdefg".as_ptr(),
+                        __size_: 6,
+                        _of: std::marker::PhantomData,
+                    },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"-".as_ptr(),
+                        __size_: 1,
+                        _of: std::marker::PhantomData,
+                    },
                 )),
                 expected_result: true,
             };
@@ -9906,7 +9567,11 @@ impl UtilsTest_PassesFilterTest_Test {
                     AssertHelper::ctor_string_view(
                         t_27.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         136,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -9926,8 +9591,16 @@ impl UtilsTest_PassesFilterTest_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(PassesFilter(
-                    string_view { __data_: c"abcdefg".as_ptr(), __size_: 7 },
-                    string_view { __data_: c"-abcdefg".as_ptr(), __size_: 8 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"abcdefg".as_ptr(),
+                        __size_: 7,
+                        _of: std::marker::PhantomData,
+                    },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"-abcdefg".as_ptr(),
+                        __size_: 8,
+                        _of: std::marker::PhantomData,
+                    },
                 )),
                 expected_result: false,
             };
@@ -9942,7 +9615,11 @@ impl UtilsTest_PassesFilterTest_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         137,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -9962,8 +9639,16 @@ impl UtilsTest_PassesFilterTest_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(PassesFilter(
-                    string_view { __data_: c"abcdefg".as_ptr(), __size_: 7 },
-                    string_view { __data_: c"-abcdefg*".as_ptr(), __size_: 9 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"abcdefg".as_ptr(),
+                        __size_: 7,
+                        _of: std::marker::PhantomData,
+                    },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"-abcdefg*".as_ptr(),
+                        __size_: 9,
+                        _of: std::marker::PhantomData,
+                    },
                 )),
                 expected_result: false,
             };
@@ -9978,7 +9663,11 @@ impl UtilsTest_PassesFilterTest_Test {
                     AssertHelper::ctor_string_view(
                         t_35.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         138,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -9998,8 +9687,16 @@ impl UtilsTest_PassesFilterTest_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(PassesFilter(
-                    string_view { __data_: c"abcdefg".as_ptr(), __size_: 7 },
-                    string_view { __data_: c"-abc*".as_ptr(), __size_: 5 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"abcdefg".as_ptr(),
+                        __size_: 7,
+                        _of: std::marker::PhantomData,
+                    },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"-abc*".as_ptr(),
+                        __size_: 5,
+                        _of: std::marker::PhantomData,
+                    },
                 )),
                 expected_result: false,
             };
@@ -10014,7 +9711,11 @@ impl UtilsTest_PassesFilterTest_Test {
                     AssertHelper::ctor_string_view(
                         t_39.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         139,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -10034,8 +9735,16 @@ impl UtilsTest_PassesFilterTest_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(PassesFilter(
-                    string_view { __data_: c"abcdefg".as_ptr(), __size_: 7 },
-                    string_view { __data_: c"-*".as_ptr(), __size_: 2 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"abcdefg".as_ptr(),
+                        __size_: 7,
+                        _of: std::marker::PhantomData,
+                    },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"-*".as_ptr(),
+                        __size_: 2,
+                        _of: std::marker::PhantomData,
+                    },
                 )),
                 expected_result: false,
             };
@@ -10050,7 +9759,11 @@ impl UtilsTest_PassesFilterTest_Test {
                     AssertHelper::ctor_string_view(
                         t_43.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         140,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -10070,8 +9783,16 @@ impl UtilsTest_PassesFilterTest_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(PassesFilter(
-                    string_view { __data_: c"abcdefg".as_ptr(), __size_: 7 },
-                    string_view { __data_: c"~".as_ptr(), __size_: 1 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"abcdefg".as_ptr(),
+                        __size_: 7,
+                        _of: std::marker::PhantomData,
+                    },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"~".as_ptr(),
+                        __size_: 1,
+                        _of: std::marker::PhantomData,
+                    },
                 )),
                 expected_result: false,
             };
@@ -10086,7 +9807,11 @@ impl UtilsTest_PassesFilterTest_Test {
                     AssertHelper::ctor_string_view(
                         t_47.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         141,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -10106,8 +9831,16 @@ impl UtilsTest_PassesFilterTest_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(PassesFilter(
-                    string_view { __data_: c"abcdefg".as_ptr(), __size_: 7 },
-                    string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"abcdefg".as_ptr(),
+                        __size_: 7,
+                        _of: std::marker::PhantomData,
+                    },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: rt::EMPTY.as_ptr(),
+                        __size_: 0,
+                        _of: std::marker::PhantomData,
+                    },
                 )),
                 expected_result: false,
             };
@@ -10122,7 +9855,11 @@ impl UtilsTest_PassesFilterTest_Test {
                     AssertHelper::ctor_string_view(
                         t_51.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         142,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -10142,8 +9879,16 @@ impl UtilsTest_PassesFilterTest_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(PassesFilter(
-                    string_view { __data_: c"abcdefg".as_ptr(), __size_: 7 },
-                    string_view { __data_: c"abcdefgh".as_ptr(), __size_: 8 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"abcdefg".as_ptr(),
+                        __size_: 7,
+                        _of: std::marker::PhantomData,
+                    },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"abcdefgh".as_ptr(),
+                        __size_: 8,
+                        _of: std::marker::PhantomData,
+                    },
                 )),
                 expected_result: false,
             };
@@ -10158,7 +9903,11 @@ impl UtilsTest_PassesFilterTest_Test {
                     AssertHelper::ctor_string_view(
                         t_55.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         143,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -10178,8 +9927,16 @@ impl UtilsTest_PassesFilterTest_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(PassesFilter(
-                    string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
-                    string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: rt::EMPTY.as_ptr(),
+                        __size_: 0,
+                        _of: std::marker::PhantomData,
+                    },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: rt::EMPTY.as_ptr(),
+                        __size_: 0,
+                        _of: std::marker::PhantomData,
+                    },
                 )),
                 expected_result: true,
             };
@@ -10194,7 +9951,11 @@ impl UtilsTest_PassesFilterTest_Test {
                     AssertHelper::ctor_string_view(
                         t_59.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         145,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -10214,8 +9975,16 @@ impl UtilsTest_PassesFilterTest_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(PassesFilter(
-                    string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
-                    string_view { __data_: c"*".as_ptr(), __size_: 1 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: rt::EMPTY.as_ptr(),
+                        __size_: 0,
+                        _of: std::marker::PhantomData,
+                    },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"*".as_ptr(),
+                        __size_: 1,
+                        _of: std::marker::PhantomData,
+                    },
                 )),
                 expected_result: true,
             };
@@ -10230,7 +9999,11 @@ impl UtilsTest_PassesFilterTest_Test {
                     AssertHelper::ctor_string_view(
                         t_63.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         146,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -10250,8 +10023,16 @@ impl UtilsTest_PassesFilterTest_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(PassesFilter(
-                    string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
-                    string_view { __data_: c"-".as_ptr(), __size_: 1 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: rt::EMPTY.as_ptr(),
+                        __size_: 0,
+                        _of: std::marker::PhantomData,
+                    },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"-".as_ptr(),
+                        __size_: 1,
+                        _of: std::marker::PhantomData,
+                    },
                 )),
                 expected_result: false,
             };
@@ -10266,7 +10047,11 @@ impl UtilsTest_PassesFilterTest_Test {
                     AssertHelper::ctor_string_view(
                         t_67.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         147,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -10286,8 +10071,16 @@ impl UtilsTest_PassesFilterTest_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(PassesFilter(
-                    string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
-                    string_view { __data_: c"-*".as_ptr(), __size_: 2 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: rt::EMPTY.as_ptr(),
+                        __size_: 0,
+                        _of: std::marker::PhantomData,
+                    },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"-*".as_ptr(),
+                        __size_: 2,
+                        _of: std::marker::PhantomData,
+                    },
                 )),
                 expected_result: false,
             };
@@ -10302,7 +10095,11 @@ impl UtilsTest_PassesFilterTest_Test {
                     AssertHelper::ctor_string_view(
                         t_71.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         148,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -10322,8 +10119,16 @@ impl UtilsTest_PassesFilterTest_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(PassesFilter(
-                    string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
-                    string_view { __data_: c"a".as_ptr(), __size_: 1 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: rt::EMPTY.as_ptr(),
+                        __size_: 0,
+                        _of: std::marker::PhantomData,
+                    },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"a".as_ptr(),
+                        __size_: 1,
+                        _of: std::marker::PhantomData,
+                    },
                 )),
                 expected_result: false,
             };
@@ -10338,7 +10143,11 @@ impl UtilsTest_PassesFilterTest_Test {
                     AssertHelper::ctor_string_view(
                         t_75.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         149,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -10358,27 +10167,44 @@ impl UtilsTest_PassesFilterTest_Test {
         // Copy the vectors to give ASan a chance to catch off-by-one OOB reads,
         // which are hidden when the string literal is embedded into the binary
         // and hence always null-terminated.
-        rt::local!(name, UniqueArray_const_i8);
+        rt::local!(name, UniqueArray<i8, *const i8>);
         {
-            rt::temp!(t_77, UniqueArray_i8);
-            UniqueCopyOf_string_view(t_77.p(), string_view { __data_: c"abcdefgh".as_ptr(), __size_: 8 });
-            UniqueArray_const_i8::ctor_i8(name, t_77.live());
+            rt::temp!(t_77, UniqueArray<i8, *mut i8>);
+            UniqueCopyOf_string_view(
+                t_77.p(),
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"abcdefgh".as_ptr(),
+                    __size_: 8,
+                    _of: std::marker::PhantomData,
+                },
+            );
+            UniqueArray::<i8, *const i8>::base_ctor_T_79_7626b(name, t_77.live());
         }
         let _name = rt::guard(name);
-        rt::local!(filter, UniqueArray_const_i8);
+        rt::local!(filter, UniqueArray<i8, *const i8>);
         {
-            rt::temp!(t_78, UniqueArray_i8);
-            UniqueCopyOf_string_view(t_78.p(), string_view { __data_: c"abcdefgh*".as_ptr(), __size_: 9 });
-            UniqueArray_const_i8::ctor_i8(filter, t_78.live());
+            rt::temp!(t_78, UniqueArray<i8, *mut i8>);
+            UniqueCopyOf_string_view(
+                t_78.p(),
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"abcdefgh*".as_ptr(),
+                    __size_: 9,
+                    _of: std::marker::PhantomData,
+                },
+            );
+            UniqueArray::<i8, *const i8>::base_ctor_T_79_7626b(filter, t_78.live());
         }
         let _filter = rt::guard(filter);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(PassesFilter(
-                    string_view::new_i8_ptr_usize(UniqueArray_const_i8::begin(name), UniqueArray_const_i8::size(name)),
-                    string_view::new_i8_ptr_usize(
-                        UniqueArray_const_i8::begin(filter),
-                        UniqueArray_const_i8::size(filter),
+                    basic_string_view::<i8, char_traits_i8>::new_T(
+                        UniqueArray::<i8, *const i8>::begin(name),
+                        UniqueArray::<i8, *const i8>::size(name),
+                    ),
+                    basic_string_view::<i8, char_traits_i8>::new_T(
+                        UniqueArray::<i8, *const i8>::begin(filter),
+                        UniqueArray::<i8, *const i8>::size(filter),
                     ),
                 )),
                 expected_result: true,
@@ -10394,7 +10220,11 @@ impl UtilsTest_PassesFilterTest_Test {
                     AssertHelper::ctor_string_view(
                         t_81.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         159,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -10428,7 +10258,7 @@ pub unsafe fn start_UtilsTest_PassesFilterTest_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ed3c);
-        string::ctor_0(t_1.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PassesFilterTest".as_ptr(),
@@ -10441,7 +10271,7 @@ pub unsafe fn start_UtilsTest_PassesFilterTest_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -10450,13 +10280,19 @@ pub unsafe fn start_UtilsTest_PassesFilterTest_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), 129),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                129,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                 129,
             ),
             unique_ptr_ed3c::release({
-                *t_4.p() = make_unique_0dd9();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<UtilsTest_PassesFilterTest_Test>>(TestFactoryImpl::<
+                    UtilsTest_PassesFilterTest_Test,
+                >::internal_new_5ae3e(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -10520,7 +10356,11 @@ impl UtilsTest_IsInBounds_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         166,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -10553,7 +10393,11 @@ impl UtilsTest_IsInBounds_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         167,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -10586,7 +10430,11 @@ impl UtilsTest_IsInBounds_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         168,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -10619,7 +10467,11 @@ impl UtilsTest_IsInBounds_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         170,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -10652,7 +10504,11 @@ impl UtilsTest_IsInBounds_Test {
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         171,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -10685,7 +10541,11 @@ impl UtilsTest_IsInBounds_Test {
                     AssertHelper::ctor_string_view(
                         t_23.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         173,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -10718,7 +10578,11 @@ impl UtilsTest_IsInBounds_Test {
                     AssertHelper::ctor_string_view(
                         t_27.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         174,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -10751,7 +10615,11 @@ impl UtilsTest_IsInBounds_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         175,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -10784,7 +10652,11 @@ impl UtilsTest_IsInBounds_Test {
                     AssertHelper::ctor_string_view(
                         t_35.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         177,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -10817,7 +10689,11 @@ impl UtilsTest_IsInBounds_Test {
                     AssertHelper::ctor_string_view(
                         t_39.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         178,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -10850,7 +10726,11 @@ impl UtilsTest_IsInBounds_Test {
                     AssertHelper::ctor_string_view(
                         t_43.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         179,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -10883,7 +10763,11 @@ impl UtilsTest_IsInBounds_Test {
                     AssertHelper::ctor_string_view(
                         t_47.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         181,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -10916,7 +10800,11 @@ impl UtilsTest_IsInBounds_Test {
                     AssertHelper::ctor_string_view(
                         t_51.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         182,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -10949,7 +10837,11 @@ impl UtilsTest_IsInBounds_Test {
                     AssertHelper::ctor_string_view(
                         t_55.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         184,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -10982,7 +10874,11 @@ impl UtilsTest_IsInBounds_Test {
                     AssertHelper::ctor_string_view(
                         t_59.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         185,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -11015,7 +10911,11 @@ impl UtilsTest_IsInBounds_Test {
                     AssertHelper::ctor_string_view(
                         t_63.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         187,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -11048,7 +10948,11 @@ impl UtilsTest_IsInBounds_Test {
                     AssertHelper::ctor_string_view(
                         t_67.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         188,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -11066,7 +10970,7 @@ impl UtilsTest_IsInBounds_Test {
             }
         }
         let max: usize = usize::MAX;
-        let half: usize = max / 2;
+        let half = max / 2;
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(IsInBounds_usize(0, 0, max)),
@@ -11083,7 +10987,11 @@ impl UtilsTest_IsInBounds_Test {
                     AssertHelper::ctor_string_view(
                         t_71.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         194,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -11116,7 +11024,11 @@ impl UtilsTest_IsInBounds_Test {
                     AssertHelper::ctor_string_view(
                         t_75.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         195,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -11149,7 +11061,11 @@ impl UtilsTest_IsInBounds_Test {
                     AssertHelper::ctor_string_view(
                         t_79.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         196,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -11182,7 +11098,11 @@ impl UtilsTest_IsInBounds_Test {
                     AssertHelper::ctor_string_view(
                         t_83.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         197,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -11215,7 +11135,11 @@ impl UtilsTest_IsInBounds_Test {
                     AssertHelper::ctor_string_view(
                         t_87.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         198,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -11248,7 +11172,11 @@ impl UtilsTest_IsInBounds_Test {
                     AssertHelper::ctor_string_view(
                         t_91.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         199,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -11281,7 +11209,11 @@ impl UtilsTest_IsInBounds_Test {
                     AssertHelper::ctor_string_view(
                         t_95.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         200,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -11314,7 +11246,11 @@ impl UtilsTest_IsInBounds_Test {
                     AssertHelper::ctor_string_view(
                         t_99.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         201,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -11347,7 +11283,11 @@ impl UtilsTest_IsInBounds_Test {
                     AssertHelper::ctor_string_view(
                         t_103.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         202,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -11380,7 +11320,11 @@ impl UtilsTest_IsInBounds_Test {
                     AssertHelper::ctor_string_view(
                         t_107.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         204,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -11413,7 +11357,11 @@ impl UtilsTest_IsInBounds_Test {
                     AssertHelper::ctor_string_view(
                         t_111.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         205,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -11446,7 +11394,11 @@ impl UtilsTest_IsInBounds_Test {
                     AssertHelper::ctor_string_view(
                         t_115.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         206,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -11479,7 +11431,11 @@ impl UtilsTest_IsInBounds_Test {
                     AssertHelper::ctor_string_view(
                         t_119.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         208,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -11512,7 +11468,11 @@ impl UtilsTest_IsInBounds_Test {
                     AssertHelper::ctor_string_view(
                         t_123.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         209,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -11545,7 +11505,11 @@ impl UtilsTest_IsInBounds_Test {
                     AssertHelper::ctor_string_view(
                         t_127.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         210,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -11578,7 +11542,11 @@ impl UtilsTest_IsInBounds_Test {
                     AssertHelper::ctor_string_view(
                         t_131.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         211,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -11611,7 +11579,11 @@ impl UtilsTest_IsInBounds_Test {
                     AssertHelper::ctor_string_view(
                         t_135.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         212,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -11644,7 +11616,11 @@ impl UtilsTest_IsInBounds_Test {
                     AssertHelper::ctor_string_view(
                         t_139.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         213,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -11677,7 +11653,11 @@ impl UtilsTest_IsInBounds_Test {
                     AssertHelper::ctor_string_view(
                         t_143.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         215,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -11710,7 +11690,11 @@ impl UtilsTest_IsInBounds_Test {
                     AssertHelper::ctor_string_view(
                         t_147.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         216,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -11743,7 +11727,11 @@ impl UtilsTest_IsInBounds_Test {
                     AssertHelper::ctor_string_view(
                         t_151.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         219,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -11776,7 +11764,11 @@ impl UtilsTest_IsInBounds_Test {
                     AssertHelper::ctor_string_view(
                         t_155.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         220,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -11809,7 +11801,11 @@ impl UtilsTest_IsInBounds_Test {
                     AssertHelper::ctor_string_view(
                         t_159.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         221,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -11842,7 +11838,11 @@ impl UtilsTest_IsInBounds_Test {
                     AssertHelper::ctor_string_view(
                         t_163.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         222,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -11879,7 +11879,11 @@ impl UtilsTest_IsInBounds_Test {
                     AssertHelper::ctor_string_view(
                         t_167.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         223,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -11916,7 +11920,11 @@ impl UtilsTest_IsInBounds_Test {
                     AssertHelper::ctor_string_view(
                         t_171.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         224,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -11950,7 +11958,7 @@ pub unsafe fn start_UtilsTest_IsInBounds_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6e77);
-        string::ctor_0(t_1.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IsInBounds".as_ptr(),
@@ -11963,7 +11971,7 @@ pub unsafe fn start_UtilsTest_IsInBounds_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -11972,13 +11980,19 @@ pub unsafe fn start_UtilsTest_IsInBounds_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), 162),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                162,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                 162,
             ),
             unique_ptr_6e77::release({
-                *t_4.p() = make_unique_148f();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<UtilsTest_IsInBounds_Test>>(TestFactoryImpl::<
+                    UtilsTest_IsInBounds_Test,
+                >::internal_new_af971(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -12066,57 +12080,57 @@ pub static UtilsTest_Utils1_Test_VTABLE: rt::Const<(rt::VTable<UtilsTest_Utils1_
 
 impl UtilsTest_Utils1_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let _cmp = CmpEQImpl_i32_i32(-1000000, FastD2I(-1000000.0));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(-1000000, FastD2I(-1000000.0));
         rt::check!(_cmp, V8_Fatal, c"-1000000 == FastD2I(-1000000.0)");
-        let _cmp = CmpEQImpl_i32_i32(-1, FastD2I(-1.0));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(-1, FastD2I(-1.0));
         rt::check!(_cmp, V8_Fatal, c"-1 == FastD2I(-1.0)");
-        let _cmp = CmpEQImpl_i32_i32(0, FastD2I(0.0));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, FastD2I(0.0));
         rt::check!(_cmp, V8_Fatal, c"0 == FastD2I(0.0)");
-        let _cmp = CmpEQImpl_i32_i32(1, FastD2I(1.0));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(1, FastD2I(1.0));
         rt::check!(_cmp, V8_Fatal, c"1 == FastD2I(1.0)");
-        let _cmp = CmpEQImpl_i32_i32(1000000, FastD2I(1000000.0));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(1000000, FastD2I(1000000.0));
         rt::check!(_cmp, V8_Fatal, c"1000000 == FastD2I(1000000.0)");
-        let _cmp = CmpEQImpl_i32_i32(-1000000, FastD2I(-1000000.123));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(-1000000, FastD2I(-1000000.123));
         rt::check!(_cmp, V8_Fatal, c"-1000000 == FastD2I(-1000000.123)");
-        let _cmp = CmpEQImpl_i32_i32(-1, FastD2I(-1.234));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(-1, FastD2I(-1.234));
         rt::check!(_cmp, V8_Fatal, c"-1 == FastD2I(-1.234)");
-        let _cmp = CmpEQImpl_i32_i32(0, FastD2I(0.345));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, FastD2I(0.345));
         rt::check!(_cmp, V8_Fatal, c"0 == FastD2I(0.345)");
-        let _cmp = CmpEQImpl_i32_i32(1, FastD2I(1.234));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(1, FastD2I(1.234));
         rt::check!(_cmp, V8_Fatal, c"1 == FastD2I(1.234)");
-        let _cmp = CmpEQImpl_i32_i32(1000000, FastD2I(1000000.123));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(1000000, FastD2I(1000000.123));
         rt::check!(_cmp, V8_Fatal, c"1000000 == FastD2I(1000000.123)");
-        let _cmp = CmpEQImpl_i32_i32(-2, -8 >> 2);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(-2, -8 >> 2);
         rt::check!(_cmp, V8_Fatal, c"-2 == -8 >> 2");
-        let _cmp = CmpEQImpl_i32_i32(-2, -8 >> 2);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(-2, -8 >> 2);
         rt::check!(_cmp, V8_Fatal, c"-2 == static_cast<int8_t>(-8) >> 2");
-        let _cmp = CmpEQImpl_i32_i32(-2, (-8isize >> 2) as i32);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(-2, (-8isize >> 2) as i32);
         rt::check!(_cmp, V8_Fatal, c"-2 == static_cast<int>(static_cast<intptr_t>(-8) >> 2)");
-        let _cmp = CmpEQImpl_i32_i32(-1000000, FastD2IChecked(-1000000.0));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(-1000000, FastD2IChecked(-1000000.0));
         rt::check!(_cmp, V8_Fatal, c"-1000000 == FastD2IChecked(-1000000.0)");
-        let _cmp = CmpEQImpl_i32_i32(-1, FastD2IChecked(-1.0));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(-1, FastD2IChecked(-1.0));
         rt::check!(_cmp, V8_Fatal, c"-1 == FastD2IChecked(-1.0)");
-        let _cmp = CmpEQImpl_i32_i32(0, FastD2IChecked(0.0));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, FastD2IChecked(0.0));
         rt::check!(_cmp, V8_Fatal, c"0 == FastD2IChecked(0.0)");
-        let _cmp = CmpEQImpl_i32_i32(1, FastD2IChecked(1.0));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(1, FastD2IChecked(1.0));
         rt::check!(_cmp, V8_Fatal, c"1 == FastD2IChecked(1.0)");
-        let _cmp = CmpEQImpl_i32_i32(1000000, FastD2IChecked(1000000.0));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(1000000, FastD2IChecked(1000000.0));
         rt::check!(_cmp, V8_Fatal, c"1000000 == FastD2IChecked(1000000.0)");
-        let _cmp = CmpEQImpl_i32_i32(-1000000, FastD2IChecked(-1000000.123));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(-1000000, FastD2IChecked(-1000000.123));
         rt::check!(_cmp, V8_Fatal, c"-1000000 == FastD2IChecked(-1000000.123)");
-        let _cmp = CmpEQImpl_i32_i32(-1, FastD2IChecked(-1.234));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(-1, FastD2IChecked(-1.234));
         rt::check!(_cmp, V8_Fatal, c"-1 == FastD2IChecked(-1.234)");
-        let _cmp = CmpEQImpl_i32_i32(0, FastD2IChecked(0.345));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, FastD2IChecked(0.345));
         rt::check!(_cmp, V8_Fatal, c"0 == FastD2IChecked(0.345)");
-        let _cmp = CmpEQImpl_i32_i32(1, FastD2IChecked(1.234));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(1, FastD2IChecked(1.234));
         rt::check!(_cmp, V8_Fatal, c"1 == FastD2IChecked(1.234)");
-        let _cmp = CmpEQImpl_i32_i32(1000000, FastD2IChecked(1000000.123));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(1000000, FastD2IChecked(1000000.123));
         rt::check!(_cmp, V8_Fatal, c"1000000 == FastD2IChecked(1000000.123)");
-        let _cmp = CmpEQImpl_i32_i32(i32::MAX, FastD2IChecked(1.0e100));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(i32::MAX, FastD2IChecked(1.0e100));
         rt::check!(_cmp, V8_Fatal, c"2147483647 == FastD2IChecked(1.0e100)");
-        let _cmp = CmpEQImpl_i32_i32((-2147483647i32).wrapping_sub(1), FastD2IChecked(-1.0e100));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf((-2147483647i32).wrapping_sub(1), FastD2IChecked(-1.0e100));
         rt::check!(_cmp, V8_Fatal, c"(-2147483647 -1) == FastD2IChecked(-1.0e100)");
-        let _cmp = CmpEQImpl_i32_i32((-2147483647i32).wrapping_sub(1), FastD2IChecked(f64::NAN));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf((-2147483647i32).wrapping_sub(1), FastD2IChecked(f64::NAN));
         rt::check!(_cmp, V8_Fatal, c"(-2147483647 -1) == FastD2IChecked(std::numeric_limits<double>::quiet_NaN())");
     }
 
@@ -12135,7 +12149,7 @@ pub unsafe fn start_UtilsTest_Utils1_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d7c3);
-        string::ctor_0(t_1.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Utils1".as_ptr(),
@@ -12148,7 +12162,7 @@ pub unsafe fn start_UtilsTest_Utils1_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -12157,13 +12171,19 @@ pub unsafe fn start_UtilsTest_Utils1_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), 256),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                256,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                 256,
             ),
             unique_ptr_d7c3::release({
-                *t_4.p() = make_unique_e36f();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<UtilsTest_Utils1_Test>>(TestFactoryImpl::<
+                    UtilsTest_Utils1_Test,
+                >::internal_new_22bcb(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -12211,44 +12231,89 @@ pub static UtilsTest_BitSetComputer_Test_VTABLE: rt::Const<(rt::VTable<UtilsTest
 
 impl UtilsTest_BitSetComputer_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let _cmp = CmpEQImpl_i32_i32(0, BitSetComputer_bool_1_31_u32::word_count(0));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            0,
+            BitSetComputer_bool_1_31_u32::word_count::<{ BitSetComputer_bool_1_31_u32::base_kItemsPerWord_77970 }>(0),
+        );
         rt::check!(_cmp, V8_Fatal, c"0 == BoolComputer::word_count(0)");
-        let _cmp = CmpEQImpl_i32_i32(1, BitSetComputer_bool_1_31_u32::word_count(8));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            1,
+            BitSetComputer_bool_1_31_u32::word_count::<{ BitSetComputer_bool_1_31_u32::base_kItemsPerWord_77970 }>(8),
+        );
         rt::check!(_cmp, V8_Fatal, c"1 == BoolComputer::word_count(8)");
-        let _cmp = CmpEQImpl_i32_i32(2, BitSetComputer_bool_1_31_u32::word_count(50));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            2,
+            BitSetComputer_bool_1_31_u32::word_count::<{ BitSetComputer_bool_1_31_u32::base_kItemsPerWord_77970 }>(50),
+        );
         rt::check!(_cmp, V8_Fatal, c"2 == BoolComputer::word_count(50)");
-        let _cmp = CmpEQImpl_i32_i32(0, BitSetComputer_bool_1_31_u32::index(0, 8));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            0,
+            BitSetComputer_bool_1_31_u32::index::<{ BitSetComputer_bool_1_31_u32::base_kItemsPerWord_77970 }>(0, 8),
+        );
         rt::check!(_cmp, V8_Fatal, c"0 == BoolComputer::index(0, 8)");
-        let _cmp = CmpEQImpl_i32_i32(100, BitSetComputer_bool_1_31_u32::index(100, 8));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            100,
+            BitSetComputer_bool_1_31_u32::index::<{ BitSetComputer_bool_1_31_u32::base_kItemsPerWord_77970 }>(100, 8),
+        );
         rt::check!(_cmp, V8_Fatal, c"100 == BoolComputer::index(100, 8)");
-        let _cmp = CmpEQImpl_i32_i32(1, BitSetComputer_bool_1_31_u32::index(0, 40));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            1,
+            BitSetComputer_bool_1_31_u32::index::<{ BitSetComputer_bool_1_31_u32::base_kItemsPerWord_77970 }>(0, 40),
+        );
         rt::check!(_cmp, V8_Fatal, c"1 == BoolComputer::index(0, 40)");
         let mut data: u32 = 0;
-        data = BitSetComputer_bool_1_31_u32::encode(data, 1, true);
-        data = BitSetComputer_bool_1_31_u32::encode(data, 4, true);
-        rt::check!(BitSetComputer_bool_1_31_u32::decode(data, 1), V8_Fatal, c"BoolComputer::decode(data, 1)");
-        rt::check!(BitSetComputer_bool_1_31_u32::decode(data, 4), V8_Fatal, c"BoolComputer::decode(data, 4)");
-        rt::check!(!BitSetComputer_bool_1_31_u32::decode(data, 0), V8_Fatal, c"!BoolComputer::decode(data, 0)");
-        rt::check!(!BitSetComputer_bool_1_31_u32::decode(data, 2), V8_Fatal, c"!BoolComputer::decode(data, 2)");
-        rt::check!(!BitSetComputer_bool_1_31_u32::decode(data, 3), V8_Fatal, c"!BoolComputer::decode(data, 3)");
+        data = BitSetComputer_bool_1_31_u32::encode_u32_i32_bool(data, 1, true);
+        data = BitSetComputer_bool_1_31_u32::encode_u32_i32_bool(data, 4, true);
+        rt::check!(
+            BitSetComputer_bool_1_31_u32::base_decode_u32_i32_dd6d0(data, 1),
+            V8_Fatal,
+            c"BoolComputer::decode(data, 1)"
+        );
+        rt::check!(
+            BitSetComputer_bool_1_31_u32::base_decode_u32_i32_dd6d0(data, 4),
+            V8_Fatal,
+            c"BoolComputer::decode(data, 4)"
+        );
+        rt::check!(
+            !BitSetComputer_bool_1_31_u32::base_decode_u32_i32_dd6d0(data, 0),
+            V8_Fatal,
+            c"!BoolComputer::decode(data, 0)"
+        );
+        rt::check!(
+            !BitSetComputer_bool_1_31_u32::base_decode_u32_i32_dd6d0(data, 2),
+            V8_Fatal,
+            c"!BoolComputer::decode(data, 2)"
+        );
+        rt::check!(
+            !BitSetComputer_bool_1_31_u32::base_decode_u32_i32_dd6d0(data, 3),
+            V8_Fatal,
+            c"!BoolComputer::decode(data, 3)"
+        );
         // Lets store 2 bits per item with 3000 items and verify the values are
         // correct.
         let words: i32 = 750;
-        let _cmp = CmpEQImpl_i32_i32(words, BitSetComputer_u8_2_8_u8::word_count(3000));
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            words,
+            BitSetComputer_u8_2_8_u8::word_count::<{ BitSetComputer_u8_2_8_u8::base_kItemsPerWord_4df94 }>(3000),
+        );
         rt::check!(_cmp, V8_Fatal, c"words == TwoBits::word_count(3000)");
         let offset: i32 = 10;
-        let mut buffer = rt::room!(UniqueArray_u8);
-        UniqueArray_u8::New(&raw mut buffer, offset.wrapping_add(words) as usize);
+        let mut buffer = rt::room!(UniqueArray<u8, *mut u8>);
+        UniqueArray::<u8, *mut u8>::base_New_usize_ecb4d(&raw mut buffer, offset.wrapping_add(words) as usize);
         let _buffer = rt::guard(&raw mut buffer);
         for i in 0..words {
-            let index = BitSetComputer_u8_2_8_u8::index(offset, i);
-            let mut data = *UniqueArray_u8::op_index(&raw const buffer, index as usize);
+            let index =
+                BitSetComputer_u8_2_8_u8::index::<{ BitSetComputer_u8_2_8_u8::base_kItemsPerWord_4df94 }>(offset, i);
+            let mut data =
+                *UniqueArray::<u8, *mut u8>::base_op_index_usize_const_9276d(&raw const buffer, index as usize);
             data = BitSetComputer_u8_2_8_u8::encode(data, i, (i % 4) as u8);
-            *UniqueArray_u8::op_index(&raw const buffer, index as usize) = data;
+            *UniqueArray::<u8, *mut u8>::base_op_index_usize_const_9276d(&raw const buffer, index as usize) = data;
         }
         for i in 0..words {
-            let index = BitSetComputer_u8_2_8_u8::index(offset, i);
-            let mut data = *UniqueArray_u8::op_index(&raw const buffer, index as usize);
+            let index =
+                BitSetComputer_u8_2_8_u8::index::<{ BitSetComputer_u8_2_8_u8::base_kItemsPerWord_4df94 }>(offset, i);
+            let mut data =
+                *UniqueArray::<u8, *mut u8>::base_op_index_usize_const_9276d(&raw const buffer, index as usize);
             let _cmp = CmpEQImpl_i32_u8(i % 4, BitSetComputer_u8_2_8_u8::decode(data, i));
             rt::check!(_cmp, V8_Fatal, c"i % 4 == TwoBits::decode(data, i)");
         }
@@ -12269,7 +12334,7 @@ pub unsafe fn start_UtilsTest_BitSetComputer_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a039);
-        string::ctor_0(t_1.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BitSetComputer".as_ptr(),
@@ -12282,7 +12347,7 @@ pub unsafe fn start_UtilsTest_BitSetComputer_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -12291,13 +12356,19 @@ pub unsafe fn start_UtilsTest_BitSetComputer_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), 293),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                293,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                 293,
             ),
             unique_ptr_a039::release({
-                *t_4.p() = __Cr_make_unique_4f27_712_94f27();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<UtilsTest_BitSetComputer_Test>>(TestFactoryImpl::<
+                    UtilsTest_BitSetComputer_Test,
+                >::internal_new_b4a29(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -12350,30 +12421,40 @@ impl UtilsTest_SNPrintF_Test {
         let s: *const i8 = c"the quick lazy .... oh forget it!".as_ptr();
         let length = rt::strlen(s) as i32;
         for i in 1..length.wrapping_mul(2) {
-            let mut buffer = rt::room!(UniqueArray_i8);
-            UniqueArray_i8::NewForOverwrite(&raw mut buffer, i.wrapping_add(1) as usize);
+            let mut buffer = rt::room!(UniqueArray<i8, *mut i8>);
+            UniqueArray::<i8, *mut i8>::base_NewForOverwrite_usize_e4919(&raw mut buffer, i.wrapping_add(1) as usize);
             let _buffer = rt::guard(&raw mut buffer);
-            *UniqueArray_i8::op_index(&raw const buffer, i as usize) = UtilsTest_SNPrintF_Test_TestBody_kMarker;
+            *UniqueArray::<i8, *mut i8>::base_op_index_usize_const_9276d(&raw const buffer, i as usize) =
+                UtilsTest_SNPrintF_Test_TestBody_kMarker;
             let n = SNPrintF(
-                span_i8::new_Vector_i8(Vector_i8::new_i8_ptr(UniqueArray_i8::begin(&raw const buffer), i as usize)),
+                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(base_Vector_02473::<i8>::new_T_usize(
+                    UniqueArray::<i8, *mut i8>::begin(&raw const buffer),
+                    i as usize,
+                )),
                 c"%s".as_ptr(),
                 rt::va!(s),
             );
             rt::check!(n <= i, V8_Fatal, c"n <= i");
             rt::check!(n == length || n == -1, V8_Fatal, c"n == length || n == -1");
-            let _cmp =
-                CmpEQImpl_i32_i32(0, strncmp(UniqueArray_i8::begin(&raw const buffer), s, i.wrapping_sub(1) as usize));
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(
+                0,
+                strncmp(UniqueArray::<i8, *mut i8>::begin(&raw const buffer), s, i.wrapping_sub(1) as usize),
+            );
             rt::check!(_cmp, V8_Fatal, c"0 == strncmp(buffer.begin(), s, i - 1)");
             let _cmp = CmpEQImpl_i8_i8(
                 UtilsTest_SNPrintF_Test_TestBody_kMarker,
-                *UniqueArray_i8::op_index(&raw const buffer, i as usize),
+                *UniqueArray::<i8, *mut i8>::base_op_index_usize_const_9276d(&raw const buffer, i as usize),
             );
             rt::check!(_cmp, V8_Fatal, c"kMarker == buffer[i]");
             if i <= length {
-                let _cmp = CmpEQImpl_i32_usize(i.wrapping_sub(1), rt::strlen(UniqueArray_i8::begin(&raw const buffer)));
+                let _cmp = CmpEQImpl_i32_usize(
+                    i.wrapping_sub(1),
+                    rt::strlen(UniqueArray::<i8, *mut i8>::begin(&raw const buffer)),
+                );
                 rt::check!(_cmp, V8_Fatal, c"i - 1 == strlen(buffer.begin())");
             } else {
-                let _cmp = CmpEQImpl_i32_usize(length, rt::strlen(UniqueArray_i8::begin(&raw const buffer)));
+                let _cmp =
+                    CmpEQImpl_i32_usize(length, rt::strlen(UniqueArray::<i8, *mut i8>::begin(&raw const buffer)));
                 rt::check!(_cmp, V8_Fatal, c"length == strlen(buffer.begin())");
             }
         }
@@ -12394,7 +12475,7 @@ pub unsafe fn start_UtilsTest_SNPrintF_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_3863_93863);
-        string::ctor_0(t_1.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SNPrintF".as_ptr(),
@@ -12407,7 +12488,7 @@ pub unsafe fn start_UtilsTest_SNPrintF_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -12416,13 +12497,19 @@ pub unsafe fn start_UtilsTest_SNPrintF_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), 335),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                335,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                 335,
             ),
             __Cr_unique_ptr_3863_93863::release({
-                *t_4.p() = make_unique_6c47();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<UtilsTest_SNPrintF_Test>>(TestFactoryImpl::<
+                    UtilsTest_SNPrintF_Test,
+                >::internal_new_7c956(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -12474,9 +12561,9 @@ impl UtilsTest_MemMove_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let area1 = rt::operator_new(size_of::<[u8; 512]>()) as *mut u8;
         let area2 = rt::operator_new(size_of::<[u8; 512]>()) as *mut u8;
-        let mut src_offset: i32 = UtilsTest_MemMove_Test_TestBody_kMinOffset;
+        let mut src_offset = UtilsTest_MemMove_Test_TestBody_kMinOffset;
         while src_offset <= UtilsTest_MemMove_Test_TestBody_kMaxOffset {
-            let mut dst_offset: i32 = UtilsTest_MemMove_Test_TestBody_kMinOffset;
+            let mut dst_offset = UtilsTest_MemMove_Test_TestBody_kMinOffset;
             while dst_offset <= UtilsTest_MemMove_Test_TestBody_kMaxOffset {
                 let mut length: i32 = 0;
                 while length <= UtilsTest_MemMove_Test_TestBody_kMaxLength {
@@ -12510,7 +12597,7 @@ pub unsafe fn start_UtilsTest_MemMove_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c129);
-        string::ctor_0(t_1.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MemMove".as_ptr(),
@@ -12523,7 +12610,7 @@ pub unsafe fn start_UtilsTest_MemMove_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -12532,13 +12619,19 @@ pub unsafe fn start_UtilsTest_MemMove_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), 358),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                358,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                 358,
             ),
             unique_ptr_c129::release({
-                *t_4.p() = make_unique_961e();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<UtilsTest_MemMove_Test>>(TestFactoryImpl::<
+                    UtilsTest_MemMove_Test,
+                >::internal_new_30351(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -12592,46 +12685,52 @@ pub static UtilsTest_Collector_Test_VTABLE: rt::Const<(rt::VTable<UtilsTest_Coll
 
 impl UtilsTest_Collector_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut collector = Collector_i32::new(8);
+        let mut collector = Collector::<i32>::internal_new_i32_374e8(8);
         let _collector = rt::guard(&raw mut collector);
         let kLoops: i32 = 5;
         let kSequentialSize: i32 = 1000;
         let kBlockSize: i32 = 7;
         for _ in 0..kLoops {
-            let block = Collector_i32::AddBlock(&raw mut collector, 7, 0xBADCAFE);
+            let block = Collector::<i32>::AddBlock_i32(&raw mut collector, 7, 0xBADCAFE);
             for i in 0..kSequentialSize {
-                Collector_i32::Add(&raw mut collector, i);
+                Collector::<i32>::Add(&raw mut collector, i);
             }
             for i in 0..kBlockSize.wrapping_sub(1) {
                 *block.op_index(i as usize) = i.wrapping_mul(7);
             }
         }
-        let mut result = rt::room!(UniqueArray_i32);
-        Collector_i32::ToVector(&raw mut result, &raw mut collector);
+        let mut result = rt::room!(UniqueArray<i32, *mut i32>);
+        Collector::<i32>::ToVector(&raw mut result, &raw mut collector);
         let _result = rt::guard(&raw mut result);
         let _cmp = CmpEQImpl_i32_usize(
             kLoops.wrapping_mul(kBlockSize.wrapping_add(kSequentialSize)),
-            UniqueArray_i32::size(&raw const result),
+            UniqueArray::<i32, *mut i32>::size(&raw const result),
         );
         rt::check!(_cmp, V8_Fatal, c"kLoops * (kBlockSize + kSequentialSize) == result.size()");
         for i in 0..kLoops {
-            let offset: i32 = i.wrapping_mul(kSequentialSize.wrapping_add(kBlockSize));
+            let offset = i.wrapping_mul(kSequentialSize.wrapping_add(kBlockSize));
             for j in 0..kBlockSize.wrapping_sub(1) {
-                let _cmp = CmpEQImpl_i32_i32(
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(
                     j.wrapping_mul(7),
-                    *UniqueArray_i32::op_index(&raw const result, offset.wrapping_add(j) as usize),
+                    *UniqueArray::<i32, *mut i32>::base_op_index_usize_const_9276d(
+                        &raw const result,
+                        offset.wrapping_add(j) as usize,
+                    ),
                 );
                 rt::check!(_cmp, V8_Fatal, c"j * 7 == result[offset + j]");
             }
-            let _cmp = CmpEQImpl_i32_i32(
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(
                 0xBADCAFE,
-                *UniqueArray_i32::op_index(&raw const result, offset.wrapping_add(kBlockSize).wrapping_sub(1) as usize),
+                *UniqueArray::<i32, *mut i32>::base_op_index_usize_const_9276d(
+                    &raw const result,
+                    offset.wrapping_add(kBlockSize).wrapping_sub(1) as usize,
+                ),
             );
             rt::check!(_cmp, V8_Fatal, c"0xBADCAFE == result[offset + kBlockSize - 1]");
             for j in 0..kSequentialSize {
-                let _cmp = CmpEQImpl_i32_i32(
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(
                     j,
-                    *UniqueArray_i32::op_index(
+                    *UniqueArray::<i32, *mut i32>::base_op_index_usize_const_9276d(
                         &raw const result,
                         offset.wrapping_add(kBlockSize).wrapping_add(j) as usize,
                     ),
@@ -12656,7 +12755,7 @@ pub unsafe fn start_UtilsTest_Collector_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bf99);
-        string::ctor_0(t_1.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Collector".as_ptr(),
@@ -12669,7 +12768,7 @@ pub unsafe fn start_UtilsTest_Collector_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -12678,13 +12777,19 @@ pub unsafe fn start_UtilsTest_Collector_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), 378),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                378,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                 378,
             ),
             unique_ptr_bf99::release({
-                *t_4.p() = make_unique_90a8();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<UtilsTest_Collector_Test>>(TestFactoryImpl::<
+                    UtilsTest_Collector_Test,
+                >::internal_new_69ebf(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -12732,34 +12837,37 @@ pub static UtilsTest_SequenceCollector_Test_VTABLE: rt::Const<(rt::VTable<UtilsT
 
 impl UtilsTest_SequenceCollector_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut collector = SequenceCollector_i32::new(8);
+        let mut collector = SequenceCollector::<i32>::internal_new_i32_6eeca(8);
         let _collector = rt::guard(&raw mut collector);
         let kLoops: i32 = 5000;
         let kMaxSequenceSize: i32 = 13;
         let mut total_length: usize = 0;
         for loop_ in 0..kLoops {
-            let seq_length: i32 = loop_ % kMaxSequenceSize;
-            SequenceCollector_i32::StartSequence(&raw mut collector);
+            let seq_length = loop_ % kMaxSequenceSize;
+            SequenceCollector::<i32>::StartSequence(&raw mut collector);
             for j in 0..seq_length {
-                Collector_i32::Add(&raw mut collector.base, j);
+                Collector::<i32>::Add(&raw mut collector.base, j);
             }
-            let sequence = SequenceCollector_i32::EndSequence(&raw mut collector);
+            let sequence = SequenceCollector::<i32>::EndSequence(&raw mut collector);
             for j in 0..seq_length {
-                let _cmp = CmpEQImpl_i32_i32(j, *sequence.op_index(j as usize));
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(j, *sequence.op_index(j as usize));
                 rt::check!(_cmp, V8_Fatal, c"j == sequence[j]");
             }
             total_length = total_length.wrapping_add(seq_length as usize);
         }
-        let mut result = rt::room!(UniqueArray_i32);
-        Collector_i32::ToVector(&raw mut result, &raw mut collector.base);
+        let mut result = rt::room!(UniqueArray<i32, *mut i32>);
+        Collector::<i32>::ToVector(&raw mut result, &raw mut collector.base);
         let _result = rt::guard(&raw mut result);
-        let _cmp = CmpEQImpl_usize_usize(total_length, UniqueArray_i32::size(&raw const result));
+        let _cmp = CmpEQImpl_usize_usize(total_length, UniqueArray::<i32, *mut i32>::size(&raw const result));
         rt::check!(_cmp, V8_Fatal, c"total_length == result.size()");
         let mut offset: i32 = 0;
         for loop_ in 0..kLoops {
-            let seq_length: i32 = loop_ % kMaxSequenceSize;
+            let seq_length = loop_ % kMaxSequenceSize;
             for j in 0..seq_length {
-                let _cmp = CmpEQImpl_i32_i32(j, *UniqueArray_i32::op_index(&raw const result, offset as usize));
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(
+                    j,
+                    *UniqueArray::<i32, *mut i32>::base_op_index_usize_const_9276d(&raw const result, offset as usize),
+                );
                 rt::check!(_cmp, V8_Fatal, c"j == result[offset]");
                 offset = offset.wrapping_add(1);
             }
@@ -12781,7 +12889,7 @@ pub unsafe fn start_UtilsTest_SequenceCollector_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6899);
-        string::ctor_0(t_1.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SequenceCollector".as_ptr(),
@@ -12794,7 +12902,7 @@ pub unsafe fn start_UtilsTest_SequenceCollector_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -12803,13 +12911,19 @@ pub unsafe fn start_UtilsTest_SequenceCollector_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), 406),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                406,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                 406,
             ),
             unique_ptr_6899::release({
-                *t_4.p() = make_unique_e0c7();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<UtilsTest_SequenceCollector_Test>>(TestFactoryImpl::<
+                    UtilsTest_SequenceCollector_Test,
+                >::internal_new_56371(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -12858,16 +12972,16 @@ pub static UtilsTest_SequenceCollectorRegression_Test_VTABLE: rt::Const<(
 
 impl UtilsTest_SequenceCollectorRegression_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut collector = SequenceCollector_i8::new(16);
+        let mut collector = SequenceCollector::<i8>::internal_new_i32_e0720(16);
         let _collector = rt::guard(&raw mut collector);
-        SequenceCollector_i8::StartSequence(&raw mut collector);
-        Collector_i8::Add(&raw mut collector.base, b'0' as i8);
-        Collector_i8::AddBlock(
+        SequenceCollector::<i8>::StartSequence(&raw mut collector);
+        Collector::<i8>::Add(&raw mut collector.base, b'0' as i8);
+        Collector::<i8>::AddBlock(
             &raw mut collector.base,
-            Vector_const_i8::new(c"12345678901234567890123456789012".as_ptr(), 32),
+            base_Vector_d161b::<i8>::new_T_usize(c"12345678901234567890123456789012".as_ptr(), 32),
         );
-        let seq = SequenceCollector_i8::EndSequence(&raw mut collector);
-        let _cmp = CmpEQImpl_i32_i32(
+        let seq = SequenceCollector::<i8>::EndSequence(&raw mut collector);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             0,
             strncmp(c"0123456789012345678901234567890123".as_ptr(), seq.begin(), seq.length() as usize),
         );
@@ -12889,7 +13003,7 @@ pub unsafe fn start_UtilsTest_SequenceCollectorRegression_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_101d);
-        string::ctor_0(t_1.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SequenceCollectorRegression".as_ptr(),
@@ -12902,7 +13016,7 @@ pub unsafe fn start_UtilsTest_SequenceCollectorRegression_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -12911,13 +13025,18 @@ pub unsafe fn start_UtilsTest_SequenceCollectorRegression_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), 435),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                435,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                 435,
             ),
             unique_ptr_101d::release({
-                *t_4.p() = make_unique_51ac();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<UtilsTest_SequenceCollectorRegression_Test>>(
+                    TestFactoryImpl::<UtilsTest_SequenceCollectorRegression_Test>::internal_new_db39a(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -12970,22 +13089,22 @@ impl UtilsTest_CPlusPlus11Features_Test {
             x: true,
             t: UtilsTest_CPlusPlus11Features_Test_TestBody_S_T { y: 3.1415, z: [1, 2, 3] },
         };
-        let _cmp = CmpEQImpl_i32_i32(2, s.t.z[1]);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(2, s.t.z[1]);
         rt::check!(_cmp, V8_Fatal, c"2 == s.t.z[1]");
         rt::local!(vec, vector_i32);
-        vector_i32::ctor_initializer_list_i32(
+        vector_i32::__Cr_ctor_T_494ed(
             vec,
-            initializer_list_i32 { __begin_: &[11i32, 22, 33, 44] as *const [i32; 4] as *const i32, __size_: 4 },
+            initializer_list::<i32> { __begin_: &[11i32, 22, 33, 44] as *const [i32; 4] as *const i32, __size_: 4 },
         );
         let _vec = rt::guard(vec);
-        vector_i32::__Cr_push_back_i32_ref_f0add(vec, &mut 55);
-        vector_i32::__Cr_push_back_i32_ref_f0add(vec, &mut 66);
+        vector_i32::__Cr_push_back_T_780bf(vec, 55);
+        vector_i32::__Cr_push_back_T_780bf(vec, 66);
         for i in rt::each(vector_i32::begin(vec).__i_, vector_i32::end(vec).__i_) {
             *i = (*i).wrapping_add(1);
         }
         let mut j: i32 = 12;
         for i in rt::values(vector_i32::begin(vec).__i_, vector_i32::end(vec).__i_) {
-            let _cmp = CmpEQImpl_i32_i32(j, i);
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(j, i);
             rt::check!(_cmp, V8_Fatal, c"j == i");
             j = j.wrapping_add(11);
         }
@@ -13006,7 +13125,7 @@ pub unsafe fn start_UtilsTest_CPlusPlus11Features_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3c77);
-        string::ctor_0(t_1.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"UtilsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CPlusPlus11Features".as_ptr(),
@@ -13019,7 +13138,7 @@ pub unsafe fn start_UtilsTest_CPlusPlus11Features_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -13028,13 +13147,19 @@ pub unsafe fn start_UtilsTest_CPlusPlus11Features_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/utils/utils-unittest.cc".as_ptr(), 446),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
+                446,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/utils-unittest.cc".as_ptr(),
                 446,
             ),
             unique_ptr_3c77::release({
-                *t_4.p() = make_unique_10f5();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<UtilsTest_CPlusPlus11Features_Test>>(TestFactoryImpl::<
+                    UtilsTest_CPlusPlus11Features_Test,
+                >::internal_new_91de6(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

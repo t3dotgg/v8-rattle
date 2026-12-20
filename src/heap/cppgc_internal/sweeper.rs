@@ -12,38 +12,38 @@ use crate::include::v8_platform::{
     TaskPriority, TaskRunner, TaskRunner_vtable, task_priority,
 };
 use crate::include::v8_source_location::SourceLocation;
+use crate::lib::__algorithm::any_of::any_of_a666;
+use crate::lib::__algorithm::find::__Cr_find_T_T_T_232_a6d55;
+use crate::lib::__algorithm::find_if::find_if_17ef;
 use crate::lib::__algorithm::sort::sort_b0e4;
-use crate::lib::__atomic::atomic::{__atomic_base_bool_0, atomic_bool};
+use crate::lib::__atomic::atomic::{__Cr_atomic_d82f7, __atomic_base_bool_0};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::lib::__compare::ordering::{
     _CmpUnspecifiedParam, __Cr_op_gt_strong_ordering__CmpUnspecifiedParam_c02e4,
     __Cr_op_lt_strong_ordering__CmpUnspecifiedParam_a8185,
 };
-use crate::lib::__memory::shared_ptr::shared_ptr_TaskRunner;
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::shared_ptr::shared_ptr;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_JobTask_1a2db, __Cr_unique_ptr_Task_abff1, make_unique_T_712, unique_ptr_FreeHandlerBase,
+    unique_ptr_JobHandle, unique_ptr_SweeperImpl,
+};
 use crate::lib::__optional::nullopt_t::nullopt;
+use crate::lib::__optional::optional::{
+    __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_SweptPageState_0, optional_InternalScope_0_0,
+};
+use crate::lib::__vector::vector::{
+    SpaceStates, __Cr_vector_Block_6f0df, __Cr_vector_a38e9, vector_064c, vector_BasePage_ptr, vector_SweptPageState,
+};
 use crate::lib::source_location::{
     __Cr_source_location___impl_value_bbc3b, __Cr_source_location___impl_value_dfca3, source_location,
 };
 use crate::src::base::logging::{CmpEQImpl_bool_bool, V8_Fatal};
 use crate::src::base::macros::{RoundDown_usize, RoundUp_usize};
-use crate::src::base::platform::mutex::{Mutex, MutexGuard};
+use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::base::platform::time::{TimeDelta, TimeTicks};
-use crate::src::copies::lib::__algorithm::any_of::any_of_a666;
-use crate::src::copies::lib::__algorithm::find::find_c821;
-use crate::src::copies::lib::__algorithm::find_if::find_if_17ef;
-use crate::src::copies::lib::__iterator::wrap_iter::{
-    __wrap_iter_2ef9, __wrap_iter_BasePage_ptr_ptr, __wrap_iter_const_BasePage_ptr_ptr,
-};
-use crate::src::copies::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_JobTask_1a2db, __Cr_unique_ptr_Task_abff1, make_unique_SweeperImpl_HeapBase_ref_0,
-    make_unique_e95b, make_unique_eaf9, unique_ptr_FreeHandlerBase, unique_ptr_JobHandle, unique_ptr_SweeperImpl,
-};
-use crate::src::copies::lib::__optional::optional::{
-    optional_BasePage_ptr, optional_InternalScope_0_0, optional_SweptPageState, optional_TimeDelta,
-};
-use crate::src::copies::lib::__vector::vector::{
-    SpaceStates, vector_064c, vector_BasePage_ptr, vector_Block, vector_SweptPageState,
-};
+use crate::src::copies::lib::__memory::unique_ptr::make_unique_SweeperImpl_0;
 use crate::src::heap::cppgc_internal::free_list::{FreeList, FreeList_Block};
 use crate::src::heap::cppgc_internal::globals::kFreeListEntrySize;
 use crate::src::heap::cppgc_internal::heap_base::{HeapBase, StickyBits, sticky_bits};
@@ -54,16 +54,13 @@ use crate::src::heap::cppgc_internal::heap_config::{
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::src::heap::cppgc_internal::heap_page::{BasePage, LargePage, NormalPage};
 use crate::src::heap::cppgc_internal::heap_space::{BaseSpace, LargePageSpace, NormalPageSpace};
-use crate::src::heap::cppgc_internal::heap_visitor::{
-    HeapVisitor_ConcurrentSweepTask, HeapVisitor_MutatorThreadSweeper, HeapVisitor_PrepareForSweepVisitor,
-};
+use crate::src::heap::cppgc_internal::heap_visitor::HeapVisitor;
 use crate::src::heap::cppgc_internal::memory::{CheckMemoryIsInaccessibleIsNoop, SetMemoryInaccessible};
 use crate::src::heap::cppgc_internal::object_start_bitmap::ObjectStartBitmap;
 use crate::src::heap::cppgc_internal::page_memory::{NormalPageMemoryPool, PageBackend};
 use crate::src::heap::cppgc_internal::raw_heap::RawHeap;
 use crate::src::heap::cppgc_internal::stats_collector::{
-    StatsCollector, StatsCollector_InternalScope_0_0, StatsCollector_InternalScope_0_1,
-    StatsCollector_InternalScope_1_0, StatsCollector_ScopeId,
+    StatsCollector, StatsCollector_InternalScope, StatsCollector_ScopeId,
 };
 use crate::src::heap::cppgc_internal::task_handle::{SingleThreadedHandle, SingleThreadedHandle_NonEmptyTag};
 use crate::src::heap::cppgc_js::cpp_heap::SweepingOnMutatorThreadForGlobalHandlesObserver;
@@ -127,7 +124,7 @@ pub unsafe fn ToString(sweeping_mode: MutatorThreadSweepingMode) -> *const i8 {
 pub struct FreeHandlerBase_vtable {
     pub destroy: unsafe fn(*mut FreeHandlerBase),
     pub delete: unsafe fn(*mut FreeHandlerBase),
-    pub FreeFreeList: unsafe fn(*mut FreeHandlerBase, *mut vector_Block),
+    pub FreeFreeList: unsafe fn(*mut FreeHandlerBase, *mut __Cr_vector_Block_6f0df),
 }
 
 #[repr(C)]
@@ -171,7 +168,7 @@ pub struct DiscardingFreeHandler {
 pub struct DiscardingFreeHandler_vtable {
     pub destroy: unsafe fn(*mut DiscardingFreeHandler),
     pub delete: unsafe fn(*mut DiscardingFreeHandler),
-    pub FreeFreeList: unsafe fn(*mut DiscardingFreeHandler, *mut vector_Block),
+    pub FreeFreeList: unsafe fn(*mut DiscardingFreeHandler, *mut __Cr_vector_Block_6f0df),
 }
 
 pub static DiscardingFreeHandler_VTABLE: rt::Const<(rt::VTable<DiscardingFreeHandler_vtable>,)> =
@@ -216,7 +213,7 @@ impl DiscardingFreeHandler {
             ) as isize,
         );
         if aligned_begin_unused < aligned_end_unused {
-            let discarded_size: usize = aligned_end_unused.wrapping_sub(aligned_begin_unused);
+            let discarded_size = aligned_end_unused.wrapping_sub(aligned_begin_unused);
             ((**((*this).page_allocator_ as *const *const PageAllocator_vtable)).DiscardSystemPages)(
                 (*this).page_allocator_,
                 aligned_begin_unused as *mut rt::c_void,
@@ -231,10 +228,11 @@ impl DiscardingFreeHandler {
     }
 
     #[inline]
-    pub unsafe fn FreeFreeList(this: *mut Self, unfinalized_free_list: *mut vector_Block) {
-        for entry in
-            rt::values(vector_Block::begin(unfinalized_free_list).__i_, vector_Block::end(unfinalized_free_list).__i_)
-        {
+    pub unsafe fn FreeFreeList(this: *mut Self, unfinalized_free_list: *mut __Cr_vector_Block_6f0df) {
+        for entry in rt::values(
+            __Cr_vector_Block_6f0df::begin(unfinalized_free_list).__i_,
+            __Cr_vector_Block_6f0df::end(unfinalized_free_list).__i_,
+        ) {
             Self::Free(this, entry);
         }
     }
@@ -252,7 +250,7 @@ pub struct RegularFreeHandler {
 pub struct RegularFreeHandler_vtable {
     pub destroy: unsafe fn(*mut RegularFreeHandler),
     pub delete: unsafe fn(*mut RegularFreeHandler),
-    pub FreeFreeList: unsafe fn(*mut RegularFreeHandler, *mut vector_Block),
+    pub FreeFreeList: unsafe fn(*mut RegularFreeHandler, *mut __Cr_vector_Block_6f0df),
 }
 
 pub static RegularFreeHandler_VTABLE: rt::Const<(rt::VTable<RegularFreeHandler_vtable>,)> =
@@ -284,10 +282,11 @@ impl RegularFreeHandler {
     pub unsafe fn Free(this: *mut Self, block: FreeList_Block) { FreeList::Add((*this).free_list_, block); }
 
     #[inline]
-    pub unsafe fn FreeFreeList(this: *mut Self, unfinalized_free_list: *mut vector_Block) {
-        for entry in
-            rt::values(vector_Block::begin(unfinalized_free_list).__i_, vector_Block::end(unfinalized_free_list).__i_)
-        {
+    pub unsafe fn FreeFreeList(this: *mut Self, unfinalized_free_list: *mut __Cr_vector_Block_6f0df) {
+        for entry in rt::values(
+            __Cr_vector_Block_6f0df::begin(unfinalized_free_list).__i_,
+            __Cr_vector_Block_6f0df::end(unfinalized_free_list).__i_,
+        ) {
             Self::Free(this, entry);
         }
     }
@@ -295,79 +294,37 @@ impl RegularFreeHandler {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ThreadSafeStack_SweptPageState {
+pub struct ThreadSafeStack<T> {
     pub mutex_: Mutex,
-    pub vector_: vector_SweptPageState,
-    pub is_empty_: atomic_bool,
+    pub vector_: __Cr_vector_a38e9<T, allocator<T>>,
+    pub is_empty_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
 }
 
-impl ThreadSafeStack_SweptPageState {
+impl ThreadSafeStack<SweepingState_SweptPageState> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        vector_SweptPageState::dtor(&raw mut (*this).vector_);
+    pub unsafe fn local_dtor_36b76(this: *mut Self) {
+        vector_SweptPageState::__Cr_dtor_3cc6b(&raw mut (*this).vector_);
         Mutex::dtor(&raw mut (*this).mutex_);
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ThreadSafeStack_BasePage_ptr {
-    pub mutex_: Mutex,
-    pub vector_: vector_BasePage_ptr,
-    pub is_empty_: atomic_bool,
-}
-
-impl ThreadSafeStack_BasePage_ptr {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        vector_BasePage_ptr::dtor(&raw mut (*this).vector_);
-        Mutex::dtor(&raw mut (*this).mutex_);
-    }
-}
-
-impl ThreadSafeStack_SweptPageState {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Mutex::ctor(&raw mut (*this).mutex_);
-        (*this).vector_ = vector_SweptPageState::new();
-        (*this).is_empty_ = atomic_bool::new_bool(true);
-    }
-}
-
-impl ThreadSafeStack_BasePage_ptr {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        Mutex::ctor(&raw mut (*this).mutex_);
-        (*this).vector_ = vector_BasePage_ptr::new();
-        (*this).is_empty_ = atomic_bool::new_bool(true);
-    }
-}
-
-impl ThreadSafeStack_SweptPageState {
-    #[inline]
-    pub unsafe fn Push(this: *mut Self, t: *mut SweepingState_SweptPageState) {
-        let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
-        vector_SweptPageState::push_back(&raw mut (*this).vector_, t);
+    pub unsafe fn Push_SweptPageState(this: *mut Self, t: *mut SweepingState_SweptPageState) {
+        let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
+        vector_SweptPageState::push_back_SweptPageState_ref(&raw mut (*this).vector_, t);
         __atomic_base_bool_0::store(&raw mut (*this).is_empty_.base, false, memory_order_relaxed);
     }
-}
 
-impl ThreadSafeStack_BasePage_ptr {
     #[inline]
-    pub unsafe fn Push(this: *mut Self, mut t: *mut BasePage) {
-        let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
-        vector_BasePage_ptr::__Cr_push_back_BasePage_ptr_ref_f9b85(&raw mut (*this).vector_, &raw mut t);
-        __atomic_base_bool_0::store(&raw mut (*this).is_empty_.base, false, memory_order_relaxed);
-    }
-}
-
-impl ThreadSafeStack_SweptPageState {
-    #[inline]
-    pub unsafe fn Pop(ret: *mut optional_SweptPageState, this: *mut Self) {
-        let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
+    pub unsafe fn local_Pop_ed098(
+        ret: *mut __Cr_optional_695cf<SweepingState_SweptPageState, __optional_move_base_SweptPageState_0>,
+        this: *mut Self,
+    ) {
+        let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         if vector_SweptPageState::empty(&raw const (*this).vector_) {
             __atomic_base_bool_0::store(&raw mut (*this).is_empty_.base, true, memory_order_relaxed);
-            optional_SweptPageState::ctor(ret, nullopt);
+            __Cr_optional_695cf::<SweepingState_SweptPageState, __optional_move_base_SweptPageState_0>::ctor_nullopt_t(
+                ret, nullopt,
+            );
             return;
         }
         rt::local!(top, SweepingState_SweptPageState);
@@ -376,38 +333,49 @@ impl ThreadSafeStack_SweptPageState {
             vector_SweptPageState::back(&raw mut (*this).vector_),
         );
         let _top = rt::guard(top);
-        vector_SweptPageState::pop_back(&raw mut (*this).vector_);
+        vector_SweptPageState::__Cr_pop_back_03c7a(&raw mut (*this).vector_);
         // std::move is redundant but is needed to avoid the bug in gcc-7.
-        optional_SweptPageState::ctor_SweptPageState_0(ret, top);
+        __Cr_optional_695cf::<SweepingState_SweptPageState, __optional_move_base_SweptPageState_0>::ctor_SweptPageState_0(ret, top);
     }
 }
 
-impl ThreadSafeStack_BasePage_ptr {
+impl ThreadSafeStack<*mut BasePage> {
     #[inline]
-    pub unsafe fn Pop(this: *mut Self) -> optional_BasePage_ptr {
-        let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
+    pub unsafe fn local_dtor_ebc62(this: *mut Self) {
+        vector_BasePage_ptr::__Cr_dtor_6810b(&raw mut (*this).vector_);
+        Mutex::dtor(&raw mut (*this).mutex_);
+    }
+
+    #[inline]
+    pub unsafe fn Push(this: *mut Self, t: *mut BasePage) {
+        let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
+        vector_BasePage_ptr::__Cr_push_back_T_780bf(&raw mut (*this).vector_, t);
+        __atomic_base_bool_0::store(&raw mut (*this).is_empty_.base, false, memory_order_relaxed);
+    }
+
+    #[inline]
+    pub unsafe fn local_Pop_9d6f2(this: *mut Self) -> __Cr_optional_15d95<*mut BasePage> {
+        let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         if vector_BasePage_ptr::empty(&raw const (*this).vector_) {
             __atomic_base_bool_0::store(&raw mut (*this).is_empty_.base, true, memory_order_relaxed);
-            return optional_BasePage_ptr::new(nullopt);
+            return __Cr_optional_15d95::<*mut BasePage>::__Cr_new_nullopt_t_f4201(nullopt);
         }
         let top = *vector_BasePage_ptr::back(&raw mut (*this).vector_);
-        vector_BasePage_ptr::pop_back(&raw mut (*this).vector_);
+        vector_BasePage_ptr::__Cr_pop_back_a6347(&raw mut (*this).vector_);
         // std::move is redundant but is needed to avoid the bug in gcc-7.
-        optional_BasePage_ptr::new_BasePage_ptr_0(top)
+        __Cr_optional_15d95::<*mut BasePage>::__Cr_new_T_389_124fd(top)
     }
 
     #[inline]
     pub unsafe fn Insert___wrap_iter_BasePage_ptr_ptr(
         this: *mut Self,
-        begin: __wrap_iter_BasePage_ptr_ptr,
-        end: __wrap_iter_BasePage_ptr_ptr,
+        begin: __wrap_iter<*mut *mut BasePage>,
+        end: __wrap_iter<*mut *mut BasePage>,
     ) {
-        let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
-        vector_BasePage_ptr::insert___wrap_iter_BasePage_ptr_ptr_0(
+        let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
+        vector_BasePage_ptr::__Cr_insert_T_T_T_539_c4e87(
             &raw mut (*this).vector_,
-            __wrap_iter_const_BasePage_ptr_ptr::new_BasePage_ptr_ptr_0(vector_BasePage_ptr::end(
-                &raw mut (*this).vector_,
-            )),
+            __wrap_iter::<*const *mut BasePage>::new_T_56(vector_BasePage_ptr::end(&raw mut (*this).vector_)),
             begin,
             end,
         );
@@ -415,38 +383,41 @@ impl ThreadSafeStack_BasePage_ptr {
     }
 }
 
-impl ThreadSafeStack_SweptPageState {
+impl<T: Copy> ThreadSafeStack<T> {
     #[inline]
-    pub unsafe fn IsEmpty(this: *const Self) -> bool {
-        __atomic_base_bool_0::load(&raw const (*this).is_empty_.base, memory_order_relaxed)
+    pub unsafe fn ctor(this: *mut Self) {
+        Mutex::ctor(&raw mut (*this).mutex_);
+        (*this).vector_ = __Cr_vector_a38e9::<T, allocator<T>>::new();
+        (*this).is_empty_ = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(true);
     }
-}
 
-impl ThreadSafeStack_BasePage_ptr {
     #[inline]
     pub unsafe fn IsEmpty(this: *const Self) -> bool {
-        __atomic_base_bool_0::load(&raw const (*this).is_empty_.base, memory_order_relaxed)
+        __atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).is_empty_.base,
+            memory_order_relaxed,
+        )
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SweepingState {
-    pub unswept_pages: ThreadSafeStack_BasePage_ptr,
-    pub swept_unfinalized_pages: ThreadSafeStack_SweptPageState,
+    pub unswept_pages: ThreadSafeStack<*mut BasePage>,
+    pub swept_unfinalized_pages: ThreadSafeStack<SweepingState_SweptPageState>,
 }
 
 impl SweepingState {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        ThreadSafeStack_BasePage_ptr::ctor(&raw mut (*this).unswept_pages);
-        ThreadSafeStack_SweptPageState::ctor(&raw mut (*this).swept_unfinalized_pages);
+        ThreadSafeStack::<*mut BasePage>::ctor(&raw mut (*this).unswept_pages);
+        ThreadSafeStack::<SweepingState_SweptPageState>::ctor(&raw mut (*this).swept_unfinalized_pages);
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        ThreadSafeStack_SweptPageState::dtor(&raw mut (*this).swept_unfinalized_pages);
-        ThreadSafeStack_BasePage_ptr::dtor(&raw mut (*this).unswept_pages);
+        ThreadSafeStack::<SweepingState_SweptPageState>::local_dtor_36b76(&raw mut (*this).swept_unfinalized_pages);
+        ThreadSafeStack::<*mut BasePage>::local_dtor_ebc62(&raw mut (*this).unswept_pages);
     }
 }
 
@@ -459,7 +430,7 @@ pub struct SweepingState_SweptPageState {
     // HeapObjectHeader.
     pub unfinalized_objects_head: *mut HeapObjectHeader,
     pub cached_free_list: FreeList,
-    pub unfinalized_free_list: vector_Block,
+    pub unfinalized_free_list: __Cr_vector_Block_6f0df,
     pub is_empty: bool,
     pub largest_new_free_list_entry: usize,
 }
@@ -475,7 +446,7 @@ impl SweepingState_SweptPageState {
         (*this).page = std::ptr::null_mut::<BasePage>();
         (*this).unfinalized_objects_head = std::ptr::null_mut::<HeapObjectHeader>();
         FreeList::ctor(&raw mut (*this).cached_free_list);
-        (*this).unfinalized_free_list = vector_Block::new();
+        (*this).unfinalized_free_list = __Cr_vector_Block_6f0df::new();
         (*this).is_empty = false;
         (*this).largest_new_free_list_entry = 0;
     }
@@ -485,13 +456,15 @@ impl SweepingState_SweptPageState {
         (*this).page = (*p1).page;
         (*this).unfinalized_objects_head = (*p1).unfinalized_objects_head;
         FreeList::ctor_FreeList_ref(&raw mut (*this).cached_free_list, &raw mut (*p1).cached_free_list);
-        (*this).unfinalized_free_list = vector_Block::new_vector_Block_ref(&raw mut (*p1).unfinalized_free_list);
+        (*this).unfinalized_free_list = __Cr_vector_Block_6f0df::__Cr_new_T_8c437(&raw mut (*p1).unfinalized_free_list);
         (*this).is_empty = (*p1).is_empty;
         (*this).largest_new_free_list_entry = (*p1).largest_new_free_list_entry;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { vector_Block::dtor(&raw mut (*this).unfinalized_free_list); }
+    pub unsafe fn dtor(this: *mut Self) {
+        __Cr_vector_Block_6f0df::__Cr_dtor_6810b(&raw mut (*this).unfinalized_free_list);
+    }
 }
 
 pub unsafe fn StickyUnmark(header: *mut HeapObjectHeader, sticky_bits: StickyBits) {
@@ -547,68 +520,35 @@ pub struct InlinedFinalizationBuilder_DiscardingFreeHandler {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InlinedFinalizationBuilder_DiscardingFreeHandler_vtable {
-    pub destroy: unsafe fn(*mut InlinedFinalizationBuilder_DiscardingFreeHandler),
-    pub delete: unsafe fn(*mut InlinedFinalizationBuilder_DiscardingFreeHandler),
-    pub FreeFreeList: unsafe fn(*mut InlinedFinalizationBuilder_DiscardingFreeHandler, *mut vector_Block),
+pub struct InlinedFinalizationBuilder_vtable<FreeHandler, T> {
+    pub destroy: unsafe fn(*mut T),
+    pub delete: unsafe fn(*mut T),
+    pub FreeFreeList: unsafe fn(*mut T, *mut __Cr_vector_Block_6f0df),
+    pub _of: std::marker::PhantomData<FreeHandler>,
 }
 
 pub static InlinedFinalizationBuilder_DiscardingFreeHandler_VTABLE: rt::Const<(
-    rt::VTable<InlinedFinalizationBuilder_DiscardingFreeHandler_vtable>,
+    rt::VTable<
+        InlinedFinalizationBuilder_vtable<DiscardingFreeHandler, InlinedFinalizationBuilder_DiscardingFreeHandler>,
+    >,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: InlinedFinalizationBuilder_DiscardingFreeHandler_vtable {
+    slots: InlinedFinalizationBuilder_vtable::<DiscardingFreeHandler, InlinedFinalizationBuilder_DiscardingFreeHandler> {
         destroy: InlinedFinalizationBuilder_DiscardingFreeHandler::dtor,
         delete: |p0| unsafe {
             InlinedFinalizationBuilder_DiscardingFreeHandler::dtor(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         FreeFreeList: |p0, p1| unsafe { DiscardingFreeHandler::FreeFreeList(p0 as *mut DiscardingFreeHandler, p1) },
+        _of: std::marker::PhantomData,
     },
 },));
 
 impl InlinedFinalizationBuilder_DiscardingFreeHandler {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { DiscardingFreeHandler::dtor(this as *mut DiscardingFreeHandler); }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InlinedFinalizationBuilder_RegularFreeHandler {
-    pub base_RegularFreeHandler: RegularFreeHandler,
-    pub base_InlinedFinalizationBuilderBase: InlinedFinalizationBuilderBase,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InlinedFinalizationBuilder_RegularFreeHandler_vtable {
-    pub destroy: unsafe fn(*mut InlinedFinalizationBuilder_RegularFreeHandler),
-    pub delete: unsafe fn(*mut InlinedFinalizationBuilder_RegularFreeHandler),
-    pub FreeFreeList: unsafe fn(*mut InlinedFinalizationBuilder_RegularFreeHandler, *mut vector_Block),
-}
-
-pub static InlinedFinalizationBuilder_RegularFreeHandler_VTABLE: rt::Const<(
-    rt::VTable<InlinedFinalizationBuilder_RegularFreeHandler_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: InlinedFinalizationBuilder_RegularFreeHandler_vtable {
-        destroy: InlinedFinalizationBuilder_RegularFreeHandler::dtor,
-        delete: |p0| unsafe {
-            InlinedFinalizationBuilder_RegularFreeHandler::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        FreeFreeList: |p0, p1| unsafe { RegularFreeHandler::FreeFreeList(p0 as *mut RegularFreeHandler, p1) },
-    },
-},));
-
-impl InlinedFinalizationBuilder_RegularFreeHandler {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { RegularFreeHandler::dtor(this as *mut RegularFreeHandler); }
-}
-
-impl InlinedFinalizationBuilder_DiscardingFreeHandler {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, page: *mut BasePage, page_allocator: *mut PageAllocator) {
         InlinedFinalizationBuilderBase::ctor(&raw mut (*this).base_InlinedFinalizationBuilderBase);
@@ -622,9 +562,57 @@ impl InlinedFinalizationBuilder_DiscardingFreeHandler {
         (*this).base_DiscardingFreeHandler.base.vptr =
             &raw const InlinedFinalizationBuilder_DiscardingFreeHandler_VTABLE.0.0.slots as *const rt::Table;
     }
+
+    #[inline]
+    pub unsafe fn AddFinalizer(this: *mut Self, header: *mut HeapObjectHeader, size: usize) {
+        HeapObjectHeader::Finalize(header);
+        SetMemoryInaccessible(header as *mut rt::c_void, size);
+    }
+
+    #[inline]
+    pub unsafe fn AddFreeListEntry(this: *mut Self, start: *mut u8, size: usize) {
+        DiscardingFreeHandler::Free(
+            this as *mut DiscardingFreeHandler,
+            FreeList_Block { address: start as *mut rt::c_void, size },
+        );
+        (*this).base_InlinedFinalizationBuilderBase.result_.largest_new_free_list_entry =
+            (*this).base_InlinedFinalizationBuilderBase.result_.largest_new_free_list_entry.max(size);
+    }
+
+    #[inline]
+    pub unsafe fn GetResult(this: *mut Self, is_empty: bool) -> *mut InlinedFinalizationBuilderBase_ResultType {
+        (*this).base_InlinedFinalizationBuilderBase.result_.is_empty = is_empty;
+        &raw mut (*this).base_InlinedFinalizationBuilderBase.result_
+    }
 }
 
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InlinedFinalizationBuilder_RegularFreeHandler {
+    pub base_RegularFreeHandler: RegularFreeHandler,
+    pub base_InlinedFinalizationBuilderBase: InlinedFinalizationBuilderBase,
+}
+
+pub static InlinedFinalizationBuilder_RegularFreeHandler_VTABLE: rt::Const<(
+    rt::VTable<InlinedFinalizationBuilder_vtable<RegularFreeHandler, InlinedFinalizationBuilder_RegularFreeHandler>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: InlinedFinalizationBuilder_vtable::<RegularFreeHandler, InlinedFinalizationBuilder_RegularFreeHandler> {
+        destroy: InlinedFinalizationBuilder_RegularFreeHandler::dtor,
+        delete: |p0| unsafe {
+            InlinedFinalizationBuilder_RegularFreeHandler::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        FreeFreeList: |p0, p1| unsafe { RegularFreeHandler::FreeFreeList(p0 as *mut RegularFreeHandler, p1) },
+        _of: std::marker::PhantomData,
+    },
+},));
+
 impl InlinedFinalizationBuilder_RegularFreeHandler {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { RegularFreeHandler::dtor(this as *mut RegularFreeHandler); }
+
     #[inline]
     pub unsafe fn ctor(this: *mut Self, page: *mut BasePage, page_allocator: *mut PageAllocator) {
         InlinedFinalizationBuilderBase::ctor(&raw mut (*this).base_InlinedFinalizationBuilderBase);
@@ -638,37 +626,13 @@ impl InlinedFinalizationBuilder_RegularFreeHandler {
         (*this).base_RegularFreeHandler.base.vptr =
             &raw const InlinedFinalizationBuilder_RegularFreeHandler_VTABLE.0.0.slots as *const rt::Table;
     }
-}
 
-impl InlinedFinalizationBuilder_DiscardingFreeHandler {
     #[inline]
     pub unsafe fn AddFinalizer(this: *mut Self, header: *mut HeapObjectHeader, size: usize) {
         HeapObjectHeader::Finalize(header);
         SetMemoryInaccessible(header as *mut rt::c_void, size);
     }
-}
 
-impl InlinedFinalizationBuilder_RegularFreeHandler {
-    #[inline]
-    pub unsafe fn AddFinalizer(this: *mut Self, header: *mut HeapObjectHeader, size: usize) {
-        HeapObjectHeader::Finalize(header);
-        SetMemoryInaccessible(header as *mut rt::c_void, size);
-    }
-}
-
-impl InlinedFinalizationBuilder_DiscardingFreeHandler {
-    #[inline]
-    pub unsafe fn AddFreeListEntry(this: *mut Self, start: *mut u8, size: usize) {
-        DiscardingFreeHandler::Free(
-            this as *mut DiscardingFreeHandler,
-            FreeList_Block { address: start as *mut rt::c_void, size },
-        );
-        (*this).base_InlinedFinalizationBuilderBase.result_.largest_new_free_list_entry =
-            (*this).base_InlinedFinalizationBuilderBase.result_.largest_new_free_list_entry.max(size);
-    }
-}
-
-impl InlinedFinalizationBuilder_RegularFreeHandler {
     #[inline]
     pub unsafe fn AddFreeListEntry(this: *mut Self, start: *mut u8, size: usize) {
         RegularFreeHandler::Free(
@@ -678,17 +642,7 @@ impl InlinedFinalizationBuilder_RegularFreeHandler {
         (*this).base_InlinedFinalizationBuilderBase.result_.largest_new_free_list_entry =
             (*this).base_InlinedFinalizationBuilderBase.result_.largest_new_free_list_entry.max(size);
     }
-}
 
-impl InlinedFinalizationBuilder_DiscardingFreeHandler {
-    #[inline]
-    pub unsafe fn GetResult(this: *mut Self, is_empty: bool) -> *mut InlinedFinalizationBuilderBase_ResultType {
-        (*this).base_InlinedFinalizationBuilderBase.result_.is_empty = is_empty;
-        &raw mut (*this).base_InlinedFinalizationBuilderBase.result_
-    }
-}
-
-impl InlinedFinalizationBuilder_RegularFreeHandler {
     #[inline]
     pub unsafe fn GetResult(this: *mut Self, is_empty: bool) -> *mut InlinedFinalizationBuilderBase_ResultType {
         (*this).base_InlinedFinalizationBuilderBase.result_.is_empty = is_empty;
@@ -699,8 +653,8 @@ impl InlinedFinalizationBuilder_RegularFreeHandler {
 // Builder that produces results for deferred processing.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DeferredFinalizationBuilder_DiscardingFreeHandler {
-    pub base: DiscardingFreeHandler,
+pub struct DeferredFinalizationBuilder<FreeHandler> {
+    pub base: FreeHandler,
     pub result_: SweepingState_SweptPageState,
     pub current_unfinalized_: *mut HeapObjectHeader,
     pub found_finalizer_: bool,
@@ -708,92 +662,47 @@ pub struct DeferredFinalizationBuilder_DiscardingFreeHandler {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DeferredFinalizationBuilder_DiscardingFreeHandler_vtable {
-    pub destroy: unsafe fn(*mut DeferredFinalizationBuilder_DiscardingFreeHandler),
-    pub delete: unsafe fn(*mut DeferredFinalizationBuilder_DiscardingFreeHandler),
-    pub FreeFreeList: unsafe fn(*mut DeferredFinalizationBuilder_DiscardingFreeHandler, *mut vector_Block),
+pub struct DeferredFinalizationBuilder_vtable<FreeHandler> {
+    pub destroy: unsafe fn(*mut DeferredFinalizationBuilder<FreeHandler>),
+    pub delete: unsafe fn(*mut DeferredFinalizationBuilder<FreeHandler>),
+    pub FreeFreeList: unsafe fn(*mut DeferredFinalizationBuilder<FreeHandler>, *mut __Cr_vector_Block_6f0df),
 }
 
-impl rt::Destroy for DeferredFinalizationBuilder_DiscardingFreeHandler {
+impl rt::Destroy for DeferredFinalizationBuilder<DiscardingFreeHandler> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut DeferredFinalizationBuilder_DiscardingFreeHandler) {
-        DeferredFinalizationBuilder_DiscardingFreeHandler::dtor(this)
+    unsafe fn destroy(this: *mut DeferredFinalizationBuilder<DiscardingFreeHandler>) {
+        DeferredFinalizationBuilder::<DiscardingFreeHandler>::local_dtor_3f380(this)
     }
 }
 
 pub static DeferredFinalizationBuilder_DiscardingFreeHandler_VTABLE: rt::Const<(
-    rt::VTable<DeferredFinalizationBuilder_DiscardingFreeHandler_vtable>,
+    rt::VTable<DeferredFinalizationBuilder_vtable<DiscardingFreeHandler>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: DeferredFinalizationBuilder_DiscardingFreeHandler_vtable {
-        destroy: DeferredFinalizationBuilder_DiscardingFreeHandler::dtor,
+    slots: DeferredFinalizationBuilder_vtable::<DiscardingFreeHandler> {
+        destroy: DeferredFinalizationBuilder::<DiscardingFreeHandler>::local_dtor_3f380,
         delete: |p0| unsafe {
-            DeferredFinalizationBuilder_DiscardingFreeHandler::dtor(p0);
+            DeferredFinalizationBuilder::<DiscardingFreeHandler>::local_dtor_3f380(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         FreeFreeList: |p0, p1| unsafe { DiscardingFreeHandler::FreeFreeList(p0 as *mut DiscardingFreeHandler, p1) },
     },
 },));
 
-impl DeferredFinalizationBuilder_DiscardingFreeHandler {
+impl DeferredFinalizationBuilder<DiscardingFreeHandler> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
+    pub unsafe fn local_dtor_3f380(this: *mut Self) {
         SweepingState_SweptPageState::dtor(&raw mut (*this).result_);
         DiscardingFreeHandler::dtor(this as *mut DiscardingFreeHandler);
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeferredFinalizationBuilder_RegularFreeHandler {
-    pub base: RegularFreeHandler,
-    pub result_: SweepingState_SweptPageState,
-    pub current_unfinalized_: *mut HeapObjectHeader,
-    pub found_finalizer_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct DeferredFinalizationBuilder_RegularFreeHandler_vtable {
-    pub destroy: unsafe fn(*mut DeferredFinalizationBuilder_RegularFreeHandler),
-    pub delete: unsafe fn(*mut DeferredFinalizationBuilder_RegularFreeHandler),
-    pub FreeFreeList: unsafe fn(*mut DeferredFinalizationBuilder_RegularFreeHandler, *mut vector_Block),
-}
-
-impl rt::Destroy for DeferredFinalizationBuilder_RegularFreeHandler {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut DeferredFinalizationBuilder_RegularFreeHandler) {
-        DeferredFinalizationBuilder_RegularFreeHandler::dtor(this)
-    }
-}
-
-pub static DeferredFinalizationBuilder_RegularFreeHandler_VTABLE: rt::Const<(
-    rt::VTable<DeferredFinalizationBuilder_RegularFreeHandler_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: DeferredFinalizationBuilder_RegularFreeHandler_vtable {
-        destroy: DeferredFinalizationBuilder_RegularFreeHandler::dtor,
-        delete: |p0| unsafe {
-            DeferredFinalizationBuilder_RegularFreeHandler::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        FreeFreeList: |p0, p1| unsafe { RegularFreeHandler::FreeFreeList(p0 as *mut RegularFreeHandler, p1) },
-    },
-},));
-
-impl DeferredFinalizationBuilder_RegularFreeHandler {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        SweepingState_SweptPageState::dtor(&raw mut (*this).result_);
-        RegularFreeHandler::dtor(this as *mut RegularFreeHandler);
-    }
-}
-
-impl DeferredFinalizationBuilder_DiscardingFreeHandler {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, page: *mut BasePage, page_allocator: *mut PageAllocator) {
+    pub unsafe fn local_ctor_BasePage_ref_PageAllocator_ref_829e7(
+        this: *mut Self,
+        page: *mut BasePage,
+        page_allocator: *mut PageAllocator,
+    ) {
         (*this).base.base.vptr =
             &raw const DeferredFinalizationBuilder_DiscardingFreeHandler_VTABLE.0.0.slots as *const rt::Table;
         *(this as *mut DiscardingFreeHandler) =
@@ -805,67 +714,13 @@ impl DeferredFinalizationBuilder_DiscardingFreeHandler {
         (*this).found_finalizer_ = false;
         (*this).result_.page = page;
     }
-}
 
-impl DeferredFinalizationBuilder_RegularFreeHandler {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, page: *mut BasePage, page_allocator: *mut PageAllocator) {
-        (*this).base.base.vptr =
-            &raw const DeferredFinalizationBuilder_RegularFreeHandler_VTABLE.0.0.slots as *const rt::Table;
-        *(this as *mut RegularFreeHandler) =
-            RegularFreeHandler::new(page_allocator, &raw mut (*this).result_.cached_free_list, page);
-        (*this).base.base.vptr =
-            &raw const DeferredFinalizationBuilder_RegularFreeHandler_VTABLE.0.0.slots as *const rt::Table;
-        SweepingState_SweptPageState::ctor(&raw mut (*this).result_);
-        (*this).current_unfinalized_ = std::ptr::null_mut::<HeapObjectHeader>();
-        (*this).found_finalizer_ = false;
-        (*this).result_.page = page;
-    }
-}
-
-impl DeferredFinalizationBuilder_DiscardingFreeHandler {
-    #[inline]
-    pub unsafe fn AddFinalizer(this: *mut Self, header: *mut HeapObjectHeader, size: usize) {
-        if HeapObjectHeader::IsFinalizable(header) {
-            if (*this).current_unfinalized_.is_null() {
-                (*this).current_unfinalized_ = header;
-                (*this).result_.unfinalized_objects_head = header;
-            } else {
-                HeapObjectHeader::SetNextUnfinalized((*this).current_unfinalized_, header);
-                (*this).current_unfinalized_ = header;
-            }
-            (*this).found_finalizer_ = true;
-        } else {
-            SetMemoryInaccessible(header as *mut rt::c_void, size);
-        }
-    }
-}
-
-impl DeferredFinalizationBuilder_RegularFreeHandler {
-    #[inline]
-    pub unsafe fn AddFinalizer(this: *mut Self, header: *mut HeapObjectHeader, size: usize) {
-        if HeapObjectHeader::IsFinalizable(header) {
-            if (*this).current_unfinalized_.is_null() {
-                (*this).current_unfinalized_ = header;
-                (*this).result_.unfinalized_objects_head = header;
-            } else {
-                HeapObjectHeader::SetNextUnfinalized((*this).current_unfinalized_, header);
-                (*this).current_unfinalized_ = header;
-            }
-            (*this).found_finalizer_ = true;
-        } else {
-            SetMemoryInaccessible(header as *mut rt::c_void, size);
-        }
-    }
-}
-
-impl DeferredFinalizationBuilder_DiscardingFreeHandler {
-    #[inline]
-    pub unsafe fn AddFreeListEntry(this: *mut Self, start: *mut u8, size: usize) {
+    pub unsafe fn local_AddFreeListEntry_u8_ptr_usize_98844(this: *mut Self, start: *mut u8, size: usize) {
         if (*this).found_finalizer_ {
-            vector_Block::push_back(
+            __Cr_vector_Block_6f0df::__Cr_push_back_T_780bf(
                 &raw mut (*this).result_.unfinalized_free_list,
-                &mut FreeList_Block { address: start as *mut rt::c_void, size },
+                FreeList_Block { address: start as *mut rt::c_void, size },
             );
         } else {
             DiscardingFreeHandler::Free(
@@ -878,13 +733,59 @@ impl DeferredFinalizationBuilder_DiscardingFreeHandler {
     }
 }
 
-impl DeferredFinalizationBuilder_RegularFreeHandler {
+impl rt::Destroy for DeferredFinalizationBuilder<RegularFreeHandler> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut DeferredFinalizationBuilder<RegularFreeHandler>) {
+        DeferredFinalizationBuilder::<RegularFreeHandler>::local_dtor_349d8(this)
+    }
+}
+
+pub static DeferredFinalizationBuilder_RegularFreeHandler_VTABLE: rt::Const<(
+    rt::VTable<DeferredFinalizationBuilder_vtable<RegularFreeHandler>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: DeferredFinalizationBuilder_vtable::<RegularFreeHandler> {
+        destroy: DeferredFinalizationBuilder::<RegularFreeHandler>::local_dtor_349d8,
+        delete: |p0| unsafe {
+            DeferredFinalizationBuilder::<RegularFreeHandler>::local_dtor_349d8(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        FreeFreeList: |p0, p1| unsafe { RegularFreeHandler::FreeFreeList(p0 as *mut RegularFreeHandler, p1) },
+    },
+},));
+
+impl DeferredFinalizationBuilder<RegularFreeHandler> {
     #[inline]
-    pub unsafe fn AddFreeListEntry(this: *mut Self, start: *mut u8, size: usize) {
+    pub unsafe fn local_dtor_349d8(this: *mut Self) {
+        SweepingState_SweptPageState::dtor(&raw mut (*this).result_);
+        RegularFreeHandler::dtor(this as *mut RegularFreeHandler);
+    }
+
+    #[inline]
+    pub unsafe fn local_ctor_BasePage_ref_PageAllocator_ref_bd995(
+        this: *mut Self,
+        page: *mut BasePage,
+        page_allocator: *mut PageAllocator,
+    ) {
+        (*this).base.base.vptr =
+            &raw const DeferredFinalizationBuilder_RegularFreeHandler_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut RegularFreeHandler) =
+            RegularFreeHandler::new(page_allocator, &raw mut (*this).result_.cached_free_list, page);
+        (*this).base.base.vptr =
+            &raw const DeferredFinalizationBuilder_RegularFreeHandler_VTABLE.0.0.slots as *const rt::Table;
+        SweepingState_SweptPageState::ctor(&raw mut (*this).result_);
+        (*this).current_unfinalized_ = std::ptr::null_mut::<HeapObjectHeader>();
+        (*this).found_finalizer_ = false;
+        (*this).result_.page = page;
+    }
+
+    #[inline]
+    pub unsafe fn local_AddFreeListEntry_u8_ptr_usize_e369f(this: *mut Self, start: *mut u8, size: usize) {
         if (*this).found_finalizer_ {
-            vector_Block::push_back(
+            __Cr_vector_Block_6f0df::__Cr_push_back_T_780bf(
                 &raw mut (*this).result_.unfinalized_free_list,
-                &mut FreeList_Block { address: start as *mut rt::c_void, size },
+                FreeList_Block { address: start as *mut rt::c_void, size },
             );
         } else {
             RegularFreeHandler::Free(
@@ -897,15 +798,23 @@ impl DeferredFinalizationBuilder_RegularFreeHandler {
     }
 }
 
-impl DeferredFinalizationBuilder_DiscardingFreeHandler {
+impl<FreeHandler: Copy> DeferredFinalizationBuilder<FreeHandler> {
     #[inline]
-    pub unsafe fn GetResult(this: *mut Self, is_empty: bool) -> *mut SweepingState_SweptPageState {
-        (*this).result_.is_empty = is_empty;
-        &raw mut (*this).result_
+    pub unsafe fn AddFinalizer(this: *mut Self, header: *mut HeapObjectHeader, size: usize) {
+        if HeapObjectHeader::IsFinalizable(header) {
+            if (*this).current_unfinalized_.is_null() {
+                (*this).current_unfinalized_ = header;
+                (*this).result_.unfinalized_objects_head = header;
+            } else {
+                HeapObjectHeader::SetNextUnfinalized((*this).current_unfinalized_, header);
+                (*this).current_unfinalized_ = header;
+            }
+            (*this).found_finalizer_ = true;
+        } else {
+            SetMemoryInaccessible(header as *mut rt::c_void, size);
+        }
     }
-}
 
-impl DeferredFinalizationBuilder_RegularFreeHandler {
     #[inline]
     pub unsafe fn GetResult(this: *mut Self, is_empty: bool) -> *mut SweepingState_SweptPageState {
         (*this).result_.is_empty = is_empty;
@@ -919,17 +828,25 @@ pub unsafe fn SweepNormalPage_0a5c(
     page_allocator: *mut PageAllocator,
     sticky_bits: StickyBits,
 ) {
-    rt::local!(builder, DeferredFinalizationBuilder_DiscardingFreeHandler);
-    DeferredFinalizationBuilder_DiscardingFreeHandler::ctor(builder, page as *mut BasePage, page_allocator);
+    rt::local!(builder, DeferredFinalizationBuilder<DiscardingFreeHandler>);
+    DeferredFinalizationBuilder::<DiscardingFreeHandler>::local_ctor_BasePage_ref_PageAllocator_ref_829e7(
+        builder,
+        page as *mut BasePage,
+        page_allocator,
+    );
     let _builder = rt::guard(builder);
-    let bitmap: *mut ObjectStartBitmap = NormalPage::object_start_bitmap(page);
+    let bitmap = NormalPage::object_start_bitmap(page);
     let mut live_bytes: usize = 0;
     let mut start_of_gap = NormalPage::PayloadStart(page);
-    let clear_bit_if_coalesced_entry = SweepNormalPage_0a5c_Lambda { bitmap, start_of_gap: &raw mut start_of_gap };
+    let clear_bit_if_coalesced_entry = SweepNormalPage_Lambda::<DeferredFinalizationBuilder<DiscardingFreeHandler>> {
+        bitmap,
+        start_of_gap: &raw mut start_of_gap,
+        _of: std::marker::PhantomData,
+    };
     let mut begin = NormalPage::PayloadStart(page);
     let end = NormalPage::PayloadEnd(page);
     while begin != end {
-        ObjectStartBitmap::SetBit_1(bitmap, begin);
+        ObjectStartBitmap::SetBit::<1>(bitmap, begin);
         let header = begin as *mut HeapObjectHeader;
         let size = HeapObjectHeader::AllocatedSize_0(header);
         // Check if this is a free list entry.
@@ -937,14 +854,20 @@ pub unsafe fn SweepNormalPage_0a5c(
             SetMemoryInaccessible(header as *mut rt::c_void, kFreeListEntrySize.min(size));
             // This prevents memory from being discarded in configurations where
             // `CheckMemoryIsInaccessibleIsNoop()` is false.
-            SweepNormalPage_0a5c_Lambda::call(&raw const clear_bit_if_coalesced_entry, begin);
+            SweepNormalPage_Lambda::<DeferredFinalizationBuilder<DiscardingFreeHandler>>::call(
+                &raw const clear_bit_if_coalesced_entry,
+                begin,
+            );
             begin = begin.add(size);
             continue;
         }
         // Check if object is not marked (not reachable).
         if !HeapObjectHeader::IsMarked_1(header) {
-            DeferredFinalizationBuilder_DiscardingFreeHandler::AddFinalizer(builder, header, size);
-            SweepNormalPage_0a5c_Lambda::call(&raw const clear_bit_if_coalesced_entry, begin);
+            DeferredFinalizationBuilder::<DiscardingFreeHandler>::AddFinalizer(builder, header, size);
+            SweepNormalPage_Lambda::<DeferredFinalizationBuilder<DiscardingFreeHandler>>::call(
+                &raw const clear_bit_if_coalesced_entry,
+                begin,
+            );
             begin = begin.add(size);
             continue;
         }
@@ -952,19 +875,19 @@ pub unsafe fn SweepNormalPage_0a5c(
         let header_address = header as *mut u8;
         if start_of_gap != header_address {
             let new_free_list_entry_size = rt::ptr_diff(header_address, start_of_gap) as usize;
-            DeferredFinalizationBuilder_DiscardingFreeHandler::AddFreeListEntry(
+            DeferredFinalizationBuilder::<DiscardingFreeHandler>::local_AddFreeListEntry_u8_ptr_usize_98844(
                 builder,
                 start_of_gap,
                 new_free_list_entry_size,
             );
-            ObjectStartBitmap::SetBit_1(bitmap, start_of_gap);
+            ObjectStartBitmap::SetBit::<1>(bitmap, start_of_gap);
         }
         StickyUnmark(header, sticky_bits);
         begin = begin.add(size);
         start_of_gap = begin;
         live_bytes = live_bytes.wrapping_add(size);
     }
-    let is_empty: bool = live_bytes == 0;
+    let is_empty = live_bytes == 0;
     let _cmp = CmpEQImpl_bool_bool(is_empty, BasePage::marked_bytes(page as *const BasePage) == 0);
     rt::check!(_cmp, V8_Fatal, c"is_empty == page->marked_bytes() == 0");
     rt::check!(
@@ -975,12 +898,12 @@ pub unsafe fn SweepNormalPage_0a5c(
     // Empty pages are not added to the free list directly here. The free list is
     // either added later on or the page is destroyed.
     if !is_empty && start_of_gap != NormalPage::PayloadEnd(page) {
-        DeferredFinalizationBuilder_DiscardingFreeHandler::AddFreeListEntry(
+        DeferredFinalizationBuilder::<DiscardingFreeHandler>::local_AddFreeListEntry_u8_ptr_usize_98844(
             builder,
             start_of_gap,
             rt::ptr_diff(NormalPage::PayloadEnd(page), start_of_gap) as usize,
         );
-        ObjectStartBitmap::SetBit_1(bitmap, start_of_gap);
+        ObjectStartBitmap::SetBit::<1>(bitmap, start_of_gap);
     }
     NormalPage::SetAllocatedBytesAtLastGC(page, live_bytes);
     BasePage::ResetMarkedBytes(
@@ -989,7 +912,7 @@ pub unsafe fn SweepNormalPage_0a5c(
     );
     SweepingState_SweptPageState::ctor_SweptPageState_ref(
         ret,
-        DeferredFinalizationBuilder_DiscardingFreeHandler::GetResult(builder, is_empty),
+        DeferredFinalizationBuilder::<DiscardingFreeHandler>::GetResult(builder, is_empty),
     );
 }
 
@@ -999,17 +922,25 @@ pub unsafe fn SweepNormalPage_97f5(
     page_allocator: *mut PageAllocator,
     sticky_bits: StickyBits,
 ) {
-    rt::local!(builder, DeferredFinalizationBuilder_RegularFreeHandler);
-    DeferredFinalizationBuilder_RegularFreeHandler::ctor(builder, page as *mut BasePage, page_allocator);
+    rt::local!(builder, DeferredFinalizationBuilder<RegularFreeHandler>);
+    DeferredFinalizationBuilder::<RegularFreeHandler>::local_ctor_BasePage_ref_PageAllocator_ref_bd995(
+        builder,
+        page as *mut BasePage,
+        page_allocator,
+    );
     let _builder = rt::guard(builder);
-    let bitmap: *mut ObjectStartBitmap = NormalPage::object_start_bitmap(page);
+    let bitmap = NormalPage::object_start_bitmap(page);
     let mut live_bytes: usize = 0;
     let mut start_of_gap = NormalPage::PayloadStart(page);
-    let clear_bit_if_coalesced_entry = SweepNormalPage_97f5_Lambda { bitmap, start_of_gap: &raw mut start_of_gap };
+    let clear_bit_if_coalesced_entry = SweepNormalPage_Lambda::<DeferredFinalizationBuilder<RegularFreeHandler>> {
+        bitmap,
+        start_of_gap: &raw mut start_of_gap,
+        _of: std::marker::PhantomData,
+    };
     let mut begin = NormalPage::PayloadStart(page);
     let end = NormalPage::PayloadEnd(page);
     while begin != end {
-        ObjectStartBitmap::SetBit_1(bitmap, begin);
+        ObjectStartBitmap::SetBit::<1>(bitmap, begin);
         let header = begin as *mut HeapObjectHeader;
         let size = HeapObjectHeader::AllocatedSize_0(header);
         // Check if this is a free list entry.
@@ -1017,14 +948,20 @@ pub unsafe fn SweepNormalPage_97f5(
             SetMemoryInaccessible(header as *mut rt::c_void, kFreeListEntrySize.min(size));
             // This prevents memory from being discarded in configurations where
             // `CheckMemoryIsInaccessibleIsNoop()` is false.
-            SweepNormalPage_97f5_Lambda::call(&raw const clear_bit_if_coalesced_entry, begin);
+            SweepNormalPage_Lambda::<DeferredFinalizationBuilder<RegularFreeHandler>>::call(
+                &raw const clear_bit_if_coalesced_entry,
+                begin,
+            );
             begin = begin.add(size);
             continue;
         }
         // Check if object is not marked (not reachable).
         if !HeapObjectHeader::IsMarked_1(header) {
-            DeferredFinalizationBuilder_RegularFreeHandler::AddFinalizer(builder, header, size);
-            SweepNormalPage_97f5_Lambda::call(&raw const clear_bit_if_coalesced_entry, begin);
+            DeferredFinalizationBuilder::<RegularFreeHandler>::AddFinalizer(builder, header, size);
+            SweepNormalPage_Lambda::<DeferredFinalizationBuilder<RegularFreeHandler>>::call(
+                &raw const clear_bit_if_coalesced_entry,
+                begin,
+            );
             begin = begin.add(size);
             continue;
         }
@@ -1032,19 +969,19 @@ pub unsafe fn SweepNormalPage_97f5(
         let header_address = header as *mut u8;
         if start_of_gap != header_address {
             let new_free_list_entry_size = rt::ptr_diff(header_address, start_of_gap) as usize;
-            DeferredFinalizationBuilder_RegularFreeHandler::AddFreeListEntry(
+            DeferredFinalizationBuilder::<RegularFreeHandler>::local_AddFreeListEntry_u8_ptr_usize_e369f(
                 builder,
                 start_of_gap,
                 new_free_list_entry_size,
             );
-            ObjectStartBitmap::SetBit_1(bitmap, start_of_gap);
+            ObjectStartBitmap::SetBit::<1>(bitmap, start_of_gap);
         }
         StickyUnmark(header, sticky_bits);
         begin = begin.add(size);
         start_of_gap = begin;
         live_bytes = live_bytes.wrapping_add(size);
     }
-    let is_empty: bool = live_bytes == 0;
+    let is_empty = live_bytes == 0;
     let _cmp = CmpEQImpl_bool_bool(is_empty, BasePage::marked_bytes(page as *const BasePage) == 0);
     rt::check!(_cmp, V8_Fatal, c"is_empty == page->marked_bytes() == 0");
     rt::check!(
@@ -1055,12 +992,12 @@ pub unsafe fn SweepNormalPage_97f5(
     // Empty pages are not added to the free list directly here. The free list is
     // either added later on or the page is destroyed.
     if !is_empty && start_of_gap != NormalPage::PayloadEnd(page) {
-        DeferredFinalizationBuilder_RegularFreeHandler::AddFreeListEntry(
+        DeferredFinalizationBuilder::<RegularFreeHandler>::local_AddFreeListEntry_u8_ptr_usize_e369f(
             builder,
             start_of_gap,
             rt::ptr_diff(NormalPage::PayloadEnd(page), start_of_gap) as usize,
         );
-        ObjectStartBitmap::SetBit_1(bitmap, start_of_gap);
+        ObjectStartBitmap::SetBit::<1>(bitmap, start_of_gap);
     }
     NormalPage::SetAllocatedBytesAtLastGC(page, live_bytes);
     BasePage::ResetMarkedBytes(
@@ -1069,7 +1006,7 @@ pub unsafe fn SweepNormalPage_97f5(
     );
     SweepingState_SweptPageState::ctor_SweptPageState_ref(
         ret,
-        DeferredFinalizationBuilder_RegularFreeHandler::GetResult(builder, is_empty),
+        DeferredFinalizationBuilder::<RegularFreeHandler>::GetResult(builder, is_empty),
     );
 }
 
@@ -1081,14 +1018,18 @@ pub unsafe fn SweepNormalPage_a1bd(
 ) {
     rt::local!(builder, InlinedFinalizationBuilder_DiscardingFreeHandler);
     InlinedFinalizationBuilder_DiscardingFreeHandler::ctor(builder, page as *mut BasePage, page_allocator);
-    let bitmap: *mut ObjectStartBitmap = NormalPage::object_start_bitmap(page);
+    let bitmap = NormalPage::object_start_bitmap(page);
     let mut live_bytes: usize = 0;
     let mut start_of_gap = NormalPage::PayloadStart(page);
-    let clear_bit_if_coalesced_entry = SweepNormalPage_a1bd_Lambda { bitmap, start_of_gap: &raw mut start_of_gap };
+    let clear_bit_if_coalesced_entry = SweepNormalPage_Lambda::<InlinedFinalizationBuilder_DiscardingFreeHandler> {
+        bitmap,
+        start_of_gap: &raw mut start_of_gap,
+        _of: std::marker::PhantomData,
+    };
     let mut begin = NormalPage::PayloadStart(page);
     let end = NormalPage::PayloadEnd(page);
     while begin != end {
-        ObjectStartBitmap::SetBit_1(bitmap, begin);
+        ObjectStartBitmap::SetBit::<1>(bitmap, begin);
         let header = begin as *mut HeapObjectHeader;
         let size = HeapObjectHeader::AllocatedSize_0(header);
         // Check if this is a free list entry.
@@ -1096,14 +1037,20 @@ pub unsafe fn SweepNormalPage_a1bd(
             SetMemoryInaccessible(header as *mut rt::c_void, kFreeListEntrySize.min(size));
             // This prevents memory from being discarded in configurations where
             // `CheckMemoryIsInaccessibleIsNoop()` is false.
-            SweepNormalPage_a1bd_Lambda::call(&raw const clear_bit_if_coalesced_entry, begin);
+            SweepNormalPage_Lambda::<InlinedFinalizationBuilder_DiscardingFreeHandler>::call(
+                &raw const clear_bit_if_coalesced_entry,
+                begin,
+            );
             begin = begin.add(size);
             continue;
         }
         // Check if object is not marked (not reachable).
         if !HeapObjectHeader::IsMarked_1(header) {
             InlinedFinalizationBuilder_DiscardingFreeHandler::AddFinalizer(builder, header, size);
-            SweepNormalPage_a1bd_Lambda::call(&raw const clear_bit_if_coalesced_entry, begin);
+            SweepNormalPage_Lambda::<InlinedFinalizationBuilder_DiscardingFreeHandler>::call(
+                &raw const clear_bit_if_coalesced_entry,
+                begin,
+            );
             begin = begin.add(size);
             continue;
         }
@@ -1116,14 +1063,14 @@ pub unsafe fn SweepNormalPage_a1bd(
                 start_of_gap,
                 new_free_list_entry_size,
             );
-            ObjectStartBitmap::SetBit_1(bitmap, start_of_gap);
+            ObjectStartBitmap::SetBit::<1>(bitmap, start_of_gap);
         }
         StickyUnmark(header, sticky_bits);
         begin = begin.add(size);
         start_of_gap = begin;
         live_bytes = live_bytes.wrapping_add(size);
     }
-    let is_empty: bool = live_bytes == 0;
+    let is_empty = live_bytes == 0;
     let _cmp = CmpEQImpl_bool_bool(is_empty, BasePage::marked_bytes(page as *const BasePage) == 0);
     rt::check!(_cmp, V8_Fatal, c"is_empty == page->marked_bytes() == 0");
     rt::check!(
@@ -1139,7 +1086,7 @@ pub unsafe fn SweepNormalPage_a1bd(
             start_of_gap,
             rt::ptr_diff(NormalPage::PayloadEnd(page), start_of_gap) as usize,
         );
-        ObjectStartBitmap::SetBit_1(bitmap, start_of_gap);
+        ObjectStartBitmap::SetBit::<1>(bitmap, start_of_gap);
     }
     NormalPage::SetAllocatedBytesAtLastGC(page, live_bytes);
     BasePage::ResetMarkedBytes(
@@ -1160,14 +1107,18 @@ pub unsafe fn SweepNormalPage_5966(
 ) {
     rt::local!(builder, InlinedFinalizationBuilder_RegularFreeHandler);
     InlinedFinalizationBuilder_RegularFreeHandler::ctor(builder, page as *mut BasePage, page_allocator);
-    let bitmap: *mut ObjectStartBitmap = NormalPage::object_start_bitmap(page);
+    let bitmap = NormalPage::object_start_bitmap(page);
     let mut live_bytes: usize = 0;
     let mut start_of_gap = NormalPage::PayloadStart(page);
-    let clear_bit_if_coalesced_entry = SweepNormalPage_5966_Lambda { bitmap, start_of_gap: &raw mut start_of_gap };
+    let clear_bit_if_coalesced_entry = SweepNormalPage_Lambda::<InlinedFinalizationBuilder_RegularFreeHandler> {
+        bitmap,
+        start_of_gap: &raw mut start_of_gap,
+        _of: std::marker::PhantomData,
+    };
     let mut begin = NormalPage::PayloadStart(page);
     let end = NormalPage::PayloadEnd(page);
     while begin != end {
-        ObjectStartBitmap::SetBit_1(bitmap, begin);
+        ObjectStartBitmap::SetBit::<1>(bitmap, begin);
         let header = begin as *mut HeapObjectHeader;
         let size = HeapObjectHeader::AllocatedSize_0(header);
         // Check if this is a free list entry.
@@ -1175,14 +1126,20 @@ pub unsafe fn SweepNormalPage_5966(
             SetMemoryInaccessible(header as *mut rt::c_void, kFreeListEntrySize.min(size));
             // This prevents memory from being discarded in configurations where
             // `CheckMemoryIsInaccessibleIsNoop()` is false.
-            SweepNormalPage_5966_Lambda::call(&raw const clear_bit_if_coalesced_entry, begin);
+            SweepNormalPage_Lambda::<InlinedFinalizationBuilder_RegularFreeHandler>::call(
+                &raw const clear_bit_if_coalesced_entry,
+                begin,
+            );
             begin = begin.add(size);
             continue;
         }
         // Check if object is not marked (not reachable).
         if !HeapObjectHeader::IsMarked_1(header) {
             InlinedFinalizationBuilder_RegularFreeHandler::AddFinalizer(builder, header, size);
-            SweepNormalPage_5966_Lambda::call(&raw const clear_bit_if_coalesced_entry, begin);
+            SweepNormalPage_Lambda::<InlinedFinalizationBuilder_RegularFreeHandler>::call(
+                &raw const clear_bit_if_coalesced_entry,
+                begin,
+            );
             begin = begin.add(size);
             continue;
         }
@@ -1195,14 +1152,14 @@ pub unsafe fn SweepNormalPage_5966(
                 start_of_gap,
                 new_free_list_entry_size,
             );
-            ObjectStartBitmap::SetBit_1(bitmap, start_of_gap);
+            ObjectStartBitmap::SetBit::<1>(bitmap, start_of_gap);
         }
         StickyUnmark(header, sticky_bits);
         begin = begin.add(size);
         start_of_gap = begin;
         live_bytes = live_bytes.wrapping_add(size);
     }
-    let is_empty: bool = live_bytes == 0;
+    let is_empty = live_bytes == 0;
     let _cmp = CmpEQImpl_bool_bool(is_empty, BasePage::marked_bytes(page as *const BasePage) == 0);
     rt::check!(_cmp, V8_Fatal, c"is_empty == page->marked_bytes() == 0");
     rt::check!(
@@ -1218,7 +1175,7 @@ pub unsafe fn SweepNormalPage_5966(
             start_of_gap,
             rt::ptr_diff(NormalPage::PayloadEnd(page), start_of_gap) as usize,
         );
-        ObjectStartBitmap::SetBit_1(bitmap, start_of_gap);
+        ObjectStartBitmap::SetBit::<1>(bitmap, start_of_gap);
     }
     NormalPage::SetAllocatedBytesAtLastGC(page, live_bytes);
     BasePage::ResetMarkedBytes(
@@ -1233,80 +1190,21 @@ pub unsafe fn SweepNormalPage_5966(
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SweepNormalPage_0a5c_Lambda {
+pub struct SweepNormalPage_Lambda<FinalizationBuilder> {
     pub bitmap: *mut ObjectStartBitmap,
     pub start_of_gap: *mut *mut u8,
+    pub _of: std::marker::PhantomData<FinalizationBuilder>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SweepNormalPage_5966_Lambda {
-    pub bitmap: *mut ObjectStartBitmap,
-    pub start_of_gap: *mut *mut u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SweepNormalPage_97f5_Lambda {
-    pub bitmap: *mut ObjectStartBitmap,
-    pub start_of_gap: *mut *mut u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SweepNormalPage_a1bd_Lambda {
-    pub bitmap: *mut ObjectStartBitmap,
-    pub start_of_gap: *mut *mut u8,
-}
-
-impl SweepNormalPage_0a5c_Lambda {
+impl<FinalizationBuilder: Copy> SweepNormalPage_Lambda<FinalizationBuilder> {
     #[inline]
     pub unsafe fn call(this: *const Self, address: *mut u8) {
         if address != *(*this).start_of_gap {
             // Clear only if not the first freed entry.
-            ObjectStartBitmap::ClearBit_1((*this).bitmap, address);
+            ObjectStartBitmap::ClearBit::<1>((*this).bitmap, address);
         } else {
             // Otherwise, set the bit.
-            ObjectStartBitmap::SetBit_1((*this).bitmap, address);
-        }
-    }
-}
-
-impl SweepNormalPage_5966_Lambda {
-    #[inline]
-    pub unsafe fn call(this: *const Self, address: *mut u8) {
-        if address != *(*this).start_of_gap {
-            // Clear only if not the first freed entry.
-            ObjectStartBitmap::ClearBit_1((*this).bitmap, address);
-        } else {
-            // Otherwise, set the bit.
-            ObjectStartBitmap::SetBit_1((*this).bitmap, address);
-        }
-    }
-}
-
-impl SweepNormalPage_97f5_Lambda {
-    #[inline]
-    pub unsafe fn call(this: *const Self, address: *mut u8) {
-        if address != *(*this).start_of_gap {
-            // Clear only if not the first freed entry.
-            ObjectStartBitmap::ClearBit_1((*this).bitmap, address);
-        } else {
-            // Otherwise, set the bit.
-            ObjectStartBitmap::SetBit_1((*this).bitmap, address);
-        }
-    }
-}
-
-impl SweepNormalPage_a1bd_Lambda {
-    #[inline]
-    pub unsafe fn call(this: *const Self, address: *mut u8) {
-        if address != *(*this).start_of_gap {
-            // Clear only if not the first freed entry.
-            ObjectStartBitmap::ClearBit_1((*this).bitmap, address);
-        } else {
-            // Otherwise, set the bit.
-            ObjectStartBitmap::SetBit_1((*this).bitmap, address);
+            ObjectStartBitmap::SetBit::<1>((*this).bitmap, address);
         }
     }
 }
@@ -1370,13 +1268,16 @@ impl SweepFinalizer {
     #[inline]
     pub unsafe fn Finalize_SweepingState_ref(this: *mut Self, state: *mut SweepingState) {
         loop {
-            rt::local!(page_state, optional_SweptPageState);
-            ThreadSafeStack_SweptPageState::Pop(page_state, &raw mut (*state).swept_unfinalized_pages);
+            rt::local!(page_state, __Cr_optional_695cf<SweepingState_SweptPageState, __optional_move_base_SweptPageState_0>);
+            ThreadSafeStack::<SweepingState_SweptPageState>::local_Pop_ed098(
+                page_state,
+                &raw mut (*state).swept_unfinalized_pages,
+            );
             let _page_state = rt::guard(page_state);
-            if !optional_SweptPageState::to_bool(page_state) {
+            if !__Cr_optional_695cf::<SweepingState_SweptPageState, __optional_move_base_SweptPageState_0>::__Cr_to_bool_const_a816d(page_state) {
                 break;
             }
-            Self::FinalizePage(this, optional_SweptPageState::op_deref(page_state));
+            Self::FinalizePage(this, __Cr_optional_695cf::<SweepingState_SweptPageState, __optional_move_base_SweptPageState_0>::__Cr_op_deref_3969b(page_state));
         }
     }
 
@@ -1391,19 +1292,22 @@ impl SweepFinalizer {
         deadline: TimeTicks,
         size: usize,
     ) -> bool {
-        if ThreadSafeStack_SweptPageState::IsEmpty(&raw const (*state).swept_unfinalized_pages) {
+        if ThreadSafeStack::<SweepingState_SweptPageState>::IsEmpty(&raw const (*state).swept_unfinalized_pages) {
             return false;
         }
-        let _finalize_scope = rt::scoped(StatsCollector_InternalScope_1_0::new((*this).stats_collector_, scope_id));
+        let _finalize_scope = rt::scoped(StatsCollector_InternalScope::<1, 0>::new((*this).stats_collector_, scope_id));
         let mut deadline_check = DeadlineChecker::new(deadline);
         loop {
-            rt::local!(page_state, optional_SweptPageState);
-            ThreadSafeStack_SweptPageState::Pop(page_state, &raw mut (*state).swept_unfinalized_pages);
+            rt::local!(page_state, __Cr_optional_695cf<SweepingState_SweptPageState, __optional_move_base_SweptPageState_0>);
+            ThreadSafeStack::<SweepingState_SweptPageState>::local_Pop_ed098(
+                page_state,
+                &raw mut (*state).swept_unfinalized_pages,
+            );
             let _page_state = rt::guard(page_state);
-            if !optional_SweptPageState::to_bool(page_state) {
+            if !__Cr_optional_695cf::<SweepingState_SweptPageState, __optional_move_base_SweptPageState_0>::__Cr_to_bool_const_a816d(page_state) {
                 break;
             }
-            Self::FinalizePage(this, optional_SweptPageState::op_deref(page_state));
+            Self::FinalizePage(this, __Cr_optional_695cf::<SweepingState_SweptPageState, __optional_move_base_SweptPageState_0>::__Cr_op_deref_3969b(page_state));
             if size <= (*this).largest_consecutive_block_ {
                 return true;
             }
@@ -1423,19 +1327,22 @@ impl SweepFinalizer {
         state: *mut SweepingState,
         deadline: TimeTicks,
     ) -> bool {
-        if ThreadSafeStack_SweptPageState::IsEmpty(&raw const (*state).swept_unfinalized_pages) {
+        if ThreadSafeStack::<SweepingState_SweptPageState>::IsEmpty(&raw const (*state).swept_unfinalized_pages) {
             return true;
         }
-        let _finalize_scope = rt::scoped(StatsCollector_InternalScope_1_0::new((*this).stats_collector_, scope_id));
+        let _finalize_scope = rt::scoped(StatsCollector_InternalScope::<1, 0>::new((*this).stats_collector_, scope_id));
         let mut deadline_check = DeadlineChecker::new(deadline);
         loop {
-            rt::local!(page_state, optional_SweptPageState);
-            ThreadSafeStack_SweptPageState::Pop(page_state, &raw mut (*state).swept_unfinalized_pages);
+            rt::local!(page_state, __Cr_optional_695cf<SweepingState_SweptPageState, __optional_move_base_SweptPageState_0>);
+            ThreadSafeStack::<SweepingState_SweptPageState>::local_Pop_ed098(
+                page_state,
+                &raw mut (*state).swept_unfinalized_pages,
+            );
             let _page_state = rt::guard(page_state);
-            if !optional_SweptPageState::to_bool(page_state) {
+            if !__Cr_optional_695cf::<SweepingState_SweptPageState, __optional_move_base_SweptPageState_0>::__Cr_to_bool_const_a816d(page_state) {
                 break;
             }
-            Self::FinalizePage(this, optional_SweptPageState::op_deref(page_state));
+            Self::FinalizePage(this, __Cr_optional_695cf::<SweepingState_SweptPageState, __optional_move_base_SweptPageState_0>::__Cr_op_deref_3969b(page_state));
             if DeadlineChecker::Check(&raw mut deadline_check) {
                 return false;
             }
@@ -1488,35 +1395,33 @@ impl SweepFinalizer {
                     size: NormalPage::PayloadSize(),
                 },
             );
-            vector_Block::clear(&raw mut (*page_state).unfinalized_free_list);
+            __Cr_vector_Block_6f0df::__Cr_clear_b473f(&raw mut (*page_state).unfinalized_free_list);
             (*page_state).largest_new_free_list_entry = NormalPage::PayloadSize();
         }
         // Merge freelists without finalizers.
-        let space_freelist: *mut FreeList =
+        let space_freelist =
             NormalPageSpace::free_list(NormalPageSpace::internal_From_BaseSpace_ref_23387(BasePage::space(page)));
         FreeList::Append(space_freelist, &raw mut (*page_state).cached_free_list);
         // Merge freelist with finalizers.
-        if !vector_Block::empty(&raw const (*page_state).unfinalized_free_list) {
+        if !__Cr_vector_Block_6f0df::empty(&raw const (*page_state).unfinalized_free_list) {
             let mut handler: unique_ptr_FreeHandlerBase = if ShouldDiscardMemory((*this).free_memory_handling_) {
-                unique_ptr_FreeHandlerBase::new_default_delete_FreeHandlerBase_0(rt::new_at(
+                unique_ptr_FreeHandlerBase::new_165(rt::new_at(
                     rt::operator_new(size_of::<DiscardingFreeHandler>()) as *mut DiscardingFreeHandler,
                     DiscardingFreeHandler::new(
                         ((**((*this).platform_ as *const *const Platform_vtable)).GetPageAllocator)((*this).platform_),
                         space_freelist,
                         page,
                     ),
-                )
-                    as *mut FreeHandlerBase)
+                ) as *mut FreeHandlerBase)
             } else {
-                unique_ptr_FreeHandlerBase::new_default_delete_FreeHandlerBase_0(rt::new_at(
+                unique_ptr_FreeHandlerBase::new_165(rt::new_at(
                     rt::operator_new(size_of::<RegularFreeHandler>()) as *mut RegularFreeHandler,
                     RegularFreeHandler::new(
                         ((**((*this).platform_ as *const *const Platform_vtable)).GetPageAllocator)((*this).platform_),
                         space_freelist,
                         page,
                     ),
-                )
-                    as *mut FreeHandlerBase)
+                ) as *mut FreeHandlerBase)
             };
             let _handler = rt::guard(&raw mut handler);
             let this_3 = handler.op_arrow();
@@ -1608,17 +1513,17 @@ impl MutatorThreadSweeper {
     #[inline]
     pub unsafe fn Sweep_SweepingState_ref(this: *mut Self, state: *mut SweepingState) {
         loop {
-            let mut page = ThreadSafeStack_BasePage_ptr::Pop(&raw mut (*state).unswept_pages);
-            if !page.to_bool() {
+            let mut page = ThreadSafeStack::<*mut BasePage>::local_Pop_9d6f2(&raw mut (*state).unswept_pages);
+            if !page.__Cr_to_bool_const_b2e93() {
                 break;
             }
-            Self::SweepPage(this, *optional_BasePage_ptr::op_deref(&raw mut page));
+            Self::SweepPage(this, *__Cr_optional_15d95::<*mut BasePage>::__Cr_op_deref_67575(&raw mut page));
         }
     }
 
     #[inline]
     pub unsafe fn SweepPage(this: *mut Self, page: *mut BasePage) {
-        HeapVisitor_MutatorThreadSweeper::Traverse(this as *mut HeapVisitor_MutatorThreadSweeper, page);
+        HeapVisitor::<Self>::internal_Traverse_BasePage_ref_f4884(this as *mut HeapVisitor<Self>, page);
     }
 
     // Returns true if out of work. This implies that sweeping is done only if
@@ -1660,17 +1565,17 @@ impl MutatorThreadSweeper {
         deadline: TimeTicks,
         size: usize,
     ) -> bool {
-        if ThreadSafeStack_BasePage_ptr::IsEmpty(&raw const (*state).unswept_pages) {
+        if ThreadSafeStack::<*mut BasePage>::IsEmpty(&raw const (*state).unswept_pages) {
             return false;
         }
-        let _sweep_scope = rt::scoped(StatsCollector_InternalScope_1_0::new((*this).stats_collector_, scope_id));
+        let _sweep_scope = rt::scoped(StatsCollector_InternalScope::<1, 0>::new((*this).stats_collector_, scope_id));
         let mut deadline_check = DeadlineChecker::new(deadline);
         loop {
-            let mut page = ThreadSafeStack_BasePage_ptr::Pop(&raw mut (*state).unswept_pages);
-            if !page.to_bool() {
+            let mut page = ThreadSafeStack::<*mut BasePage>::local_Pop_9d6f2(&raw mut (*state).unswept_pages);
+            if !page.__Cr_to_bool_const_b2e93() {
                 break;
             }
-            Self::SweepPage(this, *optional_BasePage_ptr::op_deref(&raw mut page));
+            Self::SweepPage(this, *__Cr_optional_15d95::<*mut BasePage>::__Cr_op_deref_67575(&raw mut page));
             if size <= (*this).largest_consecutive_block_ {
                 return true;
             }
@@ -1685,13 +1590,13 @@ impl MutatorThreadSweeper {
     pub unsafe fn SweepSpaceWithDeadline(this: *mut Self, state: *mut SweepingState, deadline: TimeTicks) -> bool {
         let mut deadline_check = DeadlineChecker::new(deadline);
         loop {
-            let mut page = ThreadSafeStack_BasePage_ptr::Pop(&raw mut (*state).unswept_pages);
-            if !page.to_bool() {
+            let mut page = ThreadSafeStack::<*mut BasePage>::local_Pop_9d6f2(&raw mut (*state).unswept_pages);
+            if !page.__Cr_to_bool_const_b2e93() {
                 break;
             }
-            HeapVisitor_MutatorThreadSweeper::Traverse(
-                this as *mut HeapVisitor_MutatorThreadSweeper,
-                *optional_BasePage_ptr::op_deref(&raw mut page),
+            HeapVisitor::<Self>::internal_Traverse_BasePage_ref_f4884(
+                this as *mut HeapVisitor<Self>,
+                *__Cr_optional_15d95::<*mut BasePage>::__Cr_op_deref_67575(&raw mut page),
             );
             if DeadlineChecker::Check(&raw mut deadline_check) {
                 return false;
@@ -1728,7 +1633,7 @@ impl MutatorThreadSweeper {
             if !(*this).space_.is_null() {
                 BasePage::ChangeOwner(page as *mut BasePage, (*this).space_);
             }
-            let target_space: *mut NormalPageSpace =
+            let target_space =
                 NormalPageSpace::internal_From_BaseSpace_ref_23387(BasePage::space(page as *const BasePage));
             BaseSpace::AddPage(target_space as *mut BaseSpace, page as *mut BasePage);
             if (*result).is_empty {
@@ -1771,7 +1676,7 @@ pub struct ConcurrentSweepTask {
     pub empty_normal_pages_: *mut SweepingState,
     pub empty_large_pages_: *mut SweepingState,
     pub current_sweeping_state_: *mut SweepingState,
-    pub is_completed_: atomic_bool,
+    pub is_completed_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
     pub free_memory_handling_: FreeMemoryHandling,
     pub sticky_bits_: StickyBits,
 }
@@ -1821,7 +1726,7 @@ impl ConcurrentSweepTask {
             empty_normal_pages_: empty_normal_pages,
             empty_large_pages_: empty_large_pages,
             current_sweeping_state_: std::ptr::null_mut::<SweepingState>(),
-            is_completed_: atomic_bool::new_bool(false),
+            is_completed_: __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false),
             free_memory_handling_: free_memory_handling,
             sticky_bits_: HeapBase::sticky_bits(heap),
         };
@@ -1831,7 +1736,7 @@ impl ConcurrentSweepTask {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self, delegate: *mut JobDelegate) {
-        let _stats_scope = rt::scoped(StatsCollector_InternalScope_0_1::new(
+        let _stats_scope = rt::scoped(StatsCollector_InternalScope::<0, 1>::new(
             HeapBase::stats_collector((*this).heap_),
             StatsCollector::kConcurrentSweep,
         ));
@@ -1840,8 +1745,9 @@ impl ConcurrentSweepTask {
         if !Self::SweepStateOrYield(this, delegate, (*this).empty_normal_pages_) {
             return;
         }
-        let range_1: *mut SpaceStates = (*this).space_states_;
-        for state in rt::each(SpaceStates::begin(range_1).__i_, SpaceStates::end(range_1).__i_) {
+        for state in
+            rt::each(SpaceStates::begin((*this).space_states_).__i_, SpaceStates::end((*this).space_states_).__i_)
+        {
             if !Self::SweepStateOrYield(this, delegate, state) {
                 return;
             }
@@ -1857,7 +1763,10 @@ impl ConcurrentSweepTask {
 
     #[inline]
     pub unsafe fn GetMaxConcurrency(this: *const Self, p1: usize) -> usize {
-        (if __atomic_base_bool_0::load(&raw const (*this).is_completed_.base, memory_order_relaxed) {
+        (if __atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).is_completed_.base,
+            memory_order_relaxed,
+        ) {
             0i32
         } else {
             1i32
@@ -1869,13 +1778,13 @@ impl ConcurrentSweepTask {
     pub unsafe fn SweepStateOrYield(this: *mut Self, delegate: *mut JobDelegate, state: *mut SweepingState) -> bool {
         (*this).current_sweeping_state_ = state;
         loop {
-            let mut page = ThreadSafeStack_BasePage_ptr::Pop(&raw mut (*state).unswept_pages);
-            if !page.to_bool() {
+            let mut page = ThreadSafeStack::<*mut BasePage>::local_Pop_9d6f2(&raw mut (*state).unswept_pages);
+            if !page.__Cr_to_bool_const_b2e93() {
                 break;
             }
-            HeapVisitor_ConcurrentSweepTask::Traverse(
-                this as *mut HeapVisitor_ConcurrentSweepTask,
-                *optional_BasePage_ptr::op_deref(&raw mut page),
+            HeapVisitor::<Self>::internal_Traverse_BasePage_ref_31050(
+                this as *mut HeapVisitor<Self>,
+                *__Cr_optional_15d95::<*mut BasePage>::__Cr_op_deref_67575(&raw mut page),
             );
             if ((**(delegate as *const *const JobDelegate_vtable)).ShouldYield)(delegate) {
                 return false;
@@ -1899,7 +1808,7 @@ impl ConcurrentSweepTask {
         let _sweep_result = rt::guard(sweep_result);
         {
             rt::temp!(t_1, SweepingState_SweptPageState);
-            ThreadSafeStack_SweptPageState::Push(
+            ThreadSafeStack::<SweepingState_SweptPageState>::Push_SweptPageState(
                 &raw mut (*(*this).current_sweeping_state_).swept_unfinalized_pages,
                 {
                     SweepingState_SweptPageState::ctor_SweptPageState_ref(t_1.p(), sweep_result);
@@ -1923,14 +1832,14 @@ impl ConcurrentSweepTask {
         // backend access in BasePage::Destroy() are not concurrency safe.
         {
             rt::temp!(t_1, SweepingState_SweptPageState);
-            ThreadSafeStack_SweptPageState::Push(
+            ThreadSafeStack::<SweepingState_SweptPageState>::Push_SweptPageState(
                 &raw mut (*(*this).current_sweeping_state_).swept_unfinalized_pages,
                 {
                     let v_2 = t_1.p();
                     (*v_2).page = page as *mut BasePage;
                     (*v_2).unfinalized_objects_head = unfinalized_objects;
                     FreeList::ctor(&raw mut (*v_2).cached_free_list);
-                    (*v_2).unfinalized_free_list = vector_Block::new();
+                    (*v_2).unfinalized_free_list = __Cr_vector_Block_6f0df::new();
                     (*v_2).is_empty = true;
                     (*v_2).largest_new_free_list_entry = 0;
                     t_1.live()
@@ -1984,12 +1893,12 @@ impl PrepareForSweepVisitor {
     pub unsafe fn Run(this: *mut Self, raw_heap: *mut RawHeap) {
         {
             rt::temp!(t_1, SpaceStates);
-            SpaceStates::op_assign((*this).space_states_, {
-                SpaceStates::ctor(t_1.p(), RawHeap::size(raw_heap));
+            SpaceStates::op_assign_SpaceStates_ref((*this).space_states_, {
+                SpaceStates::__Cr_ctor_usize_b202f(t_1.p(), RawHeap::size(raw_heap));
                 t_1.live()
             });
         }
-        HeapVisitor_PrepareForSweepVisitor::Traverse(this as *mut HeapVisitor_PrepareForSweepVisitor, raw_heap);
+        HeapVisitor::<Self>::internal_Traverse_RawHeap_ref_86388(this as *mut HeapVisitor<Self>, raw_heap);
     }
 
     #[inline]
@@ -2018,12 +1927,12 @@ impl PrepareForSweepVisitor {
             vector_BasePage_ptr::end(space_pages),
             PrepareForSweepVisitor_VisitNormalPageSpace_Lambda_932 { _empty: 0 },
         );
-        ThreadSafeStack_BasePage_ptr::Insert___wrap_iter_BasePage_ptr_ptr(
+        ThreadSafeStack::<*mut BasePage>::Insert___wrap_iter_BasePage_ptr_ptr(
             &raw mut (*(*this).empty_normal_pages_).unswept_pages,
             vector_BasePage_ptr::begin(space_pages),
             first_non_empty_page,
         );
-        ThreadSafeStack_BasePage_ptr::Insert___wrap_iter_BasePage_ptr_ptr(
+        ThreadSafeStack::<*mut BasePage>::Insert___wrap_iter_BasePage_ptr_ptr(
             &raw mut (*SpaceStates::op_index((*this).space_states_, BaseSpace::index(space as *const BaseSpace)))
                 .unswept_pages,
             first_non_empty_page,
@@ -2071,7 +1980,7 @@ impl PrepareForSweepVisitor {
                     HeapBase::sticky_bits((*this).heap_),
                 );
             } else {
-                ThreadSafeStack_BasePage_ptr::Push(&raw mut (*(*this).empty_large_pages_).unswept_pages, page);
+                ThreadSafeStack::<*mut BasePage>::Push(&raw mut (*(*this).empty_large_pages_).unswept_pages, page);
             }
         }
         true
@@ -2098,8 +2007,8 @@ pub struct Sweeper_SweeperImpl {
     // SweepForAllocationIfRunning() causes such pages to be picked up.
     pub unused_destroyed_normal_pages_: usize,
     pub platform_: *mut Platform,
-    pub foreground_task_runner_: shared_ptr_TaskRunner,
-    pub low_priority_foreground_task_runner_: shared_ptr_TaskRunner,
+    pub foreground_task_runner_: shared_ptr<TaskRunner, *mut TaskRunner>,
+    pub low_priority_foreground_task_runner_: shared_ptr<TaskRunner, *mut TaskRunner>,
     pub config_: SweepingConfig,
     pub incremental_sweeper_handle_: SingleThreadedHandle,
     pub incremental_sweeper_low_priority_handle_: SingleThreadedHandle,
@@ -2127,12 +2036,12 @@ impl Sweeper_SweeperImpl {
         SweepingState::ctor(&raw mut (*this).empty_large_pages_);
         (*this).unused_destroyed_normal_pages_ = 0;
         (*this).platform_ = HeapBase::platform(heap);
-        (*this).foreground_task_runner_ = shared_ptr_TaskRunner::new();
-        (*this).low_priority_foreground_task_runner_ = shared_ptr_TaskRunner::new();
+        (*this).foreground_task_runner_ = shared_ptr::<TaskRunner, *mut TaskRunner>::__Cr_new_2f63b();
+        (*this).low_priority_foreground_task_runner_ = shared_ptr::<TaskRunner, *mut TaskRunner>::__Cr_new_2f63b();
         (*this).config_ = SweepingConfig::new();
         (*this).incremental_sweeper_handle_ = SingleThreadedHandle::new();
         (*this).incremental_sweeper_low_priority_handle_ = SingleThreadedHandle::new();
-        (*this).concurrent_sweeper_handle_ = unique_ptr_JobHandle::new_default_delete_JobHandle_0();
+        (*this).concurrent_sweeper_handle_ = unique_ptr_JobHandle::new_157();
         (*this).mutator_thread_sweeping_observers_ = vector_064c::new();
         (*this).low_priority_task_ran_ = false;
         (*this).is_in_progress_ = false;
@@ -2144,28 +2053,30 @@ impl Sweeper_SweeperImpl {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         Self::CancelAllSweepingTasks(this);
-        vector_064c::dtor(&raw mut (*this).mutator_thread_sweeping_observers_);
-        unique_ptr_JobHandle::dtor(&raw mut (*this).concurrent_sweeper_handle_);
+        vector_064c::__Cr_dtor_6810b(&raw mut (*this).mutator_thread_sweeping_observers_);
+        unique_ptr_JobHandle::__Cr_dtor_1a1d1(&raw mut (*this).concurrent_sweeper_handle_);
         SingleThreadedHandle::dtor(&raw mut (*this).incremental_sweeper_low_priority_handle_);
         SingleThreadedHandle::dtor(&raw mut (*this).incremental_sweeper_handle_);
-        shared_ptr_TaskRunner::dtor(&raw mut (*this).low_priority_foreground_task_runner_);
-        shared_ptr_TaskRunner::dtor(&raw mut (*this).foreground_task_runner_);
+        shared_ptr::<TaskRunner, *mut TaskRunner>::dtor(&raw mut (*this).low_priority_foreground_task_runner_);
+        shared_ptr::<TaskRunner, *mut TaskRunner>::dtor(&raw mut (*this).foreground_task_runner_);
         SweepingState::dtor(&raw mut (*this).empty_large_pages_);
         SweepingState::dtor(&raw mut (*this).empty_normal_pages_);
-        SpaceStates::dtor(&raw mut (*this).space_states_);
+        SpaceStates::__Cr_dtor_7963e(&raw mut (*this).space_states_);
     }
 
     #[inline]
     pub unsafe fn Start(this: *mut Self, config: SweepingConfig) {
-        let _stats_scope =
-            rt::scoped(StatsCollector_InternalScope_0_0::new((*this).stats_collector_, StatsCollector::kAtomicSweep));
+        let _stats_scope = rt::scoped(StatsCollector_InternalScope::<0, 0>::new(
+            (*this).stats_collector_,
+            StatsCollector::kAtomicSweep,
+        ));
         (*this).is_in_progress_ = true;
         (*this).config_ = config;
-        if !(*this).foreground_task_runner_.to_bool() {
+        if !(*this).foreground_task_runner_.__Cr_to_bool_const_8afed() {
             // The sweeper is already initialized when the platform may not be able to
             // return a foreground task runner. Lazily initialize the runners on first
             // sweep.
-            shared_ptr_TaskRunner::op_assign(
+            shared_ptr::<TaskRunner, *mut TaskRunner>::__Cr_op_assign_T_9eac1(
                 &raw mut (*this).foreground_task_runner_,
                 &mut rt::scoped(((**((*this).platform_ as *const *const Platform_vtable)).GetForegroundTaskRunner_2)(
                     (*this).platform_,
@@ -2173,7 +2084,7 @@ impl Sweeper_SweeperImpl {
                 ))
                 .0,
             );
-            shared_ptr_TaskRunner::op_assign(
+            shared_ptr::<TaskRunner, *mut TaskRunner>::__Cr_op_assign_T_9eac1(
                 &raw mut (*this).low_priority_foreground_task_runner_,
                 &mut rt::scoped(((**((*this).platform_ as *const *const Platform_vtable)).GetForegroundTaskRunner_2)(
                     (*this).platform_,
@@ -2195,8 +2106,8 @@ impl Sweeper_SweeperImpl {
                 &raw const supports_non_nestable_tasks,
                 &raw const (*this).low_priority_foreground_task_runner_,
             ) {
-                shared_ptr_TaskRunner::reset(&raw mut (*this).foreground_task_runner_);
-                shared_ptr_TaskRunner::reset(&raw mut (*this).low_priority_foreground_task_runner_);
+                shared_ptr::<TaskRunner, *mut TaskRunner>::reset(&raw mut (*this).foreground_task_runner_);
+                shared_ptr::<TaskRunner, *mut TaskRunner>::reset(&raw mut (*this).low_priority_foreground_task_runner_);
             }
         }
         if ShouldDiscardMemory((*this).config_.free_memory_handling) {
@@ -2214,10 +2125,12 @@ impl Sweeper_SweeperImpl {
             (*this).heap_,
         );
         if config.sweeping_type >= heap_sweeping_type::kIncremental {
-            Self::ScheduleLowPriorityIncrementalSweeping(this, optional_TimeDelta::new());
+            Self::ScheduleLowPriorityIncrementalSweeping(this, __Cr_optional_15d95::<TimeDelta>::__Cr_new_0c043());
             Self::ScheduleIncrementalSweeping(
                 this,
-                optional_TimeDelta::new_TimeDelta_ref_0(Self::kDelayWhileLowPrioritySweepingMakesProgress),
+                __Cr_optional_15d95::<TimeDelta>::__Cr_new_T_389_124fd(
+                    Self::kDelayWhileLowPrioritySweepingMakesProgress,
+                ),
             );
         }
         if config.sweeping_type >= heap_sweeping_type::kIncrementalAndConcurrent {
@@ -2234,8 +2147,8 @@ pub struct Sweeper_SweeperImpl_Start_Lambda {
 
 impl Sweeper_SweeperImpl_Start_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, runner: *const shared_ptr_TaskRunner) -> bool {
-        (*runner).to_bool()
+    pub unsafe fn call(this: *const Self, runner: *const shared_ptr<TaskRunner, *mut TaskRunner>) -> bool {
+        (*runner).__Cr_to_bool_const_8afed()
             && {
                 let this_1 = (*runner).op_arrow() as *const TaskRunner;
                 ((**(this_1 as *const *const TaskRunner_vtable)).NonNestableTasksEnabled)(this_1)
@@ -2256,7 +2169,9 @@ impl Sweeper_SweeperImpl {
             // Low priority task made progress. Reschedule with delay.
             Self::ScheduleIncrementalSweeping(
                 this,
-                optional_TimeDelta::new_TimeDelta_ref_0(Self::kDelayWhileLowPrioritySweepingMakesProgress),
+                __Cr_optional_15d95::<TimeDelta>::__Cr_new_T_389_124fd(
+                    Self::kDelayWhileLowPrioritySweepingMakesProgress,
+                ),
             );
             return;
         }
@@ -2266,7 +2181,7 @@ impl Sweeper_SweeperImpl {
             sweeper_sweeper_impl_sweep_result::kInProgress => {
                 Self::ScheduleIncrementalSweeping(
                     this,
-                    optional_TimeDelta::new_TimeDelta_ref_0(Self::kDelayForRegularPrioritySweeping),
+                    __Cr_optional_15d95::<TimeDelta>::__Cr_new_T_389_124fd(Self::kDelayForRegularPrioritySweeping),
                 );
                 return;
             }
@@ -2275,7 +2190,9 @@ impl Sweeper_SweeperImpl {
                 // making progress.
                 Self::ScheduleIncrementalSweeping(
                     this,
-                    optional_TimeDelta::new_TimeDelta_ref_0(Self::kDelayWhileConcurrentSweepingMakesProgress),
+                    __Cr_optional_15d95::<TimeDelta>::__Cr_new_T_389_124fd(
+                        Self::kDelayWhileConcurrentSweepingMakesProgress,
+                    ),
                 );
                 return;
             }
@@ -2291,13 +2208,15 @@ impl Sweeper_SweeperImpl {
             sweeper_sweeper_impl_sweep_result::kFullyDone => return,
             sweeper_sweeper_impl_sweep_result::kInProgress => {
                 // More work to do. Continue sweeping with low priority.
-                Self::ScheduleLowPriorityIncrementalSweeping(this, optional_TimeDelta::new());
+                Self::ScheduleLowPriorityIncrementalSweeping(this, __Cr_optional_15d95::<TimeDelta>::__Cr_new_0c043());
                 return;
             }
             sweeper_sweeper_impl_sweep_result::kMainThreadDoneConcurrentInProgress => {
                 Self::ScheduleLowPriorityIncrementalSweeping(
                     this,
-                    optional_TimeDelta::new_TimeDelta_ref_0(Self::kDelayWhileLowPrioritySweepingMakesProgress),
+                    __Cr_optional_15d95::<TimeDelta>::__Cr_new_T_389_124fd(
+                        Self::kDelayWhileLowPrioritySweepingMakesProgress,
+                    ),
                 );
                 return;
             }
@@ -2315,23 +2234,24 @@ impl Sweeper_SweeperImpl {
     ) -> bool {
         // Bail out if there's no empty large pages that could be freed and be
         // reused for a large allocation.
-        if ThreadSafeStack_SweptPageState::IsEmpty(&raw const (*this).empty_large_pages_.swept_unfinalized_pages)
-            && ThreadSafeStack_BasePage_ptr::IsEmpty(&raw const (*this).empty_large_pages_.unswept_pages)
+        if ThreadSafeStack::<SweepingState_SweptPageState>::IsEmpty(
+            &raw const (*this).empty_large_pages_.swept_unfinalized_pages,
+        ) && ThreadSafeStack::<*mut BasePage>::IsEmpty(&raw const (*this).empty_large_pages_.unswept_pages)
         {
             return false;
         }
-        let _incremental_sweep_scope = rt::scoped(StatsCollector_InternalScope_0_0::new(
+        let _incremental_sweep_scope = rt::scoped(StatsCollector_InternalScope::<0, 0>::new(
             (*this).stats_collector_,
             StatsCollector::kIncrementalSweep,
         ));
-        let _sweep_on_allocation_scope = rt::scoped(StatsCollector_InternalScope_1_0::new(
+        let _sweep_on_allocation_scope = rt::scoped(StatsCollector_InternalScope::<1, 0>::new(
             (*this).stats_collector_,
             StatsCollector::kSweepOnAllocation,
         ));
         rt::local!(sweeping_in_progress, Sweeper_SweeperImpl_MutatorThreadSweepingScope);
         Sweeper_SweeperImpl_MutatorThreadSweepingScope::ctor(sweeping_in_progress, this);
         let _sweeping_in_progress = rt::guard(sweeping_in_progress);
-        let deadline: TimeTicks = TimeTicks::Now().base.op_add(max_duration);
+        let deadline = TimeTicks::Now().base.time_internal_op_add_TimeDelta_const_e8bf3(max_duration);
         let mut finalizer = SweepFinalizer::new(
             (*this).platform_,
             (*this).stats_collector_,
@@ -2387,29 +2307,31 @@ impl Sweeper_SweeperImpl {
             // page pool and can be reused without increasing memory footprint.
             return false;
         }
-        let space_state: *mut SweepingState =
-            SpaceStates::op_index(&raw mut (*this).space_states_, BaseSpace::index(space));
+        let space_state = SpaceStates::op_index(&raw mut (*this).space_states_, BaseSpace::index(space));
         // Bail out if there's no empty pages and no pages to be processed for the
         // specific space at this moment.
-        if ThreadSafeStack_SweptPageState::IsEmpty(&raw const (*this).empty_normal_pages_.swept_unfinalized_pages)
-            && ThreadSafeStack_BasePage_ptr::IsEmpty(&raw const (*this).empty_normal_pages_.unswept_pages)
-            && ThreadSafeStack_SweptPageState::IsEmpty(&raw const (*space_state).swept_unfinalized_pages)
-            && ThreadSafeStack_BasePage_ptr::IsEmpty(&raw const (*space_state).unswept_pages)
+        if ThreadSafeStack::<SweepingState_SweptPageState>::IsEmpty(
+            &raw const (*this).empty_normal_pages_.swept_unfinalized_pages,
+        ) && ThreadSafeStack::<*mut BasePage>::IsEmpty(&raw const (*this).empty_normal_pages_.unswept_pages)
+            && ThreadSafeStack::<SweepingState_SweptPageState>::IsEmpty(
+                &raw const (*space_state).swept_unfinalized_pages,
+            )
+            && ThreadSafeStack::<*mut BasePage>::IsEmpty(&raw const (*space_state).unswept_pages)
         {
             return false;
         }
-        let _incremental_sweep_scope = rt::scoped(StatsCollector_InternalScope_0_0::new(
+        let _incremental_sweep_scope = rt::scoped(StatsCollector_InternalScope::<0, 0>::new(
             (*this).stats_collector_,
             StatsCollector::kIncrementalSweep,
         ));
-        let _sweep_on_allocation_scope = rt::scoped(StatsCollector_InternalScope_1_0::new(
+        let _sweep_on_allocation_scope = rt::scoped(StatsCollector_InternalScope::<1, 0>::new(
             (*this).stats_collector_,
             StatsCollector::kSweepOnAllocation,
         ));
         rt::local!(sweeping_in_progress, Sweeper_SweeperImpl_MutatorThreadSweepingScope);
         Sweeper_SweeperImpl_MutatorThreadSweepingScope::ctor(sweeping_in_progress, this);
         let _sweeping_in_progress = rt::guard(sweeping_in_progress);
-        let deadline: TimeTicks = TimeTicks::Now().base.op_add(max_duration);
+        let deadline = TimeTicks::Now().base.time_internal_op_add_TimeDelta_const_e8bf3(max_duration);
         let mut finalizer = SweepFinalizer::new(
             (*this).platform_,
             (*this).stats_collector_,
@@ -2507,7 +2429,7 @@ impl Sweeper_SweeperImpl {
             return false;
         }
         {
-            let mut stats_scope = optional_InternalScope_0_0::new();
+            let mut stats_scope = optional_InternalScope_0_0::__Cr_new_5e35f();
             let _stats_scope = rt::guard(&raw mut stats_scope);
             if (*this).config_.sweeping_type != heap_sweeping_type::kAtomic {
                 optional_InternalScope_0_0::emplace_StatsCollector_ptr_ref_ScopeId_0(
@@ -2516,7 +2438,7 @@ impl Sweeper_SweeperImpl {
                     &mut StatsCollector::kIncrementalSweep,
                 );
             }
-            let _inner_scope = rt::scoped(StatsCollector_InternalScope_0_0::new(
+            let _inner_scope = rt::scoped(StatsCollector_InternalScope::<0, 0>::new(
                 (*this).stats_collector_,
                 StatsCollector::kSweepFinish,
             ));
@@ -2579,16 +2501,18 @@ impl Sweeper_SweeperImpl {
         ) {
             return;
         }
-        if !ThreadSafeStack_SweptPageState::IsEmpty(&raw const (*this).empty_normal_pages_.swept_unfinalized_pages)
-            || !ThreadSafeStack_SweptPageState::IsEmpty(&raw const (*this).empty_large_pages_.swept_unfinalized_pages)
-        {
+        if !ThreadSafeStack::<SweepingState_SweptPageState>::IsEmpty(
+            &raw const (*this).empty_normal_pages_.swept_unfinalized_pages,
+        ) || !ThreadSafeStack::<SweepingState_SweptPageState>::IsEmpty(
+            &raw const (*this).empty_large_pages_.swept_unfinalized_pages,
+        ) {
             return;
         }
         // All pages have also been finalized. Finalizing pages likely occurred on
         // allocation, in which sweeping is not finalized even though all work is
         // done.
         {
-            let _stats_scope = rt::scoped(StatsCollector_InternalScope_0_0::new(
+            let _stats_scope = rt::scoped(StatsCollector_InternalScope::<0, 0>::new(
                 (*this).stats_collector_,
                 StatsCollector::kSweepFinishIfOutOfWork,
             ));
@@ -2607,7 +2531,7 @@ pub struct Sweeper_SweeperImpl_FinishIfOutOfWork_Lambda {
 impl Sweeper_SweeperImpl_FinishIfOutOfWork_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, state: *const SweepingState) -> bool {
-        !ThreadSafeStack_SweptPageState::IsEmpty(&raw const (*state).swept_unfinalized_pages)
+        !ThreadSafeStack::<SweepingState_SweptPageState>::IsEmpty(&raw const (*state).swept_unfinalized_pages)
     }
 }
 
@@ -2655,7 +2579,7 @@ impl Sweeper_SweeperImpl {
         // Synchronize with the concurrent sweeper and call remaining finalizers.
         Self::SynchronizeAndFinalizeConcurrentAndIncrementalSweeping(this);
         // Clear space taken up by sweeper metadata.
-        SpaceStates::clear(&raw mut (*this).space_states_);
+        SpaceStates::__Cr_clear_16cfd(&raw mut (*this).space_states_);
         (*this).is_in_progress_ = false;
         (*this).notify_done_pending_ = true;
         (*this).unused_destroyed_normal_pages_ = 0;
@@ -2698,7 +2622,7 @@ impl Sweeper_SweeperImpl {
         Sweeper_SweeperImpl_MutatorThreadSweepingScope::ctor(sweeping_in_progress, this);
         let _sweeping_in_progress = rt::guard(sweeping_in_progress);
         {
-            let _stats_scope = rt::scoped(StatsCollector_InternalScope_0_0::new(
+            let _stats_scope = rt::scoped(StatsCollector_InternalScope::<0, 0>::new(
                 (*this).stats_collector_,
                 StatsCollector::kIncrementalSweep,
             ));
@@ -2712,7 +2636,7 @@ impl Sweeper_SweeperImpl {
                 empty_page_handling::kDestroy,
             );
             {
-                let _inner_stats_scope = rt::scoped(StatsCollector_InternalScope_0_0::new_const_i8_ptr_f64_9aa0(
+                let _inner_stats_scope = rt::scoped(StatsCollector_InternalScope::<0, 0>::new_ScopeId::<*const i8>(
                     (*this).stats_collector_,
                     internal_scope_id,
                     c"max_duration_ms".as_ptr(),
@@ -2720,7 +2644,7 @@ impl Sweeper_SweeperImpl {
                     c"sweeping_mode".as_ptr(),
                     ToString(sweeping_mode),
                 ));
-                let deadline: TimeTicks = TimeTicks::Now().base.op_add(max_duration);
+                let deadline = TimeTicks::Now().base.time_internal_op_add_TimeDelta_const_e8bf3(max_duration);
                 if !MutatorThreadSweeper::FinalizeAndSweepWithDeadline(
                     &raw mut sweeper,
                     StatsCollector::kSweepFinalizeEmptyPages,
@@ -2768,7 +2692,7 @@ impl Sweeper_SweeperImpl {
         this: *mut Self,
         observer: *mut Sweeper_SweepingOnMutatorThreadObserver,
     ) {
-        vector_064c::push_back(&raw mut (*this).mutator_thread_sweeping_observers_, &raw const observer);
+        vector_064c::__Cr_push_back_T_7444b(&raw mut (*this).mutator_thread_sweeping_observers_, observer);
     }
 
     #[inline]
@@ -2776,12 +2700,15 @@ impl Sweeper_SweeperImpl {
         this: *mut Self,
         observer: *mut Sweeper_SweepingOnMutatorThreadObserver,
     ) {
-        let it = find_c821(
+        let it = __Cr_find_T_T_T_232_a6d55::<Sweeper_SweepingOnMutatorThreadObserver>(
             vector_064c::begin(&raw mut (*this).mutator_thread_sweeping_observers_),
             vector_064c::end(&raw mut (*this).mutator_thread_sweeping_observers_),
             &raw const observer,
         );
-        vector_064c::erase(&raw mut (*this).mutator_thread_sweeping_observers_, __wrap_iter_2ef9::new_3a8c(it));
+        vector_064c::__Cr_erase_T_95407(
+            &raw mut (*this).mutator_thread_sweeping_observers_,
+            __wrap_iter::<*const *mut Sweeper_SweepingOnMutatorThreadObserver>::new_T_56(it),
+        );
     }
 }
 
@@ -2803,8 +2730,10 @@ impl Sweeper_SweeperImpl_MutatorThreadSweepingScope {
     pub unsafe fn ctor(this: *mut Self, sweeper: *mut Sweeper_SweeperImpl) {
         (*this).sweeper_ = sweeper;
         (*(*this).sweeper_).is_sweeping_on_mutator_thread_ = true;
-        let range_1: *mut vector_064c = &raw mut (*(*this).sweeper_).mutator_thread_sweeping_observers_;
-        for observer in rt::values(vector_064c::begin(range_1).__i_, vector_064c::end(range_1).__i_) {
+        for observer in rt::values(
+            vector_064c::begin(&raw mut (*(*this).sweeper_).mutator_thread_sweeping_observers_).__i_,
+            vector_064c::end(&raw mut (*(*this).sweeper_).mutator_thread_sweeping_observers_).__i_,
+        ) {
             SweepingOnMutatorThreadForGlobalHandlesObserver::Start(
                 observer as *mut SweepingOnMutatorThreadForGlobalHandlesObserver,
             );
@@ -2814,8 +2743,10 @@ impl Sweeper_SweeperImpl_MutatorThreadSweepingScope {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*(*this).sweeper_).is_sweeping_on_mutator_thread_ = false;
-        let range_1: *mut vector_064c = &raw mut (*(*this).sweeper_).mutator_thread_sweeping_observers_;
-        for observer in rt::values(vector_064c::begin(range_1).__i_, vector_064c::end(range_1).__i_) {
+        for observer in rt::values(
+            vector_064c::begin(&raw mut (*(*this).sweeper_).mutator_thread_sweeping_observers_).__i_,
+            vector_064c::end(&raw mut (*(*this).sweeper_).mutator_thread_sweeping_observers_).__i_,
+        ) {
             SweepingOnMutatorThreadForGlobalHandlesObserver::End(
                 observer as *mut SweepingOnMutatorThreadForGlobalHandlesObserver,
             );
@@ -2880,29 +2811,29 @@ impl Sweeper_SweeperImpl_IncrementalSweepTask {
     #[inline]
     pub unsafe fn Post(
         sweeper: *mut Sweeper_SweeperImpl,
-        runner: *const shared_ptr_TaskRunner,
+        runner: *const shared_ptr<TaskRunner, *mut TaskRunner>,
         priority: TaskPriority,
-        mut delay: optional_TimeDelta,
+        mut delay: __Cr_optional_15d95<TimeDelta>,
     ) -> SingleThreadedHandle {
-        let mut task = make_unique_e95b(sweeper, priority);
+        let mut task = make_unique_T_712::<Self>(Self::new(sweeper, priority));
         let _task = rt::guard(&raw mut task);
         let mut handle = SingleThreadedHandle::new_SingleThreadedHandle_ref((*task.op_arrow()).handle_);
         let _handle = rt::guard(&raw mut handle);
-        if delay.base.base.base.base.base.has_value() {
+        if delay.base.base.base.base.base.__Cr_has_value_const_bef97() {
             TaskRunner::PostNonNestableDelayedTask(
                 (*runner).op_arrow(),
-                __Cr_unique_ptr_Task_abff1::new_fa26(&raw mut task),
-                TimeDelta::InSecondsF(optional_TimeDelta::op_arrow(&raw mut delay)),
+                __Cr_unique_ptr_Task_abff1::__Cr_new_T_192_5224d::<Self>(&raw mut task),
+                TimeDelta::InSecondsF(__Cr_optional_15d95::<TimeDelta>::__Cr_op_arrow_020a9(&raw mut delay)),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_dfca3.p() }),
             );
         } else {
             TaskRunner::PostNonNestableTask(
                 (*runner).op_arrow(),
-                __Cr_unique_ptr_Task_abff1::new_fa26(&raw mut task),
+                __Cr_unique_ptr_Task_abff1::__Cr_new_T_192_5224d::<Self>(&raw mut task),
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_bbc3b.p() }),
             );
         }
-        _handle.forget();
+        core::mem::forget(_handle);
         handle
     }
 
@@ -2985,8 +2916,8 @@ impl Sweeper_SweeperImpl {
     }
 
     #[inline]
-    pub unsafe fn ScheduleIncrementalSweeping(this: *mut Self, delay: optional_TimeDelta) {
-        if !(*this).foreground_task_runner_.to_bool() {
+    pub unsafe fn ScheduleIncrementalSweeping(this: *mut Self, delay: __Cr_optional_15d95<TimeDelta>) {
+        if !(*this).foreground_task_runner_.__Cr_to_bool_const_8afed() {
             return;
         }
         (*this).low_priority_task_ran_ = false;
@@ -3004,8 +2935,8 @@ impl Sweeper_SweeperImpl {
     }
 
     #[inline]
-    pub unsafe fn ScheduleLowPriorityIncrementalSweeping(this: *mut Self, delay: optional_TimeDelta) {
-        if !(*this).low_priority_foreground_task_runner_.to_bool() {
+    pub unsafe fn ScheduleLowPriorityIncrementalSweeping(this: *mut Self, delay: __Cr_optional_15d95<TimeDelta>) {
+        if !(*this).low_priority_foreground_task_runner_.__Cr_to_bool_const_8afed() {
             return;
         }
         SingleThreadedHandle::CancelIfNonEmpty(&raw mut (*this).incremental_sweeper_low_priority_handle_);
@@ -3028,15 +2959,15 @@ impl Sweeper_SweeperImpl {
             &mut rt::scoped(((**((*this).platform_ as *const *const Platform_vtable)).PostJob)(
                 (*this).platform_,
                 kBackgroundRegularPriority,
-                rt::same_bytes(__Cr_unique_ptr_JobTask_1a2db::new_48bb(
-                    &mut rt::scoped(make_unique_eaf9(
+                rt::same_bytes(__Cr_unique_ptr_JobTask_1a2db::__Cr_new_T_192_5224d::<ConcurrentSweepTask>(
+                    &mut rt::scoped(make_unique_T_712::<ConcurrentSweepTask>(ConcurrentSweepTask::new(
                         (*this).platform_,
                         RawHeap::heap((*this).heap_),
                         &raw mut (*this).space_states_,
                         &raw mut (*this).empty_normal_pages_,
                         &raw mut (*this).empty_large_pages_,
                         (*this).config_.free_memory_handling,
-                    ))
+                    )))
                     .0,
                 )),
             ))
@@ -3081,10 +3012,10 @@ impl Sweeper_SweeperImpl {
 impl Sweeper {
     pub unsafe fn ctor(this: *mut Self, heap: *mut HeapBase) {
         (*this).heap_ = heap;
-        (*this).impl_ = make_unique_SweeperImpl_HeapBase_ref_0(heap);
+        (*this).impl_ = make_unique_SweeperImpl_0(heap);
     }
 
-    pub unsafe fn dtor(this: *mut Self) { unique_ptr_SweeperImpl::dtor(&raw mut (*this).impl_); }
+    pub unsafe fn dtor(this: *mut Self) { unique_ptr_SweeperImpl::__Cr_dtor_e1256(&raw mut (*this).impl_); }
 
     pub unsafe fn Start(this: *mut Self, config: SweepingConfig) {
         Sweeper_SweeperImpl::Start((*this).impl_.op_arrow(), config);

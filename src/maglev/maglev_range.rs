@@ -4,17 +4,17 @@
 //
 // From src/maglev/maglev-range.h
 
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::lib::__algorithm::ranges_max_element::max_element;
 use crate::lib::__algorithm::ranges_min_element::min_element;
 use crate::lib::__functional::identity::identity;
 use crate::lib::__functional::ranges_operations::less;
 use crate::lib::__math::abs::abs_i32;
 use crate::lib::__math::traits::isfinite_f64;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::src::base::bits::SignedMulOverflow64;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::common::globals::{kMaxSafeInteger, kMinSafeInteger};
-use crate::src::copies::lib::__optional::optional::optional_isize;
 use crate::src::objects::smi::Smi;
 
 #[inline]
@@ -30,8 +30,8 @@ pub unsafe fn IsSafeInteger(value: f64) -> bool {
     if value != rt::math::trunc(value) {
         return false;
     }
-    let max: f64 = kMaxSafeInteger;
-    let min: f64 = kMinSafeInteger;
+    let max = kMaxSafeInteger;
+    let min = kMinSafeInteger;
     value >= min && value <= max
 }
 
@@ -60,19 +60,19 @@ impl Range {
     pub unsafe fn new(value: isize) -> Self { Self::new_isize(value, value) }
 
     #[inline]
-    pub unsafe fn min(this: *const Self) -> optional_isize {
+    pub unsafe fn min(this: *const Self) -> __Cr_optional_15d95<isize> {
         if (*this).min_ == Self::kInfMin {
-            return optional_isize::new();
+            return __Cr_optional_15d95::<isize>::__Cr_new_9baca();
         }
-        optional_isize::new_isize_ref_0((*this).min_)
+        __Cr_optional_15d95::<isize>::__Cr_new_T_389_124fd((*this).min_)
     }
 
     #[inline]
-    pub unsafe fn max(this: *const Self) -> optional_isize {
+    pub unsafe fn max(this: *const Self) -> __Cr_optional_15d95<isize> {
         if (*this).max_ == Self::kInfMax {
-            return optional_isize::new();
+            return __Cr_optional_15d95::<isize>::__Cr_new_9baca();
         }
-        optional_isize::new_isize_ref_0((*this).max_)
+        __Cr_optional_15d95::<isize>::__Cr_new_T_389_124fd((*this).max_)
     }
 
     #[inline]
@@ -156,8 +156,8 @@ impl Range {
         if r2.is_empty() {
             return r1;
         }
-        let min: isize = r1.min_.min(r2.min_);
-        let max: isize = r1.max_.max(r2.max_);
+        let min = r1.min_.min(r2.min_);
+        let max = r1.max_.max(r2.max_);
         Self::new_isize(min, max)
     }
 
@@ -166,8 +166,8 @@ impl Range {
         if r1.is_empty() || r2.is_empty() {
             return Self::Empty();
         }
-        let min: isize = r1.min_.max(r2.min_);
-        let max: isize = r1.max_.min(r2.max_);
+        let min = r1.min_.max(r2.min_);
+        let max = r1.max_.min(r2.max_);
         if min <= max {
             return Self::new_isize(min, max);
         }
@@ -238,14 +238,14 @@ impl Range {
         if r1.is_empty() || r2.is_empty() {
             return Self::Empty();
         }
-        let mut min: isize = Self::kInfMin;
+        let mut min = Self::kInfMin;
         if r1.min_ != Self::kInfMin && r2.min_ != Self::kInfMin {
             min = r1.min_.wrapping_add(r2.min_);
             if !IsSafeInteger_isize(min) {
                 min = Self::kInfMin;
             }
         }
-        let mut max: isize = Self::kInfMax;
+        let mut max = Self::kInfMax;
         if r1.max_ != Self::kInfMax && r2.max_ != Self::kInfMax {
             max = r1.max_.wrapping_add(r2.max_);
             if !IsSafeInteger_isize(max) {
@@ -313,9 +313,9 @@ impl Range {
         if r1.is_empty() || r2.is_empty() {
             return Self::Empty();
         }
-        let mut bound: isize = Self::kInfMax;
+        let mut bound = Self::kInfMax;
         if r2.min_ != Self::kInfMin && r2.max_ != Self::kInfMax {
-            let divisor_max: isize = abs_i32(r2.min_).max(abs_i32(r2.max_));
+            let divisor_max = abs_i32(r2.min_).max(abs_i32(r2.max_));
             // A zero divisor deopts, so no value flows out of the node.
             if divisor_max == 0 {
                 return Self::Empty();
@@ -454,8 +454,8 @@ impl Range {
             max_rhs = 31;
             min_rhs = 0;
         }
-        let min: isize = min_lhs.wrapping_shr(min_rhs as u32).min(min_lhs.wrapping_shr(max_rhs as u32));
-        let max: isize = max_lhs.wrapping_shr(min_rhs as u32).max(max_lhs.wrapping_shr(max_rhs as u32));
+        let min = min_lhs.wrapping_shr(min_rhs as u32).min(min_lhs.wrapping_shr(max_rhs as u32));
+        let max = max_lhs.wrapping_shr(min_rhs as u32).max(max_lhs.wrapping_shr(max_rhs as u32));
         Self::new_isize(min, max)
     }
 
@@ -473,8 +473,8 @@ impl Range {
             max_rhs = 31;
             min_rhs = 0;
         }
-        let min: isize = min_lhs.wrapping_shr(max_rhs as u32);
-        let max: isize = max_lhs.wrapping_shr(min_rhs as u32);
+        let min = min_lhs.wrapping_shr(max_rhs as u32);
+        let max = max_lhs.wrapping_shr(min_rhs as u32);
         Self::new_isize(min, max)
     }
 

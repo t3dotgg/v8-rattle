@@ -4,7 +4,9 @@
 //
 // From include/v8-debug.h
 
-use crate::include::v8_local_handle::{Local_Context, Local_Function};
+use crate::include::v8_context::Context;
+use crate::include::v8_function::Function;
+use crate::include::v8_local_handle::Local;
 use crate::include::v8_script::Location;
 
 // *
@@ -74,23 +76,23 @@ impl StackTrace {
 #[derive(Clone, Copy)]
 pub struct StackTrace_ScriptIdAndContext {
     pub id: i32,
-    pub context: Local_Context,
+    pub context: Local<Context>,
 }
 
 impl StackTrace_ScriptIdAndContext {
     #[inline]
-    pub unsafe fn new() -> Self { Self { id: 0, context: Local_Context::new() } }
+    pub unsafe fn new() -> Self { Self { id: 0, context: Local::<Context>::new() } }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StackTrace_ScriptData {
     pub id: i32,
-    pub function: Local_Function,
-    pub context: Local_Context,
+    pub function: Local<Function>,
+    pub context: Local<Context>,
 }
 
 impl StackTrace_ScriptData {
     #[inline]
-    pub unsafe fn new() -> Self { Self { id: 0, function: Local_Function::new(), context: Local_Context::new() } }
+    pub unsafe fn new() -> Self { Self { id: 0, function: Local::<Function>::new(), context: Local::<Context>::new() } }
 }

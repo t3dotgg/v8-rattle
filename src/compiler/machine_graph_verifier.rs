@@ -4,10 +4,11 @@
 //
 // From src/compiler/machine-graph-verifier.cc, src/compiler/machine-graph-verifier.h
 
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
 use crate::lib::sstream::{ostringstream, stringstream};
 use crate::lib::string::string;
-use crate::src::base::logging::{CmpEQImpl_i32_i32, V8_Fatal};
+use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf, base_CmpEQImpl_T_T_424_b1995};
 use crate::src::codegen::machine_type::{
     ElementSizeLog2Of, IsAnyCompressed, IsAnyTagged, MachineRepresentation, MachineType, machine_representation,
     op_shl_MachineRepresentation,
@@ -24,17 +25,16 @@ use crate::src::compiler::opcodes::IrOpcode;
 use crate::src::compiler::operator::{Operator, op_shl};
 use crate::src::compiler::schedule::{BasicBlock, Schedule};
 use crate::src::compiler::turbofan_graph::TFGraph;
-use crate::src::copies::base::logging::{CmpEQImpl_44dc, CmpGEImpl_i32_i32};
-use crate::src::copies::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
+use crate::src::copies::base::logging::CmpGEImpl_i32_i32;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{ZoneVector_MachineRepresentation, internal_ZoneVector_BasicBlock_ptr_6b328};
+use crate::src::zone::zone_containers::ZoneVector;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineRepresentationInferrer {
     pub schedule_: *const Schedule,
     pub linkage_: *const Linkage,
-    pub representation_vector_: ZoneVector_MachineRepresentation,
+    pub representation_vector_: ZoneVector<u8>,
     pub current_block_: *mut BasicBlock,
 }
 
@@ -49,7 +49,7 @@ impl MachineRepresentationInferrer {
         let mut this = Self {
             schedule_: schedule,
             linkage_: linkage,
-            representation_vector_: ZoneVector_MachineRepresentation::new_usize(
+            representation_vector_: ZoneVector::<u8>::new_usize_T_Zone_ptr(
                 TFGraph::NodeCount(graph),
                 machine_representation::kNone,
                 zone,
@@ -67,7 +67,7 @@ impl MachineRepresentationInferrer {
 
     #[inline]
     pub unsafe fn GetRepresentation(this: *const Self, node: *const Node) -> MachineRepresentation {
-        *ZoneVector_MachineRepresentation::at_const(&raw const (*this).representation_vector_, Node::id(node) as usize)
+        *ZoneVector::<u8>::at_const(&raw const (*this).representation_vector_, Node::id(node) as usize)
     }
 
     #[inline]
@@ -89,10 +89,9 @@ impl MachineRepresentationInferrer {
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
         let blocks = Schedule::all_blocks((*this).schedule_);
-        let range_1: *const internal_ZoneVector_BasicBlock_ptr_6b328 = blocks;
         for block in rt::values(
-            internal_ZoneVector_BasicBlock_ptr_6b328::begin_const(range_1),
-            internal_ZoneVector_BasicBlock_ptr_6b328::end_const(range_1),
+            ZoneVector::<*mut BasicBlock>::begin_const(blocks),
+            ZoneVector::<*mut BasicBlock>::end_const(blocks),
         ) {
             (*this).current_block_ = block;
             let mut i: usize = 0;
@@ -107,95 +106,75 @@ impl MachineRepresentationInferrer {
                 }
                 match Node::opcode(node) {
                     IrOpcode::kParameter => {
-                        *ZoneVector_MachineRepresentation::op_index(
-                            &raw mut (*this).representation_vector_,
-                            Node::id(node) as usize,
-                        ) = Linkage::GetParameterType((*this).linkage_, ParameterIndexOf(Node::op(node)))
-                            .representation();
+                        *ZoneVector::<u8>::op_index(&raw mut (*this).representation_vector_, Node::id(node) as usize) =
+                            Linkage::GetParameterType((*this).linkage_, ParameterIndexOf(Node::op(node)))
+                                .representation();
                     }
                     IrOpcode::kReturn => {
-                        *ZoneVector_MachineRepresentation::op_index(
-                            &raw mut (*this).representation_vector_,
-                            Node::id(node) as usize,
-                        ) = Self::PromoteRepresentation(
-                            this,
-                            Linkage::GetReturnType((*this).linkage_, 0).representation(),
-                        );
+                        *ZoneVector::<u8>::op_index(&raw mut (*this).representation_vector_, Node::id(node) as usize) =
+                            Self::PromoteRepresentation(
+                                this,
+                                Linkage::GetReturnType((*this).linkage_, 0).representation(),
+                            );
                     }
                     IrOpcode::kProjection => {
-                        *ZoneVector_MachineRepresentation::op_index(
-                            &raw mut (*this).representation_vector_,
-                            Node::id(node) as usize,
-                        ) = NodeProperties::GetProjectionType(node);
+                        *ZoneVector::<u8>::op_index(&raw mut (*this).representation_vector_, Node::id(node) as usize) =
+                            NodeProperties::GetProjectionType(node);
                     }
                     IrOpcode::kTypedStateValues => {
-                        *ZoneVector_MachineRepresentation::op_index(
-                            &raw mut (*this).representation_vector_,
-                            Node::id(node) as usize,
-                        ) = machine_representation::kNone;
+                        *ZoneVector::<u8>::op_index(&raw mut (*this).representation_vector_, Node::id(node) as usize) =
+                            machine_representation::kNone;
                     }
                     IrOpcode::kWord32AtomicLoad | IrOpcode::kWord64AtomicLoad => {
-                        *ZoneVector_MachineRepresentation::op_index(
-                            &raw mut (*this).representation_vector_,
-                            Node::id(node) as usize,
-                        ) = Self::PromoteRepresentation(
-                            this,
-                            AtomicLoadParametersOf(Node::op(node)).representation().representation(),
-                        );
+                        *ZoneVector::<u8>::op_index(&raw mut (*this).representation_vector_, Node::id(node) as usize) =
+                            Self::PromoteRepresentation(
+                                this,
+                                AtomicLoadParametersOf(Node::op(node)).representation().representation(),
+                            );
                     }
                     IrOpcode::kLoad
                     | IrOpcode::kLoadImmutable
                     | IrOpcode::kTrappingLoad
                     | IrOpcode::kLoadTrapOnNull => {
-                        *ZoneVector_MachineRepresentation::op_index(
-                            &raw mut (*this).representation_vector_,
-                            Node::id(node) as usize,
-                        ) = Self::PromoteRepresentation(this, LoadRepresentationOf(Node::op(node)).representation());
+                        *ZoneVector::<u8>::op_index(&raw mut (*this).representation_vector_, Node::id(node) as usize) =
+                            Self::PromoteRepresentation(this, LoadRepresentationOf(Node::op(node)).representation());
                     }
                     IrOpcode::kLoadFramePointer
                     | IrOpcode::kLoadParentFramePointer
                     | IrOpcode::kStackSlot
                     | IrOpcode::kLoadRootRegister
                     | IrOpcode::kLoadStackPointer => {
-                        *ZoneVector_MachineRepresentation::op_index(
-                            &raw mut (*this).representation_vector_,
-                            Node::id(node) as usize,
-                        ) = MachineType::PointerRepresentation();
+                        *ZoneVector::<u8>::op_index(&raw mut (*this).representation_vector_, Node::id(node) as usize) =
+                            MachineType::PointerRepresentation();
                     }
                     IrOpcode::kUnalignedLoad => {
-                        *ZoneVector_MachineRepresentation::op_index(
-                            &raw mut (*this).representation_vector_,
-                            Node::id(node) as usize,
-                        ) = Self::PromoteRepresentation(this, LoadRepresentationOf(Node::op(node)).representation());
+                        *ZoneVector::<u8>::op_index(&raw mut (*this).representation_vector_, Node::id(node) as usize) =
+                            Self::PromoteRepresentation(this, LoadRepresentationOf(Node::op(node)).representation());
                     }
                     IrOpcode::kPhi => {
-                        *ZoneVector_MachineRepresentation::op_index(
-                            &raw mut (*this).representation_vector_,
-                            Node::id(node) as usize,
-                        ) = PhiRepresentationOf(Node::op(node));
+                        *ZoneVector::<u8>::op_index(&raw mut (*this).representation_vector_, Node::id(node) as usize) =
+                            PhiRepresentationOf(Node::op(node));
                     }
                     IrOpcode::kCall => {
                         let call_descriptor = CallDescriptorOf(Node::op(node));
                         if CallDescriptor::ReturnCount(call_descriptor) > 0 {
-                            *ZoneVector_MachineRepresentation::op_index(
+                            *ZoneVector::<u8>::op_index(
                                 &raw mut (*this).representation_vector_,
                                 Node::id(node) as usize,
                             ) = CallDescriptor::GetReturnType(call_descriptor, 0).representation();
                         } else {
-                            *ZoneVector_MachineRepresentation::op_index(
+                            *ZoneVector::<u8>::op_index(
                                 &raw mut (*this).representation_vector_,
                                 Node::id(node) as usize,
                             ) = machine_representation::kTagged;
                         }
                     }
                     IrOpcode::kWord32AtomicStore | IrOpcode::kWord64AtomicStore => {
-                        *ZoneVector_MachineRepresentation::op_index(
-                            &raw mut (*this).representation_vector_,
-                            Node::id(node) as usize,
-                        ) = Self::PromoteRepresentation(
-                            this,
-                            (*AtomicStoreParametersOf(Node::op(node))).representation(),
-                        );
+                        *ZoneVector::<u8>::op_index(&raw mut (*this).representation_vector_, Node::id(node) as usize) =
+                            Self::PromoteRepresentation(
+                                this,
+                                (*AtomicStoreParametersOf(Node::op(node))).representation(),
+                            );
                     }
                     IrOpcode::kWord32AtomicPairLoad
                     | IrOpcode::kWord32AtomicPairStore
@@ -206,10 +185,8 @@ impl MachineRepresentationInferrer {
                     | IrOpcode::kWord32AtomicPairXor
                     | IrOpcode::kWord32AtomicPairExchange
                     | IrOpcode::kWord32AtomicPairCompareExchange => {
-                        *ZoneVector_MachineRepresentation::op_index(
-                            &raw mut (*this).representation_vector_,
-                            Node::id(node) as usize,
-                        ) = machine_representation::kWord32;
+                        *ZoneVector::<u8>::op_index(&raw mut (*this).representation_vector_, Node::id(node) as usize) =
+                            machine_representation::kWord32;
                     }
                     IrOpcode::kWord32AtomicExchange
                     | IrOpcode::kWord32AtomicCompareExchange
@@ -225,34 +202,23 @@ impl MachineRepresentationInferrer {
                     | IrOpcode::kWord64AtomicAnd
                     | IrOpcode::kWord64AtomicOr
                     | IrOpcode::kWord64AtomicXor => {
-                        *ZoneVector_MachineRepresentation::op_index(
-                            &raw mut (*this).representation_vector_,
-                            Node::id(node) as usize,
-                        ) = Self::PromoteRepresentation(this, AtomicOpType(Node::op(node)).representation());
+                        *ZoneVector::<u8>::op_index(&raw mut (*this).representation_vector_, Node::id(node) as usize) =
+                            Self::PromoteRepresentation(this, AtomicOpType(Node::op(node)).representation());
                     }
                     IrOpcode::kStore
                     | IrOpcode::kTrappingStore
                     | IrOpcode::kStoreTrapOnNull
                     | IrOpcode::kStoreTrustedPointer => {
-                        *ZoneVector_MachineRepresentation::op_index(
-                            &raw mut (*this).representation_vector_,
-                            Node::id(node) as usize,
-                        ) = Self::PromoteRepresentation(
-                            this,
-                            (*StoreRepresentationOf(Node::op(node))).representation(),
-                        );
+                        *ZoneVector::<u8>::op_index(&raw mut (*this).representation_vector_, Node::id(node) as usize) =
+                            Self::PromoteRepresentation(this, (*StoreRepresentationOf(Node::op(node))).representation());
                     }
                     IrOpcode::kUnalignedStore => {
-                        *ZoneVector_MachineRepresentation::op_index(
-                            &raw mut (*this).representation_vector_,
-                            Node::id(node) as usize,
-                        ) = Self::PromoteRepresentation(this, *UnalignedStoreRepresentationOf(Node::op(node)));
+                        *ZoneVector::<u8>::op_index(&raw mut (*this).representation_vector_, Node::id(node) as usize) =
+                            Self::PromoteRepresentation(this, *UnalignedStoreRepresentationOf(Node::op(node)));
                     }
                     IrOpcode::kHeapConstant => {
-                        *ZoneVector_MachineRepresentation::op_index(
-                            &raw mut (*this).representation_vector_,
-                            Node::id(node) as usize,
-                        ) = machine_representation::kTaggedPointer;
+                        *ZoneVector::<u8>::op_index(&raw mut (*this).representation_vector_, Node::id(node) as usize) =
+                            machine_representation::kTaggedPointer;
                     }
                     IrOpcode::kNumberConstant
                     | IrOpcode::kChangeBitToTagged
@@ -262,34 +228,24 @@ impl MachineRepresentationInferrer {
                     | IrOpcode::kChangeUint32ToTagged
                     | IrOpcode::kBitcastWordToTagged
                     | IrOpcode::kTaggedIndexConstant => {
-                        *ZoneVector_MachineRepresentation::op_index(
-                            &raw mut (*this).representation_vector_,
-                            Node::id(node) as usize,
-                        ) = machine_representation::kTagged;
+                        *ZoneVector::<u8>::op_index(&raw mut (*this).representation_vector_, Node::id(node) as usize) =
+                            machine_representation::kTagged;
                     }
                     IrOpcode::kCompressedHeapConstant => {
-                        *ZoneVector_MachineRepresentation::op_index(
-                            &raw mut (*this).representation_vector_,
-                            Node::id(node) as usize,
-                        ) = machine_representation::kCompressedPointer;
+                        *ZoneVector::<u8>::op_index(&raw mut (*this).representation_vector_, Node::id(node) as usize) =
+                            machine_representation::kCompressedPointer;
                     }
                     IrOpcode::kExternalConstant => {
-                        *ZoneVector_MachineRepresentation::op_index(
-                            &raw mut (*this).representation_vector_,
-                            Node::id(node) as usize,
-                        ) = MachineType::PointerRepresentation();
+                        *ZoneVector::<u8>::op_index(&raw mut (*this).representation_vector_, Node::id(node) as usize) =
+                            MachineType::PointerRepresentation();
                     }
                     IrOpcode::kBitcastTaggedToWord | IrOpcode::kBitcastTaggedToWordForTagAndSmiBits => {
-                        *ZoneVector_MachineRepresentation::op_index(
-                            &raw mut (*this).representation_vector_,
-                            Node::id(node) as usize,
-                        ) = MachineType::PointerRepresentation();
+                        *ZoneVector::<u8>::op_index(&raw mut (*this).representation_vector_, Node::id(node) as usize) =
+                            MachineType::PointerRepresentation();
                     }
                     IrOpcode::kBitcastWordToTaggedSigned => {
-                        *ZoneVector_MachineRepresentation::op_index(
-                            &raw mut (*this).representation_vector_,
-                            Node::id(node) as usize,
-                        ) = machine_representation::kTaggedSigned;
+                        *ZoneVector::<u8>::op_index(&raw mut (*this).representation_vector_, Node::id(node) as usize) =
+                            machine_representation::kTaggedSigned;
                     }
                     IrOpcode::kWord32Equal
                     | IrOpcode::kInt32LessThan
@@ -309,10 +265,8 @@ impl MachineRepresentationInferrer {
                     | IrOpcode::kFloat64LessThanOrEqual
                     | IrOpcode::kChangeTaggedToBit
                     | IrOpcode::kStackPointerGreaterThan => {
-                        *ZoneVector_MachineRepresentation::op_index(
-                            &raw mut (*this).representation_vector_,
-                            Node::id(node) as usize,
-                        ) = machine_representation::kBit;
+                        *ZoneVector::<u8>::op_index(&raw mut (*this).representation_vector_, Node::id(node) as usize) =
+                            machine_representation::kBit;
                     }
                     IrOpcode::kTruncateInt64ToInt32
                     | IrOpcode::kTruncateFloat32ToInt32
@@ -359,10 +313,8 @@ impl MachineRepresentationInferrer {
                     | IrOpcode::kUint32Div
                     | IrOpcode::kUint32Mod
                     | IrOpcode::kUint32MulHigh => {
-                        *ZoneVector_MachineRepresentation::op_index(
-                            &raw mut (*this).representation_vector_,
-                            Node::id(node) as usize,
-                        ) = machine_representation::kWord32;
+                        *ZoneVector::<u8>::op_index(&raw mut (*this).representation_vector_, Node::id(node) as usize) =
+                            machine_representation::kWord32;
                     }
                     IrOpcode::kChangeInt32ToInt64
                     | IrOpcode::kChangeUint32ToUint64
@@ -397,10 +349,8 @@ impl MachineRepresentationInferrer {
                     | IrOpcode::kUint64Div
                     | IrOpcode::kUint64Mod
                     | IrOpcode::kUint64MulHigh => {
-                        *ZoneVector_MachineRepresentation::op_index(
-                            &raw mut (*this).representation_vector_,
-                            Node::id(node) as usize,
-                        ) = machine_representation::kWord64;
+                        *ZoneVector::<u8>::op_index(&raw mut (*this).representation_vector_, Node::id(node) as usize) =
+                            machine_representation::kWord64;
                     }
                     IrOpcode::kRoundInt32ToFloat32
                     | IrOpcode::kRoundUint32ToFloat32
@@ -422,10 +372,8 @@ impl MachineRepresentationInferrer {
                     | IrOpcode::kFloat32RoundTruncate
                     | IrOpcode::kFloat32RoundUp
                     | IrOpcode::kFloat32Sqrt => {
-                        *ZoneVector_MachineRepresentation::op_index(
-                            &raw mut (*this).representation_vector_,
-                            Node::id(node) as usize,
-                        ) = machine_representation::kFloat32;
+                        *ZoneVector::<u8>::op_index(&raw mut (*this).representation_vector_, Node::id(node) as usize) =
+                            machine_representation::kFloat32;
                     }
                     IrOpcode::kRoundInt64ToFloat64
                     | IrOpcode::kRoundUint64ToFloat64
@@ -473,19 +421,15 @@ impl MachineRepresentationInferrer {
                     | IrOpcode::kFloat64Sqrt
                     | IrOpcode::kFloat64Tan
                     | IrOpcode::kFloat64Tanh => {
-                        *ZoneVector_MachineRepresentation::op_index(
-                            &raw mut (*this).representation_vector_,
-                            Node::id(node) as usize,
-                        ) = machine_representation::kFloat64;
+                        *ZoneVector::<u8>::op_index(&raw mut (*this).representation_vector_, Node::id(node) as usize) =
+                            machine_representation::kFloat64;
                     }
                     IrOpcode::kI32x4ReplaceLane
                     | IrOpcode::kI32x4Splat
                     | IrOpcode::kI8x16Splat
                     | IrOpcode::kI8x16Eq => {
-                        *ZoneVector_MachineRepresentation::op_index(
-                            &raw mut (*this).representation_vector_,
-                            Node::id(node) as usize,
-                        ) = machine_representation::kSimd128;
+                        *ZoneVector::<u8>::op_index(&raw mut (*this).representation_vector_, Node::id(node) as usize) =
+                            machine_representation::kSimd128;
                     }
                     _ => {}
                 }
@@ -525,10 +469,9 @@ impl MachineRepresentationChecker {
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
         let blocks = Schedule::all_blocks((*this).schedule_);
-        let range_1: *const internal_ZoneVector_BasicBlock_ptr_6b328 = blocks;
         for block in rt::values(
-            internal_ZoneVector_BasicBlock_ptr_6b328::begin_const(range_1),
-            internal_ZoneVector_BasicBlock_ptr_6b328::end_const(range_1),
+            ZoneVector::<*mut BasicBlock>::begin_const(blocks),
+            ZoneVector::<*mut BasicBlock>::end_const(blocks),
         ) {
             (*this).current_block_ = block;
             let mut i: usize = 0;
@@ -547,7 +490,7 @@ impl MachineRepresentationChecker {
                         Self::CheckCallInputs(this, node);
                     }
                     IrOpcode::kChangeBitToTagged => {
-                        let _cmp = CmpEQImpl_44dc(
+                        let _cmp = base_CmpEQImpl_T_T_424_b1995(
                             machine_representation::kBit,
                             MachineRepresentationInferrer::GetRepresentation((*this).inferrer_, Node::InputAt(node, 0)),
                         );
@@ -558,7 +501,7 @@ impl MachineRepresentationChecker {
                         );
                     }
                     IrOpcode::kChangeTaggedToBit => {
-                        let _cmp = CmpEQImpl_44dc(
+                        let _cmp = base_CmpEQImpl_T_T_424_b1995(
                             machine_representation::kTagged,
                             MachineRepresentationInferrer::GetRepresentation((*this).inferrer_, Node::InputAt(node, 0)),
                         );
@@ -883,7 +826,7 @@ impl MachineRepresentationChecker {
                         let rep = *StorePairRepresentationOf(Node::op(node));
                         let _cmp = CmpGEImpl_i32_i32(ElementSizeLog2Of(rep.base.first.representation()), 2);
                         rt::check!(_cmp, V8_Fatal, c"ElementSizeLog2Of(rep.first.representation()) >= 2");
-                        let _cmp = CmpEQImpl_i32_i32(
+                        let _cmp = base_CmpEQImpl_T_T_424_52daf(
                             ElementSizeLog2Of(rep.base.first.representation()),
                             ElementSizeLog2Of(rep.base.second.representation()),
                         );
@@ -1045,7 +988,7 @@ impl MachineRepresentationChecker {
                                 rt::temp!(t_1, string);
                                 V8_Fatal(
                                     c"%s".as_ptr(),
-                                    rt::va!(string::c_str({
+                                    rt::va!(string::__Cr_c_str_const_e0295({
                                         stringstream::str__const(t_1.p(), str_);
                                         t_1.live()
                                     })),
@@ -1149,7 +1092,7 @@ impl MachineRepresentationChecker {
                 rt::temp!(t_1, string);
                 V8_Fatal(
                     c"%s".as_ptr(),
-                    rt::va!(string::c_str({
+                    rt::va!(string::__Cr_c_str_const_e0295({
                         stringstream::str__const(t_1.p(), str_);
                         t_1.live()
                     })),
@@ -1203,7 +1146,7 @@ impl MachineRepresentationChecker {
             rt::temp!(t_1, string);
             V8_Fatal(
                 c"%s".as_ptr(),
-                rt::va!(string::c_str({
+                rt::va!(string::__Cr_c_str_const_e0295({
                     ostringstream::str__const(t_1.p(), str_);
                     t_1.live()
                 })),
@@ -1258,7 +1201,7 @@ impl MachineRepresentationChecker {
             rt::temp!(t_1, string);
             V8_Fatal(
                 c"%s".as_ptr(),
-                rt::va!(string::c_str({
+                rt::va!(string::__Cr_c_str_const_e0295({
                     ostringstream::str__const(t_1.p(), str_);
                     t_1.live()
                 })),
@@ -1316,7 +1259,7 @@ impl MachineRepresentationChecker {
             rt::temp!(t_1, string);
             V8_Fatal(
                 c"%s".as_ptr(),
-                rt::va!(string::c_str({
+                rt::va!(string::__Cr_c_str_const_e0295({
                     ostringstream::str__const(t_1.p(), str_);
                     t_1.live()
                 })),
@@ -1400,7 +1343,7 @@ impl MachineRepresentationChecker {
                 rt::temp!(t_1, string);
                 V8_Fatal(
                     c"%s".as_ptr(),
-                    rt::va!(string::c_str({
+                    rt::va!(string::__Cr_c_str_const_e0295({
                         ostringstream::str__const(t_1.p(), str_);
                         t_1.live()
                     })),
@@ -1439,7 +1382,7 @@ impl MachineRepresentationChecker {
                     rt::temp!(t_1, string);
                     V8_Fatal(
                         c"%s".as_ptr(),
-                        rt::va!(string::c_str({
+                        rt::va!(string::__Cr_c_str_const_e0295({
                             ostringstream::str__const(t_1.p(), str_);
                             t_1.live()
                         })),
@@ -1484,7 +1427,7 @@ impl MachineRepresentationChecker {
             rt::temp!(t_2, string);
             V8_Fatal(
                 c"%s".as_ptr(),
-                rt::va!(string::c_str({
+                rt::va!(string::__Cr_c_str_const_e0295({
                     ostringstream::str__const(t_2.p(), str_);
                     t_2.live()
                 })),
@@ -1520,7 +1463,7 @@ impl MachineRepresentationChecker {
                     rt::temp!(t_1, string);
                     V8_Fatal(
                         c"%s".as_ptr(),
-                        rt::va!(string::c_str({
+                        rt::va!(string::__Cr_c_str_const_e0295({
                             ostringstream::str__const(t_1.p(), str_);
                             t_1.live()
                         })),
@@ -1571,7 +1514,7 @@ impl MachineRepresentationChecker {
             rt::temp!(t_2, string);
             V8_Fatal(
                 c"%s".as_ptr(),
-                rt::va!(string::c_str({
+                rt::va!(string::__Cr_c_str_const_e0295({
                     ostringstream::str__const(t_2.p(), str_);
                     t_2.live()
                 })),
@@ -1623,7 +1566,7 @@ impl MachineRepresentationChecker {
             rt::temp!(t_1, string);
             V8_Fatal(
                 c"%s".as_ptr(),
-                rt::va!(string::c_str({
+                rt::va!(string::__Cr_c_str_const_e0295({
                     ostringstream::str__const(t_1.p(), str_);
                     t_1.live()
                 })),
@@ -1675,7 +1618,7 @@ impl MachineRepresentationChecker {
             rt::temp!(t_1, string);
             V8_Fatal(
                 c"%s".as_ptr(),
-                rt::va!(string::c_str({
+                rt::va!(string::__Cr_c_str_const_e0295({
                     ostringstream::str__const(t_1.p(), str_);
                     t_1.live()
                 })),
@@ -1689,13 +1632,12 @@ impl MachineRepresentationChecker {
         rt::local!(str_, ostringstream);
         ostringstream::ctor(str_);
         let _str = rt::guard(str_);
-        let mut should_log_error: bool = false;
+        let mut should_log_error = false;
         let mut i: usize = 0;
         while i < CallDescriptor::InputCount(call_descriptor) {
             let input = Node::InputAt(node, i as i32) as *const Node;
             let input_type = MachineRepresentationInferrer::GetRepresentation((*this).inferrer_, input);
-            let expected_input_type: MachineRepresentation =
-                CallDescriptor::GetInputType(call_descriptor, i).representation();
+            let expected_input_type = CallDescriptor::GetInputType(call_descriptor, i).representation();
             if !Self::IsCompatible(this, expected_input_type, input_type) {
                 if !should_log_error {
                     should_log_error = true;
@@ -1764,7 +1706,7 @@ impl MachineRepresentationChecker {
                 rt::temp!(t_1, string);
                 V8_Fatal(
                     c"%s".as_ptr(),
-                    rt::va!(string::c_str({
+                    rt::va!(string::__Cr_c_str_const_e0295({
                         ostringstream::str__const(t_1.p(), str_);
                         t_1.live()
                     })),

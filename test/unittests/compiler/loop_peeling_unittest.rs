@@ -4,10 +4,17 @@
 //
 // From test/unittests/compiler/loop-peeling-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_0dc2_d0dc2, __Cr_unique_ptr_5b1b_35b1b, __Cr_unique_ptr_8dbc_88dbc, __Cr_unique_ptr_8f67_98f67,
+    __Cr_unique_ptr_9504_59504, __Cr_unique_ptr_ce46_86df020e50e0ce46, make_unique_T_712, unique_ptr_0ec1,
+    unique_ptr_2f53, unique_ptr_561f, unique_ptr_c40f,
+};
+use crate::lib::__ostream::basic_ostream::op_shl_StdoutStream_AsRPO_0;
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::src::codegen::machine_type::{MachineType, machine_representation};
+use crate::lib::string_view::basic_string_view;
+use crate::src::codegen::machine_type::{MachineRepresentation, MachineType, machine_representation};
 use crate::src::common::globals::branch_hint;
 use crate::src::compiler::common_operator::{CommonOperatorBuilder, branch_semantics};
 use crate::src::compiler::feedback_source::FeedbackSource;
@@ -17,49 +24,38 @@ use crate::src::compiler::machine_operator::{MachineOperatorBuilder, MachineOper
 use crate::src::compiler::node::Node;
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::turbofan_graph_visualizer::AsRPO;
-use crate::src::copies::lib::__ostream::basic_ostream::op_shl_StdoutStream_AsRPO_0;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::v8_flags;
 use crate::src::utils::ostreams::StdoutStream;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::ZoneVector_Loop_ptr;
+use crate::src::zone::zone_containers::ZoneVector;
 use crate::test_::unittests::compiler::graph_unittest::GraphTest;
 use crate::test_::unittests::compiler::node_test_utils::{
     IsBranch, IsIfFalse, IsIfTrue, IsInt32Add, IsInt32Constant, IsLoop, IsLoop_Matcher_Node_ptr_ref, IsMerge, IsPhi,
     IsPhi_Matcher_Node_ptr_ref, IsReturn,
 };
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_5cd1_712_15cd1, __Cr_make_unique_be8c_712_ebe8c, __Cr_unique_ptr_0dc2_d0dc2,
-    __Cr_unique_ptr_5b1b_35b1b, __Cr_unique_ptr_8dbc_88dbc, __Cr_unique_ptr_8f67_98f67, __Cr_unique_ptr_9504_59504,
-    __Cr_unique_ptr_ce46_86df020e50e0ce46, make_unique_0eb4, make_unique_41a9, make_unique_463d, make_unique_4e54,
-    make_unique_5069, make_unique_555f, make_unique_e428, make_unique_e89c, unique_ptr_0ec1, unique_ptr_2f53,
-    unique_ptr_561f, unique_ptr_c40f,
-};
 use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
     AllOf_Matcher_Node_ptr_6464, MakePredicateFormatterFromMatcher_Matcher_Node_ptr,
+};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest_matchers::Matcher_i32;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_LoopPeelingTest;
+use crate::test_::unittests::test_utils::{TestWithNativeContext, WithDefaultPlatformMixin, WithZoneMixin};
+use crate::testing::gmock_support::{CaptureEq_Node_ptr, Capture_Node_ptr};
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
     PredicateFormatterFromMatcher_Matcher_Node_ptr, VariadicMatcher_AllOfMatcherImpl_b64e,
 };
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
-    CmpHelperNE_Node_ptr_Node_ptr, CmpHelperNE_mutrtcvoid_Loop_ptr,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
-    Matcher_MachineRepresentation, Matcher_Node_ptr, Matcher_i32,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_LoopPeelingTest, SuiteApiResolver_LoopPeelingTest,
-};
-use crate::test_::unittests::test_utils::{TestWithNativeContext, TestWithNativeContextAndZone};
-use crate::testing::gmock_support::{CaptureEq_Node_ptr, Capture_Node_ptr};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    internal_CmpHelperNE_i8_ptr_i8_ptr_T_T_1477_3c793, internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_b6d79,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
 };
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::Matcher;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
@@ -134,7 +130,7 @@ impl LoopPeelingTest {
         *(this as *mut *const rt::Table) = &raw const LoopPeelingTest_VTABLE.0.0.slots as *const rt::Table;
         MachineOperatorBuilder::ctor(
             &raw mut (*this).machine_,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             MachineType::PointerRepresentation(),
             MachineOperatorBuilder::kNoFlags,
             MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
@@ -159,7 +155,9 @@ impl LoopPeelingTest {
         rt::local!(zone, Zone);
         Zone::ctor(
             zone,
-            Isolate::allocator(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
+            Isolate::allocator(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const TestWithNativeContext,
+            )),
             c"GetLoopTree".as_ptr(),
         );
         let _zone = rt::guard(zone);
@@ -173,12 +171,12 @@ impl LoopPeelingTest {
     #[inline]
     pub unsafe fn PeelOne(this: *mut Self) -> *mut PeeledIteration {
         let loop_tree = Self::GetLoopTree(this);
-        let loop_ = *ZoneVector_Loop_ptr::op_index(LoopTree::outer_loops(loop_tree), 0);
+        let loop_ = *ZoneVector::<*mut LoopTree_Loop>::op_index_const(LoopTree::outer_loops(loop_tree), 0);
         let mut peeler = LoopPeeler::new(
             GraphTest::graph(this as *mut GraphTest),
             GraphTest::common(this as *mut GraphTest),
             loop_tree,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             GraphTest::source_positions(this as *mut GraphTest),
             GraphTest::node_origins(this as *mut GraphTest),
         );
@@ -198,9 +196,10 @@ impl LoopPeelingTest {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         75,
                         string::to_string_view({
@@ -239,9 +238,10 @@ impl LoopPeelingTest {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         80,
                         string::to_string_view({
@@ -293,7 +293,7 @@ impl LoopPeelingTest {
         let p = PeeledIteration::map(iter, node);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_Node_ptr_Node_ptr(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_T_T_1477_3c793::<Node>(
                 &raw mut gtest_ar,
                 c"node".as_ptr(),
                 c"p".as_ptr(),
@@ -325,7 +325,7 @@ impl LoopPeelingTest {
     pub unsafe fn ExpectNotPeeled(this: *mut Self, node: *mut Node, iter: *mut PeeledIteration) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_Node_ptr_Node_ptr(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<Node>(
                 &raw mut gtest_ar,
                 c"node".as_ptr(),
                 c"iter->map(node)".as_ptr(),
@@ -374,12 +374,12 @@ impl LoopPeelingTest {
             cond,
             w.loop_,
         );
-        w.if_true = TFGraph::NewNode_Node_ptr(
+        w.if_true = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::IfTrue(GraphTest::common(this as *mut GraphTest)),
             w.branch,
         );
-        w.if_false = TFGraph::NewNode_Node_ptr(
+        w.if_false = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::IfFalse(GraphTest::common(this as *mut GraphTest)),
             w.branch,
@@ -427,12 +427,12 @@ impl LoopPeelingTest {
             cond,
             control,
         );
-        b.if_true = TFGraph::NewNode_Node_ptr(
+        b.if_true = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::IfTrue(GraphTest::common(this as *mut GraphTest)),
             b.branch,
         );
-        b.if_false = TFGraph::NewNode_Node_ptr(
+        b.if_false = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::IfFalse(GraphTest::common(this as *mut GraphTest)),
             b.branch,
@@ -530,30 +530,28 @@ impl LoopPeelingTest_SimpleLoop_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_3, Matcher_Node_ptr);
-                rt::temp!(t_4, Matcher_Node_ptr);
-                rt::temp!(t_2, Matcher_Node_ptr);
+                rt::temp!(t_3, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_4, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_2, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_1, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_1.p(), {
                     IsBranch(
                         t_2.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_3.p(), p0);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_3.p(), p0);
                             t_3.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_4.p(), GraphTest::start(this as *mut GraphTest));
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                t_4.p(),
+                                GraphTest::start(this as *mut GraphTest),
+                            );
                             t_4.live()
                         },
                     );
                     t_2.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_1.live(),
-                    c"br1".as_ptr(),
-                    &raw const br1,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_1.live(), c"br1".as_ptr(), &raw const br1);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -576,22 +574,17 @@ impl LoopPeelingTest_SimpleLoop_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_10, Matcher_Node_ptr);
-                rt::temp!(t_9, Matcher_Node_ptr);
+                rt::temp!(t_10, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_9, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_8, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_8.p(), {
                     IsIfTrue(t_9.p(), {
-                        Matcher_Node_ptr::ctor(t_10.p(), br1);
+                        Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_10.p(), br1);
                         t_10.live()
                     });
                     t_9.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_8.live(),
-                    c"if_true1".as_ptr(),
-                    &raw const if_true1,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_8.live(), c"if_true1".as_ptr(), &raw const if_true1);
             }
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -614,22 +607,17 @@ impl LoopPeelingTest_SimpleLoop_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_16, Matcher_Node_ptr);
-                rt::temp!(t_15, Matcher_Node_ptr);
+                rt::temp!(t_16, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_15, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_14, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_14.p(), {
                     IsIfFalse(t_15.p(), {
-                        Matcher_Node_ptr::ctor(t_16.p(), br1);
+                        Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_16.p(), br1);
                         t_16.live()
                     });
                     t_15.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_14.live(),
-                    c"if_false1".as_ptr(),
-                    &raw const if_false1,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_14.live(), c"if_false1".as_ptr(), &raw const if_false1);
             }
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -652,30 +640,25 @@ impl LoopPeelingTest_SimpleLoop_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_22, Matcher_Node_ptr);
-                rt::temp!(t_23, Matcher_Node_ptr);
-                rt::temp!(t_21, Matcher_Node_ptr);
+                rt::temp!(t_22, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_23, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_21, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_20, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_20.p(), {
                     IsLoop(
                         t_21.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_22.p(), if_true1);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_22.p(), if_true1);
                             t_22.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_23.p(), w.if_true);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_23.p(), w.if_true);
                             t_23.live()
                         },
                     );
                     t_21.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_20.live(),
-                    c"w.loop".as_ptr(),
-                    &raw const w.loop_,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_20.live(), c"w.loop".as_ptr(), &raw const w.loop_);
             }
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -698,33 +681,36 @@ impl LoopPeelingTest_SimpleLoop_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_29, Matcher_Node_ptr);
-                rt::temp!(t_30, Matcher_Node_ptr);
-                rt::temp!(t_32, Matcher_Node_ptr);
-                rt::temp!(t_33, Matcher_Node_ptr);
-                rt::temp!(t_31, Matcher_Node_ptr);
-                rt::temp!(t_28, Matcher_Node_ptr);
+                rt::temp!(t_29, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_30, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_32, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_33, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_31, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_28, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_27, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_27.p(), {
                     IsReturn(
                         t_28.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_29.p(), p0);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_29.p(), p0);
                             t_29.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_30.p(), GraphTest::start(this as *mut GraphTest));
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                t_30.p(),
+                                GraphTest::start(this as *mut GraphTest),
+                            );
                             t_30.live()
                         },
                         {
                             IsMerge(
                                 t_31.p(),
                                 {
-                                    Matcher_Node_ptr::ctor(t_32.p(), w.if_false);
+                                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_32.p(), w.if_false);
                                     t_32.live()
                                 },
                                 {
-                                    Matcher_Node_ptr::ctor(t_33.p(), if_false1);
+                                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_33.p(), if_false1);
                                     t_33.live()
                                 },
                             );
@@ -733,12 +719,7 @@ impl LoopPeelingTest_SimpleLoop_Test {
                     );
                     t_28.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_27.live(),
-                    c"r".as_ptr(),
-                    &raw const r,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_27.live(), c"r".as_ptr(), &raw const r);
             }
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -769,7 +750,7 @@ pub unsafe fn start_LoopPeelingTest_SimpleLoop_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_8dbc_88dbc);
-        string::ctor_0(t_1.p(), c"LoopPeelingTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LoopPeelingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimpleLoop".as_ptr(),
@@ -782,7 +763,7 @@ pub unsafe fn start_LoopPeelingTest_SimpleLoop_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -791,16 +772,19 @@ pub unsafe fn start_LoopPeelingTest_SimpleLoop_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_LoopPeelingTest(),
-            SuiteApiResolver_LoopPeelingTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<LoopPeelingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
                 152,
             ),
-            SuiteApiResolver_LoopPeelingTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<LoopPeelingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
                 152,
             ),
             __Cr_unique_ptr_8dbc_88dbc::release({
-                *t_4.p() = make_unique_5069();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LoopPeelingTest_SimpleLoop_Test>>(TestFactoryImpl::<
+                    LoopPeelingTest_SimpleLoop_Test,
+                >::internal_new_ae9b9(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -872,30 +856,28 @@ impl LoopPeelingTest_SimpleLoopWithCounter_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_3, Matcher_Node_ptr);
-                rt::temp!(t_4, Matcher_Node_ptr);
-                rt::temp!(t_2, Matcher_Node_ptr);
+                rt::temp!(t_3, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_4, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_2, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_1, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_1.p(), {
                     IsBranch(
                         t_2.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_3.p(), p0);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_3.p(), p0);
                             t_3.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_4.p(), GraphTest::start(this as *mut GraphTest));
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                t_4.p(),
+                                GraphTest::start(this as *mut GraphTest),
+                            );
                             t_4.live()
                         },
                     );
                     t_2.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_1.live(),
-                    c"br1".as_ptr(),
-                    &raw const br1,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_1.live(), c"br1".as_ptr(), &raw const br1);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -918,22 +900,17 @@ impl LoopPeelingTest_SimpleLoopWithCounter_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_10, Matcher_Node_ptr);
-                rt::temp!(t_9, Matcher_Node_ptr);
+                rt::temp!(t_10, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_9, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_8, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_8.p(), {
                     IsIfTrue(t_9.p(), {
-                        Matcher_Node_ptr::ctor(t_10.p(), br1);
+                        Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_10.p(), br1);
                         t_10.live()
                     });
                     t_9.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_8.live(),
-                    c"if_true1".as_ptr(),
-                    &raw const if_true1,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_8.live(), c"if_true1".as_ptr(), &raw const if_true1);
             }
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -956,22 +933,17 @@ impl LoopPeelingTest_SimpleLoopWithCounter_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_16, Matcher_Node_ptr);
-                rt::temp!(t_15, Matcher_Node_ptr);
+                rt::temp!(t_16, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_15, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_14, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_14.p(), {
                     IsIfFalse(t_15.p(), {
-                        Matcher_Node_ptr::ctor(t_16.p(), br1);
+                        Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_16.p(), br1);
                         t_16.live()
                     });
                     t_15.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_14.live(),
-                    c"if_false1".as_ptr(),
-                    &raw const if_false1,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_14.live(), c"if_false1".as_ptr(), &raw const if_false1);
             }
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -994,30 +966,25 @@ impl LoopPeelingTest_SimpleLoopWithCounter_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_22, Matcher_Node_ptr);
-                rt::temp!(t_23, Matcher_Node_ptr);
-                rt::temp!(t_21, Matcher_Node_ptr);
+                rt::temp!(t_22, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_23, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_21, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_20, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_20.p(), {
                     IsLoop(
                         t_21.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_22.p(), if_true1);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_22.p(), if_true1);
                             t_22.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_23.p(), w.if_true);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_23.p(), w.if_true);
                             t_23.live()
                         },
                     );
                     t_21.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_20.live(),
-                    c"w.loop".as_ptr(),
-                    &raw const w.loop_,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_20.live(), c"w.loop".as_ptr(), &raw const w.loop_);
             }
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1040,30 +1007,25 @@ impl LoopPeelingTest_SimpleLoopWithCounter_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_29, Matcher_Node_ptr);
-                rt::temp!(t_30, Matcher_Node_ptr);
-                rt::temp!(t_28, Matcher_Node_ptr);
+                rt::temp!(t_29, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_30, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_28, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_27, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_27.p(), {
                     IsInt32Add(
                         t_28.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_29.p(), c.base);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_29.p(), c.base);
                             t_29.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_30.p(), c.inc);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_30.p(), c.inc);
                             t_30.live()
                         },
                     );
                     t_28.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_27.live(),
-                    c"peeled->map(c.add)".as_ptr(),
-                    &PeeledIteration::map(peeled, c.add),
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_27.live(), c"peeled->map(c.add)".as_ptr(), &PeeledIteration::map(peeled, c.add));
             }
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1086,30 +1048,25 @@ impl LoopPeelingTest_SimpleLoopWithCounter_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_36, Matcher_Node_ptr);
-                rt::temp!(t_37, Matcher_Node_ptr);
-                rt::temp!(t_35, Matcher_Node_ptr);
+                rt::temp!(t_36, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_37, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_35, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_34, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_34.p(), {
                     IsMerge(
                         t_35.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_36.p(), w.if_false);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_36.p(), w.if_false);
                             t_36.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_37.p(), if_false1);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_37.p(), if_false1);
                             t_37.live()
                         },
                     );
                     t_35.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_34.live(),
-                    c"w.exit".as_ptr(),
-                    &raw const w.exit,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_34.live(), c"w.exit".as_ptr(), &raw const w.exit);
             }
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1132,14 +1089,14 @@ impl LoopPeelingTest_SimpleLoopWithCounter_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_44, Matcher_MachineRepresentation);
-                rt::temp!(t_45, Matcher_Node_ptr);
-                rt::temp!(t_46, Matcher_Node_ptr);
-                rt::temp!(t_47, Matcher_Node_ptr);
-                rt::temp!(t_43, Matcher_Node_ptr);
-                rt::temp!(t_48, Matcher_Node_ptr);
-                rt::temp!(t_49, Matcher_Node_ptr);
-                rt::temp!(t_42, Matcher_Node_ptr);
+                rt::temp!(t_44, Matcher<MachineRepresentation, MachineRepresentation>);
+                rt::temp!(t_45, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_46, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_47, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_43, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_48, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_49, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_42, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_41, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_41.p(), {
                     IsReturn(
@@ -1148,41 +1105,42 @@ impl LoopPeelingTest_SimpleLoopWithCounter_Test {
                             IsPhi(
                                 t_43.p(),
                                 {
-                                    Matcher_MachineRepresentation::ctor(t_44.p(), machine_representation::kTagged);
+                                    Matcher::<MachineRepresentation, MachineRepresentation>::ctor_MachineRepresentation(
+                                        t_44.p(),
+                                        machine_representation::kTagged,
+                                    );
                                     t_44.live()
                                 },
                                 {
-                                    Matcher_Node_ptr::ctor(t_45.p(), c.phi);
+                                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_45.p(), c.phi);
                                     t_45.live()
                                 },
                                 {
-                                    Matcher_Node_ptr::ctor(t_46.p(), c.base);
+                                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_46.p(), c.base);
                                     t_46.live()
                                 },
                                 {
-                                    Matcher_Node_ptr::ctor(t_47.p(), w.exit);
+                                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_47.p(), w.exit);
                                     t_47.live()
                                 },
                             );
                             t_43.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_48.p(), GraphTest::start(this as *mut GraphTest));
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                t_48.p(),
+                                GraphTest::start(this as *mut GraphTest),
+                            );
                             t_48.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_49.p(), w.exit);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_49.p(), w.exit);
                             t_49.live()
                         },
                     );
                     t_42.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_41.live(),
-                    c"r".as_ptr(),
-                    &raw const r,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_41.live(), c"r".as_ptr(), &raw const r);
             }
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1213,7 +1171,7 @@ pub unsafe fn start_LoopPeelingTest_SimpleLoopWithCounter_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c40f);
-        string::ctor_0(t_1.p(), c"LoopPeelingTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LoopPeelingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimpleLoopWithCounter".as_ptr(),
@@ -1226,7 +1184,7 @@ pub unsafe fn start_LoopPeelingTest_SimpleLoopWithCounter_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1235,16 +1193,18 @@ pub unsafe fn start_LoopPeelingTest_SimpleLoopWithCounter_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_LoopPeelingTest(),
-            SuiteApiResolver_LoopPeelingTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<LoopPeelingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
                 172,
             ),
-            SuiteApiResolver_LoopPeelingTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<LoopPeelingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
                 172,
             ),
             unique_ptr_c40f::release({
-                *t_4.p() = make_unique_463d();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LoopPeelingTest_SimpleLoopWithCounter_Test>>(
+                    TestFactoryImpl::<LoopPeelingTest_SimpleLoopWithCounter_Test>::internal_new_f6dde(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1320,30 +1280,28 @@ impl LoopPeelingTest_SimpleNestedLoopWithCounter_peel_outer_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_3, Matcher_Node_ptr);
-                rt::temp!(t_4, Matcher_Node_ptr);
-                rt::temp!(t_2, Matcher_Node_ptr);
+                rt::temp!(t_3, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_4, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_2, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_1, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_1.p(), {
                     IsBranch(
                         t_2.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_3.p(), p0);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_3.p(), p0);
                             t_3.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_4.p(), GraphTest::start(this as *mut GraphTest));
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                t_4.p(),
+                                GraphTest::start(this as *mut GraphTest),
+                            );
                             t_4.live()
                         },
                     );
                     t_2.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_1.live(),
-                    c"bro".as_ptr(),
-                    &raw const bro,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_1.live(), c"bro".as_ptr(), &raw const bro);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1366,22 +1324,17 @@ impl LoopPeelingTest_SimpleNestedLoopWithCounter_peel_outer_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_10, Matcher_Node_ptr);
-                rt::temp!(t_9, Matcher_Node_ptr);
+                rt::temp!(t_10, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_9, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_8, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_8.p(), {
                     IsIfTrue(t_9.p(), {
-                        Matcher_Node_ptr::ctor(t_10.p(), bro);
+                        Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_10.p(), bro);
                         t_10.live()
                     });
                     t_9.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_8.live(),
-                    c"if_trueo".as_ptr(),
-                    &raw const if_trueo,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_8.live(), c"if_trueo".as_ptr(), &raw const if_trueo);
             }
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1404,22 +1357,17 @@ impl LoopPeelingTest_SimpleNestedLoopWithCounter_peel_outer_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_16, Matcher_Node_ptr);
-                rt::temp!(t_15, Matcher_Node_ptr);
+                rt::temp!(t_16, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_15, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_14, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_14.p(), {
                     IsIfFalse(t_15.p(), {
-                        Matcher_Node_ptr::ctor(t_16.p(), bro);
+                        Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_16.p(), bro);
                         t_16.live()
                     });
                     t_15.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_14.live(),
-                    c"if_falseo".as_ptr(),
-                    &raw const if_falseo,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_14.live(), c"if_falseo".as_ptr(), &raw const if_falseo);
             }
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1446,19 +1394,19 @@ impl LoopPeelingTest_SimpleNestedLoopWithCounter_peel_outer_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_22, Matcher_Node_ptr);
-                rt::temp!(t_23, Matcher_Node_ptr);
-                rt::temp!(t_21, Matcher_Node_ptr);
+                rt::temp!(t_22, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_23, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_21, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_20, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_20.p(), {
                     IsBranch(
                         t_21.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_22.p(), p0);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_22.p(), p0);
                             t_22.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
                                 t_23.p(),
                                 LoopPeelingTest::ExpectPeeled(this as *mut LoopPeelingTest, inner.loop_, peeled),
                             );
@@ -1467,12 +1415,7 @@ impl LoopPeelingTest_SimpleNestedLoopWithCounter_peel_outer_Test {
                     );
                     t_21.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_20.live(),
-                    c"bri".as_ptr(),
-                    &raw const bri,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_20.live(), c"bri".as_ptr(), &raw const bri);
             }
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1495,22 +1438,17 @@ impl LoopPeelingTest_SimpleNestedLoopWithCounter_peel_outer_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_29, Matcher_Node_ptr);
-                rt::temp!(t_28, Matcher_Node_ptr);
+                rt::temp!(t_29, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_28, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_27, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_27.p(), {
                     IsIfTrue(t_28.p(), {
-                        Matcher_Node_ptr::ctor(t_29.p(), bri);
+                        Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_29.p(), bri);
                         t_29.live()
                     });
                     t_28.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_27.live(),
-                    c"if_truei".as_ptr(),
-                    &raw const if_truei,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_27.live(), c"if_truei".as_ptr(), &raw const if_truei);
             }
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1533,22 +1471,17 @@ impl LoopPeelingTest_SimpleNestedLoopWithCounter_peel_outer_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_35, Matcher_Node_ptr);
-                rt::temp!(t_34, Matcher_Node_ptr);
+                rt::temp!(t_35, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_34, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_33, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_33.p(), {
                     IsIfFalse(t_34.p(), {
-                        Matcher_Node_ptr::ctor(t_35.p(), bri);
+                        Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_35.p(), bri);
                         t_35.live()
                     });
                     t_34.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_33.live(),
-                    c"if_falsei".as_ptr(),
-                    &raw const if_falsei,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_33.live(), c"if_falsei".as_ptr(), &raw const if_falsei);
             }
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1571,30 +1504,25 @@ impl LoopPeelingTest_SimpleNestedLoopWithCounter_peel_outer_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_41, Matcher_Node_ptr);
-                rt::temp!(t_42, Matcher_Node_ptr);
-                rt::temp!(t_40, Matcher_Node_ptr);
+                rt::temp!(t_41, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_42, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_40, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_39, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_39.p(), {
                     IsLoop(
                         t_40.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_41.p(), exiti);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_41.p(), exiti);
                             t_41.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_42.p(), inner.exit);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_42.p(), inner.exit);
                             t_42.live()
                         },
                     );
                     t_40.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_39.live(),
-                    c"outer.loop".as_ptr(),
-                    &raw const outer.loop_,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_39.live(), c"outer.loop".as_ptr(), &raw const outer.loop_);
             }
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1617,30 +1545,25 @@ impl LoopPeelingTest_SimpleNestedLoopWithCounter_peel_outer_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_48, Matcher_Node_ptr);
-                rt::temp!(t_49, Matcher_Node_ptr);
-                rt::temp!(t_47, Matcher_Node_ptr);
+                rt::temp!(t_48, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_49, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_47, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_46, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_46.p(), {
                     IsInt32Add(
                         t_47.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_48.p(), c.base);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_48.p(), c.base);
                             t_48.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_49.p(), c.inc);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_49.p(), c.inc);
                             t_49.live()
                         },
                     );
                     t_47.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_46.live(),
-                    c"peeled->map(c.add)".as_ptr(),
-                    &PeeledIteration::map(peeled, c.add),
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_46.live(), c"peeled->map(c.add)".as_ptr(), &PeeledIteration::map(peeled, c.add));
             }
             let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1663,30 +1586,25 @@ impl LoopPeelingTest_SimpleNestedLoopWithCounter_peel_outer_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_55, Matcher_Node_ptr);
-                rt::temp!(t_56, Matcher_Node_ptr);
-                rt::temp!(t_54, Matcher_Node_ptr);
+                rt::temp!(t_55, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_56, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_54, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_53, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_53.p(), {
                     IsMerge(
                         t_54.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_55.p(), outer.if_false);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_55.p(), outer.if_false);
                             t_55.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_56.p(), if_falseo);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_56.p(), if_falseo);
                             t_56.live()
                         },
                     );
                     t_54.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_53.live(),
-                    c"outer.exit".as_ptr(),
-                    &raw const outer.exit,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_53.live(), c"outer.exit".as_ptr(), &raw const outer.exit);
             }
             let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1709,14 +1627,14 @@ impl LoopPeelingTest_SimpleNestedLoopWithCounter_peel_outer_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_63, Matcher_MachineRepresentation);
-                rt::temp!(t_64, Matcher_Node_ptr);
-                rt::temp!(t_65, Matcher_Node_ptr);
-                rt::temp!(t_66, Matcher_Node_ptr);
-                rt::temp!(t_62, Matcher_Node_ptr);
-                rt::temp!(t_67, Matcher_Node_ptr);
-                rt::temp!(t_68, Matcher_Node_ptr);
-                rt::temp!(t_61, Matcher_Node_ptr);
+                rt::temp!(t_63, Matcher<MachineRepresentation, MachineRepresentation>);
+                rt::temp!(t_64, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_65, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_66, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_62, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_67, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_68, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_61, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_60, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_60.p(), {
                     IsReturn(
@@ -1725,41 +1643,42 @@ impl LoopPeelingTest_SimpleNestedLoopWithCounter_peel_outer_Test {
                             IsPhi(
                                 t_62.p(),
                                 {
-                                    Matcher_MachineRepresentation::ctor(t_63.p(), machine_representation::kTagged);
+                                    Matcher::<MachineRepresentation, MachineRepresentation>::ctor_MachineRepresentation(
+                                        t_63.p(),
+                                        machine_representation::kTagged,
+                                    );
                                     t_63.live()
                                 },
                                 {
-                                    Matcher_Node_ptr::ctor(t_64.p(), c.phi);
+                                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_64.p(), c.phi);
                                     t_64.live()
                                 },
                                 {
-                                    Matcher_Node_ptr::ctor(t_65.p(), c.base);
+                                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_65.p(), c.base);
                                     t_65.live()
                                 },
                                 {
-                                    Matcher_Node_ptr::ctor(t_66.p(), outer.exit);
+                                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_66.p(), outer.exit);
                                     t_66.live()
                                 },
                             );
                             t_62.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_67.p(), GraphTest::start(this as *mut GraphTest));
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                t_67.p(),
+                                GraphTest::start(this as *mut GraphTest),
+                            );
                             t_67.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_68.p(), outer.exit);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_68.p(), outer.exit);
                             t_68.live()
                         },
                     );
                     t_61.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_60.live(),
-                    c"r".as_ptr(),
-                    &raw const r,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_60.live(), c"r".as_ptr(), &raw const r);
             }
             let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1791,7 +1710,7 @@ pub unsafe fn start_LoopPeelingTest_SimpleNestedLoopWithCounter_peel_outer_Test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_0dc2_d0dc2);
-        string::ctor_0(t_1.p(), c"LoopPeelingTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LoopPeelingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimpleNestedLoopWithCounter_peel_outer".as_ptr(),
@@ -1804,7 +1723,7 @@ pub unsafe fn start_LoopPeelingTest_SimpleNestedLoopWithCounter_peel_outer_Test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1813,16 +1732,20 @@ pub unsafe fn start_LoopPeelingTest_SimpleNestedLoopWithCounter_peel_outer_Test_
                 t_2.live()
             },
             GetTypeId_LoopPeelingTest(),
-            SuiteApiResolver_LoopPeelingTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<LoopPeelingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
                 198,
             ),
-            SuiteApiResolver_LoopPeelingTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<LoopPeelingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
                 198,
             ),
             __Cr_unique_ptr_0dc2_d0dc2::release({
-                *t_4.p() = __Cr_make_unique_5cd1_712_15cd1();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<LoopPeelingTest_SimpleNestedLoopWithCounter_peel_outer_Test>,
+                >(TestFactoryImpl::<
+                    LoopPeelingTest_SimpleNestedLoopWithCounter_peel_outer_Test,
+                >::internal_new_cc05b());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1895,7 +1818,7 @@ impl LoopPeelingTest_SimpleNestedLoopWithCounter_peel_inner_Test {
         let loop_ = LoopTree::ContainingLoop(loop_tree, inner.loop_);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_Loop_ptr(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_b6d79::<LoopTree_Loop>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"loop".as_ptr(),
@@ -1951,7 +1874,7 @@ impl LoopPeelingTest_SimpleNestedLoopWithCounter_peel_inner_Test {
             GraphTest::graph(this as *mut GraphTest),
             GraphTest::common(this as *mut GraphTest),
             loop_tree,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             GraphTest::source_positions(this as *mut GraphTest),
             GraphTest::node_origins(this as *mut GraphTest),
         );
@@ -1967,19 +1890,19 @@ impl LoopPeelingTest_SimpleNestedLoopWithCounter_peel_inner_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_9, Matcher_Node_ptr);
-                rt::temp!(t_10, Matcher_Node_ptr);
-                rt::temp!(t_8, Matcher_Node_ptr);
+                rt::temp!(t_9, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_10, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_8, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_7, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_7.p(), {
                     IsBranch(
                         t_8.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_9.p(), p0);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_9.p(), p0);
                             t_9.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
                                 t_10.p(),
                                 LoopPeelingTest::ExpectPeeled(this as *mut LoopPeelingTest, inner.loop_, peeled),
                             );
@@ -1988,12 +1911,7 @@ impl LoopPeelingTest_SimpleNestedLoopWithCounter_peel_inner_Test {
                     );
                     t_8.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_7.live(),
-                    c"bri".as_ptr(),
-                    &raw const bri,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_7.live(), c"bri".as_ptr(), &raw const bri);
             }
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2016,22 +1934,17 @@ impl LoopPeelingTest_SimpleNestedLoopWithCounter_peel_inner_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_16, Matcher_Node_ptr);
-                rt::temp!(t_15, Matcher_Node_ptr);
+                rt::temp!(t_16, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_15, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_14, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_14.p(), {
                     IsIfTrue(t_15.p(), {
-                        Matcher_Node_ptr::ctor(t_16.p(), bri);
+                        Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_16.p(), bri);
                         t_16.live()
                     });
                     t_15.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_14.live(),
-                    c"if_truei".as_ptr(),
-                    &raw const if_truei,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_14.live(), c"if_truei".as_ptr(), &raw const if_truei);
             }
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2054,22 +1967,17 @@ impl LoopPeelingTest_SimpleNestedLoopWithCounter_peel_inner_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_22, Matcher_Node_ptr);
-                rt::temp!(t_21, Matcher_Node_ptr);
+                rt::temp!(t_22, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_21, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_20, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_20.p(), {
                     IsIfFalse(t_21.p(), {
-                        Matcher_Node_ptr::ctor(t_22.p(), bri);
+                        Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_22.p(), bri);
                         t_22.live()
                     });
                     t_21.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_20.live(),
-                    c"if_falsei".as_ptr(),
-                    &raw const if_falsei,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_20.live(), c"if_falsei".as_ptr(), &raw const if_falsei);
             }
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2092,30 +2000,25 @@ impl LoopPeelingTest_SimpleNestedLoopWithCounter_peel_inner_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_28, Matcher_Node_ptr);
-                rt::temp!(t_29, Matcher_Node_ptr);
-                rt::temp!(t_27, Matcher_Node_ptr);
+                rt::temp!(t_28, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_29, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_27, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_26, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_26.p(), {
                     IsMerge(
                         t_27.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_28.p(), inner.if_false);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_28.p(), inner.if_false);
                             t_28.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_29.p(), if_falsei);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_29.p(), if_falsei);
                             t_29.live()
                         },
                     );
                     t_27.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_26.live(),
-                    c"inner.exit".as_ptr(),
-                    &raw const inner.exit,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_26.live(), c"inner.exit".as_ptr(), &raw const inner.exit);
             }
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2138,30 +2041,28 @@ impl LoopPeelingTest_SimpleNestedLoopWithCounter_peel_inner_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_35, Matcher_Node_ptr);
-                rt::temp!(t_36, Matcher_Node_ptr);
-                rt::temp!(t_34, Matcher_Node_ptr);
+                rt::temp!(t_35, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_36, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_34, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_33, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_33.p(), {
                     IsLoop(
                         t_34.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_35.p(), GraphTest::start(this as *mut GraphTest));
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                t_35.p(),
+                                GraphTest::start(this as *mut GraphTest),
+                            );
                             t_35.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_36.p(), inner.exit);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_36.p(), inner.exit);
                             t_36.live()
                         },
                     );
                     t_34.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_33.live(),
-                    c"outer.loop".as_ptr(),
-                    &raw const outer.loop_,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_33.live(), c"outer.loop".as_ptr(), &raw const outer.loop_);
             }
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2185,35 +2086,33 @@ impl LoopPeelingTest_SimpleNestedLoopWithCounter_peel_inner_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_42, Matcher_Node_ptr);
-                rt::temp!(t_43, Matcher_Node_ptr);
-                rt::temp!(t_44, Matcher_Node_ptr);
-                rt::temp!(t_41, Matcher_Node_ptr);
+                rt::temp!(t_42, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_43, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_44, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_41, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_40, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_40.p(), {
                     IsReturn(
                         t_41.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_42.p(), c.exit_marker);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_42.p(), c.exit_marker);
                             t_42.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_43.p(), GraphTest::start(this as *mut GraphTest));
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                t_43.p(),
+                                GraphTest::start(this as *mut GraphTest),
+                            );
                             t_43.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_44.p(), outer.exit);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_44.p(), outer.exit);
                             t_44.live()
                         },
                     );
                     t_41.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_40.live(),
-                    c"r".as_ptr(),
-                    &raw const r,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_40.live(), c"r".as_ptr(), &raw const r);
             }
             let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2245,7 +2144,7 @@ pub unsafe fn start_LoopPeelingTest_SimpleNestedLoopWithCounter_peel_inner_Test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2f53);
-        string::ctor_0(t_1.p(), c"LoopPeelingTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LoopPeelingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimpleNestedLoopWithCounter_peel_inner".as_ptr(),
@@ -2258,7 +2157,7 @@ pub unsafe fn start_LoopPeelingTest_SimpleNestedLoopWithCounter_peel_inner_Test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2267,16 +2166,20 @@ pub unsafe fn start_LoopPeelingTest_SimpleNestedLoopWithCounter_peel_inner_Test_
                 t_2.live()
             },
             GetTypeId_LoopPeelingTest(),
-            SuiteApiResolver_LoopPeelingTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<LoopPeelingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
                 237,
             ),
-            SuiteApiResolver_LoopPeelingTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<LoopPeelingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
                 237,
             ),
             unique_ptr_2f53::release({
-                *t_4.p() = __Cr_make_unique_be8c_712_ebe8c();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<LoopPeelingTest_SimpleNestedLoopWithCounter_peel_inner_Test>,
+                >(TestFactoryImpl::<
+                    LoopPeelingTest_SimpleNestedLoopWithCounter_peel_inner_Test,
+                >::internal_new_eb3fa());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2354,7 +2257,7 @@ impl LoopPeelingTest_SimpleInnerCounter_peel_inner_Test {
         let loop_ = LoopTree::ContainingLoop(loop_tree, inner.loop_);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_Loop_ptr(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_b6d79::<LoopTree_Loop>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"loop".as_ptr(),
@@ -2410,7 +2313,7 @@ impl LoopPeelingTest_SimpleInnerCounter_peel_inner_Test {
             GraphTest::graph(this as *mut GraphTest),
             GraphTest::common(this as *mut GraphTest),
             loop_tree,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             GraphTest::source_positions(this as *mut GraphTest),
             GraphTest::node_origins(this as *mut GraphTest),
         );
@@ -2426,19 +2329,19 @@ impl LoopPeelingTest_SimpleInnerCounter_peel_inner_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_9, Matcher_Node_ptr);
-                rt::temp!(t_10, Matcher_Node_ptr);
-                rt::temp!(t_8, Matcher_Node_ptr);
+                rt::temp!(t_9, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_10, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_8, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_7, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_7.p(), {
                     IsBranch(
                         t_8.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_9.p(), p0);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_9.p(), p0);
                             t_9.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
                                 t_10.p(),
                                 LoopPeelingTest::ExpectPeeled(this as *mut LoopPeelingTest, inner.loop_, peeled),
                             );
@@ -2447,12 +2350,7 @@ impl LoopPeelingTest_SimpleInnerCounter_peel_inner_Test {
                     );
                     t_8.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_7.live(),
-                    c"bri".as_ptr(),
-                    &raw const bri,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_7.live(), c"bri".as_ptr(), &raw const bri);
             }
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2475,22 +2373,17 @@ impl LoopPeelingTest_SimpleInnerCounter_peel_inner_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_16, Matcher_Node_ptr);
-                rt::temp!(t_15, Matcher_Node_ptr);
+                rt::temp!(t_16, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_15, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_14, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_14.p(), {
                     IsIfTrue(t_15.p(), {
-                        Matcher_Node_ptr::ctor(t_16.p(), bri);
+                        Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_16.p(), bri);
                         t_16.live()
                     });
                     t_15.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_14.live(),
-                    c"if_truei".as_ptr(),
-                    &raw const if_truei,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_14.live(), c"if_truei".as_ptr(), &raw const if_truei);
             }
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2513,22 +2406,17 @@ impl LoopPeelingTest_SimpleInnerCounter_peel_inner_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_22, Matcher_Node_ptr);
-                rt::temp!(t_21, Matcher_Node_ptr);
+                rt::temp!(t_22, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_21, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_20, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_20.p(), {
                     IsIfFalse(t_21.p(), {
-                        Matcher_Node_ptr::ctor(t_22.p(), bri);
+                        Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_22.p(), bri);
                         t_22.live()
                     });
                     t_21.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_20.live(),
-                    c"if_falsei".as_ptr(),
-                    &raw const if_falsei,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_20.live(), c"if_falsei".as_ptr(), &raw const if_falsei);
             }
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2551,30 +2439,25 @@ impl LoopPeelingTest_SimpleInnerCounter_peel_inner_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_28, Matcher_Node_ptr);
-                rt::temp!(t_29, Matcher_Node_ptr);
-                rt::temp!(t_27, Matcher_Node_ptr);
+                rt::temp!(t_28, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_29, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_27, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_26, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_26.p(), {
                     IsMerge(
                         t_27.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_28.p(), inner.if_false);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_28.p(), inner.if_false);
                             t_28.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_29.p(), if_falsei);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_29.p(), if_falsei);
                             t_29.live()
                         },
                     );
                     t_27.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_26.live(),
-                    c"inner.exit".as_ptr(),
-                    &raw const inner.exit,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_26.live(), c"inner.exit".as_ptr(), &raw const inner.exit);
             }
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2597,30 +2480,28 @@ impl LoopPeelingTest_SimpleInnerCounter_peel_inner_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_35, Matcher_Node_ptr);
-                rt::temp!(t_36, Matcher_Node_ptr);
-                rt::temp!(t_34, Matcher_Node_ptr);
+                rt::temp!(t_35, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_36, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_34, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_33, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_33.p(), {
                     IsLoop(
                         t_34.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_35.p(), GraphTest::start(this as *mut GraphTest));
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                t_35.p(),
+                                GraphTest::start(this as *mut GraphTest),
+                            );
                             t_35.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_36.p(), inner.exit);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_36.p(), inner.exit);
                             t_36.live()
                         },
                     );
                     t_34.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_33.live(),
-                    c"outer.loop".as_ptr(),
-                    &raw const outer.loop_,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_33.live(), c"outer.loop".as_ptr(), &raw const outer.loop_);
             }
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2643,30 +2524,25 @@ impl LoopPeelingTest_SimpleInnerCounter_peel_inner_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_42, Matcher_Node_ptr);
-                rt::temp!(t_43, Matcher_Node_ptr);
-                rt::temp!(t_41, Matcher_Node_ptr);
+                rt::temp!(t_42, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_43, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_41, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_40, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_40.p(), {
                     IsInt32Add(
                         t_41.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_42.p(), c.base);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_42.p(), c.base);
                             t_42.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_43.p(), c.inc);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_43.p(), c.inc);
                             t_43.live()
                         },
                     );
                     t_41.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_40.live(),
-                    c"peeled->map(c.add)".as_ptr(),
-                    &PeeledIteration::map(peeled, c.add),
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_40.live(), c"peeled->map(c.add)".as_ptr(), &PeeledIteration::map(peeled, c.add));
             }
             let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2689,40 +2565,38 @@ impl LoopPeelingTest_SimpleInnerCounter_peel_inner_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_49, Matcher_MachineRepresentation);
-                rt::temp!(t_50, Matcher_Node_ptr);
-                rt::temp!(t_51, Matcher_Node_ptr);
-                rt::temp!(t_52, Matcher_Node_ptr);
-                rt::temp!(t_48, Matcher_Node_ptr);
+                rt::temp!(t_49, Matcher<MachineRepresentation, MachineRepresentation>);
+                rt::temp!(t_50, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_51, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_52, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_48, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_47, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_47.p(), {
                     IsPhi(
                         t_48.p(),
                         {
-                            Matcher_MachineRepresentation::ctor(t_49.p(), machine_representation::kTagged);
+                            Matcher::<MachineRepresentation, MachineRepresentation>::ctor_MachineRepresentation(
+                                t_49.p(),
+                                machine_representation::kTagged,
+                            );
                             t_49.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_50.p(), c.phi);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_50.p(), c.phi);
                             t_50.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_51.p(), c.base);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_51.p(), c.base);
                             t_51.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_52.p(), inner.exit);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_52.p(), inner.exit);
                             t_52.live()
                         },
                     );
                     t_48.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_47.live(),
-                    c"c.exit_marker".as_ptr(),
-                    &raw const c.exit_marker,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_47.live(), c"c.exit_marker".as_ptr(), &raw const c.exit_marker);
             }
             let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2745,18 +2619,21 @@ impl LoopPeelingTest_SimpleInnerCounter_peel_inner_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_58, Matcher_MachineRepresentation);
+                rt::temp!(t_58, Matcher<MachineRepresentation, MachineRepresentation>);
                 rt::temp!(t_60, Matcher_i32);
-                rt::temp!(t_59, Matcher_Node_ptr);
-                rt::temp!(t_61, Matcher_Node_ptr);
-                rt::temp!(t_62, Matcher_Node_ptr);
-                rt::temp!(t_57, Matcher_Node_ptr);
+                rt::temp!(t_59, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_61, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_62, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_57, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_56, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_56.p(), {
                     IsPhi(
                         t_57.p(),
                         {
-                            Matcher_MachineRepresentation::ctor(t_58.p(), machine_representation::kTagged);
+                            Matcher::<MachineRepresentation, MachineRepresentation>::ctor_MachineRepresentation(
+                                t_58.p(),
+                                machine_representation::kTagged,
+                            );
                             t_58.live()
                         },
                         {
@@ -2767,22 +2644,17 @@ impl LoopPeelingTest_SimpleInnerCounter_peel_inner_Test {
                             t_59.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_61.p(), c.exit_marker);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_61.p(), c.exit_marker);
                             t_61.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_62.p(), outer.loop_);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_62.p(), outer.loop_);
                             t_62.live()
                         },
                     );
                     t_57.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_56.live(),
-                    c"phi".as_ptr(),
-                    &raw const phi,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_56.live(), c"phi".as_ptr(), &raw const phi);
             }
             let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2805,35 +2677,33 @@ impl LoopPeelingTest_SimpleInnerCounter_peel_inner_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_68, Matcher_Node_ptr);
-                rt::temp!(t_69, Matcher_Node_ptr);
-                rt::temp!(t_70, Matcher_Node_ptr);
-                rt::temp!(t_67, Matcher_Node_ptr);
+                rt::temp!(t_68, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_69, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_70, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_67, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_66, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_66.p(), {
                     IsReturn(
                         t_67.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_68.p(), phi);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_68.p(), phi);
                             t_68.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_69.p(), GraphTest::start(this as *mut GraphTest));
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                t_69.p(),
+                                GraphTest::start(this as *mut GraphTest),
+                            );
                             t_69.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_70.p(), outer.exit);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_70.p(), outer.exit);
                             t_70.live()
                         },
                     );
                     t_67.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_66.live(),
-                    c"r".as_ptr(),
-                    &raw const r,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_66.live(), c"r".as_ptr(), &raw const r);
             }
             let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2864,7 +2734,7 @@ pub unsafe fn start_LoopPeelingTest_SimpleInnerCounter_peel_inner_Test_test_info
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_ce46_86df020e50e0ce46);
-        string::ctor_0(t_1.p(), c"LoopPeelingTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LoopPeelingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimpleInnerCounter_peel_inner".as_ptr(),
@@ -2877,7 +2747,7 @@ pub unsafe fn start_LoopPeelingTest_SimpleInnerCounter_peel_inner_Test_test_info
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2886,16 +2756,18 @@ pub unsafe fn start_LoopPeelingTest_SimpleInnerCounter_peel_inner_Test_test_info
                 t_2.live()
             },
             GetTypeId_LoopPeelingTest(),
-            SuiteApiResolver_LoopPeelingTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<LoopPeelingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
                 277,
             ),
-            SuiteApiResolver_LoopPeelingTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<LoopPeelingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
                 277,
             ),
             __Cr_unique_ptr_ce46_86df020e50e0ce46::release({
-                *t_4.p() = make_unique_e89c();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LoopPeelingTest_SimpleInnerCounter_peel_inner_Test>>(
+                    TestFactoryImpl::<LoopPeelingTest_SimpleInnerCounter_peel_inner_Test>::internal_new_d1661(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2982,30 +2854,28 @@ impl LoopPeelingTest_TwoBackedgeLoop_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_3, Matcher_Node_ptr);
-                rt::temp!(t_4, Matcher_Node_ptr);
-                rt::temp!(t_2, Matcher_Node_ptr);
+                rt::temp!(t_3, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_4, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_2, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_1, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_1.p(), {
                     IsBranch(
                         t_2.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_3.p(), p0);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_3.p(), p0);
                             t_3.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_4.p(), GraphTest::start(this as *mut GraphTest));
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                t_4.p(),
+                                GraphTest::start(this as *mut GraphTest),
+                            );
                             t_4.live()
                         },
                     );
                     t_2.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_1.live(),
-                    c"b1b".as_ptr(),
-                    &raw const b1b,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_1.live(), c"b1b".as_ptr(), &raw const b1b);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3028,22 +2898,17 @@ impl LoopPeelingTest_TwoBackedgeLoop_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_10, Matcher_Node_ptr);
-                rt::temp!(t_9, Matcher_Node_ptr);
+                rt::temp!(t_10, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_9, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_8, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_8.p(), {
                     IsIfTrue(t_9.p(), {
-                        Matcher_Node_ptr::ctor(t_10.p(), b1b);
+                        Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_10.p(), b1b);
                         t_10.live()
                     });
                     t_9.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_8.live(),
-                    c"ExpectPeeled(b1.if_true, peeled)".as_ptr(),
-                    &LoopPeelingTest::ExpectPeeled(this as *mut LoopPeelingTest, b1.if_true, peeled),
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_8.live(), c"ExpectPeeled(b1.if_true, peeled)".as_ptr(), &LoopPeelingTest::ExpectPeeled(this as *mut LoopPeelingTest, b1.if_true, peeled));
             }
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3066,22 +2931,17 @@ impl LoopPeelingTest_TwoBackedgeLoop_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_16, Matcher_Node_ptr);
-                rt::temp!(t_15, Matcher_Node_ptr);
+                rt::temp!(t_16, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_15, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_14, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_14.p(), {
                     IsIfFalse(t_15.p(), {
-                        Matcher_Node_ptr::ctor(t_16.p(), b1b);
+                        Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_16.p(), b1b);
                         t_16.live()
                     });
                     t_15.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_14.live(),
-                    c"b1f".as_ptr(),
-                    &raw const b1f,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_14.live(), c"b1f".as_ptr(), &raw const b1f);
             }
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3107,30 +2967,25 @@ impl LoopPeelingTest_TwoBackedgeLoop_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_22, Matcher_Node_ptr);
-                rt::temp!(t_23, Matcher_Node_ptr);
-                rt::temp!(t_21, Matcher_Node_ptr);
+                rt::temp!(t_22, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_23, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_21, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_20, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_20.p(), {
                     IsBranch(
                         t_21.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_22.p(), p0);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_22.p(), p0);
                             t_22.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_23.p(), b1t);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_23.p(), b1t);
                             t_23.live()
                         },
                     );
                     t_21.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_20.live(),
-                    c"b2b".as_ptr(),
-                    &raw const b2b,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_20.live(), c"b2b".as_ptr(), &raw const b2b);
             }
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3153,22 +3008,17 @@ impl LoopPeelingTest_TwoBackedgeLoop_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_29, Matcher_Node_ptr);
-                rt::temp!(t_28, Matcher_Node_ptr);
+                rt::temp!(t_29, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_28, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_27, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_27.p(), {
                     IsIfTrue(t_28.p(), {
-                        Matcher_Node_ptr::ctor(t_29.p(), b2b);
+                        Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_29.p(), b2b);
                         t_29.live()
                     });
                     t_28.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_27.live(),
-                    c"b2t".as_ptr(),
-                    &raw const b2t,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_27.live(), c"b2t".as_ptr(), &raw const b2t);
             }
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3191,22 +3041,17 @@ impl LoopPeelingTest_TwoBackedgeLoop_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_35, Matcher_Node_ptr);
-                rt::temp!(t_34, Matcher_Node_ptr);
+                rt::temp!(t_35, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_34, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_33, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_33.p(), {
                     IsIfFalse(t_34.p(), {
-                        Matcher_Node_ptr::ctor(t_35.p(), b2b);
+                        Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_35.p(), b2b);
                         t_35.live()
                     });
                     t_34.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_33.live(),
-                    c"b2f".as_ptr(),
-                    &raw const b2f,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_33.live(), c"b2f".as_ptr(), &raw const b2f);
             }
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3229,12 +3074,12 @@ impl LoopPeelingTest_TwoBackedgeLoop_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_42, Matcher_Node_ptr);
-                rt::temp!(t_43, Matcher_Node_ptr);
-                rt::temp!(t_41, Matcher_Node_ptr);
-                rt::temp!(t_44, Matcher_Node_ptr);
-                rt::temp!(t_45, Matcher_Node_ptr);
-                rt::temp!(t_40, Matcher_Node_ptr);
+                rt::temp!(t_42, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_43, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_41, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_44, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_45, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_40, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_39, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_39.p(), {
                     IsLoop_Matcher_Node_ptr_ref(
@@ -3243,33 +3088,28 @@ impl LoopPeelingTest_TwoBackedgeLoop_Test {
                             IsMerge(
                                 t_41.p(),
                                 {
-                                    Matcher_Node_ptr::ctor(t_42.p(), b2t);
+                                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_42.p(), b2t);
                                     t_42.live()
                                 },
                                 {
-                                    Matcher_Node_ptr::ctor(t_43.p(), b2f);
+                                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_43.p(), b2f);
                                     t_43.live()
                                 },
                             );
                             t_41.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_44.p(), b2.if_true);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_44.p(), b2.if_true);
                             t_44.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_45.p(), b2.if_false);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_45.p(), b2.if_false);
                             t_45.live()
                         },
                     );
                     t_40.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_39.live(),
-                    c"loop".as_ptr(),
-                    &raw const loop_,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_39.live(), c"loop".as_ptr(), &raw const loop_);
             }
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3292,30 +3132,25 @@ impl LoopPeelingTest_TwoBackedgeLoop_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_51, Matcher_Node_ptr);
-                rt::temp!(t_52, Matcher_Node_ptr);
-                rt::temp!(t_50, Matcher_Node_ptr);
+                rt::temp!(t_51, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_52, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_50, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_49, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_49.p(), {
                     IsMerge(
                         t_50.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_51.p(), b1.if_false);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_51.p(), b1.if_false);
                             t_51.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_52.p(), b1f);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_52.p(), b1f);
                             t_52.live()
                         },
                     );
                     t_50.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_49.live(),
-                    c"exit".as_ptr(),
-                    &raw const exit,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_49.live(), c"exit".as_ptr(), &raw const exit);
             }
             let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3338,35 +3173,33 @@ impl LoopPeelingTest_TwoBackedgeLoop_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_58, Matcher_Node_ptr);
-                rt::temp!(t_59, Matcher_Node_ptr);
-                rt::temp!(t_60, Matcher_Node_ptr);
-                rt::temp!(t_57, Matcher_Node_ptr);
+                rt::temp!(t_58, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_59, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_60, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_57, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_56, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_56.p(), {
                     IsReturn(
                         t_57.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_58.p(), p0);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_58.p(), p0);
                             t_58.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_59.p(), GraphTest::start(this as *mut GraphTest));
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                t_59.p(),
+                                GraphTest::start(this as *mut GraphTest),
+                            );
                             t_59.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_60.p(), exit);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_60.p(), exit);
                             t_60.live()
                         },
                     );
                     t_57.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_56.live(),
-                    c"r".as_ptr(),
-                    &raw const r,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_56.live(), c"r".as_ptr(), &raw const r);
             }
             let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3397,7 +3230,7 @@ pub unsafe fn start_LoopPeelingTest_TwoBackedgeLoop_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_9504_59504);
-        string::ctor_0(t_1.p(), c"LoopPeelingTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LoopPeelingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TwoBackedgeLoop".as_ptr(),
@@ -3410,7 +3243,7 @@ pub unsafe fn start_LoopPeelingTest_TwoBackedgeLoop_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3419,16 +3252,20 @@ pub unsafe fn start_LoopPeelingTest_TwoBackedgeLoop_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_LoopPeelingTest(),
-            SuiteApiResolver_LoopPeelingTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<LoopPeelingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
                 324,
             ),
-            SuiteApiResolver_LoopPeelingTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<LoopPeelingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
                 324,
             ),
             __Cr_unique_ptr_9504_59504::release({
-                *t_4.p() = make_unique_e428();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<LoopPeelingTest_TwoBackedgeLoop_Test>>(TestFactoryImpl::<
+                        LoopPeelingTest_TwoBackedgeLoop_Test,
+                    >::internal_new_e927e(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3532,30 +3369,28 @@ impl LoopPeelingTest_TwoBackedgeLoopWithPhi_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_3, Matcher_Node_ptr);
-                rt::temp!(t_4, Matcher_Node_ptr);
-                rt::temp!(t_2, Matcher_Node_ptr);
+                rt::temp!(t_3, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_4, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_2, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_1, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_1.p(), {
                     IsBranch(
                         t_2.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_3.p(), p0);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_3.p(), p0);
                             t_3.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_4.p(), GraphTest::start(this as *mut GraphTest));
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                t_4.p(),
+                                GraphTest::start(this as *mut GraphTest),
+                            );
                             t_4.live()
                         },
                     );
                     t_2.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_1.live(),
-                    c"b1b".as_ptr(),
-                    &raw const b1b,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_1.live(), c"b1b".as_ptr(), &raw const b1b);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3578,22 +3413,17 @@ impl LoopPeelingTest_TwoBackedgeLoopWithPhi_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_10, Matcher_Node_ptr);
-                rt::temp!(t_9, Matcher_Node_ptr);
+                rt::temp!(t_10, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_9, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_8, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_8.p(), {
                     IsIfTrue(t_9.p(), {
-                        Matcher_Node_ptr::ctor(t_10.p(), b1b);
+                        Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_10.p(), b1b);
                         t_10.live()
                     });
                     t_9.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_8.live(),
-                    c"ExpectPeeled(b1.if_true, peeled)".as_ptr(),
-                    &LoopPeelingTest::ExpectPeeled(this as *mut LoopPeelingTest, b1.if_true, peeled),
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_8.live(), c"ExpectPeeled(b1.if_true, peeled)".as_ptr(), &LoopPeelingTest::ExpectPeeled(this as *mut LoopPeelingTest, b1.if_true, peeled));
             }
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3616,22 +3446,17 @@ impl LoopPeelingTest_TwoBackedgeLoopWithPhi_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_16, Matcher_Node_ptr);
-                rt::temp!(t_15, Matcher_Node_ptr);
+                rt::temp!(t_16, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_15, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_14, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_14.p(), {
                     IsIfFalse(t_15.p(), {
-                        Matcher_Node_ptr::ctor(t_16.p(), b1b);
+                        Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_16.p(), b1b);
                         t_16.live()
                     });
                     t_15.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_14.live(),
-                    c"b1f".as_ptr(),
-                    &raw const b1f,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_14.live(), c"b1f".as_ptr(), &raw const b1f);
             }
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3657,30 +3482,25 @@ impl LoopPeelingTest_TwoBackedgeLoopWithPhi_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_22, Matcher_Node_ptr);
-                rt::temp!(t_23, Matcher_Node_ptr);
-                rt::temp!(t_21, Matcher_Node_ptr);
+                rt::temp!(t_22, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_23, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_21, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_20, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_20.p(), {
                     IsBranch(
                         t_21.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_22.p(), p0);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_22.p(), p0);
                             t_22.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_23.p(), b1t);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_23.p(), b1t);
                             t_23.live()
                         },
                     );
                     t_21.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_20.live(),
-                    c"b2b".as_ptr(),
-                    &raw const b2b,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_20.live(), c"b2b".as_ptr(), &raw const b2b);
             }
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3703,22 +3523,17 @@ impl LoopPeelingTest_TwoBackedgeLoopWithPhi_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_29, Matcher_Node_ptr);
-                rt::temp!(t_28, Matcher_Node_ptr);
+                rt::temp!(t_29, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_28, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_27, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_27.p(), {
                     IsIfTrue(t_28.p(), {
-                        Matcher_Node_ptr::ctor(t_29.p(), b2b);
+                        Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_29.p(), b2b);
                         t_29.live()
                     });
                     t_28.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_27.live(),
-                    c"b2t".as_ptr(),
-                    &raw const b2t,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_27.live(), c"b2t".as_ptr(), &raw const b2t);
             }
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3741,22 +3556,17 @@ impl LoopPeelingTest_TwoBackedgeLoopWithPhi_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_35, Matcher_Node_ptr);
-                rt::temp!(t_34, Matcher_Node_ptr);
+                rt::temp!(t_35, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_34, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_33, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_33.p(), {
                     IsIfFalse(t_34.p(), {
-                        Matcher_Node_ptr::ctor(t_35.p(), b2b);
+                        Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_35.p(), b2b);
                         t_35.live()
                     });
                     t_34.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_33.live(),
-                    c"b2f".as_ptr(),
-                    &raw const b2f,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_33.live(), c"b2f".as_ptr(), &raw const b2f);
             }
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3779,12 +3589,12 @@ impl LoopPeelingTest_TwoBackedgeLoopWithPhi_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_42, Matcher_Node_ptr);
-                rt::temp!(t_43, Matcher_Node_ptr);
-                rt::temp!(t_41, Matcher_Node_ptr);
-                rt::temp!(t_44, Matcher_Node_ptr);
-                rt::temp!(t_45, Matcher_Node_ptr);
-                rt::temp!(t_40, Matcher_Node_ptr);
+                rt::temp!(t_42, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_43, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_41, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_44, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_45, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_40, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_39, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_39.p(), {
                     IsLoop_Matcher_Node_ptr_ref(
@@ -3793,33 +3603,28 @@ impl LoopPeelingTest_TwoBackedgeLoopWithPhi_Test {
                             IsMerge(
                                 t_41.p(),
                                 {
-                                    Matcher_Node_ptr::ctor(t_42.p(), b2t);
+                                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_42.p(), b2t);
                                     t_42.live()
                                 },
                                 {
-                                    Matcher_Node_ptr::ctor(t_43.p(), b2f);
+                                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_43.p(), b2f);
                                     t_43.live()
                                 },
                             );
                             t_41.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_44.p(), b2.if_true);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_44.p(), b2.if_true);
                             t_44.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_45.p(), b2.if_false);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_45.p(), b2.if_false);
                             t_45.live()
                         },
                     );
                     t_40.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_39.live(),
-                    c"loop".as_ptr(),
-                    &raw const loop_,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_39.live(), c"loop".as_ptr(), &raw const loop_);
             }
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3842,35 +3647,41 @@ impl LoopPeelingTest_TwoBackedgeLoopWithPhi_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_51, Matcher_MachineRepresentation);
-                rt::temp!(t_53, Matcher_MachineRepresentation);
+                rt::temp!(t_51, Matcher<MachineRepresentation, MachineRepresentation>);
+                rt::temp!(t_53, Matcher<MachineRepresentation, MachineRepresentation>);
                 rt::temp!(t_55, Matcher_i32);
-                rt::temp!(t_54, Matcher_Node_ptr);
+                rt::temp!(t_54, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_57, Matcher_i32);
-                rt::temp!(t_56, Matcher_Node_ptr);
-                rt::temp!(t_59, Matcher_Node_ptr);
-                rt::temp!(t_60, Matcher_Node_ptr);
-                rt::temp!(t_58, Matcher_Node_ptr);
-                rt::temp!(t_52, Matcher_Node_ptr);
+                rt::temp!(t_56, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_59, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_60, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_58, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_52, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_62, Matcher_i32);
-                rt::temp!(t_61, Matcher_Node_ptr);
+                rt::temp!(t_61, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_64, Matcher_i32);
-                rt::temp!(t_63, Matcher_Node_ptr);
-                rt::temp!(t_65, Matcher_Node_ptr);
-                rt::temp!(t_50, Matcher_Node_ptr);
+                rt::temp!(t_63, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_65, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_50, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_49, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_49.p(), {
                     IsPhi_Matcher_Node_ptr_ref(
                         t_50.p(),
                         {
-                            Matcher_MachineRepresentation::ctor(t_51.p(), machine_representation::kTagged);
+                            Matcher::<MachineRepresentation, MachineRepresentation>::ctor_MachineRepresentation(
+                                t_51.p(),
+                                machine_representation::kTagged,
+                            );
                             t_51.live()
                         },
                         {
                             IsPhi(
                                 t_52.p(),
                                 {
-                                    Matcher_MachineRepresentation::ctor(t_53.p(), machine_representation::kTagged);
+                                    Matcher::<MachineRepresentation, MachineRepresentation>::ctor_MachineRepresentation(
+                                        t_53.p(),
+                                        machine_representation::kTagged,
+                                    );
                                     t_53.live()
                                 },
                                 {
@@ -3891,11 +3702,11 @@ impl LoopPeelingTest_TwoBackedgeLoopWithPhi_Test {
                                     IsMerge(
                                         t_58.p(),
                                         {
-                                            Matcher_Node_ptr::ctor(t_59.p(), b2t);
+                                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_59.p(), b2t);
                                             t_59.live()
                                         },
                                         {
-                                            Matcher_Node_ptr::ctor(t_60.p(), b2f);
+                                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_60.p(), b2f);
                                             t_60.live()
                                         },
                                     );
@@ -3919,18 +3730,13 @@ impl LoopPeelingTest_TwoBackedgeLoopWithPhi_Test {
                             t_63.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_65.p(), loop_);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_65.p(), loop_);
                             t_65.live()
                         },
                     );
                     t_50.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_49.live(),
-                    c"phi".as_ptr(),
-                    &raw const phi,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_49.live(), c"phi".as_ptr(), &raw const phi);
             }
             let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3953,30 +3759,25 @@ impl LoopPeelingTest_TwoBackedgeLoopWithPhi_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_71, Matcher_Node_ptr);
-                rt::temp!(t_72, Matcher_Node_ptr);
-                rt::temp!(t_70, Matcher_Node_ptr);
+                rt::temp!(t_71, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_72, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_70, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_69, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_69.p(), {
                     IsMerge(
                         t_70.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_71.p(), b1.if_false);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_71.p(), b1.if_false);
                             t_71.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_72.p(), b1f);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_72.p(), b1f);
                             t_72.live()
                         },
                     );
                     t_70.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_69.live(),
-                    c"exit".as_ptr(),
-                    &raw const exit,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_69.live(), c"exit".as_ptr(), &raw const exit);
             }
             let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3999,22 +3800,25 @@ impl LoopPeelingTest_TwoBackedgeLoopWithPhi_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_78, Matcher_MachineRepresentation);
-                rt::temp!(t_79, Matcher_Node_ptr);
+                rt::temp!(t_78, Matcher<MachineRepresentation, MachineRepresentation>);
+                rt::temp!(t_79, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_81, Matcher_i32);
-                rt::temp!(t_80, Matcher_Node_ptr);
-                rt::temp!(t_82, Matcher_Node_ptr);
-                rt::temp!(t_77, Matcher_Node_ptr);
+                rt::temp!(t_80, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_82, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_77, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_76, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_76.p(), {
                     IsPhi(
                         t_77.p(),
                         {
-                            Matcher_MachineRepresentation::ctor(t_78.p(), machine_representation::kTagged);
+                            Matcher::<MachineRepresentation, MachineRepresentation>::ctor_MachineRepresentation(
+                                t_78.p(),
+                                machine_representation::kTagged,
+                            );
                             t_78.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_79.p(), phi);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_79.p(), phi);
                             t_79.live()
                         },
                         {
@@ -4025,18 +3829,13 @@ impl LoopPeelingTest_TwoBackedgeLoopWithPhi_Test {
                             t_80.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_82.p(), exit);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_82.p(), exit);
                             t_82.live()
                         },
                     );
                     t_77.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_76.live(),
-                    c"exit_marker".as_ptr(),
-                    &raw const exit_marker,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_76.live(), c"exit_marker".as_ptr(), &raw const exit_marker);
             }
             let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4059,35 +3858,33 @@ impl LoopPeelingTest_TwoBackedgeLoopWithPhi_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_88, Matcher_Node_ptr);
-                rt::temp!(t_89, Matcher_Node_ptr);
-                rt::temp!(t_90, Matcher_Node_ptr);
-                rt::temp!(t_87, Matcher_Node_ptr);
+                rt::temp!(t_88, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_89, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_90, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_87, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_86, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_86.p(), {
                     IsReturn(
                         t_87.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_88.p(), exit_marker);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_88.p(), exit_marker);
                             t_88.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_89.p(), GraphTest::start(this as *mut GraphTest));
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                t_89.p(),
+                                GraphTest::start(this as *mut GraphTest),
+                            );
                             t_89.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_90.p(), exit);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_90.p(), exit);
                             t_90.live()
                         },
                     );
                     t_87.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_86.live(),
-                    c"r".as_ptr(),
-                    &raw const r,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_86.live(), c"r".as_ptr(), &raw const r);
             }
             let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4118,7 +3915,7 @@ pub unsafe fn start_LoopPeelingTest_TwoBackedgeLoopWithPhi_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0ec1);
-        string::ctor_0(t_1.p(), c"LoopPeelingTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LoopPeelingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TwoBackedgeLoopWithPhi".as_ptr(),
@@ -4131,7 +3928,7 @@ pub unsafe fn start_LoopPeelingTest_TwoBackedgeLoopWithPhi_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4140,16 +3937,18 @@ pub unsafe fn start_LoopPeelingTest_TwoBackedgeLoopWithPhi_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_LoopPeelingTest(),
-            SuiteApiResolver_LoopPeelingTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<LoopPeelingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
                 361,
             ),
-            SuiteApiResolver_LoopPeelingTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<LoopPeelingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
                 361,
             ),
             unique_ptr_0ec1::release({
-                *t_4.p() = make_unique_555f();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LoopPeelingTest_TwoBackedgeLoopWithPhi_Test>>(
+                    TestFactoryImpl::<LoopPeelingTest_TwoBackedgeLoopWithPhi_Test>::internal_new_bcb1e(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4274,30 +4073,28 @@ impl LoopPeelingTest_TwoBackedgeLoopWithCounter_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_3, Matcher_Node_ptr);
-                rt::temp!(t_4, Matcher_Node_ptr);
-                rt::temp!(t_2, Matcher_Node_ptr);
+                rt::temp!(t_3, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_4, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_2, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_1, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_1.p(), {
                     IsBranch(
                         t_2.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_3.p(), p0);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_3.p(), p0);
                             t_3.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_4.p(), GraphTest::start(this as *mut GraphTest));
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                t_4.p(),
+                                GraphTest::start(this as *mut GraphTest),
+                            );
                             t_4.live()
                         },
                     );
                     t_2.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_1.live(),
-                    c"b1b".as_ptr(),
-                    &raw const b1b,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_1.live(), c"b1b".as_ptr(), &raw const b1b);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4320,22 +4117,17 @@ impl LoopPeelingTest_TwoBackedgeLoopWithCounter_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_10, Matcher_Node_ptr);
-                rt::temp!(t_9, Matcher_Node_ptr);
+                rt::temp!(t_10, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_9, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_8, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_8.p(), {
                     IsIfTrue(t_9.p(), {
-                        Matcher_Node_ptr::ctor(t_10.p(), b1b);
+                        Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_10.p(), b1b);
                         t_10.live()
                     });
                     t_9.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_8.live(),
-                    c"ExpectPeeled(b1.if_true, peeled)".as_ptr(),
-                    &LoopPeelingTest::ExpectPeeled(this as *mut LoopPeelingTest, b1.if_true, peeled),
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_8.live(), c"ExpectPeeled(b1.if_true, peeled)".as_ptr(), &LoopPeelingTest::ExpectPeeled(this as *mut LoopPeelingTest, b1.if_true, peeled));
             }
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4358,22 +4150,17 @@ impl LoopPeelingTest_TwoBackedgeLoopWithCounter_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_16, Matcher_Node_ptr);
-                rt::temp!(t_15, Matcher_Node_ptr);
+                rt::temp!(t_16, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_15, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_14, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_14.p(), {
                     IsIfFalse(t_15.p(), {
-                        Matcher_Node_ptr::ctor(t_16.p(), b1b);
+                        Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_16.p(), b1b);
                         t_16.live()
                     });
                     t_15.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_14.live(),
-                    c"b1f".as_ptr(),
-                    &raw const b1f,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_14.live(), c"b1f".as_ptr(), &raw const b1f);
             }
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4399,30 +4186,25 @@ impl LoopPeelingTest_TwoBackedgeLoopWithCounter_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_22, Matcher_Node_ptr);
-                rt::temp!(t_23, Matcher_Node_ptr);
-                rt::temp!(t_21, Matcher_Node_ptr);
+                rt::temp!(t_22, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_23, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_21, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_20, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_20.p(), {
                     IsBranch(
                         t_21.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_22.p(), p0);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_22.p(), p0);
                             t_22.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_23.p(), b1t);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_23.p(), b1t);
                             t_23.live()
                         },
                     );
                     t_21.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_20.live(),
-                    c"b2b".as_ptr(),
-                    &raw const b2b,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_20.live(), c"b2b".as_ptr(), &raw const b2b);
             }
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4445,22 +4227,17 @@ impl LoopPeelingTest_TwoBackedgeLoopWithCounter_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_29, Matcher_Node_ptr);
-                rt::temp!(t_28, Matcher_Node_ptr);
+                rt::temp!(t_29, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_28, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_27, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_27.p(), {
                     IsIfTrue(t_28.p(), {
-                        Matcher_Node_ptr::ctor(t_29.p(), b2b);
+                        Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_29.p(), b2b);
                         t_29.live()
                     });
                     t_28.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_27.live(),
-                    c"b2t".as_ptr(),
-                    &raw const b2t,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_27.live(), c"b2t".as_ptr(), &raw const b2t);
             }
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4483,22 +4260,17 @@ impl LoopPeelingTest_TwoBackedgeLoopWithCounter_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_35, Matcher_Node_ptr);
-                rt::temp!(t_34, Matcher_Node_ptr);
+                rt::temp!(t_35, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_34, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_33, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_33.p(), {
                     IsIfFalse(t_34.p(), {
-                        Matcher_Node_ptr::ctor(t_35.p(), b2b);
+                        Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_35.p(), b2b);
                         t_35.live()
                     });
                     t_34.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_33.live(),
-                    c"b2f".as_ptr(),
-                    &raw const b2f,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_33.live(), c"b2f".as_ptr(), &raw const b2f);
             }
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4522,15 +4294,15 @@ impl LoopPeelingTest_TwoBackedgeLoopWithCounter_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_43, Matcher_Node_ptr);
-                rt::temp!(t_45, Matcher_Node_ptr);
-                rt::temp!(t_46, Matcher_Node_ptr);
-                rt::temp!(t_44, Matcher_Node_ptr);
+                rt::temp!(t_43, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_45, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_46, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_44, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_42, VariadicMatcher_AllOfMatcherImpl_b64e);
-                rt::temp!(t_41, Matcher_Node_ptr);
-                rt::temp!(t_47, Matcher_Node_ptr);
-                rt::temp!(t_48, Matcher_Node_ptr);
-                rt::temp!(t_40, Matcher_Node_ptr);
+                rt::temp!(t_41, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_47, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_48, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_40, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_39, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_39.p(), {
                     IsLoop_Matcher_Node_ptr_ref(
@@ -4547,11 +4319,11 @@ impl LoopPeelingTest_TwoBackedgeLoopWithCounter_Test {
                                         IsMerge(
                                             t_44.p(),
                                             {
-                                                Matcher_Node_ptr::ctor(t_45.p(), b2t);
+                                                Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_45.p(), b2t);
                                                 t_45.live()
                                             },
                                             {
-                                                Matcher_Node_ptr::ctor(t_46.p(), b2f);
+                                                Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_46.p(), b2f);
                                                 t_46.live()
                                             },
                                         );
@@ -4563,22 +4335,17 @@ impl LoopPeelingTest_TwoBackedgeLoopWithCounter_Test {
                             t_41.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_47.p(), b2.if_true);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_47.p(), b2.if_true);
                             t_47.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_48.p(), b2.if_false);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_48.p(), b2.if_false);
                             t_48.live()
                         },
                     );
                     t_40.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_39.live(),
-                    c"loop".as_ptr(),
-                    &raw const loop_,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_39.live(), c"loop".as_ptr(), &raw const loop_);
             }
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4602,25 +4369,28 @@ impl LoopPeelingTest_TwoBackedgeLoopWithCounter_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_54, Matcher_MachineRepresentation);
+                rt::temp!(t_54, Matcher<MachineRepresentation, MachineRepresentation>);
                 rt::temp!(t_57, Matcher_i32);
-                rt::temp!(t_56, Matcher_Node_ptr);
+                rt::temp!(t_56, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_59, Matcher_i32);
-                rt::temp!(t_58, Matcher_Node_ptr);
-                rt::temp!(t_55, Matcher_Node_ptr);
+                rt::temp!(t_58, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_55, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_62, Matcher_i32);
-                rt::temp!(t_61, Matcher_Node_ptr);
+                rt::temp!(t_61, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_64, Matcher_i32);
-                rt::temp!(t_63, Matcher_Node_ptr);
-                rt::temp!(t_60, Matcher_Node_ptr);
-                rt::temp!(t_65, Matcher_Node_ptr);
-                rt::temp!(t_53, Matcher_Node_ptr);
+                rt::temp!(t_63, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_60, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_65, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_53, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_52, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_52.p(), {
                     IsPhi(
                         t_53.p(),
                         {
-                            Matcher_MachineRepresentation::ctor(t_54.p(), machine_representation::kTagged);
+                            Matcher::<MachineRepresentation, MachineRepresentation>::ctor_MachineRepresentation(
+                                t_54.p(),
+                                machine_representation::kTagged,
+                            );
                             t_54.live()
                         },
                         {
@@ -4670,12 +4440,7 @@ impl LoopPeelingTest_TwoBackedgeLoopWithCounter_Test {
                     );
                     t_53.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_52.live(),
-                    c"eval".as_ptr(),
-                    &raw const eval,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_52.live(), c"eval".as_ptr(), &raw const eval);
             }
             let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4698,35 +4463,38 @@ impl LoopPeelingTest_TwoBackedgeLoopWithCounter_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_71, Matcher_MachineRepresentation);
-                rt::temp!(t_72, Matcher_Node_ptr);
-                rt::temp!(t_74, Matcher_Node_ptr);
+                rt::temp!(t_71, Matcher<MachineRepresentation, MachineRepresentation>);
+                rt::temp!(t_72, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_74, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_76, Matcher_i32);
-                rt::temp!(t_75, Matcher_Node_ptr);
-                rt::temp!(t_73, Matcher_Node_ptr);
-                rt::temp!(t_78, Matcher_Node_ptr);
+                rt::temp!(t_75, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_73, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_78, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_80, Matcher_i32);
-                rt::temp!(t_79, Matcher_Node_ptr);
-                rt::temp!(t_77, Matcher_Node_ptr);
-                rt::temp!(t_81, Matcher_Node_ptr);
-                rt::temp!(t_70, Matcher_Node_ptr);
+                rt::temp!(t_79, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_77, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_81, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_70, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_69, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_69.p(), {
                     IsPhi_Matcher_Node_ptr_ref(
                         t_70.p(),
                         {
-                            Matcher_MachineRepresentation::ctor(t_71.p(), machine_representation::kTagged);
+                            Matcher::<MachineRepresentation, MachineRepresentation>::ctor_MachineRepresentation(
+                                t_71.p(),
+                                machine_representation::kTagged,
+                            );
                             t_71.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_72.p(), eval);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_72.p(), eval);
                             t_72.live()
                         },
                         {
                             IsInt32Add(
                                 t_73.p(),
                                 {
-                                    Matcher_Node_ptr::ctor(t_74.p(), phi);
+                                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_74.p(), phi);
                                     t_74.live()
                                 },
                                 {
@@ -4743,7 +4511,7 @@ impl LoopPeelingTest_TwoBackedgeLoopWithCounter_Test {
                             IsInt32Add(
                                 t_77.p(),
                                 {
-                                    Matcher_Node_ptr::ctor(t_78.p(), phi);
+                                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_78.p(), phi);
                                     t_78.live()
                                 },
                                 {
@@ -4757,18 +4525,13 @@ impl LoopPeelingTest_TwoBackedgeLoopWithCounter_Test {
                             t_77.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_81.p(), loop_);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_81.p(), loop_);
                             t_81.live()
                         },
                     );
                     t_70.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_69.live(),
-                    c"phi".as_ptr(),
-                    &raw const phi,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_69.live(), c"phi".as_ptr(), &raw const phi);
             }
             let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4791,30 +4554,25 @@ impl LoopPeelingTest_TwoBackedgeLoopWithCounter_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_87, Matcher_Node_ptr);
-                rt::temp!(t_88, Matcher_Node_ptr);
-                rt::temp!(t_86, Matcher_Node_ptr);
+                rt::temp!(t_87, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_88, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_86, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_85, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_85.p(), {
                     IsMerge(
                         t_86.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_87.p(), b1.if_false);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_87.p(), b1.if_false);
                             t_87.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_88.p(), b1f);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_88.p(), b1f);
                             t_88.live()
                         },
                     );
                     t_86.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_85.live(),
-                    c"exit".as_ptr(),
-                    &raw const exit,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_85.live(), c"exit".as_ptr(), &raw const exit);
             }
             let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4837,22 +4595,25 @@ impl LoopPeelingTest_TwoBackedgeLoopWithCounter_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_94, Matcher_MachineRepresentation);
-                rt::temp!(t_95, Matcher_Node_ptr);
+                rt::temp!(t_94, Matcher<MachineRepresentation, MachineRepresentation>);
+                rt::temp!(t_95, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_97, Matcher_i32);
-                rt::temp!(t_96, Matcher_Node_ptr);
-                rt::temp!(t_98, Matcher_Node_ptr);
-                rt::temp!(t_93, Matcher_Node_ptr);
+                rt::temp!(t_96, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_98, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_93, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_92, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_92.p(), {
                     IsPhi(
                         t_93.p(),
                         {
-                            Matcher_MachineRepresentation::ctor(t_94.p(), machine_representation::kTagged);
+                            Matcher::<MachineRepresentation, MachineRepresentation>::ctor_MachineRepresentation(
+                                t_94.p(),
+                                machine_representation::kTagged,
+                            );
                             t_94.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_95.p(), phi);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_95.p(), phi);
                             t_95.live()
                         },
                         {
@@ -4863,18 +4624,13 @@ impl LoopPeelingTest_TwoBackedgeLoopWithCounter_Test {
                             t_96.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_98.p(), exit);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_98.p(), exit);
                             t_98.live()
                         },
                     );
                     t_93.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_92.live(),
-                    c"exit_marker".as_ptr(),
-                    &raw const exit_marker,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_92.live(), c"exit_marker".as_ptr(), &raw const exit_marker);
             }
             let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4897,35 +4653,33 @@ impl LoopPeelingTest_TwoBackedgeLoopWithCounter_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_104, Matcher_Node_ptr);
-                rt::temp!(t_105, Matcher_Node_ptr);
-                rt::temp!(t_106, Matcher_Node_ptr);
-                rt::temp!(t_103, Matcher_Node_ptr);
+                rt::temp!(t_104, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_105, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_106, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_103, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_102, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_102.p(), {
                     IsReturn(
                         t_103.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_104.p(), exit_marker);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_104.p(), exit_marker);
                             t_104.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_105.p(), GraphTest::start(this as *mut GraphTest));
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                t_105.p(),
+                                GraphTest::start(this as *mut GraphTest),
+                            );
                             t_105.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_106.p(), exit);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_106.p(), exit);
                             t_106.live()
                         },
                     );
                     t_103.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_102.live(),
-                    c"r".as_ptr(),
-                    &raw const r,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_102.live(), c"r".as_ptr(), &raw const r);
             }
             let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -4956,7 +4710,7 @@ pub unsafe fn start_LoopPeelingTest_TwoBackedgeLoopWithCounter_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_8f67_98f67);
-        string::ctor_0(t_1.p(), c"LoopPeelingTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LoopPeelingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TwoBackedgeLoopWithCounter".as_ptr(),
@@ -4969,7 +4723,7 @@ pub unsafe fn start_LoopPeelingTest_TwoBackedgeLoopWithCounter_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4978,16 +4732,18 @@ pub unsafe fn start_LoopPeelingTest_TwoBackedgeLoopWithCounter_Test_test_info_()
                 t_2.live()
             },
             GetTypeId_LoopPeelingTest(),
-            SuiteApiResolver_LoopPeelingTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<LoopPeelingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
                 411,
             ),
-            SuiteApiResolver_LoopPeelingTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<LoopPeelingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
                 411,
             ),
             __Cr_unique_ptr_8f67_98f67::release({
-                *t_4.p() = make_unique_41a9();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LoopPeelingTest_TwoBackedgeLoopWithCounter_Test>>(
+                    TestFactoryImpl::<LoopPeelingTest_TwoBackedgeLoopWithCounter_Test>::internal_new_f3c19(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5086,30 +4842,28 @@ impl LoopPeelingTest_TwoExitLoop_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_3, Matcher_Node_ptr);
-                rt::temp!(t_4, Matcher_Node_ptr);
-                rt::temp!(t_2, Matcher_Node_ptr);
+                rt::temp!(t_3, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_4, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_2, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_1, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_1.p(), {
                     IsBranch(
                         t_2.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_3.p(), p0);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_3.p(), p0);
                             t_3.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_4.p(), GraphTest::start(this as *mut GraphTest));
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                t_4.p(),
+                                GraphTest::start(this as *mut GraphTest),
+                            );
                             t_4.live()
                         },
                     );
                     t_2.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_1.live(),
-                    c"b1p".as_ptr(),
-                    &raw const b1p,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_1.live(), c"b1p".as_ptr(), &raw const b1p);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5132,22 +4886,17 @@ impl LoopPeelingTest_TwoExitLoop_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_10, Matcher_Node_ptr);
-                rt::temp!(t_9, Matcher_Node_ptr);
+                rt::temp!(t_10, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_9, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_8, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_8.p(), {
                     IsIfTrue(t_9.p(), {
-                        Matcher_Node_ptr::ctor(t_10.p(), b1p);
+                        Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_10.p(), b1p);
                         t_10.live()
                     });
                     t_9.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_8.live(),
-                    c"if_true1p".as_ptr(),
-                    &raw const if_true1p,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_8.live(), c"if_true1p".as_ptr(), &raw const if_true1p);
             }
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5170,22 +4919,17 @@ impl LoopPeelingTest_TwoExitLoop_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_16, Matcher_Node_ptr);
-                rt::temp!(t_15, Matcher_Node_ptr);
+                rt::temp!(t_16, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_15, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_14, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_14.p(), {
                     IsIfFalse(t_15.p(), {
-                        Matcher_Node_ptr::ctor(t_16.p(), b1p);
+                        Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_16.p(), b1p);
                         t_16.live()
                     });
                     t_15.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_14.live(),
-                    c"if_false1p".as_ptr(),
-                    &raw const if_false1p,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_14.live(), c"if_false1p".as_ptr(), &raw const if_false1p);
             }
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5208,30 +4952,25 @@ impl LoopPeelingTest_TwoExitLoop_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_22, Matcher_Node_ptr);
-                rt::temp!(t_23, Matcher_Node_ptr);
-                rt::temp!(t_21, Matcher_Node_ptr);
+                rt::temp!(t_22, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_23, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_21, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_20, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_20.p(), {
                     IsBranch(
                         t_21.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_22.p(), p0);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_22.p(), p0);
                             t_22.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_23.p(), if_true1p);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_23.p(), if_true1p);
                             t_23.live()
                         },
                     );
                     t_21.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_20.live(),
-                    c"b2p".as_ptr(),
-                    &raw const b2p,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_20.live(), c"b2p".as_ptr(), &raw const b2p);
             }
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5254,22 +4993,17 @@ impl LoopPeelingTest_TwoExitLoop_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_29, Matcher_Node_ptr);
-                rt::temp!(t_28, Matcher_Node_ptr);
+                rt::temp!(t_29, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_28, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_27, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_27.p(), {
                     IsIfTrue(t_28.p(), {
-                        Matcher_Node_ptr::ctor(t_29.p(), b2p);
+                        Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_29.p(), b2p);
                         t_29.live()
                     });
                     t_28.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_27.live(),
-                    c"if_true2p".as_ptr(),
-                    &raw const if_true2p,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_27.live(), c"if_true2p".as_ptr(), &raw const if_true2p);
             }
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5292,22 +5026,17 @@ impl LoopPeelingTest_TwoExitLoop_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_35, Matcher_Node_ptr);
-                rt::temp!(t_34, Matcher_Node_ptr);
+                rt::temp!(t_35, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_34, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_33, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_33.p(), {
                     IsIfFalse(t_34.p(), {
-                        Matcher_Node_ptr::ctor(t_35.p(), b2p);
+                        Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_35.p(), b2p);
                         t_35.live()
                     });
                     t_34.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_33.live(),
-                    c"if_false2p".as_ptr(),
-                    &raw const if_false2p,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_33.live(), c"if_false2p".as_ptr(), &raw const if_false2p);
             }
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5330,30 +5059,25 @@ impl LoopPeelingTest_TwoExitLoop_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_41, Matcher_Node_ptr);
-                rt::temp!(t_42, Matcher_Node_ptr);
-                rt::temp!(t_40, Matcher_Node_ptr);
+                rt::temp!(t_41, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_42, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_40, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_39, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_39.p(), {
                     IsMerge(
                         t_40.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_41.p(), b1.if_false);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_41.p(), b1.if_false);
                             t_41.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_42.p(), if_false1p);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_42.p(), if_false1p);
                             t_42.live()
                         },
                     );
                     t_40.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_39.live(),
-                    c"exit1".as_ptr(),
-                    &raw const exit1,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_39.live(), c"exit1".as_ptr(), &raw const exit1);
             }
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5376,30 +5100,25 @@ impl LoopPeelingTest_TwoExitLoop_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_48, Matcher_Node_ptr);
-                rt::temp!(t_49, Matcher_Node_ptr);
-                rt::temp!(t_47, Matcher_Node_ptr);
+                rt::temp!(t_48, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_49, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_47, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_46, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_46.p(), {
                     IsMerge(
                         t_47.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_48.p(), b2.if_false);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_48.p(), b2.if_false);
                             t_48.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_49.p(), if_false2p);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_49.p(), if_false2p);
                             t_49.live()
                         },
                     );
                     t_47.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_46.live(),
-                    c"exit2".as_ptr(),
-                    &raw const exit2,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_46.live(), c"exit2".as_ptr(), &raw const exit2);
             }
             let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5422,30 +5141,25 @@ impl LoopPeelingTest_TwoExitLoop_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_55, Matcher_Node_ptr);
-                rt::temp!(t_56, Matcher_Node_ptr);
-                rt::temp!(t_54, Matcher_Node_ptr);
+                rt::temp!(t_55, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_56, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_54, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_53, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_53.p(), {
                     IsLoop(
                         t_54.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_55.p(), if_true2p);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_55.p(), if_true2p);
                             t_55.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_56.p(), b2.if_true);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_56.p(), b2.if_true);
                             t_56.live()
                         },
                     );
                     t_54.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_53.live(),
-                    c"loop".as_ptr(),
-                    &raw const loop_,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_53.live(), c"loop".as_ptr(), &raw const loop_);
             }
             let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5468,30 +5182,25 @@ impl LoopPeelingTest_TwoExitLoop_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_62, Matcher_Node_ptr);
-                rt::temp!(t_63, Matcher_Node_ptr);
-                rt::temp!(t_61, Matcher_Node_ptr);
+                rt::temp!(t_62, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_63, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_61, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_60, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_60.p(), {
                     IsMerge(
                         t_61.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_62.p(), exit1);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_62.p(), exit1);
                             t_62.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_63.p(), exit2);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_63.p(), exit2);
                             t_63.live()
                         },
                     );
                     t_61.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_60.live(),
-                    c"merge".as_ptr(),
-                    &raw const merge,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_60.live(), c"merge".as_ptr(), &raw const merge);
             }
             let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5514,35 +5223,33 @@ impl LoopPeelingTest_TwoExitLoop_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_69, Matcher_Node_ptr);
-                rt::temp!(t_70, Matcher_Node_ptr);
-                rt::temp!(t_71, Matcher_Node_ptr);
-                rt::temp!(t_68, Matcher_Node_ptr);
+                rt::temp!(t_69, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_70, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_71, Matcher<*mut Node, *mut Node>);
+                rt::temp!(t_68, Matcher<*mut Node, *mut Node>);
                 rt::temp!(t_67, PredicateFormatterFromMatcher_Matcher_Node_ptr);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_67.p(), {
                     IsReturn(
                         t_68.p(),
                         {
-                            Matcher_Node_ptr::ctor(t_69.p(), p0);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_69.p(), p0);
                             t_69.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_70.p(), GraphTest::start(this as *mut GraphTest));
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
+                                t_70.p(),
+                                GraphTest::start(this as *mut GraphTest),
+                            );
                             t_70.live()
                         },
                         {
-                            Matcher_Node_ptr::ctor(t_71.p(), merge);
+                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_71.p(), merge);
                             t_71.live()
                         },
                     );
                     t_68.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::call_Node_ptr(
-                    &raw mut gtest_ar,
-                    t_67.live(),
-                    c"r".as_ptr(),
-                    &raw const r,
-                );
+                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_67.live(), c"r".as_ptr(), &raw const r);
             }
             let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5573,7 +5280,7 @@ pub unsafe fn start_LoopPeelingTest_TwoExitLoop_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_561f);
-        string::ctor_0(t_1.p(), c"LoopPeelingTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LoopPeelingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TwoExitLoop".as_ptr(),
@@ -5586,7 +5293,7 @@ pub unsafe fn start_LoopPeelingTest_TwoExitLoop_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5595,16 +5302,19 @@ pub unsafe fn start_LoopPeelingTest_TwoExitLoop_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_LoopPeelingTest(),
-            SuiteApiResolver_LoopPeelingTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<LoopPeelingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
                 472,
             ),
-            SuiteApiResolver_LoopPeelingTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<LoopPeelingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
                 472,
             ),
             unique_ptr_561f::release({
-                *t_4.p() = make_unique_0eb4();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LoopPeelingTest_TwoExitLoop_Test>>(TestFactoryImpl::<
+                    LoopPeelingTest_TwoExitLoop_Test,
+                >::internal_new_6ab34(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5677,12 +5387,12 @@ impl LoopPeelingTest_SimpleLoopWithUnmarkedExit_Test {
             b.if_false,
         );
         let loop_tree = LoopPeelingTest::GetLoopTree(this as *mut LoopPeelingTest);
-        let outer_loop = *ZoneVector_Loop_ptr::op_index(LoopTree::outer_loops(loop_tree), 0);
+        let outer_loop = *ZoneVector::<*mut LoopTree_Loop>::op_index_const(LoopTree::outer_loops(loop_tree), 0);
         let mut peeler = LoopPeeler::new(
             GraphTest::graph(this as *mut GraphTest),
             GraphTest::common(this as *mut GraphTest),
             loop_tree,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
             GraphTest::source_positions(this as *mut GraphTest),
             GraphTest::node_origins(this as *mut GraphTest),
         );
@@ -5702,9 +5412,10 @@ impl LoopPeelingTest_SimpleLoopWithUnmarkedExit_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         526,
                         string::to_string_view({
@@ -5733,7 +5444,7 @@ pub unsafe fn start_LoopPeelingTest_SimpleLoopWithUnmarkedExit_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_5b1b_35b1b);
-        string::ctor_0(t_1.p(), c"LoopPeelingTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"LoopPeelingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimpleLoopWithUnmarkedExit".as_ptr(),
@@ -5746,7 +5457,7 @@ pub unsafe fn start_LoopPeelingTest_SimpleLoopWithUnmarkedExit_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5755,16 +5466,18 @@ pub unsafe fn start_LoopPeelingTest_SimpleLoopWithUnmarkedExit_Test_test_info_()
                 t_2.live()
             },
             GetTypeId_LoopPeelingTest(),
-            SuiteApiResolver_LoopPeelingTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<LoopPeelingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
                 513,
             ),
-            SuiteApiResolver_LoopPeelingTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<LoopPeelingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
                 513,
             ),
             __Cr_unique_ptr_5b1b_35b1b::release({
-                *t_4.p() = make_unique_4e54();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<LoopPeelingTest_SimpleLoopWithUnmarkedExit_Test>>(
+                    TestFactoryImpl::<LoopPeelingTest_SimpleLoopWithUnmarkedExit_Test>::internal_new_4cba5(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

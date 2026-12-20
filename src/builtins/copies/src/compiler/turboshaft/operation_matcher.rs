@@ -4,12 +4,12 @@
 //
 // From src/compiler/turboshaft/operation-matcher.h
 
-use crate::src::compiler::turboshaft::index::V_Any;
+use crate::src::compiler::turboshaft::index::{Any, V};
 use crate::src::compiler::turboshaft::operation_matcher::OperationMatcher;
 
 impl OperationMatcher {
     #[inline]
-    pub unsafe fn MatchIntegralWordPtrConstant_isize(self, matched: V_Any, constant: *mut isize) -> bool {
+    pub unsafe fn MatchIntegralWordPtrConstant_isize(self, matched: V<Any>, constant: *mut isize) -> bool {
         let mut v: isize = 0;
         if !self.MatchIntegralWord64Constant(matched, &raw mut v) {
             return false;

@@ -46,3 +46,11 @@ pub unsafe fn AlignedFree(ptr: *mut rt::c_void) {
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn MallocUsableSize(ptr: *mut rt::c_void) -> usize { malloc_usable_size(ptr) }
+
+// Mimics C++23 `allocation_result`.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AllocationResult<Pointer> {
+    pub ptr: Pointer,
+    pub count: usize,
+}

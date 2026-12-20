@@ -4,12 +4,16 @@
 //
 // From src/codegen/reglist.h
 
-use crate::src::codegen::reglist_base::{RegListBase_Register, RegListBase_XMMRegister};
+use crate::src::codegen::reglist_base::RegListBase;
+use crate::src::codegen::x64::register_x64::{Register, XMMRegister};
 
-pub const kEmptyRegList: RegListBase_Register = RegListBase_Register { regs_: 0 };
+pub const kEmptyRegList: RegListBase<Register> = RegListBase::<Register> { regs_: 0, _of: std::marker::PhantomData };
 
-pub const kAllocatableGeneralRegisters: RegListBase_Register = RegListBase_Register { regs_: 39887 };
+pub const kAllocatableGeneralRegisters: RegListBase<Register> =
+    RegListBase::<Register> { regs_: 39887, _of: std::marker::PhantomData };
 
-pub const kEmptyDoubleRegList: RegListBase_XMMRegister = RegListBase_XMMRegister { regs_: 0 };
+pub const kEmptyDoubleRegList: RegListBase<XMMRegister> =
+    RegListBase::<XMMRegister> { regs_: 0, _of: std::marker::PhantomData };
 
-pub const kAllocatableDoubleRegisters: RegListBase_XMMRegister = RegListBase_XMMRegister { regs_: 32767 };
+pub const kAllocatableDoubleRegisters: RegListBase<XMMRegister> =
+    RegListBase::<XMMRegister> { regs_: 32767, _of: std::marker::PhantomData };

@@ -9,10 +9,12 @@ use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_internal::PointerCompressionIsEnabled;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__ranges::transform_view::{
-    ranges_transform_view_iota_view_i32_i32_Lambda_5fc42, ranges_transform_view_iota_view_i32_i32_Lambda_7d220,
-    ranges_transform_view_iota_view_i32_i32_Lambda_9a615,
-};
+use crate::lib::__memory::unique_ptr::unique_ptr_AssemblerBuffer;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__ranges::transform_view::{ranges_transform_view_iota_view_i32_i32_Lambda_7d220, transform_view};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__type_traits::integral_constant::integral_constant;
+use crate::lib::__vector::vector::vector_EagerDeoptInfo_ptr;
 use crate::lib::source_location::{
     __Cr_source_location___impl_value_059e9, __Cr_source_location___impl_value_0df48,
     __Cr_source_location___impl_value_15980, __Cr_source_location___impl_value_164ae,
@@ -44,85 +46,69 @@ use crate::lib::source_location::{
     __Cr_source_location___impl_value_f1c29, __Cr_source_location___impl_value_f9546,
     __Cr_source_location___impl_value_fd1e6, source_location,
 };
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
+use crate::lib::tuple::{
+    __Cr_make_tuple_T_1148_7d1d1, __Cr_tuple_39ed7, __Cr_tuple_Register_ref_Register_ref_8ec84,
+    apply_Lambda_ref_tuple_Handle_FeedbackVector_ref_1370, tuple_09b5, tuple_1af2, tuple_3902, tuple_51a2, tuple_56a8,
+    tuple_7b02, tuple_7eb5, tuple_9581, tuple_9834, tuple_9cab, tuple_Conversion_3164, tuple_Input_ref_12b2,
+    tuple_Input_ref_182f, tuple_Input_ref_2a0c, tuple_Input_ref_2fd3, tuple_Input_ref_333e, tuple_Input_ref_3407,
+    tuple_Input_ref_3b20, tuple_Input_ref_439f, tuple_Input_ref_57b9, tuple_Input_ref_6539, tuple_Input_ref_684a,
+    tuple_Input_ref_7f6f, tuple_Input_ref_907e, tuple_Input_ref_Input_ref, tuple_Input_ref_Input_ref_Input_ref,
+    tuple_Input_ref_Input_ref_Register_ref, tuple_Input_ref_Input_ref_u32_ref, tuple_Input_ref_Tagged_Smi_ref,
+    tuple_Input_ref_a288, tuple_Input_ref_a3c0, tuple_Input_ref_a606, tuple_Input_ref_a7cc, tuple_Input_ref_b43e,
+    tuple_Input_ref_ba12, tuple_Input_ref_c22c, tuple_Input_ref_cb8b, tuple_Input_ref_f246, tuple_Input_ref_fc71,
+    tuple_Mode_3a5f, tuple_RegisterSnapshot_043c, tuple_RegisterSnapshot_0973, tuple_RegisterSnapshot_2c8f,
+    tuple_RegisterSnapshot_4c92, tuple_RegisterSnapshot_52f3, tuple_RegisterSnapshot_5d7d, tuple_RegisterSnapshot_a153,
+    tuple_Register_1cd8, tuple_Register_2717, tuple_Register_311b, tuple_Register_3245, tuple_Register_40e2,
+    tuple_Register_6a49, tuple_Register_73a2, tuple_Register_ZoneLabelRef, tuple_Register_b27f, tuple_Register_c151,
+    tuple_Register_cf59, tuple_Register_ref_551a, tuple_Register_ref_a90c, tuple_Register_ref_ba4c,
+    tuple_XMMRegister_c68c, tuple_XMMRegister_e29d, tuple_ZoneLabelRef_2566, tuple_ZoneLabelRef_5582,
+    tuple_ZoneLabelRef_5dcb, tuple_ZoneLabelRef_6440, tuple_ZoneLabelRef_67f5, tuple_ZoneLabelRef_6cb9,
+    tuple_ZoneLabelRef_9e23, tuple_ZoneLabelRef_9e85, tuple_ZoneLabelRef_Node_ptr, tuple_ZoneLabelRef_d467,
+    tuple_ZoneLabelRef_e230, tuple_ZoneLabelRef_f195, tuple_ZoneLabelRef_f8d4, tuple_ZoneLabelRef_fbed,
+    tuple_ZoneLabelRef_fd46, tuple_a753, tuple_f901,
+};
 use crate::lib::variant::variant_Zone_ptr_AccountingAllocator_ptr;
-use crate::src::base::bit_field::{BitField_bool_0_1_u8, BitField_bool_1_1_u16, BitField_bool_1_1_u8, BitField_u32_8_24};
+use crate::opaque::CodeObjectRequiredTag;
+use crate::src::base::bit_field::{BitField_bool_0_1_u8, BitField_bool_1_1_u16, BitField_bool_1_1_u8, base_kMask_65ab0};
+use crate::src::base::iterator::{iterator_range, make_iterator_range};
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::strong_alias::CodeObjectRequired;
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::template_utils::{
-    base_tuple_for_each_with_index_tuple_Input_Input_ref_Lambda_tuple_Input_Input_ref_Lambda_ref_159_005bf,
-    base_tuple_for_each_with_index_tuple_Input_Input_ref_Lambda_tuple_Input_Input_ref_Lambda_ref_159_12319,
-    base_tuple_for_each_with_index_tuple_Input_Input_ref_Lambda_tuple_Input_Input_ref_Lambda_ref_159_20c2e,
-    base_tuple_for_each_with_index_tuple_Input_Input_ref_Lambda_tuple_Input_Input_ref_Lambda_ref_159_2a07b,
-    base_tuple_for_each_with_index_tuple_Input_Input_ref_Lambda_tuple_Input_Input_ref_Lambda_ref_159_40a8a,
-    base_tuple_for_each_with_index_tuple_Input_Input_ref_Lambda_tuple_Input_Input_ref_Lambda_ref_159_46809,
-    base_tuple_for_each_with_index_tuple_Input_Input_ref_Lambda_tuple_Input_Input_ref_Lambda_ref_159_674ed,
-    base_tuple_for_each_with_index_tuple_Input_Input_ref_Lambda_tuple_Input_Input_ref_Lambda_ref_159_8519b,
-    base_tuple_for_each_with_index_tuple_Input_Input_ref_Lambda_tuple_Input_Input_ref_Lambda_ref_159_8e70b,
-    base_tuple_for_each_with_index_tuple_Input_Input_ref_Lambda_tuple_Input_Input_ref_Lambda_ref_159_b033b,
-    base_tuple_for_each_with_index_tuple_Input_Input_ref_Lambda_tuple_Input_Input_ref_Lambda_ref_159_c33e8,
-    base_tuple_for_each_with_index_tuple_Input_Input_ref_Lambda_tuple_Input_Input_ref_Lambda_ref_159_c86c0,
-    base_tuple_for_each_with_index_tuple_Input_Input_ref_Lambda_tuple_Input_Input_ref_Lambda_ref_159_e1489,
-    base_tuple_for_each_with_index_tuple_Input_Input_ref_Lambda_tuple_Input_Input_ref_Lambda_ref_159_fcfc7,
-    base_tuple_for_each_with_index_tuple_Input_Input_ref_Lambda_tuple_Input_Input_ref_Lambda_ref_159_ffb4c,
-    base_tuple_for_each_with_index_tuple_Input_i32_i32_ref_Lambda_tuple_Input_i32_i32_ref_Lambda_ref_159_21aa9,
-    base_tuple_for_each_with_index_tuple_Input_i32_i32_ref_Lambda_tuple_Input_i32_i32_ref_Lambda_ref_159_d8e50,
-    base_tuple_for_each_with_index_tuple_Input_ref_Lambda_tuple_Input_ref_Lambda_ref_159_5754f,
-    base_tuple_for_each_with_index_tuple_Input_ref_Lambda_tuple_Input_ref_Lambda_ref_159_5b06c,
-    base_tuple_for_each_with_index_tuple_Input_ref_Lambda_tuple_Input_ref_Lambda_ref_159_68ed4,
-    base_tuple_for_each_with_index_tuple_Input_ref_Lambda_tuple_Input_ref_Lambda_ref_159_7b787,
-    base_tuple_for_each_with_index_tuple_Input_ref_Lambda_tuple_Input_ref_Lambda_ref_159_a8272,
-    base_tuple_for_each_with_index_tuple_Input_ref_Lambda_tuple_Input_ref_Lambda_ref_159_bb3ea,
-    base_tuple_for_each_with_index_tuple_Input_ref_Lambda_tuple_Input_ref_Lambda_ref_159_dcdf7,
-    base_tuple_for_each_with_index_tuple_Input_ref_Lambda_tuple_Input_ref_Lambda_ref_159_e82c9,
-    base_tuple_for_each_with_index_tuple_Input_ref_Lambda_tuple_Input_ref_Lambda_ref_159_f2381,
-    base_tuple_for_each_with_index_tuple_Input_u32_ref_Lambda_tuple_Input_u32_ref_Lambda_ref_159_03941,
-    base_tuple_for_each_with_index_tuple_Input_u32_ref_Lambda_tuple_Input_u32_ref_Lambda_ref_159_250de,
-    base_tuple_for_each_with_index_tuple_Input_u32_ref_Lambda_tuple_Input_u32_ref_Lambda_ref_159_4fc8b,
-    base_tuple_for_each_with_index_tuple_Input_u32_ref_Lambda_tuple_Input_u32_ref_Lambda_ref_159_946f4,
-    base_tuple_for_each_with_index_tuple_Input_u32_ref_Lambda_tuple_Input_u32_ref_Lambda_ref_159_c0753,
-    base_tuple_for_each_with_index_tuple_Input_u32_ref_Lambda_tuple_Input_u32_ref_Lambda_ref_159_d9ea7,
+    base_tuple_for_each_with_index_tuple_Input_ref_Lambda_ref_159_bcf35,
+    base_tuple_for_each_with_index_tuple_Input_ref_Lambda_ref_159_da8bb,
     base_tuple_for_each_with_index_tuple_Register_ref_Lambda_tuple_Register_ref_Lambda_ref_159_34fa9,
     base_tuple_for_each_with_index_tuple_Register_ref_Lambda_tuple_Register_ref_Lambda_ref_159_c16ac,
-    base_tuple_for_each_with_index_tuple_Register_ref_Lambda_tuple_Register_ref_Lambda_ref_159_e0d80,
+    base_tuple_for_each_with_index_tuple_Register_ref_Lambda_tuple_Register_ref_Lambda_ref_159_e0d80, tuple_drop,
     tuple_drop_0_192b, tuple_drop_0_203f, tuple_drop_0_330a, tuple_drop_0_476f, tuple_drop_0_8445, tuple_drop_0_87fd,
-    tuple_drop_0_91d6, tuple_drop_0_a8d1, tuple_drop_0_dd60, tuple_drop_0_tuple_Input_ref_ref,
-    tuple_drop_0_tuple_Register_ref_ref, tuple_drop_0_tuple_XMMRegister_ref_ref, tuple_drop_1_0147, tuple_drop_1_0288,
-    tuple_drop_1_07bb, tuple_drop_1_12c6, tuple_drop_1_1512, tuple_drop_1_2124, tuple_drop_1_22f9, tuple_drop_1_2308,
-    tuple_drop_1_2fcf, tuple_drop_1_3644, tuple_drop_1_36ee, tuple_drop_1_3770, tuple_drop_1_40f4, tuple_drop_1_4889,
-    tuple_drop_1_48c5, tuple_drop_1_4d7e, tuple_drop_1_4e58, tuple_drop_1_5ebb, tuple_drop_1_621c, tuple_drop_1_67c3,
-    tuple_drop_1_67dd, tuple_drop_1_7425, tuple_drop_1_76ad, tuple_drop_1_77d1, tuple_drop_1_7a8a, tuple_drop_1_875a,
-    tuple_drop_1_8d05, tuple_drop_1_981e, tuple_drop_1_9b39, tuple_drop_1_a7a4, tuple_drop_1_bb58, tuple_drop_1_c030,
-    tuple_drop_1_c48e, tuple_drop_1_c8a5, tuple_drop_1_cbc6, tuple_drop_1_ce3b, tuple_drop_1_de50,
+    tuple_drop_0_91d6, tuple_drop_0_a8d1, tuple_drop_0_dd60, tuple_drop_1_0147, tuple_drop_1_0288, tuple_drop_1_07bb,
+    tuple_drop_1_12c6, tuple_drop_1_1512, tuple_drop_1_2124, tuple_drop_1_22f9, tuple_drop_1_2308, tuple_drop_1_2fcf,
+    tuple_drop_1_3644, tuple_drop_1_36ee, tuple_drop_1_3770, tuple_drop_1_40f4, tuple_drop_1_4889, tuple_drop_1_48c5,
+    tuple_drop_1_4d7e, tuple_drop_1_4e58, tuple_drop_1_5ebb, tuple_drop_1_621c, tuple_drop_1_67c3, tuple_drop_1_67dd,
+    tuple_drop_1_7425, tuple_drop_1_76ad, tuple_drop_1_77d1, tuple_drop_1_7a8a, tuple_drop_1_875a, tuple_drop_1_8d05,
+    tuple_drop_1_981e, tuple_drop_1_9b39, tuple_drop_1_a7a4, tuple_drop_1_bb58, tuple_drop_1_c030, tuple_drop_1_c48e,
+    tuple_drop_1_c8a5, tuple_drop_1_cbc6, tuple_drop_1_ce3b, tuple_drop_1_de50,
     tuple_drop_1_tuple_Input_ref_Input_ref_ref, tuple_drop_3_16dc, tuple_drop_4_cad2, tuple_drop_5_4ef2,
-    tuple_drop_5_5436, tuple_drop_5_e7fd, tuple_for_each_with_index_0095, tuple_for_each_with_index_080f,
-    tuple_for_each_with_index_0989, tuple_for_each_with_index_0fe2, tuple_for_each_with_index_1086,
-    tuple_for_each_with_index_14ef, tuple_for_each_with_index_16fd, tuple_for_each_with_index_1ad9,
-    tuple_for_each_with_index_1d38, tuple_for_each_with_index_1dd1, tuple_for_each_with_index_22c1,
-    tuple_for_each_with_index_2417, tuple_for_each_with_index_2b94, tuple_for_each_with_index_30e4,
-    tuple_for_each_with_index_31b0, tuple_for_each_with_index_3308, tuple_for_each_with_index_34b0,
-    tuple_for_each_with_index_3776, tuple_for_each_with_index_3884, tuple_for_each_with_index_38c5,
-    tuple_for_each_with_index_3e49, tuple_for_each_with_index_3ea8, tuple_for_each_with_index_4fed,
-    tuple_for_each_with_index_50bd, tuple_for_each_with_index_5236, tuple_for_each_with_index_54e6,
-    tuple_for_each_with_index_5aa7, tuple_for_each_with_index_5f95, tuple_for_each_with_index_6c38,
-    tuple_for_each_with_index_6d1a, tuple_for_each_with_index_7396, tuple_for_each_with_index_758d,
-    tuple_for_each_with_index_7beb, tuple_for_each_with_index_7e71, tuple_for_each_with_index_7f22,
-    tuple_for_each_with_index_80e7, tuple_for_each_with_index_8288, tuple_for_each_with_index_8732,
-    tuple_for_each_with_index_8cfc, tuple_for_each_with_index_8e88, tuple_for_each_with_index_93b2,
-    tuple_for_each_with_index_9646, tuple_for_each_with_index_9e50, tuple_for_each_with_index_9fb2,
-    tuple_for_each_with_index_a131, tuple_for_each_with_index_a677, tuple_for_each_with_index_a8f2,
-    tuple_for_each_with_index_aa12, tuple_for_each_with_index_bb9a, tuple_for_each_with_index_c00c,
-    tuple_for_each_with_index_ca4d, tuple_for_each_with_index_cf69, tuple_for_each_with_index_d5a5,
-    tuple_for_each_with_index_d7bf, tuple_for_each_with_index_de10, tuple_for_each_with_index_df14,
-    tuple_for_each_with_index_e0a8, tuple_for_each_with_index_e283, tuple_for_each_with_index_e352,
-    tuple_for_each_with_index_e355, tuple_for_each_with_index_e92a, tuple_for_each_with_index_eb0b,
-    tuple_for_each_with_index_ec98, tuple_for_each_with_index_eefe, tuple_for_each_with_index_f050,
-    tuple_for_each_with_index_fd02, tuple_for_each_with_index_ff11, tuple_for_each_with_index_ff7b,
-    tuple_for_each_with_index_tuple_Input_i32_Input_ref_Lambda, tuple_for_each_with_index_tuple_XMMRegister_ref_Lambda,
-    tuple_head_1_55d6, tuple_head_1_c8f0, tuple_head_1_ed48, tuple_head_1_tuple_Input_ref,
-    tuple_head_1_tuple_Register_ref, tuple_head_1_tuple_XMMRegister_ref, tuple_head_2_1b5d,
-    tuple_head_2_tuple_Handle_ScopeInfo_u32_ref, tuple_head_2_tuple_Input_Input_ref,
-    tuple_head_2_tuple_Input_Tagged_Smi_ref, tuple_head_2_tuple_Input_u32_ref,
+    tuple_drop_5_5436, tuple_drop_5_e7fd, tuple_for_each_with_index, tuple_for_each_with_index_0989,
+    tuple_for_each_with_index_16fd, tuple_for_each_with_index_1ad9, tuple_for_each_with_index_2417,
+    tuple_for_each_with_index_2b94, tuple_for_each_with_index_34b0, tuple_for_each_with_index_38c5,
+    tuple_for_each_with_index_4fed, tuple_for_each_with_index_5236, tuple_for_each_with_index_54e6,
+    tuple_for_each_with_index_5f95, tuple_for_each_with_index_7396, tuple_for_each_with_index_758d,
+    tuple_for_each_with_index_7beb, tuple_for_each_with_index_8288, tuple_for_each_with_index_8e88,
+    tuple_for_each_with_index_9fb2, tuple_for_each_with_index_a677, tuple_for_each_with_index_aa12,
+    tuple_for_each_with_index_c00c, tuple_for_each_with_index_e92a, tuple_for_each_with_index_eefe,
+    tuple_for_each_with_index_fd02, tuple_for_each_with_index_ff7b,
+    tuple_for_each_with_index_tuple_Handle_Name_a4c2_ref, tuple_for_each_with_index_tuple_Handle_ScopeInfo_u32_ref,
+    tuple_for_each_with_index_tuple_Input_Input_3c3b_ref, tuple_for_each_with_index_tuple_Input_Input_i32_9b4b_ref,
+    tuple_for_each_with_index_tuple_Input_Input_i32_i32_ref, tuple_for_each_with_index_tuple_Input_Input_ref,
+    tuple_for_each_with_index_tuple_Input_Input_ref_Lambda, tuple_for_each_with_index_tuple_Input_f56c_ref,
+    tuple_for_each_with_index_tuple_Input_i32_Handle_BytecodeArray_ref,
+    tuple_for_each_with_index_tuple_Input_i32_Input_ref_Lambda, tuple_for_each_with_index_tuple_Input_i32_i32_ref,
+    tuple_for_each_with_index_tuple_Input_u32_ref, tuple_for_each_with_index_tuple_Register_Register_ref,
+    tuple_for_each_with_index_tuple_Register_i32_Register_ref, tuple_for_each_with_index_tuple_XMMRegister_ref_Lambda,
+    tuple_for_each_with_index_tuple_bbe0_ref, tuple_for_each_with_index_tuple_f97c_ref, tuple_head, tuple_head_1_c8f0,
+    tuple_head_1_ed48, tuple_head_2_1b5d, tuple_head_2_tuple_Handle_ScopeInfo_u32_ref,
+    tuple_head_2_tuple_Input_Input_ref, tuple_head_2_tuple_Input_Tagged_Smi_ref, tuple_head_2_tuple_Input_u32_ref,
     tuple_head_2_tuple_Register_Register_ref, tuple_head_3_0d2d, tuple_head_3_6425, tuple_head_3_6947,
     tuple_head_3_806d, tuple_head_3_d109, tuple_head_3_e841, tuple_head_3_ef99, tuple_head_3_f4e7, tuple_head_3_fdc1,
     tuple_head_3_fdc5, tuple_head_3_tuple_Input_Input_Input_ref, tuple_head_3_tuple_Input_Input_Register_ref,
@@ -137,48 +123,15 @@ use crate::src::codegen::assembler::AssemblerBase;
 use crate::src::codegen::bailout_reason::abort_reason;
 use crate::src::codegen::external_reference::ExternalReference;
 use crate::src::codegen::interface_descriptors::{
-    AllocateDescriptor, CallInterfaceDescriptor, CallWithSpreadDescriptor, ConstructWithSpread_WithFeedbackDescriptor,
-    Construct_WithFeedbackDescriptor, NewHeapNumberDescriptor, StaticCallInterfaceDescriptor_2431,
-    StaticCallInterfaceDescriptor_2533, StaticCallInterfaceDescriptor_2c53, StaticCallInterfaceDescriptor_3c23,
-    StaticCallInterfaceDescriptor_4725, StaticCallInterfaceDescriptor_49b3, StaticCallInterfaceDescriptor_5528,
-    StaticCallInterfaceDescriptor_796c, StaticCallInterfaceDescriptor_7cbf,
-    StaticCallInterfaceDescriptor_AllocateDescriptor, StaticCallInterfaceDescriptor_BigIntAddNoThrowDescriptor,
-    StaticCallInterfaceDescriptor_BigIntBitwiseOrNoThrowDescriptor,
-    StaticCallInterfaceDescriptor_BigIntDivideNoThrowDescriptor, StaticCallInterfaceDescriptor_BigIntEqualDescriptor,
-    StaticCallInterfaceDescriptor_BigIntLessThanDescriptor,
-    StaticCallInterfaceDescriptor_BigIntLessThanOrEqualDescriptor,
-    StaticCallInterfaceDescriptor_BigIntModulusNoThrowDescriptor,
-    StaticCallInterfaceDescriptor_BigIntMultiplyNoThrowDescriptor,
-    StaticCallInterfaceDescriptor_BigIntShiftLeftNoThrowDescriptor,
-    StaticCallInterfaceDescriptor_BigIntSubtractNoThrowDescriptor,
-    StaticCallInterfaceDescriptor_BigIntUnaryMinusDescriptor,
-    StaticCallInterfaceDescriptor_CallForwardVarargsDescriptor, StaticCallInterfaceDescriptor_CallTrampolineDescriptor,
-    StaticCallInterfaceDescriptor_CallWithArrayLikeDescriptor, StaticCallInterfaceDescriptor_CallWithSpreadDescriptor,
-    StaticCallInterfaceDescriptor_CheckMaglevTypeDescriptor,
-    StaticCallInterfaceDescriptor_Compare_WithFeedbackDescriptor,
-    StaticCallInterfaceDescriptor_Construct_WithFeedbackDescriptor,
-    StaticCallInterfaceDescriptor_CreateRegExpLiteralDescriptor,
-    StaticCallInterfaceDescriptor_DeletePropertyDescriptor, StaticCallInterfaceDescriptor_DetachContextCellDescriptor,
-    StaticCallInterfaceDescriptor_FastNewClosureDescriptor, StaticCallInterfaceDescriptor_ForInNextDescriptor,
-    StaticCallInterfaceDescriptor_ForInPrepareDescriptor, StaticCallInterfaceDescriptor_GetTemplateObjectDescriptor,
-    StaticCallInterfaceDescriptor_GrowArrayElementsDescriptor, StaticCallInterfaceDescriptor_Int32ToStringDescriptor,
-    StaticCallInterfaceDescriptor_KeyedLoadWithVectorDescriptor,
-    StaticCallInterfaceDescriptor_LoadGlobalWithVectorDescriptor,
-    StaticCallInterfaceDescriptor_LoadWithVectorDescriptor, StaticCallInterfaceDescriptor_NewHeapNumberDescriptor,
-    StaticCallInterfaceDescriptor_NumberToStringDescriptor, StaticCallInterfaceDescriptor_SmiToStringDescriptor,
-    StaticCallInterfaceDescriptor_StoreGlobalWithVectorDescriptor,
-    StaticCallInterfaceDescriptor_StoreWithVectorDescriptor,
-    StaticCallInterfaceDescriptor_StringAdd_NoMapCheckDescriptor, StaticCallInterfaceDescriptor_StringEqualDescriptor,
-    StaticCallInterfaceDescriptor_StringIndexOfDescriptor, StaticCallInterfaceDescriptor_StringSubstringDescriptor,
-    StaticCallInterfaceDescriptor_ToNameDescriptor, StaticCallInterfaceDescriptor_ToNumericDescriptor,
-    StaticCallInterfaceDescriptor_ToObjectDescriptor, StaticCallInterfaceDescriptor_ToStringConvertSymbolDescriptor,
-    StaticCallInterfaceDescriptor_ToStringDescriptor, StaticCallInterfaceDescriptor_TypeConversionDescriptor,
-    StaticCallInterfaceDescriptor_b358, StaticCallInterfaceDescriptor_b490, StaticCallInterfaceDescriptor_b8d8,
-    StaticCallInterfaceDescriptor_c82f, StaticCallInterfaceDescriptor_ce39, StaticCallInterfaceDescriptor_d8d1,
-    StaticCallInterfaceDescriptor_e506, StaticCallInterfaceDescriptor_e559, StaticCallInterfaceDescriptor_ea08,
-    StaticCallInterfaceDescriptor_eba0, StaticCallInterfaceDescriptor_f102, StaticCallInterfaceDescriptor_f523,
-    StaticCallInterfaceDescriptor_fc6f, StaticCallInterfaceDescriptor_ffb2, TrustedPointerWriteBarrierDescriptor,
-    WriteBarrierDescriptor, stack_argument_order,
+    AllocateDescriptor, CallApiCallbackOptimizedDescriptor, CallForwardVarargsDescriptor, CallInterfaceDescriptor,
+    CallTrampolineDescriptor, CallWithArrayLikeDescriptor, CallWithSpreadDescriptor, CheckMaglevTypeDescriptor,
+    ConstructForwardVarargsDescriptor, ConstructWithSpread_WithFeedbackDescriptor, Construct_WithFeedbackDescriptor,
+    CopyFastSmiOrObjectElementsDescriptor, DefineKeyedOwnWithVectorDescriptor, DeletePropertyDescriptor,
+    ForInPrepareDescriptor, GrowArrayElementsDescriptor, KeyedLoadWithVectorDescriptor, LoadGlobalWithVectorDescriptor,
+    LoadWithReceiverAndVectorDescriptor, LoadWithVectorDescriptor, NewHeapNumberDescriptor,
+    StaticCallInterfaceDescriptor, StoreGlobalWithVectorDescriptor, StoreWithVectorDescriptor,
+    TrustedPointerWriteBarrierDescriptor, TypeConversionDescriptor, UnaryOp_WithEmbeddedFeedbackDescriptor,
+    WriteBarrierDescriptor, kStackArgumentOrder, stack_argument_order,
 };
 use crate::src::codegen::label::{Label, Label_Distance};
 use crate::src::codegen::machine_type::machine_representation;
@@ -187,12 +140,16 @@ use crate::src::codegen::macro_assembler_base::MacroAssemblerBase;
 use crate::src::codegen::maglev_safepoint_table::{MaglevSafepointTableBuilder, MaglevSafepointTableBuilder_Safepoint};
 use crate::src::codegen::register::AreAliased_Register_Register_Register;
 use crate::src::codegen::reglist::{kAllocatableDoubleRegisters, kAllocatableGeneralRegisters};
-use crate::src::codegen::reglist_base::{RegListBase_Register, RegListBase_Register_Iterator_, RegListBase_XMMRegister};
+use crate::src::codegen::reglist_base::{RegListBase, RegListBase_Iterator_};
 use crate::src::codegen::x64::assembler_x64::{
     Assembler, Condition, NegateCondition, Operand, kEqual, kGreaterThan, kGreaterThanEqual, kLessThan, kLessThanEqual,
     kNotEqual, kUnsignedGreaterThan, kUnsignedGreaterThanEqual, kUnsignedLessThan, kUnsignedLessThanEqual,
 };
-use crate::src::codegen::x64::macro_assembler_x64::{FieldMemOperand, MacroAssembler};
+use crate::src::codegen::x64::macro_assembler_x64::{
+    FieldMemOperand, MacroAssembler, MacroAssembler_DecodeField_BitField_u32_0_3_u8_mask,
+    MacroAssembler_DecodeField_BitField_u32_0_3_u8_shift, MacroAssembler_DecodeField_da9e_mask,
+    MacroAssembler_DecodeField_da9e_shift,
+};
 use crate::src::codegen::x64::register_x64::{Register, XMMRegister, kContextRegister, kReturnRegister0};
 use crate::src::common::globals::{
     AllocationType, SaveFPRegsMode, allocation_type, kDoubleSize, kObjectAlignment, kSystemPointerSize, kTaggedAligned,
@@ -203,66 +160,31 @@ use crate::src::compiler::backend::instruction::{AllocatedOperand, InstructionOp
 use crate::src::compiler::compilation_dependencies::CompilationDependencies;
 use crate::src::compiler::heap_refs::{FeedbackVectorRef, JSObjectRef, MapRef, NativeContextRef};
 use crate::src::compiler::js_heap_broker::JSHeapBroker;
-use crate::src::copies::base::iterator::{
-    iterator_range_RepeatIterator_Register, make_iterator_range_RepeatIterator_Register,
-};
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_AssemblerBuffer;
-use crate::src::copies::lib::__optional::optional::{optional_DisallowSandboxAccess, optional_Register};
-use crate::src::copies::lib::__type_traits::integral_constant::{
-    integral_constant_usize_0, integral_constant_usize_1, integral_constant_usize_2, integral_constant_usize_3,
-    integral_constant_usize_4,
-};
-use crate::src::copies::lib::__vector::vector::vector_EagerDeoptInfo_ptr;
 use crate::src::copies::lib::tuple::{
-    __Cr_tuple_Register_ref_Register_ref_8ec84, apply_Lambda_016f, apply_Lambda_047b, apply_Lambda_234f,
-    apply_Lambda_7af2, apply_Lambda_8a23, apply_Lambda_c686, apply_Lambda_e73c, apply_fn_ref_0669, apply_fn_ref_08a3,
-    apply_fn_ref_0cb2, apply_fn_ref_0e0a, apply_fn_ref_0e7c, apply_fn_ref_17f9, apply_fn_ref_181d, apply_fn_ref_2673,
-    apply_fn_ref_2e09, apply_fn_ref_320b, apply_fn_ref_3379, apply_fn_ref_3768, apply_fn_ref_3798, apply_fn_ref_3b12,
-    apply_fn_ref_3cab, apply_fn_ref_3cd4, apply_fn_ref_46ec, apply_fn_ref_49ca, apply_fn_ref_4f01, apply_fn_ref_5b89,
-    apply_fn_ref_6888, apply_fn_ref_6be5, apply_fn_ref_6db6, apply_fn_ref_769f, apply_fn_ref_791c, apply_fn_ref_7b0f,
-    apply_fn_ref_7c50, apply_fn_ref_81c7, apply_fn_ref_8b20, apply_fn_ref_9bc7, apply_fn_ref_9f15, apply_fn_ref_a0b6,
-    apply_fn_ref_a1e5, apply_fn_ref_aca8, apply_fn_ref_aeb6, apply_fn_ref_b0ed, apply_fn_ref_b933, apply_fn_ref_d761,
-    apply_fn_ref_dd1c, apply_fn_ref_e15e, apply_fn_ref_e4f3, apply_fn_ref_f029, apply_fn_ref_f75b, apply_fn_ref_fde0,
-    get_0_2310, get_0_241f, get_0_3a95, get_0_4084, get_0_4f56, get_0_5b29, get_0_6f04, get_0_b891, get_0_c6c8,
-    get_0_ce39, get_0_dfb6, make_tuple_MaglevAssembler_ptr_ref, tuple_09b5, tuple_1af2, tuple_3902, tuple_51a2,
-    tuple_56a8, tuple_7b02, tuple_7bad, tuple_7eb5, tuple_9581, tuple_9834, tuple_9cab, tuple_9ccf, tuple_9e1e,
-    tuple_CheckDerivedConstructResult_ptr, tuple_Conversion_3164, tuple_Handle_FeedbackVector, tuple_Input_ref,
-    tuple_Input_ref_12b2, tuple_Input_ref_182f, tuple_Input_ref_2a0c, tuple_Input_ref_2fd3, tuple_Input_ref_333e,
-    tuple_Input_ref_3407, tuple_Input_ref_3b20, tuple_Input_ref_439f, tuple_Input_ref_57b9, tuple_Input_ref_6539,
-    tuple_Input_ref_684a, tuple_Input_ref_7f6f, tuple_Input_ref_907e, tuple_Input_ref_Input_ref,
-    tuple_Input_ref_Input_ref_Input_ref, tuple_Input_ref_Input_ref_Register_ref, tuple_Input_ref_Input_ref_u32_ref,
-    tuple_Input_ref_Tagged_Smi_ref, tuple_Input_ref_a288, tuple_Input_ref_a3c0, tuple_Input_ref_a606,
-    tuple_Input_ref_a7cc, tuple_Input_ref_b43e, tuple_Input_ref_ba12, tuple_Input_ref_c22c, tuple_Input_ref_cb8b,
-    tuple_Input_ref_f246, tuple_Input_ref_fc71, tuple_Mode_3a5f, tuple_RegisterSnapshot_043c,
-    tuple_RegisterSnapshot_0973, tuple_RegisterSnapshot_2c8f, tuple_RegisterSnapshot_4c92, tuple_RegisterSnapshot_52f3,
-    tuple_RegisterSnapshot_5d7d, tuple_RegisterSnapshot_a153, tuple_Register_1cd8, tuple_Register_2717,
-    tuple_Register_311b, tuple_Register_3245, tuple_Register_40e2, tuple_Register_6a49, tuple_Register_73a2,
-    tuple_Register_ZoneLabelRef, tuple_Register_b27f, tuple_Register_c151, tuple_Register_cf59, tuple_Register_ref,
-    tuple_Register_ref_551a, tuple_Register_ref_a90c, tuple_Register_ref_ba4c, tuple_ThrowIfNotCallable_ptr,
-    tuple_ThrowIfNotSuperConstructor_ptr, tuple_ThrowReferenceErrorIfTdzHole_ptr,
-    tuple_ThrowSuperNotCalledIfTdzHole_ptr, tuple_XMMRegister_c68c, tuple_XMMRegister_e29d, tuple_XMMRegister_ref,
-    tuple_ZoneLabelRef_2566, tuple_ZoneLabelRef_5582, tuple_ZoneLabelRef_5dcb, tuple_ZoneLabelRef_6440,
-    tuple_ZoneLabelRef_67f5, tuple_ZoneLabelRef_6cb9, tuple_ZoneLabelRef_9e23, tuple_ZoneLabelRef_9e85,
-    tuple_ZoneLabelRef_Node_ptr, tuple_ZoneLabelRef_d467, tuple_ZoneLabelRef_e230, tuple_ZoneLabelRef_f195,
-    tuple_ZoneLabelRef_f8d4, tuple_ZoneLabelRef_fbed, tuple_ZoneLabelRef_fd46, tuple_a753, tuple_bb99, tuple_cat_018e,
-    tuple_cat_0345, tuple_cat_041e, tuple_cat_0509, tuple_cat_1cb2, tuple_cat_1d31, tuple_cat_206b, tuple_cat_2178,
-    tuple_cat_3590, tuple_cat_3974, tuple_cat_3c01, tuple_cat_3e7a, tuple_cat_3f6f, tuple_cat_4532, tuple_cat_46bd,
-    tuple_cat_4b72, tuple_cat_52e4, tuple_cat_56c7, tuple_cat_5ce1, tuple_cat_5e25, tuple_cat_5e72, tuple_cat_5ed1,
-    tuple_cat_61d2, tuple_cat_6770, tuple_cat_6c96, tuple_cat_7115, tuple_cat_73d3, tuple_cat_7a46, tuple_cat_7d3c,
-    tuple_cat_8003, tuple_cat_88e2, tuple_cat_8d37, tuple_cat_92a6, tuple_cat_9f5a, tuple_cat_9fca, tuple_cat_a789,
-    tuple_cat_a92e, tuple_cat_ab67, tuple_cat_d1a2, tuple_cat_e434, tuple_cat_e458, tuple_cat_ecc6, tuple_cat_fbcf,
-    tuple_cat_fe2d, tuple_f901,
+    apply_Lambda_016f, apply_Lambda_234f, apply_Lambda_e73c, apply_fn_ref_0669, apply_fn_ref_08a3, apply_fn_ref_0cb2,
+    apply_fn_ref_0e0a, apply_fn_ref_0e7c, apply_fn_ref_17f9, apply_fn_ref_181d, apply_fn_ref_2673, apply_fn_ref_2e09,
+    apply_fn_ref_320b, apply_fn_ref_3379, apply_fn_ref_3768, apply_fn_ref_3798, apply_fn_ref_3b12, apply_fn_ref_3cab,
+    apply_fn_ref_3cd4, apply_fn_ref_46ec, apply_fn_ref_49ca, apply_fn_ref_4f01, apply_fn_ref_5b89, apply_fn_ref_6888,
+    apply_fn_ref_6be5, apply_fn_ref_6db6, apply_fn_ref_769f, apply_fn_ref_791c, apply_fn_ref_7b0f, apply_fn_ref_7c50,
+    apply_fn_ref_81c7, apply_fn_ref_8b20, apply_fn_ref_9bc7, apply_fn_ref_9f15, apply_fn_ref_a0b6, apply_fn_ref_a1e5,
+    apply_fn_ref_aca8, apply_fn_ref_aeb6, apply_fn_ref_b0ed, apply_fn_ref_b933, apply_fn_ref_d761, apply_fn_ref_dd1c,
+    apply_fn_ref_e15e, apply_fn_ref_e4f3, apply_fn_ref_f029, apply_fn_ref_f75b, apply_fn_ref_fde0, get_0_2310,
+    get_0_241f, get_0_3a95, get_0_4084, get_0_4f56, get_0_5b29, get_0_6f04, get_0_b891, get_0_c6c8, get_0_ce39,
+    get_0_dfb6, tuple_cat_018e, tuple_cat_0345, tuple_cat_041e, tuple_cat_0509, tuple_cat_1cb2, tuple_cat_1d31,
+    tuple_cat_206b, tuple_cat_2178, tuple_cat_3590, tuple_cat_3974, tuple_cat_3c01, tuple_cat_3e7a, tuple_cat_3f6f,
+    tuple_cat_4532, tuple_cat_46bd, tuple_cat_4b72, tuple_cat_52e4, tuple_cat_56c7, tuple_cat_5ce1, tuple_cat_5e25,
+    tuple_cat_5e72, tuple_cat_5ed1, tuple_cat_61d2, tuple_cat_6770, tuple_cat_6c96, tuple_cat_7115, tuple_cat_73d3,
+    tuple_cat_7a46, tuple_cat_7d3c, tuple_cat_8003, tuple_cat_88e2, tuple_cat_8d37, tuple_cat_92a6, tuple_cat_9f5a,
+    tuple_cat_9fca, tuple_cat_a789, tuple_cat_a92e, tuple_cat_ab67, tuple_cat_d1a2, tuple_cat_e434, tuple_cat_e458,
+    tuple_cat_ecc6, tuple_cat_fbcf, tuple_cat_fe2d,
 };
 use crate::src::deoptimizer::deoptimize_reason::{DeoptimizeReason, deoptimize_reason};
 use crate::src::execution::frame_constants::StandardFrameConstants;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::isolate_data_fields::{IsolateFieldId, isolate_field_id};
 use crate::src::flags::flags::{FlagValues, v8_flags};
-use crate::src::handles::handles::{
-    Handle_BytecodeArray, Handle_FeedbackCell, Handle_FeedbackVector, Handle_FunctionTemplateInfo, Handle_HeapObject,
-    Handle_InternalizedString, Handle_Name, Handle_NativeContext, Handle_ObjectBoilerplateDescription,
-    Handle_ScopeInfo, Handle_SharedFunctionInfo, Handle_String_,
-};
+use crate::src::gen_::intl_wasm::interface_descriptors::{ForInNextDescriptor, ToNumericDescriptor};
+use crate::src::handles::handles::Handle;
 use crate::src::heap::memory_chunk::MemoryChunk;
 use crate::src::interpreter::bytecode_flags_and_tokens::{TestTypeOfFlags_LiteralFlag, test_type_of_flags_literal_flag};
 use crate::src::maglev::maglev_basic_block::BasicBlock;
@@ -270,32 +192,22 @@ use crate::src::maglev::maglev_code_gen_state::{DeferredCodeInfo, MaglevCodeGenS
 use crate::src::maglev::maglev_compilation_info::MaglevCompilationInfo;
 use crate::src::maglev::maglev_compilation_unit::MaglevCompilationUnit;
 use crate::src::maglev::maglev_ir::{
-    AllocateElementsArray, AssertCondition, BigIntBinaryOperation, BuiltinStringPrototypeCharCodeOrCodePointAt_Mode,
-    CheckCacheIndicesNotCleared, CheckDerivedConstructResult, CheckDerivedConstructResult_GenerateCode_Lambda,
-    CheckDetectableCallable, CheckDynamicValue, CheckFloat64IsSmi, CheckFloat64SameValue, CheckHeapObject,
-    CheckHoleyFloat64IsSmi, CheckHoleyFloat64NotHoleOrUndefined, CheckHomomorphicMap, CheckInstanceType,
-    CheckInt32Condition, CheckInt32IsSmi, CheckIntPtrIsSmi, CheckJSDataViewBounds, CheckJSReceiverOrNullOrUndefined,
-    CheckMaps, CheckMapsWithAlreadyLoadedMap, CheckMapsWithMigration, CheckMapsWithMigrationAndDeopt,
-    CheckMapsWithMigrationAndDeopt_GenerateCode_Lambda, CheckMapsWithMigration_GenerateCode_Lambda, CheckNotHole,
-    CheckNotUndefined, CheckNumber, CheckSmi, CheckString, CheckStringOrOddball, CheckStringOrStringWrapper,
-    CheckSymbol, CheckType, CheckTypedArrayBounds, CheckTypedArrayValid, CheckUint32IsSmi, CheckValue,
-    CheckValueEqualsInt32, CheckValueEqualsString, CheckValueEqualsString_GenerateCode_Lambda, CheckedFloat64ToInt32,
-    CheckedFloat64ToSmiSizedInt32, CheckedFloat64ToUint32, CheckedHoleyFloat64ToFloat64, CheckedHoleyFloat64ToInt32,
-    CheckedHoleyFloat64ToSmiSizedInt32, CheckedHoleyFloat64ToUint32, CheckedInt32ToUint32, CheckedIntPtrToInt32,
-    CheckedIntPtrToUint32, CheckedInternalizedString, CheckedInternalizedString_GenerateCode_Lambda,
-    CheckedNumberOrOddballToFloat64, CheckedNumberOrOddballToHoleyFloat64, CheckedNumberOrOddballToUint8Clamped,
-    CheckedNumberToFloat64, CheckedNumberToInt32, CheckedObjectToIndex, CheckedObjectToIndex_GenerateCode_Lambda,
-    CheckedSmiDecrement, CheckedSmiIncrement, CheckedSmiSizedInt32, CheckedSmiTagFloat64, CheckedSmiTagHoleyFloat64,
-    CheckedSmiTagInt32, CheckedSmiTagIntPtr, CheckedSmiTagUint32, CheckedSmiUntag, CheckedUint32ToInt32, ConstInput,
-    Deopt, DeoptInfo, EagerDeoptInfo, ExceptionHandlerInfo, Float64Constant, FunctionEntryStackCheck,
-    FunctionEntryStackCheck_GenerateCode_Lambda,
-    GenerateTransitionElementsKind_TransitionElementsKindOrCheckMap_Lambda,
-    GenerateTransitionElementsKind_TransitionElementsKind_Lambda, HandleNoHeapWritesInterrupt,
-    HandleNoHeapWritesInterrupt_GenerateCode_Lambda, HasInPrototypeChain, HasInPrototypeChain_GenerateCode_Lambda,
-    HoleyFloat64Constant, HoleyFloat64ToTagged_GenerateCode_Lambda, Input, Int32AbsWithOverflow, Int32AddWithOverflow,
-    Int32Constant, Int32DecrementWithOverflow, Int32DivideWithOverflow, Int32IncrementWithOverflow,
-    Int32ModulusWithOverflow, Int32MultiplyWithOverflow, Int32NegateWithOverflow, Int32SubtractWithOverflow,
-    Int32ToNumber, Int32ToNumber_GenerateCode_Lambda, IntPtrConstant, IntPtrToNumber,
+    AssertCondition, BuiltinStringPrototypeCharCodeOrCodePointAt_Mode, CallWithSpread_args_no_spread_Lambda,
+    CheckDerivedConstructResult, CheckDerivedConstructResult_GenerateCode_Lambda, CheckHeapObject, CheckInstanceType,
+    CheckJSDataViewBounds, CheckJSReceiverOrNullOrUndefined, CheckMaps, CheckMapsWithMigration,
+    CheckMapsWithMigrationAndDeopt, CheckMapsWithMigrationAndDeopt_GenerateCode_Lambda,
+    CheckMapsWithMigration_GenerateCode_Lambda, CheckNotHole, CheckNotUndefined, CheckNumber, CheckSmi, CheckString,
+    CheckStringOrOddball, CheckStringOrStringWrapper, CheckSymbol, CheckType, CheckTypedArrayValid, CheckUint32IsSmi,
+    CheckValueEqualsString, CheckValueEqualsString_GenerateCode_Lambda, CheckedIntPtrToInt32,
+    CheckedInternalizedString, CheckedInternalizedString_GenerateCode_Lambda, CheckedObjectToIndex,
+    CheckedObjectToIndex_GenerateCode_Lambda, CheckedSmiUntag, ConstInput, Construct,
+    ConstructWithSpread_args_no_spread_Lambda, Deopt, DeoptInfo, EagerDeoptInfo, ExceptionHandlerInfo, Float64Constant,
+    FunctionEntryStackCheck, FunctionEntryStackCheck_GenerateCode_Lambda, GenerateTransitionElementsKind_Lambda,
+    HandleNoHeapWritesInterrupt, HandleNoHeapWritesInterrupt_GenerateCode_Lambda, HasInPrototypeChain,
+    HasInPrototypeChain_GenerateCode_Lambda, HoleyFloat64Constant, HoleyFloat64ToTagged_GenerateCode_Lambda, Input,
+    Int32AbsWithOverflow, Int32AddWithOverflow, Int32Constant, Int32DecrementWithOverflow, Int32DivideWithOverflow,
+    Int32IncrementWithOverflow, Int32ModulusWithOverflow, Int32MultiplyWithOverflow, Int32NegateWithOverflow,
+    Int32SubtractWithOverflow, Int32ToNumber, Int32ToNumber_GenerateCode_Lambda, IntPtrConstant, IntPtrToNumber,
     IntPtrToNumber_GenerateCode_Lambda, LazyDeoptInfo, LoadContextSlot, LoadContextSlot_GenerateCode_Lambda,
     LoadDictionaryField, LoadTaggedFieldByFieldIndex_GenerateCode_Lambda, MaybeGrowFastElements,
     MaybeGrowFastElements_GenerateCode_Lambda, MigrateMapIfNeeded, MigrateMapIfNeeded_GenerateCode_Lambda, Node,
@@ -305,9 +217,9 @@ use crate::src::maglev::maglev_ir::{
     ThrowReferenceErrorIfTdzHole, ThrowReferenceErrorIfTdzHole_GenerateCode_Lambda,
     ThrowSuperAlreadyCalledIfNotTdzHole, ThrowSuperAlreadyCalledIfNotTdzHole_GenerateCode_Lambda,
     ThrowSuperNotCalledIfTdzHole, ThrowSuperNotCalledIfTdzHole_GenerateCode_Lambda, ToNumberOrNumeric,
-    ToNumberOrNumeric_GenerateCode_Lambda, TransitionElementsKindOrCheckMap, TruncateCheckedNumberOrOddballToInt32,
-    Uint32Constant, Uint32ToNumber, Uint32ToNumber_GenerateCode_Lambda, ValueNode, assert_condition, check_type,
-    opcode, value_representation,
+    ToNumberOrNumeric_GenerateCode_Lambda, TransitionElementsKind, TransitionElementsKindOrCheckMap, Uint32Constant,
+    Uint32ToNumber, Uint32ToNumber_GenerateCode_Lambda, ValueNode, assert_condition, check_type,
+    maglev_kFixedInputCount_a3f83, opcode, value_representation,
 };
 use crate::src::maglev::maglev_regalloc_node_info::RegallocValueNodeInfo;
 use crate::src::maglev::x64::maglev_assembler_x64::{
@@ -323,20 +235,26 @@ use crate::src::maglev::x64::maglev_ir_x64::{
 };
 use crate::src::numbers::conversions::DoubleToSmiInteger;
 use crate::src::objects::bigint::BigInt;
+use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::code_kind::code_kind;
-use crate::src::objects::contexts::{ContextCell, ContextCell_State};
+use crate::src::objects::contexts::{ContextCell, ContextCell_State, NativeContext};
+use crate::src::objects::feedback_cell::FeedbackCell;
 use crate::src::objects::feedback_vector::FeedbackVector;
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::instance_type::{InstanceType, LAST_STRING_TYPE};
 use crate::src::objects::instance_type_checker::kStringMapUpperBound;
-use crate::src::objects::js_objects::JSReceiver;
+use crate::src::objects::js_objects::{JSObject, JSReceiver};
+use crate::src::objects::literal_objects::ObjectBoilerplateDescription;
 use crate::src::objects::map::Map;
 use crate::src::objects::name::Name;
 use crate::src::objects::objects::Object_Conversion;
+use crate::src::objects::scope_info::ScopeInfo;
+use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::{SeqTwoByteString, String_};
+use crate::src::objects::string::{InternalizedString, SeqTwoByteString, String_};
 use crate::src::objects::tagged::{Tagged_Smi, Tagged_TaggedIndex};
+use crate::src::objects::templates::FunctionTemplateInfo;
 use crate::src::roots::roots::{RootIndex, RootsTable, root_index};
 use crate::src::runtime::runtime::{Runtime, Runtime_FunctionId};
 use crate::src::sandbox::trusted_pointer_tag::TrustedPointerTag;
@@ -349,963 +267,63 @@ use rt::offset_of;
 // Helper for copies by value.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CopyForDeferredByValue_bool {
+pub struct CopyForDeferredByValue<T> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<T>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CopyForDeferredByValue_i32 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CopyForDeferredByValue_optional_Register {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CopyForDeferredByValue_Builtin {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CopyForDeferredByValue_DeoptimizeReason {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CopyForDeferredByValue_FeedbackSlot {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CopyForDeferredByValue_Conversion {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CopyForDeferredByValue_Register {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CopyForDeferredByValue_TrustedPointerTag {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CopyForDeferredByValue_XMMRegister {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CopyForDeferredByValue_MapRef {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CopyForDeferredByValue_ReduceInterruptBudgetType {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CopyForDeferredByValue_Mode {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CopyForDeferredByValue_CheckDerivedConstructResult_ptr {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CopyForDeferredByValue_CheckMapsWithMigration_ptr {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CopyForDeferredByValue_0539 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CopyForDeferredByValue_CheckValueEqualsString_ptr {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CopyForDeferredByValue_CheckedInternalizedString_ptr {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CopyForDeferredByValue_CheckedObjectToIndex_ptr {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CopyForDeferredByValue_FunctionEntryStackCheck_ptr {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CopyForDeferredByValue_HandleNoHeapWritesInterrupt_ptr {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CopyForDeferredByValue_HasInPrototypeChain_ptr {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CopyForDeferredByValue_Int32DivideWithOverflow_ptr {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CopyForDeferredByValue_Int32ModulusWithOverflow_ptr {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CopyForDeferredByValue_Int32ToNumber_ptr {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CopyForDeferredByValue_IntPtrToNumber_ptr {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CopyForDeferredByValue_LoadContextSlot_ptr {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CopyForDeferredByValue_LoadDictionaryField_ptr {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CopyForDeferredByValue_ValueIsCompressed {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CopyForDeferredByValue_MapCompare {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CopyForDeferredByValue_MaybeGrowFastElements_ptr {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CopyForDeferredByValue_MigrateMapIfNeeded_ptr {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CopyForDeferredByValue_Node_ptr {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CopyForDeferredByValue_ReduceInterruptBudgetForLoop_ptr {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CopyForDeferredByValue_RegisterSnapshot {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CopyForDeferredByValue_345c {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CopyForDeferredByValue_ThrowIfNotCallable_ptr {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CopyForDeferredByValue_ThrowIfNotSuperConstructor_ptr {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CopyForDeferredByValue_ThrowReferenceErrorIfTdzHole_ptr {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CopyForDeferredByValue_1683 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CopyForDeferredByValue_ThrowSuperNotCalledIfTdzHole_ptr {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CopyForDeferredByValue_ToNumberOrNumeric_ptr {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CopyForDeferredByValue_Uint32ToNumber_ptr {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CopyForDeferredByValue_ZoneLabelRef {
-    pub _empty: u8,
-}
-
-impl CopyForDeferredByValue_bool {
+impl<T: Copy> CopyForDeferredByValue<T> {
     #[inline]
-    pub unsafe fn Copy_(compilation_info: *mut MaglevCompilationInfo, node: bool) -> bool { node }
+    pub unsafe fn Copy_(compilation_info: *mut MaglevCompilationInfo, node: T) -> T { node }
 }
 
-impl CopyForDeferredByValue_i32 {
-    #[inline]
-    pub unsafe fn Copy_(compilation_info: *mut MaglevCompilationInfo, node: i32) -> i32 { node }
+pub unsafe fn CopyForDeferred<T: Copy>(compilation_info: *mut MaglevCompilationInfo, value: T) -> T {
+    CopyForDeferredByValue::<T>::Copy_(compilation_info, value)
 }
 
-impl CopyForDeferredByValue_optional_Register {
-    #[inline]
-    pub unsafe fn Copy_(compilation_info: *mut MaglevCompilationInfo, node: optional_Register) -> optional_Register {
-        node
-    }
-}
-
-impl CopyForDeferredByValue_Builtin {
-    #[inline]
-    pub unsafe fn Copy_(compilation_info: *mut MaglevCompilationInfo, node: Builtin) -> Builtin { node }
-}
-
-impl CopyForDeferredByValue_DeoptimizeReason {
-    #[inline]
-    pub unsafe fn Copy_(compilation_info: *mut MaglevCompilationInfo, node: DeoptimizeReason) -> DeoptimizeReason {
-        node
-    }
-}
-
-impl CopyForDeferredByValue_FeedbackSlot {
-    #[inline]
-    pub unsafe fn Copy_(compilation_info: *mut MaglevCompilationInfo, node: FeedbackSlot) -> FeedbackSlot { node }
-}
-
-impl CopyForDeferredByValue_Conversion {
-    #[inline]
-    pub unsafe fn Copy_(compilation_info: *mut MaglevCompilationInfo, node: Object_Conversion) -> Object_Conversion {
-        node
-    }
-}
-
-impl CopyForDeferredByValue_Register {
-    #[inline]
-    pub unsafe fn Copy_(compilation_info: *mut MaglevCompilationInfo, node: Register) -> Register { node }
-}
-
-impl CopyForDeferredByValue_TrustedPointerTag {
-    #[inline]
-    pub unsafe fn Copy_(compilation_info: *mut MaglevCompilationInfo, node: TrustedPointerTag) -> TrustedPointerTag {
-        node
-    }
-}
-
-impl CopyForDeferredByValue_XMMRegister {
-    #[inline]
-    pub unsafe fn Copy_(compilation_info: *mut MaglevCompilationInfo, node: XMMRegister) -> XMMRegister { node }
-}
-
-impl CopyForDeferredByValue_MapRef {
-    #[inline]
-    pub unsafe fn Copy_(compilation_info: *mut MaglevCompilationInfo, node: MapRef) -> MapRef { node }
-}
-
-impl CopyForDeferredByValue_ReduceInterruptBudgetType {
-    #[inline]
-    pub unsafe fn Copy_(
-        compilation_info: *mut MaglevCompilationInfo,
-        node: ReduceInterruptBudgetType,
-    ) -> ReduceInterruptBudgetType {
-        node
-    }
-}
-
-impl CopyForDeferredByValue_Mode {
-    #[inline]
-    pub unsafe fn Copy_(
-        compilation_info: *mut MaglevCompilationInfo,
-        node: BuiltinStringPrototypeCharCodeOrCodePointAt_Mode,
-    ) -> BuiltinStringPrototypeCharCodeOrCodePointAt_Mode {
-        node
-    }
-}
-
-impl CopyForDeferredByValue_CheckDerivedConstructResult_ptr {
-    #[inline]
-    pub unsafe fn Copy_(
-        compilation_info: *mut MaglevCompilationInfo,
-        node: *mut CheckDerivedConstructResult,
-    ) -> *mut CheckDerivedConstructResult {
-        node
-    }
-}
-
-impl CopyForDeferredByValue_CheckMapsWithMigration_ptr {
-    #[inline]
-    pub unsafe fn Copy_(
-        compilation_info: *mut MaglevCompilationInfo,
-        node: *mut CheckMapsWithMigration,
-    ) -> *mut CheckMapsWithMigration {
-        node
-    }
-}
-
-impl CopyForDeferredByValue_0539 {
-    #[inline]
-    pub unsafe fn Copy_(
-        compilation_info: *mut MaglevCompilationInfo,
-        node: *mut CheckMapsWithMigrationAndDeopt,
-    ) -> *mut CheckMapsWithMigrationAndDeopt {
-        node
-    }
-}
-
-impl CopyForDeferredByValue_CheckValueEqualsString_ptr {
-    #[inline]
-    pub unsafe fn Copy_(
-        compilation_info: *mut MaglevCompilationInfo,
-        node: *mut CheckValueEqualsString,
-    ) -> *mut CheckValueEqualsString {
-        node
-    }
-}
-
-impl CopyForDeferredByValue_CheckedInternalizedString_ptr {
-    #[inline]
-    pub unsafe fn Copy_(
-        compilation_info: *mut MaglevCompilationInfo,
-        node: *mut CheckedInternalizedString,
-    ) -> *mut CheckedInternalizedString {
-        node
-    }
-}
-
-impl CopyForDeferredByValue_CheckedObjectToIndex_ptr {
-    #[inline]
-    pub unsafe fn Copy_(
-        compilation_info: *mut MaglevCompilationInfo,
-        node: *mut CheckedObjectToIndex,
-    ) -> *mut CheckedObjectToIndex {
-        node
-    }
-}
-
-impl CopyForDeferredByValue_FunctionEntryStackCheck_ptr {
-    #[inline]
-    pub unsafe fn Copy_(
-        compilation_info: *mut MaglevCompilationInfo,
-        node: *mut FunctionEntryStackCheck,
-    ) -> *mut FunctionEntryStackCheck {
-        node
-    }
-}
-
-impl CopyForDeferredByValue_HandleNoHeapWritesInterrupt_ptr {
-    #[inline]
-    pub unsafe fn Copy_(
-        compilation_info: *mut MaglevCompilationInfo,
-        node: *mut HandleNoHeapWritesInterrupt,
-    ) -> *mut HandleNoHeapWritesInterrupt {
-        node
-    }
-}
-
-impl CopyForDeferredByValue_HasInPrototypeChain_ptr {
-    #[inline]
-    pub unsafe fn Copy_(
-        compilation_info: *mut MaglevCompilationInfo,
-        node: *mut HasInPrototypeChain,
-    ) -> *mut HasInPrototypeChain {
-        node
-    }
-}
-
-impl CopyForDeferredByValue_Int32DivideWithOverflow_ptr {
-    #[inline]
-    pub unsafe fn Copy_(
-        compilation_info: *mut MaglevCompilationInfo,
-        node: *mut Int32DivideWithOverflow,
-    ) -> *mut Int32DivideWithOverflow {
-        node
-    }
-}
-
-impl CopyForDeferredByValue_Int32ModulusWithOverflow_ptr {
-    #[inline]
-    pub unsafe fn Copy_(
-        compilation_info: *mut MaglevCompilationInfo,
-        node: *mut Int32ModulusWithOverflow,
-    ) -> *mut Int32ModulusWithOverflow {
-        node
-    }
-}
-
-impl CopyForDeferredByValue_Int32ToNumber_ptr {
-    #[inline]
-    pub unsafe fn Copy_(compilation_info: *mut MaglevCompilationInfo, node: *mut Int32ToNumber) -> *mut Int32ToNumber {
-        node
-    }
-}
-
-impl CopyForDeferredByValue_IntPtrToNumber_ptr {
-    #[inline]
-    pub unsafe fn Copy_(
-        compilation_info: *mut MaglevCompilationInfo,
-        node: *mut IntPtrToNumber,
-    ) -> *mut IntPtrToNumber {
-        node
-    }
-}
-
-impl CopyForDeferredByValue_LoadContextSlot_ptr {
-    #[inline]
-    pub unsafe fn Copy_(
-        compilation_info: *mut MaglevCompilationInfo,
-        node: *mut LoadContextSlot,
-    ) -> *mut LoadContextSlot {
-        node
-    }
-}
-
-impl CopyForDeferredByValue_LoadDictionaryField_ptr {
-    #[inline]
-    pub unsafe fn Copy_(
-        compilation_info: *mut MaglevCompilationInfo,
-        node: *mut LoadDictionaryField,
-    ) -> *mut LoadDictionaryField {
-        node
-    }
-}
-
-impl CopyForDeferredByValue_ValueIsCompressed {
-    #[inline]
-    pub unsafe fn Copy_(
-        compilation_info: *mut MaglevCompilationInfo,
-        node: MaglevAssembler_ValueIsCompressed,
-    ) -> MaglevAssembler_ValueIsCompressed {
-        node
-    }
-}
-
-impl CopyForDeferredByValue_MapCompare {
-    #[inline]
-    pub unsafe fn Copy_(compilation_info: *mut MaglevCompilationInfo, node: MapCompare) -> MapCompare { node }
-}
-
-impl CopyForDeferredByValue_MaybeGrowFastElements_ptr {
-    #[inline]
-    pub unsafe fn Copy_(
-        compilation_info: *mut MaglevCompilationInfo,
-        node: *mut MaybeGrowFastElements,
-    ) -> *mut MaybeGrowFastElements {
-        node
-    }
-}
-
-impl CopyForDeferredByValue_MigrateMapIfNeeded_ptr {
-    #[inline]
-    pub unsafe fn Copy_(
-        compilation_info: *mut MaglevCompilationInfo,
-        node: *mut MigrateMapIfNeeded,
-    ) -> *mut MigrateMapIfNeeded {
-        node
-    }
-}
-
-impl CopyForDeferredByValue_Node_ptr {
-    #[inline]
-    pub unsafe fn Copy_(compilation_info: *mut MaglevCompilationInfo, node: *mut Node) -> *mut Node { node }
-}
-
-impl CopyForDeferredByValue_ReduceInterruptBudgetForLoop_ptr {
-    #[inline]
-    pub unsafe fn Copy_(
-        compilation_info: *mut MaglevCompilationInfo,
-        node: *mut ReduceInterruptBudgetForLoop,
-    ) -> *mut ReduceInterruptBudgetForLoop {
-        node
-    }
-}
-
-impl CopyForDeferredByValue_RegisterSnapshot {
-    #[inline]
-    pub unsafe fn Copy_(compilation_info: *mut MaglevCompilationInfo, node: RegisterSnapshot) -> RegisterSnapshot {
-        node
-    }
-}
-
-impl CopyForDeferredByValue_345c {
-    #[inline]
-    pub unsafe fn Copy_(
-        compilation_info: *mut MaglevCompilationInfo,
-        node: *mut StoreContextSlotWithWriteBarrier,
-    ) -> *mut StoreContextSlotWithWriteBarrier {
-        node
-    }
-}
-
-impl CopyForDeferredByValue_ThrowIfNotCallable_ptr {
-    #[inline]
-    pub unsafe fn Copy_(
-        compilation_info: *mut MaglevCompilationInfo,
-        node: *mut ThrowIfNotCallable,
-    ) -> *mut ThrowIfNotCallable {
-        node
-    }
-}
-
-impl CopyForDeferredByValue_ThrowIfNotSuperConstructor_ptr {
-    #[inline]
-    pub unsafe fn Copy_(
-        compilation_info: *mut MaglevCompilationInfo,
-        node: *mut ThrowIfNotSuperConstructor,
-    ) -> *mut ThrowIfNotSuperConstructor {
-        node
-    }
-}
-
-impl CopyForDeferredByValue_ThrowReferenceErrorIfTdzHole_ptr {
-    #[inline]
-    pub unsafe fn Copy_(
-        compilation_info: *mut MaglevCompilationInfo,
-        node: *mut ThrowReferenceErrorIfTdzHole,
-    ) -> *mut ThrowReferenceErrorIfTdzHole {
-        node
-    }
-}
-
-impl CopyForDeferredByValue_1683 {
-    #[inline]
-    pub unsafe fn Copy_(
-        compilation_info: *mut MaglevCompilationInfo,
-        node: *mut ThrowSuperAlreadyCalledIfNotTdzHole,
-    ) -> *mut ThrowSuperAlreadyCalledIfNotTdzHole {
-        node
-    }
-}
-
-impl CopyForDeferredByValue_ThrowSuperNotCalledIfTdzHole_ptr {
-    #[inline]
-    pub unsafe fn Copy_(
-        compilation_info: *mut MaglevCompilationInfo,
-        node: *mut ThrowSuperNotCalledIfTdzHole,
-    ) -> *mut ThrowSuperNotCalledIfTdzHole {
-        node
-    }
-}
-
-impl CopyForDeferredByValue_ToNumberOrNumeric_ptr {
-    #[inline]
-    pub unsafe fn Copy_(
-        compilation_info: *mut MaglevCompilationInfo,
-        node: *mut ToNumberOrNumeric,
-    ) -> *mut ToNumberOrNumeric {
-        node
-    }
-}
-
-impl CopyForDeferredByValue_Uint32ToNumber_ptr {
-    #[inline]
-    pub unsafe fn Copy_(
-        compilation_info: *mut MaglevCompilationInfo,
-        node: *mut Uint32ToNumber,
-    ) -> *mut Uint32ToNumber {
-        node
-    }
-}
-
-impl CopyForDeferredByValue_ZoneLabelRef {
-    #[inline]
-    pub unsafe fn Copy_(compilation_info: *mut MaglevCompilationInfo, node: ZoneLabelRef) -> ZoneLabelRef { node }
-}
-
-pub unsafe fn CopyForDeferred_Builtin(compilation_info: *mut MaglevCompilationInfo, value: Builtin) -> Builtin {
-    CopyForDeferredByValue_Builtin::Copy_(compilation_info, value)
-}
-
-pub unsafe fn CopyForDeferred_DeoptimizeReason(
-    compilation_info: *mut MaglevCompilationInfo,
-    value: DeoptimizeReason,
-) -> DeoptimizeReason {
-    CopyForDeferredByValue_DeoptimizeReason::Copy_(compilation_info, value)
-}
-
-pub unsafe fn CopyForDeferred_Conversion(
-    compilation_info: *mut MaglevCompilationInfo,
-    value: Object_Conversion,
-) -> Object_Conversion {
-    CopyForDeferredByValue_Conversion::Copy_(compilation_info, value)
-}
-
-pub unsafe fn CopyForDeferred_Register(compilation_info: *mut MaglevCompilationInfo, value: Register) -> Register {
-    CopyForDeferredByValue_Register::Copy_(compilation_info, value)
-}
-
-pub unsafe fn CopyForDeferred_CheckDerivedConstructResult_ptr(
-    compilation_info: *mut MaglevCompilationInfo,
-    value: *mut CheckDerivedConstructResult,
-) -> *mut CheckDerivedConstructResult {
-    CopyForDeferredByValue_CheckDerivedConstructResult_ptr::Copy_(compilation_info, value)
-}
-
-pub unsafe fn CopyForDeferred_CheckMapsWithMigration_ptr(
-    compilation_info: *mut MaglevCompilationInfo,
-    value: *mut CheckMapsWithMigration,
-) -> *mut CheckMapsWithMigration {
-    CopyForDeferredByValue_CheckMapsWithMigration_ptr::Copy_(compilation_info, value)
-}
-
-pub unsafe fn CopyForDeferred_13a1(
-    compilation_info: *mut MaglevCompilationInfo,
-    value: *mut CheckMapsWithMigrationAndDeopt,
-) -> *mut CheckMapsWithMigrationAndDeopt {
-    CopyForDeferredByValue_0539::Copy_(compilation_info, value)
-}
-
-pub unsafe fn CopyForDeferred_CheckValueEqualsString_ptr(
-    compilation_info: *mut MaglevCompilationInfo,
-    value: *mut CheckValueEqualsString,
-) -> *mut CheckValueEqualsString {
-    CopyForDeferredByValue_CheckValueEqualsString_ptr::Copy_(compilation_info, value)
-}
-
-pub unsafe fn CopyForDeferred_CheckedInternalizedString_ptr(
-    compilation_info: *mut MaglevCompilationInfo,
-    value: *mut CheckedInternalizedString,
-) -> *mut CheckedInternalizedString {
-    CopyForDeferredByValue_CheckedInternalizedString_ptr::Copy_(compilation_info, value)
-}
-
-pub unsafe fn CopyForDeferred_CheckedObjectToIndex_ptr(
-    compilation_info: *mut MaglevCompilationInfo,
-    value: *mut CheckedObjectToIndex,
-) -> *mut CheckedObjectToIndex {
-    CopyForDeferredByValue_CheckedObjectToIndex_ptr::Copy_(compilation_info, value)
-}
-
-pub unsafe fn CopyForDeferred_FunctionEntryStackCheck_ptr(
-    compilation_info: *mut MaglevCompilationInfo,
-    value: *mut FunctionEntryStackCheck,
-) -> *mut FunctionEntryStackCheck {
-    CopyForDeferredByValue_FunctionEntryStackCheck_ptr::Copy_(compilation_info, value)
-}
-
-pub unsafe fn CopyForDeferred_HandleNoHeapWritesInterrupt_ptr(
-    compilation_info: *mut MaglevCompilationInfo,
-    value: *mut HandleNoHeapWritesInterrupt,
-) -> *mut HandleNoHeapWritesInterrupt {
-    CopyForDeferredByValue_HandleNoHeapWritesInterrupt_ptr::Copy_(compilation_info, value)
-}
-
-pub unsafe fn CopyForDeferred_HasInPrototypeChain_ptr(
-    compilation_info: *mut MaglevCompilationInfo,
-    value: *mut HasInPrototypeChain,
-) -> *mut HasInPrototypeChain {
-    CopyForDeferredByValue_HasInPrototypeChain_ptr::Copy_(compilation_info, value)
-}
-
-pub unsafe fn CopyForDeferred_Int32DivideWithOverflow_ptr(
-    compilation_info: *mut MaglevCompilationInfo,
-    value: *mut Int32DivideWithOverflow,
-) -> *mut Int32DivideWithOverflow {
-    CopyForDeferredByValue_Int32DivideWithOverflow_ptr::Copy_(compilation_info, value)
-}
-
-pub unsafe fn CopyForDeferred_Int32ModulusWithOverflow_ptr(
-    compilation_info: *mut MaglevCompilationInfo,
-    value: *mut Int32ModulusWithOverflow,
-) -> *mut Int32ModulusWithOverflow {
-    CopyForDeferredByValue_Int32ModulusWithOverflow_ptr::Copy_(compilation_info, value)
-}
-
-pub unsafe fn CopyForDeferred_Int32ToNumber_ptr(
-    compilation_info: *mut MaglevCompilationInfo,
-    value: *mut Int32ToNumber,
-) -> *mut Int32ToNumber {
-    CopyForDeferredByValue_Int32ToNumber_ptr::Copy_(compilation_info, value)
-}
-
-pub unsafe fn CopyForDeferred_IntPtrToNumber_ptr(
-    compilation_info: *mut MaglevCompilationInfo,
-    value: *mut IntPtrToNumber,
-) -> *mut IntPtrToNumber {
-    CopyForDeferredByValue_IntPtrToNumber_ptr::Copy_(compilation_info, value)
-}
-
-pub unsafe fn CopyForDeferred_LoadContextSlot_ptr(
-    compilation_info: *mut MaglevCompilationInfo,
-    value: *mut LoadContextSlot,
-) -> *mut LoadContextSlot {
-    CopyForDeferredByValue_LoadContextSlot_ptr::Copy_(compilation_info, value)
-}
-
-pub unsafe fn CopyForDeferred_LoadDictionaryField_ptr(
-    compilation_info: *mut MaglevCompilationInfo,
-    value: *mut LoadDictionaryField,
-) -> *mut LoadDictionaryField {
-    CopyForDeferredByValue_LoadDictionaryField_ptr::Copy_(compilation_info, value)
-}
-
-pub unsafe fn CopyForDeferred_MaybeGrowFastElements_ptr(
-    compilation_info: *mut MaglevCompilationInfo,
-    value: *mut MaybeGrowFastElements,
-) -> *mut MaybeGrowFastElements {
-    CopyForDeferredByValue_MaybeGrowFastElements_ptr::Copy_(compilation_info, value)
-}
-
-pub unsafe fn CopyForDeferred_MigrateMapIfNeeded_ptr(
-    compilation_info: *mut MaglevCompilationInfo,
-    value: *mut MigrateMapIfNeeded,
-) -> *mut MigrateMapIfNeeded {
-    CopyForDeferredByValue_MigrateMapIfNeeded_ptr::Copy_(compilation_info, value)
-}
-
-pub unsafe fn CopyForDeferred_fe3e(
-    compilation_info: *mut MaglevCompilationInfo,
-    value: *mut StoreContextSlotWithWriteBarrier,
-) -> *mut StoreContextSlotWithWriteBarrier {
-    CopyForDeferredByValue_345c::Copy_(compilation_info, value)
-}
-
-pub unsafe fn CopyForDeferred_ThrowIfNotCallable_ptr(
-    compilation_info: *mut MaglevCompilationInfo,
-    value: *mut ThrowIfNotCallable,
-) -> *mut ThrowIfNotCallable {
-    CopyForDeferredByValue_ThrowIfNotCallable_ptr::Copy_(compilation_info, value)
-}
-
-pub unsafe fn CopyForDeferred_ThrowIfNotSuperConstructor_ptr(
-    compilation_info: *mut MaglevCompilationInfo,
-    value: *mut ThrowIfNotSuperConstructor,
-) -> *mut ThrowIfNotSuperConstructor {
-    CopyForDeferredByValue_ThrowIfNotSuperConstructor_ptr::Copy_(compilation_info, value)
-}
-
-pub unsafe fn CopyForDeferred_ThrowReferenceErrorIfTdzHole_ptr(
-    compilation_info: *mut MaglevCompilationInfo,
-    value: *mut ThrowReferenceErrorIfTdzHole,
-) -> *mut ThrowReferenceErrorIfTdzHole {
-    CopyForDeferredByValue_ThrowReferenceErrorIfTdzHole_ptr::Copy_(compilation_info, value)
-}
-
-pub unsafe fn CopyForDeferred_c0b2(
-    compilation_info: *mut MaglevCompilationInfo,
-    value: *mut ThrowSuperAlreadyCalledIfNotTdzHole,
-) -> *mut ThrowSuperAlreadyCalledIfNotTdzHole {
-    CopyForDeferredByValue_1683::Copy_(compilation_info, value)
-}
-
-pub unsafe fn CopyForDeferred_ThrowSuperNotCalledIfTdzHole_ptr(
-    compilation_info: *mut MaglevCompilationInfo,
-    value: *mut ThrowSuperNotCalledIfTdzHole,
-) -> *mut ThrowSuperNotCalledIfTdzHole {
-    CopyForDeferredByValue_ThrowSuperNotCalledIfTdzHole_ptr::Copy_(compilation_info, value)
-}
-
-pub unsafe fn CopyForDeferred_ToNumberOrNumeric_ptr(
-    compilation_info: *mut MaglevCompilationInfo,
-    value: *mut ToNumberOrNumeric,
-) -> *mut ToNumberOrNumeric {
-    CopyForDeferredByValue_ToNumberOrNumeric_ptr::Copy_(compilation_info, value)
-}
-
-pub unsafe fn CopyForDeferred_Uint32ToNumber_ptr(
-    compilation_info: *mut MaglevCompilationInfo,
-    value: *mut Uint32ToNumber,
-) -> *mut Uint32ToNumber {
-    CopyForDeferredByValue_Uint32ToNumber_ptr::Copy_(compilation_info, value)
-}
-
-pub unsafe fn CopyForDeferred_bool(compilation_info: *mut MaglevCompilationInfo, value: bool) -> bool {
-    CopyForDeferredByValue_bool::Copy_(compilation_info, value)
-}
-
-pub unsafe fn CopyForDeferred_i32(compilation_info: *mut MaglevCompilationInfo, value: i32) -> i32 {
-    CopyForDeferredByValue_i32::Copy_(compilation_info, value)
-}
-
-pub unsafe fn CopyForDeferred_optional_Register(
-    compilation_info: *mut MaglevCompilationInfo,
-    value: optional_Register,
-) -> optional_Register {
-    CopyForDeferredByValue_optional_Register::Copy_(compilation_info, value)
-}
-
-pub unsafe fn CopyForDeferred_Builtin_134(compilation_info: *mut MaglevCompilationInfo, value: Builtin) -> Builtin {
-    CopyForDeferredByValue_Builtin::Copy_(compilation_info, value)
-}
-
-pub unsafe fn CopyForDeferred_FeedbackSlot(
-    compilation_info: *mut MaglevCompilationInfo,
-    value: FeedbackSlot,
-) -> FeedbackSlot {
-    CopyForDeferredByValue_FeedbackSlot::Copy_(compilation_info, value)
-}
-
-pub unsafe fn CopyForDeferred_Register_134(compilation_info: *mut MaglevCompilationInfo, value: Register) -> Register {
-    CopyForDeferredByValue_Register::Copy_(compilation_info, value)
-}
-
-pub unsafe fn CopyForDeferred_TrustedPointerTag(
-    compilation_info: *mut MaglevCompilationInfo,
-    value: TrustedPointerTag,
-) -> TrustedPointerTag {
-    CopyForDeferredByValue_TrustedPointerTag::Copy_(compilation_info, value)
-}
-
-pub unsafe fn CopyForDeferred_XMMRegister(
-    compilation_info: *mut MaglevCompilationInfo,
-    value: XMMRegister,
-) -> XMMRegister {
-    CopyForDeferredByValue_XMMRegister::Copy_(compilation_info, value)
-}
-
-pub unsafe fn CopyForDeferred_ReduceInterruptBudgetType(
-    compilation_info: *mut MaglevCompilationInfo,
-    value: ReduceInterruptBudgetType,
-) -> ReduceInterruptBudgetType {
-    CopyForDeferredByValue_ReduceInterruptBudgetType::Copy_(compilation_info, value)
-}
-
-pub unsafe fn CopyForDeferred_Mode(
-    compilation_info: *mut MaglevCompilationInfo,
-    value: BuiltinStringPrototypeCharCodeOrCodePointAt_Mode,
-) -> BuiltinStringPrototypeCharCodeOrCodePointAt_Mode {
-    CopyForDeferredByValue_Mode::Copy_(compilation_info, value)
-}
-
-pub unsafe fn CopyForDeferred_ValueIsCompressed(
-    compilation_info: *mut MaglevCompilationInfo,
-    value: MaglevAssembler_ValueIsCompressed,
-) -> MaglevAssembler_ValueIsCompressed {
-    CopyForDeferredByValue_ValueIsCompressed::Copy_(compilation_info, value)
+pub unsafe fn CopyForDeferred_134<T: Copy>(compilation_info: *mut MaglevCompilationInfo, value: T) -> T {
+    CopyForDeferredByValue::<T>::Copy_(compilation_info, value)
 }
 
 pub unsafe fn CopyForDeferred_MapCompare(
     compilation_info: *mut MaglevCompilationInfo,
     value: *mut MapCompare,
 ) -> MapCompare {
-    CopyForDeferredByValue_MapCompare::Copy_(compilation_info, *value)
+    CopyForDeferredByValue::<MapCompare>::Copy_(compilation_info, *value)
 }
 
-pub unsafe fn CopyForDeferred_Node_ptr(compilation_info: *mut MaglevCompilationInfo, value: *mut Node) -> *mut Node {
-    CopyForDeferredByValue_Node_ptr::Copy_(compilation_info, value)
-}
-
-pub unsafe fn CopyForDeferred_ReduceInterruptBudgetForLoop_ptr(
-    compilation_info: *mut MaglevCompilationInfo,
-    value: *mut ReduceInterruptBudgetForLoop,
-) -> *mut ReduceInterruptBudgetForLoop {
-    CopyForDeferredByValue_ReduceInterruptBudgetForLoop_ptr::Copy_(compilation_info, value)
-}
-
-pub unsafe fn CopyForDeferred_RegisterSnapshot(
-    compilation_info: *mut MaglevCompilationInfo,
-    value: RegisterSnapshot,
-) -> RegisterSnapshot {
-    CopyForDeferredByValue_RegisterSnapshot::Copy_(compilation_info, value)
-}
-
-pub unsafe fn CopyForDeferred_ZoneLabelRef(
-    compilation_info: *mut MaglevCompilationInfo,
-    value: ZoneLabelRef,
-) -> ZoneLabelRef {
-    CopyForDeferredByValue_ZoneLabelRef::Copy_(compilation_info, value)
-}
-
-pub unsafe fn CopyForDeferred_i32_139(compilation_info: *mut MaglevCompilationInfo, value: i32) -> i32 {
-    CopyForDeferredByValue_i32::Copy_(compilation_info, value)
-}
-
-pub unsafe fn CopyForDeferred_MapRef(compilation_info: *mut MaglevCompilationInfo, value: MapRef) -> MapRef {
-    CopyForDeferredByValue_MapRef::Copy_(compilation_info, value)
-}
-
-pub unsafe fn CopyForDeferred_RegisterSnapshot_139(
-    compilation_info: *mut MaglevCompilationInfo,
-    value: RegisterSnapshot,
-) -> RegisterSnapshot {
-    CopyForDeferredByValue_RegisterSnapshot::Copy_(compilation_info, value)
+pub unsafe fn CopyForDeferred_139<T: Copy>(compilation_info: *mut MaglevCompilationInfo, value: T) -> T {
+    CopyForDeferredByValue::<T>::Copy_(compilation_info, value)
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_vtable_9b42a {
-    pub Generate: unsafe fn(*mut detail_DeferredCodeInfoImpl_Lambda_d2518, *mut MaglevAssembler),
+pub struct DeferredCodeInfoImpl_vtable<Function, T, U> {
+    pub Generate: unsafe fn(*mut DeferredCodeInfoImpl<Function, T, U>, *mut MaglevAssembler),
+    pub _of: std::marker::PhantomData<Function>,
 }
+
+pub type detail_DeferredCodeInfoImpl_Lambda_vtable_9b42a = DeferredCodeInfoImpl_vtable<
+    MaglevAssembler_EnsureWritableFastElements_Lambda,
+    unsafe fn(*mut MaglevAssembler, usize, u8, u8, RegisterSnapshot),
+    tuple_ZoneLabelRef_d467,
+>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_d2518 {
+pub struct DeferredCodeInfoImpl<Function, T, U> {
     pub base: DeferredCodeInfo,
-    pub function: Option<unsafe fn(*mut MaglevAssembler, usize, u8, u8, RegisterSnapshot)>,
-    pub args: tuple_ZoneLabelRef_d467,
+    pub function: Option<T>,
+    pub args: U,
     pub deferred_scratch_: MaglevAssembler_TemporaryRegisterScope_SavedData,
+    pub _of: std::marker::PhantomData<Function>,
 }
+
+pub type detail_DeferredCodeInfoImpl_Lambda_d2518 = DeferredCodeInfoImpl<
+    MaglevAssembler_EnsureWritableFastElements_Lambda,
+    unsafe fn(*mut MaglevAssembler, usize, u8, u8, RegisterSnapshot),
+    tuple_ZoneLabelRef_d467,
+>;
 
 pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_32a1b: rt::Const<(
     rt::VTable<detail_DeferredCodeInfoImpl_Lambda_vtable_9b42a>,
@@ -1313,24 +331,22 @@ pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_32a1b: rt::Const<(
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: detail_DeferredCodeInfoImpl_Lambda_vtable_9b42a {
-        Generate: detail_DeferredCodeInfoImpl_Lambda_d2518::Generate,
+        Generate: detail_DeferredCodeInfoImpl_Lambda_d2518::detail_Generate_MaglevAssembler_ptr_1faa7,
+        _of: std::marker::PhantomData,
     },
 },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_vtable_b861d {
-    pub Generate: unsafe fn(*mut detail_DeferredCodeInfoImpl_Lambda_b95f9, *mut MaglevAssembler),
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_vtable_b861d = DeferredCodeInfoImpl_vtable<
+    MaglevAssembler_ToBoolean_Lambda_178,
+    unsafe fn(*mut MaglevAssembler, u8, usize, usize),
+    tuple_Register_6a49,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_b95f9 {
-    pub base: DeferredCodeInfo,
-    pub function: Option<unsafe fn(*mut MaglevAssembler, u8, usize, usize)>,
-    pub args: tuple_Register_6a49,
-    pub deferred_scratch_: MaglevAssembler_TemporaryRegisterScope_SavedData,
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_b95f9 = DeferredCodeInfoImpl<
+    MaglevAssembler_ToBoolean_Lambda_178,
+    unsafe fn(*mut MaglevAssembler, u8, usize, usize),
+    tuple_Register_6a49,
+>;
 
 pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_577a1: rt::Const<(
     rt::VTable<detail_DeferredCodeInfoImpl_Lambda_vtable_b861d>,
@@ -1338,24 +354,22 @@ pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_577a1: rt::Const<(
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: detail_DeferredCodeInfoImpl_Lambda_vtable_b861d {
-        Generate: detail_DeferredCodeInfoImpl_Lambda_b95f9::Generate,
+        Generate: detail_DeferredCodeInfoImpl_Lambda_b95f9::detail_Generate_MaglevAssembler_ptr_3dbd8,
+        _of: std::marker::PhantomData,
     },
 },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_vtable_bc91c {
-    pub Generate: unsafe fn(*mut detail_DeferredCodeInfoImpl_Lambda_baf0c, *mut MaglevAssembler),
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_vtable_bc91c = DeferredCodeInfoImpl_vtable<
+    MaglevAssembler_ToBoolean_Lambda_256,
+    unsafe fn(*mut MaglevAssembler, u8, usize, usize),
+    tuple_Register_6a49,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_baf0c {
-    pub base: DeferredCodeInfo,
-    pub function: Option<unsafe fn(*mut MaglevAssembler, u8, usize, usize)>,
-    pub args: tuple_Register_6a49,
-    pub deferred_scratch_: MaglevAssembler_TemporaryRegisterScope_SavedData,
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_baf0c = DeferredCodeInfoImpl<
+    MaglevAssembler_ToBoolean_Lambda_256,
+    unsafe fn(*mut MaglevAssembler, u8, usize, usize),
+    tuple_Register_6a49,
+>;
 
 pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_e54bf: rt::Const<(
     rt::VTable<detail_DeferredCodeInfoImpl_Lambda_vtable_bc91c>,
@@ -1363,24 +377,22 @@ pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_e54bf: rt::Const<(
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: detail_DeferredCodeInfoImpl_Lambda_vtable_bc91c {
-        Generate: detail_DeferredCodeInfoImpl_Lambda_baf0c::Generate,
+        Generate: detail_DeferredCodeInfoImpl_Lambda_baf0c::detail_Generate_MaglevAssembler_ptr_66e41,
+        _of: std::marker::PhantomData,
     },
 },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_vtable_3b645 {
-    pub Generate: unsafe fn(*mut detail_DeferredCodeInfoImpl_Lambda_6cb66, *mut MaglevAssembler),
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_vtable_3b645 = DeferredCodeInfoImpl_vtable<
+    MaglevAssembler_ToBoolean_Lambda_270,
+    unsafe fn(*mut MaglevAssembler, u8, u8, usize, usize),
+    tuple_Register_40e2,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_6cb66 {
-    pub base: DeferredCodeInfo,
-    pub function: Option<unsafe fn(*mut MaglevAssembler, u8, u8, usize, usize)>,
-    pub args: tuple_Register_40e2,
-    pub deferred_scratch_: MaglevAssembler_TemporaryRegisterScope_SavedData,
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_6cb66 = DeferredCodeInfoImpl<
+    MaglevAssembler_ToBoolean_Lambda_270,
+    unsafe fn(*mut MaglevAssembler, u8, u8, usize, usize),
+    tuple_Register_40e2,
+>;
 
 pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_80e1a: rt::Const<(
     rt::VTable<detail_DeferredCodeInfoImpl_Lambda_vtable_3b645>,
@@ -1388,42 +400,34 @@ pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_80e1a: rt::Const<(
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: detail_DeferredCodeInfoImpl_Lambda_vtable_3b645 {
-        Generate: detail_DeferredCodeInfoImpl_Lambda_6cb66::Generate,
+        Generate: detail_DeferredCodeInfoImpl_Lambda_6cb66::detail_Generate_MaglevAssembler_ptr_f21e7,
+        _of: std::marker::PhantomData,
     },
 },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_vtable_12e5e {
-    pub Generate: unsafe fn(*mut detail_DeferredCodeInfoImpl_Lambda_a9bde, *mut MaglevAssembler),
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_vtable_12e5e = DeferredCodeInfoImpl_vtable<
+    MaglevAssembler_CheckAndEmitDeferredWriteBarrier_Lambda<0>,
+    unsafe fn(*mut MaglevAssembler, usize, u8, i32, u8, RegisterSnapshot, MaglevAssembler_ValueIsCompressed),
+    tuple_ZoneLabelRef_5dcb,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_vtable_c4346 {
-    pub Generate: unsafe fn(*mut detail_DeferredCodeInfoImpl_Lambda_3ef32, *mut MaglevAssembler),
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_vtable_c4346 = DeferredCodeInfoImpl_vtable<
+    MaglevAssembler_CheckAndEmitDeferredWriteBarrier_Lambda<1>,
+    unsafe fn(*mut MaglevAssembler, usize, u8, u8, u8, RegisterSnapshot, MaglevAssembler_ValueIsCompressed),
+    tuple_ZoneLabelRef_9e85,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_a9bde {
-    pub base: DeferredCodeInfo,
-    pub function: Option<
-        unsafe fn(*mut MaglevAssembler, usize, u8, i32, u8, RegisterSnapshot, MaglevAssembler_ValueIsCompressed),
-    >,
-    pub args: tuple_ZoneLabelRef_5dcb,
-    pub deferred_scratch_: MaglevAssembler_TemporaryRegisterScope_SavedData,
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_a9bde = DeferredCodeInfoImpl<
+    MaglevAssembler_CheckAndEmitDeferredWriteBarrier_Lambda<0>,
+    unsafe fn(*mut MaglevAssembler, usize, u8, i32, u8, RegisterSnapshot, MaglevAssembler_ValueIsCompressed),
+    tuple_ZoneLabelRef_5dcb,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_3ef32 {
-    pub base: DeferredCodeInfo,
-    pub function:
-        Option<unsafe fn(*mut MaglevAssembler, usize, u8, u8, u8, RegisterSnapshot, MaglevAssembler_ValueIsCompressed)>,
-    pub args: tuple_ZoneLabelRef_9e85,
-    pub deferred_scratch_: MaglevAssembler_TemporaryRegisterScope_SavedData,
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_3ef32 = DeferredCodeInfoImpl<
+    MaglevAssembler_CheckAndEmitDeferredWriteBarrier_Lambda<1>,
+    unsafe fn(*mut MaglevAssembler, usize, u8, u8, u8, RegisterSnapshot, MaglevAssembler_ValueIsCompressed),
+    tuple_ZoneLabelRef_9e85,
+>;
 
 pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_ce552: rt::Const<(
     rt::VTable<detail_DeferredCodeInfoImpl_Lambda_vtable_12e5e>,
@@ -1431,7 +435,8 @@ pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_ce552: rt::Const<(
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: detail_DeferredCodeInfoImpl_Lambda_vtable_12e5e {
-        Generate: detail_DeferredCodeInfoImpl_Lambda_a9bde::Generate,
+        Generate: detail_DeferredCodeInfoImpl_Lambda_a9bde::detail_Generate_MaglevAssembler_ptr_e24dd,
+        _of: std::marker::PhantomData,
     },
 },));
 
@@ -1441,24 +446,22 @@ pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_ba639: rt::Const<(
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: detail_DeferredCodeInfoImpl_Lambda_vtable_c4346 {
-        Generate: detail_DeferredCodeInfoImpl_Lambda_3ef32::Generate,
+        Generate: detail_DeferredCodeInfoImpl_Lambda_3ef32::detail_Generate_MaglevAssembler_ptr_57853,
+        _of: std::marker::PhantomData,
     },
 },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_vtable_a3b96 {
-    pub Generate: unsafe fn(*mut detail_DeferredCodeInfoImpl_Lambda_21f23, *mut MaglevAssembler),
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_vtable_a3b96 = DeferredCodeInfoImpl_vtable<
+    MaglevAssembler_CheckAndEmitDeferredTrustedPointerWriteBarrier_Lambda,
+    unsafe fn(*mut MaglevAssembler, usize, u8, i32, u8, RegisterSnapshot, TrustedPointerTag),
+    tuple_ZoneLabelRef_2566,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_21f23 {
-    pub base: DeferredCodeInfo,
-    pub function: Option<unsafe fn(*mut MaglevAssembler, usize, u8, i32, u8, RegisterSnapshot, TrustedPointerTag)>,
-    pub args: tuple_ZoneLabelRef_2566,
-    pub deferred_scratch_: MaglevAssembler_TemporaryRegisterScope_SavedData,
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_21f23 = DeferredCodeInfoImpl<
+    MaglevAssembler_CheckAndEmitDeferredTrustedPointerWriteBarrier_Lambda,
+    unsafe fn(*mut MaglevAssembler, usize, u8, i32, u8, RegisterSnapshot, TrustedPointerTag),
+    tuple_ZoneLabelRef_2566,
+>;
 
 pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_02f43: rt::Const<(
     rt::VTable<detail_DeferredCodeInfoImpl_Lambda_vtable_a3b96>,
@@ -1466,24 +469,22 @@ pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_02f43: rt::Const<(
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: detail_DeferredCodeInfoImpl_Lambda_vtable_a3b96 {
-        Generate: detail_DeferredCodeInfoImpl_Lambda_21f23::Generate,
+        Generate: detail_DeferredCodeInfoImpl_Lambda_21f23::detail_Generate_MaglevAssembler_ptr_92cf5,
+        _of: std::marker::PhantomData,
     },
 },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_vtable_6084a {
-    pub Generate: unsafe fn(*mut detail_DeferredCodeInfoImpl_Lambda_82fe9, *mut MaglevAssembler),
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_vtable_6084a = DeferredCodeInfoImpl_vtable<
+    FunctionEntryStackCheck_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, usize, *mut FunctionEntryStackCheck, Builtin, i32),
+    tuple_ZoneLabelRef_fbed,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_82fe9 {
-    pub base: DeferredCodeInfo,
-    pub function: Option<unsafe fn(*mut MaglevAssembler, usize, *mut FunctionEntryStackCheck, Builtin, i32)>,
-    pub args: tuple_ZoneLabelRef_fbed,
-    pub deferred_scratch_: MaglevAssembler_TemporaryRegisterScope_SavedData,
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_82fe9 = DeferredCodeInfoImpl<
+    FunctionEntryStackCheck_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, usize, *mut FunctionEntryStackCheck, Builtin, i32),
+    tuple_ZoneLabelRef_fbed,
+>;
 
 pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_b6afe: rt::Const<(
     rt::VTable<detail_DeferredCodeInfoImpl_Lambda_vtable_6084a>,
@@ -1491,24 +492,22 @@ pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_b6afe: rt::Const<(
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: detail_DeferredCodeInfoImpl_Lambda_vtable_6084a {
-        Generate: detail_DeferredCodeInfoImpl_Lambda_82fe9::Generate,
+        Generate: detail_DeferredCodeInfoImpl_Lambda_82fe9::detail_Generate_MaglevAssembler_ptr_c3eab,
+        _of: std::marker::PhantomData,
     },
 },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_vtable_d9846 {
-    pub Generate: unsafe fn(*mut detail_DeferredCodeInfoImpl_Lambda_351d2, *mut MaglevAssembler),
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_vtable_d9846 = DeferredCodeInfoImpl_vtable<
+    CheckedObjectToIndex_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, u8, u8, usize, *mut CheckedObjectToIndex),
+    tuple_Register_c151,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_351d2 {
-    pub base: DeferredCodeInfo,
-    pub function: Option<unsafe fn(*mut MaglevAssembler, u8, u8, usize, *mut CheckedObjectToIndex)>,
-    pub args: tuple_Register_c151,
-    pub deferred_scratch_: MaglevAssembler_TemporaryRegisterScope_SavedData,
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_351d2 = DeferredCodeInfoImpl<
+    CheckedObjectToIndex_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, u8, u8, usize, *mut CheckedObjectToIndex),
+    tuple_Register_c151,
+>;
 
 pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_e329b: rt::Const<(
     rt::VTable<detail_DeferredCodeInfoImpl_Lambda_vtable_d9846>,
@@ -1516,25 +515,22 @@ pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_e329b: rt::Const<(
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: detail_DeferredCodeInfoImpl_Lambda_vtable_d9846 {
-        Generate: detail_DeferredCodeInfoImpl_Lambda_351d2::Generate,
+        Generate: detail_DeferredCodeInfoImpl_Lambda_351d2::detail_Generate_MaglevAssembler_ptr_404be,
+        _of: std::marker::PhantomData,
     },
 },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_vtable_84299 {
-    pub Generate: unsafe fn(*mut detail_DeferredCodeInfoImpl_Lambda_3496c, *mut MaglevAssembler),
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_vtable_84299 = DeferredCodeInfoImpl_vtable<
+    CheckMapsWithMigrationAndDeopt_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, RegisterSnapshot, MapCompare, *mut CheckMapsWithMigrationAndDeopt),
+    tuple_RegisterSnapshot_043c,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_3496c {
-    pub base: DeferredCodeInfo,
-    pub function:
-        Option<unsafe fn(*mut MaglevAssembler, RegisterSnapshot, MapCompare, *mut CheckMapsWithMigrationAndDeopt)>,
-    pub args: tuple_RegisterSnapshot_043c,
-    pub deferred_scratch_: MaglevAssembler_TemporaryRegisterScope_SavedData,
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_3496c = DeferredCodeInfoImpl<
+    CheckMapsWithMigrationAndDeopt_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, RegisterSnapshot, MapCompare, *mut CheckMapsWithMigrationAndDeopt),
+    tuple_RegisterSnapshot_043c,
+>;
 
 pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_4587a: rt::Const<(
     rt::VTable<detail_DeferredCodeInfoImpl_Lambda_vtable_84299>,
@@ -1542,25 +538,22 @@ pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_4587a: rt::Const<(
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: detail_DeferredCodeInfoImpl_Lambda_vtable_84299 {
-        Generate: detail_DeferredCodeInfoImpl_Lambda_3496c::Generate,
+        Generate: detail_DeferredCodeInfoImpl_Lambda_3496c::detail_Generate_MaglevAssembler_ptr_a0247,
+        _of: std::marker::PhantomData,
     },
 },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_vtable_c6dd8 {
-    pub Generate: unsafe fn(*mut detail_DeferredCodeInfoImpl_Lambda_19b27, *mut MaglevAssembler),
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_vtable_c6dd8 = DeferredCodeInfoImpl_vtable<
+    CheckMapsWithMigration_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, RegisterSnapshot, usize, MapCompare, *mut CheckMapsWithMigration),
+    tuple_RegisterSnapshot_a153,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_19b27 {
-    pub base: DeferredCodeInfo,
-    pub function:
-        Option<unsafe fn(*mut MaglevAssembler, RegisterSnapshot, usize, MapCompare, *mut CheckMapsWithMigration)>,
-    pub args: tuple_RegisterSnapshot_a153,
-    pub deferred_scratch_: MaglevAssembler_TemporaryRegisterScope_SavedData,
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_19b27 = DeferredCodeInfoImpl<
+    CheckMapsWithMigration_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, RegisterSnapshot, usize, MapCompare, *mut CheckMapsWithMigration),
+    tuple_RegisterSnapshot_a153,
+>;
 
 pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_d5192: rt::Const<(
     rt::VTable<detail_DeferredCodeInfoImpl_Lambda_vtable_c6dd8>,
@@ -1568,24 +561,22 @@ pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_d5192: rt::Const<(
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: detail_DeferredCodeInfoImpl_Lambda_vtable_c6dd8 {
-        Generate: detail_DeferredCodeInfoImpl_Lambda_19b27::Generate,
+        Generate: detail_DeferredCodeInfoImpl_Lambda_19b27::detail_Generate_MaglevAssembler_ptr_43f6e,
+        _of: std::marker::PhantomData,
     },
 },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_vtable_1b9d9 {
-    pub Generate: unsafe fn(*mut detail_DeferredCodeInfoImpl_Lambda_69740, *mut MaglevAssembler),
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_vtable_1b9d9 = DeferredCodeInfoImpl_vtable<
+    MigrateMapIfNeeded_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, RegisterSnapshot, usize, u8, u8, *mut MigrateMapIfNeeded),
+    tuple_RegisterSnapshot_5d7d,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_69740 {
-    pub base: DeferredCodeInfo,
-    pub function: Option<unsafe fn(*mut MaglevAssembler, RegisterSnapshot, usize, u8, u8, *mut MigrateMapIfNeeded)>,
-    pub args: tuple_RegisterSnapshot_5d7d,
-    pub deferred_scratch_: MaglevAssembler_TemporaryRegisterScope_SavedData,
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_69740 = DeferredCodeInfoImpl<
+    MigrateMapIfNeeded_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, RegisterSnapshot, usize, u8, u8, *mut MigrateMapIfNeeded),
+    tuple_RegisterSnapshot_5d7d,
+>;
 
 pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_1eab0: rt::Const<(
     rt::VTable<detail_DeferredCodeInfoImpl_Lambda_vtable_1b9d9>,
@@ -1593,24 +584,22 @@ pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_1eab0: rt::Const<(
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: detail_DeferredCodeInfoImpl_Lambda_vtable_1b9d9 {
-        Generate: detail_DeferredCodeInfoImpl_Lambda_69740::Generate,
+        Generate: detail_DeferredCodeInfoImpl_Lambda_69740::detail_Generate_MaglevAssembler_ptr_85466,
+        _of: std::marker::PhantomData,
     },
 },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_vtable_4ba28 {
-    pub Generate: unsafe fn(*mut detail_DeferredCodeInfoImpl_Lambda_f50a8, *mut MaglevAssembler),
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_vtable_4ba28 = DeferredCodeInfoImpl_vtable<
+    LoadContextSlot_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, u8, u8, *mut LoadContextSlot, usize),
+    tuple_Register_cf59,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_f50a8 {
-    pub base: DeferredCodeInfo,
-    pub function: Option<unsafe fn(*mut MaglevAssembler, u8, u8, *mut LoadContextSlot, usize)>,
-    pub args: tuple_Register_cf59,
-    pub deferred_scratch_: MaglevAssembler_TemporaryRegisterScope_SavedData,
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_f50a8 = DeferredCodeInfoImpl<
+    LoadContextSlot_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, u8, u8, *mut LoadContextSlot, usize),
+    tuple_Register_cf59,
+>;
 
 pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_7fb15: rt::Const<(
     rt::VTable<detail_DeferredCodeInfoImpl_Lambda_vtable_4ba28>,
@@ -1618,24 +607,22 @@ pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_7fb15: rt::Const<(
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: detail_DeferredCodeInfoImpl_Lambda_vtable_4ba28 {
-        Generate: detail_DeferredCodeInfoImpl_Lambda_f50a8::Generate,
+        Generate: detail_DeferredCodeInfoImpl_Lambda_f50a8::detail_Generate_MaglevAssembler_ptr_33c54,
+        _of: std::marker::PhantomData,
     },
 },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_vtable_82e76 {
-    pub Generate: unsafe fn(*mut detail_DeferredCodeInfoImpl_Lambda_1e757, *mut MaglevAssembler),
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_vtable_82e76 = DeferredCodeInfoImpl_vtable<
+    LoadTaggedFieldByFieldIndex_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, u8, u8, u8, RegisterSnapshot, usize),
+    tuple_Register_b27f,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_1e757 {
-    pub base: DeferredCodeInfo,
-    pub function: Option<unsafe fn(*mut MaglevAssembler, u8, u8, u8, RegisterSnapshot, usize)>,
-    pub args: tuple_Register_b27f,
-    pub deferred_scratch_: MaglevAssembler_TemporaryRegisterScope_SavedData,
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_1e757 = DeferredCodeInfoImpl<
+    LoadTaggedFieldByFieldIndex_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, u8, u8, u8, RegisterSnapshot, usize),
+    tuple_Register_b27f,
+>;
 
 pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_f7871: rt::Const<(
     rt::VTable<detail_DeferredCodeInfoImpl_Lambda_vtable_82e76>,
@@ -1643,24 +630,22 @@ pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_f7871: rt::Const<(
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: detail_DeferredCodeInfoImpl_Lambda_vtable_82e76 {
-        Generate: detail_DeferredCodeInfoImpl_Lambda_1e757::Generate,
+        Generate: detail_DeferredCodeInfoImpl_Lambda_1e757::detail_Generate_MaglevAssembler_ptr_c6673,
+        _of: std::marker::PhantomData,
     },
 },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_vtable_9a352 {
-    pub Generate: unsafe fn(*mut detail_DeferredCodeInfoImpl_Lambda_8eb36, *mut MaglevAssembler),
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_vtable_9a352 = DeferredCodeInfoImpl_vtable<
+    CheckValueEqualsString_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, *mut CheckValueEqualsString, usize, DeoptimizeReason),
+    tuple_7b02,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_8eb36 {
-    pub base: DeferredCodeInfo,
-    pub function: Option<unsafe fn(*mut MaglevAssembler, *mut CheckValueEqualsString, usize, DeoptimizeReason)>,
-    pub args: tuple_7b02,
-    pub deferred_scratch_: MaglevAssembler_TemporaryRegisterScope_SavedData,
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_8eb36 = DeferredCodeInfoImpl<
+    CheckValueEqualsString_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, *mut CheckValueEqualsString, usize, DeoptimizeReason),
+    tuple_7b02,
+>;
 
 pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_236a3: rt::Const<(
     rt::VTable<detail_DeferredCodeInfoImpl_Lambda_vtable_9a352>,
@@ -1668,25 +653,22 @@ pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_236a3: rt::Const<(
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: detail_DeferredCodeInfoImpl_Lambda_vtable_9a352 {
-        Generate: detail_DeferredCodeInfoImpl_Lambda_8eb36::Generate,
+        Generate: detail_DeferredCodeInfoImpl_Lambda_8eb36::detail_Generate_MaglevAssembler_ptr_d0769,
+        _of: std::marker::PhantomData,
     },
 },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_vtable_ed646 {
-    pub Generate: unsafe fn(*mut detail_DeferredCodeInfoImpl_Lambda_feee7, *mut MaglevAssembler),
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_vtable_ed646 = DeferredCodeInfoImpl_vtable<
+    StoreContextSlotWithWriteBarrier_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, u8, u8, u8, u8, *mut StoreContextSlotWithWriteBarrier, usize, usize),
+    tuple_Register_2717,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_feee7 {
-    pub base: DeferredCodeInfo,
-    pub function:
-        Option<unsafe fn(*mut MaglevAssembler, u8, u8, u8, u8, *mut StoreContextSlotWithWriteBarrier, usize, usize)>,
-    pub args: tuple_Register_2717,
-    pub deferred_scratch_: MaglevAssembler_TemporaryRegisterScope_SavedData,
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_feee7 = DeferredCodeInfoImpl<
+    StoreContextSlotWithWriteBarrier_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, u8, u8, u8, u8, *mut StoreContextSlotWithWriteBarrier, usize, usize),
+    tuple_Register_2717,
+>;
 
 pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_6972a: rt::Const<(
     rt::VTable<detail_DeferredCodeInfoImpl_Lambda_vtable_ed646>,
@@ -1694,24 +676,22 @@ pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_6972a: rt::Const<(
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: detail_DeferredCodeInfoImpl_Lambda_vtable_ed646 {
-        Generate: detail_DeferredCodeInfoImpl_Lambda_feee7::Generate,
+        Generate: detail_DeferredCodeInfoImpl_Lambda_feee7::detail_Generate_MaglevAssembler_ptr_f7637,
+        _of: std::marker::PhantomData,
     },
 },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_vtable_e0808 {
-    pub Generate: unsafe fn(*mut detail_DeferredCodeInfoImpl_Lambda_d3db8, *mut MaglevAssembler),
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_vtable_e0808 = DeferredCodeInfoImpl_vtable<
+    CheckDerivedConstructResult_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, *mut CheckDerivedConstructResult),
+    __Cr_tuple_39ed7<*mut CheckDerivedConstructResult>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_d3db8 {
-    pub base: DeferredCodeInfo,
-    pub function: Option<unsafe fn(*mut MaglevAssembler, *mut CheckDerivedConstructResult)>,
-    pub args: tuple_CheckDerivedConstructResult_ptr,
-    pub deferred_scratch_: MaglevAssembler_TemporaryRegisterScope_SavedData,
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_d3db8 = DeferredCodeInfoImpl<
+    CheckDerivedConstructResult_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, *mut CheckDerivedConstructResult),
+    __Cr_tuple_39ed7<*mut CheckDerivedConstructResult>,
+>;
 
 pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_a0f89: rt::Const<(
     rt::VTable<detail_DeferredCodeInfoImpl_Lambda_vtable_e0808>,
@@ -1719,26 +699,22 @@ pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_a0f89: rt::Const<(
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: detail_DeferredCodeInfoImpl_Lambda_vtable_e0808 {
-        Generate: detail_DeferredCodeInfoImpl_Lambda_d3db8::Generate,
+        Generate: detail_DeferredCodeInfoImpl_Lambda_d3db8::detail_Generate_MaglevAssembler_ptr_b46ce,
+        _of: std::marker::PhantomData,
     },
 },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_vtable_1ce6c {
-    pub Generate: unsafe fn(*mut detail_DeferredCodeInfoImpl_Lambda_896d3, *mut MaglevAssembler),
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_vtable_1ce6c = DeferredCodeInfoImpl_vtable<
+    HasInPrototypeChain_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, RegisterSnapshot, u8, u8, u8, u8, u8, *mut HasInPrototypeChain, usize, usize),
+    tuple_RegisterSnapshot_0973,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_896d3 {
-    pub base: DeferredCodeInfo,
-    pub function: Option<
-        unsafe fn(*mut MaglevAssembler, RegisterSnapshot, u8, u8, u8, u8, u8, *mut HasInPrototypeChain, usize, usize),
-    >,
-    pub args: tuple_RegisterSnapshot_0973,
-    pub deferred_scratch_: MaglevAssembler_TemporaryRegisterScope_SavedData,
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_896d3 = DeferredCodeInfoImpl<
+    HasInPrototypeChain_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, RegisterSnapshot, u8, u8, u8, u8, u8, *mut HasInPrototypeChain, usize, usize),
+    tuple_RegisterSnapshot_0973,
+>;
 
 pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_09109: rt::Const<(
     rt::VTable<detail_DeferredCodeInfoImpl_Lambda_vtable_1ce6c>,
@@ -1746,24 +722,22 @@ pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_09109: rt::Const<(
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: detail_DeferredCodeInfoImpl_Lambda_vtable_1ce6c {
-        Generate: detail_DeferredCodeInfoImpl_Lambda_896d3::Generate,
+        Generate: detail_DeferredCodeInfoImpl_Lambda_896d3::detail_Generate_MaglevAssembler_ptr_92aba,
+        _of: std::marker::PhantomData,
     },
 },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_vtable_435f2 {
-    pub Generate: unsafe fn(*mut detail_DeferredCodeInfoImpl_Lambda_14c67, *mut MaglevAssembler),
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_vtable_435f2 = DeferredCodeInfoImpl_vtable<
+    MaybeGrowFastElements_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, usize, u8, u8, u8, *mut MaybeGrowFastElements),
+    tuple_ZoneLabelRef_f195,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_14c67 {
-    pub base: DeferredCodeInfo,
-    pub function: Option<unsafe fn(*mut MaglevAssembler, usize, u8, u8, u8, *mut MaybeGrowFastElements)>,
-    pub args: tuple_ZoneLabelRef_f195,
-    pub deferred_scratch_: MaglevAssembler_TemporaryRegisterScope_SavedData,
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_14c67 = DeferredCodeInfoImpl<
+    MaybeGrowFastElements_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, usize, u8, u8, u8, *mut MaybeGrowFastElements),
+    tuple_ZoneLabelRef_f195,
+>;
 
 pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_f0277: rt::Const<(
     rt::VTable<detail_DeferredCodeInfoImpl_Lambda_vtable_435f2>,
@@ -1771,24 +745,22 @@ pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_f0277: rt::Const<(
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: detail_DeferredCodeInfoImpl_Lambda_vtable_435f2 {
-        Generate: detail_DeferredCodeInfoImpl_Lambda_14c67::Generate,
+        Generate: detail_DeferredCodeInfoImpl_Lambda_14c67::detail_Generate_MaglevAssembler_ptr_e9c0c,
+        _of: std::marker::PhantomData,
     },
 },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_vtable_e58e0 {
-    pub Generate: unsafe fn(*mut detail_DeferredCodeInfoImpl_Lambda_a5e8c, *mut MaglevAssembler),
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_vtable_e58e0 = DeferredCodeInfoImpl_vtable<
+    Int32ToNumber_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, u8, u8, u8, usize, *mut Int32ToNumber),
+    tuple_Register_73a2,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_a5e8c {
-    pub base: DeferredCodeInfo,
-    pub function: Option<unsafe fn(*mut MaglevAssembler, u8, u8, u8, usize, *mut Int32ToNumber)>,
-    pub args: tuple_Register_73a2,
-    pub deferred_scratch_: MaglevAssembler_TemporaryRegisterScope_SavedData,
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_a5e8c = DeferredCodeInfoImpl<
+    Int32ToNumber_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, u8, u8, u8, usize, *mut Int32ToNumber),
+    tuple_Register_73a2,
+>;
 
 pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_53da8: rt::Const<(
     rt::VTable<detail_DeferredCodeInfoImpl_Lambda_vtable_e58e0>,
@@ -1796,24 +768,22 @@ pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_53da8: rt::Const<(
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: detail_DeferredCodeInfoImpl_Lambda_vtable_e58e0 {
-        Generate: detail_DeferredCodeInfoImpl_Lambda_a5e8c::Generate,
+        Generate: detail_DeferredCodeInfoImpl_Lambda_a5e8c::detail_Generate_MaglevAssembler_ptr_72e17,
+        _of: std::marker::PhantomData,
     },
 },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_vtable_f2fe6 {
-    pub Generate: unsafe fn(*mut detail_DeferredCodeInfoImpl_Lambda_04300, *mut MaglevAssembler),
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_vtable_f2fe6 = DeferredCodeInfoImpl_vtable<
+    Uint32ToNumber_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, u8, u8, usize, *mut Uint32ToNumber),
+    tuple_Register_1cd8,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_04300 {
-    pub base: DeferredCodeInfo,
-    pub function: Option<unsafe fn(*mut MaglevAssembler, u8, u8, usize, *mut Uint32ToNumber)>,
-    pub args: tuple_Register_1cd8,
-    pub deferred_scratch_: MaglevAssembler_TemporaryRegisterScope_SavedData,
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_04300 = DeferredCodeInfoImpl<
+    Uint32ToNumber_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, u8, u8, usize, *mut Uint32ToNumber),
+    tuple_Register_1cd8,
+>;
 
 pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_ea275: rt::Const<(
     rt::VTable<detail_DeferredCodeInfoImpl_Lambda_vtable_f2fe6>,
@@ -1821,24 +791,22 @@ pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_ea275: rt::Const<(
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: detail_DeferredCodeInfoImpl_Lambda_vtable_f2fe6 {
-        Generate: detail_DeferredCodeInfoImpl_Lambda_04300::Generate,
+        Generate: detail_DeferredCodeInfoImpl_Lambda_04300::detail_Generate_MaglevAssembler_ptr_92f73,
+        _of: std::marker::PhantomData,
     },
 },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_vtable_f77f1 {
-    pub Generate: unsafe fn(*mut detail_DeferredCodeInfoImpl_Lambda_7fbc9, *mut MaglevAssembler),
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_vtable_f77f1 = DeferredCodeInfoImpl_vtable<
+    IntPtrToNumber_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, u8, u8, usize, *mut IntPtrToNumber),
+    tuple_Register_3245,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_7fbc9 {
-    pub base: DeferredCodeInfo,
-    pub function: Option<unsafe fn(*mut MaglevAssembler, u8, u8, usize, *mut IntPtrToNumber)>,
-    pub args: tuple_Register_3245,
-    pub deferred_scratch_: MaglevAssembler_TemporaryRegisterScope_SavedData,
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_7fbc9 = DeferredCodeInfoImpl<
+    IntPtrToNumber_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, u8, u8, usize, *mut IntPtrToNumber),
+    tuple_Register_3245,
+>;
 
 pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_d03c0: rt::Const<(
     rt::VTable<detail_DeferredCodeInfoImpl_Lambda_vtable_f77f1>,
@@ -1846,24 +814,22 @@ pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_d03c0: rt::Const<(
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: detail_DeferredCodeInfoImpl_Lambda_vtable_f77f1 {
-        Generate: detail_DeferredCodeInfoImpl_Lambda_7fbc9::Generate,
+        Generate: detail_DeferredCodeInfoImpl_Lambda_7fbc9::detail_Generate_MaglevAssembler_ptr_f7eb8,
+        _of: std::marker::PhantomData,
     },
 },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_vtable_48008 {
-    pub Generate: unsafe fn(*mut detail_DeferredCodeInfoImpl_Lambda_e36f5, *mut MaglevAssembler),
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_vtable_48008 = DeferredCodeInfoImpl_vtable<
+    HoleyFloat64ToTagged_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, u8, usize),
+    tuple_Register_ZoneLabelRef,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_e36f5 {
-    pub base: DeferredCodeInfo,
-    pub function: Option<unsafe fn(*mut MaglevAssembler, u8, usize)>,
-    pub args: tuple_Register_ZoneLabelRef,
-    pub deferred_scratch_: MaglevAssembler_TemporaryRegisterScope_SavedData,
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_e36f5 = DeferredCodeInfoImpl<
+    HoleyFloat64ToTagged_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, u8, usize),
+    tuple_Register_ZoneLabelRef,
+>;
 
 pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_1d826: rt::Const<(
     rt::VTable<detail_DeferredCodeInfoImpl_Lambda_vtable_48008>,
@@ -1871,24 +837,22 @@ pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_1d826: rt::Const<(
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: detail_DeferredCodeInfoImpl_Lambda_vtable_48008 {
-        Generate: detail_DeferredCodeInfoImpl_Lambda_e36f5::Generate,
+        Generate: detail_DeferredCodeInfoImpl_Lambda_e36f5::detail_Generate_MaglevAssembler_ptr_76dd6,
+        _of: std::marker::PhantomData,
     },
 },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_vtable_f4159 {
-    pub Generate: unsafe fn(*mut detail_DeferredCodeInfoImpl_Lambda_b916e, *mut MaglevAssembler),
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_vtable_f4159 = DeferredCodeInfoImpl_vtable<
+    ToNumberOrNumeric_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, Object_Conversion, u8, u8, *mut ToNumberOrNumeric, usize),
+    tuple_Conversion_3164,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_b916e {
-    pub base: DeferredCodeInfo,
-    pub function: Option<unsafe fn(*mut MaglevAssembler, Object_Conversion, u8, u8, *mut ToNumberOrNumeric, usize)>,
-    pub args: tuple_Conversion_3164,
-    pub deferred_scratch_: MaglevAssembler_TemporaryRegisterScope_SavedData,
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_b916e = DeferredCodeInfoImpl<
+    ToNumberOrNumeric_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, Object_Conversion, u8, u8, *mut ToNumberOrNumeric, usize),
+    tuple_Conversion_3164,
+>;
 
 pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_0c023: rt::Const<(
     rt::VTable<detail_DeferredCodeInfoImpl_Lambda_vtable_f4159>,
@@ -1896,24 +860,22 @@ pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_0c023: rt::Const<(
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: detail_DeferredCodeInfoImpl_Lambda_vtable_f4159 {
-        Generate: detail_DeferredCodeInfoImpl_Lambda_b916e::Generate,
+        Generate: detail_DeferredCodeInfoImpl_Lambda_b916e::detail_Generate_MaglevAssembler_ptr_8e451,
+        _of: std::marker::PhantomData,
     },
 },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_vtable_d66b4 {
-    pub Generate: unsafe fn(*mut detail_DeferredCodeInfoImpl_Lambda_2eff9, *mut MaglevAssembler),
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_vtable_d66b4 = DeferredCodeInfoImpl_vtable<
+    ThrowReferenceErrorIfTdzHole_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, *mut ThrowReferenceErrorIfTdzHole),
+    __Cr_tuple_39ed7<*mut ThrowReferenceErrorIfTdzHole>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_2eff9 {
-    pub base: DeferredCodeInfo,
-    pub function: Option<unsafe fn(*mut MaglevAssembler, *mut ThrowReferenceErrorIfTdzHole)>,
-    pub args: tuple_ThrowReferenceErrorIfTdzHole_ptr,
-    pub deferred_scratch_: MaglevAssembler_TemporaryRegisterScope_SavedData,
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_2eff9 = DeferredCodeInfoImpl<
+    ThrowReferenceErrorIfTdzHole_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, *mut ThrowReferenceErrorIfTdzHole),
+    __Cr_tuple_39ed7<*mut ThrowReferenceErrorIfTdzHole>,
+>;
 
 pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_aeb52: rt::Const<(
     rt::VTable<detail_DeferredCodeInfoImpl_Lambda_vtable_d66b4>,
@@ -1921,24 +883,22 @@ pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_aeb52: rt::Const<(
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: detail_DeferredCodeInfoImpl_Lambda_vtable_d66b4 {
-        Generate: detail_DeferredCodeInfoImpl_Lambda_2eff9::Generate,
+        Generate: detail_DeferredCodeInfoImpl_Lambda_2eff9::detail_Generate_MaglevAssembler_ptr_879aa,
+        _of: std::marker::PhantomData,
     },
 },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_vtable_747fe {
-    pub Generate: unsafe fn(*mut detail_DeferredCodeInfoImpl_Lambda_0b099, *mut MaglevAssembler),
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_vtable_747fe = DeferredCodeInfoImpl_vtable<
+    ThrowSuperNotCalledIfTdzHole_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, *mut ThrowSuperNotCalledIfTdzHole),
+    __Cr_tuple_39ed7<*mut ThrowSuperNotCalledIfTdzHole>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_0b099 {
-    pub base: DeferredCodeInfo,
-    pub function: Option<unsafe fn(*mut MaglevAssembler, *mut ThrowSuperNotCalledIfTdzHole)>,
-    pub args: tuple_ThrowSuperNotCalledIfTdzHole_ptr,
-    pub deferred_scratch_: MaglevAssembler_TemporaryRegisterScope_SavedData,
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_0b099 = DeferredCodeInfoImpl<
+    ThrowSuperNotCalledIfTdzHole_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, *mut ThrowSuperNotCalledIfTdzHole),
+    __Cr_tuple_39ed7<*mut ThrowSuperNotCalledIfTdzHole>,
+>;
 
 pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_9c779: rt::Const<(
     rt::VTable<detail_DeferredCodeInfoImpl_Lambda_vtable_747fe>,
@@ -1946,24 +906,22 @@ pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_9c779: rt::Const<(
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: detail_DeferredCodeInfoImpl_Lambda_vtable_747fe {
-        Generate: detail_DeferredCodeInfoImpl_Lambda_0b099::Generate,
+        Generate: detail_DeferredCodeInfoImpl_Lambda_0b099::detail_Generate_MaglevAssembler_ptr_64f3e,
+        _of: std::marker::PhantomData,
     },
 },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_vtable_71b8b {
-    pub Generate: unsafe fn(*mut detail_DeferredCodeInfoImpl_Lambda_a3ffe, *mut MaglevAssembler),
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_vtable_71b8b = DeferredCodeInfoImpl_vtable<
+    ThrowSuperAlreadyCalledIfNotTdzHole_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, *mut ThrowSuperAlreadyCalledIfNotTdzHole),
+    __Cr_tuple_39ed7<*mut ThrowSuperAlreadyCalledIfNotTdzHole>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_a3ffe {
-    pub base: DeferredCodeInfo,
-    pub function: Option<unsafe fn(*mut MaglevAssembler, *mut ThrowSuperAlreadyCalledIfNotTdzHole)>,
-    pub args: tuple_9e1e,
-    pub deferred_scratch_: MaglevAssembler_TemporaryRegisterScope_SavedData,
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_a3ffe = DeferredCodeInfoImpl<
+    ThrowSuperAlreadyCalledIfNotTdzHole_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, *mut ThrowSuperAlreadyCalledIfNotTdzHole),
+    __Cr_tuple_39ed7<*mut ThrowSuperAlreadyCalledIfNotTdzHole>,
+>;
 
 pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_02230: rt::Const<(
     rt::VTable<detail_DeferredCodeInfoImpl_Lambda_vtable_71b8b>,
@@ -1971,24 +929,22 @@ pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_02230: rt::Const<(
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: detail_DeferredCodeInfoImpl_Lambda_vtable_71b8b {
-        Generate: detail_DeferredCodeInfoImpl_Lambda_a3ffe::Generate,
+        Generate: detail_DeferredCodeInfoImpl_Lambda_a3ffe::detail_Generate_MaglevAssembler_ptr_34f9f,
+        _of: std::marker::PhantomData,
     },
 },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_vtable_e4d87 {
-    pub Generate: unsafe fn(*mut detail_DeferredCodeInfoImpl_Lambda_97260, *mut MaglevAssembler),
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_vtable_e4d87 = DeferredCodeInfoImpl_vtable<
+    ThrowIfNotCallable_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, *mut ThrowIfNotCallable),
+    __Cr_tuple_39ed7<*mut ThrowIfNotCallable>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_97260 {
-    pub base: DeferredCodeInfo,
-    pub function: Option<unsafe fn(*mut MaglevAssembler, *mut ThrowIfNotCallable)>,
-    pub args: tuple_ThrowIfNotCallable_ptr,
-    pub deferred_scratch_: MaglevAssembler_TemporaryRegisterScope_SavedData,
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_97260 = DeferredCodeInfoImpl<
+    ThrowIfNotCallable_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, *mut ThrowIfNotCallable),
+    __Cr_tuple_39ed7<*mut ThrowIfNotCallable>,
+>;
 
 pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_9d980: rt::Const<(
     rt::VTable<detail_DeferredCodeInfoImpl_Lambda_vtable_e4d87>,
@@ -1996,24 +952,22 @@ pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_9d980: rt::Const<(
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: detail_DeferredCodeInfoImpl_Lambda_vtable_e4d87 {
-        Generate: detail_DeferredCodeInfoImpl_Lambda_97260::Generate,
+        Generate: detail_DeferredCodeInfoImpl_Lambda_97260::detail_Generate_MaglevAssembler_ptr_1694b,
+        _of: std::marker::PhantomData,
     },
 },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_vtable_e067f {
-    pub Generate: unsafe fn(*mut detail_DeferredCodeInfoImpl_Lambda_fcd64, *mut MaglevAssembler),
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_vtable_e067f = DeferredCodeInfoImpl_vtable<
+    ThrowIfNotSuperConstructor_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, *mut ThrowIfNotSuperConstructor),
+    __Cr_tuple_39ed7<*mut ThrowIfNotSuperConstructor>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_fcd64 {
-    pub base: DeferredCodeInfo,
-    pub function: Option<unsafe fn(*mut MaglevAssembler, *mut ThrowIfNotSuperConstructor)>,
-    pub args: tuple_ThrowIfNotSuperConstructor_ptr,
-    pub deferred_scratch_: MaglevAssembler_TemporaryRegisterScope_SavedData,
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_fcd64 = DeferredCodeInfoImpl<
+    ThrowIfNotSuperConstructor_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, *mut ThrowIfNotSuperConstructor),
+    __Cr_tuple_39ed7<*mut ThrowIfNotSuperConstructor>,
+>;
 
 pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_5cab3: rt::Const<(
     rt::VTable<detail_DeferredCodeInfoImpl_Lambda_vtable_e067f>,
@@ -2021,24 +975,22 @@ pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_5cab3: rt::Const<(
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: detail_DeferredCodeInfoImpl_Lambda_vtable_e067f {
-        Generate: detail_DeferredCodeInfoImpl_Lambda_fcd64::Generate,
+        Generate: detail_DeferredCodeInfoImpl_Lambda_fcd64::detail_Generate_MaglevAssembler_ptr_b691c,
+        _of: std::marker::PhantomData,
     },
 },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_vtable_05fc3 {
-    pub Generate: unsafe fn(*mut detail_DeferredCodeInfoImpl_Lambda_a0a88, *mut MaglevAssembler),
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_vtable_05fc3 = DeferredCodeInfoImpl_vtable<
+    CheckedInternalizedString_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, usize, *mut CheckedInternalizedString, u8, u8),
+    tuple_ZoneLabelRef_fd46,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_a0a88 {
-    pub base: DeferredCodeInfo,
-    pub function: Option<unsafe fn(*mut MaglevAssembler, usize, *mut CheckedInternalizedString, u8, u8)>,
-    pub args: tuple_ZoneLabelRef_fd46,
-    pub deferred_scratch_: MaglevAssembler_TemporaryRegisterScope_SavedData,
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_a0a88 = DeferredCodeInfoImpl<
+    CheckedInternalizedString_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, usize, *mut CheckedInternalizedString, u8, u8),
+    tuple_ZoneLabelRef_fd46,
+>;
 
 pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_de08b: rt::Const<(
     rt::VTable<detail_DeferredCodeInfoImpl_Lambda_vtable_05fc3>,
@@ -2046,39 +998,34 @@ pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_de08b: rt::Const<(
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: detail_DeferredCodeInfoImpl_Lambda_vtable_05fc3 {
-        Generate: detail_DeferredCodeInfoImpl_Lambda_a0a88::Generate,
+        Generate: detail_DeferredCodeInfoImpl_Lambda_a0a88::detail_Generate_MaglevAssembler_ptr_0c9b2,
+        _of: std::marker::PhantomData,
     },
 },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_vtable_0491d {
-    pub Generate: unsafe fn(*mut detail_DeferredCodeInfoImpl_Lambda_3535b, *mut MaglevAssembler),
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_vtable_0491d = DeferredCodeInfoImpl_vtable<
+    GenerateTransitionElementsKind_Lambda<TransitionElementsKindOrCheckMap>,
+    unsafe fn(*mut MaglevAssembler, u8, u8, RegisterSnapshot, usize, bool, usize, u16),
+    tuple_Register_311b,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_vtable_17e8b {
-    pub Generate: unsafe fn(*mut detail_DeferredCodeInfoImpl_Lambda_b787d, *mut MaglevAssembler),
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_vtable_17e8b = DeferredCodeInfoImpl_vtable<
+    GenerateTransitionElementsKind_Lambda<TransitionElementsKind>,
+    unsafe fn(*mut MaglevAssembler, u8, u8, RegisterSnapshot, usize, bool, usize, u16),
+    tuple_Register_311b,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_3535b {
-    pub base: DeferredCodeInfo,
-    pub function: Option<unsafe fn(*mut MaglevAssembler, u8, u8, RegisterSnapshot, usize, bool, usize, u16)>,
-    pub args: tuple_Register_311b,
-    pub deferred_scratch_: MaglevAssembler_TemporaryRegisterScope_SavedData,
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_3535b = DeferredCodeInfoImpl<
+    GenerateTransitionElementsKind_Lambda<TransitionElementsKindOrCheckMap>,
+    unsafe fn(*mut MaglevAssembler, u8, u8, RegisterSnapshot, usize, bool, usize, u16),
+    tuple_Register_311b,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_b787d {
-    pub base: DeferredCodeInfo,
-    pub function: Option<unsafe fn(*mut MaglevAssembler, u8, u8, RegisterSnapshot, usize, bool, usize, u16)>,
-    pub args: tuple_Register_311b,
-    pub deferred_scratch_: MaglevAssembler_TemporaryRegisterScope_SavedData,
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_b787d = DeferredCodeInfoImpl<
+    GenerateTransitionElementsKind_Lambda<TransitionElementsKind>,
+    unsafe fn(*mut MaglevAssembler, u8, u8, RegisterSnapshot, usize, bool, usize, u16),
+    tuple_Register_311b,
+>;
 
 pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_880f6: rt::Const<(
     rt::VTable<detail_DeferredCodeInfoImpl_Lambda_vtable_0491d>,
@@ -2086,7 +1033,8 @@ pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_880f6: rt::Const<(
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: detail_DeferredCodeInfoImpl_Lambda_vtable_0491d {
-        Generate: detail_DeferredCodeInfoImpl_Lambda_3535b::Generate,
+        Generate: detail_DeferredCodeInfoImpl_Lambda_3535b::detail_Generate_MaglevAssembler_ptr_22036,
+        _of: std::marker::PhantomData,
     },
 },));
 
@@ -2096,24 +1044,22 @@ pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_d6d04: rt::Const<(
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: detail_DeferredCodeInfoImpl_Lambda_vtable_17e8b {
-        Generate: detail_DeferredCodeInfoImpl_Lambda_b787d::Generate,
+        Generate: detail_DeferredCodeInfoImpl_Lambda_b787d::detail_Generate_MaglevAssembler_ptr_3e8c9,
+        _of: std::marker::PhantomData,
     },
 },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_vtable_c74f6 {
-    pub Generate: unsafe fn(*mut detail_DeferredCodeInfoImpl_Lambda_4f35e, *mut MaglevAssembler),
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_vtable_c74f6 = DeferredCodeInfoImpl_vtable<
+    HandleNoHeapWritesInterrupt_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, usize, *mut Node),
+    tuple_ZoneLabelRef_Node_ptr,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_4f35e {
-    pub base: DeferredCodeInfo,
-    pub function: Option<unsafe fn(*mut MaglevAssembler, usize, *mut Node)>,
-    pub args: tuple_ZoneLabelRef_Node_ptr,
-    pub deferred_scratch_: MaglevAssembler_TemporaryRegisterScope_SavedData,
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_4f35e = DeferredCodeInfoImpl<
+    HandleNoHeapWritesInterrupt_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, usize, *mut Node),
+    tuple_ZoneLabelRef_Node_ptr,
+>;
 
 pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_a3e78: rt::Const<(
     rt::VTable<detail_DeferredCodeInfoImpl_Lambda_vtable_c74f6>,
@@ -2121,24 +1067,22 @@ pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_a3e78: rt::Const<(
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: detail_DeferredCodeInfoImpl_Lambda_vtable_c74f6 {
-        Generate: detail_DeferredCodeInfoImpl_Lambda_4f35e::Generate,
+        Generate: detail_DeferredCodeInfoImpl_Lambda_4f35e::detail_Generate_MaglevAssembler_ptr_be596,
+        _of: std::marker::PhantomData,
     },
 },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_vtable_97e38 {
-    pub Generate: unsafe fn(*mut detail_DeferredCodeInfoImpl_Lambda_0bf56, *mut MaglevAssembler),
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_vtable_97e38 = DeferredCodeInfoImpl_vtable<
+    MaglevAssembler_JumpIfUndefinedNan_Lambda,
+    unsafe fn(*mut MaglevAssembler, u8, u8, usize, usize),
+    tuple_XMMRegister_c68c,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_0bf56 {
-    pub base: DeferredCodeInfo,
-    pub function: Option<unsafe fn(*mut MaglevAssembler, u8, u8, usize, usize)>,
-    pub args: tuple_XMMRegister_c68c,
-    pub deferred_scratch_: MaglevAssembler_TemporaryRegisterScope_SavedData,
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_0bf56 = DeferredCodeInfoImpl<
+    MaglevAssembler_JumpIfUndefinedNan_Lambda,
+    unsafe fn(*mut MaglevAssembler, u8, u8, usize, usize),
+    tuple_XMMRegister_c68c,
+>;
 
 pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_3809a: rt::Const<(
     rt::VTable<detail_DeferredCodeInfoImpl_Lambda_vtable_97e38>,
@@ -2146,24 +1090,22 @@ pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_3809a: rt::Const<(
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: detail_DeferredCodeInfoImpl_Lambda_vtable_97e38 {
-        Generate: detail_DeferredCodeInfoImpl_Lambda_0bf56::Generate,
+        Generate: detail_DeferredCodeInfoImpl_Lambda_0bf56::detail_Generate_MaglevAssembler_ptr_2ed02,
+        _of: std::marker::PhantomData,
     },
 },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_vtable_e0b76 {
-    pub Generate: unsafe fn(*mut detail_DeferredCodeInfoImpl_Lambda_e9484, *mut MaglevAssembler),
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_vtable_e0b76 = DeferredCodeInfoImpl_vtable<
+    MaglevAssembler_JumpIfHoleNan_Lambda,
+    unsafe fn(*mut MaglevAssembler, u8, u8, usize, usize),
+    tuple_XMMRegister_c68c,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_e9484 {
-    pub base: DeferredCodeInfo,
-    pub function: Option<unsafe fn(*mut MaglevAssembler, u8, u8, usize, usize)>,
-    pub args: tuple_XMMRegister_c68c,
-    pub deferred_scratch_: MaglevAssembler_TemporaryRegisterScope_SavedData,
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_e9484 = DeferredCodeInfoImpl<
+    MaglevAssembler_JumpIfHoleNan_Lambda,
+    unsafe fn(*mut MaglevAssembler, u8, u8, usize, usize),
+    tuple_XMMRegister_c68c,
+>;
 
 pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_5ab6f: rt::Const<(
     rt::VTable<detail_DeferredCodeInfoImpl_Lambda_vtable_e0b76>,
@@ -2171,24 +1113,22 @@ pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_5ab6f: rt::Const<(
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: detail_DeferredCodeInfoImpl_Lambda_vtable_e0b76 {
-        Generate: detail_DeferredCodeInfoImpl_Lambda_e9484::Generate,
+        Generate: detail_DeferredCodeInfoImpl_Lambda_e9484::detail_Generate_MaglevAssembler_ptr_b31ff,
+        _of: std::marker::PhantomData,
     },
 },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_vtable_275ff {
-    pub Generate: unsafe fn(*mut detail_DeferredCodeInfoImpl_Lambda_ab1a9, *mut MaglevAssembler),
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_vtable_275ff = DeferredCodeInfoImpl_vtable<
+    MaglevAssembler_StringFromCharCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, RegisterSnapshot, usize, u8, u8, u8),
+    tuple_RegisterSnapshot_4c92,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_ab1a9 {
-    pub base: DeferredCodeInfo,
-    pub function: Option<unsafe fn(*mut MaglevAssembler, RegisterSnapshot, usize, u8, u8, u8)>,
-    pub args: tuple_RegisterSnapshot_4c92,
-    pub deferred_scratch_: MaglevAssembler_TemporaryRegisterScope_SavedData,
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_ab1a9 = DeferredCodeInfoImpl<
+    MaglevAssembler_StringFromCharCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, RegisterSnapshot, usize, u8, u8, u8),
+    tuple_RegisterSnapshot_4c92,
+>;
 
 pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_385a5: rt::Const<(
     rt::VTable<detail_DeferredCodeInfoImpl_Lambda_vtable_275ff>,
@@ -2196,34 +1136,38 @@ pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_385a5: rt::Const<(
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: detail_DeferredCodeInfoImpl_Lambda_vtable_275ff {
-        Generate: detail_DeferredCodeInfoImpl_Lambda_ab1a9::Generate,
+        Generate: detail_DeferredCodeInfoImpl_Lambda_ab1a9::detail_Generate_MaglevAssembler_ptr_1f05e,
+        _of: std::marker::PhantomData,
     },
 },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_vtable_268d8 {
-    pub Generate: unsafe fn(*mut detail_DeferredCodeInfoImpl_Lambda_dabb1, *mut MaglevAssembler),
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_vtable_268d8 = DeferredCodeInfoImpl_vtable<
+    MaglevAssembler_StringCharCodeOrCodePointAt_Lambda,
+    unsafe fn(
+        *mut MaglevAssembler,
+        BuiltinStringPrototypeCharCodeOrCodePointAt_Mode,
+        RegisterSnapshot,
+        usize,
+        u8,
+        u8,
+        u8,
+    ),
+    tuple_Mode_3a5f,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_dabb1 {
-    pub base: DeferredCodeInfo,
-    pub function: Option<
-        unsafe fn(
-            *mut MaglevAssembler,
-            BuiltinStringPrototypeCharCodeOrCodePointAt_Mode,
-            RegisterSnapshot,
-            usize,
-            u8,
-            u8,
-            u8,
-        ),
-    >,
-    pub args: tuple_Mode_3a5f,
-    pub deferred_scratch_: MaglevAssembler_TemporaryRegisterScope_SavedData,
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_dabb1 = DeferredCodeInfoImpl<
+    MaglevAssembler_StringCharCodeOrCodePointAt_Lambda,
+    unsafe fn(
+        *mut MaglevAssembler,
+        BuiltinStringPrototypeCharCodeOrCodePointAt_Mode,
+        RegisterSnapshot,
+        usize,
+        u8,
+        u8,
+        u8,
+    ),
+    tuple_Mode_3a5f,
+>;
 
 pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_c1b12: rt::Const<(
     rt::VTable<detail_DeferredCodeInfoImpl_Lambda_vtable_268d8>,
@@ -2231,24 +1175,22 @@ pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_c1b12: rt::Const<(
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: detail_DeferredCodeInfoImpl_Lambda_vtable_268d8 {
-        Generate: detail_DeferredCodeInfoImpl_Lambda_dabb1::Generate,
+        Generate: detail_DeferredCodeInfoImpl_Lambda_dabb1::detail_Generate_MaglevAssembler_ptr_8821e,
+        _of: std::marker::PhantomData,
     },
 },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_vtable_4e1fa {
-    pub Generate: unsafe fn(*mut detail_DeferredCodeInfoImpl_Lambda_63de3, *mut MaglevAssembler),
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_vtable_4e1fa = DeferredCodeInfoImpl_vtable<
+    MaglevAssembler_TruncateDoubleToInt32_Lambda,
+    unsafe fn(*mut MaglevAssembler, u8, u8, usize),
+    tuple_XMMRegister_e29d,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_63de3 {
-    pub base: DeferredCodeInfo,
-    pub function: Option<unsafe fn(*mut MaglevAssembler, u8, u8, usize)>,
-    pub args: tuple_XMMRegister_e29d,
-    pub deferred_scratch_: MaglevAssembler_TemporaryRegisterScope_SavedData,
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_63de3 = DeferredCodeInfoImpl<
+    MaglevAssembler_TruncateDoubleToInt32_Lambda,
+    unsafe fn(*mut MaglevAssembler, u8, u8, usize),
+    tuple_XMMRegister_e29d,
+>;
 
 pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_a8827: rt::Const<(
     rt::VTable<detail_DeferredCodeInfoImpl_Lambda_vtable_4e1fa>,
@@ -2256,24 +1198,22 @@ pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_a8827: rt::Const<(
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: detail_DeferredCodeInfoImpl_Lambda_vtable_4e1fa {
-        Generate: detail_DeferredCodeInfoImpl_Lambda_63de3::Generate,
+        Generate: detail_DeferredCodeInfoImpl_Lambda_63de3::detail_Generate_MaglevAssembler_ptr_d5c01,
+        _of: std::marker::PhantomData,
     },
 },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_vtable_5d618 {
-    pub Generate: unsafe fn(*mut detail_DeferredCodeInfoImpl_Lambda_cb3aa, *mut MaglevAssembler),
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_vtable_5d618 = DeferredCodeInfoImpl_vtable<
+    LoadDictionaryField_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, usize, *mut LoadDictionaryField, u8, u8, u8),
+    tuple_ZoneLabelRef_6cb9,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_cb3aa {
-    pub base: DeferredCodeInfo,
-    pub function: Option<unsafe fn(*mut MaglevAssembler, usize, *mut LoadDictionaryField, u8, u8, u8)>,
-    pub args: tuple_ZoneLabelRef_6cb9,
-    pub deferred_scratch_: MaglevAssembler_TemporaryRegisterScope_SavedData,
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_cb3aa = DeferredCodeInfoImpl<
+    LoadDictionaryField_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, usize, *mut LoadDictionaryField, u8, u8, u8),
+    tuple_ZoneLabelRef_6cb9,
+>;
 
 pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_7cb7d: rt::Const<(
     rt::VTable<detail_DeferredCodeInfoImpl_Lambda_vtable_5d618>,
@@ -2281,24 +1221,22 @@ pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_7cb7d: rt::Const<(
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: detail_DeferredCodeInfoImpl_Lambda_vtable_5d618 {
-        Generate: detail_DeferredCodeInfoImpl_Lambda_cb3aa::Generate,
+        Generate: detail_DeferredCodeInfoImpl_Lambda_cb3aa::detail_Generate_MaglevAssembler_ptr_2df05,
+        _of: std::marker::PhantomData,
     },
 },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_vtable_c4da1 {
-    pub Generate: unsafe fn(*mut detail_DeferredCodeInfoImpl_Lambda_d6650, *mut MaglevAssembler),
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_vtable_c4da1 = DeferredCodeInfoImpl_vtable<
+    Int32Divide_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, usize, usize, u8),
+    tuple_ZoneLabelRef_5582,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_d6650 {
-    pub base: DeferredCodeInfo,
-    pub function: Option<unsafe fn(*mut MaglevAssembler, usize, usize, u8)>,
-    pub args: tuple_ZoneLabelRef_5582,
-    pub deferred_scratch_: MaglevAssembler_TemporaryRegisterScope_SavedData,
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_d6650 = DeferredCodeInfoImpl<
+    Int32Divide_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, usize, usize, u8),
+    tuple_ZoneLabelRef_5582,
+>;
 
 pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_7a92d: rt::Const<(
     rt::VTable<detail_DeferredCodeInfoImpl_Lambda_vtable_c4da1>,
@@ -2306,24 +1244,22 @@ pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_7a92d: rt::Const<(
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: detail_DeferredCodeInfoImpl_Lambda_vtable_c4da1 {
-        Generate: detail_DeferredCodeInfoImpl_Lambda_d6650::Generate,
+        Generate: detail_DeferredCodeInfoImpl_Lambda_d6650::detail_Generate_MaglevAssembler_ptr_73d3f,
+        _of: std::marker::PhantomData,
     },
 },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_vtable_1badc {
-    pub Generate: unsafe fn(*mut detail_DeferredCodeInfoImpl_Lambda_d8f4b, *mut MaglevAssembler),
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_vtable_1badc = DeferredCodeInfoImpl_vtable<
+    Int32ModulusWithOverflow_GenerateCode_Lambda_495,
+    unsafe fn(*mut MaglevAssembler, usize, u8, *mut Int32ModulusWithOverflow),
+    tuple_ZoneLabelRef_e230,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_d8f4b {
-    pub base: DeferredCodeInfo,
-    pub function: Option<unsafe fn(*mut MaglevAssembler, usize, u8, *mut Int32ModulusWithOverflow)>,
-    pub args: tuple_ZoneLabelRef_e230,
-    pub deferred_scratch_: MaglevAssembler_TemporaryRegisterScope_SavedData,
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_d8f4b = DeferredCodeInfoImpl<
+    Int32ModulusWithOverflow_GenerateCode_Lambda_495,
+    unsafe fn(*mut MaglevAssembler, usize, u8, *mut Int32ModulusWithOverflow),
+    tuple_ZoneLabelRef_e230,
+>;
 
 pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_2f684: rt::Const<(
     rt::VTable<detail_DeferredCodeInfoImpl_Lambda_vtable_1badc>,
@@ -2331,24 +1267,22 @@ pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_2f684: rt::Const<(
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: detail_DeferredCodeInfoImpl_Lambda_vtable_1badc {
-        Generate: detail_DeferredCodeInfoImpl_Lambda_d8f4b::Generate,
+        Generate: detail_DeferredCodeInfoImpl_Lambda_d8f4b::detail_Generate_MaglevAssembler_ptr_67a52,
+        _of: std::marker::PhantomData,
     },
 },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_vtable_50800 {
-    pub Generate: unsafe fn(*mut detail_DeferredCodeInfoImpl_Lambda_38333, *mut MaglevAssembler),
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_vtable_50800 = DeferredCodeInfoImpl_vtable<
+    Int32ModulusWithOverflow_GenerateCode_Lambda_507,
+    unsafe fn(*mut MaglevAssembler, usize, u8, u8, *mut Int32ModulusWithOverflow),
+    tuple_ZoneLabelRef_9e23,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_38333 {
-    pub base: DeferredCodeInfo,
-    pub function: Option<unsafe fn(*mut MaglevAssembler, usize, u8, u8, *mut Int32ModulusWithOverflow)>,
-    pub args: tuple_ZoneLabelRef_9e23,
-    pub deferred_scratch_: MaglevAssembler_TemporaryRegisterScope_SavedData,
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_38333 = DeferredCodeInfoImpl<
+    Int32ModulusWithOverflow_GenerateCode_Lambda_507,
+    unsafe fn(*mut MaglevAssembler, usize, u8, u8, *mut Int32ModulusWithOverflow),
+    tuple_ZoneLabelRef_9e23,
+>;
 
 pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_0f09d: rt::Const<(
     rt::VTable<detail_DeferredCodeInfoImpl_Lambda_vtable_50800>,
@@ -2356,24 +1290,22 @@ pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_0f09d: rt::Const<(
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: detail_DeferredCodeInfoImpl_Lambda_vtable_50800 {
-        Generate: detail_DeferredCodeInfoImpl_Lambda_38333::Generate,
+        Generate: detail_DeferredCodeInfoImpl_Lambda_38333::detail_Generate_MaglevAssembler_ptr_dc0c4,
+        _of: std::marker::PhantomData,
     },
 },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_vtable_f40fd {
-    pub Generate: unsafe fn(*mut detail_DeferredCodeInfoImpl_Lambda_89e1b, *mut MaglevAssembler),
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_vtable_f40fd = DeferredCodeInfoImpl_vtable<
+    Int32DivideWithOverflow_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, usize, u8, *mut Int32DivideWithOverflow),
+    tuple_ZoneLabelRef_67f5,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_Lambda_89e1b {
-    pub base: DeferredCodeInfo,
-    pub function: Option<unsafe fn(*mut MaglevAssembler, usize, u8, *mut Int32DivideWithOverflow)>,
-    pub args: tuple_ZoneLabelRef_67f5,
-    pub deferred_scratch_: MaglevAssembler_TemporaryRegisterScope_SavedData,
-}
+pub type detail_DeferredCodeInfoImpl_Lambda_89e1b = DeferredCodeInfoImpl<
+    Int32DivideWithOverflow_GenerateCode_Lambda,
+    unsafe fn(*mut MaglevAssembler, usize, u8, *mut Int32DivideWithOverflow),
+    tuple_ZoneLabelRef_67f5,
+>;
 
 pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_40b83: rt::Const<(
     rt::VTable<detail_DeferredCodeInfoImpl_Lambda_vtable_f40fd>,
@@ -2381,24 +1313,22 @@ pub static detail_DeferredCodeInfoImpl_Lambda_VTABLE_40b83: rt::Const<(
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: detail_DeferredCodeInfoImpl_Lambda_vtable_f40fd {
-        Generate: detail_DeferredCodeInfoImpl_Lambda_89e1b::Generate,
+        Generate: detail_DeferredCodeInfoImpl_Lambda_89e1b::detail_Generate_MaglevAssembler_ptr_7d6c7,
+        _of: std::marker::PhantomData,
     },
 },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_fn_ref_vtable_12794 {
-    pub Generate: unsafe fn(*mut detail_DeferredCodeInfoImpl_fn_ref_ee403, *mut MaglevAssembler),
-}
+pub type detail_DeferredCodeInfoImpl_fn_ref_vtable_12794 = DeferredCodeInfoImpl_vtable<
+    Option<unsafe fn(*mut MaglevAssembler, RegisterSnapshot, u8, Builtin, i32, usize)>,
+    unsafe fn(*mut MaglevAssembler, RegisterSnapshot, u8, Builtin, i32, usize),
+    tuple_RegisterSnapshot_52f3,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_fn_ref_ee403 {
-    pub base: DeferredCodeInfo,
-    pub function: Option<unsafe fn(*mut MaglevAssembler, RegisterSnapshot, u8, Builtin, i32, usize)>,
-    pub args: tuple_RegisterSnapshot_52f3,
-    pub deferred_scratch_: MaglevAssembler_TemporaryRegisterScope_SavedData,
-}
+pub type detail_DeferredCodeInfoImpl_fn_ref_ee403 = DeferredCodeInfoImpl<
+    Option<unsafe fn(*mut MaglevAssembler, RegisterSnapshot, u8, Builtin, i32, usize)>,
+    unsafe fn(*mut MaglevAssembler, RegisterSnapshot, u8, Builtin, i32, usize),
+    tuple_RegisterSnapshot_52f3,
+>;
 
 pub static detail_DeferredCodeInfoImpl_fn_ref_VTABLE_1b914: rt::Const<(
     rt::VTable<detail_DeferredCodeInfoImpl_fn_ref_vtable_12794>,
@@ -2406,24 +1336,22 @@ pub static detail_DeferredCodeInfoImpl_fn_ref_VTABLE_1b914: rt::Const<(
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: detail_DeferredCodeInfoImpl_fn_ref_vtable_12794 {
-        Generate: detail_DeferredCodeInfoImpl_fn_ref_ee403::Generate,
+        Generate: detail_DeferredCodeInfoImpl_fn_ref_ee403::detail_Generate_MaglevAssembler_ptr_748b2,
+        _of: std::marker::PhantomData,
     },
 },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_fn_ref_vtable_7d680 {
-    pub Generate: unsafe fn(*mut detail_DeferredCodeInfoImpl_fn_ref_f5983, *mut MaglevAssembler),
-}
+pub type detail_DeferredCodeInfoImpl_fn_ref_vtable_7d680 = DeferredCodeInfoImpl_vtable<
+    Option<unsafe fn(*mut MaglevAssembler, RegisterSnapshot, u8, Builtin, u8, usize)>,
+    unsafe fn(*mut MaglevAssembler, RegisterSnapshot, u8, Builtin, u8, usize),
+    tuple_RegisterSnapshot_2c8f,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_fn_ref_f5983 {
-    pub base: DeferredCodeInfo,
-    pub function: Option<unsafe fn(*mut MaglevAssembler, RegisterSnapshot, u8, Builtin, u8, usize)>,
-    pub args: tuple_RegisterSnapshot_2c8f,
-    pub deferred_scratch_: MaglevAssembler_TemporaryRegisterScope_SavedData,
-}
+pub type detail_DeferredCodeInfoImpl_fn_ref_f5983 = DeferredCodeInfoImpl<
+    Option<unsafe fn(*mut MaglevAssembler, RegisterSnapshot, u8, Builtin, u8, usize)>,
+    unsafe fn(*mut MaglevAssembler, RegisterSnapshot, u8, Builtin, u8, usize),
+    tuple_RegisterSnapshot_2c8f,
+>;
 
 pub static detail_DeferredCodeInfoImpl_fn_ref_VTABLE_ed1ce: rt::Const<(
     rt::VTable<detail_DeferredCodeInfoImpl_fn_ref_vtable_7d680>,
@@ -2431,24 +1359,22 @@ pub static detail_DeferredCodeInfoImpl_fn_ref_VTABLE_ed1ce: rt::Const<(
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: detail_DeferredCodeInfoImpl_fn_ref_vtable_7d680 {
-        Generate: detail_DeferredCodeInfoImpl_fn_ref_f5983::Generate,
+        Generate: detail_DeferredCodeInfoImpl_fn_ref_f5983::detail_Generate_MaglevAssembler_ptr_dd314,
+        _of: std::marker::PhantomData,
     },
 },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_fn_ref_vtable_479ca {
-    pub Generate: unsafe fn(*mut detail_DeferredCodeInfoImpl_fn_ref_1674b, *mut MaglevAssembler),
-}
+pub type detail_DeferredCodeInfoImpl_fn_ref_vtable_479ca = DeferredCodeInfoImpl_vtable<
+    Option<unsafe fn(*mut MaglevAssembler, usize, *mut Node, ReduceInterruptBudgetType)>,
+    unsafe fn(*mut MaglevAssembler, usize, *mut Node, ReduceInterruptBudgetType),
+    tuple_ZoneLabelRef_f8d4,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_fn_ref_1674b {
-    pub base: DeferredCodeInfo,
-    pub function: Option<unsafe fn(*mut MaglevAssembler, usize, *mut Node, ReduceInterruptBudgetType)>,
-    pub args: tuple_ZoneLabelRef_f8d4,
-    pub deferred_scratch_: MaglevAssembler_TemporaryRegisterScope_SavedData,
-}
+pub type detail_DeferredCodeInfoImpl_fn_ref_1674b = DeferredCodeInfoImpl<
+    Option<unsafe fn(*mut MaglevAssembler, usize, *mut Node, ReduceInterruptBudgetType)>,
+    unsafe fn(*mut MaglevAssembler, usize, *mut Node, ReduceInterruptBudgetType),
+    tuple_ZoneLabelRef_f8d4,
+>;
 
 pub static detail_DeferredCodeInfoImpl_fn_ref_VTABLE_e176d: rt::Const<(
     rt::VTable<detail_DeferredCodeInfoImpl_fn_ref_vtable_479ca>,
@@ -2456,24 +1382,22 @@ pub static detail_DeferredCodeInfoImpl_fn_ref_VTABLE_e176d: rt::Const<(
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: detail_DeferredCodeInfoImpl_fn_ref_vtable_479ca {
-        Generate: detail_DeferredCodeInfoImpl_fn_ref_1674b::Generate,
+        Generate: detail_DeferredCodeInfoImpl_fn_ref_1674b::detail_Generate_MaglevAssembler_ptr_bf468,
+        _of: std::marker::PhantomData,
     },
 },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_fn_ref_vtable_fde73 {
-    pub Generate: unsafe fn(*mut detail_DeferredCodeInfoImpl_fn_ref_8622a, *mut MaglevAssembler),
-}
+pub type detail_DeferredCodeInfoImpl_fn_ref_vtable_fde73 = DeferredCodeInfoImpl_vtable<
+    Option<unsafe fn(*mut MaglevAssembler, usize, *mut ReduceInterruptBudgetForLoop, u8, u8, u32)>,
+    unsafe fn(*mut MaglevAssembler, usize, *mut ReduceInterruptBudgetForLoop, u8, u8, u32),
+    tuple_ZoneLabelRef_6440,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct detail_DeferredCodeInfoImpl_fn_ref_8622a {
-    pub base: DeferredCodeInfo,
-    pub function: Option<unsafe fn(*mut MaglevAssembler, usize, *mut ReduceInterruptBudgetForLoop, u8, u8, u32)>,
-    pub args: tuple_ZoneLabelRef_6440,
-    pub deferred_scratch_: MaglevAssembler_TemporaryRegisterScope_SavedData,
-}
+pub type detail_DeferredCodeInfoImpl_fn_ref_8622a = DeferredCodeInfoImpl<
+    Option<unsafe fn(*mut MaglevAssembler, usize, *mut ReduceInterruptBudgetForLoop, u8, u8, u32)>,
+    unsafe fn(*mut MaglevAssembler, usize, *mut ReduceInterruptBudgetForLoop, u8, u8, u32),
+    tuple_ZoneLabelRef_6440,
+>;
 
 pub static detail_DeferredCodeInfoImpl_fn_ref_VTABLE_cfa90: rt::Const<(
     rt::VTable<detail_DeferredCodeInfoImpl_fn_ref_vtable_fde73>,
@@ -2481,7 +1405,8 @@ pub static detail_DeferredCodeInfoImpl_fn_ref_VTABLE_cfa90: rt::Const<(
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: detail_DeferredCodeInfoImpl_fn_ref_vtable_fde73 {
-        Generate: detail_DeferredCodeInfoImpl_fn_ref_8622a::Generate,
+        Generate: detail_DeferredCodeInfoImpl_fn_ref_8622a::detail_Generate_MaglevAssembler_ptr_524bc,
+        _of: std::marker::PhantomData,
     },
 },));
 
@@ -2500,15 +1425,31 @@ impl detail_DeferredCodeInfoImpl_Lambda_d2518 {
             base: DeferredCodeInfo::new(),
             function,
             args: tuple_ZoneLabelRef_d467::new_ZoneLabelRef_285a(
-                CopyForDeferred_ZoneLabelRef(compilation_info, args),
-                CopyForDeferred_Register_134(compilation_info, args_5),
-                CopyForDeferred_Register_134(compilation_info, args_6),
-                CopyForDeferred_RegisterSnapshot(compilation_info, args_7),
+                CopyForDeferred_134::<ZoneLabelRef>(compilation_info, args),
+                CopyForDeferred_134::<Register>(compilation_info, args_5),
+                CopyForDeferred_134::<Register>(compilation_info, args_6),
+                CopyForDeferred_134::<RegisterSnapshot>(compilation_info, args_7),
             ),
             deferred_scratch_: deferred_scratch,
+            _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const detail_DeferredCodeInfoImpl_Lambda_VTABLE_32a1b.0.0.slots as *const rt::Table;
         this
+    }
+
+    #[inline]
+    pub unsafe fn detail_Generate_MaglevAssembler_ptr_1faa7(this: *mut Self, masm: *mut MaglevAssembler) {
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
+            scratch_scope,
+            masm,
+            &raw const (*this).deferred_scratch_,
+        );
+        let _scratch_scope = rt::guard(scratch_scope);
+        apply_fn_ref_17f9(
+            (*this).function,
+            &mut tuple_cat_a92e(&mut __Cr_make_tuple_T_1148_7d1d1::<*mut MaglevAssembler>(masm), &raw mut (*this).args),
+        );
     }
 }
 
@@ -2526,14 +1467,30 @@ impl detail_DeferredCodeInfoImpl_Lambda_b95f9 {
             base: DeferredCodeInfo::new(),
             function,
             args: tuple_Register_6a49::new_Register_4f1e(
-                CopyForDeferred_Register_134(compilation_info, args),
-                CopyForDeferred_ZoneLabelRef(compilation_info, args_5),
-                CopyForDeferred_ZoneLabelRef(compilation_info, args_6),
+                CopyForDeferred_134::<Register>(compilation_info, args),
+                CopyForDeferred_134::<ZoneLabelRef>(compilation_info, args_5),
+                CopyForDeferred_134::<ZoneLabelRef>(compilation_info, args_6),
             ),
             deferred_scratch_: deferred_scratch,
+            _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const detail_DeferredCodeInfoImpl_Lambda_VTABLE_577a1.0.0.slots as *const rt::Table;
         this
+    }
+
+    #[inline]
+    pub unsafe fn detail_Generate_MaglevAssembler_ptr_3dbd8(this: *mut Self, masm: *mut MaglevAssembler) {
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
+            scratch_scope,
+            masm,
+            &raw const (*this).deferred_scratch_,
+        );
+        let _scratch_scope = rt::guard(scratch_scope);
+        apply_fn_ref_49ca(
+            (*this).function,
+            &mut tuple_cat_7115(&mut __Cr_make_tuple_T_1148_7d1d1::<*mut MaglevAssembler>(masm), &raw mut (*this).args),
+        );
     }
 }
 
@@ -2551,14 +1508,30 @@ impl detail_DeferredCodeInfoImpl_Lambda_baf0c {
             base: DeferredCodeInfo::new(),
             function,
             args: tuple_Register_6a49::new_Register_4f1e(
-                CopyForDeferred_Register_134(compilation_info, args),
-                CopyForDeferred_ZoneLabelRef(compilation_info, args_5),
-                CopyForDeferred_ZoneLabelRef(compilation_info, args_6),
+                CopyForDeferred_134::<Register>(compilation_info, args),
+                CopyForDeferred_134::<ZoneLabelRef>(compilation_info, args_5),
+                CopyForDeferred_134::<ZoneLabelRef>(compilation_info, args_6),
             ),
             deferred_scratch_: deferred_scratch,
+            _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const detail_DeferredCodeInfoImpl_Lambda_VTABLE_e54bf.0.0.slots as *const rt::Table;
         this
+    }
+
+    #[inline]
+    pub unsafe fn detail_Generate_MaglevAssembler_ptr_66e41(this: *mut Self, masm: *mut MaglevAssembler) {
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
+            scratch_scope,
+            masm,
+            &raw const (*this).deferred_scratch_,
+        );
+        let _scratch_scope = rt::guard(scratch_scope);
+        apply_fn_ref_49ca(
+            (*this).function,
+            &mut tuple_cat_7115(&mut __Cr_make_tuple_T_1148_7d1d1::<*mut MaglevAssembler>(masm), &raw mut (*this).args),
+        );
     }
 }
 
@@ -2577,15 +1550,31 @@ impl detail_DeferredCodeInfoImpl_Lambda_6cb66 {
             base: DeferredCodeInfo::new(),
             function,
             args: tuple_Register_40e2::new_Register_72e6(
-                CopyForDeferred_Register_134(compilation_info, args),
-                CopyForDeferred_Register_134(compilation_info, args_5),
-                CopyForDeferred_ZoneLabelRef(compilation_info, args_6),
-                CopyForDeferred_ZoneLabelRef(compilation_info, args_7),
+                CopyForDeferred_134::<Register>(compilation_info, args),
+                CopyForDeferred_134::<Register>(compilation_info, args_5),
+                CopyForDeferred_134::<ZoneLabelRef>(compilation_info, args_6),
+                CopyForDeferred_134::<ZoneLabelRef>(compilation_info, args_7),
             ),
             deferred_scratch_: deferred_scratch,
+            _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const detail_DeferredCodeInfoImpl_Lambda_VTABLE_80e1a.0.0.slots as *const rt::Table;
         this
+    }
+
+    #[inline]
+    pub unsafe fn detail_Generate_MaglevAssembler_ptr_f21e7(this: *mut Self, masm: *mut MaglevAssembler) {
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
+            scratch_scope,
+            masm,
+            &raw const (*this).deferred_scratch_,
+        );
+        let _scratch_scope = rt::guard(scratch_scope);
+        apply_fn_ref_9bc7(
+            (*this).function,
+            &mut tuple_cat_3e7a(&mut __Cr_make_tuple_T_1148_7d1d1::<*mut MaglevAssembler>(masm), &raw mut (*this).args),
+        );
     }
 }
 
@@ -2608,17 +1597,33 @@ impl detail_DeferredCodeInfoImpl_Lambda_a9bde {
             base: DeferredCodeInfo::new(),
             function,
             args: tuple_ZoneLabelRef_5dcb::new_ZoneLabelRef_7eaa(
-                CopyForDeferred_ZoneLabelRef(compilation_info, args),
-                CopyForDeferred_Register_134(compilation_info, args_5),
-                CopyForDeferred_i32(compilation_info, args_6),
-                CopyForDeferred_Register_134(compilation_info, args_7),
-                CopyForDeferred_RegisterSnapshot(compilation_info, args_8),
-                CopyForDeferred_ValueIsCompressed(compilation_info, args_9),
+                CopyForDeferred_134::<ZoneLabelRef>(compilation_info, args),
+                CopyForDeferred_134::<Register>(compilation_info, args_5),
+                CopyForDeferred_134::<i32>(compilation_info, args_6),
+                CopyForDeferred_134::<Register>(compilation_info, args_7),
+                CopyForDeferred_134::<RegisterSnapshot>(compilation_info, args_8),
+                CopyForDeferred_134::<MaglevAssembler_ValueIsCompressed>(compilation_info, args_9),
             ),
             deferred_scratch_: deferred_scratch,
+            _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const detail_DeferredCodeInfoImpl_Lambda_VTABLE_ce552.0.0.slots as *const rt::Table;
         this
+    }
+
+    #[inline]
+    pub unsafe fn detail_Generate_MaglevAssembler_ptr_e24dd(this: *mut Self, masm: *mut MaglevAssembler) {
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
+            scratch_scope,
+            masm,
+            &raw const (*this).deferred_scratch_,
+        );
+        let _scratch_scope = rt::guard(scratch_scope);
+        apply_fn_ref_f029(
+            (*this).function,
+            &mut tuple_cat_d1a2(&mut __Cr_make_tuple_T_1148_7d1d1::<*mut MaglevAssembler>(masm), &raw mut (*this).args),
+        );
     }
 }
 
@@ -2641,17 +1646,33 @@ impl detail_DeferredCodeInfoImpl_Lambda_3ef32 {
             base: DeferredCodeInfo::new(),
             function,
             args: tuple_ZoneLabelRef_9e85::new_ZoneLabelRef_d198(
-                CopyForDeferred_ZoneLabelRef(compilation_info, args),
-                CopyForDeferred_Register_134(compilation_info, args_5),
-                CopyForDeferred_Register_134(compilation_info, args_6),
-                CopyForDeferred_Register_134(compilation_info, args_7),
-                CopyForDeferred_RegisterSnapshot(compilation_info, args_8),
-                CopyForDeferred_ValueIsCompressed(compilation_info, args_9),
+                CopyForDeferred_134::<ZoneLabelRef>(compilation_info, args),
+                CopyForDeferred_134::<Register>(compilation_info, args_5),
+                CopyForDeferred_134::<Register>(compilation_info, args_6),
+                CopyForDeferred_134::<Register>(compilation_info, args_7),
+                CopyForDeferred_134::<RegisterSnapshot>(compilation_info, args_8),
+                CopyForDeferred_134::<MaglevAssembler_ValueIsCompressed>(compilation_info, args_9),
             ),
             deferred_scratch_: deferred_scratch,
+            _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const detail_DeferredCodeInfoImpl_Lambda_VTABLE_ba639.0.0.slots as *const rt::Table;
         this
+    }
+
+    #[inline]
+    pub unsafe fn detail_Generate_MaglevAssembler_ptr_57853(this: *mut Self, masm: *mut MaglevAssembler) {
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
+            scratch_scope,
+            masm,
+            &raw const (*this).deferred_scratch_,
+        );
+        let _scratch_scope = rt::guard(scratch_scope);
+        apply_fn_ref_7b0f(
+            (*this).function,
+            &mut tuple_cat_8003(&mut __Cr_make_tuple_T_1148_7d1d1::<*mut MaglevAssembler>(masm), &raw mut (*this).args),
+        );
     }
 }
 
@@ -2672,17 +1693,33 @@ impl detail_DeferredCodeInfoImpl_Lambda_21f23 {
             base: DeferredCodeInfo::new(),
             function,
             args: tuple_ZoneLabelRef_2566::new_ZoneLabelRef_b3ce(
-                CopyForDeferred_ZoneLabelRef(compilation_info, args),
-                CopyForDeferred_Register_134(compilation_info, args_5),
-                CopyForDeferred_i32(compilation_info, args_6),
-                CopyForDeferred_Register_134(compilation_info, args_7),
-                CopyForDeferred_RegisterSnapshot(compilation_info, args_8),
-                CopyForDeferred_TrustedPointerTag(compilation_info, args_9),
+                CopyForDeferred_134::<ZoneLabelRef>(compilation_info, args),
+                CopyForDeferred_134::<Register>(compilation_info, args_5),
+                CopyForDeferred_134::<i32>(compilation_info, args_6),
+                CopyForDeferred_134::<Register>(compilation_info, args_7),
+                CopyForDeferred_134::<RegisterSnapshot>(compilation_info, args_8),
+                CopyForDeferred_134::<TrustedPointerTag>(compilation_info, args_9),
             ),
             deferred_scratch_: deferred_scratch,
+            _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const detail_DeferredCodeInfoImpl_Lambda_VTABLE_02f43.0.0.slots as *const rt::Table;
         this
+    }
+
+    #[inline]
+    pub unsafe fn detail_Generate_MaglevAssembler_ptr_92cf5(this: *mut Self, masm: *mut MaglevAssembler) {
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
+            scratch_scope,
+            masm,
+            &raw const (*this).deferred_scratch_,
+        );
+        let _scratch_scope = rt::guard(scratch_scope);
+        apply_fn_ref_2673(
+            (*this).function,
+            &mut tuple_cat_8d37(&mut __Cr_make_tuple_T_1148_7d1d1::<*mut MaglevAssembler>(masm), &raw mut (*this).args),
+        );
     }
 }
 
@@ -2701,15 +1738,31 @@ impl detail_DeferredCodeInfoImpl_Lambda_82fe9 {
             base: DeferredCodeInfo::new(),
             function,
             args: tuple_ZoneLabelRef_fbed::new_ZoneLabelRef_d705(
-                CopyForDeferred_ZoneLabelRef(compilation_info, args),
-                CopyForDeferred_FunctionEntryStackCheck_ptr(compilation_info, args_5),
-                CopyForDeferred_Builtin_134(compilation_info, args_6),
-                CopyForDeferred_i32_139(compilation_info, args_7),
+                CopyForDeferred_134::<ZoneLabelRef>(compilation_info, args),
+                CopyForDeferred::<*mut FunctionEntryStackCheck>(compilation_info, args_5),
+                CopyForDeferred_134::<Builtin>(compilation_info, args_6),
+                CopyForDeferred_139::<i32>(compilation_info, args_7),
             ),
             deferred_scratch_: deferred_scratch,
+            _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const detail_DeferredCodeInfoImpl_Lambda_VTABLE_b6afe.0.0.slots as *const rt::Table;
         this
+    }
+
+    #[inline]
+    pub unsafe fn detail_Generate_MaglevAssembler_ptr_c3eab(this: *mut Self, masm: *mut MaglevAssembler) {
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
+            scratch_scope,
+            masm,
+            &raw const (*this).deferred_scratch_,
+        );
+        let _scratch_scope = rt::guard(scratch_scope);
+        apply_fn_ref_3b12(
+            (*this).function,
+            &mut tuple_cat_46bd(&mut __Cr_make_tuple_T_1148_7d1d1::<*mut MaglevAssembler>(masm), &raw mut (*this).args),
+        );
     }
 }
 
@@ -2728,15 +1781,31 @@ impl detail_DeferredCodeInfoImpl_Lambda_351d2 {
             base: DeferredCodeInfo::new(),
             function,
             args: tuple_Register_c151::new_Register_230a(
-                CopyForDeferred_Register_134(compilation_info, args),
-                CopyForDeferred_Register_134(compilation_info, args_5),
-                CopyForDeferred_ZoneLabelRef(compilation_info, args_6),
-                CopyForDeferred_CheckedObjectToIndex_ptr(compilation_info, args_7),
+                CopyForDeferred_134::<Register>(compilation_info, args),
+                CopyForDeferred_134::<Register>(compilation_info, args_5),
+                CopyForDeferred_134::<ZoneLabelRef>(compilation_info, args_6),
+                CopyForDeferred::<*mut CheckedObjectToIndex>(compilation_info, args_7),
             ),
             deferred_scratch_: deferred_scratch,
+            _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const detail_DeferredCodeInfoImpl_Lambda_VTABLE_e329b.0.0.slots as *const rt::Table;
         this
+    }
+
+    #[inline]
+    pub unsafe fn detail_Generate_MaglevAssembler_ptr_404be(this: *mut Self, masm: *mut MaglevAssembler) {
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
+            scratch_scope,
+            masm,
+            &raw const (*this).deferred_scratch_,
+        );
+        let _scratch_scope = rt::guard(scratch_scope);
+        apply_fn_ref_81c7(
+            (*this).function,
+            &mut tuple_cat_6c96(&mut __Cr_make_tuple_T_1148_7d1d1::<*mut MaglevAssembler>(masm), &raw mut (*this).args),
+        );
     }
 }
 
@@ -2756,14 +1825,30 @@ impl detail_DeferredCodeInfoImpl_Lambda_3496c {
             base: DeferredCodeInfo::new(),
             function,
             args: tuple_RegisterSnapshot_043c::new_RegisterSnapshot_ac8d(
-                CopyForDeferred_RegisterSnapshot_139(compilation_info, args),
+                CopyForDeferred_139::<RegisterSnapshot>(compilation_info, args),
                 &mut CopyForDeferred_MapCompare(compilation_info, args_5),
-                CopyForDeferred_13a1(compilation_info, args_6),
+                CopyForDeferred::<*mut CheckMapsWithMigrationAndDeopt>(compilation_info, args_6),
             ),
             deferred_scratch_: deferred_scratch,
+            _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const detail_DeferredCodeInfoImpl_Lambda_VTABLE_4587a.0.0.slots as *const rt::Table;
         this
+    }
+
+    #[inline]
+    pub unsafe fn detail_Generate_MaglevAssembler_ptr_a0247(this: *mut Self, masm: *mut MaglevAssembler) {
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
+            scratch_scope,
+            masm,
+            &raw const (*this).deferred_scratch_,
+        );
+        let _scratch_scope = rt::guard(scratch_scope);
+        apply_fn_ref_791c(
+            (*this).function,
+            &mut tuple_cat_fe2d(&mut __Cr_make_tuple_T_1148_7d1d1::<*mut MaglevAssembler>(masm), &raw mut (*this).args),
+        );
     }
 }
 
@@ -2784,15 +1869,31 @@ impl detail_DeferredCodeInfoImpl_Lambda_19b27 {
             base: DeferredCodeInfo::new(),
             function,
             args: tuple_RegisterSnapshot_a153::new_RegisterSnapshot_cd2d(
-                CopyForDeferred_RegisterSnapshot(compilation_info, args),
-                CopyForDeferred_ZoneLabelRef(compilation_info, args_5),
+                CopyForDeferred_134::<RegisterSnapshot>(compilation_info, args),
+                CopyForDeferred_134::<ZoneLabelRef>(compilation_info, args_5),
                 &mut CopyForDeferred_MapCompare(compilation_info, args_6),
-                CopyForDeferred_CheckMapsWithMigration_ptr(compilation_info, args_7),
+                CopyForDeferred::<*mut CheckMapsWithMigration>(compilation_info, args_7),
             ),
             deferred_scratch_: deferred_scratch,
+            _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const detail_DeferredCodeInfoImpl_Lambda_VTABLE_d5192.0.0.slots as *const rt::Table;
         this
+    }
+
+    #[inline]
+    pub unsafe fn detail_Generate_MaglevAssembler_ptr_43f6e(this: *mut Self, masm: *mut MaglevAssembler) {
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
+            scratch_scope,
+            masm,
+            &raw const (*this).deferred_scratch_,
+        );
+        let _scratch_scope = rt::guard(scratch_scope);
+        apply_fn_ref_a1e5(
+            (*this).function,
+            &mut tuple_cat_041e(&mut __Cr_make_tuple_T_1148_7d1d1::<*mut MaglevAssembler>(masm), &raw mut (*this).args),
+        );
     }
 }
 
@@ -2812,16 +1913,32 @@ impl detail_DeferredCodeInfoImpl_Lambda_69740 {
             base: DeferredCodeInfo::new(),
             function,
             args: tuple_RegisterSnapshot_5d7d::new_RegisterSnapshot_1c92(
-                CopyForDeferred_RegisterSnapshot(compilation_info, args),
-                CopyForDeferred_ZoneLabelRef(compilation_info, args_5),
-                CopyForDeferred_Register_134(compilation_info, args_6),
-                CopyForDeferred_Register_134(compilation_info, args_7),
-                CopyForDeferred_MigrateMapIfNeeded_ptr(compilation_info, args_8),
+                CopyForDeferred_134::<RegisterSnapshot>(compilation_info, args),
+                CopyForDeferred_134::<ZoneLabelRef>(compilation_info, args_5),
+                CopyForDeferred_134::<Register>(compilation_info, args_6),
+                CopyForDeferred_134::<Register>(compilation_info, args_7),
+                CopyForDeferred::<*mut MigrateMapIfNeeded>(compilation_info, args_8),
             ),
             deferred_scratch_: deferred_scratch,
+            _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const detail_DeferredCodeInfoImpl_Lambda_VTABLE_1eab0.0.0.slots as *const rt::Table;
         this
+    }
+
+    #[inline]
+    pub unsafe fn detail_Generate_MaglevAssembler_ptr_85466(this: *mut Self, masm: *mut MaglevAssembler) {
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
+            scratch_scope,
+            masm,
+            &raw const (*this).deferred_scratch_,
+        );
+        let _scratch_scope = rt::guard(scratch_scope);
+        apply_fn_ref_08a3(
+            (*this).function,
+            &mut tuple_cat_9f5a(&mut __Cr_make_tuple_T_1148_7d1d1::<*mut MaglevAssembler>(masm), &raw mut (*this).args),
+        );
     }
 }
 
@@ -2840,15 +1957,31 @@ impl detail_DeferredCodeInfoImpl_Lambda_f50a8 {
             base: DeferredCodeInfo::new(),
             function,
             args: tuple_Register_cf59::new_Register_f61a(
-                CopyForDeferred_Register_134(compilation_info, args),
-                CopyForDeferred_Register_134(compilation_info, args_5),
-                CopyForDeferred_LoadContextSlot_ptr(compilation_info, args_6),
-                CopyForDeferred_ZoneLabelRef(compilation_info, args_7),
+                CopyForDeferred_134::<Register>(compilation_info, args),
+                CopyForDeferred_134::<Register>(compilation_info, args_5),
+                CopyForDeferred::<*mut LoadContextSlot>(compilation_info, args_6),
+                CopyForDeferred_134::<ZoneLabelRef>(compilation_info, args_7),
             ),
             deferred_scratch_: deferred_scratch,
+            _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const detail_DeferredCodeInfoImpl_Lambda_VTABLE_7fb15.0.0.slots as *const rt::Table;
         this
+    }
+
+    #[inline]
+    pub unsafe fn detail_Generate_MaglevAssembler_ptr_33c54(this: *mut Self, masm: *mut MaglevAssembler) {
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
+            scratch_scope,
+            masm,
+            &raw const (*this).deferred_scratch_,
+        );
+        let _scratch_scope = rt::guard(scratch_scope);
+        apply_fn_ref_aca8(
+            (*this).function,
+            &mut tuple_cat_88e2(&mut __Cr_make_tuple_T_1148_7d1d1::<*mut MaglevAssembler>(masm), &raw mut (*this).args),
+        );
     }
 }
 
@@ -2868,16 +2001,32 @@ impl detail_DeferredCodeInfoImpl_Lambda_1e757 {
             base: DeferredCodeInfo::new(),
             function,
             args: tuple_Register_b27f::new_Register_2f9b(
-                CopyForDeferred_Register_134(compilation_info, args),
-                CopyForDeferred_Register_134(compilation_info, args_5),
-                CopyForDeferred_Register_134(compilation_info, args_6),
-                CopyForDeferred_RegisterSnapshot_139(compilation_info, args_7),
-                CopyForDeferred_ZoneLabelRef(compilation_info, args_8),
+                CopyForDeferred_134::<Register>(compilation_info, args),
+                CopyForDeferred_134::<Register>(compilation_info, args_5),
+                CopyForDeferred_134::<Register>(compilation_info, args_6),
+                CopyForDeferred_139::<RegisterSnapshot>(compilation_info, args_7),
+                CopyForDeferred_134::<ZoneLabelRef>(compilation_info, args_8),
             ),
             deferred_scratch_: deferred_scratch,
+            _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const detail_DeferredCodeInfoImpl_Lambda_VTABLE_f7871.0.0.slots as *const rt::Table;
         this
+    }
+
+    #[inline]
+    pub unsafe fn detail_Generate_MaglevAssembler_ptr_c6673(this: *mut Self, masm: *mut MaglevAssembler) {
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
+            scratch_scope,
+            masm,
+            &raw const (*this).deferred_scratch_,
+        );
+        let _scratch_scope = rt::guard(scratch_scope);
+        apply_fn_ref_0669(
+            (*this).function,
+            &mut tuple_cat_e458(&mut __Cr_make_tuple_T_1148_7d1d1::<*mut MaglevAssembler>(masm), &raw mut (*this).args),
+        );
     }
 }
 
@@ -2895,14 +2044,30 @@ impl detail_DeferredCodeInfoImpl_Lambda_8eb36 {
             base: DeferredCodeInfo::new(),
             function,
             args: tuple_7b02::new_4039(
-                CopyForDeferred_CheckValueEqualsString_ptr(compilation_info, args),
-                CopyForDeferred_ZoneLabelRef(compilation_info, args_5),
-                CopyForDeferred_DeoptimizeReason(compilation_info, args_6),
+                CopyForDeferred::<*mut CheckValueEqualsString>(compilation_info, args),
+                CopyForDeferred_134::<ZoneLabelRef>(compilation_info, args_5),
+                CopyForDeferred::<DeoptimizeReason>(compilation_info, args_6),
             ),
             deferred_scratch_: deferred_scratch,
+            _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const detail_DeferredCodeInfoImpl_Lambda_VTABLE_236a3.0.0.slots as *const rt::Table;
         this
+    }
+
+    #[inline]
+    pub unsafe fn detail_Generate_MaglevAssembler_ptr_d0769(this: *mut Self, masm: *mut MaglevAssembler) {
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
+            scratch_scope,
+            masm,
+            &raw const (*this).deferred_scratch_,
+        );
+        let _scratch_scope = rt::guard(scratch_scope);
+        apply_fn_ref_0e0a(
+            (*this).function,
+            &mut tuple_cat_3974(&mut __Cr_make_tuple_T_1148_7d1d1::<*mut MaglevAssembler>(masm), &raw mut (*this).args),
+        );
     }
 }
 
@@ -2926,18 +2091,34 @@ impl detail_DeferredCodeInfoImpl_Lambda_feee7 {
             base: DeferredCodeInfo::new(),
             function,
             args: tuple_Register_2717::new_Register_ee48(
-                CopyForDeferred_Register_134(compilation_info, args),
-                CopyForDeferred_Register_134(compilation_info, args_5),
-                CopyForDeferred_Register_134(compilation_info, args_6),
-                CopyForDeferred_Register_134(compilation_info, args_7),
-                CopyForDeferred_fe3e(compilation_info, args_8),
-                CopyForDeferred_ZoneLabelRef(compilation_info, args_9),
-                CopyForDeferred_ZoneLabelRef(compilation_info, args_10),
+                CopyForDeferred_134::<Register>(compilation_info, args),
+                CopyForDeferred_134::<Register>(compilation_info, args_5),
+                CopyForDeferred_134::<Register>(compilation_info, args_6),
+                CopyForDeferred_134::<Register>(compilation_info, args_7),
+                CopyForDeferred::<*mut StoreContextSlotWithWriteBarrier>(compilation_info, args_8),
+                CopyForDeferred_134::<ZoneLabelRef>(compilation_info, args_9),
+                CopyForDeferred_134::<ZoneLabelRef>(compilation_info, args_10),
             ),
             deferred_scratch_: deferred_scratch,
+            _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const detail_DeferredCodeInfoImpl_Lambda_VTABLE_6972a.0.0.slots as *const rt::Table;
         this
+    }
+
+    #[inline]
+    pub unsafe fn detail_Generate_MaglevAssembler_ptr_f7637(this: *mut Self, masm: *mut MaglevAssembler) {
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
+            scratch_scope,
+            masm,
+            &raw const (*this).deferred_scratch_,
+        );
+        let _scratch_scope = rt::guard(scratch_scope);
+        apply_fn_ref_fde0(
+            (*this).function,
+            &mut tuple_cat_206b(&mut __Cr_make_tuple_T_1148_7d1d1::<*mut MaglevAssembler>(masm), &raw mut (*this).args),
+        );
     }
 }
 
@@ -2952,14 +2133,31 @@ impl detail_DeferredCodeInfoImpl_Lambda_d3db8 {
         let mut this = Self {
             base: DeferredCodeInfo::new(),
             function,
-            args: tuple_CheckDerivedConstructResult_ptr::new_76ff(CopyForDeferred_CheckDerivedConstructResult_ptr(
-                compilation_info,
-                args,
+            args: __Cr_tuple_39ed7::<*mut CheckDerivedConstructResult>::__Cr_new_T_617_7c417(CopyForDeferred::<
+                *mut CheckDerivedConstructResult,
+            >(
+                compilation_info, args
             )),
             deferred_scratch_: deferred_scratch,
+            _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const detail_DeferredCodeInfoImpl_Lambda_VTABLE_a0f89.0.0.slots as *const rt::Table;
         this
+    }
+
+    #[inline]
+    pub unsafe fn detail_Generate_MaglevAssembler_ptr_b46ce(this: *mut Self, masm: *mut MaglevAssembler) {
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
+            scratch_scope,
+            masm,
+            &raw const (*this).deferred_scratch_,
+        );
+        let _scratch_scope = rt::guard(scratch_scope);
+        apply_fn_ref_a0b6(
+            (*this).function,
+            &mut tuple_cat_fbcf(&mut __Cr_make_tuple_T_1148_7d1d1::<*mut MaglevAssembler>(masm), &raw mut (*this).args),
+        );
     }
 }
 
@@ -2996,20 +2194,36 @@ impl detail_DeferredCodeInfoImpl_Lambda_896d3 {
             base: DeferredCodeInfo::new(),
             function,
             args: tuple_RegisterSnapshot_0973::new_RegisterSnapshot_5845(
-                CopyForDeferred_RegisterSnapshot_139(compilation_info, args),
-                CopyForDeferred_Register_134(compilation_info, args_5),
-                CopyForDeferred_Register_134(compilation_info, args_6),
-                CopyForDeferred_Register_134(compilation_info, args_7),
-                CopyForDeferred_Register_134(compilation_info, args_8),
-                CopyForDeferred_Register_134(compilation_info, args_9),
-                CopyForDeferred_HasInPrototypeChain_ptr(compilation_info, args_10),
-                CopyForDeferred_ZoneLabelRef(compilation_info, args_11),
-                CopyForDeferred_ZoneLabelRef(compilation_info, args_12),
+                CopyForDeferred_139::<RegisterSnapshot>(compilation_info, args),
+                CopyForDeferred_134::<Register>(compilation_info, args_5),
+                CopyForDeferred_134::<Register>(compilation_info, args_6),
+                CopyForDeferred_134::<Register>(compilation_info, args_7),
+                CopyForDeferred_134::<Register>(compilation_info, args_8),
+                CopyForDeferred_134::<Register>(compilation_info, args_9),
+                CopyForDeferred::<*mut HasInPrototypeChain>(compilation_info, args_10),
+                CopyForDeferred_134::<ZoneLabelRef>(compilation_info, args_11),
+                CopyForDeferred_134::<ZoneLabelRef>(compilation_info, args_12),
             ),
             deferred_scratch_: deferred_scratch,
+            _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const detail_DeferredCodeInfoImpl_Lambda_VTABLE_09109.0.0.slots as *const rt::Table;
         this
+    }
+
+    #[inline]
+    pub unsafe fn detail_Generate_MaglevAssembler_ptr_92aba(this: *mut Self, masm: *mut MaglevAssembler) {
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
+            scratch_scope,
+            masm,
+            &raw const (*this).deferred_scratch_,
+        );
+        let _scratch_scope = rt::guard(scratch_scope);
+        apply_fn_ref_320b(
+            (*this).function,
+            &mut tuple_cat_3f6f(&mut __Cr_make_tuple_T_1148_7d1d1::<*mut MaglevAssembler>(masm), &raw mut (*this).args),
+        );
     }
 }
 
@@ -3029,16 +2243,32 @@ impl detail_DeferredCodeInfoImpl_Lambda_14c67 {
             base: DeferredCodeInfo::new(),
             function,
             args: tuple_ZoneLabelRef_f195::new_ZoneLabelRef_4b3b(
-                CopyForDeferred_ZoneLabelRef(compilation_info, args),
-                CopyForDeferred_Register_134(compilation_info, args_5),
-                CopyForDeferred_Register_134(compilation_info, args_6),
-                CopyForDeferred_Register_134(compilation_info, args_7),
-                CopyForDeferred_MaybeGrowFastElements_ptr(compilation_info, args_8),
+                CopyForDeferred_134::<ZoneLabelRef>(compilation_info, args),
+                CopyForDeferred_134::<Register>(compilation_info, args_5),
+                CopyForDeferred_134::<Register>(compilation_info, args_6),
+                CopyForDeferred_134::<Register>(compilation_info, args_7),
+                CopyForDeferred::<*mut MaybeGrowFastElements>(compilation_info, args_8),
             ),
             deferred_scratch_: deferred_scratch,
+            _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const detail_DeferredCodeInfoImpl_Lambda_VTABLE_f0277.0.0.slots as *const rt::Table;
         this
+    }
+
+    #[inline]
+    pub unsafe fn detail_Generate_MaglevAssembler_ptr_e9c0c(this: *mut Self, masm: *mut MaglevAssembler) {
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
+            scratch_scope,
+            masm,
+            &raw const (*this).deferred_scratch_,
+        );
+        let _scratch_scope = rt::guard(scratch_scope);
+        apply_fn_ref_3798(
+            (*this).function,
+            &mut tuple_cat_56c7(&mut __Cr_make_tuple_T_1148_7d1d1::<*mut MaglevAssembler>(masm), &raw mut (*this).args),
+        );
     }
 }
 
@@ -3058,16 +2288,32 @@ impl detail_DeferredCodeInfoImpl_Lambda_a5e8c {
             base: DeferredCodeInfo::new(),
             function,
             args: tuple_Register_73a2::new_Register_61d1(
-                CopyForDeferred_Register_134(compilation_info, args),
-                CopyForDeferred_Register_134(compilation_info, args_5),
-                CopyForDeferred_Register(compilation_info, args_6),
-                CopyForDeferred_ZoneLabelRef(compilation_info, args_7),
-                CopyForDeferred_Int32ToNumber_ptr(compilation_info, args_8),
+                CopyForDeferred_134::<Register>(compilation_info, args),
+                CopyForDeferred_134::<Register>(compilation_info, args_5),
+                CopyForDeferred::<Register>(compilation_info, args_6),
+                CopyForDeferred_134::<ZoneLabelRef>(compilation_info, args_7),
+                CopyForDeferred::<*mut Int32ToNumber>(compilation_info, args_8),
             ),
             deferred_scratch_: deferred_scratch,
+            _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const detail_DeferredCodeInfoImpl_Lambda_VTABLE_53da8.0.0.slots as *const rt::Table;
         this
+    }
+
+    #[inline]
+    pub unsafe fn detail_Generate_MaglevAssembler_ptr_72e17(this: *mut Self, masm: *mut MaglevAssembler) {
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
+            scratch_scope,
+            masm,
+            &raw const (*this).deferred_scratch_,
+        );
+        let _scratch_scope = rt::guard(scratch_scope);
+        apply_fn_ref_e15e(
+            (*this).function,
+            &mut tuple_cat_6770(&mut __Cr_make_tuple_T_1148_7d1d1::<*mut MaglevAssembler>(masm), &raw mut (*this).args),
+        );
     }
 }
 
@@ -3086,15 +2332,31 @@ impl detail_DeferredCodeInfoImpl_Lambda_04300 {
             base: DeferredCodeInfo::new(),
             function,
             args: tuple_Register_1cd8::new_Register_ef2e(
-                CopyForDeferred_Register_134(compilation_info, args),
-                CopyForDeferred_Register_134(compilation_info, args_5),
-                CopyForDeferred_ZoneLabelRef(compilation_info, args_6),
-                CopyForDeferred_Uint32ToNumber_ptr(compilation_info, args_7),
+                CopyForDeferred_134::<Register>(compilation_info, args),
+                CopyForDeferred_134::<Register>(compilation_info, args_5),
+                CopyForDeferred_134::<ZoneLabelRef>(compilation_info, args_6),
+                CopyForDeferred::<*mut Uint32ToNumber>(compilation_info, args_7),
             ),
             deferred_scratch_: deferred_scratch,
+            _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const detail_DeferredCodeInfoImpl_Lambda_VTABLE_ea275.0.0.slots as *const rt::Table;
         this
+    }
+
+    #[inline]
+    pub unsafe fn detail_Generate_MaglevAssembler_ptr_92f73(this: *mut Self, masm: *mut MaglevAssembler) {
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
+            scratch_scope,
+            masm,
+            &raw const (*this).deferred_scratch_,
+        );
+        let _scratch_scope = rt::guard(scratch_scope);
+        apply_fn_ref_2e09(
+            (*this).function,
+            &mut tuple_cat_1cb2(&mut __Cr_make_tuple_T_1148_7d1d1::<*mut MaglevAssembler>(masm), &raw mut (*this).args),
+        );
     }
 }
 
@@ -3113,15 +2375,31 @@ impl detail_DeferredCodeInfoImpl_Lambda_7fbc9 {
             base: DeferredCodeInfo::new(),
             function,
             args: tuple_Register_3245::new_Register_8f0d(
-                CopyForDeferred_Register_134(compilation_info, args),
-                CopyForDeferred_Register_134(compilation_info, args_5),
-                CopyForDeferred_ZoneLabelRef(compilation_info, args_6),
-                CopyForDeferred_IntPtrToNumber_ptr(compilation_info, args_7),
+                CopyForDeferred_134::<Register>(compilation_info, args),
+                CopyForDeferred_134::<Register>(compilation_info, args_5),
+                CopyForDeferred_134::<ZoneLabelRef>(compilation_info, args_6),
+                CopyForDeferred::<*mut IntPtrToNumber>(compilation_info, args_7),
             ),
             deferred_scratch_: deferred_scratch,
+            _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const detail_DeferredCodeInfoImpl_Lambda_VTABLE_d03c0.0.0.slots as *const rt::Table;
         this
+    }
+
+    #[inline]
+    pub unsafe fn detail_Generate_MaglevAssembler_ptr_f7eb8(this: *mut Self, masm: *mut MaglevAssembler) {
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
+            scratch_scope,
+            masm,
+            &raw const (*this).deferred_scratch_,
+        );
+        let _scratch_scope = rt::guard(scratch_scope);
+        apply_fn_ref_769f(
+            (*this).function,
+            &mut tuple_cat_018e(&mut __Cr_make_tuple_T_1148_7d1d1::<*mut MaglevAssembler>(masm), &raw mut (*this).args),
+        );
     }
 }
 
@@ -3138,13 +2416,29 @@ impl detail_DeferredCodeInfoImpl_Lambda_e36f5 {
             base: DeferredCodeInfo::new(),
             function,
             args: tuple_Register_ZoneLabelRef::new_Register_ZoneLabelRef_0(
-                CopyForDeferred_Register_134(compilation_info, args),
-                CopyForDeferred_ZoneLabelRef(compilation_info, args_5),
+                CopyForDeferred_134::<Register>(compilation_info, args),
+                CopyForDeferred_134::<ZoneLabelRef>(compilation_info, args_5),
             ),
             deferred_scratch_: deferred_scratch,
+            _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const detail_DeferredCodeInfoImpl_Lambda_VTABLE_1d826.0.0.slots as *const rt::Table;
         this
+    }
+
+    #[inline]
+    pub unsafe fn detail_Generate_MaglevAssembler_ptr_76dd6(this: *mut Self, masm: *mut MaglevAssembler) {
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
+            scratch_scope,
+            masm,
+            &raw const (*this).deferred_scratch_,
+        );
+        let _scratch_scope = rt::guard(scratch_scope);
+        apply_fn_ref_6db6(
+            (*this).function,
+            &mut tuple_cat_5e25(&mut __Cr_make_tuple_T_1148_7d1d1::<*mut MaglevAssembler>(masm), &raw mut (*this).args),
+        );
     }
 }
 
@@ -3164,16 +2458,32 @@ impl detail_DeferredCodeInfoImpl_Lambda_b916e {
             base: DeferredCodeInfo::new(),
             function,
             args: tuple_Conversion_3164::new_Conversion_57e8(
-                CopyForDeferred_Conversion(compilation_info, args),
-                CopyForDeferred_Register_134(compilation_info, args_5),
-                CopyForDeferred_Register_134(compilation_info, args_6),
-                CopyForDeferred_ToNumberOrNumeric_ptr(compilation_info, args_7),
-                CopyForDeferred_ZoneLabelRef(compilation_info, args_8),
+                CopyForDeferred::<Object_Conversion>(compilation_info, args),
+                CopyForDeferred_134::<Register>(compilation_info, args_5),
+                CopyForDeferred_134::<Register>(compilation_info, args_6),
+                CopyForDeferred::<*mut ToNumberOrNumeric>(compilation_info, args_7),
+                CopyForDeferred_134::<ZoneLabelRef>(compilation_info, args_8),
             ),
             deferred_scratch_: deferred_scratch,
+            _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const detail_DeferredCodeInfoImpl_Lambda_VTABLE_0c023.0.0.slots as *const rt::Table;
         this
+    }
+
+    #[inline]
+    pub unsafe fn detail_Generate_MaglevAssembler_ptr_8e451(this: *mut Self, masm: *mut MaglevAssembler) {
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
+            scratch_scope,
+            masm,
+            &raw const (*this).deferred_scratch_,
+        );
+        let _scratch_scope = rt::guard(scratch_scope);
+        apply_fn_ref_5b89(
+            (*this).function,
+            &mut tuple_cat_3590(&mut __Cr_make_tuple_T_1148_7d1d1::<*mut MaglevAssembler>(masm), &raw mut (*this).args),
+        );
     }
 }
 
@@ -3188,14 +2498,31 @@ impl detail_DeferredCodeInfoImpl_Lambda_2eff9 {
         let mut this = Self {
             base: DeferredCodeInfo::new(),
             function,
-            args: tuple_ThrowReferenceErrorIfTdzHole_ptr::new_3346(CopyForDeferred_ThrowReferenceErrorIfTdzHole_ptr(
-                compilation_info,
-                args,
+            args: __Cr_tuple_39ed7::<*mut ThrowReferenceErrorIfTdzHole>::__Cr_new_T_617_7c417(CopyForDeferred::<
+                *mut ThrowReferenceErrorIfTdzHole,
+            >(
+                compilation_info, args
             )),
             deferred_scratch_: deferred_scratch,
+            _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const detail_DeferredCodeInfoImpl_Lambda_VTABLE_aeb52.0.0.slots as *const rt::Table;
         this
+    }
+
+    #[inline]
+    pub unsafe fn detail_Generate_MaglevAssembler_ptr_879aa(this: *mut Self, masm: *mut MaglevAssembler) {
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
+            scratch_scope,
+            masm,
+            &raw const (*this).deferred_scratch_,
+        );
+        let _scratch_scope = rt::guard(scratch_scope);
+        apply_fn_ref_46ec(
+            (*this).function,
+            &mut tuple_cat_ecc6(&mut __Cr_make_tuple_T_1148_7d1d1::<*mut MaglevAssembler>(masm), &raw mut (*this).args),
+        );
     }
 }
 
@@ -3210,14 +2537,31 @@ impl detail_DeferredCodeInfoImpl_Lambda_0b099 {
         let mut this = Self {
             base: DeferredCodeInfo::new(),
             function,
-            args: tuple_ThrowSuperNotCalledIfTdzHole_ptr::new_c266(CopyForDeferred_ThrowSuperNotCalledIfTdzHole_ptr(
-                compilation_info,
-                args,
+            args: __Cr_tuple_39ed7::<*mut ThrowSuperNotCalledIfTdzHole>::__Cr_new_T_617_7c417(CopyForDeferred::<
+                *mut ThrowSuperNotCalledIfTdzHole,
+            >(
+                compilation_info, args
             )),
             deferred_scratch_: deferred_scratch,
+            _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const detail_DeferredCodeInfoImpl_Lambda_VTABLE_9c779.0.0.slots as *const rt::Table;
         this
+    }
+
+    #[inline]
+    pub unsafe fn detail_Generate_MaglevAssembler_ptr_64f3e(this: *mut Self, masm: *mut MaglevAssembler) {
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
+            scratch_scope,
+            masm,
+            &raw const (*this).deferred_scratch_,
+        );
+        let _scratch_scope = rt::guard(scratch_scope);
+        apply_fn_ref_aeb6(
+            (*this).function,
+            &mut tuple_cat_2178(&mut __Cr_make_tuple_T_1148_7d1d1::<*mut MaglevAssembler>(masm), &raw mut (*this).args),
+        );
     }
 }
 
@@ -3232,11 +2576,29 @@ impl detail_DeferredCodeInfoImpl_Lambda_a3ffe {
         let mut this = Self {
             base: DeferredCodeInfo::new(),
             function,
-            args: tuple_9e1e::new_19d4(CopyForDeferred_c0b2(compilation_info, args)),
+            args: __Cr_tuple_39ed7::<*mut ThrowSuperAlreadyCalledIfNotTdzHole>::__Cr_new_T_617_7c417(
+                CopyForDeferred::<*mut ThrowSuperAlreadyCalledIfNotTdzHole>(compilation_info, args),
+            ),
             deferred_scratch_: deferred_scratch,
+            _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const detail_DeferredCodeInfoImpl_Lambda_VTABLE_02230.0.0.slots as *const rt::Table;
         this
+    }
+
+    #[inline]
+    pub unsafe fn detail_Generate_MaglevAssembler_ptr_34f9f(this: *mut Self, masm: *mut MaglevAssembler) {
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
+            scratch_scope,
+            masm,
+            &raw const (*this).deferred_scratch_,
+        );
+        let _scratch_scope = rt::guard(scratch_scope);
+        apply_fn_ref_e4f3(
+            (*this).function,
+            &mut tuple_cat_7a46(&mut __Cr_make_tuple_T_1148_7d1d1::<*mut MaglevAssembler>(masm), &raw mut (*this).args),
+        );
     }
 }
 
@@ -3251,14 +2613,31 @@ impl detail_DeferredCodeInfoImpl_Lambda_97260 {
         let mut this = Self {
             base: DeferredCodeInfo::new(),
             function,
-            args: tuple_ThrowIfNotCallable_ptr::new_ThrowIfNotCallable_ptr_0(CopyForDeferred_ThrowIfNotCallable_ptr(
-                compilation_info,
-                args,
+            args: __Cr_tuple_39ed7::<*mut ThrowIfNotCallable>::__Cr_new_T_617_7c417(CopyForDeferred::<
+                *mut ThrowIfNotCallable,
+            >(
+                compilation_info, args
             )),
             deferred_scratch_: deferred_scratch,
+            _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const detail_DeferredCodeInfoImpl_Lambda_VTABLE_9d980.0.0.slots as *const rt::Table;
         this
+    }
+
+    #[inline]
+    pub unsafe fn detail_Generate_MaglevAssembler_ptr_1694b(this: *mut Self, masm: *mut MaglevAssembler) {
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
+            scratch_scope,
+            masm,
+            &raw const (*this).deferred_scratch_,
+        );
+        let _scratch_scope = rt::guard(scratch_scope);
+        apply_fn_ref_3cab(
+            (*this).function,
+            &mut tuple_cat_3c01(&mut __Cr_make_tuple_T_1148_7d1d1::<*mut MaglevAssembler>(masm), &raw mut (*this).args),
+        );
     }
 }
 
@@ -3273,13 +2652,31 @@ impl detail_DeferredCodeInfoImpl_Lambda_fcd64 {
         let mut this = Self {
             base: DeferredCodeInfo::new(),
             function,
-            args: tuple_ThrowIfNotSuperConstructor_ptr::new_ThrowIfNotSuperConstructor_ptr_0(
-                CopyForDeferred_ThrowIfNotSuperConstructor_ptr(compilation_info, args),
-            ),
+            args: __Cr_tuple_39ed7::<*mut ThrowIfNotSuperConstructor>::__Cr_new_T_617_7c417(CopyForDeferred::<
+                *mut ThrowIfNotSuperConstructor,
+            >(
+                compilation_info, args
+            )),
             deferred_scratch_: deferred_scratch,
+            _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const detail_DeferredCodeInfoImpl_Lambda_VTABLE_5cab3.0.0.slots as *const rt::Table;
         this
+    }
+
+    #[inline]
+    pub unsafe fn detail_Generate_MaglevAssembler_ptr_b691c(this: *mut Self, masm: *mut MaglevAssembler) {
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
+            scratch_scope,
+            masm,
+            &raw const (*this).deferred_scratch_,
+        );
+        let _scratch_scope = rt::guard(scratch_scope);
+        apply_fn_ref_4f01(
+            (*this).function,
+            &mut tuple_cat_7d3c(&mut __Cr_make_tuple_T_1148_7d1d1::<*mut MaglevAssembler>(masm), &raw mut (*this).args),
+        );
     }
 }
 
@@ -3298,15 +2695,31 @@ impl detail_DeferredCodeInfoImpl_Lambda_a0a88 {
             base: DeferredCodeInfo::new(),
             function,
             args: tuple_ZoneLabelRef_fd46::new_ZoneLabelRef_cdcd(
-                CopyForDeferred_ZoneLabelRef(compilation_info, args),
-                CopyForDeferred_CheckedInternalizedString_ptr(compilation_info, args_5),
-                CopyForDeferred_Register_134(compilation_info, args_6),
-                CopyForDeferred_Register_134(compilation_info, args_7),
+                CopyForDeferred_134::<ZoneLabelRef>(compilation_info, args),
+                CopyForDeferred::<*mut CheckedInternalizedString>(compilation_info, args_5),
+                CopyForDeferred_134::<Register>(compilation_info, args_6),
+                CopyForDeferred_134::<Register>(compilation_info, args_7),
             ),
             deferred_scratch_: deferred_scratch,
+            _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const detail_DeferredCodeInfoImpl_Lambda_VTABLE_de08b.0.0.slots as *const rt::Table;
         this
+    }
+
+    #[inline]
+    pub unsafe fn detail_Generate_MaglevAssembler_ptr_0c9b2(this: *mut Self, masm: *mut MaglevAssembler) {
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
+            scratch_scope,
+            masm,
+            &raw const (*this).deferred_scratch_,
+        );
+        let _scratch_scope = rt::guard(scratch_scope);
+        apply_fn_ref_7c50(
+            (*this).function,
+            &mut tuple_cat_0509(&mut __Cr_make_tuple_T_1148_7d1d1::<*mut MaglevAssembler>(masm), &raw mut (*this).args),
+        );
     }
 }
 
@@ -3322,24 +2735,40 @@ impl detail_DeferredCodeInfoImpl_Lambda_3535b {
         args_7: MapRef,
         args_8: bool,
         args_9: ZoneLabelRef,
-        args_10: optional_Register,
+        args_10: __Cr_optional_15d95<Register>,
     ) -> Self {
         let mut this = Self {
             base: DeferredCodeInfo::new(),
             function,
             args: tuple_Register_311b::new_Register_25ea(
-                CopyForDeferred_Register_134(compilation_info, args),
-                CopyForDeferred_Register_134(compilation_info, args_5),
-                CopyForDeferred_RegisterSnapshot_139(compilation_info, args_6),
-                CopyForDeferred_MapRef(compilation_info, args_7),
-                CopyForDeferred_bool(compilation_info, args_8),
-                CopyForDeferred_ZoneLabelRef(compilation_info, args_9),
-                CopyForDeferred_optional_Register(compilation_info, args_10),
+                CopyForDeferred_134::<Register>(compilation_info, args),
+                CopyForDeferred_134::<Register>(compilation_info, args_5),
+                CopyForDeferred_139::<RegisterSnapshot>(compilation_info, args_6),
+                CopyForDeferred_139::<MapRef>(compilation_info, args_7),
+                CopyForDeferred_134::<bool>(compilation_info, args_8),
+                CopyForDeferred_134::<ZoneLabelRef>(compilation_info, args_9),
+                CopyForDeferred_134::<__Cr_optional_15d95<Register>>(compilation_info, args_10),
             ),
             deferred_scratch_: deferred_scratch,
+            _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const detail_DeferredCodeInfoImpl_Lambda_VTABLE_880f6.0.0.slots as *const rt::Table;
         this
+    }
+
+    #[inline]
+    pub unsafe fn detail_Generate_MaglevAssembler_ptr_22036(this: *mut Self, masm: *mut MaglevAssembler) {
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
+            scratch_scope,
+            masm,
+            &raw const (*this).deferred_scratch_,
+        );
+        let _scratch_scope = rt::guard(scratch_scope);
+        apply_fn_ref_3768(
+            (*this).function,
+            &mut tuple_cat_52e4(&mut __Cr_make_tuple_T_1148_7d1d1::<*mut MaglevAssembler>(masm), &raw mut (*this).args),
+        );
     }
 }
 
@@ -3355,24 +2784,40 @@ impl detail_DeferredCodeInfoImpl_Lambda_b787d {
         args_7: MapRef,
         args_8: bool,
         args_9: ZoneLabelRef,
-        args_10: optional_Register,
+        args_10: __Cr_optional_15d95<Register>,
     ) -> Self {
         let mut this = Self {
             base: DeferredCodeInfo::new(),
             function,
             args: tuple_Register_311b::new_Register_25ea(
-                CopyForDeferred_Register_134(compilation_info, args),
-                CopyForDeferred_Register_134(compilation_info, args_5),
-                CopyForDeferred_RegisterSnapshot_139(compilation_info, args_6),
-                CopyForDeferred_MapRef(compilation_info, args_7),
-                CopyForDeferred_bool(compilation_info, args_8),
-                CopyForDeferred_ZoneLabelRef(compilation_info, args_9),
-                CopyForDeferred_optional_Register(compilation_info, args_10),
+                CopyForDeferred_134::<Register>(compilation_info, args),
+                CopyForDeferred_134::<Register>(compilation_info, args_5),
+                CopyForDeferred_139::<RegisterSnapshot>(compilation_info, args_6),
+                CopyForDeferred_139::<MapRef>(compilation_info, args_7),
+                CopyForDeferred_134::<bool>(compilation_info, args_8),
+                CopyForDeferred_134::<ZoneLabelRef>(compilation_info, args_9),
+                CopyForDeferred_134::<__Cr_optional_15d95<Register>>(compilation_info, args_10),
             ),
             deferred_scratch_: deferred_scratch,
+            _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const detail_DeferredCodeInfoImpl_Lambda_VTABLE_d6d04.0.0.slots as *const rt::Table;
         this
+    }
+
+    #[inline]
+    pub unsafe fn detail_Generate_MaglevAssembler_ptr_3e8c9(this: *mut Self, masm: *mut MaglevAssembler) {
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
+            scratch_scope,
+            masm,
+            &raw const (*this).deferred_scratch_,
+        );
+        let _scratch_scope = rt::guard(scratch_scope);
+        apply_fn_ref_3768(
+            (*this).function,
+            &mut tuple_cat_52e4(&mut __Cr_make_tuple_T_1148_7d1d1::<*mut MaglevAssembler>(masm), &raw mut (*this).args),
+        );
     }
 }
 
@@ -3389,13 +2834,29 @@ impl detail_DeferredCodeInfoImpl_Lambda_4f35e {
             base: DeferredCodeInfo::new(),
             function,
             args: tuple_ZoneLabelRef_Node_ptr::new_ZoneLabelRef_48a7(
-                CopyForDeferred_ZoneLabelRef(compilation_info, args),
-                CopyForDeferred_HandleNoHeapWritesInterrupt_ptr(compilation_info, args_5),
+                CopyForDeferred_134::<ZoneLabelRef>(compilation_info, args),
+                CopyForDeferred::<*mut HandleNoHeapWritesInterrupt>(compilation_info, args_5),
             ),
             deferred_scratch_: deferred_scratch,
+            _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const detail_DeferredCodeInfoImpl_Lambda_VTABLE_a3e78.0.0.slots as *const rt::Table;
         this
+    }
+
+    #[inline]
+    pub unsafe fn detail_Generate_MaglevAssembler_ptr_be596(this: *mut Self, masm: *mut MaglevAssembler) {
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
+            scratch_scope,
+            masm,
+            &raw const (*this).deferred_scratch_,
+        );
+        let _scratch_scope = rt::guard(scratch_scope);
+        apply_fn_ref_f75b(
+            (*this).function,
+            &mut tuple_cat_5ed1(&mut __Cr_make_tuple_T_1148_7d1d1::<*mut MaglevAssembler>(masm), &raw mut (*this).args),
+        );
     }
 }
 
@@ -3414,15 +2875,31 @@ impl detail_DeferredCodeInfoImpl_Lambda_0bf56 {
             base: DeferredCodeInfo::new(),
             function,
             args: tuple_XMMRegister_c68c::new_XMMRegister_76c1(
-                CopyForDeferred_XMMRegister(compilation_info, args),
-                CopyForDeferred_Register_134(compilation_info, args_5),
-                CopyForDeferred_ZoneLabelRef(compilation_info, args_6),
-                CopyForDeferred_ZoneLabelRef(compilation_info, args_7),
+                CopyForDeferred_134::<XMMRegister>(compilation_info, args),
+                CopyForDeferred_134::<Register>(compilation_info, args_5),
+                CopyForDeferred_134::<ZoneLabelRef>(compilation_info, args_6),
+                CopyForDeferred_134::<ZoneLabelRef>(compilation_info, args_7),
             ),
             deferred_scratch_: deferred_scratch,
+            _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const detail_DeferredCodeInfoImpl_Lambda_VTABLE_3809a.0.0.slots as *const rt::Table;
         this
+    }
+
+    #[inline]
+    pub unsafe fn detail_Generate_MaglevAssembler_ptr_2ed02(this: *mut Self, masm: *mut MaglevAssembler) {
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
+            scratch_scope,
+            masm,
+            &raw const (*this).deferred_scratch_,
+        );
+        let _scratch_scope = rt::guard(scratch_scope);
+        apply_fn_ref_0e7c(
+            (*this).function,
+            &mut tuple_cat_73d3(&mut __Cr_make_tuple_T_1148_7d1d1::<*mut MaglevAssembler>(masm), &raw mut (*this).args),
+        );
     }
 }
 
@@ -3441,15 +2918,31 @@ impl detail_DeferredCodeInfoImpl_Lambda_e9484 {
             base: DeferredCodeInfo::new(),
             function,
             args: tuple_XMMRegister_c68c::new_XMMRegister_76c1(
-                CopyForDeferred_XMMRegister(compilation_info, args),
-                CopyForDeferred_Register_134(compilation_info, args_5),
-                CopyForDeferred_ZoneLabelRef(compilation_info, args_6),
-                CopyForDeferred_ZoneLabelRef(compilation_info, args_7),
+                CopyForDeferred_134::<XMMRegister>(compilation_info, args),
+                CopyForDeferred_134::<Register>(compilation_info, args_5),
+                CopyForDeferred_134::<ZoneLabelRef>(compilation_info, args_6),
+                CopyForDeferred_134::<ZoneLabelRef>(compilation_info, args_7),
             ),
             deferred_scratch_: deferred_scratch,
+            _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const detail_DeferredCodeInfoImpl_Lambda_VTABLE_5ab6f.0.0.slots as *const rt::Table;
         this
+    }
+
+    #[inline]
+    pub unsafe fn detail_Generate_MaglevAssembler_ptr_b31ff(this: *mut Self, masm: *mut MaglevAssembler) {
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
+            scratch_scope,
+            masm,
+            &raw const (*this).deferred_scratch_,
+        );
+        let _scratch_scope = rt::guard(scratch_scope);
+        apply_fn_ref_0e7c(
+            (*this).function,
+            &mut tuple_cat_73d3(&mut __Cr_make_tuple_T_1148_7d1d1::<*mut MaglevAssembler>(masm), &raw mut (*this).args),
+        );
     }
 }
 
@@ -3469,16 +2962,32 @@ impl detail_DeferredCodeInfoImpl_Lambda_ab1a9 {
             base: DeferredCodeInfo::new(),
             function,
             args: tuple_RegisterSnapshot_4c92::new_RegisterSnapshot_93a0(
-                CopyForDeferred_RegisterSnapshot(compilation_info, args),
-                CopyForDeferred_ZoneLabelRef(compilation_info, args_5),
-                CopyForDeferred_Register_134(compilation_info, args_6),
-                CopyForDeferred_Register_134(compilation_info, args_7),
-                CopyForDeferred_Register_134(compilation_info, args_8),
+                CopyForDeferred_134::<RegisterSnapshot>(compilation_info, args),
+                CopyForDeferred_134::<ZoneLabelRef>(compilation_info, args_5),
+                CopyForDeferred_134::<Register>(compilation_info, args_6),
+                CopyForDeferred_134::<Register>(compilation_info, args_7),
+                CopyForDeferred_134::<Register>(compilation_info, args_8),
             ),
             deferred_scratch_: deferred_scratch,
+            _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const detail_DeferredCodeInfoImpl_Lambda_VTABLE_385a5.0.0.slots as *const rt::Table;
         this
+    }
+
+    #[inline]
+    pub unsafe fn detail_Generate_MaglevAssembler_ptr_1f05e(this: *mut Self, masm: *mut MaglevAssembler) {
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
+            scratch_scope,
+            masm,
+            &raw const (*this).deferred_scratch_,
+        );
+        let _scratch_scope = rt::guard(scratch_scope);
+        apply_fn_ref_b933(
+            (*this).function,
+            &mut tuple_cat_9fca(&mut __Cr_make_tuple_T_1148_7d1d1::<*mut MaglevAssembler>(masm), &raw mut (*this).args),
+        );
     }
 }
 
@@ -3509,17 +3018,33 @@ impl detail_DeferredCodeInfoImpl_Lambda_dabb1 {
             base: DeferredCodeInfo::new(),
             function,
             args: tuple_Mode_3a5f::new_Mode_9968(
-                CopyForDeferred_Mode(compilation_info, args),
-                CopyForDeferred_RegisterSnapshot(compilation_info, args_5),
-                CopyForDeferred_ZoneLabelRef(compilation_info, args_6),
-                CopyForDeferred_Register_134(compilation_info, args_7),
-                CopyForDeferred_Register_134(compilation_info, args_8),
-                CopyForDeferred_Register_134(compilation_info, args_9),
+                CopyForDeferred_134::<BuiltinStringPrototypeCharCodeOrCodePointAt_Mode>(compilation_info, args),
+                CopyForDeferred_134::<RegisterSnapshot>(compilation_info, args_5),
+                CopyForDeferred_134::<ZoneLabelRef>(compilation_info, args_6),
+                CopyForDeferred_134::<Register>(compilation_info, args_7),
+                CopyForDeferred_134::<Register>(compilation_info, args_8),
+                CopyForDeferred_134::<Register>(compilation_info, args_9),
             ),
             deferred_scratch_: deferred_scratch,
+            _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const detail_DeferredCodeInfoImpl_Lambda_VTABLE_c1b12.0.0.slots as *const rt::Table;
         this
+    }
+
+    #[inline]
+    pub unsafe fn detail_Generate_MaglevAssembler_ptr_8821e(this: *mut Self, masm: *mut MaglevAssembler) {
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
+            scratch_scope,
+            masm,
+            &raw const (*this).deferred_scratch_,
+        );
+        let _scratch_scope = rt::guard(scratch_scope);
+        apply_fn_ref_dd1c(
+            (*this).function,
+            &mut tuple_cat_1d31(&mut __Cr_make_tuple_T_1148_7d1d1::<*mut MaglevAssembler>(masm), &raw mut (*this).args),
+        );
     }
 }
 
@@ -3537,14 +3062,30 @@ impl detail_DeferredCodeInfoImpl_Lambda_63de3 {
             base: DeferredCodeInfo::new(),
             function,
             args: tuple_XMMRegister_e29d::new_XMMRegister_a208(
-                CopyForDeferred_XMMRegister(compilation_info, args),
-                CopyForDeferred_Register_134(compilation_info, args_5),
-                CopyForDeferred_ZoneLabelRef(compilation_info, args_6),
+                CopyForDeferred_134::<XMMRegister>(compilation_info, args),
+                CopyForDeferred_134::<Register>(compilation_info, args_5),
+                CopyForDeferred_134::<ZoneLabelRef>(compilation_info, args_6),
             ),
             deferred_scratch_: deferred_scratch,
+            _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const detail_DeferredCodeInfoImpl_Lambda_VTABLE_a8827.0.0.slots as *const rt::Table;
         this
+    }
+
+    #[inline]
+    pub unsafe fn detail_Generate_MaglevAssembler_ptr_d5c01(this: *mut Self, masm: *mut MaglevAssembler) {
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
+            scratch_scope,
+            masm,
+            &raw const (*this).deferred_scratch_,
+        );
+        let _scratch_scope = rt::guard(scratch_scope);
+        apply_fn_ref_d761(
+            (*this).function,
+            &mut tuple_cat_92a6(&mut __Cr_make_tuple_T_1148_7d1d1::<*mut MaglevAssembler>(masm), &raw mut (*this).args),
+        );
     }
 }
 
@@ -3564,16 +3105,32 @@ impl detail_DeferredCodeInfoImpl_Lambda_cb3aa {
             base: DeferredCodeInfo::new(),
             function,
             args: tuple_ZoneLabelRef_6cb9::new_ZoneLabelRef_37f2(
-                CopyForDeferred_ZoneLabelRef(compilation_info, args),
-                CopyForDeferred_LoadDictionaryField_ptr(compilation_info, args_5),
-                CopyForDeferred_Register_134(compilation_info, args_6),
-                CopyForDeferred_Register_134(compilation_info, args_7),
-                CopyForDeferred_Register_134(compilation_info, args_8),
+                CopyForDeferred_134::<ZoneLabelRef>(compilation_info, args),
+                CopyForDeferred::<*mut LoadDictionaryField>(compilation_info, args_5),
+                CopyForDeferred_134::<Register>(compilation_info, args_6),
+                CopyForDeferred_134::<Register>(compilation_info, args_7),
+                CopyForDeferred_134::<Register>(compilation_info, args_8),
             ),
             deferred_scratch_: deferred_scratch,
+            _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const detail_DeferredCodeInfoImpl_Lambda_VTABLE_7cb7d.0.0.slots as *const rt::Table;
         this
+    }
+
+    #[inline]
+    pub unsafe fn detail_Generate_MaglevAssembler_ptr_2df05(this: *mut Self, masm: *mut MaglevAssembler) {
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
+            scratch_scope,
+            masm,
+            &raw const (*this).deferred_scratch_,
+        );
+        let _scratch_scope = rt::guard(scratch_scope);
+        apply_fn_ref_3379(
+            (*this).function,
+            &mut tuple_cat_a789(&mut __Cr_make_tuple_T_1148_7d1d1::<*mut MaglevAssembler>(masm), &raw mut (*this).args),
+        );
     }
 }
 
@@ -3591,14 +3148,30 @@ impl detail_DeferredCodeInfoImpl_Lambda_d6650 {
             base: DeferredCodeInfo::new(),
             function,
             args: tuple_ZoneLabelRef_5582::new_ZoneLabelRef_b5a4(
-                CopyForDeferred_ZoneLabelRef(compilation_info, args),
-                CopyForDeferred_ZoneLabelRef(compilation_info, args_5),
-                CopyForDeferred_Register_134(compilation_info, args_6),
+                CopyForDeferred_134::<ZoneLabelRef>(compilation_info, args),
+                CopyForDeferred_134::<ZoneLabelRef>(compilation_info, args_5),
+                CopyForDeferred_134::<Register>(compilation_info, args_6),
             ),
             deferred_scratch_: deferred_scratch,
+            _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const detail_DeferredCodeInfoImpl_Lambda_VTABLE_7a92d.0.0.slots as *const rt::Table;
         this
+    }
+
+    #[inline]
+    pub unsafe fn detail_Generate_MaglevAssembler_ptr_73d3f(this: *mut Self, masm: *mut MaglevAssembler) {
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
+            scratch_scope,
+            masm,
+            &raw const (*this).deferred_scratch_,
+        );
+        let _scratch_scope = rt::guard(scratch_scope);
+        apply_fn_ref_b0ed(
+            (*this).function,
+            &mut tuple_cat_61d2(&mut __Cr_make_tuple_T_1148_7d1d1::<*mut MaglevAssembler>(masm), &raw mut (*this).args),
+        );
     }
 }
 
@@ -3616,14 +3189,30 @@ impl detail_DeferredCodeInfoImpl_Lambda_d8f4b {
             base: DeferredCodeInfo::new(),
             function,
             args: tuple_ZoneLabelRef_e230::new_ZoneLabelRef_dde0(
-                CopyForDeferred_ZoneLabelRef(compilation_info, args),
-                CopyForDeferred_Register_134(compilation_info, args_5),
-                CopyForDeferred_Int32ModulusWithOverflow_ptr(compilation_info, args_6),
+                CopyForDeferred_134::<ZoneLabelRef>(compilation_info, args),
+                CopyForDeferred_134::<Register>(compilation_info, args_5),
+                CopyForDeferred::<*mut Int32ModulusWithOverflow>(compilation_info, args_6),
             ),
             deferred_scratch_: deferred_scratch,
+            _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const detail_DeferredCodeInfoImpl_Lambda_VTABLE_2f684.0.0.slots as *const rt::Table;
         this
+    }
+
+    #[inline]
+    pub unsafe fn detail_Generate_MaglevAssembler_ptr_67a52(this: *mut Self, masm: *mut MaglevAssembler) {
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
+            scratch_scope,
+            masm,
+            &raw const (*this).deferred_scratch_,
+        );
+        let _scratch_scope = rt::guard(scratch_scope);
+        apply_fn_ref_6be5(
+            (*this).function,
+            &mut tuple_cat_5ce1(&mut __Cr_make_tuple_T_1148_7d1d1::<*mut MaglevAssembler>(masm), &raw mut (*this).args),
+        );
     }
 }
 
@@ -3642,15 +3231,31 @@ impl detail_DeferredCodeInfoImpl_Lambda_38333 {
             base: DeferredCodeInfo::new(),
             function,
             args: tuple_ZoneLabelRef_9e23::new_ZoneLabelRef_78bc(
-                CopyForDeferred_ZoneLabelRef(compilation_info, args),
-                CopyForDeferred_Register_134(compilation_info, args_5),
-                CopyForDeferred_Register_134(compilation_info, args_6),
-                CopyForDeferred_Int32ModulusWithOverflow_ptr(compilation_info, args_7),
+                CopyForDeferred_134::<ZoneLabelRef>(compilation_info, args),
+                CopyForDeferred_134::<Register>(compilation_info, args_5),
+                CopyForDeferred_134::<Register>(compilation_info, args_6),
+                CopyForDeferred::<*mut Int32ModulusWithOverflow>(compilation_info, args_7),
             ),
             deferred_scratch_: deferred_scratch,
+            _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const detail_DeferredCodeInfoImpl_Lambda_VTABLE_0f09d.0.0.slots as *const rt::Table;
         this
+    }
+
+    #[inline]
+    pub unsafe fn detail_Generate_MaglevAssembler_ptr_dc0c4(this: *mut Self, masm: *mut MaglevAssembler) {
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
+            scratch_scope,
+            masm,
+            &raw const (*this).deferred_scratch_,
+        );
+        let _scratch_scope = rt::guard(scratch_scope);
+        apply_fn_ref_6888(
+            (*this).function,
+            &mut tuple_cat_ab67(&mut __Cr_make_tuple_T_1148_7d1d1::<*mut MaglevAssembler>(masm), &raw mut (*this).args),
+        );
     }
 }
 
@@ -3668,14 +3273,30 @@ impl detail_DeferredCodeInfoImpl_Lambda_89e1b {
             base: DeferredCodeInfo::new(),
             function,
             args: tuple_ZoneLabelRef_67f5::new_ZoneLabelRef_9e45(
-                CopyForDeferred_ZoneLabelRef(compilation_info, args),
-                CopyForDeferred_Register_134(compilation_info, args_5),
-                CopyForDeferred_Int32DivideWithOverflow_ptr(compilation_info, args_6),
+                CopyForDeferred_134::<ZoneLabelRef>(compilation_info, args),
+                CopyForDeferred_134::<Register>(compilation_info, args_5),
+                CopyForDeferred::<*mut Int32DivideWithOverflow>(compilation_info, args_6),
             ),
             deferred_scratch_: deferred_scratch,
+            _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const detail_DeferredCodeInfoImpl_Lambda_VTABLE_40b83.0.0.slots as *const rt::Table;
         this
+    }
+
+    #[inline]
+    pub unsafe fn detail_Generate_MaglevAssembler_ptr_7d6c7(this: *mut Self, masm: *mut MaglevAssembler) {
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
+            scratch_scope,
+            masm,
+            &raw const (*this).deferred_scratch_,
+        );
+        let _scratch_scope = rt::guard(scratch_scope);
+        apply_fn_ref_8b20(
+            (*this).function,
+            &mut tuple_cat_0345(&mut __Cr_make_tuple_T_1148_7d1d1::<*mut MaglevAssembler>(masm), &raw mut (*this).args),
+        );
     }
 }
 
@@ -3695,16 +3316,32 @@ impl detail_DeferredCodeInfoImpl_fn_ref_ee403 {
             base: DeferredCodeInfo::new(),
             function,
             args: tuple_RegisterSnapshot_52f3::new_RegisterSnapshot_c3e8(
-                CopyForDeferred_RegisterSnapshot(compilation_info, args),
-                CopyForDeferred_Register_134(compilation_info, args_5),
-                CopyForDeferred_Builtin(compilation_info, args_6),
-                CopyForDeferred_i32(compilation_info, args_7),
-                CopyForDeferred_ZoneLabelRef(compilation_info, args_8),
+                CopyForDeferred_134::<RegisterSnapshot>(compilation_info, args),
+                CopyForDeferred_134::<Register>(compilation_info, args_5),
+                CopyForDeferred::<Builtin>(compilation_info, args_6),
+                CopyForDeferred_134::<i32>(compilation_info, args_7),
+                CopyForDeferred_134::<ZoneLabelRef>(compilation_info, args_8),
             ),
             deferred_scratch_: deferred_scratch,
+            _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const detail_DeferredCodeInfoImpl_fn_ref_VTABLE_1b914.0.0.slots as *const rt::Table;
         this
+    }
+
+    #[inline]
+    pub unsafe fn detail_Generate_MaglevAssembler_ptr_748b2(this: *mut Self, masm: *mut MaglevAssembler) {
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
+            scratch_scope,
+            masm,
+            &raw const (*this).deferred_scratch_,
+        );
+        let _scratch_scope = rt::guard(scratch_scope);
+        apply_fn_ref_181d(
+            (*this).function,
+            &mut tuple_cat_4b72(&mut __Cr_make_tuple_T_1148_7d1d1::<*mut MaglevAssembler>(masm), &raw mut (*this).args),
+        );
     }
 }
 
@@ -3724,16 +3361,32 @@ impl detail_DeferredCodeInfoImpl_fn_ref_f5983 {
             base: DeferredCodeInfo::new(),
             function,
             args: tuple_RegisterSnapshot_2c8f::new_RegisterSnapshot_5a9e(
-                CopyForDeferred_RegisterSnapshot(compilation_info, args),
-                CopyForDeferred_Register_134(compilation_info, args_5),
-                CopyForDeferred_Builtin(compilation_info, args_6),
-                CopyForDeferred_Register_134(compilation_info, args_7),
-                CopyForDeferred_ZoneLabelRef(compilation_info, args_8),
+                CopyForDeferred_134::<RegisterSnapshot>(compilation_info, args),
+                CopyForDeferred_134::<Register>(compilation_info, args_5),
+                CopyForDeferred::<Builtin>(compilation_info, args_6),
+                CopyForDeferred_134::<Register>(compilation_info, args_7),
+                CopyForDeferred_134::<ZoneLabelRef>(compilation_info, args_8),
             ),
             deferred_scratch_: deferred_scratch,
+            _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const detail_DeferredCodeInfoImpl_fn_ref_VTABLE_ed1ce.0.0.slots as *const rt::Table;
         this
+    }
+
+    #[inline]
+    pub unsafe fn detail_Generate_MaglevAssembler_ptr_dd314(this: *mut Self, masm: *mut MaglevAssembler) {
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
+            scratch_scope,
+            masm,
+            &raw const (*this).deferred_scratch_,
+        );
+        let _scratch_scope = rt::guard(scratch_scope);
+        apply_fn_ref_0cb2(
+            (*this).function,
+            &mut tuple_cat_e434(&mut __Cr_make_tuple_T_1148_7d1d1::<*mut MaglevAssembler>(masm), &raw mut (*this).args),
+        );
     }
 }
 
@@ -3751,14 +3404,30 @@ impl detail_DeferredCodeInfoImpl_fn_ref_1674b {
             base: DeferredCodeInfo::new(),
             function,
             args: tuple_ZoneLabelRef_f8d4::new_ZoneLabelRef_0b76(
-                CopyForDeferred_ZoneLabelRef(compilation_info, args),
-                CopyForDeferred_Node_ptr(compilation_info, args_5),
-                CopyForDeferred_ReduceInterruptBudgetType(compilation_info, args_6),
+                CopyForDeferred_134::<ZoneLabelRef>(compilation_info, args),
+                CopyForDeferred_134::<*mut Node>(compilation_info, args_5),
+                CopyForDeferred_134::<ReduceInterruptBudgetType>(compilation_info, args_6),
             ),
             deferred_scratch_: deferred_scratch,
+            _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const detail_DeferredCodeInfoImpl_fn_ref_VTABLE_e176d.0.0.slots as *const rt::Table;
         this
+    }
+
+    #[inline]
+    pub unsafe fn detail_Generate_MaglevAssembler_ptr_bf468(this: *mut Self, masm: *mut MaglevAssembler) {
+        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
+        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
+            scratch_scope,
+            masm,
+            &raw const (*this).deferred_scratch_,
+        );
+        let _scratch_scope = rt::guard(scratch_scope);
+        apply_fn_ref_9f15(
+            (*this).function,
+            &mut tuple_cat_4532(&mut __Cr_make_tuple_T_1148_7d1d1::<*mut MaglevAssembler>(masm), &raw mut (*this).args),
+        );
     }
 }
 
@@ -3778,804 +3447,21 @@ impl detail_DeferredCodeInfoImpl_fn_ref_8622a {
             base: DeferredCodeInfo::new(),
             function,
             args: tuple_ZoneLabelRef_6440::new_ZoneLabelRef_a75b(
-                CopyForDeferred_ZoneLabelRef(compilation_info, args),
-                CopyForDeferred_ReduceInterruptBudgetForLoop_ptr(compilation_info, args_5),
-                CopyForDeferred_Register_134(compilation_info, args_6),
-                CopyForDeferred_Register_134(compilation_info, args_7),
-                CopyForDeferred_FeedbackSlot(compilation_info, args_8),
+                CopyForDeferred_134::<ZoneLabelRef>(compilation_info, args),
+                CopyForDeferred_134::<*mut ReduceInterruptBudgetForLoop>(compilation_info, args_5),
+                CopyForDeferred_134::<Register>(compilation_info, args_6),
+                CopyForDeferred_134::<Register>(compilation_info, args_7),
+                CopyForDeferred_134::<FeedbackSlot>(compilation_info, args_8),
             ),
             deferred_scratch_: deferred_scratch,
+            _of: std::marker::PhantomData,
         };
         this.base.vptr = &raw const detail_DeferredCodeInfoImpl_fn_ref_VTABLE_cfa90.0.0.slots as *const rt::Table;
         this
     }
-}
 
-impl detail_DeferredCodeInfoImpl_Lambda_d2518 {
     #[inline]
-    pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            scratch_scope,
-            masm,
-            &raw const (*this).deferred_scratch_,
-        );
-        let _scratch_scope = rt::guard(scratch_scope);
-        apply_fn_ref_17f9(
-            (*this).function,
-            &mut tuple_cat_a92e(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
-        );
-    }
-}
-
-impl detail_DeferredCodeInfoImpl_Lambda_b95f9 {
-    #[inline]
-    pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            scratch_scope,
-            masm,
-            &raw const (*this).deferred_scratch_,
-        );
-        let _scratch_scope = rt::guard(scratch_scope);
-        apply_fn_ref_49ca(
-            (*this).function,
-            &mut tuple_cat_7115(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
-        );
-    }
-}
-
-impl detail_DeferredCodeInfoImpl_Lambda_baf0c {
-    #[inline]
-    pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            scratch_scope,
-            masm,
-            &raw const (*this).deferred_scratch_,
-        );
-        let _scratch_scope = rt::guard(scratch_scope);
-        apply_fn_ref_49ca(
-            (*this).function,
-            &mut tuple_cat_7115(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
-        );
-    }
-}
-
-impl detail_DeferredCodeInfoImpl_Lambda_6cb66 {
-    #[inline]
-    pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            scratch_scope,
-            masm,
-            &raw const (*this).deferred_scratch_,
-        );
-        let _scratch_scope = rt::guard(scratch_scope);
-        apply_fn_ref_9bc7(
-            (*this).function,
-            &mut tuple_cat_3e7a(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
-        );
-    }
-}
-
-impl detail_DeferredCodeInfoImpl_Lambda_a9bde {
-    #[inline]
-    pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            scratch_scope,
-            masm,
-            &raw const (*this).deferred_scratch_,
-        );
-        let _scratch_scope = rt::guard(scratch_scope);
-        apply_fn_ref_f029(
-            (*this).function,
-            &mut tuple_cat_d1a2(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
-        );
-    }
-}
-
-impl detail_DeferredCodeInfoImpl_Lambda_3ef32 {
-    #[inline]
-    pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            scratch_scope,
-            masm,
-            &raw const (*this).deferred_scratch_,
-        );
-        let _scratch_scope = rt::guard(scratch_scope);
-        apply_fn_ref_7b0f(
-            (*this).function,
-            &mut tuple_cat_8003(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
-        );
-    }
-}
-
-impl detail_DeferredCodeInfoImpl_Lambda_21f23 {
-    #[inline]
-    pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            scratch_scope,
-            masm,
-            &raw const (*this).deferred_scratch_,
-        );
-        let _scratch_scope = rt::guard(scratch_scope);
-        apply_fn_ref_2673(
-            (*this).function,
-            &mut tuple_cat_8d37(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
-        );
-    }
-}
-
-impl detail_DeferredCodeInfoImpl_Lambda_82fe9 {
-    #[inline]
-    pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            scratch_scope,
-            masm,
-            &raw const (*this).deferred_scratch_,
-        );
-        let _scratch_scope = rt::guard(scratch_scope);
-        apply_fn_ref_3b12(
-            (*this).function,
-            &mut tuple_cat_46bd(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
-        );
-    }
-}
-
-impl detail_DeferredCodeInfoImpl_Lambda_351d2 {
-    #[inline]
-    pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            scratch_scope,
-            masm,
-            &raw const (*this).deferred_scratch_,
-        );
-        let _scratch_scope = rt::guard(scratch_scope);
-        apply_fn_ref_81c7(
-            (*this).function,
-            &mut tuple_cat_6c96(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
-        );
-    }
-}
-
-impl detail_DeferredCodeInfoImpl_Lambda_3496c {
-    #[inline]
-    pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            scratch_scope,
-            masm,
-            &raw const (*this).deferred_scratch_,
-        );
-        let _scratch_scope = rt::guard(scratch_scope);
-        apply_fn_ref_791c(
-            (*this).function,
-            &mut tuple_cat_fe2d(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
-        );
-    }
-}
-
-impl detail_DeferredCodeInfoImpl_Lambda_19b27 {
-    #[inline]
-    pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            scratch_scope,
-            masm,
-            &raw const (*this).deferred_scratch_,
-        );
-        let _scratch_scope = rt::guard(scratch_scope);
-        apply_fn_ref_a1e5(
-            (*this).function,
-            &mut tuple_cat_041e(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
-        );
-    }
-}
-
-impl detail_DeferredCodeInfoImpl_Lambda_69740 {
-    #[inline]
-    pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            scratch_scope,
-            masm,
-            &raw const (*this).deferred_scratch_,
-        );
-        let _scratch_scope = rt::guard(scratch_scope);
-        apply_fn_ref_08a3(
-            (*this).function,
-            &mut tuple_cat_9f5a(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
-        );
-    }
-}
-
-impl detail_DeferredCodeInfoImpl_Lambda_f50a8 {
-    #[inline]
-    pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            scratch_scope,
-            masm,
-            &raw const (*this).deferred_scratch_,
-        );
-        let _scratch_scope = rt::guard(scratch_scope);
-        apply_fn_ref_aca8(
-            (*this).function,
-            &mut tuple_cat_88e2(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
-        );
-    }
-}
-
-impl detail_DeferredCodeInfoImpl_Lambda_1e757 {
-    #[inline]
-    pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            scratch_scope,
-            masm,
-            &raw const (*this).deferred_scratch_,
-        );
-        let _scratch_scope = rt::guard(scratch_scope);
-        apply_fn_ref_0669(
-            (*this).function,
-            &mut tuple_cat_e458(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
-        );
-    }
-}
-
-impl detail_DeferredCodeInfoImpl_Lambda_8eb36 {
-    #[inline]
-    pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            scratch_scope,
-            masm,
-            &raw const (*this).deferred_scratch_,
-        );
-        let _scratch_scope = rt::guard(scratch_scope);
-        apply_fn_ref_0e0a(
-            (*this).function,
-            &mut tuple_cat_3974(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
-        );
-    }
-}
-
-impl detail_DeferredCodeInfoImpl_Lambda_feee7 {
-    #[inline]
-    pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            scratch_scope,
-            masm,
-            &raw const (*this).deferred_scratch_,
-        );
-        let _scratch_scope = rt::guard(scratch_scope);
-        apply_fn_ref_fde0(
-            (*this).function,
-            &mut tuple_cat_206b(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
-        );
-    }
-}
-
-impl detail_DeferredCodeInfoImpl_Lambda_d3db8 {
-    #[inline]
-    pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            scratch_scope,
-            masm,
-            &raw const (*this).deferred_scratch_,
-        );
-        let _scratch_scope = rt::guard(scratch_scope);
-        apply_fn_ref_a0b6(
-            (*this).function,
-            &mut tuple_cat_fbcf(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
-        );
-    }
-}
-
-impl detail_DeferredCodeInfoImpl_Lambda_896d3 {
-    #[inline]
-    pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            scratch_scope,
-            masm,
-            &raw const (*this).deferred_scratch_,
-        );
-        let _scratch_scope = rt::guard(scratch_scope);
-        apply_fn_ref_320b(
-            (*this).function,
-            &mut tuple_cat_3f6f(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
-        );
-    }
-}
-
-impl detail_DeferredCodeInfoImpl_Lambda_14c67 {
-    #[inline]
-    pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            scratch_scope,
-            masm,
-            &raw const (*this).deferred_scratch_,
-        );
-        let _scratch_scope = rt::guard(scratch_scope);
-        apply_fn_ref_3798(
-            (*this).function,
-            &mut tuple_cat_56c7(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
-        );
-    }
-}
-
-impl detail_DeferredCodeInfoImpl_Lambda_a5e8c {
-    #[inline]
-    pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            scratch_scope,
-            masm,
-            &raw const (*this).deferred_scratch_,
-        );
-        let _scratch_scope = rt::guard(scratch_scope);
-        apply_fn_ref_e15e(
-            (*this).function,
-            &mut tuple_cat_6770(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
-        );
-    }
-}
-
-impl detail_DeferredCodeInfoImpl_Lambda_04300 {
-    #[inline]
-    pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            scratch_scope,
-            masm,
-            &raw const (*this).deferred_scratch_,
-        );
-        let _scratch_scope = rt::guard(scratch_scope);
-        apply_fn_ref_2e09(
-            (*this).function,
-            &mut tuple_cat_1cb2(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
-        );
-    }
-}
-
-impl detail_DeferredCodeInfoImpl_Lambda_7fbc9 {
-    #[inline]
-    pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            scratch_scope,
-            masm,
-            &raw const (*this).deferred_scratch_,
-        );
-        let _scratch_scope = rt::guard(scratch_scope);
-        apply_fn_ref_769f(
-            (*this).function,
-            &mut tuple_cat_018e(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
-        );
-    }
-}
-
-impl detail_DeferredCodeInfoImpl_Lambda_e36f5 {
-    #[inline]
-    pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            scratch_scope,
-            masm,
-            &raw const (*this).deferred_scratch_,
-        );
-        let _scratch_scope = rt::guard(scratch_scope);
-        apply_fn_ref_6db6(
-            (*this).function,
-            &mut tuple_cat_5e25(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
-        );
-    }
-}
-
-impl detail_DeferredCodeInfoImpl_Lambda_b916e {
-    #[inline]
-    pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            scratch_scope,
-            masm,
-            &raw const (*this).deferred_scratch_,
-        );
-        let _scratch_scope = rt::guard(scratch_scope);
-        apply_fn_ref_5b89(
-            (*this).function,
-            &mut tuple_cat_3590(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
-        );
-    }
-}
-
-impl detail_DeferredCodeInfoImpl_Lambda_2eff9 {
-    #[inline]
-    pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            scratch_scope,
-            masm,
-            &raw const (*this).deferred_scratch_,
-        );
-        let _scratch_scope = rt::guard(scratch_scope);
-        apply_fn_ref_46ec(
-            (*this).function,
-            &mut tuple_cat_ecc6(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
-        );
-    }
-}
-
-impl detail_DeferredCodeInfoImpl_Lambda_0b099 {
-    #[inline]
-    pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            scratch_scope,
-            masm,
-            &raw const (*this).deferred_scratch_,
-        );
-        let _scratch_scope = rt::guard(scratch_scope);
-        apply_fn_ref_aeb6(
-            (*this).function,
-            &mut tuple_cat_2178(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
-        );
-    }
-}
-
-impl detail_DeferredCodeInfoImpl_Lambda_a3ffe {
-    #[inline]
-    pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            scratch_scope,
-            masm,
-            &raw const (*this).deferred_scratch_,
-        );
-        let _scratch_scope = rt::guard(scratch_scope);
-        apply_fn_ref_e4f3(
-            (*this).function,
-            &mut tuple_cat_7a46(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
-        );
-    }
-}
-
-impl detail_DeferredCodeInfoImpl_Lambda_97260 {
-    #[inline]
-    pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            scratch_scope,
-            masm,
-            &raw const (*this).deferred_scratch_,
-        );
-        let _scratch_scope = rt::guard(scratch_scope);
-        apply_fn_ref_3cab(
-            (*this).function,
-            &mut tuple_cat_3c01(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
-        );
-    }
-}
-
-impl detail_DeferredCodeInfoImpl_Lambda_fcd64 {
-    #[inline]
-    pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            scratch_scope,
-            masm,
-            &raw const (*this).deferred_scratch_,
-        );
-        let _scratch_scope = rt::guard(scratch_scope);
-        apply_fn_ref_4f01(
-            (*this).function,
-            &mut tuple_cat_7d3c(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
-        );
-    }
-}
-
-impl detail_DeferredCodeInfoImpl_Lambda_a0a88 {
-    #[inline]
-    pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            scratch_scope,
-            masm,
-            &raw const (*this).deferred_scratch_,
-        );
-        let _scratch_scope = rt::guard(scratch_scope);
-        apply_fn_ref_7c50(
-            (*this).function,
-            &mut tuple_cat_0509(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
-        );
-    }
-}
-
-impl detail_DeferredCodeInfoImpl_Lambda_3535b {
-    #[inline]
-    pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            scratch_scope,
-            masm,
-            &raw const (*this).deferred_scratch_,
-        );
-        let _scratch_scope = rt::guard(scratch_scope);
-        apply_fn_ref_3768(
-            (*this).function,
-            &mut tuple_cat_52e4(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
-        );
-    }
-}
-
-impl detail_DeferredCodeInfoImpl_Lambda_b787d {
-    #[inline]
-    pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            scratch_scope,
-            masm,
-            &raw const (*this).deferred_scratch_,
-        );
-        let _scratch_scope = rt::guard(scratch_scope);
-        apply_fn_ref_3768(
-            (*this).function,
-            &mut tuple_cat_52e4(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
-        );
-    }
-}
-
-impl detail_DeferredCodeInfoImpl_Lambda_4f35e {
-    #[inline]
-    pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            scratch_scope,
-            masm,
-            &raw const (*this).deferred_scratch_,
-        );
-        let _scratch_scope = rt::guard(scratch_scope);
-        apply_fn_ref_f75b(
-            (*this).function,
-            &mut tuple_cat_5ed1(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
-        );
-    }
-}
-
-impl detail_DeferredCodeInfoImpl_Lambda_0bf56 {
-    #[inline]
-    pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            scratch_scope,
-            masm,
-            &raw const (*this).deferred_scratch_,
-        );
-        let _scratch_scope = rt::guard(scratch_scope);
-        apply_fn_ref_0e7c(
-            (*this).function,
-            &mut tuple_cat_73d3(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
-        );
-    }
-}
-
-impl detail_DeferredCodeInfoImpl_Lambda_e9484 {
-    #[inline]
-    pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            scratch_scope,
-            masm,
-            &raw const (*this).deferred_scratch_,
-        );
-        let _scratch_scope = rt::guard(scratch_scope);
-        apply_fn_ref_0e7c(
-            (*this).function,
-            &mut tuple_cat_73d3(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
-        );
-    }
-}
-
-impl detail_DeferredCodeInfoImpl_Lambda_ab1a9 {
-    #[inline]
-    pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            scratch_scope,
-            masm,
-            &raw const (*this).deferred_scratch_,
-        );
-        let _scratch_scope = rt::guard(scratch_scope);
-        apply_fn_ref_b933(
-            (*this).function,
-            &mut tuple_cat_9fca(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
-        );
-    }
-}
-
-impl detail_DeferredCodeInfoImpl_Lambda_dabb1 {
-    #[inline]
-    pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            scratch_scope,
-            masm,
-            &raw const (*this).deferred_scratch_,
-        );
-        let _scratch_scope = rt::guard(scratch_scope);
-        apply_fn_ref_dd1c(
-            (*this).function,
-            &mut tuple_cat_1d31(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
-        );
-    }
-}
-
-impl detail_DeferredCodeInfoImpl_Lambda_63de3 {
-    #[inline]
-    pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            scratch_scope,
-            masm,
-            &raw const (*this).deferred_scratch_,
-        );
-        let _scratch_scope = rt::guard(scratch_scope);
-        apply_fn_ref_d761(
-            (*this).function,
-            &mut tuple_cat_92a6(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
-        );
-    }
-}
-
-impl detail_DeferredCodeInfoImpl_Lambda_cb3aa {
-    #[inline]
-    pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            scratch_scope,
-            masm,
-            &raw const (*this).deferred_scratch_,
-        );
-        let _scratch_scope = rt::guard(scratch_scope);
-        apply_fn_ref_3379(
-            (*this).function,
-            &mut tuple_cat_a789(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
-        );
-    }
-}
-
-impl detail_DeferredCodeInfoImpl_Lambda_d6650 {
-    #[inline]
-    pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            scratch_scope,
-            masm,
-            &raw const (*this).deferred_scratch_,
-        );
-        let _scratch_scope = rt::guard(scratch_scope);
-        apply_fn_ref_b0ed(
-            (*this).function,
-            &mut tuple_cat_61d2(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
-        );
-    }
-}
-
-impl detail_DeferredCodeInfoImpl_Lambda_d8f4b {
-    #[inline]
-    pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            scratch_scope,
-            masm,
-            &raw const (*this).deferred_scratch_,
-        );
-        let _scratch_scope = rt::guard(scratch_scope);
-        apply_fn_ref_6be5(
-            (*this).function,
-            &mut tuple_cat_5ce1(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
-        );
-    }
-}
-
-impl detail_DeferredCodeInfoImpl_Lambda_38333 {
-    #[inline]
-    pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            scratch_scope,
-            masm,
-            &raw const (*this).deferred_scratch_,
-        );
-        let _scratch_scope = rt::guard(scratch_scope);
-        apply_fn_ref_6888(
-            (*this).function,
-            &mut tuple_cat_ab67(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
-        );
-    }
-}
-
-impl detail_DeferredCodeInfoImpl_Lambda_89e1b {
-    #[inline]
-    pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            scratch_scope,
-            masm,
-            &raw const (*this).deferred_scratch_,
-        );
-        let _scratch_scope = rt::guard(scratch_scope);
-        apply_fn_ref_8b20(
-            (*this).function,
-            &mut tuple_cat_0345(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
-        );
-    }
-}
-
-impl detail_DeferredCodeInfoImpl_fn_ref_ee403 {
-    #[inline]
-    pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            scratch_scope,
-            masm,
-            &raw const (*this).deferred_scratch_,
-        );
-        let _scratch_scope = rt::guard(scratch_scope);
-        apply_fn_ref_181d(
-            (*this).function,
-            &mut tuple_cat_4b72(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
-        );
-    }
-}
-
-impl detail_DeferredCodeInfoImpl_fn_ref_f5983 {
-    #[inline]
-    pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            scratch_scope,
-            masm,
-            &raw const (*this).deferred_scratch_,
-        );
-        let _scratch_scope = rt::guard(scratch_scope);
-        apply_fn_ref_0cb2(
-            (*this).function,
-            &mut tuple_cat_e434(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
-        );
-    }
-}
-
-impl detail_DeferredCodeInfoImpl_fn_ref_1674b {
-    #[inline]
-    pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
-        rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
-        MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
-            scratch_scope,
-            masm,
-            &raw const (*this).deferred_scratch_,
-        );
-        let _scratch_scope = rt::guard(scratch_scope);
-        apply_fn_ref_9f15(
-            (*this).function,
-            &mut tuple_cat_4532(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
-        );
-    }
-}
-
-impl detail_DeferredCodeInfoImpl_fn_ref_8622a {
-    #[inline]
-    pub unsafe fn Generate(this: *mut Self, masm: *mut MaglevAssembler) {
+    pub unsafe fn detail_Generate_MaglevAssembler_ptr_524bc(this: *mut Self, masm: *mut MaglevAssembler) {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor_SavedData_ref(
             scratch_scope,
@@ -4585,7 +3471,7 @@ impl detail_DeferredCodeInfoImpl_fn_ref_8622a {
         let _scratch_scope = rt::guard(scratch_scope);
         apply_fn_ref_3cd4(
             (*this).function,
-            &mut tuple_cat_5e72(&mut make_tuple_MaglevAssembler_ptr_ref(masm), &raw mut (*this).args),
+            &mut tuple_cat_5e72(&mut __Cr_make_tuple_T_1148_7d1d1::<*mut MaglevAssembler>(masm), &raw mut (*this).args),
         );
     }
 }
@@ -4603,15 +3489,20 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let deferred_code = Zone::New_a67a(
-            MaglevCompilationInfo::zone(Self::compilation_info(this)),
-            &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
-            deferred_code_gen,
-            args,
-            args_3,
-            args_4,
-            args_5,
+        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
+        let a_2 = Self::compilation_info(this);
+        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
+        let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_d2518>(
+            this_1,
+            detail_DeferredCodeInfoImpl_Lambda_d2518::new_ZoneLabelRef_ref_a824(
+                a_2,
+                a_3,
+                MaglevAssembler_EnsureWritableFastElements_Lambda::to_fn(deferred_code_gen),
+                *args,
+                *args_3,
+                *args_4,
+                *args_5,
+            ),
         );
         MaglevCodeGenState::PushDeferredCode(Self::code_gen_state(this), deferred_code as *mut DeferredCodeInfo);
         &raw mut (*deferred_code).base.deferred_code_label
@@ -4628,14 +3519,19 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let deferred_code = Zone::New_8aff(
-            MaglevCompilationInfo::zone(Self::compilation_info(this)),
-            &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
-            deferred_code_gen,
-            args,
-            args_3,
-            args_4,
+        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
+        let a_2 = Self::compilation_info(this);
+        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
+        let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_b95f9>(
+            this_1,
+            detail_DeferredCodeInfoImpl_Lambda_b95f9::new_Register_ref_e392(
+                a_2,
+                a_3,
+                MaglevAssembler_ToBoolean_Lambda_178::to_fn(deferred_code_gen),
+                *args,
+                *args_3,
+                *args_4,
+            ),
         );
         MaglevCodeGenState::PushDeferredCode(Self::code_gen_state(this), deferred_code as *mut DeferredCodeInfo);
         &raw mut (*deferred_code).base.deferred_code_label
@@ -4652,14 +3548,19 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let deferred_code = Zone::New_cdba(
-            MaglevCompilationInfo::zone(Self::compilation_info(this)),
-            &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
-            deferred_code_gen,
-            args,
-            args_3,
-            args_4,
+        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
+        let a_2 = Self::compilation_info(this);
+        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
+        let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_baf0c>(
+            this_1,
+            detail_DeferredCodeInfoImpl_Lambda_baf0c::new_Register_ref_5176(
+                a_2,
+                a_3,
+                MaglevAssembler_ToBoolean_Lambda_256::to_fn(deferred_code_gen),
+                *args,
+                *args_3,
+                *args_4,
+            ),
         );
         MaglevCodeGenState::PushDeferredCode(Self::code_gen_state(this), deferred_code as *mut DeferredCodeInfo);
         &raw mut (*deferred_code).base.deferred_code_label
@@ -4677,15 +3578,20 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let deferred_code = Zone::New_8f94(
-            MaglevCompilationInfo::zone(Self::compilation_info(this)),
-            &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
-            deferred_code_gen,
-            args,
-            args_3,
-            args_4,
-            args_5,
+        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
+        let a_2 = Self::compilation_info(this);
+        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
+        let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_6cb66>(
+            this_1,
+            detail_DeferredCodeInfoImpl_Lambda_6cb66::new_Register_ref_9336(
+                a_2,
+                a_3,
+                MaglevAssembler_ToBoolean_Lambda_270::to_fn(deferred_code_gen),
+                *args,
+                *args_3,
+                *args_4,
+                *args_5,
+            ),
         );
         MaglevCodeGenState::PushDeferredCode(Self::code_gen_state(this), deferred_code as *mut DeferredCodeInfo);
         &raw mut (*deferred_code).base.deferred_code_label
@@ -4694,7 +3600,7 @@ impl MaglevAssembler {
     #[inline]
     pub unsafe fn MakeDeferredCode_Lambda_d98e(
         this: *mut Self,
-        deferred_code_gen: *mut MaglevAssembler_CheckAndEmitDeferredWriteBarrier_0_Lambda,
+        deferred_code_gen: *mut MaglevAssembler_CheckAndEmitDeferredWriteBarrier_Lambda<0>,
         args: *mut ZoneLabelRef,
         args_3: *mut Register,
         args_4: *mut i32,
@@ -4705,17 +3611,24 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let deferred_code = Zone::New_b760(
-            MaglevCompilationInfo::zone(Self::compilation_info(this)),
-            &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
-            deferred_code_gen,
-            args,
-            args_3,
-            args_4,
-            args_5,
-            args_6,
-            args_7,
+        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
+        let a_2 = Self::compilation_info(this);
+        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
+        let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_a9bde>(
+            this_1,
+            detail_DeferredCodeInfoImpl_Lambda_a9bde::new_ZoneLabelRef_ref_d25a(
+                a_2,
+                a_3,
+                MaglevAssembler_CheckAndEmitDeferredWriteBarrier_Lambda::<0>::maglev_to_fn_const_5a245(
+                    deferred_code_gen,
+                ),
+                *args,
+                *args_3,
+                *args_4,
+                *args_5,
+                *args_6,
+                *args_7,
+            ),
         );
         MaglevCodeGenState::PushDeferredCode(Self::code_gen_state(this), deferred_code as *mut DeferredCodeInfo);
         &raw mut (*deferred_code).base.deferred_code_label
@@ -4724,7 +3637,7 @@ impl MaglevAssembler {
     #[inline]
     pub unsafe fn MakeDeferredCode_Lambda_69b8(
         this: *mut Self,
-        deferred_code_gen: *mut MaglevAssembler_CheckAndEmitDeferredWriteBarrier_1_Lambda,
+        deferred_code_gen: *mut MaglevAssembler_CheckAndEmitDeferredWriteBarrier_Lambda<1>,
         args: *mut ZoneLabelRef,
         args_3: *mut Register,
         args_4: *mut Register,
@@ -4735,17 +3648,24 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let deferred_code = Zone::New_b61b(
-            MaglevCompilationInfo::zone(Self::compilation_info(this)),
-            &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
-            deferred_code_gen,
-            args,
-            args_3,
-            args_4,
-            args_5,
-            args_6,
-            args_7,
+        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
+        let a_2 = Self::compilation_info(this);
+        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
+        let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_3ef32>(
+            this_1,
+            detail_DeferredCodeInfoImpl_Lambda_3ef32::new_ZoneLabelRef_ref_5eed(
+                a_2,
+                a_3,
+                MaglevAssembler_CheckAndEmitDeferredWriteBarrier_Lambda::<1>::maglev_to_fn_const_c06c1(
+                    deferred_code_gen,
+                ),
+                *args,
+                *args_3,
+                *args_4,
+                *args_5,
+                *args_6,
+                *args_7,
+            ),
         );
         MaglevCodeGenState::PushDeferredCode(Self::code_gen_state(this), deferred_code as *mut DeferredCodeInfo);
         &raw mut (*deferred_code).base.deferred_code_label
@@ -4765,17 +3685,22 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let deferred_code = Zone::New_9bc3(
-            MaglevCompilationInfo::zone(Self::compilation_info(this)),
-            &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
-            deferred_code_gen,
-            args,
-            args_3,
-            args_4,
-            args_5,
-            args_6,
-            args_7,
+        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
+        let a_2 = Self::compilation_info(this);
+        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
+        let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_21f23>(
+            this_1,
+            detail_DeferredCodeInfoImpl_Lambda_21f23::new_ZoneLabelRef_ref_6029(
+                a_2,
+                a_3,
+                MaglevAssembler_CheckAndEmitDeferredTrustedPointerWriteBarrier_Lambda::to_fn(deferred_code_gen),
+                *args,
+                *args_3,
+                *args_4,
+                *args_5,
+                *args_6,
+                *args_7,
+            ),
         );
         MaglevCodeGenState::PushDeferredCode(Self::code_gen_state(this), deferred_code as *mut DeferredCodeInfo);
         &raw mut (*deferred_code).base.deferred_code_label
@@ -4793,15 +3718,20 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let deferred_code = Zone::New_e319(
-            MaglevCompilationInfo::zone(Self::compilation_info(this)),
-            &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
-            deferred_code_gen,
-            args,
-            args_3,
-            args_4,
-            args_5,
+        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
+        let a_2 = Self::compilation_info(this);
+        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
+        let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_82fe9>(
+            this_1,
+            detail_DeferredCodeInfoImpl_Lambda_82fe9::new_ZoneLabelRef_ref_89e7(
+                a_2,
+                a_3,
+                FunctionEntryStackCheck_GenerateCode_Lambda::to_fn(deferred_code_gen),
+                *args,
+                *args_3,
+                *args_4,
+                *args_5,
+            ),
         );
         MaglevCodeGenState::PushDeferredCode(Self::code_gen_state(this), deferred_code as *mut DeferredCodeInfo);
         &raw mut (*deferred_code).base.deferred_code_label
@@ -4819,15 +3749,20 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let deferred_code = Zone::New_be83(
-            MaglevCompilationInfo::zone(Self::compilation_info(this)),
-            &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
-            deferred_code_gen,
-            args,
-            args_3,
-            args_4,
-            args_5,
+        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
+        let a_2 = Self::compilation_info(this);
+        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
+        let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_351d2>(
+            this_1,
+            detail_DeferredCodeInfoImpl_Lambda_351d2::new_Register_ref_8833(
+                a_2,
+                a_3,
+                CheckedObjectToIndex_GenerateCode_Lambda::to_fn(deferred_code_gen),
+                *args,
+                *args_3,
+                *args_4,
+                *args_5,
+            ),
         );
         MaglevCodeGenState::PushDeferredCode(Self::code_gen_state(this), deferred_code as *mut DeferredCodeInfo);
         &raw mut (*deferred_code).base.deferred_code_label
@@ -4844,14 +3779,19 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let deferred_code = Zone::New_8a8e(
-            MaglevCompilationInfo::zone(Self::compilation_info(this)),
-            &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
-            deferred_code_gen,
-            args,
-            args_3,
-            args_4,
+        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
+        let a_2 = Self::compilation_info(this);
+        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
+        let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_3496c>(
+            this_1,
+            detail_DeferredCodeInfoImpl_Lambda_3496c::new_3752(
+                a_2,
+                a_3,
+                CheckMapsWithMigrationAndDeopt_GenerateCode_Lambda::to_fn(deferred_code_gen),
+                *args,
+                args_3,
+                *args_4,
+            ),
         );
         MaglevCodeGenState::PushDeferredCode(Self::code_gen_state(this), deferred_code as *mut DeferredCodeInfo);
         &raw mut (*deferred_code).base.deferred_code_label
@@ -4869,15 +3809,20 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let deferred_code = Zone::New_1c33(
-            MaglevCompilationInfo::zone(Self::compilation_info(this)),
-            &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
-            deferred_code_gen,
-            args,
-            args_3,
-            args_4,
-            args_5,
+        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
+        let a_2 = Self::compilation_info(this);
+        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
+        let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_19b27>(
+            this_1,
+            detail_DeferredCodeInfoImpl_Lambda_19b27::new_6ad0(
+                a_2,
+                a_3,
+                CheckMapsWithMigration_GenerateCode_Lambda::to_fn(deferred_code_gen),
+                *args,
+                *args_3,
+                args_4,
+                *args_5,
+            ),
         );
         MaglevCodeGenState::PushDeferredCode(Self::code_gen_state(this), deferred_code as *mut DeferredCodeInfo);
         &raw mut (*deferred_code).base.deferred_code_label
@@ -4896,16 +3841,21 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let deferred_code = Zone::New_e249(
-            MaglevCompilationInfo::zone(Self::compilation_info(this)),
-            &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
-            deferred_code_gen,
-            args,
-            args_3,
-            args_4,
-            args_5,
-            args_6,
+        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
+        let a_2 = Self::compilation_info(this);
+        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
+        let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_69740>(
+            this_1,
+            detail_DeferredCodeInfoImpl_Lambda_69740::new_215d(
+                a_2,
+                a_3,
+                MigrateMapIfNeeded_GenerateCode_Lambda::to_fn(deferred_code_gen),
+                *args,
+                *args_3,
+                *args_4,
+                *args_5,
+                *args_6,
+            ),
         );
         MaglevCodeGenState::PushDeferredCode(Self::code_gen_state(this), deferred_code as *mut DeferredCodeInfo);
         &raw mut (*deferred_code).base.deferred_code_label
@@ -4923,15 +3873,20 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let deferred_code = Zone::New_d754(
-            MaglevCompilationInfo::zone(Self::compilation_info(this)),
-            &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
-            deferred_code_gen,
-            args,
-            args_3,
-            args_4,
-            args_5,
+        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
+        let a_2 = Self::compilation_info(this);
+        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
+        let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_f50a8>(
+            this_1,
+            detail_DeferredCodeInfoImpl_Lambda_f50a8::new_Register_ref_f7c2(
+                a_2,
+                a_3,
+                LoadContextSlot_GenerateCode_Lambda::to_fn(deferred_code_gen),
+                *args,
+                *args_3,
+                *args_4,
+                *args_5,
+            ),
         );
         MaglevCodeGenState::PushDeferredCode(Self::code_gen_state(this), deferred_code as *mut DeferredCodeInfo);
         &raw mut (*deferred_code).base.deferred_code_label
@@ -4950,16 +3905,21 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let deferred_code = Zone::New_609e(
-            MaglevCompilationInfo::zone(Self::compilation_info(this)),
-            &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
-            deferred_code_gen,
-            args,
-            args_3,
-            args_4,
-            args_5,
-            args_6,
+        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
+        let a_2 = Self::compilation_info(this);
+        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
+        let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_1e757>(
+            this_1,
+            detail_DeferredCodeInfoImpl_Lambda_1e757::new_Register_ref_4971(
+                a_2,
+                a_3,
+                LoadTaggedFieldByFieldIndex_GenerateCode_Lambda::to_fn(deferred_code_gen),
+                *args,
+                *args_3,
+                *args_4,
+                *args_5,
+                *args_6,
+            ),
         );
         MaglevCodeGenState::PushDeferredCode(Self::code_gen_state(this), deferred_code as *mut DeferredCodeInfo);
         &raw mut (*deferred_code).base.deferred_code_label
@@ -4976,14 +3936,19 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let deferred_code = Zone::New_5c2a(
-            MaglevCompilationInfo::zone(Self::compilation_info(this)),
-            &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
-            deferred_code_gen,
-            args,
-            args_3,
-            args_4,
+        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
+        let a_2 = Self::compilation_info(this);
+        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
+        let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_8eb36>(
+            this_1,
+            detail_DeferredCodeInfoImpl_Lambda_8eb36::new_d097(
+                a_2,
+                a_3,
+                CheckValueEqualsString_GenerateCode_Lambda::to_fn(deferred_code_gen),
+                *args,
+                *args_3,
+                *args_4,
+            ),
         );
         MaglevCodeGenState::PushDeferredCode(Self::code_gen_state(this), deferred_code as *mut DeferredCodeInfo);
         &raw mut (*deferred_code).base.deferred_code_label
@@ -5004,18 +3969,23 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let deferred_code = Zone::New_b845(
-            MaglevCompilationInfo::zone(Self::compilation_info(this)),
-            &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
-            deferred_code_gen,
-            args,
-            args_3,
-            args_4,
-            args_5,
-            args_6,
-            args_7,
-            args_8,
+        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
+        let a_2 = Self::compilation_info(this);
+        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
+        let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_feee7>(
+            this_1,
+            detail_DeferredCodeInfoImpl_Lambda_feee7::new_Register_ref_ce1a(
+                a_2,
+                a_3,
+                StoreContextSlotWithWriteBarrier_GenerateCode_Lambda::to_fn(deferred_code_gen),
+                *args,
+                *args_3,
+                *args_4,
+                *args_5,
+                *args_6,
+                *args_7,
+                *args_8,
+            ),
         );
         MaglevCodeGenState::PushDeferredCode(Self::code_gen_state(this), deferred_code as *mut DeferredCodeInfo);
         &raw mut (*deferred_code).base.deferred_code_label
@@ -5030,12 +4000,17 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let deferred_code = Zone::New_a088(
-            MaglevCompilationInfo::zone(Self::compilation_info(this)),
-            &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
-            deferred_code_gen,
-            args,
+        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
+        let a_2 = Self::compilation_info(this);
+        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
+        let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_d3db8>(
+            this_1,
+            detail_DeferredCodeInfoImpl_Lambda_d3db8::new_CheckDerivedConstructResult_ptr(
+                a_2,
+                a_3,
+                CheckDerivedConstructResult_GenerateCode_Lambda::to_fn(deferred_code_gen),
+                *args,
+            ),
         );
         MaglevCodeGenState::PushDeferredCode(Self::code_gen_state(this), deferred_code as *mut DeferredCodeInfo);
         &raw mut (*deferred_code).base.deferred_code_label
@@ -5058,20 +4033,25 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let deferred_code = Zone::New_e120(
-            MaglevCompilationInfo::zone(Self::compilation_info(this)),
-            &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
-            deferred_code_gen,
-            args,
-            args_3,
-            args_4,
-            args_5,
-            args_6,
-            args_7,
-            args_8,
-            args_9,
-            args_10,
+        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
+        let a_2 = Self::compilation_info(this);
+        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
+        let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_896d3>(
+            this_1,
+            detail_DeferredCodeInfoImpl_Lambda_896d3::new_bfb2(
+                a_2,
+                a_3,
+                HasInPrototypeChain_GenerateCode_Lambda::to_fn(deferred_code_gen),
+                *args,
+                *args_3,
+                *args_4,
+                *args_5,
+                *args_6,
+                *args_7,
+                *args_8,
+                *args_9,
+                *args_10,
+            ),
         );
         MaglevCodeGenState::PushDeferredCode(Self::code_gen_state(this), deferred_code as *mut DeferredCodeInfo);
         &raw mut (*deferred_code).base.deferred_code_label
@@ -5090,16 +4070,21 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let deferred_code = Zone::New_8108(
-            MaglevCompilationInfo::zone(Self::compilation_info(this)),
-            &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
-            deferred_code_gen,
-            args,
-            args_3,
-            args_4,
-            args_5,
-            args_6,
+        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
+        let a_2 = Self::compilation_info(this);
+        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
+        let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_14c67>(
+            this_1,
+            detail_DeferredCodeInfoImpl_Lambda_14c67::new_ZoneLabelRef_ref_3ff3(
+                a_2,
+                a_3,
+                MaybeGrowFastElements_GenerateCode_Lambda::to_fn(deferred_code_gen),
+                *args,
+                *args_3,
+                *args_4,
+                *args_5,
+                *args_6,
+            ),
         );
         MaglevCodeGenState::PushDeferredCode(Self::code_gen_state(this), deferred_code as *mut DeferredCodeInfo);
         &raw mut (*deferred_code).base.deferred_code_label
@@ -5118,16 +4103,21 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let deferred_code = Zone::New_747a(
-            MaglevCompilationInfo::zone(Self::compilation_info(this)),
-            &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
-            deferred_code_gen,
-            args,
-            args_3,
-            args_4,
-            args_5,
-            args_6,
+        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
+        let a_2 = Self::compilation_info(this);
+        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
+        let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_a5e8c>(
+            this_1,
+            detail_DeferredCodeInfoImpl_Lambda_a5e8c::new_Register_ref_ebb3(
+                a_2,
+                a_3,
+                Int32ToNumber_GenerateCode_Lambda::to_fn(deferred_code_gen),
+                *args,
+                *args_3,
+                *args_4,
+                *args_5,
+                *args_6,
+            ),
         );
         MaglevCodeGenState::PushDeferredCode(Self::code_gen_state(this), deferred_code as *mut DeferredCodeInfo);
         &raw mut (*deferred_code).base.deferred_code_label
@@ -5145,15 +4135,20 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let deferred_code = Zone::New_eb47(
-            MaglevCompilationInfo::zone(Self::compilation_info(this)),
-            &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
-            deferred_code_gen,
-            args,
-            args_3,
-            args_4,
-            args_5,
+        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
+        let a_2 = Self::compilation_info(this);
+        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
+        let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_04300>(
+            this_1,
+            detail_DeferredCodeInfoImpl_Lambda_04300::new_Register_ref_e3bf(
+                a_2,
+                a_3,
+                Uint32ToNumber_GenerateCode_Lambda::to_fn(deferred_code_gen),
+                *args,
+                *args_3,
+                *args_4,
+                *args_5,
+            ),
         );
         MaglevCodeGenState::PushDeferredCode(Self::code_gen_state(this), deferred_code as *mut DeferredCodeInfo);
         &raw mut (*deferred_code).base.deferred_code_label
@@ -5171,15 +4166,20 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let deferred_code = Zone::New_6232(
-            MaglevCompilationInfo::zone(Self::compilation_info(this)),
-            &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
-            deferred_code_gen,
-            args,
-            args_3,
-            args_4,
-            args_5,
+        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
+        let a_2 = Self::compilation_info(this);
+        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
+        let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_7fbc9>(
+            this_1,
+            detail_DeferredCodeInfoImpl_Lambda_7fbc9::new_Register_ref_ae06(
+                a_2,
+                a_3,
+                IntPtrToNumber_GenerateCode_Lambda::to_fn(deferred_code_gen),
+                *args,
+                *args_3,
+                *args_4,
+                *args_5,
+            ),
         );
         MaglevCodeGenState::PushDeferredCode(Self::code_gen_state(this), deferred_code as *mut DeferredCodeInfo);
         &raw mut (*deferred_code).base.deferred_code_label
@@ -5195,13 +4195,18 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let deferred_code = Zone::New_d8c8(
-            MaglevCompilationInfo::zone(Self::compilation_info(this)),
-            &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
-            deferred_code_gen,
-            args,
-            args_3,
+        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
+        let a_2 = Self::compilation_info(this);
+        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
+        let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_e36f5>(
+            this_1,
+            detail_DeferredCodeInfoImpl_Lambda_e36f5::new_Register_ref_ZoneLabelRef_ref(
+                a_2,
+                a_3,
+                HoleyFloat64ToTagged_GenerateCode_Lambda::to_fn(deferred_code_gen),
+                *args,
+                *args_3,
+            ),
         );
         MaglevCodeGenState::PushDeferredCode(Self::code_gen_state(this), deferred_code as *mut DeferredCodeInfo);
         &raw mut (*deferred_code).base.deferred_code_label
@@ -5220,16 +4225,21 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let deferred_code = Zone::New_37cc(
-            MaglevCompilationInfo::zone(Self::compilation_info(this)),
-            &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
-            deferred_code_gen,
-            args,
-            args_3,
-            args_4,
-            args_5,
-            args_6,
+        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
+        let a_2 = Self::compilation_info(this);
+        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
+        let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_b916e>(
+            this_1,
+            detail_DeferredCodeInfoImpl_Lambda_b916e::new_Conversion_ff55(
+                a_2,
+                a_3,
+                ToNumberOrNumeric_GenerateCode_Lambda::to_fn(deferred_code_gen),
+                *args,
+                *args_3,
+                *args_4,
+                *args_5,
+                *args_6,
+            ),
         );
         MaglevCodeGenState::PushDeferredCode(Self::code_gen_state(this), deferred_code as *mut DeferredCodeInfo);
         &raw mut (*deferred_code).base.deferred_code_label
@@ -5244,12 +4254,17 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let deferred_code = Zone::New_76e8(
-            MaglevCompilationInfo::zone(Self::compilation_info(this)),
-            &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
-            deferred_code_gen,
-            args,
+        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
+        let a_2 = Self::compilation_info(this);
+        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
+        let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_2eff9>(
+            this_1,
+            detail_DeferredCodeInfoImpl_Lambda_2eff9::new_ThrowReferenceErrorIfTdzHole_ptr(
+                a_2,
+                a_3,
+                ThrowReferenceErrorIfTdzHole_GenerateCode_Lambda::to_fn(deferred_code_gen),
+                *args,
+            ),
         );
         MaglevCodeGenState::PushDeferredCode(Self::code_gen_state(this), deferred_code as *mut DeferredCodeInfo);
         &raw mut (*deferred_code).base.deferred_code_label
@@ -5264,12 +4279,17 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let deferred_code = Zone::New_75dd(
-            MaglevCompilationInfo::zone(Self::compilation_info(this)),
-            &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
-            deferred_code_gen,
-            args,
+        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
+        let a_2 = Self::compilation_info(this);
+        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
+        let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_0b099>(
+            this_1,
+            detail_DeferredCodeInfoImpl_Lambda_0b099::new_ThrowSuperNotCalledIfTdzHole_ptr(
+                a_2,
+                a_3,
+                ThrowSuperNotCalledIfTdzHole_GenerateCode_Lambda::to_fn(deferred_code_gen),
+                *args,
+            ),
         );
         MaglevCodeGenState::PushDeferredCode(Self::code_gen_state(this), deferred_code as *mut DeferredCodeInfo);
         &raw mut (*deferred_code).base.deferred_code_label
@@ -5284,12 +4304,17 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let deferred_code = Zone::New_10bd(
-            MaglevCompilationInfo::zone(Self::compilation_info(this)),
-            &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
-            deferred_code_gen,
-            args,
+        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
+        let a_2 = Self::compilation_info(this);
+        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
+        let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_a3ffe>(
+            this_1,
+            detail_DeferredCodeInfoImpl_Lambda_a3ffe::new_9e7a(
+                a_2,
+                a_3,
+                ThrowSuperAlreadyCalledIfNotTdzHole_GenerateCode_Lambda::to_fn(deferred_code_gen),
+                *args,
+            ),
         );
         MaglevCodeGenState::PushDeferredCode(Self::code_gen_state(this), deferred_code as *mut DeferredCodeInfo);
         &raw mut (*deferred_code).base.deferred_code_label
@@ -5304,12 +4329,17 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let deferred_code = Zone::New_594a(
-            MaglevCompilationInfo::zone(Self::compilation_info(this)),
-            &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
-            deferred_code_gen,
-            args,
+        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
+        let a_2 = Self::compilation_info(this);
+        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
+        let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_97260>(
+            this_1,
+            detail_DeferredCodeInfoImpl_Lambda_97260::new_ThrowIfNotCallable_ptr(
+                a_2,
+                a_3,
+                ThrowIfNotCallable_GenerateCode_Lambda::to_fn(deferred_code_gen),
+                *args,
+            ),
         );
         MaglevCodeGenState::PushDeferredCode(Self::code_gen_state(this), deferred_code as *mut DeferredCodeInfo);
         &raw mut (*deferred_code).base.deferred_code_label
@@ -5324,12 +4354,17 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let deferred_code = Zone::New_08e4(
-            MaglevCompilationInfo::zone(Self::compilation_info(this)),
-            &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
-            deferred_code_gen,
-            args,
+        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
+        let a_2 = Self::compilation_info(this);
+        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
+        let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_fcd64>(
+            this_1,
+            detail_DeferredCodeInfoImpl_Lambda_fcd64::new_ThrowIfNotSuperConstructor_ptr(
+                a_2,
+                a_3,
+                ThrowIfNotSuperConstructor_GenerateCode_Lambda::to_fn(deferred_code_gen),
+                *args,
+            ),
         );
         MaglevCodeGenState::PushDeferredCode(Self::code_gen_state(this), deferred_code as *mut DeferredCodeInfo);
         &raw mut (*deferred_code).base.deferred_code_label
@@ -5347,15 +4382,20 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let deferred_code = Zone::New_3879(
-            MaglevCompilationInfo::zone(Self::compilation_info(this)),
-            &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
-            deferred_code_gen,
-            args,
-            args_3,
-            args_4,
-            args_5,
+        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
+        let a_2 = Self::compilation_info(this);
+        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
+        let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_a0a88>(
+            this_1,
+            detail_DeferredCodeInfoImpl_Lambda_a0a88::new_ZoneLabelRef_ref_12e5(
+                a_2,
+                a_3,
+                CheckedInternalizedString_GenerateCode_Lambda::to_fn(deferred_code_gen),
+                *args,
+                *args_3,
+                *args_4,
+                *args_5,
+            ),
         );
         MaglevCodeGenState::PushDeferredCode(Self::code_gen_state(this), deferred_code as *mut DeferredCodeInfo);
         &raw mut (*deferred_code).base.deferred_code_label
@@ -5364,30 +4404,37 @@ impl MaglevAssembler {
     #[inline]
     pub unsafe fn MakeDeferredCode_Lambda_c27b(
         this: *mut Self,
-        deferred_code_gen: *mut GenerateTransitionElementsKind_TransitionElementsKindOrCheckMap_Lambda,
+        deferred_code_gen: *mut GenerateTransitionElementsKind_Lambda<TransitionElementsKindOrCheckMap>,
         args: *mut Register,
         args_3: *mut Register,
         args_4: *const RegisterSnapshot,
         args_5: *const MapRef,
         args_6: *mut bool,
         args_7: *mut ZoneLabelRef,
-        args_8: *mut optional_Register,
+        args_8: *mut __Cr_optional_15d95<Register>,
     ) -> *mut Label {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let deferred_code = Zone::New_bf37(
-            MaglevCompilationInfo::zone(Self::compilation_info(this)),
-            &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
-            deferred_code_gen,
-            args,
-            args_3,
-            args_4,
-            args_5,
-            args_6,
-            args_7,
-            args_8,
+        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
+        let a_2 = Self::compilation_info(this);
+        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
+        let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_3535b>(
+            this_1,
+            detail_DeferredCodeInfoImpl_Lambda_3535b::new_Register_ref_6fe0(
+                a_2,
+                a_3,
+                GenerateTransitionElementsKind_Lambda::<TransitionElementsKindOrCheckMap>::local_to_fn_const_1b49f(
+                    deferred_code_gen,
+                ),
+                *args,
+                *args_3,
+                *args_4,
+                *args_5,
+                *args_6,
+                *args_7,
+                *args_8,
+            ),
         );
         MaglevCodeGenState::PushDeferredCode(Self::code_gen_state(this), deferred_code as *mut DeferredCodeInfo);
         &raw mut (*deferred_code).base.deferred_code_label
@@ -5396,30 +4443,37 @@ impl MaglevAssembler {
     #[inline]
     pub unsafe fn MakeDeferredCode_Lambda_7675(
         this: *mut Self,
-        deferred_code_gen: *mut GenerateTransitionElementsKind_TransitionElementsKind_Lambda,
+        deferred_code_gen: *mut GenerateTransitionElementsKind_Lambda<TransitionElementsKind>,
         args: *mut Register,
         args_3: *mut Register,
         args_4: *const RegisterSnapshot,
         args_5: *const MapRef,
         args_6: *mut bool,
         args_7: *mut ZoneLabelRef,
-        args_8: *mut optional_Register,
+        args_8: *mut __Cr_optional_15d95<Register>,
     ) -> *mut Label {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let deferred_code = Zone::New_947a(
-            MaglevCompilationInfo::zone(Self::compilation_info(this)),
-            &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
-            deferred_code_gen,
-            args,
-            args_3,
-            args_4,
-            args_5,
-            args_6,
-            args_7,
-            args_8,
+        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
+        let a_2 = Self::compilation_info(this);
+        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
+        let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_b787d>(
+            this_1,
+            detail_DeferredCodeInfoImpl_Lambda_b787d::new_Register_ref_b37f(
+                a_2,
+                a_3,
+                GenerateTransitionElementsKind_Lambda::<TransitionElementsKind>::local_to_fn_const_0d5df(
+                    deferred_code_gen,
+                ),
+                *args,
+                *args_3,
+                *args_4,
+                *args_5,
+                *args_6,
+                *args_7,
+                *args_8,
+            ),
         );
         MaglevCodeGenState::PushDeferredCode(Self::code_gen_state(this), deferred_code as *mut DeferredCodeInfo);
         &raw mut (*deferred_code).base.deferred_code_label
@@ -5435,13 +4489,18 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let deferred_code = Zone::New_5205(
-            MaglevCompilationInfo::zone(Self::compilation_info(this)),
-            &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
-            deferred_code_gen,
-            args,
-            args_3,
+        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
+        let a_2 = Self::compilation_info(this);
+        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
+        let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_4f35e>(
+            this_1,
+            detail_DeferredCodeInfoImpl_Lambda_4f35e::new_ZoneLabelRef_ref_901e(
+                a_2,
+                a_3,
+                HandleNoHeapWritesInterrupt_GenerateCode_Lambda::to_fn(deferred_code_gen),
+                *args,
+                *args_3,
+            ),
         );
         MaglevCodeGenState::PushDeferredCode(Self::code_gen_state(this), deferred_code as *mut DeferredCodeInfo);
         &raw mut (*deferred_code).base.deferred_code_label
@@ -5459,15 +4518,20 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let deferred_code = Zone::New_924a(
-            MaglevCompilationInfo::zone(Self::compilation_info(this)),
-            &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
-            deferred_code_gen,
-            args,
-            args_3,
-            args_4,
-            args_5,
+        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
+        let a_2 = Self::compilation_info(this);
+        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
+        let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_0bf56>(
+            this_1,
+            detail_DeferredCodeInfoImpl_Lambda_0bf56::new_XMMRegister_ref_a483(
+                a_2,
+                a_3,
+                MaglevAssembler_JumpIfUndefinedNan_Lambda::to_fn(deferred_code_gen),
+                *args,
+                *args_3,
+                *args_4,
+                *args_5,
+            ),
         );
         MaglevCodeGenState::PushDeferredCode(Self::code_gen_state(this), deferred_code as *mut DeferredCodeInfo);
         &raw mut (*deferred_code).base.deferred_code_label
@@ -5485,15 +4549,20 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let deferred_code = Zone::New_e9a2(
-            MaglevCompilationInfo::zone(Self::compilation_info(this)),
-            &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
-            deferred_code_gen,
-            args,
-            args_3,
-            args_4,
-            args_5,
+        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
+        let a_2 = Self::compilation_info(this);
+        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
+        let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_e9484>(
+            this_1,
+            detail_DeferredCodeInfoImpl_Lambda_e9484::new_XMMRegister_ref_0469(
+                a_2,
+                a_3,
+                MaglevAssembler_JumpIfHoleNan_Lambda::to_fn(deferred_code_gen),
+                *args,
+                *args_3,
+                *args_4,
+                *args_5,
+            ),
         );
         MaglevCodeGenState::PushDeferredCode(Self::code_gen_state(this), deferred_code as *mut DeferredCodeInfo);
         &raw mut (*deferred_code).base.deferred_code_label
@@ -5512,16 +4581,21 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let deferred_code = Zone::New_5e04(
-            MaglevCompilationInfo::zone(Self::compilation_info(this)),
-            &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
-            deferred_code_gen,
-            args,
-            args_3,
-            args_4,
-            args_5,
-            args_6,
+        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
+        let a_2 = Self::compilation_info(this);
+        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
+        let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_ab1a9>(
+            this_1,
+            detail_DeferredCodeInfoImpl_Lambda_ab1a9::new_cfb3(
+                a_2,
+                a_3,
+                MaglevAssembler_StringFromCharCode_Lambda::to_fn(deferred_code_gen),
+                *args,
+                *args_3,
+                *args_4,
+                *args_5,
+                *args_6,
+            ),
         );
         MaglevCodeGenState::PushDeferredCode(Self::code_gen_state(this), deferred_code as *mut DeferredCodeInfo);
         &raw mut (*deferred_code).base.deferred_code_label
@@ -5541,17 +4615,22 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let deferred_code = Zone::New_253d(
-            MaglevCompilationInfo::zone(Self::compilation_info(this)),
-            &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
-            deferred_code_gen,
-            args,
-            args_3,
-            args_4,
-            args_5,
-            args_6,
-            args_7,
+        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
+        let a_2 = Self::compilation_info(this);
+        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
+        let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_dabb1>(
+            this_1,
+            detail_DeferredCodeInfoImpl_Lambda_dabb1::new_Mode_ref_ca83(
+                a_2,
+                a_3,
+                MaglevAssembler_StringCharCodeOrCodePointAt_Lambda::to_fn(deferred_code_gen),
+                *args,
+                *args_3,
+                *args_4,
+                *args_5,
+                *args_6,
+                *args_7,
+            ),
         );
         MaglevCodeGenState::PushDeferredCode(Self::code_gen_state(this), deferred_code as *mut DeferredCodeInfo);
         &raw mut (*deferred_code).base.deferred_code_label
@@ -5568,14 +4647,19 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let deferred_code = Zone::New_1683(
-            MaglevCompilationInfo::zone(Self::compilation_info(this)),
-            &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
-            deferred_code_gen,
-            args,
-            args_3,
-            args_4,
+        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
+        let a_2 = Self::compilation_info(this);
+        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
+        let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_63de3>(
+            this_1,
+            detail_DeferredCodeInfoImpl_Lambda_63de3::new_XMMRegister_ref_7960(
+                a_2,
+                a_3,
+                MaglevAssembler_TruncateDoubleToInt32_Lambda::to_fn(deferred_code_gen),
+                *args,
+                *args_3,
+                *args_4,
+            ),
         );
         MaglevCodeGenState::PushDeferredCode(Self::code_gen_state(this), deferred_code as *mut DeferredCodeInfo);
         &raw mut (*deferred_code).base.deferred_code_label
@@ -5594,16 +4678,21 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let deferred_code = Zone::New_3249(
-            MaglevCompilationInfo::zone(Self::compilation_info(this)),
-            &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
-            deferred_code_gen,
-            args,
-            args_3,
-            args_4,
-            args_5,
-            args_6,
+        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
+        let a_2 = Self::compilation_info(this);
+        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
+        let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_cb3aa>(
+            this_1,
+            detail_DeferredCodeInfoImpl_Lambda_cb3aa::new_ZoneLabelRef_ref_2b96(
+                a_2,
+                a_3,
+                LoadDictionaryField_GenerateCode_Lambda::to_fn(deferred_code_gen),
+                *args,
+                *args_3,
+                *args_4,
+                *args_5,
+                *args_6,
+            ),
         );
         MaglevCodeGenState::PushDeferredCode(Self::code_gen_state(this), deferred_code as *mut DeferredCodeInfo);
         &raw mut (*deferred_code).base.deferred_code_label
@@ -5620,14 +4709,19 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let deferred_code = Zone::New_45a7(
-            MaglevCompilationInfo::zone(Self::compilation_info(this)),
-            &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
-            deferred_code_gen,
-            args,
-            args_3,
-            args_4,
+        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
+        let a_2 = Self::compilation_info(this);
+        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
+        let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_d6650>(
+            this_1,
+            detail_DeferredCodeInfoImpl_Lambda_d6650::new_ZoneLabelRef_ref_d7c4(
+                a_2,
+                a_3,
+                Int32Divide_GenerateCode_Lambda::to_fn(deferred_code_gen),
+                *args,
+                *args_3,
+                *args_4,
+            ),
         );
         MaglevCodeGenState::PushDeferredCode(Self::code_gen_state(this), deferred_code as *mut DeferredCodeInfo);
         &raw mut (*deferred_code).base.deferred_code_label
@@ -5644,14 +4738,19 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let deferred_code = Zone::New_b87c(
-            MaglevCompilationInfo::zone(Self::compilation_info(this)),
-            &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
-            deferred_code_gen,
-            args,
-            args_3,
-            args_4,
+        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
+        let a_2 = Self::compilation_info(this);
+        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
+        let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_d8f4b>(
+            this_1,
+            detail_DeferredCodeInfoImpl_Lambda_d8f4b::new_ZoneLabelRef_ref_0825(
+                a_2,
+                a_3,
+                Int32ModulusWithOverflow_GenerateCode_Lambda_495::to_fn(deferred_code_gen),
+                *args,
+                *args_3,
+                *args_4,
+            ),
         );
         MaglevCodeGenState::PushDeferredCode(Self::code_gen_state(this), deferred_code as *mut DeferredCodeInfo);
         &raw mut (*deferred_code).base.deferred_code_label
@@ -5669,15 +4768,20 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let deferred_code = Zone::New_104f(
-            MaglevCompilationInfo::zone(Self::compilation_info(this)),
-            &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
-            deferred_code_gen,
-            args,
-            args_3,
-            args_4,
-            args_5,
+        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
+        let a_2 = Self::compilation_info(this);
+        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
+        let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_38333>(
+            this_1,
+            detail_DeferredCodeInfoImpl_Lambda_38333::new_ZoneLabelRef_ref_7c63(
+                a_2,
+                a_3,
+                Int32ModulusWithOverflow_GenerateCode_Lambda_507::to_fn(deferred_code_gen),
+                *args,
+                *args_3,
+                *args_4,
+                *args_5,
+            ),
         );
         MaglevCodeGenState::PushDeferredCode(Self::code_gen_state(this), deferred_code as *mut DeferredCodeInfo);
         &raw mut (*deferred_code).base.deferred_code_label
@@ -5694,14 +4798,19 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let deferred_code = Zone::New_f10e(
-            MaglevCompilationInfo::zone(Self::compilation_info(this)),
-            &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
-            deferred_code_gen,
-            args,
-            args_3,
-            args_4,
+        let this_1 = MaglevCompilationInfo::zone(Self::compilation_info(this));
+        let a_2 = Self::compilation_info(this);
+        let a_3 = MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope);
+        let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_Lambda_89e1b>(
+            this_1,
+            detail_DeferredCodeInfoImpl_Lambda_89e1b::new_ZoneLabelRef_ref_827d(
+                a_2,
+                a_3,
+                Int32DivideWithOverflow_GenerateCode_Lambda::to_fn(deferred_code_gen),
+                *args,
+                *args_3,
+                *args_4,
+            ),
         );
         MaglevCodeGenState::PushDeferredCode(Self::code_gen_state(this), deferred_code as *mut DeferredCodeInfo);
         &raw mut (*deferred_code).base.deferred_code_label
@@ -5720,16 +4829,18 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let deferred_code = Zone::New_6053(
+        let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_fn_ref_ee403>(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
-            &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
-            deferred_code_gen,
-            args,
-            args_3,
-            args_4,
-            args_5,
-            args_6,
+            detail_DeferredCodeInfoImpl_fn_ref_ee403::new_0344(
+                Self::compilation_info(this),
+                MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
+                deferred_code_gen,
+                *args,
+                *args_3,
+                *args_4,
+                *args_5,
+                *args_6,
+            ),
         );
         MaglevCodeGenState::PushDeferredCode(Self::code_gen_state(this), deferred_code as *mut DeferredCodeInfo);
         &raw mut (*deferred_code).base.deferred_code_label
@@ -5748,16 +4859,18 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let deferred_code = Zone::New_d1fd(
+        let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_fn_ref_f5983>(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
-            &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
-            deferred_code_gen,
-            args,
-            args_3,
-            args_4,
-            args_5,
-            args_6,
+            detail_DeferredCodeInfoImpl_fn_ref_f5983::new_70bb(
+                Self::compilation_info(this),
+                MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
+                deferred_code_gen,
+                *args,
+                *args_3,
+                *args_4,
+                *args_5,
+                *args_6,
+            ),
         );
         MaglevCodeGenState::PushDeferredCode(Self::code_gen_state(this), deferred_code as *mut DeferredCodeInfo);
         &raw mut (*deferred_code).base.deferred_code_label
@@ -5774,14 +4887,16 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let deferred_code = Zone::New_72ba(
+        let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_fn_ref_1674b>(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
-            &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
-            deferred_code_gen,
-            args,
-            args_3,
-            args_4,
+            detail_DeferredCodeInfoImpl_fn_ref_1674b::new_ZoneLabelRef_ref_8388(
+                Self::compilation_info(this),
+                MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
+                deferred_code_gen,
+                *args,
+                *args_3,
+                *args_4,
+            ),
         );
         MaglevCodeGenState::PushDeferredCode(Self::code_gen_state(this), deferred_code as *mut DeferredCodeInfo);
         &raw mut (*deferred_code).base.deferred_code_label
@@ -5800,16 +4915,18 @@ impl MaglevAssembler {
         rt::local!(scratch_scope, MaglevAssembler_TemporaryRegisterScope);
         MaglevAssembler_TemporaryRegisterScope::ctor(scratch_scope, this);
         let _scratch_scope = rt::guard(scratch_scope);
-        let deferred_code = Zone::New_90a7(
+        let deferred_code = Zone::internal_New_T_102_41a51::<detail_DeferredCodeInfoImpl_fn_ref_8622a>(
             MaglevCompilationInfo::zone(Self::compilation_info(this)),
-            &mut Self::compilation_info(this),
-            &mut MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
-            deferred_code_gen,
-            args,
-            args_3,
-            args_4,
-            args_5,
-            args_6,
+            detail_DeferredCodeInfoImpl_fn_ref_8622a::new_ZoneLabelRef_ref_57c4(
+                Self::compilation_info(this),
+                MaglevAssembler_TemporaryRegisterScope::CopyForDefer(scratch_scope),
+                deferred_code_gen,
+                *args,
+                *args_3,
+                *args_4,
+                *args_5,
+                *args_6,
+            ),
         );
         MaglevCodeGenState::PushDeferredCode(Self::code_gen_state(this), deferred_code as *mut DeferredCodeInfo);
         &raw mut (*deferred_code).base.deferred_code_label
@@ -5831,7 +4948,11 @@ impl MaglevAssembler {
         if FlagValues::code_comments.to_bool() {
             AssemblerBase::RecordComment(
                 this as *mut AssemblerBase,
-                string_view { __data_: c"-- Jump to deferred code".as_ptr(), __size_: 24 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"-- Jump to deferred code".as_ptr(),
+                    __size_: 24,
+                    _of: std::marker::PhantomData,
+                },
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_db72f.p() }),
             );
         }
@@ -5856,7 +4977,11 @@ impl MaglevAssembler {
         if FlagValues::code_comments.to_bool() {
             AssemblerBase::RecordComment(
                 this as *mut AssemblerBase,
-                string_view { __data_: c"-- Jump to deferred code".as_ptr(), __size_: 24 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"-- Jump to deferred code".as_ptr(),
+                    __size_: 24,
+                    _of: std::marker::PhantomData,
+                },
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_9bb6f.p() }),
             );
         }
@@ -5881,7 +5006,11 @@ impl MaglevAssembler {
         if FlagValues::code_comments.to_bool() {
             AssemblerBase::RecordComment(
                 this as *mut AssemblerBase,
-                string_view { __data_: c"-- Jump to deferred code".as_ptr(), __size_: 24 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"-- Jump to deferred code".as_ptr(),
+                    __size_: 24,
+                    _of: std::marker::PhantomData,
+                },
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_dbd00.p() }),
             );
         }
@@ -5909,7 +5038,11 @@ impl MaglevAssembler {
         if FlagValues::code_comments.to_bool() {
             AssemblerBase::RecordComment(
                 this as *mut AssemblerBase,
-                string_view { __data_: c"-- Jump to deferred code".as_ptr(), __size_: 24 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"-- Jump to deferred code".as_ptr(),
+                    __size_: 24,
+                    _of: std::marker::PhantomData,
+                },
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_bd2a9.p() }),
             );
         }
@@ -5949,7 +5082,11 @@ impl MaglevAssembler {
         if FlagValues::code_comments.to_bool() {
             AssemblerBase::RecordComment(
                 this as *mut AssemblerBase,
-                string_view { __data_: c"-- Jump to deferred code".as_ptr(), __size_: 24 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"-- Jump to deferred code".as_ptr(),
+                    __size_: 24,
+                    _of: std::marker::PhantomData,
+                },
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_e6fbd.p() }),
             );
         }
@@ -5987,7 +5124,11 @@ impl MaglevAssembler {
         if FlagValues::code_comments.to_bool() {
             AssemblerBase::RecordComment(
                 this as *mut AssemblerBase,
-                string_view { __data_: c"-- Jump to deferred code".as_ptr(), __size_: 24 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"-- Jump to deferred code".as_ptr(),
+                    __size_: 24,
+                    _of: std::marker::PhantomData,
+                },
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_3aa59.p() }),
             );
         }
@@ -6009,7 +5150,11 @@ impl MaglevAssembler {
         if FlagValues::code_comments.to_bool() {
             AssemblerBase::RecordComment(
                 this as *mut AssemblerBase,
-                string_view { __data_: c"-- Jump to deferred code".as_ptr(), __size_: 24 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"-- Jump to deferred code".as_ptr(),
+                    __size_: 24,
+                    _of: std::marker::PhantomData,
+                },
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_d696f.p() }),
             );
         }
@@ -6026,7 +5171,11 @@ impl MaglevAssembler {
         if FlagValues::code_comments.to_bool() {
             AssemblerBase::RecordComment(
                 this as *mut AssemblerBase,
-                string_view { __data_: c"-- Jump to deferred code".as_ptr(), __size_: 24 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"-- Jump to deferred code".as_ptr(),
+                    __size_: 24,
+                    _of: std::marker::PhantomData,
+                },
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_e907a.p() }),
             );
         }
@@ -6043,7 +5192,11 @@ impl MaglevAssembler {
         if FlagValues::code_comments.to_bool() {
             AssemblerBase::RecordComment(
                 this as *mut AssemblerBase,
-                string_view { __data_: c"-- Jump to deferred code".as_ptr(), __size_: 24 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"-- Jump to deferred code".as_ptr(),
+                    __size_: 24,
+                    _of: std::marker::PhantomData,
+                },
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_eb833.p() }),
             );
         }
@@ -6064,7 +5217,11 @@ impl MaglevAssembler {
         if FlagValues::code_comments.to_bool() {
             AssemblerBase::RecordComment(
                 this as *mut AssemblerBase,
-                string_view { __data_: c"-- Jump to deferred code".as_ptr(), __size_: 24 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"-- Jump to deferred code".as_ptr(),
+                    __size_: 24,
+                    _of: std::marker::PhantomData,
+                },
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_d1687.p() }),
             );
         }
@@ -6088,7 +5245,11 @@ impl MaglevAssembler {
         if FlagValues::code_comments.to_bool() {
             AssemblerBase::RecordComment(
                 this as *mut AssemblerBase,
-                string_view { __data_: c"-- Jump to deferred code".as_ptr(), __size_: 24 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"-- Jump to deferred code".as_ptr(),
+                    __size_: 24,
+                    _of: std::marker::PhantomData,
+                },
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_4bdd1.p() }),
             );
         }
@@ -6112,7 +5273,11 @@ impl MaglevAssembler {
         if FlagValues::code_comments.to_bool() {
             AssemblerBase::RecordComment(
                 this as *mut AssemblerBase,
-                string_view { __data_: c"-- Jump to deferred code".as_ptr(), __size_: 24 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"-- Jump to deferred code".as_ptr(),
+                    __size_: 24,
+                    _of: std::marker::PhantomData,
+                },
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_3f48c.p() }),
             );
         }
@@ -6136,7 +5301,11 @@ impl MaglevAssembler {
         if FlagValues::code_comments.to_bool() {
             AssemblerBase::RecordComment(
                 this as *mut AssemblerBase,
-                string_view { __data_: c"-- Jump to deferred code".as_ptr(), __size_: 24 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"-- Jump to deferred code".as_ptr(),
+                    __size_: 24,
+                    _of: std::marker::PhantomData,
+                },
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_3d123.p() }),
             );
         }
@@ -6161,7 +5330,11 @@ impl MaglevAssembler {
         if FlagValues::code_comments.to_bool() {
             AssemblerBase::RecordComment(
                 this as *mut AssemblerBase,
-                string_view { __data_: c"-- Jump to deferred code".as_ptr(), __size_: 24 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"-- Jump to deferred code".as_ptr(),
+                    __size_: 24,
+                    _of: std::marker::PhantomData,
+                },
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_92299.p() }),
             );
         }
@@ -6185,7 +5358,11 @@ impl MaglevAssembler {
         if FlagValues::code_comments.to_bool() {
             AssemblerBase::RecordComment(
                 this as *mut AssemblerBase,
-                string_view { __data_: c"-- Jump to deferred code".as_ptr(), __size_: 24 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"-- Jump to deferred code".as_ptr(),
+                    __size_: 24,
+                    _of: std::marker::PhantomData,
+                },
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_bca9d.p() }),
             );
         }
@@ -6211,7 +5388,11 @@ impl MaglevAssembler {
         if FlagValues::code_comments.to_bool() {
             AssemblerBase::RecordComment(
                 this as *mut AssemblerBase,
-                string_view { __data_: c"-- Jump to deferred code".as_ptr(), __size_: 24 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"-- Jump to deferred code".as_ptr(),
+                    __size_: 24,
+                    _of: std::marker::PhantomData,
+                },
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_164ae.p() }),
             );
         }
@@ -6237,7 +5418,11 @@ impl MaglevAssembler {
         if FlagValues::code_comments.to_bool() {
             AssemblerBase::RecordComment(
                 this as *mut AssemblerBase,
-                string_view { __data_: c"-- Jump to deferred code".as_ptr(), __size_: 24 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"-- Jump to deferred code".as_ptr(),
+                    __size_: 24,
+                    _of: std::marker::PhantomData,
+                },
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_8784c.p() }),
             );
         }
@@ -6261,7 +5446,11 @@ impl MaglevAssembler {
         if FlagValues::code_comments.to_bool() {
             AssemblerBase::RecordComment(
                 this as *mut AssemblerBase,
-                string_view { __data_: c"-- Jump to deferred code".as_ptr(), __size_: 24 },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"-- Jump to deferred code".as_ptr(),
+                    __size_: 24,
+                    _of: std::marker::PhantomData,
+                },
                 SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_059e9.p() }),
             );
         }
@@ -6285,14 +5474,16 @@ pub unsafe fn AllocateSlow_i32(
 ) {
     // Remove {object} from snapshot, since it is the returned allocated
     // HeapObject.
-    RegListBase_Register::clear(&raw mut register_snapshot.live_registers, object);
-    RegListBase_Register::clear(&raw mut register_snapshot.live_tagged_registers, object);
+    RegListBase::<Register>::clear(&raw mut register_snapshot.live_registers, object);
+    RegListBase::<Register>::clear(&raw mut register_snapshot.live_tagged_registers, object);
     {
         let mut save_register_state = SaveRegisterStateForCall::new(masm, register_snapshot);
         let _save_register_state = rt::guard(&raw mut save_register_state);
         MaglevAssembler::Move(
             masm,
-            StaticCallInterfaceDescriptor_AllocateDescriptor::GetRegisterParameter(AllocateDescriptor::kRequestedSize),
+            StaticCallInterfaceDescriptor::<AllocateDescriptor>::internal_GetRegisterParameter_i32_3b7b4(
+                AllocateDescriptor::kRequestedSize,
+            ),
             size_in_bytes,
         );
         MaglevAssembler::CallBuiltin(masm, builtin);
@@ -6324,14 +5515,16 @@ pub unsafe fn AllocateSlow_Register(
 ) {
     // Remove {object} from snapshot, since it is the returned allocated
     // HeapObject.
-    RegListBase_Register::clear(&raw mut register_snapshot.live_registers, object);
-    RegListBase_Register::clear(&raw mut register_snapshot.live_tagged_registers, object);
+    RegListBase::<Register>::clear(&raw mut register_snapshot.live_registers, object);
+    RegListBase::<Register>::clear(&raw mut register_snapshot.live_tagged_registers, object);
     {
         let mut save_register_state = SaveRegisterStateForCall::new(masm, register_snapshot);
         let _save_register_state = rt::guard(&raw mut save_register_state);
         MaglevAssembler::Move_Register(
             masm,
-            StaticCallInterfaceDescriptor_AllocateDescriptor::GetRegisterParameter(AllocateDescriptor::kRequestedSize),
+            StaticCallInterfaceDescriptor::<AllocateDescriptor>::internal_GetRegisterParameter_i32_3b7b4(
+                AllocateDescriptor::kRequestedSize,
+            ),
             size_in_bytes,
         );
         MaglevAssembler::CallBuiltin(masm, builtin);
@@ -6385,9 +5578,11 @@ impl MaglevAssembler {
         }
         match NodeBase::opcode(&raw const (*value).base.base) {
             opcode::kSmiConstant | opcode::kHeapConstant => true,
-            opcode::kRootConstant => MacroAssemblerBase::CanBeImmediate(RootConstant::index(
-                NodeBase::Cast_RootConstant(&raw mut (*value).base.base),
-            )),
+            opcode::kRootConstant => {
+                MacroAssemblerBase::CanBeImmediate(RootConstant::index(NodeBase::Cast::<RootConstant>(
+                    &raw mut (*value).base.base,
+                )))
+            }
             _ => false,
         }
     }
@@ -6611,79 +5806,85 @@ impl MaglevAssembler {
     }
 }
 
-pub unsafe fn PushArgumentsForBuiltin_41fe(mut masm: *mut MaglevAssembler, mut args: tuple_9ccf) {
-    apply_Lambda_234f(&mut PushArgumentsForBuiltin_41fe_Lambda { masm: &raw mut masm }, &raw mut args);
+pub unsafe fn PushArgumentsForBuiltin_41fe(
+    mut masm: *mut MaglevAssembler,
+    mut args: __Cr_tuple_39ed7<transform_view<CallWithSpread_args_no_spread_Lambda>>,
+) {
+    apply_Lambda_234f(
+        &mut PushArgumentsForBuiltin_41fe_Lambda { masm: &raw mut masm, _of: std::marker::PhantomData },
+        &raw mut args,
+    );
 }
 
-pub unsafe fn PushArgumentsForBuiltin_8678(mut masm: *mut MaglevAssembler, mut args: tuple_7bad) {
-    apply_Lambda_016f(&mut PushArgumentsForBuiltin_8678_Lambda { masm: &raw mut masm }, &raw mut args);
+pub unsafe fn PushArgumentsForBuiltin_8678(
+    mut masm: *mut MaglevAssembler,
+    mut args: __Cr_tuple_39ed7<transform_view<ConstructWithSpread_args_no_spread_Lambda>>,
+) {
+    apply_Lambda_016f(
+        &mut PushArgumentsForBuiltin_8678_Lambda { masm: &raw mut masm, _of: std::marker::PhantomData },
+        &raw mut args,
+    );
 }
 
-pub unsafe fn PushArgumentsForBuiltin_a8a4(mut masm: *mut MaglevAssembler, mut args: tuple_Handle_FeedbackVector) {
-    apply_Lambda_047b(&mut PushArgumentsForBuiltin_a8a4_Lambda { masm: &raw mut masm }, &raw mut args);
+pub unsafe fn PushArgumentsForBuiltin<Descriptor: Copy, const N: i32>(
+    mut masm: *mut MaglevAssembler,
+    mut args: __Cr_tuple_39ed7<Handle<FeedbackVector>>,
+) {
+    apply_Lambda_ref_tuple_Handle_FeedbackVector_ref_1370::<Descriptor, N>(
+        &mut PushArgumentsForBuiltin_Lambda::<Descriptor, Handle<FeedbackVector>> {
+            masm: &raw mut masm,
+            _of: std::marker::PhantomData,
+        },
+        &raw mut args,
+    );
 }
 
-pub unsafe fn PushArgumentsForBuiltin_c05e(mut masm: *mut MaglevAssembler, mut args: tuple_bb99) {
-    apply_Lambda_e73c(&mut PushArgumentsForBuiltin_c05e_Lambda { masm: &raw mut masm }, &raw mut args);
-}
-
-pub unsafe fn PushArgumentsForBuiltin_ae4c(mut masm: *mut MaglevAssembler, mut args: tuple_Handle_FeedbackVector) {
-    apply_Lambda_8a23(&mut PushArgumentsForBuiltin_ae4c_Lambda { masm: &raw mut masm }, &raw mut args);
-}
-
-pub unsafe fn PushArgumentsForBuiltin_ede6(mut masm: *mut MaglevAssembler, mut args: tuple_Handle_FeedbackVector) {
-    apply_Lambda_c686(&mut PushArgumentsForBuiltin_ede6_Lambda { masm: &raw mut masm }, &raw mut args);
-}
-
-pub unsafe fn PushArgumentsForBuiltin_f8fd(mut masm: *mut MaglevAssembler, mut args: tuple_Handle_FeedbackVector) {
-    apply_Lambda_7af2(&mut PushArgumentsForBuiltin_f8fd_Lambda { masm: &raw mut masm }, &raw mut args);
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PushArgumentsForBuiltin_ae4c_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PushArgumentsForBuiltin_f8fd_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PushArgumentsForBuiltin_ede6_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PushArgumentsForBuiltin_a8a4_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
+pub unsafe fn PushArgumentsForBuiltin_c05e(
+    mut masm: *mut MaglevAssembler,
+    mut args: __Cr_tuple_39ed7<ranges_transform_view_iota_view_i32_i32_Lambda_7d220>,
+) {
+    apply_Lambda_e73c(
+        &mut PushArgumentsForBuiltin_Lambda::<
+            Construct_WithFeedbackDescriptor,
+            ranges_transform_view_iota_view_i32_i32_Lambda_7d220,
+        > {
+            masm: &raw mut masm,
+            _of: std::marker::PhantomData,
+        },
+        &raw mut args,
+    );
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct PushArgumentsForBuiltin_41fe_Lambda {
+pub struct PushArgumentsForBuiltin_Lambda<Descriptor, Args0> {
     pub masm: *mut *mut MaglevAssembler,
+    pub _of: std::marker::PhantomData<(Descriptor, Args0)>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PushArgumentsForBuiltin_8678_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
+pub type PushArgumentsForBuiltin_ae4c_Lambda =
+    PushArgumentsForBuiltin_Lambda<Construct_WithFeedbackDescriptor, Handle<FeedbackVector>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PushArgumentsForBuiltin_c05e_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
+pub type PushArgumentsForBuiltin_f8fd_Lambda =
+    PushArgumentsForBuiltin_Lambda<ForInNextDescriptor, Handle<FeedbackVector>>;
+
+pub type PushArgumentsForBuiltin_ede6_Lambda =
+    PushArgumentsForBuiltin_Lambda<DefineKeyedOwnWithVectorDescriptor, Handle<FeedbackVector>>;
+
+pub type PushArgumentsForBuiltin_a8a4_Lambda =
+    PushArgumentsForBuiltin_Lambda<ConstructWithSpread_WithFeedbackDescriptor, Handle<FeedbackVector>>;
+
+pub type PushArgumentsForBuiltin_41fe_Lambda =
+    PushArgumentsForBuiltin_Lambda<CallWithSpreadDescriptor, transform_view<CallWithSpread_args_no_spread_Lambda>>;
+
+pub type PushArgumentsForBuiltin_8678_Lambda = PushArgumentsForBuiltin_Lambda<
+    ConstructWithSpread_WithFeedbackDescriptor,
+    transform_view<ConstructWithSpread_args_no_spread_Lambda>,
+>;
 
 impl PushArgumentsForBuiltin_41fe_Lambda {
     #[inline]
-    pub unsafe fn call_ec21(this: *const Self, stack_args: ranges_transform_view_iota_view_i32_i32_Lambda_9a615) {
+    pub unsafe fn call_ec21(this: *const Self, stack_args: transform_view<CallWithSpread_args_no_spread_Lambda>) {
         if CallWithSpreadDescriptor::kStackArgumentOrder == stack_argument_order::kDefault {
             MaglevAssembler::Push_7490(*(*this).masm, stack_args);
         } else {
@@ -6694,7 +5895,7 @@ impl PushArgumentsForBuiltin_41fe_Lambda {
 
 impl PushArgumentsForBuiltin_8678_Lambda {
     #[inline]
-    pub unsafe fn call_b67d(this: *const Self, stack_args: ranges_transform_view_iota_view_i32_i32_Lambda_5fc42) {
+    pub unsafe fn call_b67d(this: *const Self, stack_args: transform_view<ConstructWithSpread_args_no_spread_Lambda>) {
         if ConstructWithSpread_WithFeedbackDescriptor::kStackArgumentOrder == stack_argument_order::kDefault {
             MaglevAssembler::Push_4a04(*(*this).masm, stack_args);
         } else {
@@ -6703,68 +5904,47 @@ impl PushArgumentsForBuiltin_8678_Lambda {
     }
 }
 
-impl PushArgumentsForBuiltin_c05e_Lambda {
+impl
+    PushArgumentsForBuiltin_Lambda<
+        Construct_WithFeedbackDescriptor,
+        ranges_transform_view_iota_view_i32_i32_Lambda_7d220,
+    >
+{
     #[inline]
     pub unsafe fn call_9a46(this: *const Self, stack_args: ranges_transform_view_iota_view_i32_i32_Lambda_7d220) {
         if Construct_WithFeedbackDescriptor::kStackArgumentOrder == stack_argument_order::kDefault {
-            MaglevAssembler::Push_2234(*(*this).masm, stack_args);
+            MaglevAssembler::Push_transform_view_iota_view_i32_i32_Lambda::<
+                3,
+                Construct,
+                { maglev_kFixedInputCount_a3f83 },
+            >(*(*this).masm, stack_args);
         } else {
-            MaglevAssembler::PushReverse_9e70(*(*this).masm, stack_args);
+            MaglevAssembler::PushReverse::<3, Construct, { maglev_kFixedInputCount_a3f83 }>(*(*this).masm, stack_args);
         }
     }
 }
 
-impl PushArgumentsForBuiltin_ae4c_Lambda {
+impl<Descriptor: Copy> PushArgumentsForBuiltin_Lambda<Descriptor, Handle<FeedbackVector>> {
     #[inline]
-    pub unsafe fn call_Handle_FeedbackVector_ref(this: *const Self, stack_args: Handle_FeedbackVector) {
-        if Construct_WithFeedbackDescriptor::kStackArgumentOrder == stack_argument_order::kDefault {
-            MaglevAssembler::Push_Handle_FeedbackVector(*(*this).masm, stack_args);
+    pub unsafe fn call<const N: i32>(this: *const Self, stack_args: Handle<FeedbackVector>) {
+        if N == stack_argument_order::kDefault {
+            MaglevAssembler::Push::<FeedbackVector>(*(*this).masm, stack_args);
         } else {
             MaglevAssembler::PushReverse_Handle_FeedbackVector(*(*this).masm, stack_args);
         }
     }
 }
 
-impl PushArgumentsForBuiltin_f8fd_Lambda {
-    #[inline]
-    pub unsafe fn call_Handle_FeedbackVector_ref(this: *const Self, stack_args: Handle_FeedbackVector) {
-        if StaticCallInterfaceDescriptor_ForInNextDescriptor::kStackArgumentOrder == stack_argument_order::kDefault {
-            MaglevAssembler::Push_Handle_FeedbackVector(*(*this).masm, stack_args);
-        } else {
-            MaglevAssembler::PushReverse_Handle_FeedbackVector(*(*this).masm, stack_args);
-        }
-    }
-}
-
-impl PushArgumentsForBuiltin_ede6_Lambda {
-    #[inline]
-    pub unsafe fn call_Handle_FeedbackVector_ref(this: *const Self, stack_args: Handle_FeedbackVector) {
-        if StaticCallInterfaceDescriptor_b358::kStackArgumentOrder == stack_argument_order::kDefault {
-            MaglevAssembler::Push_Handle_FeedbackVector(*(*this).masm, stack_args);
-        } else {
-            MaglevAssembler::PushReverse_Handle_FeedbackVector(*(*this).masm, stack_args);
-        }
-    }
-}
-
-impl PushArgumentsForBuiltin_a8a4_Lambda {
-    #[inline]
-    pub unsafe fn call_Handle_FeedbackVector_ref(this: *const Self, stack_args: Handle_FeedbackVector) {
-        if ConstructWithSpread_WithFeedbackDescriptor::kStackArgumentOrder == stack_argument_order::kDefault {
-            MaglevAssembler::Push_Handle_FeedbackVector(*(*this).masm, stack_args);
-        } else {
-            MaglevAssembler::PushReverse_Handle_FeedbackVector(*(*this).masm, stack_args);
-        }
-    }
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_620_6773(
+pub unsafe fn detail_MoveArgumentsForBuiltin_MaglevAssembler_ptr_Handle_NativeContext_ref_In_d4db3<
+    const kBuiltin: i32,
+    T: Copy,
+>(
     mut masm: *mut MaglevAssembler,
-    args: *mut Handle_NativeContext,
+    args: *mut Handle<NativeContext>,
     args_3: *mut Input,
     args_4: *mut Input,
     args_5: *mut i32,
-    args_6: *mut Handle_BytecodeArray,
+    args_6: *mut Handle<BytecodeArray>,
 ) {
     // Put the args into a tuple for easier manipulation.
     let mut args_tuple = tuple_a753::new_3e82(args, args_3, args_4, args_5, args_6);
@@ -6782,12 +5962,22 @@ pub unsafe fn MoveArgumentsForBuiltin_620_6773(
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    tuple_for_each_with_index_6c38(
+    tuple_for_each_with_index_tuple_Input_Input_i32_9b4b_ref::<kBuiltin, T>(
         &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_620_6773_Lambda { masm: &raw mut masm },
+        &mut detail_MoveArgumentsForBuiltin_Lambda_739_abe35::<
+            kBuiltin,
+            Handle<NativeContext>,
+            Input,
+            Input,
+            i32,
+            Handle<BytecodeArray>,
+        > {
+            masm: &raw mut masm,
+            _of: std::marker::PhantomData,
+        },
     );
     // Set the context last (to avoid clobbering).
-    let context: *mut Handle_NativeContext = get_0_4f56(&raw mut args_tuple);
+    let context = get_0_4f56(&raw mut args_tuple);
     // Don't allow raw Register here, force materialisation from a constant.
     // This is because setting parameters could have clobbered the register.
     // TODO(leszeks): Include the context register in the parallel moves
@@ -6795,13 +5985,16 @@ pub unsafe fn MoveArgumentsForBuiltin_620_6773(
     MaglevAssembler::Move_Handle_HeapObject(
         masm,
         CallInterfaceDescriptor::ContextRegister(),
-        Handle_HeapObject::new_NativeContext(*context),
+        Handle::<HeapObject>::new_T_172::<NativeContext>(*context),
     );
 }
 
-pub unsafe fn MoveArgumentsForBuiltin_1025_daf0(
+pub unsafe fn detail_MoveArgumentsForBuiltin_MaglevAssembler_ptr_Handle_NativeContext_ref_In_34a19<
+    const kBuiltin: i32,
+    T: Copy,
+>(
     mut masm: *mut MaglevAssembler,
-    args: *mut Handle_NativeContext,
+    args: *mut Handle<NativeContext>,
     args_3: *mut Input,
     args_4: *mut Input,
 ) {
@@ -6821,12 +6014,15 @@ pub unsafe fn MoveArgumentsForBuiltin_1025_daf0(
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    base_tuple_for_each_with_index_tuple_Input_Input_ref_Lambda_tuple_Input_Input_ref_Lambda_ref_159_fcfc7(
+    tuple_for_each_with_index_tuple_Input_Input_ref::<kBuiltin, T>(
         &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_1025_daf0_Lambda { masm: &raw mut masm },
+        &mut detail_MoveArgumentsForBuiltin_Lambda_739_fe403::<kBuiltin, Handle<NativeContext>, Input, Input> {
+            masm: &raw mut masm,
+            _of: std::marker::PhantomData,
+        },
     );
     // Set the context last (to avoid clobbering).
-    let context: *mut Handle_NativeContext = get_0_3a95(&raw mut args_tuple);
+    let context = get_0_3a95(&raw mut args_tuple);
     // Don't allow raw Register here, force materialisation from a constant.
     // This is because setting parameters could have clobbered the register.
     // TODO(leszeks): Include the context register in the parallel moves
@@ -6834,481 +6030,16 @@ pub unsafe fn MoveArgumentsForBuiltin_1025_daf0(
     MaglevAssembler::Move_Handle_HeapObject(
         masm,
         CallInterfaceDescriptor::ContextRegister(),
-        Handle_HeapObject::new_NativeContext(*context),
+        Handle::<HeapObject>::new_T_172::<NativeContext>(*context),
     );
 }
 
-pub unsafe fn MoveArgumentsForBuiltin_1035_f733(
+pub unsafe fn detail_MoveArgumentsForBuiltin_MaglevAssembler_ptr_Handle_NativeContext_ref_In_57cc7<
+    const kBuiltin: i32,
+    T: Copy,
+>(
     mut masm: *mut MaglevAssembler,
-    args: *mut Handle_NativeContext,
-    args_3: *mut Input,
-    args_4: *mut Input,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_7eb5::new_3b2e(args, args_3, args_4);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_c030(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_2_tuple_Input_Input_ref(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    base_tuple_for_each_with_index_tuple_Input_Input_ref_Lambda_tuple_Input_Input_ref_Lambda_ref_159_e1489(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_1035_f733_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-    let context: *mut Handle_NativeContext = get_0_3a95(&raw mut args_tuple);
-    // Don't allow raw Register here, force materialisation from a constant.
-    // This is because setting parameters could have clobbered the register.
-    // TODO(leszeks): Include the context register in the parallel moves
-    // described above.
-    MaglevAssembler::Move_Handle_HeapObject(
-        masm,
-        CallInterfaceDescriptor::ContextRegister(),
-        Handle_HeapObject::new_NativeContext(*context),
-    );
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_1037_55b4(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Handle_NativeContext,
-    args_3: *mut Input,
-    args_4: *mut Input,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_7eb5::new_3b2e(args, args_3, args_4);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_c030(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_2_tuple_Input_Input_ref(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    base_tuple_for_each_with_index_tuple_Input_Input_ref_Lambda_tuple_Input_Input_ref_Lambda_ref_159_8e70b(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_1037_55b4_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-    let context: *mut Handle_NativeContext = get_0_3a95(&raw mut args_tuple);
-    // Don't allow raw Register here, force materialisation from a constant.
-    // This is because setting parameters could have clobbered the register.
-    // TODO(leszeks): Include the context register in the parallel moves
-    // described above.
-    MaglevAssembler::Move_Handle_HeapObject(
-        masm,
-        CallInterfaceDescriptor::ContextRegister(),
-        Handle_HeapObject::new_NativeContext(*context),
-    );
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_1039_3778(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Handle_NativeContext,
-    args_3: *mut Input,
-    args_4: *mut Input,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_7eb5::new_3b2e(args, args_3, args_4);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_c030(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_2_tuple_Input_Input_ref(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    base_tuple_for_each_with_index_tuple_Input_Input_ref_Lambda_tuple_Input_Input_ref_Lambda_ref_159_40a8a(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_1039_3778_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-    let context: *mut Handle_NativeContext = get_0_3a95(&raw mut args_tuple);
-    // Don't allow raw Register here, force materialisation from a constant.
-    // This is because setting parameters could have clobbered the register.
-    // TODO(leszeks): Include the context register in the parallel moves
-    // described above.
-    MaglevAssembler::Move_Handle_HeapObject(
-        masm,
-        CallInterfaceDescriptor::ContextRegister(),
-        Handle_HeapObject::new_NativeContext(*context),
-    );
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_1031_abb6(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Handle_NativeContext,
-    args_3: *mut Input,
-    args_4: *mut Input,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_7eb5::new_3b2e(args, args_3, args_4);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_c030(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_2_tuple_Input_Input_ref(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    base_tuple_for_each_with_index_tuple_Input_Input_ref_Lambda_tuple_Input_Input_ref_Lambda_ref_159_005bf(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_1031_abb6_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-    let context: *mut Handle_NativeContext = get_0_3a95(&raw mut args_tuple);
-    // Don't allow raw Register here, force materialisation from a constant.
-    // This is because setting parameters could have clobbered the register.
-    // TODO(leszeks): Include the context register in the parallel moves
-    // described above.
-    MaglevAssembler::Move_Handle_HeapObject(
-        masm,
-        CallInterfaceDescriptor::ContextRegister(),
-        Handle_HeapObject::new_NativeContext(*context),
-    );
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_1045_45fe(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Handle_NativeContext,
-    args_3: *mut Input,
-    args_4: *mut Input,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_7eb5::new_3b2e(args, args_3, args_4);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_c030(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_2_tuple_Input_Input_ref(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    base_tuple_for_each_with_index_tuple_Input_Input_ref_Lambda_tuple_Input_Input_ref_Lambda_ref_159_12319(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_1045_45fe_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-    let context: *mut Handle_NativeContext = get_0_3a95(&raw mut args_tuple);
-    // Don't allow raw Register here, force materialisation from a constant.
-    // This is because setting parameters could have clobbered the register.
-    // TODO(leszeks): Include the context register in the parallel moves
-    // described above.
-    MaglevAssembler::Move_Handle_HeapObject(
-        masm,
-        CallInterfaceDescriptor::ContextRegister(),
-        Handle_HeapObject::new_NativeContext(*context),
-    );
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_1046_eb5e(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Handle_NativeContext,
-    args_3: *mut Input,
-    args_4: *mut Input,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_7eb5::new_3b2e(args, args_3, args_4);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_c030(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_2_tuple_Input_Input_ref(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    base_tuple_for_each_with_index_tuple_Input_Input_ref_Lambda_tuple_Input_Input_ref_Lambda_ref_159_674ed(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_1046_eb5e_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-    let context: *mut Handle_NativeContext = get_0_3a95(&raw mut args_tuple);
-    // Don't allow raw Register here, force materialisation from a constant.
-    // This is because setting parameters could have clobbered the register.
-    // TODO(leszeks): Include the context register in the parallel moves
-    // described above.
-    MaglevAssembler::Move_Handle_HeapObject(
-        masm,
-        CallInterfaceDescriptor::ContextRegister(),
-        Handle_HeapObject::new_NativeContext(*context),
-    );
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_1048_6103(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Handle_NativeContext,
-    args_3: *mut Input,
-    args_4: *mut Input,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_7eb5::new_3b2e(args, args_3, args_4);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_c030(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_2_tuple_Input_Input_ref(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    base_tuple_for_each_with_index_tuple_Input_Input_ref_Lambda_tuple_Input_Input_ref_Lambda_ref_159_20c2e(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_1048_6103_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-    let context: *mut Handle_NativeContext = get_0_3a95(&raw mut args_tuple);
-    // Don't allow raw Register here, force materialisation from a constant.
-    // This is because setting parameters could have clobbered the register.
-    // TODO(leszeks): Include the context register in the parallel moves
-    // described above.
-    MaglevAssembler::Move_Handle_HeapObject(
-        masm,
-        CallInterfaceDescriptor::ContextRegister(),
-        Handle_HeapObject::new_NativeContext(*context),
-    );
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_1033_9e13(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Handle_NativeContext,
-    args_3: *mut Input,
-    args_4: *mut Input,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_7eb5::new_3b2e(args, args_3, args_4);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_c030(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_2_tuple_Input_Input_ref(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    base_tuple_for_each_with_index_tuple_Input_Input_ref_Lambda_tuple_Input_Input_ref_Lambda_ref_159_46809(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_1033_9e13_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-    let context: *mut Handle_NativeContext = get_0_3a95(&raw mut args_tuple);
-    // Don't allow raw Register here, force materialisation from a constant.
-    // This is because setting parameters could have clobbered the register.
-    // TODO(leszeks): Include the context register in the parallel moves
-    // described above.
-    MaglevAssembler::Move_Handle_HeapObject(
-        masm,
-        CallInterfaceDescriptor::ContextRegister(),
-        Handle_HeapObject::new_NativeContext(*context),
-    );
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_1029_39c0(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Handle_NativeContext,
-    args_3: *mut Input,
-    args_4: *mut Input,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_7eb5::new_3b2e(args, args_3, args_4);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_c030(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_2_tuple_Input_Input_ref(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    base_tuple_for_each_with_index_tuple_Input_Input_ref_Lambda_tuple_Input_Input_ref_Lambda_ref_159_ffb4c(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_1029_39c0_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-    let context: *mut Handle_NativeContext = get_0_3a95(&raw mut args_tuple);
-    // Don't allow raw Register here, force materialisation from a constant.
-    // This is because setting parameters could have clobbered the register.
-    // TODO(leszeks): Include the context register in the parallel moves
-    // described above.
-    MaglevAssembler::Move_Handle_HeapObject(
-        masm,
-        CallInterfaceDescriptor::ContextRegister(),
-        Handle_HeapObject::new_NativeContext(*context),
-    );
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_1041_4391(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Handle_NativeContext,
-    args_3: *mut Input,
-    args_4: *mut Input,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_7eb5::new_3b2e(args, args_3, args_4);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_c030(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_2_tuple_Input_Input_ref(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    base_tuple_for_each_with_index_tuple_Input_Input_ref_Lambda_tuple_Input_Input_ref_Lambda_ref_159_c86c0(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_1041_4391_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-    let context: *mut Handle_NativeContext = get_0_3a95(&raw mut args_tuple);
-    // Don't allow raw Register here, force materialisation from a constant.
-    // This is because setting parameters could have clobbered the register.
-    // TODO(leszeks): Include the context register in the parallel moves
-    // described above.
-    MaglevAssembler::Move_Handle_HeapObject(
-        masm,
-        CallInterfaceDescriptor::ContextRegister(),
-        Handle_HeapObject::new_NativeContext(*context),
-    );
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_1043_7f1d(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Handle_NativeContext,
-    args_3: *mut Input,
-    args_4: *mut Input,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_7eb5::new_3b2e(args, args_3, args_4);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_c030(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_2_tuple_Input_Input_ref(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    base_tuple_for_each_with_index_tuple_Input_Input_ref_Lambda_tuple_Input_Input_ref_Lambda_ref_159_c33e8(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_1043_7f1d_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-    let context: *mut Handle_NativeContext = get_0_3a95(&raw mut args_tuple);
-    // Don't allow raw Register here, force materialisation from a constant.
-    // This is because setting parameters could have clobbered the register.
-    // TODO(leszeks): Include the context register in the parallel moves
-    // described above.
-    MaglevAssembler::Move_Handle_HeapObject(
-        masm,
-        CallInterfaceDescriptor::ContextRegister(),
-        Handle_HeapObject::new_NativeContext(*context),
-    );
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_1027_b743(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Handle_NativeContext,
-    args_3: *mut Input,
-    args_4: *mut Input,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_7eb5::new_3b2e(args, args_3, args_4);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_c030(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_2_tuple_Input_Input_ref(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    base_tuple_for_each_with_index_tuple_Input_Input_ref_Lambda_tuple_Input_Input_ref_Lambda_ref_159_8519b(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_1027_b743_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-    let context: *mut Handle_NativeContext = get_0_3a95(&raw mut args_tuple);
-    // Don't allow raw Register here, force materialisation from a constant.
-    // This is because setting parameters could have clobbered the register.
-    // TODO(leszeks): Include the context register in the parallel moves
-    // described above.
-    MaglevAssembler::Move_Handle_HeapObject(
-        masm,
-        CallInterfaceDescriptor::ContextRegister(),
-        Handle_HeapObject::new_NativeContext(*context),
-    );
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_1050_Handle_NativeContext_Input(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Handle_NativeContext,
+    args: *mut Handle<NativeContext>,
     args_3: *mut Input,
 ) {
     // Put the args into a tuple for easier manipulation.
@@ -7319,7 +6050,7 @@ pub unsafe fn MoveArgumentsForBuiltin_1050_Handle_NativeContext_Input(
     // arguments.
     let mut args_tuple_without_context = tuple_drop_1_2fcf(&raw mut args_tuple);
     // Split args into register and stack args.
-    let mut register_args = tuple_head_1_tuple_Input_ref(&raw mut args_tuple_without_context);
+    let mut register_args = tuple_head::<Input>(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
@@ -7327,12 +6058,15 @@ pub unsafe fn MoveArgumentsForBuiltin_1050_Handle_NativeContext_Input(
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    base_tuple_for_each_with_index_tuple_Input_ref_Lambda_tuple_Input_ref_Lambda_ref_159_bb3ea(
+    base_tuple_for_each_with_index_tuple_Input_ref_Lambda_ref_159_bcf35::<kBuiltin, Handle<NativeContext>, T>(
         &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_1050_Handle_NativeContext_Input_Lambda { masm: &raw mut masm },
+        &mut detail_MoveArgumentsForBuiltin_Lambda_739_4ac2d::<kBuiltin, Handle<NativeContext>, Input> {
+            masm: &raw mut masm,
+            _of: std::marker::PhantomData,
+        },
     );
     // Set the context last (to avoid clobbering).
-    let context: *mut Handle_NativeContext = get_0_c6c8(&raw mut args_tuple);
+    let context = get_0_c6c8(&raw mut args_tuple);
     // Don't allow raw Register here, force materialisation from a constant.
     // This is because setting parameters could have clobbered the register.
     // TODO(leszeks): Include the context register in the parallel moves
@@ -7340,57 +6074,18 @@ pub unsafe fn MoveArgumentsForBuiltin_1050_Handle_NativeContext_Input(
     MaglevAssembler::Move_Handle_HeapObject(
         masm,
         CallInterfaceDescriptor::ContextRegister(),
-        Handle_HeapObject::new_NativeContext(*context),
+        Handle::<HeapObject>::new_T_172::<NativeContext>(*context),
     );
 }
 
-pub unsafe fn MoveArgumentsForBuiltin_626_9142(
+pub unsafe fn detail_MoveArgumentsForBuiltin_MaglevAssembler_ptr_Handle_NativeContext_ref_In_68987<
+    const kBuiltin: i32,
+>(
     mut masm: *mut MaglevAssembler,
-    args: *mut Handle_NativeContext,
-    args_3: *mut Input,
-    args_4: *mut Input,
-    args_5: *mut i32,
-    args_6: *mut Handle_BytecodeArray,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_a753::new_3e82(args, args_3, args_4, args_5, args_6);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_de50(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_4_a3aa(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    tuple_for_each_with_index_eb0b(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_626_9142_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-    let context: *mut Handle_NativeContext = get_0_4f56(&raw mut args_tuple);
-    // Don't allow raw Register here, force materialisation from a constant.
-    // This is because setting parameters could have clobbered the register.
-    // TODO(leszeks): Include the context register in the parallel moves
-    // described above.
-    MaglevAssembler::Move_Handle_HeapObject(
-        masm,
-        CallInterfaceDescriptor::ContextRegister(),
-        Handle_HeapObject::new_NativeContext(*context),
-    );
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_698_3add(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Handle_NativeContext,
+    args: *mut Handle<NativeContext>,
     args_3: *mut Input,
     args_4: *mut i32,
-    args_5: *mut Handle_BytecodeArray,
+    args_5: *mut Handle<BytecodeArray>,
 ) {
     // Put the args into a tuple for easier manipulation.
     let mut args_tuple = tuple_9581::new_256b(args, args_3, args_4, args_5);
@@ -7408,12 +6103,21 @@ pub unsafe fn MoveArgumentsForBuiltin_698_3add(
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    tuple_for_each_with_index_d7bf(
+    tuple_for_each_with_index_tuple_Input_i32_Handle_BytecodeArray_ref::<kBuiltin>(
         &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_698_3add_Lambda { masm: &raw mut masm },
+        &mut detail_MoveArgumentsForBuiltin_Lambda_739_73185::<
+            kBuiltin,
+            Handle<NativeContext>,
+            Input,
+            i32,
+            Handle<BytecodeArray>,
+        > {
+            masm: &raw mut masm,
+            _of: std::marker::PhantomData,
+        },
     );
     // Set the context last (to avoid clobbering).
-    let context: *mut Handle_NativeContext = get_0_ce39(&raw mut args_tuple);
+    let context = get_0_ce39(&raw mut args_tuple);
     // Don't allow raw Register here, force materialisation from a constant.
     // This is because setting parameters could have clobbered the register.
     // TODO(leszeks): Include the context register in the parallel moves
@@ -7421,98 +6125,16 @@ pub unsafe fn MoveArgumentsForBuiltin_698_3add(
     MaglevAssembler::Move_Handle_HeapObject(
         masm,
         CallInterfaceDescriptor::ContextRegister(),
-        Handle_HeapObject::new_NativeContext(*context),
+        Handle::<HeapObject>::new_T_172::<NativeContext>(*context),
     );
 }
 
-pub unsafe fn MoveArgumentsForBuiltin_627_5216(
+pub unsafe fn MoveArgumentsForBuiltin_MaglevAssembler_ptr_Handle_NativeContext_ref_Ex<const kBuiltin: i32>(
     mut masm: *mut MaglevAssembler,
-    args: *mut Handle_NativeContext,
-    args_3: *mut Input,
-    args_4: *mut Input,
-    args_5: *mut i32,
-    args_6: *mut Handle_BytecodeArray,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_a753::new_3e82(args, args_3, args_4, args_5, args_6);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_de50(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_4_a3aa(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    tuple_for_each_with_index_ec98(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_627_5216_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-    let context: *mut Handle_NativeContext = get_0_4f56(&raw mut args_tuple);
-    // Don't allow raw Register here, force materialisation from a constant.
-    // This is because setting parameters could have clobbered the register.
-    // TODO(leszeks): Include the context register in the parallel moves
-    // described above.
-    MaglevAssembler::Move_Handle_HeapObject(
-        masm,
-        CallInterfaceDescriptor::ContextRegister(),
-        Handle_HeapObject::new_NativeContext(*context),
-    );
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_628_790b(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Handle_NativeContext,
-    args_3: *mut Input,
-    args_4: *mut Input,
-    args_5: *mut i32,
-    args_6: *mut Handle_BytecodeArray,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_a753::new_3e82(args, args_3, args_4, args_5, args_6);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_de50(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_4_a3aa(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    tuple_for_each_with_index_080f(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_628_790b_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-    let context: *mut Handle_NativeContext = get_0_4f56(&raw mut args_tuple);
-    // Don't allow raw Register here, force materialisation from a constant.
-    // This is because setting parameters could have clobbered the register.
-    // TODO(leszeks): Include the context register in the parallel moves
-    // described above.
-    MaglevAssembler::Move_Handle_HeapObject(
-        masm,
-        CallInterfaceDescriptor::ContextRegister(),
-        Handle_HeapObject::new_NativeContext(*context),
-    );
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_121_e687(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Handle_NativeContext,
+    args: *mut Handle<NativeContext>,
     args_3: *mut ExternalReference,
     args_4: *mut i32,
-    args_5: *mut Handle_FunctionTemplateInfo,
+    args_5: *mut Handle<FunctionTemplateInfo>,
 ) {
     // Put the args into a tuple for easier manipulation.
     let mut args_tuple = tuple_56a8::new_867f(args, args_3, args_4, args_5);
@@ -7530,12 +6152,21 @@ pub unsafe fn MoveArgumentsForBuiltin_121_e687(
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    tuple_for_each_with_index_3308(
+    tuple_for_each_with_index_tuple_f97c_ref::<kBuiltin>(
         &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_121_e687_Lambda { masm: &raw mut masm },
+        &mut detail_MoveArgumentsForBuiltin_Lambda_739_73185::<
+            kBuiltin,
+            Handle<NativeContext>,
+            *mut ExternalReference,
+            i32,
+            Handle<FunctionTemplateInfo>,
+        > {
+            masm: &raw mut masm,
+            _of: std::marker::PhantomData,
+        },
     );
     // Set the context last (to avoid clobbering).
-    let context: *mut Handle_NativeContext = get_0_241f(&raw mut args_tuple);
+    let context = get_0_241f(&raw mut args_tuple);
     // Don't allow raw Register here, force materialisation from a constant.
     // This is because setting parameters could have clobbered the register.
     // TODO(leszeks): Include the context register in the parallel moves
@@ -7543,51 +6174,11 @@ pub unsafe fn MoveArgumentsForBuiltin_121_e687(
     MaglevAssembler::Move_Handle_HeapObject(
         masm,
         CallInterfaceDescriptor::ContextRegister(),
-        Handle_HeapObject::new_NativeContext(*context),
+        Handle::<HeapObject>::new_T_172::<NativeContext>(*context),
     );
 }
 
-pub unsafe fn MoveArgumentsForBuiltin_120_000a(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Handle_NativeContext,
-    args_3: *mut ExternalReference,
-    args_4: *mut i32,
-    args_5: *mut Handle_FunctionTemplateInfo,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_56a8::new_867f(args, args_3, args_4, args_5);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_0147(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_3_6947(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    tuple_for_each_with_index_0095(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_120_000a_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-    let context: *mut Handle_NativeContext = get_0_241f(&raw mut args_tuple);
-    // Don't allow raw Register here, force materialisation from a constant.
-    // This is because setting parameters could have clobbered the register.
-    // TODO(leszeks): Include the context register in the parallel moves
-    // described above.
-    MaglevAssembler::Move_Handle_HeapObject(
-        masm,
-        CallInterfaceDescriptor::ContextRegister(),
-        Handle_HeapObject::new_NativeContext(*context),
-    );
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_39_Input_Input_i32_i32(
+pub unsafe fn MoveArgumentsForBuiltin_MaglevAssembler_ptr_Input_ref_Input_ref_i32_ref<const kBuiltin: i32>(
     mut masm: *mut MaglevAssembler,
     args: *mut Input,
     args_3: *mut Input,
@@ -7610,44 +6201,17 @@ pub unsafe fn MoveArgumentsForBuiltin_39_Input_Input_i32_i32(
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    base_tuple_for_each_with_index_tuple_Input_i32_i32_ref_Lambda_tuple_Input_i32_i32_ref_Lambda_ref_159_21aa9(
+    tuple_for_each_with_index_tuple_Input_i32_i32_ref::<kBuiltin>(
         &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_39_Input_Input_i32_i32_Lambda { masm: &raw mut masm },
+        &mut detail_MoveArgumentsForBuiltin_Lambda_739_73185::<kBuiltin, Input, Input, i32, i32> {
+            masm: &raw mut masm,
+            _of: std::marker::PhantomData,
+        },
     );
     // Set the context last (to avoid clobbering).
 }
 
-pub unsafe fn MoveArgumentsForBuiltin_40_Input_Input_i32_i32(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Input,
-    args_3: *mut Input,
-    args_4: *mut i32,
-    args_5: *mut i32,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_Input_ref_3407::new_Input_Input_i32_i32_0(args, args_3, args_4, args_5);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_5ebb(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_3_tuple_Input_i32_i32_ref(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    base_tuple_for_each_with_index_tuple_Input_i32_i32_ref_Lambda_tuple_Input_i32_i32_ref_Lambda_ref_159_d8e50(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_40_Input_Input_i32_i32_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_17_Input_Input_u32_ref(
+pub unsafe fn MoveArgumentsForBuiltin_MaglevAssembler_ptr_Input_ref_Input_ref_u32_ref<const kBuiltin: i32>(
     mut masm: *mut MaglevAssembler,
     args: *mut Input,
     args_3: *mut Input,
@@ -7669,67 +6233,12 @@ pub unsafe fn MoveArgumentsForBuiltin_17_Input_Input_u32_ref(
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    base_tuple_for_each_with_index_tuple_Input_u32_ref_Lambda_tuple_Input_u32_ref_Lambda_ref_159_250de(
+    tuple_for_each_with_index_tuple_Input_u32_ref::<kBuiltin>(
         &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_17_Input_Input_u32_ref_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_16_Input_Input_u32_ref(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Input,
-    args_3: *mut Input,
-    args_4: *mut u32,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_Input_ref_Input_ref_u32_ref::new_Input_Input_u32_ref_0(args, args_3, args_4);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_bb58(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_2_tuple_Input_u32_ref(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    base_tuple_for_each_with_index_tuple_Input_u32_ref_Lambda_tuple_Input_u32_ref_Lambda_ref_159_03941(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_16_Input_Input_u32_ref_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_15_Input_Input_u32_ref(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Input,
-    args_3: *mut Input,
-    args_4: *mut u32,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_Input_ref_Input_ref_u32_ref::new_Input_Input_u32_ref_0(args, args_3, args_4);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_bb58(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_2_tuple_Input_u32_ref(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    base_tuple_for_each_with_index_tuple_Input_u32_ref_Lambda_tuple_Input_u32_ref_Lambda_ref_159_d9ea7(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_15_Input_Input_u32_ref_Lambda { masm: &raw mut masm },
+        &mut detail_MoveArgumentsForBuiltin_Lambda_739_fe403::<kBuiltin, Input, Input, *mut u32> {
+            masm: &raw mut masm,
+            _of: std::marker::PhantomData,
+        },
     );
     // Set the context last (to avoid clobbering).
 }
@@ -7756,9 +6265,9 @@ pub unsafe fn MoveArgumentsForBuiltin_37_Input_Input_Input(
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    base_tuple_for_each_with_index_tuple_Input_Input_ref_Lambda_tuple_Input_Input_ref_Lambda_ref_159_2a07b(
+    tuple_for_each_with_index_tuple_Input_Input_ref_Lambda(
         &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_37_Input_Input_Input_Lambda { masm: &raw mut masm },
+        &mut MoveArgumentsForBuiltin_37_Input_Input_Input_Lambda { masm: &raw mut masm, _of: std::marker::PhantomData },
     );
     // Set the context last (to avoid clobbering).
 }
@@ -7769,7 +6278,7 @@ pub unsafe fn MoveArgumentsForBuiltin_34_Input_Input_530a(
     args_3: *mut Input,
     args_4: *mut i32,
     args_5: *mut Input,
-    args_6: *mut ranges_transform_view_iota_view_i32_i32_Lambda_9a615,
+    args_6: *mut transform_view<CallWithSpread_args_no_spread_Lambda>,
 ) {
     // Put the args into a tuple for easier manipulation.
     let mut args_tuple = tuple_Input_ref_a3c0::new_Input_Input_i32_14d1(args, args_3, args_4, args_5, args_6);
@@ -7796,94 +6305,7 @@ pub unsafe fn MoveArgumentsForBuiltin_34_Input_Input_530a(
     }
     tuple_for_each_with_index_tuple_Input_i32_Input_ref_Lambda(
         &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_34_Input_Input_530a_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_22_Input_Input_u32_ref(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Input,
-    args_3: *mut Input,
-    args_4: *mut u32,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_Input_ref_Input_ref_u32_ref::new_Input_Input_u32_ref_0(args, args_3, args_4);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_bb58(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_2_tuple_Input_u32_ref(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    base_tuple_for_each_with_index_tuple_Input_u32_ref_Lambda_tuple_Input_u32_ref_Lambda_ref_159_4fc8b(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_22_Input_Input_u32_ref_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_21_Input_Input_u32_ref(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Input,
-    args_3: *mut Input,
-    args_4: *mut u32,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_Input_ref_Input_ref_u32_ref::new_Input_Input_u32_ref_0(args, args_3, args_4);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_bb58(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_2_tuple_Input_u32_ref(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    base_tuple_for_each_with_index_tuple_Input_u32_ref_Lambda_tuple_Input_u32_ref_Lambda_ref_159_946f4(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_21_Input_Input_u32_ref_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_20_Input_Input_u32_ref(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Input,
-    args_3: *mut Input,
-    args_4: *mut u32,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_Input_ref_Input_ref_u32_ref::new_Input_Input_u32_ref_0(args, args_3, args_4);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_bb58(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_2_tuple_Input_u32_ref(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    base_tuple_for_each_with_index_tuple_Input_u32_ref_Lambda_tuple_Input_u32_ref_Lambda_ref_159_c0753(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_20_Input_Input_u32_ref_Lambda { masm: &raw mut masm },
+        &mut MoveArgumentsForBuiltin_34_Input_Input_530a_Lambda { masm: &raw mut masm, _of: std::marker::PhantomData },
     );
     // Set the context last (to avoid clobbering).
 }
@@ -7911,12 +6333,14 @@ pub unsafe fn MoveArgumentsForBuiltin_917_Input_Tagged_Smi(
     // of padding between them.
     tuple_for_each_with_index_4fed(
         &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_917_Input_Tagged_Smi_Lambda { masm: &raw mut masm },
+        &mut MoveArgumentsForBuiltin_917_Input_Tagged_Smi_Lambda { masm: &raw mut masm, _of: std::marker::PhantomData },
     );
     // Set the context last (to avoid clobbering).
 }
 
-pub unsafe fn MoveArgumentsForBuiltin_54_Input_Input_Input_i32_i32(
+pub unsafe fn detail_MoveArgumentsForBuiltin_MaglevAssembler_ptr_Input_ref_Input_ref_Input_r_5c77b<
+    const kBuiltin: i32,
+>(
     mut masm: *mut MaglevAssembler,
     args: *mut Input,
     args_3: *mut Input,
@@ -7940,40 +6364,12 @@ pub unsafe fn MoveArgumentsForBuiltin_54_Input_Input_Input_i32_i32(
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    tuple_for_each_with_index_e283(
+    tuple_for_each_with_index_tuple_Input_Input_i32_i32_ref::<kBuiltin>(
         &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_54_Input_Input_Input_i32_i32_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_58_Input_Input_Input_i32_i32(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Input,
-    args_3: *mut Input,
-    args_4: *mut Input,
-    args_5: *mut i32,
-    args_6: *mut i32,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_Input_ref_ba12::new_Input_Input_Input_i32_i32_0(args, args_3, args_4, args_5, args_6);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_2124(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_4_tuple_Input_Input_i32_i32_ref(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    tuple_for_each_with_index_1dd1(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_58_Input_Input_Input_i32_i32_Lambda { masm: &raw mut masm },
+        &mut detail_MoveArgumentsForBuiltin_Lambda_739_abe35::<kBuiltin, Input, Input, Input, i32, i32> {
+            masm: &raw mut masm,
+            _of: std::marker::PhantomData,
+        },
     );
     // Set the context last (to avoid clobbering).
 }
@@ -7986,8 +6382,8 @@ pub unsafe fn MoveArgumentsForBuiltin_52_Input_Input_2ef2(
     args_5: *mut i32,
     args_6: *mut Input,
     args_7: *mut Tagged_TaggedIndex,
-    args_8: *mut Handle_FeedbackVector,
-    args_9: *mut ranges_transform_view_iota_view_i32_i32_Lambda_5fc42,
+    args_8: *mut Handle<FeedbackVector>,
+    args_9: *mut transform_view<ConstructWithSpread_args_no_spread_Lambda>,
 ) {
     // Put the args into a tuple for easier manipulation.
     let mut args_tuple =
@@ -8010,11 +6406,17 @@ pub unsafe fn MoveArgumentsForBuiltin_52_Input_Input_2ef2(
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
     if ConstructWithSpread_WithFeedbackDescriptor::kStackArgumentOrder == stack_argument_order::kDefault {
-        PushArgumentsForBuiltin_a8a4(masm, fixed_stack_args);
+        PushArgumentsForBuiltin::<
+            ConstructWithSpread_WithFeedbackDescriptor,
+            { ConstructWithSpread_WithFeedbackDescriptor::kStackArgumentOrder },
+        >(masm, fixed_stack_args);
         PushArgumentsForBuiltin_8678(masm, vararg_stack_args);
     } else {
         PushArgumentsForBuiltin_8678(masm, vararg_stack_args);
-        PushArgumentsForBuiltin_a8a4(masm, fixed_stack_args);
+        PushArgumentsForBuiltin::<
+            ConstructWithSpread_WithFeedbackDescriptor,
+            { ConstructWithSpread_WithFeedbackDescriptor::kStackArgumentOrder },
+        >(masm, fixed_stack_args);
     }
     tuple_for_each_with_index_38c5(
         &raw mut register_args,
@@ -8030,7 +6432,7 @@ pub unsafe fn MoveArgumentsForBuiltin_60_Input_Input_db34(
     args_4: *mut Input,
     args_5: *mut i32,
     args_6: *mut i32,
-    args_7: *mut Handle_FeedbackVector,
+    args_7: *mut Handle<FeedbackVector>,
     args_8: *mut ranges_transform_view_iota_view_i32_i32_Lambda_7d220,
 ) {
     // Put the args into a tuple for easier manipulation.
@@ -8054,29 +6456,35 @@ pub unsafe fn MoveArgumentsForBuiltin_60_Input_Input_db34(
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
     if Construct_WithFeedbackDescriptor::kStackArgumentOrder == stack_argument_order::kDefault {
-        PushArgumentsForBuiltin_ae4c(masm, fixed_stack_args);
+        PushArgumentsForBuiltin::<
+            Construct_WithFeedbackDescriptor,
+            { Construct_WithFeedbackDescriptor::kStackArgumentOrder },
+        >(masm, fixed_stack_args);
         PushArgumentsForBuiltin_c05e(masm, vararg_stack_args);
     } else {
         PushArgumentsForBuiltin_c05e(masm, vararg_stack_args);
-        PushArgumentsForBuiltin_ae4c(masm, fixed_stack_args);
+        PushArgumentsForBuiltin::<
+            Construct_WithFeedbackDescriptor,
+            { Construct_WithFeedbackDescriptor::kStackArgumentOrder },
+        >(masm, fixed_stack_args);
     }
     tuple_for_each_with_index_758d(
         &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_60_Input_Input_db34_Lambda { masm: &raw mut masm },
+        &mut MoveArgumentsForBuiltin_60_Input_Input_db34_Lambda { masm: &raw mut masm, _of: std::marker::PhantomData },
     );
     // Set the context last (to avoid clobbering).
 }
 
 pub unsafe fn MoveArgumentsForBuiltin_135_Register_ref(mut masm: *mut MaglevAssembler, args: *mut Register) {
     // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_Register_ref::new__And_0(args);
+    let mut args_tuple = __Cr_tuple_39ed7::<*mut Register>::__Cr_new_T_596_c27a1(args);
     // If there is a context, the first argument is the context parameter. Use
     // the remaining args as the actual arguments. We pass the context first
     // instead of last to avoid ambiguity around dealing with on-stack
     // arguments.
-    let mut args_tuple_without_context = tuple_drop_0_tuple_Register_ref_ref(&raw mut args_tuple);
+    let mut args_tuple_without_context = tuple_drop::<Register>(&raw mut args_tuple);
     // Split args into register and stack args.
-    let mut register_args = tuple_head_1_tuple_Register_ref(&raw mut args_tuple_without_context);
+    let mut register_args = tuple_head::<Register>(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
@@ -8086,17 +6494,23 @@ pub unsafe fn MoveArgumentsForBuiltin_135_Register_ref(mut masm: *mut MaglevAsse
     // of padding between them.
     base_tuple_for_each_with_index_tuple_Register_ref_Lambda_tuple_Register_ref_Lambda_ref_159_34fa9(
         &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_135_Register_ref_Lambda { masm: &raw mut masm },
+        &mut detail_MoveArgumentsForBuiltin_Lambda_739_df6e5::<135, *mut Register> {
+            masm: &raw mut masm,
+            _of: std::marker::PhantomData,
+        },
     );
     // Set the context last (to avoid clobbering).
 }
 
-pub unsafe fn MoveArgumentsForBuiltin_255_f7de(
+pub unsafe fn detail_MoveArgumentsForBuiltin_MaglevAssembler_ptr_Handle_NativeContext_ref_Ha_2f71d<
+    const kBuiltin: i32,
+    T: Copy,
+>(
     mut masm: *mut MaglevAssembler,
-    args: *mut Handle_NativeContext,
-    args_3: *mut Handle_FeedbackVector,
+    args: *mut Handle<NativeContext>,
+    args_3: *mut Handle<FeedbackVector>,
     args_4: *mut Tagged_TaggedIndex,
-    args_5: *mut Handle_HeapObject,
+    args_5: *mut Handle<HeapObject>,
     args_6: *mut Tagged_Smi,
 ) {
     // Put the args into a tuple for easier manipulation.
@@ -8115,12 +6529,22 @@ pub unsafe fn MoveArgumentsForBuiltin_255_f7de(
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    tuple_for_each_with_index_3e49(
+    tuple_for_each_with_index_tuple_bbe0_ref::<kBuiltin, T>(
         &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_255_f7de_Lambda { masm: &raw mut masm },
+        &mut detail_MoveArgumentsForBuiltin_Lambda_739_abe35::<
+            kBuiltin,
+            Handle<NativeContext>,
+            Handle<FeedbackVector>,
+            Tagged_TaggedIndex,
+            Handle<HeapObject>,
+            Tagged_Smi,
+        > {
+            masm: &raw mut masm,
+            _of: std::marker::PhantomData,
+        },
     );
     // Set the context last (to avoid clobbering).
-    let context: *mut Handle_NativeContext = get_0_b891(&raw mut args_tuple);
+    let context = get_0_b891(&raw mut args_tuple);
     // Don't allow raw Register here, force materialisation from a constant.
     // This is because setting parameters could have clobbered the register.
     // TODO(leszeks): Include the context register in the parallel moves
@@ -8128,16 +6552,19 @@ pub unsafe fn MoveArgumentsForBuiltin_255_f7de(
     MaglevAssembler::Move_Handle_HeapObject(
         masm,
         CallInterfaceDescriptor::ContextRegister(),
-        Handle_HeapObject::new_NativeContext(*context),
+        Handle::<HeapObject>::new_T_172::<NativeContext>(*context),
     );
 }
 
-pub unsafe fn MoveArgumentsForBuiltin_256_393c(
+pub unsafe fn detail_MoveArgumentsForBuiltin_MaglevAssembler_ptr_Handle_NativeContext_ref_Ha_e054f<
+    const kBuiltin: i32,
+    T: Copy,
+>(
     mut masm: *mut MaglevAssembler,
-    args: *mut Handle_NativeContext,
-    args_3: *mut Handle_FeedbackVector,
+    args: *mut Handle<NativeContext>,
+    args_3: *mut Handle<FeedbackVector>,
     args_4: *mut Tagged_TaggedIndex,
-    args_5: *mut Handle_ObjectBoilerplateDescription,
+    args_5: *mut Handle<ObjectBoilerplateDescription>,
     args_6: *mut Tagged_Smi,
 ) {
     // Put the args into a tuple for easier manipulation.
@@ -8156,12 +6583,22 @@ pub unsafe fn MoveArgumentsForBuiltin_256_393c(
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    tuple_for_each_with_index_e352(
+    tuple_for_each_with_index::<kBuiltin, T>(
         &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_256_393c_Lambda { masm: &raw mut masm },
+        &mut detail_MoveArgumentsForBuiltin_Lambda_739_abe35::<
+            kBuiltin,
+            Handle<NativeContext>,
+            Handle<FeedbackVector>,
+            Tagged_TaggedIndex,
+            Handle<ObjectBoilerplateDescription>,
+            Tagged_Smi,
+        > {
+            masm: &raw mut masm,
+            _of: std::marker::PhantomData,
+        },
     );
     // Set the context last (to avoid clobbering).
-    let context: *mut Handle_NativeContext = get_0_6f04(&raw mut args_tuple);
+    let context = get_0_6f04(&raw mut args_tuple);
     // Don't allow raw Register here, force materialisation from a constant.
     // This is because setting parameters could have clobbered the register.
     // TODO(leszeks): Include the context register in the parallel moves
@@ -8169,16 +6606,16 @@ pub unsafe fn MoveArgumentsForBuiltin_256_393c(
     MaglevAssembler::Move_Handle_HeapObject(
         masm,
         CallInterfaceDescriptor::ContextRegister(),
-        Handle_HeapObject::new_NativeContext(*context),
+        Handle::<HeapObject>::new_T_172::<NativeContext>(*context),
     );
 }
 
 pub unsafe fn MoveArgumentsForBuiltin_1069_df53(
     mut masm: *mut MaglevAssembler,
-    args: *mut Handle_NativeContext,
-    args_3: *mut Handle_FeedbackVector,
+    args: *mut Handle<NativeContext>,
+    args_3: *mut Handle<FeedbackVector>,
     args_4: *mut Tagged_TaggedIndex,
-    args_5: *mut Handle_String_,
+    args_5: *mut Handle<String_>,
     args_6: *mut Tagged_Smi,
 ) {
     // Put the args into a tuple for easier manipulation.
@@ -8199,10 +6636,10 @@ pub unsafe fn MoveArgumentsForBuiltin_1069_df53(
     // of padding between them.
     tuple_for_each_with_index_c00c(
         &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_1069_df53_Lambda { masm: &raw mut masm },
+        &mut MoveArgumentsForBuiltin_1069_df53_Lambda { masm: &raw mut masm, _of: std::marker::PhantomData },
     );
     // Set the context last (to avoid clobbering).
-    let context: *mut Handle_NativeContext = get_0_4084(&raw mut args_tuple);
+    let context = get_0_4084(&raw mut args_tuple);
     // Don't allow raw Register here, force materialisation from a constant.
     // This is because setting parameters could have clobbered the register.
     // TODO(leszeks): Include the context register in the parallel moves
@@ -8210,129 +6647,7 @@ pub unsafe fn MoveArgumentsForBuiltin_1069_df53(
     MaglevAssembler::Move_Handle_HeapObject(
         masm,
         CallInterfaceDescriptor::ContextRegister(),
-        Handle_HeapObject::new_NativeContext(*context),
-    );
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_1070_ff3f(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Handle_NativeContext,
-    args_3: *mut Handle_FeedbackVector,
-    args_4: *mut Tagged_TaggedIndex,
-    args_5: *mut Handle_HeapObject,
-    args_6: *mut Tagged_Smi,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_9834::new_d991(args, args_3, args_4, args_5, args_6);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_875a(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_4_798b(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    tuple_for_each_with_index_8cfc(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_1070_ff3f_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-    let context: *mut Handle_NativeContext = get_0_b891(&raw mut args_tuple);
-    // Don't allow raw Register here, force materialisation from a constant.
-    // This is because setting parameters could have clobbered the register.
-    // TODO(leszeks): Include the context register in the parallel moves
-    // described above.
-    MaglevAssembler::Move_Handle_HeapObject(
-        masm,
-        CallInterfaceDescriptor::ContextRegister(),
-        Handle_HeapObject::new_NativeContext(*context),
-    );
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_1072_c097(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Handle_NativeContext,
-    args_3: *mut Handle_FeedbackVector,
-    args_4: *mut Tagged_TaggedIndex,
-    args_5: *mut Handle_ObjectBoilerplateDescription,
-    args_6: *mut Tagged_Smi,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_09b5::new_3a47(args, args_3, args_4, args_5, args_6);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_c8a5(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_4_4aef(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    tuple_for_each_with_index_14ef(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_1072_c097_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-    let context: *mut Handle_NativeContext = get_0_6f04(&raw mut args_tuple);
-    // Don't allow raw Register here, force materialisation from a constant.
-    // This is because setting parameters could have clobbered the register.
-    // TODO(leszeks): Include the context register in the parallel moves
-    // described above.
-    MaglevAssembler::Move_Handle_HeapObject(
-        masm,
-        CallInterfaceDescriptor::ContextRegister(),
-        Handle_HeapObject::new_NativeContext(*context),
-    );
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_699_24be(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Handle_NativeContext,
-    args_3: *mut Input,
-    args_4: *mut i32,
-    args_5: *mut Handle_BytecodeArray,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_9581::new_256b(args, args_3, args_4, args_5);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_1512(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_3_fdc5(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    tuple_for_each_with_index_ff11(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_699_24be_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-    let context: *mut Handle_NativeContext = get_0_ce39(&raw mut args_tuple);
-    // Don't allow raw Register here, force materialisation from a constant.
-    // This is because setting parameters could have clobbered the register.
-    // TODO(leszeks): Include the context register in the parallel moves
-    // described above.
-    MaglevAssembler::Move_Handle_HeapObject(
-        masm,
-        CallInterfaceDescriptor::ContextRegister(),
-        Handle_HeapObject::new_NativeContext(*context),
+        Handle::<HeapObject>::new_T_172::<NativeContext>(*context),
     );
 }
 
@@ -8344,7 +6659,7 @@ pub unsafe fn MoveArgumentsForBuiltin_488_Input_Input_9682(
     args_5: *mut Input,
     args_6: *mut Input,
     args_7: *mut Tagged_TaggedIndex,
-    args_8: *mut Handle_FeedbackVector,
+    args_8: *mut Handle<FeedbackVector>,
 ) {
     // Put the args into a tuple for easier manipulation.
     let mut args_tuple =
@@ -8358,33 +6673,33 @@ pub unsafe fn MoveArgumentsForBuiltin_488_Input_Input_9682(
     let mut register_args = tuple_head_5_b22c(&raw mut args_tuple_without_context);
     let mut stack_args = tuple_drop_5_e7fd(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_1_55d6(&raw mut stack_args);
+    let fixed_stack_args = tuple_head::<Handle<FeedbackVector>>(&raw mut stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_b358::kStackArgumentOrder == stack_argument_order::kDefault {
-        PushArgumentsForBuiltin_ede6(masm, fixed_stack_args);
+    if kStackArgumentOrder == stack_argument_order::kDefault {
+        PushArgumentsForBuiltin::<DefineKeyedOwnWithVectorDescriptor, { kStackArgumentOrder }>(masm, fixed_stack_args);
     } else {
-        PushArgumentsForBuiltin_ede6(masm, fixed_stack_args);
+        PushArgumentsForBuiltin::<DefineKeyedOwnWithVectorDescriptor, { kStackArgumentOrder }>(masm, fixed_stack_args);
     }
     tuple_for_each_with_index_8288(
         &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_488_Input_Input_9682_Lambda { masm: &raw mut masm },
+        &mut MoveArgumentsForBuiltin_488_Input_Input_9682_Lambda { masm: &raw mut masm, _of: std::marker::PhantomData },
     );
     // Set the context last (to avoid clobbering).
 }
 
-pub unsafe fn MoveArgumentsForBuiltin_478_Input_Input_8464(
+pub unsafe fn MoveArgumentsForBuiltin_MaglevAssembler_ptr_Input_ref_Input_ref_Handle_<const kBuiltin: i32>(
     mut masm: *mut MaglevAssembler,
     args: *mut Input,
     args_3: *mut Input,
-    args_4: *mut Handle_Name,
+    args_4: *mut Handle<Name>,
     args_5: *mut Input,
     args_6: *mut Tagged_TaggedIndex,
-    args_7: *mut Handle_FeedbackVector,
+    args_7: *mut Handle<FeedbackVector>,
 ) {
     // Put the args into a tuple for easier manipulation.
     let mut args_tuple = tuple_Input_ref_907e::new_Input_Input_67a3(args, args_3, args_4, args_5, args_6, args_7);
@@ -8402,41 +6717,12 @@ pub unsafe fn MoveArgumentsForBuiltin_478_Input_Input_8464(
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    tuple_for_each_with_index_f050(
+    tuple_for_each_with_index_tuple_Input_f56c_ref::<kBuiltin>(
         &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_478_Input_Input_8464_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_481_Input_Input_4490(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Input,
-    args_3: *mut Input,
-    args_4: *mut Handle_Name,
-    args_5: *mut Input,
-    args_6: *mut Tagged_TaggedIndex,
-    args_7: *mut Handle_FeedbackVector,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_Input_ref_907e::new_Input_Input_67a3(args, args_3, args_4, args_5, args_6, args_7);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_67c3(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_5_5e09(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    tuple_for_each_with_index_7e71(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_481_Input_Input_4490_Lambda { masm: &raw mut masm },
+        &mut detail_MoveArgumentsForBuiltin_Lambda_739_1f5a9::<kBuiltin, Input, Handle<Name>, Input> {
+            masm: &raw mut masm,
+            _of: std::marker::PhantomData,
+        },
     );
     // Set the context last (to avoid clobbering).
 }
@@ -8466,7 +6752,10 @@ pub unsafe fn MoveArgumentsForBuiltin_191_Input_Input_Input_Tagged_Smi(
     // of padding between them.
     tuple_for_each_with_index_1ad9(
         &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_191_Input_Input_Input_Tagged_Smi_Lambda { masm: &raw mut masm },
+        &mut MoveArgumentsForBuiltin_191_Input_Input_Input_Tagged_Smi_Lambda {
+            masm: &raw mut masm,
+            _of: std::marker::PhantomData,
+        },
     );
     // Set the context last (to avoid clobbering).
 }
@@ -8495,139 +6784,16 @@ pub unsafe fn MoveArgumentsForBuiltin_1421_8557(
     // of padding between them.
     tuple_for_each_with_index_a677(
         &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_1421_8557_Lambda { masm: &raw mut masm },
+        &mut MoveArgumentsForBuiltin_1421_8557_Lambda { masm: &raw mut masm, _of: std::marker::PhantomData },
     );
     // Set the context last (to avoid clobbering).
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_623_4090(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Handle_NativeContext,
-    args_3: *mut Input,
-    args_4: *mut Input,
-    args_5: *mut i32,
-    args_6: *mut Handle_BytecodeArray,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_a753::new_3e82(args, args_3, args_4, args_5, args_6);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_de50(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_4_a3aa(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    tuple_for_each_with_index_9e50(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_623_4090_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-    let context: *mut Handle_NativeContext = get_0_4f56(&raw mut args_tuple);
-    // Don't allow raw Register here, force materialisation from a constant.
-    // This is because setting parameters could have clobbered the register.
-    // TODO(leszeks): Include the context register in the parallel moves
-    // described above.
-    MaglevAssembler::Move_Handle_HeapObject(
-        masm,
-        CallInterfaceDescriptor::ContextRegister(),
-        Handle_HeapObject::new_NativeContext(*context),
-    );
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_675_1fe8(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Handle_NativeContext,
-    args_3: *mut Input,
-    args_4: *mut Input,
-    args_5: *mut i32,
-    args_6: *mut Handle_BytecodeArray,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_a753::new_3e82(args, args_3, args_4, args_5, args_6);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_de50(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_4_a3aa(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    tuple_for_each_with_index_a8f2(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_675_1fe8_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-    let context: *mut Handle_NativeContext = get_0_4f56(&raw mut args_tuple);
-    // Don't allow raw Register here, force materialisation from a constant.
-    // This is because setting parameters could have clobbered the register.
-    // TODO(leszeks): Include the context register in the parallel moves
-    // described above.
-    MaglevAssembler::Move_Handle_HeapObject(
-        masm,
-        CallInterfaceDescriptor::ContextRegister(),
-        Handle_HeapObject::new_NativeContext(*context),
-    );
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_625_b72e(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Handle_NativeContext,
-    args_3: *mut Input,
-    args_4: *mut Input,
-    args_5: *mut i32,
-    args_6: *mut Handle_BytecodeArray,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_a753::new_3e82(args, args_3, args_4, args_5, args_6);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_de50(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_4_a3aa(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    tuple_for_each_with_index_3884(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_625_b72e_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-    let context: *mut Handle_NativeContext = get_0_4f56(&raw mut args_tuple);
-    // Don't allow raw Register here, force materialisation from a constant.
-    // This is because setting parameters could have clobbered the register.
-    // TODO(leszeks): Include the context register in the parallel moves
-    // described above.
-    MaglevAssembler::Move_Handle_HeapObject(
-        masm,
-        CallInterfaceDescriptor::ContextRegister(),
-        Handle_HeapObject::new_NativeContext(*context),
-    );
 }
 
 pub unsafe fn MoveArgumentsForBuiltin_64_Input_bb0c(
     mut masm: *mut MaglevAssembler,
     args: *mut Input,
-    args_3: *mut Handle_SharedFunctionInfo,
-    args_4: *mut Handle_FeedbackCell,
+    args_3: *mut Handle<SharedFunctionInfo>,
+    args_4: *mut Handle<FeedbackCell>,
 ) {
     // Put the args into a tuple for easier manipulation.
     let mut args_tuple = tuple_Input_ref_2a0c::new_Input_c6c4(args, args_3, args_4);
@@ -8647,15 +6813,15 @@ pub unsafe fn MoveArgumentsForBuiltin_64_Input_bb0c(
     // of padding between them.
     tuple_for_each_with_index_54e6(
         &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_64_Input_bb0c_Lambda { masm: &raw mut masm },
+        &mut MoveArgumentsForBuiltin_64_Input_bb0c_Lambda { masm: &raw mut masm, _of: std::marker::PhantomData },
     );
     // Set the context last (to avoid clobbering).
 }
 
-pub unsafe fn MoveArgumentsForBuiltin_1066_Input_Handle_ScopeInfo_u32(
+pub unsafe fn MoveArgumentsForBuiltin_Handle_ScopeInfo_ref<const kBuiltin: i32, T: Copy>(
     mut masm: *mut MaglevAssembler,
     args: *mut Input,
-    args_3: *mut Handle_ScopeInfo,
+    args_3: *mut Handle<ScopeInfo>,
     args_4: *mut u32,
 ) {
     // Put the args into a tuple for easier manipulation.
@@ -8674,38 +6840,12 @@ pub unsafe fn MoveArgumentsForBuiltin_1066_Input_Handle_ScopeInfo_u32(
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    tuple_for_each_with_index_bb9a(
+    tuple_for_each_with_index_tuple_Handle_ScopeInfo_u32_ref::<kBuiltin, T>(
         &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_1066_Input_Handle_ScopeInfo_u32_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_1067_Input_Handle_ScopeInfo_u32(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Input,
-    args_3: *mut Handle_ScopeInfo,
-    args_4: *mut u32,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_Input_ref_c22c::new_Input_Handle_ScopeInfo_u32_0(args, args_3, args_4);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_3770(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_2_tuple_Handle_ScopeInfo_u32_ref(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    tuple_for_each_with_index_80e7(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_1067_Input_Handle_ScopeInfo_u32_Lambda { masm: &raw mut masm },
+        &mut detail_MoveArgumentsForBuiltin_Lambda_739_fe403::<kBuiltin, Input, Handle<ScopeInfo>, u32> {
+            masm: &raw mut masm,
+            _of: std::marker::PhantomData,
+        },
     );
     // Set the context last (to avoid clobbering).
 }
@@ -8718,7 +6858,7 @@ pub unsafe fn MoveArgumentsForBuiltin_1129_Input_i32_ed54(
     args_5: *mut Input,
     args_6: *mut Input,
     args_7: *mut Input,
-    args_8: *mut Handle_FeedbackVector,
+    args_8: *mut Handle<FeedbackVector>,
 ) {
     // Put the args into a tuple for easier manipulation.
     let mut args_tuple =
@@ -8732,21 +6872,21 @@ pub unsafe fn MoveArgumentsForBuiltin_1129_Input_i32_ed54(
     let mut register_args = tuple_head_5_5d35(&raw mut args_tuple_without_context);
     let mut stack_args = tuple_drop_5_4ef2(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
-    let fixed_stack_args = tuple_head_1_55d6(&raw mut stack_args);
+    let fixed_stack_args = tuple_head::<Handle<FeedbackVector>>(&raw mut stack_args);
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
     // `masm->Push` supports, including iterator ranges, so the tuple size may be
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    if StaticCallInterfaceDescriptor_ForInNextDescriptor::kStackArgumentOrder == stack_argument_order::kDefault {
-        PushArgumentsForBuiltin_f8fd(masm, fixed_stack_args);
+    if kStackArgumentOrder == stack_argument_order::kDefault {
+        PushArgumentsForBuiltin::<ForInNextDescriptor, { kStackArgumentOrder }>(masm, fixed_stack_args);
     } else {
-        PushArgumentsForBuiltin_f8fd(masm, fixed_stack_args);
+        PushArgumentsForBuiltin::<ForInNextDescriptor, { kStackArgumentOrder }>(masm, fixed_stack_args);
     }
     tuple_for_each_with_index_fd02(
         &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_1129_Input_i32_ed54_Lambda { masm: &raw mut masm },
+        &mut MoveArgumentsForBuiltin_1129_Input_i32_ed54_Lambda { masm: &raw mut masm, _of: std::marker::PhantomData },
     );
     // Set the context last (to avoid clobbering).
 }
@@ -8756,7 +6896,7 @@ pub unsafe fn MoveArgumentsForBuiltin_734_Input_Input_5af2(
     args: *mut Input,
     args_3: *mut Input,
     args_4: *mut Tagged_TaggedIndex,
-    args_5: *mut Handle_FeedbackVector,
+    args_5: *mut Handle<FeedbackVector>,
 ) {
     // Put the args into a tuple for easier manipulation.
     let mut args_tuple = tuple_Input_ref_6539::new_Input_Input_18b9(args, args_3, args_4, args_5);
@@ -8776,7 +6916,7 @@ pub unsafe fn MoveArgumentsForBuiltin_734_Input_Input_5af2(
     // of padding between them.
     tuple_for_each_with_index_9fb2(
         &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_734_Input_Input_5af2_Lambda { masm: &raw mut masm },
+        &mut MoveArgumentsForBuiltin_734_Input_Input_5af2_Lambda { masm: &raw mut masm, _of: std::marker::PhantomData },
     );
     // Set the context last (to avoid clobbering).
 }
@@ -8787,7 +6927,7 @@ pub unsafe fn MoveArgumentsForBuiltin_1131_Input_Input_21bf(
     args_3: *mut Input,
     args_4: *mut Tagged_TaggedIndex,
     args_5: *mut Tagged_TaggedIndex,
-    args_6: *mut Handle_FeedbackVector,
+    args_6: *mut Handle<FeedbackVector>,
 ) {
     // Put the args into a tuple for easier manipulation.
     let mut args_tuple = tuple_Input_ref_2fd3::new_Input_Input_4dc6(args, args_3, args_4, args_5, args_6);
@@ -8807,18 +6947,21 @@ pub unsafe fn MoveArgumentsForBuiltin_1131_Input_Input_21bf(
     // of padding between them.
     tuple_for_each_with_index_5f95(
         &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_1131_Input_Input_21bf_Lambda { masm: &raw mut masm },
+        &mut MoveArgumentsForBuiltin_1131_Input_Input_21bf_Lambda {
+            masm: &raw mut masm,
+            _of: std::marker::PhantomData,
+        },
     );
     // Set the context last (to avoid clobbering).
 }
 
 pub unsafe fn MoveArgumentsForBuiltin_1128_2bf5(
     mut masm: *mut MaglevAssembler,
-    args: *mut Handle_NativeContext,
-    args_3: *mut Handle_SharedFunctionInfo,
+    args: *mut Handle<NativeContext>,
+    args_3: *mut Handle<SharedFunctionInfo>,
     args_4: *mut Input,
     args_5: *mut i32,
-    args_6: *mut Handle_FeedbackVector,
+    args_6: *mut Handle<FeedbackVector>,
 ) {
     // Put the args into a tuple for easier manipulation.
     let mut args_tuple = tuple_51a2::new_88ca(args, args_3, args_4, args_5, args_6);
@@ -8838,10 +6981,10 @@ pub unsafe fn MoveArgumentsForBuiltin_1128_2bf5(
     // of padding between them.
     tuple_for_each_with_index_16fd(
         &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_1128_2bf5_Lambda { masm: &raw mut masm },
+        &mut MoveArgumentsForBuiltin_1128_2bf5_Lambda { masm: &raw mut masm, _of: std::marker::PhantomData },
     );
     // Set the context last (to avoid clobbering).
-    let context: *mut Handle_NativeContext = get_0_5b29(&raw mut args_tuple);
+    let context = get_0_5b29(&raw mut args_tuple);
     // Don't allow raw Register here, force materialisation from a constant.
     // This is because setting parameters could have clobbered the register.
     // TODO(leszeks): Include the context register in the parallel moves
@@ -8849,99 +6992,17 @@ pub unsafe fn MoveArgumentsForBuiltin_1128_2bf5(
     MaglevAssembler::Move_Handle_HeapObject(
         masm,
         CallInterfaceDescriptor::ContextRegister(),
-        Handle_HeapObject::new_NativeContext(*context),
+        Handle::<HeapObject>::new_T_172::<NativeContext>(*context),
     );
 }
 
-pub unsafe fn MoveArgumentsForBuiltin_680_cf45(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Handle_NativeContext,
-    args_3: *mut Input,
-    args_4: *mut Input,
-    args_5: *mut i32,
-    args_6: *mut Handle_BytecodeArray,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_a753::new_3e82(args, args_3, args_4, args_5, args_6);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_de50(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_4_a3aa(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    tuple_for_each_with_index_1086(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_680_cf45_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-    let context: *mut Handle_NativeContext = get_0_4f56(&raw mut args_tuple);
-    // Don't allow raw Register here, force materialisation from a constant.
-    // This is because setting parameters could have clobbered the register.
-    // TODO(leszeks): Include the context register in the parallel moves
-    // described above.
-    MaglevAssembler::Move_Handle_HeapObject(
-        masm,
-        CallInterfaceDescriptor::ContextRegister(),
-        Handle_HeapObject::new_NativeContext(*context),
-    );
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_678_572a(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Handle_NativeContext,
-    args_3: *mut Input,
-    args_4: *mut Input,
-    args_5: *mut i32,
-    args_6: *mut Handle_BytecodeArray,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_a753::new_3e82(args, args_3, args_4, args_5, args_6);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_de50(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_4_a3aa(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    tuple_for_each_with_index_30e4(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_678_572a_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-    let context: *mut Handle_NativeContext = get_0_4f56(&raw mut args_tuple);
-    // Don't allow raw Register here, force materialisation from a constant.
-    // This is because setting parameters could have clobbered the register.
-    // TODO(leszeks): Include the context register in the parallel moves
-    // described above.
-    MaglevAssembler::Move_Handle_HeapObject(
-        masm,
-        CallInterfaceDescriptor::ContextRegister(),
-        Handle_HeapObject::new_NativeContext(*context),
-    );
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_136_Register_ref_Register_ref(
+pub unsafe fn MoveArgumentsForBuiltin_MaglevAssembler_ptr_Register_ref_Register_ref_6<const kBuiltin: i32>(
     mut masm: *mut MaglevAssembler,
     args: *mut Register,
     args_3: *mut Register,
 ) {
     // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = __Cr_tuple_Register_ref_Register_ref_8ec84::new__And_0(args, args_3);
+    let mut args_tuple = __Cr_tuple_Register_ref_Register_ref_8ec84::new_Register_ref(args, args_3);
     // If there is a context, the first argument is the context parameter. Use
     // the remaining args as the actual arguments. We pass the context first
     // instead of last to avoid ambiguity around dealing with on-stack
@@ -8956,79 +7017,14 @@ pub unsafe fn MoveArgumentsForBuiltin_136_Register_ref_Register_ref(
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    tuple_for_each_with_index_8732(
+    tuple_for_each_with_index_tuple_Register_Register_ref::<kBuiltin>(
         &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_136_Register_ref_Register_ref_Lambda { masm: &raw mut masm },
+        &mut detail_MoveArgumentsForBuiltin_Lambda_739_4ac2d::<kBuiltin, *mut Register, *mut Register> {
+            masm: &raw mut masm,
+            _of: std::marker::PhantomData,
+        },
     );
     // Set the context last (to avoid clobbering).
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_137_Register_ref_Register_ref(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Register,
-    args_3: *mut Register,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = __Cr_tuple_Register_ref_Register_ref_8ec84::new__And_0(args, args_3);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_0_203f(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_2_tuple_Register_Register_ref(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    tuple_for_each_with_index_de10(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_137_Register_ref_Register_ref_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_700_329d(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Handle_NativeContext,
-    args_3: *mut Input,
-    args_4: *mut i32,
-    args_5: *mut Handle_BytecodeArray,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_9581::new_256b(args, args_3, args_4, args_5);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_1512(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_3_fdc5(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    tuple_for_each_with_index_22c1(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_700_329d_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-    let context: *mut Handle_NativeContext = get_0_ce39(&raw mut args_tuple);
-    // Don't allow raw Register here, force materialisation from a constant.
-    // This is because setting parameters could have clobbered the register.
-    // TODO(leszeks): Include the context register in the parallel moves
-    // described above.
-    MaglevAssembler::Move_Handle_HeapObject(
-        masm,
-        CallInterfaceDescriptor::ContextRegister(),
-        Handle_HeapObject::new_NativeContext(*context),
-    );
 }
 
 pub unsafe fn MoveArgumentsForBuiltin_731_Input_Input_a353(
@@ -9037,7 +7033,7 @@ pub unsafe fn MoveArgumentsForBuiltin_731_Input_Input_a353(
     args_3: *mut Input,
     args_4: *mut Input,
     args_5: *mut i32,
-    args_6: *const Handle_FeedbackVector,
+    args_6: *const Handle<FeedbackVector>,
 ) {
     // Put the args into a tuple for easier manipulation.
     let mut args_tuple = tuple_Input_ref_3b20::new_Input_Input_360d(args, args_3, args_4, args_5, args_6);
@@ -9057,21 +7053,21 @@ pub unsafe fn MoveArgumentsForBuiltin_731_Input_Input_a353(
     // of padding between them.
     tuple_for_each_with_index_0989(
         &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_731_Input_Input_a353_Lambda { masm: &raw mut masm },
+        &mut MoveArgumentsForBuiltin_731_Input_Input_a353_Lambda { masm: &raw mut masm, _of: std::marker::PhantomData },
     );
     // Set the context last (to avoid clobbering).
 }
 
-pub unsafe fn MoveArgumentsForBuiltin_1083_Input(mut masm: *mut MaglevAssembler, args: *mut Input) {
+pub unsafe fn MoveArgumentsForBuiltin<const kBuiltin: i32, T: Copy>(mut masm: *mut MaglevAssembler, args: *mut Input) {
     // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_Input_ref::new_Input_0(args);
+    let mut args_tuple = __Cr_tuple_39ed7::<*mut Input>::__Cr_new_T_617_7c417(args);
     // If there is a context, the first argument is the context parameter. Use
     // the remaining args as the actual arguments. We pass the context first
     // instead of last to avoid ambiguity around dealing with on-stack
     // arguments.
-    let mut args_tuple_without_context = tuple_drop_0_tuple_Input_ref_ref(&raw mut args_tuple);
+    let mut args_tuple_without_context = tuple_drop::<Input>(&raw mut args_tuple);
     // Split args into register and stack args.
-    let mut register_args = tuple_head_1_tuple_Input_ref(&raw mut args_tuple_without_context);
+    let mut register_args = tuple_head::<Input>(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
@@ -9079,9 +7075,12 @@ pub unsafe fn MoveArgumentsForBuiltin_1083_Input(mut masm: *mut MaglevAssembler,
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    base_tuple_for_each_with_index_tuple_Input_ref_Lambda_tuple_Input_ref_Lambda_ref_159_5b06c(
+    base_tuple_for_each_with_index_tuple_Input_ref_Lambda_ref_159_da8bb::<kBuiltin, T>(
         &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_1083_Input_Lambda { masm: &raw mut masm },
+        &mut detail_MoveArgumentsForBuiltin_Lambda_739_df6e5::<kBuiltin, Input> {
+            masm: &raw mut masm,
+            _of: std::marker::PhantomData,
+        },
     );
     // Set the context last (to avoid clobbering).
 }
@@ -9092,7 +7091,7 @@ pub unsafe fn MoveArgumentsForBuiltin_463_Input_Input_881b(
     args_3: *mut Input,
     args_4: *mut Input,
     args_5: *mut Tagged_TaggedIndex,
-    args_6: *mut Handle_FeedbackVector,
+    args_6: *mut Handle<FeedbackVector>,
 ) {
     // Put the args into a tuple for easier manipulation.
     let mut args_tuple = tuple_Input_ref_182f::new_Input_Input_2203(args, args_3, args_4, args_5, args_6);
@@ -9112,19 +7111,21 @@ pub unsafe fn MoveArgumentsForBuiltin_463_Input_Input_881b(
     // of padding between them.
     tuple_for_each_with_index_5236(
         &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_463_Input_Input_881b_Lambda { masm: &raw mut masm },
+        &mut MoveArgumentsForBuiltin_463_Input_Input_881b_Lambda { masm: &raw mut masm, _of: std::marker::PhantomData },
     );
     // Set the context last (to avoid clobbering).
 }
 
-pub unsafe fn MoveArgumentsForBuiltin_484_Input_Input_3df6(
+pub unsafe fn detail_MoveArgumentsForBuiltin_MaglevAssembler_ptr_Input_ref_Input_ref_Input_r_0a9ab<
+    const kBuiltin: i32,
+>(
     mut masm: *mut MaglevAssembler,
     args: *mut Input,
     args_3: *mut Input,
     args_4: *mut Input,
     args_5: *mut Input,
     args_6: *mut Tagged_TaggedIndex,
-    args_7: *mut Handle_FeedbackVector,
+    args_7: *mut Handle<FeedbackVector>,
 ) {
     // Put the args into a tuple for easier manipulation.
     let mut args_tuple = tuple_Input_ref_439f::new_Input_Input_dc28(args, args_3, args_4, args_5, args_6, args_7);
@@ -9142,101 +7143,22 @@ pub unsafe fn MoveArgumentsForBuiltin_484_Input_Input_3df6(
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    tuple_for_each_with_index_93b2(
+    tuple_for_each_with_index_tuple_Input_Input_3c3b_ref::<kBuiltin>(
         &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_484_Input_Input_3df6_Lambda { masm: &raw mut masm },
+        &mut detail_MoveArgumentsForBuiltin_Lambda_739_1f5a9::<kBuiltin, Input, Input, Input> {
+            masm: &raw mut masm,
+            _of: std::marker::PhantomData,
+        },
     );
     // Set the context last (to avoid clobbering).
 }
 
-pub unsafe fn MoveArgumentsForBuiltin_679_d491(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Handle_NativeContext,
-    args_3: *mut Input,
-    args_4: *mut Input,
-    args_5: *mut i32,
-    args_6: *mut Handle_BytecodeArray,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_a753::new_3e82(args, args_3, args_4, args_5, args_6);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_de50(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_4_a3aa(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    tuple_for_each_with_index_0fe2(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_679_d491_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-    let context: *mut Handle_NativeContext = get_0_4f56(&raw mut args_tuple);
-    // Don't allow raw Register here, force materialisation from a constant.
-    // This is because setting parameters could have clobbered the register.
-    // TODO(leszeks): Include the context register in the parallel moves
-    // described above.
-    MaglevAssembler::Move_Handle_HeapObject(
-        masm,
-        CallInterfaceDescriptor::ContextRegister(),
-        Handle_HeapObject::new_NativeContext(*context),
-    );
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_677_33ac(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Handle_NativeContext,
-    args_3: *mut Input,
-    args_4: *mut Input,
-    args_5: *mut i32,
-    args_6: *mut Handle_BytecodeArray,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_a753::new_3e82(args, args_3, args_4, args_5, args_6);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_de50(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_4_a3aa(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    tuple_for_each_with_index_e355(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_677_33ac_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-    let context: *mut Handle_NativeContext = get_0_4f56(&raw mut args_tuple);
-    // Don't allow raw Register here, force materialisation from a constant.
-    // This is because setting parameters could have clobbered the register.
-    // TODO(leszeks): Include the context register in the parallel moves
-    // described above.
-    MaglevAssembler::Move_Handle_HeapObject(
-        masm,
-        CallInterfaceDescriptor::ContextRegister(),
-        Handle_HeapObject::new_NativeContext(*context),
-    );
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_501_Input_e1c2(
+pub unsafe fn MoveArgumentsForBuiltin_Handle_Name_ref<const kBuiltin: i32>(
     mut masm: *mut MaglevAssembler,
     args: *mut Input,
-    args_3: *mut Handle_Name,
+    args_3: *mut Handle<Name>,
     args_4: *mut Tagged_TaggedIndex,
-    args_5: *mut Handle_FeedbackVector,
+    args_5: *mut Handle<FeedbackVector>,
 ) {
     // Put the args into a tuple for easier manipulation.
     let mut args_tuple = tuple_Input_ref_cb8b::new_Input_d9da(args, args_3, args_4, args_5);
@@ -9254,39 +7176,18 @@ pub unsafe fn MoveArgumentsForBuiltin_501_Input_e1c2(
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    tuple_for_each_with_index_3776(
+    tuple_for_each_with_index_tuple_Handle_Name_a4c2_ref::<kBuiltin>(
         &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_501_Input_e1c2_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_502_Input_9d6e(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Input,
-    args_3: *mut Handle_Name,
-    args_4: *mut Tagged_TaggedIndex,
-    args_5: *mut Handle_FeedbackVector,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_Input_ref_cb8b::new_Input_d9da(args, args_3, args_4, args_5);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_76ad(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_3_806d(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    tuple_for_each_with_index_7f22(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_502_Input_9d6e_Lambda { masm: &raw mut masm },
+        &mut detail_MoveArgumentsForBuiltin_Lambda_739_73185::<
+            kBuiltin,
+            Input,
+            Handle<Name>,
+            Tagged_TaggedIndex,
+            Handle<FeedbackVector>,
+        > {
+            masm: &raw mut masm,
+            _of: std::marker::PhantomData,
+        },
     );
     // Set the context last (to avoid clobbering).
 }
@@ -9295,9 +7196,9 @@ pub unsafe fn MoveArgumentsForBuiltin_437_Input_800b(
     mut masm: *mut MaglevAssembler,
     args: *mut Input,
     args_3: *mut Register,
-    args_4: *mut Handle_Name,
+    args_4: *mut Handle<Name>,
     args_5: *mut Tagged_TaggedIndex,
-    args_6: *mut Handle_FeedbackVector,
+    args_6: *mut Handle<FeedbackVector>,
 ) {
     // Put the args into a tuple for easier manipulation.
     let mut args_tuple = tuple_Input_ref_57b9::new_Input_8dae(args, args_3, args_4, args_5, args_6);
@@ -9317,7 +7218,7 @@ pub unsafe fn MoveArgumentsForBuiltin_437_Input_800b(
     // of padding between them.
     tuple_for_each_with_index_2417(
         &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_437_Input_800b_Lambda { masm: &raw mut masm },
+        &mut MoveArgumentsForBuiltin_437_Input_800b_Lambda { masm: &raw mut masm, _of: std::marker::PhantomData },
     );
     // Set the context last (to avoid clobbering).
 }
@@ -9326,9 +7227,9 @@ pub unsafe fn MoveArgumentsForBuiltin_437_Input_Input_f979(
     mut masm: *mut MaglevAssembler,
     args: *mut Input,
     args_3: *mut Input,
-    args_4: *mut Handle_Name,
+    args_4: *mut Handle<Name>,
     args_5: *mut Tagged_TaggedIndex,
-    args_6: *mut Handle_FeedbackVector,
+    args_6: *mut Handle<FeedbackVector>,
 ) {
     // Put the args into a tuple for easier manipulation.
     let mut args_tuple = tuple_Input_ref_fc71::new_Input_Input_5b95(args, args_3, args_4, args_5, args_6);
@@ -9348,7 +7249,7 @@ pub unsafe fn MoveArgumentsForBuiltin_437_Input_Input_f979(
     // of padding between them.
     tuple_for_each_with_index_8e88(
         &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_437_Input_Input_f979_Lambda { masm: &raw mut masm },
+        &mut MoveArgumentsForBuiltin_437_Input_Input_f979_Lambda { masm: &raw mut masm, _of: std::marker::PhantomData },
     );
     // Set the context last (to avoid clobbering).
 }
@@ -9358,9 +7259,9 @@ pub unsafe fn MoveArgumentsForBuiltin_461_Input_b4fe(
     args: *mut Input,
     args_3: *mut Register,
     args_4: *mut Register,
-    args_5: *mut Handle_Name,
+    args_5: *mut Handle<Name>,
     args_6: *mut Tagged_TaggedIndex,
-    args_7: *mut Handle_FeedbackVector,
+    args_7: *mut Handle<FeedbackVector>,
 ) {
     // Put the args into a tuple for easier manipulation.
     let mut args_tuple = tuple_Input_ref_b43e::new_Input_f5ad(args, args_3, args_4, args_5, args_6, args_7);
@@ -9380,7 +7281,7 @@ pub unsafe fn MoveArgumentsForBuiltin_461_Input_b4fe(
     // of padding between them.
     tuple_for_each_with_index_ff7b(
         &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_461_Input_b4fe_Lambda { masm: &raw mut masm },
+        &mut MoveArgumentsForBuiltin_461_Input_b4fe_Lambda { masm: &raw mut masm, _of: std::marker::PhantomData },
     );
     // Set the context last (to avoid clobbering).
 }
@@ -9390,9 +7291,9 @@ pub unsafe fn MoveArgumentsForBuiltin_461_Input_Input_d9ce(
     args: *mut Input,
     args_3: *mut Input,
     args_4: *mut Input,
-    args_5: *mut Handle_Name,
+    args_5: *mut Handle<Name>,
     args_6: *mut Tagged_TaggedIndex,
-    args_7: *mut Handle_FeedbackVector,
+    args_7: *mut Handle<FeedbackVector>,
 ) {
     // Put the args into a tuple for easier manipulation.
     let mut args_tuple = tuple_Input_ref_a288::new_Input_Input_b532(args, args_3, args_4, args_5, args_6, args_7);
@@ -9412,143 +7313,21 @@ pub unsafe fn MoveArgumentsForBuiltin_461_Input_Input_d9ce(
     // of padding between them.
     tuple_for_each_with_index_7beb(
         &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_461_Input_Input_d9ce_Lambda { masm: &raw mut masm },
+        &mut MoveArgumentsForBuiltin_461_Input_Input_d9ce_Lambda { masm: &raw mut masm, _of: std::marker::PhantomData },
     );
     // Set the context last (to avoid clobbering).
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_624_5975(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Handle_NativeContext,
-    args_3: *mut Input,
-    args_4: *mut Input,
-    args_5: *mut i32,
-    args_6: *mut Handle_BytecodeArray,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_a753::new_3e82(args, args_3, args_4, args_5, args_6);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_de50(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_4_a3aa(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    tuple_for_each_with_index_cf69(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_624_5975_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-    let context: *mut Handle_NativeContext = get_0_4f56(&raw mut args_tuple);
-    // Don't allow raw Register here, force materialisation from a constant.
-    // This is because setting parameters could have clobbered the register.
-    // TODO(leszeks): Include the context register in the parallel moves
-    // described above.
-    MaglevAssembler::Move_Handle_HeapObject(
-        masm,
-        CallInterfaceDescriptor::ContextRegister(),
-        Handle_HeapObject::new_NativeContext(*context),
-    );
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_622_0eee(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Handle_NativeContext,
-    args_3: *mut Input,
-    args_4: *mut Input,
-    args_5: *mut i32,
-    args_6: *mut Handle_BytecodeArray,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_a753::new_3e82(args, args_3, args_4, args_5, args_6);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_de50(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_4_a3aa(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    tuple_for_each_with_index_ca4d(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_622_0eee_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-    let context: *mut Handle_NativeContext = get_0_4f56(&raw mut args_tuple);
-    // Don't allow raw Register here, force materialisation from a constant.
-    // This is because setting parameters could have clobbered the register.
-    // TODO(leszeks): Include the context register in the parallel moves
-    // described above.
-    MaglevAssembler::Move_Handle_HeapObject(
-        masm,
-        CallInterfaceDescriptor::ContextRegister(),
-        Handle_HeapObject::new_NativeContext(*context),
-    );
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_701_6d2f(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Handle_NativeContext,
-    args_3: *mut Input,
-    args_4: *mut i32,
-    args_5: *mut Handle_BytecodeArray,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_9581::new_256b(args, args_3, args_4, args_5);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_1512(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_3_fdc5(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    tuple_for_each_with_index_1d38(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_701_6d2f_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-    let context: *mut Handle_NativeContext = get_0_ce39(&raw mut args_tuple);
-    // Don't allow raw Register here, force materialisation from a constant.
-    // This is because setting parameters could have clobbered the register.
-    // TODO(leszeks): Include the context register in the parallel moves
-    // described above.
-    MaglevAssembler::Move_Handle_HeapObject(
-        masm,
-        CallInterfaceDescriptor::ContextRegister(),
-        Handle_HeapObject::new_NativeContext(*context),
-    );
 }
 
 pub unsafe fn MoveArgumentsForBuiltin_134_XMMRegister_ref(mut masm: *mut MaglevAssembler, args: *mut XMMRegister) {
     // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_XMMRegister_ref::new__And_0(args);
+    let mut args_tuple = __Cr_tuple_39ed7::<*mut XMMRegister>::__Cr_new_T_596_c27a1(args);
     // If there is a context, the first argument is the context parameter. Use
     // the remaining args as the actual arguments. We pass the context first
     // instead of last to avoid ambiguity around dealing with on-stack
     // arguments.
-    let mut args_tuple_without_context = tuple_drop_0_tuple_XMMRegister_ref_ref(&raw mut args_tuple);
+    let mut args_tuple_without_context = tuple_drop::<XMMRegister>(&raw mut args_tuple);
     // Split args into register and stack args.
-    let mut register_args = tuple_head_1_tuple_XMMRegister_ref(&raw mut args_tuple_without_context);
+    let mut register_args = tuple_head::<XMMRegister>(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
@@ -9558,12 +7337,15 @@ pub unsafe fn MoveArgumentsForBuiltin_134_XMMRegister_ref(mut masm: *mut MaglevA
     // of padding between them.
     tuple_for_each_with_index_tuple_XMMRegister_ref_Lambda(
         &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_134_XMMRegister_ref_Lambda { masm: &raw mut masm },
+        &mut detail_MoveArgumentsForBuiltin_Lambda_739_df6e5::<134, *mut XMMRegister> {
+            masm: &raw mut masm,
+            _of: std::marker::PhantomData,
+        },
     );
     // Set the context last (to avoid clobbering).
 }
 
-pub unsafe fn MoveArgumentsForBuiltin_1414_Register_i32_Register_ref(
+pub unsafe fn MoveArgumentsForBuiltin_MaglevAssembler_ptr_Register_ref_i32_ref_Regist<const kBuiltin: i32, T: Copy>(
     mut masm: *mut MaglevAssembler,
     args: *mut Register,
     args_3: *mut i32,
@@ -9585,238 +7367,12 @@ pub unsafe fn MoveArgumentsForBuiltin_1414_Register_i32_Register_ref(
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    tuple_for_each_with_index_9646(
+    tuple_for_each_with_index_tuple_Register_i32_Register_ref::<kBuiltin, T>(
         &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_1414_Register_i32_Register_ref_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_1412_Register_i32_Register_ref(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Register,
-    args_3: *mut i32,
-    args_4: *mut Register,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_Register_ref_ba4c::new_Register_i32_Register_ref_0(args, args_3, args_4);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_0_91d6(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_3_e841(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    tuple_for_each_with_index_e0a8(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_1412_Register_i32_Register_ref_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_1413_Register_i32_Register_ref(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Register,
-    args_3: *mut i32,
-    args_4: *mut Register,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_Register_ref_ba4c::new_Register_i32_Register_ref_0(args, args_3, args_4);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_0_91d6(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_3_e841(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    tuple_for_each_with_index_6d1a(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_1413_Register_i32_Register_ref_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_1081_Input(mut masm: *mut MaglevAssembler, args: *mut Input) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_Input_ref::new_Input_0(args);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_0_tuple_Input_ref_ref(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_1_tuple_Input_ref(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    base_tuple_for_each_with_index_tuple_Input_ref_Lambda_tuple_Input_ref_Lambda_ref_159_f2381(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_1081_Input_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_629_4024(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Handle_NativeContext,
-    args_3: *mut Input,
-    args_4: *mut Input,
-    args_5: *mut i32,
-    args_6: *mut Handle_BytecodeArray,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_a753::new_3e82(args, args_3, args_4, args_5, args_6);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_de50(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_4_a3aa(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    tuple_for_each_with_index_50bd(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_629_4024_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-    let context: *mut Handle_NativeContext = get_0_4f56(&raw mut args_tuple);
-    // Don't allow raw Register here, force materialisation from a constant.
-    // This is because setting parameters could have clobbered the register.
-    // TODO(leszeks): Include the context register in the parallel moves
-    // described above.
-    MaglevAssembler::Move_Handle_HeapObject(
-        masm,
-        CallInterfaceDescriptor::ContextRegister(),
-        Handle_HeapObject::new_NativeContext(*context),
-    );
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_631_9e3a(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Handle_NativeContext,
-    args_3: *mut Input,
-    args_4: *mut Input,
-    args_5: *mut i32,
-    args_6: *mut Handle_BytecodeArray,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_a753::new_3e82(args, args_3, args_4, args_5, args_6);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_de50(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_4_a3aa(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    tuple_for_each_with_index_5aa7(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_631_9e3a_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-    let context: *mut Handle_NativeContext = get_0_4f56(&raw mut args_tuple);
-    // Don't allow raw Register here, force materialisation from a constant.
-    // This is because setting parameters could have clobbered the register.
-    // TODO(leszeks): Include the context register in the parallel moves
-    // described above.
-    MaglevAssembler::Move_Handle_HeapObject(
-        masm,
-        CallInterfaceDescriptor::ContextRegister(),
-        Handle_HeapObject::new_NativeContext(*context),
-    );
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_630_f633(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Handle_NativeContext,
-    args_3: *mut Input,
-    args_4: *mut Input,
-    args_5: *mut i32,
-    args_6: *mut Handle_BytecodeArray,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_a753::new_3e82(args, args_3, args_4, args_5, args_6);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_de50(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_4_a3aa(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    tuple_for_each_with_index_d5a5(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_630_f633_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-    let context: *mut Handle_NativeContext = get_0_4f56(&raw mut args_tuple);
-    // Don't allow raw Register here, force materialisation from a constant.
-    // This is because setting parameters could have clobbered the register.
-    // TODO(leszeks): Include the context register in the parallel moves
-    // described above.
-    MaglevAssembler::Move_Handle_HeapObject(
-        masm,
-        CallInterfaceDescriptor::ContextRegister(),
-        Handle_HeapObject::new_NativeContext(*context),
-    );
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_1082_Input(mut masm: *mut MaglevAssembler, args: *mut Input) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_Input_ref::new_Input_0(args);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_0_tuple_Input_ref_ref(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_1_tuple_Input_ref(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    base_tuple_for_each_with_index_tuple_Input_ref_Lambda_tuple_Input_ref_Lambda_ref_159_7b787(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_1082_Input_Lambda { masm: &raw mut masm },
+        &mut detail_MoveArgumentsForBuiltin_Lambda_739_fe403::<kBuiltin, Register, i32, *mut Register> {
+            masm: &raw mut masm,
+            _of: std::marker::PhantomData,
+        },
     );
     // Set the context last (to avoid clobbering).
 }
@@ -9824,10 +7380,10 @@ pub unsafe fn MoveArgumentsForBuiltin_1082_Input(mut masm: *mut MaglevAssembler,
 pub unsafe fn MoveArgumentsForBuiltin_470_Input_80a2(
     mut masm: *mut MaglevAssembler,
     args: *mut Input,
-    args_3: *mut Handle_Name,
+    args_3: *mut Handle<Name>,
     args_4: *mut Input,
     args_5: *mut Tagged_TaggedIndex,
-    args_6: *mut Handle_FeedbackVector,
+    args_6: *mut Handle<FeedbackVector>,
 ) {
     // Put the args into a tuple for easier manipulation.
     let mut args_tuple = tuple_Input_ref_684a::new_Input_0e26(args, args_3, args_4, args_5, args_6);
@@ -9847,159 +7403,15 @@ pub unsafe fn MoveArgumentsForBuiltin_470_Input_80a2(
     // of padding between them.
     tuple_for_each_with_index_e92a(
         &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_470_Input_80a2_Lambda { masm: &raw mut masm },
+        &mut MoveArgumentsForBuiltin_470_Input_80a2_Lambda { masm: &raw mut masm, _of: std::marker::PhantomData },
     );
     // Set the context last (to avoid clobbering).
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_473_Input_Input_dfcc(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Input,
-    args_3: *mut Input,
-    args_4: *mut Handle_Name,
-    args_5: *mut Input,
-    args_6: *mut Tagged_TaggedIndex,
-    args_7: *mut Handle_FeedbackVector,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_Input_ref_907e::new_Input_Input_67a3(args, args_3, args_4, args_5, args_6, args_7);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_67c3(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_5_5e09(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    tuple_for_each_with_index_31b0(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_473_Input_Input_dfcc_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_491_Input_Input_5f1c(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Input,
-    args_3: *mut Input,
-    args_4: *mut Input,
-    args_5: *mut Input,
-    args_6: *mut Tagged_TaggedIndex,
-    args_7: *mut Handle_FeedbackVector,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_Input_ref_439f::new_Input_Input_dc28(args, args_3, args_4, args_5, args_6, args_7);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_cbc6(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_5_f1c9(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    tuple_for_each_with_index_df14(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_491_Input_Input_5f1c_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_676_e778(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Handle_NativeContext,
-    args_3: *mut Input,
-    args_4: *mut Input,
-    args_5: *mut i32,
-    args_6: *mut Handle_BytecodeArray,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_a753::new_3e82(args, args_3, args_4, args_5, args_6);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_de50(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_4_a3aa(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    tuple_for_each_with_index_a131(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_676_e778_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-    let context: *mut Handle_NativeContext = get_0_4f56(&raw mut args_tuple);
-    // Don't allow raw Register here, force materialisation from a constant.
-    // This is because setting parameters could have clobbered the register.
-    // TODO(leszeks): Include the context register in the parallel moves
-    // described above.
-    MaglevAssembler::Move_Handle_HeapObject(
-        masm,
-        CallInterfaceDescriptor::ContextRegister(),
-        Handle_HeapObject::new_NativeContext(*context),
-    );
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_906_d3a8(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Handle_NativeContext,
-    args_3: *mut Input,
-    args_4: *mut Input,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_7eb5::new_3b2e(args, args_3, args_4);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_c030(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_2_tuple_Input_Input_ref(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    base_tuple_for_each_with_index_tuple_Input_Input_ref_Lambda_tuple_Input_Input_ref_Lambda_ref_159_b033b(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_906_d3a8_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-    let context: *mut Handle_NativeContext = get_0_3a95(&raw mut args_tuple);
-    // Don't allow raw Register here, force materialisation from a constant.
-    // This is because setting parameters could have clobbered the register.
-    // TODO(leszeks): Include the context register in the parallel moves
-    // described above.
-    MaglevAssembler::Move_Handle_HeapObject(
-        masm,
-        CallInterfaceDescriptor::ContextRegister(),
-        Handle_HeapObject::new_NativeContext(*context),
-    );
 }
 
 pub unsafe fn MoveArgumentsForBuiltin_74_Input_842f(
     mut masm: *mut MaglevAssembler,
     args: *mut Input,
-    args_3: *mut Handle_InternalizedString,
+    args_3: *mut Handle<InternalizedString>,
     args_4: *mut Register,
 ) {
     // Put the args into a tuple for easier manipulation.
@@ -10020,7 +7432,7 @@ pub unsafe fn MoveArgumentsForBuiltin_74_Input_842f(
     // of padding between them.
     tuple_for_each_with_index_7396(
         &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_74_Input_842f_Lambda { masm: &raw mut masm },
+        &mut MoveArgumentsForBuiltin_74_Input_842f_Lambda { masm: &raw mut masm, _of: std::marker::PhantomData },
     );
     // Set the context last (to avoid clobbering).
 }
@@ -10049,14 +7461,17 @@ pub unsafe fn MoveArgumentsForBuiltin_74_Input_Input_Register(
     // of padding between them.
     tuple_for_each_with_index_eefe(
         &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_74_Input_Input_Register_Lambda { masm: &raw mut masm },
+        &mut MoveArgumentsForBuiltin_74_Input_Input_Register_Lambda {
+            masm: &raw mut masm,
+            _of: std::marker::PhantomData,
+        },
     );
     // Set the context last (to avoid clobbering).
 }
 
 pub unsafe fn MoveArgumentsForBuiltin_1460_8a90(
     mut masm: *mut MaglevAssembler,
-    args: *mut Handle_NativeContext,
+    args: *mut Handle<NativeContext>,
     args_3: *mut Input,
     args_4: *mut Input,
     args_5: *mut Input,
@@ -10080,10 +7495,10 @@ pub unsafe fn MoveArgumentsForBuiltin_1460_8a90(
     // of padding between them.
     tuple_for_each_with_index_aa12(
         &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_1460_8a90_Lambda { masm: &raw mut masm },
+        &mut MoveArgumentsForBuiltin_1460_8a90_Lambda { masm: &raw mut masm, _of: std::marker::PhantomData },
     );
     // Set the context last (to avoid clobbering).
-    let context: *mut Handle_NativeContext = get_0_dfb6(&raw mut args_tuple);
+    let context = get_0_dfb6(&raw mut args_tuple);
     // Don't allow raw Register here, force materialisation from a constant.
     // This is because setting parameters could have clobbered the register.
     // TODO(leszeks): Include the context register in the parallel moves
@@ -10091,7 +7506,7 @@ pub unsafe fn MoveArgumentsForBuiltin_1460_8a90(
     MaglevAssembler::Move_Handle_HeapObject(
         masm,
         CallInterfaceDescriptor::ContextRegister(),
-        Handle_HeapObject::new_NativeContext(*context),
+        Handle::<HeapObject>::new_T_172::<NativeContext>(*context),
     );
 }
 
@@ -10119,7 +7534,10 @@ pub unsafe fn MoveArgumentsForBuiltin_1423_Input_Input_Input(
     // of padding between them.
     tuple_for_each_with_index_2b94(
         &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_1423_Input_Input_Input_Lambda { masm: &raw mut masm },
+        &mut MoveArgumentsForBuiltin_1423_Input_Input_Input_Lambda {
+            masm: &raw mut masm,
+            _of: std::marker::PhantomData,
+        },
     );
     // Set the context last (to avoid clobbering).
 }
@@ -10131,7 +7549,8 @@ pub unsafe fn MoveArgumentsForBuiltin_82_Register_ref_98fb(
     args_4: *mut Register,
 ) {
     // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_Register_ref_551a::new__And_0(args, args_3, args_4);
+    let mut args_tuple =
+        tuple_Register_ref_551a::__Cr_new__And_0_Register_ref_Register_ref_Register_ref_596_928e1(args, args_3, args_4);
     // If there is a context, the first argument is the context parameter. Use
     // the remaining args as the actual arguments. We pass the context first
     // instead of last to avoid ambiguity around dealing with on-stack
@@ -10148,53 +7567,12 @@ pub unsafe fn MoveArgumentsForBuiltin_82_Register_ref_98fb(
     // of padding between them.
     tuple_for_each_with_index_34b0(
         &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_82_Register_ref_98fb_Lambda { masm: &raw mut masm },
+        &mut MoveArgumentsForBuiltin_82_Register_ref_98fb_Lambda { masm: &raw mut masm, _of: std::marker::PhantomData },
     );
     // Set the context last (to avoid clobbering).
 }
 
-pub unsafe fn MoveArgumentsForBuiltin_621_f912(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Handle_NativeContext,
-    args_3: *mut Input,
-    args_4: *mut Input,
-    args_5: *mut i32,
-    args_6: *mut Handle_BytecodeArray,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_a753::new_3e82(args, args_3, args_4, args_5, args_6);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_de50(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_4_a3aa(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    tuple_for_each_with_index_3ea8(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_621_f912_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-    let context: *mut Handle_NativeContext = get_0_4f56(&raw mut args_tuple);
-    // Don't allow raw Register here, force materialisation from a constant.
-    // This is because setting parameters could have clobbered the register.
-    // TODO(leszeks): Include the context register in the parallel moves
-    // described above.
-    MaglevAssembler::Move_Handle_HeapObject(
-        masm,
-        CallInterfaceDescriptor::ContextRegister(),
-        Handle_HeapObject::new_NativeContext(*context),
-    );
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_1088_Input_Input(
+pub unsafe fn MoveArgumentsForBuiltin_MaglevAssembler_ptr_Input_ref_Input_ref_668<const kBuiltin: i32, T: Copy>(
     mut masm: *mut MaglevAssembler,
     args: *mut Input,
     args_3: *mut Input,
@@ -10207,7 +7585,7 @@ pub unsafe fn MoveArgumentsForBuiltin_1088_Input_Input(
     // arguments.
     let mut args_tuple_without_context = tuple_drop_1_tuple_Input_ref_Input_ref_ref(&raw mut args_tuple);
     // Split args into register and stack args.
-    let mut register_args = tuple_head_1_tuple_Input_ref(&raw mut args_tuple_without_context);
+    let mut register_args = tuple_head::<Input>(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
@@ -10215,16 +7593,19 @@ pub unsafe fn MoveArgumentsForBuiltin_1088_Input_Input(
     // smaller than the number of arguments actually pushed. We push fixed and
     // vararg stack arguments separately, so that there's an appropriate amount
     // of padding between them.
-    base_tuple_for_each_with_index_tuple_Input_ref_Lambda_tuple_Input_ref_Lambda_ref_159_dcdf7(
+    base_tuple_for_each_with_index_tuple_Input_ref_Lambda_ref_159_bcf35::<kBuiltin, Input, T>(
         &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_1088_Input_Input_Lambda { masm: &raw mut masm },
+        &mut detail_MoveArgumentsForBuiltin_Lambda_739_4ac2d::<kBuiltin, Input, Input> {
+            masm: &raw mut masm,
+            _of: std::marker::PhantomData,
+        },
     );
     // Set the context last (to avoid clobbering).
 }
 
 pub unsafe fn MoveArgumentsForBuiltin_140_dd20(
     mut masm: *mut MaglevAssembler,
-    args: *mut Handle_NativeContext,
+    args: *mut Handle<NativeContext>,
     args_3: *mut Register,
 ) {
     // Put the args into a tuple for easier manipulation.
@@ -10235,7 +7616,7 @@ pub unsafe fn MoveArgumentsForBuiltin_140_dd20(
     // arguments.
     let mut args_tuple_without_context = tuple_drop_1_40f4(&raw mut args_tuple);
     // Split args into register and stack args.
-    let mut register_args = tuple_head_1_tuple_Register_ref(&raw mut args_tuple_without_context);
+    let mut register_args = tuple_head::<Register>(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
@@ -10245,10 +7626,10 @@ pub unsafe fn MoveArgumentsForBuiltin_140_dd20(
     // of padding between them.
     base_tuple_for_each_with_index_tuple_Register_ref_Lambda_tuple_Register_ref_Lambda_ref_159_c16ac(
         &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_140_dd20_Lambda { masm: &raw mut masm },
+        &mut MoveArgumentsForBuiltin_140_dd20_Lambda { masm: &raw mut masm, _of: std::marker::PhantomData },
     );
     // Set the context last (to avoid clobbering).
-    let context: *mut Handle_NativeContext = get_0_2310(&raw mut args_tuple);
+    let context = get_0_2310(&raw mut args_tuple);
     // Don't allow raw Register here, force materialisation from a constant.
     // This is because setting parameters could have clobbered the register.
     // TODO(leszeks): Include the context register in the parallel moves
@@ -10256,13 +7637,13 @@ pub unsafe fn MoveArgumentsForBuiltin_140_dd20(
     MaglevAssembler::Move_Handle_HeapObject(
         masm,
         CallInterfaceDescriptor::ContextRegister(),
-        Handle_HeapObject::new_NativeContext(*context),
+        Handle::<HeapObject>::new_T_172::<NativeContext>(*context),
     );
 }
 
 pub unsafe fn MoveArgumentsForBuiltin_1080_e5da(
     mut masm: *mut MaglevAssembler,
-    args: *mut Handle_NativeContext,
+    args: *mut Handle<NativeContext>,
     args_3: *mut Register,
 ) {
     // Put the args into a tuple for easier manipulation.
@@ -10273,7 +7654,7 @@ pub unsafe fn MoveArgumentsForBuiltin_1080_e5da(
     // arguments.
     let mut args_tuple_without_context = tuple_drop_1_40f4(&raw mut args_tuple);
     // Split args into register and stack args.
-    let mut register_args = tuple_head_1_tuple_Register_ref(&raw mut args_tuple_without_context);
+    let mut register_args = tuple_head::<Register>(&raw mut args_tuple_without_context);
     // Split stack args into fixed and variable.
     // First push stack arguments (if any), since some of these may be in
     // registers and we don't want to clobber them. This supports any thing
@@ -10283,10 +7664,10 @@ pub unsafe fn MoveArgumentsForBuiltin_1080_e5da(
     // of padding between them.
     base_tuple_for_each_with_index_tuple_Register_ref_Lambda_tuple_Register_ref_Lambda_ref_159_e0d80(
         &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_1080_e5da_Lambda { masm: &raw mut masm },
+        &mut MoveArgumentsForBuiltin_1080_e5da_Lambda { masm: &raw mut masm, _of: std::marker::PhantomData },
     );
     // Set the context last (to avoid clobbering).
-    let context: *mut Handle_NativeContext = get_0_2310(&raw mut args_tuple);
+    let context = get_0_2310(&raw mut args_tuple);
     // Don't allow raw Register here, force materialisation from a constant.
     // This is because setting parameters could have clobbered the register.
     // TODO(leszeks): Include the context register in the parallel moves
@@ -10294,215 +7675,107 @@ pub unsafe fn MoveArgumentsForBuiltin_1080_e5da(
     MaglevAssembler::Move_Handle_HeapObject(
         masm,
         CallInterfaceDescriptor::ContextRegister(),
-        Handle_HeapObject::new_NativeContext(*context),
+        Handle::<HeapObject>::new_T_172::<NativeContext>(*context),
     );
 }
 
-pub unsafe fn MoveArgumentsForBuiltin_1089_Handle_NativeContext_Input(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Handle_NativeContext,
-    args_3: *mut Input,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_3902::new_Handle_NativeContext_Input_0(args, args_3);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_2fcf(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_1_tuple_Input_ref(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    base_tuple_for_each_with_index_tuple_Input_ref_Lambda_tuple_Input_ref_Lambda_ref_159_e82c9(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_1089_Handle_NativeContext_Input_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-    let context: *mut Handle_NativeContext = get_0_c6c8(&raw mut args_tuple);
-    // Don't allow raw Register here, force materialisation from a constant.
-    // This is because setting parameters could have clobbered the register.
-    // TODO(leszeks): Include the context register in the parallel moves
-    // described above.
-    MaglevAssembler::Move_Handle_HeapObject(
-        masm,
-        CallInterfaceDescriptor::ContextRegister(),
-        Handle_HeapObject::new_NativeContext(*context),
-    );
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct detail_MoveArgumentsForBuiltin_Lambda_739_1f5a9<const kBuiltin: i32, Args1, Args2, Args3> {
+    pub masm: *mut *mut MaglevAssembler,
+    pub _of: std::marker::PhantomData<(Args1, Args2, Args3)>,
 }
 
-pub unsafe fn MoveArgumentsForBuiltin_1089_Input_Input(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Input,
-    args_3: *mut Input,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_Input_ref_Input_ref::new_Input_Input_0(args, args_3);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_tuple_Input_ref_Input_ref_ref(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_1_tuple_Input_ref(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    base_tuple_for_each_with_index_tuple_Input_ref_Lambda_tuple_Input_ref_Lambda_ref_159_a8272(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_1089_Input_Input_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_1051_Input_Input(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Input,
-    args_3: *mut Input,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_Input_ref_Input_ref::new_Input_Input_0(args, args_3);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_tuple_Input_ref_Input_ref_ref(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_1_tuple_Input_ref(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    base_tuple_for_each_with_index_tuple_Input_ref_Lambda_tuple_Input_ref_Lambda_ref_159_5754f(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_1051_Input_Input_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-}
-
-pub unsafe fn MoveArgumentsForBuiltin_1052_Input_Input(
-    mut masm: *mut MaglevAssembler,
-    args: *mut Input,
-    args_3: *mut Input,
-) {
-    // Put the args into a tuple for easier manipulation.
-    let mut args_tuple = tuple_Input_ref_Input_ref::new_Input_Input_0(args, args_3);
-    // If there is a context, the first argument is the context parameter. Use
-    // the remaining args as the actual arguments. We pass the context first
-    // instead of last to avoid ambiguity around dealing with on-stack
-    // arguments.
-    let mut args_tuple_without_context = tuple_drop_1_tuple_Input_ref_Input_ref_ref(&raw mut args_tuple);
-    // Split args into register and stack args.
-    let mut register_args = tuple_head_1_tuple_Input_ref(&raw mut args_tuple_without_context);
-    // Split stack args into fixed and variable.
-    // First push stack arguments (if any), since some of these may be in
-    // registers and we don't want to clobber them. This supports any thing
-    // `masm->Push` supports, including iterator ranges, so the tuple size may be
-    // smaller than the number of arguments actually pushed. We push fixed and
-    // vararg stack arguments separately, so that there's an appropriate amount
-    // of padding between them.
-    base_tuple_for_each_with_index_tuple_Input_ref_Lambda_tuple_Input_ref_Lambda_ref_159_68ed4(
-        &raw mut register_args,
-        &mut MoveArgumentsForBuiltin_1052_Input_Input_Lambda { masm: &raw mut masm },
-    );
-    // Set the context last (to avoid clobbering).
-}
+pub type MoveArgumentsForBuiltin_461_Input_b4fe_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_1f5a9<461, *mut Register, *mut Register, Handle<Name>>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_461_Input_b4fe_Lambda {
+pub struct detail_MoveArgumentsForBuiltin_Lambda_739_abe35<const kBuiltin: i32, Args0, Args1, Args2, Args3, Args4> {
     pub masm: *mut *mut MaglevAssembler,
+    pub _of: std::marker::PhantomData<(Args0, Args1, Args2, Args3, Args4)>,
 }
+
+pub type MoveArgumentsForBuiltin_437_Input_800b_Lambda = detail_MoveArgumentsForBuiltin_Lambda_739_abe35<
+    437,
+    Input,
+    *mut Register,
+    Handle<Name>,
+    Tagged_TaggedIndex,
+    Handle<FeedbackVector>,
+>;
+
+pub type MoveArgumentsForBuiltin_484_Input_Input_3df6_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_1f5a9<484, Input, Input, Input>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_437_Input_800b_Lambda {
+pub struct detail_MoveArgumentsForBuiltin_Lambda_739_fe403<const kBuiltin: i32, Args0, Args1, Args2> {
     pub masm: *mut *mut MaglevAssembler,
+    pub _of: std::marker::PhantomData<(Args0, Args1, Args2)>,
 }
+
+pub type MoveArgumentsForBuiltin_1423_Input_Input_Input_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_fe403<1423, Input, Input, Input>;
+
+pub type MoveArgumentsForBuiltin_473_Input_Input_dfcc_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_1f5a9<473, Input, Handle<Name>, Input>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_484_Input_Input_3df6_Lambda {
+pub struct detail_MoveArgumentsForBuiltin_Lambda_739_df6e5<const kBuiltin: i32, Args0> {
     pub masm: *mut *mut MaglevAssembler,
+    pub _of: std::marker::PhantomData<Args0>,
 }
+
+pub type MoveArgumentsForBuiltin_1039_3778_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_fe403<1039, Handle<NativeContext>, Input, Input>;
+
+pub type MoveArgumentsForBuiltin_1037_55b4_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_fe403<1037, Handle<NativeContext>, Input, Input>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_1423_Input_Input_Input_Lambda {
+pub struct detail_MoveArgumentsForBuiltin_Lambda_739_73185<const kBuiltin: i32, Args0, Args1, Args2, Args3> {
     pub masm: *mut *mut MaglevAssembler,
+    pub _of: std::marker::PhantomData<(Args0, Args1, Args2, Args3)>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_473_Input_Input_dfcc_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
+pub type MoveArgumentsForBuiltin_700_329d_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_73185<700, Handle<NativeContext>, Input, i32, Handle<BytecodeArray>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_135_Register_ref_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
+pub type MoveArgumentsForBuiltin_463_Input_Input_881b_Lambda = detail_MoveArgumentsForBuiltin_Lambda_739_abe35<
+    463,
+    Input,
+    Input,
+    Input,
+    Tagged_TaggedIndex,
+    Handle<FeedbackVector>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_1039_3778_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
+pub type MoveArgumentsForBuiltin_623_4090_Lambda = detail_MoveArgumentsForBuiltin_Lambda_739_abe35<
+    623,
+    Handle<NativeContext>,
+    Input,
+    Input,
+    i32,
+    Handle<BytecodeArray>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_1037_55b4_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
+pub type MoveArgumentsForBuiltin_64_Input_bb0c_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_fe403<64, Input, Handle<SharedFunctionInfo>, Handle<FeedbackCell>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_700_329d_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
+pub type MoveArgumentsForBuiltin_82_Register_ref_98fb_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_fe403<82, *mut Register, *mut Register, *mut Register>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_463_Input_Input_881b_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_623_4090_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_64_Input_bb0c_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_82_Register_ref_98fb_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_678_572a_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
+pub type MoveArgumentsForBuiltin_678_572a_Lambda = detail_MoveArgumentsForBuiltin_Lambda_739_abe35<
+    678,
+    Handle<NativeContext>,
+    Input,
+    Input,
+    i32,
+    Handle<BytecodeArray>,
+>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -10510,2908 +7783,1223 @@ pub struct MoveArgumentsForBuiltin_52_Input_Input_2ef2_Lambda {
     pub masm: *mut *mut MaglevAssembler,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_1066_Input_Handle_ScopeInfo_u32_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_625_b72e_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_140_dd20_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_437_Input_Input_f979_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_1035_f733_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_137_Register_ref_Register_ref_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_461_Input_Input_d9ce_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_1421_8557_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_624_5975_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_1067_Input_Handle_ScopeInfo_u32_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_501_Input_e1c2_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_1045_45fe_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_1051_Input_Input_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_39_Input_Input_i32_i32_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_1128_2bf5_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_74_Input_Input_Register_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_630_f633_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_121_e687_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_1089_Input_Input_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_21_Input_Input_u32_ref_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_622_0eee_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_191_Input_Input_Input_Tagged_Smi_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_20_Input_Input_u32_ref_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_1043_7f1d_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_699_24be_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_1412_Register_i32_Register_ref_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_136_Register_ref_Register_ref_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_1048_6103_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_1072_c097_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_1029_39c0_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_676_e778_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_731_Input_Input_a353_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_1033_9e13_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_680_cf45_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_1129_Input_i32_ed54_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_17_Input_Input_u32_ref_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_1414_Register_i32_Register_ref_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_1050_Handle_NativeContext_Input_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_1070_ff3f_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_621_f912_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_488_Input_Input_9682_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_1082_Input_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_906_d3a8_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_60_Input_Input_db34_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_1088_Input_Input_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_502_Input_9d6e_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_698_3add_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_34_Input_Input_530a_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_734_Input_Input_5af2_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_120_000a_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_478_Input_Input_8464_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_491_Input_Input_5f1c_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_1069_df53_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_1081_Input_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_37_Input_Input_Input_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_470_Input_80a2_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_679_d491_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_1080_e5da_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_58_Input_Input_Input_i32_i32_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_22_Input_Input_u32_ref_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_1041_4391_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_1131_Input_Input_21bf_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_1031_abb6_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_675_1fe8_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_701_6d2f_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_256_393c_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_15_Input_Input_u32_ref_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_917_Input_Tagged_Smi_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_1027_b743_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_1025_daf0_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_628_790b_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_134_XMMRegister_ref_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_54_Input_Input_Input_i32_i32_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_1046_eb5e_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_631_9e3a_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_16_Input_Input_u32_ref_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_1089_Handle_NativeContext_Input_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_1413_Register_i32_Register_ref_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_1052_Input_Input_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_677_33ac_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_620_6773_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_629_4024_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_255_f7de_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_1083_Input_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
+pub type MoveArgumentsForBuiltin_1066_Input_Handle_ScopeInfo_u32_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_fe403<1066, Input, Handle<ScopeInfo>, u32>;
+
+pub type MoveArgumentsForBuiltin_625_b72e_Lambda = detail_MoveArgumentsForBuiltin_Lambda_739_abe35<
+    625,
+    Handle<NativeContext>,
+    Input,
+    Input,
+    i32,
+    Handle<BytecodeArray>,
+>;
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct detail_MoveArgumentsForBuiltin_Lambda_739_4ac2d<const kBuiltin: i32, Args0, Args1> {
+    pub masm: *mut *mut MaglevAssembler,
+    pub _of: std::marker::PhantomData<(Args0, Args1)>,
+}
+
+pub type MoveArgumentsForBuiltin_140_dd20_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_4ac2d<140, Handle<NativeContext>, *mut Register>;
+
+pub type MoveArgumentsForBuiltin_437_Input_Input_f979_Lambda = detail_MoveArgumentsForBuiltin_Lambda_739_abe35<
+    437,
+    Input,
+    Input,
+    Handle<Name>,
+    Tagged_TaggedIndex,
+    Handle<FeedbackVector>,
+>;
+
+pub type MoveArgumentsForBuiltin_1035_f733_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_fe403<1035, Handle<NativeContext>, Input, Input>;
+
+pub type MoveArgumentsForBuiltin_137_Register_ref_Register_ref_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_4ac2d<137, *mut Register, *mut Register>;
+
+pub type MoveArgumentsForBuiltin_461_Input_Input_d9ce_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_1f5a9<461, Input, Input, Handle<Name>>;
+
+pub type MoveArgumentsForBuiltin_1421_8557_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_fe403<1421, *mut Register, *mut Register, i32>;
+
+pub type MoveArgumentsForBuiltin_624_5975_Lambda = detail_MoveArgumentsForBuiltin_Lambda_739_abe35<
+    624,
+    Handle<NativeContext>,
+    Input,
+    Input,
+    i32,
+    Handle<BytecodeArray>,
+>;
+
+pub type MoveArgumentsForBuiltin_1067_Input_Handle_ScopeInfo_u32_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_fe403<1067, Input, Handle<ScopeInfo>, u32>;
+
+pub type MoveArgumentsForBuiltin_501_Input_e1c2_Lambda = detail_MoveArgumentsForBuiltin_Lambda_739_73185<
+    501,
+    Input,
+    Handle<Name>,
+    Tagged_TaggedIndex,
+    Handle<FeedbackVector>,
+>;
+
+pub type MoveArgumentsForBuiltin_1045_45fe_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_fe403<1045, Handle<NativeContext>, Input, Input>;
+
+pub type MoveArgumentsForBuiltin_1051_Input_Input_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_4ac2d<1051, Input, Input>;
+
+pub type MoveArgumentsForBuiltin_39_Input_Input_i32_i32_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_73185<39, Input, Input, i32, i32>;
+
+pub type MoveArgumentsForBuiltin_1128_2bf5_Lambda = detail_MoveArgumentsForBuiltin_Lambda_739_abe35<
+    1128,
+    Handle<NativeContext>,
+    Handle<SharedFunctionInfo>,
+    Input,
+    i32,
+    Handle<FeedbackVector>,
+>;
+
+pub type MoveArgumentsForBuiltin_74_Input_Input_Register_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_fe403<74, Input, Input, Register>;
+
+pub type MoveArgumentsForBuiltin_630_f633_Lambda = detail_MoveArgumentsForBuiltin_Lambda_739_abe35<
+    630,
+    Handle<NativeContext>,
+    Input,
+    Input,
+    i32,
+    Handle<BytecodeArray>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_1460_8a90_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
+pub type MoveArgumentsForBuiltin_121_e687_Lambda = detail_MoveArgumentsForBuiltin_Lambda_739_73185<
+    121,
+    Handle<NativeContext>,
+    *mut ExternalReference,
+    i32,
+    Handle<FunctionTemplateInfo>,
+>;
+
+pub type MoveArgumentsForBuiltin_1089_Input_Input_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_4ac2d<1089, Input, Input>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_40_Input_Input_i32_i32_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
+pub type MoveArgumentsForBuiltin_21_Input_Input_u32_ref_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_fe403<21, Input, Input, *mut u32>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_627_5216_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
+pub type MoveArgumentsForBuiltin_622_0eee_Lambda = detail_MoveArgumentsForBuiltin_Lambda_739_abe35<
+    622,
+    Handle<NativeContext>,
+    Input,
+    Input,
+    i32,
+    Handle<BytecodeArray>,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_74_Input_842f_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
+pub type MoveArgumentsForBuiltin_191_Input_Input_Input_Tagged_Smi_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_73185<191, Input, Input, Input, Tagged_Smi>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_626_9142_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
+pub type MoveArgumentsForBuiltin_20_Input_Input_u32_ref_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_fe403<20, Input, Input, *mut u32>;
+
+pub type MoveArgumentsForBuiltin_1043_7f1d_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_fe403<1043, Handle<NativeContext>, Input, Input>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MoveArgumentsForBuiltin_481_Input_Input_4490_Lambda {
-    pub masm: *mut *mut MaglevAssembler,
-}
+pub type MoveArgumentsForBuiltin_699_24be_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_73185<699, Handle<NativeContext>, Input, i32, Handle<BytecodeArray>>;
 
-impl MoveArgumentsForBuiltin_121_e687_Lambda {
+pub type MoveArgumentsForBuiltin_1412_Register_i32_Register_ref_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_fe403<1412, Register, i32, *mut Register>;
+
+pub type MoveArgumentsForBuiltin_136_Register_ref_Register_ref_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_4ac2d<136, *mut Register, *mut Register>;
+
+pub type MoveArgumentsForBuiltin_1048_6103_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_fe403<1048, Handle<NativeContext>, Input, Input>;
+
+pub type MoveArgumentsForBuiltin_1072_c097_Lambda = detail_MoveArgumentsForBuiltin_Lambda_739_abe35<
+    1072,
+    Handle<NativeContext>,
+    Handle<FeedbackVector>,
+    Tagged_TaggedIndex,
+    Handle<ObjectBoilerplateDescription>,
+    Tagged_Smi,
+>;
+
+pub type MoveArgumentsForBuiltin_1029_39c0_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_fe403<1029, Handle<NativeContext>, Input, Input>;
+
+pub type MoveArgumentsForBuiltin_676_e778_Lambda = detail_MoveArgumentsForBuiltin_Lambda_739_abe35<
+    676,
+    Handle<NativeContext>,
+    Input,
+    Input,
+    i32,
+    Handle<BytecodeArray>,
+>;
+
+pub type MoveArgumentsForBuiltin_731_Input_Input_a353_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_abe35<731, Input, Input, Input, i32, *const Handle<FeedbackVector>>;
+
+pub type MoveArgumentsForBuiltin_1033_9e13_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_fe403<1033, Handle<NativeContext>, Input, Input>;
+
+pub type MoveArgumentsForBuiltin_680_cf45_Lambda = detail_MoveArgumentsForBuiltin_Lambda_739_abe35<
+    680,
+    Handle<NativeContext>,
+    Input,
+    Input,
+    i32,
+    Handle<BytecodeArray>,
+>;
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct detail_MoveArgumentsForBuiltin_Lambda_739_1c37f<const kBuiltin: i32, Args1, Args3, Args5, Args6> {
+    pub masm: *mut *mut MaglevAssembler,
+    pub _of: std::marker::PhantomData<(Args1, Args3, Args5, Args6)>,
+}
+
+pub type MoveArgumentsForBuiltin_1129_Input_i32_ed54_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_1c37f<1129, i32, Input, Input, Handle<FeedbackVector>>;
+
+pub type MoveArgumentsForBuiltin_17_Input_Input_u32_ref_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_fe403<17, Input, Input, *mut u32>;
+
+pub type MoveArgumentsForBuiltin_1414_Register_i32_Register_ref_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_fe403<1414, Register, i32, *mut Register>;
+
+pub type MoveArgumentsForBuiltin_1050_Handle_NativeContext_Input_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_4ac2d<1050, Handle<NativeContext>, Input>;
+
+pub type MoveArgumentsForBuiltin_1070_ff3f_Lambda = detail_MoveArgumentsForBuiltin_Lambda_739_abe35<
+    1070,
+    Handle<NativeContext>,
+    Handle<FeedbackVector>,
+    Tagged_TaggedIndex,
+    Handle<HeapObject>,
+    Tagged_Smi,
+>;
+
+pub type MoveArgumentsForBuiltin_621_f912_Lambda = detail_MoveArgumentsForBuiltin_Lambda_739_abe35<
+    621,
+    Handle<NativeContext>,
+    Input,
+    Input,
+    i32,
+    Handle<BytecodeArray>,
+>;
+
+pub type MoveArgumentsForBuiltin_488_Input_Input_9682_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_1c37f<488, Input, Input, Tagged_TaggedIndex, Handle<FeedbackVector>>;
+
+pub type MoveArgumentsForBuiltin_906_d3a8_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_fe403<906, Handle<NativeContext>, Input, Input>;
+
+pub type MoveArgumentsForBuiltin_60_Input_Input_db34_Lambda = detail_MoveArgumentsForBuiltin_Lambda_739_1c37f<
+    60,
+    Input,
+    i32,
+    Handle<FeedbackVector>,
+    ranges_transform_view_iota_view_i32_i32_Lambda_7d220,
+>;
+
+pub type MoveArgumentsForBuiltin_1088_Input_Input_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_4ac2d<1088, Input, Input>;
+
+pub type MoveArgumentsForBuiltin_502_Input_9d6e_Lambda = detail_MoveArgumentsForBuiltin_Lambda_739_73185<
+    502,
+    Input,
+    Handle<Name>,
+    Tagged_TaggedIndex,
+    Handle<FeedbackVector>,
+>;
+
+pub type MoveArgumentsForBuiltin_698_3add_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_73185<698, Handle<NativeContext>, Input, i32, Handle<BytecodeArray>>;
+
+pub type MoveArgumentsForBuiltin_34_Input_Input_530a_Lambda = detail_MoveArgumentsForBuiltin_Lambda_739_abe35<
+    34,
+    Input,
+    Input,
+    i32,
+    Input,
+    transform_view<CallWithSpread_args_no_spread_Lambda>,
+>;
+
+pub type MoveArgumentsForBuiltin_734_Input_Input_5af2_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_73185<734, Input, Input, Tagged_TaggedIndex, Handle<FeedbackVector>>;
+
+pub type MoveArgumentsForBuiltin_120_000a_Lambda = detail_MoveArgumentsForBuiltin_Lambda_739_73185<
+    120,
+    Handle<NativeContext>,
+    *mut ExternalReference,
+    i32,
+    Handle<FunctionTemplateInfo>,
+>;
+
+pub type MoveArgumentsForBuiltin_478_Input_Input_8464_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_1f5a9<478, Input, Handle<Name>, Input>;
+
+pub type MoveArgumentsForBuiltin_491_Input_Input_5f1c_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_1f5a9<491, Input, Input, Input>;
+
+pub type MoveArgumentsForBuiltin_1069_df53_Lambda = detail_MoveArgumentsForBuiltin_Lambda_739_abe35<
+    1069,
+    Handle<NativeContext>,
+    Handle<FeedbackVector>,
+    Tagged_TaggedIndex,
+    Handle<String_>,
+    Tagged_Smi,
+>;
+
+pub type MoveArgumentsForBuiltin_37_Input_Input_Input_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_fe403<37, Input, Input, Input>;
+
+pub type MoveArgumentsForBuiltin_470_Input_80a2_Lambda = detail_MoveArgumentsForBuiltin_Lambda_739_abe35<
+    470,
+    Input,
+    Handle<Name>,
+    Input,
+    Tagged_TaggedIndex,
+    Handle<FeedbackVector>,
+>;
+
+pub type MoveArgumentsForBuiltin_679_d491_Lambda = detail_MoveArgumentsForBuiltin_Lambda_739_abe35<
+    679,
+    Handle<NativeContext>,
+    Input,
+    Input,
+    i32,
+    Handle<BytecodeArray>,
+>;
+
+pub type MoveArgumentsForBuiltin_1080_e5da_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_4ac2d<1080, Handle<NativeContext>, *mut Register>;
+
+pub type MoveArgumentsForBuiltin_58_Input_Input_Input_i32_i32_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_abe35<58, Input, Input, Input, i32, i32>;
+
+pub type MoveArgumentsForBuiltin_22_Input_Input_u32_ref_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_fe403<22, Input, Input, *mut u32>;
+
+pub type MoveArgumentsForBuiltin_1041_4391_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_fe403<1041, Handle<NativeContext>, Input, Input>;
+
+pub type MoveArgumentsForBuiltin_1131_Input_Input_21bf_Lambda = detail_MoveArgumentsForBuiltin_Lambda_739_abe35<
+    1131,
+    Input,
+    Input,
+    Tagged_TaggedIndex,
+    Tagged_TaggedIndex,
+    Handle<FeedbackVector>,
+>;
+
+pub type MoveArgumentsForBuiltin_1031_abb6_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_fe403<1031, Handle<NativeContext>, Input, Input>;
+
+pub type MoveArgumentsForBuiltin_675_1fe8_Lambda = detail_MoveArgumentsForBuiltin_Lambda_739_abe35<
+    675,
+    Handle<NativeContext>,
+    Input,
+    Input,
+    i32,
+    Handle<BytecodeArray>,
+>;
+
+pub type MoveArgumentsForBuiltin_701_6d2f_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_73185<701, Handle<NativeContext>, Input, i32, Handle<BytecodeArray>>;
+
+pub type MoveArgumentsForBuiltin_256_393c_Lambda = detail_MoveArgumentsForBuiltin_Lambda_739_abe35<
+    256,
+    Handle<NativeContext>,
+    Handle<FeedbackVector>,
+    Tagged_TaggedIndex,
+    Handle<ObjectBoilerplateDescription>,
+    Tagged_Smi,
+>;
+
+pub type MoveArgumentsForBuiltin_15_Input_Input_u32_ref_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_fe403<15, Input, Input, *mut u32>;
+
+pub type MoveArgumentsForBuiltin_917_Input_Tagged_Smi_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_4ac2d<917, Input, Tagged_Smi>;
+
+pub type MoveArgumentsForBuiltin_1027_b743_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_fe403<1027, Handle<NativeContext>, Input, Input>;
+
+pub type MoveArgumentsForBuiltin_1025_daf0_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_fe403<1025, Handle<NativeContext>, Input, Input>;
+
+pub type MoveArgumentsForBuiltin_628_790b_Lambda = detail_MoveArgumentsForBuiltin_Lambda_739_abe35<
+    628,
+    Handle<NativeContext>,
+    Input,
+    Input,
+    i32,
+    Handle<BytecodeArray>,
+>;
+
+pub type MoveArgumentsForBuiltin_54_Input_Input_Input_i32_i32_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_abe35<54, Input, Input, Input, i32, i32>;
+
+pub type MoveArgumentsForBuiltin_1046_eb5e_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_fe403<1046, Handle<NativeContext>, Input, Input>;
+
+pub type MoveArgumentsForBuiltin_631_9e3a_Lambda = detail_MoveArgumentsForBuiltin_Lambda_739_abe35<
+    631,
+    Handle<NativeContext>,
+    Input,
+    Input,
+    i32,
+    Handle<BytecodeArray>,
+>;
+
+pub type MoveArgumentsForBuiltin_16_Input_Input_u32_ref_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_fe403<16, Input, Input, *mut u32>;
+
+pub type MoveArgumentsForBuiltin_1089_Handle_NativeContext_Input_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_4ac2d<1089, Handle<NativeContext>, Input>;
+
+pub type MoveArgumentsForBuiltin_1413_Register_i32_Register_ref_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_fe403<1413, Register, i32, *mut Register>;
+
+pub type MoveArgumentsForBuiltin_1052_Input_Input_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_4ac2d<1052, Input, Input>;
+
+pub type MoveArgumentsForBuiltin_677_33ac_Lambda = detail_MoveArgumentsForBuiltin_Lambda_739_abe35<
+    677,
+    Handle<NativeContext>,
+    Input,
+    Input,
+    i32,
+    Handle<BytecodeArray>,
+>;
+
+pub type MoveArgumentsForBuiltin_620_6773_Lambda = detail_MoveArgumentsForBuiltin_Lambda_739_abe35<
+    620,
+    Handle<NativeContext>,
+    Input,
+    Input,
+    i32,
+    Handle<BytecodeArray>,
+>;
+
+pub type MoveArgumentsForBuiltin_629_4024_Lambda = detail_MoveArgumentsForBuiltin_Lambda_739_abe35<
+    629,
+    Handle<NativeContext>,
+    Input,
+    Input,
+    i32,
+    Handle<BytecodeArray>,
+>;
+
+pub type MoveArgumentsForBuiltin_255_f7de_Lambda = detail_MoveArgumentsForBuiltin_Lambda_739_abe35<
+    255,
+    Handle<NativeContext>,
+    Handle<FeedbackVector>,
+    Tagged_TaggedIndex,
+    Handle<HeapObject>,
+    Tagged_Smi,
+>;
+
+pub type MoveArgumentsForBuiltin_1460_8a90_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_abe35<1460, Handle<NativeContext>, Input, Input, Input, Input>;
+
+pub type MoveArgumentsForBuiltin_40_Input_Input_i32_i32_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_73185<40, Input, Input, i32, i32>;
+
+pub type MoveArgumentsForBuiltin_627_5216_Lambda = detail_MoveArgumentsForBuiltin_Lambda_739_abe35<
+    627,
+    Handle<NativeContext>,
+    Input,
+    Input,
+    i32,
+    Handle<BytecodeArray>,
+>;
+
+pub type MoveArgumentsForBuiltin_74_Input_842f_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_fe403<74, Input, Handle<InternalizedString>, *mut Register>;
+
+pub type MoveArgumentsForBuiltin_626_9142_Lambda = detail_MoveArgumentsForBuiltin_Lambda_739_abe35<
+    626,
+    Handle<NativeContext>,
+    Input,
+    Input,
+    i32,
+    Handle<BytecodeArray>,
+>;
+
+pub type MoveArgumentsForBuiltin_481_Input_Input_4490_Lambda =
+    detail_MoveArgumentsForBuiltin_Lambda_739_1f5a9<481, Input, Handle<Name>, Input>;
+
+impl<const kBuiltin: i32>
+    detail_MoveArgumentsForBuiltin_Lambda_739_73185<
+        kBuiltin,
+        Handle<NativeContext>,
+        *mut ExternalReference,
+        i32,
+        Handle<FunctionTemplateInfo>,
+    >
+{
     #[inline]
-    pub unsafe fn call_i32_ref_543b(this: *const Self, arg: i32, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_2431::GetRegisterParameter(index.to_usize() as i32);
+    pub unsafe fn detail_call_i32_ref_integral_constant_usize_1_const_739_a5f85(
+        this: *const Self,
+        arg: i32,
+        index: integral_constant<usize>,
+    ) {
+        let target = StaticCallInterfaceDescriptor::<CallApiCallbackOptimizedDescriptor>::internal_GetRegisterParameter_i32_cc6c9(index.to_usize::<1>() as i32);
         MaglevAssembler::Move(*(*this).masm, target, arg);
     }
-}
 
-impl MoveArgumentsForBuiltin_120_000a_Lambda {
     #[inline]
-    pub unsafe fn call_i32_ref_ee89(this: *const Self, arg: i32, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_2431::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_121_e687_Lambda {
-    #[inline]
-    pub unsafe fn call_7046(this: *const Self, arg: ExternalReference, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_2431::GetRegisterParameter(index.to_usize() as i32);
+    pub unsafe fn call_ExternalReference_ref(
+        this: *const Self,
+        arg: ExternalReference,
+        index: integral_constant<usize>,
+    ) {
+        let target = StaticCallInterfaceDescriptor::<CallApiCallbackOptimizedDescriptor>::internal_GetRegisterParameter_i32_cc6c9(index.to_usize::<0>() as i32);
         MaglevAssembler::Move_Register_ExternalReference(*(*this).masm, target, arg);
     }
-}
 
-impl MoveArgumentsForBuiltin_120_000a_Lambda {
     #[inline]
-    pub unsafe fn call_b5ae(this: *const Self, arg: ExternalReference, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_2431::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Register_ExternalReference(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_121_e687_Lambda {
-    #[inline]
-    pub unsafe fn call_83f1(this: *const Self, arg: Handle_FunctionTemplateInfo, index: integral_constant_usize_2) {
-        let target = StaticCallInterfaceDescriptor_2431::GetRegisterParameter(index.to_usize() as i32);
+    pub unsafe fn call_Handle_FunctionTemplateInfo_ref(
+        this: *const Self,
+        arg: Handle<FunctionTemplateInfo>,
+        index: integral_constant<usize>,
+    ) {
+        let target = StaticCallInterfaceDescriptor::<CallApiCallbackOptimizedDescriptor>::internal_GetRegisterParameter_i32_cc6c9(index.to_usize::<2>() as i32);
         MaglevAssembler::Move_Handle_HeapObject(
             *(*this).masm,
             target,
-            Handle_HeapObject::new_FunctionTemplateInfo(arg),
+            Handle::<HeapObject>::new_T_172::<FunctionTemplateInfo>(arg),
         );
     }
 }
 
-impl MoveArgumentsForBuiltin_120_000a_Lambda {
+impl<const kBuiltin: i32, Args0: Copy, Args1: Copy, Args2: Copy, Args3: Copy, Args4: Copy>
+    detail_MoveArgumentsForBuiltin_Lambda_739_abe35<kBuiltin, Args0, Args1, Args2, Args3, Args4>
+{
     #[inline]
-    pub unsafe fn call_fe94(this: *const Self, arg: Handle_FunctionTemplateInfo, index: integral_constant_usize_2) {
-        let target = StaticCallInterfaceDescriptor_2431::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(
-            *(*this).masm,
-            target,
-            Handle_HeapObject::new_FunctionTemplateInfo(arg),
-        );
+    pub unsafe fn detail_call_T_T_const_739_0e3d1<T: Copy, U: Copy, const N: usize>(
+        this: *const Self,
+        arg: Handle<T>,
+        index: integral_constant<usize>,
+    ) {
+        let target =
+            StaticCallInterfaceDescriptor::<U>::internal_GetRegisterParameter_i32_ac0f9(index.to_usize::<N>() as i32);
+        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle::<HeapObject>::new_T_172::<T>(arg));
+    }
+
+    #[inline]
+    pub unsafe fn detail_call_Input_ref_T_const_739_58fef<T: Copy, const N: usize>(
+        this: *const Self,
+        arg: *const Input,
+        index: integral_constant<usize>,
+    ) {
+        StaticCallInterfaceDescriptor::<T>::internal_GetRegisterParameter_i32_ac0f9(index.to_usize::<N>() as i32);
     }
 }
 
-impl MoveArgumentsForBuiltin_1070_ff3f_Lambda {
+impl<const kBuiltin: i32>
+    detail_MoveArgumentsForBuiltin_Lambda_739_abe35<
+        kBuiltin,
+        Handle<NativeContext>,
+        Handle<FeedbackVector>,
+        Tagged_TaggedIndex,
+        Handle<HeapObject>,
+        Tagged_Smi,
+    >
+{
     #[inline]
-    pub unsafe fn call_3dd7(this: *const Self, arg: Handle_FeedbackVector, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_796c::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_FeedbackVector(arg));
-    }
-}
-
-impl MoveArgumentsForBuiltin_255_f7de_Lambda {
-    #[inline]
-    pub unsafe fn call_df77(this: *const Self, arg: Handle_FeedbackVector, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_e559::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_FeedbackVector(arg));
-    }
-}
-
-impl MoveArgumentsForBuiltin_1070_ff3f_Lambda {
-    #[inline]
-    pub unsafe fn call_ea71(this: *const Self, arg: Handle_HeapObject, index: integral_constant_usize_2) {
-        let target = StaticCallInterfaceDescriptor_796c::GetRegisterParameter(index.to_usize() as i32);
+    pub unsafe fn call_Handle_HeapObject_ref<T: Copy>(
+        this: *const Self,
+        arg: Handle<HeapObject>,
+        index: integral_constant<usize>,
+    ) {
+        let target =
+            StaticCallInterfaceDescriptor::<T>::internal_GetRegisterParameter_i32_ac0f9(index.to_usize::<2>() as i32);
         MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, arg);
     }
 }
 
-impl MoveArgumentsForBuiltin_255_f7de_Lambda {
+impl<const kBuiltin: i32, T: Copy>
+    detail_MoveArgumentsForBuiltin_Lambda_739_abe35<
+        kBuiltin,
+        Handle<NativeContext>,
+        Handle<FeedbackVector>,
+        Tagged_TaggedIndex,
+        Handle<T>,
+        Tagged_Smi,
+    >
+{
     #[inline]
-    pub unsafe fn call_6feb(this: *const Self, arg: Handle_HeapObject, index: integral_constant_usize_2) {
-        let target = StaticCallInterfaceDescriptor_e559::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_1070_ff3f_Lambda {
-    #[inline]
-    pub unsafe fn call_Tagged_Smi_ref_9a0a(this: *const Self, arg: Tagged_Smi, index: integral_constant_usize_3) {
-        let target = StaticCallInterfaceDescriptor_796c::GetRegisterParameter(index.to_usize() as i32);
+    pub unsafe fn call_Tagged_Smi_ref<U: Copy>(this: *const Self, arg: Tagged_Smi, index: integral_constant<usize>) {
+        let target =
+            StaticCallInterfaceDescriptor::<U>::internal_GetRegisterParameter_i32_ac0f9(index.to_usize::<3>() as i32);
         MaglevAssembler::Move_Tagged_Smi(*(*this).masm, target, arg);
     }
 }
 
-impl MoveArgumentsForBuiltin_255_f7de_Lambda {
+impl<const kBuiltin: i32, Args0: Copy, Args1: Copy, Args3: Copy, Args4: Copy>
+    detail_MoveArgumentsForBuiltin_Lambda_739_abe35<kBuiltin, Args0, Args1, Tagged_TaggedIndex, Args3, Args4>
+{
     #[inline]
-    pub unsafe fn call_Tagged_Smi_ref_ed1b(this: *const Self, arg: Tagged_Smi, index: integral_constant_usize_3) {
-        let target = StaticCallInterfaceDescriptor_e559::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Tagged_Smi(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_1070_ff3f_Lambda {
-    #[inline]
-    pub unsafe fn call_a4c8(this: *const Self, arg: Tagged_TaggedIndex, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_796c::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Tagged_TaggedIndex(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_255_f7de_Lambda {
-    #[inline]
-    pub unsafe fn call_4f2a(this: *const Self, arg: Tagged_TaggedIndex, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_e559::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Tagged_TaggedIndex(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_1072_c097_Lambda {
-    #[inline]
-    pub unsafe fn call_12b8(this: *const Self, arg: Handle_FeedbackVector, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_3c23::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_FeedbackVector(arg));
-    }
-}
-
-impl MoveArgumentsForBuiltin_256_393c_Lambda {
-    #[inline]
-    pub unsafe fn call_798e(this: *const Self, arg: Handle_FeedbackVector, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_ffb2::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_FeedbackVector(arg));
-    }
-}
-
-impl MoveArgumentsForBuiltin_1072_c097_Lambda {
-    #[inline]
-    pub unsafe fn call_f0d1(
+    pub unsafe fn call_Tagged_TaggedIndex_ref_T_const_739<T: Copy, const N: usize>(
         this: *const Self,
-        arg: Handle_ObjectBoilerplateDescription,
-        index: integral_constant_usize_2,
+        arg: Tagged_TaggedIndex,
+        index: integral_constant<usize>,
     ) {
-        let target = StaticCallInterfaceDescriptor_3c23::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(
-            *(*this).masm,
-            target,
-            Handle_HeapObject::new_ObjectBoilerplateDescription(arg),
-        );
+        let target =
+            StaticCallInterfaceDescriptor::<T>::internal_GetRegisterParameter_i32_ac0f9(index.to_usize::<N>() as i32);
+        MaglevAssembler::Move_Tagged_TaggedIndex(*(*this).masm, target, arg);
     }
 }
 
-impl MoveArgumentsForBuiltin_256_393c_Lambda {
+impl<const kBuiltin: i32, Args0: Copy, Args1: Copy, Args4: Copy>
+    detail_MoveArgumentsForBuiltin_Lambda_739_abe35<kBuiltin, Args0, Args1, Input, i32, Args4>
+{
     #[inline]
-    pub unsafe fn call_b29c(
+    pub unsafe fn call_i32_ref_integral_constant_usize_2_const_739<T: Copy>(
         this: *const Self,
-        arg: Handle_ObjectBoilerplateDescription,
-        index: integral_constant_usize_2,
+        arg: i32,
+        index: integral_constant<usize>,
     ) {
-        let target = StaticCallInterfaceDescriptor_ffb2::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(
-            *(*this).masm,
-            target,
-            Handle_HeapObject::new_ObjectBoilerplateDescription(arg),
-        );
-    }
-}
-
-impl MoveArgumentsForBuiltin_1072_c097_Lambda {
-    #[inline]
-    pub unsafe fn call_Tagged_Smi_ref_c734(this: *const Self, arg: Tagged_Smi, index: integral_constant_usize_3) {
-        let target = StaticCallInterfaceDescriptor_3c23::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Tagged_Smi(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_256_393c_Lambda {
-    #[inline]
-    pub unsafe fn call_Tagged_Smi_ref_2e29(this: *const Self, arg: Tagged_Smi, index: integral_constant_usize_3) {
-        let target = StaticCallInterfaceDescriptor_ffb2::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Tagged_Smi(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_1072_c097_Lambda {
-    #[inline]
-    pub unsafe fn call_b6e0(this: *const Self, arg: Tagged_TaggedIndex, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_3c23::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Tagged_TaggedIndex(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_256_393c_Lambda {
-    #[inline]
-    pub unsafe fn call_3455(this: *const Self, arg: Tagged_TaggedIndex, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_ffb2::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Tagged_TaggedIndex(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_1069_df53_Lambda {
-    #[inline]
-    pub unsafe fn call_f807(this: *const Self, arg: Handle_FeedbackVector, index: integral_constant_usize_0) {
         let target =
-            StaticCallInterfaceDescriptor_CreateRegExpLiteralDescriptor::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_FeedbackVector(arg));
-    }
-
-    #[inline]
-    pub unsafe fn call_fa8e(this: *const Self, arg: Handle_String_, index: integral_constant_usize_2) {
-        let target =
-            StaticCallInterfaceDescriptor_CreateRegExpLiteralDescriptor::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_String_(arg));
-    }
-
-    #[inline]
-    pub unsafe fn call_Tagged_Smi_ref_8b98(this: *const Self, arg: Tagged_Smi, index: integral_constant_usize_3) {
-        let target =
-            StaticCallInterfaceDescriptor_CreateRegExpLiteralDescriptor::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Tagged_Smi(*(*this).masm, target, arg);
-    }
-
-    #[inline]
-    pub unsafe fn call_d1af(this: *const Self, arg: Tagged_TaggedIndex, index: integral_constant_usize_1) {
-        let target =
-            StaticCallInterfaceDescriptor_CreateRegExpLiteralDescriptor::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Tagged_TaggedIndex(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_1128_2bf5_Lambda {
-    #[inline]
-    pub unsafe fn call_i32_ref_6a39(this: *const Self, arg: i32, index: integral_constant_usize_2) {
-        let target =
-            StaticCallInterfaceDescriptor_GetTemplateObjectDescriptor::GetRegisterParameter(index.to_usize() as i32);
+            StaticCallInterfaceDescriptor::<T>::internal_GetRegisterParameter_i32_ac0f9(index.to_usize::<2>() as i32);
         MaglevAssembler::Move(*(*this).masm, target, arg);
-    }
-
-    #[inline]
-    pub unsafe fn call_633e(this: *const Self, arg: Handle_FeedbackVector, index: integral_constant_usize_3) {
-        let target =
-            StaticCallInterfaceDescriptor_GetTemplateObjectDescriptor::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_FeedbackVector(arg));
-    }
-
-    #[inline]
-    pub unsafe fn call_f169(this: *const Self, arg: Handle_SharedFunctionInfo, index: integral_constant_usize_0) {
-        let target =
-            StaticCallInterfaceDescriptor_GetTemplateObjectDescriptor::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_SharedFunctionInfo(arg));
-    }
-
-    #[inline]
-    pub unsafe fn call_Input_ref_fbd0(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        StaticCallInterfaceDescriptor_GetTemplateObjectDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_140_dd20_Lambda {
     #[inline]
-    pub unsafe fn call_Register_ref_1a85(this: *const Self, arg: Register, index: integral_constant_usize_0) {
-        let target =
-            StaticCallInterfaceDescriptor_TypeConversionDescriptor::GetRegisterParameter(index.to_usize() as i32);
+    pub unsafe fn call_Register_ref_1a85(this: *const Self, arg: Register, index: integral_constant<usize>) {
+        let target = StaticCallInterfaceDescriptor::<TypeConversionDescriptor>::internal_GetRegisterParameter_i32_f2485(
+            index.to_usize::<0>() as i32,
+        );
         MaglevAssembler::Move_Register(*(*this).masm, target, arg);
     }
 }
 
 impl MoveArgumentsForBuiltin_1080_e5da_Lambda {
     #[inline]
-    pub unsafe fn call_Register_ref_384a(this: *const Self, arg: Register, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_ToNumericDescriptor::GetRegisterParameter(index.to_usize() as i32);
+    pub unsafe fn call_Register_ref_384a(this: *const Self, arg: Register, index: integral_constant<usize>) {
+        let target = StaticCallInterfaceDescriptor::<ToNumericDescriptor>::internal_GetRegisterParameter_i32_ac0f9(
+            index.to_usize::<0>() as i32,
+        );
         MaglevAssembler::Move_Register(*(*this).masm, target, arg);
     }
 }
 
-impl MoveArgumentsForBuiltin_1050_Handle_NativeContext_Input_Lambda {
+impl<const kBuiltin: i32, Args0: Copy, Args1: Copy>
+    detail_MoveArgumentsForBuiltin_Lambda_739_4ac2d<kBuiltin, Args0, Args1>
+{
     #[inline]
-    pub unsafe fn call_Input_ref_693e(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_BigIntUnaryMinusDescriptor::GetRegisterParameter(index.to_usize() as i32);
+    pub unsafe fn call_Input_ref<T: Copy>(this: *const Self, arg: *const Input, index: integral_constant<usize>) {
+        StaticCallInterfaceDescriptor::<T>::internal_GetRegisterParameter_i32_ac0f9(index.to_usize::<0>() as i32);
     }
 }
 
-impl MoveArgumentsForBuiltin_1089_Handle_NativeContext_Input_Lambda {
+impl<const kBuiltin: i32>
+    detail_MoveArgumentsForBuiltin_Lambda_739_73185<kBuiltin, Handle<NativeContext>, Input, i32, Handle<BytecodeArray>>
+{
     #[inline]
-    pub unsafe fn call_Input_ref_9641(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_ToObjectDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_700_329d_Lambda {
-    #[inline]
-    pub unsafe fn call_i32_ref_bb0c(this: *const Self, arg: i32, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_fc6f::GetRegisterParameter(index.to_usize() as i32);
+    pub unsafe fn detail_call_i32_ref_integral_constant_usize_1_const_739_cc049(
+        this: *const Self,
+        arg: i32,
+        index: integral_constant<usize>,
+    ) {
+        let target = StaticCallInterfaceDescriptor::<UnaryOp_WithEmbeddedFeedbackDescriptor>::internal_GetRegisterParameter_i32_ac0f9(index.to_usize::<1>() as i32);
         MaglevAssembler::Move(*(*this).masm, target, arg);
     }
 }
 
-impl MoveArgumentsForBuiltin_699_24be_Lambda {
-    #[inline]
-    pub unsafe fn call_i32_ref_bc02(this: *const Self, arg: i32, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_fc6f::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_698_3add_Lambda {
-    #[inline]
-    pub unsafe fn call_i32_ref_6155(this: *const Self, arg: i32, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_fc6f::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_701_6d2f_Lambda {
-    #[inline]
-    pub unsafe fn call_i32_ref_cbe0(this: *const Self, arg: i32, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_fc6f::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_700_329d_Lambda {
-    #[inline]
-    pub unsafe fn call_a042(this: *const Self, arg: Handle_BytecodeArray, index: integral_constant_usize_2) {
-        let target = StaticCallInterfaceDescriptor_fc6f::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_BytecodeArray(arg));
-    }
-}
-
-impl MoveArgumentsForBuiltin_699_24be_Lambda {
-    #[inline]
-    pub unsafe fn call_7539(this: *const Self, arg: Handle_BytecodeArray, index: integral_constant_usize_2) {
-        let target = StaticCallInterfaceDescriptor_fc6f::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_BytecodeArray(arg));
-    }
-}
-
-impl MoveArgumentsForBuiltin_698_3add_Lambda {
-    #[inline]
-    pub unsafe fn call_b6a8(this: *const Self, arg: Handle_BytecodeArray, index: integral_constant_usize_2) {
-        let target = StaticCallInterfaceDescriptor_fc6f::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_BytecodeArray(arg));
-    }
-}
-
-impl MoveArgumentsForBuiltin_701_6d2f_Lambda {
-    #[inline]
-    pub unsafe fn call_1518(this: *const Self, arg: Handle_BytecodeArray, index: integral_constant_usize_2) {
-        let target = StaticCallInterfaceDescriptor_fc6f::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_BytecodeArray(arg));
-    }
-}
-
-impl MoveArgumentsForBuiltin_700_329d_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_fdfc(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_fc6f::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_699_24be_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_8d0b(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_fc6f::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_698_3add_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_d840(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_fc6f::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_701_6d2f_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_5be8(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_fc6f::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_1039_3778_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_c876(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_b8d8::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_1037_55b4_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_e7c2(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_BigIntBitwiseOrNoThrowDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_1035_f733_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_63aa(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_ea08::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_1045_45fe_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_ed8b(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_BigIntEqualDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_1043_7f1d_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_fb31(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_eba0::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_1048_6103_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_0a56(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_BigIntLessThanOrEqualDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_1029_39c0_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_e7cb(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_BigIntMultiplyNoThrowDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_1033_9e13_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_e316(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_BigIntModulusNoThrowDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_906_d3a8_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_759a(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_StringAdd_NoMapCheckDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_1041_4391_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_e72b(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_BigIntShiftLeftNoThrowDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_1031_abb6_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_aa0e(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_BigIntDivideNoThrowDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_1027_b743_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_a71d(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_BigIntSubtractNoThrowDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_1025_daf0_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_ee6e(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_BigIntAddNoThrowDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_1046_eb5e_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_2d6d(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_BigIntLessThanDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_1039_3778_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_134e(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        StaticCallInterfaceDescriptor_b8d8::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_1037_55b4_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_3a8b(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        StaticCallInterfaceDescriptor_BigIntBitwiseOrNoThrowDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_1035_f733_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_6d6c(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        StaticCallInterfaceDescriptor_ea08::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_1045_45fe_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_c039(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        StaticCallInterfaceDescriptor_BigIntEqualDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_1043_7f1d_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_e4e5(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        StaticCallInterfaceDescriptor_eba0::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_1048_6103_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_ca26(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        StaticCallInterfaceDescriptor_BigIntLessThanOrEqualDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_1029_39c0_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_09ed(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        StaticCallInterfaceDescriptor_BigIntMultiplyNoThrowDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_1033_9e13_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_e517(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        StaticCallInterfaceDescriptor_BigIntModulusNoThrowDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_906_d3a8_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_6556(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        StaticCallInterfaceDescriptor_StringAdd_NoMapCheckDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_1041_4391_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_f73f(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        StaticCallInterfaceDescriptor_BigIntShiftLeftNoThrowDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_1031_abb6_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_57d2(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        StaticCallInterfaceDescriptor_BigIntDivideNoThrowDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_1027_b743_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_56da(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        StaticCallInterfaceDescriptor_BigIntSubtractNoThrowDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_1025_daf0_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_d55f(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        StaticCallInterfaceDescriptor_BigIntAddNoThrowDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_1046_eb5e_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_de00(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        StaticCallInterfaceDescriptor_BigIntLessThanDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_623_4090_Lambda {
-    #[inline]
-    pub unsafe fn call_i32_ref_97bb(this: *const Self, arg: i32, index: integral_constant_usize_2) {
-        let target = StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_678_572a_Lambda {
-    #[inline]
-    pub unsafe fn call_i32_ref_ab95(this: *const Self, arg: i32, index: integral_constant_usize_2) {
-        let target = StaticCallInterfaceDescriptor_49b3::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_625_b72e_Lambda {
-    #[inline]
-    pub unsafe fn call_i32_ref_97e9(this: *const Self, arg: i32, index: integral_constant_usize_2) {
-        let target = StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_624_5975_Lambda {
-    #[inline]
-    pub unsafe fn call_i32_ref_48fc(this: *const Self, arg: i32, index: integral_constant_usize_2) {
-        let target = StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_630_f633_Lambda {
-    #[inline]
-    pub unsafe fn call_i32_ref_9998(this: *const Self, arg: i32, index: integral_constant_usize_2) {
-        let target = StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_622_0eee_Lambda {
-    #[inline]
-    pub unsafe fn call_i32_ref_8643(this: *const Self, arg: i32, index: integral_constant_usize_2) {
-        let target = StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_676_e778_Lambda {
-    #[inline]
-    pub unsafe fn call_i32_ref_83d8(this: *const Self, arg: i32, index: integral_constant_usize_2) {
-        let target = StaticCallInterfaceDescriptor_49b3::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_680_cf45_Lambda {
-    #[inline]
-    pub unsafe fn call_i32_ref_98c4(this: *const Self, arg: i32, index: integral_constant_usize_2) {
-        let target = StaticCallInterfaceDescriptor_49b3::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_621_f912_Lambda {
-    #[inline]
-    pub unsafe fn call_i32_ref_4887(this: *const Self, arg: i32, index: integral_constant_usize_2) {
-        let target = StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_679_d491_Lambda {
-    #[inline]
-    pub unsafe fn call_i32_ref_5c4a(this: *const Self, arg: i32, index: integral_constant_usize_2) {
-        let target = StaticCallInterfaceDescriptor_49b3::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_675_1fe8_Lambda {
-    #[inline]
-    pub unsafe fn call_i32_ref_6cf1(this: *const Self, arg: i32, index: integral_constant_usize_2) {
-        let target = StaticCallInterfaceDescriptor_49b3::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_628_790b_Lambda {
-    #[inline]
-    pub unsafe fn call_i32_ref_2b85(this: *const Self, arg: i32, index: integral_constant_usize_2) {
-        let target = StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_631_9e3a_Lambda {
-    #[inline]
-    pub unsafe fn call_i32_ref_c431(this: *const Self, arg: i32, index: integral_constant_usize_2) {
-        let target = StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_677_33ac_Lambda {
-    #[inline]
-    pub unsafe fn call_i32_ref_438a(this: *const Self, arg: i32, index: integral_constant_usize_2) {
-        let target = StaticCallInterfaceDescriptor_49b3::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_620_6773_Lambda {
-    #[inline]
-    pub unsafe fn call_i32_ref_fefb(this: *const Self, arg: i32, index: integral_constant_usize_2) {
-        let target = StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_629_4024_Lambda {
-    #[inline]
-    pub unsafe fn call_i32_ref_b086(this: *const Self, arg: i32, index: integral_constant_usize_2) {
-        let target = StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_627_5216_Lambda {
-    #[inline]
-    pub unsafe fn call_i32_ref_22c6(this: *const Self, arg: i32, index: integral_constant_usize_2) {
-        let target = StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_626_9142_Lambda {
-    #[inline]
-    pub unsafe fn call_i32_ref_fcf5(this: *const Self, arg: i32, index: integral_constant_usize_2) {
-        let target = StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_623_4090_Lambda {
-    #[inline]
-    pub unsafe fn call_01f1(this: *const Self, arg: Handle_BytecodeArray, index: integral_constant_usize_3) {
-        let target = StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_BytecodeArray(arg));
-    }
-}
-
-impl MoveArgumentsForBuiltin_678_572a_Lambda {
-    #[inline]
-    pub unsafe fn call_cfdc(this: *const Self, arg: Handle_BytecodeArray, index: integral_constant_usize_3) {
-        let target = StaticCallInterfaceDescriptor_49b3::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_BytecodeArray(arg));
-    }
-}
-
-impl MoveArgumentsForBuiltin_625_b72e_Lambda {
-    #[inline]
-    pub unsafe fn call_4610(this: *const Self, arg: Handle_BytecodeArray, index: integral_constant_usize_3) {
-        let target = StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_BytecodeArray(arg));
-    }
-}
-
-impl MoveArgumentsForBuiltin_624_5975_Lambda {
-    #[inline]
-    pub unsafe fn call_844b(this: *const Self, arg: Handle_BytecodeArray, index: integral_constant_usize_3) {
-        let target = StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_BytecodeArray(arg));
-    }
-}
-
-impl MoveArgumentsForBuiltin_630_f633_Lambda {
-    #[inline]
-    pub unsafe fn call_b6d3(this: *const Self, arg: Handle_BytecodeArray, index: integral_constant_usize_3) {
-        let target = StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_BytecodeArray(arg));
-    }
-}
-
-impl MoveArgumentsForBuiltin_622_0eee_Lambda {
-    #[inline]
-    pub unsafe fn call_4a20(this: *const Self, arg: Handle_BytecodeArray, index: integral_constant_usize_3) {
-        let target = StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_BytecodeArray(arg));
-    }
-}
-
-impl MoveArgumentsForBuiltin_676_e778_Lambda {
-    #[inline]
-    pub unsafe fn call_f720(this: *const Self, arg: Handle_BytecodeArray, index: integral_constant_usize_3) {
-        let target = StaticCallInterfaceDescriptor_49b3::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_BytecodeArray(arg));
-    }
-}
-
-impl MoveArgumentsForBuiltin_680_cf45_Lambda {
-    #[inline]
-    pub unsafe fn call_d28c(this: *const Self, arg: Handle_BytecodeArray, index: integral_constant_usize_3) {
-        let target = StaticCallInterfaceDescriptor_49b3::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_BytecodeArray(arg));
-    }
-}
-
-impl MoveArgumentsForBuiltin_621_f912_Lambda {
-    #[inline]
-    pub unsafe fn call_2813(this: *const Self, arg: Handle_BytecodeArray, index: integral_constant_usize_3) {
-        let target = StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_BytecodeArray(arg));
-    }
-}
-
-impl MoveArgumentsForBuiltin_679_d491_Lambda {
-    #[inline]
-    pub unsafe fn call_6677(this: *const Self, arg: Handle_BytecodeArray, index: integral_constant_usize_3) {
-        let target = StaticCallInterfaceDescriptor_49b3::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_BytecodeArray(arg));
-    }
-}
-
-impl MoveArgumentsForBuiltin_675_1fe8_Lambda {
-    #[inline]
-    pub unsafe fn call_3069(this: *const Self, arg: Handle_BytecodeArray, index: integral_constant_usize_3) {
-        let target = StaticCallInterfaceDescriptor_49b3::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_BytecodeArray(arg));
-    }
-}
-
-impl MoveArgumentsForBuiltin_628_790b_Lambda {
-    #[inline]
-    pub unsafe fn call_1992(this: *const Self, arg: Handle_BytecodeArray, index: integral_constant_usize_3) {
-        let target = StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_BytecodeArray(arg));
-    }
-}
-
-impl MoveArgumentsForBuiltin_631_9e3a_Lambda {
-    #[inline]
-    pub unsafe fn call_7865(this: *const Self, arg: Handle_BytecodeArray, index: integral_constant_usize_3) {
-        let target = StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_BytecodeArray(arg));
-    }
-}
-
-impl MoveArgumentsForBuiltin_677_33ac_Lambda {
-    #[inline]
-    pub unsafe fn call_e0e6(this: *const Self, arg: Handle_BytecodeArray, index: integral_constant_usize_3) {
-        let target = StaticCallInterfaceDescriptor_49b3::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_BytecodeArray(arg));
-    }
-}
-
-impl MoveArgumentsForBuiltin_620_6773_Lambda {
-    #[inline]
-    pub unsafe fn call_414f(this: *const Self, arg: Handle_BytecodeArray, index: integral_constant_usize_3) {
-        let target = StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_BytecodeArray(arg));
-    }
-}
-
-impl MoveArgumentsForBuiltin_629_4024_Lambda {
-    #[inline]
-    pub unsafe fn call_d3ac(this: *const Self, arg: Handle_BytecodeArray, index: integral_constant_usize_3) {
-        let target = StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_BytecodeArray(arg));
-    }
-}
-
-impl MoveArgumentsForBuiltin_627_5216_Lambda {
-    #[inline]
-    pub unsafe fn call_f395(this: *const Self, arg: Handle_BytecodeArray, index: integral_constant_usize_3) {
-        let target = StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_BytecodeArray(arg));
-    }
-}
-
-impl MoveArgumentsForBuiltin_626_9142_Lambda {
-    #[inline]
-    pub unsafe fn call_2d73(this: *const Self, arg: Handle_BytecodeArray, index: integral_constant_usize_3) {
-        let target = StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_BytecodeArray(arg));
-    }
-}
-
-impl MoveArgumentsForBuiltin_623_4090_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_ef7d(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_678_572a_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_881e(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_49b3::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_625_b72e_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_73e1(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_624_5975_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_a48e(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_630_f633_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_7ab1(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_622_0eee_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_fe8b(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_676_e778_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_4fb5(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_49b3::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_680_cf45_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_71d5(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_49b3::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_621_f912_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_162d(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_679_d491_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_0982(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_49b3::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_675_1fe8_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_da96(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_49b3::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_628_790b_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_4285(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_631_9e3a_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_2d87(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_677_33ac_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_1e6d(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_49b3::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_620_6773_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_b8d6(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_629_4024_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_4dcc(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_627_5216_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_885d(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_626_9142_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_f185(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_623_4090_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_f067(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_678_572a_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_565b(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        StaticCallInterfaceDescriptor_49b3::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_625_b72e_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_df99(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_624_5975_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_0784(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_630_f633_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_a92f(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_622_0eee_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_0069(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_676_e778_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_00fe(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        StaticCallInterfaceDescriptor_49b3::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_680_cf45_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_7c09(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        StaticCallInterfaceDescriptor_49b3::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_621_f912_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_5152(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_679_d491_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_5cb7(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        StaticCallInterfaceDescriptor_49b3::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_675_1fe8_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_8218(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        StaticCallInterfaceDescriptor_49b3::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_628_790b_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_ed09(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_631_9e3a_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_36eb(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_677_33ac_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_5abe(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        StaticCallInterfaceDescriptor_49b3::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_620_6773_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_f467(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_629_4024_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_990f(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_627_5216_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_b5d2(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_626_9142_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_fb2b(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        StaticCallInterfaceDescriptor_ce39::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_1460_8a90_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_aab4(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_5528::GetRegisterParameter(index.to_usize() as i32);
-    }
-
-    #[inline]
-    pub unsafe fn call_Input_ref_3599(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        StaticCallInterfaceDescriptor_5528::GetRegisterParameter(index.to_usize() as i32);
-    }
-
-    #[inline]
-    pub unsafe fn call_Input_ref_29b8(this: *const Self, arg: *const Input, index: integral_constant_usize_2) {
-        StaticCallInterfaceDescriptor_5528::GetRegisterParameter(index.to_usize() as i32);
-    }
-
-    #[inline]
-    pub unsafe fn call_Input_ref_a6f4(this: *const Self, arg: *const Input, index: integral_constant_usize_3) {
-        StaticCallInterfaceDescriptor_5528::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_1412_Register_i32_Register_ref_Lambda {
-    #[inline]
-    pub unsafe fn call_i32_ref_c5fa(this: *const Self, arg: i32, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_2c53::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_1414_Register_i32_Register_ref_Lambda {
-    #[inline]
-    pub unsafe fn call_i32_ref_00ca(this: *const Self, arg: i32, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_4725::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_1413_Register_i32_Register_ref_Lambda {
-    #[inline]
-    pub unsafe fn call_i32_ref_08e8(this: *const Self, arg: i32, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_f523::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_1412_Register_i32_Register_ref_Lambda {
-    #[inline]
-    pub unsafe fn call_Register_ref_3434(this: *const Self, arg: Register, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_2c53::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Register(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_1414_Register_i32_Register_ref_Lambda {
-    #[inline]
-    pub unsafe fn call_Register_ref_35e0(this: *const Self, arg: Register, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_4725::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Register(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_1413_Register_i32_Register_ref_Lambda {
-    #[inline]
-    pub unsafe fn call_Register_ref_71f3(this: *const Self, arg: Register, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_f523::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Register(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_1412_Register_i32_Register_ref_Lambda {
-    #[inline]
-    pub unsafe fn call_Register_ref_ad82(this: *const Self, arg: Register, index: integral_constant_usize_2) {
-        let target = StaticCallInterfaceDescriptor_2c53::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Register(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_1414_Register_i32_Register_ref_Lambda {
-    #[inline]
-    pub unsafe fn call_Register_ref_841e(this: *const Self, arg: Register, index: integral_constant_usize_2) {
-        let target = StaticCallInterfaceDescriptor_4725::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Register(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_1413_Register_i32_Register_ref_Lambda {
-    #[inline]
-    pub unsafe fn call_Register_ref_66c3(this: *const Self, arg: Register, index: integral_constant_usize_2) {
-        let target = StaticCallInterfaceDescriptor_f523::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Register(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_135_Register_ref_Lambda {
-    #[inline]
-    pub unsafe fn call_Register_ref_546b(this: *const Self, arg: Register, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_e506::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Register(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_137_Register_ref_Register_ref_Lambda {
-    #[inline]
-    pub unsafe fn call_Register_ref_85fc(this: *const Self, arg: Register, index: integral_constant_usize_0) {
+impl<const kBuiltin: i32, Args0: Copy, Args2: Copy, T: Copy>
+    detail_MoveArgumentsForBuiltin_Lambda_739_73185<kBuiltin, Args0, Input, Args2, Handle<T>>
+{
+    #[inline]
+    pub unsafe fn call_integral_constant_usize_2<U: Copy>(
+        this: *const Self,
+        arg: Handle<T>,
+        index: integral_constant<usize>,
+    ) {
         let target =
-            StaticCallInterfaceDescriptor_GrowArrayElementsDescriptor::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Register(*(*this).masm, target, arg);
+            StaticCallInterfaceDescriptor::<U>::internal_GetRegisterParameter_i32_ac0f9(index.to_usize::<2>() as i32);
+        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle::<HeapObject>::new_T_172::<T>(arg));
     }
 }
 
-impl MoveArgumentsForBuiltin_136_Register_ref_Register_ref_Lambda {
+impl<const kBuiltin: i32, Args0: Copy, Args2: Copy, Args3: Copy>
+    detail_MoveArgumentsForBuiltin_Lambda_739_73185<kBuiltin, Args0, Input, Args2, Args3>
+{
     #[inline]
-    pub unsafe fn call_Register_ref_7be9(this: *const Self, arg: Register, index: integral_constant_usize_0) {
-        let target =
-            StaticCallInterfaceDescriptor_GrowArrayElementsDescriptor::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Register(*(*this).masm, target, arg);
+    pub unsafe fn call_Input_ref_T_const_739<T: Copy, const N: usize>(
+        this: *const Self,
+        arg: *const Input,
+        index: integral_constant<usize>,
+    ) {
+        StaticCallInterfaceDescriptor::<T>::internal_GetRegisterParameter_i32_ac0f9(index.to_usize::<N>() as i32);
     }
 }
 
-impl MoveArgumentsForBuiltin_137_Register_ref_Register_ref_Lambda {
+impl<const kBuiltin: i32, Args0: Copy, Args1: Copy, Args2: Copy>
+    detail_MoveArgumentsForBuiltin_Lambda_739_fe403<kBuiltin, Args0, Args1, Args2>
+{
     #[inline]
-    pub unsafe fn call_Register_ref_b049(this: *const Self, arg: Register, index: integral_constant_usize_1) {
-        let target =
-            StaticCallInterfaceDescriptor_GrowArrayElementsDescriptor::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Register(*(*this).masm, target, arg);
+    pub unsafe fn detail_call_Input_ref_T_const_739_7a713<T: Copy, const N: usize>(
+        this: *const Self,
+        arg: *const Input,
+        index: integral_constant<usize>,
+    ) {
+        StaticCallInterfaceDescriptor::<T>::internal_GetRegisterParameter_i32_ac0f9(index.to_usize::<N>() as i32);
     }
-}
 
-impl MoveArgumentsForBuiltin_136_Register_ref_Register_ref_Lambda {
     #[inline]
-    pub unsafe fn call_Register_ref_b949(this: *const Self, arg: Register, index: integral_constant_usize_1) {
+    pub unsafe fn call_i32_ref<T: Copy, const N: usize>(this: *const Self, arg: i32, index: integral_constant<usize>) {
         let target =
-            StaticCallInterfaceDescriptor_GrowArrayElementsDescriptor::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Register(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_1421_8557_Lambda {
-    #[inline]
-    pub unsafe fn call_i32_ref_16e7(this: *const Self, arg: i32, index: integral_constant_usize_2) {
-        let target =
-            StaticCallInterfaceDescriptor_DetachContextCellDescriptor::GetRegisterParameter(index.to_usize() as i32);
+            StaticCallInterfaceDescriptor::<T>::internal_GetRegisterParameter_i32_ac0f9(index.to_usize::<N>() as i32);
         MaglevAssembler::Move(*(*this).masm, target, arg);
     }
 
     #[inline]
-    pub unsafe fn call_Register_ref_0112(this: *const Self, arg: Register, index: integral_constant_usize_0) {
+    pub unsafe fn call_Register_ref<T: Copy, const N: usize>(
+        this: *const Self,
+        arg: Register,
+        index: integral_constant<usize>,
+    ) {
         let target =
-            StaticCallInterfaceDescriptor_DetachContextCellDescriptor::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Register(*(*this).masm, target, arg);
-    }
-
-    #[inline]
-    pub unsafe fn call_Register_ref_7861(this: *const Self, arg: Register, index: integral_constant_usize_1) {
-        let target =
-            StaticCallInterfaceDescriptor_DetachContextCellDescriptor::GetRegisterParameter(index.to_usize() as i32);
+            StaticCallInterfaceDescriptor::<T>::internal_GetRegisterParameter_i32_ac0f9(index.to_usize::<N>() as i32);
         MaglevAssembler::Move_Register(*(*this).masm, target, arg);
     }
 }
 
-impl MoveArgumentsForBuiltin_82_Register_ref_98fb_Lambda {
+impl detail_MoveArgumentsForBuiltin_Lambda_739_df6e5<135, *mut Register> {
     #[inline]
-    pub unsafe fn call_Register_ref_e836(this: *const Self, arg: Register, index: integral_constant_usize_0) {
-        let target =
-            StaticCallInterfaceDescriptor_StringSubstringDescriptor::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Register(*(*this).masm, target, arg);
-    }
-
-    #[inline]
-    pub unsafe fn call_Register_ref_5c80(this: *const Self, arg: Register, index: integral_constant_usize_1) {
-        let target =
-            StaticCallInterfaceDescriptor_StringSubstringDescriptor::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Register(*(*this).masm, target, arg);
-    }
-
-    #[inline]
-    pub unsafe fn call_Register_ref_8944(this: *const Self, arg: Register, index: integral_constant_usize_2) {
-        let target =
-            StaticCallInterfaceDescriptor_StringSubstringDescriptor::GetRegisterParameter(index.to_usize() as i32);
+    pub unsafe fn call_Register_ref_546b(this: *const Self, arg: Register, index: integral_constant<usize>) {
+        let target = StaticCallInterfaceDescriptor::<CopyFastSmiOrObjectElementsDescriptor>::internal_GetRegisterParameter_i32_ac0f9(index.to_usize::<0>() as i32);
         MaglevAssembler::Move_Register(*(*this).masm, target, arg);
     }
 }
 
-impl MoveArgumentsForBuiltin_134_XMMRegister_ref_Lambda {
+impl<const kBuiltin: i32> detail_MoveArgumentsForBuiltin_Lambda_739_4ac2d<kBuiltin, *mut Register, *mut Register> {
     #[inline]
-    pub unsafe fn call_XMMRegister_ref_7ce5(this: *const Self, arg: XMMRegister, index: integral_constant_usize_0) {
+    pub unsafe fn call<const N: usize>(this: *const Self, arg: Register, index: integral_constant<usize>) {
         let target =
-            StaticCallInterfaceDescriptor_NewHeapNumberDescriptor::GetDoubleRegisterParameter(index.to_usize() as i32);
+            StaticCallInterfaceDescriptor::<GrowArrayElementsDescriptor>::internal_GetRegisterParameter_i32_b1760(
+                index.to_usize::<N>() as i32,
+            );
+        MaglevAssembler::Move_Register(*(*this).masm, target, arg);
+    }
+}
+
+impl detail_MoveArgumentsForBuiltin_Lambda_739_df6e5<134, *mut XMMRegister> {
+    #[inline]
+    pub unsafe fn call_XMMRegister_ref_7ce5(this: *const Self, arg: XMMRegister, index: integral_constant<usize>) {
+        let target = StaticCallInterfaceDescriptor::<NewHeapNumberDescriptor>::GetDoubleRegisterParameter(
+            index.to_usize::<0>() as i32,
+        );
         MaglevAssembler::Move_XMMRegister_XMMRegister(*(*this).masm, target, arg);
     }
 }
 
-impl MoveArgumentsForBuiltin_1082_Input_Lambda {
+impl<const kBuiltin: i32> detail_MoveArgumentsForBuiltin_Lambda_739_df6e5<kBuiltin, Input> {
     #[inline]
-    pub unsafe fn call_Input_ref_7613(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_SmiToStringDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_1081_Input_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_4ab7(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_NumberToStringDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_1083_Input_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_d25c(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_Int32ToStringDescriptor::GetRegisterParameter(index.to_usize() as i32);
+    pub unsafe fn call<T: Copy>(this: *const Self, arg: *const Input, index: integral_constant<usize>) {
+        StaticCallInterfaceDescriptor::<T>::internal_GetRegisterParameter_i32_ac0f9(index.to_usize::<0>() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_1129_Input_i32_ed54_Lambda {
     #[inline]
-    pub unsafe fn call_i32_ref_023f(this: *const Self, arg: i32, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_ForInNextDescriptor::GetRegisterParameter(index.to_usize() as i32);
+    pub unsafe fn call_i32_ref_023f(this: *const Self, arg: i32, index: integral_constant<usize>) {
+        let target = StaticCallInterfaceDescriptor::<ForInNextDescriptor>::internal_GetRegisterParameter_i32_ac0f9(
+            index.to_usize::<0>() as i32,
+        );
         MaglevAssembler::Move(*(*this).masm, target, arg);
     }
 
     #[inline]
-    pub unsafe fn call_Input_ref_5c68(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        StaticCallInterfaceDescriptor_ForInNextDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-
-    #[inline]
-    pub unsafe fn call_Input_ref_6fe8(this: *const Self, arg: *const Input, index: integral_constant_usize_2) {
-        StaticCallInterfaceDescriptor_ForInNextDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-
-    #[inline]
-    pub unsafe fn call_Input_ref_0492(this: *const Self, arg: *const Input, index: integral_constant_usize_3) {
-        StaticCallInterfaceDescriptor_ForInNextDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-
-    #[inline]
-    pub unsafe fn call_Input_ref_139d(this: *const Self, arg: *const Input, index: integral_constant_usize_4) {
-        StaticCallInterfaceDescriptor_ForInNextDescriptor::GetRegisterParameter(index.to_usize() as i32);
+    pub unsafe fn detail_call_Input_ref_T_const_739_82f67<const N: usize>(
+        this: *const Self,
+        arg: *const Input,
+        index: integral_constant<usize>,
+    ) {
+        StaticCallInterfaceDescriptor::<ForInNextDescriptor>::internal_GetRegisterParameter_i32_ac0f9(
+            index.to_usize::<N>() as i32,
+        );
     }
 }
 
-impl MoveArgumentsForBuiltin_74_Input_842f_Lambda {
+impl<const kBuiltin: i32, T: Copy, Args2: Copy>
+    detail_MoveArgumentsForBuiltin_Lambda_739_fe403<kBuiltin, Input, Handle<T>, Args2>
+{
     #[inline]
-    pub unsafe fn call_bfdc(this: *const Self, arg: Handle_InternalizedString, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_StringEqualDescriptor::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_InternalizedString(arg));
-    }
-
-    #[inline]
-    pub unsafe fn call_Register_ref_d7c3(this: *const Self, arg: Register, index: integral_constant_usize_2) {
-        let target = StaticCallInterfaceDescriptor_StringEqualDescriptor::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Register(*(*this).masm, target, arg);
-    }
-
-    #[inline]
-    pub unsafe fn call_Input_ref_461c(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_StringEqualDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_501_Input_e1c2_Lambda {
-    #[inline]
-    pub unsafe fn call_0996(this: *const Self, arg: Handle_FeedbackVector, index: integral_constant_usize_2) {
+    pub unsafe fn call<U: Copy, V: Copy, const N: usize>(
+        this: *const Self,
+        arg: Handle<U>,
+        index: integral_constant<usize>,
+    ) {
         let target =
-            StaticCallInterfaceDescriptor_LoadGlobalWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_FeedbackVector(arg));
+            StaticCallInterfaceDescriptor::<V>::internal_GetRegisterParameter_i32_ac0f9(index.to_usize::<N>() as i32);
+        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle::<HeapObject>::new_T_172::<U>(arg));
     }
 }
 
-impl MoveArgumentsForBuiltin_502_Input_9d6e_Lambda {
+impl<const kBuiltin: i32>
+    detail_MoveArgumentsForBuiltin_Lambda_739_73185<
+        kBuiltin,
+        Input,
+        Handle<Name>,
+        Tagged_TaggedIndex,
+        Handle<FeedbackVector>,
+    >
+{
     #[inline]
-    pub unsafe fn call_4308(this: *const Self, arg: Handle_FeedbackVector, index: integral_constant_usize_2) {
+    pub unsafe fn call<T: Copy, const N: usize>(this: *const Self, arg: Handle<T>, index: integral_constant<usize>) {
         let target =
-            StaticCallInterfaceDescriptor_LoadGlobalWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_FeedbackVector(arg));
+            StaticCallInterfaceDescriptor::<LoadGlobalWithVectorDescriptor>::internal_GetRegisterParameter_i32_d425b(
+                index.to_usize::<N>() as i32,
+            );
+        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle::<HeapObject>::new_T_172::<T>(arg));
     }
-}
 
-impl MoveArgumentsForBuiltin_501_Input_e1c2_Lambda {
     #[inline]
-    pub unsafe fn call_Handle_Name_ref_9579(this: *const Self, arg: Handle_Name, index: integral_constant_usize_0) {
+    pub unsafe fn call_Tagged_TaggedIndex_ref(
+        this: *const Self,
+        arg: Tagged_TaggedIndex,
+        index: integral_constant<usize>,
+    ) {
         let target =
-            StaticCallInterfaceDescriptor_LoadGlobalWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_Name(arg));
-    }
-}
-
-impl MoveArgumentsForBuiltin_502_Input_9d6e_Lambda {
-    #[inline]
-    pub unsafe fn call_Handle_Name_ref_ed6c(this: *const Self, arg: Handle_Name, index: integral_constant_usize_0) {
-        let target =
-            StaticCallInterfaceDescriptor_LoadGlobalWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_Name(arg));
-    }
-}
-
-impl MoveArgumentsForBuiltin_501_Input_e1c2_Lambda {
-    #[inline]
-    pub unsafe fn call_751b(this: *const Self, arg: Tagged_TaggedIndex, index: integral_constant_usize_1) {
-        let target =
-            StaticCallInterfaceDescriptor_LoadGlobalWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Tagged_TaggedIndex(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_502_Input_9d6e_Lambda {
-    #[inline]
-    pub unsafe fn call_998f(this: *const Self, arg: Tagged_TaggedIndex, index: integral_constant_usize_1) {
-        let target =
-            StaticCallInterfaceDescriptor_LoadGlobalWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
+            StaticCallInterfaceDescriptor::<LoadGlobalWithVectorDescriptor>::internal_GetRegisterParameter_i32_d425b(
+                index.to_usize::<1>() as i32,
+            );
         MaglevAssembler::Move_Tagged_TaggedIndex(*(*this).masm, target, arg);
     }
 }
 
 impl MoveArgumentsForBuiltin_470_Input_80a2_Lambda {
     #[inline]
-    pub unsafe fn call_71ec(this: *const Self, arg: Handle_FeedbackVector, index: integral_constant_usize_3) {
-        let target = StaticCallInterfaceDescriptor_StoreGlobalWithVectorDescriptor::GetRegisterParameter(
-            index.to_usize() as i32,
-        );
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_FeedbackVector(arg));
+    pub unsafe fn detail_call_T_T_const_739_55817<T: Copy, const N: usize>(
+        this: *const Self,
+        arg: Handle<T>,
+        index: integral_constant<usize>,
+    ) {
+        let target =
+            StaticCallInterfaceDescriptor::<StoreGlobalWithVectorDescriptor>::internal_GetRegisterParameter_i32_da146(
+                index.to_usize::<N>() as i32,
+            );
+        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle::<HeapObject>::new_T_172::<T>(arg));
     }
 
     #[inline]
-    pub unsafe fn call_Handle_Name_ref_6a81(this: *const Self, arg: Handle_Name, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_StoreGlobalWithVectorDescriptor::GetRegisterParameter(
-            index.to_usize() as i32,
-        );
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_Name(arg));
-    }
-
-    #[inline]
-    pub unsafe fn call_9cfc(this: *const Self, arg: Tagged_TaggedIndex, index: integral_constant_usize_2) {
-        let target = StaticCallInterfaceDescriptor_StoreGlobalWithVectorDescriptor::GetRegisterParameter(
-            index.to_usize() as i32,
-        );
+    pub unsafe fn call_9cfc(this: *const Self, arg: Tagged_TaggedIndex, index: integral_constant<usize>) {
+        let target =
+            StaticCallInterfaceDescriptor::<StoreGlobalWithVectorDescriptor>::internal_GetRegisterParameter_i32_da146(
+                index.to_usize::<2>() as i32,
+            );
         MaglevAssembler::Move_Tagged_TaggedIndex(*(*this).masm, target, arg);
     }
 
     #[inline]
-    pub unsafe fn call_Input_ref_96fe(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        StaticCallInterfaceDescriptor_StoreGlobalWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
+    pub unsafe fn call_Input_ref_96fe(this: *const Self, arg: *const Input, index: integral_constant<usize>) {
+        StaticCallInterfaceDescriptor::<StoreGlobalWithVectorDescriptor>::internal_GetRegisterParameter_i32_da146(
+            index.to_usize::<1>() as i32,
+        );
     }
 }
 
-impl MoveArgumentsForBuiltin_1066_Input_Handle_ScopeInfo_u32_Lambda {
+impl<const kBuiltin: i32> detail_MoveArgumentsForBuiltin_Lambda_739_fe403<kBuiltin, Input, Handle<ScopeInfo>, u32> {
     #[inline]
-    pub unsafe fn call_u32_ref_45de(this: *const Self, arg: u32, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_d8d1::GetRegisterParameter(index.to_usize() as i32);
+    pub unsafe fn detail_call_u32_ref_integral_constant_usize_1_const_739_c5e4f<T: Copy>(
+        this: *const Self,
+        arg: u32,
+        index: integral_constant<usize>,
+    ) {
+        let target =
+            StaticCallInterfaceDescriptor::<T>::internal_GetRegisterParameter_i32_ac0f9(index.to_usize::<1>() as i32);
         MaglevAssembler::Move_u32(*(*this).masm, target, arg);
     }
 }
 
-impl MoveArgumentsForBuiltin_1067_Input_Handle_ScopeInfo_u32_Lambda {
+impl<Args1: Copy>
+    detail_MoveArgumentsForBuiltin_Lambda_739_abe35<
+        437,
+        Input,
+        Args1,
+        Handle<Name>,
+        Tagged_TaggedIndex,
+        Handle<FeedbackVector>,
+    >
+{
     #[inline]
-    pub unsafe fn call_u32_ref_c4ce(this: *const Self, arg: u32, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_2533::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_u32(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_1066_Input_Handle_ScopeInfo_u32_Lambda {
-    #[inline]
-    pub unsafe fn call_1d5e(this: *const Self, arg: Handle_ScopeInfo, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_d8d1::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_ScopeInfo(arg));
-    }
-}
-
-impl MoveArgumentsForBuiltin_1067_Input_Handle_ScopeInfo_u32_Lambda {
-    #[inline]
-    pub unsafe fn call_d36c(this: *const Self, arg: Handle_ScopeInfo, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_2533::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_ScopeInfo(arg));
-    }
-}
-
-impl MoveArgumentsForBuiltin_64_Input_bb0c_Lambda {
-    #[inline]
-    pub unsafe fn call_3704(this: *const Self, arg: Handle_FeedbackCell, index: integral_constant_usize_1) {
-        let target =
-            StaticCallInterfaceDescriptor_FastNewClosureDescriptor::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_FeedbackCell(arg));
+    pub unsafe fn detail_call_T_T_const_739_57ef7<T: Copy, const N: usize>(
+        this: *const Self,
+        arg: Handle<T>,
+        index: integral_constant<usize>,
+    ) {
+        let target = StaticCallInterfaceDescriptor::<LoadWithVectorDescriptor>::internal_GetRegisterParameter_i32_9a3b1(
+            index.to_usize::<N>() as i32,
+        );
+        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle::<HeapObject>::new_T_172::<T>(arg));
     }
 
     #[inline]
-    pub unsafe fn call_dc22(this: *const Self, arg: Handle_SharedFunctionInfo, index: integral_constant_usize_0) {
-        let target =
-            StaticCallInterfaceDescriptor_FastNewClosureDescriptor::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_SharedFunctionInfo(arg));
+    pub unsafe fn call_Tagged_TaggedIndex_ref_integral_constant_usize_(
+        this: *const Self,
+        arg: Tagged_TaggedIndex,
+        index: integral_constant<usize>,
+    ) {
+        let target = StaticCallInterfaceDescriptor::<LoadWithVectorDescriptor>::internal_GetRegisterParameter_i32_9a3b1(
+            index.to_usize::<2>() as i32,
+        );
+        MaglevAssembler::Move_Tagged_TaggedIndex(*(*this).masm, target, arg);
     }
 }
 
 impl MoveArgumentsForBuiltin_437_Input_800b_Lambda {
     #[inline]
-    pub unsafe fn call_a448(this: *const Self, arg: Handle_FeedbackVector, index: integral_constant_usize_3) {
-        let target =
-            StaticCallInterfaceDescriptor_LoadWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_FeedbackVector(arg));
-    }
-
-    #[inline]
-    pub unsafe fn call_Handle_Name_ref_7974(this: *const Self, arg: Handle_Name, index: integral_constant_usize_1) {
-        let target =
-            StaticCallInterfaceDescriptor_LoadWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_Name(arg));
-    }
-
-    #[inline]
-    pub unsafe fn call_Register_ref_36bc(this: *const Self, arg: Register, index: integral_constant_usize_0) {
-        let target =
-            StaticCallInterfaceDescriptor_LoadWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
+    pub unsafe fn call_Register_ref_36bc(this: *const Self, arg: Register, index: integral_constant<usize>) {
+        let target = StaticCallInterfaceDescriptor::<LoadWithVectorDescriptor>::internal_GetRegisterParameter_i32_9a3b1(
+            index.to_usize::<0>() as i32,
+        );
         MaglevAssembler::Move_Register(*(*this).masm, target, arg);
     }
+}
+
+impl<Args1: Copy> detail_MoveArgumentsForBuiltin_Lambda_739_1f5a9<461, Args1, Args1, Handle<Name>> {
+    #[inline]
+    pub unsafe fn detail_call_T_T_const_739_16f11<T: Copy, const N: usize>(
+        this: *const Self,
+        arg: Handle<T>,
+        index: integral_constant<usize>,
+    ) {
+        let target = StaticCallInterfaceDescriptor::<LoadWithReceiverAndVectorDescriptor>::internal_GetRegisterParameter_i32_1116e(index.to_usize::<N>() as i32);
+        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle::<HeapObject>::new_T_172::<T>(arg));
+    }
 
     #[inline]
-    pub unsafe fn call_05e7(this: *const Self, arg: Tagged_TaggedIndex, index: integral_constant_usize_2) {
-        let target =
-            StaticCallInterfaceDescriptor_LoadWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
+    pub unsafe fn detail_call_Tagged_TaggedIndex_ref_integral_constant_usize__756a9(
+        this: *const Self,
+        arg: Tagged_TaggedIndex,
+        index: integral_constant<usize>,
+    ) {
+        let target = StaticCallInterfaceDescriptor::<LoadWithReceiverAndVectorDescriptor>::internal_GetRegisterParameter_i32_1116e(index.to_usize::<3>() as i32);
         MaglevAssembler::Move_Tagged_TaggedIndex(*(*this).masm, target, arg);
     }
 }
 
 impl MoveArgumentsForBuiltin_461_Input_b4fe_Lambda {
     #[inline]
-    pub unsafe fn call_a684(this: *const Self, arg: Handle_FeedbackVector, index: integral_constant_usize_4) {
-        let target = StaticCallInterfaceDescriptor_b490::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_FeedbackVector(arg));
-    }
-
-    #[inline]
-    pub unsafe fn call_Handle_Name_ref_6c47(this: *const Self, arg: Handle_Name, index: integral_constant_usize_2) {
-        let target = StaticCallInterfaceDescriptor_b490::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_Name(arg));
-    }
-
-    #[inline]
-    pub unsafe fn call_Register_ref_b381(this: *const Self, arg: Register, index: integral_constant_usize_0) {
-        let target = StaticCallInterfaceDescriptor_b490::GetRegisterParameter(index.to_usize() as i32);
+    pub unsafe fn call_Register_ref<const N: usize>(this: *const Self, arg: Register, index: integral_constant<usize>) {
+        let target = StaticCallInterfaceDescriptor::<LoadWithReceiverAndVectorDescriptor>::internal_GetRegisterParameter_i32_1116e(index.to_usize::<N>() as i32);
         MaglevAssembler::Move_Register(*(*this).masm, target, arg);
-    }
-
-    #[inline]
-    pub unsafe fn call_Register_ref_d180(this: *const Self, arg: Register, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_b490::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Register(*(*this).masm, target, arg);
-    }
-
-    #[inline]
-    pub unsafe fn call_14d4(this: *const Self, arg: Tagged_TaggedIndex, index: integral_constant_usize_3) {
-        let target = StaticCallInterfaceDescriptor_b490::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Tagged_TaggedIndex(*(*this).masm, target, arg);
     }
 }
 
 impl MoveArgumentsForBuiltin_917_Input_Tagged_Smi_Lambda {
     #[inline]
-    pub unsafe fn call_Tagged_Smi_ref_54b7(this: *const Self, arg: Tagged_Smi, index: integral_constant_usize_1) {
+    pub unsafe fn call_Tagged_Smi_ref_54b7(this: *const Self, arg: Tagged_Smi, index: integral_constant<usize>) {
         let target =
-            StaticCallInterfaceDescriptor_CheckMaglevTypeDescriptor::GetRegisterParameter(index.to_usize() as i32);
+            StaticCallInterfaceDescriptor::<CheckMaglevTypeDescriptor>::internal_GetRegisterParameter_i32_ac0f9(
+                index.to_usize::<1>() as i32,
+            );
         MaglevAssembler::Move_Tagged_Smi(*(*this).masm, target, arg);
     }
-
-    #[inline]
-    pub unsafe fn call_Input_ref_7efb(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_CheckMaglevTypeDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
 }
 
-impl MoveArgumentsForBuiltin_1051_Input_Input_Lambda {
+impl<const kBuiltin: i32> detail_MoveArgumentsForBuiltin_Lambda_739_73185<kBuiltin, Input, Input, i32, i32> {
     #[inline]
-    pub unsafe fn call_Input_ref_cb82(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_ToStringDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_1089_Input_Input_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_5c15(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_ToObjectDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_1088_Input_Input_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_91d9(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_ToNameDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_1052_Input_Input_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_4ae3(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_ToStringConvertSymbolDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_39_Input_Input_i32_i32_Lambda {
-    #[inline]
-    pub unsafe fn call_i32_ref_632d(this: *const Self, arg: i32, index: integral_constant_usize_1) {
+    pub unsafe fn call_i32_ref_T_const_739<const N: usize>(
+        this: *const Self,
+        arg: i32,
+        index: integral_constant<usize>,
+    ) {
         let target =
-            StaticCallInterfaceDescriptor_CallForwardVarargsDescriptor::GetRegisterParameter(index.to_usize() as i32);
+            StaticCallInterfaceDescriptor::<CallForwardVarargsDescriptor>::internal_GetRegisterParameter_i32_f35ee(
+                index.to_usize::<N>() as i32,
+            );
         MaglevAssembler::Move(*(*this).masm, target, arg);
     }
-}
 
-impl MoveArgumentsForBuiltin_40_Input_Input_i32_i32_Lambda {
     #[inline]
-    pub unsafe fn call_i32_ref_93dc(this: *const Self, arg: i32, index: integral_constant_usize_1) {
-        let target =
-            StaticCallInterfaceDescriptor_CallForwardVarargsDescriptor::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_39_Input_Input_i32_i32_Lambda {
-    #[inline]
-    pub unsafe fn call_i32_ref_dcdb(this: *const Self, arg: i32, index: integral_constant_usize_2) {
-        let target =
-            StaticCallInterfaceDescriptor_CallForwardVarargsDescriptor::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_40_Input_Input_i32_i32_Lambda {
-    #[inline]
-    pub unsafe fn call_i32_ref_7d75(this: *const Self, arg: i32, index: integral_constant_usize_2) {
-        let target =
-            StaticCallInterfaceDescriptor_CallForwardVarargsDescriptor::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_39_Input_Input_i32_i32_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_04e5(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_CallForwardVarargsDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_40_Input_Input_i32_i32_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_3d45(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_CallForwardVarargsDescriptor::GetRegisterParameter(index.to_usize() as i32);
+    pub unsafe fn call_Input_ref_integral_constant_usize_0_const_739(
+        this: *const Self,
+        arg: *const Input,
+        index: integral_constant<usize>,
+    ) {
+        StaticCallInterfaceDescriptor::<CallForwardVarargsDescriptor>::internal_GetRegisterParameter_i32_f35ee(
+            index.to_usize::<0>() as i32,
+        );
     }
 }
 
 impl MoveArgumentsForBuiltin_34_Input_Input_530a_Lambda {
     #[inline]
-    pub unsafe fn call_i32_ref_ebbf(this: *const Self, arg: i32, index: integral_constant_usize_1) {
-        let target =
-            StaticCallInterfaceDescriptor_CallWithSpreadDescriptor::GetRegisterParameter(index.to_usize() as i32);
+    pub unsafe fn call_i32_ref_ebbf(this: *const Self, arg: i32, index: integral_constant<usize>) {
+        let target = StaticCallInterfaceDescriptor::<CallWithSpreadDescriptor>::internal_GetRegisterParameter_i32_8c167(
+            index.to_usize::<1>() as i32,
+        );
         MaglevAssembler::Move(*(*this).masm, target, arg);
     }
 
     #[inline]
-    pub unsafe fn call_Input_ref_a49e(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_CallWithSpreadDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-
-    #[inline]
-    pub unsafe fn call_Input_ref_e7a9(this: *const Self, arg: *const Input, index: integral_constant_usize_2) {
-        StaticCallInterfaceDescriptor_CallWithSpreadDescriptor::GetRegisterParameter(index.to_usize() as i32);
+    pub unsafe fn detail_call_Input_ref_T_const_739_e0b55<const N: usize>(
+        this: *const Self,
+        arg: *const Input,
+        index: integral_constant<usize>,
+    ) {
+        StaticCallInterfaceDescriptor::<CallWithSpreadDescriptor>::internal_GetRegisterParameter_i32_8c167(
+            index.to_usize::<N>() as i32,
+        );
     }
 }
 
-impl MoveArgumentsForBuiltin_21_Input_Input_u32_ref_Lambda {
+impl<const kBuiltin: i32> detail_MoveArgumentsForBuiltin_Lambda_739_fe403<kBuiltin, Input, Input, *mut u32> {
     #[inline]
-    pub unsafe fn call_u32_ref_3056(this: *const Self, arg: u32, index: integral_constant_usize_1) {
-        let target =
-            StaticCallInterfaceDescriptor_CallTrampolineDescriptor::GetRegisterParameter(index.to_usize() as i32);
+    pub unsafe fn detail_call_u32_ref_integral_constant_usize_1_const_739_17437(
+        this: *const Self,
+        arg: u32,
+        index: integral_constant<usize>,
+    ) {
+        let target = StaticCallInterfaceDescriptor::<CallTrampolineDescriptor>::internal_GetRegisterParameter_i32_7db55(
+            index.to_usize::<1>() as i32,
+        );
         MaglevAssembler::Move_u32(*(*this).masm, target, arg);
     }
-}
 
-impl MoveArgumentsForBuiltin_20_Input_Input_u32_ref_Lambda {
     #[inline]
-    pub unsafe fn call_u32_ref_4d39(this: *const Self, arg: u32, index: integral_constant_usize_1) {
-        let target =
-            StaticCallInterfaceDescriptor_CallTrampolineDescriptor::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_u32(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_17_Input_Input_u32_ref_Lambda {
-    #[inline]
-    pub unsafe fn call_u32_ref_dc0c(this: *const Self, arg: u32, index: integral_constant_usize_1) {
-        let target =
-            StaticCallInterfaceDescriptor_CallTrampolineDescriptor::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_u32(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_22_Input_Input_u32_ref_Lambda {
-    #[inline]
-    pub unsafe fn call_u32_ref_a9cd(this: *const Self, arg: u32, index: integral_constant_usize_1) {
-        let target =
-            StaticCallInterfaceDescriptor_CallTrampolineDescriptor::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_u32(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_15_Input_Input_u32_ref_Lambda {
-    #[inline]
-    pub unsafe fn call_u32_ref_a724(this: *const Self, arg: u32, index: integral_constant_usize_1) {
-        let target =
-            StaticCallInterfaceDescriptor_CallTrampolineDescriptor::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_u32(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_16_Input_Input_u32_ref_Lambda {
-    #[inline]
-    pub unsafe fn call_u32_ref_3446(this: *const Self, arg: u32, index: integral_constant_usize_1) {
-        let target =
-            StaticCallInterfaceDescriptor_CallTrampolineDescriptor::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_u32(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_21_Input_Input_u32_ref_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_7c41(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_CallTrampolineDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_20_Input_Input_u32_ref_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_5340(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_CallTrampolineDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_17_Input_Input_u32_ref_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_1004(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_CallTrampolineDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_22_Input_Input_u32_ref_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_887f(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_CallTrampolineDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_15_Input_Input_u32_ref_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_50a9(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_CallTrampolineDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_16_Input_Input_u32_ref_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_9a1a(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_CallTrampolineDescriptor::GetRegisterParameter(index.to_usize() as i32);
+    pub unsafe fn call_Input_ref_integral_constant_usize_0_const_739(
+        this: *const Self,
+        arg: *const Input,
+        index: integral_constant<usize>,
+    ) {
+        StaticCallInterfaceDescriptor::<CallTrampolineDescriptor>::internal_GetRegisterParameter_i32_7db55(
+            index.to_usize::<0>() as i32,
+        );
     }
 }
 
 impl MoveArgumentsForBuiltin_437_Input_Input_f979_Lambda {
     #[inline]
-    pub unsafe fn call_9fed(this: *const Self, arg: Handle_FeedbackVector, index: integral_constant_usize_3) {
+    pub unsafe fn call_Input_ref_6fe1(this: *const Self, arg: *const Input, index: integral_constant<usize>) {
+        StaticCallInterfaceDescriptor::<LoadWithVectorDescriptor>::internal_GetRegisterParameter_i32_9a3b1(
+            index.to_usize::<0>() as i32,
+        );
+    }
+}
+
+impl<const kBuiltin: i32, Args2: Copy> detail_MoveArgumentsForBuiltin_Lambda_739_1f5a9<kBuiltin, Input, Args2, Input> {
+    #[inline]
+    pub unsafe fn detail_call_T_T_const_739_825c9<T: Copy, const N: usize>(
+        this: *const Self,
+        arg: Handle<T>,
+        index: integral_constant<usize>,
+    ) {
         let target =
-            StaticCallInterfaceDescriptor_LoadWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_FeedbackVector(arg));
+            StaticCallInterfaceDescriptor::<StoreWithVectorDescriptor>::internal_GetRegisterParameter_i32_5dcdc(
+                index.to_usize::<N>() as i32,
+            );
+        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle::<HeapObject>::new_T_172::<T>(arg));
     }
 
     #[inline]
-    pub unsafe fn call_Handle_Name_ref_054c(this: *const Self, arg: Handle_Name, index: integral_constant_usize_1) {
+    pub unsafe fn detail_call_Tagged_TaggedIndex_ref_integral_constant_usize__cb697(
+        this: *const Self,
+        arg: Tagged_TaggedIndex,
+        index: integral_constant<usize>,
+    ) {
         let target =
-            StaticCallInterfaceDescriptor_LoadWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_Name(arg));
-    }
-
-    #[inline]
-    pub unsafe fn call_7740(this: *const Self, arg: Tagged_TaggedIndex, index: integral_constant_usize_2) {
-        let target =
-            StaticCallInterfaceDescriptor_LoadWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
+            StaticCallInterfaceDescriptor::<StoreWithVectorDescriptor>::internal_GetRegisterParameter_i32_5dcdc(
+                index.to_usize::<3>() as i32,
+            );
         MaglevAssembler::Move_Tagged_TaggedIndex(*(*this).masm, target, arg);
     }
 
     #[inline]
-    pub unsafe fn call_Input_ref_6fe1(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_LoadWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_473_Input_Input_dfcc_Lambda {
-    #[inline]
-    pub unsafe fn call_a009(this: *const Self, arg: Handle_FeedbackVector, index: integral_constant_usize_4) {
-        let target =
-            StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_FeedbackVector(arg));
-    }
-}
-
-impl MoveArgumentsForBuiltin_478_Input_Input_8464_Lambda {
-    #[inline]
-    pub unsafe fn call_7efc(this: *const Self, arg: Handle_FeedbackVector, index: integral_constant_usize_4) {
-        let target =
-            StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_FeedbackVector(arg));
-    }
-}
-
-impl MoveArgumentsForBuiltin_481_Input_Input_4490_Lambda {
-    #[inline]
-    pub unsafe fn call_f54e(this: *const Self, arg: Handle_FeedbackVector, index: integral_constant_usize_4) {
-        let target =
-            StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_FeedbackVector(arg));
-    }
-}
-
-impl MoveArgumentsForBuiltin_473_Input_Input_dfcc_Lambda {
-    #[inline]
-    pub unsafe fn call_Handle_Name_ref_432a(this: *const Self, arg: Handle_Name, index: integral_constant_usize_1) {
-        let target =
-            StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_Name(arg));
-    }
-}
-
-impl MoveArgumentsForBuiltin_478_Input_Input_8464_Lambda {
-    #[inline]
-    pub unsafe fn call_Handle_Name_ref_1c21(this: *const Self, arg: Handle_Name, index: integral_constant_usize_1) {
-        let target =
-            StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_Name(arg));
-    }
-}
-
-impl MoveArgumentsForBuiltin_481_Input_Input_4490_Lambda {
-    #[inline]
-    pub unsafe fn call_Handle_Name_ref_a656(this: *const Self, arg: Handle_Name, index: integral_constant_usize_1) {
-        let target =
-            StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_Name(arg));
-    }
-}
-
-impl MoveArgumentsForBuiltin_473_Input_Input_dfcc_Lambda {
-    #[inline]
-    pub unsafe fn call_f2d8(this: *const Self, arg: Tagged_TaggedIndex, index: integral_constant_usize_3) {
-        let target =
-            StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Tagged_TaggedIndex(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_478_Input_Input_8464_Lambda {
-    #[inline]
-    pub unsafe fn call_fd6b(this: *const Self, arg: Tagged_TaggedIndex, index: integral_constant_usize_3) {
-        let target =
-            StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Tagged_TaggedIndex(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_481_Input_Input_4490_Lambda {
-    #[inline]
-    pub unsafe fn call_b6be(this: *const Self, arg: Tagged_TaggedIndex, index: integral_constant_usize_3) {
-        let target =
-            StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Tagged_TaggedIndex(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_473_Input_Input_dfcc_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_69ac(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_478_Input_Input_8464_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_3a5f(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_481_Input_Input_4490_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_6fc5(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_473_Input_Input_dfcc_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_d051(this: *const Self, arg: *const Input, index: integral_constant_usize_2) {
-        StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_478_Input_Input_8464_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_e2a1(this: *const Self, arg: *const Input, index: integral_constant_usize_2) {
-        StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_481_Input_Input_4490_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_a84d(this: *const Self, arg: *const Input, index: integral_constant_usize_2) {
-        StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_74_Input_Input_Register_Lambda {
-    #[inline]
-    pub unsafe fn call_Register_ref_c26b(this: *const Self, arg: Register, index: integral_constant_usize_2) {
-        let target = StaticCallInterfaceDescriptor_StringEqualDescriptor::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Register(*(*this).masm, target, arg);
-    }
-
-    #[inline]
-    pub unsafe fn call_Input_ref_d0bf(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_StringEqualDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-
-    #[inline]
-    pub unsafe fn call_Input_ref_5e80(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        StaticCallInterfaceDescriptor_StringEqualDescriptor::GetRegisterParameter(index.to_usize() as i32);
+    pub unsafe fn detail_call_Input_ref_T_const_739_bc695<const N: usize>(
+        this: *const Self,
+        arg: *const Input,
+        index: integral_constant<usize>,
+    ) {
+        StaticCallInterfaceDescriptor::<StoreWithVectorDescriptor>::internal_GetRegisterParameter_i32_5dcdc(
+            index.to_usize::<N>() as i32,
+        );
     }
 }
 
 impl MoveArgumentsForBuiltin_734_Input_Input_5af2_Lambda {
     #[inline]
-    pub unsafe fn call_b51c(this: *const Self, arg: Handle_FeedbackVector, index: integral_constant_usize_2) {
-        let target =
-            StaticCallInterfaceDescriptor_ForInPrepareDescriptor::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_FeedbackVector(arg));
-    }
-
-    #[inline]
-    pub unsafe fn call_5dda(this: *const Self, arg: Tagged_TaggedIndex, index: integral_constant_usize_1) {
-        let target =
-            StaticCallInterfaceDescriptor_ForInPrepareDescriptor::GetRegisterParameter(index.to_usize() as i32);
+    pub unsafe fn call_5dda(this: *const Self, arg: Tagged_TaggedIndex, index: integral_constant<usize>) {
+        let target = StaticCallInterfaceDescriptor::<ForInPrepareDescriptor>::internal_GetRegisterParameter_i32_ac0f9(
+            index.to_usize::<1>() as i32,
+        );
         MaglevAssembler::Move_Tagged_TaggedIndex(*(*this).masm, target, arg);
-    }
-
-    #[inline]
-    pub unsafe fn call_Input_ref_c2a9(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_ForInPrepareDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_1131_Input_Input_21bf_Lambda {
-    #[inline]
-    pub unsafe fn call_50b2(this: *const Self, arg: Handle_FeedbackVector, index: integral_constant_usize_3) {
-        let target = StaticCallInterfaceDescriptor_c82f::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_FeedbackVector(arg));
-    }
-
-    #[inline]
-    pub unsafe fn call_a4ae(this: *const Self, arg: Tagged_TaggedIndex, index: integral_constant_usize_1) {
-        let target = StaticCallInterfaceDescriptor_c82f::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Tagged_TaggedIndex(*(*this).masm, target, arg);
-    }
-
-    #[inline]
-    pub unsafe fn call_8380(this: *const Self, arg: Tagged_TaggedIndex, index: integral_constant_usize_2) {
-        let target = StaticCallInterfaceDescriptor_c82f::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Tagged_TaggedIndex(*(*this).masm, target, arg);
-    }
-
-    #[inline]
-    pub unsafe fn call_Input_ref_9d9a(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_c82f::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_1423_Input_Input_Input_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_4aa0(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_StringIndexOfDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_37_Input_Input_Input_Lambda {
     #[inline]
-    pub unsafe fn call_Input_ref_c461(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_CallWithArrayLikeDescriptor::GetRegisterParameter(index.to_usize() as i32);
+    pub unsafe fn detail_call_Input_ref_T_const_739_f0223<const N: usize>(
+        this: *const Self,
+        arg: *const Input,
+        index: integral_constant<usize>,
+    ) {
+        StaticCallInterfaceDescriptor::<CallWithArrayLikeDescriptor>::internal_GetRegisterParameter_i32_7df06(
+            index.to_usize::<N>() as i32,
+        );
     }
 }
 
-impl MoveArgumentsForBuiltin_1423_Input_Input_Input_Lambda {
+impl<const kBuiltin: i32> detail_MoveArgumentsForBuiltin_Lambda_739_abe35<kBuiltin, Input, Input, Input, i32, i32> {
     #[inline]
-    pub unsafe fn call_Input_ref_08c5(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        StaticCallInterfaceDescriptor_StringIndexOfDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_37_Input_Input_Input_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_cc85(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        StaticCallInterfaceDescriptor_CallWithArrayLikeDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_1423_Input_Input_Input_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_e388(this: *const Self, arg: *const Input, index: integral_constant_usize_2) {
-        StaticCallInterfaceDescriptor_StringIndexOfDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_731_Input_Input_a353_Lambda {
-    #[inline]
-    pub unsafe fn call_i32_ref_b246(this: *const Self, arg: i32, index: integral_constant_usize_2) {
+    pub unsafe fn call_i32_ref_T_const_739<const N: usize>(
+        this: *const Self,
+        arg: i32,
+        index: integral_constant<usize>,
+    ) {
         let target =
-            StaticCallInterfaceDescriptor_Compare_WithFeedbackDescriptor::GetRegisterParameter(index.to_usize() as i32);
+            StaticCallInterfaceDescriptor::<ConstructForwardVarargsDescriptor>::internal_GetRegisterParameter_i32_0ec40(
+                index.to_usize::<N>() as i32,
+            );
         MaglevAssembler::Move(*(*this).masm, target, arg);
     }
 
     #[inline]
-    pub unsafe fn call_6441(this: *const Self, arg: Handle_FeedbackVector, index: integral_constant_usize_3) {
-        let target =
-            StaticCallInterfaceDescriptor_Compare_WithFeedbackDescriptor::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_FeedbackVector(arg));
-    }
-
-    #[inline]
-    pub unsafe fn call_Input_ref_e2de(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_Compare_WithFeedbackDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-
-    #[inline]
-    pub unsafe fn call_Input_ref_c265(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        StaticCallInterfaceDescriptor_Compare_WithFeedbackDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_58_Input_Input_Input_i32_i32_Lambda {
-    #[inline]
-    pub unsafe fn call_i32_ref_dcb5(this: *const Self, arg: i32, index: integral_constant_usize_2) {
-        let target = StaticCallInterfaceDescriptor_7cbf::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_54_Input_Input_Input_i32_i32_Lambda {
-    #[inline]
-    pub unsafe fn call_i32_ref_ccc3(this: *const Self, arg: i32, index: integral_constant_usize_2) {
-        let target = StaticCallInterfaceDescriptor_7cbf::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_58_Input_Input_Input_i32_i32_Lambda {
-    #[inline]
-    pub unsafe fn call_i32_ref_b330(this: *const Self, arg: i32, index: integral_constant_usize_3) {
-        let target = StaticCallInterfaceDescriptor_7cbf::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_54_Input_Input_Input_i32_i32_Lambda {
-    #[inline]
-    pub unsafe fn call_i32_ref_6bdf(this: *const Self, arg: i32, index: integral_constant_usize_3) {
-        let target = StaticCallInterfaceDescriptor_7cbf::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_58_Input_Input_Input_i32_i32_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_e1ee(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_7cbf::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_54_Input_Input_Input_i32_i32_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_497e(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_7cbf::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_58_Input_Input_Input_i32_i32_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_91b8(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        StaticCallInterfaceDescriptor_7cbf::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_54_Input_Input_Input_i32_i32_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_2653(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        StaticCallInterfaceDescriptor_7cbf::GetRegisterParameter(index.to_usize() as i32);
+    pub unsafe fn detail_call_Input_ref_T_const_739_00d59<const N: usize>(
+        this: *const Self,
+        arg: *const Input,
+        index: integral_constant<usize>,
+    ) {
+        StaticCallInterfaceDescriptor::<ConstructForwardVarargsDescriptor>::internal_GetRegisterParameter_i32_0ec40(
+            index.to_usize::<N>() as i32,
+        );
     }
 }
 
 impl MoveArgumentsForBuiltin_60_Input_Input_db34_Lambda {
     #[inline]
-    pub unsafe fn call_i32_ref_ca3b(this: *const Self, arg: i32, index: integral_constant_usize_2) {
-        let target = StaticCallInterfaceDescriptor_Construct_WithFeedbackDescriptor::GetRegisterParameter(
-            index.to_usize() as i32,
-        );
+    pub unsafe fn call<const N: usize>(this: *const Self, arg: i32, index: integral_constant<usize>) {
+        let target =
+            StaticCallInterfaceDescriptor::<Construct_WithFeedbackDescriptor>::internal_GetRegisterParameter_i32_59269(
+                index.to_usize::<N>() as i32,
+            );
         MaglevAssembler::Move(*(*this).masm, target, arg);
     }
 
     #[inline]
-    pub unsafe fn call_i32_ref_bcb8(this: *const Self, arg: i32, index: integral_constant_usize_3) {
-        let target = StaticCallInterfaceDescriptor_Construct_WithFeedbackDescriptor::GetRegisterParameter(
-            index.to_usize() as i32,
+    pub unsafe fn detail_call_Input_ref_T_const_739_9f4a5<const N: usize>(
+        this: *const Self,
+        arg: *const Input,
+        index: integral_constant<usize>,
+    ) {
+        StaticCallInterfaceDescriptor::<Construct_WithFeedbackDescriptor>::internal_GetRegisterParameter_i32_59269(
+            index.to_usize::<N>() as i32,
         );
-        MaglevAssembler::Move(*(*this).masm, target, arg);
-    }
-
-    #[inline]
-    pub unsafe fn call_Input_ref_c82e(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_Construct_WithFeedbackDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-
-    #[inline]
-    pub unsafe fn call_Input_ref_f7ff(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        StaticCallInterfaceDescriptor_Construct_WithFeedbackDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_52_Input_Input_2ef2_Lambda {
     #[inline]
-    pub unsafe fn call_i32_ref_4084(this: *const Self, arg: i32, index: integral_constant_usize_2) {
-        let target = StaticCallInterfaceDescriptor_f102::GetRegisterParameter(index.to_usize() as i32);
+    pub unsafe fn call_i32_ref_4084(this: *const Self, arg: i32, index: integral_constant<usize>) {
+        let target = StaticCallInterfaceDescriptor::<ConstructWithSpread_WithFeedbackDescriptor>::internal_GetRegisterParameter_i32_ac0f9(index.to_usize::<2>() as i32);
         MaglevAssembler::Move(*(*this).masm, target, arg);
     }
 
     #[inline]
-    pub unsafe fn call_aee5(this: *const Self, arg: Tagged_TaggedIndex, index: integral_constant_usize_4) {
-        let target = StaticCallInterfaceDescriptor_f102::GetRegisterParameter(index.to_usize() as i32);
+    pub unsafe fn call_aee5(this: *const Self, arg: Tagged_TaggedIndex, index: integral_constant<usize>) {
+        let target = StaticCallInterfaceDescriptor::<ConstructWithSpread_WithFeedbackDescriptor>::internal_GetRegisterParameter_i32_ac0f9(index.to_usize::<4>() as i32);
         MaglevAssembler::Move_Tagged_TaggedIndex(*(*this).masm, target, arg);
     }
 
     #[inline]
-    pub unsafe fn call_Input_ref_bc37(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_f102::GetRegisterParameter(index.to_usize() as i32);
-    }
-
-    #[inline]
-    pub unsafe fn call_Input_ref_253a(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        StaticCallInterfaceDescriptor_f102::GetRegisterParameter(index.to_usize() as i32);
-    }
-
-    #[inline]
-    pub unsafe fn call_Input_ref_bd0e(this: *const Self, arg: *const Input, index: integral_constant_usize_3) {
-        StaticCallInterfaceDescriptor_f102::GetRegisterParameter(index.to_usize() as i32);
+    pub unsafe fn call<const N: usize>(this: *const Self, arg: *const Input, index: integral_constant<usize>) {
+        StaticCallInterfaceDescriptor::<ConstructWithSpread_WithFeedbackDescriptor>::internal_GetRegisterParameter_i32_ac0f9(index.to_usize::<N>() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_461_Input_Input_d9ce_Lambda {
     #[inline]
-    pub unsafe fn call_cfec(this: *const Self, arg: Handle_FeedbackVector, index: integral_constant_usize_4) {
-        let target = StaticCallInterfaceDescriptor_b490::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_FeedbackVector(arg));
-    }
-
-    #[inline]
-    pub unsafe fn call_Handle_Name_ref_4900(this: *const Self, arg: Handle_Name, index: integral_constant_usize_2) {
-        let target = StaticCallInterfaceDescriptor_b490::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_Name(arg));
-    }
-
-    #[inline]
-    pub unsafe fn call_3630(this: *const Self, arg: Tagged_TaggedIndex, index: integral_constant_usize_3) {
-        let target = StaticCallInterfaceDescriptor_b490::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Tagged_TaggedIndex(*(*this).masm, target, arg);
-    }
-
-    #[inline]
-    pub unsafe fn call_Input_ref_13c0(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_b490::GetRegisterParameter(index.to_usize() as i32);
-    }
-
-    #[inline]
-    pub unsafe fn call_Input_ref_1c32(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        StaticCallInterfaceDescriptor_b490::GetRegisterParameter(index.to_usize() as i32);
+    pub unsafe fn detail_call_Input_ref_T_const_739_20895<const N: usize>(
+        this: *const Self,
+        arg: *const Input,
+        index: integral_constant<usize>,
+    ) {
+        StaticCallInterfaceDescriptor::<LoadWithReceiverAndVectorDescriptor>::internal_GetRegisterParameter_i32_1116e(
+            index.to_usize::<N>() as i32,
+        );
     }
 }
 
 impl MoveArgumentsForBuiltin_191_Input_Input_Input_Tagged_Smi_Lambda {
     #[inline]
-    pub unsafe fn call_Tagged_Smi_ref_fe5b(this: *const Self, arg: Tagged_Smi, index: integral_constant_usize_2) {
-        let target =
-            StaticCallInterfaceDescriptor_DeletePropertyDescriptor::GetRegisterParameter(index.to_usize() as i32);
+    pub unsafe fn call_Tagged_Smi_ref_fe5b(this: *const Self, arg: Tagged_Smi, index: integral_constant<usize>) {
+        let target = StaticCallInterfaceDescriptor::<DeletePropertyDescriptor>::internal_GetRegisterParameter_i32_ac0f9(
+            index.to_usize::<2>() as i32,
+        );
         MaglevAssembler::Move_Tagged_Smi(*(*this).masm, target, arg);
-    }
-
-    #[inline]
-    pub unsafe fn call_Input_ref_830a(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_DeletePropertyDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-
-    #[inline]
-    pub unsafe fn call_Input_ref_49b9(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        StaticCallInterfaceDescriptor_DeletePropertyDescriptor::GetRegisterParameter(index.to_usize() as i32);
     }
 }
 
 impl MoveArgumentsForBuiltin_463_Input_Input_881b_Lambda {
     #[inline]
-    pub unsafe fn call_2b39(this: *const Self, arg: Handle_FeedbackVector, index: integral_constant_usize_3) {
+    pub unsafe fn call_2b39(this: *const Self, arg: Handle<FeedbackVector>, index: integral_constant<usize>) {
         let target =
-            StaticCallInterfaceDescriptor_KeyedLoadWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_FeedbackVector(arg));
+            StaticCallInterfaceDescriptor::<KeyedLoadWithVectorDescriptor>::internal_GetRegisterParameter_i32_d2288(
+                index.to_usize::<3>() as i32,
+            );
+        MaglevAssembler::Move_Handle_HeapObject(
+            *(*this).masm,
+            target,
+            Handle::<HeapObject>::new_T_172::<FeedbackVector>(arg),
+        );
     }
 
     #[inline]
-    pub unsafe fn call_32c9(this: *const Self, arg: Tagged_TaggedIndex, index: integral_constant_usize_2) {
+    pub unsafe fn call_32c9(this: *const Self, arg: Tagged_TaggedIndex, index: integral_constant<usize>) {
         let target =
-            StaticCallInterfaceDescriptor_KeyedLoadWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
+            StaticCallInterfaceDescriptor::<KeyedLoadWithVectorDescriptor>::internal_GetRegisterParameter_i32_d2288(
+                index.to_usize::<2>() as i32,
+            );
         MaglevAssembler::Move_Tagged_TaggedIndex(*(*this).masm, target, arg);
     }
 
     #[inline]
-    pub unsafe fn call_Input_ref_dc49(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_KeyedLoadWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-
-    #[inline]
-    pub unsafe fn call_Input_ref_625f(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        StaticCallInterfaceDescriptor_KeyedLoadWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_484_Input_Input_3df6_Lambda {
-    #[inline]
-    pub unsafe fn call_eb01(this: *const Self, arg: Handle_FeedbackVector, index: integral_constant_usize_4) {
-        let target =
-            StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_FeedbackVector(arg));
-    }
-}
-
-impl MoveArgumentsForBuiltin_491_Input_Input_5f1c_Lambda {
-    #[inline]
-    pub unsafe fn call_994b(this: *const Self, arg: Handle_FeedbackVector, index: integral_constant_usize_4) {
-        let target =
-            StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Handle_HeapObject(*(*this).masm, target, Handle_HeapObject::new_FeedbackVector(arg));
-    }
-}
-
-impl MoveArgumentsForBuiltin_484_Input_Input_3df6_Lambda {
-    #[inline]
-    pub unsafe fn call_6f99(this: *const Self, arg: Tagged_TaggedIndex, index: integral_constant_usize_3) {
-        let target =
-            StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Tagged_TaggedIndex(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_491_Input_Input_5f1c_Lambda {
-    #[inline]
-    pub unsafe fn call_cbd3(this: *const Self, arg: Tagged_TaggedIndex, index: integral_constant_usize_3) {
-        let target =
-            StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
-        MaglevAssembler::Move_Tagged_TaggedIndex(*(*this).masm, target, arg);
-    }
-}
-
-impl MoveArgumentsForBuiltin_484_Input_Input_3df6_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_8501(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_491_Input_Input_5f1c_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_9814(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_484_Input_Input_3df6_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_d020(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_491_Input_Input_5f1c_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_aad9(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_484_Input_Input_3df6_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_ea3d(this: *const Self, arg: *const Input, index: integral_constant_usize_2) {
-        StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
-    }
-}
-
-impl MoveArgumentsForBuiltin_491_Input_Input_5f1c_Lambda {
-    #[inline]
-    pub unsafe fn call_Input_ref_1552(this: *const Self, arg: *const Input, index: integral_constant_usize_2) {
-        StaticCallInterfaceDescriptor_StoreWithVectorDescriptor::GetRegisterParameter(index.to_usize() as i32);
+    pub unsafe fn detail_call_Input_ref_T_const_739_33721<const N: usize>(
+        this: *const Self,
+        arg: *const Input,
+        index: integral_constant<usize>,
+    ) {
+        StaticCallInterfaceDescriptor::<KeyedLoadWithVectorDescriptor>::internal_GetRegisterParameter_i32_d2288(
+            index.to_usize::<N>() as i32,
+        );
     }
 }
 
 impl MoveArgumentsForBuiltin_488_Input_Input_9682_Lambda {
     #[inline]
-    pub unsafe fn call_329d(this: *const Self, arg: Tagged_TaggedIndex, index: integral_constant_usize_4) {
-        let target = StaticCallInterfaceDescriptor_b358::GetRegisterParameter(index.to_usize() as i32);
+    pub unsafe fn call_329d(this: *const Self, arg: Tagged_TaggedIndex, index: integral_constant<usize>) {
+        let target = StaticCallInterfaceDescriptor::<DefineKeyedOwnWithVectorDescriptor>::internal_GetRegisterParameter_i32_99c8d(index.to_usize::<4>() as i32);
         MaglevAssembler::Move_Tagged_TaggedIndex(*(*this).masm, target, arg);
     }
 
     #[inline]
-    pub unsafe fn call_Input_ref_84d6(this: *const Self, arg: *const Input, index: integral_constant_usize_0) {
-        StaticCallInterfaceDescriptor_b358::GetRegisterParameter(index.to_usize() as i32);
-    }
-
-    #[inline]
-    pub unsafe fn call_Input_ref_fd79(this: *const Self, arg: *const Input, index: integral_constant_usize_1) {
-        StaticCallInterfaceDescriptor_b358::GetRegisterParameter(index.to_usize() as i32);
-    }
-
-    #[inline]
-    pub unsafe fn call_Input_ref_061e(this: *const Self, arg: *const Input, index: integral_constant_usize_2) {
-        StaticCallInterfaceDescriptor_b358::GetRegisterParameter(index.to_usize() as i32);
-    }
-
-    #[inline]
-    pub unsafe fn call_Input_ref_5745(this: *const Self, arg: *const Input, index: integral_constant_usize_3) {
-        StaticCallInterfaceDescriptor_b358::GetRegisterParameter(index.to_usize() as i32);
+    pub unsafe fn detail_call_Input_ref_T_const_739_2cb27<const N: usize>(
+        this: *const Self,
+        arg: *const Input,
+        index: integral_constant<usize>,
+    ) {
+        StaticCallInterfaceDescriptor::<DefineKeyedOwnWithVectorDescriptor>::internal_GetRegisterParameter_i32_99c8d(
+            index.to_usize::<N>() as i32,
+        );
     }
 }
 
 impl MaglevAssembler {
     #[inline]
     pub unsafe fn CallJSBuiltin(this: *mut Self, builtin: Builtin, parameter_count: u16) {
-        let mut no_sandbox_access = optional_DisallowSandboxAccess::new();
-        optional_DisallowSandboxAccess::__Cr_emplace_i8_array_ref_0_i8_array_ref_467_946bd(
-            &raw mut no_sandbox_access,
-            c"No sandbox access during SBXCHECK".as_ptr() as *const [i8; 34],
-        );
         rt::check!(
             Builtins::IsCompatibleJSBuiltin(builtin, parameter_count),
             V8_Fatal,
@@ -13437,301 +9025,266 @@ impl MaglevAssembler {
     }
 
     #[inline]
-    pub unsafe fn CallBuiltin_620_5c2d(
+    pub unsafe fn CallBuiltin_Handle_NativeContext_ref_Input_ref_Input_ref_i3<const kBuiltin: i32, T: Copy>(
         this: *mut Self,
-        args: *mut Handle_NativeContext,
+        args: *mut Handle<NativeContext>,
         args_2: *mut Input,
         args_3: *mut Input,
         args_4: *mut i32,
-        args_5: *mut Handle_BytecodeArray,
+        args_5: *mut Handle<BytecodeArray>,
     ) {
-        MoveArgumentsForBuiltin_620_6773(this, args, args_2, args_3, args_4, args_5);
-        Self::CallBuiltin(this, 620);
+        detail_MoveArgumentsForBuiltin_MaglevAssembler_ptr_Handle_NativeContext_ref_In_d4db3::<kBuiltin, T>(
+            this, args, args_2, args_3, args_4, args_5,
+        );
+        Self::CallBuiltin(this, kBuiltin);
     }
 
     #[inline]
-    pub unsafe fn CallBuiltin_1025_7cd0(
+    pub unsafe fn CallBuiltin_Handle_NativeContext_ref_Input_ref_Input_ref_85<const kBuiltin: i32, T: Copy>(
         this: *mut Self,
-        args: *mut Handle_NativeContext,
+        args: *mut Handle<NativeContext>,
         args_2: *mut Input,
         args_3: *mut Input,
     ) {
-        MoveArgumentsForBuiltin_1025_daf0(this, args, args_2, args_3);
-        Self::CallBuiltin(this, 1025);
+        detail_MoveArgumentsForBuiltin_MaglevAssembler_ptr_Handle_NativeContext_ref_In_34a19::<kBuiltin, T>(
+            this, args, args_2, args_3,
+        );
+        Self::CallBuiltin(this, kBuiltin);
     }
 
     #[inline]
-    pub unsafe fn CallBuiltin_1035_610c(
+    pub unsafe fn CallBuiltin_Handle_NativeContext_ref_Input_ref_857<const kBuiltin: i32, T: Copy>(
         this: *mut Self,
-        args: *mut Handle_NativeContext,
-        args_2: *mut Input,
-        args_3: *mut Input,
-    ) {
-        MoveArgumentsForBuiltin_1035_f733(this, args, args_2, args_3);
-        Self::CallBuiltin(this, 1035);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_1037_52cc(
-        this: *mut Self,
-        args: *mut Handle_NativeContext,
-        args_2: *mut Input,
-        args_3: *mut Input,
-    ) {
-        MoveArgumentsForBuiltin_1037_55b4(this, args, args_2, args_3);
-        Self::CallBuiltin(this, 1037);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_1039_1e61(
-        this: *mut Self,
-        args: *mut Handle_NativeContext,
-        args_2: *mut Input,
-        args_3: *mut Input,
-    ) {
-        MoveArgumentsForBuiltin_1039_3778(this, args, args_2, args_3);
-        Self::CallBuiltin(this, 1039);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_1031_4a8f(
-        this: *mut Self,
-        args: *mut Handle_NativeContext,
-        args_2: *mut Input,
-        args_3: *mut Input,
-    ) {
-        MoveArgumentsForBuiltin_1031_abb6(this, args, args_2, args_3);
-        Self::CallBuiltin(this, 1031);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_1045_b76a(
-        this: *mut Self,
-        args: *mut Handle_NativeContext,
-        args_2: *mut Input,
-        args_3: *mut Input,
-    ) {
-        MoveArgumentsForBuiltin_1045_45fe(this, args, args_2, args_3);
-        Self::CallBuiltin(this, 1045);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_1046_a211(
-        this: *mut Self,
-        args: *mut Handle_NativeContext,
-        args_2: *mut Input,
-        args_3: *mut Input,
-    ) {
-        MoveArgumentsForBuiltin_1046_eb5e(this, args, args_2, args_3);
-        Self::CallBuiltin(this, 1046);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_1048_4d1e(
-        this: *mut Self,
-        args: *mut Handle_NativeContext,
-        args_2: *mut Input,
-        args_3: *mut Input,
-    ) {
-        MoveArgumentsForBuiltin_1048_6103(this, args, args_2, args_3);
-        Self::CallBuiltin(this, 1048);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_1033_9c9e(
-        this: *mut Self,
-        args: *mut Handle_NativeContext,
-        args_2: *mut Input,
-        args_3: *mut Input,
-    ) {
-        MoveArgumentsForBuiltin_1033_9e13(this, args, args_2, args_3);
-        Self::CallBuiltin(this, 1033);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_1029_19eb(
-        this: *mut Self,
-        args: *mut Handle_NativeContext,
-        args_2: *mut Input,
-        args_3: *mut Input,
-    ) {
-        MoveArgumentsForBuiltin_1029_39c0(this, args, args_2, args_3);
-        Self::CallBuiltin(this, 1029);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_1041_619a(
-        this: *mut Self,
-        args: *mut Handle_NativeContext,
-        args_2: *mut Input,
-        args_3: *mut Input,
-    ) {
-        MoveArgumentsForBuiltin_1041_4391(this, args, args_2, args_3);
-        Self::CallBuiltin(this, 1041);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_1043_71ac(
-        this: *mut Self,
-        args: *mut Handle_NativeContext,
-        args_2: *mut Input,
-        args_3: *mut Input,
-    ) {
-        MoveArgumentsForBuiltin_1043_7f1d(this, args, args_2, args_3);
-        Self::CallBuiltin(this, 1043);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_1027_d1a7(
-        this: *mut Self,
-        args: *mut Handle_NativeContext,
-        args_2: *mut Input,
-        args_3: *mut Input,
-    ) {
-        MoveArgumentsForBuiltin_1027_b743(this, args, args_2, args_3);
-        Self::CallBuiltin(this, 1027);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_1050_Handle_NativeContext_Input(
-        this: *mut Self,
-        args: *mut Handle_NativeContext,
+        args: *mut Handle<NativeContext>,
         args_2: *mut Input,
     ) {
-        MoveArgumentsForBuiltin_1050_Handle_NativeContext_Input(this, args, args_2);
-        Self::CallBuiltin(this, 1050);
+        detail_MoveArgumentsForBuiltin_MaglevAssembler_ptr_Handle_NativeContext_ref_In_57cc7::<kBuiltin, T>(
+            this, args, args_2,
+        );
+        Self::CallBuiltin(this, kBuiltin);
     }
 
     #[inline]
-    pub unsafe fn CallBuiltin_626_d2d0(
+    pub unsafe fn CallBuiltin_Handle_NativeContext_ref_Input_ref_i32_ref_Hand<const kBuiltin: i32>(
         this: *mut Self,
-        args: *mut Handle_NativeContext,
-        args_2: *mut Input,
-        args_3: *mut Input,
-        args_4: *mut i32,
-        args_5: *mut Handle_BytecodeArray,
-    ) {
-        MoveArgumentsForBuiltin_626_9142(this, args, args_2, args_3, args_4, args_5);
-        Self::CallBuiltin(this, 626);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_698_ad96(
-        this: *mut Self,
-        args: *mut Handle_NativeContext,
+        args: *mut Handle<NativeContext>,
         args_2: *mut Input,
         args_3: *mut i32,
-        args_4: *mut Handle_BytecodeArray,
+        args_4: *mut Handle<BytecodeArray>,
     ) {
-        MoveArgumentsForBuiltin_698_3add(this, args, args_2, args_3, args_4);
-        Self::CallBuiltin(this, 698);
+        detail_MoveArgumentsForBuiltin_MaglevAssembler_ptr_Handle_NativeContext_ref_In_68987::<kBuiltin>(
+            this, args, args_2, args_3, args_4,
+        );
+        Self::CallBuiltin(this, kBuiltin);
     }
 
     #[inline]
-    pub unsafe fn CallBuiltin_627_9627(
+    pub unsafe fn CallBuiltin_Handle_NativeContext_ref_ExternalReference_ref_<const kBuiltin: i32>(
         this: *mut Self,
-        args: *mut Handle_NativeContext,
-        args_2: *mut Input,
-        args_3: *mut Input,
-        args_4: *mut i32,
-        args_5: *mut Handle_BytecodeArray,
-    ) {
-        MoveArgumentsForBuiltin_627_5216(this, args, args_2, args_3, args_4, args_5);
-        Self::CallBuiltin(this, 627);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_628_eb23(
-        this: *mut Self,
-        args: *mut Handle_NativeContext,
-        args_2: *mut Input,
-        args_3: *mut Input,
-        args_4: *mut i32,
-        args_5: *mut Handle_BytecodeArray,
-    ) {
-        MoveArgumentsForBuiltin_628_790b(this, args, args_2, args_3, args_4, args_5);
-        Self::CallBuiltin(this, 628);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_121_c3fd(
-        this: *mut Self,
-        args: *mut Handle_NativeContext,
+        args: *mut Handle<NativeContext>,
         args_2: *mut ExternalReference,
         args_3: *mut i32,
-        args_4: *mut Handle_FunctionTemplateInfo,
+        args_4: *mut Handle<FunctionTemplateInfo>,
     ) {
-        MoveArgumentsForBuiltin_121_e687(this, args, args_2, args_3, args_4);
-        Self::CallBuiltin(this, 121);
+        MoveArgumentsForBuiltin_MaglevAssembler_ptr_Handle_NativeContext_ref_Ex::<kBuiltin>(
+            this, args, args_2, args_3, args_4,
+        );
+        Self::CallBuiltin(this, kBuiltin);
     }
 
     #[inline]
-    pub unsafe fn CallBuiltin_120_96a1(
-        this: *mut Self,
-        args: *mut Handle_NativeContext,
-        args_2: *mut ExternalReference,
-        args_3: *mut i32,
-        args_4: *mut Handle_FunctionTemplateInfo,
-    ) {
-        MoveArgumentsForBuiltin_120_000a(this, args, args_2, args_3, args_4);
-        Self::CallBuiltin(this, 120);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_39_Input_Input_i32_i32(
+    pub unsafe fn CallBuiltin_Input_ref_Input_ref_i32_ref_i32_ref_857<const kBuiltin: i32>(
         this: *mut Self,
         args: *mut Input,
         args_2: *mut Input,
         args_3: *mut i32,
         args_4: *mut i32,
     ) {
-        MoveArgumentsForBuiltin_39_Input_Input_i32_i32(this, args, args_2, args_3, args_4);
-        Self::CallBuiltin(this, 39);
+        MoveArgumentsForBuiltin_MaglevAssembler_ptr_Input_ref_Input_ref_i32_ref::<kBuiltin>(
+            this, args, args_2, args_3, args_4,
+        );
+        Self::CallBuiltin(this, kBuiltin);
     }
 
     #[inline]
-    pub unsafe fn CallBuiltin_40_Input_Input_i32_i32(
+    pub unsafe fn CallBuiltin_Input_ref_Input_ref_u32_ref_857<const kBuiltin: i32>(
         this: *mut Self,
         args: *mut Input,
         args_2: *mut Input,
-        args_3: *mut i32,
+        args_3: *mut u32,
+    ) {
+        MoveArgumentsForBuiltin_MaglevAssembler_ptr_Input_ref_Input_ref_u32_ref::<kBuiltin>(this, args, args_2, args_3);
+        Self::CallBuiltin(this, kBuiltin);
+    }
+
+    #[inline]
+    pub unsafe fn CallBuiltin_Input_ref_Input_ref_Input_ref_i32_ref_i32_ref_8<const kBuiltin: i32>(
+        this: *mut Self,
+        args: *mut Input,
+        args_2: *mut Input,
+        args_3: *mut Input,
         args_4: *mut i32,
+        args_5: *mut i32,
     ) {
-        MoveArgumentsForBuiltin_40_Input_Input_i32_i32(this, args, args_2, args_3, args_4);
-        Self::CallBuiltin(this, 40);
+        detail_MoveArgumentsForBuiltin_MaglevAssembler_ptr_Input_ref_Input_ref_Input_r_5c77b::<kBuiltin>(
+            this, args, args_2, args_3, args_4, args_5,
+        );
+        Self::CallBuiltin(this, kBuiltin);
     }
 
     #[inline]
-    pub unsafe fn CallBuiltin_17_Input_Input_u32_ref(
+    pub unsafe fn maglev_CallBuiltin_Handle_NativeContext_ref_Handle_FeedbackVector__c4497<
+        const kBuiltin: i32,
+        T: Copy,
+    >(
         this: *mut Self,
-        args: *mut Input,
-        args_2: *mut Input,
-        args_3: *mut u32,
+        args: *mut Handle<NativeContext>,
+        args_2: *mut Handle<FeedbackVector>,
+        args_3: *mut Tagged_TaggedIndex,
+        args_4: *mut Handle<HeapObject>,
+        args_5: *mut Tagged_Smi,
     ) {
-        MoveArgumentsForBuiltin_17_Input_Input_u32_ref(this, args, args_2, args_3);
-        Self::CallBuiltin(this, 17);
+        detail_MoveArgumentsForBuiltin_MaglevAssembler_ptr_Handle_NativeContext_ref_Ha_2f71d::<kBuiltin, T>(
+            this, args, args_2, args_3, args_4, args_5,
+        );
+        Self::CallBuiltin(this, kBuiltin);
     }
 
     #[inline]
-    pub unsafe fn CallBuiltin_16_Input_Input_u32_ref(
+    pub unsafe fn maglev_CallBuiltin_Handle_NativeContext_ref_Handle_FeedbackVector__df8d7<
+        const kBuiltin: i32,
+        T: Copy,
+    >(
         this: *mut Self,
-        args: *mut Input,
-        args_2: *mut Input,
-        args_3: *mut u32,
+        args: *mut Handle<NativeContext>,
+        args_2: *mut Handle<FeedbackVector>,
+        args_3: *mut Tagged_TaggedIndex,
+        args_4: *mut Handle<ObjectBoilerplateDescription>,
+        args_5: *mut Tagged_Smi,
     ) {
-        MoveArgumentsForBuiltin_16_Input_Input_u32_ref(this, args, args_2, args_3);
-        Self::CallBuiltin(this, 16);
+        detail_MoveArgumentsForBuiltin_MaglevAssembler_ptr_Handle_NativeContext_ref_Ha_e054f::<kBuiltin, T>(
+            this, args, args_2, args_3, args_4, args_5,
+        );
+        Self::CallBuiltin(this, kBuiltin);
     }
 
     #[inline]
-    pub unsafe fn CallBuiltin_15_Input_Input_u32_ref(
+    pub unsafe fn CallBuiltin_Input_ref_Input_ref_Handle_Name_ref_Input_ref_T<const kBuiltin: i32>(
         this: *mut Self,
         args: *mut Input,
         args_2: *mut Input,
+        args_3: *mut Handle<Name>,
+        args_4: *mut Input,
+        args_5: *mut Tagged_TaggedIndex,
+        args_6: *mut Handle<FeedbackVector>,
+    ) {
+        MoveArgumentsForBuiltin_MaglevAssembler_ptr_Input_ref_Input_ref_Handle_::<kBuiltin>(
+            this, args, args_2, args_3, args_4, args_5, args_6,
+        );
+        Self::CallBuiltin(this, kBuiltin);
+    }
+
+    #[inline]
+    pub unsafe fn CallBuiltin_Input_ref_Handle_ScopeInfo_ref_u32_ref_857<const kBuiltin: i32, T: Copy>(
+        this: *mut Self,
+        args: *mut Input,
+        args_2: *mut Handle<ScopeInfo>,
         args_3: *mut u32,
     ) {
-        MoveArgumentsForBuiltin_15_Input_Input_u32_ref(this, args, args_2, args_3);
-        Self::CallBuiltin(this, 15);
+        MoveArgumentsForBuiltin_Handle_ScopeInfo_ref::<kBuiltin, T>(this, args, args_2, args_3);
+        Self::CallBuiltin(this, kBuiltin);
+    }
+
+    #[inline]
+    pub unsafe fn CallBuiltin_Register_ref_Register_ref_857<const kBuiltin: i32>(
+        this: *mut Self,
+        args: *mut Register,
+        args_2: *mut Register,
+    ) {
+        MoveArgumentsForBuiltin_MaglevAssembler_ptr_Register_ref_Register_ref_6::<kBuiltin>(this, args, args_2);
+        Self::CallBuiltin(this, kBuiltin);
+    }
+
+    #[inline]
+    pub unsafe fn CallBuiltin_Input_ref_857<const kBuiltin: i32, T: Copy>(this: *mut Self, args: *mut Input) {
+        MoveArgumentsForBuiltin::<kBuiltin, T>(this, args);
+        Self::CallBuiltin(this, kBuiltin);
+    }
+
+    #[inline]
+    pub unsafe fn CallBuiltin_Input_ref_Input_ref_Input_ref_Input_ref_Tagged_<const kBuiltin: i32>(
+        this: *mut Self,
+        args: *mut Input,
+        args_2: *mut Input,
+        args_3: *mut Input,
+        args_4: *mut Input,
+        args_5: *mut Tagged_TaggedIndex,
+        args_6: *mut Handle<FeedbackVector>,
+    ) {
+        detail_MoveArgumentsForBuiltin_MaglevAssembler_ptr_Input_ref_Input_ref_Input_r_0a9ab::<kBuiltin>(
+            this, args, args_2, args_3, args_4, args_5, args_6,
+        );
+        Self::CallBuiltin(this, kBuiltin);
+    }
+
+    #[inline]
+    pub unsafe fn CallBuiltin_Input_ref_Handle_Name_ref_Tagged_TaggedIndex_re<const kBuiltin: i32>(
+        this: *mut Self,
+        args: *mut Input,
+        args_2: *mut Handle<Name>,
+        args_3: *mut Tagged_TaggedIndex,
+        args_4: *mut Handle<FeedbackVector>,
+    ) {
+        MoveArgumentsForBuiltin_Handle_Name_ref::<kBuiltin>(this, args, args_2, args_3, args_4);
+        Self::CallBuiltin(this, kBuiltin);
+    }
+
+    #[inline]
+    pub unsafe fn CallBuiltin_Register_ref_i32_ref_Register_ref_857<const kBuiltin: i32, T: Copy>(
+        this: *mut Self,
+        args: *mut Register,
+        args_2: *mut i32,
+        args_3: *mut Register,
+    ) {
+        MoveArgumentsForBuiltin_MaglevAssembler_ptr_Register_ref_i32_ref_Regist::<kBuiltin, T>(
+            this, args, args_2, args_3,
+        );
+        Self::CallBuiltin(this, kBuiltin);
+    }
+
+    #[inline]
+    pub unsafe fn CallBuiltin_Input_ref_Input_ref_857<const kBuiltin: i32, T: Copy>(
+        this: *mut Self,
+        args: *mut Input,
+        args_2: *mut Input,
+    ) {
+        MoveArgumentsForBuiltin_MaglevAssembler_ptr_Input_ref_Input_ref_668::<kBuiltin, T>(this, args, args_2);
+        Self::CallBuiltin(this, kBuiltin);
+    }
+
+    #[inline]
+    pub unsafe fn LoadBitField<const N: i32, const M: i32, const K: i32>(
+        this: *mut Self,
+        result: Register,
+        operand: Operand,
+    ) {
+        Self::LoadUnsignedField(this, result, operand, N);
+        MacroAssembler::DecodeField::<M, K>(this as *mut MacroAssembler, result);
+    }
+
+    #[inline]
+    pub unsafe fn GetDeoptLabel<NodeT: Copy>(
+        this: *mut Self,
+        node: *mut NodeT,
+        reason: DeoptimizeReason,
+    ) -> *mut Label {
+        let deopt_info = NodeBase::eager_deopt_info(node as *mut NodeBase);
+        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
+        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
+            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
+            EagerDeoptInfo::set_reason(deopt_info, reason);
+        }
+        DeoptInfo::deopt_entry_label(NodeBase::eager_deopt_info(node as *mut NodeBase) as *mut DeoptInfo)
     }
 
     #[inline]
@@ -13752,75 +9305,16 @@ impl MaglevAssembler {
         args_2: *mut Input,
         args_3: *mut i32,
         args_4: *mut Input,
-        args_5: *mut ranges_transform_view_iota_view_i32_i32_Lambda_9a615,
+        args_5: *mut transform_view<CallWithSpread_args_no_spread_Lambda>,
     ) {
         MoveArgumentsForBuiltin_34_Input_Input_530a(this, args, args_2, args_3, args_4, args_5);
         Self::CallBuiltin(this, 34);
     }
 
     #[inline]
-    pub unsafe fn CallBuiltin_22_Input_Input_u32_ref(
-        this: *mut Self,
-        args: *mut Input,
-        args_2: *mut Input,
-        args_3: *mut u32,
-    ) {
-        MoveArgumentsForBuiltin_22_Input_Input_u32_ref(this, args, args_2, args_3);
-        Self::CallBuiltin(this, 22);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_21_Input_Input_u32_ref(
-        this: *mut Self,
-        args: *mut Input,
-        args_2: *mut Input,
-        args_3: *mut u32,
-    ) {
-        MoveArgumentsForBuiltin_21_Input_Input_u32_ref(this, args, args_2, args_3);
-        Self::CallBuiltin(this, 21);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_20_Input_Input_u32_ref(
-        this: *mut Self,
-        args: *mut Input,
-        args_2: *mut Input,
-        args_3: *mut u32,
-    ) {
-        MoveArgumentsForBuiltin_20_Input_Input_u32_ref(this, args, args_2, args_3);
-        Self::CallBuiltin(this, 20);
-    }
-
-    #[inline]
     pub unsafe fn CallBuiltin_917_Input_Tagged_Smi(this: *mut Self, args: *mut Input, args_2: *mut Tagged_Smi) {
         MoveArgumentsForBuiltin_917_Input_Tagged_Smi(this, args, args_2);
         Self::CallBuiltin(this, 917);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_54_Input_Input_Input_i32_i32(
-        this: *mut Self,
-        args: *mut Input,
-        args_2: *mut Input,
-        args_3: *mut Input,
-        args_4: *mut i32,
-        args_5: *mut i32,
-    ) {
-        MoveArgumentsForBuiltin_54_Input_Input_Input_i32_i32(this, args, args_2, args_3, args_4, args_5);
-        Self::CallBuiltin(this, 54);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_58_Input_Input_Input_i32_i32(
-        this: *mut Self,
-        args: *mut Input,
-        args_2: *mut Input,
-        args_3: *mut Input,
-        args_4: *mut i32,
-        args_5: *mut i32,
-    ) {
-        MoveArgumentsForBuiltin_58_Input_Input_Input_i32_i32(this, args, args_2, args_3, args_4, args_5);
-        Self::CallBuiltin(this, 58);
     }
 
     #[inline]
@@ -13832,8 +9326,8 @@ impl MaglevAssembler {
         args_4: *mut i32,
         args_5: *mut Input,
         args_6: *mut Tagged_TaggedIndex,
-        args_7: *mut Handle_FeedbackVector,
-        args_8: *mut ranges_transform_view_iota_view_i32_i32_Lambda_5fc42,
+        args_7: *mut Handle<FeedbackVector>,
+        args_8: *mut transform_view<ConstructWithSpread_args_no_spread_Lambda>,
     ) {
         MoveArgumentsForBuiltin_52_Input_Input_2ef2(this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8);
         Self::CallBuiltin(this, 52);
@@ -13847,7 +9341,7 @@ impl MaglevAssembler {
         args_3: *mut Input,
         args_4: *mut i32,
         args_5: *mut i32,
-        args_6: *mut Handle_FeedbackVector,
+        args_6: *mut Handle<FeedbackVector>,
         args_7: *mut ranges_transform_view_iota_view_i32_i32_Lambda_7d220,
     ) {
         MoveArgumentsForBuiltin_60_Input_Input_db34(this, args, args_2, args_3, args_4, args_5, args_6, args_7);
@@ -13861,80 +9355,16 @@ impl MaglevAssembler {
     }
 
     #[inline]
-    pub unsafe fn CallBuiltin_255_8b14(
-        this: *mut Self,
-        args: *mut Handle_NativeContext,
-        args_2: *mut Handle_FeedbackVector,
-        args_3: *mut Tagged_TaggedIndex,
-        args_4: *mut Handle_HeapObject,
-        args_5: *mut Tagged_Smi,
-    ) {
-        MoveArgumentsForBuiltin_255_f7de(this, args, args_2, args_3, args_4, args_5);
-        Self::CallBuiltin(this, 255);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_256_0002(
-        this: *mut Self,
-        args: *mut Handle_NativeContext,
-        args_2: *mut Handle_FeedbackVector,
-        args_3: *mut Tagged_TaggedIndex,
-        args_4: *mut Handle_ObjectBoilerplateDescription,
-        args_5: *mut Tagged_Smi,
-    ) {
-        MoveArgumentsForBuiltin_256_393c(this, args, args_2, args_3, args_4, args_5);
-        Self::CallBuiltin(this, 256);
-    }
-
-    #[inline]
     pub unsafe fn CallBuiltin_1069_42ab(
         this: *mut Self,
-        args: *mut Handle_NativeContext,
-        args_2: *mut Handle_FeedbackVector,
+        args: *mut Handle<NativeContext>,
+        args_2: *mut Handle<FeedbackVector>,
         args_3: *mut Tagged_TaggedIndex,
-        args_4: *mut Handle_String_,
+        args_4: *mut Handle<String_>,
         args_5: *mut Tagged_Smi,
     ) {
         MoveArgumentsForBuiltin_1069_df53(this, args, args_2, args_3, args_4, args_5);
         Self::CallBuiltin(this, 1069);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_1070_419c(
-        this: *mut Self,
-        args: *mut Handle_NativeContext,
-        args_2: *mut Handle_FeedbackVector,
-        args_3: *mut Tagged_TaggedIndex,
-        args_4: *mut Handle_HeapObject,
-        args_5: *mut Tagged_Smi,
-    ) {
-        MoveArgumentsForBuiltin_1070_ff3f(this, args, args_2, args_3, args_4, args_5);
-        Self::CallBuiltin(this, 1070);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_1072_fd3f(
-        this: *mut Self,
-        args: *mut Handle_NativeContext,
-        args_2: *mut Handle_FeedbackVector,
-        args_3: *mut Tagged_TaggedIndex,
-        args_4: *mut Handle_ObjectBoilerplateDescription,
-        args_5: *mut Tagged_Smi,
-    ) {
-        MoveArgumentsForBuiltin_1072_c097(this, args, args_2, args_3, args_4, args_5);
-        Self::CallBuiltin(this, 1072);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_699_e58d(
-        this: *mut Self,
-        args: *mut Handle_NativeContext,
-        args_2: *mut Input,
-        args_3: *mut i32,
-        args_4: *mut Handle_BytecodeArray,
-    ) {
-        MoveArgumentsForBuiltin_699_24be(this, args, args_2, args_3, args_4);
-        Self::CallBuiltin(this, 699);
     }
 
     #[inline]
@@ -13946,38 +9376,10 @@ impl MaglevAssembler {
         args_4: *mut Input,
         args_5: *mut Input,
         args_6: *mut Tagged_TaggedIndex,
-        args_7: *mut Handle_FeedbackVector,
+        args_7: *mut Handle<FeedbackVector>,
     ) {
         MoveArgumentsForBuiltin_488_Input_Input_9682(this, args, args_2, args_3, args_4, args_5, args_6, args_7);
         Self::CallBuiltin(this, 488);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_478_Input_Input_4756(
-        this: *mut Self,
-        args: *mut Input,
-        args_2: *mut Input,
-        args_3: *mut Handle_Name,
-        args_4: *mut Input,
-        args_5: *mut Tagged_TaggedIndex,
-        args_6: *mut Handle_FeedbackVector,
-    ) {
-        MoveArgumentsForBuiltin_478_Input_Input_8464(this, args, args_2, args_3, args_4, args_5, args_6);
-        Self::CallBuiltin(this, 478);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_481_Input_Input_fbc3(
-        this: *mut Self,
-        args: *mut Input,
-        args_2: *mut Input,
-        args_3: *mut Handle_Name,
-        args_4: *mut Input,
-        args_5: *mut Tagged_TaggedIndex,
-        args_6: *mut Handle_FeedbackVector,
-    ) {
-        MoveArgumentsForBuiltin_481_Input_Input_4490(this, args, args_2, args_3, args_4, args_5, args_6);
-        Self::CallBuiltin(this, 481);
     }
 
     #[inline]
@@ -13999,75 +9401,14 @@ impl MaglevAssembler {
     }
 
     #[inline]
-    pub unsafe fn CallBuiltin_623_b9d6(
-        this: *mut Self,
-        args: *mut Handle_NativeContext,
-        args_2: *mut Input,
-        args_3: *mut Input,
-        args_4: *mut i32,
-        args_5: *mut Handle_BytecodeArray,
-    ) {
-        MoveArgumentsForBuiltin_623_4090(this, args, args_2, args_3, args_4, args_5);
-        Self::CallBuiltin(this, 623);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_675_2525(
-        this: *mut Self,
-        args: *mut Handle_NativeContext,
-        args_2: *mut Input,
-        args_3: *mut Input,
-        args_4: *mut i32,
-        args_5: *mut Handle_BytecodeArray,
-    ) {
-        MoveArgumentsForBuiltin_675_1fe8(this, args, args_2, args_3, args_4, args_5);
-        Self::CallBuiltin(this, 675);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_625_cd96(
-        this: *mut Self,
-        args: *mut Handle_NativeContext,
-        args_2: *mut Input,
-        args_3: *mut Input,
-        args_4: *mut i32,
-        args_5: *mut Handle_BytecodeArray,
-    ) {
-        MoveArgumentsForBuiltin_625_b72e(this, args, args_2, args_3, args_4, args_5);
-        Self::CallBuiltin(this, 625);
-    }
-
-    #[inline]
     pub unsafe fn CallBuiltin_64_Input_d10d(
         this: *mut Self,
         args: *mut Input,
-        args_2: *mut Handle_SharedFunctionInfo,
-        args_3: *mut Handle_FeedbackCell,
+        args_2: *mut Handle<SharedFunctionInfo>,
+        args_3: *mut Handle<FeedbackCell>,
     ) {
         MoveArgumentsForBuiltin_64_Input_bb0c(this, args, args_2, args_3);
         Self::CallBuiltin(this, 64);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_1066_Input_Handle_ScopeInfo_u32(
-        this: *mut Self,
-        args: *mut Input,
-        args_2: *mut Handle_ScopeInfo,
-        args_3: *mut u32,
-    ) {
-        MoveArgumentsForBuiltin_1066_Input_Handle_ScopeInfo_u32(this, args, args_2, args_3);
-        Self::CallBuiltin(this, 1066);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_1067_Input_Handle_ScopeInfo_u32(
-        this: *mut Self,
-        args: *mut Input,
-        args_2: *mut Handle_ScopeInfo,
-        args_3: *mut u32,
-    ) {
-        MoveArgumentsForBuiltin_1067_Input_Handle_ScopeInfo_u32(this, args, args_2, args_3);
-        Self::CallBuiltin(this, 1067);
     }
 
     #[inline]
@@ -14079,7 +9420,7 @@ impl MaglevAssembler {
         args_4: *mut Input,
         args_5: *mut Input,
         args_6: *mut Input,
-        args_7: *mut Handle_FeedbackVector,
+        args_7: *mut Handle<FeedbackVector>,
     ) {
         MoveArgumentsForBuiltin_1129_Input_i32_ed54(this, args, args_2, args_3, args_4, args_5, args_6, args_7);
         Self::CallBuiltin(this, 1129);
@@ -14091,7 +9432,7 @@ impl MaglevAssembler {
         args: *mut Input,
         args_2: *mut Input,
         args_3: *mut Tagged_TaggedIndex,
-        args_4: *mut Handle_FeedbackVector,
+        args_4: *mut Handle<FeedbackVector>,
     ) {
         MoveArgumentsForBuiltin_734_Input_Input_5af2(this, args, args_2, args_3, args_4);
         Self::CallBuiltin(this, 734);
@@ -14104,7 +9445,7 @@ impl MaglevAssembler {
         args_2: *mut Input,
         args_3: *mut Tagged_TaggedIndex,
         args_4: *mut Tagged_TaggedIndex,
-        args_5: *mut Handle_FeedbackVector,
+        args_5: *mut Handle<FeedbackVector>,
     ) {
         MoveArgumentsForBuiltin_1131_Input_Input_21bf(this, args, args_2, args_3, args_4, args_5);
         Self::CallBuiltin(this, 1131);
@@ -14113,72 +9454,14 @@ impl MaglevAssembler {
     #[inline]
     pub unsafe fn CallBuiltin_1128_a9b3(
         this: *mut Self,
-        args: *mut Handle_NativeContext,
-        args_2: *mut Handle_SharedFunctionInfo,
+        args: *mut Handle<NativeContext>,
+        args_2: *mut Handle<SharedFunctionInfo>,
         args_3: *mut Input,
         args_4: *mut i32,
-        args_5: *mut Handle_FeedbackVector,
+        args_5: *mut Handle<FeedbackVector>,
     ) {
         MoveArgumentsForBuiltin_1128_2bf5(this, args, args_2, args_3, args_4, args_5);
         Self::CallBuiltin(this, 1128);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_680_4075(
-        this: *mut Self,
-        args: *mut Handle_NativeContext,
-        args_2: *mut Input,
-        args_3: *mut Input,
-        args_4: *mut i32,
-        args_5: *mut Handle_BytecodeArray,
-    ) {
-        MoveArgumentsForBuiltin_680_cf45(this, args, args_2, args_3, args_4, args_5);
-        Self::CallBuiltin(this, 680);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_678_d514(
-        this: *mut Self,
-        args: *mut Handle_NativeContext,
-        args_2: *mut Input,
-        args_3: *mut Input,
-        args_4: *mut i32,
-        args_5: *mut Handle_BytecodeArray,
-    ) {
-        MoveArgumentsForBuiltin_678_572a(this, args, args_2, args_3, args_4, args_5);
-        Self::CallBuiltin(this, 678);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_136_Register_ref_Register_ref(
-        this: *mut Self,
-        args: *mut Register,
-        args_2: *mut Register,
-    ) {
-        MoveArgumentsForBuiltin_136_Register_ref_Register_ref(this, args, args_2);
-        Self::CallBuiltin(this, 136);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_137_Register_ref_Register_ref(
-        this: *mut Self,
-        args: *mut Register,
-        args_2: *mut Register,
-    ) {
-        MoveArgumentsForBuiltin_137_Register_ref_Register_ref(this, args, args_2);
-        Self::CallBuiltin(this, 137);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_700_69cd(
-        this: *mut Self,
-        args: *mut Handle_NativeContext,
-        args_2: *mut Input,
-        args_3: *mut i32,
-        args_4: *mut Handle_BytecodeArray,
-    ) {
-        MoveArgumentsForBuiltin_700_329d(this, args, args_2, args_3, args_4);
-        Self::CallBuiltin(this, 700);
     }
 
     #[inline]
@@ -14188,16 +9471,10 @@ impl MaglevAssembler {
         args_2: *mut Input,
         args_3: *mut Input,
         args_4: *mut i32,
-        args_5: *const Handle_FeedbackVector,
+        args_5: *const Handle<FeedbackVector>,
     ) {
         MoveArgumentsForBuiltin_731_Input_Input_a353(this, args, args_2, args_3, args_4, args_5);
         Self::CallBuiltin(this, 731);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_1083_Input(this: *mut Self, args: *mut Input) {
-        MoveArgumentsForBuiltin_1083_Input(this, args);
-        Self::CallBuiltin(this, 1083);
     }
 
     #[inline]
@@ -14207,74 +9484,10 @@ impl MaglevAssembler {
         args_2: *mut Input,
         args_3: *mut Input,
         args_4: *mut Tagged_TaggedIndex,
-        args_5: *mut Handle_FeedbackVector,
+        args_5: *mut Handle<FeedbackVector>,
     ) {
         MoveArgumentsForBuiltin_463_Input_Input_881b(this, args, args_2, args_3, args_4, args_5);
         Self::CallBuiltin(this, 463);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_484_Input_Input_2709(
-        this: *mut Self,
-        args: *mut Input,
-        args_2: *mut Input,
-        args_3: *mut Input,
-        args_4: *mut Input,
-        args_5: *mut Tagged_TaggedIndex,
-        args_6: *mut Handle_FeedbackVector,
-    ) {
-        MoveArgumentsForBuiltin_484_Input_Input_3df6(this, args, args_2, args_3, args_4, args_5, args_6);
-        Self::CallBuiltin(this, 484);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_679_fb9b(
-        this: *mut Self,
-        args: *mut Handle_NativeContext,
-        args_2: *mut Input,
-        args_3: *mut Input,
-        args_4: *mut i32,
-        args_5: *mut Handle_BytecodeArray,
-    ) {
-        MoveArgumentsForBuiltin_679_d491(this, args, args_2, args_3, args_4, args_5);
-        Self::CallBuiltin(this, 679);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_677_1c08(
-        this: *mut Self,
-        args: *mut Handle_NativeContext,
-        args_2: *mut Input,
-        args_3: *mut Input,
-        args_4: *mut i32,
-        args_5: *mut Handle_BytecodeArray,
-    ) {
-        MoveArgumentsForBuiltin_677_33ac(this, args, args_2, args_3, args_4, args_5);
-        Self::CallBuiltin(this, 677);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_501_Input_c9c7(
-        this: *mut Self,
-        args: *mut Input,
-        args_2: *mut Handle_Name,
-        args_3: *mut Tagged_TaggedIndex,
-        args_4: *mut Handle_FeedbackVector,
-    ) {
-        MoveArgumentsForBuiltin_501_Input_e1c2(this, args, args_2, args_3, args_4);
-        Self::CallBuiltin(this, 501);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_502_Input_ecfd(
-        this: *mut Self,
-        args: *mut Input,
-        args_2: *mut Handle_Name,
-        args_3: *mut Tagged_TaggedIndex,
-        args_4: *mut Handle_FeedbackVector,
-    ) {
-        MoveArgumentsForBuiltin_502_Input_9d6e(this, args, args_2, args_3, args_4);
-        Self::CallBuiltin(this, 502);
     }
 
     #[inline]
@@ -14282,9 +9495,9 @@ impl MaglevAssembler {
         this: *mut Self,
         args: *mut Input,
         args_2: *mut Register,
-        args_3: *mut Handle_Name,
+        args_3: *mut Handle<Name>,
         args_4: *mut Tagged_TaggedIndex,
-        args_5: *mut Handle_FeedbackVector,
+        args_5: *mut Handle<FeedbackVector>,
     ) {
         MoveArgumentsForBuiltin_437_Input_800b(this, args, args_2, args_3, args_4, args_5);
         Self::CallBuiltin(this, 437);
@@ -14295,9 +9508,9 @@ impl MaglevAssembler {
         this: *mut Self,
         args: *mut Input,
         args_2: *mut Input,
-        args_3: *mut Handle_Name,
+        args_3: *mut Handle<Name>,
         args_4: *mut Tagged_TaggedIndex,
-        args_5: *mut Handle_FeedbackVector,
+        args_5: *mut Handle<FeedbackVector>,
     ) {
         MoveArgumentsForBuiltin_437_Input_Input_f979(this, args, args_2, args_3, args_4, args_5);
         Self::CallBuiltin(this, 437);
@@ -14309,9 +9522,9 @@ impl MaglevAssembler {
         args: *mut Input,
         args_2: *mut Register,
         args_3: *mut Register,
-        args_4: *mut Handle_Name,
+        args_4: *mut Handle<Name>,
         args_5: *mut Tagged_TaggedIndex,
-        args_6: *mut Handle_FeedbackVector,
+        args_6: *mut Handle<FeedbackVector>,
     ) {
         MoveArgumentsForBuiltin_461_Input_b4fe(this, args, args_2, args_3, args_4, args_5, args_6);
         Self::CallBuiltin(this, 461);
@@ -14323,50 +9536,12 @@ impl MaglevAssembler {
         args: *mut Input,
         args_2: *mut Input,
         args_3: *mut Input,
-        args_4: *mut Handle_Name,
+        args_4: *mut Handle<Name>,
         args_5: *mut Tagged_TaggedIndex,
-        args_6: *mut Handle_FeedbackVector,
+        args_6: *mut Handle<FeedbackVector>,
     ) {
         MoveArgumentsForBuiltin_461_Input_Input_d9ce(this, args, args_2, args_3, args_4, args_5, args_6);
         Self::CallBuiltin(this, 461);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_624_8135(
-        this: *mut Self,
-        args: *mut Handle_NativeContext,
-        args_2: *mut Input,
-        args_3: *mut Input,
-        args_4: *mut i32,
-        args_5: *mut Handle_BytecodeArray,
-    ) {
-        MoveArgumentsForBuiltin_624_5975(this, args, args_2, args_3, args_4, args_5);
-        Self::CallBuiltin(this, 624);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_622_77ff(
-        this: *mut Self,
-        args: *mut Handle_NativeContext,
-        args_2: *mut Input,
-        args_3: *mut Input,
-        args_4: *mut i32,
-        args_5: *mut Handle_BytecodeArray,
-    ) {
-        MoveArgumentsForBuiltin_622_0eee(this, args, args_2, args_3, args_4, args_5);
-        Self::CallBuiltin(this, 622);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_701_5fff(
-        this: *mut Self,
-        args: *mut Handle_NativeContext,
-        args_2: *mut Input,
-        args_3: *mut i32,
-        args_4: *mut Handle_BytecodeArray,
-    ) {
-        MoveArgumentsForBuiltin_701_6d2f(this, args, args_2, args_3, args_4);
-        Self::CallBuiltin(this, 701);
     }
 
     #[inline]
@@ -14376,159 +9551,23 @@ impl MaglevAssembler {
     }
 
     #[inline]
-    pub unsafe fn CallBuiltin_1414_Register_i32_Register_ref(
-        this: *mut Self,
-        args: *mut Register,
-        args_2: *mut i32,
-        args_3: *mut Register,
-    ) {
-        MoveArgumentsForBuiltin_1414_Register_i32_Register_ref(this, args, args_2, args_3);
-        Self::CallBuiltin(this, 1414);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_1412_Register_i32_Register_ref(
-        this: *mut Self,
-        args: *mut Register,
-        args_2: *mut i32,
-        args_3: *mut Register,
-    ) {
-        MoveArgumentsForBuiltin_1412_Register_i32_Register_ref(this, args, args_2, args_3);
-        Self::CallBuiltin(this, 1412);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_1413_Register_i32_Register_ref(
-        this: *mut Self,
-        args: *mut Register,
-        args_2: *mut i32,
-        args_3: *mut Register,
-    ) {
-        MoveArgumentsForBuiltin_1413_Register_i32_Register_ref(this, args, args_2, args_3);
-        Self::CallBuiltin(this, 1413);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_1081_Input(this: *mut Self, args: *mut Input) {
-        MoveArgumentsForBuiltin_1081_Input(this, args);
-        Self::CallBuiltin(this, 1081);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_629_435c(
-        this: *mut Self,
-        args: *mut Handle_NativeContext,
-        args_2: *mut Input,
-        args_3: *mut Input,
-        args_4: *mut i32,
-        args_5: *mut Handle_BytecodeArray,
-    ) {
-        MoveArgumentsForBuiltin_629_4024(this, args, args_2, args_3, args_4, args_5);
-        Self::CallBuiltin(this, 629);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_631_ab66(
-        this: *mut Self,
-        args: *mut Handle_NativeContext,
-        args_2: *mut Input,
-        args_3: *mut Input,
-        args_4: *mut i32,
-        args_5: *mut Handle_BytecodeArray,
-    ) {
-        MoveArgumentsForBuiltin_631_9e3a(this, args, args_2, args_3, args_4, args_5);
-        Self::CallBuiltin(this, 631);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_630_46a5(
-        this: *mut Self,
-        args: *mut Handle_NativeContext,
-        args_2: *mut Input,
-        args_3: *mut Input,
-        args_4: *mut i32,
-        args_5: *mut Handle_BytecodeArray,
-    ) {
-        MoveArgumentsForBuiltin_630_f633(this, args, args_2, args_3, args_4, args_5);
-        Self::CallBuiltin(this, 630);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_1082_Input(this: *mut Self, args: *mut Input) {
-        MoveArgumentsForBuiltin_1082_Input(this, args);
-        Self::CallBuiltin(this, 1082);
-    }
-
-    #[inline]
     pub unsafe fn CallBuiltin_470_Input_9d55(
         this: *mut Self,
         args: *mut Input,
-        args_2: *mut Handle_Name,
+        args_2: *mut Handle<Name>,
         args_3: *mut Input,
         args_4: *mut Tagged_TaggedIndex,
-        args_5: *mut Handle_FeedbackVector,
+        args_5: *mut Handle<FeedbackVector>,
     ) {
         MoveArgumentsForBuiltin_470_Input_80a2(this, args, args_2, args_3, args_4, args_5);
         Self::CallBuiltin(this, 470);
     }
 
     #[inline]
-    pub unsafe fn CallBuiltin_473_Input_Input_550d(
-        this: *mut Self,
-        args: *mut Input,
-        args_2: *mut Input,
-        args_3: *mut Handle_Name,
-        args_4: *mut Input,
-        args_5: *mut Tagged_TaggedIndex,
-        args_6: *mut Handle_FeedbackVector,
-    ) {
-        MoveArgumentsForBuiltin_473_Input_Input_dfcc(this, args, args_2, args_3, args_4, args_5, args_6);
-        Self::CallBuiltin(this, 473);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_491_Input_Input_3b11(
-        this: *mut Self,
-        args: *mut Input,
-        args_2: *mut Input,
-        args_3: *mut Input,
-        args_4: *mut Input,
-        args_5: *mut Tagged_TaggedIndex,
-        args_6: *mut Handle_FeedbackVector,
-    ) {
-        MoveArgumentsForBuiltin_491_Input_Input_5f1c(this, args, args_2, args_3, args_4, args_5, args_6);
-        Self::CallBuiltin(this, 491);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_676_ed4f(
-        this: *mut Self,
-        args: *mut Handle_NativeContext,
-        args_2: *mut Input,
-        args_3: *mut Input,
-        args_4: *mut i32,
-        args_5: *mut Handle_BytecodeArray,
-    ) {
-        MoveArgumentsForBuiltin_676_e778(this, args, args_2, args_3, args_4, args_5);
-        Self::CallBuiltin(this, 676);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_906_759f(
-        this: *mut Self,
-        args: *mut Handle_NativeContext,
-        args_2: *mut Input,
-        args_3: *mut Input,
-    ) {
-        MoveArgumentsForBuiltin_906_d3a8(this, args, args_2, args_3);
-        Self::CallBuiltin(this, 906);
-    }
-
-    #[inline]
     pub unsafe fn CallBuiltin_74_Input_14f8(
         this: *mut Self,
         args: *mut Input,
-        args_2: *mut Handle_InternalizedString,
+        args_2: *mut Handle<InternalizedString>,
         args_3: *mut Register,
     ) {
         MoveArgumentsForBuiltin_74_Input_842f(this, args, args_2, args_3);
@@ -14549,7 +9588,7 @@ impl MaglevAssembler {
     #[inline]
     pub unsafe fn CallBuiltin_1460_1c3d(
         this: *mut Self,
-        args: *mut Handle_NativeContext,
+        args: *mut Handle<NativeContext>,
         args_2: *mut Input,
         args_3: *mut Input,
         args_4: *mut Input,
@@ -14582,62 +9621,15 @@ impl MaglevAssembler {
     }
 
     #[inline]
-    pub unsafe fn CallBuiltin_621_54c8(
-        this: *mut Self,
-        args: *mut Handle_NativeContext,
-        args_2: *mut Input,
-        args_3: *mut Input,
-        args_4: *mut i32,
-        args_5: *mut Handle_BytecodeArray,
-    ) {
-        MoveArgumentsForBuiltin_621_f912(this, args, args_2, args_3, args_4, args_5);
-        Self::CallBuiltin(this, 621);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_1088_Input_Input(this: *mut Self, args: *mut Input, args_2: *mut Input) {
-        MoveArgumentsForBuiltin_1088_Input_Input(this, args, args_2);
-        Self::CallBuiltin(this, 1088);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_140_c0bf(this: *mut Self, args: *mut Handle_NativeContext, args_2: *mut Register) {
+    pub unsafe fn CallBuiltin_140_c0bf(this: *mut Self, args: *mut Handle<NativeContext>, args_2: *mut Register) {
         MoveArgumentsForBuiltin_140_dd20(this, args, args_2);
         Self::CallBuiltin(this, 140);
     }
 
     #[inline]
-    pub unsafe fn CallBuiltin_1080_fc8a(this: *mut Self, args: *mut Handle_NativeContext, args_2: *mut Register) {
+    pub unsafe fn CallBuiltin_1080_fc8a(this: *mut Self, args: *mut Handle<NativeContext>, args_2: *mut Register) {
         MoveArgumentsForBuiltin_1080_e5da(this, args, args_2);
         Self::CallBuiltin(this, 1080);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_1089_Handle_NativeContext_Input(
-        this: *mut Self,
-        args: *mut Handle_NativeContext,
-        args_2: *mut Input,
-    ) {
-        MoveArgumentsForBuiltin_1089_Handle_NativeContext_Input(this, args, args_2);
-        Self::CallBuiltin(this, 1089);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_1089_Input_Input(this: *mut Self, args: *mut Input, args_2: *mut Input) {
-        MoveArgumentsForBuiltin_1089_Input_Input(this, args, args_2);
-        Self::CallBuiltin(this, 1089);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_1051_Input_Input(this: *mut Self, args: *mut Input, args_2: *mut Input) {
-        MoveArgumentsForBuiltin_1051_Input_Input(this, args, args_2);
-        Self::CallBuiltin(this, 1051);
-    }
-
-    #[inline]
-    pub unsafe fn CallBuiltin_1052_Input_Input(this: *mut Self, args: *mut Input, args_2: *mut Input) {
-        MoveArgumentsForBuiltin_1052_Input_Input(this, args, args_2);
-        Self::CallBuiltin(this, 1052);
     }
 
     #[inline]
@@ -14801,8 +9793,8 @@ impl MaglevAssembler {
     #[inline]
     pub unsafe fn CheckIntPtrIsSmi(this: *mut Self, obj: Register, fail: *mut Label, distance: Label_Distance) {
         // TODO(388844115): Optimize this per platform.
-        let kSmiMaxValueInt32: i32 = Smi::kMaxValue;
-        let kSmiMinValueInt32: i32 = Smi::kMinValue;
+        let kSmiMaxValueInt32 = Smi::kMaxValue;
+        let kSmiMinValueInt32 = Smi::kMinValue;
         Self::CompareIntPtrAndJumpIf(this, obj, kSmiMaxValueInt32, kGreaterThan, fail, distance);
         Self::CompareIntPtrAndJumpIf(this, obj, kSmiMinValueInt32, kLessThan, fail, distance);
     }
@@ -14983,7 +9975,7 @@ impl MaglevAssembler {
         // In the case we need to call the runtime, we should spill the value
         // register. Even if it is not live in the next node, otherwise the
         // allocation call might trash it.
-        RegListBase_XMMRegister::set(&raw mut register_snapshot.live_double_registers, value);
+        RegListBase::<XMMRegister>::set_XMMRegister(&raw mut register_snapshot.live_double_registers, value);
         Self::Allocate(
             this,
             register_snapshot,
@@ -15046,8 +10038,8 @@ impl MaglevAssembler {
             Self::Move_Handle_HeapObject(
                 this,
                 load_source,
-                Handle_HeapObject::new_JSObject(JSObjectRef::object(
-                    &PolymorphicAccessInfo::holder(access_info).value(),
+                Handle::<HeapObject>::new_T_172::<JSObject>(JSObjectRef::object(
+                    &PolymorphicAccessInfo::holder(access_info).compiler_value_const_7dc3a(),
                 )),
             );
         }
@@ -15086,7 +10078,7 @@ impl MaglevAssembler {
         Self::TestUint8AndJumpIfAllClear(
             this,
             FieldMemOperand(scratch, offset_of!(Map, bit_field_) as i32),
-            BitField_bool_1_1_u8::kMask,
+            BitField_bool_1_1_u8::base_kMask_66d35,
             target,
             distance,
         );
@@ -15111,7 +10103,7 @@ impl MaglevAssembler {
         Self::TestUint8AndJumpIfAnySet(
             this,
             FieldMemOperand(scratch, offset_of!(Map, bit_field_) as i32),
-            BitField_bool_1_1_u8::kMask,
+            BitField_bool_1_1_u8::base_kMask_66d35,
             target,
             distance,
         );
@@ -15135,7 +10127,7 @@ impl MaglevAssembler {
         Self::TestUint8AndJumpIfAllClear(
             this,
             FieldMemOperand(scratch, offset_of!(Map, bit_field_) as i32),
-            BitField_bool_0_1_u8::kMask,
+            BitField_bool_0_1_u8::base_kMask_b9260,
             target,
             distance,
         );
@@ -15200,8 +10192,8 @@ impl MaglevAssembler_EnsureWritableFastElements_Lambda {
         mut snapshot: RegisterSnapshot,
     ) {
         {
-            RegListBase_Register::clear(&raw mut snapshot.live_registers, result_reg);
-            RegListBase_Register::clear(&raw mut snapshot.live_tagged_registers, result_reg);
+            RegListBase::<Register>::clear(&raw mut snapshot.live_registers, result_reg);
+            RegListBase::<Register>::clear(&raw mut snapshot.live_tagged_registers, result_reg);
             let mut save_register_state = SaveRegisterStateForCall::new(masm, snapshot);
             let _save_register_state = rt::guard(&raw mut save_register_state);
             MaglevAssembler::CallBuiltin_135_Register_ref(masm, &raw mut object);
@@ -15230,7 +10222,11 @@ impl MaglevAssembler {
             if FlagValues::code_comments.to_bool() {
                 AssemblerBase::RecordComment(
                     this as *mut AssemblerBase,
-                    string_view { __data_: c"-- Jump to deferred code".as_ptr(), __size_: 24 },
+                    basic_string_view::<i8, char_traits_i8> {
+                        __data_: c"-- Jump to deferred code".as_ptr(),
+                        __size_: 24,
+                        _of: std::marker::PhantomData,
+                    },
                     SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_3a41c.p() }),
                 );
             }
@@ -15272,7 +10268,7 @@ impl MaglevAssembler {
             Self::TestUint8AndJumpIfAnySet(
                 this,
                 FieldMemOperand(map, offset_of!(Map, bit_field_) as i32),
-                BitField_bool_1_1_u8::kMask,
+                BitField_bool_1_1_u8::base_kMask_66d35,
                 ZoneLabelRef::op_deref(&raw mut is_false),
                 Label::kFar,
             );
@@ -15438,7 +10434,7 @@ impl MaglevAssembler_ToBoolean_Lambda_270 {
         MaglevAssembler::TestInt32AndJumpIfAllClear(
             masm,
             FieldMemOperand(value, offset_of!(BigInt, base.bitfield_) as i32),
-            BitField_u32_8_24::kMask as i32,
+            base_kMask_65ab0 as i32,
             ZoneLabelRef::op_deref(&raw mut is_false),
             Label::kFar,
         );
@@ -15447,7 +10443,7 @@ impl MaglevAssembler_ToBoolean_Lambda_270 {
 }
 
 impl MaglevAssembler {
-    pub unsafe fn TryLoadRoot(this: *mut Self, dst: Register, obj: Handle_HeapObject) -> bool {
+    pub unsafe fn TryLoadRoot(this: *mut Self, dst: Register, obj: Handle<HeapObject>) -> bool {
         let mut root_index: RootIndex = 0;
         if !RootsTable::IsRootHandle_HeapObject(
             Isolate::roots_table(MacroAssemblerBase::isolate(this as *const MacroAssemblerBase)),
@@ -15464,7 +10460,7 @@ impl MaglevAssembler {
     pub unsafe fn MaterialiseValueNode(this: *mut Self, dst: Register, value: *mut ValueNode) {
         match NodeBase::opcode(&raw const (*value).base.base) {
             opcode::kInt32Constant => {
-                let int_value = Int32Constant::value(NodeBase::Cast_Int32Constant(&raw mut (*value).base.base));
+                let int_value = Int32Constant::value(NodeBase::Cast::<Int32Constant>(&raw mut (*value).base.base));
                 if Smi::IsValid_i32(int_value) {
                     Self::Move_Tagged_Smi(this, dst, Smi::FromInt(int_value));
                 } else {
@@ -15473,7 +10469,7 @@ impl MaglevAssembler {
                 return;
             }
             opcode::kIntPtrConstant => {
-                let intptr_value = IntPtrConstant::value(NodeBase::Cast_IntPtrConstant(&raw mut (*value).base.base));
+                let intptr_value = IntPtrConstant::value(NodeBase::Cast::<IntPtrConstant>(&raw mut (*value).base.base));
                 if intptr_value <= i32::MAX as isize && Smi::IsValid_i32(intptr_value as i32) {
                     Self::Move_Tagged_Smi(this, dst, Smi::FromInt(intptr_value as i32));
                 } else {
@@ -15482,7 +10478,7 @@ impl MaglevAssembler {
                 return;
             }
             opcode::kUint32Constant => {
-                let uint_value = Uint32Constant::value(NodeBase::Cast_Uint32Constant(&raw mut (*value).base.base));
+                let uint_value = Uint32Constant::value(NodeBase::Cast::<Uint32Constant>(&raw mut (*value).base.base));
                 if Smi::IsValid_u32(uint_value) {
                     Self::Move_Tagged_Smi(this, dst, Smi::FromInt(uint_value as i32));
                 } else {
@@ -15491,7 +10487,7 @@ impl MaglevAssembler {
                 return;
             }
             opcode::kFloat64Constant => {
-                let double_value = Float64::get_scalar(&Float64Constant::value(NodeBase::Cast_Float64Constant(
+                let double_value = Float64::get_scalar(&Float64Constant::value(NodeBase::Cast::<Float64Constant>(
                     &raw mut (*value).base.base,
                 )));
                 let mut smi_value: i32 = 0;
@@ -15504,7 +10500,7 @@ impl MaglevAssembler {
             }
             opcode::kHoleyFloat64Constant => {
                 let float64_value =
-                    HoleyFloat64Constant::value(NodeBase::Cast_HoleyFloat64Constant(&raw mut (*value).base.base));
+                    HoleyFloat64Constant::value(NodeBase::Cast::<HoleyFloat64Constant>(&raw mut (*value).base.base));
                 if float64_value.is_undefined_or_hole_nan() {
                     MacroAssembler::LoadRoot(this as *mut MacroAssembler, dst, root_index::kUndefinedValue);
                     return;
@@ -15520,9 +10516,10 @@ impl MaglevAssembler {
             }
             _ => {}
         }
-        let mut builtin_input_value = StaticCallInterfaceDescriptor_NewHeapNumberDescriptor::GetDoubleRegisterParameter(
-            NewHeapNumberDescriptor::kValue,
-        );
+        let mut builtin_input_value =
+            StaticCallInterfaceDescriptor::<NewHeapNumberDescriptor>::GetDoubleRegisterParameter(
+                NewHeapNumberDescriptor::kValue,
+            );
         let src = Self::ToMemOperand(this, &RegallocValueNodeInfo::allocation(ValueNode::regalloc_info(value)));
         match NodeBase::properties(&raw const (*value).base.base).value_representation() {
             value_representation::kInt32 => {
@@ -15708,7 +10705,7 @@ impl MaglevAssembler {
                 Self::TestUint8AndJumpIfAllClear(
                     this,
                     FieldMemOperand(map, offset_of!(Map, bit_field_) as i32),
-                    BitField_bool_1_1_u8::kMask,
+                    BitField_bool_1_1_u8::base_kMask_66d35,
                     is_false,
                     false_distance,
                 );
@@ -15804,7 +10801,7 @@ impl MaglevAssembler {
         let mut done = ZoneLabelRef::new_MaglevAssembler_ptr(this);
         let deferred_write_barrier = Self::MakeDeferredCode_Lambda_d98e(
             this,
-            &mut MaglevAssembler_CheckAndEmitDeferredWriteBarrier_0_Lambda { _empty: 0 },
+            &mut MaglevAssembler_CheckAndEmitDeferredWriteBarrier_Lambda::<0> { _empty: 0 },
             &raw mut done,
             &raw mut object,
             &raw mut offset,
@@ -15848,7 +10845,7 @@ impl MaglevAssembler {
         let mut done = ZoneLabelRef::new_MaglevAssembler_ptr(this);
         let deferred_write_barrier = Self::MakeDeferredCode_Lambda_69b8(
             this,
-            &mut MaglevAssembler_CheckAndEmitDeferredWriteBarrier_1_Lambda { _empty: 0 },
+            &mut MaglevAssembler_CheckAndEmitDeferredWriteBarrier_Lambda::<1> { _empty: 0 },
             &raw mut done,
             &raw mut object,
             &raw mut offset,
@@ -15883,17 +10880,11 @@ impl MaglevAssembler {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevAssembler_CheckAndEmitDeferredWriteBarrier_0_Lambda {
+pub struct MaglevAssembler_CheckAndEmitDeferredWriteBarrier_Lambda<const store_mode: u32> {
     pub _empty: u8,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MaglevAssembler_CheckAndEmitDeferredWriteBarrier_1_Lambda {
-    pub _empty: u8,
-}
-
-impl MaglevAssembler_CheckAndEmitDeferredWriteBarrier_0_Lambda {
+impl MaglevAssembler_CheckAndEmitDeferredWriteBarrier_Lambda<0> {
     #[inline]
     pub unsafe fn __invoke(
         masm: *mut MaglevAssembler,
@@ -15920,7 +10911,7 @@ impl MaglevAssembler_CheckAndEmitDeferredWriteBarrier_0_Lambda {
     }
 
     #[inline]
-    pub unsafe fn to_fn(
+    pub unsafe fn maglev_to_fn_const_5a245(
         this: *const Self,
     ) -> Option<unsafe fn(*mut MaglevAssembler, usize, u8, i32, u8, RegisterSnapshot, MaglevAssembler_ValueIsCompressed)>
     {
@@ -15963,17 +10954,17 @@ impl MaglevAssembler_CheckAndEmitDeferredWriteBarrier_0_Lambda {
         }
         let stub_object_reg = WriteBarrierDescriptor::ObjectRegister();
         let slot_reg = WriteBarrierDescriptor::SlotAddressRegister();
-        let mut saved = RegListBase_Register::new();
+        let mut saved = RegListBase::<Register>::new();
         rt::check!(
-            register_snapshot.live_registers.op_sub_RegListBase_Register(kAllocatableGeneralRegisters).is_empty(),
+            register_snapshot.live_registers.op_sub(kAllocatableGeneralRegisters).is_empty(),
             V8_Fatal,
             c"(register_snapshot.live_registers - kAllocatableGeneralRegisters) .is_empty()"
         );
         if object.base.op_ne(stub_object_reg.base) && register_snapshot.live_registers.has(stub_object_reg) {
-            RegListBase_Register::set(&raw mut saved, stub_object_reg);
+            RegListBase::<Register>::set(&raw mut saved, stub_object_reg);
         }
         if register_snapshot.live_registers.has(slot_reg) {
-            RegListBase_Register::set(&raw mut saved, slot_reg);
+            RegListBase::<Register>::set(&raw mut saved, slot_reg);
         }
         MacroAssembler::PushAll(masm as *mut MacroAssembler, saved);
         {
@@ -16003,9 +10994,9 @@ impl MaglevAssembler_CheckAndEmitDeferredWriteBarrier_0_Lambda {
     }
 }
 
-impl MaglevAssembler_CheckAndEmitDeferredWriteBarrier_1_Lambda {
+impl MaglevAssembler_CheckAndEmitDeferredWriteBarrier_Lambda<1> {
     #[inline]
-    pub unsafe fn __invoke(
+    pub unsafe fn __invoke_Register(
         masm: *mut MaglevAssembler,
         done: ZoneLabelRef,
         object: Register,
@@ -16014,10 +11005,10 @@ impl MaglevAssembler_CheckAndEmitDeferredWriteBarrier_1_Lambda {
         register_snapshot: RegisterSnapshot,
         value_type: MaglevAssembler_ValueIsCompressed,
     ) {
-        Self::call(std::ptr::null::<Self>(), masm, done, object, offset, value, register_snapshot, value_type);
+        Self::call_Register(std::ptr::null::<Self>(), masm, done, object, offset, value, register_snapshot, value_type);
     }
 
-    pub unsafe fn __invoke_plain(
+    pub unsafe fn __invoke_plain_Register(
         p0: *mut MaglevAssembler,
         p1: usize,
         p2: u8,
@@ -16026,19 +11017,27 @@ impl MaglevAssembler_CheckAndEmitDeferredWriteBarrier_1_Lambda {
         p5: RegisterSnapshot,
         p6: MaglevAssembler_ValueIsCompressed,
     ) {
-        Self::__invoke(p0, rt::same_bytes(p1), rt::same_bytes(p2), rt::same_bytes(p3), rt::same_bytes(p4), p5, p6)
+        Self::__invoke_Register(
+            p0,
+            rt::same_bytes(p1),
+            rt::same_bytes(p2),
+            rt::same_bytes(p3),
+            rt::same_bytes(p4),
+            p5,
+            p6,
+        )
     }
 
     #[inline]
-    pub unsafe fn to_fn(
+    pub unsafe fn maglev_to_fn_const_c06c1(
         this: *const Self,
     ) -> Option<unsafe fn(*mut MaglevAssembler, usize, u8, u8, u8, RegisterSnapshot, MaglevAssembler_ValueIsCompressed)>
     {
-        Some(Self::__invoke_plain)
+        Some(Self::__invoke_plain_Register)
     }
 
     #[inline]
-    pub unsafe fn call(
+    pub unsafe fn call_Register(
         this: *const Self,
         masm: *mut MaglevAssembler,
         mut done: ZoneLabelRef,
@@ -16073,17 +11072,17 @@ impl MaglevAssembler_CheckAndEmitDeferredWriteBarrier_1_Lambda {
         }
         let stub_object_reg = WriteBarrierDescriptor::ObjectRegister();
         let slot_reg = WriteBarrierDescriptor::SlotAddressRegister();
-        let mut saved = RegListBase_Register::new();
+        let mut saved = RegListBase::<Register>::new();
         rt::check!(
-            register_snapshot.live_registers.op_sub_RegListBase_Register(kAllocatableGeneralRegisters).is_empty(),
+            register_snapshot.live_registers.op_sub(kAllocatableGeneralRegisters).is_empty(),
             V8_Fatal,
             c"(register_snapshot.live_registers - kAllocatableGeneralRegisters) .is_empty()"
         );
         if object.base.op_ne(stub_object_reg.base) && register_snapshot.live_registers.has(stub_object_reg) {
-            RegListBase_Register::set(&raw mut saved, stub_object_reg);
+            RegListBase::<Register>::set(&raw mut saved, stub_object_reg);
         }
         if register_snapshot.live_registers.has(slot_reg) {
-            RegListBase_Register::set(&raw mut saved, slot_reg);
+            RegListBase::<Register>::set(&raw mut saved, slot_reg);
         }
         MacroAssembler::PushAll(masm as *mut MacroAssembler, saved);
         {
@@ -16207,15 +11206,15 @@ impl MaglevAssembler_CheckAndEmitDeferredTrustedPointerWriteBarrier_Lambda {
         let stub_object_reg = TrustedPointerWriteBarrierDescriptor::ObjectRegister();
         let slot_reg = TrustedPointerWriteBarrierDescriptor::SlotAddressRegister();
         let tag_reg = TrustedPointerWriteBarrierDescriptor::TrustedPointerTagRegister();
-        let mut saved = RegListBase_Register::new();
+        let mut saved = RegListBase::<Register>::new();
         if object.base.op_ne(stub_object_reg.base) && register_snapshot.live_registers.has(stub_object_reg) {
-            RegListBase_Register::set(&raw mut saved, stub_object_reg);
+            RegListBase::<Register>::set(&raw mut saved, stub_object_reg);
         }
         if register_snapshot.live_registers.has(slot_reg) {
-            RegListBase_Register::set(&raw mut saved, slot_reg);
+            RegListBase::<Register>::set(&raw mut saved, slot_reg);
         }
         if register_snapshot.live_registers.has(tag_reg) {
-            RegListBase_Register::set(&raw mut saved, tag_reg);
+            RegListBase::<Register>::set(&raw mut saved, tag_reg);
         }
         MacroAssembler::PushAll(masm as *mut MacroAssembler, saved);
         if object.base.op_ne(stub_object_reg.base) {
@@ -16322,7 +11321,7 @@ impl MaglevAssembler {
             Self::Move_Handle_HeapObject(
                 this,
                 kContextRegister,
-                Handle_HeapObject::new_NativeContext(NativeContextRef::object(&Self::native_context(this))),
+                Handle::<HeapObject>::new_T_172::<NativeContext>(NativeContextRef::object(&Self::native_context(this))),
             );
             Self::CallRuntime(this, Runtime::kTryMigrateInstance);
             SaveRegisterStateForCall::DefineSafepoint(&raw mut save_register_state);
@@ -16353,7 +11352,7 @@ impl MaglevAssembler {
         Self::Move_Handle_HeapObject(
             this,
             kContextRegister,
-            Handle_HeapObject::new_NativeContext(NativeContextRef::object(&Self::native_context(this))),
+            Handle::<HeapObject>::new_T_172::<NativeContext>(NativeContextRef::object(&Self::native_context(this))),
         );
         Self::CallRuntime(this, Runtime::kTryMigrateInstanceAndMarkMapAsMigrationTarget);
         SaveRegisterStateForCall::DefineSafepoint(&raw mut save_register_state);
@@ -16387,7 +11386,10 @@ pub unsafe fn AttemptOnStackReplacement(
     );
     // Case 2).
     MaglevAssembler::LoadByte(masm, scratch1, FieldMemOperand(scratch0, offset_of!(FeedbackVector, osr_state_) as i32));
-    MacroAssembler::DecodeField_BitField_u32_0_3_u8(masm as *mut MacroAssembler, scratch1);
+    MacroAssembler::DecodeField::<
+        { MacroAssembler_DecodeField_BitField_u32_0_3_u8_shift },
+        { MacroAssembler_DecodeField_BitField_u32_0_3_u8_mask },
+    >(masm as *mut MacroAssembler, scratch1);
     MaglevAssembler::JumpIfByte(
         masm,
         kUnsignedLessThanEqual,
@@ -16400,7 +11402,7 @@ pub unsafe fn AttemptOnStackReplacement(
     MaglevAssembler::TestUint8AndJumpIfAnySet(
         masm,
         FieldMemOperand(scratch0, offset_of!(FeedbackVector, flags_) as i32),
-        BitField_bool_1_1_u16::kMask as u8,
+        BitField_bool_1_1_u16::base_kMask_41bc2 as u8,
         ZoneLabelRef::op_deref(&raw mut no_code_for_osr),
         Label::kFar,
     );
@@ -16414,7 +11416,9 @@ pub unsafe fn AttemptOnStackReplacement(
         MaglevAssembler::Move_Handle_HeapObject(
             masm,
             kContextRegister,
-            Handle_HeapObject::new_NativeContext(NativeContextRef::object(&MaglevAssembler::native_context(masm))),
+            Handle::<HeapObject>::new_T_172::<NativeContext>(NativeContextRef::object(
+                &MaglevAssembler::native_context(masm),
+            )),
         );
         MaglevAssembler::CallRuntime_i32(masm, Runtime::kCompileOptimizedOSRFromMaglev, 1);
         SaveRegisterStateForCall::DefineSafepoint(&raw mut save_register_state);
@@ -16470,9 +11474,11 @@ impl MaglevAssembler {
         Self::Move_Handle_HeapObject(
             this,
             scratch0,
-            Handle_HeapObject::new_FeedbackVector(FeedbackVectorRef::object(&MaglevCompilationUnit::feedback(
-                MaglevCompilationInfo::toplevel_compilation_unit(Self::compilation_info(this)),
-            ))),
+            Handle::<HeapObject>::new_T_172::<FeedbackVector>(FeedbackVectorRef::object(
+                &MaglevCompilationUnit::feedback(MaglevCompilationInfo::toplevel_compilation_unit(
+                    Self::compilation_info(this),
+                )),
+            )),
         );
         Self::LoadByte(this, osr_state, FieldMemOperand(scratch0, offset_of!(FeedbackVector, osr_state_) as i32));
         let mut no_code_for_osr = ZoneLabelRef::new_MaglevAssembler_ptr(this);
@@ -16480,7 +11486,10 @@ impl MaglevAssembler {
             // In case we use maglev_osr, we need to explicitly know if there is
             // turbofan code waiting for us (i.e., ignore the
             // MaybeHasMaglevOsrCodeBit).
-            MacroAssembler::DecodeField_da9e(this as *mut MacroAssembler, osr_state);
+            MacroAssembler::DecodeField::<
+                { MacroAssembler_DecodeField_da9e_shift },
+                { MacroAssembler_DecodeField_da9e_mask },
+            >(this as *mut MacroAssembler, osr_state);
         }
         // The quick initial OSR check. If it passes, we proceed on to more
         // expensive OSR logic.
@@ -16537,7 +11546,9 @@ pub struct ZoneLabelRef {
 
 impl ZoneLabelRef {
     #[inline]
-    pub unsafe fn new(zone: *mut Zone) -> Self { Self { label_: Zone::New_Label(zone) } }
+    pub unsafe fn new(zone: *mut Zone) -> Self {
+        Self { label_: Zone::internal_New_T_102_41a51::<Label>(zone, Label::new()) }
+    }
 
     #[inline]
     pub unsafe fn UnsafeFromLabelPointer(label: *mut Label) -> Self {
@@ -16641,9 +11652,9 @@ impl MaglevAssembler {
         MacroAssembler::internal_ctor_Isolate_ptr_variant_Zone_ptr_AccountingAllocato_8af1f(
             this as *mut MacroAssembler,
             isolate,
-            variant_Zone_ptr_AccountingAllocator_ptr::new_Zone_ptr_ref_0_0_0_Zone_ptr_0_0(zone),
-            CodeObjectRequired::new(false),
-            unique_ptr_AssemblerBuffer::new_default_delete_AssemblerBuffer_0(),
+            variant_Zone_ptr_AccountingAllocator_ptr::__Cr_new_T_1199_190ad(zone),
+            StrongAlias::<CodeObjectRequiredTag, bool>::base_new_T_68e01(false),
+            unique_ptr_AssemblerBuffer::new_157(),
         );
         *(this as *mut *const rt::Table) = &raw const MaglevAssembler_VTABLE.0.0.slots as *const rt::Table;
         (*this).code_gen_state_ = code_gen_state;
@@ -16651,38 +11662,21 @@ impl MaglevAssembler {
     }
 
     #[inline]
-    pub unsafe fn GetAllocatableRegisters() -> RegListBase_Register { kAllocatableGeneralRegisters }
+    pub unsafe fn GetAllocatableRegisters() -> RegListBase<Register> { kAllocatableGeneralRegisters }
 
     #[inline]
-    pub unsafe fn GetAllocatableDoubleRegisters() -> RegListBase_XMMRegister { kAllocatableDoubleRegisters }
+    pub unsafe fn GetAllocatableDoubleRegisters() -> RegListBase<XMMRegister> { kAllocatableDoubleRegisters }
 
     #[inline]
     pub unsafe fn GetFramePointerOffsetForStackSlot_AllocatedOperand_ref(
         this: *mut Self,
         operand: AllocatedOperand,
     ) -> i32 {
-        let mut index: i32 = operand.base.index();
+        let mut index = operand.base.index();
         if operand.base.representation() != machine_representation::kTagged {
             index = index.wrapping_add(MaglevCodeGenState::tagged_slots(Self::code_gen_state(this)));
         }
         Self::GetFramePointerOffsetForStackSlot(this, index)
-    }
-
-    #[inline]
-    pub unsafe fn LoadBitField_BitField_i32_0_10(this: *mut Self, result: Register, operand: Operand) {
-        Self::LoadUnsignedField(this, result, operand, MaglevAssembler_LoadBitField_BitField_i32_0_10_load_size);
-        MacroAssembler::DecodeField_BitField_i32_0_10(this as *mut MacroAssembler, result);
-    }
-
-    #[inline]
-    pub unsafe fn LoadBitField_BitField_ElementsKind_2_6_u8(this: *mut Self, result: Register, operand: Operand) {
-        Self::LoadUnsignedField(
-            this,
-            result,
-            operand,
-            MaglevAssembler_LoadBitField_BitField_ElementsKind_2_6_u8_load_size,
-        );
-        MacroAssembler::DecodeField_BitField_ElementsKind_2_6_u8(this as *mut MacroAssembler, result);
     }
 }
 
@@ -16746,15 +11740,15 @@ impl MaglevAssembler {
 pub struct MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope {
     pub masm_: *mut MaglevAssembler,
     pub prev_scope_: *mut MaglevAssembler_TemporaryRegisterScope,
-    pub available_: RegListBase_Register,
-    pub available_double_: RegListBase_XMMRegister,
+    pub available_: RegListBase<Register>,
+    pub available_double_: RegListBase<XMMRegister>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope_SavedData {
-    pub available_: RegListBase_Register,
-    pub available_double_: RegListBase_XMMRegister,
+    pub available_: RegListBase<Register>,
+    pub available_double_: RegListBase<XMMRegister>,
 }
 
 impl MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope {
@@ -16765,12 +11759,12 @@ impl MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope {
         if !(*masm).scratch_register_scope_.is_null() {
             (*this).available_ = (*((*this).prev_scope_ as *mut Self)).available_;
         } else {
-            (*this).available_ = RegListBase_Register::new();
+            (*this).available_ = RegListBase::<Register>::new();
         }
         if !(*masm).scratch_register_scope_.is_null() {
             (*this).available_double_ = (*((*this).prev_scope_ as *mut Self)).available_double_;
         } else {
-            (*this).available_double_ = RegListBase_XMMRegister::new();
+            (*this).available_double_ = RegListBase::<XMMRegister>::new();
         }
         (*(*this).masm_).scratch_register_scope_ = this as *mut MaglevAssembler_TemporaryRegisterScope;
     }
@@ -16793,38 +11787,38 @@ impl MaglevAssembler_TemporaryRegisterScopeBase_TemporaryRegisterScope {
 
     #[inline]
     pub unsafe fn ResetToDefault(this: *mut Self) {
-        (*this).available_ = RegListBase_Register::new();
-        (*this).available_double_ = RegListBase_XMMRegister::new();
+        (*this).available_ = RegListBase::<Register>::new();
+        (*this).available_double_ = RegListBase::<XMMRegister>::new();
         MaglevAssembler_TemporaryRegisterScope::ResetToDefaultImpl(this as *mut MaglevAssembler_TemporaryRegisterScope);
     }
 
     #[inline]
     pub unsafe fn Acquire(this: *mut Self) -> Register {
         rt::check!(!(*this).available_.is_empty(), V8_Fatal, c"!available_.is_empty()");
-        RegListBase_Register::PopFirst(&raw mut (*this).available_)
+        RegListBase::<Register>::internal_PopFirst_c2869(&raw mut (*this).available_)
     }
 
     #[inline]
-    pub unsafe fn Include(this: *mut Self, list: RegListBase_Register) {
+    pub unsafe fn Include(this: *mut Self, list: RegListBase<Register>) {
         (*this).available_ = (*this).available_.op_or(list);
     }
 
     #[inline]
     pub unsafe fn AcquireDouble(this: *mut Self) -> XMMRegister {
         rt::check!(!(*this).available_double_.is_empty(), V8_Fatal, c"!available_double_.is_empty()");
-        RegListBase_XMMRegister::PopFirst(&raw mut (*this).available_double_)
+        RegListBase::<XMMRegister>::internal_PopFirst_dc4eb(&raw mut (*this).available_double_)
     }
 
     #[inline]
-    pub unsafe fn IncludeDouble(this: *mut Self, list: RegListBase_XMMRegister) {
+    pub unsafe fn IncludeDouble(this: *mut Self, list: RegListBase<XMMRegister>) {
         (*this).available_double_ = (*this).available_double_.op_or(list);
     }
 
     #[inline]
-    pub unsafe fn Available(this: *mut Self) -> RegListBase_Register { (*this).available_ }
+    pub unsafe fn Available(this: *mut Self) -> RegListBase<Register> { (*this).available_ }
 
     #[inline]
-    pub unsafe fn SetAvailable(this: *mut Self, list: RegListBase_Register) { (*this).available_ = list; }
+    pub unsafe fn SetAvailable(this: *mut Self, list: RegListBase<Register>) { (*this).available_ = list; }
 
     #[inline]
     pub unsafe fn CopyForDeferBase(
@@ -16884,19 +11878,18 @@ impl SaveRegisterStateForCall {
         );
         let _safepoint = rt::guard(safepoint);
         let mut pushed_reg_index: i32 = 0;
-        let mut begin_1: RegListBase_Register_Iterator_ = (*this).snapshot_.live_registers.begin();
-        let end_1: RegListBase_Register_Iterator_ = (*this).snapshot_.live_registers.end();
-        while RegListBase_Register_Iterator_::op_ne(&raw mut begin_1, end_1) {
-            let reg = RegListBase_Register_Iterator_::op_deref(&raw mut begin_1);
+        let mut begin_1 = (*this).snapshot_.live_registers.begin();
+        let end_1 = (*this).snapshot_.live_registers.end();
+        while RegListBase_Iterator_::<Register>::op_ne(&raw mut begin_1, end_1) {
+            let reg = RegListBase_Iterator_::<Register>::internal_op_deref_024c1(&raw mut begin_1);
             if (*this).snapshot_.live_tagged_registers.has(reg) {
                 MaglevSafepointTableBuilder_Safepoint::DefineTaggedRegister(safepoint, pushed_reg_index);
             }
             pushed_reg_index = pushed_reg_index.wrapping_add(1);
-            RegListBase_Register_Iterator_::op_inc(&raw mut begin_1);
+            RegListBase_Iterator_::<Register>::internal_op_inc_39d95(&raw mut begin_1);
         }
         let num_double_slots =
-            (*this).snapshot_.live_double_registers.Count().wrapping_mul((kDoubleSize / kSystemPointerSize) as u32)
-                as i32;
+            ((*this).snapshot_.live_double_registers.Count() as i32).wrapping_mul(kDoubleSize / kSystemPointerSize);
         MaglevSafepointTableBuilder_Safepoint::SetNumExtraSpillSlots(
             safepoint,
             pushed_reg_index.wrapping_add(num_double_slots) as u8,
@@ -16914,9 +11907,9 @@ impl ZoneLabelRef {
 impl MaglevAssembler {
     #[inline]
     pub unsafe fn IsDeoptLabel(this: *mut Self, label: *mut Label) -> bool {
-        let range_1: *const vector_EagerDeoptInfo_ptr = MaglevCodeGenState::eager_deopts((*this).code_gen_state_);
+        let range_1 = MaglevCodeGenState::eager_deopts((*this).code_gen_state_);
         for deopt in rt::values(
-            vector_EagerDeoptInfo_ptr::begin(range_1).__i_,
+            vector_EagerDeoptInfo_ptr::begin_const(range_1).__i_,
             vector_EagerDeoptInfo_ptr::end_const(range_1).__i_,
         ) {
             if DeoptInfo::deopt_entry_label(deopt as *mut DeoptInfo) == label {
@@ -16927,1297 +11920,6 @@ impl MaglevAssembler {
     }
 
     #[inline]
-    pub unsafe fn GetDeoptLabel_AllocateElementsArray(
-        this: *mut Self,
-        node: *mut AllocateElementsArray,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(NodeBase::eager_deopt_info(&raw mut (*node).base.base) as *mut DeoptInfo)
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_BigIntBinaryOperation(
-        this: *mut Self,
-        node: *mut BigIntBinaryOperation,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckCacheIndicesNotCleared(
-        this: *mut Self,
-        node: *mut CheckCacheIndicesNotCleared,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckDetectableCallable(
-        this: *mut Self,
-        node: *mut CheckDetectableCallable,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckDynamicValue(
-        this: *mut Self,
-        node: *mut CheckDynamicValue,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckFloat64IsSmi(
-        this: *mut Self,
-        node: *mut CheckFloat64IsSmi,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckFloat64SameValue(
-        this: *mut Self,
-        node: *mut CheckFloat64SameValue,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckHeapObject(
-        this: *mut Self,
-        node: *mut CheckHeapObject,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckHoleyFloat64IsSmi(
-        this: *mut Self,
-        node: *mut CheckHoleyFloat64IsSmi,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_19e9(
-        this: *mut Self,
-        node: *mut CheckHoleyFloat64NotHoleOrUndefined,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckHomomorphicMap(
-        this: *mut Self,
-        node: *mut CheckHomomorphicMap,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckInstanceType(
-        this: *mut Self,
-        node: *mut CheckInstanceType,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckInt32Condition(
-        this: *mut Self,
-        node: *mut CheckInt32Condition,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckInt32IsSmi(
-        this: *mut Self,
-        node: *mut CheckInt32IsSmi,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckIntPtrIsSmi(
-        this: *mut Self,
-        node: *mut CheckIntPtrIsSmi,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckJSDataViewBounds(
-        this: *mut Self,
-        node: *mut CheckJSDataViewBounds,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckJSReceiverOrNullOrUndefined(
-        this: *mut Self,
-        node: *mut CheckJSReceiverOrNullOrUndefined,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckMaps(
-        this: *mut Self,
-        node: *mut CheckMaps,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckMapsWithAlreadyLoadedMap(
-        this: *mut Self,
-        node: *mut CheckMapsWithAlreadyLoadedMap,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckMapsWithMigration(
-        this: *mut Self,
-        node: *mut CheckMapsWithMigration,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckMapsWithMigrationAndDeopt(
-        this: *mut Self,
-        node: *mut CheckMapsWithMigrationAndDeopt,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckNotHole(
-        this: *mut Self,
-        node: *mut CheckNotHole,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckNotUndefined(
-        this: *mut Self,
-        node: *mut CheckNotUndefined,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckNumber(
-        this: *mut Self,
-        node: *mut CheckNumber,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckSmi(this: *mut Self, node: *mut CheckSmi, reason: DeoptimizeReason) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckString(
-        this: *mut Self,
-        node: *mut CheckString,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckStringOrOddball(
-        this: *mut Self,
-        node: *mut CheckStringOrOddball,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckStringOrStringWrapper(
-        this: *mut Self,
-        node: *mut CheckStringOrStringWrapper,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckSymbol(
-        this: *mut Self,
-        node: *mut CheckSymbol,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckTypedArrayBounds(
-        this: *mut Self,
-        node: *mut CheckTypedArrayBounds,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckTypedArrayValid(
-        this: *mut Self,
-        node: *mut CheckTypedArrayValid,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckUint32IsSmi(
-        this: *mut Self,
-        node: *mut CheckUint32IsSmi,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckValue(
-        this: *mut Self,
-        node: *mut CheckValue,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckValueEqualsInt32(
-        this: *mut Self,
-        node: *mut CheckValueEqualsInt32,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckValueEqualsString(
-        this: *mut Self,
-        node: *mut CheckValueEqualsString,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckedFloat64ToInt32(
-        this: *mut Self,
-        node: *mut CheckedFloat64ToInt32,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckedFloat64ToSmiSizedInt32(
-        this: *mut Self,
-        node: *mut CheckedFloat64ToSmiSizedInt32,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckedFloat64ToUint32(
-        this: *mut Self,
-        node: *mut CheckedFloat64ToUint32,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckedHoleyFloat64ToFloat64(
-        this: *mut Self,
-        node: *mut CheckedHoleyFloat64ToFloat64,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckedHoleyFloat64ToInt32(
-        this: *mut Self,
-        node: *mut CheckedHoleyFloat64ToInt32,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_4448(
-        this: *mut Self,
-        node: *mut CheckedHoleyFloat64ToSmiSizedInt32,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckedHoleyFloat64ToUint32(
-        this: *mut Self,
-        node: *mut CheckedHoleyFloat64ToUint32,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckedInt32ToUint32(
-        this: *mut Self,
-        node: *mut CheckedInt32ToUint32,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckedIntPtrToInt32(
-        this: *mut Self,
-        node: *mut CheckedIntPtrToInt32,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckedIntPtrToUint32(
-        this: *mut Self,
-        node: *mut CheckedIntPtrToUint32,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckedInternalizedString(
-        this: *mut Self,
-        node: *mut CheckedInternalizedString,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckedNumberOrOddballToFloat64(
-        this: *mut Self,
-        node: *mut CheckedNumberOrOddballToFloat64,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(NodeBase::eager_deopt_info(&raw mut (*node).base.base) as *mut DeoptInfo)
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_6824(
-        this: *mut Self,
-        node: *mut CheckedNumberOrOddballToHoleyFloat64,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(NodeBase::eager_deopt_info(&raw mut (*node).base.base) as *mut DeoptInfo)
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_5637(
-        this: *mut Self,
-        node: *mut CheckedNumberOrOddballToUint8Clamped,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckedNumberToFloat64(
-        this: *mut Self,
-        node: *mut CheckedNumberToFloat64,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckedNumberToInt32(
-        this: *mut Self,
-        node: *mut CheckedNumberToInt32,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckedObjectToIndex(
-        this: *mut Self,
-        node: *mut CheckedObjectToIndex,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckedSmiDecrement(
-        this: *mut Self,
-        node: *mut CheckedSmiDecrement,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckedSmiIncrement(
-        this: *mut Self,
-        node: *mut CheckedSmiIncrement,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckedSmiSizedInt32(
-        this: *mut Self,
-        node: *mut CheckedSmiSizedInt32,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckedSmiTagFloat64(
-        this: *mut Self,
-        node: *mut CheckedSmiTagFloat64,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckedSmiTagHoleyFloat64(
-        this: *mut Self,
-        node: *mut CheckedSmiTagHoleyFloat64,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckedSmiTagInt32(
-        this: *mut Self,
-        node: *mut CheckedSmiTagInt32,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckedSmiTagIntPtr(
-        this: *mut Self,
-        node: *mut CheckedSmiTagIntPtr,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckedSmiTagUint32(
-        this: *mut Self,
-        node: *mut CheckedSmiTagUint32,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckedSmiUntag(
-        this: *mut Self,
-        node: *mut CheckedSmiUntag,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_CheckedUint32ToInt32(
-        this: *mut Self,
-        node: *mut CheckedUint32ToInt32,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_Deopt(this: *mut Self, node: *mut Deopt, reason: DeoptimizeReason) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_Int32AbsWithOverflow(
-        this: *mut Self,
-        node: *mut Int32AbsWithOverflow,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_Int32AddWithOverflow(
-        this: *mut Self,
-        node: *mut Int32AddWithOverflow,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_Int32DecrementWithOverflow(
-        this: *mut Self,
-        node: *mut Int32DecrementWithOverflow,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_Int32DivideWithOverflow(
-        this: *mut Self,
-        node: *mut Int32DivideWithOverflow,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_Int32IncrementWithOverflow(
-        this: *mut Self,
-        node: *mut Int32IncrementWithOverflow,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_Int32ModulusWithOverflow(
-        this: *mut Self,
-        node: *mut Int32ModulusWithOverflow,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_Int32MultiplyWithOverflow(
-        this: *mut Self,
-        node: *mut Int32MultiplyWithOverflow,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_Int32NegateWithOverflow(
-        this: *mut Self,
-        node: *mut Int32NegateWithOverflow,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_Int32SubtractWithOverflow(
-        this: *mut Self,
-        node: *mut Int32SubtractWithOverflow,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_MaybeGrowFastElements(
-        this: *mut Self,
-        node: *mut MaybeGrowFastElements,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(NodeBase::eager_deopt_info(&raw mut (*node).base.base) as *mut DeoptInfo)
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_MigrateMapIfNeeded(
-        this: *mut Self,
-        node: *mut MigrateMapIfNeeded,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_ReduceInterruptBudgetForLoop(
-        this: *mut Self,
-        node: *mut ReduceInterruptBudgetForLoop,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_TransitionElementsKindOrCheckMap(
-        this: *mut Self,
-        node: *mut TransitionElementsKindOrCheckMap,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(
-            NodeBase::eager_deopt_info(&raw mut (*node).base.base.base.base.base) as *mut DeoptInfo
-        )
-    }
-
-    #[inline]
-    pub unsafe fn GetDeoptLabel_4366(
-        this: *mut Self,
-        node: *mut TruncateCheckedNumberOrOddballToInt32,
-        reason: DeoptimizeReason,
-    ) -> *mut Label {
-        let deopt_info = NodeBase::eager_deopt_info(&raw mut (*node).base.base);
-        if EagerDeoptInfo::reason(deopt_info) != deoptimize_reason::kUnknown {}
-        if (*DeoptInfo::deopt_entry_label(deopt_info as *mut DeoptInfo)).is_unused() {
-            MaglevCodeGenState::PushEagerDeopt(Self::code_gen_state(this), deopt_info);
-            EagerDeoptInfo::set_reason(deopt_info, reason);
-        }
-        DeoptInfo::deopt_entry_label(NodeBase::eager_deopt_info(&raw mut (*node).base.base) as *mut DeoptInfo)
-    }
-
-    #[inline]
     pub unsafe fn EmitEagerDeopt_CheckValueEqualsString(
         this: *mut Self,
         node: *mut CheckValueEqualsString,
@@ -18225,20 +11927,28 @@ impl MaglevAssembler {
     ) {
         AssemblerBase::RecordComment(
             this as *mut AssemblerBase,
-            string_view { __data_: c"-- jump to eager deopt".as_ptr(), __size_: 22 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"-- jump to eager deopt".as_ptr(),
+                __size_: 22,
+                _of: std::marker::PhantomData,
+            },
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_a5d84.p() }),
         );
-        Self::JumpToDeopt(this, Self::GetDeoptLabel_CheckValueEqualsString(this, node, reason));
+        Self::JumpToDeopt(this, Self::GetDeoptLabel::<CheckValueEqualsString>(this, node, reason));
     }
 
     #[inline]
     pub unsafe fn EmitEagerDeopt_Deopt(this: *mut Self, node: *mut Deopt, reason: DeoptimizeReason) {
         AssemblerBase::RecordComment(
             this as *mut AssemblerBase,
-            string_view { __data_: c"-- jump to eager deopt".as_ptr(), __size_: 22 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"-- jump to eager deopt".as_ptr(),
+                __size_: 22,
+                _of: std::marker::PhantomData,
+            },
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_5b87c.p() }),
         );
-        Self::JumpToDeopt(this, Self::GetDeoptLabel_Deopt(this, node, reason));
+        Self::JumpToDeopt(this, Self::GetDeoptLabel::<Deopt>(this, node, reason));
     }
 
     #[inline]
@@ -18249,10 +11959,14 @@ impl MaglevAssembler {
     ) {
         AssemblerBase::RecordComment(
             this as *mut AssemblerBase,
-            string_view { __data_: c"-- jump to eager deopt".as_ptr(), __size_: 22 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"-- jump to eager deopt".as_ptr(),
+                __size_: 22,
+                _of: std::marker::PhantomData,
+            },
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_a4afe.p() }),
         );
-        Self::JumpToDeopt(this, Self::GetDeoptLabel_Int32DivideWithOverflow(this, node, reason));
+        Self::JumpToDeopt(this, Self::GetDeoptLabel::<Int32DivideWithOverflow>(this, node, reason));
     }
 
     #[inline]
@@ -18263,10 +11977,14 @@ impl MaglevAssembler {
     ) {
         AssemblerBase::RecordComment(
             this as *mut AssemblerBase,
-            string_view { __data_: c"-- jump to eager deopt".as_ptr(), __size_: 22 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"-- jump to eager deopt".as_ptr(),
+                __size_: 22,
+                _of: std::marker::PhantomData,
+            },
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_d46f6.p() }),
         );
-        Self::JumpToDeopt(this, Self::GetDeoptLabel_Int32ModulusWithOverflow(this, node, reason));
+        Self::JumpToDeopt(this, Self::GetDeoptLabel::<Int32ModulusWithOverflow>(this, node, reason));
     }
 
     #[inline]
@@ -18277,10 +11995,14 @@ impl MaglevAssembler {
     ) {
         AssemblerBase::RecordComment(
             this as *mut AssemblerBase,
-            string_view { __data_: c"-- jump to eager deopt".as_ptr(), __size_: 22 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"-- jump to eager deopt".as_ptr(),
+                __size_: 22,
+                _of: std::marker::PhantomData,
+            },
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_9890d.p() }),
         );
-        Self::JumpToDeopt(this, Self::GetDeoptLabel_ReduceInterruptBudgetForLoop(this, node, reason));
+        Self::JumpToDeopt(this, Self::GetDeoptLabel::<ReduceInterruptBudgetForLoop>(this, node, reason));
     }
 
     #[inline]
@@ -18291,10 +12013,14 @@ impl MaglevAssembler {
     ) {
         AssemblerBase::RecordComment(
             this as *mut AssemblerBase,
-            string_view { __data_: c"-- jump to eager deopt".as_ptr(), __size_: 22 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"-- jump to eager deopt".as_ptr(),
+                __size_: 22,
+                _of: std::marker::PhantomData,
+            },
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_80cc6.p() }),
         );
-        Self::JumpToDeopt(this, Self::GetDeoptLabel_TransitionElementsKindOrCheckMap(this, node, reason));
+        Self::JumpToDeopt(this, Self::GetDeoptLabel::<TransitionElementsKindOrCheckMap>(this, node, reason));
     }
 
     #[inline]
@@ -18306,10 +12032,14 @@ impl MaglevAssembler {
     ) {
         AssemblerBase::RecordComment(
             this as *mut AssemblerBase,
-            string_view { __data_: c"-- Jump to eager deopt".as_ptr(), __size_: 22 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"-- Jump to eager deopt".as_ptr(),
+                __size_: 22,
+                _of: std::marker::PhantomData,
+            },
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_3d2c5.p() }),
         );
-        Self::JumpIf(this, cond, Self::GetDeoptLabel_CheckJSDataViewBounds(this, node, reason), Label::kFar);
+        Self::JumpIf(this, cond, Self::GetDeoptLabel::<CheckJSDataViewBounds>(this, node, reason), Label::kFar);
     }
 
     #[inline]
@@ -18321,10 +12051,14 @@ impl MaglevAssembler {
     ) {
         AssemblerBase::RecordComment(
             this as *mut AssemblerBase,
-            string_view { __data_: c"-- Jump to eager deopt".as_ptr(), __size_: 22 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"-- Jump to eager deopt".as_ptr(),
+                __size_: 22,
+                _of: std::marker::PhantomData,
+            },
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_e52dd.p() }),
         );
-        Self::JumpIf(this, cond, Self::GetDeoptLabel_CheckNotHole(this, node, reason), Label::kFar);
+        Self::JumpIf(this, cond, Self::GetDeoptLabel::<CheckNotHole>(this, node, reason), Label::kFar);
     }
 
     #[inline]
@@ -18336,10 +12070,14 @@ impl MaglevAssembler {
     ) {
         AssemblerBase::RecordComment(
             this as *mut AssemblerBase,
-            string_view { __data_: c"-- Jump to eager deopt".as_ptr(), __size_: 22 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"-- Jump to eager deopt".as_ptr(),
+                __size_: 22,
+                _of: std::marker::PhantomData,
+            },
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_acdac.p() }),
         );
-        Self::JumpIf(this, cond, Self::GetDeoptLabel_CheckNotUndefined(this, node, reason), Label::kFar);
+        Self::JumpIf(this, cond, Self::GetDeoptLabel::<CheckNotUndefined>(this, node, reason), Label::kFar);
     }
 
     #[inline]
@@ -18351,10 +12089,14 @@ impl MaglevAssembler {
     ) {
         AssemblerBase::RecordComment(
             this as *mut AssemblerBase,
-            string_view { __data_: c"-- Jump to eager deopt".as_ptr(), __size_: 22 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"-- Jump to eager deopt".as_ptr(),
+                __size_: 22,
+                _of: std::marker::PhantomData,
+            },
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_27ad8.p() }),
         );
-        Self::JumpIf(this, cond, Self::GetDeoptLabel_CheckNumber(this, node, reason), Label::kFar);
+        Self::JumpIf(this, cond, Self::GetDeoptLabel::<CheckNumber>(this, node, reason), Label::kFar);
     }
 
     #[inline]
@@ -18366,10 +12108,14 @@ impl MaglevAssembler {
     ) {
         AssemblerBase::RecordComment(
             this as *mut AssemblerBase,
-            string_view { __data_: c"-- Jump to eager deopt".as_ptr(), __size_: 22 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"-- Jump to eager deopt".as_ptr(),
+                __size_: 22,
+                _of: std::marker::PhantomData,
+            },
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_15980.p() }),
         );
-        Self::JumpIf(this, cond, Self::GetDeoptLabel_CheckTypedArrayValid(this, node, reason), Label::kFar);
+        Self::JumpIf(this, cond, Self::GetDeoptLabel::<CheckTypedArrayValid>(this, node, reason), Label::kFar);
     }
 
     #[inline]
@@ -18381,10 +12127,14 @@ impl MaglevAssembler {
     ) {
         AssemblerBase::RecordComment(
             this as *mut AssemblerBase,
-            string_view { __data_: c"-- Jump to eager deopt".as_ptr(), __size_: 22 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"-- Jump to eager deopt".as_ptr(),
+                __size_: 22,
+                _of: std::marker::PhantomData,
+            },
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_89ca9.p() }),
         );
-        Self::JumpIf(this, cond, Self::GetDeoptLabel_CheckUint32IsSmi(this, node, reason), Label::kFar);
+        Self::JumpIf(this, cond, Self::GetDeoptLabel::<CheckUint32IsSmi>(this, node, reason), Label::kFar);
     }
 
     #[inline]
@@ -18396,10 +12146,14 @@ impl MaglevAssembler {
     ) {
         AssemblerBase::RecordComment(
             this as *mut AssemblerBase,
-            string_view { __data_: c"-- Jump to eager deopt".as_ptr(), __size_: 22 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"-- Jump to eager deopt".as_ptr(),
+                __size_: 22,
+                _of: std::marker::PhantomData,
+            },
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_9be98.p() }),
         );
-        Self::JumpIf(this, cond, Self::GetDeoptLabel_CheckValueEqualsString(this, node, reason), Label::kFar);
+        Self::JumpIf(this, cond, Self::GetDeoptLabel::<CheckValueEqualsString>(this, node, reason), Label::kFar);
     }
 
     #[inline]
@@ -18411,10 +12165,14 @@ impl MaglevAssembler {
     ) {
         AssemblerBase::RecordComment(
             this as *mut AssemblerBase,
-            string_view { __data_: c"-- Jump to eager deopt".as_ptr(), __size_: 22 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"-- Jump to eager deopt".as_ptr(),
+                __size_: 22,
+                _of: std::marker::PhantomData,
+            },
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_401b0.p() }),
         );
-        Self::JumpIf(this, cond, Self::GetDeoptLabel_CheckedIntPtrToInt32(this, node, reason), Label::kFar);
+        Self::JumpIf(this, cond, Self::GetDeoptLabel::<CheckedIntPtrToInt32>(this, node, reason), Label::kFar);
     }
 
     #[inline]
@@ -18426,10 +12184,14 @@ impl MaglevAssembler {
     ) {
         AssemblerBase::RecordComment(
             this as *mut AssemblerBase,
-            string_view { __data_: c"-- Jump to eager deopt".as_ptr(), __size_: 22 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"-- Jump to eager deopt".as_ptr(),
+                __size_: 22,
+                _of: std::marker::PhantomData,
+            },
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_0df48.p() }),
         );
-        Self::JumpIf(this, cond, Self::GetDeoptLabel_Int32AbsWithOverflow(this, node, reason), Label::kFar);
+        Self::JumpIf(this, cond, Self::GetDeoptLabel::<Int32AbsWithOverflow>(this, node, reason), Label::kFar);
     }
 
     #[inline]
@@ -18441,10 +12203,14 @@ impl MaglevAssembler {
     ) {
         AssemblerBase::RecordComment(
             this as *mut AssemblerBase,
-            string_view { __data_: c"-- Jump to eager deopt".as_ptr(), __size_: 22 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"-- Jump to eager deopt".as_ptr(),
+                __size_: 22,
+                _of: std::marker::PhantomData,
+            },
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_9ab7d.p() }),
         );
-        Self::JumpIf(this, cond, Self::GetDeoptLabel_Int32AddWithOverflow(this, node, reason), Label::kFar);
+        Self::JumpIf(this, cond, Self::GetDeoptLabel::<Int32AddWithOverflow>(this, node, reason), Label::kFar);
     }
 
     #[inline]
@@ -18456,10 +12222,14 @@ impl MaglevAssembler {
     ) {
         AssemblerBase::RecordComment(
             this as *mut AssemblerBase,
-            string_view { __data_: c"-- Jump to eager deopt".as_ptr(), __size_: 22 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"-- Jump to eager deopt".as_ptr(),
+                __size_: 22,
+                _of: std::marker::PhantomData,
+            },
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_4a412.p() }),
         );
-        Self::JumpIf(this, cond, Self::GetDeoptLabel_Int32DecrementWithOverflow(this, node, reason), Label::kFar);
+        Self::JumpIf(this, cond, Self::GetDeoptLabel::<Int32DecrementWithOverflow>(this, node, reason), Label::kFar);
     }
 
     #[inline]
@@ -18471,10 +12241,14 @@ impl MaglevAssembler {
     ) {
         AssemblerBase::RecordComment(
             this as *mut AssemblerBase,
-            string_view { __data_: c"-- Jump to eager deopt".as_ptr(), __size_: 22 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"-- Jump to eager deopt".as_ptr(),
+                __size_: 22,
+                _of: std::marker::PhantomData,
+            },
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_4442a.p() }),
         );
-        Self::JumpIf(this, cond, Self::GetDeoptLabel_Int32DivideWithOverflow(this, node, reason), Label::kFar);
+        Self::JumpIf(this, cond, Self::GetDeoptLabel::<Int32DivideWithOverflow>(this, node, reason), Label::kFar);
     }
 
     #[inline]
@@ -18486,10 +12260,14 @@ impl MaglevAssembler {
     ) {
         AssemblerBase::RecordComment(
             this as *mut AssemblerBase,
-            string_view { __data_: c"-- Jump to eager deopt".as_ptr(), __size_: 22 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"-- Jump to eager deopt".as_ptr(),
+                __size_: 22,
+                _of: std::marker::PhantomData,
+            },
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_d873a.p() }),
         );
-        Self::JumpIf(this, cond, Self::GetDeoptLabel_Int32IncrementWithOverflow(this, node, reason), Label::kFar);
+        Self::JumpIf(this, cond, Self::GetDeoptLabel::<Int32IncrementWithOverflow>(this, node, reason), Label::kFar);
     }
 
     #[inline]
@@ -18501,10 +12279,14 @@ impl MaglevAssembler {
     ) {
         AssemblerBase::RecordComment(
             this as *mut AssemblerBase,
-            string_view { __data_: c"-- Jump to eager deopt".as_ptr(), __size_: 22 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"-- Jump to eager deopt".as_ptr(),
+                __size_: 22,
+                _of: std::marker::PhantomData,
+            },
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_30320.p() }),
         );
-        Self::JumpIf(this, cond, Self::GetDeoptLabel_Int32ModulusWithOverflow(this, node, reason), Label::kFar);
+        Self::JumpIf(this, cond, Self::GetDeoptLabel::<Int32ModulusWithOverflow>(this, node, reason), Label::kFar);
     }
 
     #[inline]
@@ -18516,10 +12298,14 @@ impl MaglevAssembler {
     ) {
         AssemblerBase::RecordComment(
             this as *mut AssemblerBase,
-            string_view { __data_: c"-- Jump to eager deopt".as_ptr(), __size_: 22 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"-- Jump to eager deopt".as_ptr(),
+                __size_: 22,
+                _of: std::marker::PhantomData,
+            },
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_52dc8.p() }),
         );
-        Self::JumpIf(this, cond, Self::GetDeoptLabel_Int32MultiplyWithOverflow(this, node, reason), Label::kFar);
+        Self::JumpIf(this, cond, Self::GetDeoptLabel::<Int32MultiplyWithOverflow>(this, node, reason), Label::kFar);
     }
 
     #[inline]
@@ -18531,10 +12317,14 @@ impl MaglevAssembler {
     ) {
         AssemblerBase::RecordComment(
             this as *mut AssemblerBase,
-            string_view { __data_: c"-- Jump to eager deopt".as_ptr(), __size_: 22 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"-- Jump to eager deopt".as_ptr(),
+                __size_: 22,
+                _of: std::marker::PhantomData,
+            },
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_f08aa.p() }),
         );
-        Self::JumpIf(this, cond, Self::GetDeoptLabel_Int32NegateWithOverflow(this, node, reason), Label::kFar);
+        Self::JumpIf(this, cond, Self::GetDeoptLabel::<Int32NegateWithOverflow>(this, node, reason), Label::kFar);
     }
 
     #[inline]
@@ -18546,10 +12336,14 @@ impl MaglevAssembler {
     ) {
         AssemblerBase::RecordComment(
             this as *mut AssemblerBase,
-            string_view { __data_: c"-- Jump to eager deopt".as_ptr(), __size_: 22 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"-- Jump to eager deopt".as_ptr(),
+                __size_: 22,
+                _of: std::marker::PhantomData,
+            },
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_4f6e3.p() }),
         );
-        Self::JumpIf(this, cond, Self::GetDeoptLabel_Int32SubtractWithOverflow(this, node, reason), Label::kFar);
+        Self::JumpIf(this, cond, Self::GetDeoptLabel::<Int32SubtractWithOverflow>(this, node, reason), Label::kFar);
     }
 
     #[inline]
@@ -18561,10 +12355,14 @@ impl MaglevAssembler {
     ) {
         AssemblerBase::RecordComment(
             this as *mut AssemblerBase,
-            string_view { __data_: c"-- Jump to eager deopt".as_ptr(), __size_: 22 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"-- Jump to eager deopt".as_ptr(),
+                __size_: 22,
+                _of: std::marker::PhantomData,
+            },
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_c2039.p() }),
         );
-        Self::JumpIfSmi(this, object, Self::GetDeoptLabel_CheckHeapObject(this, node, reason), Label::kFar);
+        Self::JumpIfSmi(this, object, Self::GetDeoptLabel::<CheckHeapObject>(this, node, reason), Label::kFar);
     }
 
     #[inline]
@@ -18576,10 +12374,14 @@ impl MaglevAssembler {
     ) {
         AssemblerBase::RecordComment(
             this as *mut AssemblerBase,
-            string_view { __data_: c"-- Jump to eager deopt".as_ptr(), __size_: 22 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"-- Jump to eager deopt".as_ptr(),
+                __size_: 22,
+                _of: std::marker::PhantomData,
+            },
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_3e732.p() }),
         );
-        Self::JumpIfSmi(this, object, Self::GetDeoptLabel_CheckInstanceType(this, node, reason), Label::kFar);
+        Self::JumpIfSmi(this, object, Self::GetDeoptLabel::<CheckInstanceType>(this, node, reason), Label::kFar);
     }
 
     #[inline]
@@ -18591,13 +12393,17 @@ impl MaglevAssembler {
     ) {
         AssemblerBase::RecordComment(
             this as *mut AssemblerBase,
-            string_view { __data_: c"-- Jump to eager deopt".as_ptr(), __size_: 22 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"-- Jump to eager deopt".as_ptr(),
+                __size_: 22,
+                _of: std::marker::PhantomData,
+            },
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_35b9c.p() }),
         );
         Self::JumpIfSmi(
             this,
             object,
-            Self::GetDeoptLabel_CheckJSReceiverOrNullOrUndefined(this, node, reason),
+            Self::GetDeoptLabel::<CheckJSReceiverOrNullOrUndefined>(this, node, reason),
             Label::kFar,
         );
     }
@@ -18611,10 +12417,14 @@ impl MaglevAssembler {
     ) {
         AssemblerBase::RecordComment(
             this as *mut AssemblerBase,
-            string_view { __data_: c"-- Jump to eager deopt".as_ptr(), __size_: 22 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"-- Jump to eager deopt".as_ptr(),
+                __size_: 22,
+                _of: std::marker::PhantomData,
+            },
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_f9546.p() }),
         );
-        Self::JumpIfSmi(this, object, Self::GetDeoptLabel_CheckMaps(this, node, reason), Label::kFar);
+        Self::JumpIfSmi(this, object, Self::GetDeoptLabel::<CheckMaps>(this, node, reason), Label::kFar);
     }
 
     #[inline]
@@ -18626,10 +12436,14 @@ impl MaglevAssembler {
     ) {
         AssemblerBase::RecordComment(
             this as *mut AssemblerBase,
-            string_view { __data_: c"-- Jump to eager deopt".as_ptr(), __size_: 22 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"-- Jump to eager deopt".as_ptr(),
+                __size_: 22,
+                _of: std::marker::PhantomData,
+            },
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_fd1e6.p() }),
         );
-        Self::JumpIfSmi(this, object, Self::GetDeoptLabel_CheckMapsWithMigration(this, node, reason), Label::kFar);
+        Self::JumpIfSmi(this, object, Self::GetDeoptLabel::<CheckMapsWithMigration>(this, node, reason), Label::kFar);
     }
 
     #[inline]
@@ -18641,13 +12455,17 @@ impl MaglevAssembler {
     ) {
         AssemblerBase::RecordComment(
             this as *mut AssemblerBase,
-            string_view { __data_: c"-- Jump to eager deopt".as_ptr(), __size_: 22 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"-- Jump to eager deopt".as_ptr(),
+                __size_: 22,
+                _of: std::marker::PhantomData,
+            },
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_99f61.p() }),
         );
         Self::JumpIfSmi(
             this,
             object,
-            Self::GetDeoptLabel_CheckMapsWithMigrationAndDeopt(this, node, reason),
+            Self::GetDeoptLabel::<CheckMapsWithMigrationAndDeopt>(this, node, reason),
             Label::kFar,
         );
     }
@@ -18661,10 +12479,14 @@ impl MaglevAssembler {
     ) {
         AssemblerBase::RecordComment(
             this as *mut AssemblerBase,
-            string_view { __data_: c"-- Jump to eager deopt".as_ptr(), __size_: 22 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"-- Jump to eager deopt".as_ptr(),
+                __size_: 22,
+                _of: std::marker::PhantomData,
+            },
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_41a21.p() }),
         );
-        Self::JumpIfSmi(this, object, Self::GetDeoptLabel_CheckString(this, node, reason), Label::kFar);
+        Self::JumpIfSmi(this, object, Self::GetDeoptLabel::<CheckString>(this, node, reason), Label::kFar);
     }
 
     #[inline]
@@ -18676,10 +12498,14 @@ impl MaglevAssembler {
     ) {
         AssemblerBase::RecordComment(
             this as *mut AssemblerBase,
-            string_view { __data_: c"-- Jump to eager deopt".as_ptr(), __size_: 22 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"-- Jump to eager deopt".as_ptr(),
+                __size_: 22,
+                _of: std::marker::PhantomData,
+            },
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_6eac5.p() }),
         );
-        Self::JumpIfSmi(this, object, Self::GetDeoptLabel_CheckStringOrOddball(this, node, reason), Label::kFar);
+        Self::JumpIfSmi(this, object, Self::GetDeoptLabel::<CheckStringOrOddball>(this, node, reason), Label::kFar);
     }
 
     #[inline]
@@ -18691,10 +12517,19 @@ impl MaglevAssembler {
     ) {
         AssemblerBase::RecordComment(
             this as *mut AssemblerBase,
-            string_view { __data_: c"-- Jump to eager deopt".as_ptr(), __size_: 22 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"-- Jump to eager deopt".as_ptr(),
+                __size_: 22,
+                _of: std::marker::PhantomData,
+            },
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_2c691.p() }),
         );
-        Self::JumpIfSmi(this, object, Self::GetDeoptLabel_CheckStringOrStringWrapper(this, node, reason), Label::kFar);
+        Self::JumpIfSmi(
+            this,
+            object,
+            Self::GetDeoptLabel::<CheckStringOrStringWrapper>(this, node, reason),
+            Label::kFar,
+        );
     }
 
     #[inline]
@@ -18706,10 +12541,14 @@ impl MaglevAssembler {
     ) {
         AssemblerBase::RecordComment(
             this as *mut AssemblerBase,
-            string_view { __data_: c"-- Jump to eager deopt".as_ptr(), __size_: 22 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"-- Jump to eager deopt".as_ptr(),
+                __size_: 22,
+                _of: std::marker::PhantomData,
+            },
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_8dc0a.p() }),
         );
-        Self::JumpIfSmi(this, object, Self::GetDeoptLabel_CheckSymbol(this, node, reason), Label::kFar);
+        Self::JumpIfSmi(this, object, Self::GetDeoptLabel::<CheckSymbol>(this, node, reason), Label::kFar);
     }
 
     #[inline]
@@ -18721,10 +12560,14 @@ impl MaglevAssembler {
     ) {
         AssemblerBase::RecordComment(
             this as *mut AssemblerBase,
-            string_view { __data_: c"-- Jump to eager deopt".as_ptr(), __size_: 22 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"-- Jump to eager deopt".as_ptr(),
+                __size_: 22,
+                _of: std::marker::PhantomData,
+            },
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_f1c29.p() }),
         );
-        Self::JumpIfSmi(this, object, Self::GetDeoptLabel_CheckValueEqualsString(this, node, reason), Label::kFar);
+        Self::JumpIfSmi(this, object, Self::GetDeoptLabel::<CheckValueEqualsString>(this, node, reason), Label::kFar);
     }
 
     #[inline]
@@ -18736,10 +12579,19 @@ impl MaglevAssembler {
     ) {
         AssemblerBase::RecordComment(
             this as *mut AssemblerBase,
-            string_view { __data_: c"-- Jump to eager deopt".as_ptr(), __size_: 22 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"-- Jump to eager deopt".as_ptr(),
+                __size_: 22,
+                _of: std::marker::PhantomData,
+            },
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_6ff90.p() }),
         );
-        Self::JumpIfSmi(this, object, Self::GetDeoptLabel_CheckedInternalizedString(this, node, reason), Label::kFar);
+        Self::JumpIfSmi(
+            this,
+            object,
+            Self::GetDeoptLabel::<CheckedInternalizedString>(this, node, reason),
+            Label::kFar,
+        );
     }
 
     #[inline]
@@ -18751,10 +12603,14 @@ impl MaglevAssembler {
     ) {
         AssemblerBase::RecordComment(
             this as *mut AssemblerBase,
-            string_view { __data_: c"-- Jump to eager deopt".as_ptr(), __size_: 22 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"-- Jump to eager deopt".as_ptr(),
+                __size_: 22,
+                _of: std::marker::PhantomData,
+            },
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_dc416.p() }),
         );
-        Self::JumpIfSmi(this, object, Self::GetDeoptLabel_MaybeGrowFastElements(this, node, reason), Label::kFar);
+        Self::JumpIfSmi(this, object, Self::GetDeoptLabel::<MaybeGrowFastElements>(this, node, reason), Label::kFar);
     }
 
     #[inline]
@@ -18766,10 +12622,14 @@ impl MaglevAssembler {
     ) {
         AssemblerBase::RecordComment(
             this as *mut AssemblerBase,
-            string_view { __data_: c"-- Jump to eager deopt".as_ptr(), __size_: 22 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"-- Jump to eager deopt".as_ptr(),
+                __size_: 22,
+                _of: std::marker::PhantomData,
+            },
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_976a7.p() }),
         );
-        Self::JumpIfNotSmi(this, object, Self::GetDeoptLabel_CheckSmi(this, node, reason), Label::kFar);
+        Self::JumpIfNotSmi(this, object, Self::GetDeoptLabel::<CheckSmi>(this, node, reason), Label::kFar);
     }
 
     #[inline]
@@ -18781,10 +12641,14 @@ impl MaglevAssembler {
     ) {
         AssemblerBase::RecordComment(
             this as *mut AssemblerBase,
-            string_view { __data_: c"-- Jump to eager deopt".as_ptr(), __size_: 22 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"-- Jump to eager deopt".as_ptr(),
+                __size_: 22,
+                _of: std::marker::PhantomData,
+            },
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_23f1c.p() }),
         );
-        Self::JumpIfNotSmi(this, object, Self::GetDeoptLabel_CheckedSmiUntag(this, node, reason), Label::kFar);
+        Self::JumpIfNotSmi(this, object, Self::GetDeoptLabel::<CheckedSmiUntag>(this, node, reason), Label::kFar);
     }
 }
 
@@ -18813,8 +12677,8 @@ impl RepeatIterator_Register {
     pub unsafe fn op_ne(self, that: Self) -> bool { self.count_ != that.count_ }
 }
 
-pub unsafe fn RepeatValue_Register(val: Register, count: i32) -> iterator_range_RepeatIterator_Register {
-    make_iterator_range_RepeatIterator_Register(
+pub unsafe fn RepeatValue_Register(val: Register, count: i32) -> iterator_range<RepeatIterator_Register> {
+    make_iterator_range::<RepeatIterator_Register>(
         RepeatIterator_Register::new(val, 0),
         RepeatIterator_Register::new(val, count),
     )

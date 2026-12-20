@@ -9,17 +9,18 @@
 //
 // From third_party/libc++/src/include/string
 
+use crate::lib::__iterator::reverse_iterator::reverse_iterator;
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
 use crate::lib::string::string;
-use crate::test_::shared::copies::lib::__iterator::reverse_iterator::reverse_iterator___wrap_iter_i8_ptr;
 
 impl string {
     #[inline]
-    pub unsafe fn rbegin(this: *mut Self) -> reverse_iterator___wrap_iter_i8_ptr {
-        reverse_iterator___wrap_iter_i8_ptr::new(Self::end(this))
+    pub unsafe fn rbegin(this: *mut Self) -> reverse_iterator<__wrap_iter<*mut i8>> {
+        reverse_iterator::<__wrap_iter<*mut i8>>::new(Self::end(this))
     }
 
     #[inline]
-    pub unsafe fn rend(this: *mut Self) -> reverse_iterator___wrap_iter_i8_ptr {
-        reverse_iterator___wrap_iter_i8_ptr::new(Self::begin(this))
+    pub unsafe fn rend(this: *mut Self) -> reverse_iterator<__wrap_iter<*mut i8>> {
+        reverse_iterator::<__wrap_iter<*mut i8>>::new(Self::__Cr_begin_97e26(this))
     }
 }

@@ -4,13 +4,15 @@
 //
 // From src/torque/ls/globals.h
 
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream};
+use crate::copies::lib::__ostream::basic_ostream::{
+    op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream,
+};
 use crate::lib::fstream::ofstream;
 use crate::lib::ios::ios_base;
 use crate::lib::string::string;
+use crate::src::base::contextual::ContextualVariable;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::macros::Use;
-use crate::src::torque::copies::src::base::contextual::ContextualVariable_Logger_Logger;
 
 // When the language server is run by VS code, stdout can not be seen, as it is
 // used as the communication channel. For debugging purposes a simple
@@ -45,8 +47,12 @@ impl Logger {
 
     #[inline]
     pub unsafe fn Enable(path: *mut string) {
-        (*ContextualVariable_Logger_Logger::Get()).enabled_ = true;
-        ofstream::open_string_ref(&raw mut (*ContextualVariable_Logger_Logger::Get()).logfile_, path, ios_base::out);
+        (*ContextualVariable::<Self, Self>::base_Get_cd030()).enabled_ = true;
+        ofstream::open_string_ref(
+            &raw mut (*ContextualVariable::<Self, Self>::base_Get_cd030()).logfile_,
+            path,
+            ios_base::out,
+        );
     }
 
     #[inline]
@@ -54,12 +60,12 @@ impl Logger {
         if Self::Enabled() {
             {
                 let unused_tmp_array_for_use_macro: [Use; 3] = [
-                    Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+                    Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                         Self::Stream() as *mut ostream,
                         args as *const i8,
                     )),
-                    Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(Self::Stream() as *mut ostream, args_2)),
-                    Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+                    Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(Self::Stream() as *mut ostream, args_2)),
+                    Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                         Self::Stream() as *mut ostream,
                         args_3 as *const i8,
                     )),
@@ -70,16 +76,20 @@ impl Logger {
     }
 
     #[inline]
-    pub unsafe fn Log_i8_array_ref_e5db(args: *const [i8; 25], args_2: *const string, args_3: *const [i8; 19]) {
+    pub unsafe fn Log_string_ref<const N: usize, const M: usize>(
+        args: *const [i8; N],
+        args_2: *const string,
+        args_3: *const [i8; M],
+    ) {
         if Self::Enabled() {
             {
                 let unused_tmp_array_for_use_macro: [Use; 3] = [
-                    Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+                    Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                         Self::Stream() as *mut ostream,
                         args as *const i8,
                     )),
-                    Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(Self::Stream() as *mut ostream, args_2)),
-                    Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+                    Use::new::<ostream>(op_shl_i8_char_traits_i8_allocator_i8(Self::Stream() as *mut ostream, args_2)),
+                    Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                         Self::Stream() as *mut ostream,
                         args_3 as *const i8,
                     )),
@@ -90,23 +100,10 @@ impl Logger {
     }
 
     #[inline]
-    pub unsafe fn torque_Log_i8_array_ref_i8_array_ref_33_48a93(args: *const [i8; 27]) {
+    pub unsafe fn Log<const N: usize>(args: *const [i8; N]) {
         if Self::Enabled() {
             {
-                let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                    Self::Stream() as *mut ostream,
-                    args as *const i8,
-                ))];
-            }
-            Self::Flush();
-        }
-    }
-
-    #[inline]
-    pub unsafe fn torque_Log_i8_array_ref_i8_array_ref_33_e2df7(args: *const [i8; 34]) {
-        if Self::Enabled() {
-            {
-                let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+                let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                     Self::Stream() as *mut ostream,
                     args as *const i8,
                 ))];
@@ -120,12 +117,12 @@ impl Logger {
         if Self::Enabled() {
             {
                 let unused_tmp_array_for_use_macro: [Use; 3] = [
-                    Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+                    Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                         Self::Stream() as *mut ostream,
                         args as *const i8,
                     )),
-                    Use::new_ostream_ref(ostream::op_shl_i32(Self::Stream() as *mut ostream, *args_2)),
-                    Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
+                    Use::new::<ostream>(ostream::op_shl_i32(Self::Stream() as *mut ostream, *args_2)),
+                    Use::new::<ostream>(op_shl_char_traits_i8_i8_ptr(
                         Self::Stream() as *mut ostream,
                         args_3 as *const i8,
                     )),
@@ -136,62 +133,22 @@ impl Logger {
     }
 
     #[inline]
-    pub unsafe fn torque_Log_i8_array_ref_i8_array_ref_33_62685(args: *const [i8; 37]) {
-        if Self::Enabled() {
-            {
-                let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                    Self::Stream() as *mut ostream,
-                    args as *const i8,
-                ))];
-            }
-            Self::Flush();
-        }
-    }
-
-    #[inline]
-    pub unsafe fn torque_Log_i8_array_ref_i8_array_ref_33_2aaf0(args: *const [i8; 41]) {
-        if Self::Enabled() {
-            {
-                let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                    Self::Stream() as *mut ostream,
-                    args as *const i8,
-                ))];
-            }
-            Self::Flush();
-        }
-    }
-
-    #[inline]
-    pub unsafe fn Log_i8_array_ref_c888(args: *const [i8; 5], args_2: *const string, args_3: *const [i8; 2]) {
-        if Self::Enabled() {
-            {
-                let unused_tmp_array_for_use_macro: [Use; 3] = [
-                    Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                        Self::Stream() as *mut ostream,
-                        args as *const i8,
-                    )),
-                    Use::new_ostream_ref(op_shl_i8_char_traits_i8_allocator_i8(Self::Stream() as *mut ostream, args_2)),
-                    Use::new_ostream_ref(op_shl_char_traits_i8_i8_ptr(
-                        Self::Stream() as *mut ostream,
-                        args_3 as *const i8,
-                    )),
-                ];
-            }
-            Self::Flush();
-        }
-    }
-
-    #[inline]
-    pub unsafe fn Enabled() -> bool { (*ContextualVariable_Logger_Logger::Get()).enabled_ }
+    pub unsafe fn Enabled() -> bool { (*ContextualVariable::<Self, Self>::base_Get_cd030()).enabled_ }
 
     #[inline]
     pub unsafe fn Stream() -> *mut ofstream {
-        rt::check!((*ContextualVariable_Logger_Logger::Get()).enabled_, V8_Fatal, c"Get().enabled_");
-        &raw mut (*ContextualVariable_Logger_Logger::Get()).logfile_
+        rt::check!((*ContextualVariable::<Self, Self>::base_Get_cd030()).enabled_, V8_Fatal, c"Get().enabled_");
+        &raw mut (*ContextualVariable::<Self, Self>::base_Get_cd030()).logfile_
     }
 
     #[inline]
     pub unsafe fn Flush() {
-        ostream::flush(&raw mut (*ContextualVariable_Logger_Logger::Get()).logfile_ as *mut ostream);
+        ostream::flush(&raw mut (*ContextualVariable::<Self, Self>::base_Get_cd030()).logfile_ as *mut ostream);
     }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TorqueFileList {
+    pub _empty: u8,
 }

@@ -9,86 +9,51 @@
 //
 // From third_party/libc++/src/include/__format/format_functions.h
 
+use crate::lib::__format::format_arg_store::{__format_arg_store, __format_arg_store_format_context_de11};
 use crate::lib::__format::format_args::basic_format_args_format_context;
-use crate::lib::__format::format_functions::vformat_void;
+use crate::lib::__format::format_functions::{basic_format_string, basic_format_string_i8_0841, vformat_void};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::test_::cctest::copies::lib::__format::format_arg_store::{
-    __format_arg_store_format_context_de11, __format_arg_store_format_context_f656,
-    __format_arg_store_format_context_string_string,
-};
+use crate::lib::string_view::basic_string_view;
 
 pub unsafe fn make_format_args_format_context_6f38(
     __args: *mut *const i8,
     __args_2: *mut *const i8,
-) -> __format_arg_store_format_context_f656 {
-    rt::local!(v_1, __format_arg_store_format_context_f656);
-    __format_arg_store_format_context_f656::ctor(v_1, __args, __args_2);
+) -> __format_arg_store<*const i8, *const i8> {
+    rt::local!(v_1, __format_arg_store<*const i8, *const i8>);
+    __format_arg_store::<*const i8, *const i8>::ctor(v_1, __args, __args_2);
     *v_1
 }
 
 pub unsafe fn make_format_args_format_context_string_string(
     __args: *mut string,
     __args_2: *mut string,
-) -> __format_arg_store_format_context_string_string {
-    rt::local!(v_1, __format_arg_store_format_context_string_string);
-    __format_arg_store_format_context_string_string::ctor(v_1, __args, __args_2);
+) -> __format_arg_store<string, string> {
+    rt::local!(v_1, __format_arg_store<string, string>);
+    __format_arg_store::<string, string>::ctor_string_ref(v_1, __args, __args_2);
     *v_1
 }
 
 pub unsafe fn make_format_args_format_context_2cd1(
-    __args: *mut string_view,
-    __args_2: *mut string_view,
+    __args: *mut basic_string_view<i8, char_traits_i8>,
+    __args_2: *mut basic_string_view<i8, char_traits_i8>,
 ) -> __format_arg_store_format_context_de11 {
     rt::local!(v_1, __format_arg_store_format_context_de11);
-    __format_arg_store_format_context_de11::ctor(v_1, __args, __args_2);
+    __format_arg_store_format_context_de11::ctor_string_view_ref_string_view_ref(v_1, __args, __args_2);
     *v_1
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct basic_format_string_i8_const_i8_ptr_i8_ptr_ref {
-    pub __str_: string_view,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct basic_format_string_i8_string_ref_string_ref {
-    pub __str_: string_view,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct basic_format_string_i8_0841 {
-    pub __str_: string_view,
-}
-
-impl basic_format_string_i8_const_i8_ptr_i8_ptr_ref {
-    #[inline]
-    pub unsafe fn get(self) -> string_view { self.__str_ }
-}
-
-impl basic_format_string_i8_string_ref_string_ref {
-    #[inline]
-    pub unsafe fn get(self) -> string_view { self.__str_ }
-}
-
-impl basic_format_string_i8_0841 {
-    #[inline]
-    pub unsafe fn get(self) -> string_view { self.__str_ }
 }
 
 #[inline(always)]
 pub unsafe fn format_const_i8_ptr_i8_ptr_ref(
     ret: *mut string,
-    __fmt: basic_format_string_i8_const_i8_ptr_i8_ptr_ref,
+    __fmt: basic_format_string<*const i8, *mut *const i8>,
     __args: *mut *const i8,
     __args_3: *mut *const i8,
 ) {
     vformat_void(
         ret,
         __fmt.get(),
-        basic_format_args_format_context::new_const_i8_ptr_const_i8_ptr(&make_format_args_format_context_6f38(
+        basic_format_args_format_context::new::<*const i8, *const i8>(&make_format_args_format_context_6f38(
             __args, __args_3,
         )),
     );
@@ -97,14 +62,14 @@ pub unsafe fn format_const_i8_ptr_i8_ptr_ref(
 #[inline(always)]
 pub unsafe fn format_string_ref_string_ref(
     ret: *mut string,
-    __fmt: basic_format_string_i8_string_ref_string_ref,
+    __fmt: basic_format_string<*mut string, *mut string>,
     __args: *mut string,
     __args_3: *mut string,
 ) {
     vformat_void(
         ret,
         __fmt.get(),
-        basic_format_args_format_context::new_string_string(&make_format_args_format_context_string_string(
+        basic_format_args_format_context::new::<string, string>(&make_format_args_format_context_string_string(
             __args, __args_3,
         )),
     );
@@ -114,14 +79,15 @@ pub unsafe fn format_string_ref_string_ref(
 pub unsafe fn format_string_view_ref_string_view_ref(
     ret: *mut string,
     __fmt: basic_format_string_i8_0841,
-    __args: *mut string_view,
-    __args_3: *mut string_view,
+    __args: *mut basic_string_view<i8, char_traits_i8>,
+    __args_3: *mut basic_string_view<i8, char_traits_i8>,
 ) {
     vformat_void(
         ret,
         __fmt.get(),
-        basic_format_args_format_context::new_string_view_string_view(&make_format_args_format_context_2cd1(
-            __args, __args_3,
-        )),
+        basic_format_args_format_context::new::<
+            basic_string_view<i8, char_traits_i8>,
+            basic_string_view<i8, char_traits_i8>,
+        >(&make_format_args_format_context_2cd1(__args, __args_3)),
     );
 }

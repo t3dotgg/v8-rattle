@@ -4,27 +4,27 @@
 //
 // From src/heap/allocation-observer.cc, src/heap/allocation-observer.h
 
+use crate::lib::__algorithm::find_if::find_if_40c0;
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
+use crate::lib::__vector::vector::vector_AllocationObserverCounter;
+use crate::lib::unordered_set::unordered_set_AllocationObserver_ptr;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::copies::lib::__algorithm::find_if::find_if_40c0;
 use crate::src::copies::lib::__algorithm::remove_if::remove_if_6ff9;
-use crate::src::copies::lib::__iterator::wrap_iter::__wrap_iter_021d;
-use crate::src::copies::lib::__vector::vector::vector_AllocationObserverCounter;
-use crate::src::copies::lib::unordered_set::unordered_set_AllocationObserver_ptr;
 use crate::src::heap::heap::Heap;
 use crate::src::heap::heap_allocator::HeapAllocator;
 
 impl AllocationCounter {
     pub unsafe fn AddAllocationObserver(this: *mut Self, observer: *mut AllocationObserver) {
         if (*this).step_in_progress_ {
-            vector_AllocationObserverCounter::__Cr_push_back_AllocationObserverCounter_ref_eacfd(
+            vector_AllocationObserverCounter::__Cr_push_back_T_6da8b(
                 &raw mut (*this).pending_added_,
                 &mut AllocationCounter_AllocationObserverCounter::new(observer, 0, 0),
             );
             return;
         }
         let step_size: isize = ((**(observer as *const *const AllocationObserver_vtable)).GetNextStepSize)(observer);
-        let observer_next_counter: usize = (*this).current_counter_.wrapping_add(step_size as usize);
-        vector_AllocationObserverCounter::__Cr_push_back_AllocationObserverCounter_ref_eacfd(
+        let observer_next_counter = (*this).current_counter_.wrapping_add(step_size as usize);
+        vector_AllocationObserverCounter::__Cr_push_back_T_6da8b(
             &raw mut (*this).observers_,
             &mut AllocationCounter_AllocationObserverCounter::new(
                 observer,
@@ -35,7 +35,7 @@ impl AllocationCounter {
         if vector_AllocationObserverCounter::size(&raw const (*this).observers_) == 1 {
             (*this).next_counter_ = observer_next_counter;
         } else {
-            let missing_bytes: usize = (*this).next_counter_.wrapping_sub((*this).current_counter_);
+            let missing_bytes = (*this).next_counter_.wrapping_sub((*this).current_counter_);
             (*this).next_counter_ =
                 (*this).current_counter_.wrapping_add((missing_bytes as isize).min(step_size) as usize);
         }
@@ -48,12 +48,15 @@ impl AllocationCounter {
             AllocationCounter_RemoveAllocationObserver_Lambda { observer },
         );
         if (*this).step_in_progress_ {
-            unordered_set_AllocationObserver_ptr::insert(&raw mut (*this).pending_removed_, &raw const observer);
+            unordered_set_AllocationObserver_ptr::__Cr_insert_T_f4005(
+                &raw mut (*this).pending_removed_,
+                &raw const observer,
+            );
             return;
         }
-        vector_AllocationObserverCounter::erase(
+        vector_AllocationObserverCounter::__Cr_erase_T_95407(
             &raw mut (*this).observers_,
-            __wrap_iter_021d::new_AllocationObserverCounter_ptr_0(it),
+            __wrap_iter::<*const AllocationCounter_AllocationObserverCounter>::new_T_56(it),
         );
         if vector_AllocationObserverCounter::empty(&raw const (*this).observers_) {
             (*this).next_counter_ = 0;
@@ -64,7 +67,7 @@ impl AllocationCounter {
                 vector_AllocationObserverCounter::begin(&raw mut (*this).observers_).__i_,
                 vector_AllocationObserverCounter::end(&raw mut (*this).observers_).__i_,
             ) {
-                let left_in_step: usize = (*observer_counter).next_counter_.wrapping_sub((*this).current_counter_);
+                let left_in_step = (*observer_counter).next_counter_.wrapping_sub((*this).current_counter_);
                 step_size = if step_size != 0 { step_size.min(left_in_step) } else { left_in_step };
             }
             (*this).next_counter_ = (*this).current_counter_.wrapping_add(step_size);
@@ -102,7 +105,7 @@ impl AllocationCounter {
         if vector_AllocationObserverCounter::empty(&raw const (*this).observers_) {
             return;
         }
-        let mut step_run: bool = false;
+        let mut step_run = false;
         (*this).step_in_progress_ = true;
         let mut step_size: usize = 0;
         for aoc in rt::each(
@@ -123,7 +126,7 @@ impl AllocationCounter {
                     (*this).current_counter_.wrapping_add(aligned_object_size).wrapping_add(observer_step_size);
                 step_run = true;
             }
-            let left_in_step: usize = (*aoc).next_counter_.wrapping_sub((*this).current_counter_);
+            let left_in_step = (*aoc).next_counter_.wrapping_sub((*this).current_counter_);
             step_size = if step_size != 0 { step_size.min(left_in_step) } else { left_in_step };
         }
         rt::check!(step_run, V8_Fatal, c"step_run");
@@ -139,32 +142,29 @@ impl AllocationCounter {
             (*aoc).next_counter_ =
                 (*this).current_counter_.wrapping_add(aligned_object_size).wrapping_add(observer_step_size);
             step_size = step_size.min(aligned_object_size.wrapping_add(observer_step_size));
-            vector_AllocationObserverCounter::__Cr_push_back_AllocationObserverCounter_ref_afaa0(
-                &raw mut (*this).observers_,
-                aoc,
-            );
+            vector_AllocationObserverCounter::__Cr_push_back_T_e0fab(&raw mut (*this).observers_, aoc);
         }
-        vector_AllocationObserverCounter::clear(&raw mut (*this).pending_added_);
+        vector_AllocationObserverCounter::__Cr_clear_b473f(&raw mut (*this).pending_added_);
         if !unordered_set_AllocationObserver_ptr::empty(&raw const (*this).pending_removed_) {
-            vector_AllocationObserverCounter::erase___wrap_iter_021d(
+            vector_AllocationObserverCounter::__Cr_erase_T_T_dadc1(
                 &raw mut (*this).observers_,
-                __wrap_iter_021d::new_AllocationObserverCounter_ptr_0(remove_if_6ff9(
+                __wrap_iter::<*const AllocationCounter_AllocationObserverCounter>::new_T_56(remove_if_6ff9(
                     vector_AllocationObserverCounter::begin(&raw mut (*this).observers_),
                     vector_AllocationObserverCounter::end(&raw mut (*this).observers_),
                     AllocationCounter_InvokeAllocationObservers_Lambda { this_: this },
                 )),
-                __wrap_iter_021d::new_AllocationObserverCounter_ptr_0(vector_AllocationObserverCounter::end(
-                    &raw mut (*this).observers_,
-                )),
+                __wrap_iter::<*const AllocationCounter_AllocationObserverCounter>::new_T_56(
+                    vector_AllocationObserverCounter::end(&raw mut (*this).observers_),
+                ),
             );
-            unordered_set_AllocationObserver_ptr::clear(&raw mut (*this).pending_removed_);
+            unordered_set_AllocationObserver_ptr::__Cr_clear_625cf(&raw mut (*this).pending_removed_);
             // Some observers were removed, recalculate step size.
             step_size = 0;
             for aoc in rt::each(
                 vector_AllocationObserverCounter::begin(&raw mut (*this).observers_).__i_,
                 vector_AllocationObserverCounter::end(&raw mut (*this).observers_).__i_,
             ) {
-                let left_in_step: usize = (*aoc).next_counter_.wrapping_sub((*this).current_counter_);
+                let left_in_step = (*aoc).next_counter_.wrapping_sub((*this).current_counter_);
                 step_size = if step_size != 0 { step_size.min(left_in_step) } else { left_in_step };
             }
             if vector_AllocationObserverCounter::empty(&raw const (*this).observers_) {
@@ -278,9 +278,9 @@ impl rt::Destroy for AllocationCounter {
 impl AllocationCounter {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        unordered_set_AllocationObserver_ptr::dtor(&raw mut (*this).pending_removed_);
-        vector_AllocationObserverCounter::dtor(&raw mut (*this).pending_added_);
-        vector_AllocationObserverCounter::dtor(&raw mut (*this).observers_);
+        unordered_set_AllocationObserver_ptr::__Cr_dtor_eee2f(&raw mut (*this).pending_removed_);
+        vector_AllocationObserverCounter::__Cr_dtor_6810b(&raw mut (*this).pending_added_);
+        vector_AllocationObserverCounter::__Cr_dtor_6810b(&raw mut (*this).observers_);
     }
 
     #[inline]

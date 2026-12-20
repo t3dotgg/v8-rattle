@@ -4,13 +4,13 @@
 //
 // From src/maglev/maglev-pipeline-statistics.cc, src/maglev/maglev-pipeline-statistics.h
 
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__memory::shared_ptr::shared_ptr_CompilationStatistics;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::shared_ptr::shared_ptr;
 use crate::lib::__memory::unique_ptr::unique_ptr_i8_array;
 use crate::lib::string::string;
 use crate::src::compiler::pipeline_statistics::PipelineStatisticsBase;
 use crate::src::compiler::zone_stats::ZoneStats;
-use crate::src::diagnostics::compilation_statistics::CompilationStatistics_BasicStats;
+use crate::src::diagnostics::compilation_statistics::{CompilationStatistics, CompilationStatistics_BasicStats};
 use crate::src::maglev::maglev_compilation_info::MaglevCompilationInfo;
 use crate::src::objects::code_kind::code_kind;
 use crate::src::objects::js_function::JSFunction;
@@ -20,7 +20,7 @@ impl MaglevPipelineStatistics {
     pub unsafe fn ctor(
         this: *mut Self,
         info: *mut MaglevCompilationInfo,
-        mut compilation_stats: shared_ptr_CompilationStatistics,
+        mut compilation_stats: shared_ptr<CompilationStatistics, *mut CompilationStatistics>,
         zone_stats: *mut ZoneStats,
     ) {
         let _compilation_stats = rt::guard(&raw mut compilation_stats);
@@ -28,7 +28,7 @@ impl MaglevPipelineStatistics {
             this as *mut PipelineStatisticsBase,
             MaglevCompilationInfo::zone(info),
             zone_stats,
-            shared_ptr_CompilationStatistics::__Cr_new_shared_ptr_CompilationStatistics_ref_49ee7(compilation_stats),
+            shared_ptr::<CompilationStatistics, *mut CompilationStatistics>::__Cr_new_T_d58d3(compilation_stats),
             code_kind::MAGLEV,
         );
         {
@@ -38,13 +38,15 @@ impl MaglevPipelineStatistics {
                 t_1.p(),
                 (*{
                     *t_2.p() = SharedFunctionInfo::DebugNameCStr(
-                        JSFunction::shared(MaglevCompilationInfo::toplevel_function(info).op_arrow().op_arrow())
-                            .op_arrow(),
+                        JSFunction::shared(
+                            MaglevCompilationInfo::toplevel_function(info).internal_op_arrow_const_e867b().op_arrow(),
+                        )
+                        .op_arrow(),
                     );
                     t_2.live()
                 })
                 .get(),
-                rt::zeroed!(allocator_i8),
+                rt::zeroed!(allocator<i8>),
             );
             PipelineStatisticsBase::set_function_name(this as *mut PipelineStatisticsBase, t_1.live());
         }

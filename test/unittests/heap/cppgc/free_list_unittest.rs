@@ -4,22 +4,22 @@
 //
 // From test/unittests/heap/cppgc/free-list-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__iterator::reverse_iterator::{__Cr_op_ne_T_T_222_5f9c1, reverse_iterator};
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    make_unique_T_712, unique_ptr_1a05, unique_ptr_3a70, unique_ptr_5417, unique_ptr_65c6, unique_ptr_7dec,
+    unique_ptr_8789, unique_ptr_e428, unique_ptr_f33c,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::__Cr_vector_Block_04348;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
+use crate::src::base::iterator::base_Reversed_T_104_3096f;
 use crate::src::heap::cppgc_internal::free_list::{FreeList, FreeList_Block};
 use crate::src::heap::cppgc_internal::globals::kPageSizeLog2;
-use crate::test_::unittests::copies::lib::__iterator::reverse_iterator::{
-    op_ne_7b46, reverse_iterator___wrap_iter_Block_ptr,
-};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_c9a8_712_8c9a8, __Cr_make_unique_cd4a_712_0cd4a, make_unique_9e54, make_unique_b67d,
-    make_unique_b9a1, make_unique_bdd9, make_unique_d841, make_unique_e3d2, unique_ptr_1a05, unique_ptr_3a70,
-    unique_ptr_5417, unique_ptr_65c6, unique_ptr_7dec, unique_ptr_8789, unique_ptr_e428, unique_ptr_f33c,
-};
+use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::test_::unittests::copies::lib::__numeric::accumulate::accumulate_12ac;
-use crate::test_::unittests::copies::lib::__vector::vector::vector_Block;
-use crate::test_::unittests::copies::src::base::iterator::Reversed_vector_Block;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -29,7 +29,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     GetBoolAssertionFailureMessage, GetTestTypeId, MakeAndRegisterTestInfo,
@@ -64,21 +64,23 @@ impl Block {
     pub unsafe fn Size(this: *const Self) -> usize { (*this).size_ }
 }
 
-pub unsafe fn CreateEntries(ret: *mut vector_Block) {
-    *ret = vector_Block::new();
+pub unsafe fn CreateEntries(ret: *mut __Cr_vector_Block_04348) {
+    *ret = __Cr_vector_Block_04348::new();
     let _vector = rt::guard(ret);
-    vector_Block::reserve(ret, kPageSizeLog2);
+    __Cr_vector_Block_04348::__Cr_reserve_usize_e94e0(ret, kPageSizeLog2);
     for i in CreateEntries_kFreeListEntrySizeLog2..kPageSizeLog2 {
-        vector_Block::emplace_back_usize(ret, &mut 1usize.wrapping_shl(i as u32));
+        __Cr_vector_Block_04348::emplace_back_usize(ret, &mut 1usize.wrapping_shl(i as u32));
     }
-    _vector.forget();
+    core::mem::forget(_vector);
 }
 
 pub const CreateEntries_kFreeListEntrySizeLog2: usize = 4;
 
-pub unsafe fn CreatePopulatedFreeList(ret: *mut FreeList, blocks: *const vector_Block) {
+pub unsafe fn CreatePopulatedFreeList(ret: *mut FreeList, blocks: *const __Cr_vector_Block_04348) {
     FreeList::ctor(ret);
-    for block in rt::each(vector_Block::begin_const(blocks).__i_, vector_Block::end_const(blocks).__i_) {
+    for block in
+        rt::each(__Cr_vector_Block_04348::begin_const(blocks).__i_, __Cr_vector_Block_04348::end_const(blocks).__i_)
+    {
         FreeList::Add(ret, FreeList_Block { address: Block::Address(block), size: Block::Size(block) });
     }
 }
@@ -143,9 +145,10 @@ impl FreeListTest_Empty_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/free-list-unittest.cc".as_ptr(),
                             __size_: 53,
+                            _of: std::marker::PhantomData,
                         },
                         73,
                         string::to_string_view({
@@ -256,7 +259,7 @@ pub unsafe fn start_FreeListTest_Empty_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_65c6);
-        string::ctor_0(t_1.p(), c"FreeListTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FreeListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Empty".as_ptr(),
@@ -269,7 +272,7 @@ pub unsafe fn start_FreeListTest_Empty_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/free-list-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -278,16 +281,19 @@ pub unsafe fn start_FreeListTest_Empty_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/cppgc/free-list-unittest.cc".as_ptr(),
                 71,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/cppgc/free-list-unittest.cc".as_ptr(),
                 71,
             ),
             unique_ptr_65c6::release({
-                *t_4.p() = make_unique_b9a1();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FreeListTest_Empty_Test>>(TestFactoryImpl::<
+                    FreeListTest_Empty_Test,
+                >::internal_new_9ed8e(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -341,7 +347,7 @@ impl FreeListTest_Add_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(blocks, vector_Block);
+        rt::local!(blocks, __Cr_vector_Block_04348);
         CreateEntries(blocks);
         let _blocks = rt::guard(blocks);
         rt::local!(list, FreeList);
@@ -362,9 +368,10 @@ impl FreeListTest_Add_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/free-list-unittest.cc".as_ptr(),
                             __size_: 53,
+                            _of: std::marker::PhantomData,
                         },
                         84,
                         string::to_string_view({
@@ -383,8 +390,8 @@ impl FreeListTest_Add_Test {
             }
         }
         let allocated_size = accumulate_12ac(
-            vector_Block::cbegin(blocks),
-            vector_Block::cend(blocks),
+            __Cr_vector_Block_04348::cbegin(blocks),
+            __Cr_vector_Block_04348::cend(blocks),
             0,
             FreeListTest_Add_Test_TestBody_Lambda { _empty: 0 },
         ) as usize;
@@ -426,7 +433,7 @@ pub unsafe fn start_FreeListTest_Add_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3a70);
-        string::ctor_0(t_1.p(), c"FreeListTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FreeListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Add".as_ptr(),
@@ -439,7 +446,7 @@ pub unsafe fn start_FreeListTest_Add_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/free-list-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -448,16 +455,19 @@ pub unsafe fn start_FreeListTest_Add_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/cppgc/free-list-unittest.cc".as_ptr(),
                 81,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/cppgc/free-list-unittest.cc".as_ptr(),
                 81,
             ),
             unique_ptr_3a70::release({
-                *t_4.p() = make_unique_b67d();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FreeListTest_Add_Test>>(TestFactoryImpl::<
+                    FreeListTest_Add_Test,
+                >::internal_new_bbc2e(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -527,7 +537,10 @@ impl FreeListTest_AddWasted_Test {
         rt::local!(buffer, rt::Align4<[u8; 8]>);
         FreeList::Add(
             list,
-            FreeList_Block { address: &raw mut (*buffer).0 as *mut rt::c_void, size: size_of::<[u8; 8]>() },
+            FreeList_Block {
+                address: &raw mut (*buffer).0 as *mut rt::c_void,
+                size: size_of::<[u8; size_of::<HeapObjectHeader>()]>(),
+            },
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -572,9 +585,10 @@ impl FreeListTest_AddWasted_Test {
                     AssertHelper::ctor_string_view(
                         t_6.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/free-list-unittest.cc".as_ptr(),
                             __size_: 53,
+                            _of: std::marker::PhantomData,
                         },
                         96,
                         string::to_string_view({
@@ -603,7 +617,7 @@ pub unsafe fn start_FreeListTest_AddWasted_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8789);
-        string::ctor_0(t_1.p(), c"FreeListTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FreeListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AddWasted".as_ptr(),
@@ -616,7 +630,7 @@ pub unsafe fn start_FreeListTest_AddWasted_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/free-list-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -625,16 +639,19 @@ pub unsafe fn start_FreeListTest_AddWasted_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/cppgc/free-list-unittest.cc".as_ptr(),
                 91,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/cppgc/free-list-unittest.cc".as_ptr(),
                 91,
             ),
             unique_ptr_8789::release({
-                *t_4.p() = __Cr_make_unique_cd4a_712_0cd4a();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FreeListTest_AddWasted_Test>>(TestFactoryImpl::<
+                    FreeListTest_AddWasted_Test,
+                >::internal_new_1c6db(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -688,7 +705,7 @@ impl FreeListTest_Clear_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(blocks, vector_Block);
+        rt::local!(blocks, __Cr_vector_Block_04348);
         CreateEntries(blocks);
         let _blocks = rt::guard(blocks);
         rt::local!(list, FreeList);
@@ -737,9 +754,10 @@ impl FreeListTest_Clear_Test {
                     AssertHelper::ctor_string_view(
                         t_6.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/free-list-unittest.cc".as_ptr(),
                             __size_: 53,
+                            _of: std::marker::PhantomData,
                         },
                         104,
                         string::to_string_view({
@@ -768,7 +786,7 @@ pub unsafe fn start_FreeListTest_Clear_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7dec);
-        string::ctor_0(t_1.p(), c"FreeListTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FreeListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Clear".as_ptr(),
@@ -781,7 +799,7 @@ pub unsafe fn start_FreeListTest_Clear_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/free-list-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -790,16 +808,19 @@ pub unsafe fn start_FreeListTest_Clear_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/cppgc/free-list-unittest.cc".as_ptr(),
                 99,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/cppgc/free-list-unittest.cc".as_ptr(),
                 99,
             ),
             unique_ptr_7dec::release({
-                *t_4.p() = make_unique_9e54();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FreeListTest_Clear_Test>>(TestFactoryImpl::<
+                    FreeListTest_Clear_Test,
+                >::internal_new_0247c(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -854,7 +875,7 @@ impl FreeListTest_Move_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::local!(blocks, vector_Block);
+            rt::local!(blocks, __Cr_vector_Block_04348);
             CreateEntries(blocks);
             let _blocks = rt::guard(blocks);
             rt::local!(list1, FreeList);
@@ -905,9 +926,10 @@ impl FreeListTest_Move_Test {
                         AssertHelper::ctor_string_view(
                             t_6.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/heap/cppgc/free-list-unittest.cc".as_ptr(),
                                 __size_: 53,
+                                _of: std::marker::PhantomData,
                             },
                             114,
                             string::to_string_view({
@@ -968,9 +990,10 @@ impl FreeListTest_Move_Test {
                         AssertHelper::ctor_string_view(
                             t_13.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/heap/cppgc/free-list-unittest.cc".as_ptr(),
                                 __size_: 53,
+                                _of: std::marker::PhantomData,
                             },
                             116,
                             string::to_string_view({
@@ -990,13 +1013,13 @@ impl FreeListTest_Move_Test {
             }
         }
         {
-            rt::local!(blocks1, vector_Block);
+            rt::local!(blocks1, __Cr_vector_Block_04348);
             CreateEntries(blocks1);
             let _blocks1 = rt::guard(blocks1);
             rt::local!(list1, FreeList);
             CreatePopulatedFreeList(list1, blocks1);
             let expected_size = FreeList::Size(list1);
-            rt::local!(blocks2, vector_Block);
+            rt::local!(blocks2, __Cr_vector_Block_04348);
             CreateEntries(blocks2);
             let _blocks2 = rt::guard(blocks2);
             rt::local!(list2, FreeList);
@@ -1045,9 +1068,10 @@ impl FreeListTest_Move_Test {
                         AssertHelper::ctor_string_view(
                             t_20.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/heap/cppgc/free-list-unittest.cc".as_ptr(),
                                 __size_: 53,
+                                _of: std::marker::PhantomData,
                             },
                             128,
                             string::to_string_view({
@@ -1108,9 +1132,10 @@ impl FreeListTest_Move_Test {
                         AssertHelper::ctor_string_view(
                             t_27.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/heap/cppgc/free-list-unittest.cc".as_ptr(),
                                 __size_: 53,
+                                _of: std::marker::PhantomData,
                             },
                             130,
                             string::to_string_view({
@@ -1140,7 +1165,7 @@ pub unsafe fn start_FreeListTest_Move_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e428);
-        string::ctor_0(t_1.p(), c"FreeListTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FreeListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Move".as_ptr(),
@@ -1153,7 +1178,7 @@ pub unsafe fn start_FreeListTest_Move_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/free-list-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1162,16 +1187,19 @@ pub unsafe fn start_FreeListTest_Move_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/cppgc/free-list-unittest.cc".as_ptr(),
                 107,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/cppgc/free-list-unittest.cc".as_ptr(),
                 107,
             ),
             unique_ptr_e428::release({
-                *t_4.p() = __Cr_make_unique_c9a8_712_8c9a8();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FreeListTest_Move_Test>>(TestFactoryImpl::<
+                    FreeListTest_Move_Test,
+                >::internal_new_45674(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1225,13 +1253,13 @@ impl FreeListTest_Append_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(blocks1, vector_Block);
+        rt::local!(blocks1, __Cr_vector_Block_04348);
         CreateEntries(blocks1);
         let _blocks1 = rt::guard(blocks1);
         rt::local!(list1, FreeList);
         CreatePopulatedFreeList(list1, blocks1);
         let list1_size = FreeList::Size(list1);
-        rt::local!(blocks2, vector_Block);
+        rt::local!(blocks2, __Cr_vector_Block_04348);
         CreateEntries(blocks2);
         let _blocks2 = rt::guard(blocks2);
         rt::local!(list2, FreeList);
@@ -1281,9 +1309,10 @@ impl FreeListTest_Append_Test {
                     AssertHelper::ctor_string_view(
                         t_6.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/free-list-unittest.cc".as_ptr(),
                             __size_: 53,
+                            _of: std::marker::PhantomData,
                         },
                         145,
                         string::to_string_view({
@@ -1344,9 +1373,10 @@ impl FreeListTest_Append_Test {
                     AssertHelper::ctor_string_view(
                         t_13.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/free-list-unittest.cc".as_ptr(),
                             __size_: 53,
+                            _of: std::marker::PhantomData,
                         },
                         147,
                         string::to_string_view({
@@ -1375,7 +1405,7 @@ pub unsafe fn start_FreeListTest_Append_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5417);
-        string::ctor_0(t_1.p(), c"FreeListTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FreeListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Append".as_ptr(),
@@ -1388,7 +1418,7 @@ pub unsafe fn start_FreeListTest_Append_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/free-list-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1397,16 +1427,19 @@ pub unsafe fn start_FreeListTest_Append_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/cppgc/free-list-unittest.cc".as_ptr(),
                 134,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/cppgc/free-list-unittest.cc".as_ptr(),
                 134,
             ),
             unique_ptr_5417::release({
-                *t_4.p() = make_unique_bdd9();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FreeListTest_Append_Test>>(TestFactoryImpl::<
+                    FreeListTest_Append_Test,
+                >::internal_new_0588e(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1460,12 +1493,12 @@ impl FreeListTest_Contains_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(blocks, vector_Block);
+        rt::local!(blocks, __Cr_vector_Block_04348);
         CreateEntries(blocks);
         let _blocks = rt::guard(blocks);
         rt::local!(list, FreeList);
         CreatePopulatedFreeList(list, blocks);
-        for block in rt::each(vector_Block::begin(blocks).__i_, vector_Block::end(blocks).__i_) {
+        for block in rt::each(__Cr_vector_Block_04348::begin(blocks).__i_, __Cr_vector_Block_04348::end(blocks).__i_) {
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(FreeList::ContainsForTesting(
@@ -1485,9 +1518,10 @@ impl FreeListTest_Contains_Test {
                         AssertHelper::ctor_string_view(
                             t_3.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/heap/cppgc/free-list-unittest.cc".as_ptr(),
                                 __size_: 53,
+                                _of: std::marker::PhantomData,
                             },
                             164,
                             string::to_string_view({
@@ -1517,7 +1551,7 @@ pub unsafe fn start_FreeListTest_Contains_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f33c);
-        string::ctor_0(t_1.p(), c"FreeListTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FreeListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Contains".as_ptr(),
@@ -1530,7 +1564,7 @@ pub unsafe fn start_FreeListTest_Contains_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/free-list-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1539,16 +1573,19 @@ pub unsafe fn start_FreeListTest_Contains_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/cppgc/free-list-unittest.cc".as_ptr(),
                 159,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/cppgc/free-list-unittest.cc".as_ptr(),
                 159,
             ),
             unique_ptr_f33c::release({
-                *t_4.p() = make_unique_d841();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FreeListTest_Contains_Test>>(TestFactoryImpl::<
+                    FreeListTest_Contains_Test,
+                >::internal_new_ce9eb(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1602,20 +1639,20 @@ impl FreeListTest_Allocate_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut blocks = vector_Block::new();
+        let mut blocks = __Cr_vector_Block_04348::new();
         let _blocks = rt::guard(&raw mut blocks);
-        vector_Block::reserve(&raw mut blocks, kPageSizeLog2);
+        __Cr_vector_Block_04348::__Cr_reserve_usize_e94e0(&raw mut blocks, kPageSizeLog2);
         for i in FreeListTest_Allocate_Test_TestBody_kFreeListEntrySizeLog2..kPageSizeLog2 {
-            vector_Block::emplace_back_usize(&raw mut blocks, &mut 1usize.wrapping_shl(i as u32));
+            __Cr_vector_Block_04348::emplace_back_usize(&raw mut blocks, &mut 1usize.wrapping_shl(i as u32));
         }
         rt::local!(list, FreeList);
         CreatePopulatedFreeList(list, &raw const blocks);
         // Try allocate from the biggest block.
-        let range_1 = Reversed_vector_Block(&raw mut blocks);
-        let mut begin_1: reverse_iterator___wrap_iter_Block_ptr = range_1.begin();
-        let end_1: reverse_iterator___wrap_iter_Block_ptr = range_1.end();
-        while op_ne_7b46(begin_1, end_1) {
-            let block: *const Block = begin_1.op_deref();
+        let range_1 = base_Reversed_T_104_3096f::<Block>(&raw mut blocks);
+        let mut begin_1 = range_1.base_begin_const_9c209();
+        let end_1 = range_1.base_end_const_3780d();
+        while __Cr_op_ne_T_T_222_5f9c1::<Block>(begin_1, end_1) {
+            let block = begin_1.__Cr_op_deref_const_390b9() as *const Block;
             let result = FreeList::Allocate(list, Block::Size(block));
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -1671,7 +1708,7 @@ impl FreeListTest_Allocate_Test {
                     }
                 }
             }
-            reverse_iterator___wrap_iter_Block_ptr::op_inc(&raw mut begin_1);
+            reverse_iterator::<__wrap_iter<*mut Block>>::__Cr_op_inc_993af(&raw mut begin_1);
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1716,9 +1753,10 @@ impl FreeListTest_Allocate_Test {
                     AssertHelper::ctor_string_view(
                         t_12.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/free-list-unittest.cc".as_ptr(),
                             __size_: 53,
+                            _of: std::marker::PhantomData,
                         },
                         188,
                         string::to_string_view({
@@ -1803,7 +1841,7 @@ pub unsafe fn start_FreeListTest_Allocate_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1a05);
-        string::ctor_0(t_1.p(), c"FreeListTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"FreeListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Allocate".as_ptr(),
@@ -1816,7 +1854,7 @@ pub unsafe fn start_FreeListTest_Allocate_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/free-list-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1825,16 +1863,19 @@ pub unsafe fn start_FreeListTest_Allocate_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/cppgc/free-list-unittest.cc".as_ptr(),
                 168,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/cppgc/free-list-unittest.cc".as_ptr(),
                 168,
             ),
             unique_ptr_1a05::release({
-                *t_4.p() = make_unique_e3d2();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<FreeListTest_Allocate_Test>>(TestFactoryImpl::<
+                    FreeListTest_Allocate_Test,
+                >::internal_new_00c6b(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

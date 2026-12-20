@@ -65,52 +65,120 @@
 //
 // From third_party/abseil-cpp/absl/status/status.cc, third_party/abseil-cpp/absl/status/status.h
 
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_i8_char_traits_i8_allocator_i8, ostream};
 use crate::imports::{
     StrAppend_string_ptr_AlphaNum_ref_AlphaNum_ref, StrCat, StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref, StrError,
 };
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::unique_ptr_Payloads;
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::optional_Cord;
-use crate::lib::__ostream::basic_ostream::{op_shl_i8_char_traits_i8_allocator_i8, ostream};
+use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_Cord_0};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::lib::third_party::abseil_cpp::absl::base::no_destructor::NoDestructor_string;
+use crate::lib::string_view::basic_string_view;
+use crate::lib::third_party::abseil_cpp::absl::base::no_destructor::NoDestructor;
 use crate::lib::third_party::abseil_cpp::absl::functional::function_ref::absl_FunctionRef_fn_99a9d;
 use crate::lib::third_party::abseil_cpp::absl::strings::cord::Cord;
 use crate::lib::third_party::abseil_cpp::absl::strings::str_cat::AlphaNum;
 use crate::lib::third_party::abseil_cpp::absl::types::source_location::SourceLocation;
 use crate::third_party::abseil_cpp::absl::status::internal::status_internal::{MapToLocalCode, StatusRep};
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::copies::third_party::abseil_cpp::absl::status::status::{
-    MakeErrorFromStringView_11, MakeErrorFromStringView_2, MakeErrorFromStringView_3, MakeErrorFromStringView_8,
-    MakeErrorFromStringView_9,
-};
 
 pub unsafe fn StatusCodeToString(ret: *mut string, code: StatusCode) {
-    string::ctor_string_view_0(ret, StatusCodeToStringView(code), rt::zeroed!(allocator_i8));
+    string::ctor_string_view_0(ret, StatusCodeToStringView(code), rt::zeroed!(allocator<i8>));
 }
 
-pub unsafe fn StatusCodeToStringView(code: StatusCode) -> string_view {
+pub unsafe fn StatusCodeToStringView(code: StatusCode) -> basic_string_view<i8, char_traits_i8> {
     match code {
-        status_code::kOk => string_view { __data_: c"OK".as_ptr(), __size_: 2 },
-        status_code::kCancelled => string_view { __data_: c"CANCELLED".as_ptr(), __size_: 9 },
-        status_code::kUnknown => string_view { __data_: c"UNKNOWN".as_ptr(), __size_: 7 },
-        status_code::kInvalidArgument => string_view { __data_: c"INVALID_ARGUMENT".as_ptr(), __size_: 16 },
-        status_code::kDeadlineExceeded => string_view { __data_: c"DEADLINE_EXCEEDED".as_ptr(), __size_: 17 },
-        status_code::kNotFound => string_view { __data_: c"NOT_FOUND".as_ptr(), __size_: 9 },
-        status_code::kAlreadyExists => string_view { __data_: c"ALREADY_EXISTS".as_ptr(), __size_: 14 },
-        status_code::kPermissionDenied => string_view { __data_: c"PERMISSION_DENIED".as_ptr(), __size_: 17 },
-        status_code::kUnauthenticated => string_view { __data_: c"UNAUTHENTICATED".as_ptr(), __size_: 15 },
-        status_code::kResourceExhausted => string_view { __data_: c"RESOURCE_EXHAUSTED".as_ptr(), __size_: 18 },
-        status_code::kFailedPrecondition => string_view { __data_: c"FAILED_PRECONDITION".as_ptr(), __size_: 19 },
-        status_code::kAborted => string_view { __data_: c"ABORTED".as_ptr(), __size_: 7 },
-        status_code::kOutOfRange => string_view { __data_: c"OUT_OF_RANGE".as_ptr(), __size_: 12 },
-        status_code::kUnimplemented => string_view { __data_: c"UNIMPLEMENTED".as_ptr(), __size_: 13 },
-        status_code::kInternal => string_view { __data_: c"INTERNAL".as_ptr(), __size_: 8 },
-        status_code::kUnavailable => string_view { __data_: c"UNAVAILABLE".as_ptr(), __size_: 11 },
-        status_code::kDataLoss => string_view { __data_: c"DATA_LOSS".as_ptr(), __size_: 9 },
-        _ => string_view { __data_: rt::EMPTY.as_ptr(), __size_: 0 },
+        status_code::kOk => basic_string_view::<i8, char_traits_i8> {
+            __data_: c"OK".as_ptr(),
+            __size_: 2,
+            _of: std::marker::PhantomData,
+        },
+        status_code::kCancelled => basic_string_view::<i8, char_traits_i8> {
+            __data_: c"CANCELLED".as_ptr(),
+            __size_: 9,
+            _of: std::marker::PhantomData,
+        },
+        status_code::kUnknown => basic_string_view::<i8, char_traits_i8> {
+            __data_: c"UNKNOWN".as_ptr(),
+            __size_: 7,
+            _of: std::marker::PhantomData,
+        },
+        status_code::kInvalidArgument => basic_string_view::<i8, char_traits_i8> {
+            __data_: c"INVALID_ARGUMENT".as_ptr(),
+            __size_: 16,
+            _of: std::marker::PhantomData,
+        },
+        status_code::kDeadlineExceeded => basic_string_view::<i8, char_traits_i8> {
+            __data_: c"DEADLINE_EXCEEDED".as_ptr(),
+            __size_: 17,
+            _of: std::marker::PhantomData,
+        },
+        status_code::kNotFound => basic_string_view::<i8, char_traits_i8> {
+            __data_: c"NOT_FOUND".as_ptr(),
+            __size_: 9,
+            _of: std::marker::PhantomData,
+        },
+        status_code::kAlreadyExists => basic_string_view::<i8, char_traits_i8> {
+            __data_: c"ALREADY_EXISTS".as_ptr(),
+            __size_: 14,
+            _of: std::marker::PhantomData,
+        },
+        status_code::kPermissionDenied => basic_string_view::<i8, char_traits_i8> {
+            __data_: c"PERMISSION_DENIED".as_ptr(),
+            __size_: 17,
+            _of: std::marker::PhantomData,
+        },
+        status_code::kUnauthenticated => basic_string_view::<i8, char_traits_i8> {
+            __data_: c"UNAUTHENTICATED".as_ptr(),
+            __size_: 15,
+            _of: std::marker::PhantomData,
+        },
+        status_code::kResourceExhausted => basic_string_view::<i8, char_traits_i8> {
+            __data_: c"RESOURCE_EXHAUSTED".as_ptr(),
+            __size_: 18,
+            _of: std::marker::PhantomData,
+        },
+        status_code::kFailedPrecondition => basic_string_view::<i8, char_traits_i8> {
+            __data_: c"FAILED_PRECONDITION".as_ptr(),
+            __size_: 19,
+            _of: std::marker::PhantomData,
+        },
+        status_code::kAborted => basic_string_view::<i8, char_traits_i8> {
+            __data_: c"ABORTED".as_ptr(),
+            __size_: 7,
+            _of: std::marker::PhantomData,
+        },
+        status_code::kOutOfRange => basic_string_view::<i8, char_traits_i8> {
+            __data_: c"OUT_OF_RANGE".as_ptr(),
+            __size_: 12,
+            _of: std::marker::PhantomData,
+        },
+        status_code::kUnimplemented => basic_string_view::<i8, char_traits_i8> {
+            __data_: c"UNIMPLEMENTED".as_ptr(),
+            __size_: 13,
+            _of: std::marker::PhantomData,
+        },
+        status_code::kInternal => basic_string_view::<i8, char_traits_i8> {
+            __data_: c"INTERNAL".as_ptr(),
+            __size_: 8,
+            _of: std::marker::PhantomData,
+        },
+        status_code::kUnavailable => basic_string_view::<i8, char_traits_i8> {
+            __data_: c"UNAVAILABLE".as_ptr(),
+            __size_: 11,
+            _of: std::marker::PhantomData,
+        },
+        status_code::kDataLoss => basic_string_view::<i8, char_traits_i8> {
+            __data_: c"DATA_LOSS".as_ptr(),
+            __size_: 9,
+            _of: std::marker::PhantomData,
+        },
+        _ => basic_string_view::<i8, char_traits_i8> {
+            __data_: rt::EMPTY.as_ptr(),
+            __size_: 0,
+            _of: std::marker::PhantomData,
+        },
     }
 }
 
@@ -123,61 +191,61 @@ pub unsafe fn op_shl(os: *mut ostream, code: StatusCode) -> *mut ostream {
 impl Status {
     pub unsafe fn EmptyString() -> *const string {
         if Status_EmptyString_kEmpty_guard.begin() {
-            NoDestructor_string::ctor_0(Status_EmptyString_kEmpty.start());
+            NoDestructor::<string, 24>::absl_ctor_0_121_eb742(Status_EmptyString_kEmpty.start());
             Status_EmptyString_kEmpty_guard.end();
         }
-        NoDestructor_string::get(Status_EmptyString_kEmpty.p())
+        NoDestructor::<string, 24>::get_const(Status_EmptyString_kEmpty.p())
     }
 }
 
-pub static Status_EmptyString_kEmpty: rt::Late<NoDestructor_string> = rt::Late::zeroed();
+pub static Status_EmptyString_kEmpty: rt::Late<NoDestructor<string, 24>> = rt::Late::zeroed();
 
 pub static Status_EmptyString_kEmpty_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 impl Status {
     pub unsafe fn MovedFromString() -> *const string {
         if Status_MovedFromString_kMovedFrom_guard.begin() {
-            NoDestructor_string::ctor_i8_array_ref_0(
+            NoDestructor::<string, 24>::ctor_i8_array_ref_0(
                 Status_MovedFromString_kMovedFrom.start(),
                 Status_kMovedFromString.p(),
             );
             Status_MovedFromString_kMovedFrom_guard.end();
         }
-        NoDestructor_string::get(Status_MovedFromString_kMovedFrom.p())
+        NoDestructor::<string, 24>::get_const(Status_MovedFromString_kMovedFrom.p())
     }
 }
 
-pub static Status_MovedFromString_kMovedFrom: rt::Late<NoDestructor_string> = rt::Late::zeroed();
+pub static Status_MovedFromString_kMovedFrom: rt::Late<NoDestructor<string, 24>> = rt::Late::zeroed();
 
 pub static Status_MovedFromString_kMovedFrom_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 impl Status {
-    pub unsafe fn MakeNonOkStatusWithOkCode(ret: *mut Self, message: string_view) {
+    pub unsafe fn MakeNonOkStatusWithOkCode(ret: *mut Self, message: basic_string_view<i8, char_traits_i8>) {
         let p_1 = rt::operator_new(size_of::<StatusRep>()) as *mut StatusRep;
         StatusRep::ctor(
             p_1,
             status_code::kOk,
             message,
-            unique_ptr_Payloads::new_default_delete_Payloads_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            unique_ptr_Payloads::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
         );
         *ret = Self::new_usize(Self::PointerToRep(p_1));
     }
 }
 
 pub unsafe fn MakeStatusRepImpl_string_ref(inlined_rep: usize, msg: *mut string, loc: SourceLocation) -> usize {
-    let ok: bool = inlined_rep == Status::CodeToInlinedRep(status_code::kOk);
+    let ok = inlined_rep == Status::CodeToInlinedRep(status_code::kOk);
     if ok {
         return inlined_rep;
     }
-    if string::empty(msg) {
+    if string::__Cr_empty_const_672c8(msg) {
         return inlined_rep;
     }
-    let rep: *mut StatusRep = rt::operator_new(size_of::<StatusRep>()) as *mut StatusRep;
+    let rep = rt::operator_new(size_of::<StatusRep>()) as *mut StatusRep;
     StatusRep::ctor_string_void(
         rep,
         Status::InlinedRepToCode(inlined_rep),
         msg,
-        unique_ptr_Payloads::new_default_delete_Payloads_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+        unique_ptr_Payloads::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
     );
     if *loc.file_name().add(0) != 0 {
         StatusRep::AddSourceLocation(rep, loc);
@@ -185,20 +253,24 @@ pub unsafe fn MakeStatusRepImpl_string_ref(inlined_rep: usize, msg: *mut string,
     Status::PointerToRep(rep)
 }
 
-pub unsafe fn MakeStatusRepImpl_string_view(inlined_rep: usize, msg: string_view, loc: SourceLocation) -> usize {
-    let ok: bool = inlined_rep == Status::CodeToInlinedRep(status_code::kOk);
+pub unsafe fn MakeStatusRepImpl_string_view(
+    inlined_rep: usize,
+    msg: basic_string_view<i8, char_traits_i8>,
+    loc: SourceLocation,
+) -> usize {
+    let ok = inlined_rep == Status::CodeToInlinedRep(status_code::kOk);
     if ok {
         return inlined_rep;
     }
-    if msg.__Cr_empty_const_13357() {
+    if msg.empty() {
         return inlined_rep;
     }
-    let rep: *mut StatusRep = rt::operator_new(size_of::<StatusRep>()) as *mut StatusRep;
+    let rep = rt::operator_new(size_of::<StatusRep>()) as *mut StatusRep;
     StatusRep::ctor(
         rep,
         Status::InlinedRepToCode(inlined_rep),
         msg,
-        unique_ptr_Payloads::new_default_delete_Payloads_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+        unique_ptr_Payloads::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
     );
     if *loc.file_name().add(0) != 0 {
         StatusRep::AddSourceLocation(rep, loc);
@@ -207,7 +279,11 @@ pub unsafe fn MakeStatusRepImpl_string_view(inlined_rep: usize, msg: string_view
 }
 
 impl Status {
-    pub unsafe fn MakeRepFromStringView(inlined_rep: usize, msg: string_view, loc: SourceLocation) -> usize {
+    pub unsafe fn MakeRepFromStringView(
+        inlined_rep: usize,
+        msg: basic_string_view<i8, char_traits_i8>,
+        loc: SourceLocation,
+    ) -> usize {
         MakeStatusRepImpl_string_view(inlined_rep, msg, loc)
     }
 
@@ -227,15 +303,15 @@ impl Status {
         Self::PointerToRep(rep_ptr)
     }
 
-    pub unsafe fn WithContextImpl(rep: usize, context: string_view) -> usize {
-        if context.__Cr_empty_const_13357() {
+    pub unsafe fn WithContextImpl(rep: usize, context: basic_string_view<i8, char_traits_i8>) -> usize {
+        if context.empty() {
             return rep;
         }
         let rep_ptr = Self::PrepareToModify(rep);
-        if string::empty(&raw const (*rep_ptr).message_) {
+        if string::__Cr_empty_const_672c8(&raw const (*rep_ptr).message_) {
             {
                 rt::temp!(t_1, string);
-                string::ctor_string_view_0(t_1.p(), context, rt::zeroed!(allocator_i8));
+                string::ctor_string_view_0(t_1.p(), context, rt::zeroed!(allocator<i8>));
                 string::__Cr_op_assign_string_ref_7549b(&raw mut (*rep_ptr).message_, t_1.live());
             }
         } else {
@@ -254,8 +330,8 @@ impl Status {
             StatusRep::ctor(
                 p_1,
                 Self::InlinedRepToCode(rep),
-                string_view::__Cr_new_41bb1(),
-                unique_ptr_Payloads::new_default_delete_Payloads_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+                basic_string_view::<i8, char_traits_i8>::new(),
+                unique_ptr_Payloads::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
             );
             return p_1;
         }
@@ -285,133 +361,21 @@ pub unsafe fn op_shl_Status_ref(os: *mut ostream, x: *const Status) -> *mut ostr
 }
 
 // We use an int in the template parameter to shorten mangled names.
-pub unsafe fn MakeErrorStringViewImpl_10(ret: *mut Status, message: string_view, loc: SourceLocation) {
-    *ret = Status::new_StatusCode_string_view_SourceLocation(10, message, loc);
-}
-
-pub unsafe fn MakeErrorStringViewImpl_11(ret: *mut Status, message: string_view, loc: SourceLocation) {
-    *ret = Status::new_StatusCode_string_view_SourceLocation(11, message, loc);
-}
-
-pub unsafe fn MakeErrorStringViewImpl_12(ret: *mut Status, message: string_view, loc: SourceLocation) {
-    *ret = Status::new_StatusCode_string_view_SourceLocation(12, message, loc);
-}
-
-pub unsafe fn MakeErrorStringViewImpl_13(ret: *mut Status, message: string_view, loc: SourceLocation) {
-    *ret = Status::new_StatusCode_string_view_SourceLocation(13, message, loc);
-}
-
-pub unsafe fn MakeErrorStringViewImpl_14(ret: *mut Status, message: string_view, loc: SourceLocation) {
-    *ret = Status::new_StatusCode_string_view_SourceLocation(14, message, loc);
-}
-
-pub unsafe fn MakeErrorStringViewImpl_15(ret: *mut Status, message: string_view, loc: SourceLocation) {
-    *ret = Status::new_StatusCode_string_view_SourceLocation(15, message, loc);
-}
-
-pub unsafe fn MakeErrorStringViewImpl_16(ret: *mut Status, message: string_view, loc: SourceLocation) {
-    *ret = Status::new_StatusCode_string_view_SourceLocation(16, message, loc);
-}
-
-pub unsafe fn MakeErrorStringViewImpl_1(ret: *mut Status, message: string_view, loc: SourceLocation) {
-    *ret = Status::new_StatusCode_string_view_SourceLocation(1, message, loc);
-}
-
-pub unsafe fn MakeErrorStringViewImpl_2(ret: *mut Status, message: string_view, loc: SourceLocation) {
-    *ret = Status::new_StatusCode_string_view_SourceLocation(2, message, loc);
-}
-
-pub unsafe fn MakeErrorStringViewImpl_3(ret: *mut Status, message: string_view, loc: SourceLocation) {
-    *ret = Status::new_StatusCode_string_view_SourceLocation(3, message, loc);
-}
-
-pub unsafe fn MakeErrorStringViewImpl_4(ret: *mut Status, message: string_view, loc: SourceLocation) {
-    *ret = Status::new_StatusCode_string_view_SourceLocation(4, message, loc);
-}
-
-pub unsafe fn MakeErrorStringViewImpl_5(ret: *mut Status, message: string_view, loc: SourceLocation) {
-    *ret = Status::new_StatusCode_string_view_SourceLocation(5, message, loc);
-}
-
-pub unsafe fn MakeErrorStringViewImpl_6(ret: *mut Status, message: string_view, loc: SourceLocation) {
-    *ret = Status::new_StatusCode_string_view_SourceLocation(6, message, loc);
-}
-
-pub unsafe fn MakeErrorStringViewImpl_7(ret: *mut Status, message: string_view, loc: SourceLocation) {
-    *ret = Status::new_StatusCode_string_view_SourceLocation(7, message, loc);
-}
-
-pub unsafe fn MakeErrorStringViewImpl_8(ret: *mut Status, message: string_view, loc: SourceLocation) {
-    *ret = Status::new_StatusCode_string_view_SourceLocation(8, message, loc);
-}
-
-pub unsafe fn MakeErrorStringViewImpl_9(ret: *mut Status, message: string_view, loc: SourceLocation) {
-    *ret = Status::new_StatusCode_string_view_SourceLocation(9, message, loc);
+pub unsafe fn MakeErrorStringViewImpl<const error_code: i32>(
+    ret: *mut Status,
+    message: basic_string_view<i8, char_traits_i8>,
+    loc: SourceLocation,
+) {
+    *ret = Status::new_StatusCode_string_view_SourceLocation(error_code, message, loc);
 }
 
 // We use an int in the template parameter to shorten mangled names.
-pub unsafe fn MakeErrorStringRvalueImpl_10(ret: *mut Status, message: *mut string, loc: SourceLocation) {
-    *ret = Status::new_string_void(10, message, loc);
-}
-
-pub unsafe fn MakeErrorStringRvalueImpl_11(ret: *mut Status, message: *mut string, loc: SourceLocation) {
-    *ret = Status::new_string_void(11, message, loc);
-}
-
-pub unsafe fn MakeErrorStringRvalueImpl_12(ret: *mut Status, message: *mut string, loc: SourceLocation) {
-    *ret = Status::new_string_void(12, message, loc);
-}
-
-pub unsafe fn MakeErrorStringRvalueImpl_13(ret: *mut Status, message: *mut string, loc: SourceLocation) {
-    *ret = Status::new_string_void(13, message, loc);
-}
-
-pub unsafe fn MakeErrorStringRvalueImpl_14(ret: *mut Status, message: *mut string, loc: SourceLocation) {
-    *ret = Status::new_string_void(14, message, loc);
-}
-
-pub unsafe fn MakeErrorStringRvalueImpl_15(ret: *mut Status, message: *mut string, loc: SourceLocation) {
-    *ret = Status::new_string_void(15, message, loc);
-}
-
-pub unsafe fn MakeErrorStringRvalueImpl_16(ret: *mut Status, message: *mut string, loc: SourceLocation) {
-    *ret = Status::new_string_void(16, message, loc);
-}
-
-pub unsafe fn MakeErrorStringRvalueImpl_1(ret: *mut Status, message: *mut string, loc: SourceLocation) {
-    *ret = Status::new_string_void(1, message, loc);
-}
-
-pub unsafe fn MakeErrorStringRvalueImpl_2(ret: *mut Status, message: *mut string, loc: SourceLocation) {
-    *ret = Status::new_string_void(2, message, loc);
-}
-
-pub unsafe fn MakeErrorStringRvalueImpl_3(ret: *mut Status, message: *mut string, loc: SourceLocation) {
-    *ret = Status::new_string_void(3, message, loc);
-}
-
-pub unsafe fn MakeErrorStringRvalueImpl_4(ret: *mut Status, message: *mut string, loc: SourceLocation) {
-    *ret = Status::new_string_void(4, message, loc);
-}
-
-pub unsafe fn MakeErrorStringRvalueImpl_5(ret: *mut Status, message: *mut string, loc: SourceLocation) {
-    *ret = Status::new_string_void(5, message, loc);
-}
-
-pub unsafe fn MakeErrorStringRvalueImpl_6(ret: *mut Status, message: *mut string, loc: SourceLocation) {
-    *ret = Status::new_string_void(6, message, loc);
-}
-
-pub unsafe fn MakeErrorStringRvalueImpl_7(ret: *mut Status, message: *mut string, loc: SourceLocation) {
-    *ret = Status::new_string_void(7, message, loc);
-}
-
-pub unsafe fn MakeErrorStringRvalueImpl_8(ret: *mut Status, message: *mut string, loc: SourceLocation) {
-    *ret = Status::new_string_void(8, message, loc);
-}
-
-pub unsafe fn MakeErrorStringRvalueImpl_9(ret: *mut Status, message: *mut string, loc: SourceLocation) {
-    *ret = Status::new_string_void(9, message, loc);
+pub unsafe fn MakeErrorStringRvalueImpl<const error_code: i32>(
+    ret: *mut Status,
+    message: *mut string,
+    loc: SourceLocation,
+) {
+    *ret = Status::new_string_void(error_code, message, loc);
 }
 
 pub unsafe fn IsAborted(status: *const Status) -> bool { Status::code(status) == status_code::kAborted }
@@ -475,7 +439,11 @@ pub unsafe fn ErrnoToStatusCode(error_number: i32) -> StatusCode {
     }
 }
 
-pub unsafe fn MessageForErrnoToStatus(ret: *mut string, error_number: i32, message: string_view) {
+pub unsafe fn MessageForErrnoToStatus(
+    ret: *mut string,
+    error_number: i32,
+    message: basic_string_view<i8, char_traits_i8>,
+) {
     {
         rt::temp!(t_1, string);
         StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref(
@@ -490,7 +458,12 @@ pub unsafe fn MessageForErrnoToStatus(ret: *mut string, error_number: i32, messa
     }
 }
 
-pub unsafe fn ErrnoToStatus(ret: *mut Status, error_number: i32, message: string_view, loc: SourceLocation) {
+pub unsafe fn ErrnoToStatus(
+    ret: *mut Status,
+    error_number: i32,
+    message: basic_string_view<i8, char_traits_i8>,
+    loc: SourceLocation,
+) {
     *ret = {
         rt::temp!(t_1, string);
         Status::new_string_void(
@@ -508,7 +481,7 @@ pub unsafe fn StatusMessageAsCStr(status: *const Status) -> *const i8 {
     // As an internal implementation detail, we guarantee that if status.message()
     // is non-empty, then the resulting string_view is null terminated.
     let sv_message = Status::message(status);
-    if sv_message.__Cr_empty_const_13357() { rt::EMPTY.as_ptr() } else { sv_message.__Cr_data_const_6cc5d() }
+    if sv_message.empty() { rt::EMPTY.as_ptr() } else { sv_message.data() }
 }
 
 // absl::StatusCode
@@ -717,7 +690,7 @@ impl Status {
     #[inline]
     pub unsafe fn new_StatusCode_string_view_SourceLocation(
         code: StatusCode,
-        msg: string_view,
+        msg: basic_string_view<i8, char_traits_i8>,
         loc: SourceLocation,
     ) -> Self {
         Self::new_usize(Self::MakeRepFromStringView(Self::CodeToInlinedRep(code), msg, loc))
@@ -789,36 +762,40 @@ impl Status {
     }
 
     #[inline]
-    pub unsafe fn message(this: *const Self) -> string_view {
+    pub unsafe fn message(this: *const Self) -> basic_string_view<i8, char_traits_i8> {
         if !Self::IsInlined((*this).rep_) {
             string::to_string_view(StatusRep::message(Self::RepToPointer((*this).rep_)))
         } else if Self::IsMovedFrom((*this).rep_) {
-            string_view::__Cr_new_i8_ptr_1bb49(Status_kMovedFromString.p() as *const i8)
+            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(Status_kMovedFromString.p() as *const i8)
         } else {
-            string_view::__Cr_new_41bb1()
+            basic_string_view::<i8, char_traits_i8>::new()
         }
     }
 
     #[inline]
     pub unsafe fn ToString(ret: *mut string, this: *const Self, mode: StatusToStringMode) {
         if Self::ok(this) {
-            string::ctor_0(ret, c"OK".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(ret, c"OK".as_ptr(), rt::zeroed!(allocator<i8>));
         } else {
             Self::ToStringSlow(ret, (*this).rep_, mode);
         }
     }
 
     #[inline]
-    pub unsafe fn GetPayload(ret: *mut optional_Cord, this: *const Self, type_url: string_view) {
+    pub unsafe fn GetPayload(
+        ret: *mut __Cr_optional_695cf<Cord, __optional_move_base_Cord_0>,
+        this: *const Self,
+        type_url: basic_string_view<i8, char_traits_i8>,
+    ) {
         if Self::IsInlined((*this).rep_) {
-            *ret = optional_Cord::new(nullopt);
+            *ret = __Cr_optional_695cf::<Cord, __optional_move_base_Cord_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
         }
         StatusRep::GetPayload(ret, Self::RepToPointer((*this).rep_), type_url);
     }
 
     #[inline]
-    pub unsafe fn SetPayload(this: *mut Self, type_url: string_view, payload: *mut Cord) {
+    pub unsafe fn SetPayload(this: *mut Self, type_url: basic_string_view<i8, char_traits_i8>, payload: *mut Cord) {
         if Self::ok(this) {
             return;
         }
@@ -874,51 +851,79 @@ impl Status {
 #[inline]
 pub unsafe fn OkStatus(ret: *mut Status) { *ret = Status::new(); }
 
-pub unsafe fn MakeErrorFromStringView_13(ret: *mut Status, message: string_view, loc: SourceLocation) {
-    MakeErrorStringViewImpl_13(ret, message, loc);
+pub unsafe fn MakeErrorFromStringView<const error_code: i32>(
+    ret: *mut Status,
+    message: basic_string_view<i8, char_traits_i8>,
+    loc: SourceLocation,
+) {
+    MakeErrorStringViewImpl::<error_code>(ret, message, loc);
     let _out = rt::guard(ret);
     // -Wassume warning complains about potential side effects of `ok()`, so use a
     // local to avoid that.
-    _out.forget();
+    core::mem::forget(_out);
+}
+
+pub unsafe fn MakeErrorFromStringRvalue<const error_code: i32>(
+    ret: *mut Status,
+    message: *mut string,
+    loc: SourceLocation,
+) {
+    MakeErrorStringRvalueImpl::<error_code>(ret, message, loc);
+    let _out = rt::guard(ret);
+    // -Wassume warning complains about potential side effects of `ok()`, so use a
+    // local to avoid that.
+    core::mem::forget(_out);
 }
 
 // FailedPreconditionError
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn FailedPreconditionError(ret: *mut Status, message: string_view, loc: SourceLocation) {
-    MakeErrorFromStringView_9(ret, message, loc);
+pub unsafe fn FailedPreconditionError(
+    ret: *mut Status,
+    message: basic_string_view<i8, char_traits_i8>,
+    loc: SourceLocation,
+) {
+    MakeErrorFromStringView::<9>(ret, message, loc);
 }
 
 // InternalError
 #[inline]
-pub unsafe fn InternalError(ret: *mut Status, message: string_view, loc: SourceLocation) {
-    MakeErrorFromStringView_13(ret, message, loc);
+pub unsafe fn InternalError(ret: *mut Status, message: basic_string_view<i8, char_traits_i8>, loc: SourceLocation) {
+    MakeErrorFromStringView::<13>(ret, message, loc);
 }
 
 // InvalidArgumentError
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn InvalidArgumentError(ret: *mut Status, message: string_view, loc: SourceLocation) {
-    MakeErrorFromStringView_3(ret, message, loc);
+pub unsafe fn InvalidArgumentError(
+    ret: *mut Status,
+    message: basic_string_view<i8, char_traits_i8>,
+    loc: SourceLocation,
+) {
+    MakeErrorFromStringView::<3>(ret, message, loc);
 }
 
 // OutOfRangeError
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn OutOfRangeError(ret: *mut Status, message: string_view, loc: SourceLocation) {
-    MakeErrorFromStringView_11(ret, message, loc);
+pub unsafe fn OutOfRangeError(ret: *mut Status, message: basic_string_view<i8, char_traits_i8>, loc: SourceLocation) {
+    MakeErrorFromStringView::<11>(ret, message, loc);
 }
 
 // ResourceExhaustedError
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn ResourceExhaustedError(ret: *mut Status, message: string_view, loc: SourceLocation) {
-    MakeErrorFromStringView_8(ret, message, loc);
+pub unsafe fn ResourceExhaustedError(
+    ret: *mut Status,
+    message: basic_string_view<i8, char_traits_i8>,
+    loc: SourceLocation,
+) {
+    MakeErrorFromStringView::<8>(ret, message, loc);
 }
 
 // UnknownError
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn UnknownError(ret: *mut Status, message: string_view, loc: SourceLocation) {
-    MakeErrorFromStringView_2(ret, message, loc);
+pub unsafe fn UnknownError(ret: *mut Status, message: basic_string_view<i8, char_traits_i8>, loc: SourceLocation) {
+    MakeErrorFromStringView::<2>(ret, message, loc);
 }

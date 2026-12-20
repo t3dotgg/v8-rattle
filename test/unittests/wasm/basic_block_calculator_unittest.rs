@@ -5,33 +5,37 @@
 // From test/unittests/wasm/basic-block-calculator-unittest.cc
 
 use crate::include::v8_metrics::Recorder_ContextId;
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__memory::shared_ptr::{op_eq_NativeModule, shared_ptr_NativeModule, shared_ptr_const_WasmModule};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::shared_ptr::{__Cr_op_eq_T_mutrtcvoid_1005_5d793, shared_ptr};
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_9ac1};
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::{vector_JsType, vector_ValueType, vector_WasmCodeRange, vector_WasmFunction};
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
+use crate::opaque::SharedFlagTag;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::macros::bit_cast_usize_f64;
-use crate::src::base::strong_alias::SharedFlag;
-use crate::src::base::unique_array::{UniqueArray_const_u8, UniqueArray_u8, UniqueCopyOf_ZoneBuffer};
-use crate::src::base::vector::{Vector_const_WasmCodeRange, Vector_const_u8};
+use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
+use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::unique_array::{UniqueArray, UniqueCopyOf_ZoneBuffer};
+use crate::src::base::vector::base_Vector_d161b;
 use crate::src::codegen::signature::{
-    FixedSizeSignature_ValueType, FixedSizeSignature_ValueType_1, FixedSizeSignature_ValueType_1_3, FunctionSig,
+    FixedSizeSignature_ValueType_1, FixedSizeSignature_ValueType_1_3, Signature, internal_FixedSizeSignature_bf14f,
 };
-use crate::src::copies::base::macros::{bit_cast_i32_f32, bit_cast_u32_f32};
-use crate::src::copies::lib::__optional::optional::optional_ModuleWireBytes;
-use crate::src::copies::lib::__vector::vector::{vector_ValueType, vector_WasmFunction, vector_u8};
-use crate::src::copies::lib::initializer_list::{initializer_list_ValueType, initializer_list_u8};
-use crate::src::flags::flags::{FlagValue_bool, v8_flags};
+use crate::src::flags::flags::{FlagValue, v8_flags};
 use crate::src::wasm::basic_block_calculator::BasicBlockCalculator;
 use crate::src::wasm::compilation_environment::{CompilationEnv, WireBytesStorage};
 use crate::src::wasm::module_compiler::CompileToNativeModule;
 use crate::src::wasm::module_decoder::DecodeWasmModule;
 use crate::src::wasm::pgo::ProfileInformation;
-use crate::src::wasm::value_type::{ValueType, kNoSuperType, kWasmF64, kWasmI32, kWasmI32_};
+use crate::src::wasm::struct_types::ArrayType;
+use crate::src::wasm::value_type::{ValueType, kNoSuperType, kWasmF64, kWasmI32};
 use crate::src::wasm::wasm_code_coverage::WasmCodeRange;
+use crate::src::wasm::wasm_code_manager::NativeModule;
 use crate::src::wasm::wasm_constants::{kCatch, kI32Code, kVoidCode};
 use crate::src::wasm::wasm_features::{CompileTimeImports, WasmDetectedFeatures, WasmEnabledFeatures};
-use crate::src::wasm::wasm_module::WireBytesRef;
+use crate::src::wasm::wasm_module::{ModuleWireBytes, WasmModule, WireBytesRef};
 use crate::src::wasm::wasm_module_builder::{WasmFunctionBuilder, WasmModuleBuilder, ZoneBuffer};
 use crate::src::wasm::wasm_opcodes::{
     kExprBlock, kExprBr, kExprBrIf, kExprBrOnNull, kExprBrTable, kExprCatch, kExprCatchAll, kExprDrop, kExprElse,
@@ -44,14 +48,12 @@ use crate::src::wasm::wasm_result::{ErrorThrower, Result__shared_ptr_WasmModule}
 use crate::src::zone::zone::Zone;
 use crate::test_::common::wasm::test_signatures::TestSignatures;
 use crate::test_::common::wasm::wasm_macro_gen::ToByte_ModuleTypeIndex;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{make_unique_ef9b, unique_ptr_9ac1};
-use crate::test_::unittests::copies::lib::__vector::vector::vector_WasmCodeRange;
-use crate::test_::unittests::copies::lib::initializer_list::initializer_list_WasmCodeRange;
 use crate::test_::unittests::copies::src::base::unique_array::UniqueCopyOf_UniqueArray_const_u8;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_WasmBasicBlockCalculatorTest, SuiteApiResolver_WasmBasicBlockCalculatorTest,
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_WasmBasicBlockCalculatorTest;
+use crate::test_::unittests::test_utils::{
+    TestWithIsolateAndZone, WithDefaultPlatformMixin, WithInternalIsolateMixin, WithIsolateMixin_TestWithPlatform,
+    WithIsolateScopeMixin,
 };
-use crate::test_::unittests::test_utils::{TestWithIsolateAndZone, internal_TestWithIsolate};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -61,7 +63,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
@@ -69,7 +71,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAsserti
 #[derive(Clone, Copy)]
 pub struct TestWireBytesStorage {
     pub base: WireBytesStorage,
-    pub wire_bytes_: UniqueArray_const_u8,
+    pub wire_bytes_: UniqueArray<u8, *const u8>,
 }
 
 #[repr(C)]
@@ -77,8 +79,8 @@ pub struct TestWireBytesStorage {
 pub struct TestWireBytesStorage_vtable {
     pub destroy: unsafe fn(*mut TestWireBytesStorage),
     pub delete: unsafe fn(*mut TestWireBytesStorage),
-    pub GetCode: unsafe fn(*const TestWireBytesStorage, usize) -> Vector_const_u8,
-    pub GetModuleBytes: unsafe fn(*const TestWireBytesStorage) -> optional_ModuleWireBytes,
+    pub GetCode: unsafe fn(*const TestWireBytesStorage, usize) -> base_Vector_d161b<u8>,
+    pub GetModuleBytes: unsafe fn(*const TestWireBytesStorage) -> __Cr_optional_15d95<ModuleWireBytes>,
 }
 
 impl rt::Destroy for TestWireBytesStorage {
@@ -104,33 +106,37 @@ pub static TestWireBytesStorage_VTABLE: rt::Const<(rt::VTable<TestWireBytesStora
 impl TestWireBytesStorage {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        UniqueArray_const_u8::dtor(&raw mut (*this).wire_bytes_);
+        UniqueArray::<u8, *const u8>::base_dtor_e54b7(&raw mut (*this).wire_bytes_);
         WireBytesStorage::dtor(this as *mut WireBytesStorage);
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, wire_bytes: *mut UniqueArray_const_u8) {
+    pub unsafe fn ctor(this: *mut Self, wire_bytes: *mut UniqueArray<u8, *const u8>) {
         *(this as *mut WireBytesStorage) = WireBytesStorage::new();
         (*this).base.vptr = &raw const TestWireBytesStorage_VTABLE.0.0.slots as *const rt::Table;
         {
-            rt::temp!(t_1, UniqueArray_u8);
+            rt::temp!(t_1, UniqueArray<u8, *mut u8>);
             UniqueCopyOf_UniqueArray_const_u8(t_1.p(), wire_bytes);
-            UniqueArray_const_u8::ctor_u8(&raw mut (*this).wire_bytes_, t_1.live());
+            UniqueArray::<u8, *const u8>::base_ctor_T_79_7626b(&raw mut (*this).wire_bytes_, t_1.live());
         }
     }
 
     #[inline]
-    pub unsafe fn GetCode(this: *const Self, ref_: WireBytesRef) -> Vector_const_u8 {
-        Vector_const_u8::new_const_u8_18446744073709551615(UniqueArray_const_u8::subspan(
-            &raw const (*this).wire_bytes_,
-            ref_.offset() as usize,
-            ref_.length() as usize,
-        ))
+    pub unsafe fn GetCode(this: *const Self, ref_: WireBytesRef) -> base_Vector_d161b<u8> {
+        base_Vector_d161b::<u8>::base_new_T_59_857cb(
+            UniqueArray::<u8, *const u8>::base_subspan_usize_usize_const_9dbaf(
+                &raw const (*this).wire_bytes_,
+                ref_.offset() as usize,
+                ref_.length() as usize,
+            ),
+        )
     }
 
     #[inline]
-    pub unsafe fn GetModuleBytes(this: *const Self) -> optional_ModuleWireBytes {
-        optional_ModuleWireBytes::new_span_const_u8_0(UniqueArray_const_u8::as_span(&raw const (*this).wire_bytes_))
+    pub unsafe fn GetModuleBytes(this: *const Self) -> __Cr_optional_15d95<ModuleWireBytes> {
+        __Cr_optional_15d95::<ModuleWireBytes>::new_span_const_u8_0(
+            UniqueArray::<u8, *const u8>::base_as_span_const_38485(&raw const (*this).wire_bytes_),
+        )
     }
 }
 
@@ -174,12 +180,12 @@ impl WasmBasicBlockCalculatorTest {
     pub unsafe fn dtor(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const WasmBasicBlockCalculatorTest_VTABLE.0.0.slots as *const rt::Table;
         WasmModuleBuilder::dtor(&raw mut (*this).builder_);
-        TestWithIsolateAndZone::dtor(this as *mut TestWithIsolateAndZone);
+        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::ctor(this as *mut TestWithIsolateAndZone);
+        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) = &raw const WasmBasicBlockCalculatorTest_VTABLE.0.0.slots as *const rt::Table;
         WasmModuleBuilder::ctor(
             &raw mut (*this).builder_,
@@ -190,14 +196,16 @@ impl WasmBasicBlockCalculatorTest {
     #[inline]
     pub unsafe fn CompileNativeModule(
         this: *mut Self,
-        module_bytes: *mut UniqueArray_const_u8,
+        module_bytes: *mut UniqueArray<u8, *const u8>,
         detected_features: *mut WasmDetectedFeatures,
-    ) -> shared_ptr_NativeModule {
+    ) -> shared_ptr<NativeModule, *mut NativeModule> {
         rt::local!(result, Result__shared_ptr_WasmModule);
         DecodeWasmModule(
             result,
             WasmEnabledFeatures::All(),
-            Vector_const_u8::new_const_u8_18446744073709551615(UniqueArray_const_u8::as_span(module_bytes)),
+            base_Vector_d161b::<u8>::base_new_T_59_857cb(UniqueArray::<u8, *const u8>::base_as_span_const_38485(
+                module_bytes,
+            )),
             false,
             detected_features,
         );
@@ -206,17 +214,27 @@ impl WasmBasicBlockCalculatorTest {
         rt::local!(thrower, ErrorThrower);
         ErrorThrower::ctor(
             thrower,
-            internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
+            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            ),
             rt::EMPTY.as_ptr(),
         );
         let _thrower = rt::guard(thrower);
         let kNoCompilationId: i32 = 0;
         let kNoProfileInformation: *mut ProfileInformation = std::ptr::null_mut::<ProfileInformation>();
-        let mut native_module: shared_ptr_NativeModule = {
+        let mut native_module: shared_ptr<NativeModule, *mut NativeModule> = {
             rt::temp!(t_1, CompileTimeImports);
-            rt::temp!(t_2, UniqueArray_const_u8);
+            rt::temp!(t_2, UniqueArray<u8, *const u8>);
             CompileToNativeModule(
-                internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
+                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                ),
                 WasmEnabledFeatures::All(),
                 *detected_features,
                 {
@@ -224,9 +242,11 @@ impl WasmBasicBlockCalculatorTest {
                     t_1.live()
                 },
                 thrower,
-                shared_ptr_const_WasmModule::new_WasmModule_0_418(Result__shared_ptr_WasmModule::value(result)),
+                shared_ptr::<WasmModule, *const WasmModule>::__Cr_new_T_418_96f2b(
+                    Result__shared_ptr_WasmModule::value(result),
+                ),
                 {
-                    UniqueArray_const_u8::ctor_const_u8(t_2.p(), module_bytes);
+                    UniqueArray::<u8, *const u8>::base_ctor_T_79_54fb1(t_2.p(), module_bytes);
                     t_2.live()
                 },
                 kNoCompilationId,
@@ -237,26 +257,26 @@ impl WasmBasicBlockCalculatorTest {
         let _native_module = rt::guard(&raw mut native_module);
         rt::check!(!ErrorThrower::error(thrower), V8_Fatal, c"!thrower.error()");
         rt::check!(
-            !op_eq_NativeModule(native_module, std::ptr::null_mut::<rt::c_void>()),
+            !__Cr_op_eq_T_mutrtcvoid_1005_5d793::<NativeModule>(native_module, std::ptr::null_mut::<rt::c_void>()),
             V8_Fatal,
             c"(native_module) != nullptr"
         );
-        _native_module.forget();
+        core::mem::forget(_native_module);
         native_module
     }
 
     #[inline]
     pub unsafe fn DoCoverageResultsMatchExpectations(
         this: *mut Self,
-        result: Vector_const_WasmCodeRange,
+        result: base_Vector_d161b<WasmCodeRange>,
         expectation: *const vector_WasmCodeRange,
     ) -> bool {
         if result.size() != vector_WasmCodeRange::size(expectation) {
             return false;
         }
         for i in 0..result.size() {
-            if (*result.op_index(i)).start != (*vector_WasmCodeRange::op_index(expectation, i)).start
-                || (*result.op_index(i)).end != (*vector_WasmCodeRange::op_index(expectation, i)).end
+            if (*result.op_index(i)).start != (*vector_WasmCodeRange::op_index_const(expectation, i)).start
+                || (*result.op_index(i)).end != (*vector_WasmCodeRange::op_index_const(expectation, i)).end
             {
                 return false;
             }
@@ -267,8 +287,8 @@ impl WasmBasicBlockCalculatorTest {
     #[inline]
     pub unsafe fn TestFunction(
         this: *mut Self,
-        sig: *const FunctionSig,
-        code_bytes: *const vector_u8,
+        sig: *const Signature<ValueType>,
+        code_bytes: *const vector_JsType,
         expectations: *const vector_WasmCodeRange,
         locals: *mut vector_ValueType,
     ) {
@@ -281,8 +301,8 @@ impl WasmBasicBlockCalculatorTest {
         }
         WasmFunctionBuilder::EmitCode_u8_ptr(
             func_builder,
-            vector_u8::data_const(code_bytes),
-            vector_u8::size(code_bytes) as u32,
+            vector_JsType::data_const(code_bytes),
+            vector_JsType::size(code_bytes) as u32,
         );
         WasmFunctionBuilder::Emit(func_builder, kExprEnd);
         let mut buffer = ZoneBuffer::new(
@@ -290,11 +310,11 @@ impl WasmBasicBlockCalculatorTest {
             ZoneBuffer::kInitialSize,
         );
         WasmModuleBuilder::WriteTo(&raw const (*this).builder_, &raw mut buffer);
-        rt::local!(bytes, UniqueArray_const_u8);
+        rt::local!(bytes, UniqueArray<u8, *const u8>);
         {
-            rt::temp!(t_1, UniqueArray_u8);
+            rt::temp!(t_1, UniqueArray<u8, *mut u8>);
             UniqueCopyOf_ZoneBuffer(t_1.p(), &raw const buffer);
-            UniqueArray_const_u8::ctor_u8(bytes, t_1.live());
+            UniqueArray::<u8, *const u8>::base_ctor_T_79_7626b(bytes, t_1.live());
         }
         let _bytes = rt::guard(bytes);
         rt::local!(wire_bytes_storage, TestWireBytesStorage);
@@ -331,9 +351,10 @@ impl WasmBasicBlockCalculatorTest {
                     AssertHelper::ctor_string_view(
                         t_4.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/basic-block-calculator-unittest.cc".as_ptr(),
                             __size_: 60,
+                            _of: std::marker::PhantomData,
                         },
                         110,
                         string::to_string_view({
@@ -393,7 +414,7 @@ pub static WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test_VTABLE: rt
 
 impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).wasm_allow_mixed_eh_for_testing, true);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_allow_mixed_eh_for_testing, true);
         let sigs = rt::room!(TestSignatures);
         // Test with simple Wasm code.
         // -----------------------------
@@ -405,7 +426,7 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
         // -----------------------------
         {
             let mut t_3 = rt::room!([u8; 5]);
-            rt::temp!(t_1, vector_u8);
+            rt::temp!(t_1, vector_JsType);
             let mut t_4 = rt::room!([WasmCodeRange; 1]);
             rt::temp!(t_2, vector_WasmCodeRange);
             rt::temp!(t_5, vector_ValueType);
@@ -413,9 +434,9 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                 this as *mut WasmBasicBlockCalculatorTest,
                 TestSignatures::i_v(),
                 {
-                    vector_u8::ctor_initializer_list_u8(
+                    vector_JsType::__Cr_ctor_T_494ed(
                         t_1.p(),
-                        initializer_list_u8 {
+                        initializer_list::<u8> {
                             __begin_: {
                                 t_3 = [
                                     kExprI32Const as u8,
@@ -432,9 +453,9 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                     t_1.live()
                 },
                 {
-                    vector_WasmCodeRange::ctor(
+                    vector_WasmCodeRange::__Cr_ctor_T_494ed(
                         t_2.p(),
-                        initializer_list_WasmCodeRange {
+                        initializer_list::<WasmCodeRange> {
                             __begin_: {
                                 t_4 = [WasmCodeRange::new_i32(0, 6)];
                                 &raw const t_4
@@ -462,7 +483,7 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
         // -----------------------------
         {
             let mut t_8 = rt::room!([u8; 6]);
-            rt::temp!(t_6, vector_u8);
+            rt::temp!(t_6, vector_JsType);
             let mut t_9 = rt::room!([WasmCodeRange; 2]);
             rt::temp!(t_7, vector_WasmCodeRange);
             rt::temp!(t_10, vector_ValueType);
@@ -470,9 +491,9 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                 this as *mut WasmBasicBlockCalculatorTest,
                 TestSignatures::i_v(),
                 {
-                    vector_u8::ctor_initializer_list_u8(
+                    vector_JsType::__Cr_ctor_T_494ed(
                         t_6.p(),
-                        initializer_list_u8 {
+                        initializer_list::<u8> {
                             __begin_: {
                                 t_8 = [
                                     kExprUnreachable as u8,
@@ -490,9 +511,9 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                     t_6.live()
                 },
                 {
-                    vector_WasmCodeRange::ctor(
+                    vector_WasmCodeRange::__Cr_ctor_T_494ed(
                         t_7.p(),
-                        initializer_list_WasmCodeRange {
+                        initializer_list::<WasmCodeRange> {
                             __begin_: {
                                 t_9 = [WasmCodeRange::new_i32(0, 1), WasmCodeRange::new_i32(2, 7)];
                                 &raw const t_9
@@ -525,7 +546,7 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
         // -----------------------------------
         {
             let mut t_13 = rt::room!([u8; 12]);
-            rt::temp!(t_11, vector_u8);
+            rt::temp!(t_11, vector_JsType);
             let mut t_14 = rt::room!([WasmCodeRange; 4]);
             rt::temp!(t_12, vector_WasmCodeRange);
             rt::temp!(t_15, vector_ValueType);
@@ -533,9 +554,9 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                 this as *mut WasmBasicBlockCalculatorTest,
                 TestSignatures::i_i(),
                 {
-                    vector_u8::ctor_initializer_list_u8(
+                    vector_JsType::__Cr_ctor_T_494ed(
                         t_11.p(),
-                        initializer_list_u8 {
+                        initializer_list::<u8> {
                             __begin_: {
                                 t_13 = [
                                     kExprBlock as u8,
@@ -559,9 +580,9 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                     t_11.live()
                 },
                 {
-                    vector_WasmCodeRange::ctor(
+                    vector_WasmCodeRange::__Cr_ctor_T_494ed(
                         t_12.p(),
-                        initializer_list_WasmCodeRange {
+                        initializer_list::<WasmCodeRange> {
                             __begin_: {
                                 t_14 = [
                                     WasmCodeRange::new_i32(0, 6),
@@ -598,7 +619,7 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
         // -----------------------------------
         {
             let mut t_18 = rt::room!([u8; 10]);
-            rt::temp!(t_16, vector_u8);
+            rt::temp!(t_16, vector_JsType);
             let mut t_19 = rt::room!([WasmCodeRange; 4]);
             rt::temp!(t_17, vector_WasmCodeRange);
             rt::temp!(t_20, vector_ValueType);
@@ -606,9 +627,9 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                 this as *mut WasmBasicBlockCalculatorTest,
                 TestSignatures::i_i(),
                 {
-                    vector_u8::ctor_initializer_list_u8(
+                    vector_JsType::__Cr_ctor_T_494ed(
                         t_16.p(),
-                        initializer_list_u8 {
+                        initializer_list::<u8> {
                             __begin_: {
                                 t_18 = [
                                     kExprLocalGet as u8,
@@ -630,9 +651,9 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                     t_16.live()
                 },
                 {
-                    vector_WasmCodeRange::ctor(
+                    vector_WasmCodeRange::__Cr_ctor_T_494ed(
                         t_17.p(),
-                        initializer_list_WasmCodeRange {
+                        initializer_list::<WasmCodeRange> {
                             __begin_: {
                                 t_19 = [
                                     WasmCodeRange::new_i32(0, 4),
@@ -674,7 +695,7 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
         // -----------------------------------
         {
             let mut t_23 = rt::room!([u8; 18]);
-            rt::temp!(t_21, vector_u8);
+            rt::temp!(t_21, vector_JsType);
             let mut t_24 = rt::room!([WasmCodeRange; 6]);
             rt::temp!(t_22, vector_WasmCodeRange);
             rt::temp!(t_25, vector_ValueType);
@@ -682,9 +703,9 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                 this as *mut WasmBasicBlockCalculatorTest,
                 TestSignatures::i_i(),
                 {
-                    vector_u8::ctor_initializer_list_u8(
+                    vector_JsType::__Cr_ctor_T_494ed(
                         t_21.p(),
-                        initializer_list_u8 {
+                        initializer_list::<u8> {
                             __begin_: {
                                 t_23 = [
                                     kExprLocalGet as u8,
@@ -714,9 +735,9 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                     t_21.live()
                 },
                 {
-                    vector_WasmCodeRange::ctor(
+                    vector_WasmCodeRange::__Cr_ctor_T_494ed(
                         t_22.p(),
-                        initializer_list_WasmCodeRange {
+                        initializer_list::<WasmCodeRange> {
                             __begin_: {
                                 t_24 = [
                                     WasmCodeRange::new_i32(0, 4),
@@ -759,7 +780,7 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
         // -----------------------------------
         {
             let mut t_28 = rt::room!([u8; 13]);
-            rt::temp!(t_26, vector_u8);
+            rt::temp!(t_26, vector_JsType);
             let mut t_29 = rt::room!([WasmCodeRange; 6]);
             rt::temp!(t_27, vector_WasmCodeRange);
             rt::temp!(t_30, vector_ValueType);
@@ -767,9 +788,9 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                 this as *mut WasmBasicBlockCalculatorTest,
                 TestSignatures::i_i(),
                 {
-                    vector_u8::ctor_initializer_list_u8(
+                    vector_JsType::__Cr_ctor_T_494ed(
                         t_26.p(),
-                        initializer_list_u8 {
+                        initializer_list::<u8> {
                             __begin_: {
                                 t_28 = [
                                     kExprLocalGet as u8,
@@ -794,9 +815,9 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                     t_26.live()
                 },
                 {
-                    vector_WasmCodeRange::ctor(
+                    vector_WasmCodeRange::__Cr_ctor_T_494ed(
                         t_27.p(),
-                        initializer_list_WasmCodeRange {
+                        initializer_list::<WasmCodeRange> {
                             __begin_: {
                                 t_29 = [
                                     WasmCodeRange::new_i32(0, 4),
@@ -835,7 +856,7 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
         // -----------------------------------
         {
             let mut t_33 = rt::room!([u8; 10]);
-            rt::temp!(t_31, vector_u8);
+            rt::temp!(t_31, vector_JsType);
             let mut t_34 = rt::room!([WasmCodeRange; 4]);
             rt::temp!(t_32, vector_WasmCodeRange);
             rt::temp!(t_35, vector_ValueType);
@@ -843,9 +864,9 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                 this as *mut WasmBasicBlockCalculatorTest,
                 TestSignatures::i_i(),
                 {
-                    vector_u8::ctor_initializer_list_u8(
+                    vector_JsType::__Cr_ctor_T_494ed(
                         t_31.p(),
-                        initializer_list_u8 {
+                        initializer_list::<u8> {
                             __begin_: {
                                 t_33 = [
                                     kExprLocalGet as u8,
@@ -867,9 +888,9 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                     t_31.live()
                 },
                 {
-                    vector_WasmCodeRange::ctor(
+                    vector_WasmCodeRange::__Cr_ctor_T_494ed(
                         t_32.p(),
-                        initializer_list_WasmCodeRange {
+                        initializer_list::<WasmCodeRange> {
                             __begin_: {
                                 t_34 = [
                                     WasmCodeRange::new_i32(0, 4),
@@ -937,7 +958,7 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
         if WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test_TestBody_d_idd_sig_guard.begin() {
             {
                 let mut t_36 = rt::room!(FixedSizeSignature_ValueType_1);
-                FixedSizeSignature_ValueType::Returns_IndependentValueType(&raw mut t_36, kWasmF64);
+                internal_FixedSizeSignature_bf14f::<ValueType>::Returns_IndependentValueType(&raw mut t_36, kWasmF64);
                 FixedSizeSignature_ValueType_1::Params_3008(
                     WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test_TestBody_d_idd_sig.p(),
                     &raw mut t_36,
@@ -958,13 +979,13 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
             let t_45: f64 = 0.0;
             let t_46: f64 = 0.0;
             let mut t_47 = rt::room!([u8; 57]);
-            rt::temp!(t_37, vector_u8);
+            rt::temp!(t_37, vector_JsType);
             let mut t_48 = rt::room!([WasmCodeRange; 11]);
             rt::temp!(t_38, vector_WasmCodeRange);
             rt::temp!(t_49, vector_ValueType);
-            vector_u8::ctor_initializer_list_u8(
+            vector_JsType::__Cr_ctor_T_494ed(
                 t_37.p(),
-                initializer_list_u8 {
+                initializer_list::<u8> {
                     __begin_: {
                         t_47 = [
                             kExprBlock as u8,
@@ -1016,14 +1037,14 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                             kExprReturn as u8,
                             kExprEnd as u8,
                             kExprF64Const as u8,
-                            bit_cast_usize_f64(&raw const t_39) as u8,
-                            (bit_cast_usize_f64(&raw const t_40) >> 8) as u8,
-                            (bit_cast_usize_f64(&raw const t_41) >> 16) as u8,
-                            (bit_cast_usize_f64(&raw const t_42) >> 24) as u8,
-                            (bit_cast_usize_f64(&raw const t_43) >> 32) as u8,
-                            (bit_cast_usize_f64(&raw const t_44) >> 40) as u8,
-                            (bit_cast_usize_f64(&raw const t_45) >> 48) as u8,
-                            (bit_cast_usize_f64(&raw const t_46) >> 56) as u8,
+                            base_bit_cast_T_144_2b5b3::<f64, usize>(&raw const t_39) as u8,
+                            (base_bit_cast_T_144_2b5b3::<f64, usize>(&raw const t_40) >> 8) as u8,
+                            (base_bit_cast_T_144_2b5b3::<f64, usize>(&raw const t_41) >> 16) as u8,
+                            (base_bit_cast_T_144_2b5b3::<f64, usize>(&raw const t_42) >> 24) as u8,
+                            (base_bit_cast_T_144_2b5b3::<f64, usize>(&raw const t_43) >> 32) as u8,
+                            (base_bit_cast_T_144_2b5b3::<f64, usize>(&raw const t_44) >> 40) as u8,
+                            (base_bit_cast_T_144_2b5b3::<f64, usize>(&raw const t_45) >> 48) as u8,
+                            (base_bit_cast_T_144_2b5b3::<f64, usize>(&raw const t_46) >> 56) as u8,
                         ];
                         &raw const t_47
                     } as *const u8,
@@ -1032,12 +1053,13 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
             );
             WasmBasicBlockCalculatorTest::TestFunction(
                 this as *mut WasmBasicBlockCalculatorTest,
-                WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test_TestBody_d_idd_sig.p() as *const FunctionSig,
+                WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test_TestBody_d_idd_sig.p()
+                    as *const Signature<ValueType>,
                 t_37.live(),
                 {
-                    vector_WasmCodeRange::ctor(
+                    vector_WasmCodeRange::__Cr_ctor_T_494ed(
                         t_38.p(),
-                        initializer_list_WasmCodeRange {
+                        initializer_list::<WasmCodeRange> {
                             __begin_: {
                                 t_48 = [
                                     WasmCodeRange::new_i32(0, 19),
@@ -1097,7 +1119,7 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
         // -------------------------------------
         {
             let mut t_53 = rt::room!([u8; 35]);
-            rt::temp!(t_50, vector_u8);
+            rt::temp!(t_50, vector_JsType);
             let mut t_54 = rt::room!([WasmCodeRange; 6]);
             rt::temp!(t_51, vector_WasmCodeRange);
             let mut t_55 = rt::room!([ValueType; 1]);
@@ -1106,9 +1128,9 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                 this as *mut WasmBasicBlockCalculatorTest,
                 TestSignatures::i_i(),
                 {
-                    vector_u8::ctor_initializer_list_u8(
+                    vector_JsType::__Cr_ctor_T_494ed(
                         t_50.p(),
-                        initializer_list_u8 {
+                        initializer_list::<u8> {
                             __begin_: {
                                 t_53 = [
                                     kExprI32Const as u8,
@@ -1155,9 +1177,9 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                     t_50.live()
                 },
                 {
-                    vector_WasmCodeRange::ctor(
+                    vector_WasmCodeRange::__Cr_ctor_T_494ed(
                         t_51.p(),
-                        initializer_list_WasmCodeRange {
+                        initializer_list::<WasmCodeRange> {
                             __begin_: {
                                 t_54 = [
                                     WasmCodeRange::new_i32(0, 8),
@@ -1175,9 +1197,9 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                     t_51.live()
                 },
                 {
-                    vector_ValueType::ctor_initializer_list_ValueType(
+                    vector_ValueType::__Cr_ctor_T_494ed(
                         t_52.p(),
-                        initializer_list_ValueType {
+                        initializer_list::<ValueType> {
                             __begin_: {
                                 t_55 = [kWasmI32.to_ValueType()];
                                 &raw const t_55
@@ -1211,7 +1233,7 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
         // ------------------------------------
         {
             let mut t_58 = rt::room!([u8; 20]);
-            rt::temp!(t_56, vector_u8);
+            rt::temp!(t_56, vector_JsType);
             let mut t_59 = rt::room!([WasmCodeRange; 6]);
             rt::temp!(t_57, vector_WasmCodeRange);
             rt::temp!(t_60, vector_ValueType);
@@ -1219,9 +1241,9 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                 this as *mut WasmBasicBlockCalculatorTest,
                 TestSignatures::i_i(),
                 {
-                    vector_u8::ctor_initializer_list_u8(
+                    vector_JsType::__Cr_ctor_T_494ed(
                         t_56.p(),
-                        initializer_list_u8 {
+                        initializer_list::<u8> {
                             __begin_: {
                                 t_58 = [
                                     kExprBlock as u8,
@@ -1253,9 +1275,9 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                     t_56.live()
                 },
                 {
-                    vector_WasmCodeRange::ctor(
+                    vector_WasmCodeRange::__Cr_ctor_T_494ed(
                         t_57.p(),
-                        initializer_list_WasmCodeRange {
+                        initializer_list::<WasmCodeRange> {
                             __begin_: {
                                 t_59 = [
                                     WasmCodeRange::new_i32(0, 6),
@@ -1293,32 +1315,29 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
         //    ...wasmI32Const(0),               // 11
         //  kExprEnd                            // 13
         // -------------------------------------------
+        let this_61 = TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone);
+        let a_62 = StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false);
         let array_type_index = WasmModuleBuilder::AddArrayType(
             &raw mut (*this).base.builder_,
-            Zone::New_ArrayType_e936(
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-                kWasmI32_.p(),
-                &mut false,
-                &mut SharedFlag::base_new_bool_ref_758fd(false),
-            ),
+            Zone::internal_New_T_102_41a51::<ArrayType>(this_61, ArrayType::new(kWasmI32.to_ValueType(), false, a_62)),
             false,
             kNoSuperType,
         );
         {
-            let mut t_63 = rt::room!([u8; 12]);
-            rt::temp!(t_61, vector_u8);
-            let mut t_64 = rt::room!([WasmCodeRange; 4]);
-            rt::temp!(t_62, vector_WasmCodeRange);
-            rt::temp!(t_65, vector_ValueType);
+            let mut t_65 = rt::room!([u8; 12]);
+            rt::temp!(t_63, vector_JsType);
+            let mut t_66 = rt::room!([WasmCodeRange; 4]);
+            rt::temp!(t_64, vector_WasmCodeRange);
+            rt::temp!(t_67, vector_ValueType);
             WasmBasicBlockCalculatorTest::TestFunction(
                 this as *mut WasmBasicBlockCalculatorTest,
                 TestSignatures::i_v(),
                 {
-                    vector_u8::ctor_initializer_list_u8(
-                        t_61.p(),
-                        initializer_list_u8 {
+                    vector_JsType::__Cr_ctor_T_494ed(
+                        t_63.p(),
+                        initializer_list::<u8> {
                             __begin_: {
-                                t_63 = [
+                                t_65 = [
                                     kExprBlock as u8,
                                     kVoidCode,
                                     kExprRefNull as u8,
@@ -1332,95 +1351,95 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                                     kExprI32Const as u8,
                                     (0i32 & ((1 << 7) - 1)) as u8,
                                 ];
-                                &raw const t_63
+                                &raw const t_65
                             } as *const u8,
                             __size_: 12,
                         },
                     );
-                    t_61.live()
+                    t_63.live()
                 },
                 {
-                    vector_WasmCodeRange::ctor(
-                        t_62.p(),
-                        initializer_list_WasmCodeRange {
+                    vector_WasmCodeRange::__Cr_ctor_T_494ed(
+                        t_64.p(),
+                        initializer_list::<WasmCodeRange> {
                             __begin_: {
-                                t_64 = [
+                                t_66 = [
                                     WasmCodeRange::new_i32(0, 6),
                                     WasmCodeRange::new_i32(7, 9),
                                     WasmCodeRange::new_i32(10, 10),
                                     WasmCodeRange::new_i32(11, 13),
                                 ];
-                                &raw const t_64
+                                &raw const t_66
                             } as *const WasmCodeRange,
                             __size_: 4,
                         },
                     );
-                    t_62.live()
+                    t_64.live()
                 },
                 {
-                    *t_65.p() = vector_ValueType::new();
-                    t_65.live()
+                    *t_67.p() = vector_ValueType::new();
+                    t_67.live()
                 },
             );
         }
         let tag = WasmModuleBuilder::AddTag(&raw mut (*this).base.builder_, TestSignatures::v_v()) as u8;
         {
-            let mut t_69 = rt::room!(f32);
-            let mut t_70 = rt::room!(f32);
             let mut t_71 = rt::room!(f32);
             let mut t_72 = rt::room!(f32);
             let mut t_73 = rt::room!(f32);
             let mut t_74 = rt::room!(f32);
             let mut t_75 = rt::room!(f32);
             let mut t_76 = rt::room!(f32);
-            let mut t_77 = rt::room!([u8; 36]);
-            rt::temp!(t_66, vector_u8);
-            let mut t_78 = rt::room!([WasmCodeRange; 7]);
-            rt::temp!(t_67, vector_WasmCodeRange);
-            let mut t_79 = rt::room!([ValueType; 1]);
-            rt::temp!(t_68, vector_ValueType);
+            let mut t_77 = rt::room!(f32);
+            let mut t_78 = rt::room!(f32);
+            let mut t_79 = rt::room!([u8; 36]);
+            rt::temp!(t_68, vector_JsType);
+            let mut t_80 = rt::room!([WasmCodeRange; 7]);
+            rt::temp!(t_69, vector_WasmCodeRange);
+            let mut t_81 = rt::room!([ValueType; 1]);
+            rt::temp!(t_70, vector_ValueType);
             WasmBasicBlockCalculatorTest::TestFunction(
                 this as *mut WasmBasicBlockCalculatorTest,
                 TestSignatures::i_v(),
                 {
-                    vector_u8::ctor_initializer_list_u8(
-                        t_66.p(),
-                        initializer_list_u8 {
+                    vector_JsType::__Cr_ctor_T_494ed(
+                        t_68.p(),
+                        initializer_list::<u8> {
                             __begin_: {
-                                t_69 = 3.14f64 as f32;
-                                t_77 = [
+                                t_71 = 3.14f64 as f32;
+                                t_79 = [
                                     kExprTry as u8,
                                     kI32Code,
                                     kExprF32Const as u8,
-                                    bit_cast_i32_f32(&raw const t_69) as u8,
-                                    (bit_cast_u32_f32({
-                                        t_70 = 3.14f64 as f32;
-                                        &raw const t_70
-                                    }) >> 8) as u8,
-                                    (bit_cast_u32_f32({
-                                        t_71 = 3.14f64 as f32;
-                                        &raw const t_71
-                                    }) >> 16) as u8,
-                                    (bit_cast_u32_f32({
+                                    base_bit_cast_T_144_2b5b3::<f32, i32>(&raw const t_71) as u8,
+                                    (base_bit_cast_T_144_2b5b3::<f32, u32>({
                                         t_72 = 3.14f64 as f32;
                                         &raw const t_72
-                                    }) >> 24) as u8,
-                                    kExprF32Const as u8,
-                                    bit_cast_i32_f32({
+                                    }) >> 8) as u8,
+                                    (base_bit_cast_T_144_2b5b3::<f32, u32>({
                                         t_73 = 3.14f64 as f32;
                                         &raw const t_73
-                                    }) as u8,
-                                    (bit_cast_u32_f32({
+                                    }) >> 16) as u8,
+                                    (base_bit_cast_T_144_2b5b3::<f32, u32>({
                                         t_74 = 3.14f64 as f32;
                                         &raw const t_74
-                                    }) >> 8) as u8,
-                                    (bit_cast_u32_f32({
+                                    }) >> 24) as u8,
+                                    kExprF32Const as u8,
+                                    base_bit_cast_T_144_2b5b3::<f32, i32>({
                                         t_75 = 3.14f64 as f32;
                                         &raw const t_75
-                                    }) >> 16) as u8,
-                                    (bit_cast_u32_f32({
+                                    }) as u8,
+                                    (base_bit_cast_T_144_2b5b3::<f32, u32>({
                                         t_76 = 3.14f64 as f32;
                                         &raw const t_76
+                                    }) >> 8) as u8,
+                                    (base_bit_cast_T_144_2b5b3::<f32, u32>({
+                                        t_77 = 3.14f64 as f32;
+                                        &raw const t_77
+                                    }) >> 16) as u8,
+                                    (base_bit_cast_T_144_2b5b3::<f32, u32>({
+                                        t_78 = 3.14f64 as f32;
+                                        &raw const t_78
                                     }) >> 24) as u8,
                                     kExprTry as u8,
                                     kI32Code,
@@ -1447,19 +1466,19 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                                     0,
                                     kExprEnd as u8,
                                 ];
-                                &raw const t_77
+                                &raw const t_79
                             } as *const u8,
                             __size_: 36,
                         },
                     );
-                    t_66.live()
+                    t_68.live()
                 },
                 {
-                    vector_WasmCodeRange::ctor(
-                        t_67.p(),
-                        initializer_list_WasmCodeRange {
+                    vector_WasmCodeRange::__Cr_ctor_T_494ed(
+                        t_69.p(),
+                        initializer_list::<WasmCodeRange> {
                             __begin_: {
-                                t_78 = [
+                                t_80 = [
                                     WasmCodeRange::new_i32(0, 20),
                                     WasmCodeRange::new_i32(21, 22),
                                     WasmCodeRange::new_i32(23, 27),
@@ -1468,25 +1487,25 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                                     WasmCodeRange::new_i32(32, 38),
                                     WasmCodeRange::new_i32(39, 39),
                                 ];
-                                &raw const t_78
+                                &raw const t_80
                             } as *const WasmCodeRange,
                             __size_: 7,
                         },
                     );
-                    t_67.live()
+                    t_69.live()
                 },
                 {
-                    vector_ValueType::ctor_initializer_list_ValueType(
-                        t_68.p(),
-                        initializer_list_ValueType {
+                    vector_ValueType::__Cr_ctor_T_494ed(
+                        t_70.p(),
+                        initializer_list::<ValueType> {
                             __begin_: {
-                                t_79 = [kWasmI32.to_ValueType()];
-                                &raw const t_79
+                                t_81 = [kWasmI32.to_ValueType()];
+                                &raw const t_81
                             } as *const ValueType,
                             __size_: 1,
                         },
                     );
-                    t_68.live()
+                    t_70.live()
                 },
             );
         }
@@ -1516,61 +1535,61 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
         //  kExprEnd                          // 31
         // -----------------------------------------
         {
-            let mut t_82 = rt::room!(f32);
-            let mut t_83 = rt::room!(f32);
             let mut t_84 = rt::room!(f32);
             let mut t_85 = rt::room!(f32);
             let mut t_86 = rt::room!(f32);
             let mut t_87 = rt::room!(f32);
             let mut t_88 = rt::room!(f32);
             let mut t_89 = rt::room!(f32);
-            let mut t_90 = rt::room!([u8; 30]);
-            rt::temp!(t_80, vector_u8);
-            let mut t_91 = rt::room!([WasmCodeRange; 6]);
-            rt::temp!(t_81, vector_WasmCodeRange);
-            rt::temp!(t_92, vector_ValueType);
+            let mut t_90 = rt::room!(f32);
+            let mut t_91 = rt::room!(f32);
+            let mut t_92 = rt::room!([u8; 30]);
+            rt::temp!(t_82, vector_JsType);
+            let mut t_93 = rt::room!([WasmCodeRange; 6]);
+            rt::temp!(t_83, vector_WasmCodeRange);
+            rt::temp!(t_94, vector_ValueType);
             WasmBasicBlockCalculatorTest::TestFunction(
                 this as *mut WasmBasicBlockCalculatorTest,
                 TestSignatures::i_v(),
                 {
-                    vector_u8::ctor_initializer_list_u8(
-                        t_80.p(),
-                        initializer_list_u8 {
+                    vector_JsType::__Cr_ctor_T_494ed(
+                        t_82.p(),
+                        initializer_list::<u8> {
                             __begin_: {
-                                t_82 = 3.14f64 as f32;
-                                t_90 = [
+                                t_84 = 3.14f64 as f32;
+                                t_92 = [
                                     kExprTry as u8,
                                     kI32Code,
                                     kExprF32Const as u8,
-                                    bit_cast_i32_f32(&raw const t_82) as u8,
-                                    (bit_cast_u32_f32({
-                                        t_83 = 3.14f64 as f32;
-                                        &raw const t_83
-                                    }) >> 8) as u8,
-                                    (bit_cast_u32_f32({
-                                        t_84 = 3.14f64 as f32;
-                                        &raw const t_84
-                                    }) >> 16) as u8,
-                                    (bit_cast_u32_f32({
+                                    base_bit_cast_T_144_2b5b3::<f32, i32>(&raw const t_84) as u8,
+                                    (base_bit_cast_T_144_2b5b3::<f32, u32>({
                                         t_85 = 3.14f64 as f32;
                                         &raw const t_85
-                                    }) >> 24) as u8,
-                                    kExprF32Const as u8,
-                                    bit_cast_i32_f32({
+                                    }) >> 8) as u8,
+                                    (base_bit_cast_T_144_2b5b3::<f32, u32>({
                                         t_86 = 3.14f64 as f32;
                                         &raw const t_86
-                                    }) as u8,
-                                    (bit_cast_u32_f32({
+                                    }) >> 16) as u8,
+                                    (base_bit_cast_T_144_2b5b3::<f32, u32>({
                                         t_87 = 3.14f64 as f32;
                                         &raw const t_87
-                                    }) >> 8) as u8,
-                                    (bit_cast_u32_f32({
+                                    }) >> 24) as u8,
+                                    kExprF32Const as u8,
+                                    base_bit_cast_T_144_2b5b3::<f32, i32>({
                                         t_88 = 3.14f64 as f32;
                                         &raw const t_88
-                                    }) >> 16) as u8,
-                                    (bit_cast_u32_f32({
+                                    }) as u8,
+                                    (base_bit_cast_T_144_2b5b3::<f32, u32>({
                                         t_89 = 3.14f64 as f32;
                                         &raw const t_89
+                                    }) >> 8) as u8,
+                                    (base_bit_cast_T_144_2b5b3::<f32, u32>({
+                                        t_90 = 3.14f64 as f32;
+                                        &raw const t_90
+                                    }) >> 16) as u8,
+                                    (base_bit_cast_T_144_2b5b3::<f32, u32>({
+                                        t_91 = 3.14f64 as f32;
+                                        &raw const t_91
                                     }) >> 24) as u8,
                                     kExprTry as u8,
                                     kI32Code,
@@ -1591,19 +1610,19 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                                     kExprF32Ne as u8,
                                     kExprEnd as u8,
                                 ];
-                                &raw const t_90
+                                &raw const t_92
                             } as *const u8,
                             __size_: 30,
                         },
                     );
-                    t_80.live()
+                    t_82.live()
                 },
                 {
-                    vector_WasmCodeRange::ctor(
-                        t_81.p(),
-                        initializer_list_WasmCodeRange {
+                    vector_WasmCodeRange::__Cr_ctor_T_494ed(
+                        t_83.p(),
+                        initializer_list::<WasmCodeRange> {
                             __begin_: {
-                                t_91 = [
+                                t_93 = [
                                     WasmCodeRange::new_i32(0, 18),
                                     WasmCodeRange::new_i32(19, 23),
                                     WasmCodeRange::new_i32(24, 24),
@@ -1611,16 +1630,16 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                                     WasmCodeRange::new_i32(28, 30),
                                     WasmCodeRange::new_i32(31, 31),
                                 ];
-                                &raw const t_91
+                                &raw const t_93
                             } as *const WasmCodeRange,
                             __size_: 6,
                         },
                     );
-                    t_81.live()
+                    t_83.live()
                 },
                 {
-                    *t_92.p() = vector_ValueType::new();
-                    t_92.live()
+                    *t_94.p() = vector_ValueType::new();
+                    t_94.live()
                 },
             );
         }
@@ -1650,20 +1669,20 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
         //  kExprEnd                          // 26
         // -----------------------------------------
         {
-            let mut t_95 = rt::room!([u8; 25]);
-            rt::temp!(t_93, vector_u8);
-            let mut t_96 = rt::room!([WasmCodeRange; 7]);
-            rt::temp!(t_94, vector_WasmCodeRange);
-            rt::temp!(t_97, vector_ValueType);
+            let mut t_97 = rt::room!([u8; 25]);
+            rt::temp!(t_95, vector_JsType);
+            let mut t_98 = rt::room!([WasmCodeRange; 7]);
+            rt::temp!(t_96, vector_WasmCodeRange);
+            rt::temp!(t_99, vector_ValueType);
             WasmBasicBlockCalculatorTest::TestFunction(
                 this as *mut WasmBasicBlockCalculatorTest,
                 TestSignatures::i_i(),
                 {
-                    vector_u8::ctor_initializer_list_u8(
-                        t_93.p(),
-                        initializer_list_u8 {
+                    vector_JsType::__Cr_ctor_T_494ed(
+                        t_95.p(),
+                        initializer_list::<u8> {
                             __begin_: {
-                                t_95 = [
+                                t_97 = [
                                     kExprBlock as u8,
                                     kVoidCode,
                                     kExprTryTable as u8,
@@ -1690,19 +1709,19 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                                     kExprI32Const as u8,
                                     (23i32 & ((1 << 7) - 1)) as u8,
                                 ];
-                                &raw const t_95
+                                &raw const t_97
                             } as *const u8,
                             __size_: 25,
                         },
                     );
-                    t_93.live()
+                    t_95.live()
                 },
                 {
-                    vector_WasmCodeRange::ctor(
-                        t_94.p(),
-                        initializer_list_WasmCodeRange {
+                    vector_WasmCodeRange::__Cr_ctor_T_494ed(
+                        t_96.p(),
+                        initializer_list::<WasmCodeRange> {
                             __begin_: {
-                                t_96 = [
+                                t_98 = [
                                     WasmCodeRange::new_i32(0, 13),
                                     WasmCodeRange::new_i32(14, 17),
                                     WasmCodeRange::new_i32(18, 18),
@@ -1711,16 +1730,16 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                                     WasmCodeRange::new_i32(23, 23),
                                     WasmCodeRange::new_i32(24, 26),
                                 ];
-                                &raw const t_96
+                                &raw const t_98
                             } as *const WasmCodeRange,
                             __size_: 7,
                         },
                     );
-                    t_94.live()
+                    t_96.live()
                 },
                 {
-                    *t_97.p() = vector_ValueType::new();
-                    t_97.live()
+                    *t_99.p() = vector_ValueType::new();
+                    t_99.live()
                 },
             );
         }
@@ -1748,20 +1767,20 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
         //  kExprEnd                                            // 25
         // -----------------------------------------------------------
         {
-            let mut t_100 = rt::room!([u8; 24]);
-            rt::temp!(t_98, vector_u8);
-            let mut t_101 = rt::room!([WasmCodeRange; 7]);
-            rt::temp!(t_99, vector_WasmCodeRange);
-            rt::temp!(t_102, vector_ValueType);
+            let mut t_102 = rt::room!([u8; 24]);
+            rt::temp!(t_100, vector_JsType);
+            let mut t_103 = rt::room!([WasmCodeRange; 7]);
+            rt::temp!(t_101, vector_WasmCodeRange);
+            rt::temp!(t_104, vector_ValueType);
             WasmBasicBlockCalculatorTest::TestFunction(
                 this as *mut WasmBasicBlockCalculatorTest,
                 TestSignatures::i_i(),
                 {
-                    vector_u8::ctor_initializer_list_u8(
-                        t_98.p(),
-                        initializer_list_u8 {
+                    vector_JsType::__Cr_ctor_T_494ed(
+                        t_100.p(),
+                        initializer_list::<u8> {
                             __begin_: {
-                                t_100 = [
+                                t_102 = [
                                     kExprBlock as u8,
                                     kVoidCode,
                                     kExprTryTable as u8,
@@ -1787,19 +1806,19 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                                     kExprI32Const as u8,
                                     (23i32 & ((1 << 7) - 1)) as u8,
                                 ];
-                                &raw const t_100
+                                &raw const t_102
                             } as *const u8,
                             __size_: 24,
                         },
                     );
-                    t_98.live()
+                    t_100.live()
                 },
                 {
-                    vector_WasmCodeRange::ctor(
-                        t_99.p(),
-                        initializer_list_WasmCodeRange {
+                    vector_WasmCodeRange::__Cr_ctor_T_494ed(
+                        t_101.p(),
+                        initializer_list::<WasmCodeRange> {
                             __begin_: {
-                                t_101 = [
+                                t_103 = [
                                     WasmCodeRange::new_i32(0, 13),
                                     WasmCodeRange::new_i32(14, 15),
                                     WasmCodeRange::new_i32(16, 16),
@@ -1808,16 +1827,16 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                                     WasmCodeRange::new_i32(22, 22),
                                     WasmCodeRange::new_i32(23, 25),
                                 ];
-                                &raw const t_101
+                                &raw const t_103
                             } as *const WasmCodeRange,
                             __size_: 7,
                         },
                     );
-                    t_99.live()
+                    t_101.live()
                 },
                 {
-                    *t_102.p() = vector_ValueType::new();
-                    t_102.live()
+                    *t_104.p() = vector_ValueType::new();
+                    t_104.live()
                 },
             );
         }
@@ -1878,21 +1897,21 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
         //  kExprEnd                          // 68
         // -----------------------------------------
         {
-            let mut t_106 = rt::room!([u8; 65]);
-            rt::temp!(t_103, vector_u8);
-            let mut t_107 = rt::room!([WasmCodeRange; 13]);
-            rt::temp!(t_104, vector_WasmCodeRange);
-            let mut t_108 = rt::room!([ValueType; 1]);
-            rt::temp!(t_105, vector_ValueType);
+            let mut t_108 = rt::room!([u8; 65]);
+            rt::temp!(t_105, vector_JsType);
+            let mut t_109 = rt::room!([WasmCodeRange; 13]);
+            rt::temp!(t_106, vector_WasmCodeRange);
+            let mut t_110 = rt::room!([ValueType; 1]);
+            rt::temp!(t_107, vector_ValueType);
             WasmBasicBlockCalculatorTest::TestFunction(
                 this as *mut WasmBasicBlockCalculatorTest,
                 TestSignatures::v_i(),
                 {
-                    vector_u8::ctor_initializer_list_u8(
-                        t_103.p(),
-                        initializer_list_u8 {
+                    vector_JsType::__Cr_ctor_T_494ed(
+                        t_105.p(),
+                        initializer_list::<u8> {
                             __begin_: {
-                                t_106 = [
+                                t_108 = [
                                     kExprLocalGet as u8,
                                     0,
                                     kExprIf as u8,
@@ -1959,19 +1978,19 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                                     kExprDrop as u8,
                                     kExprEnd as u8,
                                 ];
-                                &raw const t_106
+                                &raw const t_108
                             } as *const u8,
                             __size_: 65,
                         },
                     );
-                    t_103.live()
+                    t_105.live()
                 },
                 {
-                    vector_WasmCodeRange::ctor(
-                        t_104.p(),
-                        initializer_list_WasmCodeRange {
+                    vector_WasmCodeRange::__Cr_ctor_T_494ed(
+                        t_106.p(),
+                        initializer_list::<WasmCodeRange> {
                             __begin_: {
-                                t_107 = [
+                                t_109 = [
                                     WasmCodeRange::new_i32(0, 6),
                                     WasmCodeRange::new_i32(7, 14),
                                     WasmCodeRange::new_i32(15, 22),
@@ -1986,25 +2005,25 @@ impl WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test {
                                     WasmCodeRange::new_i32(61, 67),
                                     WasmCodeRange::new_i32(68, 68),
                                 ];
-                                &raw const t_107
+                                &raw const t_109
                             } as *const WasmCodeRange,
                             __size_: 13,
                         },
                     );
-                    t_104.live()
+                    t_106.live()
                 },
                 {
-                    vector_ValueType::ctor_initializer_list_ValueType(
-                        t_105.p(),
-                        initializer_list_ValueType {
+                    vector_ValueType::__Cr_ctor_T_494ed(
+                        t_107.p(),
+                        initializer_list::<ValueType> {
                             __begin_: {
-                                t_108 = [kWasmI32.to_ValueType()];
-                                &raw const t_108
+                                t_110 = [kWasmI32.to_ValueType()];
+                                &raw const t_110
                             } as *const ValueType,
                             __size_: 1,
                         },
                     );
-                    t_105.live()
+                    t_107.live()
                 },
             );
         }
@@ -2027,7 +2046,7 @@ pub unsafe fn start_WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test_t
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9ac1);
-        string::ctor_0(t_1.p(), c"WasmBasicBlockCalculatorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WasmBasicBlockCalculatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TestBasicBlockCalculator".as_ptr(),
@@ -2040,7 +2059,7 @@ pub unsafe fn start_WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test_t
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/basic-block-calculator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2049,16 +2068,20 @@ pub unsafe fn start_WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test_t
                 t_2.live()
             },
             GetTypeId_WasmBasicBlockCalculatorTest(),
-            SuiteApiResolver_WasmBasicBlockCalculatorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmBasicBlockCalculatorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/basic-block-calculator-unittest.cc".as_ptr(),
                 116,
             ),
-            SuiteApiResolver_WasmBasicBlockCalculatorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmBasicBlockCalculatorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/basic-block-calculator-unittest.cc".as_ptr(),
                 116,
             ),
             unique_ptr_9ac1::release({
-                *t_4.p() = make_unique_ef9b();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test>,
+                >(TestFactoryImpl::<
+                    WasmBasicBlockCalculatorTest_TestBasicBlockCalculator_Test,
+                >::internal_new_2e495());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

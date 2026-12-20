@@ -40,10 +40,7 @@ pub struct NamedTrack {
 
 impl NamedTrack {
     #[inline]
-    pub unsafe fn new_const_i8_ptr(name: *const i8, id: usize, parent: Track) -> Self { Self { _empty: 0 } }
-
-    #[inline]
-    pub unsafe fn new_StaticString(name: StaticString, id: usize, parent: Track) -> Self { Self { _empty: 0 } }
+    pub unsafe fn new<T: Copy>(name: T, id: usize, parent: Track) -> Self { Self { _empty: 0 } }
 
     #[inline]
     pub unsafe fn FromPointer_const_i8_ptr(name: *const i8, ptr: *const rt::c_void, parent: Track) -> Self {

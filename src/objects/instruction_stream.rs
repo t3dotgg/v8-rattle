@@ -6,56 +6,53 @@
 
 use crate::include::v8_internal::kNullAddress;
 use crate::include::v8_source_location::SourceLocation;
-use crate::src::base::logging::{CmpEQImpl_i32_usize, V8_Fatal};
-use crate::src::base::memory::Memory_usize;
-use crate::src::base::strong_alias::SafeHeapObjectSize;
+use crate::lib::__optional::optional::optional_WriteBarrierPromise;
+use crate::lib::__vector::vector::vector_pair_JSDispatchHandle_u16;
+use crate::opaque::HeapObjectSizeTag;
+use crate::src::base::logging::{CmpEQImpl_i32_usize, V8_Fatal, base_CmpEQImpl_T_T_424_eb435};
+use crate::src::base::memory::Memory;
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::builtins::builtins::{Builtin, Builtins};
 use crate::src::codegen::assembler::AssemblerBase;
 use crate::src::codegen::code_desc::CodeDesc;
 use crate::src::codegen::flush_instruction_cache::FlushInstructionCache;
 use crate::src::codegen::reloc_info::{
-    RelocInfo, RelocIterator, RelocIteratorBase_RelocInfo, RelocIteratorBase_WritableRelocInfo, SKIP_ICACHE_FLUSH,
-    WritableRelocInfo, WritableRelocIterator,
+    RelocInfo, RelocIterator, RelocIteratorBase, SKIP_ICACHE_FLUSH, WritableRelocInfo, WritableRelocIterator,
 };
 use crate::src::codegen::x64::assembler_x64::RelocInfo_kApplyMask;
-use crate::src::common::assert_scope::DisallowGarbageCollection;
+use crate::src::common::assert_scope::internal_PerThreadAssertScopeEmpty_a2f5d;
 use crate::src::common::code_memory_access::{ThreadIsolation, WritableJitAllocation, thread_isolation_jit_allocation_type};
 use crate::src::common::globals::{
     AcquireLoadTag, kAcquireLoad, kCodeAlignment, kIntSize, kObjectAlignmentMask, kProtectedPointerSize, kRelaxedStore,
     kReleaseStore, kUInt32Size,
 };
-use crate::src::copies::base::logging::CmpEQImpl_u16_u16;
 use crate::src::copies::base::macros::RoundUp_64_u32;
-use crate::src::copies::lib::__optional::optional::{optional_DisallowSandboxAccess, optional_WriteBarrierPromise};
-use crate::src::copies::lib::__vector::vector::vector_pair_JSDispatchHandle_u16;
 use crate::src::execution::isolate::Isolate;
 use crate::src::heap::heap::Heap;
 use crate::src::heap::heap_write_barrier::WriteBarrier;
 use crate::src::objects::casting::{
-    TrustedCast_Code_HeapObject_Tagged, TrustedCast_Code_Union_Smi_Code_Tagged, TrustedCast_d4f4,
-    TryCast_Code_Union_Smi_Code_Tagged, UncheckedCast_Code_Object,
-    UncheckedCast_InstructionStream_HeapObject_Tagged_HeapObject, UncheckedCast_TrustedByteArray_Object,
-    UncheckedCast_Union_Smi_Code_Object,
+    TrustedCast_Tagged_HeapObject, TryCast_Tagged_Code_ptr, internal_TrustedCast_T_SourceLocation_390_44d53,
+    internal_UncheckedCast_Tagged_HeapObject_244_eea31, internal_UncheckedCast_Tagged_Object_244_56155,
+    internal_UncheckedCast_Tagged_Object_244_822fb,
 };
 use crate::src::objects::code::{Code, CodeWrapper};
 use crate::src::objects::fixed_array_base::TrustedFixedArrayBase;
-use crate::src::objects::fixed_primitive_array::PrimitiveArrayBase_TrustedByteArray_4388;
+use crate::src::objects::fixed_primitive_array::{PrimitiveArrayBase_TrustedByteArray_4388, TrustedByteArray};
 use crate::src::objects::heap_object::HeapObject;
+use crate::src::objects::map::Map;
 use crate::src::objects::objects::{SKIP_WRITE_BARRIER_SCOPE, UPDATE_WRITE_BARRIER};
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{
-    Tagged_Code, Tagged_HeapObject, Tagged_InstructionStream, Tagged_Map, Tagged_Object, Tagged_TrustedByteArray,
-    Tagged_TrustedObject, Tagged_Union_Smi_Code,
-};
+use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Union_Smi_Code, internal_Tagged_c3d49};
 use crate::src::objects::trusted_object::{ExposedTrustedObject, TrustedObject};
+use crate::src::objects::union::internal_Union_e13b5;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::sandbox::js_dispatch_table::JSDispatchTable;
-use crate::src::utils::memcopy::CopyBytes_u8;
+use crate::src::utils::memcopy::CopyBytes;
 
 impl InstructionStream {
     #[inline]
     pub unsafe fn body_size(this: *const Self) -> u32 {
-        HeapObject::ReadField_u32(&raw const (*this).base.base, Self::kBodySizeOffset as usize)
+        HeapObject::ReadField::<u32>(&raw const (*this).base.base, Self::kBodySizeOffset as usize)
     }
 
     #[inline]
@@ -65,11 +62,11 @@ impl InstructionStream {
     #[inline(always)]
     pub unsafe fn Initialize(
         self_: Tagged_HeapObject,
-        map: Tagged_Map,
+        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
         body_size: u32,
         constant_pool_offset: i32,
-        reloc_info: Tagged_TrustedByteArray,
-    ) -> Tagged_InstructionStream {
+        reloc_info: internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject>,
+    ) -> internal_Tagged_c3d49<Self, Tagged_HeapObject> {
         {
             rt::local!(writable_allocation, WritableJitAllocation);
             ThreadIsolation::RegisterInstructionStreamAllocation(
@@ -106,14 +103,16 @@ impl InstructionStream {
                 Self::TrailingPaddingSizeFor(body_size) as usize,
             );
         }
-        let istream = TrustedCast_d4f4(self_, SourceLocation::CurrentIfDebug());
+        let istream = TrustedCast_Tagged_HeapObject::<Self>(self_, SourceLocation::CurrentIfDebug());
         WriteBarrier::ForProtectedPointer(
-            Tagged_TrustedObject::new_InstructionStream(istream),
+            internal_Tagged_c3d49::<TrustedObject, Tagged_HeapObject>::internal_new_T_768_2b277::<Self>(istream),
             TrustedObject::RawProtectedPointerField(
                 istream.op_arrow() as *const TrustedObject,
                 Self::kRelocationInfoOffset as i32,
             ),
-            Tagged_TrustedObject::new_TrustedByteArray(reloc_info),
+            internal_Tagged_c3d49::<TrustedObject, Tagged_HeapObject>::internal_new_T_768_2b277::<TrustedByteArray>(
+                reloc_info,
+            ),
             UPDATE_WRITE_BARRIER,
         );
         istream
@@ -152,15 +151,15 @@ impl InstructionStream {
     #[inline(always)]
     pub unsafe fn Finalize(
         this: *mut Self,
-        code: Tagged_Code,
-        reloc_info: Tagged_TrustedByteArray,
+        code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        reloc_info: internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject>,
         desc: CodeDesc,
         heap: *mut Heap,
     ) {
-        let no_gc = DisallowGarbageCollection::new();
-        let mut promise = optional_WriteBarrierPromise::new();
-        CopyBytes_u8(
-            PrimitiveArrayBase_TrustedByteArray_4388::begin(
+        let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
+        let mut promise = optional_WriteBarrierPromise::__Cr_new_5e949();
+        CopyBytes::<u8>(
+            PrimitiveArrayBase_TrustedByteArray_4388::internal_begin_61dbb(
                 reloc_info.op_arrow() as *mut PrimitiveArrayBase_TrustedByteArray_4388
             ),
             desc.buffer.offset(desc.reloc_offset as isize),
@@ -210,13 +209,13 @@ impl InstructionStream {
             heap,
             &raw const desc,
             Self::constant_pool(this),
-            optional_WriteBarrierPromise::op_deref(&raw mut promise),
+            optional_WriteBarrierPromise::__Cr_op_deref_0bb93(&raw mut promise),
             &raw const no_gc,
         );
         WriteBarrier::ForProtectedPointer(
-            Tagged_TrustedObject::new_TrustedObject_ptr(this as *const TrustedObject),
+            internal_Tagged_c3d49::<TrustedObject, Tagged_HeapObject>::new_T(this as *const TrustedObject),
             TrustedObject::RawProtectedPointerField(this as *const TrustedObject, Self::kCodeOffset as i32),
-            Tagged_TrustedObject::new_Code(code),
+            internal_Tagged_c3d49::<TrustedObject, Tagged_HeapObject>::internal_new_T_768_2b277::<Code>(code),
             UPDATE_WRITE_BARRIER,
         );
         // Publishes the Code object by linking the instruction stream and
@@ -226,7 +225,7 @@ impl InstructionStream {
         Code::SetInstructionStreamAndInstructionStart(
             code.op_arrow(),
             IsolateForSandbox::new_Isolate(Heap::isolate(heap)),
-            Tagged_InstructionStream::new_InstructionStream_ptr(this),
+            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
             UPDATE_WRITE_BARRIER,
         );
         ExposedTrustedObject::Publish(code.op_arrow() as *mut ExposedTrustedObject, Heap::isolate(heap));
@@ -236,45 +235,55 @@ impl InstructionStream {
 
     #[inline(always)]
     pub unsafe fn IsFullyInitialized(this: *mut Self) -> bool {
-        Self::raw_code(this, kAcquireLoad).base.base.op_ne_1_usize(Smi::zero().base)
+        Self::raw_code(this, kAcquireLoad).base.base.op_ne::<1>(Smi::zero().base)
     }
 
     #[inline]
     pub unsafe fn raw_code(this: *const Self, tag: AcquireLoadTag) -> Tagged_Union_Smi_Code {
-        let value: Tagged_Object =
-            TrustedObject::RawProtectedPointerField(this as *const TrustedObject, Self::kCodeOffset as i32)
-                .base
-                .Acquire_Load();
-        UncheckedCast_Union_Smi_Code_Object(value)
+        let value = TrustedObject::RawProtectedPointerField(this as *const TrustedObject, Self::kCodeOffset as i32)
+            .base
+            .Acquire_Load();
+        internal_UncheckedCast_Tagged_Object_244_822fb::<internal_Union_e13b5<Smi, Code>>(value)
     }
 
     #[inline]
-    pub unsafe fn code(this: *const Self, tag: AcquireLoadTag) -> Tagged_Code {
-        TrustedCast_Code_Union_Smi_Code_Tagged(Self::raw_code(this, tag), SourceLocation::CurrentIfDebug())
+    pub unsafe fn code(this: *const Self, tag: AcquireLoadTag) -> internal_Tagged_c3d49<Code, Tagged_HeapObject> {
+        internal_TrustedCast_T_SourceLocation_390_44d53::<Code, Code>(
+            Self::raw_code(this, tag),
+            SourceLocation::CurrentIfDebug(),
+        )
     }
 
     #[inline]
-    pub unsafe fn TryGetCode(this: *const Self, code_out: *mut Tagged_Code, tag: AcquireLoadTag) -> bool {
+    pub unsafe fn TryGetCode(
+        this: *const Self,
+        code_out: *mut internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        tag: AcquireLoadTag,
+    ) -> bool {
         let maybe_code = Self::raw_code(this, tag);
-        if maybe_code.base.base.op_eq_1_usize(Smi::zero().base) {
+        if maybe_code.base.base.op_eq::<1>(Smi::zero().base) {
             return false;
         }
-        TryCast_Code_Union_Smi_Code_Tagged(maybe_code, code_out)
+        TryCast_Tagged_Code_ptr::<Code>(maybe_code, code_out)
     }
 
     #[inline]
-    pub unsafe fn TryGetCodeUnchecked(this: *const Self, code_out: *mut Tagged_Code, tag: AcquireLoadTag) -> bool {
+    pub unsafe fn TryGetCodeUnchecked(
+        this: *const Self,
+        code_out: *mut internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        tag: AcquireLoadTag,
+    ) -> bool {
         let maybe_code = Self::raw_code(this, tag).base;
-        if maybe_code.base.op_eq_1_usize(Smi::zero().base) {
+        if maybe_code.base.op_eq::<1>(Smi::zero().base) {
             return false;
         }
-        *code_out = UncheckedCast_Code_Object(maybe_code);
+        *code_out = internal_UncheckedCast_Tagged_Object_244_56155::<Code>(maybe_code);
         true
     }
 
     #[inline]
-    pub unsafe fn relocation_info(this: *const Self) -> Tagged_TrustedByteArray {
-        TrustedObject::ReadProtectedPointerField_TrustedByteArray(
+    pub unsafe fn relocation_info(this: *const Self) -> internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject> {
+        TrustedObject::ReadProtectedPointerField::<TrustedByteArray>(
             this as *const TrustedObject,
             Self::kRelocationInfoOffset as i32,
         )
@@ -286,24 +295,26 @@ impl InstructionStream {
     }
 
     #[inline]
-    pub unsafe fn unchecked_relocation_info(this: *const Self) -> Tagged_TrustedByteArray {
-        let value: Tagged_Object =
+    pub unsafe fn unchecked_relocation_info(
+        this: *const Self,
+    ) -> internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject> {
+        let value =
             TrustedObject::RawProtectedPointerField(this as *const TrustedObject, Self::kRelocationInfoOffset as i32)
                 .base
                 .Acquire_Load();
-        UncheckedCast_TrustedByteArray_Object(value)
+        internal_UncheckedCast_Tagged_Object_244_56155::<TrustedByteArray>(value)
     }
 
     #[inline]
     pub unsafe fn relocation_start(this: *const Self) -> *mut u8 {
-        PrimitiveArrayBase_TrustedByteArray_4388::begin(
+        PrimitiveArrayBase_TrustedByteArray_4388::internal_begin_61dbb(
             Self::relocation_info(this).op_arrow() as *mut PrimitiveArrayBase_TrustedByteArray_4388
         )
     }
 
     #[inline]
     pub unsafe fn relocation_end(this: *const Self) -> *mut u8 {
-        PrimitiveArrayBase_TrustedByteArray_4388::end(
+        PrimitiveArrayBase_TrustedByteArray_4388::internal_end_d0304(
             Self::relocation_info(this).op_arrow() as *mut PrimitiveArrayBase_TrustedByteArray_4388
         )
     }
@@ -311,8 +322,8 @@ impl InstructionStream {
     #[inline]
     pub unsafe fn relocation_size(this: *const Self) -> i32 {
         // TODO(375937549): Covert to uint32_t.
-        *SafeHeapObjectSize::base_value_a903e(&mut TrustedFixedArrayBase::ulength(
-            &raw const (*Self::relocation_info(this).op_arrow()).base.base,
+        *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut TrustedFixedArrayBase::ulength(
+            Self::relocation_info(this).op_arrow() as *const TrustedFixedArrayBase,
         )) as i32
     }
 
@@ -321,30 +332,30 @@ impl InstructionStream {
 
     // static
     #[inline]
-    pub unsafe fn FromTargetAddress(address: usize) -> Tagged_InstructionStream {
+    pub unsafe fn FromTargetAddress(address: usize) -> internal_Tagged_c3d49<Self, Tagged_HeapObject> {
         // TODO(jgruber,v8:6666): Support embedded builtins here. We'd need to pass
         // in the current isolate.
         let start = Isolate::CurrentEmbeddedBlobCode() as usize;
-        let end: usize = start.wrapping_add(Isolate::CurrentEmbeddedBlobCodeSize() as usize);
+        let end = start.wrapping_add(Isolate::CurrentEmbeddedBlobCodeSize() as usize);
         rt::check!(address < start || address >= end, V8_Fatal, c"address < start || address >= end");
         let code = HeapObject::FromAddress(address.wrapping_sub(Self::kHeaderSize as usize));
         // Unchecked cast because we can't rely on the map currently not being a
         // forwarding pointer.
-        UncheckedCast_InstructionStream_HeapObject_Tagged_HeapObject(code)
+        internal_UncheckedCast_Tagged_HeapObject_244_eea31::<Self>(code)
     }
 
     // static
     #[inline]
-    pub unsafe fn FromEntryAddress(location_of_address: usize) -> Tagged_InstructionStream {
-        let code_entry = *Memory_usize(location_of_address);
+    pub unsafe fn FromEntryAddress(location_of_address: usize) -> internal_Tagged_c3d49<Self, Tagged_HeapObject> {
+        let code_entry = *Memory::<usize>(location_of_address);
         let code = HeapObject::FromAddress(code_entry.wrapping_sub(Self::kHeaderSize as usize));
         // Unchecked cast because we can't rely on the map currently not being a
         // forwarding pointer.
-        UncheckedCast_InstructionStream_HeapObject_Tagged_HeapObject(code)
+        internal_UncheckedCast_Tagged_HeapObject_244_eea31::<Self>(code)
     }
 
     pub unsafe fn Relocate(this: *mut Self, jit_allocation: *mut WritableJitAllocation, delta: isize) {
-        let mut code = Tagged_Code::new();
+        let mut code = internal_Tagged_c3d49::<Code, Tagged_HeapObject>::new();
         if !Self::TryGetCodeUnchecked(this, &raw mut code, kAcquireLoad) {
             return;
         }
@@ -355,16 +366,18 @@ impl InstructionStream {
             WritableRelocIterator::ctor(
                 it,
                 jit_allocation,
-                Tagged_InstructionStream::new_InstructionStream_ptr(this),
+                internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
                 Self::constant_pool(this),
                 *RelocInfo_kApplyMask.p(),
             );
-            while !RelocIteratorBase_WritableRelocInfo::done(it as *const RelocIteratorBase_WritableRelocInfo) {
+            while !RelocIteratorBase::<WritableRelocInfo>::done(it as *const RelocIteratorBase<WritableRelocInfo>) {
                 WritableRelocInfo::apply(
-                    RelocIteratorBase_WritableRelocInfo::rinfo(it as *mut RelocIteratorBase_WritableRelocInfo),
+                    RelocIteratorBase::<WritableRelocInfo>::rinfo(it as *mut RelocIteratorBase<WritableRelocInfo>),
                     delta,
                 );
-                RelocIteratorBase_WritableRelocInfo::next(it as *mut RelocIteratorBase_WritableRelocInfo);
+                RelocIteratorBase::<WritableRelocInfo>::internal_next_5a58e(
+                    it as *mut RelocIteratorBase<WritableRelocInfo>,
+                );
             }
         }
         FlushInstructionCache(Self::instruction_start(this), Self::body_size(this) as usize);
@@ -379,10 +392,10 @@ impl InstructionStream {
         heap: *mut Heap,
         desc: *const CodeDesc,
         constant_pool: usize,
-        no_gc: *const DisallowGarbageCollection,
+        no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> InstructionStream_WriteBarrierPromise {
         let write_barrier_promise =
-            InstructionStream_WriteBarrierPromise::new(Tagged_InstructionStream::new_InstructionStream_ptr(this));
+            InstructionStream_WriteBarrierPromise::new(internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this));
         let origin = (*desc).origin;
         let mode_mask = RelocInfo::PostCodegenRelocationMask();
         {
@@ -390,24 +403,24 @@ impl InstructionStream {
             WritableRelocIterator::ctor(
                 it,
                 jit_allocation,
-                Tagged_InstructionStream::new_InstructionStream_ptr(this),
+                internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
                 constant_pool,
                 mode_mask,
             );
-            while !RelocIteratorBase_WritableRelocInfo::done(it as *const RelocIteratorBase_WritableRelocInfo) {
-                let mode = RelocInfo::rmode(RelocIteratorBase_WritableRelocInfo::rinfo(
-                    it as *mut RelocIteratorBase_WritableRelocInfo,
+            while !RelocIteratorBase::<WritableRelocInfo>::done(it as *const RelocIteratorBase<WritableRelocInfo>) {
+                let mode = RelocInfo::rmode(RelocIteratorBase::<WritableRelocInfo>::rinfo(
+                    it as *mut RelocIteratorBase<WritableRelocInfo>,
                 ) as *const RelocInfo);
                 if RelocInfo::IsEmbeddedObjectMode(mode) {
                     let p = RelocInfo::target_object_handle(
-                        RelocIteratorBase_WritableRelocInfo::rinfo(it as *mut RelocIteratorBase_WritableRelocInfo)
+                        RelocIteratorBase::<WritableRelocInfo>::rinfo(it as *mut RelocIteratorBase<WritableRelocInfo>)
                             as *mut RelocInfo,
                         origin,
                     );
                     WritableRelocInfo::set_target_object_Tagged_InstructionStream(
-                        RelocIteratorBase_WritableRelocInfo::rinfo(it as *mut RelocIteratorBase_WritableRelocInfo),
-                        Tagged_InstructionStream::new_InstructionStream_ptr(this),
-                        p.op_deref(),
+                        RelocIteratorBase::<WritableRelocInfo>::rinfo(it as *mut RelocIteratorBase<WritableRelocInfo>),
+                        internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
+                        p.internal_op_deref_const_e170f(),
                         SKIP_WRITE_BARRIER_SCOPE,
                         SKIP_ICACHE_FLUSH,
                     );
@@ -415,16 +428,20 @@ impl InstructionStream {
                     // Rewrite code handles to direct pointers to the first instruction in the
                     // code object.
                     let p = RelocInfo::target_object_handle(
-                        RelocIteratorBase_WritableRelocInfo::rinfo(it as *mut RelocIteratorBase_WritableRelocInfo)
+                        RelocIteratorBase::<WritableRelocInfo>::rinfo(it as *mut RelocIteratorBase<WritableRelocInfo>)
                             as *mut RelocInfo,
                         origin,
                     );
                     let target_istream = Code::instruction_stream(
-                        TrustedCast_Code_HeapObject_Tagged(p.op_deref(), SourceLocation::CurrentIfDebug()).op_arrow(),
+                        TrustedCast_Tagged_HeapObject::<Code>(
+                            p.internal_op_deref_const_e170f(),
+                            SourceLocation::CurrentIfDebug(),
+                        )
+                        .op_arrow(),
                     );
                     WritableRelocInfo::set_target_address_Tagged_InstructionStream(
-                        RelocIteratorBase_WritableRelocInfo::rinfo(it as *mut RelocIteratorBase_WritableRelocInfo),
-                        Tagged_InstructionStream::new_InstructionStream_ptr(this),
+                        RelocIteratorBase::<WritableRelocInfo>::rinfo(it as *mut RelocIteratorBase<WritableRelocInfo>),
+                        internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
                         Self::instruction_start(target_istream.op_arrow()),
                         SKIP_WRITE_BARRIER_SCOPE,
                         SKIP_ICACHE_FLUSH,
@@ -432,7 +449,7 @@ impl InstructionStream {
                 } else if RelocInfo::IsNearBuiltinEntry(mode) {
                     // Rewrite builtin IDs to PC-relative offset to the builtin entry point.
                     let builtin = RelocInfo::target_builtin_at(
-                        RelocIteratorBase_WritableRelocInfo::rinfo(it as *mut RelocIteratorBase_WritableRelocInfo)
+                        RelocIteratorBase::<WritableRelocInfo>::rinfo(it as *mut RelocIteratorBase<WritableRelocInfo>)
                             as *mut RelocInfo,
                         origin,
                     );
@@ -441,32 +458,34 @@ impl InstructionStream {
                     // UPDATE_WRITE_BARRIER to make it clear that we didn't forget about it
                     // below.
                     WritableRelocInfo::set_target_address_Tagged_InstructionStream(
-                        RelocIteratorBase_WritableRelocInfo::rinfo(it as *mut RelocIteratorBase_WritableRelocInfo),
-                        Tagged_InstructionStream::new_InstructionStream_ptr(this),
+                        RelocIteratorBase::<WritableRelocInfo>::rinfo(it as *mut RelocIteratorBase<WritableRelocInfo>),
+                        internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
                         p,
                         UPDATE_WRITE_BARRIER,
                         SKIP_ICACHE_FLUSH,
                     );
                 } else if RelocInfo::IsWasmStubCall(mode) {
                     // Map wasm stub id to builtin.
-                    let stub_call_tag = RelocInfo::wasm_call_tag(RelocIteratorBase_WritableRelocInfo::rinfo(
-                        it as *mut RelocIteratorBase_WritableRelocInfo,
+                    let stub_call_tag = RelocInfo::wasm_call_tag(RelocIteratorBase::<WritableRelocInfo>::rinfo(
+                        it as *mut RelocIteratorBase<WritableRelocInfo>,
                     ) as *const RelocInfo);
                     let builtin = stub_call_tag as Builtin;
                     // Store the builtin address in relocation info.
                     let entry = Builtins::EntryOf(builtin, Heap::isolate(heap));
                     WritableRelocInfo::set_wasm_stub_call_address(
-                        RelocIteratorBase_WritableRelocInfo::rinfo(it as *mut RelocIteratorBase_WritableRelocInfo),
+                        RelocIteratorBase::<WritableRelocInfo>::rinfo(it as *mut RelocIteratorBase<WritableRelocInfo>),
                         entry,
                     );
                 } else if !RelocInfo::IsJSDispatchHandle(mode) {
                     let delta = Self::instruction_start(this).wrapping_sub((*desc).buffer as usize) as isize;
                     WritableRelocInfo::apply(
-                        RelocIteratorBase_WritableRelocInfo::rinfo(it as *mut RelocIteratorBase_WritableRelocInfo),
+                        RelocIteratorBase::<WritableRelocInfo>::rinfo(it as *mut RelocIteratorBase<WritableRelocInfo>),
                         delta,
                     );
                 }
-                RelocIteratorBase_WritableRelocInfo::next(it as *mut RelocIteratorBase_WritableRelocInfo);
+                RelocIteratorBase::<WritableRelocInfo>::internal_next_5a58e(
+                    it as *mut RelocIteratorBase<WritableRelocInfo>,
+                );
             }
         }
         write_barrier_promise
@@ -478,63 +497,59 @@ impl InstructionStream {
         desc: *const CodeDesc,
         constant_pool: usize,
         write_barrier_promise: *mut InstructionStream_WriteBarrierPromise,
-        no_gc: *const DisallowGarbageCollection,
+        no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) {
         let mode_mask = RelocInfo::PostCodegenRelocationMask();
         {
             rt::local!(it, RelocIterator);
             RelocIterator::ctor_Tagged_Code(it, Self::code(this, kAcquireLoad), mode_mask);
-            while !RelocIteratorBase_RelocInfo::done(it as *const RelocIteratorBase_RelocInfo) {
-                let mode = RelocInfo::rmode(RelocIteratorBase_RelocInfo::rinfo(it as *mut RelocIteratorBase_RelocInfo));
+            while !RelocIteratorBase::<RelocInfo>::done(it as *const RelocIteratorBase<RelocInfo>) {
+                let mode =
+                    RelocInfo::rmode(RelocIteratorBase::<RelocInfo>::rinfo(it as *mut RelocIteratorBase<RelocInfo>));
                 if RelocInfo::IsEmbeddedObjectMode(mode) {
-                    let p = RelocInfo::target_object(RelocIteratorBase_RelocInfo::rinfo(
-                        it as *mut RelocIteratorBase_RelocInfo,
+                    let p = RelocInfo::target_object(RelocIteratorBase::<RelocInfo>::rinfo(
+                        it as *mut RelocIteratorBase<RelocInfo>,
                     ));
                     WriteBarrier::ForRelocInfo(
-                        Tagged_InstructionStream::new_InstructionStream_ptr(this),
-                        RelocIteratorBase_RelocInfo::rinfo(it as *mut RelocIteratorBase_RelocInfo),
+                        internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
+                        RelocIteratorBase::<RelocInfo>::rinfo(it as *mut RelocIteratorBase<RelocInfo>),
                         p,
                         UPDATE_WRITE_BARRIER,
                     );
                 } else if RelocInfo::IsCodeTargetMode(mode) {
-                    let target_istream = Self::FromTargetAddress(RelocInfo::target_address(
-                        RelocIteratorBase_RelocInfo::rinfo(it as *mut RelocIteratorBase_RelocInfo),
-                    ));
+                    let target_istream =
+                        Self::FromTargetAddress(RelocInfo::target_address(RelocIteratorBase::<RelocInfo>::rinfo(
+                            it as *mut RelocIteratorBase<RelocInfo>,
+                        )));
                     WriteBarrier::ForRelocInfo(
-                        Tagged_InstructionStream::new_InstructionStream_ptr(this),
-                        RelocIteratorBase_RelocInfo::rinfo(it as *mut RelocIteratorBase_RelocInfo),
+                        internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
+                        RelocIteratorBase::<RelocInfo>::rinfo(it as *mut RelocIteratorBase<RelocInfo>),
                         target_istream.base,
                         UPDATE_WRITE_BARRIER,
                     );
                 } else if RelocInfo::IsJSDispatchHandle(mode) {
-                    let handle = RelocInfo::js_dispatch_handle(RelocIteratorBase_RelocInfo::rinfo(
-                        it as *mut RelocIteratorBase_RelocInfo,
+                    let handle = RelocInfo::js_dispatch_handle(RelocIteratorBase::<RelocInfo>::rinfo(
+                        it as *mut RelocIteratorBase<RelocInfo>,
                     ));
                     WriteBarrier::ForJSDispatchHandle(&raw mut (*this).base.base, handle, UPDATE_WRITE_BARRIER);
                 }
-                RelocIteratorBase_RelocInfo::next(it as *mut RelocIteratorBase_RelocInfo);
+                RelocIteratorBase::<RelocInfo>::internal_next_e2fc6(it as *mut RelocIteratorBase<RelocInfo>);
             }
         }
     }
 
     pub unsafe fn ValidateJSDispatchHandles(heap: *mut Heap, desc: *const CodeDesc) {
         if !(*desc).origin.is_null() {
-            let range_1: *const vector_pair_JSDispatchHandle_u16 =
-                AssemblerBase::js_dispatch_handles((*desc).origin as *const AssemblerBase);
+            let range_1 = AssemblerBase::js_dispatch_handles((*desc).origin as *const AssemblerBase);
             for pair in rt::each(
-                vector_pair_JSDispatchHandle_u16::begin(range_1).__i_,
+                vector_pair_JSDispatchHandle_u16::begin_const(range_1).__i_,
                 vector_pair_JSDispatchHandle_u16::end_const(range_1).__i_,
             ) {
                 let handle = (*pair).first;
                 let expected_arg_count = (*pair).second;
                 let actual_arg_count =
                     JSDispatchTable::GetParameterCount(Isolate::js_dispatch_table(Heap::isolate(heap)), handle);
-                let mut no_sandbox_access = optional_DisallowSandboxAccess::new();
-                optional_DisallowSandboxAccess::__Cr_emplace_i8_array_ref_0_i8_array_ref_467_946bd(
-                    &raw mut no_sandbox_access,
-                    c"No sandbox access during SBXCHECK".as_ptr() as *const [i8; 34],
-                );
-                let _cmp = CmpEQImpl_u16_u16(expected_arg_count, actual_arg_count);
+                let _cmp = base_CmpEQImpl_T_T_424_eb435(expected_arg_count, actual_arg_count);
                 rt::check!(_cmp, V8_Fatal, c"expected_arg_count == actual_arg_count");
             }
         }
@@ -608,5 +623,5 @@ pub struct InstructionStream_WriteBarrierPromise {
 
 impl InstructionStream_WriteBarrierPromise {
     #[inline]
-    pub unsafe fn new(host: Tagged_InstructionStream) -> Self { Self { _empty: 0 } }
+    pub unsafe fn new(host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>) -> Self { Self { _empty: 0 } }
 }

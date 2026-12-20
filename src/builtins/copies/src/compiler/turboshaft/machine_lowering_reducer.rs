@@ -6,17 +6,15 @@
 
 use crate::include::v8_internal::{Is64, SmiValuesAre32Bits};
 use crate::include::v8_source_location::SourceLocation;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::source_location::source_location;
-use crate::lib::tuple::tuple;
-use crate::src::base::bit_field::{BitField_bool_0_1, BitField_u32_8_24};
-use crate::src::base::logging::V8_Fatal;
-use crate::src::base::strong_alias::SharedFlag;
+use crate::lib::tuple::{__Cr_get_T_1102_891b9, __Cr_tuple_39ed7, __Cr_tuple_ae173};
+use crate::opaque::SharedFlagTag;
+use crate::src::base::bit_field::{BitField_u32_8_24, base_kShift_185f4, base_kShift_20d63};
+use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_b1995};
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::builtins::copies::lib::source_location::__Cr_source_location___impl_value_818f6;
-use crate::src::builtins::copies::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface_4a7d, AssemblerOpInterface_4a7d_ControlFlowHelper_IfState, Assembler_e670,
-};
-use crate::src::builtins::copies::src::compiler::turboshaft::uniform_reducer_adapter::UniformReducerAdapter_7556;
-use crate::src::builtins::copies::src::compiler::turboshaft::variable_reducer::VariableReducer_9797;
+use crate::src::builtins::copies::src::compiler::turboshaft::assembler::Assembler_e670;
 use crate::src::codegen::machine_type::MachineType;
 use crate::src::common::globals::{
     AllocationType, UnicodeEncoding, allocation_type, branch_hint, kHoleNanUpper32, kMaxSafeInteger, kObjectAlignment,
@@ -27,18 +25,19 @@ use crate::src::compiler::code_assembler::CodeAssembler_MessageWithSourceLocatio
 use crate::src::compiler::globals::{
     CheckForMinusZeroMode, check_for_minus_zero_mode, kMinusZeroBits, kMinusZeroHiBits, kMinusZeroLoBits,
 };
-use crate::src::compiler::js_heap_broker::JSHeapBroker;
 use crate::src::compiler::turboshaft::access_builder::AccessBuilderTS;
 use crate::src::compiler::turboshaft::assembler::{
-    ConditionWithHint, Label, LabelBase_0, LabelBase_0_BigInt, LabelBase_0_Boolean, LabelBase_0_Float64,
-    LabelBase_0_Number, LabelBase_0_String_, LabelBase_0_Union_HeapNumber_Undefined, LabelBase_0_Word32, Label_BigInt,
-    Label_Boolean, Label_Float64, Label_Number, Label_String_, Label_Union_HeapNumber_Undefined, Label_Word32,
-    Uninitialized_SeqTwoByteString,
+    AssemblerOpInterface, AssemblerOpInterface_ControlFlowHelper_IfState, ConditionWithHint,
+    EmitProjectionReducer_5904, GraphEmitter_b11c, Label_Number, Label_Union_HeapNumber_Undefined, ReducerBase,
+    Uninitialized, kUnknown, turboshaft_Label_12b82, turboshaft_Label_6dde7,
 };
 use crate::src::compiler::turboshaft::index::{
-    ConstOrV_Float32_f32, ConstOrV_Float64_f64, ConstOrV_Word32_u32, ConstOrV_Word64_usize, OptionalOpIndex,
-    OptionalV_Word32, V_Any, V_BigInt, V_Boolean, V_Float, V_Float32, V_Float64, V_HeapNumber, V_JSPrimitive, V_Number,
-    V_String_, V_Union_HeapNumber_Undefined, V_Untagged, V_Word32, V_Word64,
+    Any, ConstOrV_Float32_f32, ConstOrV_Float64_f64, ConstOrV_Word32_u32, ConstOrV_Word64_usize, Float, FloatWithBits,
+    OptionalOpIndex, OptionalV, UntaggedUnion, V, V_Number, V_Union_HeapNumber_Undefined, V_Untagged, Word,
+    WordWithBits,
+};
+use crate::src::compiler::turboshaft::machine_lowering_reducer::{
+    MachineLoweringReducer, MachineLoweringReducer_AllocateBigInt_zero_bitfield,
 };
 use crate::src::compiler::turboshaft::operations::{
     ConvertUntaggedToJSPrimitiveOp_InputInterpretation, ConvertUntaggedToJSPrimitiveOp_JSPrimitiveKind, FloatUnaryOp,
@@ -49,912 +48,253 @@ use crate::src::compiler::turboshaft::phase::PipelineData;
 use crate::src::compiler::turboshaft::representations::{
     FloatRepresentation, MemoryRepresentation, RegisterRepresentation, op_eq_MaybeRegisterRepresentation,
 };
+use crate::src::compiler::turboshaft::uniform_reducer_adapter::UniformReducerAdapter_7556;
+use crate::src::compiler::turboshaft::variable_reducer::VariableReducer;
 use crate::src::compiler::write_barrier_kind::{kMapWriteBarrier, kNoWriteBarrier};
-use crate::src::copies::base::logging::CmpEQImpl_a0ad;
-use crate::src::copies::lib::__optional::optional::optional_bool;
 use crate::src::copies::lib::tuple::{
-    get_0_bool_1102, get_1_bool_821b, get_1_bool_V_BigInt, get_1_bool_V_Boolean, get_1_bool_V_Float64,
-    get_1_bool_V_Number, get_1_bool_V_String_, get_1_bool_V_Word32, tuple_ConstOrV_Float64_f64,
-    tuple_ConstOrV_Word32_u32, tuple_V_BigInt, tuple_V_Boolean, tuple_V_Number, tuple_V_String_,
-    tuple_V_Union_HeapNumber_Undefined,
+    get_1_bool_821b, get_1_bool_V_BigInt, get_1_bool_V_Boolean, get_1_bool_V_Float64, get_1_bool_V_Number,
+    get_1_bool_V_String_, get_1_bool_V_Word32,
 };
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::isolate_data::IsolateData;
 use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase_Factory;
-use crate::src::objects::bigint::BigInt;
+use crate::src::heap::factory_base::FactoryBase;
+use crate::src::objects::bigint::{BigInt, FreshlyAllocatedBigInt};
+use crate::src::objects::heap_number::HeapNumber;
+use crate::src::objects::map::Map;
 use crate::src::objects::name::Name;
+use crate::src::objects::oddball::{Boolean, False, True, Undefined};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{SeqTwoByteString, String_};
+use crate::src::objects::union::{JSPrimitive, internal_Union_e13b5};
 use crate::src::roots::roots::root_index;
 
-// MachineLoweringReducer, formerly known as EffectControlLinearizer, lowers
-// simplified operations to machine operations.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MachineLoweringReducer_43c5 {
-    pub base: VariableReducer_9797,
-    pub isolate_: *mut Isolate,
-    pub factory_: *mut Factory,
-    pub broker_: *mut JSHeapBroker,
-    pub undetectable_objects_protector_: optional_bool,
-}
-
-impl MachineLoweringReducer_43c5 {
+impl MachineLoweringReducer<VariableReducer<EmitProjectionReducer_5904>> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        VariableReducer_9797::ctor(this as *mut VariableReducer_9797);
-        (*this).isolate_ = PipelineData::isolate(Assembler_e670::data(Self::Asm(this)));
+    pub unsafe fn turboshaft_ctor_87a94(this: *mut Self) {
+        VariableReducer::<EmitProjectionReducer_5904>::turboshaft_ctor_5510a(
+            this as *mut VariableReducer<EmitProjectionReducer_5904>,
+        );
+        (*this).isolate_ = PipelineData::isolate(Assembler_e670::data(Self::Asm::<Assembler_e670>(this)));
         (*this).factory_ = if !(*this).isolate_.is_null() {
             Isolate::factory((*this).isolate_)
         } else {
             std::ptr::null_mut::<Factory>()
         };
-        (*this).broker_ = PipelineData::broker(Assembler_e670::data(Self::Asm(this)));
-        (*this).undetectable_objects_protector_ = optional_bool::new();
+        (*this).broker_ = PipelineData::broker(Assembler_e670::data(Self::Asm::<Assembler_e670>(this)));
+        (*this).undetectable_objects_protector_ = __Cr_optional_15d95::<bool>::__Cr_new_0dd15();
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { VariableReducer_9797::dtor(this as *mut VariableReducer_9797); }
+    pub unsafe fn turboshaft_dtor_6dd4f(this: *mut Self) {
+        VariableReducer::<EmitProjectionReducer_5904>::turboshaft_dtor_0502f(
+            this as *mut VariableReducer<EmitProjectionReducer_5904>,
+        );
+    }
 
     #[inline]
-    pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_e670 { (this as *mut u8).sub(32) as *mut Assembler_e670 }
-
-    #[inline]
-    pub unsafe fn ReduceFloatIs(
+    pub unsafe fn turboshaft_ReduceFloatIs_V_Float_NumericKind_FloatRepresentation_e422b(
         this: *mut Self,
-        value: V_Float,
+        value: V<Float>,
         kind: NumericKind,
         rep: FloatRepresentation,
-    ) -> V_Word32 {
+    ) -> V<WordWithBits<32>> {
         if op_eq_MaybeRegisterRepresentation(rep.base.base, FloatRepresentation::Float32().base.base) {
             match kind {
                 numeric_kind::kFinite => {
-                    let value_f32 = V_Float32::Cast_Float(value);
-                    let diff = AssemblerOpInterface_4a7d::Float32Sub(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Float32_f32::new_Float32(value_f32),
-                        ConstOrV_Float32_f32::new_Float32(value_f32),
-                    );
-                    return AssemblerOpInterface_4a7d::Float32Equal(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Float32_f32::new_Float32(diff),
-                        ConstOrV_Float32_f32::new_Float32(diff),
-                    );
+                    let value_f32 = V::<FloatWithBits<32>>::Cast_T::<Float>(value);
+                    let diff = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float32Sub_ConstOrV_Float32_f32_ConstOrV_Float32_f32_fdecf(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float32_f32::new_Float32(value_f32), ConstOrV_Float32_f32::new_Float32(value_f32));
+                    return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float32Equal_ConstOrV_Float32_f32_ConstOrV_Float32_f32_9b823(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float32_f32::new_Float32(diff), ConstOrV_Float32_f32::new_Float32(diff));
                 }
                 _ => {
                     rt::fatal!(V8_Fatal, c"unreachable code");
                 }
             }
         }
-        let value_f64 = V_Float64::Cast_Float(value);
+        let value_f64 = V::<FloatWithBits<64>>::Cast_T::<Float>(value);
         match kind {
             numeric_kind::kFloat64Hole => {
-                rt::local!(done, Label_Word32);
-                Label_Word32::ctor_c7e7(done, this, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
-                let _done = rt::guard(done);
-                AssemblerOpInterface_4a7d::ControlFlowHelper_GotoIf_Label_Word32(
-                    &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                    ConditionWithHint::new(
-                        AssemblerOpInterface_4a7d::Float64Equal(
-                            &raw mut (*Self::Asm(this))
-                                .base_NumberBuiltinsReducer_5626
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            ConstOrV_Float64_f64::new_Float64(value_f64),
-                            ConstOrV_Float64_f64::new_Float64(value_f64),
-                        ),
-                        branch_hint::kTrue,
-                    ),
+                rt::local!(done, turboshaft_Label_6dde7<WordWithBits<32>>);
+                turboshaft_Label_6dde7::<WordWithBits<32>>::ctor_MachineLoweringReducer_43c5_ptr(
                     done,
-                    &tuple_ConstOrV_Word32_u32::new_i32_0(0),
-                );
-                AssemblerOpInterface_4a7d::ControlFlowHelper_Goto_Label_Word32(
-                    &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                    done,
-                    &tuple_ConstOrV_Word32_u32::new_V_Word32_0(AssemblerOpInterface_4a7d::Word32Equal(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_4a7d::Float64ExtractHighWord32(
-                            &raw mut (*Self::Asm(this))
-                                .base_NumberBuiltinsReducer_5626
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            ConstOrV_Float64_f64::new_Float64(value_f64),
-                        )),
-                        ConstOrV_Word32_u32::new(kHoleNanUpper32),
-                    )),
-                );
-                let mut parts = AssemblerOpInterface_4a7d::ControlFlowHelper_Bind_Label_Word32(
-                    &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                    done,
+                    this,
+                    kUnknown,
                     SourceLocation::CurrentIfDebug(),
                 );
-                let result: *mut V_Word32 = get_1_bool_V_Word32(&raw mut parts);
+                let _done = rt::guard(done);
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_GotoIf_Label_Word32_ConditionWithHint_Label_Word32_ref_tuple_ConstO_9f8c8(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Equal_ConstOrV_Float64_f64_ConstOrV_Float64_f64_06e13(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(value_f64), ConstOrV_Float64_f64::new_Float64(value_f64)), branch_hint::kTrue), done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::__Cr_new_i32_0_i32_ref_617_e0aeb(0));
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Goto_Label_Word32_Label_Word32_ref_tuple_ConstOrV_Word32_u32_ref__8ceb4(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::new_V_Word32_ref(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_2c19d(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64ExtractHighWord32_ConstOrV_Float64_f64_982cb(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(value_f64))), ConstOrV_Word32_u32::new(kHoleNanUpper32))));
+                let mut parts = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Bind_Label_Word32_Label_Word32_ref_SourceLocation_5684_954fd(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
+                let result = get_1_bool_V_Word32(&raw mut parts);
                 return *result;
             }
             numeric_kind::kFloat64Undefined => {
-                rt::local!(done, Label_Word32);
-                Label_Word32::ctor_c7e7(done, this, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
-                let _done_2 = rt::guard(done);
-                AssemblerOpInterface_4a7d::ControlFlowHelper_GotoIf_Label_Word32(
-                    &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                    ConditionWithHint::new(
-                        AssemblerOpInterface_4a7d::Float64Equal(
-                            &raw mut (*Self::Asm(this))
-                                .base_NumberBuiltinsReducer_5626
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            ConstOrV_Float64_f64::new_Float64(value_f64),
-                            ConstOrV_Float64_f64::new_Float64(value_f64),
-                        ),
-                        branch_hint::kTrue,
-                    ),
+                rt::local!(done, turboshaft_Label_6dde7<WordWithBits<32>>);
+                turboshaft_Label_6dde7::<WordWithBits<32>>::ctor_MachineLoweringReducer_43c5_ptr(
                     done,
-                    &tuple_ConstOrV_Word32_u32::new_i32_0(0),
-                );
-                AssemblerOpInterface_4a7d::ControlFlowHelper_Goto_Label_Word32(
-                    &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                    done,
-                    &tuple_ConstOrV_Word32_u32::new_V_Word32_0(AssemblerOpInterface_4a7d::Word32Equal(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_4a7d::Float64ExtractHighWord32(
-                            &raw mut (*Self::Asm(this))
-                                .base_NumberBuiltinsReducer_5626
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            ConstOrV_Float64_f64::new_Float64(value_f64),
-                        )),
-                        ConstOrV_Word32_u32::new(kUndefinedNanUpper32),
-                    )),
-                );
-                let mut parts_2 = AssemblerOpInterface_4a7d::ControlFlowHelper_Bind_Label_Word32(
-                    &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                    done,
+                    this,
+                    kUnknown,
                     SourceLocation::CurrentIfDebug(),
                 );
-                let result: *mut V_Word32 = get_1_bool_V_Word32(&raw mut parts_2);
+                let _done_2 = rt::guard(done);
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_GotoIf_Label_Word32_ConditionWithHint_Label_Word32_ref_tuple_ConstO_9f8c8(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Equal_ConstOrV_Float64_f64_ConstOrV_Float64_f64_06e13(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(value_f64), ConstOrV_Float64_f64::new_Float64(value_f64)), branch_hint::kTrue), done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::__Cr_new_i32_0_i32_ref_617_e0aeb(0));
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Goto_Label_Word32_Label_Word32_ref_tuple_ConstOrV_Word32_u32_ref__8ceb4(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::new_V_Word32_ref(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_2c19d(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64ExtractHighWord32_ConstOrV_Float64_f64_982cb(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(value_f64))), ConstOrV_Word32_u32::new(kUndefinedNanUpper32))));
+                let mut parts_2 = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Bind_Label_Word32_Label_Word32_ref_SourceLocation_5684_954fd(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
+                let result = get_1_bool_V_Word32(&raw mut parts_2);
                 return *result;
             }
             numeric_kind::kFloat64UndefinedOrHole => {
-                rt::local!(done, Label_Word32);
-                Label_Word32::ctor_c7e7(done, this, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
-                let _done_3 = rt::guard(done);
-                AssemblerOpInterface_4a7d::ControlFlowHelper_GotoIf_Label_Word32(
-                    &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                    ConditionWithHint::new(
-                        AssemblerOpInterface_4a7d::Float64Equal(
-                            &raw mut (*Self::Asm(this))
-                                .base_NumberBuiltinsReducer_5626
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            ConstOrV_Float64_f64::new_Float64(value_f64),
-                            ConstOrV_Float64_f64::new_Float64(value_f64),
-                        ),
-                        branch_hint::kTrue,
-                    ),
+                rt::local!(done, turboshaft_Label_6dde7<WordWithBits<32>>);
+                turboshaft_Label_6dde7::<WordWithBits<32>>::ctor_MachineLoweringReducer_43c5_ptr(
                     done,
-                    &tuple_ConstOrV_Word32_u32::new_i32_0(0),
-                );
-                // ...and only if {value} is a NaN, perform the expensive bit
-                // check. See http://crbug.com/v8/8264 for details.
-                let hi = AssemblerOpInterface_4a7d::Float64ExtractHighWord32(
-                    &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                    ConstOrV_Float64_f64::new_Float64(value_f64),
-                );
-                AssemblerOpInterface_4a7d::ControlFlowHelper_GotoIf_Label_Word32(
-                    &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                    ConditionWithHint::new(
-                        AssemblerOpInterface_4a7d::Word32Equal(
-                            &raw mut (*Self::Asm(this))
-                                .base_NumberBuiltinsReducer_5626
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            ConstOrV_Word32_u32::new_Word32(hi),
-                            ConstOrV_Word32_u32::new(kUndefinedNanUpper32),
-                        ),
-                        branch_hint::kNone,
-                    ),
-                    done,
-                    &tuple_ConstOrV_Word32_u32::new_i32_0(1),
-                );
-                AssemblerOpInterface_4a7d::ControlFlowHelper_Goto_Label_Word32(
-                    &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                    done,
-                    &tuple_ConstOrV_Word32_u32::new_V_Word32_0(AssemblerOpInterface_4a7d::Word32Equal(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word32_u32::new_Word32(hi),
-                        ConstOrV_Word32_u32::new(kHoleNanUpper32),
-                    )),
-                );
-                let mut parts_3 = AssemblerOpInterface_4a7d::ControlFlowHelper_Bind_Label_Word32(
-                    &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                    done,
+                    this,
+                    kUnknown,
                     SourceLocation::CurrentIfDebug(),
                 );
-                let result: *mut V_Word32 = get_1_bool_V_Word32(&raw mut parts_3);
+                let _done_3 = rt::guard(done);
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_GotoIf_Label_Word32_ConditionWithHint_Label_Word32_ref_tuple_ConstO_9f8c8(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Equal_ConstOrV_Float64_f64_ConstOrV_Float64_f64_06e13(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(value_f64), ConstOrV_Float64_f64::new_Float64(value_f64)), branch_hint::kTrue), done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::__Cr_new_i32_0_i32_ref_617_e0aeb(0));
+                // ...and only if {value} is a NaN, perform the expensive bit
+                // check. See http://crbug.com/v8/8264 for details.
+                let hi = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64ExtractHighWord32_ConstOrV_Float64_f64_982cb(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(value_f64));
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_GotoIf_Label_Word32_ConditionWithHint_Label_Word32_ref_tuple_ConstO_9f8c8(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_2c19d(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(hi), ConstOrV_Word32_u32::new(kUndefinedNanUpper32)), branch_hint::kNone), done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::__Cr_new_i32_0_i32_ref_617_e0aeb(1));
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Goto_Label_Word32_Label_Word32_ref_tuple_ConstOrV_Word32_u32_ref__8ceb4(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::new_V_Word32_ref(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_2c19d(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(hi), ConstOrV_Word32_u32::new(kHoleNanUpper32))));
+                let mut parts_3 = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Bind_Label_Word32_Label_Word32_ref_SourceLocation_5684_954fd(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
+                let result = get_1_bool_V_Word32(&raw mut parts_3);
                 return *result;
             }
             numeric_kind::kFinite => {
-                let diff = AssemblerOpInterface_4a7d::Float64Sub(
-                    &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                    ConstOrV_Float64_f64::new_Float64(value_f64),
-                    ConstOrV_Float64_f64::new_Float64(value_f64),
-                );
-                return AssemblerOpInterface_4a7d::Float64Equal(
-                    &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                    ConstOrV_Float64_f64::new_Float64(diff),
-                    ConstOrV_Float64_f64::new_Float64(diff),
-                );
+                let diff = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Sub_ConstOrV_Float64_f64_ConstOrV_Float64_f64_a9a63(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(value_f64), ConstOrV_Float64_f64::new_Float64(value_f64));
+                return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Equal_ConstOrV_Float64_f64_ConstOrV_Float64_f64_06e13(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(diff), ConstOrV_Float64_f64::new_Float64(diff));
             }
             numeric_kind::kInteger => {
-                let trunc = AssemblerOpInterface_4a7d::Float64RoundToZero(
-                    &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                    ConstOrV_Float64_f64::new_Float64(value_f64),
-                );
-                let diff = AssemblerOpInterface_4a7d::Float64Sub(
-                    &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                    ConstOrV_Float64_f64::new_Float64(value_f64),
-                    ConstOrV_Float64_f64::new_Float64(trunc),
-                );
-                return AssemblerOpInterface_4a7d::Float64Equal(
-                    &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                    ConstOrV_Float64_f64::new_Float64(diff),
-                    ConstOrV_Float64_f64::new(0.0),
-                );
+                let trunc = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64RoundToZero_ConstOrV_Float64_f64_ba4bd(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(value_f64));
+                let diff = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Sub_ConstOrV_Float64_f64_ConstOrV_Float64_f64_a9a63(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(value_f64), ConstOrV_Float64_f64::new_Float64(trunc));
+                return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Equal_ConstOrV_Float64_f64_ConstOrV_Float64_f64_06e13(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(diff), ConstOrV_Float64_f64::new(0.0));
             }
             numeric_kind::kSafeInteger => {
-                rt::local!(done, Label_Word32);
-                Label_Word32::ctor_c7e7(done, this, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
-                let _done_4 = rt::guard(done);
-                let trunc = AssemblerOpInterface_4a7d::Float64RoundToZero(
-                    &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                    ConstOrV_Float64_f64::new_Float64(value_f64),
-                );
-                let diff = AssemblerOpInterface_4a7d::Float64Sub(
-                    &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                    ConstOrV_Float64_f64::new_Float64(value_f64),
-                    ConstOrV_Float64_f64::new_Float64(trunc),
-                );
-                AssemblerOpInterface_4a7d::ControlFlowHelper_GotoIfNot_Label_Word32(
-                    &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                    ConditionWithHint::new(
-                        AssemblerOpInterface_4a7d::Float64Equal(
-                            &raw mut (*Self::Asm(this))
-                                .base_NumberBuiltinsReducer_5626
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            ConstOrV_Float64_f64::new_Float64(diff),
-                            ConstOrV_Float64_f64::new(0.0),
-                        ),
-                        branch_hint::kNone,
-                    ),
+                rt::local!(done, turboshaft_Label_6dde7<WordWithBits<32>>);
+                turboshaft_Label_6dde7::<WordWithBits<32>>::ctor_MachineLoweringReducer_43c5_ptr(
                     done,
-                    &tuple_ConstOrV_Word32_u32::new_i32_0(0),
-                );
-                let in_range = AssemblerOpInterface_4a7d::Float64LessThanOrEqual(
-                    &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                    ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface_4a7d::Float64Abs(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Float64_f64::new_Float64(trunc),
-                    )),
-                    ConstOrV_Float64_f64::new(kMaxSafeInteger),
-                );
-                AssemblerOpInterface_4a7d::ControlFlowHelper_Goto_Label_Word32(
-                    &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                    done,
-                    &tuple_ConstOrV_Word32_u32::new_V_Word32_ref_0(in_range),
-                );
-                let mut parts_4 = AssemblerOpInterface_4a7d::ControlFlowHelper_Bind_Label_Word32(
-                    &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                    done,
+                    this,
+                    kUnknown,
                     SourceLocation::CurrentIfDebug(),
                 );
-                let result: *mut V_Word32 = get_1_bool_V_Word32(&raw mut parts_4);
+                let _done_4 = rt::guard(done);
+                let trunc = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64RoundToZero_ConstOrV_Float64_f64_ba4bd(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(value_f64));
+                let diff = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Sub_ConstOrV_Float64_f64_ConstOrV_Float64_f64_a9a63(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(value_f64), ConstOrV_Float64_f64::new_Float64(trunc));
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_GotoIfNot_Label_Word32_ConditionWithHint_Label_Word32_ref_tuple_ConstO_ccf7f(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Equal_ConstOrV_Float64_f64_ConstOrV_Float64_f64_06e13(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(diff), ConstOrV_Float64_f64::new(0.0)), branch_hint::kNone), done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::__Cr_new_i32_0_i32_ref_617_e0aeb(0));
+                let in_range = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64LessThanOrEqual_ConstOrV_Float64_f64_ConstOrV_Float64_f64_bc55a(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Abs_ConstOrV_Float64_f64_dbd08(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(trunc))), ConstOrV_Float64_f64::new(kMaxSafeInteger));
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Goto_Label_Word32_Label_Word32_ref_tuple_ConstOrV_Word32_u32_ref__8ceb4(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::new_V_Word32_ref(in_range));
+                let mut parts_4 = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Bind_Label_Word32_Label_Word32_ref_SourceLocation_5684_954fd(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
+                let result = get_1_bool_V_Word32(&raw mut parts_4);
                 return *result;
             }
             numeric_kind::kInt32 => {
-                rt::local!(done, Label_Word32);
-                Label_Word32::ctor_c7e7(done, this, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
-                let _done_5 = rt::guard(done);
-                let v32 = AssemblerOpInterface_4a7d::TruncateFloat64ToInt32OverflowUndefined(
-                    &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                    ConstOrV_Float64_f64::new_Float64(value_f64),
-                );
-                AssemblerOpInterface_4a7d::ControlFlowHelper_GotoIfNot_Label_Word32(
-                    &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                    ConditionWithHint::new(
-                        AssemblerOpInterface_4a7d::Float64Equal(
-                            &raw mut (*Self::Asm(this))
-                                .base_NumberBuiltinsReducer_5626
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            ConstOrV_Float64_f64::new_Float64(value_f64),
-                            ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface_4a7d::ChangeInt32ToFloat64(
-                                &raw mut (*Self::Asm(this))
-                                    .base_NumberBuiltinsReducer_5626
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                ConstOrV_Word32_u32::new_Word32(v32),
-                            )),
-                        ),
-                        branch_hint::kNone,
-                    ),
+                rt::local!(done, turboshaft_Label_6dde7<WordWithBits<32>>);
+                turboshaft_Label_6dde7::<WordWithBits<32>>::ctor_MachineLoweringReducer_43c5_ptr(
                     done,
-                    &tuple_ConstOrV_Word32_u32::new_i32_0(0),
+                    this,
+                    kUnknown,
+                    SourceLocation::CurrentIfDebug(),
                 );
+                let _done_5 = rt::guard(done);
+                let v32 = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_TruncateFloat64ToInt32OverflowUndefined_ConstOrV_Float64_f64_fbf53(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(value_f64));
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_GotoIfNot_Label_Word32_ConditionWithHint_Label_Word32_ref_tuple_ConstO_ccf7f(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Equal_ConstOrV_Float64_f64_ConstOrV_Float64_f64_06e13(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(value_f64), ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ChangeInt32ToFloat64_ConstOrV_Word32_u32_214d9(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(v32)))), branch_hint::kNone), done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::__Cr_new_i32_0_i32_ref_617_e0aeb(0));
                 {
-                    let mut state = rt::room!(AssemblerOpInterface_4a7d_ControlFlowHelper_IfState);
+                    let mut state =
+                        rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_b11c>>);
                     let mut iteration: i32 = 0;
                     let mut bound = false as i32;
                     while iteration < 3 {
                         if iteration == 2 {
-                            AssemblerOpInterface_4a7d::ControlFlowHelper_EndIf(
-                                &raw mut (*Self::Asm(this))
-                                    .base_NumberBuiltinsReducer_5626
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                &raw mut state,
-                            );
-                        } else if iteration == 0 && {
-                            bound = AssemblerOpInterface_4a7d::ControlFlowHelper_BindIf(
-                                &raw mut (*Self::Asm(this))
-                                    .base_NumberBuiltinsReducer_5626
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                ConditionWithHint::new(
-                                    AssemblerOpInterface_4a7d::Word32Equal(
-                                        &raw mut (*Self::Asm(this))
-                                            .base_NumberBuiltinsReducer_5626
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base,
-                                        ConstOrV_Word32_u32::new_Word32(v32),
-                                        ConstOrV_Word32_u32::new(0),
-                                    ),
-                                    branch_hint::kNone,
-                                ),
-                                &raw mut state,
-                            ) as i32;
-                            bound
-                        } != 0
+                            AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_EndIf_ControlFlowHelper_IfState_ptr_001e4(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw mut state);
+                        } else if iteration == 0
+                            && {
+                                bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_BindIf_ConditionWithHint_ControlFlowHelper_IfState_ptr_cec25(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_2c19d(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(v32), ConstOrV_Word32_u32::new(0)), branch_hint::kNone), &raw mut state) as i32;
+                                bound
+                            } != 0
                         {
-                            AssemblerOpInterface_4a7d::ControlFlowHelper_GotoIf_Label_Word32(
-                                &raw mut (*Self::Asm(this))
-                                    .base_NumberBuiltinsReducer_5626
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                ConditionWithHint::new(
-                                    AssemblerOpInterface_4a7d::Int32LessThan(
-                                        &raw mut (*Self::Asm(this))
-                                            .base_NumberBuiltinsReducer_5626
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base,
-                                        ConstOrV_Word32_u32::new_Word32(
-                                            AssemblerOpInterface_4a7d::Float64ExtractHighWord32(
-                                                &raw mut (*Self::Asm(this))
-                                                    .base_NumberBuiltinsReducer_5626
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base,
-                                                ConstOrV_Float64_f64::new_Float64(value_f64),
-                                            ),
-                                        ),
-                                        ConstOrV_Word32_u32::new(0),
-                                    ),
-                                    branch_hint::kNone,
-                                ),
-                                done,
-                                &tuple_ConstOrV_Word32_u32::new_i32_0(0),
-                            );
+                            AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_GotoIf_Label_Word32_ConditionWithHint_Label_Word32_ref_tuple_ConstO_9f8c8(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Int32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_0ff3d(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64ExtractHighWord32_ConstOrV_Float64_f64_982cb(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(value_f64))), ConstOrV_Word32_u32::new(0)), branch_hint::kNone), done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::__Cr_new_i32_0_i32_ref_617_e0aeb(0));
                         }
                         if bound != 0 {
-                            AssemblerOpInterface_4a7d::ControlFlowHelper_FinishIfBlock(
-                                &raw mut (*Self::Asm(this))
-                                    .base_NumberBuiltinsReducer_5626
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                &raw mut state,
-                            );
+                            AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_e4fbf(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw mut state);
                         }
                         bound = false as i32;
                         iteration = iteration.wrapping_add(1);
                     }
                 }
-                AssemblerOpInterface_4a7d::ControlFlowHelper_Goto_Label_Word32(
-                    &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                    done,
-                    &tuple_ConstOrV_Word32_u32::new_i32_0(1),
-                );
-                let mut parts_5 = AssemblerOpInterface_4a7d::ControlFlowHelper_Bind_Label_Word32(
-                    &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                    done,
-                    SourceLocation::CurrentIfDebug(),
-                );
-                let result: *mut V_Word32 = get_1_bool_V_Word32(&raw mut parts_5);
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Goto_Label_Word32_Label_Word32_ref_tuple_ConstOrV_Word32_u32_ref__8ceb4(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::__Cr_new_i32_0_i32_ref_617_e0aeb(1));
+                let mut parts_5 = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Bind_Label_Word32_Label_Word32_ref_SourceLocation_5684_954fd(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
+                let result = get_1_bool_V_Word32(&raw mut parts_5);
                 return *result;
             }
             numeric_kind::kSmi => {
-                rt::local!(done, Label_Word32);
-                Label_Word32::ctor_c7e7(done, this, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
-                let _done_6 = rt::guard(done);
-                let v32 = AssemblerOpInterface_4a7d::TruncateFloat64ToInt32OverflowUndefined(
-                    &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                    ConstOrV_Float64_f64::new_Float64(value_f64),
-                );
-                AssemblerOpInterface_4a7d::ControlFlowHelper_GotoIfNot_Label_Word32(
-                    &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                    ConditionWithHint::new(
-                        AssemblerOpInterface_4a7d::Float64Equal(
-                            &raw mut (*Self::Asm(this))
-                                .base_NumberBuiltinsReducer_5626
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            ConstOrV_Float64_f64::new_Float64(value_f64),
-                            ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface_4a7d::ChangeInt32ToFloat64(
-                                &raw mut (*Self::Asm(this))
-                                    .base_NumberBuiltinsReducer_5626
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                ConstOrV_Word32_u32::new_Word32(v32),
-                            )),
-                        ),
-                        branch_hint::kNone,
-                    ),
+                rt::local!(done, turboshaft_Label_6dde7<WordWithBits<32>>);
+                turboshaft_Label_6dde7::<WordWithBits<32>>::ctor_MachineLoweringReducer_43c5_ptr(
                     done,
-                    &tuple_ConstOrV_Word32_u32::new_i32_0(0),
+                    this,
+                    kUnknown,
+                    SourceLocation::CurrentIfDebug(),
                 );
+                let _done_6 = rt::guard(done);
+                let v32 = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_TruncateFloat64ToInt32OverflowUndefined_ConstOrV_Float64_f64_fbf53(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(value_f64));
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_GotoIfNot_Label_Word32_ConditionWithHint_Label_Word32_ref_tuple_ConstO_ccf7f(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Equal_ConstOrV_Float64_f64_ConstOrV_Float64_f64_06e13(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(value_f64), ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ChangeInt32ToFloat64_ConstOrV_Word32_u32_214d9(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(v32)))), branch_hint::kNone), done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::__Cr_new_i32_0_i32_ref_617_e0aeb(0));
                 {
-                    let mut state = rt::room!(AssemblerOpInterface_4a7d_ControlFlowHelper_IfState);
+                    let mut state =
+                        rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_b11c>>);
                     let mut iteration: i32 = 0;
                     let mut bound = false as i32;
                     while iteration < 3 {
                         if iteration == 2 {
-                            AssemblerOpInterface_4a7d::ControlFlowHelper_EndIf(
-                                &raw mut (*Self::Asm(this))
-                                    .base_NumberBuiltinsReducer_5626
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                &raw mut state,
-                            );
-                        } else if iteration == 0 && {
-                            bound = AssemblerOpInterface_4a7d::ControlFlowHelper_BindIf(
-                                &raw mut (*Self::Asm(this))
-                                    .base_NumberBuiltinsReducer_5626
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                ConditionWithHint::new(
-                                    AssemblerOpInterface_4a7d::Word32Equal(
-                                        &raw mut (*Self::Asm(this))
-                                            .base_NumberBuiltinsReducer_5626
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base,
-                                        ConstOrV_Word32_u32::new_Word32(v32),
-                                        ConstOrV_Word32_u32::new(0),
-                                    ),
-                                    branch_hint::kNone,
-                                ),
-                                &raw mut state,
-                            ) as i32;
-                            bound
-                        } != 0
+                            AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_EndIf_ControlFlowHelper_IfState_ptr_001e4(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw mut state);
+                        } else if iteration == 0
+                            && {
+                                bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_BindIf_ConditionWithHint_ControlFlowHelper_IfState_ptr_cec25(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_2c19d(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(v32), ConstOrV_Word32_u32::new(0)), branch_hint::kNone), &raw mut state) as i32;
+                                bound
+                            } != 0
                         {
-                            AssemblerOpInterface_4a7d::ControlFlowHelper_GotoIf_Label_Word32(
-                                &raw mut (*Self::Asm(this))
-                                    .base_NumberBuiltinsReducer_5626
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                ConditionWithHint::new(
-                                    AssemblerOpInterface_4a7d::Int32LessThan(
-                                        &raw mut (*Self::Asm(this))
-                                            .base_NumberBuiltinsReducer_5626
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base,
-                                        ConstOrV_Word32_u32::new_Word32(
-                                            AssemblerOpInterface_4a7d::Float64ExtractHighWord32(
-                                                &raw mut (*Self::Asm(this))
-                                                    .base_NumberBuiltinsReducer_5626
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base,
-                                                ConstOrV_Float64_f64::new_Float64(value_f64),
-                                            ),
-                                        ),
-                                        ConstOrV_Word32_u32::new(0),
-                                    ),
-                                    branch_hint::kNone,
-                                ),
-                                done,
-                                &tuple_ConstOrV_Word32_u32::new_i32_0(0),
-                            );
+                            AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_GotoIf_Label_Word32_ConditionWithHint_Label_Word32_ref_tuple_ConstO_9f8c8(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Int32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_0ff3d(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64ExtractHighWord32_ConstOrV_Float64_f64_982cb(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(value_f64))), ConstOrV_Word32_u32::new(0)), branch_hint::kNone), done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::__Cr_new_i32_0_i32_ref_617_e0aeb(0));
                         }
                         if bound != 0 {
-                            AssemblerOpInterface_4a7d::ControlFlowHelper_FinishIfBlock(
-                                &raw mut (*Self::Asm(this))
-                                    .base_NumberBuiltinsReducer_5626
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                &raw mut state,
-                            );
+                            AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_e4fbf(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw mut state);
                         }
                         bound = false as i32;
                         iteration = iteration.wrapping_add(1);
                     }
                 }
-                let add = AssemblerOpInterface_4a7d::Int32AddCheckOverflow(
-                    &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                    ConstOrV_Word32_u32::new_Word32(v32),
-                    ConstOrV_Word32_u32::new_Word32(v32),
-                );
-                let overflow = AssemblerOpInterface_4a7d::Projection_1_Word32_Word32(
-                    &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                    add,
-                );
-                AssemblerOpInterface_4a7d::ControlFlowHelper_GotoIf_Label_Word32(
-                    &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                    ConditionWithHint::new(overflow, branch_hint::kNone),
-                    done,
-                    &tuple_ConstOrV_Word32_u32::new_i32_0(0),
-                );
-                AssemblerOpInterface_4a7d::ControlFlowHelper_Goto_Label_Word32(
-                    &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                    done,
-                    &tuple_ConstOrV_Word32_u32::new_i32_0(1),
-                );
-                let mut parts_6 = AssemblerOpInterface_4a7d::ControlFlowHelper_Bind_Label_Word32(
-                    &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                    done,
-                    SourceLocation::CurrentIfDebug(),
-                );
-                let result: *mut V_Word32 = get_1_bool_V_Word32(&raw mut parts_6);
+                let add = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Int32AddCheckOverflow_ConstOrV_Word32_u32_ConstOrV_Word32_u32_7b9d1(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(v32), ConstOrV_Word32_u32::new_Word32(v32));
+                let overflow = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Word32Pair_4349_dff07::<1>(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, add);
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_GotoIf_Label_Word32_ConditionWithHint_Label_Word32_ref_tuple_ConstO_9f8c8(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(overflow, branch_hint::kNone), done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::__Cr_new_i32_0_i32_ref_617_e0aeb(0));
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Goto_Label_Word32_Label_Word32_ref_tuple_ConstOrV_Word32_u32_ref__8ceb4(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::__Cr_new_i32_0_i32_ref_617_e0aeb(1));
+                let mut parts_6 = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Bind_Label_Word32_Label_Word32_ref_SourceLocation_5684_954fd(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
+                let result = get_1_bool_V_Word32(&raw mut parts_6);
                 return *result;
             }
             numeric_kind::kMinusZero => {
                 if Is64() {
-                    let value64 = AssemblerOpInterface_4a7d::BitcastFloat64ToWord64(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Float64_f64::new_Float64(value_f64),
-                    );
-                    return AssemblerOpInterface_4a7d::Word64Equal(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word64_usize::new_Word64(value64),
-                        ConstOrV_Word64_usize::new(kMinusZeroBits as usize),
-                    );
+                    let value64 = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_BitcastFloat64ToWord64_ConstOrV_Float64_f64_8fd63(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(value_f64));
+                    return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Word64Equal_ConstOrV_Word64_usize_ConstOrV_Word64_usize_f6412(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(value64), ConstOrV_Word64_usize::new(kMinusZeroBits as usize));
                 } else {
-                    rt::local!(done, Label_Word32);
-                    Label_Word32::ctor_c7e7(done, this, LabelBase_0_Word32::kUnknown, SourceLocation::CurrentIfDebug());
-                    let _done_7 = rt::guard(done);
-                    let value_lo = AssemblerOpInterface_4a7d::Float64ExtractLowWord32(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Float64_f64::new_Float64(value_f64),
-                    );
-                    AssemblerOpInterface_4a7d::ControlFlowHelper_GotoIfNot_Label_Word32(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        ConditionWithHint::new(
-                            AssemblerOpInterface_4a7d::Word32Equal(
-                                &raw mut (*Self::Asm(this))
-                                    .base_NumberBuiltinsReducer_5626
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                ConstOrV_Word32_u32::new_Word32(value_lo),
-                                ConstOrV_Word32_u32::new(kMinusZeroLoBits as u32),
-                            ),
-                            branch_hint::kNone,
-                        ),
+                    rt::local!(done, turboshaft_Label_6dde7<WordWithBits<32>>);
+                    turboshaft_Label_6dde7::<WordWithBits<32>>::ctor_MachineLoweringReducer_43c5_ptr(
                         done,
-                        &tuple_ConstOrV_Word32_u32::new_i32_0(0),
-                    );
-                    let value_hi = AssemblerOpInterface_4a7d::Float64ExtractHighWord32(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Float64_f64::new_Float64(value_f64),
-                    );
-                    AssemblerOpInterface_4a7d::ControlFlowHelper_Goto_Label_Word32(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        done,
-                        &tuple_ConstOrV_Word32_u32::new_V_Word32_0(AssemblerOpInterface_4a7d::Word32Equal(
-                            &raw mut (*Self::Asm(this))
-                                .base_NumberBuiltinsReducer_5626
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            ConstOrV_Word32_u32::new_Word32(value_hi),
-                            ConstOrV_Word32_u32::new(kMinusZeroHiBits as u32),
-                        )),
-                    );
-                    let mut parts_7 = AssemblerOpInterface_4a7d::ControlFlowHelper_Bind_Label_Word32(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        done,
+                        this,
+                        kUnknown,
                         SourceLocation::CurrentIfDebug(),
                     );
-                    let result: *mut V_Word32 = get_1_bool_V_Word32(&raw mut parts_7);
+                    let _done_7 = rt::guard(done);
+                    let value_lo = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64ExtractLowWord32_ConstOrV_Float64_f64_c381a(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(value_f64));
+                    AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_GotoIfNot_Label_Word32_ConditionWithHint_Label_Word32_ref_tuple_ConstO_ccf7f(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_2c19d(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(value_lo), ConstOrV_Word32_u32::new(kMinusZeroLoBits as u32)), branch_hint::kNone), done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::__Cr_new_i32_0_i32_ref_617_e0aeb(0));
+                    let value_hi = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64ExtractHighWord32_ConstOrV_Float64_f64_982cb(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(value_f64));
+                    AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Goto_Label_Word32_Label_Word32_ref_tuple_ConstOrV_Word32_u32_ref__8ceb4(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<ConstOrV_Word32_u32>::new_V_Word32_ref(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_2c19d(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(value_hi), ConstOrV_Word32_u32::new(kMinusZeroHiBits as u32))));
+                    let mut parts_7 = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Bind_Label_Word32_Label_Word32_ref_SourceLocation_5684_954fd(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
+                    let result = get_1_bool_V_Word32(&raw mut parts_7);
                     return *result;
                 }
             }
             numeric_kind::kNaN => {
-                let diff = AssemblerOpInterface_4a7d::Float64Equal(
-                    &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                    ConstOrV_Float64_f64::new_Float64(value_f64),
-                    ConstOrV_Float64_f64::new_Float64(value_f64),
-                );
-                return AssemblerOpInterface_4a7d::Word32Equal(
-                    &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                    ConstOrV_Word32_u32::new_Word32(diff),
-                    ConstOrV_Word32_u32::new(0),
-                );
+                let diff = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Equal_ConstOrV_Float64_f64_ConstOrV_Float64_f64_06e13(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(value_f64), ConstOrV_Float64_f64::new_Float64(value_f64));
+                return AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_2c19d(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(diff), ConstOrV_Word32_u32::new(0));
             }
             _ => {}
         }
@@ -962,195 +302,54 @@ impl MachineLoweringReducer_43c5 {
     }
 
     #[inline]
-    pub unsafe fn ReduceConvertUntaggedToJSPrimitive(
+    pub unsafe fn turboshaft_ReduceConvertUntaggedToJSPrimitive_V_Untagged_JSPrimitiveKind_RegisterRepresentati_85301(
         this: *mut Self,
         input: V_Untagged,
         kind: ConvertUntaggedToJSPrimitiveOp_JSPrimitiveKind,
         input_rep: RegisterRepresentation,
         input_interpretation: ConvertUntaggedToJSPrimitiveOp_InputInterpretation,
         minus_zero_mode: CheckForMinusZeroMode,
-    ) -> V_JSPrimitive {
+    ) -> V<JSPrimitive> {
         match kind {
             convert_untagged_to_js_primitive_op_js_primitive_kind::kBigInt => {
-                let input_w64 = V_Word64::Cast_Untagged(input);
-                rt::local!(done, Label_BigInt);
-                Label_BigInt::ctor_84a4(done, this, LabelBase_0_BigInt::kUnknown, SourceLocation::CurrentIfDebug());
-                let _done = rt::guard(done);
-                AssemblerOpInterface_4a7d::ControlFlowHelper_GotoIf_Label_BigInt(
-                    &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                    ConditionWithHint::new(
-                        AssemblerOpInterface_4a7d::Word64Equal(
-                            &raw mut (*Self::Asm(this))
-                                .base_NumberBuiltinsReducer_5626
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            ConstOrV_Word64_usize::new_Word64(input_w64),
-                            ConstOrV_Word64_usize::new(0),
-                        ),
-                        branch_hint::kNone,
-                    ),
+                let input_w64 = V::<WordWithBits<64>>::Cast_T::<UntaggedUnion<Word, Float>>(input);
+                rt::local!(done, turboshaft_Label_6dde7<BigInt>);
+                turboshaft_Label_6dde7::<BigInt>::ctor_MachineLoweringReducer_43c5_ptr(
                     done,
-                    &tuple_V_BigInt::new_V_BigInt_0(Self::AllocateBigInt(
-                        this,
-                        V_Word32::Invalid(),
-                        V_Word64::Invalid(),
-                    )),
+                    this,
+                    kUnknown,
+                    SourceLocation::CurrentIfDebug(),
                 );
+                let _done = rt::guard(done);
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_GotoIf_ConditionWithHint_T_T_5791_7fcaf::<BigInt>(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Word64Equal_ConstOrV_Word64_usize_ConstOrV_Word64_usize_f6412(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(input_w64), ConstOrV_Word64_usize::new(0)), branch_hint::kNone), done, &__Cr_tuple_39ed7::<V<BigInt>>::__Cr_new_T_617_7c417(Self::turboshaft_AllocateBigInt_V_Word32_V_Word64_fb91d(this, V::<WordWithBits<32>>::Invalid(), V::<WordWithBits<64>>::Invalid())));
                 // The GOTO_IF above could have been changed to an unconditional GOTO,
                 // in which case we are now in unreachable code, so we can skip the
                 // following step and return.
                 if input_interpretation == convert_untagged_to_js_primitive_op_input_interpretation::kSigned {
                     // Shift sign bit into BigInt's sign bit position.
-                    let bitfield = AssemblerOpInterface_4a7d::Word32BitwiseOr(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word32_u32::new(BitField_u32_8_24::encode(1)),
-                        ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_4a7d::TruncateWord64ToWord32(
-                            &raw mut (*Self::Asm(this))
-                                .base_NumberBuiltinsReducer_5626
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface_4a7d::Word64ShiftRightLogical(
-                                &raw mut (*Self::Asm(this))
-                                    .base_NumberBuiltinsReducer_5626
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                ConstOrV_Word64_usize::new_Word64(input_w64),
-                                ConstOrV_Word32_u32::new((63 - BitField_bool_0_1::kShift) as u32),
-                            )),
-                        )),
-                    );
+                    let bitfield = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Word32BitwiseOr_ConstOrV_Word32_u32_ConstOrV_Word32_u32_b5f07(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new(BitField_u32_8_24::base_encode_u32_83011::<{ BitField_u32_8_24::base_kMax_8e25a }, { base_kShift_20d63 }>(1)), ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_TruncateWord64ToWord32_ConstOrV_Word64_usize_24daf(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Word64ShiftRightLogical_ConstOrV_Word64_usize_ConstOrV_Word32_u32_8df89(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(input_w64), ConstOrV_Word32_u32::new((63 - base_kShift_185f4) as u32))))));
                     // We use (value XOR (value >> 63)) - (value >> 63) to compute the
                     // absolute value, in a branchless fashion.
-                    let sign_mask = AssemblerOpInterface_4a7d::Word64ShiftRightArithmetic(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word64_usize::new_Word64(input_w64),
-                        ConstOrV_Word32_u32::new(63),
-                    );
-                    let absolute_value = AssemblerOpInterface_4a7d::Word64Sub(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface_4a7d::Word64BitwiseXor(
-                            &raw mut (*Self::Asm(this))
-                                .base_NumberBuiltinsReducer_5626
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            ConstOrV_Word64_usize::new_Word64(input_w64),
-                            ConstOrV_Word64_usize::new_Word64(sign_mask),
-                        )),
-                        ConstOrV_Word64_usize::new_Word64(sign_mask),
-                    );
-                    AssemblerOpInterface_4a7d::ControlFlowHelper_Goto_Label_BigInt(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        done,
-                        &tuple_V_BigInt::new_V_BigInt_0(Self::AllocateBigInt(this, bitfield, absolute_value)),
-                    );
+                    let sign_mask = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Word64ShiftRightArithmetic_ConstOrV_Word64_usize_ConstOrV_Word32_u32_6bf11(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(input_w64), ConstOrV_Word32_u32::new(63));
+                    let absolute_value = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Word64Sub_ConstOrV_Word64_usize_ConstOrV_Word64_usize_ddcdc(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Word64BitwiseXor_ConstOrV_Word64_usize_ConstOrV_Word64_usize_fd6fe(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(input_w64), ConstOrV_Word64_usize::new_Word64(sign_mask))), ConstOrV_Word64_usize::new_Word64(sign_mask));
+                    AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_98d1d::<BigInt>(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<V<BigInt>>::__Cr_new_T_617_7c417(Self::turboshaft_AllocateBigInt_V_Word32_V_Word64_fb91d(this, bitfield, absolute_value)));
                 } else {
                     let bitfield: u32 = 256;
-                    AssemblerOpInterface_4a7d::ControlFlowHelper_Goto_Label_BigInt(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        done,
-                        &tuple_V_BigInt::new_V_BigInt_0(Self::AllocateBigInt(
-                            this,
-                            AssemblerOpInterface_4a7d::Word32Constant_u32(
-                                &raw mut (*Self::Asm(this))
-                                    .base_NumberBuiltinsReducer_5626
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                bitfield,
-                            ),
-                            input_w64,
-                        )),
-                    );
+                    AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_98d1d::<BigInt>(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<V<BigInt>>::__Cr_new_T_617_7c417(Self::turboshaft_AllocateBigInt_V_Word32_V_Word64_fb91d(this, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Word32Constant_u32_f49df(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, bitfield), input_w64)));
                 }
-                let mut parts = AssemblerOpInterface_4a7d::ControlFlowHelper_Bind_Label_BigInt(
-                    &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                    done,
-                    SourceLocation::CurrentIfDebug(),
-                );
-                let result: *mut V_BigInt = get_1_bool_V_BigInt(&raw mut parts);
-                return V_JSPrimitive::new_BigInt(*result);
+                let mut parts = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Bind_Label_BigInt_Label_BigInt_ref_SourceLocation_5684_c2f75(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
+                let result = get_1_bool_V_BigInt(&raw mut parts);
+                return V::<JSPrimitive>::new_T::<BigInt>(*result);
             }
             convert_untagged_to_js_primitive_op_js_primitive_kind::kNumber => {
                 if op_eq_MaybeRegisterRepresentation(input_rep.base, RegisterRepresentation::Word32().base) {
-                    let input_w32 = V_Word32::Cast_Untagged(input);
+                    let input_w32 = V::<WordWithBits<32>>::Cast_T::<UntaggedUnion<Word, Float>>(input);
                     if input_interpretation == convert_untagged_to_js_primitive_op_input_interpretation::kSigned {
                         if SmiValuesAre32Bits() {
-                            return V_JSPrimitive::new_Smi(AssemblerOpInterface_4a7d::TagSmi(
-                                &raw mut (*Self::Asm(this))
+                            return V::<JSPrimitive>::new_T::<Smi>(AssemblerOpInterface::<
+                                ReducerBase<GraphEmitter_b11c>,
+                            >::turboshaft_TagSmi_ConstOrV_Word32_u32_e3eac(
+                                &raw mut (*Self::Asm::<Assembler_e670>(this))
                                     .base_NumberBuiltinsReducer_5626
                                     .base
                                     .base
@@ -1164,81 +363,29 @@ impl MachineLoweringReducer_43c5 {
                             ));
                         }
                         rt::local!(done, Label_Number);
-                        Label_Number::ctor_3b26(
+                        Label_Number::ctor_MachineLoweringReducer_43c5_ptr(
                             done,
                             this,
-                            LabelBase_0_Number::kUnknown,
+                            kUnknown,
                             SourceLocation::CurrentIfDebug(),
                         );
                         let _done_2 = rt::guard(done);
-                        rt::local!(overflow, Label);
-                        Label::ctor_af04(overflow, this, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
+                        rt::local!(overflow, turboshaft_Label_12b82);
+                        turboshaft_Label_12b82::ctor_af04(overflow, this, kUnknown, SourceLocation::CurrentIfDebug());
                         let _overflow = rt::guard(overflow);
-                        Self::TagSmiOrOverflow(this, input_w32, overflow, done);
-                        let mut parts_2 = AssemblerOpInterface_4a7d::ControlFlowHelper_Bind_Label(
-                            &raw mut (*Self::Asm(this))
-                                .base_NumberBuiltinsReducer_5626
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            overflow,
-                            SourceLocation::CurrentIfDebug(),
+                        Self::turboshaft_TagSmiOrOverflow_V_Word32_Label_ptr_Label_Number_ptr_8698a(
+                            this, input_w32, overflow, done,
                         );
-                        let is_bound_979: *mut bool = get_0_bool_1102(&raw mut parts_2);
+                        let mut parts_2 = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_54730(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, overflow, SourceLocation::CurrentIfDebug());
+                        let is_bound_979 = __Cr_get_T_1102_891b9::<bool>(&raw mut parts_2);
                         if *is_bound_979 {
-                            AssemblerOpInterface_4a7d::ControlFlowHelper_Goto_Label_Number(
-                                &raw mut (*Self::Asm(this))
-                                    .base_NumberBuiltinsReducer_5626
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                done,
-                                &tuple_V_Number::new_V_HeapNumber_0(Self::AllocateHeapNumber(
-                                    this,
-                                    AssemblerOpInterface_4a7d::ChangeInt32ToFloat64(
-                                        &raw mut (*Self::Asm(this))
-                                            .base_NumberBuiltinsReducer_5626
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base,
-                                        ConstOrV_Word32_u32::new_Word32(input_w32),
-                                    ),
-                                )),
-                            );
+                            AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_98d1d::<internal_Union_e13b5<Smi, HeapNumber>>(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<V_Number>::__Cr_new_T_617_128eb::<HeapNumber>(Self::turboshaft_AllocateHeapNumber_V_Float64_9763b(this, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ChangeInt32ToFloat64_ConstOrV_Word32_u32_214d9(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(input_w32)))));
                         }
-                        let mut parts_3 = AssemblerOpInterface_4a7d::ControlFlowHelper_Bind_Label_Number(
-                            &raw mut (*Self::Asm(this))
-                                .base_NumberBuiltinsReducer_5626
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            done,
-                            SourceLocation::CurrentIfDebug(),
-                        );
-                        let result: *mut V_Number = get_1_bool_V_Number(&raw mut parts_3);
-                        return V_JSPrimitive::new_Number(*result);
+                        let mut parts_3 = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Bind_Label_Number_Label_Number_ref_SourceLocation_5684_4f3e5(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
+                        let result = get_1_bool_V_Number(&raw mut parts_3);
+                        return V::<JSPrimitive>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(*result);
                     } else {
-                        let _cmp = CmpEQImpl_a0ad(
+                        let _cmp = base_CmpEQImpl_T_T_424_b1995(
                             input_interpretation,
                             convert_untagged_to_js_primitive_op_input_interpretation::kUnsigned,
                         );
@@ -1248,243 +395,57 @@ impl MachineLoweringReducer_43c5 {
                             c"input_interpretation == ConvertUntaggedToJSPrimitiveOp::InputInterpretation::kUnsigned"
                         );
                         rt::local!(done, Label_Number);
-                        Label_Number::ctor_3b26(
+                        Label_Number::ctor_MachineLoweringReducer_43c5_ptr(
                             done,
                             this,
-                            LabelBase_0_Number::kUnknown,
+                            kUnknown,
                             SourceLocation::CurrentIfDebug(),
                         );
                         let _done_3 = rt::guard(done);
-                        AssemblerOpInterface_4a7d::ControlFlowHelper_GotoIf_Label_Number(
-                            &raw mut (*Self::Asm(this))
-                                .base_NumberBuiltinsReducer_5626
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            ConditionWithHint::new(
-                                AssemblerOpInterface_4a7d::Uint32LessThanOrEqual(
-                                    &raw mut (*Self::Asm(this))
-                                        .base_NumberBuiltinsReducer_5626
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base,
-                                    ConstOrV_Word32_u32::new_Word32(input_w32),
-                                    ConstOrV_Word32_u32::new(Smi::kMaxValue as u32),
-                                ),
-                                branch_hint::kNone,
-                            ),
-                            done,
-                            &tuple_V_Number::new_V_Smi_0(AssemblerOpInterface_4a7d::TagSmi(
-                                &raw mut (*Self::Asm(this))
-                                    .base_NumberBuiltinsReducer_5626
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                ConstOrV_Word32_u32::new_Word32(input_w32),
-                            )),
-                        );
-                        AssemblerOpInterface_4a7d::ControlFlowHelper_Goto_Label_Number(
-                            &raw mut (*Self::Asm(this))
-                                .base_NumberBuiltinsReducer_5626
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            done,
-                            &tuple_V_Number::new_V_HeapNumber_0(Self::AllocateHeapNumber(
-                                this,
-                                AssemblerOpInterface_4a7d::ChangeUint32ToFloat64(
-                                    &raw mut (*Self::Asm(this))
-                                        .base_NumberBuiltinsReducer_5626
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base,
-                                    ConstOrV_Word32_u32::new_Word32(input_w32),
-                                ),
-                            )),
-                        );
-                        let mut parts_4 = AssemblerOpInterface_4a7d::ControlFlowHelper_Bind_Label_Number(
-                            &raw mut (*Self::Asm(this))
-                                .base_NumberBuiltinsReducer_5626
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            done,
-                            SourceLocation::CurrentIfDebug(),
-                        );
-                        let result: *mut V_Number = get_1_bool_V_Number(&raw mut parts_4);
-                        return V_JSPrimitive::new_Number(*result);
+                        AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_GotoIf_ConditionWithHint_T_T_5791_7fcaf::<internal_Union_e13b5<Smi, HeapNumber>>(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Uint32LessThanOrEqual_ConstOrV_Word32_u32_ConstOrV_Word32_u32_e8f00(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(input_w32), ConstOrV_Word32_u32::new(Smi::kMaxValue as u32)), branch_hint::kNone), done, &__Cr_tuple_39ed7::<V_Number>::__Cr_new_T_617_128eb::<Smi>(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_TagSmi_ConstOrV_Word32_u32_e3eac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(input_w32))));
+                        AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_98d1d::<internal_Union_e13b5<Smi, HeapNumber>>(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<V_Number>::__Cr_new_T_617_128eb::<HeapNumber>(Self::turboshaft_AllocateHeapNumber_V_Float64_9763b(this, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ChangeUint32ToFloat64_ConstOrV_Word32_u32_21890(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(input_w32)))));
+                        let mut parts_4 = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Bind_Label_Number_Label_Number_ref_SourceLocation_5684_4f3e5(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
+                        let result = get_1_bool_V_Number(&raw mut parts_4);
+                        return V::<JSPrimitive>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(*result);
                     }
                 } else if op_eq_MaybeRegisterRepresentation(input_rep.base, RegisterRepresentation::Word64().base) {
-                    let input_w64 = V_Word64::Cast_Untagged(input);
+                    let input_w64 = V::<WordWithBits<64>>::Cast_T::<UntaggedUnion<Word, Float>>(input);
                     if input_interpretation == convert_untagged_to_js_primitive_op_input_interpretation::kSigned {
                         rt::local!(done, Label_Number);
-                        Label_Number::ctor_3b26(
+                        Label_Number::ctor_MachineLoweringReducer_43c5_ptr(
                             done,
                             this,
-                            LabelBase_0_Number::kUnknown,
+                            kUnknown,
                             SourceLocation::CurrentIfDebug(),
                         );
                         let _done_4 = rt::guard(done);
-                        rt::local!(outside_smi_range, Label);
-                        Label::ctor_af04(
+                        rt::local!(outside_smi_range, turboshaft_Label_12b82);
+                        turboshaft_Label_12b82::ctor_af04(
                             outside_smi_range,
                             this,
-                            LabelBase_0::kUnknown,
+                            kUnknown,
                             SourceLocation::CurrentIfDebug(),
                         );
                         let _outside_smi_range = rt::guard(outside_smi_range);
-                        let v32 = AssemblerOpInterface_4a7d::TruncateWord64ToWord32(
-                            &raw mut (*Self::Asm(this))
-                                .base_NumberBuiltinsReducer_5626
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            ConstOrV_Word64_usize::new_Word64(input_w64),
-                        );
-                        let v64 = AssemblerOpInterface_4a7d::ChangeInt32ToInt64(
-                            &raw mut (*Self::Asm(this))
-                                .base_NumberBuiltinsReducer_5626
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            ConstOrV_Word32_u32::new_Word32(v32),
-                        );
-                        AssemblerOpInterface_4a7d::ControlFlowHelper_GotoIfNot_Label(
-                            &raw mut (*Self::Asm(this))
-                                .base_NumberBuiltinsReducer_5626
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            ConditionWithHint::new(
-                                AssemblerOpInterface_4a7d::Word64Equal(
-                                    &raw mut (*Self::Asm(this))
-                                        .base_NumberBuiltinsReducer_5626
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base,
-                                    ConstOrV_Word64_usize::new_Word64(v64),
-                                    ConstOrV_Word64_usize::new_Word64(input_w64),
-                                ),
-                                branch_hint::kNone,
-                            ),
+                        let v32 = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_TruncateWord64ToWord32_ConstOrV_Word64_usize_24daf(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(input_w64));
+                        let v64 = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ChangeInt32ToInt64_ConstOrV_Word32_u32_68827(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(v32));
+                        AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_GotoIfNot_Label_ConditionWithHint_Label_ref_tuple_ref_5799_4f031(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Word64Equal_ConstOrV_Word64_usize_ConstOrV_Word64_usize_f6412(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(v64), ConstOrV_Word64_usize::new_Word64(input_w64)), branch_hint::kNone), outside_smi_range, rt::zeroed!(__Cr_tuple_ae173));
+                        Self::turboshaft_TagSmiOrOverflow_V_Word32_Label_ptr_Label_Number_ptr_8698a(
+                            this,
+                            v32,
                             outside_smi_range,
-                            rt::zeroed!(tuple),
-                        );
-                        Self::TagSmiOrOverflow(this, v32, outside_smi_range, done);
-                        let mut parts_5 = AssemblerOpInterface_4a7d::ControlFlowHelper_Bind_Label(
-                            &raw mut (*Self::Asm(this))
-                                .base_NumberBuiltinsReducer_5626
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            outside_smi_range,
-                            SourceLocation::CurrentIfDebug(),
-                        );
-                        let is_bound_1016: *mut bool = get_0_bool_1102(&raw mut parts_5);
-                        if *is_bound_1016 {
-                            AssemblerOpInterface_4a7d::ControlFlowHelper_Goto_Label_Number(
-                                &raw mut (*Self::Asm(this))
-                                    .base_NumberBuiltinsReducer_5626
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                done,
-                                &tuple_V_Number::new_V_HeapNumber_0(Self::AllocateHeapNumber(
-                                    this,
-                                    AssemblerOpInterface_4a7d::ChangeInt64ToFloat64(
-                                        &raw mut (*Self::Asm(this))
-                                            .base_NumberBuiltinsReducer_5626
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base,
-                                        ConstOrV_Word64_usize::new_Word64(input_w64),
-                                    ),
-                                )),
-                            );
-                        }
-                        let mut parts_6 = AssemblerOpInterface_4a7d::ControlFlowHelper_Bind_Label_Number(
-                            &raw mut (*Self::Asm(this))
-                                .base_NumberBuiltinsReducer_5626
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
                             done,
-                            SourceLocation::CurrentIfDebug(),
                         );
-                        let result: *mut V_Number = get_1_bool_V_Number(&raw mut parts_6);
-                        return V_JSPrimitive::new_Number(*result);
+                        let mut parts_5 = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_54730(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, outside_smi_range, SourceLocation::CurrentIfDebug());
+                        let is_bound_1016 = __Cr_get_T_1102_891b9::<bool>(&raw mut parts_5);
+                        if *is_bound_1016 {
+                            AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_98d1d::<internal_Union_e13b5<Smi, HeapNumber>>(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<V_Number>::__Cr_new_T_617_128eb::<HeapNumber>(Self::turboshaft_AllocateHeapNumber_V_Float64_9763b(this, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ChangeInt64ToFloat64_ConstOrV_Word64_usize_e2e17(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(input_w64)))));
+                        }
+                        let mut parts_6 = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Bind_Label_Number_Label_Number_ref_SourceLocation_5684_4f3e5(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
+                        let result = get_1_bool_V_Number(&raw mut parts_6);
+                        return V::<JSPrimitive>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(*result);
                     } else {
-                        let _cmp = CmpEQImpl_a0ad(
+                        let _cmp = base_CmpEQImpl_T_T_424_b1995(
                             input_interpretation,
                             convert_untagged_to_js_primitive_op_input_interpretation::kUnsigned,
                         );
@@ -1494,438 +455,130 @@ impl MachineLoweringReducer_43c5 {
                             c"input_interpretation == ConvertUntaggedToJSPrimitiveOp::InputInterpretation::kUnsigned"
                         );
                         rt::local!(done, Label_Number);
-                        Label_Number::ctor_3b26(
+                        Label_Number::ctor_MachineLoweringReducer_43c5_ptr(
                             done,
                             this,
-                            LabelBase_0_Number::kUnknown,
+                            kUnknown,
                             SourceLocation::CurrentIfDebug(),
                         );
                         let _done_5 = rt::guard(done);
-                        AssemblerOpInterface_4a7d::ControlFlowHelper_GotoIf_Label_Number(
-                            &raw mut (*Self::Asm(this))
-                                .base_NumberBuiltinsReducer_5626
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            ConditionWithHint::new(
-                                AssemblerOpInterface_4a7d::Uint64LessThanOrEqual(
-                                    &raw mut (*Self::Asm(this))
-                                        .base_NumberBuiltinsReducer_5626
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base,
-                                    ConstOrV_Word64_usize::new_Word64(input_w64),
-                                    ConstOrV_Word64_usize::new(Smi::kMaxValue as usize),
-                                ),
-                                branch_hint::kNone,
-                            ),
-                            done,
-                            &tuple_V_Number::new_V_Smi_0(AssemblerOpInterface_4a7d::TagSmi(
-                                &raw mut (*Self::Asm(this))
-                                    .base_NumberBuiltinsReducer_5626
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_4a7d::TruncateWord64ToWord32(
-                                    &raw mut (*Self::Asm(this))
-                                        .base_NumberBuiltinsReducer_5626
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base,
-                                    ConstOrV_Word64_usize::new_Word64(input_w64),
-                                )),
-                            )),
-                        );
-                        AssemblerOpInterface_4a7d::ControlFlowHelper_Goto_Label_Number(
-                            &raw mut (*Self::Asm(this))
-                                .base_NumberBuiltinsReducer_5626
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            done,
-                            &tuple_V_Number::new_V_HeapNumber_0(Self::AllocateHeapNumber(
-                                this,
-                                AssemblerOpInterface_4a7d::ChangeInt64ToFloat64(
-                                    &raw mut (*Self::Asm(this))
-                                        .base_NumberBuiltinsReducer_5626
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base,
-                                    ConstOrV_Word64_usize::new_Word64(input_w64),
-                                ),
-                            )),
-                        );
-                        let mut parts_7 = AssemblerOpInterface_4a7d::ControlFlowHelper_Bind_Label_Number(
-                            &raw mut (*Self::Asm(this))
-                                .base_NumberBuiltinsReducer_5626
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            done,
-                            SourceLocation::CurrentIfDebug(),
-                        );
-                        let result: *mut V_Number = get_1_bool_V_Number(&raw mut parts_7);
-                        return V_JSPrimitive::new_Number(*result);
+                        AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_GotoIf_ConditionWithHint_T_T_5791_7fcaf::<internal_Union_e13b5<Smi, HeapNumber>>(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Uint64LessThanOrEqual_ConstOrV_Word64_usize_ConstOrV_Word64_usize_e7e5b(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(input_w64), ConstOrV_Word64_usize::new(Smi::kMaxValue as usize)), branch_hint::kNone), done, &__Cr_tuple_39ed7::<V_Number>::__Cr_new_T_617_128eb::<Smi>(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_TagSmi_ConstOrV_Word32_u32_e3eac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_TruncateWord64ToWord32_ConstOrV_Word64_usize_24daf(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(input_w64))))));
+                        AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_98d1d::<internal_Union_e13b5<Smi, HeapNumber>>(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<V_Number>::__Cr_new_T_617_128eb::<HeapNumber>(Self::turboshaft_AllocateHeapNumber_V_Float64_9763b(this, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ChangeInt64ToFloat64_ConstOrV_Word64_usize_e2e17(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(input_w64)))));
+                        let mut parts_7 = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Bind_Label_Number_Label_Number_ref_SourceLocation_5684_4f3e5(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
+                        let result = get_1_bool_V_Number(&raw mut parts_7);
+                        return V::<JSPrimitive>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(*result);
                     }
                 } else {
-                    let input_f64 = V_Float64::Cast_Untagged(input);
+                    let input_f64 = V::<FloatWithBits<64>>::Cast_T::<UntaggedUnion<Word, Float>>(input);
                     rt::local!(done, Label_Number);
-                    Label_Number::ctor_3b26(done, this, LabelBase_0_Number::kUnknown, SourceLocation::CurrentIfDebug());
+                    Label_Number::ctor_MachineLoweringReducer_43c5_ptr(
+                        done,
+                        this,
+                        kUnknown,
+                        SourceLocation::CurrentIfDebug(),
+                    );
                     let _done_6 = rt::guard(done);
-                    rt::local!(outside_smi_range, Label);
-                    Label::ctor_af04(outside_smi_range, this, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
-                    let _outside_smi_range_2 = rt::guard(outside_smi_range);
-                    let v32 = AssemblerOpInterface_4a7d::TruncateFloat64ToInt32OverflowUndefined(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Float64_f64::new_Float64(input_f64),
-                    );
-                    AssemblerOpInterface_4a7d::ControlFlowHelper_GotoIfNot_Label(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        ConditionWithHint::new(
-                            AssemblerOpInterface_4a7d::Float64Equal(
-                                &raw mut (*Self::Asm(this))
-                                    .base_NumberBuiltinsReducer_5626
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                ConstOrV_Float64_f64::new_Float64(input_f64),
-                                ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface_4a7d::ChangeInt32ToFloat64(
-                                    &raw mut (*Self::Asm(this))
-                                        .base_NumberBuiltinsReducer_5626
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base,
-                                    ConstOrV_Word32_u32::new_Word32(v32),
-                                )),
-                            ),
-                            branch_hint::kNone,
-                        ),
+                    rt::local!(outside_smi_range, turboshaft_Label_12b82);
+                    turboshaft_Label_12b82::ctor_af04(
                         outside_smi_range,
-                        rt::zeroed!(tuple),
+                        this,
+                        kUnknown,
+                        SourceLocation::CurrentIfDebug(),
                     );
+                    let _outside_smi_range_2 = rt::guard(outside_smi_range);
+                    let v32 = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_TruncateFloat64ToInt32OverflowUndefined_ConstOrV_Float64_f64_fbf53(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(input_f64));
+                    AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_GotoIfNot_Label_ConditionWithHint_Label_ref_tuple_ref_5799_4f031(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Equal_ConstOrV_Float64_f64_ConstOrV_Float64_f64_06e13(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(input_f64), ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ChangeInt32ToFloat64_ConstOrV_Word32_u32_214d9(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(v32)))), branch_hint::kNone), outside_smi_range, rt::zeroed!(__Cr_tuple_ae173));
                     if minus_zero_mode == check_for_minus_zero_mode::kCheckForMinusZero {
                         {
-                            let mut state = rt::room!(AssemblerOpInterface_4a7d_ControlFlowHelper_IfState);
+                            let mut state = rt::room!(
+                                AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_b11c>>
+                            );
                             let mut iteration: i32 = 0;
                             let mut bound = false as i32;
                             while iteration < 3 {
                                 if iteration == 2 {
-                                    AssemblerOpInterface_4a7d::ControlFlowHelper_EndIf(
-                                        &raw mut (*Self::Asm(this))
-                                            .base_NumberBuiltinsReducer_5626
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base,
-                                        &raw mut state,
-                                    );
-                                } else if iteration == 0 && {
-                                    bound = AssemblerOpInterface_4a7d::ControlFlowHelper_BindIf(
-                                        &raw mut (*Self::Asm(this))
-                                            .base_NumberBuiltinsReducer_5626
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base,
-                                        ConditionWithHint::new(
-                                            AssemblerOpInterface_4a7d::Word32Equal(
-                                                &raw mut (*Self::Asm(this))
-                                                    .base_NumberBuiltinsReducer_5626
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base,
-                                                ConstOrV_Word32_u32::new_Word32(v32),
-                                                ConstOrV_Word32_u32::new(0),
-                                            ),
-                                            branch_hint::kNone,
-                                        ),
-                                        &raw mut state,
-                                    ) as i32;
-                                    bound
-                                } != 0
+                                    AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_EndIf_ControlFlowHelper_IfState_ptr_001e4(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw mut state);
+                                } else if iteration == 0
+                                    && {
+                                        bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_BindIf_ConditionWithHint_ControlFlowHelper_IfState_ptr_cec25(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_2c19d(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(v32), ConstOrV_Word32_u32::new(0)), branch_hint::kNone), &raw mut state) as i32;
+                                        bound
+                                    } != 0
                                 {
-                                    AssemblerOpInterface_4a7d::ControlFlowHelper_GotoIf_Label(
-                                        &raw mut (*Self::Asm(this))
-                                            .base_NumberBuiltinsReducer_5626
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base,
-                                        ConditionWithHint::new(
-                                            AssemblerOpInterface_4a7d::Int32LessThan(
-                                                &raw mut (*Self::Asm(this))
-                                                    .base_NumberBuiltinsReducer_5626
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base,
-                                                ConstOrV_Word32_u32::new_Word32(
-                                                    AssemblerOpInterface_4a7d::Float64ExtractHighWord32(
-                                                        &raw mut (*Self::Asm(this))
-                                                            .base_NumberBuiltinsReducer_5626
-                                                            .base
-                                                            .base
-                                                            .base
-                                                            .base
-                                                            .base
-                                                            .base
-                                                            .base
-                                                            .base,
-                                                        ConstOrV_Float64_f64::new_Float64(input_f64),
-                                                    ),
-                                                ),
-                                                ConstOrV_Word32_u32::new(0),
-                                            ),
-                                            branch_hint::kNone,
-                                        ),
-                                        outside_smi_range,
-                                        rt::zeroed!(tuple),
-                                    );
+                                    AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_GotoIf_Label_ConditionWithHint_Label_ref_tuple_ref_5791_e4eac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Int32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_0ff3d(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64ExtractHighWord32_ConstOrV_Float64_f64_982cb(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(input_f64))), ConstOrV_Word32_u32::new(0)), branch_hint::kNone), outside_smi_range, rt::zeroed!(__Cr_tuple_ae173));
                                 }
                                 if bound != 0 {
-                                    AssemblerOpInterface_4a7d::ControlFlowHelper_FinishIfBlock(
-                                        &raw mut (*Self::Asm(this))
-                                            .base_NumberBuiltinsReducer_5626
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base,
-                                        &raw mut state,
-                                    );
+                                    AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_e4fbf(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw mut state);
                                 }
                                 bound = false as i32;
                                 iteration = iteration.wrapping_add(1);
                             }
                         }
                     }
-                    Self::TagSmiOrOverflow(this, v32, outside_smi_range, done);
-                    let mut parts_8 = AssemblerOpInterface_4a7d::ControlFlowHelper_Bind_Label(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
+                    Self::turboshaft_TagSmiOrOverflow_V_Word32_Label_ptr_Label_Number_ptr_8698a(
+                        this,
+                        v32,
                         outside_smi_range,
-                        SourceLocation::CurrentIfDebug(),
-                    );
-                    let is_bound_1062: *mut bool = get_0_bool_1102(&raw mut parts_8);
-                    if *is_bound_1062 {
-                        AssemblerOpInterface_4a7d::ControlFlowHelper_Goto_Label_Number(
-                            &raw mut (*Self::Asm(this))
-                                .base_NumberBuiltinsReducer_5626
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            done,
-                            &tuple_V_Number::new_V_HeapNumber_0(Self::AllocateHeapNumber(this, input_f64)),
-                        );
-                    }
-                    let mut parts_9 = AssemblerOpInterface_4a7d::ControlFlowHelper_Bind_Label_Number(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
                         done,
-                        SourceLocation::CurrentIfDebug(),
                     );
-                    let result: *mut V_Number = get_1_bool_V_Number(&raw mut parts_9);
-                    return V_JSPrimitive::new_Number(*result);
+                    let mut parts_8 = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Bind_Label_Label_ref_SourceLocation_5684_54730(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, outside_smi_range, SourceLocation::CurrentIfDebug());
+                    let is_bound_1062 = __Cr_get_T_1102_891b9::<bool>(&raw mut parts_8);
+                    if *is_bound_1062 {
+                        AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_98d1d::<internal_Union_e13b5<Smi, HeapNumber>>(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<V_Number>::__Cr_new_T_617_128eb::<HeapNumber>(Self::turboshaft_AllocateHeapNumber_V_Float64_9763b(this, input_f64)));
+                    }
+                    let mut parts_9 = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Bind_Label_Number_Label_Number_ref_SourceLocation_5684_4f3e5(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
+                    let result = get_1_bool_V_Number(&raw mut parts_9);
+                    return V::<JSPrimitive>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(*result);
                 }
             }
             convert_untagged_to_js_primitive_op_js_primitive_kind::kHeapNumber => {
-                let f64_input: V_Float64 =
-                    if op_eq_MaybeRegisterRepresentation(input_rep.base, RegisterRepresentation::Word32().base) {
-                        AssemblerOpInterface_4a7d::ChangeInt32ToFloat64(
-                            &raw mut (*Self::Asm(this))
-                                .base_NumberBuiltinsReducer_5626
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            ConstOrV_Word32_u32::new_Word32(V_Word32::Cast_Untagged(input)),
-                        )
-                    } else {
-                        V_Float64::Cast_Untagged(input)
-                    };
-                return V_JSPrimitive::new_HeapNumber(Self::AllocateHeapNumber(this, f64_input));
+                let f64_input: V<FloatWithBits<64>> = if op_eq_MaybeRegisterRepresentation(
+                    input_rep.base,
+                    RegisterRepresentation::Word32().base,
+                ) {
+                    AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ChangeInt32ToFloat64_ConstOrV_Word32_u32_214d9(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(V::<WordWithBits<32>>::Cast_T::<UntaggedUnion<Word, Float>>(input)))
+                } else {
+                    V::<FloatWithBits<64>>::Cast_T::<UntaggedUnion<Word, Float>>(input)
+                };
+                return V::<JSPrimitive>::new_T::<HeapNumber>(Self::turboshaft_AllocateHeapNumber_V_Float64_9763b(
+                    this, f64_input,
+                ));
             }
             convert_untagged_to_js_primitive_op_js_primitive_kind::kHeapNumberOrUndefined => {
-                let input_f64 = V_Float64::Cast_Untagged(input);
+                let input_f64 = V::<FloatWithBits<64>>::Cast_T::<UntaggedUnion<Word, Float>>(input);
                 rt::local!(done, Label_Union_HeapNumber_Undefined);
-                Label_Union_HeapNumber_Undefined::ctor_919b(
+                Label_Union_HeapNumber_Undefined::ctor_MachineLoweringReducer_43c5_ptr(
                     done,
                     this,
-                    LabelBase_0_Union_HeapNumber_Undefined::kUnknown,
+                    kUnknown,
                     SourceLocation::CurrentIfDebug(),
                 );
                 let _done_7 = rt::guard(done);
-                rt::local!(allocate_heap_number, Label);
-                Label::ctor_af04(allocate_heap_number, this, LabelBase_0::kUnknown, SourceLocation::CurrentIfDebug());
+                rt::local!(allocate_heap_number, turboshaft_Label_12b82);
+                turboshaft_Label_12b82::ctor_af04(
+                    allocate_heap_number,
+                    this,
+                    kUnknown,
+                    SourceLocation::CurrentIfDebug(),
+                );
                 let _allocate_heap_number = rt::guard(allocate_heap_number);
                 {
-                    let mut state = rt::room!(AssemblerOpInterface_4a7d_ControlFlowHelper_IfState);
+                    let mut state =
+                        rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_b11c>>);
                     let mut iteration: i32 = 0;
                     let mut bound = false as i32;
                     while iteration < 3 {
                         if iteration == 2 {
-                            AssemblerOpInterface_4a7d::ControlFlowHelper_EndIf(
-                                &raw mut (*Self::Asm(this))
-                                    .base_NumberBuiltinsReducer_5626
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                &raw mut state,
-                            );
-                        } else if iteration == 0 && {
-                            bound = AssemblerOpInterface_4a7d::ControlFlowHelper_BindIf(
-                                &raw mut (*Self::Asm(this))
-                                    .base_NumberBuiltinsReducer_5626
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                ConditionWithHint::new(
-                                    AssemblerOpInterface_4a7d::Float64IsNaN(
-                                        &raw mut (*Self::Asm(this))
-                                            .base_NumberBuiltinsReducer_5626
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base,
-                                        input_f64,
-                                    ),
-                                    branch_hint::kFalse,
-                                ),
-                                &raw mut state,
-                            ) as i32;
-                            bound
-                        } != 0
+                            AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_EndIf_ControlFlowHelper_IfState_ptr_001e4(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw mut state);
+                        } else if iteration == 0
+                            && {
+                                bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_BindIf_ConditionWithHint_ControlFlowHelper_IfState_ptr_cec25(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64IsNaN_V_Float64_02f1e(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, input_f64), branch_hint::kFalse), &raw mut state) as i32;
+                                bound
+                            } != 0
                         {
                             // ...and only if {input} is a NaN, perform the expensive signaling
                             // NaN bit check. See http://crbug.com/v8/8264 for details.
-                            let mut need_hole_check: bool = false;
-                            let mut need_undefined_check: bool = false;
+                            let mut need_hole_check = false;
+                            let mut need_undefined_check = false;
                             match input_interpretation {
                                 convert_untagged_to_js_primitive_op_input_interpretation::kDoubleOrHole => {
                                     need_hole_check = true;
@@ -1941,342 +594,97 @@ impl MachineLoweringReducer_43c5 {
                                     rt::fatal!(V8_Fatal, c"unreachable code");
                                 }
                             }
-                            let mut high_word = OptionalV_Word32::new();
+                            let mut high_word = OptionalV::<WordWithBits<32>>::new();
                             if need_hole_check {
-                                high_word =
-                                    OptionalV_Word32::new_Word32(AssemblerOpInterface_4a7d::Float64ExtractHighWord32(
-                                        &raw mut (*Self::Asm(this))
-                                            .base_NumberBuiltinsReducer_5626
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base,
-                                        ConstOrV_Float64_f64::new_Float64(input_f64),
-                                    ));
-                                AssemblerOpInterface_4a7d::ControlFlowHelper_GotoIf_Label_Union_HeapNumber_Undefined(
-                                    &raw mut (*Self::Asm(this))
-                                        .base_NumberBuiltinsReducer_5626
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base,
-                                    ConditionWithHint::new(
-                                        AssemblerOpInterface_4a7d::Word32Equal(
-                                            &raw mut (*Self::Asm(this))
-                                                .base_NumberBuiltinsReducer_5626
-                                                .base
-                                                .base
-                                                .base
-                                                .base
-                                                .base
-                                                .base
-                                                .base
-                                                .base,
-                                            ConstOrV_Word32_u32::new_Word32(high_word.value()),
-                                            ConstOrV_Word32_u32::new(kHoleNanUpper32),
-                                        ),
-                                        branch_hint::kNone,
-                                    ),
-                                    done,
-                                    &tuple_V_Union_HeapNumber_Undefined::new_V_Undefined_0(
-                                        AssemblerOpInterface_4a7d::HeapConstant_Undefined(
-                                            &raw mut (*Self::Asm(this))
-                                                .base_NumberBuiltinsReducer_5626
-                                                .base
-                                                .base
-                                                .base
-                                                .base
-                                                .base
-                                                .base
-                                                .base
-                                                .base,
-                                            FactoryBase_Factory::undefined_value(
-                                                (*this).factory_ as *mut FactoryBase_Factory,
-                                            ),
-                                        ),
-                                    ),
-                                );
+                                high_word = OptionalV::<WordWithBits<32>>::new_T::<WordWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64ExtractHighWord32_ConstOrV_Float64_f64_982cb(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(input_f64)));
+                                AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_GotoIf_ConditionWithHint_T_T_5791_7fcaf::<internal_Union_e13b5<HeapNumber, Undefined>>(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_2c19d(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(high_word.value()), ConstOrV_Word32_u32::new(kHoleNanUpper32)), branch_hint::kNone), done, &__Cr_tuple_39ed7::<V_Union_HeapNumber_Undefined>::__Cr_new_T_617_128eb::<Undefined>(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_HeapConstant_T_2471_8f0c7::<Undefined>(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, FactoryBase::<Factory>::internal_undefined_value_cd139((*this).factory_ as *mut FactoryBase<Factory>))));
                             }
                             if need_undefined_check {
                                 if !high_word.base.has_value() {
-                                    high_word = OptionalV_Word32::new_Word32(
-                                        AssemblerOpInterface_4a7d::Float64ExtractHighWord32(
-                                            &raw mut (*Self::Asm(this))
-                                                .base_NumberBuiltinsReducer_5626
-                                                .base
-                                                .base
-                                                .base
-                                                .base
-                                                .base
-                                                .base
-                                                .base
-                                                .base,
-                                            ConstOrV_Float64_f64::new_Float64(input_f64),
-                                        ),
-                                    );
+                                    high_word = OptionalV::<WordWithBits<32>>::new_T::<WordWithBits<32>>(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64ExtractHighWord32_ConstOrV_Float64_f64_982cb(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(input_f64)));
                                 }
-                                AssemblerOpInterface_4a7d::ControlFlowHelper_GotoIf_Label_Union_HeapNumber_Undefined(
-                                    &raw mut (*Self::Asm(this))
-                                        .base_NumberBuiltinsReducer_5626
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base,
-                                    ConditionWithHint::new(
-                                        AssemblerOpInterface_4a7d::Word32Equal(
-                                            &raw mut (*Self::Asm(this))
-                                                .base_NumberBuiltinsReducer_5626
-                                                .base
-                                                .base
-                                                .base
-                                                .base
-                                                .base
-                                                .base
-                                                .base
-                                                .base,
-                                            ConstOrV_Word32_u32::new_Word32(high_word.value()),
-                                            ConstOrV_Word32_u32::new(kUndefinedNanUpper32),
-                                        ),
-                                        branch_hint::kNone,
-                                    ),
-                                    done,
-                                    &tuple_V_Union_HeapNumber_Undefined::new_V_Undefined_0(
-                                        AssemblerOpInterface_4a7d::HeapConstant_Undefined(
-                                            &raw mut (*Self::Asm(this))
-                                                .base_NumberBuiltinsReducer_5626
-                                                .base
-                                                .base
-                                                .base
-                                                .base
-                                                .base
-                                                .base
-                                                .base
-                                                .base,
-                                            FactoryBase_Factory::undefined_value(
-                                                (*this).factory_ as *mut FactoryBase_Factory,
-                                            ),
-                                        ),
-                                    ),
-                                );
+                                AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_GotoIf_ConditionWithHint_T_T_5791_7fcaf::<internal_Union_e13b5<HeapNumber, Undefined>>(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_2c19d(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(high_word.value()), ConstOrV_Word32_u32::new(kUndefinedNanUpper32)), branch_hint::kNone), done, &__Cr_tuple_39ed7::<V_Union_HeapNumber_Undefined>::__Cr_new_T_617_128eb::<Undefined>(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_HeapConstant_T_2471_8f0c7::<Undefined>(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, FactoryBase::<Factory>::internal_undefined_value_cd139((*this).factory_ as *mut FactoryBase<Factory>))));
                             }
                         }
                         if bound != 0 {
-                            AssemblerOpInterface_4a7d::ControlFlowHelper_FinishIfBlock(
-                                &raw mut (*Self::Asm(this))
-                                    .base_NumberBuiltinsReducer_5626
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                &raw mut state,
-                            );
+                            AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_e4fbf(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw mut state);
                         }
                         bound = false as i32;
                         iteration = iteration.wrapping_add(1);
                     }
                 }
-                AssemblerOpInterface_4a7d::ControlFlowHelper_Goto_Label_Union_HeapNumber_Undefined(
-                    &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                    done,
-                    &tuple_V_Union_HeapNumber_Undefined::new_V_HeapNumber_0(Self::AllocateHeapNumber(this, input_f64)),
-                );
-                let mut parts_10 = AssemblerOpInterface_4a7d::ControlFlowHelper_Bind_Label_Union_HeapNumber_Undefined(
-                    &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                    done,
-                    SourceLocation::CurrentIfDebug(),
-                );
-                let result: *mut V_Union_HeapNumber_Undefined = get_1_bool_821b(&raw mut parts_10);
-                return V_JSPrimitive::new_Union_HeapNumber_Undefined(*result);
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_98d1d::<internal_Union_e13b5<HeapNumber, Undefined>>(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<V_Union_HeapNumber_Undefined>::__Cr_new_T_617_128eb::<HeapNumber>(Self::turboshaft_AllocateHeapNumber_V_Float64_9763b(this, input_f64)));
+                let mut parts_10 = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Bind_Label_Union_HeapNumber_Undefined_Label_Union_HeapNumber_Undefined_ref_SourceLoca_5b75d(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
+                let result = get_1_bool_821b(&raw mut parts_10);
+                return V::<JSPrimitive>::new_T::<internal_Union_e13b5<HeapNumber, Undefined>>(*result);
             }
             convert_untagged_to_js_primitive_op_js_primitive_kind::kSmi => {
-                return V_JSPrimitive::new_Smi(AssemblerOpInterface_4a7d::TagSmi(
-                    &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                    ConstOrV_Word32_u32::new_Word32(V_Word32::Cast_Untagged(input)),
-                ));
+                return V::<JSPrimitive>::new_T::<Smi>(
+                    AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_TagSmi_ConstOrV_Word32_u32_e3eac(
+                        &raw mut (*Self::Asm::<Assembler_e670>(this))
+                            .base_NumberBuiltinsReducer_5626
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base,
+                        ConstOrV_Word32_u32::new_Word32(V::<WordWithBits<32>>::Cast_T::<UntaggedUnion<Word, Float>>(
+                            input,
+                        )),
+                    ),
+                );
             }
             convert_untagged_to_js_primitive_op_js_primitive_kind::kBoolean => {
-                rt::local!(done, Label_Boolean);
-                Label_Boolean::ctor_80e0(done, this, LabelBase_0_Boolean::kUnknown, SourceLocation::CurrentIfDebug());
+                rt::local!(done, turboshaft_Label_6dde7<Boolean>);
+                turboshaft_Label_6dde7::<Boolean>::ctor_MachineLoweringReducer_43c5_ptr(
+                    done,
+                    this,
+                    kUnknown,
+                    SourceLocation::CurrentIfDebug(),
+                );
                 let _done_8 = rt::guard(done);
                 {
-                    let mut state = rt::room!(AssemblerOpInterface_4a7d_ControlFlowHelper_IfState);
+                    let mut state =
+                        rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_b11c>>);
                     let mut iteration: i32 = 0;
                     let mut bound = false as i32;
                     while iteration < 3 {
                         if iteration == 2 {
-                            AssemblerOpInterface_4a7d::ControlFlowHelper_EndIf(
-                                &raw mut (*Self::Asm(this))
-                                    .base_NumberBuiltinsReducer_5626
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                &raw mut state,
-                            );
-                        } else if iteration == 0 && {
-                            bound = AssemblerOpInterface_4a7d::ControlFlowHelper_BindIf(
-                                &raw mut (*Self::Asm(this))
-                                    .base_NumberBuiltinsReducer_5626
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                ConditionWithHint::new(V_Word32::Cast_Untagged(input), branch_hint::kNone),
-                                &raw mut state,
-                            ) as i32;
-                            bound
-                        } != 0
+                            AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_EndIf_ControlFlowHelper_IfState_ptr_001e4(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw mut state);
+                        } else if iteration == 0
+                            && {
+                                bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_BindIf_ConditionWithHint_ControlFlowHelper_IfState_ptr_cec25(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(V::<WordWithBits<32>>::Cast_T::<UntaggedUnion<Word, Float>>(input), branch_hint::kNone), &raw mut state) as i32;
+                                bound
+                            } != 0
                         {
-                            AssemblerOpInterface_4a7d::ControlFlowHelper_Goto_Label_Boolean(
-                                &raw mut (*Self::Asm(this))
-                                    .base_NumberBuiltinsReducer_5626
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                done,
-                                &tuple_V_Boolean::new_V_True_0(AssemblerOpInterface_4a7d::HeapConstant_True(
-                                    &raw mut (*Self::Asm(this))
-                                        .base_NumberBuiltinsReducer_5626
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base,
-                                    FactoryBase_Factory::true_value((*this).factory_ as *mut FactoryBase_Factory),
-                                )),
-                            );
-                        } else if iteration == 1 && {
-                            bound = AssemblerOpInterface_4a7d::ControlFlowHelper_BindElse(
-                                &raw mut (*Self::Asm(this))
-                                    .base_NumberBuiltinsReducer_5626
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                &raw mut state,
-                            ) as i32;
-                            bound
-                        } != 0
+                            AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_98d1d::<Boolean>(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<V<Boolean>>::__Cr_new_T_617_128eb::<True>(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_HeapConstant_T_2471_8f0c7::<True>(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, FactoryBase::<Factory>::internal_true_value_175bd((*this).factory_ as *mut FactoryBase<Factory>))));
+                        } else if iteration == 1
+                            && {
+                                bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_BindElse_ControlFlowHelper_IfState_ptr_796cc(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw mut state) as i32;
+                                bound
+                            } != 0
                         {
-                            AssemblerOpInterface_4a7d::ControlFlowHelper_Goto_Label_Boolean(
-                                &raw mut (*Self::Asm(this))
-                                    .base_NumberBuiltinsReducer_5626
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                done,
-                                &tuple_V_Boolean::new_V_False_0(AssemblerOpInterface_4a7d::HeapConstant_False(
-                                    &raw mut (*Self::Asm(this))
-                                        .base_NumberBuiltinsReducer_5626
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base,
-                                    FactoryBase_Factory::false_value((*this).factory_ as *mut FactoryBase_Factory),
-                                )),
-                            );
+                            AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_98d1d::<Boolean>(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<V<Boolean>>::__Cr_new_T_617_128eb::<False>(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_HeapConstant_T_2471_8f0c7::<False>(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, FactoryBase::<Factory>::internal_false_value_4ebcb((*this).factory_ as *mut FactoryBase<Factory>))));
                         }
                         if bound != 0 {
-                            AssemblerOpInterface_4a7d::ControlFlowHelper_FinishIfBlock(
-                                &raw mut (*Self::Asm(this))
-                                    .base_NumberBuiltinsReducer_5626
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                &raw mut state,
-                            );
+                            AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_e4fbf(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw mut state);
                         }
                         bound = false as i32;
                         iteration = iteration.wrapping_add(1);
                     }
                 }
-                let mut parts_11 = AssemblerOpInterface_4a7d::ControlFlowHelper_Bind_Label_Boolean(
-                    &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                    done,
-                    SourceLocation::CurrentIfDebug(),
-                );
-                let result: *mut V_Boolean = get_1_bool_V_Boolean(&raw mut parts_11);
-                return V_JSPrimitive::new_Boolean(*result);
+                let mut parts_11 = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Bind_Label_Boolean_Label_Boolean_ref_SourceLocation_5684_14bde(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
+                let result = get_1_bool_V_Boolean(&raw mut parts_11);
+                return V::<JSPrimitive>::new_T::<Boolean>(*result);
             }
             convert_untagged_to_js_primitive_op_js_primitive_kind::kString => {
-                let input_w32 = V_Word32::Cast_Untagged(input);
+                let input_w32 = V::<WordWithBits<32>>::Cast_T::<UntaggedUnion<Word, Float>>(input);
                 match input_interpretation {
-                    convert_untagged_to_js_primitive_op_input_interpretation::kCharCode => {
-                        return V_JSPrimitive::new_String_(Self::StringFromSingleCharCode(
-                            this,
-                            AssemblerOpInterface_4a7d::Word32BitwiseAnd(
-                                &raw mut (*Self::Asm(this))
-                                    .base_NumberBuiltinsReducer_5626
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                ConstOrV_Word32_u32::new_Word32(input_w32),
-                                ConstOrV_Word32_u32::new(0xFFFF),
-                            ),
-                        ));
-                    }
-                    convert_untagged_to_js_primitive_op_input_interpretation::kCodePoint => {
-                        return V_JSPrimitive::new_String_(Self::StringFromSingleCodePoint(
-                            this,
-                            input_w32,
-                            unicode_encoding::UTF32,
-                        ));
-                    }
+                    convert_untagged_to_js_primitive_op_input_interpretation::kCharCode => return V::<JSPrimitive>::new_T::<String_>(Self::turboshaft_StringFromSingleCharCode_V_Word32_d1634(this, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Word32BitwiseAnd_ConstOrV_Word32_u32_ConstOrV_Word32_u32_a4282(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(input_w32), ConstOrV_Word32_u32::new(0xFFFF)))),
+                    convert_untagged_to_js_primitive_op_input_interpretation::kCodePoint => return V::<JSPrimitive>::new_T::<String_>(Self::turboshaft_StringFromSingleCodePoint_V_Word32_UnicodeEncoding_94abe(this, input_w32, unicode_encoding::UTF32)),
                     _ => {
                         rt::fatal!(V8_Fatal, c"unreachable code");
                     }
@@ -2288,12 +696,12 @@ impl MachineLoweringReducer_43c5 {
     }
 
     #[inline]
-    pub unsafe fn ReduceFloatUnary(
+    pub unsafe fn turboshaft_ReduceFloatUnary_V_Float_Kind_FloatRepresentation_0d392(
         this: *mut Self,
-        input: V_Float,
+        input: V<Float>,
         kind: FloatUnaryOp_Kind,
         rep: FloatRepresentation,
-    ) -> V_Float {
+    ) -> V<Float> {
         'no_change: {
             match kind {
                 float_unary_op_kind::kRoundUp
@@ -2304,454 +712,129 @@ impl MachineLoweringReducer_43c5 {
                     if op_eq_MaybeRegisterRepresentation(rep.base.base, FloatRepresentation::Float32().base.base) {
                         break 'no_change;
                     }
-                    let input_f64 = V_Float64::Cast_Float(input);
+                    let input_f64 = V::<FloatWithBits<64>>::Cast_T::<Float>(input);
                     if FloatUnaryOp::IsSupported(kind, rep) {
                         // If we have a fast machine operation for this, we can just keep it.
                         break 'no_change;
                     }
                     // Otherwise we have to lower it.
-                    let two_52 = AssemblerOpInterface_4a7d::Float64Constant(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        4503599627370496.0E0,
-                    );
-                    let minus_two_52 = AssemblerOpInterface_4a7d::Float64Constant(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        -4503599627370496.0E0,
-                    );
+                    let two_52 =
+                        AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Constant_f64_c3de2(
+                            &raw mut (*Self::Asm::<Assembler_e670>(this))
+                                .base_NumberBuiltinsReducer_5626
+                                .base
+                                .base
+                                .base
+                                .base
+                                .base
+                                .base
+                                .base
+                                .base,
+                            4503599627370496.0E0,
+                        );
+                    let minus_two_52 =
+                        AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Constant_f64_c3de2(
+                            &raw mut (*Self::Asm::<Assembler_e670>(this))
+                                .base_NumberBuiltinsReducer_5626
+                                .base
+                                .base
+                                .base
+                                .base
+                                .base
+                                .base
+                                .base
+                                .base,
+                            -4503599627370496.0E0,
+                        );
                     if kind == float_unary_op_kind::kRoundUp {
-                        rt::local!(done, Label_Float64);
-                        Label_Float64::ctor_12f1(
+                        rt::local!(done, turboshaft_Label_6dde7<FloatWithBits<64>>);
+                        turboshaft_Label_6dde7::<FloatWithBits<64>>::ctor_MachineLoweringReducer_43c5_ptr(
                             done,
                             this,
-                            LabelBase_0_Float64::kUnknown,
+                            kUnknown,
                             SourceLocation::CurrentIfDebug(),
                         );
                         let _done = rt::guard(done);
                         {
-                            let mut state = rt::room!(AssemblerOpInterface_4a7d_ControlFlowHelper_IfState);
+                            let mut state = rt::room!(
+                                AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_b11c>>
+                            );
                             let mut iteration: i32 = 0;
                             let mut bound = false as i32;
                             while iteration < 3 {
                                 if iteration == 2 {
-                                    AssemblerOpInterface_4a7d::ControlFlowHelper_EndIf(
-                                        &raw mut (*Self::Asm(this))
-                                            .base_NumberBuiltinsReducer_5626
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base,
-                                        &raw mut state,
-                                    );
-                                } else if iteration == 0 && {
-                                    bound = AssemblerOpInterface_4a7d::ControlFlowHelper_BindIf(
-                                        &raw mut (*Self::Asm(this))
-                                            .base_NumberBuiltinsReducer_5626
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base,
-                                        ConditionWithHint::new(
-                                            AssemblerOpInterface_4a7d::Float64LessThan(
-                                                &raw mut (*Self::Asm(this))
-                                                    .base_NumberBuiltinsReducer_5626
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base,
-                                                ConstOrV_Float64_f64::new(0.0),
-                                                ConstOrV_Float64_f64::new_Float64(input_f64),
-                                            ),
-                                            branch_hint::kTrue,
-                                        ),
-                                        &raw mut state,
-                                    ) as i32;
-                                    bound
-                                } != 0
+                                    AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_EndIf_ControlFlowHelper_IfState_ptr_001e4(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw mut state);
+                                } else if iteration == 0
+                                    && {
+                                        bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_BindIf_ConditionWithHint_ControlFlowHelper_IfState_ptr_cec25(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64LessThan_ConstOrV_Float64_f64_ConstOrV_Float64_f64_a2977(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new(0.0), ConstOrV_Float64_f64::new_Float64(input_f64)), branch_hint::kTrue), &raw mut state) as i32;
+                                        bound
+                                    } != 0
                                 {
-                                    AssemblerOpInterface_4a7d::ControlFlowHelper_GotoIf_Label_Float64(
-                                        &raw mut (*Self::Asm(this))
-                                            .base_NumberBuiltinsReducer_5626
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base,
-                                        ConditionWithHint::new(
-                                            AssemblerOpInterface_4a7d::Float64LessThanOrEqual(
-                                                &raw mut (*Self::Asm(this))
-                                                    .base_NumberBuiltinsReducer_5626
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base,
-                                                ConstOrV_Float64_f64::new_Float64(two_52),
-                                                ConstOrV_Float64_f64::new_Float64(input_f64),
-                                            ),
-                                            branch_hint::kFalse,
-                                        ),
-                                        done,
-                                        &tuple_ConstOrV_Float64_f64::new_V_Float64_ref_0(input_f64),
-                                    );
-                                    let temp1 = AssemblerOpInterface_4a7d::Float64Sub(
-                                        &raw mut (*Self::Asm(this))
-                                            .base_NumberBuiltinsReducer_5626
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base,
-                                        ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface_4a7d::Float64Add(
-                                            &raw mut (*Self::Asm(this))
-                                                .base_NumberBuiltinsReducer_5626
-                                                .base
-                                                .base
-                                                .base
-                                                .base
-                                                .base
-                                                .base
-                                                .base
-                                                .base,
-                                            ConstOrV_Float64_f64::new_Float64(two_52),
-                                            ConstOrV_Float64_f64::new_Float64(input_f64),
-                                        )),
-                                        ConstOrV_Float64_f64::new_Float64(two_52),
-                                    );
-                                    AssemblerOpInterface_4a7d::ControlFlowHelper_GotoIfNot_Label_Float64(
-                                        &raw mut (*Self::Asm(this))
-                                            .base_NumberBuiltinsReducer_5626
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base,
-                                        ConditionWithHint::new(
-                                            AssemblerOpInterface_4a7d::Float64LessThan(
-                                                &raw mut (*Self::Asm(this))
-                                                    .base_NumberBuiltinsReducer_5626
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base,
-                                                ConstOrV_Float64_f64::new_Float64(temp1),
-                                                ConstOrV_Float64_f64::new_Float64(input_f64),
-                                            ),
-                                            branch_hint::kNone,
-                                        ),
-                                        done,
-                                        &tuple_ConstOrV_Float64_f64::new_V_Float64_ref_0(temp1),
-                                    );
-                                    AssemblerOpInterface_4a7d::ControlFlowHelper_Goto_Label_Float64(
-                                        &raw mut (*Self::Asm(this))
-                                            .base_NumberBuiltinsReducer_5626
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base,
-                                        done,
-                                        &tuple_ConstOrV_Float64_f64::new_V_Float64_0(
-                                            AssemblerOpInterface_4a7d::Float64Add(
-                                                &raw mut (*Self::Asm(this))
-                                                    .base_NumberBuiltinsReducer_5626
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base,
-                                                ConstOrV_Float64_f64::new_Float64(temp1),
-                                                ConstOrV_Float64_f64::new(1.0),
-                                            ),
-                                        ),
-                                    );
-                                } else if iteration == 1 && {
-                                    bound = AssemblerOpInterface_4a7d::ControlFlowHelper_BindElse(
-                                        &raw mut (*Self::Asm(this))
-                                            .base_NumberBuiltinsReducer_5626
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base,
-                                        &raw mut state,
-                                    ) as i32;
-                                    bound
-                                } != 0
+                                    AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_GotoIf_Label_Float64_ConditionWithHint_Label_Float64_ref_tuple_Const_72f96(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64LessThanOrEqual_ConstOrV_Float64_f64_ConstOrV_Float64_f64_bc55a(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(two_52), ConstOrV_Float64_f64::new_Float64(input_f64)), branch_hint::kFalse), done, &__Cr_tuple_39ed7::<ConstOrV_Float64_f64>::new_V_Float64_ref(input_f64));
+                                    let temp1 = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Sub_ConstOrV_Float64_f64_ConstOrV_Float64_f64_a9a63(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Add_ConstOrV_Float64_f64_ConstOrV_Float64_f64_df86a(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(two_52), ConstOrV_Float64_f64::new_Float64(input_f64))), ConstOrV_Float64_f64::new_Float64(two_52));
+                                    AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_GotoIfNot_Label_Float64_ConditionWithHint_Label_Float64_ref_tuple_Const_a1f42(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64LessThan_ConstOrV_Float64_f64_ConstOrV_Float64_f64_a2977(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(temp1), ConstOrV_Float64_f64::new_Float64(input_f64)), branch_hint::kNone), done, &__Cr_tuple_39ed7::<ConstOrV_Float64_f64>::new_V_Float64_ref(temp1));
+                                    AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Goto_Label_Float64_Label_Float64_ref_tuple_ConstOrV_Float64_f64_re_aed8d(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<ConstOrV_Float64_f64>::new_V_Float64_ref(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Add_ConstOrV_Float64_f64_ConstOrV_Float64_f64_df86a(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(temp1), ConstOrV_Float64_f64::new(1.0))));
+                                } else if iteration == 1
+                                    && {
+                                        bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_BindElse_ControlFlowHelper_IfState_ptr_796cc(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw mut state) as i32;
+                                        bound
+                                    } != 0
                                 {
                                     {
-                                        let mut state = rt::room!(AssemblerOpInterface_4a7d_ControlFlowHelper_IfState);
+                                        let mut state = rt::room!(
+                                            AssemblerOpInterface_ControlFlowHelper_IfState<
+                                                ReducerBase<GraphEmitter_b11c>,
+                                            >
+                                        );
                                         let mut iteration: i32 = 0;
                                         let mut bound = false as i32;
                                         while iteration < 3 {
                                             if iteration == 2 {
-                                                AssemblerOpInterface_4a7d::ControlFlowHelper_EndIf(
-                                                    &raw mut (*Self::Asm(this))
-                                                        .base_NumberBuiltinsReducer_5626
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base,
-                                                    &raw mut state,
-                                                );
-                                            } else if iteration == 0 && {
-                                                bound = AssemblerOpInterface_4a7d::ControlFlowHelper_BindIf(
-                                                    &raw mut (*Self::Asm(this))
-                                                        .base_NumberBuiltinsReducer_5626
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base,
-                                                    ConditionWithHint::new(
-                                                        AssemblerOpInterface_4a7d::Float64Equal(
-                                                            &raw mut (*Self::Asm(this))
-                                                                .base_NumberBuiltinsReducer_5626
-                                                                .base
-                                                                .base
-                                                                .base
-                                                                .base
-                                                                .base
-                                                                .base
-                                                                .base
-                                                                .base,
-                                                            ConstOrV_Float64_f64::new_Float64(input_f64),
-                                                            ConstOrV_Float64_f64::new(0.0),
-                                                        ),
-                                                        branch_hint::kFalse,
-                                                    ),
-                                                    &raw mut state,
-                                                ) as i32;
-                                                bound
-                                            } != 0
+                                                AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_EndIf_ControlFlowHelper_IfState_ptr_001e4(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw mut state);
+                                            } else if iteration == 0
+                                                && {
+                                                    bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_BindIf_ConditionWithHint_ControlFlowHelper_IfState_ptr_cec25(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Equal_ConstOrV_Float64_f64_ConstOrV_Float64_f64_06e13(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(input_f64), ConstOrV_Float64_f64::new(0.0)), branch_hint::kFalse), &raw mut state) as i32;
+                                                    bound
+                                                } != 0
                                             {
-                                                AssemblerOpInterface_4a7d::ControlFlowHelper_Goto_Label_Float64(
-                                                    &raw mut (*Self::Asm(this))
-                                                        .base_NumberBuiltinsReducer_5626
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base,
-                                                    done,
-                                                    &tuple_ConstOrV_Float64_f64::new_V_Float64_ref_0(input_f64),
-                                                );
-                                            } else if iteration == 1 && {
-                                                bound = AssemblerOpInterface_4a7d::ControlFlowHelper_BindElse(
-                                                    &raw mut (*Self::Asm(this))
-                                                        .base_NumberBuiltinsReducer_5626
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base,
-                                                    &raw mut state,
-                                                ) as i32;
-                                                bound
-                                            } != 0
+                                                AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Goto_Label_Float64_Label_Float64_ref_tuple_ConstOrV_Float64_f64_re_aed8d(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<ConstOrV_Float64_f64>::new_V_Float64_ref(input_f64));
+                                            } else if iteration == 1
+                                                && {
+                                                    bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_BindElse_ControlFlowHelper_IfState_ptr_796cc(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw mut state) as i32;
+                                                    bound
+                                                } != 0
                                             {
                                                 {
-                                                    let mut state =
-                                                        rt::room!(AssemblerOpInterface_4a7d_ControlFlowHelper_IfState);
+                                                    let mut state = rt::room!(
+                                                        AssemblerOpInterface_ControlFlowHelper_IfState<
+                                                            ReducerBase<GraphEmitter_b11c>,
+                                                        >
+                                                    );
                                                     let mut iteration: i32 = 0;
                                                     let mut bound = false as i32;
                                                     while iteration < 3 {
                                                         if iteration == 2 {
-                                                            AssemblerOpInterface_4a7d::ControlFlowHelper_EndIf(
-                                                                &raw mut (*Self::Asm(this))
-                                                                    .base_NumberBuiltinsReducer_5626
-                                                                    .base
-                                                                    .base
-                                                                    .base
-                                                                    .base
-                                                                    .base
-                                                                    .base
-                                                                    .base
-                                                                    .base,
-                                                                &raw mut state,
-                                                            );
-                                                        } else if iteration == 0 && {
-                                                            bound = AssemblerOpInterface_4a7d::ControlFlowHelper_BindIf(
-                                                                &raw mut (*Self::Asm(this))
-                                                                    .base_NumberBuiltinsReducer_5626
-                                                                    .base
-                                                                    .base
-                                                                    .base
-                                                                    .base
-                                                                    .base
-                                                                    .base
-                                                                    .base
-                                                                    .base,
-                                                                ConditionWithHint::new(
-                                                                    AssemblerOpInterface_4a7d::Float64LessThanOrEqual(
-                                                                        &raw mut (*Self::Asm(this))
-                                                                            .base_NumberBuiltinsReducer_5626
-                                                                            .base
-                                                                            .base
-                                                                            .base
-                                                                            .base
-                                                                            .base
-                                                                            .base
-                                                                            .base
-                                                                            .base,
-                                                                        ConstOrV_Float64_f64::new_Float64(input_f64),
-                                                                        ConstOrV_Float64_f64::new_Float64(minus_two_52),
-                                                                    ),
-                                                                    branch_hint::kFalse,
-                                                                ),
-                                                                &raw mut state,
-                                                            )
-                                                                as i32;
-                                                            bound
-                                                        } != 0
+                                                            AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_EndIf_ControlFlowHelper_IfState_ptr_001e4(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw mut state);
+                                                        } else if iteration == 0
+                                                            && {
+                                                                bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_BindIf_ConditionWithHint_ControlFlowHelper_IfState_ptr_cec25(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64LessThanOrEqual_ConstOrV_Float64_f64_ConstOrV_Float64_f64_bc55a(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(input_f64), ConstOrV_Float64_f64::new_Float64(minus_two_52)), branch_hint::kFalse), &raw mut state) as i32;
+                                                                bound
+                                                            } != 0
                                                         {
-                                                            AssemblerOpInterface_4a7d::ControlFlowHelper_Goto_Label_Float64(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, &tuple_ConstOrV_Float64_f64::new_V_Float64_ref_0(input_f64));
-                                                        } else if iteration == 1 && {
-                                                            bound =
-                                                                AssemblerOpInterface_4a7d::ControlFlowHelper_BindElse(
-                                                                    &raw mut (*Self::Asm(this))
-                                                                        .base_NumberBuiltinsReducer_5626
-                                                                        .base
-                                                                        .base
-                                                                        .base
-                                                                        .base
-                                                                        .base
-                                                                        .base
-                                                                        .base
-                                                                        .base,
-                                                                    &raw mut state,
-                                                                )
-                                                                    as i32;
-                                                            bound
-                                                        } != 0
+                                                            AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Goto_Label_Float64_Label_Float64_ref_tuple_ConstOrV_Float64_f64_re_aed8d(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<ConstOrV_Float64_f64>::new_V_Float64_ref(input_f64));
+                                                        } else if iteration == 1
+                                                            && {
+                                                                bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_BindElse_ControlFlowHelper_IfState_ptr_796cc(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw mut state) as i32;
+                                                                bound
+                                                            } != 0
                                                         {
-                                                            let temp1 = AssemblerOpInterface_4a7d::Float64Sub(
-                                                                &raw mut (*Self::Asm(this))
-                                                                    .base_NumberBuiltinsReducer_5626
-                                                                    .base
-                                                                    .base
-                                                                    .base
-                                                                    .base
-                                                                    .base
-                                                                    .base
-                                                                    .base
-                                                                    .base,
-                                                                ConstOrV_Float64_f64::new(-0.0),
-                                                                ConstOrV_Float64_f64::new_Float64(input_f64),
-                                                            );
-                                                            let temp2 = AssemblerOpInterface_4a7d::Float64Sub(
-                                                                &raw mut (*Self::Asm(this))
-                                                                    .base_NumberBuiltinsReducer_5626
-                                                                    .base
-                                                                    .base
-                                                                    .base
-                                                                    .base
-                                                                    .base
-                                                                    .base
-                                                                    .base
-                                                                    .base,
-                                                                ConstOrV_Float64_f64::new_Float64(
-                                                                    AssemblerOpInterface_4a7d::Float64Add(
-                                                                        &raw mut (*Self::Asm(this))
-                                                                            .base_NumberBuiltinsReducer_5626
-                                                                            .base
-                                                                            .base
-                                                                            .base
-                                                                            .base
-                                                                            .base
-                                                                            .base
-                                                                            .base
-                                                                            .base,
-                                                                        ConstOrV_Float64_f64::new_Float64(two_52),
-                                                                        ConstOrV_Float64_f64::new_Float64(temp1),
-                                                                    ),
-                                                                ),
-                                                                ConstOrV_Float64_f64::new_Float64(two_52),
-                                                            );
-                                                            AssemblerOpInterface_4a7d::ControlFlowHelper_GotoIfNot_Label_Float64(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface_4a7d::Float64LessThan(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(temp1), ConstOrV_Float64_f64::new_Float64(temp2)), branch_hint::kNone), done, &tuple_ConstOrV_Float64_f64::new_V_Float64_0(AssemblerOpInterface_4a7d::Float64Sub(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new(-0.0), ConstOrV_Float64_f64::new_Float64(temp2))));
-                                                            AssemblerOpInterface_4a7d::ControlFlowHelper_Goto_Label_Float64(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, &tuple_ConstOrV_Float64_f64::new_V_Float64_0(AssemblerOpInterface_4a7d::Float64Sub(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new(-0.0), ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface_4a7d::Float64Sub(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(temp2), ConstOrV_Float64_f64::new(1.0))))));
+                                                            let temp1 = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Sub_ConstOrV_Float64_f64_ConstOrV_Float64_f64_a9a63(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new(-0.0), ConstOrV_Float64_f64::new_Float64(input_f64));
+                                                            let temp2 = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Sub_ConstOrV_Float64_f64_ConstOrV_Float64_f64_a9a63(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Add_ConstOrV_Float64_f64_ConstOrV_Float64_f64_df86a(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(two_52), ConstOrV_Float64_f64::new_Float64(temp1))), ConstOrV_Float64_f64::new_Float64(two_52));
+                                                            AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_GotoIfNot_Label_Float64_ConditionWithHint_Label_Float64_ref_tuple_Const_a1f42(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64LessThan_ConstOrV_Float64_f64_ConstOrV_Float64_f64_a2977(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(temp1), ConstOrV_Float64_f64::new_Float64(temp2)), branch_hint::kNone), done, &__Cr_tuple_39ed7::<ConstOrV_Float64_f64>::new_V_Float64_ref(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Sub_ConstOrV_Float64_f64_ConstOrV_Float64_f64_a9a63(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new(-0.0), ConstOrV_Float64_f64::new_Float64(temp2))));
+                                                            AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Goto_Label_Float64_Label_Float64_ref_tuple_ConstOrV_Float64_f64_re_aed8d(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<ConstOrV_Float64_f64>::new_V_Float64_ref(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Sub_ConstOrV_Float64_f64_ConstOrV_Float64_f64_a9a63(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new(-0.0), ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Sub_ConstOrV_Float64_f64_ConstOrV_Float64_f64_a9a63(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(temp2), ConstOrV_Float64_f64::new(1.0))))));
                                                         }
                                                         if bound != 0 {
-                                                            AssemblerOpInterface_4a7d::ControlFlowHelper_FinishIfBlock(
-                                                                &raw mut (*Self::Asm(this))
-                                                                    .base_NumberBuiltinsReducer_5626
-                                                                    .base
-                                                                    .base
-                                                                    .base
-                                                                    .base
-                                                                    .base
-                                                                    .base
-                                                                    .base
-                                                                    .base,
-                                                                &raw mut state,
-                                                            );
+                                                            AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_e4fbf(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw mut state);
                                                         }
                                                         bound = false as i32;
                                                         iteration = iteration.wrapping_add(1);
@@ -2759,19 +842,7 @@ impl MachineLoweringReducer_43c5 {
                                                 }
                                             }
                                             if bound != 0 {
-                                                AssemblerOpInterface_4a7d::ControlFlowHelper_FinishIfBlock(
-                                                    &raw mut (*Self::Asm(this))
-                                                        .base_NumberBuiltinsReducer_5626
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base,
-                                                    &raw mut state,
-                                                );
+                                                AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_e4fbf(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw mut state);
                                             }
                                             bound = false as i32;
                                             iteration = iteration.wrapping_add(1);
@@ -2779,456 +850,104 @@ impl MachineLoweringReducer_43c5 {
                                     }
                                 }
                                 if bound != 0 {
-                                    AssemblerOpInterface_4a7d::ControlFlowHelper_FinishIfBlock(
-                                        &raw mut (*Self::Asm(this))
-                                            .base_NumberBuiltinsReducer_5626
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base,
-                                        &raw mut state,
-                                    );
+                                    AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_e4fbf(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw mut state);
                                 }
                                 bound = false as i32;
                                 iteration = iteration.wrapping_add(1);
                             }
                         }
-                        let mut parts = AssemblerOpInterface_4a7d::ControlFlowHelper_Bind_Label_Float64(
-                            &raw mut (*Self::Asm(this))
-                                .base_NumberBuiltinsReducer_5626
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            done,
-                            SourceLocation::CurrentIfDebug(),
-                        );
-                        let result: *mut V_Float64 = get_1_bool_V_Float64(&raw mut parts);
-                        return V_Float::new_Float64(*result);
+                        let mut parts = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Bind_Label_Float64_Label_Float64_ref_SourceLocation_5684_2b799(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
+                        let result = get_1_bool_V_Float64(&raw mut parts);
+                        return V::<Float>::new_T::<FloatWithBits<64>>(*result);
                     } else if kind == float_unary_op_kind::kRoundDown {
-                        rt::local!(done, Label_Float64);
-                        Label_Float64::ctor_12f1(
+                        rt::local!(done, turboshaft_Label_6dde7<FloatWithBits<64>>);
+                        turboshaft_Label_6dde7::<FloatWithBits<64>>::ctor_MachineLoweringReducer_43c5_ptr(
                             done,
                             this,
-                            LabelBase_0_Float64::kUnknown,
+                            kUnknown,
                             SourceLocation::CurrentIfDebug(),
                         );
                         let _done_2 = rt::guard(done);
                         {
-                            let mut state = rt::room!(AssemblerOpInterface_4a7d_ControlFlowHelper_IfState);
+                            let mut state = rt::room!(
+                                AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_b11c>>
+                            );
                             let mut iteration: i32 = 0;
                             let mut bound = false as i32;
                             while iteration < 3 {
                                 if iteration == 2 {
-                                    AssemblerOpInterface_4a7d::ControlFlowHelper_EndIf(
-                                        &raw mut (*Self::Asm(this))
-                                            .base_NumberBuiltinsReducer_5626
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base,
-                                        &raw mut state,
-                                    );
-                                } else if iteration == 0 && {
-                                    bound = AssemblerOpInterface_4a7d::ControlFlowHelper_BindIf(
-                                        &raw mut (*Self::Asm(this))
-                                            .base_NumberBuiltinsReducer_5626
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base,
-                                        ConditionWithHint::new(
-                                            AssemblerOpInterface_4a7d::Float64LessThan(
-                                                &raw mut (*Self::Asm(this))
-                                                    .base_NumberBuiltinsReducer_5626
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base,
-                                                ConstOrV_Float64_f64::new(0.0),
-                                                ConstOrV_Float64_f64::new_Float64(input_f64),
-                                            ),
-                                            branch_hint::kTrue,
-                                        ),
-                                        &raw mut state,
-                                    ) as i32;
-                                    bound
-                                } != 0
+                                    AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_EndIf_ControlFlowHelper_IfState_ptr_001e4(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw mut state);
+                                } else if iteration == 0
+                                    && {
+                                        bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_BindIf_ConditionWithHint_ControlFlowHelper_IfState_ptr_cec25(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64LessThan_ConstOrV_Float64_f64_ConstOrV_Float64_f64_a2977(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new(0.0), ConstOrV_Float64_f64::new_Float64(input_f64)), branch_hint::kTrue), &raw mut state) as i32;
+                                        bound
+                                    } != 0
                                 {
-                                    AssemblerOpInterface_4a7d::ControlFlowHelper_GotoIf_Label_Float64(
-                                        &raw mut (*Self::Asm(this))
-                                            .base_NumberBuiltinsReducer_5626
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base,
-                                        ConditionWithHint::new(
-                                            AssemblerOpInterface_4a7d::Float64LessThanOrEqual(
-                                                &raw mut (*Self::Asm(this))
-                                                    .base_NumberBuiltinsReducer_5626
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base,
-                                                ConstOrV_Float64_f64::new_Float64(two_52),
-                                                ConstOrV_Float64_f64::new_Float64(input_f64),
-                                            ),
-                                            branch_hint::kFalse,
-                                        ),
-                                        done,
-                                        &tuple_ConstOrV_Float64_f64::new_V_Float64_ref_0(input_f64),
-                                    );
-                                    let temp1 = AssemblerOpInterface_4a7d::Float64Sub(
-                                        &raw mut (*Self::Asm(this))
-                                            .base_NumberBuiltinsReducer_5626
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base,
-                                        ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface_4a7d::Float64Add(
-                                            &raw mut (*Self::Asm(this))
-                                                .base_NumberBuiltinsReducer_5626
-                                                .base
-                                                .base
-                                                .base
-                                                .base
-                                                .base
-                                                .base
-                                                .base
-                                                .base,
-                                            ConstOrV_Float64_f64::new_Float64(two_52),
-                                            ConstOrV_Float64_f64::new_Float64(input_f64),
-                                        )),
-                                        ConstOrV_Float64_f64::new_Float64(two_52),
-                                    );
-                                    AssemblerOpInterface_4a7d::ControlFlowHelper_GotoIfNot_Label_Float64(
-                                        &raw mut (*Self::Asm(this))
-                                            .base_NumberBuiltinsReducer_5626
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base,
-                                        ConditionWithHint::new(
-                                            AssemblerOpInterface_4a7d::Float64LessThan(
-                                                &raw mut (*Self::Asm(this))
-                                                    .base_NumberBuiltinsReducer_5626
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base,
-                                                ConstOrV_Float64_f64::new_Float64(input_f64),
-                                                ConstOrV_Float64_f64::new_Float64(temp1),
-                                            ),
-                                            branch_hint::kNone,
-                                        ),
-                                        done,
-                                        &tuple_ConstOrV_Float64_f64::new_V_Float64_ref_0(temp1),
-                                    );
-                                    AssemblerOpInterface_4a7d::ControlFlowHelper_Goto_Label_Float64(
-                                        &raw mut (*Self::Asm(this))
-                                            .base_NumberBuiltinsReducer_5626
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base,
-                                        done,
-                                        &tuple_ConstOrV_Float64_f64::new_V_Float64_0(
-                                            AssemblerOpInterface_4a7d::Float64Sub(
-                                                &raw mut (*Self::Asm(this))
-                                                    .base_NumberBuiltinsReducer_5626
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base,
-                                                ConstOrV_Float64_f64::new_Float64(temp1),
-                                                ConstOrV_Float64_f64::new(1.0),
-                                            ),
-                                        ),
-                                    );
-                                } else if iteration == 1 && {
-                                    bound = AssemblerOpInterface_4a7d::ControlFlowHelper_BindElse(
-                                        &raw mut (*Self::Asm(this))
-                                            .base_NumberBuiltinsReducer_5626
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base,
-                                        &raw mut state,
-                                    ) as i32;
-                                    bound
-                                } != 0
+                                    AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_GotoIf_Label_Float64_ConditionWithHint_Label_Float64_ref_tuple_Const_72f96(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64LessThanOrEqual_ConstOrV_Float64_f64_ConstOrV_Float64_f64_bc55a(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(two_52), ConstOrV_Float64_f64::new_Float64(input_f64)), branch_hint::kFalse), done, &__Cr_tuple_39ed7::<ConstOrV_Float64_f64>::new_V_Float64_ref(input_f64));
+                                    let temp1 = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Sub_ConstOrV_Float64_f64_ConstOrV_Float64_f64_a9a63(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Add_ConstOrV_Float64_f64_ConstOrV_Float64_f64_df86a(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(two_52), ConstOrV_Float64_f64::new_Float64(input_f64))), ConstOrV_Float64_f64::new_Float64(two_52));
+                                    AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_GotoIfNot_Label_Float64_ConditionWithHint_Label_Float64_ref_tuple_Const_a1f42(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64LessThan_ConstOrV_Float64_f64_ConstOrV_Float64_f64_a2977(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(input_f64), ConstOrV_Float64_f64::new_Float64(temp1)), branch_hint::kNone), done, &__Cr_tuple_39ed7::<ConstOrV_Float64_f64>::new_V_Float64_ref(temp1));
+                                    AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Goto_Label_Float64_Label_Float64_ref_tuple_ConstOrV_Float64_f64_re_aed8d(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<ConstOrV_Float64_f64>::new_V_Float64_ref(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Sub_ConstOrV_Float64_f64_ConstOrV_Float64_f64_a9a63(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(temp1), ConstOrV_Float64_f64::new(1.0))));
+                                } else if iteration == 1
+                                    && {
+                                        bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_BindElse_ControlFlowHelper_IfState_ptr_796cc(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw mut state) as i32;
+                                        bound
+                                    } != 0
                                 {
                                     {
-                                        let mut state = rt::room!(AssemblerOpInterface_4a7d_ControlFlowHelper_IfState);
+                                        let mut state = rt::room!(
+                                            AssemblerOpInterface_ControlFlowHelper_IfState<
+                                                ReducerBase<GraphEmitter_b11c>,
+                                            >
+                                        );
                                         let mut iteration: i32 = 0;
                                         let mut bound = false as i32;
                                         while iteration < 3 {
                                             if iteration == 2 {
-                                                AssemblerOpInterface_4a7d::ControlFlowHelper_EndIf(
-                                                    &raw mut (*Self::Asm(this))
-                                                        .base_NumberBuiltinsReducer_5626
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base,
-                                                    &raw mut state,
-                                                );
-                                            } else if iteration == 0 && {
-                                                bound = AssemblerOpInterface_4a7d::ControlFlowHelper_BindIf(
-                                                    &raw mut (*Self::Asm(this))
-                                                        .base_NumberBuiltinsReducer_5626
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base,
-                                                    ConditionWithHint::new(
-                                                        AssemblerOpInterface_4a7d::Float64Equal(
-                                                            &raw mut (*Self::Asm(this))
-                                                                .base_NumberBuiltinsReducer_5626
-                                                                .base
-                                                                .base
-                                                                .base
-                                                                .base
-                                                                .base
-                                                                .base
-                                                                .base
-                                                                .base,
-                                                            ConstOrV_Float64_f64::new_Float64(input_f64),
-                                                            ConstOrV_Float64_f64::new(0.0),
-                                                        ),
-                                                        branch_hint::kFalse,
-                                                    ),
-                                                    &raw mut state,
-                                                ) as i32;
-                                                bound
-                                            } != 0
+                                                AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_EndIf_ControlFlowHelper_IfState_ptr_001e4(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw mut state);
+                                            } else if iteration == 0
+                                                && {
+                                                    bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_BindIf_ConditionWithHint_ControlFlowHelper_IfState_ptr_cec25(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Equal_ConstOrV_Float64_f64_ConstOrV_Float64_f64_06e13(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(input_f64), ConstOrV_Float64_f64::new(0.0)), branch_hint::kFalse), &raw mut state) as i32;
+                                                    bound
+                                                } != 0
                                             {
-                                                AssemblerOpInterface_4a7d::ControlFlowHelper_Goto_Label_Float64(
-                                                    &raw mut (*Self::Asm(this))
-                                                        .base_NumberBuiltinsReducer_5626
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base,
-                                                    done,
-                                                    &tuple_ConstOrV_Float64_f64::new_V_Float64_ref_0(input_f64),
-                                                );
-                                            } else if iteration == 1 && {
-                                                bound = AssemblerOpInterface_4a7d::ControlFlowHelper_BindElse(
-                                                    &raw mut (*Self::Asm(this))
-                                                        .base_NumberBuiltinsReducer_5626
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base,
-                                                    &raw mut state,
-                                                ) as i32;
-                                                bound
-                                            } != 0
+                                                AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Goto_Label_Float64_Label_Float64_ref_tuple_ConstOrV_Float64_f64_re_aed8d(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<ConstOrV_Float64_f64>::new_V_Float64_ref(input_f64));
+                                            } else if iteration == 1
+                                                && {
+                                                    bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_BindElse_ControlFlowHelper_IfState_ptr_796cc(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw mut state) as i32;
+                                                    bound
+                                                } != 0
                                             {
                                                 {
-                                                    let mut state =
-                                                        rt::room!(AssemblerOpInterface_4a7d_ControlFlowHelper_IfState);
+                                                    let mut state = rt::room!(
+                                                        AssemblerOpInterface_ControlFlowHelper_IfState<
+                                                            ReducerBase<GraphEmitter_b11c>,
+                                                        >
+                                                    );
                                                     let mut iteration: i32 = 0;
                                                     let mut bound = false as i32;
                                                     while iteration < 3 {
                                                         if iteration == 2 {
-                                                            AssemblerOpInterface_4a7d::ControlFlowHelper_EndIf(
-                                                                &raw mut (*Self::Asm(this))
-                                                                    .base_NumberBuiltinsReducer_5626
-                                                                    .base
-                                                                    .base
-                                                                    .base
-                                                                    .base
-                                                                    .base
-                                                                    .base
-                                                                    .base
-                                                                    .base,
-                                                                &raw mut state,
-                                                            );
-                                                        } else if iteration == 0 && {
-                                                            bound = AssemblerOpInterface_4a7d::ControlFlowHelper_BindIf(
-                                                                &raw mut (*Self::Asm(this))
-                                                                    .base_NumberBuiltinsReducer_5626
-                                                                    .base
-                                                                    .base
-                                                                    .base
-                                                                    .base
-                                                                    .base
-                                                                    .base
-                                                                    .base
-                                                                    .base,
-                                                                ConditionWithHint::new(
-                                                                    AssemblerOpInterface_4a7d::Float64LessThanOrEqual(
-                                                                        &raw mut (*Self::Asm(this))
-                                                                            .base_NumberBuiltinsReducer_5626
-                                                                            .base
-                                                                            .base
-                                                                            .base
-                                                                            .base
-                                                                            .base
-                                                                            .base
-                                                                            .base
-                                                                            .base,
-                                                                        ConstOrV_Float64_f64::new_Float64(input_f64),
-                                                                        ConstOrV_Float64_f64::new_Float64(minus_two_52),
-                                                                    ),
-                                                                    branch_hint::kFalse,
-                                                                ),
-                                                                &raw mut state,
-                                                            )
-                                                                as i32;
-                                                            bound
-                                                        } != 0
+                                                            AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_EndIf_ControlFlowHelper_IfState_ptr_001e4(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw mut state);
+                                                        } else if iteration == 0
+                                                            && {
+                                                                bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_BindIf_ConditionWithHint_ControlFlowHelper_IfState_ptr_cec25(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64LessThanOrEqual_ConstOrV_Float64_f64_ConstOrV_Float64_f64_bc55a(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(input_f64), ConstOrV_Float64_f64::new_Float64(minus_two_52)), branch_hint::kFalse), &raw mut state) as i32;
+                                                                bound
+                                                            } != 0
                                                         {
-                                                            AssemblerOpInterface_4a7d::ControlFlowHelper_Goto_Label_Float64(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, &tuple_ConstOrV_Float64_f64::new_V_Float64_ref_0(input_f64));
-                                                        } else if iteration == 1 && {
-                                                            bound =
-                                                                AssemblerOpInterface_4a7d::ControlFlowHelper_BindElse(
-                                                                    &raw mut (*Self::Asm(this))
-                                                                        .base_NumberBuiltinsReducer_5626
-                                                                        .base
-                                                                        .base
-                                                                        .base
-                                                                        .base
-                                                                        .base
-                                                                        .base
-                                                                        .base
-                                                                        .base,
-                                                                    &raw mut state,
-                                                                )
-                                                                    as i32;
-                                                            bound
-                                                        } != 0
+                                                            AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Goto_Label_Float64_Label_Float64_ref_tuple_ConstOrV_Float64_f64_re_aed8d(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<ConstOrV_Float64_f64>::new_V_Float64_ref(input_f64));
+                                                        } else if iteration == 1
+                                                            && {
+                                                                bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_BindElse_ControlFlowHelper_IfState_ptr_796cc(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw mut state) as i32;
+                                                                bound
+                                                            } != 0
                                                         {
-                                                            let temp1 = AssemblerOpInterface_4a7d::Float64Sub(
-                                                                &raw mut (*Self::Asm(this))
-                                                                    .base_NumberBuiltinsReducer_5626
-                                                                    .base
-                                                                    .base
-                                                                    .base
-                                                                    .base
-                                                                    .base
-                                                                    .base
-                                                                    .base
-                                                                    .base,
-                                                                ConstOrV_Float64_f64::new(-0.0),
-                                                                ConstOrV_Float64_f64::new_Float64(input_f64),
-                                                            );
-                                                            let temp2 = AssemblerOpInterface_4a7d::Float64Sub(
-                                                                &raw mut (*Self::Asm(this))
-                                                                    .base_NumberBuiltinsReducer_5626
-                                                                    .base
-                                                                    .base
-                                                                    .base
-                                                                    .base
-                                                                    .base
-                                                                    .base
-                                                                    .base
-                                                                    .base,
-                                                                ConstOrV_Float64_f64::new_Float64(
-                                                                    AssemblerOpInterface_4a7d::Float64Add(
-                                                                        &raw mut (*Self::Asm(this))
-                                                                            .base_NumberBuiltinsReducer_5626
-                                                                            .base
-                                                                            .base
-                                                                            .base
-                                                                            .base
-                                                                            .base
-                                                                            .base
-                                                                            .base
-                                                                            .base,
-                                                                        ConstOrV_Float64_f64::new_Float64(two_52),
-                                                                        ConstOrV_Float64_f64::new_Float64(temp1),
-                                                                    ),
-                                                                ),
-                                                                ConstOrV_Float64_f64::new_Float64(two_52),
-                                                            );
-                                                            AssemblerOpInterface_4a7d::ControlFlowHelper_GotoIfNot_Label_Float64(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface_4a7d::Float64LessThan(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(temp2), ConstOrV_Float64_f64::new_Float64(temp1)), branch_hint::kNone), done, &tuple_ConstOrV_Float64_f64::new_V_Float64_0(AssemblerOpInterface_4a7d::Float64Sub(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new(-0.0), ConstOrV_Float64_f64::new_Float64(temp2))));
-                                                            AssemblerOpInterface_4a7d::ControlFlowHelper_Goto_Label_Float64(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, &tuple_ConstOrV_Float64_f64::new_V_Float64_0(AssemblerOpInterface_4a7d::Float64Sub(&raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new(-1.0), ConstOrV_Float64_f64::new_Float64(temp2))));
+                                                            let temp1 = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Sub_ConstOrV_Float64_f64_ConstOrV_Float64_f64_a9a63(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new(-0.0), ConstOrV_Float64_f64::new_Float64(input_f64));
+                                                            let temp2 = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Sub_ConstOrV_Float64_f64_ConstOrV_Float64_f64_a9a63(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Add_ConstOrV_Float64_f64_ConstOrV_Float64_f64_df86a(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(two_52), ConstOrV_Float64_f64::new_Float64(temp1))), ConstOrV_Float64_f64::new_Float64(two_52));
+                                                            AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_GotoIfNot_Label_Float64_ConditionWithHint_Label_Float64_ref_tuple_Const_a1f42(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64LessThan_ConstOrV_Float64_f64_ConstOrV_Float64_f64_a2977(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(temp2), ConstOrV_Float64_f64::new_Float64(temp1)), branch_hint::kNone), done, &__Cr_tuple_39ed7::<ConstOrV_Float64_f64>::new_V_Float64_ref(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Sub_ConstOrV_Float64_f64_ConstOrV_Float64_f64_a9a63(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new(-0.0), ConstOrV_Float64_f64::new_Float64(temp2))));
+                                                            AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Goto_Label_Float64_Label_Float64_ref_tuple_ConstOrV_Float64_f64_re_aed8d(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<ConstOrV_Float64_f64>::new_V_Float64_ref(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Sub_ConstOrV_Float64_f64_ConstOrV_Float64_f64_a9a63(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new(-1.0), ConstOrV_Float64_f64::new_Float64(temp2))));
                                                         }
                                                         if bound != 0 {
-                                                            AssemblerOpInterface_4a7d::ControlFlowHelper_FinishIfBlock(
-                                                                &raw mut (*Self::Asm(this))
-                                                                    .base_NumberBuiltinsReducer_5626
-                                                                    .base
-                                                                    .base
-                                                                    .base
-                                                                    .base
-                                                                    .base
-                                                                    .base
-                                                                    .base
-                                                                    .base,
-                                                                &raw mut state,
-                                                            );
+                                                            AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_e4fbf(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw mut state);
                                                         }
                                                         bound = false as i32;
                                                         iteration = iteration.wrapping_add(1);
@@ -3236,19 +955,7 @@ impl MachineLoweringReducer_43c5 {
                                                 }
                                             }
                                             if bound != 0 {
-                                                AssemblerOpInterface_4a7d::ControlFlowHelper_FinishIfBlock(
-                                                    &raw mut (*Self::Asm(this))
-                                                        .base_NumberBuiltinsReducer_5626
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base,
-                                                    &raw mut state,
-                                                );
+                                                AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_e4fbf(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw mut state);
                                             }
                                             bound = false as i32;
                                             iteration = iteration.wrapping_add(1);
@@ -3256,697 +963,100 @@ impl MachineLoweringReducer_43c5 {
                                     }
                                 }
                                 if bound != 0 {
-                                    AssemblerOpInterface_4a7d::ControlFlowHelper_FinishIfBlock(
-                                        &raw mut (*Self::Asm(this))
-                                            .base_NumberBuiltinsReducer_5626
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base,
-                                        &raw mut state,
-                                    );
+                                    AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_e4fbf(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw mut state);
                                 }
                                 bound = false as i32;
                                 iteration = iteration.wrapping_add(1);
                             }
                         }
-                        let mut parts_2 = AssemblerOpInterface_4a7d::ControlFlowHelper_Bind_Label_Float64(
-                            &raw mut (*Self::Asm(this))
-                                .base_NumberBuiltinsReducer_5626
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            done,
-                            SourceLocation::CurrentIfDebug(),
-                        );
-                        let result: *mut V_Float64 = get_1_bool_V_Float64(&raw mut parts_2);
-                        return V_Float::new_Float64(*result);
+                        let mut parts_2 = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Bind_Label_Float64_Label_Float64_ref_SourceLocation_5684_2b799(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
+                        let result = get_1_bool_V_Float64(&raw mut parts_2);
+                        return V::<Float>::new_T::<FloatWithBits<64>>(*result);
                     } else if kind == float_unary_op_kind::kRoundTiesEven {
-                        rt::local!(done, Label_Float64);
-                        Label_Float64::ctor_12f1(
+                        rt::local!(done, turboshaft_Label_6dde7<FloatWithBits<64>>);
+                        turboshaft_Label_6dde7::<FloatWithBits<64>>::ctor_MachineLoweringReducer_43c5_ptr(
                             done,
                             this,
-                            LabelBase_0_Float64::kUnknown,
+                            kUnknown,
                             SourceLocation::CurrentIfDebug(),
                         );
                         let _done_3 = rt::guard(done);
-                        let value = AssemblerOpInterface_4a7d::Float64RoundDown(
-                            &raw mut (*Self::Asm(this))
-                                .base_NumberBuiltinsReducer_5626
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            ConstOrV_Float64_f64::new_Float64(input_f64),
-                        );
-                        let temp1 = AssemblerOpInterface_4a7d::Float64Sub(
-                            &raw mut (*Self::Asm(this))
-                                .base_NumberBuiltinsReducer_5626
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            ConstOrV_Float64_f64::new_Float64(input_f64),
-                            ConstOrV_Float64_f64::new_Float64(value),
-                        );
-                        AssemblerOpInterface_4a7d::ControlFlowHelper_GotoIf_Label_Float64(
-                            &raw mut (*Self::Asm(this))
-                                .base_NumberBuiltinsReducer_5626
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            ConditionWithHint::new(
-                                AssemblerOpInterface_4a7d::Float64LessThan(
-                                    &raw mut (*Self::Asm(this))
-                                        .base_NumberBuiltinsReducer_5626
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base,
-                                    ConstOrV_Float64_f64::new_Float64(temp1),
-                                    ConstOrV_Float64_f64::new(0.5),
-                                ),
-                                branch_hint::kNone,
-                            ),
-                            done,
-                            &tuple_ConstOrV_Float64_f64::new_V_Float64_ref_0(value),
-                        );
-                        AssemblerOpInterface_4a7d::ControlFlowHelper_GotoIf_Label_Float64(
-                            &raw mut (*Self::Asm(this))
-                                .base_NumberBuiltinsReducer_5626
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            ConditionWithHint::new(
-                                AssemblerOpInterface_4a7d::Float64LessThan(
-                                    &raw mut (*Self::Asm(this))
-                                        .base_NumberBuiltinsReducer_5626
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base,
-                                    ConstOrV_Float64_f64::new(0.5),
-                                    ConstOrV_Float64_f64::new_Float64(temp1),
-                                ),
-                                branch_hint::kNone,
-                            ),
-                            done,
-                            &tuple_ConstOrV_Float64_f64::new_V_Float64_0(AssemblerOpInterface_4a7d::Float64Add(
-                                &raw mut (*Self::Asm(this))
-                                    .base_NumberBuiltinsReducer_5626
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                ConstOrV_Float64_f64::new_Float64(value),
-                                ConstOrV_Float64_f64::new(1.0),
-                            )),
-                        );
-                        let temp2 = AssemblerOpInterface_4a7d::Float64Mod(
-                            &raw mut (*Self::Asm(this))
-                                .base_NumberBuiltinsReducer_5626
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            ConstOrV_Float64_f64::new_Float64(value),
-                            ConstOrV_Float64_f64::new(2.0),
-                        );
-                        AssemblerOpInterface_4a7d::ControlFlowHelper_GotoIf_Label_Float64(
-                            &raw mut (*Self::Asm(this))
-                                .base_NumberBuiltinsReducer_5626
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            ConditionWithHint::new(
-                                AssemblerOpInterface_4a7d::Float64Equal(
-                                    &raw mut (*Self::Asm(this))
-                                        .base_NumberBuiltinsReducer_5626
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base
-                                        .base,
-                                    ConstOrV_Float64_f64::new_Float64(temp2),
-                                    ConstOrV_Float64_f64::new(0.0),
-                                ),
-                                branch_hint::kNone,
-                            ),
-                            done,
-                            &tuple_ConstOrV_Float64_f64::new_V_Float64_ref_0(value),
-                        );
-                        AssemblerOpInterface_4a7d::ControlFlowHelper_Goto_Label_Float64(
-                            &raw mut (*Self::Asm(this))
-                                .base_NumberBuiltinsReducer_5626
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            done,
-                            &tuple_ConstOrV_Float64_f64::new_V_Float64_0(AssemblerOpInterface_4a7d::Float64Add(
-                                &raw mut (*Self::Asm(this))
-                                    .base_NumberBuiltinsReducer_5626
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                ConstOrV_Float64_f64::new_Float64(value),
-                                ConstOrV_Float64_f64::new(1.0),
-                            )),
-                        );
-                        let mut parts_3 = AssemblerOpInterface_4a7d::ControlFlowHelper_Bind_Label_Float64(
-                            &raw mut (*Self::Asm(this))
-                                .base_NumberBuiltinsReducer_5626
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            done,
-                            SourceLocation::CurrentIfDebug(),
-                        );
-                        let result: *mut V_Float64 = get_1_bool_V_Float64(&raw mut parts_3);
-                        return V_Float::new_Float64(*result);
+                        let value = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64RoundDown_ConstOrV_Float64_f64_630e0(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(input_f64));
+                        let temp1 = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Sub_ConstOrV_Float64_f64_ConstOrV_Float64_f64_a9a63(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(input_f64), ConstOrV_Float64_f64::new_Float64(value));
+                        AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_GotoIf_Label_Float64_ConditionWithHint_Label_Float64_ref_tuple_Const_72f96(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64LessThan_ConstOrV_Float64_f64_ConstOrV_Float64_f64_a2977(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(temp1), ConstOrV_Float64_f64::new(0.5)), branch_hint::kNone), done, &__Cr_tuple_39ed7::<ConstOrV_Float64_f64>::new_V_Float64_ref(value));
+                        AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_GotoIf_Label_Float64_ConditionWithHint_Label_Float64_ref_tuple_Const_72f96(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64LessThan_ConstOrV_Float64_f64_ConstOrV_Float64_f64_a2977(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new(0.5), ConstOrV_Float64_f64::new_Float64(temp1)), branch_hint::kNone), done, &__Cr_tuple_39ed7::<ConstOrV_Float64_f64>::new_V_Float64_ref(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Add_ConstOrV_Float64_f64_ConstOrV_Float64_f64_df86a(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(value), ConstOrV_Float64_f64::new(1.0))));
+                        let temp2 = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Mod_ConstOrV_Float64_f64_ConstOrV_Float64_f64_3f12e(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(value), ConstOrV_Float64_f64::new(2.0));
+                        AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_GotoIf_Label_Float64_ConditionWithHint_Label_Float64_ref_tuple_Const_72f96(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Equal_ConstOrV_Float64_f64_ConstOrV_Float64_f64_06e13(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(temp2), ConstOrV_Float64_f64::new(0.0)), branch_hint::kNone), done, &__Cr_tuple_39ed7::<ConstOrV_Float64_f64>::new_V_Float64_ref(value));
+                        AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Goto_Label_Float64_Label_Float64_ref_tuple_ConstOrV_Float64_f64_re_aed8d(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<ConstOrV_Float64_f64>::new_V_Float64_ref(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Add_ConstOrV_Float64_f64_ConstOrV_Float64_f64_df86a(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(value), ConstOrV_Float64_f64::new(1.0))));
+                        let mut parts_3 = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Bind_Label_Float64_Label_Float64_ref_SourceLocation_5684_2b799(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
+                        let result = get_1_bool_V_Float64(&raw mut parts_3);
+                        return V::<Float>::new_T::<FloatWithBits<64>>(*result);
                     } else if kind == float_unary_op_kind::kRoundToZero {
-                        rt::local!(done, Label_Float64);
-                        Label_Float64::ctor_12f1(
+                        rt::local!(done, turboshaft_Label_6dde7<FloatWithBits<64>>);
+                        turboshaft_Label_6dde7::<FloatWithBits<64>>::ctor_MachineLoweringReducer_43c5_ptr(
                             done,
                             this,
-                            LabelBase_0_Float64::kUnknown,
+                            kUnknown,
                             SourceLocation::CurrentIfDebug(),
                         );
                         let _done_4 = rt::guard(done);
                         {
-                            let mut state = rt::room!(AssemblerOpInterface_4a7d_ControlFlowHelper_IfState);
+                            let mut state = rt::room!(
+                                AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_b11c>>
+                            );
                             let mut iteration: i32 = 0;
                             let mut bound = false as i32;
                             while iteration < 3 {
                                 if iteration == 2 {
-                                    AssemblerOpInterface_4a7d::ControlFlowHelper_EndIf(
-                                        &raw mut (*Self::Asm(this))
-                                            .base_NumberBuiltinsReducer_5626
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base,
-                                        &raw mut state,
-                                    );
-                                } else if iteration == 0 && {
-                                    bound = AssemblerOpInterface_4a7d::ControlFlowHelper_BindIf(
-                                        &raw mut (*Self::Asm(this))
-                                            .base_NumberBuiltinsReducer_5626
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base,
-                                        ConditionWithHint::new(
-                                            AssemblerOpInterface_4a7d::Float64LessThan(
-                                                &raw mut (*Self::Asm(this))
-                                                    .base_NumberBuiltinsReducer_5626
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base,
-                                                ConstOrV_Float64_f64::new(0.0),
-                                                ConstOrV_Float64_f64::new_Float64(input_f64),
-                                            ),
-                                            branch_hint::kNone,
-                                        ),
-                                        &raw mut state,
-                                    ) as i32;
-                                    bound
-                                } != 0
+                                    AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_EndIf_ControlFlowHelper_IfState_ptr_001e4(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw mut state);
+                                } else if iteration == 0
+                                    && {
+                                        bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_BindIf_ConditionWithHint_ControlFlowHelper_IfState_ptr_cec25(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64LessThan_ConstOrV_Float64_f64_ConstOrV_Float64_f64_a2977(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new(0.0), ConstOrV_Float64_f64::new_Float64(input_f64)), branch_hint::kNone), &raw mut state) as i32;
+                                        bound
+                                    } != 0
                                 {
-                                    AssemblerOpInterface_4a7d::ControlFlowHelper_GotoIf_Label_Float64(
-                                        &raw mut (*Self::Asm(this))
-                                            .base_NumberBuiltinsReducer_5626
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base,
-                                        ConditionWithHint::new(
-                                            AssemblerOpInterface_4a7d::Float64LessThanOrEqual(
-                                                &raw mut (*Self::Asm(this))
-                                                    .base_NumberBuiltinsReducer_5626
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base,
-                                                ConstOrV_Float64_f64::new_Float64(two_52),
-                                                ConstOrV_Float64_f64::new_Float64(input_f64),
-                                            ),
-                                            branch_hint::kFalse,
-                                        ),
-                                        done,
-                                        &tuple_ConstOrV_Float64_f64::new_V_Float64_ref_0(input_f64),
-                                    );
-                                    let temp1 = AssemblerOpInterface_4a7d::Float64Sub(
-                                        &raw mut (*Self::Asm(this))
-                                            .base_NumberBuiltinsReducer_5626
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base,
-                                        ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface_4a7d::Float64Add(
-                                            &raw mut (*Self::Asm(this))
-                                                .base_NumberBuiltinsReducer_5626
-                                                .base
-                                                .base
-                                                .base
-                                                .base
-                                                .base
-                                                .base
-                                                .base
-                                                .base,
-                                            ConstOrV_Float64_f64::new_Float64(two_52),
-                                            ConstOrV_Float64_f64::new_Float64(input_f64),
-                                        )),
-                                        ConstOrV_Float64_f64::new_Float64(two_52),
-                                    );
-                                    AssemblerOpInterface_4a7d::ControlFlowHelper_GotoIf_Label_Float64(
-                                        &raw mut (*Self::Asm(this))
-                                            .base_NumberBuiltinsReducer_5626
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base,
-                                        ConditionWithHint::new(
-                                            AssemblerOpInterface_4a7d::Float64LessThan(
-                                                &raw mut (*Self::Asm(this))
-                                                    .base_NumberBuiltinsReducer_5626
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base,
-                                                ConstOrV_Float64_f64::new_Float64(input_f64),
-                                                ConstOrV_Float64_f64::new_Float64(temp1),
-                                            ),
-                                            branch_hint::kNone,
-                                        ),
-                                        done,
-                                        &tuple_ConstOrV_Float64_f64::new_V_Float64_0(
-                                            AssemblerOpInterface_4a7d::Float64Sub(
-                                                &raw mut (*Self::Asm(this))
-                                                    .base_NumberBuiltinsReducer_5626
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base,
-                                                ConstOrV_Float64_f64::new_Float64(temp1),
-                                                ConstOrV_Float64_f64::new(1.0),
-                                            ),
-                                        ),
-                                    );
-                                    AssemblerOpInterface_4a7d::ControlFlowHelper_Goto_Label_Float64(
-                                        &raw mut (*Self::Asm(this))
-                                            .base_NumberBuiltinsReducer_5626
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base,
-                                        done,
-                                        &tuple_ConstOrV_Float64_f64::new_V_Float64_ref_0(temp1),
-                                    );
-                                } else if iteration == 1 && {
-                                    bound = AssemblerOpInterface_4a7d::ControlFlowHelper_BindElse(
-                                        &raw mut (*Self::Asm(this))
-                                            .base_NumberBuiltinsReducer_5626
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base,
-                                        &raw mut state,
-                                    ) as i32;
-                                    bound
-                                } != 0
+                                    AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_GotoIf_Label_Float64_ConditionWithHint_Label_Float64_ref_tuple_Const_72f96(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64LessThanOrEqual_ConstOrV_Float64_f64_ConstOrV_Float64_f64_bc55a(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(two_52), ConstOrV_Float64_f64::new_Float64(input_f64)), branch_hint::kFalse), done, &__Cr_tuple_39ed7::<ConstOrV_Float64_f64>::new_V_Float64_ref(input_f64));
+                                    let temp1 = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Sub_ConstOrV_Float64_f64_ConstOrV_Float64_f64_a9a63(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Add_ConstOrV_Float64_f64_ConstOrV_Float64_f64_df86a(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(two_52), ConstOrV_Float64_f64::new_Float64(input_f64))), ConstOrV_Float64_f64::new_Float64(two_52));
+                                    AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_GotoIf_Label_Float64_ConditionWithHint_Label_Float64_ref_tuple_Const_72f96(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64LessThan_ConstOrV_Float64_f64_ConstOrV_Float64_f64_a2977(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(input_f64), ConstOrV_Float64_f64::new_Float64(temp1)), branch_hint::kNone), done, &__Cr_tuple_39ed7::<ConstOrV_Float64_f64>::new_V_Float64_ref(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Sub_ConstOrV_Float64_f64_ConstOrV_Float64_f64_a9a63(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(temp1), ConstOrV_Float64_f64::new(1.0))));
+                                    AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Goto_Label_Float64_Label_Float64_ref_tuple_ConstOrV_Float64_f64_re_aed8d(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<ConstOrV_Float64_f64>::new_V_Float64_ref(temp1));
+                                } else if iteration == 1
+                                    && {
+                                        bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_BindElse_ControlFlowHelper_IfState_ptr_796cc(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw mut state) as i32;
+                                        bound
+                                    } != 0
                                 {
-                                    AssemblerOpInterface_4a7d::ControlFlowHelper_GotoIf_Label_Float64(
-                                        &raw mut (*Self::Asm(this))
-                                            .base_NumberBuiltinsReducer_5626
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base,
-                                        ConditionWithHint::new(
-                                            AssemblerOpInterface_4a7d::Float64Equal(
-                                                &raw mut (*Self::Asm(this))
-                                                    .base_NumberBuiltinsReducer_5626
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base,
-                                                ConstOrV_Float64_f64::new_Float64(input_f64),
-                                                ConstOrV_Float64_f64::new(0.0),
-                                            ),
-                                            branch_hint::kFalse,
-                                        ),
-                                        done,
-                                        &tuple_ConstOrV_Float64_f64::new_V_Float64_ref_0(input_f64),
-                                    );
-                                    AssemblerOpInterface_4a7d::ControlFlowHelper_GotoIf_Label_Float64(
-                                        &raw mut (*Self::Asm(this))
-                                            .base_NumberBuiltinsReducer_5626
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base,
-                                        ConditionWithHint::new(
-                                            AssemblerOpInterface_4a7d::Float64LessThanOrEqual(
-                                                &raw mut (*Self::Asm(this))
-                                                    .base_NumberBuiltinsReducer_5626
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base
-                                                    .base,
-                                                ConstOrV_Float64_f64::new_Float64(input_f64),
-                                                ConstOrV_Float64_f64::new_Float64(minus_two_52),
-                                            ),
-                                            branch_hint::kFalse,
-                                        ),
-                                        done,
-                                        &tuple_ConstOrV_Float64_f64::new_V_Float64_ref_0(input_f64),
-                                    );
-                                    let temp1 = AssemblerOpInterface_4a7d::Float64Sub(
-                                        &raw mut (*Self::Asm(this))
-                                            .base_NumberBuiltinsReducer_5626
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base,
-                                        ConstOrV_Float64_f64::new(-0.0),
-                                        ConstOrV_Float64_f64::new_Float64(input_f64),
-                                    );
-                                    let temp2 = AssemblerOpInterface_4a7d::Float64Sub(
-                                        &raw mut (*Self::Asm(this))
-                                            .base_NumberBuiltinsReducer_5626
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base,
-                                        ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface_4a7d::Float64Add(
-                                            &raw mut (*Self::Asm(this))
-                                                .base_NumberBuiltinsReducer_5626
-                                                .base
-                                                .base
-                                                .base
-                                                .base
-                                                .base
-                                                .base
-                                                .base
-                                                .base,
-                                            ConstOrV_Float64_f64::new_Float64(two_52),
-                                            ConstOrV_Float64_f64::new_Float64(temp1),
-                                        )),
-                                        ConstOrV_Float64_f64::new_Float64(two_52),
-                                    );
+                                    AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_GotoIf_Label_Float64_ConditionWithHint_Label_Float64_ref_tuple_Const_72f96(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Equal_ConstOrV_Float64_f64_ConstOrV_Float64_f64_06e13(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(input_f64), ConstOrV_Float64_f64::new(0.0)), branch_hint::kFalse), done, &__Cr_tuple_39ed7::<ConstOrV_Float64_f64>::new_V_Float64_ref(input_f64));
+                                    AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_GotoIf_Label_Float64_ConditionWithHint_Label_Float64_ref_tuple_Const_72f96(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64LessThanOrEqual_ConstOrV_Float64_f64_ConstOrV_Float64_f64_bc55a(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(input_f64), ConstOrV_Float64_f64::new_Float64(minus_two_52)), branch_hint::kFalse), done, &__Cr_tuple_39ed7::<ConstOrV_Float64_f64>::new_V_Float64_ref(input_f64));
+                                    let temp1 = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Sub_ConstOrV_Float64_f64_ConstOrV_Float64_f64_a9a63(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new(-0.0), ConstOrV_Float64_f64::new_Float64(input_f64));
+                                    let temp2 = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Sub_ConstOrV_Float64_f64_ConstOrV_Float64_f64_a9a63(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Add_ConstOrV_Float64_f64_ConstOrV_Float64_f64_df86a(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(two_52), ConstOrV_Float64_f64::new_Float64(temp1))), ConstOrV_Float64_f64::new_Float64(two_52));
                                     {
-                                        let mut state = rt::room!(AssemblerOpInterface_4a7d_ControlFlowHelper_IfState);
+                                        let mut state = rt::room!(
+                                            AssemblerOpInterface_ControlFlowHelper_IfState<
+                                                ReducerBase<GraphEmitter_b11c>,
+                                            >
+                                        );
                                         let mut iteration: i32 = 0;
                                         let mut bound = false as i32;
                                         while iteration < 3 {
                                             if iteration == 2 {
-                                                AssemblerOpInterface_4a7d::ControlFlowHelper_EndIf(
-                                                    &raw mut (*Self::Asm(this))
-                                                        .base_NumberBuiltinsReducer_5626
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base,
-                                                    &raw mut state,
-                                                );
-                                            } else if iteration == 0 && {
-                                                bound = AssemblerOpInterface_4a7d::ControlFlowHelper_BindIf(
-                                                    &raw mut (*Self::Asm(this))
-                                                        .base_NumberBuiltinsReducer_5626
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base,
-                                                    ConditionWithHint::new(
-                                                        AssemblerOpInterface_4a7d::Float64LessThan(
-                                                            &raw mut (*Self::Asm(this))
-                                                                .base_NumberBuiltinsReducer_5626
-                                                                .base
-                                                                .base
-                                                                .base
-                                                                .base
-                                                                .base
-                                                                .base
-                                                                .base
-                                                                .base,
-                                                            ConstOrV_Float64_f64::new_Float64(temp1),
-                                                            ConstOrV_Float64_f64::new_Float64(temp2),
-                                                        ),
-                                                        branch_hint::kNone,
-                                                    ),
-                                                    &raw mut state,
-                                                ) as i32;
-                                                bound
-                                            } != 0
+                                                AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_EndIf_ControlFlowHelper_IfState_ptr_001e4(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw mut state);
+                                            } else if iteration == 0
+                                                && {
+                                                    bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_BindIf_ConditionWithHint_ControlFlowHelper_IfState_ptr_cec25(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64LessThan_ConstOrV_Float64_f64_ConstOrV_Float64_f64_a2977(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(temp1), ConstOrV_Float64_f64::new_Float64(temp2)), branch_hint::kNone), &raw mut state) as i32;
+                                                    bound
+                                                } != 0
                                             {
-                                                AssemblerOpInterface_4a7d::ControlFlowHelper_Goto_Label_Float64(
-                                                    &raw mut (*Self::Asm(this))
-                                                        .base_NumberBuiltinsReducer_5626
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base,
-                                                    done,
-                                                    &tuple_ConstOrV_Float64_f64::new_V_Float64_0(
-                                                        AssemblerOpInterface_4a7d::Float64Sub(
-                                                            &raw mut (*Self::Asm(this))
-                                                                .base_NumberBuiltinsReducer_5626
-                                                                .base
-                                                                .base
-                                                                .base
-                                                                .base
-                                                                .base
-                                                                .base
-                                                                .base
-                                                                .base,
-                                                            ConstOrV_Float64_f64::new(-0.0),
-                                                            ConstOrV_Float64_f64::new_Float64(
-                                                                AssemblerOpInterface_4a7d::Float64Sub(
-                                                                    &raw mut (*Self::Asm(this))
-                                                                        .base_NumberBuiltinsReducer_5626
-                                                                        .base
-                                                                        .base
-                                                                        .base
-                                                                        .base
-                                                                        .base
-                                                                        .base
-                                                                        .base
-                                                                        .base,
-                                                                    ConstOrV_Float64_f64::new_Float64(temp2),
-                                                                    ConstOrV_Float64_f64::new(1.0),
-                                                                ),
-                                                            ),
-                                                        ),
-                                                    ),
-                                                );
-                                            } else if iteration == 1 && {
-                                                bound = AssemblerOpInterface_4a7d::ControlFlowHelper_BindElse(
-                                                    &raw mut (*Self::Asm(this))
-                                                        .base_NumberBuiltinsReducer_5626
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base,
-                                                    &raw mut state,
-                                                ) as i32;
-                                                bound
-                                            } != 0
+                                                AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Goto_Label_Float64_Label_Float64_ref_tuple_ConstOrV_Float64_f64_re_aed8d(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<ConstOrV_Float64_f64>::new_V_Float64_ref(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Sub_ConstOrV_Float64_f64_ConstOrV_Float64_f64_a9a63(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new(-0.0), ConstOrV_Float64_f64::new_Float64(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Sub_ConstOrV_Float64_f64_ConstOrV_Float64_f64_a9a63(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new_Float64(temp2), ConstOrV_Float64_f64::new(1.0))))));
+                                            } else if iteration == 1
+                                                && {
+                                                    bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_BindElse_ControlFlowHelper_IfState_ptr_796cc(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw mut state) as i32;
+                                                    bound
+                                                } != 0
                                             {
-                                                AssemblerOpInterface_4a7d::ControlFlowHelper_Goto_Label_Float64(
-                                                    &raw mut (*Self::Asm(this))
-                                                        .base_NumberBuiltinsReducer_5626
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base,
-                                                    done,
-                                                    &tuple_ConstOrV_Float64_f64::new_V_Float64_0(
-                                                        AssemblerOpInterface_4a7d::Float64Sub(
-                                                            &raw mut (*Self::Asm(this))
-                                                                .base_NumberBuiltinsReducer_5626
-                                                                .base
-                                                                .base
-                                                                .base
-                                                                .base
-                                                                .base
-                                                                .base
-                                                                .base
-                                                                .base,
-                                                            ConstOrV_Float64_f64::new(-0.0),
-                                                            ConstOrV_Float64_f64::new_Float64(temp2),
-                                                        ),
-                                                    ),
-                                                );
+                                                AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Goto_Label_Float64_Label_Float64_ref_tuple_ConstOrV_Float64_f64_re_aed8d(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<ConstOrV_Float64_f64>::new_V_Float64_ref(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Float64Sub_ConstOrV_Float64_f64_ConstOrV_Float64_f64_a9a63(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::new(-0.0), ConstOrV_Float64_f64::new_Float64(temp2))));
                                             }
                                             if bound != 0 {
-                                                AssemblerOpInterface_4a7d::ControlFlowHelper_FinishIfBlock(
-                                                    &raw mut (*Self::Asm(this))
-                                                        .base_NumberBuiltinsReducer_5626
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base
-                                                        .base,
-                                                    &raw mut state,
-                                                );
+                                                AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_e4fbf(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw mut state);
                                             }
                                             bound = false as i32;
                                             iteration = iteration.wrapping_add(1);
@@ -3954,187 +1064,67 @@ impl MachineLoweringReducer_43c5 {
                                     }
                                 }
                                 if bound != 0 {
-                                    AssemblerOpInterface_4a7d::ControlFlowHelper_FinishIfBlock(
-                                        &raw mut (*Self::Asm(this))
-                                            .base_NumberBuiltinsReducer_5626
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base,
-                                        &raw mut state,
-                                    );
+                                    AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_e4fbf(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw mut state);
                                 }
                                 bound = false as i32;
                                 iteration = iteration.wrapping_add(1);
                             }
                         }
-                        let mut parts_4 = AssemblerOpInterface_4a7d::ControlFlowHelper_Bind_Label_Float64(
-                            &raw mut (*Self::Asm(this))
-                                .base_NumberBuiltinsReducer_5626
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                            done,
-                            SourceLocation::CurrentIfDebug(),
-                        );
-                        let result: *mut V_Float64 = get_1_bool_V_Float64(&raw mut parts_4);
-                        return V_Float::new_Float64(*result);
+                        let mut parts_4 = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Bind_Label_Float64_Label_Float64_ref_SourceLocation_5684_2b799(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
+                        let result = get_1_bool_V_Float64(&raw mut parts_4);
+                        return V::<Float>::new_T::<FloatWithBits<64>>(*result);
                     }
                     rt::fatal!(V8_Fatal, c"unreachable code");
                 }
                 _ => {}
             }
         }
-        V_Float::new_OpIndex(UniformReducerAdapter_7556::ReduceFloatUnary_V_Float_Kind_FloatRepresentation(
-            this as *mut UniformReducerAdapter_7556,
-            input,
-            kind,
-            rep,
-        ))
+        V::<Float>::new_OpIndex(UniformReducerAdapter_7556::turboshaft_ReduceFloatUnary_V_Float_Kind_FloatRepresentation_V_Float_Kind_FloatRepresentation_147_839fd(this as *mut UniformReducerAdapter_7556, input, kind, rep))
     }
 
     #[inline]
-    pub unsafe fn StringFromSingleCharCode(this: *mut Self, code: V_Word32) -> V_String_ {
-        rt::local!(done, Label_String_);
-        Label_String_::ctor_f7e2(done, this, LabelBase_0_String_::kUnknown, SourceLocation::CurrentIfDebug());
+    pub unsafe fn turboshaft_StringFromSingleCharCode_V_Word32_d1634(
+        this: *mut Self,
+        code: V<WordWithBits<32>>,
+    ) -> V<String_> {
+        rt::local!(done, turboshaft_Label_6dde7<String_>);
+        turboshaft_Label_6dde7::<String_>::ctor_MachineLoweringReducer_43c5_ptr(
+            done,
+            this,
+            kUnknown,
+            SourceLocation::CurrentIfDebug(),
+        );
         let _done = rt::guard(done);
         {
-            let mut state = rt::room!(AssemblerOpInterface_4a7d_ControlFlowHelper_IfState);
+            let mut state = rt::room!(AssemblerOpInterface_ControlFlowHelper_IfState<ReducerBase<GraphEmitter_b11c>>);
             let mut iteration: i32 = 0;
             let mut bound = false as i32;
             while iteration < 3 {
                 if iteration == 2 {
-                    AssemblerOpInterface_4a7d::ControlFlowHelper_EndIf(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        &raw mut state,
-                    );
-                } else if iteration == 0 && {
-                    bound = AssemblerOpInterface_4a7d::ControlFlowHelper_BindIf(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        ConditionWithHint::new(
-                            AssemblerOpInterface_4a7d::Uint32LessThanOrEqual(
-                                &raw mut (*Self::Asm(this))
-                                    .base_NumberBuiltinsReducer_5626
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                ConstOrV_Word32_u32::new_Word32(code),
-                                ConstOrV_Word32_u32::new(String_::kMaxOneByteCharCode as u32),
-                            ),
-                            branch_hint::kTrue,
-                        ),
-                        &raw mut state,
-                    ) as i32;
-                    bound
-                } != 0
+                    AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_EndIf_ControlFlowHelper_IfState_ptr_001e4(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw mut state);
+                } else if iteration == 0
+                    && {
+                        bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_BindIf_ConditionWithHint_ControlFlowHelper_IfState_ptr_cec25(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Uint32LessThanOrEqual_ConstOrV_Word32_u32_ConstOrV_Word32_u32_e8f00(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(code), ConstOrV_Word32_u32::new(String_::kMaxOneByteCharCode as u32)), branch_hint::kTrue), &raw mut state) as i32;
+                        bound
+                    } != 0
                 {
                     // Load the string for the {code} directly from the roots table.
-                    let index = AssemblerOpInterface_4a7d::ChangeUint32ToUintPtr(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        code,
-                    );
-                    let entry = V_String_::new_OpIndex(AssemblerOpInterface_4a7d::LoadOffHeap_OptionalOpIndex(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        AssemblerOpInterface_4a7d::LoadRootRegister(
-                            &raw mut (*Self::Asm(this))
-                                .base_NumberBuiltinsReducer_5626
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base
-                                .base,
-                        ),
-                        OptionalOpIndex::new_OpIndex(index.base),
-                        IsolateData::root_slot_offset(root_index::kFirstSingleCharacterString),
-                        MemoryRepresentation::UncompressedTaggedPointer(),
-                    ));
-                    AssemblerOpInterface_4a7d::ControlFlowHelper_Goto_Label_String_(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        done,
-                        &tuple_V_String_::new_V_String__ref_0(entry),
-                    );
-                } else if iteration == 1 && {
-                    bound = AssemblerOpInterface_4a7d::ControlFlowHelper_BindElse(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        &raw mut state,
-                    ) as i32;
-                    bound
-                } != 0
+                    let index = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ChangeUint32ToUintPtr_V_Word32_82d7e(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, code);
+                    let entry = V::<String_>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_LoadOffHeap_OpIndex_OptionalOpIndex_i32_MemoryRepresentatio_579e6(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_LoadRootRegister_297a1(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base), OptionalOpIndex::new_OpIndex(index.base), IsolateData::root_slot_offset(root_index::kFirstSingleCharacterString), MemoryRepresentation::UncompressedTaggedPointer()));
+                    AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_98d1d::<String_>(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<V<String_>>::__Cr_new_T_617_7c417(entry));
+                } else if iteration == 1
+                    && {
+                        bound = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_BindElse_ControlFlowHelper_IfState_ptr_796cc(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw mut state) as i32;
+                        bound
+                    } != 0
                 {
-                    let mut string = Self::AllocateSeqTwoByteString(this, 1, allocation_type::kYoung);
-                    AssemblerOpInterface_4a7d::InitializeElement_SeqTwoByteString_Word32(
-                        &raw mut (*Self::Asm(this))
+                    let mut string = Self::turboshaft_AllocateSeqTwoByteString_u32_AllocationType_c840c(
+                        this,
+                        1,
+                        allocation_type::kYoung,
+                    );
+                    AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::InitializeElement_SeqTwoByteString_Word32(
+                        &raw mut (*Self::Asm::<Assembler_e670>(this))
                             .base_NumberBuiltinsReducer_5626
                             .base
                             .base
@@ -4149,234 +1139,189 @@ impl MachineLoweringReducer_43c5 {
                         ConstOrV_Word64_usize::new(0),
                         code,
                     );
-                    AssemblerOpInterface_4a7d::ControlFlowHelper_Goto_Label_String_(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        done,
-                        &tuple_V_String_::new_V_SeqTwoByteString_0(
-                            AssemblerOpInterface_4a7d::FinishInitialization_SeqTwoByteString(
-                                &raw mut (*Self::Asm(this))
-                                    .base_NumberBuiltinsReducer_5626
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                &raw mut string,
-                            ),
-                        ),
-                    );
+                    AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_98d1d::<String_>(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, &__Cr_tuple_39ed7::<V<String_>>::__Cr_new_T_617_128eb::<SeqTwoByteString>(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::FinishInitialization::<SeqTwoByteString>(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw mut string)));
                 }
                 if bound != 0 {
-                    AssemblerOpInterface_4a7d::ControlFlowHelper_FinishIfBlock(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        &raw mut state,
-                    );
+                    AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_e4fbf(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw mut state);
                 }
                 bound = false as i32;
                 iteration = iteration.wrapping_add(1);
             }
         }
-        let mut parts = AssemblerOpInterface_4a7d::ControlFlowHelper_Bind_Label_String_(
-            &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-            done,
-            SourceLocation::CurrentIfDebug(),
-        );
-        let result: *mut V_String_ = get_1_bool_V_String_(&raw mut parts);
+        let mut parts = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Bind_Label_String__Label_String__ref_SourceLocation_5684_ede3a(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
+        let result = get_1_bool_V_String_(&raw mut parts);
         *result
     }
 
     #[inline]
-    pub unsafe fn StringFromSingleCodePoint(
+    pub unsafe fn turboshaft_StringFromSingleCodePoint_V_Word32_UnicodeEncoding_94abe(
         this: *mut Self,
-        codepoint: V_Word32,
+        codepoint: V<WordWithBits<32>>,
         encoding: UnicodeEncoding,
-    ) -> V_String_ {
-        rt::local!(done, Label_String_);
-        Label_String_::ctor_f7e2(done, this, LabelBase_0_String_::kUnknown, SourceLocation::CurrentIfDebug());
-        let _done = rt::guard(done);
-        AssemblerOpInterface_4a7d::ControlFlowHelper_GotoIf_Label_String_(
-            &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-            ConditionWithHint::new(
-                AssemblerOpInterface_4a7d::Uint32LessThan(
-                    &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                    ConstOrV_Word32_u32::new_Word32(codepoint),
-                    ConstOrV_Word32_u32::new(0x10000),
-                ),
-                branch_hint::kTrue,
-            ),
+    ) -> V<String_> {
+        rt::local!(done, turboshaft_Label_6dde7<String_>);
+        turboshaft_Label_6dde7::<String_>::ctor_MachineLoweringReducer_43c5_ptr(
             done,
-            &tuple_V_String_::new_V_String__0(Self::StringFromSingleCharCode(this, codepoint)),
+            this,
+            kUnknown,
+            SourceLocation::CurrentIfDebug(),
         );
-        let mut code = V_Word32::new();
+        let _done = rt::guard(done);
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_GotoIf_ConditionWithHint_T_T_5791_7fcaf::<String_>(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Uint32LessThan_ConstOrV_Word32_u32_ConstOrV_Word32_u32_77ec7(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(codepoint), ConstOrV_Word32_u32::new(0x10000)), branch_hint::kTrue), done, &__Cr_tuple_39ed7::<V<String_>>::__Cr_new_T_617_7c417(Self::turboshaft_StringFromSingleCharCode_V_Word32_d1634(this, codepoint)));
+        let mut code = V::<WordWithBits<32>>::new();
         match encoding {
             unicode_encoding::UTF16 => {
                 code = codepoint;
             }
             unicode_encoding::UTF32 => {
                 // Convert UTF32 to UTF16 code units and store as a 32 bit word.
-                let lead_offset = AssemblerOpInterface_4a7d::Word32Constant(
-                    &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                    0xD800 - (0x10000 >> 10),
-                );
+                let lead_offset =
+                    AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Word32Constant_i32_19092(
+                        &raw mut (*Self::Asm::<Assembler_e670>(this))
+                            .base_NumberBuiltinsReducer_5626
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base,
+                        0xD800 - (0x10000 >> 10),
+                    );
                 // lead = (codepoint >> 10) + LEAD_OFFSET
-                let lead = AssemblerOpInterface_4a7d::Word32Add(
-                    &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                    ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_4a7d::Word32ShiftRightLogical(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word32_u32::new_Word32(codepoint),
-                        ConstOrV_Word32_u32::new(10),
-                    )),
-                    ConstOrV_Word32_u32::new_Word32(lead_offset),
-                );
+                let lead = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Word32Add_ConstOrV_Word32_u32_ConstOrV_Word32_u32_95e8e(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Word32ShiftRightLogical_ConstOrV_Word32_u32_ConstOrV_Word32_u32_d324e(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(codepoint), ConstOrV_Word32_u32::new(10))), ConstOrV_Word32_u32::new_Word32(lead_offset));
                 // trail = (codepoint & 0x3FF) + 0xDC00
-                let trail = AssemblerOpInterface_4a7d::Word32Add(
-                    &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                    ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_4a7d::Word32BitwiseAnd(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word32_u32::new_Word32(codepoint),
-                        ConstOrV_Word32_u32::new(0x3FF),
-                    )),
-                    ConstOrV_Word32_u32::new(0xDC00),
-                );
-                code = AssemblerOpInterface_4a7d::Word32BitwiseOr(
-                    &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                    ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_4a7d::Word32ShiftLeft(
-                        &raw mut (*Self::Asm(this))
-                            .base_NumberBuiltinsReducer_5626
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base,
-                        ConstOrV_Word32_u32::new_Word32(trail),
-                        ConstOrV_Word32_u32::new(16),
-                    )),
-                    ConstOrV_Word32_u32::new_Word32(lead),
-                );
+                let trail = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Word32Add_ConstOrV_Word32_u32_ConstOrV_Word32_u32_95e8e(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Word32BitwiseAnd_ConstOrV_Word32_u32_ConstOrV_Word32_u32_a4282(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(codepoint), ConstOrV_Word32_u32::new(0x3FF))), ConstOrV_Word32_u32::new(0xDC00));
+                code = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Word32BitwiseOr_ConstOrV_Word32_u32_ConstOrV_Word32_u32_b5f07(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Word32ShiftLeft_ConstOrV_Word32_u32_ConstOrV_Word32_u32_073fe(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(trail), ConstOrV_Word32_u32::new(16))), ConstOrV_Word32_u32::new_Word32(lead));
             }
             _ => {}
         }
-        let mut string = Self::AllocateSeqTwoByteString(this, 2, allocation_type::kYoung);
+        let mut string =
+            Self::turboshaft_AllocateSeqTwoByteString_u32_AllocationType_c840c(this, 2, allocation_type::kYoung);
         // Write the code as a single 32-bit value by adapting the elements
         // access to SeqTwoByteString characters.
         let mut access = AccessBuilderTS::ForSeqTwoByteStringCharacter();
         access.machine_type = MachineType::Uint32();
-        AssemblerOpInterface_4a7d::InitializeElement_SeqTwoByteString_Word32(
-            &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::InitializeElement_SeqTwoByteString_Word32(
+            &raw mut (*Self::Asm::<Assembler_e670>(this))
+                .base_NumberBuiltinsReducer_5626
+                .base
+                .base
+                .base
+                .base
+                .base
+                .base
+                .base
+                .base,
             &raw mut string,
             &raw const access,
             ConstOrV_Word64_usize::new(0),
             code,
         );
-        AssemblerOpInterface_4a7d::ControlFlowHelper_Goto_Label_String_(
-            &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_98d1d::<
+            String_,
+        >(
+            &raw mut (*Self::Asm::<Assembler_e670>(this))
+                .base_NumberBuiltinsReducer_5626
+                .base
+                .base
+                .base
+                .base
+                .base
+                .base
+                .base
+                .base,
             done,
-            &tuple_V_String_::new_V_SeqTwoByteString_0(
-                AssemblerOpInterface_4a7d::FinishInitialization_SeqTwoByteString(
-                    &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                    &raw mut string,
-                ),
-            ),
+            &__Cr_tuple_39ed7::<V<String_>>::__Cr_new_T_617_128eb::<SeqTwoByteString>(AssemblerOpInterface::<
+                ReducerBase<GraphEmitter_b11c>,
+            >::FinishInitialization::<
+                SeqTwoByteString,
+            >(
+                &raw mut (*Self::Asm::<Assembler_e670>(this))
+                    .base_NumberBuiltinsReducer_5626
+                    .base
+                    .base
+                    .base
+                    .base
+                    .base
+                    .base
+                    .base
+                    .base,
+                &raw mut string,
+            )),
         );
-        let mut parts = AssemblerOpInterface_4a7d::ControlFlowHelper_Bind_Label_String_(
-            &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-            done,
-            SourceLocation::CurrentIfDebug(),
-        );
-        let result: *mut V_String_ = get_1_bool_V_String_(&raw mut parts);
+        let mut parts = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Bind_Label_String__Label_String__ref_SourceLocation_5684_ede3a(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, done, SourceLocation::CurrentIfDebug());
+        let result = get_1_bool_V_String_(&raw mut parts);
         *result
     }
 
     #[inline]
-    pub unsafe fn AllocateSeqTwoByteString(
+    pub unsafe fn turboshaft_AllocateSeqTwoByteString_u32_AllocationType_c840c(
         this: *mut Self,
         length: u32,
         type_: AllocationType,
-    ) -> Uninitialized_SeqTwoByteString {
-        AssemblerOpInterface_4a7d::CodeComment(
-            &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-            CodeAssembler_MessageWithSourceLocation::new(
-                c"AllocateSeqTwoByteString".as_ptr(),
-                SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_818f6.p() }),
-            ),
-        );
+    ) -> Uninitialized<SeqTwoByteString> {
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_CodeComment_MessageWithSourceLocation_4759_8b060(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, CodeAssembler_MessageWithSourceLocation::new(c"AllocateSeqTwoByteString".as_ptr(), SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_818f6.p() })));
         // Allocate a new string object.
-        let mut string = AssemblerOpInterface_4a7d::Allocate_SeqTwoByteString(
-            &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-            ConstOrV_Word64_usize::new(SeqTwoByteString::SizeFor(length as i32) as usize),
-            type_,
-            kTaggedAligned,
-        );
-        AssemblerOpInterface_4a7d::Initialize_SeqTwoByteString(
-            &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-            &raw mut string,
-            AssemblerOpInterface_4a7d::Word32Constant(
-                &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                0,
-            )
-            .base,
-            MemoryRepresentation::Uint32(),
-            kNoWriteBarrier,
-            SeqTwoByteString::SizeFor(length as i32).wrapping_sub(kObjectAlignment as i32),
-        );
-        AssemblerOpInterface_4a7d::InitializeField_SeqTwoByteString_Object_Map(
-            &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
+        let mut string = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Allocate_ConstOrV_Word64_usize_AllocationType_Allocation_dd311::<SeqTwoByteString>(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new(SeqTwoByteString::SizeFor(length as i32) as usize), type_, kTaggedAligned);
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Initialize_SeqTwoByteString_Uninitialized_SeqTwoByteString_ref_OpIndex_Memo_ed198(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw mut string, AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Word32Constant_i32_19092(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, 0).base, MemoryRepresentation::Uint32(), kNoWriteBarrier, SeqTwoByteString::SizeFor(length as i32).wrapping_sub(kObjectAlignment as i32));
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::InitializeField_SeqTwoByteString_Object_Map(
+            &raw mut (*Self::Asm::<Assembler_e670>(this))
+                .base_NumberBuiltinsReducer_5626
+                .base
+                .base
+                .base
+                .base
+                .base
+                .base
+                .base
+                .base,
             &raw mut string,
             &AccessBuilderTS::ForMap(kMapWriteBarrier),
-            AssemblerOpInterface_4a7d::SeqTwoByteStringMapConstant(
-                &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_SeqTwoByteStringMapConstant_da394(
+                &raw mut (*Self::Asm::<Assembler_e670>(this))
+                    .base_NumberBuiltinsReducer_5626
+                    .base
+                    .base
+                    .base
+                    .base
+                    .base
+                    .base
+                    .base
+                    .base,
             ),
         );
-        AssemblerOpInterface_4a7d::InitializeField_SeqTwoByteString_String__Word32(
-            &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::InitializeField_Uninitialized_SeqTwoByteString_ref::<
+            String_,
+        >(
+            &raw mut (*Self::Asm::<Assembler_e670>(this))
+                .base_NumberBuiltinsReducer_5626
+                .base
+                .base
+                .base
+                .base
+                .base
+                .base
+                .base
+                .base,
             &raw mut string,
             &AccessBuilderTS::ForStringLength(),
             ConstOrV_Word32_u32::new(length),
         );
-        AssemblerOpInterface_4a7d::InitializeField_SeqTwoByteString_Name_Word32(
-            &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::InitializeField_Uninitialized_SeqTwoByteString_ref::<
+            Name,
+        >(
+            &raw mut (*Self::Asm::<Assembler_e670>(this))
+                .base_NumberBuiltinsReducer_5626
+                .base
+                .base
+                .base
+                .base
+                .base
+                .base
+                .base
+                .base,
             &raw mut string,
             &AccessBuilderTS::ForNameRawHashField(),
             ConstOrV_Word32_u32::new(Name::kEmptyHashField as u32),
@@ -4389,87 +1334,116 @@ impl MachineLoweringReducer_43c5 {
     // Pass {bitfield} = {digit} = OpIndex::Invalid() to construct the canonical
     // 0n BigInt.
     #[inline]
-    pub unsafe fn AllocateBigInt(this: *mut Self, bitfield: V_Word32, digit: V_Word64) -> V_BigInt {
-        if Assembler_e670::generating_unreachable_operations(Self::Asm(this)) {
-            return V_BigInt::Invalid();
+    pub unsafe fn turboshaft_AllocateBigInt_V_Word32_V_Word64_fb91d(
+        this: *mut Self,
+        bitfield: V<WordWithBits<32>>,
+        digit: V<WordWithBits<64>>,
+    ) -> V<BigInt> {
+        if Assembler_e670::generating_unreachable_operations(Self::Asm::<Assembler_e670>(this)) {
+            return V::<BigInt>::Invalid();
         }
-        let map = AssemblerOpInterface_4a7d::HeapConstant_Map(
-            &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-            FactoryBase_Factory::bigint_map((*this).factory_ as *mut FactoryBase_Factory),
+        let map = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_HeapConstant_T_2471_8f0c7::<Map>(
+            &raw mut (*Self::Asm::<Assembler_e670>(this))
+                .base_NumberBuiltinsReducer_5626
+                .base
+                .base
+                .base
+                .base
+                .base
+                .base
+                .base
+                .base,
+            FactoryBase::<Factory>::internal_bigint_map_37d76((*this).factory_ as *mut FactoryBase<Factory>),
         );
-        let mut bigint = AssemblerOpInterface_4a7d::Allocate_FreshlyAllocatedBigInt(
-            &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-            ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface_4a7d::IntPtrConstant(
-                &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                BigInt::SizeFor(if digit.base.valid() { 1i32 } else { 0i32 } as u32) as isize,
-            )),
-            allocation_type::kYoung,
-            kTaggedAligned,
-        );
-        AssemblerOpInterface_4a7d::InitializeField_FreshlyAllocatedBigInt(
-            &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-            &raw mut bigint,
-            &AccessBuilder::ForMap(kMapWriteBarrier, SharedFlag::base_new_bool_ref_758fd(false)),
-            V_Any::new_Map(map),
-        );
-        AssemblerOpInterface_4a7d::InitializeField_FreshlyAllocatedBigInt(
-            &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-            &raw mut bigint,
-            &AccessBuilder::ForBigIntBitfield(),
-            V_Any::new_Word32(if bitfield.base.valid() {
-                bitfield
-            } else {
-                AssemblerOpInterface_4a7d::Word32Constant_u32(
-                    &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                    MachineLoweringReducer_43c5_AllocateBigInt_zero_bitfield,
-                )
-            }),
-        );
+        let mut bigint = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Allocate_ConstOrV_Word64_usize_AllocationType_Allocation_dd311::<FreshlyAllocatedBigInt>(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_IntPtrConstant_isize_0eabc(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, BigInt::SizeFor(if digit.base.valid() { 1i32 } else { 0i32 } as u32) as isize)), allocation_type::kYoung, kTaggedAligned);
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_InitializeField_T_FieldAccess_ref_V_Any_3298_9a91b::<FreshlyAllocatedBigInt>(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw mut bigint, &AccessBuilder::ForMap(kMapWriteBarrier, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false)), V::<Any>::new_T::<Map>(map));
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_InitializeField_T_FieldAccess_ref_V_Any_3298_9a91b::<FreshlyAllocatedBigInt>(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw mut bigint, &AccessBuilder::ForBigIntBitfield(), V::<Any>::new_T::<WordWithBits<32>>(if bitfield.base.valid() { bitfield } else { AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Word32Constant_u32_f49df(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, MachineLoweringReducer_AllocateBigInt_zero_bitfield) }));
         if digit.base.valid() {
-            AssemblerOpInterface_4a7d::InitializeField_FreshlyAllocatedBigInt(
-                &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                &raw mut bigint,
-                &AccessBuilder::ForBigIntLeastSignificantDigit64(),
-                V_Any::new_Word64(digit),
-            );
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_InitializeField_T_FieldAccess_ref_V_Any_3298_9a91b::<FreshlyAllocatedBigInt>(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, &raw mut bigint, &AccessBuilder::ForBigIntLeastSignificantDigit64(), V::<Any>::new_T::<WordWithBits<64>>(digit));
         }
-        V_BigInt::Cast_FreshlyAllocatedBigInt(AssemblerOpInterface_4a7d::FinishInitialization_FreshlyAllocatedBigInt(
-            &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-            &raw mut bigint,
-        ))
+        V::<BigInt>::Cast_T::<FreshlyAllocatedBigInt>(
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::FinishInitialization::<FreshlyAllocatedBigInt>(
+                &raw mut (*Self::Asm::<Assembler_e670>(this))
+                    .base_NumberBuiltinsReducer_5626
+                    .base
+                    .base
+                    .base
+                    .base
+                    .base
+                    .base
+                    .base
+                    .base,
+                &raw mut bigint,
+            ),
+        )
     }
-}
 
-pub const MachineLoweringReducer_43c5_AllocateBigInt_zero_bitfield: u32 = 0;
-
-impl MachineLoweringReducer_43c5 {
     #[inline]
-    pub unsafe fn TagSmiOrOverflow(this: *mut Self, input: V_Word32, overflow: *mut Label, done: *mut Label_Number) {
+    pub unsafe fn turboshaft_TagSmiOrOverflow_V_Word32_Label_ptr_Label_Number_ptr_8698a(
+        this: *mut Self,
+        input: V<WordWithBits<32>>,
+        overflow: *mut turboshaft_Label_12b82,
+        done: *mut Label_Number,
+    ) {
         // Check for overflow at the same time that we are smi tagging.
         // Since smi tagging shifts left by one, it's the same as adding value
         // twice.
-        let add = AssemblerOpInterface_4a7d::Int32AddCheckOverflow(
-            &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-            ConstOrV_Word32_u32::new_Word32(input),
-            ConstOrV_Word32_u32::new_Word32(input),
-        );
-        let check = AssemblerOpInterface_4a7d::Projection_1_Word32_Word32(
-            &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-            add,
-        );
-        AssemblerOpInterface_4a7d::ControlFlowHelper_GotoIf_Label(
-            &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-            ConditionWithHint::new(check, branch_hint::kFalse),
-            overflow,
-            rt::zeroed!(tuple),
-        );
-        AssemblerOpInterface_4a7d::ControlFlowHelper_Goto_Label_Number(
-            &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
+        let add = AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Int32AddCheckOverflow_ConstOrV_Word32_u32_ConstOrV_Word32_u32_7b9d1(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(input), ConstOrV_Word32_u32::new_Word32(input));
+        let check =
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Word32Pair_4349_dff07::<1>(
+                &raw mut (*Self::Asm::<Assembler_e670>(this))
+                    .base_NumberBuiltinsReducer_5626
+                    .base
+                    .base
+                    .base
+                    .base
+                    .base
+                    .base
+                    .base
+                    .base,
+                add,
+            );
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_GotoIf_Label_ConditionWithHint_Label_ref_tuple_ref_5791_e4eac(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, ConditionWithHint::new(check, branch_hint::kFalse), overflow, rt::zeroed!(__Cr_tuple_ae173));
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_ControlFlowHelper_Goto_T_T_5784_98d1d::<
+            internal_Union_e13b5<Smi, HeapNumber>,
+        >(
+            &raw mut (*Self::Asm::<Assembler_e670>(this))
+                .base_NumberBuiltinsReducer_5626
+                .base
+                .base
+                .base
+                .base
+                .base
+                .base
+                .base
+                .base,
             done,
-            &tuple_V_Number::new_V_Smi_0(AssemblerOpInterface_4a7d::BitcastWord32ToSmi(
-                &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-                AssemblerOpInterface_4a7d::Projection_0_Word32_Word32(
-                    &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
+            &__Cr_tuple_39ed7::<V_Number>::__Cr_new_T_617_128eb::<Smi>(AssemblerOpInterface::<
+                ReducerBase<GraphEmitter_b11c>,
+            >::turboshaft_BitcastWord32ToSmi_V_Word32_65567(
+                &raw mut (*Self::Asm::<Assembler_e670>(this))
+                    .base_NumberBuiltinsReducer_5626
+                    .base
+                    .base
+                    .base
+                    .base
+                    .base
+                    .base
+                    .base
+                    .base,
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_Projection_V_Word32Pair_4349_dff07::<
+                    0,
+                >(
+                    &raw mut (*Self::Asm::<Assembler_e670>(this))
+                        .base_NumberBuiltinsReducer_5626
+                        .base
+                        .base
+                        .base
+                        .base
+                        .base
+                        .base
+                        .base
+                        .base,
                     add,
                 ),
             )),
@@ -4477,11 +1451,10 @@ impl MachineLoweringReducer_43c5 {
     }
 
     #[inline]
-    pub unsafe fn AllocateHeapNumber(this: *mut Self, value: V_Float64) -> V_HeapNumber {
-        AssemblerOpInterface_4a7d::AllocateHeapNumberWithValue(
-            &raw mut (*Self::Asm(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base,
-            value,
-            (*this).factory_,
-        )
+    pub unsafe fn turboshaft_AllocateHeapNumber_V_Float64_9763b(
+        this: *mut Self,
+        value: V<FloatWithBits<64>>,
+    ) -> V<HeapNumber> {
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_b11c>>::turboshaft_AllocateHeapNumberWithValue_V_Float64_Factory_ptr_698de(&raw mut (*Self::Asm::<Assembler_e670>(this)).base_NumberBuiltinsReducer_5626.base.base.base.base.base.base.base.base, value, (*this).factory_)
     }
 }

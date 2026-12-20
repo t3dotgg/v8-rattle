@@ -4,10 +4,10 @@
 //
 // From src/interpreter/bytecode-operands.cc, src/interpreter/bytecode-operands.h
 
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::src::base::logging::V8_Fatal;
 #[cfg(feature = "v8")]
-use crate::src::base::bounds::IsInRange_OperandType_OperandType;
+use crate::src::base::bounds::base_IsInRange_T_T_T_20_971a3;
 
 pub unsafe fn ImplicitRegisterUseToString(implicit_register_use: ImplicitRegisterUse) -> *const i8 {
     match implicit_register_use {
@@ -174,6 +174,9 @@ pub struct BytecodeOperands {
 }
 
 impl BytecodeOperands {
+    // The total number of bytecode operand types used.
+    pub const kOperandTypeCount: i32 = operand_type::kLast as i32 + 1;
+
     pub const kOperandScaleCount: i32 = 3;
 
     #[inline]
@@ -224,13 +227,13 @@ impl BytecodeOperands {
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn IsScalableSignedByte(operand_type: OperandType) -> bool {
-        IsInRange_OperandType_OperandType(operand_type, operand_type::kImm, operand_type::kRegInOut)
+        base_IsInRange_T_T_T_20_971a3(operand_type, operand_type::kImm, operand_type::kRegInOut)
     }
 
     // Returns true if |operand_type| is a scalable unsigned byte.
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn IsScalableUnsignedByte(operand_type: OperandType) -> bool {
-        IsInRange_OperandType_OperandType(operand_type, operand_type::kConstantPoolIndex, operand_type::kRegCount)
+        base_IsInRange_T_T_T_20_971a3(operand_type, operand_type::kConstantPoolIndex, operand_type::kRegCount)
     }
 }

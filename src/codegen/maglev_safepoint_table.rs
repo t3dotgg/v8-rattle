@@ -4,16 +4,20 @@
 //
 // From src/codegen/maglev-safepoint-table.cc, src/codegen/maglev-safepoint-table.h
 
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::iomanip::{op_shl_i8_char_traits_i8, setw};
 use crate::lib::ios::{dec, hex};
 use crate::lib::source_location::{__Cr_source_location___impl_value_358f3, source_location};
-use crate::lib::string_view::string_view;
-use crate::src::base::bit_field::{BitField_bool_0_1, BitField_i32_1_3, BitField_i32_4_3, BitField_i32_7_3};
+use crate::lib::string_view::basic_string_view;
+use crate::src::base::bit_field::{
+    BitField_bool_0_1, BitField_i32_1_3, BitField_i32_4_3, BitField_i32_7_3, base_kShift_0b8df, base_kShift_148a0,
+    base_kShift_185f4, base_kShift_41d33,
+};
 use crate::src::base::bits::CountLeadingZeros32;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::memory::{Memory_i32, Memory_u32};
+use crate::src::base::memory::Memory;
 use crate::src::codegen::assembler::AssemblerBase;
 use crate::src::codegen::safepoint_table_base::{SafepointEntryBase, SafepointTableBuilderBase};
 use crate::src::codegen::x64::assembler_x64::Assembler;
@@ -21,16 +25,16 @@ use crate::src::common::globals::{kIntSize, kUInt32Size};
 use crate::src::execution::isolate::Isolate;
 use crate::src::objects::code::{Code, GcSafeCode};
 use crate::src::objects::instruction_stream::InstructionStream;
-use crate::src::objects::tagged::{Tagged_Code, Tagged_GcSafeCode};
+use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::ZoneVector_EntryBuilder;
+use crate::src::zone::zone_containers::ZoneVector;
 
 impl MaglevSafepointTable {
     pub unsafe fn ctor_Isolate_ptr_usize_Tagged_Code(
         this: *mut Self,
         isolate: *mut Isolate,
         pc: usize,
-        code: Tagged_Code,
+        code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
     ) {
         Self::ctor(
             this,
@@ -43,7 +47,7 @@ impl MaglevSafepointTable {
         this: *mut Self,
         isolate: *mut Isolate,
         pc: usize,
-        code: Tagged_GcSafeCode,
+        code: internal_Tagged_c3d49<GcSafeCode, Tagged_HeapObject>,
     ) {
         Self::ctor(
             this,
@@ -55,12 +59,12 @@ impl MaglevSafepointTable {
     pub unsafe fn ctor(this: *mut Self, instruction_start: usize, safepoint_table_address: usize) {
         (*this).instruction_start_ = instruction_start;
         (*this).safepoint_table_address_ = safepoint_table_address;
-        (*this).stack_slots_ = *Memory_u32(safepoint_table_address.wrapping_add(Self::kStackSlotsOffset as usize));
-        (*this).length_ = *Memory_i32(safepoint_table_address.wrapping_add(Self::kLengthOffset as usize));
+        (*this).stack_slots_ = *Memory::<u32>(safepoint_table_address.wrapping_add(Self::kStackSlotsOffset as usize));
+        (*this).length_ = *Memory::<i32>(safepoint_table_address.wrapping_add(Self::kLengthOffset as usize));
         (*this).entry_configuration_ =
-            *Memory_u32(safepoint_table_address.wrapping_add(Self::kEntryConfigurationOffset as usize));
+            *Memory::<u32>(safepoint_table_address.wrapping_add(Self::kEntryConfigurationOffset as usize));
         (*this).num_tagged_slots_ =
-            *Memory_u32(safepoint_table_address.wrapping_add(Self::kNumTaggedSlotsOffset as usize));
+            *Memory::<u32>(safepoint_table_address.wrapping_add(Self::kNumTaggedSlotsOffset as usize));
     }
 
     pub unsafe fn find_return_pc(this: *mut Self, pc_offset: i32) -> i32 {
@@ -84,7 +88,7 @@ impl MaglevSafepointTable {
         let pc_offset = pc.wrapping_sub((*this).instruction_start_) as i32;
         // Trampoline PCs are larger than all entry PCs, so we can distinguish them
         // with a single comparison against the last entry.
-        let is_trampoline: bool = Self::has_deopt_data(this)
+        let is_trampoline = Self::has_deopt_data(this)
             && (*this).length_ > 0
             && pc_offset > Self::GetEntryPc(this, (*this).length_.wrapping_sub(1));
         if is_trampoline {
@@ -108,8 +112,8 @@ impl MaglevSafepointTable {
         }
         // Return a default entry which has no deopt data and no pushed registers.
         // This allows us to elide emitting entries for trivial calls.
-        let deopt_index: i32 = MaglevSafepointEntry::kNoDeoptIndex;
-        let trampoline_pc: i32 = MaglevSafepointEntry::kNoTrampolinePC;
+        let deopt_index = MaglevSafepointEntry::kNoDeoptIndex;
+        let trampoline_pc = MaglevSafepointEntry::kNoTrampolinePC;
         let num_extra_spill_slots: u8 = 0;
         let tagged_register_indexes: i32 = 0;
         MaglevSafepointEntry::new_i32(
@@ -125,7 +129,7 @@ impl MaglevSafepointTable {
     // static
     pub unsafe fn FindEntry_Isolate_ptr(
         isolate: *mut Isolate,
-        code: Tagged_GcSafeCode,
+        code: internal_Tagged_c3d49<GcSafeCode, Tagged_HeapObject>,
         pc: usize,
     ) -> MaglevSafepointEntry {
         rt::local!(table, Self);
@@ -189,7 +193,7 @@ impl MaglevSafepointTable {
                 op_shl_char_traits_i8_i8_ptr(os, c"  registers: ".as_ptr());
                 let register_bits = MaglevSafepointEntry::tagged_register_indexes(&raw const entry);
                 let bits = 32u32.wrapping_sub(CountLeadingZeros32(register_bits)) as i32;
-                let mut j: i32 = bits.wrapping_sub(1);
+                let mut j = bits.wrapping_sub(1);
                 while j >= 0 {
                     ostream::op_shl_u32(os, register_bits.wrapping_shr(j as u32) & 1);
                     j = j.wrapping_sub(1);
@@ -243,8 +247,8 @@ impl MaglevSafepointTableBuilder {
         start: i32,
         deopt_index: i32,
     ) -> i32 {
-        let mut it: *mut MaglevSafepointTableBuilder_EntryBuilder =
-            ZoneVector_EntryBuilder::begin(&raw mut (*this).entries_).offset(start as isize);
+        let mut it = ZoneVector::<MaglevSafepointTableBuilder_EntryBuilder>::begin(&raw mut (*this).entries_)
+            .offset(start as isize);
         let mut index = start;
         while (*it).pc != pc {
             it = it.add(1);
@@ -260,7 +264,11 @@ impl MaglevSafepointTableBuilder {
         Assembler::Align(assembler, InstructionStream::kMetadataAlignment);
         AssemblerBase::RecordComment(
             assembler as *mut AssemblerBase,
-            string_view { __data_: c";;; Maglev safepoint table.".as_ptr(), __size_: 27 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c";;; Maglev safepoint table.".as_ptr(),
+                __size_: 27,
+                _of: std::marker::PhantomData,
+            },
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_358f3.p() }),
         );
         SafepointTableBuilderBase::set_safepoint_table_offset(
@@ -269,11 +277,11 @@ impl MaglevSafepointTableBuilder {
         );
         // Compute the required sizes of the fields.
         let mut used_register_indexes: i32 = 0;
-        let mut max_pc: i32 = MaglevSafepointEntry::kNoTrampolinePC;
-        let mut max_deopt_index: i32 = MaglevSafepointEntry::kNoDeoptIndex;
+        let mut max_pc = MaglevSafepointEntry::kNoTrampolinePC;
+        let mut max_deopt_index = MaglevSafepointEntry::kNoDeoptIndex;
         for entry in rt::each(
-            ZoneVector_EntryBuilder::begin(&raw mut (*this).entries_),
-            ZoneVector_EntryBuilder::end(&raw mut (*this).entries_),
+            ZoneVector::<MaglevSafepointTableBuilder_EntryBuilder>::begin(&raw mut (*this).entries_),
+            ZoneVector::<MaglevSafepointTableBuilder_EntryBuilder>::end(&raw mut (*this).entries_),
         ) {
             used_register_indexes |= (*entry).tagged_register_indexes as i32;
             max_pc = max_pc.max((*entry).pc.max((*entry).trampoline));
@@ -281,7 +289,7 @@ impl MaglevSafepointTableBuilder {
         }
         // Derive the bytes and bools for the entry configuration from the values.
         let value_to_bytes = MaglevSafepointTableBuilder_Emit_Lambda_194 { _empty: 0 };
-        let has_deopt_data: bool = max_deopt_index != -1;
+        let has_deopt_data = max_deopt_index != -1;
         let register_indexes_size =
             MaglevSafepointTableBuilder_Emit_Lambda_194::call(&raw const value_to_bytes, used_register_indexes);
         // Add 1 so all values (including kNoDeoptIndex and kNoTrampolinePC) are
@@ -293,26 +301,32 @@ impl MaglevSafepointTableBuilder {
             max_deopt_index.wrapping_add(1),
         );
         rt::check!(
-            BitField_i32_1_3::is_valid(register_indexes_size),
+            BitField_i32_1_3::base_is_valid_i32_66427::<{ BitField_i32_1_3::base_kMax_2fada }>(register_indexes_size),
             V8_Fatal,
             c"MaglevSafepointTable::RegisterIndexesSizeField::is_valid( register_indexes_size)"
         );
         rt::check!(
-            BitField_i32_4_3::is_valid(pc_size),
+            BitField_i32_4_3::base_is_valid_i32_66427::<{ BitField_i32_4_3::base_kMax_da456 }>(pc_size),
             V8_Fatal,
             c"MaglevSafepointTable::PcSizeField::is_valid(pc_size)"
         );
         rt::check!(
-            BitField_i32_7_3::is_valid(deopt_index_size),
+            BitField_i32_7_3::base_is_valid_i32_66427::<{ BitField_i32_7_3::base_kMax_2ff5a }>(deopt_index_size),
             V8_Fatal,
             c"MaglevSafepointTable::DeoptIndexSizeField::is_valid(deopt_index_size)"
         );
-        let entry_configuration: u32 = BitField_bool_0_1::encode(has_deopt_data)
-            | BitField_i32_1_3::encode(register_indexes_size)
-            | BitField_i32_4_3::encode(pc_size)
-            | BitField_i32_7_3::encode(deopt_index_size);
+        let entry_configuration = BitField_bool_0_1::base_encode_bool_2f93b::<{ base_kShift_185f4 }>(has_deopt_data)
+            | BitField_i32_1_3::base_encode_i32_4bdc3::<{ BitField_i32_1_3::base_kMax_2fada }, { base_kShift_41d33 }>(
+                register_indexes_size,
+            )
+            | BitField_i32_4_3::base_encode_i32_4bdc3::<{ BitField_i32_4_3::base_kMax_da456 }, { base_kShift_148a0 }>(
+                pc_size,
+            )
+            | BitField_i32_7_3::base_encode_i32_4bdc3::<{ BitField_i32_7_3::base_kMax_2ff5a }, { base_kShift_0b8df }>(
+                deopt_index_size,
+            );
         // Emit the table header.
-        let length = ZoneVector_EntryBuilder::size(&raw const (*this).entries_) as i32;
+        let length = ZoneVector::<MaglevSafepointTableBuilder_EntryBuilder>::size(&raw const (*this).entries_) as i32;
         Assembler::dd(assembler, stack_slots as u32);
         Assembler::dd(assembler, length as u32);
         Assembler::dd(assembler, entry_configuration);
@@ -320,8 +334,8 @@ impl MaglevSafepointTableBuilder {
         let emit_bytes = MaglevSafepointTableBuilder_Emit_Lambda_238 { assembler };
         // Emit entries, sorted by pc offsets.
         for entry in rt::each(
-            ZoneVector_EntryBuilder::begin(&raw mut (*this).entries_),
-            ZoneVector_EntryBuilder::end(&raw mut (*this).entries_),
+            ZoneVector::<MaglevSafepointTableBuilder_EntryBuilder>::begin(&raw mut (*this).entries_),
+            ZoneVector::<MaglevSafepointTableBuilder_EntryBuilder>::end(&raw mut (*this).entries_),
         ) {
             MaglevSafepointTableBuilder_Emit_Lambda_238::call(&raw const emit_bytes, (*entry).pc, pc_size);
             if has_deopt_data {
@@ -467,7 +481,7 @@ impl MaglevSafepointTable {
     // Read only the PC offset from entry |index|, without decoding the rest.
     #[inline]
     pub unsafe fn GetEntryPc(this: *const Self, index: i32) -> i32 {
-        let mut entry_ptr: usize = (*this)
+        let mut entry_ptr = (*this)
             .safepoint_table_address_
             .wrapping_add(Self::kHeaderSize as usize)
             .wrapping_add(index.wrapping_mul(Self::entry_size(this)) as usize);
@@ -477,25 +491,25 @@ impl MaglevSafepointTable {
     // Read only the trampoline PC from entry |index|.  Requires has_deopt_data().
     #[inline]
     pub unsafe fn GetEntryTrampolinePc(this: *const Self, index: i32) -> i32 {
-        let mut entry_ptr: usize = (*this)
+        let mut entry_ptr = (*this)
             .safepoint_table_address_
             .wrapping_add(Self::kHeaderSize as usize)
             .wrapping_add(index.wrapping_mul(Self::entry_size(this)) as usize)
             .wrapping_add(Self::pc_size(this) as usize)
             .wrapping_add(Self::deopt_index_size(this) as usize);
-        let trampoline_pc: i32 = Self::read_bytes(&raw mut entry_ptr, Self::pc_size(this)).wrapping_sub(1);
+        let trampoline_pc = Self::read_bytes(&raw mut entry_ptr, Self::pc_size(this)).wrapping_sub(1);
         trampoline_pc
     }
 
     #[inline]
     pub unsafe fn GetEntry(this: *const Self, index: i32) -> MaglevSafepointEntry {
-        let mut entry_ptr: usize = (*this)
+        let mut entry_ptr = (*this)
             .safepoint_table_address_
             .wrapping_add(Self::kHeaderSize as usize)
             .wrapping_add(index.wrapping_mul(Self::entry_size(this)) as usize);
         let pc = Self::read_bytes(&raw mut entry_ptr, Self::pc_size(this));
-        let mut deopt_index: i32 = MaglevSafepointEntry::kNoDeoptIndex;
-        let mut trampoline_pc: i32 = MaglevSafepointEntry::kNoTrampolinePC;
+        let mut deopt_index = MaglevSafepointEntry::kNoDeoptIndex;
+        let mut trampoline_pc = MaglevSafepointEntry::kNoTrampolinePC;
         if Self::has_deopt_data(this) {
             // `-1` to restore the original value, see also
             // MaglevSafepointTableBuilder::Emit.
@@ -545,17 +559,31 @@ impl MaglevSafepointTable {
     }
 
     #[inline]
-    pub unsafe fn has_deopt_data(this: *const Self) -> bool { BitField_bool_0_1::decode((*this).entry_configuration_) }
+    pub unsafe fn has_deopt_data(this: *const Self) -> bool {
+        BitField_bool_0_1::base_decode_u32_37bc9::<{ BitField_bool_0_1::base_kMask_7f9bd }>(
+            (*this).entry_configuration_,
+        )
+    }
 
     #[inline]
-    pub unsafe fn pc_size(this: *const Self) -> i32 { BitField_i32_4_3::decode((*this).entry_configuration_) }
+    pub unsafe fn pc_size(this: *const Self) -> i32 {
+        BitField_i32_4_3::base_decode_u32_94e85::<{ BitField_i32_4_3::base_kMask_f0c0c }, { base_kShift_148a0 }>(
+            (*this).entry_configuration_,
+        )
+    }
 
     #[inline]
-    pub unsafe fn deopt_index_size(this: *const Self) -> i32 { BitField_i32_7_3::decode((*this).entry_configuration_) }
+    pub unsafe fn deopt_index_size(this: *const Self) -> i32 {
+        BitField_i32_7_3::base_decode_u32_94e85::<{ BitField_i32_7_3::base_kMask_b12ae }, { base_kShift_0b8df }>(
+            (*this).entry_configuration_,
+        )
+    }
 
     #[inline]
     pub unsafe fn register_indexes_size(this: *const Self) -> i32 {
-        BitField_i32_1_3::decode((*this).entry_configuration_)
+        BitField_i32_1_3::base_decode_u32_94e85::<{ BitField_i32_1_3::base_kMask_04301 }, { base_kShift_41d33 }>(
+            (*this).entry_configuration_,
+        )
     }
 
     #[inline]
@@ -579,7 +607,7 @@ impl MaglevSafepointTable {
         let mut lo: i32 = 0;
         let mut hi = (*this).length_;
         while lo < hi {
-            let mid: i32 = lo.wrapping_add(hi.wrapping_sub(lo) / 2);
+            let mid = lo.wrapping_add(hi.wrapping_sub(lo) / 2);
             let mid_pc = Self::GetEntryPc(this, mid);
             if mid_pc < pc_offset {
                 lo = mid.wrapping_add(1);
@@ -598,7 +626,7 @@ impl MaglevSafepointTable {
 pub struct MaglevSafepointTableBuilder {
     pub base: SafepointTableBuilderBase,
     pub num_tagged_slots_: u32,
-    pub entries_: ZoneVector_EntryBuilder,
+    pub entries_: ZoneVector<MaglevSafepointTableBuilder_EntryBuilder>,
 }
 
 #[repr(C)]
@@ -630,7 +658,7 @@ impl MaglevSafepointTableBuilder {
         Self {
             base: SafepointTableBuilderBase::new(),
             num_tagged_slots_: num_tagged_slots,
-            entries_: ZoneVector_EntryBuilder::new(zone),
+            entries_: ZoneVector::<MaglevSafepointTableBuilder_EntryBuilder>::new(zone),
         }
     }
 }
@@ -652,7 +680,10 @@ impl rt::Destroy for MaglevSafepointTableBuilder_Safepoint {
 impl MaglevSafepointTableBuilder_Safepoint {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        ZoneVector_EntryBuilder::push_back(&raw mut (*(*this).table_).entries_, &raw const (*this).entry_);
+        ZoneVector::<MaglevSafepointTableBuilder_EntryBuilder>::internal_push_back_T_8c5cf(
+            &raw mut (*(*this).table_).entries_,
+            &raw const (*this).entry_,
+        );
     }
 
     #[inline]

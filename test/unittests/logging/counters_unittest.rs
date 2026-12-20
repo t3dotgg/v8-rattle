@@ -5,29 +5,26 @@
 // From test/unittests/logging/counters-unittest.cc
 
 use crate::lib::__atomic::atomic::__atomic_base_i32_0;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_18f0_b18f0, make_unique_T_712, unique_ptr_00d5, unique_ptr_1099, unique_ptr_1367, unique_ptr_262d,
+    unique_ptr_33b7, unique_ptr_6818, unique_ptr_7163, unique_ptr_9ad7, unique_ptr_a5df, unique_ptr_a61f,
+    unique_ptr_a656, unique_ptr_c7a5, unique_ptr_de83, unique_ptr_f6e5,
+};
+use crate::lib::__vector::vector::vector_i32;
 use crate::lib::string::string;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::copies::lib::__vector::vector::vector_i32;
 use crate::src::execution::isolate::Isolate;
-use crate::src::flags::flags::{FlagValue_i32, FlagValues, v8_flags};
+use crate::src::flags::flags::{FlagValue, FlagValues, v8_flags};
 use crate::src::logging::counters::{Counters, Histogram, StatsCounter};
+use crate::src::objects::objects::Object;
 use crate::src::utils::utils::PrintF;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_18f0_b18f0, make_unique_167a, make_unique_1b60, make_unique_242f, make_unique_26be,
-    make_unique_2915, make_unique_3773, make_unique_4945, make_unique_822f, make_unique_8276, make_unique_8ce3,
-    make_unique_8d5a, make_unique_c520, make_unique_d0e3, make_unique_f203, make_unique_fc46, unique_ptr_00d5,
-    unique_ptr_1099, unique_ptr_1367, unique_ptr_262d, unique_ptr_33b7, unique_ptr_6818, unique_ptr_7163,
-    unique_ptr_9ad7, unique_ptr_a5df, unique_ptr_a61f, unique_ptr_a656, unique_ptr_c7a5, unique_ptr_de83,
-    unique_ptr_f6e5,
-};
 use crate::test_::unittests::copies::src::logging::counters::AggregatedMemoryHistogram_MockHistogram;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::CmpHelperNE_i32_i32;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
     GetTypeId_AggregatedMemoryHistogramTest, GetTypeId_SnapshotNativeCounterTest,
-    SuiteApiResolver_AggregatedMemoryHistogramTest, SuiteApiResolver_SnapshotNativeCounterTest,
 };
-use crate::test_::unittests::test_utils::TestWithNativeContextAndCounters;
+use crate::test_::unittests::test_utils::{TestWithNativeContextAndCounters, WithDefaultPlatformMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -35,7 +32,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -55,13 +52,13 @@ impl MockHistogram {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        vector_i32::dtor(&raw mut (*this).samples_);
+        vector_i32::__Cr_dtor_6810b(&raw mut (*this).samples_);
         Histogram::dtor(this as *mut Histogram);
     }
 
     #[inline]
     pub unsafe fn AddSample(this: *mut Self, value: i32) {
-        vector_i32::__Cr_push_back_i32_ref_d2721(&raw mut (*this).samples_, &raw const value);
+        vector_i32::__Cr_push_back_T_7444b(&raw mut (*this).samples_, value);
     }
 
     #[inline]
@@ -166,12 +163,12 @@ pub static SnapshotNativeCounterTest_VTABLE: rt::Const<(rt::VTable<SnapshotNativ
 impl SnapshotNativeCounterTest {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContextAndCounters::dtor(this as *mut TestWithNativeContextAndCounters);
+        TestWithNativeContextAndCounters::internal_dtor_a8d2b(this as *mut TestWithNativeContextAndCounters);
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContextAndCounters::ctor(this as *mut TestWithNativeContextAndCounters);
+        TestWithNativeContextAndCounters::internal_ctor_aba1b(this as *mut TestWithNativeContextAndCounters);
         *(this as *mut *const rt::Table) = &raw const SnapshotNativeCounterTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
@@ -182,14 +179,18 @@ impl SnapshotNativeCounterTest {
     pub unsafe fn megamorphic_stub_cache_misses(this: *mut Self) -> i32 {
         rt::check!(
             StatsCounter::Enabled(Counters::megamorphic_stub_cache_misses(Isolate::counters(
-                TestWithNativeContextAndCounters::isolate(this as *const TestWithNativeContextAndCounters)
+                TestWithNativeContextAndCounters::isolate::<WithDefaultPlatformMixin<Test>, 1>(
+                    this as *const TestWithNativeContextAndCounters
+                )
             ))),
             V8_Fatal,
             c"isolate()->counters()->megamorphic_stub_cache_misses()->Enabled()"
         );
         __atomic_base_i32_0::to_i32(
             &raw const (*StatsCounter::GetInternalPointer(Counters::megamorphic_stub_cache_misses(Isolate::counters(
-                TestWithNativeContextAndCounters::isolate(this as *const TestWithNativeContextAndCounters),
+                TestWithNativeContextAndCounters::isolate::<WithDefaultPlatformMixin<Test>, 1>(
+                    this as *const TestWithNativeContextAndCounters,
+                ),
             ))))
             .base
             .base,
@@ -200,14 +201,18 @@ impl SnapshotNativeCounterTest {
     pub unsafe fn megamorphic_stub_cache_probes(this: *mut Self) -> i32 {
         rt::check!(
             StatsCounter::Enabled(Counters::megamorphic_stub_cache_probes(Isolate::counters(
-                TestWithNativeContextAndCounters::isolate(this as *const TestWithNativeContextAndCounters)
+                TestWithNativeContextAndCounters::isolate::<WithDefaultPlatformMixin<Test>, 1>(
+                    this as *const TestWithNativeContextAndCounters
+                )
             ))),
             V8_Fatal,
             c"isolate()->counters()->megamorphic_stub_cache_probes()->Enabled()"
         );
         __atomic_base_i32_0::to_i32(
             &raw const (*StatsCounter::GetInternalPointer(Counters::megamorphic_stub_cache_probes(Isolate::counters(
-                TestWithNativeContextAndCounters::isolate(this as *const TestWithNativeContextAndCounters),
+                TestWithNativeContextAndCounters::isolate::<WithDefaultPlatformMixin<Test>, 1>(
+                    this as *const TestWithNativeContextAndCounters,
+                ),
             ))))
             .base
             .base,
@@ -218,14 +223,16 @@ impl SnapshotNativeCounterTest {
     pub unsafe fn number_string_cache_double_misses(this: *mut Self) -> i32 {
         rt::check!(
             StatsCounter::Enabled(Counters::number_string_cache_double_misses(Isolate::counters(
-                TestWithNativeContextAndCounters::isolate(this as *const TestWithNativeContextAndCounters)
+                TestWithNativeContextAndCounters::isolate::<WithDefaultPlatformMixin<Test>, 1>(
+                    this as *const TestWithNativeContextAndCounters
+                )
             ))),
             V8_Fatal,
             c"isolate()->counters()->number_string_cache_double_misses()->Enabled()"
         );
         __atomic_base_i32_0::to_i32(
             &raw const (*StatsCounter::GetInternalPointer(Counters::number_string_cache_double_misses(
-                Isolate::counters(TestWithNativeContextAndCounters::isolate(
+                Isolate::counters(TestWithNativeContextAndCounters::isolate::<WithDefaultPlatformMixin<Test>, 1>(
                     this as *const TestWithNativeContextAndCounters,
                 )),
             )))
@@ -238,14 +245,16 @@ impl SnapshotNativeCounterTest {
     pub unsafe fn number_string_cache_double_probes(this: *mut Self) -> i32 {
         rt::check!(
             StatsCounter::Enabled(Counters::number_string_cache_double_probes(Isolate::counters(
-                TestWithNativeContextAndCounters::isolate(this as *const TestWithNativeContextAndCounters)
+                TestWithNativeContextAndCounters::isolate::<WithDefaultPlatformMixin<Test>, 1>(
+                    this as *const TestWithNativeContextAndCounters
+                )
             ))),
             V8_Fatal,
             c"isolate()->counters()->number_string_cache_double_probes()->Enabled()"
         );
         __atomic_base_i32_0::to_i32(
             &raw const (*StatsCounter::GetInternalPointer(Counters::number_string_cache_double_probes(
-                Isolate::counters(TestWithNativeContextAndCounters::isolate(
+                Isolate::counters(TestWithNativeContextAndCounters::isolate::<WithDefaultPlatformMixin<Test>, 1>(
                     this as *const TestWithNativeContextAndCounters,
                 )),
             )))
@@ -258,14 +267,16 @@ impl SnapshotNativeCounterTest {
     pub unsafe fn number_string_cache_smi_misses(this: *mut Self) -> i32 {
         rt::check!(
             StatsCounter::Enabled(Counters::number_string_cache_smi_misses(Isolate::counters(
-                TestWithNativeContextAndCounters::isolate(this as *const TestWithNativeContextAndCounters)
+                TestWithNativeContextAndCounters::isolate::<WithDefaultPlatformMixin<Test>, 1>(
+                    this as *const TestWithNativeContextAndCounters
+                )
             ))),
             V8_Fatal,
             c"isolate()->counters()->number_string_cache_smi_misses()->Enabled()"
         );
         __atomic_base_i32_0::to_i32(
             &raw const (*StatsCounter::GetInternalPointer(Counters::number_string_cache_smi_misses(
-                Isolate::counters(TestWithNativeContextAndCounters::isolate(
+                Isolate::counters(TestWithNativeContextAndCounters::isolate::<WithDefaultPlatformMixin<Test>, 1>(
                     this as *const TestWithNativeContextAndCounters,
                 )),
             )))
@@ -278,14 +289,16 @@ impl SnapshotNativeCounterTest {
     pub unsafe fn number_string_cache_smi_probes(this: *mut Self) -> i32 {
         rt::check!(
             StatsCounter::Enabled(Counters::number_string_cache_smi_probes(Isolate::counters(
-                TestWithNativeContextAndCounters::isolate(this as *const TestWithNativeContextAndCounters)
+                TestWithNativeContextAndCounters::isolate::<WithDefaultPlatformMixin<Test>, 1>(
+                    this as *const TestWithNativeContextAndCounters
+                )
             ))),
             V8_Fatal,
             c"isolate()->counters()->number_string_cache_smi_probes()->Enabled()"
         );
         __atomic_base_i32_0::to_i32(
             &raw const (*StatsCounter::GetInternalPointer(Counters::number_string_cache_smi_probes(
-                Isolate::counters(TestWithNativeContextAndCounters::isolate(
+                Isolate::counters(TestWithNativeContextAndCounters::isolate::<WithDefaultPlatformMixin<Test>, 1>(
                     this as *const TestWithNativeContextAndCounters,
                 )),
             )))
@@ -298,14 +311,18 @@ impl SnapshotNativeCounterTest {
     pub unsafe fn regexp_entry_native(this: *mut Self) -> i32 {
         rt::check!(
             StatsCounter::Enabled(Counters::regexp_entry_native(Isolate::counters(
-                TestWithNativeContextAndCounters::isolate(this as *const TestWithNativeContextAndCounters)
+                TestWithNativeContextAndCounters::isolate::<WithDefaultPlatformMixin<Test>, 1>(
+                    this as *const TestWithNativeContextAndCounters
+                )
             ))),
             V8_Fatal,
             c"isolate()->counters()->regexp_entry_native()->Enabled()"
         );
         __atomic_base_i32_0::to_i32(
             &raw const (*StatsCounter::GetInternalPointer(Counters::regexp_entry_native(Isolate::counters(
-                TestWithNativeContextAndCounters::isolate(this as *const TestWithNativeContextAndCounters),
+                TestWithNativeContextAndCounters::isolate::<WithDefaultPlatformMixin<Test>, 1>(
+                    this as *const TestWithNativeContextAndCounters,
+                ),
             ))))
             .base
             .base,
@@ -316,14 +333,18 @@ impl SnapshotNativeCounterTest {
     pub unsafe fn write_barriers(this: *mut Self) -> i32 {
         rt::check!(
             StatsCounter::Enabled(Counters::write_barriers(Isolate::counters(
-                TestWithNativeContextAndCounters::isolate(this as *const TestWithNativeContextAndCounters)
+                TestWithNativeContextAndCounters::isolate::<WithDefaultPlatformMixin<Test>, 1>(
+                    this as *const TestWithNativeContextAndCounters
+                )
             ))),
             V8_Fatal,
             c"isolate()->counters()->write_barriers()->Enabled()"
         );
         __atomic_base_i32_0::to_i32(
             &raw const (*StatsCounter::GetInternalPointer(Counters::write_barriers(Isolate::counters(
-                TestWithNativeContextAndCounters::isolate(this as *const TestWithNativeContextAndCounters),
+                TestWithNativeContextAndCounters::isolate::<WithDefaultPlatformMixin<Test>, 1>(
+                    this as *const TestWithNativeContextAndCounters,
+                ),
             ))))
             .base
             .base,
@@ -393,7 +414,7 @@ impl AggregatedMemoryHistogramTest_OneSample1_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        FlagValue_i32::Set(&raw mut (*v8_flags.p()).histogram_interval, 10);
+        FlagValue::<i32>::Set_i32(&raw mut (*v8_flags.p()).histogram_interval, 10);
         AggregatedMemoryHistogramTest::AddSample(this as *mut AggregatedMemoryHistogramTest, 1e01, 1e03);
         AggregatedMemoryHistogramTest::AddSample(this as *mut AggregatedMemoryHistogramTest, 2e01, 1e03);
         {
@@ -464,7 +485,7 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_OneSample1_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1099);
-        string::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OneSample1".as_ptr(),
@@ -477,7 +498,7 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_OneSample1_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -486,16 +507,18 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_OneSample1_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_AggregatedMemoryHistogramTest(),
-            SuiteApiResolver_AggregatedMemoryHistogramTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<AggregatedMemoryHistogramTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
                 77,
             ),
-            SuiteApiResolver_AggregatedMemoryHistogramTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<AggregatedMemoryHistogramTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
                 77,
             ),
             unique_ptr_1099::release({
-                *t_4.p() = make_unique_8d5a();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AggregatedMemoryHistogramTest_OneSample1_Test>>(
+                    TestFactoryImpl::<AggregatedMemoryHistogramTest_OneSample1_Test>::internal_new_83070(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -553,7 +576,7 @@ impl AggregatedMemoryHistogramTest_OneSample2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        FlagValue_i32::Set(&raw mut (*v8_flags.p()).histogram_interval, 10);
+        FlagValue::<i32>::Set_i32(&raw mut (*v8_flags.p()).histogram_interval, 10);
         AggregatedMemoryHistogramTest::AddSample(this as *mut AggregatedMemoryHistogramTest, 1e01, 5e02);
         AggregatedMemoryHistogramTest::AddSample(this as *mut AggregatedMemoryHistogramTest, 2e01, 1e03);
         {
@@ -624,7 +647,7 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_OneSample2_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_33b7);
-        string::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OneSample2".as_ptr(),
@@ -637,7 +660,7 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_OneSample2_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -646,16 +669,18 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_OneSample2_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_AggregatedMemoryHistogramTest(),
-            SuiteApiResolver_AggregatedMemoryHistogramTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<AggregatedMemoryHistogramTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
                 85,
             ),
-            SuiteApiResolver_AggregatedMemoryHistogramTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<AggregatedMemoryHistogramTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
                 85,
             ),
             unique_ptr_33b7::release({
-                *t_4.p() = make_unique_1b60();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AggregatedMemoryHistogramTest_OneSample2_Test>>(
+                    TestFactoryImpl::<AggregatedMemoryHistogramTest_OneSample2_Test>::internal_new_6601c(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -713,7 +738,7 @@ impl AggregatedMemoryHistogramTest_OneSample3_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        FlagValue_i32::Set(&raw mut (*v8_flags.p()).histogram_interval, 10);
+        FlagValue::<i32>::Set_i32(&raw mut (*v8_flags.p()).histogram_interval, 10);
         AggregatedMemoryHistogramTest::AddSample(this as *mut AggregatedMemoryHistogramTest, 1e01, 5e02);
         AggregatedMemoryHistogramTest::AddSample(this as *mut AggregatedMemoryHistogramTest, 15.0, 5e02);
         AggregatedMemoryHistogramTest::AddSample(this as *mut AggregatedMemoryHistogramTest, 15.0, 1e03);
@@ -786,7 +811,7 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_OneSample3_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_18f0_b18f0);
-        string::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OneSample3".as_ptr(),
@@ -799,7 +824,7 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_OneSample3_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -808,16 +833,18 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_OneSample3_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_AggregatedMemoryHistogramTest(),
-            SuiteApiResolver_AggregatedMemoryHistogramTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<AggregatedMemoryHistogramTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
                 93,
             ),
-            SuiteApiResolver_AggregatedMemoryHistogramTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<AggregatedMemoryHistogramTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
                 93,
             ),
             __Cr_unique_ptr_18f0_b18f0::release({
-                *t_4.p() = make_unique_26be();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AggregatedMemoryHistogramTest_OneSample3_Test>>(
+                    TestFactoryImpl::<AggregatedMemoryHistogramTest_OneSample3_Test>::internal_new_4b9e6(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -875,7 +902,7 @@ impl AggregatedMemoryHistogramTest_OneSample4_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        FlagValue_i32::Set(&raw mut (*v8_flags.p()).histogram_interval, 10);
+        FlagValue::<i32>::Set_i32(&raw mut (*v8_flags.p()).histogram_interval, 10);
         AggregatedMemoryHistogramTest::AddSample(this as *mut AggregatedMemoryHistogramTest, 1e01, 5e02);
         AggregatedMemoryHistogramTest::AddSample(this as *mut AggregatedMemoryHistogramTest, 15.0, 7.5e02);
         AggregatedMemoryHistogramTest::AddSample(this as *mut AggregatedMemoryHistogramTest, 2e01, 1e03);
@@ -947,7 +974,7 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_OneSample4_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f6e5);
-        string::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OneSample4".as_ptr(),
@@ -960,7 +987,7 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_OneSample4_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -969,16 +996,18 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_OneSample4_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_AggregatedMemoryHistogramTest(),
-            SuiteApiResolver_AggregatedMemoryHistogramTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<AggregatedMemoryHistogramTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
                 103,
             ),
-            SuiteApiResolver_AggregatedMemoryHistogramTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<AggregatedMemoryHistogramTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
                 103,
             ),
             unique_ptr_f6e5::release({
-                *t_4.p() = make_unique_242f();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AggregatedMemoryHistogramTest_OneSample4_Test>>(
+                    TestFactoryImpl::<AggregatedMemoryHistogramTest_OneSample4_Test>::internal_new_6cedf(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1037,7 +1066,7 @@ impl AggregatedMemoryHistogramTest_TwoSamples1_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        FlagValue_i32::Set(&raw mut (*v8_flags.p()).histogram_interval, 10);
+        FlagValue::<i32>::Set_i32(&raw mut (*v8_flags.p()).histogram_interval, 10);
         AggregatedMemoryHistogramTest::AddSample(this as *mut AggregatedMemoryHistogramTest, 1e01, 1e03);
         AggregatedMemoryHistogramTest::AddSample(this as *mut AggregatedMemoryHistogramTest, 3e01, 1e03);
         {
@@ -1138,7 +1167,7 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_TwoSamples1_Test_test_info_() 
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1367);
-        string::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TwoSamples1".as_ptr(),
@@ -1151,7 +1180,7 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_TwoSamples1_Test_test_info_() 
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1160,16 +1189,18 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_TwoSamples1_Test_test_info_() 
                 t_2.live()
             },
             GetTypeId_AggregatedMemoryHistogramTest(),
-            SuiteApiResolver_AggregatedMemoryHistogramTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<AggregatedMemoryHistogramTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
                 112,
             ),
-            SuiteApiResolver_AggregatedMemoryHistogramTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<AggregatedMemoryHistogramTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
                 112,
             ),
             unique_ptr_1367::release({
-                *t_4.p() = make_unique_2915();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AggregatedMemoryHistogramTest_TwoSamples1_Test>>(
+                    TestFactoryImpl::<AggregatedMemoryHistogramTest_TwoSamples1_Test>::internal_new_84cf4(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1228,7 +1259,7 @@ impl AggregatedMemoryHistogramTest_TwoSamples2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        FlagValue_i32::Set(&raw mut (*v8_flags.p()).histogram_interval, 10);
+        FlagValue::<i32>::Set_i32(&raw mut (*v8_flags.p()).histogram_interval, 10);
         AggregatedMemoryHistogramTest::AddSample(this as *mut AggregatedMemoryHistogramTest, 1e01, 1e03);
         AggregatedMemoryHistogramTest::AddSample(this as *mut AggregatedMemoryHistogramTest, 2e01, 1e03);
         AggregatedMemoryHistogramTest::AddSample(this as *mut AggregatedMemoryHistogramTest, 3e01, 1e03);
@@ -1330,7 +1361,7 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_TwoSamples2_Test_test_info_() 
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c7a5);
-        string::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TwoSamples2".as_ptr(),
@@ -1343,7 +1374,7 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_TwoSamples2_Test_test_info_() 
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1352,16 +1383,18 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_TwoSamples2_Test_test_info_() 
                 t_2.live()
             },
             GetTypeId_AggregatedMemoryHistogramTest(),
-            SuiteApiResolver_AggregatedMemoryHistogramTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<AggregatedMemoryHistogramTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
                 121,
             ),
-            SuiteApiResolver_AggregatedMemoryHistogramTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<AggregatedMemoryHistogramTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
                 121,
             ),
             unique_ptr_c7a5::release({
-                *t_4.p() = make_unique_c520();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AggregatedMemoryHistogramTest_TwoSamples2_Test>>(
+                    TestFactoryImpl::<AggregatedMemoryHistogramTest_TwoSamples2_Test>::internal_new_5041a(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1420,7 +1453,7 @@ impl AggregatedMemoryHistogramTest_TwoSamples3_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        FlagValue_i32::Set(&raw mut (*v8_flags.p()).histogram_interval, 10);
+        FlagValue::<i32>::Set_i32(&raw mut (*v8_flags.p()).histogram_interval, 10);
         AggregatedMemoryHistogramTest::AddSample(this as *mut AggregatedMemoryHistogramTest, 1e01, 1e03);
         AggregatedMemoryHistogramTest::AddSample(this as *mut AggregatedMemoryHistogramTest, 2e01, 1e03);
         AggregatedMemoryHistogramTest::AddSample(this as *mut AggregatedMemoryHistogramTest, 2e01, 5e02);
@@ -1523,7 +1556,7 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_TwoSamples3_Test_test_info_() 
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a656);
-        string::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TwoSamples3".as_ptr(),
@@ -1536,7 +1569,7 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_TwoSamples3_Test_test_info_() 
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1545,16 +1578,18 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_TwoSamples3_Test_test_info_() 
                 t_2.live()
             },
             GetTypeId_AggregatedMemoryHistogramTest(),
-            SuiteApiResolver_AggregatedMemoryHistogramTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<AggregatedMemoryHistogramTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
                 131,
             ),
-            SuiteApiResolver_AggregatedMemoryHistogramTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<AggregatedMemoryHistogramTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
                 131,
             ),
             unique_ptr_a656::release({
-                *t_4.p() = make_unique_d0e3();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AggregatedMemoryHistogramTest_TwoSamples3_Test>>(
+                    TestFactoryImpl::<AggregatedMemoryHistogramTest_TwoSamples3_Test>::internal_new_144a3(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1613,7 +1648,7 @@ impl AggregatedMemoryHistogramTest_TwoSamples4_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        FlagValue_i32::Set(&raw mut (*v8_flags.p()).histogram_interval, 10);
+        FlagValue::<i32>::Set_i32(&raw mut (*v8_flags.p()).histogram_interval, 10);
         AggregatedMemoryHistogramTest::AddSample(this as *mut AggregatedMemoryHistogramTest, 1e01, 1e03);
         AggregatedMemoryHistogramTest::AddSample(this as *mut AggregatedMemoryHistogramTest, 3e01, 0.0);
         {
@@ -1714,7 +1749,7 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_TwoSamples4_Test_test_info_() 
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9ad7);
-        string::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TwoSamples4".as_ptr(),
@@ -1727,7 +1762,7 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_TwoSamples4_Test_test_info_() 
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1736,16 +1771,18 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_TwoSamples4_Test_test_info_() 
                 t_2.live()
             },
             GetTypeId_AggregatedMemoryHistogramTest(),
-            SuiteApiResolver_AggregatedMemoryHistogramTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<AggregatedMemoryHistogramTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
                 142,
             ),
-            SuiteApiResolver_AggregatedMemoryHistogramTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<AggregatedMemoryHistogramTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
                 142,
             ),
             unique_ptr_9ad7::release({
-                *t_4.p() = make_unique_167a();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AggregatedMemoryHistogramTest_TwoSamples4_Test>>(
+                    TestFactoryImpl::<AggregatedMemoryHistogramTest_TwoSamples4_Test>::internal_new_75e92(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1804,7 +1841,7 @@ impl AggregatedMemoryHistogramTest_TwoSamples5_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        FlagValue_i32::Set(&raw mut (*v8_flags.p()).histogram_interval, 10);
+        FlagValue::<i32>::Set_i32(&raw mut (*v8_flags.p()).histogram_interval, 10);
         AggregatedMemoryHistogramTest::AddSample(this as *mut AggregatedMemoryHistogramTest, 1e01, 0.0);
         AggregatedMemoryHistogramTest::AddSample(this as *mut AggregatedMemoryHistogramTest, 3e01, 1e03);
         {
@@ -1905,7 +1942,7 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_TwoSamples5_Test_test_info_() 
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_de83);
-        string::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TwoSamples5".as_ptr(),
@@ -1918,7 +1955,7 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_TwoSamples5_Test_test_info_() 
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1927,16 +1964,18 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_TwoSamples5_Test_test_info_() 
                 t_2.live()
             },
             GetTypeId_AggregatedMemoryHistogramTest(),
-            SuiteApiResolver_AggregatedMemoryHistogramTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<AggregatedMemoryHistogramTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
                 151,
             ),
-            SuiteApiResolver_AggregatedMemoryHistogramTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<AggregatedMemoryHistogramTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
                 151,
             ),
             unique_ptr_de83::release({
-                *t_4.p() = make_unique_f203();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AggregatedMemoryHistogramTest_TwoSamples5_Test>>(
+                    TestFactoryImpl::<AggregatedMemoryHistogramTest_TwoSamples5_Test>::internal_new_e741f(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1995,7 +2034,7 @@ impl AggregatedMemoryHistogramTest_TwoSamples6_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        FlagValue_i32::Set(&raw mut (*v8_flags.p()).histogram_interval, 10);
+        FlagValue::<i32>::Set_i32(&raw mut (*v8_flags.p()).histogram_interval, 10);
         AggregatedMemoryHistogramTest::AddSample(this as *mut AggregatedMemoryHistogramTest, 1e01, 0.0);
         AggregatedMemoryHistogramTest::AddSample(this as *mut AggregatedMemoryHistogramTest, 15.0, 1e03);
         AggregatedMemoryHistogramTest::AddSample(this as *mut AggregatedMemoryHistogramTest, 3e01, 1e03);
@@ -2097,7 +2136,7 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_TwoSamples6_Test_test_info_() 
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6818);
-        string::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TwoSamples6".as_ptr(),
@@ -2110,7 +2149,7 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_TwoSamples6_Test_test_info_() 
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2119,16 +2158,18 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_TwoSamples6_Test_test_info_() 
                 t_2.live()
             },
             GetTypeId_AggregatedMemoryHistogramTest(),
-            SuiteApiResolver_AggregatedMemoryHistogramTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<AggregatedMemoryHistogramTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
                 160,
             ),
-            SuiteApiResolver_AggregatedMemoryHistogramTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<AggregatedMemoryHistogramTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
                 160,
             ),
             unique_ptr_6818::release({
-                *t_4.p() = make_unique_822f();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AggregatedMemoryHistogramTest_TwoSamples6_Test>>(
+                    TestFactoryImpl::<AggregatedMemoryHistogramTest_TwoSamples6_Test>::internal_new_56579(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2187,7 +2228,7 @@ impl AggregatedMemoryHistogramTest_TwoSamples7_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        FlagValue_i32::Set(&raw mut (*v8_flags.p()).histogram_interval, 10);
+        FlagValue::<i32>::Set_i32(&raw mut (*v8_flags.p()).histogram_interval, 10);
         AggregatedMemoryHistogramTest::AddSample(this as *mut AggregatedMemoryHistogramTest, 1e01, 0.0);
         AggregatedMemoryHistogramTest::AddSample(this as *mut AggregatedMemoryHistogramTest, 15.0, 1e03);
         AggregatedMemoryHistogramTest::AddSample(this as *mut AggregatedMemoryHistogramTest, 25.0, 0.0);
@@ -2290,7 +2331,7 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_TwoSamples7_Test_test_info_() 
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_262d);
-        string::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TwoSamples7".as_ptr(),
@@ -2303,7 +2344,7 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_TwoSamples7_Test_test_info_() 
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2312,16 +2353,18 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_TwoSamples7_Test_test_info_() 
                 t_2.live()
             },
             GetTypeId_AggregatedMemoryHistogramTest(),
-            SuiteApiResolver_AggregatedMemoryHistogramTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<AggregatedMemoryHistogramTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
                 170,
             ),
-            SuiteApiResolver_AggregatedMemoryHistogramTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<AggregatedMemoryHistogramTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
                 170,
             ),
             unique_ptr_262d::release({
-                *t_4.p() = make_unique_8276();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AggregatedMemoryHistogramTest_TwoSamples7_Test>>(
+                    TestFactoryImpl::<AggregatedMemoryHistogramTest_TwoSamples7_Test>::internal_new_a17e7(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2380,7 +2423,7 @@ impl AggregatedMemoryHistogramTest_TwoSamples8_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        FlagValue_i32::Set(&raw mut (*v8_flags.p()).histogram_interval, 10);
+        FlagValue::<i32>::Set_i32(&raw mut (*v8_flags.p()).histogram_interval, 10);
         AggregatedMemoryHistogramTest::AddSample(this as *mut AggregatedMemoryHistogramTest, 1e01, 1e03);
         AggregatedMemoryHistogramTest::AddSample(this as *mut AggregatedMemoryHistogramTest, 15.0, 0.0);
         AggregatedMemoryHistogramTest::AddSample(this as *mut AggregatedMemoryHistogramTest, 25.0, 1e03);
@@ -2483,7 +2526,7 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_TwoSamples8_Test_test_info_() 
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a61f);
-        string::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TwoSamples8".as_ptr(),
@@ -2496,7 +2539,7 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_TwoSamples8_Test_test_info_() 
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2505,16 +2548,18 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_TwoSamples8_Test_test_info_() 
                 t_2.live()
             },
             GetTypeId_AggregatedMemoryHistogramTest(),
-            SuiteApiResolver_AggregatedMemoryHistogramTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<AggregatedMemoryHistogramTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
                 181,
             ),
-            SuiteApiResolver_AggregatedMemoryHistogramTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<AggregatedMemoryHistogramTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
                 181,
             ),
             unique_ptr_a61f::release({
-                *t_4.p() = make_unique_4945();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AggregatedMemoryHistogramTest_TwoSamples8_Test>>(
+                    TestFactoryImpl::<AggregatedMemoryHistogramTest_TwoSamples8_Test>::internal_new_98081(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2573,7 +2618,7 @@ impl AggregatedMemoryHistogramTest_ManySamples1_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        FlagValue_i32::Set(&raw mut (*v8_flags.p()).histogram_interval, 10);
+        FlagValue::<i32>::Set_i32(&raw mut (*v8_flags.p()).histogram_interval, 10);
         let kMaxSamples: i32 = 1000;
         AggregatedMemoryHistogramTest::AddSample(this as *mut AggregatedMemoryHistogramTest, 0.0, 0.0);
         AggregatedMemoryHistogramTest::AddSample(
@@ -2651,7 +2696,7 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_ManySamples1_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7163);
-        string::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ManySamples1".as_ptr(),
@@ -2664,7 +2709,7 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_ManySamples1_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2673,16 +2718,18 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_ManySamples1_Test_test_info_()
                 t_2.live()
             },
             GetTypeId_AggregatedMemoryHistogramTest(),
-            SuiteApiResolver_AggregatedMemoryHistogramTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<AggregatedMemoryHistogramTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
                 192,
             ),
-            SuiteApiResolver_AggregatedMemoryHistogramTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<AggregatedMemoryHistogramTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
                 192,
             ),
             unique_ptr_7163::release({
-                *t_4.p() = make_unique_8ce3();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AggregatedMemoryHistogramTest_ManySamples1_Test>>(
+                    TestFactoryImpl::<AggregatedMemoryHistogramTest_ManySamples1_Test>::internal_new_f9f7a(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2741,7 +2788,7 @@ impl AggregatedMemoryHistogramTest_ManySamples2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        FlagValue_i32::Set(&raw mut (*v8_flags.p()).histogram_interval, 10);
+        FlagValue::<i32>::Set_i32(&raw mut (*v8_flags.p()).histogram_interval, 10);
         let kMaxSamples: i32 = 1000;
         AggregatedMemoryHistogramTest::AddSample(this as *mut AggregatedMemoryHistogramTest, 0.0, 0.0);
         AggregatedMemoryHistogramTest::AddSample(
@@ -2819,7 +2866,7 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_ManySamples2_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_00d5);
-        string::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AggregatedMemoryHistogramTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ManySamples2".as_ptr(),
@@ -2832,7 +2879,7 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_ManySamples2_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2841,16 +2888,18 @@ pub unsafe fn start_AggregatedMemoryHistogramTest_ManySamples2_Test_test_info_()
                 t_2.live()
             },
             GetTypeId_AggregatedMemoryHistogramTest(),
-            SuiteApiResolver_AggregatedMemoryHistogramTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<AggregatedMemoryHistogramTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
                 203,
             ),
-            SuiteApiResolver_AggregatedMemoryHistogramTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<AggregatedMemoryHistogramTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
                 203,
             ),
             unique_ptr_00d5::release({
-                *t_4.p() = make_unique_3773();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AggregatedMemoryHistogramTest_ManySamples2_Test>>(
+                    TestFactoryImpl::<AggregatedMemoryHistogramTest_ManySamples2_Test>::internal_new_3faff(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2908,7 +2957,7 @@ impl SnapshotNativeCounterTest_WriteBarrier_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        TestWithNativeContextAndCounters::RunJS_Object(
+        TestWithNativeContextAndCounters::RunJS::<Object, WithDefaultPlatformMixin<Test>, 1>(
             this as *mut TestWithNativeContextAndCounters,
             c"let o = {a: 42};".as_ptr(),
         );
@@ -2983,7 +3032,7 @@ pub unsafe fn start_SnapshotNativeCounterTest_WriteBarrier_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a5df);
-        string::ctor_0(t_1.p(), c"SnapshotNativeCounterTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SnapshotNativeCounterTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WriteBarrier".as_ptr(),
@@ -2996,7 +3045,7 @@ pub unsafe fn start_SnapshotNativeCounterTest_WriteBarrier_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3005,16 +3054,18 @@ pub unsafe fn start_SnapshotNativeCounterTest_WriteBarrier_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_SnapshotNativeCounterTest(),
-            SuiteApiResolver_SnapshotNativeCounterTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<SnapshotNativeCounterTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
                 214,
             ),
-            SuiteApiResolver_SnapshotNativeCounterTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<SnapshotNativeCounterTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/logging/counters-unittest.cc".as_ptr(),
                 214,
             ),
             unique_ptr_a5df::release({
-                *t_4.p() = make_unique_fc46();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SnapshotNativeCounterTest_WriteBarrier_Test>>(
+                    TestFactoryImpl::<SnapshotNativeCounterTest_WriteBarrier_Test>::internal_new_51e79(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

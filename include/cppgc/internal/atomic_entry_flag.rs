@@ -4,7 +4,7 @@
 //
 // From include/cppgc/internal/atomic-entry-flag.h
 
-use crate::lib::__atomic::atomic::{__atomic_base_i32_0, __atomic_base_i32_1, atomic_i32};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __atomic_base_i32_0, atomic_i32};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 
 // A flag which provides a fast check whether a scope may be entered on the
@@ -32,12 +32,12 @@ pub struct AtomicEntryFlag {
 impl AtomicEntryFlag {
     #[inline]
     pub unsafe fn Enter(this: *mut Self) {
-        __atomic_base_i32_1::fetch_add(&raw mut (*this).entries_.base, 1, memory_order_relaxed);
+        __Cr___atomic_base_b8bb1::<i32>::fetch_add(&raw mut (*this).entries_.base, 1, memory_order_relaxed);
     }
 
     #[inline]
     pub unsafe fn Exit(this: *mut Self) {
-        __atomic_base_i32_1::fetch_sub(&raw mut (*this).entries_.base, 1, memory_order_relaxed);
+        __Cr___atomic_base_b8bb1::<i32>::fetch_sub(&raw mut (*this).entries_.base, 1, memory_order_relaxed);
     }
 
     // Returns false only if the current thread is not between a call to Enter
@@ -45,6 +45,9 @@ impl AtomicEntryFlag {
     // currently be in the scope guarded by this flag.
     #[inline]
     pub unsafe fn MightBeEntered(this: *const Self) -> bool {
-        __atomic_base_i32_0::load(&raw const (*this).entries_.base.base, memory_order_relaxed) != 0
+        __atomic_base_i32_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).entries_.base.base,
+            memory_order_relaxed,
+        ) != 0
     }
 }

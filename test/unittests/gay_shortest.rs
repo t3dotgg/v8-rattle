@@ -27,7 +27,7 @@
 //
 // From test/unittests/gay-shortest.cc, test/unittests/gay-shortest.h
 
-use crate::test_::unittests::copies::src::base::vector::Vector_const_PrecomputedShortest;
+use crate::src::base::vector::base_Vector_d161b;
 
 pub static kShortestTestNumbers: rt::Const<[PrecomputedShortest; 100000]> = rt::Const::new([
     PrecomputedShortest {
@@ -314580,9 +314580,9 @@ pub static kShortestTestNumbers: rt::Const<[PrecomputedShortest; 100000]> = rt::
     PrecomputedShortest { v: 8.12050226560238e-271, representation: c"812050226560238".as_ptr(), decimal_point: -270 },
 ]);
 
-pub unsafe fn PrecomputedShortestRepresentations() -> Vector_const_PrecomputedShortest {
+pub unsafe fn PrecomputedShortestRepresentations() -> base_Vector_d161b<PrecomputedShortest> {
     let number_elements = (size_of::<[PrecomputedShortest; 100000]>() / size_of::<PrecomputedShortest>()) as i32;
-    Vector_const_PrecomputedShortest::new(
+    base_Vector_d161b::<PrecomputedShortest>::new_T_usize(
         kShortestTestNumbers.p() as *const PrecomputedShortest,
         number_elements as usize,
     )

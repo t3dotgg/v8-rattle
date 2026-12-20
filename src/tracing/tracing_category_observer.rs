@@ -5,7 +5,7 @@
 // From src/tracing/tracing-category-observer.cc, src/tracing/tracing-category-observer.h
 
 use crate::include::v8_platform::{Platform_vtable, TracingController_TraceStateObserver, TracingController_vtable};
-use crate::lib::__atomic::atomic::__atomic_base_u32_1;
+use crate::lib::__atomic::atomic::__Cr___atomic_base_b8bb1;
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::src::base::atomicops::{Acquire_Load_isize, Relaxed_Load_i8, Release_Store_isize};
 use crate::src::init::v8::V8;
@@ -46,7 +46,7 @@ impl TracingCategoryObserver {
     }
 
     pub unsafe fn OnTraceEnabled(this: *mut Self) {
-        let mut trace_event_unique_category_group_enabled48: *const u8 =
+        let mut trace_event_unique_category_group_enabled48 =
             Acquire_Load_isize(TracingCategoryObserver_OnTraceEnabled_trace_event_unique_atomic48.p()) as usize
                 as *const u8;
         if trace_event_unique_category_group_enabled48.is_null() {
@@ -70,13 +70,13 @@ impl TracingCategoryObserver {
             false
         };
         if enabled {
-            __atomic_base_u32_1::fetch_or(
-                TracingFlags_runtime_stats.p() as *mut __atomic_base_u32_1,
+            __Cr___atomic_base_b8bb1::<u32>::fetch_or_u32(
+                TracingFlags_runtime_stats.p() as *mut __Cr___atomic_base_b8bb1<u32>,
                 Self::ENABLED_BY_TRACING,
                 memory_order_relaxed,
             );
         }
-        let mut trace_event_unique_category_group_enabled54: *const u8 =
+        let mut trace_event_unique_category_group_enabled54 =
             Acquire_Load_isize(TracingCategoryObserver_OnTraceEnabled_trace_event_unique_atomic54.p()) as usize
                 as *const u8;
         if trace_event_unique_category_group_enabled54.is_null() {
@@ -101,13 +101,13 @@ impl TracingCategoryObserver {
             enabled = false;
         }
         if enabled {
-            __atomic_base_u32_1::fetch_or(
-                TracingFlags_runtime_stats.p() as *mut __atomic_base_u32_1,
+            __Cr___atomic_base_b8bb1::<u32>::fetch_or_u32(
+                TracingFlags_runtime_stats.p() as *mut __Cr___atomic_base_b8bb1<u32>,
                 Self::ENABLED_BY_SAMPLING,
                 memory_order_relaxed,
             );
         }
-        let mut trace_event_unique_category_group_enabled60: *const u8 =
+        let mut trace_event_unique_category_group_enabled60 =
             Acquire_Load_isize(TracingCategoryObserver_OnTraceEnabled_trace_event_unique_atomic60.p()) as usize
                 as *const u8;
         if trace_event_unique_category_group_enabled60.is_null() {
@@ -131,13 +131,13 @@ impl TracingCategoryObserver {
             enabled = false;
         }
         if enabled {
-            __atomic_base_u32_1::fetch_or(
-                TracingFlags_gc.p() as *mut __atomic_base_u32_1,
+            __Cr___atomic_base_b8bb1::<u32>::fetch_or_u32(
+                TracingFlags_gc.p() as *mut __Cr___atomic_base_b8bb1<u32>,
                 Self::ENABLED_BY_TRACING,
                 memory_order_relaxed,
             );
         }
-        let mut trace_event_unique_category_group_enabled65: *const u8 =
+        let mut trace_event_unique_category_group_enabled65 =
             Acquire_Load_isize(TracingCategoryObserver_OnTraceEnabled_trace_event_unique_atomic65.p()) as usize
                 as *const u8;
         if trace_event_unique_category_group_enabled65.is_null() {
@@ -161,13 +161,13 @@ impl TracingCategoryObserver {
             enabled = false;
         }
         if enabled {
-            __atomic_base_u32_1::fetch_or(
-                TracingFlags_gc_stats.p() as *mut __atomic_base_u32_1,
+            __Cr___atomic_base_b8bb1::<u32>::fetch_or_u32(
+                TracingFlags_gc_stats.p() as *mut __Cr___atomic_base_b8bb1<u32>,
                 Self::ENABLED_BY_TRACING,
                 memory_order_relaxed,
             );
         }
-        let mut trace_event_unique_category_group_enabled71: *const u8 =
+        let mut trace_event_unique_category_group_enabled71 =
             Acquire_Load_isize(TracingCategoryObserver_OnTraceEnabled_trace_event_unique_atomic71.p()) as usize
                 as *const u8;
         if trace_event_unique_category_group_enabled71.is_null() {
@@ -191,13 +191,13 @@ impl TracingCategoryObserver {
             enabled = false;
         }
         if enabled {
-            __atomic_base_u32_1::fetch_or(
-                TracingFlags_ic_stats.p() as *mut __atomic_base_u32_1,
+            __Cr___atomic_base_b8bb1::<u32>::fetch_or_u32(
+                TracingFlags_ic_stats.p() as *mut __Cr___atomic_base_b8bb1<u32>,
                 Self::ENABLED_BY_TRACING,
                 memory_order_relaxed,
             );
         }
-        let mut trace_event_unique_category_group_enabled78: *const u8 =
+        let mut trace_event_unique_category_group_enabled78 =
             Acquire_Load_isize(TracingCategoryObserver_OnTraceEnabled_trace_event_unique_atomic78.p()) as usize
                 as *const u8;
         if trace_event_unique_category_group_enabled78.is_null() {
@@ -221,8 +221,8 @@ impl TracingCategoryObserver {
             enabled = false;
         }
         if enabled {
-            __atomic_base_u32_1::fetch_or(
-                TracingFlags_zone_stats.p() as *mut __atomic_base_u32_1,
+            __Cr___atomic_base_b8bb1::<u32>::fetch_or_u32(
+                TracingFlags_zone_stats.p() as *mut __Cr___atomic_base_b8bb1<u32>,
                 Self::ENABLED_BY_TRACING,
                 memory_order_relaxed,
             );
@@ -244,24 +244,24 @@ pub static TracingCategoryObserver_OnTraceEnabled_trace_event_unique_atomic78: r
 
 impl TracingCategoryObserver {
     pub unsafe fn OnTraceDisabled(this: *mut Self) {
-        __atomic_base_u32_1::fetch_and(
-            TracingFlags_runtime_stats.p() as *mut __atomic_base_u32_1,
-            !(Self::ENABLED_BY_TRACING as i32 | Self::ENABLED_BY_SAMPLING as i32) as u32,
+        __Cr___atomic_base_b8bb1::<u32>::fetch_and_u32(
+            TracingFlags_runtime_stats.p() as *mut __Cr___atomic_base_b8bb1<u32>,
+            !(Self::ENABLED_BY_TRACING | Self::ENABLED_BY_SAMPLING),
             memory_order_relaxed,
         );
-        __atomic_base_u32_1::fetch_and(
-            TracingFlags_gc.p() as *mut __atomic_base_u32_1,
-            !(Self::ENABLED_BY_TRACING as i32) as u32,
+        __Cr___atomic_base_b8bb1::<u32>::fetch_and_u32(
+            TracingFlags_gc.p() as *mut __Cr___atomic_base_b8bb1<u32>,
+            !Self::ENABLED_BY_TRACING,
             memory_order_relaxed,
         );
-        __atomic_base_u32_1::fetch_and(
-            TracingFlags_gc_stats.p() as *mut __atomic_base_u32_1,
-            !(Self::ENABLED_BY_TRACING as i32) as u32,
+        __Cr___atomic_base_b8bb1::<u32>::fetch_and_u32(
+            TracingFlags_gc_stats.p() as *mut __Cr___atomic_base_b8bb1<u32>,
+            !Self::ENABLED_BY_TRACING,
             memory_order_relaxed,
         );
-        __atomic_base_u32_1::fetch_and(
-            TracingFlags_ic_stats.p() as *mut __atomic_base_u32_1,
-            !(Self::ENABLED_BY_TRACING as i32) as u32,
+        __Cr___atomic_base_b8bb1::<u32>::fetch_and_u32(
+            TracingFlags_ic_stats.p() as *mut __Cr___atomic_base_b8bb1<u32>,
+            !Self::ENABLED_BY_TRACING,
             memory_order_relaxed,
         );
     }

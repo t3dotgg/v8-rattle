@@ -11,8 +11,10 @@ use crate::imports::{
     temporal_rs_Duration_to_string, temporal_rs_Duration_total_with_provider, temporal_rs_Duration_weeks,
     temporal_rs_Duration_years,
 };
+use crate::lib::__memory::unique_ptr::unique_ptr_Duration;
+use crate::lib::__string::char_traits::{char_traits_i8, char_traits_u16};
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PartialDuration::temporal_rs_PartialDuration;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::Provider::Provider;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::RelativeTo::temporal_rs_RelativeTo;
@@ -23,10 +25,7 @@ temporal_rs_TemporalError};
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ToStringRoundingOptions::temporal_rs_ToStringRoundingOptions;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::Unit::temporal_rs_Unit;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::diplomat_runtime::{DiplomatString16View,
-    DiplomatStringView, Err__TemporalError, Ok__f64, Ok__i8, Ok__string, Ok__unique_ptr_Duration, WriteFromString, result_c981,
-result_f64_TemporalError, result_i8_TemporalError, result_string_TemporalError};
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_Duration;
-use crate::src::copies::lib::string_view::u16string_view;
+DiplomatStringView, Err_, Ok_, WriteFromString, result_c981, result_f64_TemporalError, result_i8_TemporalError, result_string_TemporalError};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -216,17 +215,16 @@ impl Duration {
         );
         *ret = {
             if result.is_ok {
-                result_c981::new_Ok__unique_ptr_Duration_ref(
-                    &mut rt::scoped(Ok__unique_ptr_Duration::new(
-                        &mut rt::scoped(unique_ptr_Duration::new_default_delete_Duration_0_Duration_ptr(
-                            Self::FromFFI(*result.ok()),
-                        ))
-                        .0,
+                result_c981::diplomat_new_T_640c7(
+                    &mut rt::scoped(Ok_::<unique_ptr_Duration>::diplomat_new_T_45ef5(
+                        &mut rt::scoped(unique_ptr_Duration::new_165(Self::FromFFI(*result.ok()))).0,
                     ))
                     .0,
                 )
             } else {
-                result_c981::new(&mut Err__TemporalError::new(&mut temporal_rs_TemporalError::FromFFI(*result.err())))
+                result_c981::diplomat_new_Err__TemporalError_ref_3c7b1(&mut Err_::<temporal_rs_TemporalError>::new(
+                    &mut temporal_rs_TemporalError::FromFFI(*result.err()),
+                ))
             }
         };
     }
@@ -237,60 +235,54 @@ impl Duration {
             temporal_rs_Duration_from_partial_duration(temporal_rs_PartialDuration::AsFFI(&raw const partial));
         *ret = {
             if result.is_ok {
-                result_c981::new_Ok__unique_ptr_Duration_ref(
-                    &mut rt::scoped(Ok__unique_ptr_Duration::new(
-                        &mut rt::scoped(unique_ptr_Duration::new_default_delete_Duration_0_Duration_ptr(
-                            Self::FromFFI(*result.ok()),
-                        ))
-                        .0,
+                result_c981::diplomat_new_T_640c7(
+                    &mut rt::scoped(Ok_::<unique_ptr_Duration>::diplomat_new_T_45ef5(
+                        &mut rt::scoped(unique_ptr_Duration::new_165(Self::FromFFI(*result.ok()))).0,
                     ))
                     .0,
                 )
             } else {
-                result_c981::new(&mut Err__TemporalError::new(&mut temporal_rs_TemporalError::FromFFI(*result.err())))
+                result_c981::diplomat_new_Err__TemporalError_ref_3c7b1(&mut Err_::<temporal_rs_TemporalError>::new(
+                    &mut temporal_rs_TemporalError::FromFFI(*result.err()),
+                ))
             }
         };
     }
 
     #[inline]
-    pub unsafe fn from_utf8(ret: *mut result_c981, s: string_view) {
-        let mut result = temporal_rs_Duration_from_utf8(DiplomatStringView {
-            data: s.__Cr_data_const_6cc5d(),
-            len: s.__Cr_size_const_ed89c(),
-        });
+    pub unsafe fn from_utf8(ret: *mut result_c981, s: basic_string_view<i8, char_traits_i8>) {
+        let mut result = temporal_rs_Duration_from_utf8(DiplomatStringView { data: s.data(), len: s.size() });
         *ret = {
             if result.is_ok {
-                result_c981::new_Ok__unique_ptr_Duration_ref(
-                    &mut rt::scoped(Ok__unique_ptr_Duration::new(
-                        &mut rt::scoped(unique_ptr_Duration::new_default_delete_Duration_0_Duration_ptr(
-                            Self::FromFFI(*result.ok()),
-                        ))
-                        .0,
+                result_c981::diplomat_new_T_640c7(
+                    &mut rt::scoped(Ok_::<unique_ptr_Duration>::diplomat_new_T_45ef5(
+                        &mut rt::scoped(unique_ptr_Duration::new_165(Self::FromFFI(*result.ok()))).0,
                     ))
                     .0,
                 )
             } else {
-                result_c981::new(&mut Err__TemporalError::new(&mut temporal_rs_TemporalError::FromFFI(*result.err())))
+                result_c981::diplomat_new_Err__TemporalError_ref_3c7b1(&mut Err_::<temporal_rs_TemporalError>::new(
+                    &mut temporal_rs_TemporalError::FromFFI(*result.err()),
+                ))
             }
         };
     }
 
     #[inline]
-    pub unsafe fn from_utf16(ret: *mut result_c981, s: u16string_view) {
+    pub unsafe fn from_utf16(ret: *mut result_c981, s: basic_string_view<u16, char_traits_u16>) {
         let mut result = temporal_rs_Duration_from_utf16(DiplomatString16View { data: s.data(), len: s.size() });
         *ret = {
             if result.is_ok {
-                result_c981::new_Ok__unique_ptr_Duration_ref(
-                    &mut rt::scoped(Ok__unique_ptr_Duration::new(
-                        &mut rt::scoped(unique_ptr_Duration::new_default_delete_Duration_0_Duration_ptr(
-                            Self::FromFFI(*result.ok()),
-                        ))
-                        .0,
+                result_c981::diplomat_new_T_640c7(
+                    &mut rt::scoped(Ok_::<unique_ptr_Duration>::diplomat_new_T_45ef5(
+                        &mut rt::scoped(unique_ptr_Duration::new_165(Self::FromFFI(*result.ok()))).0,
                     ))
                     .0,
                 )
             } else {
-                result_c981::new(&mut Err__TemporalError::new(&mut temporal_rs_TemporalError::FromFFI(*result.err())))
+                result_c981::diplomat_new_Err__TemporalError_ref_3c7b1(&mut Err_::<temporal_rs_TemporalError>::new(
+                    &mut temporal_rs_TemporalError::FromFFI(*result.err()),
+                ))
             }
         };
     }
@@ -364,13 +356,13 @@ impl Duration {
     #[inline]
     pub unsafe fn abs(this: *const Self) -> unique_ptr_Duration {
         let result = temporal_rs_Duration_abs(Self::AsFFI(this));
-        unique_ptr_Duration::new_default_delete_Duration_0_Duration_ptr(Self::FromFFI(result))
+        unique_ptr_Duration::new_165(Self::FromFFI(result))
     }
 
     #[inline]
     pub unsafe fn negated(this: *const Self) -> unique_ptr_Duration {
         let result = temporal_rs_Duration_negated(Self::AsFFI(this));
-        unique_ptr_Duration::new_default_delete_Duration_0_Duration_ptr(Self::FromFFI(result))
+        unique_ptr_Duration::new_165(Self::FromFFI(result))
     }
 
     #[inline]
@@ -378,17 +370,16 @@ impl Duration {
         let mut result = temporal_rs_Duration_add(Self::AsFFI(this), Self::AsFFI(other));
         *ret = {
             if result.is_ok {
-                result_c981::new_Ok__unique_ptr_Duration_ref(
-                    &mut rt::scoped(Ok__unique_ptr_Duration::new(
-                        &mut rt::scoped(unique_ptr_Duration::new_default_delete_Duration_0_Duration_ptr(
-                            Self::FromFFI(*result.ok()),
-                        ))
-                        .0,
+                result_c981::diplomat_new_T_640c7(
+                    &mut rt::scoped(Ok_::<unique_ptr_Duration>::diplomat_new_T_45ef5(
+                        &mut rt::scoped(unique_ptr_Duration::new_165(Self::FromFFI(*result.ok()))).0,
                     ))
                     .0,
                 )
             } else {
-                result_c981::new(&mut Err__TemporalError::new(&mut temporal_rs_TemporalError::FromFFI(*result.err())))
+                result_c981::diplomat_new_Err__TemporalError_ref_3c7b1(&mut Err_::<temporal_rs_TemporalError>::new(
+                    &mut temporal_rs_TemporalError::FromFFI(*result.err()),
+                ))
             }
         };
     }
@@ -398,17 +389,16 @@ impl Duration {
         let mut result = temporal_rs_Duration_subtract(Self::AsFFI(this), Self::AsFFI(other));
         *ret = {
             if result.is_ok {
-                result_c981::new_Ok__unique_ptr_Duration_ref(
-                    &mut rt::scoped(Ok__unique_ptr_Duration::new(
-                        &mut rt::scoped(unique_ptr_Duration::new_default_delete_Duration_0_Duration_ptr(
-                            Self::FromFFI(*result.ok()),
-                        ))
-                        .0,
+                result_c981::diplomat_new_T_640c7(
+                    &mut rt::scoped(Ok_::<unique_ptr_Duration>::diplomat_new_T_45ef5(
+                        &mut rt::scoped(unique_ptr_Duration::new_165(Self::FromFFI(*result.ok()))).0,
                     ))
                     .0,
                 )
             } else {
-                result_c981::new(&mut Err__TemporalError::new(&mut temporal_rs_TemporalError::FromFFI(*result.err())))
+                result_c981::diplomat_new_Err__TemporalError_ref_3c7b1(&mut Err_::<temporal_rs_TemporalError>::new(
+                    &mut temporal_rs_TemporalError::FromFFI(*result.err()),
+                ))
             }
         };
     }
@@ -429,12 +419,14 @@ impl Duration {
             &raw mut write,
         );
         {
-            rt::temp!(t_1, Ok__string);
+            rt::temp!(t_1, Ok_<string>);
             if result.is_ok {
-                Ok__string::ctor(t_1.p(), output);
+                Ok_::<string>::ctor(t_1.p(), output);
                 result_string_TemporalError::ctor(ret, t_1.live());
             } else {
-                *ret = result_string_TemporalError::new(&mut Err__TemporalError::new(
+                *ret = result_string_TemporalError::diplomat_new_Err__TemporalError_ref_b56be(&mut Err_::<
+                    temporal_rs_TemporalError,
+                >::new(
                     &mut temporal_rs_TemporalError::FromFFI(result.err),
                 ));
             }
@@ -457,17 +449,16 @@ impl Duration {
         );
         *ret = {
             if result.is_ok {
-                result_c981::new_Ok__unique_ptr_Duration_ref(
-                    &mut rt::scoped(Ok__unique_ptr_Duration::new(
-                        &mut rt::scoped(unique_ptr_Duration::new_default_delete_Duration_0_Duration_ptr(
-                            Self::FromFFI(*result.ok()),
-                        ))
-                        .0,
+                result_c981::diplomat_new_T_640c7(
+                    &mut rt::scoped(Ok_::<unique_ptr_Duration>::diplomat_new_T_45ef5(
+                        &mut rt::scoped(unique_ptr_Duration::new_165(Self::FromFFI(*result.ok()))).0,
                     ))
                     .0,
                 )
             } else {
-                result_c981::new(&mut Err__TemporalError::new(&mut temporal_rs_TemporalError::FromFFI(*result.err())))
+                result_c981::diplomat_new_Err__TemporalError_ref_3c7b1(&mut Err_::<temporal_rs_TemporalError>::new(
+                    &mut temporal_rs_TemporalError::FromFFI(*result.err()),
+                ))
             }
         };
     }
@@ -486,11 +477,11 @@ impl Duration {
             Provider::AsFFI(p),
         );
         if result.is_ok {
-            result_i8_TemporalError::new(Ok__i8::new_i8_void(*result.ok()))
+            result_i8_TemporalError::diplomat_new_T_e50bb(Ok_::<i8>::new_154(*result.ok()))
         } else {
-            result_i8_TemporalError::new_Err__TemporalError_ref(&mut Err__TemporalError::new(
-                &mut temporal_rs_TemporalError::FromFFI(result.err),
-            ))
+            result_i8_TemporalError::diplomat_new_Err__TemporalError_ref_48ed9(
+                &mut Err_::<temporal_rs_TemporalError>::new(&mut temporal_rs_TemporalError::FromFFI(result.err)),
+            )
         }
     }
 
@@ -508,18 +499,18 @@ impl Duration {
             Provider::AsFFI(p),
         );
         if result.is_ok {
-            result_f64_TemporalError::new(Ok__f64::new_f64_void(*result.ok()))
+            result_f64_TemporalError::diplomat_new_T_863f9(Ok_::<f64>::new_154(*result.ok()))
         } else {
-            result_f64_TemporalError::new_Err__TemporalError_ref(&mut Err__TemporalError::new(
-                &mut temporal_rs_TemporalError::FromFFI(*result.err()),
-            ))
+            result_f64_TemporalError::diplomat_new_Err__TemporalError_ref_96df9(
+                &mut Err_::<temporal_rs_TemporalError>::new(&mut temporal_rs_TemporalError::FromFFI(*result.err())),
+            )
         }
     }
 
     #[inline]
     pub unsafe fn clone(this: *const Self) -> unique_ptr_Duration {
         let result = temporal_rs_Duration_clone(Self::AsFFI(this));
-        unique_ptr_Duration::new_default_delete_Duration_0_Duration_ptr(Self::FromFFI(result))
+        unique_ptr_Duration::new_165(Self::FromFFI(result))
     }
 
     #[inline]

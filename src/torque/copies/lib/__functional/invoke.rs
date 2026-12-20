@@ -10,7 +10,7 @@
 // From third_party/libc++/src/include/__functional/invoke.h
 
 use crate::src::torque::copies::lib::__type_traits::invoke::{__invoke_40a6, __invoke_ab4e};
-use crate::src::torque::copies::third_party::abseil_cpp::absl::container::internal::container_memory::{
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
     HashKey_b7f8, HashKey_hash_Item_Item_0_8,
 };
 

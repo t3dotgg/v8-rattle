@@ -4,7 +4,7 @@
 //
 // From src/objects/slots-atomic-inl.h
 
-use crate::src::base::atomic_utils::AsAtomic32;
+use crate::src::base::atomic_utils::AsAtomicImpl;
 use crate::src::common::globals::kTaggedSize;
 use crate::src::objects::compressed_slots::{CompressedMaybeObjectSlot, CompressedObjectSlot};
 use crate::src::objects::slots::SlotBase_AtomicSlot_u32_4;
@@ -43,30 +43,30 @@ impl AtomicSlot_Reference {
 
     #[inline]
     pub unsafe fn op_assign_Reference_ref(this: *mut Self, other: Self) -> *mut Self {
-        AsAtomic32::Relaxed_Store_u32((*this).address_, AsAtomic32::Relaxed_Load_u32(other.address_));
+        AsAtomicImpl::<i32>::Relaxed_Store_u32((*this).address_, AsAtomicImpl::<i32>::Relaxed_Load_u32(other.address_));
         this
     }
 
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, value: u32) -> *mut Self {
-        AsAtomic32::Relaxed_Store_u32((*this).address_, value);
+        AsAtomicImpl::<i32>::Relaxed_Store_u32((*this).address_, value);
         this
     }
 
     // Values of type AtomicSlot::reference must be implicitly convertible
     // to AtomicSlot::value_type.
     #[inline]
-    pub unsafe fn to_u32(self) -> u32 { AsAtomic32::Relaxed_Load_u32(self.address_) }
+    pub unsafe fn to_u32(self) -> u32 { AsAtomicImpl::<i32>::Relaxed_Load_u32(self.address_) }
 
     #[inline]
     pub unsafe fn swap(this: *mut Self, other: *mut Self) {
-        let tmp: u32 = (*this).value();
-        AsAtomic32::Relaxed_Store_u32((*this).address_, (*other).value());
-        AsAtomic32::Relaxed_Store_u32((*other).address_, tmp);
+        let tmp = (*this).value();
+        AsAtomicImpl::<i32>::Relaxed_Store_u32((*this).address_, (*other).value());
+        AsAtomicImpl::<i32>::Relaxed_Store_u32((*other).address_, tmp);
     }
 
     #[inline]
-    pub unsafe fn value(self) -> u32 { AsAtomic32::Relaxed_Load_u32(self.address_) }
+    pub unsafe fn value(self) -> u32 { AsAtomicImpl::<i32>::Relaxed_Load_u32(self.address_) }
 }
 
 impl AtomicSlot {

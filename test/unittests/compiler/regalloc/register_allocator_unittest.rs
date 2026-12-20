@@ -5,17 +5,26 @@
 // From test/unittests/compiler/regalloc/register-allocator-unittest.cc
 
 use crate::builtin_definitions::builtin;
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__memory::shared_ptr::shared_ptr_OsrHelper;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::shared_ptr::shared_ptr;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_0ef4_f0ef4, __Cr_unique_ptr_6efe_66efe, __Cr_unique_ptr_6f3a_b6f3a, __Cr_unique_ptr_9a20_f9a20,
+    __Cr_unique_ptr_d2dc_dd2dc, make_unique_T_712, unique_ptr_1ae9, unique_ptr_3646, unique_ptr_3ed1, unique_ptr_6778,
+    unique_ptr_6b40, unique_ptr_6f29, unique_ptr_77fc, unique_ptr_81de, unique_ptr_85ac, unique_ptr_9cd2,
+    unique_ptr_9e3e, unique_ptr_a8a0, unique_ptr_c217, unique_ptr_d4d7, unique_ptr_d996, unique_ptr_df4d,
+    unique_ptr_e143, unique_ptr_ec58, unique_ptr_f81f, unique_ptr_fdb2,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::ios::ios_base;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
+use crate::lib::tuple::{__Cr_tuple_39ed7, tuple_ParameterType_i32};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::codegen::assembler::{AssemblerOptions, JumpOptimizationInfo, builtin_call_jump_mode};
 use crate::src::codegen::machine_type::machine_representation;
 use crate::src::codegen::optimized_compilation_info::OptimizedCompilationInfo;
-use crate::src::codegen::register_base::RegisterBase_Register_16;
+use crate::src::codegen::register_base::kNumRegisters;
 use crate::src::codegen::x64::register_x64::kFPAliasing;
 use crate::src::common::globals::{aliasing_kind, kNoSourcePosition};
 use crate::src::compiler::backend::instruction::{
@@ -23,6 +32,7 @@ use crate::src::compiler::backend::instruction::{
     MoveOperands, ParallelMove, PhiInstruction, ReferenceMap,
 };
 use crate::src::compiler::linkage::CallDescriptor;
+use crate::src::compiler::osr::OsrHelper;
 use crate::src::compiler::turbofan_graph_visualizer::TurboJsonFile;
 use crate::src::compiler::turboshaft::phase::{PipelineData, turboshaft_pipeline_kind};
 use crate::src::compiler::turboshaft::pipelines::{Pipeline, kNoLinkage};
@@ -30,38 +40,16 @@ use crate::src::compiler::zone_stats::ZoneStats;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::FlagValues;
 use crate::src::objects::code_kind::code_kind;
-use crate::src::zone::zone_containers::{InstructionOperandVector, ZoneVector_MoveOperands_ptr};
+use crate::src::zone::zone_containers::ZoneVector;
 use crate::test_::unittests::compiler::backend::instruction_sequence_unittest::{
     InstructionSequenceTest, InstructionSequenceTest_TestOperand, InstructionSequenceTest_VReg,
 };
 use crate::test_::unittests::copies::lib::__algorithm::count::count_efdd;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_4782_712_64782, __Cr_make_unique_5aec_712_95aec, __Cr_make_unique_a6e2_712_3a6e2,
-    __Cr_make_unique_bd2a_712_fbd2a, __Cr_make_unique_c528_712_fc528, __Cr_make_unique_ea57_712_dea57,
-    __Cr_unique_ptr_0ef4_f0ef4, __Cr_unique_ptr_6efe_66efe, __Cr_unique_ptr_6f3a_b6f3a, __Cr_unique_ptr_9a20_f9a20,
-    __Cr_unique_ptr_d2dc_dd2dc, make_unique_030b, make_unique_2225, make_unique_318e, make_unique_40c7,
-    make_unique_4101, make_unique_55ba, make_unique_7039, make_unique_717a, make_unique_8d91, make_unique_946c,
-    make_unique_98e5, make_unique_af62, make_unique_c002, make_unique_c0af, make_unique_d5ce, make_unique_dd83,
-    make_unique_e8f5, make_unique_f603, make_unique_ff49, unique_ptr_1ae9, unique_ptr_3646, unique_ptr_3ed1,
-    unique_ptr_6778, unique_ptr_6b40, unique_ptr_6f29, unique_ptr_77fc, unique_ptr_81de, unique_ptr_85ac,
-    unique_ptr_9cd2, unique_ptr_9e3e, unique_ptr_a8a0, unique_ptr_c217, unique_ptr_d4d7, unique_ptr_d996,
-    unique_ptr_df4d, unique_ptr_e143, unique_ptr_ec58, unique_ptr_f81f, unique_ptr_fdb2,
-};
-use crate::test_::unittests::copies::lib::tuple::{
-    get_0_ParameterType_i32, get_1_ParameterType_i32, make_tuple_ed63, tuple_6035,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
-    CmpHelperNE_mutrtcvoid_1ee9, WithParamInterface_tuple_ParameterType_i32,
-    WithParamInterface_tuple_ParameterType_i32_vtable,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_RegisterAllocatorTest, SuiteApiResolver_RegisterAllocatorTest,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::{CartesianProductHolder_66c7,
-    DefaultParamName_tuple_ParameterType_i32, ParamGenerator_ParameterType, ParamGenerator_i32, ParamGenerator_tuple_ParameterType_i32,
-ParameterizedTestSuiteInfo_SlotConstraintTest, TestMetaFactoryBase_tuple_ParameterType_i32, TestMetaFactory_b6e3, TestParamInfo_tuple_ParameterType_i32};
+use crate::test_::unittests::copies::lib::tuple::{get_0_ParameterType_i32, get_1_ParameterType_i32, make_tuple_ed63};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_RegisterAllocatorTest;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp, UnitTest,
+    AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp, UnitTest, WithParamInterface,
+    WithParamInterface_vtable, internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -72,9 +60,12 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_param
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    AlwaysFalse, CodeLocation, TestFactoryBase,
+    AlwaysFalse, CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::ParameterizedTestSuiteRegistry;
+use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::{
+    CartesianProductHolder_66c7, ParamGenerator, ParameterizedTestSuiteInfo, ParameterizedTestSuiteRegistry,
+    TestMetaFactory, TestMetaFactoryBase, TestParamInfo, internal_DefaultParamName_T_384_a79d7,
+};
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
 // We can't just use the size of the moves collection, because of
@@ -82,8 +73,8 @@ use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAsserti
 pub unsafe fn GetMoveCount(moves: *const ParallelMove) -> i32 {
     let mut move_count: i32 = 0;
     for move_ in rt::values(
-        ZoneVector_MoveOperands_ptr::begin_const(moves as *const ZoneVector_MoveOperands_ptr),
-        ZoneVector_MoveOperands_ptr::end_const(moves as *const ZoneVector_MoveOperands_ptr),
+        ZoneVector::<*mut MoveOperands>::begin_const(moves as *const ZoneVector<*mut MoveOperands>),
+        ZoneVector::<*mut MoveOperands>::end_const(moves as *const ZoneVector<*mut MoveOperands>),
     ) {
         if MoveOperands::IsEliminated(move_) || MoveOperands::IsRedundant(move_) {
             continue;
@@ -97,7 +88,7 @@ pub unsafe fn AreOperandsOfSameType(
     op: *const AllocatedOperand,
     test_op: *const InstructionSequenceTest_TestOperand,
 ) -> bool {
-    let test_op_is_reg: bool = (*test_op).type_ == InstructionSequenceTest::kFixedRegister
+    let test_op_is_reg = (*test_op).type_ == InstructionSequenceTest::kFixedRegister
         || (*test_op).type_ == InstructionSequenceTest::kRegister;
     (InstructionOperand::IsRegister(&raw const (*op).base.base) && test_op_is_reg)
         || (InstructionOperand::IsStackSlot(&raw const (*op).base.base) && !test_op_is_reg)
@@ -140,7 +131,7 @@ pub unsafe fn IsParallelMovePresent(
         as *const ParallelMove;
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        CmpHelperNE_mutrtcvoid_1ee9(
+        internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<ParallelMove>(
             &raw mut gtest_ar,
             c"nullptr".as_ptr(),
             c"moves".as_ptr(),
@@ -165,11 +156,10 @@ pub unsafe fn IsParallelMovePresent(
             }
         }
     }
-    let mut found_match: bool = false;
-    let range_1: *const ParallelMove = moves;
+    let mut found_match = false;
     for move_ in rt::values(
-        ZoneVector_MoveOperands_ptr::begin_const(range_1 as *const ZoneVector_MoveOperands_ptr),
-        ZoneVector_MoveOperands_ptr::end_const(range_1 as *const ZoneVector_MoveOperands_ptr),
+        ZoneVector::<*mut MoveOperands>::begin_const(moves as *const ZoneVector<*mut MoveOperands>),
+        ZoneVector::<*mut MoveOperands>::end_const(moves as *const ZoneVector<*mut MoveOperands>),
     ) {
         if MoveOperands::IsEliminated(move_) || MoveOperands::IsRedundant(move_) {
             continue;
@@ -242,7 +232,11 @@ impl RegisterAllocatorTest {
         rt::local!(info, OptimizedCompilationInfo);
         OptimizedCompilationInfo::ctor(
             info,
-            string_view { __data_: c"testing".as_ptr(), __size_: 7 },
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"testing".as_ptr(),
+                __size_: 7,
+                _of: std::marker::PhantomData,
+            },
             InstructionSequence::zone(sequence),
             code_kind::FOR_TESTING,
             builtin::NoBuiltinId,
@@ -278,7 +272,7 @@ impl RegisterAllocatorTest {
         let _data = rt::guard(data);
         PipelineData::InitializeCodegenComponent(
             data,
-            shared_ptr_OsrHelper::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            shared_ptr::<OsrHelper, *mut OsrHelper>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<JumpOptimizationInfo>(),
         );
         PipelineData::InitializeFrameData(data, std::ptr::null_mut::<CallDescriptor>());
@@ -391,7 +385,7 @@ pub unsafe fn start_RegisterAllocatorTest_CanAllocateThreeRegisters_Test_test_in
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_df4d);
-        string::ctor_0(t_1.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CanAllocateThreeRegisters".as_ptr(),
@@ -404,7 +398,7 @@ pub unsafe fn start_RegisterAllocatorTest_CanAllocateThreeRegisters_Test_test_in
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -413,16 +407,16 @@ pub unsafe fn start_RegisterAllocatorTest_CanAllocateThreeRegisters_Test_test_in
                 t_2.live()
             },
             GetTypeId_RegisterAllocatorTest(),
-            SuiteApiResolver_RegisterAllocatorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RegisterAllocatorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 108,
             ),
-            SuiteApiResolver_RegisterAllocatorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RegisterAllocatorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 108,
             ),
             unique_ptr_df4d::release({
-                *t_4.p() = make_unique_dd83();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegisterAllocatorTest_CanAllocateThreeRegisters_Test>>(TestFactoryImpl::<RegisterAllocatorTest_CanAllocateThreeRegisters_Test>::internal_new_fabc7411c76e9d19());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -550,9 +544,10 @@ impl RegisterAllocatorTest_CombineFPAliasingSimd128InactiveDouble_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         141,
                         string::to_string_view({
@@ -589,9 +584,10 @@ impl RegisterAllocatorTest_CombineFPAliasingSimd128InactiveDouble_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         142,
                         string::to_string_view({
@@ -621,7 +617,7 @@ pub unsafe fn start_RegisterAllocatorTest_CombineFPAliasingSimd128InactiveDouble
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9e3e);
-        string::ctor_0(t_1.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CombineFPAliasingSimd128InactiveDouble".as_ptr(),
@@ -634,7 +630,7 @@ pub unsafe fn start_RegisterAllocatorTest_CombineFPAliasingSimd128InactiveDouble
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -643,16 +639,20 @@ pub unsafe fn start_RegisterAllocatorTest_CombineFPAliasingSimd128InactiveDouble
                 t_2.live()
             },
             GetTypeId_RegisterAllocatorTest(),
-            SuiteApiResolver_RegisterAllocatorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RegisterAllocatorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 120,
             ),
-            SuiteApiResolver_RegisterAllocatorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RegisterAllocatorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 120,
             ),
             unique_ptr_9e3e::release({
-                *t_4.p() = make_unique_c0af();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<RegisterAllocatorTest_CombineFPAliasingSimd128InactiveDouble_Test>,
+                >(TestFactoryImpl::<
+                    RegisterAllocatorTest_CombineFPAliasingSimd128InactiveDouble_Test,
+                >::internal_new_9caf6());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -778,7 +778,7 @@ pub unsafe fn start_RegisterAllocatorTest_CanAllocateFPRegisters_Test_test_info_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e143);
-        string::ctor_0(t_1.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CanAllocateFPRegisters".as_ptr(),
@@ -791,7 +791,7 @@ pub unsafe fn start_RegisterAllocatorTest_CanAllocateFPRegisters_Test_test_info_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -800,16 +800,18 @@ pub unsafe fn start_RegisterAllocatorTest_CanAllocateFPRegisters_Test_test_info_
                 t_2.live()
             },
             GetTypeId_RegisterAllocatorTest(),
-            SuiteApiResolver_RegisterAllocatorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RegisterAllocatorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 145,
             ),
-            SuiteApiResolver_RegisterAllocatorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RegisterAllocatorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 145,
             ),
             unique_ptr_e143::release({
-                *t_4.p() = __Cr_make_unique_5aec_712_95aec();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegisterAllocatorTest_CanAllocateFPRegisters_Test>>(
+                    TestFactoryImpl::<RegisterAllocatorTest_CanAllocateFPRegisters_Test>::internal_new_14e18(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -932,7 +934,7 @@ pub unsafe fn start_RegisterAllocatorTest_SimpleLoop_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3ed1);
-        string::ctor_0(t_1.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimpleLoop".as_ptr(),
@@ -945,7 +947,7 @@ pub unsafe fn start_RegisterAllocatorTest_SimpleLoop_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -954,16 +956,20 @@ pub unsafe fn start_RegisterAllocatorTest_SimpleLoop_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_RegisterAllocatorTest(),
-            SuiteApiResolver_RegisterAllocatorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RegisterAllocatorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 158,
             ),
-            SuiteApiResolver_RegisterAllocatorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RegisterAllocatorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 158,
             ),
             unique_ptr_3ed1::release({
-                *t_4.p() = make_unique_f603();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<RegisterAllocatorTest_SimpleLoop_Test>>(TestFactoryImpl::<
+                        RegisterAllocatorTest_SimpleLoop_Test,
+                    >::internal_new_d7323(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1049,47 +1055,50 @@ impl RegisterAllocatorTest_SimpleBranch_Test {
 pub static RegisterAllocatorTest_SimpleBranch_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_RegisterAllocatorTest_SimpleBranch_Test_test_info_() {
-    *RegisterAllocatorTest_SimpleBranch_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_1ae9);
-        string::ctor_0(t_1.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"SimpleBranch".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *RegisterAllocatorTest_SimpleBranch_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_1ae9);
+            string::ctor_0(t_1.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"SimpleBranch".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        188,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_RegisterAllocatorTest(),
+                SuiteApiResolver::<RegisterAllocatorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                     188,
-                );
-                t_2.live()
-            },
-            GetTypeId_RegisterAllocatorTest(),
-            SuiteApiResolver_RegisterAllocatorTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                188,
-            ),
-            SuiteApiResolver_RegisterAllocatorTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                188,
-            ),
-            unique_ptr_1ae9::release({
-                *t_4.p() = make_unique_40c7();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<RegisterAllocatorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
+                    188,
+                ),
+                unique_ptr_1ae9::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegisterAllocatorTest_SimpleBranch_Test>>(
+                        TestFactoryImpl::<RegisterAllocatorTest_SimpleBranch_Test>::internal_new_3c571(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl RegisterAllocatorTest_SimpleBranch_Test {
@@ -1193,47 +1202,50 @@ impl RegisterAllocatorTest_SimpleDiamond_Test {
 pub static RegisterAllocatorTest_SimpleDiamond_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_RegisterAllocatorTest_SimpleDiamond_Test_test_info_() {
-    *RegisterAllocatorTest_SimpleDiamond_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_a8a0);
-        string::ctor_0(t_1.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"SimpleDiamond".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *RegisterAllocatorTest_SimpleDiamond_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_a8a0);
+            string::ctor_0(t_1.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"SimpleDiamond".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        205,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_RegisterAllocatorTest(),
+                SuiteApiResolver::<RegisterAllocatorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                     205,
-                );
-                t_2.live()
-            },
-            GetTypeId_RegisterAllocatorTest(),
-            SuiteApiResolver_RegisterAllocatorTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                205,
-            ),
-            SuiteApiResolver_RegisterAllocatorTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                205,
-            ),
-            unique_ptr_a8a0::release({
-                *t_4.p() = make_unique_4101();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<RegisterAllocatorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
+                    205,
+                ),
+                unique_ptr_a8a0::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegisterAllocatorTest_SimpleDiamond_Test>>(
+                        TestFactoryImpl::<RegisterAllocatorTest_SimpleDiamond_Test>::internal_new_cb78b(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl RegisterAllocatorTest_SimpleDiamond_Test {
@@ -1355,7 +1367,7 @@ pub unsafe fn start_RegisterAllocatorTest_SimpleDiamondPhi_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_6f3a_b6f3a);
-        string::ctor_0(t_1.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimpleDiamondPhi".as_ptr(),
@@ -1368,7 +1380,7 @@ pub unsafe fn start_RegisterAllocatorTest_SimpleDiamondPhi_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1377,16 +1389,18 @@ pub unsafe fn start_RegisterAllocatorTest_SimpleDiamondPhi_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_RegisterAllocatorTest(),
-            SuiteApiResolver_RegisterAllocatorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RegisterAllocatorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 224,
             ),
-            SuiteApiResolver_RegisterAllocatorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RegisterAllocatorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 224,
             ),
             __Cr_unique_ptr_6f3a_b6f3a::release({
-                *t_4.p() = make_unique_7039();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegisterAllocatorTest_SimpleDiamondPhi_Test>>(
+                    TestFactoryImpl::<RegisterAllocatorTest_SimpleDiamondPhi_Test>::internal_new_daa14(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1446,7 +1460,7 @@ impl RegisterAllocatorTest_DiamondManyPhis_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let kPhis: i32 = RegisterBase_Register_16::kNumRegisters as i32 * 2;
+        let kPhis = kNumRegisters as i32 * 2;
         InstructionSequenceTest::StartBlock(this as *mut InstructionSequenceTest, false);
         InstructionSequenceTest::EndBlock(
             this as *mut InstructionSequenceTest,
@@ -1547,7 +1561,7 @@ pub unsafe fn start_RegisterAllocatorTest_DiamondManyPhis_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fdb2);
-        string::ctor_0(t_1.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DiamondManyPhis".as_ptr(),
@@ -1560,7 +1574,7 @@ pub unsafe fn start_RegisterAllocatorTest_DiamondManyPhis_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1569,16 +1583,18 @@ pub unsafe fn start_RegisterAllocatorTest_DiamondManyPhis_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_RegisterAllocatorTest(),
-            SuiteApiResolver_RegisterAllocatorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RegisterAllocatorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 244,
             ),
-            SuiteApiResolver_RegisterAllocatorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RegisterAllocatorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 244,
             ),
             unique_ptr_fdb2::release({
-                *t_4.p() = __Cr_make_unique_bd2a_712_fbd2a();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegisterAllocatorTest_DiamondManyPhis_Test>>(
+                    TestFactoryImpl::<RegisterAllocatorTest_DiamondManyPhis_Test>::internal_new_48149(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1640,7 +1656,7 @@ impl RegisterAllocatorTest_DoubleDiamondManyRedundantPhis_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let kPhis: i32 = RegisterBase_Register_16::kNumRegisters as i32 * 2;
+        let kPhis = kNumRegisters as i32 * 2;
         // First diamond.
         InstructionSequenceTest::StartBlock(this as *mut InstructionSequenceTest, false);
         let mut vals: [InstructionSequenceTest_VReg; 32] = {
@@ -1772,7 +1788,7 @@ pub unsafe fn start_RegisterAllocatorTest_DoubleDiamondManyRedundantPhis_Test_te
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_0ef4_f0ef4);
-        string::ctor_0(t_1.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DoubleDiamondManyRedundantPhis".as_ptr(),
@@ -1785,7 +1801,7 @@ pub unsafe fn start_RegisterAllocatorTest_DoubleDiamondManyRedundantPhis_Test_te
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1794,16 +1810,20 @@ pub unsafe fn start_RegisterAllocatorTest_DoubleDiamondManyRedundantPhis_Test_te
                 t_2.live()
             },
             GetTypeId_RegisterAllocatorTest(),
-            SuiteApiResolver_RegisterAllocatorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RegisterAllocatorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 275,
             ),
-            SuiteApiResolver_RegisterAllocatorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RegisterAllocatorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 275,
             ),
             __Cr_unique_ptr_0ef4_f0ef4::release({
-                *t_4.p() = make_unique_af62();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<RegisterAllocatorTest_DoubleDiamondManyRedundantPhis_Test>,
+                >(TestFactoryImpl::<
+                    RegisterAllocatorTest_DoubleDiamondManyRedundantPhis_Test,
+                >::internal_new_d973f());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1967,7 +1987,7 @@ pub unsafe fn start_RegisterAllocatorTest_RegressionPhisNeedTooManyRegisters_Tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6778);
-        string::ctor_0(t_1.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RegressionPhisNeedTooManyRegisters".as_ptr(),
@@ -1980,7 +2000,7 @@ pub unsafe fn start_RegisterAllocatorTest_RegressionPhisNeedTooManyRegisters_Tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1989,16 +2009,20 @@ pub unsafe fn start_RegisterAllocatorTest_RegressionPhisNeedTooManyRegisters_Tes
                 t_2.live()
             },
             GetTypeId_RegisterAllocatorTest(),
-            SuiteApiResolver_RegisterAllocatorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RegisterAllocatorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 313,
             ),
-            SuiteApiResolver_RegisterAllocatorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RegisterAllocatorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 313,
             ),
             unique_ptr_6778::release({
-                *t_4.p() = make_unique_318e();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<RegisterAllocatorTest_RegressionPhisNeedTooManyRegisters_Test>,
+                >(TestFactoryImpl::<
+                    RegisterAllocatorTest_RegressionPhisNeedTooManyRegisters_Test,
+                >::internal_new_d556f());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2125,7 +2149,7 @@ pub unsafe fn start_RegisterAllocatorTest_SpillPhi_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_d2dc_dd2dc);
-        string::ctor_0(t_1.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SpillPhi".as_ptr(),
@@ -2138,7 +2162,7 @@ pub unsafe fn start_RegisterAllocatorTest_SpillPhi_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2147,16 +2171,20 @@ pub unsafe fn start_RegisterAllocatorTest_SpillPhi_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_RegisterAllocatorTest(),
-            SuiteApiResolver_RegisterAllocatorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RegisterAllocatorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 361,
             ),
-            SuiteApiResolver_RegisterAllocatorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RegisterAllocatorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 361,
             ),
             __Cr_unique_ptr_d2dc_dd2dc::release({
-                *t_4.p() = make_unique_2225();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<RegisterAllocatorTest_SpillPhi_Test>>(TestFactoryImpl::<
+                        RegisterAllocatorTest_SpillPhi_Test,
+                    >::internal_new_0fc8d(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2238,20 +2266,19 @@ impl RegisterAllocatorTest_MoveLotsOfConstants_Test {
             });
             *v_3
         };
-        for i in 0..RegisterBase_Register_16::kNumRegisters as i32 {
+        for i in 0..kNumRegisters as i32 {
             *(&raw mut call_ops as *mut InstructionSequenceTest_TestOperand).offset(i as isize) =
                 InstructionSequenceTest::Reg(
                     *(&raw mut constants as *mut InstructionSequenceTest_VReg).offset(i as isize),
                     i,
                 );
         }
-        for i in 0..RegisterBase_Register_16::kNumRegisters as i32 {
+        for i in 0..kNumRegisters as i32 {
             *(&raw mut call_ops as *mut InstructionSequenceTest_TestOperand)
-                .offset(i.wrapping_add(RegisterBase_Register_16::kNumRegisters as i32) as isize) =
-                InstructionSequenceTest::Slot(
-                    *(&raw mut constants as *mut InstructionSequenceTest_VReg).offset(i as isize),
-                    i,
-                );
+                .offset(i.wrapping_add(kNumRegisters as i32) as isize) = InstructionSequenceTest::Slot(
+                *(&raw mut constants as *mut InstructionSequenceTest_VReg).offset(i as isize),
+                i,
+            );
         }
         InstructionSequenceTest::EmitCall(
             this as *mut InstructionSequenceTest,
@@ -2272,7 +2299,7 @@ pub unsafe fn start_RegisterAllocatorTest_MoveLotsOfConstants_Test_test_info_() 
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d4d7);
-        string::ctor_0(t_1.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MoveLotsOfConstants".as_ptr(),
@@ -2285,7 +2312,7 @@ pub unsafe fn start_RegisterAllocatorTest_MoveLotsOfConstants_Test_test_info_() 
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2294,16 +2321,18 @@ pub unsafe fn start_RegisterAllocatorTest_MoveLotsOfConstants_Test_test_info_() 
                 t_2.live()
             },
             GetTypeId_RegisterAllocatorTest(),
-            SuiteApiResolver_RegisterAllocatorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RegisterAllocatorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 382,
             ),
-            SuiteApiResolver_RegisterAllocatorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RegisterAllocatorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 382,
             ),
             unique_ptr_d4d7::release({
-                *t_4.p() = make_unique_ff49();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegisterAllocatorTest_MoveLotsOfConstants_Test>>(
+                    TestFactoryImpl::<RegisterAllocatorTest_MoveLotsOfConstants_Test>::internal_new_01a73(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2422,7 +2451,7 @@ pub unsafe fn start_RegisterAllocatorTest_SplitBeforeInstruction_Test_test_info_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f81f);
-        string::ctor_0(t_1.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SplitBeforeInstruction".as_ptr(),
@@ -2435,7 +2464,7 @@ pub unsafe fn start_RegisterAllocatorTest_SplitBeforeInstruction_Test_test_info_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2444,16 +2473,18 @@ pub unsafe fn start_RegisterAllocatorTest_SplitBeforeInstruction_Test_test_info_
                 t_2.live()
             },
             GetTypeId_RegisterAllocatorTest(),
-            SuiteApiResolver_RegisterAllocatorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RegisterAllocatorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 401,
             ),
-            SuiteApiResolver_RegisterAllocatorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RegisterAllocatorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 401,
             ),
             unique_ptr_f81f::release({
-                *t_4.p() = __Cr_make_unique_ea57_712_dea57();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegisterAllocatorTest_SplitBeforeInstruction_Test>>(
+                    TestFactoryImpl::<RegisterAllocatorTest_SplitBeforeInstruction_Test>::internal_new_5c4e7(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2572,7 +2603,7 @@ pub unsafe fn start_RegisterAllocatorTest_SplitBeforeInstruction2_Test_test_info
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_85ac);
-        string::ctor_0(t_1.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SplitBeforeInstruction2".as_ptr(),
@@ -2585,7 +2616,7 @@ pub unsafe fn start_RegisterAllocatorTest_SplitBeforeInstruction2_Test_test_info
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2594,16 +2625,18 @@ pub unsafe fn start_RegisterAllocatorTest_SplitBeforeInstruction2_Test_test_info
                 t_2.live()
             },
             GetTypeId_RegisterAllocatorTest(),
-            SuiteApiResolver_RegisterAllocatorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RegisterAllocatorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 426,
             ),
-            SuiteApiResolver_RegisterAllocatorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RegisterAllocatorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 426,
             ),
             unique_ptr_85ac::release({
-                *t_4.p() = __Cr_make_unique_4782_712_64782();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegisterAllocatorTest_SplitBeforeInstruction2_Test>>(
+                    TestFactoryImpl::<RegisterAllocatorTest_SplitBeforeInstruction2_Test>::internal_new_8ada1(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2795,7 +2828,7 @@ pub unsafe fn start_RegisterAllocatorTest_NestedDiamondPhiMerge_Test_test_info_(
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9cd2);
-        string::ctor_0(t_1.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NestedDiamondPhiMerge".as_ptr(),
@@ -2808,7 +2841,7 @@ pub unsafe fn start_RegisterAllocatorTest_NestedDiamondPhiMerge_Test_test_info_(
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2817,16 +2850,18 @@ pub unsafe fn start_RegisterAllocatorTest_NestedDiamondPhiMerge_Test_test_info_(
                 t_2.live()
             },
             GetTypeId_RegisterAllocatorTest(),
-            SuiteApiResolver_RegisterAllocatorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RegisterAllocatorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 450,
             ),
-            SuiteApiResolver_RegisterAllocatorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RegisterAllocatorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 450,
             ),
             unique_ptr_9cd2::release({
-                *t_4.p() = __Cr_make_unique_a6e2_712_3a6e2();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegisterAllocatorTest_NestedDiamondPhiMerge_Test>>(
+                    TestFactoryImpl::<RegisterAllocatorTest_NestedDiamondPhiMerge_Test>::internal_new_70c8f(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3020,7 +3055,7 @@ pub unsafe fn start_RegisterAllocatorTest_NestedDiamondPhiMergeDifferent_Test_te
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6f29);
-        string::ctor_0(t_1.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NestedDiamondPhiMergeDifferent".as_ptr(),
@@ -3033,7 +3068,7 @@ pub unsafe fn start_RegisterAllocatorTest_NestedDiamondPhiMergeDifferent_Test_te
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3042,16 +3077,20 @@ pub unsafe fn start_RegisterAllocatorTest_NestedDiamondPhiMergeDifferent_Test_te
                 t_2.live()
             },
             GetTypeId_RegisterAllocatorTest(),
-            SuiteApiResolver_RegisterAllocatorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RegisterAllocatorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 496,
             ),
-            SuiteApiResolver_RegisterAllocatorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RegisterAllocatorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 496,
             ),
             unique_ptr_6f29::release({
-                *t_4.p() = make_unique_717a();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<RegisterAllocatorTest_NestedDiamondPhiMergeDifferent_Test>,
+                >(TestFactoryImpl::<
+                    RegisterAllocatorTest_NestedDiamondPhiMergeDifferent_Test,
+                >::internal_new_e7f59());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3179,7 +3218,7 @@ pub unsafe fn start_RegisterAllocatorTest_RegressionSplitBeforeAndMove_Test_test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_77fc);
-        string::ctor_0(t_1.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RegressionSplitBeforeAndMove".as_ptr(),
@@ -3192,7 +3231,7 @@ pub unsafe fn start_RegisterAllocatorTest_RegressionSplitBeforeAndMove_Test_test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3201,16 +3240,18 @@ pub unsafe fn start_RegisterAllocatorTest_RegressionSplitBeforeAndMove_Test_test
                 t_2.live()
             },
             GetTypeId_RegisterAllocatorTest(),
-            SuiteApiResolver_RegisterAllocatorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RegisterAllocatorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 542,
             ),
-            SuiteApiResolver_RegisterAllocatorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RegisterAllocatorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 542,
             ),
             unique_ptr_77fc::release({
-                *t_4.p() = make_unique_98e5();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegisterAllocatorTest_RegressionSplitBeforeAndMove_Test>>(
+                    TestFactoryImpl::<RegisterAllocatorTest_RegressionSplitBeforeAndMove_Test>::internal_new_0f722(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3297,7 +3338,7 @@ pub unsafe fn start_RegisterAllocatorTest_RegressionSpillTwice_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_6efe_66efe);
-        string::ctor_0(t_1.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RegressionSpillTwice".as_ptr(),
@@ -3310,7 +3351,7 @@ pub unsafe fn start_RegisterAllocatorTest_RegressionSpillTwice_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3319,16 +3360,18 @@ pub unsafe fn start_RegisterAllocatorTest_RegressionSpillTwice_Test_test_info_()
                 t_2.live()
             },
             GetTypeId_RegisterAllocatorTest(),
-            SuiteApiResolver_RegisterAllocatorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RegisterAllocatorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 568,
             ),
-            SuiteApiResolver_RegisterAllocatorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RegisterAllocatorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 568,
             ),
             __Cr_unique_ptr_6efe_66efe::release({
-                *t_4.p() = make_unique_d5ce();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegisterAllocatorTest_RegressionSpillTwice_Test>>(
+                    TestFactoryImpl::<RegisterAllocatorTest_RegressionSpillTwice_Test>::internal_new_678c9(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3488,7 +3531,7 @@ pub unsafe fn start_RegisterAllocatorTest_RegressionLoadConstantBeforeSpill_Test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_81de);
-        string::ctor_0(t_1.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RegressionLoadConstantBeforeSpill".as_ptr(),
@@ -3501,7 +3544,7 @@ pub unsafe fn start_RegisterAllocatorTest_RegressionLoadConstantBeforeSpill_Test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3510,16 +3553,20 @@ pub unsafe fn start_RegisterAllocatorTest_RegressionLoadConstantBeforeSpill_Test
                 t_2.live()
             },
             GetTypeId_RegisterAllocatorTest(),
-            SuiteApiResolver_RegisterAllocatorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RegisterAllocatorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 577,
             ),
-            SuiteApiResolver_RegisterAllocatorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RegisterAllocatorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 577,
             ),
             unique_ptr_81de::release({
-                *t_4.p() = make_unique_8d91();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<RegisterAllocatorTest_RegressionLoadConstantBeforeSpill_Test>,
+                >(TestFactoryImpl::<
+                    RegisterAllocatorTest_RegressionLoadConstantBeforeSpill_Test,
+                >::internal_new_941cc());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3642,7 +3689,7 @@ pub unsafe fn start_RegisterAllocatorTest_DiamondWithCallFirstBlock_Test_test_in
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3646);
-        string::ctor_0(t_1.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DiamondWithCallFirstBlock".as_ptr(),
@@ -3655,7 +3702,7 @@ pub unsafe fn start_RegisterAllocatorTest_DiamondWithCallFirstBlock_Test_test_in
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3664,16 +3711,18 @@ pub unsafe fn start_RegisterAllocatorTest_DiamondWithCallFirstBlock_Test_test_in
                 t_2.live()
             },
             GetTypeId_RegisterAllocatorTest(),
-            SuiteApiResolver_RegisterAllocatorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RegisterAllocatorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 611,
             ),
-            SuiteApiResolver_RegisterAllocatorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RegisterAllocatorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 611,
             ),
             unique_ptr_3646::release({
-                *t_4.p() = make_unique_c002();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegisterAllocatorTest_DiamondWithCallFirstBlock_Test>>(
+                    TestFactoryImpl::<RegisterAllocatorTest_DiamondWithCallFirstBlock_Test>::internal_new_a497d(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3797,7 +3846,7 @@ pub unsafe fn start_RegisterAllocatorTest_DiamondWithCallSecondBlock_Test_test_i
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_9a20_f9a20);
-        string::ctor_0(t_1.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DiamondWithCallSecondBlock".as_ptr(),
@@ -3810,7 +3859,7 @@ pub unsafe fn start_RegisterAllocatorTest_DiamondWithCallSecondBlock_Test_test_i
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3819,16 +3868,18 @@ pub unsafe fn start_RegisterAllocatorTest_DiamondWithCallSecondBlock_Test_test_i
                 t_2.live()
             },
             GetTypeId_RegisterAllocatorTest(),
-            SuiteApiResolver_RegisterAllocatorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RegisterAllocatorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 631,
             ),
-            SuiteApiResolver_RegisterAllocatorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RegisterAllocatorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 631,
             ),
             __Cr_unique_ptr_9a20_f9a20::release({
-                *t_4.p() = make_unique_e8f5();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegisterAllocatorTest_DiamondWithCallSecondBlock_Test>>(
+                    TestFactoryImpl::<RegisterAllocatorTest_DiamondWithCallSecondBlock_Test>::internal_new_73f73(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3989,9 +4040,10 @@ impl RegisterAllocatorTest_SingleDeferredBlockSpill_Test {
                     AssertHelper::ctor_string_view(
                         t_6.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         682,
                         string::to_string_view({
@@ -4021,7 +4073,7 @@ pub unsafe fn start_RegisterAllocatorTest_SingleDeferredBlockSpill_Test_test_inf
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ec58);
-        string::ctor_0(t_1.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleDeferredBlockSpill".as_ptr(),
@@ -4034,7 +4086,7 @@ pub unsafe fn start_RegisterAllocatorTest_SingleDeferredBlockSpill_Test_test_inf
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4043,16 +4095,18 @@ pub unsafe fn start_RegisterAllocatorTest_SingleDeferredBlockSpill_Test_test_inf
                 t_2.live()
             },
             GetTypeId_RegisterAllocatorTest(),
-            SuiteApiResolver_RegisterAllocatorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RegisterAllocatorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 651,
             ),
-            SuiteApiResolver_RegisterAllocatorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RegisterAllocatorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 651,
             ),
             unique_ptr_ec58::release({
-                *t_4.p() = __Cr_make_unique_c528_712_fc528();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RegisterAllocatorTest_SingleDeferredBlockSpill_Test>>(
+                    TestFactoryImpl::<RegisterAllocatorTest_SingleDeferredBlockSpill_Test>::internal_new_b1a39(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4235,9 +4289,10 @@ impl RegisterAllocatorTest_ValidMultipleDeferredBlockSpills_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         729,
                         string::to_string_view({
@@ -4271,9 +4326,10 @@ impl RegisterAllocatorTest_ValidMultipleDeferredBlockSpills_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         731,
                         string::to_string_view({
@@ -4310,9 +4366,10 @@ impl RegisterAllocatorTest_ValidMultipleDeferredBlockSpills_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         733,
                         string::to_string_view({
@@ -4346,9 +4403,10 @@ impl RegisterAllocatorTest_ValidMultipleDeferredBlockSpills_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         736,
                         string::to_string_view({
@@ -4385,9 +4443,10 @@ impl RegisterAllocatorTest_ValidMultipleDeferredBlockSpills_Test {
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         738,
                         string::to_string_view({
@@ -4442,7 +4501,7 @@ pub unsafe fn start_RegisterAllocatorTest_ValidMultipleDeferredBlockSpills_Test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6b40);
-        string::ctor_0(t_1.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ValidMultipleDeferredBlockSpills".as_ptr(),
@@ -4455,7 +4514,7 @@ pub unsafe fn start_RegisterAllocatorTest_ValidMultipleDeferredBlockSpills_Test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4464,16 +4523,20 @@ pub unsafe fn start_RegisterAllocatorTest_ValidMultipleDeferredBlockSpills_Test_
                 t_2.live()
             },
             GetTypeId_RegisterAllocatorTest(),
-            SuiteApiResolver_RegisterAllocatorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RegisterAllocatorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 685,
             ),
-            SuiteApiResolver_RegisterAllocatorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RegisterAllocatorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 685,
             ),
             unique_ptr_6b40::release({
-                *t_4.p() = make_unique_55ba();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<RegisterAllocatorTest_ValidMultipleDeferredBlockSpills_Test>,
+                >(TestFactoryImpl::<
+                    RegisterAllocatorTest_ValidMultipleDeferredBlockSpills_Test,
+                >::internal_new_01f65());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4504,7 +4567,7 @@ pub static kParameterTypes: rt::Const<[ParameterType; 4]> = rt::Const::new([
 #[derive(Clone, Copy)]
 pub struct SlotConstraintTest {
     pub base_RegisterAllocatorTest: RegisterAllocatorTest,
-    pub base_WithParamInterface_tuple_ParameterType_i32: WithParamInterface_tuple_ParameterType_i32,
+    pub base_WithParamInterface_tuple_ParameterType_i32: WithParamInterface<tuple_ParameterType_i32>,
 }
 
 #[repr(C)]
@@ -4521,7 +4584,7 @@ pub struct SlotConstraintTest_vtable {
 
 pub static SlotConstraintTest_VTABLE: rt::Const<(
     rt::VTable<SlotConstraintTest_vtable>,
-    rt::VTable<WithParamInterface_tuple_ParameterType_i32_vtable>,
+    rt::VTable<WithParamInterface_vtable<tuple_ParameterType_i32>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -4544,12 +4607,13 @@ pub static SlotConstraintTest_VTABLE: rt::Const<(
     rt::VTable {
         offset_to_top: -328,
         type_info: std::ptr::null(),
-        slots: WithParamInterface_tuple_ParameterType_i32_vtable {
+        slots: WithParamInterface_vtable::<tuple_ParameterType_i32> {
             destroy: |p0| unsafe { SlotConstraintTest::dtor((p0 as *mut u8).sub(328) as *mut SlotConstraintTest) },
             delete: |p0| unsafe {
                 SlotConstraintTest::dtor((p0 as *mut u8).sub(328) as *mut SlotConstraintTest);
                 rt::operator_delete((p0 as *mut u8).sub(328) as *mut rt::c_void);
             },
+            _of: std::marker::PhantomData,
         },
     },
 ));
@@ -4558,7 +4622,8 @@ impl SlotConstraintTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         RegisterAllocatorTest::ctor(this as *mut RegisterAllocatorTest);
-        (*this).base_WithParamInterface_tuple_ParameterType_i32 = WithParamInterface_tuple_ParameterType_i32::new();
+        (*this).base_WithParamInterface_tuple_ParameterType_i32 =
+            WithParamInterface::<tuple_ParameterType_i32>::testing_new_bed13();
         *(this as *mut *const rt::Table) = &raw const SlotConstraintTest_VTABLE.0.0.slots as *const rt::Table;
         (*this).base_WithParamInterface_tuple_ParameterType_i32.vptr =
             &raw const SlotConstraintTest_VTABLE.0.1.slots as *const rt::Table;
@@ -4566,7 +4631,7 @@ impl SlotConstraintTest {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithParamInterface_tuple_ParameterType_i32::dtor(
+        WithParamInterface::<tuple_ParameterType_i32>::testing_dtor_81c3a(
             &raw mut (*this).base_WithParamInterface_tuple_ParameterType_i32,
         );
         RegisterAllocatorTest::dtor(this as *mut RegisterAllocatorTest);
@@ -4576,12 +4641,12 @@ impl SlotConstraintTest {
 
     #[inline]
     pub unsafe fn parameter_type(this: *const Self) -> ParameterType {
-        *get_0_ParameterType_i32(WithParamInterface_tuple_ParameterType_i32::GetParam())
+        *get_0_ParameterType_i32(WithParamInterface::<tuple_ParameterType_i32>::testing_GetParam_2f15b())
     }
 
     #[inline]
     pub unsafe fn variant(this: *const Self) -> i32 {
-        *get_1_ParameterType_i32(WithParamInterface_tuple_ParameterType_i32::GetParam())
+        *get_1_ParameterType_i32(WithParamInterface::<tuple_ParameterType_i32>::testing_GetParam_2f15b())
     }
 }
 
@@ -4605,7 +4670,7 @@ pub struct SlotConstraintTest_SlotConstraint_Test_vtable {
 
 pub static SlotConstraintTest_SlotConstraint_Test_VTABLE: rt::Const<(
     rt::VTable<SlotConstraintTest_SlotConstraint_Test_vtable>,
-    rt::VTable<WithParamInterface_tuple_ParameterType_i32_vtable>,
+    rt::VTable<WithParamInterface_vtable<tuple_ParameterType_i32>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -4628,7 +4693,7 @@ pub static SlotConstraintTest_SlotConstraint_Test_VTABLE: rt::Const<(
     rt::VTable {
         offset_to_top: -328,
         type_info: std::ptr::null(),
-        slots: WithParamInterface_tuple_ParameterType_i32_vtable {
+        slots: WithParamInterface_vtable::<tuple_ParameterType_i32> {
             destroy: |p0| unsafe {
                 SlotConstraintTest_SlotConstraint_Test::dtor(
                     (p0 as *mut u8).sub(328) as *mut SlotConstraintTest_SlotConstraint_Test
@@ -4640,6 +4705,7 @@ pub static SlotConstraintTest_SlotConstraint_Test_VTABLE: rt::Const<(
                 );
                 rt::operator_delete((p0 as *mut u8).sub(328) as *mut rt::c_void);
             },
+            _of: std::marker::PhantomData,
         },
     },
 ));
@@ -4653,51 +4719,22 @@ impl SlotConstraintTest_SlotConstraint_Test {
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_6, string);
             rt::temp!(t_5, CodeLocation);
-            ParameterizedTestSuiteInfo_SlotConstraintTest::AddTestPattern(
-                ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_SlotConstraintTest(
-                    UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
-                    {
-                        string::ctor_0(t_1.p(), c"SlotConstraintTest".as_ptr(), rt::zeroed!(allocator_i8));
-                        t_1.live()
-                    },
-                    {
-                        CodeLocation::ctor_string(
-                            t_2.p(),
-                            {
-                                string::ctor_0(
-                                    t_3.p(),
-                                    c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                                    rt::zeroed!(allocator_i8),
-                                );
-                                t_3.live()
-                            },
-                            770,
-                        );
-                        t_2.live()
-                    },
-                ),
-                c"SlotConstraintTest".as_ptr(),
-                c"SlotConstraint".as_ptr(),
-                rt::new_at(
-                    rt::operator_new(size_of::<TestMetaFactory_b6e3>()) as *mut TestMetaFactory_b6e3,
-                    TestMetaFactory_b6e3::new(),
-                ) as *mut TestMetaFactoryBase_tuple_ParameterType_i32,
-                {
-                    CodeLocation::ctor_string(
-                        t_5.p(),
-                        {
-                            string::ctor_0(
-                                t_6.p(),
-                                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator_i8),
-                            );
-                            t_6.live()
-                        },
-                        770,
-                    );
-                    t_5.live()
-                },
-            );
+            ParameterizedTestSuiteInfo::<SlotConstraintTest, tuple_ParameterType_i32>::AddTestPattern_TestMetaFactoryBase_tuple_ParameterType_i32_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_SlotConstraintTest(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
+                string::ctor_0(t_1.p(), c"SlotConstraintTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_1.live()
+            }, {
+                CodeLocation::ctor_string(t_2.p(), {
+                    string::ctor_0(t_3.p(), c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    t_3.live()
+                }, 770);
+                t_2.live()
+            }), c"SlotConstraintTest".as_ptr(), c"SlotConstraint".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, tuple_ParameterType_i32>>()) as *mut TestMetaFactory<Self, tuple_ParameterType_i32>, TestMetaFactory::<Self, tuple_ParameterType_i32>::internal_new_6f7eb()) as *mut TestMetaFactoryBase<tuple_ParameterType_i32>, {
+                CodeLocation::ctor_string(t_5.p(), {
+                    string::ctor_0(t_6.p(), c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    t_6.live()
+                }, 770);
+                t_5.live()
+            });
         }
         0
     }
@@ -4827,13 +4864,13 @@ impl SlotConstraintTest_SlotConstraint_Test {
 
 pub unsafe fn gtest_RegisterAllocatorTestSlotConstraintTest_EvalGenerateName_(
     ret: *mut string,
-    info: *const TestParamInfo_tuple_ParameterType_i32,
+    info: *const TestParamInfo<tuple_ParameterType_i32>,
 ) {
     if AlwaysFalse() {
-        let mut t = rt::room!(tuple_6035);
+        let mut t = rt::room!(__Cr_tuple_39ed7<CartesianProductHolder_66c7>);
         {
-            rt::temp!(t_2, ParamGenerator_ParameterType);
-            rt::temp!(t_3, ParamGenerator_i32);
+            rt::temp!(t_2, ParamGenerator<i32>);
+            rt::temp!(t_3, ParamGenerator<i32>);
             rt::temp!(t_1, CartesianProductHolder_66c7);
             Combine_b8bc(
                 t_1.p(),
@@ -4850,15 +4887,15 @@ pub unsafe fn gtest_RegisterAllocatorTestSlotConstraintTest_EvalGenerateName_(
         }
         let _t = rt::guard(&raw mut t);
     }
-    DefaultParamName_tuple_ParameterType_i32(ret, *info);
+    internal_DefaultParamName_T_384_a79d7::<tuple_ParameterType_i32>(ret, *info);
 }
 
 pub unsafe fn gtest_RegisterAllocatorTestSlotConstraintTest_EvalGenerator_(
-    ret: *mut ParamGenerator_tuple_ParameterType_i32,
+    ret: *mut ParamGenerator<tuple_ParameterType_i32>,
 ) {
     {
-        rt::temp!(t_2, ParamGenerator_ParameterType);
-        rt::temp!(t_3, ParamGenerator_i32);
+        rt::temp!(t_2, ParamGenerator<i32>);
+        rt::temp!(t_3, ParamGenerator<i32>);
         rt::temp!(t_1, CartesianProductHolder_66c7);
         Combine_b8bc(
             t_1.p(),
@@ -4883,11 +4920,11 @@ pub unsafe fn start_gtest_RegisterAllocatorTestSlotConstraintTest_dummy_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, string);
-        ParameterizedTestSuiteInfo_SlotConstraintTest::AddTestSuiteInstantiation(
+        ParameterizedTestSuiteInfo::<SlotConstraintTest, tuple_ParameterType_i32>::AddTestSuiteInstantiation(
             ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_SlotConstraintTest(
                 UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
                 {
-                    string::ctor_0(t_1.p(), c"SlotConstraintTest".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_1.p(), c"SlotConstraintTest".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 {
@@ -4897,7 +4934,7 @@ pub unsafe fn start_gtest_RegisterAllocatorTestSlotConstraintTest_dummy_() {
                             string::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator_i8),
+                                rt::zeroed!(allocator<i8>),
                             );
                             t_3.live()
                         },
@@ -4907,7 +4944,7 @@ pub unsafe fn start_gtest_RegisterAllocatorTestSlotConstraintTest_dummy_() {
                 },
             ),
             {
-                string::ctor_0(t_4.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_4.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_4.live()
             },
             Some(gtest_RegisterAllocatorTestSlotConstraintTest_EvalGenerator_),
@@ -5093,7 +5130,7 @@ pub unsafe fn start_RegisterAllocatorTest_AllocateBlockedRegDeferredClampBelowSt
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c217);
-        string::ctor_0(t_1.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllocateBlockedRegDeferredClampBelowStart".as_ptr(),
@@ -5106,7 +5143,7 @@ pub unsafe fn start_RegisterAllocatorTest_AllocateBlockedRegDeferredClampBelowSt
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5115,16 +5152,20 @@ pub unsafe fn start_RegisterAllocatorTest_AllocateBlockedRegDeferredClampBelowSt
                 t_2.live()
             },
             GetTypeId_RegisterAllocatorTest(),
-            SuiteApiResolver_RegisterAllocatorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RegisterAllocatorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 818,
             ),
-            SuiteApiResolver_RegisterAllocatorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RegisterAllocatorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 818,
             ),
             unique_ptr_c217::release({
-                *t_4.p() = make_unique_946c();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<RegisterAllocatorTest_AllocateBlockedRegDeferredClampBelowStart_Test>,
+                >(TestFactoryImpl::<
+                    RegisterAllocatorTest_AllocateBlockedRegDeferredClampBelowStart_Test,
+                >::internal_new_c833e());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5301,9 +5342,10 @@ impl RegisterAllocatorTest_TaggedConstantSlotReferenceMap_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         904,
                         string::to_string_view({
@@ -5338,9 +5380,10 @@ impl RegisterAllocatorTest_TaggedConstantSlotReferenceMap_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         905,
                         string::to_string_view({
@@ -5375,9 +5418,10 @@ impl RegisterAllocatorTest_TaggedConstantSlotReferenceMap_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         906,
                         string::to_string_view({
@@ -5412,9 +5456,10 @@ impl RegisterAllocatorTest_TaggedConstantSlotReferenceMap_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         907,
                         string::to_string_view({
@@ -5449,9 +5494,10 @@ impl RegisterAllocatorTest_TaggedConstantSlotReferenceMap_Test {
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         908,
                         string::to_string_view({
@@ -5489,9 +5535,10 @@ impl RegisterAllocatorTest_TaggedConstantSlotReferenceMap_Test {
                     AssertHelper::ctor_string_view(
                         t_23.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         913,
                         string::to_string_view({
@@ -5528,9 +5575,10 @@ impl RegisterAllocatorTest_TaggedConstantSlotReferenceMap_Test {
                     AssertHelper::ctor_string_view(
                         t_27.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         914,
                         string::to_string_view({
@@ -5567,9 +5615,10 @@ impl RegisterAllocatorTest_TaggedConstantSlotReferenceMap_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         915,
                         string::to_string_view({
@@ -5607,9 +5656,10 @@ impl RegisterAllocatorTest_TaggedConstantSlotReferenceMap_Test {
                     AssertHelper::ctor_string_view(
                         t_35.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         916,
                         string::to_string_view({
@@ -5646,9 +5696,10 @@ impl RegisterAllocatorTest_TaggedConstantSlotReferenceMap_Test {
                     AssertHelper::ctor_string_view(
                         t_39.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         917,
                         string::to_string_view({
@@ -5685,9 +5736,10 @@ impl RegisterAllocatorTest_TaggedConstantSlotReferenceMap_Test {
                     AssertHelper::ctor_string_view(
                         t_43.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         918,
                         string::to_string_view({
@@ -5724,9 +5776,10 @@ impl RegisterAllocatorTest_TaggedConstantSlotReferenceMap_Test {
                     AssertHelper::ctor_string_view(
                         t_47.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         919,
                         string::to_string_view({
@@ -5763,9 +5816,10 @@ impl RegisterAllocatorTest_TaggedConstantSlotReferenceMap_Test {
                     AssertHelper::ctor_string_view(
                         t_51.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                             __size_: 69,
+                            _of: std::marker::PhantomData,
                         },
                         920,
                         string::to_string_view({
@@ -6075,7 +6129,7 @@ pub unsafe fn start_RegisterAllocatorTest_TaggedConstantSlotReferenceMap_Test_te
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d996);
-        string::ctor_0(t_1.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TaggedConstantSlotReferenceMap".as_ptr(),
@@ -6088,7 +6142,7 @@ pub unsafe fn start_RegisterAllocatorTest_TaggedConstantSlotReferenceMap_Test_te
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6097,16 +6151,20 @@ pub unsafe fn start_RegisterAllocatorTest_TaggedConstantSlotReferenceMap_Test_te
                 t_2.live()
             },
             GetTypeId_RegisterAllocatorTest(),
-            SuiteApiResolver_RegisterAllocatorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<RegisterAllocatorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 860,
             ),
-            SuiteApiResolver_RegisterAllocatorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<RegisterAllocatorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
                 860,
             ),
             unique_ptr_d996::release({
-                *t_4.p() = make_unique_030b();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<RegisterAllocatorTest_TaggedConstantSlotReferenceMap_Test>,
+                >(TestFactoryImpl::<
+                    RegisterAllocatorTest_TaggedConstantSlotReferenceMap_Test,
+                >::internal_new_a452d());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6127,7 +6185,11 @@ pub struct RegisterAllocatorTest_TaggedConstantSlotReferenceMap_Test_TestBody_La
 impl RegisterAllocatorTest_TaggedConstantSlotReferenceMap_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, call: *const Instruction, op: *const InstructionOperand) -> isize {
-        let refs: *const InstructionOperandVector = ReferenceMap::reference_operands(Instruction::reference_map(call));
-        count_efdd(InstructionOperandVector::begin_const(refs), InstructionOperandVector::end_const(refs), op)
+        let refs = ReferenceMap::reference_operands(Instruction::reference_map(call));
+        count_efdd(
+            ZoneVector::<InstructionOperand>::begin_const(refs),
+            ZoneVector::<InstructionOperand>::end_const(refs),
+            op,
+        )
     }
 }

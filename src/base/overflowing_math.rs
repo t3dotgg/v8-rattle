@@ -8,7 +8,7 @@
 pub unsafe fn AddWithWraparound_i16(a: i16, b: i16) -> i16 {
     let a_unsigned = a as u16;
     let b_unsigned = b as u16;
-    let result: u16 = a_unsigned.wrapping_add(b_unsigned);
+    let result = a_unsigned.wrapping_add(b_unsigned);
     result as i16
 }
 
@@ -16,7 +16,7 @@ pub unsafe fn AddWithWraparound_i16(a: i16, b: i16) -> i16 {
 pub unsafe fn AddWithWraparound_i8(a: i8, b: i8) -> i8 {
     let a_unsigned = a as u8;
     let b_unsigned = b as u8;
-    let result: u8 = a_unsigned.wrapping_add(b_unsigned);
+    let result = a_unsigned.wrapping_add(b_unsigned);
     result as i8
 }
 
@@ -24,7 +24,7 @@ pub unsafe fn AddWithWraparound_i8(a: i8, b: i8) -> i8 {
 pub unsafe fn SubWithWraparound_i16(a: i16, b: i16) -> i16 {
     let a_unsigned = a as u16;
     let b_unsigned = b as u16;
-    let result: u16 = a_unsigned.wrapping_sub(b_unsigned);
+    let result = a_unsigned.wrapping_sub(b_unsigned);
     result as i16
 }
 
@@ -32,7 +32,7 @@ pub unsafe fn SubWithWraparound_i16(a: i16, b: i16) -> i16 {
 pub unsafe fn SubWithWraparound_i8(a: i8, b: i8) -> i8 {
     let a_unsigned = a as u8;
     let b_unsigned = b as u8;
-    let result: u8 = a_unsigned.wrapping_sub(b_unsigned);
+    let result = a_unsigned.wrapping_sub(b_unsigned);
     result as i8
 }
 
@@ -42,7 +42,7 @@ pub unsafe fn SubWithWraparound_i8(a: i8, b: i8) -> i8 {
 pub unsafe fn MulWithWraparound_i16(a: i16, b: i16) -> i16 {
     let a_unsigned = a as u32;
     let b_unsigned = b as u32;
-    let result: u32 = a_unsigned.wrapping_mul(b_unsigned);
+    let result = a_unsigned.wrapping_mul(b_unsigned);
     result as i16
 }
 

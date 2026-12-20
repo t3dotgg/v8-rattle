@@ -14,19 +14,19 @@ use crate::lib::__locale_dir::ctype::ctype_i8;
 use crate::lib::__locale_dir::ctype_base::ctype_base;
 use crate::lib::__locale_dir::locale::{locale, use_facet_ctype_i8};
 use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__type_traits::make_unsigned::__to_unsigned_like_isize;
 use crate::lib::ios::{ios, ios_base};
 use crate::lib::istream::{istream, istream_sentry};
 use crate::lib::streambuf::streambuf;
 use crate::lib::string::string;
-use crate::src::copies::lib::__type_traits::make_unsigned::__to_unsigned_like_isize;
 
 pub unsafe fn op_shr_i8_char_traits_i8_allocator_i8(__is: *mut istream, __str: *mut string) -> *mut istream {
-    let mut state: u32 = ios_base::goodbit;
+    let mut state = ios_base::goodbit;
     let sen = istream_sentry::new(__is, false);
     if istream_sentry::to_bool(&raw const sen) {
         string::clear(__str);
         let width = ios_base::width(rt::virtual_base_const::<istream, ios_base>(__is, -3));
-        let max_size = string::max_size(__str);
+        let max_size = string::__Cr_max_size_const_cb217(__str);
         let n: usize = if width <= 0 {
             max_size
         } else if __to_unsigned_like_isize(width) < max_size {

@@ -4,47 +4,46 @@
 //
 // From test/unittests/wasm/module-decoder-table64-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_5d75, unique_ptr_64e7, unique_ptr_fd73};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::{vector_JsType, vector_WasmTable};
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::src::base::enum_set::EnumSet_WasmDetectedFeature_usize;
+use crate::lib::string_view::basic_string_view;
+use crate::src::base::enum_set::EnumSet;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::vector::VectorOf_vector_u8_ref;
+use crate::src::base::vector::base_VectorOf_T_256_c0fd9;
 use crate::src::common::globals::{kMaxUInt64, kMaxUInt64_};
-use crate::src::copies::lib::__iterator::wrap_iter::__wrap_iter_const_u8_ptr;
-use crate::src::copies::lib::__vector::vector::{vector_WasmTable, vector_u8};
-use crate::src::copies::lib::initializer_list::initializer_list_u8;
 use crate::src::wasm::module_decoder::DecodeWasmModule;
 use crate::src::wasm::wasm_constants::{
     kExternRefCode, kExternalTable, kFuncRefCode, kImportSectionCode, kMemory64NoMaximum, kMemory64WithMaximum,
     kTableSectionCode, kWasmMagic, kWasmVersion,
 };
-use crate::src::wasm::wasm_features::{WasmDetectedFeatures, WasmEnabledFeatures};
+use crate::src::wasm::wasm_features::{WasmDetectedFeature, WasmDetectedFeatures, WasmEnabledFeatures};
 use crate::src::wasm::wasm_module::WasmTable;
 use crate::src::wasm::wasm_result::{Result__shared_ptr_WasmModule, WasmError};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    make_unique_3735, make_unique_a8b1, make_unique_e22d, unique_ptr_5d75, unique_ptr_64e7, unique_ptr_fd73,
-};
 use crate::test_::unittests::copies::src::base::logging::CmpEQImpl_9569;
 use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    MakePredicateFormatterFromMatcher_6e65, PredicateFormatterFromMatcher_3630,
-    testing_HasSubstr_i8_array_i8_array_ref_5009_aa0fa,
+    HasSubstrMatcher_string, MakePredicateFormatterFromMatcher_6e65,
 };
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest_matchers::PolymorphicMatcher_HasSubstrMatcher_string;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_Table64DecodingTest, SuiteApiResolver_Table64DecodingTest,
-};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_Table64DecodingTest;
 use crate::test_::unittests::test_utils::TestWithIsolateAndZone;
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
+    HasSubstr, PredicateFormatterFromMatcher,
+};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
 };
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::PolymorphicMatcher;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
@@ -88,25 +87,27 @@ pub static Table64DecodingTest_VTABLE: rt::Const<(rt::VTable<Table64DecodingTest
 impl Table64DecodingTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::ctor(this as *mut TestWithIsolateAndZone);
+        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
         *(this as *mut *const rt::Table) = &raw const Table64DecodingTest_VTABLE.0.0.slots as *const rt::Table;
         (*this).enabled_features_ = WasmEnabledFeatures::new();
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithIsolateAndZone::dtor(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+    }
 
     #[inline]
     pub unsafe fn DecodeModule(
         ret: *mut Result__shared_ptr_WasmModule,
         this: *mut Self,
-        module_body_bytes: initializer_list_u8,
+        module_body_bytes: initializer_list<u8>,
     ) {
         // Add the wasm magic and version number automatically.
-        rt::local!(module_bytes, vector_u8);
-        vector_u8::ctor_initializer_list_u8(
+        rt::local!(module_bytes, vector_JsType);
+        vector_JsType::__Cr_ctor_T_494ed(
             module_bytes,
-            initializer_list_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kWasmMagic as u8,
                     (kWasmMagic >> 8) as u8,
@@ -121,29 +122,30 @@ impl Table64DecodingTest {
             },
         );
         let _module_bytes = rt::guard(module_bytes);
-        vector_u8::insert_initializer_list_u8(
+        vector_JsType::insert___wrap_iter_const_u8_ptr_initializer_list_u8(
             module_bytes,
-            __wrap_iter_const_u8_ptr::new_u8_ptr_0(vector_u8::end(module_bytes)),
+            __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(module_bytes)),
             module_body_bytes,
         );
-        let kValidateFunctions: bool = true;
+        let kValidateFunctions = true;
         let mut detected_features = WasmDetectedFeatures::new();
         DecodeWasmModule(
             ret,
             (*this).enabled_features_,
-            VectorOf_vector_u8_ref(module_bytes).to_Vector_const_u8_u8(),
+            base_VectorOf_T_256_c0fd9::<u8>(module_bytes).to_Vector_const_u8_u8(),
             kValidateFunctions,
             &raw mut detected_features,
         );
         let _result = rt::guard(ret);
         let _cmp = CmpEQImpl_9569(
-            WasmDetectedFeatures::new_EnumSet_WasmDetectedFeature_usize(EnumSet_WasmDetectedFeature_usize {
+            WasmDetectedFeatures::new_EnumSet_WasmDetectedFeature_usize(EnumSet::<WasmDetectedFeature, usize> {
                 bits_: 67108864,
+                _of: std::marker::PhantomData,
             }),
             detected_features,
         );
         rt::check!(_cmp, V8_Fatal, c"WasmDetectedFeatures{{WasmDetectedFeature::memory64}} == detected_features");
-        _result.forget();
+        core::mem::forget(_result);
     }
 }
 
@@ -196,7 +198,7 @@ impl Table64DecodingTest_TableLimitLEB64_Test {
         Table64DecodingTest::DecodeModule(
             &raw mut module,
             this as *mut Table64DecodingTest,
-            initializer_list_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kTableSectionCode as u8,
                     5,
@@ -229,9 +231,10 @@ impl Table64DecodingTest_TableLimitLEB64_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
                             __size_: 60,
+                            _of: std::marker::PhantomData,
                         },
                         53,
                         string::to_string_view({
@@ -326,9 +329,10 @@ impl Table64DecodingTest_TableLimitLEB64_Test {
                     AssertHelper::ctor_string_view(
                         t_13.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
                             __size_: 60,
+                            _of: std::marker::PhantomData,
                         },
                         57,
                         string::to_string_view({
@@ -362,9 +366,10 @@ impl Table64DecodingTest_TableLimitLEB64_Test {
                     AssertHelper::ctor_string_view(
                         t_17.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
                             __size_: 60,
+                            _of: std::marker::PhantomData,
                         },
                         58,
                         string::to_string_view({
@@ -389,7 +394,7 @@ impl Table64DecodingTest_TableLimitLEB64_Test {
             Table64DecodingTest::DecodeModule(
                 t_19.p(),
                 this as *mut Table64DecodingTest,
-                initializer_list_u8 {
+                initializer_list::<u8> {
                     __begin_: {
                         t_20 = [
                             kTableSectionCode as u8,
@@ -430,9 +435,10 @@ impl Table64DecodingTest_TableLimitLEB64_Test {
                     AssertHelper::ctor_string_view(
                         t_23.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
                             __size_: 60,
+                            _of: std::marker::PhantomData,
                         },
                         64,
                         string::to_string_view({
@@ -527,9 +533,10 @@ impl Table64DecodingTest_TableLimitLEB64_Test {
                     AssertHelper::ctor_string_view(
                         t_33.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
                             __size_: 60,
+                            _of: std::marker::PhantomData,
                         },
                         68,
                         string::to_string_view({
@@ -590,9 +597,10 @@ impl Table64DecodingTest_TableLimitLEB64_Test {
                     AssertHelper::ctor_string_view(
                         t_40.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
                             __size_: 60,
+                            _of: std::marker::PhantomData,
                         },
                         70,
                         string::to_string_view({
@@ -617,7 +625,7 @@ impl Table64DecodingTest_TableLimitLEB64_Test {
             Table64DecodingTest::DecodeModule(
                 t_42.p(),
                 this as *mut Table64DecodingTest,
-                initializer_list_u8 {
+                initializer_list::<u8> {
                     __begin_: {
                         t_43 = [
                             kTableSectionCode as u8,
@@ -657,9 +665,10 @@ impl Table64DecodingTest_TableLimitLEB64_Test {
                     AssertHelper::ctor_string_view(
                         t_46.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
                             __size_: 60,
+                            _of: std::marker::PhantomData,
                         },
                         75,
                         string::to_string_view({
@@ -754,9 +763,10 @@ impl Table64DecodingTest_TableLimitLEB64_Test {
                     AssertHelper::ctor_string_view(
                         t_56.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
                             __size_: 60,
+                            _of: std::marker::PhantomData,
                         },
                         79,
                         string::to_string_view({
@@ -790,9 +800,10 @@ impl Table64DecodingTest_TableLimitLEB64_Test {
                     AssertHelper::ctor_string_view(
                         t_60.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
                             __size_: 60,
+                            _of: std::marker::PhantomData,
                         },
                         80,
                         string::to_string_view({
@@ -817,7 +828,7 @@ impl Table64DecodingTest_TableLimitLEB64_Test {
             Table64DecodingTest::DecodeModule(
                 t_62.p(),
                 this as *mut Table64DecodingTest,
-                initializer_list_u8 {
+                initializer_list::<u8> {
                     __begin_: {
                         t_63 = [
                             kTableSectionCode as u8,
@@ -872,9 +883,10 @@ impl Table64DecodingTest_TableLimitLEB64_Test {
                     AssertHelper::ctor_string_view(
                         t_66.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
                             __size_: 60,
+                            _of: std::marker::PhantomData,
                         },
                         86,
                         string::to_string_view({
@@ -969,9 +981,10 @@ impl Table64DecodingTest_TableLimitLEB64_Test {
                     AssertHelper::ctor_string_view(
                         t_76.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
                             __size_: 60,
+                            _of: std::marker::PhantomData,
                         },
                         90,
                         string::to_string_view({
@@ -1032,9 +1045,10 @@ impl Table64DecodingTest_TableLimitLEB64_Test {
                     AssertHelper::ctor_string_view(
                         t_83.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
                             __size_: 60,
+                            _of: std::marker::PhantomData,
                         },
                         92,
                         string::to_string_view({
@@ -1059,7 +1073,7 @@ impl Table64DecodingTest_TableLimitLEB64_Test {
             Table64DecodingTest::DecodeModule(
                 t_85.p(),
                 this as *mut Table64DecodingTest,
-                initializer_list_u8 {
+                initializer_list::<u8> {
                     __begin_: {
                         t_86 = [
                             kTableSectionCode as u8,
@@ -1100,9 +1114,10 @@ impl Table64DecodingTest_TableLimitLEB64_Test {
                     AssertHelper::ctor_string_view(
                         t_89.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
                             __size_: 60,
+                            _of: std::marker::PhantomData,
                         },
                         98,
                         string::to_string_view({
@@ -1197,9 +1212,10 @@ impl Table64DecodingTest_TableLimitLEB64_Test {
                     AssertHelper::ctor_string_view(
                         t_99.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
                             __size_: 60,
+                            _of: std::marker::PhantomData,
                         },
                         102,
                         string::to_string_view({
@@ -1260,9 +1276,10 @@ impl Table64DecodingTest_TableLimitLEB64_Test {
                     AssertHelper::ctor_string_view(
                         t_106.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
                             __size_: 60,
+                            _of: std::marker::PhantomData,
                         },
                         104,
                         string::to_string_view({
@@ -1287,7 +1304,7 @@ impl Table64DecodingTest_TableLimitLEB64_Test {
             Table64DecodingTest::DecodeModule(
                 t_108.p(),
                 this as *mut Table64DecodingTest,
-                initializer_list_u8 {
+                initializer_list::<u8> {
                     __begin_: {
                         t_109 = [
                             kTableSectionCode as u8,
@@ -1333,9 +1350,10 @@ impl Table64DecodingTest_TableLimitLEB64_Test {
                     AssertHelper::ctor_string_view(
                         t_112.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
                             __size_: 60,
+                            _of: std::marker::PhantomData,
                         },
                         110,
                         string::to_string_view({
@@ -1430,9 +1448,10 @@ impl Table64DecodingTest_TableLimitLEB64_Test {
                     AssertHelper::ctor_string_view(
                         t_122.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
                             __size_: 60,
+                            _of: std::marker::PhantomData,
                         },
                         114,
                         string::to_string_view({
@@ -1493,9 +1512,10 @@ impl Table64DecodingTest_TableLimitLEB64_Test {
                     AssertHelper::ctor_string_view(
                         t_129.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
                             __size_: 60,
+                            _of: std::marker::PhantomData,
                         },
                         116,
                         string::to_string_view({
@@ -1519,47 +1539,50 @@ impl Table64DecodingTest_TableLimitLEB64_Test {
 pub static Table64DecodingTest_TableLimitLEB64_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_Table64DecodingTest_TableLimitLEB64_Test_test_info_() {
-    *Table64DecodingTest_TableLimitLEB64_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_5d75);
-        string::ctor_0(t_1.p(), c"Table64DecodingTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"TableLimitLEB64".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *Table64DecodingTest_TableLimitLEB64_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_5d75);
+            string::ctor_0(t_1.p(), c"Table64DecodingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"TableLimitLEB64".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        49,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_Table64DecodingTest(),
+                SuiteApiResolver::<Table64DecodingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
                     49,
-                );
-                t_2.live()
-            },
-            GetTypeId_Table64DecodingTest(),
-            SuiteApiResolver_Table64DecodingTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
-                49,
-            ),
-            SuiteApiResolver_Table64DecodingTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
-                49,
-            ),
-            unique_ptr_5d75::release({
-                *t_4.p() = make_unique_e22d();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<Table64DecodingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
+                    49,
+                ),
+                unique_ptr_5d75::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<Table64DecodingTest_TableLimitLEB64_Test>>(
+                        TestFactoryImpl::<Table64DecodingTest_TableLimitLEB64_Test>::internal_new_32450(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl Table64DecodingTest_TableLimitLEB64_Test {
@@ -1616,7 +1639,7 @@ impl Table64DecodingTest_InvalidTableLimits_Test {
         Table64DecodingTest::DecodeModule(
             &raw mut module,
             this as *mut Table64DecodingTest,
-            initializer_list_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kTableSectionCode as u8,
                     5,
@@ -1646,9 +1669,10 @@ impl Table64DecodingTest_InvalidTableLimits_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
                             __size_: 60,
+                            _of: std::marker::PhantomData,
                         },
                         123,
                         string::to_string_view({
@@ -1670,21 +1694,13 @@ impl Table64DecodingTest_InvalidTableLimits_Test {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
-                    rt::temp!(t_6, PolymorphicMatcher_HasSubstrMatcher_string);
-                    rt::temp!(t_5, PredicateFormatterFromMatcher_3630);
+                    rt::temp!(t_6, PolymorphicMatcher<HasSubstrMatcher_string>);
+                    rt::temp!(t_5, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                     MakePredicateFormatterFromMatcher_6e65(t_5.p(), {
-                        testing_HasSubstr_i8_array_i8_array_ref_5009_aa0fa(
-                            t_6.p(),
-                            c"invalid table limits flags".as_ptr() as *const [i8; 27],
-                        );
+                        HasSubstr::<27>(t_6.p(), c"invalid table limits flags".as_ptr() as *const [i8; 27]);
                         t_6.live()
                     });
-                    PredicateFormatterFromMatcher_3630::call_string(
-                        &raw mut gtest_ar,
-                        t_5.live(),
-                        c"module.error().message()".as_ptr(),
-                        WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const module)),
-                    );
+                    PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_5.live(), c"module.error().message()".as_ptr(), WasmError::message(Result__shared_ptr_WasmModule::error_const(&raw const module)));
                 }
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1716,7 +1732,7 @@ pub unsafe fn start_Table64DecodingTest_InvalidTableLimits_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_64e7);
-        string::ctor_0(t_1.p(), c"Table64DecodingTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Table64DecodingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InvalidTableLimits".as_ptr(),
@@ -1729,7 +1745,7 @@ pub unsafe fn start_Table64DecodingTest_InvalidTableLimits_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1738,16 +1754,18 @@ pub unsafe fn start_Table64DecodingTest_InvalidTableLimits_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_Table64DecodingTest(),
-            SuiteApiResolver_Table64DecodingTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Table64DecodingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
                 119,
             ),
-            SuiteApiResolver_Table64DecodingTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Table64DecodingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
                 119,
             ),
             unique_ptr_64e7::release({
-                *t_4.p() = make_unique_a8b1();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Table64DecodingTest_InvalidTableLimits_Test>>(
+                    TestFactoryImpl::<Table64DecodingTest_InvalidTableLimits_Test>::internal_new_c1b46(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1808,7 +1826,7 @@ impl Table64DecodingTest_ImportedTable64_Test {
         Table64DecodingTest::DecodeModule(
             &raw mut module,
             this as *mut Table64DecodingTest,
-            initializer_list_u8 {
+            initializer_list::<u8> {
                 __begin_: &[
                     kImportSectionCode as u8,
                     18u8,
@@ -1854,9 +1872,10 @@ impl Table64DecodingTest_ImportedTable64_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
                             __size_: 60,
+                            _of: std::marker::PhantomData,
                         },
                         131,
                         string::to_string_view({
@@ -1951,9 +1970,10 @@ impl Table64DecodingTest_ImportedTable64_Test {
                     AssertHelper::ctor_string_view(
                         t_13.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
                             __size_: 60,
+                            _of: std::marker::PhantomData,
                         },
                         135,
                         string::to_string_view({
@@ -1987,9 +2007,10 @@ impl Table64DecodingTest_ImportedTable64_Test {
                     AssertHelper::ctor_string_view(
                         t_17.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
                             __size_: 60,
+                            _of: std::marker::PhantomData,
                         },
                         136,
                         string::to_string_view({
@@ -2014,7 +2035,7 @@ impl Table64DecodingTest_ImportedTable64_Test {
             Table64DecodingTest::DecodeModule(
                 t_19.p(),
                 this as *mut Table64DecodingTest,
-                initializer_list_u8 {
+                initializer_list::<u8> {
                     __begin_: {
                         t_20 = [
                             kImportSectionCode as u8,
@@ -2064,9 +2085,10 @@ impl Table64DecodingTest_ImportedTable64_Test {
                     AssertHelper::ctor_string_view(
                         t_23.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
                             __size_: 60,
+                            _of: std::marker::PhantomData,
                         },
                         142,
                         string::to_string_view({
@@ -2161,9 +2183,10 @@ impl Table64DecodingTest_ImportedTable64_Test {
                     AssertHelper::ctor_string_view(
                         t_33.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
                             __size_: 60,
+                            _of: std::marker::PhantomData,
                         },
                         146,
                         string::to_string_view({
@@ -2197,9 +2220,10 @@ impl Table64DecodingTest_ImportedTable64_Test {
                     AssertHelper::ctor_string_view(
                         t_37.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
                             __size_: 60,
+                            _of: std::marker::PhantomData,
                         },
                         147,
                         string::to_string_view({
@@ -2251,7 +2275,7 @@ impl Table64DecodingTest_ImportedTable64_Test {
             Table64DecodingTest::DecodeModule(
                 t_42.p(),
                 this as *mut Table64DecodingTest,
-                initializer_list_u8 {
+                initializer_list::<u8> {
                     __begin_: {
                         t_43 = [
                             kImportSectionCode as u8,
@@ -2301,9 +2325,10 @@ impl Table64DecodingTest_ImportedTable64_Test {
                     AssertHelper::ctor_string_view(
                         t_46.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
                             __size_: 60,
+                            _of: std::marker::PhantomData,
                         },
                         155,
                         string::to_string_view({
@@ -2398,9 +2423,10 @@ impl Table64DecodingTest_ImportedTable64_Test {
                     AssertHelper::ctor_string_view(
                         t_56.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
                             __size_: 60,
+                            _of: std::marker::PhantomData,
                         },
                         159,
                         string::to_string_view({
@@ -2434,9 +2460,10 @@ impl Table64DecodingTest_ImportedTable64_Test {
                     AssertHelper::ctor_string_view(
                         t_60.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
                             __size_: 60,
+                            _of: std::marker::PhantomData,
                         },
                         160,
                         string::to_string_view({
@@ -2488,7 +2515,7 @@ impl Table64DecodingTest_ImportedTable64_Test {
             Table64DecodingTest::DecodeModule(
                 t_65.p(),
                 this as *mut Table64DecodingTest,
-                initializer_list_u8 {
+                initializer_list::<u8> {
                     __begin_: {
                         t_66 = [
                             kImportSectionCode as u8,
@@ -2543,9 +2570,10 @@ impl Table64DecodingTest_ImportedTable64_Test {
                     AssertHelper::ctor_string_view(
                         t_69.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
                             __size_: 60,
+                            _of: std::marker::PhantomData,
                         },
                         167,
                         string::to_string_view({
@@ -2640,9 +2668,10 @@ impl Table64DecodingTest_ImportedTable64_Test {
                     AssertHelper::ctor_string_view(
                         t_79.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
                             __size_: 60,
+                            _of: std::marker::PhantomData,
                         },
                         171,
                         string::to_string_view({
@@ -2676,9 +2705,10 @@ impl Table64DecodingTest_ImportedTable64_Test {
                     AssertHelper::ctor_string_view(
                         t_83.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
                             __size_: 60,
+                            _of: std::marker::PhantomData,
                         },
                         172,
                         string::to_string_view({
@@ -2729,47 +2759,50 @@ impl Table64DecodingTest_ImportedTable64_Test {
 pub static Table64DecodingTest_ImportedTable64_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_Table64DecodingTest_ImportedTable64_Test_test_info_() {
-    *Table64DecodingTest_ImportedTable64_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_fd73);
-        string::ctor_0(t_1.p(), c"Table64DecodingTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"ImportedTable64".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *Table64DecodingTest_ImportedTable64_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_fd73);
+            string::ctor_0(t_1.p(), c"Table64DecodingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"ImportedTable64".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        126,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_Table64DecodingTest(),
+                SuiteApiResolver::<Table64DecodingTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
                     126,
-                );
-                t_2.live()
-            },
-            GetTypeId_Table64DecodingTest(),
-            SuiteApiResolver_Table64DecodingTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
-                126,
-            ),
-            SuiteApiResolver_Table64DecodingTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
-                126,
-            ),
-            unique_ptr_fd73::release({
-                *t_4.p() = make_unique_3735();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<Table64DecodingTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
+                    126,
+                ),
+                unique_ptr_fd73::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<Table64DecodingTest_ImportedTable64_Test>>(
+                        TestFactoryImpl::<Table64DecodingTest_ImportedTable64_Test>::internal_new_2d318(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl Table64DecodingTest_ImportedTable64_Test {

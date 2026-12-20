@@ -8,36 +8,16 @@ use crate::include::v8_callbacks::ModuleImportPhase;
 use crate::include::v8_object::SideEffectType;
 use crate::include::v8_promise::Promise_PromiseState;
 use crate::src::base::bit_field::{
-    BitField_BailoutReason_18_4, BitField_CachedTieringDecision_4_3_u8, BitField_CompilationKind_0_3,
-    BitField_CompilationState_3_1, BitField_DateTimeStyle_3_3, BitField_DateTimeStyle_6_3, BitField_Display_0_1,
-    BitField_Display_1_1, BitField_Display_2_1, BitField_Display_3_1, BitField_Display_4_1, BitField_Display_5_1,
-    BitField_Display_6_1, BitField_Display_7_1, BitField_Display_8_1, BitField_Display_9_1,
-    BitField_DisposableStackState_0_1, BitField_ElementsKind_2_6_u8, BitField_ExtendedMapKind_0_3_u8,
-    BitField_Fallback_2_1, BitField_FastIterableState_0_2, BitField_FieldStyle_10_3, BitField_FieldStyle_13_3,
-    BitField_FieldStyle_16_3, BitField_FieldStyle_19_3, BitField_FieldStyle_22_3, BitField_FieldStyle_25_3,
-    BitField_FieldStyle_2_2, BitField_FieldStyle_4_2, BitField_FieldStyle_6_2, BitField_FieldStyle_8_2,
-    BitField_FunctionKind_0_5, BitField_FunctionKind_16_5, BitField_FunctionSyntaxKind_7_3, BitField_Granularity_0_2,
-    BitField_HourCycle_0_3, BitField_ImmutableFlag_5_1, BitField_InstanceType_20_12, BitField_InstanceType_8_12,
-    BitField_LanguageDisplay_3_1, BitField_LanguageMode_12_1, BitField_LanguageMode_5_1,
-    BitField_ModuleImportPhase_0_2, BitField_Numeric_0_1, BitField_PrivateSymbolKind_0_2, BitField_PromiseState_0_2,
-    BitField_PropertyAttributes_6_3, BitField_ResizableFlag_4_1, BitField_ScopeType_0_4, BitField_Separator_28_2,
-    BitField_SharedFlag_3_1, BitField_SideEffectType_2_2, BitField_SideEffectType_4_2, BitField_Type_0_1,
-    BitField_Type_2_2, BitField_VariableAllocationInfo_12_2, BitField_VariableAllocationInfo_7_2, BitField_bool_0_1,
-    BitField_bool_0_1_u16, BitField_bool_0_1_u8, BitField_bool_10_1, BitField_bool_11_1, BitField_bool_12_1,
-    BitField_bool_13_1, BitField_bool_14_1, BitField_bool_15_1, BitField_bool_1_1, BitField_bool_1_1_u16,
-    BitField_bool_1_1_u8, BitField_bool_20_1, BitField_bool_21_1, BitField_bool_22_1, BitField_bool_23_1,
-    BitField_bool_24_1, BitField_bool_25_1, BitField_bool_26_1, BitField_bool_27_1, BitField_bool_28_1,
-    BitField_bool_29_1, BitField_bool_2_1, BitField_bool_2_1_u16, BitField_bool_2_1_u8, BitField_bool_30_1,
-    BitField_bool_3_1, BitField_bool_3_1_u8, BitField_bool_4_1, BitField_bool_4_1_u8, BitField_bool_5_1,
-    BitField_bool_5_1_u8, BitField_bool_6_1, BitField_bool_6_1_u8, BitField_bool_7_1, BitField_bool_7_1_u8,
-    BitField_bool_8_1, BitField_bool_9_1, BitField_i32_0_10, BitField_i32_0_2, BitField_i32_10_10, BitField_i32_10_11,
-    BitField_i32_10_4, BitField_i32_29_3, BitField_i32_2_28, BitField_i32_4_20, BitField_i32_4_27, BitField_i32_5_4,
-    BitField_u32_0_3_u8, BitField_u32_13_5, BitField_u32_1_30, BitField_u32_2_29, BitField_u32_5_26,
-    BitField_u8_3_5_u8, base_BitField_Style_0_2_7ba3b, base_BitField_Style_0_2_bbfa6, base_BitField_Style_0_2_f6188,
+    BitField, BitField_CachedTieringDecision_4_3_u8, BitField_DisposableStackState_0_1, BitField_ElementsKind_2_6_u8,
+    BitField_FastIterableState_0_2, BitField_PromiseState_0_2, BitField_bool_0_1, BitField_bool_12_1,
+    BitField_bool_5_1, BitField_bool_9_1, BitField_i32_0_2, BitField_i32_10_11, BitField_i32_10_4, BitField_i32_2_28,
+    BitField_i32_4_27, BitField_i32_5_4, BitField_u32_0_3_u8, BitField_u32_13_5, BitField_u32_1_30, BitField_u32_2_29,
+    BitField_u32_5_26, BitField_u32_6_3, BitField_u8_3_5_u8, EscapeKindField, base_kShift_148a0, base_kShift_185f4,
+    base_kShift_1b599, base_kShift_2d3a5, base_kShift_41d33, base_kShift_46c08, base_kShift_6949d, base_kShift_aba77,
+    base_kShift_e82a8, base_kShift_f0bc7,
 };
-use crate::src::base::strong_alias::{ImmutableFlag, ResizableFlag, SharedFlag};
-use crate::src::codegen::bailout_reason::BailoutReason;
-use crate::src::common::globals::{CachedTieringDecision, ExtendedMapKind, LanguageMode, ScopeType, VariableAllocationInfo};
+use crate::src::base::strong_alias::StrongAlias;
+use crate::src::common::globals::{CachedTieringDecision, ExtendedMapKind, LanguageMode, VariableAllocationInfo};
 use crate::src::objects::api_callbacks::{AccessorInfo_Flags, InterceptorInfo_Flags};
 use crate::src::objects::bytecode_array::BytecodeArray_CoverageFlags;
 use crate::src::objects::call_site_info::CallSiteInfo_Flags;
@@ -46,22 +26,15 @@ use crate::src::objects::descriptor_array::{DescriptorArray_FastIterableState, D
 use crate::src::objects::dictionary::NameDictionary_Flags;
 use crate::src::objects::elements_kind::ElementsKind;
 use crate::src::objects::feedback_vector::{FeedbackVector_Flags, FeedbackVector_OsrState};
-use crate::src::objects::function_kind::FunctionKind;
-use crate::src::objects::function_syntax_kind::FunctionSyntaxKind;
 use crate::src::objects::instance_type::InstanceType;
 use crate::src::objects::js_array_buffer::{JSArrayBufferView_Bits, JSArrayBuffer_Bits};
-use crate::src::objects::js_date_time_format::{
-    JSDateTimeFormat_DateTimeStyle, JSDateTimeFormat_Flags, JSDateTimeFormat_HourCycle,
-};
-use crate::src::objects::js_display_names::{
-    JSDisplayNames_Fallback, JSDisplayNames_Flags, JSDisplayNames_LanguageDisplay, JSDisplayNames_Style,
-};
+use crate::src::objects::js_date_time_format::JSDateTimeFormat_Flags;
+use crate::src::objects::js_display_names::JSDisplayNames_Flags;
 use crate::src::objects::js_disposable_stack::{DisposableStackState, JSDisposableStackBase_Status};
 use crate::src::objects::js_duration_format::{
-    JSDurationFormat_Display, JSDurationFormat_DisplayFlags, JSDurationFormat_FieldStyle, JSDurationFormat_Separator,
-    JSDurationFormat_Style, JSDurationFormat_StyleFlags,
+    JSDurationFormat_Display, JSDurationFormat_DisplayFlags, JSDurationFormat_StyleFlags,
 };
-use crate::src::objects::js_list_format::{JSListFormat_Flags, JSListFormat_Style, JSListFormat_Type};
+use crate::src::objects::js_list_format::JSListFormat_Flags;
 use crate::src::objects::js_plural_rules::{JSPluralRules_Flags, JSPluralRules_Type};
 use crate::src::objects::js_promise::JSPromise_Flags;
 use crate::src::objects::js_regexp::IrRegExpData_Bits;
@@ -76,7 +49,7 @@ use crate::src::objects::property_descriptor_object::PropertyDescriptorObject_Fl
 use crate::src::objects::property_details::PropertyAttributes;
 use crate::src::objects::prototype_info::PrototypeInfo_Flags;
 use crate::src::objects::scope_info::ScopeInfo_Flags;
-use crate::src::objects::script::{Script_CompilationKind, Script_CompilationState, Script_Flags};
+use crate::src::objects::script::Script_Flags;
 use crate::src::objects::shared_function_info::{SharedFunctionInfo_Flags, SharedFunctionInfo_Flags2};
 use crate::src::objects::source_text_module::{ModuleRequest_Flags, SourceTextModule_Flags};
 use crate::src::objects::templates::{FunctionTemplateInfo_Flags, ObjectTemplateInfo_Flags, TemplateInfo_Flags};
@@ -114,2708 +87,824 @@ use crate::src::objects::templates::{FunctionTemplateInfo_Flags, ObjectTemplateI
 // Use SmiBitFieldMember<Group> for groups stored as Smis.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_BitFieldGroup_Flags_u32_6c21d {
-    pub value_: u32,
+pub struct BitFieldGroup<Derived, U> {
+    pub value_: U,
+    pub _of: std::marker::PhantomData<Derived>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BitFieldGroup_CoverageFlags_u32 {
-    pub value_: u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_BitFieldGroup_Flags_u32_99f85 {
-    pub value_: u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BitFieldGroup_DebuggerHints_u32 {
-    pub value_: u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_BitFieldGroup_Flags_u32_311c1 {
-    pub value_: u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_BitFieldGroup_Flags_u32_386d8 {
-    pub value_: u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BitFieldGroup_BitsEx_u8 {
-    pub value_: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BitFieldGroup_Flags_u16 {
-    pub value_: u16,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BitFieldGroup_OsrState_u8 {
-    pub value_: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_BitFieldGroup_Flags_u32_9da9f {
-    pub value_: u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_BitFieldGroup_Flags_u32_e05de {
-    pub value_: u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_BitFieldGroup_Bits_u32_8de45 {
-    pub value_: u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_BitFieldGroup_Bits_u32_3370d {
-    pub value_: u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_BitFieldGroup_Bits_u32_b32ab {
-    pub value_: u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_BitFieldGroup_Flags_u32_76aba {
-    pub value_: u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_BitFieldGroup_Flags_u32_9d481 {
-    pub value_: u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BitFieldGroup_Status_u32 {
-    pub value_: u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BitFieldGroup_DisplayFlags_u32 {
-    pub value_: u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BitFieldGroup_StyleFlags_u32 {
-    pub value_: u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_BitFieldGroup_Flags_u32_dd812 {
-    pub value_: u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_BitFieldGroup_Flags_u32_61535 {
-    pub value_: u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_BitFieldGroup_Flags_u32_a842e {
-    pub value_: u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_BitFieldGroup_Flags_u32_71816 {
-    pub value_: u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_BitFieldGroup_Flags_u32_cde14 {
-    pub value_: u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_BitFieldGroup_Flags_u32_e7ec3 {
-    pub value_: u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_BitFieldGroup_Flags_u32_a95b5 {
-    pub value_: u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_BitFieldGroup_Flags_u32_1d110 {
-    pub value_: u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BitFieldGroup_Bits1_u8 {
-    pub value_: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BitFieldGroup_Bits2_u8 {
-    pub value_: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BitFieldGroup_Bits3_u32 {
-    pub value_: u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_BitFieldGroup_Flags_u32_acff5 {
-    pub value_: u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BitFieldGroup_Hash_u32 {
-    pub value_: u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_BitFieldGroup_Flags_u32_fa82f {
-    pub value_: u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_BitFieldGroup_Flags_u32_32fe1 {
-    pub value_: u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_BitFieldGroup_Flags_u32_7d759 {
-    pub value_: u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_BitFieldGroup_Flags_u32_1020e {
-    pub value_: u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_BitFieldGroup_Flags_u32_39540 {
-    pub value_: u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_BitFieldGroup_Flags_u32_62139 {
-    pub value_: u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_BitFieldGroup_Flags_u32_22407 {
-    pub value_: u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BitFieldGroup_Flags2_u8 {
-    pub value_: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_BitFieldGroup_Flags_u32_09366 {
-    pub value_: u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_BitFieldGroup_Flags_u32_080c5 {
-    pub value_: u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_BitFieldGroup_Flags_u32_f38a5 {
-    pub value_: u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct internal_BitFieldGroup_Flags_u32_5a5d3 {
-    pub value_: u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BitFieldGroup_TurbofanTypeHighBits_u32 {
-    pub value_: u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BitFieldGroup_TurbofanTypeLowBits_u32 {
-    pub value_: u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BitFieldGroup_TurboshaftFloatSpecialValues_u32 {
-    pub value_: u32,
-}
-
-impl internal_BitFieldGroup_Flags_u32_6c21d {
+impl<Derived: Copy> BitFieldGroup<Derived, u32> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { value_: 0 } }
-}
+    pub unsafe fn internal_new_19a1f() -> Self { Self { value_: 0, _of: std::marker::PhantomData } }
 
-impl BitFieldGroup_CoverageFlags_u32 {
     #[inline]
-    pub unsafe fn new() -> Self { Self { value_: 0 } }
-}
+    pub unsafe fn to_u32(self) -> u32 { self.value_ }
 
-impl internal_BitFieldGroup_Flags_u32_386d8 {
     #[inline]
-    pub unsafe fn new() -> Self { Self { value_: 0 } }
-}
+    pub unsafe fn value(self) -> u32 { self.value_ }
 
-impl BitFieldGroup_BitsEx_u8 {
     #[inline]
-    pub unsafe fn new() -> Self { Self { value_: 0 } }
-}
+    pub unsafe fn internal_get_const_64_fa84f<const N: i32, const M: u32>(self) -> bool {
+        BitField::<bool, N, 1, u32>::base_decode_u32_37bc9::<M>(self.value_)
+    }
 
-impl BitFieldGroup_Flags_u16 {
     #[inline]
-    pub unsafe fn new() -> Self { Self { value_: 0 } }
-}
+    pub unsafe fn internal_get_const_64_83e79<const N: i32, const M: i32, const K: u32, const L: i32>(self) -> i32 {
+        BitField::<i32, N, M, u32>::base_decode_u32_94e85::<K, L>(self.value_)
+    }
 
-impl BitFieldGroup_OsrState_u8 {
     #[inline]
-    pub unsafe fn new() -> Self { Self { value_: 0 } }
-}
+    pub unsafe fn internal_get_const_64_3de9d<const N: i32, const M: i32, const K: u32, const L: i32>(self) -> u32 {
+        BitField::<u32, N, M, u32>::base_decode_u32_f0a0f::<K, L>(self.value_)
+    }
 
-impl internal_BitFieldGroup_Flags_u32_e05de {
     #[inline]
-    pub unsafe fn new() -> Self { Self { value_: 0 } }
+    pub unsafe fn internal_get_const_64_83407<const N: i32, const M: i32, const K: u32, const L: i32>(self) -> u8 {
+        BitField::<u8, N, M, u32>::base_decode_u32_b9b77::<K, L>(self.value_)
+    }
 }
 
-impl internal_BitFieldGroup_Bits_u32_8de45 {
+impl<Derived: Copy> BitFieldGroup<Derived, u8> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { value_: 0 } }
-}
+    pub unsafe fn internal_new_d5d25() -> Self { Self { value_: 0, _of: std::marker::PhantomData } }
 
-impl internal_BitFieldGroup_Flags_u32_71816 {
     #[inline]
-    pub unsafe fn new() -> Self { Self { value_: 0 } }
-}
+    pub unsafe fn to_u8(self) -> u8 { self.value_ }
 
-impl BitFieldGroup_Bits2_u8 {
     #[inline]
-    pub unsafe fn new() -> Self { Self { value_: 0 } }
-}
+    pub unsafe fn internal_get_const_64_a224f<const N: i32, const M: i32, const K: u8, const L: i32>(self) -> u8 {
+        BitField::<u8, N, M, u8>::base_decode_u8_b04bb::<K, L>(self.value_)
+    }
 
-impl BitFieldGroup_Bits3_u32 {
     #[inline]
-    pub unsafe fn new() -> Self { Self { value_: 0 } }
+    pub unsafe fn internal_get_const_64_cda1d<const N: i32, const M: u8>(self) -> bool {
+        BitField::<bool, N, 1, u8>::base_decode_u8_9a98b::<M>(self.value_)
+    }
 }
 
-impl internal_BitFieldGroup_Flags_u32_acff5 {
+impl BitFieldGroup<FeedbackVector_Flags, u16> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { value_: 0 } }
+    pub unsafe fn internal_new_7607b() -> Self { Self { value_: 0, _of: std::marker::PhantomData } }
 }
 
-impl internal_BitFieldGroup_Flags_u32_7d759 {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { value_: 0 } }
-}
-
-impl internal_BitFieldGroup_Flags_u32_1020e {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { value_: 0 } }
-}
-
-impl internal_BitFieldGroup_Flags_u32_39540 {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { value_: 0 } }
-}
-
-impl internal_BitFieldGroup_Flags_u32_62139 {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { value_: 0 } }
-}
-
-impl internal_BitFieldGroup_Flags_u32_22407 {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { value_: 0 } }
-}
-
-impl BitFieldGroup_Flags2_u8 {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { value_: 0 } }
-}
-
-impl internal_BitFieldGroup_Flags_u32_080c5 {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { value_: 0 } }
-}
-
-impl internal_BitFieldGroup_Flags_u32_6c21d {
+impl<Derived: Copy, U: Copy> BitFieldGroup<Derived, U> {
     // NOLINTNEXTLINE(runtime/explicit)
     #[inline]
-    pub unsafe fn new_u32(value: u32) -> Self { Self { value_: value } }
+    pub unsafe fn new_T(value: U) -> Self { Self { value_: value, _of: std::marker::PhantomData } }
 }
 
-impl BitFieldGroup_CoverageFlags_u32 {
+impl BitFieldGroup<FeedbackVector_Flags, u16> {
     #[inline]
-    pub unsafe fn new_u32(value: u32) -> Self { Self { value_: value } }
-}
-
-impl internal_BitFieldGroup_Flags_u32_99f85 {
-    #[inline]
-    pub unsafe fn new(value: u32) -> Self { Self { value_: value } }
-}
-
-impl BitFieldGroup_DebuggerHints_u32 {
-    #[inline]
-    pub unsafe fn new(value: u32) -> Self { Self { value_: value } }
-}
-
-impl internal_BitFieldGroup_Flags_u32_311c1 {
-    #[inline]
-    pub unsafe fn new(value: u32) -> Self { Self { value_: value } }
-}
-
-impl internal_BitFieldGroup_Flags_u32_386d8 {
-    #[inline]
-    pub unsafe fn new_u32(value: u32) -> Self { Self { value_: value } }
-}
-
-impl BitFieldGroup_BitsEx_u8 {
-    #[inline]
-    pub unsafe fn new_u8(value: u8) -> Self { Self { value_: value } }
-}
-
-impl BitFieldGroup_Flags_u16 {
-    #[inline]
-    pub unsafe fn new_u16(value: u16) -> Self { Self { value_: value } }
-}
-
-impl BitFieldGroup_OsrState_u8 {
-    #[inline]
-    pub unsafe fn new_u8(value: u8) -> Self { Self { value_: value } }
-}
-
-impl internal_BitFieldGroup_Flags_u32_9da9f {
-    #[inline]
-    pub unsafe fn new(value: u32) -> Self { Self { value_: value } }
-}
-
-impl internal_BitFieldGroup_Flags_u32_e05de {
-    #[inline]
-    pub unsafe fn new_u32(value: u32) -> Self { Self { value_: value } }
-}
-
-impl internal_BitFieldGroup_Bits_u32_8de45 {
-    #[inline]
-    pub unsafe fn new_u32(value: u32) -> Self { Self { value_: value } }
-}
-
-impl internal_BitFieldGroup_Bits_u32_3370d {
-    #[inline]
-    pub unsafe fn new(value: u32) -> Self { Self { value_: value } }
-}
-
-impl internal_BitFieldGroup_Bits_u32_b32ab {
-    #[inline]
-    pub unsafe fn new(value: u32) -> Self { Self { value_: value } }
-}
-
-impl internal_BitFieldGroup_Flags_u32_76aba {
-    #[inline]
-    pub unsafe fn new(value: u32) -> Self { Self { value_: value } }
-}
-
-impl internal_BitFieldGroup_Flags_u32_9d481 {
-    #[inline]
-    pub unsafe fn new(value: u32) -> Self { Self { value_: value } }
-}
-
-impl BitFieldGroup_Status_u32 {
-    #[inline]
-    pub unsafe fn new(value: u32) -> Self { Self { value_: value } }
-}
-
-impl BitFieldGroup_DisplayFlags_u32 {
-    #[inline]
-    pub unsafe fn new(value: u32) -> Self { Self { value_: value } }
-}
-
-impl BitFieldGroup_StyleFlags_u32 {
-    #[inline]
-    pub unsafe fn new(value: u32) -> Self { Self { value_: value } }
-}
-
-impl internal_BitFieldGroup_Flags_u32_dd812 {
-    #[inline]
-    pub unsafe fn new(value: u32) -> Self { Self { value_: value } }
-}
-
-impl internal_BitFieldGroup_Flags_u32_61535 {
-    #[inline]
-    pub unsafe fn new(value: u32) -> Self { Self { value_: value } }
-}
-
-impl internal_BitFieldGroup_Flags_u32_a842e {
-    #[inline]
-    pub unsafe fn new(value: u32) -> Self { Self { value_: value } }
-}
-
-impl internal_BitFieldGroup_Flags_u32_71816 {
-    #[inline]
-    pub unsafe fn new_u32(value: u32) -> Self { Self { value_: value } }
-}
-
-impl internal_BitFieldGroup_Flags_u32_cde14 {
-    #[inline]
-    pub unsafe fn new(value: u32) -> Self { Self { value_: value } }
-}
-
-impl internal_BitFieldGroup_Flags_u32_e7ec3 {
-    #[inline]
-    pub unsafe fn new(value: u32) -> Self { Self { value_: value } }
-}
-
-impl internal_BitFieldGroup_Flags_u32_a95b5 {
-    #[inline]
-    pub unsafe fn new(value: u32) -> Self { Self { value_: value } }
-}
-
-impl internal_BitFieldGroup_Flags_u32_1d110 {
-    #[inline]
-    pub unsafe fn new(value: u32) -> Self { Self { value_: value } }
-}
-
-impl BitFieldGroup_Bits1_u8 {
-    #[inline]
-    pub unsafe fn new(value: u8) -> Self { Self { value_: value } }
-}
-
-impl BitFieldGroup_Bits2_u8 {
-    #[inline]
-    pub unsafe fn new_u8(value: u8) -> Self { Self { value_: value } }
-}
-
-impl BitFieldGroup_Bits3_u32 {
-    #[inline]
-    pub unsafe fn new_u32(value: u32) -> Self { Self { value_: value } }
-}
-
-impl internal_BitFieldGroup_Flags_u32_acff5 {
-    #[inline]
-    pub unsafe fn new_u32(value: u32) -> Self { Self { value_: value } }
-}
-
-impl BitFieldGroup_Hash_u32 {
-    #[inline]
-    pub unsafe fn new(value: u32) -> Self { Self { value_: value } }
-}
-
-impl internal_BitFieldGroup_Flags_u32_fa82f {
-    #[inline]
-    pub unsafe fn new(value: u32) -> Self { Self { value_: value } }
-}
-
-impl internal_BitFieldGroup_Flags_u32_32fe1 {
-    #[inline]
-    pub unsafe fn new(value: u32) -> Self { Self { value_: value } }
-}
-
-impl internal_BitFieldGroup_Flags_u32_7d759 {
-    #[inline]
-    pub unsafe fn new_u32(value: u32) -> Self { Self { value_: value } }
-}
-
-impl internal_BitFieldGroup_Flags_u32_1020e {
-    #[inline]
-    pub unsafe fn new_u32(value: u32) -> Self { Self { value_: value } }
-}
-
-impl internal_BitFieldGroup_Flags_u32_39540 {
-    #[inline]
-    pub unsafe fn new_u32(value: u32) -> Self { Self { value_: value } }
-}
-
-impl internal_BitFieldGroup_Flags_u32_62139 {
-    #[inline]
-    pub unsafe fn new_u32(value: u32) -> Self { Self { value_: value } }
-}
-
-impl internal_BitFieldGroup_Flags_u32_22407 {
-    #[inline]
-    pub unsafe fn new_u32(value: u32) -> Self { Self { value_: value } }
-}
-
-impl BitFieldGroup_Flags2_u8 {
-    #[inline]
-    pub unsafe fn new_u8(value: u8) -> Self { Self { value_: value } }
-}
-
-impl internal_BitFieldGroup_Flags_u32_09366 {
-    #[inline]
-    pub unsafe fn new(value: u32) -> Self { Self { value_: value } }
-}
-
-impl internal_BitFieldGroup_Flags_u32_080c5 {
-    #[inline]
-    pub unsafe fn new_u32(value: u32) -> Self { Self { value_: value } }
-}
-
-impl internal_BitFieldGroup_Flags_u32_f38a5 {
-    #[inline]
-    pub unsafe fn new(value: u32) -> Self { Self { value_: value } }
-}
-
-impl internal_BitFieldGroup_Flags_u32_5a5d3 {
-    #[inline]
-    pub unsafe fn new(value: u32) -> Self { Self { value_: value } }
-}
-
-impl BitFieldGroup_TurbofanTypeHighBits_u32 {
-    #[inline]
-    pub unsafe fn new(value: u32) -> Self { Self { value_: value } }
-}
-
-impl BitFieldGroup_TurbofanTypeLowBits_u32 {
-    #[inline]
-    pub unsafe fn new(value: u32) -> Self { Self { value_: value } }
-}
-
-impl BitFieldGroup_TurboshaftFloatSpecialValues_u32 {
-    #[inline]
-    pub unsafe fn new(value: u32) -> Self { Self { value_: value } }
-}
-
-impl BitFieldGroup_DebuggerHints_u32 {
-    #[inline]
-    pub unsafe fn to_u32(self) -> u32 { self.value_ }
-}
-
-impl internal_BitFieldGroup_Flags_u32_311c1 {
-    #[inline]
-    pub unsafe fn to_u32(self) -> u32 { self.value_ }
-}
-
-impl BitFieldGroup_BitsEx_u8 {
-    #[inline]
-    pub unsafe fn to_u8(self) -> u8 { self.value_ }
-}
-
-impl internal_BitFieldGroup_Bits_u32_8de45 {
-    #[inline]
-    pub unsafe fn to_u32(self) -> u32 { self.value_ }
-}
-
-impl BitFieldGroup_Bits1_u8 {
-    #[inline]
-    pub unsafe fn to_u8(self) -> u8 { self.value_ }
-}
-
-impl BitFieldGroup_Bits2_u8 {
-    #[inline]
-    pub unsafe fn to_u8(self) -> u8 { self.value_ }
-}
-
-impl BitFieldGroup_Bits3_u32 {
-    #[inline]
-    pub unsafe fn to_u32(self) -> u32 { self.value_ }
-}
-
-impl BitFieldGroup_Hash_u32 {
-    #[inline]
-    pub unsafe fn to_u32(self) -> u32 { self.value_ }
-}
-
-impl internal_BitFieldGroup_Flags_u32_39540 {
-    #[inline]
-    pub unsafe fn to_u32(self) -> u32 { self.value_ }
-}
-
-impl BitFieldGroup_CoverageFlags_u32 {
-    #[inline]
-    pub unsafe fn value(self) -> u32 { self.value_ }
-}
-
-impl internal_BitFieldGroup_Flags_u32_99f85 {
-    #[inline]
-    pub unsafe fn value(self) -> u32 { self.value_ }
-}
-
-impl BitFieldGroup_DebuggerHints_u32 {
-    #[inline]
-    pub unsafe fn value(self) -> u32 { self.value_ }
-}
-
-impl internal_BitFieldGroup_Flags_u32_311c1 {
-    #[inline]
-    pub unsafe fn value(self) -> u32 { self.value_ }
-}
-
-impl internal_BitFieldGroup_Bits_u32_8de45 {
-    #[inline]
-    pub unsafe fn value(self) -> u32 { self.value_ }
-}
-
-impl internal_BitFieldGroup_Flags_u32_76aba {
-    #[inline]
-    pub unsafe fn value(self) -> u32 { self.value_ }
-}
-
-impl internal_BitFieldGroup_Flags_u32_9d481 {
-    #[inline]
-    pub unsafe fn value(self) -> u32 { self.value_ }
-}
-
-impl BitFieldGroup_Status_u32 {
-    #[inline]
-    pub unsafe fn value(self) -> u32 { self.value_ }
-}
-
-impl BitFieldGroup_DisplayFlags_u32 {
-    #[inline]
-    pub unsafe fn value(self) -> u32 { self.value_ }
-}
-
-impl BitFieldGroup_StyleFlags_u32 {
-    #[inline]
-    pub unsafe fn value(self) -> u32 { self.value_ }
-}
-
-impl internal_BitFieldGroup_Flags_u32_dd812 {
-    #[inline]
-    pub unsafe fn value(self) -> u32 { self.value_ }
-}
-
-impl internal_BitFieldGroup_Flags_u32_61535 {
-    #[inline]
-    pub unsafe fn value(self) -> u32 { self.value_ }
-}
-
-impl internal_BitFieldGroup_Flags_u32_a842e {
-    #[inline]
-    pub unsafe fn value(self) -> u32 { self.value_ }
-}
-
-impl internal_BitFieldGroup_Flags_u32_71816 {
-    #[inline]
-    pub unsafe fn value(self) -> u32 { self.value_ }
-}
-
-impl internal_BitFieldGroup_Flags_u32_cde14 {
-    #[inline]
-    pub unsafe fn value(self) -> u32 { self.value_ }
-}
-
-impl internal_BitFieldGroup_Flags_u32_e7ec3 {
-    #[inline]
-    pub unsafe fn value(self) -> u32 { self.value_ }
-}
-
-impl internal_BitFieldGroup_Flags_u32_a95b5 {
-    #[inline]
-    pub unsafe fn value(self) -> u32 { self.value_ }
-}
-
-impl internal_BitFieldGroup_Flags_u32_1d110 {
-    #[inline]
-    pub unsafe fn value(self) -> u32 { self.value_ }
-}
-
-impl internal_BitFieldGroup_Flags_u32_acff5 {
-    #[inline]
-    pub unsafe fn value(self) -> u32 { self.value_ }
-}
-
-impl internal_BitFieldGroup_Flags_u32_fa82f {
-    #[inline]
-    pub unsafe fn value(self) -> u32 { self.value_ }
-}
-
-impl internal_BitFieldGroup_Flags_u32_32fe1 {
-    #[inline]
-    pub unsafe fn value(self) -> u32 { self.value_ }
-}
-
-impl internal_BitFieldGroup_Flags_u32_7d759 {
-    #[inline]
-    pub unsafe fn value(self) -> u32 { self.value_ }
-}
-
-impl internal_BitFieldGroup_Flags_u32_1020e {
-    #[inline]
-    pub unsafe fn value(self) -> u32 { self.value_ }
-}
-
-impl internal_BitFieldGroup_Flags_u32_62139 {
-    #[inline]
-    pub unsafe fn value(self) -> u32 { self.value_ }
-}
-
-impl internal_BitFieldGroup_Flags_u32_09366 {
-    #[inline]
-    pub unsafe fn value(self) -> u32 { self.value_ }
-}
-
-impl internal_BitFieldGroup_Flags_u32_080c5 {
-    #[inline]
-    pub unsafe fn value(self) -> u32 { self.value_ }
-}
-
-impl internal_BitFieldGroup_Flags_u32_5a5d3 {
-    #[inline]
-    pub unsafe fn value(self) -> u32 { self.value_ }
-}
-
-impl internal_BitFieldGroup_Flags_u32_6c21d {
-    #[inline]
-    pub unsafe fn get_BitField_bool_0_1(self) -> bool { BitField_bool_0_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_1_1(self) -> bool { BitField_bool_1_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_SideEffectType_2_2(self) -> SideEffectType {
-        BitField_SideEffectType_2_2::decode(self.value_)
+    pub unsafe fn internal_get_const_64_f2b3f<const N: i32, const M: u16>(self) -> bool {
+        BitField::<bool, N, 1, u16>::base_decode_u16_f6653::<M>(self.value_)
     }
 
     #[inline]
-    pub unsafe fn get_BitField_SideEffectType_4_2(self) -> SideEffectType {
-        BitField_SideEffectType_4_2::decode(self.value_)
-    }
-
-    #[inline]
-    pub unsafe fn get_BitField_PropertyAttributes_6_3(self) -> PropertyAttributes {
-        BitField_PropertyAttributes_6_3::decode(self.value_)
+    pub unsafe fn internal_with_bool_const_70_c5389<const N: i32, const M: u16, const K: i32>(
+        self,
+        value: bool,
+    ) -> FeedbackVector_Flags {
+        FeedbackVector_Flags::new_u16(BitField::<bool, N, 1, u16>::update_u16_bool::<M, K>(self.value_, value))
     }
 }
 
-impl BitFieldGroup_CoverageFlags_u32 {
+impl BitFieldGroup<FeedbackVector_OsrState, u8> {
     #[inline]
-    pub unsafe fn get_BitField_bool_0_1(self) -> bool { BitField_bool_0_1::decode(self.value_) }
+    pub unsafe fn get_BitField_u32_0_3_u8(self) -> u32 {
+        BitField_u32_0_3_u8::base_decode_u8_ce2d7::<{ BitField_u32_0_3_u8::base_kMask_94db8 }>(self.value_)
+    }
 
     #[inline]
-    pub unsafe fn get_BitField_bool_1_1(self) -> bool { BitField_bool_1_1::decode(self.value_) }
-}
-
-impl internal_BitFieldGroup_Flags_u32_99f85 {
-    #[inline]
-    pub unsafe fn get_BitField_bool_0_1(self) -> bool { BitField_bool_0_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_1_1(self) -> bool { BitField_bool_1_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_2_1(self) -> bool { BitField_bool_2_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_3_1(self) -> bool { BitField_bool_3_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_4_1(self) -> bool { BitField_bool_4_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_5_1(self) -> bool { BitField_bool_5_1::decode(self.value_) }
-}
-
-impl BitFieldGroup_DebuggerHints_u32 {
-    #[inline]
-    pub unsafe fn get_BitField_bool_2_1(self) -> bool { BitField_bool_2_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_3_1(self) -> bool { BitField_bool_3_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_i32_0_2(self) -> i32 { BitField_i32_0_2::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_i32_4_20(self) -> i32 { BitField_i32_4_20::decode(self.value_) }
-}
-
-impl internal_BitFieldGroup_Flags_u32_311c1 {
-    #[inline]
-    pub unsafe fn get_BitField_bool_0_1(self) -> bool { BitField_bool_0_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_1_1(self) -> bool { BitField_bool_1_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_2_1(self) -> bool { BitField_bool_2_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_3_1(self) -> bool { BitField_bool_3_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_4_1(self) -> bool { BitField_bool_4_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_5_1(self) -> bool { BitField_bool_5_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_6_1(self) -> bool { BitField_bool_6_1::decode(self.value_) }
-}
-
-impl internal_BitFieldGroup_Flags_u32_386d8 {
-    #[inline]
-    pub unsafe fn get_BitField_FastIterableState_0_2(self) -> DescriptorArray_FastIterableState {
-        BitField_FastIterableState_0_2::decode(self.value_)
+    pub unsafe fn with_BitField_u32_0_3_u8(self, value: u32) -> FeedbackVector_OsrState {
+        FeedbackVector_OsrState::new_u8(BitField_u32_0_3_u8::update_u8_u32(self.value_, value))
     }
 }
 
-impl BitFieldGroup_BitsEx_u8 {
+impl BitFieldGroup<FunctionTemplateInfo_Flags, u32> {
     #[inline]
-    pub unsafe fn get_BitField_u8_3_5_u8(self) -> u8 { BitField_u8_3_5_u8::decode(self.value_) }
+    pub unsafe fn internal_get_const_64_97d37<const N: i32, const M: u32, const K: i32>(self) -> InstanceType {
+        BitField::<InstanceType, N, 12, u32>::base_decode_u32_0ffa9::<M, K>(self.value_)
+    }
 
     #[inline]
-    pub unsafe fn get_BitField_ExtendedMapKind_0_3_u8(self) -> ExtendedMapKind {
-        BitField_ExtendedMapKind_0_3_u8::decode(self.value_)
+    pub unsafe fn internal_with_bool_const_70_3af1f<const N: i32, const M: u32, const K: i32>(
+        self,
+        value: bool,
+    ) -> FunctionTemplateInfo_Flags {
+        FunctionTemplateInfo_Flags::new(BitField::<bool, N, 1, u32>::update_u32_bool::<M, K>(self.value_, value))
+    }
+
+    #[inline]
+    pub unsafe fn with_InstanceType<const N: i32, const M: u32, const K: i32>(
+        self,
+        value: InstanceType,
+    ) -> FunctionTemplateInfo_Flags {
+        FunctionTemplateInfo_Flags::new(BitField::<InstanceType, N, 12, u32>::update_u32_InstanceType::<M, K>(
+            self.value_,
+            value,
+        ))
     }
 }
 
-impl BitFieldGroup_Flags_u16 {
+impl BitFieldGroup<JSArrayBuffer_Bits, u32> {
     #[inline]
-    pub unsafe fn get_BitField_bool_0_1_u16(self) -> bool { BitField_bool_0_1_u16::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_1_1_u16(self) -> bool { BitField_bool_1_1_u16::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_2_1_u16(self) -> bool { BitField_bool_2_1_u16::decode(self.value_) }
-}
-
-impl BitFieldGroup_OsrState_u8 {
-    #[inline]
-    pub unsafe fn get_BitField_bool_3_1_u8(self) -> bool { BitField_bool_3_1_u8::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_4_1_u8(self) -> bool { BitField_bool_4_1_u8::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_u32_0_3_u8(self) -> u32 { BitField_u32_0_3_u8::decode(self.value_) }
-}
-
-impl internal_BitFieldGroup_Flags_u32_9da9f {
-    #[inline]
-    pub unsafe fn get_BitField_bool_1_1(self) -> bool { BitField_bool_1_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_2_1(self) -> bool { BitField_bool_2_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_3_1(self) -> bool { BitField_bool_3_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_4_1(self) -> bool { BitField_bool_4_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_5_1(self) -> bool { BitField_bool_5_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_6_1(self) -> bool { BitField_bool_6_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_7_1(self) -> bool { BitField_bool_7_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_InstanceType_20_12(self) -> InstanceType {
-        BitField_InstanceType_20_12::decode(self.value_)
+    pub unsafe fn internal_get_const_64_97a2b<T: Copy, const N: i32, const M: u32>(self) -> StrongAlias<T, bool> {
+        BitField::<StrongAlias<T, bool>, N, 1, u32>::base_decode_u32_e93b5::<M>(self.value_)
     }
 
     #[inline]
-    pub unsafe fn get_BitField_InstanceType_8_12(self) -> InstanceType {
-        BitField_InstanceType_8_12::decode(self.value_)
+    pub unsafe fn internal_with_bool_const_70_f6eef<const N: i32, const M: u32, const K: i32>(
+        self,
+        value: bool,
+    ) -> JSArrayBuffer_Bits {
+        JSArrayBuffer_Bits::new(BitField::<bool, N, 1, u32>::update_u32_bool::<M, K>(self.value_, value))
+    }
+
+    #[inline]
+    pub unsafe fn internal_with_T_const_70_cd5e3<T: Copy, const N: i32, const M: u32, const K: i32>(
+        self,
+        value: StrongAlias<T, bool>,
+    ) -> JSArrayBuffer_Bits {
+        JSArrayBuffer_Bits::new(BitField::<StrongAlias<T, bool>, N, 1, u32>::base_update_u32_T_21f09::<M, K>(
+            self.value_,
+            value,
+        ))
     }
 }
 
-impl internal_BitFieldGroup_Flags_u32_e05de {
+impl BitFieldGroup<SharedFunctionInfo_Flags2, u8> {
     #[inline]
-    pub unsafe fn get_BitField_bool_0_1(self) -> bool { BitField_bool_0_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_1_1(self) -> bool { BitField_bool_1_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_2_1(self) -> bool { BitField_bool_2_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_3_1(self) -> bool { BitField_bool_3_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_5_1(self) -> bool { BitField_bool_5_1::decode(self.value_) }
-}
-
-impl internal_BitFieldGroup_Bits_u32_8de45 {
-    #[inline]
-    pub unsafe fn get_BitField_bool_0_1(self) -> bool { BitField_bool_0_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_1_1(self) -> bool { BitField_bool_1_1::decode(self.value_) }
-}
-
-impl internal_BitFieldGroup_Bits_u32_3370d {
-    #[inline]
-    pub unsafe fn get_BitField_bool_1_1(self) -> bool { BitField_bool_1_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_2_1(self) -> bool { BitField_bool_2_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_ImmutableFlag_5_1(self) -> ImmutableFlag {
-        BitField_ImmutableFlag_5_1::decode(self.value_)
+    pub unsafe fn get_3f28(self) -> CachedTieringDecision {
+        BitField_CachedTieringDecision_4_3_u8::base_decode_u8_e2b2f::<
+            { BitField_CachedTieringDecision_4_3_u8::base_kMask_8c05f },
+            { base_kShift_148a0 },
+        >(self.value_)
     }
 
     #[inline]
-    pub unsafe fn get_BitField_ResizableFlag_4_1(self) -> ResizableFlag {
-        BitField_ResizableFlag_4_1::decode(self.value_)
-    }
-
-    #[inline]
-    pub unsafe fn get_BitField_SharedFlag_3_1(self) -> SharedFlag { BitField_SharedFlag_3_1::decode(self.value_) }
-}
-
-impl internal_BitFieldGroup_Bits_u32_b32ab {
-    #[inline]
-    pub unsafe fn get_BitField_bool_0_1(self) -> bool { BitField_bool_0_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_1_1(self) -> bool { BitField_bool_1_1::decode(self.value_) }
-}
-
-impl internal_BitFieldGroup_Flags_u32_76aba {
-    #[inline]
-    pub unsafe fn get_BitField_bool_9_1(self) -> bool { BitField_bool_9_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_i32_10_11(self) -> i32 { BitField_i32_10_11::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_DateTimeStyle_3_3(self) -> JSDateTimeFormat_DateTimeStyle {
-        BitField_DateTimeStyle_3_3::decode(self.value_)
-    }
-
-    #[inline]
-    pub unsafe fn get_BitField_DateTimeStyle_6_3(self) -> JSDateTimeFormat_DateTimeStyle {
-        BitField_DateTimeStyle_6_3::decode(self.value_)
-    }
-
-    #[inline]
-    pub unsafe fn get_BitField_HourCycle_0_3(self) -> JSDateTimeFormat_HourCycle {
-        BitField_HourCycle_0_3::decode(self.value_)
+    pub unsafe fn with_b4f0(self, value: CachedTieringDecision) -> SharedFunctionInfo_Flags2 {
+        SharedFunctionInfo_Flags2::new_u8(BitField_CachedTieringDecision_4_3_u8::base_update_u8_T_053c3::<
+            { BitField_CachedTieringDecision_4_3_u8::base_kMask_8c05f },
+            { base_kShift_148a0 },
+        >(self.value_, value))
     }
 }
 
-impl internal_BitFieldGroup_Flags_u32_9d481 {
+impl BitFieldGroup<AccessorInfo_Flags, u32> {
     #[inline]
-    pub unsafe fn get_BitField_Fallback_2_1(self) -> JSDisplayNames_Fallback {
-        BitField_Fallback_2_1::decode(self.value_)
+    pub unsafe fn internal_with_bool_const_70_583ef<const N: i32, const M: u32, const K: i32>(
+        self,
+        value: bool,
+    ) -> AccessorInfo_Flags {
+        AccessorInfo_Flags::new_u32(BitField::<bool, N, 1, u32>::update_u32_bool::<M, K>(self.value_, value))
     }
 
     #[inline]
-    pub unsafe fn get_BitField_LanguageDisplay_3_1(self) -> JSDisplayNames_LanguageDisplay {
-        BitField_LanguageDisplay_3_1::decode(self.value_)
-    }
-
-    #[inline]
-    pub unsafe fn get_BitField_Style_0_2(self) -> JSDisplayNames_Style {
-        base_BitField_Style_0_2_f6188::decode(self.value_)
-    }
-}
-
-impl BitFieldGroup_Status_u32 {
-    #[inline]
-    pub unsafe fn get_BitField_bool_1_1(self) -> bool { BitField_bool_1_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_2_1(self) -> bool { BitField_bool_2_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_3_1(self) -> bool { BitField_bool_3_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_i32_4_27(self) -> i32 { BitField_i32_4_27::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_e875(self) -> DisposableStackState { BitField_DisposableStackState_0_1::decode(self.value_) }
-}
-
-impl BitFieldGroup_DisplayFlags_u32 {
-    #[inline]
-    pub unsafe fn get_BitField_i32_10_4(self) -> i32 { BitField_i32_10_4::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_Display_0_1(self) -> JSDurationFormat_Display {
-        BitField_Display_0_1::decode(self.value_)
-    }
-
-    #[inline]
-    pub unsafe fn get_BitField_Display_1_1(self) -> JSDurationFormat_Display {
-        BitField_Display_1_1::decode(self.value_)
-    }
-
-    #[inline]
-    pub unsafe fn get_BitField_Display_2_1(self) -> JSDurationFormat_Display {
-        BitField_Display_2_1::decode(self.value_)
-    }
-
-    #[inline]
-    pub unsafe fn get_BitField_Display_3_1(self) -> JSDurationFormat_Display {
-        BitField_Display_3_1::decode(self.value_)
-    }
-
-    #[inline]
-    pub unsafe fn get_BitField_Display_4_1(self) -> JSDurationFormat_Display {
-        BitField_Display_4_1::decode(self.value_)
-    }
-
-    #[inline]
-    pub unsafe fn get_BitField_Display_5_1(self) -> JSDurationFormat_Display {
-        BitField_Display_5_1::decode(self.value_)
-    }
-
-    #[inline]
-    pub unsafe fn get_BitField_Display_6_1(self) -> JSDurationFormat_Display {
-        BitField_Display_6_1::decode(self.value_)
-    }
-
-    #[inline]
-    pub unsafe fn get_BitField_Display_7_1(self) -> JSDurationFormat_Display {
-        BitField_Display_7_1::decode(self.value_)
-    }
-
-    #[inline]
-    pub unsafe fn get_BitField_Display_8_1(self) -> JSDurationFormat_Display {
-        BitField_Display_8_1::decode(self.value_)
-    }
-
-    #[inline]
-    pub unsafe fn get_BitField_Display_9_1(self) -> JSDurationFormat_Display {
-        BitField_Display_9_1::decode(self.value_)
-    }
-}
-
-impl BitFieldGroup_StyleFlags_u32 {
-    #[inline]
-    pub unsafe fn get_BitField_FieldStyle_10_3(self) -> JSDurationFormat_FieldStyle {
-        BitField_FieldStyle_10_3::decode(self.value_)
-    }
-
-    #[inline]
-    pub unsafe fn get_BitField_FieldStyle_13_3(self) -> JSDurationFormat_FieldStyle {
-        BitField_FieldStyle_13_3::decode(self.value_)
-    }
-
-    #[inline]
-    pub unsafe fn get_BitField_FieldStyle_16_3(self) -> JSDurationFormat_FieldStyle {
-        BitField_FieldStyle_16_3::decode(self.value_)
-    }
-
-    #[inline]
-    pub unsafe fn get_BitField_FieldStyle_19_3(self) -> JSDurationFormat_FieldStyle {
-        BitField_FieldStyle_19_3::decode(self.value_)
-    }
-
-    #[inline]
-    pub unsafe fn get_BitField_FieldStyle_2_2(self) -> JSDurationFormat_FieldStyle {
-        BitField_FieldStyle_2_2::decode(self.value_)
-    }
-
-    #[inline]
-    pub unsafe fn get_BitField_FieldStyle_22_3(self) -> JSDurationFormat_FieldStyle {
-        BitField_FieldStyle_22_3::decode(self.value_)
-    }
-
-    #[inline]
-    pub unsafe fn get_BitField_FieldStyle_25_3(self) -> JSDurationFormat_FieldStyle {
-        BitField_FieldStyle_25_3::decode(self.value_)
-    }
-
-    #[inline]
-    pub unsafe fn get_BitField_FieldStyle_4_2(self) -> JSDurationFormat_FieldStyle {
-        BitField_FieldStyle_4_2::decode(self.value_)
-    }
-
-    #[inline]
-    pub unsafe fn get_BitField_FieldStyle_6_2(self) -> JSDurationFormat_FieldStyle {
-        BitField_FieldStyle_6_2::decode(self.value_)
-    }
-
-    #[inline]
-    pub unsafe fn get_BitField_FieldStyle_8_2(self) -> JSDurationFormat_FieldStyle {
-        BitField_FieldStyle_8_2::decode(self.value_)
-    }
-
-    #[inline]
-    pub unsafe fn get_BitField_Separator_28_2(self) -> JSDurationFormat_Separator {
-        BitField_Separator_28_2::decode(self.value_)
-    }
-
-    #[inline]
-    pub unsafe fn get_BitField_Style_0_2(self) -> JSDurationFormat_Style {
-        base_BitField_Style_0_2_7ba3b::decode(self.value_)
-    }
-}
-
-impl internal_BitFieldGroup_Flags_u32_dd812 {
-    #[inline]
-    pub unsafe fn get_BitField_bool_0_1(self) -> bool { BitField_bool_0_1::decode(self.value_) }
-}
-
-impl internal_BitFieldGroup_Flags_u32_61535 {
-    #[inline]
-    pub unsafe fn get_BitField_Style_0_2(self) -> JSListFormat_Style {
-        base_BitField_Style_0_2_bbfa6::decode(self.value_)
-    }
-
-    #[inline]
-    pub unsafe fn get_BitField_Type_2_2(self) -> JSListFormat_Type { BitField_Type_2_2::decode(self.value_) }
-}
-
-impl internal_BitFieldGroup_Flags_u32_a842e {
-    #[inline]
-    pub unsafe fn get_BitField_Type_0_1(self) -> JSPluralRules_Type { BitField_Type_0_1::decode(self.value_) }
-}
-
-impl internal_BitFieldGroup_Flags_u32_71816 {
-    #[inline]
-    pub unsafe fn get_BitField_bool_2_1(self) -> bool { BitField_bool_2_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_3_1(self) -> bool { BitField_bool_3_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_4_1(self) -> bool { BitField_bool_4_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_u32_5_26(self) -> u32 { BitField_u32_5_26::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_PromiseState_0_2(self) -> Promise_PromiseState {
-        BitField_PromiseState_0_2::decode(self.value_)
-    }
-}
-
-impl internal_BitFieldGroup_Flags_u32_cde14 {
-    #[inline]
-    pub unsafe fn get_BitField_Numeric_0_1(self) -> JSRelativeTimeFormat_Numeric {
-        BitField_Numeric_0_1::decode(self.value_)
-    }
-}
-
-impl internal_BitFieldGroup_Flags_u32_e7ec3 {
-    #[inline]
-    pub unsafe fn get_BitField_Granularity_0_2(self) -> JSSegmenter_Granularity {
-        BitField_Granularity_0_2::decode(self.value_)
-    }
-}
-
-impl internal_BitFieldGroup_Flags_u32_a95b5 {
-    #[inline]
-    pub unsafe fn get_BitField_Granularity_0_2(self) -> JSSegmenter_Granularity {
-        BitField_Granularity_0_2::decode(self.value_)
-    }
-}
-
-impl internal_BitFieldGroup_Flags_u32_1d110 {
-    #[inline]
-    pub unsafe fn get_BitField_Granularity_0_2(self) -> JSSegmenter_Granularity {
-        BitField_Granularity_0_2::decode(self.value_)
-    }
-}
-
-impl BitFieldGroup_Bits1_u8 {
-    #[inline]
-    pub unsafe fn get_BitField_bool_0_1_u8(self) -> bool { BitField_bool_0_1_u8::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_1_1_u8(self) -> bool { BitField_bool_1_1_u8::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_2_1_u8(self) -> bool { BitField_bool_2_1_u8::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_3_1_u8(self) -> bool { BitField_bool_3_1_u8::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_4_1_u8(self) -> bool { BitField_bool_4_1_u8::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_5_1_u8(self) -> bool { BitField_bool_5_1_u8::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_6_1_u8(self) -> bool { BitField_bool_6_1_u8::decode(self.value_) }
-}
-
-impl BitFieldGroup_Bits2_u8 {
-    #[inline]
-    pub unsafe fn get_BitField_bool_0_1_u8(self) -> bool { BitField_bool_0_1_u8::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_1_1_u8(self) -> bool { BitField_bool_1_1_u8::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_ElementsKind_2_6_u8(self) -> ElementsKind {
-        BitField_ElementsKind_2_6_u8::decode(self.value_)
-    }
-}
-
-impl BitFieldGroup_Bits3_u32 {
-    #[inline]
-    pub unsafe fn get_BitField_bool_20_1(self) -> bool { BitField_bool_20_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_21_1(self) -> bool { BitField_bool_21_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_22_1(self) -> bool { BitField_bool_22_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_23_1(self) -> bool { BitField_bool_23_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_24_1(self) -> bool { BitField_bool_24_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_25_1(self) -> bool { BitField_bool_25_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_26_1(self) -> bool { BitField_bool_26_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_27_1(self) -> bool { BitField_bool_27_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_28_1(self) -> bool { BitField_bool_28_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_i32_0_10(self) -> i32 { BitField_i32_0_10::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_i32_10_10(self) -> i32 { BitField_i32_10_10::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_i32_29_3(self) -> i32 { BitField_i32_29_3::decode(self.value_) }
-}
-
-impl internal_BitFieldGroup_Flags_u32_acff5 {
-    #[inline]
-    pub unsafe fn get_BitField_u32_2_29(self) -> u32 { BitField_u32_2_29::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_ModuleImportPhase_0_2(self) -> ModuleImportPhase {
-        BitField_ModuleImportPhase_0_2::decode(self.value_)
-    }
-}
-
-impl internal_BitFieldGroup_Flags_u32_32fe1 {
-    #[inline]
-    pub unsafe fn get_BitField_bool_0_1(self) -> bool { BitField_bool_0_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_1_1(self) -> bool { BitField_bool_1_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_i32_2_28(self) -> i32 { BitField_i32_2_28::decode(self.value_) }
-}
-
-impl internal_BitFieldGroup_Flags_u32_1020e {
-    #[inline]
-    pub unsafe fn get_BitField_bool_0_1(self) -> bool { BitField_bool_0_1::decode(self.value_) }
-}
-
-impl internal_BitFieldGroup_Flags_u32_39540 {
-    #[inline]
-    pub unsafe fn get_BitField_bool_10_1(self) -> bool { BitField_bool_10_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_11_1(self) -> bool { BitField_bool_11_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_14_1(self) -> bool { BitField_bool_14_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_15_1(self) -> bool { BitField_bool_15_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_21_1(self) -> bool { BitField_bool_21_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_22_1(self) -> bool { BitField_bool_22_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_23_1(self) -> bool { BitField_bool_23_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_24_1(self) -> bool { BitField_bool_24_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_25_1(self) -> bool { BitField_bool_25_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_26_1(self) -> bool { BitField_bool_26_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_28_1(self) -> bool { BitField_bool_28_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_29_1(self) -> bool { BitField_bool_29_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_30_1(self) -> bool { BitField_bool_30_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_4_1(self) -> bool { BitField_bool_4_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_6_1(self) -> bool { BitField_bool_6_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_9_1(self) -> bool { BitField_bool_9_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_FunctionKind_16_5(self) -> FunctionKind {
-        BitField_FunctionKind_16_5::decode(self.value_)
-    }
-
-    #[inline]
-    pub unsafe fn get_BitField_LanguageMode_5_1(self) -> LanguageMode { BitField_LanguageMode_5_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_ScopeType_0_4(self) -> ScopeType { BitField_ScopeType_0_4::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_926d(self) -> VariableAllocationInfo { BitField_VariableAllocationInfo_12_2::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_4598(self) -> VariableAllocationInfo { BitField_VariableAllocationInfo_7_2::decode(self.value_) }
-}
-
-impl internal_BitFieldGroup_Flags_u32_62139 {
-    #[inline]
-    pub unsafe fn get_BitField_bool_10_1(self) -> bool { BitField_bool_10_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_11_1(self) -> bool { BitField_bool_11_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_13_1(self) -> bool { BitField_bool_13_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_4_1(self) -> bool { BitField_bool_4_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_9_1(self) -> bool { BitField_bool_9_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_i32_5_4(self) -> i32 { BitField_i32_5_4::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_LanguageMode_12_1(self) -> LanguageMode {
-        BitField_LanguageMode_12_1::decode(self.value_)
-    }
-
-    #[inline]
-    pub unsafe fn get_BitField_CompilationKind_0_3(self) -> Script_CompilationKind {
-        BitField_CompilationKind_0_3::decode(self.value_)
-    }
-
-    #[inline]
-    pub unsafe fn get_BitField_CompilationState_3_1(self) -> Script_CompilationState {
-        BitField_CompilationState_3_1::decode(self.value_)
-    }
-}
-
-impl internal_BitFieldGroup_Flags_u32_22407 {
-    #[inline]
-    pub unsafe fn get_BitField_bool_10_1(self) -> bool { BitField_bool_10_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_11_1(self) -> bool { BitField_bool_11_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_12_1(self) -> bool { BitField_bool_12_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_22_1(self) -> bool { BitField_bool_22_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_23_1(self) -> bool { BitField_bool_23_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_24_1(self) -> bool { BitField_bool_24_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_25_1(self) -> bool { BitField_bool_25_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_26_1(self) -> bool { BitField_bool_26_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_27_1(self) -> bool { BitField_bool_27_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_28_1(self) -> bool { BitField_bool_28_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_29_1(self) -> bool { BitField_bool_29_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_30_1(self) -> bool { BitField_bool_30_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_5_1(self) -> bool { BitField_bool_5_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_6_1(self) -> bool { BitField_bool_6_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_u32_13_5(self) -> u32 { BitField_u32_13_5::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_BailoutReason_18_4(self) -> BailoutReason {
-        BitField_BailoutReason_18_4::decode(self.value_)
-    }
-
-    #[inline]
-    pub unsafe fn get_BitField_FunctionKind_0_5(self) -> FunctionKind { BitField_FunctionKind_0_5::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_FunctionSyntaxKind_7_3(self) -> FunctionSyntaxKind {
-        BitField_FunctionSyntaxKind_7_3::decode(self.value_)
-    }
-}
-
-impl BitFieldGroup_Flags2_u8 {
-    #[inline]
-    pub unsafe fn get_BitField_bool_0_1_u8(self) -> bool { BitField_bool_0_1_u8::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_1_1_u8(self) -> bool { BitField_bool_1_1_u8::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_2_1_u8(self) -> bool { BitField_bool_2_1_u8::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_3_1_u8(self) -> bool { BitField_bool_3_1_u8::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_7_1_u8(self) -> bool { BitField_bool_7_1_u8::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_3f28(self) -> CachedTieringDecision { BitField_CachedTieringDecision_4_3_u8::decode(self.value_) }
-}
-
-impl internal_BitFieldGroup_Flags_u32_09366 {
-    #[inline]
-    pub unsafe fn get_BitField_bool_0_1(self) -> bool { BitField_bool_0_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_u32_1_30(self) -> u32 { BitField_u32_1_30::decode(self.value_) }
-}
-
-impl internal_BitFieldGroup_Flags_u32_080c5 {
-    #[inline]
-    pub unsafe fn get_BitField_bool_0_1(self) -> bool { BitField_bool_0_1::decode(self.value_) }
-}
-
-impl internal_BitFieldGroup_Flags_u32_f38a5 {
-    #[inline]
-    pub unsafe fn get_BitField_bool_2_1(self) -> bool { BitField_bool_2_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_3_1(self) -> bool { BitField_bool_3_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_4_1(self) -> bool { BitField_bool_4_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_PrivateSymbolKind_0_2(self) -> PrivateSymbolKind {
-        BitField_PrivateSymbolKind_0_2::decode(self.value_)
-    }
-}
-
-impl internal_BitFieldGroup_Flags_u32_5a5d3 {
-    #[inline]
-    pub unsafe fn get_BitField_bool_0_1(self) -> bool { BitField_bool_0_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_bool_1_1(self) -> bool { BitField_bool_1_1::decode(self.value_) }
-
-    #[inline]
-    pub unsafe fn get_BitField_u32_2_29(self) -> u32 { BitField_u32_2_29::decode(self.value_) }
-}
-
-impl internal_BitFieldGroup_Flags_u32_6c21d {
-    #[inline]
-    pub unsafe fn with_BitField_bool_0_1(self, value: bool) -> AccessorInfo_Flags {
-        AccessorInfo_Flags::new_u32(BitField_bool_0_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_1_1(self, value: bool) -> AccessorInfo_Flags {
-        AccessorInfo_Flags::new_u32(BitField_bool_1_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_SideEffectType_2_2(self, value: SideEffectType) -> AccessorInfo_Flags {
-        AccessorInfo_Flags::new_u32(BitField_SideEffectType_2_2::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_SideEffectType_4_2(self, value: SideEffectType) -> AccessorInfo_Flags {
-        AccessorInfo_Flags::new_u32(BitField_SideEffectType_4_2::update(self.value_, value))
+    pub unsafe fn with_SideEffectType<const N: i32, const M: u32, const K: i32>(
+        self,
+        value: SideEffectType,
+    ) -> AccessorInfo_Flags {
+        AccessorInfo_Flags::new_u32(BitField::<SideEffectType, N, 2, u32>::base_update_u32_T_5b0e5::<M, K>(
+            self.value_,
+            value,
+        ))
     }
 
     #[inline]
     pub unsafe fn with_BitField_PropertyAttributes_6_3(self, value: PropertyAttributes) -> AccessorInfo_Flags {
-        AccessorInfo_Flags::new_u32(BitField_PropertyAttributes_6_3::update(self.value_, value))
+        AccessorInfo_Flags::new_u32(BitField_u32_6_3::base_update_u32_T_9f03b::<
+            { BitField_u32_6_3::base_kMask_31512 },
+            { base_kShift_1b599 },
+        >(self.value_, value))
     }
 }
 
-impl BitFieldGroup_CoverageFlags_u32 {
+impl BitFieldGroup<BytecodeArray_CoverageFlags, u32> {
     #[inline]
-    pub unsafe fn with_BitField_bool_0_1(self, value: bool) -> BytecodeArray_CoverageFlags {
-        BytecodeArray_CoverageFlags::new_u32(BitField_bool_0_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_1_1(self, value: bool) -> BytecodeArray_CoverageFlags {
-        BytecodeArray_CoverageFlags::new_u32(BitField_bool_1_1::update(self.value_, value))
+    pub unsafe fn internal_with_bool_const_70_76543<const N: i32, const M: u32, const K: i32>(
+        self,
+        value: bool,
+    ) -> BytecodeArray_CoverageFlags {
+        BytecodeArray_CoverageFlags::new_u32(BitField::<bool, N, 1, u32>::update_u32_bool::<M, K>(self.value_, value))
     }
 }
 
-impl internal_BitFieldGroup_Flags_u32_99f85 {
+impl BitFieldGroup<CallSiteInfo_Flags, u32> {
     #[inline]
     pub unsafe fn with_BitField_bool_5_1(self, value: bool) -> CallSiteInfo_Flags {
-        CallSiteInfo_Flags::new(BitField_bool_5_1::update(self.value_, value))
+        CallSiteInfo_Flags::new(BitField_bool_5_1::update_u32_bool::<
+            { BitField_bool_5_1::base_kMask_1b288 },
+            { base_kShift_aba77 },
+        >(self.value_, value))
     }
 }
 
-impl BitFieldGroup_DebuggerHints_u32 {
+impl BitFieldGroup<DebugInfo_DebuggerHints, u32> {
     #[inline]
-    pub unsafe fn with_BitField_bool_2_1(self, value: bool) -> DebugInfo_DebuggerHints {
-        DebugInfo_DebuggerHints::new(BitField_bool_2_1::update(self.value_, value))
+    pub unsafe fn internal_with_bool_const_70_47cf7<const N: i32, const M: u32, const K: i32>(
+        self,
+        value: bool,
+    ) -> DebugInfo_DebuggerHints {
+        DebugInfo_DebuggerHints::new(BitField::<bool, N, 1, u32>::update_u32_bool::<M, K>(self.value_, value))
     }
 
     #[inline]
-    pub unsafe fn with_BitField_bool_3_1(self, value: bool) -> DebugInfo_DebuggerHints {
-        DebugInfo_DebuggerHints::new(BitField_bool_3_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_i32_0_2(self, value: i32) -> DebugInfo_DebuggerHints {
-        DebugInfo_DebuggerHints::new(BitField_i32_0_2::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_i32_4_20(self, value: i32) -> DebugInfo_DebuggerHints {
-        DebugInfo_DebuggerHints::new(BitField_i32_4_20::update(self.value_, value))
-    }
-}
-
-impl internal_BitFieldGroup_Flags_u32_311c1 {
-    #[inline]
-    pub unsafe fn with_BitField_bool_0_1(self, value: bool) -> DebugInfo_Flags {
-        DebugInfo_Flags::new(BitField_bool_0_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_1_1(self, value: bool) -> DebugInfo_Flags {
-        DebugInfo_Flags::new(BitField_bool_1_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_2_1(self, value: bool) -> DebugInfo_Flags {
-        DebugInfo_Flags::new(BitField_bool_2_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_3_1(self, value: bool) -> DebugInfo_Flags {
-        DebugInfo_Flags::new(BitField_bool_3_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_4_1(self, value: bool) -> DebugInfo_Flags {
-        DebugInfo_Flags::new(BitField_bool_4_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_5_1(self, value: bool) -> DebugInfo_Flags {
-        DebugInfo_Flags::new(BitField_bool_5_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_6_1(self, value: bool) -> DebugInfo_Flags {
-        DebugInfo_Flags::new(BitField_bool_6_1::update(self.value_, value))
+    pub unsafe fn internal_with_i32_const_70_ef1f9<
+        const N: i32,
+        const M: i32,
+        const K: u32,
+        const L: u32,
+        const N2: i32,
+    >(
+        self,
+        value: i32,
+    ) -> DebugInfo_DebuggerHints {
+        DebugInfo_DebuggerHints::new(BitField::<i32, N, M, u32>::update_u32_i32::<K, L, N2>(self.value_, value))
     }
 }
 
-impl internal_BitFieldGroup_Flags_u32_386d8 {
+impl BitFieldGroup<DebugInfo_Flags, u32> {
+    #[inline]
+    pub unsafe fn internal_with_bool_const_70_0ffa7<const N: i32, const M: u32, const K: i32>(
+        self,
+        value: bool,
+    ) -> DebugInfo_Flags {
+        DebugInfo_Flags::new(BitField::<bool, N, 1, u32>::update_u32_bool::<M, K>(self.value_, value))
+    }
+}
+
+impl BitFieldGroup<DescriptorArray_Flags, u32> {
     #[inline]
     pub unsafe fn with_BitField_FastIterableState_0_2(
         self,
         value: DescriptorArray_FastIterableState,
     ) -> DescriptorArray_Flags {
-        DescriptorArray_Flags::new_u32(BitField_FastIterableState_0_2::update(self.value_, value))
+        DescriptorArray_Flags::new_u32(BitField_FastIterableState_0_2::base_update_u32_T_a3d73::<
+            { BitField_FastIterableState_0_2::base_kMask_1152d },
+            { base_kShift_185f4 },
+        >(self.value_, value))
     }
 }
 
-impl BitFieldGroup_BitsEx_u8 {
+impl BitFieldGroup<ExtendedMap_BitsEx, u8> {
     #[inline]
     pub unsafe fn with_BitField_u8_3_5_u8(self, value: u8) -> ExtendedMap_BitsEx {
-        ExtendedMap_BitsEx::new_u8(BitField_u8_3_5_u8::update(self.value_, value))
+        ExtendedMap_BitsEx::new_u8(BitField_u8_3_5_u8::update_u8(self.value_, value))
     }
 
     #[inline]
     pub unsafe fn with_BitField_ExtendedMapKind_0_3_u8(self, value: ExtendedMapKind) -> ExtendedMap_BitsEx {
-        ExtendedMap_BitsEx::new_u8(BitField_ExtendedMapKind_0_3_u8::update(self.value_, value))
+        ExtendedMap_BitsEx::new_u8(EscapeKindField::base_update_u8_T_a5e53::<
+            { EscapeKindField::base_kMask_38102 },
+            { base_kShift_185f4 },
+        >(self.value_, value))
     }
 }
 
-impl BitFieldGroup_Flags_u16 {
+impl BitFieldGroup<FeedbackVector_OsrState, u8> {
     #[inline]
-    pub unsafe fn with_BitField_bool_0_1_u16(self, value: bool) -> FeedbackVector_Flags {
-        FeedbackVector_Flags::new_u16(BitField_bool_0_1_u16::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_1_1_u16(self, value: bool) -> FeedbackVector_Flags {
-        FeedbackVector_Flags::new_u16(BitField_bool_1_1_u16::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_2_1_u16(self, value: bool) -> FeedbackVector_Flags {
-        FeedbackVector_Flags::new_u16(BitField_bool_2_1_u16::update(self.value_, value))
+    pub unsafe fn internal_with_bool_const_70_4abb7<const N: i32, const M: u8, const K: i32>(
+        self,
+        value: bool,
+    ) -> FeedbackVector_OsrState {
+        FeedbackVector_OsrState::new_u8(BitField::<bool, N, 1, u8>::update_bool::<M, K>(self.value_, value))
     }
 }
 
-impl BitFieldGroup_OsrState_u8 {
+impl BitFieldGroup<InterceptorInfo_Flags, u32> {
     #[inline]
-    pub unsafe fn with_BitField_bool_3_1_u8(self, value: bool) -> FeedbackVector_OsrState {
-        FeedbackVector_OsrState::new_u8(BitField_bool_3_1_u8::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_4_1_u8(self, value: bool) -> FeedbackVector_OsrState {
-        FeedbackVector_OsrState::new_u8(BitField_bool_4_1_u8::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_u32_0_3_u8(self, value: u32) -> FeedbackVector_OsrState {
-        FeedbackVector_OsrState::new_u8(BitField_u32_0_3_u8::update(self.value_, value))
+    pub unsafe fn internal_with_bool_const_70_50523<const N: i32, const M: u32, const K: i32>(
+        self,
+        value: bool,
+    ) -> InterceptorInfo_Flags {
+        InterceptorInfo_Flags::new_u32(BitField::<bool, N, 1, u32>::update_u32_bool::<M, K>(self.value_, value))
     }
 }
 
-impl internal_BitFieldGroup_Flags_u32_9da9f {
+impl BitFieldGroup<IrRegExpData_Bits, u32> {
     #[inline]
-    pub unsafe fn with_BitField_bool_0_1(self, value: bool) -> FunctionTemplateInfo_Flags {
-        FunctionTemplateInfo_Flags::new(BitField_bool_0_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_1_1(self, value: bool) -> FunctionTemplateInfo_Flags {
-        FunctionTemplateInfo_Flags::new(BitField_bool_1_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_2_1(self, value: bool) -> FunctionTemplateInfo_Flags {
-        FunctionTemplateInfo_Flags::new(BitField_bool_2_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_3_1(self, value: bool) -> FunctionTemplateInfo_Flags {
-        FunctionTemplateInfo_Flags::new(BitField_bool_3_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_4_1(self, value: bool) -> FunctionTemplateInfo_Flags {
-        FunctionTemplateInfo_Flags::new(BitField_bool_4_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_5_1(self, value: bool) -> FunctionTemplateInfo_Flags {
-        FunctionTemplateInfo_Flags::new(BitField_bool_5_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_6_1(self, value: bool) -> FunctionTemplateInfo_Flags {
-        FunctionTemplateInfo_Flags::new(BitField_bool_6_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_7_1(self, value: bool) -> FunctionTemplateInfo_Flags {
-        FunctionTemplateInfo_Flags::new(BitField_bool_7_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_InstanceType_20_12(self, value: InstanceType) -> FunctionTemplateInfo_Flags {
-        FunctionTemplateInfo_Flags::new(BitField_InstanceType_20_12::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_InstanceType_8_12(self, value: InstanceType) -> FunctionTemplateInfo_Flags {
-        FunctionTemplateInfo_Flags::new(BitField_InstanceType_8_12::update(self.value_, value))
+    pub unsafe fn internal_with_bool_const_70_a0e89<const N: i32, const M: u32, const K: i32>(
+        self,
+        value: bool,
+    ) -> IrRegExpData_Bits {
+        IrRegExpData_Bits::new_u32(BitField::<bool, N, 1, u32>::update_u32_bool::<M, K>(self.value_, value))
     }
 }
 
-impl internal_BitFieldGroup_Flags_u32_e05de {
+impl BitFieldGroup<JSArrayBufferView_Bits, u32> {
     #[inline]
-    pub unsafe fn with_BitField_bool_0_1(self, value: bool) -> InterceptorInfo_Flags {
-        InterceptorInfo_Flags::new_u32(BitField_bool_0_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_1_1(self, value: bool) -> InterceptorInfo_Flags {
-        InterceptorInfo_Flags::new_u32(BitField_bool_1_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_2_1(self, value: bool) -> InterceptorInfo_Flags {
-        InterceptorInfo_Flags::new_u32(BitField_bool_2_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_3_1(self, value: bool) -> InterceptorInfo_Flags {
-        InterceptorInfo_Flags::new_u32(BitField_bool_3_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_5_1(self, value: bool) -> InterceptorInfo_Flags {
-        InterceptorInfo_Flags::new_u32(BitField_bool_5_1::update(self.value_, value))
+    pub unsafe fn internal_with_bool_const_70_3a04f<const N: i32, const M: u32, const K: i32>(
+        self,
+        value: bool,
+    ) -> JSArrayBufferView_Bits {
+        JSArrayBufferView_Bits::new(BitField::<bool, N, 1, u32>::update_u32_bool::<M, K>(self.value_, value))
     }
 }
 
-impl internal_BitFieldGroup_Bits_u32_8de45 {
-    #[inline]
-    pub unsafe fn with_BitField_bool_0_1(self, value: bool) -> IrRegExpData_Bits {
-        IrRegExpData_Bits::new_u32(BitField_bool_0_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_1_1(self, value: bool) -> IrRegExpData_Bits {
-        IrRegExpData_Bits::new_u32(BitField_bool_1_1::update(self.value_, value))
-    }
-}
-
-impl internal_BitFieldGroup_Bits_u32_3370d {
-    #[inline]
-    pub unsafe fn with_BitField_bool_1_1(self, value: bool) -> JSArrayBuffer_Bits {
-        JSArrayBuffer_Bits::new(BitField_bool_1_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_2_1(self, value: bool) -> JSArrayBuffer_Bits {
-        JSArrayBuffer_Bits::new(BitField_bool_2_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_ImmutableFlag_5_1(self, value: ImmutableFlag) -> JSArrayBuffer_Bits {
-        JSArrayBuffer_Bits::new(BitField_ImmutableFlag_5_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_ResizableFlag_4_1(self, value: ResizableFlag) -> JSArrayBuffer_Bits {
-        JSArrayBuffer_Bits::new(BitField_ResizableFlag_4_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_SharedFlag_3_1(self, value: SharedFlag) -> JSArrayBuffer_Bits {
-        JSArrayBuffer_Bits::new(BitField_SharedFlag_3_1::update(self.value_, value))
-    }
-}
-
-impl internal_BitFieldGroup_Bits_u32_b32ab {
-    #[inline]
-    pub unsafe fn with_BitField_bool_0_1(self, value: bool) -> JSArrayBufferView_Bits {
-        JSArrayBufferView_Bits::new(BitField_bool_0_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_1_1(self, value: bool) -> JSArrayBufferView_Bits {
-        JSArrayBufferView_Bits::new(BitField_bool_1_1::update(self.value_, value))
-    }
-}
-
-impl internal_BitFieldGroup_Flags_u32_76aba {
+impl BitFieldGroup<JSDateTimeFormat_Flags, u32> {
     #[inline]
     pub unsafe fn with_BitField_bool_9_1(self, value: bool) -> JSDateTimeFormat_Flags {
-        JSDateTimeFormat_Flags::new(BitField_bool_9_1::update(self.value_, value))
+        JSDateTimeFormat_Flags::new(BitField_bool_9_1::update_u32_bool::<
+            { BitField_bool_9_1::base_kMask_fa0a0 },
+            { base_kShift_2d3a5 },
+        >(self.value_, value))
     }
 
     #[inline]
     pub unsafe fn with_BitField_i32_10_11(self, value: i32) -> JSDateTimeFormat_Flags {
-        JSDateTimeFormat_Flags::new(BitField_i32_10_11::update(self.value_, value))
+        JSDateTimeFormat_Flags::new(BitField_i32_10_11::update_u32_i32::<
+            { BitField_i32_10_11::base_kMask_6b0aa },
+            { BitField_i32_10_11::base_kMax_35ccf },
+            { base_kShift_f0bc7 },
+        >(self.value_, value))
     }
 
     #[inline]
-    pub unsafe fn with_BitField_DateTimeStyle_3_3(
+    pub unsafe fn internal_with_T_const_70_086a7<const N: i32, const M: u32, const K: i32>(
         self,
-        value: JSDateTimeFormat_DateTimeStyle,
+        value: i32,
     ) -> JSDateTimeFormat_Flags {
-        JSDateTimeFormat_Flags::new(BitField_DateTimeStyle_3_3::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_DateTimeStyle_6_3(
-        self,
-        value: JSDateTimeFormat_DateTimeStyle,
-    ) -> JSDateTimeFormat_Flags {
-        JSDateTimeFormat_Flags::new(BitField_DateTimeStyle_6_3::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_HourCycle_0_3(self, value: JSDateTimeFormat_HourCycle) -> JSDateTimeFormat_Flags {
-        JSDateTimeFormat_Flags::new(BitField_HourCycle_0_3::update(self.value_, value))
+        JSDateTimeFormat_Flags::new(BitField::<i32, N, 3, u32>::base_update_u32_T_5b0e5::<M, K>(self.value_, value))
     }
 }
 
-impl internal_BitFieldGroup_Flags_u32_9d481 {
+impl BitFieldGroup<JSDisplayNames_Flags, u32> {
     #[inline]
-    pub unsafe fn with_BitField_Fallback_2_1(self, value: JSDisplayNames_Fallback) -> JSDisplayNames_Flags {
-        JSDisplayNames_Flags::new(BitField_Fallback_2_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_LanguageDisplay_3_1(
+    pub unsafe fn internal_with_T_const_70_98db9<const N: i32, const M: i32, const K: u32, const L: i32>(
         self,
-        value: JSDisplayNames_LanguageDisplay,
+        value: i32,
     ) -> JSDisplayNames_Flags {
-        JSDisplayNames_Flags::new(BitField_LanguageDisplay_3_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_Style_0_2(self, value: JSDisplayNames_Style) -> JSDisplayNames_Flags {
-        JSDisplayNames_Flags::new(base_BitField_Style_0_2_f6188::update(self.value_, value))
+        JSDisplayNames_Flags::new(BitField::<i32, N, M, u32>::base_update_u32_T_5b0e5::<K, L>(self.value_, value))
     }
 }
 
-impl BitFieldGroup_Status_u32 {
+impl BitFieldGroup<JSDisposableStackBase_Status, u32> {
     #[inline]
-    pub unsafe fn with_BitField_bool_1_1(self, value: bool) -> JSDisposableStackBase_Status {
-        JSDisposableStackBase_Status::new(BitField_bool_1_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_2_1(self, value: bool) -> JSDisposableStackBase_Status {
-        JSDisposableStackBase_Status::new(BitField_bool_2_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_3_1(self, value: bool) -> JSDisposableStackBase_Status {
-        JSDisposableStackBase_Status::new(BitField_bool_3_1::update(self.value_, value))
+    pub unsafe fn internal_with_bool_const_70_184b3<const N: i32, const M: u32, const K: i32>(
+        self,
+        value: bool,
+    ) -> JSDisposableStackBase_Status {
+        JSDisposableStackBase_Status::new(BitField::<bool, N, 1, u32>::update_u32_bool::<M, K>(self.value_, value))
     }
 
     #[inline]
     pub unsafe fn with_BitField_i32_4_27(self, value: i32) -> JSDisposableStackBase_Status {
-        JSDisposableStackBase_Status::new(BitField_i32_4_27::update(self.value_, value))
+        JSDisposableStackBase_Status::new(BitField_i32_4_27::update_u32_i32::<
+            { BitField_i32_4_27::base_kMask_f6d81 },
+            { BitField_i32_4_27::base_kMax_bb5a9 },
+            { base_kShift_148a0 },
+        >(self.value_, value))
     }
 
     #[inline]
     pub unsafe fn with_182b(self, value: DisposableStackState) -> JSDisposableStackBase_Status {
-        JSDisposableStackBase_Status::new(BitField_DisposableStackState_0_1::update(self.value_, value))
+        JSDisposableStackBase_Status::new(BitField_DisposableStackState_0_1::base_update_u32_T_5b0e5::<
+            { BitField_DisposableStackState_0_1::base_kMask_4a742 },
+            { base_kShift_185f4 },
+        >(self.value_, value))
     }
 }
 
-impl BitFieldGroup_DisplayFlags_u32 {
+impl BitFieldGroup<JSDurationFormat_DisplayFlags, u32> {
     #[inline]
     pub unsafe fn with_BitField_i32_10_4(self, value: i32) -> JSDurationFormat_DisplayFlags {
-        JSDurationFormat_DisplayFlags::new(BitField_i32_10_4::update(self.value_, value))
+        JSDurationFormat_DisplayFlags::new(BitField_i32_10_4::update_u32_i32::<
+            { BitField_i32_10_4::base_kMask_c2640 },
+            { BitField_i32_10_4::base_kMax_5f660 },
+            { base_kShift_f0bc7 },
+        >(self.value_, value))
     }
 
     #[inline]
-    pub unsafe fn with_BitField_Display_0_1(self, value: JSDurationFormat_Display) -> JSDurationFormat_DisplayFlags {
-        JSDurationFormat_DisplayFlags::new(BitField_Display_0_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_Display_1_1(self, value: JSDurationFormat_Display) -> JSDurationFormat_DisplayFlags {
-        JSDurationFormat_DisplayFlags::new(BitField_Display_1_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_Display_2_1(self, value: JSDurationFormat_Display) -> JSDurationFormat_DisplayFlags {
-        JSDurationFormat_DisplayFlags::new(BitField_Display_2_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_Display_3_1(self, value: JSDurationFormat_Display) -> JSDurationFormat_DisplayFlags {
-        JSDurationFormat_DisplayFlags::new(BitField_Display_3_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_Display_4_1(self, value: JSDurationFormat_Display) -> JSDurationFormat_DisplayFlags {
-        JSDurationFormat_DisplayFlags::new(BitField_Display_4_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_Display_5_1(self, value: JSDurationFormat_Display) -> JSDurationFormat_DisplayFlags {
-        JSDurationFormat_DisplayFlags::new(BitField_Display_5_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_Display_6_1(self, value: JSDurationFormat_Display) -> JSDurationFormat_DisplayFlags {
-        JSDurationFormat_DisplayFlags::new(BitField_Display_6_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_Display_7_1(self, value: JSDurationFormat_Display) -> JSDurationFormat_DisplayFlags {
-        JSDurationFormat_DisplayFlags::new(BitField_Display_7_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_Display_8_1(self, value: JSDurationFormat_Display) -> JSDurationFormat_DisplayFlags {
-        JSDurationFormat_DisplayFlags::new(BitField_Display_8_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_Display_9_1(self, value: JSDurationFormat_Display) -> JSDurationFormat_DisplayFlags {
-        JSDurationFormat_DisplayFlags::new(BitField_Display_9_1::update(self.value_, value))
+    pub unsafe fn with_Display<const N: i32, const M: u32, const K: i32>(
+        self,
+        value: JSDurationFormat_Display,
+    ) -> JSDurationFormat_DisplayFlags {
+        JSDurationFormat_DisplayFlags::new(BitField::<JSDurationFormat_Display, N, 1, u32>::base_update_u32_T_5b0e5::<
+            M,
+            K,
+        >(self.value_, value))
     }
 }
 
-impl BitFieldGroup_StyleFlags_u32 {
+impl BitFieldGroup<JSDurationFormat_StyleFlags, u32> {
     #[inline]
-    pub unsafe fn with_BitField_FieldStyle_10_3(
+    pub unsafe fn internal_with_T_const_70_b6c5f<const N: i32, const M: i32, const K: u32, const L: i32>(
         self,
-        value: JSDurationFormat_FieldStyle,
+        value: i32,
     ) -> JSDurationFormat_StyleFlags {
-        JSDurationFormat_StyleFlags::new(BitField_FieldStyle_10_3::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_FieldStyle_13_3(
-        self,
-        value: JSDurationFormat_FieldStyle,
-    ) -> JSDurationFormat_StyleFlags {
-        JSDurationFormat_StyleFlags::new(BitField_FieldStyle_13_3::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_FieldStyle_16_3(
-        self,
-        value: JSDurationFormat_FieldStyle,
-    ) -> JSDurationFormat_StyleFlags {
-        JSDurationFormat_StyleFlags::new(BitField_FieldStyle_16_3::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_FieldStyle_19_3(
-        self,
-        value: JSDurationFormat_FieldStyle,
-    ) -> JSDurationFormat_StyleFlags {
-        JSDurationFormat_StyleFlags::new(BitField_FieldStyle_19_3::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_FieldStyle_2_2(
-        self,
-        value: JSDurationFormat_FieldStyle,
-    ) -> JSDurationFormat_StyleFlags {
-        JSDurationFormat_StyleFlags::new(BitField_FieldStyle_2_2::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_FieldStyle_22_3(
-        self,
-        value: JSDurationFormat_FieldStyle,
-    ) -> JSDurationFormat_StyleFlags {
-        JSDurationFormat_StyleFlags::new(BitField_FieldStyle_22_3::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_FieldStyle_25_3(
-        self,
-        value: JSDurationFormat_FieldStyle,
-    ) -> JSDurationFormat_StyleFlags {
-        JSDurationFormat_StyleFlags::new(BitField_FieldStyle_25_3::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_FieldStyle_4_2(
-        self,
-        value: JSDurationFormat_FieldStyle,
-    ) -> JSDurationFormat_StyleFlags {
-        JSDurationFormat_StyleFlags::new(BitField_FieldStyle_4_2::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_FieldStyle_6_2(
-        self,
-        value: JSDurationFormat_FieldStyle,
-    ) -> JSDurationFormat_StyleFlags {
-        JSDurationFormat_StyleFlags::new(BitField_FieldStyle_6_2::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_FieldStyle_8_2(
-        self,
-        value: JSDurationFormat_FieldStyle,
-    ) -> JSDurationFormat_StyleFlags {
-        JSDurationFormat_StyleFlags::new(BitField_FieldStyle_8_2::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_Separator_28_2(self, value: JSDurationFormat_Separator) -> JSDurationFormat_StyleFlags {
-        JSDurationFormat_StyleFlags::new(BitField_Separator_28_2::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_Style_0_2(self, value: JSDurationFormat_Style) -> JSDurationFormat_StyleFlags {
-        JSDurationFormat_StyleFlags::new(base_BitField_Style_0_2_7ba3b::update(self.value_, value))
+        JSDurationFormat_StyleFlags::new(BitField::<i32, N, M, u32>::base_update_u32_T_5b0e5::<K, L>(
+            self.value_,
+            value,
+        ))
     }
 }
 
-impl internal_BitFieldGroup_Flags_u32_dd812 {
+impl BitFieldGroup<JSFinalizationRegistry_Flags, u32> {
     #[inline]
-    pub unsafe fn with_BitField_bool_0_1(self, value: bool) -> JSFinalizationRegistry_Flags {
-        JSFinalizationRegistry_Flags::new(BitField_bool_0_1::update(self.value_, value))
+    pub unsafe fn internal_with_BitField_bool_0_1_bool_const_70_d5675(
+        self,
+        value: bool,
+    ) -> JSFinalizationRegistry_Flags {
+        JSFinalizationRegistry_Flags::new(BitField_bool_0_1::update_u32_bool::<
+            { BitField_bool_0_1::base_kMask_7f9bd },
+            { base_kShift_185f4 },
+        >(self.value_, value))
     }
 }
 
-impl internal_BitFieldGroup_Flags_u32_61535 {
+impl BitFieldGroup<JSListFormat_Flags, u32> {
     #[inline]
-    pub unsafe fn with_BitField_Style_0_2(self, value: JSListFormat_Style) -> JSListFormat_Flags {
-        JSListFormat_Flags::new(base_BitField_Style_0_2_bbfa6::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_Type_2_2(self, value: JSListFormat_Type) -> JSListFormat_Flags {
-        JSListFormat_Flags::new(BitField_Type_2_2::update(self.value_, value))
+    pub unsafe fn internal_with_T_const_70_2f49d<const N: i32, const M: u32, const K: i32>(
+        self,
+        value: i32,
+    ) -> JSListFormat_Flags {
+        JSListFormat_Flags::new(BitField::<i32, N, 2, u32>::base_update_u32_T_5b0e5::<M, K>(self.value_, value))
     }
 }
 
-impl internal_BitFieldGroup_Flags_u32_a842e {
+impl BitFieldGroup<JSPluralRules_Flags, u32> {
     #[inline]
     pub unsafe fn with_BitField_Type_0_1(self, value: JSPluralRules_Type) -> JSPluralRules_Flags {
-        JSPluralRules_Flags::new(BitField_Type_0_1::update(self.value_, value))
+        JSPluralRules_Flags::new(BitField_DisposableStackState_0_1::base_update_u32_T_5b0e5::<
+            { BitField_DisposableStackState_0_1::base_kMask_e6112 },
+            { base_kShift_185f4 },
+        >(self.value_, value))
     }
 }
 
-impl internal_BitFieldGroup_Flags_u32_71816 {
+impl BitFieldGroup<JSPromise_Flags, u32> {
     #[inline]
-    pub unsafe fn with_BitField_bool_2_1(self, value: bool) -> JSPromise_Flags {
-        JSPromise_Flags::new_u32(BitField_bool_2_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_3_1(self, value: bool) -> JSPromise_Flags {
-        JSPromise_Flags::new_u32(BitField_bool_3_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_4_1(self, value: bool) -> JSPromise_Flags {
-        JSPromise_Flags::new_u32(BitField_bool_4_1::update(self.value_, value))
+    pub unsafe fn internal_with_bool_const_70_1409d<const N: i32, const M: u32, const K: i32>(
+        self,
+        value: bool,
+    ) -> JSPromise_Flags {
+        JSPromise_Flags::new_u32(BitField::<bool, N, 1, u32>::update_u32_bool::<M, K>(self.value_, value))
     }
 
     #[inline]
     pub unsafe fn with_BitField_u32_5_26(self, value: u32) -> JSPromise_Flags {
-        JSPromise_Flags::new_u32(BitField_u32_5_26::update(self.value_, value))
+        JSPromise_Flags::new_u32(BitField_u32_5_26::update_u32_u32::<
+            { BitField_u32_5_26::base_kMask_1f547 },
+            { BitField_u32_5_26::base_kMax_25d48 },
+            { base_kShift_aba77 },
+        >(self.value_, value))
     }
 
     #[inline]
     pub unsafe fn with_BitField_PromiseState_0_2(self, value: Promise_PromiseState) -> JSPromise_Flags {
-        JSPromise_Flags::new_u32(BitField_PromiseState_0_2::update(self.value_, value))
+        JSPromise_Flags::new_u32(BitField_PromiseState_0_2::base_update_u32_T_9f03b::<
+            { BitField_PromiseState_0_2::base_kMask_0f890 },
+            { base_kShift_185f4 },
+        >(self.value_, value))
     }
 }
 
-impl internal_BitFieldGroup_Flags_u32_cde14 {
+impl BitFieldGroup<JSRelativeTimeFormat_Flags, u32> {
     #[inline]
     pub unsafe fn with_BitField_Numeric_0_1(self, value: JSRelativeTimeFormat_Numeric) -> JSRelativeTimeFormat_Flags {
-        JSRelativeTimeFormat_Flags::new(BitField_Numeric_0_1::update(self.value_, value))
+        JSRelativeTimeFormat_Flags::new(BitField_DisposableStackState_0_1::base_update_u32_T_5b0e5::<
+            { BitField_DisposableStackState_0_1::base_kMask_f47a7 },
+            { base_kShift_185f4 },
+        >(self.value_, value))
     }
 }
 
-impl internal_BitFieldGroup_Flags_u32_e7ec3 {
+impl BitFieldGroup<JSSegmentIterator_Flags, u32> {
     #[inline]
-    pub unsafe fn with_BitField_Granularity_0_2(self, value: JSSegmenter_Granularity) -> JSSegmentIterator_Flags {
-        JSSegmentIterator_Flags::new(BitField_Granularity_0_2::update(self.value_, value))
+    pub unsafe fn internal_with_BitField_Granularity_0_2_Granularity_const_70_cf706(
+        self,
+        value: JSSegmenter_Granularity,
+    ) -> JSSegmentIterator_Flags {
+        JSSegmentIterator_Flags::new(BitField_i32_0_2::base_update_u32_T_5b0e5::<
+            { BitField_i32_0_2::base_kMask_1488b },
+            { base_kShift_185f4 },
+        >(self.value_, value))
     }
 }
 
-impl internal_BitFieldGroup_Flags_u32_a95b5 {
+impl BitFieldGroup<JSSegmenter_Flags, u32> {
     #[inline]
-    pub unsafe fn with_BitField_Granularity_0_2(self, value: JSSegmenter_Granularity) -> JSSegmenter_Flags {
-        JSSegmenter_Flags::new(BitField_Granularity_0_2::update(self.value_, value))
+    pub unsafe fn internal_with_BitField_Granularity_0_2_Granularity_const_70_3255c(
+        self,
+        value: JSSegmenter_Granularity,
+    ) -> JSSegmenter_Flags {
+        JSSegmenter_Flags::new(BitField_i32_0_2::base_update_u32_T_5b0e5::<
+            { BitField_i32_0_2::base_kMask_1488b },
+            { base_kShift_185f4 },
+        >(self.value_, value))
     }
 }
 
-impl internal_BitFieldGroup_Flags_u32_1d110 {
+impl BitFieldGroup<JSSegments_Flags, u32> {
     #[inline]
-    pub unsafe fn with_BitField_Granularity_0_2(self, value: JSSegmenter_Granularity) -> JSSegments_Flags {
-        JSSegments_Flags::new(BitField_Granularity_0_2::update(self.value_, value))
+    pub unsafe fn internal_with_BitField_Granularity_0_2_Granularity_const_70_6c3ff(
+        self,
+        value: JSSegmenter_Granularity,
+    ) -> JSSegments_Flags {
+        JSSegments_Flags::new(BitField_i32_0_2::base_update_u32_T_5b0e5::<
+            { BitField_i32_0_2::base_kMask_1488b },
+            { base_kShift_185f4 },
+        >(self.value_, value))
     }
 }
 
-impl BitFieldGroup_Bits1_u8 {
+impl BitFieldGroup<Map_Bits1, u8> {
     #[inline]
-    pub unsafe fn with_BitField_bool_0_1_u8(self, value: bool) -> Map_Bits1 {
-        Map_Bits1::new(BitField_bool_0_1_u8::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_1_1_u8(self, value: bool) -> Map_Bits1 {
-        Map_Bits1::new(BitField_bool_1_1_u8::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_2_1_u8(self, value: bool) -> Map_Bits1 {
-        Map_Bits1::new(BitField_bool_2_1_u8::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_3_1_u8(self, value: bool) -> Map_Bits1 {
-        Map_Bits1::new(BitField_bool_3_1_u8::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_4_1_u8(self, value: bool) -> Map_Bits1 {
-        Map_Bits1::new(BitField_bool_4_1_u8::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_5_1_u8(self, value: bool) -> Map_Bits1 {
-        Map_Bits1::new(BitField_bool_5_1_u8::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_6_1_u8(self, value: bool) -> Map_Bits1 {
-        Map_Bits1::new(BitField_bool_6_1_u8::update(self.value_, value))
+    pub unsafe fn internal_with_bool_const_70_79957<const N: i32, const M: u8, const K: i32>(
+        self,
+        value: bool,
+    ) -> Map_Bits1 {
+        Map_Bits1::new(BitField::<bool, N, 1, u8>::update_bool::<M, K>(self.value_, value))
     }
 }
 
-impl BitFieldGroup_Bits2_u8 {
+impl BitFieldGroup<Map_Bits2, u8> {
     #[inline]
-    pub unsafe fn with_BitField_bool_0_1_u8(self, value: bool) -> Map_Bits2 {
-        Map_Bits2::new_u8(BitField_bool_0_1_u8::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_1_1_u8(self, value: bool) -> Map_Bits2 {
-        Map_Bits2::new_u8(BitField_bool_1_1_u8::update(self.value_, value))
+    pub unsafe fn internal_with_bool_const_70_34e11<const N: i32, const M: u8, const K: i32>(
+        self,
+        value: bool,
+    ) -> Map_Bits2 {
+        Map_Bits2::new_u8(BitField::<bool, N, 1, u8>::update_bool::<M, K>(self.value_, value))
     }
 
     #[inline]
     pub unsafe fn with_BitField_ElementsKind_2_6_u8(self, value: ElementsKind) -> Map_Bits2 {
-        Map_Bits2::new_u8(BitField_ElementsKind_2_6_u8::update(self.value_, value))
+        Map_Bits2::new_u8(BitField_ElementsKind_2_6_u8::base_update_u8_T_a5e53::<
+            { BitField_ElementsKind_2_6_u8::base_kMask_02778 },
+            { base_kShift_e82a8 },
+        >(self.value_, value))
     }
 }
 
-impl BitFieldGroup_Bits3_u32 {
+impl BitFieldGroup<Map_Bits3, u32> {
     #[inline]
-    pub unsafe fn with_BitField_bool_20_1(self, value: bool) -> Map_Bits3 {
-        Map_Bits3::new_u32(BitField_bool_20_1::update(self.value_, value))
+    pub unsafe fn internal_with_bool_const_70_e36f9<const N: i32, const M: u32, const K: i32>(
+        self,
+        value: bool,
+    ) -> Map_Bits3 {
+        Map_Bits3::new_u32(BitField::<bool, N, 1, u32>::update_u32_bool::<M, K>(self.value_, value))
     }
 
     #[inline]
-    pub unsafe fn with_BitField_bool_21_1(self, value: bool) -> Map_Bits3 {
-        Map_Bits3::new_u32(BitField_bool_21_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_22_1(self, value: bool) -> Map_Bits3 {
-        Map_Bits3::new_u32(BitField_bool_22_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_23_1(self, value: bool) -> Map_Bits3 {
-        Map_Bits3::new_u32(BitField_bool_23_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_24_1(self, value: bool) -> Map_Bits3 {
-        Map_Bits3::new_u32(BitField_bool_24_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_25_1(self, value: bool) -> Map_Bits3 {
-        Map_Bits3::new_u32(BitField_bool_25_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_26_1(self, value: bool) -> Map_Bits3 {
-        Map_Bits3::new_u32(BitField_bool_26_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_27_1(self, value: bool) -> Map_Bits3 {
-        Map_Bits3::new_u32(BitField_bool_27_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_28_1(self, value: bool) -> Map_Bits3 {
-        Map_Bits3::new_u32(BitField_bool_28_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_i32_0_10(self, value: i32) -> Map_Bits3 {
-        Map_Bits3::new_u32(BitField_i32_0_10::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_i32_10_10(self, value: i32) -> Map_Bits3 {
-        Map_Bits3::new_u32(BitField_i32_10_10::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_i32_29_3(self, value: i32) -> Map_Bits3 {
-        Map_Bits3::new_u32(BitField_i32_29_3::update(self.value_, value))
+    pub unsafe fn internal_with_i32_const_70_21abf<
+        const N: i32,
+        const M: i32,
+        const K: u32,
+        const L: u32,
+        const N2: i32,
+    >(
+        self,
+        value: i32,
+    ) -> Map_Bits3 {
+        Map_Bits3::new_u32(BitField::<i32, N, M, u32>::update_u32_i32::<K, L, N2>(self.value_, value))
     }
 }
 
-impl internal_BitFieldGroup_Flags_u32_acff5 {
+impl BitFieldGroup<ModuleRequest_Flags, u32> {
     #[inline]
-    pub unsafe fn with_BitField_u32_2_29(self, value: u32) -> ModuleRequest_Flags {
-        ModuleRequest_Flags::new_u32(BitField_u32_2_29::update(self.value_, value))
+    pub unsafe fn internal_with_BitField_u32_2_29_u32_const_70_c80c3(self, value: u32) -> ModuleRequest_Flags {
+        ModuleRequest_Flags::new_u32(BitField_u32_2_29::update_u32_u32::<
+            { BitField_u32_2_29::base_kMask_80ef9 },
+            { BitField_u32_2_29::base_kMax_ff26d },
+            { base_kShift_e82a8 },
+        >(self.value_, value))
     }
 
     #[inline]
     pub unsafe fn with_BitField_ModuleImportPhase_0_2(self, value: ModuleImportPhase) -> ModuleRequest_Flags {
-        ModuleRequest_Flags::new_u32(BitField_ModuleImportPhase_0_2::update(self.value_, value))
+        ModuleRequest_Flags::new_u32(BitField_i32_0_2::base_update_u32_T_5b0e5::<
+            { BitField_i32_0_2::base_kMask_ecef5 },
+            { base_kShift_185f4 },
+        >(self.value_, value))
     }
 }
 
-impl internal_BitFieldGroup_Flags_u32_fa82f {
+impl BitFieldGroup<NameDictionary_Flags, u32> {
     #[inline]
-    pub unsafe fn with_BitField_bool_0_1(self, value: bool) -> NameDictionary_Flags {
-        NameDictionary_Flags::new(BitField_bool_0_1::update(self.value_, value))
+    pub unsafe fn internal_with_BitField_bool_0_1_bool_const_70_8f23c(self, value: bool) -> NameDictionary_Flags {
+        NameDictionary_Flags::new(BitField_bool_0_1::update_u32_bool::<
+            { BitField_bool_0_1::base_kMask_7f9bd },
+            { base_kShift_185f4 },
+        >(self.value_, value))
     }
 }
 
-impl internal_BitFieldGroup_Flags_u32_32fe1 {
+impl BitFieldGroup<ObjectTemplateInfo_Flags, u32> {
     #[inline]
-    pub unsafe fn with_BitField_bool_0_1(self, value: bool) -> ObjectTemplateInfo_Flags {
-        ObjectTemplateInfo_Flags::new(BitField_bool_0_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_1_1(self, value: bool) -> ObjectTemplateInfo_Flags {
-        ObjectTemplateInfo_Flags::new(BitField_bool_1_1::update(self.value_, value))
+    pub unsafe fn internal_with_bool_const_70_9d2a9<const N: i32, const M: u32, const K: i32>(
+        self,
+        value: bool,
+    ) -> ObjectTemplateInfo_Flags {
+        ObjectTemplateInfo_Flags::new(BitField::<bool, N, 1, u32>::update_u32_bool::<M, K>(self.value_, value))
     }
 
     #[inline]
     pub unsafe fn with_BitField_i32_2_28(self, value: i32) -> ObjectTemplateInfo_Flags {
-        ObjectTemplateInfo_Flags::new(BitField_i32_2_28::update(self.value_, value))
+        ObjectTemplateInfo_Flags::new(BitField_i32_2_28::update_u32_i32::<
+            { BitField_i32_2_28::base_kMask_bce87 },
+            { BitField_i32_2_28::base_kMax_fbd7a },
+            { base_kShift_e82a8 },
+        >(self.value_, value))
     }
 }
 
-impl internal_BitFieldGroup_Flags_u32_7d759 {
+impl BitFieldGroup<PropertyDescriptorObject_Flags, u32> {
     #[inline]
-    pub unsafe fn with_BitField_bool_0_1(self, value: bool) -> PropertyDescriptorObject_Flags {
-        PropertyDescriptorObject_Flags::new_u32(BitField_bool_0_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_1_1(self, value: bool) -> PropertyDescriptorObject_Flags {
-        PropertyDescriptorObject_Flags::new_u32(BitField_bool_1_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_2_1(self, value: bool) -> PropertyDescriptorObject_Flags {
-        PropertyDescriptorObject_Flags::new_u32(BitField_bool_2_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_3_1(self, value: bool) -> PropertyDescriptorObject_Flags {
-        PropertyDescriptorObject_Flags::new_u32(BitField_bool_3_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_4_1(self, value: bool) -> PropertyDescriptorObject_Flags {
-        PropertyDescriptorObject_Flags::new_u32(BitField_bool_4_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_5_1(self, value: bool) -> PropertyDescriptorObject_Flags {
-        PropertyDescriptorObject_Flags::new_u32(BitField_bool_5_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_6_1(self, value: bool) -> PropertyDescriptorObject_Flags {
-        PropertyDescriptorObject_Flags::new_u32(BitField_bool_6_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_7_1(self, value: bool) -> PropertyDescriptorObject_Flags {
-        PropertyDescriptorObject_Flags::new_u32(BitField_bool_7_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_8_1(self, value: bool) -> PropertyDescriptorObject_Flags {
-        PropertyDescriptorObject_Flags::new_u32(BitField_bool_8_1::update(self.value_, value))
+    pub unsafe fn internal_with_bool_const_70_86ff1<const N: i32, const M: u32, const K: i32>(
+        self,
+        value: bool,
+    ) -> PropertyDescriptorObject_Flags {
+        PropertyDescriptorObject_Flags::new_u32(BitField::<bool, N, 1, u32>::update_u32_bool::<M, K>(
+            self.value_,
+            value,
+        ))
     }
 }
 
-impl internal_BitFieldGroup_Flags_u32_1020e {
+impl BitFieldGroup<PrototypeInfo_Flags, u32> {
     #[inline]
-    pub unsafe fn with_BitField_bool_0_1(self, value: bool) -> PrototypeInfo_Flags {
-        PrototypeInfo_Flags::new_u32(BitField_bool_0_1::update(self.value_, value))
+    pub unsafe fn internal_with_BitField_bool_0_1_bool_const_70_29dce(self, value: bool) -> PrototypeInfo_Flags {
+        PrototypeInfo_Flags::new_u32(BitField_bool_0_1::update_u32_bool::<
+            { BitField_bool_0_1::base_kMask_7f9bd },
+            { base_kShift_185f4 },
+        >(self.value_, value))
     }
 }
 
-impl internal_BitFieldGroup_Flags_u32_39540 {
+impl BitFieldGroup<ScopeInfo_Flags, u32> {
     #[inline]
-    pub unsafe fn with_BitField_bool_10_1(self, value: bool) -> ScopeInfo_Flags {
-        ScopeInfo_Flags::new_u32(BitField_bool_10_1::update(self.value_, value))
+    pub unsafe fn internal_with_bool_const_70_39a2f<const N: i32, const M: u32, const K: i32>(
+        self,
+        value: bool,
+    ) -> ScopeInfo_Flags {
+        ScopeInfo_Flags::new_u32(BitField::<bool, N, 1, u32>::update_u32_bool::<M, K>(self.value_, value))
     }
 
     #[inline]
-    pub unsafe fn with_BitField_bool_11_1(self, value: bool) -> ScopeInfo_Flags {
-        ScopeInfo_Flags::new_u32(BitField_bool_11_1::update(self.value_, value))
+    pub unsafe fn internal_with_T_const_70_0bda7<const N: i32, const M: i32, const K: u32, const L: i32>(
+        self,
+        value: u8,
+    ) -> ScopeInfo_Flags {
+        ScopeInfo_Flags::new_u32(BitField::<u8, N, M, u32>::base_update_u32_T_a3d73::<K, L>(self.value_, value))
     }
 
     #[inline]
-    pub unsafe fn with_BitField_bool_14_1(self, value: bool) -> ScopeInfo_Flags {
-        ScopeInfo_Flags::new_u32(BitField_bool_14_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_15_1(self, value: bool) -> ScopeInfo_Flags {
-        ScopeInfo_Flags::new_u32(BitField_bool_15_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_21_1(self, value: bool) -> ScopeInfo_Flags {
-        ScopeInfo_Flags::new_u32(BitField_bool_21_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_22_1(self, value: bool) -> ScopeInfo_Flags {
-        ScopeInfo_Flags::new_u32(BitField_bool_22_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_23_1(self, value: bool) -> ScopeInfo_Flags {
-        ScopeInfo_Flags::new_u32(BitField_bool_23_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_24_1(self, value: bool) -> ScopeInfo_Flags {
-        ScopeInfo_Flags::new_u32(BitField_bool_24_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_25_1(self, value: bool) -> ScopeInfo_Flags {
-        ScopeInfo_Flags::new_u32(BitField_bool_25_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_26_1(self, value: bool) -> ScopeInfo_Flags {
-        ScopeInfo_Flags::new_u32(BitField_bool_26_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_27_1(self, value: bool) -> ScopeInfo_Flags {
-        ScopeInfo_Flags::new_u32(BitField_bool_27_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_28_1(self, value: bool) -> ScopeInfo_Flags {
-        ScopeInfo_Flags::new_u32(BitField_bool_28_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_29_1(self, value: bool) -> ScopeInfo_Flags {
-        ScopeInfo_Flags::new_u32(BitField_bool_29_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_30_1(self, value: bool) -> ScopeInfo_Flags {
-        ScopeInfo_Flags::new_u32(BitField_bool_30_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_4_1(self, value: bool) -> ScopeInfo_Flags {
-        ScopeInfo_Flags::new_u32(BitField_bool_4_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_6_1(self, value: bool) -> ScopeInfo_Flags {
-        ScopeInfo_Flags::new_u32(BitField_bool_6_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_9_1(self, value: bool) -> ScopeInfo_Flags {
-        ScopeInfo_Flags::new_u32(BitField_bool_9_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_FunctionKind_16_5(self, value: FunctionKind) -> ScopeInfo_Flags {
-        ScopeInfo_Flags::new_u32(BitField_FunctionKind_16_5::update(self.value_, value))
+    pub unsafe fn with_VariableAllocationInfo<const N: i32, const M: u32, const K: i32>(
+        self,
+        value: VariableAllocationInfo,
+    ) -> ScopeInfo_Flags {
+        ScopeInfo_Flags::new_u32(BitField::<VariableAllocationInfo, N, 2, u32>::base_update_u32_T_5b0e5::<M, K>(
+            self.value_,
+            value,
+        ))
     }
 
     #[inline]
     pub unsafe fn with_BitField_LanguageMode_5_1(self, value: LanguageMode) -> ScopeInfo_Flags {
-        ScopeInfo_Flags::new_u32(BitField_LanguageMode_5_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_ScopeType_0_4(self, value: ScopeType) -> ScopeInfo_Flags {
-        ScopeInfo_Flags::new_u32(BitField_ScopeType_0_4::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_c8f8(self, value: VariableAllocationInfo) -> ScopeInfo_Flags {
-        ScopeInfo_Flags::new_u32(BitField_VariableAllocationInfo_12_2::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_3c29(self, value: VariableAllocationInfo) -> ScopeInfo_Flags {
-        ScopeInfo_Flags::new_u32(BitField_VariableAllocationInfo_7_2::update(self.value_, value))
+        ScopeInfo_Flags::new_u32(BitField_bool_5_1::update_u32_LanguageMode::<
+            { BitField_bool_5_1::base_kMask_85302 },
+            { base_kShift_aba77 },
+        >(self.value_, value))
     }
 }
 
-impl internal_BitFieldGroup_Flags_u32_62139 {
+impl BitFieldGroup<Script_Flags, u32> {
     #[inline]
-    pub unsafe fn with_BitField_bool_10_1(self, value: bool) -> Script_Flags {
-        Script_Flags::new_u32(BitField_bool_10_1::update(self.value_, value))
+    pub unsafe fn internal_with_bool_const_70_25b8f<const N: i32, const M: u32, const K: i32>(
+        self,
+        value: bool,
+    ) -> Script_Flags {
+        Script_Flags::new_u32(BitField::<bool, N, 1, u32>::update_u32_bool::<M, K>(self.value_, value))
     }
 
     #[inline]
-    pub unsafe fn with_BitField_bool_11_1(self, value: bool) -> Script_Flags {
-        Script_Flags::new_u32(BitField_bool_11_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_13_1(self, value: bool) -> Script_Flags {
-        Script_Flags::new_u32(BitField_bool_13_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_4_1(self, value: bool) -> Script_Flags {
-        Script_Flags::new_u32(BitField_bool_4_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_9_1(self, value: bool) -> Script_Flags {
-        Script_Flags::new_u32(BitField_bool_9_1::update(self.value_, value))
+    pub unsafe fn internal_with_T_const_70_52f83<const N: i32, const M: i32, const K: u32, const L: i32>(
+        self,
+        value: i32,
+    ) -> Script_Flags {
+        Script_Flags::new_u32(BitField::<i32, N, M, u32>::base_update_u32_T_5b0e5::<K, L>(self.value_, value))
     }
 
     #[inline]
     pub unsafe fn with_BitField_i32_5_4(self, value: i32) -> Script_Flags {
-        Script_Flags::new_u32(BitField_i32_5_4::update(self.value_, value))
+        Script_Flags::new_u32(BitField_i32_5_4::update_u32_i32::<
+            { BitField_i32_5_4::base_kMask_276eb },
+            { BitField_i32_5_4::base_kMax_6fa8b },
+            { base_kShift_aba77 },
+        >(self.value_, value))
     }
 
     #[inline]
     pub unsafe fn with_BitField_LanguageMode_12_1(self, value: LanguageMode) -> Script_Flags {
-        Script_Flags::new_u32(BitField_LanguageMode_12_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_CompilationKind_0_3(self, value: Script_CompilationKind) -> Script_Flags {
-        Script_Flags::new_u32(BitField_CompilationKind_0_3::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_CompilationState_3_1(self, value: Script_CompilationState) -> Script_Flags {
-        Script_Flags::new_u32(BitField_CompilationState_3_1::update(self.value_, value))
+        Script_Flags::new_u32(BitField_bool_12_1::update_u32_LanguageMode::<
+            { BitField_bool_12_1::base_kMask_57f1c },
+            { base_kShift_46c08 },
+        >(self.value_, value))
     }
 }
 
-impl internal_BitFieldGroup_Flags_u32_22407 {
+impl BitFieldGroup<SharedFunctionInfo_Flags, u32> {
     #[inline]
-    pub unsafe fn with_BitField_bool_10_1(self, value: bool) -> SharedFunctionInfo_Flags {
-        SharedFunctionInfo_Flags::new_u32(BitField_bool_10_1::update(self.value_, value))
+    pub unsafe fn internal_with_bool_const_70_691bb<const N: i32, const M: u32, const K: i32>(
+        self,
+        value: bool,
+    ) -> SharedFunctionInfo_Flags {
+        SharedFunctionInfo_Flags::new_u32(BitField::<bool, N, 1, u32>::update_u32_bool::<M, K>(self.value_, value))
     }
 
     #[inline]
-    pub unsafe fn with_BitField_bool_11_1(self, value: bool) -> SharedFunctionInfo_Flags {
-        SharedFunctionInfo_Flags::new_u32(BitField_bool_11_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_12_1(self, value: bool) -> SharedFunctionInfo_Flags {
-        SharedFunctionInfo_Flags::new_u32(BitField_bool_12_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_22_1(self, value: bool) -> SharedFunctionInfo_Flags {
-        SharedFunctionInfo_Flags::new_u32(BitField_bool_22_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_23_1(self, value: bool) -> SharedFunctionInfo_Flags {
-        SharedFunctionInfo_Flags::new_u32(BitField_bool_23_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_24_1(self, value: bool) -> SharedFunctionInfo_Flags {
-        SharedFunctionInfo_Flags::new_u32(BitField_bool_24_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_25_1(self, value: bool) -> SharedFunctionInfo_Flags {
-        SharedFunctionInfo_Flags::new_u32(BitField_bool_25_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_26_1(self, value: bool) -> SharedFunctionInfo_Flags {
-        SharedFunctionInfo_Flags::new_u32(BitField_bool_26_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_27_1(self, value: bool) -> SharedFunctionInfo_Flags {
-        SharedFunctionInfo_Flags::new_u32(BitField_bool_27_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_28_1(self, value: bool) -> SharedFunctionInfo_Flags {
-        SharedFunctionInfo_Flags::new_u32(BitField_bool_28_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_29_1(self, value: bool) -> SharedFunctionInfo_Flags {
-        SharedFunctionInfo_Flags::new_u32(BitField_bool_29_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_30_1(self, value: bool) -> SharedFunctionInfo_Flags {
-        SharedFunctionInfo_Flags::new_u32(BitField_bool_30_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_5_1(self, value: bool) -> SharedFunctionInfo_Flags {
-        SharedFunctionInfo_Flags::new_u32(BitField_bool_5_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_6_1(self, value: bool) -> SharedFunctionInfo_Flags {
-        SharedFunctionInfo_Flags::new_u32(BitField_bool_6_1::update(self.value_, value))
+    pub unsafe fn internal_with_T_const_70_87755<const N: i32, const M: i32, const K: u32, const L: i32>(
+        self,
+        value: u8,
+    ) -> SharedFunctionInfo_Flags {
+        SharedFunctionInfo_Flags::new_u32(BitField::<u8, N, M, u32>::base_update_u32_T_a3d73::<K, L>(
+            self.value_,
+            value,
+        ))
     }
 
     #[inline]
     pub unsafe fn with_BitField_u32_13_5(self, value: u32) -> SharedFunctionInfo_Flags {
-        SharedFunctionInfo_Flags::new_u32(BitField_u32_13_5::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_BailoutReason_18_4(self, value: BailoutReason) -> SharedFunctionInfo_Flags {
-        SharedFunctionInfo_Flags::new_u32(BitField_BailoutReason_18_4::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_FunctionKind_0_5(self, value: FunctionKind) -> SharedFunctionInfo_Flags {
-        SharedFunctionInfo_Flags::new_u32(BitField_FunctionKind_0_5::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_FunctionSyntaxKind_7_3(self, value: FunctionSyntaxKind) -> SharedFunctionInfo_Flags {
-        SharedFunctionInfo_Flags::new_u32(BitField_FunctionSyntaxKind_7_3::update(self.value_, value))
+        SharedFunctionInfo_Flags::new_u32(BitField_u32_13_5::update_u32_u32::<
+            { BitField_u32_13_5::base_kMask_c0205 },
+            { BitField_u32_13_5::base_kMax_a7d6e },
+            { base_kShift_6949d },
+        >(self.value_, value))
     }
 }
 
-impl BitFieldGroup_Flags2_u8 {
+impl BitFieldGroup<SharedFunctionInfo_Flags2, u8> {
     #[inline]
-    pub unsafe fn with_BitField_bool_0_1_u8(self, value: bool) -> SharedFunctionInfo_Flags2 {
-        SharedFunctionInfo_Flags2::new_u8(BitField_bool_0_1_u8::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_1_1_u8(self, value: bool) -> SharedFunctionInfo_Flags2 {
-        SharedFunctionInfo_Flags2::new_u8(BitField_bool_1_1_u8::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_2_1_u8(self, value: bool) -> SharedFunctionInfo_Flags2 {
-        SharedFunctionInfo_Flags2::new_u8(BitField_bool_2_1_u8::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_3_1_u8(self, value: bool) -> SharedFunctionInfo_Flags2 {
-        SharedFunctionInfo_Flags2::new_u8(BitField_bool_3_1_u8::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_bool_7_1_u8(self, value: bool) -> SharedFunctionInfo_Flags2 {
-        SharedFunctionInfo_Flags2::new_u8(BitField_bool_7_1_u8::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_b4f0(self, value: CachedTieringDecision) -> SharedFunctionInfo_Flags2 {
-        SharedFunctionInfo_Flags2::new_u8(BitField_CachedTieringDecision_4_3_u8::update(self.value_, value))
+    pub unsafe fn internal_with_bool_const_70_ce303<const N: i32, const M: u8, const K: i32>(
+        self,
+        value: bool,
+    ) -> SharedFunctionInfo_Flags2 {
+        SharedFunctionInfo_Flags2::new_u8(BitField::<bool, N, 1, u8>::update_bool::<M, K>(self.value_, value))
     }
 }
 
-impl internal_BitFieldGroup_Flags_u32_09366 {
+impl BitFieldGroup<SourceTextModule_Flags, u32> {
     #[inline]
-    pub unsafe fn with_BitField_bool_0_1(self, value: bool) -> SourceTextModule_Flags {
-        SourceTextModule_Flags::new(BitField_bool_0_1::update(self.value_, value))
+    pub unsafe fn internal_with_BitField_bool_0_1_bool_const_70_3d21e(self, value: bool) -> SourceTextModule_Flags {
+        SourceTextModule_Flags::new(BitField_bool_0_1::update_u32_bool::<
+            { BitField_bool_0_1::base_kMask_7f9bd },
+            { base_kShift_185f4 },
+        >(self.value_, value))
     }
 
     #[inline]
     pub unsafe fn with_BitField_u32_1_30(self, value: u32) -> SourceTextModule_Flags {
-        SourceTextModule_Flags::new(BitField_u32_1_30::update(self.value_, value))
+        SourceTextModule_Flags::new(BitField_u32_1_30::update_u32_u32::<
+            { BitField_u32_1_30::base_kMask_b2043 },
+            { BitField_u32_1_30::base_kMax_04e7e },
+            { base_kShift_41d33 },
+        >(self.value_, value))
     }
 }
 
-impl internal_BitFieldGroup_Flags_u32_080c5 {
+impl BitFieldGroup<StackFrameInfo_Flags, u32> {
     #[inline]
-    pub unsafe fn with_BitField_bool_0_1(self, value: bool) -> StackFrameInfo_Flags {
-        StackFrameInfo_Flags::new_u32(BitField_bool_0_1::update(self.value_, value))
+    pub unsafe fn internal_with_BitField_bool_0_1_bool_const_70_f816a(self, value: bool) -> StackFrameInfo_Flags {
+        StackFrameInfo_Flags::new_u32(BitField_bool_0_1::update_u32_bool::<
+            { BitField_bool_0_1::base_kMask_7f9bd },
+            { base_kShift_185f4 },
+        >(self.value_, value))
     }
 }
 
-impl internal_BitFieldGroup_Flags_u32_f38a5 {
+impl BitFieldGroup<Symbol_Flags, u32> {
     #[inline]
-    pub unsafe fn with_BitField_bool_3_1(self, value: bool) -> Symbol_Flags {
-        Symbol_Flags::new(BitField_bool_3_1::update(self.value_, value))
+    pub unsafe fn internal_with_bool_const_70_2a735<const N: i32, const M: u32, const K: i32>(
+        self,
+        value: bool,
+    ) -> Symbol_Flags {
+        Symbol_Flags::new(BitField::<bool, N, 1, u32>::update_u32_bool::<M, K>(self.value_, value))
     }
 
     #[inline]
     pub unsafe fn with_BitField_PrivateSymbolKind_0_2(self, value: PrivateSymbolKind) -> Symbol_Flags {
-        Symbol_Flags::new(BitField_PrivateSymbolKind_0_2::update(self.value_, value))
+        Symbol_Flags::new(BitField_FastIterableState_0_2::base_update_u32_T_a3d73::<
+            { BitField_FastIterableState_0_2::base_kMask_c29f6 },
+            { base_kShift_185f4 },
+        >(self.value_, value))
     }
 }
 
-impl internal_BitFieldGroup_Flags_u32_5a5d3 {
+impl BitFieldGroup<TemplateInfo_Flags, u32> {
     #[inline]
-    pub unsafe fn with_BitField_bool_0_1(self, value: bool) -> TemplateInfo_Flags {
-        TemplateInfo_Flags::new(BitField_bool_0_1::update(self.value_, value))
+    pub unsafe fn internal_with_bool_const_70_137c3<const N: i32, const M: u32, const K: i32>(
+        self,
+        value: bool,
+    ) -> TemplateInfo_Flags {
+        TemplateInfo_Flags::new(BitField::<bool, N, 1, u32>::update_u32_bool::<M, K>(self.value_, value))
     }
 
     #[inline]
-    pub unsafe fn with_BitField_bool_1_1(self, value: bool) -> TemplateInfo_Flags {
-        TemplateInfo_Flags::new(BitField_bool_1_1::update(self.value_, value))
-    }
-
-    #[inline]
-    pub unsafe fn with_BitField_u32_2_29(self, value: u32) -> TemplateInfo_Flags {
-        TemplateInfo_Flags::new(BitField_u32_2_29::update(self.value_, value))
+    pub unsafe fn internal_with_BitField_u32_2_29_u32_const_70_80b6c(self, value: u32) -> TemplateInfo_Flags {
+        TemplateInfo_Flags::new(BitField_u32_2_29::update_u32_u32::<
+            { BitField_u32_2_29::base_kMask_80ef9 },
+            { BitField_u32_2_29::base_kMax_ff26d },
+            { base_kShift_e82a8 },
+        >(self.value_, value))
     }
 }

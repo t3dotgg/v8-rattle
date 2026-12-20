@@ -10,32 +10,31 @@ use crate::include::v8_internal::{
     kSandboxMinimumReservationSize, kSandboxSize,
 };
 use crate::include::v8_platform::{
-    Allocator, PageAllocator, PagePermissions, Platform, Platform_vtable, VirtualAddressSpace,
+    Allocator, PageAllocator, Platform, Platform_vtable, SharedMemoryHandle, VirtualAddressSpace,
     VirtualAddressSpace_vtable, page_permissions,
 };
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__memory::shared_ptr::{
-    __Cr_shared_ptr_Allocator_aebb4, make_shared_2b21, shared_ptr_PageAllocator, weak_ptr_PageAllocator,
-};
-use crate::lib::__memory::unique_ptr::unique_ptr_VirtualAddressSpace;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::shared_ptr::{shared_ptr, weak_ptr};
+use crate::lib::__memory::unique_ptr::{unique_ptr_RegionAllocator, unique_ptr_VirtualAddressSpace};
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::{PlatformSharedMemoryHandle, optional_i32};
+use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::string::string;
 use crate::src::base::address_region::AddressRegion;
 use crate::src::base::bits::IsPowerOfTwo_usize;
 use crate::src::base::bounds::IsInHalfOpenRange_usize_usize;
 use crate::src::base::cpu::cpu::CPU;
+use crate::src::base::lazy_instance::LeakyObject;
 use crate::src::base::logging::{CmpLTImpl_usize_usize, V8_Fatal};
 use crate::src::base::macros::{RoundDown_usize, RoundUp_usize};
-use crate::src::base::platform::mutex::{Mutex, MutexGuard};
+use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::base::platform::platform::OS;
 use crate::src::base::region_allocator::{RegionAllocator, region_allocator_allocation_strategy};
 use crate::src::base::sys_info::SysInfo;
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::copies::base::bits::CountLeadingZeros_usize_64;
-use crate::src::copies::base::lazy_instance::LeakyObject_Sandbox;
+use crate::src::copies::lib::__memory::shared_ptr::make_shared_2b21;
 use crate::src::copies::lib::__memory::unique_ptr::{
-    make_unique_4707, make_unique_9a24, make_unique_RegionAllocator_0488, unique_ptr_RegionAllocator,
+    make_unique_EmulatedVirtualAddressSubspace_0, make_unique_RegionAllocator_0, make_unique_d878,
 };
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::v8_flags;
@@ -115,7 +114,7 @@ impl DefaultInSandboxAllocator {
     pub unsafe fn ctor(this: *mut Self, sandbox: *mut Sandbox) {
         *(this as *mut Allocator) = Allocator::new();
         (*this).base.vptr = &raw const DefaultInSandboxAllocator_VTABLE.0.0.slots as *const rt::Table;
-        (*this).region_alloc_ = unique_ptr_RegionAllocator::new_default_delete_RegionAllocator_0();
+        (*this).region_alloc_ = unique_ptr_RegionAllocator::new_157();
         (*this).end_of_accessible_region_ = 0;
         (*this).sandbox_ = sandbox;
         Mutex::ctor(&raw mut (*this).mutex_);
@@ -148,9 +147,9 @@ impl DefaultInSandboxAllocator {
                 V8_kNoOOMDetails.p(),
             );
         }
-        unique_ptr_RegionAllocator::op_assign(
+        unique_ptr_RegionAllocator::op_assign_unique_ptr_RegionAllocator_ref(
             &raw mut (*this).region_alloc_,
-            &mut rt::scoped(make_unique_RegionAllocator_0488(
+            &mut rt::scoped(make_unique_RegionAllocator_0(
                 backing_memory_base,
                 backing_memory_size,
                 Self::kAllocationGranularity,
@@ -172,14 +171,17 @@ impl DefaultInSandboxAllocator {
             );
         }
         (*this).sandbox_ = std::ptr::null_mut::<Sandbox>();
-        unique_ptr_RegionAllocator::reset(&raw mut (*this).region_alloc_, std::ptr::null_mut::<RegionAllocator>());
+        unique_ptr_RegionAllocator::reset_RegionAllocator_ptr(
+            &raw mut (*this).region_alloc_,
+            std::ptr::null_mut::<RegionAllocator>(),
+        );
         Mutex::dtor(&raw mut (*this).mutex_);
-        unique_ptr_RegionAllocator::dtor(&raw mut (*this).region_alloc_);
+        unique_ptr_RegionAllocator::__Cr_dtor_752c7(&raw mut (*this).region_alloc_);
         Allocator::dtor(this as *mut Allocator);
     }
 
     pub unsafe fn Allocate(this: *mut Self, mut length: usize) -> *mut rt::c_void {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         if !Self::is_initialized(this) {
             Self::LazyInitialize(this);
         }
@@ -193,11 +195,11 @@ impl DefaultInSandboxAllocator {
             return std::ptr::null_mut::<rt::c_void>();
         }
         // Check if the memory is inside the accessible region. If not, grow it.
-        let end: usize = region.wrapping_add(length);
+        let end = region.wrapping_add(length);
         let mut length_to_memset = length;
         if end > (*this).end_of_accessible_region_ {
             let new_end_of_accessible_region = RoundUp_usize(end, Self::kChunkSize as isize);
-            let size: usize = new_end_of_accessible_region.wrapping_sub((*this).end_of_accessible_region_);
+            let size = new_end_of_accessible_region.wrapping_sub((*this).end_of_accessible_region_);
             let this_1 = Sandbox::address_space((*this).sandbox_);
             if !((**(this_1 as *const *const VirtualAddressSpace_vtable)).SetPagePermissions)(
                 this_1,
@@ -234,7 +236,7 @@ impl DefaultInSandboxAllocator {
     }
 
     pub unsafe fn AllocateUninitializedOrCrash(this: *mut Self, mut length: usize) -> *mut rt::c_void {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         if !Self::is_initialized(this) {
             Self::LazyInitialize(this);
         }
@@ -252,10 +254,10 @@ impl DefaultInSandboxAllocator {
             );
         }
         // Check if the memory is inside the accessible region. If not, grow it.
-        let end: usize = region.wrapping_add(length);
+        let end = region.wrapping_add(length);
         if end > (*this).end_of_accessible_region_ {
             let new_end_of_accessible_region = RoundUp_usize(end, Self::kChunkSize as isize);
-            let size: usize = new_end_of_accessible_region.wrapping_sub((*this).end_of_accessible_region_);
+            let size = new_end_of_accessible_region.wrapping_sub((*this).end_of_accessible_region_);
             let this_1 = Sandbox::address_space((*this).sandbox_);
             if !((**(this_1 as *const *const VirtualAddressSpace_vtable)).SetPagePermissions)(
                 this_1,
@@ -278,7 +280,7 @@ impl DefaultInSandboxAllocator {
         if data.is_null() {
             return;
         }
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex_));
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         rt::check!(Self::is_initialized(this), V8_Fatal, c"is_initialized()");
         let address = data as usize;
         let mut free_region = AddressRegion::new();
@@ -293,7 +295,7 @@ impl DefaultInSandboxAllocator {
             // The free region reaches the end of the backing memory: shrink the
             // accessible region.
             let new_end_of_accessible_region = RoundUp_usize(free_region.begin(), Self::kChunkSize as isize);
-            let size_to_decommit: usize = (*this).end_of_accessible_region_.wrapping_sub(new_end_of_accessible_region);
+            let size_to_decommit = (*this).end_of_accessible_region_.wrapping_sub(new_end_of_accessible_region);
             let this_1 = Sandbox::address_space((*this).sandbox_);
             if !((**(this_1 as *const *const VirtualAddressSpace_vtable)).DecommitPages)(
                 this_1,
@@ -311,9 +313,9 @@ impl DefaultInSandboxAllocator {
             // Discard the pages; they stay accessible. Only chunks overlapping the
             // freed region can have become entirely free: the rest of |free_region|
             // was free before and was discarded when it became free.
-            let chunk_start: usize = RoundUp_usize(free_region.begin(), Self::kChunkSize as isize)
+            let chunk_start = RoundUp_usize(free_region.begin(), Self::kChunkSize as isize)
                 .max(RoundDown_usize(address, Self::kChunkSize as isize));
-            let chunk_end: usize = RoundDown_usize(free_region.end(), Self::kChunkSize as isize)
+            let chunk_end = RoundDown_usize(free_region.end(), Self::kChunkSize as isize)
                 .min(RoundUp_usize(address.wrapping_add(size), Self::kChunkSize as isize));
             if chunk_start < chunk_end
                 && !{
@@ -363,7 +365,7 @@ pub unsafe fn DetermineAddressSpaceLimit() -> usize {
     let software_virtual_address_bits: u32 =
         64u32.wrapping_sub(CountLeadingZeros_usize_64(software_limit.wrapping_sub(1)));
     // The available address space is the smaller of the two limits.
-    let mut virtual_address_bits: u32 = hardware_virtual_address_bits.min(software_virtual_address_bits);
+    let mut virtual_address_bits = hardware_virtual_address_bits.min(software_virtual_address_bits);
     // Guard against nonsensical values.
     if virtual_address_bits < kMinVirtualAddressBits || virtual_address_bits > kMaxVirtualAddressBits {
         virtual_address_bits = kDefaultVirtualAddressBits;
@@ -381,7 +383,7 @@ impl Sandbox {
         let address_space_limit = DetermineAddressSpaceLimit();
         // Note: this is technically the maximum reservation size excluding the guard
         // regions (which are not created for partially-reserved sandboxes).
-        let mut max_reservation_size: usize = address_space_limit / 4;
+        let mut max_reservation_size = address_space_limit / 4;
         let _cmp = CmpLTImpl_usize_usize(kSandboxSize, address_space_limit);
         rt::check!(_cmp, V8_Fatal, c"kSandboxSize < address_space_limit");
         if !((**(vas as *const *const VirtualAddressSpace_vtable)).CanAllocateSubspaces)(vas) {
@@ -399,11 +401,11 @@ impl Sandbox {
         }
         // If the maximum reservation size is less than the size of the sandbox, we
         // can only create a partially-reserved sandbox.
-        let mut reservation_size: usize = kSandboxSize.min(max_reservation_size);
+        let mut reservation_size = kSandboxSize.min(max_reservation_size);
         let mut success: bool = if reservation_size < kSandboxSize {
             Self::InitializeAsPartiallyReservedSandbox(this, platform, vas, kSandboxSize, reservation_size)
         } else {
-            let use_guard_regions: bool = true;
+            let use_guard_regions = true;
             Self::Initialize_usize(this, platform, vas, kSandboxSize, use_guard_regions)
         };
         // Fall back to creating a (smaller) partially reserved sandbox.
@@ -470,11 +472,11 @@ impl Sandbox {
         // (multiple seconds or even minutes for a 1TB sandbox on macOS 12.X), in
         // turn causing tests to time out. As such, the maximum page permission
         // inside the sandbox should be read + write.
-        let kSandboxMaxPermissions: PagePermissions = page_permissions::kReadWrite;
+        let kSandboxMaxPermissions = page_permissions::kReadWrite;
         // When sandbox hardware support is available and active, the sandbox address
         // space uses a dedicated memory protection key.
-        let sandbox_pkey = optional_i32::__Cr_new_nullopt_t_c84d6(nullopt);
-        unique_ptr_VirtualAddressSpace::op_assign(
+        let sandbox_pkey = __Cr_optional_15d95::<i32>::__Cr_new_nullopt_t_f52e7(nullopt);
+        unique_ptr_VirtualAddressSpace::op_assign_unique_ptr_VirtualAddressSpace_ref(
             &raw mut (*this).address_space_,
             &mut rt::scoped(((**(vas as *const *const VirtualAddressSpace_vtable)).AllocateSubspace)(
                 vas,
@@ -483,7 +485,7 @@ impl Sandbox {
                 kSandboxAlignment,
                 kSandboxMaxPermissions,
                 rt::same_bytes(sandbox_pkey),
-                rt::same_bytes(PlatformSharedMemoryHandle::new(nullopt)),
+                rt::same_bytes(__Cr_optional_15d95::<SharedMemoryHandle>::__Cr_new_nullopt_t_7c9c5(nullopt)),
             ))
             .0,
         );
@@ -494,7 +496,7 @@ impl Sandbox {
             rt::temp!(t_2, string);
             let this_1 = (*this).address_space_.op_arrow();
             ((**(this_1 as *const *const VirtualAddressSpace_vtable)).SetName)(this_1, {
-                string::ctor_0(t_2.p(), *Sandbox_kSandboxAddressSpaceName.p(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_2.p(), *Sandbox_kSandboxAddressSpaceName.p(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
         }
@@ -508,11 +510,11 @@ impl Sandbox {
         (*this).size_ = size;
         (*this).end_ = (*this).base_.wrapping_add((*this).size_);
         (*this).reservation_size_ = reservation_size;
-        shared_ptr_PageAllocator::op_assign_45ea(
+        shared_ptr::<PageAllocator, *mut PageAllocator>::op_assign_45ea(
             &raw mut (*this).sandbox_page_allocator_,
-            &mut rt::scoped(make_unique_9a24((*this).address_space_.get())).0,
+            &mut rt::scoped(make_unique_d878((*this).address_space_.get())).0,
         );
-        __Cr_shared_ptr_Allocator_aebb4::op_assign_DefaultInSandboxAllocator_0(
+        shared_ptr::<Allocator, *mut Allocator>::op_assign_DefaultInSandboxAllocator_0(
             &raw mut (*this).in_sandbox_allocator_,
             &mut rt::scoped(make_shared_2b21(this)).0,
         );
@@ -564,7 +566,7 @@ impl Sandbox {
         // address space. This keeps the implementation simple and should, In any
         // realistic scenario, leave plenty of space after the actual reservation.
         let address_space_end = DetermineAddressSpaceLimit();
-        let highest_allowed_address: usize = address_space_end / 2;
+        let highest_allowed_address = address_space_end / 2;
         let kMaxAttempts: i32 = 10;
         let mut i: i32 = 1;
         while i <= kMaxAttempts {
@@ -602,14 +604,19 @@ impl Sandbox {
         ExcludeReservationFromCoreDump((*this).reservation_base_, (*this).reservation_size_);
         unique_ptr_VirtualAddressSpace::op_assign_965f(
             &raw mut (*this).address_space_,
-            &mut rt::scoped(make_unique_4707(vas, (*this).reservation_base_, (*this).reservation_size_, (*this).size_))
-                .0,
+            &mut rt::scoped(make_unique_EmulatedVirtualAddressSubspace_0(
+                vas,
+                (*this).reservation_base_,
+                (*this).reservation_size_,
+                (*this).size_,
+            ))
+            .0,
         );
-        shared_ptr_PageAllocator::op_assign_45ea(
+        shared_ptr::<PageAllocator, *mut PageAllocator>::op_assign_45ea(
             &raw mut (*this).sandbox_page_allocator_,
-            &mut rt::scoped(make_unique_9a24((*this).address_space_.get())).0,
+            &mut rt::scoped(make_unique_d878((*this).address_space_.get())).0,
         );
-        __Cr_shared_ptr_Allocator_aebb4::op_assign_DefaultInSandboxAllocator_0(
+        shared_ptr::<Allocator, *mut Allocator>::op_assign_DefaultInSandboxAllocator_0(
             &raw mut (*this).in_sandbox_allocator_,
             &mut rt::scoped(make_shared_2b21(this)).0,
         );
@@ -659,13 +666,13 @@ impl Sandbox {
             }
             // This could be an allocator passed over the API. Destroy it with
             // everything else still being intact.
-            __Cr_shared_ptr_Allocator_aebb4::reset(&raw mut (*this).in_sandbox_allocator_);
+            shared_ptr::<Allocator, *mut Allocator>::reset(&raw mut (*this).in_sandbox_allocator_);
             // This destroys the sub space and frees the underlying reservation.
-            unique_ptr_VirtualAddressSpace::reset(
+            unique_ptr_VirtualAddressSpace::reset_VirtualAddressSpace_ptr(
                 &raw mut (*this).address_space_,
                 std::ptr::null_mut::<VirtualAddressSpace>(),
             );
-            shared_ptr_PageAllocator::reset(&raw mut (*this).sandbox_page_allocator_);
+            shared_ptr::<PageAllocator, *mut PageAllocator>::reset(&raw mut (*this).sandbox_page_allocator_);
             (*this).base_ = kNullAddress;
             (*this).end_ = kNullAddress;
             (*this).size_ = 0;
@@ -680,16 +687,16 @@ impl Sandbox {
     // static
     pub unsafe fn InitializeDefaultOncePerProcess(platform: *mut Platform, vas: *mut VirtualAddressSpace) {
         if Sandbox_InitializeDefaultOncePerProcess_default_sandbox_guard.begin() {
-            LeakyObject_Sandbox::ctor(Sandbox_InitializeDefaultOncePerProcess_default_sandbox.p());
+            LeakyObject::<Self, 104>::base_ctor_233_6b80d(Sandbox_InitializeDefaultOncePerProcess_default_sandbox.p());
             Sandbox_InitializeDefaultOncePerProcess_default_sandbox_guard.end();
         }
         *Sandbox_default_sandbox_.p() =
-            LeakyObject_Sandbox::get(Sandbox_InitializeDefaultOncePerProcess_default_sandbox.p());
+            LeakyObject::<Self, 104>::base_get_79fc9(Sandbox_InitializeDefaultOncePerProcess_default_sandbox.p());
         Self::Initialize(*Sandbox_default_sandbox_.p(), platform, vas);
     }
 }
 
-pub static Sandbox_InitializeDefaultOncePerProcess_default_sandbox: rt::Global<LeakyObject_Sandbox> =
+pub static Sandbox_InitializeDefaultOncePerProcess_default_sandbox: rt::Global<LeakyObject<Sandbox, 104>> =
     rt::Global::zeroed();
 
 pub static Sandbox_InitializeDefaultOncePerProcess_default_sandbox_guard: rt::StaticGuard = rt::StaticGuard::new();
@@ -706,9 +713,12 @@ impl Sandbox {
         )
     }
 
-    pub unsafe fn set_in_sandbox_allocator(this: *mut Self, mut allocator: __Cr_shared_ptr_Allocator_aebb4) {
+    pub unsafe fn set_in_sandbox_allocator(this: *mut Self, mut allocator: shared_ptr<Allocator, *mut Allocator>) {
         let _allocator = rt::guard(&raw mut allocator);
-        __Cr_shared_ptr_Allocator_aebb4::op_assign(&raw mut (*this).in_sandbox_allocator_, &raw mut allocator);
+        shared_ptr::<Allocator, *mut Allocator>::__Cr_op_assign_T_9eac1(
+            &raw mut (*this).in_sandbox_allocator_,
+            &raw mut allocator,
+        );
     }
 }
 
@@ -750,9 +760,9 @@ pub struct Sandbox {
     // The virtual address subspace backing the sandbox.
     pub address_space_: unique_ptr_VirtualAddressSpace,
     // The page allocator instance for this sandbox.
-    pub sandbox_page_allocator_: shared_ptr_PageAllocator,
+    pub sandbox_page_allocator_: shared_ptr<PageAllocator, *mut PageAllocator>,
     // An allocator that can be used to allocate in-sandbox memory.
-    pub in_sandbox_allocator_: __Cr_shared_ptr_Allocator_aebb4,
+    pub in_sandbox_allocator_: shared_ptr<Allocator, *mut Allocator>,
     // Constant objects inside this sandbox.
     pub constants_: Sandbox_SandboxedPointerConstants,
     // Besides the address space reservation for the sandbox, the first four
@@ -771,9 +781,9 @@ impl rt::Destroy for Sandbox {
 impl Sandbox {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        __Cr_shared_ptr_Allocator_aebb4::dtor(&raw mut (*this).in_sandbox_allocator_);
-        shared_ptr_PageAllocator::dtor(&raw mut (*this).sandbox_page_allocator_);
-        unique_ptr_VirtualAddressSpace::dtor(&raw mut (*this).address_space_);
+        shared_ptr::<Allocator, *mut Allocator>::dtor(&raw mut (*this).in_sandbox_allocator_);
+        shared_ptr::<PageAllocator, *mut PageAllocator>::dtor(&raw mut (*this).sandbox_page_allocator_);
+        unique_ptr_VirtualAddressSpace::__Cr_dtor_1d2df(&raw mut (*this).address_space_);
     }
 
     #[inline]
@@ -786,9 +796,9 @@ impl Sandbox {
             reservation_size_: 0,
             initialized_: false,
             trap_handler_initialized_: false,
-            address_space_: unique_ptr_VirtualAddressSpace::new_5621(),
-            sandbox_page_allocator_: shared_ptr_PageAllocator::new(),
-            in_sandbox_allocator_: __Cr_shared_ptr_Allocator_aebb4::new(),
+            address_space_: unique_ptr_VirtualAddressSpace::new_157(),
+            sandbox_page_allocator_: shared_ptr::<PageAllocator, *mut PageAllocator>::__Cr_new_2f63b(),
+            in_sandbox_allocator_: shared_ptr::<Allocator, *mut Allocator>::__Cr_new_2f63b(),
             constants_: Sandbox_SandboxedPointerConstants::new(),
             has_zero_segment_: false,
         }
@@ -874,8 +884,8 @@ impl Sandbox {
     // Returns a PageAllocator weak pointer instance that allocates pages inside
     // the sandbox. This version is for BackingStores that can outlive sandbox.
     #[inline]
-    pub unsafe fn page_allocator_weak(this: *const Self) -> weak_ptr_PageAllocator {
-        weak_ptr_PageAllocator::new_PageAllocator_0((*this).sandbox_page_allocator_)
+    pub unsafe fn page_allocator_weak(this: *const Self) -> weak_ptr<PageAllocator> {
+        weak_ptr::<PageAllocator>::new_T_1172((*this).sandbox_page_allocator_)
     }
 
     // *

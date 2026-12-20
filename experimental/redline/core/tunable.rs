@@ -7,24 +7,30 @@
 use crate::experimental::redline::base::json::JsonObject;
 use crate::experimental::redline::base::log::StringPrintf;
 use crate::experimental::redline::copies::lib::__algorithm::sort::sort_03d2;
-use crate::experimental::redline::copies::lib::__iterator::wrap_iter::{
-    __wrap_iter_const_Tunable_ptr_ptr, op_eq___wrap_iter_const_Tunable_ptr_ptr_ref,
-};
-use crate::experimental::redline::copies::lib::__vector::vector::{vector_Tunable_ptr, vector_const_Tunable_ptr};
 use crate::imports::{abort, stderr, strtod};
 use crate::lib::__compare::ordering::{_CmpUnspecifiedParam, __Cr_op_lt_strong_ordering__CmpUnspecifiedParam_a8185};
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __wrap_iter};
 use crate::lib::__math::traits::isfinite_f64;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::{vector_Tunable_ptr, vector_const_Tunable_ptr};
 use crate::lib::string::{
     op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_3740,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753, string,
 };
 use crate::lib::string_view::{
-    __Cr_op_cmp_i8_char_traits_i8_string_view_string_view_766_26d96, op_eq_i8_char_traits_i8_1, string_view,
+    __Cr_op_cmp_i8_char_traits_i8_string_view_string_view_766_26d96, basic_string_view, op_eq_i8_char_traits_i8_1,
 };
 
 impl Tunable {
-    pub unsafe fn ctor(this: *mut Self, name: string_view, default_value: f64, min: f64, max: f64, doc: string_view) {
+    pub unsafe fn ctor(
+        this: *mut Self,
+        name: basic_string_view<i8, char_traits_i8>,
+        default_value: f64,
+        min: f64,
+        max: f64,
+        doc: basic_string_view<i8, char_traits_i8>,
+    ) {
         (*this).name_ = name;
         (*this).value_ = default_value;
         (*this).default_ = default_value;
@@ -58,30 +64,32 @@ impl TunableRegistry {
             rt::fprintf(
                 *stderr.p(),
                 c"redline: tunable '%.*s' declared twice\n".as_ptr(),
-                rt::va!(
-                    Tunable::name(tunable).__Cr_size_const_ed89c() as i32,
-                    Tunable::name(tunable).__Cr_data_const_6cc5d()
-                ),
+                rt::va!(Tunable::name(tunable).size() as i32, Tunable::name(tunable).data()),
             );
             abort();
         }
-        vector_Tunable_ptr::push_back(&raw mut (*this).tunables_, &raw const tunable);
+        vector_Tunable_ptr::__Cr_push_back_T_7444b(&raw mut (*this).tunables_, tunable);
     }
 
-    pub unsafe fn Find(this: *const Self, name: string_view) -> *const Tunable {
+    pub unsafe fn Find(this: *const Self, name: basic_string_view<i8, char_traits_i8>) -> *const Tunable {
         let mut begin_1 = vector_Tunable_ptr::begin_const(&raw const (*this).tunables_);
         let end_1 = vector_Tunable_ptr::end_const(&raw const (*this).tunables_);
-        while !op_eq___wrap_iter_const_Tunable_ptr_ptr_ref(begin_1, end_1) {
+        while !__Cr_op_eq_T_T_1f82b::<*mut Tunable>(begin_1, end_1) {
             let t = *begin_1.op_deref() as *const Tunable;
             if op_eq_i8_char_traits_i8_1(Tunable::name(t), name) {
                 return t;
             }
-            __wrap_iter_const_Tunable_ptr_ptr::op_inc(&raw mut begin_1);
+            __wrap_iter::<*const *mut Tunable>::__Cr_op_inc_9f5ff(&raw mut begin_1);
         }
         std::ptr::null::<Tunable>()
     }
 
-    pub unsafe fn Set(this: *mut Self, name: string_view, value: f64, error: *mut string) -> bool {
+    pub unsafe fn Set(
+        this: *mut Self,
+        name: basic_string_view<i8, char_traits_i8>,
+        value: f64,
+        error: *mut string,
+    ) -> bool {
         for t in rt::values(
             vector_Tunable_ptr::begin(&raw mut (*this).tunables_).__i_,
             vector_Tunable_ptr::end(&raw mut (*this).tunables_).__i_,
@@ -95,13 +103,7 @@ impl TunableRegistry {
                     StringPrintf(
                         t_1.p(),
                         c"tunable '%.*s': %g is outside its range [%g, %g]".as_ptr(),
-                        rt::va!(
-                            name.__Cr_size_const_ed89c() as i32,
-                            name.__Cr_data_const_6cc5d(),
-                            value,
-                            Tunable::min(t),
-                            Tunable::max(t)
-                        ),
+                        rt::va!(name.size() as i32, name.data(), value, Tunable::min(t), Tunable::max(t)),
                     );
                     string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
                 }
@@ -115,26 +117,30 @@ impl TunableRegistry {
             StringPrintf(
                 t_2.p(),
                 c"unknown tunable '%.*s' (redline fuzz --help-tunables lists them)".as_ptr(),
-                rt::va!(name.__Cr_size_const_ed89c() as i32, name.__Cr_data_const_6cc5d()),
+                rt::va!(name.size() as i32, name.data()),
             );
             string::__Cr_op_assign_string_ref_7549b(error, t_2.live());
         }
         false
     }
 
-    pub unsafe fn SetFromList(this: *mut Self, list: string_view, error: *mut string) -> bool {
+    pub unsafe fn SetFromList(
+        this: *mut Self,
+        list: basic_string_view<i8, char_traits_i8>,
+        error: *mut string,
+    ) -> bool {
         let mut start: usize = 0;
-        while start < list.__Cr_size_const_ed89c() {
-            let mut comma: usize = list.find(b',' as i8, start);
+        while start < list.size() {
+            let mut comma = list.find(b',' as i8, start);
             if comma == usize::MAX {
-                comma = list.__Cr_size_const_ed89c();
+                comma = list.size();
             }
-            let item: string_view = list.__Cr_substr_usize_usize_const_620df(start, comma.wrapping_sub(start));
+            let item = list.__Cr_substr_usize_usize_const_620df(start, comma.wrapping_sub(start));
             start = comma.wrapping_add(1);
-            if item.__Cr_empty_const_13357() {
+            if item.empty() {
                 continue;
             }
-            let eq: usize = item.find(b'=' as i8, 0);
+            let eq = item.find(b'=' as i8, 0);
             if eq == usize::MAX {
                 {
                     rt::temp!(t_3, string);
@@ -147,7 +153,7 @@ impl TunableRegistry {
                                 t_2.p(),
                                 c"--tunable expects NAME=VALUE, got '".as_ptr(),
                                 {
-                                    string::ctor_string_view_0(t_3.p(), item, rt::zeroed!(allocator_i8));
+                                    string::ctor_string_view_0(t_3.p(), item, rt::zeroed!(allocator<i8>));
                                     t_3.live()
                                 },
                             );
@@ -164,11 +170,11 @@ impl TunableRegistry {
             string::ctor_string_view_0(
                 text,
                 item.__Cr_substr_usize_usize_const_620df(eq.wrapping_add(1), usize::MAX),
-                rt::zeroed!(allocator_i8),
+                rt::zeroed!(allocator<i8>),
             );
             let _text = rt::guard(text);
-            let value = strtod(string::c_str(text), &raw mut end);
-            if end as *const i8 == string::c_str(text) || *end != 0 {
+            let value = strtod(string::__Cr_c_str_const_e0295(text), &raw mut end);
+            if end as *const i8 == string::__Cr_c_str_const_e0295(text) || *end != 0 {
                 {
                     rt::temp!(t_5, string);
                     rt::temp!(t_4, string);
@@ -212,7 +218,7 @@ impl TunableRegistry {
             vector_const_Tunable_ptr::end(ret),
             TunableRegistry_All_Lambda { _empty: 0 },
         );
-        _all.forget();
+        core::mem::forget(_all);
     }
 }
 
@@ -249,21 +255,21 @@ impl TunableRegistry {
                         t_1.p(),
                         c"  %-52.*s = %-8g (default %g, range %g..%g)  %.*s\n".as_ptr(),
                         rt::va!(
-                            Tunable::name(t).__Cr_size_const_ed89c() as i32,
-                            Tunable::name(t).__Cr_data_const_6cc5d(),
+                            Tunable::name(t).size() as i32,
+                            Tunable::name(t).data(),
                             Tunable::call(t),
                             Tunable::default_value(t),
                             Tunable::min(t),
                             Tunable::max(t),
-                            Tunable::doc(t).__Cr_size_const_ed89c() as i32,
-                            Tunable::doc(t).__Cr_data_const_6cc5d()
+                            Tunable::doc(t).size() as i32,
+                            Tunable::doc(t).data()
                         ),
                     );
                     string::op_add_assign_string_ref(ret, t_1.live());
                 }
             }
         }
-        _out.forget();
+        core::mem::forget(_out);
     }
 
     pub unsafe fn NonDefaultsJson(ret: *mut string, this: *const Self) {
@@ -306,12 +312,12 @@ impl TunableRegistry {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Tunable {
-    pub name_: string_view,
+    pub name_: basic_string_view<i8, char_traits_i8>,
     pub value_: f64,
     pub default_: f64,
     pub min_: f64,
     pub max_: f64,
-    pub doc_: string_view,
+    pub doc_: basic_string_view<i8, char_traits_i8>,
 }
 
 impl Tunable {
@@ -322,7 +328,7 @@ impl Tunable {
     pub unsafe fn AsInt(this: *const Self) -> i32 { rt::f64_to_i32((*this).value_) }
 
     #[inline]
-    pub unsafe fn name(this: *const Self) -> string_view { (*this).name_ }
+    pub unsafe fn name(this: *const Self) -> basic_string_view<i8, char_traits_i8> { (*this).name_ }
 
     #[inline]
     pub unsafe fn default_value(this: *const Self) -> f64 { (*this).default_ }
@@ -334,7 +340,7 @@ impl Tunable {
     pub unsafe fn max(this: *const Self) -> f64 { (*this).max_ }
 
     #[inline]
-    pub unsafe fn doc(this: *const Self) -> string_view { (*this).doc_ }
+    pub unsafe fn doc(this: *const Self) -> basic_string_view<i8, char_traits_i8> { (*this).doc_ }
 
     #[inline]
     pub unsafe fn is_default(this: *const Self) -> bool { (*this).value_ == (*this).default_ }

@@ -56,10 +56,9 @@
 //
 // From third_party/abseil-cpp/absl/container/btree_map.h
 
-use crate::src::copies::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    map_slot_policy_u32_SmallVector_u8_8, map_slot_type_u32_SmallVector_u8_8,
-};
+use crate::src::base::small_vector::SmallVector_u8_8;
 use crate::third_party::abseil_cpp::absl::container::internal::btree_container::btree_map_container_2152;
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{map_slot_policy, map_slot_type};
 
 // absl::btree_map<>
 //
@@ -138,7 +137,7 @@ pub struct map_params_impl_u32_SmallVector_u8_8 {
 
 impl map_params_impl_u32_SmallVector_u8_8 {
     #[inline]
-    pub unsafe fn key(s: *const map_slot_type_u32_SmallVector_u8_8) -> *const u32 {
-        map_slot_policy_u32_SmallVector_u8_8::key(s)
+    pub unsafe fn key(s: *const map_slot_type<u32, SmallVector_u8_8>) -> *const u32 {
+        map_slot_policy::<u32, SmallVector_u8_8>::key(s)
     }
 }

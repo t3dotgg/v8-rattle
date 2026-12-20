@@ -4,6 +4,7 @@ pub mod cord;
 pub mod internal;
 #[cfg(feature = "unittests")]
 pub mod match_;
+pub mod numbers;
 #[cfg(feature = "unittests")]
 pub mod resize_and_overwrite;
 pub mod str_cat;

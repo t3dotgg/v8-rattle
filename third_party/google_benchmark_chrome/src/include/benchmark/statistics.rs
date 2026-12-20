@@ -14,8 +14,8 @@
 //
 // From third_party/google_benchmark_chrome/src/include/benchmark/statistics.h
 
+use crate::lib::__vector::vector::vector_f64;
 use crate::lib::string::string;
-use crate::src::copies::lib::__vector::vector::vector_f64;
 
 pub type BigO = u32;
 pub const oNone: BigO = 0;
@@ -49,7 +49,7 @@ impl Statistics {
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::dtor(&raw mut (*this).name_); }
+    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).name_); }
 
     #[inline]
     pub unsafe fn ctor_string_ref(

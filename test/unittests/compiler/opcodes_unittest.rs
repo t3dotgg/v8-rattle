@@ -4,14 +4,13 @@
 //
 // From test/unittests/compiler/opcodes-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_5c06_15c06, __Cr_unique_ptr_91eb_e91eb, make_unique_T_712, unique_ptr_08f7, unique_ptr_4487,
+    unique_ptr_e18d, unique_ptr_ed91,
+};
 use crate::lib::string::string;
 use crate::src::compiler::opcodes::{IrOpcode, IrOpcode_Value};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_5c06_15c06, __Cr_unique_ptr_91eb_e91eb, make_unique_0d33, make_unique_4841, make_unique_4a43,
-    make_unique_4d15, make_unique_7135, make_unique_e20c, unique_ptr_08f7, unique_ptr_4487, unique_ptr_e18d,
-    unique_ptr_ed91,
-};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, ScopedTrace, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -19,7 +18,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{CmpHelperSTREQ, GetTestTypeId, MakeAndRegisterTestInfo};
 
@@ -2447,7 +2446,7 @@ impl IrOpcodeTest_IsCommonOpcode_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         for opcode in rt::values_in(kOpcodes.p()) {
-            let mut opcode_done: bool = false;
+            let mut opcode_done = false;
             while !opcode_done {
                 {
                     rt::local!(gtest_trace_96, ScopedTrace);
@@ -2458,8 +2457,8 @@ impl IrOpcodeTest_IsCommonOpcode_Test {
                             c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                             96,
                             Message::op_shl_Value(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_e2c17(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<7>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -2517,7 +2516,7 @@ pub unsafe fn start_IrOpcodeTest_IsCommonOpcode_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_08f7);
-        string::ctor_0(t_1.p(), c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IsCommonOpcode".as_ptr(),
@@ -2530,7 +2529,7 @@ pub unsafe fn start_IrOpcodeTest_IsCommonOpcode_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2539,16 +2538,19 @@ pub unsafe fn start_IrOpcodeTest_IsCommonOpcode_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                 95,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                 95,
             ),
             unique_ptr_08f7::release({
-                *t_4.p() = make_unique_4d15();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<IrOpcodeTest_IsCommonOpcode_Test>>(TestFactoryImpl::<
+                    IrOpcodeTest_IsCommonOpcode_Test,
+                >::internal_new_2a68f(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2604,7 +2606,7 @@ impl IrOpcodeTest_IsControlOpcode_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         for opcode in rt::values_in(kOpcodes.p()) {
-            let mut opcode_done: bool = false;
+            let mut opcode_done = false;
             while !opcode_done {
                 {
                     rt::local!(gtest_trace_102, ScopedTrace);
@@ -2615,8 +2617,8 @@ impl IrOpcodeTest_IsControlOpcode_Test {
                             c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                             102,
                             Message::op_shl_Value(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_e2c17(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<7>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -2674,7 +2676,7 @@ pub unsafe fn start_IrOpcodeTest_IsControlOpcode_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_91eb_e91eb);
-        string::ctor_0(t_1.p(), c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IsControlOpcode".as_ptr(),
@@ -2687,7 +2689,7 @@ pub unsafe fn start_IrOpcodeTest_IsControlOpcode_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2696,16 +2698,19 @@ pub unsafe fn start_IrOpcodeTest_IsControlOpcode_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                 101,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                 101,
             ),
             __Cr_unique_ptr_91eb_e91eb::release({
-                *t_4.p() = make_unique_0d33();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<IrOpcodeTest_IsControlOpcode_Test>>(TestFactoryImpl::<
+                    IrOpcodeTest_IsControlOpcode_Test,
+                >::internal_new_960f6(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2760,7 +2765,7 @@ impl IrOpcodeTest_IsJsOpcode_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         for opcode in rt::values_in(kOpcodes.p()) {
-            let mut opcode_done: bool = false;
+            let mut opcode_done = false;
             while !opcode_done {
                 {
                     rt::local!(gtest_trace_108, ScopedTrace);
@@ -2771,8 +2776,8 @@ impl IrOpcodeTest_IsJsOpcode_Test {
                             c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                             108,
                             Message::op_shl_Value(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_e2c17(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<7>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -2830,7 +2835,7 @@ pub unsafe fn start_IrOpcodeTest_IsJsOpcode_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4487);
-        string::ctor_0(t_1.p(), c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IsJsOpcode".as_ptr(),
@@ -2843,7 +2848,7 @@ pub unsafe fn start_IrOpcodeTest_IsJsOpcode_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2852,16 +2857,19 @@ pub unsafe fn start_IrOpcodeTest_IsJsOpcode_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                 107,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                 107,
             ),
             unique_ptr_4487::release({
-                *t_4.p() = make_unique_4841();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<IrOpcodeTest_IsJsOpcode_Test>>(TestFactoryImpl::<
+                    IrOpcodeTest_IsJsOpcode_Test,
+                >::internal_new_189dc(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2917,7 +2925,7 @@ impl IrOpcodeTest_IsConstantOpcode_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         for opcode in rt::values_in(kOpcodes.p()) {
-            let mut opcode_done: bool = false;
+            let mut opcode_done = false;
             while !opcode_done {
                 {
                     rt::local!(gtest_trace_114, ScopedTrace);
@@ -2928,8 +2936,8 @@ impl IrOpcodeTest_IsConstantOpcode_Test {
                             c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                             114,
                             Message::op_shl_Value(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_e2c17(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<7>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -2987,7 +2995,7 @@ pub unsafe fn start_IrOpcodeTest_IsConstantOpcode_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e18d);
-        string::ctor_0(t_1.p(), c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IsConstantOpcode".as_ptr(),
@@ -3000,7 +3008,7 @@ pub unsafe fn start_IrOpcodeTest_IsConstantOpcode_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3009,16 +3017,19 @@ pub unsafe fn start_IrOpcodeTest_IsConstantOpcode_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                 113,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                 113,
             ),
             unique_ptr_e18d::release({
-                *t_4.p() = make_unique_e20c();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<IrOpcodeTest_IsConstantOpcode_Test>>(TestFactoryImpl::<
+                    IrOpcodeTest_IsConstantOpcode_Test,
+                >::internal_new_11ecc(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3074,7 +3085,7 @@ impl IrOpcodeTest_IsComparisonOpcode_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         for opcode in rt::values_in(kOpcodes.p()) {
-            let mut opcode_done: bool = false;
+            let mut opcode_done = false;
             while !opcode_done {
                 {
                     rt::local!(gtest_trace_120, ScopedTrace);
@@ -3085,8 +3096,8 @@ impl IrOpcodeTest_IsComparisonOpcode_Test {
                             c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                             120,
                             Message::op_shl_Value(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_e2c17(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<7>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -3144,7 +3155,7 @@ pub unsafe fn start_IrOpcodeTest_IsComparisonOpcode_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_5c06_15c06);
-        string::ctor_0(t_1.p(), c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IsComparisonOpcode".as_ptr(),
@@ -3157,7 +3168,7 @@ pub unsafe fn start_IrOpcodeTest_IsComparisonOpcode_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3166,16 +3177,20 @@ pub unsafe fn start_IrOpcodeTest_IsComparisonOpcode_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                 119,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                 119,
             ),
             __Cr_unique_ptr_5c06_15c06::release({
-                *t_4.p() = make_unique_4a43();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<IrOpcodeTest_IsComparisonOpcode_Test>>(TestFactoryImpl::<
+                        IrOpcodeTest_IsComparisonOpcode_Test,
+                    >::internal_new_f7474(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3230,7 +3245,7 @@ impl IrOpcodeTest_Mnemonic_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         for opcode in rt::values_in(kOpcodes.p()) {
-            let mut opcode_done: bool = false;
+            let mut opcode_done = false;
             while !opcode_done {
                 {
                     rt::local!(gtest_trace_126, ScopedTrace);
@@ -3241,8 +3256,8 @@ impl IrOpcodeTest_Mnemonic_Test {
                             c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                             126,
                             Message::op_shl_Value(
-                                Message::testing_op_shl_i8_array_i8_array_ref_132_9ba5f(
-                                    Message::testing_op_shl_i8_array_i8_array_ref_132_e2c17(
+                                Message::op_shl_i8_array_ref::<4>(
+                                    Message::op_shl_i8_array_ref::<7>(
                                         {
                                             Message::ctor(t_1.p());
                                             t_1.live()
@@ -3300,7 +3315,7 @@ pub unsafe fn start_IrOpcodeTest_Mnemonic_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ed91);
-        string::ctor_0(t_1.p(), c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Mnemonic".as_ptr(),
@@ -3313,7 +3328,7 @@ pub unsafe fn start_IrOpcodeTest_Mnemonic_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3322,16 +3337,19 @@ pub unsafe fn start_IrOpcodeTest_Mnemonic_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                 125,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
                 125,
             ),
             unique_ptr_ed91::release({
-                *t_4.p() = make_unique_7135();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<IrOpcodeTest_Mnemonic_Test>>(TestFactoryImpl::<
+                    IrOpcodeTest_Mnemonic_Test,
+                >::internal_new_27733(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

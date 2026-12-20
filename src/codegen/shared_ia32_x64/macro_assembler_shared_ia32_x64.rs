@@ -4,9 +4,13 @@
 //
 // From src/codegen/shared-ia32-x64/macro-assembler-shared-ia32-x64.cc, src/codegen/shared-ia32-x64/macro-assembler-shared-ia32-x64.h
 
+use crate::lib::__memory::unique_ptr::unique_ptr_AssemblerBuffer;
 use crate::lib::__optional::nullopt_t::nullopt;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
 use crate::lib::variant::variant_Zone_ptr_AccountingAllocator_ptr;
-use crate::src::base::strong_alias::CodeObjectRequired;
+use crate::opaque::CodeObjectRequiredTag;
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::codegen::assembler::{AssemblerBase, AssemblerOptions, CpuFeatureScope};
 use crate::src::codegen::cpu_features::{
     AVX, AVX2, AVX_VNNI, AVX_VNNI_INT8, CpuFeatures, FMA3, INTEL_ATOM, SSE3, SSE4_1, SSE4_2, SSSE3,
@@ -17,9 +21,6 @@ use crate::src::codegen::x64::assembler_x64::{Assembler, Immediate, Operand, Rou
 use crate::src::codegen::x64::macro_assembler_x64::MacroAssembler;
 use crate::src::codegen::x64::register_x64::{Register, XMMRegister};
 use crate::src::common::globals::kDoubleSize;
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_AssemblerBuffer;
-use crate::src::copies::lib::__optional::optional::optional_CpuFeature;
-use crate::src::copies::lib::__utility::swap::swap_XMMRegister;
 use crate::src::execution::isolate::Isolate;
 use crate::src::roots::roots::RootIndex;
 use crate::src::utils::allocation::Malloced;
@@ -394,7 +395,7 @@ impl SharedMacroAssemblerBase {
         let shift = truncate_to_int3_u8(src2);
         Self::Psllw_XMMRegister_XMMRegister_u8(this, dst, src1, shift);
         let bmask = 0xffi32.wrapping_shl(shift as u32) as u8;
-        let mask = (((bmask as i32) << 24) | ((bmask as i32) << 16) | ((bmask as i32) << 8) | bmask as i32) as u32;
+        let mask = ((bmask as u32) << 24) | ((bmask as u32) << 16) | ((bmask as u32) << 8) | bmask as u32;
         Self::Move(this, tmp1, mask);
         Self::Movd_XMMRegister_Register(this, tmp2, tmp1);
         Self::Pshufd_XMMRegister(this, tmp2, tmp2, 0);
@@ -493,7 +494,7 @@ impl SharedMacroAssemblerBase {
         let shift = truncate_to_int3_u8(src2);
         Self::Psrlw_XMMRegister_XMMRegister_u8(this, dst, src1, shift);
         let bmask = 0xffi32.wrapping_shr(shift as u32) as u8;
-        let mask = (((bmask as i32) << 24) | ((bmask as i32) << 16) | ((bmask as i32) << 8) | bmask as i32) as u32;
+        let mask = ((bmask as u32) << 24) | ((bmask as u32) << 16) | ((bmask as u32) << 8) | bmask as u32;
         Self::Move(this, tmp1, mask);
         Self::Movd_XMMRegister_Register(this, tmp2, tmp1);
         Self::Pshufd_XMMRegister(this, tmp2, tmp2, 0);
@@ -588,7 +589,7 @@ impl SharedMacroAssemblerBase {
             Assembler::vpmullw_XMMRegister(this as *mut Assembler, dst, dst, scratch);
         } else {
             if dst.base.op_eq(src2.base) && src1.base.op_ne(src2.base) {
-                swap_XMMRegister(&raw mut src1, &raw mut src2);
+                __Cr_swap_T_T_41_4e003::<XMMRegister>(&raw mut src1, &raw mut src2);
             } else if dst.base.op_ne(src1.base) {
                 Assembler::movaps_XMMRegister(this as *mut Assembler, dst, src1);
             }
@@ -618,7 +619,7 @@ impl SharedMacroAssemblerBase {
             } else {
                 if dst.base.op_eq(src2.base) {
                     // We overwrite dst, then use src2, so swap src1 and src2.
-                    swap_XMMRegister(&raw mut src1, &raw mut src2);
+                    __Cr_swap_T_T_41_4e003::<XMMRegister>(&raw mut src1, &raw mut src2);
                 }
                 Assembler::vpxor_XMMRegister(this as *mut Assembler, scratch, scratch, scratch);
                 Assembler::vpunpckhbw_XMMRegister(this as *mut Assembler, dst, src1, scratch);
@@ -637,7 +638,7 @@ impl SharedMacroAssemblerBase {
             // When dst == src2, swap src1 and src2, since we overwrite dst.
             // When dst is unique, copy src1 to dst first.
             if dst.base.op_eq(src2.base) {
-                swap_XMMRegister(&raw mut src1, &raw mut src2);
+                __Cr_swap_T_T_41_4e003::<XMMRegister>(&raw mut src1, &raw mut src2);
             } else if dst.base.op_ne(src1.base) {
                 // dst != src1 && dst != src2.
                 Assembler::movaps_XMMRegister(this as *mut Assembler, dst, src1);
@@ -703,7 +704,7 @@ impl SharedMacroAssemblerBase {
         Self::Psllw_XMMRegister_XMMRegister_u8(this, scratch, scratch, 15);
         if !CpuFeatures::IsSupported(AVX) && dst.base.op_ne(src1.base) {
             if dst.base.op_eq(src2.base) {
-                swap_XMMRegister(&raw mut src1, &raw mut src2);
+                __Cr_swap_T_T_41_4e003::<XMMRegister>(&raw mut src1, &raw mut src2);
             } else {
                 Assembler::movaps_XMMRegister(this as *mut Assembler, dst, src1);
                 src1 = dst;
@@ -893,7 +894,7 @@ impl SharedMacroAssemblerBase {
         } else {
             if dst.base.op_eq(src.base) {
                 Assembler::movaps_XMMRegister(this as *mut Assembler, scratch, src);
-                swap_XMMRegister(&raw mut src, &raw mut scratch);
+                __Cr_swap_T_T_41_4e003::<XMMRegister>(&raw mut src, &raw mut scratch);
             }
             Assembler::pxor_XMMRegister(this as *mut Assembler, dst, dst);
             Assembler::psubq_XMMRegister(this as *mut Assembler, dst, src);
@@ -1428,7 +1429,7 @@ impl SharedMacroAssemblerBase {
         this: *mut Self,
         p1: variant_Zone_ptr_AccountingAllocator_ptr,
         p2: AssemblerOptions,
-        p3: CodeObjectRequired,
+        p3: StrongAlias<CodeObjectRequiredTag, bool>,
         p4: unique_ptr_AssemblerBuffer,
     ) {
         MacroAssemblerBase::ctor_variant_Zone_ptr_AccountingAllocator_ptr_Assemb(
@@ -1442,7 +1443,12 @@ impl SharedMacroAssemblerBase {
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: *mut Isolate, p2: CodeObjectRequired, p3: unique_ptr_AssemblerBuffer) {
+    pub unsafe fn ctor(
+        this: *mut Self,
+        p1: *mut Isolate,
+        p2: StrongAlias<CodeObjectRequiredTag, bool>,
+        p3: unique_ptr_AssemblerBuffer,
+    ) {
         MacroAssemblerBase::ctor(this as *mut MacroAssemblerBase, p1, p2, p3);
         *(this as *mut *const rt::Table) = &raw const SharedMacroAssemblerBase_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1452,7 +1458,7 @@ impl SharedMacroAssemblerBase {
         this: *mut Self,
         p1: *mut Isolate,
         p2: variant_Zone_ptr_AccountingAllocator_ptr,
-        p3: CodeObjectRequired,
+        p3: StrongAlias<CodeObjectRequiredTag, bool>,
         p4: unique_ptr_AssemblerBuffer,
     ) {
         MacroAssemblerBase::internal_ctor_Isolate_ptr_variant_Zone_ptr_AccountingAllocato_a9a45(
@@ -1471,7 +1477,7 @@ impl SharedMacroAssemblerBase {
         p1: *mut Isolate,
         p2: variant_Zone_ptr_AccountingAllocator_ptr,
         p3: AssemblerOptions,
-        p4: CodeObjectRequired,
+        p4: StrongAlias<CodeObjectRequiredTag, bool>,
         p5: unique_ptr_AssemblerBuffer,
     ) {
         MacroAssemblerBase::internal_ctor_Isolate_ptr_variant_Zone_ptr_AccountingAllocato_4597b(
@@ -1490,7 +1496,7 @@ impl SharedMacroAssemblerBase {
         this: *mut Self,
         p1: *mut Isolate,
         p2: *const AssemblerOptions,
-        p3: CodeObjectRequired,
+        p3: StrongAlias<CodeObjectRequiredTag, bool>,
         p4: unique_ptr_AssemblerBuffer,
     ) {
         MacroAssemblerBase::ctor_AssemblerOptions_ref(this as *mut MacroAssemblerBase, p1, p2, p3, p4);
@@ -1519,7 +1525,7 @@ impl SharedMacroAssemblerBase {
             src2,
             imm8,
             load_pc_offset,
-            optional_CpuFeature::new_CpuFeature_0(SSE4_1),
+            __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
         );
     }
 
@@ -1542,7 +1548,7 @@ impl SharedMacroAssemblerBase {
             src2,
             imm8,
             load_pc_offset,
-            optional_CpuFeature::new_CpuFeature_0(SSE4_1),
+            __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
         );
     }
 
@@ -1565,7 +1571,7 @@ impl SharedMacroAssemblerBase {
             src2,
             imm8,
             load_pc_offset,
-            optional_CpuFeature::new(nullopt),
+            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
         );
     }
 
@@ -1588,7 +1594,7 @@ impl SharedMacroAssemblerBase {
             src2,
             imm8,
             load_pc_offset,
-            optional_CpuFeature::new(nullopt),
+            __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
         );
     }
 
@@ -1620,103 +1626,45 @@ impl SharedMacroAssemblerBase {
 // dispatch to the appropriate AVX/SSE instruction.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SharedMacroAssemblerBase_AvxHelper_Operand_XMMRegister_u8 {
+pub struct internal_SharedMacroAssemblerBase_AvxHelper_aba07<Dst, Arg, Args0> {
     pub assm: *mut Assembler,
-    pub feature: optional_CpuFeature,
+    pub feature: __Cr_optional_15d95<u32>,
+    pub _of: std::marker::PhantomData<(Dst, Arg, Args0)>,
 }
+
+pub type SharedMacroAssemblerBase_AvxHelper_Operand_XMMRegister_u8 =
+    internal_SharedMacroAssemblerBase_AvxHelper_aba07<Operand, XMMRegister, u8>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SharedMacroAssemblerBase_AvxHelper_Operand_XMMRegister {
+pub struct internal_SharedMacroAssemblerBase_AvxHelper_9562b<Dst, Arg> {
     pub assm: *mut Assembler,
-    pub feature: optional_CpuFeature,
+    pub feature: __Cr_optional_15d95<u32>,
+    pub _of: std::marker::PhantomData<(Dst, Arg)>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SharedMacroAssemblerBase_AvxHelper_Register_XMMRegister_u8 {
-    pub assm: *mut Assembler,
-    pub feature: optional_CpuFeature,
-}
+pub type SharedMacroAssemblerBase_AvxHelper_Register_XMMRegister_u8 =
+    internal_SharedMacroAssemblerBase_AvxHelper_aba07<Register, XMMRegister, u8>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SharedMacroAssemblerBase_AvxHelper_Register_XMMRegister {
-    pub assm: *mut Assembler,
-    pub feature: optional_CpuFeature,
-}
+pub type SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand_u8 =
+    internal_SharedMacroAssemblerBase_AvxHelper_aba07<XMMRegister, Operand, u8>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SharedMacroAssemblerBase_AvxHelper_XMMRegister_u8 {
-    pub assm: *mut Assembler,
-    pub feature: optional_CpuFeature,
-}
+pub type SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand_RoundingMode =
+    internal_SharedMacroAssemblerBase_AvxHelper_aba07<XMMRegister, Operand, RoundingMode>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand_u8 {
-    pub assm: *mut Assembler,
-    pub feature: optional_CpuFeature,
-}
+pub type SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_u8 =
+    internal_SharedMacroAssemblerBase_AvxHelper_aba07<XMMRegister, XMMRegister, u8>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand_RoundingMode {
-    pub assm: *mut Assembler,
-    pub feature: optional_CpuFeature,
-}
+pub type SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_Operand =
+    internal_SharedMacroAssemblerBase_AvxHelper_aba07<XMMRegister, XMMRegister, Operand>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand {
-    pub assm: *mut Assembler,
-    pub feature: optional_CpuFeature,
-}
+pub type SharedMacroAssemblerBase_AvxHelper_XMMRegister_d8bc =
+    internal_SharedMacroAssemblerBase_AvxHelper_aba07<XMMRegister, XMMRegister, RoundingMode>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SharedMacroAssemblerBase_AvxHelper_XMMRegister_Register {
-    pub assm: *mut Assembler,
-    pub feature: optional_CpuFeature,
-}
+pub type SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec =
+    internal_SharedMacroAssemblerBase_AvxHelper_aba07<XMMRegister, XMMRegister, XMMRegister>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_u8 {
-    pub assm: *mut Assembler,
-    pub feature: optional_CpuFeature,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_Operand {
-    pub assm: *mut Assembler,
-    pub feature: optional_CpuFeature,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SharedMacroAssemblerBase_AvxHelper_XMMRegister_d8bc {
-    pub assm: *mut Assembler,
-    pub feature: optional_CpuFeature,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec {
-    pub assm: *mut Assembler,
-    pub feature: optional_CpuFeature,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
-    pub assm: *mut Assembler,
-    pub feature: optional_CpuFeature,
-}
-
-impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_u8 {
+impl internal_SharedMacroAssemblerBase_AvxHelper_9562b<XMMRegister, u8> {
     // Call a method where the AVX version expects the dst argument to be
     // duplicated.
     // E.g. Andps(x, y) -> vandps(x, x, y)
@@ -1725,10 +1673,10 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_u8 {
     pub unsafe fn emit_vpslld_pslld(this: *mut Self, dst: XMMRegister, arg: u8) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpslld((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::pslld((*this).assm, dst, arg);
@@ -1741,10 +1689,10 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_u8 {
     pub unsafe fn emit_vpsllq_psllq(this: *mut Self, dst: XMMRegister, arg: u8) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpsllq((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::psllq((*this).assm, dst, arg);
@@ -1757,10 +1705,10 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_u8 {
     pub unsafe fn emit_vpsllw_psllw(this: *mut Self, dst: XMMRegister, arg: u8) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpsllw((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::psllw((*this).assm, dst, arg);
@@ -1773,10 +1721,10 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_u8 {
     pub unsafe fn emit_vpsrad_psrad(this: *mut Self, dst: XMMRegister, arg: u8) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpsrad((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::psrad((*this).assm, dst, arg);
@@ -1789,10 +1737,10 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_u8 {
     pub unsafe fn emit_vpsraw_psraw(this: *mut Self, dst: XMMRegister, arg: u8) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpsraw((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::psraw((*this).assm, dst, arg);
@@ -1805,10 +1753,10 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_u8 {
     pub unsafe fn emit_vpsrld_psrld(this: *mut Self, dst: XMMRegister, arg: u8) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpsrld((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::psrld((*this).assm, dst, arg);
@@ -1821,10 +1769,10 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_u8 {
     pub unsafe fn emit_vpsrlq_psrlq(this: *mut Self, dst: XMMRegister, arg: u8) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpsrlq((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::psrlq((*this).assm, dst, arg);
@@ -1837,10 +1785,10 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_u8 {
     pub unsafe fn emit_vpsrlw_psrlw(this: *mut Self, dst: XMMRegister, arg: u8) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpsrlw((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::psrlw((*this).assm, dst, arg);
@@ -1855,10 +1803,10 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand_u8 {
     pub unsafe fn emit_vinsertps_insertps(this: *mut Self, dst: XMMRegister, arg: Operand, args: u8) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vinsertps((*this).assm, dst, dst, arg, args);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::insertps((*this).assm, dst, arg, args);
@@ -1871,15 +1819,50 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand_u8 {
     pub unsafe fn emit_vpblendw_pblendw(this: *mut Self, dst: XMMRegister, arg: Operand, args: u8) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpblendw((*this).assm, dst, dst, arg, args);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::pblendw((*this).assm, dst, arg, args);
         } else {
             Assembler::pblendw((*this).assm, dst, arg, args);
+        }
+    }
+
+    // Call a method where the AVX version expects no duplicated dst argument.
+    // E.g. Movddup(x, y) -> vmovddup(x, y)
+    //                    -> movddup(x, y)
+    #[inline]
+    pub unsafe fn emit_vpshufhw_pshufhw(this: *mut Self, dst: XMMRegister, arg: Operand, args: u8) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpshufhw((*this).assm, dst, arg, args);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::pshufhw((*this).assm, dst, arg, args);
+        } else {
+            Assembler::pshufhw((*this).assm, dst, arg, args);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpshuflw_pshuflw(this: *mut Self, dst: XMMRegister, arg: Operand, args: u8) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpshuflw((*this).assm, dst, arg, args);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::pshuflw((*this).assm, dst, arg, args);
+        } else {
+            Assembler::pshuflw((*this).assm, dst, arg, args);
         }
     }
 }
@@ -1889,10 +1872,10 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand_RoundingMode {
     pub unsafe fn emit_vroundsd_roundsd(this: *mut Self, dst: XMMRegister, arg: Operand, args: RoundingMode) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vroundsd((*this).assm, dst, dst, arg, args);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::roundsd((*this).assm, dst, arg, args);
@@ -1905,10 +1888,10 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand_RoundingMode {
     pub unsafe fn emit_vroundss_roundss(this: *mut Self, dst: XMMRegister, arg: Operand, args: RoundingMode) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vroundss((*this).assm, dst, dst, arg, args);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::roundss((*this).assm, dst, arg, args);
@@ -1918,15 +1901,15 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand_RoundingMode {
     }
 }
 
-impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand {
+impl internal_SharedMacroAssemblerBase_AvxHelper_9562b<XMMRegister, Operand> {
     #[inline]
     pub unsafe fn emit_vaddsd_addsd(this: *mut Self, dst: XMMRegister, arg: Operand) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vaddsd((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::addsd((*this).assm, dst, arg);
@@ -1939,10 +1922,10 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand {
     pub unsafe fn emit_vaddss_addss(this: *mut Self, dst: XMMRegister, arg: Operand) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vaddss((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::addss((*this).assm, dst, arg);
@@ -1955,10 +1938,10 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand {
     pub unsafe fn emit_vsqrtsd_sqrtsd(this: *mut Self, dst: XMMRegister, arg: Operand) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vsqrtsd((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::sqrtsd((*this).assm, dst, arg);
@@ -1971,10 +1954,10 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand {
     pub unsafe fn emit_vsubpd_subpd(this: *mut Self, dst: XMMRegister, arg: Operand) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vsubpd((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::subpd((*this).assm, dst, arg);
@@ -1982,17 +1965,257 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand {
             Assembler::subpd((*this).assm, dst, arg);
         }
     }
+
+    #[inline]
+    pub unsafe fn emit_vcvtps2pd_cvtps2pd(this: *mut Self, dst: XMMRegister, arg: Operand) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vcvtps2pd((*this).assm, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::cvtps2pd((*this).assm, dst, arg);
+        } else {
+            Assembler::cvtps2pd((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vmovd_movd(this: *mut Self, dst: XMMRegister, arg: Operand) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vmovd((*this).assm, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::movd((*this).assm, dst, arg);
+        } else {
+            Assembler::movd((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vmovddup_movddup(this: *mut Self, dst: XMMRegister, arg: Operand) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vmovddup((*this).assm, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::movddup((*this).assm, dst, arg);
+        } else {
+            Assembler::movddup((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vmovdqu_movups_XMMRegister_Operand_220(this: *mut Self, dst: XMMRegister, arg: Operand) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vmovdqu_XMMRegister_Operand((*this).assm, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::movups_XMMRegister_Operand((*this).assm, dst, arg);
+        } else {
+            Assembler::movups_XMMRegister_Operand((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vmovsd_movsd_XMMRegister_Operand_220(this: *mut Self, dst: XMMRegister, arg: Operand) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vmovsd_XMMRegister_Operand((*this).assm, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::movsd_XMMRegister_Operand((*this).assm, dst, arg);
+        } else {
+            Assembler::movsd_XMMRegister_Operand((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vmovss_movss_XMMRegister_Operand_220(this: *mut Self, dst: XMMRegister, arg: Operand) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vmovss_XMMRegister_Operand((*this).assm, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::movss_XMMRegister_Operand((*this).assm, dst, arg);
+        } else {
+            Assembler::movss_XMMRegister_Operand((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vmovups_movups_XMMRegister_Operand_220(this: *mut Self, dst: XMMRegister, arg: Operand) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vmovups_XMMRegister_Operand((*this).assm, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::movups_XMMRegister_Operand((*this).assm, dst, arg);
+        } else {
+            Assembler::movups_XMMRegister_Operand((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpmovsxbw_pmovsxbw(this: *mut Self, dst: XMMRegister, arg: Operand) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpmovsxbw((*this).assm, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::pmovsxbw((*this).assm, dst, arg);
+        } else {
+            Assembler::pmovsxbw((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpmovsxdq_pmovsxdq(this: *mut Self, dst: XMMRegister, arg: Operand) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpmovsxdq((*this).assm, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::pmovsxdq((*this).assm, dst, arg);
+        } else {
+            Assembler::pmovsxdq((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpmovsxwd_pmovsxwd(this: *mut Self, dst: XMMRegister, arg: Operand) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpmovsxwd((*this).assm, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::pmovsxwd((*this).assm, dst, arg);
+        } else {
+            Assembler::pmovsxwd((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpmovzxbw_pmovzxbw(this: *mut Self, dst: XMMRegister, arg: Operand) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpmovzxbw((*this).assm, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::pmovzxbw((*this).assm, dst, arg);
+        } else {
+            Assembler::pmovzxbw((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpmovzxdq_pmovzxdq(this: *mut Self, dst: XMMRegister, arg: Operand) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpmovzxdq((*this).assm, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::pmovzxdq((*this).assm, dst, arg);
+        } else {
+            Assembler::pmovzxdq((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpmovzxwd_pmovzxwd(this: *mut Self, dst: XMMRegister, arg: Operand) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpmovzxwd((*this).assm, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::pmovzxwd((*this).assm, dst, arg);
+        } else {
+            Assembler::pmovzxwd((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vucomisd_ucomisd(this: *mut Self, dst: XMMRegister, arg: Operand) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vucomisd((*this).assm, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::ucomisd((*this).assm, dst, arg);
+        } else {
+            Assembler::ucomisd((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vucomiss_ucomiss(this: *mut Self, dst: XMMRegister, arg: Operand) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vucomiss((*this).assm, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::ucomiss((*this).assm, dst, arg);
+        } else {
+            Assembler::ucomiss((*this).assm, dst, arg);
+        }
+    }
 }
 
 impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_u8 {
     #[inline]
-    pub unsafe fn emit_vinsertps_insertps(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: u8) {
+    pub unsafe fn emit_vinsertps_insertps_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: u8) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vinsertps_XMMRegister((*this).assm, dst, dst, arg, args);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::insertps_XMMRegister((*this).assm, dst, arg, args);
@@ -2005,10 +2228,10 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_u8 {
     pub unsafe fn emit_vpalignr_palignr(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: u8) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpalignr_XMMRegister((*this).assm, dst, dst, arg, args);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::palignr_XMMRegister((*this).assm, dst, arg, args);
@@ -2018,13 +2241,13 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_u8 {
     }
 
     #[inline]
-    pub unsafe fn emit_vpblendw_pblendw(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: u8) {
+    pub unsafe fn emit_vpblendw_pblendw_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: u8) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpblendw_XMMRegister((*this).assm, dst, dst, arg, args);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::pblendw_XMMRegister((*this).assm, dst, arg, args);
@@ -2032,941 +2255,7 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_u8 {
             Assembler::pblendw_XMMRegister((*this).assm, dst, arg, args);
         }
     }
-}
 
-impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_d8bc {
-    #[inline]
-    pub unsafe fn emit_vroundsd_roundsd(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: RoundingMode) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vroundsd_XMMRegister((*this).assm, dst, dst, arg, args);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::roundsd_XMMRegister((*this).assm, dst, arg, args);
-        } else {
-            Assembler::roundsd_XMMRegister((*this).assm, dst, arg, args);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vroundss_roundss(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: RoundingMode) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vroundss_XMMRegister((*this).assm, dst, dst, arg, args);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::roundss_XMMRegister((*this).assm, dst, arg, args);
-        } else {
-            Assembler::roundss_XMMRegister((*this).assm, dst, arg, args);
-        }
-    }
-}
-
-impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
-    #[inline]
-    pub unsafe fn emit_vaddps_addps(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vaddps_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::addps_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::addps_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vaddsd_addsd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vaddsd_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::addsd_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::addsd_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vaddss_addss(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vaddss_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::addss_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::addss_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vandpd_andpd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vandpd_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::andpd_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::andpd_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vandps_andps(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vandps_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::andps_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::andps_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vcmpleps_cmpleps(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vcmpleps_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::cmpleps_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::cmpleps_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vdivsd_divsd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vdivsd_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::divsd_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::divsd_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vdivss_divss(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vdivss_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::divss_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::divss_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vmovhlps_movhlps(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vmovhlps((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::movhlps((*this).assm, dst, arg);
-        } else {
-            Assembler::movhlps((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vmovsd_movsd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vmovsd_XMMRegister_XMMRegister_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::movsd_XMMRegister_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::movsd_XMMRegister_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vmovss_movss(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vmovss_XMMRegister_XMMRegister_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::movss_XMMRegister_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::movss_XMMRegister_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vmulsd_mulsd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vmulsd_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::mulsd_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::mulsd_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vorps_orps(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vorps_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::orps_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::orps_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpacksswb_packsswb(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpacksswb_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::packsswb_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::packsswb_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpackusdw_packusdw(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpackusdw_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::packusdw_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::packusdw_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpackuswb_packuswb(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpackuswb_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::packuswb_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::packuswb_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpaddd_paddd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpaddd_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::paddd_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::paddd_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpand_andps(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpand_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::andps_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::andps_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpcmpeqb_pcmpeqb(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpcmpeqb_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::pcmpeqb_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::pcmpeqb_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpcmpeqd_pcmpeqd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpcmpeqd_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::pcmpeqd_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::pcmpeqd_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpcmpeqq_pcmpeqq(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpcmpeqq_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::pcmpeqq_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::pcmpeqq_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpcmpeqw_pcmpeqw(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpcmpeqw_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::pcmpeqw_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::pcmpeqw_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpcmpgtb_pcmpgtb(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpcmpgtb_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::pcmpgtb_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::pcmpgtb_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpmaddwd_pmaddwd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpmaddwd_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::pmaddwd_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::pmaddwd_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpmaxsd_pmaxsd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpmaxsd_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::pmaxsd_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::pmaxsd_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpmaxub_pmaxub(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpmaxub_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::pmaxub_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::pmaxub_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpmaxud_pmaxud(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpmaxud_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::pmaxud_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::pmaxud_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpmaxuw_pmaxuw(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpmaxuw_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::pmaxuw_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::pmaxuw_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpminsb_pminsb(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpminsb_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::pminsb_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::pminsb_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpminsd_pminsd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpminsd_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::pminsd_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::pminsd_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpminsw_pminsw(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpminsw_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::pminsw_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::pminsw_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpminub_pminub(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpminub_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::pminub_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::pminub_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpminud_pminud(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpminud_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::pminud_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::pminud_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpminuw_pminuw(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpminuw_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::pminuw_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::pminuw_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpmullw_pmullw(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpmullw_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::pmullw_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::pmullw_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpor_orps(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpor_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::orps_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::orps_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpsignb_psignb(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpsignb_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::psignb_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::psignb_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpsignd_psignd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpsignd_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::psignd_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::psignd_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpsignw_psignw(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpsignw_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::psignw_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::psignw_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpsraw_psraw(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpsraw_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::psraw_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::psraw_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpsrlq_psrlq(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpsrlq_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::psrlq_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::psrlq_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpsrlw_psrlw(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpsrlw_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::psrlw_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::psrlw_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpsubb_psubb(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpsubb_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::psubb_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::psubb_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpsubd_psubd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpsubd_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::psubd_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::psubd_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpsubq_psubq(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpsubq_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::psubq_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::psubq_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpsubw_psubw(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpsubw_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::psubw_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::psubw_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpunpckhbw_punpckhbw(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpunpckhbw_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::punpckhbw_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::punpckhbw_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpunpckhqdq_punpckhqdq(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpunpckhqdq_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::punpckhqdq_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::punpckhqdq_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpunpcklbw_punpcklbw(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpunpcklbw_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::punpcklbw_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::punpcklbw_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpunpcklqdq_punpcklqdq(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpunpcklqdq_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::punpcklqdq_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::punpcklqdq_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpxor_xorps(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpxor_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::xorps_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::xorps_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vsqrtsd_sqrtsd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vsqrtsd_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::sqrtsd_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::sqrtsd_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vsqrtss_sqrtss(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vsqrtss_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::sqrtss_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::sqrtss_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vsubsd_subsd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vsubsd_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::subsd_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::subsd_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vxorpd_xorpd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vxorpd_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::xorpd_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::xorpd_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vxorps_xorps(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vxorps_XMMRegister((*this).assm, dst, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::xorps_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::xorps_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-}
-
-impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_u8 {
     // Call a method in the AVX form (one more operand), but if unsupported will
     // check that dst == first src.
     // E.g. Andps(x, y, z) -> vandps(x, y, z)
@@ -2975,10 +2264,10 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_u8 {
     pub unsafe fn emit_vpsllw_psllw(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: u8) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpsllw((*this).assm, dst, arg, args);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::psllw((*this).assm, dst, args);
@@ -2991,10 +2280,10 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_u8 {
     pub unsafe fn emit_vpsrld_psrld(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: u8) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpsrld((*this).assm, dst, arg, args);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::psrld((*this).assm, dst, args);
@@ -3007,15 +2296,1469 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_u8 {
     pub unsafe fn emit_vpsrlw_psrlw(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: u8) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpsrlw((*this).assm, dst, arg, args);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::psrlw((*this).assm, dst, args);
         } else {
             Assembler::psrlw((*this).assm, dst, args);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpshufhw_pshufhw_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: u8) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpshufhw_XMMRegister((*this).assm, dst, arg, args);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::pshufhw_XMMRegister((*this).assm, dst, arg, args);
+        } else {
+            Assembler::pshufhw_XMMRegister((*this).assm, dst, arg, args);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpshuflw_pshuflw_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: u8) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpshuflw_XMMRegister((*this).assm, dst, arg, args);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::pshuflw_XMMRegister((*this).assm, dst, arg, args);
+        } else {
+            Assembler::pshuflw_XMMRegister((*this).assm, dst, arg, args);
+        }
+    }
+}
+
+impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_d8bc {
+    #[inline]
+    pub unsafe fn emit_vroundsd_roundsd_XMMRegister(
+        this: *mut Self,
+        dst: XMMRegister,
+        arg: XMMRegister,
+        args: RoundingMode,
+    ) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vroundsd_XMMRegister((*this).assm, dst, dst, arg, args);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::roundsd_XMMRegister((*this).assm, dst, arg, args);
+        } else {
+            Assembler::roundsd_XMMRegister((*this).assm, dst, arg, args);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vroundss_roundss_XMMRegister(
+        this: *mut Self,
+        dst: XMMRegister,
+        arg: XMMRegister,
+        args: RoundingMode,
+    ) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vroundss_XMMRegister((*this).assm, dst, dst, arg, args);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::roundss_XMMRegister((*this).assm, dst, arg, args);
+        } else {
+            Assembler::roundss_XMMRegister((*this).assm, dst, arg, args);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vroundpd_roundpd(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: RoundingMode) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vroundpd((*this).assm, dst, arg, args);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::roundpd((*this).assm, dst, arg, args);
+        } else {
+            Assembler::roundpd((*this).assm, dst, arg, args);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vroundps_roundps(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: RoundingMode) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vroundps((*this).assm, dst, arg, args);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::roundps((*this).assm, dst, arg, args);
+        } else {
+            Assembler::roundps((*this).assm, dst, arg, args);
+        }
+    }
+}
+
+impl internal_SharedMacroAssemblerBase_AvxHelper_9562b<XMMRegister, XMMRegister> {
+    #[inline]
+    pub unsafe fn emit_vaddps_addps(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vaddps_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::addps_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::addps_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vaddsd_addsd_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vaddsd_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::addsd_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::addsd_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vaddss_addss_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vaddss_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::addss_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::addss_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vandpd_andpd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vandpd_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::andpd_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::andpd_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vandps_andps(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vandps_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::andps_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::andps_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vcmpleps_cmpleps(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vcmpleps_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::cmpleps_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::cmpleps_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vdivsd_divsd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vdivsd_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::divsd_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::divsd_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vdivss_divss(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vdivss_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::divss_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::divss_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vmovhlps_movhlps(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vmovhlps((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::movhlps((*this).assm, dst, arg);
+        } else {
+            Assembler::movhlps((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vmovsd_movsd_XMMRegister_XMMRegister_181(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vmovsd_XMMRegister_XMMRegister_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::movsd_XMMRegister_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::movsd_XMMRegister_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vmovss_movss_XMMRegister_XMMRegister_181(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vmovss_XMMRegister_XMMRegister_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::movss_XMMRegister_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::movss_XMMRegister_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vmulsd_mulsd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vmulsd_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::mulsd_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::mulsd_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vorps_orps(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vorps_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::orps_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::orps_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpacksswb_packsswb(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpacksswb_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::packsswb_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::packsswb_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpackusdw_packusdw(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpackusdw_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::packusdw_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::packusdw_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpackuswb_packuswb(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpackuswb_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::packuswb_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::packuswb_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpaddd_paddd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpaddd_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::paddd_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::paddd_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpand_andps(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpand_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::andps_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::andps_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpcmpeqb_pcmpeqb(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpcmpeqb_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::pcmpeqb_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::pcmpeqb_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpcmpeqd_pcmpeqd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpcmpeqd_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::pcmpeqd_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::pcmpeqd_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpcmpeqq_pcmpeqq(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpcmpeqq_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::pcmpeqq_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::pcmpeqq_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpcmpeqw_pcmpeqw(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpcmpeqw_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::pcmpeqw_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::pcmpeqw_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpcmpgtb_pcmpgtb(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpcmpgtb_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::pcmpgtb_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::pcmpgtb_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpmaddwd_pmaddwd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpmaddwd_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::pmaddwd_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::pmaddwd_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpmaxsd_pmaxsd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpmaxsd_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::pmaxsd_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::pmaxsd_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpmaxub_pmaxub(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpmaxub_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::pmaxub_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::pmaxub_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpmaxud_pmaxud(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpmaxud_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::pmaxud_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::pmaxud_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpmaxuw_pmaxuw(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpmaxuw_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::pmaxuw_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::pmaxuw_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpminsb_pminsb(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpminsb_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::pminsb_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::pminsb_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpminsd_pminsd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpminsd_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::pminsd_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::pminsd_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpminsw_pminsw(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpminsw_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::pminsw_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::pminsw_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpminub_pminub(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpminub_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::pminub_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::pminub_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpminud_pminud(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpminud_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::pminud_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::pminud_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpminuw_pminuw(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpminuw_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::pminuw_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::pminuw_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpmullw_pmullw(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpmullw_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::pmullw_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::pmullw_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpor_orps(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpor_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::orps_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::orps_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpsignb_psignb(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpsignb_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::psignb_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::psignb_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpsignd_psignd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpsignd_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::psignd_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::psignd_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpsignw_psignw(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpsignw_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::psignw_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::psignw_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpsraw_psraw_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpsraw_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::psraw_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::psraw_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpsrlq_psrlq_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpsrlq_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::psrlq_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::psrlq_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpsrlw_psrlw_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpsrlw_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::psrlw_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::psrlw_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpsubb_psubb(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpsubb_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::psubb_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::psubb_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpsubd_psubd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpsubd_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::psubd_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::psubd_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpsubq_psubq(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpsubq_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::psubq_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::psubq_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpsubw_psubw(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpsubw_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::psubw_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::psubw_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpunpckhbw_punpckhbw(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpunpckhbw_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::punpckhbw_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::punpckhbw_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpunpckhqdq_punpckhqdq(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpunpckhqdq_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::punpckhqdq_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::punpckhqdq_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpunpcklbw_punpcklbw(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpunpcklbw_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::punpcklbw_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::punpcklbw_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpunpcklqdq_punpcklqdq(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpunpcklqdq_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::punpcklqdq_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::punpcklqdq_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpxor_xorps(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpxor_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::xorps_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::xorps_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vsqrtsd_sqrtsd_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vsqrtsd_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::sqrtsd_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::sqrtsd_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vsqrtss_sqrtss(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vsqrtss_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::sqrtss_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::sqrtss_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vsubsd_subsd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vsubsd_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::subsd_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::subsd_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vxorpd_xorpd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vxorpd_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::xorpd_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::xorpd_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vxorps_xorps(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vxorps_XMMRegister((*this).assm, dst, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::xorps_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::xorps_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vcvtdq2pd_cvtdq2pd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vcvtdq2pd_XMMRegister_XMMRegister((*this).assm, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::cvtdq2pd((*this).assm, dst, arg);
+        } else {
+            Assembler::cvtdq2pd((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vcvtdq2ps_cvtdq2ps(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vcvtdq2ps_XMMRegister((*this).assm, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::cvtdq2ps_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::cvtdq2ps_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vcvtpd2ps_cvtpd2ps(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vcvtpd2ps_XMMRegister((*this).assm, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::cvtpd2ps_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::cvtpd2ps_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vcvtps2pd_cvtps2pd_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vcvtps2pd_XMMRegister((*this).assm, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::cvtps2pd_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::cvtps2pd_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vcvttpd2dq_cvttpd2dq(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vcvttpd2dq_XMMRegister((*this).assm, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::cvttpd2dq_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::cvttpd2dq_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vcvttps2dq_cvttps2dq(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vcvttps2dq_XMMRegister((*this).assm, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::cvttps2dq_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::cvttps2dq_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vmovapd_movaps(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vmovapd((*this).assm, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::movaps_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::movaps_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vmovaps_movaps(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vmovaps_XMMRegister((*this).assm, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::movaps_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::movaps_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vmovddup_movddup_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vmovddup_XMMRegister((*this).assm, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::movddup_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::movddup_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vmovdqa_movaps(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vmovdqa_XMMRegister((*this).assm, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::movaps_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::movaps_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vmovdqu_movups_XMMRegister_XMMRegister_220(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vmovdqu_XMMRegister_XMMRegister((*this).assm, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::movups_XMMRegister_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::movups_XMMRegister_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vmovshdup_movshdup(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vmovshdup((*this).assm, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::movshdup((*this).assm, dst, arg);
+        } else {
+            Assembler::movshdup((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vmovups_movups_XMMRegister_XMMRegister_220(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vmovups_XMMRegister_XMMRegister((*this).assm, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::movups_XMMRegister_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::movups_XMMRegister_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpabsb_pabsb(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpabsb_XMMRegister((*this).assm, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::pabsb_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::pabsb_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpabsd_pabsd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpabsd_XMMRegister((*this).assm, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::pabsd_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::pabsd_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpabsw_pabsw(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpabsw_XMMRegister((*this).assm, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::pabsw_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::pabsw_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpmovsxbw_pmovsxbw_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpmovsxbw_XMMRegister((*this).assm, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::pmovsxbw_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::pmovsxbw_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpmovsxdq_pmovsxdq_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpmovsxdq_XMMRegister((*this).assm, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::pmovsxdq_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::pmovsxdq_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpmovsxwd_pmovsxwd_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpmovsxwd_XMMRegister((*this).assm, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::pmovsxwd_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::pmovsxwd_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpmovzxbd_pmovzxbd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpmovzxbd_XMMRegister((*this).assm, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::pmovzxbd_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::pmovzxbd_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpmovzxbw_pmovzxbw_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpmovzxbw_XMMRegister((*this).assm, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::pmovzxbw_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::pmovzxbw_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpmovzxdq_pmovzxdq_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpmovzxdq_XMMRegister((*this).assm, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::pmovzxdq_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::pmovzxdq_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vpmovzxwd_pmovzxwd_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vpmovzxwd_XMMRegister((*this).assm, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::pmovzxwd_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::pmovzxwd_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vptest_ptest(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vptest_XMMRegister((*this).assm, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::ptest_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::ptest_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vsqrtpd_sqrtpd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vsqrtpd_XMMRegister((*this).assm, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::sqrtpd_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::sqrtpd_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vsqrtps_sqrtps(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vsqrtps_XMMRegister((*this).assm, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::sqrtps_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::sqrtps_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vucomisd_ucomisd_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vucomisd_XMMRegister((*this).assm, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::ucomisd_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::ucomisd_XMMRegister((*this).assm, dst, arg);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn emit_vucomiss_ucomiss_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
+        if CpuFeatures::IsSupported(AVX) {
+            Assembler::vucomiss_XMMRegister((*this).assm, dst, arg);
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
+            CpuFeatureScope::new(
+                (*this).assm as *mut AssemblerBase,
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
+                CpuFeatureScope::kCheckSupported,
+            );
+            Assembler::ucomiss_XMMRegister((*this).assm, dst, arg);
+        } else {
+            Assembler::ucomiss_XMMRegister((*this).assm, dst, arg);
         }
     }
 }
@@ -3025,10 +3768,10 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_Operand {
     pub unsafe fn emit_vandps_andps(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: Operand) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vandps((*this).assm, dst, arg, args);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::andps((*this).assm, dst, args);
@@ -3041,10 +3784,10 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_Operand {
     pub unsafe fn emit_vpmaddwd_pmaddwd(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: Operand) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpmaddwd((*this).assm, dst, arg, args);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::pmaddwd((*this).assm, dst, args);
@@ -3057,10 +3800,10 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_Operand {
     pub unsafe fn emit_vunpcklps_unpcklps(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: Operand) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vunpcklps((*this).assm, dst, arg, args);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::unpcklps((*this).assm, dst, args);
@@ -3073,10 +3816,10 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_Operand {
     pub unsafe fn emit_vxorps_xorps(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: Operand) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vxorps((*this).assm, dst, arg, args);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::xorps((*this).assm, dst, args);
@@ -3091,10 +3834,10 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec {
     pub unsafe fn emit_vandnps_andnps(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: XMMRegister) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vandnps_XMMRegister((*this).assm, dst, arg, args);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::andnps_XMMRegister((*this).assm, dst, args);
@@ -3104,13 +3847,18 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec {
     }
 
     #[inline]
-    pub unsafe fn emit_vandps_andps(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: XMMRegister) {
+    pub unsafe fn emit_vandps_andps_XMMRegister(
+        this: *mut Self,
+        dst: XMMRegister,
+        arg: XMMRegister,
+        args: XMMRegister,
+    ) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vandps_XMMRegister((*this).assm, dst, arg, args);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::andps_XMMRegister((*this).assm, dst, args);
@@ -3123,10 +3871,10 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec {
     pub unsafe fn emit_vcmpunordps_cmpunordps(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: XMMRegister) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vcmpunordps_XMMRegister((*this).assm, dst, arg, args);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::cmpunordps_XMMRegister((*this).assm, dst, args);
@@ -3139,10 +3887,10 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec {
     pub unsafe fn emit_vorps_orps(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: XMMRegister) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vorps_XMMRegister((*this).assm, dst, arg, args);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::orps_XMMRegister((*this).assm, dst, args);
@@ -3155,10 +3903,10 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec {
     pub unsafe fn emit_vpand_andps(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: XMMRegister) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpand_XMMRegister((*this).assm, dst, arg, args);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::andps_XMMRegister((*this).assm, dst, args);
@@ -3171,10 +3919,10 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec {
     pub unsafe fn emit_vpcmpeqb_pcmpeqb(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: XMMRegister) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpcmpeqb_XMMRegister((*this).assm, dst, arg, args);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::pcmpeqb_XMMRegister((*this).assm, dst, args);
@@ -3187,10 +3935,10 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec {
     pub unsafe fn emit_vpcmpeqd_pcmpeqd(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: XMMRegister) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpcmpeqd_XMMRegister((*this).assm, dst, arg, args);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::pcmpeqd_XMMRegister((*this).assm, dst, args);
@@ -3203,10 +3951,10 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec {
     pub unsafe fn emit_vpcmpeqw_pcmpeqw(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: XMMRegister) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpcmpeqw_XMMRegister((*this).assm, dst, arg, args);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::pcmpeqw_XMMRegister((*this).assm, dst, args);
@@ -3219,10 +3967,10 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec {
     pub unsafe fn emit_vpmulhrsw_pmulhrsw(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: XMMRegister) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpmulhrsw_XMMRegister((*this).assm, dst, arg, args);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::pmulhrsw_XMMRegister((*this).assm, dst, args);
@@ -3232,13 +3980,18 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec {
     }
 
     #[inline]
-    pub unsafe fn emit_vpsllw_psllw(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: XMMRegister) {
+    pub unsafe fn emit_vpsllw_psllw_XMMRegister(
+        this: *mut Self,
+        dst: XMMRegister,
+        arg: XMMRegister,
+        args: XMMRegister,
+    ) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpsllw_XMMRegister((*this).assm, dst, arg, args);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::psllw_XMMRegister((*this).assm, dst, args);
@@ -3248,13 +4001,18 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec {
     }
 
     #[inline]
-    pub unsafe fn emit_vpsrlw_psrlw(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: XMMRegister) {
+    pub unsafe fn emit_vpsrlw_psrlw_XMMRegister(
+        this: *mut Self,
+        dst: XMMRegister,
+        arg: XMMRegister,
+        args: XMMRegister,
+    ) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpsrlw_XMMRegister((*this).assm, dst, arg, args);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::psrlw_XMMRegister((*this).assm, dst, args);
@@ -3267,10 +4025,10 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec {
     pub unsafe fn emit_vpxor_xorps(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: XMMRegister) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpxor_XMMRegister((*this).assm, dst, arg, args);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::xorps_XMMRegister((*this).assm, dst, args);
@@ -3283,10 +4041,10 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec {
     pub unsafe fn emit_vsubps_subps(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: XMMRegister) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vsubps_XMMRegister((*this).assm, dst, arg, args);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::subps_XMMRegister((*this).assm, dst, args);
@@ -3299,10 +4057,10 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec {
     pub unsafe fn emit_vsubsd_subsd(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: XMMRegister) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vsubsd_XMMRegister((*this).assm, dst, arg, args);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::subsd_XMMRegister((*this).assm, dst, args);
@@ -3313,17 +4071,14 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec {
 }
 
 impl SharedMacroAssemblerBase_AvxHelper_Operand_XMMRegister_u8 {
-    // Call a method where the AVX version expects no duplicated dst argument.
-    // E.g. Movddup(x, y) -> vmovddup(x, y)
-    //                    -> movddup(x, y)
     #[inline]
     pub unsafe fn emit_vextractps_extractps(this: *mut Self, dst: Operand, arg: XMMRegister, args: u8) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vextractps((*this).assm, dst, arg, args);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::extractps((*this).assm, dst, arg, args);
@@ -3336,10 +4091,10 @@ impl SharedMacroAssemblerBase_AvxHelper_Operand_XMMRegister_u8 {
     pub unsafe fn emit_vpextrb_pextrb(this: *mut Self, dst: Operand, arg: XMMRegister, args: u8) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpextrb((*this).assm, dst, arg, args);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::pextrb((*this).assm, dst, arg, args);
@@ -3352,10 +4107,10 @@ impl SharedMacroAssemblerBase_AvxHelper_Operand_XMMRegister_u8 {
     pub unsafe fn emit_vpextrw_pextrw(this: *mut Self, dst: Operand, arg: XMMRegister, args: u8) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpextrw((*this).assm, dst, arg, args);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::pextrw((*this).assm, dst, arg, args);
@@ -3365,15 +4120,15 @@ impl SharedMacroAssemblerBase_AvxHelper_Operand_XMMRegister_u8 {
     }
 }
 
-impl SharedMacroAssemblerBase_AvxHelper_Operand_XMMRegister {
+impl internal_SharedMacroAssemblerBase_AvxHelper_9562b<Operand, XMMRegister> {
     #[inline]
     pub unsafe fn emit_vmovdqu_movups(this: *mut Self, dst: Operand, arg: XMMRegister) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vmovdqu((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::movups((*this).assm, dst, arg);
@@ -3386,10 +4141,10 @@ impl SharedMacroAssemblerBase_AvxHelper_Operand_XMMRegister {
     pub unsafe fn emit_vmovhps_movhps(this: *mut Self, dst: Operand, arg: XMMRegister) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vmovhps((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::movhps((*this).assm, dst, arg);
@@ -3402,10 +4157,10 @@ impl SharedMacroAssemblerBase_AvxHelper_Operand_XMMRegister {
     pub unsafe fn emit_vmovlps_movlps(this: *mut Self, dst: Operand, arg: XMMRegister) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vmovlps((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::movlps((*this).assm, dst, arg);
@@ -3418,10 +4173,10 @@ impl SharedMacroAssemblerBase_AvxHelper_Operand_XMMRegister {
     pub unsafe fn emit_vmovsd_movsd(this: *mut Self, dst: Operand, arg: XMMRegister) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vmovsd((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::movsd((*this).assm, dst, arg);
@@ -3434,10 +4189,10 @@ impl SharedMacroAssemblerBase_AvxHelper_Operand_XMMRegister {
     pub unsafe fn emit_vmovss_movss(this: *mut Self, dst: Operand, arg: XMMRegister) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vmovss((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::movss((*this).assm, dst, arg);
@@ -3450,10 +4205,10 @@ impl SharedMacroAssemblerBase_AvxHelper_Operand_XMMRegister {
     pub unsafe fn emit_vmovups_movups(this: *mut Self, dst: Operand, arg: XMMRegister) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vmovups((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::movups((*this).assm, dst, arg);
@@ -3465,13 +4220,13 @@ impl SharedMacroAssemblerBase_AvxHelper_Operand_XMMRegister {
 
 impl SharedMacroAssemblerBase_AvxHelper_Register_XMMRegister_u8 {
     #[inline]
-    pub unsafe fn emit_vpextrb_pextrb(this: *mut Self, dst: Register, arg: XMMRegister, args: u8) {
+    pub unsafe fn emit_vpextrb_pextrb_Register(this: *mut Self, dst: Register, arg: XMMRegister, args: u8) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpextrb_Register((*this).assm, dst, arg, args);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::pextrb_Register((*this).assm, dst, arg, args);
@@ -3481,13 +4236,13 @@ impl SharedMacroAssemblerBase_AvxHelper_Register_XMMRegister_u8 {
     }
 
     #[inline]
-    pub unsafe fn emit_vpextrw_pextrw(this: *mut Self, dst: Register, arg: XMMRegister, args: u8) {
+    pub unsafe fn emit_vpextrw_pextrw_Register(this: *mut Self, dst: Register, arg: XMMRegister, args: u8) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpextrw_Register((*this).assm, dst, arg, args);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::pextrw_Register((*this).assm, dst, arg, args);
@@ -3497,15 +4252,15 @@ impl SharedMacroAssemblerBase_AvxHelper_Register_XMMRegister_u8 {
     }
 }
 
-impl SharedMacroAssemblerBase_AvxHelper_Register_XMMRegister {
+impl internal_SharedMacroAssemblerBase_AvxHelper_9562b<Register, XMMRegister> {
     #[inline]
-    pub unsafe fn emit_vmovd_movd(this: *mut Self, dst: Register, arg: XMMRegister) {
+    pub unsafe fn emit_vmovd_movd_Register_XMMRegister_220(this: *mut Self, dst: Register, arg: XMMRegister) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vmovd_Register_XMMRegister((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::movd_Register_XMMRegister((*this).assm, dst, arg);
@@ -3518,10 +4273,10 @@ impl SharedMacroAssemblerBase_AvxHelper_Register_XMMRegister {
     pub unsafe fn emit_vmovmskpd_movmskpd(this: *mut Self, dst: Register, arg: XMMRegister) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vmovmskpd((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::movmskpd((*this).assm, dst, arg);
@@ -3534,10 +4289,10 @@ impl SharedMacroAssemblerBase_AvxHelper_Register_XMMRegister {
     pub unsafe fn emit_vmovmskps_movmskps(this: *mut Self, dst: Register, arg: XMMRegister) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vmovmskps((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::movmskps((*this).assm, dst, arg);
@@ -3550,10 +4305,10 @@ impl SharedMacroAssemblerBase_AvxHelper_Register_XMMRegister {
     pub unsafe fn emit_vpmovmskb_pmovmskb(this: *mut Self, dst: Register, arg: XMMRegister) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vpmovmskb((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::pmovmskb((*this).assm, dst, arg);
@@ -3563,814 +4318,20 @@ impl SharedMacroAssemblerBase_AvxHelper_Register_XMMRegister {
     }
 }
 
-impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand_u8 {
+impl internal_SharedMacroAssemblerBase_AvxHelper_9562b<XMMRegister, Register> {
     #[inline]
-    pub unsafe fn emit_vpshufhw_pshufhw(this: *mut Self, dst: XMMRegister, arg: Operand, args: u8) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpshufhw((*this).assm, dst, arg, args);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::pshufhw((*this).assm, dst, arg, args);
-        } else {
-            Assembler::pshufhw((*this).assm, dst, arg, args);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpshuflw_pshuflw(this: *mut Self, dst: XMMRegister, arg: Operand, args: u8) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpshuflw((*this).assm, dst, arg, args);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::pshuflw((*this).assm, dst, arg, args);
-        } else {
-            Assembler::pshuflw((*this).assm, dst, arg, args);
-        }
-    }
-}
-
-impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand {
-    #[inline]
-    pub unsafe fn emit_vcvtps2pd_cvtps2pd(this: *mut Self, dst: XMMRegister, arg: Operand) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vcvtps2pd((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::cvtps2pd((*this).assm, dst, arg);
-        } else {
-            Assembler::cvtps2pd((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vmovd_movd(this: *mut Self, dst: XMMRegister, arg: Operand) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vmovd((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::movd((*this).assm, dst, arg);
-        } else {
-            Assembler::movd((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vmovddup_movddup(this: *mut Self, dst: XMMRegister, arg: Operand) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vmovddup((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::movddup((*this).assm, dst, arg);
-        } else {
-            Assembler::movddup((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vmovdqu_movups(this: *mut Self, dst: XMMRegister, arg: Operand) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vmovdqu_XMMRegister_Operand((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::movups_XMMRegister_Operand((*this).assm, dst, arg);
-        } else {
-            Assembler::movups_XMMRegister_Operand((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vmovsd_movsd(this: *mut Self, dst: XMMRegister, arg: Operand) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vmovsd_XMMRegister_Operand((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::movsd_XMMRegister_Operand((*this).assm, dst, arg);
-        } else {
-            Assembler::movsd_XMMRegister_Operand((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vmovss_movss(this: *mut Self, dst: XMMRegister, arg: Operand) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vmovss_XMMRegister_Operand((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::movss_XMMRegister_Operand((*this).assm, dst, arg);
-        } else {
-            Assembler::movss_XMMRegister_Operand((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vmovups_movups(this: *mut Self, dst: XMMRegister, arg: Operand) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vmovups_XMMRegister_Operand((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::movups_XMMRegister_Operand((*this).assm, dst, arg);
-        } else {
-            Assembler::movups_XMMRegister_Operand((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpmovsxbw_pmovsxbw(this: *mut Self, dst: XMMRegister, arg: Operand) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpmovsxbw((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::pmovsxbw((*this).assm, dst, arg);
-        } else {
-            Assembler::pmovsxbw((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpmovsxdq_pmovsxdq(this: *mut Self, dst: XMMRegister, arg: Operand) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpmovsxdq((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::pmovsxdq((*this).assm, dst, arg);
-        } else {
-            Assembler::pmovsxdq((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpmovsxwd_pmovsxwd(this: *mut Self, dst: XMMRegister, arg: Operand) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpmovsxwd((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::pmovsxwd((*this).assm, dst, arg);
-        } else {
-            Assembler::pmovsxwd((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpmovzxbw_pmovzxbw(this: *mut Self, dst: XMMRegister, arg: Operand) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpmovzxbw((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::pmovzxbw((*this).assm, dst, arg);
-        } else {
-            Assembler::pmovzxbw((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpmovzxdq_pmovzxdq(this: *mut Self, dst: XMMRegister, arg: Operand) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpmovzxdq((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::pmovzxdq((*this).assm, dst, arg);
-        } else {
-            Assembler::pmovzxdq((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpmovzxwd_pmovzxwd(this: *mut Self, dst: XMMRegister, arg: Operand) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpmovzxwd((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::pmovzxwd((*this).assm, dst, arg);
-        } else {
-            Assembler::pmovzxwd((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vucomisd_ucomisd(this: *mut Self, dst: XMMRegister, arg: Operand) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vucomisd((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::ucomisd((*this).assm, dst, arg);
-        } else {
-            Assembler::ucomisd((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vucomiss_ucomiss(this: *mut Self, dst: XMMRegister, arg: Operand) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vucomiss((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::ucomiss((*this).assm, dst, arg);
-        } else {
-            Assembler::ucomiss((*this).assm, dst, arg);
-        }
-    }
-}
-
-impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_Register {
-    #[inline]
-    pub unsafe fn emit_vmovd_movd(this: *mut Self, dst: XMMRegister, arg: Register) {
+    pub unsafe fn emit_vmovd_movd_XMMRegister_Register_220(this: *mut Self, dst: XMMRegister, arg: Register) {
         if CpuFeatures::IsSupported(AVX) {
             Assembler::vmovd_XMMRegister_Register((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
+        } else if (*this).feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut (*this).feature),
                 CpuFeatureScope::kCheckSupported,
             );
             Assembler::movd_XMMRegister_Register((*this).assm, dst, arg);
         } else {
             Assembler::movd_XMMRegister_Register((*this).assm, dst, arg);
-        }
-    }
-}
-
-impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_u8 {
-    #[inline]
-    pub unsafe fn emit_vpshufhw_pshufhw(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: u8) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpshufhw_XMMRegister((*this).assm, dst, arg, args);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::pshufhw_XMMRegister((*this).assm, dst, arg, args);
-        } else {
-            Assembler::pshufhw_XMMRegister((*this).assm, dst, arg, args);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpshuflw_pshuflw(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: u8) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpshuflw_XMMRegister((*this).assm, dst, arg, args);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::pshuflw_XMMRegister((*this).assm, dst, arg, args);
-        } else {
-            Assembler::pshuflw_XMMRegister((*this).assm, dst, arg, args);
-        }
-    }
-}
-
-impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_d8bc {
-    #[inline]
-    pub unsafe fn emit_vroundpd_roundpd(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: RoundingMode) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vroundpd((*this).assm, dst, arg, args);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::roundpd((*this).assm, dst, arg, args);
-        } else {
-            Assembler::roundpd((*this).assm, dst, arg, args);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vroundps_roundps(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: RoundingMode) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vroundps((*this).assm, dst, arg, args);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::roundps((*this).assm, dst, arg, args);
-        } else {
-            Assembler::roundps((*this).assm, dst, arg, args);
-        }
-    }
-}
-
-impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
-    #[inline]
-    pub unsafe fn emit_vcvtdq2pd_cvtdq2pd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vcvtdq2pd_XMMRegister_XMMRegister((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::cvtdq2pd((*this).assm, dst, arg);
-        } else {
-            Assembler::cvtdq2pd((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vcvtdq2ps_cvtdq2ps(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vcvtdq2ps_XMMRegister((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::cvtdq2ps_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::cvtdq2ps_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vcvtpd2ps_cvtpd2ps(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vcvtpd2ps_XMMRegister((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::cvtpd2ps_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::cvtpd2ps_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vcvtps2pd_cvtps2pd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vcvtps2pd_XMMRegister((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::cvtps2pd_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::cvtps2pd_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vcvttpd2dq_cvttpd2dq(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vcvttpd2dq_XMMRegister((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::cvttpd2dq_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::cvttpd2dq_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vcvttps2dq_cvttps2dq(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vcvttps2dq_XMMRegister((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::cvttps2dq_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::cvttps2dq_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vmovapd_movaps(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vmovapd((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::movaps_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::movaps_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vmovaps_movaps(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vmovaps_XMMRegister((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::movaps_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::movaps_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vmovddup_movddup(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vmovddup_XMMRegister((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::movddup_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::movddup_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vmovdqa_movaps(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vmovdqa_XMMRegister((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::movaps_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::movaps_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vmovdqu_movups(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vmovdqu_XMMRegister_XMMRegister((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::movups_XMMRegister_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::movups_XMMRegister_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vmovshdup_movshdup(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vmovshdup((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::movshdup((*this).assm, dst, arg);
-        } else {
-            Assembler::movshdup((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vmovups_movups(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vmovups_XMMRegister_XMMRegister((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::movups_XMMRegister_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::movups_XMMRegister_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpabsb_pabsb(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpabsb_XMMRegister((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::pabsb_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::pabsb_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpabsd_pabsd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpabsd_XMMRegister((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::pabsd_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::pabsd_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpabsw_pabsw(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpabsw_XMMRegister((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::pabsw_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::pabsw_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpmovsxbw_pmovsxbw(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpmovsxbw_XMMRegister((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::pmovsxbw_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::pmovsxbw_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpmovsxdq_pmovsxdq(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpmovsxdq_XMMRegister((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::pmovsxdq_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::pmovsxdq_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpmovsxwd_pmovsxwd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpmovsxwd_XMMRegister((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::pmovsxwd_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::pmovsxwd_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpmovzxbd_pmovzxbd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpmovzxbd_XMMRegister((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::pmovzxbd_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::pmovzxbd_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpmovzxbw_pmovzxbw(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpmovzxbw_XMMRegister((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::pmovzxbw_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::pmovzxbw_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpmovzxdq_pmovzxdq(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpmovzxdq_XMMRegister((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::pmovzxdq_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::pmovzxdq_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vpmovzxwd_pmovzxwd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vpmovzxwd_XMMRegister((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::pmovzxwd_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::pmovzxwd_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vptest_ptest(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vptest_XMMRegister((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::ptest_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::ptest_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vsqrtpd_sqrtpd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vsqrtpd_XMMRegister((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::sqrtpd_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::sqrtpd_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vsqrtps_sqrtps(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vsqrtps_XMMRegister((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::sqrtps_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::sqrtps_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vucomisd_ucomisd(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vucomisd_XMMRegister((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::ucomisd_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::ucomisd_XMMRegister((*this).assm, dst, arg);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emit_vucomiss_ucomiss(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        if CpuFeatures::IsSupported(AVX) {
-            Assembler::vucomiss_XMMRegister((*this).assm, dst, arg);
-        } else if (*this).feature.base.base.base.base.base.has_value() {
-            CpuFeatureScope::new(
-                (*this).assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut (*this).feature),
-                CpuFeatureScope::kCheckSupported,
-            );
-            Assembler::ucomiss_XMMRegister((*this).assm, dst, arg);
-        } else {
-            Assembler::ucomiss_XMMRegister((*this).assm, dst, arg);
         }
     }
 }
@@ -4378,10 +4339,11 @@ impl SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
 impl SharedMacroAssemblerBase {
     #[inline]
     pub unsafe fn Addps_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vaddps_addps(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vaddps_addps(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -4390,10 +4352,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Addsd_XMMRegister_Operand(this: *mut Self, dst: XMMRegister, arg: Operand) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand::emit_vaddsd_addsd(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, Operand>::emit_vaddsd_addsd(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, Operand> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -4402,10 +4365,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Addsd_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vaddsd_addsd(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vaddsd_addsd_XMMRegister(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -4414,10 +4378,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Addss_XMMRegister_Operand(this: *mut Self, dst: XMMRegister, arg: Operand) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand::emit_vaddss_addss(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, Operand>::emit_vaddss_addss(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, Operand> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -4426,10 +4391,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Addss_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vaddss_addss(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vaddss_addss_XMMRegister(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -4441,7 +4407,8 @@ impl SharedMacroAssemblerBase {
         SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec::emit_vandnps_andnps(
             &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -4451,10 +4418,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Andpd_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vandpd_andpd(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vandpd_andpd(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -4471,7 +4439,8 @@ impl SharedMacroAssemblerBase {
         SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_Operand::emit_vandps_andps(
             &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_Operand {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -4485,10 +4454,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Andps_XMMRegister_0264(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec::emit_vandps_andps(
+        SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec::emit_vandps_andps_XMMRegister(
             &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -4498,10 +4468,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Andps_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vandps_andps(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vandps_andps(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -4510,10 +4481,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Cmpleps_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vcmpleps_cmpleps(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vcmpleps_cmpleps(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -4525,7 +4497,8 @@ impl SharedMacroAssemblerBase {
         SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec::emit_vcmpunordps_cmpunordps(
             &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -4535,10 +4508,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Cvtdq2pd_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vcvtdq2pd_cvtdq2pd(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vcvtdq2pd_cvtdq2pd(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -4547,10 +4521,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Cvtdq2ps_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vcvtdq2ps_cvtdq2ps(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vcvtdq2ps_cvtdq2ps(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -4559,10 +4534,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Cvtpd2ps_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vcvtpd2ps_cvtpd2ps(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vcvtpd2ps_cvtpd2ps(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -4571,10 +4547,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Cvtps2pd_XMMRegister_Operand(this: *mut Self, dst: XMMRegister, arg: Operand) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand::emit_vcvtps2pd_cvtps2pd(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, Operand>::emit_vcvtps2pd_cvtps2pd(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, Operand> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -4583,22 +4560,16 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Cvtps2pd_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vcvtps2pd_cvtps2pd(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
-                assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
-            },
-            dst,
-            arg,
-        );
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vcvtps2pd_cvtps2pd_XMMRegister(&mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> { assm: this as *mut Assembler, feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt), _of: std::marker::PhantomData }, dst, arg);
     }
 
     #[inline]
     pub unsafe fn Cvttpd2dq_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vcvttpd2dq_cvttpd2dq(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vcvttpd2dq_cvttpd2dq(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -4607,10 +4578,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Cvttps2dq_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vcvttps2dq_cvttps2dq(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vcvttps2dq_cvttps2dq(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -4619,10 +4591,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Divsd_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vdivsd_divsd(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vdivsd_divsd(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -4631,10 +4604,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Divss_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vdivss_divss(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vdivss_divss(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -4643,10 +4617,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Movaps_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vmovaps_movaps(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vmovaps_movaps(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -4655,22 +4630,16 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Movd_Register_XMMRegister(this: *mut Self, dst: Register, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_Register_XMMRegister::emit_vmovd_movd(
-            &mut SharedMacroAssemblerBase_AvxHelper_Register_XMMRegister {
-                assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
-            },
-            dst,
-            arg,
-        );
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<Register, XMMRegister>::emit_vmovd_movd_Register_XMMRegister_220(&mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<Register, XMMRegister> { assm: this as *mut Assembler, feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt), _of: std::marker::PhantomData }, dst, arg);
     }
 
     #[inline]
     pub unsafe fn Movd_XMMRegister_Operand(this: *mut Self, dst: XMMRegister, arg: Operand) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand::emit_vmovd_movd(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, Operand>::emit_vmovd_movd(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, Operand> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -4679,22 +4648,16 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Movd_XMMRegister_Register(this: *mut Self, dst: XMMRegister, arg: Register) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_Register::emit_vmovd_movd(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_Register {
-                assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
-            },
-            dst,
-            arg,
-        );
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, Register>::emit_vmovd_movd_XMMRegister_Register_220(&mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, Register> { assm: this as *mut Assembler, feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt), _of: std::marker::PhantomData }, dst, arg);
     }
 
     #[inline]
     pub unsafe fn Movhlps_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vmovhlps_movhlps(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vmovhlps_movhlps(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -4703,10 +4666,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Movhps_Operand_XMMRegister(this: *mut Self, dst: Operand, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_Operand_XMMRegister::emit_vmovhps_movhps(
-            &mut SharedMacroAssemblerBase_AvxHelper_Operand_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<Operand, XMMRegister>::emit_vmovhps_movhps(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<Operand, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -4715,10 +4679,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Movlps_Operand_XMMRegister(this: *mut Self, dst: Operand, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_Operand_XMMRegister::emit_vmovlps_movlps(
-            &mut SharedMacroAssemblerBase_AvxHelper_Operand_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<Operand, XMMRegister>::emit_vmovlps_movlps(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<Operand, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -4727,10 +4692,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Movmskpd_Register_XMMRegister(this: *mut Self, dst: Register, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_Register_XMMRegister::emit_vmovmskpd_movmskpd(
-            &mut SharedMacroAssemblerBase_AvxHelper_Register_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<Register, XMMRegister>::emit_vmovmskpd_movmskpd(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<Register, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -4739,10 +4705,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Movmskps_Register_XMMRegister(this: *mut Self, dst: Register, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_Register_XMMRegister::emit_vmovmskps_movmskps(
-            &mut SharedMacroAssemblerBase_AvxHelper_Register_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<Register, XMMRegister>::emit_vmovmskps_movmskps(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<Register, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -4751,10 +4718,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Movsd_Operand_XMMRegister(this: *mut Self, dst: Operand, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_Operand_XMMRegister::emit_vmovsd_movsd(
-            &mut SharedMacroAssemblerBase_AvxHelper_Operand_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<Operand, XMMRegister>::emit_vmovsd_movsd(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<Operand, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -4763,34 +4731,21 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Movsd_XMMRegister_Operand(this: *mut Self, dst: XMMRegister, arg: Operand) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand::emit_vmovsd_movsd(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand {
-                assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
-            },
-            dst,
-            arg,
-        );
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, Operand>::emit_vmovsd_movsd_XMMRegister_Operand_220(&mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, Operand> { assm: this as *mut Assembler, feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt), _of: std::marker::PhantomData }, dst, arg);
     }
 
     #[inline]
     pub unsafe fn Movsd_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vmovsd_movsd(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
-                assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
-            },
-            dst,
-            arg,
-        );
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vmovsd_movsd_XMMRegister_XMMRegister_181(&mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> { assm: this as *mut Assembler, feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt), _of: std::marker::PhantomData }, dst, arg);
     }
 
     #[inline]
     pub unsafe fn Movss_Operand_XMMRegister(this: *mut Self, dst: Operand, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_Operand_XMMRegister::emit_vmovss_movss(
-            &mut SharedMacroAssemblerBase_AvxHelper_Operand_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<Operand, XMMRegister>::emit_vmovss_movss(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<Operand, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -4799,34 +4754,21 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Movss_XMMRegister_Operand(this: *mut Self, dst: XMMRegister, arg: Operand) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand::emit_vmovss_movss(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand {
-                assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
-            },
-            dst,
-            arg,
-        );
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, Operand>::emit_vmovss_movss_XMMRegister_Operand_220(&mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, Operand> { assm: this as *mut Assembler, feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt), _of: std::marker::PhantomData }, dst, arg);
     }
 
     #[inline]
     pub unsafe fn Movss_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vmovss_movss(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
-                assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
-            },
-            dst,
-            arg,
-        );
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vmovss_movss_XMMRegister_XMMRegister_181(&mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> { assm: this as *mut Assembler, feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt), _of: std::marker::PhantomData }, dst, arg);
     }
 
     #[inline]
     pub unsafe fn Movups_Operand_XMMRegister(this: *mut Self, dst: Operand, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_Operand_XMMRegister::emit_vmovups_movups(
-            &mut SharedMacroAssemblerBase_AvxHelper_Operand_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<Operand, XMMRegister>::emit_vmovups_movups(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<Operand, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -4835,34 +4777,21 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Movups_XMMRegister_Operand(this: *mut Self, dst: XMMRegister, arg: Operand) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand::emit_vmovups_movups(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand {
-                assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
-            },
-            dst,
-            arg,
-        );
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, Operand>::emit_vmovups_movups_XMMRegister_Operand_220(&mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, Operand> { assm: this as *mut Assembler, feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt), _of: std::marker::PhantomData }, dst, arg);
     }
 
     #[inline]
     pub unsafe fn Movups_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vmovups_movups(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
-                assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
-            },
-            dst,
-            arg,
-        );
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vmovups_movups_XMMRegister_XMMRegister_220(&mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> { assm: this as *mut Assembler, feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt), _of: std::marker::PhantomData }, dst, arg);
     }
 
     #[inline]
     pub unsafe fn Mulsd_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vmulsd_mulsd(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vmulsd_mulsd(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -4874,7 +4803,8 @@ impl SharedMacroAssemblerBase {
         SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec::emit_vorps_orps(
             &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -4884,10 +4814,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Orps_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vorps_orps(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vorps_orps(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -4896,10 +4827,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Packsswb_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vpacksswb_packsswb(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vpacksswb_packsswb(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -4908,10 +4840,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Packuswb_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vpackuswb_packuswb(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vpackuswb_packuswb(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -4920,10 +4853,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Paddd_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vpaddd_paddd(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vpaddd_paddd(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -4932,10 +4866,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Pcmpgtb_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vpcmpgtb_pcmpgtb(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vpcmpgtb_pcmpgtb(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -4947,7 +4882,8 @@ impl SharedMacroAssemblerBase {
         SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec::emit_vpcmpeqb_pcmpeqb(
             &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -4957,10 +4893,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Pcmpeqb_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vpcmpeqb_pcmpeqb(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vpcmpeqb_pcmpeqb(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -4972,7 +4909,8 @@ impl SharedMacroAssemblerBase {
         SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec::emit_vpcmpeqd_pcmpeqd(
             &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -4982,10 +4920,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Pcmpeqd_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vpcmpeqd_pcmpeqd(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vpcmpeqd_pcmpeqd(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -4997,7 +4936,8 @@ impl SharedMacroAssemblerBase {
         SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec::emit_vpcmpeqw_pcmpeqw(
             &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5007,10 +4947,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Pcmpeqw_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vpcmpeqw_pcmpeqw(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vpcmpeqw_pcmpeqw(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5027,7 +4968,8 @@ impl SharedMacroAssemblerBase {
         SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_Operand::emit_vpmaddwd_pmaddwd(
             &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_Operand {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5037,10 +4979,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Pmaddwd_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vpmaddwd_pmaddwd(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vpmaddwd_pmaddwd(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5049,10 +4992,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Pmaxub_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vpmaxub_pmaxub(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vpmaxub_pmaxub(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5061,10 +5005,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Pminsw_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vpminsw_pminsw(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vpminsw_pminsw(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5073,10 +5018,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Pminub_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vpminub_pminub(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vpminub_pminub(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5085,10 +5031,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Pmovmskb_Register_XMMRegister(this: *mut Self, dst: Register, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_Register_XMMRegister::emit_vpmovmskb_pmovmskb(
-            &mut SharedMacroAssemblerBase_AvxHelper_Register_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<Register, XMMRegister>::emit_vpmovmskb_pmovmskb(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<Register, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5097,10 +5044,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Pmullw_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vpmullw_pmullw(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vpmullw_pmullw(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5112,7 +5060,8 @@ impl SharedMacroAssemblerBase {
         SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand_u8::emit_vpshufhw_pshufhw(
             &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand_u8 {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5122,10 +5071,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Pshufhw_XMMRegister_XMMRegister_u8(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: u8) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_u8::emit_vpshufhw_pshufhw(
+        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_u8::emit_vpshufhw_pshufhw_XMMRegister(
             &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_u8 {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5138,7 +5088,8 @@ impl SharedMacroAssemblerBase {
         SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand_u8::emit_vpshuflw_pshuflw(
             &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand_u8 {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5148,10 +5099,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Pshuflw_XMMRegister_XMMRegister_u8(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: u8) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_u8::emit_vpshuflw_pshuflw(
+        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_u8::emit_vpshuflw_pshuflw_XMMRegister(
             &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_u8 {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5161,10 +5113,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Pslld_XMMRegister_u8(this: *mut Self, dst: XMMRegister, arg: u8) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_u8::emit_vpslld_pslld(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_u8 {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, u8>::emit_vpslld_pslld(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, u8> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5173,10 +5126,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Psllq_XMMRegister_u8(this: *mut Self, dst: XMMRegister, arg: u8) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_u8::emit_vpsllq_psllq(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_u8 {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, u8>::emit_vpsllq_psllq(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, u8> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5185,10 +5139,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Psllw_XMMRegister_u8(this: *mut Self, dst: XMMRegister, arg: u8) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_u8::emit_vpsllw_psllw(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_u8 {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, u8>::emit_vpsllw_psllw(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, u8> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5200,7 +5155,8 @@ impl SharedMacroAssemblerBase {
         SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_u8::emit_vpsllw_psllw(
             &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_u8 {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5210,10 +5166,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Psllw_XMMRegister_e8f7(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec::emit_vpsllw_psllw(
+        SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec::emit_vpsllw_psllw_XMMRegister(
             &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5223,10 +5180,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Psrad_XMMRegister_u8(this: *mut Self, dst: XMMRegister, arg: u8) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_u8::emit_vpsrad_psrad(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_u8 {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, u8>::emit_vpsrad_psrad(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, u8> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5235,10 +5193,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Psraw_XMMRegister_u8(this: *mut Self, dst: XMMRegister, arg: u8) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_u8::emit_vpsraw_psraw(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_u8 {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, u8>::emit_vpsraw_psraw(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, u8> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5247,10 +5206,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Psraw_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vpsraw_psraw(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vpsraw_psraw_XMMRegister(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5259,10 +5219,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Psrld_XMMRegister_u8(this: *mut Self, dst: XMMRegister, arg: u8) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_u8::emit_vpsrld_psrld(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_u8 {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, u8>::emit_vpsrld_psrld(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, u8> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5274,7 +5235,8 @@ impl SharedMacroAssemblerBase {
         SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_u8::emit_vpsrld_psrld(
             &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_u8 {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5284,10 +5246,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Psrlq_XMMRegister_u8(this: *mut Self, dst: XMMRegister, arg: u8) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_u8::emit_vpsrlq_psrlq(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_u8 {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, u8>::emit_vpsrlq_psrlq(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, u8> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5296,10 +5259,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Psrlq_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vpsrlq_psrlq(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vpsrlq_psrlq_XMMRegister(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5308,10 +5272,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Psrlw_XMMRegister_u8(this: *mut Self, dst: XMMRegister, arg: u8) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_u8::emit_vpsrlw_psrlw(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_u8 {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, u8>::emit_vpsrlw_psrlw(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, u8> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5323,7 +5288,8 @@ impl SharedMacroAssemblerBase {
         SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_u8::emit_vpsrlw_psrlw(
             &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_u8 {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5333,10 +5299,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Psrlw_XMMRegister_d274(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec::emit_vpsrlw_psrlw(
+        SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec::emit_vpsrlw_psrlw_XMMRegister(
             &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5346,10 +5313,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Psrlw_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vpsrlw_psrlw(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vpsrlw_psrlw_XMMRegister(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5358,10 +5326,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Psubb_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vpsubb_psubb(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vpsubb_psubb(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5370,10 +5339,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Psubd_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vpsubd_psubd(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vpsubd_psubd(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5382,10 +5352,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Psubq_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vpsubq_psubq(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vpsubq_psubq(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5394,10 +5365,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Psubw_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vpsubw_psubw(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vpsubw_psubw(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5406,10 +5378,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Punpckhbw_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vpunpckhbw_punpckhbw(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vpunpckhbw_punpckhbw(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5418,10 +5391,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Punpckhqdq_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vpunpckhqdq_punpckhqdq(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vpunpckhqdq_punpckhqdq(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5430,10 +5404,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Punpcklbw_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vpunpcklbw_punpcklbw(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vpunpcklbw_punpcklbw(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5442,10 +5417,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Punpcklqdq_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vpunpcklqdq_punpcklqdq(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vpunpcklqdq_punpcklqdq(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5454,10 +5430,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Sqrtpd_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vsqrtpd_sqrtpd(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vsqrtpd_sqrtpd(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5466,10 +5443,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Sqrtps_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vsqrtps_sqrtps(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vsqrtps_sqrtps(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5478,10 +5456,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Sqrtsd_XMMRegister_Operand(this: *mut Self, dst: XMMRegister, arg: Operand) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand::emit_vsqrtsd_sqrtsd(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, Operand>::emit_vsqrtsd_sqrtsd(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, Operand> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5490,10 +5469,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Sqrtsd_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vsqrtsd_sqrtsd(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vsqrtsd_sqrtsd_XMMRegister(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5502,10 +5482,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Sqrtss_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vsqrtss_sqrtss(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vsqrtss_sqrtss(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5514,10 +5495,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Subpd_XMMRegister_Operand(this: *mut Self, dst: XMMRegister, arg: Operand) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand::emit_vsubpd_subpd(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, Operand>::emit_vsubpd_subpd(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, Operand> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5529,7 +5511,8 @@ impl SharedMacroAssemblerBase {
         SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec::emit_vsubps_subps(
             &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5542,7 +5525,8 @@ impl SharedMacroAssemblerBase {
         SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec::emit_vsubsd_subsd(
             &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5552,10 +5536,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Subsd_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vsubsd_subsd(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vsubsd_subsd(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5564,10 +5549,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Ucomisd_XMMRegister_Operand(this: *mut Self, dst: XMMRegister, arg: Operand) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand::emit_vucomisd_ucomisd(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, Operand>::emit_vucomisd_ucomisd(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, Operand> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5576,22 +5562,16 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Ucomisd_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vucomisd_ucomisd(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
-                assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
-            },
-            dst,
-            arg,
-        );
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vucomisd_ucomisd_XMMRegister(&mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> { assm: this as *mut Assembler, feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt), _of: std::marker::PhantomData }, dst, arg);
     }
 
     #[inline]
     pub unsafe fn Ucomiss_XMMRegister_Operand(this: *mut Self, dst: XMMRegister, arg: Operand) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand::emit_vucomiss_ucomiss(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, Operand>::emit_vucomiss_ucomiss(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, Operand> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5600,14 +5580,7 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Ucomiss_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vucomiss_ucomiss(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
-                assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
-            },
-            dst,
-            arg,
-        );
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vucomiss_ucomiss_XMMRegister(&mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> { assm: this as *mut Assembler, feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt), _of: std::marker::PhantomData }, dst, arg);
     }
 
     #[inline]
@@ -5620,7 +5593,8 @@ impl SharedMacroAssemblerBase {
         SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_Operand::emit_vunpcklps_unpcklps(
             &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_Operand {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5630,10 +5604,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Xorpd_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vxorpd_xorpd(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vxorpd_xorpd(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5650,7 +5625,8 @@ impl SharedMacroAssemblerBase {
         SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_Operand::emit_vxorps_xorps(
             &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_Operand {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5664,10 +5640,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Xorps_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vxorps_xorps(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vxorps_xorps(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5676,10 +5653,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Movapd_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vmovapd_movaps(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vmovapd_movaps(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5688,10 +5666,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Movdqa_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vmovdqa_movaps(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vmovdqa_movaps(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5700,10 +5679,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Movdqu_Operand_XMMRegister(this: *mut Self, dst: Operand, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_Operand_XMMRegister::emit_vmovdqu_movups(
-            &mut SharedMacroAssemblerBase_AvxHelper_Operand_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<Operand, XMMRegister>::emit_vmovdqu_movups(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<Operand, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5712,26 +5692,12 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Movdqu_XMMRegister_Operand(this: *mut Self, dst: XMMRegister, arg: Operand) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand::emit_vmovdqu_movups(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand {
-                assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
-            },
-            dst,
-            arg,
-        );
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, Operand>::emit_vmovdqu_movups_XMMRegister_Operand_220(&mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, Operand> { assm: this as *mut Assembler, feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt), _of: std::marker::PhantomData }, dst, arg);
     }
 
     #[inline]
     pub unsafe fn Movdqu_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vmovdqu_movups(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
-                assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
-            },
-            dst,
-            arg,
-        );
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vmovdqu_movups_XMMRegister_XMMRegister_220(&mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> { assm: this as *mut Assembler, feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt), _of: std::marker::PhantomData }, dst, arg);
     }
 
     #[inline]
@@ -5739,7 +5705,8 @@ impl SharedMacroAssemblerBase {
         SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec::emit_vpand_andps(
             &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5749,10 +5716,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Pand_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vpand_andps(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vpand_andps(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5761,10 +5729,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Por_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vpor_orps(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vpor_orps(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5776,7 +5745,8 @@ impl SharedMacroAssemblerBase {
         SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec::emit_vpxor_xorps(
             &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5786,10 +5756,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Pxor_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vpxor_xorps(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vpxor_xorps(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new(nullopt),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5798,10 +5769,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Movddup_XMMRegister_Operand(this: *mut Self, dst: XMMRegister, arg: Operand) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand::emit_vmovddup_movddup(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, Operand>::emit_vmovddup_movddup(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, Operand> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new_CpuFeature_0(SSE3),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE3),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5810,22 +5782,16 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Movddup_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vmovddup_movddup(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
-                assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new_CpuFeature_0(SSE3),
-            },
-            dst,
-            arg,
-        );
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vmovddup_movddup_XMMRegister(&mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> { assm: this as *mut Assembler, feature: __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE3), _of: std::marker::PhantomData }, dst, arg);
     }
 
     #[inline]
     pub unsafe fn Movshdup_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vmovshdup_movshdup(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vmovshdup_movshdup(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new_CpuFeature_0(SSE3),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE3),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5834,10 +5800,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Pabsb_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vpabsb_pabsb(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vpabsb_pabsb(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new_CpuFeature_0(SSSE3),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSSE3),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5846,10 +5813,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Pabsd_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vpabsd_pabsd(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vpabsd_pabsd(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new_CpuFeature_0(SSSE3),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSSE3),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5858,10 +5826,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Pabsw_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vpabsw_pabsw(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vpabsw_pabsw(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new_CpuFeature_0(SSSE3),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSSE3),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5873,7 +5842,8 @@ impl SharedMacroAssemblerBase {
         SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_u8::emit_vpalignr_palignr(
             &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_u8 {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new_CpuFeature_0(SSSE3),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSSE3),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5886,7 +5856,8 @@ impl SharedMacroAssemblerBase {
         SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec::emit_vpmulhrsw_pmulhrsw(
             &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_aaec {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new_CpuFeature_0(SSSE3),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSSE3),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5896,10 +5867,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Psignb_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vpsignb_psignb(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vpsignb_psignb(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new_CpuFeature_0(SSSE3),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSSE3),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5908,10 +5880,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Psignd_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vpsignd_psignd(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vpsignd_psignd(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new_CpuFeature_0(SSSE3),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSSE3),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5920,10 +5893,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Psignw_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vpsignw_psignw(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vpsignw_psignw(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new_CpuFeature_0(SSSE3),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSSE3),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5935,7 +5909,8 @@ impl SharedMacroAssemblerBase {
         SharedMacroAssemblerBase_AvxHelper_Operand_XMMRegister_u8::emit_vextractps_extractps(
             &mut SharedMacroAssemblerBase_AvxHelper_Operand_XMMRegister_u8 {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new_CpuFeature_0(SSE4_1),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5948,7 +5923,8 @@ impl SharedMacroAssemblerBase {
         SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand_u8::emit_vinsertps_insertps(
             &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand_u8 {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new_CpuFeature_0(SSE4_1),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5958,10 +5934,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Insertps_XMMRegister_XMMRegister_u8(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: u8) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_u8::emit_vinsertps_insertps(
+        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_u8::emit_vinsertps_insertps_XMMRegister(
             &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_u8 {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new_CpuFeature_0(SSE4_1),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5971,10 +5948,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Packusdw_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vpackusdw_packusdw(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vpackusdw_packusdw(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new_CpuFeature_0(SSE4_1),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5986,7 +5964,8 @@ impl SharedMacroAssemblerBase {
         SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand_u8::emit_vpblendw_pblendw(
             &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand_u8 {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new_CpuFeature_0(SSE4_1),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -5996,10 +5975,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Pblendw_XMMRegister_XMMRegister_u8(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: u8) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_u8::emit_vpblendw_pblendw(
+        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_u8::emit_vpblendw_pblendw_XMMRegister(
             &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister_u8 {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new_CpuFeature_0(SSE4_1),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -6009,10 +5989,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Pcmpeqq_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vpcmpeqq_pcmpeqq(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vpcmpeqq_pcmpeqq(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new_CpuFeature_0(SSE4_1),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -6024,7 +6005,8 @@ impl SharedMacroAssemblerBase {
         SharedMacroAssemblerBase_AvxHelper_Operand_XMMRegister_u8::emit_vpextrb_pextrb(
             &mut SharedMacroAssemblerBase_AvxHelper_Operand_XMMRegister_u8 {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new_CpuFeature_0(SSE4_1),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -6034,10 +6016,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Pextrb_Register_XMMRegister_u8(this: *mut Self, dst: Register, arg: XMMRegister, args: u8) {
-        SharedMacroAssemblerBase_AvxHelper_Register_XMMRegister_u8::emit_vpextrb_pextrb(
+        SharedMacroAssemblerBase_AvxHelper_Register_XMMRegister_u8::emit_vpextrb_pextrb_Register(
             &mut SharedMacroAssemblerBase_AvxHelper_Register_XMMRegister_u8 {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new_CpuFeature_0(SSE4_1),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -6050,7 +6033,8 @@ impl SharedMacroAssemblerBase {
         SharedMacroAssemblerBase_AvxHelper_Operand_XMMRegister_u8::emit_vpextrw_pextrw(
             &mut SharedMacroAssemblerBase_AvxHelper_Operand_XMMRegister_u8 {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new_CpuFeature_0(SSE4_1),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -6060,10 +6044,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Pextrw_Register_XMMRegister_u8(this: *mut Self, dst: Register, arg: XMMRegister, args: u8) {
-        SharedMacroAssemblerBase_AvxHelper_Register_XMMRegister_u8::emit_vpextrw_pextrw(
+        SharedMacroAssemblerBase_AvxHelper_Register_XMMRegister_u8::emit_vpextrw_pextrw_Register(
             &mut SharedMacroAssemblerBase_AvxHelper_Register_XMMRegister_u8 {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new_CpuFeature_0(SSE4_1),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -6073,10 +6058,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Pmaxsd_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vpmaxsd_pmaxsd(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vpmaxsd_pmaxsd(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new_CpuFeature_0(SSE4_1),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -6085,10 +6071,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Pmaxud_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vpmaxud_pmaxud(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vpmaxud_pmaxud(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new_CpuFeature_0(SSE4_1),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -6097,10 +6084,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Pmaxuw_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vpmaxuw_pmaxuw(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vpmaxuw_pmaxuw(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new_CpuFeature_0(SSE4_1),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -6109,10 +6097,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Pminsb_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vpminsb_pminsb(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vpminsb_pminsb(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new_CpuFeature_0(SSE4_1),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -6121,10 +6110,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Pminsd_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vpminsd_pminsd(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vpminsd_pminsd(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new_CpuFeature_0(SSE4_1),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -6133,10 +6123,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Pminud_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vpminud_pminud(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vpminud_pminud(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new_CpuFeature_0(SSE4_1),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -6145,10 +6136,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Pminuw_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vpminuw_pminuw(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vpminuw_pminuw(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new_CpuFeature_0(SSE4_1),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -6157,10 +6149,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Pmovsxbw_XMMRegister_Operand(this: *mut Self, dst: XMMRegister, arg: Operand) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand::emit_vpmovsxbw_pmovsxbw(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, Operand>::emit_vpmovsxbw_pmovsxbw(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, Operand> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new_CpuFeature_0(SSE4_1),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -6169,22 +6162,16 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Pmovsxbw_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vpmovsxbw_pmovsxbw(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
-                assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new_CpuFeature_0(SSE4_1),
-            },
-            dst,
-            arg,
-        );
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vpmovsxbw_pmovsxbw_XMMRegister(&mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> { assm: this as *mut Assembler, feature: __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1), _of: std::marker::PhantomData }, dst, arg);
     }
 
     #[inline]
     pub unsafe fn Pmovsxdq_XMMRegister_Operand(this: *mut Self, dst: XMMRegister, arg: Operand) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand::emit_vpmovsxdq_pmovsxdq(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, Operand>::emit_vpmovsxdq_pmovsxdq(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, Operand> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new_CpuFeature_0(SSE4_1),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -6193,22 +6180,16 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Pmovsxdq_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vpmovsxdq_pmovsxdq(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
-                assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new_CpuFeature_0(SSE4_1),
-            },
-            dst,
-            arg,
-        );
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vpmovsxdq_pmovsxdq_XMMRegister(&mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> { assm: this as *mut Assembler, feature: __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1), _of: std::marker::PhantomData }, dst, arg);
     }
 
     #[inline]
     pub unsafe fn Pmovsxwd_XMMRegister_Operand(this: *mut Self, dst: XMMRegister, arg: Operand) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand::emit_vpmovsxwd_pmovsxwd(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, Operand>::emit_vpmovsxwd_pmovsxwd(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, Operand> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new_CpuFeature_0(SSE4_1),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -6217,22 +6198,16 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Pmovsxwd_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vpmovsxwd_pmovsxwd(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
-                assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new_CpuFeature_0(SSE4_1),
-            },
-            dst,
-            arg,
-        );
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vpmovsxwd_pmovsxwd_XMMRegister(&mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> { assm: this as *mut Assembler, feature: __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1), _of: std::marker::PhantomData }, dst, arg);
     }
 
     #[inline]
     pub unsafe fn Pmovzxbw_XMMRegister_Operand(this: *mut Self, dst: XMMRegister, arg: Operand) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand::emit_vpmovzxbw_pmovzxbw(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, Operand>::emit_vpmovzxbw_pmovzxbw(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, Operand> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new_CpuFeature_0(SSE4_1),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -6241,22 +6216,16 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Pmovzxbw_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vpmovzxbw_pmovzxbw(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
-                assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new_CpuFeature_0(SSE4_1),
-            },
-            dst,
-            arg,
-        );
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vpmovzxbw_pmovzxbw_XMMRegister(&mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> { assm: this as *mut Assembler, feature: __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1), _of: std::marker::PhantomData }, dst, arg);
     }
 
     #[inline]
     pub unsafe fn Pmovzxbd_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vpmovzxbd_pmovzxbd(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vpmovzxbd_pmovzxbd(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new_CpuFeature_0(SSE4_1),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -6265,10 +6234,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Pmovzxdq_XMMRegister_Operand(this: *mut Self, dst: XMMRegister, arg: Operand) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand::emit_vpmovzxdq_pmovzxdq(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, Operand>::emit_vpmovzxdq_pmovzxdq(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, Operand> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new_CpuFeature_0(SSE4_1),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -6277,22 +6247,16 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Pmovzxdq_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vpmovzxdq_pmovzxdq(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
-                assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new_CpuFeature_0(SSE4_1),
-            },
-            dst,
-            arg,
-        );
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vpmovzxdq_pmovzxdq_XMMRegister(&mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> { assm: this as *mut Assembler, feature: __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1), _of: std::marker::PhantomData }, dst, arg);
     }
 
     #[inline]
     pub unsafe fn Pmovzxwd_XMMRegister_Operand(this: *mut Self, dst: XMMRegister, arg: Operand) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand::emit_vpmovzxwd_pmovzxwd(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, Operand>::emit_vpmovzxwd_pmovzxwd(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, Operand> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new_CpuFeature_0(SSE4_1),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -6301,22 +6265,16 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Pmovzxwd_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vpmovzxwd_pmovzxwd(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
-                assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new_CpuFeature_0(SSE4_1),
-            },
-            dst,
-            arg,
-        );
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vpmovzxwd_pmovzxwd_XMMRegister(&mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> { assm: this as *mut Assembler, feature: __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1), _of: std::marker::PhantomData }, dst, arg);
     }
 
     #[inline]
     pub unsafe fn Ptest_XMMRegister_XMMRegister(this: *mut Self, dst: XMMRegister, arg: XMMRegister) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister::emit_vptest_ptest(
-            &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_XMMRegister {
+        internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister>::emit_vptest_ptest(
+            &mut internal_SharedMacroAssemblerBase_AvxHelper_9562b::<XMMRegister, XMMRegister> {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new_CpuFeature_0(SSE4_1),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -6328,7 +6286,8 @@ impl SharedMacroAssemblerBase {
         SharedMacroAssemblerBase_AvxHelper_XMMRegister_d8bc::emit_vroundpd_roundpd(
             &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_d8bc {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new_CpuFeature_0(SSE4_1),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -6341,7 +6300,8 @@ impl SharedMacroAssemblerBase {
         SharedMacroAssemblerBase_AvxHelper_XMMRegister_d8bc::emit_vroundps_roundps(
             &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_d8bc {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new_CpuFeature_0(SSE4_1),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -6359,7 +6319,8 @@ impl SharedMacroAssemblerBase {
         SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand_RoundingMode::emit_vroundsd_roundsd(
             &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand_RoundingMode {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new_CpuFeature_0(SSE4_1),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -6369,10 +6330,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Roundsd_XMMRegister_038b(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: RoundingMode) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_d8bc::emit_vroundsd_roundsd(
+        SharedMacroAssemblerBase_AvxHelper_XMMRegister_d8bc::emit_vroundsd_roundsd_XMMRegister(
             &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_d8bc {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new_CpuFeature_0(SSE4_1),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -6390,7 +6352,8 @@ impl SharedMacroAssemblerBase {
         SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand_RoundingMode::emit_vroundss_roundss(
             &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_Operand_RoundingMode {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new_CpuFeature_0(SSE4_1),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -6400,10 +6363,11 @@ impl SharedMacroAssemblerBase {
 
     #[inline]
     pub unsafe fn Roundss_XMMRegister_24df(this: *mut Self, dst: XMMRegister, arg: XMMRegister, args: RoundingMode) {
-        SharedMacroAssemblerBase_AvxHelper_XMMRegister_d8bc::emit_vroundss_roundss(
+        SharedMacroAssemblerBase_AvxHelper_XMMRegister_d8bc::emit_vroundss_roundss_XMMRegister(
             &mut SharedMacroAssemblerBase_AvxHelper_XMMRegister_d8bc {
                 assm: this as *mut Assembler,
-                feature: optional_CpuFeature::new_CpuFeature_0(SSE4_1),
+                feature: __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
+                _of: std::marker::PhantomData,
             },
             dst,
             arg,
@@ -6422,7 +6386,7 @@ impl SharedMacroAssemblerBase {
         src2: Operand,
         imm8: u8,
         load_pc_offset: *mut u32,
-        mut feature: optional_CpuFeature,
+        mut feature: __Cr_optional_15d95<u32>,
     ) {
         if CpuFeatures::IsSupported(AVX) {
             if !load_pc_offset.is_null() {
@@ -6443,10 +6407,10 @@ impl SharedMacroAssemblerBase {
         if !load_pc_offset.is_null() {
             *load_pc_offset = AssemblerBase::pc_offset(assm as *const AssemblerBase) as u32;
         }
-        if feature.base.base.base.base.base.has_value() {
+        if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
                 CpuFeatureScope::kCheckSupported,
             );
             noavx.get::<unsafe fn(*mut Assembler, u8, Operand, u8), _>(assm)(
@@ -6476,7 +6440,7 @@ impl SharedMacroAssemblerBase {
         src2: Register,
         imm8: u8,
         load_pc_offset: *mut u32,
-        mut feature: optional_CpuFeature,
+        mut feature: __Cr_optional_15d95<u32>,
     ) {
         if CpuFeatures::IsSupported(AVX) {
             if !load_pc_offset.is_null() {
@@ -6497,10 +6461,10 @@ impl SharedMacroAssemblerBase {
         if !load_pc_offset.is_null() {
             *load_pc_offset = AssemblerBase::pc_offset(assm as *const AssemblerBase) as u32;
         }
-        if feature.base.base.base.base.base.has_value() {
+        if feature.base.base.base.base.base.__Cr_has_value_const_bef97() {
             CpuFeatureScope::new(
                 assm as *mut AssemblerBase,
-                *optional_CpuFeature::op_deref(&raw mut feature),
+                *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut feature),
                 CpuFeatureScope::kCheckSupported,
             );
             noavx.get::<unsafe fn(*mut Assembler, u8, u8, u8), _>(assm)(
@@ -6582,7 +6546,7 @@ impl SharedMacroAssembler_MacroAssembler {
         this: *mut Self,
         p1: variant_Zone_ptr_AccountingAllocator_ptr,
         p2: AssemblerOptions,
-        p3: CodeObjectRequired,
+        p3: StrongAlias<CodeObjectRequiredTag, bool>,
         p4: unique_ptr_AssemblerBuffer,
     ) {
         SharedMacroAssemblerBase::ctor_variant_Zone_ptr_AccountingAllocator_ptr_Assemb(
@@ -6597,7 +6561,12 @@ impl SharedMacroAssembler_MacroAssembler {
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: *mut Isolate, p2: CodeObjectRequired, p3: unique_ptr_AssemblerBuffer) {
+    pub unsafe fn ctor(
+        this: *mut Self,
+        p1: *mut Isolate,
+        p2: StrongAlias<CodeObjectRequiredTag, bool>,
+        p3: unique_ptr_AssemblerBuffer,
+    ) {
         SharedMacroAssemblerBase::ctor(this as *mut SharedMacroAssemblerBase, p1, p2, p3);
         *(this as *mut *const rt::Table) =
             &raw const SharedMacroAssembler_MacroAssembler_VTABLE.0.0.slots as *const rt::Table;
@@ -6608,7 +6577,7 @@ impl SharedMacroAssembler_MacroAssembler {
         this: *mut Self,
         p1: *mut Isolate,
         p2: variant_Zone_ptr_AccountingAllocator_ptr,
-        p3: CodeObjectRequired,
+        p3: StrongAlias<CodeObjectRequiredTag, bool>,
         p4: unique_ptr_AssemblerBuffer,
     ) {
         SharedMacroAssemblerBase::internal_ctor_Isolate_ptr_variant_Zone_ptr_AccountingAllocato_20f3a(
@@ -6628,7 +6597,7 @@ impl SharedMacroAssembler_MacroAssembler {
         p1: *mut Isolate,
         p2: variant_Zone_ptr_AccountingAllocator_ptr,
         p3: AssemblerOptions,
-        p4: CodeObjectRequired,
+        p4: StrongAlias<CodeObjectRequiredTag, bool>,
         p5: unique_ptr_AssemblerBuffer,
     ) {
         SharedMacroAssemblerBase::internal_ctor_Isolate_ptr_variant_Zone_ptr_AccountingAllocato_cc7a2(
@@ -6771,7 +6740,7 @@ impl SharedMacroAssembler_MacroAssembler {
                 src2,
                 imm8,
                 load_pc_offset,
-                optional_CpuFeature::new_CpuFeature_0(SSE4_1),
+                __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
             );
         } else {
             if dst.base.op_ne(src1.base) {
@@ -6801,7 +6770,7 @@ impl SharedMacroAssembler_MacroAssembler {
                 src2,
                 imm8,
                 load_pc_offset,
-                optional_CpuFeature::new_CpuFeature_0(SSE4_1),
+                __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(SSE4_1),
             );
         } else {
             if dst.base.op_ne(src1.base) {

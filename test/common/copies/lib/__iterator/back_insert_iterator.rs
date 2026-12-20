@@ -9,29 +9,13 @@
 //
 // From third_party/libc++/src/include/__iterator/back_insert_iterator.h
 
-use crate::lib::__vector::vector::vector_usize;
+use crate::lib::__iterator::back_insert_iterator::back_insert_iterator;
+use crate::lib::__vector::vector::vector_ElementOfImplCorpusType;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct back_insert_iterator_vector_usize {
-    pub container: *mut vector_usize,
-}
-
-impl back_insert_iterator_vector_usize {
+impl back_insert_iterator<vector_ElementOfImplCorpusType> {
     #[inline]
-    pub unsafe fn new(__x: *mut vector_usize) -> Self { Self { container: __x } }
-
-    #[inline]
-    pub unsafe fn op_assign(this: *mut Self, __value: *const usize) -> *mut Self {
-        vector_usize::__Cr_push_back_usize_ref_dd770((*this).container, __value);
+    pub unsafe fn op_assign_usize_ref(this: *mut Self, __value: usize) -> *mut Self {
+        vector_ElementOfImplCorpusType::__Cr_push_back_usize_ref_dd770((*this).container, __value);
         this
     }
-
-    #[inline]
-    pub unsafe fn op_deref(this: *mut Self) -> *mut Self { this }
-}
-
-#[inline]
-pub unsafe fn back_inserter_vector_usize(__x: *mut vector_usize) -> back_insert_iterator_vector_usize {
-    back_insert_iterator_vector_usize::new(__x)
 }

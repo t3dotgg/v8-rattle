@@ -74,6 +74,7 @@ pub mod json;
 pub mod limits;
 #[cfg(feature = "benchmarks")]
 pub mod linux;
+pub mod list;
 pub mod map;
 #[cfg(feature = "v8")]
 pub mod math;
@@ -87,6 +88,7 @@ pub mod netinet;
 pub mod openssl;
 #[cfg(feature = "v8")]
 pub mod pthread;
+pub mod queue;
 pub mod ratio;
 #[cfg(feature = "v8")]
 pub mod regex;
@@ -99,6 +101,7 @@ pub mod span;
 #[cfg(feature = "v8")]
 pub mod spawn;
 pub mod sstream;
+pub mod stack;
 pub mod stdexcept;
 pub mod stdio;
 pub mod stdlib;

@@ -4,17 +4,17 @@
 //
 // From test/unittests/interpreter/source-position-matcher.cc, test/unittests/interpreter/source-position-matcher.h
 
+use crate::lib::__tree::{__Cr___tree_node_c55ed, __Cr_op_eq_T_T_750d1};
+use crate::lib::__vector::vector::vector_PositionTableEntry;
+use crate::lib::set::set_3e78;
 use crate::src::base::logging::{CmpGTImpl_i32_i32, V8_Fatal};
 use crate::src::builtins::copies::src::base::logging::CmpGTImpl_isize_i32;
 use crate::src::codegen::source_position::op_ne;
 use crate::src::codegen::source_position_table::{PositionTableEntry, SourcePositionTableIterator};
-use crate::src::handles::handles::Handle_BytecodeArray;
+use crate::src::handles::handles::Handle;
 use crate::src::interpreter::bytecode_array_iterator::BytecodeArrayIterator;
 use crate::src::interpreter::bytecodes::Bytecodes;
 use crate::src::objects::bytecode_array::BytecodeArray;
-use crate::test_::unittests::copies::lib::__tree::op_eq___tree_const_iterator_5a1a_ref;
-use crate::test_::unittests::copies::lib::__vector::vector::vector_PositionTableEntry;
-use crate::test_::unittests::copies::lib::set::set_3e78;
 
 // Comparer for PositionTableEntry instances.
 #[repr(C)]
@@ -26,8 +26,8 @@ pub struct PositionTableEntryComparer {
 impl PositionTableEntryComparer {
     #[inline]
     pub unsafe fn call(self, lhs: PositionTableEntry, rhs: PositionTableEntry) -> bool {
-        let lhs_type_score: i32 = self.type_score(lhs);
-        let rhs_type_score: i32 = self.type_score(rhs);
+        let lhs_type_score = self.type_score(lhs);
+        let rhs_type_score = self.type_score(rhs);
         if lhs_type_score == rhs_type_score {
             lhs.source_position < rhs.source_position
         } else {
@@ -66,20 +66,20 @@ impl SourcePositionMatcher {
     //
     pub unsafe fn Match(
         this: *mut Self,
-        original_bytecode: Handle_BytecodeArray,
-        optimized_bytecode: Handle_BytecodeArray,
+        original_bytecode: Handle<BytecodeArray>,
+        optimized_bytecode: Handle<BytecodeArray>,
     ) -> bool {
         rt::local!(original, SourcePositionTableIterator);
         SourcePositionTableIterator::ctor_Tagged_TrustedByteArray(
             original,
-            BytecodeArray::SourcePositionTable(original_bytecode.op_arrow().op_arrow()),
+            BytecodeArray::SourcePositionTable(original_bytecode.internal_op_arrow_const_e867b().op_arrow()),
             SourcePositionTableIterator::kJavaScriptOnly,
             SourcePositionTableIterator::kSkipFunctionEntry,
         );
         rt::local!(optimized, SourcePositionTableIterator);
         SourcePositionTableIterator::ctor_Tagged_TrustedByteArray(
             optimized,
-            BytecodeArray::SourcePositionTable(optimized_bytecode.op_arrow().op_arrow()),
+            BytecodeArray::SourcePositionTable(optimized_bytecode.internal_op_arrow_const_e867b().op_arrow()),
             SourcePositionTableIterator::kJavaScriptOnly,
             SourcePositionTableIterator::kSkipFunctionEntry,
         );
@@ -154,20 +154,21 @@ impl SourcePositionMatcher {
         rt::local!(original_set, set_3e78);
         set_3e78::ctor_1299(
             original_set,
-            vector_PositionTableEntry::begin(original_positions),
+            vector_PositionTableEntry::begin_const(original_positions),
             vector_PositionTableEntry::end_const(original_positions),
             rt::zeroed!(PositionTableEntryComparer),
         );
         let _original_set = rt::guard(original_set);
-        let mut retval: bool = false;
-        let range_1: *const vector_PositionTableEntry = optimized_positions;
+        let mut retval = false;
         for optimized_position in rt::values(
-            vector_PositionTableEntry::begin(range_1).__i_,
-            vector_PositionTableEntry::end_const(range_1).__i_,
+            vector_PositionTableEntry::begin_const(optimized_positions).__i_,
+            vector_PositionTableEntry::end_const(optimized_positions).__i_,
         ) {
-            if op_eq___tree_const_iterator_5a1a_ref(
-                set_3e78::find(original_set, &raw const optimized_position),
-                set_3e78::end(original_set),
+            if __Cr_op_eq_T_T_750d1::<PositionTableEntry, __Cr___tree_node_c55ed<PositionTableEntry, PositionTableEntry>>(
+                set_3e78::find_PositionTableEntry_ref(original_set, &raw const optimized_position),
+                set_3e78::__Cr_end_f4c17::<__Cr___tree_node_c55ed<PositionTableEntry, PositionTableEntry>>(
+                    original_set,
+                ),
             ) {
                 retval = true;
             }
@@ -187,8 +188,8 @@ impl SourcePositionMatcher {
             return true;
         }
         for i in 0..vector_PositionTableEntry::size(original_positions) {
-            let original = *vector_PositionTableEntry::at_const(original_positions, i);
-            let optimized = *vector_PositionTableEntry::at_const(original_positions, i);
+            let original = *vector_PositionTableEntry::__Cr_at_usize_const_2bde3(original_positions, i);
+            let optimized = *vector_PositionTableEntry::__Cr_at_usize_const_2bde3(original_positions, i);
             let _cmp = CmpGTImpl_isize_i32(original.source_position, 0);
             rt::check!(_cmp, V8_Fatal, c"original.source_position > 0");
             if original.is_statement
@@ -204,7 +205,7 @@ impl SourcePositionMatcher {
 
     pub unsafe fn StripUnneededExpressionPositions(
         this: *mut Self,
-        bytecode_array: Handle_BytecodeArray,
+        bytecode_array: Handle<BytecodeArray>,
         expression_positions: *mut vector_PositionTableEntry,
         next_statement_bytecode_offset: i32,
     ) {
@@ -212,31 +213,31 @@ impl SourcePositionMatcher {
         let mut i: usize = 0;
         while i < vector_PositionTableEntry::size(expression_positions) {
             rt::check!(
-                (*vector_PositionTableEntry::at(expression_positions, i)).source_position > 0
-                    && !(*vector_PositionTableEntry::at(expression_positions, i)).is_statement,
+                (*vector_PositionTableEntry::__Cr_at_usize_ca7ed(expression_positions, i)).source_position > 0
+                    && !(*vector_PositionTableEntry::__Cr_at_usize_ca7ed(expression_positions, i)).is_statement,
                 V8_Fatal,
                 c"expression_positions->at(i).source_position > 0 && !expression_positions->at(i).is_statement"
             );
             let bytecode_end: i32 = if i == vector_PositionTableEntry::size(expression_positions).wrapping_sub(1) {
                 next_statement_bytecode_offset
             } else {
-                (*vector_PositionTableEntry::at(expression_positions, i.wrapping_add(1))).code_offset
+                (*vector_PositionTableEntry::__Cr_at_usize_ca7ed(expression_positions, i.wrapping_add(1))).code_offset
             };
             if Self::ExpressionPositionIsNeeded(
                 this,
                 bytecode_array,
-                (*vector_PositionTableEntry::at(expression_positions, i)).code_offset,
+                (*vector_PositionTableEntry::__Cr_at_usize_ca7ed(expression_positions, i)).code_offset,
                 bytecode_end,
             ) {
                 PositionTableEntry::op_assign(
-                    vector_PositionTableEntry::at(expression_positions, j),
-                    vector_PositionTableEntry::at(expression_positions, i),
+                    vector_PositionTableEntry::__Cr_at_usize_ca7ed(expression_positions, j),
+                    vector_PositionTableEntry::__Cr_at_usize_ca7ed(expression_positions, i),
                 );
                 j = j.wrapping_add(1);
             }
             i = i.wrapping_add(1);
         }
-        vector_PositionTableEntry::resize(expression_positions, j);
+        vector_PositionTableEntry::__Cr_resize_usize_76346(expression_positions, j);
     }
 
     pub unsafe fn AdvanceBytecodeIterator(this: *mut Self, iterator: *mut BytecodeArrayIterator, bytecode_offset: i32) {
@@ -247,7 +248,7 @@ impl SourcePositionMatcher {
 
     pub unsafe fn ExpressionPositionIsNeeded(
         this: *mut Self,
-        bytecode_array: Handle_BytecodeArray,
+        bytecode_array: Handle<BytecodeArray>,
         start_offset: i32,
         end_offset: i32,
     ) -> bool {
@@ -274,14 +275,14 @@ impl SourcePositionMatcher {
         positions: *mut vector_PositionTableEntry,
     ) {
         SourcePositionTableIterator::Advance(iterator);
-        vector_PositionTableEntry::clear(positions);
+        vector_PositionTableEntry::__Cr_clear_b473f(positions);
         while !SourcePositionTableIterator::done(iterator) {
             if SourcePositionTableIterator::is_statement(iterator) {
                 break;
             }
-            vector_PositionTableEntry::push_back(
+            vector_PositionTableEntry::__Cr_push_back_T_780bf(
                 positions,
-                &mut PositionTableEntry::new_i32(
+                PositionTableEntry::new_i32(
                     SourcePositionTableIterator::code_offset(iterator),
                     SourcePositionTableIterator::source_position(iterator).raw(),
                     SourcePositionTableIterator::is_statement(iterator),

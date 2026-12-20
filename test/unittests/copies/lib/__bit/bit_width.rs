@@ -8,7 +8,8 @@
 //
 // From third_party/libc++/src/include/__bit/bit_width.h
 
-use crate::src::copies::lib::__bit::bit_log2::{__bit_log2_u32, __bit_log2_usize};
+use crate::lib::__bit::bit_log2::__bit_log2;
+use crate::src::copies::lib::__bit::bit_log2::__bit_log2_u32;
 
 #[inline]
 pub unsafe fn bit_width_u32(__t: u32) -> i32 {
@@ -17,5 +18,5 @@ pub unsafe fn bit_width_u32(__t: u32) -> i32 {
 
 #[inline]
 pub unsafe fn bit_width_usize(__t: usize) -> i32 {
-    (if __t == 0 { 0usize } else { __bit_log2_usize(__t).wrapping_add(1) }) as i32
+    (if __t == 0 { 0usize } else { __bit_log2(__t).wrapping_add(1) }) as i32
 }

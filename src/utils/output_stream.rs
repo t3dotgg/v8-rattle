@@ -4,8 +4,8 @@
 //
 // From src/utils/output-stream.cc, src/utils/output-stream.h
 
+use crate::copies::lib::__ostream::basic_ostream::ostream;
 use crate::include::v8_profiler::{HeapStatsUpdate, OutputStream, OutputStream_WriteResult};
-use crate::lib::__ostream::basic_ostream::ostream;
 use crate::lib::fstream::ofstream;
 use crate::lib::ios::ios_base;
 use crate::lib::sstream::stringstream;

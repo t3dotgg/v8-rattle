@@ -1,6 +1,11 @@
+#[cfg(feature = "unittests")]
 pub mod domain_core;
+#[cfg(feature = "unittests")]
 pub mod fuzzing_bit_gen;
+#[cfg(feature = "unittests")]
 pub mod fuzztest_macros;
+#[cfg(feature = "unittests")]
 pub mod googletest_fixture_adapter;
+#[cfg(feature = "unittests")]
 pub mod init_fuzztest;
 pub mod internal;

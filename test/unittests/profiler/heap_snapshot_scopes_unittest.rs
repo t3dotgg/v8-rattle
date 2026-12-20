@@ -5,14 +5,11 @@
 // From test/unittests/profiler/heap-snapshot-scopes-unittest.cc
 
 use crate::include::v8_callbacks::module_import_phase;
-use crate::include::v8_data::Data;
-use crate::include::v8_local_handle::{
-    Local_Context, Local_Data, Local_FixedArray, Local_Module, Local_Object, Local_Promise, Local_String_, Local_Value,
-    MaybeLocal_Module, MaybeLocal_Promise, MaybeLocal_String_, MaybeLocal_Value,
-};
-use crate::include::v8_maybe::Maybe_bool;
+use crate::include::v8_context::Context;
+use crate::include::v8_data::{Data, FixedArray};
+use crate::include::v8_local_handle::{Local, MaybeLocal};
+use crate::include::v8_maybe::Maybe;
 use crate::include::v8_message::ScriptOrigin;
-use crate::include::v8_object::Object;
 use crate::include::v8_primitive::{String_, new_string_type};
 use crate::include::v8_profiler::HeapProfiler_HeapSnapshotOptions;
 use crate::include::v8_promise::Promise;
@@ -20,65 +17,63 @@ use crate::include::v8_script::{
     Module, ScriptCompiler, ScriptCompiler_CachedData, ScriptCompiler_ConsumeCodeCacheTask, ScriptCompiler_Source,
 };
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__optional::optional::optional_i32;
-use crate::lib::__utility::pair::pair_i32_i32;
-use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8_string_ref, string};
-use crate::lib::string_view::string_view;
-use crate::src::api::api::Utils;
-use crate::src::base::logging::V8_Fatal;
-use crate::src::copies::base::logging::CmpEQImpl_PromiseState_PromiseState;
-use crate::src::copies::lib::__vector::vector::{
-    vector_SourceScopeInfo, vector_SourceScopeUse, vector_const_i8_ptr, vector_pair_i32_i32,
+use crate::include::v8_value::Value;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_b51d_6b51d, __Cr_unique_ptr_c3cd_cc3cd, __Cr_unique_ptr_d145_3d145, __Cr_unique_ptr_f35f_ef35f,
+    make_unique_T_712, unique_ptr_39b8, unique_ptr_3a8b, unique_ptr_4e9f, unique_ptr_5a07, unique_ptr_5b92,
+    unique_ptr_5c69, unique_ptr_69cc, unique_ptr_6c81, unique_ptr_7524, unique_ptr_75f9, unique_ptr_77d6,
+    unique_ptr_7882, unique_ptr_84a0, unique_ptr_98ae, unique_ptr_a051, unique_ptr_a27d, unique_ptr_aa82,
+    unique_ptr_e8c1, unique_ptr_ebbb, unique_ptr_f399, unique_ptr_f904,
 };
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__utility::pair::pair;
+use crate::lib::__vector::vector::{
+    vector_SnapshotScopeId, vector_SnapshotSourceScopeData, vector_SnapshotSourceScopeData_ptr, vector_SourceScopeInfo,
+    vector_SourceScopeUse, vector_VariableDefinition, vector_const_HeapGraphEdge_ptr, vector_const_i8_ptr, vector_d269,
+    vector_pair_i32_i32,
+};
+use crate::lib::initializer_list::{initializer_list, initializer_list_pair_const_i32_i32};
+use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8_string_ref, string};
+use crate::lib::string_view::basic_string_view;
+use crate::src::api::api::Utils;
+use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_88ed3};
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{DirectHandle_JSArray, DirectHandle_JSFunction, DirectHandle_JSReceiver};
+use crate::src::handles::handles::DirectHandle;
 use crate::src::heap::heap::Heap;
-use crate::src::objects::casting::{Cast_JSArray_Object_Handle, Cast_JSFunction_Object_Handle};
-use crate::src::objects::contexts::Context;
+use crate::src::objects::casting::internal_Cast_T_SourceLocation_520_d4b93;
 use crate::src::objects::heap_object::IsNativeContext_Tagged_HeapObject;
+use crate::src::objects::js_array::JSArray;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::JSReceiver;
+use crate::src::objects::objects::Object;
 use crate::src::objects::scope_info::ScopeInfo;
-use crate::src::objects::tagged::Tagged_JSFunction;
+use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
 use crate::src::profiler::heap_profiler::HeapProfiler;
-use crate::src::profiler::heap_snapshot_generator::{HeapEntry, HeapGraphEdge, HeapSnapshot, SourceScopeUse};
+use crate::src::profiler::heap_snapshot_generator::{HeapEntry, HeapGraphEdge, HeapSnapshot};
 use crate::test_::unittests::copies::lib::__algorithm::sort::sort___wrap_iter_SnapshotScopeId_ptr;
 use crate::test_::unittests::copies::lib::__iterator::size::size_a626;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_5be4_712_25be4, __Cr_make_unique_848d_712_d848d, __Cr_make_unique_88b7_712_b88b7,
-    __Cr_unique_ptr_b51d_6b51d, __Cr_unique_ptr_c3cd_cc3cd, __Cr_unique_ptr_d145_3d145, __Cr_unique_ptr_f35f_ef35f,
-    make_unique_0e7a, make_unique_0ff6, make_unique_1392, make_unique_172d, make_unique_2aea, make_unique_4b39,
-    make_unique_5594, make_unique_57be, make_unique_5a7f, make_unique_5c86, make_unique_5ec9, make_unique_6edc,
-    make_unique_6f03, make_unique_86b5, make_unique_943c, make_unique_988c, make_unique_9965, make_unique_9ff4,
-    make_unique_c927, make_unique_d4c2, make_unique_e37c, make_unique_f069, unique_ptr_39b8, unique_ptr_3a8b,
-    unique_ptr_4e9f, unique_ptr_5a07, unique_ptr_5b92, unique_ptr_5c69, unique_ptr_69cc, unique_ptr_6c81,
-    unique_ptr_7524, unique_ptr_75f9, unique_ptr_77d6, unique_ptr_7882, unique_ptr_84a0, unique_ptr_98ae,
-    unique_ptr_a051, unique_ptr_a27d, unique_ptr_aa82, unique_ptr_e8c1, unique_ptr_ebbb, unique_ptr_f399,
-    unique_ptr_f904,
-};
-use crate::test_::unittests::copies::lib::__vector::vector::{
-    vector_SnapshotScopeId, vector_SnapshotSourceScopeData, vector_SnapshotSourceScopeData_ptr,
-    vector_VariableDefinition, vector_const_HeapGraphEdge_ptr, vector_d269,
-};
-use crate::test_::unittests::copies::lib::initializer_list::{initializer_list_d56c, initializer_list_pair_i32_i32};
-use crate::test_::unittests::copies::third_party::abseil_cpp::absl::container::flat_hash_map::flat_hash_map_SnapshotScopeId_3cfc;
-use crate::test_::unittests::copies::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map_5172;
-use crate::test_::unittests::copies::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    container_internal_op_ne_iterator_ref_iterator_ref_966e6, raw_hash_set_5a1e, raw_hash_set_5a1e_iterator,
-};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
-    CmpHelperLT_i32_i32, CmpHelperNE_0f38, CmpHelperNE_mutrtcvoid_033a, CmpHelperNE_mutrtcvoid_35ed,
-    CmpHelperNE_mutrtcvoid_8845, CmpHelperNE_mutrtcvoid_const_HeapEntry_ptr,
+    CmpHelperLT_i32_i32, CmpHelperNE_0f38,
 };
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_HeapSnapshotScopesTest, SuiteApiResolver_HeapSnapshotScopesTest,
-};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_HeapSnapshotScopesTest;
 use crate::test_::unittests::profiler::heap_snapshot_utils::{GetEntryFor_Tagged_HeapObject, GetIntEdge, GetNamedEdge};
-use crate::test_::unittests::test_utils::{TestWithContext, v8_TestWithIsolate};
+use crate::test_::unittests::test_utils::{
+    WithContextMixin, WithDefaultPlatformMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
+};
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{
+    FlatHashMapPolicy, flat_hash_map_SnapshotScopeId_3cfc,
+};
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map_5172;
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
+    container_internal_op_ne_iterator_ref_iterator_ref_2bc3d, raw_hash_set_5a1e, raw_hash_set_5a1e_iterator,
+};
 use crate::third_party::abseil_cpp::absl::hash::internal::hash::{HashStateBase_MixingHashState, MixingHashState};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -86,7 +81,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
@@ -140,13 +135,13 @@ impl VariableDefinition {
         string::__Cr_ctor_string_ref_c350e(&raw mut (*this).name, &raw mut (*p1).name);
         (*this).slot_index = (*p1).slot_index;
         (*this).declaring_scope = (*p1).declaring_scope;
-        (*this).uses = vector_SnapshotScopeId::new_vector_SnapshotScopeId_ref(&raw mut (*p1).uses);
+        (*this).uses = vector_SnapshotScopeId::__Cr_new_T_8c437(&raw mut (*p1).uses);
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        vector_SnapshotScopeId::dtor(&raw mut (*this).uses);
-        string::dtor(&raw mut (*this).name);
+        vector_SnapshotScopeId::__Cr_dtor_6810b(&raw mut (*this).uses);
+        string::__Cr_dtor_8796b(&raw mut (*this).name);
     }
 }
 
@@ -172,9 +167,9 @@ impl rt::Destroy for SnapshotSourceScopeData {
 impl SnapshotSourceScopeData {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        vector_VariableDefinition::dtor(&raw mut (*this).variables);
-        vector_pair_i32_i32::dtor(&raw mut (*this).uses);
-        vector_d269::dtor(&raw mut (*this).children);
+        vector_VariableDefinition::__Cr_dtor_e7161(&raw mut (*this).variables);
+        vector_pair_i32_i32::__Cr_dtor_6810b(&raw mut (*this).uses);
+        vector_d269::__Cr_dtor_6810b(&raw mut (*this).children);
     }
 
     #[inline]
@@ -201,16 +196,16 @@ impl SnapshotSourceScopeData {
             depth: (*p1).depth,
             id: (*p1).id,
             parent: (*p1).parent,
-            children: vector_d269::new_vector_d269_ref(&raw mut (*p1).children),
-            uses: vector_pair_i32_i32::new_vector_pair_i32_i32_ref(&raw mut (*p1).uses),
-            variables: vector_VariableDefinition::new_vector_VariableDefinition_ref(&raw mut (*p1).variables),
+            children: vector_d269::__Cr_new_T_8c437(&raw mut (*p1).children),
+            uses: vector_pair_i32_i32::__Cr_new_T_8c437(&raw mut (*p1).uses),
+            variables: vector_VariableDefinition::__Cr_new_T_8c437(&raw mut (*p1).variables),
         }
     }
 
     #[inline]
     pub unsafe fn FindVariable(this: *const Self, name: *const string) -> *const VariableDefinition {
         for var in rt::each(
-            vector_VariableDefinition::begin(&raw const (*this).variables).__i_,
+            vector_VariableDefinition::begin_const(&raw const (*this).variables).__i_,
             vector_VariableDefinition::end_const(&raw const (*this).variables).__i_,
         ) {
             if op_eq_i8_char_traits_i8_allocator_i8_string_ref(&raw const (*var).name, name) {
@@ -221,10 +216,13 @@ impl SnapshotSourceScopeData {
     }
 }
 
-pub unsafe fn AssertUses(var: *const VariableDefinition, expected_scopes: initializer_list_d56c) {
+pub unsafe fn AssertUses(
+    var: *const VariableDefinition,
+    expected_scopes: initializer_list<*const SnapshotSourceScopeData>,
+) {
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        CmpHelperNE_mutrtcvoid_35ed(
+        internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<VariableDefinition>(
             &raw mut gtest_ar,
             c"nullptr".as_ptr(),
             c"var".as_ptr(),
@@ -252,11 +250,11 @@ pub unsafe fn AssertUses(var: *const VariableDefinition, expected_scopes: initia
     }
     let mut expected_ids = vector_SnapshotScopeId::new();
     let _expected_ids = rt::guard(&raw mut expected_ids);
-    vector_SnapshotScopeId::reserve(&raw mut expected_ids, size_a626(expected_scopes));
+    vector_SnapshotScopeId::__Cr_reserve_usize_4df19(&raw mut expected_ids, size_a626(expected_scopes));
     for scope in rt::values(expected_scopes.begin(), expected_scopes.end()) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_8845(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"scope".as_ptr(),
@@ -282,10 +280,10 @@ pub unsafe fn AssertUses(var: *const VariableDefinition, expected_scopes: initia
                 return;
             }
         }
-        vector_SnapshotScopeId::push_back(&raw mut expected_ids, &raw const (*scope).id);
+        vector_SnapshotScopeId::__Cr_push_back_T_7444b(&raw mut expected_ids, (*scope).id);
     }
     rt::local!(actual_ids, vector_SnapshotScopeId);
-    vector_SnapshotScopeId::ctor(actual_ids, &raw const (*var).uses);
+    vector_SnapshotScopeId::__Cr_ctor_T_b7b0f(actual_ids, &raw const (*var).uses);
     let _actual_ids = rt::guard(actual_ids);
     sort___wrap_iter_SnapshotScopeId_ptr(
         vector_SnapshotScopeId::begin(&raw mut expected_ids),
@@ -325,7 +323,7 @@ pub unsafe fn AssertUses(var: *const VariableDefinition, expected_scopes: initia
 }
 
 pub unsafe fn LinkScopesAndVariables(scopes: *mut vector_SnapshotSourceScopeData) {
-    let mut scope_lookup = flat_hash_map_SnapshotScopeId_3cfc::new();
+    let mut scope_lookup = flat_hash_map_SnapshotScopeId_3cfc::absl_new_62f29();
     let _scope_lookup = rt::guard(&raw mut scope_lookup);
     for scope in
         rt::each(vector_SnapshotSourceScopeData::begin(scopes).__i_, vector_SnapshotSourceScopeData::end(scopes).__i_)
@@ -338,22 +336,22 @@ pub unsafe fn LinkScopesAndVariables(scopes: *mut vector_SnapshotSourceScopeData
         rt::each(vector_SnapshotSourceScopeData::begin(scopes).__i_, vector_SnapshotSourceScopeData::end(scopes).__i_)
     {
         while vector_SnapshotSourceScopeData_ptr::size(&raw const ancestor_stack) > (*scope).depth as usize {
-            vector_SnapshotSourceScopeData_ptr::pop_back(&raw mut ancestor_stack);
+            vector_SnapshotSourceScopeData_ptr::__Cr_pop_back_a6347(&raw mut ancestor_stack);
         }
         if !vector_SnapshotSourceScopeData_ptr::empty(&raw const ancestor_stack)
             && (**vector_SnapshotSourceScopeData_ptr::back(&raw mut ancestor_stack)).script_node_index
                 != (*scope).script_node_index
         {
-            vector_SnapshotSourceScopeData_ptr::clear(&raw mut ancestor_stack);
+            vector_SnapshotSourceScopeData_ptr::__Cr_clear_b473f(&raw mut ancestor_stack);
         }
         if !vector_SnapshotSourceScopeData_ptr::empty(&raw const ancestor_stack) {
             (*scope).parent = *vector_SnapshotSourceScopeData_ptr::back(&raw mut ancestor_stack);
-            vector_d269::push_back(
+            vector_d269::__Cr_push_back_T_780bf(
                 &raw mut (**vector_SnapshotSourceScopeData_ptr::back(&raw mut ancestor_stack)).children,
-                &mut (scope as *const SnapshotSourceScopeData),
+                scope,
             );
         }
-        vector_SnapshotSourceScopeData_ptr::push_back(&raw mut ancestor_stack, &mut { scope });
+        vector_SnapshotSourceScopeData_ptr::__Cr_push_back_T_780bf(&raw mut ancestor_stack, scope);
         for use_ in rt::each(
             vector_pair_i32_i32::begin(&raw mut (*scope).uses).__i_,
             vector_pair_i32_i32::end(&raw mut (*scope).uses).__i_,
@@ -361,22 +359,27 @@ pub unsafe fn LinkScopesAndVariables(scopes: *mut vector_SnapshotSourceScopeData
             let decl_id = SnapshotScopeId { script_node_index: (*scope).script_node_index, scope_id: (*use_).first };
             let slot_idx = (*use_).second;
             let it = raw_hash_set_5a1e::find_SnapshotScopeId(&raw mut scope_lookup.base.base, &raw const decl_id);
-            if container_internal_op_ne_iterator_ref_iterator_ref_966e6(
+            if container_internal_op_ne_iterator_ref_iterator_ref_2bc3d::<
+                FlatHashMapPolicy<SnapshotScopeId, *mut SnapshotSourceScopeData>,
+                map_slot_type<SnapshotScopeId, *mut SnapshotSourceScopeData>,
+            >(
                 &raw const it,
-                &raw_hash_set_5a1e::end(&raw mut scope_lookup.base.base),
+                &raw_hash_set_5a1e::end::<map_slot_type<SnapshotScopeId, *mut SnapshotSourceScopeData>>(
+                    &raw mut scope_lookup.base.base,
+                ),
             ) && slot_idx >= 0
                 && (slot_idx as usize)
                     < vector_VariableDefinition::size(
                         &raw const (*(*raw_hash_set_5a1e_iterator::op_arrow(&raw const it)).second).variables,
                     )
             {
-                vector_SnapshotScopeId::push_back(
+                vector_SnapshotScopeId::__Cr_push_back_T_7444b(
                     &raw mut (*vector_VariableDefinition::op_index(
                         &raw mut (*(*raw_hash_set_5a1e_iterator::op_arrow(&raw const it)).second).variables,
                         slot_idx as usize,
                     ))
                     .uses,
-                    &raw const (*scope).id,
+                    (*scope).id,
                 );
             }
         }
@@ -386,13 +389,15 @@ pub unsafe fn LinkScopesAndVariables(scopes: *mut vector_SnapshotSourceScopeData
 pub unsafe fn ExtractSourceScopes(ret: *mut vector_SnapshotSourceScopeData, snapshot: *const HeapSnapshot) {
     *ret = vector_SnapshotSourceScopeData::new();
     let _result = rt::guard(ret);
-    let scopes: *const vector_SourceScopeInfo = HeapSnapshot::source_scopes(snapshot);
-    let context_vars: *const vector_const_i8_ptr = HeapSnapshot::source_scope_context_vars(snapshot);
-    let uses: *const vector_SourceScopeUse = HeapSnapshot::source_scope_uses(snapshot);
-    vector_SnapshotSourceScopeData::reserve(ret, vector_SourceScopeInfo::size(scopes));
+    let scopes = HeapSnapshot::source_scopes(snapshot);
+    let context_vars = HeapSnapshot::source_scope_context_vars(snapshot);
+    let uses = HeapSnapshot::source_scope_uses(snapshot);
+    vector_SnapshotSourceScopeData::__Cr_reserve_usize_db69a(ret, vector_SourceScopeInfo::size(scopes));
     let mut cv_offset: usize = 0;
     let mut uses_offset: usize = 0;
-    for scope in rt::each(vector_SourceScopeInfo::begin(scopes).__i_, vector_SourceScopeInfo::end_const(scopes).__i_) {
+    for scope in
+        rt::each(vector_SourceScopeInfo::begin_const(scopes).__i_, vector_SourceScopeInfo::end_const(scopes).__i_)
+    {
         let mut data = SnapshotSourceScopeData::new();
         let _data = rt::guard(&raw mut data);
         data.script_entry = (*scope).script_entry;
@@ -401,7 +406,10 @@ pub unsafe fn ExtractSourceScopes(ret: *mut vector_SnapshotSourceScopeData, snap
         data.scope_id = (*scope).scope_id;
         data.depth = (*scope).depth;
         data.id = SnapshotScopeId { script_node_index: data.script_node_index, scope_id: data.scope_id };
-        vector_VariableDefinition::reserve(&raw mut data.variables, (*scope).scope_context_vars_count as usize);
+        vector_VariableDefinition::__Cr_reserve_usize_bf8a9(
+            &raw mut data.variables,
+            (*scope).scope_context_vars_count as usize,
+        );
         let mut c: u32 = 0;
         while c < (*scope).scope_context_vars_count {
             {
@@ -410,31 +418,30 @@ pub unsafe fn ExtractSourceScopes(ret: *mut vector_SnapshotSourceScopeData, snap
                 string::ctor_0(
                     &raw mut (*v_2).name,
                     *vector_const_i8_ptr::op_index_const(context_vars, cv_offset.wrapping_add(c as usize)),
-                    rt::zeroed!(allocator_i8),
+                    rt::zeroed!(allocator<i8>),
                 );
                 (*v_2).slot_index = c as i32;
                 (*v_2).declaring_scope = data.id;
                 (*v_2).uses = vector_SnapshotScopeId::new();
-                vector_VariableDefinition::push_back(&raw mut data.variables, t_1.live());
+                vector_VariableDefinition::push_back_VariableDefinition_ref(&raw mut data.variables, t_1.live());
             }
             c = c.wrapping_add(1);
         }
         cv_offset = cv_offset.wrapping_add((*scope).scope_context_vars_count as usize);
         let mut u: u32 = 0;
         while u < (*scope).scope_uses_count {
-            let use_: *const SourceScopeUse =
-                vector_SourceScopeUse::op_index(uses, uses_offset.wrapping_add(u as usize));
-            vector_pair_i32_i32::push_back(
+            let use_ = vector_SourceScopeUse::op_index_const(uses, uses_offset.wrapping_add(u as usize));
+            vector_pair_i32_i32::__Cr_push_back_T_780bf(
                 &raw mut data.uses,
-                &mut pair_i32_i32::new_6aa2((*use_).declaring_scope_id, (*use_).slot_index),
+                pair::<i32, i32>::__Cr_new_T_T_141_d5787((*use_).declaring_scope_id, (*use_).slot_index),
             );
             u = u.wrapping_add(1);
         }
         uses_offset = uses_offset.wrapping_add((*scope).scope_uses_count as usize);
-        vector_SnapshotSourceScopeData::push_back(ret, &raw mut data);
+        vector_SnapshotSourceScopeData::push_back_SnapshotSourceScopeData_ref(ret, &raw mut data);
     }
     LinkScopesAndVariables(ret);
-    _result.forget();
+    core::mem::forget(_result);
 }
 
 // Test fixture for the scope information recorded in heap snapshots. It takes
@@ -443,7 +450,7 @@ pub unsafe fn ExtractSourceScopes(ret: *mut vector_SnapshotSourceScopeData, snap
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapSnapshotScopesTest {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
     pub snapshot_: *mut HeapSnapshot,
     pub scopes_: vector_SnapshotSourceScopeData,
 }
@@ -479,7 +486,9 @@ pub static HeapSnapshotScopesTest_VTABLE: rt::Const<(rt::VTable<HeapSnapshotScop
 impl HeapSnapshotScopesTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) = &raw const HeapSnapshotScopesTest_VTABLE.0.0.slots as *const rt::Table;
         (*this).snapshot_ = std::ptr::null_mut::<HeapSnapshot>();
         (*this).scopes_ = vector_SnapshotSourceScopeData::new();
@@ -488,64 +497,67 @@ impl HeapSnapshotScopesTest {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const HeapSnapshotScopesTest_VTABLE.0.0.slots as *const rt::Table;
-        vector_SnapshotSourceScopeData::dtor(&raw mut (*this).scopes_);
-        TestWithContext::dtor(this as *mut TestWithContext);
+        vector_SnapshotSourceScopeData::__Cr_dtor_2a7d9(&raw mut (*this).scopes_);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
     }
 
     #[inline]
     pub unsafe fn TakeHeapSnapshot(this: *mut Self) {
         let heap_profiler =
-            Heap::heap_profiler(Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)));
+            Heap::heap_profiler(Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )));
         let options = HeapProfiler_HeapSnapshotOptions::new();
         (*this).snapshot_ = HeapProfiler::TakeSnapshot(heap_profiler, options);
         {
             rt::temp!(t_1, vector_SnapshotSourceScopeData);
             ExtractSourceScopes(t_1.p(), (*this).snapshot_);
-            vector_SnapshotSourceScopeData::op_assign(&raw mut (*this).scopes_, t_1.live());
+            vector_SnapshotSourceScopeData::op_assign_vector_SnapshotSourceScopeData_ref(
+                &raw mut (*this).scopes_,
+                t_1.live(),
+            );
         }
     }
 
     #[inline]
-    pub unsafe fn RunJSForObject_JSArray(this: *mut Self, source: *const i8) -> DirectHandle_JSArray {
-        let val = v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, source);
-        DirectHandle_JSArray::new_JSArray(Cast_JSArray_Object_Handle(
-            Utils::OpenHandle_Data_ptr(Local_Value::op_deref(&raw const val) as *const Data, false),
+    pub unsafe fn RunJSForObject<T: Copy>(this: *mut Self, source: *const i8) -> DirectHandle<T> {
+        let val = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            source,
+        );
+        DirectHandle::<T>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<Object, T>(
+            Utils::OpenHandle_Data_ptr(Local::<Value>::op_deref(&raw const val) as *const Data, false),
             SourceLocation::CurrentIfDebug(),
         ))
     }
 
     #[inline]
-    pub unsafe fn RunJSForObject_JSFunction(this: *mut Self, source: *const i8) -> DirectHandle_JSFunction {
-        let val = v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, source);
-        DirectHandle_JSFunction::new_JSFunction(Cast_JSFunction_Object_Handle(
-            Utils::OpenHandle_Data_ptr(Local_Value::op_deref(&raw const val) as *const Data, false),
-            SourceLocation::CurrentIfDebug(),
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn RunJSForClosure(this: *mut Self, source: *const i8) -> DirectHandle_JSFunction {
-        Self::RunJSForObject_JSFunction(this, source)
+    pub unsafe fn RunJSForClosure(this: *mut Self, source: *const i8) -> DirectHandle<JSFunction> {
+        Self::RunJSForObject::<JSFunction>(this, source)
     }
 
     #[inline]
     pub unsafe fn ResolveModuleCallback(
-        context: Local_Context,
-        specifier: Local_String_,
-        import_attributes: Local_FixedArray,
-        referrer: Local_Module,
-    ) -> MaybeLocal_Module {
-        MaybeLocal_Module::new()
+        context: Local<Context>,
+        specifier: Local<String_>,
+        import_attributes: Local<FixedArray>,
+        referrer: Local<Module>,
+    ) -> MaybeLocal<Module> {
+        MaybeLocal::<Module>::new()
     }
 
-    pub unsafe fn ResolveModuleCallback_plain(p0: usize, p1: usize, p2: usize, p3: usize) -> MaybeLocal_Module {
+    pub unsafe fn ResolveModuleCallback_plain(p0: usize, p1: usize, p2: usize, p3: usize) -> MaybeLocal<Module> {
         Self::ResolveModuleCallback(rt::same_bytes(p0), rt::same_bytes(p1), rt::same_bytes(p2), rt::same_bytes(p3))
     }
 
     #[inline]
-    pub unsafe fn RunModule(this: *mut Self, source: *const i8) -> Local_Module {
-        let source_string = MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+    pub unsafe fn RunModule(this: *mut Self, source: *const i8) -> Local<Module> {
+        let source_string = MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             source,
             new_string_type::kNormal,
             -1,
@@ -553,8 +565,10 @@ impl HeapSnapshotScopesTest {
         rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
             origin,
-            Local_Value::new_String_(MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
-                v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            Local::<Value>::new_T_373::<String_>(MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
                 c"module.js".as_ptr(),
                 new_string_type::kNormal,
                 -1,
@@ -563,11 +577,11 @@ impl HeapSnapshotScopesTest {
             0,
             false,
             -1,
-            Local_Value::new(),
+            Local::<Value>::new(),
             false,
             false,
             true,
-            Local_Data::new(),
+            Local::<Data>::new(),
         );
         let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
             source_string,
@@ -576,16 +590,22 @@ impl HeapSnapshotScopesTest {
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
         let _script_source = rt::guard(&raw mut script_source);
-        let module = MaybeLocal_Module::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+        let module = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             &raw mut script_source,
             ScriptCompiler::kNoCompileOptions,
             ScriptCompiler::kNoCacheNoReason,
         ));
         rt::check!(
-            Maybe_bool::FromJust(&mut Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(
-                Local_Module::op_arrow(&raw const module),
-                TestWithContext::context(this as *const TestWithContext),
+            Maybe::<bool>::v8_FromJust_d919d(&mut Module::v8_InstantiateModule_Local_Context_fn_fn_5d8f8(
+                Local::<Module>::op_arrow(&raw const module),
+                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
+                    WithDefaultPlatformMixin<Test>,
+                >(
+                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                ),
                 Some(Self::ResolveModuleCallback_plain),
                 None
             )),
@@ -593,12 +613,14 @@ impl HeapSnapshotScopesTest {
             c"module->InstantiateModule(context(), ResolveModuleCallback).FromJust()"
         );
         let mut promise = Module::Evaluate(
-            Local_Module::op_arrow(&raw const module),
-            TestWithContext::context(this as *const TestWithContext),
+            Local::<Module>::op_arrow(&raw const module),
+            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
         );
         rt::check!(!promise.IsEmpty(), V8_Fatal, c"!promise.IsEmpty()");
-        let _cmp = CmpEQImpl_PromiseState_PromiseState(
-            Promise::State(Local_Promise::op_arrow(&MaybeLocal_Promise::ToLocalChecked(&raw mut promise))),
+        let _cmp = base_CmpEQImpl_T_T_424_88ed3(
+            Promise::State(Local::<Promise>::op_arrow(&MaybeLocal::<Promise>::ToLocalChecked(&raw mut promise))),
             Promise::kFulfilled,
         );
         rt::check!(_cmp, V8_Fatal, c"promise.ToLocalChecked()->State() == v8::Promise::kFulfilled");
@@ -608,32 +630,47 @@ impl HeapSnapshotScopesTest {
     #[inline]
     pub unsafe fn GetModuleExport_JSFunction(
         this: *mut Self,
-        module: Local_Module,
+        module: Local<Module>,
         export_name: *const i8,
-    ) -> DirectHandle_JSFunction {
-        let ns: Local_Object =
-            Module::GetModuleNamespace(Local_Module::op_arrow(&raw const module), module_import_phase::kEvaluation)
-                .As_Object();
-        let export_val = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-            Local_Object::op_arrow(&raw const ns),
-            TestWithContext::context(this as *const TestWithContext),
-            Local_Value::new_String_(MaybeLocal_String_::ToLocalChecked(&mut String_::NewFromUtf8(
-                v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-                export_name,
-                new_string_type::kNormal,
-                -1,
-            ))),
-        ));
-        DirectHandle_JSFunction::new_JSFunction(Cast_JSFunction_Object_Handle(
-            Utils::OpenHandle_Data_ptr(Local_Value::op_deref(&raw const export_val) as *const Data, false),
+    ) -> DirectHandle<JSFunction> {
+        let ns =
+            Module::GetModuleNamespace(Local::<Module>::op_arrow(&raw const module), module_import_phase::kEvaluation)
+                .v8_As_const_432_fa655::<crate::include::v8_object::Object>();
+        let export_val =
+            MaybeLocal::<Value>::ToLocalChecked(&mut crate::include::v8_object::Object::Get_Local_Context_Local_Value(
+                Local::<crate::include::v8_object::Object>::op_arrow(&raw const ns),
+                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
+                    WithDefaultPlatformMixin<Test>,
+                >(
+                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                ),
+                Local::<Value>::new_T_373::<String_>(MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
+                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    ),
+                    export_name,
+                    new_string_type::kNormal,
+                    -1,
+                ))),
+            ));
+        DirectHandle::<JSFunction>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
+            Object,
+            JSFunction,
+        >(
+            Utils::OpenHandle_Data_ptr(Local::<Value>::op_deref(&raw const export_val) as *const Data, false),
             SourceLocation::CurrentIfDebug(),
         ))
     }
 
     #[inline]
-    pub unsafe fn GetScopeId_Tagged_JSFunction(this: *mut Self, function: Tagged_JSFunction) -> SnapshotScopeId {
+    pub unsafe fn GetScopeId_Tagged_JSFunction(
+        this: *mut Self,
+        function: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
+    ) -> SnapshotScopeId {
         let entry = GetEntryFor_Tagged_HeapObject(
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             (*this).snapshot_,
             function.base,
         );
@@ -642,7 +679,10 @@ impl HeapSnapshotScopesTest {
     }
 
     #[inline]
-    pub unsafe fn GetScopeForClosure(this: *mut Self, function: Tagged_JSFunction) -> *const SnapshotSourceScopeData {
+    pub unsafe fn GetScopeForClosure(
+        this: *mut Self,
+        function: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
+    ) -> *const SnapshotSourceScopeData {
         rt::check!(!(*this).snapshot_.is_null(), V8_Fatal, c"(snapshot_) != nullptr");
         let scope_id = Self::GetScopeId_Tagged_JSFunction(this, function);
         let scope = Self::FindScopeById(this, scope_id);
@@ -673,17 +713,17 @@ impl HeapSnapshotScopesTest {
     }
 
     #[inline]
-    pub unsafe fn CheckContextSlots_DirectHandle_JSFunction(this: *mut Self, function: DirectHandle_JSFunction) {
-        Self::CheckContextSlots(this, function.op_deref());
+    pub unsafe fn CheckContextSlots_DirectHandle_JSFunction(this: *mut Self, function: DirectHandle<JSFunction>) {
+        Self::CheckContextSlots(this, function.internal_op_deref_const_6bcd5());
     }
 
     #[inline]
-    pub unsafe fn CheckContextSlots(this: *mut Self, function: Tagged_JSFunction) {
+    pub unsafe fn CheckContextSlots(this: *mut Self, function: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>) {
         rt::check!(!(*this).snapshot_.is_null(), V8_Fatal, c"(snapshot_) != nullptr");
         let func_scope = Self::GetScopeForClosure(this, function);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_8845(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"func_scope".as_ptr(),
@@ -713,7 +753,7 @@ impl HeapSnapshotScopesTest {
         let mut ctx = JSFunction::context(function.op_arrow());
         while !ctx.base.is_null() && !IsNativeContext_Tagged_HeapObject(ctx.base) {
             {
-                let scope_info = Context::scope_info(ctx.op_arrow());
+                let scope_info = crate::src::objects::contexts::Context::scope_info(ctx.op_arrow());
                 let ctx_scope_id = ScopeInfo::UniqueIdInScript(scope_info.op_arrow());
                 while !curr_scope.is_null() && (*curr_scope).scope_id != ctx_scope_id {
                     {
@@ -734,10 +774,11 @@ impl HeapSnapshotScopesTest {
                                 AssertHelper::ctor_string_view(
                                     t_6.p(),
                                     TestPartResult::kNonFatalFailure,
-                                    string_view {
+                                    basic_string_view::<i8, char_traits_i8> {
                                         __data_: c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc"
                                             .as_ptr(),
                                         __size_: 62,
+                                        _of: std::marker::PhantomData,
                                     },
                                     281,
                                     string::to_string_view({
@@ -759,7 +800,7 @@ impl HeapSnapshotScopesTest {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    CmpHelperNE_mutrtcvoid_8845(
+                    internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
                         &raw mut gtest_ar,
                         c"nullptr".as_ptr(),
                         c"curr_scope".as_ptr(),
@@ -845,7 +886,7 @@ impl HeapSnapshotScopesTest {
                     // order of context fields in the corresponding ScopeInfo.
                     let mut i: i32 = 0;
                     while i < local_count {
-                        let var_def: *const VariableDefinition =
+                        let var_def =
                             vector_VariableDefinition::op_index_const(&raw const (*curr_scope).variables, i as usize);
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
@@ -906,7 +947,7 @@ impl HeapSnapshotScopesTest {
                                 }
                             }
                         }
-                        let slot_index: i32 = ScopeInfo::ContextHeaderLength(scope_info.op_arrow()).wrapping_add(i);
+                        let slot_index = ScopeInfo::ContextHeaderLength(scope_info.op_arrow()).wrapping_add(i);
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
                             CmpHelperLT_i32_i32(
@@ -914,7 +955,7 @@ impl HeapSnapshotScopesTest {
                                 c"slot_index".as_ptr(),
                                 c"ctx->length()".as_ptr(),
                                 &raw const slot_index,
-                                &Context::length(ctx.op_arrow()),
+                                &crate::src::objects::contexts::Context::length(ctx.op_arrow()),
                             );
                             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
                             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -938,13 +979,15 @@ impl HeapSnapshotScopesTest {
                     }
                 }
                 let ctx_entry = GetEntryFor_Tagged_HeapObject(
-                    v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    ),
                     (*this).snapshot_,
                     ctx.base,
                 );
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    CmpHelperNE_mutrtcvoid_const_HeapEntry_ptr(
+                    internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<HeapEntry>(
                         &raw mut gtest_ar,
                         c"nullptr".as_ptr(),
                         c"ctx_entry".as_ptr(),
@@ -976,7 +1019,7 @@ impl HeapSnapshotScopesTest {
                 while i < HeapEntry::children_count(ctx_entry) {
                     let edge = HeapEntry::child_const(ctx_entry, i);
                     if HeapGraphEdge::type_(edge) == HeapGraphEdge::kContextVariable {
-                        vector_const_HeapGraphEdge_ptr::push_back(&raw mut context_var_edges, &raw const edge);
+                        vector_const_HeapGraphEdge_ptr::__Cr_push_back_T_7444b(&raw mut context_var_edges, edge);
                     }
                     i = i.wrapping_add(1);
                 }
@@ -1048,11 +1091,13 @@ impl HeapSnapshotScopesTest {
                         i = i.wrapping_add(1);
                     }
                 }
-                if !IsNativeContext_Tagged_HeapObject(Context::previous(ctx.op_arrow()).base) {
+                if !IsNativeContext_Tagged_HeapObject(
+                    crate::src::objects::contexts::Context::previous(ctx.op_arrow()).base,
+                ) {
                     let prev_edge = GetNamedEdge(ctx_entry, c"previous".as_ptr());
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
-                        CmpHelperNE_mutrtcvoid_033a(
+                        internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<HeapGraphEdge>(
                             &raw mut gtest_ar,
                             c"nullptr".as_ptr(),
                             c"prev_edge".as_ptr(),
@@ -1079,13 +1124,15 @@ impl HeapSnapshotScopesTest {
                         }
                     }
                     let prev_entry = GetEntryFor_Tagged_HeapObject(
-                        v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        ),
                         (*this).snapshot_,
-                        Context::previous(ctx.op_arrow()).base,
+                        crate::src::objects::contexts::Context::previous(ctx.op_arrow()).base,
                     );
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
-                        EqHelper::Compare_8a8a(
+                        EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_1ea39::<HeapEntry>(
                             &raw mut gtest_ar,
                             c"prev_entry".as_ptr(),
                             c"prev_edge->to()".as_ptr(),
@@ -1113,7 +1160,7 @@ impl HeapSnapshotScopesTest {
                 }
                 curr_scope = (*curr_scope).parent;
             }
-            ctx = Context::previous(ctx.op_arrow());
+            ctx = crate::src::objects::contexts::Context::previous(ctx.op_arrow());
         }
         while !curr_scope.is_null() {
             {
@@ -1134,9 +1181,10 @@ impl HeapSnapshotScopesTest {
                         AssertHelper::ctor_string_view(
                             t_43.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                                 __size_: 62,
+                                _of: std::marker::PhantomData,
                             },
                             336,
                             string::to_string_view({
@@ -1180,10 +1228,10 @@ impl HeapSnapshotScopesTest {
         rt::check!(!script_edge.is_null(), V8_Fatal, c"(script_edge) != nullptr");
         let script_entry = HeapGraphEdge::to(script_edge) as *const HeapEntry;
         let mut scope_id = GetIntEdge(shared_entry, c"scope_id".as_ptr());
-        rt::check!(scope_id.base.base.base.base.base.__Cr_has_value_const_aec2f(), V8_Fatal, c"scope_id.has_value()");
+        rt::check!(scope_id.base.base.base.base.base.__Cr_has_value_const_bef97(), V8_Fatal, c"scope_id.has_value()");
         SnapshotScopeId {
             script_node_index: HeapEntry::index(script_entry),
-            scope_id: *optional_i32::__Cr_op_deref_ddeea(&raw mut scope_id),
+            scope_id: *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut scope_id),
         }
     }
 }
@@ -1234,11 +1282,13 @@ impl HeapSnapshotScopesTest_Basic_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let inner_fn = HeapSnapshotScopesTest::RunJSForClosure(this as *mut HeapSnapshotScopesTest, c"function outer(a) {\n  let b = 1;\n  b = 2;\n  {\n    let blockScoped = 3;\n    b = blockScoped;\n  }\n  function inner(c) {\n    let d = 2;\n    return a + b + c + d;\n  }\n  return inner;\n}\nouter(10);\n".as_ptr());
         HeapSnapshotScopesTest::TakeHeapSnapshot(this as *mut HeapSnapshotScopesTest);
-        let inner =
-            HeapSnapshotScopesTest::GetScopeForClosure(this as *mut HeapSnapshotScopesTest, inner_fn.op_deref());
+        let inner = HeapSnapshotScopesTest::GetScopeForClosure(
+            this as *mut HeapSnapshotScopesTest,
+            inner_fn.internal_op_deref_const_6bcd5(),
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_const_HeapEntry_ptr(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<HeapEntry>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"inner->script_entry".as_ptr(),
@@ -1267,7 +1317,7 @@ impl HeapSnapshotScopesTest_Basic_Test {
         let outer = (*inner).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_8845(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"outer".as_ptr(),
@@ -1323,12 +1373,12 @@ impl HeapSnapshotScopesTest_Basic_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_c0da(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"inner".as_ptr(),
                 c"outer->children[0]".as_ptr(),
                 &raw const inner,
-                vector_d269::op_index(&raw const (*outer).children, 0),
+                vector_d269::op_index_const(&raw const (*outer).children, 0),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1348,20 +1398,20 @@ impl HeapSnapshotScopesTest_Basic_Test {
                 }
             }
         }
-        let block_scope = *vector_d269::op_index(&raw const (*outer).children, 1);
+        let block_scope = *vector_d269::op_index_const(&raw const (*outer).children, 1);
         let var_a: *const VariableDefinition = {
             rt::temp!(t_13, string);
-            string::ctor_0(t_13.p(), c"a".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_13.p(), c"a".as_ptr(), rt::zeroed!(allocator<i8>));
             SnapshotSourceScopeData::FindVariable(outer, t_13.live())
         };
         let var_b: *const VariableDefinition = {
             rt::temp!(t_14, string);
-            string::ctor_0(t_14.p(), c"b".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_14.p(), c"b".as_ptr(), rt::zeroed!(allocator<i8>));
             SnapshotSourceScopeData::FindVariable(outer, t_14.live())
         };
         AssertUses(
             var_a,
-            initializer_list_d56c {
+            initializer_list::<*const SnapshotSourceScopeData> {
                 __begin_: &[inner] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
                 __size_: 1,
@@ -1371,7 +1421,7 @@ impl HeapSnapshotScopesTest_Basic_Test {
         // defining function.
         AssertUses(
             var_b,
-            initializer_list_d56c {
+            initializer_list::<*const SnapshotSourceScopeData> {
                 __begin_: &[outer, block_scope, inner] as *const [*const SnapshotSourceScopeData; 3]
                     as *const *const SnapshotSourceScopeData,
                 __size_: 3,
@@ -1392,7 +1442,7 @@ pub unsafe fn start_HeapSnapshotScopesTest_Basic_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_b51d_6b51d);
-        string::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Basic".as_ptr(),
@@ -1405,7 +1455,7 @@ pub unsafe fn start_HeapSnapshotScopesTest_Basic_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1414,16 +1464,19 @@ pub unsafe fn start_HeapSnapshotScopesTest_Basic_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_HeapSnapshotScopesTest(),
-            SuiteApiResolver_HeapSnapshotScopesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 373,
             ),
-            SuiteApiResolver_HeapSnapshotScopesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 373,
             ),
             __Cr_unique_ptr_b51d_6b51d::release({
-                *t_4.p() = __Cr_make_unique_88b7_712_b88b7();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapSnapshotScopesTest_Basic_Test>>(TestFactoryImpl::<
+                    HeapSnapshotScopesTest_Basic_Test,
+                >::internal_new_0972a(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1482,8 +1535,10 @@ impl HeapSnapshotScopesTest_ClosesOverVariable_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let inner_fn = HeapSnapshotScopesTest::RunJSForClosure(this as *mut HeapSnapshotScopesTest, c"function outer() {\n  let captured = 1;\n  let blockCaptured = 2;\n  let stackOnly = 3;\n  return function inner() {\n    {\n      let blockScoped = 4;\n      blockCaptured += blockScoped;\n    }\n    return captured;\n  };\n}\nouter();\n".as_ptr());
         HeapSnapshotScopesTest::TakeHeapSnapshot(this as *mut HeapSnapshotScopesTest);
-        let inner_scope =
-            HeapSnapshotScopesTest::GetScopeForClosure(this as *mut HeapSnapshotScopesTest, inner_fn.op_deref());
+        let inner_scope = HeapSnapshotScopesTest::GetScopeForClosure(
+            this as *mut HeapSnapshotScopesTest,
+            inner_fn.internal_op_deref_const_6bcd5(),
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_usize(
@@ -1512,11 +1567,11 @@ impl HeapSnapshotScopesTest_ClosesOverVariable_Test {
                 return;
             }
         }
-        let block_scope = *vector_d269::op_index(&raw const (*inner_scope).children, 0);
+        let block_scope = *vector_d269::op_index_const(&raw const (*inner_scope).children, 0);
         let outer = (*inner_scope).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_8845(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"outer".as_ptr(),
@@ -1544,7 +1599,7 @@ impl HeapSnapshotScopesTest_ClosesOverVariable_Test {
         }
         let captured: *const VariableDefinition = {
             rt::temp!(t_7, string);
-            string::ctor_0(t_7.p(), c"captured".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_7.p(), c"captured".as_ptr(), rt::zeroed!(allocator<i8>));
             SnapshotSourceScopeData::FindVariable(outer, t_7.live())
         };
         {
@@ -1576,7 +1631,7 @@ impl HeapSnapshotScopesTest_ClosesOverVariable_Test {
         }
         AssertUses(
             captured,
-            initializer_list_d56c {
+            initializer_list::<*const SnapshotSourceScopeData> {
                 __begin_: &[inner_scope] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
                 __size_: 1,
@@ -1584,7 +1639,7 @@ impl HeapSnapshotScopesTest_ClosesOverVariable_Test {
         );
         let block_captured: *const VariableDefinition = {
             rt::temp!(t_11, string);
-            string::ctor_0(t_11.p(), c"blockCaptured".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_11.p(), c"blockCaptured".as_ptr(), rt::zeroed!(allocator<i8>));
             SnapshotSourceScopeData::FindVariable(outer, t_11.live())
         };
         {
@@ -1616,7 +1671,7 @@ impl HeapSnapshotScopesTest_ClosesOverVariable_Test {
         }
         AssertUses(
             block_captured,
-            initializer_list_d56c {
+            initializer_list::<*const SnapshotSourceScopeData> {
                 __begin_: &[block_scope] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
                 __size_: 1,
@@ -1626,13 +1681,13 @@ impl HeapSnapshotScopesTest_ClosesOverVariable_Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t_15, string);
-                EqHelper::Compare_const_VariableDefinition(
+                EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<VariableDefinition>(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"outer->FindVariable(\"stackOnly\")".as_ptr(),
                     std::ptr::null_mut::<rt::c_void>(),
                     SnapshotSourceScopeData::FindVariable(outer, {
-                        string::ctor_0(t_15.p(), c"stackOnly".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_15.p(), c"stackOnly".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_15.live()
                     }),
                 );
@@ -1659,13 +1714,13 @@ impl HeapSnapshotScopesTest_ClosesOverVariable_Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t_19, string);
-                EqHelper::Compare_const_VariableDefinition(
+                EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<VariableDefinition>(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"block_scope->FindVariable(\"blockScoped\")".as_ptr(),
                     std::ptr::null_mut::<rt::c_void>(),
                     SnapshotSourceScopeData::FindVariable(block_scope, {
-                        string::ctor_0(t_19.p(), c"blockScoped".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_19.p(), c"blockScoped".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_19.live()
                     }),
                 );
@@ -1703,7 +1758,7 @@ pub unsafe fn start_HeapSnapshotScopesTest_ClosesOverVariable_Test_test_info_() 
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e8c1);
-        string::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ClosesOverVariable".as_ptr(),
@@ -1716,7 +1771,7 @@ pub unsafe fn start_HeapSnapshotScopesTest_ClosesOverVariable_Test_test_info_() 
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1725,16 +1780,18 @@ pub unsafe fn start_HeapSnapshotScopesTest_ClosesOverVariable_Test_test_info_() 
                 t_2.live()
             },
             GetTypeId_HeapSnapshotScopesTest(),
-            SuiteApiResolver_HeapSnapshotScopesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 409,
             ),
-            SuiteApiResolver_HeapSnapshotScopesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 409,
             ),
             unique_ptr_e8c1::release({
-                *t_4.p() = make_unique_57be();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapSnapshotScopesTest_ClosesOverVariable_Test>>(
+                    TestFactoryImpl::<HeapSnapshotScopesTest_ClosesOverVariable_Test>::internal_new_4801f(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1791,33 +1848,49 @@ impl HeapSnapshotScopesTest_UsesInDifferentClosures_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let funcs = HeapSnapshotScopesTest::RunJSForObject_JSArray(this as *mut HeapSnapshotScopesTest, c"function outer() {\n  let captured = 1;\n  function first() {\n    return captured + captured;\n  }\n  const second = () => captured;\n  return [first, second];\n}\nouter();\n".as_ptr());
+        let funcs = HeapSnapshotScopesTest::RunJSForObject::<JSArray>(this as *mut HeapSnapshotScopesTest, c"function outer() {\n  let captured = 1;\n  function first() {\n    return captured + captured;\n  }\n  const second = () => captured;\n  return [first, second];\n}\nouter();\n".as_ptr());
         HeapSnapshotScopesTest::TakeHeapSnapshot(this as *mut HeapSnapshotScopesTest);
-        let first_fn = DirectHandle_JSFunction::new_JSFunction(Cast_JSFunction_Object_Handle(
-            JSReceiver::GetElement(
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                DirectHandle_JSReceiver::new_JSArray_DirectHandle_JSArray(funcs),
-                0,
-            )
-            .ToHandleChecked(),
-            SourceLocation::CurrentIfDebug(),
-        ));
-        let second_fn = DirectHandle_JSFunction::new_JSFunction(Cast_JSFunction_Object_Handle(
-            JSReceiver::GetElement(
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                DirectHandle_JSReceiver::new_JSArray_DirectHandle_JSArray(funcs),
-                1,
-            )
-            .ToHandleChecked(),
-            SourceLocation::CurrentIfDebug(),
-        ));
-        let first =
-            HeapSnapshotScopesTest::GetScopeForClosure(this as *mut HeapSnapshotScopesTest, first_fn.op_deref());
-        let second =
-            HeapSnapshotScopesTest::GetScopeForClosure(this as *mut HeapSnapshotScopesTest, second_fn.op_deref());
+        let first_fn =
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
+                Object,
+                JSFunction,
+            >(
+                JSReceiver::GetElement(
+                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    ),
+                    DirectHandle::<JSReceiver>::new_T_669::<JSArray>(funcs),
+                    0,
+                )
+                .ToHandleChecked(),
+                SourceLocation::CurrentIfDebug(),
+            ));
+        let second_fn =
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
+                Object,
+                JSFunction,
+            >(
+                JSReceiver::GetElement(
+                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    ),
+                    DirectHandle::<JSReceiver>::new_T_669::<JSArray>(funcs),
+                    1,
+                )
+                .ToHandleChecked(),
+                SourceLocation::CurrentIfDebug(),
+            ));
+        let first = HeapSnapshotScopesTest::GetScopeForClosure(
+            this as *mut HeapSnapshotScopesTest,
+            first_fn.internal_op_deref_const_6bcd5(),
+        );
+        let second = HeapSnapshotScopesTest::GetScopeForClosure(
+            this as *mut HeapSnapshotScopesTest,
+            second_fn.internal_op_deref_const_6bcd5(),
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_c0da(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"first->parent".as_ptr(),
                 c"second->parent".as_ptr(),
@@ -1845,7 +1918,7 @@ impl HeapSnapshotScopesTest_UsesInDifferentClosures_Test {
         let outer = (*first).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_8845(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"outer".as_ptr(),
@@ -1873,12 +1946,12 @@ impl HeapSnapshotScopesTest_UsesInDifferentClosures_Test {
         }
         let captured: *const VariableDefinition = {
             rt::temp!(t_7, string);
-            string::ctor_0(t_7.p(), c"captured".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_7.p(), c"captured".as_ptr(), rt::zeroed!(allocator<i8>));
             SnapshotSourceScopeData::FindVariable(outer, t_7.live())
         };
         AssertUses(
             captured,
-            initializer_list_d56c {
+            initializer_list::<*const SnapshotSourceScopeData> {
                 __begin_: &[first, first, second] as *const [*const SnapshotSourceScopeData; 3]
                     as *const *const SnapshotSourceScopeData,
                 __size_: 3,
@@ -1903,7 +1976,7 @@ pub unsafe fn start_HeapSnapshotScopesTest_UsesInDifferentClosures_Test_test_inf
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f399);
-        string::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UsesInDifferentClosures".as_ptr(),
@@ -1916,7 +1989,7 @@ pub unsafe fn start_HeapSnapshotScopesTest_UsesInDifferentClosures_Test_test_inf
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1925,16 +1998,18 @@ pub unsafe fn start_HeapSnapshotScopesTest_UsesInDifferentClosures_Test_test_inf
                 t_2.live()
             },
             GetTypeId_HeapSnapshotScopesTest(),
-            SuiteApiResolver_HeapSnapshotScopesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 447,
             ),
-            SuiteApiResolver_HeapSnapshotScopesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 447,
             ),
             unique_ptr_f399::release({
-                *t_4.p() = make_unique_988c();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapSnapshotScopesTest_UsesInDifferentClosures_Test>>(
+                    TestFactoryImpl::<HeapSnapshotScopesTest_UsesInDifferentClosures_Test>::internal_new_8edb0(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1995,8 +2070,10 @@ impl HeapSnapshotScopesTest_FreeVariables_Test {
             c"function outer() {\n  return () => missing + missing;\n}\nouter();\n".as_ptr(),
         );
         HeapSnapshotScopesTest::TakeHeapSnapshot(this as *mut HeapSnapshotScopesTest);
-        let arrow_scope =
-            HeapSnapshotScopesTest::GetScopeForClosure(this as *mut HeapSnapshotScopesTest, arrow.op_deref());
+        let arrow_scope = HeapSnapshotScopesTest::GetScopeForClosure(
+            this as *mut HeapSnapshotScopesTest,
+            arrow.internal_op_deref_const_6bcd5(),
+        );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(vector_VariableDefinition::empty(
@@ -2015,9 +2092,10 @@ impl HeapSnapshotScopesTest_FreeVariables_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                             __size_: 62,
+                            _of: std::marker::PhantomData,
                         },
                         487,
                         string::to_string_view({
@@ -2053,9 +2131,10 @@ impl HeapSnapshotScopesTest_FreeVariables_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                             __size_: 62,
+                            _of: std::marker::PhantomData,
                         },
                         488,
                         string::to_string_view({
@@ -2077,7 +2156,7 @@ impl HeapSnapshotScopesTest_FreeVariables_Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t_9, string);
-                EqHelper::Compare_const_SnapshotSourceScopeData(
+                EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<SnapshotSourceScopeData>(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"FindScopeWithContextVarInScript(arrow_scope, \"missing\")".as_ptr(),
@@ -2086,7 +2165,7 @@ impl HeapSnapshotScopesTest_FreeVariables_Test {
                         this as *const HeapSnapshotScopesTest,
                         arrow_scope,
                         {
-                            string::ctor_0(t_9.p(), c"missing".as_ptr(), rt::zeroed!(allocator_i8));
+                            string::ctor_0(t_9.p(), c"missing".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_9.live()
                         },
                     ),
@@ -2117,47 +2196,50 @@ impl HeapSnapshotScopesTest_FreeVariables_Test {
 pub static HeapSnapshotScopesTest_FreeVariables_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_HeapSnapshotScopesTest_FreeVariables_Test_test_info_() {
-    *HeapSnapshotScopesTest_FreeVariables_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_39b8);
-        string::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"FreeVariables".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *HeapSnapshotScopesTest_FreeVariables_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_39b8);
+            string::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"FreeVariables".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        478,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_HeapSnapshotScopesTest(),
+                SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                     478,
-                );
-                t_2.live()
-            },
-            GetTypeId_HeapSnapshotScopesTest(),
-            SuiteApiResolver_HeapSnapshotScopesTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                478,
-            ),
-            SuiteApiResolver_HeapSnapshotScopesTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                478,
-            ),
-            unique_ptr_39b8::release({
-                *t_4.p() = make_unique_86b5();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
+                    478,
+                ),
+                unique_ptr_39b8::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapSnapshotScopesTest_FreeVariables_Test>>(
+                        TestFactoryImpl::<HeapSnapshotScopesTest_FreeVariables_Test>::internal_new_7b1a0(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl HeapSnapshotScopesTest_FreeVariables_Test {
@@ -2211,8 +2293,10 @@ impl HeapSnapshotScopesTest_GlobalVariables_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let inner_fn = HeapSnapshotScopesTest::RunJSForClosure(this as *mut HeapSnapshotScopesTest, c"let scriptLet = 1;\nconst scriptConst = 2;\nvar scriptVar = 3;\nfunction inner() {\n  return scriptLet + scriptConst + scriptVar;\n}\ninner;\n".as_ptr());
         HeapSnapshotScopesTest::TakeHeapSnapshot(this as *mut HeapSnapshotScopesTest);
-        let inner =
-            HeapSnapshotScopesTest::GetScopeForClosure(this as *mut HeapSnapshotScopesTest, inner_fn.op_deref());
+        let inner = HeapSnapshotScopesTest::GetScopeForClosure(
+            this as *mut HeapSnapshotScopesTest,
+            inner_fn.internal_op_deref_const_6bcd5(),
+        );
         // Script scope contains global lexical variables (let and const) that can be
         // accessed across different scripts, for which uses are not tracked.
         // Therefore, context variables are omitted for script scopes to disable dead
@@ -2220,7 +2304,7 @@ impl HeapSnapshotScopesTest_GlobalVariables_Test {
         let script_scope = (*inner).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_8845(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"script_scope".as_ptr(),
@@ -2275,7 +2359,7 @@ impl HeapSnapshotScopesTest_GlobalVariables_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_const_SnapshotSourceScopeData(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"script_scope->parent".as_ptr(),
@@ -2318,9 +2402,10 @@ impl HeapSnapshotScopesTest_GlobalVariables_Test {
                     AssertHelper::ctor_string_view(
                         t_12.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                             __size_: 62,
+                            _of: std::marker::PhantomData,
                         },
                         517,
                         string::to_string_view({
@@ -2353,7 +2438,7 @@ pub unsafe fn start_HeapSnapshotScopesTest_GlobalVariables_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_f35f_ef35f);
-        string::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GlobalVariables".as_ptr(),
@@ -2366,7 +2451,7 @@ pub unsafe fn start_HeapSnapshotScopesTest_GlobalVariables_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2375,16 +2460,18 @@ pub unsafe fn start_HeapSnapshotScopesTest_GlobalVariables_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_HeapSnapshotScopesTest(),
-            SuiteApiResolver_HeapSnapshotScopesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 496,
             ),
-            SuiteApiResolver_HeapSnapshotScopesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 496,
             ),
             __Cr_unique_ptr_f35f_ef35f::release({
-                *t_4.p() = make_unique_172d();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapSnapshotScopesTest_GlobalVariables_Test>>(
+                    TestFactoryImpl::<HeapSnapshotScopesTest_GlobalVariables_Test>::internal_new_b1be9(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2443,12 +2530,14 @@ impl HeapSnapshotScopesTest_FunctionVarCaptured_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let inner_fn = HeapSnapshotScopesTest::RunJSForClosure(this as *mut HeapSnapshotScopesTest, c"function outer() {\n  var varCaptured = 1;\n  let letCaptured = 2;\n  const constCaptured = 3;\n  var varUnused = 4;\n  return function inner() {\n    return varCaptured + letCaptured + constCaptured;\n  };\n}\nouter();\n".as_ptr());
         HeapSnapshotScopesTest::TakeHeapSnapshot(this as *mut HeapSnapshotScopesTest);
-        let inner =
-            HeapSnapshotScopesTest::GetScopeForClosure(this as *mut HeapSnapshotScopesTest, inner_fn.op_deref());
+        let inner = HeapSnapshotScopesTest::GetScopeForClosure(
+            this as *mut HeapSnapshotScopesTest,
+            inner_fn.internal_op_deref_const_6bcd5(),
+        );
         let outer = (*inner).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_8845(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"outer".as_ptr(),
@@ -2476,30 +2565,30 @@ impl HeapSnapshotScopesTest_FunctionVarCaptured_Test {
         }
         let var: *const VariableDefinition = {
             rt::temp!(t_4, string);
-            string::ctor_0(t_4.p(), c"varCaptured".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_4.p(), c"varCaptured".as_ptr(), rt::zeroed!(allocator<i8>));
             SnapshotSourceScopeData::FindVariable(outer, t_4.live())
         };
         let let_var: *const VariableDefinition = {
             rt::temp!(t_5, string);
-            string::ctor_0(t_5.p(), c"letCaptured".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_5.p(), c"letCaptured".as_ptr(), rt::zeroed!(allocator<i8>));
             SnapshotSourceScopeData::FindVariable(outer, t_5.live())
         };
         let const_var: *const VariableDefinition = {
             rt::temp!(t_6, string);
-            string::ctor_0(t_6.p(), c"constCaptured".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_6.p(), c"constCaptured".as_ptr(), rt::zeroed!(allocator<i8>));
             SnapshotSourceScopeData::FindVariable(outer, t_6.live())
         };
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t_7, string);
-                EqHelper::Compare_const_VariableDefinition(
+                EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<VariableDefinition>(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"outer->FindVariable(\"varUnused\")".as_ptr(),
                     std::ptr::null_mut::<rt::c_void>(),
                     SnapshotSourceScopeData::FindVariable(outer, {
-                        string::ctor_0(t_7.p(), c"varUnused".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_7.p(), c"varUnused".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_7.live()
                     }),
                 );
@@ -2524,7 +2613,7 @@ impl HeapSnapshotScopesTest_FunctionVarCaptured_Test {
         }
         AssertUses(
             var,
-            initializer_list_d56c {
+            initializer_list::<*const SnapshotSourceScopeData> {
                 __begin_: &[inner] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
                 __size_: 1,
@@ -2532,7 +2621,7 @@ impl HeapSnapshotScopesTest_FunctionVarCaptured_Test {
         );
         AssertUses(
             let_var,
-            initializer_list_d56c {
+            initializer_list::<*const SnapshotSourceScopeData> {
                 __begin_: &[inner] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
                 __size_: 1,
@@ -2540,7 +2629,7 @@ impl HeapSnapshotScopesTest_FunctionVarCaptured_Test {
         );
         AssertUses(
             const_var,
-            initializer_list_d56c {
+            initializer_list::<*const SnapshotSourceScopeData> {
                 __begin_: &[inner] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
                 __size_: 1,
@@ -2561,7 +2650,7 @@ pub unsafe fn start_HeapSnapshotScopesTest_FunctionVarCaptured_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7882);
-        string::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FunctionVarCaptured".as_ptr(),
@@ -2574,7 +2663,7 @@ pub unsafe fn start_HeapSnapshotScopesTest_FunctionVarCaptured_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2583,16 +2672,18 @@ pub unsafe fn start_HeapSnapshotScopesTest_FunctionVarCaptured_Test_test_info_()
                 t_2.live()
             },
             GetTypeId_HeapSnapshotScopesTest(),
-            SuiteApiResolver_HeapSnapshotScopesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 521,
             ),
-            SuiteApiResolver_HeapSnapshotScopesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 521,
             ),
             unique_ptr_7882::release({
-                *t_4.p() = make_unique_1392();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapSnapshotScopesTest_FunctionVarCaptured_Test>>(
+                    TestFactoryImpl::<HeapSnapshotScopesTest_FunctionVarCaptured_Test>::internal_new_daced(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2648,23 +2739,31 @@ impl HeapSnapshotScopesTest_ForOfBodyScope_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let closures = HeapSnapshotScopesTest::RunJSForObject_JSArray(this as *mut HeapSnapshotScopesTest, c"function makeClosures() {\n  const closures = [];\n  for (const item of [1, 2]) {\n    const captured = {item};\n    const unused = 42;\n    closures.push(function blockInner() {\n      return captured;\n    });\n  }\n  return closures;\n}\nmakeClosures();\n".as_ptr());
+        let closures = HeapSnapshotScopesTest::RunJSForObject::<JSArray>(this as *mut HeapSnapshotScopesTest, c"function makeClosures() {\n  const closures = [];\n  for (const item of [1, 2]) {\n    const captured = {item};\n    const unused = 42;\n    closures.push(function blockInner() {\n      return captured;\n    });\n  }\n  return closures;\n}\nmakeClosures();\n".as_ptr());
         HeapSnapshotScopesTest::TakeHeapSnapshot(this as *mut HeapSnapshotScopesTest);
-        let block_inner_fn = DirectHandle_JSFunction::new_JSFunction(Cast_JSFunction_Object_Handle(
-            JSReceiver::GetElement(
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                DirectHandle_JSReceiver::new_JSArray_DirectHandle_JSArray(closures),
-                0,
-            )
-            .ToHandleChecked(),
-            SourceLocation::CurrentIfDebug(),
-        ));
-        let block_inner =
-            HeapSnapshotScopesTest::GetScopeForClosure(this as *mut HeapSnapshotScopesTest, block_inner_fn.op_deref());
+        let block_inner_fn =
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
+                Object,
+                JSFunction,
+            >(
+                JSReceiver::GetElement(
+                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    ),
+                    DirectHandle::<JSReceiver>::new_T_669::<JSArray>(closures),
+                    0,
+                )
+                .ToHandleChecked(),
+                SourceLocation::CurrentIfDebug(),
+            ));
+        let block_inner = HeapSnapshotScopesTest::GetScopeForClosure(
+            this as *mut HeapSnapshotScopesTest,
+            block_inner_fn.internal_op_deref_const_6bcd5(),
+        );
         let body_scope = (*block_inner).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_8845(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"body_scope".as_ptr(),
@@ -2692,12 +2791,12 @@ impl HeapSnapshotScopesTest_ForOfBodyScope_Test {
         }
         let captured: *const VariableDefinition = {
             rt::temp!(t_4, string);
-            string::ctor_0(t_4.p(), c"captured".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_4.p(), c"captured".as_ptr(), rt::zeroed!(allocator<i8>));
             SnapshotSourceScopeData::FindVariable(body_scope, t_4.live())
         };
         AssertUses(
             captured,
-            initializer_list_d56c {
+            initializer_list::<*const SnapshotSourceScopeData> {
                 __begin_: &[block_inner] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
                 __size_: 1,
@@ -2707,13 +2806,13 @@ impl HeapSnapshotScopesTest_ForOfBodyScope_Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t_5, string);
-                EqHelper::Compare_const_VariableDefinition(
+                EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<VariableDefinition>(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"body_scope->FindVariable(\"unused\")".as_ptr(),
                     std::ptr::null_mut::<rt::c_void>(),
                     SnapshotSourceScopeData::FindVariable(body_scope, {
-                        string::ctor_0(t_5.p(), c"unused".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_5.p(), c"unused".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_5.live()
                     }),
                 );
@@ -2741,7 +2840,7 @@ impl HeapSnapshotScopesTest_ForOfBodyScope_Test {
         let loop_scope = (*body_scope).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_8845(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"loop_scope".as_ptr(),
@@ -2771,13 +2870,13 @@ impl HeapSnapshotScopesTest_ForOfBodyScope_Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t_12, string);
-                EqHelper::Compare_const_VariableDefinition(
+                EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<VariableDefinition>(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"loop_scope->FindVariable(\"item\")".as_ptr(),
                     std::ptr::null_mut::<rt::c_void>(),
                     SnapshotSourceScopeData::FindVariable(loop_scope, {
-                        string::ctor_0(t_12.p(), c"item".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_12.p(), c"item".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_12.live()
                     }),
                 );
@@ -2804,7 +2903,7 @@ impl HeapSnapshotScopesTest_ForOfBodyScope_Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t_16, string);
-                EqHelper::Compare_const_SnapshotSourceScopeData(
+                EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<SnapshotSourceScopeData>(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"FindScopeWithContextVarInScript(body_scope, \"item\")".as_ptr(),
@@ -2813,7 +2912,7 @@ impl HeapSnapshotScopesTest_ForOfBodyScope_Test {
                         this as *const HeapSnapshotScopesTest,
                         body_scope,
                         {
-                            string::ctor_0(t_16.p(), c"item".as_ptr(), rt::zeroed!(allocator_i8));
+                            string::ctor_0(t_16.p(), c"item".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_16.live()
                         },
                     ),
@@ -2852,7 +2951,7 @@ pub unsafe fn start_HeapSnapshotScopesTest_ForOfBodyScope_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f904);
-        string::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ForOfBodyScope".as_ptr(),
@@ -2865,7 +2964,7 @@ pub unsafe fn start_HeapSnapshotScopesTest_ForOfBodyScope_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2874,16 +2973,18 @@ pub unsafe fn start_HeapSnapshotScopesTest_ForOfBodyScope_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_HeapSnapshotScopesTest(),
-            SuiteApiResolver_HeapSnapshotScopesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 550,
             ),
-            SuiteApiResolver_HeapSnapshotScopesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 550,
             ),
             unique_ptr_f904::release({
-                *t_4.p() = make_unique_d4c2();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapSnapshotScopesTest_ForOfBodyScope_Test>>(
+                    TestFactoryImpl::<HeapSnapshotScopesTest_ForOfBodyScope_Test>::internal_new_02aca(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2940,23 +3041,31 @@ impl HeapSnapshotScopesTest_ForOfIterationVariable_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let closures = HeapSnapshotScopesTest::RunJSForObject_JSArray(this as *mut HeapSnapshotScopesTest, c"function makeClosures(values) {\n  const closures = [];\n  for (const item of values) {\n    closures.push(() => item);\n  }\n  return closures;\n}\nmakeClosures([1, 2]);\n".as_ptr());
+        let closures = HeapSnapshotScopesTest::RunJSForObject::<JSArray>(this as *mut HeapSnapshotScopesTest, c"function makeClosures(values) {\n  const closures = [];\n  for (const item of values) {\n    closures.push(() => item);\n  }\n  return closures;\n}\nmakeClosures([1, 2]);\n".as_ptr());
         HeapSnapshotScopesTest::TakeHeapSnapshot(this as *mut HeapSnapshotScopesTest);
-        let arrow_fn = DirectHandle_JSFunction::new_JSFunction(Cast_JSFunction_Object_Handle(
-            JSReceiver::GetElement(
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                DirectHandle_JSReceiver::new_JSArray_DirectHandle_JSArray(closures),
-                0,
-            )
-            .ToHandleChecked(),
-            SourceLocation::CurrentIfDebug(),
-        ));
-        let arrow =
-            HeapSnapshotScopesTest::GetScopeForClosure(this as *mut HeapSnapshotScopesTest, arrow_fn.op_deref());
+        let arrow_fn =
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
+                Object,
+                JSFunction,
+            >(
+                JSReceiver::GetElement(
+                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    ),
+                    DirectHandle::<JSReceiver>::new_T_669::<JSArray>(closures),
+                    0,
+                )
+                .ToHandleChecked(),
+                SourceLocation::CurrentIfDebug(),
+            ));
+        let arrow = HeapSnapshotScopesTest::GetScopeForClosure(
+            this as *mut HeapSnapshotScopesTest,
+            arrow_fn.internal_op_deref_const_6bcd5(),
+        );
         let loop_scope = (*arrow).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_8845(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"loop_scope".as_ptr(),
@@ -2984,12 +3093,12 @@ impl HeapSnapshotScopesTest_ForOfIterationVariable_Test {
         }
         let item_var: *const VariableDefinition = {
             rt::temp!(t_4, string);
-            string::ctor_0(t_4.p(), c"item".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_4.p(), c"item".as_ptr(), rt::zeroed!(allocator<i8>));
             SnapshotSourceScopeData::FindVariable(loop_scope, t_4.live())
         };
         AssertUses(
             item_var,
-            initializer_list_d56c {
+            initializer_list::<*const SnapshotSourceScopeData> {
                 __begin_: &[arrow] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
                 __size_: 1,
@@ -3010,7 +3119,7 @@ pub unsafe fn start_HeapSnapshotScopesTest_ForOfIterationVariable_Test_test_info
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a27d);
-        string::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ForOfIterationVariable".as_ptr(),
@@ -3023,7 +3132,7 @@ pub unsafe fn start_HeapSnapshotScopesTest_ForOfIterationVariable_Test_test_info
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3032,16 +3141,18 @@ pub unsafe fn start_HeapSnapshotScopesTest_ForOfIterationVariable_Test_test_info
                 t_2.live()
             },
             GetTypeId_HeapSnapshotScopesTest(),
-            SuiteApiResolver_HeapSnapshotScopesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 586,
             ),
-            SuiteApiResolver_HeapSnapshotScopesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 586,
             ),
             unique_ptr_a27d::release({
-                *t_4.p() = make_unique_6f03();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapSnapshotScopesTest_ForOfIterationVariable_Test>>(
+                    TestFactoryImpl::<HeapSnapshotScopesTest_ForOfIterationVariable_Test>::internal_new_9600f(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3097,23 +3208,31 @@ impl HeapSnapshotScopesTest_ClassicForLoop_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let callbacks = HeapSnapshotScopesTest::RunJSForObject_JSArray(this as *mut HeapSnapshotScopesTest, c"function makeCallbacks() {\n  const callbacks = [];\n  for (let index = 0; index < 2; ++index) {\n    callbacks.push(() => index);\n  }\n  return callbacks;\n}\nmakeCallbacks();\n".as_ptr());
+        let callbacks = HeapSnapshotScopesTest::RunJSForObject::<JSArray>(this as *mut HeapSnapshotScopesTest, c"function makeCallbacks() {\n  const callbacks = [];\n  for (let index = 0; index < 2; ++index) {\n    callbacks.push(() => index);\n  }\n  return callbacks;\n}\nmakeCallbacks();\n".as_ptr());
         HeapSnapshotScopesTest::TakeHeapSnapshot(this as *mut HeapSnapshotScopesTest);
-        let arrow_fn = DirectHandle_JSFunction::new_JSFunction(Cast_JSFunction_Object_Handle(
-            JSReceiver::GetElement(
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                DirectHandle_JSReceiver::new_JSArray_DirectHandle_JSArray(callbacks),
-                0,
-            )
-            .ToHandleChecked(),
-            SourceLocation::CurrentIfDebug(),
-        ));
-        let arrow =
-            HeapSnapshotScopesTest::GetScopeForClosure(this as *mut HeapSnapshotScopesTest, arrow_fn.op_deref());
+        let arrow_fn =
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
+                Object,
+                JSFunction,
+            >(
+                JSReceiver::GetElement(
+                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    ),
+                    DirectHandle::<JSReceiver>::new_T_669::<JSArray>(callbacks),
+                    0,
+                )
+                .ToHandleChecked(),
+                SourceLocation::CurrentIfDebug(),
+            ));
+        let arrow = HeapSnapshotScopesTest::GetScopeForClosure(
+            this as *mut HeapSnapshotScopesTest,
+            arrow_fn.internal_op_deref_const_6bcd5(),
+        );
         let loop_body_scope = (*arrow).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_8845(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"loop_body_scope".as_ptr(),
@@ -3141,14 +3260,14 @@ impl HeapSnapshotScopesTest_ClassicForLoop_Test {
         }
         let index_var: *const VariableDefinition = {
             rt::temp!(t_4, string);
-            string::ctor_0(t_4.p(), c"index".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_4.p(), c"index".as_ptr(), rt::zeroed!(allocator<i8>));
             SnapshotSourceScopeData::FindVariable(loop_body_scope, t_4.live())
         };
         // The iteration scope itself uses index (in condition/update), and the
         // inner arrow closure also uses index.
         AssertUses(
             index_var,
-            initializer_list_d56c {
+            initializer_list::<*const SnapshotSourceScopeData> {
                 __begin_: &[loop_body_scope, loop_body_scope, arrow] as *const [*const SnapshotSourceScopeData; 3]
                     as *const *const SnapshotSourceScopeData,
                 __size_: 3,
@@ -3169,7 +3288,7 @@ pub unsafe fn start_HeapSnapshotScopesTest_ClassicForLoop_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5c69);
-        string::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ClassicForLoop".as_ptr(),
@@ -3182,7 +3301,7 @@ pub unsafe fn start_HeapSnapshotScopesTest_ClassicForLoop_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3191,16 +3310,18 @@ pub unsafe fn start_HeapSnapshotScopesTest_ClassicForLoop_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_HeapSnapshotScopesTest(),
-            SuiteApiResolver_HeapSnapshotScopesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 609,
             ),
-            SuiteApiResolver_HeapSnapshotScopesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 609,
             ),
             unique_ptr_5c69::release({
-                *t_4.p() = make_unique_5a7f();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapSnapshotScopesTest_ClassicForLoop_Test>>(
+                    TestFactoryImpl::<HeapSnapshotScopesTest_ClassicForLoop_Test>::internal_new_2141c(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3258,12 +3379,14 @@ impl HeapSnapshotScopesTest_Catch_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let inner_fn = HeapSnapshotScopesTest::RunJSForClosure(this as *mut HeapSnapshotScopesTest, c"function makeHandler() {\n  try {\n    throw new Error('boom');\n  } catch (error) {\n    const detail = error.message;\n    const unused = 42;\n    return function inner() {\n      return [error, detail];\n    };\n  }\n}\nmakeHandler();\n".as_ptr());
         HeapSnapshotScopesTest::TakeHeapSnapshot(this as *mut HeapSnapshotScopesTest);
-        let inner =
-            HeapSnapshotScopesTest::GetScopeForClosure(this as *mut HeapSnapshotScopesTest, inner_fn.op_deref());
+        let inner = HeapSnapshotScopesTest::GetScopeForClosure(
+            this as *mut HeapSnapshotScopesTest,
+            inner_fn.internal_op_deref_const_6bcd5(),
+        );
         let catch_block = (*inner).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_8845(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"catch_block".as_ptr(),
@@ -3292,7 +3415,7 @@ impl HeapSnapshotScopesTest_Catch_Test {
         let catch_scope = (*catch_block).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_8845(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"catch_scope".as_ptr(),
@@ -3322,13 +3445,13 @@ impl HeapSnapshotScopesTest_Catch_Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t_7, string);
-                EqHelper::Compare_const_VariableDefinition(
+                EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<VariableDefinition>(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"catch_block->FindVariable(\"unused\")".as_ptr(),
                     std::ptr::null_mut::<rt::c_void>(),
                     SnapshotSourceScopeData::FindVariable(catch_block, {
-                        string::ctor_0(t_7.p(), c"unused".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_7.p(), c"unused".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_7.live()
                     }),
                 );
@@ -3353,17 +3476,17 @@ impl HeapSnapshotScopesTest_Catch_Test {
         }
         let error_var: *const VariableDefinition = {
             rt::temp!(t_11, string);
-            string::ctor_0(t_11.p(), c"error".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_11.p(), c"error".as_ptr(), rt::zeroed!(allocator<i8>));
             SnapshotSourceScopeData::FindVariable(catch_scope, t_11.live())
         };
         let detail_var: *const VariableDefinition = {
             rt::temp!(t_12, string);
-            string::ctor_0(t_12.p(), c"detail".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_12.p(), c"detail".as_ptr(), rt::zeroed!(allocator<i8>));
             SnapshotSourceScopeData::FindVariable(catch_block, t_12.live())
         };
         AssertUses(
             error_var,
-            initializer_list_d56c {
+            initializer_list::<*const SnapshotSourceScopeData> {
                 __begin_: &[catch_block, inner] as *const [*const SnapshotSourceScopeData; 2]
                     as *const *const SnapshotSourceScopeData,
                 __size_: 2,
@@ -3371,7 +3494,7 @@ impl HeapSnapshotScopesTest_Catch_Test {
         );
         AssertUses(
             detail_var,
-            initializer_list_d56c {
+            initializer_list::<*const SnapshotSourceScopeData> {
                 __begin_: &[inner] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
                 __size_: 1,
@@ -3392,7 +3515,7 @@ pub unsafe fn start_HeapSnapshotScopesTest_Catch_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_c3cd_cc3cd);
-        string::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Catch".as_ptr(),
@@ -3405,7 +3528,7 @@ pub unsafe fn start_HeapSnapshotScopesTest_Catch_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3414,16 +3537,19 @@ pub unsafe fn start_HeapSnapshotScopesTest_Catch_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_HeapSnapshotScopesTest(),
-            SuiteApiResolver_HeapSnapshotScopesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 635,
             ),
-            SuiteApiResolver_HeapSnapshotScopesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 635,
             ),
             __Cr_unique_ptr_c3cd_cc3cd::release({
-                *t_4.p() = make_unique_c927();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapSnapshotScopesTest_Catch_Test>>(TestFactoryImpl::<
+                    HeapSnapshotScopesTest_Catch_Test,
+                >::internal_new_50b05(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3481,12 +3607,14 @@ impl HeapSnapshotScopesTest_NestedFunctions_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let nested_inner_fn = HeapSnapshotScopesTest::RunJSForClosure(this as *mut HeapSnapshotScopesTest, c"function outer() {\n  let outerCaptured = 1;\n  return function inner() {\n    let innerCaptured = 2;\n    return function nested_inner() {\n      return outerCaptured + innerCaptured;\n    };\n  };\n}\nouter()();\n".as_ptr());
         HeapSnapshotScopesTest::TakeHeapSnapshot(this as *mut HeapSnapshotScopesTest);
-        let nested_inner =
-            HeapSnapshotScopesTest::GetScopeForClosure(this as *mut HeapSnapshotScopesTest, nested_inner_fn.op_deref());
+        let nested_inner = HeapSnapshotScopesTest::GetScopeForClosure(
+            this as *mut HeapSnapshotScopesTest,
+            nested_inner_fn.internal_op_deref_const_6bcd5(),
+        );
         let inner = (*nested_inner).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_8845(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"inner".as_ptr(),
@@ -3515,7 +3643,7 @@ impl HeapSnapshotScopesTest_NestedFunctions_Test {
         let outer = (*inner).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_8845(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"outer".as_ptr(),
@@ -3543,18 +3671,18 @@ impl HeapSnapshotScopesTest_NestedFunctions_Test {
         }
         let outer_captured: *const VariableDefinition = {
             rt::temp!(t_7, string);
-            string::ctor_0(t_7.p(), c"outerCaptured".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_7.p(), c"outerCaptured".as_ptr(), rt::zeroed!(allocator<i8>));
             SnapshotSourceScopeData::FindVariable(outer, t_7.live())
         };
         let inner_captured: *const VariableDefinition = {
             rt::temp!(t_8, string);
-            string::ctor_0(t_8.p(), c"innerCaptured".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_8.p(), c"innerCaptured".as_ptr(), rt::zeroed!(allocator<i8>));
             SnapshotSourceScopeData::FindVariable(inner, t_8.live())
         };
         // inner does not use outerCaptured directly; nested_inner uses both.
         AssertUses(
             outer_captured,
-            initializer_list_d56c {
+            initializer_list::<*const SnapshotSourceScopeData> {
                 __begin_: &[nested_inner] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
                 __size_: 1,
@@ -3562,7 +3690,7 @@ impl HeapSnapshotScopesTest_NestedFunctions_Test {
         );
         AssertUses(
             inner_captured,
-            initializer_list_d56c {
+            initializer_list::<*const SnapshotSourceScopeData> {
                 __begin_: &[nested_inner] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
                 __size_: 1,
@@ -3583,7 +3711,7 @@ pub unsafe fn start_HeapSnapshotScopesTest_NestedFunctions_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ebbb);
-        string::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NestedFunctions".as_ptr(),
@@ -3596,7 +3724,7 @@ pub unsafe fn start_HeapSnapshotScopesTest_NestedFunctions_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3605,16 +3733,18 @@ pub unsafe fn start_HeapSnapshotScopesTest_NestedFunctions_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_HeapSnapshotScopesTest(),
-            SuiteApiResolver_HeapSnapshotScopesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 669,
             ),
-            SuiteApiResolver_HeapSnapshotScopesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 669,
             ),
             unique_ptr_ebbb::release({
-                *t_4.p() = make_unique_9ff4();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapSnapshotScopesTest_NestedFunctions_Test>>(
+                    TestFactoryImpl::<HeapSnapshotScopesTest_NestedFunctions_Test>::internal_new_ca1b4(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3674,13 +3804,15 @@ impl HeapSnapshotScopesTest_BlockAndShadowingNoContextUses_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let inner_fn = HeapSnapshotScopesTest::RunJSForClosure(this as *mut HeapSnapshotScopesTest, c"function outer() {\n  let value = 1;\n  { value++; }\n  return function inner(value) {\n    return value;\n  };\n}\nouter();\n".as_ptr());
         HeapSnapshotScopesTest::TakeHeapSnapshot(this as *mut HeapSnapshotScopesTest);
-        let inner =
-            HeapSnapshotScopesTest::GetScopeForClosure(this as *mut HeapSnapshotScopesTest, inner_fn.op_deref());
+        let inner = HeapSnapshotScopesTest::GetScopeForClosure(
+            this as *mut HeapSnapshotScopesTest,
+            inner_fn.internal_op_deref_const_6bcd5(),
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t_1, string);
-                EqHelper::Compare_const_SnapshotSourceScopeData(
+                EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<SnapshotSourceScopeData>(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"FindScopeWithContextVarInScript(inner, \"value\")".as_ptr(),
@@ -3689,7 +3821,7 @@ impl HeapSnapshotScopesTest_BlockAndShadowingNoContextUses_Test {
                         this as *const HeapSnapshotScopesTest,
                         inner,
                         {
-                            string::ctor_0(t_1.p(), c"value".as_ptr(), rt::zeroed!(allocator_i8));
+                            string::ctor_0(t_1.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_1.live()
                         },
                     ),
@@ -3729,7 +3861,7 @@ pub unsafe fn start_HeapSnapshotScopesTest_BlockAndShadowingNoContextUses_Test_t
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_84a0);
-        string::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BlockAndShadowingNoContextUses".as_ptr(),
@@ -3742,7 +3874,7 @@ pub unsafe fn start_HeapSnapshotScopesTest_BlockAndShadowingNoContextUses_Test_t
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3751,16 +3883,20 @@ pub unsafe fn start_HeapSnapshotScopesTest_BlockAndShadowingNoContextUses_Test_t
                 t_2.live()
             },
             GetTypeId_HeapSnapshotScopesTest(),
-            SuiteApiResolver_HeapSnapshotScopesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 702,
             ),
-            SuiteApiResolver_HeapSnapshotScopesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 702,
             ),
             unique_ptr_84a0::release({
-                *t_4.p() = make_unique_0ff6();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<HeapSnapshotScopesTest_BlockAndShadowingNoContextUses_Test>,
+                >(TestFactoryImpl::<
+                    HeapSnapshotScopesTest_BlockAndShadowingNoContextUses_Test,
+                >::internal_new_c97fc());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3818,12 +3954,14 @@ impl HeapSnapshotScopesTest_ShadowingCaptured_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let arrow_fn = HeapSnapshotScopesTest::RunJSForClosure(this as *mut HeapSnapshotScopesTest, c"function outer() {\n  let value = 1;\n  function inner(value) {\n    return () => value;\n  }\n  return inner(2);\n}\nouter();\n".as_ptr());
         HeapSnapshotScopesTest::TakeHeapSnapshot(this as *mut HeapSnapshotScopesTest);
-        let arrow =
-            HeapSnapshotScopesTest::GetScopeForClosure(this as *mut HeapSnapshotScopesTest, arrow_fn.op_deref());
+        let arrow = HeapSnapshotScopesTest::GetScopeForClosure(
+            this as *mut HeapSnapshotScopesTest,
+            arrow_fn.internal_op_deref_const_6bcd5(),
+        );
         let inner = (*arrow).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_8845(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"inner".as_ptr(),
@@ -3852,7 +3990,7 @@ impl HeapSnapshotScopesTest_ShadowingCaptured_Test {
         let outer = (*inner).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_8845(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"outer".as_ptr(),
@@ -3882,13 +4020,13 @@ impl HeapSnapshotScopesTest_ShadowingCaptured_Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t_7, string);
-                EqHelper::Compare_const_VariableDefinition(
+                EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<VariableDefinition>(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"outer->FindVariable(\"value\")".as_ptr(),
                     std::ptr::null_mut::<rt::c_void>(),
                     SnapshotSourceScopeData::FindVariable(outer, {
-                        string::ctor_0(t_7.p(), c"value".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_7.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_7.live()
                     }),
                 );
@@ -3913,12 +4051,12 @@ impl HeapSnapshotScopesTest_ShadowingCaptured_Test {
         }
         let value_var: *const VariableDefinition = {
             rt::temp!(t_11, string);
-            string::ctor_0(t_11.p(), c"value".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_11.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
             SnapshotSourceScopeData::FindVariable(inner, t_11.live())
         };
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_35ed(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<VariableDefinition>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"value_var".as_ptr(),
@@ -3946,7 +4084,7 @@ impl HeapSnapshotScopesTest_ShadowingCaptured_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_c0da(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"inner".as_ptr(),
                 c"arrow->parent".as_ptr(),
@@ -3973,7 +4111,7 @@ impl HeapSnapshotScopesTest_ShadowingCaptured_Test {
         }
         AssertUses(
             value_var,
-            initializer_list_d56c {
+            initializer_list::<*const SnapshotSourceScopeData> {
                 __begin_: &[arrow] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
                 __size_: 1,
@@ -3994,7 +4132,7 @@ pub unsafe fn start_HeapSnapshotScopesTest_ShadowingCaptured_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3a8b);
-        string::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ShadowingCaptured".as_ptr(),
@@ -4007,7 +4145,7 @@ pub unsafe fn start_HeapSnapshotScopesTest_ShadowingCaptured_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4016,16 +4154,18 @@ pub unsafe fn start_HeapSnapshotScopesTest_ShadowingCaptured_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_HeapSnapshotScopesTest(),
-            SuiteApiResolver_HeapSnapshotScopesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 721,
             ),
-            SuiteApiResolver_HeapSnapshotScopesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 721,
             ),
             unique_ptr_3a8b::release({
-                *t_4.p() = make_unique_6edc();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapSnapshotScopesTest_ShadowingCaptured_Test>>(
+                    TestFactoryImpl::<HeapSnapshotScopesTest_ShadowingCaptured_Test>::internal_new_11e38(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4081,7 +4221,7 @@ impl HeapSnapshotScopesTest_ClassMethods_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, c"function outer() {\n  let instanceCaptured = 1;\n  let staticCaptured = 2;\n  let unused = 3;\n  class Target {\n    instanceMethod() {\n      return instanceCaptured;\n    }\n    static staticMethod() {\n      return staticCaptured;\n    }\n  }\n  return Target;\n}\nvar Target = outer();\n".as_ptr());
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"function outer() {\n  let instanceCaptured = 1;\n  let staticCaptured = 2;\n  let unused = 3;\n  class Target {\n    instanceMethod() {\n      return instanceCaptured;\n    }\n    static staticMethod() {\n      return staticCaptured;\n    }\n  }\n  return Target;\n}\nvar Target = outer();\n".as_ptr());
         let instance_method_fn = HeapSnapshotScopesTest::RunJSForClosure(
             this as *mut HeapSnapshotScopesTest,
             c"new Target().instanceMethod".as_ptr(),
@@ -4093,11 +4233,11 @@ impl HeapSnapshotScopesTest_ClassMethods_Test {
         HeapSnapshotScopesTest::TakeHeapSnapshot(this as *mut HeapSnapshotScopesTest);
         let instance_method = HeapSnapshotScopesTest::GetScopeForClosure(
             this as *mut HeapSnapshotScopesTest,
-            instance_method_fn.op_deref(),
+            instance_method_fn.internal_op_deref_const_6bcd5(),
         );
         let static_method = HeapSnapshotScopesTest::GetScopeForClosure(
             this as *mut HeapSnapshotScopesTest,
-            static_method_fn.op_deref(),
+            static_method_fn.internal_op_deref_const_6bcd5(),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -4128,7 +4268,7 @@ impl HeapSnapshotScopesTest_ClassMethods_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_c0da(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"instance_method->parent".as_ptr(),
                 c"static_method->parent".as_ptr(),
@@ -4156,7 +4296,7 @@ impl HeapSnapshotScopesTest_ClassMethods_Test {
         let class_scope = (*instance_method).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_8845(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"class_scope".as_ptr(),
@@ -4185,7 +4325,7 @@ impl HeapSnapshotScopesTest_ClassMethods_Test {
         let outer = (*class_scope).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_8845(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"outer".as_ptr(),
@@ -4213,25 +4353,25 @@ impl HeapSnapshotScopesTest_ClassMethods_Test {
         }
         let instance_captured: *const VariableDefinition = {
             rt::temp!(t_13, string);
-            string::ctor_0(t_13.p(), c"instanceCaptured".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_13.p(), c"instanceCaptured".as_ptr(), rt::zeroed!(allocator<i8>));
             SnapshotSourceScopeData::FindVariable(outer, t_13.live())
         };
         let static_captured: *const VariableDefinition = {
             rt::temp!(t_14, string);
-            string::ctor_0(t_14.p(), c"staticCaptured".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_14.p(), c"staticCaptured".as_ptr(), rt::zeroed!(allocator<i8>));
             SnapshotSourceScopeData::FindVariable(outer, t_14.live())
         };
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t_15, string);
-                EqHelper::Compare_const_VariableDefinition(
+                EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<VariableDefinition>(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"outer->FindVariable(\"unused\")".as_ptr(),
                     std::ptr::null_mut::<rt::c_void>(),
                     SnapshotSourceScopeData::FindVariable(outer, {
-                        string::ctor_0(t_15.p(), c"unused".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_15.p(), c"unused".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_15.live()
                     }),
                 );
@@ -4256,7 +4396,7 @@ impl HeapSnapshotScopesTest_ClassMethods_Test {
         }
         AssertUses(
             instance_captured,
-            initializer_list_d56c {
+            initializer_list::<*const SnapshotSourceScopeData> {
                 __begin_: &[instance_method] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
                 __size_: 1,
@@ -4264,7 +4404,7 @@ impl HeapSnapshotScopesTest_ClassMethods_Test {
         );
         AssertUses(
             static_captured,
-            initializer_list_d56c {
+            initializer_list::<*const SnapshotSourceScopeData> {
                 __begin_: &[static_method] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
                 __size_: 1,
@@ -4284,47 +4424,50 @@ impl HeapSnapshotScopesTest_ClassMethods_Test {
 pub static HeapSnapshotScopesTest_ClassMethods_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_HeapSnapshotScopesTest_ClassMethods_Test_test_info_() {
-    *HeapSnapshotScopesTest_ClassMethods_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_d145_3d145);
-        string::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"ClassMethods".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *HeapSnapshotScopesTest_ClassMethods_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, __Cr_unique_ptr_d145_3d145);
+            string::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"ClassMethods".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        748,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_HeapSnapshotScopesTest(),
+                SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                     748,
-                );
-                t_2.live()
-            },
-            GetTypeId_HeapSnapshotScopesTest(),
-            SuiteApiResolver_HeapSnapshotScopesTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                748,
-            ),
-            SuiteApiResolver_HeapSnapshotScopesTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                748,
-            ),
-            __Cr_unique_ptr_d145_3d145::release({
-                *t_4.p() = make_unique_9965();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
+                    748,
+                ),
+                __Cr_unique_ptr_d145_3d145::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapSnapshotScopesTest_ClassMethods_Test>>(
+                        TestFactoryImpl::<HeapSnapshotScopesTest_ClassMethods_Test>::internal_new_ef88a(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl HeapSnapshotScopesTest_ClassMethods_Test {
@@ -4379,12 +4522,14 @@ impl HeapSnapshotScopesTest_ClassFieldInitializer_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let arrow = HeapSnapshotScopesTest::RunJSForClosure(this as *mut HeapSnapshotScopesTest, c"class Target {\n  instanceField = (() => {\n    let captured = 1;\n    let unused = 2;\n    return () => captured;\n  })();\n}\nnew Target().instanceField;\n".as_ptr());
         HeapSnapshotScopesTest::TakeHeapSnapshot(this as *mut HeapSnapshotScopesTest);
-        let inner_arrow =
-            HeapSnapshotScopesTest::GetScopeForClosure(this as *mut HeapSnapshotScopesTest, arrow.op_deref());
+        let inner_arrow = HeapSnapshotScopesTest::GetScopeForClosure(
+            this as *mut HeapSnapshotScopesTest,
+            arrow.internal_op_deref_const_6bcd5(),
+        );
         let iife = (*inner_arrow).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_8845(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"iife".as_ptr(),
@@ -4412,20 +4557,20 @@ impl HeapSnapshotScopesTest_ClassFieldInitializer_Test {
         }
         let captured: *const VariableDefinition = {
             rt::temp!(t_4, string);
-            string::ctor_0(t_4.p(), c"captured".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_4.p(), c"captured".as_ptr(), rt::zeroed!(allocator<i8>));
             SnapshotSourceScopeData::FindVariable(iife, t_4.live())
         };
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t_5, string);
-                EqHelper::Compare_const_VariableDefinition(
+                EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<VariableDefinition>(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"iife->FindVariable(\"unused\")".as_ptr(),
                     std::ptr::null_mut::<rt::c_void>(),
                     SnapshotSourceScopeData::FindVariable(iife, {
-                        string::ctor_0(t_5.p(), c"unused".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_5.p(), c"unused".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_5.live()
                     }),
                 );
@@ -4450,7 +4595,7 @@ impl HeapSnapshotScopesTest_ClassFieldInitializer_Test {
         }
         AssertUses(
             captured,
-            initializer_list_d56c {
+            initializer_list::<*const SnapshotSourceScopeData> {
                 __begin_: &[inner_arrow] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
                 __size_: 1,
@@ -4468,7 +4613,7 @@ pub unsafe fn start_HeapSnapshotScopesTest_ClassFieldInitializer_Test_test_info_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_aa82);
-        string::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ClassFieldInitializer".as_ptr(),
@@ -4481,7 +4626,7 @@ pub unsafe fn start_HeapSnapshotScopesTest_ClassFieldInitializer_Test_test_info_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4490,16 +4635,18 @@ pub unsafe fn start_HeapSnapshotScopesTest_ClassFieldInitializer_Test_test_info_
                 t_2.live()
             },
             GetTypeId_HeapSnapshotScopesTest(),
-            SuiteApiResolver_HeapSnapshotScopesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 797,
             ),
-            SuiteApiResolver_HeapSnapshotScopesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 797,
             ),
             unique_ptr_aa82::release({
-                *t_4.p() = make_unique_5594();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapSnapshotScopesTest_ClassFieldInitializer_Test>>(
+                    TestFactoryImpl::<HeapSnapshotScopesTest_ClassFieldInitializer_Test>::internal_new_1333c(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4556,17 +4703,19 @@ impl HeapSnapshotScopesTest_ClassPrivateFields_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, c"function outer() {\n  let outerCaptured = 1;\n  let outerUnused = 2;\n  class Target {\n    #x = 10;\n    #y = 20;\n    method() {\n      return this.#x + outerCaptured;\n    }\n  }\n  return Target;\n}\nvar Target = outer();\n".as_ptr());
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"function outer() {\n  let outerCaptured = 1;\n  let outerUnused = 2;\n  class Target {\n    #x = 10;\n    #y = 20;\n    method() {\n      return this.#x + outerCaptured;\n    }\n  }\n  return Target;\n}\nvar Target = outer();\n".as_ptr());
         let method_fn = HeapSnapshotScopesTest::RunJSForClosure(
             this as *mut HeapSnapshotScopesTest,
             c"new Target().method".as_ptr(),
         );
         HeapSnapshotScopesTest::TakeHeapSnapshot(this as *mut HeapSnapshotScopesTest);
-        let method_scope =
-            HeapSnapshotScopesTest::GetScopeForClosure(this as *mut HeapSnapshotScopesTest, method_fn.op_deref());
+        let method_scope = HeapSnapshotScopesTest::GetScopeForClosure(
+            this as *mut HeapSnapshotScopesTest,
+            method_fn.internal_op_deref_const_6bcd5(),
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_8845(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"method_scope".as_ptr(),
@@ -4595,7 +4744,7 @@ impl HeapSnapshotScopesTest_ClassPrivateFields_Test {
         let class_scope = (*method_scope).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_8845(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"class_scope".as_ptr(),
@@ -4624,7 +4773,7 @@ impl HeapSnapshotScopesTest_ClassPrivateFields_Test {
         let outer_scope = (*class_scope).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_8845(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"outer_scope".as_ptr(),
@@ -4652,12 +4801,12 @@ impl HeapSnapshotScopesTest_ClassPrivateFields_Test {
         }
         let outer_captured: *const VariableDefinition = {
             rt::temp!(t_10, string);
-            string::ctor_0(t_10.p(), c"outerCaptured".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_10.p(), c"outerCaptured".as_ptr(), rt::zeroed!(allocator<i8>));
             SnapshotSourceScopeData::FindVariable(outer_scope, t_10.live())
         };
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_35ed(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<VariableDefinition>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"outer_captured".as_ptr(),
@@ -4687,13 +4836,13 @@ impl HeapSnapshotScopesTest_ClassPrivateFields_Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t_14, string);
-                EqHelper::Compare_const_VariableDefinition(
+                EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<VariableDefinition>(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"class_scope->FindVariable(\"#x\")".as_ptr(),
                     std::ptr::null_mut::<rt::c_void>(),
                     SnapshotSourceScopeData::FindVariable(class_scope, {
-                        string::ctor_0(t_14.p(), c"#x".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_14.p(), c"#x".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_14.live()
                     }),
                 );
@@ -4720,13 +4869,13 @@ impl HeapSnapshotScopesTest_ClassPrivateFields_Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t_18, string);
-                EqHelper::Compare_const_VariableDefinition(
+                EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<VariableDefinition>(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"class_scope->FindVariable(\"#y\")".as_ptr(),
                     std::ptr::null_mut::<rt::c_void>(),
                     SnapshotSourceScopeData::FindVariable(class_scope, {
-                        string::ctor_0(t_18.p(), c"#y".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_18.p(), c"#y".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_18.live()
                     }),
                 );
@@ -4751,7 +4900,7 @@ impl HeapSnapshotScopesTest_ClassPrivateFields_Test {
         }
         AssertUses(
             outer_captured,
-            initializer_list_d56c {
+            initializer_list::<*const SnapshotSourceScopeData> {
                 __begin_: &[method_scope] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
                 __size_: 1,
@@ -4772,7 +4921,7 @@ pub unsafe fn start_HeapSnapshotScopesTest_ClassPrivateFields_Test_test_info_() 
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a051);
-        string::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ClassPrivateFields".as_ptr(),
@@ -4785,7 +4934,7 @@ pub unsafe fn start_HeapSnapshotScopesTest_ClassPrivateFields_Test_test_info_() 
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4794,16 +4943,18 @@ pub unsafe fn start_HeapSnapshotScopesTest_ClassPrivateFields_Test_test_info_() 
                 t_2.live()
             },
             GetTypeId_HeapSnapshotScopesTest(),
-            SuiteApiResolver_HeapSnapshotScopesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 820,
             ),
-            SuiteApiResolver_HeapSnapshotScopesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 820,
             ),
             unique_ptr_a051::release({
-                *t_4.p() = make_unique_0e7a();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapSnapshotScopesTest_ClassPrivateFields_Test>>(
+                    TestFactoryImpl::<HeapSnapshotScopesTest_ClassPrivateFields_Test>::internal_new_3cd1b(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4862,12 +5013,14 @@ impl HeapSnapshotScopesTest_DestructuringCaptured_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let arrow = HeapSnapshotScopesTest::RunJSForClosure(this as *mut HeapSnapshotScopesTest, c"function outer() {\n  let {a, b: [c], d = 4} = {a: 1, b: [2]};\n  let unused = 5;\n  return () => a + c + d;\n}\nouter();\n".as_ptr());
         HeapSnapshotScopesTest::TakeHeapSnapshot(this as *mut HeapSnapshotScopesTest);
-        let arrow_scope =
-            HeapSnapshotScopesTest::GetScopeForClosure(this as *mut HeapSnapshotScopesTest, arrow.op_deref());
+        let arrow_scope = HeapSnapshotScopesTest::GetScopeForClosure(
+            this as *mut HeapSnapshotScopesTest,
+            arrow.internal_op_deref_const_6bcd5(),
+        );
         let outer = (*arrow_scope).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_8845(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"outer".as_ptr(),
@@ -4895,30 +5048,30 @@ impl HeapSnapshotScopesTest_DestructuringCaptured_Test {
         }
         let a_var: *const VariableDefinition = {
             rt::temp!(t_4, string);
-            string::ctor_0(t_4.p(), c"a".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_4.p(), c"a".as_ptr(), rt::zeroed!(allocator<i8>));
             SnapshotSourceScopeData::FindVariable(outer, t_4.live())
         };
         let c_var: *const VariableDefinition = {
             rt::temp!(t_5, string);
-            string::ctor_0(t_5.p(), c"c".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_5.p(), c"c".as_ptr(), rt::zeroed!(allocator<i8>));
             SnapshotSourceScopeData::FindVariable(outer, t_5.live())
         };
         let d_var: *const VariableDefinition = {
             rt::temp!(t_6, string);
-            string::ctor_0(t_6.p(), c"d".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_6.p(), c"d".as_ptr(), rt::zeroed!(allocator<i8>));
             SnapshotSourceScopeData::FindVariable(outer, t_6.live())
         };
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t_7, string);
-                EqHelper::Compare_const_VariableDefinition(
+                EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<VariableDefinition>(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"outer->FindVariable(\"unused\")".as_ptr(),
                     std::ptr::null_mut::<rt::c_void>(),
                     SnapshotSourceScopeData::FindVariable(outer, {
-                        string::ctor_0(t_7.p(), c"unused".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_7.p(), c"unused".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_7.live()
                     }),
                 );
@@ -4943,7 +5096,7 @@ impl HeapSnapshotScopesTest_DestructuringCaptured_Test {
         }
         AssertUses(
             a_var,
-            initializer_list_d56c {
+            initializer_list::<*const SnapshotSourceScopeData> {
                 __begin_: &[arrow_scope] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
                 __size_: 1,
@@ -4951,7 +5104,7 @@ impl HeapSnapshotScopesTest_DestructuringCaptured_Test {
         );
         AssertUses(
             c_var,
-            initializer_list_d56c {
+            initializer_list::<*const SnapshotSourceScopeData> {
                 __begin_: &[arrow_scope] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
                 __size_: 1,
@@ -4959,7 +5112,7 @@ impl HeapSnapshotScopesTest_DestructuringCaptured_Test {
         );
         AssertUses(
             d_var,
-            initializer_list_d56c {
+            initializer_list::<*const SnapshotSourceScopeData> {
                 __begin_: &[arrow_scope] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
                 __size_: 1,
@@ -4977,7 +5130,7 @@ pub unsafe fn start_HeapSnapshotScopesTest_DestructuringCaptured_Test_test_info_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_98ae);
-        string::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DestructuringCaptured".as_ptr(),
@@ -4990,7 +5143,7 @@ pub unsafe fn start_HeapSnapshotScopesTest_DestructuringCaptured_Test_test_info_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4999,16 +5152,18 @@ pub unsafe fn start_HeapSnapshotScopesTest_DestructuringCaptured_Test_test_info_
                 t_2.live()
             },
             GetTypeId_HeapSnapshotScopesTest(),
-            SuiteApiResolver_HeapSnapshotScopesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 862,
             ),
-            SuiteApiResolver_HeapSnapshotScopesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 862,
             ),
             unique_ptr_98ae::release({
-                *t_4.p() = __Cr_make_unique_5be4_712_25be4();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapSnapshotScopesTest_DestructuringCaptured_Test>>(
+                    TestFactoryImpl::<HeapSnapshotScopesTest_DestructuringCaptured_Test>::internal_new_f001e(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -5076,11 +5231,13 @@ impl HeapSnapshotScopesTest_ModuleScope_Test {
             c"innerFn".as_ptr(),
         );
         HeapSnapshotScopesTest::TakeHeapSnapshot(this as *mut HeapSnapshotScopesTest);
-        let outer_scope =
-            HeapSnapshotScopesTest::GetScopeForClosure(this as *mut HeapSnapshotScopesTest, outer_fn.op_deref());
+        let outer_scope = HeapSnapshotScopesTest::GetScopeForClosure(
+            this as *mut HeapSnapshotScopesTest,
+            outer_fn.internal_op_deref_const_6bcd5(),
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_8845(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"outer_scope".as_ptr(),
@@ -5106,11 +5263,13 @@ impl HeapSnapshotScopesTest_ModuleScope_Test {
                 return;
             }
         }
-        let inner_scope =
-            HeapSnapshotScopesTest::GetScopeForClosure(this as *mut HeapSnapshotScopesTest, inner_fn.op_deref());
+        let inner_scope = HeapSnapshotScopesTest::GetScopeForClosure(
+            this as *mut HeapSnapshotScopesTest,
+            inner_fn.internal_op_deref_const_6bcd5(),
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_8845(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"inner_scope".as_ptr(),
@@ -5139,7 +5298,7 @@ impl HeapSnapshotScopesTest_ModuleScope_Test {
         let module_scope = (*outer_scope).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_8845(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"module_scope".as_ptr(),
@@ -5221,7 +5380,7 @@ impl HeapSnapshotScopesTest_ModuleScope_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_const_SnapshotSourceScopeData(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"module_scope->parent".as_ptr(),
@@ -5248,7 +5407,7 @@ impl HeapSnapshotScopesTest_ModuleScope_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_c0da(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"outer_scope".as_ptr(),
                 c"inner_scope->parent".as_ptr(),
@@ -5275,12 +5434,12 @@ impl HeapSnapshotScopesTest_ModuleScope_Test {
         }
         let module_var: *const VariableDefinition = {
             rt::temp!(t_22, string);
-            string::ctor_0(t_22.p(), c"moduleVar".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_22.p(), c"moduleVar".as_ptr(), rt::zeroed!(allocator<i8>));
             SnapshotSourceScopeData::FindVariable(module_scope, t_22.live())
         };
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_35ed(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<VariableDefinition>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"module_var".as_ptr(),
@@ -5335,7 +5494,7 @@ impl HeapSnapshotScopesTest_ModuleScope_Test {
         }
         AssertUses(
             module_var,
-            initializer_list_d56c {
+            initializer_list::<*const SnapshotSourceScopeData> {
                 __begin_: &[inner_scope] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
                 __size_: 1,
@@ -5343,12 +5502,12 @@ impl HeapSnapshotScopesTest_ModuleScope_Test {
         );
         let outer_var: *const VariableDefinition = {
             rt::temp!(t_29, string);
-            string::ctor_0(t_29.p(), c"outerVar".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_29.p(), c"outerVar".as_ptr(), rt::zeroed!(allocator<i8>));
             SnapshotSourceScopeData::FindVariable(outer_scope, t_29.live())
         };
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_35ed(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<VariableDefinition>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"outer_var".as_ptr(),
@@ -5403,7 +5562,7 @@ impl HeapSnapshotScopesTest_ModuleScope_Test {
         }
         AssertUses(
             outer_var,
-            initializer_list_d56c {
+            initializer_list::<*const SnapshotSourceScopeData> {
                 __begin_: &[inner_scope] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
                 __size_: 1,
@@ -5413,13 +5572,13 @@ impl HeapSnapshotScopesTest_ModuleScope_Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t_36, string);
-                EqHelper::Compare_const_VariableDefinition(
+                EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<VariableDefinition>(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"module_scope->FindVariable(\"unused\")".as_ptr(),
                     std::ptr::null_mut::<rt::c_void>(),
                     SnapshotSourceScopeData::FindVariable(module_scope, {
-                        string::ctor_0(t_36.p(), c"unused".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_36.p(), c"unused".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_36.live()
                     }),
                 );
@@ -5456,47 +5615,50 @@ impl HeapSnapshotScopesTest_ModuleScope_Test {
 pub static HeapSnapshotScopesTest_ModuleScope_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_HeapSnapshotScopesTest_ModuleScope_Test_test_info_() {
-    *HeapSnapshotScopesTest_ModuleScope_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_5b92);
-        string::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"ModuleScope".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *HeapSnapshotScopesTest_ModuleScope_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_5b92);
+            string::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"ModuleScope".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        888,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_HeapSnapshotScopesTest(),
+                SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                     888,
-                );
-                t_2.live()
-            },
-            GetTypeId_HeapSnapshotScopesTest(),
-            SuiteApiResolver_HeapSnapshotScopesTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                888,
-            ),
-            SuiteApiResolver_HeapSnapshotScopesTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                888,
-            ),
-            unique_ptr_5b92::release({
-                *t_4.p() = make_unique_e37c();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
+                    888,
+                ),
+                unique_ptr_5b92::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapSnapshotScopesTest_ModuleScope_Test>>(
+                        TestFactoryImpl::<HeapSnapshotScopesTest_ModuleScope_Test>::internal_new_38b88(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl HeapSnapshotScopesTest_ModuleScope_Test {
@@ -5548,31 +5710,45 @@ impl HeapSnapshotScopesTest_CapturedThis_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let funcs = HeapSnapshotScopesTest::RunJSForObject_JSArray(this as *mut HeapSnapshotScopesTest, c"function outer() {\n  const first = () => this;\n  const second = () => this;\n  return [first, second];\n}\nouter.call({a: 1});\n".as_ptr());
+        let funcs = HeapSnapshotScopesTest::RunJSForObject::<JSArray>(this as *mut HeapSnapshotScopesTest, c"function outer() {\n  const first = () => this;\n  const second = () => this;\n  return [first, second];\n}\nouter.call({a: 1});\n".as_ptr());
         HeapSnapshotScopesTest::TakeHeapSnapshot(this as *mut HeapSnapshotScopesTest);
-        let first_fn = DirectHandle_JSFunction::new_JSFunction(Cast_JSFunction_Object_Handle(
-            JSReceiver::GetElement(
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                DirectHandle_JSReceiver::new_JSArray_DirectHandle_JSArray(funcs),
-                0,
-            )
-            .ToHandleChecked(),
-            SourceLocation::CurrentIfDebug(),
-        ));
-        let second_fn = DirectHandle_JSFunction::new_JSFunction(Cast_JSFunction_Object_Handle(
-            JSReceiver::GetElement(
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                DirectHandle_JSReceiver::new_JSArray_DirectHandle_JSArray(funcs),
-                1,
-            )
-            .ToHandleChecked(),
-            SourceLocation::CurrentIfDebug(),
-        ));
-        let first_scope =
-            HeapSnapshotScopesTest::GetScopeForClosure(this as *mut HeapSnapshotScopesTest, first_fn.op_deref());
+        let first_fn =
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
+                Object,
+                JSFunction,
+            >(
+                JSReceiver::GetElement(
+                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    ),
+                    DirectHandle::<JSReceiver>::new_T_669::<JSArray>(funcs),
+                    0,
+                )
+                .ToHandleChecked(),
+                SourceLocation::CurrentIfDebug(),
+            ));
+        let second_fn =
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
+                Object,
+                JSFunction,
+            >(
+                JSReceiver::GetElement(
+                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    ),
+                    DirectHandle::<JSReceiver>::new_T_669::<JSArray>(funcs),
+                    1,
+                )
+                .ToHandleChecked(),
+                SourceLocation::CurrentIfDebug(),
+            ));
+        let first_scope = HeapSnapshotScopesTest::GetScopeForClosure(
+            this as *mut HeapSnapshotScopesTest,
+            first_fn.internal_op_deref_const_6bcd5(),
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_8845(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"first_scope".as_ptr(),
@@ -5598,11 +5774,13 @@ impl HeapSnapshotScopesTest_CapturedThis_Test {
                 return;
             }
         }
-        let second_scope =
-            HeapSnapshotScopesTest::GetScopeForClosure(this as *mut HeapSnapshotScopesTest, second_fn.op_deref());
+        let second_scope = HeapSnapshotScopesTest::GetScopeForClosure(
+            this as *mut HeapSnapshotScopesTest,
+            second_fn.internal_op_deref_const_6bcd5(),
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_8845(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"second_scope".as_ptr(),
@@ -5630,7 +5808,7 @@ impl HeapSnapshotScopesTest_CapturedThis_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_c0da(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"first_scope->parent".as_ptr(),
                 c"second_scope->parent".as_ptr(),
@@ -5658,7 +5836,7 @@ impl HeapSnapshotScopesTest_CapturedThis_Test {
         let outer_scope = (*first_scope).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_8845(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"outer_scope".as_ptr(),
@@ -5686,12 +5864,12 @@ impl HeapSnapshotScopesTest_CapturedThis_Test {
         }
         let this_var: *const VariableDefinition = {
             rt::temp!(t_13, string);
-            string::ctor_0(t_13.p(), c"this".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_13.p(), c"this".as_ptr(), rt::zeroed!(allocator<i8>));
             SnapshotSourceScopeData::FindVariable(outer_scope, t_13.live())
         };
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_35ed(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<VariableDefinition>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"this_var".as_ptr(),
@@ -5746,7 +5924,7 @@ impl HeapSnapshotScopesTest_CapturedThis_Test {
         }
         AssertUses(
             this_var,
-            initializer_list_d56c {
+            initializer_list::<*const SnapshotSourceScopeData> {
                 __begin_: &[first_scope, second_scope] as *const [*const SnapshotSourceScopeData; 2]
                     as *const *const SnapshotSourceScopeData,
                 __size_: 2,
@@ -5766,47 +5944,50 @@ impl HeapSnapshotScopesTest_CapturedThis_Test {
 pub static HeapSnapshotScopesTest_CapturedThis_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_HeapSnapshotScopesTest_CapturedThis_Test_test_info_() {
-    *HeapSnapshotScopesTest_CapturedThis_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_4e9f);
-        string::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"CapturedThis".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *HeapSnapshotScopesTest_CapturedThis_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_4e9f);
+            string::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"CapturedThis".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        938,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_HeapSnapshotScopesTest(),
+                SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                     938,
-                );
-                t_2.live()
-            },
-            GetTypeId_HeapSnapshotScopesTest(),
-            SuiteApiResolver_HeapSnapshotScopesTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                938,
-            ),
-            SuiteApiResolver_HeapSnapshotScopesTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                938,
-            ),
-            unique_ptr_4e9f::release({
-                *t_4.p() = make_unique_5ec9();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
+                    938,
+                ),
+                unique_ptr_4e9f::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapSnapshotScopesTest_CapturedThis_Test>>(
+                        TestFactoryImpl::<HeapSnapshotScopesTest_CapturedThis_Test>::internal_new_1c69a(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl HeapSnapshotScopesTest_CapturedThis_Test {
@@ -5864,11 +6045,13 @@ impl HeapSnapshotScopesTest_CapturedThisMultipleUses_Test {
             c"function outer() {\n  return () => [this, this];\n}\nouter.call({a: 1});\n".as_ptr(),
         );
         HeapSnapshotScopesTest::TakeHeapSnapshot(this as *mut HeapSnapshotScopesTest);
-        let arrow_scope =
-            HeapSnapshotScopesTest::GetScopeForClosure(this as *mut HeapSnapshotScopesTest, arrow_fn.op_deref());
+        let arrow_scope = HeapSnapshotScopesTest::GetScopeForClosure(
+            this as *mut HeapSnapshotScopesTest,
+            arrow_fn.internal_op_deref_const_6bcd5(),
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_8845(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"arrow_scope".as_ptr(),
@@ -5897,7 +6080,7 @@ impl HeapSnapshotScopesTest_CapturedThisMultipleUses_Test {
         let outer_scope = (*arrow_scope).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_8845(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"outer_scope".as_ptr(),
@@ -5925,12 +6108,12 @@ impl HeapSnapshotScopesTest_CapturedThisMultipleUses_Test {
         }
         let this_var: *const VariableDefinition = {
             rt::temp!(t_7, string);
-            string::ctor_0(t_7.p(), c"this".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_7.p(), c"this".as_ptr(), rt::zeroed!(allocator<i8>));
             SnapshotSourceScopeData::FindVariable(outer_scope, t_7.live())
         };
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_35ed(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<VariableDefinition>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"this_var".as_ptr(),
@@ -5986,7 +6169,7 @@ impl HeapSnapshotScopesTest_CapturedThisMultipleUses_Test {
         // The arrow function is only recorded once here (not both uses).
         AssertUses(
             this_var,
-            initializer_list_d56c {
+            initializer_list::<*const SnapshotSourceScopeData> {
                 __begin_: &[arrow_scope] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
                 __size_: 1,
@@ -6008,7 +6191,7 @@ pub unsafe fn start_HeapSnapshotScopesTest_CapturedThisMultipleUses_Test_test_in
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6c81);
-        string::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CapturedThisMultipleUses".as_ptr(),
@@ -6021,7 +6204,7 @@ pub unsafe fn start_HeapSnapshotScopesTest_CapturedThisMultipleUses_Test_test_in
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6030,16 +6213,18 @@ pub unsafe fn start_HeapSnapshotScopesTest_CapturedThisMultipleUses_Test_test_in
                 t_2.live()
             },
             GetTypeId_HeapSnapshotScopesTest(),
-            SuiteApiResolver_HeapSnapshotScopesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 972,
             ),
-            SuiteApiResolver_HeapSnapshotScopesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 972,
             ),
             unique_ptr_6c81::release({
-                *t_4.p() = make_unique_943c();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapSnapshotScopesTest_CapturedThisMultipleUses_Test>>(
+                    TestFactoryImpl::<HeapSnapshotScopesTest_CapturedThisMultipleUses_Test>::internal_new_b8028(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6097,11 +6282,13 @@ impl HeapSnapshotScopesTest_EvalScript_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let inner_fn = HeapSnapshotScopesTest::RunJSForClosure(this as *mut HeapSnapshotScopesTest, c"eval(\n    'function evalOuter() {\\n' +\n    '  let evalVar = 1;\\n' +\n    '  let unused = 2;\\n' +\n    '  return function evalInner() {\\n' +\n    '    return evalVar;\\n' +\n    '  };\\n' +\n    '}\\n' +\n    'evalOuter();\\n');\n".as_ptr());
         HeapSnapshotScopesTest::TakeHeapSnapshot(this as *mut HeapSnapshotScopesTest);
-        let inner_scope =
-            HeapSnapshotScopesTest::GetScopeForClosure(this as *mut HeapSnapshotScopesTest, inner_fn.op_deref());
+        let inner_scope = HeapSnapshotScopesTest::GetScopeForClosure(
+            this as *mut HeapSnapshotScopesTest,
+            inner_fn.internal_op_deref_const_6bcd5(),
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_8845(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"inner_scope".as_ptr(),
@@ -6130,7 +6317,7 @@ impl HeapSnapshotScopesTest_EvalScript_Test {
         let outer_scope = (*inner_scope).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_8845(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"outer_scope".as_ptr(),
@@ -6159,7 +6346,7 @@ impl HeapSnapshotScopesTest_EvalScript_Test {
         let eval_scope = (*outer_scope).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_8845(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"eval_scope".as_ptr(),
@@ -6241,7 +6428,7 @@ impl HeapSnapshotScopesTest_EvalScript_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_const_SnapshotSourceScopeData(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"eval_scope->parent".as_ptr(),
@@ -6268,12 +6455,12 @@ impl HeapSnapshotScopesTest_EvalScript_Test {
         }
         let eval_var: *const VariableDefinition = {
             rt::temp!(t_19, string);
-            string::ctor_0(t_19.p(), c"evalVar".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_19.p(), c"evalVar".as_ptr(), rt::zeroed!(allocator<i8>));
             SnapshotSourceScopeData::FindVariable(outer_scope, t_19.live())
         };
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_35ed(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<VariableDefinition>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"eval_var".as_ptr(),
@@ -6328,7 +6515,7 @@ impl HeapSnapshotScopesTest_EvalScript_Test {
         }
         AssertUses(
             eval_var,
-            initializer_list_d56c {
+            initializer_list::<*const SnapshotSourceScopeData> {
                 __begin_: &[inner_scope] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
                 __size_: 1,
@@ -6338,13 +6525,13 @@ impl HeapSnapshotScopesTest_EvalScript_Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t_26, string);
-                EqHelper::Compare_const_VariableDefinition(
+                EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<VariableDefinition>(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"outer_scope->FindVariable(\"unused\")".as_ptr(),
                     std::ptr::null_mut::<rt::c_void>(),
                     SnapshotSourceScopeData::FindVariable(outer_scope, {
-                        string::ctor_0(t_26.p(), c"unused".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_26.p(), c"unused".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_26.live()
                     }),
                 );
@@ -6377,47 +6564,50 @@ impl HeapSnapshotScopesTest_EvalScript_Test {
 pub static HeapSnapshotScopesTest_EvalScript_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_HeapSnapshotScopesTest_EvalScript_Test_test_info_() {
-    *HeapSnapshotScopesTest_EvalScript_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_75f9);
-        string::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"EvalScript".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *HeapSnapshotScopesTest_EvalScript_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_75f9);
+            string::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"EvalScript".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        996,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_HeapSnapshotScopesTest(),
+                SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                     996,
-                );
-                t_2.live()
-            },
-            GetTypeId_HeapSnapshotScopesTest(),
-            SuiteApiResolver_HeapSnapshotScopesTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                996,
-            ),
-            SuiteApiResolver_HeapSnapshotScopesTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                996,
-            ),
-            unique_ptr_75f9::release({
-                *t_4.p() = make_unique_5c86();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
+                    996,
+                ),
+                unique_ptr_75f9::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapSnapshotScopesTest_EvalScript_Test>>(
+                        TestFactoryImpl::<HeapSnapshotScopesTest_EvalScript_Test>::internal_new_6cb60(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl HeapSnapshotScopesTest_EvalScript_Test {
@@ -6473,11 +6663,13 @@ impl HeapSnapshotScopesTest_EvalScriptWithEnclosingScope_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let inner_fn = HeapSnapshotScopesTest::RunJSForClosure(this as *mut HeapSnapshotScopesTest, c"function outer() {\n  let outerVar = 1;\n  return eval(\n      'let evalVar = 2;\\n' +\n      'function inner() {\\n' +\n      '  return outerVar + evalVar;\\n' +\n      '}\\n' +\n      'inner;\\n');\n}\nouter();\n".as_ptr());
         HeapSnapshotScopesTest::TakeHeapSnapshot(this as *mut HeapSnapshotScopesTest);
-        let inner_scope =
-            HeapSnapshotScopesTest::GetScopeForClosure(this as *mut HeapSnapshotScopesTest, inner_fn.op_deref());
+        let inner_scope = HeapSnapshotScopesTest::GetScopeForClosure(
+            this as *mut HeapSnapshotScopesTest,
+            inner_fn.internal_op_deref_const_6bcd5(),
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_8845(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"inner_scope".as_ptr(),
@@ -6506,7 +6698,7 @@ impl HeapSnapshotScopesTest_EvalScriptWithEnclosingScope_Test {
         let eval_scope = (*inner_scope).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_8845(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"eval_scope".as_ptr(),
@@ -6588,7 +6780,7 @@ impl HeapSnapshotScopesTest_EvalScriptWithEnclosingScope_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_const_SnapshotSourceScopeData(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"eval_scope->parent".as_ptr(),
@@ -6615,12 +6807,12 @@ impl HeapSnapshotScopesTest_EvalScriptWithEnclosingScope_Test {
         }
         let eval_var: *const VariableDefinition = {
             rt::temp!(t_16, string);
-            string::ctor_0(t_16.p(), c"evalVar".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_16.p(), c"evalVar".as_ptr(), rt::zeroed!(allocator<i8>));
             SnapshotSourceScopeData::FindVariable(eval_scope, t_16.live())
         };
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_35ed(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<VariableDefinition>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"eval_var".as_ptr(),
@@ -6675,18 +6867,20 @@ impl HeapSnapshotScopesTest_EvalScriptWithEnclosingScope_Test {
         }
         AssertUses(
             eval_var,
-            initializer_list_d56c {
+            initializer_list::<*const SnapshotSourceScopeData> {
                 __begin_: &[inner_scope] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
                 __size_: 1,
             },
         );
         let outer_fn = HeapSnapshotScopesTest::RunJSForClosure(this as *mut HeapSnapshotScopesTest, c"outer".as_ptr());
-        let outer_scope =
-            HeapSnapshotScopesTest::GetScopeForClosure(this as *mut HeapSnapshotScopesTest, outer_fn.op_deref());
+        let outer_scope = HeapSnapshotScopesTest::GetScopeForClosure(
+            this as *mut HeapSnapshotScopesTest,
+            outer_fn.internal_op_deref_const_6bcd5(),
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_8845(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"outer_scope".as_ptr(),
@@ -6743,13 +6937,13 @@ impl HeapSnapshotScopesTest_EvalScriptWithEnclosingScope_Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t_29, string);
-                EqHelper::Compare_const_VariableDefinition(
+                EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<VariableDefinition>(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"outer_scope->FindVariable(\"outerVar\")".as_ptr(),
                     std::ptr::null_mut::<rt::c_void>(),
                     SnapshotSourceScopeData::FindVariable(outer_scope, {
-                        string::ctor_0(t_29.p(), c"outerVar".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_29.p(), c"outerVar".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_29.live()
                     }),
                 );
@@ -6777,11 +6971,11 @@ impl HeapSnapshotScopesTest_EvalScriptWithEnclosingScope_Test {
         // resolves uses of variables declared within the eval script (evalVar).
         // References to outerVar are unresolved / treated as dynamic globals.
         rt::local!(expected_uses, vector_pair_i32_i32);
-        vector_pair_i32_i32::ctor(
+        vector_pair_i32_i32::__Cr_ctor_T_9a63f(
             expected_uses,
-            initializer_list_pair_i32_i32 {
-                __begin_: &[pair_i32_i32::new_6aa2((*eval_scope).scope_id, (*eval_var).slot_index)]
-                    as *const [pair_i32_i32; 1] as *const pair_i32_i32,
+            initializer_list_pair_const_i32_i32 {
+                __begin_: &[pair::<i32, i32>::__Cr_new_T_T_141_d5787((*eval_scope).scope_id, (*eval_var).slot_index)]
+                    as *const [pair<i32, i32>; 1] as *const pair<i32, i32>,
                 __size_: 1,
             },
         );
@@ -6829,7 +7023,7 @@ pub unsafe fn start_HeapSnapshotScopesTest_EvalScriptWithEnclosingScope_Test_tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_77d6);
-        string::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EvalScriptWithEnclosingScope".as_ptr(),
@@ -6842,7 +7036,7 @@ pub unsafe fn start_HeapSnapshotScopesTest_EvalScriptWithEnclosingScope_Test_tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6851,16 +7045,18 @@ pub unsafe fn start_HeapSnapshotScopesTest_EvalScriptWithEnclosingScope_Test_tes
                 t_2.live()
             },
             GetTypeId_HeapSnapshotScopesTest(),
-            SuiteApiResolver_HeapSnapshotScopesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 1031,
             ),
-            SuiteApiResolver_HeapSnapshotScopesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 1031,
             ),
             unique_ptr_77d6::release({
-                *t_4.p() = __Cr_make_unique_848d_712_d848d();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapSnapshotScopesTest_EvalScriptWithEnclosingScope_Test>>(
+                    TestFactoryImpl::<HeapSnapshotScopesTest_EvalScriptWithEnclosingScope_Test>::internal_new_84edf(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6921,11 +7117,13 @@ impl HeapSnapshotScopesTest_StrictEvalScript_Test {
         // itself rather than leaking out, and can be allocated to context slots.
         let inner_fn = HeapSnapshotScopesTest::RunJSForClosure(this as *mut HeapSnapshotScopesTest, c"function outer() {\n  'use strict';\n  return eval(\n      'var evalVar = 1;\\n' +\n      'function inner() {\\n' +\n      '  return evalVar;\\n' +\n      '}\\n' +\n      'inner;\\n');\n}\nouter();\n".as_ptr());
         HeapSnapshotScopesTest::TakeHeapSnapshot(this as *mut HeapSnapshotScopesTest);
-        let inner_scope =
-            HeapSnapshotScopesTest::GetScopeForClosure(this as *mut HeapSnapshotScopesTest, inner_fn.op_deref());
+        let inner_scope = HeapSnapshotScopesTest::GetScopeForClosure(
+            this as *mut HeapSnapshotScopesTest,
+            inner_fn.internal_op_deref_const_6bcd5(),
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_8845(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"inner_scope".as_ptr(),
@@ -6954,7 +7152,7 @@ impl HeapSnapshotScopesTest_StrictEvalScript_Test {
         let eval_scope = (*inner_scope).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_8845(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"eval_scope".as_ptr(),
@@ -7036,7 +7234,7 @@ impl HeapSnapshotScopesTest_StrictEvalScript_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_const_SnapshotSourceScopeData(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"eval_scope->parent".as_ptr(),
@@ -7065,12 +7263,12 @@ impl HeapSnapshotScopesTest_StrictEvalScript_Test {
         // to a context slot since 'inner' closes over it.
         let eval_var: *const VariableDefinition = {
             rt::temp!(t_16, string);
-            string::ctor_0(t_16.p(), c"evalVar".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_16.p(), c"evalVar".as_ptr(), rt::zeroed!(allocator<i8>));
             SnapshotSourceScopeData::FindVariable(eval_scope, t_16.live())
         };
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_35ed(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<VariableDefinition>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"eval_var".as_ptr(),
@@ -7125,7 +7323,7 @@ impl HeapSnapshotScopesTest_StrictEvalScript_Test {
         }
         AssertUses(
             eval_var,
-            initializer_list_d56c {
+            initializer_list::<*const SnapshotSourceScopeData> {
                 __begin_: &[inner_scope] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
                 __size_: 1,
@@ -7147,7 +7345,7 @@ pub unsafe fn start_HeapSnapshotScopesTest_StrictEvalScript_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_69cc);
-        string::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StrictEvalScript".as_ptr(),
@@ -7160,7 +7358,7 @@ pub unsafe fn start_HeapSnapshotScopesTest_StrictEvalScript_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7169,16 +7367,18 @@ pub unsafe fn start_HeapSnapshotScopesTest_StrictEvalScript_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_HeapSnapshotScopesTest(),
-            SuiteApiResolver_HeapSnapshotScopesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 1081,
             ),
-            SuiteApiResolver_HeapSnapshotScopesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 1081,
             ),
             unique_ptr_69cc::release({
-                *t_4.p() = make_unique_4b39();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapSnapshotScopesTest_StrictEvalScript_Test>>(
+                    TestFactoryImpl::<HeapSnapshotScopesTest_StrictEvalScript_Test>::internal_new_e0005(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7240,49 +7440,75 @@ impl HeapSnapshotScopesTest_DirectEvalDisablesVariableEmission_Test {
         // Test that direct eval in an inner scope disables variable emission
         // for both the inner scope and its enclosing outer scopes, while an
         // unaffected sibling function still has its context variables emitted.
-        let funcs = HeapSnapshotScopesTest::RunJSForObject_JSArray(this as *mut HeapSnapshotScopesTest, c"function enclosing() {\n  let outerVar = 1;\n  function middle() {\n    let middleVar = 2;\n    eval('middleVar');\n  }\n  function sibling() {\n    let siblingVar = 3;\n    return function innerOfSibling() {\n      return siblingVar;\n    };\n  }\n  middle();\n  const inner = sibling();\n  return [enclosing, middle, sibling, inner];\n}\nenclosing();\n".as_ptr());
+        let funcs = HeapSnapshotScopesTest::RunJSForObject::<JSArray>(this as *mut HeapSnapshotScopesTest, c"function enclosing() {\n  let outerVar = 1;\n  function middle() {\n    let middleVar = 2;\n    eval('middleVar');\n  }\n  function sibling() {\n    let siblingVar = 3;\n    return function innerOfSibling() {\n      return siblingVar;\n    };\n  }\n  middle();\n  const inner = sibling();\n  return [enclosing, middle, sibling, inner];\n}\nenclosing();\n".as_ptr());
         HeapSnapshotScopesTest::TakeHeapSnapshot(this as *mut HeapSnapshotScopesTest);
-        let enclosing_fn = DirectHandle_JSFunction::new_JSFunction(Cast_JSFunction_Object_Handle(
-            JSReceiver::GetElement(
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                DirectHandle_JSReceiver::new_JSArray_DirectHandle_JSArray(funcs),
-                0,
-            )
-            .ToHandleChecked(),
-            SourceLocation::CurrentIfDebug(),
-        ));
-        let middle_fn = DirectHandle_JSFunction::new_JSFunction(Cast_JSFunction_Object_Handle(
-            JSReceiver::GetElement(
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                DirectHandle_JSReceiver::new_JSArray_DirectHandle_JSArray(funcs),
-                1,
-            )
-            .ToHandleChecked(),
-            SourceLocation::CurrentIfDebug(),
-        ));
-        let sibling_fn = DirectHandle_JSFunction::new_JSFunction(Cast_JSFunction_Object_Handle(
-            JSReceiver::GetElement(
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                DirectHandle_JSReceiver::new_JSArray_DirectHandle_JSArray(funcs),
-                2,
-            )
-            .ToHandleChecked(),
-            SourceLocation::CurrentIfDebug(),
-        ));
-        let inner_fn = DirectHandle_JSFunction::new_JSFunction(Cast_JSFunction_Object_Handle(
-            JSReceiver::GetElement(
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                DirectHandle_JSReceiver::new_JSArray_DirectHandle_JSArray(funcs),
-                3,
-            )
-            .ToHandleChecked(),
-            SourceLocation::CurrentIfDebug(),
-        ));
-        let enclosing_scope =
-            HeapSnapshotScopesTest::GetScopeForClosure(this as *mut HeapSnapshotScopesTest, enclosing_fn.op_deref());
+        let enclosing_fn =
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
+                Object,
+                JSFunction,
+            >(
+                JSReceiver::GetElement(
+                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    ),
+                    DirectHandle::<JSReceiver>::new_T_669::<JSArray>(funcs),
+                    0,
+                )
+                .ToHandleChecked(),
+                SourceLocation::CurrentIfDebug(),
+            ));
+        let middle_fn =
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
+                Object,
+                JSFunction,
+            >(
+                JSReceiver::GetElement(
+                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    ),
+                    DirectHandle::<JSReceiver>::new_T_669::<JSArray>(funcs),
+                    1,
+                )
+                .ToHandleChecked(),
+                SourceLocation::CurrentIfDebug(),
+            ));
+        let sibling_fn =
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
+                Object,
+                JSFunction,
+            >(
+                JSReceiver::GetElement(
+                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    ),
+                    DirectHandle::<JSReceiver>::new_T_669::<JSArray>(funcs),
+                    2,
+                )
+                .ToHandleChecked(),
+                SourceLocation::CurrentIfDebug(),
+            ));
+        let inner_fn =
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
+                Object,
+                JSFunction,
+            >(
+                JSReceiver::GetElement(
+                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    ),
+                    DirectHandle::<JSReceiver>::new_T_669::<JSArray>(funcs),
+                    3,
+                )
+                .ToHandleChecked(),
+                SourceLocation::CurrentIfDebug(),
+            ));
+        let enclosing_scope = HeapSnapshotScopesTest::GetScopeForClosure(
+            this as *mut HeapSnapshotScopesTest,
+            enclosing_fn.internal_op_deref_const_6bcd5(),
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_8845(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"enclosing_scope".as_ptr(),
@@ -7339,13 +7565,13 @@ impl HeapSnapshotScopesTest_DirectEvalDisablesVariableEmission_Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t_7, string);
-                EqHelper::Compare_const_VariableDefinition(
+                EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<VariableDefinition>(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"enclosing_scope->FindVariable(\"outerVar\")".as_ptr(),
                     std::ptr::null_mut::<rt::c_void>(),
                     SnapshotSourceScopeData::FindVariable(enclosing_scope, {
-                        string::ctor_0(t_7.p(), c"outerVar".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_7.p(), c"outerVar".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_7.live()
                     }),
                 );
@@ -7368,11 +7594,13 @@ impl HeapSnapshotScopesTest_DirectEvalDisablesVariableEmission_Test {
                 }
             }
         }
-        let middle_scope =
-            HeapSnapshotScopesTest::GetScopeForClosure(this as *mut HeapSnapshotScopesTest, middle_fn.op_deref());
+        let middle_scope = HeapSnapshotScopesTest::GetScopeForClosure(
+            this as *mut HeapSnapshotScopesTest,
+            middle_fn.internal_op_deref_const_6bcd5(),
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_8845(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"middle_scope".as_ptr(),
@@ -7400,7 +7628,7 @@ impl HeapSnapshotScopesTest_DirectEvalDisablesVariableEmission_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_c0da(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"enclosing_scope".as_ptr(),
                 c"middle_scope->parent".as_ptr(),
@@ -7456,13 +7684,13 @@ impl HeapSnapshotScopesTest_DirectEvalDisablesVariableEmission_Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t_20, string);
-                EqHelper::Compare_const_VariableDefinition(
+                EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<VariableDefinition>(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"middle_scope->FindVariable(\"middleVar\")".as_ptr(),
                     std::ptr::null_mut::<rt::c_void>(),
                     SnapshotSourceScopeData::FindVariable(middle_scope, {
-                        string::ctor_0(t_20.p(), c"middleVar".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_20.p(), c"middleVar".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_20.live()
                     }),
                 );
@@ -7487,11 +7715,13 @@ impl HeapSnapshotScopesTest_DirectEvalDisablesVariableEmission_Test {
         }
         // The sibling function does not call eval and none of its inner scopes
         // call eval, so its context variables must still be emitted.
-        let sibling_scope =
-            HeapSnapshotScopesTest::GetScopeForClosure(this as *mut HeapSnapshotScopesTest, sibling_fn.op_deref());
+        let sibling_scope = HeapSnapshotScopesTest::GetScopeForClosure(
+            this as *mut HeapSnapshotScopesTest,
+            sibling_fn.internal_op_deref_const_6bcd5(),
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_8845(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"sibling_scope".as_ptr(),
@@ -7519,7 +7749,7 @@ impl HeapSnapshotScopesTest_DirectEvalDisablesVariableEmission_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_c0da(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"enclosing_scope".as_ptr(),
                 c"sibling_scope->parent".as_ptr(),
@@ -7546,12 +7776,12 @@ impl HeapSnapshotScopesTest_DirectEvalDisablesVariableEmission_Test {
         }
         let sibling_var: *const VariableDefinition = {
             rt::temp!(t_30, string);
-            string::ctor_0(t_30.p(), c"siblingVar".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_30.p(), c"siblingVar".as_ptr(), rt::zeroed!(allocator<i8>));
             SnapshotSourceScopeData::FindVariable(sibling_scope, t_30.live())
         };
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_35ed(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<VariableDefinition>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"sibling_var".as_ptr(),
@@ -7604,11 +7834,13 @@ impl HeapSnapshotScopesTest_DirectEvalDisablesVariableEmission_Test {
                 }
             }
         }
-        let inner_scope =
-            HeapSnapshotScopesTest::GetScopeForClosure(this as *mut HeapSnapshotScopesTest, inner_fn.op_deref());
+        let inner_scope = HeapSnapshotScopesTest::GetScopeForClosure(
+            this as *mut HeapSnapshotScopesTest,
+            inner_fn.internal_op_deref_const_6bcd5(),
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_8845(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"inner_scope".as_ptr(),
@@ -7636,7 +7868,7 @@ impl HeapSnapshotScopesTest_DirectEvalDisablesVariableEmission_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_c0da(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_64b7f::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"sibling_scope".as_ptr(),
                 c"inner_scope->parent".as_ptr(),
@@ -7663,7 +7895,7 @@ impl HeapSnapshotScopesTest_DirectEvalDisablesVariableEmission_Test {
         }
         AssertUses(
             sibling_var,
-            initializer_list_d56c {
+            initializer_list::<*const SnapshotSourceScopeData> {
                 __begin_: &[inner_scope] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
                 __size_: 1,
@@ -7697,7 +7929,7 @@ pub unsafe fn start_HeapSnapshotScopesTest_DirectEvalDisablesVariableEmission_Te
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7524);
-        string::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DirectEvalDisablesVariableEmission".as_ptr(),
@@ -7710,7 +7942,7 @@ pub unsafe fn start_HeapSnapshotScopesTest_DirectEvalDisablesVariableEmission_Te
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7719,16 +7951,20 @@ pub unsafe fn start_HeapSnapshotScopesTest_DirectEvalDisablesVariableEmission_Te
                 t_2.live()
             },
             GetTypeId_HeapSnapshotScopesTest(),
-            SuiteApiResolver_HeapSnapshotScopesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 1119,
             ),
-            SuiteApiResolver_HeapSnapshotScopesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                 1119,
             ),
             unique_ptr_7524::release({
-                *t_4.p() = make_unique_f069();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<HeapSnapshotScopesTest_DirectEvalDisablesVariableEmission_Test>,
+                >(TestFactoryImpl::<
+                    HeapSnapshotScopesTest_DirectEvalDisablesVariableEmission_Test,
+                >::internal_new_5df1d());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7786,11 +8022,13 @@ impl HeapSnapshotScopesTest_WithStatement_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let inner_fn = HeapSnapshotScopesTest::RunJSForClosure(this as *mut HeapSnapshotScopesTest, c"function outer(obj) {\n  let outerCaptured = 1;\n  let outerUnused = 2;\n  with (obj) {\n    return function inner() {\n      return outerCaptured;\n    };\n  }\n}\nouter({a: 10});\n".as_ptr());
         HeapSnapshotScopesTest::TakeHeapSnapshot(this as *mut HeapSnapshotScopesTest);
-        let inner_scope =
-            HeapSnapshotScopesTest::GetScopeForClosure(this as *mut HeapSnapshotScopesTest, inner_fn.op_deref());
+        let inner_scope = HeapSnapshotScopesTest::GetScopeForClosure(
+            this as *mut HeapSnapshotScopesTest,
+            inner_fn.internal_op_deref_const_6bcd5(),
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_8845(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"inner_scope".as_ptr(),
@@ -7819,7 +8057,7 @@ impl HeapSnapshotScopesTest_WithStatement_Test {
         let with_scope = (*inner_scope).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_8845(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"with_scope".as_ptr(),
@@ -7863,9 +8101,10 @@ impl HeapSnapshotScopesTest_WithStatement_Test {
                     AssertHelper::ctor_string_view(
                         t_9.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                             __size_: 62,
+                            _of: std::marker::PhantomData,
                         },
                         1211,
                         string::to_string_view({
@@ -7886,7 +8125,7 @@ impl HeapSnapshotScopesTest_WithStatement_Test {
         let outer_scope = (*with_scope).parent;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_8845(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<SnapshotSourceScopeData>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"outer_scope".as_ptr(),
@@ -7914,12 +8153,12 @@ impl HeapSnapshotScopesTest_WithStatement_Test {
         }
         let outer_captured: *const VariableDefinition = {
             rt::temp!(t_14, string);
-            string::ctor_0(t_14.p(), c"outerCaptured".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_14.p(), c"outerCaptured".as_ptr(), rt::zeroed!(allocator<i8>));
             SnapshotSourceScopeData::FindVariable(outer_scope, t_14.live())
         };
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_35ed(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd::<VariableDefinition>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"outer_captured".as_ptr(),
@@ -7976,13 +8215,13 @@ impl HeapSnapshotScopesTest_WithStatement_Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t_21, string);
-                EqHelper::Compare_const_VariableDefinition(
+                EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<VariableDefinition>(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"outer_scope->FindVariable(\"outerUnused\")".as_ptr(),
                     std::ptr::null_mut::<rt::c_void>(),
                     SnapshotSourceScopeData::FindVariable(outer_scope, {
-                        string::ctor_0(t_21.p(), c"outerUnused".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_21.p(), c"outerUnused".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_21.live()
                     }),
                 );
@@ -8008,7 +8247,7 @@ impl HeapSnapshotScopesTest_WithStatement_Test {
         // The potential use of outerCaptured should be reported.
         AssertUses(
             outer_captured,
-            initializer_list_d56c {
+            initializer_list::<*const SnapshotSourceScopeData> {
                 __begin_: &[inner_scope] as *const [*const SnapshotSourceScopeData; 1]
                     as *const *const SnapshotSourceScopeData,
                 __size_: 1,
@@ -8024,47 +8263,50 @@ impl HeapSnapshotScopesTest_WithStatement_Test {
 pub static HeapSnapshotScopesTest_WithStatement_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_HeapSnapshotScopesTest_WithStatement_Test_test_info_() {
-    *HeapSnapshotScopesTest_WithStatement_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_5a07);
-        string::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"WithStatement".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *HeapSnapshotScopesTest_WithStatement_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_5a07);
+            string::ctor_0(t_1.p(), c"HeapSnapshotScopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"WithStatement".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        1191,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_HeapSnapshotScopesTest(),
+                SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
                     1191,
-                );
-                t_2.live()
-            },
-            GetTypeId_HeapSnapshotScopesTest(),
-            SuiteApiResolver_HeapSnapshotScopesTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                1191,
-            ),
-            SuiteApiResolver_HeapSnapshotScopesTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
-                1191,
-            ),
-            unique_ptr_5a07::release({
-                *t_4.p() = make_unique_2aea();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<HeapSnapshotScopesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/profiler/heap-snapshot-scopes-unittest.cc".as_ptr(),
+                    1191,
+                ),
+                unique_ptr_5a07::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapSnapshotScopesTest_WithStatement_Test>>(
+                        TestFactoryImpl::<HeapSnapshotScopesTest_WithStatement_Test>::internal_new_36d07(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl HeapSnapshotScopesTest_WithStatement_Test {

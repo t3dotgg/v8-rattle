@@ -4,7 +4,7 @@
 //
 // From test/common/wasm/flag-utils.h
 
-use crate::src::base::enum_set::EnumSet_WasmEnabledFeature;
+use crate::src::base::enum_set::EnumSet;
 use crate::src::wasm::wasm_features::{WasmEnabledFeature, WasmEnabledFeatures};
 
 #[repr(C)]
@@ -23,7 +23,11 @@ impl rt::Destroy for WasmFeatureScope {
 impl WasmFeatureScope {
     #[inline]
     pub unsafe fn new(features: *mut WasmEnabledFeatures, feature: WasmEnabledFeature, val: bool) -> Self {
-        let mut this = Self { prev_: (*features).base.contains(feature), feature_: feature, features_: features };
+        let mut this = Self {
+            prev_: (*features).base.base_contains_T_const_d2321(feature),
+            feature_: feature,
+            features_: features,
+        };
         Self::set(&raw mut this, val);
         this
     }
@@ -34,9 +38,12 @@ impl WasmFeatureScope {
     #[inline]
     pub unsafe fn set(this: *mut Self, val: bool) {
         if val {
-            EnumSet_WasmEnabledFeature::Add((*this).features_ as *mut EnumSet_WasmEnabledFeature, (*this).feature_);
+            EnumSet::<i32, i32>::base_Add_T_6b3dd((*this).features_ as *mut EnumSet<i32, i32>, (*this).feature_);
         } else {
-            EnumSet_WasmEnabledFeature::Remove((*this).features_ as *mut EnumSet_WasmEnabledFeature, (*this).feature_);
+            EnumSet::<i32, i32>::Remove_WasmEnabledFeature(
+                (*this).features_ as *mut EnumSet<i32, i32>,
+                (*this).feature_,
+            );
         }
     }
 }

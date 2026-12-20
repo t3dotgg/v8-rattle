@@ -4,18 +4,22 @@
 //
 // From src/inspector/v8-value-utils.cc
 
+use crate::include::v8_container::Array;
+use crate::include::v8_context::Context;
 use crate::include::v8_exception::TryCatch;
 use crate::include::v8_isolate::{Isolate, Isolate_DisallowJavascriptExecutionScope};
-use crate::include::v8_local_handle::{Local_Array, Local_Context, Local_Name, Local_Object, Local_Value};
-use crate::include::v8_maybe::Maybe_bool;
+use crate::include::v8_local_handle::Local;
+use crate::include::v8_maybe::Maybe;
 use crate::include::v8_object::Object;
+use crate::include::v8_primitive::Name;
+use crate::include::v8_value::Value;
 
 pub unsafe fn createDataProperty_Local_Object(
-    context: Local_Context,
-    object: Local_Object,
-    key: Local_Name,
-    value: Local_Value,
-) -> Maybe_bool {
+    context: Local<Context>,
+    object: Local<Object>,
+    key: Local<Name>,
+    value: Local<Value>,
+) -> Maybe<bool> {
     let isolate = Isolate::GetCurrent();
     rt::local!(tryCatch, TryCatch);
     TryCatch::ctor(tryCatch, isolate);
@@ -27,15 +31,15 @@ pub unsafe fn createDataProperty_Local_Object(
         Isolate_DisallowJavascriptExecutionScope::THROW_ON_FAILURE,
     );
     let _throwJs = rt::guard(throwJs);
-    Object::CreateDataProperty_Local_Name(Local_Object::op_arrow(&raw const object), context, key, value)
+    Object::CreateDataProperty_Local_Name(Local::<Object>::op_arrow(&raw const object), context, key, value)
 }
 
 pub unsafe fn createDataProperty(
-    context: Local_Context,
-    array: Local_Array,
+    context: Local<Context>,
+    array: Local<Array>,
     index: i32,
-    value: Local_Value,
-) -> Maybe_bool {
+    value: Local<Value>,
+) -> Maybe<bool> {
     let isolate = Isolate::GetCurrent();
     rt::local!(tryCatch, TryCatch);
     TryCatch::ctor(tryCatch, isolate);
@@ -47,5 +51,5 @@ pub unsafe fn createDataProperty(
         Isolate_DisallowJavascriptExecutionScope::THROW_ON_FAILURE,
     );
     let _throwJs = rt::guard(throwJs);
-    Object::CreateDataProperty(Local_Array::op_arrow(&raw const array) as *mut Object, context, index as u32, value)
+    Object::CreateDataProperty(Local::<Array>::op_arrow(&raw const array) as *mut Object, context, index as u32, value)
 }

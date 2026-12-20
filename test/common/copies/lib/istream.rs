@@ -20,7 +20,7 @@ use crate::test_::common::copies::lib::__locale_dir::locale::use_facet_num_get_i
 use crate::test_::common::copies::lib::__locale_dir::num::num_get_i8;
 
 pub unsafe fn __input_arithmetic_usize_i8_char_traits_i8(__is: *mut istream, __n: *mut usize) -> *mut istream {
-    let mut state: u32 = ios_base::goodbit;
+    let mut state = ios_base::goodbit;
     let s = istream_sentry::new(__is, false);
     if istream_sentry::to_bool(&raw const s) {
         {
@@ -28,8 +28,8 @@ pub unsafe fn __input_arithmetic_usize_i8_char_traits_i8(__is: *mut istream, __n
             getloc(t_1.p(), rt::virtual_base_const::<istream, ios_base>(__is, -3));
             num_get_i8::get_usize_ref(
                 use_facet_num_get_i8(t_1.live()),
-                istreambuf_iterator_i8::__Cr_new_istream_ref_f909f(__is),
-                istreambuf_iterator_i8::__Cr_new_50368(),
+                istreambuf_iterator_i8::new_istream_ref(__is),
+                istreambuf_iterator_i8::new(),
                 rt::virtual_base::<istream, ios_base>(__is, -3),
                 &raw mut state,
                 __n,
@@ -46,7 +46,7 @@ impl istream {
     }
 
     pub unsafe fn get(this: *mut Self) -> i32 {
-        let mut state: u32 = ios_base::goodbit;
+        let mut state = ios_base::goodbit;
         (*this).__gc_ = 0;
         let mut r = char_traits_i8::__Cr_eof_ddc83();
         let s = istream_sentry::new(this, true);
@@ -63,7 +63,7 @@ impl istream {
     }
 
     pub unsafe fn peek(this: *mut Self) -> i32 {
-        let mut state: u32 = ios_base::goodbit;
+        let mut state = ios_base::goodbit;
         (*this).__gc_ = 0;
         let mut r = char_traits_i8::__Cr_eof_ddc83();
         let sen = istream_sentry::new(this, true);
@@ -78,7 +78,7 @@ impl istream {
     }
 
     pub unsafe fn putback(this: *mut Self, __c: i8) -> *mut Self {
-        let mut state: u32 = ios::rdstate(rt::virtual_base::<Self, ios>(this, -3)) & !ios_base::eofbit;
+        let mut state = ios::rdstate(rt::virtual_base::<Self, ios>(this, -3)) & !ios_base::eofbit;
         (*this).__gc_ = 0;
         ios::clear(rt::virtual_base::<Self, ios>(this, -3), state);
         let sen = istream_sentry::new(this, true);

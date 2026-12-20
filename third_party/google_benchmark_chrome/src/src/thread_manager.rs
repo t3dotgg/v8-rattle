@@ -1,7 +1,7 @@
 // From third_party/google_benchmark_chrome/src/src/thread_manager.h
 
+use crate::lib::map::UserCounters;
 use crate::lib::string::string;
-use crate::test_::benchmarks::cpp::copies::lib::map::UserCounters;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::statistics::{NotSkipped, Skipped};
 use crate::third_party::google_benchmark_chrome::src::src::mutex::{Barrier, Mutex};
 
@@ -97,8 +97,8 @@ impl ThreadManager_Result_ {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        UserCounters::dtor(&raw mut (*this).counters);
-        string::dtor(&raw mut (*this).skip_message_);
-        string::dtor(&raw mut (*this).report_label_);
+        UserCounters::__Cr_dtor_10063(&raw mut (*this).counters);
+        string::__Cr_dtor_8796b(&raw mut (*this).skip_message_);
+        string::__Cr_dtor_8796b(&raw mut (*this).report_label_);
     }
 }

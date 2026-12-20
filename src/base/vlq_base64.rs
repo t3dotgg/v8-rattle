@@ -34,7 +34,7 @@ pub unsafe fn VLQBase64Decode(start: *const i8, sz: usize, pos: *mut usize) -> i
             return i32::MIN;
         }
         digit = charToDigitDecode(*start.add(*pos) as u8) as i32;
-        let is_last_byte: bool = shift.wrapping_add(kContinueShift as usize) >= 32;
+        let is_last_byte = shift.wrapping_add(kContinueShift as usize) >= 32;
         if digit == -1 || (is_last_byte && digit >> 2 != 0) {
             return i32::MIN;
         }

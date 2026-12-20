@@ -8,37 +8,37 @@ use crate::builtin_definitions::builtin;
 use crate::imports::{__errno_location, strtol, strtoul};
 use crate::include::v8_internal::MB;
 use crate::lib::__algorithm::sort::{sort_0423, sort_e1ea};
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__hash_table::{__hash_iterator, __hash_node_eaaf};
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__tree::{__Cr___tree_node_51565, __Cr_op_ne_T_T_76893, __tree_const_iterator_i32_50d3};
+use crate::lib::__vector::vector::{vector_BigO, vector_BuiltinDensitySlot, vector_Cluster_ptr, vector_i32};
 use crate::lib::fstream::ifstream;
 use crate::lib::ios::{ios, ios_base};
 use crate::lib::istream::{getline_i8_char_traits_i8_allocator_i8, getline_i8_char_traits_i8_allocator_i8_i8, istream};
+use crate::lib::set::set_i32;
 use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8_string_ref, string};
-use crate::src::base::logging::V8_Fatal;
-use crate::src::builtins::builtins::{Builtin, Builtins, op_inc};
-use crate::src::copies::base::logging::CmpEQImpl_u32_i32;
-use crate::src::copies::lib::__algorithm::remove_if::remove_if_5508;
-use crate::src::copies::lib::__iterator::wrap_iter::__wrap_iter_const_Cluster_ptr_ptr;
-use crate::src::copies::lib::__tree::{__tree_const_iterator_Builtin_9e1f, op_ne___tree_const_iterator_Builtin_9e1f_ref};
-use crate::src::copies::lib::__vector::vector::{vector_Builtin, vector_BuiltinDensitySlot, vector_Cluster_ptr, vector_u32};
-use crate::src::copies::lib::set::set_Builtin;
-use crate::src::copies::lib::sstream::istringstream;
-use crate::src::copies::lib::unordered_map::{
-    CallProbabilities, __hash_map_iterator_49b6, op_eq___hash_map_iterator_49b6_ref,
-    unordered_map_Builtin_CallProbabilities, unordered_map_Builtin_Cluster_ptr, unordered_map_Builtin_u32,
-    unordered_map_i32_set_Builtin, unordered_map_string_Builtin,
+use crate::lib::unordered_map::{
+    CallProbabilities, __Cr_op_eq_T_T_95895, __hash_map_iterator, unordered_map_Builtin_CallProbabilities,
+    unordered_map_Builtin_Cluster_ptr, unordered_map_Builtin_u32, unordered_map_i32_set_Builtin,
+    unordered_map_string_i32,
 };
-use crate::src::copies::lib::unordered_set::unordered_set_Builtin;
+use crate::lib::unordered_set::unordered_set_i32;
+use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_i32_455_c5fa3};
+use crate::src::builtins::builtins::{Builtin, Builtins, op_inc};
+use crate::src::copies::lib::__algorithm::remove_if::remove_if_5508;
+use crate::src::copies::lib::sstream::istringstream;
 use crate::src::diagnostics::basic_block_profiler::BuiltinsCallGraph;
 
 impl Cluster {
     pub unsafe fn ctor(this: *mut Self, density: u32, size: u32, target: Builtin, sorter: *mut BuiltinsSorter) {
         (*this).density_ = density;
         (*this).size_ = size;
-        (*this).targets_ = vector_Builtin::new();
+        (*this).targets_ = vector_i32::new();
         (*this).sorter_ = sorter;
         rt::check!((*this).size_ != 0, V8_Fatal, c"size_");
-        vector_Builtin::push_back(&raw mut (*this).targets_, &raw const target);
-        *unordered_map_Builtin_Cluster_ptr::op_index(
+        vector_i32::__Cr_push_back_T_7444b(&raw mut (*this).targets_, target);
+        *unordered_map_Builtin_Cluster_ptr::__Cr_op_index_Builtin_ref_b6aa1(
             &raw mut (*(*this).sorter_).builtin_cluster_map_,
             &raw const target,
         ) = this;
@@ -53,14 +53,14 @@ impl BuiltinsSorter {
         string::ctor_0(
             &raw mut (*this).kBuiltinCallBlockDensityMarker,
             c"block_count".as_ptr(),
-            rt::zeroed!(allocator_i8),
+            rt::zeroed!(allocator<i8>),
         );
-        string::ctor_0(&raw mut (*this).kBuiltinDensityMarker, c"builtin_count".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(&raw mut (*this).kBuiltinDensityMarker, c"builtin_count".as_ptr(), rt::zeroed!(allocator<i8>));
         (*this).clusters_ = vector_Cluster_ptr::new();
         (*this).builtin_density_order_ = vector_BuiltinDensitySlot::new();
         (*this).call_graph_ = unordered_map_Builtin_CallProbabilities::new();
         (*this).builtin_density_map_ = unordered_map_Builtin_u32::new();
-        (*this).builtin_size_ = vector_u32::new();
+        (*this).builtin_size_ = vector_BigO::new();
         (*this).builtin_cluster_map_ = unordered_map_Builtin_Cluster_ptr::new();
     }
 
@@ -74,22 +74,24 @@ impl BuiltinsSorter {
                 rt::operator_delete(cls as *mut rt::c_void);
             }
         }
-        unordered_map_Builtin_Cluster_ptr::dtor(&raw mut (*this).builtin_cluster_map_);
-        vector_u32::dtor(&raw mut (*this).builtin_size_);
-        unordered_map_Builtin_u32::dtor(&raw mut (*this).builtin_density_map_);
-        unordered_map_Builtin_CallProbabilities::dtor(&raw mut (*this).call_graph_);
-        vector_BuiltinDensitySlot::dtor(&raw mut (*this).builtin_density_order_);
-        vector_Cluster_ptr::dtor(&raw mut (*this).clusters_);
-        string::dtor(&raw mut (*this).kBuiltinDensityMarker);
-        string::dtor(&raw mut (*this).kBuiltinCallBlockDensityMarker);
+        unordered_map_Builtin_Cluster_ptr::__Cr_dtor_0fbf7(&raw mut (*this).builtin_cluster_map_);
+        vector_BigO::__Cr_dtor_6810b(&raw mut (*this).builtin_size_);
+        unordered_map_Builtin_u32::__Cr_dtor_0fbf7(&raw mut (*this).builtin_density_map_);
+        unordered_map_Builtin_CallProbabilities::__Cr_dtor_fdb5f(&raw mut (*this).call_graph_);
+        vector_BuiltinDensitySlot::__Cr_dtor_6810b(&raw mut (*this).builtin_density_order_);
+        vector_Cluster_ptr::__Cr_dtor_6810b(&raw mut (*this).clusters_);
+        string::__Cr_dtor_8796b(&raw mut (*this).kBuiltinDensityMarker);
+        string::__Cr_dtor_8796b(&raw mut (*this).kBuiltinCallBlockDensityMarker);
     }
 }
 
 impl Cluster {
     pub unsafe fn Merge(this: *mut Self, other: *mut Self) {
-        let range_1: *mut vector_Builtin = &raw mut (*other).targets_;
-        for mut builtin in rt::values(vector_Builtin::begin(range_1).__i_, vector_Builtin::end(range_1).__i_) {
-            vector_Builtin::push_back(&raw mut (*this).targets_, &raw const builtin);
+        for mut builtin in rt::values(
+            vector_i32::begin(&raw mut (*other).targets_).__i_,
+            vector_i32::end(&raw mut (*other).targets_).__i_,
+        ) {
+            vector_i32::__Cr_push_back_T_7444b(&raw mut (*this).targets_, builtin);
             unordered_map_Builtin_Cluster_ptr::emplace_Builtin_ref_Cluster_ptr(
                 &raw mut (*(*this).sorter_).builtin_cluster_map_,
                 &raw mut builtin,
@@ -103,7 +105,7 @@ impl Cluster {
         (*this).size_ = (*this).size_.wrapping_add((*other).size_);
         (*other).density_ = 0;
         (*other).size_ = 0;
-        vector_Builtin::clear(&raw mut (*other).targets_);
+        vector_i32::__Cr_clear_b473f(&raw mut (*other).targets_);
     }
 
     pub unsafe fn time_approximation(this: *mut Self) -> usize {
@@ -114,31 +116,40 @@ impl Cluster {
 impl BuiltinsSorter {
     pub unsafe fn InitializeClusters(this: *mut Self) {
         let mut i: u32 = 0;
-        while i < vector_u32::size(&raw const (*this).builtin_size_) as u32 {
+        while i < vector_BigO::size(&raw const (*this).builtin_size_) as u32 {
             'next: {
                 let id = Builtins::FromInt(i as i32);
                 let kind = Builtins::KindOf(id);
                 if kind == Builtins::ASM || kind == Builtins::CPP {
-                    let _cmp = CmpEQImpl_u32_i32(
-                        *unordered_map_Builtin_u32::op_index(&raw mut (*this).builtin_density_map_, &raw const id),
+                    let _cmp = base_CmpEQImpl_T_i32_455_c5fa3(
+                        *unordered_map_Builtin_u32::__Cr_op_index_Builtin_ref_ce67b(
+                            &raw mut (*this).builtin_density_map_,
+                            &raw const id,
+                        ),
                         0,
                     );
                     rt::check!(_cmp, V8_Fatal, c"builtin_density_map_[id] == 0");
                     break 'next;
                 }
-                let cls: *mut Cluster = rt::operator_new(size_of::<Cluster>()) as *mut Cluster;
+                let cls = rt::operator_new(size_of::<Cluster>()) as *mut Cluster;
                 Cluster::ctor(
                     cls,
-                    *unordered_map_Builtin_u32::op_index(&raw mut (*this).builtin_density_map_, &raw const id),
-                    *vector_u32::op_index(&raw mut (*this).builtin_size_, i as usize),
+                    *unordered_map_Builtin_u32::__Cr_op_index_Builtin_ref_ce67b(
+                        &raw mut (*this).builtin_density_map_,
+                        &raw const id,
+                    ),
+                    *vector_BigO::op_index(&raw mut (*this).builtin_size_, i as usize),
                     id,
                     this,
                 );
-                vector_Cluster_ptr::push_back(&raw mut (*this).clusters_, &raw const cls);
-                vector_BuiltinDensitySlot::push_back(
+                vector_Cluster_ptr::__Cr_push_back_T_7444b(&raw mut (*this).clusters_, cls);
+                vector_BuiltinDensitySlot::__Cr_push_back_T_780bf(
                     &raw mut (*this).builtin_density_order_,
-                    &mut BuiltinsSorter_BuiltinDensitySlot::new(
-                        *unordered_map_Builtin_u32::op_index(&raw mut (*this).builtin_density_map_, &raw const id),
+                    BuiltinsSorter_BuiltinDensitySlot::new(
+                        *unordered_map_Builtin_u32::__Cr_op_index_Builtin_ref_ce67b(
+                            &raw mut (*this).builtin_density_map_,
+                            &raw const id,
+                        ),
                         id,
                     ),
                 );
@@ -172,18 +183,19 @@ impl BuiltinsSorter_InitializeClusters_Lambda {
 
 impl BuiltinsSorter {
     pub unsafe fn FindBestPredecessorOf(this: *mut Self, callee: Builtin) -> Builtin {
-        let mut bestPred: Builtin = builtin::NoBuiltinId;
+        let mut bestPred = builtin::NoBuiltinId;
         let mut bestProb: i32 = 0;
         let mut caller_it = unordered_map_Builtin_CallProbabilities::begin(&raw mut (*this).call_graph_);
-        while !op_eq___hash_map_iterator_49b6_ref(
+        while !__Cr_op_eq_T_T_95895::<Builtin, CallProbabilities>(
             caller_it,
             unordered_map_Builtin_CallProbabilities::end(&raw mut (*this).call_graph_),
         ) {
             'next: {
                 let caller = (*caller_it.op_arrow()).first;
-                let callees_prob: *const CallProbabilities = &raw const (*caller_it.op_arrow()).second;
-                if CallProbabilities::count(callees_prob, &raw const callee) > 0 {
-                    let incoming_prob = (*CallProbabilities::at(callees_prob, &raw const callee)).incoming_;
+                let callees_prob = &raw const (*caller_it.op_arrow()).second;
+                if CallProbabilities::__Cr_count_Builtin_ref_const_d731b(callees_prob, &raw const callee) > 0 {
+                    let incoming_prob =
+                        (*CallProbabilities::at_Builtin_ref_const(callees_prob, &raw const callee)).incoming_;
                     if incoming_prob == -1 {
                         // We dont want to merge any cluster with -1 prob, because it means it's
                         // either a non TurboFan compiled builtin or its execution count too
@@ -198,11 +210,11 @@ impl BuiltinsSorter {
                 if bestProb < (*this).kMinEdgeProbabilityThreshold || bestPred == builtin::NoBuiltinId {
                     break 'next;
                 }
-                let predCls = *unordered_map_Builtin_Cluster_ptr::op_index(
+                let predCls = *unordered_map_Builtin_Cluster_ptr::__Cr_op_index_Builtin_ref_b6aa1(
                     &raw mut (*this).builtin_cluster_map_,
                     &raw const bestPred,
                 );
-                let succCls = *unordered_map_Builtin_Cluster_ptr::op_index(
+                let succCls = *unordered_map_Builtin_Cluster_ptr::__Cr_op_index_Builtin_ref_b6aa1(
                     &raw mut (*this).builtin_cluster_map_,
                     &raw const callee,
                 );
@@ -229,7 +241,7 @@ impl BuiltinsSorter {
                 // will harm locality of builtins.
                 if rt::div((*predCls).density_, (*this).kMaxDensityDecreaseThreshold) > new_density {}
             }
-            __hash_map_iterator_49b6::op_post_inc(&raw mut caller_it, 0);
+            __hash_map_iterator::<__hash_iterator<*mut __hash_node_eaaf>>::op_post_inc(&raw mut caller_it, 0);
         }
         bestPred
     }
@@ -238,11 +250,13 @@ impl BuiltinsSorter {
         let mut i: usize = 0;
         while i < vector_BuiltinDensitySlot::size(&raw const (*this).builtin_density_order_) {
             let id = (*vector_BuiltinDensitySlot::op_index(&raw mut (*this).builtin_density_order_, i)).builtin_;
-            let succ_cluster =
-                *unordered_map_Builtin_Cluster_ptr::op_index(&raw mut (*this).builtin_cluster_map_, &raw const id);
+            let succ_cluster = *unordered_map_Builtin_Cluster_ptr::__Cr_op_index_Builtin_ref_b6aa1(
+                &raw mut (*this).builtin_cluster_map_,
+                &raw const id,
+            );
             let bestPred = Self::FindBestPredecessorOf(this, id);
             if bestPred != builtin::NoBuiltinId {
-                let pred_cluster = *unordered_map_Builtin_Cluster_ptr::op_index(
+                let pred_cluster = *unordered_map_Builtin_Cluster_ptr::__Cr_op_index_Builtin_ref_b6aa1(
                     &raw mut (*this).builtin_cluster_map_,
                     &raw const bestPred,
                 );
@@ -258,16 +272,14 @@ impl BuiltinsSorter {
             vector_Cluster_ptr::end(&raw mut (*this).clusters_),
             BuiltinsSorter_SortClusters_Lambda_144 { _empty: 0 },
         );
-        vector_Cluster_ptr::erase(
+        vector_Cluster_ptr::__Cr_erase_T_T_dadc1(
             &raw mut (*this).clusters_,
-            __wrap_iter_const_Cluster_ptr_ptr::new_Cluster_ptr_ptr_0(remove_if_5508(
+            __wrap_iter::<*const *mut Cluster>::new_T_56(remove_if_5508(
                 vector_Cluster_ptr::begin(&raw mut (*this).clusters_),
                 vector_Cluster_ptr::end(&raw mut (*this).clusters_),
                 BuiltinsSorter_SortClusters_Lambda_150 { _empty: 0 },
             )),
-            __wrap_iter_const_Cluster_ptr_ptr::new_Cluster_ptr_ptr_0(vector_Cluster_ptr::end(
-                &raw mut (*this).clusters_,
-            )),
+            __wrap_iter::<*const *mut Cluster>::new_T_56(vector_Cluster_ptr::end(&raw mut (*this).clusters_)),
         );
     }
 }
@@ -293,17 +305,17 @@ pub struct BuiltinsSorter_SortClusters_Lambda_150 {
 
 impl BuiltinsSorter_SortClusters_Lambda_150 {
     #[inline]
-    pub unsafe fn call(this: *const Self, x: *const Cluster) -> bool { vector_Builtin::empty(&raw const (*x).targets_) }
+    pub unsafe fn call(this: *const Self, x: *const Cluster) -> bool { vector_i32::empty(&raw const (*x).targets_) }
 }
 
 pub unsafe fn AddBuiltinIfNotProcessed(
     mut builtin: Builtin,
-    order: *mut vector_Builtin,
-    processed_builtins: *mut unordered_set_Builtin,
+    order: *mut vector_i32,
+    processed_builtins: *mut unordered_set_i32,
 ) -> bool {
-    if unordered_set_Builtin::count(processed_builtins, &raw const builtin) == 0 {
-        vector_Builtin::push_back(order, &raw const builtin);
-        unordered_set_Builtin::emplace_Builtin_ref(processed_builtins, &raw mut builtin);
+    if unordered_set_i32::count_Builtin_ref(processed_builtins, &raw const builtin) == 0 {
+        vector_i32::__Cr_push_back_T_7444b(order, builtin);
+        unordered_set_i32::emplace_Builtin_ref(processed_builtins, &raw mut builtin);
         return true;
     }
     false
@@ -313,7 +325,7 @@ impl BuiltinsSorter {
     pub unsafe fn ProcessBlockCountLineInfo(
         this: *mut Self,
         line_stream: *mut istringstream,
-        name2id: *mut unordered_map_string_Builtin,
+        name2id: *mut unordered_map_string_i32,
     ) {
         // Any line starting with kBuiltinCallBlockDensityMarker is a normalized
         // execution count of block with call. The format is:
@@ -333,7 +345,7 @@ impl BuiltinsSorter {
             V8_Fatal,
             c"std::getline(line_stream, caller_name, ',')"
         );
-        let mut caller_id = *unordered_map_string_Builtin::op_index(name2id, caller_name);
+        let mut caller_id = *unordered_map_string_i32::__Cr_op_index_string_ref_38967(name2id, caller_name);
         let profiler = BuiltinsCallGraph::Get();
         let mut end: *mut i8 = std::ptr::null_mut::<i8>();
         *__errno_location() = 0;
@@ -345,9 +357,9 @@ impl BuiltinsSorter {
             V8_Fatal,
             c"std::getline(line_stream, token, ',')"
         );
-        let block_id = strtoul(string::c_str(token), &raw mut end, 0) as i32;
+        let block_id = strtoul(string::__Cr_c_str_const_e0295(token), &raw mut end, 0) as i32;
         rt::check!(
-            *__errno_location() == 0 && end as *const i8 != string::c_str(token),
+            *__errno_location() == 0 && end as *const i8 != string::__Cr_c_str_const_e0295(token),
             V8_Fatal,
             c"errno == 0 && end != token.c_str()"
         );
@@ -359,9 +371,9 @@ impl BuiltinsSorter {
             V8_Fatal,
             c"std::getline(line_stream, token, ',')"
         );
-        let normalized_count = strtoul(string::c_str(token), &raw mut end, 0) as i32;
+        let normalized_count = strtoul(string::__Cr_c_str_const_e0295(token), &raw mut end, 0) as i32;
         rt::check!(
-            *__errno_location() == 0 && end as *const i8 != string::c_str(token),
+            *__errno_location() == 0 && end as *const i8 != string::__Cr_c_str_const_e0295(token),
             V8_Fatal,
             c"errno == 0 && end != token.c_str()"
         );
@@ -376,24 +388,28 @@ impl BuiltinsSorter {
             let mut incoming_prob: i32 = 0;
             let mut callee_density: i32 = 0;
             rt::check!(
-                unordered_map_Builtin_u32::count(&raw const (*this).builtin_density_map_, &raw const caller_id) != 0,
+                unordered_map_Builtin_u32::__Cr_count_Builtin_ref_const_d731b(
+                    &raw const (*this).builtin_density_map_,
+                    &raw const caller_id
+                ) != 0,
                 V8_Fatal,
                 c"builtin_density_map_.count(caller_id)"
             );
-            let caller_density: i32 =
-                *unordered_map_Builtin_u32::at(&raw mut (*this).builtin_density_map_, &raw const caller_id) as i32;
+            let caller_density = *unordered_map_Builtin_u32::__Cr_at_Builtin_ref_d059b(
+                &raw mut (*this).builtin_density_map_,
+                &raw const caller_id,
+            ) as i32;
             // TODO(v8:13938): Remove the below if check when we just store
             // interesting blocks (contain call other builtins) execution count into
             // profiling file.
             if unordered_map_i32_set_Builtin::count(block_callees, &raw const block_id) != 0 {
                 // If the line of block density make sense (means it contain call to
                 // other builtins in this block).
-                let range_1: *const set_Builtin =
-                    unordered_map_i32_set_Builtin::at_const(block_callees, &raw const block_id);
-                let mut begin_1 = set_Builtin::begin(range_1);
-                let end_1 = set_Builtin::end(range_1);
-                while op_ne___tree_const_iterator_Builtin_9e1f_ref(begin_1, end_1) {
-                    let callee_id: *const Builtin = __tree_const_iterator_Builtin_9e1f::op_deref(&raw const begin_1);
+                let range_1 = unordered_map_i32_set_Builtin::at_const(block_callees, &raw const block_id);
+                let mut begin_1 = set_i32::__Cr_begin_const_c3da7::<__Cr___tree_node_51565<i32, i32>>(range_1);
+                let end_1 = set_i32::__Cr_end_const_3a711::<__Cr___tree_node_51565<i32, i32>>(range_1);
+                while __Cr_op_ne_T_T_76893::<Builtin, __Cr___tree_node_51565<i32, i32>>(begin_1, end_1) {
+                    let callee_id = __tree_const_iterator_i32_50d3::__Cr_op_deref_const_d92db(&raw const begin_1);
                     if caller_density != 0 {
                         outgoing_prob = rt::div(normalized_count.wrapping_mul(100), caller_density);
                     } else {
@@ -408,9 +424,15 @@ impl BuiltinsSorter {
                         // smaller than execution count of caller, we could set it as 0.
                         outgoing_prob = if normalized_count != 0 { 100 } else { 0 };
                     }
-                    if unordered_map_Builtin_u32::count(&raw const (*this).builtin_density_map_, callee_id) != 0 {
-                        callee_density =
-                            *unordered_map_Builtin_u32::at(&raw mut (*this).builtin_density_map_, callee_id) as i32;
+                    if unordered_map_Builtin_u32::__Cr_count_Builtin_ref_const_d731b(
+                        &raw const (*this).builtin_density_map_,
+                        callee_id,
+                    ) != 0
+                    {
+                        callee_density = *unordered_map_Builtin_u32::__Cr_at_Builtin_ref_d059b(
+                            &raw mut (*this).builtin_density_map_,
+                            callee_id,
+                        ) as i32;
                         if callee_density != 0 {
                             incoming_prob = rt::div(normalized_count.wrapping_mul(100), callee_density);
                         } else {
@@ -426,21 +448,23 @@ impl BuiltinsSorter {
                         incoming_prob = -1;
                     }
                     let mut probs = CallProbability::new(incoming_prob, outgoing_prob);
-                    if unordered_map_Builtin_CallProbabilities::count(
+                    if unordered_map_Builtin_CallProbabilities::__Cr_count_Builtin_ref_const_80583(
                         &raw const (*this).call_graph_,
                         &raw const caller_id,
                     ) == 0
                     {
-                        unordered_map_Builtin_CallProbabilities::emplace_Builtin_ref_CallProbabilities(
+                        unordered_map_Builtin_CallProbabilities::emplace_Builtin_ref(
                             &raw mut (*this).call_graph_,
                             &raw mut caller_id,
                             &mut rt::scoped(CallProbabilities::new()).0,
                         );
                     }
-                    let call_probs: *mut CallProbabilities =
-                        unordered_map_Builtin_CallProbabilities::at(&raw mut (*this).call_graph_, &raw const caller_id);
+                    let call_probs = unordered_map_Builtin_CallProbabilities::__Cr_at_Builtin_ref_ad42f(
+                        &raw mut (*this).call_graph_,
+                        &raw const caller_id,
+                    );
                     CallProbabilities::emplace_Builtin_ref_CallProbability_ref(call_probs, callee_id, &raw mut probs);
-                    __tree_const_iterator_Builtin_9e1f::op_inc(&raw mut begin_1);
+                    __tree_const_iterator_i32_50d3::op_inc(&raw mut begin_1);
                 }
             }
         }
@@ -454,7 +478,7 @@ impl BuiltinsSorter {
     pub unsafe fn ProcessBuiltinDensityLineInfo(
         this: *mut Self,
         line_stream: *mut istringstream,
-        name2id: *mut unordered_map_string_Builtin,
+        name2id: *mut unordered_map_string_i32,
     ) {
         // Any line starting with kBuiltinDensityMarker is normalized execution count
         // for block 0 of a builtin, we take it as density of this builtin. The format
@@ -482,13 +506,13 @@ impl BuiltinsSorter {
         );
         let mut end: *mut i8 = std::ptr::null_mut::<i8>();
         *__errno_location() = 0;
-        let mut density = strtol(string::c_str(token), &raw mut end, 0) as i32;
+        let mut density = strtol(string::__Cr_c_str_const_e0295(token), &raw mut end, 0) as i32;
         rt::check!(
-            *__errno_location() == 0 && end as *const i8 != string::c_str(token),
+            *__errno_location() == 0 && end as *const i8 != string::__Cr_c_str_const_e0295(token),
             V8_Fatal,
             c"errno == 0 && end != token.c_str()"
         );
-        let mut builtin_id = *unordered_map_string_Builtin::op_index(name2id, builtin_name);
+        let mut builtin_id = *unordered_map_string_i32::__Cr_op_index_string_ref_38967(name2id, builtin_name);
         unordered_map_Builtin_u32::emplace_Builtin_ref_i32_ref(
             &raw mut (*this).builtin_density_map_,
             &raw mut builtin_id,
@@ -496,23 +520,23 @@ impl BuiltinsSorter {
         );
     }
 
-    pub unsafe fn InitializeCallGraph(this: *mut Self, profiling_file: *const i8, size: *const vector_u32) {
+    pub unsafe fn InitializeCallGraph(this: *mut Self, profiling_file: *const i8, size: *const vector_BigO) {
         rt::local!(file, ifstream);
         ifstream::ctor(file, profiling_file, ios_base::in_);
         let _file = rt::guard(file);
         rt::check!(ios::good(rt::virtual_base_const::<ifstream, ios>(file, -3)), V8_Fatal, c"Can't read log file");
-        let mut name2id = unordered_map_string_Builtin::new();
+        let mut name2id = unordered_map_string_i32::new();
         let _name2id = rt::guard(&raw mut name2id);
-        let mut i: Builtin = Builtins::kFirst;
+        let mut i = Builtins::kFirst;
         while i <= Builtins::kLast {
             {
                 rt::local!(name, string);
-                string::ctor_0(name, Builtins::name(i), rt::zeroed!(allocator_i8));
+                string::ctor_0(name, Builtins::name(i), rt::zeroed!(allocator<i8>));
                 let _name = rt::guard(name);
-                unordered_map_string_Builtin::emplace_string_ref_Builtin_ref(&raw mut name2id, name, &raw mut i);
-                vector_u32::__Cr_push_back_u32_ref_333f9(
+                unordered_map_string_i32::emplace_string_ref_Builtin_ref(&raw mut name2id, name, &raw mut i);
+                vector_BigO::__Cr_push_back_T_7444b(
                     &raw mut (*this).builtin_size_,
-                    vector_u32::at(size, i as u32 as usize),
+                    *vector_BigO::__Cr_at_usize_const_2bde3(size, i as u32 as usize),
                 );
             }
             op_inc(&raw mut i);
@@ -556,10 +580,10 @@ impl BuiltinsSorter {
     }
 
     pub unsafe fn SortBuiltins(
-        ret: *mut vector_Builtin,
+        ret: *mut vector_i32,
         this: *mut Self,
         profiling_file: *const i8,
-        builtin_size: *const vector_u32,
+        builtin_size: *const vector_BigO,
     ) {
         Self::InitializeCallGraph(this, profiling_file, builtin_size);
         // Step 1: initialization.
@@ -568,17 +592,17 @@ impl BuiltinsSorter {
         Self::MergeBestPredecessors(this);
         // Step 3: Sort clusters again.
         Self::SortClusters(this);
-        let mut processed_builtins = unordered_set_Builtin::new();
+        let mut processed_builtins = unordered_set_i32::new();
         let _processed_builtins = rt::guard(&raw mut processed_builtins);
-        *ret = vector_Builtin::new();
+        *ret = vector_i32::new();
         let _builtin_order = rt::guard(ret);
         // For functions in the sorted cluster from step 3.
         let mut i: usize = 0;
         while i < vector_Cluster_ptr::size(&raw const (*this).clusters_) {
-            let cls = *vector_Cluster_ptr::at(&raw mut (*this).clusters_, i);
+            let cls = *vector_Cluster_ptr::__Cr_at_usize_ca7ed(&raw mut (*this).clusters_, i);
             let mut j: usize = 0;
-            while j < vector_Builtin::size(&raw const (*cls).targets_) {
-                let builtin = *vector_Builtin::op_index(&raw mut (*cls).targets_, j);
+            while j < vector_i32::size(&raw const (*cls).targets_) {
+                let builtin = *vector_i32::op_index(&raw mut (*cls).targets_, j);
                 rt::check!(
                     AddBuiltinIfNotProcessed(builtin, ret, &raw mut processed_builtins),
                     V8_Fatal,
@@ -589,12 +613,12 @@ impl BuiltinsSorter {
             i = i.wrapping_add(1);
         }
         // For the remaining builtins.
-        let mut i: Builtin = Builtins::kFirst;
+        let mut i = Builtins::kFirst;
         while i <= Builtins::kLast {
             AddBuiltinIfNotProcessed(i, ret, &raw mut processed_builtins);
             op_inc(&raw mut i);
         }
-        _builtin_order.forget();
+        core::mem::forget(_builtin_order);
     }
 }
 
@@ -634,7 +658,7 @@ pub struct BuiltinsSorter {
     pub builtin_density_order_: vector_BuiltinDensitySlot,
     pub call_graph_: unordered_map_Builtin_CallProbabilities,
     pub builtin_density_map_: unordered_map_Builtin_u32,
-    pub builtin_size_: vector_u32,
+    pub builtin_size_: vector_BigO,
     pub builtin_cluster_map_: unordered_map_Builtin_Cluster_ptr,
 }
 
@@ -663,11 +687,11 @@ pub struct Cluster {
     pub density_: u32,
     // Size of the cluster in bytes.
     pub size_: u32,
-    pub targets_: vector_Builtin,
+    pub targets_: vector_i32,
     pub sorter_: *mut BuiltinsSorter,
 }
 
 impl Cluster {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { vector_Builtin::dtor(&raw mut (*this).targets_); }
+    pub unsafe fn dtor(this: *mut Self) { vector_i32::__Cr_dtor_6810b(&raw mut (*this).targets_); }
 }

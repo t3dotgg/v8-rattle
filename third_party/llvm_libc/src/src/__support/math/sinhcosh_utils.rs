@@ -12,7 +12,7 @@
 //===----------------------------------------------------------------------===//
 //
 // From third_party/llvm-libc/src/src/__support/math/sinhcosh_utils.h
-use crate::third_party::llvm_libc::src::src::__support::CPP::bit::bit_cast_usize_f64;
+use crate::third_party::llvm_libc::src::src::__support::CPP::bit::bit_cast;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::FPBits_f64;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::double_double::{exact_add_1_f64, exact_sub_1_f64};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::fp_bitwise::{fp_and_f64, fp_xor_f64, scale_exp2_f64};
@@ -33,24 +33,24 @@ pub unsafe fn exp_pm_eval(x: f64, is_sinh: bool) -> f64 {
     //   kd  = (k_biased & ROUND_MASK) - ROUND_SHIFT
     //   k_p = (k_bits >> 32) & 0x3'ffff.
     let k_biased = multiply_add(x_a, LOG2_E_SCALE, ROUND_BIAS);
-    let kd: f64 = fp_and_f64(k_biased, ROUND_MASK) - ROUND_SHIFT;
-    let k_p: i32 = (bit_cast_usize_f64(&raw const k_biased) >> 32) as i32 & 0x3_ffff;
-    let k_m: i32 = k_p.wrapping_neg();
-    let hi_p: i32 = k_p.wrapping_shr(EXP_N_BITS as u32);
+    let kd = fp_and_f64(k_biased, ROUND_MASK) - ROUND_SHIFT;
+    let k_p = (bit_cast::<f64, usize>(&raw const k_biased) >> 32) as i32 & 0x3_ffff;
+    let k_m = k_p.wrapping_neg();
+    let hi_p = k_p.wrapping_shr(EXP_N_BITS as u32);
     let idx_p = (k_p & EXP_MASK) as u32;
-    let hi_m: i32 = k_m.wrapping_shr(EXP_N_BITS as u32);
+    let hi_m = k_m.wrapping_shr(EXP_N_BITS as u32);
     let idx_m = (k_m & EXP_MASK) as u32;
     // Secondary exponent offset:
     //   exp_diff = hi_m - hi_p
     // clamped at -100 (where e^-|x| <= 2^-99 * e^|x| << SINH_ERR_D) to avoid
     // underflow in m_m:
-    let exp_diff: i32 = hi_m.wrapping_sub(hi_p);
+    let exp_diff = hi_m.wrapping_sub(hi_p);
     let clamped_diff: i32 = if exp_diff > -100 { exp_diff } else { -100 };
     // Subtracting (1 << 11) = 0x800 (for sinh) sets bit 11 of the 12-bit
     // two's-complement exponent field, flipping the sign bit of m_m when shifted
     // left by 52 in scale_exp2:
-    let sign_shift: i32 = (is_sinh as i32) << 11;
-    let scale_m: i32 = clamped_diff.wrapping_sub(sign_shift);
+    let sign_shift = (is_sinh as i32) << 11;
+    let scale_m = clamped_diff.wrapping_sub(sign_shift);
     let m_p = *(EXP2_MID.p() as *const NumberPair_f64).offset(idx_p as isize);
     // Scale m_m = EXP2_MID[idx_m] by (-/+ 1) * 2^clamped_diff:
     // - Since m_m.hi is in [1, 2), we use scale_exp2(m_m.hi, scale_m) directly.
@@ -67,7 +67,7 @@ pub unsafe fn exp_pm_eval(x: f64, is_sinh: bool) -> f64 {
     // is exact in all rounding modes with or without FMA.
     let t1 = multiply_add(kd, MLOG_2_EXP2_HI, x_a);
     let u = multiply_add(kd, MLOG_2_EXP2_MID, t1);
-    let u2: f64 = u * u;
+    let u2 = u * u;
     // Separate e^(+/-u) into even and odd parts:
     //   e^u  ~ (1 + u^2 * P_even(u^2)) + (u + u^3 * P_odd(u^2))
     //   e^-u ~ (1 + u^2 * P_even(u^2)) - (u + u^3 * P_odd(u^2))
@@ -97,12 +97,12 @@ pub unsafe fn exp_pm_eval(x: f64, is_sinh: bool) -> f64 {
     // Since |d.hi * t1| <= 2^-7 * log(2) < 2^-7 and s.hi > 2^-2, (s.hi - r_hi) is
     // exact by Sterbenz's lemma.
     let mut r_hi = multiply_add(d.hi, t1, s.hi);
-    let r_t: f64 = s.hi - r_hi;
+    let r_t = s.hi - r_hi;
     let r_err = multiply_add(d.hi, t1, r_t);
     // Odd polynomial and low reduced-argument correction:
     //   odd_lo ~ (u - t1) + u^3 * P_odd(u^2) = kd * MLOG_2_EXP2_MID + u^3 * p_odd
-    let t2: f64 = kd * MLOG_2_EXP2_MID;
-    let u3: f64 = u * u2;
+    let t2 = kd * MLOG_2_EXP2_MID;
+    let u3 = u * u2;
     let odd_lo = multiply_add(u3, p_odd, t2);
     // Combine table low parts and polynomial terms in parallel with the
     // FastTwoSum residuals (s.lo, d.lo) and r_hi rounding error (r_err):
@@ -112,14 +112,14 @@ pub unsafe fn exp_pm_eval(x: f64, is_sinh: bool) -> f64 {
     //   poly_lo ~ even_lo + d.hi * odd_lo
     let mp_lo = multiply_add(m_p.lo, t1, m_p.lo);
     let mut mm_lo = multiply_add(-m_m.lo, t1, m_m.lo);
-    let s_u2: f64 = s.hi * u2;
+    let s_u2 = s.hi * u2;
     let even_lo = multiply_add(s_u2, p_even, mp_lo);
     let mut poly_lo = multiply_add(d.hi, odd_lo, even_lo);
     // Total linear error from FastTwoSum residuals and r_hi rounding:
     //   sd_lo   ~ s.lo + d.lo * t1
     //   err_tot ~ r_err + sd_lo
     let sd_lo = multiply_add(d.lo, t1, s.lo);
-    let mut err_tot: f64 = r_err + sd_lo;
+    let mut err_tot = r_err + sd_lo;
     // Apply sign(x) to r_hi, mm_lo, poly_lo, and err_tot before the final Ziv
     // test additions so that (r_hi + lo_u) and (r_hi + lo_l) round in the active
     // rounding direction for negative inputs (for cosh, the caller passes x >= 0
@@ -132,15 +132,15 @@ pub unsafe fn exp_pm_eval(x: f64, is_sinh: bool) -> f64 {
     // Fold +/-SINH_ERR_D into mm_lo off the critical path so tail_{u,l} and
     // err_tot finish in parallel:
     let SINH_ERR_D: f64 = 6.776263578034403e-20;
-    let mm_lo_u: f64 = mm_lo + SINH_ERR_D;
-    let mm_lo_l: f64 = mm_lo - SINH_ERR_D;
-    let tail_u: f64 = poly_lo + mm_lo_u;
-    let tail_l: f64 = poly_lo + mm_lo_l;
-    let lo_u: f64 = err_tot + tail_u;
-    let lo_l: f64 = err_tot + tail_l;
+    let mm_lo_u = mm_lo + SINH_ERR_D;
+    let mm_lo_l = mm_lo - SINH_ERR_D;
+    let tail_u = poly_lo + mm_lo_u;
+    let tail_l = poly_lo + mm_lo_l;
+    let lo_u = err_tot + tail_u;
+    let lo_l = err_tot + tail_l;
     // Ziv's rounding test in the current rounding mode:
-    let upper: f64 = r_hi + lo_u;
-    let lower: f64 = r_hi + lo_l;
+    let upper = r_hi + lo_u;
+    let lower = r_hi + lo_l;
     if upper == lower {
         return scale_exp2_f64(upper, hi_p.wrapping_sub(1));
     }

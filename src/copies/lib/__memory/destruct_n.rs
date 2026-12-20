@@ -9,25 +9,25 @@
 // From third_party/libc++/src/include/__memory/destruct_n.h
 
 use crate::lib::__memory::destruct_n::__destruct_n;
-use crate::lib::__type_traits::integral_constant::false_type;
-use crate::src::copies::lib::__utility::pair::pair_span_const_u8_f2cd;
+use crate::lib::__type_traits::integral_constant::integral_constant;
+use crate::lib::__utility::pair::pair_span_const_u8_f2cd;
 
 impl __destruct_n {
     #[inline]
-    pub unsafe fn __process_eb7f(this: *mut Self, mut __p: *mut pair_span_const_u8_f2cd, p2: false_type) {
+    pub unsafe fn __process_eb7f(this: *mut Self, mut __p: *mut pair_span_const_u8_f2cd, p2: integral_constant<bool>) {
         let mut i: usize = 0;
         while i < (*this).__size_ {
-            pair_span_const_u8_f2cd::dtor(__p);
+            pair_span_const_u8_f2cd::__Cr_dtor_b453d(__p);
             i = i.wrapping_add(1);
             __p = __p.add(1);
         }
     }
 
     #[inline]
-    pub unsafe fn __incr_fbf8(this: *mut Self) { Self::__incr(this, rt::zeroed!(false_type)); }
+    pub unsafe fn __incr_fbf8(this: *mut Self) { Self::__incr(this, rt::zeroed!(integral_constant<bool>)); }
 
     #[inline]
     pub unsafe fn call_e4ce(this: *mut Self, __p: *mut pair_span_const_u8_f2cd) {
-        Self::__process_eb7f(this, __p, rt::zeroed!(false_type));
+        Self::__process_eb7f(this, __p, rt::zeroed!(integral_constant<bool>));
     }
 }

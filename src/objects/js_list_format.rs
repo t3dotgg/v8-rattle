@@ -8,103 +8,112 @@ use crate::imports::{
     constrainCategory, createInstance_UListFormatterType, formatStringsToValue, icu_78_ctor_Locale_ref_4c688,
     icu_78_ctor_c9fb0,
 };
-use crate::include::v8_maybe::{
-    Just_vector_UnicodeString, Maybe_MatcherOption, Maybe_ResolvedLocale, Maybe_vector_UnicodeString,
-    Maybe_vector_string, kNullMaybe, v8_Maybe_Style_93f63, v8_Maybe_Type_a4402,
-};
+use crate::include::v8_internal::kIcuListFormatterTag;
+use crate::include::v8_maybe::{Just_vector_UnicodeString, Maybe, kNullMaybe};
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::shared_ptr::{op_eq_ListFormatter, shared_ptr_ListFormatter};
-use crate::lib::__vector::vector::vector_string;
+use crate::lib::__functional::function::{__Cr_function_3d7ed, __Cr_function_fn_8e027, __Cr_function_fn_f0760};
+use crate::lib::__memory::shared_ptr::{__Cr_op_eq_T_mutrtcvoid_1005_5d793, shared_ptr};
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::{vector_UnicodeString, vector_string};
+use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::set::set_string;
+use crate::lib::span::{__Cr_span_af3c9, span_const_string_view};
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
-use crate::lib::third_party::icu::source::common::unicode::utypes::{UErrorCode, U_FAILURE, U_SUCCESS, U_ZERO_ERROR};
+use crate::lib::third_party::icu::source::common::unicode::utypes::{U_FAILURE, U_SUCCESS, U_ZERO_ERROR};
 use crate::lib::third_party::icu::source::i18n::unicode::formattedvalue::{
     ConstrainedFieldPosition, FormattedValue, FormattedValue_vtable,
 };
-use crate::lib::third_party::icu::source::i18n::unicode::listformatter::FormattedList;
+use crate::lib::third_party::icu::source::i18n::unicode::listformatter::{FormattedList, ListFormatter};
 use crate::lib::third_party::icu::source::i18n::unicode::uformattedvalue::UFIELD_CATEGORY_LIST;
 use crate::lib::third_party::icu::source::i18n::unicode::ulistformatter::{
     ULISTFMT_ELEMENT_FIELD, ULISTFMT_LITERAL_FIELD, ULISTFMT_TYPE_AND, ULISTFMT_TYPE_OR, ULISTFMT_TYPE_UNITS,
     ULISTFMT_WIDTH_NARROW, ULISTFMT_WIDTH_SHORT, ULISTFMT_WIDTH_WIDE, UListFormatterField, UListFormatterType,
     UListFormatterWidth,
 };
+use crate::opaque::HeapObjectSizeTag;
+use crate::src::base::bit_field::{BitField_SideEffectType_2_2, BitField_i32_0_2, base_kShift_185f4, base_kShift_e82a8};
+use crate::src::base::lazy_instance::LazyInstanceImpl_82f4;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::strong_alias::SafeHeapObjectSize;
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::common::globals::{allocation_type, new_js_object_type};
 use crate::src::common::message_template::message_template;
-use crate::src::copies::base::lazy_instance::LazyInstanceImpl_82f4;
-use crate::src::copies::lib::__functional::function::{__Cr_function_fn_8e027, __Cr_function_fn_f0760};
-use crate::src::copies::lib::__optional::optional::{__Cr_optional_Style_4e55c, __Cr_optional_Type_513de};
-use crate::src::copies::lib::__vector::vector::vector_UnicodeString;
-use crate::src::copies::lib::array::{__Cr_array_Style_3_afd1e, array_Type_3, to_array_const_string_view_3};
-use crate::src::copies::lib::span::{__Cr_span_const_Style_b75b0, __Cr_span_const_Type_3553e, span_const_string_view};
+use crate::src::copies::lib::array::to_array_const_string_view_3;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::messages::MessageLocation;
-use crate::src::handles::handles::{
-    DirectHandle_FixedArray, DirectHandle_JSArray, DirectHandle_JSFunction, DirectHandle_JSListFormat,
-    DirectHandle_JSObject, DirectHandle_JSReceiver, DirectHandle_Map, DirectHandle_Name, DirectHandle_Object,
-    DirectHandle_String_, Handle_Object, Handle_String_,
-};
-use crate::src::handles::maybe_handles::{
-    MaybeDirectHandle_JSArray, MaybeDirectHandle_JSListFormat, MaybeDirectHandle_String_,
-};
+use crate::src::handles::handles::{DirectHandle, Handle};
+use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase_Factory;
-use crate::src::objects::bit_field_group::internal_BitFieldGroup_Flags_u32_61535;
-use crate::src::objects::casting::{Cast_3f94, Cast_JSListFormat_JSObject_Handle, Cast_String__Object_Handle};
+use crate::src::heap::factory_base::FactoryBase;
+use crate::src::objects::bit_field_group::BitFieldGroup;
+use crate::src::objects::casting::{internal_Cast_T_SourceLocation_520_d1ea1, internal_Cast_T_SourceLocation_520_d4b93};
 use crate::src::objects::elements_kind::TERMINAL_FAST_ELEMENTS_KIND;
-use crate::src::objects::fixed_array::TaggedArrayBase_FixedArray_Object;
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
-use crate::src::objects::intl_objects::{Intl, Intl_AvailableLocales_CheckListPattern, Intl_ResolvedLocale};
-use crate::src::objects::js_objects::JSObject;
-use crate::src::objects::managed::{Managed_ListFormatter, Managed_ListFormatter_Ptr};
-use crate::src::objects::objects::{UPDATE_WRITE_BARRIER, WriteBarrierMode};
-use crate::src::objects::option_utils::{
-    GetOptionsObject, internal_GetStringOption_Style_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl_8cc2c,
-    internal_GetStringOption_Type_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl_336e5,
-};
+use crate::src::objects::foreign::Foreign;
+use crate::src::objects::intl_objects::{Intl, Intl_AvailableLocales, Intl_ResolvedLocale};
+use crate::src::objects::js_array::JSArray;
+use crate::src::objects::js_function::JSFunction;
+use crate::src::objects::js_objects::{JSObject, JSReceiver};
+use crate::src::objects::managed::{Managed, Managed_Ptr};
+use crate::src::objects::map::Map;
+use crate::src::objects::name::Name;
+use crate::src::objects::objects::{Object, UPDATE_WRITE_BARRIER, WriteBarrierMode};
+use crate::src::objects::option_utils::{GetOptionsObject, GetStringOption_span_const_string_view};
 use crate::src::objects::property_details::NONE;
-use crate::src::objects::string::String_;
-use crate::src::objects::tagged::{
-    Tagged_Foreign, Tagged_JSObject, Tagged_Managed_ListFormatter, Tagged_Object, Tagged_String_,
-};
-use crate::src::objects::tagged_field::{
-    TaggedMember_Foreign, TaggedMember_String_, internal_SmiBitFieldMember_Flags_f9c6d,
-};
+use crate::src::objects::string::{InternalizedString, String_};
+use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Managed_ListFormatter, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged_field::{SmiBitFieldMember, TaggedMember_Foreign, TaggedMember_String_};
 
 impl JSListFormat {
     #[inline]
-    pub unsafe fn locale(this: *const Self) -> Tagged_String_ { (*this).locale_.load() }
-
-    #[inline]
-    pub unsafe fn set_locale(this: *mut Self, value: Tagged_String_, mode: WriteBarrierMode) {
-        TaggedMember_String_::store(&raw mut (*this).locale_, &raw mut (*this).base.base.base, value, mode);
+    pub unsafe fn locale(this: *const Self) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
+        (*this).locale_.internal_load_const_2c95f()
     }
 
     #[inline]
-    pub unsafe fn icu_formatter(this: *const Self) -> Tagged_Managed_ListFormatter {
-        Cast_3f94((*this).icu_formatter_.load(), SourceLocation::CurrentIfDebug())
-    }
-
-    #[inline]
-    pub unsafe fn set_icu_formatter(this: *mut Self, value: Tagged_Managed_ListFormatter, mode: WriteBarrierMode) {
-        TaggedMember_Foreign::store(
-            &raw mut (*this).icu_formatter_,
+    pub unsafe fn set_locale(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        mode: WriteBarrierMode,
+    ) {
+        TaggedMember_String_::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+            &raw mut (*this).locale_,
             &raw mut (*this).base.base.base,
-            Tagged_Foreign::new_Managed_ListFormatter(value),
+            value,
             mode,
         );
     }
 
     #[inline]
-    pub unsafe fn flags(this: *const Self) -> JSListFormat_Flags { (*this).flags_.load() }
+    pub unsafe fn icu_formatter(this: *const Self) -> Tagged_Managed_ListFormatter {
+        internal_Cast_T_SourceLocation_520_d1ea1::<Foreign, Managed<ListFormatter>>(
+            (*this).icu_formatter_.internal_load_const_2c95f(),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn set_icu_formatter(this: *mut Self, value: Tagged_Managed_ListFormatter, mode: WriteBarrierMode) {
+        TaggedMember_Foreign::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+            &raw mut (*this).icu_formatter_,
+            &raw mut (*this).base.base.base,
+            internal_Tagged_c3d49::<Foreign, Tagged_HeapObject>::internal_new_T_768_2b277::<Managed<ListFormatter>>(
+                value,
+            ),
+            mode,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn flags(this: *const Self) -> JSListFormat_Flags { (*this).flags_.internal_load_const_b6351() }
 
     #[inline]
     pub unsafe fn set_flags(this: *mut Self, value: JSListFormat_Flags) {
-        internal_SmiBitFieldMember_Flags_f9c6d::store(&raw mut (*this).flags_, value);
+        SmiBitFieldMember::<JSListFormat_Flags>::internal_store_Flags_7d7a7(&raw mut (*this).flags_, value);
     }
 
     #[inline]
@@ -147,33 +156,33 @@ pub unsafe fn GetIcuType(type_: JSListFormat_Type) -> UListFormatterType {
 impl JSListFormat {
     pub unsafe fn New(
         isolate: *mut Isolate,
-        map: DirectHandle_Map,
-        locales: DirectHandle_Object,
-        input_options: DirectHandle_Object,
+        map: DirectHandle<Map>,
+        locales: DirectHandle<Object>,
+        input_options: DirectHandle<Object>,
         service: *const i8,
-    ) -> MaybeDirectHandle_JSListFormat {
+    ) -> MaybeDirectHandle<Self> {
         // 3. Let requestedLocales be ? CanonicalizeLocaleList(locales).
-        rt::local!(maybe_requested_locales, Maybe_vector_string);
+        rt::local!(maybe_requested_locales, Maybe<vector_string>);
         Intl::CanonicalizeLocaleList(maybe_requested_locales, isolate, locales, false);
         let _maybe_requested_locales = rt::guard(maybe_requested_locales);
-        if Maybe_vector_string::IsEmpty(maybe_requested_locales) {
-            return MaybeDirectHandle_JSListFormat::new_JSListFormat(DirectHandle_JSListFormat::new());
+        if Maybe::<vector_string>::v8_IsEmpty_const_0dcf9(maybe_requested_locales) {
+            return MaybeDirectHandle::<Self>::new_T_259::<Self>(DirectHandle::<Self>::new());
         }
         let mut requested_locales = rt::room!(vector_string);
-        Maybe_vector_string::FromJust(&raw mut requested_locales, maybe_requested_locales);
+        Maybe::<vector_string>::v8_FromJust_const_754ca(&raw mut requested_locales, maybe_requested_locales);
         let _requested_locales = rt::guard(&raw mut requested_locales);
-        let mut options = DirectHandle_JSReceiver::new();
-        if !GetOptionsObject(isolate, input_options, service).To_JSReceiver(&raw mut options) {
-            return MaybeDirectHandle_JSListFormat::new_NullMaybeType(kNullMaybe);
+        let mut options = DirectHandle::<JSReceiver>::new();
+        if !GetOptionsObject(isolate, input_options, service).internal_To_T_const_289_0bbc7(&raw mut options) {
+            return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
         }
         // 7. Let matcher be ? GetOption(options, "localeMatcher", "string", «
         // "lookup", "best fit" », "best fit").
         let maybe_locale_matcher = Intl::GetLocaleMatcher(isolate, options, service);
-        if maybe_locale_matcher.IsEmpty() {
-            return MaybeDirectHandle_JSListFormat::new();
+        if maybe_locale_matcher.v8_IsEmpty_const_ccf13() {
+            return MaybeDirectHandle::<Self>::new();
         }
         // 8. Set opt.[[localeMatcher]] to matcher.
-        let matcher = Maybe_MatcherOption::FromJust(&raw const maybe_locale_matcher);
+        let matcher = Maybe::<i32>::v8_FromJust_const_fc48b(&raw const maybe_locale_matcher);
         // 10. Let r be ResolveLocale(%ListFormat%.[[AvailableLocales]],
         // requestedLocales, opt, undefined, localeData).
         rt::local!(r, Intl_ResolvedLocale);
@@ -181,7 +190,7 @@ impl JSListFormat {
         let _r = rt::guard(r);
         if {
             rt::temp!(t_2, set_string);
-            rt::temp!(t_1, Maybe_ResolvedLocale);
+            rt::temp!(t_1, Maybe<Intl_ResolvedLocale>);
             Intl::ResolveLocale(
                 t_1.p(),
                 isolate,
@@ -189,140 +198,178 @@ impl JSListFormat {
                 &raw const requested_locales,
                 matcher,
                 {
-                    set_string::__Cr_ctor_82420(t_2.p());
+                    set_string::ctor(t_2.p());
                     t_2.live()
                 },
             );
-            !Maybe_ResolvedLocale::To(t_1.live(), r)
+            !Maybe::<Intl_ResolvedLocale>::To_ResolvedLocale_ptr(t_1.live(), r)
         } {
             let isolate__ = isolate;
             Isolate::Throw(
                 isolate__,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::NewRangeError(Isolate::factory(isolate__), message_template::kIcuError)
-                        .op_deref()
+                        .internal_op_deref_const_a21ff()
                         .base
                         .base,
                 ),
                 std::ptr::null_mut::<MessageLocation>(),
                 false,
             );
-            return MaybeDirectHandle_JSListFormat::new_NullMaybeType(kNullMaybe);
+            return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
         }
-        let locale_str = DirectHandle_String_::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
-            string::c_str(&raw const (*r).locale),
-            allocation_type::kYoung,
-        ));
+        let locale_str = DirectHandle::<String_>::internal_new_T_674_f08ef(
+            FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                string::__Cr_c_str_const_e0295(&raw const (*r).locale),
+                allocation_type::kYoung,
+            ),
+        );
         // 12. Let t be GetOption(options, "type", "string", «"conjunction",
         //    "disjunction", "unit"», "conjunction").
-        let maybe_type = internal_GetStringOption_Type_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl_336e5(
+        let maybe_type = GetStringOption_span_const_string_view(
             isolate,
             options,
-            DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::type_string(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory
-            )),
+            DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_type_string_1a9bb(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                ),
+            ),
             service,
-            span_const_string_view::new_string_view_3(&to_array_const_string_view_3(&[
-                string_view { __data_: c"conjunction".as_ptr(), __size_: 11 },
-                string_view { __data_: c"disjunction".as_ptr(), __size_: 11 },
-                string_view { __data_: c"unit".as_ptr(), __size_: 4 },
+            span_const_string_view::new_T_461::<3>(&to_array_const_string_view_3(&[
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"conjunction".as_ptr(),
+                    __size_: 11,
+                    _of: std::marker::PhantomData,
+                },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"disjunction".as_ptr(),
+                    __size_: 11,
+                    _of: std::marker::PhantomData,
+                },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"unit".as_ptr(),
+                    __size_: 4,
+                    _of: std::marker::PhantomData,
+                },
             ])),
-            __Cr_span_const_Type_3553e::new_Type_3(&array_Type_3 {
+            __Cr_span_af3c9::<i32, *const i32>::new_T_461::<3>(&__Cr_array_b7f31::<i32, 3> {
                 __elems_: [
                     js_list_format_type::CONJUNCTION,
                     js_list_format_type::DISJUNCTION,
                     js_list_format_type::UNIT,
                 ],
             }),
-            __Cr_optional_Type_513de::new_Type_0(js_list_format_type::CONJUNCTION),
+            __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(js_list_format_type::CONJUNCTION),
         );
-        if maybe_type.IsEmpty() {
-            return MaybeDirectHandle_JSListFormat::new();
+        if maybe_type.v8_IsEmpty_const_ccf13() {
+            return MaybeDirectHandle::<Self>::new();
         }
-        let type_enum = v8_Maybe_Type_a4402::FromJust(&raw const maybe_type);
+        let type_enum = Maybe::<i32>::v8_FromJust_const_fc48b(&raw const maybe_type);
         // 14. Let s be ? GetOption(options, "style", "string",
         //                          «"long", "short", "narrow"», "long").
-        let maybe_style = internal_GetStringOption_Style_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl_8cc2c(
+        let maybe_style = GetStringOption_span_const_string_view(
             isolate,
             options,
-            DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::style_string(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory
-            )),
+            DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_style_string_b38fd(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                ),
+            ),
             service,
-            span_const_string_view::new_string_view_3(&to_array_const_string_view_3(&[
-                string_view { __data_: c"long".as_ptr(), __size_: 4 },
-                string_view { __data_: c"short".as_ptr(), __size_: 5 },
-                string_view { __data_: c"narrow".as_ptr(), __size_: 6 },
+            span_const_string_view::new_T_461::<3>(&to_array_const_string_view_3(&[
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"long".as_ptr(),
+                    __size_: 4,
+                    _of: std::marker::PhantomData,
+                },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"short".as_ptr(),
+                    __size_: 5,
+                    _of: std::marker::PhantomData,
+                },
+                basic_string_view::<i8, char_traits_i8> {
+                    __data_: c"narrow".as_ptr(),
+                    __size_: 6,
+                    _of: std::marker::PhantomData,
+                },
             ])),
-            __Cr_span_const_Style_b75b0::new_Style_3(&__Cr_array_Style_3_afd1e {
+            __Cr_span_af3c9::<i32, *const i32>::new_T_461::<3>(&__Cr_array_b7f31::<i32, 3> {
                 __elems_: [js_list_format_style::LONG, js_list_format_style::SHORT, js_list_format_style::NARROW],
             }),
-            __Cr_optional_Style_4e55c::new_Style_0(js_list_format_style::LONG),
+            __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(js_list_format_style::LONG),
         );
-        if maybe_style.IsEmpty() {
-            return MaybeDirectHandle_JSListFormat::new();
+        if maybe_style.v8_IsEmpty_const_ccf13() {
+            return MaybeDirectHandle::<Self>::new();
         }
-        let style_enum = v8_Maybe_Style_93f63::FromJust(&raw const maybe_style);
+        let style_enum = Maybe::<i32>::v8_FromJust_const_fc48b(&raw const maybe_style);
         rt::local!(icu_locale, Locale);
         icu_78_ctor_Locale_ref_4c688(icu_locale, &raw const (*r).icu_locale);
         let _icu_locale = rt::guard(icu_locale);
-        let mut status: UErrorCode = U_ZERO_ERROR;
-        let mut formatter = shared_ptr_ListFormatter::new_ListFormatter_0(createInstance_UListFormatterType(
-            icu_locale,
-            GetIcuType(type_enum),
-            GetIcuWidth(style_enum),
-            &raw mut status,
-        ));
+        let mut status = U_ZERO_ERROR;
+        let mut formatter =
+            shared_ptr::<ListFormatter, *mut ListFormatter>::new_ListFormatter_0(createInstance_UListFormatterType(
+                icu_locale,
+                GetIcuType(type_enum),
+                GetIcuWidth(style_enum),
+                &raw mut status,
+            ));
         let _formatter = rt::guard(&raw mut formatter);
-        if U_FAILURE(status) != 0 || op_eq_ListFormatter(formatter, std::ptr::null_mut::<rt::c_void>()) {
+        if U_FAILURE(status) != 0
+            || __Cr_op_eq_T_mutrtcvoid_1005_5d793::<ListFormatter>(formatter, std::ptr::null_mut::<rt::c_void>())
+        {
             let isolate___2 = isolate;
             Isolate::Throw(
                 isolate___2,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::NewRangeError(Isolate::factory(isolate___2), message_template::kIcuError)
-                        .op_deref()
+                        .internal_op_deref_const_a21ff()
                         .base
                         .base,
                 ),
                 std::ptr::null_mut::<MessageLocation>(),
                 false,
             );
-            return MaybeDirectHandle_JSListFormat::new_NullMaybeType(kNullMaybe);
+            return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
         }
-        let managed_formatter = Managed_ListFormatter::From(
+        let managed_formatter = Managed::<ListFormatter>::From_shared_ptr_ListFormatter(
             isolate,
             0,
-            shared_ptr_ListFormatter::__Cr_new_shared_ptr_ListFormatter_ref_6a8fd(&raw mut formatter),
+            shared_ptr::<ListFormatter, *mut ListFormatter>::__Cr_new_T_8c1f9(&raw mut formatter),
             allocation_type::kYoung,
         );
         // Now all properties are ready, so we can allocate the result object.
-        let list_format = DirectHandle_JSListFormat::new_JSListFormat(Cast_JSListFormat_JSObject_Handle(
-            Factory::NewFastOrSlowJSObjectFromMap(Isolate::factory(isolate), map),
-            SourceLocation::CurrentIfDebug(),
-        ));
-        Self::set_flags(list_format.op_arrow().op_arrow().op_arrow(), JSListFormat_Flags::new(0));
+        let list_format =
+            DirectHandle::<Self>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<JSObject, Self>(
+                Factory::NewFastOrSlowJSObjectFromMap(Isolate::factory(isolate), map),
+                SourceLocation::CurrentIfDebug(),
+            ));
+        Self::set_flags(list_format.op_arrow().internal_op_arrow_const_e867b().op_arrow(), JSListFormat_Flags::new(0));
         Self::set_icu_formatter(
-            list_format.op_arrow().op_arrow().op_arrow(),
-            managed_formatter.op_deref(),
+            list_format.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            managed_formatter.internal_op_deref_const_6bcd5(),
             UPDATE_WRITE_BARRIER,
         );
         // 11. Set listFormat.[[Locale]] to r.[[Locale]].
-        Self::set_locale(list_format.op_arrow().op_arrow().op_arrow(), locale_str.op_deref(), UPDATE_WRITE_BARRIER);
+        Self::set_locale(
+            list_format.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            locale_str.internal_op_deref_const_6bcd5(),
+            UPDATE_WRITE_BARRIER,
+        );
         // 13. Set listFormat.[[Type]] to t.
-        Self::set_type(list_format.op_arrow().op_arrow().op_arrow(), type_enum);
+        Self::set_type(list_format.op_arrow().internal_op_arrow_const_e867b().op_arrow(), type_enum);
         // 15. Set listFormat.[[Style]] to s.
-        Self::set_style(list_format.op_arrow().op_arrow().op_arrow(), style_enum);
-        MaybeDirectHandle_JSListFormat::new_JSListFormat(list_format)
+        Self::set_style(list_format.op_arrow().internal_op_arrow_const_e867b().op_arrow(), style_enum);
+        MaybeDirectHandle::<Self>::new_T_259::<Self>(list_format)
     }
 
     // https://tc39.es/ecma402/#sec-intl.pluralrules.prototype.resolvedoptions
-    pub unsafe fn ResolvedOptions(isolate: *mut Isolate, format: DirectHandle_JSListFormat) -> DirectHandle_JSObject {
+    pub unsafe fn ResolvedOptions(isolate: *mut Isolate, format: DirectHandle<Self>) -> DirectHandle<JSObject> {
         let factory = Isolate::factory(isolate);
         // 4. Let options be ! ObjectCreate(%ObjectPrototype%).
-        let result = DirectHandle_JSObject::new_JSObject(Factory::NewJSObject(
+        let result = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
             factory,
-            DirectHandle_JSFunction::new_JSFunction(Isolate::object_function(isolate)),
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function(isolate)),
             allocation_type::kYoung,
             new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
         ));
@@ -332,81 +379,97 @@ impl JSListFormat {
         //  [[Locale]]       "locale"
         //  [[Type]]         "type"
         //  [[Style]]        "style"
-        let locale = DirectHandle_String_::new_Tagged_String__Isolate_ptr(
-            Self::locale(format.op_arrow().op_arrow().op_arrow()),
+        let locale = DirectHandle::<String_>::internal_new_T_Isolate_ptr_439a9(
+            Self::locale(format.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             isolate,
         );
         JSObject::AddProperty_DirectHandle_Name(
             isolate,
             result,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::locale_string(
-                factory as *mut FactoryBase_Factory,
-            )),
-            DirectHandle_Object::new_String__DirectHandle_String_(locale),
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_locale_string_a0be2(factory as *mut FactoryBase<Factory>),
+            ),
+            DirectHandle::<Object>::new_T_669::<String_>(locale),
             NONE,
         );
         JSObject::AddProperty_DirectHandle_Name(
             isolate,
             result,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::type_string(
-                factory as *mut FactoryBase_Factory,
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_type_string_1a9bb(factory as *mut FactoryBase<Factory>),
+            ),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(Self::TypeAsString(
+                format.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                isolate,
             )),
-            DirectHandle_Object::new_String_(Self::TypeAsString(format.op_arrow().op_arrow().op_arrow(), isolate)),
             NONE,
         );
         JSObject::AddProperty_DirectHandle_Name(
             isolate,
             result,
-            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::style_string(
-                factory as *mut FactoryBase_Factory,
+            DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_style_string_b38fd(factory as *mut FactoryBase<Factory>),
+            ),
+            DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(Self::StyleAsString(
+                format.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                isolate,
             )),
-            DirectHandle_Object::new_String_(Self::StyleAsString(format.op_arrow().op_arrow().op_arrow(), isolate)),
             NONE,
         );
         // 6. Return options.
         result
     }
 
-    pub unsafe fn StyleAsString(this: *const Self, isolate: *mut Isolate) -> Handle_String_ {
+    pub unsafe fn StyleAsString(this: *const Self, isolate: *mut Isolate) -> Handle<String_> {
         match Self::style(this) {
             js_list_format_style::LONG => {
-                return Handle_String_::new_InternalizedString(FactoryBase_Factory::long_string(
-                    Isolate::factory(isolate) as *mut FactoryBase_Factory,
-                ));
+                return Handle::<String_>::new_T_172::<InternalizedString>(
+                    FactoryBase::<Factory>::internal_long_string_3756f(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                    ),
+                );
             }
             js_list_format_style::SHORT => {
-                return Handle_String_::new_InternalizedString(FactoryBase_Factory::short_string(Isolate::factory(
-                    isolate,
-                )
-                    as *mut FactoryBase_Factory));
+                return Handle::<String_>::new_T_172::<InternalizedString>(
+                    FactoryBase::<Factory>::internal_short_string_8b845(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                    ),
+                );
             }
             js_list_format_style::NARROW => {
-                return Handle_String_::new_InternalizedString(FactoryBase_Factory::narrow_string(Isolate::factory(
-                    isolate,
-                )
-                    as *mut FactoryBase_Factory));
+                return Handle::<String_>::new_T_172::<InternalizedString>(
+                    FactoryBase::<Factory>::internal_narrow_string_dcee5(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                    ),
+                );
             }
             _ => {}
         }
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    pub unsafe fn TypeAsString(this: *const Self, isolate: *mut Isolate) -> Handle_String_ {
+    pub unsafe fn TypeAsString(this: *const Self, isolate: *mut Isolate) -> Handle<String_> {
         match Self::type_(this) {
             js_list_format_type::CONJUNCTION => {
-                return Handle_String_::new_InternalizedString(FactoryBase_Factory::conjunction_string(
-                    Isolate::factory(isolate) as *mut FactoryBase_Factory,
-                ));
+                return Handle::<String_>::new_T_172::<InternalizedString>(
+                    FactoryBase::<Factory>::internal_conjunction_string_d1fd7(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                    ),
+                );
             }
             js_list_format_type::DISJUNCTION => {
-                return Handle_String_::new_InternalizedString(FactoryBase_Factory::disjunction_string(
-                    Isolate::factory(isolate) as *mut FactoryBase_Factory,
-                ));
+                return Handle::<String_>::new_T_172::<InternalizedString>(
+                    FactoryBase::<Factory>::internal_disjunction_string_33cf5(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                    ),
+                );
             }
             js_list_format_type::UNIT => {
-                return Handle_String_::new_InternalizedString(FactoryBase_Factory::unit_string(
-                    Isolate::factory(isolate) as *mut FactoryBase_Factory,
-                ));
+                return Handle::<String_>::new_T_172::<InternalizedString>(
+                    FactoryBase::<Factory>::internal_unit_string_039e9(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                    ),
+                );
             }
             _ => {}
         }
@@ -416,59 +479,61 @@ impl JSListFormat {
 
 // Extract String from FixedArray into array of UnicodeString
 pub unsafe fn ToUnicodeStringArray(
-    ret: *mut Maybe_vector_UnicodeString,
+    ret: *mut Maybe<vector_UnicodeString>,
     isolate: *mut Isolate,
-    array: DirectHandle_FixedArray,
+    array: DirectHandle<FixedArray>,
 ) {
-    let length = *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(
-        &raw const (*array.op_arrow().op_arrow().op_arrow()).base.base,
+    let length = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
+        array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
     ));
     let mut result = vector_UnicodeString::new();
     let _result = rt::guard(&raw mut result);
     for i in 0..length {
-        let item = Handle_Object::new_Tagged_Object_Isolate_ptr(
-            TaggedArrayBase_FixedArray_Object::get(
-                array.op_arrow().op_arrow().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        let item = Handle::<Object>::new_Tagged_Object_Isolate_ptr(
+            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
                 i,
             ),
             isolate,
         );
-        let mut item_str = Cast_String__Object_Handle(item, SourceLocation::CurrentIfDebug());
-        if !String_::IsFlat(item_str.op_arrow().op_arrow()) {
+        let mut item_str =
+            internal_Cast_T_SourceLocation_520_d4b93::<Object, String_>(item, SourceLocation::CurrentIfDebug());
+        if !String_::IsFlat(item_str.internal_op_arrow_const_e867b().op_arrow()) {
             item_str = String_::Flatten_String__Handle(isolate, item_str, allocation_type::kYoung);
         }
         {
             rt::temp!(t_1, UnicodeString);
-            Intl::ToICUUnicodeString(t_1.p(), isolate, DirectHandle_String_::new_String_(item_str), 0);
+            Intl::ToICUUnicodeString(t_1.p(), isolate, DirectHandle::<String_>::internal_new_T_674_f08ef(item_str), 0);
             vector_UnicodeString::__Cr_push_back_UnicodeString_ref_f58c9(&raw mut result, t_1.live());
         }
     }
     Just_vector_UnicodeString(ret, &raw const result);
 }
 
-pub unsafe fn FormatListCommon_JSArray(
+pub unsafe fn FormatListCommon<T: Copy>(
     isolate: *mut Isolate,
-    format: DirectHandle_JSListFormat,
-    list: DirectHandle_FixedArray,
-    formatToResult: *const __Cr_function_fn_8e027,
-) -> MaybeDirectHandle_JSArray {
-    rt::local!(maybe_array, Maybe_vector_UnicodeString);
+    format: DirectHandle<JSListFormat>,
+    list: DirectHandle<FixedArray>,
+    formatToResult: *const __Cr_function_3d7ed<*mut Isolate, *const FormattedValue, MaybeDirectHandle<T>>,
+) -> MaybeDirectHandle<T> {
+    rt::local!(maybe_array, Maybe<vector_UnicodeString>);
     ToUnicodeStringArray(maybe_array, isolate, list);
     let _maybe_array = rt::guard(maybe_array);
-    if Maybe_vector_UnicodeString::IsEmpty(maybe_array) {
-        return MaybeDirectHandle_JSArray::new_JSArray_DirectHandle_JSArray(DirectHandle_JSArray::new());
+    if Maybe::<vector_UnicodeString>::v8_IsEmpty_const_0dcf9(maybe_array) {
+        return MaybeDirectHandle::<T>::new_T_259::<T>(DirectHandle::<T>::new());
     }
     let mut array = rt::room!(vector_UnicodeString);
-    Maybe_vector_UnicodeString::FromJust(&raw mut array, maybe_array);
+    Maybe::<vector_UnicodeString>::v8_FromJust_const_e1ee5(&raw mut array, maybe_array);
     let _array = rt::guard(&raw mut array);
-    let mut formatter =
-        Managed_ListFormatter::ptr(JSListFormat::icu_formatter(format.op_arrow().op_arrow().op_arrow()).op_arrow());
+    let mut formatter = Managed::<ListFormatter>::ptr::<{ kIcuListFormatterTag }>(
+        JSListFormat::icu_formatter(format.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
+    );
     let _formatter = rt::guard(&raw mut formatter);
-    let mut status: UErrorCode = U_ZERO_ERROR;
+    let mut status = U_ZERO_ERROR;
     rt::local!(formatted, FormattedList);
     formatStringsToValue(
         formatted,
-        Managed_ListFormatter_Ptr::op_arrow(&raw mut formatter),
+        Managed_Ptr::<ListFormatter>::op_arrow(&raw mut formatter),
         vector_UnicodeString::data(&raw mut array),
         vector_UnicodeString::size(&raw const array) as i32,
         &raw mut status,
@@ -479,67 +544,35 @@ pub unsafe fn FormatListCommon_JSArray(
         Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate__), message_template::kIcuError).op_deref().base.base,
+                Factory::NewTypeError(Isolate::factory(isolate__), message_template::kIcuError)
+                    .internal_op_deref_const_a21ff()
+                    .base
+                    .base,
             ),
             std::ptr::null_mut::<MessageLocation>(),
             false,
         );
-        return MaybeDirectHandle_JSArray::new_NullMaybeType(kNullMaybe);
+        return MaybeDirectHandle::<T>::new_NullMaybeType(kNullMaybe);
     }
-    __Cr_function_fn_8e027::call(formatToResult, isolate, formatted as *const FormattedValue)
+    __Cr_function_3d7ed::<*mut Isolate, *const FormattedValue, MaybeDirectHandle<T>>::__Cr_call_T_T_const_041fd(
+        formatToResult,
+        isolate,
+        formatted as *const FormattedValue,
+    )
 }
 
-pub unsafe fn FormatListCommon_String_(
-    isolate: *mut Isolate,
-    format: DirectHandle_JSListFormat,
-    list: DirectHandle_FixedArray,
-    formatToResult: *const __Cr_function_fn_f0760,
-) -> MaybeDirectHandle_String_ {
-    rt::local!(maybe_array, Maybe_vector_UnicodeString);
-    ToUnicodeStringArray(maybe_array, isolate, list);
-    let _maybe_array = rt::guard(maybe_array);
-    if Maybe_vector_UnicodeString::IsEmpty(maybe_array) {
-        return MaybeDirectHandle_String_::new_String__DirectHandle_String_(DirectHandle_String_::new());
-    }
-    let mut array = rt::room!(vector_UnicodeString);
-    Maybe_vector_UnicodeString::FromJust(&raw mut array, maybe_array);
-    let _array = rt::guard(&raw mut array);
-    let mut formatter =
-        Managed_ListFormatter::ptr(JSListFormat::icu_formatter(format.op_arrow().op_arrow().op_arrow()).op_arrow());
-    let _formatter = rt::guard(&raw mut formatter);
-    let mut status: UErrorCode = U_ZERO_ERROR;
-    rt::local!(formatted, FormattedList);
-    formatStringsToValue(
-        formatted,
-        Managed_ListFormatter_Ptr::op_arrow(&raw mut formatter),
-        vector_UnicodeString::data(&raw mut array),
-        vector_UnicodeString::size(&raw const array) as i32,
-        &raw mut status,
-    );
-    let _formatted = rt::guard(formatted);
-    if U_FAILURE(status) != 0 {
-        let isolate__ = isolate;
-        Isolate::Throw(
-            isolate__,
-            Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate__), message_template::kIcuError).op_deref().base.base,
-            ),
-            std::ptr::null_mut::<MessageLocation>(),
-            false,
-        );
-        return MaybeDirectHandle_String_::new_NullMaybeType(kNullMaybe);
-    }
-    __Cr_function_fn_f0760::call(formatToResult, isolate, formatted as *const FormattedValue)
-}
-
-pub unsafe fn IcuFieldIdToType(isolate: *mut Isolate, field_id: i32) -> DirectHandle_String_ {
+pub unsafe fn IcuFieldIdToType(isolate: *mut Isolate, field_id: i32) -> DirectHandle<String_> {
     match field_id as UListFormatterField {
-        ULISTFMT_LITERAL_FIELD => DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::literal_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
-        )),
-        ULISTFMT_ELEMENT_FIELD => DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::element_string(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
-        )),
+        ULISTFMT_LITERAL_FIELD => DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_literal_string_b2953(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
+        ULISTFMT_ELEMENT_FIELD => DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+            FactoryBase::<Factory>::internal_element_string_0193b(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        ),
         _ => rt::fatal!(V8_Fatal, c"unreachable code"),
     }
 }
@@ -549,8 +582,8 @@ pub unsafe fn IcuFieldIdToType(isolate: *mut Isolate, field_id: i32) -> DirectHa
 pub unsafe fn FormattedListToJSArray(
     isolate: *mut Isolate,
     formatted: *const FormattedValue,
-) -> MaybeDirectHandle_JSArray {
-    let array = DirectHandle_JSArray::new_JSArray(Factory::NewJSArray(
+) -> MaybeDirectHandle<JSArray> {
+    let array = DirectHandle::<JSArray>::internal_new_T_674_f08ef(Factory::NewJSArray(
         Isolate::factory(isolate),
         0,
         TERMINAL_FAST_ELEMENTS_KIND,
@@ -561,11 +594,11 @@ pub unsafe fn FormattedListToJSArray(
     let _cfpos = rt::guard(cfpos);
     constrainCategory(cfpos, UFIELD_CATEGORY_LIST as i32);
     let mut index: i32 = 0;
-    let mut status: UErrorCode = U_ZERO_ERROR;
+    let mut status = U_ZERO_ERROR;
     rt::local!(string, UnicodeString);
     ((**(formatted as *const *const FormattedValue_vtable)).toString)(string, formatted, &raw mut status);
     let _string = rt::guard(string);
-    let mut substring = DirectHandle_String_::new();
+    let mut substring = DirectHandle::<String_>::new();
     while ((**(formatted as *const *const FormattedValue_vtable)).nextPosition)(formatted, cfpos, &raw mut status) != 0
         && U_SUCCESS(status) != 0
     {
@@ -575,9 +608,9 @@ pub unsafe fn FormattedListToJSArray(
             ConstrainedFieldPosition::getStart(cfpos),
             ConstrainedFieldPosition::getLimit(cfpos),
         )
-        .To_String_(&raw mut substring)
+        .internal_To_T_const_289_0bbc7(&raw mut substring)
         {
-            return MaybeDirectHandle_JSArray::new_NullMaybeType(kNullMaybe);
+            return MaybeDirectHandle::<JSArray>::new_NullMaybeType(kNullMaybe);
         }
         Intl::AddElement(
             isolate,
@@ -593,38 +626,46 @@ pub unsafe fn FormattedListToJSArray(
         Isolate::Throw(
             isolate__,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate__), message_template::kIcuError).op_deref().base.base,
+                Factory::NewTypeError(Isolate::factory(isolate__), message_template::kIcuError)
+                    .internal_op_deref_const_a21ff()
+                    .base
+                    .base,
             ),
             std::ptr::null_mut::<MessageLocation>(),
             false,
         );
-        return MaybeDirectHandle_JSArray::new_NullMaybeType(kNullMaybe);
+        return MaybeDirectHandle::<JSArray>::new_NullMaybeType(kNullMaybe);
     }
-    JSObject::ValidateElements(isolate, Tagged_JSObject::new_JSArray(array.op_deref()));
-    MaybeDirectHandle_JSArray::new_JSArray_DirectHandle_JSArray(array)
+    JSObject::ValidateElements(
+        isolate,
+        internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSArray>(
+            array.internal_op_deref_const_6bcd5(),
+        ),
+    );
+    MaybeDirectHandle::<JSArray>::new_T_259::<JSArray>(array)
 }
 
 impl JSListFormat {
     // https://tc39.es/ecma402/#sec-formatlist
     pub unsafe fn FormatList(
         isolate: *mut Isolate,
-        format: DirectHandle_JSListFormat,
-        list: DirectHandle_FixedArray,
-    ) -> MaybeDirectHandle_String_ {
+        format: DirectHandle<Self>,
+        list: DirectHandle<FixedArray>,
+    ) -> MaybeDirectHandle<String_> {
         rt::temp!(t_1, __Cr_function_fn_f0760);
-        __Cr_function_fn_f0760::ctor_fn_void(t_1.p(), Some(Intl::FormattedToString));
-        FormatListCommon_String_(isolate, format, list, t_1.live())
+        __Cr_function_fn_f0760::__Cr_ctor_fn_void_fn_647_003b1(t_1.p(), Some(Intl::FormattedToString));
+        FormatListCommon::<String_>(isolate, format, list, t_1.live())
     }
 
     // ecma42 https://tc39.es/ecma262/#sec-formatlisttoparts
     pub unsafe fn FormatListToParts(
         isolate: *mut Isolate,
-        format: DirectHandle_JSListFormat,
-        list: DirectHandle_FixedArray,
-    ) -> MaybeDirectHandle_JSArray {
+        format: DirectHandle<Self>,
+        list: DirectHandle<FixedArray>,
+    ) -> MaybeDirectHandle<JSArray> {
         rt::temp!(t_1, __Cr_function_fn_8e027);
-        __Cr_function_fn_8e027::ctor_fn_void(t_1.p(), Some(FormattedListToJSArray));
-        FormatListCommon_JSArray(isolate, format, list, t_1.live())
+        __Cr_function_fn_8e027::__Cr_ctor_fn_void_fn_647_abc7f(t_1.p(), Some(FormattedListToJSArray));
+        FormatListCommon::<JSArray>(isolate, format, list, t_1.live())
     }
 }
 
@@ -644,7 +685,7 @@ impl CheckListPattern {
 
 impl JSListFormat {
     pub unsafe fn GetAvailableLocales() -> *const set_string {
-        Intl_AvailableLocales_CheckListPattern::Get(LazyInstanceImpl_82f4::Pointer(
+        Intl_AvailableLocales::<CheckListPattern>::Get(LazyInstanceImpl_82f4::base_Pointer_24896(
             JSListFormat_GetAvailableLocales_available_locales.p(),
         ))
     }
@@ -658,7 +699,7 @@ pub struct JSListFormat {
     pub base: JSObject,
     pub locale_: TaggedMember_String_,
     pub icu_formatter_: TaggedMember_Foreign,
-    pub flags_: internal_SmiBitFieldMember_Flags_f9c6d,
+    pub flags_: SmiBitFieldMember<JSListFormat_Flags>,
 }
 
 // Style: identifying the relative time format style used.
@@ -684,24 +725,33 @@ pub mod js_list_format_type {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSListFormat_Flags {
-    pub base: internal_BitFieldGroup_Flags_u32_61535,
+    pub base: BitFieldGroup<JSListFormat_Flags, u32>,
 }
 
 impl JSListFormat_Flags {
     #[inline]
-    pub unsafe fn new(p1: u32) -> Self { Self { base: internal_BitFieldGroup_Flags_u32_61535::new(p1) } }
+    pub unsafe fn new(p1: u32) -> Self { Self { base: BitFieldGroup::<Self, u32>::new_T(p1) } }
 
     #[inline]
-    pub unsafe fn style(self) -> JSListFormat_Style { self.base.get_BitField_Style_0_2() }
+    pub unsafe fn style(self) -> JSListFormat_Style {
+        self.base.internal_get_const_64_83e79::<0, 2, { BitField_i32_0_2::base_kMask_d9391 }, { base_kShift_185f4 }>()
+    }
 
     #[inline]
-    pub unsafe fn with_style(self, value: JSListFormat_Style) -> Self { self.base.with_BitField_Style_0_2(value) }
+    pub unsafe fn with_style(self, value: JSListFormat_Style) -> Self {
+        self.base
+            .internal_with_T_const_70_2f49d::<0, { BitField_i32_0_2::base_kMask_d9391 }, { base_kShift_185f4 }>(value)
+    }
 
     #[inline]
-    pub unsafe fn type_(self) -> JSListFormat_Type { self.base.get_BitField_Type_2_2() }
+    pub unsafe fn type_(self) -> JSListFormat_Type {
+        self.base.internal_get_const_64_83e79::<2, 2, { BitField_SideEffectType_2_2::base_kMask_15a0f }, { base_kShift_e82a8 }>()
+    }
 
     #[inline]
-    pub unsafe fn with_type(self, value: JSListFormat_Type) -> Self { self.base.with_BitField_Type_2_2(value) }
+    pub unsafe fn with_type(self, value: JSListFormat_Type) -> Self {
+        self.base.internal_with_T_const_70_2f49d::<2, { BitField_SideEffectType_2_2::base_kMask_15a0f }, { base_kShift_e82a8 }>(value)
+    }
 }
 
 impl JSListFormat {

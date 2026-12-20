@@ -15,10 +15,11 @@
 // From third_party/fuzztest/src/common/crashing_input_filename.cc, third_party/fuzztest/src/common/crashing_input_filename.h
 
 use crate::imports::StrCat;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_string;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::strings::internal::str_split_internal::{
     ConvertibleToStringView, Splitter_ByChar_AllowEmpty_string_view,
 };
@@ -27,41 +28,39 @@ use crate::lib::third_party::abseil_cpp::absl::strings::str_join::StrJoin___wrap
 use crate::lib::third_party::abseil_cpp::absl::strings::str_split::StrSplit_i8;
 use crate::lib::third_party::abseil_cpp::absl::types::source_location::{SourceLocation, SourceLocation_PrivateTag};
 use crate::test_::unittests::copies::third_party::abseil_cpp::absl::status::status::InvalidArgumentError_string_void;
-use crate::test_::unittests::copies::third_party::abseil_cpp::absl::status::statusor::StatusOr_InputFileComponents;
 use crate::third_party::abseil_cpp::absl::status::status::Status;
+use crate::third_party::abseil_cpp::absl::status::statusor::StatusOr_InputFileComponents;
 use crate::third_party::fuzztest::src::fuzztest::internal::io::Basename;
 
-pub unsafe fn ParseCrashingInputFilename(ret: *mut StatusOr_InputFileComponents, input_file_path: string_view) {
-    let file_name = Basename(string_view::new_i8_ptr_usize(
-        input_file_path.__Cr_data_const_6cc5d(),
-        input_file_path.__Cr_size_const_ed89c(),
-    ));
+pub unsafe fn ParseCrashingInputFilename(
+    ret: *mut StatusOr_InputFileComponents,
+    input_file_path: basic_string_view<i8, char_traits_i8>,
+) {
+    let file_name =
+        Basename(basic_string_view::<i8, char_traits_i8>::new_T(input_file_path.data(), input_file_path.size()));
     let mut parts = rt::room!(vector_string);
     Splitter_ByChar_AllowEmpty_string_view::to_vector_string_vector_string(
         &raw mut parts,
         &StrSplit_i8(ConvertibleToStringView::new_string_view(file_name), b'-' as i8),
     );
     let _parts = rt::guard(&raw mut parts);
-    if vector_string::__Cr_size_const_b1cb9(&raw const parts) == 1 {
+    if vector_string::size(&raw const parts) == 1 {
         // Old format where the input file name is both the bug ID and the input
         // signature.
         {
             rt::temp!(t_1, InputFileComponents);
             let v_2 = t_1.p();
-            string::__Cr_ctor_string_ref_366d5(
-                &raw mut (*v_2).bug_id,
-                vector_string::__Cr_op_index_usize_63c67(&raw mut parts, 0),
-            );
-            string::ctor_0(&raw mut (*v_2).crash_signature, rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+            string::__Cr_ctor_string_ref_366d5(&raw mut (*v_2).bug_id, vector_string::op_index(&raw mut parts, 0));
+            string::ctor_0(&raw mut (*v_2).crash_signature, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
             string::__Cr_ctor_string_ref_366d5(
                 &raw mut (*v_2).input_signature,
-                vector_string::__Cr_op_index_usize_63c67(&raw mut parts, 0),
+                vector_string::op_index(&raw mut parts, 0),
             );
             StatusOr_InputFileComponents::ctor_InputFileComponents_0(ret, t_1.live());
         }
         return;
     }
-    if vector_string::__Cr_size_const_b1cb9(&raw const parts) < 3 {
+    if vector_string::size(&raw const parts) < 3 {
         {
             let mut t_5 = rt::room!(AlphaNum);
             let mut t_6 = rt::room!(AlphaNum);
@@ -92,7 +91,7 @@ pub unsafe fn ParseCrashingInputFilename(ret: *mut StatusOr_InputFileComponents,
                     c"../../third_party/fuzztest/src/common/crashing_input_filename.cc".as_ptr(),
                 ),
             );
-            StatusOr_InputFileComponents::ctor_Status_0(ret, t_3.live());
+            StatusOr_InputFileComponents::absl_ctor_Status_ref_374_99855(ret, t_3.live());
         }
         return;
     }
@@ -101,23 +100,21 @@ pub unsafe fn ParseCrashingInputFilename(ret: *mut StatusOr_InputFileComponents,
         let v_8 = t_7.p();
         StrJoin___wrap_iter_string_ptr(
             &raw mut (*v_8).bug_id,
-            vector_string::__Cr_begin_03773(&raw mut parts),
-            vector_string::__Cr_end_a9b74(&raw mut parts).__Cr_op_sub_isize_const_001ef(2),
-            string_view { __data_: c"-".as_ptr(), __size_: 1 },
+            vector_string::begin(&raw mut parts),
+            vector_string::end(&raw mut parts).__Cr_op_sub_isize_const_d33c5(2),
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"-".as_ptr(),
+                __size_: 1,
+                _of: std::marker::PhantomData,
+            },
         );
         string::__Cr_ctor_string_ref_c350e(
             &raw mut (*v_8).crash_signature,
-            vector_string::__Cr_op_index_usize_63c67(
-                &raw mut parts,
-                vector_string::__Cr_size_const_b1cb9(&raw const parts).wrapping_sub(2),
-            ),
+            vector_string::op_index(&raw mut parts, vector_string::size(&raw const parts).wrapping_sub(2)),
         );
         string::__Cr_ctor_string_ref_c350e(
             &raw mut (*v_8).input_signature,
-            vector_string::__Cr_op_index_usize_63c67(
-                &raw mut parts,
-                vector_string::__Cr_size_const_b1cb9(&raw const parts).wrapping_sub(1),
-            ),
+            vector_string::op_index(&raw mut parts, vector_string::size(&raw const parts).wrapping_sub(1)),
         );
         StatusOr_InputFileComponents::ctor_InputFileComponents_0(ret, t_7.live());
     }
@@ -150,8 +147,8 @@ impl InputFileComponents {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::dtor(&raw mut (*this).input_signature);
-        string::dtor(&raw mut (*this).crash_signature);
-        string::dtor(&raw mut (*this).bug_id);
+        string::__Cr_dtor_8796b(&raw mut (*this).input_signature);
+        string::__Cr_dtor_8796b(&raw mut (*this).crash_signature);
+        string::__Cr_dtor_8796b(&raw mut (*this).bug_id);
     }
 }

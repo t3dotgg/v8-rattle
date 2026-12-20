@@ -9,29 +9,36 @@ use crate::src::common::globals::speculation_mode;
 use crate::src::compiler::feedback_source::FeedbackSource;
 use crate::src::compiler::js_heap_broker::JSHeapBroker;
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface_ac77, Assembler_GraphVisitor_8128, EmitProjectionReducer_6540,
+    AssemblerOpInterface, Assembler_GraphVisitor_8128, EmitProjectionReducer, GraphEmitter_924c, ReducerBase,
 };
-use crate::src::compiler::turboshaft::index::{V_EagerFrameState, V_None_};
+use crate::src::compiler::turboshaft::index::{EagerFrameState, None_, V};
 use crate::src::compiler::turboshaft::phase::PipelineData;
+use crate::src::compiler::turboshaft::value_numbering_reducer::ValueNumberingReducer_d082;
 use crate::src::deoptimizer::deoptimize_reason::deoptimize_reason;
 use crate::src::flags::flags::v8_flags;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LoopOptimizationReducer_e641 {
-    pub base: EmitProjectionReducer_6540,
+    pub base: EmitProjectionReducer<ValueNumberingReducer_d082>,
     pub data_: *mut PipelineData,
 }
 
 impl LoopOptimizationReducer_e641 {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        EmitProjectionReducer_6540::ctor(this as *mut EmitProjectionReducer_6540);
+        EmitProjectionReducer::<ValueNumberingReducer_d082>::turboshaft_ctor_0eee4(
+            this as *mut EmitProjectionReducer<ValueNumberingReducer_d082>,
+        );
         (*this).data_ = Assembler_GraphVisitor_8128::data(Self::Asm(this));
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { EmitProjectionReducer_6540::dtor(this as *mut EmitProjectionReducer_6540); }
+    pub unsafe fn dtor(this: *mut Self) {
+        EmitProjectionReducer::<ValueNumberingReducer_d082>::turboshaft_dtor_73c71(
+            this as *mut EmitProjectionReducer<ValueNumberingReducer_d082>,
+        );
+    }
 
     #[inline]
     pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_GraphVisitor_8128 {
@@ -43,9 +50,9 @@ impl LoopOptimizationReducer_e641 {
     #[inline]
     pub unsafe fn ReducePrepareForLoop(
         this: *mut Self,
-        frame_state: V_EagerFrameState,
+        frame_state: V<EagerFrameState>,
         feedback_source: FeedbackSource,
-    ) -> V_None_ {
+    ) -> V<None_> {
         rt::check!(
             (*v8_flags.p()).turboshaft_loop_optimization.to_bool(),
             V8_Fatal,
@@ -55,14 +62,9 @@ impl LoopOptimizationReducer_e641 {
             let speculation_mode =
                 JSHeapBroker::GetFeedbackForJumpLoop(PipelineData::broker((*this).data_), &raw const feedback_source);
             if speculation_mode == speculation_mode::kAllowSpeculation {
-                AssemblerOpInterface_ac77::Deoptimize_DeoptimizeReason(
-                    &raw mut (*Self::Asm(this)).base_GraphVisitor_1f8f.base.base.base.base.base.base.base.base,
-                    frame_state,
-                    deoptimize_reason::kLoopSpeculationFailed,
-                    &raw const feedback_source,
-                );
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_924c>>::turboshaft_Deoptimize_V_EagerFrameState_DeoptimizeReason_FeedbackSour_42531(&raw mut (*Self::Asm(this)).base_GraphVisitor_1f8f.base.base.base.base.base.base.base.base, frame_state, deoptimize_reason::kLoopSpeculationFailed, &raw const feedback_source);
             }
         }
-        V_None_::Invalid()
+        V::<None_>::Invalid()
     }
 }

@@ -7,71 +7,64 @@
 use crate::gen_::src::inspector::protocol::Debugger::{Any, Current};
 use crate::gen_::src::inspector::protocol::Runtime::TerminateExecutionCallbackImpl;
 use crate::imports::stdout;
-use crate::include::cppgc::persistent::BasicPersistent_MicrotaskQueue_46a3;
+use crate::include::cppgc::internal::pointer_policies::WeakPersistentPolicy;
+use crate::include::cppgc::persistent::BasicPersistent;
 use crate::include::v8_container::Array;
 use crate::include::v8_context::{Context, Context_Scope};
-use crate::include::v8_debug::{StackFrame, StackTrace};
+use crate::include::v8_debug::StackTrace;
+use crate::include::v8_function::Function;
 use crate::include::v8_handle_base::IndirectHandleBase;
 use crate::include::v8_inspector::{StringView, V8InspectorClient, V8InspectorClient_vtable, V8StackTraceId};
 use crate::include::v8_isolate::{Isolate, Isolate_AllowJavascriptExecutionScope};
-use crate::include::v8_local_handle::{
-    HandleScope, LocalVector_Value, Local_Array, Local_Context, Local_Function, Local_GeneratorObject, Local_Message,
-    Local_Name, Local_Object, Local_StackFrame, Local_StackTrace, Local_String_, Local_Value, MaybeLocal_Array,
-    MaybeLocal_Context, MaybeLocal_Value, v8_Local_Script_dacc5,
-};
+use crate::include::v8_local_handle::{HandleScope, Local, LocalVector, MaybeLocal};
 use crate::include::v8_message::{Message, ScriptOrigin};
-use crate::include::v8_microtask_queue::MicrotasksScope;
+use crate::include::v8_microtask_queue::{MicrotaskQueue, MicrotasksScope};
 use crate::include::v8_object::Object;
-use crate::include::v8_persistent_handle::{
-    Global_Context, Global_Object, PersistentBase_Context, PersistentBase_Object, v8_PersistentBase_Script_92194,
-};
-use crate::include::v8_primitive::Null;
+use crate::include::v8_persistent_handle::{Global, PersistentBase};
+use crate::include::v8_primitive::{Name, Null, Primitive, String_};
 use crate::include::v8_profiler::{HeapProfiler, QueryObjectPredicate};
 use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_value::Value;
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__memory::shared_ptr::{
-    make_shared_StackFrame_3693, shared_ptr_AsyncStackTrace, shared_ptr_StackFrame, weak_ptr_AsyncStackTrace,
-    weak_ptr_StackFrame,
+use crate::lib::__algorithm::find_if::find_if_b064;
+use crate::lib::__functional::function::{__Cr_function_703b7, __policy_storage};
+use crate::lib::__functional::hash::{__Cr_hash_1c9ed, __Cr_hash_27b25};
+use crate::lib::__functional::operations::__Cr_equal_to_7c429;
+use crate::lib::__hash_table::{
+    __Cr_op_eq_T_T_6fbb5, __Cr_op_ne_T_T_abc4b, __hash_const_iterator, __hash_const_iterator_a477, __hash_iterator,
+    __hash_node, __hash_node_4254, __hash_node_92b2, __hash_node_d9d0, __hash_node_destructor,
 };
-use crate::lib::source_location::{__Cr_source_location___impl_value_e822c, source_location};
-use crate::lib::string::string;
-use crate::src::base::enum_set::BreakReasons;
-use crate::src::base::logging::V8_Fatal;
-use crate::src::copies::lib::__algorithm::find_if::find_if_b064;
-use crate::src::copies::lib::__functional::function::__Cr_function_fn_313fc;
-use crate::src::copies::lib::__hash_table::{
-    __hash_const_iterator_a477, op_eq___hash_const_iterator_a477_ref,
-    op_ne___hash_const_iterator___hash_node_i32_void_ptr_ptr_ref, op_ne___hash_const_iterator_a477_ref,
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::shared_ptr::{shared_ptr, weak_ptr};
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_b539b, unique_ptr_Location, unique_ptr_ScopeIterator, unique_ptr_TerminateExecutionCallback,
+    unique_ptr_V8StackTrace, unique_ptr_V8StackTraceImpl,
 };
-use crate::src::copies::lib::__memory::unique_ptr::{
-    make_unique_V8DebuggerScript_1a60, make_unique_V8DebuggerScript_3ff3, unique_ptr_Location,
-    unique_ptr_ScopeIterator, unique_ptr_TerminateExecutionCallback, unique_ptr_V8StackTrace,
-    unique_ptr_V8StackTraceImpl,
+use crate::lib::__tree::{__tree_iterator_be99, __tree_node_84b9};
+use crate::lib::__utility::pair::{
+    __Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, __Cr_make_pair_T_T_525_01d95, __Cr_make_pair_T_T_525_9be21, pair,
 };
-use crate::src::copies::lib::__utility::pair::{
-    get_0_const_i32_unordered_set_i32, get_1_const_i32_unordered_set_i32, make_pair_i32_ref_V8DebuggerId_ref,
-    make_pair_i32_ref_V8StackTraceId_ref, op_eq_isize_isize_isize_isize, pair_a4c2,
-    pair_const_V8RuntimeAgentImpl_ptr_i32, pair_const_i32_unordered_set_i32, pair_i32_V8StackTraceId,
-};
-use crate::src::copies::lib::__vector::vector::{
+use crate::lib::__vector::vector::{
     vector_Global_Object, vector_Global_Script, vector_V8StackTraceId, vector_i32, vector_shared_ptr_AsyncStackTrace,
     vector_unique_ptr_V8DebuggerScript, vector_void_ptr,
 };
-use crate::src::copies::lib::deque::{deque_pair_i32_V8StackTraceId, op_eq___deque_iterator_437e_ref};
-use crate::src::copies::lib::list::list_shared_ptr_AsyncStackTrace;
-use crate::src::copies::lib::map::{__map_iterator_dd60, map_i32_unordered_set_i32, op_ne___map_iterator_dd60_ref};
-use crate::src::copies::lib::unordered_map::{
-    __hash_map_const_iterator_5a17, __hash_map_iterator_4519, __hash_map_iterator_544d, __hash_map_iterator_864f,
-    __hash_map_iterator_b99c, __hash_map_iterator_cabf, __hash_map_iterator_fc4e,
-    op_eq___hash_map_const_iterator_fb8c_ref, op_eq___hash_map_iterator_3996_ref, op_eq___hash_map_iterator_4519_ref,
-    op_eq___hash_map_iterator_544d_ref, op_eq___hash_map_iterator_864f_ref, op_eq___hash_map_iterator_b99c_ref,
-    op_eq___hash_map_iterator_cabf_ref, op_eq___hash_map_iterator_fc4e_ref, unordered_map_V8DebuggerAgentImpl_ptr_i32,
-    unordered_map_V8RuntimeAgentImpl_ptr_i32, unordered_map_b4ef, unordered_map_i32_V8DebuggerId,
-    unordered_map_i32_weak_ptr_AsyncStackTrace, unordered_map_usize_weak_ptr_AsyncStackTrace,
-    unordered_map_void_ptr_c863,
+use crate::lib::deque::{__Cr_op_eq_T_T_74c59, deque_pair_i32_V8StackTraceId};
+use crate::lib::list::list_shared_ptr_AsyncStackTrace;
+use crate::lib::map::{__Cr_op_ne_T_T_c0603, __map_iterator, map_i32_unordered_set_i32};
+use crate::lib::source_location::{__Cr_source_location___impl_value_e822c, source_location};
+use crate::lib::string::string;
+use crate::lib::unordered_map::{
+    __Cr_op_eq_T_T_7a4cb, __Cr_op_eq_T_T_95895, __Cr_unordered_map_1adad, __hash_map_const_iterator,
+    __hash_map_iterator, unordered_map_V8DebuggerAgentImpl_ptr_i32, unordered_map_V8RuntimeAgentImpl_ptr_i32,
+    unordered_map_b4ef, unordered_map_i32_V8DebuggerId, unordered_map_i32_weak_ptr_AsyncStackTrace,
+    unordered_map_usize_weak_ptr_AsyncStackTrace, unordered_map_void_ptr_c863,
 };
-use crate::src::copies::lib::unordered_set::{unordered_set_i32, unordered_set_void_ptr};
+use crate::lib::unordered_set::{unordered_set_i32, unordered_set_void_ptr};
+use crate::opaque::__hash_value_type;
+use crate::src::base::enum_set::EnumSet;
+use crate::src::base::logging::V8_Fatal;
+use crate::src::copies::lib::__memory::shared_ptr::make_shared_StackFrame_3693;
+use crate::src::copies::lib::__memory::unique_ptr::make_unique_V8DebuggerScript_0;
+use crate::src::copies::lib::__utility::pair::op_eq_isize_isize_isize_isize;
 use crate::src::debug::debug_interface::{
     AsyncEventDelegate, AsyncEventDelegate_vtable, BreakRightNow, CanBreakProgram, ChangeBreakOnException,
     ClearBreakOnNextFunctionCall, ClearStepping, CreateMessageFromException, DebugDelegate,
@@ -86,7 +79,6 @@ use crate::src::debug::interface_types::{
     DebugAsyncActionType, Location, kDebugAwait, kDebugDidHandle, kDebugPromiseCatch, kDebugPromiseFinally,
     kDebugPromiseThen, kDebugStackTraceCaptured, kDebugWillHandle,
 };
-use crate::src::execution::microtask_queue::MicrotaskQueue;
 use crate::src::inspector::inspected_context::{InspectedContext, V8InternalValueType, v8_internal_value_type};
 use crate::src::inspector::string_16::{String16, op_add};
 use crate::src::inspector::string_util::{
@@ -99,7 +91,7 @@ use crate::src::inspector::v8_heap_profiler_agent_impl::V8HeapProfilerAgentImpl;
 use crate::src::inspector::v8_inspector_impl::V8InspectorImpl;
 use crate::src::inspector::v8_inspector_session_impl::V8InspectorSessionImpl;
 use crate::src::inspector::v8_runtime_agent_impl::V8RuntimeAgentImpl;
-use crate::src::inspector::v8_stack_trace_impl::{AsyncStackTrace, V8StackTraceImpl};
+use crate::src::inspector::v8_stack_trace_impl::{AsyncStackTrace, StackFrame, V8StackTraceImpl};
 use crate::src::inspector::v8_value_utils::{createDataProperty, createDataProperty_Local_Object};
 use crate::third_party::inspector_protocol::crdtp::dispatch::DispatchResponse;
 
@@ -109,46 +101,23 @@ pub const kMaxExternalParents: usize = 1 * 1024;
 
 pub const kNoBreakpointId: i32 = 0;
 
-pub unsafe fn cleanupExpiredWeakPointers_18f3(map: *mut unordered_map_i32_weak_ptr_AsyncStackTrace) {
-    let mut it = unordered_map_i32_weak_ptr_AsyncStackTrace::begin(map);
-    while !op_eq___hash_map_iterator_b99c_ref(it, unordered_map_i32_weak_ptr_AsyncStackTrace::end(map)) {
+pub unsafe fn cleanupExpiredWeakPointers<T: Copy, U: Copy, V: Copy, W: Copy>(
+    map: *mut __Cr_unordered_map_1adad<T, weak_ptr<U>, V, W>,
+) where
+    __Cr_unique_ptr_b539b<
+        __hash_node<__hash_value_type<T, weak_ptr<U>>, pair<T, weak_ptr<U>>>,
+        __hash_node_destructor<allocator<__hash_node<__hash_value_type<T, weak_ptr<U>>, pair<T, weak_ptr<U>>>>>,
+        __hash_node<__hash_value_type<T, weak_ptr<U>>, pair<T, weak_ptr<U>>>,
+    >: rt::Destroy,
+{
+    let mut it = __Cr_unordered_map_1adad::<T, weak_ptr<U>, V, W>::begin(map);
+    while !__Cr_op_eq_T_T_95895::<T, weak_ptr<U>>(it, __Cr_unordered_map_1adad::<T, weak_ptr<U>, V, W>::end(map)) {
         if (*it.op_arrow()).second.expired() {
-            it = unordered_map_i32_weak_ptr_AsyncStackTrace::erase(map, it);
+            it = __Cr_unordered_map_1adad::<T, weak_ptr<U>, V, W>::__Cr_erase_T_d10a5(map, it);
         } else {
-            __hash_map_iterator_b99c::op_inc(&raw mut it);
-        }
-    }
-}
-
-pub unsafe fn cleanupExpiredWeakPointers_6f6c(map: *mut unordered_map_usize_weak_ptr_AsyncStackTrace) {
-    let mut it = unordered_map_usize_weak_ptr_AsyncStackTrace::begin(map);
-    while !op_eq___hash_map_iterator_4519_ref(it, unordered_map_usize_weak_ptr_AsyncStackTrace::end(map)) {
-        if (*it.op_arrow()).second.expired() {
-            it = unordered_map_usize_weak_ptr_AsyncStackTrace::erase(map, it);
-        } else {
-            __hash_map_iterator_4519::op_inc(&raw mut it);
-        }
-    }
-}
-
-pub unsafe fn cleanupExpiredWeakPointers_095d(map: *mut unordered_map_b4ef) {
-    let mut it = unordered_map_b4ef::begin(map);
-    while !op_eq___hash_map_iterator_864f_ref(it, unordered_map_b4ef::end(map)) {
-        if (*it.op_arrow()).second.expired() {
-            it = unordered_map_b4ef::erase(map, it);
-        } else {
-            __hash_map_iterator_864f::op_inc(&raw mut it);
-        }
-    }
-}
-
-pub unsafe fn cleanupExpiredWeakPointers_3e15(map: *mut unordered_map_void_ptr_c863) {
-    let mut it = unordered_map_void_ptr_c863::begin(map);
-    while !op_eq___hash_map_iterator_cabf_ref(it, unordered_map_void_ptr_c863::end(map)) {
-        if (*it.op_arrow()).second.expired() {
-            it = unordered_map_void_ptr_c863::erase___hash_map_iterator_cabf(map, it);
-        } else {
-            __hash_map_iterator_cabf::op_inc(&raw mut it);
+            __hash_map_iterator::<
+                __hash_iterator<*mut __hash_node<__hash_value_type<T, weak_ptr<U>>, pair<T, weak_ptr<U>>>>,
+            >::op_inc(&raw mut it);
         }
     }
 }
@@ -158,8 +127,8 @@ pub unsafe fn cleanupExpiredWeakPointers_3e15(map: *mut unordered_map_void_ptr_c
 pub struct MatchPrototypePredicate {
     pub base: QueryObjectPredicate,
     pub m_inspector: *mut V8InspectorImpl,
-    pub m_context: Local_Context,
-    pub m_prototype: Local_Value,
+    pub m_context: Local<Context>,
+    pub m_prototype: Local<Value>,
 }
 
 #[repr(C)]
@@ -189,27 +158,27 @@ impl MatchPrototypePredicate {
     pub unsafe fn dtor(this: *mut Self) { QueryObjectPredicate::dtor(this as *mut QueryObjectPredicate); }
 
     #[inline]
-    pub unsafe fn new(inspector: *mut V8InspectorImpl, context: Local_Context, prototype: Local_Object) -> Self {
+    pub unsafe fn new(inspector: *mut V8InspectorImpl, context: Local<Context>, prototype: Local<Object>) -> Self {
         let mut this = Self {
             base: QueryObjectPredicate::new(),
             m_inspector: inspector,
             m_context: context,
-            m_prototype: Local_Value::new_Object(prototype),
+            m_prototype: Local::<Value>::new_T_373::<Object>(prototype),
         };
         this.base.vptr = &raw const MatchPrototypePredicate_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn Filter(this: *mut Self, object: Local_Object) -> bool {
-        if Value::IsModuleNamespaceObject(Local_Object::op_arrow(&raw const object) as *const Value) {
+    pub unsafe fn Filter(this: *mut Self, object: Local<Object>) -> bool {
+        if Value::IsModuleNamespaceObject(Local::<Object>::op_arrow(&raw const object) as *const Value) {
             return false;
         }
-        let mut objectContext = Local_Context::new();
-        if !MaybeLocal_Context::ToLocal_Context(&GetCreationContext(object), &raw mut objectContext) {
+        let mut objectContext = Local::<Context>::new();
+        if !MaybeLocal::<Context>::v8_ToLocal_T_const_756_2b9e9(&GetCreationContext(object), &raw mut objectContext) {
             return false;
         }
-        if Local_Context::op_ne_Context(&raw const objectContext, &raw const (*this).m_context) {
+        if Local::<Context>::op_ne(&raw const objectContext, &raw const (*this).m_context) {
             return false;
         }
         let this_1 = V8InspectorImpl::client((*this).m_inspector);
@@ -220,12 +189,12 @@ impl MatchPrototypePredicate {
             return false;
         }
         // Get prototype chain for current object until first visited prototype.
-        let mut prototype = Object::GetPrototype(Local_Object::op_arrow(&raw const object));
-        while Value::IsObject(Local_Value::op_arrow(&raw const prototype)) {
-            if Local_Value::op_eq_Value(&raw const (*this).m_prototype, &raw const prototype) {
+        let mut prototype = Object::GetPrototype(Local::<Object>::op_arrow(&raw const object));
+        while Value::IsObject(Local::<Value>::op_arrow(&raw const prototype)) {
+            if Local::<Value>::op_eq::<Value>(&raw const (*this).m_prototype, &raw const prototype) {
                 return true;
             }
-            prototype = Object::GetPrototype(Local_Object::op_arrow(&prototype.As_Object()));
+            prototype = Object::GetPrototype(Local::<Object>::op_arrow(&prototype.v8_As_const_432_fa655::<Object>()));
         }
         false
     }
@@ -250,7 +219,7 @@ impl V8Debugger {
         (*this).m_requestedPauseAfterInstrumentation = false;
         (*this).m_continueToLocationBreakpointId = kNoBreakpointId;
         String16::ctor(&raw mut (*this).m_continueToLocationTargetCallFrames);
-        (*this).m_continueToLocationStack = unique_ptr_V8StackTraceImpl::new_8f04();
+        (*this).m_continueToLocationStack = unique_ptr_V8StackTraceImpl::new_157();
         (*this).m_cachedStackFrames = unordered_map_b4ef::new();
         (*this).m_asyncTaskStacks = unordered_map_void_ptr_c863::new();
         (*this).m_recurringTasks = unordered_set_void_ptr::new();
@@ -274,10 +243,10 @@ impl V8Debugger {
         (*this).m_storedStackTraces = unordered_map_usize_weak_ptr_AsyncStackTrace::new();
         (*this).m_lastStackTraceId = 0;
         (*this).m_contextGroupIdToDebuggerId = unordered_map_i32_V8DebuggerId::new();
-        (*this).m_terminateExecutionCallback = unique_ptr_TerminateExecutionCallback::new_b3bf();
-        (*this).m_terminateExecutionCallbackContext = Global_Context::new();
+        (*this).m_terminateExecutionCallback = unique_ptr_TerminateExecutionCallback::new_157();
+        (*this).m_terminateExecutionCallbackContext = Global::<Context>::new();
         (*this).m_terminateExecutionCallbackMicrotaskQueue =
-            BasicPersistent_MicrotaskQueue_46a3::new(SourceLocation::Current(source_location {
+            BasicPersistent::<MicrotaskQueue, WeakPersistentPolicy>::new(SourceLocation::Current(source_location {
                 __ptr_: __Cr_source_location___impl_value_e822c.p(),
             }));
         (*this).m_terminateExecutionReported = true;
@@ -287,34 +256,39 @@ impl V8Debugger {
         (*this).base_DebugDelegate.vptr = &raw const V8Debugger_VTABLE.0.0.slots as *const rt::Table;
         (*this).base_AsyncEventDelegate.vptr = &raw const V8Debugger_VTABLE.0.1.slots as *const rt::Table;
         Isolate::RemoveCallCompletedCallback((*this).m_isolate, Some(Self::terminateExecutionCompletedCallback));
-        let microtask_queue =
-            BasicPersistent_MicrotaskQueue_46a3::Get(&raw const (*this).m_terminateExecutionCallbackMicrotaskQueue);
+        let microtask_queue = BasicPersistent::<MicrotaskQueue, WeakPersistentPolicy>::internal_Get_const_4bcfd(
+            &raw const (*this).m_terminateExecutionCallbackMicrotaskQueue,
+        );
         if !microtask_queue.is_null() {
-            MicrotaskQueue::RemoveMicrotasksCompletedCallback(
-                microtask_queue as *mut MicrotaskQueue,
+            crate::src::execution::microtask_queue::MicrotaskQueue::RemoveMicrotasksCompletedCallback(
+                microtask_queue as *mut crate::src::execution::microtask_queue::MicrotaskQueue,
                 Some(Self::terminateExecutionCompletedCallbackIgnoringData),
                 microtask_queue as *mut rt::c_void,
             );
         }
-        BasicPersistent_MicrotaskQueue_46a3::Clear(&raw mut (*this).m_terminateExecutionCallbackMicrotaskQueue);
-        PersistentBase_Context::Reset(&raw mut (*this).m_terminateExecutionCallbackContext.base);
-        BasicPersistent_MicrotaskQueue_46a3::dtor(&raw mut (*this).m_terminateExecutionCallbackMicrotaskQueue);
-        Global_Context::dtor(&raw mut (*this).m_terminateExecutionCallbackContext);
-        unique_ptr_TerminateExecutionCallback::dtor(&raw mut (*this).m_terminateExecutionCallback);
-        unordered_map_i32_V8DebuggerId::dtor(&raw mut (*this).m_contextGroupIdToDebuggerId);
-        unordered_map_usize_weak_ptr_AsyncStackTrace::dtor(&raw mut (*this).m_storedStackTraces);
-        unordered_map_V8RuntimeAgentImpl_ptr_i32::dtor(&raw mut (*this).m_maxCallStackSizeToCaptureMap);
-        unordered_map_V8DebuggerAgentImpl_ptr_i32::dtor(&raw mut (*this).m_maxAsyncCallStackDepthMap);
-        list_shared_ptr_AsyncStackTrace::dtor(&raw mut (*this).m_allAsyncStacks);
-        deque_pair_i32_V8StackTraceId::dtor(&raw mut (*this).m_externalParents);
-        unordered_map_i32_weak_ptr_AsyncStackTrace::dtor(&raw mut (*this).m_asyncParents);
-        vector_V8StackTraceId::dtor(&raw mut (*this).m_currentExternalParent);
-        vector_shared_ptr_AsyncStackTrace::dtor(&raw mut (*this).m_currentAsyncParent);
-        vector_void_ptr::dtor(&raw mut (*this).m_currentTasks);
-        unordered_set_void_ptr::dtor(&raw mut (*this).m_recurringTasks);
-        unordered_map_void_ptr_c863::dtor(&raw mut (*this).m_asyncTaskStacks);
-        unordered_map_b4ef::dtor(&raw mut (*this).m_cachedStackFrames);
-        unique_ptr_V8StackTraceImpl::dtor(&raw mut (*this).m_continueToLocationStack);
+        BasicPersistent::<MicrotaskQueue, WeakPersistentPolicy>::internal_Clear_d48cd(
+            &raw mut (*this).m_terminateExecutionCallbackMicrotaskQueue,
+        );
+        PersistentBase::<Context>::Reset(&raw mut (*this).m_terminateExecutionCallbackContext.base);
+        BasicPersistent::<MicrotaskQueue, WeakPersistentPolicy>::internal_dtor_04591(
+            &raw mut (*this).m_terminateExecutionCallbackMicrotaskQueue,
+        );
+        Global::<Context>::dtor(&raw mut (*this).m_terminateExecutionCallbackContext);
+        unique_ptr_TerminateExecutionCallback::__Cr_dtor_afdcd(&raw mut (*this).m_terminateExecutionCallback);
+        unordered_map_i32_V8DebuggerId::__Cr_dtor_0fbf7(&raw mut (*this).m_contextGroupIdToDebuggerId);
+        unordered_map_usize_weak_ptr_AsyncStackTrace::__Cr_dtor_c5739(&raw mut (*this).m_storedStackTraces);
+        unordered_map_V8RuntimeAgentImpl_ptr_i32::__Cr_dtor_0fbf7(&raw mut (*this).m_maxCallStackSizeToCaptureMap);
+        unordered_map_V8DebuggerAgentImpl_ptr_i32::__Cr_dtor_0fbf7(&raw mut (*this).m_maxAsyncCallStackDepthMap);
+        list_shared_ptr_AsyncStackTrace::__Cr_dtor_222a0(&raw mut (*this).m_allAsyncStacks);
+        deque_pair_i32_V8StackTraceId::__Cr_dtor_9932f::<12, 12>(&raw mut (*this).m_externalParents);
+        unordered_map_i32_weak_ptr_AsyncStackTrace::__Cr_dtor_c5739(&raw mut (*this).m_asyncParents);
+        vector_V8StackTraceId::__Cr_dtor_6810b(&raw mut (*this).m_currentExternalParent);
+        vector_shared_ptr_AsyncStackTrace::__Cr_dtor_9a447(&raw mut (*this).m_currentAsyncParent);
+        vector_void_ptr::__Cr_dtor_6810b(&raw mut (*this).m_currentTasks);
+        unordered_set_void_ptr::__Cr_dtor_eee2f(&raw mut (*this).m_recurringTasks);
+        unordered_map_void_ptr_c863::__Cr_dtor_c5739(&raw mut (*this).m_asyncTaskStacks);
+        unordered_map_b4ef::__Cr_dtor_c5739(&raw mut (*this).m_cachedStackFrames);
+        unique_ptr_V8StackTraceImpl::__Cr_dtor_da7c5(&raw mut (*this).m_continueToLocationStack);
         String16::dtor(&raw mut (*this).m_continueToLocationTargetCallFrames);
         AsyncEventDelegate::dtor(&raw mut (*this).base_AsyncEventDelegate);
         DebugDelegate::dtor(this as *mut DebugDelegate);
@@ -341,20 +315,14 @@ impl V8Debugger {
     pub unsafe fn disable(this: *mut Self) {
         if Self::isPaused(this) {
             let mut scheduledOOMBreak = (*this).m_scheduledOOMBreak;
-            let mut hasAgentAcceptsPause: bool = false;
+            let mut hasAgentAcceptsPause = false;
             if (*this).m_instrumentationPause {
                 Self::quitMessageLoopIfAgentsFinishedInstrumentation(this);
             } else {
                 {
-                    rt::temp!(t_1, __Cr_function_fn_313fc);
+                    rt::temp!(t_1, __Cr_function_703b7<*const __policy_storage, *mut V8InspectorSessionImpl>);
                     V8InspectorImpl::forEachSession((*this).m_inspector, (*this).m_pausedContextGroupId, {
-                        __Cr_function_fn_313fc::__Cr_ctor_Lambda_void_Lambda_647_03b0f(
-                            t_1.p(),
-                            V8Debugger_disable_Lambda {
-                                scheduledOOMBreak: &raw mut scheduledOOMBreak,
-                                hasAgentAcceptsPause: &raw mut hasAgentAcceptsPause,
-                            },
-                        );
+                        __Cr_function_703b7::<*const __policy_storage, *mut V8InspectorSessionImpl>::__Cr_ctor_Lambda_void_Lambda_647_03b0f(t_1.p(), V8Debugger_disable_Lambda { scheduledOOMBreak: &raw mut scheduledOOMBreak, hasAgentAcceptsPause: &raw mut hasAgentAcceptsPause });
                         t_1.live()
                     });
                 }
@@ -428,24 +396,25 @@ impl V8Debugger {
         let mut i: usize = 0;
         while i < vector_Global_Script::size(&raw const scripts) {
             'next: {
-                let script = v8_PersistentBase_Script_92194::Get(
-                    vector_Global_Script::op_index(&raw mut scripts, i) as *const v8_PersistentBase_Script_92194,
+                let script = PersistentBase::<Script>::Get(
+                    vector_Global_Script::op_index(&raw mut scripts, i) as *const PersistentBase<Script>,
                     (*this).m_isolate,
                 );
-                if !Script::WasCompiled(v8_Local_Script_dacc5::op_arrow(&raw const script)) {
+                if !Script::WasCompiled(Local::<Script>::op_arrow(&raw const script)) {
                     break 'next;
                 }
                 let mut contextId: i32 = 0;
-                if !Script::IsEmbedded(v8_Local_Script_dacc5::op_arrow(&raw const script)) {
-                    let scriptId = Script::Id(v8_Local_Script_dacc5::op_arrow(&raw const script));
-                    let mut begin_1 = map_i32_unordered_set_i32::begin(contextScripts);
-                    let end_1 = map_i32_unordered_set_i32::end(contextScripts);
-                    'outer: while op_ne___map_iterator_dd60_ref(begin_1, end_1) {
+                if !Script::IsEmbedded(Local::<Script>::op_arrow(&raw const script)) {
+                    let scriptId = Script::Id(Local::<Script>::op_arrow(&raw const script));
+                    let mut begin_1 = map_i32_unordered_set_i32::begin::<__tree_node_84b9>(contextScripts);
+                    let end_1 = map_i32_unordered_set_i32::end::<__tree_node_84b9>(contextScripts);
+                    'outer: while __Cr_op_ne_T_T_c0603::<i32, unordered_set_i32, __tree_node_84b9>(begin_1, end_1) {
                         'next2: {
-                            let parts: *const pair_const_i32_unordered_set_i32 =
-                                __map_iterator_dd60::op_deref(&raw const begin_1);
-                            let candidateContextId: *const i32 = get_0_const_i32_unordered_set_i32(parts);
-                            let scriptIds: *const unordered_set_i32 = get_1_const_i32_unordered_set_i32(parts);
+                            let parts =
+                                __map_iterator::<__tree_iterator_be99>::__Cr_op_deref_const_c8ca7(&raw const begin_1)
+                                    as *const pair<i32, unordered_set_i32>;
+                            let candidateContextId = __Cr_get_T_604_b0417::<i32, unordered_set_i32>(parts);
+                            let scriptIds = __Cr_get_T_604_94f2d::<i32, unordered_set_i32>(parts);
                             if V8InspectorImpl::contextGroupId((*this).m_inspector, *candidateContextId)
                                 != contextGroupId
                             {
@@ -453,26 +422,28 @@ impl V8Debugger {
                             }
                             let mut context = V8InspectorImpl::getContext((*this).m_inspector, *candidateContextId);
                             let _context = rt::guard(&raw mut context);
-                            if !context.to_bool() || InspectedContext::context(context.op_arrow()).base.base.IsEmpty() {
+                            if !context.__Cr_to_bool_const_8afed()
+                                || InspectedContext::context(context.op_arrow()).base.base.IsEmpty()
+                            {
                                 break 'next2;
                             }
-                            if op_ne___hash_const_iterator___hash_node_i32_void_ptr_ptr_ref(
-                                unordered_set_i32::find_const(scriptIds, &raw const scriptId),
-                                unordered_set_i32::end_const(scriptIds),
+                            if __Cr_op_ne_T_T_abc4b::<i32, i32>(
+                                unordered_set_i32::find_i32_ref_const(scriptIds, &raw const scriptId),
+                                unordered_set_i32::__Cr_end_const_f7e45(scriptIds),
                             ) {
                                 contextId = *candidateContextId;
                                 break 'outer;
                             }
                         }
-                        __map_iterator_dd60::op_inc(&raw mut begin_1);
+                        __map_iterator::<__tree_iterator_be99>::op_inc(&raw mut begin_1);
                     }
                     if contextId == 0 {
                         break 'next;
                     }
                 }
-                vector_unique_ptr_V8DebuggerScript::push_back(
+                vector_unique_ptr_V8DebuggerScript::__Cr_push_back_T_73067(
                     ret,
-                    &mut rt::scoped(make_unique_V8DebuggerScript_1a60(
+                    &mut rt::scoped(make_unique_V8DebuggerScript_0(
                         (*this).m_isolate,
                         script,
                         false,
@@ -485,7 +456,7 @@ impl V8Debugger {
             }
             i = i.wrapping_add(1);
         }
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     pub unsafe fn setBreakpointsActive(this: *mut Self, active: bool) {
@@ -540,7 +511,7 @@ impl V8Debugger {
             return;
         }
         (*this).m_targetContextGroupId = targetContextGroupId;
-        BreakRightNow((*this).m_isolate, BreakReasons::new());
+        BreakRightNow((*this).m_isolate, EnumSet::<u8, i32>::base_new_a428f());
     }
 
     pub unsafe fn interruptAndBreak(this: *mut Self, targetContextGroupId: i32) {
@@ -574,7 +545,7 @@ impl V8Debugger_interruptAndBreak_Lambda {
 
     #[inline]
     pub unsafe fn call(this: *const Self, isolate: *mut Isolate, p2: *mut rt::c_void) {
-        BreakRightNow(isolate, BreakReasons { bits_: 128 });
+        BreakRightNow(isolate, EnumSet::<u8, i32> { bits_: 128, _of: std::marker::PhantomData });
     }
 }
 
@@ -584,16 +555,11 @@ impl V8Debugger {
     }
 
     pub unsafe fn quitMessageLoopIfAgentsFinishedInstrumentation(this: *mut Self) {
-        let mut allAgentsFinishedInstrumentation: bool = true;
+        let mut allAgentsFinishedInstrumentation = true;
         {
-            rt::temp!(t_1, __Cr_function_fn_313fc);
+            rt::temp!(t_1, __Cr_function_703b7<*const __policy_storage, *mut V8InspectorSessionImpl>);
             V8InspectorImpl::forEachSession((*this).m_inspector, (*this).m_pausedContextGroupId, {
-                __Cr_function_fn_313fc::__Cr_ctor_Lambda_void_Lambda_647_a5c2d(
-                    t_1.p(),
-                    V8Debugger_quitMessageLoopIfAgentsFinishedInstrumentation_Lambda {
-                        allAgentsFinishedInstrumentation: &raw mut allAgentsFinishedInstrumentation,
-                    },
-                );
+                __Cr_function_703b7::<*const __policy_storage, *mut V8InspectorSessionImpl>::__Cr_ctor_Lambda_void_Lambda_647_a5c2d(t_1.p(), V8Debugger_quitMessageLoopIfAgentsFinishedInstrumentation_Lambda { allAgentsFinishedInstrumentation: &raw mut allAgentsFinishedInstrumentation });
                 t_1.live()
             });
         }
@@ -632,7 +598,7 @@ impl V8Debugger {
                 if (*this).m_terminateExecutionReported {
                     let _handles = rt::scoped(HandleScope::new((*this).m_isolate));
                     let this_1 = V8InspectorImpl::client((*this).m_inspector);
-                    let context: Local_Context = ((**(this_1 as *const *const V8InspectorClient_vtable))
+                    let context: Local<Context> = ((**(this_1 as *const *const V8InspectorClient_vtable))
                         .ensureDefaultContextInGroup)(
                         this_1, targetContextGroupId
                     );
@@ -665,7 +631,7 @@ impl V8Debugger {
             return;
         }
         (*this).m_targetContextGroupId = targetContextGroupId;
-        BreakRightNow((*this).m_isolate, BreakReasons { bits_: 16 });
+        BreakRightNow((*this).m_isolate, EnumSet::<u8, i32> { bits_: 16, _of: std::marker::PhantomData });
     }
 
     pub unsafe fn stepIntoStatement(this: *mut Self, targetContextGroupId: i32, breakOnAsyncCall: bool) {
@@ -689,7 +655,7 @@ impl V8Debugger {
 
     pub unsafe fn terminateExecution(
         this: *mut Self,
-        context: Local_Context,
+        context: Local<Context>,
         mut callback: unique_ptr_TerminateExecutionCallback,
     ) {
         let _callback = rt::guard(&raw mut callback);
@@ -704,7 +670,7 @@ impl V8Debugger {
                             string::ctor_0(
                                 t_3.p(),
                                 c"There is current termination request in progress".as_ptr(),
-                                rt::zeroed!(allocator_i8),
+                                rt::zeroed!(allocator<i8>),
                             );
                             t_3.live()
                         });
@@ -714,7 +680,7 @@ impl V8Debugger {
             }
             return;
         }
-        unique_ptr_TerminateExecutionCallback::op_assign(
+        unique_ptr_TerminateExecutionCallback::op_assign_unique_ptr_TerminateExecutionCallback_ref(
             &raw mut (*this).m_terminateExecutionCallback,
             &raw mut callback,
         );
@@ -722,24 +688,26 @@ impl V8Debugger {
         Isolate::TerminateExecution((*this).m_isolate);
     }
 
-    pub unsafe fn installTerminateExecutionCallbacks(this: *mut Self, context: Local_Context) {
+    pub unsafe fn installTerminateExecutionCallbacks(this: *mut Self, context: Local<Context>) {
         Isolate::AddCallCompletedCallback((*this).m_isolate, Some(Self::terminateExecutionCompletedCallback));
-        BasicPersistent_MicrotaskQueue_46a3::Clear(&raw mut (*this).m_terminateExecutionCallbackMicrotaskQueue);
+        BasicPersistent::<MicrotaskQueue, WeakPersistentPolicy>::internal_Clear_d48cd(
+            &raw mut (*this).m_terminateExecutionCallbackMicrotaskQueue,
+        );
         if !context.base.base.IsEmpty() {
-            PersistentBase_Context::Reset_Context(
+            PersistentBase::<Context>::v8_Reset_Isolate_ptr_T_465_379b9(
                 &raw mut (*this).m_terminateExecutionCallbackContext.base,
                 (*this).m_isolate,
                 &raw const context,
             );
-            PersistentBase_Context::SetWeak(&raw mut (*this).m_terminateExecutionCallbackContext.base);
-            let microtask_queue = Context::GetMicrotaskQueue(Local_Context::op_arrow(&raw const context));
+            PersistentBase::<Context>::SetWeak(&raw mut (*this).m_terminateExecutionCallbackContext.base);
+            let microtask_queue = Context::GetMicrotaskQueue(Local::<Context>::op_arrow(&raw const context));
             if !microtask_queue.is_null() {
-                BasicPersistent_MicrotaskQueue_46a3::op_assign(
+                BasicPersistent::<MicrotaskQueue, WeakPersistentPolicy>::internal_op_assign_MicrotaskQueue_ptr_1bce2(
                     &raw mut (*this).m_terminateExecutionCallbackMicrotaskQueue,
                     microtask_queue,
                 );
-                MicrotaskQueue::AddMicrotasksCompletedCallback(
-                    microtask_queue as *mut MicrotaskQueue,
+                crate::src::execution::microtask_queue::MicrotaskQueue::AddMicrotasksCompletedCallback(
+                    microtask_queue as *mut crate::src::execution::microtask_queue::MicrotaskQueue,
                     Some(Self::terminateExecutionCompletedCallbackIgnoringData),
                     microtask_queue as *mut rt::c_void,
                 );
@@ -754,18 +722,21 @@ impl V8Debugger {
         }
         let _handles = rt::scoped(HandleScope::new((*this).m_isolate));
         Isolate::RemoveCallCompletedCallback((*this).m_isolate, Some(Self::terminateExecutionCompletedCallback));
-        let microtask_queue =
-            BasicPersistent_MicrotaskQueue_46a3::Get(&raw const (*this).m_terminateExecutionCallbackMicrotaskQueue);
+        let microtask_queue = BasicPersistent::<MicrotaskQueue, WeakPersistentPolicy>::internal_Get_const_4bcfd(
+            &raw const (*this).m_terminateExecutionCallbackMicrotaskQueue,
+        );
         if !microtask_queue.is_null() {
-            MicrotaskQueue::RemoveMicrotasksCompletedCallback(
-                microtask_queue as *mut MicrotaskQueue,
+            crate::src::execution::microtask_queue::MicrotaskQueue::RemoveMicrotasksCompletedCallback(
+                microtask_queue as *mut crate::src::execution::microtask_queue::MicrotaskQueue,
                 Some(Self::terminateExecutionCompletedCallbackIgnoringData),
                 microtask_queue as *mut rt::c_void,
             );
         }
-        BasicPersistent_MicrotaskQueue_46a3::Clear(&raw mut (*this).m_terminateExecutionCallbackMicrotaskQueue);
+        BasicPersistent::<MicrotaskQueue, WeakPersistentPolicy>::internal_Clear_d48cd(
+            &raw mut (*this).m_terminateExecutionCallbackMicrotaskQueue,
+        );
         Isolate::CancelTerminateExecution((*this).m_isolate);
-        PersistentBase_Context::Reset(&raw mut (*this).m_terminateExecutionCallbackContext.base);
+        PersistentBase::<Context>::Reset(&raw mut (*this).m_terminateExecutionCallbackContext.base);
         (*this).m_terminateExecutionReported = true;
         {
             let mut callback =
@@ -790,8 +761,8 @@ impl V8Debugger {
     pub unsafe fn terminateExecutionCompletedCallbackIgnoringData(isolate: *mut Isolate, data: *mut rt::c_void) {
         // Ensure that after every microtask completed callback we remove the
         // callback regardless of how `terminateExecutionCompletedCallback` behaves.
-        MicrotaskQueue::RemoveMicrotasksCompletedCallback(
-            data as *mut MicrotaskQueue,
+        crate::src::execution::microtask_queue::MicrotaskQueue::RemoveMicrotasksCompletedCallback(
+            data as *mut crate::src::execution::microtask_queue::MicrotaskQueue,
             Some(Self::terminateExecutionCompletedCallbackIgnoringData),
             data,
         );
@@ -833,7 +804,7 @@ impl V8Debugger {
                 String16::ctor_i8_ptr(t_2.p(), *Any.p());
                 String16::op_ne(&raw const (*this).m_continueToLocationTargetCallFrames, t_2.live())
             } {
-                unique_ptr_V8StackTraceImpl::op_assign(
+                unique_ptr_V8StackTraceImpl::op_assign_unique_ptr_V8StackTraceImpl_ref(
                     &raw mut (*this).m_continueToLocationStack,
                     &mut rt::scoped(V8StackTraceImpl::capture(
                         this,
@@ -848,7 +819,7 @@ impl V8Debugger {
         } else {
             {
                 rt::temp!(t_3, string);
-                string::ctor_0(t_3.p(), c"Cannot continue to specified location".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_3.p(), c"Cannot continue to specified location".as_ptr(), rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_3.live());
             }
         }
@@ -896,7 +867,7 @@ impl V8Debugger {
                 t_1.live(),
             );
         }
-        unique_ptr_V8StackTraceImpl::reset(
+        unique_ptr_V8StackTraceImpl::reset_V8StackTraceImpl_ptr(
             &raw mut (*this).m_continueToLocationStack,
             std::ptr::null_mut::<V8StackTraceImpl>(),
         );
@@ -904,10 +875,10 @@ impl V8Debugger {
 
     pub unsafe fn handleProgramBreak(
         this: *mut Self,
-        mut pausedContext: Local_Context,
-        mut exception: Local_Value,
+        mut pausedContext: Local<Context>,
+        mut exception: Local<Value>,
         breakpointIds: *const vector_i32,
-        mut breakReasons: BreakReasons,
+        mut breakReasons: EnumSet<u8, i32>,
         mut exceptionType: ExceptionType,
         mut isUncaught: bool,
     ) {
@@ -921,10 +892,10 @@ impl V8Debugger {
             return;
         }
         if (*this).m_taskWithScheduledBreakPauseRequested || (*this).m_externalAsyncTaskPauseRequested {
-            BreakReasons::Add(&raw mut breakReasons, break_reason::kAsyncStep);
+            EnumSet::<u8, i32>::base_Add_T_7c411(&raw mut breakReasons, break_reason::kAsyncStep);
         }
         if (*this).m_pauseOnNextCallRequested {
-            BreakReasons::Add(&raw mut breakReasons, break_reason::kAgent);
+            EnumSet::<u8, i32>::base_Add_T_7c411(&raw mut breakReasons, break_reason::kAgent);
         }
         (*this).m_targetContextGroupId = 0;
         (*this).m_pauseOnNextCallRequested = false;
@@ -932,15 +903,12 @@ impl V8Debugger {
         (*this).m_taskWithScheduledBreak = std::ptr::null_mut::<rt::c_void>();
         (*this).m_externalAsyncTaskPauseRequested = false;
         (*this).m_taskWithScheduledBreakPauseRequested = false;
-        let isOOMBreak: bool = breakReasons.contains(break_reason::kOOM);
-        let mut hasAgents: bool = false;
+        let isOOMBreak = breakReasons.base_contains_T_const_4261d(break_reason::kOOM);
+        let mut hasAgents = false;
         {
-            rt::temp!(t_1, __Cr_function_fn_313fc);
+            rt::temp!(t_1, __Cr_function_703b7<*const __policy_storage, *mut V8InspectorSessionImpl>);
             V8InspectorImpl::forEachSession((*this).m_inspector, contextGroupId, {
-                __Cr_function_fn_313fc::__Cr_ctor_Lambda_void_Lambda_647_f6856(
-                    t_1.p(),
-                    V8Debugger_handleProgramBreak_Lambda_528 { isOOMBreak, hasAgents: &raw mut hasAgents },
-                );
+                __Cr_function_703b7::<*const __policy_storage, *mut V8InspectorSessionImpl>::__Cr_ctor_Lambda_void_Lambda_647_f6856(t_1.p(), V8Debugger_handleProgramBreak_Lambda_528 { isOOMBreak, hasAgents: &raw mut hasAgents });
                 t_1.live()
             });
         }
@@ -967,20 +935,9 @@ impl V8Debugger {
         Isolate_AllowJavascriptExecutionScope::ctor(allow_script, (*this).m_isolate);
         let _allow_script = rt::guard(allow_script);
         {
-            rt::temp!(t_2, __Cr_function_fn_313fc);
+            rt::temp!(t_2, __Cr_function_703b7<*const __policy_storage, *mut V8InspectorSessionImpl>);
             V8InspectorImpl::forEachSession((*this).m_inspector, contextGroupId, {
-                __Cr_function_fn_313fc::__Cr_ctor_Lambda_void_Lambda_647_c1e3b(
-                    t_2.p(),
-                    V8Debugger_handleProgramBreak_Lambda_552 {
-                        pausedContext: &raw mut pausedContext,
-                        exception: &raw mut exception,
-                        breakpointIds,
-                        exceptionType: &raw mut exceptionType,
-                        isUncaught: &raw mut isUncaught,
-                        isOOMBreak,
-                        breakReasons: &raw mut breakReasons,
-                    },
-                );
+                __Cr_function_703b7::<*const __policy_storage, *mut V8InspectorSessionImpl>::__Cr_ctor_Lambda_void_Lambda_647_c1e3b(t_2.p(), V8Debugger_handleProgramBreak_Lambda_552 { pausedContext: &raw mut pausedContext, exception: &raw mut exception, breakpointIds, exceptionType: &raw mut exceptionType, isUncaught: &raw mut isUncaught, isOOMBreak, breakReasons: &raw mut breakReasons });
                 t_2.live()
             });
         }
@@ -989,12 +946,9 @@ impl V8Debugger {
             Context_Scope::ctor(scope, pausedContext);
             let _scope = rt::guard(scope);
             {
-                rt::temp!(t_3, __Cr_function_fn_313fc);
+                rt::temp!(t_3, __Cr_function_703b7<*const __policy_storage, *mut V8InspectorSessionImpl>);
                 V8InspectorImpl::forEachSession((*this).m_inspector, contextGroupId, {
-                    __Cr_function_fn_313fc::__Cr_ctor_Lambda_void_Lambda_647_bd440(
-                        t_3.p(),
-                        V8Debugger_handleProgramBreak_Lambda_564 { _empty: 0 },
-                    );
+                    __Cr_function_703b7::<*const __policy_storage, *mut V8InspectorSessionImpl>::__Cr_ctor_Lambda_void_Lambda_647_bd440(t_3.p(), V8Debugger_handleProgramBreak_Lambda_564 { _empty: 0 });
                     t_3.live()
                 });
             }
@@ -1003,12 +957,9 @@ impl V8Debugger {
             (*this).m_pausedContextGroupId = 0;
         }
         {
-            rt::temp!(t_5, __Cr_function_fn_313fc);
+            rt::temp!(t_5, __Cr_function_703b7<*const __policy_storage, *mut V8InspectorSessionImpl>);
             V8InspectorImpl::forEachSession((*this).m_inspector, contextGroupId, {
-                __Cr_function_fn_313fc::__Cr_ctor_Lambda_void_Lambda_647_1da66(
-                    t_5.p(),
-                    V8Debugger_handleProgramBreak_Lambda_574 { _empty: 0 },
-                );
+                __Cr_function_703b7::<*const __policy_storage, *mut V8InspectorSessionImpl>::__Cr_ctor_Lambda_void_Lambda_647_1da66(t_5.p(), V8Debugger_handleProgramBreak_Lambda_574 { _empty: 0 });
                 t_5.live()
             });
         }
@@ -1040,13 +991,13 @@ impl V8Debugger_handleProgramBreak_Lambda_528 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct V8Debugger_handleProgramBreak_Lambda_552 {
-    pub pausedContext: *mut Local_Context,
-    pub exception: *mut Local_Value,
+    pub pausedContext: *mut Local<Context>,
+    pub exception: *mut Local<Value>,
     pub breakpointIds: *const vector_i32,
     pub exceptionType: *mut ExceptionType,
     pub isUncaught: *mut bool,
     pub isOOMBreak: bool,
-    pub breakReasons: *mut BreakReasons,
+    pub breakReasons: *mut EnumSet<u8, i32>,
 }
 
 impl V8Debugger_handleProgramBreak_Lambda_552 {
@@ -1153,7 +1104,7 @@ impl V8Debugger_nearHeapLimitCallback_Lambda {
         // passing the reason along in `BreakRightNow`. The
         // `m_scheduledOOMBreak` is used elsewhere, so we cannot remove it. And
         // for being explicit, we still pass the break reason along.
-        let delivered = BreakRightNow(isolate, BreakReasons { bits_: 64 });
+        let delivered = BreakRightNow(isolate, EnumSet::<u8, i32> { bits_: 64, _of: std::marker::PhantomData });
         // If the break was dropped (e.g. breaks disabled, ignore_events, or
         // stack overflow), clear m_scheduledOOMBreak so a future
         // near-heap-limit callback can schedule another break attempt.
@@ -1174,7 +1125,7 @@ impl V8Debugger_nearHeapLimitCallback_Lambda {
 }
 
 impl V8Debugger {
-    pub unsafe fn ScriptCompiled(this: *mut Self, mut script: v8_Local_Script_dacc5, has_compile_error: bool) {
+    pub unsafe fn ScriptCompiled(this: *mut Self, mut script: Local<Script>, has_compile_error: bool) {
         if (*this).m_ignoreScriptParsedEventsCounter != 0 {
             return;
         }
@@ -1188,21 +1139,12 @@ impl V8Debugger {
         let isolate = (*this).m_isolate;
         let client = V8InspectorImpl::client((*this).m_inspector);
         {
-            rt::temp!(t_1, __Cr_function_fn_313fc);
+            rt::temp!(t_1, __Cr_function_703b7<*const __policy_storage, *mut V8InspectorSessionImpl>);
             V8InspectorImpl::forEachSession(
                 (*this).m_inspector,
                 V8InspectorImpl::contextGroupId((*this).m_inspector, contextId),
                 {
-                    __Cr_function_fn_313fc::__Cr_ctor_Lambda_void_Lambda_647_ed747(
-                        t_1.p(),
-                        V8Debugger_ScriptCompiled_Lambda {
-                            isolate,
-                            script: &raw mut script,
-                            has_compile_error,
-                            contextId,
-                            client,
-                        },
-                    );
+                    __Cr_function_703b7::<*const __policy_storage, *mut V8InspectorSessionImpl>::__Cr_ctor_Lambda_void_Lambda_647_ed747(t_1.p(), V8Debugger_ScriptCompiled_Lambda { isolate, script: &raw mut script, has_compile_error, contextId, client });
                     t_1.live()
                 },
             );
@@ -1214,7 +1156,7 @@ impl V8Debugger {
 #[derive(Clone, Copy)]
 pub struct V8Debugger_ScriptCompiled_Lambda {
     pub isolate: *mut Isolate,
-    pub script: *mut v8_Local_Script_dacc5,
+    pub script: *mut Local<Script>,
     pub has_compile_error: bool,
     pub contextId: i32,
     pub client: *mut V8InspectorClient,
@@ -1229,7 +1171,7 @@ impl V8Debugger_ScriptCompiled_Lambda {
         }
         V8DebuggerAgentImpl::didParseSource(
             agent,
-            make_unique_V8DebuggerScript_3ff3(
+            make_unique_V8DebuggerScript_0(
                 (*this).isolate,
                 *(*this).script,
                 (*this).has_compile_error,
@@ -1244,7 +1186,7 @@ impl V8Debugger_ScriptCompiled_Lambda {
 impl V8Debugger {
     pub unsafe fn BreakOnInstrumentation(
         this: *mut Self,
-        pausedContext: Local_Context,
+        pausedContext: Local<Context>,
         instrumentationId: i32,
     ) -> DebugDelegate_ActionAfterInstrumentation {
         // Don't allow nested breaks.
@@ -1252,14 +1194,11 @@ impl V8Debugger {
             return debug_delegate_action_after_instrumentation::kPauseIfBreakpointsHit;
         }
         let contextGroupId = V8InspectorImpl::contextGroupId_Local_Context((*this).m_inspector, pausedContext);
-        let mut hasAgents: bool = false;
+        let mut hasAgents = false;
         {
-            rt::temp!(t_1, __Cr_function_fn_313fc);
+            rt::temp!(t_1, __Cr_function_703b7<*const __policy_storage, *mut V8InspectorSessionImpl>);
             V8InspectorImpl::forEachSession((*this).m_inspector, contextGroupId, {
-                __Cr_function_fn_313fc::__Cr_ctor_Lambda_void_Lambda_647_afa06(
-                    t_1.p(),
-                    V8Debugger_BreakOnInstrumentation_Lambda_670 { hasAgents: &raw mut hasAgents },
-                );
+                __Cr_function_703b7::<*const __policy_storage, *mut V8InspectorSessionImpl>::__Cr_ctor_Lambda_void_Lambda_647_afa06(t_1.p(), V8Debugger_BreakOnInstrumentation_Lambda_670 { hasAgents: &raw mut hasAgents });
                 t_1.live()
             });
         }
@@ -1269,12 +1208,9 @@ impl V8Debugger {
         (*this).m_pausedContextGroupId = contextGroupId;
         (*this).m_instrumentationPause = true;
         {
-            rt::temp!(t_2, __Cr_function_fn_313fc);
+            rt::temp!(t_2, __Cr_function_703b7<*const __policy_storage, *mut V8InspectorSessionImpl>);
             V8InspectorImpl::forEachSession((*this).m_inspector, contextGroupId, {
-                __Cr_function_fn_313fc::__Cr_ctor_Lambda_void_Lambda_647_c4b59(
-                    t_2.p(),
-                    V8Debugger_BreakOnInstrumentation_Lambda_680 { instrumentationId },
-                );
+                __Cr_function_703b7::<*const __policy_storage, *mut V8InspectorSessionImpl>::__Cr_ctor_Lambda_void_Lambda_647_c4b59(t_2.p(), V8Debugger_BreakOnInstrumentation_Lambda_680 { instrumentationId });
                 t_2.live()
             });
         }
@@ -1294,12 +1230,9 @@ impl V8Debugger {
         (*this).m_instrumentationPause = false;
         hasAgents = false;
         {
-            rt::temp!(t_4, __Cr_function_fn_313fc);
+            rt::temp!(t_4, __Cr_function_703b7<*const __policy_storage, *mut V8InspectorSessionImpl>);
             V8InspectorImpl::forEachSession((*this).m_inspector, contextGroupId, {
-                __Cr_function_fn_313fc::__Cr_ctor_Lambda_void_Lambda_647_8d546(
-                    t_4.p(),
-                    V8Debugger_BreakOnInstrumentation_Lambda_699 { hasAgents: &raw mut hasAgents },
-                );
+                __Cr_function_703b7::<*const __policy_storage, *mut V8InspectorSessionImpl>::__Cr_ctor_Lambda_void_Lambda_647_8d546(t_4.p(), V8Debugger_BreakOnInstrumentation_Lambda_699 { hasAgents: &raw mut hasAgents });
                 t_4.live()
             });
         }
@@ -1367,18 +1300,26 @@ impl V8Debugger_BreakOnInstrumentation_Lambda_699 {
 impl V8Debugger {
     pub unsafe fn BreakProgramRequested(
         this: *mut Self,
-        pausedContext: Local_Context,
+        pausedContext: Local<Context>,
         break_points_hit: *const vector_i32,
-        reasons: BreakReasons,
+        reasons: EnumSet<u8, i32>,
     ) {
-        Self::handleProgramBreak(this, pausedContext, Local_Value::new(), break_points_hit, reasons, kException, false);
+        Self::handleProgramBreak(
+            this,
+            pausedContext,
+            Local::<Value>::new(),
+            break_points_hit,
+            reasons,
+            kException,
+            false,
+        );
     }
 
     pub unsafe fn ExceptionThrown(
         this: *mut Self,
-        pausedContext: Local_Context,
-        exception: Local_Value,
-        promise: Local_Value,
+        pausedContext: Local<Context>,
+        exception: Local<Value>,
+        promise: Local<Value>,
         isUncaught: bool,
         exceptionType: ExceptionType,
     ) {
@@ -1389,7 +1330,7 @@ impl V8Debugger {
             pausedContext,
             exception,
             &raw const break_points_hit,
-            BreakReasons { bits_: 8 },
+            EnumSet::<u8, i32> { bits_: 8, _of: std::marker::PhantomData },
             exceptionType,
             isUncaught,
         );
@@ -1397,7 +1338,7 @@ impl V8Debugger {
 
     pub unsafe fn IsFunctionBlackboxed(
         this: *mut Self,
-        script: v8_Local_Script_dacc5,
+        script: Local<Script>,
         start: *const Location,
         end: *const Location,
     ) -> bool {
@@ -1405,24 +1346,15 @@ impl V8Debugger {
         if contextGroupId == 0 {
             return false;
         }
-        let mut hasAgents: bool = false;
-        let mut allBlackboxed: bool = true;
+        let mut hasAgents = false;
+        let mut allBlackboxed = true;
         rt::local!(scriptId, String16);
-        String16::fromInteger(scriptId, Script::Id(v8_Local_Script_dacc5::op_arrow(&raw const script)));
+        String16::fromInteger(scriptId, Script::Id(Local::<Script>::op_arrow(&raw const script)));
         let _scriptId = rt::guard(scriptId);
         {
-            rt::temp!(t_1, __Cr_function_fn_313fc);
+            rt::temp!(t_1, __Cr_function_703b7<*const __policy_storage, *mut V8InspectorSessionImpl>);
             V8InspectorImpl::forEachSession((*this).m_inspector, contextGroupId, {
-                __Cr_function_fn_313fc::__Cr_ctor_Lambda_void_Lambda_647_4ab85(
-                    t_1.p(),
-                    V8Debugger_IsFunctionBlackboxed_Lambda {
-                        hasAgents: &raw mut hasAgents,
-                        allBlackboxed: &raw mut allBlackboxed,
-                        scriptId,
-                        start,
-                        end,
-                    },
-                );
+                __Cr_function_703b7::<*const __policy_storage, *mut V8InspectorSessionImpl>::__Cr_ctor_Lambda_void_Lambda_647_4ab85(t_1.p(), V8Debugger_IsFunctionBlackboxed_Lambda { hasAgents: &raw mut hasAgents, allBlackboxed: &raw mut allBlackboxed, scriptId, start, end });
                 t_1.live()
             });
         }
@@ -1454,29 +1386,20 @@ impl V8Debugger_IsFunctionBlackboxed_Lambda {
 }
 
 impl V8Debugger {
-    pub unsafe fn ShouldBeSkipped(this: *mut Self, script: v8_Local_Script_dacc5, line: i32, column: i32) -> bool {
+    pub unsafe fn ShouldBeSkipped(this: *mut Self, script: Local<Script>, line: i32, column: i32) -> bool {
         let contextGroupId = Self::currentContextGroupId(this);
         if contextGroupId == 0 {
             return false;
         }
-        let mut hasAgents: bool = false;
-        let mut allShouldBeSkipped: bool = true;
+        let mut hasAgents = false;
+        let mut allShouldBeSkipped = true;
         rt::local!(scriptId, String16);
-        String16::fromInteger(scriptId, Script::Id(v8_Local_Script_dacc5::op_arrow(&raw const script)));
+        String16::fromInteger(scriptId, Script::Id(Local::<Script>::op_arrow(&raw const script)));
         let _scriptId = rt::guard(scriptId);
         {
-            rt::temp!(t_1, __Cr_function_fn_313fc);
+            rt::temp!(t_1, __Cr_function_703b7<*const __policy_storage, *mut V8InspectorSessionImpl>);
             V8InspectorImpl::forEachSession((*this).m_inspector, contextGroupId, {
-                __Cr_function_fn_313fc::__Cr_ctor_Lambda_void_Lambda_647_2053c(
-                    t_1.p(),
-                    V8Debugger_ShouldBeSkipped_Lambda {
-                        hasAgents: &raw mut hasAgents,
-                        allShouldBeSkipped: &raw mut allShouldBeSkipped,
-                        scriptId,
-                        line,
-                        column,
-                    },
-                );
+                __Cr_function_703b7::<*const __policy_storage, *mut V8InspectorSessionImpl>::__Cr_ctor_Lambda_void_Lambda_647_2053c(t_1.p(), V8Debugger_ShouldBeSkipped_Lambda { hasAgents: &raw mut hasAgents, allShouldBeSkipped: &raw mut allShouldBeSkipped, scriptId, line, column });
                 t_1.live()
             });
         }
@@ -1510,7 +1433,7 @@ impl V8Debugger_ShouldBeSkipped_Lambda {
 impl V8Debugger {
     pub unsafe fn ShouldEnterFunction(
         this: *mut Self,
-        script: v8_Local_Script_dacc5,
+        script: Local<Script>,
         start: *const Location,
         end: *const Location,
     ) -> bool {
@@ -1518,17 +1441,14 @@ impl V8Debugger {
         if contextGroupId == 0 {
             return false;
         }
-        let mut shouldEnter: bool = false;
+        let mut shouldEnter = false;
         rt::local!(scriptId, String16);
-        String16::fromInteger(scriptId, Script::Id(v8_Local_Script_dacc5::op_arrow(&raw const script)));
+        String16::fromInteger(scriptId, Script::Id(Local::<Script>::op_arrow(&raw const script)));
         let _scriptId = rt::guard(scriptId);
         {
-            rt::temp!(t_1, __Cr_function_fn_313fc);
+            rt::temp!(t_1, __Cr_function_703b7<*const __policy_storage, *mut V8InspectorSessionImpl>);
             V8InspectorImpl::forEachSession((*this).m_inspector, contextGroupId, {
-                __Cr_function_fn_313fc::__Cr_ctor_Lambda_void_Lambda_647_02704(
-                    t_1.p(),
-                    V8Debugger_ShouldEnterFunction_Lambda { shouldEnter: &raw mut shouldEnter, scriptId, start, end },
-                );
+                __Cr_function_703b7::<*const __policy_storage, *mut V8InspectorSessionImpl>::__Cr_ctor_Lambda_void_Lambda_647_02704(t_1.p(), V8Debugger_ShouldEnterFunction_Lambda { shouldEnter: &raw mut shouldEnter, scriptId, start, end });
                 t_1.live()
             });
         }
@@ -1560,26 +1480,26 @@ impl V8Debugger_ShouldEnterFunction_Lambda {
 impl V8Debugger {
     pub unsafe fn BreakpointConditionEvaluated(
         this: *mut Self,
-        context: Local_Context,
+        context: Local<Context>,
         breakpoint_id: i32,
         exception_thrown: bool,
-        exception: Local_Value,
+        exception: Local<Value>,
     ) {
         if !exception_thrown || exception.base.base.IsEmpty() {
             return;
         }
         let message = CreateMessageFromException(Self::isolate(this), exception);
-        let origin = Message::GetScriptOrigin(Local_Message::op_arrow(&raw const message));
+        let origin = Message::GetScriptOrigin(Local::<Message>::op_arrow(&raw const message));
         rt::local!(url, String16);
         String16::ctor(url);
         let _url = rt::guard(url);
-        if Value::IsString(Local_Value::op_arrow(&ScriptOrigin::ResourceName(&raw const origin))) {
+        if Value::IsString(Local::<Value>::op_arrow(&ScriptOrigin::ResourceName(&raw const origin))) {
             {
                 rt::temp!(t_1, String16);
                 toProtocolString(
                     t_1.p(),
                     Self::isolate(this),
-                    ScriptOrigin::ResourceName(&raw const origin).As_String_(),
+                    ScriptOrigin::ResourceName(&raw const origin).v8_As_const_432_fa655::<String_>(),
                 );
                 String16::v8_inspector_op_assign_String16_ref_3cee2(url, t_1.live());
             }
@@ -1595,12 +1515,12 @@ impl V8Debugger {
             exception,
             detailedMessage,
             toStringView(url),
-            Message::GetLineNumber(Local_Message::op_arrow(&raw const message), context).FromMaybe(&0) as u32,
-            Message::GetStartColumn(Local_Message::op_arrow(&raw const message)).wrapping_add(1) as u32,
-            unique_ptr_V8StackTrace::new_V8StackTraceImpl_7ff3(
+            Message::GetLineNumber(Local::<Message>::op_arrow(&raw const message), context).FromMaybe(&0) as u32,
+            Message::GetStartColumn(Local::<Message>::op_arrow(&raw const message)).wrapping_add(1) as u32,
+            unique_ptr_V8StackTrace::__Cr_new_T_192_5224d::<V8StackTraceImpl>(
                 &mut rt::scoped(Self::createStackTrace(
                     this,
-                    Message::GetStackTrace(Local_Message::op_arrow(&raw const message)),
+                    Message::GetStackTrace(Local::<Message>::op_arrow(&raw const message)),
                 ))
                 .0,
             ),
@@ -1670,11 +1590,13 @@ impl V8Debugger {
         }
     }
 
-    pub unsafe fn currentAsyncParent(this: *mut Self) -> shared_ptr_AsyncStackTrace {
+    pub unsafe fn currentAsyncParent(this: *mut Self) -> shared_ptr<AsyncStackTrace, *mut AsyncStackTrace> {
         if vector_shared_ptr_AsyncStackTrace::empty(&raw const (*this).m_currentAsyncParent) {
-            shared_ptr_AsyncStackTrace::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
+            shared_ptr::<AsyncStackTrace, *mut AsyncStackTrace>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<
+                rt::c_void,
+            >())
         } else {
-            shared_ptr_AsyncStackTrace::__Cr_new_shared_ptr_AsyncStackTrace_ref_93f5e(
+            shared_ptr::<AsyncStackTrace, *mut AsyncStackTrace>::__Cr_new_T_d58d3(
                 *vector_shared_ptr_AsyncStackTrace::back(&raw mut (*this).m_currentAsyncParent),
             )
         }
@@ -1692,46 +1614,54 @@ impl V8Debugger {
 
     pub unsafe fn getTargetScopes(
         this: *mut Self,
-        context: Local_Context,
-        value: Local_Value,
+        context: Local<Context>,
+        value: Local<Value>,
         kind: V8Debugger_ScopeTargetKind,
-    ) -> MaybeLocal_Value {
-        let mut iterator = unique_ptr_ScopeIterator::new_default_delete_ScopeIterator_0();
+    ) -> MaybeLocal<Value> {
+        let mut iterator = unique_ptr_ScopeIterator::new_157();
         let _iterator = rt::guard(&raw mut iterator);
-        let mut generator_function = Local_Function::new();
+        let mut generator_function = Local::<Function>::new();
         match kind {
             Self::FUNCTION => {
-                unique_ptr_ScopeIterator::op_assign(
+                unique_ptr_ScopeIterator::op_assign_unique_ptr_ScopeIterator_ref(
                     &raw mut iterator,
-                    &mut rt::scoped(ScopeIterator::CreateForFunction((*this).m_isolate, value.As_Function())).0,
+                    &mut rt::scoped(ScopeIterator::CreateForFunction(
+                        (*this).m_isolate,
+                        value.v8_As_const_432_fa655::<Function>(),
+                    ))
+                    .0,
                 );
             }
             Self::GENERATOR => {
                 let generatorObject = GeneratorObject::Cast(value);
-                if !GeneratorObject::IsSuspended(Local_GeneratorObject::op_arrow(&raw const generatorObject)) {
-                    return MaybeLocal_Value::new();
+                if !GeneratorObject::IsSuspended(Local::<GeneratorObject>::op_arrow(&raw const generatorObject)) {
+                    return MaybeLocal::<Value>::new();
                 }
                 generator_function =
-                    GeneratorObject::Function(Local_GeneratorObject::op_arrow(&raw const generatorObject));
-                unique_ptr_ScopeIterator::op_assign(
+                    GeneratorObject::Function(Local::<GeneratorObject>::op_arrow(&raw const generatorObject));
+                unique_ptr_ScopeIterator::op_assign_unique_ptr_ScopeIterator_ref(
                     &raw mut iterator,
-                    &mut rt::scoped(ScopeIterator::CreateForGeneratorObject((*this).m_isolate, value.As_Object())).0,
+                    &mut rt::scoped(ScopeIterator::CreateForGeneratorObject(
+                        (*this).m_isolate,
+                        value.v8_As_const_432_fa655::<Object>(),
+                    ))
+                    .0,
                 );
             }
             _ => {}
         }
         if !iterator.to_bool() {
-            return MaybeLocal_Value::new();
+            return MaybeLocal::<Value>::new();
         }
         let result = Array::New((*this).m_isolate, 0);
         if !Object::SetPrototype(
-            Local_Array::op_arrow(&raw const result) as *mut Object,
+            Local::<Array>::op_arrow(&raw const result) as *mut Object,
             context,
-            Local_Value::new_Primitive(Null((*this).m_isolate)),
+            Local::<Value>::new_T_373::<Primitive>(Null((*this).m_isolate)),
         )
         .FromMaybe(&false)
         {
-            return MaybeLocal_Value::new();
+            return MaybeLocal::<Value>::new();
         }
         // [[Scopes]] reflects the runtime context chain: For generators, list the
         // generator's own scopes up to its function scope, then continue with the
@@ -1760,7 +1690,7 @@ impl V8Debugger {
                 }
                 let scope = Object::New((*this).m_isolate);
                 if !Self::addInternalObject(this, context, scope, v8_internal_value_type::kScope) {
-                    return MaybeLocal_Value::new();
+                    return MaybeLocal::<Value>::new();
                 }
                 rt::local!(nameSuffix, String16);
                 toProtocolStringWithTypeCheck(nameSuffix, (*this).m_isolate, {
@@ -1845,40 +1775,47 @@ impl V8Debugger {
                     _ => {}
                 }
                 let this_19 = iterator.op_arrow();
-                let object: Local_Object = ((**(this_19 as *const *const ScopeIterator_vtable)).GetObject)(this_19);
+                let object: Local<Object> = ((**(this_19 as *const *const ScopeIterator_vtable)).GetObject)(this_19);
                 createDataProperty_Local_Object(
                     context,
                     scope,
-                    Local_Name::new_String_(toV8StringInternalized((*this).m_isolate, c"description".as_ptr())),
-                    Local_Value::new_String_(toV8String((*this).m_isolate, description)),
+                    Local::<Name>::new_T_373::<String_>(toV8StringInternalized(
+                        (*this).m_isolate,
+                        c"description".as_ptr(),
+                    )),
+                    Local::<Value>::new_T_373::<String_>(toV8String((*this).m_isolate, description)),
                 );
                 createDataProperty_Local_Object(
                     context,
                     scope,
-                    Local_Name::new_String_(toV8StringInternalized((*this).m_isolate, c"object".as_ptr())),
-                    Local_Value::new_Object(object),
+                    Local::<Name>::new_T_373::<String_>(toV8StringInternalized((*this).m_isolate, c"object".as_ptr())),
+                    Local::<Value>::new_T_373::<Object>(object),
                 );
                 createDataProperty(
                     context,
                     result,
-                    Array::Length(Local_Array::op_arrow(&raw const result)) as i32,
-                    Local_Value::new_Object(scope),
+                    Array::Length(Local::<Array>::op_arrow(&raw const result)) as i32,
+                    Local::<Value>::new_T_373::<Object>(scope),
                 );
             }
             V8Debugger_getTargetScopes_Lambda::call(&raw const advance);
         }
-        if !Self::addInternalObject(this, context, Local_Object::new_Array(result), v8_internal_value_type::kScopeList)
-        {
-            return MaybeLocal_Value::new();
+        if !Self::addInternalObject(
+            this,
+            context,
+            Local::<Object>::new_T_373::<Array>(result),
+            v8_internal_value_type::kScopeList,
+        ) {
+            return MaybeLocal::<Value>::new();
         }
-        MaybeLocal_Value::new_Array(result)
+        MaybeLocal::<Value>::v8_new_T_741_5ce1d::<Array>(result)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct V8Debugger_getTargetScopes_Lambda {
-    pub generator_function: *mut Local_Function,
+    pub generator_function: *mut Local<Function>,
     pub iterator: *mut unique_ptr_ScopeIterator,
     pub this_: *mut V8Debugger,
 }
@@ -1891,7 +1828,7 @@ impl V8Debugger_getTargetScopes_Lambda {
             ((**(this_1 as *const *const ScopeIterator_vtable)).GetType)(this_1)
         } == ScopeIterator::ScopeTypeLocal
         {
-            unique_ptr_ScopeIterator::op_assign(
+            unique_ptr_ScopeIterator::op_assign_unique_ptr_ScopeIterator_ref(
                 (*this).iterator,
                 &mut rt::scoped(ScopeIterator::CreateForFunction(
                     (*(*this).this_).m_isolate,
@@ -1910,62 +1847,69 @@ impl V8Debugger_getTargetScopes_Lambda {
 impl V8Debugger {
     pub unsafe fn functionScopes(
         this: *mut Self,
-        context: Local_Context,
-        function: Local_Function,
-    ) -> MaybeLocal_Value {
-        Self::getTargetScopes(this, context, Local_Value::new_Function(function), Self::FUNCTION)
+        context: Local<Context>,
+        function: Local<Function>,
+    ) -> MaybeLocal<Value> {
+        Self::getTargetScopes(this, context, Local::<Value>::new_T_373::<Function>(function), Self::FUNCTION)
     }
 
-    pub unsafe fn generatorScopes(this: *mut Self, context: Local_Context, generator: Local_Value) -> MaybeLocal_Value {
+    pub unsafe fn generatorScopes(
+        this: *mut Self,
+        context: Local<Context>,
+        generator: Local<Value>,
+    ) -> MaybeLocal<Value> {
         Self::getTargetScopes(this, context, generator, Self::GENERATOR)
     }
 
     pub unsafe fn collectionsEntries(
         this: *mut Self,
-        context: Local_Context,
-        collection: Local_Value,
-    ) -> MaybeLocal_Array {
+        context: Local<Context>,
+        collection: Local<Value>,
+    ) -> MaybeLocal<Array> {
         let isolate = Isolate::GetCurrent();
-        let mut entries = Local_Array::new();
-        let mut isKeyValue: bool = false;
-        if !Value::IsObject(Local_Value::op_arrow(&raw const collection))
-            || !MaybeLocal_Array::ToLocal_Array(
-                &Object::PreviewEntries(Local_Object::op_arrow(&collection.As_Object()), &raw mut isKeyValue),
+        let mut entries = Local::<Array>::new();
+        let mut isKeyValue = false;
+        if !Value::IsObject(Local::<Value>::op_arrow(&raw const collection))
+            || !MaybeLocal::<Array>::v8_ToLocal_T_const_756_2b9e9(
+                &Object::PreviewEntries(
+                    Local::<Object>::op_arrow(&collection.v8_As_const_432_fa655::<Object>()),
+                    &raw mut isKeyValue,
+                ),
                 &raw mut entries,
             )
         {
-            return MaybeLocal_Array::new();
+            return MaybeLocal::<Array>::new();
         }
         let wrappedEntries = Array::New(isolate, 0);
         rt::check!(
-            !isKeyValue || Array::Length(Local_Array::op_arrow(&raw const wrappedEntries)) % 2 == 0,
+            !isKeyValue || Array::Length(Local::<Array>::op_arrow(&raw const wrappedEntries)) % 2 == 0,
             V8_Fatal,
             c"!isKeyValue || wrappedEntries->Length() % 2 == 0"
         );
         if !Object::SetPrototype(
-            Local_Array::op_arrow(&raw const wrappedEntries) as *mut Object,
+            Local::<Array>::op_arrow(&raw const wrappedEntries) as *mut Object,
             context,
-            Local_Value::new_Primitive(Null(isolate)),
+            Local::<Value>::new_T_373::<Primitive>(Null(isolate)),
         )
         .FromMaybe(&false)
         {
-            return MaybeLocal_Array::new();
+            return MaybeLocal::<Array>::new();
         }
         let mut i: u32 = 0;
-        while i < Array::Length(Local_Array::op_arrow(&raw const entries)) {
+        while i < Array::Length(Local::<Array>::op_arrow(&raw const entries)) {
             'next: {
-                let mut item = Local_Value::new();
-                if !MaybeLocal_Value::ToLocal_Value(
-                    &Object::Get(Local_Array::op_arrow(&raw const entries) as *mut Object, context, i),
+                let mut item = Local::<Value>::new();
+                if !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
+                    &Object::Get(Local::<Array>::op_arrow(&raw const entries) as *mut Object, context, i),
                     &raw mut item,
                 ) {
                     break 'next;
                 }
-                let mut value = Local_Value::new();
+                let mut value = Local::<Value>::new();
                 if isKeyValue
-                    && !MaybeLocal_Value::ToLocal_Value(
+                    && !MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
                         &Object::Get(
-                            Local_Array::op_arrow(&raw const entries) as *mut Object,
+                            Local::<Array>::op_arrow(&raw const entries) as *mut Object,
                             context,
                             i.wrapping_add(1),
                         ),
@@ -1976,9 +1920,9 @@ impl V8Debugger {
                 }
                 let wrapper = Object::New(isolate);
                 if !Object::SetPrototype(
-                    Local_Object::op_arrow(&raw const wrapper),
+                    Local::<Object>::op_arrow(&raw const wrapper),
                     context,
-                    Local_Value::new_Primitive(Null(isolate)),
+                    Local::<Value>::new_T_373::<Primitive>(Null(isolate)),
                 )
                 .FromMaybe(&false)
                 {
@@ -1987,7 +1931,7 @@ impl V8Debugger {
                 createDataProperty_Local_Object(
                     context,
                     wrapper,
-                    Local_Name::new_String_(toV8StringInternalized(
+                    Local::<Name>::new_T_373::<String_>(toV8StringInternalized(
                         isolate,
                         if isKeyValue { c"key".as_ptr() } else { c"value".as_ptr() },
                     )),
@@ -1997,7 +1941,7 @@ impl V8Debugger {
                     createDataProperty_Local_Object(
                         context,
                         wrapper,
-                        Local_Name::new_String_(toV8StringInternalized(isolate, c"value".as_ptr())),
+                        Local::<Name>::new_T_373::<String_>(toV8StringInternalized(isolate, c"value".as_ptr())),
                         value,
                     );
                 }
@@ -2007,50 +1951,59 @@ impl V8Debugger {
                 createDataProperty(
                     context,
                     wrappedEntries,
-                    Array::Length(Local_Array::op_arrow(&raw const wrappedEntries)) as i32,
-                    Local_Value::new_Object(wrapper),
+                    Array::Length(Local::<Array>::op_arrow(&raw const wrappedEntries)) as i32,
+                    Local::<Value>::new_T_373::<Object>(wrapper),
                 );
             }
             i = i.wrapping_add(if isKeyValue { 2i32 } else { 1i32 } as u32);
         }
-        MaybeLocal_Array::new_Array(wrappedEntries)
+        MaybeLocal::<Array>::v8_new_T_741_65e77(wrappedEntries)
     }
 
-    pub unsafe fn privateMethods(this: *mut Self, context: Local_Context, receiver: Local_Value) -> MaybeLocal_Array {
-        if !Value::IsObject(Local_Value::op_arrow(&raw const receiver)) {
-            return MaybeLocal_Array::new();
+    pub unsafe fn privateMethods(
+        this: *mut Self,
+        context: Local<Context>,
+        receiver: Local<Value>,
+    ) -> MaybeLocal<Array> {
+        if !Value::IsObject(Local::<Value>::op_arrow(&raw const receiver)) {
+            return MaybeLocal::<Array>::new();
         }
         let isolate = Isolate::GetCurrent();
-        let mut names = LocalVector_Value::new(isolate);
+        let mut names = LocalVector::<Value>::new(isolate);
         let _names = rt::guard(&raw mut names);
-        let mut values = LocalVector_Value::new(isolate);
+        let mut values = LocalVector::<Value>::new(isolate);
         let _values = rt::guard(&raw mut values);
-        let filter: i32 = private_member_filter::kPrivateMethods;
-        if !GetPrivateMembers(context, receiver.As_Object(), filter, &raw mut names, &raw mut values)
-            || LocalVector_Value::empty(&raw const names)
+        let filter = private_member_filter::kPrivateMethods;
+        if !GetPrivateMembers(
+            context,
+            receiver.v8_As_const_432_fa655::<Object>(),
+            filter,
+            &raw mut names,
+            &raw mut values,
+        ) || LocalVector::<Value>::empty(&raw const names)
         {
-            return MaybeLocal_Array::new();
+            return MaybeLocal::<Array>::new();
         }
         let result = Array::New(isolate, 0);
         if !Object::SetPrototype(
-            Local_Array::op_arrow(&raw const result) as *mut Object,
+            Local::<Array>::op_arrow(&raw const result) as *mut Object,
             context,
-            Local_Value::new_Primitive(Null(isolate)),
+            Local::<Value>::new_T_373::<Primitive>(Null(isolate)),
         )
         .FromMaybe(&false)
         {
-            return MaybeLocal_Array::new();
+            return MaybeLocal::<Array>::new();
         }
         let mut i: u32 = 0;
-        while (i as usize) < LocalVector_Value::size(&raw const names) {
+        while (i as usize) < LocalVector::<Value>::size(&raw const names) {
             'next: {
-                let name = *LocalVector_Value::op_index(&raw mut names, i as usize);
-                let value = *LocalVector_Value::op_index(&raw mut values, i as usize);
+                let name = *LocalVector::<Value>::op_index(&raw mut names, i as usize);
+                let value = *LocalVector::<Value>::op_index(&raw mut values, i as usize);
                 let wrapper = Object::New(isolate);
                 if !Object::SetPrototype(
-                    Local_Object::op_arrow(&raw const wrapper),
+                    Local::<Object>::op_arrow(&raw const wrapper),
                     context,
-                    Local_Value::new_Primitive(Null(isolate)),
+                    Local::<Value>::new_T_373::<Primitive>(Null(isolate)),
                 )
                 .FromMaybe(&false)
                 {
@@ -2059,13 +2012,13 @@ impl V8Debugger {
                 createDataProperty_Local_Object(
                     context,
                     wrapper,
-                    Local_Name::new_String_(toV8StringInternalized(isolate, c"name".as_ptr())),
+                    Local::<Name>::new_T_373::<String_>(toV8StringInternalized(isolate, c"name".as_ptr())),
                     name,
                 );
                 createDataProperty_Local_Object(
                     context,
                     wrapper,
-                    Local_Name::new_String_(toV8StringInternalized(isolate, c"value".as_ptr())),
+                    Local::<Name>::new_T_373::<String_>(toV8StringInternalized(isolate, c"value".as_ptr())),
                     value,
                 );
                 if !Self::addInternalObject(this, context, wrapper, v8_internal_value_type::kPrivateMethod) {
@@ -2074,8 +2027,8 @@ impl V8Debugger {
                 createDataProperty(
                     context,
                     result,
-                    Array::Length(Local_Array::op_arrow(&raw const result)) as i32,
-                    Local_Value::new_Object(wrapper),
+                    Array::Length(Local::<Array>::op_arrow(&raw const result)) as i32,
+                    Local::<Value>::new_T_373::<Object>(wrapper),
                 );
             }
             i = i.wrapping_add(1);
@@ -2083,88 +2036,119 @@ impl V8Debugger {
         if !Self::addInternalObject(
             this,
             context,
-            Local_Object::new_Array(result),
+            Local::<Object>::new_T_373::<Array>(result),
             v8_internal_value_type::kPrivateMethodList,
         ) {
-            return MaybeLocal_Array::new();
+            return MaybeLocal::<Array>::new();
         }
-        MaybeLocal_Array::new_Array(result)
+        MaybeLocal::<Array>::v8_new_T_741_65e77(result)
     }
 
-    pub unsafe fn internalProperties(this: *mut Self, context: Local_Context, value: Local_Value) -> MaybeLocal_Array {
-        let mut properties = Local_Array::new();
-        if !MaybeLocal_Array::ToLocal_Array(&GetInternalProperties((*this).m_isolate, value), &raw mut properties) {
-            return MaybeLocal_Array::new();
+    pub unsafe fn internalProperties(
+        this: *mut Self,
+        context: Local<Context>,
+        value: Local<Value>,
+    ) -> MaybeLocal<Array> {
+        let mut properties = Local::<Array>::new();
+        if !MaybeLocal::<Array>::v8_ToLocal_T_const_756_2b9e9(
+            &GetInternalProperties((*this).m_isolate, value),
+            &raw mut properties,
+        ) {
+            return MaybeLocal::<Array>::new();
         }
-        let mut entries = Local_Array::new();
-        if MaybeLocal_Array::ToLocal_Array(&Self::collectionsEntries(this, context, value), &raw mut entries) {
+        let mut entries = Local::<Array>::new();
+        if MaybeLocal::<Array>::v8_ToLocal_T_const_756_2b9e9(
+            &Self::collectionsEntries(this, context, value),
+            &raw mut entries,
+        ) {
             createDataProperty(
                 context,
                 properties,
-                Array::Length(Local_Array::op_arrow(&raw const properties)) as i32,
-                Local_Value::new_String_(toV8StringInternalized((*this).m_isolate, c"[[Entries]]".as_ptr())),
+                Array::Length(Local::<Array>::op_arrow(&raw const properties)) as i32,
+                Local::<Value>::new_T_373::<String_>(toV8StringInternalized(
+                    (*this).m_isolate,
+                    c"[[Entries]]".as_ptr(),
+                )),
             );
             createDataProperty(
                 context,
                 properties,
-                Array::Length(Local_Array::op_arrow(&raw const properties)) as i32,
-                Local_Value::new_Array(entries),
+                Array::Length(Local::<Array>::op_arrow(&raw const properties)) as i32,
+                Local::<Value>::new_T_373::<Array>(entries),
             );
         }
-        if Value::IsGeneratorObject(Local_Value::op_arrow(&raw const value)) {
-            let mut scopes = Local_Value::new();
-            if MaybeLocal_Value::ToLocal_Value(&Self::generatorScopes(this, context, value), &raw mut scopes) {
+        if Value::IsGeneratorObject(Local::<Value>::op_arrow(&raw const value)) {
+            let mut scopes = Local::<Value>::new();
+            if MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
+                &Self::generatorScopes(this, context, value),
+                &raw mut scopes,
+            ) {
                 createDataProperty(
                     context,
                     properties,
-                    Array::Length(Local_Array::op_arrow(&raw const properties)) as i32,
-                    Local_Value::new_String_(toV8StringInternalized((*this).m_isolate, c"[[Scopes]]".as_ptr())),
+                    Array::Length(Local::<Array>::op_arrow(&raw const properties)) as i32,
+                    Local::<Value>::new_T_373::<String_>(toV8StringInternalized(
+                        (*this).m_isolate,
+                        c"[[Scopes]]".as_ptr(),
+                    )),
                 );
                 createDataProperty(
                     context,
                     properties,
-                    Array::Length(Local_Array::op_arrow(&raw const properties)) as i32,
+                    Array::Length(Local::<Array>::op_arrow(&raw const properties)) as i32,
                     scopes,
                 );
             }
         }
-        if Value::IsFunction(Local_Value::op_arrow(&raw const value)) {
-            let function: Local_Function = value.As_Function();
-            let mut scopes = Local_Value::new();
-            if MaybeLocal_Value::ToLocal_Value(&Self::functionScopes(this, context, function), &raw mut scopes) {
+        if Value::IsFunction(Local::<Value>::op_arrow(&raw const value)) {
+            let function = value.v8_As_const_432_fa655::<Function>();
+            let mut scopes = Local::<Value>::new();
+            if MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
+                &Self::functionScopes(this, context, function),
+                &raw mut scopes,
+            ) {
                 createDataProperty(
                     context,
                     properties,
-                    Array::Length(Local_Array::op_arrow(&raw const properties)) as i32,
-                    Local_Value::new_String_(toV8StringInternalized((*this).m_isolate, c"[[Scopes]]".as_ptr())),
+                    Array::Length(Local::<Array>::op_arrow(&raw const properties)) as i32,
+                    Local::<Value>::new_T_373::<String_>(toV8StringInternalized(
+                        (*this).m_isolate,
+                        c"[[Scopes]]".as_ptr(),
+                    )),
                 );
                 createDataProperty(
                     context,
                     properties,
-                    Array::Length(Local_Array::op_arrow(&raw const properties)) as i32,
+                    Array::Length(Local::<Array>::op_arrow(&raw const properties)) as i32,
                     scopes,
                 );
             }
         }
-        let mut private_methods = Local_Array::new();
-        if MaybeLocal_Array::ToLocal_Array(&Self::privateMethods(this, context, value), &raw mut private_methods) {
+        let mut private_methods = Local::<Array>::new();
+        if MaybeLocal::<Array>::v8_ToLocal_T_const_756_2b9e9(
+            &Self::privateMethods(this, context, value),
+            &raw mut private_methods,
+        ) {
             createDataProperty(
                 context,
                 properties,
-                Array::Length(Local_Array::op_arrow(&raw const properties)) as i32,
-                Local_Value::new_String_(toV8StringInternalized((*this).m_isolate, c"[[PrivateMethods]]".as_ptr())),
+                Array::Length(Local::<Array>::op_arrow(&raw const properties)) as i32,
+                Local::<Value>::new_T_373::<String_>(toV8StringInternalized(
+                    (*this).m_isolate,
+                    c"[[PrivateMethods]]".as_ptr(),
+                )),
             );
             createDataProperty(
                 context,
                 properties,
-                Array::Length(Local_Array::op_arrow(&raw const properties)) as i32,
-                Local_Value::new_Array(private_methods),
+                Array::Length(Local::<Array>::op_arrow(&raw const properties)) as i32,
+                Local::<Value>::new_T_373::<Array>(private_methods),
             );
         }
-        MaybeLocal_Array::new_Array(properties)
+        MaybeLocal::<Array>::v8_new_T_741_65e77(properties)
     }
 
-    pub unsafe fn queryObjects(this: *mut Self, context: Local_Context, prototype: Local_Object) -> Local_Array {
+    pub unsafe fn queryObjects(this: *mut Self, context: Local<Context>, prototype: Local<Object>) -> Local<Array> {
         let isolate = Isolate::GetCurrent();
         let mut v8_objects = vector_Global_Object::new();
         let _v8_objects = rt::guard(&raw mut v8_objects);
@@ -2188,8 +2172,8 @@ impl V8Debugger {
                 context,
                 resultArray,
                 i as i32,
-                Local_Value::new_Object(PersistentBase_Object::Get(
-                    vector_Global_Object::op_index(&raw mut v8_objects, i) as *const PersistentBase_Object,
+                Local::<Value>::new_T_373::<Object>(PersistentBase::<Object>::Get(
+                    vector_Global_Object::op_index(&raw mut v8_objects, i) as *const PersistentBase<Object>,
                     isolate,
                 )),
             );
@@ -2198,18 +2182,18 @@ impl V8Debugger {
         resultArray
     }
 
-    pub unsafe fn createStackTrace(this: *mut Self, v8StackTrace: Local_StackTrace) -> unique_ptr_V8StackTraceImpl {
+    pub unsafe fn createStackTrace(this: *mut Self, v8StackTrace: Local<StackTrace>) -> unique_ptr_V8StackTraceImpl {
         V8StackTraceImpl::create(this, v8StackTrace, V8StackTraceImpl::kDefaultMaxCallStackSizeToCapture)
     }
 
     pub unsafe fn setAsyncCallStackDepth(this: *mut Self, agent: *mut V8DebuggerAgentImpl, depth: i32) {
         if depth <= 0 {
-            unordered_map_V8DebuggerAgentImpl_ptr_i32::erase(
+            unordered_map_V8DebuggerAgentImpl_ptr_i32::__Cr_erase_T_053dd(
                 &raw mut (*this).m_maxAsyncCallStackDepthMap,
                 &raw const agent,
             );
         } else {
-            *unordered_map_V8DebuggerAgentImpl_ptr_i32::op_index(
+            *unordered_map_V8DebuggerAgentImpl_ptr_i32::__Cr_op_index_T_60a4f(
                 &raw mut (*this).m_maxAsyncCallStackDepthMap,
                 &raw const agent,
             ) = depth;
@@ -2218,12 +2202,12 @@ impl V8Debugger {
         let mut begin_1 =
             unordered_map_V8DebuggerAgentImpl_ptr_i32::begin(&raw mut (*this).m_maxAsyncCallStackDepthMap);
         let end_1 = unordered_map_V8DebuggerAgentImpl_ptr_i32::end(&raw mut (*this).m_maxAsyncCallStackDepthMap);
-        while !op_eq___hash_map_iterator_544d_ref(begin_1, end_1) {
-            let pair: *const pair_a4c2 = begin_1.op_deref();
+        while !__Cr_op_eq_T_T_95895::<*mut V8DebuggerAgentImpl, i32>(begin_1, end_1) {
+            let pair = begin_1.op_deref() as *const pair<*mut V8DebuggerAgentImpl, i32>;
             if (*pair).second > maxAsyncCallStackDepth {
                 maxAsyncCallStackDepth = (*pair).second;
             }
-            __hash_map_iterator_544d::op_inc(&raw mut begin_1);
+            __hash_map_iterator::<__hash_iterator<*mut __hash_node_92b2>>::op_inc(&raw mut begin_1);
         }
         if (*this).m_maxAsyncCallStackDepth == maxAsyncCallStackDepth {
             return;
@@ -2250,12 +2234,12 @@ impl V8Debugger {
 
     pub unsafe fn setMaxCallStackSizeToCapture(this: *mut Self, agent: *mut V8RuntimeAgentImpl, size: i32) {
         if size < 0 {
-            unordered_map_V8RuntimeAgentImpl_ptr_i32::erase(
+            unordered_map_V8RuntimeAgentImpl_ptr_i32::__Cr_erase_T_053dd(
                 &raw mut (*this).m_maxCallStackSizeToCaptureMap,
                 &raw const agent,
             );
         } else {
-            *unordered_map_V8RuntimeAgentImpl_ptr_i32::op_index(
+            *unordered_map_V8RuntimeAgentImpl_ptr_i32::__Cr_op_index_T_60a4f(
                 &raw mut (*this).m_maxCallStackSizeToCaptureMap,
                 &raw const agent,
             ) = size;
@@ -2283,12 +2267,12 @@ impl V8Debugger {
             let mut begin_1 =
                 unordered_map_V8RuntimeAgentImpl_ptr_i32::begin(&raw mut (*this).m_maxCallStackSizeToCaptureMap);
             let end_1 = unordered_map_V8RuntimeAgentImpl_ptr_i32::end(&raw mut (*this).m_maxCallStackSizeToCaptureMap);
-            while !op_eq___hash_map_iterator_fc4e_ref(begin_1, end_1) {
-                let pair: *const pair_const_V8RuntimeAgentImpl_ptr_i32 = begin_1.op_deref();
+            while !__Cr_op_eq_T_T_95895::<*mut V8RuntimeAgentImpl, i32>(begin_1, end_1) {
+                let pair = begin_1.op_deref() as *const pair<*mut V8RuntimeAgentImpl, i32>;
                 if (*this).m_maxCallStackSizeToCapture < (*pair).second {
                     (*this).m_maxCallStackSizeToCapture = (*pair).second;
                 }
-                __hash_map_iterator_fc4e::op_inc(&raw mut begin_1);
+                __hash_map_iterator::<__hash_iterator<*mut __hash_node_d9d0>>::op_inc(&raw mut begin_1);
             }
             Isolate::SetCaptureStackTraceForUncaughtExceptions(
                 (*this).m_isolate,
@@ -2302,25 +2286,25 @@ impl V8Debugger {
     pub unsafe fn asyncParentFor(
         this: *const Self,
         stackTraceId: i32,
-        asyncParent: *mut shared_ptr_AsyncStackTrace,
+        asyncParent: *mut shared_ptr<AsyncStackTrace, *mut AsyncStackTrace>,
         externalParent: *mut V8StackTraceId,
     ) {
-        let it = unordered_map_i32_weak_ptr_AsyncStackTrace::find(
+        let it = unordered_map_i32_weak_ptr_AsyncStackTrace::__Cr_find_i32_ref_const_38bc7(
             &raw const (*this).m_asyncParents,
             &raw const stackTraceId,
         );
-        if !op_eq___hash_map_const_iterator_fb8c_ref(
+        if !__Cr_op_eq_T_T_7a4cb::<i32, weak_ptr<AsyncStackTrace>>(
             it,
             unordered_map_i32_weak_ptr_AsyncStackTrace::end_const(&raw const (*this).m_asyncParents),
         ) {
-            shared_ptr_AsyncStackTrace::op_assign(
+            shared_ptr::<AsyncStackTrace, *mut AsyncStackTrace>::__Cr_op_assign_T_9eac1(
                 asyncParent,
-                &mut rt::scoped(weak_ptr_AsyncStackTrace::lock(&raw const (*it.op_arrow()).second)).0,
+                &mut rt::scoped(weak_ptr::<AsyncStackTrace>::lock(&raw const (*it.op_arrow()).second)).0,
             );
-            if (*asyncParent).to_bool() && AsyncStackTrace::isEmpty((*asyncParent).op_arrow()) {
-                shared_ptr_AsyncStackTrace::op_assign(
+            if (*asyncParent).__Cr_to_bool_const_8afed() && AsyncStackTrace::isEmpty((*asyncParent).op_arrow()) {
+                shared_ptr::<AsyncStackTrace, *mut AsyncStackTrace>::__Cr_op_assign_T_9eac1(
                     asyncParent,
-                    &mut rt::scoped(weak_ptr_AsyncStackTrace::lock(
+                    &mut rt::scoped(weak_ptr::<AsyncStackTrace>::lock(
                         &rt::scoped(AsyncStackTrace::parent((*asyncParent).op_arrow())).0,
                     ))
                     .0,
@@ -2328,13 +2312,13 @@ impl V8Debugger {
             }
         } else {
             let externalIt = find_if_b064(
-                deque_pair_i32_V8StackTraceId::begin(&raw const (*this).m_externalParents),
-                deque_pair_i32_V8StackTraceId::end_const(&raw const (*this).m_externalParents),
+                deque_pair_i32_V8StackTraceId::begin_const::<12>(&raw const (*this).m_externalParents),
+                deque_pair_i32_V8StackTraceId::end_const::<12>(&raw const (*this).m_externalParents),
                 V8Debugger_asyncParentFor_Lambda { stackTraceId },
             );
-            if !op_eq___deque_iterator_437e_ref(
+            if !__Cr_op_eq_T_T_74c59::<pair<i32, V8StackTraceId>>(
                 externalIt,
-                deque_pair_i32_V8StackTraceId::end_const(&raw const (*this).m_externalParents),
+                deque_pair_i32_V8StackTraceId::end_const::<12>(&raw const (*this).m_externalParents),
             ) {
                 V8StackTraceId::op_assign(externalParent, &raw const (*externalIt.op_arrow()).second);
             }
@@ -2350,7 +2334,7 @@ pub struct V8Debugger_asyncParentFor_Lambda {
 
 impl V8Debugger_asyncParentFor_Lambda {
     #[inline]
-    pub unsafe fn call_pair_i32_V8StackTraceId(this: *const Self, p: *const pair_i32_V8StackTraceId) -> bool {
+    pub unsafe fn call_pair_i32_V8StackTraceId(this: *const Self, p: *const pair<i32, V8StackTraceId>) -> bool {
         (*p).first == (*this).stackTraceId
     }
 }
@@ -2360,24 +2344,28 @@ impl V8Debugger {
         this: *mut Self,
         contextGroupId: i32,
         id: *const V8StackTraceId,
-    ) -> shared_ptr_AsyncStackTrace {
+    ) -> shared_ptr<AsyncStackTrace, *mut AsyncStackTrace> {
         if !op_eq_isize_isize_isize_isize(
             V8DebuggerId::pair(&Self::debuggerIdFor(this, contextGroupId)),
             (*id).debugger_id,
         ) {
-            return shared_ptr_AsyncStackTrace::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+            return shared_ptr::<AsyncStackTrace, *mut AsyncStackTrace>::__Cr_new_mutrtcvoid_870db(
+                std::ptr::null_mut::<rt::c_void>(),
+            );
         }
-        let it = unordered_map_usize_weak_ptr_AsyncStackTrace::find(
+        let it = unordered_map_usize_weak_ptr_AsyncStackTrace::__Cr_find_usize_ref_d1561(
             &raw mut (*this).m_storedStackTraces,
             &raw const (*id).id,
         );
-        if op_eq___hash_map_iterator_4519_ref(
+        if __Cr_op_eq_T_T_95895::<usize, weak_ptr<AsyncStackTrace>>(
             it,
             unordered_map_usize_weak_ptr_AsyncStackTrace::end(&raw mut (*this).m_storedStackTraces),
         ) {
-            return shared_ptr_AsyncStackTrace::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+            return shared_ptr::<AsyncStackTrace, *mut AsyncStackTrace>::__Cr_new_mutrtcvoid_870db(
+                std::ptr::null_mut::<rt::c_void>(),
+            );
         }
-        weak_ptr_AsyncStackTrace::lock(&raw const (*it.op_arrow()).second)
+        weak_ptr::<AsyncStackTrace>::lock(&raw const (*it.op_arrow()).second)
     }
 
     pub unsafe fn storeCurrentStackTrace(this: *mut Self, description: *const StringView) -> V8StackTraceId {
@@ -2398,13 +2386,13 @@ impl V8Debugger {
             };
         }
         let kDontSkipFrames: i32 = 0;
-        let mut asyncStack: shared_ptr_AsyncStackTrace = {
+        let mut asyncStack: shared_ptr<AsyncStackTrace, *mut AsyncStackTrace> = {
             rt::temp!(t_3, String16);
             toString16(t_3.p(), description);
             AsyncStackTrace::capture(this, t_3.live(), kDontSkipFrames)
         };
         let _asyncStack = rt::guard(&raw mut asyncStack);
-        if !asyncStack.to_bool() {
+        if !asyncStack.__Cr_to_bool_const_8afed() {
             return {
                 rt::local!(v_4, V8StackTraceId);
                 V8StackTraceId::ctor(v_4);
@@ -2413,11 +2401,14 @@ impl V8Debugger {
         }
         let id = AsyncStackTrace::store(
             this,
-            shared_ptr_AsyncStackTrace::__Cr_new_shared_ptr_AsyncStackTrace_ref_93f5e(asyncStack),
+            shared_ptr::<AsyncStackTrace, *mut AsyncStackTrace>::__Cr_new_T_d58d3(asyncStack),
         );
-        list_shared_ptr_AsyncStackTrace::push_back(&raw mut (*this).m_allAsyncStacks, &raw mut asyncStack);
+        list_shared_ptr_AsyncStackTrace::push_back_shared_ptr_AsyncStackTrace_ref(
+            &raw mut (*this).m_allAsyncStacks,
+            &raw mut asyncStack,
+        );
         Self::collectOldAsyncStacksIfNeeded(this);
-        let shouldPause: bool = (*this).m_pauseOnAsyncCall && contextGroupId == (*this).m_targetContextGroupId;
+        let shouldPause = (*this).m_pauseOnAsyncCall && contextGroupId == (*this).m_targetContextGroupId;
         if shouldPause {
             (*this).m_pauseOnAsyncCall = false;
             ClearStepping((*this).m_isolate);
@@ -2438,12 +2429,18 @@ impl V8Debugger {
         }
     }
 
-    pub unsafe fn storeStackTrace(this: *mut Self, mut asyncStack: shared_ptr_AsyncStackTrace) -> usize {
+    pub unsafe fn storeStackTrace(
+        this: *mut Self,
+        mut asyncStack: shared_ptr<AsyncStackTrace, *mut AsyncStackTrace>,
+    ) -> usize {
         let _asyncStack = rt::guard(&raw mut asyncStack);
         (*this).m_lastStackTraceId = (*this).m_lastStackTraceId.wrapping_add(1);
-        let id: usize = (*this).m_lastStackTraceId;
-        weak_ptr_AsyncStackTrace::op_assign_AsyncStackTrace_0(
-            unordered_map_usize_weak_ptr_AsyncStackTrace::op_index(&raw mut (*this).m_storedStackTraces, &raw const id),
+        let id = (*this).m_lastStackTraceId;
+        weak_ptr::<AsyncStackTrace>::op_assign_1228(
+            unordered_map_usize_weak_ptr_AsyncStackTrace::__Cr_op_index_usize_ref_9979c(
+                &raw mut (*this).m_storedStackTraces,
+                &raw const id,
+            ),
             asyncStack,
         );
         id
@@ -2453,12 +2450,9 @@ impl V8Debugger {
         if (*this).m_maxAsyncCallStackDepth == 0 || V8StackTraceId::IsInvalid(parent) {
             return;
         }
-        vector_V8StackTraceId::push_back(&raw mut (*this).m_currentExternalParent, parent);
-        vector_shared_ptr_AsyncStackTrace::emplace_back(&raw mut (*this).m_currentAsyncParent);
-        vector_void_ptr::__Cr_push_back_void_ptr_ref_08a49(
-            &raw mut (*this).m_currentTasks,
-            &mut ((*parent).id as *mut rt::c_void),
-        );
+        vector_V8StackTraceId::push_back_V8StackTraceId_ref(&raw mut (*this).m_currentExternalParent, parent);
+        vector_shared_ptr_AsyncStackTrace::__Cr_emplace_back_1088_4a970(&raw mut (*this).m_currentAsyncParent);
+        vector_void_ptr::__Cr_push_back_T_780bf(&raw mut (*this).m_currentTasks, (*parent).id as *mut rt::c_void);
         if !(*parent).should_pause {
             return;
         }
@@ -2477,9 +2471,9 @@ impl V8Debugger {
         {
             return;
         }
-        vector_V8StackTraceId::pop_back(&raw mut (*this).m_currentExternalParent);
-        vector_shared_ptr_AsyncStackTrace::pop_back(&raw mut (*this).m_currentAsyncParent);
-        vector_void_ptr::pop_back(&raw mut (*this).m_currentTasks);
+        vector_V8StackTraceId::__Cr_pop_back_a6347(&raw mut (*this).m_currentExternalParent);
+        vector_shared_ptr_AsyncStackTrace::__Cr_pop_back_24bd9(&raw mut (*this).m_currentAsyncParent);
+        vector_void_ptr::__Cr_pop_back_a6347(&raw mut (*this).m_currentTasks);
         if !(*parent).should_pause {
             return;
         }
@@ -2527,21 +2521,24 @@ impl V8Debugger {
             return;
         }
         let _scope = rt::scoped(HandleScope::new((*this).m_isolate));
-        let mut asyncStack: shared_ptr_AsyncStackTrace = {
+        let mut asyncStack: shared_ptr<AsyncStackTrace, *mut AsyncStackTrace> = {
             rt::temp!(t_1, String16);
             toString16(t_1.p(), taskName);
             AsyncStackTrace::capture(this, t_1.live(), skipFrameCount)
         };
         let _asyncStack = rt::guard(&raw mut asyncStack);
-        if asyncStack.to_bool() {
-            weak_ptr_AsyncStackTrace::op_assign_AsyncStackTrace_0(
-                unordered_map_void_ptr_c863::op_index(&raw mut (*this).m_asyncTaskStacks, &raw const task),
+        if asyncStack.__Cr_to_bool_const_8afed() {
+            weak_ptr::<AsyncStackTrace>::op_assign_1228(
+                unordered_map_void_ptr_c863::op_index_void_ptr_ref(&raw mut (*this).m_asyncTaskStacks, &raw const task),
                 asyncStack,
             );
             if recurring {
-                unordered_set_void_ptr::insert(&raw mut (*this).m_recurringTasks, &raw const task);
+                unordered_set_void_ptr::__Cr_insert_T_f4005(&raw mut (*this).m_recurringTasks, &raw const task);
             }
-            list_shared_ptr_AsyncStackTrace::push_back(&raw mut (*this).m_allAsyncStacks, &raw mut asyncStack);
+            list_shared_ptr_AsyncStackTrace::push_back_shared_ptr_AsyncStackTrace_ref(
+                &raw mut (*this).m_allAsyncStacks,
+                &raw mut asyncStack,
+            );
             Self::collectOldAsyncStacksIfNeeded(this);
         }
     }
@@ -2550,8 +2547,8 @@ impl V8Debugger {
         if (*this).m_maxAsyncCallStackDepth == 0 {
             return;
         }
-        unordered_map_void_ptr_c863::erase(&raw mut (*this).m_asyncTaskStacks, &raw const task);
-        unordered_set_void_ptr::erase(&raw mut (*this).m_recurringTasks, &raw const task);
+        unordered_map_void_ptr_c863::__Cr_erase_T_f8bb9(&raw mut (*this).m_asyncTaskStacks, &raw const task);
+        unordered_set_void_ptr::__Cr_erase_T_df66b(&raw mut (*this).m_recurringTasks, &raw const task);
     }
 
     pub unsafe fn asyncTaskStartedForStack(this: *mut Self, task: *mut rt::c_void) {
@@ -2565,22 +2562,25 @@ impl V8Debugger {
         // - asyncTaskCanceled <-- canceled before finished
         //   <-- async stack requested here -->
         // - asyncTaskFinished
-        vector_void_ptr::__Cr_push_back_void_ptr_ref_7463a(&raw mut (*this).m_currentTasks, &raw const task);
-        let stackIt = unordered_map_void_ptr_c863::find(&raw mut (*this).m_asyncTaskStacks, &raw const task);
-        if !op_eq___hash_map_iterator_cabf_ref(
+        vector_void_ptr::__Cr_push_back_T_7444b(&raw mut (*this).m_currentTasks, task);
+        let stackIt =
+            unordered_map_void_ptr_c863::__Cr_find_T_b8631(&raw mut (*this).m_asyncTaskStacks, &raw const task);
+        if !__Cr_op_eq_T_T_95895::<*mut rt::c_void, weak_ptr<AsyncStackTrace>>(
             stackIt,
             unordered_map_void_ptr_c863::end(&raw mut (*this).m_asyncTaskStacks),
         ) && !(*stackIt.op_arrow()).second.expired()
         {
-            let mut stack = shared_ptr_AsyncStackTrace::new_AsyncStackTrace_0_weak_ptr_AsyncStackTrace_ref(
-                (*stackIt.op_arrow()).second,
-            );
+            let mut stack =
+                shared_ptr::<AsyncStackTrace, *mut AsyncStackTrace>::new_T_424((*stackIt.op_arrow()).second);
             let _stack = rt::guard(&raw mut stack);
-            vector_shared_ptr_AsyncStackTrace::push_back(&raw mut (*this).m_currentAsyncParent, &raw const stack);
+            vector_shared_ptr_AsyncStackTrace::__Cr_push_back_T_83bbd(
+                &raw mut (*this).m_currentAsyncParent,
+                &raw const stack,
+            );
         } else {
-            vector_shared_ptr_AsyncStackTrace::emplace_back(&raw mut (*this).m_currentAsyncParent);
+            vector_shared_ptr_AsyncStackTrace::__Cr_emplace_back_1088_4a970(&raw mut (*this).m_currentAsyncParent);
         }
-        vector_V8StackTraceId::emplace_back(&raw mut (*this).m_currentExternalParent);
+        vector_V8StackTraceId::__Cr_emplace_back_1088_540c5(&raw mut (*this).m_currentExternalParent);
     }
 
     pub unsafe fn asyncTaskFinishedForStack(this: *mut Self, task: *mut rt::c_void) {
@@ -2591,12 +2591,12 @@ impl V8Debugger {
         if vector_void_ptr::empty(&raw const (*this).m_currentTasks) {
             return;
         }
-        vector_void_ptr::pop_back(&raw mut (*this).m_currentTasks);
-        vector_shared_ptr_AsyncStackTrace::pop_back(&raw mut (*this).m_currentAsyncParent);
-        vector_V8StackTraceId::pop_back(&raw mut (*this).m_currentExternalParent);
-        if op_eq___hash_const_iterator_a477_ref(
-            unordered_set_void_ptr::find(&raw mut (*this).m_recurringTasks, &raw const task),
-            unordered_set_void_ptr::end(&raw mut (*this).m_recurringTasks),
+        vector_void_ptr::__Cr_pop_back_a6347(&raw mut (*this).m_currentTasks);
+        vector_shared_ptr_AsyncStackTrace::__Cr_pop_back_24bd9(&raw mut (*this).m_currentAsyncParent);
+        vector_V8StackTraceId::__Cr_pop_back_a6347(&raw mut (*this).m_currentExternalParent);
+        if __Cr_op_eq_T_T_6fbb5::<*mut rt::c_void, *mut rt::c_void>(
+            unordered_set_void_ptr::__Cr_find_T_1e7fb(&raw mut (*this).m_recurringTasks, &raw const task),
+            unordered_set_void_ptr::__Cr_end_58833(&raw mut (*this).m_recurringTasks),
         ) {
             Self::asyncTaskCanceledForStack(this, task);
         }
@@ -2649,7 +2649,7 @@ impl V8Debugger {
     pub unsafe fn asyncStackTraceCaptured(this: *mut Self, mut id: i32) {
         let mut async_stack = Self::currentAsyncParent(this);
         let _async_stack = rt::guard(&raw mut async_stack);
-        if async_stack.to_bool() {
+        if async_stack.__Cr_to_bool_const_8afed() {
             unordered_map_i32_weak_ptr_AsyncStackTrace::emplace_i32_ref_df01(
                 &raw mut (*this).m_asyncParents,
                 &raw mut id,
@@ -2658,22 +2658,22 @@ impl V8Debugger {
         }
         let mut externalParent = Self::currentExternalParent(this);
         if !V8StackTraceId::IsInvalid(&raw const externalParent) {
-            deque_pair_i32_V8StackTraceId::push_back(
+            deque_pair_i32_V8StackTraceId::__Cr_push_back_T_27f41::<12>(
                 &raw mut (*this).m_externalParents,
-                &mut make_pair_i32_ref_V8StackTraceId_ref(id, &raw mut externalParent),
+                &mut __Cr_make_pair_T_T_525_01d95::<i32, V8StackTraceId>(id, &raw mut externalParent),
             );
         }
     }
 
     pub unsafe fn allAsyncTasksCanceled(this: *mut Self) {
-        unordered_map_void_ptr_c863::clear(&raw mut (*this).m_asyncTaskStacks);
-        unordered_set_void_ptr::clear(&raw mut (*this).m_recurringTasks);
-        vector_shared_ptr_AsyncStackTrace::clear(&raw mut (*this).m_currentAsyncParent);
-        vector_V8StackTraceId::clear(&raw mut (*this).m_currentExternalParent);
-        vector_void_ptr::clear(&raw mut (*this).m_currentTasks);
-        vector_shared_ptr_AsyncStackTrace::clear(&raw mut (*this).m_currentAsyncParent);
-        deque_pair_i32_V8StackTraceId::clear(&raw mut (*this).m_externalParents);
-        list_shared_ptr_AsyncStackTrace::clear(&raw mut (*this).m_allAsyncStacks);
+        unordered_map_void_ptr_c863::__Cr_clear_d5206(&raw mut (*this).m_asyncTaskStacks);
+        unordered_set_void_ptr::__Cr_clear_625cf(&raw mut (*this).m_recurringTasks);
+        vector_shared_ptr_AsyncStackTrace::__Cr_clear_ba729(&raw mut (*this).m_currentAsyncParent);
+        vector_V8StackTraceId::__Cr_clear_b473f(&raw mut (*this).m_currentExternalParent);
+        vector_void_ptr::__Cr_clear_b473f(&raw mut (*this).m_currentTasks);
+        vector_shared_ptr_AsyncStackTrace::__Cr_clear_ba729(&raw mut (*this).m_currentAsyncParent);
+        deque_pair_i32_V8StackTraceId::__Cr_clear_e5b53::<12, 12>(&raw mut (*this).m_externalParents);
+        list_shared_ptr_AsyncStackTrace::__Cr_clear_fdff8(&raw mut (*this).m_allAsyncStacks);
     }
 
     pub unsafe fn muteScriptParsedEvents(this: *mut Self) {
@@ -2687,19 +2687,16 @@ impl V8Debugger {
     pub unsafe fn captureStackTrace(this: *mut Self, fullStack: bool) -> unique_ptr_V8StackTraceImpl {
         let contextGroupId = Self::currentContextGroupId(this);
         if contextGroupId == 0 {
-            return unique_ptr_V8StackTraceImpl::new_f9c8(std::ptr::null_mut::<rt::c_void>());
+            return unique_ptr_V8StackTraceImpl::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
         let mut stackSize: i32 = 1;
         if fullStack {
             stackSize = V8StackTraceImpl::kDefaultMaxCallStackSizeToCapture;
         } else {
             {
-                rt::temp!(t_1, __Cr_function_fn_313fc);
+                rt::temp!(t_1, __Cr_function_703b7<*const __policy_storage, *mut V8InspectorSessionImpl>);
                 V8InspectorImpl::forEachSession((*this).m_inspector, contextGroupId, {
-                    __Cr_function_fn_313fc::__Cr_ctor_Lambda_void_Lambda_647_3ecc7(
-                        t_1.p(),
-                        V8Debugger_captureStackTrace_Lambda { this_: this, stackSize: &raw mut stackSize },
-                    );
+                    __Cr_function_703b7::<*const __policy_storage, *mut V8InspectorSessionImpl>::__Cr_ctor_Lambda_void_Lambda_647_3ecc7(t_1.p(), V8Debugger_captureStackTrace_Lambda { this_: this, stackSize: &raw mut stackSize });
                     t_1.live()
                 });
             }
@@ -2740,38 +2737,61 @@ impl V8Debugger {
         if list_shared_ptr_AsyncStackTrace::size(&raw const (*this).m_allAsyncStacks) <= (*this).m_maxAsyncCallStacks {
             return;
         }
-        let halfOfLimitRoundedUp: usize =
-            ((*this).m_maxAsyncCallStacks / 2).wrapping_add((*this).m_maxAsyncCallStacks % 2);
+        let halfOfLimitRoundedUp = ((*this).m_maxAsyncCallStacks / 2).wrapping_add((*this).m_maxAsyncCallStacks % 2);
         while list_shared_ptr_AsyncStackTrace::size(&raw const (*this).m_allAsyncStacks) > halfOfLimitRoundedUp {
-            list_shared_ptr_AsyncStackTrace::pop_front(&raw mut (*this).m_allAsyncStacks);
+            list_shared_ptr_AsyncStackTrace::__Cr_pop_front_6967a(&raw mut (*this).m_allAsyncStacks);
         }
-        cleanupExpiredWeakPointers_3e15(&raw mut (*this).m_asyncTaskStacks);
-        cleanupExpiredWeakPointers_095d(&raw mut (*this).m_cachedStackFrames);
-        cleanupExpiredWeakPointers_18f3(&raw mut (*this).m_asyncParents);
-        cleanupExpiredWeakPointers_6f6c(&raw mut (*this).m_storedStackTraces);
-        let mut it = unordered_set_void_ptr::begin(&raw mut (*this).m_recurringTasks);
-        while op_ne___hash_const_iterator_a477_ref(it, unordered_set_void_ptr::end(&raw mut (*this).m_recurringTasks)) {
-            if op_eq___hash_map_iterator_cabf_ref(
-                unordered_map_void_ptr_c863::find(&raw mut (*this).m_asyncTaskStacks, it.op_deref()),
+        cleanupExpiredWeakPointers::<
+            *mut rt::c_void,
+            AsyncStackTrace,
+            __Cr_hash_1c9ed<*mut rt::c_void>,
+            __Cr_equal_to_7c429<*mut rt::c_void>,
+        >(&raw mut (*this).m_asyncTaskStacks);
+        cleanupExpiredWeakPointers::<
+            V8Debugger_CachedStackFrameKey,
+            StackFrame,
+            V8Debugger_CachedStackFrameKey_Hash,
+            V8Debugger_CachedStackFrameKey_Equal,
+        >(&raw mut (*this).m_cachedStackFrames);
+        cleanupExpiredWeakPointers::<i32, AsyncStackTrace, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>(
+            &raw mut (*this).m_asyncParents,
+        );
+        cleanupExpiredWeakPointers::<usize, AsyncStackTrace, __Cr_hash_27b25<usize>, __Cr_equal_to_7c429<usize>>(
+            &raw mut (*this).m_storedStackTraces,
+        );
+        let mut it = unordered_set_void_ptr::__Cr_begin_aca29(&raw mut (*this).m_recurringTasks);
+        while __Cr_op_ne_T_T_abc4b::<*mut rt::c_void, *mut rt::c_void>(
+            it,
+            unordered_set_void_ptr::__Cr_end_58833(&raw mut (*this).m_recurringTasks),
+        ) {
+            if __Cr_op_eq_T_T_95895::<*mut rt::c_void, weak_ptr<AsyncStackTrace>>(
+                unordered_map_void_ptr_c863::__Cr_find_T_b8631(&raw mut (*this).m_asyncTaskStacks, it.op_deref()),
                 unordered_map_void_ptr_c863::end(&raw mut (*this).m_asyncTaskStacks),
             ) {
-                it = unordered_set_void_ptr::erase___hash_const_iterator_a477(&raw mut (*this).m_recurringTasks, it);
+                it = unordered_set_void_ptr::__Cr_erase_T_f9d75(&raw mut (*this).m_recurringTasks, it);
             } else {
                 __hash_const_iterator_a477::op_inc(&raw mut it);
             }
         }
         if deque_pair_i32_V8StackTraceId::size(&raw const (*this).m_externalParents) > kMaxExternalParents {
-            let halfOfExternalParents: usize =
+            let halfOfExternalParents =
                 deque_pair_i32_V8StackTraceId::size(&raw const (*this).m_externalParents).wrapping_add(1) / 2;
             while deque_pair_i32_V8StackTraceId::size(&raw const (*this).m_externalParents) > halfOfExternalParents {
-                deque_pair_i32_V8StackTraceId::pop_front(&raw mut (*this).m_externalParents);
+                deque_pair_i32_V8StackTraceId::__Cr_pop_front_def4d::<12>(&raw mut (*this).m_externalParents);
             }
         }
     }
 
-    pub unsafe fn symbolize(this: *mut Self, v8Frame: Local_StackFrame) -> shared_ptr_StackFrame {
-        let scriptId = StackFrame::GetScriptId(Local_StackFrame::op_arrow(&raw const v8Frame));
-        let mut location = StackFrame::GetLocation(Local_StackFrame::op_arrow(&raw const v8Frame));
+    pub unsafe fn symbolize(
+        this: *mut Self,
+        v8Frame: Local<crate::include::v8_debug::StackFrame>,
+    ) -> shared_ptr<StackFrame, *mut StackFrame> {
+        let scriptId = crate::include::v8_debug::StackFrame::GetScriptId(
+            Local::<crate::include::v8_debug::StackFrame>::op_arrow(&raw const v8Frame),
+        );
+        let mut location = crate::include::v8_debug::StackFrame::GetLocation(Local::<
+            crate::include::v8_debug::StackFrame,
+        >::op_arrow(&raw const v8Frame));
         let lineNumber = crate::include::v8_script::Location::GetLineNumber(&raw mut location);
         let columnNumber = crate::include::v8_script::Location::GetColumnNumber(&raw mut location);
         let mut key = V8Debugger_CachedStackFrameKey { scriptId, lineNumber, columnNumber };
@@ -2779,24 +2799,25 @@ impl V8Debugger {
         toProtocolString(
             functionName,
             Self::isolate(this),
-            StackFrame::GetFunctionName(Local_StackFrame::op_arrow(&raw const v8Frame)),
+            crate::include::v8_debug::StackFrame::GetFunctionName(
+                Local::<crate::include::v8_debug::StackFrame>::op_arrow(&raw const v8Frame),
+            ),
         );
         let _functionName = rt::guard(functionName);
-        let it = unordered_map_b4ef::find(&raw mut (*this).m_cachedStackFrames, &raw const key);
-        let mut stackFrame = shared_ptr_StackFrame::new();
+        let it = unordered_map_b4ef::find_CachedStackFrameKey_ref(&raw mut (*this).m_cachedStackFrames, &raw const key);
+        let mut stackFrame = shared_ptr::<StackFrame, *mut StackFrame>::__Cr_new_2f63b();
         let _stackFrame = rt::guard(&raw mut stackFrame);
-        if !op_eq___hash_map_iterator_864f_ref(it, unordered_map_b4ef::end(&raw mut (*this).m_cachedStackFrames))
-            && (*shared_ptr_StackFrame::op_assign(
-                &raw mut stackFrame,
-                &mut rt::scoped(weak_ptr_StackFrame::lock(&raw const (*it.op_arrow()).second)).0,
-            ))
-            .to_bool()
+        if !__Cr_op_eq_T_T_95895::<V8Debugger_CachedStackFrameKey, weak_ptr<StackFrame>>(
+            it,
+            unordered_map_b4ef::end(&raw mut (*this).m_cachedStackFrames),
+        ) && (*shared_ptr::<StackFrame, *mut StackFrame>::__Cr_op_assign_T_9eac1(
+            &raw mut stackFrame,
+            &mut rt::scoped(weak_ptr::<StackFrame>::lock(&raw const (*it.op_arrow()).second)).0,
+        ))
+        .__Cr_to_bool_const_8afed()
         {
-            if String16::op_eq(
-                crate::src::inspector::v8_stack_trace_impl::StackFrame::functionName(stackFrame.op_arrow()),
-                functionName,
-            ) {
-                _stackFrame.forget();
+            if String16::op_eq(StackFrame::functionName(stackFrame.op_arrow()), functionName) {
+                core::mem::forget(_stackFrame);
                 return stackFrame;
             }
         }
@@ -2804,15 +2825,23 @@ impl V8Debugger {
         toProtocolString(
             sourceURL,
             Self::isolate(this),
-            StackFrame::GetScriptNameOrSourceURL(Local_StackFrame::op_arrow(&raw const v8Frame)),
+            crate::include::v8_debug::StackFrame::GetScriptNameOrSourceURL(
+                Local::<crate::include::v8_debug::StackFrame>::op_arrow(&raw const v8Frame),
+            ),
         );
         let _sourceURL = rt::guard(sourceURL);
-        let hasSourceURLComment = Local_String_::op_ne_String_(
-            &StackFrame::GetScriptName(Local_StackFrame::op_arrow(&raw const v8Frame)),
-            &StackFrame::GetScriptNameOrSourceURL(Local_StackFrame::op_arrow(&raw const v8Frame)),
+        let hasSourceURLComment = Local::<String_>::op_ne(
+            &crate::include::v8_debug::StackFrame::GetScriptName(
+                Local::<crate::include::v8_debug::StackFrame>::op_arrow(&raw const v8Frame),
+            ),
+            &crate::include::v8_debug::StackFrame::GetScriptNameOrSourceURL(Local::<
+                crate::include::v8_debug::StackFrame,
+            >::op_arrow(&raw const v8Frame)),
         );
-        let a_7 = StackFrame::IsScriptOpaque(Local_StackFrame::op_arrow(&raw const v8Frame));
-        shared_ptr_StackFrame::op_assign(
+        let a_7 = crate::include::v8_debug::StackFrame::IsScriptOpaque(
+            Local::<crate::include::v8_debug::StackFrame>::op_arrow(&raw const v8Frame),
+        );
+        shared_ptr::<StackFrame, *mut StackFrame>::__Cr_op_assign_T_9eac1(
             &raw mut stackFrame,
             &mut rt::scoped(make_shared_StackFrame_3693(
                 functionName,
@@ -2826,7 +2855,7 @@ impl V8Debugger {
             .0,
         );
         unordered_map_b4ef::emplace_2067(&raw mut (*this).m_cachedStackFrames, &raw mut key, &raw mut stackFrame);
-        _stackFrame.forget();
+        core::mem::forget(_stackFrame);
         stackFrame
     }
 
@@ -2837,11 +2866,11 @@ impl V8Debugger {
     }
 
     pub unsafe fn debuggerIdFor(this: *mut Self, contextGroupId: i32) -> V8DebuggerId {
-        let it = unordered_map_i32_V8DebuggerId::find(
+        let it = unordered_map_i32_V8DebuggerId::__Cr_find_i32_ref_9cb8f(
             &raw mut (*this).m_contextGroupIdToDebuggerId,
             &raw const contextGroupId,
         );
-        if !op_eq___hash_map_iterator_3996_ref(
+        if !__Cr_op_eq_T_T_95895::<i32, V8DebuggerId>(
             it,
             unordered_map_i32_V8DebuggerId::end(&raw mut (*this).m_contextGroupIdToDebuggerId),
         ) {
@@ -2850,22 +2879,22 @@ impl V8Debugger {
         let debuggerId = V8DebuggerId::generate((*this).m_inspector);
         unordered_map_i32_V8DebuggerId::insert_pair_i32_V8DebuggerId_0___hash_map_const_iterator_5a17(
             &raw mut (*this).m_contextGroupIdToDebuggerId,
-            __hash_map_const_iterator_5a17::new(it),
-            &mut make_pair_i32_ref_V8DebuggerId_ref(contextGroupId, debuggerId),
+            __hash_map_const_iterator::<__hash_const_iterator<*mut __hash_node_4254>>::__Cr_new_T_f60d3(it),
+            &mut __Cr_make_pair_T_T_525_9be21::<i32, V8DebuggerId>(contextGroupId, debuggerId),
         );
         debuggerId
     }
 
     pub unsafe fn addInternalObject(
         this: *mut Self,
-        context: Local_Context,
-        object: Local_Object,
+        context: Local<Context>,
+        object: Local<Object>,
         type_: V8InternalValueType,
     ) -> bool {
         let contextId = InspectedContext::contextId_Local_Context(context);
         let mut inspectedContext = V8InspectorImpl::getContext((*this).m_inspector, contextId);
         let _inspectedContext = rt::guard(&raw mut inspectedContext);
-        if inspectedContext.to_bool() {
+        if inspectedContext.__Cr_to_bool_const_8afed() {
             InspectedContext::addInternalObject(inspectedContext.op_arrow(), object, type_)
         } else {
             false
@@ -2886,7 +2915,7 @@ impl V8Debugger {
         rt::fprintf(
             *stdout.p(),
             c"Recurring async tasks: %zu\n".as_ptr(),
-            rt::va!(unordered_set_void_ptr::size(&raw const (*this).m_recurringTasks)),
+            rt::va!(unordered_set_void_ptr::__Cr_size_const_25261(&raw const (*this).m_recurringTasks)),
         );
         rt::fprintf(*stdout.p(), c"\n".as_ptr(), rt::va!());
     }
@@ -2910,25 +2939,25 @@ pub mod wrap_mode {
 #[derive(Clone, Copy)]
 pub struct WrapSerializationOptions {
     pub maxDepth: i32,
-    pub additionalParameters: Global_Object,
+    pub additionalParameters: Global<Object>,
 }
 
 impl WrapSerializationOptions {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
         (*this).maxDepth = (*p1).maxDepth;
-        Global_Object::ctor(&raw mut (*this).additionalParameters, &raw mut (*p1).additionalParameters);
+        Global::<Object>::ctor(&raw mut (*this).additionalParameters, &raw mut (*p1).additionalParameters);
     }
 
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
         (*this).maxDepth = (*p1).maxDepth;
-        Global_Object::op_assign_Object(&raw mut (*this).additionalParameters, &raw mut (*p1).additionalParameters);
+        Global::<Object>::op_assign(&raw mut (*this).additionalParameters, &raw mut (*p1).additionalParameters);
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Global_Object::dtor(&raw mut (*this).additionalParameters); }
+    pub unsafe fn dtor(this: *mut Self) { Global::<Object>::dtor(&raw mut (*this).additionalParameters); }
 }
 
 #[repr(C)]
@@ -3010,8 +3039,8 @@ pub struct V8Debugger {
     pub m_lastStackTraceId: usize,
     pub m_contextGroupIdToDebuggerId: unordered_map_i32_V8DebuggerId,
     pub m_terminateExecutionCallback: unique_ptr_TerminateExecutionCallback,
-    pub m_terminateExecutionCallbackContext: Global_Context,
-    pub m_terminateExecutionCallbackMicrotaskQueue: BasicPersistent_MicrotaskQueue_46a3,
+    pub m_terminateExecutionCallbackContext: Global<Context>,
+    pub m_terminateExecutionCallbackMicrotaskQueue: BasicPersistent<MicrotaskQueue, WeakPersistentPolicy>,
     pub m_terminateExecutionReported: bool,
 }
 

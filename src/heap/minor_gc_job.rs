@@ -6,13 +6,12 @@
 
 use crate::include::v8_platform::{TaskPriority, TaskRunner, TaskRunner_vtable, Task_vtable, task_priority};
 use crate::include::v8_source_location::SourceLocation;
+use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_Task_abff1, unique_ptr_AllocationObserver};
 use crate::lib::source_location::{__Cr_source_location___impl_value_35a79, source_location};
 use crate::src::common::globals::{NEW_SPACE, garbage_collection_reason};
-use crate::src::copies::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_Task_abff1, make_unique_Task_Isolate_ptr_39ac, unique_ptr_AllocationObserver,
-};
+use crate::src::copies::lib::__memory::unique_ptr::make_unique_Task_0;
 use crate::src::execution::isolate::{Isolate, SetCurrentIsolateScope};
-use crate::src::execution::vm_state::VMState_1;
+use crate::src::execution::vm_state::VMState;
 use crate::src::flags::flags::{FlagValues, v8_flags};
 use crate::src::heap::allocation_observer::AllocationObserver;
 use crate::src::heap::base_space::{BaseSpace, BaseSpace_vtable};
@@ -244,7 +243,7 @@ impl MinorGCJob {
         (*this).current_task_id_ = CancelableTaskManager::kInvalidTaskId;
         let p_1 = rt::operator_new(size_of::<ScheduleMinorGCTaskObserver>()) as *mut ScheduleMinorGCTaskObserver;
         ScheduleMinorGCTaskObserver::ctor(p_1, this, heap);
-        (*this).minor_gc_task_observer_ = unique_ptr_AllocationObserver::new_430f(p_1 as *mut AllocationObserver);
+        (*this).minor_gc_task_observer_ = unique_ptr_AllocationObserver::new_165(p_1 as *mut AllocationObserver);
     }
 
     pub unsafe fn TryScheduleTask(this: *mut Self) {
@@ -260,7 +259,7 @@ impl MinorGCJob {
         let _taskrunner = rt::guard(&raw mut taskrunner);
         let this_1 = taskrunner.op_arrow() as *const TaskRunner;
         if ((**(this_1 as *const *const TaskRunner_vtable)).NonNestableTasksEnabled)(this_1) {
-            let mut task = make_unique_Task_Isolate_ptr_39ac(Heap::isolate((*this).heap_), this);
+            let mut task = make_unique_Task_0(Heap::isolate((*this).heap_), this);
             let _task = rt::guard(&raw mut task);
             (*this).current_task_id_ = Cancelable::id(&raw mut (*task.op_arrow()).base.base_Cancelable);
             TaskRunner::PostNonNestableTask(
@@ -287,7 +286,7 @@ impl MinorGCJob {
 
 impl MinorGCJob_Task {
     pub unsafe fn RunInternal(this: *mut Self) {
-        let _state = rt::scoped(VMState_1::new(Self::isolate(this)));
+        let _state = rt::scoped(VMState::<1>::new(Self::isolate(this)));
         (*(*this).job_).current_task_id_ = CancelableTaskManager::kInvalidTaskId;
         // Set the current isolate such that trusted pointer tables etc are
         // available and the cage base is set correctly for multi-cage mode.
@@ -324,7 +323,7 @@ pub struct MinorGCJob {
 impl MinorGCJob {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        unique_ptr_AllocationObserver::dtor(&raw mut (*this).minor_gc_task_observer_);
+        unique_ptr_AllocationObserver::__Cr_dtor_2dc9b(&raw mut (*this).minor_gc_task_observer_);
     }
 
     #[inline]

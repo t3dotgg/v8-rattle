@@ -16,21 +16,18 @@ use crate::imports::{
 use crate::lib::__condition_variable::condition_variable::condition_variable;
 use crate::lib::__exception::exception_ptr::{exception_ptr, op_ne};
 use crate::lib::__memory::shared_count::__shared_count;
+use crate::lib::__memory::unique_ptr::__Cr_unique_ptr_3dab3;
 use crate::lib::__mutex::lock_guard::lock_guard_mutex;
 use crate::lib::__mutex::mutex::mutex;
 use crate::lib::__mutex::unique_lock::unique_lock_mutex;
 use crate::lib::__thread::thread::thread;
+use crate::lib::__type_traits::invoke::__Cr___invoke_fn_ref_T_T_88_e6805;
+use crate::lib::__utility::exception_guard::{__Cr___make_exception_guard_T_135_366b1, __exception_guard_noexceptions};
+use crate::lib::third_party::abseil_cpp::absl::functional::function_ref::FunctionRef;
+use crate::lib::tuple::tuple_fn_i32_FunctionRef_fn;
 use crate::src::copies::lib::__utility::integer_sequence::__integer_sequence_usize_0_1_2;
-use crate::src::copies::lib::third_party::abseil_cpp::absl::functional::function_ref::absl_FunctionRef_fn_17741;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_de0a_5de0a, unique_ptr___shared_count_1b39, unique_ptr_f901,
-};
-use crate::test_::unittests::copies::lib::__type_traits::invoke::__invoke_fn_i32_FunctionRef_fn;
-use crate::test_::unittests::copies::lib::__utility::exception_guard::{
-    __Cr___exception_guard_noexceptions_Lambda_79ec0, __Cr___make_exception_guard_Lambda_Lambda_135_876fd,
-};
 use crate::test_::unittests::copies::lib::tuple::{
-    get_0_fn_i32_FunctionRef_fn, get_1_fn_i32_FunctionRef_fn, get_2_fn_i32_FunctionRef_fn, tuple_fn_i32_FunctionRef_fn,
+    get_0_fn_i32_FunctionRef_fn, get_1_fn_i32_FunctionRef_fn, get_2_fn_i32_FunctionRef_fn,
 };
 
 pub type future_errc = i32;
@@ -108,7 +105,7 @@ impl __assoc_sub_state {
         rt::local!(lk, lock_guard_mutex);
         lock_guard_mutex::ctor(lk, &raw mut (*this).__mut_);
         let ___lk = rt::guard(lk);
-        let has_future_attached: bool = ((*this).__state_ & Self::__future_attached) != 0;
+        let has_future_attached = ((*this).__state_ & Self::__future_attached) != 0;
         if has_future_attached {
             __throw_future_error(future_errc_::future_already_retrieved);
         }
@@ -191,7 +188,7 @@ impl __assoc_state_i32 {
             __throw_future_error(future_errc_::promise_already_satisfied);
         }
         rt::new_at(&raw mut (*this).__value_ as *mut i32, *__arg);
-        (*this).__state_ |= (__assoc_sub_state::__constructed as i32 | __assoc_sub_state::ready as i32) as u32;
+        (*this).__state_ |= __assoc_sub_state::__constructed | __assoc_sub_state::ready;
         notify_all(&raw mut (*this).__cv_);
     }
 
@@ -363,6 +360,21 @@ impl future_i32 {
         __assoc_sub_state::__attach_future(this.__state_ as *mut __assoc_sub_state);
         this
     }
+
+    pub unsafe fn dtor(this: *mut Self) {
+        if !(*this).__state_.is_null() {
+            __shared_count::__release_shared((*this).__state_ as *mut __shared_count);
+        }
+    }
+
+    pub unsafe fn get(this: *mut Self) -> i32 {
+        let _guard = rt::scoped(__Cr_unique_ptr_3dab3::<__shared_count, __release_shared_count>::new_165(
+            (*this).__state_ as *mut __shared_count,
+        ));
+        let s = (*this).__state_;
+        (*this).__state_ = std::ptr::null_mut::<__assoc_state_i32>();
+        __assoc_state_i32::move_(s)
+    }
 }
 
 #[repr(C)]
@@ -376,27 +388,10 @@ impl __release_shared_count {
     pub unsafe fn call(this: *mut Self, __p: *mut __shared_count) { __shared_count::__release_shared(__p); }
 }
 
-impl future_i32 {
-    pub unsafe fn dtor(this: *mut Self) {
-        if !(*this).__state_.is_null() {
-            __shared_count::__release_shared((*this).__state_ as *mut __shared_count);
-        }
-    }
-
-    pub unsafe fn get(this: *mut Self) -> i32 {
-        let _guard = rt::scoped(unique_ptr___shared_count_1b39::new___release_shared_count_0(
-            (*this).__state_ as *mut __shared_count,
-        ));
-        let s = (*this).__state_;
-        (*this).__state_ = std::ptr::null_mut::<__assoc_state_i32>();
-        __assoc_state_i32::move_(s)
-    }
-}
-
 pub unsafe fn __make_deferred_assoc_state_i32_f110(ret: *mut future_i32, __f: *mut __async_func_fn_i32_FunctionRef_fn) {
     let p_1 = rt::operator_new(size_of::<__deferred_assoc_state_i32_d511>()) as *mut __deferred_assoc_state_i32_d511;
     __deferred_assoc_state_i32_d511::ctor(p_1, __f);
-    let mut h = __Cr_unique_ptr_de0a_5de0a::new___release_shared_count_0(p_1);
+    let mut h = __Cr_unique_ptr_3dab3::<__deferred_assoc_state_i32_d511, __release_shared_count>::new_165(p_1);
     let ___h = rt::guard(&raw mut h);
     *ret = future_i32::new___assoc_state_i32_ptr(h.get() as *mut __assoc_state_i32);
 }
@@ -404,10 +399,10 @@ pub unsafe fn __make_deferred_assoc_state_i32_f110(ret: *mut future_i32, __f: *m
 pub unsafe fn __make_async_assoc_state_i32_3d77(ret: *mut future_i32, __f: *mut __async_func_fn_i32_FunctionRef_fn) {
     let p_1 = rt::operator_new(size_of::<__async_assoc_state_i32_bc60>()) as *mut __async_assoc_state_i32_bc60;
     __async_assoc_state_i32_bc60::ctor(p_1, __f);
-    let mut h = unique_ptr_f901::new___release_shared_count_0(p_1);
+    let mut h = __Cr_unique_ptr_3dab3::<__async_assoc_state_i32_bc60, __release_shared_count>::new_165(p_1);
     let ___h = rt::guard(&raw mut h);
-    let mut guard = rt::room!(__Cr___exception_guard_noexceptions_Lambda_79ec0);
-    __Cr___make_exception_guard_Lambda_Lambda_135_876fd(
+    let mut guard = rt::room!(__exception_guard_noexceptions<__make_async_assoc_state_i32_3d77_Lambda>);
+    __Cr___make_exception_guard_T_135_366b1::<__make_async_assoc_state_i32_3d77_Lambda>(
         &raw mut guard,
         __make_async_assoc_state_i32_3d77_Lambda { __h: &raw mut h },
     );
@@ -430,14 +425,14 @@ pub unsafe fn __make_async_assoc_state_i32_3d77(ret: *mut future_i32, __f: *mut 
         );
         detach(t_2.live());
     }
-    __Cr___exception_guard_noexceptions_Lambda_79ec0::__complete(&raw mut guard);
+    __exception_guard_noexceptions::<__make_async_assoc_state_i32_3d77_Lambda>::__complete(&raw mut guard);
     *ret = future_i32::new___assoc_state_i32_ptr(h.get() as *mut __assoc_state_i32);
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __make_async_assoc_state_i32_3d77_Lambda {
-    pub __h: *mut unique_ptr_f901,
+    pub __h: *mut __Cr_unique_ptr_3dab3<__async_assoc_state_i32_bc60, __release_shared_count>,
 }
 
 #[repr(C)]
@@ -449,9 +444,9 @@ pub struct __async_func_fn_i32_FunctionRef_fn {
 impl __async_func_fn_i32_FunctionRef_fn {
     #[inline]
     pub unsafe fn new_fn_i32_ref_FunctionRef_fn_ref(
-        __g: Option<unsafe fn(i32, absl_FunctionRef_fn_17741) -> i32>,
+        __g: Option<unsafe fn(i32, FunctionRef<unsafe fn(usize) -> bool>) -> i32>,
         __bargs: i32,
-        __bargs_3: absl_FunctionRef_fn_17741,
+        __bargs_3: FunctionRef<unsafe fn(usize) -> bool>,
     ) -> Self {
         Self { __f_: tuple_fn_i32_FunctionRef_fn::new_fn_i32_ref_FunctionRef_fn_ref_0(__g, __bargs, __bargs_3) }
     }
@@ -477,7 +472,7 @@ pub struct __async_func_fn_i32_FunctionRef_fn_call_Lambda {
 impl __async_func_fn_i32_FunctionRef_fn_call_Lambda {
     #[inline]
     pub unsafe fn call_0_1_2(this: *const Self, p1: __integer_sequence_usize_0_1_2) -> i32 {
-        __invoke_fn_i32_FunctionRef_fn(
+        __Cr___invoke_fn_ref_T_T_88_e6805::<i32, FunctionRef<unsafe fn(usize) -> bool>, i32>(
             *get_0_fn_i32_FunctionRef_fn(&raw mut (*(*this).this_).__f_),
             *get_1_fn_i32_FunctionRef_fn(&raw mut (*(*this).this_).__f_),
             *get_2_fn_i32_FunctionRef_fn(&raw mut (*(*this).this_).__f_),
@@ -491,9 +486,9 @@ pub unsafe fn __does_policy_contain(__policy: launch, __value: launch) -> bool {
 pub unsafe fn async__fn_i32_ref_FunctionRef_fn_ref(
     ret: *mut future_i32,
     __policy: launch,
-    __f: *mut Option<unsafe fn(i32, absl_FunctionRef_fn_17741) -> i32>,
+    __f: *mut Option<unsafe fn(i32, FunctionRef<unsafe fn(usize) -> bool>) -> i32>,
     __args: *mut i32,
-    __args_4: *mut absl_FunctionRef_fn_17741,
+    __args_4: *mut FunctionRef<unsafe fn(usize) -> bool>,
 ) {
     if __does_policy_contain(__policy, launch_::async_) {
         __make_async_assoc_state_i32_3d77(

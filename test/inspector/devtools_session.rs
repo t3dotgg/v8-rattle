@@ -4,21 +4,20 @@
 //
 // From test/inspector/devtools-session.cc, test/inspector/devtools-session.h
 
-use crate::include::cppgc::garbage_collected::GarbageCollected_ManagedChannel;
+use crate::include::cppgc::garbage_collected::GarbageCollected;
 use crate::include::cppgc::visitor::Visitor;
 use crate::include::v8_cppgc::CppHeap;
 use crate::include::v8_inspector::{
-    StringView, V8EmbedderState, V8Inspector, V8InspectorSession, V8Inspector_Channel_vtable,
+    StringView, V8EmbedderState, V8Inspector, V8InspectorSession, V8Inspector_Channel, V8Inspector_Channel_vtable,
     V8Inspector_ClientTrustLevel, V8Inspector_ManagedChannel, V8Inspector_SessionPauseState,
 };
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::SealHandleScope;
-use crate::lib::__memory::shared_ptr::shared_ptr_V8InspectorSession;
+use crate::lib::__memory::shared_ptr::shared_ptr;
+use crate::lib::__memory::unique_ptr::unique_ptr_StringBuffer;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_StringBuffer;
 use crate::src::inspector::v8_inspector_impl::V8InspectorImpl;
 use crate::test_::common::copies::include::cppgc::allocation::MakeGarbageCollected_DevToolsSession_41b3;
-use crate::test_::common::copies::lib::__memory::shared_ptr::shared_ptr_Channel;
 
 impl DevToolsSession {
     pub unsafe fn Connect(
@@ -28,7 +27,7 @@ impl DevToolsSession {
         state: *const StringView,
         client_trust_level: V8Inspector_ClientTrustLevel,
         pause_state: V8Inspector_SessionPauseState,
-        mut channel: shared_ptr_Channel,
+        mut channel: shared_ptr<V8Inspector_Channel, *mut V8Inspector_Channel>,
         embedder_state: *mut V8EmbedderState,
     ) -> *mut Self {
         let _channel = rt::guard(&raw mut channel);
@@ -44,7 +43,7 @@ impl DevToolsSession {
             &raw mut context_group_id,
             &raw mut channel,
         );
-        shared_ptr_V8InspectorSession::op_assign(
+        shared_ptr::<V8InspectorSession, *mut V8InspectorSession>::__Cr_op_assign_T_9eac1(
             &raw mut (*session).v8_session_,
             &mut rt::scoped(V8InspectorImpl::connectShared_ManagedChannel_ptr(
                 inspector as *mut V8InspectorImpl,
@@ -61,19 +60,25 @@ impl DevToolsSession {
     }
 
     pub unsafe fn Disconnect(this: *mut Self) {
-        rt::check!((*this).v8_session_.to_bool(), V8_Fatal, c"v8_session_");
-        shared_ptr_V8InspectorSession::reset(&raw mut (*this).v8_session_);
+        rt::check!((*this).v8_session_.__Cr_to_bool_const_8afed(), V8_Fatal, c"v8_session_");
+        shared_ptr::<V8InspectorSession, *mut V8InspectorSession>::reset(&raw mut (*this).v8_session_);
         (*this).disconnected_ = true;
     }
 
-    pub unsafe fn ctor(this: *mut Self, session_id: i32, context_group_id: i32, mut channel: shared_ptr_Channel) {
+    pub unsafe fn ctor(
+        this: *mut Self,
+        session_id: i32,
+        context_group_id: i32,
+        mut channel: shared_ptr<V8Inspector_Channel, *mut V8Inspector_Channel>,
+    ) {
         let _channel = rt::guard(&raw mut channel);
         *(this as *mut V8Inspector_ManagedChannel) = V8Inspector_ManagedChannel::new();
         (*this).base.vptr = &raw const DevToolsSession_VTABLE.0.0.slots as *const rt::Table;
         (*this).session_id_ = session_id;
         (*this).context_group_id_ = context_group_id;
-        (*this).v8_session_ = shared_ptr_V8InspectorSession::new();
-        (*this).channel_ = shared_ptr_Channel::new(&raw mut channel);
+        (*this).v8_session_ = shared_ptr::<V8InspectorSession, *mut V8InspectorSession>::__Cr_new_2f63b();
+        (*this).channel_ =
+            shared_ptr::<V8Inspector_Channel, *mut V8Inspector_Channel>::__Cr_new_T_8c1f9(&raw mut channel);
         (*this).disconnected_ = false;
     }
 
@@ -115,8 +120,8 @@ pub struct DevToolsSession {
     pub base: V8Inspector_ManagedChannel,
     pub session_id_: i32,
     pub context_group_id_: i32,
-    pub v8_session_: shared_ptr_V8InspectorSession,
-    pub channel_: shared_ptr_Channel,
+    pub v8_session_: shared_ptr<V8InspectorSession, *mut V8InspectorSession>,
+    pub channel_: shared_ptr<V8Inspector_Channel, *mut V8Inspector_Channel>,
     pub disconnected_: bool,
 }
 
@@ -138,7 +143,7 @@ pub static DevToolsSession_VTABLE: rt::Const<(rt::VTable<DevToolsSession_vtable>
         destroy: DevToolsSession::dtor,
         delete: |p0| unsafe {
             DevToolsSession::dtor(p0);
-            GarbageCollected_ManagedChannel::op_delete(p0 as *mut rt::c_void);
+            GarbageCollected::<V8Inspector_ManagedChannel>::op_delete(p0 as *mut rt::c_void);
         },
         sendResponse: |p0, p1, p2| unsafe { DevToolsSession::sendResponse(p0, p1, rt::same_bytes(p2)) },
         sendNotification: |p0, p1| unsafe { DevToolsSession::sendNotification(p0, rt::same_bytes(p1)) },
@@ -151,8 +156,8 @@ impl DevToolsSession {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const DevToolsSession_VTABLE.0.0.slots as *const rt::Table;
-        shared_ptr_Channel::dtor(&raw mut (*this).channel_);
-        shared_ptr_V8InspectorSession::dtor(&raw mut (*this).v8_session_);
+        shared_ptr::<V8Inspector_Channel, *mut V8Inspector_Channel>::dtor(&raw mut (*this).channel_);
+        shared_ptr::<V8InspectorSession, *mut V8InspectorSession>::dtor(&raw mut (*this).v8_session_);
         V8Inspector_ManagedChannel::dtor(this as *mut V8Inspector_ManagedChannel);
     }
 
@@ -164,7 +169,7 @@ impl DevToolsSession {
 
     #[inline]
     pub unsafe fn v8_session(this: *const Self) -> *mut V8InspectorSession {
-        rt::check!((*this).v8_session_.to_bool(), V8_Fatal, c"v8_session_");
+        rt::check!((*this).v8_session_.__Cr_to_bool_const_8afed(), V8_Fatal, c"v8_session_");
         (*this).v8_session_.get()
     }
 }

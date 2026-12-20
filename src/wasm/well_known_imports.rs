@@ -4,14 +4,14 @@
 //
 // From src/wasm/well-known-imports.cc, src/wasm/well-known-imports.h
 
+use crate::lib::__atomic::atomic::__atomic_base_WaitState_0;
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
+use crate::lib::__memory::unique_ptr::unique_ptr_atomic_WellKnownImport_array;
+use crate::opaque::UpdateResultTag;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::strong_alias::StrongAlias_UpdateResultTag_bool;
-use crate::src::base::vector::{Vector_WellKnownImport, Vector_const_WellKnownImport};
-use crate::src::copies::lib::__atomic::atomic::__atomic_base_WellKnownImport_0;
-use crate::src::copies::lib::__memory::unique_ptr::{
-    make_unique_atomic_WellKnownImport_array_0, unique_ptr_atomic_WellKnownImport_array,
-};
+use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::vector::{base_Vector_02473, base_Vector_d161b};
+use crate::src::copies::lib::__memory::unique_ptr::make_unique_atomic_WellKnownImport_array_0;
 
 pub unsafe fn WellKnownImportName(wki: WellKnownImport) -> *const i8 {
     match wki {
@@ -115,11 +115,11 @@ pub unsafe fn WellKnownImportName(wki: WellKnownImport) -> *const i8 {
 }
 
 impl WellKnownImportsList {
-    pub unsafe fn Update(this: *mut Self, entries: Vector_WellKnownImport) -> StrongAlias_UpdateResultTag_bool {
+    pub unsafe fn Update(this: *mut Self, entries: base_Vector_02473<u8>) -> StrongAlias<UpdateResultTag, bool> {
         for i in 0..entries.size() {
             let entry = *entries.op_index(i);
-            let old = __atomic_base_WellKnownImport_0::load(
-                (*this).statuses_.op_index(i) as *const __atomic_base_WellKnownImport_0,
+            let old = __atomic_base_WaitState_0::__Cr_load_memory_order_const_a0a8f(
+                (*this).statuses_.__Cr_op_index_usize_const_49957(i) as *const __atomic_base_WaitState_0,
                 memory_order_relaxed,
             );
             if old == well_known_import::kGeneric {
@@ -129,8 +129,8 @@ impl WellKnownImportsList {
                 continue;
             }
             if old == well_known_import::kUninstantiated {
-                __atomic_base_WellKnownImport_0::store(
-                    (*this).statuses_.op_index(i) as *mut __atomic_base_WellKnownImport_0,
+                __atomic_base_WaitState_0::store(
+                    (*this).statuses_.__Cr_op_index_usize_const_49957(i) as *mut __atomic_base_WaitState_0,
                     entry,
                     memory_order_relaxed,
                 );
@@ -143,14 +143,14 @@ impl WellKnownImportsList {
                 // against pathological cases seems more important than being lenient
                 // towards almost-well-behaved modules.
                 for j in 0..entries.size() {
-                    if IsCompileTimeImport(__atomic_base_WellKnownImport_0::load(
-                        (*this).statuses_.op_index(j) as *const __atomic_base_WellKnownImport_0,
+                    if IsCompileTimeImport(__atomic_base_WaitState_0::__Cr_load_memory_order_const_a0a8f(
+                        (*this).statuses_.__Cr_op_index_usize_const_49957(j) as *const __atomic_base_WaitState_0,
                         memory_order_relaxed,
                     )) {
                         continue;
                     }
-                    __atomic_base_WellKnownImport_0::store(
-                        (*this).statuses_.op_index(j) as *mut __atomic_base_WellKnownImport_0,
+                    __atomic_base_WaitState_0::store(
+                        (*this).statuses_.__Cr_op_index_usize_const_49957(j) as *mut __atomic_base_WaitState_0,
                         well_known_import::kGeneric,
                         memory_order_relaxed,
                     );
@@ -161,10 +161,10 @@ impl WellKnownImportsList {
         Self::kOK
     }
 
-    pub unsafe fn Initialize_Vector_const_WellKnownImport(this: *mut Self, entries: Vector_const_WellKnownImport) {
+    pub unsafe fn Initialize_Vector_const_WellKnownImport(this: *mut Self, entries: base_Vector_d161b<u8>) {
         for i in 0..entries.size() {
-            __atomic_base_WellKnownImport_0::store(
-                (*this).statuses_.op_index(i) as *mut __atomic_base_WellKnownImport_0,
+            __atomic_base_WaitState_0::store(
+                (*this).statuses_.__Cr_op_index_usize_const_49957(i) as *mut __atomic_base_WaitState_0,
                 *entries.op_index(i),
                 memory_order_relaxed,
             );
@@ -260,8 +260,8 @@ pub mod well_known_import {
 #[inline]
 pub unsafe fn IsCompileTimeImport(wki: WellKnownImport) -> bool {
     let num = wki;
-    let kFirst: u8 = well_known_import::kFirstCompileTimeImport;
-    let kLast: u8 = well_known_import::kLastCompileTimeImport;
+    let kFirst = well_known_import::kFirstCompileTimeImport;
+    let kLast = well_known_import::kLastCompileTimeImport;
     kFirst <= num && num <= kLast
 }
 
@@ -278,20 +278,23 @@ pub struct WellKnownImportsList {
 
 impl WellKnownImportsList {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { unique_ptr_atomic_WellKnownImport_array::dtor(&raw mut (*this).statuses_); }
+    pub unsafe fn dtor(this: *mut Self) {
+        unique_ptr_atomic_WellKnownImport_array::__Cr_dtor_1d923(&raw mut (*this).statuses_);
+    }
 
-    pub const kFoundIncompatibility: StrongAlias_UpdateResultTag_bool =
-        StrongAlias_UpdateResultTag_bool { value_: false };
+    pub const kFoundIncompatibility: StrongAlias<UpdateResultTag, bool> =
+        StrongAlias::<UpdateResultTag, bool> { value_: false, _of: std::marker::PhantomData };
 
-    pub const kOK: StrongAlias_UpdateResultTag_bool = StrongAlias_UpdateResultTag_bool { value_: true };
+    pub const kOK: StrongAlias<UpdateResultTag, bool> =
+        StrongAlias::<UpdateResultTag, bool> { value_: true, _of: std::marker::PhantomData };
 
     #[inline]
-    pub unsafe fn new() -> Self { Self { statuses_: unique_ptr_atomic_WellKnownImport_array::new_42d3() } }
+    pub unsafe fn new() -> Self { Self { statuses_: unique_ptr_atomic_WellKnownImport_array::__Cr_new_435_2f58f() } }
 
     // Regular initialization. Allocates size-dependent internal data.
     #[inline]
     pub unsafe fn Initialize(this: *mut Self, size: i32) {
-        unique_ptr_atomic_WellKnownImport_array::op_assign(
+        unique_ptr_atomic_WellKnownImport_array::__Cr_op_assign_T_2ad63(
             &raw mut (*this).statuses_,
             &mut rt::scoped(make_unique_atomic_WellKnownImport_array_0(size as usize)).0,
         );
@@ -299,8 +302,8 @@ impl WellKnownImportsList {
 
     #[inline]
     pub unsafe fn get(self, index: i32) -> WellKnownImport {
-        __atomic_base_WellKnownImport_0::load(
-            self.statuses_.op_index(index as usize) as *const __atomic_base_WellKnownImport_0,
+        __atomic_base_WaitState_0::__Cr_load_memory_order_const_a0a8f(
+            self.statuses_.__Cr_op_index_usize_const_49957(index as usize) as *const __atomic_base_WaitState_0,
             memory_order_relaxed,
         )
     }

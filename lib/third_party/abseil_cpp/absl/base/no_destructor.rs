@@ -33,8 +33,8 @@
 //
 // From third_party/abseil-cpp/absl/base/no_destructor.h
 
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__new::launder::{launder_HashtablezSampler, launder_const_string};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__new::launder::launder;
 use crate::lib::string::string;
 use crate::lib::third_party::abseil_cpp::absl::profiling::internal::sample_recorder::HashtablezSampler;
 
@@ -104,43 +104,22 @@ use crate::lib::third_party::abseil_cpp::absl::profiling::internal::sample_recor
 //
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct NoDestructor_HashtablezSampler {
+pub struct NoDestructor<T, const N: usize> {
     // If the object is trivially destructible we use a member directly to avoid
     // potential once-init runtime initialization. It somewhat defeats the
     // purpose of NoDestructor in this case, but this makes the class more
     // friendly to generic code.
-    pub impl_: NoDestructor_HashtablezSampler_PlacementImpl,
+    pub impl_: NoDestructor_PlacementImpl<T, N>,
+    pub _of: std::marker::PhantomData<T>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NoDestructor_string {
-    // If the object is trivially destructible we use a member directly to avoid
-    // potential once-init runtime initialization. It somewhat defeats the
-    // purpose of NoDestructor in this case, but this makes the class more
-    // friendly to generic code.
-    pub impl_: NoDestructor_string_PlacementImpl,
-}
-
-impl NoDestructor_HashtablezSampler {
+impl NoDestructor<HashtablezSampler, 704> {
     // Forwards arguments to the T's constructor: calls T(args...).
     #[inline]
-    pub unsafe fn ctor_0(this: *mut Self) {
-        NoDestructor_HashtablezSampler_PlacementImpl::ctor(&raw mut (*this).impl_);
+    pub unsafe fn absl_ctor_0_121_57627(this: *mut Self) {
+        NoDestructor_PlacementImpl::<HashtablezSampler, 704>::absl_ctor_160_67226(&raw mut (*this).impl_);
     }
-}
 
-impl NoDestructor_string {
-    #[inline]
-    pub unsafe fn ctor_0(this: *mut Self) { NoDestructor_string_PlacementImpl::ctor(&raw mut (*this).impl_); }
-
-    #[inline]
-    pub unsafe fn ctor_i8_array_ref_0(this: *mut Self, args: *const [i8; 28]) {
-        NoDestructor_string_PlacementImpl::ctor_i8_array_ref(&raw mut (*this).impl_, args);
-    }
-}
-
-impl NoDestructor_HashtablezSampler {
     // Pretend to be a smart pointer to T with deep constness.
     // Never returns a null pointer.
     #[inline]
@@ -148,40 +127,52 @@ impl NoDestructor_HashtablezSampler {
 
     #[inline]
     pub unsafe fn get(this: *mut Self) -> *mut HashtablezSampler {
-        NoDestructor_HashtablezSampler_PlacementImpl::get(&raw mut (*this).impl_)
+        NoDestructor_PlacementImpl::<HashtablezSampler, 704>::get(&raw mut (*this).impl_)
     }
 }
 
-impl NoDestructor_string {
+impl NoDestructor<string, 24> {
     #[inline]
-    pub unsafe fn get(this: *const Self) -> *const string {
-        NoDestructor_string_PlacementImpl::get(&raw const (*this).impl_)
+    pub unsafe fn absl_ctor_0_121_eb742(this: *mut Self) {
+        NoDestructor_PlacementImpl::<string, 24>::absl_ctor_160_2bb56(&raw mut (*this).impl_);
+    }
+
+    #[inline]
+    pub unsafe fn ctor_i8_array_ref_0(this: *mut Self, args: *const [i8; 28]) {
+        NoDestructor_PlacementImpl::<string, 24>::ctor_i8_array_ref(&raw mut (*this).impl_, args);
+    }
+}
+
+impl<T: Copy, const N: usize> NoDestructor<T, N> {
+    #[inline]
+    pub unsafe fn get_const(this: *const Self) -> *const T {
+        NoDestructor_PlacementImpl::<T, N>::get_const(&raw const (*this).impl_)
     }
 }
 
 #[repr(C, align(8))]
 #[derive(Clone, Copy)]
-pub struct NoDestructor_HashtablezSampler_PlacementImpl {
-    pub space_: [u8; 704],
+pub struct NoDestructor_PlacementImpl<T, const N: usize> {
+    pub space_: [u8; N],
+    pub _of: std::marker::PhantomData<T>,
 }
 
-#[repr(C, align(8))]
-#[derive(Clone, Copy)]
-pub struct NoDestructor_string_PlacementImpl {
-    pub space_: [u8; 24],
-}
-
-impl NoDestructor_HashtablezSampler_PlacementImpl {
+impl NoDestructor_PlacementImpl<HashtablezSampler, 704> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn absl_ctor_160_67226(this: *mut Self) {
         let p_1 = &raw mut (*this).space_ as *mut HashtablezSampler;
         HashtablezSampler::ctor(p_1);
     }
+
+    #[inline]
+    pub unsafe fn get(this: *mut Self) -> *mut HashtablezSampler {
+        launder::<*mut HashtablezSampler>(&raw mut (*this).space_ as *mut HashtablezSampler)
+    }
 }
 
-impl NoDestructor_string_PlacementImpl {
+impl NoDestructor_PlacementImpl<string, 24> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
+    pub unsafe fn absl_ctor_160_2bb56(this: *mut Self) {
         let p_1 = &raw mut (*this).space_ as *mut string;
         string::ctor(p_1);
     }
@@ -189,18 +180,13 @@ impl NoDestructor_string_PlacementImpl {
     #[inline]
     pub unsafe fn ctor_i8_array_ref(this: *mut Self, args: *const [i8; 28]) {
         let p_1 = &raw mut (*this).space_ as *mut string;
-        string::ctor_0(p_1, args as *const i8, rt::zeroed!(allocator_i8));
-    }
-
-    #[inline]
-    pub unsafe fn get(this: *const Self) -> *const string {
-        launder_const_string(&raw const (*this).space_ as *const string)
+        string::ctor_0(p_1, args as *const i8, rt::zeroed!(allocator<i8>));
     }
 }
 
-impl NoDestructor_HashtablezSampler_PlacementImpl {
+impl<T: Copy, const N: usize> NoDestructor_PlacementImpl<T, N> {
     #[inline]
-    pub unsafe fn get(this: *mut Self) -> *mut HashtablezSampler {
-        launder_HashtablezSampler(&raw mut (*this).space_ as *mut HashtablezSampler)
+    pub unsafe fn get_const(this: *const Self) -> *const T {
+        launder::<*const T>(&raw const (*this).space_ as *const T)
     }
 }

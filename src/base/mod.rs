@@ -18,6 +18,7 @@ pub mod bounds;
 pub mod build_config;
 #[cfg(feature = "v8")]
 pub mod container_utils;
+pub mod contextual;
 pub mod cpu;
 pub mod debug;
 #[cfg(feature = "v8")]
@@ -29,6 +30,7 @@ pub mod emulated_virtual_address_subspace;
 #[cfg(feature = "v8")]
 pub mod enum_set;
 pub mod file_utils;
+pub mod flags;
 #[cfg(feature = "v8")]
 pub mod float16;
 pub mod free_deleter;
@@ -44,6 +46,7 @@ pub mod hashmap_entry;
 pub mod ieee754;
 #[cfg(feature = "v8")]
 pub mod intrusive_set;
+pub mod iterator;
 pub mod lazy_instance;
 pub mod logging;
 pub mod macros;

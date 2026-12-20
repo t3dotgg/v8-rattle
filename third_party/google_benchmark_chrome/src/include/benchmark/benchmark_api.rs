@@ -14,14 +14,11 @@
 //
 // From third_party/google_benchmark_chrome/src/include/benchmark/benchmark_api.h
 
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__vector::vector::vector_string;
+use crate::lib::__functional::function::{__Cr_function_703b7, __Cr_function_8eaa9, __policy_storage};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::unique_ptr_ThreadRunnerBase;
+use crate::lib::__vector::vector::{vector_Statistics, vector_i32, vector_string, vector_vector_isize};
 use crate::lib::string::string;
-use crate::src::copies::lib::__vector::vector::vector_i32;
-use crate::test_::benchmarks::cpp::copies::lib::__functional::function::{
-    __Cr_function_fn_25211, __Cr_function_fn_2f4cc, __Cr_function_fn_77202,
-};
-use crate::test_::benchmarks::cpp::copies::lib::__vector::vector::{vector_Statistics, vector_vector_isize};
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::state::State;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::statistics::{AggregationReportMode, BigO};
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::types::TimeUnit;
@@ -34,7 +31,7 @@ pub static kDefaultMinTimeStr: rt::Const<[i8; 5]> = rt::Const::new(rt::chars(b"0
 pub struct ThreadRunnerBase_vtable {
     pub destroy: unsafe fn(*mut ThreadRunnerBase),
     pub delete: unsafe fn(*mut ThreadRunnerBase),
-    pub RunThreads: unsafe fn(*mut ThreadRunnerBase, *const __Cr_function_fn_25211),
+    pub RunThreads: unsafe fn(*mut ThreadRunnerBase, *const __Cr_function_703b7<*const __policy_storage, i32>),
 }
 
 #[repr(C)]
@@ -94,9 +91,9 @@ pub struct Benchmark {
     pub complexity_lambda_: Option<unsafe fn(isize) -> f64>,
     pub statistics_: vector_Statistics,
     pub thread_counts_: vector_i32,
-    pub setup_: __Cr_function_fn_77202,
-    pub teardown_: __Cr_function_fn_77202,
-    pub threadrunner_: __Cr_function_fn_2f4cc,
+    pub setup_: __Cr_function_703b7<*const __policy_storage, *const State>,
+    pub teardown_: __Cr_function_703b7<*const __policy_storage, *const State>,
+    pub threadrunner_: __Cr_function_8eaa9<i32, unique_ptr_ThreadRunnerBase>,
 }
 
 pub static Benchmark_VTABLE: rt::Const<(rt::VTable<Benchmark_vtable>,)> = rt::Const::new((rt::VTable {
@@ -202,7 +199,7 @@ impl Fixture {
     pub unsafe fn ctor(this: *mut Self) {
         {
             rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
             Benchmark::ctor(this as *mut Benchmark, t_1.live());
         }
         (*this).base.vptr = &raw const Fixture_VTABLE.0.0.slots as *const rt::Table;

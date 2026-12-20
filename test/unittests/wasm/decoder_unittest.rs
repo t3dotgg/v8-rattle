@@ -4,59 +4,51 @@
 //
 // From test/unittests/wasm/decoder-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_039d_d039d, __Cr_unique_ptr_90c4_590c4, make_unique_T_712, make_unique_usize, unique_ptr_02d2,
+    unique_ptr_073a, unique_ptr_0987, unique_ptr_0fe1, unique_ptr_0ff3, unique_ptr_3387, unique_ptr_3881,
+    unique_ptr_4677, unique_ptr_4e2f, unique_ptr_5243, unique_ptr_562c, unique_ptr_56d7, unique_ptr_5905,
+    unique_ptr_65cb, unique_ptr_680b, unique_ptr_6f08, unique_ptr_7b8b, unique_ptr_811b, unique_ptr_852c,
+    unique_ptr_92ad, unique_ptr_9373, unique_ptr_9ad2, unique_ptr_cb6a, unique_ptr_d118, unique_ptr_dc43,
+    unique_ptr_df34, unique_ptr_e34d, unique_ptr_e5b8, unique_ptr_fcf3, unique_ptr_u8_array,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, pair};
+use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::src::base::macros::{bit_cast_i32_u32, bit_cast_isize_usize};
+use crate::lib::string_view::basic_string_view;
+use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
 use crate::src::common::globals::{kMaxInt, kMinInt};
 use crate::src::copies::base::overflowing_math::{ShlWithWraparound_i32, SubWithWraparound_i32};
-use crate::src::copies::lib::__memory::unique_ptr::{make_unique_u8_array_0, unique_ptr_u8_array};
-use crate::src::copies::lib::__utility::pair::{
-    get_0_i32_u32, get_0_isize_u32, get_0_u32_u32, get_0_usize_u32, get_1_i32_u32, get_1_isize_u32, get_1_u32_u32,
-    get_1_usize_u32, pair_i32_u32, pair_isize_u32, pair_u32_u32, pair_usize_u32,
-};
 use crate::src::wasm::decoder::{Decoder, Decoder_NoName};
-use crate::src::wasm::wasm_result::{VoidResult, WasmError};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_2e13_712_62e13, __Cr_make_unique_c38b_712_fc38b, __Cr_make_unique_f2a1_712_ff2a1,
-    __Cr_unique_ptr_039d_d039d, __Cr_unique_ptr_90c4_590c4, make_unique_0203, make_unique_0716, make_unique_0d6e,
-    make_unique_151c, make_unique_3934, make_unique_3ac6, make_unique_43ab, make_unique_54c4, make_unique_56e1,
-    make_unique_58c3, make_unique_5bac, make_unique_6069, make_unique_671e, make_unique_6d25, make_unique_76d7,
-    make_unique_7a46, make_unique_8ff8, make_unique_af90, make_unique_b92c, make_unique_bd15, make_unique_ca2f,
-    make_unique_d88a, make_unique_e2f3, make_unique_e529, make_unique_e993, make_unique_f368, make_unique_f835,
-    make_unique_fb4d, unique_ptr_02d2, unique_ptr_073a, unique_ptr_0987, unique_ptr_0fe1, unique_ptr_0ff3,
-    unique_ptr_3387, unique_ptr_3881, unique_ptr_4677, unique_ptr_4e2f, unique_ptr_5243, unique_ptr_562c,
-    unique_ptr_56d7, unique_ptr_5905, unique_ptr_65cb, unique_ptr_680b, unique_ptr_6f08, unique_ptr_7b8b,
-    unique_ptr_811b, unique_ptr_852c, unique_ptr_92ad, unique_ptr_9373, unique_ptr_9ad2, unique_ptr_cb6a,
-    unique_ptr_d118, unique_ptr_dc43, unique_ptr_df34, unique_ptr_e34d, unique_ptr_e5b8, unique_ptr_fcf3,
-};
-use crate::test_::unittests::copies::lib::array::array_unique_ptr_u8_array_17;
+use crate::src::wasm::wasm_result::{Result_, WasmError};
 use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    MakePredicateFormatterFromMatcher_6e65, PredicateFormatterFromMatcher_3630,
-    testing_HasSubstr_i8_array_i8_array_ref_5009_940ae,
+    HasSubstrMatcher_string, MakePredicateFormatterFromMatcher_6e65,
 };
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest_matchers::PolymorphicMatcher_HasSubstrMatcher_string;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_DecoderTest, SuiteApiResolver_DecoderTest,
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_DecoderTest;
+use crate::test_::unittests::test_utils::{WithDefaultPlatformMixin, WithZoneMixin};
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
+    HasSubstr, PredicateFormatterFromMatcher,
 };
-use crate::test_::unittests::test_utils::TestWithZone;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
 };
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::PolymorphicMatcher;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DecoderTest {
-    pub base: TestWithZone,
+    pub base: WithZoneMixin<WithDefaultPlatformMixin<Test>>,
     pub decoder: Decoder,
 }
 
@@ -92,12 +84,16 @@ impl DecoderTest {
     pub unsafe fn dtor(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const DecoderTest_VTABLE.0.0.slots as *const rt::Table;
         Decoder::dtor(&raw mut (*this).decoder);
-        TestWithZone::dtor(this as *mut TestWithZone);
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_dtor_c236d(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithZone::ctor(this as *mut TestWithZone);
+        WithZoneMixin::<WithDefaultPlatformMixin<Test>>::internal_ctor_8ea3e(
+            this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
+        );
         *(this as *mut *const rt::Table) = &raw const DecoderTest_VTABLE.0.0.slots as *const rt::Table;
         Decoder::ctor_u8_ptr_u8_ptr_u32(&raw mut (*this).decoder, std::ptr::null::<u8>(), std::ptr::null::<u8>(), 0);
     }
@@ -158,8 +154,8 @@ impl DecoderTest_ReadU32v_OneByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -216,7 +212,7 @@ impl DecoderTest_ReadU32v_OneByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_97014(
+            EqHelper::Compare_u8_array_ref::<1>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -257,7 +253,11 @@ impl DecoderTest_ReadU32v_OneByte_Test {
                     AssertHelper::ctor_string_view(
                         t_12.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         74,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -339,8 +339,8 @@ impl DecoderTest_ReadU32v_OneByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_2);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_2);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_2);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_2);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -397,7 +397,7 @@ impl DecoderTest_ReadU32v_OneByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_97014(
+            EqHelper::Compare_u8_array_ref::<1>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -438,7 +438,11 @@ impl DecoderTest_ReadU32v_OneByte_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         75,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -520,8 +524,8 @@ impl DecoderTest_ReadU32v_OneByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_3);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_3);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_3);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_3);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -578,7 +582,7 @@ impl DecoderTest_ReadU32v_OneByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_97014(
+            EqHelper::Compare_u8_array_ref::<1>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -619,7 +623,11 @@ impl DecoderTest_ReadU32v_OneByte_Test {
                     AssertHelper::ctor_string_view(
                         t_50.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         76,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -701,8 +709,8 @@ impl DecoderTest_ReadU32v_OneByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_4);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_4);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_4);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_4);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -759,7 +767,7 @@ impl DecoderTest_ReadU32v_OneByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_97014(
+            EqHelper::Compare_u8_array_ref::<1>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -800,7 +808,11 @@ impl DecoderTest_ReadU32v_OneByte_Test {
                     AssertHelper::ctor_string_view(
                         t_69.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         77,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -882,8 +894,8 @@ impl DecoderTest_ReadU32v_OneByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_5);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_5);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_5);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_5);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -940,7 +952,7 @@ impl DecoderTest_ReadU32v_OneByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_97014(
+            EqHelper::Compare_u8_array_ref::<1>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -981,7 +993,11 @@ impl DecoderTest_ReadU32v_OneByte_Test {
                     AssertHelper::ctor_string_view(
                         t_88.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         78,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -1063,8 +1079,8 @@ impl DecoderTest_ReadU32v_OneByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_6);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_6);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_6);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_6);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -1121,7 +1137,7 @@ impl DecoderTest_ReadU32v_OneByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_97014(
+            EqHelper::Compare_u8_array_ref::<1>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -1162,7 +1178,11 @@ impl DecoderTest_ReadU32v_OneByte_Test {
                     AssertHelper::ctor_string_view(
                         t_107.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         79,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -1244,8 +1264,8 @@ impl DecoderTest_ReadU32v_OneByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_7);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_7);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_7);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_7);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -1302,7 +1322,7 @@ impl DecoderTest_ReadU32v_OneByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_97014(
+            EqHelper::Compare_u8_array_ref::<1>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -1343,7 +1363,11 @@ impl DecoderTest_ReadU32v_OneByte_Test {
                     AssertHelper::ctor_string_view(
                         t_126.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         80,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -1425,8 +1449,8 @@ impl DecoderTest_ReadU32v_OneByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_8);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_8);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_8);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_8);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -1483,7 +1507,7 @@ impl DecoderTest_ReadU32v_OneByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_97014(
+            EqHelper::Compare_u8_array_ref::<1>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -1524,7 +1548,11 @@ impl DecoderTest_ReadU32v_OneByte_Test {
                     AssertHelper::ctor_string_view(
                         t_145.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         81,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -1606,8 +1634,8 @@ impl DecoderTest_ReadU32v_OneByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_9);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_9);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_9);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_9);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -1664,7 +1692,7 @@ impl DecoderTest_ReadU32v_OneByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_97014(
+            EqHelper::Compare_u8_array_ref::<1>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -1705,7 +1733,11 @@ impl DecoderTest_ReadU32v_OneByte_Test {
                     AssertHelper::ctor_string_view(
                         t_164.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         82,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -1787,8 +1819,8 @@ impl DecoderTest_ReadU32v_OneByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_10);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_10);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_10);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_10);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -1845,7 +1877,7 @@ impl DecoderTest_ReadU32v_OneByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_97014(
+            EqHelper::Compare_u8_array_ref::<1>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -1886,7 +1918,11 @@ impl DecoderTest_ReadU32v_OneByte_Test {
                     AssertHelper::ctor_string_view(
                         t_183.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         83,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -1968,7 +2004,7 @@ pub unsafe fn start_DecoderTest_ReadU32v_OneByte_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6f08);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadU32v_OneByte".as_ptr(),
@@ -1981,7 +2017,7 @@ pub unsafe fn start_DecoderTest_ReadU32v_OneByte_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1990,16 +2026,19 @@ pub unsafe fn start_DecoderTest_ReadU32v_OneByte_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_DecoderTest(),
-            SuiteApiResolver_DecoderTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 73,
             ),
-            SuiteApiResolver_DecoderTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 73,
             ),
             unique_ptr_6f08::release({
-                *t_4.p() = make_unique_6d25();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DecoderTest_ReadU32v_OneByte_Test>>(TestFactoryImpl::<
+                    DecoderTest_ReadU32v_OneByte_Test,
+                >::internal_new_4ee71(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2086,8 +2125,8 @@ impl DecoderTest_ReadU32v_TwoByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -2144,7 +2183,7 @@ impl DecoderTest_ReadU32v_TwoByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_04ff6(
+            EqHelper::Compare_u8_array_ref::<2>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -2185,7 +2224,11 @@ impl DecoderTest_ReadU32v_TwoByte_Test {
                     AssertHelper::ctor_string_view(
                         t_12.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         87,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -2267,8 +2310,8 @@ impl DecoderTest_ReadU32v_TwoByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_2);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_2);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_2);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_2);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -2325,7 +2368,7 @@ impl DecoderTest_ReadU32v_TwoByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_04ff6(
+            EqHelper::Compare_u8_array_ref::<2>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -2366,7 +2409,11 @@ impl DecoderTest_ReadU32v_TwoByte_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         88,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -2448,8 +2495,8 @@ impl DecoderTest_ReadU32v_TwoByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_3);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_3);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_3);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_3);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -2506,7 +2553,7 @@ impl DecoderTest_ReadU32v_TwoByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_04ff6(
+            EqHelper::Compare_u8_array_ref::<2>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -2547,7 +2594,11 @@ impl DecoderTest_ReadU32v_TwoByte_Test {
                     AssertHelper::ctor_string_view(
                         t_50.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         89,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -2629,8 +2680,8 @@ impl DecoderTest_ReadU32v_TwoByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_4);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_4);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_4);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_4);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -2687,7 +2738,7 @@ impl DecoderTest_ReadU32v_TwoByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_04ff6(
+            EqHelper::Compare_u8_array_ref::<2>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -2728,7 +2779,11 @@ impl DecoderTest_ReadU32v_TwoByte_Test {
                     AssertHelper::ctor_string_view(
                         t_69.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         90,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -2810,8 +2865,8 @@ impl DecoderTest_ReadU32v_TwoByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_5);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_5);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_5);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_5);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -2868,7 +2923,7 @@ impl DecoderTest_ReadU32v_TwoByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_04ff6(
+            EqHelper::Compare_u8_array_ref::<2>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -2909,7 +2964,11 @@ impl DecoderTest_ReadU32v_TwoByte_Test {
                     AssertHelper::ctor_string_view(
                         t_88.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         92,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -2991,8 +3050,8 @@ impl DecoderTest_ReadU32v_TwoByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_6);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_6);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_6);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_6);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -3049,7 +3108,7 @@ impl DecoderTest_ReadU32v_TwoByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_04ff6(
+            EqHelper::Compare_u8_array_ref::<2>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -3090,7 +3149,11 @@ impl DecoderTest_ReadU32v_TwoByte_Test {
                     AssertHelper::ctor_string_view(
                         t_107.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         93,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -3172,8 +3235,8 @@ impl DecoderTest_ReadU32v_TwoByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_7);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_7);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_7);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_7);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -3230,7 +3293,7 @@ impl DecoderTest_ReadU32v_TwoByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_04ff6(
+            EqHelper::Compare_u8_array_ref::<2>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -3271,7 +3334,11 @@ impl DecoderTest_ReadU32v_TwoByte_Test {
                     AssertHelper::ctor_string_view(
                         t_126.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         94,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -3353,8 +3420,8 @@ impl DecoderTest_ReadU32v_TwoByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_8);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_8);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_8);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_8);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -3411,7 +3478,7 @@ impl DecoderTest_ReadU32v_TwoByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_04ff6(
+            EqHelper::Compare_u8_array_ref::<2>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -3452,7 +3519,11 @@ impl DecoderTest_ReadU32v_TwoByte_Test {
                     AssertHelper::ctor_string_view(
                         t_145.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         95,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -3524,7 +3595,7 @@ impl DecoderTest_ReadU32v_TwoByte_Test {
             }
         }
         let mut i: u32 = 0;
-        while i < (1i32 << 14) as u32 {
+        while i < 1 << 14 {
             {
                 let data: [u8; 2] =
                     [((i & ((1i32 << 7) - 1) as u32) | 0x80) as u8, ((i >> 7) & ((1i32 << 7) - 1) as u32) as u8];
@@ -3539,8 +3610,8 @@ impl DecoderTest_ReadU32v_TwoByte_Test {
                     Decoder::start(&raw const (*this).base.decoder),
                     c"LEB32".as_ptr(),
                 );
-                let value: *mut u32 = get_0_u32_u32(&raw mut parts_9);
-                let length: *mut u32 = get_1_u32_u32(&raw mut parts_9);
+                let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_9);
+                let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_9);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::Compare_u32_u32(
@@ -3597,7 +3668,7 @@ impl DecoderTest_ReadU32v_TwoByte_Test {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_04ff6(
+                    EqHelper::Compare_u8_array_ref::<2>(
                         &raw mut gtest_ar,
                         c"data".as_ptr(),
                         c"decoder.pc()".as_ptr(),
@@ -3638,9 +3709,10 @@ impl DecoderTest_ReadU32v_TwoByte_Test {
                             AssertHelper::ctor_string_view(
                                 t_164.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                                     __size_: 45,
+                                    _of: std::marker::PhantomData,
                                 },
                                 98,
                                 string::to_string_view({
@@ -3727,8 +3799,8 @@ impl DecoderTest_ReadU32v_TwoByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_10);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_10);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_10);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_10);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -3785,7 +3857,7 @@ impl DecoderTest_ReadU32v_TwoByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_04ff6(
+            EqHelper::Compare_u8_array_ref::<2>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -3826,7 +3898,11 @@ impl DecoderTest_ReadU32v_TwoByte_Test {
                     AssertHelper::ctor_string_view(
                         t_183.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         102,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -3908,7 +3984,7 @@ pub unsafe fn start_DecoderTest_ReadU32v_TwoByte_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4677);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadU32v_TwoByte".as_ptr(),
@@ -3921,7 +3997,7 @@ pub unsafe fn start_DecoderTest_ReadU32v_TwoByte_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3930,16 +4006,19 @@ pub unsafe fn start_DecoderTest_ReadU32v_TwoByte_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_DecoderTest(),
-            SuiteApiResolver_DecoderTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 86,
             ),
-            SuiteApiResolver_DecoderTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 86,
             ),
             unique_ptr_4677::release({
-                *t_4.p() = make_unique_e993();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DecoderTest_ReadU32v_TwoByte_Test>>(TestFactoryImpl::<
+                    DecoderTest_ReadU32v_TwoByte_Test,
+                >::internal_new_defcd(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4028,8 +4107,8 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -4086,7 +4165,7 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_883b9(
+            EqHelper::Compare_u8_array_ref::<4>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -4127,7 +4206,11 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
                     AssertHelper::ctor_string_view(
                         t_12.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         106,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -4209,8 +4292,8 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_2);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_2);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_2);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_2);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -4267,7 +4350,7 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_883b9(
+            EqHelper::Compare_u8_array_ref::<4>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -4308,7 +4391,11 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         107,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -4390,8 +4477,8 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_3);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_3);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_3);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_3);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -4448,7 +4535,7 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_883b9(
+            EqHelper::Compare_u8_array_ref::<4>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -4489,7 +4576,11 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
                     AssertHelper::ctor_string_view(
                         t_50.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         108,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -4571,8 +4662,8 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_4);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_4);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_4);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_4);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -4629,7 +4720,7 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_883b9(
+            EqHelper::Compare_u8_array_ref::<4>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -4670,7 +4761,11 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
                     AssertHelper::ctor_string_view(
                         t_69.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         109,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -4752,8 +4847,8 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_5);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_5);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_5);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_5);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -4810,7 +4905,7 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_d61c9(
+            EqHelper::Compare_u8_array_ref::<3>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -4851,7 +4946,11 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
                     AssertHelper::ctor_string_view(
                         t_88.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         111,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -4933,8 +5032,8 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_6);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_6);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_6);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_6);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -4991,7 +5090,7 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_d61c9(
+            EqHelper::Compare_u8_array_ref::<3>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -5032,7 +5131,11 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
                     AssertHelper::ctor_string_view(
                         t_107.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         112,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -5114,8 +5217,8 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_7);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_7);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_7);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_7);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -5172,7 +5275,7 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_d61c9(
+            EqHelper::Compare_u8_array_ref::<3>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -5213,7 +5316,11 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
                     AssertHelper::ctor_string_view(
                         t_126.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         113,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -5295,8 +5402,8 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_8);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_8);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_8);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_8);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -5353,7 +5460,7 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_d61c9(
+            EqHelper::Compare_u8_array_ref::<3>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -5394,7 +5501,11 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
                     AssertHelper::ctor_string_view(
                         t_145.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         114,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -5476,8 +5587,8 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_9);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_9);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_9);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_9);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -5534,7 +5645,7 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_d61c9(
+            EqHelper::Compare_u8_array_ref::<3>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -5575,7 +5686,11 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
                     AssertHelper::ctor_string_view(
                         t_164.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         115,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -5657,8 +5772,8 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_10);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_10);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_10);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_10);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -5715,7 +5830,7 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_d61c9(
+            EqHelper::Compare_u8_array_ref::<3>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -5756,7 +5871,11 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
                     AssertHelper::ctor_string_view(
                         t_183.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         116,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -5838,8 +5957,8 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_11);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_11);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_11);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_11);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -5896,7 +6015,7 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_d61c9(
+            EqHelper::Compare_u8_array_ref::<3>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -5937,7 +6056,11 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
                     AssertHelper::ctor_string_view(
                         t_202.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         117,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -6019,8 +6142,8 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_12);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_12);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_12);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_12);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -6077,7 +6200,7 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_d61c9(
+            EqHelper::Compare_u8_array_ref::<3>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -6118,7 +6241,11 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
                     AssertHelper::ctor_string_view(
                         t_221.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         118,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -6200,8 +6327,8 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_13);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_13);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_13);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_13);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -6258,7 +6385,7 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_d61c9(
+            EqHelper::Compare_u8_array_ref::<3>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -6299,7 +6426,11 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
                     AssertHelper::ctor_string_view(
                         t_240.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         119,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -6381,8 +6512,8 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_14);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_14);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_14);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_14);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -6439,7 +6570,7 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_d61c9(
+            EqHelper::Compare_u8_array_ref::<3>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -6480,7 +6611,11 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
                     AssertHelper::ctor_string_view(
                         t_259.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         120,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -6562,8 +6697,8 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_15);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_15);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_15);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_15);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -6620,7 +6755,7 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_d61c9(
+            EqHelper::Compare_u8_array_ref::<3>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -6661,7 +6796,11 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
                     AssertHelper::ctor_string_view(
                         t_278.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         121,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -6753,8 +6892,8 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
                     Decoder::start(&raw const (*this).base.decoder),
                     c"LEB32".as_ptr(),
                 );
-                let value: *mut u32 = get_0_u32_u32(&raw mut parts_16);
-                let length: *mut u32 = get_1_u32_u32(&raw mut parts_16);
+                let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_16);
+                let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_16);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::Compare_u32_u32(
@@ -6811,7 +6950,7 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_883b9(
+                    EqHelper::Compare_u8_array_ref::<4>(
                         &raw mut gtest_ar,
                         c"data".as_ptr(),
                         c"decoder.pc()".as_ptr(),
@@ -6852,9 +6991,10 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
                             AssertHelper::ctor_string_view(
                                 t_297.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                                     __size_: 45,
+                                    _of: std::marker::PhantomData,
                                 },
                                 126,
                                 string::to_string_view({
@@ -6940,8 +7080,8 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_17);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_17);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_17);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_17);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -6998,7 +7138,7 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_d61c9(
+            EqHelper::Compare_u8_array_ref::<3>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -7039,7 +7179,11 @@ impl DecoderTest_ReadU32v_ThreeByte_Test {
                     AssertHelper::ctor_string_view(
                         t_316.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         129,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -7121,7 +7265,7 @@ pub unsafe fn start_DecoderTest_ReadU32v_ThreeByte_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cb6a);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadU32v_ThreeByte".as_ptr(),
@@ -7134,7 +7278,7 @@ pub unsafe fn start_DecoderTest_ReadU32v_ThreeByte_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7143,16 +7287,20 @@ pub unsafe fn start_DecoderTest_ReadU32v_ThreeByte_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_DecoderTest(),
-            SuiteApiResolver_DecoderTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 105,
             ),
-            SuiteApiResolver_DecoderTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 105,
             ),
             unique_ptr_cb6a::release({
-                *t_4.p() = make_unique_bd15();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<DecoderTest_ReadU32v_ThreeByte_Test>>(TestFactoryImpl::<
+                        DecoderTest_ReadU32v_ThreeByte_Test,
+                    >::internal_new_9e539(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7295,8 +7443,8 @@ impl DecoderTest_ReadU32v_FourByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -7353,7 +7501,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -7394,7 +7542,11 @@ impl DecoderTest_ReadU32v_FourByte_Test {
                     AssertHelper::ctor_string_view(
                         t_12.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         133,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -7476,8 +7628,8 @@ impl DecoderTest_ReadU32v_FourByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_2);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_2);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_2);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_2);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -7534,7 +7686,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -7575,7 +7727,11 @@ impl DecoderTest_ReadU32v_FourByte_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         134,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -7657,8 +7813,8 @@ impl DecoderTest_ReadU32v_FourByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_3);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_3);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_3);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_3);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -7715,7 +7871,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -7756,7 +7912,11 @@ impl DecoderTest_ReadU32v_FourByte_Test {
                     AssertHelper::ctor_string_view(
                         t_50.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         135,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -7838,8 +7998,8 @@ impl DecoderTest_ReadU32v_FourByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_4);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_4);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_4);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_4);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -7896,7 +8056,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -7937,7 +8097,11 @@ impl DecoderTest_ReadU32v_FourByte_Test {
                     AssertHelper::ctor_string_view(
                         t_69.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         136,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -8019,8 +8183,8 @@ impl DecoderTest_ReadU32v_FourByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_5);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_5);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_5);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_5);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -8077,7 +8241,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_883b9(
+            EqHelper::Compare_u8_array_ref::<4>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -8118,7 +8282,11 @@ impl DecoderTest_ReadU32v_FourByte_Test {
                     AssertHelper::ctor_string_view(
                         t_88.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         138,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -8200,8 +8368,8 @@ impl DecoderTest_ReadU32v_FourByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_6);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_6);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_6);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_6);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -8258,7 +8426,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_883b9(
+            EqHelper::Compare_u8_array_ref::<4>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -8299,7 +8467,11 @@ impl DecoderTest_ReadU32v_FourByte_Test {
                     AssertHelper::ctor_string_view(
                         t_107.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         139,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -8381,8 +8553,8 @@ impl DecoderTest_ReadU32v_FourByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_7);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_7);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_7);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_7);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -8439,7 +8611,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_883b9(
+            EqHelper::Compare_u8_array_ref::<4>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -8480,7 +8652,11 @@ impl DecoderTest_ReadU32v_FourByte_Test {
                     AssertHelper::ctor_string_view(
                         t_126.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         140,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -8562,8 +8738,8 @@ impl DecoderTest_ReadU32v_FourByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_8);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_8);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_8);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_8);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -8620,7 +8796,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_883b9(
+            EqHelper::Compare_u8_array_ref::<4>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -8661,7 +8837,11 @@ impl DecoderTest_ReadU32v_FourByte_Test {
                     AssertHelper::ctor_string_view(
                         t_145.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         141,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -8743,8 +8923,8 @@ impl DecoderTest_ReadU32v_FourByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_9);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_9);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_9);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_9);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -8801,7 +8981,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_883b9(
+            EqHelper::Compare_u8_array_ref::<4>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -8842,7 +9022,11 @@ impl DecoderTest_ReadU32v_FourByte_Test {
                     AssertHelper::ctor_string_view(
                         t_164.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         142,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -8924,8 +9108,8 @@ impl DecoderTest_ReadU32v_FourByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_10);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_10);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_10);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_10);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -8982,7 +9166,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_883b9(
+            EqHelper::Compare_u8_array_ref::<4>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -9023,7 +9207,11 @@ impl DecoderTest_ReadU32v_FourByte_Test {
                     AssertHelper::ctor_string_view(
                         t_183.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         143,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -9105,8 +9293,8 @@ impl DecoderTest_ReadU32v_FourByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_11);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_11);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_11);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_11);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -9163,7 +9351,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_883b9(
+            EqHelper::Compare_u8_array_ref::<4>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -9204,7 +9392,11 @@ impl DecoderTest_ReadU32v_FourByte_Test {
                     AssertHelper::ctor_string_view(
                         t_202.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         144,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -9286,8 +9478,8 @@ impl DecoderTest_ReadU32v_FourByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_12);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_12);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_12);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_12);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -9344,7 +9536,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_883b9(
+            EqHelper::Compare_u8_array_ref::<4>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -9385,7 +9577,11 @@ impl DecoderTest_ReadU32v_FourByte_Test {
                     AssertHelper::ctor_string_view(
                         t_221.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         145,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -9467,8 +9663,8 @@ impl DecoderTest_ReadU32v_FourByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_13);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_13);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_13);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_13);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -9525,7 +9721,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_883b9(
+            EqHelper::Compare_u8_array_ref::<4>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -9566,7 +9762,11 @@ impl DecoderTest_ReadU32v_FourByte_Test {
                     AssertHelper::ctor_string_view(
                         t_240.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         146,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -9648,8 +9848,8 @@ impl DecoderTest_ReadU32v_FourByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_14);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_14);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_14);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_14);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -9706,7 +9906,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_883b9(
+            EqHelper::Compare_u8_array_ref::<4>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -9747,7 +9947,11 @@ impl DecoderTest_ReadU32v_FourByte_Test {
                     AssertHelper::ctor_string_view(
                         t_259.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         147,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -9829,8 +10033,8 @@ impl DecoderTest_ReadU32v_FourByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_15);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_15);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_15);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_15);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -9887,7 +10091,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_883b9(
+            EqHelper::Compare_u8_array_ref::<4>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -9928,7 +10132,11 @@ impl DecoderTest_ReadU32v_FourByte_Test {
                     AssertHelper::ctor_string_view(
                         t_278.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         148,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -10010,8 +10218,8 @@ impl DecoderTest_ReadU32v_FourByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_16);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_16);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_16);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_16);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -10068,7 +10276,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_883b9(
+            EqHelper::Compare_u8_array_ref::<4>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -10109,7 +10317,11 @@ impl DecoderTest_ReadU32v_FourByte_Test {
                     AssertHelper::ctor_string_view(
                         t_297.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         149,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -10191,8 +10403,8 @@ impl DecoderTest_ReadU32v_FourByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_17);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_17);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_17);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_17);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -10249,7 +10461,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_883b9(
+            EqHelper::Compare_u8_array_ref::<4>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -10290,7 +10502,11 @@ impl DecoderTest_ReadU32v_FourByte_Test {
                     AssertHelper::ctor_string_view(
                         t_316.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         150,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -10372,8 +10588,8 @@ impl DecoderTest_ReadU32v_FourByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_18);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_18);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_18);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_18);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -10430,7 +10646,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_883b9(
+            EqHelper::Compare_u8_array_ref::<4>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -10471,7 +10687,11 @@ impl DecoderTest_ReadU32v_FourByte_Test {
                     AssertHelper::ctor_string_view(
                         t_335.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         151,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -10564,8 +10784,8 @@ impl DecoderTest_ReadU32v_FourByte_Test {
                     Decoder::start(&raw const (*this).base.decoder),
                     c"LEB32".as_ptr(),
                 );
-                let value: *mut u32 = get_0_u32_u32(&raw mut parts_19);
-                let length: *mut u32 = get_1_u32_u32(&raw mut parts_19);
+                let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_19);
+                let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_19);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::Compare_u32_u32(
@@ -10622,7 +10842,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+                    EqHelper::Compare_u8_array_ref::<5>(
                         &raw mut gtest_ar,
                         c"data".as_ptr(),
                         c"decoder.pc()".as_ptr(),
@@ -10663,9 +10883,10 @@ impl DecoderTest_ReadU32v_FourByte_Test {
                             AssertHelper::ctor_string_view(
                                 t_354.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                                     __size_: 45,
+                                    _of: std::marker::PhantomData,
                                 },
                                 156,
                                 string::to_string_view({
@@ -10751,8 +10972,8 @@ impl DecoderTest_ReadU32v_FourByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_20);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_20);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_20);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_20);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -10809,7 +11030,7 @@ impl DecoderTest_ReadU32v_FourByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_883b9(
+            EqHelper::Compare_u8_array_ref::<4>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -10850,7 +11071,11 @@ impl DecoderTest_ReadU32v_FourByte_Test {
                     AssertHelper::ctor_string_view(
                         t_373.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         159,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -10932,7 +11157,7 @@ pub unsafe fn start_DecoderTest_ReadU32v_FourByte_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5243);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadU32v_FourByte".as_ptr(),
@@ -10945,7 +11170,7 @@ pub unsafe fn start_DecoderTest_ReadU32v_FourByte_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -10954,16 +11179,19 @@ pub unsafe fn start_DecoderTest_ReadU32v_FourByte_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_DecoderTest(),
-            SuiteApiResolver_DecoderTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 132,
             ),
-            SuiteApiResolver_DecoderTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 132,
             ),
             unique_ptr_5243::release({
-                *t_4.p() = make_unique_0716();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DecoderTest_ReadU32v_FourByte_Test>>(TestFactoryImpl::<
+                    DecoderTest_ReadU32v_FourByte_Test,
+                >::internal_new_17930(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -11139,8 +11367,8 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -11197,7 +11425,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -11238,7 +11466,11 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
                     AssertHelper::ctor_string_view(
                         t_12.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         163,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -11320,8 +11552,8 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_2);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_2);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_2);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_2);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -11378,7 +11610,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -11419,7 +11651,11 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         164,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -11501,8 +11737,8 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_3);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_3);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_3);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_3);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -11559,7 +11795,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -11600,7 +11836,11 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
                     AssertHelper::ctor_string_view(
                         t_50.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         165,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -11682,8 +11922,8 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_4);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_4);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_4);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_4);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -11740,7 +11980,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -11781,7 +12021,11 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
                     AssertHelper::ctor_string_view(
                         t_69.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         166,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -11863,8 +12107,8 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_5);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_5);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_5);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_5);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -11921,7 +12165,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -11962,7 +12206,11 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
                     AssertHelper::ctor_string_view(
                         t_88.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         168,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -12044,8 +12292,8 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_6);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_6);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_6);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_6);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -12102,7 +12350,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -12143,7 +12391,11 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
                     AssertHelper::ctor_string_view(
                         t_107.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         169,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -12225,8 +12477,8 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_7);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_7);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_7);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_7);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -12283,7 +12535,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -12324,7 +12576,11 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
                     AssertHelper::ctor_string_view(
                         t_126.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         170,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -12406,8 +12662,8 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_8);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_8);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_8);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_8);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -12464,7 +12720,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -12505,7 +12761,11 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
                     AssertHelper::ctor_string_view(
                         t_145.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         171,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -12587,8 +12847,8 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_9);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_9);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_9);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_9);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -12645,7 +12905,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -12686,7 +12946,11 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
                     AssertHelper::ctor_string_view(
                         t_164.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         172,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -12768,8 +13032,8 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_10);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_10);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_10);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_10);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -12826,7 +13090,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -12867,7 +13131,11 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
                     AssertHelper::ctor_string_view(
                         t_183.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         173,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -12949,8 +13217,8 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_11);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_11);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_11);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_11);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -13007,7 +13275,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -13048,7 +13316,11 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
                     AssertHelper::ctor_string_view(
                         t_202.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         174,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -13130,8 +13402,8 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_12);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_12);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_12);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_12);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -13188,7 +13460,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -13229,7 +13501,11 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
                     AssertHelper::ctor_string_view(
                         t_221.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         175,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -13311,8 +13587,8 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_13);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_13);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_13);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_13);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -13369,7 +13645,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -13410,7 +13686,11 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
                     AssertHelper::ctor_string_view(
                         t_240.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         176,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -13492,8 +13772,8 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_14);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_14);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_14);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_14);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -13550,7 +13830,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -13591,7 +13871,11 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
                     AssertHelper::ctor_string_view(
                         t_259.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         177,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -13673,8 +13957,8 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_15);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_15);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_15);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_15);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -13731,7 +14015,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -13772,7 +14056,11 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
                     AssertHelper::ctor_string_view(
                         t_278.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         178,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -13854,8 +14142,8 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_16);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_16);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_16);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_16);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -13912,7 +14200,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -13953,7 +14241,11 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
                     AssertHelper::ctor_string_view(
                         t_297.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         179,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -14035,8 +14327,8 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_17);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_17);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_17);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_17);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -14093,7 +14385,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -14134,7 +14426,11 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
                     AssertHelper::ctor_string_view(
                         t_316.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         180,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -14216,8 +14512,8 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_18);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_18);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_18);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_18);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -14274,7 +14570,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -14315,7 +14611,11 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
                     AssertHelper::ctor_string_view(
                         t_335.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         181,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -14397,8 +14697,8 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_19);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_19);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_19);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_19);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -14455,7 +14755,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -14496,7 +14796,11 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
                     AssertHelper::ctor_string_view(
                         t_354.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         182,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -14578,8 +14882,8 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_20);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_20);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_20);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_20);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -14636,7 +14940,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -14677,7 +14981,11 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
                     AssertHelper::ctor_string_view(
                         t_373.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         183,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -14759,8 +15067,8 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_21);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_21);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_21);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_21);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -14817,7 +15125,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -14858,7 +15166,11 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
                     AssertHelper::ctor_string_view(
                         t_392.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         184,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -14951,8 +15263,8 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
                 Decoder::start(&raw const (*this).base.decoder),
                 c"LEB32".as_ptr(),
             );
-            let value: *mut u32 = get_0_u32_u32(&raw mut parts_22);
-            let length: *mut u32 = get_1_u32_u32(&raw mut parts_22);
+            let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_22);
+            let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_22);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_u32_u32(
@@ -15009,7 +15321,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_3d37e(
+                EqHelper::Compare_u8_array_ref::<6>(
                     &raw mut gtest_ar,
                     c"data".as_ptr(),
                     c"decoder.pc()".as_ptr(),
@@ -15050,9 +15362,10 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
                         AssertHelper::ctor_string_view(
                             t_411.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                                 __size_: 45,
+                                _of: std::marker::PhantomData,
                             },
                             190,
                             string::to_string_view({
@@ -15136,8 +15449,8 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB32".as_ptr(),
         );
-        let value: *mut u32 = get_0_u32_u32(&raw mut parts_23);
-        let length: *mut u32 = get_1_u32_u32(&raw mut parts_23);
+        let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_23);
+        let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_23);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -15194,7 +15507,7 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -15235,7 +15548,11 @@ impl DecoderTest_ReadU32v_FiveByte_Test {
                     AssertHelper::ctor_string_view(
                         t_430.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         193,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -15317,7 +15634,7 @@ pub unsafe fn start_DecoderTest_ReadU32v_FiveByte_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0ff3);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadU32v_FiveByte".as_ptr(),
@@ -15330,7 +15647,7 @@ pub unsafe fn start_DecoderTest_ReadU32v_FiveByte_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -15339,16 +15656,19 @@ pub unsafe fn start_DecoderTest_ReadU32v_FiveByte_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_DecoderTest(),
-            SuiteApiResolver_DecoderTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 162,
             ),
-            SuiteApiResolver_DecoderTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 162,
             ),
             unique_ptr_0ff3::release({
-                *t_4.p() = make_unique_43ab();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DecoderTest_ReadU32v_FiveByte_Test>>(TestFactoryImpl::<
+                    DecoderTest_ReadU32v_FiveByte_Test,
+                >::internal_new_c6ff3(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -15554,7 +15874,7 @@ impl DecoderTest_ReadU32v_various_Test {
         for i in 0..10i32 {
             let x: u32 = 0xCCCCCCCCu32.wrapping_mul(i as u32);
             for width in 0..32i32 {
-                let val: u32 = x.wrapping_shr(width as u32);
+                let val = x.wrapping_shr(width as u32);
                 {
                     let data: [u8; 1] = [(val & ((1i32 << 7) - 1) as u32) as u8];
                     Decoder::Reset_u8_ptr(
@@ -15568,8 +15888,8 @@ impl DecoderTest_ReadU32v_various_Test {
                         Decoder::start(&raw const (*this).base.decoder),
                         c"LEB32".as_ptr(),
                     );
-                    let value: *mut u32 = get_0_u32_u32(&raw mut parts);
-                    let length: *mut u32 = get_1_u32_u32(&raw mut parts);
+                    let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts);
+                    let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts);
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
                         EqHelper::Compare_u32_u32(
@@ -15626,7 +15946,13 @@ impl DecoderTest_ReadU32v_various_Test {
                     }
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
-                        EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_97014(&raw mut gtest_ar, c"data".as_ptr(), c"decoder.pc()".as_ptr(), &raw const data, &Decoder::pc(&raw const (*this).base.decoder));
+                        EqHelper::Compare_u8_array_ref::<1>(
+                            &raw mut gtest_ar,
+                            c"data".as_ptr(),
+                            c"decoder.pc()".as_ptr(),
+                            &raw const data,
+                            &Decoder::pc(&raw const (*this).base.decoder),
+                        );
                         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
                         if !AssertionResult::to_bool(&raw const gtest_ar) {
                             {
@@ -15661,9 +15987,10 @@ impl DecoderTest_ReadU32v_various_Test {
                                 AssertHelper::ctor_string_view(
                                     t_12.p(),
                                     TestPartResult::kNonFatalFailure,
-                                    string_view {
+                                    basic_string_view::<i8, char_traits_i8> {
                                         __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                                         __size_: 45,
+                                        _of: std::marker::PhantomData,
                                     },
                                     202,
                                     string::to_string_view({
@@ -15752,8 +16079,8 @@ impl DecoderTest_ReadU32v_various_Test {
                         Decoder::start(&raw const (*this).base.decoder),
                         c"LEB32".as_ptr(),
                     );
-                    let value: *mut u32 = get_0_u32_u32(&raw mut parts_2);
-                    let length: *mut u32 = get_1_u32_u32(&raw mut parts_2);
+                    let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_2);
+                    let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_2);
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
                         EqHelper::Compare_u32_u32(
@@ -15810,7 +16137,13 @@ impl DecoderTest_ReadU32v_various_Test {
                     }
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
-                        EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_04ff6(&raw mut gtest_ar, c"data".as_ptr(), c"decoder.pc()".as_ptr(), &raw const data, &Decoder::pc(&raw const (*this).base.decoder));
+                        EqHelper::Compare_u8_array_ref::<2>(
+                            &raw mut gtest_ar,
+                            c"data".as_ptr(),
+                            c"decoder.pc()".as_ptr(),
+                            &raw const data,
+                            &Decoder::pc(&raw const (*this).base.decoder),
+                        );
                         let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
                         if !AssertionResult::to_bool(&raw const gtest_ar) {
                             {
@@ -15845,9 +16178,10 @@ impl DecoderTest_ReadU32v_various_Test {
                                 AssertHelper::ctor_string_view(
                                     t_31.p(),
                                     TestPartResult::kNonFatalFailure,
-                                    string_view {
+                                    basic_string_view::<i8, char_traits_i8> {
                                         __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                                         __size_: 45,
+                                        _of: std::marker::PhantomData,
                                     },
                                     203,
                                     string::to_string_view({
@@ -15937,8 +16271,8 @@ impl DecoderTest_ReadU32v_various_Test {
                         Decoder::start(&raw const (*this).base.decoder),
                         c"LEB32".as_ptr(),
                     );
-                    let value: *mut u32 = get_0_u32_u32(&raw mut parts_3);
-                    let length: *mut u32 = get_1_u32_u32(&raw mut parts_3);
+                    let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_3);
+                    let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_3);
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
                         EqHelper::Compare_u32_u32(
@@ -15995,7 +16329,13 @@ impl DecoderTest_ReadU32v_various_Test {
                     }
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
-                        EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_d61c9(&raw mut gtest_ar, c"data".as_ptr(), c"decoder.pc()".as_ptr(), &raw const data, &Decoder::pc(&raw const (*this).base.decoder));
+                        EqHelper::Compare_u8_array_ref::<3>(
+                            &raw mut gtest_ar,
+                            c"data".as_ptr(),
+                            c"decoder.pc()".as_ptr(),
+                            &raw const data,
+                            &Decoder::pc(&raw const (*this).base.decoder),
+                        );
                         let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
                         if !AssertionResult::to_bool(&raw const gtest_ar) {
                             {
@@ -16030,9 +16370,10 @@ impl DecoderTest_ReadU32v_various_Test {
                                 AssertHelper::ctor_string_view(
                                     t_50.p(),
                                     TestPartResult::kNonFatalFailure,
-                                    string_view {
+                                    basic_string_view::<i8, char_traits_i8> {
                                         __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                                         __size_: 45,
+                                        _of: std::marker::PhantomData,
                                     },
                                     204,
                                     string::to_string_view({
@@ -16123,8 +16464,8 @@ impl DecoderTest_ReadU32v_various_Test {
                         Decoder::start(&raw const (*this).base.decoder),
                         c"LEB32".as_ptr(),
                     );
-                    let value: *mut u32 = get_0_u32_u32(&raw mut parts_4);
-                    let length: *mut u32 = get_1_u32_u32(&raw mut parts_4);
+                    let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_4);
+                    let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_4);
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
                         EqHelper::Compare_u32_u32(
@@ -16181,7 +16522,13 @@ impl DecoderTest_ReadU32v_various_Test {
                     }
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
-                        EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_883b9(&raw mut gtest_ar, c"data".as_ptr(), c"decoder.pc()".as_ptr(), &raw const data, &Decoder::pc(&raw const (*this).base.decoder));
+                        EqHelper::Compare_u8_array_ref::<4>(
+                            &raw mut gtest_ar,
+                            c"data".as_ptr(),
+                            c"decoder.pc()".as_ptr(),
+                            &raw const data,
+                            &Decoder::pc(&raw const (*this).base.decoder),
+                        );
                         let _gtest_ar_18 = rt::guard(&raw mut gtest_ar);
                         if !AssertionResult::to_bool(&raw const gtest_ar) {
                             {
@@ -16216,9 +16563,10 @@ impl DecoderTest_ReadU32v_various_Test {
                                 AssertHelper::ctor_string_view(
                                     t_69.p(),
                                     TestPartResult::kNonFatalFailure,
-                                    string_view {
+                                    basic_string_view::<i8, char_traits_i8> {
                                         __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                                         __size_: 45,
+                                        _of: std::marker::PhantomData,
                                     },
                                     205,
                                     string::to_string_view({
@@ -16309,8 +16657,8 @@ impl DecoderTest_ReadU32v_various_Test {
                     Decoder::start(&raw const (*this).base.decoder),
                     c"LEB32".as_ptr(),
                 );
-                let value: *mut u32 = get_0_u32_u32(&raw mut parts_5);
-                let length: *mut u32 = get_1_u32_u32(&raw mut parts_5);
+                let value = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_5);
+                let length = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_5);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::Compare_u32_u32(
@@ -16367,7 +16715,7 @@ impl DecoderTest_ReadU32v_various_Test {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+                    EqHelper::Compare_u8_array_ref::<5>(
                         &raw mut gtest_ar,
                         c"data".as_ptr(),
                         c"decoder.pc()".as_ptr(),
@@ -16408,9 +16756,10 @@ impl DecoderTest_ReadU32v_various_Test {
                             AssertHelper::ctor_string_view(
                                 t_88.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                                     __size_: 45,
+                                    _of: std::marker::PhantomData,
                                 },
                                 206,
                                 string::to_string_view({
@@ -16495,7 +16844,7 @@ pub unsafe fn start_DecoderTest_ReadU32v_various_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dc43);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadU32v_various".as_ptr(),
@@ -16508,7 +16857,7 @@ pub unsafe fn start_DecoderTest_ReadU32v_various_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -16517,16 +16866,19 @@ pub unsafe fn start_DecoderTest_ReadU32v_various_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_DecoderTest(),
-            SuiteApiResolver_DecoderTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 196,
             ),
-            SuiteApiResolver_DecoderTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 196,
             ),
             unique_ptr_dc43::release({
-                *t_4.p() = __Cr_make_unique_c38b_712_fc38b();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DecoderTest_ReadU32v_various_Test>>(TestFactoryImpl::<
+                    DecoderTest_ReadU32v_various_Test,
+                >::internal_new_facd3(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -16593,8 +16945,8 @@ impl DecoderTest_ReadI32v_OneByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"0".as_ptr(), c"value".as_ptr(), &0, value);
@@ -16645,7 +16997,7 @@ impl DecoderTest_ReadI32v_OneByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_97014(
+            EqHelper::Compare_u8_array_ref::<1>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -16686,7 +17038,11 @@ impl DecoderTest_ReadI32v_OneByte_Test {
                     AssertHelper::ctor_string_view(
                         t_12.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         212,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -16768,8 +17124,8 @@ impl DecoderTest_ReadI32v_OneByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_2);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_2);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_2);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_2);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"4".as_ptr(), c"value".as_ptr(), &4, value);
@@ -16820,7 +17176,7 @@ impl DecoderTest_ReadI32v_OneByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_97014(
+            EqHelper::Compare_u8_array_ref::<1>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -16861,7 +17217,11 @@ impl DecoderTest_ReadI32v_OneByte_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         213,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -16943,8 +17303,8 @@ impl DecoderTest_ReadI32v_OneByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_3);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_3);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_3);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_3);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"6".as_ptr(), c"value".as_ptr(), &6, value);
@@ -16995,7 +17355,7 @@ impl DecoderTest_ReadI32v_OneByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_97014(
+            EqHelper::Compare_u8_array_ref::<1>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -17036,7 +17396,11 @@ impl DecoderTest_ReadI32v_OneByte_Test {
                     AssertHelper::ctor_string_view(
                         t_50.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         214,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -17118,8 +17482,8 @@ impl DecoderTest_ReadI32v_OneByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_4);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_4);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_4);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_4);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"9".as_ptr(), c"value".as_ptr(), &9, value);
@@ -17170,7 +17534,7 @@ impl DecoderTest_ReadI32v_OneByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_97014(
+            EqHelper::Compare_u8_array_ref::<1>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -17211,7 +17575,11 @@ impl DecoderTest_ReadI32v_OneByte_Test {
                     AssertHelper::ctor_string_view(
                         t_69.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         215,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -17293,8 +17661,8 @@ impl DecoderTest_ReadI32v_OneByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_5);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_5);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_5);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_5);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"33".as_ptr(), c"value".as_ptr(), &33, value);
@@ -17345,7 +17713,7 @@ impl DecoderTest_ReadI32v_OneByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_97014(
+            EqHelper::Compare_u8_array_ref::<1>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -17386,7 +17754,11 @@ impl DecoderTest_ReadI32v_OneByte_Test {
                     AssertHelper::ctor_string_view(
                         t_88.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         216,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -17468,8 +17840,8 @@ impl DecoderTest_ReadI32v_OneByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_6);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_6);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_6);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_6);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"61".as_ptr(), c"value".as_ptr(), &61, value);
@@ -17520,7 +17892,7 @@ impl DecoderTest_ReadI32v_OneByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_97014(
+            EqHelper::Compare_u8_array_ref::<1>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -17561,7 +17933,11 @@ impl DecoderTest_ReadI32v_OneByte_Test {
                     AssertHelper::ctor_string_view(
                         t_107.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         217,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -17643,8 +18019,8 @@ impl DecoderTest_ReadI32v_OneByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_7);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_7);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_7);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_7);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"63".as_ptr(), c"value".as_ptr(), &63, value);
@@ -17695,7 +18071,7 @@ impl DecoderTest_ReadI32v_OneByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_97014(
+            EqHelper::Compare_u8_array_ref::<1>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -17736,7 +18112,11 @@ impl DecoderTest_ReadI32v_OneByte_Test {
                     AssertHelper::ctor_string_view(
                         t_126.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         218,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -17818,8 +18198,8 @@ impl DecoderTest_ReadI32v_OneByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_8);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_8);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_8);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_8);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"-1".as_ptr(), c"value".as_ptr(), &-1, value);
@@ -17870,7 +18250,7 @@ impl DecoderTest_ReadI32v_OneByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_97014(
+            EqHelper::Compare_u8_array_ref::<1>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -17911,7 +18291,11 @@ impl DecoderTest_ReadI32v_OneByte_Test {
                     AssertHelper::ctor_string_view(
                         t_145.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         220,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -17993,8 +18377,8 @@ impl DecoderTest_ReadI32v_OneByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_9);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_9);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_9);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_9);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"-2".as_ptr(), c"value".as_ptr(), &-2, value);
@@ -18045,7 +18429,7 @@ impl DecoderTest_ReadI32v_OneByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_97014(
+            EqHelper::Compare_u8_array_ref::<1>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -18086,7 +18470,11 @@ impl DecoderTest_ReadI32v_OneByte_Test {
                     AssertHelper::ctor_string_view(
                         t_164.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         221,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -18168,8 +18556,8 @@ impl DecoderTest_ReadI32v_OneByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_10);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_10);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_10);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_10);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"-11".as_ptr(), c"value".as_ptr(), &-11, value);
@@ -18220,7 +18608,7 @@ impl DecoderTest_ReadI32v_OneByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_97014(
+            EqHelper::Compare_u8_array_ref::<1>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -18261,7 +18649,11 @@ impl DecoderTest_ReadI32v_OneByte_Test {
                     AssertHelper::ctor_string_view(
                         t_183.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         222,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -18343,8 +18735,8 @@ impl DecoderTest_ReadI32v_OneByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_11);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_11);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_11);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_11);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"-62".as_ptr(), c"value".as_ptr(), &-62, value);
@@ -18395,7 +18787,7 @@ impl DecoderTest_ReadI32v_OneByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_97014(
+            EqHelper::Compare_u8_array_ref::<1>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -18436,7 +18828,11 @@ impl DecoderTest_ReadI32v_OneByte_Test {
                     AssertHelper::ctor_string_view(
                         t_202.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         223,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -18518,8 +18914,8 @@ impl DecoderTest_ReadI32v_OneByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_12);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_12);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_12);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_12);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"-63".as_ptr(), c"value".as_ptr(), &-63, value);
@@ -18570,7 +18966,7 @@ impl DecoderTest_ReadI32v_OneByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_97014(
+            EqHelper::Compare_u8_array_ref::<1>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -18611,7 +19007,11 @@ impl DecoderTest_ReadI32v_OneByte_Test {
                     AssertHelper::ctor_string_view(
                         t_221.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         224,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -18693,8 +19093,8 @@ impl DecoderTest_ReadI32v_OneByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_13);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_13);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_13);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_13);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"-64".as_ptr(), c"value".as_ptr(), &-64, value);
@@ -18745,7 +19145,7 @@ impl DecoderTest_ReadI32v_OneByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_97014(
+            EqHelper::Compare_u8_array_ref::<1>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -18786,7 +19186,11 @@ impl DecoderTest_ReadI32v_OneByte_Test {
                     AssertHelper::ctor_string_view(
                         t_240.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         225,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -18868,7 +19272,7 @@ pub unsafe fn start_DecoderTest_ReadI32v_OneByte_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_562c);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadI32v_OneByte".as_ptr(),
@@ -18881,7 +19285,7 @@ pub unsafe fn start_DecoderTest_ReadI32v_OneByte_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -18890,16 +19294,19 @@ pub unsafe fn start_DecoderTest_ReadI32v_OneByte_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_DecoderTest(),
-            SuiteApiResolver_DecoderTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 211,
             ),
-            SuiteApiResolver_DecoderTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 211,
             ),
             unique_ptr_562c::release({
-                *t_4.p() = make_unique_7a46();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DecoderTest_ReadI32v_OneByte_Test>>(TestFactoryImpl::<
+                    DecoderTest_ReadI32v_OneByte_Test,
+                >::internal_new_44b1c(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -18992,8 +19399,8 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"0".as_ptr(), c"value".as_ptr(), &0, value);
@@ -19044,7 +19451,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_04ff6(
+            EqHelper::Compare_u8_array_ref::<2>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -19085,7 +19492,11 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
                     AssertHelper::ctor_string_view(
                         t_12.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         229,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -19167,8 +19578,8 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_2);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_2);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_2);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_2);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"9".as_ptr(), c"value".as_ptr(), &9, value);
@@ -19219,7 +19630,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_04ff6(
+            EqHelper::Compare_u8_array_ref::<2>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -19260,7 +19671,11 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         230,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -19342,8 +19757,8 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_3);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_3);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_3);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_3);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"61".as_ptr(), c"value".as_ptr(), &61, value);
@@ -19394,7 +19809,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_04ff6(
+            EqHelper::Compare_u8_array_ref::<2>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -19435,7 +19850,11 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
                     AssertHelper::ctor_string_view(
                         t_50.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         231,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -19517,8 +19936,8 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_4);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_4);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_4);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_4);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"63".as_ptr(), c"value".as_ptr(), &63, value);
@@ -19569,7 +19988,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_04ff6(
+            EqHelper::Compare_u8_array_ref::<2>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -19610,7 +20029,11 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
                     AssertHelper::ctor_string_view(
                         t_69.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         232,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -19692,8 +20115,8 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_5);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_5);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_5);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_5);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"-1".as_ptr(), c"value".as_ptr(), &-1, value);
@@ -19744,7 +20167,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_04ff6(
+            EqHelper::Compare_u8_array_ref::<2>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -19785,7 +20208,11 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
                     AssertHelper::ctor_string_view(
                         t_88.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         234,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -19867,8 +20294,8 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_6);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_6);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_6);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_6);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"-2".as_ptr(), c"value".as_ptr(), &-2, value);
@@ -19919,7 +20346,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_04ff6(
+            EqHelper::Compare_u8_array_ref::<2>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -19960,7 +20387,11 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
                     AssertHelper::ctor_string_view(
                         t_107.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         235,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -20042,8 +20473,8 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_7);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_7);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_7);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_7);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"-63".as_ptr(), c"value".as_ptr(), &-63, value);
@@ -20094,7 +20525,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_04ff6(
+            EqHelper::Compare_u8_array_ref::<2>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -20135,7 +20566,11 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
                     AssertHelper::ctor_string_view(
                         t_126.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         236,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -20217,8 +20652,8 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_8);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_8);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_8);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_8);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"-64".as_ptr(), c"value".as_ptr(), &-64, value);
@@ -20269,7 +20704,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_04ff6(
+            EqHelper::Compare_u8_array_ref::<2>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -20310,7 +20745,11 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
                     AssertHelper::ctor_string_view(
                         t_145.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         237,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -20392,8 +20831,8 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_9);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_9);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_9);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_9);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"-200".as_ptr(), c"value".as_ptr(), &-200, value);
@@ -20444,7 +20883,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_04ff6(
+            EqHelper::Compare_u8_array_ref::<2>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -20485,7 +20924,11 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
                     AssertHelper::ctor_string_view(
                         t_164.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         239,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -20567,8 +21010,8 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_10);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_10);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_10);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_10);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"-1002".as_ptr(), c"value".as_ptr(), &-1002, value);
@@ -20619,7 +21062,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_04ff6(
+            EqHelper::Compare_u8_array_ref::<2>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -20660,7 +21103,11 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
                     AssertHelper::ctor_string_view(
                         t_183.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         240,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -20742,8 +21189,8 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_11);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_11);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_11);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_11);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"-2004".as_ptr(), c"value".as_ptr(), &-2004, value);
@@ -20794,7 +21241,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_04ff6(
+            EqHelper::Compare_u8_array_ref::<2>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -20835,7 +21282,11 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
                     AssertHelper::ctor_string_view(
                         t_202.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         241,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -20917,8 +21368,8 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_12);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_12);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_12);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_12);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"-4077".as_ptr(), c"value".as_ptr(), &-4077, value);
@@ -20969,7 +21420,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_04ff6(
+            EqHelper::Compare_u8_array_ref::<2>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -21010,7 +21461,11 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
                     AssertHelper::ctor_string_view(
                         t_221.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         242,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -21092,8 +21547,8 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_13);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_13);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_13);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_13);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"207".as_ptr(), c"value".as_ptr(), &207, value);
@@ -21144,7 +21599,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_04ff6(
+            EqHelper::Compare_u8_array_ref::<2>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -21185,7 +21640,11 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
                     AssertHelper::ctor_string_view(
                         t_240.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         244,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -21267,8 +21726,8 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_14);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_14);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_14);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_14);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"1009".as_ptr(), c"value".as_ptr(), &1009, value);
@@ -21319,7 +21778,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_04ff6(
+            EqHelper::Compare_u8_array_ref::<2>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -21360,7 +21819,11 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
                     AssertHelper::ctor_string_view(
                         t_259.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         245,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -21442,8 +21905,8 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_15);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_15);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_15);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_15);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"2003".as_ptr(), c"value".as_ptr(), &2003, value);
@@ -21494,7 +21957,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_04ff6(
+            EqHelper::Compare_u8_array_ref::<2>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -21535,7 +21998,11 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
                     AssertHelper::ctor_string_view(
                         t_278.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         246,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -21617,8 +22084,8 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_16);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_16);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_16);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_16);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"4072".as_ptr(), c"value".as_ptr(), &4072, value);
@@ -21669,7 +22136,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_04ff6(
+            EqHelper::Compare_u8_array_ref::<2>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -21710,7 +22177,11 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
                     AssertHelper::ctor_string_view(
                         t_297.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         247,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -21797,8 +22268,8 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
                     Decoder::start(&raw const (*this).base.decoder),
                     c"signed LEB32".as_ptr(),
                 );
-                let value: *mut i32 = get_0_i32_u32(&raw mut parts_17);
-                let length: *mut u32 = get_1_i32_u32(&raw mut parts_17);
+                let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_17);
+                let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_17);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"i".as_ptr(), c"value".as_ptr(), &raw const i, value);
@@ -21849,7 +22320,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_04ff6(
+                    EqHelper::Compare_u8_array_ref::<2>(
                         &raw mut gtest_ar,
                         c"data".as_ptr(),
                         c"decoder.pc()".as_ptr(),
@@ -21890,9 +22361,10 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
                             AssertHelper::ctor_string_view(
                                 t_316.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                                     __size_: 45,
+                                    _of: std::marker::PhantomData,
                                 },
                                 251,
                                 string::to_string_view({
@@ -21983,8 +22455,8 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
                     Decoder::start(&raw const (*this).base.decoder),
                     c"signed LEB32".as_ptr(),
                 );
-                let value: *mut i32 = get_0_i32_u32(&raw mut parts_18);
-                let length: *mut u32 = get_1_i32_u32(&raw mut parts_18);
+                let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_18);
+                let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_18);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"i".as_ptr(), c"value".as_ptr(), &raw const i, value);
@@ -22035,7 +22507,7 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_04ff6(
+                    EqHelper::Compare_u8_array_ref::<2>(
                         &raw mut gtest_ar,
                         c"data".as_ptr(),
                         c"decoder.pc()".as_ptr(),
@@ -22076,9 +22548,10 @@ impl DecoderTest_ReadI32v_TwoByte_Test {
                             AssertHelper::ctor_string_view(
                                 t_335.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                                     __size_: 45,
+                                    _of: std::marker::PhantomData,
                                 },
                                 256,
                                 string::to_string_view({
@@ -22164,7 +22637,7 @@ pub unsafe fn start_DecoderTest_ReadI32v_TwoByte_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4e2f);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadI32v_TwoByte".as_ptr(),
@@ -22177,7 +22650,7 @@ pub unsafe fn start_DecoderTest_ReadI32v_TwoByte_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -22186,16 +22659,19 @@ pub unsafe fn start_DecoderTest_ReadI32v_TwoByte_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_DecoderTest(),
-            SuiteApiResolver_DecoderTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 228,
             ),
-            SuiteApiResolver_DecoderTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 228,
             ),
             unique_ptr_4e2f::release({
-                *t_4.p() = make_unique_3ac6();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DecoderTest_ReadI32v_TwoByte_Test>>(TestFactoryImpl::<
+                    DecoderTest_ReadI32v_TwoByte_Test,
+                >::internal_new_cd857(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -22310,8 +22786,8 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"0".as_ptr(), c"value".as_ptr(), &0, value);
@@ -22362,7 +22838,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_d61c9(
+            EqHelper::Compare_u8_array_ref::<3>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -22403,7 +22879,11 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
                     AssertHelper::ctor_string_view(
                         t_12.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         261,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -22485,8 +22965,8 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_2);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_2);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_2);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_2);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"9".as_ptr(), c"value".as_ptr(), &9, value);
@@ -22537,7 +23017,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_d61c9(
+            EqHelper::Compare_u8_array_ref::<3>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -22578,7 +23058,11 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         262,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -22660,8 +23144,8 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_3);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_3);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_3);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_3);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"61".as_ptr(), c"value".as_ptr(), &61, value);
@@ -22712,7 +23196,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_d61c9(
+            EqHelper::Compare_u8_array_ref::<3>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -22753,7 +23237,11 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
                     AssertHelper::ctor_string_view(
                         t_50.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         263,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -22835,8 +23323,8 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_4);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_4);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_4);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_4);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"63".as_ptr(), c"value".as_ptr(), &63, value);
@@ -22887,7 +23375,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_d61c9(
+            EqHelper::Compare_u8_array_ref::<3>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -22928,7 +23416,11 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
                     AssertHelper::ctor_string_view(
                         t_69.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         264,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -23010,8 +23502,8 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_5);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_5);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_5);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_5);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"-1".as_ptr(), c"value".as_ptr(), &-1, value);
@@ -23062,7 +23554,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_d61c9(
+            EqHelper::Compare_u8_array_ref::<3>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -23103,7 +23595,11 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
                     AssertHelper::ctor_string_view(
                         t_88.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         266,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -23185,8 +23681,8 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_6);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_6);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_6);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_6);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"-2".as_ptr(), c"value".as_ptr(), &-2, value);
@@ -23237,7 +23733,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_d61c9(
+            EqHelper::Compare_u8_array_ref::<3>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -23278,7 +23774,11 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
                     AssertHelper::ctor_string_view(
                         t_107.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         267,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -23360,8 +23860,8 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_7);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_7);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_7);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_7);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"-63".as_ptr(), c"value".as_ptr(), &-63, value);
@@ -23412,7 +23912,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_d61c9(
+            EqHelper::Compare_u8_array_ref::<3>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -23453,7 +23953,11 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
                     AssertHelper::ctor_string_view(
                         t_126.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         268,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -23535,8 +24039,8 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_8);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_8);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_8);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_8);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"-64".as_ptr(), c"value".as_ptr(), &-64, value);
@@ -23587,7 +24091,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_d61c9(
+            EqHelper::Compare_u8_array_ref::<3>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -23628,7 +24132,11 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
                     AssertHelper::ctor_string_view(
                         t_145.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         269,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -23710,8 +24218,8 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_9);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_9);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_9);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_9);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"-207".as_ptr(), c"value".as_ptr(), &-207, value);
@@ -23762,7 +24270,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_d61c9(
+            EqHelper::Compare_u8_array_ref::<3>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -23803,7 +24311,11 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
                     AssertHelper::ctor_string_view(
                         t_164.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         271,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -23885,8 +24397,8 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_10);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_10);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_10);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_10);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"-1012".as_ptr(), c"value".as_ptr(), &-1012, value);
@@ -23937,7 +24449,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_d61c9(
+            EqHelper::Compare_u8_array_ref::<3>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -23978,7 +24490,11 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
                     AssertHelper::ctor_string_view(
                         t_183.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         272,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -24060,8 +24576,8 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_11);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_11);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_11);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_11);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"-4067".as_ptr(), c"value".as_ptr(), &-4067, value);
@@ -24112,7 +24628,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_d61c9(
+            EqHelper::Compare_u8_array_ref::<3>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -24153,7 +24669,11 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
                     AssertHelper::ctor_string_view(
                         t_202.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         273,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -24235,8 +24755,8 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_12);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_12);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_12);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_12);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"-14067".as_ptr(), c"value".as_ptr(), &-14067, value);
@@ -24287,7 +24807,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_d61c9(
+            EqHelper::Compare_u8_array_ref::<3>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -24328,7 +24848,11 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
                     AssertHelper::ctor_string_view(
                         t_221.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         274,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -24410,8 +24934,8 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_13);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_13);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_13);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_13);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"-234061".as_ptr(), c"value".as_ptr(), &-234061, value);
@@ -24462,7 +24986,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_d61c9(
+            EqHelper::Compare_u8_array_ref::<3>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -24503,7 +25027,11 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
                     AssertHelper::ctor_string_view(
                         t_240.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         275,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -24585,8 +25113,8 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_14);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_14);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_14);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_14);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"237".as_ptr(), c"value".as_ptr(), &237, value);
@@ -24637,7 +25165,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_d61c9(
+            EqHelper::Compare_u8_array_ref::<3>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -24678,7 +25206,11 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
                     AssertHelper::ctor_string_view(
                         t_259.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         277,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -24760,8 +25292,8 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_15);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_15);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_15);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_15);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"1309".as_ptr(), c"value".as_ptr(), &1309, value);
@@ -24812,7 +25344,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_d61c9(
+            EqHelper::Compare_u8_array_ref::<3>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -24853,7 +25385,11 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
                     AssertHelper::ctor_string_view(
                         t_278.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         278,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -24935,8 +25471,8 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_16);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_16);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_16);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_16);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"4372".as_ptr(), c"value".as_ptr(), &4372, value);
@@ -24987,7 +25523,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_d61c9(
+            EqHelper::Compare_u8_array_ref::<3>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -25028,7 +25564,11 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
                     AssertHelper::ctor_string_view(
                         t_297.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         279,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -25110,8 +25650,8 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_17);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_17);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_17);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_17);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"64372".as_ptr(), c"value".as_ptr(), &64372, value);
@@ -25162,7 +25702,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_d61c9(
+            EqHelper::Compare_u8_array_ref::<3>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -25203,7 +25743,11 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
                     AssertHelper::ctor_string_view(
                         t_316.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         280,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -25285,8 +25829,8 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_18);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_18);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_18);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_18);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"374372".as_ptr(), c"value".as_ptr(), &374372, value);
@@ -25337,7 +25881,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_d61c9(
+            EqHelper::Compare_u8_array_ref::<3>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -25378,7 +25922,11 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
                     AssertHelper::ctor_string_view(
                         t_335.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         281,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -25469,8 +26017,8 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
                     Decoder::start(&raw const (*this).base.decoder),
                     c"signed LEB32".as_ptr(),
                 );
-                let value: *mut i32 = get_0_i32_u32(&raw mut parts_19);
-                let length: *mut u32 = get_1_i32_u32(&raw mut parts_19);
+                let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_19);
+                let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_19);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"i".as_ptr(), c"value".as_ptr(), &raw const i, value);
@@ -25521,7 +26069,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_d61c9(
+                    EqHelper::Compare_u8_array_ref::<3>(
                         &raw mut gtest_ar,
                         c"data".as_ptr(),
                         c"decoder.pc()".as_ptr(),
@@ -25562,9 +26110,10 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
                             AssertHelper::ctor_string_view(
                                 t_354.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                                     __size_: 45,
+                                    _of: std::marker::PhantomData,
                                 },
                                 285,
                                 string::to_string_view({
@@ -25659,8 +26208,8 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
                     Decoder::start(&raw const (*this).base.decoder),
                     c"signed LEB32".as_ptr(),
                 );
-                let value: *mut i32 = get_0_i32_u32(&raw mut parts_20);
-                let length: *mut u32 = get_1_i32_u32(&raw mut parts_20);
+                let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_20);
+                let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_20);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"i".as_ptr(), c"value".as_ptr(), &raw const i, value);
@@ -25711,7 +26260,7 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_d61c9(
+                    EqHelper::Compare_u8_array_ref::<3>(
                         &raw mut gtest_ar,
                         c"data".as_ptr(),
                         c"decoder.pc()".as_ptr(),
@@ -25752,9 +26301,10 @@ impl DecoderTest_ReadI32v_ThreeByte_Test {
                             AssertHelper::ctor_string_view(
                                 t_373.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                                     __size_: 45,
+                                    _of: std::marker::PhantomData,
                                 },
                                 290,
                                 string::to_string_view({
@@ -25840,7 +26390,7 @@ pub unsafe fn start_DecoderTest_ReadI32v_ThreeByte_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3881);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadI32v_ThreeByte".as_ptr(),
@@ -25853,7 +26403,7 @@ pub unsafe fn start_DecoderTest_ReadI32v_ThreeByte_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -25862,16 +26412,20 @@ pub unsafe fn start_DecoderTest_ReadI32v_ThreeByte_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_DecoderTest(),
-            SuiteApiResolver_DecoderTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 260,
             ),
-            SuiteApiResolver_DecoderTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 260,
             ),
             unique_ptr_3881::release({
-                *t_4.p() = make_unique_fb4d();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<DecoderTest_ReadI32v_ThreeByte_Test>>(TestFactoryImpl::<
+                        DecoderTest_ReadI32v_ThreeByte_Test,
+                    >::internal_new_356d1(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -26046,8 +26600,8 @@ impl DecoderTest_ReadI32v_FourByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"0".as_ptr(), c"value".as_ptr(), &0, value);
@@ -26098,7 +26652,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_883b9(
+            EqHelper::Compare_u8_array_ref::<4>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -26139,7 +26693,11 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                     AssertHelper::ctor_string_view(
                         t_12.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         295,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -26221,8 +26779,8 @@ impl DecoderTest_ReadI32v_FourByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_2);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_2);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_2);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_2);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"9".as_ptr(), c"value".as_ptr(), &9, value);
@@ -26273,7 +26831,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_883b9(
+            EqHelper::Compare_u8_array_ref::<4>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -26314,7 +26872,11 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         296,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -26396,8 +26958,8 @@ impl DecoderTest_ReadI32v_FourByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_3);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_3);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_3);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_3);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"61".as_ptr(), c"value".as_ptr(), &61, value);
@@ -26448,7 +27010,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_883b9(
+            EqHelper::Compare_u8_array_ref::<4>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -26489,7 +27051,11 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                     AssertHelper::ctor_string_view(
                         t_50.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         297,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -26571,8 +27137,8 @@ impl DecoderTest_ReadI32v_FourByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_4);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_4);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_4);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_4);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"63".as_ptr(), c"value".as_ptr(), &63, value);
@@ -26623,7 +27189,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_883b9(
+            EqHelper::Compare_u8_array_ref::<4>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -26664,7 +27230,11 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                     AssertHelper::ctor_string_view(
                         t_69.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         298,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -26746,8 +27316,8 @@ impl DecoderTest_ReadI32v_FourByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_5);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_5);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_5);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_5);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"-1".as_ptr(), c"value".as_ptr(), &-1, value);
@@ -26798,7 +27368,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_883b9(
+            EqHelper::Compare_u8_array_ref::<4>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -26839,7 +27409,11 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                     AssertHelper::ctor_string_view(
                         t_88.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         300,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -26921,8 +27495,8 @@ impl DecoderTest_ReadI32v_FourByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_6);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_6);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_6);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_6);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"-2".as_ptr(), c"value".as_ptr(), &-2, value);
@@ -26973,7 +27547,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_883b9(
+            EqHelper::Compare_u8_array_ref::<4>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -27014,7 +27588,11 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                     AssertHelper::ctor_string_view(
                         t_107.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         301,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -27096,8 +27674,8 @@ impl DecoderTest_ReadI32v_FourByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_7);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_7);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_7);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_7);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"-63".as_ptr(), c"value".as_ptr(), &-63, value);
@@ -27148,7 +27726,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_883b9(
+            EqHelper::Compare_u8_array_ref::<4>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -27189,7 +27767,11 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                     AssertHelper::ctor_string_view(
                         t_126.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         302,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -27271,8 +27853,8 @@ impl DecoderTest_ReadI32v_FourByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_8);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_8);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_8);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_8);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"-64".as_ptr(), c"value".as_ptr(), &-64, value);
@@ -27323,7 +27905,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_883b9(
+            EqHelper::Compare_u8_array_ref::<4>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -27364,7 +27946,11 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                     AssertHelper::ctor_string_view(
                         t_145.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         303,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -27446,8 +28032,8 @@ impl DecoderTest_ReadI32v_FourByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_9);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_9);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_9);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_9);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"-267".as_ptr(), c"value".as_ptr(), &-267, value);
@@ -27498,7 +28084,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_883b9(
+            EqHelper::Compare_u8_array_ref::<4>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -27539,7 +28125,11 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                     AssertHelper::ctor_string_view(
                         t_164.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         305,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -27621,8 +28211,8 @@ impl DecoderTest_ReadI32v_FourByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_10);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_10);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_10);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_10);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"-1612".as_ptr(), c"value".as_ptr(), &-1612, value);
@@ -27673,7 +28263,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_883b9(
+            EqHelper::Compare_u8_array_ref::<4>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -27714,7 +28304,11 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                     AssertHelper::ctor_string_view(
                         t_183.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         306,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -27796,8 +28390,8 @@ impl DecoderTest_ReadI32v_FourByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_11);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_11);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_11);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_11);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"-4667".as_ptr(), c"value".as_ptr(), &-4667, value);
@@ -27848,7 +28442,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_883b9(
+            EqHelper::Compare_u8_array_ref::<4>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -27889,7 +28483,11 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                     AssertHelper::ctor_string_view(
                         t_202.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         307,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -27971,8 +28569,8 @@ impl DecoderTest_ReadI32v_FourByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_12);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_12);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_12);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_12);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"-16067".as_ptr(), c"value".as_ptr(), &-16067, value);
@@ -28023,7 +28621,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_883b9(
+            EqHelper::Compare_u8_array_ref::<4>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -28064,7 +28662,11 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                     AssertHelper::ctor_string_view(
                         t_221.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         308,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -28146,8 +28748,8 @@ impl DecoderTest_ReadI32v_FourByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_13);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_13);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_13);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_13);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"-264061".as_ptr(), c"value".as_ptr(), &-264061, value);
@@ -28198,7 +28800,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_883b9(
+            EqHelper::Compare_u8_array_ref::<4>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -28239,7 +28841,11 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                     AssertHelper::ctor_string_view(
                         t_240.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         309,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -28321,8 +28927,8 @@ impl DecoderTest_ReadI32v_FourByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_14);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_14);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_14);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_14);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"-1264061".as_ptr(), c"value".as_ptr(), &-1264061, value);
@@ -28373,7 +28979,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_883b9(
+            EqHelper::Compare_u8_array_ref::<4>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -28414,7 +29020,11 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                     AssertHelper::ctor_string_view(
                         t_259.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         310,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -28496,8 +29106,8 @@ impl DecoderTest_ReadI32v_FourByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_15);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_15);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_15);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_15);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"-6264061".as_ptr(), c"value".as_ptr(), &-6264061, value);
@@ -28548,7 +29158,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_883b9(
+            EqHelper::Compare_u8_array_ref::<4>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -28589,7 +29199,11 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                     AssertHelper::ctor_string_view(
                         t_278.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         311,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -28671,8 +29285,8 @@ impl DecoderTest_ReadI32v_FourByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_16);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_16);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_16);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_16);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"-8264061".as_ptr(), c"value".as_ptr(), &-8264061, value);
@@ -28723,7 +29337,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_883b9(
+            EqHelper::Compare_u8_array_ref::<4>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -28764,7 +29378,11 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                     AssertHelper::ctor_string_view(
                         t_297.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         312,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -28846,8 +29464,8 @@ impl DecoderTest_ReadI32v_FourByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_17);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_17);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_17);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_17);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"277".as_ptr(), c"value".as_ptr(), &277, value);
@@ -28898,7 +29516,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_883b9(
+            EqHelper::Compare_u8_array_ref::<4>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -28939,7 +29557,11 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                     AssertHelper::ctor_string_view(
                         t_316.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         314,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -29021,8 +29643,8 @@ impl DecoderTest_ReadI32v_FourByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_18);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_18);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_18);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_18);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"1709".as_ptr(), c"value".as_ptr(), &1709, value);
@@ -29073,7 +29695,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_883b9(
+            EqHelper::Compare_u8_array_ref::<4>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -29114,7 +29736,11 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                     AssertHelper::ctor_string_view(
                         t_335.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         315,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -29196,8 +29822,8 @@ impl DecoderTest_ReadI32v_FourByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_19);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_19);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_19);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_19);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"4772".as_ptr(), c"value".as_ptr(), &4772, value);
@@ -29248,7 +29874,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_883b9(
+            EqHelper::Compare_u8_array_ref::<4>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -29289,7 +29915,11 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                     AssertHelper::ctor_string_view(
                         t_354.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         316,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -29371,8 +30001,8 @@ impl DecoderTest_ReadI32v_FourByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_20);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_20);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_20);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_20);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"67372".as_ptr(), c"value".as_ptr(), &67372, value);
@@ -29423,7 +30053,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_883b9(
+            EqHelper::Compare_u8_array_ref::<4>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -29464,7 +30094,11 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                     AssertHelper::ctor_string_view(
                         t_373.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         317,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -29546,8 +30180,8 @@ impl DecoderTest_ReadI32v_FourByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_21);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_21);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_21);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_21);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"374372".as_ptr(), c"value".as_ptr(), &374372, value);
@@ -29598,7 +30232,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_883b9(
+            EqHelper::Compare_u8_array_ref::<4>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -29639,7 +30273,11 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                     AssertHelper::ctor_string_view(
                         t_392.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         318,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -29721,8 +30359,8 @@ impl DecoderTest_ReadI32v_FourByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_22);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_22);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_22);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_22);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"2374372".as_ptr(), c"value".as_ptr(), &2374372, value);
@@ -29773,7 +30411,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_883b9(
+            EqHelper::Compare_u8_array_ref::<4>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -29814,7 +30452,11 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                     AssertHelper::ctor_string_view(
                         t_411.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         319,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -29896,8 +30538,8 @@ impl DecoderTest_ReadI32v_FourByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_23);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_23);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_23);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_23);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"7374372".as_ptr(), c"value".as_ptr(), &7374372, value);
@@ -29948,7 +30590,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_883b9(
+            EqHelper::Compare_u8_array_ref::<4>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -29989,7 +30631,11 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                     AssertHelper::ctor_string_view(
                         t_430.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         320,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -30071,8 +30717,8 @@ impl DecoderTest_ReadI32v_FourByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_24);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_24);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_24);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_24);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"9374372".as_ptr(), c"value".as_ptr(), &9374372, value);
@@ -30123,7 +30769,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_883b9(
+            EqHelper::Compare_u8_array_ref::<4>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -30164,7 +30810,11 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                     AssertHelper::ctor_string_view(
                         t_449.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         321,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -30256,8 +30906,8 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                     Decoder::start(&raw const (*this).base.decoder),
                     c"signed LEB32".as_ptr(),
                 );
-                let value: *mut i32 = get_0_i32_u32(&raw mut parts_25);
-                let length: *mut u32 = get_1_i32_u32(&raw mut parts_25);
+                let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_25);
+                let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_25);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"i".as_ptr(), c"value".as_ptr(), &raw const i, value);
@@ -30308,7 +30958,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_883b9(
+                    EqHelper::Compare_u8_array_ref::<4>(
                         &raw mut gtest_ar,
                         c"data".as_ptr(),
                         c"decoder.pc()".as_ptr(),
@@ -30349,9 +30999,10 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                             AssertHelper::ctor_string_view(
                                 t_468.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                                     __size_: 45,
+                                    _of: std::marker::PhantomData,
                                 },
                                 325,
                                 string::to_string_view({
@@ -30447,8 +31098,8 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                     Decoder::start(&raw const (*this).base.decoder),
                     c"signed LEB32".as_ptr(),
                 );
-                let value: *mut i32 = get_0_i32_u32(&raw mut parts_26);
-                let length: *mut u32 = get_1_i32_u32(&raw mut parts_26);
+                let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_26);
+                let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_26);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"i".as_ptr(), c"value".as_ptr(), &raw const i, value);
@@ -30499,7 +31150,7 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_883b9(
+                    EqHelper::Compare_u8_array_ref::<4>(
                         &raw mut gtest_ar,
                         c"data".as_ptr(),
                         c"decoder.pc()".as_ptr(),
@@ -30540,9 +31191,10 @@ impl DecoderTest_ReadI32v_FourByte_Test {
                             AssertHelper::ctor_string_view(
                                 t_487.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                                     __size_: 45,
+                                    _of: std::marker::PhantomData,
                                 },
                                 330,
                                 string::to_string_view({
@@ -30628,7 +31280,7 @@ pub unsafe fn start_DecoderTest_ReadI32v_FourByte_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_90c4_590c4);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadI32v_FourByte".as_ptr(),
@@ -30641,7 +31293,7 @@ pub unsafe fn start_DecoderTest_ReadI32v_FourByte_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -30650,16 +31302,19 @@ pub unsafe fn start_DecoderTest_ReadI32v_FourByte_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_DecoderTest(),
-            SuiteApiResolver_DecoderTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 294,
             ),
-            SuiteApiResolver_DecoderTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 294,
             ),
             __Cr_unique_ptr_90c4_590c4::release({
-                *t_4.p() = make_unique_58c3();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DecoderTest_ReadI32v_FourByte_Test>>(TestFactoryImpl::<
+                    DecoderTest_ReadI32v_FourByte_Test,
+                >::internal_new_83c5c(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -30894,8 +31549,8 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"0".as_ptr(), c"value".as_ptr(), &0, value);
@@ -30946,7 +31601,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -30987,7 +31642,11 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                     AssertHelper::ctor_string_view(
                         t_12.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         335,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -31069,8 +31728,8 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_2);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_2);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_2);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_2);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"16".as_ptr(), c"value".as_ptr(), &16, value);
@@ -31121,7 +31780,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -31162,7 +31821,11 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         336,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -31244,8 +31907,8 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_3);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_3);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_3);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_3);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"94".as_ptr(), c"value".as_ptr(), &94, value);
@@ -31296,7 +31959,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -31337,7 +32000,11 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                     AssertHelper::ctor_string_view(
                         t_50.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         337,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -31419,8 +32086,8 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_4);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_4);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_4);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_4);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"127".as_ptr(), c"value".as_ptr(), &127, value);
@@ -31471,7 +32138,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -31512,7 +32179,11 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                     AssertHelper::ctor_string_view(
                         t_69.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         338,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -31594,8 +32265,8 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_5);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_5);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_5);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_5);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"-1".as_ptr(), c"value".as_ptr(), &-1, value);
@@ -31646,7 +32317,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -31687,7 +32358,11 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                     AssertHelper::ctor_string_view(
                         t_88.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         340,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -31769,8 +32444,8 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_6);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_6);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_6);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_6);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"-2".as_ptr(), c"value".as_ptr(), &-2, value);
@@ -31821,7 +32496,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -31862,7 +32537,11 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                     AssertHelper::ctor_string_view(
                         t_107.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         341,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -31944,8 +32623,8 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_7);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_7);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_7);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_7);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"-63".as_ptr(), c"value".as_ptr(), &-63, value);
@@ -31996,7 +32675,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -32037,7 +32716,11 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                     AssertHelper::ctor_string_view(
                         t_126.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         342,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -32119,8 +32802,8 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_8);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_8);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_8);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_8);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"-64".as_ptr(), c"value".as_ptr(), &-64, value);
@@ -32171,7 +32854,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -32212,7 +32895,11 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                     AssertHelper::ctor_string_view(
                         t_145.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         343,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -32294,8 +32981,8 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_9);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_9);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_9);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_9);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"-257".as_ptr(), c"value".as_ptr(), &-257, value);
@@ -32346,7 +33033,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -32387,7 +33074,11 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                     AssertHelper::ctor_string_view(
                         t_164.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         345,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -32469,8 +33160,8 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_10);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_10);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_10);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_10);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"-1512".as_ptr(), c"value".as_ptr(), &-1512, value);
@@ -32521,7 +33212,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -32562,7 +33253,11 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                     AssertHelper::ctor_string_view(
                         t_183.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         346,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -32644,8 +33339,8 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_11);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_11);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_11);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_11);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"-4567".as_ptr(), c"value".as_ptr(), &-4567, value);
@@ -32696,7 +33391,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -32737,7 +33432,11 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                     AssertHelper::ctor_string_view(
                         t_202.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         347,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -32819,8 +33518,8 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_12);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_12);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_12);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_12);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"-15067".as_ptr(), c"value".as_ptr(), &-15067, value);
@@ -32871,7 +33570,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -32912,7 +33611,11 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                     AssertHelper::ctor_string_view(
                         t_221.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         348,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -32994,8 +33697,8 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_13);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_13);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_13);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_13);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"-254061".as_ptr(), c"value".as_ptr(), &-254061, value);
@@ -33046,7 +33749,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -33087,7 +33790,11 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                     AssertHelper::ctor_string_view(
                         t_240.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         349,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -33169,8 +33876,8 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_14);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_14);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_14);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_14);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"-1364061".as_ptr(), c"value".as_ptr(), &-1364061, value);
@@ -33221,7 +33928,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -33262,7 +33969,11 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                     AssertHelper::ctor_string_view(
                         t_259.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         350,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -33344,8 +34055,8 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_15);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_15);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_15);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_15);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"-6364061".as_ptr(), c"value".as_ptr(), &-6364061, value);
@@ -33396,7 +34107,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -33437,7 +34148,11 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                     AssertHelper::ctor_string_view(
                         t_278.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         351,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -33519,8 +34234,8 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_16);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_16);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_16);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_16);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"-8364061".as_ptr(), c"value".as_ptr(), &-8364061, value);
@@ -33571,7 +34286,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -33612,7 +34327,11 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                     AssertHelper::ctor_string_view(
                         t_297.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         352,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -33694,8 +34413,8 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_17);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_17);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_17);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_17);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"-28364061".as_ptr(), c"value".as_ptr(), &-28364061, value);
@@ -33746,7 +34465,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -33787,7 +34506,11 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                     AssertHelper::ctor_string_view(
                         t_316.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         353,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -33869,8 +34592,8 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_18);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_18);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_18);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_18);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"-228364061".as_ptr(), c"value".as_ptr(), &-228364061, value);
@@ -33921,7 +34644,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -33962,7 +34685,11 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                     AssertHelper::ctor_string_view(
                         t_335.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         354,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -34044,8 +34771,8 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_19);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_19);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_19);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_19);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"227".as_ptr(), c"value".as_ptr(), &227, value);
@@ -34096,7 +34823,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -34137,7 +34864,11 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                     AssertHelper::ctor_string_view(
                         t_354.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         356,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -34219,8 +34950,8 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_20);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_20);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_20);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_20);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"1209".as_ptr(), c"value".as_ptr(), &1209, value);
@@ -34271,7 +35002,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -34312,7 +35043,11 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                     AssertHelper::ctor_string_view(
                         t_373.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         357,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -34394,8 +35129,8 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_21);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_21);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_21);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_21);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"4272".as_ptr(), c"value".as_ptr(), &4272, value);
@@ -34446,7 +35181,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -34487,7 +35222,11 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                     AssertHelper::ctor_string_view(
                         t_392.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         358,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -34569,8 +35308,8 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_22);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_22);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_22);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_22);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"62372".as_ptr(), c"value".as_ptr(), &62372, value);
@@ -34621,7 +35360,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -34662,7 +35401,11 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                     AssertHelper::ctor_string_view(
                         t_411.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         359,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -34744,8 +35487,8 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_23);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_23);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_23);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_23);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"324372".as_ptr(), c"value".as_ptr(), &324372, value);
@@ -34796,7 +35539,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -34837,7 +35580,11 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                     AssertHelper::ctor_string_view(
                         t_430.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         360,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -34919,8 +35666,8 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_24);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_24);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_24);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_24);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"2274372".as_ptr(), c"value".as_ptr(), &2274372, value);
@@ -34971,7 +35718,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -35012,7 +35759,11 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                     AssertHelper::ctor_string_view(
                         t_449.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         361,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -35094,8 +35845,8 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_25);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_25);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_25);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_25);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"7274372".as_ptr(), c"value".as_ptr(), &7274372, value);
@@ -35146,7 +35897,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -35187,7 +35938,11 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                     AssertHelper::ctor_string_view(
                         t_468.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         362,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -35269,8 +36024,8 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_26);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_26);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_26);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_26);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"9274372".as_ptr(), c"value".as_ptr(), &9274372, value);
@@ -35321,7 +36076,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -35362,7 +36117,11 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                     AssertHelper::ctor_string_view(
                         t_487.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         363,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -35444,8 +36203,8 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_27);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_27);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_27);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_27);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"42374372".as_ptr(), c"value".as_ptr(), &42374372, value);
@@ -35496,7 +36255,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -35537,7 +36296,11 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                     AssertHelper::ctor_string_view(
                         t_506.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         364,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -35619,8 +36382,8 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let value: *mut i32 = get_0_i32_u32(&raw mut parts_28);
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts_28);
+        let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_28);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_28);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"429374372".as_ptr(), c"value".as_ptr(), &429374372, value);
@@ -35671,7 +36434,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+            EqHelper::Compare_u8_array_ref::<5>(
                 &raw mut gtest_ar,
                 c"data".as_ptr(),
                 c"decoder.pc()".as_ptr(),
@@ -35712,7 +36475,11 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                     AssertHelper::ctor_string_view(
                         t_525.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         365,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -35783,7 +36550,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                 }
             }
         }
-        let min: i32 = kMinInt;
+        let min = kMinInt;
         let mut i = min;
         while i < min.wrapping_add(10) {
             {
@@ -35805,8 +36572,8 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                     Decoder::start(&raw const (*this).base.decoder),
                     c"signed LEB32".as_ptr(),
                 );
-                let value: *mut i32 = get_0_i32_u32(&raw mut parts_29);
-                let length: *mut u32 = get_1_i32_u32(&raw mut parts_29);
+                let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_29);
+                let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_29);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"i".as_ptr(), c"value".as_ptr(), &raw const i, value);
@@ -35857,7 +36624,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+                    EqHelper::Compare_u8_array_ref::<5>(
                         &raw mut gtest_ar,
                         c"data".as_ptr(),
                         c"decoder.pc()".as_ptr(),
@@ -35898,9 +36665,10 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                             AssertHelper::ctor_string_view(
                                 t_544.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                                     __size_: 45,
+                                    _of: std::marker::PhantomData,
                                 },
                                 369,
                                 string::to_string_view({
@@ -35975,7 +36743,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
             }
             i = i.wrapping_add(1);
         }
-        let max: i32 = kMaxInt;
+        let max = kMaxInt;
         let mut i = max;
         while i > max.wrapping_sub(10) {
             {
@@ -35997,8 +36765,8 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                     Decoder::start(&raw const (*this).base.decoder),
                     c"signed LEB32".as_ptr(),
                 );
-                let value: *mut i32 = get_0_i32_u32(&raw mut parts_30);
-                let length: *mut u32 = get_1_i32_u32(&raw mut parts_30);
+                let value = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_30);
+                let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_30);
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"i".as_ptr(), c"value".as_ptr(), &raw const i, value);
@@ -36049,7 +36817,7 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                 }
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::internal_Compare_u8_array_const_u8_ptr_i8_ptr_i8_ptr_u8_array_ref_u8_ptr_ref_1415_4652a(
+                    EqHelper::Compare_u8_array_ref::<5>(
                         &raw mut gtest_ar,
                         c"data".as_ptr(),
                         c"decoder.pc()".as_ptr(),
@@ -36090,9 +36858,10 @@ impl DecoderTest_ReadI32v_FiveByte_Test {
                             AssertHelper::ctor_string_view(
                                 t_563.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                                     __size_: 45,
+                                    _of: std::marker::PhantomData,
                                 },
                                 374,
                                 string::to_string_view({
@@ -36178,7 +36947,7 @@ pub unsafe fn start_DecoderTest_ReadI32v_FiveByte_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_56d7);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadI32v_FiveByte".as_ptr(),
@@ -36191,7 +36960,7 @@ pub unsafe fn start_DecoderTest_ReadI32v_FiveByte_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -36200,16 +36969,19 @@ pub unsafe fn start_DecoderTest_ReadI32v_FiveByte_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_DecoderTest(),
-            SuiteApiResolver_DecoderTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 334,
             ),
-            SuiteApiResolver_DecoderTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 334,
             ),
             unique_ptr_56d7::release({
-                *t_4.p() = make_unique_671e();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DecoderTest_ReadI32v_FiveByte_Test>>(TestFactoryImpl::<
+                    DecoderTest_ReadI32v_FiveByte_Test,
+                >::internal_new_03009(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -36516,7 +37288,11 @@ impl DecoderTest_ReadU32v_off_end1_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         382,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -36544,7 +37320,7 @@ pub unsafe fn start_DecoderTest_ReadU32v_off_end1_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_680b);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadU32v_off_end1".as_ptr(),
@@ -36557,7 +37333,7 @@ pub unsafe fn start_DecoderTest_ReadU32v_off_end1_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -36566,16 +37342,19 @@ pub unsafe fn start_DecoderTest_ReadU32v_off_end1_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_DecoderTest(),
-            SuiteApiResolver_DecoderTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 378,
             ),
-            SuiteApiResolver_DecoderTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 378,
             ),
             unique_ptr_680b::release({
-                *t_4.p() = make_unique_f835();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DecoderTest_ReadU32v_off_end1_Test>>(TestFactoryImpl::<
+                    DecoderTest_ReadU32v_off_end1_Test,
+                >::internal_new_dc8ea(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -36661,9 +37440,10 @@ impl DecoderTest_ReadU32v_off_end2_Test {
                         AssertHelper::ctor_string_view(
                             t_3.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                                 __size_: 45,
+                                _of: std::marker::PhantomData,
                             },
                             390,
                             string::to_string_view({
@@ -36693,7 +37473,7 @@ pub unsafe fn start_DecoderTest_ReadU32v_off_end2_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e34d);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadU32v_off_end2".as_ptr(),
@@ -36706,7 +37486,7 @@ pub unsafe fn start_DecoderTest_ReadU32v_off_end2_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -36715,16 +37495,19 @@ pub unsafe fn start_DecoderTest_ReadU32v_off_end2_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_DecoderTest(),
-            SuiteApiResolver_DecoderTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 385,
             ),
-            SuiteApiResolver_DecoderTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 385,
             ),
             unique_ptr_e34d::release({
-                *t_4.p() = make_unique_0203();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DecoderTest_ReadU32v_off_end2_Test>>(TestFactoryImpl::<
+                    DecoderTest_ReadU32v_off_end2_Test,
+                >::internal_new_ee9a3(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -36811,9 +37594,10 @@ impl DecoderTest_ReadU32v_off_end3_Test {
                         AssertHelper::ctor_string_view(
                             t_3.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                                 __size_: 45,
+                                _of: std::marker::PhantomData,
                             },
                             399,
                             string::to_string_view({
@@ -36843,7 +37627,7 @@ pub unsafe fn start_DecoderTest_ReadU32v_off_end3_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_852c);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadU32v_off_end3".as_ptr(),
@@ -36856,7 +37640,7 @@ pub unsafe fn start_DecoderTest_ReadU32v_off_end3_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -36865,16 +37649,19 @@ pub unsafe fn start_DecoderTest_ReadU32v_off_end3_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_DecoderTest(),
-            SuiteApiResolver_DecoderTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 394,
             ),
-            SuiteApiResolver_DecoderTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 394,
             ),
             unique_ptr_852c::release({
-                *t_4.p() = make_unique_0d6e();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DecoderTest_ReadU32v_off_end3_Test>>(TestFactoryImpl::<
+                    DecoderTest_ReadU32v_off_end3_Test,
+                >::internal_new_3dc83(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -36964,9 +37751,10 @@ impl DecoderTest_ReadU32v_off_end4_Test {
                         AssertHelper::ctor_string_view(
                             t_3.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                                 __size_: 45,
+                                _of: std::marker::PhantomData,
                             },
                             408,
                             string::to_string_view({
@@ -36996,7 +37784,7 @@ pub unsafe fn start_DecoderTest_ReadU32v_off_end4_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d118);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadU32v_off_end4".as_ptr(),
@@ -37009,7 +37797,7 @@ pub unsafe fn start_DecoderTest_ReadU32v_off_end4_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -37018,16 +37806,19 @@ pub unsafe fn start_DecoderTest_ReadU32v_off_end4_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_DecoderTest(),
-            SuiteApiResolver_DecoderTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 403,
             ),
-            SuiteApiResolver_DecoderTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 403,
             ),
             unique_ptr_d118::release({
-                *t_4.p() = make_unique_e2f3();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DecoderTest_ReadU32v_off_end4_Test>>(TestFactoryImpl::<
+                    DecoderTest_ReadU32v_off_end4_Test,
+                >::internal_new_1b514(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -37118,9 +37909,10 @@ impl DecoderTest_ReadU32v_off_end5_Test {
                         AssertHelper::ctor_string_view(
                             t_3.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                                 __size_: 45,
+                                _of: std::marker::PhantomData,
                             },
                             417,
                             string::to_string_view({
@@ -37150,7 +37942,7 @@ pub unsafe fn start_DecoderTest_ReadU32v_off_end5_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e5b8);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadU32v_off_end5".as_ptr(),
@@ -37163,7 +37955,7 @@ pub unsafe fn start_DecoderTest_ReadU32v_off_end5_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -37172,16 +37964,19 @@ pub unsafe fn start_DecoderTest_ReadU32v_off_end5_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_DecoderTest(),
-            SuiteApiResolver_DecoderTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 412,
             ),
-            SuiteApiResolver_DecoderTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 412,
             ),
             unique_ptr_e5b8::release({
-                *t_4.p() = make_unique_ca2f();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DecoderTest_ReadU32v_off_end5_Test>>(TestFactoryImpl::<
+                    DecoderTest_ReadU32v_off_end5_Test,
+                >::internal_new_f8a0f(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -37275,9 +38070,10 @@ impl DecoderTest_ReadU32v_extra_bits_Test {
                         AssertHelper::ctor_string_view(
                             t_3.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                                 __size_: 45,
+                                _of: std::marker::PhantomData,
                             },
                             427,
                             string::to_string_view({
@@ -37307,7 +38103,7 @@ pub unsafe fn start_DecoderTest_ReadU32v_extra_bits_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_65cb);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadU32v_extra_bits".as_ptr(),
@@ -37320,7 +38116,7 @@ pub unsafe fn start_DecoderTest_ReadU32v_extra_bits_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -37329,16 +38125,20 @@ pub unsafe fn start_DecoderTest_ReadU32v_extra_bits_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_DecoderTest(),
-            SuiteApiResolver_DecoderTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 421,
             ),
-            SuiteApiResolver_DecoderTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 421,
             ),
             unique_ptr_65cb::release({
-                *t_4.p() = make_unique_76d7();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<DecoderTest_ReadU32v_extra_bits_Test>>(TestFactoryImpl::<
+                        DecoderTest_ReadU32v_extra_bits_Test,
+                    >::internal_new_b1a56(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -37407,7 +38207,7 @@ impl DecoderTest_ReadI32v_extra_bits_negative_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB32".as_ptr(),
         );
-        let length: *mut u32 = get_1_i32_u32(&raw mut parts);
+        let length = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(&raw mut gtest_ar, c"5u".as_ptr(), c"length".as_ptr(), &5, length);
@@ -37445,7 +38245,11 @@ impl DecoderTest_ReadI32v_extra_bits_negative_Test {
                     AssertHelper::ctor_string_view(
                         t_6.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         438,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -37473,7 +38277,7 @@ pub unsafe fn start_DecoderTest_ReadI32v_extra_bits_negative_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0987);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadI32v_extra_bits_negative".as_ptr(),
@@ -37486,7 +38290,7 @@ pub unsafe fn start_DecoderTest_ReadI32v_extra_bits_negative_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -37495,16 +38299,18 @@ pub unsafe fn start_DecoderTest_ReadI32v_extra_bits_negative_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_DecoderTest(),
-            SuiteApiResolver_DecoderTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 431,
             ),
-            SuiteApiResolver_DecoderTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 431,
             ),
             unique_ptr_0987::release({
-                *t_4.p() = make_unique_f368();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DecoderTest_ReadI32v_extra_bits_negative_Test>>(
+                    TestFactoryImpl::<DecoderTest_ReadI32v_extra_bits_negative_Test>::internal_new_9d8d8(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -37589,7 +38395,11 @@ impl DecoderTest_ReadI32v_extra_bits_positive_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         446,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -37617,7 +38427,7 @@ pub unsafe fn start_DecoderTest_ReadI32v_extra_bits_positive_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_92ad);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadI32v_extra_bits_positive".as_ptr(),
@@ -37630,7 +38440,7 @@ pub unsafe fn start_DecoderTest_ReadI32v_extra_bits_positive_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -37639,16 +38449,18 @@ pub unsafe fn start_DecoderTest_ReadI32v_extra_bits_positive_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_DecoderTest(),
-            SuiteApiResolver_DecoderTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 441,
             ),
-            SuiteApiResolver_DecoderTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 441,
             ),
             unique_ptr_92ad::release({
-                *t_4.p() = make_unique_5bac();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DecoderTest_ReadI32v_extra_bits_positive_Test>>(
+                    TestFactoryImpl::<DecoderTest_ReadI32v_extra_bits_positive_Test>::internal_new_1ecbf(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -37738,8 +38550,8 @@ impl DecoderTest_ReadU32v_Bits_Test {
                         data as *const u8,
                         c"LEB32".as_ptr(),
                     );
-                    let result: *mut u32 = get_0_u32_u32(&raw mut parts);
-                    let rlen: *mut u32 = get_1_u32_u32(&raw mut parts);
+                    let result = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts);
+                    let rlen = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts);
                     if limit < length {
                         {
                             let mut gtest_are_ = AssertionResultExpectation {
@@ -37759,9 +38571,10 @@ impl DecoderTest_ReadU32v_Bits_Test {
                                     AssertHelper::ctor_string_view(
                                         t_3.p(),
                                         TestPartResult::kNonFatalFailure,
-                                        string_view {
+                                        basic_string_view::<i8, char_traits_i8> {
                                             __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                                             __size_: 45,
+                                            _of: std::marker::PhantomData,
                                         },
                                         483,
                                         string::to_string_view({
@@ -37798,9 +38611,10 @@ impl DecoderTest_ReadU32v_Bits_Test {
                                     AssertHelper::ctor_string_view(
                                         t_7.p(),
                                         TestPartResult::kNonFatalFailure,
-                                        string_view {
+                                        basic_string_view::<i8, char_traits_i8> {
                                             __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                                             __size_: 45,
+                                            _of: std::marker::PhantomData,
                                         },
                                         485,
                                         string::to_string_view({
@@ -37890,7 +38704,7 @@ pub unsafe fn start_DecoderTest_ReadU32v_Bits_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7b8b);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadU32v_Bits".as_ptr(),
@@ -37903,7 +38717,7 @@ pub unsafe fn start_DecoderTest_ReadU32v_Bits_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -37912,16 +38726,19 @@ pub unsafe fn start_DecoderTest_ReadU32v_Bits_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_DecoderTest(),
-            SuiteApiResolver_DecoderTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 449,
             ),
-            SuiteApiResolver_DecoderTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 449,
             ),
             unique_ptr_7b8b::release({
-                *t_4.p() = make_unique_e529();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DecoderTest_ReadU32v_Bits_Test>>(TestFactoryImpl::<
+                    DecoderTest_ReadU32v_Bits_Test,
+                >::internal_new_dab77(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -37994,8 +38811,8 @@ impl DecoderTest_ReadU64v_OneByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB64".as_ptr(),
         );
-        let value: *mut usize = get_0_usize_u32(&raw mut parts);
-        let length: *mut u32 = get_1_usize_u32(&raw mut parts);
+        let value = __Cr_get_T_610_8d36b::<usize, u32>(&raw mut parts);
+        let length = __Cr_get_T_610_04e97::<usize, u32>(&raw mut parts);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -38061,8 +38878,8 @@ impl DecoderTest_ReadU64v_OneByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB64".as_ptr(),
         );
-        let value: *mut usize = get_0_usize_u32(&raw mut parts_2);
-        let length: *mut u32 = get_1_usize_u32(&raw mut parts_2);
+        let value = __Cr_get_T_610_8d36b::<usize, u32>(&raw mut parts_2);
+        let length = __Cr_get_T_610_04e97::<usize, u32>(&raw mut parts_2);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -38128,8 +38945,8 @@ impl DecoderTest_ReadU64v_OneByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB64".as_ptr(),
         );
-        let value: *mut usize = get_0_usize_u32(&raw mut parts_3);
-        let length: *mut u32 = get_1_usize_u32(&raw mut parts_3);
+        let value = __Cr_get_T_610_8d36b::<usize, u32>(&raw mut parts_3);
+        let length = __Cr_get_T_610_04e97::<usize, u32>(&raw mut parts_3);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -38195,8 +39012,8 @@ impl DecoderTest_ReadU64v_OneByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB64".as_ptr(),
         );
-        let value: *mut usize = get_0_usize_u32(&raw mut parts_4);
-        let length: *mut u32 = get_1_usize_u32(&raw mut parts_4);
+        let value = __Cr_get_T_610_8d36b::<usize, u32>(&raw mut parts_4);
+        let length = __Cr_get_T_610_04e97::<usize, u32>(&raw mut parts_4);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -38262,8 +39079,8 @@ impl DecoderTest_ReadU64v_OneByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB64".as_ptr(),
         );
-        let value: *mut usize = get_0_usize_u32(&raw mut parts_5);
-        let length: *mut u32 = get_1_usize_u32(&raw mut parts_5);
+        let value = __Cr_get_T_610_8d36b::<usize, u32>(&raw mut parts_5);
+        let length = __Cr_get_T_610_04e97::<usize, u32>(&raw mut parts_5);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -38329,8 +39146,8 @@ impl DecoderTest_ReadU64v_OneByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB64".as_ptr(),
         );
-        let value: *mut usize = get_0_usize_u32(&raw mut parts_6);
-        let length: *mut u32 = get_1_usize_u32(&raw mut parts_6);
+        let value = __Cr_get_T_610_8d36b::<usize, u32>(&raw mut parts_6);
+        let length = __Cr_get_T_610_04e97::<usize, u32>(&raw mut parts_6);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -38396,8 +39213,8 @@ impl DecoderTest_ReadU64v_OneByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB64".as_ptr(),
         );
-        let value: *mut usize = get_0_usize_u32(&raw mut parts_7);
-        let length: *mut u32 = get_1_usize_u32(&raw mut parts_7);
+        let value = __Cr_get_T_610_8d36b::<usize, u32>(&raw mut parts_7);
+        let length = __Cr_get_T_610_04e97::<usize, u32>(&raw mut parts_7);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -38463,8 +39280,8 @@ impl DecoderTest_ReadU64v_OneByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB64".as_ptr(),
         );
-        let value: *mut usize = get_0_usize_u32(&raw mut parts_8);
-        let length: *mut u32 = get_1_usize_u32(&raw mut parts_8);
+        let value = __Cr_get_T_610_8d36b::<usize, u32>(&raw mut parts_8);
+        let length = __Cr_get_T_610_04e97::<usize, u32>(&raw mut parts_8);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -38530,8 +39347,8 @@ impl DecoderTest_ReadU64v_OneByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB64".as_ptr(),
         );
-        let value: *mut usize = get_0_usize_u32(&raw mut parts_9);
-        let length: *mut u32 = get_1_usize_u32(&raw mut parts_9);
+        let value = __Cr_get_T_610_8d36b::<usize, u32>(&raw mut parts_9);
+        let length = __Cr_get_T_610_04e97::<usize, u32>(&raw mut parts_9);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -38597,8 +39414,8 @@ impl DecoderTest_ReadU64v_OneByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"LEB64".as_ptr(),
         );
-        let value: *mut usize = get_0_usize_u32(&raw mut parts_10);
-        let length: *mut u32 = get_1_usize_u32(&raw mut parts_10);
+        let value = __Cr_get_T_610_8d36b::<usize, u32>(&raw mut parts_10);
+        let length = __Cr_get_T_610_04e97::<usize, u32>(&raw mut parts_10);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -38664,7 +39481,7 @@ pub unsafe fn start_DecoderTest_ReadU64v_OneByte_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5905);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadU64v_OneByte".as_ptr(),
@@ -38677,7 +39494,7 @@ pub unsafe fn start_DecoderTest_ReadU64v_OneByte_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -38686,16 +39503,19 @@ pub unsafe fn start_DecoderTest_ReadU64v_OneByte_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_DecoderTest(),
-            SuiteApiResolver_DecoderTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 494,
             ),
-            SuiteApiResolver_DecoderTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 494,
             ),
             unique_ptr_5905::release({
-                *t_4.p() = make_unique_6069();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DecoderTest_ReadU64v_OneByte_Test>>(TestFactoryImpl::<
+                    DecoderTest_ReadU64v_OneByte_Test,
+                >::internal_new_7680f(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -38782,8 +39602,8 @@ impl DecoderTest_ReadI64v_OneByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB64".as_ptr(),
         );
-        let value: *mut isize = get_0_isize_u32(&raw mut parts);
-        let length: *mut u32 = get_1_isize_u32(&raw mut parts);
+        let value = __Cr_get_T_610_8d36b::<isize, u32>(&raw mut parts);
+        let length = __Cr_get_T_610_04e97::<isize, u32>(&raw mut parts);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_isize(&raw mut gtest_ar, c"0".as_ptr(), c"value".as_ptr(), &0, value);
@@ -38843,8 +39663,8 @@ impl DecoderTest_ReadI64v_OneByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB64".as_ptr(),
         );
-        let value: *mut isize = get_0_isize_u32(&raw mut parts_2);
-        let length: *mut u32 = get_1_isize_u32(&raw mut parts_2);
+        let value = __Cr_get_T_610_8d36b::<isize, u32>(&raw mut parts_2);
+        let length = __Cr_get_T_610_04e97::<isize, u32>(&raw mut parts_2);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_isize(&raw mut gtest_ar, c"4".as_ptr(), c"value".as_ptr(), &4, value);
@@ -38904,8 +39724,8 @@ impl DecoderTest_ReadI64v_OneByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB64".as_ptr(),
         );
-        let value: *mut isize = get_0_isize_u32(&raw mut parts_3);
-        let length: *mut u32 = get_1_isize_u32(&raw mut parts_3);
+        let value = __Cr_get_T_610_8d36b::<isize, u32>(&raw mut parts_3);
+        let length = __Cr_get_T_610_04e97::<isize, u32>(&raw mut parts_3);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_isize(&raw mut gtest_ar, c"6".as_ptr(), c"value".as_ptr(), &6, value);
@@ -38965,8 +39785,8 @@ impl DecoderTest_ReadI64v_OneByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB64".as_ptr(),
         );
-        let value: *mut isize = get_0_isize_u32(&raw mut parts_4);
-        let length: *mut u32 = get_1_isize_u32(&raw mut parts_4);
+        let value = __Cr_get_T_610_8d36b::<isize, u32>(&raw mut parts_4);
+        let length = __Cr_get_T_610_04e97::<isize, u32>(&raw mut parts_4);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_isize(&raw mut gtest_ar, c"9".as_ptr(), c"value".as_ptr(), &9, value);
@@ -39026,8 +39846,8 @@ impl DecoderTest_ReadI64v_OneByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB64".as_ptr(),
         );
-        let value: *mut isize = get_0_isize_u32(&raw mut parts_5);
-        let length: *mut u32 = get_1_isize_u32(&raw mut parts_5);
+        let value = __Cr_get_T_610_8d36b::<isize, u32>(&raw mut parts_5);
+        let length = __Cr_get_T_610_04e97::<isize, u32>(&raw mut parts_5);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_isize(&raw mut gtest_ar, c"33".as_ptr(), c"value".as_ptr(), &33, value);
@@ -39087,8 +39907,8 @@ impl DecoderTest_ReadI64v_OneByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB64".as_ptr(),
         );
-        let value: *mut isize = get_0_isize_u32(&raw mut parts_6);
-        let length: *mut u32 = get_1_isize_u32(&raw mut parts_6);
+        let value = __Cr_get_T_610_8d36b::<isize, u32>(&raw mut parts_6);
+        let length = __Cr_get_T_610_04e97::<isize, u32>(&raw mut parts_6);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_isize(&raw mut gtest_ar, c"61".as_ptr(), c"value".as_ptr(), &61, value);
@@ -39148,8 +39968,8 @@ impl DecoderTest_ReadI64v_OneByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB64".as_ptr(),
         );
-        let value: *mut isize = get_0_isize_u32(&raw mut parts_7);
-        let length: *mut u32 = get_1_isize_u32(&raw mut parts_7);
+        let value = __Cr_get_T_610_8d36b::<isize, u32>(&raw mut parts_7);
+        let length = __Cr_get_T_610_04e97::<isize, u32>(&raw mut parts_7);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_isize(&raw mut gtest_ar, c"63".as_ptr(), c"value".as_ptr(), &63, value);
@@ -39209,8 +40029,8 @@ impl DecoderTest_ReadI64v_OneByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB64".as_ptr(),
         );
-        let value: *mut isize = get_0_isize_u32(&raw mut parts_8);
-        let length: *mut u32 = get_1_isize_u32(&raw mut parts_8);
+        let value = __Cr_get_T_610_8d36b::<isize, u32>(&raw mut parts_8);
+        let length = __Cr_get_T_610_04e97::<isize, u32>(&raw mut parts_8);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_isize(&raw mut gtest_ar, c"-1".as_ptr(), c"value".as_ptr(), &-1, value);
@@ -39270,8 +40090,8 @@ impl DecoderTest_ReadI64v_OneByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB64".as_ptr(),
         );
-        let value: *mut isize = get_0_isize_u32(&raw mut parts_9);
-        let length: *mut u32 = get_1_isize_u32(&raw mut parts_9);
+        let value = __Cr_get_T_610_8d36b::<isize, u32>(&raw mut parts_9);
+        let length = __Cr_get_T_610_04e97::<isize, u32>(&raw mut parts_9);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_isize(&raw mut gtest_ar, c"-2".as_ptr(), c"value".as_ptr(), &-2, value);
@@ -39331,8 +40151,8 @@ impl DecoderTest_ReadI64v_OneByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB64".as_ptr(),
         );
-        let value: *mut isize = get_0_isize_u32(&raw mut parts_10);
-        let length: *mut u32 = get_1_isize_u32(&raw mut parts_10);
+        let value = __Cr_get_T_610_8d36b::<isize, u32>(&raw mut parts_10);
+        let length = __Cr_get_T_610_04e97::<isize, u32>(&raw mut parts_10);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_isize(&raw mut gtest_ar, c"-11".as_ptr(), c"value".as_ptr(), &-11, value);
@@ -39392,8 +40212,8 @@ impl DecoderTest_ReadI64v_OneByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB64".as_ptr(),
         );
-        let value: *mut isize = get_0_isize_u32(&raw mut parts_11);
-        let length: *mut u32 = get_1_isize_u32(&raw mut parts_11);
+        let value = __Cr_get_T_610_8d36b::<isize, u32>(&raw mut parts_11);
+        let length = __Cr_get_T_610_04e97::<isize, u32>(&raw mut parts_11);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_isize(&raw mut gtest_ar, c"-62".as_ptr(), c"value".as_ptr(), &-62, value);
@@ -39453,8 +40273,8 @@ impl DecoderTest_ReadI64v_OneByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB64".as_ptr(),
         );
-        let value: *mut isize = get_0_isize_u32(&raw mut parts_12);
-        let length: *mut u32 = get_1_isize_u32(&raw mut parts_12);
+        let value = __Cr_get_T_610_8d36b::<isize, u32>(&raw mut parts_12);
+        let length = __Cr_get_T_610_04e97::<isize, u32>(&raw mut parts_12);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_isize(&raw mut gtest_ar, c"-63".as_ptr(), c"value".as_ptr(), &-63, value);
@@ -39514,8 +40334,8 @@ impl DecoderTest_ReadI64v_OneByte_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB64".as_ptr(),
         );
-        let value: *mut isize = get_0_isize_u32(&raw mut parts_13);
-        let length: *mut u32 = get_1_isize_u32(&raw mut parts_13);
+        let value = __Cr_get_T_610_8d36b::<isize, u32>(&raw mut parts_13);
+        let length = __Cr_get_T_610_04e97::<isize, u32>(&raw mut parts_13);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_isize(&raw mut gtest_ar, c"-64".as_ptr(), c"value".as_ptr(), &-64, value);
@@ -39575,7 +40395,7 @@ pub unsafe fn start_DecoderTest_ReadI64v_OneByte_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_073a);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadI64v_OneByte".as_ptr(),
@@ -39588,7 +40408,7 @@ pub unsafe fn start_DecoderTest_ReadI64v_OneByte_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -39597,16 +40417,19 @@ pub unsafe fn start_DecoderTest_ReadI64v_OneByte_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_DecoderTest(),
-            SuiteApiResolver_DecoderTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 507,
             ),
-            SuiteApiResolver_DecoderTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 507,
             ),
             unique_ptr_073a::release({
-                *t_4.p() = __Cr_make_unique_2e13_712_62e13();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DecoderTest_ReadI64v_OneByte_Test>>(TestFactoryImpl::<
+                    DecoderTest_ReadI64v_OneByte_Test,
+                >::internal_new_11218(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -39692,7 +40515,7 @@ impl DecoderTest_ReadU64v_PowerOf2_Test {
         let mut data: [u8; 10] = [0; 10];
         for i in 0..64u32 {
             let val = 1u64.wrapping_shl(i) as usize;
-            let index: u32 = i / 7;
+            let index = i / 7;
             *(&raw mut data as *mut u8).offset(index as isize) = 1i32.wrapping_shl(i % 7) as u8;
             rt::memset(&raw mut data as *mut rt::c_void, 0x80i32, index as usize);
             let mut limit: u32 = 0;
@@ -39708,8 +40531,8 @@ impl DecoderTest_ReadU64v_PowerOf2_Test {
                     &raw mut data as *const u8,
                     c"LEB64".as_ptr(),
                 );
-                let result: *mut usize = get_0_usize_u32(&raw mut parts);
-                let length: *mut u32 = get_1_usize_u32(&raw mut parts);
+                let result = __Cr_get_T_610_8d36b::<usize, u32>(&raw mut parts);
+                let length = __Cr_get_T_610_04e97::<usize, u32>(&raw mut parts);
                 if limit <= index {
                     {
                         let mut gtest_are_ = AssertionResultExpectation {
@@ -39727,9 +40550,10 @@ impl DecoderTest_ReadU64v_PowerOf2_Test {
                                 AssertHelper::ctor_string_view(
                                     t_3.p(),
                                     TestPartResult::kNonFatalFailure,
-                                    string_view {
+                                    basic_string_view::<i8, char_traits_i8> {
                                         __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                                         __size_: 45,
+                                        _of: std::marker::PhantomData,
                                     },
                                     539,
                                     string::to_string_view({
@@ -39764,9 +40588,10 @@ impl DecoderTest_ReadU64v_PowerOf2_Test {
                                 AssertHelper::ctor_string_view(
                                     t_7.p(),
                                     TestPartResult::kNonFatalFailure,
-                                    string_view {
+                                    basic_string_view::<i8, char_traits_i8> {
                                         __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                                         __size_: 45,
+                                        _of: std::marker::PhantomData,
                                     },
                                     541,
                                     string::to_string_view({
@@ -39853,7 +40678,7 @@ pub unsafe fn start_DecoderTest_ReadU64v_PowerOf2_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0fe1);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadU64v_PowerOf2".as_ptr(),
@@ -39866,7 +40691,7 @@ pub unsafe fn start_DecoderTest_ReadU64v_PowerOf2_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -39875,16 +40700,19 @@ pub unsafe fn start_DecoderTest_ReadU64v_PowerOf2_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_DecoderTest(),
-            SuiteApiResolver_DecoderTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 524,
             ),
-            SuiteApiResolver_DecoderTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 524,
             ),
             unique_ptr_0fe1::release({
-                *t_4.p() = make_unique_3934();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DecoderTest_ReadU64v_PowerOf2_Test>>(TestFactoryImpl::<
+                    DecoderTest_ReadU64v_PowerOf2_Test,
+                >::internal_new_88b01(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -39973,8 +40801,8 @@ impl DecoderTest_ReadU64v_Bits_Test {
                         data as *const u8,
                         c"LEB64".as_ptr(),
                     );
-                    let result: *mut usize = get_0_usize_u32(&raw mut parts);
-                    let rlen: *mut u32 = get_1_usize_u32(&raw mut parts);
+                    let result = __Cr_get_T_610_8d36b::<usize, u32>(&raw mut parts);
+                    let rlen = __Cr_get_T_610_04e97::<usize, u32>(&raw mut parts);
                     if limit < length {
                         {
                             let mut gtest_are_ = AssertionResultExpectation {
@@ -39994,9 +40822,10 @@ impl DecoderTest_ReadU64v_Bits_Test {
                                     AssertHelper::ctor_string_view(
                                         t_3.p(),
                                         TestPartResult::kNonFatalFailure,
-                                        string_view {
+                                        basic_string_view::<i8, char_traits_i8> {
                                             __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                                             __size_: 45,
+                                            _of: std::marker::PhantomData,
                                         },
                                         580,
                                         string::to_string_view({
@@ -40033,9 +40862,10 @@ impl DecoderTest_ReadU64v_Bits_Test {
                                     AssertHelper::ctor_string_view(
                                         t_7.p(),
                                         TestPartResult::kNonFatalFailure,
-                                        string_view {
+                                        basic_string_view::<i8, char_traits_i8> {
                                             __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                                             __size_: 45,
+                                            _of: std::marker::PhantomData,
                                         },
                                         582,
                                         string::to_string_view({
@@ -40125,7 +40955,7 @@ pub unsafe fn start_DecoderTest_ReadU64v_Bits_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_02d2);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadU64v_Bits".as_ptr(),
@@ -40138,7 +40968,7 @@ pub unsafe fn start_DecoderTest_ReadU64v_Bits_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -40147,16 +40977,19 @@ pub unsafe fn start_DecoderTest_ReadU64v_Bits_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_DecoderTest(),
-            SuiteApiResolver_DecoderTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 549,
             ),
-            SuiteApiResolver_DecoderTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 549,
             ),
             unique_ptr_02d2::release({
-                *t_4.p() = make_unique_8ff8();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DecoderTest_ReadU64v_Bits_Test>>(TestFactoryImpl::<
+                    DecoderTest_ReadU64v_Bits_Test,
+                >::internal_new_6313e(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -40238,7 +41071,7 @@ impl DecoderTest_ReadI64v_Bits_Test {
             // foreach length 1...64
             let mut i: i32 = 1;
             while i <= 64 {
-                let val: isize = bit_cast_isize_usize(
+                let val = base_bit_cast_T_144_2b5b3::<usize, isize>(
                     &(*(DecoderTest_ReadI64v_Bits_Test_TestBody_kVals.p() as *const usize).add(v))
                         .wrapping_shl(64i32.wrapping_sub(i) as u32),
                 )
@@ -40265,8 +41098,8 @@ impl DecoderTest_ReadI64v_Bits_Test {
                         data as *const u8,
                         c"signed LEB64".as_ptr(),
                     );
-                    let result: *mut isize = get_0_isize_u32(&raw mut parts);
-                    let rlen: *mut u32 = get_1_isize_u32(&raw mut parts);
+                    let result = __Cr_get_T_610_8d36b::<isize, u32>(&raw mut parts);
+                    let rlen = __Cr_get_T_610_04e97::<isize, u32>(&raw mut parts);
                     if limit < length {
                         {
                             let mut gtest_are_ = AssertionResultExpectation {
@@ -40286,9 +41119,10 @@ impl DecoderTest_ReadI64v_Bits_Test {
                                     AssertHelper::ctor_string_view(
                                         t_3.p(),
                                         TestPartResult::kNonFatalFailure,
-                                        string_view {
+                                        basic_string_view::<i8, char_traits_i8> {
                                             __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                                             __size_: 45,
+                                            _of: std::marker::PhantomData,
                                         },
                                         623,
                                         string::to_string_view({
@@ -40325,9 +41159,10 @@ impl DecoderTest_ReadI64v_Bits_Test {
                                     AssertHelper::ctor_string_view(
                                         t_7.p(),
                                         TestPartResult::kNonFatalFailure,
-                                        string_view {
+                                        basic_string_view::<i8, char_traits_i8> {
                                             __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                                             __size_: 45,
+                                            _of: std::marker::PhantomData,
                                         },
                                         625,
                                         string::to_string_view({
@@ -40411,7 +41246,7 @@ pub unsafe fn start_DecoderTest_ReadI64v_Bits_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fcf3);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadI64v_Bits".as_ptr(),
@@ -40424,7 +41259,7 @@ pub unsafe fn start_DecoderTest_ReadI64v_Bits_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -40433,16 +41268,19 @@ pub unsafe fn start_DecoderTest_ReadI64v_Bits_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_DecoderTest(),
-            SuiteApiResolver_DecoderTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 591,
             ),
-            SuiteApiResolver_DecoderTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 591,
             ),
             unique_ptr_fcf3::release({
-                *t_4.p() = make_unique_b92c();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DecoderTest_ReadI64v_Bits_Test>>(TestFactoryImpl::<
+                    DecoderTest_ReadI64v_Bits_Test,
+                >::internal_new_556d5(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -40547,9 +41385,10 @@ impl DecoderTest_ReadU64v_extra_bits_Test {
                         AssertHelper::ctor_string_view(
                             t_3.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                                 __size_: 45,
+                                _of: std::marker::PhantomData,
                             },
                             640,
                             string::to_string_view({
@@ -40579,7 +41418,7 @@ pub unsafe fn start_DecoderTest_ReadU64v_extra_bits_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_df34);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadU64v_extra_bits".as_ptr(),
@@ -40592,7 +41431,7 @@ pub unsafe fn start_DecoderTest_ReadU64v_extra_bits_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -40601,16 +41440,20 @@ pub unsafe fn start_DecoderTest_ReadU64v_extra_bits_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_DecoderTest(),
-            SuiteApiResolver_DecoderTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 634,
             ),
-            SuiteApiResolver_DecoderTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 634,
             ),
             unique_ptr_df34::release({
-                *t_4.p() = make_unique_af90();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<DecoderTest_ReadU64v_extra_bits_Test>>(TestFactoryImpl::<
+                        DecoderTest_ReadU64v_extra_bits_Test,
+                    >::internal_new_10b9a(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -40679,7 +41522,7 @@ impl DecoderTest_ReadI64v_extra_bits_negative_Test {
             Decoder::start(&raw const (*this).base.decoder),
             c"signed LEB64".as_ptr(),
         );
-        let length: *mut u32 = get_1_isize_u32(&raw mut parts);
+        let length = __Cr_get_T_610_04e97::<isize, u32>(&raw mut parts);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(&raw mut gtest_ar, c"10u".as_ptr(), c"length".as_ptr(), &10, length);
@@ -40717,7 +41560,11 @@ impl DecoderTest_ReadI64v_extra_bits_negative_Test {
                     AssertHelper::ctor_string_view(
                         t_6.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         651,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -40745,7 +41592,7 @@ pub unsafe fn start_DecoderTest_ReadI64v_extra_bits_negative_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9ad2);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadI64v_extra_bits_negative".as_ptr(),
@@ -40758,7 +41605,7 @@ pub unsafe fn start_DecoderTest_ReadI64v_extra_bits_negative_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -40767,16 +41614,18 @@ pub unsafe fn start_DecoderTest_ReadI64v_extra_bits_negative_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_DecoderTest(),
-            SuiteApiResolver_DecoderTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 644,
             ),
-            SuiteApiResolver_DecoderTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 644,
             ),
             unique_ptr_9ad2::release({
-                *t_4.p() = make_unique_d88a();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DecoderTest_ReadI64v_extra_bits_negative_Test>>(
+                    TestFactoryImpl::<DecoderTest_ReadI64v_extra_bits_negative_Test>::internal_new_3b362(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -40861,7 +41710,11 @@ impl DecoderTest_ReadI64v_extra_bits_positive_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         659,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -40889,7 +41742,7 @@ pub unsafe fn start_DecoderTest_ReadI64v_extra_bits_positive_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3387);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadI64v_extra_bits_positive".as_ptr(),
@@ -40902,7 +41755,7 @@ pub unsafe fn start_DecoderTest_ReadI64v_extra_bits_positive_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -40911,16 +41764,18 @@ pub unsafe fn start_DecoderTest_ReadI64v_extra_bits_positive_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_DecoderTest(),
-            SuiteApiResolver_DecoderTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 654,
             ),
-            SuiteApiResolver_DecoderTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 654,
             ),
             unique_ptr_3387::release({
-                *t_4.p() = make_unique_151c();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DecoderTest_ReadI64v_extra_bits_positive_Test>>(
+                    TestFactoryImpl::<DecoderTest_ReadI64v_extra_bits_positive_Test>::internal_new_f3b2a(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -40993,7 +41848,11 @@ impl DecoderTest_FailOnNullData_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         665,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -41013,10 +41872,10 @@ impl DecoderTest_FailOnNullData_Test {
         {
             let mut gtest_are_: AssertionResultExpectation = {
                 let mut t_6: *mut rt::c_void = std::ptr::null_mut::<rt::c_void>();
-                rt::temp!(t_5, VoidResult);
+                rt::temp!(t_5, Result_<*mut rt::c_void>);
                 Decoder::toResult_mutrtcvoid_mutrtcvoid(t_5.p(), &raw mut (*this).base.decoder, &raw mut t_6);
                 AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_bool_0(VoidResult::ok(t_5.live())),
+                    assertion_result: AssertionResult::new_bool_0(Result_::<*mut rt::c_void>::ok(t_5.live())),
                     expected_result: false,
                 }
             };
@@ -41031,7 +41890,11 @@ impl DecoderTest_FailOnNullData_Test {
                     AssertHelper::ctor_string_view(
                         t_9.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view { __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(), __size_: 45 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
+                            __size_: 45,
+                            _of: std::marker::PhantomData,
+                        },
                         666,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -41059,7 +41922,7 @@ pub unsafe fn start_DecoderTest_FailOnNullData_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9373);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FailOnNullData".as_ptr(),
@@ -41072,7 +41935,7 @@ pub unsafe fn start_DecoderTest_FailOnNullData_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -41081,16 +41944,19 @@ pub unsafe fn start_DecoderTest_FailOnNullData_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_DecoderTest(),
-            SuiteApiResolver_DecoderTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 662,
             ),
-            SuiteApiResolver_DecoderTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 662,
             ),
             unique_ptr_9373::release({
-                *t_4.p() = make_unique_54c4();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DecoderTest_FailOnNullData_Test>>(TestFactoryImpl::<
+                    DecoderTest_FailOnNullData_Test,
+                >::internal_new_807ee(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -41151,13 +42017,13 @@ impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test {
         // (64 - bits).
         // Covers bit 1, bit 64, and every 7-bit LEB byte boundary (7*k and 7*k + 1,
         // including bit 56 at the top of the 8-byte SWAR load).
-        rt::local!(buffers, array_unique_ptr_u8_array_17);
-        array_unique_ptr_u8_array_17::ctor(buffers);
+        rt::local!(buffers, __Cr_array_b7f31<unique_ptr_u8_array, 17>);
+        __Cr_array_b7f31::<unique_ptr_u8_array, 17>::__Cr_ctor_7ae34(buffers);
         let _buffers = rt::guard(buffers);
         for limit in rt::values_in(DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_kBufferLimits64.p()) {
-            unique_ptr_u8_array::op_assign(
-                array_unique_ptr_u8_array_17::op_index(buffers, limit as usize),
-                &mut rt::scoped(make_unique_u8_array_0(limit as usize)).0,
+            unique_ptr_u8_array::__Cr_op_assign_T_2ad63(
+                __Cr_array_b7f31::<unique_ptr_u8_array, 17>::op_index(buffers, limit as usize),
+                &mut rt::scoped(make_unique_usize::<u8>(limit as usize)).0,
             );
         }
         let check_leb = DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_697 { buffers, this_: this };
@@ -41178,8 +42044,8 @@ impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test {
                 let mut bits: i32 = 1;
                 while bits <= 32 {
                     let uval = raw_val.wrapping_shr(64i32.wrapping_sub(bits) as u32) as u32;
-                    let ival =
-                        bit_cast_isize_usize(&raw const raw_val).wrapping_shr(64i32.wrapping_sub(bits) as u32) as i32;
+                    let ival = base_bit_cast_T_144_2b5b3::<usize, isize>(&raw const raw_val)
+                        .wrapping_shr(64i32.wrapping_sub(bits) as u32) as i32;
                     let mut length = 1i32.wrapping_add(bits.wrapping_sub(1) / 7) as u32;
                     while length <= 5 {
                         for limit in
@@ -41216,8 +42082,8 @@ impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test {
                 // Test i33v across 1..5 byte encodings and buffer limits.
                 let mut bits: i32 = 1;
                 while bits <= 33 {
-                    let ival33: isize =
-                        bit_cast_isize_usize(&raw const raw_val).wrapping_shr(64i32.wrapping_sub(bits) as u32);
+                    let ival33 = base_bit_cast_T_144_2b5b3::<usize, isize>(&raw const raw_val)
+                        .wrapping_shr(64i32.wrapping_sub(bits) as u32);
                     let mut length = 1i32.wrapping_add(bits.wrapping_sub(1) / 7) as u32;
                     while length <= 5 {
                         for limit in
@@ -41237,9 +42103,9 @@ impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test {
                 // Test u64v and i64v across 1..10 byte encodings (including <= 4 byte
                 // u64v SWAR path, 5..8 byte SWAR path, and 9..10 byte fallback).
                 for bits in rt::values_in(DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_kBitWidths64.p()) {
-                    let uval64: usize = raw_val.wrapping_shr(64i32.wrapping_sub(bits) as u32);
-                    let ival64: isize =
-                        bit_cast_isize_usize(&raw const raw_val).wrapping_shr(64i32.wrapping_sub(bits) as u32);
+                    let uval64 = raw_val.wrapping_shr(64i32.wrapping_sub(bits) as u32);
+                    let ival64 = base_bit_cast_T_144_2b5b3::<usize, isize>(&raw const raw_val)
+                        .wrapping_shr(64i32.wrapping_sub(bits) as u32);
                     let mut length = 1i32.wrapping_add(bits.wrapping_sub(1) / 7) as u32;
                     while length <= 10 {
                         for limit in
@@ -41277,7 +42143,7 @@ pub unsafe fn start_DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_811b);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadLEB_SwarAndFallbackPaths".as_ptr(),
@@ -41290,7 +42156,7 @@ pub unsafe fn start_DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -41299,16 +42165,18 @@ pub unsafe fn start_DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_DecoderTest(),
-            SuiteApiResolver_DecoderTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 677,
             ),
-            SuiteApiResolver_DecoderTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 677,
             ),
             unique_ptr_811b::release({
-                *t_4.p() = make_unique_56e1();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DecoderTest_ReadLEB_SwarAndFallbackPaths_Test>>(
+                    TestFactoryImpl::<DecoderTest_ReadLEB_SwarAndFallbackPaths_Test>::internal_new_acf79(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -41349,7 +42217,7 @@ pub static DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_kBitWidths64: 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_697 {
-    pub buffers: *mut array_unique_ptr_u8_array_17,
+    pub buffers: *mut __Cr_array_b7f31<unique_ptr_u8_array, 17>,
     pub this_: *mut DecoderTest_ReadLEB_SwarAndFallbackPaths_Test,
 }
 
@@ -41364,8 +42232,8 @@ impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_697 {
         read_validated: DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_732,
         read_unvalidated: DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_735,
     ) {
-        let data: *mut u8 = (*array_unique_ptr_u8_array_17::op_index((*this).buffers, limit as usize)).get();
-        let write_len: u32 = limit.min(length);
+        let data = (*__Cr_array_b7f31::<unique_ptr_u8_array, 17>::op_index((*this).buffers, limit as usize)).get();
+        let write_len = limit.min(length);
         if limit > write_len {
             rt::memset(
                 data.offset(write_len as isize) as *mut rt::c_void,
@@ -41382,8 +42250,8 @@ impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_697 {
         Decoder::Reset_u8_ptr(&raw mut (*(*this).this_).base.decoder, data, data.offset(limit as isize), 0);
         let mut parts =
             DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_732::call(&raw const read_validated, data);
-        let res: *mut i32 = get_0_i32_u32(&raw mut parts);
-        let len: *mut u32 = get_1_i32_u32(&raw mut parts);
+        let res = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts);
+        let len = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts);
         if limit < length {
             {
                 let mut gtest_are_ = AssertionResultExpectation {
@@ -41403,9 +42271,10 @@ impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_697 {
                         AssertHelper::ctor_string_view(
                             t_3.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                                 __size_: 45,
+                                _of: std::marker::PhantomData,
                             },
                             712,
                             string::to_string_view({
@@ -41517,9 +42386,10 @@ impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_697 {
                         AssertHelper::ctor_string_view(
                             t_16.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                                 __size_: 45,
+                                _of: std::marker::PhantomData,
                             },
                             717,
                             string::to_string_view({
@@ -41595,8 +42465,8 @@ impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_697 {
                 &raw const read_unvalidated,
                 data,
             );
-            let res_noval: *mut i32 = get_0_i32_u32(&raw mut parts_2);
-            let len_noval: *mut u32 = get_1_i32_u32(&raw mut parts_2);
+            let res_noval = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_2);
+            let len_noval = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_2);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_i32_i32(
@@ -41664,8 +42534,8 @@ impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_697 {
         read_validated: DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_738,
         read_unvalidated: DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_741,
     ) {
-        let data: *mut u8 = (*array_unique_ptr_u8_array_17::op_index((*this).buffers, limit as usize)).get();
-        let write_len: u32 = limit.min(length);
+        let data = (*__Cr_array_b7f31::<unique_ptr_u8_array, 17>::op_index((*this).buffers, limit as usize)).get();
+        let write_len = limit.min(length);
         if limit > write_len {
             rt::memset(
                 data.offset(write_len as isize) as *mut rt::c_void,
@@ -41682,8 +42552,8 @@ impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_697 {
         Decoder::Reset_u8_ptr(&raw mut (*(*this).this_).base.decoder, data, data.offset(limit as isize), 0);
         let mut parts =
             DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_738::call(&raw const read_validated, data);
-        let res: *mut isize = get_0_isize_u32(&raw mut parts);
-        let len: *mut u32 = get_1_isize_u32(&raw mut parts);
+        let res = __Cr_get_T_610_8d36b::<isize, u32>(&raw mut parts);
+        let len = __Cr_get_T_610_04e97::<isize, u32>(&raw mut parts);
         if limit < length {
             {
                 let mut gtest_are_ = AssertionResultExpectation {
@@ -41703,9 +42573,10 @@ impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_697 {
                         AssertHelper::ctor_string_view(
                             t_3.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                                 __size_: 45,
+                                _of: std::marker::PhantomData,
                             },
                             712,
                             string::to_string_view({
@@ -41811,9 +42682,10 @@ impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_697 {
                         AssertHelper::ctor_string_view(
                             t_16.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                                 __size_: 45,
+                                _of: std::marker::PhantomData,
                             },
                             717,
                             string::to_string_view({
@@ -41883,8 +42755,8 @@ impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_697 {
                 &raw const read_unvalidated,
                 data,
             );
-            let res_noval: *mut isize = get_0_isize_u32(&raw mut parts_2);
-            let len_noval: *mut u32 = get_1_isize_u32(&raw mut parts_2);
+            let res_noval = __Cr_get_T_610_8d36b::<isize, u32>(&raw mut parts_2);
+            let len_noval = __Cr_get_T_610_04e97::<isize, u32>(&raw mut parts_2);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare(&raw mut gtest_ar, c"expected".as_ptr(), c"res_noval".as_ptr(), expected, *res_noval);
@@ -41946,8 +42818,8 @@ impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_697 {
         read_validated: DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_750,
         read_unvalidated: DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_753,
     ) {
-        let data: *mut u8 = (*array_unique_ptr_u8_array_17::op_index((*this).buffers, limit as usize)).get();
-        let write_len: u32 = limit.min(length);
+        let data = (*__Cr_array_b7f31::<unique_ptr_u8_array, 17>::op_index((*this).buffers, limit as usize)).get();
+        let write_len = limit.min(length);
         if limit > write_len {
             rt::memset(
                 data.offset(write_len as isize) as *mut rt::c_void,
@@ -41964,8 +42836,8 @@ impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_697 {
         Decoder::Reset_u8_ptr(&raw mut (*(*this).this_).base.decoder, data, data.offset(limit as isize), 0);
         let mut parts =
             DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_750::call(&raw const read_validated, data);
-        let res: *mut isize = get_0_isize_u32(&raw mut parts);
-        let len: *mut u32 = get_1_isize_u32(&raw mut parts);
+        let res = __Cr_get_T_610_8d36b::<isize, u32>(&raw mut parts);
+        let len = __Cr_get_T_610_04e97::<isize, u32>(&raw mut parts);
         if limit < length {
             {
                 let mut gtest_are_ = AssertionResultExpectation {
@@ -41985,9 +42857,10 @@ impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_697 {
                         AssertHelper::ctor_string_view(
                             t_3.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                                 __size_: 45,
+                                _of: std::marker::PhantomData,
                             },
                             712,
                             string::to_string_view({
@@ -42093,9 +42966,10 @@ impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_697 {
                         AssertHelper::ctor_string_view(
                             t_16.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                                 __size_: 45,
+                                _of: std::marker::PhantomData,
                             },
                             717,
                             string::to_string_view({
@@ -42165,8 +43039,8 @@ impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_697 {
                 &raw const read_unvalidated,
                 data,
             );
-            let res_noval: *mut isize = get_0_isize_u32(&raw mut parts_2);
-            let len_noval: *mut u32 = get_1_isize_u32(&raw mut parts_2);
+            let res_noval = __Cr_get_T_610_8d36b::<isize, u32>(&raw mut parts_2);
+            let len_noval = __Cr_get_T_610_04e97::<isize, u32>(&raw mut parts_2);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare(&raw mut gtest_ar, c"expected".as_ptr(), c"res_noval".as_ptr(), expected, *res_noval);
@@ -42228,8 +43102,8 @@ impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_697 {
         read_validated: DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_726,
         read_unvalidated: DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_729,
     ) {
-        let data: *mut u8 = (*array_unique_ptr_u8_array_17::op_index((*this).buffers, limit as usize)).get();
-        let write_len: u32 = limit.min(length);
+        let data = (*__Cr_array_b7f31::<unique_ptr_u8_array, 17>::op_index((*this).buffers, limit as usize)).get();
+        let write_len = limit.min(length);
         if limit > write_len {
             rt::memset(
                 data.offset(write_len as isize) as *mut rt::c_void,
@@ -42246,8 +43120,8 @@ impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_697 {
         Decoder::Reset_u8_ptr(&raw mut (*(*this).this_).base.decoder, data, data.offset(limit as isize), 0);
         let mut parts =
             DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_726::call(&raw const read_validated, data);
-        let res: *mut u32 = get_0_u32_u32(&raw mut parts);
-        let len: *mut u32 = get_1_u32_u32(&raw mut parts);
+        let res = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts);
+        let len = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts);
         if limit < length {
             {
                 let mut gtest_are_ = AssertionResultExpectation {
@@ -42267,9 +43141,10 @@ impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_697 {
                         AssertHelper::ctor_string_view(
                             t_3.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                                 __size_: 45,
+                                _of: std::marker::PhantomData,
                             },
                             712,
                             string::to_string_view({
@@ -42381,9 +43256,10 @@ impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_697 {
                         AssertHelper::ctor_string_view(
                             t_16.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                                 __size_: 45,
+                                _of: std::marker::PhantomData,
                             },
                             717,
                             string::to_string_view({
@@ -42459,8 +43335,8 @@ impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_697 {
                 &raw const read_unvalidated,
                 data,
             );
-            let res_noval: *mut u32 = get_0_u32_u32(&raw mut parts_2);
-            let len_noval: *mut u32 = get_1_u32_u32(&raw mut parts_2);
+            let res_noval = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_2);
+            let len_noval = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_2);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_u32_u32(
@@ -42528,8 +43404,8 @@ impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_697 {
         read_validated: DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_744,
         read_unvalidated: DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_747,
     ) {
-        let data: *mut u8 = (*array_unique_ptr_u8_array_17::op_index((*this).buffers, limit as usize)).get();
-        let write_len: u32 = limit.min(length);
+        let data = (*__Cr_array_b7f31::<unique_ptr_u8_array, 17>::op_index((*this).buffers, limit as usize)).get();
+        let write_len = limit.min(length);
         if limit > write_len {
             rt::memset(
                 data.offset(write_len as isize) as *mut rt::c_void,
@@ -42546,8 +43422,8 @@ impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_697 {
         Decoder::Reset_u8_ptr(&raw mut (*(*this).this_).base.decoder, data, data.offset(limit as isize), 0);
         let mut parts =
             DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_744::call(&raw const read_validated, data);
-        let res: *mut usize = get_0_usize_u32(&raw mut parts);
-        let len: *mut u32 = get_1_usize_u32(&raw mut parts);
+        let res = __Cr_get_T_610_8d36b::<usize, u32>(&raw mut parts);
+        let len = __Cr_get_T_610_04e97::<usize, u32>(&raw mut parts);
         if limit < length {
             {
                 let mut gtest_are_ = AssertionResultExpectation {
@@ -42567,9 +43443,10 @@ impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_697 {
                         AssertHelper::ctor_string_view(
                             t_3.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                                 __size_: 45,
+                                _of: std::marker::PhantomData,
                             },
                             712,
                             string::to_string_view({
@@ -42681,9 +43558,10 @@ impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_697 {
                         AssertHelper::ctor_string_view(
                             t_16.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                                 __size_: 45,
+                                _of: std::marker::PhantomData,
                             },
                             717,
                             string::to_string_view({
@@ -42759,8 +43637,8 @@ impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_697 {
                 &raw const read_unvalidated,
                 data,
             );
-            let res_noval: *mut usize = get_0_usize_u32(&raw mut parts_2);
-            let len_noval: *mut u32 = get_1_usize_u32(&raw mut parts_2);
+            let res_noval = __Cr_get_T_610_8d36b::<usize, u32>(&raw mut parts_2);
+            let len_noval = __Cr_get_T_610_04e97::<usize, u32>(&raw mut parts_2);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_usize_usize(
@@ -42827,7 +43705,7 @@ pub struct DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_726 {
 
 impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_726 {
     #[inline]
-    pub unsafe fn call(this: *const Self, p: *const u8) -> pair_u32_u32 {
+    pub unsafe fn call(this: *const Self, p: *const u8) -> pair<u32, u32> {
         Decoder::read_u32v_FullValidationTag(&raw mut (*(*this).this_).base.decoder, p, c"LEB32".as_ptr())
     }
 }
@@ -42840,7 +43718,7 @@ pub struct DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_729 {
 
 impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_729 {
     #[inline]
-    pub unsafe fn call(this: *const Self, p: *const u8) -> pair_u32_u32 {
+    pub unsafe fn call(this: *const Self, p: *const u8) -> pair<u32, u32> {
         Decoder::read_u32v_NoValidationTag(
             &raw mut (*(*this).this_).base.decoder,
             p,
@@ -42857,7 +43735,7 @@ pub struct DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_732 {
 
 impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_732 {
     #[inline]
-    pub unsafe fn call(this: *const Self, p: *const u8) -> pair_i32_u32 {
+    pub unsafe fn call(this: *const Self, p: *const u8) -> pair<i32, u32> {
         Decoder::read_i32v_FullValidationTag(&raw mut (*(*this).this_).base.decoder, p, c"signed LEB32".as_ptr())
     }
 }
@@ -42870,7 +43748,7 @@ pub struct DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_735 {
 
 impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_735 {
     #[inline]
-    pub unsafe fn call(this: *const Self, p: *const u8) -> pair_i32_u32 {
+    pub unsafe fn call(this: *const Self, p: *const u8) -> pair<i32, u32> {
         Decoder::read_i32v_NoValidationTag(
             &raw mut (*(*this).this_).base.decoder,
             p,
@@ -42887,7 +43765,7 @@ pub struct DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_738 {
 
 impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_738 {
     #[inline]
-    pub unsafe fn call(this: *const Self, p: *const u8) -> pair_isize_u32 {
+    pub unsafe fn call(this: *const Self, p: *const u8) -> pair<isize, u32> {
         Decoder::read_i33v_FullValidationTag(&raw mut (*(*this).this_).base.decoder, p, c"signed LEB33".as_ptr())
     }
 }
@@ -42900,7 +43778,7 @@ pub struct DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_741 {
 
 impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_741 {
     #[inline]
-    pub unsafe fn call(this: *const Self, p: *const u8) -> pair_isize_u32 {
+    pub unsafe fn call(this: *const Self, p: *const u8) -> pair<isize, u32> {
         Decoder::read_i33v_NoValidationTag(
             &raw mut (*(*this).this_).base.decoder,
             p,
@@ -42917,7 +43795,7 @@ pub struct DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_744 {
 
 impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_744 {
     #[inline]
-    pub unsafe fn call(this: *const Self, p: *const u8) -> pair_usize_u32 {
+    pub unsafe fn call(this: *const Self, p: *const u8) -> pair<usize, u32> {
         Decoder::read_u64v_FullValidationTag(&raw mut (*(*this).this_).base.decoder, p, c"LEB64".as_ptr())
     }
 }
@@ -42930,7 +43808,7 @@ pub struct DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_747 {
 
 impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_747 {
     #[inline]
-    pub unsafe fn call(this: *const Self, p: *const u8) -> pair_usize_u32 {
+    pub unsafe fn call(this: *const Self, p: *const u8) -> pair<usize, u32> {
         Decoder::read_u64v_NoValidationTag(
             &raw mut (*(*this).this_).base.decoder,
             p,
@@ -42947,7 +43825,7 @@ pub struct DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_750 {
 
 impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_750 {
     #[inline]
-    pub unsafe fn call(this: *const Self, p: *const u8) -> pair_isize_u32 {
+    pub unsafe fn call(this: *const Self, p: *const u8) -> pair<isize, u32> {
         Decoder::read_i64v_FullValidationTag(&raw mut (*(*this).this_).base.decoder, p, c"signed LEB64".as_ptr())
     }
 }
@@ -42960,7 +43838,7 @@ pub struct DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_753 {
 
 impl DecoderTest_ReadLEB_SwarAndFallbackPaths_Test_TestBody_Lambda_753 {
     #[inline]
-    pub unsafe fn call(this: *const Self, p: *const u8) -> pair_isize_u32 {
+    pub unsafe fn call(this: *const Self, p: *const u8) -> pair<isize, u32> {
         Decoder::read_i64v_NoValidationTag(
             &raw mut (*(*this).this_).base.decoder,
             p,
@@ -43018,9 +43896,9 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test {
         let check_last_byte = DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811 { this_: this };
         for buf_size in rt::values_in(DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_kBufferSizes32.p())
         {
-            let mut buf = make_unique_u8_array_0(buf_size);
+            let mut buf = make_unique_usize::<u8>(buf_size);
             let _buf = rt::guard(&raw mut buf);
-            let data: *mut u8 = buf.get();
+            let data = buf.get();
             for pad in rt::values_in(DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_kPadBytes.p()) {
                 if buf_size == 5
                     && pad != (*DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_kPadBytes.p())[0]
@@ -43043,8 +43921,8 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test {
                         DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_854 { this_: this },
                     );
                     // i32v 5th byte: valid iff last in [0x00..0x07] or [0x78..0x7f].
-                    let valid_i32: bool = last <= 7 || (last >= 0x78 && last <= 0x7f);
-                    let expected_i32 = bit_cast_i32_u32(&(((last & 0x0f) as u32) << 28));
+                    let valid_i32 = last <= 7 || (last >= 0x78 && last <= 0x7f);
+                    let expected_i32 = base_bit_cast_T_144_2b5b3::<u32, i32>(&(((last & 0x0f) as u32) << 28));
                     DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811::call_i32_Lambda_Lambda(
                         &raw const check_last_byte,
                         data,
@@ -43058,18 +43936,18 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test {
                         DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_867 { this_: this },
                     );
                     // i33v 5th byte: valid iff last in [0x00..0x0f] or [0x70..0x7f].
-                    let valid_i33: bool = last <= 0x0f || (last >= 0x70 && last <= 0x7f);
-                    let sign_ext_last: isize = ((last as i8) << 1) as isize >> 1;
-                    let expected_i33 = ((sign_ext_last as usize) << 28) as isize;
+                    let valid_i33 = last <= 0x0f || (last >= 0x70 && last <= 0x7f);
+                    let sign_ext_last = ((last as i8) << 1) as isize >> 1;
+                    let expected_i33 = sign_ext_last << 28;
                     DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811::wasm_call_isize_Lambda_Lambda_u8_ptr_usize_u8_u32_u8_bool_isize_Lambda_Lambda_2c5bc(&raw const check_last_byte, data, buf_size, pad, 5, last, valid_i33, expected_i33, DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_879 { this_: this }, DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_882 { this_: this });
                 }
             }
         }
         for buf_size in rt::values_in(DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_kBufferSizes64.p())
         {
-            let mut buf = make_unique_u8_array_0(buf_size);
+            let mut buf = make_unique_usize::<u8>(buf_size);
             let _buf_2 = rt::guard(&raw mut buf);
-            let data: *mut u8 = buf.get();
+            let data = buf.get();
             for pad in rt::values_in(DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_kPadBytes.p()) {
                 if buf_size == 10
                     && pad != (*DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_kPadBytes.p())[0]
@@ -43092,7 +43970,7 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test {
                         DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_904 { this_: this },
                     );
                     // i64v 10th byte: valid iff last == 0x00 or last == 0x7f.
-                    let valid_i64: bool = last == 0 || last == 0x7f;
+                    let valid_i64 = last == 0 || last == 0x7f;
                     let expected_i64: isize = if last == 0 { 0 } else { isize::MIN };
                     DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811::wasm_call_isize_Lambda_Lambda_u8_ptr_usize_u8_u32_u8_bool_isize_Lambda_Lambda_7a957(&raw const check_last_byte, data, buf_size, pad, 10, last, valid_i64, expected_i64, DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_914 { this_: this }, DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_917 { this_: this });
                 }
@@ -43110,7 +43988,7 @@ pub unsafe fn start_DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_test_i
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_039d_d039d);
-        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadLEB_ExhaustiveLastByteValidation".as_ptr(),
@@ -43123,7 +44001,7 @@ pub unsafe fn start_DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_test_i
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -43132,16 +44010,18 @@ pub unsafe fn start_DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_test_i
                 t_2.live()
             },
             GetTypeId_DecoderTest(),
-            SuiteApiResolver_DecoderTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 806,
             ),
-            SuiteApiResolver_DecoderTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<DecoderTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                 806,
             ),
             __Cr_unique_ptr_039d_d039d::release({
-                *t_4.p() = __Cr_make_unique_f2a1_712_ff2a1();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test>>(
+                    TestFactoryImpl::<DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test>::internal_new_e5955(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -43190,8 +44070,8 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811 {
             &raw const read_validated,
             data,
         );
-        let res: *mut i32 = get_0_i32_u32(&raw mut parts);
-        let len: *mut u32 = get_1_i32_u32(&raw mut parts);
+        let res = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts);
+        let len = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts);
         if is_valid {
             {
                 let mut gtest_are_ = AssertionResultExpectation {
@@ -43211,9 +44091,10 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811 {
                         AssertHelper::ctor_string_view(
                             t_3.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                                 __size_: 45,
+                                _of: std::marker::PhantomData,
                             },
                             821,
                             string::to_string_view({
@@ -43289,8 +44170,8 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811 {
                 &raw const read_unvalidated,
                 data,
             );
-            let res_noval: *mut i32 = get_0_i32_u32(&raw mut parts_2);
-            let len_noval: *mut u32 = get_1_i32_u32(&raw mut parts_2);
+            let res_noval = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts_2);
+            let len_noval = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts_2);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_i32_i32(
@@ -43364,9 +44245,10 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811 {
                         AssertHelper::ctor_string_view(
                             t_19.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                                 __size_: 45,
+                                _of: std::marker::PhantomData,
                             },
                             828,
                             string::to_string_view({
@@ -43415,21 +44297,13 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811 {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
-                        rt::temp!(t_25, PolymorphicMatcher_HasSubstrMatcher_string);
-                        rt::temp!(t_24, PredicateFormatterFromMatcher_3630);
+                        rt::temp!(t_25, PolymorphicMatcher<HasSubstrMatcher_string>);
+                        rt::temp!(t_24, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                         MakePredicateFormatterFromMatcher_6e65(t_24.p(), {
-                            testing_HasSubstr_i8_array_i8_array_ref_5009_940ae(
-                                t_25.p(),
-                                c"length overflow while decoding".as_ptr() as *const [i8; 31],
-                            );
+                            HasSubstr::<31>(t_25.p(), c"length overflow while decoding".as_ptr() as *const [i8; 31]);
                             t_25.live()
                         });
-                        PredicateFormatterFromMatcher_3630::call_string(
-                            &raw mut gtest_ar,
-                            t_24.live(),
-                            c"decoder.error().message()".as_ptr(),
-                            WasmError::message(Decoder::error(&raw const (*(*this).this_).base.decoder)),
-                        );
+                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_24.live(), c"decoder.error().message()".as_ptr(), WasmError::message(Decoder::error(&raw const (*(*this).this_).base.decoder)));
                     }
                     let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -43452,7 +44326,7 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811 {
             } else {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::internal_Compare_i8_array_string_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415_247a8(
+                    EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<21>(
                         &raw mut gtest_ar,
                         c"\"extra bits in varint\"".as_ptr(),
                         c"decoder.error().message()".as_ptr(),
@@ -43502,8 +44376,8 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811 {
             &raw const read_validated,
             data,
         );
-        let res: *mut isize = get_0_isize_u32(&raw mut parts);
-        let len: *mut u32 = get_1_isize_u32(&raw mut parts);
+        let res = __Cr_get_T_610_8d36b::<isize, u32>(&raw mut parts);
+        let len = __Cr_get_T_610_04e97::<isize, u32>(&raw mut parts);
         if is_valid {
             {
                 let mut gtest_are_ = AssertionResultExpectation {
@@ -43523,9 +44397,10 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811 {
                         AssertHelper::ctor_string_view(
                             t_3.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                                 __size_: 45,
+                                _of: std::marker::PhantomData,
                             },
                             821,
                             string::to_string_view({
@@ -43595,8 +44470,8 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811 {
                 &raw const read_unvalidated,
                 data,
             );
-            let res_noval: *mut isize = get_0_isize_u32(&raw mut parts_2);
-            let len_noval: *mut u32 = get_1_isize_u32(&raw mut parts_2);
+            let res_noval = __Cr_get_T_610_8d36b::<isize, u32>(&raw mut parts_2);
+            let len_noval = __Cr_get_T_610_04e97::<isize, u32>(&raw mut parts_2);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare(&raw mut gtest_ar, c"expected".as_ptr(), c"res_noval".as_ptr(), expected, *res_noval);
@@ -43664,9 +44539,10 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811 {
                         AssertHelper::ctor_string_view(
                             t_19.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                                 __size_: 45,
+                                _of: std::marker::PhantomData,
                             },
                             828,
                             string::to_string_view({
@@ -43715,21 +44591,13 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811 {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
-                        rt::temp!(t_25, PolymorphicMatcher_HasSubstrMatcher_string);
-                        rt::temp!(t_24, PredicateFormatterFromMatcher_3630);
+                        rt::temp!(t_25, PolymorphicMatcher<HasSubstrMatcher_string>);
+                        rt::temp!(t_24, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                         MakePredicateFormatterFromMatcher_6e65(t_24.p(), {
-                            testing_HasSubstr_i8_array_i8_array_ref_5009_940ae(
-                                t_25.p(),
-                                c"length overflow while decoding".as_ptr() as *const [i8; 31],
-                            );
+                            HasSubstr::<31>(t_25.p(), c"length overflow while decoding".as_ptr() as *const [i8; 31]);
                             t_25.live()
                         });
-                        PredicateFormatterFromMatcher_3630::call_string(
-                            &raw mut gtest_ar,
-                            t_24.live(),
-                            c"decoder.error().message()".as_ptr(),
-                            WasmError::message(Decoder::error(&raw const (*(*this).this_).base.decoder)),
-                        );
+                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_24.live(), c"decoder.error().message()".as_ptr(), WasmError::message(Decoder::error(&raw const (*(*this).this_).base.decoder)));
                     }
                     let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -43752,7 +44620,7 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811 {
             } else {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::internal_Compare_i8_array_string_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415_247a8(
+                    EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<21>(
                         &raw mut gtest_ar,
                         c"\"extra bits in varint\"".as_ptr(),
                         c"decoder.error().message()".as_ptr(),
@@ -43802,8 +44670,8 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811 {
             &raw const read_validated,
             data,
         );
-        let res: *mut isize = get_0_isize_u32(&raw mut parts);
-        let len: *mut u32 = get_1_isize_u32(&raw mut parts);
+        let res = __Cr_get_T_610_8d36b::<isize, u32>(&raw mut parts);
+        let len = __Cr_get_T_610_04e97::<isize, u32>(&raw mut parts);
         if is_valid {
             {
                 let mut gtest_are_ = AssertionResultExpectation {
@@ -43823,9 +44691,10 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811 {
                         AssertHelper::ctor_string_view(
                             t_3.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                                 __size_: 45,
+                                _of: std::marker::PhantomData,
                             },
                             821,
                             string::to_string_view({
@@ -43895,8 +44764,8 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811 {
                 &raw const read_unvalidated,
                 data,
             );
-            let res_noval: *mut isize = get_0_isize_u32(&raw mut parts_2);
-            let len_noval: *mut u32 = get_1_isize_u32(&raw mut parts_2);
+            let res_noval = __Cr_get_T_610_8d36b::<isize, u32>(&raw mut parts_2);
+            let len_noval = __Cr_get_T_610_04e97::<isize, u32>(&raw mut parts_2);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare(&raw mut gtest_ar, c"expected".as_ptr(), c"res_noval".as_ptr(), expected, *res_noval);
@@ -43964,9 +44833,10 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811 {
                         AssertHelper::ctor_string_view(
                             t_19.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                                 __size_: 45,
+                                _of: std::marker::PhantomData,
                             },
                             828,
                             string::to_string_view({
@@ -44015,21 +44885,13 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811 {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
-                        rt::temp!(t_25, PolymorphicMatcher_HasSubstrMatcher_string);
-                        rt::temp!(t_24, PredicateFormatterFromMatcher_3630);
+                        rt::temp!(t_25, PolymorphicMatcher<HasSubstrMatcher_string>);
+                        rt::temp!(t_24, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                         MakePredicateFormatterFromMatcher_6e65(t_24.p(), {
-                            testing_HasSubstr_i8_array_i8_array_ref_5009_940ae(
-                                t_25.p(),
-                                c"length overflow while decoding".as_ptr() as *const [i8; 31],
-                            );
+                            HasSubstr::<31>(t_25.p(), c"length overflow while decoding".as_ptr() as *const [i8; 31]);
                             t_25.live()
                         });
-                        PredicateFormatterFromMatcher_3630::call_string(
-                            &raw mut gtest_ar,
-                            t_24.live(),
-                            c"decoder.error().message()".as_ptr(),
-                            WasmError::message(Decoder::error(&raw const (*(*this).this_).base.decoder)),
-                        );
+                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_24.live(), c"decoder.error().message()".as_ptr(), WasmError::message(Decoder::error(&raw const (*(*this).this_).base.decoder)));
                     }
                     let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -44052,7 +44914,7 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811 {
             } else {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::internal_Compare_i8_array_string_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415_247a8(
+                    EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<21>(
                         &raw mut gtest_ar,
                         c"\"extra bits in varint\"".as_ptr(),
                         c"decoder.error().message()".as_ptr(),
@@ -44102,8 +44964,8 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811 {
             &raw const read_validated,
             data,
         );
-        let res: *mut u32 = get_0_u32_u32(&raw mut parts);
-        let len: *mut u32 = get_1_u32_u32(&raw mut parts);
+        let res = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts);
+        let len = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts);
         if is_valid {
             {
                 let mut gtest_are_ = AssertionResultExpectation {
@@ -44123,9 +44985,10 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811 {
                         AssertHelper::ctor_string_view(
                             t_3.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                                 __size_: 45,
+                                _of: std::marker::PhantomData,
                             },
                             821,
                             string::to_string_view({
@@ -44201,8 +45064,8 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811 {
                 &raw const read_unvalidated,
                 data,
             );
-            let res_noval: *mut u32 = get_0_u32_u32(&raw mut parts_2);
-            let len_noval: *mut u32 = get_1_u32_u32(&raw mut parts_2);
+            let res_noval = __Cr_get_T_610_8d36b::<u32, u32>(&raw mut parts_2);
+            let len_noval = __Cr_get_T_610_04e97::<u32, u32>(&raw mut parts_2);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_u32_u32(
@@ -44276,9 +45139,10 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811 {
                         AssertHelper::ctor_string_view(
                             t_19.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                                 __size_: 45,
+                                _of: std::marker::PhantomData,
                             },
                             828,
                             string::to_string_view({
@@ -44327,21 +45191,13 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811 {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
-                        rt::temp!(t_25, PolymorphicMatcher_HasSubstrMatcher_string);
-                        rt::temp!(t_24, PredicateFormatterFromMatcher_3630);
+                        rt::temp!(t_25, PolymorphicMatcher<HasSubstrMatcher_string>);
+                        rt::temp!(t_24, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                         MakePredicateFormatterFromMatcher_6e65(t_24.p(), {
-                            testing_HasSubstr_i8_array_i8_array_ref_5009_940ae(
-                                t_25.p(),
-                                c"length overflow while decoding".as_ptr() as *const [i8; 31],
-                            );
+                            HasSubstr::<31>(t_25.p(), c"length overflow while decoding".as_ptr() as *const [i8; 31]);
                             t_25.live()
                         });
-                        PredicateFormatterFromMatcher_3630::call_string(
-                            &raw mut gtest_ar,
-                            t_24.live(),
-                            c"decoder.error().message()".as_ptr(),
-                            WasmError::message(Decoder::error(&raw const (*(*this).this_).base.decoder)),
-                        );
+                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_24.live(), c"decoder.error().message()".as_ptr(), WasmError::message(Decoder::error(&raw const (*(*this).this_).base.decoder)));
                     }
                     let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -44364,7 +45220,7 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811 {
             } else {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::internal_Compare_i8_array_string_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415_247a8(
+                    EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<21>(
                         &raw mut gtest_ar,
                         c"\"extra bits in varint\"".as_ptr(),
                         c"decoder.error().message()".as_ptr(),
@@ -44414,8 +45270,8 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811 {
             &raw const read_validated,
             data,
         );
-        let res: *mut usize = get_0_usize_u32(&raw mut parts);
-        let len: *mut u32 = get_1_usize_u32(&raw mut parts);
+        let res = __Cr_get_T_610_8d36b::<usize, u32>(&raw mut parts);
+        let len = __Cr_get_T_610_04e97::<usize, u32>(&raw mut parts);
         if is_valid {
             {
                 let mut gtest_are_ = AssertionResultExpectation {
@@ -44435,9 +45291,10 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811 {
                         AssertHelper::ctor_string_view(
                             t_3.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                                 __size_: 45,
+                                _of: std::marker::PhantomData,
                             },
                             821,
                             string::to_string_view({
@@ -44513,8 +45370,8 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811 {
                 &raw const read_unvalidated,
                 data,
             );
-            let res_noval: *mut usize = get_0_usize_u32(&raw mut parts_2);
-            let len_noval: *mut u32 = get_1_usize_u32(&raw mut parts_2);
+            let res_noval = __Cr_get_T_610_8d36b::<usize, u32>(&raw mut parts_2);
+            let len_noval = __Cr_get_T_610_04e97::<usize, u32>(&raw mut parts_2);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::Compare_usize_usize(
@@ -44588,9 +45445,10 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811 {
                         AssertHelper::ctor_string_view(
                             t_19.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/wasm/decoder-unittest.cc".as_ptr(),
                                 __size_: 45,
+                                _of: std::marker::PhantomData,
                             },
                             828,
                             string::to_string_view({
@@ -44639,21 +45497,13 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811 {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
                     {
-                        rt::temp!(t_25, PolymorphicMatcher_HasSubstrMatcher_string);
-                        rt::temp!(t_24, PredicateFormatterFromMatcher_3630);
+                        rt::temp!(t_25, PolymorphicMatcher<HasSubstrMatcher_string>);
+                        rt::temp!(t_24, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>>);
                         MakePredicateFormatterFromMatcher_6e65(t_24.p(), {
-                            testing_HasSubstr_i8_array_i8_array_ref_5009_940ae(
-                                t_25.p(),
-                                c"length overflow while decoding".as_ptr() as *const [i8; 31],
-                            );
+                            HasSubstr::<31>(t_25.p(), c"length overflow while decoding".as_ptr() as *const [i8; 31]);
                             t_25.live()
                         });
-                        PredicateFormatterFromMatcher_3630::call_string(
-                            &raw mut gtest_ar,
-                            t_24.live(),
-                            c"decoder.error().message()".as_ptr(),
-                            WasmError::message(Decoder::error(&raw const (*(*this).this_).base.decoder)),
-                        );
+                        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher_string>>::internal_call_string_i8_ptr_string_ref_const_1693_1f386(&raw mut gtest_ar, t_24.live(), c"decoder.error().message()".as_ptr(), WasmError::message(Decoder::error(&raw const (*(*this).this_).base.decoder)));
                     }
                     let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -44676,7 +45526,7 @@ impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_811 {
             } else {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::internal_Compare_i8_array_string_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415_247a8(
+                    EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<21>(
                         &raw mut gtest_ar,
                         c"\"extra bits in varint\"".as_ptr(),
                         c"decoder.error().message()".as_ptr(),
@@ -44714,7 +45564,7 @@ pub struct DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda
 
 impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_851 {
     #[inline]
-    pub unsafe fn call(this: *const Self, p: *const u8) -> pair_u32_u32 {
+    pub unsafe fn call(this: *const Self, p: *const u8) -> pair<u32, u32> {
         Decoder::read_u32v_FullValidationTag(&raw mut (*(*this).this_).base.decoder, p, c"LEB32".as_ptr())
     }
 }
@@ -44727,7 +45577,7 @@ pub struct DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda
 
 impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_854 {
     #[inline]
-    pub unsafe fn call(this: *const Self, p: *const u8) -> pair_u32_u32 {
+    pub unsafe fn call(this: *const Self, p: *const u8) -> pair<u32, u32> {
         Decoder::read_u32v_NoValidationTag(
             &raw mut (*(*this).this_).base.decoder,
             p,
@@ -44744,7 +45594,7 @@ pub struct DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda
 
 impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_864 {
     #[inline]
-    pub unsafe fn call(this: *const Self, p: *const u8) -> pair_i32_u32 {
+    pub unsafe fn call(this: *const Self, p: *const u8) -> pair<i32, u32> {
         Decoder::read_i32v_FullValidationTag(&raw mut (*(*this).this_).base.decoder, p, c"signed LEB32".as_ptr())
     }
 }
@@ -44757,7 +45607,7 @@ pub struct DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda
 
 impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_867 {
     #[inline]
-    pub unsafe fn call(this: *const Self, p: *const u8) -> pair_i32_u32 {
+    pub unsafe fn call(this: *const Self, p: *const u8) -> pair<i32, u32> {
         Decoder::read_i32v_NoValidationTag(
             &raw mut (*(*this).this_).base.decoder,
             p,
@@ -44774,7 +45624,7 @@ pub struct DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda
 
 impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_879 {
     #[inline]
-    pub unsafe fn call(this: *const Self, p: *const u8) -> pair_isize_u32 {
+    pub unsafe fn call(this: *const Self, p: *const u8) -> pair<isize, u32> {
         Decoder::read_i33v_FullValidationTag(&raw mut (*(*this).this_).base.decoder, p, c"signed LEB33".as_ptr())
     }
 }
@@ -44787,7 +45637,7 @@ pub struct DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda
 
 impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_882 {
     #[inline]
-    pub unsafe fn call(this: *const Self, p: *const u8) -> pair_isize_u32 {
+    pub unsafe fn call(this: *const Self, p: *const u8) -> pair<isize, u32> {
         Decoder::read_i33v_NoValidationTag(
             &raw mut (*(*this).this_).base.decoder,
             p,
@@ -44804,7 +45654,7 @@ pub struct DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda
 
 impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_901 {
     #[inline]
-    pub unsafe fn call(this: *const Self, p: *const u8) -> pair_usize_u32 {
+    pub unsafe fn call(this: *const Self, p: *const u8) -> pair<usize, u32> {
         Decoder::read_u64v_FullValidationTag(&raw mut (*(*this).this_).base.decoder, p, c"LEB64".as_ptr())
     }
 }
@@ -44817,7 +45667,7 @@ pub struct DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda
 
 impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_904 {
     #[inline]
-    pub unsafe fn call(this: *const Self, p: *const u8) -> pair_usize_u32 {
+    pub unsafe fn call(this: *const Self, p: *const u8) -> pair<usize, u32> {
         Decoder::read_u64v_NoValidationTag(
             &raw mut (*(*this).this_).base.decoder,
             p,
@@ -44834,7 +45684,7 @@ pub struct DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda
 
 impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_914 {
     #[inline]
-    pub unsafe fn call(this: *const Self, p: *const u8) -> pair_isize_u32 {
+    pub unsafe fn call(this: *const Self, p: *const u8) -> pair<isize, u32> {
         Decoder::read_i64v_FullValidationTag(&raw mut (*(*this).this_).base.decoder, p, c"signed LEB64".as_ptr())
     }
 }
@@ -44847,7 +45697,7 @@ pub struct DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda
 
 impl DecoderTest_ReadLEB_ExhaustiveLastByteValidation_Test_TestBody_Lambda_917 {
     #[inline]
-    pub unsafe fn call(this: *const Self, p: *const u8) -> pair_isize_u32 {
+    pub unsafe fn call(this: *const Self, p: *const u8) -> pair<isize, u32> {
         Decoder::read_i64v_NoValidationTag(
             &raw mut (*(*this).this_).base.decoder,
             p,

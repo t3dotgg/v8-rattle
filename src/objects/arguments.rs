@@ -5,13 +5,14 @@
 // From src/objects/arguments-inl.h, src/objects/arguments.h
 
 use crate::src::common::globals::{RelaxedLoadTag, kTaggedSize};
+use crate::src::objects::contexts::Context;
 use crate::src::objects::fixed_array::TaggedArrayBase_bd90;
 use crate::src::objects::heap_object::AllocationWitness;
 use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::objects::{UPDATE_WRITE_BARRIER, WriteBarrierMode};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::struct_::Struct;
-use crate::src::objects::tagged::{Tagged_803d, Tagged_Context, Tagged_Union_Smi_Hole};
+use crate::src::objects::tagged::{Tagged_803d, Tagged_HeapObject, Tagged_Union_Smi_Hole, internal_Tagged_c3d49};
 use crate::src::objects::tagged_field::{
     TaggedMember_7e2d, TaggedMember_Context, TaggedMember_Smi, TaggedMember_Union_Smi_Hole,
 };
@@ -21,40 +22,61 @@ impl AliasedArgumentsEntry {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness, aliased_context_slot: i32) {
         Struct::ctor(this as *mut Struct, AllocationWitness::roots(witness).aliased_arguments_entry_map());
-        TaggedMember_Smi::ctor(&raw mut (*this).aliased_context_slot_, Smi::FromInt(aliased_context_slot));
+        TaggedMember_Smi::internal_ctor_Tagged_Smi_daa5d(
+            &raw mut (*this).aliased_context_slot_,
+            Smi::FromInt(aliased_context_slot),
+        );
     }
 
     #[inline]
-    pub unsafe fn aliased_context_slot(this: *const Self) -> i32 { (*this).aliased_context_slot_.load().value() }
+    pub unsafe fn aliased_context_slot(this: *const Self) -> i32 {
+        (*this).aliased_context_slot_.internal_load_const_f32e3().value()
+    }
 }
 
 impl SloppyArgumentsElements {
     #[inline]
-    pub unsafe fn context(this: *const Self) -> Tagged_Context { (*this).context_.load() }
-
-    #[inline]
-    pub unsafe fn set_context(this: *mut Self, value: Tagged_Context, mode: WriteBarrierMode) {
-        TaggedMember_Context::store(&raw mut (*this).context_, &raw mut (*this).base.base.base, value, mode);
+    pub unsafe fn context(this: *const Self) -> internal_Tagged_c3d49<Context, Tagged_HeapObject> {
+        (*this).context_.internal_load_const_2c95f()
     }
 
     #[inline]
-    pub unsafe fn arguments(this: *const Self) -> Tagged_803d { (*this).arguments_.load() }
+    pub unsafe fn set_context(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<Context, Tagged_HeapObject>,
+        mode: WriteBarrierMode,
+    ) {
+        TaggedMember_Context::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+            &raw mut (*this).context_,
+            &raw mut (*this).base.base.base,
+            value,
+            mode,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn arguments(this: *const Self) -> Tagged_803d { (*this).arguments_.internal_load_const_f543d() }
 
     #[inline]
     pub unsafe fn set_arguments(this: *mut Self, value: Tagged_803d, mode: WriteBarrierMode) {
-        TaggedMember_7e2d::store(&raw mut (*this).arguments_, &raw mut (*this).base.base.base, value, mode);
+        TaggedMember_7e2d::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
+            &raw mut (*this).arguments_,
+            &raw mut (*this).base.base.base,
+            value,
+            mode,
+        );
     }
 
     #[inline]
     pub unsafe fn mapped_entries(this: *const Self, index: u32, tag: RelaxedLoadTag) -> Tagged_Union_Smi_Hole {
-        TaggedMember_Union_Smi_Hole::Relaxed_Load(
+        TaggedMember_Union_Smi_Hole::internal_Relaxed_Load_const_9bd37(
             (Self::objects_const(this) as *const TaggedMember_Union_Smi_Hole).offset(index as isize),
         )
     }
 
     #[inline]
     pub unsafe fn set_mapped_entries(this: *mut Self, index: u32, value: Tagged_Union_Smi_Hole) {
-        TaggedMember_Union_Smi_Hole::store(
+        TaggedMember_Union_Smi_Hole::internal_store_HeapObject_ptr_T_WriteBarrierMode_98433(
             (Self::objects(this) as *mut TaggedMember_Union_Smi_Hole).offset(index as isize),
             &raw mut (*this).base.base.base,
             value,

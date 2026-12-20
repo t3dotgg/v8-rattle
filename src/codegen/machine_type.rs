@@ -4,8 +4,8 @@
 //
 // From src/codegen/machine-type.cc, src/codegen/machine-type.h
 
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::include::v8_fast_api_calls::{CTypeInfo, c_type_info_type};
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::common::globals::{kSystemPointerSize, kSystemPointerSizeLog2, kTaggedSizeLog2};
 

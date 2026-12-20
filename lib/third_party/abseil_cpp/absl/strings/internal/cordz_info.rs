@@ -15,7 +15,7 @@
 // From third_party/abseil-cpp/absl/strings/internal/cordz_info.h
 
 use crate::imports::MaybeTrackCordImpl;
-use crate::lib::__atomic::atomic::atomic_CordzInfo_ptr;
+use crate::lib::__atomic::atomic::__Cr_atomic_d8969;
 use crate::lib::third_party::abseil_cpp::absl::strings::internal::cord_internal::{CordRep, InlineData};
 use crate::lib::third_party::abseil_cpp::absl::strings::internal::cordz_handle::CordzHandle;
 use crate::lib::third_party::abseil_cpp::absl::strings::internal::cordz_update_tracker::{
@@ -41,12 +41,12 @@ pub struct CordzInfo {
     // ci_prev_ and ci_next_ require the global list mutex to be held.
     // Unfortunately we can't use thread annotations such that the thread safety
     // analysis understands that list_ and GlobalList() are one and the same.
-    pub ci_prev_: atomic_CordzInfo_ptr,
-    pub ci_next_: atomic_CordzInfo_ptr,
+    pub ci_prev_: __Cr_atomic_d8969<*mut CordzInfo>,
+    pub ci_next_: __Cr_atomic_d8969<*mut CordzInfo>,
     pub mutex_: Mutex,
     pub rep_: *mut CordRep,
-    pub stack_: [*mut rt::c_void; 64],
-    pub parent_stack_: [*mut rt::c_void; 64],
+    pub stack_: [*mut rt::c_void; CordzInfo::kMaxStackDepth],
+    pub parent_stack_: [*mut rt::c_void; CordzInfo::kMaxStackDepth],
     pub stack_depth_: usize,
     pub parent_stack_depth_: usize,
     pub method_: CordzUpdateTracker_MethodIdentifier,
@@ -66,6 +66,8 @@ pub struct CordzInfo_List {
 }
 
 impl CordzInfo {
+    pub const kMaxStackDepth: usize = 64;
+
     #[inline(always)]
     pub unsafe fn MaybeTrackCord(
         cord: *mut InlineData,

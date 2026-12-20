@@ -4,21 +4,18 @@
 //
 // From src/wasm/function-body-decoder.cc, src/wasm/function-body-decoder.h
 
+use crate::src::base::iterator::iterator_range;
 use crate::src::codegen::cpu_features::CpuFeatures;
-use crate::src::codegen::signature::{FixedSizeSignature_ValueType, FunctionSig};
+use crate::src::codegen::signature::{Signature, internal_FixedSizeSignature_bf14f};
 use crate::src::utils::bit_vector::BitVector;
 use crate::src::wasm::decoder::{Decoder, Decoder_FullValidationTag, Decoder_NoName, Decoder_NoValidationTag};
-use crate::src::wasm::function_body_decoder_impl::{
-    WasmDecoder_FullValidationTag, WasmDecoder_NoValidationTag, WasmFullDecoder_FullValidationTag_EmptyInterface,
-};
+use crate::src::wasm::function_body_decoder_impl::{WasmDecoder, WasmFullDecoder_FullValidationTag_EmptyInterface};
 use crate::src::wasm::value_type::ValueType;
 use crate::src::wasm::wasm_features::{WasmDetectedFeatures, WasmEnabledFeatures};
 use crate::src::wasm::wasm_module::WasmModule;
 use crate::src::wasm::wasm_opcodes::WasmOpcode;
-use crate::src::wasm::wasm_result::VoidResult;
+use crate::src::wasm::wasm_result::Result_;
 use crate::src::zone::zone::Zone;
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::copies::src::base::iterator::{iterator_range_offset_iterator, iterator_range_opcode_iterator};
 
 pub unsafe fn DecodeLocalDecls_FullValidationTag(
     enabled: WasmEnabledFeatures,
@@ -29,21 +26,23 @@ pub unsafe fn DecodeLocalDecls_FullValidationTag(
     zone: *mut Zone,
 ) -> bool {
     let mut unused_detected_features = WasmDetectedFeatures::new();
-    rt::local!(decoder, WasmDecoder_FullValidationTag);
-    WasmDecoder_FullValidationTag::ctor(
+    rt::local!(decoder, WasmDecoder<Decoder_FullValidationTag, 0>);
+    WasmDecoder::<Decoder_FullValidationTag, 0>::wasm_ctor_Zone_ptr_WasmModule_ptr_WasmEnabledFeatures_Was_75e10(
         decoder,
         zone,
         module,
         enabled,
         &raw mut unused_detected_features,
-        DecodeLocalDecls_FullValidationTag_kNoSig.p() as *const FunctionSig,
+        DecodeLocalDecls_kNoSig.p() as *const Signature<ValueType>,
         start,
         end,
         0,
     );
     let _decoder = rt::guard(decoder);
-    (*decls).encoded_size =
-        WasmDecoder_FullValidationTag::DecodeLocals(decoder, Decoder::pc(decoder as *const Decoder));
+    (*decls).encoded_size = WasmDecoder::<Decoder_FullValidationTag, 0>::wasm_DecodeLocals_u8_ptr_7ae77(
+        decoder,
+        Decoder::pc(decoder as *const Decoder),
+    );
     if Decoder_FullValidationTag::validate && Decoder::failed(decoder as *const Decoder) {
         return false;
     }
@@ -61,20 +60,23 @@ pub unsafe fn DecodeLocalDecls_NoValidationTag(
     zone: *mut Zone,
 ) -> bool {
     let mut unused_detected_features = WasmDetectedFeatures::new();
-    rt::local!(decoder, WasmDecoder_NoValidationTag);
-    WasmDecoder_NoValidationTag::ctor(
+    rt::local!(decoder, WasmDecoder<Decoder_NoValidationTag, 0>);
+    WasmDecoder::<Decoder_NoValidationTag, 0>::wasm_ctor_Zone_ptr_WasmModule_ptr_WasmEnabledFeatures_Was_23853(
         decoder,
         zone,
         module,
         enabled,
         &raw mut unused_detected_features,
-        DecodeLocalDecls_NoValidationTag_kNoSig.p() as *const FunctionSig,
+        DecodeLocalDecls_kNoSig.p() as *const Signature<ValueType>,
         start,
         end,
         0,
     );
     let _decoder = rt::guard(decoder);
-    (*decls).encoded_size = WasmDecoder_NoValidationTag::DecodeLocals(decoder, Decoder::pc(decoder as *const Decoder));
+    (*decls).encoded_size = WasmDecoder::<Decoder_NoValidationTag, 0>::wasm_DecodeLocals_u8_ptr_74164(
+        decoder,
+        Decoder::pc(decoder as *const Decoder),
+    );
     if Decoder_NoValidationTag::validate && Decoder::failed(decoder as *const Decoder) {
         return false;
     }
@@ -83,10 +85,7 @@ pub unsafe fn DecodeLocalDecls_NoValidationTag(
     true
 }
 
-pub static DecodeLocalDecls_FullValidationTag_kNoSig: rt::Const<FixedSizeSignature_ValueType> =
-    rt::Const::new(rt::zeroed());
-
-pub static DecodeLocalDecls_NoValidationTag_kNoSig: rt::Const<FixedSizeSignature_ValueType> =
+pub static DecodeLocalDecls_kNoSig: rt::Const<internal_FixedSizeSignature_bf14f<ValueType>> =
     rt::Const::new(rt::zeroed());
 
 pub unsafe fn DecodeLocalDecls(
@@ -135,7 +134,7 @@ impl BytecodeIterator {
 }
 
 pub unsafe fn ValidateFunctionBody(
-    ret: *mut VoidResult,
+    ret: *mut Result_<*mut rt::c_void>,
     zone: *mut Zone,
     enabled: WasmEnabledFeatures,
     module: *const WasmModule,
@@ -143,9 +142,11 @@ pub unsafe fn ValidateFunctionBody(
     body: *const FunctionBody,
 ) {
     rt::local!(decoder, WasmFullDecoder_FullValidationTag_EmptyInterface);
-    WasmFullDecoder_FullValidationTag_EmptyInterface::ctor(decoder, zone, module, enabled, detected, body);
+    WasmFullDecoder_FullValidationTag_EmptyInterface::wasm_ctor_Zone_ptr_WasmModule_ptr_WasmEnabledFeatures_Was_a89af(
+        decoder, zone, module, enabled, detected, body,
+    );
     let _decoder = rt::guard(decoder);
-    WasmFullDecoder_FullValidationTag_EmptyInterface::Decode(decoder);
+    WasmFullDecoder_FullValidationTag_EmptyInterface::wasm_Decode_37d62(decoder);
     Decoder::toResult_mutrtcvoid_mutrtcvoid(ret, decoder as *mut Decoder, &mut std::ptr::null_mut::<rt::c_void>());
 }
 
@@ -153,9 +154,9 @@ pub unsafe fn OpcodeLength(pc: *const u8, end: *const u8) -> u32 {
     let mut unused_detected_features = WasmDetectedFeatures::new();
     let no_zone: *mut Zone = std::ptr::null_mut::<Zone>();
     let no_module: *mut WasmModule = std::ptr::null_mut::<WasmModule>();
-    let no_sig: *mut FunctionSig = std::ptr::null_mut::<FunctionSig>();
-    rt::local!(decoder, WasmDecoder_NoValidationTag);
-    WasmDecoder_NoValidationTag::ctor(
+    let no_sig: *mut Signature<ValueType> = std::ptr::null_mut::<Signature<ValueType>>();
+    rt::local!(decoder, WasmDecoder<Decoder_NoValidationTag, 0>);
+    WasmDecoder::<Decoder_NoValidationTag, 0>::wasm_ctor_Zone_ptr_WasmModule_ptr_WasmEnabledFeatures_Was_23853(
         decoder,
         no_zone,
         no_module,
@@ -167,7 +168,7 @@ pub unsafe fn OpcodeLength(pc: *const u8, end: *const u8) -> u32 {
         0,
     );
     let _decoder = rt::guard(decoder);
-    WasmDecoder_NoValidationTag::OpcodeLength(decoder, pc)
+    WasmDecoder::<Decoder_NoValidationTag, 0>::OpcodeLength(decoder, pc)
 }
 
 pub unsafe fn CheckHardwareSupportsSimd() -> bool { CpuFeatures::SupportsSimd128() }
@@ -182,27 +183,33 @@ pub unsafe fn AnalyzeLoopAssignmentForTesting(
     let no_features = WasmEnabledFeatures::None_();
     let mut unused_detected_features = WasmDetectedFeatures::new();
     // TODO(14616): Extend this to shared functions.
-    rt::local!(decoder, WasmDecoder_FullValidationTag);
-    WasmDecoder_FullValidationTag::ctor(
+    rt::local!(decoder, WasmDecoder<Decoder_FullValidationTag, 0>);
+    WasmDecoder::<Decoder_FullValidationTag, 0>::wasm_ctor_Zone_ptr_WasmModule_ptr_WasmEnabledFeatures_Was_75e10(
         decoder,
         zone,
         std::ptr::null::<WasmModule>(),
         no_features,
         &raw mut unused_detected_features,
-        std::ptr::null::<FunctionSig>(),
+        std::ptr::null::<Signature<ValueType>>(),
         start,
         end,
         0,
     );
     let _decoder = rt::guard(decoder);
-    WasmDecoder_FullValidationTag::AnalyzeLoopAssignment(decoder, start, num_locals, zone, loop_is_innermost)
+    WasmDecoder::<Decoder_FullValidationTag, 0>::AnalyzeLoopAssignment_WasmDecoder_FullValidationTag_ptr(
+        decoder,
+        start,
+        num_locals,
+        zone,
+        loop_is_innermost,
+    )
 }
 
 // A wrapper around the signature and bytes of a function.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FunctionBody {
-    pub sig: *const FunctionSig,
+    pub sig: *const Signature<ValueType>,
     pub offset: u32,
     pub start: *const u8,
     pub end: *const u8,
@@ -210,7 +217,7 @@ pub struct FunctionBody {
 
 impl FunctionBody {
     #[inline]
-    pub unsafe fn new(sig: *const FunctionSig, offset: u32, start: *const u8, end: *const u8) -> Self {
+    pub unsafe fn new(sig: *const Signature<ValueType>, offset: u32, start: *const u8, end: *const u8) -> Self {
         Self { sig, offset, start, end }
     }
 }
@@ -335,8 +342,8 @@ impl BytecodeIterator_offset_iterator {
 impl BytecodeIterator {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn opcodes(this: *const Self) -> iterator_range_opcode_iterator {
-        iterator_range_opcode_iterator::new(
+    pub unsafe fn opcodes(this: *const Self) -> iterator_range<BytecodeIterator_opcode_iterator> {
+        iterator_range::<BytecodeIterator_opcode_iterator>::new_T(
             BytecodeIterator_opcode_iterator::new((*this).base.pc_, (*this).base.end_),
             BytecodeIterator_opcode_iterator::new((*this).base.end_, (*this).base.end_),
         )
@@ -344,8 +351,8 @@ impl BytecodeIterator {
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn offsets(this: *const Self) -> iterator_range_offset_iterator {
-        iterator_range_offset_iterator::new(
+    pub unsafe fn offsets(this: *const Self) -> iterator_range<BytecodeIterator_offset_iterator> {
+        iterator_range::<BytecodeIterator_offset_iterator>::new_T(
             BytecodeIterator_offset_iterator::new((*this).base.start_, (*this).base.pc_, (*this).base.end_),
             BytecodeIterator_offset_iterator::new((*this).base.start_, (*this).base.end_, (*this).base.end_),
         )

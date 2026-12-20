@@ -9,17 +9,16 @@ use crate::include::v8_platform::{
     PageAllocator, PageAllocator_AllocationHint, PageAllocator_Permission, PageAllocator_vtable, Platform_vtable,
     VirtualAddressSpace,
 };
+use crate::lib::__memory::unique_ptr::unique_ptr_BoundedPageAllocator;
 use crate::src::base::address_region::AddressRegion;
 use crate::src::base::bounded_page_allocator::{BoundedPageAllocator, PageFreeingMode, PageInitializationMode};
+use crate::src::base::lazy_instance::LeakyObject;
 use crate::src::base::logging::{CmpEQImpl_usize_usize, CmpNEImpl_usize_usize, V8_Fatal};
 use crate::src::base::macros::{AlignedAddress_void, IsAligned_usize_usize, RoundDown_usize, RoundUp_usize};
-use crate::src::base::platform::memory::{AlignedAlloc, Free, Malloc};
+use crate::src::base::platform::memory::{AlignedAlloc, AllocationResult, Free, Malloc};
 use crate::src::codegen::machine_type::MachineType;
-use crate::src::copies::base::lazy_instance::{
-    LeakyObject_PageAllocator, LeakyObject_PageAllocatorInitializer, LeakyObject_VirtualAddressSpace,
-};
-use crate::src::copies::base::platform::memory::{AllocateAtLeast_i8, AllocationResult_i8_ptr, AllocationResult_void_ptr};
-use crate::src::copies::lib::__memory::unique_ptr::{make_unique_2788, unique_ptr_BoundedPageAllocator};
+use crate::src::copies::base::platform::memory::AllocateAtLeast_i8;
+use crate::src::copies::lib::__memory::unique_ptr::make_unique_BoundedPageAllocator_0;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::v8_flags;
 use crate::src::heap::memory_pool::MemoryPool;
@@ -42,19 +41,22 @@ impl PageAllocatorInitializer {
             Self { page_allocator_: ((**(this_1 as *const *const Platform_vtable)).GetPageAllocator)(this_1) };
         if this.page_allocator_.is_null() {
             if PageAllocatorInitializer_new_default_page_allocator_guard.begin() {
-                LeakyObject_PageAllocator::ctor(PageAllocatorInitializer_new_default_page_allocator.p());
+                LeakyObject::<crate::src::base::page_allocator::PageAllocator, 24>::base_ctor_233_39f90(
+                    PageAllocatorInitializer_new_default_page_allocator.p(),
+                );
                 PageAllocatorInitializer_new_default_page_allocator_guard.end();
             }
-            this.page_allocator_ =
-                LeakyObject_PageAllocator::get(PageAllocatorInitializer_new_default_page_allocator.p())
-                    as *mut PageAllocator;
+            this.page_allocator_ = LeakyObject::<crate::src::base::page_allocator::PageAllocator, 24>::base_get_79fc9(
+                PageAllocatorInitializer_new_default_page_allocator.p(),
+            ) as *mut PageAllocator;
         }
         this
     }
 }
 
-pub static PageAllocatorInitializer_new_default_page_allocator: rt::Global<LeakyObject_PageAllocator> =
-    rt::Global::zeroed();
+pub static PageAllocatorInitializer_new_default_page_allocator: rt::Global<
+    LeakyObject<crate::src::base::page_allocator::PageAllocator, 24>,
+> = rt::Global::zeroed();
 
 pub static PageAllocatorInitializer_new_default_page_allocator_guard: rt::StaticGuard = rt::StaticGuard::new();
 
@@ -68,16 +70,17 @@ impl PageAllocatorInitializer {
     }
 }
 
-pub static GetPageAllocatorInitializer_object: rt::Global<LeakyObject_PageAllocatorInitializer> = rt::Global::zeroed();
+pub static GetPageAllocatorInitializer_object: rt::Global<LeakyObject<PageAllocatorInitializer, 8>> =
+    rt::Global::zeroed();
 
 pub static GetPageAllocatorInitializer_object_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 pub unsafe fn GetPageAllocatorInitializer() -> *mut PageAllocatorInitializer {
     if GetPageAllocatorInitializer_object_guard.begin() {
-        LeakyObject_PageAllocatorInitializer::ctor(GetPageAllocatorInitializer_object.p());
+        LeakyObject::<PageAllocatorInitializer, 8>::base_ctor_233_d5ee4(GetPageAllocatorInitializer_object.p());
         GetPageAllocatorInitializer_object_guard.end();
     }
-    LeakyObject_PageAllocatorInitializer::get(GetPageAllocatorInitializer_object.p())
+    LeakyObject::<PageAllocatorInitializer, 8>::base_get_79fc9(GetPageAllocatorInitializer_object.p())
 }
 
 // We will attempt allocation this many times. After each failure, we call
@@ -88,13 +91,19 @@ pub unsafe fn GetPlatformPageAllocator() -> *mut PageAllocator { (*GetPageAlloca
 
 pub unsafe fn GetPlatformVirtualAddressSpace() -> *mut VirtualAddressSpace {
     if GetPlatformVirtualAddressSpace_vas_guard.begin() {
-        LeakyObject_VirtualAddressSpace::ctor(GetPlatformVirtualAddressSpace_vas.p());
+        LeakyObject::<crate::src::base::virtual_address_space::VirtualAddressSpace, 48>::base_ctor_233_da077(
+            GetPlatformVirtualAddressSpace_vas.p(),
+        );
         GetPlatformVirtualAddressSpace_vas_guard.end();
     }
-    &raw mut (*LeakyObject_VirtualAddressSpace::get(GetPlatformVirtualAddressSpace_vas.p())).base.base
+    LeakyObject::<crate::src::base::virtual_address_space::VirtualAddressSpace, 48>::base_get_79fc9(
+        GetPlatformVirtualAddressSpace_vas.p(),
+    ) as *mut VirtualAddressSpace
 }
 
-pub static GetPlatformVirtualAddressSpace_vas: rt::Global<LeakyObject_VirtualAddressSpace> = rt::Global::zeroed();
+pub static GetPlatformVirtualAddressSpace_vas: rt::Global<
+    LeakyObject<crate::src::base::virtual_address_space::VirtualAddressSpace, 48>,
+> = rt::Global::zeroed();
 
 pub static GetPlatformVirtualAddressSpace_vas_guard: rt::StaticGuard = rt::StaticGuard::new();
 
@@ -127,7 +136,7 @@ impl Malloced {
 
 pub unsafe fn StrDup(str_: *const i8) -> *mut i8 {
     let length: usize = rt::strlen(str_);
-    let result = NewArray_i8(length.wrapping_add(1));
+    let result = NewArray::<i8>(length.wrapping_add(1));
     MemCopy(result as *mut rt::c_void, str_ as *const rt::c_void, length);
     *result.add(length) = 0;
     result
@@ -138,7 +147,7 @@ pub unsafe fn StrNDup(str_: *const i8, n: usize) -> *mut i8 {
     if n < length {
         length = n;
     }
-    let result = NewArray_i8(length.wrapping_add(1));
+    let result = NewArray::<i8>(length.wrapping_add(1));
     MemCopy(result as *mut rt::c_void, str_ as *const rt::c_void, length);
     *result.add(length) = 0;
     result
@@ -156,8 +165,8 @@ pub unsafe fn AllocWithRetry(size: usize, malloc_fn: Option<unsafe fn(usize) -> 
     result
 }
 
-pub unsafe fn AllocAtLeastWithRetry(size: usize) -> AllocationResult_void_ptr {
-    let mut result = AllocationResult_i8_ptr { ptr: std::ptr::null_mut::<i8>(), count: 0 };
+pub unsafe fn AllocAtLeastWithRetry(size: usize) -> AllocationResult<*mut rt::c_void> {
+    let mut result = AllocationResult::<*mut i8> { ptr: std::ptr::null_mut::<i8>(), count: 0 };
     for _ in 0..kAllocationTries {
         result = AllocateAtLeast_i8(size);
         if !result.ptr.is_null() {
@@ -165,7 +174,7 @@ pub unsafe fn AllocAtLeastWithRetry(size: usize) -> AllocationResult_void_ptr {
         }
         OnCriticalMemoryPressure();
     }
-    AllocationResult_void_ptr { ptr: result.ptr as *mut rt::c_void, count: result.count }
+    AllocationResult::<*mut rt::c_void> { ptr: result.ptr as *mut rt::c_void, count: result.count }
 }
 
 pub unsafe fn AlignedAllocWithRetry(size: usize, alignment: usize) -> *mut rt::c_void {
@@ -363,8 +372,8 @@ impl VirtualMemory {
     }
 
     pub unsafe fn Release(this: *mut Self, free_start: usize) -> usize {
-        let old_size: usize = (*this).region_.size();
-        let free_size: usize = old_size.wrapping_sub(free_start.wrapping_sub((*this).region_.begin()));
+        let old_size = (*this).region_.size();
+        let free_size = old_size.wrapping_sub(free_start.wrapping_sub((*this).region_.begin()));
         rt::check!(Self::InVM(this, free_start, free_size), V8_Fatal, c"InVM(free_start, free_size)");
         AddressRegion::set_size(&raw mut (*this).region_, old_size.wrapping_sub(free_size));
         ReleasePages(
@@ -400,7 +409,7 @@ impl VirtualMemoryCage {
         (*this).vptr = &raw const VirtualMemoryCage_VTABLE.0.0.slots as *const rt::Table;
         (*this).base_ = kNullAddress;
         (*this).size_ = 0;
-        (*this).page_allocator_ = unique_ptr_BoundedPageAllocator::new_ac4e();
+        (*this).page_allocator_ = unique_ptr_BoundedPageAllocator::new_157();
         VirtualMemory::ctor(&raw mut (*this).reservation_);
     }
 
@@ -408,14 +417,14 @@ impl VirtualMemoryCage {
         (*this).vptr = &raw const VirtualMemoryCage_VTABLE.0.0.slots as *const rt::Table;
         Self::Free(this);
         VirtualMemory::dtor(&raw mut (*this).reservation_);
-        unique_ptr_BoundedPageAllocator::dtor(&raw mut (*this).page_allocator_);
+        unique_ptr_BoundedPageAllocator::__Cr_dtor_258c0(&raw mut (*this).page_allocator_);
     }
 
     pub unsafe fn ctor_VirtualMemoryCage_ref(this: *mut Self, other: *mut Self) {
         (*this).vptr = &raw const VirtualMemoryCage_VTABLE.0.0.slots as *const rt::Table;
         (*this).base_ = kNullAddress;
         (*this).size_ = 0;
-        (*this).page_allocator_ = unique_ptr_BoundedPageAllocator::new_ac4e();
+        (*this).page_allocator_ = unique_ptr_BoundedPageAllocator::new_157();
         VirtualMemory::ctor(&raw mut (*this).reservation_);
         Self::op_assign(this, other);
     }
@@ -423,7 +432,10 @@ impl VirtualMemoryCage {
     pub unsafe fn op_assign(this: *mut Self, other: *mut Self) -> *mut Self {
         (*this).base_ = (*other).base_;
         (*this).size_ = (*other).size_;
-        unique_ptr_BoundedPageAllocator::op_assign(&raw mut (*this).page_allocator_, &raw mut (*other).page_allocator_);
+        unique_ptr_BoundedPageAllocator::op_assign_unique_ptr_BoundedPageAllocator_ref(
+            &raw mut (*this).page_allocator_,
+            &raw mut (*other).page_allocator_,
+        );
         VirtualMemory::op_assign(&raw mut (*this).reservation_, &raw mut (*other).reservation_);
         (*other).base_ = kNullAddress;
         (*other).size_ = 0;
@@ -497,9 +509,9 @@ impl VirtualMemoryCage {
             (*params).page_size as isize,
         );
         (*this).size_ = allocatable_base.wrapping_add(allocatable_size).wrapping_sub((*this).base_);
-        unique_ptr_BoundedPageAllocator::op_assign(
+        unique_ptr_BoundedPageAllocator::op_assign_unique_ptr_BoundedPageAllocator_ref(
             &raw mut (*this).page_allocator_,
-            &mut rt::scoped(make_unique_2788(
+            &mut rt::scoped(make_unique_BoundedPageAllocator_0(
                 (*params).page_allocator,
                 allocatable_base,
                 allocatable_size,
@@ -516,7 +528,7 @@ impl VirtualMemoryCage {
         if Self::IsReserved(this) {
             (*this).base_ = kNullAddress;
             (*this).size_ = 0;
-            unique_ptr_BoundedPageAllocator::reset(
+            unique_ptr_BoundedPageAllocator::reset_BoundedPageAllocator_ptr(
                 &raw mut (*this).page_allocator_,
                 std::ptr::null_mut::<BoundedPageAllocator>(),
             );
@@ -532,47 +544,11 @@ pub struct Malloced {
     pub _empty: u8,
 }
 
-pub unsafe fn NewArray_i8(size: usize) -> *mut i8 {
-    let mut result = rt::operator_new_nothrow(rt::array_size::<i8>(size, 0)) as *mut i8;
+pub unsafe fn NewArray<T: Copy>(size: usize) -> *mut T {
+    let mut result = rt::operator_new_nothrow(rt::array_size::<T>(size, 0)) as *mut T;
     if result.is_null() {
         OnCriticalMemoryPressure();
-        result = rt::operator_new_nothrow(rt::array_size::<i8>(size, 0)) as *mut i8;
-        if result.is_null() {
-            V8::FatalProcessOutOfMemory(std::ptr::null_mut::<Isolate>(), c"NewArray".as_ptr(), V8_kNoOOMDetails.p());
-        }
-    }
-    result
-}
-
-pub unsafe fn NewArray_u8(size: usize) -> *mut u8 {
-    let mut result = rt::operator_new_nothrow(rt::array_size::<u8>(size, 0)) as *mut u8;
-    if result.is_null() {
-        OnCriticalMemoryPressure();
-        result = rt::operator_new_nothrow(rt::array_size::<u8>(size, 0)) as *mut u8;
-        if result.is_null() {
-            V8::FatalProcessOutOfMemory(std::ptr::null_mut::<Isolate>(), c"NewArray".as_ptr(), V8_kNoOOMDetails.p());
-        }
-    }
-    result
-}
-
-pub unsafe fn NewArray_usize(size: usize) -> *mut usize {
-    let mut result = rt::operator_new_nothrow(rt::array_size::<usize>(size, 0)) as *mut usize;
-    if result.is_null() {
-        OnCriticalMemoryPressure();
-        result = rt::operator_new_nothrow(rt::array_size::<usize>(size, 0)) as *mut usize;
-        if result.is_null() {
-            V8::FatalProcessOutOfMemory(std::ptr::null_mut::<Isolate>(), c"NewArray".as_ptr(), V8_kNoOOMDetails.p());
-        }
-    }
-    result
-}
-
-pub unsafe fn NewArray_u16(size: usize) -> *mut u16 {
-    let mut result = rt::operator_new_nothrow(rt::array_size::<u16>(size, 0)) as *mut u16;
-    if result.is_null() {
-        OnCriticalMemoryPressure();
-        result = rt::operator_new_nothrow(rt::array_size::<u16>(size, 0)) as *mut u16;
+        result = rt::operator_new_nothrow(rt::array_size::<T>(size, 0)) as *mut T;
         if result.is_null() {
             V8::FatalProcessOutOfMemory(std::ptr::null_mut::<Isolate>(), c"NewArray".as_ptr(), V8_kNoOOMDetails.p());
         }
@@ -585,7 +561,7 @@ pub unsafe fn NewArray_MachineType(size: usize) -> *mut MachineType {
     if !p_1.is_null() {
         rt::construct_array(p_1, size, |e_2| *e_2 = MachineType::new());
     }
-    let mut result: *mut MachineType = p_1;
+    let mut result = p_1;
     if result.is_null() {
         OnCriticalMemoryPressure();
         let p_3 = rt::operator_new_nothrow(rt::array_size::<MachineType>(size, 0)) as *mut MachineType;
@@ -601,45 +577,21 @@ pub unsafe fn NewArray_MachineType(size: usize) -> *mut MachineType {
 }
 
 pub unsafe fn NewArray_MachineType_MachineType(size: usize, default_val: MachineType) -> *mut MachineType {
-    let result = NewArray_u8(size_of::<MachineType>().wrapping_mul(size)) as *mut MachineType;
+    let result = NewArray::<u8>(size_of::<MachineType>().wrapping_mul(size)) as *mut MachineType;
     for i in 0..size {
         *result.add(i) = default_val;
     }
     result
 }
 
-pub unsafe fn DeleteArray_i8(array: *mut i8) {
+pub unsafe fn internal_DeleteArray_T_63_f1433<T: Copy>(array: *mut T) {
     if !array.is_null() {
         rt::operator_delete(array as *mut rt::c_void);
     }
 }
 
-pub unsafe fn DeleteArray_const_i8(array: *const i8) {
-    if !(array as *mut i8).is_null() {
-        rt::operator_delete(array as *mut rt::c_void);
-    }
-}
-
-pub unsafe fn DeleteArray_const_u8(array: *const u8) {
-    if !(array as *mut u8).is_null() {
-        rt::operator_delete(array as *mut rt::c_void);
-    }
-}
-
-pub unsafe fn DeleteArray_u8(array: *mut u8) {
-    if !array.is_null() {
-        rt::operator_delete(array as *mut rt::c_void);
-    }
-}
-
-pub unsafe fn DeleteArray_usize(array: *mut usize) {
-    if !array.is_null() {
-        rt::operator_delete(array as *mut rt::c_void);
-    }
-}
-
-pub unsafe fn DeleteArray_u16(array: *mut u16) {
-    if !array.is_null() {
+pub unsafe fn internal_DeleteArray_T_63_a7703<T: Copy>(array: *const T) {
+    if !(array as *mut T).is_null() {
         rt::operator_delete(array as *mut rt::c_void);
     }
 }

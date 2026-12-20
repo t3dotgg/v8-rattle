@@ -4,17 +4,14 @@
 //
 // From src/wasm/baseline/liftoff-register.h
 
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::lib::array::__Cr_array_b7f31;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::codegen::register_base::{
-    RegisterBase_Register_16, RegisterBase_XMMRegister_16, op_shl_Register_const_i8_ptr,
-    op_shl_XMMRegister_const_i8_ptr,
-};
-use crate::src::codegen::reglist_base::RegListBase_Register;
+use crate::src::codegen::register_base::{RegisterBase, op_shl_Register_const_i8_ptr, op_shl_XMMRegister_const_i8_ptr};
+use crate::src::codegen::reglist_base::RegListBase;
 use crate::src::codegen::x64::register_x64::{Register, XMMRegister, kFPAliasing};
 use crate::src::common::globals::{aliasing_kind, kSystemPointerSize};
 use crate::src::copies::base::bits::{CountLeadingZeros_u32_32, CountTrailingZeros_u32_32};
-use crate::src::copies::lib::array::array_RegClass_11;
 use crate::src::wasm::value_type::{ValueKind, kF32, kI64, kS128};
 
 pub const kNeedI64RegPair: bool = kSystemPointerSize == 4;
@@ -46,13 +43,14 @@ pub unsafe fn needs_fp_reg_pair(kind: ValueKind) -> bool { kNeedS128RegPair && k
 #[inline]
 pub unsafe fn reg_class_for(kind: ValueKind) -> RegClass {
     // Statically generate an array that we use for lookup at runtime.
-    let rc = *array_RegClass_11::op_index(reg_class_for_kRegClasses.p(), kind as usize);
+    let rc = *__Cr_array_b7f31::<RegClass, 11>::op_index_const(reg_class_for_kRegClasses.p(), kind as usize);
     rc
 }
 
-pub static reg_class_for_kRegClasses: rt::Const<array_RegClass_11> = rt::Const::new(array_RegClass_11 {
-    __elems_: [2, kGpReg, kGpReg, kFpReg, kFpReg, kFpReg, kGpReg, kGpReg, kFpReg, kGpReg, kGpReg],
-});
+pub static reg_class_for_kRegClasses: rt::Const<__Cr_array_b7f31<RegClass, 11>> =
+    rt::Const::new(__Cr_array_b7f31::<RegClass, 11> {
+        __elems_: [2, kGpReg, kGpReg, kFpReg, kFpReg, kFpReg, kGpReg, kGpReg, kFpReg, kGpReg, kGpReg],
+    });
 
 // Maximum code of a gp cache register.
 pub const kMaxGpRegCode: i32 = 15;
@@ -67,6 +65,8 @@ pub const kAfterMaxLiftoffGpRegCode: i32 = kMaxGpRegCode + 1;
 pub const kAfterMaxLiftoffFpRegCode: i32 = kAfterMaxLiftoffGpRegCode + kMaxFpRegCode + 1;
 
 pub const kAfterMaxLiftoffSimd128RegCode: i32 = kAfterMaxLiftoffFpRegCode + kMaxSimd128RegCode + 1;
+
+pub const kAfterMaxLiftoffRegCode: i32 = kAfterMaxLiftoffSimd128RegCode;
 
 pub const kBitsPerGpRegCode: i32 = 4;
 
@@ -96,9 +96,13 @@ impl LiftoffRegister {
     #[inline]
     pub unsafe fn from_code(rc: RegClass, code: i32) -> Self {
         match rc {
-            kGpReg => return Self::new_Register(RegisterBase_Register_16::from_code(code as i8)),
-            kFpReg => return Self::new_XMMRegister(RegisterBase_XMMRegister_16::from_code(code as i8)),
-            kSimd128Reg => return Self::new_XMMRegister(RegisterBase_XMMRegister_16::from_code(code as i8)),
+            kGpReg => return Self::new_Register(RegisterBase::<Register>::internal_from_code_i8_468cf(code as i8)),
+            kFpReg => {
+                return Self::new_XMMRegister(RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(code as i8));
+            }
+            kSimd128Reg => {
+                return Self::new_XMMRegister(RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(code as i8));
+            }
             _ => {}
         }
         rt::unreachable()
@@ -114,7 +118,7 @@ impl LiftoffRegister {
         if kNeedS128RegPair && kind == kS128 {
             // Similarly for double registers and SIMD registers, the SIMD code
             // needs to be doubled to pass the f64 code to Liftoff.
-            return Self::ForFpPair(RegisterBase_XMMRegister_16::from_code((code << 1) as i8));
+            return Self::ForFpPair(RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e((code << 1) as i8));
         }
         Self::from_code(rc, code)
     }
@@ -182,7 +186,7 @@ impl LiftoffRegister {
 
     #[inline]
     pub unsafe fn low_gp(self) -> Register {
-        RegisterBase_Register_16::from_code((self.code_ & LiftoffRegister_low_gp_kCodeMask) as i8)
+        RegisterBase::<Register>::internal_from_code_i8_468cf((self.code_ & LiftoffRegister_low_gp_kCodeMask) as i8)
     }
 }
 
@@ -191,7 +195,7 @@ pub const LiftoffRegister_low_gp_kCodeMask: u8 = ((1i32 << kBitsPerGpRegCode) - 
 impl LiftoffRegister {
     #[inline]
     pub unsafe fn high_gp(self) -> Register {
-        RegisterBase_Register_16::from_code(
+        RegisterBase::<Register>::internal_from_code_i8_468cf(
             ((self.code_ as i32).wrapping_shr(kBitsPerGpRegCode as u32) & LiftoffRegister_high_gp_kCodeMask as i32)
                 as i8,
         )
@@ -203,7 +207,7 @@ pub const LiftoffRegister_high_gp_kCodeMask: u8 = ((1i32 << kBitsPerGpRegCode) -
 impl LiftoffRegister {
     #[inline]
     pub unsafe fn low_fp(self) -> XMMRegister {
-        RegisterBase_XMMRegister_16::from_code((self.code_ & LiftoffRegister_low_fp_kCodeMask) as i8)
+        RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e((self.code_ & LiftoffRegister_low_fp_kCodeMask) as i8)
     }
 }
 
@@ -212,7 +216,9 @@ pub const LiftoffRegister_low_fp_kCodeMask: u8 = ((1i32 << kBitsPerFpRegCode) - 
 impl LiftoffRegister {
     #[inline]
     pub unsafe fn high_fp(self) -> XMMRegister {
-        RegisterBase_XMMRegister_16::from_code(((self.code_ & LiftoffRegister_high_fp_kCodeMask) as i8).wrapping_add(1))
+        RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(
+            ((self.code_ & LiftoffRegister_high_fp_kCodeMask) as i8).wrapping_add(1),
+        )
     }
 }
 
@@ -220,16 +226,20 @@ pub const LiftoffRegister_high_fp_kCodeMask: u8 = ((1i32 << kBitsPerFpRegCode) -
 
 impl LiftoffRegister {
     #[inline]
-    pub unsafe fn gp(self) -> Register { RegisterBase_Register_16::from_code(self.code_ as i8) }
+    pub unsafe fn gp(self) -> Register { RegisterBase::<Register>::internal_from_code_i8_468cf(self.code_ as i8) }
 
     #[inline]
     pub unsafe fn fp(self) -> XMMRegister {
-        RegisterBase_XMMRegister_16::from_code((self.code_ as i32).wrapping_sub(kAfterMaxLiftoffGpRegCode) as i8)
+        RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(
+            (self.code_ as i32).wrapping_sub(kAfterMaxLiftoffGpRegCode) as i8,
+        )
     }
 
     #[inline]
     pub unsafe fn simd128(self) -> XMMRegister {
-        RegisterBase_XMMRegister_16::from_code((self.code_ as i32).wrapping_sub(kAfterMaxLiftoffFpRegCode) as i8)
+        RegisterBase::<XMMRegister>::internal_from_code_i8_46f6e(
+            (self.code_ as i32).wrapping_sub(kAfterMaxLiftoffFpRegCode) as i8,
+        )
     }
 
     #[inline]
@@ -340,7 +350,7 @@ impl LiftoffRegList {
     // {Register|DoubleRegister|LiftoffRegister}.
     #[inline]
     pub unsafe fn new_Register_Register(regs: Register, regs_2: Register) -> Self {
-        let mut this = kSimd128CacheRegList;
+        let mut this = Self { regs_: 0 };
         Self::set(&raw mut this, regs);
         Self::set(&raw mut this, regs_2);
         this
@@ -348,7 +358,7 @@ impl LiftoffRegList {
 
     #[inline]
     pub unsafe fn new_Register_6dea(regs: Register, regs_2: LiftoffRegister, regs_3: Register) -> Self {
-        let mut this = kSimd128CacheRegList;
+        let mut this = Self { regs_: 0 };
         Self::set(&raw mut this, regs);
         Self::set_LiftoffRegister(&raw mut this, regs_2);
         Self::set(&raw mut this, regs_3);
@@ -357,7 +367,7 @@ impl LiftoffRegList {
 
     #[inline]
     pub unsafe fn new_Register(regs: Register) -> Self {
-        let mut this = kSimd128CacheRegList;
+        let mut this = Self { regs_: 0 };
         Self::set(&raw mut this, regs);
         this
     }
@@ -370,7 +380,7 @@ impl LiftoffRegList {
         regs_4: LiftoffRegister,
         regs_5: LiftoffRegister,
     ) -> Self {
-        let mut this = kSimd128CacheRegList;
+        let mut this = Self { regs_: 0 };
         Self::set_LiftoffRegister(&raw mut this, regs);
         Self::set_LiftoffRegister(&raw mut this, regs_2);
         Self::set_LiftoffRegister(&raw mut this, regs_3);
@@ -386,7 +396,7 @@ impl LiftoffRegList {
         regs_3: LiftoffRegister,
         regs_4: LiftoffRegister,
     ) -> Self {
-        let mut this = kSimd128CacheRegList;
+        let mut this = Self { regs_: 0 };
         Self::set_LiftoffRegister(&raw mut this, regs);
         Self::set_LiftoffRegister(&raw mut this, regs_2);
         Self::set_LiftoffRegister(&raw mut this, regs_3);
@@ -400,7 +410,7 @@ impl LiftoffRegList {
         regs_2: LiftoffRegister,
         regs_3: LiftoffRegister,
     ) -> Self {
-        let mut this = kSimd128CacheRegList;
+        let mut this = Self { regs_: 0 };
         Self::set_LiftoffRegister(&raw mut this, regs);
         Self::set_LiftoffRegister(&raw mut this, regs_2);
         Self::set_LiftoffRegister(&raw mut this, regs_3);
@@ -409,7 +419,7 @@ impl LiftoffRegList {
 
     #[inline]
     pub unsafe fn new_LiftoffRegister_LiftoffRegister(regs: LiftoffRegister, regs_2: LiftoffRegister) -> Self {
-        let mut this = kSimd128CacheRegList;
+        let mut this = Self { regs_: 0 };
         Self::set_LiftoffRegister(&raw mut this, regs);
         Self::set_LiftoffRegister(&raw mut this, regs_2);
         this
@@ -417,7 +427,7 @@ impl LiftoffRegList {
 
     #[inline]
     pub unsafe fn new_LiftoffRegister(regs: LiftoffRegister) -> Self {
-        let mut this = kSimd128CacheRegList;
+        let mut this = Self { regs_: 0 };
         Self::set_LiftoffRegister(&raw mut this, regs);
         this
     }
@@ -492,7 +502,7 @@ impl LiftoffRegList {
     pub unsafe fn GetAdjacentFpRegsSet(self) -> Self {
         // And regs_ with a right shifted version of itself, so reg[i] is set only
         // if reg[i+1] is set. We only care about the even fp registers.
-        let available: u32 = (self.regs_ >> 1) & self.regs_ & Self::kEvenFpSetMask as u32;
+        let available = (self.regs_ >> 1) & self.regs_ & Self::kEvenFpSetMask as u32;
         Self::new_u32(available)
     }
 
@@ -504,8 +514,8 @@ impl LiftoffRegList {
     // because (0, 1) and (4, 5) are adjacent pairs.
     #[inline]
     pub unsafe fn SpreadSetBitsToAdjacentFpRegs(self) -> Self {
-        let odd_regs: u32 = self.regs_ & Self::kOddFpSetMask as u32;
-        let even_regs: u32 = self.regs_ & Self::kEvenFpSetMask as u32;
+        let odd_regs = self.regs_ & Self::kOddFpSetMask as u32;
+        let even_regs = self.regs_ & Self::kEvenFpSetMask as u32;
         Self::FromBits(self.regs_ | ((odd_regs >> 1) & Self::kFpMask) | ((even_regs << 1) & Self::kFpMask))
     }
 
@@ -532,7 +542,7 @@ impl LiftoffRegList {
     }
 
     #[inline]
-    pub unsafe fn GetGpList(this: *mut Self) -> RegListBase_Register {
+    pub unsafe fn GetGpList(this: *mut Self) -> RegListBase<Register> {
         Self::GetRegList_RegListBase_Register((*this).regs_ as usize, Self::kGpMask as usize, 0)
     }
 
@@ -544,9 +554,9 @@ impl LiftoffRegList {
     pub unsafe fn new_u32(bits: u32) -> Self { Self { regs_: bits } }
 
     #[inline]
-    pub unsafe fn GetRegList_RegListBase_Register(bits: usize, mask: usize, shift: i32) -> RegListBase_Register {
-        let gp_bits: usize = (bits & mask).wrapping_shr(shift as u32);
-        RegListBase_Register::FromBits(gp_bits as u16)
+    pub unsafe fn GetRegList_RegListBase_Register(bits: usize, mask: usize, shift: i32) -> RegListBase<Register> {
+        let gp_bits = (bits & mask).wrapping_shr(shift as u32);
+        RegListBase::<Register>::FromBits(gp_bits as u16)
     }
 }
 
@@ -601,9 +611,9 @@ pub static GetCacheRegList_kRegLists: rt::Const<[LiftoffRegList; 2]> =
 #[inline]
 pub unsafe fn op_shl(os: *mut ostream, mut reglist: LiftoffRegList) -> *mut ostream {
     op_shl_char_traits_i8_i8_ptr(os, c"{".as_ptr());
-    let mut first: bool = true;
+    let mut first = true;
     while !reglist.is_empty() {
-        let reg: LiftoffRegister = reglist.GetFirstRegSet();
+        let reg = reglist.GetFirstRegSet();
         LiftoffRegList::clear_LiftoffRegister(&raw mut reglist, reg);
         op_shl_LiftoffRegister(
             op_shl_char_traits_i8_i8_ptr(os, if first { rt::EMPTY.as_ptr() } else { c", ".as_ptr() }),

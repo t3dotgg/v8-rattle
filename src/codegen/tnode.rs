@@ -6,6 +6,60 @@
 
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineType, machine_representation, machine_semantic};
 use crate::src::compiler::node::Node;
+use crate::src::ic::handler_configuration::LoadHandler;
+use crate::src::objects::api_callbacks::{AccessCheckInfo, InterceptorInfo};
+use crate::src::objects::cell::Cell;
+use crate::src::objects::code::Code;
+use crate::src::objects::contexts::Context;
+use crate::src::objects::debug_objects::{CoverageInfo, StackTraceInfo};
+use crate::src::objects::descriptor_array::DescriptorArray;
+use crate::src::objects::feedback_vector::FeedbackVector;
+use crate::src::objects::fixed_array::{ArrayList, FixedArray, TrustedFixedArray, WeakArrayList, WeakFixedArray};
+use crate::src::objects::fixed_primitive_array::{ByteArray, FixedDoubleArray};
+use crate::src::objects::heap_number::{HeapNumber, UninitializedHeapNumber};
+use crate::src::objects::heap_object::HeapObject;
+use crate::src::objects::hole::TheHole;
+use crate::src::objects::js_array::JSArray;
+use crate::src::objects::js_array_buffer::JSArrayBuffer;
+use crate::src::objects::js_function::JSFunction;
+use crate::src::objects::js_generator::AsyncGeneratorRequest;
+use crate::src::objects::js_objects::{JSMessageObject, JSObject, JSReceiver};
+use crate::src::objects::js_promise::JSPromise;
+use crate::src::objects::js_proxy::JSProxy;
+use crate::src::objects::js_weak_refs::{JSFinalizationRegistry, WeakCell};
+use crate::src::objects::literal_objects::PrototypeSharedClosureInfo;
+use crate::src::objects::managed::CppGCManagedBase;
+use crate::src::objects::map::Map;
+use crate::src::objects::module::JSModuleNamespace;
+use crate::src::objects::name::Name;
+use crate::src::objects::objects::Object;
+use crate::src::objects::oddball::{Null, Undefined};
+use crate::src::objects::promise::PromiseReaction;
+use crate::src::objects::property_array::PropertyArray;
+use crate::src::objects::property_descriptor_object::PropertyDescriptorObject;
+use crate::src::objects::scope_info::ScopeInfo;
+use crate::src::objects::script::Script;
+use crate::src::objects::shared_function_info::SharedFunctionInfo;
+use crate::src::objects::smi::Smi;
+use crate::src::objects::source_text_module::SourceTextModule;
+use crate::src::objects::string::{SeqOneByteString, SeqTwoByteString, String_};
+use crate::src::objects::struct_::ForInEnumeratorHolder;
+use crate::src::objects::tagged_index::TaggedIndex;
+use crate::src::objects::templates::{FunctionTemplateInfo, FunctionTemplateRareData, ObjectTemplateInfo};
+use crate::src::objects::union::internal_Union_e13b5;
+use crate::src::wasm::wasm_objects::{WasmCustomMapWrapper, WasmImportData, WasmStruct, WasmTrustedInstanceData};
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct UntaggedT {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct IntegralT {
+    pub _empty: u8,
+}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -38,6 +92,13 @@ pub struct SandboxedPtrT {
 impl SandboxedPtrT {
     pub const kMachineType: MachineType =
         MachineType { representation_: machine_representation::kSandboxedPointer, semantic_: machine_semantic::kInt64 };
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RawPtr<To> {
+    pub _empty: u8,
+    pub _of: std::marker::PhantomData<To>,
 }
 
 #[repr(C)]
@@ -114,6 +175,18 @@ pub struct Uint8T {
 impl Uint8T {
     pub const kMachineType: MachineType =
         MachineType { representation_: machine_representation::kWord8, semantic_: machine_semantic::kUint32 };
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct Word64T {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AdditiveSafeIntegerT {
+    pub _empty: u8,
 }
 
 #[repr(C)]
@@ -271,6 +344,14 @@ impl BoolT {
         MachineType { representation_: machine_representation::kWord32, semantic_: machine_semantic::kInt32 };
 }
 
+// Value type of a Turbofan node with two results.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct PairT<T1, T2> {
+    pub _empty: u8,
+    pub _of: std::marker::PhantomData<(T1, T2)>,
+}
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Simd128T {
@@ -284,32 +365,27 @@ impl Simd128T {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MachineTypeOf_Float32T {
+pub struct I8x16T {
     pub _empty: u8,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MachineTypeOf_Float64T {
+pub struct internal_MachineTypeOf_f5527<Type> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<Type>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MachineTypeOf_RawPtrT {
-    pub _empty: u8,
+impl internal_MachineTypeOf_f5527<Float32T> {
+    pub const internal_value_61762: MachineType = Float32T::kMachineType;
 }
 
-impl MachineTypeOf_Float32T {
-    pub const value: MachineType = Float32T::kMachineType;
+impl internal_MachineTypeOf_f5527<Float64T> {
+    pub const internal_value_cc3df: MachineType = Float64T::kMachineType;
 }
 
-impl MachineTypeOf_Float64T {
-    pub const value: MachineType = Float64T::kMachineType;
-}
-
-impl MachineTypeOf_RawPtrT {
-    pub const value: MachineType = RawPtrT::kMachineType;
+impl internal_MachineTypeOf_f5527<RawPtrT> {
+    pub const internal_value_6e3e8: MachineType = RawPtrT::kMachineType;
 }
 
 #[repr(C)]
@@ -347,6 +423,13 @@ impl MachineTypeOf_Smi {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
+pub struct internal_MachineTypeOf_c47fd<Type> {
+    pub _empty: u8,
+    pub _of: std::marker::PhantomData<Type>,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
 pub struct MachineTypeOf_ExternalReference {
     pub _empty: u8,
 }
@@ -356,77 +439,323 @@ impl MachineTypeOf_ExternalReference {
         MachineType { representation_: machine_representation::kWord64, semantic_: machine_semantic::kNone };
 }
 
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct internal_MachineTypeOf_c7c93<Type> {
+    pub _empty: u8,
+    pub _of: std::marker::PhantomData<Type>,
+}
+
+pub type MachineTypeOf_Union_AccessCheckInfo_Undefined =
+    internal_MachineTypeOf_c7c93<internal_Union_e13b5<AccessCheckInfo, Undefined>>;
+
+pub type MachineTypeOf_Union_ArrayList_Undefined =
+    internal_MachineTypeOf_c7c93<internal_Union_e13b5<ArrayList, Undefined>>;
+
+pub type MachineTypeOf_a328 = internal_MachineTypeOf_c7c93<internal_Union_e13b5<AsyncGeneratorRequest, Undefined>>;
+
+pub type MachineTypeOf_Union_ByteArray_FixedArray =
+    internal_MachineTypeOf_c7c93<internal_Union_e13b5<ByteArray, FixedArray>>;
+
+pub type MachineTypeOf_Union_ByteArray_Smi = internal_MachineTypeOf_c7c93<internal_Union_e13b5<ByteArray, Smi>>;
+
+pub type MachineTypeOf_Union_Cell_Smi = internal_MachineTypeOf_c7c93<internal_Union_e13b5<Cell, Smi>>;
+
+pub type MachineTypeOf_Union_Cell_Undefined = internal_MachineTypeOf_c7c93<internal_Union_e13b5<Cell, Undefined>>;
+
+pub type MachineTypeOf_Union_Code_Smi = internal_MachineTypeOf_c7c93<internal_Union_e13b5<Code, Smi>>;
+
+pub type MachineTypeOf_Union_CoverageInfo_Undefined =
+    internal_MachineTypeOf_c7c93<internal_Union_e13b5<CoverageInfo, Undefined>>;
+
+pub type MachineTypeOf_Union_CppGCManagedBase_Smi =
+    internal_MachineTypeOf_c7c93<internal_Union_e13b5<CppGCManagedBase, Smi>>;
+
+pub type MachineTypeOf_Union_DescriptorArray_WasmStruct =
+    internal_MachineTypeOf_c7c93<internal_Union_e13b5<DescriptorArray, WasmStruct>>;
+
+pub type MachineTypeOf_Union_FixedArray_Smi = internal_MachineTypeOf_c7c93<internal_Union_e13b5<FixedArray, Smi>>;
+
+pub type MachineTypeOf_Union_FixedArray_Undefined =
+    internal_MachineTypeOf_c7c93<internal_Union_e13b5<FixedArray, Undefined>>;
+
+pub type MachineTypeOf_Union_FixedDoubleArray_Undefined =
+    internal_MachineTypeOf_c7c93<internal_Union_e13b5<FixedDoubleArray, Undefined>>;
+
+pub type MachineTypeOf_c0c5 = internal_MachineTypeOf_c7c93<internal_Union_e13b5<FunctionTemplateInfo, Undefined>>;
+
+pub type MachineTypeOf_eaff = internal_MachineTypeOf_c7c93<internal_Union_e13b5<FunctionTemplateRareData, Undefined>>;
+
+pub type MachineTypeOf_Union_HeapNumber_Smi = internal_MachineTypeOf_c7c93<internal_Union_e13b5<HeapNumber, Smi>>;
+
+pub type MachineTypeOf_Union_InterceptorInfo_Undefined =
+    internal_MachineTypeOf_c7c93<internal_Union_e13b5<InterceptorInfo, Undefined>>;
+
+pub type MachineTypeOf_Union_JSArrayBuffer_Undefined =
+    internal_MachineTypeOf_c7c93<internal_Union_e13b5<JSArrayBuffer, Undefined>>;
+
+pub type MachineTypeOf_4837 = internal_MachineTypeOf_c7c93<internal_Union_e13b5<JSFinalizationRegistry, Undefined>>;
+
+pub type MachineTypeOf_Union_JSFunction_Smi = internal_MachineTypeOf_c7c93<internal_Union_e13b5<JSFunction, Smi>>;
+
+pub type MachineTypeOf_Union_JSFunction_Undefined =
+    internal_MachineTypeOf_c7c93<internal_Union_e13b5<JSFunction, Undefined>>;
+
+pub type MachineTypeOf_0c7e = internal_MachineTypeOf_c7c93<internal_Union_e13b5<JSModuleNamespace, Undefined>>;
+
+pub type MachineTypeOf_Union_JSObject_TheHole = internal_MachineTypeOf_c7c93<internal_Union_e13b5<JSObject, TheHole>>;
+
+pub type MachineTypeOf_JSObjectOrUndefined = internal_MachineTypeOf_c7c93<internal_Union_e13b5<JSObject, Undefined>>;
+
+pub type MachineTypeOf_Union_JSPromise_Undefined =
+    internal_MachineTypeOf_c7c93<internal_Union_e13b5<JSPromise, Undefined>>;
+
+pub type MachineTypeOf_Union_JSProxy_Null = internal_MachineTypeOf_c7c93<internal_Union_e13b5<JSProxy, Null>>;
+
+pub type MachineTypeOf_JSPrototype = internal_MachineTypeOf_c7c93<internal_Union_e13b5<JSReceiver, Null>>;
+
+pub type MachineTypeOf_Union_JSReceiver_Undefined =
+    internal_MachineTypeOf_c7c93<internal_Union_e13b5<JSReceiver, Undefined>>;
+
+pub type MachineTypeOf_Union_LoadHandler_Smi = internal_MachineTypeOf_c7c93<internal_Union_e13b5<LoadHandler, Smi>>;
+
+pub type MachineTypeOf_Union_Map_WeakArrayList = internal_MachineTypeOf_c7c93<internal_Union_e13b5<Map, WeakArrayList>>;
+
+pub type MachineTypeOf_Union_Name_Undefined = internal_MachineTypeOf_c7c93<internal_Union_e13b5<Name, Undefined>>;
+
+pub type MachineTypeOf_Union_Null_WasmCustomMapWrapper =
+    internal_MachineTypeOf_c7c93<internal_Union_e13b5<Null, WasmCustomMapWrapper>>;
+
+pub type MachineTypeOf_7851 = internal_MachineTypeOf_c7c93<internal_Union_e13b5<ObjectTemplateInfo, Undefined>>;
+
+pub type MachineTypeOf_Union_PromiseReaction_Smi =
+    internal_MachineTypeOf_c7c93<internal_Union_e13b5<PromiseReaction, Smi>>;
+
+pub type MachineTypeOf_80f9 = internal_MachineTypeOf_c7c93<internal_Union_e13b5<PrototypeSharedClosureInfo, Undefined>>;
+
+pub type MachineTypeOf_Union_ScopeInfo_Undefined =
+    internal_MachineTypeOf_c7c93<internal_Union_e13b5<ScopeInfo, Undefined>>;
+
+pub type MachineTypeOf_Union_Script_SharedFunctionInfo =
+    internal_MachineTypeOf_c7c93<internal_Union_e13b5<Script, SharedFunctionInfo>>;
+
+pub type MachineTypeOf_Union_Script_Undefined = internal_MachineTypeOf_c7c93<internal_Union_e13b5<Script, Undefined>>;
+
+pub type MachineTypeOf_Union_SharedFunctionInfo_Smi =
+    internal_MachineTypeOf_c7c93<internal_Union_e13b5<SharedFunctionInfo, Smi>>;
+
+pub type MachineTypeOf_f9b5 = internal_MachineTypeOf_c7c93<internal_Union_e13b5<SharedFunctionInfo, Undefined>>;
+
+pub type MachineTypeOf_Number = internal_MachineTypeOf_c7c93<internal_Union_e13b5<Smi, HeapNumber>>;
+
+pub type MachineTypeOf_Union_Smi_TheHole = internal_MachineTypeOf_c7c93<internal_Union_e13b5<Smi, TheHole>>;
+
+pub type MachineTypeOf_Union_Smi_Undefined = internal_MachineTypeOf_c7c93<internal_Union_e13b5<Smi, Undefined>>;
+
+pub type MachineTypeOf_Union_Smi_WeakArrayList = internal_MachineTypeOf_c7c93<internal_Union_e13b5<Smi, WeakArrayList>>;
+
+pub type MachineTypeOf_Union_SourceTextModule_TheHole =
+    internal_MachineTypeOf_c7c93<internal_Union_e13b5<SourceTextModule, TheHole>>;
+
+pub type MachineTypeOf_Union_StackTraceInfo_TheHole =
+    internal_MachineTypeOf_c7c93<internal_Union_e13b5<StackTraceInfo, TheHole>>;
+
+pub type MachineTypeOf_Union_String__Undefined = internal_MachineTypeOf_c7c93<internal_Union_e13b5<String_, Undefined>>;
+
+pub type MachineTypeOf_Union_Undefined_WeakArrayList =
+    internal_MachineTypeOf_c7c93<internal_Union_e13b5<Undefined, WeakArrayList>>;
+
+pub type MachineTypeOf_Union_Undefined_WeakCell =
+    internal_MachineTypeOf_c7c93<internal_Union_e13b5<Undefined, WeakCell>>;
+
+pub type MachineTypeOf_cb82 = internal_MachineTypeOf_c7c93<internal_Union_e13b5<WeakArrayList, WeakFixedArray>>;
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct internal_MachineRepresentationOf_4e7d9<Type> {
+    pub _empty: u8,
+    pub _of: std::marker::PhantomData<Type>,
+}
+
 // If T defines kMachineType, then we take the machine representation from
 // there.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MachineRepresentationOf_RawPtrT {
+pub struct internal_MachineRepresentationOf_8e5b1<Type> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<Type>,
 }
+
+pub const internal_value_159b2: MachineRepresentation = machine_representation::kWord64;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MachineRepresentationOf_UintPtrT {
+pub struct internal_MachineRepresentationOf_01265<Type> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<Type>,
 }
 
-impl MachineRepresentationOf_RawPtrT {
-    pub const value: MachineRepresentation = machine_representation::kWord64;
-}
+pub type MachineRepresentationOf_Union_AccessCheckInfo_Undefined =
+    internal_MachineRepresentationOf_01265<internal_Union_e13b5<AccessCheckInfo, Undefined>>;
 
-impl MachineRepresentationOf_UintPtrT {
-    pub const value: MachineRepresentation = machine_representation::kWord64;
-}
+pub type MachineRepresentationOf_Union_ArrayList_Undefined =
+    internal_MachineRepresentationOf_01265<internal_Union_e13b5<ArrayList, Undefined>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MachineRepresentationOf_Boolean {
-    pub _empty: u8,
-}
+pub type MachineRepresentationOf_7dc8 =
+    internal_MachineRepresentationOf_01265<internal_Union_e13b5<AsyncGeneratorRequest, Undefined>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MachineRepresentationOf_Object {
-    pub _empty: u8,
-}
+pub type MachineRepresentationOf_Union_ByteArray_FixedArray =
+    internal_MachineRepresentationOf_01265<internal_Union_e13b5<ByteArray, FixedArray>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MachineRepresentationOf_String_ {
-    pub _empty: u8,
-}
+pub type MachineRepresentationOf_Union_ByteArray_Smi =
+    internal_MachineRepresentationOf_01265<internal_Union_e13b5<ByteArray, Smi>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MachineRepresentationOf_JSAny {
-    pub _empty: u8,
-}
+pub type MachineRepresentationOf_Union_Cell_Smi =
+    internal_MachineRepresentationOf_01265<internal_Union_e13b5<Cell, Smi>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MachineRepresentationOf_Number {
-    pub _empty: u8,
-}
+pub type MachineRepresentationOf_Union_Cell_Undefined =
+    internal_MachineRepresentationOf_01265<internal_Union_e13b5<Cell, Undefined>>;
 
-impl MachineRepresentationOf_Boolean {
-    pub const value: MachineRepresentation = machine_representation::kTaggedPointer;
-}
+pub type MachineRepresentationOf_Union_Code_Smi =
+    internal_MachineRepresentationOf_01265<internal_Union_e13b5<Code, Smi>>;
 
-impl MachineRepresentationOf_Object {
-    pub const value: MachineRepresentation = machine_representation::kTagged;
-}
+pub type MachineRepresentationOf_Union_CoverageInfo_Undefined =
+    internal_MachineRepresentationOf_01265<internal_Union_e13b5<CoverageInfo, Undefined>>;
 
-impl MachineRepresentationOf_String_ {
-    pub const value: MachineRepresentation = machine_representation::kTaggedPointer;
-}
+pub type MachineRepresentationOf_Union_CppGCManagedBase_Smi =
+    internal_MachineRepresentationOf_01265<internal_Union_e13b5<CppGCManagedBase, Smi>>;
 
-impl MachineRepresentationOf_JSAny {
-    pub const value: MachineRepresentation = machine_representation::kTagged;
-}
+pub type MachineRepresentationOf_Union_DescriptorArray_WasmStruct =
+    internal_MachineRepresentationOf_01265<internal_Union_e13b5<DescriptorArray, WasmStruct>>;
 
-impl MachineRepresentationOf_Number {
-    pub const value: MachineRepresentation = machine_representation::kTagged;
-}
+pub type MachineRepresentationOf_ce83 =
+    internal_MachineRepresentationOf_01265<internal_Union_e13b5<FixedArray, ForInEnumeratorHolder>>;
+
+pub type MachineRepresentationOf_Union_FixedArray_PropertyArray =
+    internal_MachineRepresentationOf_01265<internal_Union_e13b5<FixedArray, PropertyArray>>;
+
+pub type MachineRepresentationOf_Union_FixedArray_Smi =
+    internal_MachineRepresentationOf_01265<internal_Union_e13b5<FixedArray, Smi>>;
+
+pub type MachineRepresentationOf_Union_FixedArray_Undefined =
+    internal_MachineRepresentationOf_01265<internal_Union_e13b5<FixedArray, Undefined>>;
+
+pub type MachineRepresentationOf_0c0e =
+    internal_MachineRepresentationOf_01265<internal_Union_e13b5<FunctionTemplateInfo, Undefined>>;
+
+pub type MachineRepresentationOf_4b68 =
+    internal_MachineRepresentationOf_01265<internal_Union_e13b5<FunctionTemplateRareData, Undefined>>;
+
+pub type MachineRepresentationOf_Union_HeapNumber_Smi =
+    internal_MachineRepresentationOf_01265<internal_Union_e13b5<HeapNumber, Smi>>;
+
+pub type MachineRepresentationOf_Union_InterceptorInfo_Undefined =
+    internal_MachineRepresentationOf_01265<internal_Union_e13b5<InterceptorInfo, Undefined>>;
+
+pub type MachineRepresentationOf_Union_JSArrayBuffer_Undefined =
+    internal_MachineRepresentationOf_01265<internal_Union_e13b5<JSArrayBuffer, Undefined>>;
+
+pub type MachineRepresentationOf_add9 =
+    internal_MachineRepresentationOf_01265<internal_Union_e13b5<JSFinalizationRegistry, Undefined>>;
+
+pub type MachineRepresentationOf_Union_JSFunction_Smi =
+    internal_MachineRepresentationOf_01265<internal_Union_e13b5<JSFunction, Smi>>;
+
+pub type MachineRepresentationOf_Union_JSFunction_Undefined =
+    internal_MachineRepresentationOf_01265<internal_Union_e13b5<JSFunction, Undefined>>;
+
+pub type MachineRepresentationOf_4a64 =
+    internal_MachineRepresentationOf_01265<internal_Union_e13b5<JSModuleNamespace, Undefined>>;
+
+pub type MachineRepresentationOf_Union_JSObject_TheHole =
+    internal_MachineRepresentationOf_01265<internal_Union_e13b5<JSObject, TheHole>>;
+
+pub type MachineRepresentationOf_JSObjectOrUndefined =
+    internal_MachineRepresentationOf_01265<internal_Union_e13b5<JSObject, Undefined>>;
+
+pub type MachineRepresentationOf_Union_JSPromise_Undefined =
+    internal_MachineRepresentationOf_01265<internal_Union_e13b5<JSPromise, Undefined>>;
+
+pub type MachineRepresentationOf_Union_JSProxy_Null =
+    internal_MachineRepresentationOf_01265<internal_Union_e13b5<JSProxy, Null>>;
+
+pub type MachineRepresentationOf_JSPrototype =
+    internal_MachineRepresentationOf_01265<internal_Union_e13b5<JSReceiver, Null>>;
+
+pub type MachineRepresentationOf_Union_JSReceiver_Undefined =
+    internal_MachineRepresentationOf_01265<internal_Union_e13b5<JSReceiver, Undefined>>;
+
+pub type MachineRepresentationOf_Union_LoadHandler_Smi =
+    internal_MachineRepresentationOf_01265<internal_Union_e13b5<LoadHandler, Smi>>;
+
+pub type MachineRepresentationOf_Union_Map_WeakArrayList =
+    internal_MachineRepresentationOf_01265<internal_Union_e13b5<Map, WeakArrayList>>;
+
+pub type MachineRepresentationOf_Union_Null_JSArray =
+    internal_MachineRepresentationOf_01265<internal_Union_e13b5<Null, JSArray>>;
+
+pub type MachineRepresentationOf_Union_Null_WasmCustomMapWrapper =
+    internal_MachineRepresentationOf_01265<internal_Union_e13b5<Null, WasmCustomMapWrapper>>;
+
+pub type MachineRepresentationOf_72a5 =
+    internal_MachineRepresentationOf_01265<internal_Union_e13b5<ObjectTemplateInfo, Undefined>>;
+
+pub type MachineRepresentationOf_Union_PromiseReaction_Smi =
+    internal_MachineRepresentationOf_01265<internal_Union_e13b5<PromiseReaction, Smi>>;
+
+pub type MachineRepresentationOf_6986 =
+    internal_MachineRepresentationOf_01265<internal_Union_e13b5<PrototypeSharedClosureInfo, Undefined>>;
+
+pub type MachineRepresentationOf_Union_ScopeInfo_Undefined =
+    internal_MachineRepresentationOf_01265<internal_Union_e13b5<ScopeInfo, Undefined>>;
+
+pub type MachineRepresentationOf_Union_Script_SharedFunctionInfo =
+    internal_MachineRepresentationOf_01265<internal_Union_e13b5<Script, SharedFunctionInfo>>;
+
+pub type MachineRepresentationOf_Union_Script_Undefined =
+    internal_MachineRepresentationOf_01265<internal_Union_e13b5<Script, Undefined>>;
+
+pub type MachineRepresentationOf_Union_SharedFunctionInfo_Smi =
+    internal_MachineRepresentationOf_01265<internal_Union_e13b5<SharedFunctionInfo, Smi>>;
+
+pub type MachineRepresentationOf_9468 =
+    internal_MachineRepresentationOf_01265<internal_Union_e13b5<SharedFunctionInfo, Undefined>>;
+
+pub type MachineRepresentationOf_Number = internal_MachineRepresentationOf_01265<internal_Union_e13b5<Smi, HeapNumber>>;
+
+pub type MachineRepresentationOf_Union_Smi_TheHole =
+    internal_MachineRepresentationOf_01265<internal_Union_e13b5<Smi, TheHole>>;
+
+pub type MachineRepresentationOf_Union_Smi_Undefined =
+    internal_MachineRepresentationOf_01265<internal_Union_e13b5<Smi, Undefined>>;
+
+pub type MachineRepresentationOf_Union_Smi_WeakArrayList =
+    internal_MachineRepresentationOf_01265<internal_Union_e13b5<Smi, WeakArrayList>>;
+
+pub type MachineRepresentationOf_Union_SourceTextModule_TheHole =
+    internal_MachineRepresentationOf_01265<internal_Union_e13b5<SourceTextModule, TheHole>>;
+
+pub type MachineRepresentationOf_Union_StackTraceInfo_TheHole =
+    internal_MachineRepresentationOf_01265<internal_Union_e13b5<StackTraceInfo, TheHole>>;
+
+pub type MachineRepresentationOf_Union_String__Undefined =
+    internal_MachineRepresentationOf_01265<internal_Union_e13b5<String_, Undefined>>;
+
+pub type MachineRepresentationOf_Union_Undefined_JSObject =
+    internal_MachineRepresentationOf_01265<internal_Union_e13b5<Undefined, JSObject>>;
+
+pub type MachineRepresentationOf_Union_Undefined_WeakArrayList =
+    internal_MachineRepresentationOf_01265<internal_Union_e13b5<Undefined, WeakArrayList>>;
+
+pub type MachineRepresentationOf_Union_Undefined_WeakCell =
+    internal_MachineRepresentationOf_01265<internal_Union_e13b5<Undefined, WeakCell>>;
+
+pub type MachineRepresentationOf_dc95 =
+    internal_MachineRepresentationOf_01265<internal_Union_e13b5<WeakArrayList, WeakFixedArray>>;
+
+pub const internal_value_39b55: MachineRepresentation = machine_representation::kTaggedPointer;
+
+pub const internal_value_ba666: MachineRepresentation = machine_representation::kTagged;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -438,21 +767,21 @@ impl MachineRepresentationOf_ExternalReference {
     pub const value: MachineRepresentation = WordT::kMachineRepresentation;
 }
 
-pub const PhiMachineRepresentationOf_Boolean: MachineRepresentation = MachineRepresentationOf_Boolean::value;
+pub const PhiMachineRepresentationOf: MachineRepresentation = machine_representation::kWord32;
 
-pub const PhiMachineRepresentationOf_Object: MachineRepresentation = MachineRepresentationOf_Object::value;
+pub const PhiMachineRepresentationOf_Boolean: MachineRepresentation = internal_value_39b55;
 
-pub const PhiMachineRepresentationOf_RawPtrT: MachineRepresentation = MachineRepresentationOf_RawPtrT::value;
+pub const PhiMachineRepresentationOf_Object: MachineRepresentation = internal_value_ba666;
 
-pub const PhiMachineRepresentationOf_String_: MachineRepresentation = MachineRepresentationOf_String_::value;
+pub const PhiMachineRepresentationOf_RawPtrT: MachineRepresentation = internal_value_159b2;
 
-pub const PhiMachineRepresentationOf_UintPtrT: MachineRepresentation = MachineRepresentationOf_UintPtrT::value;
+pub const PhiMachineRepresentationOf_String_: MachineRepresentation = internal_value_39b55;
 
-pub const PhiMachineRepresentationOf_JSAny: MachineRepresentation = MachineRepresentationOf_JSAny::value;
+pub const PhiMachineRepresentationOf_UintPtrT: MachineRepresentation = internal_value_159b2;
 
-pub const PhiMachineRepresentationOf_Number: MachineRepresentation = MachineRepresentationOf_Number::value;
+pub const PhiMachineRepresentationOf_JSAny: MachineRepresentation = internal_value_ba666;
 
-pub const PhiMachineRepresentationOf_Word32T: MachineRepresentation = machine_representation::kWord32;
+pub const PhiMachineRepresentationOf_Number: MachineRepresentation = internal_value_ba666;
 
 // TNode<T> is an SSA value with the static type tag T, which is one of the
 // following:
@@ -466,1284 +795,177 @@ pub const PhiMachineRepresentationOf_Word32T: MachineRepresentation = machine_re
 //   - UnionOf<T1, T2, ...> represents a value of one of types T1, T2, etc.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TNode_BoolT {
+pub struct TNode<T> {
     pub node_: *mut Node,
+    pub _of: std::marker::PhantomData<T>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_Boolean {
-    pub node_: *mut Node,
-}
+pub type TNode_PairT_Int32T_BoolT = TNode<PairT<Int32T, BoolT>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_BytecodeArray {
-    pub node_: *mut Node,
-}
+pub type TNode_PairT_Int64T_BoolT = TNode<PairT<Int64T, BoolT>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_Code {
-    pub node_: *mut Node,
-}
+pub type TNode_PairT_IntPtrT_BoolT = TNode<PairT<IntPtrT, BoolT>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_Context {
-    pub node_: *mut Node,
-}
+pub type TNode_PairT_Object_Object = TNode<PairT<Object, Object>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_ExternalReference {
-    pub node_: *mut Node,
-}
+pub type TNode_PairT_Object_Smi = TNode<PairT<Object, Smi>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_False {
-    pub node_: *mut Node,
-}
+pub type TNode_PairT_Word32T_Word32T = TNode<PairT<Word32T, Word32T>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_FeedbackCell {
-    pub node_: *mut Node,
-}
+pub type TNode_Union_AccessCheckInfo_Undefined = TNode<internal_Union_e13b5<AccessCheckInfo, Undefined>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_FixedArray {
-    pub node_: *mut Node,
-}
+pub type TNode_Union_ArrayList_Undefined = TNode<internal_Union_e13b5<ArrayList, Undefined>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_FixedArrayBase {
-    pub node_: *mut Node,
-}
+pub type TNode_1747 = TNode<internal_Union_e13b5<AsyncGeneratorRequest, Undefined>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_Float16RawBitsT {
-    pub node_: *mut Node,
-}
+pub type TNode_Union_ByteArray_FixedArray = TNode<internal_Union_e13b5<ByteArray, FixedArray>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_Float32T {
-    pub node_: *mut Node,
-}
+pub type TNode_Union_ByteArray_Smi = TNode<internal_Union_e13b5<ByteArray, Smi>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_Float64T {
-    pub node_: *mut Node,
-}
+pub type TNode_Union_Cell_Smi = TNode<internal_Union_e13b5<Cell, Smi>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_HeapNumber {
-    pub node_: *mut Node,
-}
+pub type TNode_Union_Cell_Undefined = TNode<internal_Union_e13b5<Cell, Undefined>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_HeapObject {
-    pub node_: *mut Node,
-}
+pub type TNode_Union_Code_Smi = TNode<internal_Union_e13b5<Code, Smi>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_Hole {
-    pub node_: *mut Node,
-}
+pub type TNode_Union_CoverageInfo_Undefined = TNode<internal_Union_e13b5<CoverageInfo, Undefined>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_I8x16T {
-    pub node_: *mut Node,
-}
+pub type TNode_Union_CppGCManagedBase_Smi = TNode<internal_Union_e13b5<CppGCManagedBase, Smi>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_InstructionStream {
-    pub node_: *mut Node,
-}
+pub type TNode_Union_DescriptorArray_WasmStruct = TNode<internal_Union_e13b5<DescriptorArray, WasmStruct>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_Int32T {
-    pub node_: *mut Node,
-}
+pub type TNode_Union_FeedbackVector_Undefined = TNode<internal_Union_e13b5<FeedbackVector, Undefined>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_Int64T {
-    pub node_: *mut Node,
-}
+pub type TNode_51b6 = TNode<internal_Union_e13b5<FixedArray, ForInEnumeratorHolder>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_IntPtrT {
-    pub node_: *mut Node,
-}
+pub type TNode_Union_FixedArray_PropertyArray = TNode<internal_Union_e13b5<FixedArray, PropertyArray>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_IntegralT {
-    pub node_: *mut Node,
-}
+pub type TNode_Union_FixedArray_Smi = TNode<internal_Union_e13b5<FixedArray, Smi>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_JSArray {
-    pub node_: *mut Node,
-}
+pub type TNode_Union_FixedArray_Undefined = TNode<internal_Union_e13b5<FixedArray, Undefined>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_JSArrayBufferView {
-    pub node_: *mut Node,
-}
+pub type TNode_Union_FixedDoubleArray_Undefined = TNode<internal_Union_e13b5<FixedDoubleArray, Undefined>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_JSDispatchHandleT {
-    pub node_: *mut Node,
-}
+pub type TNode_3794 = TNode<internal_Union_e13b5<FunctionTemplateInfo, Undefined>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_JSFunction {
-    pub node_: *mut Node,
-}
+pub type TNode_82bf = TNode<internal_Union_e13b5<FunctionTemplateRareData, Undefined>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_JSObject {
-    pub node_: *mut Node,
-}
+pub type TNode_Union_HeapNumber_Smi = TNode<internal_Union_e13b5<HeapNumber, Smi>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_JSPromise {
-    pub node_: *mut Node,
-}
+pub type TNode_7ba5 = TNode<internal_Union_e13b5<HeapNumber, UninitializedHeapNumber>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_JSTypedArray {
-    pub node_: *mut Node,
-}
+pub type TNode_Union_HeapObject_TaggedIndex = TNode<internal_Union_e13b5<HeapObject, TaggedIndex>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_Map {
-    pub node_: *mut Node,
-}
+pub type TNode_Union_InterceptorInfo_Undefined = TNode<internal_Union_e13b5<InterceptorInfo, Undefined>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_Null {
-    pub node_: *mut Node,
-}
+pub type TNode_Union_JSArrayBuffer_Undefined = TNode<internal_Union_e13b5<JSArrayBuffer, Undefined>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_Object {
-    pub node_: *mut Node,
-}
+pub type TNode_a011 = TNode<internal_Union_e13b5<JSFinalizationRegistry, Undefined>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_Oddball {
-    pub node_: *mut Node,
-}
+pub type TNode_Union_JSFunction_Smi = TNode<internal_Union_e13b5<JSFunction, Smi>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_PairT_Int32T_BoolT {
-    pub node_: *mut Node,
-}
+pub type TNode_Union_JSFunction_Undefined = TNode<internal_Union_e13b5<JSFunction, Undefined>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_PairT_Int64T_BoolT {
-    pub node_: *mut Node,
-}
+pub type TNode_Union_JSMessageObject_TheHole = TNode<internal_Union_e13b5<JSMessageObject, TheHole>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_PairT_IntPtrT_BoolT {
-    pub node_: *mut Node,
-}
+pub type TNode_2846 = TNode<internal_Union_e13b5<JSModuleNamespace, Undefined>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_PairT_Word32T_Word32T {
-    pub node_: *mut Node,
-}
+pub type TNode_Union_JSObject_TheHole = TNode<internal_Union_e13b5<JSObject, TheHole>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_RawPtrT {
-    pub node_: *mut Node,
-}
+pub type TNode_JSObjectOrUndefined = TNode<internal_Union_e13b5<JSObject, Undefined>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_ScopeInfo {
-    pub node_: *mut Node,
-}
+pub type TNode_Union_JSPromise_Undefined = TNode<internal_Union_e13b5<JSPromise, Undefined>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_Smi {
-    pub node_: *mut Node,
-}
+pub type TNode_Union_JSProxy_Null = TNode<internal_Union_e13b5<JSProxy, Null>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_String_ {
-    pub node_: *mut Node,
-}
+pub type TNode_JSPrototype = TNode<internal_Union_e13b5<JSReceiver, Null>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_TaggedIndex {
-    pub node_: *mut Node,
-}
+pub type TNode_Union_JSReceiver_Undefined = TNode<internal_Union_e13b5<JSReceiver, Undefined>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_True {
-    pub node_: *mut Node,
-}
+pub type TNode_Union_LoadHandler_Smi = TNode<internal_Union_e13b5<LoadHandler, Smi>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_Uint16T {
-    pub node_: *mut Node,
-}
+pub type TNode_Union_Map_WeakArrayList = TNode<internal_Union_e13b5<Map, WeakArrayList>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_Uint32T {
-    pub node_: *mut Node,
-}
+pub type TNode_Union_Name_Undefined = TNode<internal_Union_e13b5<Name, Undefined>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_Uint64T {
-    pub node_: *mut Node,
-}
+pub type TNode_Union_Null_JSArray = TNode<internal_Union_e13b5<Null, JSArray>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_Uint8T {
-    pub node_: *mut Node,
-}
+pub type TNode_Union_Null_JSReceiver = TNode<internal_Union_e13b5<Null, JSReceiver>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_UintPtrT {
-    pub node_: *mut Node,
-}
+pub type TNode_Union_Null_WasmCustomMapWrapper = TNode<internal_Union_e13b5<Null, WasmCustomMapWrapper>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_Undefined {
-    pub node_: *mut Node,
-}
+pub type TNode_915d = TNode<internal_Union_e13b5<ObjectTemplateInfo, Undefined>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_JSAny {
-    pub node_: *mut Node,
-}
+pub type TNode_Union_PromiseReaction_Smi = TNode<internal_Union_e13b5<PromiseReaction, Smi>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_Number {
-    pub node_: *mut Node,
-}
+pub type TNode_9fc7 = TNode<internal_Union_e13b5<PropertyDescriptorObject, Undefined>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_MaybeObject {
-    pub node_: *mut Node,
-}
+pub type TNode_5144 = TNode<internal_Union_e13b5<PrototypeSharedClosureInfo, Undefined>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_0ae0 {
-    pub node_: *mut Node,
-}
+pub type TNode_Union_ScopeInfo_Undefined = TNode<internal_Union_e13b5<ScopeInfo, Undefined>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_UntaggedT {
-    pub node_: *mut Node,
-}
+pub type TNode_Union_Script_SharedFunctionInfo = TNode<internal_Union_e13b5<Script, SharedFunctionInfo>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_Word32T {
-    pub node_: *mut Node,
-}
+pub type TNode_Union_Script_Undefined = TNode<internal_Union_e13b5<Script, Undefined>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_Word64T {
-    pub node_: *mut Node,
-}
+pub type TNode_Union_SeqOneByteString_String_ = TNode<internal_Union_e13b5<SeqOneByteString, String_>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TNode_WordT {
-    pub node_: *mut Node,
-}
+pub type TNode_Union_SeqTwoByteString_String_ = TNode<internal_Union_e13b5<SeqTwoByteString, String_>>;
 
-impl TNode_Boolean {
+pub type TNode_Union_SharedFunctionInfo_Smi = TNode<internal_Union_e13b5<SharedFunctionInfo, Smi>>;
+
+pub type TNode_4ac6 = TNode<internal_Union_e13b5<SharedFunctionInfo, Undefined>>;
+
+pub type TNode_Union_Smi_Context = TNode<internal_Union_e13b5<Smi, Context>>;
+
+pub type TNode_Number = TNode<internal_Union_e13b5<Smi, HeapNumber>>;
+
+pub type TNode_Union_Smi_TheHole = TNode<internal_Union_e13b5<Smi, TheHole>>;
+
+pub type TNode_Union_Smi_TrustedFixedArray = TNode<internal_Union_e13b5<Smi, TrustedFixedArray>>;
+
+pub type TNode_Union_Smi_Undefined = TNode<internal_Union_e13b5<Smi, Undefined>>;
+
+pub type TNode_Union_Smi_WeakArrayList = TNode<internal_Union_e13b5<Smi, WeakArrayList>>;
+
+pub type TNode_Union_SourceTextModule_TheHole = TNode<internal_Union_e13b5<SourceTextModule, TheHole>>;
+
+pub type TNode_Union_StackTraceInfo_TheHole = TNode<internal_Union_e13b5<StackTraceInfo, TheHole>>;
+
+pub type TNode_Union_String__Undefined = TNode<internal_Union_e13b5<String_, Undefined>>;
+
+pub type TNode_Union_TheHole_JSMessageObject = TNode<internal_Union_e13b5<TheHole, JSMessageObject>>;
+
+pub type TNode_Union_Undefined_FeedbackVector = TNode<internal_Union_e13b5<Undefined, FeedbackVector>>;
+
+pub type TNode_Union_Undefined_JSObject = TNode<internal_Union_e13b5<Undefined, JSObject>>;
+
+pub type TNode_Union_Undefined_WeakArrayList = TNode<internal_Union_e13b5<Undefined, WeakArrayList>>;
+
+pub type TNode_Union_Undefined_WeakCell = TNode<internal_Union_e13b5<Undefined, WeakCell>>;
+
+pub type TNode_71d7 = TNode<internal_Union_e13b5<WasmImportData, WasmTrustedInstanceData>>;
+
+pub type TNode_b1e8 = TNode<internal_Union_e13b5<WeakArrayList, WeakFixedArray>>;
+
+impl<T: Copy> TNode<T> {
     #[inline]
-    pub unsafe fn new_False(other: TNode_False) -> Self { Self { node_: other.node_ } }
+    pub unsafe fn new_T<U: Copy>(other: TNode<U>) -> Self { Self { node_: other.node_, _of: std::marker::PhantomData } }
 
     #[inline]
-    pub unsafe fn new_True(other: TNode_True) -> Self { Self { node_: other.node_ } }
-}
+    pub unsafe fn new() -> Self { Self { node_: std::ptr::null_mut::<Node>(), _of: std::marker::PhantomData } }
 
-impl TNode_HeapObject {
-    #[inline]
-    pub unsafe fn new_Context(other: TNode_Context) -> Self { Self { node_: other.node_ } }
-
-    #[inline]
-    pub unsafe fn new_FixedArray(other: TNode_FixedArray) -> Self { Self { node_: other.node_ } }
-
-    #[inline]
-    pub unsafe fn new_FixedArrayBase(other: TNode_FixedArrayBase) -> Self { Self { node_: other.node_ } }
-
-    #[inline]
-    pub unsafe fn new_JSArray(other: TNode_JSArray) -> Self { Self { node_: other.node_ } }
-
-    #[inline]
-    pub unsafe fn new_JSArrayBufferView(other: TNode_JSArrayBufferView) -> Self { Self { node_: other.node_ } }
-
-    #[inline]
-    pub unsafe fn new_JSObject(other: TNode_JSObject) -> Self { Self { node_: other.node_ } }
-
-    #[inline]
-    pub unsafe fn new_Map(other: TNode_Map) -> Self { Self { node_: other.node_ } }
-
-    #[inline]
-    pub unsafe fn new_ScopeInfo(other: TNode_ScopeInfo) -> Self { Self { node_: other.node_ } }
-}
-
-impl TNode_IntegralT {
-    #[inline]
-    pub unsafe fn new_BoolT(other: TNode_BoolT) -> Self { Self { node_: other.node_ } }
-
-    #[inline]
-    pub unsafe fn new_IntPtrT(other: TNode_IntPtrT) -> Self { Self { node_: other.node_ } }
-
-    #[inline]
-    pub unsafe fn new_Uint8T(other: TNode_Uint8T) -> Self { Self { node_: other.node_ } }
-
-    #[inline]
-    pub unsafe fn new_Word32T(other: TNode_Word32T) -> Self { Self { node_: other.node_ } }
-
-    #[inline]
-    pub unsafe fn new_Word64T(other: TNode_Word64T) -> Self { Self { node_: other.node_ } }
-
-    #[inline]
-    pub unsafe fn new_WordT(other: TNode_WordT) -> Self { Self { node_: other.node_ } }
-}
-
-impl TNode_JSArrayBufferView {
-    #[inline]
-    pub unsafe fn new_JSTypedArray(other: TNode_JSTypedArray) -> Self { Self { node_: other.node_ } }
-}
-
-impl TNode_JSObject {
-    #[inline]
-    pub unsafe fn new_JSArray(other: TNode_JSArray) -> Self { Self { node_: other.node_ } }
-}
-
-impl TNode_Object {
-    #[inline]
-    pub unsafe fn new_Boolean(other: TNode_Boolean) -> Self { Self { node_: other.node_ } }
-
-    #[inline]
-    pub unsafe fn new_BytecodeArray(other: TNode_BytecodeArray) -> Self { Self { node_: other.node_ } }
-
-    #[inline]
-    pub unsafe fn new_Context(other: TNode_Context) -> Self { Self { node_: other.node_ } }
-
-    #[inline]
-    pub unsafe fn new_False(other: TNode_False) -> Self { Self { node_: other.node_ } }
-
-    #[inline]
-    pub unsafe fn new_FixedArray(other: TNode_FixedArray) -> Self { Self { node_: other.node_ } }
-
-    #[inline]
-    pub unsafe fn new_FixedArrayBase(other: TNode_FixedArrayBase) -> Self { Self { node_: other.node_ } }
-
-    #[inline]
-    pub unsafe fn new_HeapObject(other: TNode_HeapObject) -> Self { Self { node_: other.node_ } }
-
-    #[inline]
-    pub unsafe fn new_Hole(other: TNode_Hole) -> Self { Self { node_: other.node_ } }
-
-    #[inline]
-    pub unsafe fn new_InstructionStream(other: TNode_InstructionStream) -> Self { Self { node_: other.node_ } }
-
-    #[inline]
-    pub unsafe fn new_JSArray(other: TNode_JSArray) -> Self { Self { node_: other.node_ } }
-
-    #[inline]
-    pub unsafe fn new_JSPromise(other: TNode_JSPromise) -> Self { Self { node_: other.node_ } }
-
-    #[inline]
-    pub unsafe fn new_Map(other: TNode_Map) -> Self { Self { node_: other.node_ } }
-
-    #[inline]
-    pub unsafe fn new_Null(other: TNode_Null) -> Self { Self { node_: other.node_ } }
-
-    #[inline]
-    pub unsafe fn new_Oddball(other: TNode_Oddball) -> Self { Self { node_: other.node_ } }
-
-    #[inline]
-    pub unsafe fn new_Smi(other: TNode_Smi) -> Self { Self { node_: other.node_ } }
-
-    #[inline]
-    pub unsafe fn new_String_(other: TNode_String_) -> Self { Self { node_: other.node_ } }
-
-    #[inline]
-    pub unsafe fn new_Undefined(other: TNode_Undefined) -> Self { Self { node_: other.node_ } }
-
-    #[inline]
-    pub unsafe fn new_JSAny(other: TNode_JSAny) -> Self { Self { node_: other.node_ } }
-
-    #[inline]
-    pub unsafe fn new_Number(other: TNode_Number) -> Self { Self { node_: other.node_ } }
-}
-
-impl TNode_RawPtrT {
-    #[inline]
-    pub unsafe fn new_ExternalReference(other: TNode_ExternalReference) -> Self { Self { node_: other.node_ } }
-}
-
-impl TNode_Uint32T {
-    #[inline]
-    pub unsafe fn new_Uint8T(other: TNode_Uint8T) -> Self { Self { node_: other.node_ } }
-}
-
-impl TNode_Number {
-    #[inline]
-    pub unsafe fn new_Smi(other: TNode_Smi) -> Self { Self { node_: other.node_ } }
-}
-
-impl TNode_0ae0 {
-    #[inline]
-    pub unsafe fn new_Object(other: TNode_Object) -> Self { Self { node_: other.node_ } }
-}
-
-impl TNode_Word32T {
-    #[inline]
-    pub unsafe fn new_BoolT(other: TNode_BoolT) -> Self { Self { node_: other.node_ } }
-
-    #[inline]
-    pub unsafe fn new_Int32T(other: TNode_Int32T) -> Self { Self { node_: other.node_ } }
-
-    #[inline]
-    pub unsafe fn new_Uint32T(other: TNode_Uint32T) -> Self { Self { node_: other.node_ } }
-}
-
-impl TNode_WordT {
-    #[inline]
-    pub unsafe fn new_IntPtrT(other: TNode_IntPtrT) -> Self { Self { node_: other.node_ } }
-
-    #[inline]
-    pub unsafe fn new_RawPtrT(other: TNode_RawPtrT) -> Self { Self { node_: other.node_ } }
-
-    #[inline]
-    pub unsafe fn new_UintPtrT(other: TNode_UintPtrT) -> Self { Self { node_: other.node_ } }
-}
-
-impl TNode_BoolT {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { node_: std::ptr::null_mut::<Node>() } }
-}
-
-impl TNode_Object {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { node_: std::ptr::null_mut::<Node>() } }
-}
-
-impl TNode_JSAny {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { node_: std::ptr::null_mut::<Node>() } }
-}
-
-impl TNode_BoolT {
     #[inline]
     pub unsafe fn to_Node_ptr(self) -> *mut Node { self.node_ }
-}
 
-impl TNode_Boolean {
     #[inline]
-    pub unsafe fn to_Node_ptr(self) -> *mut Node { self.node_ }
-}
+    pub unsafe fn to_bool(self) -> bool { !self.node_.is_null() }
 
-impl TNode_BytecodeArray {
-    #[inline]
-    pub unsafe fn to_Node_ptr(self) -> *mut Node { self.node_ }
-}
-
-impl TNode_Code {
-    #[inline]
-    pub unsafe fn to_Node_ptr(self) -> *mut Node { self.node_ }
-}
-
-impl TNode_Context {
-    #[inline]
-    pub unsafe fn to_Node_ptr(self) -> *mut Node { self.node_ }
-}
-
-impl TNode_ExternalReference {
-    #[inline]
-    pub unsafe fn to_Node_ptr(self) -> *mut Node { self.node_ }
-}
-
-impl TNode_False {
-    #[inline]
-    pub unsafe fn to_Node_ptr(self) -> *mut Node { self.node_ }
-}
-
-impl TNode_FeedbackCell {
-    #[inline]
-    pub unsafe fn to_Node_ptr(self) -> *mut Node { self.node_ }
-}
-
-impl TNode_FixedArray {
-    #[inline]
-    pub unsafe fn to_Node_ptr(self) -> *mut Node { self.node_ }
-}
-
-impl TNode_FixedArrayBase {
-    #[inline]
-    pub unsafe fn to_Node_ptr(self) -> *mut Node { self.node_ }
-}
-
-impl TNode_Float16RawBitsT {
-    #[inline]
-    pub unsafe fn to_Node_ptr(self) -> *mut Node { self.node_ }
-}
-
-impl TNode_Float32T {
-    #[inline]
-    pub unsafe fn to_Node_ptr(self) -> *mut Node { self.node_ }
-}
-
-impl TNode_Float64T {
-    #[inline]
-    pub unsafe fn to_Node_ptr(self) -> *mut Node { self.node_ }
-}
-
-impl TNode_HeapNumber {
-    #[inline]
-    pub unsafe fn to_Node_ptr(self) -> *mut Node { self.node_ }
-}
-
-impl TNode_HeapObject {
-    #[inline]
-    pub unsafe fn to_Node_ptr(self) -> *mut Node { self.node_ }
-}
-
-impl TNode_Hole {
-    #[inline]
-    pub unsafe fn to_Node_ptr(self) -> *mut Node { self.node_ }
-}
-
-impl TNode_I8x16T {
-    #[inline]
-    pub unsafe fn to_Node_ptr(self) -> *mut Node { self.node_ }
-}
-
-impl TNode_InstructionStream {
-    #[inline]
-    pub unsafe fn to_Node_ptr(self) -> *mut Node { self.node_ }
-}
-
-impl TNode_Int32T {
-    #[inline]
-    pub unsafe fn to_Node_ptr(self) -> *mut Node { self.node_ }
-}
-
-impl TNode_Int64T {
-    #[inline]
-    pub unsafe fn to_Node_ptr(self) -> *mut Node { self.node_ }
-}
-
-impl TNode_IntPtrT {
-    #[inline]
-    pub unsafe fn to_Node_ptr(self) -> *mut Node { self.node_ }
-}
-
-impl TNode_IntegralT {
-    #[inline]
-    pub unsafe fn to_Node_ptr(self) -> *mut Node { self.node_ }
-}
-
-impl TNode_JSArray {
-    #[inline]
-    pub unsafe fn to_Node_ptr(self) -> *mut Node { self.node_ }
-}
-
-impl TNode_JSArrayBufferView {
-    #[inline]
-    pub unsafe fn to_Node_ptr(self) -> *mut Node { self.node_ }
-}
-
-impl TNode_JSDispatchHandleT {
-    #[inline]
-    pub unsafe fn to_Node_ptr(self) -> *mut Node { self.node_ }
-}
-
-impl TNode_JSFunction {
-    #[inline]
-    pub unsafe fn to_Node_ptr(self) -> *mut Node { self.node_ }
-}
-
-impl TNode_JSPromise {
-    #[inline]
-    pub unsafe fn to_Node_ptr(self) -> *mut Node { self.node_ }
-}
-
-impl TNode_Map {
-    #[inline]
-    pub unsafe fn to_Node_ptr(self) -> *mut Node { self.node_ }
-}
-
-impl TNode_Null {
-    #[inline]
-    pub unsafe fn to_Node_ptr(self) -> *mut Node { self.node_ }
-}
-
-impl TNode_Object {
-    #[inline]
-    pub unsafe fn to_Node_ptr(self) -> *mut Node { self.node_ }
-}
-
-impl TNode_RawPtrT {
-    #[inline]
-    pub unsafe fn to_Node_ptr(self) -> *mut Node { self.node_ }
-}
-
-impl TNode_Smi {
-    #[inline]
-    pub unsafe fn to_Node_ptr(self) -> *mut Node { self.node_ }
-}
-
-impl TNode_String_ {
-    #[inline]
-    pub unsafe fn to_Node_ptr(self) -> *mut Node { self.node_ }
-}
-
-impl TNode_True {
-    #[inline]
-    pub unsafe fn to_Node_ptr(self) -> *mut Node { self.node_ }
-}
-
-impl TNode_Uint16T {
-    #[inline]
-    pub unsafe fn to_Node_ptr(self) -> *mut Node { self.node_ }
-}
-
-impl TNode_Uint32T {
-    #[inline]
-    pub unsafe fn to_Node_ptr(self) -> *mut Node { self.node_ }
-}
-
-impl TNode_Uint64T {
-    #[inline]
-    pub unsafe fn to_Node_ptr(self) -> *mut Node { self.node_ }
-}
-
-impl TNode_Uint8T {
-    #[inline]
-    pub unsafe fn to_Node_ptr(self) -> *mut Node { self.node_ }
-}
-
-impl TNode_UintPtrT {
-    #[inline]
-    pub unsafe fn to_Node_ptr(self) -> *mut Node { self.node_ }
-}
-
-impl TNode_Undefined {
-    #[inline]
-    pub unsafe fn to_Node_ptr(self) -> *mut Node { self.node_ }
-}
-
-impl TNode_JSAny {
-    #[inline]
-    pub unsafe fn to_Node_ptr(self) -> *mut Node { self.node_ }
-}
-
-impl TNode_Number {
-    #[inline]
-    pub unsafe fn to_Node_ptr(self) -> *mut Node { self.node_ }
-}
-
-impl TNode_MaybeObject {
-    #[inline]
-    pub unsafe fn to_Node_ptr(self) -> *mut Node { self.node_ }
-}
-
-impl TNode_0ae0 {
-    #[inline]
-    pub unsafe fn to_Node_ptr(self) -> *mut Node { self.node_ }
-}
-
-impl TNode_UntaggedT {
-    #[inline]
-    pub unsafe fn to_Node_ptr(self) -> *mut Node { self.node_ }
-}
-
-impl TNode_Word32T {
-    #[inline]
-    pub unsafe fn to_Node_ptr(self) -> *mut Node { self.node_ }
-}
-
-impl TNode_Word64T {
-    #[inline]
-    pub unsafe fn to_Node_ptr(self) -> *mut Node { self.node_ }
-}
-
-impl TNode_WordT {
-    #[inline]
-    pub unsafe fn to_Node_ptr(self) -> *mut Node { self.node_ }
-}
-
-impl TNode_BoolT {
     #[inline]
     pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new_Node_ptr(node) }
-}
 
-impl TNode_Boolean {
     #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new_Node_ptr(node) }
-}
-
-impl TNode_Code {
-    #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new(node) }
-}
-
-impl TNode_Context {
-    #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new_Node_ptr(node) }
-}
-
-impl TNode_ExternalReference {
-    #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new(node) }
-}
-
-impl TNode_False {
-    #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new(node) }
-}
-
-impl TNode_FeedbackCell {
-    #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new(node) }
-}
-
-impl TNode_FixedArray {
-    #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new_Node_ptr(node) }
-}
-
-impl TNode_FixedArrayBase {
-    #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new_Node_ptr(node) }
-}
-
-impl TNode_Float16RawBitsT {
-    #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new(node) }
-}
-
-impl TNode_Float32T {
-    #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new(node) }
-}
-
-impl TNode_Float64T {
-    #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new_Node_ptr(node) }
-}
-
-impl TNode_HeapNumber {
-    #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new(node) }
-}
-
-impl TNode_HeapObject {
-    #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new_Node_ptr(node) }
-}
-
-impl TNode_Hole {
-    #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new(node) }
-}
-
-impl TNode_I8x16T {
-    #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new(node) }
-}
-
-impl TNode_InstructionStream {
-    #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new(node) }
-}
-
-impl TNode_Int32T {
-    #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new_Node_ptr(node) }
-}
-
-impl TNode_Int64T {
-    #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new(node) }
-}
-
-impl TNode_IntPtrT {
-    #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new_Node_ptr(node) }
-}
-
-impl TNode_JSArray {
-    #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new_Node_ptr(node) }
-}
-
-impl TNode_JSArrayBufferView {
-    #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new(node) }
-}
-
-impl TNode_JSDispatchHandleT {
-    #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new(node) }
-}
-
-impl TNode_JSFunction {
-    #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new(node) }
-}
-
-impl TNode_JSPromise {
-    #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new(node) }
-}
-
-impl TNode_JSTypedArray {
-    #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new(node) }
-}
-
-impl TNode_Map {
-    #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new_Node_ptr(node) }
-}
-
-impl TNode_Null {
-    #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new(node) }
-}
-
-impl TNode_Object {
-    #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new_Node_ptr(node) }
-}
-
-impl TNode_Oddball {
-    #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new(node) }
-}
-
-impl TNode_PairT_Int32T_BoolT {
-    #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new(node) }
-}
-
-impl TNode_PairT_Int64T_BoolT {
-    #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new(node) }
-}
-
-impl TNode_PairT_IntPtrT_BoolT {
-    #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new(node) }
-}
-
-impl TNode_PairT_Word32T_Word32T {
-    #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new(node) }
-}
-
-impl TNode_RawPtrT {
-    #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new_Node_ptr(node) }
-}
-
-impl TNode_ScopeInfo {
-    #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new(node) }
-}
-
-impl TNode_Smi {
-    #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new_Node_ptr(node) }
-}
-
-impl TNode_String_ {
-    #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new(node) }
-}
-
-impl TNode_TaggedIndex {
-    #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new_Node_ptr(node) }
-}
-
-impl TNode_True {
-    #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new(node) }
-}
-
-impl TNode_Uint16T {
-    #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new_Node_ptr(node) }
-}
-
-impl TNode_Uint32T {
-    #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new_Node_ptr(node) }
-}
-
-impl TNode_Uint64T {
-    #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new(node) }
-}
-
-impl TNode_Uint8T {
-    #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new(node) }
-}
-
-impl TNode_UintPtrT {
-    #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new_Node_ptr(node) }
-}
-
-impl TNode_Undefined {
-    #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new(node) }
-}
-
-impl TNode_JSAny {
-    #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new_Node_ptr(node) }
-}
-
-impl TNode_Number {
-    #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new(node) }
-}
-
-impl TNode_UntaggedT {
-    #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new(node) }
-}
-
-impl TNode_Word32T {
-    #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new_Node_ptr(node) }
-}
-
-impl TNode_Word64T {
-    #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new(node) }
-}
-
-impl TNode_WordT {
-    #[inline]
-    pub unsafe fn UncheckedCast(node: *mut Node) -> Self { Self::new(node) }
-}
-
-impl TNode_BoolT {
-    #[inline]
-    pub unsafe fn new_Node_ptr(node: *mut Node) -> Self { Self { node_: node } }
-}
-
-impl TNode_Boolean {
-    #[inline]
-    pub unsafe fn new_Node_ptr(node: *mut Node) -> Self { Self { node_: node } }
-}
-
-impl TNode_Code {
-    #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self { Self { node_: node } }
-}
-
-impl TNode_Context {
-    #[inline]
-    pub unsafe fn new_Node_ptr(node: *mut Node) -> Self { Self { node_: node } }
-}
-
-impl TNode_ExternalReference {
-    #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self { Self { node_: node } }
-}
-
-impl TNode_False {
-    #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self { Self { node_: node } }
-}
-
-impl TNode_FeedbackCell {
-    #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self { Self { node_: node } }
-}
-
-impl TNode_FixedArray {
-    #[inline]
-    pub unsafe fn new_Node_ptr(node: *mut Node) -> Self { Self { node_: node } }
-}
-
-impl TNode_FixedArrayBase {
-    #[inline]
-    pub unsafe fn new_Node_ptr(node: *mut Node) -> Self { Self { node_: node } }
-}
-
-impl TNode_Float16RawBitsT {
-    #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self { Self { node_: node } }
-}
-
-impl TNode_Float32T {
-    #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self { Self { node_: node } }
-}
-
-impl TNode_Float64T {
-    #[inline]
-    pub unsafe fn new_Node_ptr(node: *mut Node) -> Self { Self { node_: node } }
-}
-
-impl TNode_HeapNumber {
-    #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self { Self { node_: node } }
-}
-
-impl TNode_HeapObject {
-    #[inline]
-    pub unsafe fn new_Node_ptr(node: *mut Node) -> Self { Self { node_: node } }
-}
-
-impl TNode_Hole {
-    #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self { Self { node_: node } }
-}
-
-impl TNode_I8x16T {
-    #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self { Self { node_: node } }
-}
-
-impl TNode_InstructionStream {
-    #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self { Self { node_: node } }
-}
-
-impl TNode_Int32T {
-    #[inline]
-    pub unsafe fn new_Node_ptr(node: *mut Node) -> Self { Self { node_: node } }
-}
-
-impl TNode_Int64T {
-    #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self { Self { node_: node } }
-}
-
-impl TNode_IntPtrT {
-    #[inline]
-    pub unsafe fn new_Node_ptr(node: *mut Node) -> Self { Self { node_: node } }
-}
-
-impl TNode_JSArray {
-    #[inline]
-    pub unsafe fn new_Node_ptr(node: *mut Node) -> Self { Self { node_: node } }
-}
-
-impl TNode_JSArrayBufferView {
-    #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self { Self { node_: node } }
-}
-
-impl TNode_JSDispatchHandleT {
-    #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self { Self { node_: node } }
-}
-
-impl TNode_JSFunction {
-    #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self { Self { node_: node } }
-}
-
-impl TNode_JSPromise {
-    #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self { Self { node_: node } }
-}
-
-impl TNode_JSTypedArray {
-    #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self { Self { node_: node } }
-}
-
-impl TNode_Map {
-    #[inline]
-    pub unsafe fn new_Node_ptr(node: *mut Node) -> Self { Self { node_: node } }
-}
-
-impl TNode_Null {
-    #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self { Self { node_: node } }
-}
-
-impl TNode_Object {
-    #[inline]
-    pub unsafe fn new_Node_ptr(node: *mut Node) -> Self { Self { node_: node } }
-}
-
-impl TNode_Oddball {
-    #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self { Self { node_: node } }
-}
-
-impl TNode_PairT_Int32T_BoolT {
-    #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self { Self { node_: node } }
-}
-
-impl TNode_PairT_Int64T_BoolT {
-    #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self { Self { node_: node } }
-}
-
-impl TNode_PairT_IntPtrT_BoolT {
-    #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self { Self { node_: node } }
-}
-
-impl TNode_PairT_Word32T_Word32T {
-    #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self { Self { node_: node } }
-}
-
-impl TNode_RawPtrT {
-    #[inline]
-    pub unsafe fn new_Node_ptr(node: *mut Node) -> Self { Self { node_: node } }
-}
-
-impl TNode_ScopeInfo {
-    #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self { Self { node_: node } }
-}
-
-impl TNode_Smi {
-    #[inline]
-    pub unsafe fn new_Node_ptr(node: *mut Node) -> Self { Self { node_: node } }
-}
-
-impl TNode_String_ {
-    #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self { Self { node_: node } }
-}
-
-impl TNode_TaggedIndex {
-    #[inline]
-    pub unsafe fn new_Node_ptr(node: *mut Node) -> Self { Self { node_: node } }
-}
-
-impl TNode_True {
-    #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self { Self { node_: node } }
-}
-
-impl TNode_Uint16T {
-    #[inline]
-    pub unsafe fn new_Node_ptr(node: *mut Node) -> Self { Self { node_: node } }
-}
-
-impl TNode_Uint32T {
-    #[inline]
-    pub unsafe fn new_Node_ptr(node: *mut Node) -> Self { Self { node_: node } }
-}
-
-impl TNode_Uint64T {
-    #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self { Self { node_: node } }
-}
-
-impl TNode_Uint8T {
-    #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self { Self { node_: node } }
-}
-
-impl TNode_UintPtrT {
-    #[inline]
-    pub unsafe fn new_Node_ptr(node: *mut Node) -> Self { Self { node_: node } }
-}
-
-impl TNode_Undefined {
-    #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self { Self { node_: node } }
-}
-
-impl TNode_JSAny {
-    #[inline]
-    pub unsafe fn new_Node_ptr(node: *mut Node) -> Self { Self { node_: node } }
-}
-
-impl TNode_Number {
-    #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self { Self { node_: node } }
-}
-
-impl TNode_UntaggedT {
-    #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self { Self { node_: node } }
-}
-
-impl TNode_Word32T {
-    #[inline]
-    pub unsafe fn new_Node_ptr(node: *mut Node) -> Self { Self { node_: node } }
-}
-
-impl TNode_Word64T {
-    #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self { Self { node_: node } }
-}
-
-impl TNode_WordT {
-    #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self { Self { node_: node } }
+    pub unsafe fn new_Node_ptr(node: *mut Node) -> Self { Self { node_: node, _of: std::marker::PhantomData } }
 }
 
 // SloppyTNode<T> is a variant of TNode<T> and allows implicit casts from
@@ -1752,68 +974,26 @@ impl TNode_WordT {
 // TODO(turbofan): Delete this class once transition is finished.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SloppyTNode_Int32T {
-    pub base: TNode_Int32T,
+pub struct SloppyTNode<T> {
+    pub base: TNode<T>,
+    pub _of: std::marker::PhantomData<T>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SloppyTNode_Uint32T {
-    pub base: TNode_Uint32T,
+impl<T: Copy> SloppyTNode<T> {
+    #[inline]
+    pub unsafe fn new(node: *mut Node) -> Self {
+        Self { base: TNode::<T>::new_Node_ptr(node), _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn internal_new_T_456_79adf(other: TNode<T>) -> Self {
+        Self { base: other, _of: std::marker::PhantomData }
+    }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SloppyTNode_Uint64T {
-    pub base: TNode_Uint64T,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SloppyTNode_Word32T {
-    pub base: TNode_Word32T,
-}
-
-impl SloppyTNode_Int32T {
+impl SloppyTNode<Word32T> {
     #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self { Self { base: TNode_Int32T::new_Node_ptr(node) } }
-}
-
-impl SloppyTNode_Uint32T {
-    #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self { Self { base: TNode_Uint32T::new_Node_ptr(node) } }
-}
-
-impl SloppyTNode_Word32T {
-    #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self { Self { base: TNode_Word32T::new_Node_ptr(node) } }
-}
-
-impl SloppyTNode_Int32T {
-    #[inline]
-    pub unsafe fn new_Int32T(other: TNode_Int32T) -> Self { Self { base: other } }
-}
-
-impl SloppyTNode_Uint32T {
-    #[inline]
-    pub unsafe fn new_Uint32T(other: TNode_Uint32T) -> Self { Self { base: other } }
-}
-
-impl SloppyTNode_Uint64T {
-    #[inline]
-    pub unsafe fn new_Uint64T(other: TNode_Uint64T) -> Self { Self { base: other } }
-}
-
-impl SloppyTNode_Word32T {
-    #[inline]
-    pub unsafe fn new_BoolT(other: TNode_BoolT) -> Self { Self { base: TNode_Word32T::new_BoolT(other) } }
-
-    #[inline]
-    pub unsafe fn new_Int32T(other: TNode_Int32T) -> Self { Self { base: TNode_Word32T::new_Int32T(other) } }
-
-    #[inline]
-    pub unsafe fn new_Uint32T(other: TNode_Uint32T) -> Self { Self { base: TNode_Word32T::new_Uint32T(other) } }
-
-    #[inline]
-    pub unsafe fn new_Word32T(other: TNode_Word32T) -> Self { Self { base: other } }
+    pub unsafe fn internal_new_T_456_7f2cd<U: Copy>(other: TNode<U>) -> Self {
+        Self { base: TNode::<Word32T>::new_T::<U>(other), _of: std::marker::PhantomData }
+    }
 }

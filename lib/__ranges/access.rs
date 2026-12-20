@@ -10,12 +10,11 @@
 // From third_party/libc++/src/include/__ranges/access.h
 
 use crate::lib::__ranges::iota_view::{iota_view_i32_i32, iota_view_i32_i32___iterator};
-use crate::src::base::vector::{Vector_ValueNode_ptr, Vector_const_LoopInfo};
+use crate::src::base::vector::{base_Vector_02473, base_Vector_d161b};
 use crate::src::compiler::bytecode_analysis::LoopInfo;
-use crate::src::ic::stub_cache::StubCache_Entry;
 use crate::src::maglev::maglev_ir::ValueNode;
 use crate::src::maglev::maglev_loop_peeler::MaglevLoopPeeler_ExitEdge;
-use crate::src::zone::zone_containers::{IntVector, ZoneVector_ExitEdge, internal_ZoneVector_LoopInfo_d2fd3};
+use crate::src::zone::zone_containers::ZoneVector;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -25,27 +24,22 @@ pub struct __begin___fn {
 
 impl __begin___fn {
     #[inline]
-    pub unsafe fn call_isize_4(self, __t: *mut [isize; 4]) -> *mut isize { (__t as *mut isize).add(0) }
+    pub unsafe fn call<_Tp: Copy, const _Np: usize>(self, __t: *mut [_Tp; _Np]) -> *mut _Tp { (__t as *mut _Tp).add(0) }
 
     #[inline]
-    pub unsafe fn call_Entry_1024(self, __t: *mut [StubCache_Entry; 1024]) -> *mut StubCache_Entry {
-        (__t as *mut StubCache_Entry).add(0)
+    pub unsafe fn call_73<T: Copy>(self, __t: *mut ZoneVector<T>) -> *mut T { ZoneVector::<T>::begin(__t) }
+
+    #[inline]
+    pub unsafe fn call_Vector_const_LoopInfo_ref(self, __t: base_Vector_d161b<LoopInfo>) -> *const LoopInfo {
+        __t.begin()
     }
-
-    #[inline]
-    pub unsafe fn call_Entry_4096(self, __t: *mut [StubCache_Entry; 4096]) -> *mut StubCache_Entry {
-        (__t as *mut StubCache_Entry).add(0)
-    }
-
-    #[inline]
-    pub unsafe fn call_Vector_const_LoopInfo_ref(self, __t: Vector_const_LoopInfo) -> *const LoopInfo { __t.begin() }
 
     #[inline]
     pub unsafe fn call_ZoneVector_ExitEdge_ref(
         self,
-        __t: *const ZoneVector_ExitEdge,
+        __t: *const ZoneVector<MaglevLoopPeeler_ExitEdge>,
     ) -> *const MaglevLoopPeeler_ExitEdge {
-        ZoneVector_ExitEdge::begin_const(__t)
+        ZoneVector::<MaglevLoopPeeler_ExitEdge>::begin_const(__t)
     }
 
     #[inline]
@@ -54,14 +48,8 @@ impl __begin___fn {
     }
 
     #[inline]
-    pub unsafe fn call_Vector_ValueNode_ptr_ref(self, __t: Vector_ValueNode_ptr) -> *mut *mut ValueNode { __t.begin() }
-
-    #[inline]
-    pub unsafe fn call_IntVector_ref(self, __t: *mut IntVector) -> *mut i32 { IntVector::begin(__t) }
-
-    #[inline]
-    pub unsafe fn call_ZoneVector_LoopInfo_ref(self, __t: *mut internal_ZoneVector_LoopInfo_d2fd3) -> *mut LoopInfo {
-        internal_ZoneVector_LoopInfo_d2fd3::begin(__t)
+    pub unsafe fn call_Vector_ValueNode_ptr_ref(self, __t: base_Vector_02473<*mut ValueNode>) -> *mut *mut ValueNode {
+        __t.begin()
     }
 }
 
@@ -75,41 +63,32 @@ pub struct __end___fn {
 
 impl __end___fn {
     #[inline]
-    pub unsafe fn call_isize_4(self, __t: *mut [isize; 4]) -> *mut isize { (__t as *mut isize).add(4) }
-
-    #[inline]
-    pub unsafe fn call_Entry_1024(self, __t: *mut [StubCache_Entry; 1024]) -> *mut StubCache_Entry {
-        (__t as *mut StubCache_Entry).add(1024)
+    pub unsafe fn call<_Tp: Copy, const _Np: usize>(self, __t: *mut [_Tp; _Np]) -> *mut _Tp {
+        (__t as *mut _Tp).add(_Np)
     }
 
     #[inline]
-    pub unsafe fn call_Entry_4096(self, __t: *mut [StubCache_Entry; 4096]) -> *mut StubCache_Entry {
-        (__t as *mut StubCache_Entry).add(4096)
-    }
+    pub unsafe fn call_130<T: Copy>(self, __t: *mut ZoneVector<T>) -> *mut T { ZoneVector::<T>::end(__t) }
 
     #[inline]
-    pub unsafe fn call_Vector_const_LoopInfo_ref(self, __t: Vector_const_LoopInfo) -> *const LoopInfo { __t.end() }
+    pub unsafe fn call_Vector_const_LoopInfo_ref(self, __t: base_Vector_d161b<LoopInfo>) -> *const LoopInfo {
+        __t.end()
+    }
 
     #[inline]
     pub unsafe fn call_ZoneVector_ExitEdge_ref(
         self,
-        __t: *const ZoneVector_ExitEdge,
+        __t: *const ZoneVector<MaglevLoopPeeler_ExitEdge>,
     ) -> *const MaglevLoopPeeler_ExitEdge {
-        ZoneVector_ExitEdge::end_const(__t)
+        ZoneVector::<MaglevLoopPeeler_ExitEdge>::end_const(__t)
     }
 
     #[inline]
     pub unsafe fn call_iota_view_i32_i32_ref(self, __t: iota_view_i32_i32) -> iota_view_i32_i32___iterator { __t.end() }
 
     #[inline]
-    pub unsafe fn call_Vector_ValueNode_ptr_ref(self, __t: Vector_ValueNode_ptr) -> *mut *mut ValueNode { __t.end() }
-
-    #[inline]
-    pub unsafe fn call_IntVector_ref(self, __t: *mut IntVector) -> *mut i32 { IntVector::end(__t) }
-
-    #[inline]
-    pub unsafe fn call_ZoneVector_LoopInfo_ref(self, __t: *mut internal_ZoneVector_LoopInfo_d2fd3) -> *mut LoopInfo {
-        internal_ZoneVector_LoopInfo_d2fd3::end(__t)
+    pub unsafe fn call_Vector_ValueNode_ptr_ref(self, __t: base_Vector_02473<*mut ValueNode>) -> *mut *mut ValueNode {
+        __t.end()
     }
 }
 

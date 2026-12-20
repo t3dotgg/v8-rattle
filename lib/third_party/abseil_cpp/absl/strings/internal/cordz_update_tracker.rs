@@ -29,7 +29,7 @@ use crate::lib::__atomic::atomic::atomic_isize;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CordzUpdateTracker {
-    pub values_: [CordzUpdateTracker_Counter; 25],
+    pub values_: [CordzUpdateTracker_Counter; CordzUpdateTracker::kNumMethods as usize],
 }
 
 // Tracked update methods.

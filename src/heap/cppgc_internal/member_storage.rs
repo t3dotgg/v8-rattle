@@ -5,7 +5,7 @@
 // From src/heap/cppgc-internal/member-storage.cc, src/heap/cppgc-internal/member-storage.h
 
 use crate::include::cppgc::internal::member_storage::{CageBaseGlobal, CageBaseGlobal_Base, CompressedPointer};
-use crate::include::cppgc::member::MemberBase_CompressedPointer;
+use crate::include::cppgc::member::MemberBase;
 
 pub static CageBaseGlobal_g_base_: rt::Global<CageBaseGlobal_Base> = rt::Global::new(CageBaseGlobal_Base {
     cache_line: [
@@ -39,8 +39,8 @@ pub struct MemberDebugHelper {
 
 impl MemberDebugHelper {
     #[inline]
-    pub unsafe fn Uncompress(m: *mut MemberBase_CompressedPointer) -> *mut rt::c_void {
-        MemberBase_CompressedPointer::GetRaw(m) as *mut rt::c_void
+    pub unsafe fn Uncompress(m: *mut MemberBase<CompressedPointer>) -> *mut rt::c_void {
+        MemberBase::<CompressedPointer>::internal_GetRaw_const_a1a07(m) as *mut rt::c_void
     }
 }
 
@@ -58,7 +58,7 @@ pub unsafe extern "C" fn _cppgc_internal_Uncompress_Member_c(p0: *mut rt::c_void
 }
 
 pub unsafe fn _cppgc_internal_Uncompress_Member(m: *mut rt::c_void) -> *mut rt::c_void {
-    MemberDebugHelper::Uncompress(m as *mut MemberBase_CompressedPointer)
+    MemberDebugHelper::Uncompress(m as *mut MemberBase<CompressedPointer>)
 }
 
 #[repr(C)]

@@ -4,195 +4,79 @@
 //
 // From src/base/string-format.h
 
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8, op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8, op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::sstream::ostringstream;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::lib::tuple::tuple;
+use crate::lib::string_view::basic_string_view;
+use crate::lib::tuple::{
+    __Cr_apply_fn_ref_T_1370_0cb4b, __Cr_apply_fn_ref_T_1370_afd89, __Cr_make_tuple_T_1148_7d1d1, __Cr_tuple_273e7,
+    __Cr_tuple_39ed7, __Cr_tuple_5e5fd, __Cr_tuple_616ed, __Cr_tuple_78ba7, __Cr_tuple_ae173, __tuple_impl_02fc,
+    __tuple_impl_0795, __tuple_impl_1729, __tuple_impl_1a0d, __tuple_impl_1d0a, __tuple_impl_1da5, __tuple_impl_2438,
+    __tuple_impl_29d1, __tuple_impl_4860, __tuple_impl_5d78, __tuple_impl_72a0, __tuple_impl_7615, __tuple_impl_7755,
+    __tuple_impl_83ab, __tuple_impl_8d6a, __tuple_impl_9578, __tuple_impl_a089, __tuple_impl_b6e8, __tuple_impl_dd02,
+    __tuple_impl_e63e, __tuple_impl_ec24, __tuple_impl_ff62, tuple_cat,
+};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::platform::platform::OS;
-use crate::src::copies::lib::array::{
-    __Cr_array_i8_6_a11ed, array_i8_10, array_i8_108, array_i8_11, array_i8_110, array_i8_13, array_i8_34, array_i8_38,
-    array_i8_5, array_i8_53, array_i8_56, array_i8_58, array_i8_73, array_i8_78, array_i8_8, array_i8_93,
-};
 use crate::src::copies::lib::tuple::{
-    __Cr_make_tuple_FormattedStringPart_i8_array_FormattedStringPart_i8_array_ref_1148_327bf,
-    __Cr_make_tuple_FormattedStringPart_i8_array_FormattedStringPart_i8_array_ref_1148_40c74,
-    __Cr_make_tuple_FormattedStringPart_i8_array_FormattedStringPart_i8_array_ref_1148_59639,
-    __Cr_make_tuple_FormattedStringPart_i8_array_FormattedStringPart_i8_array_ref_1148_5f3bc,
-    __Cr_make_tuple_FormattedStringPart_i8_array_FormattedStringPart_i8_array_ref_1148_60cf7,
-    __Cr_make_tuple_FormattedStringPart_i8_array_FormattedStringPart_i8_array_ref_1148_71f0e,
-    __Cr_make_tuple_FormattedStringPart_i8_array_FormattedStringPart_i8_array_ref_1148_75d2a,
-    __Cr_make_tuple_FormattedStringPart_i8_array_FormattedStringPart_i8_array_ref_1148_899dc,
-    __Cr_make_tuple_FormattedStringPart_i8_array_FormattedStringPart_i8_array_ref_1148_9b5aa,
-    __Cr_make_tuple_FormattedStringPart_i8_array_FormattedStringPart_i8_array_ref_1148_9c77d,
-    __Cr_make_tuple_FormattedStringPart_i8_array_FormattedStringPart_i8_array_ref_1148_ad5dd,
-    __Cr_make_tuple_FormattedStringPart_i8_array_FormattedStringPart_i8_array_ref_1148_b4416,
-    __Cr_make_tuple_FormattedStringPart_i8_array_FormattedStringPart_i8_array_ref_1148_c92b4,
-    __Cr_make_tuple_FormattedStringPart_i8_array_FormattedStringPart_i8_array_ref_1148_d01f9,
-    __Cr_make_tuple_FormattedStringPart_i8_array_FormattedStringPart_i8_array_ref_1148_d9b72,
-    __Cr_make_tuple_FormattedStringPart_i8_array_FormattedStringPart_i8_array_ref_1148_f4231,
-    __Cr_tuple_FormattedStringPart_i8_array_0d275, __Cr_tuple_FormattedStringPart_i8_array_38341,
-    __Cr_tuple_FormattedStringPart_i8_array_883a4, __Cr_tuple_FormattedStringPart_i8_array_8c7d5,
-    __Cr_tuple_FormattedStringPart_i8_array_c56c2, __Cr_tuple_FormattedStringPart_i8_array_ebae5,
-    __Cr_tuple_FormattedStringPart_i8_array_f23b9, __Cr_tuple_FormattedStringPart_i8_array_f2bd0, apply_fn_ref_0a92,
-    apply_fn_ref_0b88, apply_fn_ref_2368, apply_fn_ref_3ad2, apply_fn_ref_3ced, apply_fn_ref_8de4, apply_fn_ref_948c,
-    apply_fn_ref_b73f, apply_fn_ref_c94a, apply_fn_ref_f7d9, make_tuple_FormattedStringPart_u32,
-    make_tuple_FormattedStringPart_usize, tuple_1613, tuple_1c36, tuple_2a6d, tuple_3078, tuple_4904, tuple_6cbf,
-    tuple_71b9, tuple_72a0, tuple_7602, tuple_78e1, tuple_82fd, tuple_8de1, tuple_aae1, tuple_b1d4, tuple_b84b,
-    tuple_bf19, tuple_c2e3, tuple_cat_0048, tuple_cat_00ca, tuple_cat_1784, tuple_cat_22d8, tuple_cat_23e1,
-    tuple_cat_47fe, tuple_cat_4d0d, tuple_cat_5990, tuple_cat_5bf9, tuple_cat_6468, tuple_cat_74d9, tuple_cat_8f99,
-    tuple_cat_9684, tuple_cat_b791, tuple_cat_b84f, tuple_cat_b854, tuple_cat_b8a4, tuple_cat_c41c, tuple_cat_c666,
-    tuple_cat_cd52, tuple_cat_d33c, tuple_cat_d9b8, tuple_cat_dfcc, tuple_cat_eed1, tuple_cat_tuple_ref_1a6c,
-    tuple_cat_tuple_ref_645b, tuple_cat_tuple_ref_a5cf, tuple_cat_tuple_ref_be95, tuple_cat_tuple_ref_c565,
-    tuple_cat_tuple_ref_c6a5, tuple_cat_tuple_ref_cc14, tuple_cat_tuple_ref_d378, tuple_ccb5, tuple_cd41, tuple_e2e8,
-    tuple_e81c, tuple_eaf6, tuple_f0b9, tuple_f290,
+    __tuple_impl_749f, __tuple_impl_7958, apply_fn_ref_0a92, apply_fn_ref_2368, apply_fn_ref_3ced, apply_fn_ref_b73f,
+    tuple_cat_0048, tuple_cat_00ca, tuple_cat_1784, tuple_cat_22d8, tuple_cat_23e1, tuple_cat_47fe, tuple_cat_4d0d,
+    tuple_cat_5990, tuple_cat_5bf9, tuple_cat_6468, tuple_cat_74d9, tuple_cat_8f99, tuple_cat_9684, tuple_cat_b791,
+    tuple_cat_b84f, tuple_cat_b854, tuple_cat_b8a4, tuple_cat_c41c, tuple_cat_c666, tuple_cat_cd52, tuple_cat_d33c,
+    tuple_cat_d9b8, tuple_cat_dfcc, tuple_cat_eed1,
 };
-use crate::src::handles::handles::{Handle_HeapObject, Handle_Map, op_shl_HeapObject, op_shl_Map};
+use crate::src::handles::handles::{Handle, op_shl_HeapObject};
+use crate::src::objects::heap_object::HeapObject;
+use crate::src::objects::map::Map;
 use crate::src::objects::objects::op_shl_Tagged_Object;
 use crate::src::objects::tagged::Tagged_Object;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::copies::lib::tuple::{
+    __tuple_impl_0f3a, __tuple_impl_29c9, __tuple_impl_5f5d, __tuple_impl_982b, __tuple_impl_a00f, __tuple_impl_e209,
+};
 
 // Store in an array with static linkage, so we can reference it from the
 // {std::string_view} below.
-pub static JoinedStringViews_kFormatPart_559c_array: rt::Const<array_i8_10> =
-    rt::Const::new(array_i8_10 { __elems_: rt::chars(b"%s%lu%s%u") });
+pub static JoinedStringViews_kFormatPart_559c_array: rt::Const<__Cr_array_b7f31<i8, 10>> =
+    rt::Const::new(__Cr_array_b7f31::<i8, 10> { __elems_: rt::chars(b"%s%lu%s%u") });
 
-pub static JoinedStringViews_kFormatPart_c9d5_array: rt::Const<array_i8_8> =
-    rt::Const::new(array_i8_8 { __elems_: rt::chars(b"%s%lu%s") });
+pub static JoinedStringViews_kFormatPart_c9d5_array: rt::Const<__Cr_array_b7f31<i8, 8>> =
+    rt::Const::new(__Cr_array_b7f31::<i8, 8> { __elems_: rt::chars(b"%s%lu%s") });
 
-pub static JoinedStringViews_kFormatPart_13b6_array: rt::Const<array_i8_8> =
-    rt::Const::new(array_i8_8 { __elems_: rt::chars(b"%s%lu%s") });
+pub static JoinedStringViews_kFormatPart_13b6_array: rt::Const<__Cr_array_b7f31<i8, 8>> =
+    rt::Const::new(__Cr_array_b7f31::<i8, 8> { __elems_: rt::chars(b"%s%lu%s") });
 
-pub static impl__JoinedStringViews_kFormatPart_kFormatPart_array_e038e: rt::Const<__Cr_array_i8_6_a11ed> =
-    rt::Const::new(__Cr_array_i8_6_a11ed { __elems_: rt::chars(b"%s%lu") });
+pub static impl__JoinedStringViews_kFormatPart_kFormatPart_array_e038e: rt::Const<__Cr_array_b7f31<i8, 6>> =
+    rt::Const::new(__Cr_array_b7f31::<i8, 6> { __elems_: rt::chars(b"%s%lu") });
 
-pub static JoinedStringViews_kFormatPart_751f_array: rt::Const<array_i8_11> =
-    rt::Const::new(array_i8_11 { __elems_: rt::chars(b"%s%lu%s%lu") });
+pub static JoinedStringViews_kFormatPart_751f_array: rt::Const<__Cr_array_b7f31<i8, 11>> =
+    rt::Const::new(__Cr_array_b7f31::<i8, 11> { __elems_: rt::chars(b"%s%lu%s%lu") });
 
-pub static JoinedStringViews_kFormatPart_ef24_array: rt::Const<array_i8_13> =
-    rt::Const::new(array_i8_13 { __elems_: rt::chars(b"%s%lu%s%lu%s") });
+pub static JoinedStringViews_array: rt::Const<__Cr_array_b7f31<i8, 13>> =
+    rt::Const::new(__Cr_array_b7f31::<i8, 13> { __elems_: rt::chars(b"%s%lu%s%lu%s") });
 
-pub static impl__JoinedStringViews_kFormatPart_kFormatPart_array_f3faf: rt::Const<array_i8_5> =
-    rt::Const::new(array_i8_5 { __elems_: rt::chars(b"%s%u") });
+pub static impl__JoinedStringViews_kFormatPart_kFormatPart_array_f3faf: rt::Const<__Cr_array_b7f31<i8, 5>> =
+    rt::Const::new(__Cr_array_b7f31::<i8, 5> { __elems_: rt::chars(b"%s%u") });
 
-pub static JoinedStringViews_kFormatPart_bc04_array: rt::Const<array_i8_13> =
-    rt::Const::new(array_i8_13 { __elems_: rt::chars(b"%s%lu%s%lu%s") });
-
-pub static JoinedStringViews_kFormatPart_2659_array: rt::Const<array_i8_13> =
-    rt::Const::new(array_i8_13 { __elems_: rt::chars(b"%s%lu%s%lu%s") });
-
-pub static JoinedStringViews_kFormatPart_7668_array: rt::Const<array_i8_8> =
-    rt::Const::new(array_i8_8 { __elems_: rt::chars(b"%s%lu%s") });
+pub static JoinedStringViews_kFormatPart_7668_array: rt::Const<__Cr_array_b7f31<i8, 8>> =
+    rt::Const::new(__Cr_array_b7f31::<i8, 8> { __elems_: rt::chars(b"%s%lu%s") });
 
 // Use a single implementation for all integral types; this avoids hassle with
 // int32_t, int64_t, long, long long sometimes being the same types and
 // sometimes not, depending on the platform.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FormattedStringPart_u32 {
-    pub value: u32,
+pub struct impl__FormattedStringPart_e418b<T> {
+    pub value: T,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FormattedStringPart_usize {
-    pub value: usize,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct impl__FormattedStringPart_i8_array_515a8 {
+pub struct impl__FormattedStringPart_53111<T> {
     pub value: *const i8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct impl__FormattedStringPart_i8_array_ec7eb {
-    pub value: *const i8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct impl__FormattedStringPart_i8_array_a4f1a {
-    pub value: *const i8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct impl__FormattedStringPart_i8_array_2ff66 {
-    pub value: *const i8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct impl__FormattedStringPart_i8_array_60473 {
-    pub value: *const i8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct impl__FormattedStringPart_i8_array_22504 {
-    pub value: *const i8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct impl__FormattedStringPart_i8_array_19ae7 {
-    pub value: *const i8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct impl__FormattedStringPart_i8_array_c6431 {
-    pub value: *const i8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct impl__FormattedStringPart_i8_array_adb19 {
-    pub value: *const i8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct impl__FormattedStringPart_i8_array_5c014 {
-    pub value: *const i8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct impl__FormattedStringPart_i8_array_3188d {
-    pub value: *const i8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct impl__FormattedStringPart_i8_array_d024e {
-    pub value: *const i8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct impl__FormattedStringPart_i8_array_4494f {
-    pub value: *const i8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct impl__FormattedStringPart_i8_array_8ae2f {
-    pub value: *const i8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct impl__FormattedStringPart_i8_array_e1fce {
-    pub value: *const i8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct impl__FormattedStringPart_i8_array_d0ffb {
-    pub value: *const i8,
+    pub _of: std::marker::PhantomData<T>,
 }
 
 pub unsafe fn PrintFormattedStringToArray_kFormat_53_a5ce_plain(
@@ -200,7 +84,7 @@ pub unsafe fn PrintFormattedStringToArray_kFormat_53_a5ce_plain(
     p1: usize,
     p2: usize,
     p3: u32,
-) -> array_i8_53 {
+) -> __Cr_array_b7f31<i8, 53> {
     PrintFormattedStringToArray_kFormat_53_a5ce(
         rt::same_bytes(p0),
         rt::same_bytes(p1),
@@ -210,83 +94,91 @@ pub unsafe fn PrintFormattedStringToArray_kFormat_53_a5ce_plain(
 }
 
 pub unsafe fn PrintFormattedStringToArray_kFormat_53_a5ce(
-    parts: impl__FormattedStringPart_i8_array_ec7eb,
-    parts_2: FormattedStringPart_usize,
-    parts_3: impl__FormattedStringPart_i8_array_515a8,
-    parts_4: FormattedStringPart_u32,
-) -> array_i8_53 {
-    rt::local!(message, array_i8_53);
+    parts: impl__FormattedStringPart_53111<[i8; 13]>,
+    parts_2: impl__FormattedStringPart_e418b<usize>,
+    parts_3: impl__FormattedStringPart_53111<[i8; 11]>,
+    parts_4: impl__FormattedStringPart_e418b<u32>,
+) -> __Cr_array_b7f31<i8, 53> {
+    rt::local!(message, __Cr_array_b7f31<i8, 53>);
     // Add a special case for empty strings, because compilers complain about
     // empty format strings.
     let characters = OS::SNPrintF(
-        array_i8_53::data(message),
+        __Cr_array_b7f31::<i8, 53>::data(message),
         53,
-        (*FormattedString_i8_array_usize_i8_array_u32_kFormat.p()).__Cr_data_const_6cc5d(),
+        (*FormattedString_i8_array_usize_i8_array_u32_kFormat.p()).data(),
         rt::va!(parts.value, parts_2.value, parts_3.value, parts_4.value),
     );
     rt::check!(characters >= 0 && characters < 53, V8_Fatal, c"characters >= 0 && characters < kMaxLen");
     *message
 }
 
-pub unsafe fn PrintFormattedStringToArray_kFormat_56_e55f_plain(p0: usize, p1: usize, p2: usize) -> array_i8_56 {
+pub unsafe fn PrintFormattedStringToArray_kFormat_56_e55f_plain(
+    p0: usize,
+    p1: usize,
+    p2: usize,
+) -> __Cr_array_b7f31<i8, 56> {
     PrintFormattedStringToArray_kFormat_56_e55f(rt::same_bytes(p0), rt::same_bytes(p1), rt::same_bytes(p2))
 }
 
 pub unsafe fn PrintFormattedStringToArray_kFormat_56_e55f(
-    parts: impl__FormattedStringPart_i8_array_ec7eb,
-    parts_2: FormattedStringPart_usize,
-    parts_3: impl__FormattedStringPart_i8_array_19ae7,
-) -> array_i8_56 {
-    rt::local!(message, array_i8_56);
+    parts: impl__FormattedStringPart_53111<[i8; 13]>,
+    parts_2: impl__FormattedStringPart_e418b<usize>,
+    parts_3: impl__FormattedStringPart_53111<[i8; 24]>,
+) -> __Cr_array_b7f31<i8, 56> {
+    rt::local!(message, __Cr_array_b7f31<i8, 56>);
     // Add a special case for empty strings, because compilers complain about
     // empty format strings.
     let characters = OS::SNPrintF(
-        array_i8_56::data(message),
+        __Cr_array_b7f31::<i8, 56>::data(message),
         56,
-        (*base_FormattedString_i8_array_usize_i8_array_kFormat_5e01f.p()).__Cr_data_const_6cc5d(),
+        (*base_FormattedString_i8_array_usize_i8_array_kFormat_5e01f.p()).data(),
         rt::va!(parts.value, parts_2.value, parts_3.value),
     );
     rt::check!(characters >= 0 && characters < 56, V8_Fatal, c"characters >= 0 && characters < kMaxLen");
     *message
 }
 
-pub unsafe fn PrintFormattedStringToArray_kFormat_58_3289_plain(p0: usize, p1: usize, p2: usize) -> array_i8_58 {
+pub unsafe fn PrintFormattedStringToArray_kFormat_58_3289_plain(
+    p0: usize,
+    p1: usize,
+    p2: usize,
+) -> __Cr_array_b7f31<i8, 58> {
     PrintFormattedStringToArray_kFormat_58_3289(rt::same_bytes(p0), rt::same_bytes(p1), rt::same_bytes(p2))
 }
 
 pub unsafe fn PrintFormattedStringToArray_kFormat_58_3289(
-    parts: impl__FormattedStringPart_i8_array_ec7eb,
-    parts_2: FormattedStringPart_usize,
-    parts_3: impl__FormattedStringPart_i8_array_c6431,
-) -> array_i8_58 {
-    rt::local!(message, array_i8_58);
+    parts: impl__FormattedStringPart_53111<[i8; 13]>,
+    parts_2: impl__FormattedStringPart_e418b<usize>,
+    parts_3: impl__FormattedStringPart_53111<[i8; 26]>,
+) -> __Cr_array_b7f31<i8, 58> {
+    rt::local!(message, __Cr_array_b7f31<i8, 58>);
     // Add a special case for empty strings, because compilers complain about
     // empty format strings.
     let characters = OS::SNPrintF(
-        array_i8_58::data(message),
+        __Cr_array_b7f31::<i8, 58>::data(message),
         58,
-        (*base_FormattedString_i8_array_usize_i8_array_kFormat_7b037.p()).__Cr_data_const_6cc5d(),
+        (*base_FormattedString_i8_array_usize_i8_array_kFormat_7b037.p()).data(),
         rt::va!(parts.value, parts_2.value, parts_3.value),
     );
     rt::check!(characters >= 0 && characters < 58, V8_Fatal, c"characters >= 0 && characters < kMaxLen");
     *message
 }
 
-pub unsafe fn PrintFormattedStringToArray_kFormat_34_f1e4_plain(p0: usize, p1: usize) -> array_i8_34 {
+pub unsafe fn PrintFormattedStringToArray_kFormat_34_f1e4_plain(p0: usize, p1: usize) -> __Cr_array_b7f31<i8, 34> {
     PrintFormattedStringToArray_kFormat_34_f1e4(rt::same_bytes(p0), rt::same_bytes(p1))
 }
 
 pub unsafe fn PrintFormattedStringToArray_kFormat_34_f1e4(
-    parts: impl__FormattedStringPart_i8_array_a4f1a,
-    parts_2: FormattedStringPart_usize,
-) -> array_i8_34 {
-    rt::local!(message, array_i8_34);
+    parts: impl__FormattedStringPart_53111<[i8; 14]>,
+    parts_2: impl__FormattedStringPart_e418b<usize>,
+) -> __Cr_array_b7f31<i8, 34> {
+    rt::local!(message, __Cr_array_b7f31<i8, 34>);
     // Add a special case for empty strings, because compilers complain about
     // empty format strings.
     let characters = OS::SNPrintF(
-        array_i8_34::data(message),
+        __Cr_array_b7f31::<i8, 34>::data(message),
         34,
-        (*FormattedString_i8_array_usize_kFormat.p()).__Cr_data_const_6cc5d(),
+        (*FormattedString_i8_array_usize_kFormat.p()).data(),
         rt::va!(parts.value, parts_2.value),
     );
     rt::check!(characters >= 0 && characters < 34, V8_Fatal, c"characters >= 0 && characters < kMaxLen");
@@ -298,7 +190,7 @@ pub unsafe fn PrintFormattedStringToArray_kFormat_78_801c_plain(
     p1: usize,
     p2: usize,
     p3: usize,
-) -> array_i8_78 {
+) -> __Cr_array_b7f31<i8, 78> {
     PrintFormattedStringToArray_kFormat_78_801c(
         rt::same_bytes(p0),
         rt::same_bytes(p1),
@@ -308,18 +200,18 @@ pub unsafe fn PrintFormattedStringToArray_kFormat_78_801c_plain(
 }
 
 pub unsafe fn PrintFormattedStringToArray_kFormat_78_801c(
-    parts: impl__FormattedStringPart_i8_array_2ff66,
-    parts_2: FormattedStringPart_usize,
-    parts_3: impl__FormattedStringPart_i8_array_22504,
-    parts_4: FormattedStringPart_usize,
-) -> array_i8_78 {
-    rt::local!(message, array_i8_78);
+    parts: impl__FormattedStringPart_53111<[i8; 18]>,
+    parts_2: impl__FormattedStringPart_e418b<usize>,
+    parts_3: impl__FormattedStringPart_53111<[i8; 21]>,
+    parts_4: impl__FormattedStringPart_e418b<usize>,
+) -> __Cr_array_b7f31<i8, 78> {
+    rt::local!(message, __Cr_array_b7f31<i8, 78>);
     // Add a special case for empty strings, because compilers complain about
     // empty format strings.
     let characters = OS::SNPrintF(
-        array_i8_78::data(message),
+        __Cr_array_b7f31::<i8, 78>::data(message),
         78,
-        (*FormattedString_i8_array_usize_i8_array_usize_kFormat.p()).__Cr_data_const_6cc5d(),
+        (*FormattedString_i8_array_usize_i8_array_usize_kFormat.p()).data(),
         rt::va!(parts.value, parts_2.value, parts_3.value, parts_4.value),
     );
     rt::check!(characters >= 0 && characters < 78, V8_Fatal, c"characters >= 0 && characters < kMaxLen");
@@ -332,7 +224,7 @@ pub unsafe fn PrintFormattedStringToArray_kFormat_110_c17d_plain(
     p2: usize,
     p3: usize,
     p4: usize,
-) -> array_i8_110 {
+) -> __Cr_array_b7f31<i8, 110> {
     PrintFormattedStringToArray_kFormat_110_c17d(
         rt::same_bytes(p0),
         rt::same_bytes(p1),
@@ -343,40 +235,40 @@ pub unsafe fn PrintFormattedStringToArray_kFormat_110_c17d_plain(
 }
 
 pub unsafe fn PrintFormattedStringToArray_kFormat_110_c17d(
-    parts: impl__FormattedStringPart_i8_array_c6431,
-    parts_2: FormattedStringPart_usize,
-    parts_3: impl__FormattedStringPart_i8_array_8ae2f,
-    parts_4: FormattedStringPart_usize,
-    parts_5: impl__FormattedStringPart_i8_array_5c014,
-) -> array_i8_110 {
-    rt::local!(message, array_i8_110);
+    parts: impl__FormattedStringPart_53111<[i8; 26]>,
+    parts_2: impl__FormattedStringPart_e418b<usize>,
+    parts_3: impl__FormattedStringPart_53111<[i8; 44]>,
+    parts_4: impl__FormattedStringPart_e418b<usize>,
+    parts_5: impl__FormattedStringPart_53111<[i8; 2]>,
+) -> __Cr_array_b7f31<i8, 110> {
+    rt::local!(message, __Cr_array_b7f31<i8, 110>);
     // Add a special case for empty strings, because compilers complain about
     // empty format strings.
     let characters = OS::SNPrintF(
-        array_i8_110::data(message),
+        __Cr_array_b7f31::<i8, 110>::data(message),
         110,
-        (*FormattedString_i8_array_usize_866e_kFormat.p()).__Cr_data_const_6cc5d(),
+        (*FormattedString_i8_array_usize_866e_kFormat.p()).data(),
         rt::va!(parts.value, parts_2.value, parts_3.value, parts_4.value, parts_5.value),
     );
     rt::check!(characters >= 0 && characters < 110, V8_Fatal, c"characters >= 0 && characters < kMaxLen");
     *message
 }
 
-pub unsafe fn PrintFormattedStringToArray_kFormat_38_b37f_plain(p0: usize, p1: u32) -> array_i8_38 {
+pub unsafe fn PrintFormattedStringToArray_kFormat_38_b37f_plain(p0: usize, p1: u32) -> __Cr_array_b7f31<i8, 38> {
     PrintFormattedStringToArray_kFormat_38_b37f(rt::same_bytes(p0), rt::same_bytes(p1))
 }
 
 pub unsafe fn PrintFormattedStringToArray_kFormat_38_b37f(
-    parts: impl__FormattedStringPart_i8_array_adb19,
-    parts_2: FormattedStringPart_u32,
-) -> array_i8_38 {
-    rt::local!(message, array_i8_38);
+    parts: impl__FormattedStringPart_53111<[i8; 28]>,
+    parts_2: impl__FormattedStringPart_e418b<u32>,
+) -> __Cr_array_b7f31<i8, 38> {
+    rt::local!(message, __Cr_array_b7f31<i8, 38>);
     // Add a special case for empty strings, because compilers complain about
     // empty format strings.
     let characters = OS::SNPrintF(
-        array_i8_38::data(message),
+        __Cr_array_b7f31::<i8, 38>::data(message),
         38,
-        (*FormattedString_i8_array_u32_kFormat.p()).__Cr_data_const_6cc5d(),
+        (*FormattedString_i8_array_u32_kFormat.p()).data(),
         rt::va!(parts.value, parts_2.value),
     );
     rt::check!(characters >= 0 && characters < 38, V8_Fatal, c"characters >= 0 && characters < kMaxLen");
@@ -389,7 +281,7 @@ pub unsafe fn PrintFormattedStringToArray_kFormat_108_e224_plain(
     p2: usize,
     p3: usize,
     p4: usize,
-) -> array_i8_108 {
+) -> __Cr_array_b7f31<i8, 108> {
     PrintFormattedStringToArray_kFormat_108_e224(
         rt::same_bytes(p0),
         rt::same_bytes(p1),
@@ -400,19 +292,19 @@ pub unsafe fn PrintFormattedStringToArray_kFormat_108_e224_plain(
 }
 
 pub unsafe fn PrintFormattedStringToArray_kFormat_108_e224(
-    parts: impl__FormattedStringPart_i8_array_3188d,
-    parts_2: FormattedStringPart_usize,
-    parts_3: impl__FormattedStringPart_i8_array_4494f,
-    parts_4: FormattedStringPart_usize,
-    parts_5: impl__FormattedStringPart_i8_array_5c014,
-) -> array_i8_108 {
-    rt::local!(message, array_i8_108);
+    parts: impl__FormattedStringPart_53111<[i8; 31]>,
+    parts_2: impl__FormattedStringPart_e418b<usize>,
+    parts_3: impl__FormattedStringPart_53111<[i8; 37]>,
+    parts_4: impl__FormattedStringPart_e418b<usize>,
+    parts_5: impl__FormattedStringPart_53111<[i8; 2]>,
+) -> __Cr_array_b7f31<i8, 108> {
+    rt::local!(message, __Cr_array_b7f31<i8, 108>);
     // Add a special case for empty strings, because compilers complain about
     // empty format strings.
     let characters = OS::SNPrintF(
-        array_i8_108::data(message),
+        __Cr_array_b7f31::<i8, 108>::data(message),
         108,
-        (*FormattedString_i8_array_usize_399e_kFormat.p()).__Cr_data_const_6cc5d(),
+        (*FormattedString_i8_array_usize_399e_kFormat.p()).data(),
         rt::va!(parts.value, parts_2.value, parts_3.value, parts_4.value, parts_5.value),
     );
     rt::check!(characters >= 0 && characters < 108, V8_Fatal, c"characters >= 0 && characters < kMaxLen");
@@ -425,7 +317,7 @@ pub unsafe fn PrintFormattedStringToArray_kFormat_93_39e3_plain(
     p2: usize,
     p3: usize,
     p4: usize,
-) -> array_i8_93 {
+) -> __Cr_array_b7f31<i8, 93> {
     PrintFormattedStringToArray_kFormat_93_39e3(
         rt::same_bytes(p0),
         rt::same_bytes(p1),
@@ -436,41 +328,45 @@ pub unsafe fn PrintFormattedStringToArray_kFormat_93_39e3_plain(
 }
 
 pub unsafe fn PrintFormattedStringToArray_kFormat_93_39e3(
-    parts: impl__FormattedStringPart_i8_array_d024e,
-    parts_2: FormattedStringPart_usize,
-    parts_3: impl__FormattedStringPart_i8_array_60473,
-    parts_4: FormattedStringPart_usize,
-    parts_5: impl__FormattedStringPart_i8_array_5c014,
-) -> array_i8_93 {
-    rt::local!(message, array_i8_93);
+    parts: impl__FormattedStringPart_53111<[i8; 34]>,
+    parts_2: impl__FormattedStringPart_e418b<usize>,
+    parts_3: impl__FormattedStringPart_53111<[i8; 19]>,
+    parts_4: impl__FormattedStringPart_e418b<usize>,
+    parts_5: impl__FormattedStringPart_53111<[i8; 2]>,
+) -> __Cr_array_b7f31<i8, 93> {
+    rt::local!(message, __Cr_array_b7f31<i8, 93>);
     // Add a special case for empty strings, because compilers complain about
     // empty format strings.
     let characters = OS::SNPrintF(
-        array_i8_93::data(message),
+        __Cr_array_b7f31::<i8, 93>::data(message),
         93,
-        (*FormattedString_i8_array_usize_1dd6_kFormat.p()).__Cr_data_const_6cc5d(),
+        (*FormattedString_i8_array_usize_1dd6_kFormat.p()).data(),
         rt::va!(parts.value, parts_2.value, parts_3.value, parts_4.value, parts_5.value),
     );
     rt::check!(characters >= 0 && characters < 93, V8_Fatal, c"characters >= 0 && characters < kMaxLen");
     *message
 }
 
-pub unsafe fn PrintFormattedStringToArray_kFormat_73_ae33_plain(p0: usize, p1: usize, p2: usize) -> array_i8_73 {
+pub unsafe fn PrintFormattedStringToArray_kFormat_73_ae33_plain(
+    p0: usize,
+    p1: usize,
+    p2: usize,
+) -> __Cr_array_b7f31<i8, 73> {
     PrintFormattedStringToArray_kFormat_73_ae33(rt::same_bytes(p0), rt::same_bytes(p1), rt::same_bytes(p2))
 }
 
 pub unsafe fn PrintFormattedStringToArray_kFormat_73_ae33(
-    parts: impl__FormattedStringPart_i8_array_e1fce,
-    parts_2: FormattedStringPart_usize,
-    parts_3: impl__FormattedStringPart_i8_array_d0ffb,
-) -> array_i8_73 {
-    rt::local!(message, array_i8_73);
+    parts: impl__FormattedStringPart_53111<[i8; 47]>,
+    parts_2: impl__FormattedStringPart_e418b<usize>,
+    parts_3: impl__FormattedStringPart_53111<[i8; 7]>,
+) -> __Cr_array_b7f31<i8, 73> {
+    rt::local!(message, __Cr_array_b7f31<i8, 73>);
     // Add a special case for empty strings, because compilers complain about
     // empty format strings.
     let characters = OS::SNPrintF(
-        array_i8_73::data(message),
+        __Cr_array_b7f31::<i8, 73>::data(message),
         73,
-        (*base_FormattedString_i8_array_usize_i8_array_kFormat_85f21.p()).__Cr_data_const_6cc5d(),
+        (*base_FormattedString_i8_array_usize_i8_array_kFormat_85f21.p()).data(),
         rt::va!(parts.value, parts_2.value, parts_3.value),
     );
     rt::check!(characters >= 0 && characters < 73, V8_Fatal, c"characters >= 0 && characters < kMaxLen");
@@ -498,344 +394,415 @@ pub unsafe fn PrintFormattedStringToArray_kFormat_73_ae33(
 //   V8::FatalProcessOutOfMemory(nullptr, message_arr.data());
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FormattedString {
-    pub parts_: tuple,
+pub struct base_FormattedString_04b8e {
+    pub parts_: __Cr_tuple_ae173,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FormattedString_i8_array_usize_i8_array_u32 {
-    pub parts_: tuple_1613,
+pub struct base_FormattedString_b3fe7<Ts0, Ts1, Ts2, T> {
+    pub parts_: __Cr_tuple_616ed<
+        impl__FormattedStringPart_53111<Ts0>,
+        impl__FormattedStringPart_e418b<Ts1>,
+        impl__FormattedStringPart_53111<Ts2>,
+        impl__FormattedStringPart_e418b<usize>,
+        impl__FormattedStringPart_53111<[i8; 2]>,
+        T,
+    >,
+    pub _of: std::marker::PhantomData<(Ts0, Ts1, Ts2)>,
 }
+
+#[cfg(feature = "unittests")]
+pub type FormattedString_i8_array_i32_84de = base_FormattedString_b3fe7<[i8; 10], i32, [i8; 6], __tuple_impl_982b>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct base_FormattedString_i8_array_usize_i8_array_24c8d {
-    pub parts_: tuple_b1d4,
+pub struct base_FormattedString_4f371<Ts0, Ts1, Ts2, Ts3, T> {
+    pub parts_: __Cr_tuple_78ba7<
+        impl__FormattedStringPart_53111<Ts0>,
+        impl__FormattedStringPart_e418b<Ts1>,
+        impl__FormattedStringPart_53111<Ts2>,
+        impl__FormattedStringPart_e418b<Ts3>,
+        T,
+    >,
+    pub _of: std::marker::PhantomData<(Ts0, Ts1, Ts2, Ts3)>,
 }
+
+#[cfg(feature = "unittests")]
+pub type FormattedString_i8_array_i32_i8_array_usize =
+    base_FormattedString_4f371<[i8; 10], i32, [i8; 6], usize, __tuple_impl_0f3a>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct base_FormattedString_i8_array_usize_i8_array_ed8e1 {
-    pub parts_: tuple_cd41,
+pub struct base_FormattedString_9c41b<Ts0, Ts1, Ts2, T, U, V, W> {
+    pub parts_: __Cr_tuple_5e5fd<T, U, V, W>,
+    pub _of: std::marker::PhantomData<(Ts0, Ts1, Ts2, T, U, V)>,
 }
+
+#[cfg(feature = "unittests")]
+pub type FormattedString_i8_array_i32_i8_array = base_FormattedString_9c41b<
+    [i8; 10],
+    i32,
+    [i8; 6],
+    impl__FormattedStringPart_53111<[i8; 10]>,
+    impl__FormattedStringPart_e418b<i32>,
+    impl__FormattedStringPart_53111<[i8; 6]>,
+    __tuple_impl_29c9,
+>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct base_FormattedString_i8_array_usize_i8_array_47afb {
-    pub parts_: tuple_82fd,
+pub struct base_FormattedString_81b8d<Ts0, Ts1, T, U, V> {
+    pub parts_: __Cr_tuple_273e7<T, U, V>,
+    pub _of: std::marker::PhantomData<(Ts0, Ts1, T, U)>,
 }
+
+#[cfg(feature = "unittests")]
+pub type FormattedString_i8_array_i32 = base_FormattedString_81b8d<
+    [i8; 10],
+    i32,
+    impl__FormattedStringPart_53111<[i8; 10]>,
+    impl__FormattedStringPart_e418b<i32>,
+    __tuple_impl_e209,
+>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct base_FormattedString_i8_array_usize_8d4bb {
-    pub parts_: tuple_71b9,
+pub struct base_FormattedString_a08dd<Ts0, T> {
+    pub parts_: __Cr_tuple_39ed7<T>,
+    pub _of: std::marker::PhantomData<Ts0>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct base_FormattedString_i8_array_7268a {
-    pub parts_: __Cr_tuple_FormattedStringPart_i8_array_c56c2,
-}
+pub type base_FormattedString_i8_array_8be71 =
+    base_FormattedString_a08dd<[i8; 10], impl__FormattedStringPart_53111<[i8; 10]>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct base_FormattedString_i8_array_usize_08842 {
-    pub parts_: tuple_2a6d,
-}
+pub type FormattedString_i8_array_usize_i8_array_u32 =
+    base_FormattedString_4f371<[i8; 13], usize, [i8; 11], u32, __tuple_impl_7958>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct base_FormattedString_i8_array_b9625 {
-    pub parts_: __Cr_tuple_FormattedStringPart_i8_array_883a4,
-}
+pub type base_FormattedString_i8_array_usize_i8_array_24c8d = base_FormattedString_9c41b<
+    [i8; 13],
+    usize,
+    [i8; 11],
+    impl__FormattedStringPart_53111<[i8; 13]>,
+    impl__FormattedStringPart_e418b<usize>,
+    impl__FormattedStringPart_53111<[i8; 11]>,
+    __tuple_impl_5d78,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct base_FormattedString_i8_array_usize_i8_array_usize_7d710 {
-    pub parts_: tuple_72a0,
-}
+pub type base_FormattedString_i8_array_usize_i8_array_ed8e1 = base_FormattedString_9c41b<
+    [i8; 13],
+    usize,
+    [i8; 24],
+    impl__FormattedStringPart_53111<[i8; 13]>,
+    impl__FormattedStringPart_e418b<usize>,
+    impl__FormattedStringPart_53111<[i8; 24]>,
+    __tuple_impl_a089,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct base_FormattedString_i8_array_usize_i8_array_d0b39 {
-    pub parts_: tuple_4904,
-}
+pub type base_FormattedString_i8_array_usize_i8_array_47afb = base_FormattedString_9c41b<
+    [i8; 13],
+    usize,
+    [i8; 26],
+    impl__FormattedStringPart_53111<[i8; 13]>,
+    impl__FormattedStringPart_e418b<usize>,
+    impl__FormattedStringPart_53111<[i8; 26]>,
+    __tuple_impl_b6e8,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct base_FormattedString_i8_array_usize_31eb7 {
-    pub parts_: tuple_c2e3,
-}
+pub type base_FormattedString_i8_array_usize_8d4bb = base_FormattedString_81b8d<
+    [i8; 13],
+    usize,
+    impl__FormattedStringPart_53111<[i8; 13]>,
+    impl__FormattedStringPart_e418b<usize>,
+    __tuple_impl_1da5,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct base_FormattedString_i8_array_4aff1 {
-    pub parts_: __Cr_tuple_FormattedStringPart_i8_array_38341,
-}
+pub type base_FormattedString_i8_array_7268a =
+    base_FormattedString_a08dd<[i8; 13], impl__FormattedStringPart_53111<[i8; 13]>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FormattedString_i8_array_usize_866e {
-    pub parts_: tuple_6cbf,
-}
+pub type base_FormattedString_i8_array_usize_08842 = base_FormattedString_81b8d<
+    [i8; 14],
+    usize,
+    impl__FormattedStringPart_53111<[i8; 14]>,
+    impl__FormattedStringPart_e418b<usize>,
+    __tuple_impl_29d1,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct base_FormattedString_i8_array_usize_i8_array_usize_61fd2 {
-    pub parts_: tuple_b84b,
-}
+pub type base_FormattedString_i8_array_b9625 =
+    base_FormattedString_a08dd<[i8; 14], impl__FormattedStringPart_53111<[i8; 14]>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct base_FormattedString_i8_array_usize_i8_array_a9a0a {
-    pub parts_: tuple_bf19,
-}
+pub type base_FormattedString_i8_array_usize_i8_array_usize_7d710 =
+    base_FormattedString_4f371<[i8; 18], usize, [i8; 21], usize, __tuple_impl_1729>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct base_FormattedString_i8_array_usize_3b078 {
-    pub parts_: tuple_ccb5,
-}
+pub type base_FormattedString_i8_array_usize_i8_array_d0b39 = base_FormattedString_9c41b<
+    [i8; 18],
+    usize,
+    [i8; 21],
+    impl__FormattedStringPart_53111<[i8; 18]>,
+    impl__FormattedStringPart_e418b<usize>,
+    impl__FormattedStringPart_53111<[i8; 21]>,
+    __tuple_impl_ff62,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct base_FormattedString_i8_array_2cbb2 {
-    pub parts_: __Cr_tuple_FormattedStringPart_i8_array_f2bd0,
-}
+pub type base_FormattedString_i8_array_usize_31eb7 = base_FormattedString_81b8d<
+    [i8; 18],
+    usize,
+    impl__FormattedStringPart_53111<[i8; 18]>,
+    impl__FormattedStringPart_e418b<usize>,
+    __tuple_impl_02fc,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FormattedString_i8_array_u32 {
-    pub parts_: tuple_7602,
-}
+pub type base_FormattedString_i8_array_4aff1 =
+    base_FormattedString_a08dd<[i8; 18], impl__FormattedStringPart_53111<[i8; 18]>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct base_FormattedString_i8_array_2d03c {
-    pub parts_: __Cr_tuple_FormattedStringPart_i8_array_8c7d5,
-}
+pub type FormattedString_i8_array_usize_866e = base_FormattedString_b3fe7<[i8; 26], usize, [i8; 44], __tuple_impl_1a0d>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FormattedString_i8_array_usize_399e {
-    pub parts_: tuple_f290,
-}
+pub type base_FormattedString_i8_array_usize_i8_array_usize_61fd2 =
+    base_FormattedString_4f371<[i8; 26], usize, [i8; 44], usize, __tuple_impl_0795>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct base_FormattedString_i8_array_usize_i8_array_usize_94e51 {
-    pub parts_: tuple_aae1,
-}
+pub type base_FormattedString_i8_array_usize_i8_array_a9a0a = base_FormattedString_9c41b<
+    [i8; 26],
+    usize,
+    [i8; 44],
+    impl__FormattedStringPart_53111<[i8; 26]>,
+    impl__FormattedStringPart_e418b<usize>,
+    impl__FormattedStringPart_53111<[i8; 44]>,
+    __tuple_impl_ec24,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct base_FormattedString_i8_array_usize_i8_array_80684 {
-    pub parts_: tuple_3078,
-}
+pub type base_FormattedString_i8_array_usize_3b078 = base_FormattedString_81b8d<
+    [i8; 26],
+    usize,
+    impl__FormattedStringPart_53111<[i8; 26]>,
+    impl__FormattedStringPart_e418b<usize>,
+    __tuple_impl_1d0a,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct base_FormattedString_i8_array_usize_52725 {
-    pub parts_: tuple_e2e8,
-}
+pub type base_FormattedString_i8_array_2cbb2 =
+    base_FormattedString_a08dd<[i8; 26], impl__FormattedStringPart_53111<[i8; 26]>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct base_FormattedString_i8_array_8a67d {
-    pub parts_: __Cr_tuple_FormattedStringPart_i8_array_0d275,
-}
+pub type FormattedString_i8_array_u32 = base_FormattedString_81b8d<
+    [i8; 28],
+    u32,
+    impl__FormattedStringPart_53111<[i8; 28]>,
+    impl__FormattedStringPart_e418b<u32>,
+    __tuple_impl_749f,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FormattedString_i8_array_usize_1dd6 {
-    pub parts_: tuple_78e1,
-}
+pub type base_FormattedString_i8_array_2d03c =
+    base_FormattedString_a08dd<[i8; 28], impl__FormattedStringPart_53111<[i8; 28]>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct base_FormattedString_i8_array_usize_i8_array_usize_d6244 {
-    pub parts_: tuple_e81c,
-}
+pub type FormattedString_i8_array_usize_399e = base_FormattedString_b3fe7<[i8; 31], usize, [i8; 37], __tuple_impl_8d6a>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct base_FormattedString_i8_array_usize_i8_array_e2976 {
-    pub parts_: tuple_1c36,
-}
+pub type base_FormattedString_i8_array_usize_i8_array_usize_94e51 =
+    base_FormattedString_4f371<[i8; 31], usize, [i8; 37], usize, __tuple_impl_4860>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct base_FormattedString_i8_array_usize_b117b {
-    pub parts_: tuple_f0b9,
-}
+pub type base_FormattedString_i8_array_usize_i8_array_80684 = base_FormattedString_9c41b<
+    [i8; 31],
+    usize,
+    [i8; 37],
+    impl__FormattedStringPart_53111<[i8; 31]>,
+    impl__FormattedStringPart_e418b<usize>,
+    impl__FormattedStringPart_53111<[i8; 37]>,
+    __tuple_impl_2438,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct base_FormattedString_i8_array_67e40 {
-    pub parts_: __Cr_tuple_FormattedStringPart_i8_array_f23b9,
-}
+pub type base_FormattedString_i8_array_usize_52725 = base_FormattedString_81b8d<
+    [i8; 31],
+    usize,
+    impl__FormattedStringPart_53111<[i8; 31]>,
+    impl__FormattedStringPart_e418b<usize>,
+    __tuple_impl_83ab,
+>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct base_FormattedString_i8_array_usize_i8_array_ee7e3 {
-    pub parts_: tuple_8de1,
-}
+pub type base_FormattedString_i8_array_8a67d =
+    base_FormattedString_a08dd<[i8; 31], impl__FormattedStringPart_53111<[i8; 31]>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct base_FormattedString_i8_array_usize_b795f {
-    pub parts_: tuple_eaf6,
-}
+pub type FormattedString_i8_array_usize_1dd6 = base_FormattedString_b3fe7<[i8; 34], usize, [i8; 19], __tuple_impl_7615>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct base_FormattedString_i8_array_924cd {
-    pub parts_: __Cr_tuple_FormattedStringPart_i8_array_ebae5,
-}
+pub type base_FormattedString_i8_array_usize_i8_array_usize_d6244 =
+    base_FormattedString_4f371<[i8; 34], usize, [i8; 19], usize, __tuple_impl_72a0>;
 
-pub static FormattedString_i8_array_usize_i8_array_u32_kFormat: rt::Const<string_view> =
-    rt::Const::new(string_view { __data_: JoinedStringViews_kFormatPart_559c_array.p() as *const i8, __size_: 9 });
+pub type base_FormattedString_i8_array_usize_i8_array_e2976 = base_FormattedString_9c41b<
+    [i8; 34],
+    usize,
+    [i8; 19],
+    impl__FormattedStringPart_53111<[i8; 34]>,
+    impl__FormattedStringPart_e418b<usize>,
+    impl__FormattedStringPart_53111<[i8; 19]>,
+    __tuple_impl_e63e,
+>;
 
-pub static base_FormattedString_i8_array_usize_i8_array_kFormat_5e01f: rt::Const<string_view> =
-    rt::Const::new(string_view { __data_: JoinedStringViews_kFormatPart_c9d5_array.p() as *const i8, __size_: 7 });
+pub type base_FormattedString_i8_array_usize_b117b = base_FormattedString_81b8d<
+    [i8; 34],
+    usize,
+    impl__FormattedStringPart_53111<[i8; 34]>,
+    impl__FormattedStringPart_e418b<usize>,
+    __tuple_impl_dd02,
+>;
 
-pub static base_FormattedString_i8_array_usize_i8_array_kFormat_7b037: rt::Const<string_view> =
-    rt::Const::new(string_view { __data_: JoinedStringViews_kFormatPart_13b6_array.p() as *const i8, __size_: 7 });
+pub type base_FormattedString_i8_array_67e40 =
+    base_FormattedString_a08dd<[i8; 34], impl__FormattedStringPart_53111<[i8; 34]>>;
 
-pub static FormattedString_i8_array_usize_kFormat: rt::Const<string_view> = rt::Const::new(string_view {
-    __data_: impl__JoinedStringViews_kFormatPart_kFormatPart_array_e038e.p() as *const i8,
-    __size_: 5,
+pub type base_FormattedString_i8_array_usize_i8_array_ee7e3 = base_FormattedString_9c41b<
+    [i8; 47],
+    usize,
+    [i8; 7],
+    impl__FormattedStringPart_53111<[i8; 47]>,
+    impl__FormattedStringPart_e418b<usize>,
+    impl__FormattedStringPart_53111<[i8; 7]>,
+    __tuple_impl_9578,
+>;
+
+pub type base_FormattedString_i8_array_usize_b795f = base_FormattedString_81b8d<
+    [i8; 47],
+    usize,
+    impl__FormattedStringPart_53111<[i8; 47]>,
+    impl__FormattedStringPart_e418b<usize>,
+    __tuple_impl_7755,
+>;
+
+pub type base_FormattedString_i8_array_924cd =
+    base_FormattedString_a08dd<[i8; 47], impl__FormattedStringPart_53111<[i8; 47]>>;
+
+pub type base_FormattedString_i8_array_93eb6 =
+    base_FormattedString_a08dd<[i8; 4], impl__FormattedStringPart_53111<[i8; 4]>>;
+
+pub type FormattedString_i32 = base_FormattedString_a08dd<i32, impl__FormattedStringPart_e418b<i32>>;
+
+#[cfg(feature = "unittests")]
+pub type FormattedString_u32_i8_array_usize = base_FormattedString_9c41b<
+    u32,
+    [i8; 5],
+    usize,
+    impl__FormattedStringPart_e418b<u32>,
+    impl__FormattedStringPart_53111<[i8; 5]>,
+    impl__FormattedStringPart_e418b<usize>,
+    __tuple_impl_a00f,
+>;
+
+#[cfg(feature = "unittests")]
+pub type FormattedString_u32_i8_array = base_FormattedString_81b8d<
+    u32,
+    [i8; 5],
+    impl__FormattedStringPart_e418b<u32>,
+    impl__FormattedStringPart_53111<[i8; 5]>,
+    __tuple_impl_5f5d,
+>;
+
+pub type FormattedString_u32 = base_FormattedString_a08dd<u32, impl__FormattedStringPart_e418b<u32>>;
+
+pub type FormattedString_usize = base_FormattedString_a08dd<usize, impl__FormattedStringPart_e418b<usize>>;
+
+pub static FormattedString_i8_array_usize_i8_array_u32_kFormat: rt::Const<basic_string_view<i8, char_traits_i8>> =
+    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
+        __data_: JoinedStringViews_kFormatPart_559c_array.p() as *const i8,
+        __size_: 9,
+        _of: std::marker::PhantomData,
+    });
+
+pub static base_FormattedString_i8_array_usize_i8_array_kFormat_5e01f: rt::Const<
+    basic_string_view<i8, char_traits_i8>,
+> = rt::Const::new(basic_string_view::<i8, char_traits_i8> {
+    __data_: JoinedStringViews_kFormatPart_c9d5_array.p() as *const i8,
+    __size_: 7,
+    _of: std::marker::PhantomData,
 });
 
-pub static FormattedString_i8_array_usize_i8_array_usize_kFormat: rt::Const<string_view> =
-    rt::Const::new(string_view { __data_: JoinedStringViews_kFormatPart_751f_array.p() as *const i8, __size_: 10 });
-
-pub static FormattedString_i8_array_usize_866e_kFormat: rt::Const<string_view> =
-    rt::Const::new(string_view { __data_: JoinedStringViews_kFormatPart_ef24_array.p() as *const i8, __size_: 12 });
-
-pub static FormattedString_i8_array_u32_kFormat: rt::Const<string_view> = rt::Const::new(string_view {
-    __data_: impl__JoinedStringViews_kFormatPart_kFormatPart_array_f3faf.p() as *const i8,
-    __size_: 4,
+pub static base_FormattedString_i8_array_usize_i8_array_kFormat_7b037: rt::Const<
+    basic_string_view<i8, char_traits_i8>,
+> = rt::Const::new(basic_string_view::<i8, char_traits_i8> {
+    __data_: JoinedStringViews_kFormatPart_13b6_array.p() as *const i8,
+    __size_: 7,
+    _of: std::marker::PhantomData,
 });
 
-pub static FormattedString_i8_array_usize_399e_kFormat: rt::Const<string_view> =
-    rt::Const::new(string_view { __data_: JoinedStringViews_kFormatPart_bc04_array.p() as *const i8, __size_: 12 });
+pub static FormattedString_i8_array_usize_kFormat: rt::Const<basic_string_view<i8, char_traits_i8>> =
+    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
+        __data_: impl__JoinedStringViews_kFormatPart_kFormatPart_array_e038e.p() as *const i8,
+        __size_: 5,
+        _of: std::marker::PhantomData,
+    });
 
-pub static FormattedString_i8_array_usize_1dd6_kFormat: rt::Const<string_view> =
-    rt::Const::new(string_view { __data_: JoinedStringViews_kFormatPart_2659_array.p() as *const i8, __size_: 12 });
+pub static FormattedString_i8_array_usize_i8_array_usize_kFormat: rt::Const<basic_string_view<i8, char_traits_i8>> =
+    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
+        __data_: JoinedStringViews_kFormatPart_751f_array.p() as *const i8,
+        __size_: 10,
+        _of: std::marker::PhantomData,
+    });
 
-pub static base_FormattedString_i8_array_usize_i8_array_kFormat_85f21: rt::Const<string_view> =
-    rt::Const::new(string_view { __data_: JoinedStringViews_kFormatPart_7668_array.p() as *const i8, __size_: 7 });
+pub static FormattedString_i8_array_usize_866e_kFormat: rt::Const<basic_string_view<i8, char_traits_i8>> =
+    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
+        __data_: JoinedStringViews_array.p() as *const i8,
+        __size_: 12,
+        _of: std::marker::PhantomData,
+    });
 
-impl FormattedString {
+pub static FormattedString_i8_array_u32_kFormat: rt::Const<basic_string_view<i8, char_traits_i8>> =
+    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
+        __data_: impl__JoinedStringViews_kFormatPart_kFormatPart_array_f3faf.p() as *const i8,
+        __size_: 4,
+        _of: std::marker::PhantomData,
+    });
+
+pub static FormattedString_i8_array_usize_399e_kFormat: rt::Const<basic_string_view<i8, char_traits_i8>> =
+    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
+        __data_: JoinedStringViews_array.p() as *const i8,
+        __size_: 12,
+        _of: std::marker::PhantomData,
+    });
+
+pub static FormattedString_i8_array_usize_1dd6_kFormat: rt::Const<basic_string_view<i8, char_traits_i8>> =
+    rt::Const::new(basic_string_view::<i8, char_traits_i8> {
+        __data_: JoinedStringViews_array.p() as *const i8,
+        __size_: 12,
+        _of: std::marker::PhantomData,
+    });
+
+pub static base_FormattedString_i8_array_usize_i8_array_kFormat_85f21: rt::Const<
+    basic_string_view<i8, char_traits_i8>,
+> = rt::Const::new(basic_string_view::<i8, char_traits_i8> {
+    __data_: JoinedStringViews_kFormatPart_7668_array.p() as *const i8,
+    __size_: 7,
+    _of: std::marker::PhantomData,
+});
+
+impl base_FormattedString_04b8e {
     #[inline]
-    pub unsafe fn new() -> Self { Self { parts_: rt::room!(tuple) } }
+    pub unsafe fn new() -> Self { Self { parts_: rt::room!(__Cr_tuple_ae173) } }
 
     // Add one more part to the FormattedString. Only allowed on r-value ref (i.e.
     // temporary object) to avoid misuse like `FormattedString<> str; str << 3;`
     // instead of `auto str = FormattedString{} << 3;`.
     #[inline]
-    pub unsafe fn base_op_shl_i8_array_ref_i8_array_ref_const_159_4ba60(
+    pub unsafe fn op_shl_i8_array_ref<const N: usize>(
         this: *const Self,
-        t: *const [i8; 13],
-    ) -> base_FormattedString_i8_array_7268a {
-        base_FormattedString_i8_array_7268a::new(tuple_cat_tuple_ref_c565(
+        t: *const [i8; N],
+    ) -> base_FormattedString_a08dd<[i8; N], impl__FormattedStringPart_53111<[i8; N]>> {
+        base_FormattedString_a08dd::<[i8; N], impl__FormattedStringPart_53111<[i8; N]>>::new(tuple_cat::<
+            impl__FormattedStringPart_53111<[i8; N]>,
+        >(
             (*this).parts_,
-            &mut __Cr_make_tuple_FormattedStringPart_i8_array_FormattedStringPart_i8_array_ref_1148_f4231(
-                impl__FormattedStringPart_i8_array_ec7eb { value: t as *const i8 },
+            &mut __Cr_make_tuple_T_1148_7d1d1::<impl__FormattedStringPart_53111<[i8; N]>>(
+                impl__FormattedStringPart_53111::<[i8; N]> { value: t as *const i8, _of: std::marker::PhantomData },
             ),
         ))
     }
 
     #[inline]
-    pub unsafe fn base_op_shl_i8_array_ref_i8_array_ref_const_159_1c22d(
+    pub unsafe fn op_shl<T: Copy>(
         this: *const Self,
-        t: *const [i8; 14],
-    ) -> base_FormattedString_i8_array_b9625 {
-        base_FormattedString_i8_array_b9625::new(tuple_cat_tuple_ref_645b(
+        t: T,
+    ) -> base_FormattedString_a08dd<T, impl__FormattedStringPart_e418b<T>> {
+        base_FormattedString_a08dd::<T, impl__FormattedStringPart_e418b<T>>::new(tuple_cat::<
+            impl__FormattedStringPart_e418b<T>,
+        >(
             (*this).parts_,
-            &mut __Cr_make_tuple_FormattedStringPart_i8_array_FormattedStringPart_i8_array_ref_1148_9c77d(
-                impl__FormattedStringPart_i8_array_a4f1a { value: t as *const i8 },
-            ),
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn base_op_shl_i8_array_ref_i8_array_ref_const_159_20aea(
-        this: *const Self,
-        t: *const [i8; 18],
-    ) -> base_FormattedString_i8_array_4aff1 {
-        base_FormattedString_i8_array_4aff1::new(tuple_cat_tuple_ref_1a6c(
-            (*this).parts_,
-            &mut __Cr_make_tuple_FormattedStringPart_i8_array_FormattedStringPart_i8_array_ref_1148_d9b72(
-                impl__FormattedStringPart_i8_array_2ff66 { value: t as *const i8 },
-            ),
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn base_op_shl_i8_array_ref_i8_array_ref_const_159_c9050(
-        this: *const Self,
-        t: *const [i8; 26],
-    ) -> base_FormattedString_i8_array_2cbb2 {
-        base_FormattedString_i8_array_2cbb2::new(tuple_cat_tuple_ref_a5cf(
-            (*this).parts_,
-            &mut __Cr_make_tuple_FormattedStringPart_i8_array_FormattedStringPart_i8_array_ref_1148_9b5aa(
-                impl__FormattedStringPart_i8_array_c6431 { value: t as *const i8 },
-            ),
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn base_op_shl_i8_array_ref_i8_array_ref_const_159_a011e(
-        this: *const Self,
-        t: *const [i8; 28],
-    ) -> base_FormattedString_i8_array_2d03c {
-        base_FormattedString_i8_array_2d03c::new(tuple_cat_tuple_ref_d378(
-            (*this).parts_,
-            &mut __Cr_make_tuple_FormattedStringPart_i8_array_FormattedStringPart_i8_array_ref_1148_ad5dd(
-                impl__FormattedStringPart_i8_array_adb19 { value: t as *const i8 },
-            ),
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn base_op_shl_i8_array_ref_i8_array_ref_const_159_30a20(
-        this: *const Self,
-        t: *const [i8; 31],
-    ) -> base_FormattedString_i8_array_8a67d {
-        base_FormattedString_i8_array_8a67d::new(tuple_cat_tuple_ref_cc14(
-            (*this).parts_,
-            &mut __Cr_make_tuple_FormattedStringPart_i8_array_FormattedStringPart_i8_array_ref_1148_71f0e(
-                impl__FormattedStringPart_i8_array_3188d { value: t as *const i8 },
-            ),
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn base_op_shl_i8_array_ref_i8_array_ref_const_159_e194a(
-        this: *const Self,
-        t: *const [i8; 34],
-    ) -> base_FormattedString_i8_array_67e40 {
-        base_FormattedString_i8_array_67e40::new(tuple_cat_tuple_ref_c6a5(
-            (*this).parts_,
-            &mut __Cr_make_tuple_FormattedStringPart_i8_array_FormattedStringPart_i8_array_ref_1148_d01f9(
-                impl__FormattedStringPart_i8_array_d024e { value: t as *const i8 },
-            ),
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn base_op_shl_i8_array_ref_i8_array_ref_const_159_96d2e(
-        this: *const Self,
-        t: *const [i8; 47],
-    ) -> base_FormattedString_i8_array_924cd {
-        base_FormattedString_i8_array_924cd::new(tuple_cat_tuple_ref_be95(
-            (*this).parts_,
-            &mut __Cr_make_tuple_FormattedStringPart_i8_array_FormattedStringPart_i8_array_ref_1148_899dc(
-                impl__FormattedStringPart_i8_array_e1fce { value: t as *const i8 },
-            ),
+            &mut __Cr_make_tuple_T_1148_7d1d1::<impl__FormattedStringPart_e418b<T>>(impl__FormattedStringPart_e418b::<
+                T,
+            > {
+                value: t,
+            }),
         ))
     }
 }
@@ -845,7 +812,9 @@ impl base_FormattedString_i8_array_usize_i8_array_24c8d {
     pub unsafe fn op_shl_u32_ref(this: *const Self, t: u32) -> FormattedString_i8_array_usize_i8_array_u32 {
         FormattedString_i8_array_usize_i8_array_u32::new(tuple_cat_b854(
             &raw const (*this).parts_,
-            &mut make_tuple_FormattedStringPart_u32(FormattedStringPart_u32 { value: t }),
+            &mut __Cr_make_tuple_T_1148_7d1d1::<impl__FormattedStringPart_e418b<u32>>(
+                impl__FormattedStringPart_e418b::<u32> { value: t },
+            ),
         ))
     }
 }
@@ -858,8 +827,8 @@ impl base_FormattedString_i8_array_usize_8d4bb {
     ) -> base_FormattedString_i8_array_usize_i8_array_24c8d {
         base_FormattedString_i8_array_usize_i8_array_24c8d::new(tuple_cat_d9b8(
             &raw const (*this).parts_,
-            &mut __Cr_make_tuple_FormattedStringPart_i8_array_FormattedStringPart_i8_array_ref_1148_59639(
-                impl__FormattedStringPart_i8_array_515a8 { value: t as *const i8 },
+            &mut __Cr_make_tuple_T_1148_7d1d1::<impl__FormattedStringPart_53111<[i8; 11]>>(
+                impl__FormattedStringPart_53111::<[i8; 11]> { value: t as *const i8, _of: std::marker::PhantomData },
             ),
         ))
     }
@@ -871,8 +840,8 @@ impl base_FormattedString_i8_array_usize_8d4bb {
     ) -> base_FormattedString_i8_array_usize_i8_array_ed8e1 {
         base_FormattedString_i8_array_usize_i8_array_ed8e1::new(tuple_cat_4d0d(
             &raw const (*this).parts_,
-            &mut __Cr_make_tuple_FormattedStringPart_i8_array_FormattedStringPart_i8_array_ref_1148_60cf7(
-                impl__FormattedStringPart_i8_array_19ae7 { value: t as *const i8 },
+            &mut __Cr_make_tuple_T_1148_7d1d1::<impl__FormattedStringPart_53111<[i8; 24]>>(
+                impl__FormattedStringPart_53111::<[i8; 24]> { value: t as *const i8, _of: std::marker::PhantomData },
             ),
         ))
     }
@@ -884,8 +853,8 @@ impl base_FormattedString_i8_array_usize_8d4bb {
     ) -> base_FormattedString_i8_array_usize_i8_array_47afb {
         base_FormattedString_i8_array_usize_i8_array_47afb::new(tuple_cat_23e1(
             &raw const (*this).parts_,
-            &mut __Cr_make_tuple_FormattedStringPart_i8_array_FormattedStringPart_i8_array_ref_1148_9b5aa(
-                impl__FormattedStringPart_i8_array_c6431 { value: t as *const i8 },
+            &mut __Cr_make_tuple_T_1148_7d1d1::<impl__FormattedStringPart_53111<[i8; 26]>>(
+                impl__FormattedStringPart_53111::<[i8; 26]> { value: t as *const i8, _of: std::marker::PhantomData },
             ),
         ))
     }
@@ -893,47 +862,59 @@ impl base_FormattedString_i8_array_usize_8d4bb {
 
 impl base_FormattedString_i8_array_7268a {
     #[inline]
-    pub unsafe fn op_shl_usize(this: *const Self, t: usize) -> base_FormattedString_i8_array_usize_8d4bb {
+    pub unsafe fn base_op_shl_usize_usize_ref_const_159_dd6b2(
+        this: *const Self,
+        t: usize,
+    ) -> base_FormattedString_i8_array_usize_8d4bb {
         base_FormattedString_i8_array_usize_8d4bb::new(tuple_cat_1784(
             &raw const (*this).parts_,
-            &mut make_tuple_FormattedStringPart_usize(FormattedStringPart_usize { value: t }),
+            &mut __Cr_make_tuple_T_1148_7d1d1::<impl__FormattedStringPart_e418b<usize>>(
+                impl__FormattedStringPart_e418b::<usize> { value: t },
+            ),
         ))
     }
 }
 
 impl base_FormattedString_i8_array_b9625 {
     #[inline]
-    pub unsafe fn op_shl_usize(this: *const Self, t: usize) -> base_FormattedString_i8_array_usize_08842 {
+    pub unsafe fn base_op_shl_usize_usize_ref_const_159_93ffd(
+        this: *const Self,
+        t: usize,
+    ) -> base_FormattedString_i8_array_usize_08842 {
         base_FormattedString_i8_array_usize_08842::new(tuple_cat_cd52(
             &raw const (*this).parts_,
-            &mut make_tuple_FormattedStringPart_usize(FormattedStringPart_usize { value: t }),
+            &mut __Cr_make_tuple_T_1148_7d1d1::<impl__FormattedStringPart_e418b<usize>>(
+                impl__FormattedStringPart_e418b::<usize> { value: t },
+            ),
         ))
     }
 }
 
 impl base_FormattedString_i8_array_usize_i8_array_d0b39 {
     #[inline]
-    pub unsafe fn op_shl_usize_ref(
+    pub unsafe fn base_op_shl_usize_ref_usize_ref_const_159_a47f6(
         this: *const Self,
         t: usize,
     ) -> base_FormattedString_i8_array_usize_i8_array_usize_7d710 {
         base_FormattedString_i8_array_usize_i8_array_usize_7d710::new(tuple_cat_47fe(
             &raw const (*this).parts_,
-            &mut make_tuple_FormattedStringPart_usize(FormattedStringPart_usize { value: t }),
+            &mut __Cr_make_tuple_T_1148_7d1d1::<impl__FormattedStringPart_e418b<usize>>(
+                impl__FormattedStringPart_e418b::<usize> { value: t },
+            ),
         ))
     }
 }
 
 impl base_FormattedString_i8_array_usize_31eb7 {
     #[inline]
-    pub unsafe fn op_shl_i8_array_ref(
+    pub unsafe fn base_op_shl_i8_array_ref_i8_array_ref_const_159_07d86(
         this: *const Self,
         t: *const [i8; 21],
     ) -> base_FormattedString_i8_array_usize_i8_array_d0b39 {
         base_FormattedString_i8_array_usize_i8_array_d0b39::new(tuple_cat_9684(
             &raw const (*this).parts_,
-            &mut __Cr_make_tuple_FormattedStringPart_i8_array_FormattedStringPart_i8_array_ref_1148_c92b4(
-                impl__FormattedStringPart_i8_array_22504 { value: t as *const i8 },
+            &mut __Cr_make_tuple_T_1148_7d1d1::<impl__FormattedStringPart_53111<[i8; 21]>>(
+                impl__FormattedStringPart_53111::<[i8; 21]> { value: t as *const i8, _of: std::marker::PhantomData },
             ),
         ))
     }
@@ -941,21 +922,29 @@ impl base_FormattedString_i8_array_usize_31eb7 {
 
 impl base_FormattedString_i8_array_4aff1 {
     #[inline]
-    pub unsafe fn op_shl_usize(this: *const Self, t: usize) -> base_FormattedString_i8_array_usize_31eb7 {
+    pub unsafe fn base_op_shl_usize_usize_ref_const_159_1e15d(
+        this: *const Self,
+        t: usize,
+    ) -> base_FormattedString_i8_array_usize_31eb7 {
         base_FormattedString_i8_array_usize_31eb7::new(tuple_cat_22d8(
             &raw const (*this).parts_,
-            &mut make_tuple_FormattedStringPart_usize(FormattedStringPart_usize { value: t }),
+            &mut __Cr_make_tuple_T_1148_7d1d1::<impl__FormattedStringPart_e418b<usize>>(
+                impl__FormattedStringPart_e418b::<usize> { value: t },
+            ),
         ))
     }
 }
 
 impl base_FormattedString_i8_array_usize_i8_array_usize_61fd2 {
     #[inline]
-    pub unsafe fn op_shl_i8_array_ref(this: *const Self, t: *const [i8; 2]) -> FormattedString_i8_array_usize_866e {
+    pub unsafe fn base_op_shl_i8_array_ref_i8_array_ref_const_159_80a9f(
+        this: *const Self,
+        t: *const [i8; 2],
+    ) -> FormattedString_i8_array_usize_866e {
         FormattedString_i8_array_usize_866e::new(tuple_cat_6468(
             &raw const (*this).parts_,
-            &mut __Cr_make_tuple_FormattedStringPart_i8_array_FormattedStringPart_i8_array_ref_1148_75d2a(
-                impl__FormattedStringPart_i8_array_5c014 { value: t as *const i8 },
+            &mut __Cr_make_tuple_T_1148_7d1d1::<impl__FormattedStringPart_53111<[i8; 2]>>(
+                impl__FormattedStringPart_53111::<[i8; 2]> { value: t as *const i8, _of: std::marker::PhantomData },
             ),
         ))
     }
@@ -963,27 +952,29 @@ impl base_FormattedString_i8_array_usize_i8_array_usize_61fd2 {
 
 impl base_FormattedString_i8_array_usize_i8_array_a9a0a {
     #[inline]
-    pub unsafe fn op_shl_usize_ref(
+    pub unsafe fn base_op_shl_usize_ref_usize_ref_const_159_04b6a(
         this: *const Self,
         t: usize,
     ) -> base_FormattedString_i8_array_usize_i8_array_usize_61fd2 {
         base_FormattedString_i8_array_usize_i8_array_usize_61fd2::new(tuple_cat_c41c(
             &raw const (*this).parts_,
-            &mut make_tuple_FormattedStringPart_usize(FormattedStringPart_usize { value: t }),
+            &mut __Cr_make_tuple_T_1148_7d1d1::<impl__FormattedStringPart_e418b<usize>>(
+                impl__FormattedStringPart_e418b::<usize> { value: t },
+            ),
         ))
     }
 }
 
 impl base_FormattedString_i8_array_usize_3b078 {
     #[inline]
-    pub unsafe fn op_shl_i8_array_ref(
+    pub unsafe fn base_op_shl_i8_array_ref_i8_array_ref_const_159_b853c(
         this: *const Self,
         t: *const [i8; 44],
     ) -> base_FormattedString_i8_array_usize_i8_array_a9a0a {
         base_FormattedString_i8_array_usize_i8_array_a9a0a::new(tuple_cat_eed1(
             &raw const (*this).parts_,
-            &mut __Cr_make_tuple_FormattedStringPart_i8_array_FormattedStringPart_i8_array_ref_1148_327bf(
-                impl__FormattedStringPart_i8_array_8ae2f { value: t as *const i8 },
+            &mut __Cr_make_tuple_T_1148_7d1d1::<impl__FormattedStringPart_53111<[i8; 44]>>(
+                impl__FormattedStringPart_53111::<[i8; 44]> { value: t as *const i8, _of: std::marker::PhantomData },
             ),
         ))
     }
@@ -991,10 +982,15 @@ impl base_FormattedString_i8_array_usize_3b078 {
 
 impl base_FormattedString_i8_array_2cbb2 {
     #[inline]
-    pub unsafe fn op_shl_usize_ref(this: *const Self, t: usize) -> base_FormattedString_i8_array_usize_3b078 {
+    pub unsafe fn base_op_shl_usize_ref_usize_ref_const_159_5ef5e(
+        this: *const Self,
+        t: usize,
+    ) -> base_FormattedString_i8_array_usize_3b078 {
         base_FormattedString_i8_array_usize_3b078::new(tuple_cat_5bf9(
             &raw const (*this).parts_,
-            &mut make_tuple_FormattedStringPart_usize(FormattedStringPart_usize { value: t }),
+            &mut __Cr_make_tuple_T_1148_7d1d1::<impl__FormattedStringPart_e418b<usize>>(
+                impl__FormattedStringPart_e418b::<usize> { value: t },
+            ),
         ))
     }
 }
@@ -1004,18 +1000,23 @@ impl base_FormattedString_i8_array_2d03c {
     pub unsafe fn op_shl_u32(this: *const Self, t: u32) -> FormattedString_i8_array_u32 {
         FormattedString_i8_array_u32::new(tuple_cat_74d9(
             &raw const (*this).parts_,
-            &mut make_tuple_FormattedStringPart_u32(FormattedStringPart_u32 { value: t }),
+            &mut __Cr_make_tuple_T_1148_7d1d1::<impl__FormattedStringPart_e418b<u32>>(
+                impl__FormattedStringPart_e418b::<u32> { value: t },
+            ),
         ))
     }
 }
 
 impl base_FormattedString_i8_array_usize_i8_array_usize_94e51 {
     #[inline]
-    pub unsafe fn op_shl_i8_array_ref(this: *const Self, t: *const [i8; 2]) -> FormattedString_i8_array_usize_399e {
+    pub unsafe fn base_op_shl_i8_array_ref_i8_array_ref_const_159_4e249(
+        this: *const Self,
+        t: *const [i8; 2],
+    ) -> FormattedString_i8_array_usize_399e {
         FormattedString_i8_array_usize_399e::new(tuple_cat_b84f(
             &raw const (*this).parts_,
-            &mut __Cr_make_tuple_FormattedStringPart_i8_array_FormattedStringPart_i8_array_ref_1148_75d2a(
-                impl__FormattedStringPart_i8_array_5c014 { value: t as *const i8 },
+            &mut __Cr_make_tuple_T_1148_7d1d1::<impl__FormattedStringPart_53111<[i8; 2]>>(
+                impl__FormattedStringPart_53111::<[i8; 2]> { value: t as *const i8, _of: std::marker::PhantomData },
             ),
         ))
     }
@@ -1023,27 +1024,29 @@ impl base_FormattedString_i8_array_usize_i8_array_usize_94e51 {
 
 impl base_FormattedString_i8_array_usize_i8_array_80684 {
     #[inline]
-    pub unsafe fn op_shl_usize_ref(
+    pub unsafe fn base_op_shl_usize_ref_usize_ref_const_159_274f8(
         this: *const Self,
         t: usize,
     ) -> base_FormattedString_i8_array_usize_i8_array_usize_94e51 {
         base_FormattedString_i8_array_usize_i8_array_usize_94e51::new(tuple_cat_8f99(
             &raw const (*this).parts_,
-            &mut make_tuple_FormattedStringPart_usize(FormattedStringPart_usize { value: t }),
+            &mut __Cr_make_tuple_T_1148_7d1d1::<impl__FormattedStringPart_e418b<usize>>(
+                impl__FormattedStringPart_e418b::<usize> { value: t },
+            ),
         ))
     }
 }
 
 impl base_FormattedString_i8_array_usize_52725 {
     #[inline]
-    pub unsafe fn op_shl_i8_array_ref(
+    pub unsafe fn base_op_shl_i8_array_ref_i8_array_ref_const_159_dd5c9(
         this: *const Self,
         t: *const [i8; 37],
     ) -> base_FormattedString_i8_array_usize_i8_array_80684 {
         base_FormattedString_i8_array_usize_i8_array_80684::new(tuple_cat_c666(
             &raw const (*this).parts_,
-            &mut __Cr_make_tuple_FormattedStringPart_i8_array_FormattedStringPart_i8_array_ref_1148_b4416(
-                impl__FormattedStringPart_i8_array_4494f { value: t as *const i8 },
+            &mut __Cr_make_tuple_T_1148_7d1d1::<impl__FormattedStringPart_53111<[i8; 37]>>(
+                impl__FormattedStringPart_53111::<[i8; 37]> { value: t as *const i8, _of: std::marker::PhantomData },
             ),
         ))
     }
@@ -1051,21 +1054,29 @@ impl base_FormattedString_i8_array_usize_52725 {
 
 impl base_FormattedString_i8_array_8a67d {
     #[inline]
-    pub unsafe fn op_shl_usize_ref(this: *const Self, t: usize) -> base_FormattedString_i8_array_usize_52725 {
+    pub unsafe fn base_op_shl_usize_ref_usize_ref_const_159_7e66c(
+        this: *const Self,
+        t: usize,
+    ) -> base_FormattedString_i8_array_usize_52725 {
         base_FormattedString_i8_array_usize_52725::new(tuple_cat_b8a4(
             &raw const (*this).parts_,
-            &mut make_tuple_FormattedStringPart_usize(FormattedStringPart_usize { value: t }),
+            &mut __Cr_make_tuple_T_1148_7d1d1::<impl__FormattedStringPart_e418b<usize>>(
+                impl__FormattedStringPart_e418b::<usize> { value: t },
+            ),
         ))
     }
 }
 
 impl base_FormattedString_i8_array_usize_i8_array_usize_d6244 {
     #[inline]
-    pub unsafe fn op_shl_i8_array_ref(this: *const Self, t: *const [i8; 2]) -> FormattedString_i8_array_usize_1dd6 {
+    pub unsafe fn base_op_shl_i8_array_ref_i8_array_ref_const_159_ae33b(
+        this: *const Self,
+        t: *const [i8; 2],
+    ) -> FormattedString_i8_array_usize_1dd6 {
         FormattedString_i8_array_usize_1dd6::new(tuple_cat_dfcc(
             &raw const (*this).parts_,
-            &mut __Cr_make_tuple_FormattedStringPart_i8_array_FormattedStringPart_i8_array_ref_1148_75d2a(
-                impl__FormattedStringPart_i8_array_5c014 { value: t as *const i8 },
+            &mut __Cr_make_tuple_T_1148_7d1d1::<impl__FormattedStringPart_53111<[i8; 2]>>(
+                impl__FormattedStringPart_53111::<[i8; 2]> { value: t as *const i8, _of: std::marker::PhantomData },
             ),
         ))
     }
@@ -1073,27 +1084,29 @@ impl base_FormattedString_i8_array_usize_i8_array_usize_d6244 {
 
 impl base_FormattedString_i8_array_usize_i8_array_e2976 {
     #[inline]
-    pub unsafe fn op_shl_usize_ref(
+    pub unsafe fn base_op_shl_usize_ref_usize_ref_const_159_856f8(
         this: *const Self,
         t: usize,
     ) -> base_FormattedString_i8_array_usize_i8_array_usize_d6244 {
         base_FormattedString_i8_array_usize_i8_array_usize_d6244::new(tuple_cat_b791(
             &raw const (*this).parts_,
-            &mut make_tuple_FormattedStringPart_usize(FormattedStringPart_usize { value: t }),
+            &mut __Cr_make_tuple_T_1148_7d1d1::<impl__FormattedStringPart_e418b<usize>>(
+                impl__FormattedStringPart_e418b::<usize> { value: t },
+            ),
         ))
     }
 }
 
 impl base_FormattedString_i8_array_usize_b117b {
     #[inline]
-    pub unsafe fn op_shl_i8_array_ref(
+    pub unsafe fn base_op_shl_i8_array_ref_i8_array_ref_const_159_1845d(
         this: *const Self,
         t: *const [i8; 19],
     ) -> base_FormattedString_i8_array_usize_i8_array_e2976 {
         base_FormattedString_i8_array_usize_i8_array_e2976::new(tuple_cat_00ca(
             &raw const (*this).parts_,
-            &mut __Cr_make_tuple_FormattedStringPart_i8_array_FormattedStringPart_i8_array_ref_1148_40c74(
-                impl__FormattedStringPart_i8_array_60473 { value: t as *const i8 },
+            &mut __Cr_make_tuple_T_1148_7d1d1::<impl__FormattedStringPart_53111<[i8; 19]>>(
+                impl__FormattedStringPart_53111::<[i8; 19]> { value: t as *const i8, _of: std::marker::PhantomData },
             ),
         ))
     }
@@ -1101,24 +1114,29 @@ impl base_FormattedString_i8_array_usize_b117b {
 
 impl base_FormattedString_i8_array_67e40 {
     #[inline]
-    pub unsafe fn op_shl_usize_ref(this: *const Self, t: usize) -> base_FormattedString_i8_array_usize_b117b {
+    pub unsafe fn base_op_shl_usize_ref_usize_ref_const_159_41fdf(
+        this: *const Self,
+        t: usize,
+    ) -> base_FormattedString_i8_array_usize_b117b {
         base_FormattedString_i8_array_usize_b117b::new(tuple_cat_d33c(
             &raw const (*this).parts_,
-            &mut make_tuple_FormattedStringPart_usize(FormattedStringPart_usize { value: t }),
+            &mut __Cr_make_tuple_T_1148_7d1d1::<impl__FormattedStringPart_e418b<usize>>(
+                impl__FormattedStringPart_e418b::<usize> { value: t },
+            ),
         ))
     }
 }
 
 impl base_FormattedString_i8_array_usize_b795f {
     #[inline]
-    pub unsafe fn op_shl_i8_array_ref(
+    pub unsafe fn base_op_shl_i8_array_ref_i8_array_ref_const_159_76430(
         this: *const Self,
         t: *const [i8; 7],
     ) -> base_FormattedString_i8_array_usize_i8_array_ee7e3 {
         base_FormattedString_i8_array_usize_i8_array_ee7e3::new(tuple_cat_0048(
             &raw const (*this).parts_,
-            &mut __Cr_make_tuple_FormattedStringPart_i8_array_FormattedStringPart_i8_array_ref_1148_5f3bc(
-                impl__FormattedStringPart_i8_array_d0ffb { value: t as *const i8 },
+            &mut __Cr_make_tuple_T_1148_7d1d1::<impl__FormattedStringPart_53111<[i8; 7]>>(
+                impl__FormattedStringPart_53111::<[i8; 7]> { value: t as *const i8, _of: std::marker::PhantomData },
             ),
         ))
     }
@@ -1126,242 +1144,159 @@ impl base_FormattedString_i8_array_usize_b795f {
 
 impl base_FormattedString_i8_array_924cd {
     #[inline]
-    pub unsafe fn op_shl_usize_ref(this: *const Self, t: usize) -> base_FormattedString_i8_array_usize_b795f {
+    pub unsafe fn base_op_shl_usize_ref_usize_ref_const_159_19dc0(
+        this: *const Self,
+        t: usize,
+    ) -> base_FormattedString_i8_array_usize_b795f {
         base_FormattedString_i8_array_usize_b795f::new(tuple_cat_5990(
             &raw const (*this).parts_,
-            &mut make_tuple_FormattedStringPart_usize(FormattedStringPart_usize { value: t }),
+            &mut __Cr_make_tuple_T_1148_7d1d1::<impl__FormattedStringPart_e418b<usize>>(
+                impl__FormattedStringPart_e418b::<usize> { value: t },
+            ),
         ))
     }
 }
 
 impl FormattedString_i8_array_usize_i8_array_u32 {
     #[inline(always)]
-    pub unsafe fn PrintToArray(this: *const Self) -> array_i8_53 {
+    pub unsafe fn base_PrintToArray_const_45480(this: *const Self) -> __Cr_array_b7f31<i8, 53> {
         apply_fn_ref_0a92(Some(PrintFormattedStringToArray_kFormat_53_a5ce_plain), &raw const (*this).parts_)
     }
 }
 
 impl base_FormattedString_i8_array_usize_i8_array_ed8e1 {
     #[inline(always)]
-    pub unsafe fn PrintToArray(this: *const Self) -> array_i8_56 {
-        apply_fn_ref_0b88(Some(PrintFormattedStringToArray_kFormat_56_e55f_plain), &raw const (*this).parts_)
+    pub unsafe fn base_PrintToArray_const_99a30(this: *const Self) -> __Cr_array_b7f31<i8, 56> {
+        __Cr_apply_fn_ref_T_1370_afd89::<56, 13, 24>(
+            Some(PrintFormattedStringToArray_kFormat_56_e55f_plain),
+            &raw const (*this).parts_,
+        )
     }
 }
 
 impl base_FormattedString_i8_array_usize_i8_array_47afb {
     #[inline(always)]
-    pub unsafe fn PrintToArray(this: *const Self) -> array_i8_58 {
-        apply_fn_ref_948c(Some(PrintFormattedStringToArray_kFormat_58_3289_plain), &raw const (*this).parts_)
+    pub unsafe fn base_PrintToArray_const_e301e(this: *const Self) -> __Cr_array_b7f31<i8, 58> {
+        __Cr_apply_fn_ref_T_1370_afd89::<58, 13, 26>(
+            Some(PrintFormattedStringToArray_kFormat_58_3289_plain),
+            &raw const (*this).parts_,
+        )
     }
 }
 
 impl base_FormattedString_i8_array_usize_08842 {
     #[inline(always)]
-    pub unsafe fn PrintToArray(this: *const Self) -> array_i8_34 {
+    pub unsafe fn base_PrintToArray_const_454e9(this: *const Self) -> __Cr_array_b7f31<i8, 34> {
         apply_fn_ref_3ced(Some(PrintFormattedStringToArray_kFormat_34_f1e4_plain), &raw const (*this).parts_)
     }
 }
 
 impl base_FormattedString_i8_array_usize_i8_array_usize_7d710 {
     #[inline(always)]
-    pub unsafe fn PrintToArray(this: *const Self) -> array_i8_78 {
+    pub unsafe fn base_PrintToArray_const_28f4f(this: *const Self) -> __Cr_array_b7f31<i8, 78> {
         apply_fn_ref_2368(Some(PrintFormattedStringToArray_kFormat_78_801c_plain), &raw const (*this).parts_)
     }
 }
 
 impl FormattedString_i8_array_usize_866e {
     #[inline(always)]
-    pub unsafe fn PrintToArray(this: *const Self) -> array_i8_110 {
-        apply_fn_ref_3ad2(Some(PrintFormattedStringToArray_kFormat_110_c17d_plain), &raw const (*this).parts_)
+    pub unsafe fn base_PrintToArray_const_07925(this: *const Self) -> __Cr_array_b7f31<i8, 110> {
+        __Cr_apply_fn_ref_T_1370_0cb4b::<110, 26, 44>(
+            Some(PrintFormattedStringToArray_kFormat_110_c17d_plain),
+            &raw const (*this).parts_,
+        )
     }
 }
 
 impl FormattedString_i8_array_u32 {
     #[inline(always)]
-    pub unsafe fn PrintToArray(this: *const Self) -> array_i8_38 {
+    pub unsafe fn base_PrintToArray_const_1a523(this: *const Self) -> __Cr_array_b7f31<i8, 38> {
         apply_fn_ref_b73f(Some(PrintFormattedStringToArray_kFormat_38_b37f_plain), &raw const (*this).parts_)
     }
 }
 
 impl FormattedString_i8_array_usize_399e {
     #[inline(always)]
-    pub unsafe fn PrintToArray(this: *const Self) -> array_i8_108 {
-        apply_fn_ref_f7d9(Some(PrintFormattedStringToArray_kFormat_108_e224_plain), &raw const (*this).parts_)
+    pub unsafe fn base_PrintToArray_const_7adae(this: *const Self) -> __Cr_array_b7f31<i8, 108> {
+        __Cr_apply_fn_ref_T_1370_0cb4b::<108, 31, 37>(
+            Some(PrintFormattedStringToArray_kFormat_108_e224_plain),
+            &raw const (*this).parts_,
+        )
     }
 }
 
 impl FormattedString_i8_array_usize_1dd6 {
     #[inline(always)]
-    pub unsafe fn PrintToArray(this: *const Self) -> array_i8_93 {
-        apply_fn_ref_8de4(Some(PrintFormattedStringToArray_kFormat_93_39e3_plain), &raw const (*this).parts_)
+    pub unsafe fn base_PrintToArray_const_d6638(this: *const Self) -> __Cr_array_b7f31<i8, 93> {
+        __Cr_apply_fn_ref_T_1370_0cb4b::<93, 34, 19>(
+            Some(PrintFormattedStringToArray_kFormat_93_39e3_plain),
+            &raw const (*this).parts_,
+        )
     }
 }
 
 impl base_FormattedString_i8_array_usize_i8_array_ee7e3 {
     #[inline(always)]
-    pub unsafe fn PrintToArray(this: *const Self) -> array_i8_73 {
-        apply_fn_ref_c94a(Some(PrintFormattedStringToArray_kFormat_73_ae33_plain), &raw const (*this).parts_)
+    pub unsafe fn base_PrintToArray_const_0c35f(this: *const Self) -> __Cr_array_b7f31<i8, 73> {
+        __Cr_apply_fn_ref_T_1370_afd89::<73, 47, 7>(
+            Some(PrintFormattedStringToArray_kFormat_73_ae33_plain),
+            &raw const (*this).parts_,
+        )
     }
 }
 
-impl FormattedString_i8_array_usize_i8_array_u32 {
+impl<const N: usize, Ts1: Copy, const M: usize, T: Copy> base_FormattedString_b3fe7<[i8; N], Ts1, [i8; M], T> {
     #[inline]
-    pub unsafe fn new(parts: tuple_1613) -> Self { Self { parts_: parts } }
+    pub unsafe fn new(
+        parts: __Cr_tuple_616ed<
+            impl__FormattedStringPart_53111<[i8; N]>,
+            impl__FormattedStringPart_e418b<Ts1>,
+            impl__FormattedStringPart_53111<[i8; M]>,
+            impl__FormattedStringPart_e418b<usize>,
+            impl__FormattedStringPart_53111<[i8; 2]>,
+            T,
+        >,
+    ) -> Self {
+        Self { parts_: parts, _of: std::marker::PhantomData }
+    }
 }
 
-impl base_FormattedString_i8_array_usize_i8_array_24c8d {
+impl<const N: usize, Ts1: Copy, const M: usize, Ts3: Copy, T: Copy>
+    base_FormattedString_4f371<[i8; N], Ts1, [i8; M], Ts3, T>
+{
     #[inline]
-    pub unsafe fn new(parts: tuple_b1d4) -> Self { Self { parts_: parts } }
+    pub unsafe fn new(
+        parts: __Cr_tuple_78ba7<
+            impl__FormattedStringPart_53111<[i8; N]>,
+            impl__FormattedStringPart_e418b<Ts1>,
+            impl__FormattedStringPart_53111<[i8; M]>,
+            impl__FormattedStringPart_e418b<Ts3>,
+            T,
+        >,
+    ) -> Self {
+        Self { parts_: parts, _of: std::marker::PhantomData }
+    }
 }
 
-impl base_FormattedString_i8_array_usize_i8_array_ed8e1 {
+impl<Ts0: Copy, Ts1: Copy, Ts2: Copy, T: Copy, U: Copy, V: Copy, W: Copy>
+    base_FormattedString_9c41b<Ts0, Ts1, Ts2, T, U, V, W>
+{
     #[inline]
-    pub unsafe fn new(parts: tuple_cd41) -> Self { Self { parts_: parts } }
+    pub unsafe fn new(parts: __Cr_tuple_5e5fd<T, U, V, W>) -> Self {
+        Self { parts_: parts, _of: std::marker::PhantomData }
+    }
 }
 
-impl base_FormattedString_i8_array_usize_i8_array_47afb {
+impl<Ts0: Copy, Ts1: Copy, T: Copy, U: Copy, V: Copy> base_FormattedString_81b8d<Ts0, Ts1, T, U, V> {
     #[inline]
-    pub unsafe fn new(parts: tuple_82fd) -> Self { Self { parts_: parts } }
+    pub unsafe fn new(parts: __Cr_tuple_273e7<T, U, V>) -> Self {
+        Self { parts_: parts, _of: std::marker::PhantomData }
+    }
 }
 
-impl base_FormattedString_i8_array_usize_8d4bb {
+impl<Ts0: Copy, T: Copy> base_FormattedString_a08dd<Ts0, T> {
     #[inline]
-    pub unsafe fn new(parts: tuple_71b9) -> Self { Self { parts_: parts } }
-}
-
-impl base_FormattedString_i8_array_7268a {
-    #[inline]
-    pub unsafe fn new(parts: __Cr_tuple_FormattedStringPart_i8_array_c56c2) -> Self { Self { parts_: parts } }
-}
-
-impl base_FormattedString_i8_array_usize_08842 {
-    #[inline]
-    pub unsafe fn new(parts: tuple_2a6d) -> Self { Self { parts_: parts } }
-}
-
-impl base_FormattedString_i8_array_b9625 {
-    #[inline]
-    pub unsafe fn new(parts: __Cr_tuple_FormattedStringPart_i8_array_883a4) -> Self { Self { parts_: parts } }
-}
-
-impl base_FormattedString_i8_array_usize_i8_array_usize_7d710 {
-    #[inline]
-    pub unsafe fn new(parts: tuple_72a0) -> Self { Self { parts_: parts } }
-}
-
-impl base_FormattedString_i8_array_usize_i8_array_d0b39 {
-    #[inline]
-    pub unsafe fn new(parts: tuple_4904) -> Self { Self { parts_: parts } }
-}
-
-impl base_FormattedString_i8_array_usize_31eb7 {
-    #[inline]
-    pub unsafe fn new(parts: tuple_c2e3) -> Self { Self { parts_: parts } }
-}
-
-impl base_FormattedString_i8_array_4aff1 {
-    #[inline]
-    pub unsafe fn new(parts: __Cr_tuple_FormattedStringPart_i8_array_38341) -> Self { Self { parts_: parts } }
-}
-
-impl FormattedString_i8_array_usize_866e {
-    #[inline]
-    pub unsafe fn new(parts: tuple_6cbf) -> Self { Self { parts_: parts } }
-}
-
-impl base_FormattedString_i8_array_usize_i8_array_usize_61fd2 {
-    #[inline]
-    pub unsafe fn new(parts: tuple_b84b) -> Self { Self { parts_: parts } }
-}
-
-impl base_FormattedString_i8_array_usize_i8_array_a9a0a {
-    #[inline]
-    pub unsafe fn new(parts: tuple_bf19) -> Self { Self { parts_: parts } }
-}
-
-impl base_FormattedString_i8_array_usize_3b078 {
-    #[inline]
-    pub unsafe fn new(parts: tuple_ccb5) -> Self { Self { parts_: parts } }
-}
-
-impl base_FormattedString_i8_array_2cbb2 {
-    #[inline]
-    pub unsafe fn new(parts: __Cr_tuple_FormattedStringPart_i8_array_f2bd0) -> Self { Self { parts_: parts } }
-}
-
-impl FormattedString_i8_array_u32 {
-    #[inline]
-    pub unsafe fn new(parts: tuple_7602) -> Self { Self { parts_: parts } }
-}
-
-impl base_FormattedString_i8_array_2d03c {
-    #[inline]
-    pub unsafe fn new(parts: __Cr_tuple_FormattedStringPart_i8_array_8c7d5) -> Self { Self { parts_: parts } }
-}
-
-impl FormattedString_i8_array_usize_399e {
-    #[inline]
-    pub unsafe fn new(parts: tuple_f290) -> Self { Self { parts_: parts } }
-}
-
-impl base_FormattedString_i8_array_usize_i8_array_usize_94e51 {
-    #[inline]
-    pub unsafe fn new(parts: tuple_aae1) -> Self { Self { parts_: parts } }
-}
-
-impl base_FormattedString_i8_array_usize_i8_array_80684 {
-    #[inline]
-    pub unsafe fn new(parts: tuple_3078) -> Self { Self { parts_: parts } }
-}
-
-impl base_FormattedString_i8_array_usize_52725 {
-    #[inline]
-    pub unsafe fn new(parts: tuple_e2e8) -> Self { Self { parts_: parts } }
-}
-
-impl base_FormattedString_i8_array_8a67d {
-    #[inline]
-    pub unsafe fn new(parts: __Cr_tuple_FormattedStringPart_i8_array_0d275) -> Self { Self { parts_: parts } }
-}
-
-impl FormattedString_i8_array_usize_1dd6 {
-    #[inline]
-    pub unsafe fn new(parts: tuple_78e1) -> Self { Self { parts_: parts } }
-}
-
-impl base_FormattedString_i8_array_usize_i8_array_usize_d6244 {
-    #[inline]
-    pub unsafe fn new(parts: tuple_e81c) -> Self { Self { parts_: parts } }
-}
-
-impl base_FormattedString_i8_array_usize_i8_array_e2976 {
-    #[inline]
-    pub unsafe fn new(parts: tuple_1c36) -> Self { Self { parts_: parts } }
-}
-
-impl base_FormattedString_i8_array_usize_b117b {
-    #[inline]
-    pub unsafe fn new(parts: tuple_f0b9) -> Self { Self { parts_: parts } }
-}
-
-impl base_FormattedString_i8_array_67e40 {
-    #[inline]
-    pub unsafe fn new(parts: __Cr_tuple_FormattedStringPart_i8_array_f23b9) -> Self { Self { parts_: parts } }
-}
-
-impl base_FormattedString_i8_array_usize_i8_array_ee7e3 {
-    #[inline]
-    pub unsafe fn new(parts: tuple_8de1) -> Self { Self { parts_: parts } }
-}
-
-impl base_FormattedString_i8_array_usize_b795f {
-    #[inline]
-    pub unsafe fn new(parts: tuple_eaf6) -> Self { Self { parts_: parts } }
-}
-
-impl base_FormattedString_i8_array_924cd {
-    #[inline]
-    pub unsafe fn new(parts: __Cr_tuple_FormattedStringPart_i8_array_ebae5) -> Self { Self { parts_: parts } }
+    pub unsafe fn new(parts: __Cr_tuple_39ed7<T>) -> Self { Self { parts_: parts, _of: std::marker::PhantomData } }
 }
 
 #[repr(C)]
@@ -1377,10 +1312,10 @@ impl rt::Destroy for JSONEscaped {
 
 impl JSONEscaped {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::dtor(&raw mut (*this).str_); }
+    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).str_); }
 
     #[inline]
-    pub unsafe fn ctor_Handle_HeapObject(this: *mut Self, value: *const Handle_HeapObject) {
+    pub unsafe fn ctor_Handle_HeapObject(this: *mut Self, value: *const Handle<HeapObject>) {
         string::ctor(&raw mut (*this).str_);
         rt::local!(s, ostringstream);
         ostringstream::ctor(s);
@@ -1394,12 +1329,12 @@ impl JSONEscaped {
     }
 
     #[inline]
-    pub unsafe fn ctor_Handle_Map(this: *mut Self, value: *const Handle_Map) {
+    pub unsafe fn ctor_Handle_Map(this: *mut Self, value: *const Handle<Map>) {
         string::ctor(&raw mut (*this).str_);
         rt::local!(s, ostringstream);
         ostringstream::ctor(s);
         let _s = rt::guard(s);
-        op_shl_Map(s as *mut ostream, *value);
+        crate::src::handles::handles::op_shl::<Map>(s as *mut ostream, *value);
         {
             rt::temp!(t_1, string);
             ostringstream::str__const(t_1.p(), s);
@@ -1434,7 +1369,10 @@ impl JSONEscaped {
 
 #[inline]
 pub unsafe fn op_shl(os: *mut ostream, e: *const JSONEscaped) -> *mut ostream {
-    for c in rt::values(string::begin_const(&raw const (*e).str_).__i_, string::end_const(&raw const (*e).str_).__i_) {
+    for c in rt::values(
+        string::__Cr_begin_const_a7072(&raw const (*e).str_).__i_,
+        string::__Cr_end_const_83253(&raw const (*e).str_).__i_,
+    ) {
         JSONEscaped::PipeCharacter(os, c);
     }
     os

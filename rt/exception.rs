@@ -111,8 +111,8 @@ impl Drop for Tried {
 #[macro_export]
 macro_rules! tried {
     ($($kind:expr),*) => {
-        let tried = $crate::Tried { kinds: &[$($kind),*], outer: *$crate::innermost_try() };
-        *$crate::innermost_try() = &raw const tried;
+        let rt_tried = $crate::Tried { kinds: &[$($kind),*], outer: *$crate::innermost_try() };
+        *$crate::innermost_try() = &raw const rt_tried;
     };
 }
 

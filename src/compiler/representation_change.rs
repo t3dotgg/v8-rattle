@@ -5,10 +5,12 @@
 //
 // From src/compiler/representation-change.cc, src/compiler/representation-change.h
 
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::include::v8_internal::{Is64, SmiValuesAre32Bits};
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::sstream::ostringstream;
 use crate::lib::string::string;
+use crate::src::base::flags::Flags;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::numerics::safe_conversions::{
     IsValueInRangeForNumericType_isize_f64, IsValueInRangeForNumericType_usize_f64,
@@ -31,11 +33,13 @@ use crate::src::compiler::machine_graph::MachineGraph;
 use crate::src::compiler::machine_operator::{MachineOperatorBuilder, truncate_kind};
 use crate::src::compiler::node::Node;
 use crate::src::compiler::node_matchers::{
-    HeapObjectMatcher, NumberMatcher, ValueMatcher_Handle_HeapObject_25, ValueMatcher_f64_23,
+    FloatMatcher, HeapObjectMatcher, ValueMatcher, ValueMatcher_Handle_HeapObject_25,
 };
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::{IrOpcode, IrOpcode_Value};
-use crate::src::compiler::operator::{OpParameter_Float64, OpParameter_f64, Operator};
+use crate::src::compiler::operator::{
+    OpEqualTo_f64, OpHash_f64, OpParameter, Operator, compiler_OpEqualTo_686cf, compiler_OpHash_b52b5,
+};
 use crate::src::compiler::simplified_lowering_verifier::SimplifiedLoweringVerifier;
 use crate::src::compiler::simplified_operator::{SimplifiedOperatorBuilder, check_tagged_input_mode};
 use crate::src::compiler::turbofan_graph::TFGraph;
@@ -45,18 +49,19 @@ use crate::src::compiler::use_info::{
     IdentifyZeros, Truncation, Truncation_TruncationKind, TypeCheckKind, UseInfo, kDistinguishZeros, kIdentifyZeros,
     truncation_truncation_kind, type_check_kind,
 };
-use crate::src::copies::base::flags::{Flags_Property_u8, base_Flags_Flag_u32_e813d};
 use crate::src::copies::base::logging::CmpNEImpl_TypeCheckKind_TypeCheckKind;
 use crate::src::copies::lib::__math::traits::signbit_void_f64;
-use crate::src::copies::lib::__optional::optional::__Cr_optional_Type_d4014;
 use crate::src::deoptimizer::deoptimize_reason::{DeoptimizeReason, deoptimize_reason};
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::Handle_HeapObject;
+use crate::src::handles::handles::Handle;
 use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::numbers::conversions::{DoubleToFloat16, DoubleToFloat32, DoubleToInt32, IsInt32Double};
+use crate::src::objects::heap_object::HeapObject;
+use crate::src::objects::hole::TheHole;
+use crate::src::objects::oddball::{False, True};
 use crate::src::utils::boxed_float::Float64;
-use crate::src::utils::utils::{SetOncePointer_Node, SetOncePointer_const_Operator};
+use crate::src::utils::utils::SetOncePointer;
 
 impl Truncation {
     pub unsafe fn description(this: *const Self) -> *const i8 {
@@ -195,10 +200,12 @@ impl RepresentationChanger {
         (*this).verifier_ = verifier;
         (*this).testing_type_errors_ = false;
         (*this).type_error_ = false;
-        (*this).ieee754_fp16_raw_bits_to_fp32_raw_bits_code_ = SetOncePointer_Node::new();
-        (*this).ieee754_fp64_to_fp16_raw_bits_code_ = SetOncePointer_Node::new();
-        (*this).ieee754_fp16_raw_bits_to_fp32_raw_bits_operator_ = SetOncePointer_const_Operator::new();
-        (*this).ieee754_fp64_to_fp16_raw_bits_operator_ = SetOncePointer_const_Operator::new();
+        (*this).ieee754_fp16_raw_bits_to_fp32_raw_bits_code_ = SetOncePointer::<Node, *mut Node>::internal_new_4c5be();
+        (*this).ieee754_fp64_to_fp16_raw_bits_code_ = SetOncePointer::<Node, *mut Node>::internal_new_4c5be();
+        (*this).ieee754_fp16_raw_bits_to_fp32_raw_bits_operator_ =
+            SetOncePointer::<Operator, *const Operator>::internal_new_1aefd();
+        (*this).ieee754_fp64_to_fp16_raw_bits_operator_ =
+            SetOncePointer::<Operator, *const Operator>::internal_new_1aefd();
     }
 
     // Changes representation from {output_rep} to {use_rep}. The {truncation}
@@ -241,7 +248,7 @@ impl RepresentationChanger {
             output_rep = machine_representation::kTaggedPointer;
         } else if output_rep == machine_representation::kFloat16RawBits {
             if MachineOperatorBuilder::ChangeFloat16RawBitsToFloat64(Self::machine(this)).IsSupported() {
-                node = TFGraph::NewNode_Node_ptr(
+                node = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                     MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
                     MachineOperatorBuilder::ChangeFloat16RawBitsToFloat64(Self::machine(this)).op(),
                     node,
@@ -352,7 +359,7 @@ impl RepresentationChanger {
         // Select the correct X -> Tagged operator.
         let op: *const Operator = if Type::Is(&raw const output_type, Type::None_()) {
             // This is an impossible value; it should not be used at runtime.
-            return TFGraph::NewNode_Node_ptr(
+            return TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                 MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
                 CommonOperatorBuilder::DeadValue(
                     MachineGraph::common(Self::jsgraph(this) as *const MachineGraph),
@@ -539,7 +546,7 @@ impl RepresentationChanger {
         // Select the correct X -> TaggedPointer operator.
         if Type::Is(&raw const output_type, Type::None_()) {
             // This is an impossible value; it should not be used at runtime.
-            return TFGraph::NewNode_Node_ptr(
+            return TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                 MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
                 CommonOperatorBuilder::DeadValue(
                     MachineGraph::common(Self::jsgraph(this) as *const MachineGraph),
@@ -561,7 +568,7 @@ impl RepresentationChanger {
                     deoptimize_reason::kNotABigInt,
                     &FeedbackSource::new(),
                 );
-                return TFGraph::NewNode_Node_ptr(
+                return TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                     MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
                     CommonOperatorBuilder::DeadValue(
                         MachineGraph::common(Self::jsgraph(this) as *const MachineGraph),
@@ -594,7 +601,7 @@ impl RepresentationChanger {
             if Type::Is(&raw const output_type, (*(*this).cache_).kSafeInteger) {
                 // int64 -> float64 -> tagged pointer
                 op = MachineOperatorBuilder::ChangeInt64ToFloat64(Self::machine(this));
-                node = TFGraph::NewNode_Node_ptr(
+                node = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                     MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
                     op,
                     node,
@@ -712,7 +719,7 @@ impl RepresentationChanger {
         // Select the correct X -> Tagged operator.
         let op: *const Operator = if Type::Is(&raw const output_type, Type::None_()) {
             // This is an impossible value; it should not be used at runtime.
-            return TFGraph::NewNode_Node_ptr(
+            return TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                 MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
                 CommonOperatorBuilder::DeadValue(
                     MachineGraph::common(Self::jsgraph(this) as *const MachineGraph),
@@ -821,7 +828,11 @@ impl RepresentationChanger {
         } else {
             return Self::TypeError(this, node, output_rep, output_type, machine_representation::kTagged);
         };
-        TFGraph::NewNode_Node_ptr(MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph), op, node)
+        TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
+            op,
+            node,
+        )
     }
 
     pub unsafe fn GetFloat16RawBitsRepresentationFor(
@@ -840,7 +851,11 @@ impl RepresentationChanger {
             IrOpcode::kFloat64Constant => {
                 return MachineGraph::Uint32Constant(
                     Self::jsgraph(this) as *mut MachineGraph,
-                    DoubleToFloat16(Float64::get_scalar(OpParameter_Float64(Node::op(node)))) as u32,
+                    DoubleToFloat16(Float64::get_scalar(OpParameter::<
+                        Float64,
+                        compiler_OpEqualTo_686cf<Float64>,
+                        compiler_OpHash_b52b5<Float64>,
+                    >(Node::op(node)))) as u32,
                 );
             }
             IrOpcode::kNumberConstant | IrOpcode::kInt32Constant | IrOpcode::kFloat32Constant => {
@@ -850,7 +865,7 @@ impl RepresentationChanger {
         }
         // This is an impossible value; it should not be used at runtime.
         if Type::Is(&raw const output_type, Type::None_()) {
-            return TFGraph::NewNode_Node_ptr(
+            return TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                 MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
                 CommonOperatorBuilder::DeadValue(
                     MachineGraph::common(Self::jsgraph(this) as *const MachineGraph),
@@ -862,7 +877,7 @@ impl RepresentationChanger {
         }
         // Insert a float64 -> float16 node.
         if MachineOperatorBuilder::TruncateFloat64ToFloat16RawBits(Self::machine(this)).IsSupported() {
-            TFGraph::NewNode_Node_ptr(
+            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                 MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
                 MachineOperatorBuilder::TruncateFloat64ToFloat16RawBits(Self::machine(this)).op(),
                 node,
@@ -884,7 +899,7 @@ impl RepresentationChanger {
             IrOpcode::kNumberConstant => {
                 return MachineGraph::Float32Constant(
                     Self::jsgraph(this) as *mut MachineGraph,
-                    DoubleToFloat32(*OpParameter_f64(Node::op(node))),
+                    DoubleToFloat32(*OpParameter::<f64, OpEqualTo_f64, OpHash_f64>(Node::op(node))),
                 );
             }
             IrOpcode::kInt32Constant | IrOpcode::kFloat64Constant | IrOpcode::kFloat32Constant => {
@@ -896,7 +911,7 @@ impl RepresentationChanger {
         let mut op: *const Operator = std::ptr::null::<Operator>();
         if Type::Is(&raw const output_type, Type::None_()) {
             // This is an impossible value; it should not be used at runtime.
-            return TFGraph::NewNode_Node_ptr(
+            return TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                 MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
                 CommonOperatorBuilder::DeadValue(
                     MachineGraph::common(Self::jsgraph(this) as *const MachineGraph),
@@ -909,7 +924,7 @@ impl RepresentationChanger {
             if Type::Is(&raw const output_type, Type::Signed32()) {
                 // int32 -> float64 -> float32
                 op = MachineOperatorBuilder::ChangeInt32ToFloat64(Self::machine(this));
-                node = TFGraph::NewNode_Node_ptr(
+                node = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                     MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
                     op,
                     node,
@@ -918,7 +933,7 @@ impl RepresentationChanger {
             } else if Type::Is(&raw const output_type, Type::Unsigned32()) || truncation.IsUsedAsWord32() {
                 // uint32 -> float64 -> float32
                 op = MachineOperatorBuilder::ChangeUint32ToFloat64(Self::machine(this));
-                node = TFGraph::NewNode_Node_ptr(
+                node = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                     MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
                     op,
                     node,
@@ -933,7 +948,7 @@ impl RepresentationChanger {
                 } else {
                     op = SimplifiedOperatorBuilder::TruncateTaggedToFloat64(Self::simplified(this));
                 }
-                node = TFGraph::NewNode_Node_ptr(
+                node = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                     MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
                     op,
                     node,
@@ -946,7 +961,7 @@ impl RepresentationChanger {
             if Type::Is(&raw const output_type, (*(*this).cache_).kSafeInteger) {
                 // int64 -> float64 -> float32
                 op = MachineOperatorBuilder::ChangeInt64ToFloat64(Self::machine(this));
-                node = TFGraph::NewNode_Node_ptr(
+                node = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                     MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
                     op,
                     node,
@@ -957,7 +972,11 @@ impl RepresentationChanger {
         if op.is_null() {
             return Self::TypeError(this, node, output_rep, output_type, machine_representation::kFloat32);
         }
-        TFGraph::NewNode_Node_ptr(MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph), op, node)
+        TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
+            op,
+            node,
+        )
     }
 
     pub unsafe fn GetFloat64RepresentationFor(
@@ -968,8 +987,8 @@ impl RepresentationChanger {
         use_node: *mut Node,
         use_info: UseInfo,
     ) -> *mut Node {
-        let m = NumberMatcher::new(node);
-        if ValueMatcher_f64_23::HasResolvedValue(&raw const m.base) {
+        let m = FloatMatcher::<f64, 23>::compiler_new_Node_ptr_1260b(node);
+        if ValueMatcher::<f64, 23>::compiler_HasResolvedValue_const_eb855(&raw const m.base) {
             match UseInfo::type_check(&raw const use_info) {
                 type_check_kind::kNone
                 | type_check_kind::kNumber
@@ -977,7 +996,7 @@ impl RepresentationChanger {
                 | type_check_kind::kNumberOrOddball => {
                     return MachineGraph::Float64Constant(
                         Self::jsgraph(this) as *mut MachineGraph,
-                        *ValueMatcher_f64_23::ResolvedValue(&raw const m.base),
+                        *ValueMatcher::<f64, 23>::compiler_ResolvedValue_const_3004d(&raw const m.base),
                     );
                 }
                 type_check_kind::kBigInt
@@ -995,8 +1014,8 @@ impl RepresentationChanger {
         let hm = HeapObjectMatcher::new(node);
         if HeapObjectMatcher::Is(
             &raw const hm,
-            &Handle_HeapObject::new_TheHole(FactoryBase_Factory::the_hole_value(
-                Self::factory(this) as *mut FactoryBase_Factory
+            &Handle::<HeapObject>::new_T_172::<TheHole>(FactoryBase::<Factory>::internal_the_hole_value_53af7(
+                Self::factory(this) as *mut FactoryBase<Factory>,
             )),
         ) {
             return MachineGraph::Float64Constant_Float64(
@@ -1008,7 +1027,7 @@ impl RepresentationChanger {
         let mut op: *const Operator = std::ptr::null::<Operator>();
         if Type::Is(&raw const output_type, Type::None_()) {
             // This is an impossible value; it should not be used at runtime.
-            return TFGraph::NewNode_Node_ptr(
+            return TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                 MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
                 CommonOperatorBuilder::DeadValue(
                     MachineGraph::common(Self::jsgraph(this) as *const MachineGraph),
@@ -1051,7 +1070,7 @@ impl RepresentationChanger {
                     deoptimize_reason::kNotAHeapNumber,
                     &FeedbackSource::new(),
                 );
-                return TFGraph::NewNode_Node_ptr(
+                return TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                     MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
                     CommonOperatorBuilder::DeadValue(
                         MachineGraph::common(Self::jsgraph(this) as *const MachineGraph),
@@ -1084,7 +1103,7 @@ impl RepresentationChanger {
                         },
                         &FeedbackSource::new(),
                     );
-                    return TFGraph::NewNode_Node_ptr(
+                    return TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                         MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
                         CommonOperatorBuilder::DeadValue(
                             MachineGraph::common(Self::jsgraph(this) as *const MachineGraph),
@@ -1187,7 +1206,7 @@ impl RepresentationChanger {
             effect,
             control,
         );
-        let unreachable: *mut Node = effect;
+        let unreachable = effect;
         NodeProperties::ReplaceEffectInput(node, effect, 0);
         unreachable
     }
@@ -1209,7 +1228,7 @@ impl RepresentationChanger {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             IrOpcode::kNumberConstant => {
-                let fv = *OpParameter_f64(Node::op(node));
+                let fv = *OpParameter::<f64, OpEqualTo_f64, OpHash_f64>(Node::op(node));
                 if UseInfo::type_check(&raw const use_info) == type_check_kind::kNone
                     || ((UseInfo::type_check(&raw const use_info) == type_check_kind::kSignedSmall
                         || UseInfo::type_check(&raw const use_info) == type_check_kind::kSigned32
@@ -1232,7 +1251,7 @@ impl RepresentationChanger {
         let mut op: *const Operator = std::ptr::null::<Operator>();
         if Type::Is(&raw const output_type, Type::None_()) {
             // This is an impossible value; it should not be used at runtime.
-            return TFGraph::NewNode_Node_ptr(
+            return TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                 MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
                 CommonOperatorBuilder::DeadValue(
                     MachineGraph::common(Self::jsgraph(this) as *const MachineGraph),
@@ -1266,7 +1285,7 @@ impl RepresentationChanger {
                 rt::check!(_cmp, V8_Fatal, c"use_info.type_check() != TypeCheckKind::kNumberOrOddball");
                 let unreachable =
                     Self::InsertUnconditionalDeopt(this, use_node, deoptimize_reason::kNotASmi, &FeedbackSource::new());
-                return TFGraph::NewNode_Node_ptr(
+                return TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                     MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
                     CommonOperatorBuilder::DeadValue(
                         MachineGraph::common(Self::jsgraph(this) as *const MachineGraph),
@@ -1443,7 +1462,7 @@ impl RepresentationChanger {
                 || UseInfo::type_check(&raw const use_info) == type_check_kind::kSigned32
                 || UseInfo::type_check(&raw const use_info) == type_check_kind::kArrayIndex
             {
-                let identify_zeros: bool = UseInfo::truncation(&raw const use_info).IdentifiesZeroAndMinusZero();
+                let identify_zeros = UseInfo::truncation(&raw const use_info).IdentifiesZeroAndMinusZero();
                 if Type::Is(&raw const output_type, Type::Signed32())
                     || (identify_zeros && Type::Is(&raw const output_type, Type::Signed32OrMinusZero()))
                 {
@@ -1522,7 +1541,11 @@ impl RepresentationChanger {
             NodeProperties::ReplaceEffectInput(use_node, conversion, 0);
             return conversion;
         }
-        TFGraph::NewNode_Node_ptr(MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph), op, node)
+        TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
+            op,
+            node,
+        )
     }
 
     pub unsafe fn GetBitRepresentationFor(
@@ -1537,8 +1560,8 @@ impl RepresentationChanger {
                 let m = HeapObjectMatcher::new(node);
                 if HeapObjectMatcher::Is(
                     &raw const m,
-                    &Handle_HeapObject::new_False(FactoryBase_Factory::false_value(
-                        Self::factory(this) as *mut FactoryBase_Factory
+                    &Handle::<HeapObject>::new_T_172::<False>(FactoryBase::<Factory>::internal_false_value_4ebcb(
+                        Self::factory(this) as *mut FactoryBase<Factory>,
                     )),
                 ) {
                     return Self::InsertTypeOverrideForVerifier(
@@ -1552,8 +1575,8 @@ impl RepresentationChanger {
                     );
                 } else if HeapObjectMatcher::Is(
                     &raw const m,
-                    &Handle_HeapObject::new_True(FactoryBase_Factory::true_value(
-                        Self::factory(this) as *mut FactoryBase_Factory
+                    &Handle::<HeapObject>::new_T_172::<True>(FactoryBase::<Factory>::internal_true_value_175bd(
+                        Self::factory(this) as *mut FactoryBase<Factory>,
                     )),
                 ) {
                     return Self::InsertTypeOverrideForVerifier(
@@ -1572,7 +1595,7 @@ impl RepresentationChanger {
         // Select the correct X -> Bit operator.
         let op: *const Operator = if Type::Is(&raw const output_type, Type::None_()) {
             // This is an impossible value; it should not be used at runtime.
-            return TFGraph::NewNode_Node_ptr(
+            return TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                 MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
                 CommonOperatorBuilder::DeadValue(
                     MachineGraph::common(Self::jsgraph(this) as *const MachineGraph),
@@ -1635,7 +1658,7 @@ impl RepresentationChanger {
                 MachineGraph::Int32Constant(Self::jsgraph(this) as *mut MachineGraph, 0),
             );
         } else if output_rep == machine_representation::kFloat32 {
-            node = TFGraph::NewNode_Node_ptr(
+            node = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                 MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
                 MachineOperatorBuilder::Float32Abs(Self::machine(this)),
                 node,
@@ -1647,7 +1670,7 @@ impl RepresentationChanger {
                 node,
             );
         } else if output_rep == machine_representation::kFloat64 {
-            node = TFGraph::NewNode_Node_ptr(
+            node = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                 MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
                 MachineOperatorBuilder::Float64Abs(Self::machine(this)),
                 node,
@@ -1661,7 +1684,11 @@ impl RepresentationChanger {
         } else {
             return Self::TypeError(this, node, output_rep, output_type, machine_representation::kBit);
         };
-        TFGraph::NewNode_Node_ptr(MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph), op, node)
+        TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
+            op,
+            node,
+        )
     }
 
     pub unsafe fn GetWord64RepresentationFor(
@@ -1682,7 +1709,7 @@ impl RepresentationChanger {
             }
             IrOpcode::kNumberConstant => 'switch: {
                 if !TypeCheckIsBigInt(UseInfo::type_check(&raw const use_info)) {
-                    let fv = *OpParameter_f64(Node::op(node));
+                    let fv = *OpParameter::<f64, OpEqualTo_f64, OpHash_f64>(Node::op(node));
                     if UseInfo::type_check(&raw const use_info) == type_check_kind::kUnsigned64 {
                         if IsValueInRangeForNumericType_usize_f64(fv) {
                             let uv: usize = rt::f64_to_usize(fv);
@@ -1717,7 +1744,7 @@ impl RepresentationChanger {
                                         deoptimize_reason::kNotAdditiveSafeInteger,
                                         UseInfo::feedback(&raw const use_info),
                                     );
-                                    return TFGraph::NewNode_Node_ptr(
+                                    return TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                                         MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
                                         CommonOperatorBuilder::DeadValue(
                                             MachineGraph::common(Self::jsgraph(this) as *const MachineGraph),
@@ -1739,7 +1766,7 @@ impl RepresentationChanger {
             }
             IrOpcode::kHeapConstant => {
                 let m = HeapObjectMatcher::new(node);
-                if ValueMatcher_Handle_HeapObject_25::HasResolvedValue(&raw const m.base)
+                if ValueMatcher_Handle_HeapObject_25::compiler_HasResolvedValue_const_eb855(&raw const m.base)
                     && ObjectRef::IsBigInt(&HeapObjectMatcher::Ref(&raw const m, (*this).broker_).base)
                     && (Is64() && UseInfo::truncation(&raw const use_info).IsUsedAsWord64())
                 {
@@ -1765,7 +1792,7 @@ impl RepresentationChanger {
                     deoptimize_reason::kNotABigInt,
                     UseInfo::feedback(&raw const use_info),
                 );
-                return TFGraph::NewNode_Node_ptr(
+                return TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                     MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
                     CommonOperatorBuilder::DeadValue(
                         MachineGraph::common(Self::jsgraph(this) as *const MachineGraph),
@@ -1779,7 +1806,7 @@ impl RepresentationChanger {
         // Select the correct X -> Word64 operator.
         let op: *const Operator = if Type::Is(&raw const output_type, Type::None_()) {
             // This is an impossible value; it should not be used at runtime.
-            return TFGraph::NewNode_Node_ptr(
+            return TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                 MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
                 CommonOperatorBuilder::DeadValue(
                     MachineGraph::common(Self::jsgraph(this) as *const MachineGraph),
@@ -1810,7 +1837,7 @@ impl RepresentationChanger {
             rt::check!(_cmp, V8_Fatal, c"use_info.type_check() != TypeCheckKind::kBigInt64");
             let unreachable =
                 Self::InsertUnconditionalDeopt(this, use_node, deoptimize_reason::kNotASmi, &FeedbackSource::new());
-            return TFGraph::NewNode_Node_ptr(
+            return TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                 MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
                 CommonOperatorBuilder::DeadValue(
                     MachineGraph::common(Self::jsgraph(this) as *const MachineGraph),
@@ -1852,7 +1879,7 @@ impl RepresentationChanger {
                     deoptimize_reason::kNotAdditiveSafeInteger,
                     UseInfo::feedback(&raw const use_info),
                 );
-                return TFGraph::NewNode_Node_ptr(
+                return TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                     MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
                     CommonOperatorBuilder::DeadValue(
                         MachineGraph::common(Self::jsgraph(this) as *const MachineGraph),
@@ -2115,7 +2142,7 @@ impl RepresentationChanger {
                         deoptimize_reason::kNotABigInt,
                         UseInfo::feedback(&raw const use_info),
                     );
-                    return TFGraph::NewNode_Node_ptr(
+                    return TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                         MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
                         CommonOperatorBuilder::DeadValue(
                             MachineGraph::common(Self::jsgraph(this) as *const MachineGraph),
@@ -2407,11 +2434,11 @@ impl RepresentationChanger {
                     rt::va!(
                         Node::id(node),
                         Operator::mnemonic(Node::op(node)),
-                        string::c_str({
+                        string::__Cr_c_str_const_e0295({
                             ostringstream::str__const(t_1.p(), out_str);
                             t_1.live()
                         }),
-                        string::c_str({
+                        string::__Cr_c_str_const_e0295({
                             ostringstream::str__const(t_2.p(), use_str);
                             t_2.live()
                         })
@@ -2423,7 +2450,7 @@ impl RepresentationChanger {
     }
 
     pub unsafe fn InsertChangeBitToTagged(this: *mut Self, node: *mut Node) -> *mut Node {
-        TFGraph::NewNode_Node_ptr(
+        TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
             SimplifiedOperatorBuilder::ChangeBitToTagged(Self::simplified(this)),
             node,
@@ -2431,7 +2458,7 @@ impl RepresentationChanger {
     }
 
     pub unsafe fn InsertChangeFloat32ToFloat64(this: *mut Self, node: *mut Node) -> *mut Node {
-        TFGraph::NewNode_Node_ptr(
+        TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
             MachineOperatorBuilder::ChangeFloat32ToFloat64(Self::machine(this)),
             node,
@@ -2439,7 +2466,7 @@ impl RepresentationChanger {
     }
 
     pub unsafe fn InsertChangeFloat64ToUint32(this: *mut Self, node: *mut Node) -> *mut Node {
-        TFGraph::NewNode_Node_ptr(
+        TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
             MachineOperatorBuilder::ChangeFloat64ToUint32(Self::machine(this)),
             node,
@@ -2447,7 +2474,7 @@ impl RepresentationChanger {
     }
 
     pub unsafe fn InsertChangeFloat64ToInt32(this: *mut Self, node: *mut Node) -> *mut Node {
-        TFGraph::NewNode_Node_ptr(
+        TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
             MachineOperatorBuilder::ChangeFloat64ToInt32(Self::machine(this)),
             node,
@@ -2455,7 +2482,7 @@ impl RepresentationChanger {
     }
 
     pub unsafe fn InsertChangeInt32ToFloat64(this: *mut Self, node: *mut Node) -> *mut Node {
-        TFGraph::NewNode_Node_ptr(
+        TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
             MachineOperatorBuilder::ChangeInt32ToFloat64(Self::machine(this)),
             node,
@@ -2463,7 +2490,7 @@ impl RepresentationChanger {
     }
 
     pub unsafe fn InsertChangeTaggedSignedToInt32(this: *mut Self, node: *mut Node) -> *mut Node {
-        TFGraph::NewNode_Node_ptr(
+        TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
             SimplifiedOperatorBuilder::ChangeTaggedSignedToInt32(Self::simplified(this)),
             node,
@@ -2471,7 +2498,7 @@ impl RepresentationChanger {
     }
 
     pub unsafe fn InsertChangeTaggedToFloat64(this: *mut Self, node: *mut Node) -> *mut Node {
-        TFGraph::NewNode_Node_ptr(
+        TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
             SimplifiedOperatorBuilder::ChangeTaggedToFloat64(Self::simplified(this)),
             node,
@@ -2479,7 +2506,7 @@ impl RepresentationChanger {
     }
 
     pub unsafe fn InsertChangeUint32ToFloat64(this: *mut Self, node: *mut Node) -> *mut Node {
-        TFGraph::NewNode_Node_ptr(
+        TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
             MachineOperatorBuilder::ChangeUint32ToFloat64(Self::machine(this)),
             node,
@@ -2487,7 +2514,7 @@ impl RepresentationChanger {
     }
 
     pub unsafe fn InsertTruncateInt64ToInt32(this: *mut Self, node: *mut Node) -> *mut Node {
-        TFGraph::NewNode_Node_ptr(
+        TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
             MachineOperatorBuilder::TruncateInt64ToInt32(Self::machine(this)),
             node,
@@ -2510,8 +2537,8 @@ impl RepresentationChanger {
     }
 
     pub unsafe fn Ieee754Fp16RawBitsToFp32RawBitsCode(this: *mut Self) -> *mut Node {
-        if !(*this).ieee754_fp16_raw_bits_to_fp32_raw_bits_code_.is_set() {
-            SetOncePointer_Node::set(
+        if !(*this).ieee754_fp16_raw_bits_to_fp32_raw_bits_code_.internal_is_set_const_c61d0() {
+            SetOncePointer::<Node, *mut Node>::set(
                 &raw mut (*this).ieee754_fp16_raw_bits_to_fp32_raw_bits_code_,
                 MachineGraph::ExternalConstant_ExternalReference(
                     Self::jsgraph(this) as *mut MachineGraph,
@@ -2523,8 +2550,8 @@ impl RepresentationChanger {
     }
 
     pub unsafe fn Ieee754Fp64ToFp16RawBitsCode(this: *mut Self) -> *mut Node {
-        if !(*this).ieee754_fp64_to_fp16_raw_bits_code_.is_set() {
-            SetOncePointer_Node::set(
+        if !(*this).ieee754_fp64_to_fp16_raw_bits_code_.internal_is_set_const_c61d0() {
+            SetOncePointer::<Node, *mut Node>::set(
                 &raw mut (*this).ieee754_fp64_to_fp16_raw_bits_code_,
                 MachineGraph::ExternalConstant_ExternalReference(
                     Self::jsgraph(this) as *mut MachineGraph,
@@ -2536,18 +2563,18 @@ impl RepresentationChanger {
     }
 
     pub unsafe fn Ieee754Fp16RawBitsToFp32RawBitsOperator(this: *mut Self) -> *const Operator {
-        if !(*this).ieee754_fp16_raw_bits_to_fp32_raw_bits_operator_.is_set() {
+        if !(*this).ieee754_fp16_raw_bits_to_fp32_raw_bits_operator_.internal_is_set_const_6db27() {
             let graph_zone = MachineGraph::zone(Self::jsgraph(this) as *const MachineGraph);
-            let mut builder = SignatureBuilder_MachineSignature_MachineType::new_Zone(graph_zone, 1, 1);
+            let mut builder = SignatureBuilder_MachineSignature_MachineType::new(graph_zone, 1, 1);
             SignatureBuilder_MachineSignature_MachineType::AddReturn(&raw mut builder, MachineType::Uint32());
             SignatureBuilder_MachineSignature_MachineType::AddParam(&raw mut builder, MachineType::Uint32());
             let desc = Linkage::GetSimplifiedCDescriptor(
                 graph_zone,
                 SignatureBuilder_MachineSignature_MachineType::Get(&raw const builder),
-                base_Flags_Flag_u32_e813d::new_Flag(CallDescriptor::kNoFlags),
-                Flags_Property_u8::new_Property(Operator::kPure),
+                Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+                Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
             );
-            SetOncePointer_const_Operator::set(
+            SetOncePointer::<Operator, *const Operator>::set(
                 &raw mut (*this).ieee754_fp16_raw_bits_to_fp32_raw_bits_operator_,
                 CommonOperatorBuilder::Call(MachineGraph::common(Self::jsgraph(this) as *const MachineGraph), desc),
             );
@@ -2556,18 +2583,18 @@ impl RepresentationChanger {
     }
 
     pub unsafe fn Ieee754Fp64ToFp16RawBitsOperator(this: *mut Self) -> *const Operator {
-        if !(*this).ieee754_fp64_to_fp16_raw_bits_operator_.is_set() {
+        if !(*this).ieee754_fp64_to_fp16_raw_bits_operator_.internal_is_set_const_6db27() {
             let graph_zone = MachineGraph::zone(Self::jsgraph(this) as *const MachineGraph);
-            let mut builder = SignatureBuilder_MachineSignature_MachineType::new_Zone(graph_zone, 1, 1);
+            let mut builder = SignatureBuilder_MachineSignature_MachineType::new(graph_zone, 1, 1);
             SignatureBuilder_MachineSignature_MachineType::AddReturn(&raw mut builder, MachineType::Uint32());
             SignatureBuilder_MachineSignature_MachineType::AddParam(&raw mut builder, MachineType::Float64());
-            let desc: *mut CallDescriptor = Linkage::GetSimplifiedCDescriptor(
+            let desc = Linkage::GetSimplifiedCDescriptor(
                 graph_zone,
                 SignatureBuilder_MachineSignature_MachineType::Get(&raw const builder),
-                base_Flags_Flag_u32_e813d::new_Flag(CallDescriptor::kNoFlags),
-                Flags_Property_u8::new_Property(Operator::kPure),
+                Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+                Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
             );
-            SetOncePointer_const_Operator::set(
+            SetOncePointer::<Operator, *const Operator>::set(
                 &raw mut (*this).ieee754_fp64_to_fp16_raw_bits_operator_,
                 CommonOperatorBuilder::Call(MachineGraph::common(Self::jsgraph(this) as *const MachineGraph), desc),
             );
@@ -2587,7 +2614,7 @@ impl RepresentationChanger {
         );
         Self::InsertChangeFloat32ToFloat64(
             this,
-            TFGraph::NewNode_Node_ptr(
+            TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                 MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
                 MachineOperatorBuilder::BitcastInt32ToFloat32(Self::machine(this)),
                 float32_raw_bits,
@@ -2608,12 +2635,12 @@ impl RepresentationChanger {
 
     pub unsafe fn InsertTypeOverrideForVerifier(this: *mut Self, type_: *const Type, mut node: *mut Node) -> *mut Node {
         if Self::verification_enabled(this) {
-            node = TFGraph::NewNode_Node_ptr(
+            node = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
                 MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
                 CommonOperatorBuilder::SLVerifierHint(
                     MachineGraph::common(Self::jsgraph(this) as *const MachineGraph),
                     std::ptr::null::<Operator>(),
-                    &__Cr_optional_Type_d4014::new_Type_ref_0(*type_),
+                    &__Cr_optional_15d95::<Type>::__Cr_new_T_389_124fd(*type_),
                 ),
                 node,
             );
@@ -2637,10 +2664,10 @@ pub struct RepresentationChanger {
     pub verifier_: *mut SimplifiedLoweringVerifier,
     pub testing_type_errors_: bool,
     pub type_error_: bool,
-    pub ieee754_fp16_raw_bits_to_fp32_raw_bits_code_: SetOncePointer_Node,
-    pub ieee754_fp64_to_fp16_raw_bits_code_: SetOncePointer_Node,
-    pub ieee754_fp16_raw_bits_to_fp32_raw_bits_operator_: SetOncePointer_const_Operator,
-    pub ieee754_fp64_to_fp16_raw_bits_operator_: SetOncePointer_const_Operator,
+    pub ieee754_fp16_raw_bits_to_fp32_raw_bits_code_: SetOncePointer<Node, *mut Node>,
+    pub ieee754_fp64_to_fp16_raw_bits_code_: SetOncePointer<Node, *mut Node>,
+    pub ieee754_fp16_raw_bits_to_fp32_raw_bits_operator_: SetOncePointer<Operator, *const Operator>,
+    pub ieee754_fp64_to_fp16_raw_bits_operator_: SetOncePointer<Operator, *const Operator>,
 }
 
 impl RepresentationChanger {

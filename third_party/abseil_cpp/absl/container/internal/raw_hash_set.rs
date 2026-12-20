@@ -160,20 +160,33 @@
 
 use crate::imports::{RawLog_31c60, RawLog_41f1a};
 use crate::lib::__bit::countl::countl_zero_usize;
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__utility::pair::pair_FindInfo_687e;
-use crate::lib::__utility::swap::swap_const_void_ptr;
+use crate::lib::__functional::operations::__Cr_equal_to_7c429;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__utility::pair::pair;
+use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
+use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
+use crate::lib::__vector::vector::{__Cr_vector_a38e9, vector_JsType, vector__ConstructTransaction, vector_i32, vector_u16};
+use crate::lib::string::string;
+use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::base::internal::endian::{Load64, Store64};
 use crate::lib::third_party::abseil_cpp::absl::base::internal::unaligned_access::{UnalignedLoad64, UnalignedStore64};
 use crate::lib::third_party::abseil_cpp::absl::base::log_severity::log_severity;
 use crate::lib::third_party::abseil_cpp::absl::base::macros::HardeningAbort;
+use crate::lib::third_party::abseil_cpp::absl::base::prefetch::PrefetchToLocalCache;
 use crate::lib::third_party::abseil_cpp::absl::functional::function_ref::{
     absl_FunctionRef_fn_22b1b, absl_FunctionRef_fn_280ac,
 };
-use crate::lib::tuple::{tie_FindInfo_e5b3, tuple_FindInfo_ref_e4d3};
+use crate::lib::tuple::{__Cr_tuple_39ed7, __Cr_tuple_ae173, tie_FindInfo_e5b3, tuple_FindInfo_ref_e4d3};
+use crate::src::base::hashing::hash;
+use crate::src::common::globals::WasmCodePointer;
+use crate::third_party::abseil_cpp::absl::container::internal::common_policy_traits::common_policy_traits;
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    Allocate_8_allocator_i8, Deallocate_8_allocator_i8, HashtableSooCapacity, HashtableTypeInfo,
+    AlignedType, Allocate, Deallocate, EqualElement, EqualElement_i32_equal_to_i32, EqualElement_u32_equal_to_u32,
+    EqualElement_usize_equal_to_usize, HashElement, HashElement_Hash_i32_1_0, HashElement_Hash_u32_1_0,
+    HashElement_Hash_usize_1_0, HashtableSooCapacity, HashtableTypeInfo, map_slot_type,
 };
+use crate::third_party::abseil_cpp::absl::container::internal::hash_policy_traits::hash_policy_traits;
 use crate::third_party::abseil_cpp::absl::container::internal::hashtable_control_bytes::{
     BitMask_u32_16, BitMask_usize_8_3, GroupPortableImpl, GroupSse2Impl, IsDeleted, IsEmpty, IsEmptyOrDeleted, IsFull,
     NonIterableBitMask_u32_16, TrailingZeros_usize, ctrl_t, ctrl_t_, op_ne, op_ne_BitMask_usize_8_3_ref,
@@ -185,6 +198,166 @@ use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set_resi
     ProbedItem16Bytes, ProbedItem4Bytes, ProbedItem8Bytes,
 };
 use crate::third_party::abseil_cpp::absl::hash::hash::HashOf_usize;
+use crate::third_party::abseil_cpp::absl::hash::internal::hash::Hash;
+#[cfg(feature = "redline")]
+use crate::experimental::redline::fast::ast::{Identifier, Node};
+#[cfg(feature = "redline")]
+use crate::experimental::redline::fast::scope::{Binding, Scope};
+#[cfg(feature = "redline")]
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::container_internal_HashElement_Hash_1_0_fd2cf;
+#[cfg(feature = "torque_base")]
+use crate::lib::__utility::pair::pair_61bd;
+#[cfg(feature = "torque_base")]
+use crate::src::base::hashing::hash_pair_usize_Symbol_ptr;
+#[cfg(feature = "torque_base")]
+use crate::src::torque::earley_parser::Item;
+#[cfg(feature = "torque_base")]
+use crate::third_party::abseil_cpp::absl::container::node_hash_map::NodeHashMapPolicy_5927;
+#[cfg(feature = "torque_base")]
+use crate::third_party::abseil_cpp::absl::container::node_hash_set::NodeHashSetPolicy_Item;
+#[cfg(feature = "unittests")]
+use crate::lib::__memory::unique_ptr::unique_ptr_MoveOnlyAny;
+#[cfg(feature = "unittests")]
+use crate::lib::__vector::vector::vector_ASTNode_ptr;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::profiler::heap_snapshot_scopes_unittest::{SnapshotScopeId, SnapshotSourceScopeData};
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::DictionaryEntry;
+#[cfg(feature = "unittests")]
+use crate::third_party::re2::src::re2::dfa::{DFA_State, DFA_StateEqual, DFA_StateHash};
+#[cfg(feature = "unittests")]
+use crate::third_party::re2::src::re2::prefilter::Prefilter;
+#[cfg(feature = "unittests")]
+use crate::third_party::re2::src::re2::prefilter_tree::{PrefilterTree_PrefilterEqual, PrefilterTree_PrefilterHash};
+#[cfg(feature = "unittests")]
+use crate::third_party::re2::src::re2::regexp::Regexp;
+#[cfg(feature = "v8")]
+use crate::include::cppgc::trace_trait::TraceDescriptor;
+#[cfg(feature = "v8")]
+use crate::lib::__functional::operations::equal_to_pair_OpIndex_i32;
+#[cfg(feature = "v8")]
+use crate::lib::__memory::allocator::allocator_9bdd;
+#[cfg(feature = "v8")]
+use crate::lib::__memory::unique_ptr::unique_ptr_TypedSlots;
+#[cfg(feature = "v8")]
+use crate::lib::__utility::pair::{
+    pair_1028, pair_BasicBlock_ptr_MaybeSnapshot, pair_DeoptFrame_ptr_pair_Register_i32, pair_NodeBase_ptr_Snapshot,
+    pair_const_BlockIndex_035c, pair_const_OpIndex_ZoneVector_OpIndex, pair_const_V_String__c781, pair_const_i32_9ae8,
+};
+#[cfg(feature = "v8")]
+use crate::lib::__vector::vector::{vector_PooledPage, vector_PooledVirtualMemory};
+#[cfg(feature = "v8")]
+use crate::src::ast::ast_value_factory::AstRawString;
+#[cfg(feature = "v8")]
+use crate::src::base::small_vector::SmallVector_Tagged_HeapObject_1;
+#[cfg(feature = "v8")]
+use crate::src::codegen::source_position::SourcePosition;
+#[cfg(feature = "v8")]
+use crate::src::compiler::backend::instruction::Instruction;
+#[cfg(feature = "v8")]
+use crate::src::compiler::turboshaft::graph::Block;
+#[cfg(feature = "v8")]
+use crate::src::compiler::turboshaft::index::{BlockIndex, None_, OpIndex, V};
+#[cfg(feature = "v8")]
+use crate::src::compiler::turboshaft::late_load_elimination_reducer::{BaseData, MemoryAddress};
+#[cfg(feature = "v8")]
+use crate::src::compiler::turboshaft::operations::AllocateOp;
+#[cfg(feature = "v8")]
+use crate::src::compiler::turboshaft::snapshot_table::{
+    Key, SnapshotTableKey_MapMaskAndOr_NoKeyData, SnapshotTableKey_ValueNode_ptr_NoKeyData,
+    SnapshotTableKey_ValueType_NoKeyData, SnapshotTableKey_bool_NoKeyData,
+    turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776,
+};
+#[cfg(feature = "v8")]
+use crate::src::compiler::turboshaft::string_escape_analysis_reducer::StringEscapeAnalysisReducer_6c3f_Deduplicator;
+#[cfg(feature = "v8")]
+use crate::src::compiler::turboshaft::wasm_revec_reducer::PackNode;
+#[cfg(feature = "v8")]
+use crate::src::copies::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
+    DeallocateBackingArray_4_ZoneAllocator_i8, DeallocateBackingArray_4_allocator_i8,
+    DeallocateBackingArray_8_ZoneAllocator_i8, container_internal_AllocPolicy_S_kP_a8ac7,
+};
+#[cfg(feature = "v8")]
+use crate::src::execution::isolate::Isolate;
+#[cfg(feature = "v8")]
+use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
+#[cfg(feature = "v8")]
+use crate::src::heap::cppgc_internal::heap_page::BasePage;
+#[cfg(feature = "v8")]
+use crate::src::heap::cppgc_js::cpp_snapshot::CppGraphBuilderImpl_WrapperInfo;
+#[cfg(feature = "v8")]
+use crate::src::heap::mutable_page::{MutablePage, hash_MutablePage_ptr};
+#[cfg(feature = "v8")]
+use crate::src::heap::normal_page::NormalPage;
+#[cfg(feature = "v8")]
+use crate::src::maglev::maglev_basic_block::BasicBlock;
+#[cfg(feature = "v8")]
+use crate::src::maglev::maglev_code_generator::{
+    ParallelMoveResolver_GapMoveTargets, ParallelMoveResolver_Register_1_GapMoveTargets,
+};
+#[cfg(feature = "v8")]
+use crate::src::maglev::maglev_graph_labeller::MaglevGraphLabeller_NodeInfo;
+#[cfg(feature = "v8")]
+use crate::src::maglev::maglev_ir::{
+    DeoptFrame, InlinedAllocation, LoadTaggedField, NodeBase, Phi, ValueNode, VirtualObject,
+};
+#[cfg(feature = "v8")]
+use crate::src::maglev::maglev_regalloc::RegallocBlockInfo_RegallocLoopInfo;
+#[cfg(feature = "v8")]
+use crate::src::maglev::turbolev_escape_analysis::{CandidateStatus, ObjectField};
+#[cfg(feature = "v8")]
+use crate::src::objects::objects::{Object_Hasher, Object_KeyEqualSafe};
+#[cfg(feature = "v8")]
+use crate::src::objects::string::String_;
+#[cfg(feature = "v8")]
+use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_351e1, internal_Tagged_c3d49};
+#[cfg(feature = "v8")]
+use crate::src::objects::union::Union_JSObject_bc8a;
+#[cfg(feature = "v8")]
+use crate::src::profiler::heap_snapshot_generator::HeapEntry;
+#[cfg(feature = "v8")]
+use crate::src::wasm::turboshaft_graph_interface::TurboshaftGraphBuildingInterface_BlockPhis;
+#[cfg(feature = "v8")]
+use crate::src::zone::zone_allocator::{
+    ZoneAllocator, ZoneAllocator_1b93, ZoneAllocator_2516, ZoneAllocator_3338, ZoneAllocator_3628, ZoneAllocator_3672,
+    ZoneAllocator_40c4, ZoneAllocator_4cc7, ZoneAllocator_5449, ZoneAllocator_5e4d, ZoneAllocator_6244,
+    ZoneAllocator_6e76, ZoneAllocator_7189, ZoneAllocator_93c7, ZoneAllocator_9cbb, ZoneAllocator_eebc,
+    ZoneAllocator_f68d, ZoneAllocator_pair_const_AllocateOp_ptr_u32, ZoneAllocator_pair_const_AstRawString_ptr_i32,
+    ZoneAllocator_pair_const_Block_ptr_BlockPhis, ZoneAllocator_pair_const_ObjectField_Key,
+    ZoneAllocator_pair_const_OpIndex_BlockIndex, ZoneAllocator_pair_const_Phi_ptr_Phi_ptr,
+    ZoneAllocator_pair_const_ValueNode_ptr_isize, ZoneAllocator_pair_const_u32_u32,
+    internal_ZoneAllocator_pair_const_OpIndex_BaseData_9e3c9,
+};
+#[cfg(feature = "v8")]
+use crate::src::zone::zone_containers::ZoneVector_pair_Phi_ptr_Key;
+#[cfg(feature = "v8")]
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{
+    FlatHashMapPolicy, FlatHashMapPolicy_BasicBlock_ptr_MaybeSnapshot, FlatHashMapPolicy_BlockIndex_6995,
+    FlatHashMapPolicy_DeoptFrame_ptr_pair_Register_i32, FlatHashMapPolicy_NodeBase_ptr_Snapshot,
+    FlatHashMapPolicy_OpIndex_ZoneVector_OpIndex, FlatHashMapPolicy_V_String__6c52, FlatHashMapPolicy_i32_2a0c,
+    FlatHashMapPolicy_pair_OpIndex_i32_b5c0,
+};
+#[cfg(feature = "v8")]
+use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{
+    FlatHashSetPolicy, FlatHashSetPolicy_f50e, FlatHashSetPolicy_string_view, flat_hash_set_string_view_8258,
+};
+#[cfg(feature = "v8")]
+use crate::third_party::abseil_cpp::absl::container::internal::common::{CommonAccess, node_handle};
+#[cfg(feature = "v8")]
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
+    EqualElement_OpIndex_equal_to_OpIndex, EqualElement_mutrtcvoid_Eq, EqualElement_string_view_StringEq,
+    HashElement_Hash_OpIndex_1_0, HashElement_Hasher_0_8, HashElement_StringHash_1_0,
+    container_internal_HashElement_Hash_1_0_bc3d7, map_slot_type_BasicBlock_ptr_MaybeSnapshot,
+    map_slot_type_BlockIndex_f6c8, map_slot_type_DeoptFrame_ptr_pair_Register_i32, map_slot_type_NodeBase_ptr_Snapshot,
+    map_slot_type_OpIndex_ZoneVector_OpIndex, map_slot_type_V_String__7626, map_slot_type_i32_ec83,
+    map_slot_type_pair_OpIndex_i32_36c9,
+};
+#[cfg(feature = "v8")]
+use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::{
+    HashEq_Eq, HashEq_Hash, StringEq, StringHash,
+};
+#[cfg(feature = "v8")]
+use crate::third_party::abseil_cpp::absl::hash::internal::hash::Hash_pair_OpIndex_i32;
 
 pub static kDefaultIterSlot: rt::Global<i8> = rt::Global::zeroed();
 
@@ -282,7 +455,7 @@ pub unsafe fn probe_till_first_non_full_group(
 ) -> NonIterableBitMask_u32_16 {
     loop {
         let g = GroupSse2Impl::new(ctrl.add(probe_seq_16::offset(seq)));
-        let mask: NonIterableBitMask_u32_16 = g.MaskEmptyOrDeleted();
+        let mask = g.MaskEmptyOrDeleted();
         if mask.to_bool() {
             return mask;
         }
@@ -297,7 +470,7 @@ pub unsafe fn find_first_non_full_from_h1(cap: usize, ctrl: *const ctrl_t, h1: u
     }
     let mask = probe_till_first_non_full_group(ctrl, &raw mut seq, cap);
     FindInfo {
-        offset: probe_seq_16::offset_usize(&raw const seq, mask.LowestBitSet() as usize),
+        offset: probe_seq_16::offset_usize(&raw const seq, mask.container_internal_LowestBitSet_const_51005() as usize),
         probe_length: probe_seq_16::index(&raw const seq),
     }
 }
@@ -315,10 +488,13 @@ pub unsafe fn find_first_non_full(cap: usize, ctrl: *const ctrl_t, hash: usize) 
 
 // Same as `find_first_non_full`, but returns the mask corresponding to the
 // first group with a deleted or empty slot.
-pub unsafe fn find_first_non_full_group(common: CommonFields, hash: usize) -> pair_FindInfo_687e {
+pub unsafe fn find_first_non_full_group(
+    common: CommonFields,
+    hash: usize,
+) -> pair<FindInfo, NonIterableBitMask_u32_16> {
     let mut seq = probe_CommonFields_ref(common, hash);
     let mask = probe_till_first_non_full_group(common.control(), &raw mut seq, common.capacity());
-    pair_FindInfo_687e::new_e1ba(
+    pair::<FindInfo, NonIterableBitMask_u32_16>::__Cr_new_T_T_141_d5787(
         FindInfo { offset: probe_seq_16::offset(&raw const seq), probe_length: probe_seq_16::index(&raw const seq) },
         mask,
     )
@@ -342,34 +518,34 @@ pub unsafe fn local_IterateOverFullSlotsImpl_Lambda_CommonFields_ref_usize_Lambd
     slot_size: usize,
     cb: Copy__Lambda,
 ) {
-    let cap: usize = c.capacity();
+    let cap = c.capacity();
     let mut ctrl = c.control() as *const ctrl_t;
-    let mut slot: *mut rt::c_void = c.slot_array(cap);
+    let mut slot = c.slot_array(cap);
     if is_half_group(cap) {
         // Group starts from kSentinel slot, so indices in the mask will
         // be increased by 1.
-        let mask: BitMask_usize_8_3 = GroupPortableImpl::new(ctrl.add(cap)).MaskFull();
+        let mask = GroupPortableImpl::new(ctrl.add(cap)).MaskFull();
         ctrl = ctrl.sub(1);
         slot = PrevSlot(slot, slot_size);
-        let mut begin_1: BitMask_usize_8_3 = mask.begin();
-        let end_1: BitMask_usize_8_3 = mask.end();
+        let mut begin_1 = mask.begin();
+        let end_1 = mask.container_internal_end_const_905e5();
         while op_ne_BitMask_usize_8_3_ref(begin_1, end_1) {
-            let i: u32 = begin_1.op_deref();
+            let i = begin_1.container_internal_op_deref_const_6c724();
             Copy__Lambda::call(&raw const cb, ctrl.offset(i as isize), SlotAddress(slot, i as usize, slot_size));
-            BitMask_usize_8_3::op_inc(&raw mut begin_1);
+            BitMask_usize_8_3::container_internal_op_inc_8bb74(&raw mut begin_1);
         }
         return;
     }
-    let mut remaining: usize = c.size();
+    let mut remaining = c.size();
     while remaining != 0 {
-        let range_2: BitMask_u32_16 = GroupSse2Impl::new(ctrl).MaskFull();
-        let mut begin_2: BitMask_u32_16 = range_2.begin();
-        let end_2: BitMask_u32_16 = range_2.end();
+        let range_2 = GroupSse2Impl::new(ctrl).MaskFull();
+        let mut begin_2 = range_2.begin();
+        let end_2 = range_2.container_internal_end_const_ddf3a();
         while op_ne(begin_2, end_2) {
-            let i: u32 = begin_2.op_deref();
+            let i = begin_2.container_internal_op_deref_const_a6164();
             Copy__Lambda::call(&raw const cb, ctrl.offset(i as isize), SlotAddress(slot, i as usize, slot_size));
             remaining = remaining.wrapping_sub(1);
-            BitMask_u32_16::op_inc(&raw mut begin_2);
+            BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_2);
         }
         ctrl = ctrl.add(GroupSse2Impl::kWidth);
         slot = NextSlot(slot, slot_size, GroupSse2Impl::kWidth);
@@ -381,34 +557,34 @@ pub unsafe fn local_IterateOverFullSlotsImpl_Lambda_CommonFields_ref_usize_Lambd
     slot_size: usize,
     cb: DestroySlots_Lambda,
 ) {
-    let cap: usize = c.capacity();
+    let cap = c.capacity();
     let mut ctrl = c.control() as *const ctrl_t;
-    let mut slot: *mut rt::c_void = c.slot_array(cap);
+    let mut slot = c.slot_array(cap);
     if is_half_group(cap) {
         // Group starts from kSentinel slot, so indices in the mask will
         // be increased by 1.
-        let mask: BitMask_usize_8_3 = GroupPortableImpl::new(ctrl.add(cap)).MaskFull();
+        let mask = GroupPortableImpl::new(ctrl.add(cap)).MaskFull();
         ctrl = ctrl.sub(1);
         slot = PrevSlot(slot, slot_size);
-        let mut begin_1: BitMask_usize_8_3 = mask.begin();
-        let end_1: BitMask_usize_8_3 = mask.end();
+        let mut begin_1 = mask.begin();
+        let end_1 = mask.container_internal_end_const_905e5();
         while op_ne_BitMask_usize_8_3_ref(begin_1, end_1) {
-            let i: u32 = begin_1.op_deref();
+            let i = begin_1.container_internal_op_deref_const_6c724();
             DestroySlots_Lambda::call(&raw const cb, ctrl.offset(i as isize), SlotAddress(slot, i as usize, slot_size));
-            BitMask_usize_8_3::op_inc(&raw mut begin_1);
+            BitMask_usize_8_3::container_internal_op_inc_8bb74(&raw mut begin_1);
         }
         return;
     }
-    let mut remaining: usize = c.size();
+    let mut remaining = c.size();
     while remaining != 0 {
-        let range_2: BitMask_u32_16 = GroupSse2Impl::new(ctrl).MaskFull();
-        let mut begin_2: BitMask_u32_16 = range_2.begin();
-        let end_2: BitMask_u32_16 = range_2.end();
+        let range_2 = GroupSse2Impl::new(ctrl).MaskFull();
+        let mut begin_2 = range_2.begin();
+        let end_2 = range_2.container_internal_end_const_ddf3a();
         while op_ne(begin_2, end_2) {
-            let i: u32 = begin_2.op_deref();
+            let i = begin_2.container_internal_op_deref_const_a6164();
             DestroySlots_Lambda::call(&raw const cb, ctrl.offset(i as isize), SlotAddress(slot, i as usize, slot_size));
             remaining = remaining.wrapping_sub(1);
-            BitMask_u32_16::op_inc(&raw mut begin_2);
+            BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_2);
         }
         ctrl = ctrl.add(GroupSse2Impl::kWidth);
         slot = NextSlot(slot, slot_size, GroupSse2Impl::kWidth);
@@ -420,34 +596,34 @@ pub unsafe fn IterateOverFullSlotsImpl_FunctionRef_fn(
     slot_size: usize,
     cb: absl_FunctionRef_fn_22b1b,
 ) {
-    let cap: usize = c.capacity();
+    let cap = c.capacity();
     let mut ctrl = c.control() as *const ctrl_t;
-    let mut slot: *mut rt::c_void = c.slot_array(cap);
+    let mut slot = c.slot_array(cap);
     if is_half_group(cap) {
         // Group starts from kSentinel slot, so indices in the mask will
         // be increased by 1.
-        let mask: BitMask_usize_8_3 = GroupPortableImpl::new(ctrl.add(cap)).MaskFull();
+        let mask = GroupPortableImpl::new(ctrl.add(cap)).MaskFull();
         ctrl = ctrl.sub(1);
         slot = PrevSlot(slot, slot_size);
-        let mut begin_1: BitMask_usize_8_3 = mask.begin();
-        let end_1: BitMask_usize_8_3 = mask.end();
+        let mut begin_1 = mask.begin();
+        let end_1 = mask.container_internal_end_const_905e5();
         while op_ne_BitMask_usize_8_3_ref(begin_1, end_1) {
-            let i: u32 = begin_1.op_deref();
-            cb.call(ctrl.offset(i as isize), SlotAddress(slot, i as usize, slot_size));
-            BitMask_usize_8_3::op_inc(&raw mut begin_1);
+            let i = begin_1.container_internal_op_deref_const_6c724();
+            cb.call_T_T_const(ctrl.offset(i as isize), SlotAddress(slot, i as usize, slot_size));
+            BitMask_usize_8_3::container_internal_op_inc_8bb74(&raw mut begin_1);
         }
         return;
     }
-    let mut remaining: usize = c.size();
+    let mut remaining = c.size();
     while remaining != 0 {
-        let range_2: BitMask_u32_16 = GroupSse2Impl::new(ctrl).MaskFull();
-        let mut begin_2: BitMask_u32_16 = range_2.begin();
-        let end_2: BitMask_u32_16 = range_2.end();
+        let range_2 = GroupSse2Impl::new(ctrl).MaskFull();
+        let mut begin_2 = range_2.begin();
+        let end_2 = range_2.container_internal_end_const_ddf3a();
         while op_ne(begin_2, end_2) {
-            let i: u32 = begin_2.op_deref();
-            cb.call(ctrl.offset(i as isize), SlotAddress(slot, i as usize, slot_size));
+            let i = begin_2.container_internal_op_deref_const_a6164();
+            cb.call_T_T_const(ctrl.offset(i as isize), SlotAddress(slot, i as usize, slot_size));
             remaining = remaining.wrapping_sub(1);
-            BitMask_u32_16::op_inc(&raw mut begin_2);
+            BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_2);
         }
         ctrl = ctrl.add(GroupSse2Impl::kWidth);
         slot = NextSlot(slot, slot_size, GroupSse2Impl::kWidth);
@@ -458,7 +634,7 @@ impl CommonFields {
     pub unsafe fn AssertInSooModeImpl(this: *const Self) {}
 
     pub unsafe fn AssertNotDebugCapacityImpl(this: *const Self) {
-        let cap: HashtableCapacity = (*this).maybe_invalid_capacity();
+        let cap = (*this).maybe_invalid_capacity();
         if cap.IsDestroyed() {
             let absl_raw_log_internal_basename: *const i8 =
                 c"../../third_party/abseil-cpp/absl/container/internal/raw_hash_set.cc".as_ptr().add(53);
@@ -536,7 +712,7 @@ impl CommonFields {
                 GrowthInfoLowerBound::new(growth_left as u8),
             );
         } else {
-            let lower_bound: usize = growth_left.min(GrowthInfoLowerBound::kMaxGrowthLeftLowerBound);
+            let lower_bound = growth_left.min(GrowthInfoLowerBound::kMaxGrowthLeftLowerBound);
             HashtableInlineData::set_growth_info_lower_bound(
                 &raw mut (*this).inline_data_,
                 GrowthInfoLowerBound::new(lower_bound as u8),
@@ -564,7 +740,7 @@ impl CommonFields {
     }
 
     pub unsafe fn RebalanceGrowthLeftLowerBound(this: *mut Self, capacity: usize) -> GrowthInfoLowerBound {
-        let growth_left_lower_bound: GrowthInfoLowerBound = (*this).GetGrowthInfoLowerBound();
+        let growth_left_lower_bound = (*this).GetGrowthInfoLowerBound();
         if capacity <= GrowthInfoLowerBound::kMaxGrowthLeftLowerBound
             || growth_left_lower_bound.HasDeletedAndGrowthLeft()
         {
@@ -576,16 +752,16 @@ impl CommonFields {
 
     #[inline(never)]
     pub unsafe fn RebalanceGrowthLeftLowerBoundLargeCapacity(this: *mut Self) -> GrowthInfoLowerBound {
-        let overflow_growth_left: usize = (*this).GetOverflowGrowthLeft();
-        let lower_bound_growth_left: usize = (*this).GetGrowthLeftLowerBound();
-        let overflow_to_lower_bound_size: usize = overflow_growth_left
+        let overflow_growth_left = (*this).GetOverflowGrowthLeft();
+        let lower_bound_growth_left = (*this).GetGrowthLeftLowerBound();
+        let overflow_to_lower_bound_size = overflow_growth_left
             .min(GrowthInfoLowerBound::kMaxGrowthLeftLowerBound.wrapping_sub(lower_bound_growth_left));
         Self::SetGrowthInfoOverflow(this, overflow_growth_left.wrapping_sub(overflow_to_lower_bound_size));
         HashtableInlineData::increment_growth_info_lower_bound(
             &raw mut (*this).inline_data_,
             overflow_to_lower_bound_size,
         );
-        let result: GrowthInfoLowerBound = (*this).GetGrowthInfoLowerBound();
+        let result = (*this).GetGrowthInfoLowerBound();
         result
     }
 
@@ -617,7 +793,7 @@ pub unsafe fn CustomAllocate(
     policy: *const AllocPolicy,
     common: *mut CommonFields,
 ) -> *mut rt::c_void {
-    let custom: *const CustomAllocPolicy = policy as *const CustomAllocPolicy;
+    let custom = policy as *const CustomAllocPolicy;
     rt::known((*custom).alloc_)(CustomAllocPolicy::get_char_alloc(custom, common), alloc_size)
 }
 
@@ -629,7 +805,7 @@ pub unsafe fn CustomDeallocate(
     policy: *const AllocPolicy,
     common: *mut CommonFields,
 ) {
-    let custom: *const CustomAllocPolicy = policy as *const CustomAllocPolicy;
+    let custom = policy as *const CustomAllocPolicy;
     rt::known((*custom).dealloc)(CustomAllocPolicy::get_char_alloc(custom, common), backing_array, alloc_size);
 }
 
@@ -730,7 +906,7 @@ pub unsafe fn PrepareInsertCommon(common: *mut CommonFields) { CommonFields::inc
 // Sets sanitizer poisoning for slot corresponding to control byte being set.
 #[inline]
 pub unsafe fn DoSanitizeOnSetCtrl(c: CommonFields, i: usize, h: ctrl_t, slot_size: usize) {
-    let cap: usize = c.capacity();
+    let cap = c.capacity();
     (c.slot_array(cap) as *const i8).add(i.wrapping_mul(slot_size));
     IsFull(h);
 }
@@ -812,8 +988,8 @@ pub unsafe fn DropDeletesWithoutResizeAndPrepareInsert(
     capacity: usize,
 ) -> *mut rt::c_void {
     let set = common as *mut rt::c_void;
-    let ctrl: *mut ctrl_t = (*common).control();
-    let slot_array: *mut rt::c_void = (*common).slot_array(capacity);
+    let ctrl = (*common).control();
+    let slot_array = (*common).slot_array(capacity);
     // Algorithm:
     // - mark all DELETED slots as EMPTY
     // - mark all FULL slots as DELETED
@@ -830,7 +1006,7 @@ pub unsafe fn DropDeletesWithoutResizeAndPrepareInsert(
     //       swap current element with target element
     //       mark target as FULL
     //       repeat procedure for current slot with moved from element (target)
-    let blocked_element_count: usize = (*common).blocked_element_count();
+    let blocked_element_count = (*common).blocked_element_count();
     ConvertDeletedToEmptyAndFullToDeleted(ctrl, capacity);
     BlockControlBytes(capacity, ctrl, blocked_element_count);
     let hash_fn = PolicyFunctions::hash_fn(policy, common);
@@ -926,9 +1102,9 @@ pub unsafe fn WasNeverFull(capacity: usize, ctrl: *mut ctrl_t, index: usize) -> 
     if is_single_group(capacity) {
         return true;
     }
-    let index_before: usize = index.wrapping_sub(GroupSse2Impl::kWidth) & capacity;
-    let empty_after: NonIterableBitMask_u32_16 = GroupSse2Impl::new(ctrl.add(index)).MaskEmpty();
-    let empty_before: NonIterableBitMask_u32_16 = GroupSse2Impl::new(ctrl.add(index_before)).MaskEmpty();
+    let index_before = index.wrapping_sub(GroupSse2Impl::kWidth) & capacity;
+    let empty_after = GroupSse2Impl::new(ctrl.add(index)).MaskEmpty();
+    let empty_before = GroupSse2Impl::new(ctrl.add(index_before)).MaskEmpty();
     // We count how many consecutive non empties we have to the right and to the
     // left of `it`. If the sum is >= kWidth then there is at least one probe
     // window that might have seen a full group.
@@ -986,9 +1162,9 @@ pub unsafe fn InitializeThreeElementsControlBytes(orig_h2: u8, new_h2: u8, new_o
     // Result will look like:
     // EHESEHEE
     // Where H = soo_h2, E = kEmpty, S = kSentinel.
-    let mut first_ctrl_bytes: usize = soo_h2.wrapping_shl(8usize.wrapping_mul(SooSlotIndex()) as u32)
+    let mut first_ctrl_bytes = soo_h2.wrapping_shl(8usize.wrapping_mul(SooSlotIndex()) as u32)
         | InitializeThreeElementsControlBytes_kFirstCtrlBytesWithZeroes
-        | soo_h2.wrapping_shl((8 * InitializeThreeElementsControlBytes_kMirroredSooSlotIndex) as u32);
+        | soo_h2.wrapping_shl(8usize.wrapping_mul(InitializeThreeElementsControlBytes_kMirroredSooSlotIndex) as u32);
     // Replace original and mirrored empty bytes for the new position.
     // Result for new_offset 0 will look like:
     // NHESNHEE
@@ -996,8 +1172,7 @@ pub unsafe fn InitializeThreeElementsControlBytes(orig_h2: u8, new_h2: u8, new_o
     // Result for new_offset 2 will look like:
     // EHNSEHNE
     first_ctrl_bytes ^= new_h2_xor_empty.wrapping_shl(8usize.wrapping_mul(new_offset) as u32);
-    let new_mirrored_offset: usize =
-        new_offset.wrapping_add(InitializeThreeElementsControlBytes_kNewCapacity).wrapping_add(1);
+    let new_mirrored_offset = new_offset.wrapping_add(InitializeThreeElementsControlBytes_kNewCapacity).wrapping_add(1);
     first_ctrl_bytes ^= new_h2_xor_empty.wrapping_shl(8usize.wrapping_mul(new_mirrored_offset) as u32);
     // Fill last bytes with kEmpty.
     rt::memset_inline(
@@ -1088,8 +1263,8 @@ pub unsafe fn EraseMetaOnlySmall(c: *mut CommonFields, soo_enabled: bool, slot_s
 pub unsafe fn EraseMetaOnlyLarge(c: *mut CommonFields, index: usize, slot_size: usize) {
     CommonFields::decrement_size(c);
     HashtablezInfoHandle::RecordErase(&mut CommonFields::infoz(c));
-    let cap: usize = (*c).capacity();
-    let ctrl: *mut ctrl_t = (*c).control();
+    let cap = (*c).capacity();
+    let ctrl = (*c).control();
     if WasNeverFull(cap, ctrl, index) {
         SetCtrl_ctrl_t(*c, cap, ctrl, index, ctrl_t_::kEmpty, slot_size);
         CommonFields::OverwriteFullAsEmpty(c);
@@ -1101,11 +1276,11 @@ pub unsafe fn EraseMetaOnlyLarge(c: *mut CommonFields, index: usize, slot_size: 
 
 pub unsafe fn ClearBackingArray(c: *mut CommonFields, policy: *const AllocPolicy, reuse: bool) {
     if reuse {
-        let blocked_element_count: usize = (*c).blocked_element_count();
+        let blocked_element_count = (*c).blocked_element_count();
         CommonFields::set_size_to_zero(c);
-        let cap: usize = (*c).capacity();
-        let ctrl: *mut ctrl_t = (*c).control();
-        let slot_array: *mut rt::c_void = (*c).slot_array(cap);
+        let cap = (*c).capacity();
+        let ctrl = (*c).control();
+        let slot_array = (*c).slot_array(cap);
         ResetCtrl(cap, ctrl, slot_array, (*policy).base.slot_size as usize, blocked_element_count);
         ResetGrowthLeft(cap, blocked_element_count, c);
         HashtablezInfoHandle::RecordStorageChanged(&mut CommonFields::infoz(c), 0, (*c).capacity());
@@ -1146,7 +1321,7 @@ pub unsafe fn Clear_0(
     if SwisstableGenerationsEnabled() && (*c).maybe_invalid_capacity().IsMovedFrom() {
         CommonFields::set_capacity(c, (*policy).base.soo_capacity() as usize);
     }
-    let cap: usize = (*c).capacity();
+    let cap = (*c).capacity();
     if (*c).is_small() {
         // In the small case, we keep the backing array allocation because the
         // memory overhead is small compared to the potential benefits of reuse.
@@ -1175,7 +1350,7 @@ pub unsafe fn Clear_1(
     if SwisstableGenerationsEnabled() && (*c).maybe_invalid_capacity().IsMovedFrom() {
         CommonFields::set_capacity(c, (*policy).base.soo_capacity() as usize);
     }
-    let cap: usize = (*c).capacity();
+    let cap = (*c).capacity();
     if (*c).is_small() {
         // In the small case, we keep the backing array allocation because the
         // memory overhead is small compared to the potential benefits of reuse.
@@ -1248,7 +1423,7 @@ pub unsafe fn AssertHashEqConsistentImpl(
     mut key: *const rt::c_void,
     mut equal: Option<unsafe fn(*mut rt::c_void, *const rt::c_void, *mut rt::c_void) -> bool>,
 ) {
-    let seed: usize = (*common).seed().seed();
+    let seed = (*common).seed().seed();
     let assert_consistent = AssertHashEqConsistentImpl_Lambda {
         equal: &raw mut equal,
         common,
@@ -1273,7 +1448,7 @@ pub unsafe fn AssertHashEqConsistentImpl(
     IterateOverFullSlots(
         common,
         slot_size,
-        absl_FunctionRef_fn_22b1b::new_Lambda_ref_void(&raw const assert_consistent),
+        absl_FunctionRef_fn_22b1b::absl_new_Lambda_ref_void_Lambda_ref_111_d5392(&raw const assert_consistent),
     );
 }
 
@@ -1296,7 +1471,7 @@ impl AssertHashEqConsistentImpl_Lambda {
         if !is_key_equal {
             return;
         }
-        let is_hash_equal: bool = *(*this).hash == rt::known(*(*this).hash_slot)(*(*this).hash_fn, slot, *(*this).seed);
+        let is_hash_equal = *(*this).hash == rt::known(*(*this).hash_slot)(*(*this).hash_fn, slot, *(*this).seed);
     }
 }
 
@@ -1309,7 +1484,7 @@ pub unsafe fn TransferSlotToNewPosition(
     h1: usize,
     h2: u8,
 ) -> usize {
-    let new_capacity: usize = (*c).capacity();
+    let new_capacity = (*c).capacity();
     let target = find_first_non_full_from_h1(new_capacity, new_ctrl, h1);
     SetCtrlNoSanitizeImpl(new_capacity, new_ctrl, target.offset, h2 as ctrl_t);
     let slot_size = (*policy).slot_size as usize;
@@ -1341,8 +1516,8 @@ pub unsafe fn FindNewPositionsAndTransferSlots(
 ) -> usize {
     let mut hash_fn = PolicyFunctions::hash_fn(policy, common);
     let slot_size = (*policy).slot_size as usize;
-    let seed: usize = (*common).seed().seed();
-    let new_capacity: usize = (*common).capacity();
+    let seed = (*common).seed().seed();
+    let new_capacity = (*common).capacity();
     let insert_slot = FindNewPositionsAndTransferSlots_Lambda {
         new_capacity: &raw const new_capacity,
         policy,
@@ -1454,7 +1629,7 @@ pub unsafe fn ReportInsertMissToInfozAndGetSlot(
     hash: usize,
     target: usize,
 ) -> *mut rt::c_void {
-    let cap: usize = (*common).capacity();
+    let cap = (*common).capacity();
     let mut seq = probe(ProbeCapacity { capacity: cap }, hash);
     while (target.wrapping_sub(probe_seq_16::offset(&raw const seq)) & cap) >= GroupSse2Impl::kWidth {
         probe_seq_16::next(&raw mut seq);
@@ -1561,7 +1736,7 @@ pub unsafe fn ResizeEmptyNonAllocatedTableImpl(
     let slot_align_mask = (*policy).base.slot_align_mask as usize;
     CommonFields::set_capacity(common, new_capacity);
     CommonFields::init_blocked_element_count(common, blocked_element_count);
-    let has_infoz: bool = (*policy).base.is_hashtablez_enabled() && (force_infoz || ShouldSampleNextTable());
+    let has_infoz = (*policy).base.is_hashtablez_enabled() && (force_infoz || ShouldSampleNextTable());
     let parts = AllocBackingArray(
         common,
         policy,
@@ -1583,7 +1758,7 @@ pub unsafe fn ResizeTableWithSeedChangeImpl(
     new_capacity: usize,
     force_sample_soo: bool,
 ) {
-    let alloc_policy: *const AllocPolicy = (*policy).alloc_policy;
+    let alloc_policy = (*policy).alloc_policy;
     // Note: `has_infoz` determines the layout of the backing array and may be
     // set even if `infoz` is not sampled (see
     // `ReportResizeToInfozAndForceSample`).
@@ -1603,8 +1778,8 @@ pub unsafe fn ResizeTableWithSeedChangeImpl(
         _ = &raw mut infoz;
         _ = &mut CommonFields::infoz(common);
     }
-    let old_capacity: usize = (*common).capacity();
-    let was_soo: bool = old_capacity == (*alloc_policy).base.soo_capacity() as usize;
+    let old_capacity = (*common).capacity();
+    let was_soo = old_capacity == (*alloc_policy).base.soo_capacity() as usize;
     // `old_ctrl` is not used for SOO tables.
     let old_ctrl: *mut ctrl_t = if was_soo { std::ptr::null_mut::<ctrl_t>() } else { (*common).control() };
     let old_slots: *mut rt::c_void = if was_soo {
@@ -1614,7 +1789,7 @@ pub unsafe fn ResizeTableWithSeedChangeImpl(
     } else {
         (*common).slot_array(old_capacity)
     };
-    let old_blocked_element_count: usize = (*common).blocked_element_count();
+    let old_blocked_element_count = (*common).blocked_element_count();
     let slot_size = (*policy).slot_size as usize;
     CommonFields::set_capacity(common, new_capacity);
     CommonFields::set_blocked_element_count_to_zero(common);
@@ -1655,7 +1830,7 @@ pub unsafe fn GrowIntoSingleGroupShuffleControlBytes(
     new_ctrl: *mut ctrl_t,
     new_capacity: usize,
 ) {
-    let kHalfWidth: usize = GroupSse2Impl::kWidth / 2;
+    let kHalfWidth = GroupSse2Impl::kWidth / 2;
     // Load the bytes from old_capacity. This contains
     // - the sentinel byte
     // - all the old control bytes
@@ -1681,7 +1856,7 @@ pub unsafe fn GrowIntoSingleGroupShuffleControlBytes(
     copied_bytes ^= GrowIntoSingleGroupShuffleControlBytes_kEmptyXorSentinel;
     if old_blocked_element_count > 0 {
         // Replacing blocked sentinel elements with kEmpty.
-        let mut blocked_mask: usize = GrowIntoSingleGroupShuffleControlBytes_kAllBytesEmptyXorSentinel;
+        let mut blocked_mask = GrowIntoSingleGroupShuffleControlBytes_kAllBytesEmptyXorSentinel;
         // Keep old_blocked_element_count bytes in the mask.
         blocked_mask =
             blocked_mask.wrapping_shr(64usize.wrapping_sub(old_blocked_element_count.wrapping_mul(8)) as u32);
@@ -1742,7 +1917,7 @@ pub const GrowIntoSingleGroupShuffleControlBytes_kEmptyXorSentinel: usize =
 
 // Replacing blocked sentinel elements with kEmpty.
 pub const GrowIntoSingleGroupShuffleControlBytes_kAllBytesEmptyXorSentinel: usize =
-    GrowIntoSingleGroupShuffleControlBytes_kEmptyXorSentinel * 0x0101010101010101;
+    (ctrl_t_::kEmpty as u8 as i32 ^ ctrl_t_::kSentinel as u8 as i32) as usize * 0x0101010101010101;
 
 pub const GrowIntoSingleGroupShuffleControlBytes_kSentinal64: usize = ctrl_t_::kSentinel as u8 as usize;
 
@@ -1761,7 +1936,7 @@ pub unsafe fn DecodeAndInsertImpl_ProbedItem4Bytes(
     end: *const ProbedItem4Bytes,
     old_slots: *mut rt::c_void,
 ) -> usize {
-    let new_ctrl: *mut ctrl_t = (*c).control();
+    let new_ctrl = (*c).control();
     let slot_size = (*policy).slot_size as usize;
     let mut total_probe_length: usize = 0;
     while start < end {
@@ -1787,7 +1962,7 @@ pub unsafe fn DecodeAndInsertImpl_ProbedItem16Bytes(
     end: *const ProbedItem16Bytes,
     old_slots: *mut rt::c_void,
 ) -> usize {
-    let new_ctrl: *mut ctrl_t = (*c).control();
+    let new_ctrl = (*c).control();
     let slot_size = (*policy).slot_size as usize;
     let mut total_probe_length: usize = 0;
     while start < end {
@@ -1813,7 +1988,7 @@ pub unsafe fn DecodeAndInsertImpl_ProbedItem8Bytes(
     end: *const ProbedItem8Bytes,
     old_slots: *mut rt::c_void,
 ) -> usize {
-    let new_ctrl: *mut ctrl_t = (*c).control();
+    let new_ctrl = (*c).control();
     let slot_size = (*policy).slot_size as usize;
     let mut total_probe_length: usize = 0;
     while start < end {
@@ -1848,7 +2023,7 @@ pub unsafe fn ProcessProbedMarkedElements(
     let mut total_probe_length: usize = 0;
     let hash_fn = PolicyFunctions::hash_fn(policy, c);
     let hash_slot = (*policy).hash_slot;
-    let seed: usize = (*c).seed().seed();
+    let seed = (*c).seed().seed();
     for old_index in start..old_capacity {
         if *old_ctrl.add(old_index) != ctrl_t_::kMarkedForSlowTransfer {
             continue;
@@ -1896,7 +2071,7 @@ pub unsafe fn InitializeMirroredControlBytes(new_ctrl: *mut ctrl_t, new_capacity
 // should be extremely rare.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ProbedItemEncoder_ProbedItem4Bytes {
+pub struct ProbedItemEncoder<ProbedItemType, const kGuaranteedFitToBuffer: bool, const N: usize> {
     pub common_: *mut CommonFields,
     pub policy_: *const PolicyFunctions,
     pub control_: *mut ctrl_t,
@@ -1906,73 +2081,26 @@ pub struct ProbedItemEncoder_ProbedItem4Bytes {
     pub new_slots_: *mut rt::c_void,
     // If local_buffer_full_ is false, then pos_/end_ are in the local buffer,
     // otherwise, they're in the overflow buffer.
-    pub pos_: *mut ProbedItem4Bytes,
+    pub pos_: *mut ProbedItemType,
     pub end_: *const rt::c_void,
     pub marked_elements_starting_position_: usize,
     pub local_buffer_full_: bool,
-    pub buffer_: [ProbedItem4Bytes; 128],
+    pub buffer_: [ProbedItemType; N],
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProbedItemEncoder_ProbedItem4Bytes_1 {
-    pub common_: *mut CommonFields,
-    pub policy_: *const PolicyFunctions,
-    pub control_: *mut ctrl_t,
-    pub old_slots_: *mut rt::c_void,
-    pub new_capacity_: usize,
-    pub new_ctrl_: *mut ctrl_t,
-    pub new_slots_: *mut rt::c_void,
-    // If local_buffer_full_ is false, then pos_/end_ are in the local buffer,
-    // otherwise, they're in the overflow buffer.
-    pub pos_: *mut ProbedItem4Bytes,
-    pub end_: *const rt::c_void,
-    pub marked_elements_starting_position_: usize,
-    pub local_buffer_full_: bool,
-    pub buffer_: [ProbedItem4Bytes; 128],
-}
+pub type ProbedItemEncoder_ProbedItem4Bytes = ProbedItemEncoder<ProbedItem4Bytes, false, 128>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProbedItemEncoder_ProbedItem16Bytes {
-    pub common_: *mut CommonFields,
-    pub policy_: *const PolicyFunctions,
-    pub control_: *mut ctrl_t,
-    pub old_slots_: *mut rt::c_void,
-    pub new_capacity_: usize,
-    pub new_ctrl_: *mut ctrl_t,
-    pub new_slots_: *mut rt::c_void,
-    // If local_buffer_full_ is false, then pos_/end_ are in the local buffer,
-    // otherwise, they're in the overflow buffer.
-    pub pos_: *mut ProbedItem16Bytes,
-    pub end_: *const rt::c_void,
-    pub marked_elements_starting_position_: usize,
-    pub local_buffer_full_: bool,
-    pub buffer_: [ProbedItem16Bytes; 32],
-}
+pub type ProbedItemEncoder_ProbedItem4Bytes_1 = ProbedItemEncoder<ProbedItem4Bytes, true, 128>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ProbedItemEncoder_ProbedItem8Bytes {
-    pub common_: *mut CommonFields,
-    pub policy_: *const PolicyFunctions,
-    pub control_: *mut ctrl_t,
-    pub old_slots_: *mut rt::c_void,
-    pub new_capacity_: usize,
-    pub new_ctrl_: *mut ctrl_t,
-    pub new_slots_: *mut rt::c_void,
-    // If local_buffer_full_ is false, then pos_/end_ are in the local buffer,
-    // otherwise, they're in the overflow buffer.
-    pub pos_: *mut ProbedItem8Bytes,
-    pub end_: *const rt::c_void,
-    pub marked_elements_starting_position_: usize,
-    pub local_buffer_full_: bool,
-    pub buffer_: [ProbedItem8Bytes; 64],
-}
+pub type ProbedItemEncoder_ProbedItem16Bytes = ProbedItemEncoder<ProbedItem16Bytes, false, 32>;
 
-impl ProbedItemEncoder_ProbedItem4Bytes {
+pub type ProbedItemEncoder_ProbedItem8Bytes = ProbedItemEncoder<ProbedItem8Bytes, false, 64>;
+
+impl<ProbedItemType: Copy, const kGuaranteedFitToBuffer: bool, const N: usize>
+    ProbedItemEncoder<ProbedItemType, kGuaranteedFitToBuffer, N>
+{
     #[inline]
-    pub unsafe fn ctor(
+    pub unsafe fn ctor<const M: usize>(
         this: *mut Self,
         common: *mut CommonFields,
         policy: *const PolicyFunctions,
@@ -1987,80 +2115,8 @@ impl ProbedItemEncoder_ProbedItem4Bytes {
         (*this).new_capacity_ = new_capacity;
         (*this).new_ctrl_ = (*common).control();
         (*this).new_slots_ = (*common).slot_array(new_capacity);
-        (*this).pos_ = &raw mut (*this).buffer_ as *mut ProbedItem4Bytes;
-        (*this).end_ = (&raw mut (*this).buffer_ as *mut ProbedItem4Bytes).add(Self::kBufferSize) as *const rt::c_void;
-        (*this).marked_elements_starting_position_ = kNoMarkedElementsSentinel;
-        (*this).local_buffer_full_ = false;
-    }
-}
-
-impl ProbedItemEncoder_ProbedItem4Bytes_1 {
-    #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        common: *mut CommonFields,
-        policy: *const PolicyFunctions,
-        control: *mut ctrl_t,
-        old_slots: *mut rt::c_void,
-        new_capacity: usize,
-    ) {
-        (*this).common_ = common;
-        (*this).policy_ = policy;
-        (*this).control_ = control;
-        (*this).old_slots_ = old_slots;
-        (*this).new_capacity_ = new_capacity;
-        (*this).new_ctrl_ = (*common).control();
-        (*this).new_slots_ = (*common).slot_array(new_capacity);
-        (*this).pos_ = &raw mut (*this).buffer_ as *mut ProbedItem4Bytes;
-        (*this).end_ = (&raw mut (*this).buffer_ as *mut ProbedItem4Bytes).add(Self::kBufferSize) as *const rt::c_void;
-        (*this).marked_elements_starting_position_ = kNoMarkedElementsSentinel;
-        (*this).local_buffer_full_ = false;
-    }
-}
-
-impl ProbedItemEncoder_ProbedItem16Bytes {
-    #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        common: *mut CommonFields,
-        policy: *const PolicyFunctions,
-        control: *mut ctrl_t,
-        old_slots: *mut rt::c_void,
-        new_capacity: usize,
-    ) {
-        (*this).common_ = common;
-        (*this).policy_ = policy;
-        (*this).control_ = control;
-        (*this).old_slots_ = old_slots;
-        (*this).new_capacity_ = new_capacity;
-        (*this).new_ctrl_ = (*common).control();
-        (*this).new_slots_ = (*common).slot_array(new_capacity);
-        (*this).pos_ = &raw mut (*this).buffer_ as *mut ProbedItem16Bytes;
-        (*this).end_ = (&raw mut (*this).buffer_ as *mut ProbedItem16Bytes).add(Self::kBufferSize) as *const rt::c_void;
-        (*this).marked_elements_starting_position_ = kNoMarkedElementsSentinel;
-        (*this).local_buffer_full_ = false;
-    }
-}
-
-impl ProbedItemEncoder_ProbedItem8Bytes {
-    #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        common: *mut CommonFields,
-        policy: *const PolicyFunctions,
-        control: *mut ctrl_t,
-        old_slots: *mut rt::c_void,
-        new_capacity: usize,
-    ) {
-        (*this).common_ = common;
-        (*this).policy_ = policy;
-        (*this).control_ = control;
-        (*this).old_slots_ = old_slots;
-        (*this).new_capacity_ = new_capacity;
-        (*this).new_ctrl_ = (*common).control();
-        (*this).new_slots_ = (*common).slot_array(new_capacity);
-        (*this).pos_ = &raw mut (*this).buffer_ as *mut ProbedItem8Bytes;
-        (*this).end_ = (&raw mut (*this).buffer_ as *mut ProbedItem8Bytes).add(Self::kBufferSize) as *const rt::c_void;
+        (*this).pos_ = &raw mut (*this).buffer_ as *mut ProbedItemType;
+        (*this).end_ = (&raw mut (*this).buffer_ as *mut ProbedItemType).add(M) as *const rt::c_void;
         (*this).marked_elements_starting_position_ = kNoMarkedElementsSentinel;
         (*this).local_buffer_full_ = false;
     }
@@ -2070,7 +2126,7 @@ impl ProbedItemEncoder_ProbedItem4Bytes {
     // Transfers item to the first probe group if possible, otherwise encodes it
     // into the best available location.
     #[inline]
-    pub unsafe fn EncodeProbedElement(this: *mut Self, hash: usize, source_offset: usize) {
+    pub unsafe fn local_EncodeProbedElement_usize_usize_2a1a9(this: *mut Self, hash: usize, source_offset: usize) {
         let h1 = hash;
         let new_capacity = (*this).new_capacity_;
         let old_capacity = PreviousCapacity(new_capacity);
@@ -2082,11 +2138,11 @@ impl ProbedItemEncoder_ProbedItem4Bytes {
         // initialized part of the table.
         if (h1 & old_capacity) < source_offset {
             let new_ctrl = (*this).new_ctrl_;
-            let offset: usize = h1 & new_capacity;
+            let offset = h1 & new_capacity;
             let new_g = GroupSse2Impl::new(new_ctrl.add(offset));
-            let mask: BitMask_u32_16 = new_g.MaskNonFull();
+            let mask = new_g.MaskNonFull();
             if mask.base.to_bool() {
-                let new_index: usize = offset.wrapping_add(mask.base.LowestBitSet() as usize);
+                let new_index = offset.wrapping_add(mask.base.container_internal_LowestBitSet_const_51005() as usize);
                 *new_ctrl.add(new_index) = H2(hash) as ctrl_t;
                 let slot_size = (*(*this).policy_).slot_size as usize;
                 let new_slot = SlotAddress((*this).new_slots_, new_index, slot_size);
@@ -2095,109 +2151,14 @@ impl ProbedItemEncoder_ProbedItem4Bytes {
                 return;
             }
         }
-        Self::EncodeItem(this, ProbedItem4Bytes::new(H2(hash), source_offset, h1));
+        Self::local_EncodeItem_ProbedItem4Bytes_dbc88(this, ProbedItem4Bytes::new(H2(hash), source_offset, h1));
     }
-}
 
-impl ProbedItemEncoder_ProbedItem4Bytes_1 {
-    #[inline]
-    pub unsafe fn EncodeProbedElement(this: *mut Self, hash: usize, source_offset: usize) {
-        let h1 = hash;
-        let new_capacity = (*this).new_capacity_;
-        let old_capacity = PreviousCapacity(new_capacity);
-        // Try to insert element into the first probe group.
-        // new_ctrl is not yet fully initialized so we can't use regular search via
-        // find_first_non_full.
-        //
-        // We can search in the first probe group only if it is located in already
-        // initialized part of the table.
-        if (h1 & old_capacity) < source_offset {
-            let new_ctrl = (*this).new_ctrl_;
-            let offset: usize = h1 & new_capacity;
-            let new_g = GroupSse2Impl::new(new_ctrl.add(offset));
-            let mask: BitMask_u32_16 = new_g.MaskNonFull();
-            if mask.base.to_bool() {
-                let new_index: usize = offset.wrapping_add(mask.base.LowestBitSet() as usize);
-                *new_ctrl.add(new_index) = H2(hash) as ctrl_t;
-                let slot_size = (*(*this).policy_).slot_size as usize;
-                let new_slot = SlotAddress((*this).new_slots_, new_index, slot_size);
-                let old_slot = SlotAddress((*this).old_slots_, source_offset, slot_size);
-                rt::known((*(*this).policy_).transfer_n)((*this).common_ as *mut rt::c_void, new_slot, old_slot, 1);
-                return;
-            }
-        }
-        Self::EncodeItem(this, ProbedItem4Bytes::new(H2(hash), source_offset, h1));
-    }
-}
-
-impl ProbedItemEncoder_ProbedItem16Bytes {
-    #[inline]
-    pub unsafe fn EncodeProbedElement(this: *mut Self, hash: usize, source_offset: usize) {
-        let h1 = hash;
-        let new_capacity = (*this).new_capacity_;
-        let old_capacity = PreviousCapacity(new_capacity);
-        // Try to insert element into the first probe group.
-        // new_ctrl is not yet fully initialized so we can't use regular search via
-        // find_first_non_full.
-        //
-        // We can search in the first probe group only if it is located in already
-        // initialized part of the table.
-        if (h1 & old_capacity) < source_offset {
-            let new_ctrl = (*this).new_ctrl_;
-            let offset: usize = h1 & new_capacity;
-            let new_g = GroupSse2Impl::new(new_ctrl.add(offset));
-            let mask: BitMask_u32_16 = new_g.MaskNonFull();
-            if mask.base.to_bool() {
-                let new_index: usize = offset.wrapping_add(mask.base.LowestBitSet() as usize);
-                *new_ctrl.add(new_index) = H2(hash) as ctrl_t;
-                let slot_size = (*(*this).policy_).slot_size as usize;
-                let new_slot = SlotAddress((*this).new_slots_, new_index, slot_size);
-                let old_slot = SlotAddress((*this).old_slots_, source_offset, slot_size);
-                rt::known((*(*this).policy_).transfer_n)((*this).common_ as *mut rt::c_void, new_slot, old_slot, 1);
-                return;
-            }
-        }
-        Self::EncodeItem(this, ProbedItem16Bytes::new(H2(hash), source_offset, h1));
-    }
-}
-
-impl ProbedItemEncoder_ProbedItem8Bytes {
-    #[inline]
-    pub unsafe fn EncodeProbedElement(this: *mut Self, hash: usize, source_offset: usize) {
-        let h1 = hash;
-        let new_capacity = (*this).new_capacity_;
-        let old_capacity = PreviousCapacity(new_capacity);
-        // Try to insert element into the first probe group.
-        // new_ctrl is not yet fully initialized so we can't use regular search via
-        // find_first_non_full.
-        //
-        // We can search in the first probe group only if it is located in already
-        // initialized part of the table.
-        if (h1 & old_capacity) < source_offset {
-            let new_ctrl = (*this).new_ctrl_;
-            let offset: usize = h1 & new_capacity;
-            let new_g = GroupSse2Impl::new(new_ctrl.add(offset));
-            let mask: BitMask_u32_16 = new_g.MaskNonFull();
-            if mask.base.to_bool() {
-                let new_index: usize = offset.wrapping_add(mask.base.LowestBitSet() as usize);
-                *new_ctrl.add(new_index) = H2(hash) as ctrl_t;
-                let slot_size = (*(*this).policy_).slot_size as usize;
-                let new_slot = SlotAddress((*this).new_slots_, new_index, slot_size);
-                let old_slot = SlotAddress((*this).old_slots_, source_offset, slot_size);
-                rt::known((*(*this).policy_).transfer_n)((*this).common_ as *mut rt::c_void, new_slot, old_slot, 1);
-                return;
-            }
-        }
-        Self::EncodeItem(this, ProbedItem8Bytes::new(H2(hash), source_offset, h1));
-    }
-}
-
-impl ProbedItemEncoder_ProbedItem4Bytes {
     // Decodes information about probed elements from all available sources.
     // Finds new position for each element and transfers it to the new slots.
     // Returns the total probe length.
     #[inline]
-    pub unsafe fn DecodeAndInsertToTable(this: *const Self) -> usize {
+    pub unsafe fn local_DecodeAndInsertToTable_const_f49a4(this: *const Self) -> usize {
         if (*this).pos_ as *const ProbedItem4Bytes == &raw const (*this).buffer_ as *const ProbedItem4Bytes {
             return 0;
         }
@@ -2206,7 +2167,7 @@ impl ProbedItemEncoder_ProbedItem4Bytes {
             (*this).policy_,
             &raw const (*this).buffer_ as *const ProbedItem4Bytes,
             if (*this).local_buffer_full_ {
-                (&raw const (*this).buffer_ as *const ProbedItem4Bytes).add(Self::kBufferSize)
+                (&raw const (*this).buffer_ as *const ProbedItem4Bytes).add(kBufferSize)
             } else {
                 (*this).pos_
             },
@@ -2215,81 +2176,14 @@ impl ProbedItemEncoder_ProbedItem4Bytes {
         if !(*this).local_buffer_full_ {
             return total_probe_length;
         }
-        total_probe_length = total_probe_length.wrapping_add(Self::DecodeAndInsertToTableOverflow(this));
+        total_probe_length =
+            total_probe_length.wrapping_add(Self::local_DecodeAndInsertToTableOverflow_const_36ee1(this));
         total_probe_length
     }
-}
 
-impl ProbedItemEncoder_ProbedItem4Bytes_1 {
-    #[inline]
-    pub unsafe fn DecodeAndInsertToTable(this: *const Self) -> usize {
-        if (*this).pos_ as *const ProbedItem4Bytes == &raw const (*this).buffer_ as *const ProbedItem4Bytes {
-            return 0;
-        }
-        DecodeAndInsertImpl_ProbedItem4Bytes(
-            (*this).common_,
-            (*this).policy_,
-            &raw const (*this).buffer_ as *const ProbedItem4Bytes,
-            (*this).pos_,
-            (*this).old_slots_,
-        )
-    }
-}
-
-impl ProbedItemEncoder_ProbedItem16Bytes {
-    #[inline]
-    pub unsafe fn DecodeAndInsertToTable(this: *const Self) -> usize {
-        if (*this).pos_ as *const ProbedItem16Bytes == &raw const (*this).buffer_ as *const ProbedItem16Bytes {
-            return 0;
-        }
-        let mut total_probe_length = DecodeAndInsertImpl_ProbedItem16Bytes(
-            (*this).common_,
-            (*this).policy_,
-            &raw const (*this).buffer_ as *const ProbedItem16Bytes,
-            if (*this).local_buffer_full_ {
-                (&raw const (*this).buffer_ as *const ProbedItem16Bytes).add(Self::kBufferSize)
-            } else {
-                (*this).pos_
-            },
-            (*this).old_slots_,
-        );
-        if !(*this).local_buffer_full_ {
-            return total_probe_length;
-        }
-        total_probe_length = total_probe_length.wrapping_add(Self::DecodeAndInsertToTableOverflow(this));
-        total_probe_length
-    }
-}
-
-impl ProbedItemEncoder_ProbedItem8Bytes {
-    #[inline]
-    pub unsafe fn DecodeAndInsertToTable(this: *const Self) -> usize {
-        if (*this).pos_ as *const ProbedItem8Bytes == &raw const (*this).buffer_ as *const ProbedItem8Bytes {
-            return 0;
-        }
-        let mut total_probe_length = DecodeAndInsertImpl_ProbedItem8Bytes(
-            (*this).common_,
-            (*this).policy_,
-            &raw const (*this).buffer_ as *const ProbedItem8Bytes,
-            if (*this).local_buffer_full_ {
-                (&raw const (*this).buffer_ as *const ProbedItem8Bytes).add(Self::kBufferSize)
-            } else {
-                (*this).pos_
-            },
-            (*this).old_slots_,
-        );
-        if !(*this).local_buffer_full_ {
-            return total_probe_length;
-        }
-        total_probe_length = total_probe_length.wrapping_add(Self::DecodeAndInsertToTableOverflow(this));
-        total_probe_length
-    }
-}
-
-impl ProbedItemEncoder_ProbedItem4Bytes {
     // Encode item into the best available location.
     #[inline]
-    pub unsafe fn EncodeItem(this: *mut Self, item: ProbedItem4Bytes) {
+    pub unsafe fn local_EncodeItem_ProbedItem4Bytes_dbc88(this: *mut Self, item: ProbedItem4Bytes) {
         if (*this).pos_ as *const rt::c_void >= (*this).end_ {
             Self::ProcessEncodeWithOverflow(this, item);
             return;
@@ -2297,92 +2191,7 @@ impl ProbedItemEncoder_ProbedItem4Bytes {
         *(*this).pos_ = item;
         (*this).pos_ = (*this).pos_.add(1);
     }
-}
 
-impl ProbedItemEncoder_ProbedItem4Bytes_1 {
-    #[inline]
-    pub unsafe fn EncodeItem(this: *mut Self, item: ProbedItem4Bytes) {
-        *(*this).pos_ = item;
-        (*this).pos_ = (*this).pos_.add(1);
-    }
-}
-
-impl ProbedItemEncoder_ProbedItem16Bytes {
-    #[inline]
-    pub unsafe fn EncodeItem(this: *mut Self, item: ProbedItem16Bytes) {
-        if (*this).pos_ as *const rt::c_void >= (*this).end_ {
-            Self::ProcessEncodeWithOverflow(this, item);
-            return;
-        }
-        *(*this).pos_ = item;
-        (*this).pos_ = (*this).pos_.add(1);
-    }
-}
-
-impl ProbedItemEncoder_ProbedItem8Bytes {
-    #[inline]
-    pub unsafe fn EncodeItem(this: *mut Self, item: ProbedItem8Bytes) {
-        if (*this).pos_ as *const rt::c_void >= (*this).end_ {
-            Self::ProcessEncodeWithOverflow(this, item);
-            return;
-        }
-        *(*this).pos_ = item;
-        (*this).pos_ = (*this).pos_.add(1);
-    }
-}
-
-impl ProbedItemEncoder_ProbedItem4Bytes {
-    #[inline]
-    pub unsafe fn AlignToNextItem(ptr: *mut rt::c_void) -> *mut ProbedItem4Bytes {
-        AlignUpTo(ptr as usize, align_of::<ProbedItem4Bytes>()) as *mut ProbedItem4Bytes
-    }
-}
-
-impl ProbedItemEncoder_ProbedItem16Bytes {
-    #[inline]
-    pub unsafe fn AlignToNextItem(ptr: *mut rt::c_void) -> *mut ProbedItem16Bytes {
-        AlignUpTo(ptr as usize, align_of::<ProbedItem16Bytes>()) as *mut ProbedItem16Bytes
-    }
-}
-
-impl ProbedItemEncoder_ProbedItem8Bytes {
-    #[inline]
-    pub unsafe fn AlignToNextItem(ptr: *mut rt::c_void) -> *mut ProbedItem8Bytes {
-        AlignUpTo(ptr as usize, align_of::<ProbedItem8Bytes>()) as *mut ProbedItem8Bytes
-    }
-}
-
-impl ProbedItemEncoder_ProbedItem4Bytes {
-    #[inline]
-    pub unsafe fn OverflowBufferStart(this: *const Self) -> *mut ProbedItem4Bytes {
-        // We reuse GrowthInfo memory as well.
-        Self::AlignToNextItem((*this).control_.offset(
-            (MetadataBeforeControlSize(false, NextCapacity(kMaxLocalBufferOldCapacity)) as isize).wrapping_neg(),
-        ) as *mut rt::c_void)
-    }
-}
-
-impl ProbedItemEncoder_ProbedItem16Bytes {
-    #[inline]
-    pub unsafe fn OverflowBufferStart(this: *const Self) -> *mut ProbedItem16Bytes {
-        // We reuse GrowthInfo memory as well.
-        Self::AlignToNextItem((*this).control_.offset(
-            (MetadataBeforeControlSize(false, NextCapacity(kMaxLocalBufferOldCapacity)) as isize).wrapping_neg(),
-        ) as *mut rt::c_void)
-    }
-}
-
-impl ProbedItemEncoder_ProbedItem8Bytes {
-    #[inline]
-    pub unsafe fn OverflowBufferStart(this: *const Self) -> *mut ProbedItem8Bytes {
-        // We reuse GrowthInfo memory as well.
-        Self::AlignToNextItem((*this).control_.offset(
-            (MetadataBeforeControlSize(false, NextCapacity(kMaxLocalBufferOldCapacity)) as isize).wrapping_neg(),
-        ) as *mut rt::c_void)
-    }
-}
-
-impl ProbedItemEncoder_ProbedItem4Bytes {
     #[inline(never)]
     pub unsafe fn ProcessEncodeWithOverflow(this: *mut Self, item: ProbedItem4Bytes) {
         if !(*this).local_buffer_full_ {
@@ -2411,11 +2220,147 @@ impl ProbedItemEncoder_ProbedItem4Bytes {
         *(*this).control_.add(source_offset) = ctrl_t_::kMarkedForSlowTransfer;
         (*this).marked_elements_starting_position_ = source_offset;
     }
+
+    #[inline(never)]
+    pub unsafe fn local_DecodeAndInsertToTableOverflow_const_36ee1(this: *const Self) -> usize {
+        let mut total_probe_length = DecodeAndInsertImpl_ProbedItem4Bytes(
+            (*this).common_,
+            (*this).policy_,
+            Self::OverflowBufferStart(this),
+            (*this).pos_,
+            (*this).old_slots_,
+        );
+        if (*this).marked_elements_starting_position_ == kNoMarkedElementsSentinel {
+            return total_probe_length;
+        }
+        total_probe_length = total_probe_length.wrapping_add(ProcessProbedMarkedElements(
+            (*this).common_,
+            (*this).policy_,
+            (*this).control_,
+            (*this).old_slots_,
+            (*this).marked_elements_starting_position_,
+        ));
+        total_probe_length
+    }
+}
+
+impl ProbedItemEncoder_ProbedItem4Bytes_1 {
+    #[inline]
+    pub unsafe fn local_EncodeProbedElement_usize_usize_ab05e(this: *mut Self, hash: usize, source_offset: usize) {
+        let h1 = hash;
+        let new_capacity = (*this).new_capacity_;
+        let old_capacity = PreviousCapacity(new_capacity);
+        // Try to insert element into the first probe group.
+        // new_ctrl is not yet fully initialized so we can't use regular search via
+        // find_first_non_full.
+        //
+        // We can search in the first probe group only if it is located in already
+        // initialized part of the table.
+        if (h1 & old_capacity) < source_offset {
+            let new_ctrl = (*this).new_ctrl_;
+            let offset = h1 & new_capacity;
+            let new_g = GroupSse2Impl::new(new_ctrl.add(offset));
+            let mask = new_g.MaskNonFull();
+            if mask.base.to_bool() {
+                let new_index = offset.wrapping_add(mask.base.container_internal_LowestBitSet_const_51005() as usize);
+                *new_ctrl.add(new_index) = H2(hash) as ctrl_t;
+                let slot_size = (*(*this).policy_).slot_size as usize;
+                let new_slot = SlotAddress((*this).new_slots_, new_index, slot_size);
+                let old_slot = SlotAddress((*this).old_slots_, source_offset, slot_size);
+                rt::known((*(*this).policy_).transfer_n)((*this).common_ as *mut rt::c_void, new_slot, old_slot, 1);
+                return;
+            }
+        }
+        Self::local_EncodeItem_ProbedItem4Bytes_4afc6(this, ProbedItem4Bytes::new(H2(hash), source_offset, h1));
+    }
+
+    #[inline]
+    pub unsafe fn local_DecodeAndInsertToTable_const_83542(this: *const Self) -> usize {
+        if (*this).pos_ as *const ProbedItem4Bytes == &raw const (*this).buffer_ as *const ProbedItem4Bytes {
+            return 0;
+        }
+        DecodeAndInsertImpl_ProbedItem4Bytes(
+            (*this).common_,
+            (*this).policy_,
+            &raw const (*this).buffer_ as *const ProbedItem4Bytes,
+            (*this).pos_,
+            (*this).old_slots_,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn local_EncodeItem_ProbedItem4Bytes_4afc6(this: *mut Self, item: ProbedItem4Bytes) {
+        *(*this).pos_ = item;
+        (*this).pos_ = (*this).pos_.add(1);
+    }
 }
 
 impl ProbedItemEncoder_ProbedItem16Bytes {
+    #[inline]
+    pub unsafe fn local_EncodeProbedElement_usize_usize_cbe52(this: *mut Self, hash: usize, source_offset: usize) {
+        let h1 = hash;
+        let new_capacity = (*this).new_capacity_;
+        let old_capacity = PreviousCapacity(new_capacity);
+        // Try to insert element into the first probe group.
+        // new_ctrl is not yet fully initialized so we can't use regular search via
+        // find_first_non_full.
+        //
+        // We can search in the first probe group only if it is located in already
+        // initialized part of the table.
+        if (h1 & old_capacity) < source_offset {
+            let new_ctrl = (*this).new_ctrl_;
+            let offset = h1 & new_capacity;
+            let new_g = GroupSse2Impl::new(new_ctrl.add(offset));
+            let mask = new_g.MaskNonFull();
+            if mask.base.to_bool() {
+                let new_index = offset.wrapping_add(mask.base.container_internal_LowestBitSet_const_51005() as usize);
+                *new_ctrl.add(new_index) = H2(hash) as ctrl_t;
+                let slot_size = (*(*this).policy_).slot_size as usize;
+                let new_slot = SlotAddress((*this).new_slots_, new_index, slot_size);
+                let old_slot = SlotAddress((*this).old_slots_, source_offset, slot_size);
+                rt::known((*(*this).policy_).transfer_n)((*this).common_ as *mut rt::c_void, new_slot, old_slot, 1);
+                return;
+            }
+        }
+        Self::EncodeItem_ProbedItem16Bytes(this, ProbedItem16Bytes::new(H2(hash), source_offset, h1));
+    }
+
+    #[inline]
+    pub unsafe fn local_DecodeAndInsertToTable_const_5e1e8(this: *const Self) -> usize {
+        if (*this).pos_ as *const ProbedItem16Bytes == &raw const (*this).buffer_ as *const ProbedItem16Bytes {
+            return 0;
+        }
+        let mut total_probe_length = DecodeAndInsertImpl_ProbedItem16Bytes(
+            (*this).common_,
+            (*this).policy_,
+            &raw const (*this).buffer_ as *const ProbedItem16Bytes,
+            if (*this).local_buffer_full_ {
+                (&raw const (*this).buffer_ as *const ProbedItem16Bytes).add(Self::local_kBufferSize_42125)
+            } else {
+                (*this).pos_
+            },
+            (*this).old_slots_,
+        );
+        if !(*this).local_buffer_full_ {
+            return total_probe_length;
+        }
+        total_probe_length =
+            total_probe_length.wrapping_add(Self::local_DecodeAndInsertToTableOverflow_const_e965c(this));
+        total_probe_length
+    }
+
+    #[inline]
+    pub unsafe fn EncodeItem_ProbedItem16Bytes(this: *mut Self, item: ProbedItem16Bytes) {
+        if (*this).pos_ as *const rt::c_void >= (*this).end_ {
+            Self::ProcessEncodeWithOverflow_ProbedItem16Bytes(this, item);
+            return;
+        }
+        *(*this).pos_ = item;
+        (*this).pos_ = (*this).pos_.add(1);
+    }
+
     #[inline(never)]
-    pub unsafe fn ProcessEncodeWithOverflow(this: *mut Self, item: ProbedItem16Bytes) {
+    pub unsafe fn ProcessEncodeWithOverflow_ProbedItem16Bytes(this: *mut Self, item: ProbedItem16Bytes) {
         if !(*this).local_buffer_full_ {
             (*this).local_buffer_full_ = true;
             (*this).pos_ = Self::OverflowBufferStart(this);
@@ -2442,11 +2387,98 @@ impl ProbedItemEncoder_ProbedItem16Bytes {
         *(*this).control_.add(source_offset) = ctrl_t_::kMarkedForSlowTransfer;
         (*this).marked_elements_starting_position_ = source_offset;
     }
+
+    #[inline(never)]
+    pub unsafe fn local_DecodeAndInsertToTableOverflow_const_e965c(this: *const Self) -> usize {
+        let mut total_probe_length = DecodeAndInsertImpl_ProbedItem16Bytes(
+            (*this).common_,
+            (*this).policy_,
+            Self::OverflowBufferStart(this),
+            (*this).pos_,
+            (*this).old_slots_,
+        );
+        if (*this).marked_elements_starting_position_ == kNoMarkedElementsSentinel {
+            return total_probe_length;
+        }
+        total_probe_length = total_probe_length.wrapping_add(ProcessProbedMarkedElements(
+            (*this).common_,
+            (*this).policy_,
+            (*this).control_,
+            (*this).old_slots_,
+            (*this).marked_elements_starting_position_,
+        ));
+        total_probe_length
+    }
+
+    pub const local_kBufferSize_42125: usize = kProbedElementsBufferSize / size_of::<ProbedItem16Bytes>();
 }
 
 impl ProbedItemEncoder_ProbedItem8Bytes {
+    #[inline]
+    pub unsafe fn local_EncodeProbedElement_usize_usize_312cf(this: *mut Self, hash: usize, source_offset: usize) {
+        let h1 = hash;
+        let new_capacity = (*this).new_capacity_;
+        let old_capacity = PreviousCapacity(new_capacity);
+        // Try to insert element into the first probe group.
+        // new_ctrl is not yet fully initialized so we can't use regular search via
+        // find_first_non_full.
+        //
+        // We can search in the first probe group only if it is located in already
+        // initialized part of the table.
+        if (h1 & old_capacity) < source_offset {
+            let new_ctrl = (*this).new_ctrl_;
+            let offset = h1 & new_capacity;
+            let new_g = GroupSse2Impl::new(new_ctrl.add(offset));
+            let mask = new_g.MaskNonFull();
+            if mask.base.to_bool() {
+                let new_index = offset.wrapping_add(mask.base.container_internal_LowestBitSet_const_51005() as usize);
+                *new_ctrl.add(new_index) = H2(hash) as ctrl_t;
+                let slot_size = (*(*this).policy_).slot_size as usize;
+                let new_slot = SlotAddress((*this).new_slots_, new_index, slot_size);
+                let old_slot = SlotAddress((*this).old_slots_, source_offset, slot_size);
+                rt::known((*(*this).policy_).transfer_n)((*this).common_ as *mut rt::c_void, new_slot, old_slot, 1);
+                return;
+            }
+        }
+        Self::EncodeItem_ProbedItem8Bytes(this, ProbedItem8Bytes::new(H2(hash), source_offset, h1));
+    }
+
+    #[inline]
+    pub unsafe fn local_DecodeAndInsertToTable_const_f2b06(this: *const Self) -> usize {
+        if (*this).pos_ as *const ProbedItem8Bytes == &raw const (*this).buffer_ as *const ProbedItem8Bytes {
+            return 0;
+        }
+        let mut total_probe_length = DecodeAndInsertImpl_ProbedItem8Bytes(
+            (*this).common_,
+            (*this).policy_,
+            &raw const (*this).buffer_ as *const ProbedItem8Bytes,
+            if (*this).local_buffer_full_ {
+                (&raw const (*this).buffer_ as *const ProbedItem8Bytes).add(Self::local_kBufferSize_ef2be)
+            } else {
+                (*this).pos_
+            },
+            (*this).old_slots_,
+        );
+        if !(*this).local_buffer_full_ {
+            return total_probe_length;
+        }
+        total_probe_length =
+            total_probe_length.wrapping_add(Self::local_DecodeAndInsertToTableOverflow_const_ab409(this));
+        total_probe_length
+    }
+
+    #[inline]
+    pub unsafe fn EncodeItem_ProbedItem8Bytes(this: *mut Self, item: ProbedItem8Bytes) {
+        if (*this).pos_ as *const rt::c_void >= (*this).end_ {
+            Self::ProcessEncodeWithOverflow_ProbedItem8Bytes(this, item);
+            return;
+        }
+        *(*this).pos_ = item;
+        (*this).pos_ = (*this).pos_.add(1);
+    }
+
     #[inline(never)]
-    pub unsafe fn ProcessEncodeWithOverflow(this: *mut Self, item: ProbedItem8Bytes) {
+    pub unsafe fn ProcessEncodeWithOverflow_ProbedItem8Bytes(this: *mut Self, item: ProbedItem8Bytes) {
         if !(*this).local_buffer_full_ {
             (*this).local_buffer_full_ = true;
             (*this).pos_ = Self::OverflowBufferStart(this);
@@ -2473,59 +2505,9 @@ impl ProbedItemEncoder_ProbedItem8Bytes {
         *(*this).control_.add(source_offset) = ctrl_t_::kMarkedForSlowTransfer;
         (*this).marked_elements_starting_position_ = source_offset;
     }
-}
 
-impl ProbedItemEncoder_ProbedItem4Bytes {
     #[inline(never)]
-    pub unsafe fn DecodeAndInsertToTableOverflow(this: *const Self) -> usize {
-        let mut total_probe_length = DecodeAndInsertImpl_ProbedItem4Bytes(
-            (*this).common_,
-            (*this).policy_,
-            Self::OverflowBufferStart(this),
-            (*this).pos_,
-            (*this).old_slots_,
-        );
-        if (*this).marked_elements_starting_position_ == kNoMarkedElementsSentinel {
-            return total_probe_length;
-        }
-        total_probe_length = total_probe_length.wrapping_add(ProcessProbedMarkedElements(
-            (*this).common_,
-            (*this).policy_,
-            (*this).control_,
-            (*this).old_slots_,
-            (*this).marked_elements_starting_position_,
-        ));
-        total_probe_length
-    }
-}
-
-impl ProbedItemEncoder_ProbedItem16Bytes {
-    #[inline(never)]
-    pub unsafe fn DecodeAndInsertToTableOverflow(this: *const Self) -> usize {
-        let mut total_probe_length = DecodeAndInsertImpl_ProbedItem16Bytes(
-            (*this).common_,
-            (*this).policy_,
-            Self::OverflowBufferStart(this),
-            (*this).pos_,
-            (*this).old_slots_,
-        );
-        if (*this).marked_elements_starting_position_ == kNoMarkedElementsSentinel {
-            return total_probe_length;
-        }
-        total_probe_length = total_probe_length.wrapping_add(ProcessProbedMarkedElements(
-            (*this).common_,
-            (*this).policy_,
-            (*this).control_,
-            (*this).old_slots_,
-            (*this).marked_elements_starting_position_,
-        ));
-        total_probe_length
-    }
-}
-
-impl ProbedItemEncoder_ProbedItem8Bytes {
-    #[inline(never)]
-    pub unsafe fn DecodeAndInsertToTableOverflow(this: *const Self) -> usize {
+    pub unsafe fn local_DecodeAndInsertToTableOverflow_const_ab409(this: *const Self) -> usize {
         let mut total_probe_length = DecodeAndInsertImpl_ProbedItem8Bytes(
             (*this).common_,
             (*this).policy_,
@@ -2545,23 +2527,26 @@ impl ProbedItemEncoder_ProbedItem8Bytes {
         ));
         total_probe_length
     }
+
+    pub const local_kBufferSize_ef2be: usize = kProbedElementsBufferSize / size_of::<ProbedItem8Bytes>();
 }
 
-impl ProbedItemEncoder_ProbedItem4Bytes {
-    pub const kBufferSize: usize = kProbedElementsBufferSize / size_of::<ProbedItem4Bytes>();
+impl<ProbedItemType: Copy, const N: usize> ProbedItemEncoder<ProbedItemType, false, N> {
+    #[inline]
+    pub unsafe fn AlignToNextItem(ptr: *mut rt::c_void) -> *mut ProbedItemType {
+        AlignUpTo(ptr as usize, align_of::<ProbedItemType>()) as *mut ProbedItemType
+    }
+
+    #[inline]
+    pub unsafe fn OverflowBufferStart(this: *const Self) -> *mut ProbedItemType {
+        // We reuse GrowthInfo memory as well.
+        Self::AlignToNextItem((*this).control_.offset(
+            (MetadataBeforeControlSize(false, NextCapacity(kMaxLocalBufferOldCapacity)) as isize).wrapping_neg(),
+        ) as *mut rt::c_void)
+    }
 }
 
-impl ProbedItemEncoder_ProbedItem4Bytes_1 {
-    pub const kBufferSize: usize = kProbedElementsBufferSize / size_of::<ProbedItem4Bytes>();
-}
-
-impl ProbedItemEncoder_ProbedItem16Bytes {
-    pub const kBufferSize: usize = kProbedElementsBufferSize / size_of::<ProbedItem16Bytes>();
-}
-
-impl ProbedItemEncoder_ProbedItem8Bytes {
-    pub const kBufferSize: usize = kProbedElementsBufferSize / size_of::<ProbedItem8Bytes>();
-}
+pub const kBufferSize: usize = kProbedElementsBufferSize / size_of::<ProbedItem4Bytes>();
 
 // Grows to next capacity with specified encoder type.
 // Encoder is used to store probed elements that are processed later.
@@ -2575,17 +2560,29 @@ pub unsafe fn GrowToNextCapacity_f9aa(
     new_capacity: usize,
 ) -> usize {
     rt::local!(encoder, ProbedItemEncoder_ProbedItem4Bytes);
-    ProbedItemEncoder_ProbedItem4Bytes::ctor(encoder, common, policy, old_ctrl, old_slots, new_capacity);
+    ProbedItemEncoder_ProbedItem4Bytes::ctor::<{ kBufferSize }>(
+        encoder,
+        common,
+        policy,
+        old_ctrl,
+        old_slots,
+        new_capacity,
+    );
     rt::known((*policy).transfer_unprobed_elements_to_next_capacity)(
         common,
         old_ctrl,
         encoder as *mut rt::c_void,
         old_slots,
         PreviousCapacity(new_capacity),
-        GrowToNextCapacity_f9aa_Lambda::to_fn(&GrowToNextCapacity_f9aa_Lambda { _empty: 0 }),
+        GrowToNextCapacity_Lambda::<ProbedItemEncoder_ProbedItem4Bytes>::local_to_fn_const_a5fe7(
+            &GrowToNextCapacity_Lambda::<ProbedItemEncoder_ProbedItem4Bytes> {
+                _empty: 0,
+                _of: std::marker::PhantomData,
+            },
+        ),
     );
     InitializeMirroredControlBytes((*common).control(), new_capacity);
-    ProbedItemEncoder_ProbedItem4Bytes::DecodeAndInsertToTable(encoder)
+    ProbedItemEncoder_ProbedItem4Bytes::local_DecodeAndInsertToTable_const_f49a4(encoder)
 }
 
 pub unsafe fn GrowToNextCapacity_c4fc(
@@ -2596,17 +2593,29 @@ pub unsafe fn GrowToNextCapacity_c4fc(
     new_capacity: usize,
 ) -> usize {
     rt::local!(encoder, ProbedItemEncoder_ProbedItem4Bytes_1);
-    ProbedItemEncoder_ProbedItem4Bytes_1::ctor(encoder, common, policy, old_ctrl, old_slots, new_capacity);
+    ProbedItemEncoder_ProbedItem4Bytes_1::ctor::<{ kBufferSize }>(
+        encoder,
+        common,
+        policy,
+        old_ctrl,
+        old_slots,
+        new_capacity,
+    );
     rt::known((*policy).transfer_unprobed_elements_to_next_capacity)(
         common,
         old_ctrl,
         encoder as *mut rt::c_void,
         old_slots,
         PreviousCapacity(new_capacity),
-        GrowToNextCapacity_c4fc_Lambda::to_fn(&GrowToNextCapacity_c4fc_Lambda { _empty: 0 }),
+        GrowToNextCapacity_Lambda::<ProbedItemEncoder_ProbedItem4Bytes_1>::local_to_fn_const_6e2be(
+            &GrowToNextCapacity_Lambda::<ProbedItemEncoder_ProbedItem4Bytes_1> {
+                _empty: 0,
+                _of: std::marker::PhantomData,
+            },
+        ),
     );
     InitializeMirroredControlBytes((*common).control(), new_capacity);
-    ProbedItemEncoder_ProbedItem4Bytes_1::DecodeAndInsertToTable(encoder)
+    ProbedItemEncoder_ProbedItem4Bytes_1::local_DecodeAndInsertToTable_const_83542(encoder)
 }
 
 pub unsafe fn GrowToNextCapacity_05ff(
@@ -2617,17 +2626,29 @@ pub unsafe fn GrowToNextCapacity_05ff(
     new_capacity: usize,
 ) -> usize {
     rt::local!(encoder, ProbedItemEncoder_ProbedItem16Bytes);
-    ProbedItemEncoder_ProbedItem16Bytes::ctor(encoder, common, policy, old_ctrl, old_slots, new_capacity);
+    ProbedItemEncoder_ProbedItem16Bytes::ctor::<{ ProbedItemEncoder_ProbedItem16Bytes::local_kBufferSize_42125 }>(
+        encoder,
+        common,
+        policy,
+        old_ctrl,
+        old_slots,
+        new_capacity,
+    );
     rt::known((*policy).transfer_unprobed_elements_to_next_capacity)(
         common,
         old_ctrl,
         encoder as *mut rt::c_void,
         old_slots,
         PreviousCapacity(new_capacity),
-        GrowToNextCapacity_05ff_Lambda::to_fn(&GrowToNextCapacity_05ff_Lambda { _empty: 0 }),
+        GrowToNextCapacity_Lambda::<ProbedItemEncoder_ProbedItem16Bytes>::local_to_fn_const_b6d10(
+            &GrowToNextCapacity_Lambda::<ProbedItemEncoder_ProbedItem16Bytes> {
+                _empty: 0,
+                _of: std::marker::PhantomData,
+            },
+        ),
     );
     InitializeMirroredControlBytes((*common).control(), new_capacity);
-    ProbedItemEncoder_ProbedItem16Bytes::DecodeAndInsertToTable(encoder)
+    ProbedItemEncoder_ProbedItem16Bytes::local_DecodeAndInsertToTable_const_5e1e8(encoder)
 }
 
 pub unsafe fn GrowToNextCapacity_8c4b(
@@ -2638,120 +2659,179 @@ pub unsafe fn GrowToNextCapacity_8c4b(
     new_capacity: usize,
 ) -> usize {
     rt::local!(encoder, ProbedItemEncoder_ProbedItem8Bytes);
-    ProbedItemEncoder_ProbedItem8Bytes::ctor(encoder, common, policy, old_ctrl, old_slots, new_capacity);
+    ProbedItemEncoder_ProbedItem8Bytes::ctor::<{ ProbedItemEncoder_ProbedItem8Bytes::local_kBufferSize_ef2be }>(
+        encoder,
+        common,
+        policy,
+        old_ctrl,
+        old_slots,
+        new_capacity,
+    );
     rt::known((*policy).transfer_unprobed_elements_to_next_capacity)(
         common,
         old_ctrl,
         encoder as *mut rt::c_void,
         old_slots,
         PreviousCapacity(new_capacity),
-        GrowToNextCapacity_8c4b_Lambda::to_fn(&GrowToNextCapacity_8c4b_Lambda { _empty: 0 }),
+        GrowToNextCapacity_Lambda::<ProbedItemEncoder_ProbedItem8Bytes>::local_to_fn_const_21870(
+            &GrowToNextCapacity_Lambda::<ProbedItemEncoder_ProbedItem8Bytes> {
+                _empty: 0,
+                _of: std::marker::PhantomData,
+            },
+        ),
     );
     InitializeMirroredControlBytes((*common).control(), new_capacity);
-    ProbedItemEncoder_ProbedItem8Bytes::DecodeAndInsertToTable(encoder)
+    ProbedItemEncoder_ProbedItem8Bytes::local_DecodeAndInsertToTable_const_f2b06(encoder)
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct GrowToNextCapacity_8c4b_Lambda {
+pub struct GrowToNextCapacity_Lambda<Encoder> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<Encoder>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GrowToNextCapacity_c4fc_Lambda {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GrowToNextCapacity_05ff_Lambda {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GrowToNextCapacity_f9aa_Lambda {
-    pub _empty: u8,
-}
-
-impl GrowToNextCapacity_f9aa_Lambda {
+impl GrowToNextCapacity_Lambda<ProbedItemEncoder_ProbedItem4Bytes> {
     #[inline]
-    pub unsafe fn __invoke(probed_storage: *mut rt::c_void, hash: usize, source_offset: usize) {
-        Self::call(std::ptr::null::<Self>(), probed_storage, hash, source_offset);
+    pub unsafe fn local___invoke_void_ptr_usize_usize_64705(
+        probed_storage: *mut rt::c_void,
+        hash: usize,
+        source_offset: usize,
+    ) {
+        Self::local_call_void_ptr_usize_usize_const_2af0d(
+            std::ptr::null::<Self>(),
+            probed_storage,
+            hash,
+            source_offset,
+        );
     }
-}
 
-impl GrowToNextCapacity_c4fc_Lambda {
     #[inline]
-    pub unsafe fn __invoke(probed_storage: *mut rt::c_void, hash: usize, source_offset: usize) {
-        Self::call(std::ptr::null::<Self>(), probed_storage, hash, source_offset);
+    pub unsafe fn local_to_fn_const_a5fe7(this: *const Self) -> Option<unsafe fn(*mut rt::c_void, usize, usize)> {
+        Some(Self::local___invoke_void_ptr_usize_usize_64705)
     }
-}
 
-impl GrowToNextCapacity_8c4b_Lambda {
     #[inline]
-    pub unsafe fn __invoke(probed_storage: *mut rt::c_void, hash: usize, source_offset: usize) {
-        Self::call(std::ptr::null::<Self>(), probed_storage, hash, source_offset);
-    }
-}
-
-impl GrowToNextCapacity_05ff_Lambda {
-    #[inline]
-    pub unsafe fn __invoke(probed_storage: *mut rt::c_void, hash: usize, source_offset: usize) {
-        Self::call(std::ptr::null::<Self>(), probed_storage, hash, source_offset);
-    }
-}
-
-impl GrowToNextCapacity_8c4b_Lambda {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void, usize, usize)> { Some(Self::__invoke) }
-}
-
-impl GrowToNextCapacity_c4fc_Lambda {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void, usize, usize)> { Some(Self::__invoke) }
-}
-
-impl GrowToNextCapacity_05ff_Lambda {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void, usize, usize)> { Some(Self::__invoke) }
-}
-
-impl GrowToNextCapacity_f9aa_Lambda {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void, usize, usize)> { Some(Self::__invoke) }
-}
-
-impl GrowToNextCapacity_8c4b_Lambda {
-    #[inline]
-    pub unsafe fn call(this: *const Self, probed_storage: *mut rt::c_void, hash: usize, source_offset: usize) {
-        let encoder_ptr = probed_storage as *mut ProbedItemEncoder_ProbedItem8Bytes;
-        ProbedItemEncoder_ProbedItem8Bytes::EncodeProbedElement(encoder_ptr, hash, source_offset);
-    }
-}
-
-impl GrowToNextCapacity_c4fc_Lambda {
-    #[inline]
-    pub unsafe fn call(this: *const Self, probed_storage: *mut rt::c_void, hash: usize, source_offset: usize) {
-        let encoder_ptr = probed_storage as *mut ProbedItemEncoder_ProbedItem4Bytes_1;
-        ProbedItemEncoder_ProbedItem4Bytes_1::EncodeProbedElement(encoder_ptr, hash, source_offset);
-    }
-}
-
-impl GrowToNextCapacity_05ff_Lambda {
-    #[inline]
-    pub unsafe fn call(this: *const Self, probed_storage: *mut rt::c_void, hash: usize, source_offset: usize) {
-        let encoder_ptr = probed_storage as *mut ProbedItemEncoder_ProbedItem16Bytes;
-        ProbedItemEncoder_ProbedItem16Bytes::EncodeProbedElement(encoder_ptr, hash, source_offset);
-    }
-}
-
-impl GrowToNextCapacity_f9aa_Lambda {
-    #[inline]
-    pub unsafe fn call(this: *const Self, probed_storage: *mut rt::c_void, hash: usize, source_offset: usize) {
+    pub unsafe fn local_call_void_ptr_usize_usize_const_2af0d(
+        this: *const Self,
+        probed_storage: *mut rt::c_void,
+        hash: usize,
+        source_offset: usize,
+    ) {
         let encoder_ptr = probed_storage as *mut ProbedItemEncoder_ProbedItem4Bytes;
-        ProbedItemEncoder_ProbedItem4Bytes::EncodeProbedElement(encoder_ptr, hash, source_offset);
+        ProbedItemEncoder_ProbedItem4Bytes::local_EncodeProbedElement_usize_usize_2a1a9(
+            encoder_ptr,
+            hash,
+            source_offset,
+        );
+    }
+}
+
+impl GrowToNextCapacity_Lambda<ProbedItemEncoder_ProbedItem4Bytes_1> {
+    #[inline]
+    pub unsafe fn local___invoke_void_ptr_usize_usize_cd206(
+        probed_storage: *mut rt::c_void,
+        hash: usize,
+        source_offset: usize,
+    ) {
+        Self::local_call_void_ptr_usize_usize_const_78d43(
+            std::ptr::null::<Self>(),
+            probed_storage,
+            hash,
+            source_offset,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_6e2be(this: *const Self) -> Option<unsafe fn(*mut rt::c_void, usize, usize)> {
+        Some(Self::local___invoke_void_ptr_usize_usize_cd206)
+    }
+
+    #[inline]
+    pub unsafe fn local_call_void_ptr_usize_usize_const_78d43(
+        this: *const Self,
+        probed_storage: *mut rt::c_void,
+        hash: usize,
+        source_offset: usize,
+    ) {
+        let encoder_ptr = probed_storage as *mut ProbedItemEncoder_ProbedItem4Bytes_1;
+        ProbedItemEncoder_ProbedItem4Bytes_1::local_EncodeProbedElement_usize_usize_ab05e(
+            encoder_ptr,
+            hash,
+            source_offset,
+        );
+    }
+}
+
+impl GrowToNextCapacity_Lambda<ProbedItemEncoder_ProbedItem8Bytes> {
+    #[inline]
+    pub unsafe fn local___invoke_void_ptr_usize_usize_375ac(
+        probed_storage: *mut rt::c_void,
+        hash: usize,
+        source_offset: usize,
+    ) {
+        Self::local_call_void_ptr_usize_usize_const_59540(
+            std::ptr::null::<Self>(),
+            probed_storage,
+            hash,
+            source_offset,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_21870(this: *const Self) -> Option<unsafe fn(*mut rt::c_void, usize, usize)> {
+        Some(Self::local___invoke_void_ptr_usize_usize_375ac)
+    }
+
+    #[inline]
+    pub unsafe fn local_call_void_ptr_usize_usize_const_59540(
+        this: *const Self,
+        probed_storage: *mut rt::c_void,
+        hash: usize,
+        source_offset: usize,
+    ) {
+        let encoder_ptr = probed_storage as *mut ProbedItemEncoder_ProbedItem8Bytes;
+        ProbedItemEncoder_ProbedItem8Bytes::local_EncodeProbedElement_usize_usize_312cf(
+            encoder_ptr,
+            hash,
+            source_offset,
+        );
+    }
+}
+
+impl GrowToNextCapacity_Lambda<ProbedItemEncoder_ProbedItem16Bytes> {
+    #[inline]
+    pub unsafe fn local___invoke_void_ptr_usize_usize_0f9f7(
+        probed_storage: *mut rt::c_void,
+        hash: usize,
+        source_offset: usize,
+    ) {
+        Self::local_call_void_ptr_usize_usize_const_fafc7(
+            std::ptr::null::<Self>(),
+            probed_storage,
+            hash,
+            source_offset,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_b6d10(this: *const Self) -> Option<unsafe fn(*mut rt::c_void, usize, usize)> {
+        Some(Self::local___invoke_void_ptr_usize_usize_0f9f7)
+    }
+
+    #[inline]
+    pub unsafe fn local_call_void_ptr_usize_usize_const_fafc7(
+        this: *const Self,
+        probed_storage: *mut rt::c_void,
+        hash: usize,
+        source_offset: usize,
+    ) {
+        let encoder_ptr = probed_storage as *mut ProbedItemEncoder_ProbedItem16Bytes;
+        ProbedItemEncoder_ProbedItem16Bytes::local_EncodeProbedElement_usize_usize_cbe52(
+            encoder_ptr,
+            hash,
+            source_offset,
+        );
     }
 }
 
@@ -2861,12 +2941,11 @@ pub unsafe fn Grow1To3AndPrepareInsert(
         (*common).seed().seed(),
     );
     let offset = Resize1To3NewOffset(new_hash);
-    let new_ctrl: *mut ctrl_t =
-        (new_slots as *mut ctrl_t).offset((NumControlBytes(kNewCapacity) as isize).wrapping_neg());
+    let new_ctrl = (new_slots as *mut ctrl_t).offset((NumControlBytes(kNewCapacity) as isize).wrapping_neg());
     InitializeThreeElementsControlBytes(H2(orig_hash), new_h2, offset, new_ctrl);
     // Read `old_slots` and `slot_size` after the hash calls to avoid keeping
     // them live across indirect calls.
-    let old_slots: *mut rt::c_void = (*common).single_non_soo_slot();
+    let old_slots = (*common).single_non_soo_slot();
     // old_slots == old_ctrl in case of capacity == 1.
     let old_ctrl = old_slots as *mut ctrl_t;
     CommonFields::set_control(common, new_ctrl);
@@ -2900,14 +2979,14 @@ pub unsafe fn GrowToNextCapacityAndPrepareInsert(
 ) -> *mut rt::c_void {
     let new_capacity = NextCapacity(old_capacity);
     let slot_size = (*policy).slot_size as usize;
-    let alloc_policy: *const AllocPolicy = (*policy).alloc_policy;
+    let alloc_policy = (*policy).alloc_policy;
     let parts = AllocBackingArray_usize(common, alloc_policy, new_capacity, slot_size, (*common).has_infoz(), 0);
     // Read old `common` fields after `AllocBackingArray` to avoid spilling them
     // across the call.
-    let old_ctrl: *mut ctrl_t = (*common).control();
-    let old_slots: *mut rt::c_void = (*common).slot_array(old_capacity);
-    let old_blocked_element_count: usize = (*common).blocked_element_count();
-    let old_size: usize = (*common).size();
+    let old_ctrl = (*common).control();
+    let old_slots = (*common).slot_array(old_capacity);
+    let old_blocked_element_count = (*common).blocked_element_count();
+    let old_size = (*common).size();
     // Group all `common` updates together so `inline_data_` is modified in a
     // single load-store sequence.
     CommonFields::set_capacity(common, new_capacity);
@@ -2939,7 +3018,7 @@ pub unsafe fn GrowToNextCapacityAndPrepareInsert(
         SetCtrl(*common, new_capacity, parts.ctrl, find_info.offset, new_h2, slot_size);
     }
     // Reload `has_infoz` to avoid spilling across the indirect call.
-    let has_infoz: bool = (*common).has_infoz();
+    let has_infoz = (*common).has_infoz();
     if has_infoz {
         ReportGrowthToInfoz(common, old_ctrl, new_hash, total_probe_length, find_info.probe_length);
     }
@@ -2970,9 +3049,9 @@ impl RawHashSetLayout {
         let metadata_size: usize =
             (if has_infoz { size_of::<HashtablezInfoHandle>() + size_of::<usize>() } else { 0usize })
                 .wrapping_add(NumGenerationBytes());
-        let num_control_bytes: usize = size.wrapping_mul(NumControlBytes(3));
+        let num_control_bytes = size.wrapping_mul(NumControlBytes(3));
         let new_capacity = NextCapacity(size);
-        let slots_size: usize = new_capacity.wrapping_mul(slot_size);
+        let slots_size = new_capacity.wrapping_mul(slot_size);
         let mut layout = Self::new(uninitialized_tag_t { _empty: 0 });
         layout.slot_offset_ = AlignUpToMask(metadata_size.wrapping_add(num_control_bytes), slot_align_mask);
         layout.control_offset_ = layout.slot_offset_.wrapping_sub(num_control_bytes);
@@ -2988,11 +3067,11 @@ pub unsafe fn PrepareInsertSmallNonSoo(
     hasher: *mut rt::c_void,
     get_hash: Option<unsafe fn(*mut rt::c_void, usize) -> usize>,
 ) -> *mut rt::c_void {
-    let is_empty: bool = (*common).empty_when_small();
+    let is_empty = (*common).empty_when_small();
     if (*common).capacity() == 1 && is_empty {
         IncrementSmallSizeNonSoo(common, (*policy).alloc_policy);
         // Compute before `RecordInsertMissCold` to avoid reloading `control_`.
-        let res: *mut rt::c_void = (*common).single_non_soo_slot();
+        let res = (*common).single_non_soo_slot();
         // Call NOINLINE function to move infoz instructions out of line.
         if (*common).has_infoz() {
             ReportInsertMissToInfozAndComputeHash(common, 0, hasher, get_hash);
@@ -3001,7 +3080,7 @@ pub unsafe fn PrepareInsertSmallNonSoo(
     }
     let size = if is_empty { 0i32 } else { 1i32 } as usize;
     let slot_size = (*policy).slot_size as usize;
-    let alloc_policy: *const AllocPolicy = (*policy).alloc_policy;
+    let alloc_policy = (*policy).alloc_policy;
     let slot_align_mask = (*alloc_policy).base.slot_align_mask as usize;
     let has_infoz: bool = if is_empty {
         (*alloc_policy).base.is_hashtablez_enabled() && ShouldSampleNextTable()
@@ -3091,7 +3170,7 @@ pub unsafe fn PrepareInsertLargeSlow(
     policy: *const PolicyFunctions,
     hash: usize,
 ) -> *mut rt::c_void {
-    let cap: usize = (*common).capacity();
+    let cap = (*common).capacity();
     let growth_info_lower_bound = CommonFields::RebalanceGrowthLeftLowerBound(common, cap);
     if growth_info_lower_bound.HasNoGrowthLeftAndNoDeleted() {
         // Table without deleted slots (>95% cases) that needs to be resized.
@@ -3106,7 +3185,7 @@ pub unsafe fn PrepareInsertLargeSlow(
     // 2. Table without deleted slots that has space and GrowthInfoView was
     //    rebalanced.
     let slot_size = (*policy).slot_size as usize;
-    let ctrl: *mut ctrl_t = (*common).control();
+    let ctrl = (*common).control();
     let target = find_first_non_full(cap, ctrl, hash);
     // Read `ctrl` before `PrepareInsertCommon` so `common` updates coalesce.
     CommonFields::OverwriteControlAsFull(common, *ctrl.add(target.offset));
@@ -3148,7 +3227,7 @@ pub unsafe fn BlockedElementCountForReservedTable(capacity: usize, reserved_size
     if !IsCapacityValidForBlockedElements(capacity) {
         return 0;
     }
-    let blocked_elements: usize = CapacityToGrowth(capacity).wrapping_sub(reserved_size);
+    let blocked_elements = CapacityToGrowth(capacity).wrapping_sub(reserved_size);
     if is_single_group(capacity) {
         // Single group tables never probes, so we can block all the slots.
         return blocked_elements;
@@ -3235,23 +3314,23 @@ pub unsafe fn GrowSooTableToNextCapacityAndPrepareInsert_0_0(
     //
     // We do not set control and slots in CommonFields yet to avoid overriding
     // SOO data.
-    let alloc_policy: *const AllocPolicy = (*policy).alloc_policy;
+    let alloc_policy = (*policy).alloc_policy;
     let slot_size = (*policy).slot_size as usize;
     let parts = AllocBackingArray_usize(
         common,
         alloc_policy,
-        GrowSooTableToNextCapacityAndPrepareInsert_0_0_kNewCapacity,
+        GrowSooTableToNextCapacityAndPrepareInsert_kNewCapacity,
         slot_size,
         false,
         0,
     );
     // Group `common` updates together after `AllocBackingArray` so `inline_data_`
     // is modified in a single load-store sequence.
-    CommonFields::set_capacity(common, GrowSooTableToNextCapacityAndPrepareInsert_0_0_kNewCapacity);
+    CommonFields::set_capacity(common, GrowSooTableToNextCapacityAndPrepareInsert_kNewCapacity);
     CommonFields::InitGrowthLeftNoDeleted(
         common,
-        GrowSooTableToNextCapacityAndPrepareInsert_0_0_kNewCapacity - 2,
-        GrowSooTableToNextCapacityAndPrepareInsert_0_0_kNewCapacity,
+        GrowSooTableToNextCapacityAndPrepareInsert_kNewCapacity.wrapping_sub(2),
+        GrowSooTableToNextCapacityAndPrepareInsert_kNewCapacity,
     );
     PrepareInsertCommon(common);
     let offset = Resize1To3NewOffset(new_hash);
@@ -3263,7 +3342,7 @@ pub unsafe fn GrowSooTableToNextCapacityAndPrepareInsert_0_0(
     new_slot
 }
 
-pub unsafe fn GrowSooTableToNextCapacityAndPrepareInsert_1_1(
+pub unsafe fn GrowSooTableToNextCapacityAndPrepareInsert<const SooSlotMemcpySize: usize>(
     common: *mut CommonFields,
     policy: *const PolicyFunctions,
     hasher: *mut rt::c_void,
@@ -3294,23 +3373,23 @@ pub unsafe fn GrowSooTableToNextCapacityAndPrepareInsert_1_1(
     //
     // We do not set control and slots in CommonFields yet to avoid overriding
     // SOO data.
-    let alloc_policy: *const AllocPolicy = (*policy).alloc_policy;
+    let alloc_policy = (*policy).alloc_policy;
     let slot_size = (*policy).slot_size as usize;
     let parts = AllocBackingArray_usize(
         common,
         alloc_policy,
-        GrowSooTableToNextCapacityAndPrepareInsert_1_1_kNewCapacity,
+        GrowSooTableToNextCapacityAndPrepareInsert_kNewCapacity,
         slot_size,
         false,
         0,
     );
     // Group `common` updates together after `AllocBackingArray` so `inline_data_`
     // is modified in a single load-store sequence.
-    CommonFields::set_capacity(common, GrowSooTableToNextCapacityAndPrepareInsert_1_1_kNewCapacity);
+    CommonFields::set_capacity(common, GrowSooTableToNextCapacityAndPrepareInsert_kNewCapacity);
     CommonFields::InitGrowthLeftNoDeleted(
         common,
-        GrowSooTableToNextCapacityAndPrepareInsert_1_1_kNewCapacity - 2,
-        GrowSooTableToNextCapacityAndPrepareInsert_1_1_kNewCapacity,
+        GrowSooTableToNextCapacityAndPrepareInsert_kNewCapacity.wrapping_sub(2),
+        GrowSooTableToNextCapacityAndPrepareInsert_kNewCapacity,
     );
     PrepareInsertCommon(common);
     let offset = Resize1To3NewOffset(new_hash);
@@ -3320,145 +3399,15 @@ pub unsafe fn GrowSooTableToNextCapacityAndPrepareInsert_1_1(
     // Target slot is placed at index 1, but capacity is at
     // minimum 3. So we are allowed to copy at least twice as much
     // memory.
-    rt::memcpy_inline(target_slot, CommonFields::soo_data(common), 1usize);
+    rt::memcpy_inline(target_slot, CommonFields::soo_data(common), SooSlotMemcpySize);
     CommonFields::set_control(common, parts.ctrl);
     new_slot
 }
 
-pub unsafe fn GrowSooTableToNextCapacityAndPrepareInsert_4_1(
-    common: *mut CommonFields,
-    policy: *const PolicyFunctions,
-    hasher: *mut rt::c_void,
-    get_hash: Option<unsafe fn(*mut rt::c_void, usize) -> usize>,
-    force_sampling: bool,
-) -> *mut rt::c_void {
-    if force_sampling {
-        // The table is empty, it is only used for forced sampling of SOO tables.
-        return GrowEmptySooTableToNextCapacityForceSamplingAndPrepareInsert(
-            common,
-            (*policy).alloc_policy,
-            hasher,
-            get_hash,
-        );
-    }
-    // Generate the seed and compute hashes before `AllocBackingArray` so
-    // `hasher`, `get_hash`, and `new_ctrl`/`new_slots` do not need to be spilled
-    // across calls.
-    CommonFields::generate_new_seed(common, false);
-    let new_hash: usize = rt::known(get_hash)(hasher, (*common).seed().seed());
-    let soo_slot_h2 = H2(rt::known((*policy).hash_slot)(
-        PolicyFunctions::hash_fn(policy, common),
-        CommonFields::soo_data(common),
-        (*common).seed().seed(),
-    ));
-    // Since the table is not empty, it will not be sampled.
-    // The decision to sample was already made during the first insertion.
-    //
-    // We do not set control and slots in CommonFields yet to avoid overriding
-    // SOO data.
-    let alloc_policy: *const AllocPolicy = (*policy).alloc_policy;
-    let slot_size = (*policy).slot_size as usize;
-    let parts = AllocBackingArray_usize(
-        common,
-        alloc_policy,
-        GrowSooTableToNextCapacityAndPrepareInsert_4_1_kNewCapacity,
-        slot_size,
-        false,
-        0,
-    );
-    // Group `common` updates together after `AllocBackingArray` so `inline_data_`
-    // is modified in a single load-store sequence.
-    CommonFields::set_capacity(common, GrowSooTableToNextCapacityAndPrepareInsert_4_1_kNewCapacity);
-    CommonFields::InitGrowthLeftNoDeleted(
-        common,
-        GrowSooTableToNextCapacityAndPrepareInsert_4_1_kNewCapacity - 2,
-        GrowSooTableToNextCapacityAndPrepareInsert_4_1_kNewCapacity,
-    );
-    PrepareInsertCommon(common);
-    let offset = Resize1To3NewOffset(new_hash);
-    InitializeThreeElementsControlBytes(soo_slot_h2, H2(new_hash), offset, parts.ctrl);
-    let target_slot = SlotAddress(parts.slots, SooSlotIndex(), slot_size);
-    let new_slot = SlotAddress(parts.slots, offset, slot_size);
-    // Target slot is placed at index 1, but capacity is at
-    // minimum 3. So we are allowed to copy at least twice as much
-    // memory.
-    rt::memcpy_inline(target_slot, CommonFields::soo_data(common), 4usize);
-    CommonFields::set_control(common, parts.ctrl);
-    new_slot
-}
-
-pub unsafe fn GrowSooTableToNextCapacityAndPrepareInsert_8_1(
-    common: *mut CommonFields,
-    policy: *const PolicyFunctions,
-    hasher: *mut rt::c_void,
-    get_hash: Option<unsafe fn(*mut rt::c_void, usize) -> usize>,
-    force_sampling: bool,
-) -> *mut rt::c_void {
-    if force_sampling {
-        // The table is empty, it is only used for forced sampling of SOO tables.
-        return GrowEmptySooTableToNextCapacityForceSamplingAndPrepareInsert(
-            common,
-            (*policy).alloc_policy,
-            hasher,
-            get_hash,
-        );
-    }
-    // Generate the seed and compute hashes before `AllocBackingArray` so
-    // `hasher`, `get_hash`, and `new_ctrl`/`new_slots` do not need to be spilled
-    // across calls.
-    CommonFields::generate_new_seed(common, false);
-    let new_hash: usize = rt::known(get_hash)(hasher, (*common).seed().seed());
-    let soo_slot_h2 = H2(rt::known((*policy).hash_slot)(
-        PolicyFunctions::hash_fn(policy, common),
-        CommonFields::soo_data(common),
-        (*common).seed().seed(),
-    ));
-    // Since the table is not empty, it will not be sampled.
-    // The decision to sample was already made during the first insertion.
-    //
-    // We do not set control and slots in CommonFields yet to avoid overriding
-    // SOO data.
-    let alloc_policy: *const AllocPolicy = (*policy).alloc_policy;
-    let slot_size = (*policy).slot_size as usize;
-    let parts = AllocBackingArray_usize(
-        common,
-        alloc_policy,
-        GrowSooTableToNextCapacityAndPrepareInsert_8_1_kNewCapacity,
-        slot_size,
-        false,
-        0,
-    );
-    // Group `common` updates together after `AllocBackingArray` so `inline_data_`
-    // is modified in a single load-store sequence.
-    CommonFields::set_capacity(common, GrowSooTableToNextCapacityAndPrepareInsert_8_1_kNewCapacity);
-    CommonFields::InitGrowthLeftNoDeleted(
-        common,
-        GrowSooTableToNextCapacityAndPrepareInsert_8_1_kNewCapacity - 2,
-        GrowSooTableToNextCapacityAndPrepareInsert_8_1_kNewCapacity,
-    );
-    PrepareInsertCommon(common);
-    let offset = Resize1To3NewOffset(new_hash);
-    InitializeThreeElementsControlBytes(soo_slot_h2, H2(new_hash), offset, parts.ctrl);
-    let target_slot = SlotAddress(parts.slots, SooSlotIndex(), slot_size);
-    let new_slot = SlotAddress(parts.slots, offset, slot_size);
-    // Target slot is placed at index 1, but capacity is at
-    // minimum 3. So we are allowed to copy at least twice as much
-    // memory.
-    rt::memcpy_inline(target_slot, CommonFields::soo_data(common), 8usize);
-    CommonFields::set_control(common, parts.ctrl);
-    new_slot
-}
-
-pub const GrowSooTableToNextCapacityAndPrepareInsert_4_1_kNewCapacity: usize = 3;
-
-pub const GrowSooTableToNextCapacityAndPrepareInsert_8_1_kNewCapacity: usize = 3;
-
-pub const GrowSooTableToNextCapacityAndPrepareInsert_1_1_kNewCapacity: usize = 3;
-
-pub const GrowSooTableToNextCapacityAndPrepareInsert_0_0_kNewCapacity: usize = 3;
+pub const GrowSooTableToNextCapacityAndPrepareInsert_kNewCapacity: usize = 3;
 
 pub unsafe fn Rehash(common: *mut CommonFields, policy: *const PolicyFunctions, n: usize) {
-    let cap: usize = (*common).capacity();
+    let cap = (*common).capacity();
     // `alloc_policy` is read at each use (rather than once at the top) so that
     // `policy` stays in its argument register for the calls that need it.
     let clear_backing_array = Rehash_Lambda { common, policy };
@@ -3535,11 +3484,11 @@ pub unsafe fn Copy_(
     other: *const CommonFields,
     mut copy_fn: Option<unsafe fn(*mut rt::c_void, *mut rt::c_void, *const rt::c_void)>,
 ) {
-    let size: usize = (*other).size();
+    let size = (*other).size();
     if size == 0 {
         return;
     }
-    let alloc_policy: *const AllocPolicy = (*policy).alloc_policy;
+    let alloc_policy = (*policy).alloc_policy;
     let soo_capacity = (*alloc_policy).base.soo_capacity() as usize;
     let slot_size = (*policy).slot_size as usize;
     let soo_enabled = (*alloc_policy).base.soo_enabled;
@@ -3550,7 +3499,7 @@ pub unsafe fn Copy_(
             ReserveEmptyNonAllocatedTableToFitNewSize(common, policy, 1);
             IncrementSmallSizeNonSoo(common, alloc_policy);
         }
-        let other_capacity: usize = (*other).capacity();
+        let other_capacity = (*other).capacity();
         let other_slot: *const rt::c_void = if other_capacity <= soo_capacity {
             CommonFields::soo_data_const(other)
         } else {
@@ -3579,14 +3528,14 @@ pub unsafe fn Copy_(
         return;
     }
     ReserveTableToFitNewSize(common, policy, size);
-    let blocked_element_count: usize = (*common).blocked_element_count();
+    let blocked_element_count = (*common).blocked_element_count();
     let mut infoz = CommonFields::infoz(common);
-    let cap: usize = (*common).capacity();
+    let cap = (*common).capacity();
     let mut offset = cap;
     let mut hash_fn = PolicyFunctions::hash_fn(policy, common);
     let mut hasher = (*policy).hash_slot;
-    let seed: usize = (*common).seed().seed();
-    let mut target_slot_array: *mut rt::c_void = (*common).slot_array(cap);
+    let seed = (*common).seed().seed();
+    let mut target_slot_array = (*common).slot_array(cap);
     local_IterateOverFullSlotsImpl_Lambda_CommonFields_ref_usize_Lambda_227_38e29(
         *other,
         slot_size,
@@ -3628,7 +3577,7 @@ impl Copy__Lambda {
         // The table is guaranteed to be empty, so we can do faster than
         // a full `insert`.
         let hash: usize = rt::known(*(*this).hasher)(*(*this).hash_fn, that_slot, *(*this).seed);
-        let ctrl: *mut ctrl_t = (*(*this).common).control();
+        let ctrl = (*(*this).common).control();
         let target = find_first_non_full(*(*this).cap, ctrl, hash);
         *(*this).offset = target.offset;
         SetCtrl(*(*this).common, *(*this).cap, ctrl, *(*this).offset, H2(hash), *(*this).slot_size);
@@ -3641,9 +3590,9 @@ impl Copy__Lambda {
 }
 
 pub unsafe fn ReserveTableToFitNewSize(common: *mut CommonFields, policy: *const PolicyFunctions, mut new_size: usize) {
-    let alloc_policy: *const AllocPolicy = (*policy).alloc_policy;
+    let alloc_policy = (*policy).alloc_policy;
     new_size = new_size.min(MaxValidSize_8((*alloc_policy).base.key_size as usize, (*policy).slot_size as usize));
-    let cap: usize = (*common).capacity();
+    let cap = (*common).capacity();
     if (*common).empty() && cap <= (*alloc_policy).base.soo_capacity() as usize {
         ReserveEmptyNonAllocatedTableToFitNewSize(common, policy, new_size);
         return;
@@ -3674,8 +3623,9 @@ pub unsafe fn PrepareInsertLargeImpl(
     }
     PrepareInsertCommon(common);
     CommonFields::OverwriteEmptyAsFull(common);
-    let cap: usize = (*common).capacity();
-    target_group_offset = target_group_offset.wrapping_add(mask_empty.LowestBitSet() as usize);
+    let cap = (*common).capacity();
+    target_group_offset =
+        target_group_offset.wrapping_add(mask_empty.container_internal_LowestBitSet_const_51005() as usize);
     target_group_offset &= cap;
     let slot_size = (*policy).slot_size as usize;
     // Compute before `SetCtrl` to avoid reloading `control_`.
@@ -3706,16 +3656,16 @@ pub unsafe fn PrepareInsertLargeGenerationsEnabled(
     mut target_group_offset: usize,
     recompute_hash: absl_FunctionRef_fn_280ac,
 ) -> *mut rt::c_void {
-    let cap: usize = (*common).capacity();
+    let cap = (*common).capacity();
     let growth_left = CommonFields::GetGrowthLeftTotalSlow(common, cap);
     // As an optimization, we avoid calling ShouldRehashForBugDetection if we
     // will end up rehashing anyways.
     if growth_left > 0 && (*common).should_rehash_for_bug_detection_on_insert() {
         // Move to a different heap allocation in order to detect bugs.
         ResizeAllocatedTableWithSeedChange(common, policy, cap);
-        hash = recompute_hash.call((*common).seed().seed());
+        hash = recompute_hash.absl_call_T_const_1d4c1((*common).seed().seed());
         let mut target_group = rt::room!(FindInfo);
-        let mut t_2: pair_FindInfo_687e = find_first_non_full_group(*common, hash);
+        let mut t_2 = find_first_non_full_group(*common, hash);
         tuple_FindInfo_ref_e4d3::op_assign_FindInfo_aaee(
             &mut tie_FindInfo_e5b3(&raw mut target_group, &raw mut mask_empty),
             &raw mut t_2,
@@ -3888,7 +3838,7 @@ pub unsafe fn SizeToCapacity(size: usize) -> usize {
     //                            = (7/8) * (~size_t{} >> leading_zeros)
     //                            = (7/8*~size_t{}) >> leading_zeros
     //                            = kLast3Bits >> leading_zeros
-    let max_size_for_next_capacity: usize = kLast3Bits.wrapping_shr(leading_zeros as u32);
+    let max_size_for_next_capacity = kLast3Bits.wrapping_shr(leading_zeros as u32);
     // Decrease shift if size is too big for the minimum capacity.
     leading_zeros = leading_zeros.wrapping_sub((size > max_size_for_next_capacity) as i32);
     (!0usize).wrapping_shr(leading_zeros as u32)
@@ -3926,7 +3876,7 @@ impl HashtableCapacity {
     // is not optimized by compiler.
     #[inline]
     pub unsafe fn FromRawData(capacity: usize) -> Self {
-        let mut cap = Self::new_uninitialized_tag_t(uninitialized_tag_t { _empty: 0 });
+        let mut cap: Self = Self::new_uninitialized_tag_t(uninitialized_tag_t { _empty: 0 });
         cap.capacity_data_ = capacity as u8;
         cap
     }
@@ -4752,8 +4702,7 @@ impl CommonFields {
 
     #[inline]
     pub unsafe fn should_rehash_for_bug_detection_on_move(self) -> bool {
-        (*(&raw const self as *const CommonFieldsGenerationInfoDisabled))
-            .should_rehash_for_bug_detection_on_move(self.capacity())
+        CommonFieldsGenerationInfoDisabled { _empty: 0 }.should_rehash_for_bug_detection_on_move(self.capacity())
     }
 
     // Returns the number of blocked elements in the table.
@@ -4800,18 +4749,7 @@ impl CommonFields {
 // Dereferences `ptr`. The function is named in order to provide a helpful error
 // message when users see crashing stack traces. Note that this function is not
 // guaranteed to crash when `ptr` is invalid if sanitizer mode is not enabled.
-pub unsafe fn CrashIfIteratorIsInvalid_ctrl_t(ptr: *const ctrl_t) -> ctrl_t {
-    // If the following line(s) crash, then it's likely that `ptr` is from a
-    // backing array that has been deallocated. If you see a crash here, it likely
-    // means that you are comparing an invalid iterator from a table that has
-    // rehashed, moved, or been destroyed. In such cases, it is often helpful to
-    // reproduce the issue with --config=asan and (assuming there's a crash here)
-    // examine the corresponding deallocation stack trace.
-    let ret_ = *ptr;
-    ret_
-}
-
-pub unsafe fn CrashIfIteratorIsInvalid_u8(ptr: *const u8) -> u8 {
+pub unsafe fn CrashIfIteratorIsInvalid<T: Copy>(ptr: *const T) -> T {
     // If the following line(s) crash, then it's likely that `ptr` is from a
     // backing array that has been deallocated. If you see a crash here, it likely
     // means that you are comparing an invalid iterator from a table that has
@@ -4863,13 +4801,13 @@ pub unsafe fn AssertIsFull_void(
         rt::trap();
     }
     if SwisstableGenerationsEnabled() {
-        if generation != CrashIfIteratorIsInvalid_u8(generation_ptr) {
+        if generation != CrashIfIteratorIsInvalid::<u8>(generation_ptr) {
             let absl_raw_log_internal_basename: *const i8 =
                 c"../../third_party/abseil-cpp/absl/container/internal/raw_hash_set.h".as_ptr().add(53);
             RawLog_41f1a(log_severity::kFatal, absl_raw_log_internal_basename, 1732, c"%s called on invalid iterator. The table could have rehashed or moved since this iterator was initialized.".as_ptr(), operation);
             rt::trap();
         }
-        if !IsFull(CrashIfIteratorIsInvalid_ctrl_t(*ctrl)) {
+        if !IsFull(CrashIfIteratorIsInvalid::<ctrl_t>(*ctrl)) {
             let absl_raw_log_internal_basename: *const i8 =
                 c"../../third_party/abseil-cpp/absl/container/internal/raw_hash_set.h".as_ptr().add(53);
             RawLog_41f1a(
@@ -4881,7 +4819,7 @@ pub unsafe fn AssertIsFull_void(
             );
             rt::trap();
         }
-    } else if !IsFull(CrashIfIteratorIsInvalid_ctrl_t(*ctrl)) {
+    } else if !IsFull(CrashIfIteratorIsInvalid::<ctrl_t>(*ctrl)) {
         let absl_raw_log_internal_basename: *const i8 =
             c"../../third_party/abseil-cpp/absl/container/internal/raw_hash_set.h".as_ptr().add(53);
         RawLog_41f1a(log_severity::kFatal, absl_raw_log_internal_basename, 1747, c"%s called on invalid iterator. The element might have been erased or the table might have rehashed. Consider running with --config=asan to diagnose rehashing issues.".as_ptr(), operation);
@@ -4900,11 +4838,11 @@ pub unsafe fn AssertIsValidForComparison_void(
     if !SwisstableDebugEnabled() {
         return;
     }
-    let ctrl_is_valid_for_comparison: bool = slot.is_null()
+    let ctrl_is_valid_for_comparison = slot.is_null()
         || slot == DefaultIterSlot() as *const rt::c_void
-        || IsFull(CrashIfIteratorIsInvalid_ctrl_t(*ctrl));
+        || IsFull(CrashIfIteratorIsInvalid::<ctrl_t>(*ctrl));
     if SwisstableGenerationsEnabled() {
-        if generation != CrashIfIteratorIsInvalid_u8(generation_ptr) {
+        if generation != CrashIfIteratorIsInvalid::<u8>(generation_ptr) {
             let absl_raw_log_internal_basename: *const i8 = c"../../third_party/abseil-cpp/absl/container/internal/raw_hash_set.h".as_ptr().add(53);
             RawLog_31c60(log_severity::kFatal, absl_raw_log_internal_basename, 1772, c"Invalid iterator comparison. The table was likely moved (or possibly rehashed) since this iterator was initialized.".as_ptr());
             rt::trap();
@@ -4936,7 +4874,7 @@ pub unsafe fn AreItersFromSameContainer_void(
     if IsInsertIteratorControl(*ctrl_a) || IsInsertIteratorControl(*ctrl_b) {
         return true;
     }
-    let a_is_soo = IsSooControl(*ctrl_a);
+    let a_is_soo: bool = IsSooControl(*ctrl_a);
     if a_is_soo != IsSooControl(*ctrl_b) {
         return false;
     }
@@ -4946,8 +4884,8 @@ pub unsafe fn AreItersFromSameContainer_void(
     let mut low_ctrl = *ctrl_a as *const rt::c_void;
     let mut hi_ctrl = *ctrl_b as *const rt::c_void;
     if *ctrl_a > *ctrl_b {
-        swap_const_void_ptr(&raw mut low_ctrl, &raw mut hi_ctrl);
-        swap_const_void_ptr(&raw mut slot_a, &raw mut slot_b);
+        __Cr_swap_T_T_41_4e003::<*const rt::c_void>(&raw mut low_ctrl, &raw mut hi_ctrl);
+        __Cr_swap_T_T_41_4e003::<*const rt::c_void>(&raw mut slot_a, &raw mut slot_b);
     }
     hi_ctrl < slot_a && slot_a <= slot_b
 }
@@ -4970,8 +4908,8 @@ pub unsafe fn AssertSameContainer_void(
     // fail_if(is_invalid, message) crashes when is_invalid is true and provides
     // an error message based on `message`.
     let fail_if = AssertSameContainer_void_Lambda { _empty: 0 };
-    let a_is_default: bool = slot_a == DefaultIterSlot() as *const rt::c_void;
-    let b_is_default: bool = slot_b == DefaultIterSlot() as *const rt::c_void;
+    let a_is_default = slot_a == DefaultIterSlot() as *const rt::c_void;
+    let b_is_default = slot_b == DefaultIterSlot() as *const rt::c_void;
     if a_is_default && b_is_default {
         return;
     }
@@ -4984,12 +4922,12 @@ pub unsafe fn AssertSameContainer_void(
         if generation_ptr_a == generation_ptr_b {
             return;
         }
-        let a_is_empty = IsEmptyGeneration(generation_ptr_a);
-        let b_is_empty = IsEmptyGeneration(generation_ptr_b);
+        let a_is_empty: bool = IsEmptyGeneration(generation_ptr_a);
+        let b_is_empty: bool = IsEmptyGeneration(generation_ptr_b);
         AssertSameContainer_void_Lambda::call(&raw const fail_if, a_is_empty != b_is_empty, c"Comparing an iterator from an empty hashtable with an iterator from a non-empty hashtable.".as_ptr());
         AssertSameContainer_void_Lambda::call(&raw const fail_if, a_is_empty && b_is_empty, c"Comparing iterators from different empty hashtables.".as_ptr());
-        let a_is_end: bool = slot_a.is_null();
-        let b_is_end: bool = slot_b.is_null();
+        let a_is_end = slot_a.is_null();
+        let b_is_end = slot_b.is_null();
         AssertSameContainer_void_Lambda::call(&raw const fail_if, a_is_end || b_is_end, c"Comparing iterator with an end() iterator from a different hashtable.".as_ptr());
         AssertSameContainer_void_Lambda::call(&raw const fail_if, true, c"Comparing non-end() iterators from different hashtables.".as_ptr());
     } else if !(AreItersFromSameContainer_void(ctrl_a, ctrl_b, slot_a, slot_b) && !c"Invalid iterator comparison. The iterators may be from different containers or the container might have rehashed or moved. Consider running with --config=asan to diagnose issues.".as_ptr().is_null()) {
@@ -5131,9 +5069,9 @@ pub unsafe fn TryFindNewIndexWithoutProbing_void(
     // All following groups start at (h1 + Group::kWidth * K) & capacity.
     // If old_index is in the first probe group, (old_index - h1) & old_capacity
     // is the index within the floating group (< Group::kWidth).
-    let index_diff: usize = old_index.wrapping_sub(h1) & old_capacity;
+    let index_diff = old_index.wrapping_sub(h1) & old_capacity;
     if index_diff < GroupSse2Impl::kWidth {
-        let new_index: usize = h1.wrapping_add(index_diff) & new_capacity;
+        let new_index = h1.wrapping_add(index_diff) & new_capacity;
         return new_index;
     }
     kProbedElementIndexSentinel
@@ -5141,11 +5079,11 @@ pub unsafe fn TryFindNewIndexWithoutProbing_void(
 
 // Allocates `n` bytes for a backing array.
 pub unsafe fn AllocateBackingArray_8_allocator_i8(alloc_: *mut rt::c_void, n: usize) -> *mut rt::c_void {
-    Allocate_8_allocator_i8(alloc_ as *mut allocator_i8, n)
+    Allocate::<i8, AlignedType<8, *mut rt::c_void>>(alloc_ as *mut allocator<i8>, n)
 }
 
 pub unsafe fn DeallocateBackingArray_8_allocator_i8(alloc_: *mut rt::c_void, backing_array: *mut rt::c_void, n: usize) {
-    Deallocate_8_allocator_i8(alloc_ as *mut allocator_i8, backing_array, n);
+    Deallocate::<i8, AlignedType<8, *mut rt::c_void>>(alloc_ as *mut allocator<i8>, backing_array, n);
 }
 
 pub static kStandardDeallocBackingArrayFn: rt::Const<Option<unsafe fn(*mut rt::c_void, *mut rt::c_void, usize)>> =
@@ -5163,6 +5101,12 @@ pub static kStandardDeallocBackingArrayFn: rt::Const<Option<unsafe fn(*mut rt::c
 #[derive(Clone, Copy)]
 pub struct AllocPolicy {
     pub base: HashtableTypeInfo,
+}
+
+impl AllocPolicy {
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn GetRef() -> *const Self { container_internal_AllocPolicy_S_kP_a8ac7.p() as *const Self }
 }
 
 #[repr(C)]
@@ -5183,6 +5127,48 @@ impl CustomAllocPolicy {
         (common as *mut i8).offset((*this).alloc_offset as isize) as *mut rt::c_void
     }
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AllocPolicy_P<const kSlotSize: u32, const kKeySize: u32, const kValueSize: u32> {
+    pub _empty: u8,
+}
+
+pub type AllocPolicy_P_16_8_16_16 = AllocPolicy_P<16, 16, 16>;
+
+pub type AllocPolicy_P_16_8_4_16 = AllocPolicy_P<16, 4, 16>;
+
+pub type AllocPolicy_P_16_8_8_16 = AllocPolicy_P<16, 8, 16>;
+
+pub type AllocPolicy_P_24_8_16_24 = AllocPolicy_P<24, 16, 24>;
+
+pub type AllocPolicy_P_24_8_24_24 = AllocPolicy_P<24, 24, 24>;
+
+pub type AllocPolicy_P_24_8_8_24 = AllocPolicy_P<24, 8, 24>;
+
+pub type AllocPolicy_P_32_8_24_32 = AllocPolicy_P<32, 24, 32>;
+
+pub type AllocPolicy_P_32_8_4_32 = AllocPolicy_P<32, 4, 32>;
+
+pub type AllocPolicy_P_32_8_8_32 = AllocPolicy_P<32, 8, 32>;
+
+pub type AllocPolicy_P_40_8_24_40 = AllocPolicy_P<40, 24, 40>;
+
+pub type AllocPolicy_P_40_8_4_40 = AllocPolicy_P<40, 4, 40>;
+
+pub type AllocPolicy_P_40_8_40_40 = AllocPolicy_P<40, 40, 40>;
+
+pub type AllocPolicy_P_40_8_8_40 = AllocPolicy_P<40, 8, 40>;
+
+pub type AllocPolicy_P_48_8_4_48 = AllocPolicy_P<48, 4, 48>;
+
+pub type AllocPolicy_P_48_8_8_48 = AllocPolicy_P<48, 8, 48>;
+
+pub type AllocPolicy_P_8_8_16_40 = AllocPolicy_P<8, 16, 40>;
+
+pub type AllocPolicy_P_8_8_48_48 = AllocPolicy_P<8, 48, 48>;
+
+pub type AllocPolicy_P_8_8_8_8 = AllocPolicy_P<8, 8, 8>;
 
 // PolicyFunctions bundles together some information for a particular
 // raw_hash_set<T, ...> instantiation. This information is passed to
@@ -5298,6 +5284,6256 @@ pub unsafe fn TransferNRelocatable_8(p1: *mut rt::c_void, dst: *mut rt::c_void, 
     // TODO(b/382423690): Experiment with making specialization for power of 2 and
     // non power of 2. This would require passing the size of the slot.
     rt::memcpy(dst, src, 8usize.wrapping_mul(count));
+}
+
+// A SwissTable.
+//
+// Policy: a policy defines how to perform different operations on
+// the slots of the hashtable (see hash_policy_traits.h for the full interface
+// of policy).
+//
+// Params...: a variadic list of parameters that allows us to omit default
+//            types. This reduces the mangled name of the class and the size of
+//            debug strings like __PRETTY_FUNCTION__. Default types do not give
+//            any new information.
+//
+// Hash: a (possibly polymorphic) functor that hashes keys of the hashtable. The
+// functor should accept a key and return size_t as hash. For best performance
+// it is important that the hash function provides high entropy across all bits
+// of the hash.
+// This is the first element in `Params...` if it exists, or Policy::DefaultHash
+// otherwise.
+//
+// Eq: a (possibly polymorphic) functor that compares two keys for equality. It
+// should accept two (of possibly different type) keys and return a bool: true
+// if they are equal, false if they are not. If two keys compare equal, then
+// their hash values as defined by Hash MUST be equal.
+// This is the second element in `Params...` if it exists, or Policy::DefaultEq
+// otherwise.
+//
+// Allocator: an Allocator
+// [https://en.cppreference.com/w/cpp/named_req/Allocator] with which
+// the storage of the hashtable will be allocated and the elements will be
+// constructed and destroyed.
+// This is the third element in `Params...` if it exists, or
+// Policy::DefaultAlloc otherwise.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct container_internal_raw_hash_set_60269<Policy> {
+    // `common_` must be the first member: type erased functions cast
+    // `CommonFields*` to `raw_hash_set*`.
+    pub common_: CommonFields,
+    pub _of: std::marker::PhantomData<Policy>,
+}
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_3842 =
+    container_internal_raw_hash_set_60269<FlatHashMapPolicy<*const HeapObjectHeader, TraceDescriptor>>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_cc36 =
+    container_internal_raw_hash_set_60269<FlatHashMapPolicy<*const HeapObjectHeader, CppGraphBuilderImpl_WrapperInfo>>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_4bd7 =
+    container_internal_raw_hash_set_60269<FlatHashMapPolicy<*const HeapObjectHeader, *mut HeapEntry>>;
+
+#[cfg(feature = "redline")]
+pub type raw_hash_set_3ce2 = container_internal_raw_hash_set_60269<FlatHashMapPolicy<*const Node, *mut Node>>;
+
+#[cfg(feature = "v8")]
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct container_internal_raw_hash_set_61e2b<Policy, Params0, Params1, Params2> {
+    // `common_` must be the first member: type erased functions cast
+    // `CommonFields*` to `raw_hash_set*`.
+    pub common_: CommonFields,
+    pub alloc_: ZoneAllocator<i8>,
+    pub _of: std::marker::PhantomData<(Policy, Params0, Params1, Params2)>,
+}
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_6822 = container_internal_raw_hash_set_61e2b<
+    FlatHashMapPolicy<*const AstRawString, i32>,
+    HashEq_Hash<*const AstRawString>,
+    HashEq_Eq<*const AstRawString>,
+    ZoneAllocator_pair_const_AstRawString_ptr_i32,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_026a = container_internal_raw_hash_set_61e2b<
+    FlatHashMapPolicy<*const Instruction, SourcePosition>,
+    HashEq_Hash<*const Instruction>,
+    HashEq_Eq<*const Instruction>,
+    ZoneAllocator_3628,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_49ce = container_internal_raw_hash_set_61e2b<
+    FlatHashMapPolicy<*const AllocateOp, *const AllocateOp>,
+    HashEq_Hash<*const AllocateOp>,
+    HashEq_Eq<*const AllocateOp>,
+    ZoneAllocator_6e76,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_9335 = container_internal_raw_hash_set_61e2b<
+    FlatHashMapPolicy<*const AllocateOp, u32>,
+    HashEq_Hash<*const AllocateOp>,
+    HashEq_Eq<*const AllocateOp>,
+    ZoneAllocator_pair_const_AllocateOp_ptr_u32,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_5795 = container_internal_raw_hash_set_61e2b<
+    FlatHashMapPolicy<*const BasicBlock, *const BasicBlock>,
+    HashEq_Hash<*const BasicBlock>,
+    HashEq_Eq<*const BasicBlock>,
+    ZoneAllocator_4cc7,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_8a71 =
+    container_internal_raw_hash_set_60269<FlatHashMapPolicy<*const NodeBase, MaglevGraphLabeller_NodeInfo>>;
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct container_internal_raw_hash_set_5da91<Policy, Params0> {
+    // `common_` must be the first member: type erased functions cast
+    // `CommonFields*` to `raw_hash_set*`.
+    pub common_: CommonFields,
+    pub _of: std::marker::PhantomData<(Policy, Params0)>,
+}
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_1302 =
+    container_internal_raw_hash_set_5da91<FlatHashMapPolicy<*mut BasePage, isize>, hash<*mut BasePage>>;
+
+#[cfg(feature = "unittests")]
+pub type raw_hash_set_FlatHashMapPolicy_i32_i32 = container_internal_raw_hash_set_60269<FlatHashMapPolicy<i32, i32>>;
+
+#[cfg(feature = "unittests")]
+pub type raw_hash_set_4579 = container_internal_raw_hash_set_60269<FlatHashMapPolicy<i32, vector_ASTNode_ptr>>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_78a6 = container_internal_raw_hash_set_61e2b<
+    FlatHashMapPolicy_i32_2a0c,
+    Hash<i32>,
+    __Cr_equal_to_7c429<i32>,
+    ZoneAllocator<pair_const_i32_9ae8>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_3816 = container_internal_raw_hash_set_60269<FlatHashMapPolicy<i32, *mut HeapEntry>>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_7aac =
+    container_internal_raw_hash_set_60269<FlatHashMapPolicy<i32, ParallelMoveResolver_Register_1_GapMoveTargets>>;
+
+#[cfg(feature = "unittests")]
+pub type raw_hash_set_FlatHashMapPolicy_State_ptr_i32 =
+    container_internal_raw_hash_set_60269<FlatHashMapPolicy<*mut DFA_State, i32>>;
+
+#[cfg(feature = "unittests")]
+pub type raw_hash_set_FlatHashMapPolicy_Regexp_ptr_i32 =
+    container_internal_raw_hash_set_60269<FlatHashMapPolicy<*mut Regexp, i32>>;
+
+#[cfg(feature = "redline")]
+pub type raw_hash_set_ae75 =
+    container_internal_raw_hash_set_60269<FlatHashMapPolicy<*mut Scope, flat_hash_set_string_view_8258>>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_8904 = container_internal_raw_hash_set_61e2b<
+    FlatHashMapPolicy_pair_OpIndex_i32_b5c0,
+    Hash_pair_OpIndex_i32,
+    equal_to_pair_OpIndex_i32,
+    ZoneAllocator<pair_1028>,
+>;
+
+#[cfg(feature = "unittests")]
+pub type raw_hash_set_FlatHashMapPolicy_string_string =
+    container_internal_raw_hash_set_60269<FlatHashMapPolicy<string, string>>;
+
+#[cfg(feature = "unittests")]
+pub type raw_hash_set_79d1 = container_internal_raw_hash_set_60269<FlatHashMapPolicy<string, unique_ptr_MoveOnlyAny>>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_560e = container_internal_raw_hash_set_60269<FlatHashMapPolicy<string, *mut HeapEntry>>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_c8d2 = container_internal_raw_hash_set_61e2b<
+    FlatHashMapPolicy<u32, u32>,
+    Hash<u32>,
+    __Cr_equal_to_7c429<u32>,
+    ZoneAllocator_pair_const_u32_u32,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_84ce = container_internal_raw_hash_set_60269<FlatHashMapPolicy<u32, *mut HeapEntry>>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_1ad9 =
+    container_internal_raw_hash_set_60269<FlatHashMapPolicy<u32, RegallocBlockInfo_RegallocLoopInfo>>;
+
+#[cfg(feature = "unittests")]
+pub type raw_hash_set_FlatHashMapPolicy_usize_i32 =
+    container_internal_raw_hash_set_60269<FlatHashMapPolicy<usize, i32>>;
+
+#[cfg(feature = "unittests")]
+pub type raw_hash_set_5a1e =
+    container_internal_raw_hash_set_60269<FlatHashMapPolicy<SnapshotScopeId, *mut SnapshotSourceScopeData>>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_6dd8 =
+    container_internal_raw_hash_set_60269<FlatHashMapPolicy<*mut Isolate, vector_PooledVirtualMemory>>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_1bc9 = container_internal_raw_hash_set_60269<FlatHashMapPolicy<*mut Isolate, vector_PooledPage>>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_2e8c = container_internal_raw_hash_set_5da91<
+    FlatHashMapPolicy<*mut MutablePage, unique_ptr_TypedSlots>,
+    hash_MutablePage_ptr,
+>;
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct container_internal_raw_hash_set_7fdff<Policy, Params0, Params1> {
+    // `common_` must be the first member: type erased functions cast
+    // `CommonFields*` to `raw_hash_set*`.
+    pub common_: CommonFields,
+    pub _of: std::marker::PhantomData<(Policy, Params0, Params1)>,
+}
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_3740 = container_internal_raw_hash_set_7fdff<
+    FlatHashMapPolicy<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>,
+    Object_Hasher,
+    Object_KeyEqualSafe,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_acbb = container_internal_raw_hash_set_60269<FlatHashMapPolicy<WasmCodePointer, u32>>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_8d60 = container_internal_raw_hash_set_61e2b<
+    FlatHashMapPolicy<*mut Block, TurboshaftGraphBuildingInterface_BlockPhis>,
+    HashEq_Hash<*mut Block>,
+    HashEq_Eq<*mut Block>,
+    ZoneAllocator_pair_const_Block_ptr_BlockPhis,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_567d = container_internal_raw_hash_set_61e2b<
+    FlatHashMapPolicy_BlockIndex_6995,
+    Hash<BlockIndex>,
+    __Cr_equal_to_7c429<BlockIndex>,
+    ZoneAllocator<pair_const_BlockIndex_035c>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_795e = container_internal_raw_hash_set_61e2b<
+    FlatHashMapPolicy<MemoryAddress, turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776>,
+    Hash<MemoryAddress>,
+    __Cr_equal_to_7c429<MemoryAddress>,
+    ZoneAllocator_93c7,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_fec1 = container_internal_raw_hash_set_61e2b<
+    FlatHashMapPolicy_OpIndex_ZoneVector_OpIndex,
+    Hash<OpIndex>,
+    __Cr_equal_to_7c429<OpIndex>,
+    ZoneAllocator<pair_const_OpIndex_ZoneVector_OpIndex>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_5e65 = container_internal_raw_hash_set_61e2b<
+    FlatHashMapPolicy<OpIndex, BaseData>,
+    Hash<OpIndex>,
+    __Cr_equal_to_7c429<OpIndex>,
+    internal_ZoneAllocator_pair_const_OpIndex_BaseData_9e3c9,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_8f82 = container_internal_raw_hash_set_61e2b<
+    FlatHashMapPolicy<OpIndex, BlockIndex>,
+    Hash<OpIndex>,
+    __Cr_equal_to_7c429<OpIndex>,
+    ZoneAllocator_pair_const_OpIndex_BlockIndex,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_f65d = container_internal_raw_hash_set_61e2b<
+    FlatHashMapPolicy<OpIndex, SnapshotTableKey_bool_NoKeyData>,
+    Hash<OpIndex>,
+    __Cr_equal_to_7c429<OpIndex>,
+    ZoneAllocator_5e4d,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_6103 = container_internal_raw_hash_set_61e2b<
+    FlatHashMapPolicy<OpIndex, SnapshotTableKey_MapMaskAndOr_NoKeyData>,
+    Hash<OpIndex>,
+    __Cr_equal_to_7c429<OpIndex>,
+    ZoneAllocator_9cbb,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_66dd = container_internal_raw_hash_set_61e2b<
+    FlatHashMapPolicy<OpIndex, SnapshotTableKey_ValueType_NoKeyData>,
+    Hash<OpIndex>,
+    __Cr_equal_to_7c429<OpIndex>,
+    ZoneAllocator_6244,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_12a2 = container_internal_raw_hash_set_61e2b<
+    FlatHashMapPolicy<OpIndex, *mut StringEscapeAnalysisReducer_6c3f_Deduplicator>,
+    Hash<OpIndex>,
+    __Cr_equal_to_7c429<OpIndex>,
+    ZoneAllocator_3338,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_4d9d = container_internal_raw_hash_set_61e2b<
+    FlatHashMapPolicy_V_String__6c52,
+    Hash<V<String_>>,
+    __Cr_equal_to_7c429<V<String_>>,
+    ZoneAllocator<pair_const_V_String__c781>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_ba4b = container_internal_raw_hash_set_61e2b<
+    FlatHashMapPolicy<*mut BasicBlock, *mut ZoneVector_pair_Phi_ptr_Key>,
+    HashEq_Hash<*mut BasicBlock>,
+    HashEq_Eq<*mut BasicBlock>,
+    ZoneAllocator_7189,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_0494 = container_internal_raw_hash_set_61e2b<
+    FlatHashMapPolicy_BasicBlock_ptr_MaybeSnapshot,
+    HashEq_Hash<*mut BasicBlock>,
+    HashEq_Eq<*mut BasicBlock>,
+    ZoneAllocator<pair_BasicBlock_ptr_MaybeSnapshot>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_1ec0 = container_internal_raw_hash_set_61e2b<
+    FlatHashMapPolicy<*mut BasicBlock, *mut BasicBlock>,
+    HashEq_Hash<*mut BasicBlock>,
+    HashEq_Eq<*mut BasicBlock>,
+    ZoneAllocator_5449,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_687d = container_internal_raw_hash_set_61e2b<
+    FlatHashMapPolicy_DeoptFrame_ptr_pair_Register_i32,
+    HashEq_Hash<*mut DeoptFrame>,
+    HashEq_Eq<*mut DeoptFrame>,
+    ZoneAllocator<pair_DeoptFrame_ptr_pair_Register_i32>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_9513 = container_internal_raw_hash_set_61e2b<
+    FlatHashMapPolicy<*mut InlinedAllocation, *mut BasicBlock>,
+    HashEq_Hash<*mut InlinedAllocation>,
+    HashEq_Eq<*mut InlinedAllocation>,
+    ZoneAllocator_eebc,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_872d = container_internal_raw_hash_set_61e2b<
+    FlatHashMapPolicy<*mut InlinedAllocation, CandidateStatus>,
+    HashEq_Hash<*mut InlinedAllocation>,
+    HashEq_Eq<*mut InlinedAllocation>,
+    ZoneAllocator_1b93,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_a668 = container_internal_raw_hash_set_61e2b<
+    FlatHashMapPolicy<*mut LoadTaggedField, *mut ValueNode>,
+    HashEq_Hash<*mut LoadTaggedField>,
+    HashEq_Eq<*mut LoadTaggedField>,
+    ZoneAllocator_2516,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_34eb = container_internal_raw_hash_set_61e2b<
+    FlatHashMapPolicy_NodeBase_ptr_Snapshot,
+    HashEq_Hash<*mut NodeBase>,
+    HashEq_Eq<*mut NodeBase>,
+    ZoneAllocator<pair_NodeBase_ptr_Snapshot>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_fabf = container_internal_raw_hash_set_61e2b<
+    FlatHashMapPolicy<ObjectField, Key>,
+    Hash<ObjectField>,
+    __Cr_equal_to_7c429<ObjectField>,
+    ZoneAllocator_pair_const_ObjectField_Key,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_9085 = container_internal_raw_hash_set_61e2b<
+    FlatHashMapPolicy<*mut Phi, SnapshotTableKey_ValueNode_ptr_NoKeyData>,
+    HashEq_Hash<*mut Phi>,
+    HashEq_Eq<*mut Phi>,
+    ZoneAllocator_f68d,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_20a8 = container_internal_raw_hash_set_61e2b<
+    FlatHashMapPolicy<*mut Phi, *mut Phi>,
+    HashEq_Hash<*mut Phi>,
+    HashEq_Eq<*mut Phi>,
+    ZoneAllocator_pair_const_Phi_ptr_Phi_ptr,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_f401 = container_internal_raw_hash_set_61e2b<
+    FlatHashMapPolicy<*mut ValueNode, isize>,
+    HashEq_Hash<*mut ValueNode>,
+    HashEq_Eq<*mut ValueNode>,
+    ZoneAllocator_pair_const_ValueNode_ptr_isize,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_b329 = container_internal_raw_hash_set_61e2b<
+    FlatHashMapPolicy<*mut ValueNode, *mut BasicBlock>,
+    HashEq_Hash<*mut ValueNode>,
+    HashEq_Eq<*mut ValueNode>,
+    ZoneAllocator_40c4,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_8b9b = container_internal_raw_hash_set_61e2b<
+    FlatHashMapPolicy<*mut ValueNode, *mut ValueNode>,
+    HashEq_Hash<*mut ValueNode>,
+    HashEq_Eq<*mut ValueNode>,
+    ZoneAllocator_3672,
+>;
+
+#[cfg(feature = "unittests")]
+pub type raw_hash_set_2a54 = container_internal_raw_hash_set_60269<FlatHashSetPolicy<DictionaryEntry<string>>>;
+
+#[cfg(feature = "unittests")]
+pub type raw_hash_set_9456 = container_internal_raw_hash_set_60269<FlatHashSetPolicy<DictionaryEntry<vector_i32>>>;
+
+#[cfg(feature = "unittests")]
+pub type raw_hash_set_939e = container_internal_raw_hash_set_60269<FlatHashSetPolicy<DictionaryEntry<vector_JsType>>>;
+
+#[cfg(feature = "unittests")]
+pub type raw_hash_set_ea0c = container_internal_raw_hash_set_60269<FlatHashSetPolicy<DictionaryEntry<vector_u16>>>;
+
+#[cfg(feature = "unittests")]
+pub type raw_hash_set_3b56 =
+    container_internal_raw_hash_set_7fdff<FlatHashSetPolicy<*mut DFA_State>, DFA_StateHash, DFA_StateEqual>;
+
+#[cfg(feature = "unittests")]
+pub type raw_hash_set_dc7d = container_internal_raw_hash_set_7fdff<
+    FlatHashSetPolicy<*mut Prefilter>,
+    PrefilterTree_PrefilterHash,
+    PrefilterTree_PrefilterEqual,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_1128 = container_internal_raw_hash_set_61e2b<
+    FlatHashSetPolicy<u32>,
+    Hash<u32>,
+    __Cr_equal_to_7c429<u32>,
+    ZoneAllocator<u32>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_2ab8 = container_internal_raw_hash_set_7fdff<
+    FlatHashSetPolicy<internal_Tagged_c3d49<String_, Tagged_HeapObject>>,
+    Object_Hasher,
+    Object_KeyEqualSafe,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_9600 =
+    container_internal_raw_hash_set_7fdff<FlatHashSetPolicy_f50e, Object_Hasher, Object_KeyEqualSafe>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_3a4d = container_internal_raw_hash_set_61e2b<
+    FlatHashSetPolicy<V<None_>>,
+    Hash<V<None_>>,
+    __Cr_equal_to_7c429<V<None_>>,
+    ZoneAllocator<V<None_>>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_4215 = container_internal_raw_hash_set_61e2b<
+    FlatHashSetPolicy<*mut BasicBlock>,
+    HashEq_Hash<*mut BasicBlock>,
+    HashEq_Eq<*mut BasicBlock>,
+    ZoneAllocator<*mut BasicBlock>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_4141 = container_internal_raw_hash_set_61e2b<
+    FlatHashSetPolicy<*mut DeoptFrame>,
+    HashEq_Hash<*mut DeoptFrame>,
+    HashEq_Eq<*mut DeoptFrame>,
+    ZoneAllocator<*mut DeoptFrame>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_7646 = container_internal_raw_hash_set_61e2b<
+    FlatHashSetPolicy<*mut Phi>,
+    HashEq_Hash<*mut Phi>,
+    HashEq_Eq<*mut Phi>,
+    ZoneAllocator<*mut Phi>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_80a2 = container_internal_raw_hash_set_61e2b<
+    FlatHashSetPolicy<*mut ValueNode>,
+    HashEq_Hash<*mut ValueNode>,
+    HashEq_Eq<*mut ValueNode>,
+    ZoneAllocator<*mut ValueNode>,
+>;
+
+#[cfg(feature = "torque_base")]
+pub type raw_hash_set_NodeHashSetPolicy_Item_hash_Item =
+    container_internal_raw_hash_set_5da91<NodeHashSetPolicy_Item, hash<Item>>;
+
+impl<Policy: Copy> container_internal_raw_hash_set_60269<Policy> {
+    #[inline]
+    pub unsafe fn SooEnabled<T: Copy>() -> bool { FitsInSooSlot(size_of::<T>(), align_of::<T>()) }
+
+    #[inline]
+    pub unsafe fn DefaultCapacity<T: Copy>() -> usize { if Self::SooEnabled::<T>() { SooCapacity() } else { 0 } }
+
+    // Whether this table is in SOO mode or non-SOO mode.
+    #[inline]
+    pub unsafe fn is_soo<T: Copy>(this: *const Self) -> bool {
+        Self::SooEnabled::<T>() && Self::maybe_invalid_capacity(this).is_small()
+    }
+
+    #[inline]
+    pub unsafe fn is_full_soo<T: Copy>(this: *const Self) -> bool {
+        Self::is_soo::<T>(this) && !Self::empty_when_small(this)
+    }
+
+    #[inline]
+    pub unsafe fn is_small(this: *const Self) -> bool { (*Self::common_const(this)).is_small() }
+
+    #[inline]
+    pub unsafe fn empty_when_small(this: *const Self) -> bool { (*Self::common_const(this)).empty_when_small() }
+
+    // Note: can't use `= default` due to non-default noexcept (causes
+    // problems for some compilers). NOLINTNEXTLINE
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn container_internal_new_24cad() -> Self {
+        Self { common_: CommonFields::CreateDefault_0(), _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_new_ce5b9() -> Self {
+        Self { common_: CommonFields::CreateDefault_1(), _of: std::marker::PhantomData }
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline(never)]
+    pub unsafe fn container_internal_new_T_7680f<const N: bool, T: Copy, U: Copy, V: Copy>(that: *mut Self) -> Self {
+        let this = Self {
+            common_: if common_policy_traits::<Policy>::transfer_uses_memcpy::<N>() || !Self::is_full_soo::<T>(that) {
+                *Self::common(that)
+            } else {
+                CommonFields::new_full_soo_tag_t(
+                    full_soo_tag_t { _empty: 0 },
+                    (*Self::common(that)).soo_has_tried_sampling(),
+                )
+            },
+            _of: std::marker::PhantomData,
+        };
+        _ = *Self::hash_ref::<U>(that);
+        _ = *Self::eq_ref::<V>(that);
+        _ = *Self::char_alloc_ref(that);
+        *Self::common(that) = CommonFields::CreateDefault_0();
+        this
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn container_internal_dtor_70871(this: *mut Self) {
+        Self::container_internal_destructor_impl_85cd5(this);
+    }
+
+    #[inline]
+    pub unsafe fn begin<T: Copy>(this: *mut Self) -> container_internal_raw_hash_set_iterator_4711d<Policy, T> {
+        if Self::empty(this) {
+            return Self::end::<T>(this);
+        }
+        if Self::is_small(this) {
+            return Self::single_iterator::<T>(this);
+        }
+        let mut it = container_internal_raw_hash_set_iterator_4711d::<Policy, T>::new_ctrl_t_ptr(
+            Self::control(this),
+            Self::slot_array::<T>(this, Self::capacity(this)),
+            (*(Self::common(this) as *const CommonFieldsGenerationInfoDisabled)).generation_ptr(),
+        );
+        container_internal_raw_hash_set_iterator_4711d::<Policy, T>::skip_empty_or_deleted(&raw mut it);
+        it
+    }
+
+    #[inline]
+    pub unsafe fn end<T: Copy>(this: *mut Self) -> container_internal_raw_hash_set_iterator_4711d<Policy, T> {
+        container_internal_raw_hash_set_iterator_4711d::<Policy, T>::new(
+            (*(Self::common(this) as *const CommonFieldsGenerationInfoDisabled)).generation_ptr(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn begin_const<T: Copy>(
+        this: *const Self,
+    ) -> container_internal_raw_hash_set_const_iterator_3b3d9<Policy, T> {
+        container_internal_raw_hash_set_const_iterator_3b3d9::<Policy, T>::new(Self::begin::<T>(this as *mut Self))
+    }
+
+    #[inline]
+    pub unsafe fn end_const<T: Copy>(
+        this: *const Self,
+    ) -> container_internal_raw_hash_set_const_iterator_3b3d9<Policy, T> {
+        container_internal_raw_hash_set_const_iterator_3b3d9::<Policy, T>::new(Self::end::<T>(this as *mut Self))
+    }
+
+    #[inline]
+    pub unsafe fn empty(this: *const Self) -> bool { Self::size(this) == 0 }
+
+    #[inline]
+    pub unsafe fn size(this: *const Self) -> usize {
+        let size = (*Self::common_const(this)).size();
+        size
+    }
+
+    #[inline]
+    pub unsafe fn capacity(this: *const Self) -> usize {
+        let cap = (*Self::common_const(this)).capacity();
+        // Compiler complains when using functions in ASSUME so use local variables.
+        cap
+    }
+
+    // This overload is necessary because otherwise erase<K>(const K&) would be
+    // a better match if non-const iterator is passed as an argument.
+    #[inline]
+    pub unsafe fn container_internal_erase_iterator_9df0f<T: Copy>(
+        this: *mut Self,
+        it: container_internal_raw_hash_set_iterator_4711d<Policy, T>,
+    ) {
+        container_internal_raw_hash_set_iterator_4711d::<Policy, T>::assert_is_full(&raw const it, c"erase()".as_ptr());
+        Self::erase_meta_only::<T>(this, container_internal_raw_hash_set_const_iterator_3b3d9::<Policy, T>::new(it));
+    }
+
+    // Returns true if the table needs to be sampled. This keeps track of whether
+    // sampling has already been evaluated and ensures that it can only return
+    // true on its first evaluation. All subsequent calls will return false.
+    //
+    // This should be called on insertion into an empty SOO table and in copy
+    // construction when the size can fit in SOO capacity.
+    #[inline]
+    pub unsafe fn should_sample_soo(this: *mut Self) -> bool { false }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn container_internal_destructor_impl_85cd5(this: *mut Self) {
+        if SwisstableGenerationsEnabled() && Self::maybe_invalid_capacity(this).IsMovedFrom() {
+            return;
+        }
+        if Self::capacity(this) == 0 {
+            return;
+        }
+        Destruct_0(Self::common(this), Self::container_internal_GetDtorPolicy_74e09());
+    }
+
+    // Erases, but does not destroy, the value pointed to by `it`.
+    //
+    // This merely updates the pertinent control byte. This can be used in
+    // conjunction with Policy::transfer to move the object to another place.
+    #[inline]
+    pub unsafe fn erase_meta_only<T: Copy>(
+        this: *mut Self,
+        it: container_internal_raw_hash_set_const_iterator_3b3d9<Policy, T>,
+    ) {
+        if Self::is_small(this) {
+            Self::erase_meta_only_small::<T>(this);
+            return;
+        }
+        Self::erase_meta_only_large::<T>(this, it);
+    }
+
+    #[inline]
+    pub unsafe fn erase_meta_only_small<T: Copy>(this: *mut Self) {
+        EraseMetaOnlySmall(Self::common(this), Self::SooEnabled::<T>(), size_of::<T>());
+    }
+
+    #[inline]
+    pub unsafe fn erase_meta_only_large<T: Copy>(
+        this: *mut Self,
+        it: container_internal_raw_hash_set_const_iterator_3b3d9<Policy, T>,
+    ) {
+        EraseMetaOnlyLarge(
+            Self::common(this),
+            rt::ptr_diff(it.slot(), Self::slot_array::<T>(this, Self::capacity(this))) as usize,
+            size_of::<T>(),
+        );
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline(always)]
+    pub unsafe fn container_internal_hash_of_T_const_3796_c7cc5<T: Copy>(this: *const Self, key: *const T) -> usize {
+        HashElement::<HashEq_Hash<*const T>, true, 0>::container_internal_call_T_const_580_00277(
+            &HashElement::<HashEq_Hash<*const T>, true, 0>::container_internal_new_T_usize_0268f(
+                *Self::hash_ref_const::<HashEq_Hash<*const T>>(this),
+                (*Self::common_const(this)).seed().seed(),
+            ),
+            key,
+        )
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline(always)]
+    pub unsafe fn container_internal_hash_of_T_const_3796_c4c1b<T: Copy, U: Copy>(
+        this: *const Self,
+        key: *mut T,
+    ) -> usize {
+        HashElement::<HashEq_Hash<U>, true, 0>::container_internal_call_T_const_580_1f193::<T>(
+            &HashElement::<HashEq_Hash<U>, true, 0>::container_internal_new_T_usize_0268f(
+                *Self::hash_ref_const::<HashEq_Hash<U>>(this),
+                (*Self::common_const(this)).seed().seed(),
+            ),
+            key,
+        )
+    }
+
+    #[cfg(feature = "redline")]
+    #[inline(always)]
+    pub unsafe fn hash_of_Identifier_ptr_ref(this: *const Self, key: *mut Identifier) -> usize {
+        container_internal_HashElement_Hash_1_0_fd2cf::call_Identifier_ptr(
+            &container_internal_HashElement_Hash_1_0_fd2cf::container_internal_new_T_usize_0268f(
+                *Self::hash_ref_const::<HashEq_Hash<*const Node>>(this),
+                (*Self::common_const(this)).seed().seed(),
+            ),
+            key,
+        )
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline(always)]
+    pub unsafe fn hash_of_i32_ref(this: *const Self, key: i32) -> usize {
+        HashElement_Hash_i32_1_0::container_internal_call_i32_i32_ref_const_580_43acb(
+            &HashElement_Hash_i32_1_0::container_internal_new_T_usize_0268f(
+                *Self::hash_ref_const::<Hash<i32>>(this),
+                (*Self::common_const(this)).seed().seed(),
+            ),
+            key,
+        )
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline(always)]
+    pub unsafe fn hash_of_string_view_ref(this: *const Self, key: basic_string_view<i8, char_traits_i8>) -> usize {
+        HashElement_StringHash_1_0::call_string_view(
+            &HashElement_StringHash_1_0::container_internal_new_T_usize_0268f(
+                *Self::hash_ref_const::<StringHash>(this),
+                (*Self::common_const(this)).seed().seed(),
+            ),
+            key,
+        )
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline(always)]
+    pub unsafe fn hash_of_u32_ref(this: *const Self, key: u32) -> usize {
+        HashElement_Hash_u32_1_0::call_u32(
+            &HashElement_Hash_u32_1_0::container_internal_new_T_usize_0268f(
+                *Self::hash_ref_const::<Hash<u32>>(this),
+                (*Self::common_const(this)).seed().seed(),
+            ),
+            key,
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn to_slot<T: Copy>(buf: *mut rt::c_void) -> *mut T { buf as *mut T }
+
+    // Special iterator that can be returned by insert/emplace functions.
+    // It is non-iterable, meaning that std::next(it) always points to end().
+    #[inline]
+    pub unsafe fn non_iterable_iterator_at_slot<T: Copy>(
+        this: *mut Self,
+        slot: *mut T,
+    ) -> container_internal_raw_hash_set_iterator_4711d<Policy, T> {
+        container_internal_raw_hash_set_iterator_4711d::<Policy, T>::new_ctrl_t_ptr(
+            InsertIteratorControl(),
+            slot,
+            (*(Self::common(this) as *const CommonFieldsGenerationInfoDisabled)).generation_ptr(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn iterator_at_ptr<T: Copy>(
+        this: *mut Self,
+        ctrl: *mut ctrl_t,
+        slot: *mut rt::c_void,
+    ) -> container_internal_raw_hash_set_iterator_4711d<Policy, T> {
+        container_internal_raw_hash_set_iterator_4711d::<Policy, T>::new_ctrl_t_ptr(
+            ctrl,
+            Self::to_slot::<T>(slot),
+            (*(Self::common(this) as *const CommonFieldsGenerationInfoDisabled)).generation_ptr(),
+        )
+    }
+
+    // Prefetch the heap-allocated memory region to resolve potential TLB and
+    // cache misses. This is intended to overlap with execution of calculating the
+    // hash for a key.
+    #[inline]
+    pub unsafe fn prefetch_heap_block(this: *const Self) { Self::control(this); }
+
+    #[inline]
+    pub unsafe fn common(this: *mut Self) -> *mut CommonFields { &raw mut (*this).common_ }
+
+    #[inline]
+    pub unsafe fn common_const(this: *const Self) -> *const CommonFields { &raw const (*this).common_ }
+
+    // For use when the capacity is potentially invalid we return
+    // HashtableCapacity directly.
+    #[inline]
+    pub unsafe fn maybe_invalid_capacity(this: *const Self) -> HashtableCapacity {
+        (*Self::common_const(this)).maybe_invalid_capacity()
+    }
+
+    #[inline]
+    pub unsafe fn control(this: *const Self) -> *mut ctrl_t {
+        let ctrl = (*Self::common_const(this)).control();
+        ctrl
+    }
+
+    #[inline]
+    pub unsafe fn slot_array<T: Copy>(this: *const Self, capacity: usize) -> *mut T {
+        // Note: we don't use common().slot_array(capacity) here because it misses
+        // the separate storage assumption in raw_hash_set::control().
+        let this_1 = Self::common_const(this);
+        let a_2 = Self::control(this);
+        (*this_1).slot_array_ctrl_t_ptr(a_2, capacity) as *mut T
+    }
+
+    #[inline]
+    pub unsafe fn soo_slot<T: Copy>(this: *mut Self) -> *mut T { CommonFields::soo_data(Self::common(this)) as *mut T }
+
+    #[inline]
+    pub unsafe fn single_slot<T: Copy>(this: *mut Self) -> *mut T {
+        // Note: we don't use common().single_non_soo_slot() here because it misses
+        // the separate storage assumption in raw_hash_set::control().
+        if Self::SooEnabled::<T>() {
+            Self::soo_slot::<T>(this)
+        } else {
+            Self::to_slot::<T>(Self::control(this) as *mut rt::c_void)
+        }
+    }
+
+    #[inline]
+    pub unsafe fn single_iterator<T: Copy>(
+        this: *mut Self,
+    ) -> container_internal_raw_hash_set_iterator_4711d<Policy, T> {
+        container_internal_raw_hash_set_iterator_4711d::<Policy, T>::new_ctrl_t_ptr(
+            SooControl(),
+            Self::single_slot::<T>(this),
+            (*(Self::common(this) as *const CommonFieldsGenerationInfoDisabled)).generation_ptr(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn hash_ref<T: Copy>(this: *mut Self) -> *mut T { this as *mut T }
+
+    #[inline]
+    pub unsafe fn hash_ref_const<T: Copy>(this: *const Self) -> *const T { this as *const T }
+
+    #[inline]
+    pub unsafe fn eq_ref<T: Copy>(this: *mut Self) -> *mut T { this as *mut T }
+
+    #[inline]
+    pub unsafe fn eq_ref_const<T: Copy>(this: *const Self) -> *const T { this as *const T }
+
+    #[inline]
+    pub unsafe fn char_alloc_ref(this: *mut Self) -> *mut allocator<i8> { this as *mut allocator<i8> }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn container_internal_get_dealloc_backing_array_fn_b87c3()
+    -> Option<unsafe fn(*mut rt::c_void, *mut rt::c_void, usize)> {
+        Some(DeallocateBackingArray_4_allocator_i8)
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn container_internal_GetDtorPolicy_74e09() -> *const DtorPolicy {
+        DtorPolicy::GetTrivialDestructRef_16_8()
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<Policy: Copy, Params0: Copy, Params1: Copy, T: Copy>
+    container_internal_raw_hash_set_61e2b<Policy, Params0, Params1, ZoneAllocator<T>>
+{
+    #[inline]
+    pub unsafe fn SooEnabled<U: Copy>() -> bool { FitsInSooSlot(size_of::<U>(), align_of::<U>()) }
+
+    #[inline]
+    pub unsafe fn DefaultCapacity<U: Copy>() -> usize { if Self::SooEnabled::<U>() { SooCapacity() } else { 0 } }
+
+    #[inline]
+    pub unsafe fn is_soo<U: Copy>(this: *const Self) -> bool {
+        Self::SooEnabled::<U>() && Self::maybe_invalid_capacity(this).is_small()
+    }
+
+    #[inline]
+    pub unsafe fn is_full_soo<U: Copy>(this: *const Self) -> bool {
+        Self::is_soo::<U>(this) && !Self::empty_when_small(this)
+    }
+
+    #[inline]
+    pub unsafe fn is_small(this: *const Self) -> bool { (*Self::common_const(this)).is_small() }
+
+    #[inline]
+    pub unsafe fn empty_when_small(this: *const Self) -> bool { (*Self::common_const(this)).empty_when_small() }
+
+    #[inline(never)]
+    pub unsafe fn new<U: Copy>(that: *mut Self) -> Self {
+        let mut this = Self {
+            common_: if common_policy_traits::<Policy>::transfer_uses_memcpy::<true>() || !Self::is_full_soo::<U>(that)
+            {
+                *Self::common(that)
+            } else {
+                CommonFields::new_full_soo_tag_t(
+                    full_soo_tag_t { _empty: 0 },
+                    (*Self::common(that)).soo_has_tried_sampling(),
+                )
+            },
+            alloc_: rt::room!(ZoneAllocator<i8>),
+            _of: std::marker::PhantomData,
+        };
+        _ = *Self::hash_ref(that);
+        _ = *Self::eq_ref(that);
+        this.alloc_ = *Self::char_alloc_ref(that);
+        *Self::common(that) = CommonFields::CreateDefault_1();
+        this
+    }
+
+    #[inline]
+    pub unsafe fn begin<U: Copy>(
+        this: *mut Self,
+    ) -> container_internal_raw_hash_set_iterator_992f5<Policy, Params0, Params1, ZoneAllocator<T>, U> {
+        if Self::empty(this) {
+            return Self::end::<U>(this);
+        }
+        if Self::is_small(this) {
+            return Self::single_iterator::<U>(this);
+        }
+        let mut it = container_internal_raw_hash_set_iterator_992f5::<Policy, Params0, Params1, ZoneAllocator<T>, U>::new_ctrl_t_ptr(Self::control(this), Self::slot_array::<U>(this, Self::capacity(this)), (*(Self::common(this) as *const CommonFieldsGenerationInfoDisabled)).generation_ptr());
+        container_internal_raw_hash_set_iterator_992f5::<Policy, Params0, Params1, ZoneAllocator<T>, U>::skip_empty_or_deleted(&raw mut it);
+        it
+    }
+
+    #[inline]
+    pub unsafe fn end<U: Copy>(
+        this: *mut Self,
+    ) -> container_internal_raw_hash_set_iterator_992f5<Policy, Params0, Params1, ZoneAllocator<T>, U> {
+        container_internal_raw_hash_set_iterator_992f5::<Policy, Params0, Params1, ZoneAllocator<T>, U>::new(
+            (*(Self::common(this) as *const CommonFieldsGenerationInfoDisabled)).generation_ptr(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn end_const<U: Copy>(
+        this: *const Self,
+    ) -> container_internal_raw_hash_set_const_iterator_a3d47<Policy, Params0, Params1, ZoneAllocator<T>, U> {
+        container_internal_raw_hash_set_const_iterator_a3d47::<Policy, Params0, Params1, ZoneAllocator<T>, U>::new(
+            Self::end::<U>(this as *mut Self),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn empty(this: *const Self) -> bool { Self::size(this) == 0 }
+
+    #[inline]
+    pub unsafe fn size(this: *const Self) -> usize {
+        let size = (*Self::common_const(this)).size();
+        size
+    }
+
+    #[inline]
+    pub unsafe fn capacity(this: *const Self) -> usize {
+        let cap = (*Self::common_const(this)).capacity();
+        // Compiler complains when using functions in ASSUME so use local variables.
+        cap
+    }
+
+    #[inline]
+    pub unsafe fn erase<U: Copy>(
+        this: *mut Self,
+        it: container_internal_raw_hash_set_iterator_992f5<Policy, Params0, Params1, ZoneAllocator<T>, U>,
+    ) {
+        container_internal_raw_hash_set_iterator_992f5::<Policy, Params0, Params1, ZoneAllocator<T>, U>::assert_is_full(
+            &raw const it,
+            c"erase()".as_ptr(),
+        );
+        Self::erase_meta_only::<U>(
+            this,
+            container_internal_raw_hash_set_const_iterator_a3d47::<Policy, Params0, Params1, ZoneAllocator<T>, U>::new(
+                it,
+            ),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn should_sample_soo(this: *mut Self) -> bool { false }
+
+    #[inline]
+    pub unsafe fn erase_meta_only<U: Copy>(
+        this: *mut Self,
+        it: container_internal_raw_hash_set_const_iterator_a3d47<Policy, Params0, Params1, ZoneAllocator<T>, U>,
+    ) {
+        if Self::is_small(this) {
+            Self::erase_meta_only_small::<U>(this);
+            return;
+        }
+        Self::erase_meta_only_large::<U>(this, it);
+    }
+
+    #[inline]
+    pub unsafe fn erase_meta_only_small<U: Copy>(this: *mut Self) {
+        EraseMetaOnlySmall(Self::common(this), Self::SooEnabled::<U>(), size_of::<U>());
+    }
+
+    #[inline]
+    pub unsafe fn erase_meta_only_large<U: Copy>(
+        this: *mut Self,
+        it: container_internal_raw_hash_set_const_iterator_a3d47<Policy, Params0, Params1, ZoneAllocator<T>, U>,
+    ) {
+        EraseMetaOnlyLarge(
+            Self::common(this),
+            rt::ptr_diff(it.slot(), Self::slot_array::<U>(this, Self::capacity(this))) as usize,
+            size_of::<U>(),
+        );
+    }
+
+    #[inline(always)]
+    pub unsafe fn to_slot<U: Copy>(buf: *mut rt::c_void) -> *mut U { buf as *mut U }
+
+    #[inline]
+    pub unsafe fn non_iterable_iterator_at_slot<U: Copy>(
+        this: *mut Self,
+        slot: *mut U,
+    ) -> container_internal_raw_hash_set_iterator_992f5<Policy, Params0, Params1, ZoneAllocator<T>, U> {
+        container_internal_raw_hash_set_iterator_992f5::<Policy, Params0, Params1, ZoneAllocator<T>, U>::new_ctrl_t_ptr(
+            InsertIteratorControl(),
+            slot,
+            (*(Self::common(this) as *const CommonFieldsGenerationInfoDisabled)).generation_ptr(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn iterator_at_ptr<U: Copy>(
+        this: *mut Self,
+        ctrl: *mut ctrl_t,
+        slot: *mut rt::c_void,
+    ) -> container_internal_raw_hash_set_iterator_992f5<Policy, Params0, Params1, ZoneAllocator<T>, U> {
+        container_internal_raw_hash_set_iterator_992f5::<Policy, Params0, Params1, ZoneAllocator<T>, U>::new_ctrl_t_ptr(
+            ctrl,
+            Self::to_slot::<U>(slot),
+            (*(Self::common(this) as *const CommonFieldsGenerationInfoDisabled)).generation_ptr(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn prefetch_heap_block(this: *const Self) {}
+
+    #[inline]
+    pub unsafe fn common(this: *mut Self) -> *mut CommonFields { &raw mut (*this).common_ }
+
+    #[inline]
+    pub unsafe fn common_const(this: *const Self) -> *const CommonFields { &raw const (*this).common_ }
+
+    #[inline]
+    pub unsafe fn maybe_invalid_capacity(this: *const Self) -> HashtableCapacity {
+        (*Self::common_const(this)).maybe_invalid_capacity()
+    }
+
+    #[inline]
+    pub unsafe fn control(this: *const Self) -> *mut ctrl_t {
+        let ctrl = (*Self::common_const(this)).control();
+        ctrl
+    }
+
+    #[inline]
+    pub unsafe fn slot_array<U: Copy>(this: *const Self, capacity: usize) -> *mut U {
+        // Note: we don't use common().slot_array(capacity) here because it misses
+        // the separate storage assumption in raw_hash_set::control().
+        (*Self::common_const(this)).slot_array_ctrl_t_ptr(Self::control(this), capacity) as *mut U
+    }
+
+    #[inline]
+    pub unsafe fn soo_slot<U: Copy>(this: *mut Self) -> *mut U { CommonFields::soo_data(Self::common(this)) as *mut U }
+
+    #[inline]
+    pub unsafe fn single_slot<U: Copy>(this: *mut Self) -> *mut U {
+        // Note: we don't use common().single_non_soo_slot() here because it misses
+        // the separate storage assumption in raw_hash_set::control().
+        if Self::SooEnabled::<U>() {
+            Self::soo_slot::<U>(this)
+        } else {
+            Self::to_slot::<U>(Self::control(this) as *mut rt::c_void)
+        }
+    }
+
+    #[inline]
+    pub unsafe fn single_iterator<U: Copy>(
+        this: *mut Self,
+    ) -> container_internal_raw_hash_set_iterator_992f5<Policy, Params0, Params1, ZoneAllocator<T>, U> {
+        container_internal_raw_hash_set_iterator_992f5::<Policy, Params0, Params1, ZoneAllocator<T>, U>::new_ctrl_t_ptr(
+            SooControl(),
+            Self::single_slot::<U>(this),
+            (*(Self::common(this) as *const CommonFieldsGenerationInfoDisabled)).generation_ptr(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn hash_ref(this: *mut Self) -> *mut Params0 { this as *mut Params0 }
+
+    #[inline]
+    pub unsafe fn hash_ref_const(this: *const Self) -> *const Params0 { this as *const Params0 }
+
+    #[inline]
+    pub unsafe fn eq_ref(this: *mut Self) -> *mut Params1 { this as *mut Params1 }
+
+    #[inline]
+    pub unsafe fn eq_ref_const(this: *const Self) -> *const Params1 { this as *const Params1 }
+
+    #[inline]
+    pub unsafe fn char_alloc_ref(this: *mut Self) -> *mut ZoneAllocator<i8> { &raw mut (*this).alloc_ }
+
+    #[inline]
+    pub unsafe fn container_internal_get_dealloc_backing_array_fn_042c3()
+    -> Option<unsafe fn(*mut rt::c_void, *mut rt::c_void, usize)> {
+        Some(DeallocateBackingArray_8_ZoneAllocator_i8)
+    }
+}
+
+impl<Policy: Copy, Params0: Copy> container_internal_raw_hash_set_5da91<Policy, Params0> {
+    #[inline]
+    pub unsafe fn SooEnabled<T: Copy>() -> bool { FitsInSooSlot(size_of::<T>(), align_of::<T>()) }
+
+    #[inline]
+    pub unsafe fn is_small(this: *const Self) -> bool { (*Self::common_const(this)).is_small() }
+
+    #[inline]
+    pub unsafe fn empty_when_small(this: *const Self) -> bool { (*Self::common_const(this)).empty_when_small() }
+
+    #[inline]
+    pub unsafe fn end<T: Copy>(this: *mut Self) -> container_internal_raw_hash_set_iterator_a4835<Policy, Params0, T> {
+        container_internal_raw_hash_set_iterator_a4835::<Policy, Params0, T>::new(
+            (*(Self::common(this) as *const CommonFieldsGenerationInfoDisabled)).generation_ptr(),
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn to_slot<T: Copy>(buf: *mut rt::c_void) -> *mut T { buf as *mut T }
+
+    #[inline]
+    pub unsafe fn non_iterable_iterator_at_slot<T: Copy>(
+        this: *mut Self,
+        slot: *mut T,
+    ) -> container_internal_raw_hash_set_iterator_a4835<Policy, Params0, T> {
+        container_internal_raw_hash_set_iterator_a4835::<Policy, Params0, T>::new_ctrl_t_ptr(
+            InsertIteratorControl(),
+            slot,
+            (*(Self::common(this) as *const CommonFieldsGenerationInfoDisabled)).generation_ptr(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn iterator_at_ptr<T: Copy>(
+        this: *mut Self,
+        ctrl: *mut ctrl_t,
+        slot: *mut rt::c_void,
+    ) -> container_internal_raw_hash_set_iterator_a4835<Policy, Params0, T> {
+        container_internal_raw_hash_set_iterator_a4835::<Policy, Params0, T>::new_ctrl_t_ptr(
+            ctrl,
+            Self::to_slot::<T>(slot),
+            (*(Self::common(this) as *const CommonFieldsGenerationInfoDisabled)).generation_ptr(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn common(this: *mut Self) -> *mut CommonFields { &raw mut (*this).common_ }
+
+    #[inline]
+    pub unsafe fn common_const(this: *const Self) -> *const CommonFields { &raw const (*this).common_ }
+
+    #[inline]
+    pub unsafe fn maybe_invalid_capacity(this: *const Self) -> HashtableCapacity {
+        (*Self::common_const(this)).maybe_invalid_capacity()
+    }
+
+    #[inline]
+    pub unsafe fn soo_slot<T: Copy>(this: *mut Self) -> *mut T { CommonFields::soo_data(Self::common(this)) as *mut T }
+
+    #[inline]
+    pub unsafe fn hash_ref(this: *mut Self) -> *mut Params0 { this as *mut Params0 }
+
+    #[inline]
+    pub unsafe fn hash_ref_const(this: *const Self) -> *const Params0 { this as *const Params0 }
+
+    #[inline]
+    pub unsafe fn eq_ref_const<T: Copy>(this: *const Self) -> *const T { this as *const T }
+
+    #[inline]
+    pub unsafe fn char_alloc_ref(this: *mut Self) -> *mut allocator<i8> { this as *mut allocator<i8> }
+}
+
+impl<Policy: Copy, Params0: Copy, Params1: Copy> container_internal_raw_hash_set_7fdff<Policy, Params0, Params1> {
+    #[inline]
+    pub unsafe fn SooEnabled<T: Copy>() -> bool { FitsInSooSlot(size_of::<T>(), align_of::<T>()) }
+
+    #[inline]
+    pub unsafe fn is_small(this: *const Self) -> bool { (*Self::common_const(this)).is_small() }
+
+    #[inline]
+    pub unsafe fn empty_when_small(this: *const Self) -> bool { (*Self::common_const(this)).empty_when_small() }
+
+    #[inline]
+    pub unsafe fn end<T: Copy>(
+        this: *mut Self,
+    ) -> container_internal_raw_hash_set_iterator_caa91<Policy, Params0, Params1, T> {
+        container_internal_raw_hash_set_iterator_caa91::<Policy, Params0, Params1, T>::new(
+            (*(Self::common(this) as *const CommonFieldsGenerationInfoDisabled)).generation_ptr(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn capacity(this: *const Self) -> usize {
+        let cap = (*Self::common_const(this)).capacity();
+        // Compiler complains when using functions in ASSUME so use local variables.
+        cap
+    }
+
+    #[inline(always)]
+    pub unsafe fn to_slot<T: Copy>(buf: *mut rt::c_void) -> *mut T { buf as *mut T }
+
+    #[inline]
+    pub unsafe fn non_iterable_iterator_at_slot<T: Copy>(
+        this: *mut Self,
+        slot: *mut T,
+    ) -> container_internal_raw_hash_set_iterator_caa91<Policy, Params0, Params1, T> {
+        container_internal_raw_hash_set_iterator_caa91::<Policy, Params0, Params1, T>::new_ctrl_t_ptr(
+            InsertIteratorControl(),
+            slot,
+            (*(Self::common(this) as *const CommonFieldsGenerationInfoDisabled)).generation_ptr(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn iterator_at_ptr<T: Copy>(
+        this: *mut Self,
+        ctrl: *mut ctrl_t,
+        slot: *mut rt::c_void,
+    ) -> container_internal_raw_hash_set_iterator_caa91<Policy, Params0, Params1, T> {
+        container_internal_raw_hash_set_iterator_caa91::<Policy, Params0, Params1, T>::new_ctrl_t_ptr(
+            ctrl,
+            Self::to_slot::<T>(slot),
+            (*(Self::common(this) as *const CommonFieldsGenerationInfoDisabled)).generation_ptr(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn prefetch_heap_block(this: *const Self) { Self::control(this); }
+
+    #[inline]
+    pub unsafe fn common(this: *mut Self) -> *mut CommonFields { &raw mut (*this).common_ }
+
+    #[inline]
+    pub unsafe fn common_const(this: *const Self) -> *const CommonFields { &raw const (*this).common_ }
+
+    #[inline]
+    pub unsafe fn maybe_invalid_capacity(this: *const Self) -> HashtableCapacity {
+        (*Self::common_const(this)).maybe_invalid_capacity()
+    }
+
+    #[inline]
+    pub unsafe fn control(this: *const Self) -> *mut ctrl_t {
+        let ctrl = (*Self::common_const(this)).control();
+        ctrl
+    }
+
+    #[inline]
+    pub unsafe fn slot_array<T: Copy>(this: *const Self, capacity: usize) -> *mut T {
+        // Note: we don't use common().slot_array(capacity) here because it misses
+        // the separate storage assumption in raw_hash_set::control().
+        let this_1 = Self::common_const(this);
+        let a_2 = Self::control(this);
+        (*this_1).slot_array_ctrl_t_ptr(a_2, capacity) as *mut T
+    }
+
+    #[inline]
+    pub unsafe fn soo_slot<T: Copy>(this: *mut Self) -> *mut T { CommonFields::soo_data(Self::common(this)) as *mut T }
+
+    #[inline]
+    pub unsafe fn single_slot<T: Copy>(this: *mut Self) -> *mut T {
+        // Note: we don't use common().single_non_soo_slot() here because it misses
+        // the separate storage assumption in raw_hash_set::control().
+        if Self::SooEnabled::<T>() {
+            Self::soo_slot::<T>(this)
+        } else {
+            Self::to_slot::<T>(Self::control(this) as *mut rt::c_void)
+        }
+    }
+
+    #[inline]
+    pub unsafe fn single_iterator<T: Copy>(
+        this: *mut Self,
+    ) -> container_internal_raw_hash_set_iterator_caa91<Policy, Params0, Params1, T> {
+        container_internal_raw_hash_set_iterator_caa91::<Policy, Params0, Params1, T>::new_ctrl_t_ptr(
+            SooControl(),
+            Self::single_slot::<T>(this),
+            (*(Self::common(this) as *const CommonFieldsGenerationInfoDisabled)).generation_ptr(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn hash_ref(this: *mut Self) -> *mut Params0 { this as *mut Params0 }
+
+    #[inline]
+    pub unsafe fn hash_ref_const(this: *const Self) -> *const Params0 { this as *const Params0 }
+
+    #[inline]
+    pub unsafe fn eq_ref_const(this: *const Self) -> *const Params1 { this as *const Params1 }
+
+    #[inline]
+    pub unsafe fn char_alloc_ref(this: *mut Self) -> *mut allocator<i8> { this as *mut allocator<i8> }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct container_internal_raw_hash_set_iterator_4711d<Policy, T> {
+    pub ctrl_: *mut ctrl_t,
+    pub slot_: *mut T,
+    pub _of: std::marker::PhantomData<Policy>,
+}
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_3842_iterator = container_internal_raw_hash_set_iterator_4711d<
+    FlatHashMapPolicy<*const HeapObjectHeader, TraceDescriptor>,
+    map_slot_type<*const HeapObjectHeader, TraceDescriptor>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_cc36_iterator = container_internal_raw_hash_set_iterator_4711d<
+    FlatHashMapPolicy<*const HeapObjectHeader, CppGraphBuilderImpl_WrapperInfo>,
+    map_slot_type<*const HeapObjectHeader, CppGraphBuilderImpl_WrapperInfo>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_4bd7_iterator = container_internal_raw_hash_set_iterator_4711d<
+    FlatHashMapPolicy<*const HeapObjectHeader, *mut HeapEntry>,
+    map_slot_type<*const HeapObjectHeader, *mut HeapEntry>,
+>;
+
+#[cfg(feature = "redline")]
+pub type raw_hash_set_3ce2_iterator = container_internal_raw_hash_set_iterator_4711d<
+    FlatHashMapPolicy<*const Node, *mut Node>,
+    map_slot_type<*const Node, *mut Node>,
+>;
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct container_internal_raw_hash_set_iterator_992f5<Policy, Params0, Params1, Params2, T> {
+    pub ctrl_: *mut ctrl_t,
+    pub slot_: *mut T,
+    pub _of: std::marker::PhantomData<(Policy, Params0, Params1, Params2)>,
+}
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_6822_iterator = container_internal_raw_hash_set_iterator_992f5<
+    FlatHashMapPolicy<*const AstRawString, i32>,
+    HashEq_Hash<*const AstRawString>,
+    HashEq_Eq<*const AstRawString>,
+    ZoneAllocator_pair_const_AstRawString_ptr_i32,
+    map_slot_type<*const AstRawString, i32>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_026a_iterator = container_internal_raw_hash_set_iterator_992f5<
+    FlatHashMapPolicy<*const Instruction, SourcePosition>,
+    HashEq_Hash<*const Instruction>,
+    HashEq_Eq<*const Instruction>,
+    ZoneAllocator_3628,
+    map_slot_type<*const Instruction, SourcePosition>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_49ce_iterator = container_internal_raw_hash_set_iterator_992f5<
+    FlatHashMapPolicy<*const AllocateOp, *const AllocateOp>,
+    HashEq_Hash<*const AllocateOp>,
+    HashEq_Eq<*const AllocateOp>,
+    ZoneAllocator_6e76,
+    map_slot_type<*const AllocateOp, *const AllocateOp>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_9335_iterator = container_internal_raw_hash_set_iterator_992f5<
+    FlatHashMapPolicy<*const AllocateOp, u32>,
+    HashEq_Hash<*const AllocateOp>,
+    HashEq_Eq<*const AllocateOp>,
+    ZoneAllocator_pair_const_AllocateOp_ptr_u32,
+    map_slot_type<*const AllocateOp, u32>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_5795_iterator = container_internal_raw_hash_set_iterator_992f5<
+    FlatHashMapPolicy<*const BasicBlock, *const BasicBlock>,
+    HashEq_Hash<*const BasicBlock>,
+    HashEq_Eq<*const BasicBlock>,
+    ZoneAllocator_4cc7,
+    map_slot_type<*const BasicBlock, *const BasicBlock>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_8a71_iterator = container_internal_raw_hash_set_iterator_4711d<
+    FlatHashMapPolicy<*const NodeBase, MaglevGraphLabeller_NodeInfo>,
+    map_slot_type<*const NodeBase, MaglevGraphLabeller_NodeInfo>,
+>;
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct container_internal_raw_hash_set_iterator_a4835<Policy, Params0, T> {
+    pub ctrl_: *mut ctrl_t,
+    pub slot_: *mut T,
+    pub _of: std::marker::PhantomData<(Policy, Params0)>,
+}
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_1302_iterator = container_internal_raw_hash_set_iterator_a4835<
+    FlatHashMapPolicy<*mut BasePage, isize>,
+    hash<*mut BasePage>,
+    map_slot_type<*mut BasePage, isize>,
+>;
+
+#[cfg(feature = "unittests")]
+pub type raw_hash_set_FlatHashMapPolicy_i32_i32_iterator =
+    container_internal_raw_hash_set_iterator_4711d<FlatHashMapPolicy<i32, i32>, map_slot_type<i32, i32>>;
+
+#[cfg(feature = "unittests")]
+pub type raw_hash_set_4579_iterator = container_internal_raw_hash_set_iterator_4711d<
+    FlatHashMapPolicy<i32, vector_ASTNode_ptr>,
+    map_slot_type<i32, vector_ASTNode_ptr>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_78a6_iterator = container_internal_raw_hash_set_iterator_992f5<
+    FlatHashMapPolicy_i32_2a0c,
+    Hash<i32>,
+    __Cr_equal_to_7c429<i32>,
+    ZoneAllocator<pair_const_i32_9ae8>,
+    map_slot_type_i32_ec83,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_3816_iterator = container_internal_raw_hash_set_iterator_4711d<
+    FlatHashMapPolicy<i32, *mut HeapEntry>,
+    map_slot_type<i32, *mut HeapEntry>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_7aac_iterator = container_internal_raw_hash_set_iterator_4711d<
+    FlatHashMapPolicy<i32, ParallelMoveResolver_Register_1_GapMoveTargets>,
+    map_slot_type<i32, ParallelMoveResolver_Register_1_GapMoveTargets>,
+>;
+
+#[cfg(feature = "unittests")]
+pub type raw_hash_set_FlatHashMapPolicy_State_ptr_i32_iterator = container_internal_raw_hash_set_iterator_4711d<
+    FlatHashMapPolicy<*mut DFA_State, i32>,
+    map_slot_type<*mut DFA_State, i32>,
+>;
+
+#[cfg(feature = "unittests")]
+pub type raw_hash_set_FlatHashMapPolicy_Regexp_ptr_i32_iterator = container_internal_raw_hash_set_iterator_4711d<
+    FlatHashMapPolicy<*mut Regexp, i32>,
+    map_slot_type<*mut Regexp, i32>,
+>;
+
+#[cfg(feature = "redline")]
+pub type raw_hash_set_ae75_iterator = container_internal_raw_hash_set_iterator_4711d<
+    FlatHashMapPolicy<*mut Scope, flat_hash_set_string_view_8258>,
+    map_slot_type<*mut Scope, flat_hash_set_string_view_8258>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_8904_iterator = container_internal_raw_hash_set_iterator_992f5<
+    FlatHashMapPolicy_pair_OpIndex_i32_b5c0,
+    Hash_pair_OpIndex_i32,
+    equal_to_pair_OpIndex_i32,
+    ZoneAllocator<pair_1028>,
+    map_slot_type_pair_OpIndex_i32_36c9,
+>;
+
+#[cfg(feature = "unittests")]
+pub type raw_hash_set_FlatHashMapPolicy_string_string_iterator =
+    container_internal_raw_hash_set_iterator_4711d<FlatHashMapPolicy<string, string>, map_slot_type<string, string>>;
+
+#[cfg(feature = "unittests")]
+pub type raw_hash_set_79d1_iterator = container_internal_raw_hash_set_iterator_4711d<
+    FlatHashMapPolicy<string, unique_ptr_MoveOnlyAny>,
+    map_slot_type<string, unique_ptr_MoveOnlyAny>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_560e_iterator = container_internal_raw_hash_set_iterator_4711d<
+    FlatHashMapPolicy<string, *mut HeapEntry>,
+    map_slot_type<string, *mut HeapEntry>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_c8d2_iterator = container_internal_raw_hash_set_iterator_992f5<
+    FlatHashMapPolicy<u32, u32>,
+    Hash<u32>,
+    __Cr_equal_to_7c429<u32>,
+    ZoneAllocator_pair_const_u32_u32,
+    map_slot_type<u32, u32>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_84ce_iterator = container_internal_raw_hash_set_iterator_4711d<
+    FlatHashMapPolicy<u32, *mut HeapEntry>,
+    map_slot_type<u32, *mut HeapEntry>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_1ad9_iterator = container_internal_raw_hash_set_iterator_4711d<
+    FlatHashMapPolicy<u32, RegallocBlockInfo_RegallocLoopInfo>,
+    map_slot_type<u32, RegallocBlockInfo_RegallocLoopInfo>,
+>;
+
+#[cfg(feature = "unittests")]
+pub type raw_hash_set_FlatHashMapPolicy_usize_i32_iterator =
+    container_internal_raw_hash_set_iterator_4711d<FlatHashMapPolicy<usize, i32>, map_slot_type<usize, i32>>;
+
+#[cfg(feature = "unittests")]
+pub type raw_hash_set_5a1e_iterator = container_internal_raw_hash_set_iterator_4711d<
+    FlatHashMapPolicy<SnapshotScopeId, *mut SnapshotSourceScopeData>,
+    map_slot_type<SnapshotScopeId, *mut SnapshotSourceScopeData>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_6dd8_iterator = container_internal_raw_hash_set_iterator_4711d<
+    FlatHashMapPolicy<*mut Isolate, vector_PooledVirtualMemory>,
+    map_slot_type<*mut Isolate, vector_PooledVirtualMemory>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_1bc9_iterator = container_internal_raw_hash_set_iterator_4711d<
+    FlatHashMapPolicy<*mut Isolate, vector_PooledPage>,
+    map_slot_type<*mut Isolate, vector_PooledPage>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_2e8c_iterator = container_internal_raw_hash_set_iterator_a4835<
+    FlatHashMapPolicy<*mut MutablePage, unique_ptr_TypedSlots>,
+    hash_MutablePage_ptr,
+    map_slot_type<*mut MutablePage, unique_ptr_TypedSlots>,
+>;
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct container_internal_raw_hash_set_iterator_caa91<Policy, Params0, Params1, T> {
+    pub ctrl_: *mut ctrl_t,
+    pub slot_: *mut T,
+    pub _of: std::marker::PhantomData<(Policy, Params0, Params1)>,
+}
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_3740_iterator = container_internal_raw_hash_set_iterator_caa91<
+    FlatHashMapPolicy<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>,
+    Object_Hasher,
+    Object_KeyEqualSafe,
+    map_slot_type<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_acbb_iterator = container_internal_raw_hash_set_iterator_4711d<
+    FlatHashMapPolicy<WasmCodePointer, u32>,
+    map_slot_type<WasmCodePointer, u32>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_8d60_iterator = container_internal_raw_hash_set_iterator_992f5<
+    FlatHashMapPolicy<*mut Block, TurboshaftGraphBuildingInterface_BlockPhis>,
+    HashEq_Hash<*mut Block>,
+    HashEq_Eq<*mut Block>,
+    ZoneAllocator_pair_const_Block_ptr_BlockPhis,
+    map_slot_type<*mut Block, TurboshaftGraphBuildingInterface_BlockPhis>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_567d_iterator = container_internal_raw_hash_set_iterator_992f5<
+    FlatHashMapPolicy_BlockIndex_6995,
+    Hash<BlockIndex>,
+    __Cr_equal_to_7c429<BlockIndex>,
+    ZoneAllocator<pair_const_BlockIndex_035c>,
+    map_slot_type_BlockIndex_f6c8,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_795e_iterator = container_internal_raw_hash_set_iterator_992f5<
+    FlatHashMapPolicy<MemoryAddress, turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776>,
+    Hash<MemoryAddress>,
+    __Cr_equal_to_7c429<MemoryAddress>,
+    ZoneAllocator_93c7,
+    map_slot_type<MemoryAddress, turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_fec1_iterator = container_internal_raw_hash_set_iterator_992f5<
+    FlatHashMapPolicy_OpIndex_ZoneVector_OpIndex,
+    Hash<OpIndex>,
+    __Cr_equal_to_7c429<OpIndex>,
+    ZoneAllocator<pair_const_OpIndex_ZoneVector_OpIndex>,
+    map_slot_type_OpIndex_ZoneVector_OpIndex,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_5e65_iterator = container_internal_raw_hash_set_iterator_992f5<
+    FlatHashMapPolicy<OpIndex, BaseData>,
+    Hash<OpIndex>,
+    __Cr_equal_to_7c429<OpIndex>,
+    internal_ZoneAllocator_pair_const_OpIndex_BaseData_9e3c9,
+    map_slot_type<OpIndex, BaseData>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_8f82_iterator = container_internal_raw_hash_set_iterator_992f5<
+    FlatHashMapPolicy<OpIndex, BlockIndex>,
+    Hash<OpIndex>,
+    __Cr_equal_to_7c429<OpIndex>,
+    ZoneAllocator_pair_const_OpIndex_BlockIndex,
+    map_slot_type<OpIndex, BlockIndex>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_f65d_iterator = container_internal_raw_hash_set_iterator_992f5<
+    FlatHashMapPolicy<OpIndex, SnapshotTableKey_bool_NoKeyData>,
+    Hash<OpIndex>,
+    __Cr_equal_to_7c429<OpIndex>,
+    ZoneAllocator_5e4d,
+    map_slot_type<OpIndex, SnapshotTableKey_bool_NoKeyData>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_6103_iterator = container_internal_raw_hash_set_iterator_992f5<
+    FlatHashMapPolicy<OpIndex, SnapshotTableKey_MapMaskAndOr_NoKeyData>,
+    Hash<OpIndex>,
+    __Cr_equal_to_7c429<OpIndex>,
+    ZoneAllocator_9cbb,
+    map_slot_type<OpIndex, SnapshotTableKey_MapMaskAndOr_NoKeyData>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_66dd_iterator = container_internal_raw_hash_set_iterator_992f5<
+    FlatHashMapPolicy<OpIndex, SnapshotTableKey_ValueType_NoKeyData>,
+    Hash<OpIndex>,
+    __Cr_equal_to_7c429<OpIndex>,
+    ZoneAllocator_6244,
+    map_slot_type<OpIndex, SnapshotTableKey_ValueType_NoKeyData>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_12a2_iterator = container_internal_raw_hash_set_iterator_992f5<
+    FlatHashMapPolicy<OpIndex, *mut StringEscapeAnalysisReducer_6c3f_Deduplicator>,
+    Hash<OpIndex>,
+    __Cr_equal_to_7c429<OpIndex>,
+    ZoneAllocator_3338,
+    map_slot_type<OpIndex, *mut StringEscapeAnalysisReducer_6c3f_Deduplicator>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_4d9d_iterator = container_internal_raw_hash_set_iterator_992f5<
+    FlatHashMapPolicy_V_String__6c52,
+    Hash<V<String_>>,
+    __Cr_equal_to_7c429<V<String_>>,
+    ZoneAllocator<pair_const_V_String__c781>,
+    map_slot_type_V_String__7626,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_ba4b_iterator = container_internal_raw_hash_set_iterator_992f5<
+    FlatHashMapPolicy<*mut BasicBlock, *mut ZoneVector_pair_Phi_ptr_Key>,
+    HashEq_Hash<*mut BasicBlock>,
+    HashEq_Eq<*mut BasicBlock>,
+    ZoneAllocator_7189,
+    map_slot_type<*mut BasicBlock, *mut ZoneVector_pair_Phi_ptr_Key>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_0494_iterator = container_internal_raw_hash_set_iterator_992f5<
+    FlatHashMapPolicy_BasicBlock_ptr_MaybeSnapshot,
+    HashEq_Hash<*mut BasicBlock>,
+    HashEq_Eq<*mut BasicBlock>,
+    ZoneAllocator<pair_BasicBlock_ptr_MaybeSnapshot>,
+    map_slot_type_BasicBlock_ptr_MaybeSnapshot,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_1ec0_iterator = container_internal_raw_hash_set_iterator_992f5<
+    FlatHashMapPolicy<*mut BasicBlock, *mut BasicBlock>,
+    HashEq_Hash<*mut BasicBlock>,
+    HashEq_Eq<*mut BasicBlock>,
+    ZoneAllocator_5449,
+    map_slot_type<*mut BasicBlock, *mut BasicBlock>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_687d_iterator = container_internal_raw_hash_set_iterator_992f5<
+    FlatHashMapPolicy_DeoptFrame_ptr_pair_Register_i32,
+    HashEq_Hash<*mut DeoptFrame>,
+    HashEq_Eq<*mut DeoptFrame>,
+    ZoneAllocator<pair_DeoptFrame_ptr_pair_Register_i32>,
+    map_slot_type_DeoptFrame_ptr_pair_Register_i32,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_9513_iterator = container_internal_raw_hash_set_iterator_992f5<
+    FlatHashMapPolicy<*mut InlinedAllocation, *mut BasicBlock>,
+    HashEq_Hash<*mut InlinedAllocation>,
+    HashEq_Eq<*mut InlinedAllocation>,
+    ZoneAllocator_eebc,
+    map_slot_type<*mut InlinedAllocation, *mut BasicBlock>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_872d_iterator = container_internal_raw_hash_set_iterator_992f5<
+    FlatHashMapPolicy<*mut InlinedAllocation, CandidateStatus>,
+    HashEq_Hash<*mut InlinedAllocation>,
+    HashEq_Eq<*mut InlinedAllocation>,
+    ZoneAllocator_1b93,
+    map_slot_type<*mut InlinedAllocation, CandidateStatus>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_a668_iterator = container_internal_raw_hash_set_iterator_992f5<
+    FlatHashMapPolicy<*mut LoadTaggedField, *mut ValueNode>,
+    HashEq_Hash<*mut LoadTaggedField>,
+    HashEq_Eq<*mut LoadTaggedField>,
+    ZoneAllocator_2516,
+    map_slot_type<*mut LoadTaggedField, *mut ValueNode>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_34eb_iterator = container_internal_raw_hash_set_iterator_992f5<
+    FlatHashMapPolicy_NodeBase_ptr_Snapshot,
+    HashEq_Hash<*mut NodeBase>,
+    HashEq_Eq<*mut NodeBase>,
+    ZoneAllocator<pair_NodeBase_ptr_Snapshot>,
+    map_slot_type_NodeBase_ptr_Snapshot,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_fabf_iterator = container_internal_raw_hash_set_iterator_992f5<
+    FlatHashMapPolicy<ObjectField, Key>,
+    Hash<ObjectField>,
+    __Cr_equal_to_7c429<ObjectField>,
+    ZoneAllocator_pair_const_ObjectField_Key,
+    map_slot_type<ObjectField, Key>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_9085_iterator = container_internal_raw_hash_set_iterator_992f5<
+    FlatHashMapPolicy<*mut Phi, SnapshotTableKey_ValueNode_ptr_NoKeyData>,
+    HashEq_Hash<*mut Phi>,
+    HashEq_Eq<*mut Phi>,
+    ZoneAllocator_f68d,
+    map_slot_type<*mut Phi, SnapshotTableKey_ValueNode_ptr_NoKeyData>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_20a8_iterator = container_internal_raw_hash_set_iterator_992f5<
+    FlatHashMapPolicy<*mut Phi, *mut Phi>,
+    HashEq_Hash<*mut Phi>,
+    HashEq_Eq<*mut Phi>,
+    ZoneAllocator_pair_const_Phi_ptr_Phi_ptr,
+    map_slot_type<*mut Phi, *mut Phi>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_f401_iterator = container_internal_raw_hash_set_iterator_992f5<
+    FlatHashMapPolicy<*mut ValueNode, isize>,
+    HashEq_Hash<*mut ValueNode>,
+    HashEq_Eq<*mut ValueNode>,
+    ZoneAllocator_pair_const_ValueNode_ptr_isize,
+    map_slot_type<*mut ValueNode, isize>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_b329_iterator = container_internal_raw_hash_set_iterator_992f5<
+    FlatHashMapPolicy<*mut ValueNode, *mut BasicBlock>,
+    HashEq_Hash<*mut ValueNode>,
+    HashEq_Eq<*mut ValueNode>,
+    ZoneAllocator_40c4,
+    map_slot_type<*mut ValueNode, *mut BasicBlock>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_8b9b_iterator = container_internal_raw_hash_set_iterator_992f5<
+    FlatHashMapPolicy<*mut ValueNode, *mut ValueNode>,
+    HashEq_Hash<*mut ValueNode>,
+    HashEq_Eq<*mut ValueNode>,
+    ZoneAllocator_3672,
+    map_slot_type<*mut ValueNode, *mut ValueNode>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_8795_iterator =
+    container_internal_raw_hash_set_iterator_4711d<FlatHashSetPolicy<*const HeapObjectHeader>, *const HeapObjectHeader>;
+
+#[cfg(feature = "redline")]
+pub type raw_hash_set_f1e5_iterator =
+    container_internal_raw_hash_set_iterator_4711d<FlatHashSetPolicy<*const Binding>, *const Binding>;
+
+#[cfg(feature = "redline")]
+pub type raw_hash_set_FlatHashSetPolicy_const_Node_ptr_iterator =
+    container_internal_raw_hash_set_iterator_4711d<FlatHashSetPolicy<*const Node>, *const Node>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_e1cd_iterator =
+    container_internal_raw_hash_set_iterator_4711d<FlatHashSetPolicy<*const AstRawString>, *const AstRawString>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_2503_iterator =
+    container_internal_raw_hash_set_iterator_4711d<FlatHashSetPolicy<*const PackNode>, *const PackNode>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_b627_iterator =
+    container_internal_raw_hash_set_iterator_4711d<FlatHashSetPolicy<*mut HeapObjectHeader>, *mut HeapObjectHeader>;
+
+#[cfg(feature = "unittests")]
+pub type raw_hash_set_2a54_iterator =
+    container_internal_raw_hash_set_iterator_4711d<FlatHashSetPolicy<DictionaryEntry<string>>, DictionaryEntry<string>>;
+
+#[cfg(feature = "unittests")]
+pub type raw_hash_set_9456_iterator = container_internal_raw_hash_set_iterator_4711d<
+    FlatHashSetPolicy<DictionaryEntry<vector_i32>>,
+    DictionaryEntry<vector_i32>,
+>;
+
+#[cfg(feature = "unittests")]
+pub type raw_hash_set_939e_iterator = container_internal_raw_hash_set_iterator_4711d<
+    FlatHashSetPolicy<DictionaryEntry<vector_JsType>>,
+    DictionaryEntry<vector_JsType>,
+>;
+
+#[cfg(feature = "unittests")]
+pub type raw_hash_set_ea0c_iterator = container_internal_raw_hash_set_iterator_4711d<
+    FlatHashSetPolicy<DictionaryEntry<vector_u16>>,
+    DictionaryEntry<vector_u16>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_FlatHashSetPolicy_i32_iterator =
+    container_internal_raw_hash_set_iterator_4711d<FlatHashSetPolicy<i32>, i32>;
+
+#[cfg(feature = "unittests")]
+pub type raw_hash_set_3b56_iterator = container_internal_raw_hash_set_iterator_caa91<
+    FlatHashSetPolicy<*mut DFA_State>,
+    DFA_StateHash,
+    DFA_StateEqual,
+    *mut DFA_State,
+>;
+
+#[cfg(feature = "unittests")]
+pub type raw_hash_set_dc7d_iterator = container_internal_raw_hash_set_iterator_caa91<
+    FlatHashSetPolicy<*mut Prefilter>,
+    PrefilterTree_PrefilterHash,
+    PrefilterTree_PrefilterEqual,
+    *mut Prefilter,
+>;
+
+#[cfg(feature = "redline")]
+pub type raw_hash_set_FlatHashSetPolicy_Binding_ptr_iterator =
+    container_internal_raw_hash_set_iterator_4711d<FlatHashSetPolicy<*mut Binding>, *mut Binding>;
+
+#[cfg(feature = "unittests")]
+pub type raw_hash_set_FlatHashSetPolicy_string_iterator =
+    container_internal_raw_hash_set_iterator_4711d<FlatHashSetPolicy<string>, string>;
+
+#[cfg(feature = "redline")]
+pub type raw_hash_set_FlatHashSetPolicy_string_view_iterator = container_internal_raw_hash_set_iterator_4711d<
+    FlatHashSetPolicy_string_view,
+    basic_string_view<i8, char_traits_i8>,
+>;
+
+#[cfg(feature = "unittests")]
+pub type raw_hash_set_FlatHashSetPolicy_u8_iterator =
+    container_internal_raw_hash_set_iterator_4711d<FlatHashSetPolicy<u8>, u8>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_1128_iterator = container_internal_raw_hash_set_iterator_992f5<
+    FlatHashSetPolicy<u32>,
+    Hash<u32>,
+    __Cr_equal_to_7c429<u32>,
+    ZoneAllocator<u32>,
+    u32,
+>;
+
+#[cfg(feature = "unittests")]
+pub type raw_hash_set_FlatHashSetPolicy_u32_iterator =
+    container_internal_raw_hash_set_iterator_4711d<FlatHashSetPolicy<u32>, u32>;
+
+#[cfg(feature = "unittests")]
+pub type raw_hash_set_FlatHashSetPolicy_u16_iterator =
+    container_internal_raw_hash_set_iterator_4711d<FlatHashSetPolicy<u16>, u16>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_FlatHashSetPolicy_Isolate_ptr_iterator =
+    container_internal_raw_hash_set_iterator_4711d<FlatHashSetPolicy<*mut Isolate>, *mut Isolate>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_FlatHashSetPolicy_NormalPage_ptr_iterator =
+    container_internal_raw_hash_set_iterator_4711d<FlatHashSetPolicy<*mut NormalPage>, *mut NormalPage>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_2ab8_iterator = container_internal_raw_hash_set_iterator_caa91<
+    FlatHashSetPolicy<internal_Tagged_c3d49<String_, Tagged_HeapObject>>,
+    Object_Hasher,
+    Object_KeyEqualSafe,
+    internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_9600_iterator = container_internal_raw_hash_set_iterator_caa91<
+    FlatHashSetPolicy_f50e,
+    Object_Hasher,
+    Object_KeyEqualSafe,
+    internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_3a4d_iterator = container_internal_raw_hash_set_iterator_992f5<
+    FlatHashSetPolicy<V<None_>>,
+    Hash<V<None_>>,
+    __Cr_equal_to_7c429<V<None_>>,
+    ZoneAllocator<V<None_>>,
+    V<None_>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_4215_iterator = container_internal_raw_hash_set_iterator_992f5<
+    FlatHashSetPolicy<*mut BasicBlock>,
+    HashEq_Hash<*mut BasicBlock>,
+    HashEq_Eq<*mut BasicBlock>,
+    ZoneAllocator<*mut BasicBlock>,
+    *mut BasicBlock,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_4141_iterator = container_internal_raw_hash_set_iterator_992f5<
+    FlatHashSetPolicy<*mut DeoptFrame>,
+    HashEq_Hash<*mut DeoptFrame>,
+    HashEq_Eq<*mut DeoptFrame>,
+    ZoneAllocator<*mut DeoptFrame>,
+    *mut DeoptFrame,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_7646_iterator = container_internal_raw_hash_set_iterator_992f5<
+    FlatHashSetPolicy<*mut Phi>,
+    HashEq_Hash<*mut Phi>,
+    HashEq_Eq<*mut Phi>,
+    ZoneAllocator<*mut Phi>,
+    *mut Phi,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_80a2_iterator = container_internal_raw_hash_set_iterator_992f5<
+    FlatHashSetPolicy<*mut ValueNode>,
+    HashEq_Hash<*mut ValueNode>,
+    HashEq_Eq<*mut ValueNode>,
+    ZoneAllocator<*mut ValueNode>,
+    *mut ValueNode,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_8a44_iterator =
+    container_internal_raw_hash_set_iterator_4711d<FlatHashSetPolicy<*mut VirtualObject>, *mut VirtualObject>;
+
+#[cfg(feature = "torque_base")]
+pub type raw_hash_set_e039_iterator =
+    container_internal_raw_hash_set_iterator_a4835<NodeHashMapPolicy_5927, hash_pair_usize_Symbol_ptr, *mut pair_61bd>;
+
+#[cfg(feature = "torque_base")]
+pub type raw_hash_set_NodeHashSetPolicy_Item_hash_Item_iterator =
+    container_internal_raw_hash_set_iterator_a4835<NodeHashSetPolicy_Item, hash<Item>, *mut Item>;
+
+#[cfg(feature = "v8")]
+impl<T: Copy, U: Copy> container_internal_raw_hash_set_iterator_4711d<FlatHashMapPolicy<T, U>, map_slot_type<T, U>> {
+    // PRECONDITION: not an end() iterator.
+    #[inline]
+    pub unsafe fn container_internal_op_deref_const_d7557(this: *const Self) -> *mut pair<T, U> {
+        Self::assert_is_full(this, c"operator*()".as_ptr());
+        (*this).container_internal_unchecked_deref_const_819f5()
+    }
+
+    // PRECONDITION: not an end() iterator.
+    #[inline]
+    pub unsafe fn op_arrow(this: *const Self) -> *mut pair<T, U> {
+        Self::assert_is_full(this, c"operator->".as_ptr());
+        Self::container_internal_op_deref_const_d7557(this)
+    }
+
+    // Dereferences the iterator without ABSL Hardening iterator invalidation
+    // checks.
+    #[inline]
+    pub unsafe fn container_internal_unchecked_deref_const_819f5(self) -> *mut pair<T, U> {
+        common_policy_traits::<FlatHashMapPolicy<T, U>>::container_internal_element_T_85_aed8b(self.slot_)
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy, U: Copy, Params0: Copy, Params1: Copy>
+    container_internal_raw_hash_set_iterator_992f5<
+        FlatHashMapPolicy<T, U>,
+        Params0,
+        Params1,
+        ZoneAllocator<pair<T, U>>,
+        map_slot_type<T, U>,
+    >
+{
+    #[inline]
+    pub unsafe fn container_internal_op_deref_const_30d7d(this: *const Self) -> *mut pair<T, U> {
+        Self::assert_is_full(this, c"operator*()".as_ptr());
+        (*this).container_internal_unchecked_deref_const_e2db5()
+    }
+
+    #[inline]
+    pub unsafe fn op_arrow(this: *const Self) -> *mut pair<T, U> {
+        Self::assert_is_full(this, c"operator->".as_ptr());
+        Self::container_internal_op_deref_const_30d7d(this)
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_unchecked_deref_const_e2db5(self) -> *mut pair<T, U> {
+        common_policy_traits::<FlatHashMapPolicy<T, U>>::container_internal_element_T_85_aed8b(self.slot_)
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy, U: Copy, Params0: Copy>
+    container_internal_raw_hash_set_iterator_a4835<FlatHashMapPolicy<*mut T, U>, Params0, map_slot_type<*mut T, U>>
+{
+    #[inline]
+    pub unsafe fn container_internal_op_deref_const_9abcb(this: *const Self) -> *mut pair<*mut T, U> {
+        Self::assert_is_full(this, c"operator*()".as_ptr());
+        (*this).container_internal_unchecked_deref_const_70de1()
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_op_arrow_const_9df9f(this: *const Self) -> *mut pair<*mut T, U> {
+        Self::assert_is_full(this, c"operator->".as_ptr());
+        Self::container_internal_op_deref_const_9abcb(this)
+    }
+
+    // PRECONDITION: not an end() iterator.
+    #[inline]
+    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
+        Self::assert_is_full(this, c"operator++".as_ptr());
+        (*this).ctrl_ = (*this).ctrl_.add(1);
+        (*this).slot_ = (*this).slot_.add(1);
+        Self::skip_empty_or_deleted(this);
+        if *(*this).ctrl_ == ctrl_t_::kSentinel {
+            (*this).slot_ = std::ptr::null_mut::<map_slot_type<*mut T, U>>();
+        }
+        this
+    }
+
+    // Fixes up `ctrl_` to point to a full or sentinel by advancing `ctrl_` and
+    // `slot_` until they reach one.
+    #[inline]
+    pub unsafe fn skip_empty_or_deleted(this: *mut Self) {
+        while IsEmptyOrDeleted(*(*this).ctrl_) {
+            (*this).ctrl_ = (*this).ctrl_.add(1);
+            (*this).slot_ = (*this).slot_.add(1);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_unchecked_deref_const_70de1(self) -> *mut pair<*mut T, U> {
+        common_policy_traits::<FlatHashMapPolicy<*mut T, U>>::container_internal_element_T_85_aed8b(self.slot_)
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy> container_internal_raw_hash_set_iterator_4711d<FlatHashSetPolicy<T>, T> {
+    #[inline]
+    pub unsafe fn container_internal_op_deref_const_e3293(this: *const Self) -> *const T {
+        Self::assert_is_full(this, c"operator*()".as_ptr());
+        (*this).container_internal_unchecked_deref_const_669cb()
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_unchecked_deref_const_669cb(self) -> *const T {
+        common_policy_traits::<FlatHashSetPolicy<T>>::container_internal_element_T_85_c9d7d(self.slot_)
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy, Params0: Copy, Params1: Copy>
+    container_internal_raw_hash_set_iterator_caa91<FlatHashSetPolicy<T>, Params0, Params1, T>
+{
+    #[inline]
+    pub unsafe fn container_internal_op_deref_const_bc31f(this: *const Self) -> *const T {
+        Self::assert_is_full(this, c"operator*()".as_ptr());
+        (*this).container_internal_unchecked_deref_const_a3b4b()
+    }
+
+    #[inline]
+    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
+        Self::assert_is_full(this, c"operator++".as_ptr());
+        (*this).ctrl_ = (*this).ctrl_.add(1);
+        (*this).slot_ = (*this).slot_.add(1);
+        Self::skip_empty_or_deleted(this);
+        if *(*this).ctrl_ == ctrl_t_::kSentinel {
+            (*this).slot_ = std::ptr::null_mut::<T>();
+        }
+        this
+    }
+
+    #[inline]
+    pub unsafe fn skip_empty_or_deleted(this: *mut Self) {
+        while IsEmptyOrDeleted(*(*this).ctrl_) {
+            (*this).ctrl_ = (*this).ctrl_.add(1);
+            (*this).slot_ = (*this).slot_.add(1);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_unchecked_deref_const_a3b4b(self) -> *const T {
+        common_policy_traits::<FlatHashSetPolicy<T>>::container_internal_element_T_85_c9d7d(self.slot_)
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy>
+    container_internal_raw_hash_set_iterator_992f5<
+        FlatHashSetPolicy<*mut T>,
+        HashEq_Hash<*mut T>,
+        HashEq_Eq<*mut T>,
+        ZoneAllocator<*mut T>,
+        *mut T,
+    >
+{
+    #[inline]
+    pub unsafe fn container_internal_op_deref_const_38c7b(this: *const Self) -> *const *mut T {
+        Self::assert_is_full(this, c"operator*()".as_ptr());
+        (*this).container_internal_unchecked_deref_const_aa96b()
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_unchecked_deref_const_aa96b(self) -> *const *mut T {
+        common_policy_traits::<FlatHashSetPolicy<*mut T>>::container_internal_element_T_85_c9d7d(self.slot_)
+    }
+}
+
+impl<Policy: Copy, T: Copy> container_internal_raw_hash_set_iterator_4711d<Policy, T> {
+    #[inline]
+    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
+        Self::assert_is_full(this, c"operator++".as_ptr());
+        (*this).ctrl_ = (*this).ctrl_.add(1);
+        (*this).slot_ = (*this).slot_.add(1);
+        Self::skip_empty_or_deleted(this);
+        if *(*this).ctrl_ == ctrl_t_::kSentinel {
+            (*this).slot_ = std::ptr::null_mut::<T>();
+        }
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_ctrl_t_ptr(ctrl: *mut ctrl_t, slot: *mut T, generation_ptr: *const u8) -> Self {
+        _ = HashSetIteratorGenerationInfoDisabled::new(generation_ptr);
+        Self { ctrl_: ctrl, slot_: slot, _of: std::marker::PhantomData }
+    }
+
+    // For end() iterators.
+    #[inline]
+    pub unsafe fn new(generation_ptr: *const u8) -> Self {
+        _ = HashSetIteratorGenerationInfoDisabled::new(generation_ptr);
+        Self { ctrl_: std::ptr::null_mut::<ctrl_t>(), slot_: std::ptr::null_mut::<T>(), _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn assert_is_full(this: *const Self, operation: *const i8) {
+        AssertIsFull_void(
+            &raw const (*this).ctrl_ as *const *const ctrl_t,
+            (*this).slot_ as *const rt::c_void,
+            HashSetIteratorGenerationInfoDisabled { _empty: 0 }.generation(),
+            HashSetIteratorGenerationInfoDisabled { _empty: 0 }.generation_ptr(),
+            operation,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn skip_empty_or_deleted(this: *mut Self) {
+        while IsEmptyOrDeleted(*(*this).ctrl_) {
+            (*this).ctrl_ = (*this).ctrl_.add(1);
+            (*this).slot_ = (*this).slot_.add(1);
+        }
+    }
+
+    // An equality check which skips ABSL Hardening iterator invalidation
+    // checks.
+    // Should be used when the lifetimes of the iterators are well-enough
+    // understood to prove that they cannot be invalid.
+    #[inline]
+    pub unsafe fn unchecked_equals(self, b: Self) -> bool { self.slot_ == b.slot() }
+
+    #[inline]
+    pub unsafe fn slot(self) -> *mut T { self.slot_ }
+}
+
+#[cfg(feature = "v8")]
+impl<Policy: Copy, Params0: Copy, Params1: Copy, T: Copy, U: Copy>
+    container_internal_raw_hash_set_iterator_992f5<Policy, Params0, Params1, ZoneAllocator<T>, U>
+{
+    #[inline]
+    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
+        Self::assert_is_full(this, c"operator++".as_ptr());
+        (*this).ctrl_ = (*this).ctrl_.add(1);
+        (*this).slot_ = (*this).slot_.add(1);
+        Self::skip_empty_or_deleted(this);
+        if *(*this).ctrl_ == ctrl_t_::kSentinel {
+            (*this).slot_ = std::ptr::null_mut::<U>();
+        }
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_ctrl_t_ptr(ctrl: *mut ctrl_t, slot: *mut U, generation_ptr: *const u8) -> Self {
+        _ = HashSetIteratorGenerationInfoDisabled::new(generation_ptr);
+        Self { ctrl_: ctrl, slot_: slot, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn new(generation_ptr: *const u8) -> Self {
+        _ = HashSetIteratorGenerationInfoDisabled::new(generation_ptr);
+        Self { ctrl_: std::ptr::null_mut::<ctrl_t>(), slot_: std::ptr::null_mut::<U>(), _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn assert_is_full(this: *const Self, operation: *const i8) {
+        AssertIsFull_void(
+            &raw const (*this).ctrl_ as *const *const ctrl_t,
+            (*this).slot_ as *const rt::c_void,
+            HashSetIteratorGenerationInfoDisabled { _empty: 0 }.generation(),
+            HashSetIteratorGenerationInfoDisabled { _empty: 0 }.generation_ptr(),
+            operation,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn skip_empty_or_deleted(this: *mut Self) {
+        while IsEmptyOrDeleted(*(*this).ctrl_) {
+            (*this).ctrl_ = (*this).ctrl_.add(1);
+            (*this).slot_ = (*this).slot_.add(1);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn unchecked_equals(self, b: Self) -> bool { self.slot_ == b.slot() }
+
+    #[inline]
+    pub unsafe fn slot(self) -> *mut U { self.slot_ }
+}
+
+#[inline]
+pub unsafe fn container_internal_op_eq_iterator_ref_iterator_ref_09931<Policy: Copy, Params0: Copy, T: Copy>(
+    a: *const container_internal_raw_hash_set_iterator_a4835<Policy, Params0, T>,
+    b: *const container_internal_raw_hash_set_iterator_a4835<Policy, Params0, T>,
+) -> bool {
+    AssertIsValidForComparison_void(
+        &raw const (*a).ctrl_ as *const *const ctrl_t,
+        (*a).slot_ as *const rt::c_void,
+        HashSetIteratorGenerationInfoDisabled { _empty: 0 }.generation(),
+        HashSetIteratorGenerationInfoDisabled { _empty: 0 }.generation_ptr(),
+    );
+    AssertIsValidForComparison_void(
+        &raw const (*b).ctrl_ as *const *const ctrl_t,
+        (*b).slot_ as *const rt::c_void,
+        HashSetIteratorGenerationInfoDisabled { _empty: 0 }.generation(),
+        HashSetIteratorGenerationInfoDisabled { _empty: 0 }.generation_ptr(),
+    );
+    AssertSameContainer_void(
+        &raw const (*a).ctrl_ as *const *const ctrl_t,
+        &raw const (*b).ctrl_ as *const *const ctrl_t,
+        (*a).slot_ as *const rt::c_void,
+        (*b).slot_ as *const rt::c_void,
+        HashSetIteratorGenerationInfoDisabled { _empty: 0 }.generation_ptr(),
+        HashSetIteratorGenerationInfoDisabled { _empty: 0 }.generation_ptr(),
+    );
+    (*a).unchecked_equals(*b)
+}
+
+#[cfg(feature = "v8")]
+#[inline]
+pub unsafe fn container_internal_op_eq_iterator_ref_iterator_ref_929b3<
+    Policy: Copy,
+    Params0: Copy,
+    Params1: Copy,
+    T: Copy,
+    U: Copy,
+>(
+    a: *const container_internal_raw_hash_set_iterator_992f5<Policy, Params0, Params1, ZoneAllocator<T>, U>,
+    b: *const container_internal_raw_hash_set_iterator_992f5<Policy, Params0, Params1, ZoneAllocator<T>, U>,
+) -> bool {
+    AssertIsValidForComparison_void(
+        &raw const (*a).ctrl_ as *const *const ctrl_t,
+        (*a).slot_ as *const rt::c_void,
+        HashSetIteratorGenerationInfoDisabled { _empty: 0 }.generation(),
+        HashSetIteratorGenerationInfoDisabled { _empty: 0 }.generation_ptr(),
+    );
+    AssertIsValidForComparison_void(
+        &raw const (*b).ctrl_ as *const *const ctrl_t,
+        (*b).slot_ as *const rt::c_void,
+        HashSetIteratorGenerationInfoDisabled { _empty: 0 }.generation(),
+        HashSetIteratorGenerationInfoDisabled { _empty: 0 }.generation_ptr(),
+    );
+    AssertSameContainer_void(
+        &raw const (*a).ctrl_ as *const *const ctrl_t,
+        &raw const (*b).ctrl_ as *const *const ctrl_t,
+        (*a).slot_ as *const rt::c_void,
+        (*b).slot_ as *const rt::c_void,
+        HashSetIteratorGenerationInfoDisabled { _empty: 0 }.generation_ptr(),
+        HashSetIteratorGenerationInfoDisabled { _empty: 0 }.generation_ptr(),
+    );
+    (*a).unchecked_equals(*b)
+}
+
+#[inline]
+pub unsafe fn container_internal_op_eq_iterator_ref_iterator_ref_4462b<Policy: Copy, T: Copy>(
+    a: *const container_internal_raw_hash_set_iterator_4711d<Policy, T>,
+    b: *const container_internal_raw_hash_set_iterator_4711d<Policy, T>,
+) -> bool {
+    AssertIsValidForComparison_void(
+        &raw const (*a).ctrl_ as *const *const ctrl_t,
+        (*a).slot_ as *const rt::c_void,
+        HashSetIteratorGenerationInfoDisabled { _empty: 0 }.generation(),
+        HashSetIteratorGenerationInfoDisabled { _empty: 0 }.generation_ptr(),
+    );
+    AssertIsValidForComparison_void(
+        &raw const (*b).ctrl_ as *const *const ctrl_t,
+        (*b).slot_ as *const rt::c_void,
+        HashSetIteratorGenerationInfoDisabled { _empty: 0 }.generation(),
+        HashSetIteratorGenerationInfoDisabled { _empty: 0 }.generation_ptr(),
+    );
+    AssertSameContainer_void(
+        &raw const (*a).ctrl_ as *const *const ctrl_t,
+        &raw const (*b).ctrl_ as *const *const ctrl_t,
+        (*a).slot_ as *const rt::c_void,
+        (*b).slot_ as *const rt::c_void,
+        HashSetIteratorGenerationInfoDisabled { _empty: 0 }.generation_ptr(),
+        HashSetIteratorGenerationInfoDisabled { _empty: 0 }.generation_ptr(),
+    );
+    (*a).unchecked_equals(*b)
+}
+
+#[inline]
+pub unsafe fn container_internal_op_eq_iterator_ref_iterator_ref_f7ae9<
+    Policy: Copy,
+    Params0: Copy,
+    Params1: Copy,
+    T: Copy,
+>(
+    a: *const container_internal_raw_hash_set_iterator_caa91<Policy, Params0, Params1, T>,
+    b: *const container_internal_raw_hash_set_iterator_caa91<Policy, Params0, Params1, T>,
+) -> bool {
+    AssertIsValidForComparison_void(
+        &raw const (*a).ctrl_ as *const *const ctrl_t,
+        (*a).slot_ as *const rt::c_void,
+        HashSetIteratorGenerationInfoDisabled { _empty: 0 }.generation(),
+        HashSetIteratorGenerationInfoDisabled { _empty: 0 }.generation_ptr(),
+    );
+    AssertIsValidForComparison_void(
+        &raw const (*b).ctrl_ as *const *const ctrl_t,
+        (*b).slot_ as *const rt::c_void,
+        HashSetIteratorGenerationInfoDisabled { _empty: 0 }.generation(),
+        HashSetIteratorGenerationInfoDisabled { _empty: 0 }.generation_ptr(),
+    );
+    AssertSameContainer_void(
+        &raw const (*a).ctrl_ as *const *const ctrl_t,
+        &raw const (*b).ctrl_ as *const *const ctrl_t,
+        (*a).slot_ as *const rt::c_void,
+        (*b).slot_ as *const rt::c_void,
+        HashSetIteratorGenerationInfoDisabled { _empty: 0 }.generation_ptr(),
+        HashSetIteratorGenerationInfoDisabled { _empty: 0 }.generation_ptr(),
+    );
+    (*a).unchecked_equals(*b)
+}
+
+#[inline]
+pub unsafe fn container_internal_op_ne_iterator_ref_iterator_ref_79a49<Policy: Copy, Params0: Copy, T: Copy>(
+    a: *const container_internal_raw_hash_set_iterator_a4835<Policy, Params0, T>,
+    b: *const container_internal_raw_hash_set_iterator_a4835<Policy, Params0, T>,
+) -> bool {
+    !container_internal_op_eq_iterator_ref_iterator_ref_09931::<Policy, Params0, T>(a, b)
+}
+
+#[cfg(feature = "v8")]
+#[inline]
+pub unsafe fn container_internal_op_ne_iterator_ref_iterator_ref_258f9<
+    Policy: Copy,
+    Params0: Copy,
+    Params1: Copy,
+    T: Copy,
+    U: Copy,
+>(
+    a: *const container_internal_raw_hash_set_iterator_992f5<Policy, Params0, Params1, ZoneAllocator<T>, U>,
+    b: *const container_internal_raw_hash_set_iterator_992f5<Policy, Params0, Params1, ZoneAllocator<T>, U>,
+) -> bool {
+    !container_internal_op_eq_iterator_ref_iterator_ref_929b3::<Policy, Params0, Params1, T, U>(a, b)
+}
+
+#[inline]
+pub unsafe fn container_internal_op_ne_iterator_ref_iterator_ref_2bc3d<Policy: Copy, T: Copy>(
+    a: *const container_internal_raw_hash_set_iterator_4711d<Policy, T>,
+    b: *const container_internal_raw_hash_set_iterator_4711d<Policy, T>,
+) -> bool {
+    !container_internal_op_eq_iterator_ref_iterator_ref_4462b::<Policy, T>(a, b)
+}
+
+#[inline]
+pub unsafe fn container_internal_op_ne_iterator_ref_iterator_ref_c0f7f<
+    Policy: Copy,
+    Params0: Copy,
+    Params1: Copy,
+    T: Copy,
+>(
+    a: *const container_internal_raw_hash_set_iterator_caa91<Policy, Params0, Params1, T>,
+    b: *const container_internal_raw_hash_set_iterator_caa91<Policy, Params0, Params1, T>,
+) -> bool {
+    !container_internal_op_eq_iterator_ref_iterator_ref_f7ae9::<Policy, Params0, Params1, T>(a, b)
+}
+
+impl<Policy: Copy, Params0: Copy, T: Copy> container_internal_raw_hash_set_iterator_a4835<Policy, Params0, T> {
+    #[inline]
+    pub unsafe fn new_ctrl_t_ptr(ctrl: *mut ctrl_t, slot: *mut T, generation_ptr: *const u8) -> Self {
+        _ = HashSetIteratorGenerationInfoDisabled::new(generation_ptr);
+        Self { ctrl_: ctrl, slot_: slot, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn new(generation_ptr: *const u8) -> Self {
+        _ = HashSetIteratorGenerationInfoDisabled::new(generation_ptr);
+        Self { ctrl_: std::ptr::null_mut::<ctrl_t>(), slot_: std::ptr::null_mut::<T>(), _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn assert_is_full(this: *const Self, operation: *const i8) {
+        AssertIsFull_void(
+            &raw const (*this).ctrl_ as *const *const ctrl_t,
+            (*this).slot_ as *const rt::c_void,
+            HashSetIteratorGenerationInfoDisabled { _empty: 0 }.generation(),
+            HashSetIteratorGenerationInfoDisabled { _empty: 0 }.generation_ptr(),
+            operation,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn unchecked_equals(self, b: Self) -> bool { self.slot_ == b.slot() }
+
+    #[inline]
+    pub unsafe fn slot(self) -> *mut T { self.slot_ }
+}
+
+impl<Policy: Copy, Params0: Copy, Params1: Copy, T: Copy>
+    container_internal_raw_hash_set_iterator_caa91<Policy, Params0, Params1, T>
+{
+    #[inline]
+    pub unsafe fn new_ctrl_t_ptr(ctrl: *mut ctrl_t, slot: *mut T, generation_ptr: *const u8) -> Self {
+        _ = HashSetIteratorGenerationInfoDisabled::new(generation_ptr);
+        Self { ctrl_: ctrl, slot_: slot, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn new(generation_ptr: *const u8) -> Self {
+        _ = HashSetIteratorGenerationInfoDisabled::new(generation_ptr);
+        Self { ctrl_: std::ptr::null_mut::<ctrl_t>(), slot_: std::ptr::null_mut::<T>(), _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn assert_is_full(this: *const Self, operation: *const i8) {
+        AssertIsFull_void(
+            &raw const (*this).ctrl_ as *const *const ctrl_t,
+            (*this).slot_ as *const rt::c_void,
+            HashSetIteratorGenerationInfoDisabled { _empty: 0 }.generation(),
+            HashSetIteratorGenerationInfoDisabled { _empty: 0 }.generation_ptr(),
+            operation,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn unchecked_equals(self, b: Self) -> bool { self.slot_ == b.slot() }
+
+    #[inline]
+    pub unsafe fn slot(self) -> *mut T { self.slot_ }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct container_internal_raw_hash_set_const_iterator_3b3d9<Policy, T> {
+    pub inner_: container_internal_raw_hash_set_iterator_4711d<Policy, T>,
+    pub _of: std::marker::PhantomData<Policy>,
+}
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_3842_const_iterator = container_internal_raw_hash_set_const_iterator_3b3d9<
+    FlatHashMapPolicy<*const HeapObjectHeader, TraceDescriptor>,
+    map_slot_type<*const HeapObjectHeader, TraceDescriptor>,
+>;
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct container_internal_raw_hash_set_const_iterator_a3d47<Policy, Params0, Params1, Params2, T> {
+    pub inner_: container_internal_raw_hash_set_iterator_992f5<Policy, Params0, Params1, Params2, T>,
+    pub _of: std::marker::PhantomData<(Policy, Params0, Params1, Params2)>,
+}
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_026a_const_iterator = container_internal_raw_hash_set_const_iterator_a3d47<
+    FlatHashMapPolicy<*const Instruction, SourcePosition>,
+    HashEq_Hash<*const Instruction>,
+    HashEq_Eq<*const Instruction>,
+    ZoneAllocator_3628,
+    map_slot_type<*const Instruction, SourcePosition>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_49ce_const_iterator = container_internal_raw_hash_set_const_iterator_a3d47<
+    FlatHashMapPolicy<*const AllocateOp, *const AllocateOp>,
+    HashEq_Hash<*const AllocateOp>,
+    HashEq_Eq<*const AllocateOp>,
+    ZoneAllocator_6e76,
+    map_slot_type<*const AllocateOp, *const AllocateOp>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_9335_const_iterator = container_internal_raw_hash_set_const_iterator_a3d47<
+    FlatHashMapPolicy<*const AllocateOp, u32>,
+    HashEq_Hash<*const AllocateOp>,
+    HashEq_Eq<*const AllocateOp>,
+    ZoneAllocator_pair_const_AllocateOp_ptr_u32,
+    map_slot_type<*const AllocateOp, u32>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_7aac_const_iterator = container_internal_raw_hash_set_const_iterator_3b3d9<
+    FlatHashMapPolicy<i32, ParallelMoveResolver_Register_1_GapMoveTargets>,
+    map_slot_type<i32, ParallelMoveResolver_Register_1_GapMoveTargets>,
+>;
+
+#[cfg(feature = "unittests")]
+pub type raw_hash_set_FlatHashMapPolicy_Regexp_ptr_i32_const_iterator =
+    container_internal_raw_hash_set_const_iterator_3b3d9<
+        FlatHashMapPolicy<*mut Regexp, i32>,
+        map_slot_type<*mut Regexp, i32>,
+    >;
+
+#[cfg(feature = "unittests")]
+pub type raw_hash_set_FlatHashMapPolicy_string_string_const_iterator =
+    container_internal_raw_hash_set_const_iterator_3b3d9<
+        FlatHashMapPolicy<string, string>,
+        map_slot_type<string, string>,
+    >;
+
+#[cfg(feature = "unittests")]
+pub type raw_hash_set_FlatHashMapPolicy_usize_i32_const_iterator =
+    container_internal_raw_hash_set_const_iterator_3b3d9<FlatHashMapPolicy<usize, i32>, map_slot_type<usize, i32>>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_6dd8_const_iterator = container_internal_raw_hash_set_const_iterator_3b3d9<
+    FlatHashMapPolicy<*mut Isolate, vector_PooledVirtualMemory>,
+    map_slot_type<*mut Isolate, vector_PooledVirtualMemory>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_1bc9_const_iterator = container_internal_raw_hash_set_const_iterator_3b3d9<
+    FlatHashMapPolicy<*mut Isolate, vector_PooledPage>,
+    map_slot_type<*mut Isolate, vector_PooledPage>,
+>;
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct container_internal_raw_hash_set_const_iterator_96e03<Policy, Params0, Params1, T> {
+    pub inner_: container_internal_raw_hash_set_iterator_caa91<Policy, Params0, Params1, T>,
+    pub _of: std::marker::PhantomData<(Policy, Params0, Params1)>,
+}
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_3740_const_iterator = container_internal_raw_hash_set_const_iterator_96e03<
+    FlatHashMapPolicy<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>,
+    Object_Hasher,
+    Object_KeyEqualSafe,
+    map_slot_type<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_acbb_const_iterator = container_internal_raw_hash_set_const_iterator_3b3d9<
+    FlatHashMapPolicy<WasmCodePointer, u32>,
+    map_slot_type<WasmCodePointer, u32>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_8d60_const_iterator = container_internal_raw_hash_set_const_iterator_a3d47<
+    FlatHashMapPolicy<*mut Block, TurboshaftGraphBuildingInterface_BlockPhis>,
+    HashEq_Hash<*mut Block>,
+    HashEq_Eq<*mut Block>,
+    ZoneAllocator_pair_const_Block_ptr_BlockPhis,
+    map_slot_type<*mut Block, TurboshaftGraphBuildingInterface_BlockPhis>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_8f82_const_iterator = container_internal_raw_hash_set_const_iterator_a3d47<
+    FlatHashMapPolicy<OpIndex, BlockIndex>,
+    Hash<OpIndex>,
+    __Cr_equal_to_7c429<OpIndex>,
+    ZoneAllocator_pair_const_OpIndex_BlockIndex,
+    map_slot_type<OpIndex, BlockIndex>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_f65d_const_iterator = container_internal_raw_hash_set_const_iterator_a3d47<
+    FlatHashMapPolicy<OpIndex, SnapshotTableKey_bool_NoKeyData>,
+    Hash<OpIndex>,
+    __Cr_equal_to_7c429<OpIndex>,
+    ZoneAllocator_5e4d,
+    map_slot_type<OpIndex, SnapshotTableKey_bool_NoKeyData>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_6103_const_iterator = container_internal_raw_hash_set_const_iterator_a3d47<
+    FlatHashMapPolicy<OpIndex, SnapshotTableKey_MapMaskAndOr_NoKeyData>,
+    Hash<OpIndex>,
+    __Cr_equal_to_7c429<OpIndex>,
+    ZoneAllocator_9cbb,
+    map_slot_type<OpIndex, SnapshotTableKey_MapMaskAndOr_NoKeyData>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_66dd_const_iterator = container_internal_raw_hash_set_const_iterator_a3d47<
+    FlatHashMapPolicy<OpIndex, SnapshotTableKey_ValueType_NoKeyData>,
+    Hash<OpIndex>,
+    __Cr_equal_to_7c429<OpIndex>,
+    ZoneAllocator_6244,
+    map_slot_type<OpIndex, SnapshotTableKey_ValueType_NoKeyData>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_4d9d_const_iterator = container_internal_raw_hash_set_const_iterator_a3d47<
+    FlatHashMapPolicy_V_String__6c52,
+    Hash<V<String_>>,
+    __Cr_equal_to_7c429<V<String_>>,
+    ZoneAllocator<pair_const_V_String__c781>,
+    map_slot_type_V_String__7626,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_ba4b_const_iterator = container_internal_raw_hash_set_const_iterator_a3d47<
+    FlatHashMapPolicy<*mut BasicBlock, *mut ZoneVector_pair_Phi_ptr_Key>,
+    HashEq_Hash<*mut BasicBlock>,
+    HashEq_Eq<*mut BasicBlock>,
+    ZoneAllocator_7189,
+    map_slot_type<*mut BasicBlock, *mut ZoneVector_pair_Phi_ptr_Key>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_687d_const_iterator = container_internal_raw_hash_set_const_iterator_a3d47<
+    FlatHashMapPolicy_DeoptFrame_ptr_pair_Register_i32,
+    HashEq_Hash<*mut DeoptFrame>,
+    HashEq_Eq<*mut DeoptFrame>,
+    ZoneAllocator<pair_DeoptFrame_ptr_pair_Register_i32>,
+    map_slot_type_DeoptFrame_ptr_pair_Register_i32,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_872d_const_iterator = container_internal_raw_hash_set_const_iterator_a3d47<
+    FlatHashMapPolicy<*mut InlinedAllocation, CandidateStatus>,
+    HashEq_Hash<*mut InlinedAllocation>,
+    HashEq_Eq<*mut InlinedAllocation>,
+    ZoneAllocator_1b93,
+    map_slot_type<*mut InlinedAllocation, CandidateStatus>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_34eb_const_iterator = container_internal_raw_hash_set_const_iterator_a3d47<
+    FlatHashMapPolicy_NodeBase_ptr_Snapshot,
+    HashEq_Hash<*mut NodeBase>,
+    HashEq_Eq<*mut NodeBase>,
+    ZoneAllocator<pair_NodeBase_ptr_Snapshot>,
+    map_slot_type_NodeBase_ptr_Snapshot,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_fabf_const_iterator = container_internal_raw_hash_set_const_iterator_a3d47<
+    FlatHashMapPolicy<ObjectField, Key>,
+    Hash<ObjectField>,
+    __Cr_equal_to_7c429<ObjectField>,
+    ZoneAllocator_pair_const_ObjectField_Key,
+    map_slot_type<ObjectField, Key>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_9085_const_iterator = container_internal_raw_hash_set_const_iterator_a3d47<
+    FlatHashMapPolicy<*mut Phi, SnapshotTableKey_ValueNode_ptr_NoKeyData>,
+    HashEq_Hash<*mut Phi>,
+    HashEq_Eq<*mut Phi>,
+    ZoneAllocator_f68d,
+    map_slot_type<*mut Phi, SnapshotTableKey_ValueNode_ptr_NoKeyData>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_20a8_const_iterator = container_internal_raw_hash_set_const_iterator_a3d47<
+    FlatHashMapPolicy<*mut Phi, *mut Phi>,
+    HashEq_Hash<*mut Phi>,
+    HashEq_Eq<*mut Phi>,
+    ZoneAllocator_pair_const_Phi_ptr_Phi_ptr,
+    map_slot_type<*mut Phi, *mut Phi>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_f401_const_iterator = container_internal_raw_hash_set_const_iterator_a3d47<
+    FlatHashMapPolicy<*mut ValueNode, isize>,
+    HashEq_Hash<*mut ValueNode>,
+    HashEq_Eq<*mut ValueNode>,
+    ZoneAllocator_pair_const_ValueNode_ptr_isize,
+    map_slot_type<*mut ValueNode, isize>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_8b9b_const_iterator = container_internal_raw_hash_set_const_iterator_a3d47<
+    FlatHashMapPolicy<*mut ValueNode, *mut ValueNode>,
+    HashEq_Hash<*mut ValueNode>,
+    HashEq_Eq<*mut ValueNode>,
+    ZoneAllocator_3672,
+    map_slot_type<*mut ValueNode, *mut ValueNode>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_8795_const_iterator = container_internal_raw_hash_set_const_iterator_3b3d9<
+    FlatHashSetPolicy<*const HeapObjectHeader>,
+    *const HeapObjectHeader,
+>;
+
+#[cfg(feature = "redline")]
+pub type raw_hash_set_f1e5_const_iterator =
+    container_internal_raw_hash_set_const_iterator_3b3d9<FlatHashSetPolicy<*const Binding>, *const Binding>;
+
+#[cfg(feature = "redline")]
+pub type raw_hash_set_FlatHashSetPolicy_const_Node_ptr_const_iterator =
+    container_internal_raw_hash_set_const_iterator_3b3d9<FlatHashSetPolicy<*const Node>, *const Node>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_2503_const_iterator =
+    container_internal_raw_hash_set_const_iterator_3b3d9<FlatHashSetPolicy<*const PackNode>, *const PackNode>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_b627_const_iterator = container_internal_raw_hash_set_const_iterator_3b3d9<
+    FlatHashSetPolicy<*mut HeapObjectHeader>,
+    *mut HeapObjectHeader,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_FlatHashSetPolicy_i32_const_iterator =
+    container_internal_raw_hash_set_const_iterator_3b3d9<FlatHashSetPolicy<i32>, i32>;
+
+#[cfg(feature = "unittests")]
+pub type raw_hash_set_dc7d_const_iterator = container_internal_raw_hash_set_const_iterator_96e03<
+    FlatHashSetPolicy<*mut Prefilter>,
+    PrefilterTree_PrefilterHash,
+    PrefilterTree_PrefilterEqual,
+    *mut Prefilter,
+>;
+
+#[cfg(feature = "redline")]
+pub type raw_hash_set_FlatHashSetPolicy_Binding_ptr_const_iterator =
+    container_internal_raw_hash_set_const_iterator_3b3d9<FlatHashSetPolicy<*mut Binding>, *mut Binding>;
+
+#[cfg(feature = "unittests")]
+pub type raw_hash_set_FlatHashSetPolicy_string_const_iterator =
+    container_internal_raw_hash_set_const_iterator_3b3d9<FlatHashSetPolicy<string>, string>;
+
+#[cfg(feature = "redline")]
+pub type raw_hash_set_FlatHashSetPolicy_string_view_const_iterator =
+    container_internal_raw_hash_set_const_iterator_3b3d9<
+        FlatHashSetPolicy_string_view,
+        basic_string_view<i8, char_traits_i8>,
+    >;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_1128_const_iterator = container_internal_raw_hash_set_const_iterator_a3d47<
+    FlatHashSetPolicy<u32>,
+    Hash<u32>,
+    __Cr_equal_to_7c429<u32>,
+    ZoneAllocator<u32>,
+    u32,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_FlatHashSetPolicy_Isolate_ptr_const_iterator =
+    container_internal_raw_hash_set_const_iterator_3b3d9<FlatHashSetPolicy<*mut Isolate>, *mut Isolate>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_2ab8_const_iterator = container_internal_raw_hash_set_const_iterator_96e03<
+    FlatHashSetPolicy<internal_Tagged_c3d49<String_, Tagged_HeapObject>>,
+    Object_Hasher,
+    Object_KeyEqualSafe,
+    internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_3a4d_const_iterator = container_internal_raw_hash_set_const_iterator_a3d47<
+    FlatHashSetPolicy<V<None_>>,
+    Hash<V<None_>>,
+    __Cr_equal_to_7c429<V<None_>>,
+    ZoneAllocator<V<None_>>,
+    V<None_>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_4215_const_iterator = container_internal_raw_hash_set_const_iterator_a3d47<
+    FlatHashSetPolicy<*mut BasicBlock>,
+    HashEq_Hash<*mut BasicBlock>,
+    HashEq_Eq<*mut BasicBlock>,
+    ZoneAllocator<*mut BasicBlock>,
+    *mut BasicBlock,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_4141_const_iterator = container_internal_raw_hash_set_const_iterator_a3d47<
+    FlatHashSetPolicy<*mut DeoptFrame>,
+    HashEq_Hash<*mut DeoptFrame>,
+    HashEq_Eq<*mut DeoptFrame>,
+    ZoneAllocator<*mut DeoptFrame>,
+    *mut DeoptFrame,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_7646_const_iterator = container_internal_raw_hash_set_const_iterator_a3d47<
+    FlatHashSetPolicy<*mut Phi>,
+    HashEq_Hash<*mut Phi>,
+    HashEq_Eq<*mut Phi>,
+    ZoneAllocator<*mut Phi>,
+    *mut Phi,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_80a2_const_iterator = container_internal_raw_hash_set_const_iterator_a3d47<
+    FlatHashSetPolicy<*mut ValueNode>,
+    HashEq_Hash<*mut ValueNode>,
+    HashEq_Eq<*mut ValueNode>,
+    ZoneAllocator<*mut ValueNode>,
+    *mut ValueNode,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_8a44_const_iterator =
+    container_internal_raw_hash_set_const_iterator_3b3d9<FlatHashSetPolicy<*mut VirtualObject>, *mut VirtualObject>;
+
+impl<Policy: Copy, T: Copy> container_internal_raw_hash_set_const_iterator_3b3d9<Policy, T> {
+    // Implicit construction from iterator.
+    #[inline]
+    pub unsafe fn new(i: container_internal_raw_hash_set_iterator_4711d<Policy, T>) -> Self {
+        Self { inner_: i, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
+        container_internal_raw_hash_set_iterator_4711d::<Policy, T>::op_inc(&raw mut (*this).inner_);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn unchecked_equals(self, b: Self) -> bool { self.inner_.unchecked_equals(b.inner_) }
+
+    #[inline]
+    pub unsafe fn slot(self) -> *mut T { self.inner_.slot() }
+}
+
+#[cfg(feature = "v8")]
+impl<Policy: Copy, Params0: Copy, Params1: Copy, T: Copy, U: Copy>
+    container_internal_raw_hash_set_const_iterator_a3d47<Policy, Params0, Params1, ZoneAllocator<T>, U>
+{
+    #[inline]
+    pub unsafe fn new(
+        i: container_internal_raw_hash_set_iterator_992f5<Policy, Params0, Params1, ZoneAllocator<T>, U>,
+    ) -> Self {
+        Self { inner_: i, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn unchecked_equals(self, b: Self) -> bool { self.inner_.unchecked_equals(b.inner_) }
+
+    #[inline]
+    pub unsafe fn slot(self) -> *mut U { self.inner_.slot() }
+}
+
+impl<Policy: Copy, Params0: Copy, Params1: Copy, T: Copy>
+    container_internal_raw_hash_set_const_iterator_96e03<Policy, Params0, Params1, T>
+{
+    #[inline]
+    pub unsafe fn new(i: container_internal_raw_hash_set_iterator_caa91<Policy, Params0, Params1, T>) -> Self {
+        Self { inner_: i, _of: std::marker::PhantomData }
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy, U: Copy>
+    container_internal_raw_hash_set_const_iterator_3b3d9<FlatHashMapPolicy<T, U>, map_slot_type<T, U>>
+{
+    #[inline]
+    pub unsafe fn container_internal_op_deref_const_bf147(this: *const Self) -> *const pair<T, U> {
+        container_internal_raw_hash_set_iterator_4711d::<FlatHashMapPolicy<T, U>, map_slot_type<T, U>>::container_internal_op_deref_const_d7557(&raw const (*this).inner_)
+    }
+
+    #[inline]
+    pub unsafe fn op_arrow(this: *const Self) -> *const pair<T, U> {
+        container_internal_raw_hash_set_iterator_4711d::<FlatHashMapPolicy<T, U>, map_slot_type<T, U>>::op_arrow(
+            &raw const (*this).inner_,
+        )
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy, U: Copy>
+    container_internal_raw_hash_set_const_iterator_a3d47<
+        FlatHashMapPolicy<*mut T, U>,
+        HashEq_Hash<*mut T>,
+        HashEq_Eq<*mut T>,
+        ZoneAllocator<pair<*mut T, U>>,
+        map_slot_type<*mut T, U>,
+    >
+{
+    #[inline]
+    pub unsafe fn container_internal_op_deref_const_8bf47(this: *const Self) -> *const pair<*mut T, U> {
+        container_internal_raw_hash_set_iterator_992f5::<
+            FlatHashMapPolicy<*mut T, U>,
+            HashEq_Hash<*mut T>,
+            HashEq_Eq<*mut T>,
+            ZoneAllocator<pair<*mut T, U>>,
+            map_slot_type<*mut T, U>,
+        >::container_internal_op_deref_const_30d7d(&raw const (*this).inner_)
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy>
+    container_internal_raw_hash_set_const_iterator_a3d47<
+        FlatHashSetPolicy<*mut T>,
+        HashEq_Hash<*mut T>,
+        HashEq_Eq<*mut T>,
+        ZoneAllocator<*mut T>,
+        *mut T,
+    >
+{
+    #[inline]
+    pub unsafe fn container_internal_op_deref_const_c9eb9(this: *const Self) -> *const *mut T {
+        container_internal_raw_hash_set_iterator_992f5::<
+            FlatHashSetPolicy<*mut T>,
+            HashEq_Hash<*mut T>,
+            HashEq_Eq<*mut T>,
+            ZoneAllocator<*mut T>,
+            *mut T,
+        >::container_internal_op_deref_const_38c7b(&raw const (*this).inner_)
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy, U: Copy, Params0: Copy, Params1: Copy>
+    container_internal_raw_hash_set_const_iterator_a3d47<
+        FlatHashMapPolicy<T, U>,
+        Params0,
+        Params1,
+        ZoneAllocator<pair<T, U>>,
+        map_slot_type<T, U>,
+    >
+{
+    #[inline]
+    pub unsafe fn op_arrow(this: *const Self) -> *const pair<T, U> {
+        container_internal_raw_hash_set_iterator_992f5::<
+            FlatHashMapPolicy<T, U>,
+            Params0,
+            Params1,
+            ZoneAllocator<pair<T, U>>,
+            map_slot_type<T, U>,
+        >::op_arrow(&raw const (*this).inner_)
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<Policy: Copy, T: Copy, U: Copy, V: Copy>
+    container_internal_raw_hash_set_const_iterator_a3d47<
+        Policy,
+        HashEq_Hash<*mut T>,
+        HashEq_Eq<*mut T>,
+        ZoneAllocator<U>,
+        V,
+    >
+{
+    #[inline]
+    pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
+        container_internal_raw_hash_set_iterator_992f5::<
+            Policy,
+            HashEq_Hash<*mut T>,
+            HashEq_Eq<*mut T>,
+            ZoneAllocator<U>,
+            V,
+        >::op_inc(&raw mut (*this).inner_);
+        this
+    }
+}
+
+#[inline]
+pub unsafe fn container_internal_op_eq_const_iterator_ref_const_iterator_ref_1f01f<Policy: Copy, T: Copy>(
+    a: *const container_internal_raw_hash_set_const_iterator_3b3d9<Policy, T>,
+    b: *const container_internal_raw_hash_set_const_iterator_3b3d9<Policy, T>,
+) -> bool {
+    container_internal_op_eq_iterator_ref_iterator_ref_4462b::<Policy, T>(
+        &raw const (*a).inner_,
+        &raw const (*b).inner_,
+    )
+}
+
+#[cfg(feature = "v8")]
+#[inline]
+pub unsafe fn container_internal_op_eq_const_iterator_ref_const_iterator_ref_67755<
+    Policy: Copy,
+    Params0: Copy,
+    Params1: Copy,
+    T: Copy,
+    U: Copy,
+>(
+    a: *const container_internal_raw_hash_set_const_iterator_a3d47<Policy, Params0, Params1, ZoneAllocator<T>, U>,
+    b: *const container_internal_raw_hash_set_const_iterator_a3d47<Policy, Params0, Params1, ZoneAllocator<T>, U>,
+) -> bool {
+    container_internal_op_eq_iterator_ref_iterator_ref_929b3::<Policy, Params0, Params1, T, U>(
+        &raw const (*a).inner_,
+        &raw const (*b).inner_,
+    )
+}
+
+#[inline]
+pub unsafe fn container_internal_op_ne_const_iterator_ref_const_iterator_ref_2711f<Policy: Copy, T: Copy>(
+    a: *const container_internal_raw_hash_set_const_iterator_3b3d9<Policy, T>,
+    b: *const container_internal_raw_hash_set_const_iterator_3b3d9<Policy, T>,
+) -> bool {
+    !container_internal_op_eq_const_iterator_ref_const_iterator_ref_1f01f::<Policy, T>(a, b)
+}
+
+#[cfg(feature = "v8")]
+#[inline]
+pub unsafe fn container_internal_op_ne_const_iterator_ref_const_iterator_ref_646c5<
+    Policy: Copy,
+    Params0: Copy,
+    Params1: Copy,
+    T: Copy,
+    U: Copy,
+>(
+    a: *const container_internal_raw_hash_set_const_iterator_a3d47<Policy, Params0, Params1, ZoneAllocator<T>, U>,
+    b: *const container_internal_raw_hash_set_const_iterator_a3d47<Policy, Params0, Params1, ZoneAllocator<T>, U>,
+) -> bool {
+    !container_internal_op_eq_const_iterator_ref_const_iterator_ref_67755::<Policy, Params0, Params1, T, U>(a, b)
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy, U: Copy, Params0: Copy> container_internal_raw_hash_set_5da91<FlatHashMapPolicy<*mut T, U>, Params0> {
+    #[inline]
+    pub unsafe fn container_internal_new_9b3e7() -> Self {
+        Self { common_: CommonFields::CreateDefault_0(), _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn begin(
+        this: *mut Self,
+    ) -> container_internal_raw_hash_set_iterator_a4835<FlatHashMapPolicy<*mut T, U>, Params0, map_slot_type<*mut T, U>>
+    {
+        if Self::empty(this) {
+            return Self::end::<map_slot_type<*mut T, U>>(this);
+        }
+        if Self::is_small(this) {
+            return Self::container_internal_single_iterator_75def(this);
+        }
+        let mut it = container_internal_raw_hash_set_iterator_a4835::<
+            FlatHashMapPolicy<*mut T, U>,
+            Params0,
+            map_slot_type<*mut T, U>,
+        >::new_ctrl_t_ptr(
+            Self::container_internal_control_const_a01af(this),
+            Self::container_internal_slot_array_usize_const_ed6f7(
+                this,
+                Self::container_internal_capacity_const_4992d(this),
+            ),
+            (*(Self::common(this) as *const CommonFieldsGenerationInfoDisabled)).generation_ptr(),
+        );
+        container_internal_raw_hash_set_iterator_a4835::<FlatHashMapPolicy<*mut T, U>, Params0, map_slot_type<*mut T, U>>::skip_empty_or_deleted(&raw mut it);
+        it
+    }
+
+    #[inline]
+    pub unsafe fn empty(this: *const Self) -> bool { Self::size(this) == 0 }
+
+    #[inline]
+    pub unsafe fn size(this: *const Self) -> usize {
+        let size = (*Self::common_const(this)).size();
+        size
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_capacity_const_4992d(this: *const Self) -> usize {
+        let cap = (*Self::common_const(this)).capacity();
+        // Compiler complains when using functions in ASSUME so use local variables.
+        cap
+    }
+
+    // TODO(b/289225379): consider having a helper class that has the impls for
+    // SOO functionality.
+    #[inline(always)]
+    pub unsafe fn find_small(
+        this: *mut Self,
+        key: *const *mut T,
+    ) -> container_internal_raw_hash_set_iterator_a4835<FlatHashMapPolicy<*mut T, U>, Params0, map_slot_type<*mut T, U>>
+    {
+        if Self::empty_when_small(this)
+            || !{
+                let a_2 = Self::container_internal_single_slot_6f003(this);
+                Self::equal_to(this, *key, a_2)
+            }
+        {
+            Self::end::<map_slot_type<*mut T, U>>(this)
+        } else {
+            Self::container_internal_single_iterator_75def(this)
+        }
+    }
+
+    #[inline(always)]
+    pub unsafe fn equal_to(this: *const Self, key: *mut T, slot: *mut map_slot_type<*mut T, U>) -> bool {
+        hash_policy_traits::<FlatHashMapPolicy<*mut T, U>>::container_internal_apply_T_T_130_9522d::<T>(
+            &mut {
+                let mut v_1 = rt::room::<EqualElement<*mut T, HashEq_Eq<*mut T>, *mut T>>();
+                v_1.rhs = key;
+                _ = *Self::eq_ref_const::<HashEq_Eq<*mut T>>(this);
+                v_1
+            },
+            common_policy_traits::<FlatHashMapPolicy<*mut T, U>>::container_internal_element_T_85_aed8b(slot),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_prefetch_heap_block_const_9b26f(this: *const Self) {
+        Self::container_internal_control_const_a01af(this);
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_control_const_a01af(this: *const Self) -> *mut ctrl_t {
+        let ctrl = (*Self::common_const(this)).control();
+        ctrl
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_slot_array_usize_const_ed6f7(
+        this: *const Self,
+        capacity: usize,
+    ) -> *mut map_slot_type<*mut T, U> {
+        // Note: we don't use common().slot_array(capacity) here because it misses
+        // the separate storage assumption in raw_hash_set::control().
+        let this_1 = Self::common_const(this);
+        let a_2 = Self::container_internal_control_const_a01af(this);
+        (*this_1).slot_array_ctrl_t_ptr(a_2, capacity) as *mut map_slot_type<*mut T, U>
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_single_slot_6f003(this: *mut Self) -> *mut map_slot_type<*mut T, U> {
+        // Note: we don't use common().single_non_soo_slot() here because it misses
+        // the separate storage assumption in raw_hash_set::control().
+        if Self::SooEnabled::<map_slot_type<*mut T, U>>() {
+            Self::soo_slot::<map_slot_type<*mut T, U>>(this)
+        } else {
+            Self::to_slot::<map_slot_type<*mut T, U>>(
+                Self::container_internal_control_const_a01af(this) as *mut rt::c_void
+            )
+        }
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_single_iterator_75def(
+        this: *mut Self,
+    ) -> container_internal_raw_hash_set_iterator_a4835<FlatHashMapPolicy<*mut T, U>, Params0, map_slot_type<*mut T, U>>
+    {
+        container_internal_raw_hash_set_iterator_a4835::<FlatHashMapPolicy<*mut T, U>, Params0, map_slot_type<*mut T, U>>::new_ctrl_t_ptr(SooControl(), Self::container_internal_single_slot_6f003(this), (*(Self::common(this) as *const CommonFieldsGenerationInfoDisabled)).generation_ptr())
+    }
+
+    #[inline]
+    pub unsafe fn GetAllocPolicy() -> *const AllocPolicy { AllocPolicy::GetNormalRef_16_8_8_16() }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy, Params0: Copy, Params1: Copy>
+    container_internal_raw_hash_set_7fdff<FlatHashSetPolicy<T>, Params0, Params1>
+{
+    #[inline]
+    pub unsafe fn container_internal_new_9fc2b() -> Self {
+        Self { common_: CommonFields::CreateDefault_1(), _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_dtor_59397(this: *mut Self) {
+        Self::container_internal_destructor_impl_4a665(this);
+    }
+
+    #[inline]
+    pub unsafe fn begin(
+        this: *mut Self,
+    ) -> container_internal_raw_hash_set_iterator_caa91<FlatHashSetPolicy<T>, Params0, Params1, T> {
+        if Self::empty(this) {
+            return Self::end::<T>(this);
+        }
+        if Self::is_small(this) {
+            return Self::single_iterator::<T>(this);
+        }
+        let mut it =
+            container_internal_raw_hash_set_iterator_caa91::<FlatHashSetPolicy<T>, Params0, Params1, T>::new_ctrl_t_ptr(
+                Self::control(this),
+                Self::slot_array::<T>(this, Self::capacity(this)),
+                (*(Self::common(this) as *const CommonFieldsGenerationInfoDisabled)).generation_ptr(),
+            );
+        container_internal_raw_hash_set_iterator_caa91::<FlatHashSetPolicy<T>, Params0, Params1, T>::skip_empty_or_deleted(&raw mut it);
+        it
+    }
+
+    #[inline]
+    pub unsafe fn empty(this: *const Self) -> bool { Self::size(this) == 0 }
+
+    #[inline]
+    pub unsafe fn size(this: *const Self) -> usize {
+        let size = (*Self::common_const(this)).size();
+        size
+    }
+
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, slot: *mut T, args: T) {
+        let mut alloc_ = allocator::<T>::new::<i8>(*Self::char_alloc_ref(this));
+        common_policy_traits::<FlatHashSetPolicy<T>>::container_internal_construct_T_T_T_52_a276b(
+            &raw mut alloc_,
+            slot,
+            args,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn should_sample_soo(this: *mut Self) -> bool { false }
+
+    #[inline]
+    pub unsafe fn container_internal_destructor_impl_4a665(this: *mut Self) {
+        if SwisstableGenerationsEnabled() && Self::maybe_invalid_capacity(this).IsMovedFrom() {
+            return;
+        }
+        if Self::is_small(this)
+            && (common_policy_traits::<FlatHashSetPolicy<T>>::destroy_is_trivial::<true>()
+                || Self::empty_when_small(this))
+        {
+            return;
+        }
+        Destruct_1(Self::common(this), Self::container_internal_GetDtorPolicy_60fa7());
+    }
+
+    // Constructs the value in the space pointed by the iterator. This only works
+    // after an unsuccessful find_or_prepare_insert() and before any other
+    // modifications happen in the raw_hash_set.
+    //
+    // PRECONDITION: iter was returned from find_or_prepare_insert(k), where k is
+    // the key decomposed from `forward<Args>(args)...`, and the bool returned by
+    // find_or_prepare_insert(k) was true.
+    // POSTCONDITION: *m.iterator_at(i) == value_type(forward<Args>(args)...).
+    #[inline]
+    pub unsafe fn emplace_at(this: *mut Self, slot: *mut T, args: T) { Self::construct(this, slot, args); }
+
+    #[inline]
+    pub unsafe fn container_internal_GetDtorPolicy_60fa7() -> *const DtorPolicy {
+        DtorPolicy::GetTrivialDestructRef_8_8()
+    }
+}
+
+impl<Policy: Copy, T: Copy> container_internal_raw_hash_set_5da91<Policy, hash<T>> {
+    #[inline]
+    pub unsafe fn container_internal_new_53b1d() -> Self {
+        Self { common_: CommonFields::CreateDefault_1(), _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_capacity_const_aa49f(this: *const Self) -> usize {
+        let cap: usize = (*Self::common_const(this)).capacity();
+        // Compiler complains when using functions in ASSUME so use local variables.
+        cap
+    }
+
+    #[cfg(feature = "torque_base")]
+    #[inline]
+    pub unsafe fn transfer<U: Copy>(this: *mut Self, to: *mut *mut U, from: *mut *mut U) {
+        let mut alloc_: allocator<U> = allocator::<U>::new::<i8>(*Self::char_alloc_ref(this));
+        common_policy_traits::<Policy>::container_internal_transfer_T_T_T_76_208ed::<U>(&raw mut alloc_, to, from);
+    }
+
+    #[inline]
+    pub unsafe fn should_sample_soo(this: *mut Self) -> bool { false }
+
+    #[inline]
+    pub unsafe fn container_internal_prefetch_heap_block_const_66b13(this: *const Self) {
+        Self::container_internal_control_const_7c38f(this);
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_control_const_7c38f(this: *const Self) -> *mut ctrl_t {
+        let ctrl: *mut ctrl_t = (*Self::common_const(this)).control();
+        ctrl
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_slot_array_usize_const_060f1<U: Copy>(
+        this: *const Self,
+        capacity: usize,
+    ) -> *mut *mut U {
+        // Note: we don't use common().slot_array(capacity) here because it misses
+        // the separate storage assumption in raw_hash_set::control().
+        let this_1 = Self::common_const(this);
+        let a_2 = Self::container_internal_control_const_7c38f(this);
+        (*this_1).slot_array_ctrl_t_ptr(a_2, capacity) as *mut *mut U
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_single_slot_33dcb<U: Copy>(this: *mut Self) -> *mut *mut U {
+        // Note: we don't use common().single_non_soo_slot() here because it misses
+        // the separate storage assumption in raw_hash_set::control().
+        if Self::SooEnabled::<*mut U>() {
+            Self::soo_slot::<*mut U>(this)
+        } else {
+            Self::to_slot::<*mut U>(Self::container_internal_control_const_7c38f(this) as *mut rt::c_void)
+        }
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy> container_internal_raw_hash_set_60269<FlatHashSetPolicy<T>> {
+    #[inline(never)]
+    pub unsafe fn container_internal_new_T_35851<U: Copy, V: Copy>(that: *mut Self) -> Self {
+        let this = Self {
+            common_: if common_policy_traits::<FlatHashSetPolicy<T>>::transfer_uses_memcpy::<true>()
+                || !Self::is_full_soo::<T>(that)
+            {
+                *Self::common(that)
+            } else {
+                CommonFields::new_full_soo_tag_t(
+                    full_soo_tag_t { _empty: 0 },
+                    (*Self::common(that)).soo_has_tried_sampling(),
+                )
+            },
+            _of: std::marker::PhantomData,
+        };
+        _ = *Self::hash_ref::<U>(that);
+        _ = *Self::eq_ref::<V>(that);
+        _ = *Self::char_alloc_ref(that);
+        *Self::common(that) = CommonFields::CreateDefault_1();
+        this
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_dtor_366d5(this: *mut Self) {
+        Self::container_internal_destructor_impl_208cf(this);
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_dtor_08121(this: *mut Self) {
+        Self::container_internal_destructor_impl_4572f(this);
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_construct_T_T_3650_3f96d(this: *mut Self, slot: *mut T, args: T) {
+        let mut alloc_ = allocator::<T>::new::<i8>(*Self::char_alloc_ref(this));
+        common_policy_traits::<FlatHashSetPolicy<T>>::container_internal_construct_T_T_T_52_a276b(
+            &raw mut alloc_,
+            slot,
+            args,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_transfer_T_T_5d301(this: *mut Self, to: *mut T, from: *mut T) {
+        let mut alloc_ = allocator::<T>::new::<i8>(*Self::char_alloc_ref(this));
+        common_policy_traits::<FlatHashSetPolicy<T>>::container_internal_transfer_T_T_T_76_8141f::<allocator<T>>(
+            &raw mut alloc_,
+            to,
+            from,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_destructor_impl_208cf(this: *mut Self) {
+        if SwisstableGenerationsEnabled() && Self::maybe_invalid_capacity(this).IsMovedFrom() {
+            return;
+        }
+        if Self::is_small(this)
+            && (common_policy_traits::<FlatHashSetPolicy<T>>::destroy_is_trivial::<true>()
+                || Self::empty_when_small(this))
+        {
+            return;
+        }
+        Destruct_1(Self::common(this), Self::container_internal_GetDtorPolicy_53919());
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_destructor_impl_4572f(this: *mut Self) {
+        if SwisstableGenerationsEnabled() && Self::maybe_invalid_capacity(this).IsMovedFrom() {
+            return;
+        }
+        if Self::is_small(this)
+            && (common_policy_traits::<FlatHashSetPolicy<T>>::destroy_is_trivial::<true>()
+                || Self::empty_when_small(this))
+        {
+            return;
+        }
+        Destruct_1_CommonFields_ref_DtorPolicy_ref_fn_1022(
+            Self::common(this),
+            Self::container_internal_GetDtorPolicy_96d61(),
+            Self::container_internal_get_dealloc_backing_array_fn_b87c3(),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_emplace_at_T_T_4063_d08eb(this: *mut Self, slot: *mut T, args: T) {
+        Self::container_internal_construct_T_T_3650_3f96d(this, slot, args);
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_GetDtorPolicy_53919() -> *const DtorPolicy {
+        DtorPolicy::GetTrivialDestructRef_8_8()
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_GetDtorPolicy_96d61() -> *const DtorPolicy {
+        DtorPolicy::GetTrivialDestructRef_4_4()
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy, U: Copy> container_internal_raw_hash_set_60269<FlatHashMapPolicy<T, U>> {
+    #[inline]
+    pub unsafe fn container_internal_dtor_e8eed(this: *mut Self) {
+        Self::container_internal_destructor_impl_19aa3(this);
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_dtor_66f8d(this: *mut Self) {
+        Self::container_internal_destructor_impl_d1949(this);
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_construct_T_T_T_3650_648f3(
+        this: *mut Self,
+        slot: *mut map_slot_type<T, U>,
+        args: *mut T,
+        args_3: *mut U,
+    ) {
+        let mut alloc_ = allocator::<pair<T, U>>::new::<i8>(*Self::char_alloc_ref(this));
+        common_policy_traits::<FlatHashMapPolicy<T, U>>::container_internal_construct_T_T_T_T_52_c250f(
+            &raw mut alloc_,
+            slot,
+            args,
+            args_3,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_transfer_T_T_8fc0f(
+        this: *mut Self,
+        to: *mut map_slot_type<T, U>,
+        from: *mut map_slot_type<T, U>,
+    ) {
+        let mut alloc_ = allocator::<pair<T, U>>::new::<i8>(*Self::char_alloc_ref(this));
+        common_policy_traits::<FlatHashMapPolicy<T, U>>::container_internal_transfer_T_T_T_76_fdca7(
+            &raw mut alloc_,
+            to,
+            from,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_destructor_impl_19aa3(this: *mut Self) {
+        if SwisstableGenerationsEnabled() && Self::maybe_invalid_capacity(this).IsMovedFrom() {
+            return;
+        }
+        if Self::capacity(this) == 0 {
+            return;
+        }
+        Destruct_0(Self::common(this), Self::container_internal_GetDtorPolicy_40fa1());
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_destructor_impl_d1949(this: *mut Self) {
+        if SwisstableGenerationsEnabled() && Self::maybe_invalid_capacity(this).IsMovedFrom() {
+            return;
+        }
+        if Self::is_small(this)
+            && (common_policy_traits::<FlatHashMapPolicy<T, U>>::destroy_is_trivial::<true>()
+                || Self::empty_when_small(this))
+        {
+            return;
+        }
+        Destruct_1_CommonFields_ref_DtorPolicy_ref_fn_1022(
+            Self::common(this),
+            Self::container_internal_GetDtorPolicy_fafcd(),
+            Self::container_internal_get_dealloc_backing_array_fn_b87c3(),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_emplace_at_T_T_T_4063_5a73b(
+        this: *mut Self,
+        slot: *mut map_slot_type<T, U>,
+        args: *mut T,
+        args_3: *mut U,
+    ) {
+        Self::container_internal_construct_T_T_T_3650_648f3(this, slot, args, args_3);
+    }
+
+    // For use in raw_hash_map and friend functions.
+    #[inline]
+    pub unsafe fn unchecked_deref(
+        it: container_internal_raw_hash_set_iterator_4711d<FlatHashMapPolicy<T, U>, map_slot_type<T, U>>,
+    ) -> *mut pair<T, U> {
+        it.container_internal_unchecked_deref_const_819f5()
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_GetDtorPolicy_40fa1() -> *const DtorPolicy {
+        DtorPolicy::GetTrivialDestructRef_24_8()
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_GetDtorPolicy_fafcd() -> *const DtorPolicy {
+        DtorPolicy::GetTrivialDestructRef_8_4()
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<Policy: Copy, T: Copy, U: Copy>
+    container_internal_raw_hash_set_61e2b<Policy, HashEq_Hash<*mut T>, HashEq_Eq<*mut T>, ZoneAllocator<U>>
+{
+    #[inline]
+    pub unsafe fn begin_const<V: Copy>(
+        this: *const Self,
+    ) -> container_internal_raw_hash_set_const_iterator_a3d47<
+        Policy,
+        HashEq_Hash<*mut T>,
+        HashEq_Eq<*mut T>,
+        ZoneAllocator<U>,
+        V,
+    > {
+        container_internal_raw_hash_set_const_iterator_a3d47::<
+            Policy,
+            HashEq_Hash<*mut T>,
+            HashEq_Eq<*mut T>,
+            ZoneAllocator<U>,
+            V,
+        >::new(Self::begin::<V>(this as *mut Self))
+    }
+
+    #[inline(always)]
+    pub unsafe fn container_internal_hash_of_T_const_3796_7a571(this: *const Self, key: *mut T) -> usize {
+        HashElement::<HashEq_Hash<*mut T>, true, 0>::container_internal_call_T_const_580_1f193::<T>(
+            &HashElement::<HashEq_Hash<*mut T>, true, 0>::container_internal_new_T_usize_0268f(
+                *Self::hash_ref_const(this),
+                (*Self::common_const(this)).seed().seed(),
+            ),
+            key,
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn container_internal_hash_of_T_const_3796_a18ad<V: Copy>(this: *const Self, key: *mut V) -> usize {
+        HashElement::<HashEq_Hash<*mut T>, true, 0>::container_internal_call_T_const_580_6fd07::<V>(
+            &HashElement::<HashEq_Hash<*mut T>, true, 0>::container_internal_new_T_usize_0268f(
+                *Self::hash_ref_const(this),
+                (*Self::common_const(this)).seed().seed(),
+            ),
+            key,
+        )
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy>
+    container_internal_raw_hash_set_61e2b<
+        FlatHashMapPolicy<*const AllocateOp, T>,
+        HashEq_Hash<*const AllocateOp>,
+        HashEq_Eq<*const AllocateOp>,
+        ZoneAllocator<pair<*const AllocateOp, T>>,
+    >
+{
+    // Extension API: support for heterogeneous keys.
+    //
+    //   std::unordered_set<std::string> s;
+    //   // Turns "abc" into std::string.
+    //   s.erase("abc");
+    //
+    //   flat_hash_set<std::string> s;
+    //   // Uses "abc" directly without copying it into std::string.
+    //   s.erase("abc");
+    #[inline]
+    pub unsafe fn erase_AllocateOp_ptr_ref(this: *mut Self, key: *const *const AllocateOp) -> usize {
+        let it = Self::container_internal_find_T_3509_c3cd3(this, key);
+        if it.unchecked_equals(Self::end::<map_slot_type<*const AllocateOp, T>>(this)) {
+            return 0;
+        }
+        Self::erase::<map_slot_type<*const AllocateOp, T>>(this, it);
+        1
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy> container_internal_raw_hash_set_60269<FlatHashSetPolicy<*mut T>> {
+    #[inline]
+    pub unsafe fn erase_T(this: *mut Self, key: *const *mut T) -> usize {
+        let it = Self::container_internal_find_T_3509_8cf2b(this, key);
+        if it.unchecked_equals(Self::end::<*mut T>(this)) {
+            return 0;
+        }
+        Self::container_internal_erase_iterator_9df0f::<*mut T>(this, it);
+        1
+    }
+
+    // The API of find() has one extension: the type of the key argument doesn't
+    // have to be key_type. This is so called heterogeneous key support.
+    #[inline]
+    pub unsafe fn container_internal_find_T_3509_8cf2b(
+        this: *mut Self,
+        key: *const *mut T,
+    ) -> container_internal_raw_hash_set_iterator_4711d<FlatHashSetPolicy<*mut T>, *mut T> {
+        if Self::is_small(this) {
+            return Self::container_internal_find_small_T_3669_0a761(this, key);
+        }
+        Self::container_internal_find_large_T_3676_88787(this, *key)
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_find_T_const_3522_6b451(
+        this: *const Self,
+        key: *const *mut T,
+    ) -> container_internal_raw_hash_set_const_iterator_3b3d9<FlatHashSetPolicy<*mut T>, *mut T> {
+        container_internal_raw_hash_set_const_iterator_3b3d9::<FlatHashSetPolicy<*mut T>, *mut T>::new(
+            Self::container_internal_find_T_3509_8cf2b(this as *mut Self, key),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn contains(this: *const Self, key: *const *mut T) -> bool {
+        // Here neither the iterator returned by `find()` nor `end()` can be invalid
+        // outside of potential thread-safety issues.
+        // `find()`'s return value is constructed, used, and then destructed
+        // all in this context.
+        !Self::container_internal_find_T_const_3522_6b451(this, key).unchecked_equals(Self::end_const::<*mut T>(this))
+    }
+
+    #[inline(always)]
+    pub unsafe fn container_internal_find_small_T_3669_0a761(
+        this: *mut Self,
+        key: *const *mut T,
+    ) -> container_internal_raw_hash_set_iterator_4711d<FlatHashSetPolicy<*mut T>, *mut T> {
+        if Self::empty_when_small(this)
+            || !{
+                let a_2 = Self::single_slot::<*mut T>(this);
+                Self::container_internal_equal_to_T_T_const_3790_a89af(this, *key, a_2)
+            }
+        {
+            Self::end::<*mut T>(this)
+        } else {
+            Self::single_iterator::<*mut T>(this)
+        }
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_find_large_T_3676_88787(
+        this: *mut Self,
+        key: *mut T,
+    ) -> container_internal_raw_hash_set_iterator_4711d<FlatHashSetPolicy<*mut T>, *mut T> {
+        Self::prefetch_heap_block(this);
+        let hash = Self::container_internal_hash_of_T_const_3796_c4c1b::<T, *mut T>(this, key);
+        let cap = (*Self::common(this)).capacity();
+        let mut seq = probe(ProbeCapacity { capacity: cap }, hash);
+        let h2 = H2(hash);
+        let ctrl = Self::control(this);
+        let slot_array = Self::slot_array::<*mut T>(this, cap);
+        loop {
+            // Loading the group before slot prefetch decreases critical path latency.
+            let g = GroupSse2Impl::new(ctrl.add(probe_seq_16::offset(&raw const seq)));
+            PrefetchToLocalCache(slot_array.add(probe_seq_16::offset(&raw const seq)) as *const rt::c_void);
+            // Predict one iteration (common case for find-hit).
+            let mut match_ = g.Match(h2);
+            if match_.base.to_bool() {
+                loop {
+                    let offset = probe_seq_16::offset_usize(
+                        &raw const seq,
+                        match_.container_internal_op_deref_const_a6164() as usize,
+                    );
+                    if Self::container_internal_equal_to_T_T_const_3790_a89af(this, key, slot_array.add(offset)) {
+                        return Self::iterator_at_ptr::<*mut T>(
+                            this,
+                            ctrl.add(offset),
+                            slot_array.add(offset) as *mut rt::c_void,
+                        );
+                    }
+                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                        break;
+                    }
+                }
+            }
+            if g.MaskEmpty().to_bool() {
+                return Self::end::<*mut T>(this);
+            }
+            probe_seq_16::next(&raw mut seq);
+        }
+    }
+
+    #[inline(always)]
+    pub unsafe fn container_internal_equal_to_T_T_const_3790_a89af(
+        this: *const Self,
+        key: *mut T,
+        slot: *mut *mut T,
+    ) -> bool {
+        hash_policy_traits::<FlatHashSetPolicy<*mut T>>::container_internal_apply_T_T_130_e3761::<T>(
+            &mut {
+                let mut v_1 = rt::room::<EqualElement<*mut T, HashEq_Eq<*mut T>, *mut T>>();
+                v_1.rhs = key;
+                _ = *Self::eq_ref_const::<HashEq_Eq<*mut T>>(this);
+                v_1
+            },
+            common_policy_traits::<FlatHashSetPolicy<*mut T>>::container_internal_element_T_85_c9d7d(slot),
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn container_internal_hash_of_T_const_a3657(this: *const Self, slot: *mut *mut T) -> usize {
+        hash_policy_traits::<FlatHashSetPolicy<*mut T>>::container_internal_apply_HashElement_Hash_1_0_ref_T_130_c985d(
+            &mut HashElement::<HashEq_Hash<*mut T>, true, 0>::container_internal_new_T_usize_0268f(
+                *Self::hash_ref_const::<HashEq_Hash<*mut T>>(this),
+                (*Self::common_const(this)).seed().seed(),
+            ),
+            common_policy_traits::<FlatHashSetPolicy<*mut T>>::container_internal_element_T_85_c9d7d(slot),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_GetAllocPolicy_3762b() -> *const AllocPolicy {
+        AllocPolicy::GetNormalRef_8_8_8_8()
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy> container_internal_raw_hash_set_60269<FlatHashMapPolicy<i32, ParallelMoveResolver_GapMoveTargets<T>>> {
+    #[inline]
+    pub unsafe fn container_internal_extract_const_iterator_b0261(
+        ret: *mut node_handle<
+            FlatHashMapPolicy<i32, ParallelMoveResolver_GapMoveTargets<T>>,
+            allocator<pair<i32, ParallelMoveResolver_GapMoveTargets<T>>>,
+        >,
+        this: *mut Self,
+        position: container_internal_raw_hash_set_const_iterator_3b3d9<
+            FlatHashMapPolicy<i32, ParallelMoveResolver_GapMoveTargets<T>>,
+            map_slot_type<i32, ParallelMoveResolver_GapMoveTargets<T>>,
+        >,
+    ) where
+        node_handle<
+            FlatHashMapPolicy<i32, ParallelMoveResolver_GapMoveTargets<T>>,
+            allocator<pair<i32, ParallelMoveResolver_GapMoveTargets<T>>>,
+        >: rt::Destroy,
+    {
+        container_internal_raw_hash_set_iterator_4711d::<
+            FlatHashMapPolicy<i32, ParallelMoveResolver_GapMoveTargets<T>>,
+            map_slot_type<i32, ParallelMoveResolver_GapMoveTargets<T>>,
+        >::assert_is_full(&raw const position.inner_, c"extract()".as_ptr());
+        let alloc_ =
+            allocator::<pair<i32, ParallelMoveResolver_GapMoveTargets<T>>>::new::<i8>(*Self::char_alloc_ref(this));
+        CommonAccess::Transfer::<T>(ret, alloc_, position.slot());
+        let _node = rt::guard(ret);
+        Self::erase_meta_only::<map_slot_type<i32, ParallelMoveResolver_GapMoveTargets<T>>>(this, position);
+        core::mem::forget(_node);
+    }
+
+    #[inline]
+    pub unsafe fn extract_i32_ref(
+        ret: *mut node_handle<
+            FlatHashMapPolicy<i32, ParallelMoveResolver_GapMoveTargets<T>>,
+            allocator<pair<i32, ParallelMoveResolver_GapMoveTargets<T>>>,
+        >,
+        this: *mut Self,
+        key: *const i32,
+    ) where
+        node_handle<
+            FlatHashMapPolicy<i32, ParallelMoveResolver_GapMoveTargets<T>>,
+            allocator<pair<i32, ParallelMoveResolver_GapMoveTargets<T>>>,
+        >: rt::Destroy,
+    {
+        let it = Self::find_i32_ref(this, key);
+        if it.unchecked_equals(Self::end::<map_slot_type<i32, ParallelMoveResolver_GapMoveTargets<T>>>(this)) {
+            *ret = node_handle::<
+                FlatHashMapPolicy<i32, ParallelMoveResolver_GapMoveTargets<T>>,
+                allocator<pair<i32, ParallelMoveResolver_GapMoveTargets<T>>>,
+            >::new();
+        } else {
+            Self::container_internal_extract_const_iterator_b0261(
+                ret,
+                this,
+                container_internal_raw_hash_set_const_iterator_3b3d9::<
+                    FlatHashMapPolicy<i32, ParallelMoveResolver_GapMoveTargets<T>>,
+                    map_slot_type<i32, ParallelMoveResolver_GapMoveTargets<T>>,
+                >::new(it),
+            );
+        }
+    }
+
+    #[inline]
+    pub unsafe fn construct_map_slot_type_i32_GapMoveTargets_ptr(
+        this: *mut Self,
+        slot: *mut map_slot_type<i32, ParallelMoveResolver_GapMoveTargets<T>>,
+        args: *const piecewise_construct_t,
+        args_3: *mut __Cr_tuple_39ed7<*const i32>,
+        args_4: *mut __Cr_tuple_ae173,
+    ) {
+        let mut alloc_ =
+            allocator::<pair<i32, ParallelMoveResolver_GapMoveTargets<T>>>::new::<i8>(*Self::char_alloc_ref(this));
+        common_policy_traits::<FlatHashMapPolicy<i32, ParallelMoveResolver_GapMoveTargets<T>>>::construct_allocator_pair_const_i32_GapMoveTargets_ptr(&raw mut alloc_, slot, args, args_3, args_4);
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_destroy_map_slot_type_i32_GapMoveTargets_ptr_62307(
+        this: *mut Self,
+        slot: *mut map_slot_type<i32, ParallelMoveResolver_GapMoveTargets<T>>,
+    ) {
+        let mut alloc_ =
+            allocator::<pair<i32, ParallelMoveResolver_GapMoveTargets<T>>>::new::<i8>(*Self::char_alloc_ref(this));
+        common_policy_traits::<FlatHashMapPolicy<i32, ParallelMoveResolver_GapMoveTargets<T>>>::destroy_allocator_pair_const_i32_GapMoveTargets_ptr(&raw mut alloc_, slot);
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_transfer_map_slot_type_i32_GapMoveTargets_ptr_map_slot_t_c531f(
+        this: *mut Self,
+        to: *mut map_slot_type<i32, ParallelMoveResolver_GapMoveTargets<T>>,
+        from: *mut map_slot_type<i32, ParallelMoveResolver_GapMoveTargets<T>>,
+    ) {
+        let mut alloc_ =
+            allocator::<pair<i32, ParallelMoveResolver_GapMoveTargets<T>>>::new::<i8>(*Self::char_alloc_ref(this));
+        common_policy_traits::<FlatHashMapPolicy<i32, ParallelMoveResolver_GapMoveTargets<T>>>::transfer_allocator_pair_const_i32_GapMoveTargets_ptr(&raw mut alloc_, to, from);
+    }
+
+    #[inline]
+    pub unsafe fn emplace_at_map_slot_type_i32_GapMoveTargets_ptr(
+        this: *mut Self,
+        slot: *mut map_slot_type<i32, ParallelMoveResolver_GapMoveTargets<T>>,
+        args: *const piecewise_construct_t,
+        args_3: *mut __Cr_tuple_39ed7<*const i32>,
+        args_4: *mut __Cr_tuple_ae173,
+    ) {
+        Self::construct_map_slot_type_i32_GapMoveTargets_ptr(this, slot, args, args_3, args_4);
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy, U: Copy> container_internal_raw_hash_set_60269<FlatHashMapPolicy<*const T, U>> {
+    #[inline]
+    pub unsafe fn container_internal_find_T_3509_5b999(
+        this: *mut Self,
+        key: *const *const T,
+    ) -> container_internal_raw_hash_set_iterator_4711d<FlatHashMapPolicy<*const T, U>, map_slot_type<*const T, U>>
+    {
+        if Self::is_small(this) {
+            return Self::container_internal_find_small_T_3669_a133d(this, key);
+        }
+        Self::container_internal_find_large_T_3676_c1c5b(this, *key)
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_construct_T_T_T_3650_926a9(
+        this: *mut Self,
+        slot: *mut map_slot_type<*const T, U>,
+        args: *mut *const T,
+        args_3: *mut U,
+    ) {
+        let mut alloc_ = allocator::<pair<*const T, U>>::new::<i8>(*Self::char_alloc_ref(this));
+        common_policy_traits::<FlatHashMapPolicy<*const T, U>>::container_internal_construct_T_T_T_T_52_34e85(
+            &raw mut alloc_,
+            slot,
+            args,
+            args_3,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_transfer_T_T_e6c2b(
+        this: *mut Self,
+        to: *mut map_slot_type<*const T, U>,
+        from: *mut map_slot_type<*const T, U>,
+    ) {
+        let mut alloc_ = allocator::<pair<*const T, U>>::new::<i8>(*Self::char_alloc_ref(this));
+        common_policy_traits::<FlatHashMapPolicy<*const T, U>>::container_internal_transfer_T_T_T_76_72f81(
+            &raw mut alloc_,
+            to,
+            from,
+        );
+    }
+
+    #[inline(always)]
+    pub unsafe fn container_internal_find_small_T_3669_a133d(
+        this: *mut Self,
+        key: *const *const T,
+    ) -> container_internal_raw_hash_set_iterator_4711d<FlatHashMapPolicy<*const T, U>, map_slot_type<*const T, U>>
+    {
+        if Self::empty_when_small(this)
+            || !{
+                let a_2 = Self::single_slot::<map_slot_type<*const T, U>>(this);
+                Self::container_internal_equal_to_T_T_const_3790_eac07(this, *key, a_2)
+            }
+        {
+            Self::end::<map_slot_type<*const T, U>>(this)
+        } else {
+            Self::single_iterator::<map_slot_type<*const T, U>>(this)
+        }
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_find_large_T_3676_c1c5b(
+        this: *mut Self,
+        key: *const T,
+    ) -> container_internal_raw_hash_set_iterator_4711d<FlatHashMapPolicy<*const T, U>, map_slot_type<*const T, U>>
+    {
+        Self::prefetch_heap_block(this);
+        let hash = Self::container_internal_hash_of_T_const_3796_c7cc5::<T>(this, key);
+        let cap = (*Self::common(this)).capacity();
+        let mut seq = probe(ProbeCapacity { capacity: cap }, hash);
+        let h2 = H2(hash);
+        let ctrl = Self::control(this);
+        let slot_array = Self::slot_array::<map_slot_type<*const T, U>>(this, cap);
+        loop {
+            // Loading the group before slot prefetch decreases critical path latency.
+            let g = GroupSse2Impl::new(ctrl.add(probe_seq_16::offset(&raw const seq)));
+            PrefetchToLocalCache(slot_array.add(probe_seq_16::offset(&raw const seq)) as *const rt::c_void);
+            // Predict one iteration (common case for find-hit).
+            let mut match_ = g.Match(h2);
+            if match_.base.to_bool() {
+                loop {
+                    let offset = probe_seq_16::offset_usize(
+                        &raw const seq,
+                        match_.container_internal_op_deref_const_a6164() as usize,
+                    );
+                    if Self::container_internal_equal_to_T_T_const_3790_eac07(this, key, slot_array.add(offset)) {
+                        return Self::iterator_at_ptr::<map_slot_type<*const T, U>>(
+                            this,
+                            ctrl.add(offset),
+                            slot_array.add(offset) as *mut rt::c_void,
+                        );
+                    }
+                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                        break;
+                    }
+                }
+            }
+            if g.MaskEmpty().to_bool() {
+                return Self::end::<map_slot_type<*const T, U>>(this);
+            }
+            probe_seq_16::next(&raw mut seq);
+        }
+    }
+
+    #[inline(always)]
+    pub unsafe fn container_internal_equal_to_T_T_const_3790_eac07(
+        this: *const Self,
+        key: *const T,
+        slot: *mut map_slot_type<*const T, U>,
+    ) -> bool {
+        hash_policy_traits::<FlatHashMapPolicy<*const T, U>>::container_internal_apply_T_T_130_6cb1b(
+            &mut {
+                let mut v_1 = rt::room::<EqualElement<*const T, HashEq_Eq<*const T>, *const T>>();
+                v_1.rhs = key;
+                _ = *Self::eq_ref_const::<HashEq_Eq<*const T>>(this);
+                v_1
+            },
+            common_policy_traits::<FlatHashMapPolicy<*const T, U>>::container_internal_element_T_85_aed8b(slot),
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn container_internal_equal_to_T_T_const_3790_a8c05(
+        this: *const Self,
+        key: *mut T,
+        slot: *mut map_slot_type<*const T, U>,
+    ) -> bool {
+        hash_policy_traits::<FlatHashMapPolicy<*const T, U>>::container_internal_apply_T_T_130_90293(
+            &mut {
+                let mut v_1 = rt::room::<EqualElement<*mut T, HashEq_Eq<*const T>, *mut T>>();
+                v_1.rhs = key;
+                _ = *Self::eq_ref_const::<HashEq_Eq<*const T>>(this);
+                v_1
+            },
+            common_policy_traits::<FlatHashMapPolicy<*const T, U>>::container_internal_element_T_85_aed8b(slot),
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn container_internal_hash_of_T_const_9c1c9(
+        this: *const Self,
+        slot: *mut map_slot_type<*const T, U>,
+    ) -> usize {
+        hash_policy_traits::<FlatHashMapPolicy<*const T, U>>::container_internal_apply_HashElement_Hash_1_0_ref_T_130_a234f(&mut HashElement::<HashEq_Hash<*const T>, true, 0>::container_internal_new_T_usize_0268f(*Self::hash_ref_const::<HashEq_Hash<*const T>>(this), (*Self::common_const(this)).seed().seed()), common_policy_traits::<FlatHashMapPolicy<*const T, U>>::container_internal_element_T_85_aed8b(slot))
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_emplace_at_T_T_T_4063_3d0a9(
+        this: *mut Self,
+        slot: *mut map_slot_type<*const T, U>,
+        args: *mut *const T,
+        args_3: *mut U,
+    ) {
+        Self::container_internal_construct_T_T_T_3650_926a9(this, slot, args, args_3);
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy, U: Copy>
+    container_internal_raw_hash_set_61e2b<
+        FlatHashMapPolicy<*const T, U>,
+        HashEq_Hash<*const T>,
+        HashEq_Eq<*const T>,
+        ZoneAllocator<pair<*const T, U>>,
+    >
+{
+    #[inline]
+    pub unsafe fn container_internal_find_T_3509_c3cd3(
+        this: *mut Self,
+        key: *const *const T,
+    ) -> container_internal_raw_hash_set_iterator_992f5<
+        FlatHashMapPolicy<*const T, U>,
+        HashEq_Hash<*const T>,
+        HashEq_Eq<*const T>,
+        ZoneAllocator<pair<*const T, U>>,
+        map_slot_type<*const T, U>,
+    > {
+        if Self::is_small(this) {
+            return Self::container_internal_find_small_T_3669_49bd5(this, key);
+        }
+        Self::container_internal_find_large_T_3676_d8e79(this, *key)
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_find_T_const_3522_352d9(
+        this: *const Self,
+        key: *const *const T,
+    ) -> container_internal_raw_hash_set_const_iterator_a3d47<
+        FlatHashMapPolicy<*const T, U>,
+        HashEq_Hash<*const T>,
+        HashEq_Eq<*const T>,
+        ZoneAllocator<pair<*const T, U>>,
+        map_slot_type<*const T, U>,
+    > {
+        container_internal_raw_hash_set_const_iterator_a3d47::<
+            FlatHashMapPolicy<*const T, U>,
+            HashEq_Hash<*const T>,
+            HashEq_Eq<*const T>,
+            ZoneAllocator<pair<*const T, U>>,
+            map_slot_type<*const T, U>,
+        >::new(Self::container_internal_find_T_3509_c3cd3(this as *mut Self, key))
+    }
+
+    #[inline(always)]
+    pub unsafe fn container_internal_find_small_T_3669_49bd5(
+        this: *mut Self,
+        key: *const *const T,
+    ) -> container_internal_raw_hash_set_iterator_992f5<
+        FlatHashMapPolicy<*const T, U>,
+        HashEq_Hash<*const T>,
+        HashEq_Eq<*const T>,
+        ZoneAllocator<pair<*const T, U>>,
+        map_slot_type<*const T, U>,
+    > {
+        if Self::empty_when_small(this)
+            || !Self::container_internal_equal_to_T_T_const_3790_f9e6b(
+                this,
+                *key,
+                Self::single_slot::<map_slot_type<*const T, U>>(this),
+            )
+        {
+            Self::end::<map_slot_type<*const T, U>>(this)
+        } else {
+            Self::single_iterator::<map_slot_type<*const T, U>>(this)
+        }
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_find_large_T_3676_d8e79(
+        this: *mut Self,
+        key: *const T,
+    ) -> container_internal_raw_hash_set_iterator_992f5<
+        FlatHashMapPolicy<*const T, U>,
+        HashEq_Hash<*const T>,
+        HashEq_Eq<*const T>,
+        ZoneAllocator<pair<*const T, U>>,
+        map_slot_type<*const T, U>,
+    > {
+        Self::prefetch_heap_block(this);
+        let hash = Self::container_internal_hash_of_T_const_3796_81a8f(this, key);
+        let cap = (*Self::common(this)).capacity();
+        let mut seq = probe(ProbeCapacity { capacity: cap }, hash);
+        let h2 = H2(hash);
+        let ctrl = Self::control(this);
+        let slot_array = Self::slot_array::<map_slot_type<*const T, U>>(this, cap);
+        loop {
+            // Loading the group before slot prefetch decreases critical path latency.
+            let g = GroupSse2Impl::new(ctrl.add(probe_seq_16::offset(&raw const seq)));
+            PrefetchToLocalCache(slot_array.add(probe_seq_16::offset(&raw const seq)) as *const rt::c_void);
+            // Predict one iteration (common case for find-hit).
+            let mut match_ = g.Match(h2);
+            if match_.base.to_bool() {
+                loop {
+                    let offset = probe_seq_16::offset_usize(
+                        &raw const seq,
+                        match_.container_internal_op_deref_const_a6164() as usize,
+                    );
+                    if Self::container_internal_equal_to_T_T_const_3790_f9e6b(this, key, slot_array.add(offset)) {
+                        return Self::iterator_at_ptr::<map_slot_type<*const T, U>>(
+                            this,
+                            ctrl.add(offset),
+                            slot_array.add(offset) as *mut rt::c_void,
+                        );
+                    }
+                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                        break;
+                    }
+                }
+            }
+            if g.MaskEmpty().to_bool() {
+                return Self::end::<map_slot_type<*const T, U>>(this);
+            }
+            probe_seq_16::next(&raw mut seq);
+        }
+    }
+
+    #[inline(always)]
+    pub unsafe fn container_internal_equal_to_T_T_const_3790_f9e6b(
+        this: *const Self,
+        key: *const T,
+        slot: *mut map_slot_type<*const T, U>,
+    ) -> bool {
+        hash_policy_traits::<FlatHashMapPolicy<*const T, U>>::container_internal_apply_T_T_130_6cb1b(
+            &mut {
+                let mut v_1 = rt::room::<EqualElement<*const T, HashEq_Eq<*const T>, *const T>>();
+                v_1.rhs = key;
+                _ = *Self::eq_ref_const(this);
+                v_1
+            },
+            common_policy_traits::<FlatHashMapPolicy<*const T, U>>::container_internal_element_T_85_aed8b(slot),
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn container_internal_hash_of_T_const_3796_81a8f(this: *const Self, key: *const T) -> usize {
+        HashElement::<HashEq_Hash<*const T>, true, 0>::container_internal_call_T_const_580_00277(
+            &HashElement::<HashEq_Hash<*const T>, true, 0>::container_internal_new_T_usize_0268f(
+                *Self::hash_ref_const(this),
+                (*Self::common_const(this)).seed().seed(),
+            ),
+            key,
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn container_internal_hash_of_T_const_59ff5(
+        this: *const Self,
+        slot: *mut map_slot_type<*const T, U>,
+    ) -> usize {
+        hash_policy_traits::<FlatHashMapPolicy<*const T, U>>::container_internal_apply_HashElement_Hash_1_0_ref_T_130_a234f(&mut HashElement::<HashEq_Hash<*const T>, true, 0>::container_internal_new_T_usize_0268f(*Self::hash_ref_const(this), (*Self::common_const(this)).seed().seed()), common_policy_traits::<FlatHashMapPolicy<*const T, U>>::container_internal_element_T_85_aed8b(slot))
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy> container_internal_raw_hash_set_60269<FlatHashMapPolicy<i32, T>> {
+    #[inline]
+    pub unsafe fn find_i32_ref(
+        this: *mut Self,
+        key: *const i32,
+    ) -> container_internal_raw_hash_set_iterator_4711d<FlatHashMapPolicy<i32, T>, map_slot_type<i32, T>> {
+        if Self::is_small(this) {
+            return Self::find_small_i32_ref(this, key);
+        }
+        Self::find_large_i32(this, *key)
+    }
+
+    #[inline(always)]
+    pub unsafe fn find_small_i32_ref(
+        this: *mut Self,
+        key: *const i32,
+    ) -> container_internal_raw_hash_set_iterator_4711d<FlatHashMapPolicy<i32, T>, map_slot_type<i32, T>> {
+        if Self::empty_when_small(this)
+            || !{
+                let a_2 = Self::single_slot::<map_slot_type<i32, T>>(this);
+                Self::equal_to_i32_ref(this, *key, a_2)
+            }
+        {
+            Self::end::<map_slot_type<i32, T>>(this)
+        } else {
+            Self::single_iterator::<map_slot_type<i32, T>>(this)
+        }
+    }
+
+    #[inline]
+    pub unsafe fn find_large_i32(
+        this: *mut Self,
+        key: i32,
+    ) -> container_internal_raw_hash_set_iterator_4711d<FlatHashMapPolicy<i32, T>, map_slot_type<i32, T>> {
+        Self::prefetch_heap_block(this);
+        let hash = Self::hash_of_i32_ref(this, key);
+        let cap = (*Self::common(this)).capacity();
+        let mut seq = probe(ProbeCapacity { capacity: cap }, hash);
+        let h2 = H2(hash);
+        let ctrl = Self::control(this);
+        let slot_array = Self::slot_array::<map_slot_type<i32, T>>(this, cap);
+        loop {
+            // Loading the group before slot prefetch decreases critical path latency.
+            let g = GroupSse2Impl::new(ctrl.add(probe_seq_16::offset(&raw const seq)));
+            PrefetchToLocalCache(slot_array.add(probe_seq_16::offset(&raw const seq)) as *const rt::c_void);
+            // Predict one iteration (common case for find-hit).
+            let mut match_ = g.Match(h2);
+            if match_.base.to_bool() {
+                loop {
+                    let offset = probe_seq_16::offset_usize(
+                        &raw const seq,
+                        match_.container_internal_op_deref_const_a6164() as usize,
+                    );
+                    if Self::equal_to_i32_ref(this, key, slot_array.add(offset)) {
+                        return Self::iterator_at_ptr::<map_slot_type<i32, T>>(
+                            this,
+                            ctrl.add(offset),
+                            slot_array.add(offset) as *mut rt::c_void,
+                        );
+                    }
+                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                        break;
+                    }
+                }
+            }
+            if g.MaskEmpty().to_bool() {
+                return Self::end::<map_slot_type<i32, T>>(this);
+            }
+            probe_seq_16::next(&raw mut seq);
+        }
+    }
+
+    #[inline(always)]
+    pub unsafe fn equal_to_i32_ref(this: *const Self, key: i32, slot: *mut map_slot_type<i32, T>) -> bool {
+        hash_policy_traits::<FlatHashMapPolicy<i32, T>>::apply_EqualElement_i32_equal_to_i32_ref(
+            &mut {
+                let mut v_1 = rt::room!(EqualElement_i32_equal_to_i32);
+                v_1.rhs = key;
+                _ = *Self::eq_ref_const::<__Cr_equal_to_7c429<i32>>(this);
+                v_1
+            },
+            common_policy_traits::<FlatHashMapPolicy<i32, T>>::container_internal_element_T_85_aed8b(slot),
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn container_internal_hash_of_T_const_a7a13(
+        this: *const Self,
+        slot: *mut map_slot_type<i32, T>,
+    ) -> usize {
+        hash_policy_traits::<FlatHashMapPolicy<i32, T>>::apply_HashElement_Hash_i32_1_0_ref(
+            &mut HashElement_Hash_i32_1_0::container_internal_new_T_usize_0268f(
+                *Self::hash_ref_const::<Hash<i32>>(this),
+                (*Self::common_const(this)).seed().seed(),
+            ),
+            common_policy_traits::<FlatHashMapPolicy<i32, T>>::container_internal_element_T_85_aed8b(slot),
+        )
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy, U: Copy> container_internal_raw_hash_set_60269<FlatHashMapPolicy<*mut T, U>> {
+    #[inline]
+    pub unsafe fn container_internal_find_T_3509_5921d(
+        this: *mut Self,
+        key: *const *mut T,
+    ) -> container_internal_raw_hash_set_iterator_4711d<FlatHashMapPolicy<*mut T, U>, map_slot_type<*mut T, U>> {
+        if Self::is_small(this) {
+            return Self::container_internal_find_small_T_3669_f4497(this, key);
+        }
+        Self::container_internal_find_large_T_3676_aca15(this, *key)
+    }
+
+    #[inline(always)]
+    pub unsafe fn container_internal_find_small_T_3669_f4497(
+        this: *mut Self,
+        key: *const *mut T,
+    ) -> container_internal_raw_hash_set_iterator_4711d<FlatHashMapPolicy<*mut T, U>, map_slot_type<*mut T, U>> {
+        if Self::empty_when_small(this)
+            || !{
+                let a_2 = Self::single_slot::<map_slot_type<*mut T, U>>(this);
+                Self::container_internal_equal_to_T_T_const_3790_5bf5b(this, *key, a_2)
+            }
+        {
+            Self::end::<map_slot_type<*mut T, U>>(this)
+        } else {
+            Self::single_iterator::<map_slot_type<*mut T, U>>(this)
+        }
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_find_large_T_3676_aca15(
+        this: *mut Self,
+        key: *mut T,
+    ) -> container_internal_raw_hash_set_iterator_4711d<FlatHashMapPolicy<*mut T, U>, map_slot_type<*mut T, U>> {
+        Self::prefetch_heap_block(this);
+        let hash = Self::container_internal_hash_of_T_const_3796_c4c1b::<T, *mut T>(this, key);
+        let cap = (*Self::common(this)).capacity();
+        let mut seq = probe(ProbeCapacity { capacity: cap }, hash);
+        let h2 = H2(hash);
+        let ctrl = Self::control(this);
+        let slot_array = Self::slot_array::<map_slot_type<*mut T, U>>(this, cap);
+        loop {
+            // Loading the group before slot prefetch decreases critical path latency.
+            let g = GroupSse2Impl::new(ctrl.add(probe_seq_16::offset(&raw const seq)));
+            PrefetchToLocalCache(slot_array.add(probe_seq_16::offset(&raw const seq)) as *const rt::c_void);
+            // Predict one iteration (common case for find-hit).
+            let mut match_ = g.Match(h2);
+            if match_.base.to_bool() {
+                loop {
+                    let offset = probe_seq_16::offset_usize(
+                        &raw const seq,
+                        match_.container_internal_op_deref_const_a6164() as usize,
+                    );
+                    if Self::container_internal_equal_to_T_T_const_3790_5bf5b(this, key, slot_array.add(offset)) {
+                        return Self::iterator_at_ptr::<map_slot_type<*mut T, U>>(
+                            this,
+                            ctrl.add(offset),
+                            slot_array.add(offset) as *mut rt::c_void,
+                        );
+                    }
+                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                        break;
+                    }
+                }
+            }
+            if g.MaskEmpty().to_bool() {
+                return Self::end::<map_slot_type<*mut T, U>>(this);
+            }
+            probe_seq_16::next(&raw mut seq);
+        }
+    }
+
+    #[inline(always)]
+    pub unsafe fn container_internal_equal_to_T_T_const_3790_5bf5b(
+        this: *const Self,
+        key: *mut T,
+        slot: *mut map_slot_type<*mut T, U>,
+    ) -> bool {
+        hash_policy_traits::<FlatHashMapPolicy<*mut T, U>>::container_internal_apply_T_T_130_9522d::<T>(
+            &mut {
+                let mut v_1 = rt::room::<EqualElement<*mut T, HashEq_Eq<*mut T>, *mut T>>();
+                v_1.rhs = key;
+                _ = *Self::eq_ref_const::<HashEq_Eq<*mut T>>(this);
+                v_1
+            },
+            common_policy_traits::<FlatHashMapPolicy<*mut T, U>>::container_internal_element_T_85_aed8b(slot),
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn container_internal_hash_of_T_const_3fc6f(
+        this: *const Self,
+        slot: *mut map_slot_type<*mut T, U>,
+    ) -> usize {
+        hash_policy_traits::<FlatHashMapPolicy<*mut T, U>>::container_internal_apply_HashElement_Hash_1_0_ref_T_130_a5fc7(&mut HashElement::<HashEq_Hash<*mut T>, true, 0>::container_internal_new_T_usize_0268f(*Self::hash_ref_const::<HashEq_Hash<*mut T>>(this), (*Self::common_const(this)).seed().seed()), common_policy_traits::<FlatHashMapPolicy<*mut T, U>>::container_internal_element_T_85_aed8b(slot))
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy> container_internal_raw_hash_set_60269<FlatHashMapPolicy<u32, T>> {
+    #[inline]
+    pub unsafe fn find_u32_ref(
+        this: *mut Self,
+        key: *const u32,
+    ) -> container_internal_raw_hash_set_iterator_4711d<FlatHashMapPolicy<u32, T>, map_slot_type<u32, T>> {
+        if Self::is_small(this) {
+            return Self::find_small_u32_ref(this, key);
+        }
+        Self::find_large_u32(this, *key)
+    }
+
+    #[inline(always)]
+    pub unsafe fn find_small_u32_ref(
+        this: *mut Self,
+        key: *const u32,
+    ) -> container_internal_raw_hash_set_iterator_4711d<FlatHashMapPolicy<u32, T>, map_slot_type<u32, T>> {
+        if Self::empty_when_small(this)
+            || !{
+                let a_2 = Self::single_slot::<map_slot_type<u32, T>>(this);
+                Self::equal_to_u32_ref(this, *key, a_2)
+            }
+        {
+            Self::end::<map_slot_type<u32, T>>(this)
+        } else {
+            Self::single_iterator::<map_slot_type<u32, T>>(this)
+        }
+    }
+
+    #[inline]
+    pub unsafe fn find_large_u32(
+        this: *mut Self,
+        key: u32,
+    ) -> container_internal_raw_hash_set_iterator_4711d<FlatHashMapPolicy<u32, T>, map_slot_type<u32, T>> {
+        Self::prefetch_heap_block(this);
+        let hash = Self::hash_of_u32_ref(this, key);
+        let cap = (*Self::common(this)).capacity();
+        let mut seq = probe(ProbeCapacity { capacity: cap }, hash);
+        let h2 = H2(hash);
+        let ctrl = Self::control(this);
+        let slot_array = Self::slot_array::<map_slot_type<u32, T>>(this, cap);
+        loop {
+            // Loading the group before slot prefetch decreases critical path latency.
+            let g = GroupSse2Impl::new(ctrl.add(probe_seq_16::offset(&raw const seq)));
+            PrefetchToLocalCache(slot_array.add(probe_seq_16::offset(&raw const seq)) as *const rt::c_void);
+            // Predict one iteration (common case for find-hit).
+            let mut match_ = g.Match(h2);
+            if match_.base.to_bool() {
+                loop {
+                    let offset = probe_seq_16::offset_usize(
+                        &raw const seq,
+                        match_.container_internal_op_deref_const_a6164() as usize,
+                    );
+                    if Self::equal_to_u32_ref(this, key, slot_array.add(offset)) {
+                        return Self::iterator_at_ptr::<map_slot_type<u32, T>>(
+                            this,
+                            ctrl.add(offset),
+                            slot_array.add(offset) as *mut rt::c_void,
+                        );
+                    }
+                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                        break;
+                    }
+                }
+            }
+            if g.MaskEmpty().to_bool() {
+                return Self::end::<map_slot_type<u32, T>>(this);
+            }
+            probe_seq_16::next(&raw mut seq);
+        }
+    }
+
+    #[inline(always)]
+    pub unsafe fn equal_to_u32_ref(this: *const Self, key: u32, slot: *mut map_slot_type<u32, T>) -> bool {
+        hash_policy_traits::<FlatHashMapPolicy<u32, T>>::apply_EqualElement_u32_equal_to_u32_ref(
+            &mut {
+                let mut v_1 = rt::room!(EqualElement_u32_equal_to_u32);
+                v_1.rhs = key;
+                _ = *Self::eq_ref_const::<__Cr_equal_to_7c429<u32>>(this);
+                v_1
+            },
+            common_policy_traits::<FlatHashMapPolicy<u32, T>>::container_internal_element_T_85_aed8b(slot),
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn container_internal_hash_of_T_const_d7053(
+        this: *const Self,
+        slot: *mut map_slot_type<u32, T>,
+    ) -> usize {
+        hash_policy_traits::<FlatHashMapPolicy<u32, T>>::apply_HashElement_Hash_u32_1_0_ref(
+            &mut HashElement_Hash_u32_1_0::container_internal_new_T_usize_0268f(
+                *Self::hash_ref_const::<Hash<u32>>(this),
+                (*Self::common_const(this)).seed().seed(),
+            ),
+            common_policy_traits::<FlatHashMapPolicy<u32, T>>::container_internal_element_T_85_aed8b(slot),
+        )
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy> container_internal_raw_hash_set_60269<FlatHashMapPolicy<usize, T>> {
+    #[inline]
+    pub unsafe fn find_usize_ref(
+        this: *mut Self,
+        key: *const usize,
+    ) -> container_internal_raw_hash_set_iterator_4711d<FlatHashMapPolicy<usize, T>, map_slot_type<usize, T>> {
+        if Self::is_small(this) {
+            return Self::find_small_usize_ref(this, key);
+        }
+        Self::find_large_usize(this, *key)
+    }
+
+    #[inline(always)]
+    pub unsafe fn find_small_usize_ref(
+        this: *mut Self,
+        key: *const usize,
+    ) -> container_internal_raw_hash_set_iterator_4711d<FlatHashMapPolicy<usize, T>, map_slot_type<usize, T>> {
+        if Self::empty_when_small(this)
+            || !{
+                let a_2 = Self::single_slot::<map_slot_type<usize, T>>(this);
+                Self::equal_to_usize_ref(this, *key, a_2)
+            }
+        {
+            Self::end::<map_slot_type<usize, T>>(this)
+        } else {
+            Self::single_iterator::<map_slot_type<usize, T>>(this)
+        }
+    }
+
+    #[inline]
+    pub unsafe fn find_large_usize(
+        this: *mut Self,
+        key: usize,
+    ) -> container_internal_raw_hash_set_iterator_4711d<FlatHashMapPolicy<usize, T>, map_slot_type<usize, T>> {
+        Self::prefetch_heap_block(this);
+        let hash = Self::hash_of_usize_ref(this, key);
+        let cap = (*Self::common(this)).capacity();
+        let mut seq = probe(ProbeCapacity { capacity: cap }, hash);
+        let h2 = H2(hash);
+        let ctrl = Self::control(this);
+        let slot_array = Self::slot_array::<map_slot_type<usize, T>>(this, cap);
+        loop {
+            // Loading the group before slot prefetch decreases critical path latency.
+            let g = GroupSse2Impl::new(ctrl.add(probe_seq_16::offset(&raw const seq)));
+            PrefetchToLocalCache(slot_array.add(probe_seq_16::offset(&raw const seq)) as *const rt::c_void);
+            // Predict one iteration (common case for find-hit).
+            let mut match_ = g.Match(h2);
+            if match_.base.to_bool() {
+                loop {
+                    let offset = probe_seq_16::offset_usize(
+                        &raw const seq,
+                        match_.container_internal_op_deref_const_a6164() as usize,
+                    );
+                    if Self::equal_to_usize_ref(this, key, slot_array.add(offset)) {
+                        return Self::iterator_at_ptr::<map_slot_type<usize, T>>(
+                            this,
+                            ctrl.add(offset),
+                            slot_array.add(offset) as *mut rt::c_void,
+                        );
+                    }
+                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                        break;
+                    }
+                }
+            }
+            if g.MaskEmpty().to_bool() {
+                return Self::end::<map_slot_type<usize, T>>(this);
+            }
+            probe_seq_16::next(&raw mut seq);
+        }
+    }
+
+    #[inline(always)]
+    pub unsafe fn equal_to_usize_ref(this: *const Self, key: usize, slot: *mut map_slot_type<usize, T>) -> bool {
+        hash_policy_traits::<FlatHashMapPolicy<usize, T>>::apply_EqualElement_usize_equal_to_usize_ref(
+            &mut {
+                let mut v_1 = rt::room!(EqualElement_usize_equal_to_usize);
+                v_1.rhs = key;
+                _ = *Self::eq_ref_const::<__Cr_equal_to_7c429<usize>>(this);
+                v_1
+            },
+            common_policy_traits::<FlatHashMapPolicy<usize, T>>::container_internal_element_T_85_aed8b(slot),
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn hash_of_usize_ref(this: *const Self, key: usize) -> usize {
+        HashElement_Hash_usize_1_0::call_usize(
+            &HashElement_Hash_usize_1_0::container_internal_new_T_usize_0268f(
+                *Self::hash_ref_const::<Hash<usize>>(this),
+                (*Self::common_const(this)).seed().seed(),
+            ),
+            key,
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn container_internal_hash_of_T_const_7e8ed(
+        this: *const Self,
+        slot: *mut map_slot_type<usize, T>,
+    ) -> usize {
+        hash_policy_traits::<FlatHashMapPolicy<usize, T>>::apply_HashElement_Hash_usize_1_0_ref(
+            &mut HashElement_Hash_usize_1_0::container_internal_new_T_usize_0268f(
+                *Self::hash_ref_const::<Hash<usize>>(this),
+                (*Self::common_const(this)).seed().seed(),
+            ),
+            common_policy_traits::<FlatHashMapPolicy<usize, T>>::container_internal_element_T_85_aed8b(slot),
+        )
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy>
+    container_internal_raw_hash_set_60269<FlatHashMapPolicy<*mut Isolate, __Cr_vector_a38e9<T, allocator<T>>>>
+{
+    #[inline]
+    pub unsafe fn find_mutrtcvoid_ref(
+        this: *mut Self,
+        key: *const *mut rt::c_void,
+    ) -> container_internal_raw_hash_set_iterator_4711d<
+        FlatHashMapPolicy<*mut Isolate, __Cr_vector_a38e9<T, allocator<T>>>,
+        map_slot_type<*mut Isolate, __Cr_vector_a38e9<T, allocator<T>>>,
+    > {
+        if Self::is_small(this) {
+            return Self::find_small_mutrtcvoid_ref(this, key);
+        }
+        Self::find_large_mutrtcvoid(this, std::ptr::null_mut::<rt::c_void>())
+    }
+
+    #[inline]
+    pub unsafe fn construct_Isolate_ptr_ref(
+        this: *mut Self,
+        slot: *mut map_slot_type<*mut Isolate, __Cr_vector_a38e9<T, allocator<T>>>,
+        args: *const *mut Isolate,
+        args_3: *mut __Cr_vector_a38e9<T, allocator<T>>,
+    ) {
+        let mut alloc_ =
+            allocator::<pair<*mut Isolate, __Cr_vector_a38e9<T, allocator<T>>>>::new::<i8>(*Self::char_alloc_ref(this));
+        common_policy_traits::<FlatHashMapPolicy<*mut Isolate, __Cr_vector_a38e9<T, allocator<T>>>>::construct_Isolate_ptr_ref(&raw mut alloc_, slot, args, args_3);
+    }
+
+    #[inline(always)]
+    pub unsafe fn find_small_mutrtcvoid_ref(
+        this: *mut Self,
+        key: *const *mut rt::c_void,
+    ) -> container_internal_raw_hash_set_iterator_4711d<
+        FlatHashMapPolicy<*mut Isolate, __Cr_vector_a38e9<T, allocator<T>>>,
+        map_slot_type<*mut Isolate, __Cr_vector_a38e9<T, allocator<T>>>,
+    > {
+        if Self::empty_when_small(this)
+            || !Self::equal_to_mutrtcvoid_ref(
+                this,
+                key,
+                Self::single_slot::<map_slot_type<*mut Isolate, __Cr_vector_a38e9<T, allocator<T>>>>(this),
+            )
+        {
+            Self::end::<map_slot_type<*mut Isolate, __Cr_vector_a38e9<T, allocator<T>>>>(this)
+        } else {
+            Self::single_iterator::<map_slot_type<*mut Isolate, __Cr_vector_a38e9<T, allocator<T>>>>(this)
+        }
+    }
+
+    #[inline]
+    pub unsafe fn find_large_mutrtcvoid(
+        this: *mut Self,
+        key: *mut rt::c_void,
+    ) -> container_internal_raw_hash_set_iterator_4711d<
+        FlatHashMapPolicy<*mut Isolate, __Cr_vector_a38e9<T, allocator<T>>>,
+        map_slot_type<*mut Isolate, __Cr_vector_a38e9<T, allocator<T>>>,
+    > {
+        Self::prefetch_heap_block(this);
+        let hash = Self::hash_of_mutrtcvoid_ref(this, &raw const key);
+        let cap = (*Self::common(this)).capacity();
+        let mut seq = probe(ProbeCapacity { capacity: cap }, hash);
+        let h2 = H2(hash);
+        let ctrl = Self::control(this);
+        let slot_array = Self::slot_array::<map_slot_type<*mut Isolate, __Cr_vector_a38e9<T, allocator<T>>>>(this, cap);
+        loop {
+            // Loading the group before slot prefetch decreases critical path latency.
+            let g = GroupSse2Impl::new(ctrl.add(probe_seq_16::offset(&raw const seq)));
+            PrefetchToLocalCache(slot_array.add(probe_seq_16::offset(&raw const seq)) as *const rt::c_void);
+            // Predict one iteration (common case for find-hit).
+            let mut match_ = g.Match(h2);
+            if match_.base.to_bool() {
+                loop {
+                    let offset = probe_seq_16::offset_usize(
+                        &raw const seq,
+                        match_.container_internal_op_deref_const_a6164() as usize,
+                    );
+                    if Self::equal_to_mutrtcvoid_ref(this, &raw const key, slot_array.add(offset)) {
+                        return Self::iterator_at_ptr::<map_slot_type<*mut Isolate, __Cr_vector_a38e9<T, allocator<T>>>>(
+                            this,
+                            ctrl.add(offset),
+                            slot_array.add(offset) as *mut rt::c_void,
+                        );
+                    }
+                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                        break;
+                    }
+                }
+            }
+            if g.MaskEmpty().to_bool() {
+                return Self::end::<map_slot_type<*mut Isolate, __Cr_vector_a38e9<T, allocator<T>>>>(this);
+            }
+            probe_seq_16::next(&raw mut seq);
+        }
+    }
+
+    #[inline(always)]
+    pub unsafe fn equal_to_mutrtcvoid_ref(
+        this: *const Self,
+        key: *const *mut rt::c_void,
+        slot: *mut map_slot_type<*mut Isolate, __Cr_vector_a38e9<T, allocator<T>>>,
+    ) -> bool {
+        hash_policy_traits::<FlatHashMapPolicy<*mut Isolate, __Cr_vector_a38e9<T, allocator<T>>>>::apply_EqualElement_mutrtcvoid_Eq_ref(&mut {
+            let mut v_1 = rt::room!(EqualElement_mutrtcvoid_Eq);
+            v_1.rhs = std::ptr::null_mut::<rt::c_void>();
+            _ = *Self::eq_ref_const::<HashEq_Eq<*mut Isolate>>(this);
+            v_1
+        }, common_policy_traits::<FlatHashMapPolicy<*mut Isolate, __Cr_vector_a38e9<T, allocator<T>>>>::container_internal_element_T_85_aed8b(slot))
+    }
+
+    #[inline(always)]
+    pub unsafe fn hash_of_mutrtcvoid_ref(this: *const Self, key: *const *mut rt::c_void) -> usize {
+        container_internal_HashElement_Hash_1_0_bc3d7::call_mutrtcvoid(
+            &container_internal_HashElement_Hash_1_0_bc3d7::container_internal_new_T_usize_0268f(
+                *Self::hash_ref_const::<HashEq_Hash<*mut Isolate>>(this),
+                (*Self::common_const(this)).seed().seed(),
+            ),
+            key,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn emplace_at_Isolate_ptr_ref(
+        this: *mut Self,
+        slot: *mut map_slot_type<*mut Isolate, __Cr_vector_a38e9<T, allocator<T>>>,
+        args: *const *mut Isolate,
+        args_3: *mut __Cr_vector_a38e9<T, allocator<T>>,
+    ) {
+        Self::construct_Isolate_ptr_ref(this, slot, args, args_3);
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_GetAllocPolicy_3c96b() -> *const AllocPolicy {
+        AllocPolicy::GetNormalRef_32_8_8_32()
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy, U: Copy>
+    container_internal_raw_hash_set_61e2b<
+        FlatHashMapPolicy<*mut T, U>,
+        HashEq_Hash<*mut T>,
+        HashEq_Eq<*mut T>,
+        ZoneAllocator<pair<*mut T, U>>,
+    >
+{
+    #[inline]
+    pub unsafe fn container_internal_find_T_3509_929b7(
+        this: *mut Self,
+        key: *const *mut T,
+    ) -> container_internal_raw_hash_set_iterator_992f5<
+        FlatHashMapPolicy<*mut T, U>,
+        HashEq_Hash<*mut T>,
+        HashEq_Eq<*mut T>,
+        ZoneAllocator<pair<*mut T, U>>,
+        map_slot_type<*mut T, U>,
+    > {
+        if Self::is_small(this) {
+            return Self::container_internal_find_small_T_3669_7f9df::<T>(this, key);
+        }
+        Self::container_internal_find_large_T_3676_6c5c7(this, *key)
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_find_T_const_3522_104d1(
+        this: *const Self,
+        key: *const *mut T,
+    ) -> container_internal_raw_hash_set_const_iterator_a3d47<
+        FlatHashMapPolicy<*mut T, U>,
+        HashEq_Hash<*mut T>,
+        HashEq_Eq<*mut T>,
+        ZoneAllocator<pair<*mut T, U>>,
+        map_slot_type<*mut T, U>,
+    > {
+        container_internal_raw_hash_set_const_iterator_a3d47::<
+            FlatHashMapPolicy<*mut T, U>,
+            HashEq_Hash<*mut T>,
+            HashEq_Eq<*mut T>,
+            ZoneAllocator<pair<*mut T, U>>,
+            map_slot_type<*mut T, U>,
+        >::new(Self::container_internal_find_T_3509_929b7(this as *mut Self, key))
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_contains_T_const_3528_22b05(this: *const Self, key: *const *mut T) -> bool {
+        // Here neither the iterator returned by `find()` nor `end()` can be invalid
+        // outside of potential thread-safety issues.
+        // `find()`'s return value is constructed, used, and then destructed
+        // all in this context.
+        !Self::container_internal_find_T_const_3522_104d1(this, key)
+            .unchecked_equals(Self::end_const::<map_slot_type<*mut T, U>>(this))
+    }
+
+    #[inline(always)]
+    pub unsafe fn container_internal_find_small_T_3669_7f9df<V: Copy>(
+        this: *mut Self,
+        key: *const *mut V,
+    ) -> container_internal_raw_hash_set_iterator_992f5<
+        FlatHashMapPolicy<*mut T, U>,
+        HashEq_Hash<*mut T>,
+        HashEq_Eq<*mut T>,
+        ZoneAllocator<pair<*mut T, U>>,
+        map_slot_type<*mut T, U>,
+    > {
+        if Self::empty_when_small(this)
+            || !Self::container_internal_equal_to_T_T_const_3790_6eb1f::<V>(
+                this,
+                *key,
+                Self::single_slot::<map_slot_type<*mut T, U>>(this),
+            )
+        {
+            Self::end::<map_slot_type<*mut T, U>>(this)
+        } else {
+            Self::single_iterator::<map_slot_type<*mut T, U>>(this)
+        }
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_find_large_T_3676_6c5c7(
+        this: *mut Self,
+        key: *mut T,
+    ) -> container_internal_raw_hash_set_iterator_992f5<
+        FlatHashMapPolicy<*mut T, U>,
+        HashEq_Hash<*mut T>,
+        HashEq_Eq<*mut T>,
+        ZoneAllocator<pair<*mut T, U>>,
+        map_slot_type<*mut T, U>,
+    > {
+        Self::prefetch_heap_block(this);
+        let hash = Self::container_internal_hash_of_T_const_3796_7a571(this, key);
+        let cap = (*Self::common(this)).capacity();
+        let mut seq = probe(ProbeCapacity { capacity: cap }, hash);
+        let h2 = H2(hash);
+        let ctrl = Self::control(this);
+        let slot_array = Self::slot_array::<map_slot_type<*mut T, U>>(this, cap);
+        loop {
+            // Loading the group before slot prefetch decreases critical path latency.
+            let g = GroupSse2Impl::new(ctrl.add(probe_seq_16::offset(&raw const seq)));
+            PrefetchToLocalCache(slot_array.add(probe_seq_16::offset(&raw const seq)) as *const rt::c_void);
+            // Predict one iteration (common case for find-hit).
+            let mut match_ = g.Match(h2);
+            if match_.base.to_bool() {
+                loop {
+                    let offset = probe_seq_16::offset_usize(
+                        &raw const seq,
+                        match_.container_internal_op_deref_const_a6164() as usize,
+                    );
+                    if Self::container_internal_equal_to_T_T_const_3790_6eb1f::<T>(this, key, slot_array.add(offset)) {
+                        return Self::iterator_at_ptr::<map_slot_type<*mut T, U>>(
+                            this,
+                            ctrl.add(offset),
+                            slot_array.add(offset) as *mut rt::c_void,
+                        );
+                    }
+                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                        break;
+                    }
+                }
+            }
+            if g.MaskEmpty().to_bool() {
+                return Self::end::<map_slot_type<*mut T, U>>(this);
+            }
+            probe_seq_16::next(&raw mut seq);
+        }
+    }
+
+    #[inline(always)]
+    pub unsafe fn container_internal_equal_to_T_T_const_3790_6eb1f<V: Copy>(
+        this: *const Self,
+        key: *mut V,
+        slot: *mut map_slot_type<*mut T, U>,
+    ) -> bool {
+        hash_policy_traits::<FlatHashMapPolicy<*mut T, U>>::container_internal_apply_T_T_130_9522d::<V>(
+            &mut {
+                let mut v_1 = rt::room::<EqualElement<*mut V, HashEq_Eq<*mut T>, *mut V>>();
+                v_1.rhs = key;
+                _ = *Self::eq_ref_const(this);
+                v_1
+            },
+            common_policy_traits::<FlatHashMapPolicy<*mut T, U>>::container_internal_element_T_85_aed8b(slot),
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn container_internal_hash_of_T_const_23913(
+        this: *const Self,
+        slot: *mut map_slot_type<*mut T, U>,
+    ) -> usize {
+        hash_policy_traits::<FlatHashMapPolicy<*mut T, U>>::container_internal_apply_HashElement_Hash_1_0_ref_T_130_a5fc7(&mut HashElement::<HashEq_Hash<*mut T>, true, 0>::container_internal_new_T_usize_0268f(*Self::hash_ref_const(this), (*Self::common_const(this)).seed().seed()), common_policy_traits::<FlatHashMapPolicy<*mut T, U>>::container_internal_element_T_85_aed8b(slot))
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy>
+    container_internal_raw_hash_set_61e2b<
+        FlatHashMapPolicy<OpIndex, T>,
+        Hash<OpIndex>,
+        __Cr_equal_to_7c429<OpIndex>,
+        ZoneAllocator<pair<OpIndex, T>>,
+    >
+{
+    #[inline]
+    pub unsafe fn find_OpIndex_ref_3509(
+        this: *mut Self,
+        key: *const OpIndex,
+    ) -> container_internal_raw_hash_set_iterator_992f5<
+        FlatHashMapPolicy<OpIndex, T>,
+        Hash<OpIndex>,
+        __Cr_equal_to_7c429<OpIndex>,
+        ZoneAllocator<pair<OpIndex, T>>,
+        map_slot_type<OpIndex, T>,
+    > {
+        if Self::is_small(this) {
+            return Self::find_small_OpIndex_ref(this, key);
+        }
+        Self::find_large_OpIndex(this, *key)
+    }
+
+    #[inline]
+    pub unsafe fn find_OpIndex_ref_const_3522(
+        this: *const Self,
+        key: *const OpIndex,
+    ) -> container_internal_raw_hash_set_const_iterator_a3d47<
+        FlatHashMapPolicy<OpIndex, T>,
+        Hash<OpIndex>,
+        __Cr_equal_to_7c429<OpIndex>,
+        ZoneAllocator<pair<OpIndex, T>>,
+        map_slot_type<OpIndex, T>,
+    > {
+        container_internal_raw_hash_set_const_iterator_a3d47::<
+            FlatHashMapPolicy<OpIndex, T>,
+            Hash<OpIndex>,
+            __Cr_equal_to_7c429<OpIndex>,
+            ZoneAllocator<pair<OpIndex, T>>,
+            map_slot_type<OpIndex, T>,
+        >::new(Self::find_OpIndex_ref_3509(this as *mut Self, key))
+    }
+
+    #[inline(always)]
+    pub unsafe fn find_small_OpIndex_ref(
+        this: *mut Self,
+        key: *const OpIndex,
+    ) -> container_internal_raw_hash_set_iterator_992f5<
+        FlatHashMapPolicy<OpIndex, T>,
+        Hash<OpIndex>,
+        __Cr_equal_to_7c429<OpIndex>,
+        ZoneAllocator<pair<OpIndex, T>>,
+        map_slot_type<OpIndex, T>,
+    > {
+        if Self::empty_when_small(this)
+            || !Self::equal_to_OpIndex_ref(this, *key, Self::single_slot::<map_slot_type<OpIndex, T>>(this))
+        {
+            Self::end::<map_slot_type<OpIndex, T>>(this)
+        } else {
+            Self::single_iterator::<map_slot_type<OpIndex, T>>(this)
+        }
+    }
+
+    #[inline]
+    pub unsafe fn find_large_OpIndex(
+        this: *mut Self,
+        key: OpIndex,
+    ) -> container_internal_raw_hash_set_iterator_992f5<
+        FlatHashMapPolicy<OpIndex, T>,
+        Hash<OpIndex>,
+        __Cr_equal_to_7c429<OpIndex>,
+        ZoneAllocator<pair<OpIndex, T>>,
+        map_slot_type<OpIndex, T>,
+    > {
+        Self::prefetch_heap_block(this);
+        let hash = Self::hash_of_OpIndex_ref(this, key);
+        let cap = (*Self::common(this)).capacity();
+        let mut seq = probe(ProbeCapacity { capacity: cap }, hash);
+        let h2 = H2(hash);
+        let ctrl = Self::control(this);
+        let slot_array = Self::slot_array::<map_slot_type<OpIndex, T>>(this, cap);
+        loop {
+            // Loading the group before slot prefetch decreases critical path latency.
+            let g = GroupSse2Impl::new(ctrl.add(probe_seq_16::offset(&raw const seq)));
+            PrefetchToLocalCache(slot_array.add(probe_seq_16::offset(&raw const seq)) as *const rt::c_void);
+            // Predict one iteration (common case for find-hit).
+            let mut match_ = g.Match(h2);
+            if match_.base.to_bool() {
+                loop {
+                    let offset = probe_seq_16::offset_usize(
+                        &raw const seq,
+                        match_.container_internal_op_deref_const_a6164() as usize,
+                    );
+                    if Self::equal_to_OpIndex_ref(this, key, slot_array.add(offset)) {
+                        return Self::iterator_at_ptr::<map_slot_type<OpIndex, T>>(
+                            this,
+                            ctrl.add(offset),
+                            slot_array.add(offset) as *mut rt::c_void,
+                        );
+                    }
+                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                        break;
+                    }
+                }
+            }
+            if g.MaskEmpty().to_bool() {
+                return Self::end::<map_slot_type<OpIndex, T>>(this);
+            }
+            probe_seq_16::next(&raw mut seq);
+        }
+    }
+
+    #[inline(always)]
+    pub unsafe fn equal_to_OpIndex_ref(this: *const Self, key: OpIndex, slot: *mut map_slot_type<OpIndex, T>) -> bool {
+        hash_policy_traits::<FlatHashMapPolicy<OpIndex, T>>::apply_EqualElement_OpIndex_equal_to_OpIndex_ref(
+            &mut {
+                let mut v_1 = rt::room!(EqualElement_OpIndex_equal_to_OpIndex);
+                v_1.rhs = key;
+                _ = *Self::eq_ref_const(this);
+                v_1
+            },
+            common_policy_traits::<FlatHashMapPolicy<OpIndex, T>>::container_internal_element_T_85_aed8b(slot),
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn hash_of_OpIndex_ref(this: *const Self, key: OpIndex) -> usize {
+        HashElement_Hash_OpIndex_1_0::call_OpIndex(
+            &HashElement_Hash_OpIndex_1_0::container_internal_new_T_usize_0268f(
+                *Self::hash_ref_const(this),
+                (*Self::common_const(this)).seed().seed(),
+            ),
+            key,
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn container_internal_hash_of_T_const_78805(
+        this: *const Self,
+        slot: *mut map_slot_type<OpIndex, T>,
+    ) -> usize {
+        hash_policy_traits::<FlatHashMapPolicy<OpIndex, T>>::apply_HashElement_Hash_OpIndex_1_0_ref(
+            &mut HashElement_Hash_OpIndex_1_0::container_internal_new_T_usize_0268f(
+                *Self::hash_ref_const(this),
+                (*Self::common_const(this)).seed().seed(),
+            ),
+            common_policy_traits::<FlatHashMapPolicy<OpIndex, T>>::container_internal_element_T_85_aed8b(slot),
+        )
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy> container_internal_raw_hash_set_60269<FlatHashSetPolicy<*const T>> {
+    #[inline]
+    pub unsafe fn container_internal_find_T_3509_115fd(
+        this: *mut Self,
+        key: *const *const T,
+    ) -> container_internal_raw_hash_set_iterator_4711d<FlatHashSetPolicy<*const T>, *const T> {
+        if Self::is_small(this) {
+            return Self::container_internal_find_small_T_3669_a0469(this, key);
+        }
+        Self::container_internal_find_large_T_3676_992b9(this, *key)
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_find_T_3509_8d6e1(
+        this: *mut Self,
+        key: *const *mut T,
+    ) -> container_internal_raw_hash_set_iterator_4711d<FlatHashSetPolicy<*const T>, *const T> {
+        if Self::is_small(this) {
+            return Self::container_internal_find_small_T_3669_c732d(this, key);
+        }
+        Self::container_internal_find_large_T_3676_4b121(this, *key)
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_find_T_const_3522_c943d(
+        this: *const Self,
+        key: *const *const T,
+    ) -> container_internal_raw_hash_set_const_iterator_3b3d9<FlatHashSetPolicy<*const T>, *const T> {
+        container_internal_raw_hash_set_const_iterator_3b3d9::<FlatHashSetPolicy<*const T>, *const T>::new(
+            Self::container_internal_find_T_3509_115fd(this as *mut Self, key),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_construct_T_T_3650_f19c3(this: *mut Self, slot: *mut *const T, args: *mut T) {
+        let mut alloc_ = allocator::<*const T>::new::<i8>(*Self::char_alloc_ref(this));
+        common_policy_traits::<FlatHashSetPolicy<*const T>>::container_internal_construct_T_T_T_52_5e711(
+            &raw mut alloc_,
+            slot,
+            args,
+        );
+    }
+
+    #[inline(always)]
+    pub unsafe fn container_internal_find_small_T_3669_a0469(
+        this: *mut Self,
+        key: *const *const T,
+    ) -> container_internal_raw_hash_set_iterator_4711d<FlatHashSetPolicy<*const T>, *const T> {
+        if Self::empty_when_small(this)
+            || !{
+                let a_2 = Self::single_slot::<*const T>(this);
+                Self::container_internal_equal_to_T_T_const_3790_126b3(this, *key, a_2)
+            }
+        {
+            Self::end::<*const T>(this)
+        } else {
+            Self::single_iterator::<*const T>(this)
+        }
+    }
+
+    #[inline(always)]
+    pub unsafe fn container_internal_find_small_T_3669_c732d(
+        this: *mut Self,
+        key: *const *mut T,
+    ) -> container_internal_raw_hash_set_iterator_4711d<FlatHashSetPolicy<*const T>, *const T> {
+        if Self::empty_when_small(this)
+            || !{
+                let a_2 = Self::single_slot::<*const T>(this);
+                Self::container_internal_equal_to_T_T_const_3790_cf8cd(this, *key, a_2)
+            }
+        {
+            Self::end::<*const T>(this)
+        } else {
+            Self::single_iterator::<*const T>(this)
+        }
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_find_large_T_3676_992b9(
+        this: *mut Self,
+        key: *const T,
+    ) -> container_internal_raw_hash_set_iterator_4711d<FlatHashSetPolicy<*const T>, *const T> {
+        Self::prefetch_heap_block(this);
+        let hash = Self::container_internal_hash_of_T_const_3796_c7cc5::<T>(this, key);
+        let cap = (*Self::common(this)).capacity();
+        let mut seq = probe(ProbeCapacity { capacity: cap }, hash);
+        let h2 = H2(hash);
+        let ctrl = Self::control(this);
+        let slot_array = Self::slot_array::<*const T>(this, cap);
+        loop {
+            // Loading the group before slot prefetch decreases critical path latency.
+            let g = GroupSse2Impl::new(ctrl.add(probe_seq_16::offset(&raw const seq)));
+            PrefetchToLocalCache(slot_array.add(probe_seq_16::offset(&raw const seq)) as *const rt::c_void);
+            // Predict one iteration (common case for find-hit).
+            let mut match_ = g.Match(h2);
+            if match_.base.to_bool() {
+                loop {
+                    let offset = probe_seq_16::offset_usize(
+                        &raw const seq,
+                        match_.container_internal_op_deref_const_a6164() as usize,
+                    );
+                    if Self::container_internal_equal_to_T_T_const_3790_126b3(this, key, slot_array.add(offset)) {
+                        return Self::iterator_at_ptr::<*const T>(
+                            this,
+                            ctrl.add(offset),
+                            slot_array.add(offset) as *mut rt::c_void,
+                        );
+                    }
+                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                        break;
+                    }
+                }
+            }
+            if g.MaskEmpty().to_bool() {
+                return Self::end::<*const T>(this);
+            }
+            probe_seq_16::next(&raw mut seq);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_find_large_T_3676_4b121(
+        this: *mut Self,
+        key: *mut T,
+    ) -> container_internal_raw_hash_set_iterator_4711d<FlatHashSetPolicy<*const T>, *const T> {
+        Self::prefetch_heap_block(this);
+        let hash = Self::container_internal_hash_of_T_const_3796_c4c1b::<T, *const T>(this, key);
+        let cap = (*Self::common(this)).capacity();
+        let mut seq = probe(ProbeCapacity { capacity: cap }, hash);
+        let h2 = H2(hash);
+        let ctrl = Self::control(this);
+        let slot_array = Self::slot_array::<*const T>(this, cap);
+        loop {
+            // Loading the group before slot prefetch decreases critical path latency.
+            let g = GroupSse2Impl::new(ctrl.add(probe_seq_16::offset(&raw const seq)));
+            PrefetchToLocalCache(slot_array.add(probe_seq_16::offset(&raw const seq)) as *const rt::c_void);
+            // Predict one iteration (common case for find-hit).
+            let mut match_ = g.Match(h2);
+            if match_.base.to_bool() {
+                loop {
+                    let offset = probe_seq_16::offset_usize(
+                        &raw const seq,
+                        match_.container_internal_op_deref_const_a6164() as usize,
+                    );
+                    if Self::container_internal_equal_to_T_T_const_3790_cf8cd(this, key, slot_array.add(offset)) {
+                        return Self::iterator_at_ptr::<*const T>(
+                            this,
+                            ctrl.add(offset),
+                            slot_array.add(offset) as *mut rt::c_void,
+                        );
+                    }
+                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                        break;
+                    }
+                }
+            }
+            if g.MaskEmpty().to_bool() {
+                return Self::end::<*const T>(this);
+            }
+            probe_seq_16::next(&raw mut seq);
+        }
+    }
+
+    #[inline(always)]
+    pub unsafe fn container_internal_equal_to_T_T_const_3790_126b3(
+        this: *const Self,
+        key: *const T,
+        slot: *mut *const T,
+    ) -> bool {
+        hash_policy_traits::<FlatHashSetPolicy<*const T>>::container_internal_apply_T_T_130_c9657(
+            &mut {
+                let mut v_1 = rt::room::<EqualElement<*const T, HashEq_Eq<*const T>, *const T>>();
+                v_1.rhs = key;
+                _ = *Self::eq_ref_const::<HashEq_Eq<*const T>>(this);
+                v_1
+            },
+            common_policy_traits::<FlatHashSetPolicy<*const T>>::container_internal_element_T_85_c9d7d(slot),
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn container_internal_equal_to_T_T_const_3790_cf8cd(
+        this: *const Self,
+        key: *mut T,
+        slot: *mut *const T,
+    ) -> bool {
+        hash_policy_traits::<FlatHashSetPolicy<*const T>>::container_internal_apply_T_T_130_218a7(
+            &mut {
+                let mut v_1 = rt::room::<EqualElement<*mut T, HashEq_Eq<*const T>, *mut T>>();
+                v_1.rhs = key;
+                _ = *Self::eq_ref_const::<HashEq_Eq<*const T>>(this);
+                v_1
+            },
+            common_policy_traits::<FlatHashSetPolicy<*const T>>::container_internal_element_T_85_c9d7d(slot),
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn container_internal_hash_of_T_const_5054d(this: *const Self, slot: *mut *const T) -> usize {
+        hash_policy_traits::<FlatHashSetPolicy<*const T>>::container_internal_apply_HashElement_Hash_1_0_ref_T_130_67ee9(
+            &mut HashElement::<HashEq_Hash<*const T>, true, 0>::container_internal_new_T_usize_0268f(
+                *Self::hash_ref_const::<HashEq_Hash<*const T>>(this),
+                (*Self::common_const(this)).seed().seed(),
+            ),
+            common_policy_traits::<FlatHashSetPolicy<*const T>>::container_internal_element_T_85_c9d7d(slot),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_emplace_at_T_T_4063_318f5(this: *mut Self, slot: *mut *const T, args: *mut T) {
+        Self::container_internal_construct_T_T_3650_f19c3(this, slot, args);
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy>
+    container_internal_raw_hash_set_61e2b<
+        FlatHashSetPolicy<*mut T>,
+        HashEq_Hash<*mut T>,
+        HashEq_Eq<*mut T>,
+        ZoneAllocator<*mut T>,
+    >
+{
+    #[inline]
+    pub unsafe fn container_internal_find_T_3509_d5f53(
+        this: *mut Self,
+        key: *const *mut T,
+    ) -> container_internal_raw_hash_set_iterator_992f5<
+        FlatHashSetPolicy<*mut T>,
+        HashEq_Hash<*mut T>,
+        HashEq_Eq<*mut T>,
+        ZoneAllocator<*mut T>,
+        *mut T,
+    > {
+        if Self::is_small(this) {
+            return Self::container_internal_find_small_T_3669_13fd1(this, key);
+        }
+        Self::container_internal_find_large_T_3676_72f5f(this, *key)
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_find_T_const_3522_5a515(
+        this: *const Self,
+        key: *const *mut T,
+    ) -> container_internal_raw_hash_set_const_iterator_a3d47<
+        FlatHashSetPolicy<*mut T>,
+        HashEq_Hash<*mut T>,
+        HashEq_Eq<*mut T>,
+        ZoneAllocator<*mut T>,
+        *mut T,
+    > {
+        container_internal_raw_hash_set_const_iterator_a3d47::<
+            FlatHashSetPolicy<*mut T>,
+            HashEq_Hash<*mut T>,
+            HashEq_Eq<*mut T>,
+            ZoneAllocator<*mut T>,
+            *mut T,
+        >::new(Self::container_internal_find_T_3509_d5f53(this as *mut Self, key))
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_contains_T_const_3528_f9af7(this: *const Self, key: *const *mut T) -> bool {
+        // Here neither the iterator returned by `find()` nor `end()` can be invalid
+        // outside of potential thread-safety issues.
+        // `find()`'s return value is constructed, used, and then destructed
+        // all in this context.
+        !Self::container_internal_find_T_const_3522_5a515(this, key).unchecked_equals(Self::end_const::<*mut T>(this))
+    }
+
+    #[inline(always)]
+    pub unsafe fn container_internal_find_small_T_3669_13fd1(
+        this: *mut Self,
+        key: *const *mut T,
+    ) -> container_internal_raw_hash_set_iterator_992f5<
+        FlatHashSetPolicy<*mut T>,
+        HashEq_Hash<*mut T>,
+        HashEq_Eq<*mut T>,
+        ZoneAllocator<*mut T>,
+        *mut T,
+    > {
+        if Self::empty_when_small(this)
+            || !Self::container_internal_equal_to_T_T_const_3790_d42bd::<T>(
+                this,
+                *key,
+                Self::single_slot::<*mut T>(this),
+            )
+        {
+            Self::end::<*mut T>(this)
+        } else {
+            Self::single_iterator::<*mut T>(this)
+        }
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_find_large_T_3676_72f5f(
+        this: *mut Self,
+        key: *mut T,
+    ) -> container_internal_raw_hash_set_iterator_992f5<
+        FlatHashSetPolicy<*mut T>,
+        HashEq_Hash<*mut T>,
+        HashEq_Eq<*mut T>,
+        ZoneAllocator<*mut T>,
+        *mut T,
+    > {
+        Self::prefetch_heap_block(this);
+        let hash = Self::container_internal_hash_of_T_const_3796_7a571(this, key);
+        let cap = (*Self::common(this)).capacity();
+        let mut seq = probe(ProbeCapacity { capacity: cap }, hash);
+        let h2 = H2(hash);
+        let ctrl = Self::control(this);
+        let slot_array = Self::slot_array::<*mut T>(this, cap);
+        loop {
+            // Loading the group before slot prefetch decreases critical path latency.
+            let g = GroupSse2Impl::new(ctrl.add(probe_seq_16::offset(&raw const seq)));
+            PrefetchToLocalCache(slot_array.add(probe_seq_16::offset(&raw const seq)) as *const rt::c_void);
+            // Predict one iteration (common case for find-hit).
+            let mut match_ = g.Match(h2);
+            if match_.base.to_bool() {
+                loop {
+                    let offset = probe_seq_16::offset_usize(
+                        &raw const seq,
+                        match_.container_internal_op_deref_const_a6164() as usize,
+                    );
+                    if Self::container_internal_equal_to_T_T_const_3790_d42bd::<T>(this, key, slot_array.add(offset)) {
+                        return Self::iterator_at_ptr::<*mut T>(
+                            this,
+                            ctrl.add(offset),
+                            slot_array.add(offset) as *mut rt::c_void,
+                        );
+                    }
+                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                        break;
+                    }
+                }
+            }
+            if g.MaskEmpty().to_bool() {
+                return Self::end::<*mut T>(this);
+            }
+            probe_seq_16::next(&raw mut seq);
+        }
+    }
+
+    #[inline(always)]
+    pub unsafe fn container_internal_equal_to_T_T_const_3790_d42bd<U: Copy>(
+        this: *const Self,
+        key: *mut U,
+        slot: *mut *mut T,
+    ) -> bool {
+        hash_policy_traits::<FlatHashSetPolicy<*mut T>>::container_internal_apply_T_T_130_e3761::<U>(
+            &mut {
+                let mut v_1 = rt::room::<EqualElement<*mut U, HashEq_Eq<*mut T>, *mut U>>();
+                v_1.rhs = key;
+                _ = *Self::eq_ref_const(this);
+                v_1
+            },
+            common_policy_traits::<FlatHashSetPolicy<*mut T>>::container_internal_element_T_85_c9d7d(slot),
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn container_internal_hash_of_T_const_043b9(this: *const Self, slot: *mut *mut T) -> usize {
+        hash_policy_traits::<FlatHashSetPolicy<*mut T>>::container_internal_apply_HashElement_Hash_1_0_ref_T_130_c985d(
+            &mut HashElement::<HashEq_Hash<*mut T>, true, 0>::container_internal_new_T_usize_0268f(
+                *Self::hash_ref_const(this),
+                (*Self::common_const(this)).seed().seed(),
+            ),
+            common_policy_traits::<FlatHashSetPolicy<*mut T>>::container_internal_element_T_85_c9d7d(slot),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_GetAllocPolicy_b3e4d() -> *const AllocPolicy { AllocPolicy::GetRef() }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct container_internal_raw_hash_set_EmplaceDecomposable_fa565<Policy> {
+    pub s: *mut container_internal_raw_hash_set_60269<Policy>,
+    pub _of: std::marker::PhantomData<Policy>,
+}
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_3842_EmplaceDecomposable = container_internal_raw_hash_set_EmplaceDecomposable_fa565<
+    FlatHashMapPolicy<*const HeapObjectHeader, TraceDescriptor>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_cc36_EmplaceDecomposable = container_internal_raw_hash_set_EmplaceDecomposable_fa565<
+    FlatHashMapPolicy<*const HeapObjectHeader, CppGraphBuilderImpl_WrapperInfo>,
+>;
+
+#[cfg(feature = "v8")]
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct container_internal_raw_hash_set_EmplaceDecomposable_ae273<Policy, Params0, Params1, Params2> {
+    pub s: *mut container_internal_raw_hash_set_61e2b<Policy, Params0, Params1, Params2>,
+    pub _of: std::marker::PhantomData<(Policy, Params0, Params1, Params2)>,
+}
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_6822_EmplaceDecomposable = container_internal_raw_hash_set_EmplaceDecomposable_ae273<
+    FlatHashMapPolicy<*const AstRawString, i32>,
+    HashEq_Hash<*const AstRawString>,
+    HashEq_Eq<*const AstRawString>,
+    ZoneAllocator_pair_const_AstRawString_ptr_i32,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_026a_EmplaceDecomposable = container_internal_raw_hash_set_EmplaceDecomposable_ae273<
+    FlatHashMapPolicy<*const Instruction, SourcePosition>,
+    HashEq_Hash<*const Instruction>,
+    HashEq_Eq<*const Instruction>,
+    ZoneAllocator_3628,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_8a71_EmplaceDecomposable = container_internal_raw_hash_set_EmplaceDecomposable_fa565<
+    FlatHashMapPolicy<*const NodeBase, MaglevGraphLabeller_NodeInfo>,
+>;
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct container_internal_raw_hash_set_EmplaceDecomposable_08abf<Policy, Params0> {
+    pub s: *mut container_internal_raw_hash_set_5da91<Policy, Params0>,
+    pub _of: std::marker::PhantomData<(Policy, Params0)>,
+}
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_1302_EmplaceDecomposable = container_internal_raw_hash_set_EmplaceDecomposable_08abf<
+    FlatHashMapPolicy<*mut BasePage, isize>,
+    hash<*mut BasePage>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_78a6_EmplaceDecomposable = container_internal_raw_hash_set_EmplaceDecomposable_ae273<
+    FlatHashMapPolicy_i32_2a0c,
+    Hash<i32>,
+    __Cr_equal_to_7c429<i32>,
+    ZoneAllocator<pair_const_i32_9ae8>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_3816_EmplaceDecomposable =
+    container_internal_raw_hash_set_EmplaceDecomposable_fa565<FlatHashMapPolicy<i32, *mut HeapEntry>>;
+
+#[cfg(feature = "unittests")]
+pub type raw_hash_set_FlatHashMapPolicy_State_ptr_i32_EmplaceDecomposable =
+    container_internal_raw_hash_set_EmplaceDecomposable_fa565<FlatHashMapPolicy<*mut DFA_State, i32>>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_8904_EmplaceDecomposable = container_internal_raw_hash_set_EmplaceDecomposable_ae273<
+    FlatHashMapPolicy_pair_OpIndex_i32_b5c0,
+    Hash_pair_OpIndex_i32,
+    equal_to_pair_OpIndex_i32,
+    ZoneAllocator<pair_1028>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_c8d2_EmplaceDecomposable = container_internal_raw_hash_set_EmplaceDecomposable_ae273<
+    FlatHashMapPolicy<u32, u32>,
+    Hash<u32>,
+    __Cr_equal_to_7c429<u32>,
+    ZoneAllocator_pair_const_u32_u32,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_84ce_EmplaceDecomposable =
+    container_internal_raw_hash_set_EmplaceDecomposable_fa565<FlatHashMapPolicy<u32, *mut HeapEntry>>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_1ad9_EmplaceDecomposable = container_internal_raw_hash_set_EmplaceDecomposable_fa565<
+    FlatHashMapPolicy<u32, RegallocBlockInfo_RegallocLoopInfo>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_6dd8_EmplaceDecomposable = container_internal_raw_hash_set_EmplaceDecomposable_fa565<
+    FlatHashMapPolicy<*mut Isolate, vector_PooledVirtualMemory>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_1bc9_EmplaceDecomposable =
+    container_internal_raw_hash_set_EmplaceDecomposable_fa565<FlatHashMapPolicy<*mut Isolate, vector_PooledPage>>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_2e8c_EmplaceDecomposable = container_internal_raw_hash_set_EmplaceDecomposable_08abf<
+    FlatHashMapPolicy<*mut MutablePage, unique_ptr_TypedSlots>,
+    hash_MutablePage_ptr,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_acbb_EmplaceDecomposable =
+    container_internal_raw_hash_set_EmplaceDecomposable_fa565<FlatHashMapPolicy<WasmCodePointer, u32>>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_8d60_EmplaceDecomposable = container_internal_raw_hash_set_EmplaceDecomposable_ae273<
+    FlatHashMapPolicy<*mut Block, TurboshaftGraphBuildingInterface_BlockPhis>,
+    HashEq_Hash<*mut Block>,
+    HashEq_Eq<*mut Block>,
+    ZoneAllocator_pair_const_Block_ptr_BlockPhis,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_795e_EmplaceDecomposable = container_internal_raw_hash_set_EmplaceDecomposable_ae273<
+    FlatHashMapPolicy<MemoryAddress, turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776>,
+    Hash<MemoryAddress>,
+    __Cr_equal_to_7c429<MemoryAddress>,
+    ZoneAllocator_93c7,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_5e65_EmplaceDecomposable = container_internal_raw_hash_set_EmplaceDecomposable_ae273<
+    FlatHashMapPolicy<OpIndex, BaseData>,
+    Hash<OpIndex>,
+    __Cr_equal_to_7c429<OpIndex>,
+    internal_ZoneAllocator_pair_const_OpIndex_BaseData_9e3c9,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_8f82_EmplaceDecomposable = container_internal_raw_hash_set_EmplaceDecomposable_ae273<
+    FlatHashMapPolicy<OpIndex, BlockIndex>,
+    Hash<OpIndex>,
+    __Cr_equal_to_7c429<OpIndex>,
+    ZoneAllocator_pair_const_OpIndex_BlockIndex,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_f65d_EmplaceDecomposable = container_internal_raw_hash_set_EmplaceDecomposable_ae273<
+    FlatHashMapPolicy<OpIndex, SnapshotTableKey_bool_NoKeyData>,
+    Hash<OpIndex>,
+    __Cr_equal_to_7c429<OpIndex>,
+    ZoneAllocator_5e4d,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_6103_EmplaceDecomposable = container_internal_raw_hash_set_EmplaceDecomposable_ae273<
+    FlatHashMapPolicy<OpIndex, SnapshotTableKey_MapMaskAndOr_NoKeyData>,
+    Hash<OpIndex>,
+    __Cr_equal_to_7c429<OpIndex>,
+    ZoneAllocator_9cbb,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_66dd_EmplaceDecomposable = container_internal_raw_hash_set_EmplaceDecomposable_ae273<
+    FlatHashMapPolicy<OpIndex, SnapshotTableKey_ValueType_NoKeyData>,
+    Hash<OpIndex>,
+    __Cr_equal_to_7c429<OpIndex>,
+    ZoneAllocator_6244,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_4d9d_EmplaceDecomposable = container_internal_raw_hash_set_EmplaceDecomposable_ae273<
+    FlatHashMapPolicy_V_String__6c52,
+    Hash<V<String_>>,
+    __Cr_equal_to_7c429<V<String_>>,
+    ZoneAllocator<pair_const_V_String__c781>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_687d_EmplaceDecomposable = container_internal_raw_hash_set_EmplaceDecomposable_ae273<
+    FlatHashMapPolicy_DeoptFrame_ptr_pair_Register_i32,
+    HashEq_Hash<*mut DeoptFrame>,
+    HashEq_Eq<*mut DeoptFrame>,
+    ZoneAllocator<pair_DeoptFrame_ptr_pair_Register_i32>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_872d_EmplaceDecomposable = container_internal_raw_hash_set_EmplaceDecomposable_ae273<
+    FlatHashMapPolicy<*mut InlinedAllocation, CandidateStatus>,
+    HashEq_Hash<*mut InlinedAllocation>,
+    HashEq_Eq<*mut InlinedAllocation>,
+    ZoneAllocator_1b93,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_fabf_EmplaceDecomposable = container_internal_raw_hash_set_EmplaceDecomposable_ae273<
+    FlatHashMapPolicy<ObjectField, Key>,
+    Hash<ObjectField>,
+    __Cr_equal_to_7c429<ObjectField>,
+    ZoneAllocator_pair_const_ObjectField_Key,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_f401_EmplaceDecomposable = container_internal_raw_hash_set_EmplaceDecomposable_ae273<
+    FlatHashMapPolicy<*mut ValueNode, isize>,
+    HashEq_Hash<*mut ValueNode>,
+    HashEq_Eq<*mut ValueNode>,
+    ZoneAllocator_pair_const_ValueNode_ptr_isize,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_b329_EmplaceDecomposable = container_internal_raw_hash_set_EmplaceDecomposable_ae273<
+    FlatHashMapPolicy<*mut ValueNode, *mut BasicBlock>,
+    HashEq_Hash<*mut ValueNode>,
+    HashEq_Eq<*mut ValueNode>,
+    ZoneAllocator_40c4,
+>;
+
+#[cfg(feature = "unittests")]
+pub type raw_hash_set_2a54_EmplaceDecomposable =
+    container_internal_raw_hash_set_EmplaceDecomposable_fa565<FlatHashSetPolicy<DictionaryEntry<string>>>;
+
+#[cfg(feature = "unittests")]
+pub type raw_hash_set_9456_EmplaceDecomposable =
+    container_internal_raw_hash_set_EmplaceDecomposable_fa565<FlatHashSetPolicy<DictionaryEntry<vector_i32>>>;
+
+#[cfg(feature = "unittests")]
+pub type raw_hash_set_939e_EmplaceDecomposable =
+    container_internal_raw_hash_set_EmplaceDecomposable_fa565<FlatHashSetPolicy<DictionaryEntry<vector_JsType>>>;
+
+#[cfg(feature = "unittests")]
+pub type raw_hash_set_ea0c_EmplaceDecomposable =
+    container_internal_raw_hash_set_EmplaceDecomposable_fa565<FlatHashSetPolicy<DictionaryEntry<vector_u16>>>;
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct container_internal_raw_hash_set_EmplaceDecomposable_88c13<Policy, Params0, Params1> {
+    pub s: *mut container_internal_raw_hash_set_7fdff<Policy, Params0, Params1>,
+    pub _of: std::marker::PhantomData<(Policy, Params0, Params1)>,
+}
+
+#[cfg(feature = "unittests")]
+pub type raw_hash_set_3b56_EmplaceDecomposable = container_internal_raw_hash_set_EmplaceDecomposable_88c13<
+    FlatHashSetPolicy<*mut DFA_State>,
+    DFA_StateHash,
+    DFA_StateEqual,
+>;
+
+#[cfg(feature = "unittests")]
+pub type raw_hash_set_dc7d_EmplaceDecomposable = container_internal_raw_hash_set_EmplaceDecomposable_88c13<
+    FlatHashSetPolicy<*mut Prefilter>,
+    PrefilterTree_PrefilterHash,
+    PrefilterTree_PrefilterEqual,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_1128_EmplaceDecomposable = container_internal_raw_hash_set_EmplaceDecomposable_ae273<
+    FlatHashSetPolicy<u32>,
+    Hash<u32>,
+    __Cr_equal_to_7c429<u32>,
+    ZoneAllocator<u32>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_2ab8_EmplaceDecomposable = container_internal_raw_hash_set_EmplaceDecomposable_88c13<
+    FlatHashSetPolicy<internal_Tagged_c3d49<String_, Tagged_HeapObject>>,
+    Object_Hasher,
+    Object_KeyEqualSafe,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_9600_EmplaceDecomposable = container_internal_raw_hash_set_EmplaceDecomposable_88c13<
+    FlatHashSetPolicy_f50e,
+    Object_Hasher,
+    Object_KeyEqualSafe,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_3a4d_EmplaceDecomposable = container_internal_raw_hash_set_EmplaceDecomposable_ae273<
+    FlatHashSetPolicy<V<None_>>,
+    Hash<V<None_>>,
+    __Cr_equal_to_7c429<V<None_>>,
+    ZoneAllocator<V<None_>>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_4215_EmplaceDecomposable = container_internal_raw_hash_set_EmplaceDecomposable_ae273<
+    FlatHashSetPolicy<*mut BasicBlock>,
+    HashEq_Hash<*mut BasicBlock>,
+    HashEq_Eq<*mut BasicBlock>,
+    ZoneAllocator<*mut BasicBlock>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_4141_EmplaceDecomposable = container_internal_raw_hash_set_EmplaceDecomposable_ae273<
+    FlatHashSetPolicy<*mut DeoptFrame>,
+    HashEq_Hash<*mut DeoptFrame>,
+    HashEq_Eq<*mut DeoptFrame>,
+    ZoneAllocator<*mut DeoptFrame>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_7646_EmplaceDecomposable = container_internal_raw_hash_set_EmplaceDecomposable_ae273<
+    FlatHashSetPolicy<*mut Phi>,
+    HashEq_Hash<*mut Phi>,
+    HashEq_Eq<*mut Phi>,
+    ZoneAllocator<*mut Phi>,
+>;
+
+#[cfg(feature = "v8")]
+pub type raw_hash_set_80a2_EmplaceDecomposable = container_internal_raw_hash_set_EmplaceDecomposable_ae273<
+    FlatHashSetPolicy<*mut ValueNode>,
+    HashEq_Hash<*mut ValueNode>,
+    HashEq_Eq<*mut ValueNode>,
+    ZoneAllocator<*mut ValueNode>,
+>;
+
+#[cfg(feature = "torque_base")]
+pub type raw_hash_set_NodeHashSetPolicy_Item_hash_Item_EmplaceDecomposable =
+    container_internal_raw_hash_set_EmplaceDecomposable_08abf<NodeHashSetPolicy_Item, hash<Item>>;
+
+#[cfg(feature = "v8")]
+impl<T: Copy, Args1: Copy> container_internal_raw_hash_set_60269<FlatHashMapPolicy<T, Args1>> {
+    #[inline]
+    pub unsafe fn container_internal_construct_T_T_T_3650_10f45(
+        this: *mut Self,
+        slot: *mut map_slot_type<T, Args1>,
+        args: *const T,
+        args_3: *mut Args1,
+    ) {
+        let mut alloc_ = allocator::<pair<T, Args1>>::new::<i8>(*Self::char_alloc_ref(this));
+        common_policy_traits::<FlatHashMapPolicy<T, Args1>>::container_internal_construct_T_T_T_T_52_139b9(
+            &raw mut alloc_,
+            slot,
+            args,
+            args_3,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_emplace_at_T_T_T_4063_619b5(
+        this: *mut Self,
+        slot: *mut map_slot_type<T, Args1>,
+        args: *const T,
+        args_3: *mut Args1,
+    ) {
+        Self::container_internal_construct_T_T_T_3650_10f45(this, slot, args, args_3);
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy, U: Copy, Params0: Copy, Params1: Copy>
+    container_internal_raw_hash_set_61e2b<FlatHashMapPolicy<T, U>, Params0, Params1, ZoneAllocator<pair<T, U>>>
+{
+    #[inline]
+    pub unsafe fn construct_T(this: *mut Self, slot: *mut map_slot_type<T, U>, args: *mut T, args_3: *mut U) {
+        let mut alloc_ = ZoneAllocator::<pair<T, U>>::new_T::<i8>(*Self::char_alloc_ref(this));
+        common_policy_traits::<FlatHashMapPolicy<T, U>>::container_internal_construct_T_T_T_T_52_6323d(
+            &raw mut alloc_,
+            slot,
+            args,
+            args_3,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_transfer_T_T_ce0eb<const N: bool>(
+        this: *mut Self,
+        to: *mut map_slot_type<T, U>,
+        from: *mut map_slot_type<T, U>,
+    ) {
+        let mut alloc_ = ZoneAllocator::<pair<T, U>>::new_T::<i8>(*Self::char_alloc_ref(this));
+        common_policy_traits::<FlatHashMapPolicy<T, U>>::container_internal_transfer_T_T_T_76_f04e5::<pair<T, U>, N>(
+            &raw mut alloc_,
+            to,
+            from,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn emplace_at_T(this: *mut Self, slot: *mut map_slot_type<T, U>, args: *mut T, args_3: *mut U) {
+        Self::construct_T(this, slot, args, args_3);
+    }
+
+    #[inline]
+    pub unsafe fn unchecked_deref(
+        it: container_internal_raw_hash_set_iterator_992f5<
+            FlatHashMapPolicy<T, U>,
+            Params0,
+            Params1,
+            ZoneAllocator<pair<T, U>>,
+            map_slot_type<T, U>,
+        >,
+    ) -> *mut pair<T, U> {
+        it.container_internal_unchecked_deref_const_e2db5()
+    }
+
+    #[inline]
+    pub unsafe fn unchecked_equals(
+        a: container_internal_raw_hash_set_iterator_992f5<
+            FlatHashMapPolicy<T, U>,
+            Params0,
+            Params1,
+            ZoneAllocator<pair<T, U>>,
+            map_slot_type<T, U>,
+        >,
+        b: container_internal_raw_hash_set_iterator_992f5<
+            FlatHashMapPolicy<T, U>,
+            Params0,
+            Params1,
+            ZoneAllocator<pair<T, U>>,
+            map_slot_type<T, U>,
+        >,
+    ) -> bool {
+        a.unchecked_equals(b)
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy, U: Copy> container_internal_raw_hash_set_60269<FlatHashMapPolicy<T, __Cr_vector_a38e9<U, allocator<U>>>> {
+    #[inline]
+    pub unsafe fn construct_piecewise_construct_t_ref(
+        this: *mut Self,
+        slot: *mut map_slot_type<T, __Cr_vector_a38e9<U, allocator<U>>>,
+        args: *const piecewise_construct_t,
+        args_3: *mut __Cr_tuple_39ed7<*const T>,
+        args_4: *mut __Cr_tuple_ae173,
+    ) {
+        let mut alloc_ =
+            allocator::<pair<T, __Cr_vector_a38e9<U, allocator<U>>>>::new::<i8>(*Self::char_alloc_ref(this));
+        common_policy_traits::<FlatHashMapPolicy<T, __Cr_vector_a38e9<U, allocator<U>>>>::container_internal_construct_T_T_piecewise_construct_t_ref_T_tuple_ref_52_4255f(&raw mut alloc_, slot, args, args_3, args_4);
+    }
+
+    #[inline]
+    pub unsafe fn emplace_at_piecewise_construct_t_ref(
+        this: *mut Self,
+        slot: *mut map_slot_type<T, __Cr_vector_a38e9<U, allocator<U>>>,
+        args: *const piecewise_construct_t,
+        args_3: *mut __Cr_tuple_39ed7<*const T>,
+        args_4: *mut __Cr_tuple_ae173,
+    ) {
+        Self::construct_piecewise_construct_t_ref(this, slot, args, args_3, args_4);
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy, U: Copy, Params0: Copy, Params1: Copy>
+    container_internal_raw_hash_set_61e2b<
+        FlatHashMapPolicy<T, *mut U>,
+        Params0,
+        Params1,
+        ZoneAllocator<pair<T, *mut U>>,
+    >
+{
+    #[inline]
+    pub unsafe fn container_internal_construct_T_piecewise_construct_t_ref_T_tuple_ref_3650_f71c3(
+        this: *mut Self,
+        slot: *mut map_slot_type<T, *mut U>,
+        args: *const piecewise_construct_t,
+        args_3: *mut __Cr_tuple_39ed7<*const T>,
+        args_4: *mut __Cr_tuple_ae173,
+    ) {
+        let mut alloc_ = ZoneAllocator::<pair<T, *mut U>>::new_T::<i8>(*Self::char_alloc_ref(this));
+        common_policy_traits::<FlatHashMapPolicy<T, *mut U>>::container_internal_construct_T_T_piecewise_construct_t_ref_T_tuple_ref_52_f109f(&raw mut alloc_, slot, args, args_3, args_4);
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_emplace_at_T_piecewise_construct_t_ref_T_tuple_ref_4063_ce0d7(
+        this: *mut Self,
+        slot: *mut map_slot_type<T, *mut U>,
+        args: *const piecewise_construct_t,
+        args_3: *mut __Cr_tuple_39ed7<*const T>,
+        args_4: *mut __Cr_tuple_ae173,
+    ) {
+        Self::container_internal_construct_T_piecewise_construct_t_ref_T_tuple_ref_3650_f71c3(
+            this, slot, args, args_3, args_4,
+        );
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy, U: Copy>
+    container_internal_raw_hash_set_61e2b<
+        FlatHashMapPolicy<*mut T, *mut U>,
+        HashEq_Hash<*mut T>,
+        HashEq_Eq<*mut T>,
+        ZoneAllocator<pair<*mut T, *mut U>>,
+    >
+{
+    #[inline]
+    pub unsafe fn container_internal_construct_T_piecewise_construct_t_ref_T_tuple_ref_3650_7dbe1(
+        this: *mut Self,
+        slot: *mut map_slot_type<*mut T, *mut U>,
+        args: *const piecewise_construct_t,
+        args_3: *mut __Cr_tuple_39ed7<*mut *mut T>,
+        args_4: *mut __Cr_tuple_ae173,
+    ) {
+        let mut alloc_ = ZoneAllocator::<pair<*mut T, *mut U>>::new_T::<i8>(*Self::char_alloc_ref(this));
+        common_policy_traits::<FlatHashMapPolicy<*mut T, *mut U>>::container_internal_construct_T_T_piecewise_construct_t_ref_T_tuple_ref_52_5d8e5(&raw mut alloc_, slot, args, args_3, args_4);
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_emplace_at_T_piecewise_construct_t_ref_T_tuple_ref_4063_62897(
+        this: *mut Self,
+        slot: *mut map_slot_type<*mut T, *mut U>,
+        args: *const piecewise_construct_t,
+        args_3: *mut __Cr_tuple_39ed7<*mut *mut T>,
+        args_4: *mut __Cr_tuple_ae173,
+    ) {
+        Self::container_internal_construct_T_piecewise_construct_t_ref_T_tuple_ref_3650_7dbe1(
+            this, slot, args, args_3, args_4,
+        );
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl<T: Copy>
+    container_internal_raw_hash_set_60269<FlatHashSetPolicy<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>>
+{
+    #[inline]
+    pub unsafe fn container_internal_construct_T_T_3650_627bd(
+        this: *mut Self,
+        slot: *mut DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
+        args: *const DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
+    ) where
+        vector__ConstructTransaction<T, allocator<T>, __Cr_vector_a38e9<T, allocator<T>>>: rt::Destroy,
+    {
+        let mut alloc_ =
+            allocator::<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>::new::<i8>(*Self::char_alloc_ref(this));
+        common_policy_traits::<FlatHashSetPolicy<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>>::container_internal_construct_T_T_T_52_6cad7(&raw mut alloc_, slot, args);
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self, slot: *mut DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>) {
+        let mut alloc_ =
+            allocator::<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>::new::<i8>(*Self::char_alloc_ref(this));
+        common_policy_traits::<FlatHashSetPolicy<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>>::destroy(
+            &raw mut alloc_,
+            slot,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_transfer_T_T_2667b(
+        this: *mut Self,
+        to: *mut DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
+        from: *mut DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
+    ) {
+        let mut alloc_ =
+            allocator::<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>::new::<i8>(*Self::char_alloc_ref(this));
+        common_policy_traits::<FlatHashSetPolicy<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>>::container_internal_transfer_T_T_T_76_ea635(&raw mut alloc_, to, from);
+    }
+
+    #[inline(always)]
+    pub unsafe fn container_internal_equal_to_T_T_const_3790_7bca9(
+        this: *const Self,
+        key: *const DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
+        slot: *mut DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
+    ) -> bool {
+        hash_policy_traits::<FlatHashSetPolicy<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>>::container_internal_apply_T_T_130_e1f67(&mut {
+            let mut v_1 = rt::room::<EqualElement<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>, __Cr_equal_to_7c429<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>, *const DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>>();
+            v_1.rhs = key;
+            _ = *Self::eq_ref_const::<__Cr_equal_to_7c429<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>>(this);
+            v_1
+        }, common_policy_traits::<FlatHashSetPolicy<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>>::container_internal_element_T_85_c9d7d(slot))
+    }
+
+    #[inline(always)]
+    pub unsafe fn container_internal_hash_of_T_const_3796_f860f(
+        this: *const Self,
+        key: *const DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
+    ) -> usize {
+        HashElement::<Hash<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>, true, 0>::container_internal_call_T_const_580_84855(&HashElement::<Hash<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>, true, 0>::container_internal_new_T_usize_0268f(*Self::hash_ref_const::<Hash<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>>(this), (*Self::common_const(this)).seed().seed()), key)
+    }
+
+    #[inline(always)]
+    pub unsafe fn container_internal_hash_of_T_const_4b563(
+        this: *const Self,
+        slot: *mut DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
+    ) -> usize {
+        hash_policy_traits::<FlatHashSetPolicy<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>>::container_internal_apply_T_T_130_d1dcf(&mut HashElement::<Hash<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>, true, 0>::container_internal_new_T_usize_0268f(*Self::hash_ref_const::<Hash<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>>(this), (*Self::common_const(this)).seed().seed()), common_policy_traits::<FlatHashSetPolicy<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>>>::container_internal_element_T_85_c9d7d(slot))
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_emplace_at_T_T_4063_4a321(
+        this: *mut Self,
+        slot: *mut DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
+        args: *const DictionaryEntry<__Cr_vector_a38e9<T, allocator<T>>>,
+    ) where
+        vector__ConstructTransaction<T, allocator<T>, __Cr_vector_a38e9<T, allocator<T>>>: rt::Destroy,
+    {
+        Self::container_internal_construct_T_T_3650_627bd(this, slot, args);
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy, Params0: Copy, Params1: Copy>
+    container_internal_raw_hash_set_61e2b<FlatHashSetPolicy<T>, Params0, Params1, ZoneAllocator<T>>
+{
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, slot: *mut T, args: T) {
+        let mut alloc_ = ZoneAllocator::<T>::new_T::<i8>(*Self::char_alloc_ref(this));
+        common_policy_traits::<FlatHashSetPolicy<T>>::container_internal_construct_T_T_T_52_093e5(
+            &raw mut alloc_,
+            slot,
+            args,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn container_internal_transfer_T_T_8364f(this: *mut Self, to: *mut T, from: *mut T) {
+        let mut alloc_ = ZoneAllocator::<T>::new_T::<i8>(*Self::char_alloc_ref(this));
+        common_policy_traits::<FlatHashSetPolicy<T>>::container_internal_transfer_T_T_T_76_8141f::<ZoneAllocator<T>>(
+            &raw mut alloc_,
+            to,
+            from,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn emplace_at(this: *mut Self, slot: *mut T, args: T) { Self::construct(this, slot, args); }
+}
+
+#[cfg(feature = "v8")]
+impl raw_hash_set_9600 {
+    #[inline]
+    pub unsafe fn construct_Tagged_ea67_ptr<T: Copy>(
+        this: *mut Self,
+        slot: *mut internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>,
+        args: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+    ) {
+        let mut alloc_ = allocator_9bdd::new::<i8>(*Self::char_alloc_ref(this));
+        common_policy_traits::<FlatHashSetPolicy_f50e>::construct_allocator_9bdd_ptr::<T>(&raw mut alloc_, slot, args);
+    }
+
+    #[inline(always)]
+    pub unsafe fn equal_to<T: Copy>(
+        this: *const Self,
+        key: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+        slot: *mut internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>,
+    ) -> bool {
+        hash_policy_traits::<FlatHashSetPolicy_f50e>::apply_Tagged_ea67_ref::<T>(
+            {
+                let mut v_1 = rt::room::<
+                    EqualElement<
+                        internal_Tagged_c3d49<T, Tagged_HeapObject>,
+                        Object_KeyEqualSafe,
+                        internal_Tagged_c3d49<T, Tagged_HeapObject>,
+                    >,
+                >();
+                v_1.rhs = key;
+                _ = *Self::eq_ref_const(this);
+                v_1
+            },
+            common_policy_traits::<FlatHashSetPolicy_f50e>::container_internal_element_T_85_c9d7d(slot),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn emplace_at_Tagged_ea67_ptr<T: Copy>(
+        this: *mut Self,
+        slot: *mut internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>,
+        args: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+    ) {
+        Self::construct_Tagged_ea67_ptr::<T>(this, slot, args);
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy> container_internal_raw_hash_set_60269<FlatHashMapPolicy<string, T>> {
+    #[inline]
+    pub unsafe fn container_internal_transfer_T_T_318a5(
+        this: *mut Self,
+        to: *mut map_slot_type<string, T>,
+        from: *mut map_slot_type<string, T>,
+    ) {
+        let mut alloc_ = allocator::<pair<string, T>>::new::<i8>(*Self::char_alloc_ref(this));
+        common_policy_traits::<FlatHashMapPolicy<string, T>>::container_internal_transfer_T_T_T_76_f43a1(
+            &raw mut alloc_,
+            to,
+            from,
+        );
+    }
+
+    #[inline(always)]
+    pub unsafe fn equal_to_string_view_ref(
+        this: *const Self,
+        key: basic_string_view<i8, char_traits_i8>,
+        slot: *mut map_slot_type<string, T>,
+    ) -> bool {
+        hash_policy_traits::<FlatHashMapPolicy<string, T>>::apply_EqualElement_string_view_StringEq_ref(
+            {
+                let mut v_1 = rt::room!(EqualElement_string_view_StringEq);
+                v_1.rhs = key;
+                _ = *Self::eq_ref_const::<StringEq>(this);
+                v_1
+            },
+            common_policy_traits::<FlatHashMapPolicy<string, T>>::container_internal_element_T_85_aed8b(slot),
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn container_internal_hash_of_T_const_894cd(
+        this: *const Self,
+        slot: *mut map_slot_type<string, T>,
+    ) -> usize {
+        hash_policy_traits::<FlatHashMapPolicy<string, T>>::apply_HashElement_StringHash_1_0_ref(
+            &mut HashElement_StringHash_1_0::container_internal_new_T_usize_0268f(
+                *Self::hash_ref_const::<StringHash>(this),
+                (*Self::common_const(this)).seed().seed(),
+            ),
+            common_policy_traits::<FlatHashMapPolicy<string, T>>::container_internal_element_T_85_aed8b(slot),
+        )
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy, U: Copy>
+    container_internal_raw_hash_set_61e2b<
+        FlatHashMapPolicy<T, U>,
+        Hash<T>,
+        __Cr_equal_to_7c429<T>,
+        ZoneAllocator<pair<T, U>>,
+    >
+{
+    #[inline]
+    pub unsafe fn container_internal_transfer_T_T_91d2d<const N: bool>(
+        this: *mut Self,
+        to: *mut map_slot_type<T, U>,
+        from: *mut map_slot_type<T, U>,
+    ) {
+        let mut alloc_ = ZoneAllocator::<pair<T, U>>::new_T::<i8>(*Self::char_alloc_ref(this));
+        common_policy_traits::<FlatHashMapPolicy<T, U>>::container_internal_transfer_T_T_T_76_fd835::<N>(
+            &raw mut alloc_,
+            to,
+            from,
+        );
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy, Params0: Copy, Params1: Copy>
+    container_internal_raw_hash_set_7fdff<FlatHashSetPolicy<*mut T>, Params0, Params1>
+{
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn container_internal_transfer_T_T_f3779(this: *mut Self, to: *mut *mut T, from: *mut *mut T) {
+        let mut alloc_ = allocator::<*mut T>::new::<i8>(*Self::char_alloc_ref(this));
+        common_policy_traits::<FlatHashSetPolicy<*mut T>>::container_internal_transfer_T_T_T_76_8141f::<
+            allocator<*mut T>,
+        >(&raw mut alloc_, to, from);
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy> container_internal_raw_hash_set_7fdff<FlatHashSetPolicy<T>, Object_Hasher, Object_KeyEqualSafe> {
+    #[inline]
+    pub unsafe fn container_internal_transfer_T_T_a8323(this: *mut Self, to: *mut T, from: *mut T) {
+        let mut alloc_ = allocator::<T>::new::<i8>(*Self::char_alloc_ref(this));
+        common_policy_traits::<FlatHashSetPolicy<T>>::container_internal_transfer_T_T_T_76_2a9c9::<allocator<T>>(
+            &raw mut alloc_,
+            to,
+            from,
+        );
+    }
+
+    #[inline(always)]
+    pub unsafe fn hash_of_T<U: Copy>(this: *const Self, key: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> usize {
+        HashElement_Hasher_0_8::container_internal_new_T_usize_42673(
+            *Self::hash_ref_const(this),
+            (*Self::common_const(this)).seed().seed(),
+        )
+        .container_internal_call_T_const_580_75adb::<U>(key)
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<Policy: Copy, T: Copy>
+    container_internal_raw_hash_set_61e2b<Policy, Hash<u32>, __Cr_equal_to_7c429<u32>, ZoneAllocator<T>>
+{
+    #[inline(always)]
+    pub unsafe fn hash_of_u32_ref(this: *const Self, key: u32) -> usize {
+        HashElement_Hash_u32_1_0::call_u32(
+            &HashElement_Hash_u32_1_0::container_internal_new_T_usize_0268f(
+                *Self::hash_ref_const(this),
+                (*Self::common_const(this)).seed().seed(),
+            ),
+            key,
+        )
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<Policy: Copy, T: Copy, U: Copy>
+    container_internal_raw_hash_set_61e2b<Policy, Hash<V<T>>, __Cr_equal_to_7c429<V<T>>, ZoneAllocator<U>>
+{
+    #[inline(always)]
+    pub unsafe fn container_internal_hash_of_T_const_3796_bce1b(this: *const Self, key: V<T>) -> usize {
+        HashElement::<Hash<V<T>>, true, 0>::container_internal_call_T_const_580_fb1d7(
+            &HashElement::<Hash<V<T>>, true, 0>::container_internal_new_T_usize_0268f(
+                *Self::hash_ref_const(this),
+                (*Self::common_const(this)).seed().seed(),
+            ),
+            key,
+        )
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<Policy: Copy, T: Copy, U: Copy>
+    container_internal_raw_hash_set_61e2b<Policy, Hash<T>, __Cr_equal_to_7c429<T>, ZoneAllocator<U>>
+{
+    #[inline]
+    pub unsafe fn container_internal_get_dealloc_backing_array_fn_0f265()
+    -> Option<unsafe fn(*mut rt::c_void, *mut rt::c_void, usize)> {
+        Some(DeallocateBackingArray_4_ZoneAllocator_i8)
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy> container_internal_raw_hash_set_60269<FlatHashMapPolicy<T, i32>> {
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn container_internal_GetAllocPolicy_66427() -> *const AllocPolicy {
+        AllocPolicy::GetNormalRef_16_8_8_16()
+    }
 }
 
 // Friend access for free functions in raw_hash_set.h.

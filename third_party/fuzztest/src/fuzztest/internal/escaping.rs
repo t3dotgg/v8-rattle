@@ -15,13 +15,14 @@
 // From third_party/fuzztest/src/fuzztest/internal/escaping.cc
 
 use crate::imports::{StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref, StrReplaceAll};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__utility::pair::pair_string_view_string_view;
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::strings::str_cat::AlphaNum;
-use crate::src::copies::lib::__utility::pair::pair_string_view_string_view;
-use crate::src::copies::lib::initializer_list::initializer_list_pair_string_view_string_view;
 
-pub unsafe fn ShellEscape(ret: *mut string, s: string_view) {
+pub unsafe fn ShellEscape(ret: *mut string, s: basic_string_view<i8, char_traits_i8>) {
     {
         let mut t_2 = rt::room!([pair_string_view_string_view; 1]);
         rt::temp!(t_1, string);
@@ -32,9 +33,12 @@ pub unsafe fn ShellEscape(ret: *mut string, s: string_view) {
                 StrReplaceAll(
                     t_1.p(),
                     s,
-                    initializer_list_pair_string_view_string_view {
+                    initializer_list::<pair_string_view_string_view> {
                         __begin_: {
-                            t_2 = [pair_string_view_string_view::__Cr_new_i8_array_ref_i8_array_ref_0_i8_array_ref_i8_array_ref_155_6e300(c"'".as_ptr() as *const [i8; 2], c"'\\''".as_ptr() as *const [i8; 5])];
+                            t_2 = [pair_string_view_string_view::new_i8_array_ref_i8_array_ref_155::<2, 5>(
+                                c"'".as_ptr() as *const [i8; 2],
+                                c"'\\''".as_ptr() as *const [i8; 5],
+                            )];
                             &raw const t_2
                         } as *const pair_string_view_string_view,
                         __size_: 1,

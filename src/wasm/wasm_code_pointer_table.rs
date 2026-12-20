@@ -6,28 +6,26 @@
 
 use crate::include::v8_internal::kWasmCodePointerTableReservationSize;
 use crate::lib::__algorithm::sort::sort___wrap_iter_u32_ptr;
-use crate::lib::__atomic::atomic::{__atomic_base_usize_0, atomic_usize};
+use crate::lib::__atomic::atomic::{
+    __Cr___atomic_base_FreelistHead_0_031f4, __Cr___atomic_base_b8bb1, __Cr_atomic_FreelistHead_69598,
+    __Cr_atomic_d82f7, __atomic_base_usize_0,
+};
 use crate::lib::__atomic::memory_order::{
     memory_order_acquire, memory_order_relaxed, memory_order_release, memory_order_seq_cst,
 };
+use crate::lib::__tree::{__tree_iterator_21be, __tree_node_c255};
+use crate::lib::__utility::pair::{__Cr_get_T_604_94f2d, __Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, pair};
+use crate::lib::__vector::vector::vector_BigO;
+use crate::lib::map::{__Cr_op_ne_T_T_c0603, __map_iterator, map_usize_WasmCodePointer};
+use crate::src::base::lazy_instance::LeakyObject;
 use crate::src::base::logging::{CmpEQImpl_usize_usize, V8_Fatal};
-use crate::src::base::platform::mutex::{Mutex, MutexGuard};
+use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::common::code_memory_access::RwxMemoryWriteScope;
 use crate::src::common::globals::{WasmCodePointer, kInvalidWasmSignatureHash};
-use crate::src::copies::base::lazy_instance::LeakyObject_WasmCodePointerTable;
-use crate::src::copies::lib::__atomic::atomic::{__Cr___atomic_base_FreelistHead_0_031f4, __Cr_atomic_FreelistHead_69598};
-use crate::src::copies::lib::__optional::optional::optional_DisallowSandboxAccess;
-use crate::src::copies::lib::__utility::pair::{
-    __Cr_get_0_Segment_FreelistHead_pair_Segment_FreelistHead_ref_610_fa75c,
-    __Cr_get_1_Segment_FreelistHead_pair_Segment_FreelistHead_ref_610_702b7, get_1_const_usize_WasmCodePointer,
-    pair_const_usize_WasmCodePointer,
-};
-use crate::src::copies::lib::__vector::vector::vector_u32;
-use crate::src::copies::lib::map::{__map_iterator_61ad, map_usize_WasmCodePointer, op_ne___map_iterator_61ad_ref};
 use crate::src::execution::isolate::Isolate;
 use crate::src::init::v8::{V8, V8_kNoOOMDetails};
 use crate::src::sandbox::segmented_table::{
-    SegmentedTableBase, SegmentedTable_b8f1, SegmentedTable_b8f1_FreelistHead, SegmentedTable_b8f1_Segment,
+    SegmentedTable, SegmentedTableBase, SegmentedTable_FreelistHead, SegmentedTable_Segment,
 };
 use rt::offset_of;
 
@@ -40,11 +38,6 @@ impl WasmCodePointerTableEntry {
 
     #[inline]
     pub unsafe fn UpdateCodePointerEntry(this: *mut Self, entrypoint: usize, signature_hash: usize) {
-        let mut no_sandbox_access = optional_DisallowSandboxAccess::new();
-        optional_DisallowSandboxAccess::__Cr_emplace_i8_array_ref_0_i8_array_ref_467_946bd(
-            &raw mut no_sandbox_access,
-            c"No sandbox access during SBXCHECK".as_ptr() as *const [i8; 34],
-        );
         let _cmp = CmpEQImpl_usize_usize((*this).signature_hash_, signature_hash);
         rt::check!(_cmp, V8_Fatal, c"signature_hash_ == signature_hash");
         __atomic_base_usize_0::store(&raw mut (*this).entrypoint_.base.base, entrypoint, memory_order_relaxed);
@@ -52,7 +45,10 @@ impl WasmCodePointerTableEntry {
 
     #[inline]
     pub unsafe fn GetEntrypointWithoutSignatureCheck(this: *const Self) -> usize {
-        __atomic_base_usize_0::load(&raw const (*this).entrypoint_.base.base, memory_order_relaxed)
+        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).entrypoint_.base.base,
+            memory_order_relaxed,
+        )
     }
 
     #[inline]
@@ -67,15 +63,21 @@ impl WasmCodePointerTableEntry {
 
     #[inline]
     pub unsafe fn GetNextFreelistEntryIndex(this: *const Self) -> u32 {
-        __atomic_base_usize_0::load(&raw const (*this).entrypoint_.base.base, memory_order_relaxed) as u32
+        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).entrypoint_.base.base,
+            memory_order_relaxed,
+        ) as u32
     }
 }
 
 impl WasmCodePointerTable {
     #[inline]
     pub unsafe fn GetEntrypointWithoutSignatureCheck(this: *const Self, index: WasmCodePointer) -> usize {
-        WasmCodePointerTableEntry::GetEntrypointWithoutSignatureCheck(SegmentedTable_b8f1::at_const(
-            this as *const SegmentedTable_b8f1,
+        WasmCodePointerTableEntry::GetEntrypointWithoutSignatureCheck(SegmentedTable::<
+            WasmCodePointerTableEntry,
+            134217728,
+        >::at_const(
+            this as *const SegmentedTable<WasmCodePointerTableEntry, 134217728>,
             index.value(),
         ))
     }
@@ -88,7 +90,10 @@ impl WasmCodePointerTable {
         signature_hash: usize,
     ) {
         WasmCodePointerTableEntry::UpdateCodePointerEntry(
-            SegmentedTable_b8f1::at(this as *mut SegmentedTable_b8f1, index.value()),
+            SegmentedTable::<WasmCodePointerTableEntry, 134217728>::at(
+                this as *mut SegmentedTable<WasmCodePointerTableEntry, 134217728>,
+                index.value(),
+            ),
             value,
             signature_hash,
         );
@@ -103,7 +108,10 @@ impl WasmCodePointerTable {
     ) {
         let _write_scope = rt::scoped(RwxMemoryWriteScope::new(c"WasmCodePointerTable write".as_ptr()));
         WasmCodePointerTableEntry::MakeCodePointerEntry(
-            SegmentedTable_b8f1::at(this as *mut SegmentedTable_b8f1, index.value()),
+            SegmentedTable::<WasmCodePointerTableEntry, 134217728>::at(
+                this as *mut SegmentedTable<WasmCodePointerTableEntry, 134217728>,
+                index.value(),
+            ),
             value,
             signature_hash,
         );
@@ -118,7 +126,10 @@ impl WasmCodePointerTable {
         write_scope: *mut RwxMemoryWriteScope,
     ) {
         WasmCodePointerTableEntry::MakeCodePointerEntry(
-            SegmentedTable_b8f1::at(this as *mut SegmentedTable_b8f1, index.value()),
+            SegmentedTable::<WasmCodePointerTableEntry, 134217728>::at(
+                this as *mut SegmentedTable<WasmCodePointerTableEntry, 134217728>,
+                index.value(),
+            ),
             value,
             signature_hash,
         );
@@ -133,7 +144,10 @@ impl WasmCodePointerTable {
         let index = Self::AllocateUninitializedEntry(this);
         let _write_scope = rt::scoped(RwxMemoryWriteScope::new(c"WasmCodePointerTable write".as_ptr()));
         WasmCodePointerTableEntry::MakeCodePointerEntry(
-            SegmentedTable_b8f1::at(this as *mut SegmentedTable_b8f1, index.value()),
+            SegmentedTable::<WasmCodePointerTableEntry, 134217728>::at(
+                this as *mut SegmentedTable<WasmCodePointerTableEntry, 134217728>,
+                index.value(),
+            ),
             entrypoint,
             signature_hash,
         );
@@ -141,9 +155,11 @@ impl WasmCodePointerTable {
     }
 
     #[inline(always)]
-    pub unsafe fn ReadFreelistHead(this: *mut Self) -> SegmentedTable_b8f1_FreelistHead {
+    pub unsafe fn ReadFreelistHead(
+        this: *mut Self,
+    ) -> SegmentedTable_FreelistHead<WasmCodePointerTableEntry, 134217728> {
         loop {
-            let freelist = __Cr___atomic_base_FreelistHead_0_031f4::load(
+            let freelist = __Cr___atomic_base_FreelistHead_0_031f4::__Cr_load_memory_order_const_e55e1(
                 &raw const (*this).freelist_head_.base,
                 memory_order_acquire,
             );
@@ -168,9 +184,9 @@ impl WasmCodePointerTable {
             // allocating a new segment in the meantime. However, the freelist can
             // still grow if another thread frees an entry, so we'll merge the
             // freelists atomically in the end.
-            let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).segment_allocation_mutex_));
+            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).segment_allocation_mutex_));
             // Reload freelist head in case another thread already grew the table.
-            if !__Cr___atomic_base_FreelistHead_0_031f4::load(
+            if !__Cr___atomic_base_FreelistHead_0_031f4::__Cr_load_memory_order_const_e55e1(
                 &raw const (*this).freelist_head_.base,
                 memory_order_relaxed,
             )
@@ -180,25 +196,27 @@ impl WasmCodePointerTable {
                 continue;
             }
             // Freelist is (still) empty so extend this space by another segment.
-            let mut parts = SegmentedTable_b8f1::AllocateAndInitializeSegment(this as *mut SegmentedTable_b8f1);
-            let segment: *mut SegmentedTable_b8f1_Segment =
-                __Cr_get_0_Segment_FreelistHead_pair_Segment_FreelistHead_ref_610_fa75c(&raw mut parts);
-            let freelist: *mut SegmentedTable_b8f1_FreelistHead =
-                __Cr_get_1_Segment_FreelistHead_pair_Segment_FreelistHead_ref_610_702b7(&raw mut parts);
+            let mut parts = SegmentedTable::<WasmCodePointerTableEntry, 134217728>::AllocateAndInitializeSegment(
+                this as *mut SegmentedTable<WasmCodePointerTableEntry, 134217728>,
+            );
+            let segment = __Cr_get_T_610_8d36b::<
+                SegmentedTable_Segment<WasmCodePointerTableEntry, 134217728>,
+                SegmentedTable_FreelistHead<WasmCodePointerTableEntry, 134217728>,
+            >(&raw mut parts);
+            let freelist = __Cr_get_T_610_04e97::<
+                SegmentedTable_Segment<WasmCodePointerTableEntry, 134217728>,
+                SegmentedTable_FreelistHead<WasmCodePointerTableEntry, 134217728>,
+            >(&raw mut parts);
             // Do not allocate the last segment, as `kInvalidWasmCodePointer` (-1) masks
             // to its last entry (`kIndexSpaceSize - 1`) and must remain unmapped so
             // calls to invalid code pointers reliably crash.
-            if (*segment).last_entry() == WasmCodePointer::kIndexSpaceSize - 1 {
-                V8::FatalProcessOutOfMemory(
-                    std::ptr::null_mut::<Isolate>(),
-                    c"WasmCodePointerTable::AllocateUninitializedEntry".as_ptr(),
-                    V8_kNoOOMDetails.p(),
-                );
+            if (*segment).last_entry::<{ SegmentedTable::<WasmCodePointerTableEntry, 134217728>::internal_kEntriesPerSegment_57b1b }>() == WasmCodePointer::kIndexSpaceSize - 1 {
+                V8::FatalProcessOutOfMemory(std::ptr::null_mut::<Isolate>(), c"WasmCodePointerTable::AllocateUninitializedEntry".as_ptr(), V8_kNoOOMDetails.p());
             }
             // Take out the first entry before we link it to the freelist_head.
             allocated_entry = Self::AllocateEntryFromFreelistNonAtomic(this, freelist);
             // Merge the new freelist entries into our freelist.
-            Self::LinkFreelist(this, *freelist, (*segment).last_entry());
+            Self::LinkFreelist(this, *freelist, (*segment).last_entry::<{ SegmentedTable::<WasmCodePointerTableEntry, 134217728>::internal_kEntriesPerSegment_57b1b }>());
             return WasmCodePointer::new_u32(allocated_entry);
         }
     }
@@ -213,7 +231,7 @@ impl WasmCodePointerTable {
             // Temporarily replace the freelist head with a marker to gain exclusive
             // access to it. This avoids a race condition where another thread could
             // unmap the memory while we're trying to read from it.
-            if !__Cr___atomic_base_FreelistHead_0_031f4::compare_exchange_strong(
+            if !__Cr___atomic_base_FreelistHead_0_031f4::compare_exchange_strong_FreelistHead_ref(
                 &raw mut (*this).freelist_head_.base,
                 &raw mut current_freelist_head,
                 Self::kRetryMarker,
@@ -221,17 +239,20 @@ impl WasmCodePointerTable {
             ) {
                 continue;
             }
-            let next_freelist_entry = WasmCodePointerTableEntry::GetNextFreelistEntryIndex(SegmentedTable_b8f1::at(
-                this as *mut SegmentedTable_b8f1,
+            let next_freelist_entry = WasmCodePointerTableEntry::GetNextFreelistEntryIndex(SegmentedTable::<
+                WasmCodePointerTableEntry,
+                134217728,
+            >::at(
+                this as *mut SegmentedTable<WasmCodePointerTableEntry, 134217728>,
                 current_freelist_head.next(),
             ));
-            let new_freelist_head = SegmentedTable_b8f1_FreelistHead::new_u32(
+            let new_freelist_head = SegmentedTable_FreelistHead::<WasmCodePointerTableEntry, 134217728>::new_u32(
                 next_freelist_entry,
                 current_freelist_head.length().wrapping_sub(1),
             );
             // We are allowed to overwrite the freelist_head_ since we stored the
             // kRetryMarker in there.
-            __Cr___atomic_base_FreelistHead_0_031f4::store(
+            __Cr___atomic_base_FreelistHead_0_031f4::store_FreelistHead(
                 &raw mut (*this).freelist_head_.base,
                 new_freelist_head,
                 memory_order_relaxed,
@@ -244,15 +265,20 @@ impl WasmCodePointerTable {
     #[inline(always)]
     pub unsafe fn AllocateEntryFromFreelistNonAtomic(
         this: *mut Self,
-        freelist_head: *mut SegmentedTable_b8f1_FreelistHead,
+        freelist_head: *mut SegmentedTable_FreelistHead<WasmCodePointerTableEntry, 134217728>,
     ) -> u32 {
-        let index: u32 = (*freelist_head).next();
-        let next_next = WasmCodePointerTableEntry::GetNextFreelistEntryIndex(SegmentedTable_b8f1::at(
-            this as *mut SegmentedTable_b8f1,
+        let index = (*freelist_head).next();
+        let next_next = WasmCodePointerTableEntry::GetNextFreelistEntryIndex(SegmentedTable::<
+            WasmCodePointerTableEntry,
+            134217728,
+        >::at(
+            this as *mut SegmentedTable<WasmCodePointerTableEntry, 134217728>,
             (*freelist_head).next(),
         ));
-        *freelist_head =
-            SegmentedTable_b8f1_FreelistHead::new_u32(next_next, (*freelist_head).length().wrapping_sub(1));
+        *freelist_head = SegmentedTable_FreelistHead::<WasmCodePointerTableEntry, 134217728>::new_u32(
+            next_next,
+            (*freelist_head).length().wrapping_sub(1),
+        );
         index
     }
 
@@ -261,31 +287,38 @@ impl WasmCodePointerTable {
         // TODO(sroettger): adding to the inline freelist requires a WriteScope. We
         // could keep a second fixed size out-of-line freelist to avoid frequent
         // permission changes here.
-        Self::LinkFreelist(this, SegmentedTable_b8f1_FreelistHead::new_u32(entry.value(), 1), entry.value());
+        Self::LinkFreelist(
+            this,
+            SegmentedTable_FreelistHead::<WasmCodePointerTableEntry, 134217728>::new_u32(entry.value(), 1),
+            entry.value(),
+        );
     }
 
     #[inline(always)]
     pub unsafe fn LinkFreelist(
         this: *mut Self,
-        freelist_to_link: SegmentedTable_b8f1_FreelistHead,
+        freelist_to_link: SegmentedTable_FreelistHead<WasmCodePointerTableEntry, 134217728>,
         last_element: u32,
-    ) -> SegmentedTable_b8f1_FreelistHead {
-        let mut current_head = SegmentedTable_b8f1_FreelistHead::new();
-        let mut new_head = SegmentedTable_b8f1_FreelistHead::new();
+    ) -> SegmentedTable_FreelistHead<WasmCodePointerTableEntry, 134217728> {
+        let mut current_head = SegmentedTable_FreelistHead::<WasmCodePointerTableEntry, 134217728>::new();
+        let mut new_head = SegmentedTable_FreelistHead::<WasmCodePointerTableEntry, 134217728>::new();
         loop {
             {
                 current_head = Self::ReadFreelistHead(this);
-                new_head = SegmentedTable_b8f1_FreelistHead::new_u32(
+                new_head = SegmentedTable_FreelistHead::<WasmCodePointerTableEntry, 134217728>::new_u32(
                     freelist_to_link.next(),
                     freelist_to_link.length().wrapping_add(current_head.length()),
                 );
                 let _write_scope = rt::scoped(RwxMemoryWriteScope::new(c"write free list entry".as_ptr()));
                 WasmCodePointerTableEntry::MakeFreelistEntry(
-                    SegmentedTable_b8f1::at(this as *mut SegmentedTable_b8f1, last_element),
+                    SegmentedTable::<WasmCodePointerTableEntry, 134217728>::at(
+                        this as *mut SegmentedTable<WasmCodePointerTableEntry, 134217728>,
+                        last_element,
+                    ),
                     current_head.next(),
                 );
             }
-            if __Cr___atomic_base_FreelistHead_0_031f4::compare_exchange_strong(
+            if __Cr___atomic_base_FreelistHead_0_031f4::compare_exchange_strong_FreelistHead_ref(
                 &raw mut (*this).freelist_head_.base,
                 &raw mut current_head,
                 new_head,
@@ -313,49 +346,62 @@ impl WasmCodePointerTable {
     }
 }
 
-pub static GetProcessWideWasmCodePointerTable_object: rt::Global<LeakyObject_WasmCodePointerTable> =
+pub static GetProcessWideWasmCodePointerTable_object: rt::Global<LeakyObject<WasmCodePointerTable, 80>> =
     rt::Global::zeroed();
 
 pub static GetProcessWideWasmCodePointerTable_object_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 pub unsafe fn GetProcessWideWasmCodePointerTable() -> *mut WasmCodePointerTable {
     if GetProcessWideWasmCodePointerTable_object_guard.begin() {
-        LeakyObject_WasmCodePointerTable::ctor(GetProcessWideWasmCodePointerTable_object.p());
+        LeakyObject::<WasmCodePointerTable, 80>::base_ctor_233_97e87(GetProcessWideWasmCodePointerTable_object.p());
         GetProcessWideWasmCodePointerTable_object_guard.end();
     }
-    LeakyObject_WasmCodePointerTable::get(GetProcessWideWasmCodePointerTable_object.p())
+    LeakyObject::<WasmCodePointerTable, 80>::base_get_79fc9(GetProcessWideWasmCodePointerTable_object.p())
 }
 
 impl WasmCodePointerTable {
-    pub unsafe fn FreelistToVector(ret: *mut vector_u32, this: *mut Self, freelist: SegmentedTable_b8f1_FreelistHead) {
-        vector_u32::ctor(ret, freelist.length() as usize);
+    pub unsafe fn FreelistToVector(
+        ret: *mut vector_BigO,
+        this: *mut Self,
+        freelist: SegmentedTable_FreelistHead<WasmCodePointerTableEntry, 134217728>,
+    ) {
+        vector_BigO::__Cr_ctor_usize_44d9b(ret, freelist.length() as usize);
         let _entries = rt::guard(ret);
-        let mut entry: u32 = freelist.next();
+        let mut entry = freelist.next();
         for i in 0..freelist.length() {
-            *vector_u32::op_index(ret, i as usize) = entry;
-            entry = WasmCodePointerTableEntry::GetNextFreelistEntryIndex(SegmentedTable_b8f1::at(
-                this as *mut SegmentedTable_b8f1,
+            *vector_BigO::op_index(ret, i as usize) = entry;
+            entry = WasmCodePointerTableEntry::GetNextFreelistEntryIndex(SegmentedTable::<
+                WasmCodePointerTableEntry,
+                134217728,
+            >::at(
+                this as *mut SegmentedTable<WasmCodePointerTableEntry, 134217728>,
                 entry,
             ));
         }
-        _entries.forget();
+        core::mem::forget(_entries);
     }
 
-    pub unsafe fn VectorToFreelist(this: *mut Self, entries: *mut vector_u32) -> SegmentedTable_b8f1_FreelistHead {
-        if vector_u32::empty(entries) {
-            return SegmentedTable_b8f1_FreelistHead::new();
+    pub unsafe fn VectorToFreelist(
+        this: *mut Self,
+        entries: *mut vector_BigO,
+    ) -> SegmentedTable_FreelistHead<WasmCodePointerTableEntry, 134217728> {
+        if vector_BigO::empty(entries) {
+            return SegmentedTable_FreelistHead::<WasmCodePointerTableEntry, 134217728>::new();
         }
-        let new_freelist = SegmentedTable_b8f1_FreelistHead::new_u32(
-            *vector_u32::op_index(entries, 0),
-            vector_u32::size(entries) as u32,
+        let new_freelist = SegmentedTable_FreelistHead::<WasmCodePointerTableEntry, 134217728>::new_u32(
+            *vector_BigO::op_index(entries, 0),
+            vector_BigO::size(entries) as u32,
         );
         let _write_scope = rt::scoped(RwxMemoryWriteScope::new(c"Freelist write".as_ptr()));
         let mut i: usize = 0;
-        while i < vector_u32::size(entries).wrapping_sub(1) {
-            let entry = *vector_u32::op_index(entries, i);
-            let next_entry = *vector_u32::op_index(entries, i.wrapping_add(1));
+        while i < vector_BigO::size(entries).wrapping_sub(1) {
+            let entry = *vector_BigO::op_index(entries, i);
+            let next_entry = *vector_BigO::op_index(entries, i.wrapping_add(1));
             WasmCodePointerTableEntry::MakeFreelistEntry(
-                SegmentedTable_b8f1::at(this as *mut SegmentedTable_b8f1, entry),
+                SegmentedTable::<WasmCodePointerTableEntry, 134217728>::at(
+                    this as *mut SegmentedTable<WasmCodePointerTableEntry, 134217728>,
+                    entry,
+                ),
                 next_entry,
             );
             i = i.wrapping_add(1);
@@ -364,18 +410,18 @@ impl WasmCodePointerTable {
     }
 
     pub unsafe fn SweepSegments(this: *mut Self, mut threshold: usize) {
-        if threshold < SegmentedTable_b8f1::kEntriesPerSegment {
+        if threshold < SegmentedTable::<WasmCodePointerTableEntry, 134217728>::internal_kEntriesPerSegment_57b1b {
             // We need at least a whole empty segment if we want to sweep anything.
-            threshold = SegmentedTable_b8f1::kEntriesPerSegment;
+            threshold = SegmentedTable::<WasmCodePointerTableEntry, 134217728>::internal_kEntriesPerSegment_57b1b;
         }
-        let mut initial_head = SegmentedTable_b8f1_FreelistHead::new();
-        let empty_freelist = SegmentedTable_b8f1_FreelistHead::new();
+        let mut initial_head = SegmentedTable_FreelistHead::<WasmCodePointerTableEntry, 134217728>::new();
+        let empty_freelist = SegmentedTable_FreelistHead::<WasmCodePointerTableEntry, 134217728>::new();
         loop {
             initial_head = Self::ReadFreelistHead(this);
             if (initial_head.length() as usize) < threshold {
                 return;
             }
-            if __Cr___atomic_base_FreelistHead_0_031f4::compare_exchange_strong(
+            if __Cr___atomic_base_FreelistHead_0_031f4::compare_exchange_strong_FreelistHead_ref(
                 &raw mut (*this).freelist_head_.base,
                 &raw mut initial_head,
                 empty_freelist,
@@ -384,83 +430,89 @@ impl WasmCodePointerTable {
                 break;
             }
         }
-        rt::local!(freelist_entries, vector_u32);
+        rt::local!(freelist_entries, vector_BigO);
         Self::FreelistToVector(freelist_entries, this, initial_head);
         let _freelist_entries = rt::guard(freelist_entries);
-        sort___wrap_iter_u32_ptr(vector_u32::begin(freelist_entries), vector_u32::end(freelist_entries));
+        sort___wrap_iter_u32_ptr(vector_BigO::begin(freelist_entries), vector_BigO::end(freelist_entries));
         // We iterate over all freelist entries and copy them over to a new vector,
         // while skipping and unmapping empty segments.
-        let mut new_freelist_entries = vector_u32::new();
+        let mut new_freelist_entries = vector_BigO::new();
         let _new_freelist_entries = rt::guard(&raw mut new_freelist_entries);
         let mut i: usize = 0;
-        while i < vector_u32::size(freelist_entries) {
+        while i < vector_BigO::size(freelist_entries) {
             'next: {
-                let entry = *vector_u32::op_index(freelist_entries, i);
-                let segment = SegmentedTable_b8f1_Segment::Containing(entry);
-                if segment.first_entry() == entry
-                    && i.wrapping_add(SegmentedTable_b8f1::kEntriesPerSegment).wrapping_sub(1)
-                        < vector_u32::size(freelist_entries)
-                {
-                    let last_entry = *vector_u32::op_index(
-                        freelist_entries,
-                        i.wrapping_add(SegmentedTable_b8f1::kEntriesPerSegment).wrapping_sub(1),
-                    );
-                    if segment.last_entry() == last_entry {
+                let entry = *vector_BigO::op_index(freelist_entries, i);
+                let segment = SegmentedTable_Segment::<WasmCodePointerTableEntry, 134217728>::Containing::<
+                    { SegmentedTable::<WasmCodePointerTableEntry, 134217728>::internal_kEntriesPerSegment_57b1b },
+                >(entry);
+                if segment.first_entry::<{ SegmentedTable::<WasmCodePointerTableEntry, 134217728>::internal_kEntriesPerSegment_57b1b }>() == entry && i.wrapping_add(SegmentedTable::<WasmCodePointerTableEntry, 134217728>::internal_kEntriesPerSegment_57b1b).wrapping_sub(1) < vector_BigO::size(freelist_entries) {
+                    let last_entry = *vector_BigO::op_index(freelist_entries, i.wrapping_add(SegmentedTable::<WasmCodePointerTableEntry, 134217728>::internal_kEntriesPerSegment_57b1b).wrapping_sub(1));
+                    if segment.last_entry::<{ SegmentedTable::<WasmCodePointerTableEntry, 134217728>::internal_kEntriesPerSegment_57b1b }>() == last_entry {
                         // The whole segment is empty. Delete the segment and skip all
                         // entries;
                         SegmentedTableBase::FreeTableSegment(this as *mut SegmentedTableBase, segment.base);
-                        i = i.wrapping_add(SegmentedTable_b8f1::kEntriesPerSegment - 1);
+                        i = i.wrapping_add(SegmentedTable::<WasmCodePointerTableEntry, 134217728>::internal_kEntriesPerSegment_57b1b - 1);
                         break 'next;
                     }
                 }
-                vector_u32::__Cr_push_back_u32_ref_333f9(&raw mut new_freelist_entries, &raw const entry);
+                vector_BigO::__Cr_push_back_T_7444b(&raw mut new_freelist_entries, entry);
             }
             i = i.wrapping_add(1);
         }
-        if vector_u32::empty(&raw const new_freelist_entries) {
+        if vector_BigO::empty(&raw const new_freelist_entries) {
             return;
         }
-        let last_element = *vector_u32::back(&raw mut new_freelist_entries);
-        let new_freelist: SegmentedTable_b8f1_FreelistHead = {
-            rt::temp!(t_1, vector_u32);
-            vector_u32::ctor_vector_u32_ref(t_1.p(), &raw const new_freelist_entries);
+        let last_element = *vector_BigO::back(&raw mut new_freelist_entries);
+        let new_freelist: SegmentedTable_FreelistHead<WasmCodePointerTableEntry, 134217728> = {
+            rt::temp!(t_1, vector_BigO);
+            vector_BigO::__Cr_ctor_T_b7b0f(t_1.p(), &raw const new_freelist_entries);
             Self::VectorToFreelist(this, t_1.live())
         };
         Self::LinkFreelist(this, new_freelist, last_element);
     }
 
     pub unsafe fn GetOrCreateHandleForNativeFunction(this: *mut Self, addr: usize) -> WasmCodePointer {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).native_function_map_mutex_));
-        let it = map_usize_WasmCodePointer::find(&raw mut (*this).native_function_map_, &raw const addr);
-        if op_ne___map_iterator_61ad_ref(it, map_usize_WasmCodePointer::end(&raw mut (*this).native_function_map_)) {
-            return (*__map_iterator_61ad::op_arrow(&raw const it)).second;
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).native_function_map_mutex_));
+        let it = map_usize_WasmCodePointer::__Cr_find_usize_ref_61bb7(
+            &raw mut (*this).native_function_map_,
+            &raw const addr,
+        );
+        if __Cr_op_ne_T_T_c0603::<usize, WasmCodePointer, __tree_node_c255>(
+            it,
+            map_usize_WasmCodePointer::end::<__tree_node_c255>(&raw mut (*this).native_function_map_),
+        ) {
+            return (*__map_iterator::<__tree_iterator_21be>::__Cr_op_arrow_const_f7497(&raw const it)).second;
         }
         let handle = Self::AllocateAndInitializeEntry(this, addr, usize::MAX);
-        map_usize_WasmCodePointer::insert(
+        map_usize_WasmCodePointer::insert_pair_const_usize_WasmCodePointer_ref(
             &raw mut (*this).native_function_map_,
-            &mut pair_const_usize_WasmCodePointer::new_usize_ref_WasmCodePointer_ref_0(addr, handle),
+            &mut pair::<usize, WasmCodePointer>::__Cr_new_T_T_155_a811d(addr, handle),
         );
         handle
     }
 
     pub unsafe fn EntrypointEqualTo(this: *mut Self, index: WasmCodePointer, address: usize) -> bool {
-        WasmCodePointerTableEntry::GetEntrypointWithoutSignatureCheck(SegmentedTable_b8f1::at(
-            this as *mut SegmentedTable_b8f1,
+        WasmCodePointerTableEntry::GetEntrypointWithoutSignatureCheck(SegmentedTable::<
+            WasmCodePointerTableEntry,
+            134217728,
+        >::at(
+            this as *mut SegmentedTable<WasmCodePointerTableEntry, 134217728>,
             index.value(),
         )) == address
     }
 
     pub unsafe fn FreeNativeFunctionHandles(this: *mut Self) {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).native_function_map_mutex_));
-        let mut begin_1 = map_usize_WasmCodePointer::begin(&raw mut (*this).native_function_map_);
-        let end_1 = map_usize_WasmCodePointer::end(&raw mut (*this).native_function_map_);
-        while op_ne___map_iterator_61ad_ref(begin_1, end_1) {
-            let parts: *const pair_const_usize_WasmCodePointer = __map_iterator_61ad::op_deref(&raw const begin_1);
-            let handle: *const WasmCodePointer = get_1_const_usize_WasmCodePointer(parts);
+        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).native_function_map_mutex_));
+        let mut begin_1 = map_usize_WasmCodePointer::begin::<__tree_node_c255>(&raw mut (*this).native_function_map_);
+        let end_1 = map_usize_WasmCodePointer::end::<__tree_node_c255>(&raw mut (*this).native_function_map_);
+        while __Cr_op_ne_T_T_c0603::<usize, WasmCodePointer, __tree_node_c255>(begin_1, end_1) {
+            let parts = __map_iterator::<__tree_iterator_21be>::__Cr_op_deref_const_c8ca7(&raw const begin_1)
+                as *const pair<usize, WasmCodePointer>;
+            let handle = __Cr_get_T_604_94f2d::<usize, WasmCodePointer>(parts);
             Self::FreeEntry(this, *handle);
-            __map_iterator_61ad::op_inc(&raw mut begin_1);
+            __map_iterator::<__tree_iterator_21be>::op_inc(&raw mut begin_1);
         }
-        map_usize_WasmCodePointer::clear(&raw mut (*this).native_function_map_);
+        map_usize_WasmCodePointer::__Cr_clear_c66c5(&raw mut (*this).native_function_map_);
     }
 }
 
@@ -473,7 +525,7 @@ impl WasmCodePointerTable {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmCodePointerTableEntry {
-    pub entrypoint_: atomic_usize,
+    pub entrypoint_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
     pub signature_hash_: usize,
 }
 
@@ -496,7 +548,7 @@ impl WasmCodePointerTableEntry {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmCodePointerTable {
-    pub base: SegmentedTable_b8f1,
+    pub base: SegmentedTable<WasmCodePointerTableEntry, 134217728>,
     pub freelist_head_: __Cr_atomic_FreelistHead_69598,
     // The mutex is used to avoid two threads from concurrently allocating
     // segments and using more memory than needed.
@@ -508,8 +560,12 @@ pub struct WasmCodePointerTable {
 impl WasmCodePointerTable {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        *(this as *mut SegmentedTable_b8f1) = SegmentedTable_b8f1::new();
-        (*this).freelist_head_ = __Cr_atomic_FreelistHead_69598::new(SegmentedTable_b8f1_FreelistHead::new());
+        *(this as *mut SegmentedTable<WasmCodePointerTableEntry, 134217728>) =
+            SegmentedTable::<WasmCodePointerTableEntry, 134217728>::new();
+        (*this).freelist_head_ = __Cr_atomic_FreelistHead_69598::new_FreelistHead(SegmentedTable_FreelistHead::<
+            WasmCodePointerTableEntry,
+            134217728,
+        >::new());
         Mutex::ctor(&raw mut (*this).segment_allocation_mutex_);
         Mutex::ctor(&raw mut (*this).native_function_map_mutex_);
         map_usize_WasmCodePointer::ctor(&raw mut (*this).native_function_map_);
@@ -519,11 +575,15 @@ impl WasmCodePointerTable {
 
     // This marker is used to temporarily unlink the freelist to get exclusive
     // access.
-    pub const kRetryMarker: SegmentedTable_b8f1_FreelistHead =
-        SegmentedTable_b8f1_FreelistHead { next_: 0xffffffff, length_: 0 };
+    pub const kRetryMarker: SegmentedTable_FreelistHead<WasmCodePointerTableEntry, 134217728> =
+        SegmentedTable_FreelistHead::<WasmCodePointerTableEntry, 134217728> {
+            next_: 0xffffffff,
+            length_: 0,
+            _of: std::marker::PhantomData,
+        };
 
     #[inline]
-    pub unsafe fn IsRetryMarker(freelist: SegmentedTable_b8f1_FreelistHead) -> bool {
+    pub unsafe fn IsRetryMarker(freelist: SegmentedTable_FreelistHead<WasmCodePointerTableEntry, 134217728>) -> bool {
         freelist.length() == Self::kRetryMarker.length() && freelist.next() == Self::kRetryMarker.next()
     }
 }

@@ -6,10 +6,12 @@
 
 use crate::instance_types;
 use crate::builtin_definitions::builtin;
-use crate::include::v8_internal::{kExternalStringResourceDataTag, kHeapObjectTag};
+use crate::include::v8_internal::{TagRange, kExternalStringResourceDataTag, kHeapObjectTag};
+use crate::src::base::flags::Flags;
 use crate::src::base::logging::V8_Fatal;
+use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
 use crate::src::codegen::machine_type::{MachineType, machine_representation};
-use crate::src::codegen::tnode::{SloppyTNode_Uint32T, SloppyTNode_Word32T};
+use crate::src::codegen::tnode::{BoolT, SloppyTNode, Uint32T, Word32T};
 use crate::src::common::globals::{branch_hint, kTaggedSize};
 use crate::src::compiler::access_builder::AccessBuilder;
 use crate::src::compiler::common_operator::trap_id;
@@ -23,20 +25,16 @@ use crate::src::compiler::machine_operator::{MachineOperatorBuilder, StoreRepres
 use crate::src::compiler::node::Node;
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::IrOpcode;
-use crate::src::compiler::operator::{
-    OpParameter_AssertNotNullParameters, OpParameter_ValueType, OpParameter_WasmElementInfo, OpParameter_WasmFieldInfo,
-    OpParameter_WasmTypeCheckConfig, OpParameter_bool, OpParameter_const_ArrayType_ptr, OpParameter_i32, Operator,
+use crate::src::compiler::operator::{OpParameter, Operator, compiler_OpEqualTo_686cf, compiler_OpHash_b52b5};
+use crate::src::compiler::simplified_operator::{
+    AssertNotNullParameters, FieldAccess, ObjectAccess, WasmElementInfo, WasmFieldInfo,
 };
-use crate::src::compiler::simplified_operator::{FieldAccess, ObjectAccess};
 use crate::src::compiler::wasm_compiler_definitions::{
-    NullCheckStrategy, kCharWidthBailoutSentinel, kExactMatchLastSupertype, kExactMatchOnly, kWithNullCheck,
-    null_check_strategy,
+    NullCheckStrategy, WasmTypeCheckConfig, kCharWidthBailoutSentinel, kExactMatchLastSupertype, kExactMatchOnly,
+    kWithNullCheck, null_check_strategy,
 };
 use crate::src::compiler::wasm_graph_assembler::{ObjectAccessForGCStores, WasmGraphAssembler};
 use crate::src::compiler::write_barrier_kind::{kFullWriteBarrier, kNoWriteBarrier};
-use crate::src::copies::base::flags::Flags_Property_u8;
-use crate::src::copies::base::macros::bit_cast_isize_f64;
-use crate::src::copies::include::v8_internal::ExternalPointerTagRange;
 use crate::src::execution::isolate_data::IsolateData;
 use crate::src::flags::flags::v8_flags;
 use crate::src::objects::fixed_array::TaggedArrayBase_FixedArray_Object;
@@ -47,10 +45,9 @@ use crate::src::objects::instance_type::{
 use crate::src::objects::map::Map;
 use crate::src::roots::roots::{RootIndex, root_index};
 use crate::src::trap_handler::trap_handler::IsTrapHandlerEnabled;
-use crate::src::wasm::struct_types::{StructType, StructTypeBase};
+use crate::src::wasm::struct_types::{ArrayType, StructType, StructTypeBase};
 use crate::src::wasm::value_type::{
-    GenericKind, IsNullKind, ValueType, generic_kind, kWasmAnyRef, kWasmExnRef, kWasmExternRef, kWasmNullRef,
-    kWasmRefI31,
+    IsNullKind, ValueType, generic_kind, kWasmAnyRef, kWasmExnRef, kWasmExternRef, kWasmNullRef, kWasmRefI31,
 };
 use crate::src::wasm::wasm_constants::{
     kInt31MaxValue, kInt31MinValue, kMaxStructFieldIndexForImplicitNullCheck, kMinimumSupertypeArraySize,
@@ -123,7 +120,7 @@ impl WasmGCLowering {
     }
 
     pub unsafe fn IsNull(this: *mut Self, object: *mut Node, type_: ValueType) -> *mut Node {
-        let null_value: *mut Node = GraphAssembler::UintPtrConstant(
+        let null_value = GraphAssembler::UintPtrConstant(
             &raw mut (*this).gasm_.base,
             if type_.base.use_wasm_null() { crate::static_roots::WasmNull } else { crate::static_roots::NullValue }
                 as usize,
@@ -140,9 +137,13 @@ impl WasmGCLowering {
         let rtt = Node::InputAt(node, 1);
         let effect_input = NodeProperties::GetEffectInput(node, 0);
         let control_input = NodeProperties::GetControlInput(node, 0);
-        let config = *OpParameter_WasmTypeCheckConfig(Node::op(node));
+        let config = *OpParameter::<
+            WasmTypeCheckConfig,
+            compiler_OpEqualTo_686cf<WasmTypeCheckConfig>,
+            compiler_OpHash_b52b5<WasmTypeCheckConfig>,
+        >(Node::op(node));
         let rtt_depth = GetSubtypingDepth((*this).module_, config.to.ref_index());
-        let object_can_be_i31: bool = config.from.base.can_be_i31();
+        let object_can_be_i31 = config.from.base.can_be_i31();
         GraphAssembler::InitializeEffectControl(&raw mut (*this).gasm_.base, effect_input, control_input);
         let mut end_label = rt::room!(GraphAssemblerLabel_1);
         GraphAssembler::MakeLabel_MachineRepresentation(
@@ -150,7 +151,7 @@ impl WasmGCLowering {
             &raw mut (*this).gasm_.base,
             machine_representation::kWord32,
         );
-        let is_cast_from_any: bool = config.from.base.is_reference_to(generic_kind::kAny);
+        let is_cast_from_any = config.from.base.is_reference_to(generic_kind::kAny);
         if config.from.base.is_nullable() {
             let kResult: i32 = if config.to.base.is_nullable() { 1 } else { 0 };
             GraphAssembler::GotoIf_Node_ptr_BranchHint(
@@ -260,24 +261,28 @@ impl WasmGCLowering {
                 GraphAssembler::TaggedEqual(&raw mut (*this).gasm_.base, maybe_match, rtt),
             );
         }
-        GraphAssembler::Bind_1(&raw mut (*this).gasm_.base, &raw mut end_label);
+        GraphAssembler::Bind::<1>(&raw mut (*this).gasm_.base, &raw mut end_label);
         AdvancedReducer::ReplaceWithValue(
             this as *mut AdvancedReducer,
             node,
-            GraphAssemblerLabel_1::PhiAt(&raw mut end_label, 0),
+            GraphAssemblerLabel_1::compiler_PhiAt_usize_f98d5(&raw mut end_label, 0),
             GraphAssembler::effect(&raw const (*this).gasm_.base).base.to_Node_ptr(),
             GraphAssembler::control(&raw const (*this).gasm_.base).base.to_Node_ptr(),
         );
         Node::Kill(node);
-        AdvancedReducer::Replace(GraphAssemblerLabel_1::PhiAt(&raw mut end_label, 0))
+        AdvancedReducer::Replace(GraphAssemblerLabel_1::compiler_PhiAt_usize_f98d5(&raw mut end_label, 0))
     }
 
     pub unsafe fn ReduceWasmTypeCheckAbstract(this: *mut Self, node: *mut Node) -> Reduction {
         let object = Node::InputAt(node, 0);
         let effect_input = NodeProperties::GetEffectInput(node, 0);
         let control_input = NodeProperties::GetControlInput(node, 0);
-        let config = *OpParameter_WasmTypeCheckConfig(Node::op(node));
-        let object_can_be_i31: bool =
+        let config = *OpParameter::<
+            WasmTypeCheckConfig,
+            compiler_OpEqualTo_686cf<WasmTypeCheckConfig>,
+            compiler_OpHash_b52b5<WasmTypeCheckConfig>,
+        >(Node::op(node));
+        let object_can_be_i31 =
             config.from.base.can_be_i31() || config.from.base.is_reference_to(generic_kind::kExtern);
         GraphAssembler::InitializeEffectControl(&raw mut (*this).gasm_.base, effect_input, control_input);
         let mut result: *mut Node = std::ptr::null_mut::<Node>();
@@ -287,7 +292,7 @@ impl WasmGCLowering {
             &raw mut (*this).gasm_.base,
             machine_representation::kWord32,
         );
-        let to_kind: GenericKind = config.to.base.generic_kind();
+        let to_kind = config.to.base.generic_kind();
         'once: {
             // The none-types only perform a null check. They need no control flow.
             if IsNullKind(to_kind) {
@@ -354,12 +359,12 @@ impl WasmGCLowering {
             if to_kind == generic_kind::kStruct {
                 result = GraphAssembler::Word32Or(
                     &raw mut (*this).gasm_.base,
-                    SloppyTNode_Word32T::new(WasmGraphAssembler::HasInstanceType(
+                    SloppyTNode::<Word32T>::new(WasmGraphAssembler::HasInstanceType(
                         &raw mut (*this).gasm_,
                         object,
                         instance_types::WASM_STRUCT_TYPE,
                     )),
-                    SloppyTNode_Word32T::new(WasmGraphAssembler::HasInstanceType(
+                    SloppyTNode::<Word32T>::new(WasmGraphAssembler::HasInstanceType(
                         &raw mut (*this).gasm_,
                         object,
                         instance_types::WASM_CUSTOM_MAP_TYPE,
@@ -375,8 +380,8 @@ impl WasmGCLowering {
                 );
                 result = GraphAssembler::Uint32LessThan(
                     &raw mut (*this).gasm_.base,
-                    SloppyTNode_Uint32T::new(instance_type),
-                    SloppyTNode_Uint32T::new_Uint32T(GraphAssembler::Uint32Constant(
+                    SloppyTNode::<Uint32T>::new(instance_type),
+                    SloppyTNode::<Uint32T>::internal_new_T_456_79adf(GraphAssembler::Uint32Constant(
                         &raw mut (*this).gasm_.base,
                         instance_types::FIRST_NONSTRING_TYPE as u32,
                     )),
@@ -388,8 +393,8 @@ impl WasmGCLowering {
         }
         if GraphAssemblerLabel_1::IsUsed(&raw const end_label) {
             GraphAssembler::Goto_Node_ptr(&raw mut (*this).gasm_.base, &raw mut end_label, result);
-            GraphAssembler::Bind_1(&raw mut (*this).gasm_.base, &raw mut end_label);
-            result = GraphAssemblerLabel_1::PhiAt(&raw mut end_label, 0);
+            GraphAssembler::Bind::<1>(&raw mut (*this).gasm_.base, &raw mut end_label);
+            result = GraphAssemblerLabel_1::compiler_PhiAt_usize_f98d5(&raw mut end_label, 0);
         }
         AdvancedReducer::ReplaceWithValue(
             this as *mut AdvancedReducer,
@@ -407,13 +412,17 @@ impl WasmGCLowering {
         let rtt = Node::InputAt(node, 1);
         let effect_input = NodeProperties::GetEffectInput(node, 0);
         let control_input = NodeProperties::GetControlInput(node, 0);
-        let config = *OpParameter_WasmTypeCheckConfig(Node::op(node));
+        let config = *OpParameter::<
+            WasmTypeCheckConfig,
+            compiler_OpEqualTo_686cf<WasmTypeCheckConfig>,
+            compiler_OpHash_b52b5<WasmTypeCheckConfig>,
+        >(Node::op(node));
         let rtt_depth = GetSubtypingDepth((*this).module_, config.to.ref_index());
-        let object_can_be_i31: bool = config.from.base.can_be_i31();
+        let object_can_be_i31 = config.from.base.can_be_i31();
         GraphAssembler::InitializeEffectControl(&raw mut (*this).gasm_.base, effect_input, control_input);
         rt::local!(end_label, GraphAssemblerLabel_0);
         GraphAssembler::MakeLabel(end_label, &raw mut (*this).gasm_.base);
-        let is_cast_from_any: bool = config.from.base.is_reference_to(generic_kind::kAny);
+        let is_cast_from_any = config.from.base.is_reference_to(generic_kind::kAny);
         if config.from.base.is_nullable() {
             let is_null = Self::IsNull(this, object, kWasmAnyRef.base.to_ValueType());
             if config.to.base.is_nullable() {
@@ -564,13 +573,17 @@ impl WasmGCLowering {
         let object = Node::InputAt(node, 0);
         let effect_input = NodeProperties::GetEffectInput(node, 0);
         let control_input = NodeProperties::GetControlInput(node, 0);
-        let config = *OpParameter_WasmTypeCheckConfig(Node::op(node));
-        let object_can_be_i31: bool =
+        let config = *OpParameter::<
+            WasmTypeCheckConfig,
+            compiler_OpEqualTo_686cf<WasmTypeCheckConfig>,
+            compiler_OpHash_b52b5<WasmTypeCheckConfig>,
+        >(Node::op(node));
+        let object_can_be_i31 =
             config.from.base.can_be_i31() || config.from.base.is_reference_to(generic_kind::kExtern);
         GraphAssembler::InitializeEffectControl(&raw mut (*this).gasm_.base, effect_input, control_input);
         rt::local!(end_label, GraphAssemblerLabel_0);
         GraphAssembler::MakeLabel(end_label, &raw mut (*this).gasm_.base);
-        let to_kind: GenericKind = config.to.base.generic_kind();
+        let to_kind = config.to.base.generic_kind();
         'once: {
             // The none-types only perform a null check.
             if IsNullKind(to_kind) {
@@ -713,8 +726,8 @@ impl WasmGCLowering {
                     &raw mut (*this).gasm_,
                     GraphAssembler::Uint32LessThan(
                         &raw mut (*this).gasm_.base,
-                        SloppyTNode_Uint32T::new(instance_type),
-                        SloppyTNode_Uint32T::new_Uint32T(GraphAssembler::Uint32Constant(
+                        SloppyTNode::<Uint32T>::new(instance_type),
+                        SloppyTNode::<Uint32T>::internal_new_T_456_79adf(GraphAssembler::Uint32Constant(
                             &raw mut (*this).gasm_.base,
                             instance_types::FIRST_NONSTRING_TYPE as u32,
                         )),
@@ -751,7 +764,11 @@ impl WasmGCLowering {
         let control = NodeProperties::GetControlInput(node, 0);
         let object = NodeProperties::GetValueInput(node, 0);
         GraphAssembler::InitializeEffectControl(&raw mut (*this).gasm_.base, effect, control);
-        let op_parameter = *OpParameter_AssertNotNullParameters(Node::op(node));
+        let op_parameter = *OpParameter::<
+            AssertNotNullParameters,
+            compiler_OpEqualTo_686cf<AssertNotNullParameters>,
+            compiler_OpHash_b52b5<AssertNotNullParameters>,
+        >(Node::op(node));
         // When able, implement a non-null assertion by loading from the object just
         // after the map word. This will trap for null and be handled by the trap
         // handler.
@@ -817,31 +834,37 @@ impl WasmGCLowering {
     }
 
     pub unsafe fn ReduceNull(this: *mut Self, node: *mut Node) -> Reduction {
-        let type_ = *OpParameter_ValueType(Node::op(node));
+        let type_ = *OpParameter::<ValueType, compiler_OpEqualTo_686cf<ValueType>, compiler_OpHash_b52b5<ValueType>>(
+            Node::op(node),
+        );
         AdvancedReducer::Replace(Self::Null(this, type_))
     }
 
     pub unsafe fn ReduceIsNull(this: *mut Self, node: *mut Node) -> Reduction {
         let object = NodeProperties::GetValueInput(node, 0);
-        let type_ = *OpParameter_ValueType(Node::op(node));
+        let type_ = *OpParameter::<ValueType, compiler_OpEqualTo_686cf<ValueType>, compiler_OpHash_b52b5<ValueType>>(
+            Node::op(node),
+        );
         AdvancedReducer::Replace(Self::IsNull(this, object, type_))
     }
 
     pub unsafe fn ReduceIsNotNull(this: *mut Self, node: *mut Node) -> Reduction {
         let object = NodeProperties::GetValueInput(node, 0);
-        let type_ = *OpParameter_ValueType(Node::op(node));
+        let type_ = *OpParameter::<ValueType, compiler_OpEqualTo_686cf<ValueType>, compiler_OpHash_b52b5<ValueType>>(
+            Node::op(node),
+        );
         AdvancedReducer::Replace(
             GraphAssembler::Word32Equal(
                 &raw mut (*this).gasm_.base,
-                SloppyTNode_Word32T::new(Self::IsNull(this, object, type_)),
-                SloppyTNode_Word32T::new(GraphAssembler::Int32Constant(&raw mut (*this).gasm_.base, 0)),
+                SloppyTNode::<Word32T>::new(Self::IsNull(this, object, type_)),
+                SloppyTNode::<Word32T>::new(GraphAssembler::Int32Constant(&raw mut (*this).gasm_.base, 0)),
             )
             .to_Node_ptr(),
         )
     }
 
     pub unsafe fn ReduceRttCanon(this: *mut Self, node: *mut Node) -> Reduction {
-        let type_index = *OpParameter_i32(Node::op(node));
+        let type_index = *OpParameter::<i32, compiler_OpEqualTo_686cf<i32>, compiler_OpHash_b52b5<i32>>(Node::op(node));
         let instance_node = Node::InputAt(node, 0);
         let maps_list = WasmGraphAssembler::LoadImmutable(
             &raw mut (*this).gasm_,
@@ -853,7 +876,8 @@ impl WasmGCLowering {
             &raw mut (*this).gasm_,
             MachineType::TaggedPointer(),
             maps_list,
-            TaggedArrayBase_FixedArray_Object::OffsetOfElementAt(type_index).wrapping_sub(kHeapObjectTag),
+            TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(type_index)
+                .wrapping_sub(kHeapObjectTag),
         ))
     }
 
@@ -942,7 +966,10 @@ impl WasmGCLowering {
         );
         // Check if value is -0.
         let is_minus_zero: *mut Node = if MachineOperatorBuilder::Is64(MachineGraph::machine((*this).mcgraph_)) {
-            let minus_zero = GraphAssembler::Int64Constant(&raw mut (*this).gasm_.base, bit_cast_isize_f64(&-0.0));
+            let minus_zero = GraphAssembler::Int64Constant(
+                &raw mut (*this).gasm_.base,
+                base_bit_cast_T_144_2b5b3::<f64, isize>(&-0.0),
+            );
             let float_bits = GraphAssembler::BitcastFloat64ToInt64(&raw mut (*this).gasm_.base, float_value);
             GraphAssembler::Word64Equal(&raw mut (*this).gasm_.base, float_bits, minus_zero)
         } else {
@@ -959,8 +986,8 @@ impl WasmGCLowering {
                 &raw mut (*this).gasm_.base,
                 GraphAssembler::Word32Equal(
                     &raw mut (*this).gasm_.base,
-                    SloppyTNode_Word32T::new(value_lo),
-                    SloppyTNode_Word32T::new(GraphAssembler::Int32Constant(
+                    SloppyTNode::<Word32T>::new(value_lo),
+                    SloppyTNode::<Word32T>::new(GraphAssembler::Int32Constant(
                         &raw mut (*this).gasm_.base,
                         kMinusZeroLoBits,
                     )),
@@ -970,20 +997,20 @@ impl WasmGCLowering {
                 GraphAssembler::Int32Constant(&raw mut (*this).gasm_.base, 0),
             );
             let value_hi = GraphAssembler::Float64ExtractHighWord32(&raw mut (*this).gasm_.base, float_value);
-            GraphAssembler::Goto_TNode_BoolT(
+            GraphAssembler::Goto_GraphAssemblerLabel_1_ptr::<BoolT>(
                 &raw mut (*this).gasm_.base,
                 &raw mut done,
                 GraphAssembler::Word32Equal(
                     &raw mut (*this).gasm_.base,
-                    SloppyTNode_Word32T::new(value_hi),
-                    SloppyTNode_Word32T::new(GraphAssembler::Int32Constant(
+                    SloppyTNode::<Word32T>::new(value_hi),
+                    SloppyTNode::<Word32T>::new(GraphAssembler::Int32Constant(
                         &raw mut (*this).gasm_.base,
                         kMinusZeroHiBits,
                     )),
                 ),
             );
-            GraphAssembler::Bind_1(&raw mut (*this).gasm_.base, &raw mut done);
-            GraphAssemblerLabel_1::PhiAt(&raw mut done, 0)
+            GraphAssembler::Bind::<1>(&raw mut (*this).gasm_.base, &raw mut done);
+            GraphAssemblerLabel_1::compiler_PhiAt_usize_f98d5(&raw mut done, 0)
         };
         GraphAssembler::GotoIf_Node_ptr(&raw mut (*this).gasm_.base, is_minus_zero, &raw mut end_label, input);
         // Check if value is integral.
@@ -1015,16 +1042,16 @@ impl WasmGCLowering {
                 (offset_of!(WasmCustomMapWrapper, wrapped_) - kHeapObjectTag as usize) as i32,
             ),
         );
-        GraphAssembler::Bind_1(&raw mut (*this).gasm_.base, &raw mut end_label);
+        GraphAssembler::Bind::<1>(&raw mut (*this).gasm_.base, &raw mut end_label);
         AdvancedReducer::ReplaceWithValue(
             this as *mut AdvancedReducer,
             node,
-            GraphAssemblerLabel_1::PhiAt(&raw mut end_label, 0),
+            GraphAssemblerLabel_1::compiler_PhiAt_usize_f98d5(&raw mut end_label, 0),
             GraphAssembler::effect(&raw const (*this).gasm_.base).base.to_Node_ptr(),
             GraphAssembler::control(&raw const (*this).gasm_.base).base.to_Node_ptr(),
         );
         Node::Kill(node);
-        AdvancedReducer::Replace(GraphAssemblerLabel_1::PhiAt(&raw mut end_label, 0))
+        AdvancedReducer::Replace(GraphAssemblerLabel_1::compiler_PhiAt_usize_f98d5(&raw mut end_label, 0))
     }
 
     pub unsafe fn ReduceWasmExternConvertAny(this: *mut Self, node: *mut Node) -> Reduction {
@@ -1077,24 +1104,28 @@ impl WasmGCLowering {
             WasmGraphAssembler::CallBuiltin_Node_ptr(
                 &raw mut (*this).gasm_,
                 builtin::WasmExternConvertAny,
-                Flags_Property_u8::new_Property(Operator::kEliminatable),
+                Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable),
                 object,
             ),
         );
-        GraphAssembler::Bind_1(&raw mut (*this).gasm_.base, &raw mut done);
+        GraphAssembler::Bind::<1>(&raw mut (*this).gasm_.base, &raw mut done);
         AdvancedReducer::ReplaceWithValue(
             this as *mut AdvancedReducer,
             node,
-            GraphAssemblerLabel_1::PhiAt(&raw mut done, 0),
+            GraphAssemblerLabel_1::compiler_PhiAt_usize_f98d5(&raw mut done, 0),
             GraphAssembler::effect(&raw const (*this).gasm_.base).base.to_Node_ptr(),
             GraphAssembler::control(&raw const (*this).gasm_.base).base.to_Node_ptr(),
         );
         Node::Kill(node);
-        AdvancedReducer::Replace(GraphAssemblerLabel_1::PhiAt(&raw mut done, 0))
+        AdvancedReducer::Replace(GraphAssemblerLabel_1::compiler_PhiAt_usize_f98d5(&raw mut done, 0))
     }
 
     pub unsafe fn ReduceWasmStructGet(this: *mut Self, node: *mut Node) -> Reduction {
-        let info = *OpParameter_WasmFieldInfo(Node::op(node));
+        let info = *OpParameter::<
+            WasmFieldInfo,
+            compiler_OpEqualTo_686cf<WasmFieldInfo>,
+            compiler_OpHash_b52b5<WasmFieldInfo>,
+        >(Node::op(node));
         let object = NodeProperties::GetValueInput(node, 0);
         GraphAssembler::InitializeEffectControl(
             &raw mut (*this).gasm_.base,
@@ -1106,10 +1137,10 @@ impl WasmGCLowering {
             info.is_signed,
         );
         let offset = WasmGraphAssembler::FieldOffset(&raw mut (*this).gasm_, info.type_, info.field_index as u32);
-        let explicit_null_check: bool = info.null_check == kWithNullCheck
+        let explicit_null_check = info.null_check == kWithNullCheck
             && ((*this).null_check_strategy_ == null_check_strategy::kExplicit
                 || info.field_index > kMaxStructFieldIndexForImplicitNullCheck);
-        let implicit_null_check: bool = info.null_check == kWithNullCheck && !explicit_null_check;
+        let implicit_null_check = info.null_check == kWithNullCheck && !explicit_null_check;
         if explicit_null_check {
             WasmGraphAssembler::TrapIf(
                 &raw mut (*this).gasm_,
@@ -1144,7 +1175,11 @@ impl WasmGCLowering {
     }
 
     pub unsafe fn ReduceWasmStructSet(this: *mut Self, node: *mut Node) -> Reduction {
-        let info = *OpParameter_WasmFieldInfo(Node::op(node));
+        let info = *OpParameter::<
+            WasmFieldInfo,
+            compiler_OpEqualTo_686cf<WasmFieldInfo>,
+            compiler_OpHash_b52b5<WasmFieldInfo>,
+        >(Node::op(node));
         GraphAssembler::InitializeEffectControl(
             &raw mut (*this).gasm_.base,
             NodeProperties::GetEffectInput(node, 0),
@@ -1152,10 +1187,10 @@ impl WasmGCLowering {
         );
         let object = NodeProperties::GetValueInput(node, 0);
         let value = NodeProperties::GetValueInput(node, 1);
-        let explicit_null_check: bool = info.null_check == kWithNullCheck
+        let explicit_null_check = info.null_check == kWithNullCheck
             && ((*this).null_check_strategy_ == null_check_strategy::kExplicit
                 || info.field_index > kMaxStructFieldIndexForImplicitNullCheck);
-        let implicit_null_check: bool = info.null_check == kWithNullCheck && !explicit_null_check;
+        let implicit_null_check = info.null_check == kWithNullCheck && !explicit_null_check;
         if explicit_null_check {
             WasmGraphAssembler::TrapIf(
                 &raw mut (*this).gasm_,
@@ -1213,7 +1248,11 @@ impl WasmGCLowering {
     }
 
     pub unsafe fn ReduceWasmArrayGet(this: *mut Self, node: *mut Node) -> Reduction {
-        let info = *OpParameter_WasmElementInfo(Node::op(node));
+        let info = *OpParameter::<
+            WasmElementInfo,
+            compiler_OpEqualTo_686cf<WasmElementInfo>,
+            compiler_OpHash_b52b5<WasmElementInfo>,
+        >(Node::op(node));
         let object = NodeProperties::GetValueInput(node, 0);
         let index = NodeProperties::GetValueInput(node, 1);
         GraphAssembler::InitializeEffectControl(
@@ -1235,7 +1274,11 @@ impl WasmGCLowering {
     }
 
     pub unsafe fn ReduceWasmArraySet(this: *mut Self, node: *mut Node) -> Reduction {
-        let type_ = *OpParameter_const_ArrayType_ptr(Node::op(node));
+        let type_ = *OpParameter::<
+            *const ArrayType,
+            compiler_OpEqualTo_686cf<*const ArrayType>,
+            compiler_OpHash_b52b5<*const ArrayType>,
+        >(Node::op(node));
         let object = NodeProperties::GetValueInput(node, 0);
         let index = NodeProperties::GetValueInput(node, 1);
         let value = NodeProperties::GetValueInput(node, 2);
@@ -1267,7 +1310,8 @@ impl WasmGCLowering {
             NodeProperties::GetEffectInput(node, 0),
             NodeProperties::GetControlInput(node, 0),
         );
-        let null_check = *OpParameter_bool(Node::op(node));
+        let null_check =
+            *OpParameter::<bool, compiler_OpEqualTo_686cf<bool>, compiler_OpHash_b52b5<bool>>(Node::op(node));
         if (*this).null_check_strategy_ == null_check_strategy::kExplicit && null_check as i32 == kWithNullCheck as i32
         {
             WasmGraphAssembler::TrapIf(
@@ -1281,7 +1325,7 @@ impl WasmGCLowering {
                 node,
             );
         }
-        let use_null_trap: bool = (*this).null_check_strategy_ == null_check_strategy::kTrapHandler
+        let use_null_trap = (*this).null_check_strategy_ == null_check_strategy::kTrapHandler
             && null_check as i32 == kWithNullCheck as i32;
         let length: *mut Node = if use_null_trap {
             GraphAssembler::LoadTrapOnNull(
@@ -1348,10 +1392,10 @@ impl WasmGCLowering {
             &raw mut (*this).gasm_,
             WasmGraphAssembler::LoadMap(&raw mut (*this).gasm_, str_),
         );
-        let string_representation: *mut Node = GraphAssembler::Word32And(
+        let string_representation = GraphAssembler::Word32And(
             &raw mut (*this).gasm_.base,
-            SloppyTNode_Word32T::new(instance_type),
-            SloppyTNode_Word32T::new(GraphAssembler::Int32Constant(
+            SloppyTNode::<Word32T>::new(instance_type),
+            SloppyTNode::<Word32T>::new(GraphAssembler::Int32Constant(
                 &raw mut (*this).gasm_.base,
                 kStringRepresentationMask as i32,
             )),
@@ -1361,8 +1405,8 @@ impl WasmGCLowering {
             &raw mut (*this).gasm_.base,
             GraphAssembler::Word32Equal(
                 &raw mut (*this).gasm_.base,
-                SloppyTNode_Word32T::new(string_representation),
-                SloppyTNode_Word32T::new(GraphAssembler::Int32Constant(
+                SloppyTNode::<Word32T>::new(string_representation),
+                SloppyTNode::<Word32T>::new(GraphAssembler::Int32Constant(
                     &raw mut (*this).gasm_.base,
                     kSeqStringTag as i32,
                 )),
@@ -1377,20 +1421,20 @@ impl WasmGCLowering {
             WasmGraphAssembler::CallBuiltin_Node_ptr(
                 &raw mut (*this).gasm_,
                 builtin::WasmStringAsWtf16,
-                Flags_Property_u8::new_Property(Operator::kEliminatable),
+                Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable),
                 str_,
             ),
         );
-        GraphAssembler::Bind_1(&raw mut (*this).gasm_.base, &raw mut done);
+        GraphAssembler::Bind::<1>(&raw mut (*this).gasm_.base, &raw mut done);
         AdvancedReducer::ReplaceWithValue(
             this as *mut AdvancedReducer,
             node,
-            GraphAssemblerLabel_1::PhiAt(&raw mut done, 0),
+            GraphAssemblerLabel_1::compiler_PhiAt_usize_f98d5(&raw mut done, 0),
             GraphAssembler::effect(&raw const (*this).gasm_.base).base.to_Node_ptr(),
             GraphAssembler::control(&raw const (*this).gasm_.base).base.to_Node_ptr(),
         );
         Node::Kill(node);
-        AdvancedReducer::Replace(GraphAssemblerLabel_1::PhiAt(&raw mut done, 0))
+        AdvancedReducer::Replace(GraphAssemblerLabel_1::compiler_PhiAt_usize_f98d5(&raw mut done, 0))
     }
 
     pub unsafe fn ReduceStringPrepareForGetCodeunit(this: *mut Self, node: *mut Node) -> Reduction {
@@ -1451,28 +1495,28 @@ impl WasmGCLowering {
             original_type,
             GraphAssembler::Int32Constant(&raw mut (*this).gasm_.base, 0),
         );
-        GraphAssembler::Bind_3(&raw mut (*this).gasm_.base, &raw mut dispatch);
+        GraphAssembler::Bind::<3>(&raw mut (*this).gasm_.base, &raw mut dispatch);
         {
             rt::local!(thin_string, GraphAssemblerLabel_0);
             GraphAssembler::MakeLabel(thin_string, &raw mut (*this).gasm_.base);
             rt::local!(cons_string, GraphAssemblerLabel_0);
             GraphAssembler::MakeLabel(cons_string, &raw mut (*this).gasm_.base);
-            let string = GraphAssemblerLabel_3::PhiAt(&raw mut dispatch, 0);
-            let instance_type = GraphAssemblerLabel_3::PhiAt(&raw mut dispatch, 1);
-            let offset = GraphAssemblerLabel_3::PhiAt(&raw mut dispatch, 2);
+            let string = GraphAssemblerLabel_3::compiler_PhiAt_usize_f98d5(&raw mut dispatch, 0);
+            let instance_type = GraphAssemblerLabel_3::compiler_PhiAt_usize_f98d5(&raw mut dispatch, 1);
+            let offset = GraphAssemblerLabel_3::compiler_PhiAt_usize_f98d5(&raw mut dispatch, 2);
             GraphAssembler::GotoIf_Node_ptr_Node_ptr_Node_ptr(
                 &raw mut (*this).gasm_.base,
                 GraphAssembler::Word32Equal(
                     &raw mut (*this).gasm_.base,
-                    SloppyTNode_Word32T::new_Word32T(GraphAssembler::Word32And(
+                    SloppyTNode::<Word32T>::internal_new_T_456_79adf(GraphAssembler::Word32And(
                         &raw mut (*this).gasm_.base,
-                        SloppyTNode_Word32T::new(instance_type),
-                        SloppyTNode_Word32T::new(GraphAssembler::Int32Constant(
+                        SloppyTNode::<Word32T>::new(instance_type),
+                        SloppyTNode::<Word32T>::new(GraphAssembler::Int32Constant(
                             &raw mut (*this).gasm_.base,
                             kIsIndirectStringMask as i32,
                         )),
                     )),
-                    SloppyTNode_Word32T::new(GraphAssembler::Int32Constant(
+                    SloppyTNode::<Word32T>::new(GraphAssembler::Int32Constant(
                         &raw mut (*this).gasm_.base,
                         WasmGCLowering_ReduceStringPrepareForGetCodeunit_kIsDirectStringTag,
                     )),
@@ -1484,10 +1528,10 @@ impl WasmGCLowering {
                 offset,
             );
             // Handle indirect strings.
-            let string_representation: *mut Node = GraphAssembler::Word32And(
+            let string_representation = GraphAssembler::Word32And(
                 &raw mut (*this).gasm_.base,
-                SloppyTNode_Word32T::new(instance_type),
-                SloppyTNode_Word32T::new(GraphAssembler::Int32Constant(
+                SloppyTNode::<Word32T>::new(instance_type),
+                SloppyTNode::<Word32T>::new(GraphAssembler::Int32Constant(
                     &raw mut (*this).gasm_.base,
                     kStringRepresentationMask as i32,
                 )),
@@ -1497,8 +1541,8 @@ impl WasmGCLowering {
                 &raw mut (*this).gasm_.base,
                 GraphAssembler::Word32Equal(
                     &raw mut (*this).gasm_.base,
-                    SloppyTNode_Word32T::new(string_representation),
-                    SloppyTNode_Word32T::new(GraphAssembler::Int32Constant(
+                    SloppyTNode::<Word32T>::new(string_representation),
+                    SloppyTNode::<Word32T>::new(GraphAssembler::Int32Constant(
                         &raw mut (*this).gasm_.base,
                         kThinStringTag as i32,
                     )),
@@ -1510,8 +1554,8 @@ impl WasmGCLowering {
                 &raw mut (*this).gasm_.base,
                 GraphAssembler::Word32Equal(
                     &raw mut (*this).gasm_.base,
-                    SloppyTNode_Word32T::new(string_representation),
-                    SloppyTNode_Word32T::new(GraphAssembler::Int32Constant(
+                    SloppyTNode::<Word32T>::new(string_representation),
+                    SloppyTNode::<Word32T>::new(GraphAssembler::Int32Constant(
                         &raw mut (*this).gasm_.base,
                         kConsStringTag as i32,
                     )),
@@ -1590,24 +1634,24 @@ impl WasmGCLowering {
                 first_type,
                 offset,
             );
-            GraphAssembler::Bind_3(&raw mut (*this).gasm_.base, &raw mut next);
+            GraphAssembler::Bind::<3>(&raw mut (*this).gasm_.base, &raw mut next);
             GraphAssembler::Goto_Node_ptr_Node_ptr_Node_ptr(
                 &raw mut (*this).gasm_.base,
                 &raw mut dispatch,
-                GraphAssemblerLabel_3::PhiAt(&raw mut next, 0),
-                GraphAssemblerLabel_3::PhiAt(&raw mut next, 1),
-                GraphAssemblerLabel_3::PhiAt(&raw mut next, 2),
+                GraphAssemblerLabel_3::compiler_PhiAt_usize_f98d5(&raw mut next, 0),
+                GraphAssemblerLabel_3::compiler_PhiAt_usize_f98d5(&raw mut next, 1),
+                GraphAssemblerLabel_3::compiler_PhiAt_usize_f98d5(&raw mut next, 2),
             );
         }
-        GraphAssembler::Bind_3(&raw mut (*this).gasm_.base, &raw mut direct_string);
+        GraphAssembler::Bind::<3>(&raw mut (*this).gasm_.base, &raw mut direct_string);
         {
-            let string = GraphAssemblerLabel_3::PhiAt(&raw mut direct_string, 0);
-            let instance_type = GraphAssemblerLabel_3::PhiAt(&raw mut direct_string, 1);
-            let offset = GraphAssemblerLabel_3::PhiAt(&raw mut direct_string, 2);
-            let is_onebyte: *mut Node = GraphAssembler::Word32And(
+            let string = GraphAssemblerLabel_3::compiler_PhiAt_usize_f98d5(&raw mut direct_string, 0);
+            let instance_type = GraphAssemblerLabel_3::compiler_PhiAt_usize_f98d5(&raw mut direct_string, 1);
+            let offset = GraphAssemblerLabel_3::compiler_PhiAt_usize_f98d5(&raw mut direct_string, 2);
+            let is_onebyte = GraphAssembler::Word32And(
                 &raw mut (*this).gasm_.base,
-                SloppyTNode_Word32T::new(instance_type),
-                SloppyTNode_Word32T::new(GraphAssembler::Int32Constant(
+                SloppyTNode::<Word32T>::new(instance_type),
+                SloppyTNode::<Word32T>::new(GraphAssembler::Int32Constant(
                     &raw mut (*this).gasm_.base,
                     kStringEncodingMask as i32,
                 )),
@@ -1619,17 +1663,17 @@ impl WasmGCLowering {
                 GraphAssembler::Int32Constant(&raw mut (*this).gasm_.base, 1),
                 GraphAssembler::Word32Shr(
                     &raw mut (*this).gasm_.base,
-                    SloppyTNode_Word32T::new(is_onebyte),
-                    SloppyTNode_Word32T::new(GraphAssembler::Int32Constant(&raw mut (*this).gasm_.base, 3)),
+                    SloppyTNode::<Word32T>::new(is_onebyte),
+                    SloppyTNode::<Word32T>::new(GraphAssembler::Int32Constant(&raw mut (*this).gasm_.base, 3)),
                 )
                 .to_Node_ptr(),
             );
             rt::local!(external, GraphAssemblerLabel_0);
             GraphAssembler::MakeLabel(external, &raw mut (*this).gasm_.base);
-            let string_representation: *mut Node = GraphAssembler::Word32And(
+            let string_representation = GraphAssembler::Word32And(
                 &raw mut (*this).gasm_.base,
-                SloppyTNode_Word32T::new(instance_type),
-                SloppyTNode_Word32T::new(GraphAssembler::Int32Constant(
+                SloppyTNode::<Word32T>::new(instance_type),
+                SloppyTNode::<Word32T>::new(GraphAssembler::Int32Constant(
                     &raw mut (*this).gasm_.base,
                     kStringRepresentationMask as i32,
                 )),
@@ -1639,8 +1683,8 @@ impl WasmGCLowering {
                 &raw mut (*this).gasm_.base,
                 GraphAssembler::Word32Equal(
                     &raw mut (*this).gasm_.base,
-                    SloppyTNode_Word32T::new(string_representation),
-                    SloppyTNode_Word32T::new(GraphAssembler::Int32Constant(
+                    SloppyTNode::<Word32T>::new(string_representation),
+                    SloppyTNode::<Word32T>::new(GraphAssembler::Int32Constant(
                         &raw mut (*this).gasm_.base,
                         kExternalStringTag as i32,
                     )),
@@ -1670,8 +1714,8 @@ impl WasmGCLowering {
                 &raw mut (*this).gasm_.base,
                 GraphAssembler::Word32And(
                     &raw mut (*this).gasm_.base,
-                    SloppyTNode_Word32T::new(instance_type),
-                    SloppyTNode_Word32T::new(GraphAssembler::Int32Constant(
+                    SloppyTNode::<Word32T>::new(instance_type),
+                    SloppyTNode::<Word32T>::new(GraphAssembler::Int32Constant(
                         &raw mut (*this).gasm_.base,
                         kUncachedExternalStringMask as i32,
                     )),
@@ -1686,7 +1730,7 @@ impl WasmGCLowering {
                 &raw mut (*this).gasm_,
                 string,
                 AccessBuilder::ForExternalStringResourceData().offset,
-                ExternalPointerTagRange::new(kExternalStringResourceDataTag),
+                TagRange::new(kExternalStringResourceDataTag),
                 GraphAssembler::LoadRootRegister(&raw mut (*this).gasm_.base),
             );
             let shifted_offset = GraphAssembler::Word32Shl(&raw mut (*this).gasm_.base, offset, charwidth_shift);
@@ -1703,10 +1747,10 @@ impl WasmGCLowering {
                 charwidth_shift,
             );
         }
-        GraphAssembler::Bind_3(&raw mut (*this).gasm_.base, &raw mut done);
-        let base = GraphAssemblerLabel_3::PhiAt(&raw mut done, 0);
-        let mut final_offset = GraphAssemblerLabel_3::PhiAt(&raw mut done, 1);
-        let charwidth_shift = GraphAssemblerLabel_3::PhiAt(&raw mut done, 2);
+        GraphAssembler::Bind::<3>(&raw mut (*this).gasm_.base, &raw mut done);
+        let base = GraphAssemblerLabel_3::compiler_PhiAt_usize_f98d5(&raw mut done, 0);
+        let mut final_offset = GraphAssemblerLabel_3::compiler_PhiAt_usize_f98d5(&raw mut done, 1);
+        let charwidth_shift = GraphAssemblerLabel_3::compiler_PhiAt_usize_f98d5(&raw mut done, 2);
         let base_proj = NodeProperties::FindProjection(node, 0);
         let offset_proj = NodeProperties::FindProjection(node, 1);
         let charwidth_proj = NodeProperties::FindProjection(node, 2);

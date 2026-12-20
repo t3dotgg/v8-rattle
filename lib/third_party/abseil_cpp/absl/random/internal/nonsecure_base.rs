@@ -15,7 +15,7 @@
 // From third_party/abseil-cpp/absl/random/internal/nonsecure_base.h
 
 use crate::imports::GetEntropyFromRandenPool;
-use crate::lib::__iterator::distance::distance_u32_ptr;
+use crate::lib::__iterator::distance::__Cr_distance_T_T_73_f178b;
 use crate::lib::third_party::abseil_cpp::absl::random::internal::randen_engine::randen_engine_usize;
 
 // RandenPoolSeedSeq is a custom seed sequence type where generate() fills the
@@ -41,7 +41,7 @@ impl RandenPoolSeedSeq {
         begin: *mut u32,
         end: *mut u32,
     ) {
-        let n = distance_u32_ptr(begin, end) as usize;
+        let n = __Cr_distance_T_T_73_f178b::<u32>(begin, end) as usize;
         let a = begin;
         GetEntropyFromRandenPool(a as *mut rt::c_void, size_of::<u32>().wrapping_mul(n));
     }

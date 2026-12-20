@@ -8,110 +8,65 @@
 //
 // From third_party/libc++/src/include/__vector/vector.h
 
-use crate::src::snapshot::copies::lib::__iterator::wrap_iter::__wrap_iter_const_LabelInfo_ptr;
-use crate::src::snapshot::copies::lib::__memory::allocator_traits::allocator_traits_allocator_LabelInfo;
-use crate::src::snapshot::copies::lib::__vector::layout::__vector_layout_LabelInfo_allocator_LabelInfo;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::allocator_traits::allocator_traits;
+use crate::lib::__vector::layout::__Cr___vector_layout_LabelInfo_allocator_LabelInfo_0e6c6;
+use crate::lib::__vector::vector::{__Cr_vector_LabelInfo___destroy_vector_95b0b, __Cr_vector_LabelInfo_a1a71};
 use crate::src::snapshot::embedded::embedded_file_writer_interface::LabelInfo;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct vector_LabelInfo {
-    pub __layout_: __vector_layout_LabelInfo_allocator_LabelInfo,
-}
-
-impl rt::Destroy for vector_LabelInfo {
+impl rt::Destroy for __Cr_vector_LabelInfo_a1a71 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut vector_LabelInfo) { vector_LabelInfo::dtor(this) }
+    unsafe fn destroy(this: *mut __Cr_vector_LabelInfo_a1a71) { __Cr_vector_LabelInfo_a1a71::__Cr_dtor_dc870(this) }
 }
 
-impl vector_LabelInfo {
+impl __Cr_vector_LabelInfo___destroy_vector_95b0b {
     #[inline]
-    pub unsafe fn new() -> Self { Self { __layout_: __vector_layout_LabelInfo_allocator_LabelInfo::new() } }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct vector_LabelInfo___destroy_vector {
-    pub __vec_: *mut vector_LabelInfo,
-}
-
-impl vector_LabelInfo___destroy_vector {
-    #[inline]
-    pub unsafe fn new(__vec: *mut vector_LabelInfo) -> Self { Self { __vec_: __vec } }
-
-    #[inline]
-    pub unsafe fn call(this: *mut Self) {
-        if !__vector_layout_LabelInfo_allocator_LabelInfo::__begin_ptr(&raw mut (*(*this).__vec_).__layout_).is_null() {
-            vector_LabelInfo::clear((*this).__vec_);
-            allocator_traits_allocator_LabelInfo::deallocate(
-                __vector_layout_LabelInfo_allocator_LabelInfo::__alloc(&raw mut (*(*this).__vec_).__layout_),
-                __vector_layout_LabelInfo_allocator_LabelInfo::__begin_ptr(&raw mut (*(*this).__vec_).__layout_),
-                vector_LabelInfo::capacity((*this).__vec_),
+    pub unsafe fn __Cr_call_0a314(this: *mut Self) {
+        if !__Cr___vector_layout_LabelInfo_allocator_LabelInfo_0e6c6::__begin_ptr(&raw mut (*(*this).__vec_).__layout_)
+            .is_null()
+        {
+            __Cr_vector_LabelInfo_a1a71::__Cr_clear_3deb3((*this).__vec_);
+            allocator_traits::<allocator<LabelInfo>>::__Cr_deallocate_T_T_usize_3a201(
+                __Cr___vector_layout_LabelInfo_allocator_LabelInfo_0e6c6::__alloc(&raw mut (*(*this).__vec_).__layout_),
+                __Cr___vector_layout_LabelInfo_allocator_LabelInfo_0e6c6::__begin_ptr(
+                    &raw mut (*(*this).__vec_).__layout_,
+                ),
+                __Cr_vector_LabelInfo_a1a71::capacity((*this).__vec_),
             );
         }
     }
 }
 
-impl vector_LabelInfo {
+impl __Cr_vector_LabelInfo_a1a71 {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        vector_LabelInfo___destroy_vector::call(&mut vector_LabelInfo___destroy_vector::new(this));
-    }
-
-    #[inline]
-    pub unsafe fn begin(this: *const Self) -> __wrap_iter_const_LabelInfo_ptr {
-        Self::__make_iter(
-            this,
-            Self::__add_alignment_assumption_const_LabelInfo_ptr_0(
-                __vector_layout_LabelInfo_allocator_LabelInfo::__begin_ptr_const(&raw const (*this).__layout_),
-            ),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn end(this: *const Self) -> __wrap_iter_const_LabelInfo_ptr {
-        Self::__make_iter(
-            this,
-            Self::__add_alignment_assumption_const_LabelInfo_ptr_0(
-                __vector_layout_LabelInfo_allocator_LabelInfo::__end_ptr_const(&raw const (*this).__layout_),
-            ),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn capacity(this: *const Self) -> usize {
-        __vector_layout_LabelInfo_allocator_LabelInfo::__capacity(&raw const (*this).__layout_)
-    }
-
-    #[inline]
-    pub unsafe fn clear(this: *mut Self) {
-        Self::__base_destruct_at_end(
-            this,
-            __vector_layout_LabelInfo_allocator_LabelInfo::__begin_ptr(&raw mut (*this).__layout_),
+    pub unsafe fn __Cr_dtor_dc870(this: *mut Self) {
+        __Cr_vector_LabelInfo___destroy_vector_95b0b::__Cr_call_0a314(
+            &mut __Cr_vector_LabelInfo___destroy_vector_95b0b::new(this),
         );
     }
 
     #[inline]
-    pub unsafe fn __make_iter(this: *const Self, __p: *const LabelInfo) -> __wrap_iter_const_LabelInfo_ptr {
-        __wrap_iter_const_LabelInfo_ptr::new(__p)
+    pub unsafe fn __Cr_clear_3deb3(this: *mut Self) {
+        Self::__base_destruct_at_end_LabelInfo_ptr(
+            this,
+            __Cr___vector_layout_LabelInfo_allocator_LabelInfo_0e6c6::__begin_ptr(&raw mut (*this).__layout_),
+        );
     }
 
     #[inline]
-    pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut LabelInfo) {
-        let mut soon_to_be_end = __vector_layout_LabelInfo_allocator_LabelInfo::__end_ptr(&raw mut (*this).__layout_);
+    pub unsafe fn __base_destruct_at_end_LabelInfo_ptr(this: *mut Self, __new_last: *mut LabelInfo) {
+        let mut soon_to_be_end =
+            __Cr___vector_layout_LabelInfo_allocator_LabelInfo_0e6c6::__end_ptr(&raw mut (*this).__layout_);
         while __new_last != soon_to_be_end {
             soon_to_be_end = soon_to_be_end.sub(1);
-            allocator_traits_allocator_LabelInfo::destroy_LabelInfo_0(
-                *__vector_layout_LabelInfo_allocator_LabelInfo::__alloc(&raw mut (*this).__layout_),
+            allocator_traits::<allocator<LabelInfo>>::destroy_LabelInfo_0(
+                *__Cr___vector_layout_LabelInfo_allocator_LabelInfo_0e6c6::__alloc(&raw mut (*this).__layout_),
                 soon_to_be_end,
             );
         }
-        __vector_layout_LabelInfo_allocator_LabelInfo::__set_bound_using_pointer(
+        __Cr___vector_layout_LabelInfo_allocator_LabelInfo_0e6c6::__set_bound_using_pointer(
             &raw mut (*this).__layout_,
             __new_last,
         );
     }
-
-    #[inline]
-    pub unsafe fn __add_alignment_assumption_const_LabelInfo_ptr_0(__p: *const LabelInfo) -> *const LabelInfo { __p }
 }

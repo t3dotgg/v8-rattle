@@ -34,53 +34,59 @@
 //
 // From src/codegen/assembler.cc, src/codegen/assembler.h
 
+use crate::copies::lib::__ostream::basic_ostream::ostream;
 use crate::include::v8_internal::{KB, MB, kNullAddress};
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__ostream::basic_ostream::ostream;
-use crate::lib::forward_list::{
-    __forward_list_iterator_3bae, forward_list_HeapNumberRequest, op_ne___forward_list_iterator_3bae_ref,
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_AssemblerBuffer};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__tree::{__tree_iterator_730f, __tree_node___value_type_i32_i32_void_ptr};
+use crate::lib::__utility::pair::{pair_JSDispatchHandle_u16, pair_const_usize_Handle_HeapNumber};
+use crate::lib::__vector::vector::{
+    vector_Handle_Code, vector_Handle_HeapObject, vector_JumpInfo, vector_pair_JSDispatchHandle_u16,
 };
+use crate::lib::forward_list::{__forward_list_iterator, __forward_list_node, forward_list_HeapNumberRequest, op_ne};
+use crate::lib::map::{__Cr_op_ne_T_T_c0603, __map_iterator, map_Label_ptr_vector_i32, map_i32_JumpInfo, map_i32_i32};
 use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8_3740, string};
-use crate::lib::string_view::string_view;
-use crate::src::base::enum_set::CpuFeatureSet;
+use crate::lib::string_view::basic_string_view;
+use crate::lib::unordered_map::{__Cr_op_eq_T_T_95895, unordered_map_0420};
+use crate::opaque::JSDispatchHandleAliasTag;
+use crate::src::base::enum_set::EnumSet;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::macros::bit_cast_usize_f64;
-use crate::src::base::strong_alias::JSDispatchHandle;
-use crate::src::base::unique_array::UniqueArray_u8;
+use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
+use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::unique_array::UniqueArray;
 use crate::src::codegen::code_comments::CodeCommentsWriter;
 use crate::src::codegen::code_reference::CodeReference;
 use crate::src::codegen::cpu_features::CpuFeature;
 use crate::src::codegen::reloc_info::{RelocInfo, RelocInfo_Mode};
 use crate::src::codegen::source_position::SourcePosition;
 use crate::src::codegen::x64::assembler_x64::{Assembler, EnsureSpace};
-use crate::src::copies::lib::__memory::unique_ptr::{
-    make_unique_3972, make_unique_DefaultAssemblerBuffer_i32_ref_0, unique_ptr_AssemblerBuffer,
-};
-use crate::src::copies::lib::__utility::pair::{pair_JSDispatchHandle_u16, pair_usize_Handle_HeapNumber};
-use crate::src::copies::lib::__vector::vector::{
-    vector_Handle_Code, vector_Handle_HeapObject, vector_JumpInfo, vector_pair_JSDispatchHandle_u16,
-};
-use crate::src::copies::lib::map::{
-    __map_iterator_8192, map_Label_ptr_vector_i32, map_i32_JumpInfo, map_i32_i32, op_ne___map_iterator_8192_ref,
-};
-use crate::src::copies::lib::unordered_map::{op_eq___hash_map_iterator_be2e_ref, unordered_map_0420};
-use crate::src::copies::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    container_internal_op_ne_iterator_ref_iterator_ref_ca282, raw_hash_set_89de, raw_hash_set_89de_iterator,
-};
+use crate::src::copies::lib::__memory::unique_ptr::make_unique_3972;
 use crate::src::deoptimizer::deoptimize_reason::DeoptimizeReason;
 use crate::src::diagnostics::disassembler::Disassembler;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::flags::flags::{FlagValues, v8_flags};
-use crate::src::handles::handles::{Handle_Code, Handle_HeapNumber, Handle_HeapObject};
-use crate::src::heap::factory_base::FactoryBase_LocalFactory;
+use crate::src::handles::handles::Handle;
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::heap::Heap;
+use crate::src::heap::local_factory::LocalFactory;
 use crate::src::init::v8::{V8, V8_kNoOOMDetails};
+use crate::src::objects::code::Code;
+use crate::src::objects::heap_number::HeapNumber;
+use crate::src::objects::heap_object::HeapObject;
 use crate::src::sandbox::trusted_pointer_tag::{TrustedPointerTag, kTrustedPointerNullTag};
 use crate::src::utils::allocation::Malloced;
 use crate::src::utils::ostreams::StdoutStream;
-use crate::third_party::abseil_cpp::absl::container::flat_hash_map::flat_hash_map_usize_46d1;
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{
+    FlatHashMapPolicy_usize_Handle_HeapNumber, flat_hash_map_usize_46d1,
+};
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type_usize_Handle_HeapNumber;
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
+    container_internal_op_ne_iterator_ref_iterator_ref_2bc3d, container_internal_raw_hash_set_60269,
+    container_internal_raw_hash_set_iterator_4711d,
+};
 
 impl AssemblerOptions {
     pub unsafe fn Default_(isolate: *mut Isolate) -> Self {
@@ -91,7 +97,7 @@ impl AssemblerOptions {
         options.enable_root_relative_access = !serializer && !generating_embedded_builtin;
         options.generating_embedded_builtin = generating_embedded_builtin;
         options.code_range_base = Heap::code_range_base(Isolate::heap(isolate));
-        let short_builtin_calls: bool = Isolate::is_short_builtin_calls_enabled(isolate)
+        let short_builtin_calls = Isolate::is_short_builtin_calls_enabled(isolate)
             && !generating_embedded_builtin
             && options.code_range_base != kNullAddress
             && !serializer;
@@ -106,7 +112,7 @@ impl AssemblerOptions {
 #[derive(Clone, Copy)]
 pub struct DefaultAssemblerBuffer {
     pub base: AssemblerBuffer,
-    pub buffer_: UniqueArray_u8,
+    pub buffer_: UniqueArray<u8, *mut u8>,
 }
 
 #[repr(C)]
@@ -139,27 +145,32 @@ impl DefaultAssemblerBuffer {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const DefaultAssemblerBuffer_VTABLE.0.0.slots as *const rt::Table;
-        UniqueArray_u8::dtor(&raw mut (*this).buffer_);
+        UniqueArray::<u8, *mut u8>::base_dtor_4cf7b(&raw mut (*this).buffer_);
         AssemblerBuffer::dtor(this as *mut AssemblerBuffer);
     }
 
     #[inline]
     pub unsafe fn new(size: i32) -> Self {
-        let mut this = Self { base: AssemblerBuffer::new(), buffer_: rt::room!(UniqueArray_u8) };
+        let mut this = Self { base: AssemblerBuffer::new(), buffer_: rt::room!(UniqueArray<u8, *mut u8>) };
         this.base.vptr = &raw const DefaultAssemblerBuffer_VTABLE.0.0.slots as *const rt::Table;
-        UniqueArray_u8::NewForOverwrite(&raw mut this.buffer_, AssemblerBase::kMinimalBufferSize.max(size) as usize);
+        UniqueArray::<u8, *mut u8>::base_NewForOverwrite_usize_e4919(
+            &raw mut this.buffer_,
+            AssemblerBase::kMinimalBufferSize.max(size) as usize,
+        );
         this
     }
 
     #[inline]
-    pub unsafe fn start(this: *const Self) -> *mut u8 { UniqueArray_u8::begin(&raw const (*this).buffer_) }
+    pub unsafe fn start(this: *const Self) -> *mut u8 { UniqueArray::<u8, *mut u8>::begin(&raw const (*this).buffer_) }
 
     #[inline]
-    pub unsafe fn size(this: *const Self) -> i32 { UniqueArray_u8::size(&raw const (*this).buffer_) as i32 }
+    pub unsafe fn size(this: *const Self) -> i32 { UniqueArray::<u8, *mut u8>::size(&raw const (*this).buffer_) as i32 }
 
     #[inline]
     pub unsafe fn Grow(this: *mut Self, new_size: i32) -> unique_ptr_AssemblerBuffer {
-        unique_ptr_AssemblerBuffer::new_4f83(&mut rt::scoped(make_unique_DefaultAssemblerBuffer_i32_ref_0(new_size)).0)
+        unique_ptr_AssemblerBuffer::__Cr_new_T_192_5224d::<Self>(
+            &mut rt::scoped(make_unique_T_712::<Self>(Self::new(new_size))).0,
+        )
     }
 }
 
@@ -220,7 +231,7 @@ impl ExternalAssemblerBufferImpl {
     }
 }
 
-rt::thread_local! { pub static tls_singleton_storage: [i8; 24]; }
+rt::thread_local! { pub static tls_singleton_storage: [i8; size_of::<ExternalAssemblerBufferImpl>()]; }
 
 rt::thread_local! { pub static tls_singleton_taken: bool; }
 
@@ -243,11 +254,15 @@ impl ExternalAssemblerBufferImpl {
 }
 
 pub unsafe fn ExternalAssemblerBuffer(start: *mut rt::c_void, size: i32) -> unique_ptr_AssemblerBuffer {
-    unique_ptr_AssemblerBuffer::new_8110(&mut rt::scoped(make_unique_3972(start as *mut u8, size)).0)
+    unique_ptr_AssemblerBuffer::__Cr_new_T_192_5224d::<ExternalAssemblerBufferImpl>(
+        &mut rt::scoped(make_unique_3972(start as *mut u8, size)).0,
+    )
 }
 
 pub unsafe fn NewAssemblerBuffer(size: i32) -> unique_ptr_AssemblerBuffer {
-    unique_ptr_AssemblerBuffer::new_4f83(&mut rt::scoped(make_unique_DefaultAssemblerBuffer_i32_ref_0(size)).0)
+    unique_ptr_AssemblerBuffer::__Cr_new_T_192_5224d::<DefaultAssemblerBuffer>(
+        &mut rt::scoped(make_unique_T_712::<DefaultAssemblerBuffer>(DefaultAssemblerBuffer::new(size))).0,
+    )
 }
 
 impl AssemblerBase {
@@ -267,7 +282,7 @@ impl AssemblerBase {
         (*this).constant_pool_available_ = false;
         (*this).jump_optimization_info_ = std::ptr::null_mut::<JumpOptimizationInfo>();
         if !(*this).buffer_.to_bool() {
-            unique_ptr_AssemblerBuffer::op_assign(
+            unique_ptr_AssemblerBuffer::op_assign_unique_ptr_AssemblerBuffer_ref(
                 &raw mut (*this).buffer_,
                 &mut rt::scoped(NewAssemblerBuffer(Self::kDefaultBufferSize)).0,
             );
@@ -279,13 +294,13 @@ impl AssemblerBase {
 
     pub unsafe fn dtor(this: *mut Self) {
         (*this).vptr = &raw const AssemblerBase_VTABLE.0.0.slots as *const rt::Table;
-        vector_pair_JSDispatchHandle_u16::dtor(&raw mut (*this).js_dispatch_handles_);
-        unordered_map_0420::dtor(&raw mut (*this).embedded_objects_map_);
-        vector_Handle_HeapObject::dtor(&raw mut (*this).embedded_objects_);
-        vector_Handle_Code::dtor(&raw mut (*this).code_targets_);
+        vector_pair_JSDispatchHandle_u16::__Cr_dtor_6810b(&raw mut (*this).js_dispatch_handles_);
+        unordered_map_0420::__Cr_dtor_0fbf7(&raw mut (*this).embedded_objects_map_);
+        vector_Handle_HeapObject::__Cr_dtor_6810b(&raw mut (*this).embedded_objects_);
+        vector_Handle_Code::__Cr_dtor_6810b(&raw mut (*this).code_targets_);
         CodeCommentsWriter::dtor(&raw mut (*this).code_comments_writer_);
-        forward_list_HeapNumberRequest::dtor(&raw mut (*this).heap_number_requests_);
-        unique_ptr_AssemblerBuffer::dtor(&raw mut (*this).buffer_);
+        forward_list_HeapNumberRequest::__Cr_dtor_10cd7(&raw mut (*this).heap_number_requests_);
+        unique_ptr_AssemblerBuffer::__Cr_dtor_7168a(&raw mut (*this).buffer_);
     }
 
     pub unsafe fn ComputeNewBufferSize(this: *mut Self, strategy: AssemblerBase_BufferGrowthStrategy) -> i32 {
@@ -327,7 +342,7 @@ pub static CpuFeatures_supports_simd_128_: rt::Global<bool> = rt::Global::new(fa
 
 pub static CpuFeatures_supports_cetss_: rt::Global<bool> = rt::Global::new(false);
 
-pub static CpuFeatures_supported_: rt::Global<CpuFeatureSet> = rt::Global::zeroed();
+pub static CpuFeatures_supported_: rt::Global<EnumSet<u32, u32>> = rt::Global::zeroed();
 
 pub static CpuFeatures_icache_line_size_: rt::Global<u32> = rt::Global::new(0);
 
@@ -373,7 +388,10 @@ impl Assembler {
 impl AssemblerBase {
     pub unsafe fn RequestHeapNumber(this: *mut Self, mut request: HeapNumberRequest) {
         HeapNumberRequest::set_offset(&raw mut request, Self::pc_offset(this));
-        forward_list_HeapNumberRequest::push_front(&raw mut (*this).heap_number_requests_, &raw const request);
+        forward_list_HeapNumberRequest::push_front_HeapNumberRequest_ref(
+            &raw mut (*this).heap_number_requests_,
+            &raw const request,
+        );
     }
 
     pub unsafe fn AllocateAndInstallRequestedHeapNumbers(this: *mut Self, isolate: *mut LocalIsolate) {
@@ -381,44 +399,55 @@ impl AssemblerBase {
         // requested. It is keyed on uint64_t rather than doubles to avoid undefined
         // behavior when NaN is used as a key (where the uint64_t are just bitcasts
         // from the doubles).
-        let mut previous_requests = flat_hash_map_usize_46d1::new();
+        let mut previous_requests = flat_hash_map_usize_46d1::absl_new_62f29();
         let _previous_requests = rt::guard(&raw mut previous_requests);
-        let mut begin_1 = forward_list_HeapNumberRequest::begin(&raw mut (*this).heap_number_requests_);
+        let mut begin_1 = forward_list_HeapNumberRequest::__Cr_begin_88b69(&raw mut (*this).heap_number_requests_);
         let end_1 = forward_list_HeapNumberRequest::end(&raw mut (*this).heap_number_requests_);
-        while op_ne___forward_list_iterator_3bae_ref(begin_1, end_1) {
-            let request: *mut HeapNumberRequest = __forward_list_iterator_3bae::op_deref(&raw const begin_1);
-            let object: Handle_HeapNumber;
+        while op_ne::<HeapNumberRequest>(begin_1, end_1) {
+            let request =
+                __forward_list_iterator::<*mut __forward_list_node<HeapNumberRequest>>::op_deref(&raw const begin_1);
+            let object: Handle<HeapNumber>;
             if (*v8_flags.p()).deduplicate_heap_number_requests.to_bool() {
-                let cache_key = bit_cast_usize_f64(&(*request).heap_number());
-                let it = raw_hash_set_89de::find_usize(&raw mut previous_requests.base.base, &raw const cache_key);
-                if container_internal_op_ne_iterator_ref_iterator_ref_ca282(
+                let cache_key = base_bit_cast_T_144_2b5b3::<f64, usize>(&(*request).heap_number());
+                let it =
+                    container_internal_raw_hash_set_60269::<FlatHashMapPolicy_usize_Handle_HeapNumber>::find_usize_ref(
+                        &raw mut previous_requests.base.base,
+                        &raw const cache_key,
+                    );
+                if container_internal_op_ne_iterator_ref_iterator_ref_2bc3d::<
+                    FlatHashMapPolicy_usize_Handle_HeapNumber,
+                    map_slot_type_usize_Handle_HeapNumber,
+                >(
                     &raw const it,
-                    &raw_hash_set_89de::end(&raw mut previous_requests.base.base),
+                    &container_internal_raw_hash_set_60269::<FlatHashMapPolicy_usize_Handle_HeapNumber>::end::<
+                        map_slot_type_usize_Handle_HeapNumber,
+                    >(&raw mut previous_requests.base.base),
                 ) {
-                    object = (*raw_hash_set_89de_iterator::op_arrow(&raw const it)).second;
+                    object = (*container_internal_raw_hash_set_iterator_4711d::<
+                        FlatHashMapPolicy_usize_Handle_HeapNumber,
+                        map_slot_type_usize_Handle_HeapNumber,
+                    >::op_arrow(&raw const it))
+                    .second;
                 } else {
-                    object = FactoryBase_LocalFactory::NewHeapNumber_1(
-                        LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory,
+                    object = FactoryBase::<LocalFactory>::NewHeapNumber_1(
+                        LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>,
                         (*request).heap_number(),
                     );
-                    raw_hash_set_89de::insert(
-                        &raw mut previous_requests.base.base,
-                        pair_usize_Handle_HeapNumber::new_usize_ref_9ca9(cache_key, object),
-                    );
+                    container_internal_raw_hash_set_60269::<FlatHashMapPolicy_usize_Handle_HeapNumber>::insert_pair_usize_Handle_HeapNumber(&raw mut previous_requests.base.base, pair_const_usize_Handle_HeapNumber::__Cr_new_T_T_155_a811d(cache_key, object));
                 }
             } else {
-                object = FactoryBase_LocalFactory::NewHeapNumber_1(
-                    LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory,
+                object = FactoryBase::<LocalFactory>::NewHeapNumber_1(
+                    LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>,
                     (*request).heap_number(),
                 );
             }
-            let pc: usize = ((*this).buffer_start_ as usize).wrapping_add((*request).offset() as usize);
+            let pc = ((*this).buffer_start_ as usize).wrapping_add((*request).offset() as usize);
             Assembler::PatchInHeapNumberRequest(this as *mut Assembler, pc, object);
-            __forward_list_iterator_3bae::op_inc(&raw mut begin_1);
+            __forward_list_iterator::<*mut __forward_list_node<HeapNumberRequest>>::op_inc(&raw mut begin_1);
         }
     }
 
-    pub unsafe fn AddCodeTarget(this: *mut Self, target: Handle_Code) -> i32 {
+    pub unsafe fn AddCodeTarget(this: *mut Self, target: Handle<Code>) -> i32 {
         let current = vector_Handle_Code::size(&raw const (*this).code_targets_) as i32;
         if current > 0
             && !target.base.is_null()
@@ -427,43 +456,50 @@ impl AssemblerBase {
             // Optimization if we keep jumping to the same code target.
             current.wrapping_sub(1)
         } else {
-            vector_Handle_Code::push_back(&raw mut (*this).code_targets_, &raw const target);
+            vector_Handle_Code::__Cr_push_back_T_7444b(&raw mut (*this).code_targets_, target);
             current
         }
     }
 
-    pub unsafe fn GetCodeTarget(this: *const Self, code_target_index: isize) -> Handle_Code {
-        *vector_Handle_Code::op_index(&raw const (*this).code_targets_, code_target_index as usize)
+    pub unsafe fn GetCodeTarget(this: *const Self, code_target_index: isize) -> Handle<Code> {
+        *vector_Handle_Code::op_index_const(&raw const (*this).code_targets_, code_target_index as usize)
     }
 
-    pub unsafe fn AddEmbeddedObject(this: *mut Self, object: Handle_HeapObject) -> usize {
+    pub unsafe fn AddEmbeddedObject(this: *mut Self, object: Handle<HeapObject>) -> usize {
         let current = vector_Handle_HeapObject::size(&raw const (*this).embedded_objects_);
         // Do not deduplicate invalid handles, they are to heap object requests.
         if !object.base.is_null() {
-            let entry = unordered_map_0420::find(&raw mut (*this).embedded_objects_map_, &raw const object);
-            if !op_eq___hash_map_iterator_be2e_ref(
+            let entry = unordered_map_0420::find_Handle_HeapObject_ref(
+                &raw mut (*this).embedded_objects_map_,
+                &raw const object,
+            );
+            if !__Cr_op_eq_T_T_95895::<Handle<HeapObject>, usize>(
                 entry,
                 unordered_map_0420::end(&raw mut (*this).embedded_objects_map_),
             ) {
                 return (*entry.op_arrow()).second;
             }
-            *unordered_map_0420::op_index(&raw mut (*this).embedded_objects_map_, &raw const object) = current;
+            *unordered_map_0420::op_index_Handle_HeapObject_ref(
+                &raw mut (*this).embedded_objects_map_,
+                &raw const object,
+            ) = current;
         }
-        vector_Handle_HeapObject::__Cr_push_back_Handle_HeapObject_ref_0d451(
-            &raw mut (*this).embedded_objects_,
-            &raw const object,
-        );
+        vector_Handle_HeapObject::__Cr_push_back_T_7444b(&raw mut (*this).embedded_objects_, object);
         current
     }
 
-    pub unsafe fn GetEmbeddedObject(this: *const Self, index: usize) -> Handle_HeapObject {
+    pub unsafe fn GetEmbeddedObject(this: *const Self, index: usize) -> Handle<HeapObject> {
         *vector_Handle_HeapObject::op_index_const(&raw const (*this).embedded_objects_, index)
     }
 
-    pub unsafe fn RecordJSDispatchHandle(this: *mut Self, handle: JSDispatchHandle, argument_count: u16) {
-        vector_pair_JSDispatchHandle_u16::push_back(
+    pub unsafe fn RecordJSDispatchHandle(
+        this: *mut Self,
+        handle: StrongAlias<JSDispatchHandleAliasTag, u32>,
+        argument_count: u16,
+    ) {
+        vector_pair_JSDispatchHandle_u16::__Cr_push_back_T_780bf(
             &raw mut (*this).js_dispatch_handles_,
-            &mut pair_JSDispatchHandle_u16::new_JSDispatchHandle_ref_u16_ref_0(handle, argument_count),
+            pair_JSDispatchHandle_u16::__Cr_new_T_T_155_a811d(handle, argument_count),
         );
     }
 }
@@ -475,7 +511,7 @@ impl Assembler {
         }
         let offset = AssemblerBase::pc_offset(this as *const AssemblerBase);
         CodeCommentsWriter::Emit(&raw mut (*this).base.code_comments_writer_, this);
-        let size: i32 = AssemblerBase::pc_offset(this as *const AssemblerBase).wrapping_sub(offset);
+        let size = AssemblerBase::pc_offset(this as *const AssemblerBase).wrapping_sub(offset);
         size
     }
 }
@@ -519,10 +555,10 @@ impl JumpOptimizationInfo {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        map_Label_ptr_vector_i32::dtor(&raw mut (*this).label_farjmp_maps);
-        map_i32_JumpInfo::dtor(&raw mut (*this).may_optimizable_farjmp);
-        vector_JumpInfo::dtor(&raw mut (*this).farjmps);
-        map_i32_i32::dtor(&raw mut (*this).align_pos_size);
+        map_Label_ptr_vector_i32::__Cr_dtor_9490b(&raw mut (*this).label_farjmp_maps);
+        map_i32_JumpInfo::__Cr_dtor_d26fd(&raw mut (*this).may_optimizable_farjmp);
+        vector_JumpInfo::__Cr_dtor_6810b(&raw mut (*this).farjmps);
+        map_i32_i32::__Cr_dtor_d26fd(&raw mut (*this).align_pos_size);
     }
 }
 
@@ -555,10 +591,14 @@ impl JumpOptimizationInfo {
     pub unsafe fn MaxAlignInRange(this: *mut Self, from: i32, to: i32) -> i32 {
         let mut max_align: i32 = 0;
         let mut it = map_i32_i32::upper_bound(&raw mut (*this).align_pos_size, &raw const from);
-        while op_ne___map_iterator_8192_ref(it, map_i32_i32::end(&raw mut (*this).align_pos_size)) {
-            if (*__map_iterator_8192::op_arrow(&raw const it)).first <= to {
-                max_align = max_align.max((*__map_iterator_8192::op_arrow(&raw const it)).second);
-                __map_iterator_8192::op_post_inc(&raw mut it, 0);
+        while __Cr_op_ne_T_T_c0603::<i32, i32, __tree_node___value_type_i32_i32_void_ptr>(
+            it,
+            map_i32_i32::end::<__tree_node___value_type_i32_i32_void_ptr>(&raw mut (*this).align_pos_size),
+        ) {
+            if (*__map_iterator::<__tree_iterator_730f>::__Cr_op_arrow_const_d543d(&raw const it)).first <= to {
+                max_align = max_align
+                    .max((*__map_iterator::<__tree_iterator_730f>::__Cr_op_arrow_const_d543d(&raw const it)).second);
+                __map_iterator::<__tree_iterator_730f>::op_post_inc(&raw mut it, 0);
             } else {
                 break;
             }
@@ -866,7 +906,7 @@ impl AssemblerBase {
         // Reset fields to prevent accidental further modifications of the buffer.
         (*this).buffer_start_ = std::ptr::null_mut::<u8>();
         (*this).pc_ = std::ptr::null_mut::<u8>();
-        _buffer.forget();
+        core::mem::forget(_buffer);
         buffer
     }
 
@@ -876,7 +916,7 @@ impl AssemblerBase {
     pub unsafe fn AbortedCodeGeneration(this: *mut Self) {}
 
     #[inline(always)]
-    pub unsafe fn RecordComment(this: *mut Self, comment: string_view, loc: SourceLocation) {
+    pub unsafe fn RecordComment(this: *mut Self, comment: basic_string_view<i8, char_traits_i8>, loc: SourceLocation) {
         // Set explicit dependency on --code-comments for dead-code elimination in
         // release builds.
         if !FlagValues::code_comments.to_bool() {
@@ -884,7 +924,7 @@ impl AssemblerBase {
         }
         if (*Self::options(this)).emit_code_comments {
             rt::local!(comment_str, string);
-            string::ctor_string_view_0(comment_str, comment, rt::zeroed!(allocator_i8));
+            string::ctor_string_view_0(comment_str, comment, rt::zeroed!(allocator<i8>));
             let _comment_str = rt::guard(comment_str);
             if loc.to_bool() {
                 {
@@ -908,7 +948,7 @@ impl AssemblerBase {
     }
 
     #[inline(always)]
-    pub unsafe fn RecordCfi(this: *mut Self, comment: string_view) {
+    pub unsafe fn RecordCfi(this: *mut Self, comment: basic_string_view<i8, char_traits_i8>) {
         // TODO(olivf): Have a dedicated table for CFI instead of putting it into
         // the code comments.
         {
@@ -916,7 +956,7 @@ impl AssemblerBase {
             rt::temp!(t_1, string);
             CodeCommentsWriter::Add(&raw mut (*this).code_comments_writer_, Self::pc_offset(this) as u32, {
                 op_add_i8_char_traits_i8_allocator_i8_3740(t_1.p(), c"CFI:".as_ptr(), {
-                    string::ctor_string_view_0(t_2.p(), comment, rt::zeroed!(allocator_i8));
+                    string::ctor_string_view_0(t_2.p(), comment, rt::zeroed!(allocator<i8>));
                     t_2.live()
                 });
                 t_1.live()

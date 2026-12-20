@@ -4,28 +4,28 @@
 //
 // From src/interpreter/bytecode-register.cc, src/interpreter/bytecode-register.h
 
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::sstream::ostringstream;
 use crate::lib::string::string;
 use crate::src::common::globals::kMaxInt;
-use crate::src::copies::lib::__optional::optional::__Cr_optional_Bytecode_7300e;
 use crate::src::interpreter::bytecodes::{Bytecode, Bytecodes, bytecode};
 
 impl Register {
     pub unsafe fn ToString(ret: *mut string, this: *const Self) {
         if (*this).is_current_context() {
-            string::ctor_0(ret, c"<context>".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(ret, c"<context>".as_ptr(), rt::zeroed!(allocator<i8>));
         } else if (*this).is_function_closure() {
-            string::ctor_0(ret, c"<closure>".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(ret, c"<closure>".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         } else if (*this).op_eq(Self::virtual_accumulator()) {
-            string::ctor_0(ret, c"<accumulator>".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(ret, c"<accumulator>".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         } else if (*this).is_parameter() {
-            let parameter_index: i32 = (*this).ToParameterIndex();
+            let parameter_index = (*this).ToParameterIndex();
             if parameter_index == 0 {
-                string::ctor_0(ret, c"<this>".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(ret, c"<this>".as_ptr(), rt::zeroed!(allocator<i8>));
                 return;
             } else {
                 rt::local!(s, ostringstream);
@@ -89,12 +89,12 @@ impl Register {
     }
 
     #[inline]
-    pub unsafe fn TryToShortStar(self) -> __Cr_optional_Bytecode_7300e {
+    pub unsafe fn TryToShortStar(self) -> __Cr_optional_15d95<u8> {
         if self.index() >= 0 && self.index() < Bytecodes::kShortStarCount {
-            let bytecode: Bytecode = bytecode::kStar0.wrapping_sub(self.index() as Bytecode);
-            return __Cr_optional_Bytecode_7300e::new_Bytecode_0(bytecode);
+            let bytecode = bytecode::kStar0.wrapping_sub(self.index() as Bytecode);
+            return __Cr_optional_15d95::<u8>::__Cr_new_T_389_124fd(bytecode);
         }
-        __Cr_optional_Bytecode_7300e::new()
+        __Cr_optional_15d95::<u8>::__Cr_new_7944d()
     }
 
     #[inline]
@@ -191,7 +191,7 @@ impl RegisterList {
 impl Register {
     #[inline]
     pub unsafe fn FromParameterIndex(index: i32) -> Self {
-        let register_index: i32 = Self::kFirstParamRegisterIndex.wrapping_sub(index);
+        let register_index = Self::kFirstParamRegisterIndex.wrapping_sub(index);
         Self::new(register_index)
     }
 

@@ -4,46 +4,46 @@
 //
 // From test/unittests/wasm/backing-store-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_c166_9bb91e51747cc166, make_unique_T_712, unique_ptr_08bc, unique_ptr_dd26,
+};
 use crate::lib::string::string;
+use crate::opaque::{InitializedFlagTag, SharedFlagTag};
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::strong_alias::{InitializedFlag, SharedFlag};
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::common::globals::allocation_type;
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{
-    DirectHandle_JSArrayBuffer, DirectHandle_Object, DirectHandle_WasmMemoryObject, HandleScope, Handle_JSArrayBuffer,
-};
-use crate::src::handles::maybe_handles::MaybeDirectHandle_Map;
+use crate::src::handles::handles::{DirectHandle, HandleScope};
+use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::factory::Factory;
 use crate::src::objects::backing_store::{BackingStore, grow_mode, wasm_memory_flag};
 use crate::src::objects::js_array_buffer::JSArrayBuffer;
-use crate::src::objects::managed::CppGCManaged_BackingStore_Ptr;
+use crate::src::objects::managed::CppGCManaged_Ptr;
+use crate::src::objects::map::Map;
+use crate::src::objects::objects::Object;
 use crate::src::wasm::wasm_constants::kWasmPageSize;
 use crate::src::wasm::wasm_module::address_type;
 use crate::src::wasm::wasm_objects::WasmMemoryObject;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_c166_9bb91e51747cc166, make_unique_48ad, make_unique_d170, make_unique_ead6, unique_ptr_08bc,
-    unique_ptr_dd26,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_WasmBackingStoreTest, SuiteApiResolver_WasmBackingStoreTest,
-};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_WasmBackingStoreTest;
 use crate::test_::unittests::heap::heap_utils::TestWithHeapInternals;
-use crate::test_::unittests::test_utils::WithIsolateScopeMixin_0583;
+use crate::test_::unittests::test_utils::{
+    WithContextMixin, WithIsolateMixin_WithCppHeap_TestWithPlatform, WithIsolateScopeMixin,
+};
 use crate::test_::unittests::wasm::manually_externalized_buffer::ManuallyExternalizedBuffer;
-use crate::test_::unittests::wasm::wasm_runner::WithWasmTrapHandlerMixin_TestWithHeapInternalsAndContext;
+use crate::test_::unittests::wasm::wasm_runner::WithWasmTrapHandlerMixin;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmBackingStoreTest {
-    pub base: WithWasmTrapHandlerMixin_TestWithHeapInternalsAndContext,
+    pub base: WithWasmTrapHandlerMixin<WithContextMixin<TestWithHeapInternals>>,
 }
 
 #[repr(C)]
@@ -77,16 +77,16 @@ pub static WasmBackingStoreTest_VTABLE: rt::Const<(rt::VTable<WasmBackingStoreTe
 impl WasmBackingStoreTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithWasmTrapHandlerMixin_TestWithHeapInternalsAndContext::ctor(
-            this as *mut WithWasmTrapHandlerMixin_TestWithHeapInternalsAndContext,
+        WithWasmTrapHandlerMixin::<WithContextMixin<TestWithHeapInternals>>::wasm_ctor_b331d(
+            this as *mut WithWasmTrapHandlerMixin<WithContextMixin<TestWithHeapInternals>>,
         );
         *(this as *mut *const rt::Table) = &raw const WasmBackingStoreTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithWasmTrapHandlerMixin_TestWithHeapInternalsAndContext::dtor(
-            this as *mut WithWasmTrapHandlerMixin_TestWithHeapInternalsAndContext,
+        WithWasmTrapHandlerMixin::<WithContextMixin<TestWithHeapInternals>>::wasm_dtor_1556d(
+            this as *mut WithWasmTrapHandlerMixin<WithContextMixin<TestWithHeapInternals>>,
         );
     }
 }
@@ -133,25 +133,32 @@ impl WasmBackingStoreTest_Run_WasmModule_Buffer_Externalized_Detach_Test {
         {
             // Regression test for
             // https://bugs.chromium.org/p/chromium/issues/detail?id=731046
-            let isolate = WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583);
+            let isolate = WithIsolateScopeMixin::<WithIsolateMixin_WithCppHeap_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
+            );
             let _scope = rt::scoped(HandleScope::new(isolate));
             let result = Factory::NewJSArrayBufferAndBackingStore(
                 Isolate::factory(isolate),
                 kWasmPageSize,
-                InitializedFlag::new(true),
+                StrongAlias::<InitializedFlagTag, bool>::base_new_T_68e01(true),
                 allocation_type::kYoung,
             );
-            let buffer: Handle_JSArrayBuffer = result.ToHandleChecked();
+            let buffer = result.ToHandleChecked();
             // Embedder requests contents.
-            let mut external = ManuallyExternalizedBuffer::new(DirectHandle_JSArrayBuffer::new_JSArrayBuffer(buffer));
+            let mut external =
+                ManuallyExternalizedBuffer::new(DirectHandle::<JSArrayBuffer>::internal_new_T_674_f08ef(buffer));
             let _external = rt::guard(&raw mut external);
             JSArrayBuffer::Detach(
-                DirectHandle_JSArrayBuffer::new_JSArrayBuffer(buffer),
+                DirectHandle::<JSArrayBuffer>::internal_new_T_674_f08ef(buffer),
                 false,
-                DirectHandle_Object::new(),
+                DirectHandle::<Object>::new(),
             )
             .Check();
-            rt::check!(JSArrayBuffer::was_detached(buffer.op_arrow().op_arrow()), V8_Fatal, c"buffer->was_detached()");
+            rt::check!(
+                JSArrayBuffer::was_detached(buffer.internal_op_arrow_const_e867b().op_arrow()),
+                V8_Fatal,
+                c"buffer->was_detached()"
+            );
             // Make sure we can write to the buffer without crashing
             let int_buffer = ManuallyExternalizedBuffer::backing_store(&raw mut external) as *mut u32;
             *int_buffer.add(0) = 0;
@@ -177,7 +184,7 @@ pub unsafe fn start_WasmBackingStoreTest_Run_WasmModule_Buffer_Externalized_Deta
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_c166_9bb91e51747cc166);
-        string::ctor_0(t_1.p(), c"WasmBackingStoreTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WasmBackingStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Run_WasmModule_Buffer_Externalized_Detach".as_ptr(),
@@ -190,7 +197,7 @@ pub unsafe fn start_WasmBackingStoreTest_Run_WasmModule_Buffer_Externalized_Deta
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/backing-store-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -199,16 +206,20 @@ pub unsafe fn start_WasmBackingStoreTest_Run_WasmModule_Buffer_Externalized_Deta
                 t_2.live()
             },
             GetTypeId_WasmBackingStoreTest(),
-            SuiteApiResolver_WasmBackingStoreTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmBackingStoreTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/backing-store-unittest.cc".as_ptr(),
                 19,
             ),
-            SuiteApiResolver_WasmBackingStoreTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmBackingStoreTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/backing-store-unittest.cc".as_ptr(),
                 19,
             ),
             __Cr_unique_ptr_c166_9bb91e51747cc166::release({
-                *t_4.p() = make_unique_d170();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<WasmBackingStoreTest_Run_WasmModule_Buffer_Externalized_Detach_Test>,
+                >(TestFactoryImpl::<
+                    WasmBackingStoreTest_Run_WasmModule_Buffer_Externalized_Detach_Test,
+                >::internal_new_fa8ff());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -261,17 +272,19 @@ impl WasmBackingStoreTest_Run_WasmModule_Buffer_Externalized_Regression_UseAfter
     pub unsafe fn TestBody(this: *mut Self) {
         {
             // Regression test for https://crbug.com/813876
-            let isolate = WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583);
+            let isolate = WithIsolateScopeMixin::<WithIsolateMixin_WithCppHeap_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
+            );
             let _scope = rt::scoped(HandleScope::new(isolate));
             let result = WasmMemoryObject::New(
                 isolate,
                 1,
                 1,
-                SharedFlag::base_new_bool_ref_758fd(false),
+                StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
                 address_type::kI32,
-                MaybeDirectHandle_Map::new(),
+                MaybeDirectHandle::<Map>::new(),
             );
-            let memory_object: DirectHandle_WasmMemoryObject = result.ToHandleChecked();
+            let memory_object = result.ToHandleChecked();
             let buffer = WasmMemoryObject::GetArrayBuffer(isolate, memory_object);
             {
                 // Embedder requests contents.
@@ -279,14 +292,17 @@ impl WasmBackingStoreTest_Run_WasmModule_Buffer_Externalized_Regression_UseAfter
                 // Growing (even by 0) detaches the old buffer.
                 WasmMemoryObject::Grow(isolate, memory_object, 0, grow_mode::kGrowBy);
                 rt::check!(
-                    JSArrayBuffer::was_detached(buffer.op_arrow().op_arrow().op_arrow()),
+                    JSArrayBuffer::was_detached(buffer.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                     V8_Fatal,
                     c"buffer->was_detached()"
                 );
             }
             // Make sure the memory object has a new buffer that can be written to.
-            let int_buffer = BackingStore::buffer_start(CppGCManaged_BackingStore_Ptr::op_arrow(
-                &mut rt::scoped(WasmMemoryObject::backing_store(memory_object.op_arrow().op_arrow().op_arrow())).0,
+            let int_buffer = BackingStore::buffer_start(CppGCManaged_Ptr::<BackingStore>::op_arrow(
+                &mut rt::scoped(WasmMemoryObject::backing_store(
+                    memory_object.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                ))
+                .0,
             )) as *mut u32;
             *int_buffer.add(0) = 0;
         }
@@ -314,7 +330,7 @@ pub unsafe fn start_WasmBackingStoreTest_Run_WasmModule_Buffer_Externalized_Regr
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dd26);
-        string::ctor_0(t_1.p(), c"WasmBackingStoreTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WasmBackingStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Run_WasmModule_Buffer_Externalized_Regression_UseAfterFree".as_ptr(),
@@ -327,7 +343,7 @@ pub unsafe fn start_WasmBackingStoreTest_Run_WasmModule_Buffer_Externalized_Regr
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/backing-store-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -336,16 +352,22 @@ pub unsafe fn start_WasmBackingStoreTest_Run_WasmModule_Buffer_Externalized_Regr
                 t_2.live()
             },
             GetTypeId_WasmBackingStoreTest(),
-            SuiteApiResolver_WasmBackingStoreTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmBackingStoreTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/backing-store-unittest.cc".as_ptr(),
                 46,
             ),
-            SuiteApiResolver_WasmBackingStoreTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmBackingStoreTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/backing-store-unittest.cc".as_ptr(),
                 46,
             ),
             unique_ptr_dd26::release({
-                *t_4.p() = make_unique_48ad();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<
+                        WasmBackingStoreTest_Run_WasmModule_Buffer_Externalized_Regression_UseAfterFree_Test,
+                    >,
+                >(TestFactoryImpl::<
+                    WasmBackingStoreTest_Run_WasmModule_Buffer_Externalized_Regression_UseAfterFree_Test,
+                >::internal_new_e5ce6());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -396,14 +418,16 @@ pub static WasmBackingStoreTest_BackingStore_Reclaim_Test_VTABLE: rt::Const<(
 impl WasmBackingStoreTest_BackingStore_Reclaim_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Make sure we can allocate memories without running out of address space.
-        let isolate = WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_WithCppHeap_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
+        );
         for _ in 0..256i32 {
             let mut backing_store = BackingStore::AllocateWasmMemory(
                 isolate,
                 1,
                 1,
                 wasm_memory_flag::kWasmMemory32,
-                SharedFlag::base_new_bool_ref_758fd(false),
+                StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
             );
             let _backing_store = rt::guard(&raw mut backing_store);
             rt::check!(backing_store.to_bool(), V8_Fatal, c"backing_store");
@@ -426,7 +450,7 @@ pub unsafe fn start_WasmBackingStoreTest_BackingStore_Reclaim_Test_test_info_() 
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_08bc);
-        string::ctor_0(t_1.p(), c"WasmBackingStoreTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"WasmBackingStoreTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BackingStore_Reclaim".as_ptr(),
@@ -439,7 +463,7 @@ pub unsafe fn start_WasmBackingStoreTest_BackingStore_Reclaim_Test_test_info_() 
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/backing-store-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -448,16 +472,18 @@ pub unsafe fn start_WasmBackingStoreTest_BackingStore_Reclaim_Test_test_info_() 
                 t_2.live()
             },
             GetTypeId_WasmBackingStoreTest(),
-            SuiteApiResolver_WasmBackingStoreTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<WasmBackingStoreTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/wasm/backing-store-unittest.cc".as_ptr(),
                 77,
             ),
-            SuiteApiResolver_WasmBackingStoreTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<WasmBackingStoreTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/wasm/backing-store-unittest.cc".as_ptr(),
                 77,
             ),
             unique_ptr_08bc::release({
-                *t_4.p() = make_unique_ead6();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmBackingStoreTest_BackingStore_Reclaim_Test>>(
+                    TestFactoryImpl::<WasmBackingStoreTest_BackingStore_Reclaim_Test>::internal_new_da8d7(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

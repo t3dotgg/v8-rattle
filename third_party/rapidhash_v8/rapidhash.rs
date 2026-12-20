@@ -34,8 +34,8 @@
 //
 // From third_party/rapidhash-v8/rapidhash.h
 
-use crate::lib::__utility::pair::pair_usize_usize;
-use crate::lib::tuple::{tie_usize_usize, tuple_usize_ref_usize_ref};
+use crate::lib::__utility::pair::pair;
+use crate::lib::tuple::{tie_usize_ref_usize_ref_1142, tuple_usize_ref_usize_ref};
 
 // Chromium has some local modifications to upstream rapidhash,
 // mostly around the concept of HashReaders (including slightly
@@ -96,6 +96,11 @@ impl PlainHashReader {
     // by removing zeros. The input length must divide the compression factor.
     pub const kCompressionFactor: u32 = 1;
 
+    // This is the opposite of kExpansionFactor. It does not make sense to have
+    // both kCompressionFactor and kExpansionFactor different from 1.
+    // The output length must divide the expansion factor.
+    pub const kExpansionFactor: u32 = 1;
+
     // Read 64 little-endian bits from the input, taking into account
     // the expansion/compression if relevant. Unaligned reads must be
     // supported.
@@ -136,10 +141,10 @@ impl PlainHashReader {
 //
 // Calculates 128-bit C = *A * *B.
 #[inline]
-pub unsafe fn rapid_mul128(A: usize, B: usize) -> pair_usize_usize {
+pub unsafe fn rapid_mul128(A: usize, B: usize) -> pair<usize, usize> {
     let mut r = A as u128;
     r = r.wrapping_mul(B as u128);
-    pair_usize_usize::__Cr_new_usize_usize_0_usize_ref_usize_ref_155_d5d79(r as usize, (r >> 64) as usize)
+    pair::<usize, usize>::__Cr_new_T_T_155_a811d(r as usize, (r >> 64) as usize)
 }
 
 // Multiply and xor mix function.
@@ -151,8 +156,8 @@ pub unsafe fn rapid_mul128(A: usize, B: usize) -> pair_usize_usize {
 // Returns 64-bit xor between high and low 64 bits of C.
 #[inline]
 pub unsafe fn rapid_mix(mut A: usize, mut B: usize) -> usize {
-    tuple_usize_ref_usize_ref::__Cr_op_assign_usize_usize_0_pair_usize_usize_ref_924_8fe7b(
-        &mut tie_usize_usize(&raw mut A, &raw mut B),
+    tuple_usize_ref_usize_ref::op_assign_pair_usize_usize_ref(
+        &mut tie_usize_ref_usize_ref_1142(&raw mut A, &raw mut B),
         &mut rapid_mul128(A, B),
     );
     A ^ B

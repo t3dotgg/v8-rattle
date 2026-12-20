@@ -4,19 +4,8 @@
 //
 // From src/base/bit-field.h
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BitField_u32_3_3 {
-    pub _empty: u8,
-}
+use crate::src::base::bit_field::{BitField_u32_3_3, base_kShift_26d4c, base_kSize_b896d};
 
 impl BitField_u32_3_3 {
-    // A type U mask of bit field.  To use all bits of a type U of x bits
-    // in a bitfield without compiler warnings we have to compute 2^x
-    // without using a shift count of x in the computation.
-    pub const kShift: i32 = 3;
-
-    pub const kSize: i32 = 3;
-
-    pub const kMask: u32 = (1 << Self::kShift << Self::kSize) - (1 << Self::kShift);
+    pub const base_kMask_ac898: u32 = (1 << base_kShift_26d4c << base_kSize_b896d) - (1 << base_kShift_26d4c);
 }

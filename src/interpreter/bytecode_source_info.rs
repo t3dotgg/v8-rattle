@@ -4,7 +4,7 @@
 //
 // From src/interpreter/bytecode-source-info.cc, src/interpreter/bytecode-source-info.h
 
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8, ostream};
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8, ostream};
 
 pub unsafe fn op_shl(os: *mut ostream, info: *const BytecodeSourceInfo) -> *mut ostream {
     if (*info).is_valid() {

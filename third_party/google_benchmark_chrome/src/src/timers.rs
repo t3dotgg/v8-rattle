@@ -14,17 +14,21 @@
 //
 // From third_party/google_benchmark_chrome/src/src/timers.cc, third_party/google_benchmark_chrome/src/src/timers.h
 
+use crate::copies::lib::__ostream::basic_ostream::{
+    flush_i8_char_traits_i8, op_shl_char_traits_i8, op_shl_char_traits_i8_i8_ptr,
+};
 use crate::imports::{
     cerr, chrono_now_0b55f, chrono_now_726c2, clock_gettime, exit, gmtime_r, localtime_r, strftime, strncat, strncpy,
     strtol, to_time_t,
 };
-use crate::lib::__chrono::time_point::{time_point_steady_clock_nanoseconds, time_point_system_clock_microseconds};
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__ostream::basic_ostream::{flush_i8_char_traits_i8, op_shl_char_traits_i8, op_shl_char_traits_i8_i8_ptr};
+use crate::lib::__chrono::duration::{duration_f64, microseconds, nanoseconds};
+use crate::lib::__chrono::steady_clock::steady_clock;
+use crate::lib::__chrono::system_clock::system_clock;
+use crate::lib::__chrono::time_point::time_point;
+use crate::lib::__memory::allocator::allocator;
 use crate::lib::string::string;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_timespec::timespec;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_tm::tm;
-use crate::test_::benchmarks::cpp::copies::lib::__chrono::duration::duration_f64;
 use crate::third_party::google_benchmark_chrome::src::src::log::GetNullLogInstance;
 
 pub unsafe fn MakeTime(ts: timespec) -> f64 { ts.tv_sec as f64 + ts.tv_nsec as f64 * 1e-9 }
@@ -58,7 +62,7 @@ pub unsafe fn ThreadCPUUsage() -> f64 {
 
 pub unsafe fn LocalDateTimeString(ret: *mut string) {
     // Write the local time in RFC3339 format yyyy-mm-ddTHH:MM:SS+/-HH:MM.
-    let now = to_time_t(&rt::same_bytes::<_, time_point_system_clock_microseconds>(chrono_now_0b55f()));
+    let now = to_time_t(&rt::same_bytes::<_, time_point<system_clock, microseconds>>(chrono_now_0b55f()));
     let kTzOffsetLen: usize = 6;
     let mut offset_minutes: isize = 0;
     let mut tz_offset_sign = b'+' as i8;
@@ -89,9 +93,9 @@ pub unsafe fn LocalDateTimeString(ret: *mut string) {
         tm_gmtoff: 0,
         tm_zone: std::ptr::null::<i8>(),
     };
-    let timeinfo_p: *mut tm = &raw mut timeinfo;
+    let timeinfo_p = &raw mut timeinfo;
     localtime_r(&raw const now, &raw mut timeinfo);
-    let mut tz_len: usize = strftime(tz_offset as *mut i8, size_of::<[i8; 41]>(), c"%z".as_ptr(), timeinfo_p);
+    let mut tz_len = strftime(tz_offset as *mut i8, size_of::<[i8; 41]>(), c"%z".as_ptr(), timeinfo_p);
     if tz_len < kTzOffsetLen && tz_len > 1 {
         offset_minutes = strtol(tz_offset as *const i8, std::ptr::null_mut::<*mut i8>(), 10);
         if offset_minutes < 0 {
@@ -109,8 +113,7 @@ pub unsafe fn LocalDateTimeString(ret: *mut string) {
         gmtime_r(&raw const now, &raw mut timeinfo);
         strncpy(tz_offset as *mut i8, c"-00:00".as_ptr(), kTzOffsetLen.wrapping_add(1));
     }
-    let timestamp_len: usize =
-        strftime(storage as *mut i8, size_of::<[i8; 128]>(), c"%Y-%m-%dT%H:%M:%S".as_ptr(), timeinfo_p);
+    let timestamp_len = strftime(storage as *mut i8, size_of::<[i8; 128]>(), c"%Y-%m-%dT%H:%M:%S".as_ptr(), timeinfo_p);
     GetNullLogInstance();
     // Prevent unused variable warning in optimized build.
     strncat(
@@ -118,13 +121,13 @@ pub unsafe fn LocalDateTimeString(ret: *mut string) {
         tz_offset as *const i8,
         size_of::<[i8; 128]>().wrapping_sub(timestamp_len).wrapping_sub(1),
     );
-    string::ctor_0(ret, storage as *const i8, rt::zeroed!(allocator_i8));
+    string::ctor_0(ret, storage as *const i8, rt::zeroed!(allocator<i8>));
 }
 
 #[inline]
 pub unsafe fn ChronoClockNow() -> f64 {
     duration_f64::new_i64_nano_0(
-        rt::same_bytes::<_, time_point_steady_clock_nanoseconds>(chrono_now_726c2()).time_since_epoch(),
+        rt::same_bytes::<_, time_point<steady_clock, nanoseconds>>(chrono_now_726c2()).time_since_epoch(),
     )
     .count()
 }

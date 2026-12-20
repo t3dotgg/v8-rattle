@@ -23,13 +23,7 @@ pub struct less {
 
 impl less {
     #[inline]
-    pub unsafe fn call_i32_ref_i32_ref(self, __t: i32, __u: i32) -> bool { __t < __u }
-
-    #[inline]
-    pub unsafe fn call_i32_i32_ref(self, __t: i32, __u: i32) -> bool { __t < __u }
-
-    #[inline]
-    pub unsafe fn call_i32_i32(self, __t: i32, __u: i32) -> bool { __t < __u }
+    pub unsafe fn call(self, __t: i32, __u: i32) -> bool { __t < __u }
 
     #[inline]
     pub unsafe fn call_isize_ref_isize_ref(self, __t: isize, __u: isize) -> bool { __t < __u }

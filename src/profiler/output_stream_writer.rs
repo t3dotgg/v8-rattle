@@ -8,7 +8,7 @@
 use crate::include::v8_profiler::{OutputStream, OutputStream_vtable};
 use crate::lib::__system_error::errc::errc_;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::unique_array::UniqueArray_i8;
+use crate::src::base::unique_array::UniqueArray;
 use crate::src::copies::lib::__charconv::to_chars_integral::{
     to_chars_i32_0, to_chars_isize_0, to_chars_u32_0, to_chars_u8_0, to_chars_usize_0,
 };
@@ -83,7 +83,7 @@ impl OutputStreamWriter {
 pub struct OutputStreamWriter {
     pub stream_: *mut OutputStream,
     pub chunk_size_: i32,
-    pub chunk_: UniqueArray_i8,
+    pub chunk_: UniqueArray<i8, *mut i8>,
     pub chunk_pos_: i32,
     pub aborted_: bool,
 }
@@ -95,18 +95,18 @@ impl rt::Destroy for OutputStreamWriter {
 
 impl OutputStreamWriter {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { UniqueArray_i8::dtor(&raw mut (*this).chunk_); }
+    pub unsafe fn dtor(this: *mut Self) { UniqueArray::<i8, *mut i8>::base_dtor_4cf7b(&raw mut (*this).chunk_); }
 
     #[inline]
     pub unsafe fn new(stream: *mut OutputStream) -> Self {
         let mut this = Self {
             stream_: stream,
             chunk_size_: ((**(stream as *const *const OutputStream_vtable)).GetChunkSize)(stream),
-            chunk_: rt::room!(UniqueArray_i8),
+            chunk_: rt::room!(UniqueArray<i8, *mut i8>),
             chunk_pos_: 0,
             aborted_: false,
         };
-        UniqueArray_i8::NewForOverwrite(&raw mut this.chunk_, this.chunk_size_ as usize);
+        UniqueArray::<i8, *mut i8>::base_NewForOverwrite_usize_e4919(&raw mut this.chunk_, this.chunk_size_ as usize);
         this.chunk_pos_ = 0;
         this.aborted_ = false;
         this
@@ -119,19 +119,19 @@ impl OutputStreamWriter {
     pub unsafe fn AddCharacter(this: *mut Self, c: i8) {
         let v_1 = (*this).chunk_pos_;
         (*this).chunk_pos_ = v_1.wrapping_add(1);
-        *UniqueArray_i8::op_index(&raw const (*this).chunk_, v_1 as usize) = c;
+        *UniqueArray::<i8, *mut i8>::base_op_index_usize_const_9276d(&raw const (*this).chunk_, v_1 as usize) = c;
         Self::MaybeWriteChunk(this);
     }
 
     #[inline]
     pub unsafe fn AddString(this: *mut Self, mut s: *const i8) {
         let len: usize = rt::strlen(s);
-        let s_end: *const i8 = s.add(len);
+        let s_end = s.add(len);
         while s < s_end {
-            let s_chunk_size: i32 =
-                (*this).chunk_size_.wrapping_sub((*this).chunk_pos_).min(rt::ptr_diff(s_end, s) as i32);
+            let s_chunk_size = (*this).chunk_size_.wrapping_sub((*this).chunk_pos_).min(rt::ptr_diff(s_end, s) as i32);
             MemCopy(
-                UniqueArray_i8::begin(&raw const (*this).chunk_).offset((*this).chunk_pos_ as isize) as *mut rt::c_void,
+                UniqueArray::<i8, *mut i8>::begin(&raw const (*this).chunk_).offset((*this).chunk_pos_ as isize)
+                    as *mut rt::c_void,
                 s as *const rt::c_void,
                 s_chunk_size as usize,
             );
@@ -144,12 +144,13 @@ impl OutputStreamWriter {
     #[inline]
     pub unsafe fn AddNumber_i32(this: *mut Self, n: i32) {
         let result = to_chars_i32_0(
-            UniqueArray_i8::begin(&raw const (*this).chunk_).offset((*this).chunk_pos_ as isize),
-            UniqueArray_i8::end(&raw const (*this).chunk_),
+            UniqueArray::<i8, *mut i8>::begin(&raw const (*this).chunk_).offset((*this).chunk_pos_ as isize),
+            UniqueArray::<i8, *mut i8>::base_end_const_b725b(&raw const (*this).chunk_),
             n,
         );
         if result.ec == 0 {
-            (*this).chunk_pos_ = rt::ptr_diff(result.ptr, UniqueArray_i8::begin(&raw const (*this).chunk_)) as i32;
+            (*this).chunk_pos_ =
+                rt::ptr_diff(result.ptr, UniqueArray::<i8, *mut i8>::begin(&raw const (*this).chunk_)) as i32;
             Self::MaybeWriteChunk(this);
         } else {
             rt::check!(result.ec == errc_::value_too_large, V8_Fatal, c"result.ec == std::errc::value_too_large");
@@ -162,12 +163,13 @@ impl OutputStreamWriter {
     #[inline]
     pub unsafe fn AddNumber_isize(this: *mut Self, n: isize) {
         let result = to_chars_isize_0(
-            UniqueArray_i8::begin(&raw const (*this).chunk_).offset((*this).chunk_pos_ as isize),
-            UniqueArray_i8::end(&raw const (*this).chunk_),
+            UniqueArray::<i8, *mut i8>::begin(&raw const (*this).chunk_).offset((*this).chunk_pos_ as isize),
+            UniqueArray::<i8, *mut i8>::base_end_const_b725b(&raw const (*this).chunk_),
             n,
         );
         if result.ec == 0 {
-            (*this).chunk_pos_ = rt::ptr_diff(result.ptr, UniqueArray_i8::begin(&raw const (*this).chunk_)) as i32;
+            (*this).chunk_pos_ =
+                rt::ptr_diff(result.ptr, UniqueArray::<i8, *mut i8>::begin(&raw const (*this).chunk_)) as i32;
             Self::MaybeWriteChunk(this);
         } else {
             rt::check!(result.ec == errc_::value_too_large, V8_Fatal, c"result.ec == std::errc::value_too_large");
@@ -180,12 +182,13 @@ impl OutputStreamWriter {
     #[inline]
     pub unsafe fn AddNumber_u8(this: *mut Self, n: u8) {
         let result = to_chars_u8_0(
-            UniqueArray_i8::begin(&raw const (*this).chunk_).offset((*this).chunk_pos_ as isize),
-            UniqueArray_i8::end(&raw const (*this).chunk_),
+            UniqueArray::<i8, *mut i8>::begin(&raw const (*this).chunk_).offset((*this).chunk_pos_ as isize),
+            UniqueArray::<i8, *mut i8>::base_end_const_b725b(&raw const (*this).chunk_),
             n,
         );
         if result.ec == 0 {
-            (*this).chunk_pos_ = rt::ptr_diff(result.ptr, UniqueArray_i8::begin(&raw const (*this).chunk_)) as i32;
+            (*this).chunk_pos_ =
+                rt::ptr_diff(result.ptr, UniqueArray::<i8, *mut i8>::begin(&raw const (*this).chunk_)) as i32;
             Self::MaybeWriteChunk(this);
         } else {
             rt::check!(result.ec == errc_::value_too_large, V8_Fatal, c"result.ec == std::errc::value_too_large");
@@ -198,12 +201,13 @@ impl OutputStreamWriter {
     #[inline]
     pub unsafe fn AddNumber_u32(this: *mut Self, n: u32) {
         let result = to_chars_u32_0(
-            UniqueArray_i8::begin(&raw const (*this).chunk_).offset((*this).chunk_pos_ as isize),
-            UniqueArray_i8::end(&raw const (*this).chunk_),
+            UniqueArray::<i8, *mut i8>::begin(&raw const (*this).chunk_).offset((*this).chunk_pos_ as isize),
+            UniqueArray::<i8, *mut i8>::base_end_const_b725b(&raw const (*this).chunk_),
             n,
         );
         if result.ec == 0 {
-            (*this).chunk_pos_ = rt::ptr_diff(result.ptr, UniqueArray_i8::begin(&raw const (*this).chunk_)) as i32;
+            (*this).chunk_pos_ =
+                rt::ptr_diff(result.ptr, UniqueArray::<i8, *mut i8>::begin(&raw const (*this).chunk_)) as i32;
             Self::MaybeWriteChunk(this);
         } else {
             rt::check!(result.ec == errc_::value_too_large, V8_Fatal, c"result.ec == std::errc::value_too_large");
@@ -216,12 +220,13 @@ impl OutputStreamWriter {
     #[inline]
     pub unsafe fn AddNumber_usize(this: *mut Self, n: usize) {
         let result = to_chars_usize_0(
-            UniqueArray_i8::begin(&raw const (*this).chunk_).offset((*this).chunk_pos_ as isize),
-            UniqueArray_i8::end(&raw const (*this).chunk_),
+            UniqueArray::<i8, *mut i8>::begin(&raw const (*this).chunk_).offset((*this).chunk_pos_ as isize),
+            UniqueArray::<i8, *mut i8>::base_end_const_b725b(&raw const (*this).chunk_),
             n,
         );
         if result.ec == 0 {
-            (*this).chunk_pos_ = rt::ptr_diff(result.ptr, UniqueArray_i8::begin(&raw const (*this).chunk_)) as i32;
+            (*this).chunk_pos_ =
+                rt::ptr_diff(result.ptr, UniqueArray::<i8, *mut i8>::begin(&raw const (*this).chunk_)) as i32;
             Self::MaybeWriteChunk(this);
         } else {
             rt::check!(result.ec == errc_::value_too_large, V8_Fatal, c"result.ec == std::errc::value_too_large");
@@ -261,7 +266,7 @@ impl OutputStreamWriter {
         }
         if ((**((*this).stream_ as *const *const OutputStream_vtable)).WriteAsciiChunk)(
             (*this).stream_,
-            UniqueArray_i8::begin(&raw const (*this).chunk_),
+            UniqueArray::<i8, *mut i8>::begin(&raw const (*this).chunk_),
             (*this).chunk_pos_,
         ) == OutputStream::kAbort
         {

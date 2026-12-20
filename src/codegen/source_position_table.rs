@@ -4,23 +4,25 @@
 //
 // From src/codegen/source-position-table.cc, src/codegen/source-position-table.h
 
-use crate::src::base::bit_field::{BitField_bool_7_1_u8, BitField_u32_0_7_u8};
-use crate::src::base::strong_alias::SafeHeapObjectSize;
-use crate::src::base::unique_array::{UniqueArray_u8, UniqueCopyOf_ZoneVector_u8};
-use crate::src::base::vector::Vector_const_u8;
+use crate::opaque::HeapObjectSizeTag;
+use crate::src::base::bit_field::{BitField_bool_7_1_u8, BitField_u32_0_7_u8, base_kShift_0b8df, base_kSize_dabd3};
+use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::unique_array::{UniqueArray, UniqueCopyOf_ZoneVector_u8};
+use crate::src::base::vector::base_Vector_d161b;
 use crate::src::codegen::source_position::SourcePosition;
 use crate::src::common::globals::{allocation_type, kBitsPerByte, kFunctionEntryBytecodeOffset};
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
-use crate::src::handles::handles::Handle_TrustedByteArray;
+use crate::src::handles::handles::Handle;
 use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::{FactoryBase_Factory, FactoryBase_LocalFactory};
+use crate::src::heap::factory_base::FactoryBase;
+use crate::src::heap::local_factory::LocalFactory;
 use crate::src::objects::fixed_array_base::TrustedFixedArrayBase;
-use crate::src::objects::fixed_primitive_array::PrimitiveArrayBase_TrustedByteArray_4388;
-use crate::src::objects::tagged::Tagged_TrustedByteArray;
+use crate::src::objects::fixed_primitive_array::{PrimitiveArrayBase_TrustedByteArray_4388, TrustedByteArray};
+use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
 use crate::src::utils::memcopy::MemCopy;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::ZoneVector_u8;
+use crate::src::zone::zone_containers::ZoneVector;
 
 // Helper: Add the offsets from 'other' to 'value'. Also set is_statement.
 pub unsafe fn AddAndSetEntry(value: *mut PositionTableEntry, other: *const PositionTableEntry) {
@@ -37,14 +39,16 @@ pub unsafe fn SubtractFromEntry(value: *mut PositionTableEntry, other: *const Po
 }
 
 #[inline]
-pub unsafe fn EncodeUInt_u32(bytes: *mut ZoneVector_u8, mut value: u32) {
+pub unsafe fn EncodeUInt_u32(bytes: *mut ZoneVector<u8>, mut value: u32) {
     let mut more = false;
     loop {
-        more = value > BitField_u32_0_7_u8::kMax as u32;
-        let current: u8 =
-            BitField_bool_7_1_u8::encode(more) | BitField_u32_0_7_u8::encode(value & BitField_u32_0_7_u8::kMask as u32);
-        ZoneVector_u8::internal_push_back_u8_ref_da1e9(bytes, &raw const current);
-        value = value.wrapping_shr(BitField_u32_0_7_u8::kSize as u32);
+        more = value > BitField_u32_0_7_u8::base_kMax_6715a as u32;
+        let current = BitField_bool_7_1_u8::base_encode_bool_14005::<{ base_kShift_0b8df }>(more)
+            | BitField_u32_0_7_u8::base_encode_u32_947c9::<{ BitField_u32_0_7_u8::base_kMax_6715a }>(
+                value & BitField_u32_0_7_u8::base_kMask_27592 as u32,
+            );
+        ZoneVector::<u8>::internal_push_back_T_8c5cf(bytes, &raw const current);
+        value = value.wrapping_shr(base_kSize_dabd3 as u32);
         if !more {
             break;
         }
@@ -52,14 +56,16 @@ pub unsafe fn EncodeUInt_u32(bytes: *mut ZoneVector_u8, mut value: u32) {
 }
 
 #[inline]
-pub unsafe fn EncodeUInt_usize(bytes: *mut ZoneVector_u8, mut value: usize) {
+pub unsafe fn EncodeUInt_usize(bytes: *mut ZoneVector<u8>, mut value: usize) {
     let mut more = false;
     loop {
-        more = value > BitField_u32_0_7_u8::kMax as usize;
-        let current: u8 = BitField_bool_7_1_u8::encode(more)
-            | BitField_u32_0_7_u8::encode((value & BitField_u32_0_7_u8::kMask as usize) as u32);
-        ZoneVector_u8::internal_push_back_u8_ref_da1e9(bytes, &raw const current);
-        value = value.wrapping_shr(BitField_u32_0_7_u8::kSize as u32);
+        more = value > BitField_u32_0_7_u8::base_kMax_6715a as usize;
+        let current = BitField_bool_7_1_u8::base_encode_bool_14005::<{ base_kShift_0b8df }>(more)
+            | BitField_u32_0_7_u8::base_encode_u32_947c9::<{ BitField_u32_0_7_u8::base_kMax_6715a }>(
+                (value & BitField_u32_0_7_u8::base_kMask_27592 as usize) as u32,
+            );
+        ZoneVector::<u8>::internal_push_back_T_8c5cf(bytes, &raw const current);
+        value = value.wrapping_shr(base_kSize_dabd3 as u32);
         if !more {
             break;
         }
@@ -68,9 +74,9 @@ pub unsafe fn EncodeUInt_usize(bytes: *mut ZoneVector_u8, mut value: usize) {
 
 // Helper: Encode an integer.
 #[inline]
-pub unsafe fn EncodeInt_isize(bytes: *mut ZoneVector_u8, mut value: isize) {
+pub unsafe fn EncodeInt_isize(bytes: *mut ZoneVector<u8>, mut value: isize) {
     // Zig-zag encoding.
-    value = (((value as usize) << 1) ^ value.wrapping_shr(EncodeInt_isize_kShift as u32) as usize) as isize;
+    value = (value << 1) ^ value.wrapping_shr(EncodeInt_isize_kShift as u32);
     let encoded = value as usize;
     EncodeUInt_usize(bytes, encoded);
 }
@@ -79,7 +85,7 @@ pub unsafe fn EncodeInt_isize(bytes: *mut ZoneVector_u8, mut value: isize) {
 pub const EncodeInt_isize_kShift: i32 = (size_of::<isize>() * kBitsPerByte as usize - 1) as i32;
 
 // Encode a PositionTableEntry.
-pub unsafe fn EncodeEntry(bytes: *mut ZoneVector_u8, entry: *const PositionTableEntry, is_absolute_source: bool) {
+pub unsafe fn EncodeEntry(bytes: *mut ZoneVector<u8>, entry: *const PositionTableEntry, is_absolute_source: bool) {
     // All but the first entry must be *strictly* ascending (no two entries for
     // the same position).
     // TODO(11496): This DCHECK fails tests.
@@ -95,7 +101,7 @@ pub unsafe fn EncodeEntry(bytes: *mut ZoneVector_u8, entry: *const PositionTable
     EncodeInt_isize(bytes, (*entry).source_position);
 }
 
-pub unsafe fn DecodeUInt_i32(bytes: Vector_const_u8, index: *mut i32) -> i32 {
+pub unsafe fn DecodeUInt_i32(bytes: base_Vector_d161b<u8>, index: *mut i32) -> i32 {
     let mut current: u8 = 0;
     let mut shift: i32 = 0;
     let mut decoded: i32 = 0;
@@ -104,9 +110,10 @@ pub unsafe fn DecodeUInt_i32(bytes: Vector_const_u8, index: *mut i32) -> i32 {
         let v_1 = *index;
         *index = v_1.wrapping_add(1);
         current = *bytes.op_index(v_1 as usize);
-        decoded |= BitField_u32_0_7_u8::decode(current).wrapping_shl(shift as u32) as i32;
-        more = BitField_bool_7_1_u8::decode(current);
-        shift = shift.wrapping_add(BitField_u32_0_7_u8::kSize);
+        decoded |= BitField_u32_0_7_u8::base_decode_u8_ce2d7::<{ BitField_u32_0_7_u8::base_kMask_27592 }>(current)
+            .wrapping_shl(shift as u32) as i32;
+        more = BitField_bool_7_1_u8::base_decode_u8_9a98b::<{ BitField_bool_7_1_u8::base_kMask_96ccf }>(current);
+        shift = shift.wrapping_add(base_kSize_dabd3);
         if !more {
             break;
         }
@@ -114,7 +121,7 @@ pub unsafe fn DecodeUInt_i32(bytes: Vector_const_u8, index: *mut i32) -> i32 {
     decoded
 }
 
-pub unsafe fn DecodeUInt_usize(bytes: Vector_const_u8, index: *mut i32) -> usize {
+pub unsafe fn DecodeUInt_usize(bytes: base_Vector_d161b<u8>, index: *mut i32) -> usize {
     let mut current: u8 = 0;
     let mut shift: i32 = 0;
     let mut decoded: usize = 0;
@@ -123,9 +130,11 @@ pub unsafe fn DecodeUInt_usize(bytes: Vector_const_u8, index: *mut i32) -> usize
         let v_1 = *index;
         *index = v_1.wrapping_add(1);
         current = *bytes.op_index(v_1 as usize);
-        decoded |= (BitField_u32_0_7_u8::decode(current) as usize).wrapping_shl(shift as u32);
-        more = BitField_bool_7_1_u8::decode(current);
-        shift = shift.wrapping_add(BitField_u32_0_7_u8::kSize);
+        decoded |= (BitField_u32_0_7_u8::base_decode_u8_ce2d7::<{ BitField_u32_0_7_u8::base_kMask_27592 }>(current)
+            as usize)
+            .wrapping_shl(shift as u32);
+        more = BitField_bool_7_1_u8::base_decode_u8_9a98b::<{ BitField_bool_7_1_u8::base_kMask_96ccf }>(current);
+        shift = shift.wrapping_add(base_kSize_dabd3);
         if !more {
             break;
         }
@@ -134,14 +143,14 @@ pub unsafe fn DecodeUInt_usize(bytes: Vector_const_u8, index: *mut i32) -> usize
 }
 
 // Helper: Decode an integer.
-pub unsafe fn DecodeInt_isize(bytes: Vector_const_u8, index: *mut i32) -> isize {
+pub unsafe fn DecodeInt_isize(bytes: base_Vector_d161b<u8>, index: *mut i32) -> isize {
     let zigzag_value = DecodeUInt_usize(bytes, index);
     let result = ((zigzag_value >> 1) ^ (zigzag_value & 1).wrapping_neg()) as isize;
     result
 }
 
 pub unsafe fn DecodeEntry(
-    bytes: Vector_const_u8,
+    bytes: base_Vector_d161b<u8>,
     index: *mut i32,
     entry: *mut PositionTableEntry,
     is_absolute_source: *mut bool,
@@ -157,13 +166,15 @@ pub unsafe fn DecodeEntry(
     (*entry).source_position = DecodeInt_isize(bytes, index);
 }
 
-pub unsafe fn VectorFromByteArray(byte_array: Tagged_TrustedByteArray) -> Vector_const_u8 {
-    Vector_const_u8::new_u8_ptr(
-        PrimitiveArrayBase_TrustedByteArray_4388::begin(
+pub unsafe fn VectorFromByteArray(
+    byte_array: internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject>,
+) -> base_Vector_d161b<u8> {
+    base_Vector_d161b::<u8>::new_T_usize(
+        PrimitiveArrayBase_TrustedByteArray_4388::internal_begin_61dbb(
             byte_array.op_arrow() as *mut PrimitiveArrayBase_TrustedByteArray_4388
         ),
-        *SafeHeapObjectSize::base_value_a903e(&mut TrustedFixedArrayBase::ulength(
-            &raw const (*byte_array.op_arrow()).base.base,
+        *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut TrustedFixedArrayBase::ulength(
+            byte_array.op_arrow() as *const TrustedFixedArrayBase,
         )) as usize,
     )
 }
@@ -171,7 +182,7 @@ pub unsafe fn VectorFromByteArray(byte_array: Tagged_TrustedByteArray) -> Vector
 impl SourcePositionTableBuilder {
     pub unsafe fn ctor(this: *mut Self, zone: *mut Zone, mode: SourcePositionTableBuilder_RecordingMode) {
         (*this).mode_ = mode;
-        (*this).bytes_ = ZoneVector_u8::new(zone);
+        (*this).bytes_ = ZoneVector::<u8>::new(zone);
         (*this).previous_ = PositionTableEntry::new();
     }
 
@@ -193,7 +204,7 @@ impl SourcePositionTableBuilder {
     pub unsafe fn AddEntry(this: *mut Self, entry: *const PositionTableEntry) {
         let mut tmp = *entry;
         SubtractFromEntry(&raw mut tmp, &raw const (*this).previous_);
-        let is_absolute_source: bool = SourcePosition::FromRaw((*entry).source_position).IsExternal();
+        let is_absolute_source = SourcePosition::FromRaw((*entry).source_position).IsExternal();
         if is_absolute_source {
             tmp.source_position = (*entry).source_position;
         }
@@ -201,21 +212,21 @@ impl SourcePositionTableBuilder {
         (*this).previous_ = *entry;
     }
 
-    pub unsafe fn ToSourcePositionTable_Isolate(this: *mut Self, isolate: *mut Isolate) -> Handle_TrustedByteArray {
-        if ZoneVector_u8::empty(&raw const (*this).bytes_) {
+    pub unsafe fn ToSourcePositionTable_Isolate(this: *mut Self, isolate: *mut Isolate) -> Handle<TrustedByteArray> {
+        if ZoneVector::<u8>::empty(&raw const (*this).bytes_) {
             return Factory::empty_trusted_byte_array(Isolate::factory(isolate));
         }
-        let bytes_size = ZoneVector_u8::size(&raw const (*this).bytes_) as u32;
-        let table = FactoryBase_Factory::NewTrustedByteArray(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
+        let bytes_size = ZoneVector::<u8>::size(&raw const (*this).bytes_) as u32;
+        let table = FactoryBase::<Factory>::internal_NewTrustedByteArray_u32_AllocationType_a67e0(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             bytes_size,
             allocation_type::kTrusted,
         );
         MemCopy(
-            PrimitiveArrayBase_TrustedByteArray_4388::begin(
-                table.op_arrow().op_arrow() as *mut PrimitiveArrayBase_TrustedByteArray_4388
+            PrimitiveArrayBase_TrustedByteArray_4388::internal_begin_61dbb(
+                table.internal_op_arrow_const_e867b().op_arrow() as *mut PrimitiveArrayBase_TrustedByteArray_4388,
             ) as *mut rt::c_void,
-            ZoneVector_u8::data(&raw mut (*this).bytes_) as *const rt::c_void,
+            ZoneVector::<u8>::data(&raw mut (*this).bytes_) as *const rt::c_void,
             bytes_size as usize,
         );
         table
@@ -224,36 +235,36 @@ impl SourcePositionTableBuilder {
     pub unsafe fn ToSourcePositionTable_LocalIsolate(
         this: *mut Self,
         isolate: *mut LocalIsolate,
-    ) -> Handle_TrustedByteArray {
-        if ZoneVector_u8::empty(&raw const (*this).bytes_) {
-            return FactoryBase_LocalFactory::empty_trusted_byte_array(
-                LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory
+    ) -> Handle<TrustedByteArray> {
+        if ZoneVector::<u8>::empty(&raw const (*this).bytes_) {
+            return FactoryBase::<LocalFactory>::internal_empty_trusted_byte_array_224bf(
+                LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>,
             );
         }
-        let bytes_size = ZoneVector_u8::size(&raw const (*this).bytes_) as u32;
-        let table = FactoryBase_LocalFactory::NewTrustedByteArray(
-            LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory,
+        let bytes_size = ZoneVector::<u8>::size(&raw const (*this).bytes_) as u32;
+        let table = FactoryBase::<LocalFactory>::internal_NewTrustedByteArray_u32_AllocationType_dcfcd(
+            LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>,
             bytes_size,
             allocation_type::kTrusted,
         );
         MemCopy(
-            PrimitiveArrayBase_TrustedByteArray_4388::begin(
-                table.op_arrow().op_arrow() as *mut PrimitiveArrayBase_TrustedByteArray_4388
+            PrimitiveArrayBase_TrustedByteArray_4388::internal_begin_61dbb(
+                table.internal_op_arrow_const_e867b().op_arrow() as *mut PrimitiveArrayBase_TrustedByteArray_4388,
             ) as *mut rt::c_void,
-            ZoneVector_u8::data(&raw mut (*this).bytes_) as *const rt::c_void,
+            ZoneVector::<u8>::data(&raw mut (*this).bytes_) as *const rt::c_void,
             bytes_size as usize,
         );
         table
     }
 
-    pub unsafe fn ToSourcePositionTableVector(ret: *mut UniqueArray_u8, this: *mut Self) {
-        if ZoneVector_u8::empty(&raw const (*this).bytes_) {
-            *ret = UniqueArray_u8::new();
+    pub unsafe fn ToSourcePositionTableVector(ret: *mut UniqueArray<u8, *mut u8>, this: *mut Self) {
+        if ZoneVector::<u8>::empty(&raw const (*this).bytes_) {
+            *ret = UniqueArray::<u8, *mut u8>::base_new_491a7();
             return;
         }
         UniqueCopyOf_ZoneVector_u8(ret, &raw const (*this).bytes_);
         let _table = rt::guard(ret);
-        _table.forget();
+        core::mem::forget(_table);
     }
 }
 
@@ -270,12 +281,12 @@ impl SourcePositionTableIterator {
 
     pub unsafe fn ctor_Tagged_TrustedByteArray(
         this: *mut Self,
-        byte_array: Tagged_TrustedByteArray,
+        byte_array: internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject>,
         iteration_filter: SourcePositionTableIterator_IterationFilter,
         function_entry_filter: SourcePositionTableIterator_FunctionEntryFilter,
     ) {
         (*this).raw_table_ = VectorFromByteArray(byte_array);
-        (*this).table_ = Handle_TrustedByteArray::new();
+        (*this).table_ = Handle::<TrustedByteArray>::new();
         (*this).index_ = 0;
         (*this).current_ = PositionTableEntry::new();
         (*this).iteration_filter_ = iteration_filter;
@@ -285,11 +296,11 @@ impl SourcePositionTableIterator {
 
     pub unsafe fn ctor_Handle_TrustedByteArray(
         this: *mut Self,
-        byte_array: Handle_TrustedByteArray,
+        byte_array: Handle<TrustedByteArray>,
         iteration_filter: SourcePositionTableIterator_IterationFilter,
         function_entry_filter: SourcePositionTableIterator_FunctionEntryFilter,
     ) {
-        (*this).raw_table_ = Vector_const_u8::new();
+        (*this).raw_table_ = base_Vector_d161b::<u8>::new();
         (*this).table_ = byte_array;
         (*this).index_ = 0;
         (*this).current_ = PositionTableEntry::new();
@@ -300,12 +311,12 @@ impl SourcePositionTableIterator {
 
     pub unsafe fn ctor(
         this: *mut Self,
-        bytes: Vector_const_u8,
+        bytes: base_Vector_d161b<u8>,
         iteration_filter: SourcePositionTableIterator_IterationFilter,
         function_entry_filter: SourcePositionTableIterator_FunctionEntryFilter,
     ) {
         (*this).raw_table_ = bytes;
-        (*this).table_ = Handle_TrustedByteArray::new();
+        (*this).table_ = Handle::<TrustedByteArray>::new();
         (*this).index_ = 0;
         (*this).current_ = PositionTableEntry::new();
         (*this).iteration_filter_ = iteration_filter;
@@ -314,12 +325,12 @@ impl SourcePositionTableIterator {
     }
 
     pub unsafe fn Advance(this: *mut Self) {
-        let bytes: Vector_const_u8 = if (*this).table_.base.is_null() {
+        let bytes: base_Vector_d161b<u8> = if (*this).table_.base.is_null() {
             (*this).raw_table_
         } else {
-            VectorFromByteArray((*this).table_.op_deref())
+            VectorFromByteArray((*this).table_.internal_op_deref_const_a21ff())
         };
-        let mut filter_satisfied: bool = false;
+        let mut filter_satisfied = false;
         while !Self::done(this) && !filter_satisfied {
             if (*this).index_ >= bytes.length() {
                 (*this).index_ = Self::kDone;
@@ -378,7 +389,7 @@ impl PositionTableEntry {
 #[derive(Clone, Copy)]
 pub struct SourcePositionTableBuilder {
     pub mode_: SourcePositionTableBuilder_RecordingMode,
-    pub bytes_: ZoneVector_u8,
+    pub bytes_: ZoneVector<u8>,
     pub previous_: PositionTableEntry,
 }
 
@@ -395,8 +406,8 @@ impl SourcePositionTableBuilder {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SourcePositionTableIterator {
-    pub raw_table_: Vector_const_u8,
-    pub table_: Handle_TrustedByteArray,
+    pub raw_table_: base_Vector_d161b<u8>,
+    pub table_: Handle<TrustedByteArray>,
     pub index_: i32,
     pub current_: PositionTableEntry,
     pub iteration_filter_: SourcePositionTableIterator_IterationFilter,

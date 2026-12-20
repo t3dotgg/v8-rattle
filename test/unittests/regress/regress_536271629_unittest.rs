@@ -6,30 +6,28 @@
 
 use crate::include::v8_context::Context;
 use crate::include::v8_data::Data;
-use crate::include::v8_local_handle::{
-    HandleScope, Local_Context, Local_Object, Local_String_, Local_Value, MaybeLocal_Value,
-};
+use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
 use crate::include::v8_object::Object;
+use crate::include::v8_primitive::String_;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::include::v8_value::Value;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_2b42, unique_ptr_6aa9, unique_ptr_DeathTest};
 use crate::lib::string::string;
 use crate::src::api::api::Utils;
-use crate::src::base::logging::{CmpEQImpl_i32_i32, CmpLTImpl_i32_i32, V8_Fatal};
+use crate::src::base::logging::{CmpLTImpl_i32_i32, V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{DirectHandle_JSFunction, DirectHandle_ScopeInfo};
-use crate::src::objects::casting::Cast_JSFunction_Object_DirectHandle;
+use crate::src::handles::handles::DirectHandle;
+use crate::src::objects::casting::internal_Cast_T_SourceLocation_520_cef79;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::map::Map;
 use crate::src::objects::objects::UPDATE_WRITE_BARRIER;
 use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_a158_712_5a158, make_unique_a2b6, unique_ptr_2b42, unique_ptr_6aa9, unique_ptr_DeathTest,
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithContext;
+use crate::test_::unittests::test_utils::{
+    WithContextMixin, WithDefaultPlatformMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
 };
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_TestWithContext, SuiteApiResolver_TestWithContext,
-};
-use crate::test_::unittests::test_utils::{TestWithContext, v8_TestWithIsolate};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -40,7 +38,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     DeathTest, DeathTest_ReturnSentinel, DeathTest_vtable, MakeDeathTestMatcher,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver_TestWithContext, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{AlwaysTrue, MakeAndRegisterTestInfo};
 use crate::third_party::googletest::src::googletest::src::gtest_death_test::{
@@ -48,16 +46,16 @@ use crate::third_party::googletest::src::googletest::src::gtest_death_test::{
 };
 
 pub unsafe fn GetFunction(
-    context: Local_Context,
-    global: Local_Object,
-    name: Local_String_,
-) -> DirectHandle_JSFunction {
-    Cast_JSFunction_Object_DirectHandle(
+    context: Local<Context>,
+    global: Local<Object>,
+    name: Local<String_>,
+) -> DirectHandle<JSFunction> {
+    internal_Cast_T_SourceLocation_520_cef79::<crate::src::objects::objects::Object, JSFunction>(
         Utils::OpenDirectHandle_Data_ptr(
-            Local_Value::op_deref(&MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-                Local_Object::op_arrow(&raw const global),
+            Local::<Value>::op_deref(&MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
+                Local::<Object>::op_arrow(&raw const global),
                 context,
-                Local_Value::new_String_(name),
+                Local::<Value>::new_T_373::<String_>(name),
             ))) as *const Data,
             false,
         ),
@@ -68,7 +66,7 @@ pub unsafe fn GetFunction(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SloppyArgumentsScopeInfoTest_MappedArgumentsWithNonSimpleScopeInfo_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -105,7 +103,9 @@ pub static SloppyArgumentsScopeInfoTest_MappedArgumentsWithNonSimpleScopeInfo_Te
 impl SloppyArgumentsScopeInfoTest_MappedArgumentsWithNonSimpleScopeInfo_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SloppyArgumentsScopeInfoTest_MappedArgumentsWithNonSimpleScopeInfo_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -113,33 +113,54 @@ impl SloppyArgumentsScopeInfoTest_MappedArgumentsWithNonSimpleScopeInfo_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
-        v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, c"function nonSimple(a, b = 0) { var g = () => a; return arguments[0]; }function duplicate(a, a) { var g = () => a; return arguments[0]; }nonSimple(1, 2);duplicate(1, 2);".as_ptr());
-        let global =
-            Context::Global(Local_Context::op_arrow(&TestWithContext::context(this as *const TestWithContext)));
+        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        )));
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"function nonSimple(a, b = 0) { var g = () => a; return arguments[0]; }function duplicate(a, a) { var g = () => a; return arguments[0]; }nonSimple(1, 2);duplicate(1, 2);".as_ptr());
+        let global = Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<
+            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        >::context::<WithDefaultPlatformMixin<Test>>(
+            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        )));
         let non_simple = GetFunction(
-            TestWithContext::context(this as *const TestWithContext),
+            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
             global,
-            v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, c"nonSimple".as_ptr()),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
+                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                c"nonSimple".as_ptr(),
+            ),
         );
         let duplicate = GetFunction(
-            TestWithContext::context(this as *const TestWithContext),
+            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
             global,
-            v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, c"duplicate".as_ptr()),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
+                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                c"duplicate".as_ptr(),
+            ),
         );
-        let non_simple_scope_info = DirectHandle_ScopeInfo::new_Tagged_ScopeInfo_Isolate_ptr(
-            SharedFunctionInfo::scope_info(JSFunction::shared(non_simple.op_arrow().op_arrow().op_arrow()).op_arrow()),
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+        let non_simple_scope_info = DirectHandle::<ScopeInfo>::internal_new_T_Isolate_ptr_439a9(
+            SharedFunctionInfo::scope_info(
+                JSFunction::shared(non_simple.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
+            ),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
         );
         rt::check!(
-            !ScopeInfo::HasSimpleParameters(non_simple_scope_info.op_arrow().op_arrow().op_arrow()),
+            !ScopeInfo::HasSimpleParameters(
+                non_simple_scope_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+            ),
             V8_Fatal,
             c"!non_simple_scope_info->HasSimpleParameters()"
         );
         rt::check!(
             ScopeInfo::HasSimpleParameters(
                 SharedFunctionInfo::scope_info(
-                    JSFunction::shared(duplicate.op_arrow().op_arrow().op_arrow()).op_arrow()
+                    JSFunction::shared(duplicate.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow()
                 )
                 .op_arrow()
             ),
@@ -148,7 +169,7 @@ impl SloppyArgumentsScopeInfoTest_MappedArgumentsWithNonSimpleScopeInfo_Test {
         );
         rt::check!(
             SharedFunctionInfo::has_duplicate_parameters(
-                JSFunction::shared(duplicate.op_arrow().op_arrow().op_arrow()).op_arrow()
+                JSFunction::shared(duplicate.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow()
             ),
             V8_Fatal,
             c"duplicate->shared()->has_duplicate_parameters()"
@@ -156,8 +177,8 @@ impl SloppyArgumentsScopeInfoTest_MappedArgumentsWithNonSimpleScopeInfo_Test {
         // Emulate the incompatible ScopeInfo that a mismatched code cache can install
         // on an otherwise simple-parameter function.
         SharedFunctionInfo::SetScopeInfo(
-            JSFunction::shared(duplicate.op_arrow().op_arrow().op_arrow()).op_arrow(),
-            non_simple_scope_info.op_deref(),
+            JSFunction::shared(duplicate.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
+            non_simple_scope_info.internal_op_deref_const_6bcd5(),
             UPDATE_WRITE_BARRIER,
         );
         loop {
@@ -180,7 +201,7 @@ impl SloppyArgumentsScopeInfoTest_MappedArgumentsWithNonSimpleScopeInfo_Test {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(unique_ptr_DeathTest::new_default_delete_DeathTest_0(gtest_dt));
+                    let _gtest_dt_ptr = rt::scoped(unique_ptr_DeathTest::new_165(gtest_dt));
                     match ((**(gtest_dt as *const *const DeathTest_vtable)).AssumeRole)(gtest_dt) {
                         DeathTest::OVERSEE_TEST => {
                             if !DeathTestImpl::Passed(
@@ -194,7 +215,10 @@ impl SloppyArgumentsScopeInfoTest_MappedArgumentsWithNonSimpleScopeInfo_Test {
                         DeathTest::EXECUTE_TEST => {
                             let _gtest_sentinel = rt::scoped(DeathTest_ReturnSentinel::new(gtest_dt));
                             if AlwaysTrue() {
-                                v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, c"duplicate(1, 2)".as_ptr());
+                                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
+                                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                                    c"duplicate(1, 2)".as_ptr(),
+                                );
                             }
                             DeathTestImpl::Abort(gtest_dt as *mut DeathTestImpl, DeathTest::TEST_DID_NOT_DIE);
                         }
@@ -232,7 +256,7 @@ pub unsafe fn start_SloppyArgumentsScopeInfoTest_MappedArgumentsWithNonSimpleSco
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2b42);
-        string::ctor_0(t_1.p(), c"SloppyArgumentsScopeInfoTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SloppyArgumentsScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MappedArgumentsWithNonSimpleScopeInfo".as_ptr(),
@@ -245,7 +269,7 @@ pub unsafe fn start_SloppyArgumentsScopeInfoTest_MappedArgumentsWithNonSimpleSco
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/regress/regress-536271629-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -254,16 +278,20 @@ pub unsafe fn start_SloppyArgumentsScopeInfoTest_MappedArgumentsWithNonSimpleSco
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/regress/regress-536271629-unittest.cc".as_ptr(),
                 33,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/regress/regress-536271629-unittest.cc".as_ptr(),
                 33,
             ),
             unique_ptr_2b42::release({
-                *t_4.p() = __Cr_make_unique_a158_712_5a158();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<SloppyArgumentsScopeInfoTest_MappedArgumentsWithNonSimpleScopeInfo_Test>,
+                >(TestFactoryImpl::<
+                    SloppyArgumentsScopeInfoTest_MappedArgumentsWithNonSimpleScopeInfo_Test,
+                >::internal_new_d426c());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -272,13 +300,17 @@ pub unsafe fn start_SloppyArgumentsScopeInfoTest_MappedArgumentsWithNonSimpleSco
 
 impl SloppyArgumentsScopeInfoTest_MappedArgumentsWithNonSimpleScopeInfo_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SloppyArgumentsScopeInfoTest_ArgumentsMapInstanceSizes_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -315,21 +347,28 @@ pub static SloppyArgumentsScopeInfoTest_ArgumentsMapInstanceSizes_Test_VTABLE: r
 impl SloppyArgumentsScopeInfoTest_ArgumentsMapInstanceSizes_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SloppyArgumentsScopeInfoTest_ArgumentsMapInstanceSizes_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
-        let context = Isolate::raw_native_context(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        )));
+        let context =
+            Isolate::raw_native_context(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ));
         let sloppy_size = Map::instance_size(
             crate::src::objects::contexts::Context::sloppy_arguments_map(
                 context.op_arrow() as *const crate::src::objects::contexts::Context
             )
             .op_arrow(),
         );
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             sloppy_size,
             Map::instance_size(
                 crate::src::objects::contexts::Context::fast_aliased_arguments_map(
@@ -339,7 +378,7 @@ impl SloppyArgumentsScopeInfoTest_ArgumentsMapInstanceSizes_Test {
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"sloppy_size == context->fast_aliased_arguments_map()->instance_size()");
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             sloppy_size,
             Map::instance_size(
                 crate::src::objects::contexts::Context::slow_aliased_arguments_map(
@@ -371,7 +410,7 @@ pub unsafe fn start_SloppyArgumentsScopeInfoTest_ArgumentsMapInstanceSizes_Test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6aa9);
-        string::ctor_0(t_1.p(), c"SloppyArgumentsScopeInfoTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SloppyArgumentsScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ArgumentsMapInstanceSizes".as_ptr(),
@@ -384,7 +423,7 @@ pub unsafe fn start_SloppyArgumentsScopeInfoTest_ArgumentsMapInstanceSizes_Test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/regress/regress-536271629-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -393,16 +432,20 @@ pub unsafe fn start_SloppyArgumentsScopeInfoTest_ArgumentsMapInstanceSizes_Test_
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/regress/regress-536271629-unittest.cc".as_ptr(),
                 64,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/regress/regress-536271629-unittest.cc".as_ptr(),
                 64,
             ),
             unique_ptr_6aa9::release({
-                *t_4.p() = make_unique_a2b6();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<SloppyArgumentsScopeInfoTest_ArgumentsMapInstanceSizes_Test>,
+                >(TestFactoryImpl::<
+                    SloppyArgumentsScopeInfoTest_ArgumentsMapInstanceSizes_Test,
+                >::internal_new_88de8());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -411,5 +454,9 @@ pub unsafe fn start_SloppyArgumentsScopeInfoTest_ArgumentsMapInstanceSizes_Test_
 
 impl SloppyArgumentsScopeInfoTest_ArgumentsMapInstanceSizes_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }

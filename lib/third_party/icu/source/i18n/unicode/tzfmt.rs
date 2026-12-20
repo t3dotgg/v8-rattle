@@ -15,6 +15,15 @@ use crate::lib::third_party::icu::source::i18n::unicode::format::Format;
 use crate::lib::third_party::icu::source::i18n::unicode::tznames::TimeZoneNames;
 use crate::opaque::{TZDBTimeZoneNames, TimeZoneGenericNames, UVector};
 
+pub type UTimeZoneFormatGMTOffsetPatternType = u32;
+pub const UTZFMT_PAT_POSITIVE_HM: UTimeZoneFormatGMTOffsetPatternType = 0;
+pub const UTZFMT_PAT_POSITIVE_HMS: UTimeZoneFormatGMTOffsetPatternType = 1;
+pub const UTZFMT_PAT_NEGATIVE_HM: UTimeZoneFormatGMTOffsetPatternType = 2;
+pub const UTZFMT_PAT_NEGATIVE_HMS: UTimeZoneFormatGMTOffsetPatternType = 3;
+pub const UTZFMT_PAT_POSITIVE_H: UTimeZoneFormatGMTOffsetPatternType = 4;
+pub const UTZFMT_PAT_NEGATIVE_H: UTimeZoneFormatGMTOffsetPatternType = 5;
+pub const UTZFMT_PAT_COUNT: UTimeZoneFormatGMTOffsetPatternType = 6;
+
 // *
 // <code>TimeZoneFormat</code> supports time zone display name formatting and parsing.
 // An instance of TimeZoneFormat works as a subformatter of {@link SimpleDateFormat},
@@ -44,7 +53,7 @@ pub struct TimeZoneFormat {
     // Localized GMT format pattern - e.g. "GMT{0}"
     pub fGMTPattern: UnicodeString,
     // Array of offset patterns used by Localized GMT format - e.g. "+HH:mm"
-    pub fGMTOffsetPatterns: [UnicodeString; 6],
+    pub fGMTOffsetPatterns: [UnicodeString; UTZFMT_PAT_COUNT as usize],
     // Localized decimal digits used by Localized GMT format
     pub fGMTOffsetDigits: [i32; 10],
     // Localized GMT zero format - e.g. "GMT"
@@ -55,7 +64,7 @@ pub struct TimeZoneFormat {
     pub fGMTPatternPrefix: UnicodeString,
     pub fGMTPatternSuffix: UnicodeString,
     // Compiled offset patterns generated from fGMTOffsetPatterns[]
-    pub fGMTOffsetPatternItems: [*mut UVector; 6],
+    pub fGMTOffsetPatternItems: [*mut UVector; UTZFMT_PAT_COUNT as usize],
     pub fAbuttingOffsetHoursAndMinutes: i8,
     // TZDBTimeZoneNames object used for parsing
     pub fTZDBTimeZoneNames: *mut TZDBTimeZoneNames,

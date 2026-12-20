@@ -4,20 +4,15 @@
 //
 // From test/unittests/compiler/zone-stats-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_3bfc_73bfc, make_unique_T_712, unique_ptr_36b8, unique_ptr_ab83};
 use crate::lib::string::string;
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::compiler::zone_stats::{ZoneStats, ZoneStats_Scope, ZoneStats_StatsScope};
 use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::src::zone::zone::Zone;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_465b_712_c465b, __Cr_unique_ptr_3bfc_73bfc, make_unique_b9d1, make_unique_fe5c, unique_ptr_36b8,
-    unique_ptr_ab83,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_ZoneStatsTest, SuiteApiResolver_ZoneStatsTest,
-};
-use crate::test_::unittests::test_utils::TestWithPlatform;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_ZoneStatsTest;
+use crate::test_::unittests::test_utils::WithDefaultPlatformMixin;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -25,14 +20,14 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneStatsTest {
-    pub base: TestWithPlatform,
+    pub base: WithDefaultPlatformMixin<Test>,
     pub allocator_: AccountingAllocator,
     pub zone_stats_: ZoneStats,
     pub rng: RandomNumberGenerator,
@@ -71,12 +66,12 @@ impl ZoneStatsTest {
         (*this).base.base.vptr = &raw const ZoneStatsTest_VTABLE.0.0.slots as *const rt::Table;
         ZoneStats::dtor(&raw mut (*this).zone_stats_);
         AccountingAllocator::dtor(&raw mut (*this).allocator_);
-        TestWithPlatform::dtor(this as *mut TestWithPlatform);
+        WithDefaultPlatformMixin::<Test>::v8_dtor_f9578(this as *mut WithDefaultPlatformMixin<Test>);
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithPlatform::ctor(this as *mut TestWithPlatform);
+        WithDefaultPlatformMixin::<Test>::v8_ctor_5a2f3(this as *mut WithDefaultPlatformMixin<Test>);
         (*this).base.base.vptr = &raw const ZoneStatsTest_VTABLE.0.0.slots as *const rt::Table;
         AccountingAllocator::ctor(&raw mut (*this).allocator_);
         ZoneStats::ctor(&raw mut (*this).zone_stats_, &raw mut (*this).allocator_);
@@ -266,7 +261,7 @@ impl ZoneStatsTest {
     pub unsafe fn Allocate(this: *mut Self, zone: *mut Zone) -> usize {
         let bytes = RandomNumberGenerator::NextInt_i32(&raw mut (*this).rng, 25).wrapping_add(7) as usize;
         let size_before = Zone::allocation_size(zone);
-        Zone::Allocate_void(zone, bytes);
+        Zone::Allocate(zone, bytes);
         Zone::allocation_size(zone).wrapping_sub(size_before)
     }
 }
@@ -342,7 +337,7 @@ pub unsafe fn start_ZoneStatsTest_Empty_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_3bfc_73bfc);
-        string::ctor_0(t_1.p(), c"ZoneStatsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ZoneStatsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Empty".as_ptr(),
@@ -355,7 +350,7 @@ pub unsafe fn start_ZoneStatsTest_Empty_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/zone-stats-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -364,16 +359,19 @@ pub unsafe fn start_ZoneStatsTest_Empty_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_ZoneStatsTest(),
-            SuiteApiResolver_ZoneStatsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ZoneStatsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/zone-stats-unittest.cc".as_ptr(),
                 46,
             ),
-            SuiteApiResolver_ZoneStatsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ZoneStatsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/zone-stats-unittest.cc".as_ptr(),
                 46,
             ),
             __Cr_unique_ptr_3bfc_73bfc::release({
-                *t_4.p() = make_unique_fe5c();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ZoneStatsTest_Empty_Test>>(TestFactoryImpl::<
+                    ZoneStatsTest_Empty_Test,
+                >::internal_new_73c8b(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -422,7 +420,7 @@ pub static ZoneStatsTest_MultipleZonesWithDeletion_Test_VTABLE: rt::Const<(
 
 impl ZoneStatsTest_MultipleZonesWithDeletion_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(scopes, [*mut ZoneStats_Scope; 10]);
+        rt::local!(scopes, [*mut ZoneStats_Scope; ZoneStatsTest_MultipleZonesWithDeletion_Test_TestBody_kArraySize]);
         // Initialize.
         let mut before_stats: usize = 0;
         for i in 0..ZoneStatsTest_MultipleZonesWithDeletion_Test_TestBody_kArraySize {
@@ -539,7 +537,7 @@ pub unsafe fn start_ZoneStatsTest_MultipleZonesWithDeletion_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_36b8);
-        string::ctor_0(t_1.p(), c"ZoneStatsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ZoneStatsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MultipleZonesWithDeletion".as_ptr(),
@@ -552,7 +550,7 @@ pub unsafe fn start_ZoneStatsTest_MultipleZonesWithDeletion_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/zone-stats-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -561,16 +559,18 @@ pub unsafe fn start_ZoneStatsTest_MultipleZonesWithDeletion_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_ZoneStatsTest(),
-            SuiteApiResolver_ZoneStatsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<ZoneStatsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/zone-stats-unittest.cc".as_ptr(),
                 60,
             ),
-            SuiteApiResolver_ZoneStatsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<ZoneStatsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/zone-stats-unittest.cc".as_ptr(),
                 60,
             ),
             unique_ptr_36b8::release({
-                *t_4.p() = make_unique_b9d1();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<ZoneStatsTest_MultipleZonesWithDeletion_Test>>(
+                    TestFactoryImpl::<ZoneStatsTest_MultipleZonesWithDeletion_Test>::internal_new_62564(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -706,47 +706,50 @@ impl ZoneStatsTest_SimpleAllocationLoop_Test {
 pub static ZoneStatsTest_SimpleAllocationLoop_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_ZoneStatsTest_SimpleAllocationLoop_Test_test_info_() {
-    *ZoneStatsTest_SimpleAllocationLoop_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_ab83);
-        string::ctor_0(t_1.p(), c"ZoneStatsTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"SimpleAllocationLoop".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/zone-stats-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *ZoneStatsTest_SimpleAllocationLoop_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_ab83);
+            string::ctor_0(t_1.p(), c"ZoneStatsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"SimpleAllocationLoop".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/compiler/zone-stats-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        117,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_ZoneStatsTest(),
+                SuiteApiResolver::<ZoneStatsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/compiler/zone-stats-unittest.cc".as_ptr(),
                     117,
-                );
-                t_2.live()
-            },
-            GetTypeId_ZoneStatsTest(),
-            SuiteApiResolver_ZoneStatsTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/compiler/zone-stats-unittest.cc".as_ptr(),
-                117,
-            ),
-            SuiteApiResolver_ZoneStatsTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/compiler/zone-stats-unittest.cc".as_ptr(),
-                117,
-            ),
-            unique_ptr_ab83::release({
-                *t_4.p() = __Cr_make_unique_465b_712_c465b();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<ZoneStatsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/compiler/zone-stats-unittest.cc".as_ptr(),
+                    117,
+                ),
+                unique_ptr_ab83::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<ZoneStatsTest_SimpleAllocationLoop_Test>>(
+                        TestFactoryImpl::<ZoneStatsTest_SimpleAllocationLoop_Test>::internal_new_0ecf2(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl ZoneStatsTest_SimpleAllocationLoop_Test {

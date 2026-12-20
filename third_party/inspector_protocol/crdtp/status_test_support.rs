@@ -4,14 +4,14 @@
 //
 // From third_party/inspector_protocol/crdtp/status_test_support.cc
 
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream};
+use crate::copies::lib::__ostream::basic_ostream::{
+    op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream,
+};
 use crate::lib::ios::{dec, hex};
 use crate::lib::string::string;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
-    MakeMatcher_Status, MatcherInterface_Status, Matcher_Status,
-};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest_matchers::MakeMatcher_Status;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
-    MatchResultListener, MatcherDescriberInterface,
+    MatchResultListener, Matcher, MatcherDescriberInterface, MatcherInterface,
 };
 use crate::third_party::inspector_protocol::crdtp::status::{Error, Status};
 
@@ -50,7 +50,7 @@ pub unsafe fn PrintTo(status: *const Status, os: *mut ostream) {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StatusIsMatcher {
-    pub base: MatcherInterface_Status,
+    pub base: MatcherInterface<Status>,
     pub expected_: Status,
 }
 
@@ -83,11 +83,13 @@ pub static StatusIsMatcher_VTABLE: rt::Const<(rt::VTable<StatusIsMatcher_vtable>
 
 impl StatusIsMatcher {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { MatcherInterface_Status::dtor(this as *mut MatcherInterface_Status); }
+    pub unsafe fn dtor(this: *mut Self) {
+        MatcherInterface::<Status>::testing_dtor_d769f(this as *mut MatcherInterface<Status>);
+    }
 
     #[inline]
     pub unsafe fn new(status: Status) -> Self {
-        let mut this = Self { base: MatcherInterface_Status::new(), expected_: status };
+        let mut this = Self { base: MatcherInterface::<Status>::testing_new_26c59(), expected_: status };
         this.base.base.vptr = &raw const StatusIsMatcher_VTABLE.0.0.slots as *const rt::Table;
         this
     }
@@ -107,7 +109,7 @@ impl StatusIsMatcher {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StatusIsOkMatcher {
-    pub base: MatcherInterface_Status,
+    pub base: MatcherInterface<Status>,
 }
 
 #[repr(C)]
@@ -141,13 +143,15 @@ pub static StatusIsOkMatcher_VTABLE: rt::Const<(rt::VTable<StatusIsOkMatcher_vta
 impl StatusIsOkMatcher {
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: MatcherInterface_Status::new() };
+        let mut this = Self { base: MatcherInterface::<Status>::testing_new_26c59() };
         this.base.base.vptr = &raw const StatusIsOkMatcher_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { MatcherInterface_Status::dtor(this as *mut MatcherInterface_Status); }
+    pub unsafe fn dtor(this: *mut Self) {
+        MatcherInterface::<Status>::testing_dtor_d769f(this as *mut MatcherInterface<Status>);
+    }
 
     #[inline]
     pub unsafe fn MatchAndExplain(this: *const Self, status: Status, listener: *mut MatchResultListener) -> bool {
@@ -160,20 +164,20 @@ impl StatusIsOkMatcher {
     }
 }
 
-pub unsafe fn StatusIsOk(ret: *mut Matcher_Status) {
+pub unsafe fn StatusIsOk(ret: *mut Matcher<Status, Status>) {
     MakeMatcher_Status(
         ret,
         rt::new_at(rt::operator_new(size_of::<StatusIsOkMatcher>()) as *mut StatusIsOkMatcher, StatusIsOkMatcher::new())
-            as *const MatcherInterface_Status,
+            as *const MatcherInterface<Status>,
     );
 }
 
-pub unsafe fn StatusIs(ret: *mut Matcher_Status, error: Error, pos: usize) {
+pub unsafe fn StatusIs(ret: *mut Matcher<Status, Status>, error: Error, pos: usize) {
     MakeMatcher_Status(
         ret,
         rt::new_at(
             rt::operator_new(size_of::<StatusIsMatcher>()) as *mut StatusIsMatcher,
             StatusIsMatcher::new(Status::new_Error(error, pos)),
-        ) as *const MatcherInterface_Status,
+        ) as *const MatcherInterface<Status>,
     );
 }

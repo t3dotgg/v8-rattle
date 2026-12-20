@@ -5,28 +5,27 @@
 // From test/unittests/sandbox/sandbox-unittest.cc
 
 use crate::include::v8_internal::{GB, kNullAddress_, kSandboxGuardRegionSize, kSandboxSize};
-use crate::include::v8_platform::{VirtualAddressSpace_vtable, page_permissions};
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::include::v8_platform::{SharedMemoryHandle, VirtualAddressSpace_vtable, page_permissions};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    make_unique_T_712, unique_ptr_003e, unique_ptr_681c, unique_ptr_81bc, unique_ptr_9f91, unique_ptr_a8f8,
+    unique_ptr_b5b3,
+};
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::{PlatformSharedMemoryHandle, optional_MemoryRegion, optional_i32};
-use crate::lib::__vector::vector::vector_usize;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::vector_ElementOfImplCorpusType;
 use crate::lib::string::{string, strstr_i8_ptr_i8_ptr_f5909};
-use crate::lib::string_view::string_view;
-use crate::src::base::platform::platform_linux::SignalSafeMapsParser;
+use crate::lib::string_view::basic_string_view;
+use crate::src::base::platform::platform_linux::{MemoryRegion, SignalSafeMapsParser};
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::base::virtual_address_space::VirtualAddressSpace;
 use crate::src::sandbox::sandbox::{Sandbox, Sandbox_kSandboxAddressSpaceName};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    make_unique_29fa, make_unique_45b5, make_unique_4ace, make_unique_a51d, make_unique_e121, make_unique_e4c6,
-    unique_ptr_003e, unique_ptr_681c, unique_ptr_81bc, unique_ptr_9f91, unique_ptr_a8f8, unique_ptr_b5b3,
-};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
     CmpHelperGT_usize_usize, internal_CmpHelperNE_usize_usize_i8_ptr_i8_ptr_usize_ref_usize_ref_1477_f75db,
 };
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_SandboxTest, SuiteApiResolver_SandboxTest,
-};
-use crate::test_::unittests::test_utils::TestWithPlatform;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_SandboxTest;
+use crate::test_::unittests::test_utils::WithDefaultPlatformMixin;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -36,7 +35,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     FLAGS_gtest_random_seed, GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo,
@@ -45,7 +44,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::{
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SandboxTest {
-    pub base: TestWithPlatform,
+    pub base: WithDefaultPlatformMixin<Test>,
 }
 
 #[repr(C)]
@@ -78,12 +77,14 @@ pub static SandboxTest_VTABLE: rt::Const<(rt::VTable<SandboxTest_vtable>,)> = rt
 impl SandboxTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithPlatform::ctor(this as *mut TestWithPlatform);
+        WithDefaultPlatformMixin::<Test>::v8_ctor_5a2f3(this as *mut WithDefaultPlatformMixin<Test>);
         (*this).base.base.vptr = &raw const SandboxTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithPlatform::dtor(this as *mut TestWithPlatform); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithDefaultPlatformMixin::<Test>::v8_dtor_f9578(this as *mut WithDefaultPlatformMixin<Test>);
+    }
 }
 
 #[repr(C)]
@@ -149,9 +150,10 @@ impl SandboxTest_Initialization_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
                             __size_: 48,
+                            _of: std::marker::PhantomData,
                         },
                         30,
                         string::to_string_view({
@@ -185,9 +187,10 @@ impl SandboxTest_Initialization_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
                             __size_: 48,
+                            _of: std::marker::PhantomData,
                         },
                         31,
                         string::to_string_view({
@@ -234,7 +237,7 @@ impl SandboxTest_Initialization_Test {
         }
         Sandbox::Initialize(
             &raw mut sandbox,
-            TestWithPlatform::platform(&raw const (*this).base.base),
+            WithDefaultPlatformMixin::<Test>::platform(&raw const (*this).base.base),
             &raw mut (*vas).base.base,
         );
         {
@@ -253,9 +256,10 @@ impl SandboxTest_Initialization_Test {
                     AssertHelper::ctor_string_view(
                         t_14.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
                             __size_: 48,
+                            _of: std::marker::PhantomData,
                         },
                         36,
                         string::to_string_view({
@@ -344,9 +348,10 @@ impl SandboxTest_Initialization_Test {
                     AssertHelper::ctor_string_view(
                         t_24.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
                             __size_: 48,
+                            _of: std::marker::PhantomData,
                         },
                         42,
                         string::to_string_view({
@@ -375,7 +380,7 @@ pub unsafe fn start_SandboxTest_Initialization_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_681c);
-        string::ctor_0(t_1.p(), c"SandboxTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SandboxTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Initialization".as_ptr(),
@@ -388,7 +393,7 @@ pub unsafe fn start_SandboxTest_Initialization_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -397,16 +402,19 @@ pub unsafe fn start_SandboxTest_Initialization_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_SandboxTest(),
-            SuiteApiResolver_SandboxTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<SandboxTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
                 25,
             ),
-            SuiteApiResolver_SandboxTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<SandboxTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
                 25,
             ),
             unique_ptr_681c::release({
-                *t_4.p() = make_unique_e121();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SandboxTest_Initialization_Test>>(TestFactoryImpl::<
+                    SandboxTest_Initialization_Test,
+                >::internal_new_f2761(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -471,10 +479,10 @@ impl SandboxTest_InitializationWithSize_Test {
         let mut sandbox = Sandbox::new();
         let _sandbox = rt::guard(&raw mut sandbox);
         let size = (8 * GB as u64) as usize;
-        let use_guard_regions: bool = false;
+        let use_guard_regions = false;
         Sandbox::Initialize_usize(
             &raw mut sandbox,
-            TestWithPlatform::platform(&raw const (*this).base.base),
+            WithDefaultPlatformMixin::<Test>::platform(&raw const (*this).base.base),
             &raw mut (*vas).base.base,
             size,
             use_guard_regions,
@@ -495,9 +503,10 @@ impl SandboxTest_InitializationWithSize_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
                             __size_: 48,
+                            _of: std::marker::PhantomData,
                         },
                         55,
                         string::to_string_view({
@@ -531,9 +540,10 @@ impl SandboxTest_InitializationWithSize_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
                             __size_: 48,
+                            _of: std::marker::PhantomData,
                         },
                         56,
                         string::to_string_view({
@@ -585,47 +595,50 @@ impl SandboxTest_InitializationWithSize_Test {
 pub static SandboxTest_InitializationWithSize_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_SandboxTest_InitializationWithSize_Test_test_info_() {
-    *SandboxTest_InitializationWithSize_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_9f91);
-        string::ctor_0(t_1.p(), c"SandboxTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"InitializationWithSize".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *SandboxTest_InitializationWithSize_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_9f91);
+            string::ctor_0(t_1.p(), c"SandboxTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"InitializationWithSize".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        45,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_SandboxTest(),
+                SuiteApiResolver::<SandboxTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
                     45,
-                );
-                t_2.live()
-            },
-            GetTypeId_SandboxTest(),
-            SuiteApiResolver_SandboxTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
-                45,
-            ),
-            SuiteApiResolver_SandboxTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
-                45,
-            ),
-            unique_ptr_9f91::release({
-                *t_4.p() = make_unique_e4c6();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<SandboxTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
+                    45,
+                ),
+                unique_ptr_9f91::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<SandboxTest_InitializationWithSize_Test>>(
+                        TestFactoryImpl::<SandboxTest_InitializationWithSize_Test>::internal_new_7f39a(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl SandboxTest_InitializationWithSize_Test {
@@ -682,7 +695,7 @@ impl SandboxTest_PartiallyReservedSandbox_Test {
         let mut sandbox = Sandbox::new();
         let _sandbox = rt::guard(&raw mut sandbox);
         // Total size of the sandbox.
-        let size: usize = kSandboxSize;
+        let size = kSandboxSize;
         // Size of the virtual memory that is actually reserved at the start of the
         // sandbox.
         let reserved_size: usize = 2usize.wrapping_mul(
@@ -692,7 +705,7 @@ impl SandboxTest_PartiallyReservedSandbox_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Sandbox::InitializeAsPartiallyReservedSandbox(
                     &raw mut sandbox,
-                    TestWithPlatform::platform(&raw const (*this).base.base),
+                    WithDefaultPlatformMixin::<Test>::platform(&raw const (*this).base.base),
                     &raw mut (*vas).base.base,
                     size,
                     reserved_size,
@@ -710,9 +723,10 @@ impl SandboxTest_PartiallyReservedSandbox_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
                             __size_: 48,
+                            _of: std::marker::PhantomData,
                         },
                         71,
                         string::to_string_view({
@@ -747,9 +761,10 @@ impl SandboxTest_PartiallyReservedSandbox_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
                             __size_: 48,
+                            _of: std::marker::PhantomData,
                         },
                         73,
                         string::to_string_view({
@@ -783,9 +798,10 @@ impl SandboxTest_PartiallyReservedSandbox_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
                             __size_: 48,
+                            _of: std::marker::PhantomData,
                         },
                         74,
                         string::to_string_view({
@@ -903,9 +919,10 @@ impl SandboxTest_PartiallyReservedSandbox_Test {
                     AssertHelper::ctor_string_view(
                         t_24.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
                             __size_: 48,
+                            _of: std::marker::PhantomData,
                         },
                         79,
                         string::to_string_view({
@@ -942,9 +959,10 @@ impl SandboxTest_PartiallyReservedSandbox_Test {
                     AssertHelper::ctor_string_view(
                         t_28.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
                             __size_: 48,
+                            _of: std::marker::PhantomData,
                         },
                         80,
                         string::to_string_view({
@@ -981,9 +999,10 @@ impl SandboxTest_PartiallyReservedSandbox_Test {
                     AssertHelper::ctor_string_view(
                         t_32.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
                             __size_: 48,
+                            _of: std::marker::PhantomData,
                         },
                         81,
                         string::to_string_view({
@@ -1020,9 +1039,10 @@ impl SandboxTest_PartiallyReservedSandbox_Test {
                     AssertHelper::ctor_string_view(
                         t_36.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
                             __size_: 48,
+                            _of: std::marker::PhantomData,
                         },
                         82,
                         string::to_string_view({
@@ -1057,9 +1077,10 @@ impl SandboxTest_PartiallyReservedSandbox_Test {
                     AssertHelper::ctor_string_view(
                         t_40.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
                             __size_: 48,
+                            _of: std::marker::PhantomData,
                         },
                         86,
                         string::to_string_view({
@@ -1083,47 +1104,50 @@ impl SandboxTest_PartiallyReservedSandbox_Test {
 pub static SandboxTest_PartiallyReservedSandbox_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_SandboxTest_PartiallyReservedSandbox_Test_test_info_() {
-    *SandboxTest_PartiallyReservedSandbox_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_a8f8);
-        string::ctor_0(t_1.p(), c"SandboxTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"PartiallyReservedSandbox".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *SandboxTest_PartiallyReservedSandbox_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_a8f8);
+            string::ctor_0(t_1.p(), c"SandboxTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"PartiallyReservedSandbox".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        62,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_SandboxTest(),
+                SuiteApiResolver::<SandboxTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
                     62,
-                );
-                t_2.live()
-            },
-            GetTypeId_SandboxTest(),
-            SuiteApiResolver_SandboxTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
-                62,
-            ),
-            SuiteApiResolver_SandboxTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
-                62,
-            ),
-            unique_ptr_a8f8::release({
-                *t_4.p() = make_unique_4ace();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<SandboxTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
+                    62,
+                ),
+                unique_ptr_a8f8::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<SandboxTest_PartiallyReservedSandbox_Test>>(
+                        TestFactoryImpl::<SandboxTest_PartiallyReservedSandbox_Test>::internal_new_1ccb2(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl SandboxTest_PartiallyReservedSandbox_Test {
@@ -1179,7 +1203,7 @@ impl SandboxTest_Contains_Test {
         let _sandbox = rt::guard(&raw mut sandbox);
         Sandbox::Initialize(
             &raw mut sandbox,
-            TestWithPlatform::platform(&raw const (*this).base.base),
+            WithDefaultPlatformMixin::<Test>::platform(&raw const (*this).base.base),
             &raw mut (*vas).base.base,
         );
         if Sandbox::is_partially_reserved(&raw const sandbox) {
@@ -1207,9 +1231,10 @@ impl SandboxTest_Contains_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
                             __size_: 48,
+                            _of: std::marker::PhantomData,
                         },
                         105,
                         string::to_string_view({
@@ -1246,9 +1271,10 @@ impl SandboxTest_Contains_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
                             __size_: 48,
+                            _of: std::marker::PhantomData,
                         },
                         106,
                         string::to_string_view({
@@ -1282,9 +1308,10 @@ impl SandboxTest_Contains_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
                             __size_: 48,
+                            _of: std::marker::PhantomData,
                         },
                         108,
                         string::to_string_view({
@@ -1321,9 +1348,10 @@ impl SandboxTest_Contains_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
                             __size_: 48,
+                            _of: std::marker::PhantomData,
                         },
                         109,
                         string::to_string_view({
@@ -1362,9 +1390,10 @@ impl SandboxTest_Contains_Test {
                         AssertHelper::ctor_string_view(
                             t_19.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
                                 __size_: 48,
+                                _of: std::marker::PhantomData,
                             },
                             113,
                             string::to_string_view({
@@ -1401,9 +1430,10 @@ impl SandboxTest_Contains_Test {
                         AssertHelper::ctor_string_view(
                             t_23.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
                                 __size_: 48,
+                                _of: std::marker::PhantomData,
                             },
                             114,
                             string::to_string_view({
@@ -1441,9 +1471,10 @@ impl SandboxTest_Contains_Test {
                     AssertHelper::ctor_string_view(
                         t_27.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
                             __size_: 48,
+                            _of: std::marker::PhantomData,
                         },
                         117,
                         string::to_string_view({
@@ -1480,9 +1511,10 @@ impl SandboxTest_Contains_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
                             __size_: 48,
+                            _of: std::marker::PhantomData,
                         },
                         118,
                         string::to_string_view({
@@ -1519,9 +1551,10 @@ impl SandboxTest_Contains_Test {
                     AssertHelper::ctor_string_view(
                         t_35.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
                             __size_: 48,
+                            _of: std::marker::PhantomData,
                         },
                         121,
                         string::to_string_view({
@@ -1558,9 +1591,10 @@ impl SandboxTest_Contains_Test {
                     AssertHelper::ctor_string_view(
                         t_39.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
                             __size_: 48,
+                            _of: std::marker::PhantomData,
                         },
                         122,
                         string::to_string_view({
@@ -1597,9 +1631,10 @@ impl SandboxTest_Contains_Test {
                     AssertHelper::ctor_string_view(
                         t_43.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
                             __size_: 48,
+                            _of: std::marker::PhantomData,
                         },
                         123,
                         string::to_string_view({
@@ -1636,9 +1671,10 @@ impl SandboxTest_Contains_Test {
                     AssertHelper::ctor_string_view(
                         t_47.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
                             __size_: 48,
+                            _of: std::marker::PhantomData,
                         },
                         124,
                         string::to_string_view({
@@ -1675,9 +1711,10 @@ impl SandboxTest_Contains_Test {
                     AssertHelper::ctor_string_view(
                         t_51.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
                             __size_: 48,
+                            _of: std::marker::PhantomData,
                         },
                         126,
                         string::to_string_view({
@@ -1714,9 +1751,10 @@ impl SandboxTest_Contains_Test {
                             AssertHelper::ctor_string_view(
                                 t_55.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
                                     __size_: 48,
+                                    _of: std::marker::PhantomData,
                                 },
                                 131,
                                 string::to_string_view({
@@ -1757,9 +1795,10 @@ impl SandboxTest_Contains_Test {
                             AssertHelper::ctor_string_view(
                                 t_59.p(),
                                 TestPartResult::kNonFatalFailure,
-                                string_view {
+                                basic_string_view::<i8, char_traits_i8> {
                                     __data_: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
                                     __size_: 48,
+                                    _of: std::marker::PhantomData,
                                 },
                                 135,
                                 string::to_string_view({
@@ -1791,7 +1830,7 @@ pub unsafe fn start_SandboxTest_Contains_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b5b3);
-        string::ctor_0(t_1.p(), c"SandboxTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SandboxTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Contains".as_ptr(),
@@ -1804,7 +1843,7 @@ pub unsafe fn start_SandboxTest_Contains_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1813,16 +1852,19 @@ pub unsafe fn start_SandboxTest_Contains_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_SandboxTest(),
-            SuiteApiResolver_SandboxTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<SandboxTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
                 89,
             ),
-            SuiteApiResolver_SandboxTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<SandboxTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
                 89,
             ),
             unique_ptr_b5b3::release({
-                *t_4.p() = make_unique_45b5();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SandboxTest_Contains_Test>>(TestFactoryImpl::<
+                    SandboxTest_Contains_Test,
+                >::internal_new_6b45a(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1883,16 +1925,16 @@ impl SandboxTest_PageAllocation_Test {
         let _sandbox = rt::guard(&raw mut sandbox);
         Sandbox::Initialize(
             &raw mut sandbox,
-            TestWithPlatform::platform(&raw const (*this).base.base),
+            WithDefaultPlatformMixin::<Test>::platform(&raw const (*this).base.base),
             &raw mut (*root_vas).base.base,
         );
         let kNumAllocations = size_of::<[i8; 9]>() as i32;
         let vas = Sandbox::address_space(&raw const sandbox);
         let allocation_granularity = crate::include::v8_platform::VirtualAddressSpace::allocation_granularity(vas);
-        let mut allocations = vector_usize::__Cr_new_ed013();
+        let mut allocations = vector_ElementOfImplCorpusType::new();
         let _allocations = rt::guard(&raw mut allocations);
         for i in 0..kNumAllocations {
-            let length: usize = allocation_granularity.wrapping_mul(
+            let length = allocation_granularity.wrapping_mul(
                 *(SandboxTest_PageAllocation_Test_TestBody_kAllocatinSizesInPages.p() as *const usize)
                     .offset(i as isize),
             );
@@ -1947,9 +1989,10 @@ impl SandboxTest_PageAllocation_Test {
                         AssertHelper::ctor_string_view(
                             t_6.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
                                 __size_: 48,
+                                _of: std::marker::PhantomData,
                             },
                             159,
                             string::to_string_view({
@@ -1967,16 +2010,16 @@ impl SandboxTest_PageAllocation_Test {
                     }
                 }
             }
-            vector_usize::__Cr_push_back_usize_ref_dd770(&raw mut allocations, &raw const ptr);
+            vector_ElementOfImplCorpusType::__Cr_push_back_usize_ref_dd770(&raw mut allocations, ptr);
         }
         for i in 0..kNumAllocations {
-            let length: usize = allocation_granularity.wrapping_mul(
+            let length = allocation_granularity.wrapping_mul(
                 *(SandboxTest_PageAllocation_Test_TestBody_kAllocatinSizesInPages.p() as *const usize)
                     .offset(i as isize),
             );
             ((**(vas as *const *const VirtualAddressSpace_vtable)).FreePages)(
                 vas,
-                *vector_usize::__Cr_op_index_usize_9ebea(&raw mut allocations, i as usize),
+                *vector_ElementOfImplCorpusType::op_index(&raw mut allocations, i as usize),
                 length,
             );
         }
@@ -1992,7 +2035,7 @@ pub unsafe fn start_SandboxTest_PageAllocation_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_81bc);
-        string::ctor_0(t_1.p(), c"SandboxTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SandboxTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PageAllocation".as_ptr(),
@@ -2005,7 +2048,7 @@ pub unsafe fn start_SandboxTest_PageAllocation_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2014,16 +2057,19 @@ pub unsafe fn start_SandboxTest_PageAllocation_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_SandboxTest(),
-            SuiteApiResolver_SandboxTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<SandboxTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
                 142,
             ),
-            SuiteApiResolver_SandboxTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<SandboxTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
                 142,
             ),
             unique_ptr_81bc::release({
-                *t_4.p() = make_unique_a51d();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SandboxTest_PageAllocation_Test>>(TestFactoryImpl::<
+                    SandboxTest_PageAllocation_Test,
+                >::internal_new_28452(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2104,7 +2150,7 @@ impl SandboxTest_SandboxName_Test {
         let _sandbox = rt::guard(&raw mut sandbox);
         Sandbox::Initialize(
             &raw mut sandbox,
-            TestWithPlatform::platform(&raw const (*this).base.base),
+            WithDefaultPlatformMixin::<Test>::platform(&raw const (*this).base.base),
             &raw mut (*vas).base.base,
         );
         rt::local!(parser, SignalSafeMapsParser);
@@ -2126,9 +2172,10 @@ impl SandboxTest_SandboxName_Test {
                     AssertHelper::ctor_string_view(
                         t_6.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
                             __size_: 48,
+                            _of: std::marker::PhantomData,
                         },
                         181,
                         string::to_string_view({
@@ -2154,15 +2201,15 @@ impl SandboxTest_SandboxName_Test {
             crate::include::v8_platform::VirtualAddressSpace::allocation_granularity(&raw const (*vas).base.base),
             crate::include::v8_platform::VirtualAddressSpace::allocation_granularity(&raw const (*vas).base.base),
             page_permissions::kReadWrite,
-            optional_i32::__Cr_new_nullopt_t_c84d6(nullopt),
-            PlatformSharedMemoryHandle::new(nullopt),
+            __Cr_optional_15d95::<i32>::__Cr_new_nullopt_t_f52e7(nullopt),
+            __Cr_optional_15d95::<SharedMemoryHandle>::__Cr_new_nullopt_t_7c9c5(nullopt),
         );
         let _control_subspace = rt::guard(&raw mut control_subspace);
         if {
             rt::temp!(t_9, string);
             let this_8 = control_subspace.op_arrow();
             !((**(this_8 as *const *const VirtualAddressSpace_vtable)).SetName)(this_8, {
-                string::ctor_0(t_9.p(), c"test-name".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_9.p(), c"test-name".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_9.live()
             })
         } {
@@ -2183,14 +2230,15 @@ impl SandboxTest_SandboxName_Test {
             return;
         }
         // If so, we expect the sandbox mapping to be named.
-        let mut found_sandbox_mapping: bool = false;
+        let mut found_sandbox_mapping = false;
         loop {
             let mut entry = SignalSafeMapsParser::Next(parser);
-            if !optional_MemoryRegion::to_bool(&raw const entry) {
+            if !__Cr_optional_15d95::<MemoryRegion>::__Cr_to_bool_const_58295(&raw const entry) {
                 break;
             }
             if !strstr_i8_ptr_i8_ptr_f5909(
-                &raw mut (*optional_MemoryRegion::op_arrow(&raw mut entry)).pathname as *mut i8,
+                &raw mut (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut entry)).pathname
+                    as *mut i8,
                 *Sandbox_kSandboxAddressSpaceName.p(),
             )
             .is_null()
@@ -2215,9 +2263,10 @@ impl SandboxTest_SandboxName_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
                             __size_: 48,
+                            _of: std::marker::PhantomData,
                         },
                         197,
                         string::to_string_view({
@@ -2247,7 +2296,7 @@ pub unsafe fn start_SandboxTest_SandboxName_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_003e);
-        string::ctor_0(t_1.p(), c"SandboxTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SandboxTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SandboxName".as_ptr(),
@@ -2260,7 +2309,7 @@ pub unsafe fn start_SandboxTest_SandboxName_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2269,16 +2318,19 @@ pub unsafe fn start_SandboxTest_SandboxName_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_SandboxTest(),
-            SuiteApiResolver_SandboxTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<SandboxTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
                 172,
             ),
-            SuiteApiResolver_SandboxTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<SandboxTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/sandbox/sandbox-unittest.cc".as_ptr(),
                 172,
             ),
             unique_ptr_003e::release({
-                *t_4.p() = make_unique_29fa();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SandboxTest_SandboxName_Test>>(TestFactoryImpl::<
+                    SandboxTest_SandboxName_Test,
+                >::internal_new_ba309(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

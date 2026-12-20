@@ -1,7 +1,8 @@
 // From third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/Calendar.d.hpp, third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/Calendar.hpp
 
 use crate::imports::{temporal_rs_Calendar_identifier, temporal_rs_Calendar_kind};
-use crate::lib::string_view::string_view;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::AnyCalendarKind::temporal_rs_AnyCalendarKind;
 
 // *
@@ -15,9 +16,9 @@ pub struct Calendar {
 
 impl Calendar {
     #[inline]
-    pub unsafe fn identifier(this: *const Self) -> string_view {
+    pub unsafe fn identifier(this: *const Self) -> basic_string_view<i8, char_traits_i8> {
         let result = temporal_rs_Calendar_identifier(Self::AsFFI(this));
-        string_view::new_i8_ptr_usize(result.data, result.len)
+        basic_string_view::<i8, char_traits_i8>::new_T(result.data, result.len)
     }
 
     #[inline]

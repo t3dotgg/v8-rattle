@@ -5,8 +5,10 @@
 // From src/compiler/js-intrinsic-lowering.cc, src/compiler/js-intrinsic-lowering.h
 
 use crate::builtin_definitions::builtin;
-use crate::src::base::strong_alias::SharedFlag;
-use crate::src::builtins::builtins::{Builtin, Builtins};
+use crate::opaque::SharedFlagTag;
+use crate::src::base::flags::Flags;
+use crate::src::base::strong_alias::StrongAlias;
+use crate::src::builtins::builtins::Builtins;
 use crate::src::codegen::callable::Callable;
 use crate::src::codegen::machine_type::machine_representation;
 use crate::src::common::globals::{branch_hint, convert_receiver_mode, speculation_mode, stub_call_mode};
@@ -30,11 +32,12 @@ use crate::src::compiler::operator::Operator;
 use crate::src::compiler::simplified_operator::{FieldAccess, SimplifiedOperatorBuilder};
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::write_barrier_kind::kMapWriteBarrier;
-use crate::src::copies::base::flags::base_Flags_Flag_u32_e813d;
 use crate::src::deoptimizer::deoptimize_reason::deoptimize_reason;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::v8_flags;
-use crate::src::handles::handles::Handle_HeapObject;
+use crate::src::handles::handles::Handle;
+use crate::src::objects::code::Code;
+use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::instance_type::InstanceType;
 use crate::src::objects::js_generator::JSGeneratorObject;
 use crate::src::runtime::runtime::Runtime;
@@ -115,7 +118,7 @@ impl JSIntrinsicLowering {
 
     pub unsafe fn ReduceCopyDataPropertiesWithExcludedPropertiesOnStack(this: *mut Self, node: *mut Node) -> Reduction {
         let input_count = (*CallRuntimeParametersOf(Node::op(node))).arity() as i32;
-        let flags = base_Flags_Flag_u32_e813d::new_Flag(CallDescriptor::kNeedsFrameState);
+        let flags = Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState);
         let callable = Builtins::CallableFor(Self::isolate(this), builtin::CopyDataPropertiesWithExcludedProperties);
         let call_descriptor = Linkage::GetStubCallDescriptor(
             TFGraph::zone(Self::graph(this)),
@@ -129,7 +132,7 @@ impl JSIntrinsicLowering {
             node,
             TFGraph::zone(Self::graph(this)),
             0,
-            JSGraph::HeapConstantNoHole(Self::jsgraph(this), Handle_HeapObject::new_Code(callable.code())),
+            JSGraph::HeapConstantNoHole(Self::jsgraph(this), Handle::<HeapObject>::new_T_172::<Code>(callable.code())),
         );
         Node::InsertInput(
             node,
@@ -143,7 +146,7 @@ impl JSIntrinsicLowering {
 
     pub unsafe fn ReduceGeneratorYieldResult(this: *mut Self, node: *mut Node) -> Reduction {
         let value = NodeProperties::GetValueInput(node, 0);
-        let done: *mut Node = JSGraph::FalseConstant(Self::jsgraph(this)).to_Node_ptr();
+        let done = JSGraph::FalseConstant(Self::jsgraph(this)).to_Node_ptr();
         let context = NodeProperties::GetContextInput(node);
         let effect = NodeProperties::GetEffectInput(node, 0);
         Self::compiler_Change_Node_ptr_Operator_ptr_Node_ptr_Node_ptr_Node_pt_3411b(
@@ -235,7 +238,7 @@ impl JSIntrinsicLowering {
         let effect = NodeProperties::GetEffectInput(node, 0);
         let control = NodeProperties::GetControlInput(node, 0);
         let closed = JSGraph::ConstantNoHole(Self::jsgraph(this), JSGeneratorObject::kGeneratorClosed as f64);
-        let undefined: *mut Node = JSGraph::UndefinedConstant(Self::jsgraph(this)).to_Node_ptr();
+        let undefined = JSGraph::UndefinedConstant(Self::jsgraph(this)).to_Node_ptr();
         let op = SimplifiedOperatorBuilder::StoreField(
             Self::simplified(this),
             &AccessBuilder::ForJSGeneratorObjectContinuation(),
@@ -338,7 +341,7 @@ impl JSIntrinsicLowering {
         let value = NodeProperties::GetValueInput(node, 0);
         let effect = NodeProperties::GetEffectInput(node, 0);
         let control = NodeProperties::GetControlInput(node, 0);
-        let check = TFGraph::NewNode_Node_ptr(
+        let check = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             Self::graph(this),
             SimplifiedOperatorBuilder::ObjectIsSmi(Self::simplified(this)),
             value,
@@ -349,19 +352,28 @@ impl JSIntrinsicLowering {
             check,
             control,
         );
-        let if_true =
-            TFGraph::NewNode_Node_ptr(Self::graph(this), CommonOperatorBuilder::IfTrue(Self::common(this)), branch);
+        let if_true = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            Self::graph(this),
+            CommonOperatorBuilder::IfTrue(Self::common(this)),
+            branch,
+        );
         let etrue = effect;
-        let vtrue: *mut Node = JSGraph::FalseConstant(Self::jsgraph(this)).to_Node_ptr();
-        let if_false =
-            TFGraph::NewNode_Node_ptr(Self::graph(this), CommonOperatorBuilder::IfFalse(Self::common(this)), branch);
+        let vtrue = JSGraph::FalseConstant(Self::jsgraph(this)).to_Node_ptr();
+        let if_false = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
+            Self::graph(this),
+            CommonOperatorBuilder::IfFalse(Self::common(this)),
+            branch,
+        );
         let mut efalse = effect;
         let map: *mut Node = {
             let mut t_1 = rt::room!(FieldAccess);
             efalse = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
                 Self::graph(this),
                 SimplifiedOperatorBuilder::LoadField(Self::simplified(this), {
-                    t_1 = AccessBuilder::ForMap(kMapWriteBarrier, SharedFlag::base_new_bool_ref_758fd(false));
+                    t_1 = AccessBuilder::ForMap(
+                        kMapWriteBarrier,
+                        StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
+                    );
                     &raw const t_1
                 }),
                 value,
@@ -541,7 +553,7 @@ impl JSIntrinsicLowering {
     pub unsafe fn ReduceToString(this: *mut Self, node: *mut Node) -> Reduction {
         // ToString is unnecessary if the input is a string.
         let m = HeapObjectMatcher::new(NodeProperties::GetValueInput(node, 0));
-        if ValueMatcher_Handle_HeapObject_25::HasResolvedValue(&raw const m.base)
+        if ValueMatcher_Handle_HeapObject_25::compiler_HasResolvedValue_const_eb855(&raw const m.base)
             && ObjectRef::IsString(&HeapObjectMatcher::Ref(&raw const m, Self::broker(this)).base)
         {
             AdvancedReducer::ReplaceWithValue(
@@ -559,7 +571,7 @@ impl JSIntrinsicLowering {
 
     pub unsafe fn ReduceCall(this: *mut Self, node: *mut Node) -> Reduction {
         let arity = (*CallRuntimeParametersOf(Node::op(node))).arity() as i32;
-        let feedback: *mut Node = JSGraph::UndefinedConstant(Self::jsgraph(this)).to_Node_ptr();
+        let feedback = JSGraph::UndefinedConstant(Self::jsgraph(this)).to_Node_ptr();
         Node::InsertInput(node, TFGraph::zone(Self::graph(this)), arity, feedback);
         NodeProperties::ChangeOp(
             node,
@@ -593,7 +605,7 @@ impl JSIntrinsicLowering {
     }
 
     pub unsafe fn ReduceAddLhsIsStringConstantInternalize(this: *mut Self, node: *mut Node) -> Reduction {
-        let builtin: Builtin = builtin::AddLhsIsStringConstantInternalizeWithVector;
+        let builtin = builtin::AddLhsIsStringConstantInternalizeWithVector;
         Self::Change_Callable_ref(
             this,
             node,
@@ -604,7 +616,7 @@ impl JSIntrinsicLowering {
     }
 
     pub unsafe fn ReduceAddRhsIsStringConstantInternalize(this: *mut Self, node: *mut Node) -> Reduction {
-        let builtin: Builtin = builtin::AddRhsIsStringConstantInternalizeWithVector;
+        let builtin = builtin::AddRhsIsStringConstantInternalizeWithVector;
         Self::Change_Callable_ref(
             this,
             node,
@@ -677,7 +689,7 @@ impl JSIntrinsicLowering {
         stack_parameter_count: i32,
         frame_state_flag: JSIntrinsicLowering_FrameStateFlag,
     ) -> Reduction {
-        let flags = base_Flags_Flag_u32_e813d::new_Flag(if frame_state_flag == Self::kNeedsFrameState {
+        let flags = Flags::<u32, u32>::base_new_T_a7beb(if frame_state_flag == Self::kNeedsFrameState {
             CallDescriptor::kNeedsFrameState
         } else {
             CallDescriptor::kNoFlags
@@ -694,7 +706,10 @@ impl JSIntrinsicLowering {
             node,
             TFGraph::zone(Self::graph(this)),
             0,
-            JSGraph::HeapConstantNoHole(Self::jsgraph(this), Handle_HeapObject::new_Code((*callable).code())),
+            JSGraph::HeapConstantNoHole(
+                Self::jsgraph(this),
+                Handle::<HeapObject>::new_T_172::<Code>((*callable).code()),
+            ),
         );
         NodeProperties::ChangeOp(node, CommonOperatorBuilder::Call(Self::common(this), call_descriptor));
         Reducer::Changed(node)

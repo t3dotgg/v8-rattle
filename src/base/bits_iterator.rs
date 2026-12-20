@@ -5,7 +5,7 @@
 // From src/base/bits-iterator.h
 
 use crate::src::base::bits::CountTrailingZeros_usize_64;
-use crate::src::copies::base::iterator::{iterator_range_BitsIterator_usize, make_iterator_range_BitsIterator_usize};
+use crate::src::base::iterator::{iterator_range, make_iterator_range};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -31,6 +31,6 @@ impl BitsIterator_usize {
 }
 
 // Returns an iterable over the bits in {bits}, from LSB to MSB.
-pub unsafe fn IterateBits_usize(bits: usize) -> iterator_range_BitsIterator_usize {
-    make_iterator_range_BitsIterator_usize(BitsIterator_usize::new(bits), BitsIterator_usize::new(0))
+pub unsafe fn IterateBits_usize(bits: usize) -> iterator_range<BitsIterator_usize> {
+    make_iterator_range::<BitsIterator_usize>(BitsIterator_usize::new(bits), BitsIterator_usize::new(0))
 }

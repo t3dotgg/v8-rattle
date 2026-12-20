@@ -12,8 +12,9 @@ use crate::copies::lib::__charconv::to_chars_integral::{
     to_chars_i32_0, to_chars_i64_0, to_chars_isize_0, to_chars_u32_0, to_chars_u64_0, to_chars_usize_0,
 };
 use crate::imports::__errno_location;
-use crate::lib::__memory::allocator::{allocator_i32, allocator_i8};
-use crate::lib::__utility::swap::__Cr_swap_i32_i32_ref_i32_ref_41_69029;
+use crate::lib::__charconv::to_chars_result::to_chars_result;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
 use crate::lib::stdexcept::{__Cr___throw_out_of_range_i8_ptr_10fbe, __throw_invalid_argument};
 use crate::lib::stdio::snprintf_plain;
 use crate::lib::stdlib::{
@@ -29,7 +30,7 @@ use crate::lib::wchar::{
 pub unsafe fn throw_from_string_out_of_range(func: *const string) {
     rt::temp!(t_1, string);
     {
-        __Cr___throw_out_of_range_i8_ptr_10fbe(string::c_str({
+        __Cr___throw_out_of_range_i8_ptr_10fbe(string::__Cr_c_str_const_e0295({
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(t_1.p(), func, c": out of range".as_ptr());
             t_1.live()
         }));
@@ -41,7 +42,7 @@ pub unsafe fn throw_from_string_out_of_range(func: *const string) {
 pub unsafe fn throw_from_string_invalid_arg(func: *const string) {
     rt::temp!(t_1, string);
     {
-        __throw_invalid_argument(string::c_str({
+        __throw_invalid_argument(string::__Cr_c_str_const_e0295({
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(t_1.p(), func, c": no conversion".as_ptr());
             t_1.live()
         }));
@@ -50,19 +51,19 @@ pub unsafe fn throw_from_string_invalid_arg(func: *const string) {
 }
 
 #[inline]
-pub unsafe fn as_integer_helper_i64_string_fn(
+pub unsafe fn local_as_integer_helper_string_ref_string_ref_usize_ptr_i32_fn_93_29b99<V: Copy>(
     func: *const string,
     str_: *const string,
     idx: *mut usize,
     base: i32,
-    f: Option<unsafe fn(*const i8, *mut *mut i8, i32) -> i64>,
-) -> i64 {
+    f: Option<unsafe fn(*const i8, *mut *mut i8, i32) -> V>,
+) -> V {
     let mut ptr: *mut i8 = std::ptr::null_mut::<i8>();
-    let p = string::c_str(str_);
+    let p: *const i8 = string::__Cr_c_str_const_e0295(str_);
     let mut errno_save = *__errno_location();
     *__errno_location() = 0;
-    let r: i64 = rt::known(f)(p, &raw mut ptr, base);
-    __Cr_swap_i32_i32_ref_i32_ref_41_69029(__errno_location(), &raw mut errno_save);
+    let r: V = rt::known(f)(p, &raw mut ptr, base);
+    __Cr_swap_T_T_41_4e003::<i32>(__errno_location(), &raw mut errno_save);
     if errno_save == 34 {
         throw_from_string_out_of_range(func);
     }
@@ -76,19 +77,19 @@ pub unsafe fn as_integer_helper_i64_string_fn(
 }
 
 #[inline]
-pub unsafe fn as_integer_helper_i64_wstring_fn(
+pub unsafe fn as_integer_helper_wstring_ref<V: Copy>(
     func: *const string,
     str_: *const wstring,
     idx: *mut usize,
     base: i32,
-    f: Option<unsafe fn(*const i32, *mut *mut i32, i32) -> i64>,
-) -> i64 {
+    f: Option<unsafe fn(*const i32, *mut *mut i32, i32) -> V>,
+) -> V {
     let mut ptr: *mut i32 = std::ptr::null_mut::<i32>();
-    let p = wstring::c_str(str_);
+    let p: *const i32 = wstring::__Cr_c_str_const_a6209(str_);
     let mut errno_save = *__errno_location();
     *__errno_location() = 0;
-    let r: i64 = rt::known(f)(p, &raw mut ptr, base);
-    __Cr_swap_i32_i32_ref_i32_ref_41_69029(__errno_location(), &raw mut errno_save);
+    let r: V = rt::known(f)(p, &raw mut ptr, base);
+    __Cr_swap_T_T_41_4e003::<i32>(__errno_location(), &raw mut errno_save);
     if errno_save == 34 {
         throw_from_string_out_of_range(func);
     }
@@ -102,154 +103,24 @@ pub unsafe fn as_integer_helper_i64_wstring_fn(
 }
 
 #[inline]
-pub unsafe fn as_integer_helper_isize_string_fn(
+pub unsafe fn local_as_integer_helper_string_ref_string_ref_usize_ptr_i32_fn_93_5ca09<V: Copy>(
     func: *const string,
     str_: *const string,
     idx: *mut usize,
     base: i32,
-    f: Option<unsafe fn(*const i8, *mut *mut i8, i32) -> isize>,
-) -> isize {
+    f: Option<unsafe fn(*const i8, *mut *mut i8, i32) -> V>,
+) -> V {
     let mut ptr: *mut i8 = std::ptr::null_mut::<i8>();
-    let p = string::c_str(str_);
+    let p: *const i8 = string::__Cr_c_str_const_e0295(str_);
     let mut errno_save = *__errno_location();
     *__errno_location() = 0;
-    let r: isize = rt::known(f)(p, &raw mut ptr, base);
-    __Cr_swap_i32_i32_ref_i32_ref_41_69029(__errno_location(), &raw mut errno_save);
+    let r: V = rt::known(f)(p, &raw mut ptr, base);
+    __Cr_swap_T_T_41_4e003::<i32>(__errno_location(), &raw mut errno_save);
     if errno_save == 34 {
         rt::ok!(throw_from_string_out_of_range(func));
     }
     if ptr as *const i8 == p {
         rt::ok!(throw_from_string_invalid_arg(func));
-    }
-    if !idx.is_null() {
-        *idx = rt::ptr_diff(ptr, p) as usize;
-    }
-    r
-}
-
-#[inline]
-pub unsafe fn as_integer_helper_isize_wstring_fn(
-    func: *const string,
-    str_: *const wstring,
-    idx: *mut usize,
-    base: i32,
-    f: Option<unsafe fn(*const i32, *mut *mut i32, i32) -> isize>,
-) -> isize {
-    let mut ptr: *mut i32 = std::ptr::null_mut::<i32>();
-    let p = wstring::c_str(str_);
-    let mut errno_save = *__errno_location();
-    *__errno_location() = 0;
-    let r: isize = rt::known(f)(p, &raw mut ptr, base);
-    __Cr_swap_i32_i32_ref_i32_ref_41_69029(__errno_location(), &raw mut errno_save);
-    if errno_save == 34 {
-        throw_from_string_out_of_range(func);
-    }
-    if ptr as *const i32 == p {
-        throw_from_string_invalid_arg(func);
-    }
-    if !idx.is_null() {
-        *idx = rt::ptr_diff(ptr, p) as usize;
-    }
-    r
-}
-
-#[inline]
-pub unsafe fn as_integer_helper_u64_string_fn(
-    func: *const string,
-    str_: *const string,
-    idx: *mut usize,
-    base: i32,
-    f: Option<unsafe fn(*const i8, *mut *mut i8, i32) -> u64>,
-) -> u64 {
-    let mut ptr: *mut i8 = std::ptr::null_mut::<i8>();
-    let p = string::c_str(str_);
-    let mut errno_save = *__errno_location();
-    *__errno_location() = 0;
-    let r: u64 = rt::known(f)(p, &raw mut ptr, base);
-    __Cr_swap_i32_i32_ref_i32_ref_41_69029(__errno_location(), &raw mut errno_save);
-    if errno_save == 34 {
-        rt::ok!(throw_from_string_out_of_range(func));
-    }
-    if ptr as *const i8 == p {
-        rt::ok!(throw_from_string_invalid_arg(func));
-    }
-    if !idx.is_null() {
-        *idx = rt::ptr_diff(ptr, p) as usize;
-    }
-    r
-}
-
-#[inline]
-pub unsafe fn as_integer_helper_u64_wstring_fn(
-    func: *const string,
-    str_: *const wstring,
-    idx: *mut usize,
-    base: i32,
-    f: Option<unsafe fn(*const i32, *mut *mut i32, i32) -> u64>,
-) -> u64 {
-    let mut ptr: *mut i32 = std::ptr::null_mut::<i32>();
-    let p = wstring::c_str(str_);
-    let mut errno_save = *__errno_location();
-    *__errno_location() = 0;
-    let r: u64 = rt::known(f)(p, &raw mut ptr, base);
-    __Cr_swap_i32_i32_ref_i32_ref_41_69029(__errno_location(), &raw mut errno_save);
-    if errno_save == 34 {
-        throw_from_string_out_of_range(func);
-    }
-    if ptr as *const i32 == p {
-        throw_from_string_invalid_arg(func);
-    }
-    if !idx.is_null() {
-        *idx = rt::ptr_diff(ptr, p) as usize;
-    }
-    r
-}
-
-#[inline]
-pub unsafe fn as_integer_helper_usize_string_fn(
-    func: *const string,
-    str_: *const string,
-    idx: *mut usize,
-    base: i32,
-    f: Option<unsafe fn(*const i8, *mut *mut i8, i32) -> usize>,
-) -> usize {
-    let mut ptr: *mut i8 = std::ptr::null_mut::<i8>();
-    let p = string::c_str(str_);
-    let mut errno_save = *__errno_location();
-    *__errno_location() = 0;
-    let r: usize = rt::known(f)(p, &raw mut ptr, base);
-    __Cr_swap_i32_i32_ref_i32_ref_41_69029(__errno_location(), &raw mut errno_save);
-    if errno_save == 34 {
-        throw_from_string_out_of_range(func);
-    }
-    if ptr as *const i8 == p {
-        throw_from_string_invalid_arg(func);
-    }
-    if !idx.is_null() {
-        *idx = rt::ptr_diff(ptr, p) as usize;
-    }
-    r
-}
-
-#[inline]
-pub unsafe fn as_integer_helper_usize_wstring_fn(
-    func: *const string,
-    str_: *const wstring,
-    idx: *mut usize,
-    base: i32,
-    f: Option<unsafe fn(*const i32, *mut *mut i32, i32) -> usize>,
-) -> usize {
-    let mut ptr: *mut i32 = std::ptr::null_mut::<i32>();
-    let p = wstring::c_str(str_);
-    let mut errno_save = *__errno_location();
-    *__errno_location() = 0;
-    let r: usize = rt::known(f)(p, &raw mut ptr, base);
-    __Cr_swap_i32_i32_ref_i32_ref_41_69029(__errno_location(), &raw mut errno_save);
-    if errno_save == 34 {
-        throw_from_string_out_of_range(func);
-    }
-    if ptr as *const i32 == p {
-        throw_from_string_invalid_arg(func);
     }
     if !idx.is_null() {
         *idx = rt::ptr_diff(ptr, p) as usize;
@@ -261,7 +132,13 @@ pub unsafe fn as_integer_helper_usize_wstring_fn(
 #[inline]
 pub unsafe fn as_integer_i32_string(func: *const string, s: *const string, idx: *mut usize, base: i32) -> i32 {
     // Use long as no Standard string to integer exists.
-    let r = rt::ok!(as_integer_helper_isize_string_fn(func, s, idx, base, Some(strtol_plain)));
+    let r: isize = rt::ok!(local_as_integer_helper_string_ref_string_ref_usize_ptr_i32_fn_93_5ca09::<isize>(
+        func,
+        s,
+        idx,
+        base,
+        Some(strtol_plain)
+    ));
     if r < i32::MIN as isize || (i32::MAX as isize) < r {
         rt::ok!(throw_from_string_out_of_range(func));
     }
@@ -270,29 +147,53 @@ pub unsafe fn as_integer_i32_string(func: *const string, s: *const string, idx: 
 
 #[inline]
 pub unsafe fn as_integer_isize_string(func: *const string, s: *const string, idx: *mut usize, base: i32) -> isize {
-    as_integer_helper_isize_string_fn(func, s, idx, base, Some(strtol_plain))
+    local_as_integer_helper_string_ref_string_ref_usize_ptr_i32_fn_93_5ca09::<isize>(
+        func,
+        s,
+        idx,
+        base,
+        Some(strtol_plain),
+    )
 }
 
 #[inline]
 pub unsafe fn as_integer_usize_string(func: *const string, s: *const string, idx: *mut usize, base: i32) -> usize {
-    as_integer_helper_usize_string_fn(func, s, idx, base, Some(strtoul_plain))
+    local_as_integer_helper_string_ref_string_ref_usize_ptr_i32_fn_93_29b99::<usize>(
+        func,
+        s,
+        idx,
+        base,
+        Some(strtoul_plain),
+    )
 }
 
 #[inline]
 pub unsafe fn as_integer_i64_string(func: *const string, s: *const string, idx: *mut usize, base: i32) -> i64 {
-    as_integer_helper_i64_string_fn(func, s, idx, base, Some(strtoll_plain))
+    local_as_integer_helper_string_ref_string_ref_usize_ptr_i32_fn_93_29b99::<i64>(
+        func,
+        s,
+        idx,
+        base,
+        Some(strtoll_plain),
+    )
 }
 
 #[inline]
 pub unsafe fn as_integer_u64_string(func: *const string, s: *const string, idx: *mut usize, base: i32) -> u64 {
-    rt::ok!(as_integer_helper_u64_string_fn(func, s, idx, base, Some(strtoull_plain)))
+    rt::ok!(local_as_integer_helper_string_ref_string_ref_usize_ptr_i32_fn_93_5ca09::<u64>(
+        func,
+        s,
+        idx,
+        base,
+        Some(strtoull_plain)
+    ))
 }
 
 // wstring
 #[inline]
 pub unsafe fn as_integer_i32_wstring(func: *const string, s: *const wstring, idx: *mut usize, base: i32) -> i32 {
     // Use long as no Stantard string to integer exists.
-    let r = as_integer_helper_isize_wstring_fn(func, s, idx, base, Some(wcstol_plain));
+    let r: isize = as_integer_helper_wstring_ref::<isize>(func, s, idx, base, Some(wcstol_plain));
     if r < i32::MIN as isize || (i32::MAX as isize) < r {
         throw_from_string_out_of_range(func);
     }
@@ -301,22 +202,22 @@ pub unsafe fn as_integer_i32_wstring(func: *const string, s: *const wstring, idx
 
 #[inline]
 pub unsafe fn as_integer_isize_wstring(func: *const string, s: *const wstring, idx: *mut usize, base: i32) -> isize {
-    as_integer_helper_isize_wstring_fn(func, s, idx, base, Some(wcstol_plain))
+    as_integer_helper_wstring_ref::<isize>(func, s, idx, base, Some(wcstol_plain))
 }
 
 #[inline]
 pub unsafe fn as_integer_usize_wstring(func: *const string, s: *const wstring, idx: *mut usize, base: i32) -> usize {
-    as_integer_helper_usize_wstring_fn(func, s, idx, base, Some(wcstoul_plain))
+    as_integer_helper_wstring_ref::<usize>(func, s, idx, base, Some(wcstoul_plain))
 }
 
 #[inline]
 pub unsafe fn as_integer_i64_wstring(func: *const string, s: *const wstring, idx: *mut usize, base: i32) -> i64 {
-    as_integer_helper_i64_wstring_fn(func, s, idx, base, Some(wcstoll_plain))
+    as_integer_helper_wstring_ref::<i64>(func, s, idx, base, Some(wcstoll_plain))
 }
 
 #[inline]
 pub unsafe fn as_integer_u64_wstring(func: *const string, s: *const wstring, idx: *mut usize, base: i32) -> u64 {
-    as_integer_helper_u64_wstring_fn(func, s, idx, base, Some(wcstoull_plain))
+    as_integer_helper_wstring_ref::<u64>(func, s, idx, base, Some(wcstoull_plain))
 }
 
 #[inline]
@@ -327,11 +228,11 @@ pub unsafe fn as_float_helper_f64_string_fn(
     f: Option<unsafe fn(*const i8, *mut *mut i8) -> f64>,
 ) -> f64 {
     let mut ptr: *mut i8 = std::ptr::null_mut::<i8>();
-    let p = string::c_str(str_);
+    let p: *const i8 = string::__Cr_c_str_const_e0295(str_);
     let mut errno_save = *__errno_location();
     *__errno_location() = 0;
     let r: f64 = rt::known(f)(p, &raw mut ptr);
-    __Cr_swap_i32_i32_ref_i32_ref_41_69029(__errno_location(), &raw mut errno_save);
+    __Cr_swap_T_T_41_4e003::<i32>(__errno_location(), &raw mut errno_save);
     if errno_save == 34 {
         rt::ok!(throw_from_string_out_of_range(func));
     }
@@ -345,18 +246,18 @@ pub unsafe fn as_float_helper_f64_string_fn(
 }
 
 #[inline]
-pub unsafe fn as_float_helper_f64_wstring_fn(
+pub unsafe fn as_float_helper_wstring_ref<V: Copy>(
     func: *const string,
     str_: *const wstring,
     idx: *mut usize,
-    f: Option<unsafe fn(*const i32, *mut *mut i32) -> f64>,
-) -> f64 {
+    f: Option<unsafe fn(*const i32, *mut *mut i32) -> V>,
+) -> V {
     let mut ptr: *mut i32 = std::ptr::null_mut::<i32>();
-    let p = wstring::c_str(str_);
+    let p: *const i32 = wstring::__Cr_c_str_const_a6209(str_);
     let mut errno_save = *__errno_location();
     *__errno_location() = 0;
-    let r: f64 = rt::known(f)(p, &raw mut ptr);
-    __Cr_swap_i32_i32_ref_i32_ref_41_69029(__errno_location(), &raw mut errno_save);
+    let r: V = rt::known(f)(p, &raw mut ptr);
+    __Cr_swap_T_T_41_4e003::<i32>(__errno_location(), &raw mut errno_save);
     if errno_save == 34 {
         throw_from_string_out_of_range(func);
     }
@@ -370,97 +271,22 @@ pub unsafe fn as_float_helper_f64_wstring_fn(
 }
 
 #[inline]
-pub unsafe fn as_float_helper_f32_string_fn(
+pub unsafe fn as_float_helper<V: Copy>(
     func: *const string,
     str_: *const string,
     idx: *mut usize,
-    f: Option<unsafe fn(*const i8, *mut *mut i8) -> f32>,
-) -> f32 {
+    f: Option<unsafe fn(*const i8, *mut *mut i8) -> V>,
+) -> V {
     let mut ptr: *mut i8 = std::ptr::null_mut::<i8>();
-    let p = string::c_str(str_);
+    let p: *const i8 = string::__Cr_c_str_const_e0295(str_);
     let mut errno_save = *__errno_location();
     *__errno_location() = 0;
-    let r: f32 = rt::known(f)(p, &raw mut ptr);
-    __Cr_swap_i32_i32_ref_i32_ref_41_69029(__errno_location(), &raw mut errno_save);
+    let r: V = rt::known(f)(p, &raw mut ptr);
+    __Cr_swap_T_T_41_4e003::<i32>(__errno_location(), &raw mut errno_save);
     if errno_save == 34 {
         throw_from_string_out_of_range(func);
     }
     if ptr as *const i8 == p {
-        throw_from_string_invalid_arg(func);
-    }
-    if !idx.is_null() {
-        *idx = rt::ptr_diff(ptr, p) as usize;
-    }
-    r
-}
-
-#[inline]
-pub unsafe fn as_float_helper_f32_wstring_fn(
-    func: *const string,
-    str_: *const wstring,
-    idx: *mut usize,
-    f: Option<unsafe fn(*const i32, *mut *mut i32) -> f32>,
-) -> f32 {
-    let mut ptr: *mut i32 = std::ptr::null_mut::<i32>();
-    let p = wstring::c_str(str_);
-    let mut errno_save = *__errno_location();
-    *__errno_location() = 0;
-    let r: f32 = rt::known(f)(p, &raw mut ptr);
-    __Cr_swap_i32_i32_ref_i32_ref_41_69029(__errno_location(), &raw mut errno_save);
-    if errno_save == 34 {
-        throw_from_string_out_of_range(func);
-    }
-    if ptr as *const i32 == p {
-        throw_from_string_invalid_arg(func);
-    }
-    if !idx.is_null() {
-        *idx = rt::ptr_diff(ptr, p) as usize;
-    }
-    r
-}
-
-#[inline]
-pub unsafe fn as_float_helper_rtf80_string_fn(
-    func: *const string,
-    str_: *const string,
-    idx: *mut usize,
-    f: Option<unsafe fn(*const i8, *mut *mut i8) -> rt::f80>,
-) -> rt::f80 {
-    let mut ptr: *mut i8 = std::ptr::null_mut::<i8>();
-    let p = string::c_str(str_);
-    let mut errno_save = *__errno_location();
-    *__errno_location() = 0;
-    let r: rt::f80 = rt::known(f)(p, &raw mut ptr);
-    __Cr_swap_i32_i32_ref_i32_ref_41_69029(__errno_location(), &raw mut errno_save);
-    if errno_save == 34 {
-        throw_from_string_out_of_range(func);
-    }
-    if ptr as *const i8 == p {
-        throw_from_string_invalid_arg(func);
-    }
-    if !idx.is_null() {
-        *idx = rt::ptr_diff(ptr, p) as usize;
-    }
-    r
-}
-
-#[inline]
-pub unsafe fn as_float_helper_rtf80_wstring_fn(
-    func: *const string,
-    str_: *const wstring,
-    idx: *mut usize,
-    f: Option<unsafe fn(*const i32, *mut *mut i32) -> rt::f80>,
-) -> rt::f80 {
-    let mut ptr: *mut i32 = std::ptr::null_mut::<i32>();
-    let p = wstring::c_str(str_);
-    let mut errno_save = *__errno_location();
-    *__errno_location() = 0;
-    let r: rt::f80 = rt::known(f)(p, &raw mut ptr);
-    __Cr_swap_i32_i32_ref_i32_ref_41_69029(__errno_location(), &raw mut errno_save);
-    if errno_save == 34 {
-        throw_from_string_out_of_range(func);
-    }
-    if ptr as *const i32 == p {
         throw_from_string_invalid_arg(func);
     }
     if !idx.is_null() {
@@ -471,7 +297,7 @@ pub unsafe fn as_float_helper_rtf80_wstring_fn(
 
 #[inline]
 pub unsafe fn as_float_f32_string(func: *const string, s: *const string, idx: *mut usize) -> f32 {
-    as_float_helper_f32_string_fn(func, s, idx, Some(strtof_plain))
+    as_float_helper::<f32>(func, s, idx, Some(strtof_plain))
 }
 
 #[inline]
@@ -481,29 +307,29 @@ pub unsafe fn as_float_f64_string(func: *const string, s: *const string, idx: *m
 
 #[inline]
 pub unsafe fn as_float_rtf80_string(func: *const string, s: *const string, idx: *mut usize) -> rt::f80 {
-    as_float_helper_rtf80_string_fn(func, s, idx, Some(strtold_plain))
+    as_float_helper::<rt::f80>(func, s, idx, Some(strtold_plain))
 }
 
 #[inline]
 pub unsafe fn as_float_f32_wstring(func: *const string, s: *const wstring, idx: *mut usize) -> f32 {
-    as_float_helper_f32_wstring_fn(func, s, idx, Some(wcstof_plain))
+    as_float_helper_wstring_ref::<f32>(func, s, idx, Some(wcstof_plain))
 }
 
 #[inline]
 pub unsafe fn as_float_f64_wstring(func: *const string, s: *const wstring, idx: *mut usize) -> f64 {
-    as_float_helper_f64_wstring_fn(func, s, idx, Some(wcstod_plain))
+    as_float_helper_wstring_ref::<f64>(func, s, idx, Some(wcstod_plain))
 }
 
 #[inline]
 pub unsafe fn as_float_rtf80_wstring(func: *const string, s: *const wstring, idx: *mut usize) -> rt::f80 {
-    as_float_helper_rtf80_wstring_fn(func, s, idx, Some(wcstold_plain))
+    as_float_helper_wstring_ref::<rt::f80>(func, s, idx, Some(wcstold_plain))
 }
 
 pub unsafe fn stoi(str_: *const string, idx: *mut usize, base: i32) -> i32 {
     rt::temp!(t_1, string);
     rt::ok!(as_integer_i32_string(
         {
-            string::ctor_0(t_1.p(), c"stoi".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"stoi".as_ptr(), rt::zeroed!(allocator<i8>));
             t_1.live()
         },
         str_,
@@ -516,7 +342,7 @@ pub unsafe fn stol(str_: *const string, idx: *mut usize, base: i32) -> isize {
     rt::temp!(t_1, string);
     as_integer_isize_string(
         {
-            string::ctor_0(t_1.p(), c"stol".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"stol".as_ptr(), rt::zeroed!(allocator<i8>));
             t_1.live()
         },
         str_,
@@ -529,7 +355,7 @@ pub unsafe fn stoul(str_: *const string, idx: *mut usize, base: i32) -> usize {
     rt::temp!(t_1, string);
     as_integer_usize_string(
         {
-            string::ctor_0(t_1.p(), c"stoul".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"stoul".as_ptr(), rt::zeroed!(allocator<i8>));
             t_1.live()
         },
         str_,
@@ -542,7 +368,7 @@ pub unsafe fn stoll(str_: *const string, idx: *mut usize, base: i32) -> i64 {
     rt::temp!(t_1, string);
     as_integer_i64_string(
         {
-            string::ctor_0(t_1.p(), c"stoll".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"stoll".as_ptr(), rt::zeroed!(allocator<i8>));
             t_1.live()
         },
         str_,
@@ -555,7 +381,7 @@ pub unsafe fn stoull(str_: *const string, idx: *mut usize, base: i32) -> u64 {
     rt::temp!(t_1, string);
     rt::ok!(as_integer_u64_string(
         {
-            string::ctor_0(t_1.p(), c"stoull".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"stoull".as_ptr(), rt::zeroed!(allocator<i8>));
             t_1.live()
         },
         str_,
@@ -568,7 +394,7 @@ pub unsafe fn stof(str_: *const string, idx: *mut usize) -> f32 {
     rt::temp!(t_1, string);
     as_float_f32_string(
         {
-            string::ctor_0(t_1.p(), c"stof".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"stof".as_ptr(), rt::zeroed!(allocator<i8>));
             t_1.live()
         },
         str_,
@@ -580,7 +406,7 @@ pub unsafe fn stod(str_: *const string, idx: *mut usize) -> f64 {
     rt::temp!(t_1, string);
     rt::ok!(as_float_f64_string(
         {
-            string::ctor_0(t_1.p(), c"stod".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"stod".as_ptr(), rt::zeroed!(allocator<i8>));
             t_1.live()
         },
         str_,
@@ -592,7 +418,7 @@ pub unsafe fn stold(str_: *const string, idx: *mut usize) -> rt::f80 {
     rt::temp!(t_1, string);
     as_float_rtf80_string(
         {
-            string::ctor_0(t_1.p(), c"stold".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"stold".as_ptr(), rt::zeroed!(allocator<i8>));
             t_1.live()
         },
         str_,
@@ -604,7 +430,7 @@ pub unsafe fn stoi_wstring_ref(str_: *const wstring, idx: *mut usize, base: i32)
     rt::temp!(t_1, string);
     as_integer_i32_wstring(
         {
-            string::ctor_0(t_1.p(), c"stoi".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"stoi".as_ptr(), rt::zeroed!(allocator<i8>));
             t_1.live()
         },
         str_,
@@ -617,7 +443,7 @@ pub unsafe fn stol_wstring_ref(str_: *const wstring, idx: *mut usize, base: i32)
     rt::temp!(t_1, string);
     as_integer_isize_wstring(
         {
-            string::ctor_0(t_1.p(), c"stol".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"stol".as_ptr(), rt::zeroed!(allocator<i8>));
             t_1.live()
         },
         str_,
@@ -630,7 +456,7 @@ pub unsafe fn stoul_wstring_ref(str_: *const wstring, idx: *mut usize, base: i32
     rt::temp!(t_1, string);
     as_integer_usize_wstring(
         {
-            string::ctor_0(t_1.p(), c"stoul".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"stoul".as_ptr(), rt::zeroed!(allocator<i8>));
             t_1.live()
         },
         str_,
@@ -643,7 +469,7 @@ pub unsafe fn stoll_wstring_ref(str_: *const wstring, idx: *mut usize, base: i32
     rt::temp!(t_1, string);
     as_integer_i64_wstring(
         {
-            string::ctor_0(t_1.p(), c"stoll".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"stoll".as_ptr(), rt::zeroed!(allocator<i8>));
             t_1.live()
         },
         str_,
@@ -656,7 +482,7 @@ pub unsafe fn stoull_wstring_ref(str_: *const wstring, idx: *mut usize, base: i3
     rt::temp!(t_1, string);
     as_integer_u64_wstring(
         {
-            string::ctor_0(t_1.p(), c"stoull".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"stoull".as_ptr(), rt::zeroed!(allocator<i8>));
             t_1.live()
         },
         str_,
@@ -669,7 +495,7 @@ pub unsafe fn stof_wstring_ref(str_: *const wstring, idx: *mut usize) -> f32 {
     rt::temp!(t_1, string);
     as_float_f32_wstring(
         {
-            string::ctor_0(t_1.p(), c"stof".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"stof".as_ptr(), rt::zeroed!(allocator<i8>));
             t_1.live()
         },
         str_,
@@ -681,7 +507,7 @@ pub unsafe fn stod_wstring_ref(str_: *const wstring, idx: *mut usize) -> f64 {
     rt::temp!(t_1, string);
     as_float_f64_wstring(
         {
-            string::ctor_0(t_1.p(), c"stod".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"stod".as_ptr(), rt::zeroed!(allocator<i8>));
             t_1.live()
         },
         str_,
@@ -693,7 +519,7 @@ pub unsafe fn stold_wstring_ref(str_: *const wstring, idx: *mut usize) -> rt::f8
     rt::temp!(t_1, string);
     as_float_rtf80_wstring(
         {
-            string::ctor_0(t_1.p(), c"stold".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(t_1.p(), c"stold".as_ptr(), rt::zeroed!(allocator<i8>));
             t_1.live()
         },
         str_,
@@ -709,20 +535,25 @@ pub unsafe fn as_string_string_fn_f64(
     fmt: *const i8,
     a: f64,
 ) {
-    let mut available = string::size(s);
+    let mut available: usize = string::__Cr_size_const_a6eef(s);
     loop {
-        let status: i32 = rt::known(sprintf_like)(string::op_index(s, 0), available.wrapping_add(1), fmt, rt::va!(a));
+        let status: i32 = rt::known(sprintf_like)(
+            string::__Cr_op_index_usize_7901d(s, 0),
+            available.wrapping_add(1),
+            fmt,
+            rt::va!(a),
+        );
         if status >= 0 {
             let used = status as usize;
             if used <= available {
-                string::resize(s, used);
+                string::__Cr_resize_usize_e5ae4(s, used);
                 break;
             }
             available = used;
         } else {
             available = available.wrapping_mul(2).wrapping_add(1);
         }
-        string::resize(s, available);
+        string::__Cr_resize_usize_e5ae4(s, available);
     }
     string::__Cr_ctor_string_ref_c350e(ret, s);
 }
@@ -735,21 +566,25 @@ pub unsafe fn as_string_string_fn_f32(
     fmt: *const i8,
     a: f32,
 ) {
-    let mut available = string::size(s);
+    let mut available: usize = string::__Cr_size_const_a6eef(s);
     loop {
-        let status: i32 =
-            rt::known(sprintf_like)(string::op_index(s, 0), available.wrapping_add(1), fmt, rt::va!(a as f64));
+        let status: i32 = rt::known(sprintf_like)(
+            string::__Cr_op_index_usize_7901d(s, 0),
+            available.wrapping_add(1),
+            fmt,
+            rt::va!(a as f64),
+        );
         if status >= 0 {
             let used = status as usize;
             if used <= available {
-                string::resize(s, used);
+                string::__Cr_resize_usize_e5ae4(s, used);
                 break;
             }
             available = used;
         } else {
             available = available.wrapping_mul(2).wrapping_add(1);
         }
-        string::resize(s, available);
+        string::__Cr_resize_usize_e5ae4(s, available);
     }
     string::__Cr_ctor_string_ref_c350e(ret, s);
 }
@@ -762,10 +597,10 @@ pub unsafe fn as_string_string_fn_rtf80(
     fmt: *const i8,
     a: rt::f80,
 ) {
-    let mut available = string::size(s);
+    let mut available: usize = string::__Cr_size_const_a6eef(s);
     loop {
         let status: i32 = rt::known(sprintf_like)(
-            string::op_index(s, 0),
+            string::__Cr_op_index_usize_7901d(s, 0),
             available.wrapping_add(1),
             fmt,
             rt::va!(rt::gap::<u64>(
@@ -775,14 +610,14 @@ pub unsafe fn as_string_string_fn_rtf80(
         if status >= 0 {
             let used = status as usize;
             if used <= available {
-                string::resize(s, used);
+                string::__Cr_resize_usize_e5ae4(s, used);
                 break;
             }
             available = used;
         } else {
             available = available.wrapping_mul(2).wrapping_add(1);
         }
-        string::resize(s, available);
+        string::__Cr_resize_usize_e5ae4(s, available);
     }
     string::__Cr_ctor_string_ref_c350e(ret, s);
 }
@@ -795,22 +630,27 @@ pub unsafe fn as_string_wstring_fn_f64(
     fmt: *const i32,
     a: f64,
 ) {
-    let mut available = wstring::size(s);
+    let mut available: usize = wstring::__Cr_size_const_46945(s);
     loop {
-        let status: i32 = rt::known(sprintf_like)(wstring::op_index(s, 0), available.wrapping_add(1), fmt, rt::va!(a));
+        let status: i32 = rt::known(sprintf_like)(
+            wstring::__Cr_op_index_usize_e82ef(s, 0),
+            available.wrapping_add(1),
+            fmt,
+            rt::va!(a),
+        );
         if status >= 0 {
             let used = status as usize;
             if used <= available {
-                wstring::resize(s, used);
+                wstring::__Cr_resize_usize_0ef11(s, used);
                 break;
             }
             available = used;
         } else {
             available = available.wrapping_mul(2).wrapping_add(1);
         }
-        wstring::resize(s, available);
+        wstring::__Cr_resize_usize_0ef11(s, available);
     }
-    wstring::ctor(ret, s);
+    wstring::ctor_T(ret, s);
 }
 
 #[inline]
@@ -821,23 +661,27 @@ pub unsafe fn as_string_wstring_fn_f32(
     fmt: *const i32,
     a: f32,
 ) {
-    let mut available = wstring::size(s);
+    let mut available: usize = wstring::__Cr_size_const_46945(s);
     loop {
-        let status: i32 =
-            rt::known(sprintf_like)(wstring::op_index(s, 0), available.wrapping_add(1), fmt, rt::va!(a as f64));
+        let status: i32 = rt::known(sprintf_like)(
+            wstring::__Cr_op_index_usize_e82ef(s, 0),
+            available.wrapping_add(1),
+            fmt,
+            rt::va!(a as f64),
+        );
         if status >= 0 {
             let used = status as usize;
             if used <= available {
-                wstring::resize(s, used);
+                wstring::__Cr_resize_usize_0ef11(s, used);
                 break;
             }
             available = used;
         } else {
             available = available.wrapping_mul(2).wrapping_add(1);
         }
-        wstring::resize(s, available);
+        wstring::__Cr_resize_usize_0ef11(s, available);
     }
-    wstring::ctor(ret, s);
+    wstring::ctor_T(ret, s);
 }
 
 #[inline]
@@ -848,10 +692,10 @@ pub unsafe fn as_string_wstring_fn_rtf80(
     fmt: *const i32,
     a: rt::f80,
 ) {
-    let mut available = wstring::size(s);
+    let mut available: usize = wstring::__Cr_size_const_46945(s);
     loop {
         let status: i32 = rt::known(sprintf_like)(
-            wstring::op_index(s, 0),
+            wstring::__Cr_op_index_usize_e82ef(s, 0),
             available.wrapping_add(1),
             fmt,
             rt::va!(rt::gap::<u64>(
@@ -861,16 +705,16 @@ pub unsafe fn as_string_wstring_fn_rtf80(
         if status >= 0 {
             let used = status as usize;
             if used <= available {
-                wstring::resize(s, used);
+                wstring::__Cr_resize_usize_0ef11(s, used);
                 break;
             }
             available = used;
         } else {
             available = available.wrapping_mul(2).wrapping_add(1);
         }
-        wstring::resize(s, available);
+        wstring::__Cr_resize_usize_0ef11(s, available);
     }
-    wstring::ctor(ret, s);
+    wstring::ctor_T(ret, s);
 }
 
 #[repr(C)]
@@ -884,8 +728,8 @@ impl initial_string_string {
     pub unsafe fn call(ret: *mut string, this: Self) {
         string::ctor(ret);
         let _s = rt::guard(ret);
-        string::resize(ret, string::capacity(ret));
-        _s.forget();
+        string::__Cr_resize_usize_e5ae4(ret, string::__Cr_capacity_const_ace72(ret));
+        core::mem::forget(_s);
     }
 }
 
@@ -898,10 +742,13 @@ pub struct initial_string_wstring {
 impl initial_string_wstring {
     #[inline]
     pub unsafe fn call(ret: *mut wstring, this: Self) {
-        wstring::ctor_0_usize(ret, 20, 0, rt::zeroed!(allocator_i32));
+        wstring::ctor_0_usize_i32_allocator_i32_ref_1051(ret, 20, 0, rt::zeroed!(allocator<i32>));
         let _s = rt::guard(ret);
-        wstring::resize(ret, wstring::capacity(ret));
-        _s.forget();
+        wstring::__Cr_resize_usize_0ef11(
+            ret,
+            wstring::__Cr_capacity_const_d7b89::<{ wstring::wstring_Enum___min_cap }>(ret),
+        );
+        core::mem::forget(_s);
     }
 }
 
@@ -916,8 +763,8 @@ pub unsafe fn i_to_string_string_i32(ret: *mut string, v: i32) {
     //  so we need +1 here.
     let bufsize: usize = 9 + 2;
     rt::local!(buf, [i8; 11]);
-    let res = to_chars_i32_0(buf as *mut i8, (buf as *mut i8).add(bufsize), v);
-    string::ctor_i8_ptr_0(ret, buf as *mut i8, res.ptr, rt::zeroed!(allocator_i8));
+    let res: to_chars_result = to_chars_i32_0(buf as *mut i8, (buf as *mut i8).add(bufsize), v);
+    string::ctor_i8_ptr_0(ret, buf as *mut i8, res.ptr, rt::zeroed!(allocator<i8>));
 }
 
 pub unsafe fn i_to_string_string_i64(ret: *mut string, v: i64) {
@@ -926,8 +773,8 @@ pub unsafe fn i_to_string_string_i64(ret: *mut string, v: i64) {
     //  so we need +1 here.
     let bufsize: usize = 18 + 2;
     rt::local!(buf, [i8; 20]);
-    let res = to_chars_i64_0(buf as *mut i8, (buf as *mut i8).add(bufsize), v);
-    string::ctor_i8_ptr_0(ret, buf as *mut i8, res.ptr, rt::zeroed!(allocator_i8));
+    let res: to_chars_result = to_chars_i64_0(buf as *mut i8, (buf as *mut i8).add(bufsize), v);
+    string::ctor_i8_ptr_0(ret, buf as *mut i8, res.ptr, rt::zeroed!(allocator<i8>));
 }
 
 pub unsafe fn i_to_string_string_isize(ret: *mut string, v: isize) {
@@ -936,8 +783,8 @@ pub unsafe fn i_to_string_string_isize(ret: *mut string, v: isize) {
     //  so we need +1 here.
     let bufsize: usize = 18 + 2;
     rt::local!(buf, [i8; 20]);
-    let res = to_chars_isize_0(buf as *mut i8, (buf as *mut i8).add(bufsize), v);
-    string::ctor_i8_ptr_0(ret, buf as *mut i8, res.ptr, rt::zeroed!(allocator_i8));
+    let res: to_chars_result = to_chars_isize_0(buf as *mut i8, (buf as *mut i8).add(bufsize), v);
+    string::ctor_i8_ptr_0(ret, buf as *mut i8, res.ptr, rt::zeroed!(allocator<i8>));
 }
 
 pub unsafe fn i_to_string_string_u32(ret: *mut string, v: u32) {
@@ -946,8 +793,8 @@ pub unsafe fn i_to_string_string_u32(ret: *mut string, v: u32) {
     //  so we need +1 here.
     let bufsize: usize = 9 + 2;
     rt::local!(buf, [i8; 11]);
-    let res = to_chars_u32_0(buf as *mut i8, (buf as *mut i8).add(bufsize), v);
-    string::ctor_i8_ptr_0(ret, buf as *mut i8, res.ptr, rt::zeroed!(allocator_i8));
+    let res: to_chars_result = to_chars_u32_0(buf as *mut i8, (buf as *mut i8).add(bufsize), v);
+    string::ctor_i8_ptr_0(ret, buf as *mut i8, res.ptr, rt::zeroed!(allocator<i8>));
 }
 
 pub unsafe fn i_to_string_string_u64(ret: *mut string, v: u64) {
@@ -956,8 +803,8 @@ pub unsafe fn i_to_string_string_u64(ret: *mut string, v: u64) {
     //  so we need +1 here.
     let bufsize: usize = 19 + 2;
     rt::local!(buf, [i8; 21]);
-    let res = to_chars_u64_0(buf as *mut i8, (buf as *mut i8).add(bufsize), v);
-    string::ctor_i8_ptr_0(ret, buf as *mut i8, res.ptr, rt::zeroed!(allocator_i8));
+    let res: to_chars_result = to_chars_u64_0(buf as *mut i8, (buf as *mut i8).add(bufsize), v);
+    string::ctor_i8_ptr_0(ret, buf as *mut i8, res.ptr, rt::zeroed!(allocator<i8>));
 }
 
 pub unsafe fn i_to_string_string_usize(ret: *mut string, v: usize) {
@@ -966,8 +813,8 @@ pub unsafe fn i_to_string_string_usize(ret: *mut string, v: usize) {
     //  so we need +1 here.
     let bufsize: usize = 19 + 2;
     rt::local!(buf, [i8; 21]);
-    let res = to_chars_usize_0(buf as *mut i8, (buf as *mut i8).add(bufsize), v);
-    string::ctor_i8_ptr_0(ret, buf as *mut i8, res.ptr, rt::zeroed!(allocator_i8));
+    let res: to_chars_result = to_chars_usize_0(buf as *mut i8, (buf as *mut i8).add(bufsize), v);
+    string::ctor_i8_ptr_0(ret, buf as *mut i8, res.ptr, rt::zeroed!(allocator<i8>));
 }
 
 pub unsafe fn i_to_string_wstring_i32(ret: *mut wstring, v: i32) {
@@ -976,8 +823,8 @@ pub unsafe fn i_to_string_wstring_i32(ret: *mut wstring, v: i32) {
     //  so we need +1 here.
     let bufsize: usize = 9 + 2;
     rt::local!(buf, [i8; 11]);
-    let res = to_chars_i32_0(buf as *mut i8, (buf as *mut i8).add(bufsize), v);
-    wstring::ctor_i8_ptr_0(ret, buf as *mut i8, res.ptr, rt::zeroed!(allocator_i32));
+    let res: to_chars_result = to_chars_i32_0(buf as *mut i8, (buf as *mut i8).add(bufsize), v);
+    wstring::ctor_i8_ptr_0_allocator_i32_ref(ret, buf as *mut i8, res.ptr, rt::zeroed!(allocator<i32>));
 }
 
 pub unsafe fn i_to_string_wstring_i64(ret: *mut wstring, v: i64) {
@@ -986,8 +833,8 @@ pub unsafe fn i_to_string_wstring_i64(ret: *mut wstring, v: i64) {
     //  so we need +1 here.
     let bufsize: usize = 18 + 2;
     rt::local!(buf, [i8; 20]);
-    let res = to_chars_i64_0(buf as *mut i8, (buf as *mut i8).add(bufsize), v);
-    wstring::ctor_i8_ptr_0(ret, buf as *mut i8, res.ptr, rt::zeroed!(allocator_i32));
+    let res: to_chars_result = to_chars_i64_0(buf as *mut i8, (buf as *mut i8).add(bufsize), v);
+    wstring::ctor_i8_ptr_0_allocator_i32_ref(ret, buf as *mut i8, res.ptr, rt::zeroed!(allocator<i32>));
 }
 
 pub unsafe fn i_to_string_wstring_isize(ret: *mut wstring, v: isize) {
@@ -996,8 +843,8 @@ pub unsafe fn i_to_string_wstring_isize(ret: *mut wstring, v: isize) {
     //  so we need +1 here.
     let bufsize: usize = 18 + 2;
     rt::local!(buf, [i8; 20]);
-    let res = to_chars_isize_0(buf as *mut i8, (buf as *mut i8).add(bufsize), v);
-    wstring::ctor_i8_ptr_0(ret, buf as *mut i8, res.ptr, rt::zeroed!(allocator_i32));
+    let res: to_chars_result = to_chars_isize_0(buf as *mut i8, (buf as *mut i8).add(bufsize), v);
+    wstring::ctor_i8_ptr_0_allocator_i32_ref(ret, buf as *mut i8, res.ptr, rt::zeroed!(allocator<i32>));
 }
 
 pub unsafe fn i_to_string_wstring_u32(ret: *mut wstring, v: u32) {
@@ -1006,8 +853,8 @@ pub unsafe fn i_to_string_wstring_u32(ret: *mut wstring, v: u32) {
     //  so we need +1 here.
     let bufsize: usize = 9 + 2;
     rt::local!(buf, [i8; 11]);
-    let res = to_chars_u32_0(buf as *mut i8, (buf as *mut i8).add(bufsize), v);
-    wstring::ctor_i8_ptr_0(ret, buf as *mut i8, res.ptr, rt::zeroed!(allocator_i32));
+    let res: to_chars_result = to_chars_u32_0(buf as *mut i8, (buf as *mut i8).add(bufsize), v);
+    wstring::ctor_i8_ptr_0_allocator_i32_ref(ret, buf as *mut i8, res.ptr, rt::zeroed!(allocator<i32>));
 }
 
 pub unsafe fn i_to_string_wstring_u64(ret: *mut wstring, v: u64) {
@@ -1016,8 +863,8 @@ pub unsafe fn i_to_string_wstring_u64(ret: *mut wstring, v: u64) {
     //  so we need +1 here.
     let bufsize: usize = 19 + 2;
     rt::local!(buf, [i8; 21]);
-    let res = to_chars_u64_0(buf as *mut i8, (buf as *mut i8).add(bufsize), v);
-    wstring::ctor_i8_ptr_0(ret, buf as *mut i8, res.ptr, rt::zeroed!(allocator_i32));
+    let res: to_chars_result = to_chars_u64_0(buf as *mut i8, (buf as *mut i8).add(bufsize), v);
+    wstring::ctor_i8_ptr_0_allocator_i32_ref(ret, buf as *mut i8, res.ptr, rt::zeroed!(allocator<i32>));
 }
 
 pub unsafe fn i_to_string_wstring_usize(ret: *mut wstring, v: usize) {
@@ -1026,8 +873,8 @@ pub unsafe fn i_to_string_wstring_usize(ret: *mut wstring, v: usize) {
     //  so we need +1 here.
     let bufsize: usize = 19 + 2;
     rt::local!(buf, [i8; 21]);
-    let res = to_chars_usize_0(buf as *mut i8, (buf as *mut i8).add(bufsize), v);
-    wstring::ctor_i8_ptr_0(ret, buf as *mut i8, res.ptr, rt::zeroed!(allocator_i32));
+    let res: to_chars_result = to_chars_usize_0(buf as *mut i8, (buf as *mut i8).add(bufsize), v);
+    wstring::ctor_i8_ptr_0_allocator_i32_ref(ret, buf as *mut i8, res.ptr, rt::zeroed!(allocator<i32>));
 }
 
 pub unsafe fn to_string_i32(ret: *mut string, val: i32) { i_to_string_string_i32(ret, val); }

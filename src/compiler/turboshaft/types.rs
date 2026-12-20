@@ -4,58 +4,49 @@
 //
 // From src/compiler/turboshaft/types.cc, src/compiler/turboshaft/types.h
 
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8, op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::imports::nextafter;
 use crate::lib::__algorithm::unique::{unique_f32_ptr, unique_f64_ptr, unique_u32_ptr, unique_usize_ptr};
-use crate::lib::__iterator::distance::{distance_f32_ptr, distance_f64_ptr, distance_u32_ptr, distance_usize_ptr};
+use crate::lib::__iterator::distance::__Cr_distance_T_T_73_f178b;
 use crate::lib::__math::traits::{isnan, isnan_f64};
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::optional_usize;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8, op_shl_char_traits_i8_i8_ptr, ostream};
-use crate::lib::__utility::pair::pair_usize_usize;
-use crate::lib::__vector::vector::vector_usize;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__utility::pair::{__Cr_get_T_616_631ff, __Cr_get_T_616_81f49, pair};
+use crate::lib::__vector::vector::{vector_BigO, vector_ElementOfImplCorpusType, vector_f32, vector_f64};
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::ios::{dec, hex};
 use crate::lib::sstream::stringstream;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
+use crate::lib::tuple::{tuple_f32_ref_f32_ref, tuple_f64_ref_f64_ref};
 use crate::src::base::container_utils::{
-    sort_SmallVector_f32_16, sort_SmallVector_f64_16, sort_SmallVector_u32_16, sort_SmallVector_u32_8,
-    sort_SmallVector_usize_16, sort_SmallVector_usize_8, vector_append_21dd, vector_append_25aa, vector_append_be14,
-    vector_append_cf11,
+    base_sort_T_128_7d6e7, base_sort_T_128_7dbc3, sort_SmallVector_f32_16, sort_SmallVector_f64_16, vector_append,
 };
 use crate::src::base::logging::{FatalNoSecurityImpact, V8_Fatal, kUnimplementedCodeMessage};
 use crate::src::base::small_vector::{
     SmallVector_f32_16, SmallVector_f64_16, SmallVector_u32_16, SmallVector_u32_8, SmallVector_usize_16,
-    SmallVector_usize_8,
+    SmallVector_usize_8, base_SmallVector_fb147, base_kInlineSize_d7631, base_kInlineSize_ff5f3,
 };
 use crate::src::base::vector::{
-    VectorOf_SmallVector_f32_16_ref, VectorOf_SmallVector_f64_16_ref, VectorOf_SmallVector_u32_8_ref,
-    VectorOf_SmallVector_usize_8_ref, VectorOf_f32, VectorOf_f64, VectorOf_u32, VectorOf_usize,
-    VectorOf_vector_f32_ref, VectorOf_vector_f64_ref, VectorOf_vector_u32_ref, VectorOf_vector_usize_ref, Vector_Type,
-    Vector_const_f32, Vector_const_f64, Vector_const_u32, Vector_const_usize,
-    base_VectorOf_SmallVector_u32_16_ref_SmallVector_u32_16_ref_256_1768d,
-    base_VectorOf_SmallVector_usize_16_ref_SmallVector_usize_16_ref_256_29bdd,
+    VectorOf_265, base_VectorOf_T_256_0bc23, base_VectorOf_T_256_63da7, base_Vector_02473, base_Vector_d161b,
 };
 use crate::src::common::globals::allocation_type;
 use crate::src::compiler::turboshaft::type_parser::TypeParser;
-use crate::src::copies::lib::__optional::optional::{__Cr_optional_Type_50ef7, optional_f32, optional_f64, optional_u32};
-use crate::src::copies::lib::__utility::pair::{
-    get_0_u32_u32_616, get_1_u32_u32_616, op_eq_f32_f32_f32_f32, op_eq_f64_f64_f64_f64, pair_f32_f32, pair_f64_f64,
-    pair_u32_u32,
-};
-use crate::src::copies::lib::__vector::vector::{vector_f32, vector_f64, vector_u32};
-use crate::src::copies::lib::initializer_list::{
-    initializer_list_f32, initializer_list_f64, initializer_list_u32, initializer_list_usize,
-};
-use crate::src::copies::lib::tuple::{tie_f32_f32, tie_f64_f64, tuple_f32_ref_f32_ref, tuple_f64_ref_f64_ref};
-use crate::src::handles::handles::Handle_TurboshaftType;
+use crate::src::copies::lib::__utility::pair::{op_eq_f32_f32_f32_f32, op_eq_f64_f64_f64_f64};
+use crate::src::copies::lib::tuple::{tie_f32_f32, tie_f64_f64};
+use crate::src::handles::handles::Handle;
 use crate::src::heap::factory::Factory;
 use crate::src::numbers::conversions::IsMinusZero;
-use crate::src::objects::turboshaft_types::{TurboshaftFloat64SetType, TurboshaftWord32SetType, TurboshaftWord64SetType};
+use crate::src::objects::turboshaft_types::{
+    TurboshaftFloat64RangeType, TurboshaftFloat64SetType, TurboshaftType, TurboshaftWord32RangeType,
+    TurboshaftWord32SetType, TurboshaftWord64RangeType, TurboshaftWord64SetType,
+};
 use crate::src::utils::ostreams::StdoutStream;
 use crate::src::zone::zone::Zone;
 
-pub unsafe fn uint64_to_high_low(value: usize) -> pair_u32_u32 {
-    pair_u32_u32::new_u32_u32_0((value >> 32) as u32, value as u32)
+pub unsafe fn uint64_to_high_low(value: usize) -> pair<u32, u32> {
+    pair::<u32, u32>::__Cr_new_T_T_155_a811d((value >> 32) as u32, value as u32)
 }
 
 impl Type {
@@ -68,10 +59,14 @@ impl Type {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             type_kind::kNone => return true,
-            type_kind::kWord32 => return Word32Type::Equals(Self::AsWord32(this), Self::AsWord32(other)),
-            type_kind::kWord64 => return Word64Type::Equals(Self::AsWord64(this), Self::AsWord64(other)),
-            type_kind::kFloat32 => return Float32Type::Equals(Self::AsFloat32(this), Self::AsFloat32(other)),
-            type_kind::kFloat64 => return Float64Type::Equals(Self::AsFloat64(this), Self::AsFloat64(other)),
+            type_kind::kWord32 => return WordType::<32>::Equals(Self::AsWord32(this), Self::AsWord32(other)),
+            type_kind::kWord64 => {
+                return WordType::<64>::Equals_Word64Type_ref(Self::AsWord64(this), Self::AsWord64(other));
+            }
+            type_kind::kFloat32 => return FloatType::<32>::Equals(Self::AsFloat32(this), Self::AsFloat32(other)),
+            type_kind::kFloat64 => {
+                return FloatType::<64>::Equals_Float64Type_ref(Self::AsFloat64(this), Self::AsFloat64(other));
+            }
             type_kind::kTuple => return TupleType::Equals(Self::AsTuple(this), Self::AsTuple(other)),
             type_kind::kAny => return true,
             _ => {}
@@ -90,10 +85,14 @@ impl Type {
             type_kind::kInvalid | type_kind::kNone => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
-            type_kind::kWord32 => return Word32Type::IsSubtypeOf(Self::AsWord32(this), Self::AsWord32(other)),
-            type_kind::kWord64 => return Word64Type::IsSubtypeOf(Self::AsWord64(this), Self::AsWord64(other)),
-            type_kind::kFloat32 => return Float32Type::IsSubtypeOf(Self::AsFloat32(this), Self::AsFloat32(other)),
-            type_kind::kFloat64 => return Float64Type::IsSubtypeOf(Self::AsFloat64(this), Self::AsFloat64(other)),
+            type_kind::kWord32 => return WordType::<32>::IsSubtypeOf(Self::AsWord32(this), Self::AsWord32(other)),
+            type_kind::kWord64 => {
+                return WordType::<64>::IsSubtypeOf_Word64Type_ref(Self::AsWord64(this), Self::AsWord64(other));
+            }
+            type_kind::kFloat32 => return FloatType::<32>::IsSubtypeOf(Self::AsFloat32(this), Self::AsFloat32(other)),
+            type_kind::kFloat64 => {
+                return FloatType::<64>::IsSubtypeOf_Float64Type_ref(Self::AsFloat64(this), Self::AsFloat64(other));
+            }
             type_kind::kTuple => return TupleType::IsSubtypeOf(Self::AsTuple(this), Self::AsTuple(other)),
             type_kind::kAny => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
@@ -112,16 +111,16 @@ impl Type {
                 op_shl_char_traits_i8_i8_ptr(stream, c"None".as_ptr());
             }
             type_kind::kWord32 => {
-                Word32Type::PrintTo(Self::AsWord32(this), stream);
+                WordType::<32>::turboshaft_PrintTo_ostream_ref_const_77fad(Self::AsWord32(this), stream);
             }
             type_kind::kWord64 => {
-                Word64Type::PrintTo(Self::AsWord64(this), stream);
+                WordType::<64>::turboshaft_PrintTo_ostream_ref_const_13ee6(Self::AsWord64(this), stream);
             }
             type_kind::kFloat32 => {
-                Float32Type::PrintTo(Self::AsFloat32(this), stream);
+                FloatType::<32>::turboshaft_PrintTo_ostream_ref_const_8ef02(Self::AsFloat32(this), stream);
             }
             type_kind::kFloat64 => {
-                Float64Type::PrintTo(Self::AsFloat64(this), stream);
+                FloatType::<64>::turboshaft_PrintTo_ostream_ref_const_f495f(Self::AsFloat64(this), stream);
             }
             type_kind::kTuple => {
                 TupleType::PrintTo(Self::AsTuple(this), stream);
@@ -162,16 +161,22 @@ impl Type {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             type_kind::kWord32 => {
-                return Word32Type::LeastUpperBound(Self::AsWord32(lhs), Self::AsWord32(rhs), zone).base;
+                return WordType::<32>::LeastUpperBound(Self::AsWord32(lhs), Self::AsWord32(rhs), zone).base;
             }
             type_kind::kWord64 => {
-                return Word64Type::LeastUpperBound(Self::AsWord64(lhs), Self::AsWord64(rhs), zone).base;
+                return WordType::<64>::LeastUpperBound_Word64Type_ref(Self::AsWord64(lhs), Self::AsWord64(rhs), zone)
+                    .base;
             }
             type_kind::kFloat32 => {
-                return Float32Type::LeastUpperBound(Self::AsFloat32(lhs), Self::AsFloat32(rhs), zone).base;
+                return FloatType::<32>::LeastUpperBound(Self::AsFloat32(lhs), Self::AsFloat32(rhs), zone).base;
             }
             type_kind::kFloat64 => {
-                return Float64Type::LeastUpperBound(Self::AsFloat64(lhs), Self::AsFloat64(rhs), zone).base;
+                return FloatType::<64>::LeastUpperBound_Float64Type_ref(
+                    Self::AsFloat64(lhs),
+                    Self::AsFloat64(rhs),
+                    zone,
+                )
+                .base;
             }
             type_kind::kTuple => return TupleType::LeastUpperBound(Self::AsTuple(lhs), Self::AsTuple(rhs), zone),
             _ => {}
@@ -179,12 +184,15 @@ impl Type {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    pub unsafe fn ParseFromString(str_: *const string_view, zone: *mut Zone) -> __Cr_optional_Type_50ef7 {
+    pub unsafe fn ParseFromString(
+        str_: *const basic_string_view<i8, char_traits_i8>,
+        zone: *mut Zone,
+    ) -> __Cr_optional_15d95<Self> {
         let mut parser = TypeParser::new(*str_, zone);
         TypeParser::Parse(&raw mut parser)
     }
 
-    pub unsafe fn AllocateOnHeap(this: *const Self, factory: *mut Factory) -> Handle_TurboshaftType {
+    pub unsafe fn AllocateOnHeap(this: *const Self, factory: *mut Factory) -> Handle<TurboshaftType> {
         match *(*this).kind_() {
             type_kind::kInvalid => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
@@ -192,10 +200,24 @@ impl Type {
             type_kind::kNone => {
                 FatalNoSecurityImpact(*kUnimplementedCodeMessage.p(), rt::va!());
             }
-            type_kind::kWord32 => return Word32Type::AllocateOnHeap(Self::AsWord32(this), factory),
-            type_kind::kWord64 => return Word64Type::AllocateOnHeap(Self::AsWord64(this), factory),
-            type_kind::kFloat32 => return Float32Type::AllocateOnHeap(Self::AsFloat32(this), factory),
-            type_kind::kFloat64 => return Float64Type::AllocateOnHeap(Self::AsFloat64(this), factory),
+            type_kind::kWord32 => {
+                return WordType::<32>::turboshaft_AllocateOnHeap_Factory_ptr_const_2b882(Self::AsWord32(this), factory);
+            }
+            type_kind::kWord64 => {
+                return WordType::<64>::turboshaft_AllocateOnHeap_Factory_ptr_const_b718f(Self::AsWord64(this), factory);
+            }
+            type_kind::kFloat32 => {
+                return FloatType::<32>::turboshaft_AllocateOnHeap_Factory_ptr_const_a5985(
+                    Self::AsFloat32(this),
+                    factory,
+                );
+            }
+            type_kind::kFloat64 => {
+                return FloatType::<64>::turboshaft_AllocateOnHeap_Factory_ptr_const_ddd1c(
+                    Self::AsFloat64(this),
+                    factory,
+                );
+            }
             type_kind::kTuple => {
                 FatalNoSecurityImpact(*kUnimplementedCodeMessage.p(), rt::va!());
             }
@@ -208,18 +230,18 @@ impl Type {
     }
 }
 
-impl Word32Type {
+impl WordType<32> {
     pub unsafe fn Contains(this: *const Self, value: u32) -> bool {
         match Self::sub_kind(this) {
-            word32_type_sub_kind::kRange => {
-                if Self::is_wrapping(this) {
-                    return Self::range_to(this) >= value || Self::range_from(this) <= value;
+            word_type_sub_kind::kRange => {
+                if Self::turboshaft_is_wrapping_const_0242d(this) {
+                    return Self::range_to::<u32>(this) >= value || Self::range_from::<u32>(this) <= value;
                 }
-                return Self::range_from(this) <= value && value <= Self::range_to(this);
+                return Self::range_from::<u32>(this) <= value && value <= Self::range_to::<u32>(this);
             }
-            word32_type_sub_kind::kSet => {
+            word_type_sub_kind::kSet => {
                 for i in 0..Self::set_size(this) {
-                    if Self::set_element(this, i) == value {
+                    if Self::set_element::<u32>(this, i) == value {
                         return true;
                     }
                 }
@@ -229,48 +251,23 @@ impl Word32Type {
         }
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
-}
 
-impl Word64Type {
-    pub unsafe fn Contains(this: *const Self, value: usize) -> bool {
-        match Self::sub_kind(this) {
-            word64_type_sub_kind::kRange => {
-                if Self::is_wrapping(this) {
-                    return Self::range_to(this) >= value || Self::range_from(this) <= value;
-                }
-                return Self::range_from(this) <= value && value <= Self::range_to(this);
-            }
-            word64_type_sub_kind::kSet => {
-                for i in 0..Self::set_size(this) {
-                    if Self::set_element(this, i) == value {
-                        return true;
-                    }
-                }
-                return false;
-            }
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-}
-
-impl Word32Type {
     pub unsafe fn Equals(this: *const Self, other: *const Self) -> bool {
         if Self::sub_kind(this) != Self::sub_kind(other) {
             return false;
         }
         match Self::sub_kind(this) {
-            word32_type_sub_kind::kRange => {
-                return (Self::range_from(this) == Self::range_from(other)
-                    && Self::range_to(this) == Self::range_to(other))
-                    || (Self::is_any(this) && Self::is_any(other));
+            word_type_sub_kind::kRange => {
+                return (Self::range_from::<u32>(this) == Self::range_from::<u32>(other)
+                    && Self::range_to::<u32>(this) == Self::range_to::<u32>(other))
+                    || (Self::turboshaft_is_any_const_cd05c(this) && Self::turboshaft_is_any_const_cd05c(other));
             }
-            word32_type_sub_kind::kSet => {
+            word_type_sub_kind::kSet => {
                 if Self::set_size(this) != Self::set_size(other) {
                     return false;
                 }
                 for i in 0..Self::set_size(this) {
-                    if Self::set_element(this, i) != Self::set_element(other, i) {
+                    if Self::set_element::<u32>(this, i) != Self::set_element::<u32>(other, i) {
                         return false;
                     }
                 }
@@ -280,61 +277,31 @@ impl Word32Type {
         }
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
-}
 
-impl Word64Type {
-    pub unsafe fn Equals(this: *const Self, other: *const Self) -> bool {
-        if Self::sub_kind(this) != Self::sub_kind(other) {
-            return false;
-        }
-        match Self::sub_kind(this) {
-            word64_type_sub_kind::kRange => {
-                return (Self::range_from(this) == Self::range_from(other)
-                    && Self::range_to(this) == Self::range_to(other))
-                    || (Self::is_any(this) && Self::is_any(other));
-            }
-            word64_type_sub_kind::kSet => {
-                if Self::set_size(this) != Self::set_size(other) {
-                    return false;
-                }
-                for i in 0..Self::set_size(this) {
-                    if Self::set_element(this, i) != Self::set_element(other, i) {
-                        return false;
-                    }
-                }
-                return true;
-            }
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-}
-
-impl Word32Type {
     pub unsafe fn IsSubtypeOf(this: *const Self, other: *const Self) -> bool {
-        if Self::is_any(other) {
+        if Self::turboshaft_is_any_const_cd05c(other) {
             return true;
         }
         match Self::sub_kind(this) {
-            word32_type_sub_kind::kRange => {
+            word_type_sub_kind::kRange => {
                 if Self::is_set(other) {
                     return false;
                 }
-                if Self::is_wrapping(this) == Self::is_wrapping(other) {
-                    return Self::range_from(this) >= Self::range_from(other)
-                        && Self::range_to(this) <= Self::range_to(other);
+                if Self::turboshaft_is_wrapping_const_0242d(this) == Self::turboshaft_is_wrapping_const_0242d(other) {
+                    return Self::range_from::<u32>(this) >= Self::range_from::<u32>(other)
+                        && Self::range_to::<u32>(this) <= Self::range_to::<u32>(other);
                 }
-                return !Self::is_wrapping(this)
-                    && (Self::range_to(this) <= Self::range_to(other)
-                        || Self::range_from(this) >= Self::range_from(other));
+                return !Self::turboshaft_is_wrapping_const_0242d(this)
+                    && (Self::range_to::<u32>(this) <= Self::range_to::<u32>(other)
+                        || Self::range_from::<u32>(this) >= Self::range_from::<u32>(other));
             }
-            word32_type_sub_kind::kSet => {
+            word_type_sub_kind::kSet => {
                 if Self::is_set(other) && Self::set_size(this) > Self::set_size(other) {
                     return false;
                 }
                 let mut i: i32 = 0;
                 while i < Self::set_size(this) {
-                    if !Self::Contains(other, Self::set_element(this, i)) {
+                    if !Self::Contains(other, Self::set_element::<u32>(this, i)) {
                         return false;
                     }
                     i = i.wrapping_add(1);
@@ -345,209 +312,52 @@ impl Word32Type {
         }
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
-}
 
-impl Word64Type {
-    pub unsafe fn IsSubtypeOf(this: *const Self, other: *const Self) -> bool {
-        if Self::is_any(other) {
-            return true;
-        }
-        match Self::sub_kind(this) {
-            word64_type_sub_kind::kRange => {
-                if Self::is_set(other) {
-                    return false;
-                }
-                if Self::is_wrapping(this) == Self::is_wrapping(other) {
-                    return Self::range_from(this) >= Self::range_from(other)
-                        && Self::range_to(this) <= Self::range_to(other);
-                }
-                return !Self::is_wrapping(this)
-                    && (Self::range_to(this) <= Self::range_to(other)
-                        || Self::range_from(this) >= Self::range_from(other));
-            }
-            word64_type_sub_kind::kSet => {
-                if Self::is_set(other) && Self::set_size(this) > Self::set_size(other) {
-                    return false;
-                }
-                let mut i: i32 = 0;
-                while i < Self::set_size(this) {
-                    if !Self::Contains(other, Self::set_element(this, i)) {
-                        return false;
-                    }
-                    i = i.wrapping_add(1);
-                }
-                return true;
-            }
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-}
-
-pub unsafe fn LeastUpperBoundFromRanges_32_u32(
-    l_from: u32,
-    l_to: u32,
-    r_from: u32,
-    r_to: u32,
-    zone: *mut Zone,
-) -> Word32Type {
-    let lhs_wrapping: bool = l_to < l_from;
-    let rhs_wrapping: bool = r_to < r_from;
-    // Case 1: Both ranges non-wrapping
-    // lhs ---|XXX|--  --|XXX|---  -|XXXXXX|-  ---|XX|--- -|XX|------
-    // rhs -|XXX|----  ----|XXX|-  ---|XX|---  -|XXXXXX|- ------|XX|-
-    // ==> -|XXXXX|--  --|XXXXX|-  -|XXXXXX|-  -|XXXXXX|- -|XXXXXXX|-
-    if !lhs_wrapping && !rhs_wrapping {
-        return Word32Type::Range(l_from.min(r_from), l_to.max(r_to), zone);
-    }
-    // Case 2: Both ranges wrapping
-    // lhs XXX|----|XXX   X|---|XXXXXX   XXXXXX|---|X   XX|--|XXXXXX
-    // rhs X|---|XXXXXX   XXX|----|XXX   XX|--|XXXXXX   XXXXXX|--|XX
-    // ==> XXX|-|XXXXXX   XXX|-|XXXXXX   XXXXXXXXXXXX   XXXXXXXXXXXX
-    if lhs_wrapping && rhs_wrapping {
-        let from: u32 = l_from.min(r_from);
-        let to: u32 = l_to.max(r_to);
-        if to >= from {
-            return Word32Type::Any();
-        }
-        let result = Word32Type::Range(from, to, zone);
-        return result;
-    }
-    if rhs_wrapping {
-        return LeastUpperBoundFromRanges_32_u32(r_from, r_to, l_from, l_to, zone);
-    }
-    // Case 3 & 4: lhs is wrapping, rhs is not
-    // lhs XXX|----|XXX   XXX|----|XXX   XXXXX|--|XXX   X|-------|XX
-    // rhs -------|XX|-   -|XX|-------   ----|XXXXX|-   ---|XX|-----
-    // ==> XXX|---|XXXX   XXXX|---|XXX   XXXXXXXXXXXX   XXXXXX|--|XX
-    if r_from <= l_to {
-        if r_to <= l_to {
-            return Word32Type::Range(l_from, l_to, zone);
-        }
-        if r_to >= l_from {
-            return Word32Type::Any();
-        }
-        let result = Word32Type::Range(l_from, r_to, zone);
-        result
-    } else if r_to >= l_from {
-        if r_from >= l_from {
-            return Word32Type::Range(l_from, l_to, zone);
-        }
-        let result = Word32Type::Range(r_from, l_to, zone);
-        result
-    } else {
-        let df: u32 = r_from.wrapping_sub(l_to);
-        let dt: u32 = l_from.wrapping_sub(r_to);
-        let result: Word32Type =
-            if df > dt { Word32Type::Range(r_from, l_to, zone) } else { Word32Type::Range(l_from, r_to, zone) };
-        result
-    }
-}
-
-pub unsafe fn LeastUpperBoundFromRanges_64_usize(
-    l_from: usize,
-    l_to: usize,
-    r_from: usize,
-    r_to: usize,
-    zone: *mut Zone,
-) -> Word64Type {
-    let lhs_wrapping: bool = l_to < l_from;
-    let rhs_wrapping: bool = r_to < r_from;
-    // Case 1: Both ranges non-wrapping
-    // lhs ---|XXX|--  --|XXX|---  -|XXXXXX|-  ---|XX|--- -|XX|------
-    // rhs -|XXX|----  ----|XXX|-  ---|XX|---  -|XXXXXX|- ------|XX|-
-    // ==> -|XXXXX|--  --|XXXXX|-  -|XXXXXX|-  -|XXXXXX|- -|XXXXXXX|-
-    if !lhs_wrapping && !rhs_wrapping {
-        return Word64Type::Range(l_from.min(r_from), l_to.max(r_to), zone);
-    }
-    // Case 2: Both ranges wrapping
-    // lhs XXX|----|XXX   X|---|XXXXXX   XXXXXX|---|X   XX|--|XXXXXX
-    // rhs X|---|XXXXXX   XXX|----|XXX   XX|--|XXXXXX   XXXXXX|--|XX
-    // ==> XXX|-|XXXXXX   XXX|-|XXXXXX   XXXXXXXXXXXX   XXXXXXXXXXXX
-    if lhs_wrapping && rhs_wrapping {
-        let from: usize = l_from.min(r_from);
-        let to: usize = l_to.max(r_to);
-        if to >= from {
-            return Word64Type::Any();
-        }
-        let result = Word64Type::Range(from, to, zone);
-        return result;
-    }
-    if rhs_wrapping {
-        return LeastUpperBoundFromRanges_64_usize(r_from, r_to, l_from, l_to, zone);
-    }
-    // Case 3 & 4: lhs is wrapping, rhs is not
-    // lhs XXX|----|XXX   XXX|----|XXX   XXXXX|--|XXX   X|-------|XX
-    // rhs -------|XX|-   -|XX|-------   ----|XXXXX|-   ---|XX|-----
-    // ==> XXX|---|XXXX   XXXX|---|XXX   XXXXXXXXXXXX   XXXXXX|--|XX
-    if r_from <= l_to {
-        if r_to <= l_to {
-            return Word64Type::Range(l_from, l_to, zone);
-        }
-        if r_to >= l_from {
-            return Word64Type::Any();
-        }
-        let result = Word64Type::Range(l_from, r_to, zone);
-        result
-    } else if r_to >= l_from {
-        if r_from >= l_from {
-            return Word64Type::Range(l_from, l_to, zone);
-        }
-        let result = Word64Type::Range(r_from, l_to, zone);
-        result
-    } else {
-        let df: usize = r_from.wrapping_sub(l_to);
-        let dt: usize = l_from.wrapping_sub(r_to);
-        let result: Word64Type =
-            if df > dt { Word64Type::Range(r_from, l_to, zone) } else { Word64Type::Range(l_from, r_to, zone) };
-        result
-    }
-}
-
-impl Word32Type {
     pub unsafe fn LeastUpperBound(lhs: *const Self, rhs: *const Self, zone: *mut Zone) -> Self {
         if Self::is_set(lhs) {
             if !Self::is_set(rhs) {
                 if Self::set_size(lhs) == 1 {
-                    let e = Self::set_element(lhs, 0);
-                    if Self::is_wrapping(rhs) {
+                    let e = Self::set_element::<u32>(lhs, 0);
+                    if Self::turboshaft_is_wrapping_const_0242d(rhs) {
                         // If {rhs} already contains e, {rhs} is the upper bound.
-                        if e <= Self::range_to(rhs) || Self::range_from(rhs) <= e {
+                        if e <= Self::range_to::<u32>(rhs) || Self::range_from::<u32>(rhs) <= e {
                             return *rhs;
                         }
-                        return if e.wrapping_sub(Self::range_to(rhs)) < Self::range_from(rhs).wrapping_sub(e) {
-                            Self::Range(Self::range_from(rhs), e, zone)
+                        return if e.wrapping_sub(Self::range_to::<u32>(rhs))
+                            < Self::range_from::<u32>(rhs).wrapping_sub(e)
+                        {
+                            Self::Range(Self::range_from::<u32>(rhs), e, zone)
                         } else {
-                            Self::Range(e, Self::range_to(rhs), zone)
+                            Self::Range(e, Self::range_to::<u32>(rhs), zone)
                         };
                     }
-                    return Self::Range(e.min(Self::range_from(rhs)), e.max(Self::range_to(rhs)), zone);
+                    return Self::Range(e.min(Self::range_from::<u32>(rhs)), e.max(Self::range_to::<u32>(rhs)), zone);
                 }
                 // TODO(nicohartmann@): A wrapping range may be a better fit in some
                 // cases.
                 return LeastUpperBoundFromRanges_32_u32(
-                    Self::unsigned_min(lhs),
-                    Self::unsigned_max(lhs),
-                    Self::range_from(rhs),
-                    Self::range_to(rhs),
+                    Self::turboshaft_unsigned_min_const_90cd1(lhs),
+                    Self::turboshaft_unsigned_max_const_65ada(lhs),
+                    Self::range_from::<u32>(rhs),
+                    Self::range_to::<u32>(rhs),
                     zone,
                 );
             }
             // Both sides are sets. We try to construct the combined set.
             rt::local!(result_elements, SmallVector_u32_16);
-            SmallVector_u32_16::ctor(result_elements);
+            SmallVector_u32_16::ctor::<{ base_kInlineSize_d7631 }>(result_elements);
             let _result_elements = rt::guard(result_elements);
-            vector_append_25aa(result_elements, Self::set_elements(lhs));
-            vector_append_25aa(result_elements, Self::set_elements(rhs));
-            sort_SmallVector_u32_16(result_elements);
+            vector_append::<u32, 64>(result_elements, Self::set_elements::<u32>(lhs));
+            vector_append::<u32, 64>(result_elements, Self::set_elements::<u32>(rhs));
+            base_sort_T_128_7d6e7::<16, 64>(result_elements);
             let it =
                 unique_u32_ptr(SmallVector_u32_16::begin(result_elements), SmallVector_u32_16::end(result_elements));
-            SmallVector_u32_16::pop_back(
+            SmallVector_u32_16::base_pop_back_usize_7af63(
                 result_elements,
-                distance_u32_ptr(it, SmallVector_u32_16::end(result_elements)) as usize,
+                __Cr_distance_T_T_73_f178b::<u32>(it, SmallVector_u32_16::end(result_elements)) as usize,
             );
-            if SmallVector_u32_16::size(result_elements) <= Self::kMaxSetSize as usize {
-                return Self::Set_16(result_elements, zone);
+            if SmallVector_u32_16::size(result_elements) <= turboshaft_kMaxSetSize_e2510 as usize {
+                return Self::turboshaft_Set_T_Zone_ptr_375_bf3e7::<16, 64>(result_elements, zone);
             }
             // We have to construct a range instead.
             // TODO(nicohartmann@): A wrapping range may be a better fit in some cases.
@@ -561,105 +371,35 @@ impl Word32Type {
         }
         // Both sides are ranges.
         LeastUpperBoundFromRanges_32_u32(
-            Self::range_from(lhs),
-            Self::range_to(lhs),
-            Self::range_from(rhs),
-            Self::range_to(rhs),
+            Self::range_from::<u32>(lhs),
+            Self::range_to::<u32>(lhs),
+            Self::range_from::<u32>(rhs),
+            Self::range_to::<u32>(rhs),
             zone,
         )
     }
-}
 
-impl Word64Type {
-    pub unsafe fn LeastUpperBound(lhs: *const Self, rhs: *const Self, zone: *mut Zone) -> Self {
-        if Self::is_set(lhs) {
-            if !Self::is_set(rhs) {
-                if Self::set_size(lhs) == 1 {
-                    let e = Self::set_element(lhs, 0);
-                    if Self::is_wrapping(rhs) {
-                        // If {rhs} already contains e, {rhs} is the upper bound.
-                        if e <= Self::range_to(rhs) || Self::range_from(rhs) <= e {
-                            return *rhs;
-                        }
-                        return if e.wrapping_sub(Self::range_to(rhs)) < Self::range_from(rhs).wrapping_sub(e) {
-                            Self::Range(Self::range_from(rhs), e, zone)
-                        } else {
-                            Self::Range(e, Self::range_to(rhs), zone)
-                        };
-                    }
-                    return Self::Range(e.min(Self::range_from(rhs)), e.max(Self::range_to(rhs)), zone);
-                }
-                // TODO(nicohartmann@): A wrapping range may be a better fit in some
-                // cases.
-                return LeastUpperBoundFromRanges_64_usize(
-                    Self::unsigned_min(lhs),
-                    Self::unsigned_max(lhs),
-                    Self::range_from(rhs),
-                    Self::range_to(rhs),
-                    zone,
-                );
-            }
-            // Both sides are sets. We try to construct the combined set.
-            rt::local!(result_elements, SmallVector_usize_16);
-            SmallVector_usize_16::ctor(result_elements);
-            let _result_elements = rt::guard(result_elements);
-            vector_append_be14(result_elements, Self::set_elements(lhs));
-            vector_append_be14(result_elements, Self::set_elements(rhs));
-            sort_SmallVector_usize_16(result_elements);
-            let it = unique_usize_ptr(
-                SmallVector_usize_16::begin(result_elements),
-                SmallVector_usize_16::end(result_elements),
-            );
-            SmallVector_usize_16::pop_back(
-                result_elements,
-                distance_usize_ptr(it, SmallVector_usize_16::end(result_elements)) as usize,
-            );
-            if SmallVector_usize_16::size(result_elements) <= Self::kMaxSetSize as usize {
-                return Self::Set_16(result_elements, zone);
-            }
-            // We have to construct a range instead.
-            // TODO(nicohartmann@): A wrapping range may be a better fit in some cases.
-            return Self::Range(
-                *SmallVector_usize_16::front(result_elements),
-                *SmallVector_usize_16::back(result_elements),
-                zone,
-            );
-        } else if Self::is_set(rhs) {
-            return Self::LeastUpperBound(rhs, lhs, zone);
-        }
-        // Both sides are ranges.
-        LeastUpperBoundFromRanges_64_usize(
-            Self::range_from(lhs),
-            Self::range_to(lhs),
-            Self::range_from(rhs),
-            Self::range_to(rhs),
-            zone,
-        )
-    }
-}
-
-impl Word32Type {
     pub unsafe fn Intersect(
         lhs: *const Self,
         rhs: *const Self,
         resolution_mode: Type_ResolutionMode,
         zone: *mut Zone,
     ) -> Type {
-        if Self::is_any(lhs) {
+        if Self::turboshaft_is_any_const_cd05c(lhs) {
             return (*rhs).base;
         }
-        if Self::is_any(rhs) {
+        if Self::turboshaft_is_any_const_cd05c(rhs) {
             return (*lhs).base;
         }
         if Self::is_set(lhs) || Self::is_set(rhs) {
             let x: *const Self = if Self::is_set(lhs) { lhs } else { rhs };
             let y: *const Self = if Self::is_set(lhs) { rhs } else { lhs };
             rt::local!(result_elements, SmallVector_u32_16);
-            SmallVector_u32_16::ctor(result_elements);
+            SmallVector_u32_16::ctor::<{ base_kInlineSize_d7631 }>(result_elements);
             let _result_elements = rt::guard(result_elements);
             let mut i: i32 = 0;
             while i < Self::set_size(x) {
-                let element = Self::set_element(x, i);
+                let element = Self::set_element::<u32>(x, i);
                 if Self::Contains(y, element) {
                     SmallVector_u32_16::push_back(result_elements, element);
                 }
@@ -668,19 +408,19 @@ impl Word32Type {
             if SmallVector_u32_16::empty(result_elements) {
                 return Type::None_();
             }
-            return Self::Set_16(result_elements, zone).base;
+            return Self::turboshaft_Set_T_Zone_ptr_375_bf3e7::<16, 64>(result_elements, zone).base;
         }
-        let lhs_wrapping = Self::is_wrapping(lhs);
-        if !lhs_wrapping && !Self::is_wrapping(rhs) {
-            let result_from: u32 = Self::range_from(lhs).max(Self::range_from(rhs));
-            let result_to: u32 = Self::range_to(lhs).min(Self::range_to(rhs));
+        let lhs_wrapping = Self::turboshaft_is_wrapping_const_0242d(lhs);
+        if !lhs_wrapping && !Self::turboshaft_is_wrapping_const_0242d(rhs) {
+            let result_from = Self::range_from::<u32>(lhs).max(Self::range_from::<u32>(rhs));
+            let result_to = Self::range_to::<u32>(lhs).min(Self::range_to::<u32>(rhs));
             return if result_to < result_from {
                 Type::None_()
             } else {
                 Self::Range(result_from, result_to, zone).base
             };
         }
-        if lhs_wrapping && Self::is_wrapping(rhs) {
+        if lhs_wrapping && Self::turboshaft_is_wrapping_const_0242d(rhs) {
             // Intersection of wrapping ranges:
             // Case 1:
             // lhs: |-------|         |-------------|
@@ -690,9 +430,11 @@ impl Word32Type {
             //                rhs_to    rhs_from
             //
             // res: |-------|              |--------|
-            if Self::range_to(lhs) < Self::range_from(rhs) && Self::range_to(rhs) < Self::range_from(lhs) {
-                let result_from: u32 = Self::range_from(lhs).max(Self::range_from(rhs));
-                let result_to: u32 = Self::range_to(lhs).min(Self::range_to(rhs));
+            if Self::range_to::<u32>(lhs) < Self::range_from::<u32>(rhs)
+                && Self::range_to::<u32>(rhs) < Self::range_from::<u32>(lhs)
+            {
+                let result_from = Self::range_from::<u32>(lhs).max(Self::range_from::<u32>(rhs));
+                let result_to = Self::range_to::<u32>(lhs).min(Self::range_to::<u32>(rhs));
                 let result = Self::Range(result_from, result_to, zone);
                 return result.base;
             }
@@ -701,27 +443,28 @@ impl Word32Type {
                 type_resolution_mode::kOverApproximate => {
                     // Both lhs and rhs are valid overapproximations. Pick the smaller one.
                     let lhs_size: u32 = u32::MAX
-                        .wrapping_sub(Self::range_from(lhs))
+                        .wrapping_sub(Self::range_from::<u32>(lhs))
                         .wrapping_add(1)
-                        .wrapping_add(Self::range_to(lhs).wrapping_add(1));
+                        .wrapping_add(Self::range_to::<u32>(lhs).wrapping_add(1));
                     let rhs_size: u32 = u32::MAX
-                        .wrapping_sub(Self::range_from(rhs))
+                        .wrapping_sub(Self::range_from::<u32>(rhs))
                         .wrapping_add(1)
-                        .wrapping_add(Self::range_to(rhs).wrapping_add(1));
+                        .wrapping_add(Self::range_to::<u32>(rhs).wrapping_add(1));
                     if lhs_size < rhs_size {
                         return (*lhs).base;
                     }
                     if rhs_size < lhs_size {
                         return (*rhs).base;
                     }
-                    return (*if Self::range_from(lhs) <= Self::range_from(rhs) { lhs } else { rhs }).base;
+                    return (*if Self::range_from::<u32>(lhs) <= Self::range_from::<u32>(rhs) { lhs } else { rhs })
+                        .base;
                 }
                 type_resolution_mode::kGreatestLowerBound => {
                     // The wrapping part [0, min(to1, to2)] U [max(from1, from2), max] is a
                     // valid maximal representable lower bound (under-approximation).
                     return Self::Range(
-                        Self::range_from(lhs).max(Self::range_from(rhs)),
-                        Self::range_to(lhs).min(Self::range_to(rhs)),
+                        Self::range_from::<u32>(lhs).max(Self::range_from::<u32>(rhs)),
+                        Self::range_to::<u32>(lhs).min(Self::range_to::<u32>(rhs)),
                         zone,
                     )
                     .base;
@@ -732,11 +475,15 @@ impl Word32Type {
         }
         let x: *const Self = if lhs_wrapping { lhs } else { rhs };
         let y: *const Self = if lhs_wrapping { rhs } else { lhs };
-        let subrange_low =
-            Self::Intersect(y, &Self::Range(0, Self::range_to(x), zone), type_resolution_mode::kPreciseOrInvalid, zone);
+        let subrange_low = Self::Intersect(
+            y,
+            &Self::Range(0, Self::range_to::<u32>(x), zone),
+            type_resolution_mode::kPreciseOrInvalid,
+            zone,
+        );
         let subrange_high = Self::Intersect(
             y,
-            &Self::Range(Self::range_from(x), u32::MAX, zone),
+            &Self::Range(Self::range_from::<u32>(x), u32::MAX, zone),
             type_resolution_mode::kPreciseOrInvalid,
             zone,
         );
@@ -754,8 +501,10 @@ impl Word32Type {
                 return Self::LeastUpperBound(&raw const s_l, &raw const s_h, zone).base;
             }
             type_resolution_mode::kGreatestLowerBound => {
-                return (*if Self::unsigned_max(&raw const s_l).wrapping_sub(Self::unsigned_min(&raw const s_l))
-                    < Self::unsigned_max(&raw const s_h).wrapping_sub(Self::unsigned_min(&raw const s_h))
+                return (*if Self::turboshaft_unsigned_max_const_65ada(&raw const s_l)
+                    .wrapping_sub(Self::turboshaft_unsigned_min_const_90cd1(&raw const s_l))
+                    < Self::turboshaft_unsigned_max_const_65ada(&raw const s_h)
+                        .wrapping_sub(Self::turboshaft_unsigned_min_const_90cd1(&raw const s_h))
                 {
                     &raw mut s_h
                 } else {
@@ -767,31 +516,418 @@ impl Word32Type {
         }
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
+
+    pub unsafe fn turboshaft_PrintTo_ostream_ref_const_77fad(this: *const Self, stream: *mut ostream) {
+        op_shl_char_traits_i8_i8_ptr(stream, c"Word32".as_ptr());
+        match Self::sub_kind(this) {
+            word_type_sub_kind::kRange => {
+                op_shl_char_traits_i8_i8_ptr(
+                    ostream::__Cr_op_shl_fn_912af(
+                        ostream::op_shl_u32(
+                            op_shl_char_traits_i8_i8_ptr(
+                                ostream::op_shl_u32(
+                                    ostream::__Cr_op_shl_fn_912af(
+                                        op_shl_char_traits_i8_i8_ptr(stream, c"[0x".as_ptr()),
+                                        Some(hex),
+                                    ),
+                                    Self::range_from::<u32>(this),
+                                ),
+                                c", 0x".as_ptr(),
+                            ),
+                            Self::range_to::<u32>(this),
+                        ),
+                        Some(dec),
+                    ),
+                    c"]".as_ptr(),
+                );
+            }
+            word_type_sub_kind::kSet => {
+                ostream::__Cr_op_shl_fn_912af(op_shl_char_traits_i8_i8_ptr(stream, c"{".as_ptr()), Some(hex));
+                let mut i: i32 = 0;
+                while i < Self::set_size(this) {
+                    op_shl_char_traits_i8_i8_ptr(stream, if i == 0 { c"0x".as_ptr() } else { c", 0x".as_ptr() });
+                    ostream::op_shl_u32(stream, Self::set_element::<u32>(this, i));
+                    i = i.wrapping_add(1);
+                }
+                op_shl_char_traits_i8_i8_ptr(ostream::__Cr_op_shl_fn_912af(stream, Some(dec)), c"}".as_ptr());
+            }
+            _ => {}
+        }
+    }
+
+    pub unsafe fn turboshaft_AllocateOnHeap_Factory_ptr_const_2b882(
+        this: *const Self,
+        factory: *mut Factory,
+    ) -> Handle<TurboshaftType> {
+        if Self::is_range(this) {
+            Handle::<TurboshaftType>::new_T_172::<TurboshaftWord32RangeType>(Factory::NewTurboshaftWord32RangeType(
+                factory,
+                Self::range_from::<u32>(this),
+                Self::range_to::<u32>(this),
+                allocation_type::kYoung,
+            ))
+        } else {
+            let result =
+                Factory::NewTurboshaftWord32SetType(factory, Self::set_size(this) as u32, allocation_type::kYoung);
+            let mut i: i32 = 0;
+            while i < Self::set_size(this) {
+                TurboshaftWord32SetType::set_elements(
+                    result.internal_op_arrow_const_e867b().op_arrow(),
+                    i,
+                    Self::set_element::<u32>(this, i),
+                );
+                i = i.wrapping_add(1);
+            }
+            Handle::<TurboshaftType>::new_T_172::<TurboshaftWord32SetType>(result)
+        }
+    }
+
+    // Constructors
+    #[inline]
+    pub unsafe fn turboshaft_Any_a89b2() -> Self { Self::Range(0, u32::MAX, std::ptr::null_mut::<Zone>()) }
+
+    #[inline]
+    pub unsafe fn Range(from: u32, to: u32, zone: *mut Zone) -> Self {
+        // Normalize ranges smaller than {kMaxSetSize} to sets.
+        if to >= from {
+            // (to - from + 1) <= kMaxSetSize
+            if to.wrapping_sub(from) <= (turboshaft_kMaxSetSize_e2510 - 1) as u32 {
+                // Normalizing non-wrapping ranges to a Set.
+                rt::local!(elements, SmallVector_u32_8);
+                SmallVector_u32_8::ctor::<{ base_kInlineSize_ff5f3 }>(elements);
+                let _elements = rt::guard(elements);
+                for i in from..to {
+                    SmallVector_u32_8::push_back(elements, i);
+                }
+                SmallVector_u32_8::push_back(elements, to);
+                return Self::turboshaft_Set_T_Zone_ptr_375_bf3e7::<8, 32>(elements, zone);
+            }
+        } else {
+            // (max - from + 1) + (to + 1) <= kMaxSetSize
+            if u32::MAX.wrapping_sub(from).wrapping_add(to) <= (turboshaft_kMaxSetSize_e2510 - 2) as u32 {
+                // Normalizing wrapping ranges to a Set.
+                rt::local!(elements, SmallVector_u32_8);
+                SmallVector_u32_8::ctor::<{ base_kInlineSize_ff5f3 }>(elements);
+                let _elements_2 = rt::guard(elements);
+                for i in from..u32::MAX {
+                    SmallVector_u32_8::push_back(elements, i);
+                }
+                SmallVector_u32_8::push_back(elements, u32::MAX);
+                for i in 0..to {
+                    SmallVector_u32_8::push_back(elements, i);
+                }
+                SmallVector_u32_8::push_back(elements, to);
+                base_sort_T_128_7d6e7::<8, 32>(elements);
+                return Self::turboshaft_Set_T_Zone_ptr_375_bf3e7::<8, 32>(elements, zone);
+            }
+        }
+        {
+            let mut t_2 = rt::room!(Payload_Range<u32>);
+            {
+                rt::local!(v_1, Self);
+                t_2 = Payload_Range::<u32> { min: from, max: to };
+                Self::ctor::<Payload_Range<u32>, { Self::turboshaft_KIND_79325 }>(
+                    v_1,
+                    word_type_sub_kind::kRange,
+                    0,
+                    &raw const t_2,
+                );
+                *v_1
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn Set(elements: *const vector_BigO, zone: *mut Zone) -> Self {
+        Self::Set_Vector_const_u32(base_VectorOf_T_256_0bc23::<u32>(elements), zone)
+    }
+
+    #[inline]
+    pub unsafe fn Set_initializer_list_u32_ref(elements: initializer_list<u32>, zone: *mut Zone) -> Self {
+        Self::Set_Vector_const_u32(VectorOf_265::<u32>(elements), zone)
+    }
+
+    #[inline]
+    pub unsafe fn Set_Vector_const_u32(elements: base_Vector_d161b<u32>, zone: *mut Zone) -> Self {
+        if elements.size() <= turboshaft_kMaxInlineSetSize_02b89 as usize {
+            // Use inline storage.
+            let mut p = rt::room!(Payload_InlineSet<u32>);
+            p.elements[0] = *elements.op_index(0);
+            if elements.size() > 1 {
+                p.elements[1] = *elements.op_index(1);
+            }
+            {
+                rt::local!(v_1, Self);
+                Self::ctor::<Payload_InlineSet<u32>, { Self::turboshaft_KIND_79325 }>(
+                    v_1,
+                    word_type_sub_kind::kSet,
+                    elements.size() as u8,
+                    &raw const p,
+                );
+                *v_1
+            }
+        } else {
+            let mut p = rt::room!(Payload_OutlineSet<u32>);
+            p.array = Zone::AllocateArray::<u32>(zone, elements.size());
+            for i in 0..elements.size() {
+                *p.array.add(i) = *elements.op_index(i);
+            }
+            {
+                rt::local!(v_2, Self);
+                Self::ctor::<Payload_OutlineSet<u32>, { Self::turboshaft_KIND_79325 }>(
+                    v_2,
+                    word_type_sub_kind::kSet,
+                    elements.size() as u8,
+                    &raw const p,
+                );
+                *v_2
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn Constant(constant: u32) -> Self {
+        Self::Set_initializer_list_u32_ref(
+            initializer_list::<u32> { __begin_: &[constant] as *const [u32; 1] as *const u32, __size_: 1 },
+            std::ptr::null_mut::<Zone>(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_is_any_const_cd05c(this: *const Self) -> bool {
+        Self::is_range(this) && Self::range_to::<u32>(this).wrapping_add(1) == Self::range_from::<u32>(this)
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_is_wrapping_const_0242d(this: *const Self) -> bool {
+        Self::is_range(this) && Self::range_from::<u32>(this) > Self::range_to::<u32>(this)
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_try_get_constant_const_34f31(this: *const Self) -> __Cr_optional_15d95<u32> {
+        if !Self::is_constant(this) {
+            return __Cr_optional_15d95::<u32>::__Cr_new_nullopt_t_2fc9b(nullopt);
+        }
+        __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(Self::set_element::<u32>(this, 0))
+    }
+
+    #[inline]
+    pub unsafe fn is_constant_u32(this: *const Self, value: u32) -> bool {
+        let mut c = Self::turboshaft_try_get_constant_const_34f31(this);
+        if c.__Cr_to_bool_const_b2e93() {
+            return *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut c) == value;
+        }
+        false
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_unsigned_min_const_90cd1(this: *const Self) -> u32 {
+        match Self::sub_kind(this) {
+            word_type_sub_kind::kRange => {
+                return if Self::turboshaft_is_wrapping_const_0242d(this) { 0 } else { Self::range_from::<u32>(this) };
+            }
+            word_type_sub_kind::kSet => return Self::set_element::<u32>(this, 0),
+            _ => {}
+        }
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_unsigned_max_const_65ada(this: *const Self) -> u32 {
+        match Self::sub_kind(this) {
+            word_type_sub_kind::kRange => {
+                return if Self::turboshaft_is_wrapping_const_0242d(this) {
+                    u32::MAX
+                } else {
+                    Self::range_to::<u32>(this)
+                };
+            }
+            word_type_sub_kind::kSet => return Self::set_element::<u32>(this, Self::set_size(this).wrapping_sub(1)),
+            _ => {}
+        }
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
+
+    pub const turboshaft_KIND_79325: Type_Kind = type_kind::kWord32;
 }
 
-impl Word64Type {
-    pub unsafe fn Intersect(
+impl WordType<64> {
+    pub unsafe fn Contains_usize(this: *const Self, value: usize) -> bool {
+        match Self::sub_kind(this) {
+            word_type_sub_kind::kRange => {
+                if Self::turboshaft_is_wrapping_const_7711f(this) {
+                    return Self::range_to::<usize>(this) >= value || Self::range_from::<usize>(this) <= value;
+                }
+                return Self::range_from::<usize>(this) <= value && value <= Self::range_to::<usize>(this);
+            }
+            word_type_sub_kind::kSet => {
+                for i in 0..Self::set_size(this) {
+                    if Self::set_element::<usize>(this, i) == value {
+                        return true;
+                    }
+                }
+                return false;
+            }
+            _ => {}
+        }
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
+
+    pub unsafe fn Equals_Word64Type_ref(this: *const Self, other: *const Self) -> bool {
+        if Self::sub_kind(this) != Self::sub_kind(other) {
+            return false;
+        }
+        match Self::sub_kind(this) {
+            word_type_sub_kind::kRange => {
+                return (Self::range_from::<usize>(this) == Self::range_from::<usize>(other)
+                    && Self::range_to::<usize>(this) == Self::range_to::<usize>(other))
+                    || (Self::turboshaft_is_any_const_28c95(this) && Self::turboshaft_is_any_const_28c95(other));
+            }
+            word_type_sub_kind::kSet => {
+                if Self::set_size(this) != Self::set_size(other) {
+                    return false;
+                }
+                for i in 0..Self::set_size(this) {
+                    if Self::set_element::<usize>(this, i) != Self::set_element::<usize>(other, i) {
+                        return false;
+                    }
+                }
+                return true;
+            }
+            _ => {}
+        }
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
+
+    pub unsafe fn IsSubtypeOf_Word64Type_ref(this: *const Self, other: *const Self) -> bool {
+        if Self::turboshaft_is_any_const_28c95(other) {
+            return true;
+        }
+        match Self::sub_kind(this) {
+            word_type_sub_kind::kRange => {
+                if Self::is_set(other) {
+                    return false;
+                }
+                if Self::turboshaft_is_wrapping_const_7711f(this) == Self::turboshaft_is_wrapping_const_7711f(other) {
+                    return Self::range_from::<usize>(this) >= Self::range_from::<usize>(other)
+                        && Self::range_to::<usize>(this) <= Self::range_to::<usize>(other);
+                }
+                return !Self::turboshaft_is_wrapping_const_7711f(this)
+                    && (Self::range_to::<usize>(this) <= Self::range_to::<usize>(other)
+                        || Self::range_from::<usize>(this) >= Self::range_from::<usize>(other));
+            }
+            word_type_sub_kind::kSet => {
+                if Self::is_set(other) && Self::set_size(this) > Self::set_size(other) {
+                    return false;
+                }
+                let mut i: i32 = 0;
+                while i < Self::set_size(this) {
+                    if !Self::Contains_usize(other, Self::set_element::<usize>(this, i)) {
+                        return false;
+                    }
+                    i = i.wrapping_add(1);
+                }
+                return true;
+            }
+            _ => {}
+        }
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
+
+    pub unsafe fn LeastUpperBound_Word64Type_ref(lhs: *const Self, rhs: *const Self, zone: *mut Zone) -> Self {
+        if Self::is_set(lhs) {
+            if !Self::is_set(rhs) {
+                if Self::set_size(lhs) == 1 {
+                    let e = Self::set_element::<usize>(lhs, 0);
+                    if Self::turboshaft_is_wrapping_const_7711f(rhs) {
+                        // If {rhs} already contains e, {rhs} is the upper bound.
+                        if e <= Self::range_to::<usize>(rhs) || Self::range_from::<usize>(rhs) <= e {
+                            return *rhs;
+                        }
+                        return if e.wrapping_sub(Self::range_to::<usize>(rhs))
+                            < Self::range_from::<usize>(rhs).wrapping_sub(e)
+                        {
+                            Self::Range_usize(Self::range_from::<usize>(rhs), e, zone)
+                        } else {
+                            Self::Range_usize(e, Self::range_to::<usize>(rhs), zone)
+                        };
+                    }
+                    return Self::Range_usize(
+                        e.min(Self::range_from::<usize>(rhs)),
+                        e.max(Self::range_to::<usize>(rhs)),
+                        zone,
+                    );
+                }
+                // TODO(nicohartmann@): A wrapping range may be a better fit in some
+                // cases.
+                return LeastUpperBoundFromRanges_64_usize(
+                    Self::turboshaft_unsigned_min_const_22619(lhs),
+                    Self::turboshaft_unsigned_max_const_214a0(lhs),
+                    Self::range_from::<usize>(rhs),
+                    Self::range_to::<usize>(rhs),
+                    zone,
+                );
+            }
+            // Both sides are sets. We try to construct the combined set.
+            rt::local!(result_elements, SmallVector_usize_16);
+            SmallVector_usize_16::ctor::<{ base_kInlineSize_d7631 }>(result_elements);
+            let _result_elements = rt::guard(result_elements);
+            vector_append::<usize, 128>(result_elements, Self::set_elements::<usize>(lhs));
+            vector_append::<usize, 128>(result_elements, Self::set_elements::<usize>(rhs));
+            base_sort_T_128_7dbc3::<16, 128>(result_elements);
+            let it = unique_usize_ptr(
+                SmallVector_usize_16::begin(result_elements),
+                SmallVector_usize_16::end(result_elements),
+            );
+            SmallVector_usize_16::base_pop_back_usize_7af63(
+                result_elements,
+                __Cr_distance_T_T_73_f178b::<usize>(it, SmallVector_usize_16::end(result_elements)) as usize,
+            );
+            if SmallVector_usize_16::size(result_elements) <= turboshaft_kMaxSetSize_e2510 as usize {
+                return Self::turboshaft_Set_T_Zone_ptr_375_f9aa7::<16, 128>(result_elements, zone);
+            }
+            // We have to construct a range instead.
+            // TODO(nicohartmann@): A wrapping range may be a better fit in some cases.
+            return Self::Range_usize(
+                *SmallVector_usize_16::front(result_elements),
+                *SmallVector_usize_16::back(result_elements),
+                zone,
+            );
+        } else if Self::is_set(rhs) {
+            return Self::LeastUpperBound_Word64Type_ref(rhs, lhs, zone);
+        }
+        // Both sides are ranges.
+        LeastUpperBoundFromRanges_64_usize(
+            Self::range_from::<usize>(lhs),
+            Self::range_to::<usize>(lhs),
+            Self::range_from::<usize>(rhs),
+            Self::range_to::<usize>(rhs),
+            zone,
+        )
+    }
+
+    pub unsafe fn Intersect_Word64Type_ref(
         lhs: *const Self,
         rhs: *const Self,
         resolution_mode: Type_ResolutionMode,
         zone: *mut Zone,
     ) -> Type {
-        if Self::is_any(lhs) {
+        if Self::turboshaft_is_any_const_28c95(lhs) {
             return (*rhs).base;
         }
-        if Self::is_any(rhs) {
+        if Self::turboshaft_is_any_const_28c95(rhs) {
             return (*lhs).base;
         }
         if Self::is_set(lhs) || Self::is_set(rhs) {
             let x: *const Self = if Self::is_set(lhs) { lhs } else { rhs };
             let y: *const Self = if Self::is_set(lhs) { rhs } else { lhs };
             rt::local!(result_elements, SmallVector_usize_16);
-            SmallVector_usize_16::ctor(result_elements);
+            SmallVector_usize_16::ctor::<{ base_kInlineSize_d7631 }>(result_elements);
             let _result_elements = rt::guard(result_elements);
             let mut i: i32 = 0;
             while i < Self::set_size(x) {
-                let element = Self::set_element(x, i);
-                if Self::Contains(y, element) {
+                let element = Self::set_element::<usize>(x, i);
+                if Self::Contains_usize(y, element) {
                     SmallVector_usize_16::push_back(result_elements, element);
                 }
                 i = i.wrapping_add(1);
@@ -799,19 +935,19 @@ impl Word64Type {
             if SmallVector_usize_16::empty(result_elements) {
                 return Type::None_();
             }
-            return Self::Set_16(result_elements, zone).base;
+            return Self::turboshaft_Set_T_Zone_ptr_375_f9aa7::<16, 128>(result_elements, zone).base;
         }
-        let lhs_wrapping = Self::is_wrapping(lhs);
-        if !lhs_wrapping && !Self::is_wrapping(rhs) {
-            let result_from: usize = Self::range_from(lhs).max(Self::range_from(rhs));
-            let result_to: usize = Self::range_to(lhs).min(Self::range_to(rhs));
+        let lhs_wrapping = Self::turboshaft_is_wrapping_const_7711f(lhs);
+        if !lhs_wrapping && !Self::turboshaft_is_wrapping_const_7711f(rhs) {
+            let result_from = Self::range_from::<usize>(lhs).max(Self::range_from::<usize>(rhs));
+            let result_to = Self::range_to::<usize>(lhs).min(Self::range_to::<usize>(rhs));
             return if result_to < result_from {
                 Type::None_()
             } else {
-                Self::Range(result_from, result_to, zone).base
+                Self::Range_usize(result_from, result_to, zone).base
             };
         }
-        if lhs_wrapping && Self::is_wrapping(rhs) {
+        if lhs_wrapping && Self::turboshaft_is_wrapping_const_7711f(rhs) {
             // Intersection of wrapping ranges:
             // Case 1:
             // lhs: |-------|         |-------------|
@@ -821,10 +957,12 @@ impl Word64Type {
             //                rhs_to    rhs_from
             //
             // res: |-------|              |--------|
-            if Self::range_to(lhs) < Self::range_from(rhs) && Self::range_to(rhs) < Self::range_from(lhs) {
-                let result_from: usize = Self::range_from(lhs).max(Self::range_from(rhs));
-                let result_to: usize = Self::range_to(lhs).min(Self::range_to(rhs));
-                let result = Self::Range(result_from, result_to, zone);
+            if Self::range_to::<usize>(lhs) < Self::range_from::<usize>(rhs)
+                && Self::range_to::<usize>(rhs) < Self::range_from::<usize>(lhs)
+            {
+                let result_from = Self::range_from::<usize>(lhs).max(Self::range_from::<usize>(rhs));
+                let result_to = Self::range_to::<usize>(lhs).min(Self::range_to::<usize>(rhs));
+                let result = Self::Range_usize(result_from, result_to, zone);
                 return result.base;
             }
             match resolution_mode {
@@ -832,27 +970,28 @@ impl Word64Type {
                 type_resolution_mode::kOverApproximate => {
                     // Both lhs and rhs are valid overapproximations. Pick the smaller one.
                     let lhs_size: usize = usize::MAX
-                        .wrapping_sub(Self::range_from(lhs))
+                        .wrapping_sub(Self::range_from::<usize>(lhs))
                         .wrapping_add(1)
-                        .wrapping_add(Self::range_to(lhs).wrapping_add(1));
+                        .wrapping_add(Self::range_to::<usize>(lhs).wrapping_add(1));
                     let rhs_size: usize = usize::MAX
-                        .wrapping_sub(Self::range_from(rhs))
+                        .wrapping_sub(Self::range_from::<usize>(rhs))
                         .wrapping_add(1)
-                        .wrapping_add(Self::range_to(rhs).wrapping_add(1));
+                        .wrapping_add(Self::range_to::<usize>(rhs).wrapping_add(1));
                     if lhs_size < rhs_size {
                         return (*lhs).base;
                     }
                     if rhs_size < lhs_size {
                         return (*rhs).base;
                     }
-                    return (*if Self::range_from(lhs) <= Self::range_from(rhs) { lhs } else { rhs }).base;
+                    return (*if Self::range_from::<usize>(lhs) <= Self::range_from::<usize>(rhs) { lhs } else { rhs })
+                        .base;
                 }
                 type_resolution_mode::kGreatestLowerBound => {
                     // The wrapping part [0, min(to1, to2)] U [max(from1, from2), max] is a
                     // valid maximal representable lower bound (under-approximation).
-                    return Self::Range(
-                        Self::range_from(lhs).max(Self::range_from(rhs)),
-                        Self::range_to(lhs).min(Self::range_to(rhs)),
+                    return Self::Range_usize(
+                        Self::range_from::<usize>(lhs).max(Self::range_from::<usize>(rhs)),
+                        Self::range_to::<usize>(lhs).min(Self::range_to::<usize>(rhs)),
                         zone,
                     )
                     .base;
@@ -863,11 +1002,15 @@ impl Word64Type {
         }
         let x: *const Self = if lhs_wrapping { lhs } else { rhs };
         let y: *const Self = if lhs_wrapping { rhs } else { lhs };
-        let subrange_low =
-            Self::Intersect(y, &Self::Range(0, Self::range_to(x), zone), type_resolution_mode::kPreciseOrInvalid, zone);
-        let subrange_high = Self::Intersect(
+        let subrange_low = Self::Intersect_Word64Type_ref(
             y,
-            &Self::Range(Self::range_from(x), usize::MAX, zone),
+            &Self::Range_usize(0, Self::range_to::<usize>(x), zone),
+            type_resolution_mode::kPreciseOrInvalid,
+            zone,
+        );
+        let subrange_high = Self::Intersect_Word64Type_ref(
+            y,
+            &Self::Range_usize(Self::range_from::<usize>(x), usize::MAX, zone),
             type_resolution_mode::kPreciseOrInvalid,
             zone,
         );
@@ -882,11 +1025,13 @@ impl Word64Type {
         match resolution_mode {
             type_resolution_mode::kPreciseOrInvalid => return Type::Invalid(),
             type_resolution_mode::kOverApproximate => {
-                return Self::LeastUpperBound(&raw const s_l, &raw const s_h, zone).base;
+                return Self::LeastUpperBound_Word64Type_ref(&raw const s_l, &raw const s_h, zone).base;
             }
             type_resolution_mode::kGreatestLowerBound => {
-                return (*if Self::unsigned_max(&raw const s_l).wrapping_sub(Self::unsigned_min(&raw const s_l))
-                    < Self::unsigned_max(&raw const s_h).wrapping_sub(Self::unsigned_min(&raw const s_h))
+                return (*if Self::turboshaft_unsigned_max_const_214a0(&raw const s_l)
+                    .wrapping_sub(Self::turboshaft_unsigned_min_const_22619(&raw const s_l))
+                    < Self::turboshaft_unsigned_max_const_214a0(&raw const s_h)
+                        .wrapping_sub(Self::turboshaft_unsigned_min_const_22619(&raw const s_h))
                 {
                     &raw mut s_h
                 } else {
@@ -898,53 +1043,11 @@ impl Word64Type {
         }
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
-}
 
-impl Word32Type {
-    pub unsafe fn PrintTo(this: *const Self, stream: *mut ostream) {
-        op_shl_char_traits_i8_i8_ptr(stream, c"Word32".as_ptr());
-        match Self::sub_kind(this) {
-            word32_type_sub_kind::kRange => {
-                op_shl_char_traits_i8_i8_ptr(
-                    ostream::__Cr_op_shl_fn_912af(
-                        ostream::op_shl_u32(
-                            op_shl_char_traits_i8_i8_ptr(
-                                ostream::op_shl_u32(
-                                    ostream::__Cr_op_shl_fn_912af(
-                                        op_shl_char_traits_i8_i8_ptr(stream, c"[0x".as_ptr()),
-                                        Some(hex),
-                                    ),
-                                    Self::range_from(this),
-                                ),
-                                c", 0x".as_ptr(),
-                            ),
-                            Self::range_to(this),
-                        ),
-                        Some(dec),
-                    ),
-                    c"]".as_ptr(),
-                );
-            }
-            word32_type_sub_kind::kSet => {
-                ostream::__Cr_op_shl_fn_912af(op_shl_char_traits_i8_i8_ptr(stream, c"{".as_ptr()), Some(hex));
-                let mut i: i32 = 0;
-                while i < Self::set_size(this) {
-                    op_shl_char_traits_i8_i8_ptr(stream, if i == 0 { c"0x".as_ptr() } else { c", 0x".as_ptr() });
-                    ostream::op_shl_u32(stream, Self::set_element(this, i));
-                    i = i.wrapping_add(1);
-                }
-                op_shl_char_traits_i8_i8_ptr(ostream::__Cr_op_shl_fn_912af(stream, Some(dec)), c"}".as_ptr());
-            }
-            _ => {}
-        }
-    }
-}
-
-impl Word64Type {
-    pub unsafe fn PrintTo(this: *const Self, stream: *mut ostream) {
+    pub unsafe fn turboshaft_PrintTo_ostream_ref_const_13ee6(this: *const Self, stream: *mut ostream) {
         op_shl_char_traits_i8_i8_ptr(stream, c"Word64".as_ptr());
         match Self::sub_kind(this) {
-            word64_type_sub_kind::kRange => {
+            word_type_sub_kind::kRange => {
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::__Cr_op_shl_fn_912af(
                         ostream::op_shl_usize(
@@ -954,23 +1057,23 @@ impl Word64Type {
                                         op_shl_char_traits_i8_i8_ptr(stream, c"[0x".as_ptr()),
                                         Some(hex),
                                     ),
-                                    Self::range_from(this),
+                                    Self::range_from::<usize>(this),
                                 ),
                                 c", 0x".as_ptr(),
                             ),
-                            Self::range_to(this),
+                            Self::range_to::<usize>(this),
                         ),
                         Some(dec),
                     ),
                     c"]".as_ptr(),
                 );
             }
-            word64_type_sub_kind::kSet => {
+            word_type_sub_kind::kSet => {
                 ostream::__Cr_op_shl_fn_912af(op_shl_char_traits_i8_i8_ptr(stream, c"{".as_ptr()), Some(hex));
                 let mut i: i32 = 0;
                 while i < Self::set_size(this) {
                     op_shl_char_traits_i8_i8_ptr(stream, if i == 0 { c"0x".as_ptr() } else { c", 0x".as_ptr() });
-                    ostream::op_shl_usize(stream, Self::set_element(this, i));
+                    ostream::op_shl_usize(stream, Self::set_element::<usize>(this, i));
                     i = i.wrapping_add(1);
                 }
                 op_shl_char_traits_i8_i8_ptr(ostream::__Cr_op_shl_fn_912af(stream, Some(dec)), c"}".as_ptr());
@@ -978,40 +1081,19 @@ impl Word64Type {
             _ => {}
         }
     }
-}
 
-impl Word32Type {
-    pub unsafe fn AllocateOnHeap(this: *const Self, factory: *mut Factory) -> Handle_TurboshaftType {
+    pub unsafe fn turboshaft_AllocateOnHeap_Factory_ptr_const_b718f(
+        this: *const Self,
+        factory: *mut Factory,
+    ) -> Handle<TurboshaftType> {
         if Self::is_range(this) {
-            Handle_TurboshaftType::new_TurboshaftWord32RangeType(Factory::NewTurboshaftWord32RangeType(
-                factory,
-                Self::range_from(this),
-                Self::range_to(this),
-                allocation_type::kYoung,
-            ))
-        } else {
-            let result =
-                Factory::NewTurboshaftWord32SetType(factory, Self::set_size(this) as u32, allocation_type::kYoung);
-            let mut i: i32 = 0;
-            while i < Self::set_size(this) {
-                TurboshaftWord32SetType::set_elements(result.op_arrow().op_arrow(), i, Self::set_element(this, i));
-                i = i.wrapping_add(1);
-            }
-            Handle_TurboshaftType::new_TurboshaftWord32SetType(result)
-        }
-    }
-}
-
-impl Word64Type {
-    pub unsafe fn AllocateOnHeap(this: *const Self, factory: *mut Factory) -> Handle_TurboshaftType {
-        if Self::is_range(this) {
-            let parts = uint64_to_high_low(Self::range_from(this));
-            let from_high: *const u32 = get_0_u32_u32_616(&raw const parts);
-            let from_low: *const u32 = get_1_u32_u32_616(&raw const parts);
-            let parts_2 = uint64_to_high_low(Self::range_to(this));
-            let to_high: *const u32 = get_0_u32_u32_616(&raw const parts_2);
-            let to_low: *const u32 = get_1_u32_u32_616(&raw const parts_2);
-            Handle_TurboshaftType::new_TurboshaftWord64RangeType(Factory::NewTurboshaftWord64RangeType(
+            let parts = uint64_to_high_low(Self::range_from::<usize>(this));
+            let from_high = __Cr_get_T_616_81f49::<u32, u32>(&raw const parts);
+            let from_low = __Cr_get_T_616_631ff::<u32, u32>(&raw const parts);
+            let parts_2 = uint64_to_high_low(Self::range_to::<usize>(this));
+            let to_high = __Cr_get_T_616_81f49::<u32, u32>(&raw const parts_2);
+            let to_low = __Cr_get_T_616_631ff::<u32, u32>(&raw const parts_2);
+            Handle::<TurboshaftType>::new_T_172::<TurboshaftWord64RangeType>(Factory::NewTurboshaftWord64RangeType(
                 factory,
                 *from_high,
                 *from_low,
@@ -1024,19 +1106,287 @@ impl Word64Type {
                 Factory::NewTurboshaftWord64SetType(factory, Self::set_size(this) as u32, allocation_type::kYoung);
             let mut i: i32 = 0;
             while i < Self::set_size(this) {
-                let parts_3 = uint64_to_high_low(Self::set_element(this, i));
-                let high: *const u32 = get_0_u32_u32_616(&raw const parts_3);
-                let low: *const u32 = get_1_u32_u32_616(&raw const parts_3);
-                TurboshaftWord64SetType::set_elements_high(result.op_arrow().op_arrow(), i, *high);
-                TurboshaftWord64SetType::set_elements_low(result.op_arrow().op_arrow(), i, *low);
+                let parts_3 = uint64_to_high_low(Self::set_element::<usize>(this, i));
+                let high = __Cr_get_T_616_81f49::<u32, u32>(&raw const parts_3);
+                let low = __Cr_get_T_616_631ff::<u32, u32>(&raw const parts_3);
+                TurboshaftWord64SetType::set_elements_high(result.internal_op_arrow_const_e867b().op_arrow(), i, *high);
+                TurboshaftWord64SetType::set_elements_low(result.internal_op_arrow_const_e867b().op_arrow(), i, *low);
                 i = i.wrapping_add(1);
             }
-            Handle_TurboshaftType::new_TurboshaftWord64SetType(result)
+            Handle::<TurboshaftType>::new_T_172::<TurboshaftWord64SetType>(result)
         }
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_Any_2fdb6() -> Self { Self::Range_usize(0, usize::MAX, std::ptr::null_mut::<Zone>()) }
+
+    #[inline]
+    pub unsafe fn Range_usize(from: usize, to: usize, zone: *mut Zone) -> Self {
+        // Normalize ranges smaller than {kMaxSetSize} to sets.
+        if to >= from {
+            // (to - from + 1) <= kMaxSetSize
+            if to.wrapping_sub(from) <= (turboshaft_kMaxSetSize_e2510 - 1) as usize {
+                // Normalizing non-wrapping ranges to a Set.
+                rt::local!(elements, SmallVector_usize_8);
+                SmallVector_usize_8::ctor::<{ base_kInlineSize_ff5f3 }>(elements);
+                let _elements = rt::guard(elements);
+                for i in from..to {
+                    SmallVector_usize_8::push_back(elements, i);
+                }
+                SmallVector_usize_8::push_back(elements, to);
+                return Self::turboshaft_Set_T_Zone_ptr_375_f9aa7::<8, 64>(elements, zone);
+            }
+        } else {
+            // (max - from + 1) + (to + 1) <= kMaxSetSize
+            if usize::MAX.wrapping_sub(from).wrapping_add(to) <= (turboshaft_kMaxSetSize_e2510 - 2) as usize {
+                // Normalizing wrapping ranges to a Set.
+                rt::local!(elements, SmallVector_usize_8);
+                SmallVector_usize_8::ctor::<{ base_kInlineSize_ff5f3 }>(elements);
+                let _elements_2 = rt::guard(elements);
+                for i in from..usize::MAX {
+                    SmallVector_usize_8::push_back(elements, i);
+                }
+                SmallVector_usize_8::push_back(elements, usize::MAX);
+                for i in 0..to {
+                    SmallVector_usize_8::push_back(elements, i);
+                }
+                SmallVector_usize_8::push_back(elements, to);
+                base_sort_T_128_7dbc3::<8, 64>(elements);
+                return Self::turboshaft_Set_T_Zone_ptr_375_f9aa7::<8, 64>(elements, zone);
+            }
+        }
+        Self::new::<Payload_Range<usize>>(word_type_sub_kind::kRange, 0, &Payload_Range::<usize> { min: from, max: to })
+    }
+
+    #[inline]
+    pub unsafe fn Set_vector_usize_ref(elements: *const vector_ElementOfImplCorpusType, zone: *mut Zone) -> Self {
+        Self::Set_Vector_const_usize(base_VectorOf_T_256_0bc23::<usize>(elements), zone)
+    }
+
+    #[inline]
+    pub unsafe fn Set_initializer_list_usize_ref(elements: initializer_list<usize>, zone: *mut Zone) -> Self {
+        Self::Set_Vector_const_usize(VectorOf_265::<usize>(elements), zone)
+    }
+
+    #[inline]
+    pub unsafe fn Set_Vector_const_usize(elements: base_Vector_d161b<usize>, zone: *mut Zone) -> Self {
+        if elements.size() <= turboshaft_kMaxInlineSetSize_02b89 as usize {
+            // Use inline storage.
+            let mut p = rt::room!(Payload_InlineSet<usize>);
+            p.elements[0] = *elements.op_index(0);
+            if elements.size() > 1 {
+                p.elements[1] = *elements.op_index(1);
+            }
+            Self::new::<Payload_InlineSet<usize>>(word_type_sub_kind::kSet, elements.size() as u8, &raw const p)
+        } else {
+            let mut p = rt::room!(Payload_OutlineSet<usize>);
+            p.array = Zone::AllocateArray::<usize>(zone, elements.size());
+            for i in 0..elements.size() {
+                *p.array.add(i) = *elements.op_index(i);
+            }
+            {
+                rt::local!(v_1, Self);
+                Self::ctor::<Payload_OutlineSet<usize>, { Self::turboshaft_KIND_99ce3 }>(
+                    v_1,
+                    word_type_sub_kind::kSet,
+                    elements.size() as u8,
+                    &raw const p,
+                );
+                *v_1
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn Constant_usize(constant: usize) -> Self {
+        Self::Set_initializer_list_usize_ref(
+            initializer_list::<usize> { __begin_: &[constant] as *const [usize; 1] as *const usize, __size_: 1 },
+            std::ptr::null_mut::<Zone>(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_is_any_const_28c95(this: *const Self) -> bool {
+        Self::is_range(this) && Self::range_to::<usize>(this).wrapping_add(1) == Self::range_from::<usize>(this)
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_is_wrapping_const_7711f(this: *const Self) -> bool {
+        Self::is_range(this) && Self::range_from::<usize>(this) > Self::range_to::<usize>(this)
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_try_get_constant_const_73286(this: *const Self) -> __Cr_optional_15d95<usize> {
+        if !Self::is_constant(this) {
+            return __Cr_optional_15d95::<usize>::__Cr_new_nullopt_t_17fdb(nullopt);
+        }
+        __Cr_optional_15d95::<usize>::__Cr_new_T_389_124fd(Self::set_element::<usize>(this, 0))
+    }
+
+    #[inline]
+    pub unsafe fn is_constant_usize(this: *const Self, value: usize) -> bool {
+        let mut c = Self::turboshaft_try_get_constant_const_73286(this);
+        if c.__Cr_to_bool_const_b2e93() {
+            return *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut c) == value;
+        }
+        false
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_unsigned_min_const_22619(this: *const Self) -> usize {
+        match Self::sub_kind(this) {
+            word_type_sub_kind::kRange => {
+                return if Self::turboshaft_is_wrapping_const_7711f(this) { 0 } else { Self::range_from::<usize>(this) };
+            }
+            word_type_sub_kind::kSet => return Self::set_element::<usize>(this, 0),
+            _ => {}
+        }
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_unsigned_max_const_214a0(this: *const Self) -> usize {
+        match Self::sub_kind(this) {
+            word_type_sub_kind::kRange => {
+                return if Self::turboshaft_is_wrapping_const_7711f(this) {
+                    usize::MAX
+                } else {
+                    Self::range_to::<usize>(this)
+                };
+            }
+            word_type_sub_kind::kSet => return Self::set_element::<usize>(this, Self::set_size(this).wrapping_sub(1)),
+            _ => {}
+        }
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
+
+    pub const turboshaft_KIND_99ce3: Type_Kind = type_kind::kWord64;
+}
+
+pub unsafe fn LeastUpperBoundFromRanges_32_u32(
+    l_from: u32,
+    l_to: u32,
+    r_from: u32,
+    r_to: u32,
+    zone: *mut Zone,
+) -> WordType<32> {
+    let lhs_wrapping = l_to < l_from;
+    let rhs_wrapping = r_to < r_from;
+    // Case 1: Both ranges non-wrapping
+    // lhs ---|XXX|--  --|XXX|---  -|XXXXXX|-  ---|XX|--- -|XX|------
+    // rhs -|XXX|----  ----|XXX|-  ---|XX|---  -|XXXXXX|- ------|XX|-
+    // ==> -|XXXXX|--  --|XXXXX|-  -|XXXXXX|-  -|XXXXXX|- -|XXXXXXX|-
+    if !lhs_wrapping && !rhs_wrapping {
+        return WordType::<32>::Range(l_from.min(r_from), l_to.max(r_to), zone);
+    }
+    // Case 2: Both ranges wrapping
+    // lhs XXX|----|XXX   X|---|XXXXXX   XXXXXX|---|X   XX|--|XXXXXX
+    // rhs X|---|XXXXXX   XXX|----|XXX   XX|--|XXXXXX   XXXXXX|--|XX
+    // ==> XXX|-|XXXXXX   XXX|-|XXXXXX   XXXXXXXXXXXX   XXXXXXXXXXXX
+    if lhs_wrapping && rhs_wrapping {
+        let from = l_from.min(r_from);
+        let to = l_to.max(r_to);
+        if to >= from {
+            return WordType::<32>::turboshaft_Any_a89b2();
+        }
+        let result = WordType::<32>::Range(from, to, zone);
+        return result;
+    }
+    if rhs_wrapping {
+        return LeastUpperBoundFromRanges_32_u32(r_from, r_to, l_from, l_to, zone);
+    }
+    // Case 3 & 4: lhs is wrapping, rhs is not
+    // lhs XXX|----|XXX   XXX|----|XXX   XXXXX|--|XXX   X|-------|XX
+    // rhs -------|XX|-   -|XX|-------   ----|XXXXX|-   ---|XX|-----
+    // ==> XXX|---|XXXX   XXXX|---|XXX   XXXXXXXXXXXX   XXXXXX|--|XX
+    if r_from <= l_to {
+        if r_to <= l_to {
+            return WordType::<32>::Range(l_from, l_to, zone);
+        }
+        if r_to >= l_from {
+            return WordType::<32>::turboshaft_Any_a89b2();
+        }
+        let result = WordType::<32>::Range(l_from, r_to, zone);
+        result
+    } else if r_to >= l_from {
+        if r_from >= l_from {
+            return WordType::<32>::Range(l_from, l_to, zone);
+        }
+        let result = WordType::<32>::Range(r_from, l_to, zone);
+        result
+    } else {
+        let df = r_from.wrapping_sub(l_to);
+        let dt = l_from.wrapping_sub(r_to);
+        let result: WordType<32> =
+            if df > dt { WordType::<32>::Range(r_from, l_to, zone) } else { WordType::<32>::Range(l_from, r_to, zone) };
+        result
     }
 }
 
-impl Float32Type {
+pub unsafe fn LeastUpperBoundFromRanges_64_usize(
+    l_from: usize,
+    l_to: usize,
+    r_from: usize,
+    r_to: usize,
+    zone: *mut Zone,
+) -> WordType<64> {
+    let lhs_wrapping = l_to < l_from;
+    let rhs_wrapping = r_to < r_from;
+    // Case 1: Both ranges non-wrapping
+    // lhs ---|XXX|--  --|XXX|---  -|XXXXXX|-  ---|XX|--- -|XX|------
+    // rhs -|XXX|----  ----|XXX|-  ---|XX|---  -|XXXXXX|- ------|XX|-
+    // ==> -|XXXXX|--  --|XXXXX|-  -|XXXXXX|-  -|XXXXXX|- -|XXXXXXX|-
+    if !lhs_wrapping && !rhs_wrapping {
+        return WordType::<64>::Range_usize(l_from.min(r_from), l_to.max(r_to), zone);
+    }
+    // Case 2: Both ranges wrapping
+    // lhs XXX|----|XXX   X|---|XXXXXX   XXXXXX|---|X   XX|--|XXXXXX
+    // rhs X|---|XXXXXX   XXX|----|XXX   XX|--|XXXXXX   XXXXXX|--|XX
+    // ==> XXX|-|XXXXXX   XXX|-|XXXXXX   XXXXXXXXXXXX   XXXXXXXXXXXX
+    if lhs_wrapping && rhs_wrapping {
+        let from = l_from.min(r_from);
+        let to = l_to.max(r_to);
+        if to >= from {
+            return WordType::<64>::turboshaft_Any_2fdb6();
+        }
+        let result = WordType::<64>::Range_usize(from, to, zone);
+        return result;
+    }
+    if rhs_wrapping {
+        return LeastUpperBoundFromRanges_64_usize(r_from, r_to, l_from, l_to, zone);
+    }
+    // Case 3 & 4: lhs is wrapping, rhs is not
+    // lhs XXX|----|XXX   XXX|----|XXX   XXXXX|--|XXX   X|-------|XX
+    // rhs -------|XX|-   -|XX|-------   ----|XXXXX|-   ---|XX|-----
+    // ==> XXX|---|XXXX   XXXX|---|XXX   XXXXXXXXXXXX   XXXXXX|--|XX
+    if r_from <= l_to {
+        if r_to <= l_to {
+            return WordType::<64>::Range_usize(l_from, l_to, zone);
+        }
+        if r_to >= l_from {
+            return WordType::<64>::turboshaft_Any_2fdb6();
+        }
+        let result = WordType::<64>::Range_usize(l_from, r_to, zone);
+        result
+    } else if r_to >= l_from {
+        if r_from >= l_from {
+            return WordType::<64>::Range_usize(l_from, l_to, zone);
+        }
+        let result = WordType::<64>::Range_usize(r_from, l_to, zone);
+        result
+    } else {
+        let df = r_from.wrapping_sub(l_to);
+        let dt = l_from.wrapping_sub(r_to);
+        let result: WordType<64> = if df > dt {
+            WordType::<64>::Range_usize(r_from, l_to, zone)
+        } else {
+            WordType::<64>::Range_usize(l_from, r_to, zone)
+        };
+        result
+    }
+}
+
+impl FloatType<32> {
     pub unsafe fn Contains(this: *const Self, value: f32) -> bool {
         if IsMinusZero(value as f64) {
             return Self::has_minus_zero(this);
@@ -1045,11 +1395,13 @@ impl Float32Type {
             return Self::has_nan(this);
         }
         match Self::sub_kind(this) {
-            float32_type_sub_kind::kOnlySpecialValues => return false,
-            float32_type_sub_kind::kRange => return Self::range_min(this) <= value && value <= Self::range_max(this),
-            float32_type_sub_kind::kSet => {
+            float_type_sub_kind::kOnlySpecialValues => return false,
+            float_type_sub_kind::kRange => {
+                return Self::range_min::<f32>(this) <= value && value <= Self::range_max::<f32>(this);
+            }
+            float_type_sub_kind::kSet => {
                 for i in 0..Self::set_size(this) {
-                    if Self::set_element(this, i) == value {
+                    if Self::set_element::<f32>(this, i) == value {
                         return true;
                     }
                 }
@@ -1059,34 +1411,7 @@ impl Float32Type {
         }
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
-}
 
-impl Float64Type {
-    pub unsafe fn Contains(this: *const Self, value: f64) -> bool {
-        if IsMinusZero(value) {
-            return Self::has_minus_zero(this);
-        }
-        if isnan_f64(value) {
-            return Self::has_nan(this);
-        }
-        match Self::sub_kind(this) {
-            float64_type_sub_kind::kOnlySpecialValues => return false,
-            float64_type_sub_kind::kRange => return Self::range_min(this) <= value && value <= Self::range_max(this),
-            float64_type_sub_kind::kSet => {
-                for i in 0..Self::set_size(this) {
-                    if Self::set_element(this, i) == value {
-                        return true;
-                    }
-                }
-                return false;
-            }
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-}
-
-impl Float32Type {
     pub unsafe fn Equals(this: *const Self, other: *const Self) -> bool {
         if Self::sub_kind(this) != Self::sub_kind(other) {
             return false;
@@ -1095,14 +1420,16 @@ impl Float32Type {
             return false;
         }
         match Self::sub_kind(this) {
-            float32_type_sub_kind::kOnlySpecialValues => return true,
-            float32_type_sub_kind::kRange => return op_eq_f32_f32_f32_f32(Self::range(this), Self::range(other)),
-            float32_type_sub_kind::kSet => {
+            float_type_sub_kind::kOnlySpecialValues => return true,
+            float_type_sub_kind::kRange => {
+                return op_eq_f32_f32_f32_f32(Self::range::<f32>(this), Self::range::<f32>(other));
+            }
+            float_type_sub_kind::kSet => {
                 if Self::set_size(this) != Self::set_size(other) {
                     return false;
                 }
                 for i in 0..Self::set_size(this) {
-                    if Self::set_element(this, i) != Self::set_element(other, i) {
+                    if Self::set_element::<f32>(this, i) != Self::set_element::<f32>(other, i) {
                         return false;
                     }
                 }
@@ -1112,60 +1439,31 @@ impl Float32Type {
         }
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
-}
 
-impl Float64Type {
-    pub unsafe fn Equals(this: *const Self, other: *const Self) -> bool {
-        if Self::sub_kind(this) != Self::sub_kind(other) {
-            return false;
-        }
-        if Self::special_values(this) != Self::special_values(other) {
-            return false;
-        }
-        match Self::sub_kind(this) {
-            float64_type_sub_kind::kOnlySpecialValues => return true,
-            float64_type_sub_kind::kRange => return op_eq_f64_f64_f64_f64(Self::range(this), Self::range(other)),
-            float64_type_sub_kind::kSet => {
-                if Self::set_size(this) != Self::set_size(other) {
-                    return false;
-                }
-                for i in 0..Self::set_size(this) {
-                    if Self::set_element(this, i) != Self::set_element(other, i) {
-                        return false;
-                    }
-                }
-                return true;
-            }
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-}
-
-impl Float32Type {
     pub unsafe fn IsSubtypeOf(this: *const Self, other: *const Self) -> bool {
         if (Self::special_values(this) & !Self::special_values(other)) != 0 {
             return false;
         }
         match Self::sub_kind(this) {
-            float32_type_sub_kind::kOnlySpecialValues => return true,
-            float32_type_sub_kind::kRange => {
+            float_type_sub_kind::kOnlySpecialValues => return true,
+            float_type_sub_kind::kRange => {
                 if !Self::is_range(other) {
                     return false;
                 }
-                return Self::range_min(other) <= Self::range_min(this)
-                    && Self::range_max(this) <= Self::range_max(other);
+                return Self::range_min::<f32>(other) <= Self::range_min::<f32>(this)
+                    && Self::range_max::<f32>(this) <= Self::range_max::<f32>(other);
             }
-            float32_type_sub_kind::kSet => {
+            float_type_sub_kind::kSet => {
                 match Self::sub_kind(other) {
-                    float32_type_sub_kind::kOnlySpecialValues => return false,
-                    float32_type_sub_kind::kRange => {
-                        return Self::range_min(other) <= Self::min(this) && Self::max(this) <= Self::range_max(other);
+                    float_type_sub_kind::kOnlySpecialValues => return false,
+                    float_type_sub_kind::kRange => {
+                        return Self::range_min::<f32>(other) <= Self::turboshaft_min_const_d994f(this)
+                            && Self::turboshaft_max_const_fb7b5(this) <= Self::range_max::<f32>(other);
                     }
-                    float32_type_sub_kind::kSet => {
+                    float_type_sub_kind::kSet => {
                         let mut i: i32 = 0;
                         while i < Self::set_size(this) {
-                            if !Self::Contains(other, Self::set_element(this, i)) {
+                            if !Self::Contains(other, Self::set_element::<f32>(this, i)) {
                                 return false;
                             }
                             i = i.wrapping_add(1);
@@ -1180,77 +1478,35 @@ impl Float32Type {
         }
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
-}
 
-impl Float64Type {
-    pub unsafe fn IsSubtypeOf(this: *const Self, other: *const Self) -> bool {
-        if (Self::special_values(this) & !Self::special_values(other)) != 0 {
-            return false;
-        }
-        match Self::sub_kind(this) {
-            float64_type_sub_kind::kOnlySpecialValues => return true,
-            float64_type_sub_kind::kRange => {
-                if !Self::is_range(other) {
-                    return false;
-                }
-                return Self::range_min(other) <= Self::range_min(this)
-                    && Self::range_max(this) <= Self::range_max(other);
-            }
-            float64_type_sub_kind::kSet => {
-                match Self::sub_kind(other) {
-                    float64_type_sub_kind::kOnlySpecialValues => return false,
-                    float64_type_sub_kind::kRange => {
-                        return Self::range_min(other) <= Self::min(this) && Self::max(this) <= Self::range_max(other);
-                    }
-                    float64_type_sub_kind::kSet => {
-                        let mut i: i32 = 0;
-                        while i < Self::set_size(this) {
-                            if !Self::Contains(other, Self::set_element(this, i)) {
-                                return false;
-                            }
-                            i = i.wrapping_add(1);
-                        }
-                        return true;
-                    }
-                    _ => {}
-                }
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-}
-
-impl Float32Type {
     pub unsafe fn LeastUpperBound(lhs: *const Self, rhs: *const Self, zone: *mut Zone) -> Self {
-        let special_values: u32 = Self::special_values(lhs) | Self::special_values(rhs);
-        if Self::is_any(lhs) || Self::is_any(rhs) {
-            return Self::Any(special_values);
+        let special_values = Self::special_values(lhs) | Self::special_values(rhs);
+        if Self::turboshaft_is_any_const_5e3a1(lhs) || Self::turboshaft_is_any_const_5e3a1(rhs) {
+            return Self::turboshaft_Any_u32_8dcbf(special_values);
         }
-        let lhs_finite: bool = Self::is_set(lhs) || Self::is_only_special_values(lhs);
-        let rhs_finite: bool = Self::is_set(rhs) || Self::is_only_special_values(rhs);
+        let lhs_finite = Self::is_set(lhs) || Self::is_only_special_values(lhs);
+        let rhs_finite = Self::is_set(rhs) || Self::is_only_special_values(rhs);
         if lhs_finite && rhs_finite {
             rt::local!(result_elements, SmallVector_f32_16);
-            SmallVector_f32_16::ctor(result_elements);
+            SmallVector_f32_16::ctor::<{ base_kInlineSize_d7631 }>(result_elements);
             let _result_elements = rt::guard(result_elements);
             if Self::is_set(lhs) {
-                vector_append_cf11(result_elements, Self::set_elements(lhs));
+                vector_append::<f32, 64>(result_elements, Self::set_elements::<f32>(lhs));
             }
             if Self::is_set(rhs) {
-                vector_append_cf11(result_elements, Self::set_elements(rhs));
+                vector_append::<f32, 64>(result_elements, Self::set_elements::<f32>(rhs));
             }
             if SmallVector_f32_16::empty(result_elements) {
-                return Self::OnlySpecialValues(special_values);
+                return Self::OnlySpecialValues::<{ Self::turboshaft_KIND_e2278 }>(special_values);
             }
             sort_SmallVector_f32_16(result_elements);
             let it =
                 unique_f32_ptr(SmallVector_f32_16::begin(result_elements), SmallVector_f32_16::end(result_elements));
-            SmallVector_f32_16::pop_back(
+            SmallVector_f32_16::base_pop_back_usize_7af63(
                 result_elements,
-                distance_f32_ptr(it, SmallVector_f32_16::end(result_elements)) as usize,
+                __Cr_distance_T_T_73_f178b::<f32>(it, SmallVector_f32_16::end(result_elements)) as usize,
             );
-            if SmallVector_f32_16::size(result_elements) <= Self::kMaxSetSize as usize {
+            if SmallVector_f32_16::size(result_elements) <= turboshaft_kMaxSetSize_a5b73 as usize {
                 return Self::Set_16(result_elements, special_values, zone);
             }
             return Self::Range_u32(
@@ -1265,195 +1521,107 @@ impl Float32Type {
             return *Type::AsFloat_32(&Self::ReplacedSpecialValues(lhs, special_values));
         }
         // We need to construct a range.
-        let result_min: f32 = rt::min(Self::range_or_set_min(lhs), Self::range_or_set_min(rhs));
-        let result_max: f32 = rt::max(Self::range_or_set_max(lhs), Self::range_or_set_max(rhs));
+        let result_min: f32 = rt::min(Self::range_or_set_min::<f32>(lhs), Self::range_or_set_min::<f32>(rhs));
+        let result_max: f32 = rt::max(Self::range_or_set_max::<f32>(lhs), Self::range_or_set_max::<f32>(rhs));
         Self::Range_u32(result_min, result_max, special_values, zone)
     }
-}
 
-impl Float64Type {
-    pub unsafe fn LeastUpperBound(lhs: *const Self, rhs: *const Self, zone: *mut Zone) -> Self {
-        let special_values: u32 = Self::special_values(lhs) | Self::special_values(rhs);
-        if Self::is_any(lhs) || Self::is_any(rhs) {
-            return Self::Any(special_values);
-        }
-        let lhs_finite: bool = Self::is_set(lhs) || Self::is_only_special_values(lhs);
-        let rhs_finite: bool = Self::is_set(rhs) || Self::is_only_special_values(rhs);
-        if lhs_finite && rhs_finite {
-            rt::local!(result_elements, SmallVector_f64_16);
-            SmallVector_f64_16::ctor(result_elements);
-            let _result_elements = rt::guard(result_elements);
-            if Self::is_set(lhs) {
-                vector_append_21dd(result_elements, Self::set_elements(lhs));
-            }
-            if Self::is_set(rhs) {
-                vector_append_21dd(result_elements, Self::set_elements(rhs));
-            }
-            if SmallVector_f64_16::empty(result_elements) {
-                return Self::OnlySpecialValues(special_values);
-            }
-            sort_SmallVector_f64_16(result_elements);
-            let it =
-                unique_f64_ptr(SmallVector_f64_16::begin(result_elements), SmallVector_f64_16::end(result_elements));
-            SmallVector_f64_16::pop_back(
-                result_elements,
-                distance_f64_ptr(it, SmallVector_f64_16::end(result_elements)) as usize,
-            );
-            if SmallVector_f64_16::size(result_elements) <= Self::kMaxSetSize as usize {
-                return Self::Set_16(result_elements, special_values, zone);
-            }
-            return Self::Range_u32(
-                *SmallVector_f64_16::front(result_elements),
-                *SmallVector_f64_16::back(result_elements),
-                special_values,
-                zone,
-            );
-        } else if Self::is_only_special_values(lhs) {
-            return *Type::AsFloat_64(&Self::ReplacedSpecialValues(rhs, special_values));
-        } else if Self::is_only_special_values(rhs) {
-            return *Type::AsFloat_64(&Self::ReplacedSpecialValues(lhs, special_values));
-        }
-        // We need to construct a range.
-        let result_min: f64 = rt::min(Self::range_or_set_min(lhs), Self::range_or_set_min(rhs));
-        let result_max: f64 = rt::max(Self::range_or_set_max(lhs), Self::range_or_set_max(rhs));
-        Self::Range_u32(result_min, result_max, special_values, zone)
-    }
-}
-
-impl Float32Type {
     pub unsafe fn Intersect(lhs: *const Self, rhs: *const Self, zone: *mut Zone) -> Type {
-        let special_values: u32 = Self::special_values(lhs) & Self::special_values(rhs);
-        if Self::is_any(lhs) {
+        let special_values = Self::special_values(lhs) & Self::special_values(rhs);
+        if Self::turboshaft_is_any_const_5e3a1(lhs) {
             return Self::ReplacedSpecialValues(rhs, special_values);
         }
-        if Self::is_any(rhs) {
+        if Self::turboshaft_is_any_const_5e3a1(rhs) {
             return Self::ReplacedSpecialValues(lhs, special_values);
         }
         if Self::is_only_special_values(lhs) || Self::is_only_special_values(rhs) {
-            return if special_values != 0 { Self::OnlySpecialValues(special_values).base } else { Type::None_() };
+            return if special_values != 0 {
+                Self::OnlySpecialValues::<{ Self::turboshaft_KIND_e2278 }>(special_values).base
+            } else {
+                Type::None_()
+            };
         }
         if Self::is_set(lhs) || Self::is_set(rhs) {
             let x: *const Self = if Self::is_set(lhs) { lhs } else { rhs };
             let y: *const Self = if Self::is_set(lhs) { rhs } else { lhs };
             rt::local!(result_elements, SmallVector_f32_16);
-            SmallVector_f32_16::ctor(result_elements);
+            SmallVector_f32_16::ctor::<{ base_kInlineSize_d7631 }>(result_elements);
             let _result_elements = rt::guard(result_elements);
             let mut i: i32 = 0;
             while i < Self::set_size(x) {
-                let element = Self::set_element(x, i);
+                let element = Self::set_element::<f32>(x, i);
                 if Self::Contains(y, element) {
                     SmallVector_f32_16::push_back(result_elements, element);
                 }
                 i = i.wrapping_add(1);
             }
             if SmallVector_f32_16::empty(result_elements) {
-                return if special_values != 0 { Self::OnlySpecialValues(special_values).base } else { Type::None_() };
+                return if special_values != 0 {
+                    Self::OnlySpecialValues::<{ Self::turboshaft_KIND_e2278 }>(special_values).base
+                } else {
+                    Type::None_()
+                };
             }
             return Self::Set_16(result_elements, special_values, zone).base;
         }
-        let result_min: f32 = rt::max(Self::min(lhs), Self::min(rhs));
-        let result_max: f32 = rt::min(Self::max(lhs), Self::max(rhs));
+        let result_min: f32 = rt::max(Self::turboshaft_min_const_d994f(lhs), Self::turboshaft_min_const_d994f(rhs));
+        let result_max: f32 = rt::min(Self::turboshaft_max_const_fb7b5(lhs), Self::turboshaft_max_const_fb7b5(rhs));
         if result_min < result_max {
             return Self::Range_u32(result_min, result_max, special_values, zone).base;
         } else if result_min == result_max {
             return Self::Set_initializer_list_f32_ref(
-                initializer_list_f32 { __begin_: &[result_min] as *const [f32; 1] as *const f32, __size_: 1 },
+                initializer_list::<f32> { __begin_: &[result_min] as *const [f32; 1] as *const f32, __size_: 1 },
                 special_values,
                 zone,
             )
             .base;
         }
-        if special_values != 0 { Self::OnlySpecialValues(special_values).base } else { Type::None_() }
+        if special_values != 0 {
+            Self::OnlySpecialValues::<{ Self::turboshaft_KIND_e2278 }>(special_values).base
+        } else {
+            Type::None_()
+        }
     }
-}
 
-impl Float64Type {
-    pub unsafe fn Intersect(lhs: *const Self, rhs: *const Self, zone: *mut Zone) -> Type {
-        let special_values: u32 = Self::special_values(lhs) & Self::special_values(rhs);
-        if Self::is_any(lhs) {
-            return Self::ReplacedSpecialValues(rhs, special_values);
-        }
-        if Self::is_any(rhs) {
-            return Self::ReplacedSpecialValues(lhs, special_values);
-        }
-        if Self::is_only_special_values(lhs) || Self::is_only_special_values(rhs) {
-            return if special_values != 0 { Self::OnlySpecialValues(special_values).base } else { Type::None_() };
-        }
-        if Self::is_set(lhs) || Self::is_set(rhs) {
-            let x: *const Self = if Self::is_set(lhs) { lhs } else { rhs };
-            let y: *const Self = if Self::is_set(lhs) { rhs } else { lhs };
-            rt::local!(result_elements, SmallVector_f64_16);
-            SmallVector_f64_16::ctor(result_elements);
-            let _result_elements = rt::guard(result_elements);
-            let mut i: i32 = 0;
-            while i < Self::set_size(x) {
-                let element = Self::set_element(x, i);
-                if Self::Contains(y, element) {
-                    SmallVector_f64_16::push_back(result_elements, element);
-                }
-                i = i.wrapping_add(1);
-            }
-            if SmallVector_f64_16::empty(result_elements) {
-                return if special_values != 0 { Self::OnlySpecialValues(special_values).base } else { Type::None_() };
-            }
-            return Self::Set_16(result_elements, special_values, zone).base;
-        }
-        let result_min: f64 = rt::max(Self::min(lhs), Self::min(rhs));
-        let result_max: f64 = rt::min(Self::max(lhs), Self::max(rhs));
-        if result_min < result_max {
-            return Self::Range_u32(result_min, result_max, special_values, zone).base;
-        } else if result_min == result_max {
-            return Self::Set_initializer_list_f64_ref(
-                initializer_list_f64 { __begin_: &[result_min] as *const [f64; 1] as *const f64, __size_: 1 },
-                special_values,
-                zone,
-            )
-            .base;
-        }
-        if special_values != 0 { Self::OnlySpecialValues(special_values).base } else { Type::None_() }
-    }
-}
-
-impl Float32Type {
-    pub unsafe fn PrintTo(this: *const Self, stream: *mut ostream) {
-        let PrintSpecials = Float32Type_PrintTo_Lambda { this_: this };
+    pub unsafe fn turboshaft_PrintTo_ostream_ref_const_8ef02(this: *const Self, stream: *mut ostream) {
+        let PrintSpecials = FloatType_PrintTo_Lambda::<32> { this_: this };
         op_shl_char_traits_i8_i8_ptr(stream, c"Float32".as_ptr());
         match Self::sub_kind(this) {
-            float32_type_sub_kind::kOnlySpecialValues => {
-                Float32Type_PrintTo_Lambda::call_ostream(&raw const PrintSpecials, stream);
+            float_type_sub_kind::kOnlySpecialValues => {
+                FloatType_PrintTo_Lambda::<32>::call(&raw const PrintSpecials, stream);
             }
-            float32_type_sub_kind::kRange => {
+            float_type_sub_kind::kRange => {
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_f32(
                         op_shl_char_traits_i8_i8_ptr(
                             ostream::op_shl_f32(
                                 op_shl_char_traits_i8_i8_ptr(stream, c"[".as_ptr()),
-                                Self::range_min(this),
+                                Self::range_min::<f32>(this),
                             ),
                             c", ".as_ptr(),
                         ),
-                        Self::range_max(this),
+                        Self::range_max::<f32>(this),
                     ),
                     c"]".as_ptr(),
                 );
                 if Self::has_special_values(this) {
                     op_shl_char_traits_i8_i8_ptr(stream, c"|".as_ptr());
-                    Float32Type_PrintTo_Lambda::call_ostream(&raw const PrintSpecials, stream);
+                    FloatType_PrintTo_Lambda::<32>::call(&raw const PrintSpecials, stream);
                 }
             }
-            float32_type_sub_kind::kSet => {
+            float_type_sub_kind::kSet => {
                 op_shl_char_traits_i8_i8_ptr(stream, c"{".as_ptr());
                 let mut i: i32 = 0;
                 while i < Self::set_size(this) {
                     if i != 0 {
                         op_shl_char_traits_i8_i8_ptr(stream, c", ".as_ptr());
                     }
-                    ostream::op_shl_f32(stream, Self::set_element(this, i));
+                    ostream::op_shl_f32(stream, Self::set_element::<f32>(this, i));
                     i = i.wrapping_add(1);
                 }
                 if Self::has_special_values(this) {
                     op_shl_char_traits_i8_i8_ptr(stream, c"}|".as_ptr());
-                    Float32Type_PrintTo_Lambda::call_ostream(&raw const PrintSpecials, stream);
+                    FloatType_PrintTo_Lambda::<32>::call(&raw const PrintSpecials, stream);
                 } else {
                     op_shl_char_traits_i8_i8_ptr(stream, c"}".as_ptr());
                 }
@@ -1461,106 +1629,18 @@ impl Float32Type {
             _ => {}
         }
     }
-}
 
-impl Float64Type {
-    pub unsafe fn PrintTo(this: *const Self, stream: *mut ostream) {
-        let PrintSpecials = Float64Type_PrintTo_Lambda { this_: this };
-        op_shl_char_traits_i8_i8_ptr(stream, c"Float64".as_ptr());
-        match Self::sub_kind(this) {
-            float64_type_sub_kind::kOnlySpecialValues => {
-                Float64Type_PrintTo_Lambda::call_ostream(&raw const PrintSpecials, stream);
-            }
-            float64_type_sub_kind::kRange => {
-                op_shl_char_traits_i8_i8_ptr(
-                    ostream::op_shl_f64(
-                        op_shl_char_traits_i8_i8_ptr(
-                            ostream::op_shl_f64(
-                                op_shl_char_traits_i8_i8_ptr(stream, c"[".as_ptr()),
-                                Self::range_min(this),
-                            ),
-                            c", ".as_ptr(),
-                        ),
-                        Self::range_max(this),
-                    ),
-                    c"]".as_ptr(),
-                );
-                if Self::has_special_values(this) {
-                    op_shl_char_traits_i8_i8_ptr(stream, c"|".as_ptr());
-                    Float64Type_PrintTo_Lambda::call_ostream(&raw const PrintSpecials, stream);
-                }
-            }
-            float64_type_sub_kind::kSet => {
-                op_shl_char_traits_i8_i8_ptr(stream, c"{".as_ptr());
-                let mut i: i32 = 0;
-                while i < Self::set_size(this) {
-                    if i != 0 {
-                        op_shl_char_traits_i8_i8_ptr(stream, c", ".as_ptr());
-                    }
-                    ostream::op_shl_f64(stream, Self::set_element(this, i));
-                    i = i.wrapping_add(1);
-                }
-                if Self::has_special_values(this) {
-                    op_shl_char_traits_i8_i8_ptr(stream, c"}|".as_ptr());
-                    Float64Type_PrintTo_Lambda::call_ostream(&raw const PrintSpecials, stream);
-                } else {
-                    op_shl_char_traits_i8_i8_ptr(stream, c"}".as_ptr());
-                }
-            }
-            _ => {}
-        }
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Float64Type_PrintTo_Lambda {
-    pub this_: *const Float64Type,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Float32Type_PrintTo_Lambda {
-    pub this_: *const Float32Type,
-}
-
-impl Float32Type_PrintTo_Lambda {
-    #[inline]
-    pub unsafe fn call_ostream(this: *const Self, stream: *mut ostream) {
-        if Float32Type::has_nan((*this).this_) {
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_char_traits_i8_i8_ptr(stream, c"NaN".as_ptr()),
-                if Float32Type::has_minus_zero((*this).this_) { c"|MinusZero".as_ptr() } else { rt::EMPTY.as_ptr() },
-            );
-        } else {
-            op_shl_char_traits_i8_i8_ptr(stream, c"MinusZero".as_ptr());
-        }
-    }
-}
-
-impl Float64Type_PrintTo_Lambda {
-    #[inline]
-    pub unsafe fn call_ostream(this: *const Self, stream: *mut ostream) {
-        if Float64Type::has_nan((*this).this_) {
-            op_shl_char_traits_i8_i8_ptr(
-                op_shl_char_traits_i8_i8_ptr(stream, c"NaN".as_ptr()),
-                if Float64Type::has_minus_zero((*this).this_) { c"|MinusZero".as_ptr() } else { rt::EMPTY.as_ptr() },
-            );
-        } else {
-            op_shl_char_traits_i8_i8_ptr(stream, c"MinusZero".as_ptr());
-        }
-    }
-}
-
-impl Float32Type {
-    pub unsafe fn AllocateOnHeap(this: *const Self, factory: *mut Factory) -> Handle_TurboshaftType {
+    pub unsafe fn turboshaft_AllocateOnHeap_Factory_ptr_const_a5985(
+        this: *const Self,
+        factory: *mut Factory,
+    ) -> Handle<TurboshaftType> {
         let mut min: f32 = 0.0;
         let mut max: f32 = 0.0;
         let padding: u32 = 0;
         if Self::is_only_special_values(this) {
             min = f32::INFINITY;
             max = -f32::INFINITY;
-            Handle_TurboshaftType::new_TurboshaftFloat64RangeType(Factory::NewTurboshaftFloat64RangeType(
+            Handle::<TurboshaftType>::new_T_172::<TurboshaftFloat64RangeType>(Factory::NewTurboshaftFloat64RangeType(
                 factory,
                 Self::special_values(this),
                 padding,
@@ -1571,9 +1651,9 @@ impl Float32Type {
         } else if Self::is_range(this) {
             tuple_f32_ref_f32_ref::op_assign_f32_f32_0(
                 &mut tie_f32_f32(&raw mut min, &raw mut max),
-                &mut Self::minmax(this),
+                &mut Self::turboshaft_minmax_const_fac19(this),
             );
-            Handle_TurboshaftType::new_TurboshaftFloat64RangeType(Factory::NewTurboshaftFloat64RangeType(
+            Handle::<TurboshaftType>::new_T_172::<TurboshaftFloat64RangeType>(Factory::NewTurboshaftFloat64RangeType(
                 factory,
                 Self::special_values(this),
                 padding,
@@ -1591,26 +1671,500 @@ impl Float32Type {
             let mut i: i32 = 0;
             while i < Self::set_size(this) {
                 TurboshaftFloat64SetType::set_elements(
-                    result.op_arrow().op_arrow(),
+                    result.internal_op_arrow_const_e867b().op_arrow(),
                     i,
-                    Self::set_element(this, i) as f64,
+                    Self::set_element::<f32>(this, i) as f64,
                 );
                 i = i.wrapping_add(1);
             }
-            Handle_TurboshaftType::new_TurboshaftFloat64SetType(result)
+            Handle::<TurboshaftType>::new_T_172::<TurboshaftFloat64SetType>(result)
         }
     }
+
+    #[inline]
+    pub unsafe fn turboshaft_Any_u32_8dcbf(special_values: u32) -> Self {
+        Self::Range_u32(-f32::INFINITY, f32::INFINITY, special_values, std::ptr::null_mut::<Zone>())
+    }
+
+    #[inline]
+    pub unsafe fn Range(min: f32, max: f32, zone: *mut Zone) -> Self {
+        Self::Range_u32(min, max, kNoSpecialValues, zone)
+    }
+
+    #[inline]
+    pub unsafe fn Range_u32(mut min: f32, mut max: f32, mut special_values: u32, zone: *mut Zone) -> Self {
+        special_values |= Self::IdentifyMinusZero(&raw mut min);
+        special_values |= Self::IdentifyMinusZero(&raw mut max);
+        if min == max {
+            return Self::Set_initializer_list_f32_ref(
+                initializer_list::<f32> { __begin_: &[min] as *const [f32; 1] as *const f32, __size_: 1 },
+                special_values,
+                zone,
+            );
+        }
+        {
+            let mut t_2 = rt::room!(Payload_Range<f32>);
+            {
+                rt::local!(v_1, Self);
+                Self::ctor::<Payload_Range<f32>, { Self::turboshaft_KIND_e2278 }>(
+                    v_1,
+                    float_type_sub_kind::kRange,
+                    0,
+                    special_values,
+                    {
+                        t_2 = Payload_Range::<f32> { min, max };
+                        &raw const t_2
+                    },
+                );
+                *v_1
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn Set_16(elements: *const SmallVector_f32_16, special_values: u32, zone: *mut Zone) -> Self {
+        Self::Set_Vector_const_f32(base_VectorOf_T_256_63da7::<f32, 16, 64>(elements), special_values, zone)
+    }
+
+    #[inline]
+    pub unsafe fn Set_initializer_list_f32_ref(
+        elements: initializer_list<f32>,
+        special_values: u32,
+        zone: *mut Zone,
+    ) -> Self {
+        Self::Set_Vector_const_f32(VectorOf_265::<f32>(elements), special_values, zone)
+    }
+
+    #[inline]
+    pub unsafe fn Set(elements: *const vector_f32, zone: *mut Zone) -> Self {
+        Self::Set_u32(elements, kNoSpecialValues, zone)
+    }
+
+    #[inline]
+    pub unsafe fn Set_u32(elements: *const vector_f32, special_values: u32, zone: *mut Zone) -> Self {
+        Self::Set_Vector_const_f32(base_VectorOf_T_256_0bc23::<f32>(elements), special_values, zone)
+    }
+
+    #[inline]
+    pub unsafe fn Set_Vector_const_f32(
+        elements: base_Vector_d161b<f32>,
+        mut special_values: u32,
+        zone: *mut Zone,
+    ) -> Self {
+        if elements.size() <= turboshaft_kMaxInlineSetSize_db271 as usize {
+            // Use inline storage.
+            let mut p = rt::room!(Payload_InlineSet<f32>);
+            p.elements[0] = *elements.op_index(0);
+            special_values |= Self::IdentifyMinusZero(&raw mut p.elements[0]);
+            if elements.size() > 1 {
+                p.elements[1] = *elements.op_index(1);
+                special_values |= Self::IdentifyMinusZero(&raw mut p.elements[1]);
+            }
+            {
+                rt::local!(v_1, Self);
+                Self::ctor::<Payload_InlineSet<f32>, { Self::turboshaft_KIND_e2278 }>(
+                    v_1,
+                    float_type_sub_kind::kSet,
+                    elements.size() as u8,
+                    special_values,
+                    &raw const p,
+                );
+                *v_1
+            }
+        } else {
+            // Allocate storage in the zone.
+            let mut p = rt::room!(Payload_OutlineSet<f32>);
+            p.array = Zone::AllocateArray::<f32>(zone, elements.size());
+            for i in 0..elements.size() {
+                *p.array.add(i) = *elements.op_index(i);
+                special_values |= Self::IdentifyMinusZero(p.array.add(i));
+            }
+            {
+                rt::local!(v_2, Self);
+                Self::ctor::<Payload_OutlineSet<f32>, { Self::turboshaft_KIND_e2278 }>(
+                    v_2,
+                    float_type_sub_kind::kSet,
+                    elements.size() as u8,
+                    special_values,
+                    &raw const p,
+                );
+                *v_2
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn Constant(constant: f32) -> Self {
+        Self::Set_initializer_list_f32_ref(
+            initializer_list::<f32> { __begin_: &[constant] as *const [f32; 1] as *const f32, __size_: 1 },
+            0,
+            std::ptr::null_mut::<Zone>(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_is_any_const_5e3a1(this: *const Self) -> bool {
+        Self::is_range(this)
+            && Self::range_min::<f32>(this) == -f32::INFINITY
+            && Self::range_max::<f32>(this) == f32::INFINITY
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_min_const_d994f(this: *const Self) -> f32 {
+        match Self::sub_kind(this) {
+            float_type_sub_kind::kOnlySpecialValues => {
+                if Self::has_minus_zero(this) {
+                    return -0.0f64 as f32;
+                }
+                return nan_v_32;
+            }
+            float_type_sub_kind::kRange => {
+                if Self::has_minus_zero(this) {
+                    return rt::min(-0.0f64 as f32, Self::range_min::<f32>(this));
+                }
+                return Self::range_min::<f32>(this);
+            }
+            float_type_sub_kind::kSet => {
+                if Self::has_minus_zero(this) {
+                    return rt::min(-0.0f64 as f32, Self::set_element::<f32>(this, 0));
+                }
+                return Self::set_element::<f32>(this, 0);
+            }
+            _ => {}
+        }
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_max_const_fb7b5(this: *const Self) -> f32 {
+        match Self::sub_kind(this) {
+            float_type_sub_kind::kOnlySpecialValues => {
+                if Self::has_minus_zero(this) {
+                    return -0.0f64 as f32;
+                }
+                return nan_v_32;
+            }
+            float_type_sub_kind::kRange => {
+                if Self::has_minus_zero(this) {
+                    return rt::max(-0.0f64 as f32, Self::range_max::<f32>(this));
+                }
+                return Self::range_max::<f32>(this);
+            }
+            float_type_sub_kind::kSet => {
+                if Self::has_minus_zero(this) {
+                    return rt::max(
+                        -0.0f64 as f32,
+                        Self::set_element::<f32>(this, Self::set_size(this).wrapping_sub(1)),
+                    );
+                }
+                return Self::set_element::<f32>(this, Self::set_size(this).wrapping_sub(1));
+            }
+            _ => {}
+        }
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_minmax_const_fac19(this: *const Self) -> pair<f32, f32> {
+        pair::<f32, f32>::__Cr_new_T_T_155_a811d(
+            Self::turboshaft_min_const_d994f(this),
+            Self::turboshaft_max_const_fb7b5(this),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_try_get_constant_const_dae0f(this: *const Self) -> __Cr_optional_15d95<f32> {
+        if !Self::is_constant(this) {
+            return __Cr_optional_15d95::<f32>::__Cr_new_nullopt_t_29bda(nullopt);
+        }
+        __Cr_optional_15d95::<f32>::__Cr_new_T_389_124fd(Self::set_element::<f32>(this, 0))
+    }
+
+    #[inline]
+    pub unsafe fn is_constant_f32(this: *const Self, value: f32) -> bool {
+        if isnan(value) {
+            return Self::is_only_nan(this);
+        }
+        if IsMinusZero(value as f64) {
+            return Self::is_only_minus_zero(this);
+        }
+        let mut c = Self::turboshaft_try_get_constant_const_dae0f(this);
+        if c.__Cr_to_bool_const_b2e93() {
+            return *__Cr_optional_15d95::<f32>::__Cr_op_deref_67575(&raw mut c) == value;
+        }
+        false
+    }
+
+    // This helper turns a -0 into a 0 in {value} and returns the
+    // Special::kMinusZero flag in that case. Otherwise the {value} is unchanged
+    // and Special::kNoSpecialValues is returned.
+    #[inline]
+    pub unsafe fn IdentifyMinusZero(value: *mut f32) -> u32 {
+        if is_minus_zero_f32(*value) {
+            *value = 0.0;
+            return kMinusZero;
+        }
+        kNoSpecialValues
+    }
+
+    pub const turboshaft_KIND_e2278: Type_Kind = type_kind::kFloat32;
 }
 
-impl Float64Type {
-    pub unsafe fn AllocateOnHeap(this: *const Self, factory: *mut Factory) -> Handle_TurboshaftType {
+impl FloatType<64> {
+    pub unsafe fn Contains_f64(this: *const Self, value: f64) -> bool {
+        if IsMinusZero(value) {
+            return Self::has_minus_zero(this);
+        }
+        if isnan_f64(value) {
+            return Self::has_nan(this);
+        }
+        match Self::sub_kind(this) {
+            float_type_sub_kind::kOnlySpecialValues => return false,
+            float_type_sub_kind::kRange => {
+                return Self::range_min::<f64>(this) <= value && value <= Self::range_max::<f64>(this);
+            }
+            float_type_sub_kind::kSet => {
+                for i in 0..Self::set_size(this) {
+                    if Self::set_element::<f64>(this, i) == value {
+                        return true;
+                    }
+                }
+                return false;
+            }
+            _ => {}
+        }
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
+
+    pub unsafe fn Equals_Float64Type_ref(this: *const Self, other: *const Self) -> bool {
+        if Self::sub_kind(this) != Self::sub_kind(other) {
+            return false;
+        }
+        if Self::special_values(this) != Self::special_values(other) {
+            return false;
+        }
+        match Self::sub_kind(this) {
+            float_type_sub_kind::kOnlySpecialValues => return true,
+            float_type_sub_kind::kRange => {
+                return op_eq_f64_f64_f64_f64(Self::range::<f64>(this), Self::range::<f64>(other));
+            }
+            float_type_sub_kind::kSet => {
+                if Self::set_size(this) != Self::set_size(other) {
+                    return false;
+                }
+                for i in 0..Self::set_size(this) {
+                    if Self::set_element::<f64>(this, i) != Self::set_element::<f64>(other, i) {
+                        return false;
+                    }
+                }
+                return true;
+            }
+            _ => {}
+        }
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
+
+    pub unsafe fn IsSubtypeOf_Float64Type_ref(this: *const Self, other: *const Self) -> bool {
+        if (Self::special_values(this) & !Self::special_values(other)) != 0 {
+            return false;
+        }
+        match Self::sub_kind(this) {
+            float_type_sub_kind::kOnlySpecialValues => return true,
+            float_type_sub_kind::kRange => {
+                if !Self::is_range(other) {
+                    return false;
+                }
+                return Self::range_min::<f64>(other) <= Self::range_min::<f64>(this)
+                    && Self::range_max::<f64>(this) <= Self::range_max::<f64>(other);
+            }
+            float_type_sub_kind::kSet => {
+                match Self::sub_kind(other) {
+                    float_type_sub_kind::kOnlySpecialValues => return false,
+                    float_type_sub_kind::kRange => {
+                        return Self::range_min::<f64>(other) <= Self::turboshaft_min_const_00d79(this)
+                            && Self::turboshaft_max_const_08dc9(this) <= Self::range_max::<f64>(other);
+                    }
+                    float_type_sub_kind::kSet => {
+                        let mut i: i32 = 0;
+                        while i < Self::set_size(this) {
+                            if !Self::Contains_f64(other, Self::set_element::<f64>(this, i)) {
+                                return false;
+                            }
+                            i = i.wrapping_add(1);
+                        }
+                        return true;
+                    }
+                    _ => {}
+                }
+                rt::fatal!(V8_Fatal, c"unreachable code");
+            }
+            _ => {}
+        }
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
+
+    pub unsafe fn LeastUpperBound_Float64Type_ref(lhs: *const Self, rhs: *const Self, zone: *mut Zone) -> Self {
+        let special_values = Self::special_values(lhs) | Self::special_values(rhs);
+        if Self::turboshaft_is_any_const_ba60d(lhs) || Self::turboshaft_is_any_const_ba60d(rhs) {
+            return Self::turboshaft_Any_u32_09bcf(special_values);
+        }
+        let lhs_finite = Self::is_set(lhs) || Self::is_only_special_values(lhs);
+        let rhs_finite = Self::is_set(rhs) || Self::is_only_special_values(rhs);
+        if lhs_finite && rhs_finite {
+            rt::local!(result_elements, SmallVector_f64_16);
+            SmallVector_f64_16::ctor::<{ base_kInlineSize_d7631 }>(result_elements);
+            let _result_elements = rt::guard(result_elements);
+            if Self::is_set(lhs) {
+                vector_append::<f64, 128>(result_elements, Self::set_elements::<f64>(lhs));
+            }
+            if Self::is_set(rhs) {
+                vector_append::<f64, 128>(result_elements, Self::set_elements::<f64>(rhs));
+            }
+            if SmallVector_f64_16::empty(result_elements) {
+                return Self::OnlySpecialValues::<{ Self::turboshaft_KIND_275ea }>(special_values);
+            }
+            sort_SmallVector_f64_16(result_elements);
+            let it =
+                unique_f64_ptr(SmallVector_f64_16::begin(result_elements), SmallVector_f64_16::end(result_elements));
+            SmallVector_f64_16::base_pop_back_usize_7af63(
+                result_elements,
+                __Cr_distance_T_T_73_f178b::<f64>(it, SmallVector_f64_16::end(result_elements)) as usize,
+            );
+            if SmallVector_f64_16::size(result_elements) <= turboshaft_kMaxSetSize_a5b73 as usize {
+                return Self::Set_16_SmallVector_f64_16_ref(result_elements, special_values, zone);
+            }
+            return Self::Range_f64_f64_u32_Zone_ptr(
+                *SmallVector_f64_16::front(result_elements),
+                *SmallVector_f64_16::back(result_elements),
+                special_values,
+                zone,
+            );
+        } else if Self::is_only_special_values(lhs) {
+            return *Type::AsFloat_64(&Self::ReplacedSpecialValues(rhs, special_values));
+        } else if Self::is_only_special_values(rhs) {
+            return *Type::AsFloat_64(&Self::ReplacedSpecialValues(lhs, special_values));
+        }
+        // We need to construct a range.
+        let result_min: f64 = rt::min(Self::range_or_set_min::<f64>(lhs), Self::range_or_set_min::<f64>(rhs));
+        let result_max: f64 = rt::max(Self::range_or_set_max::<f64>(lhs), Self::range_or_set_max::<f64>(rhs));
+        Self::Range_f64_f64_u32_Zone_ptr(result_min, result_max, special_values, zone)
+    }
+
+    pub unsafe fn Intersect_Float64Type_ref(lhs: *const Self, rhs: *const Self, zone: *mut Zone) -> Type {
+        let special_values = Self::special_values(lhs) & Self::special_values(rhs);
+        if Self::turboshaft_is_any_const_ba60d(lhs) {
+            return Self::ReplacedSpecialValues(rhs, special_values);
+        }
+        if Self::turboshaft_is_any_const_ba60d(rhs) {
+            return Self::ReplacedSpecialValues(lhs, special_values);
+        }
+        if Self::is_only_special_values(lhs) || Self::is_only_special_values(rhs) {
+            return if special_values != 0 {
+                Self::OnlySpecialValues::<{ Self::turboshaft_KIND_275ea }>(special_values).base
+            } else {
+                Type::None_()
+            };
+        }
+        if Self::is_set(lhs) || Self::is_set(rhs) {
+            let x: *const Self = if Self::is_set(lhs) { lhs } else { rhs };
+            let y: *const Self = if Self::is_set(lhs) { rhs } else { lhs };
+            rt::local!(result_elements, SmallVector_f64_16);
+            SmallVector_f64_16::ctor::<{ base_kInlineSize_d7631 }>(result_elements);
+            let _result_elements = rt::guard(result_elements);
+            let mut i: i32 = 0;
+            while i < Self::set_size(x) {
+                let element = Self::set_element::<f64>(x, i);
+                if Self::Contains_f64(y, element) {
+                    SmallVector_f64_16::push_back(result_elements, element);
+                }
+                i = i.wrapping_add(1);
+            }
+            if SmallVector_f64_16::empty(result_elements) {
+                return if special_values != 0 {
+                    Self::OnlySpecialValues::<{ Self::turboshaft_KIND_275ea }>(special_values).base
+                } else {
+                    Type::None_()
+                };
+            }
+            return Self::Set_16_SmallVector_f64_16_ref(result_elements, special_values, zone).base;
+        }
+        let result_min: f64 = rt::max(Self::turboshaft_min_const_00d79(lhs), Self::turboshaft_min_const_00d79(rhs));
+        let result_max: f64 = rt::min(Self::turboshaft_max_const_08dc9(lhs), Self::turboshaft_max_const_08dc9(rhs));
+        if result_min < result_max {
+            return Self::Range_f64_f64_u32_Zone_ptr(result_min, result_max, special_values, zone).base;
+        } else if result_min == result_max {
+            return Self::Set_initializer_list_f64_ref(
+                initializer_list::<f64> { __begin_: &[result_min] as *const [f64; 1] as *const f64, __size_: 1 },
+                special_values,
+                zone,
+            )
+            .base;
+        }
+        if special_values != 0 {
+            Self::OnlySpecialValues::<{ Self::turboshaft_KIND_275ea }>(special_values).base
+        } else {
+            Type::None_()
+        }
+    }
+
+    pub unsafe fn turboshaft_PrintTo_ostream_ref_const_f495f(this: *const Self, stream: *mut ostream) {
+        let PrintSpecials = FloatType_PrintTo_Lambda::<64> { this_: this };
+        op_shl_char_traits_i8_i8_ptr(stream, c"Float64".as_ptr());
+        match Self::sub_kind(this) {
+            float_type_sub_kind::kOnlySpecialValues => {
+                FloatType_PrintTo_Lambda::<64>::call(&raw const PrintSpecials, stream);
+            }
+            float_type_sub_kind::kRange => {
+                op_shl_char_traits_i8_i8_ptr(
+                    ostream::op_shl_f64(
+                        op_shl_char_traits_i8_i8_ptr(
+                            ostream::op_shl_f64(
+                                op_shl_char_traits_i8_i8_ptr(stream, c"[".as_ptr()),
+                                Self::range_min::<f64>(this),
+                            ),
+                            c", ".as_ptr(),
+                        ),
+                        Self::range_max::<f64>(this),
+                    ),
+                    c"]".as_ptr(),
+                );
+                if Self::has_special_values(this) {
+                    op_shl_char_traits_i8_i8_ptr(stream, c"|".as_ptr());
+                    FloatType_PrintTo_Lambda::<64>::call(&raw const PrintSpecials, stream);
+                }
+            }
+            float_type_sub_kind::kSet => {
+                op_shl_char_traits_i8_i8_ptr(stream, c"{".as_ptr());
+                let mut i: i32 = 0;
+                while i < Self::set_size(this) {
+                    if i != 0 {
+                        op_shl_char_traits_i8_i8_ptr(stream, c", ".as_ptr());
+                    }
+                    ostream::op_shl_f64(stream, Self::set_element::<f64>(this, i));
+                    i = i.wrapping_add(1);
+                }
+                if Self::has_special_values(this) {
+                    op_shl_char_traits_i8_i8_ptr(stream, c"}|".as_ptr());
+                    FloatType_PrintTo_Lambda::<64>::call(&raw const PrintSpecials, stream);
+                } else {
+                    op_shl_char_traits_i8_i8_ptr(stream, c"}".as_ptr());
+                }
+            }
+            _ => {}
+        }
+    }
+
+    pub unsafe fn turboshaft_AllocateOnHeap_Factory_ptr_const_ddd1c(
+        this: *const Self,
+        factory: *mut Factory,
+    ) -> Handle<TurboshaftType> {
         let mut min = 0.0f32 as f64;
         let mut max = 0.0f32 as f64;
         let padding: u32 = 0;
         if Self::is_only_special_values(this) {
             min = f64::INFINITY;
             max = -f64::INFINITY;
-            Handle_TurboshaftType::new_TurboshaftFloat64RangeType(Factory::NewTurboshaftFloat64RangeType(
+            Handle::<TurboshaftType>::new_T_172::<TurboshaftFloat64RangeType>(Factory::NewTurboshaftFloat64RangeType(
                 factory,
                 Self::special_values(this),
                 padding,
@@ -1621,9 +2175,9 @@ impl Float64Type {
         } else if Self::is_range(this) {
             tuple_f64_ref_f64_ref::op_assign_f64_f64_0(
                 &mut tie_f64_f64(&raw mut min, &raw mut max),
-                &mut Self::minmax(this),
+                &mut Self::turboshaft_minmax_const_c4a08(this),
             );
-            Handle_TurboshaftType::new_TurboshaftFloat64RangeType(Factory::NewTurboshaftFloat64RangeType(
+            Handle::<TurboshaftType>::new_T_172::<TurboshaftFloat64RangeType>(Factory::NewTurboshaftFloat64RangeType(
                 factory,
                 Self::special_values(this),
                 padding,
@@ -1640,10 +2194,257 @@ impl Float64Type {
             );
             let mut i: i32 = 0;
             while i < Self::set_size(this) {
-                TurboshaftFloat64SetType::set_elements(result.op_arrow().op_arrow(), i, Self::set_element(this, i));
+                TurboshaftFloat64SetType::set_elements(
+                    result.internal_op_arrow_const_e867b().op_arrow(),
+                    i,
+                    Self::set_element::<f64>(this, i),
+                );
                 i = i.wrapping_add(1);
             }
-            Handle_TurboshaftType::new_TurboshaftFloat64SetType(result)
+            Handle::<TurboshaftType>::new_T_172::<TurboshaftFloat64SetType>(result)
+        }
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_Any_u32_09bcf(special_values: u32) -> Self {
+        Self::Range_f64_f64_u32_Zone_ptr(-f64::INFINITY, f64::INFINITY, special_values, std::ptr::null_mut::<Zone>())
+    }
+
+    #[inline]
+    pub unsafe fn Range_f64_f64_Zone_ptr(min: f64, max: f64, zone: *mut Zone) -> Self {
+        Self::Range_f64_f64_u32_Zone_ptr(min, max, kNoSpecialValues, zone)
+    }
+
+    #[inline]
+    pub unsafe fn Range_f64_f64_u32_Zone_ptr(
+        mut min: f64,
+        mut max: f64,
+        mut special_values: u32,
+        zone: *mut Zone,
+    ) -> Self {
+        special_values |= Self::IdentifyMinusZero_f64_ref(&raw mut min);
+        special_values |= Self::IdentifyMinusZero_f64_ref(&raw mut max);
+        if min == max {
+            return Self::Set_initializer_list_f64_ref(
+                initializer_list::<f64> { __begin_: &[min] as *const [f64; 1] as *const f64, __size_: 1 },
+                special_values,
+                zone,
+            );
+        }
+        Self::new::<Payload_Range<f64>>(
+            float_type_sub_kind::kRange,
+            0,
+            special_values,
+            &Payload_Range::<f64> { min, max },
+        )
+    }
+
+    #[inline]
+    pub unsafe fn Set_16_SmallVector_f64_16_ref(
+        elements: *const SmallVector_f64_16,
+        special_values: u32,
+        zone: *mut Zone,
+    ) -> Self {
+        Self::Set_Vector_const_f64(base_VectorOf_T_256_63da7::<f64, 16, 128>(elements), special_values, zone)
+    }
+
+    #[inline]
+    pub unsafe fn Set_initializer_list_f64_ref(
+        elements: initializer_list<f64>,
+        special_values: u32,
+        zone: *mut Zone,
+    ) -> Self {
+        Self::Set_Vector_const_f64(VectorOf_265::<f64>(elements), special_values, zone)
+    }
+
+    #[inline]
+    pub unsafe fn Set_vector_f64_ref_Zone_ptr(elements: *const vector_f64, zone: *mut Zone) -> Self {
+        Self::Set_vector_f64_ref_u32_Zone_ptr(elements, kNoSpecialValues, zone)
+    }
+
+    #[inline]
+    pub unsafe fn Set_vector_f64_ref_u32_Zone_ptr(
+        elements: *const vector_f64,
+        special_values: u32,
+        zone: *mut Zone,
+    ) -> Self {
+        Self::Set_Vector_const_f64(base_VectorOf_T_256_0bc23::<f64>(elements), special_values, zone)
+    }
+
+    #[inline]
+    pub unsafe fn Set_Vector_const_f64(
+        elements: base_Vector_d161b<f64>,
+        mut special_values: u32,
+        zone: *mut Zone,
+    ) -> Self {
+        if elements.size() <= turboshaft_kMaxInlineSetSize_db271 as usize {
+            // Use inline storage.
+            let mut p = rt::room!(Payload_InlineSet<f64>);
+            p.elements[0] = *elements.op_index(0);
+            special_values |= Self::IdentifyMinusZero_f64_ref(&raw mut p.elements[0]);
+            if elements.size() > 1 {
+                p.elements[1] = *elements.op_index(1);
+                special_values |= Self::IdentifyMinusZero_f64_ref(&raw mut p.elements[1]);
+            }
+            Self::new::<Payload_InlineSet<f64>>(
+                float_type_sub_kind::kSet,
+                elements.size() as u8,
+                special_values,
+                &raw const p,
+            )
+        } else {
+            // Allocate storage in the zone.
+            let mut p = rt::room!(Payload_OutlineSet<f64>);
+            p.array = Zone::AllocateArray::<f64>(zone, elements.size());
+            for i in 0..elements.size() {
+                *p.array.add(i) = *elements.op_index(i);
+                special_values |= Self::IdentifyMinusZero_f64_ref(p.array.add(i));
+            }
+            {
+                rt::local!(v_1, Self);
+                Self::ctor::<Payload_OutlineSet<f64>, { Self::turboshaft_KIND_275ea }>(
+                    v_1,
+                    float_type_sub_kind::kSet,
+                    elements.size() as u8,
+                    special_values,
+                    &raw const p,
+                );
+                *v_1
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn Constant_f64(constant: f64) -> Self {
+        Self::Set_initializer_list_f64_ref(
+            initializer_list::<f64> { __begin_: &[constant] as *const [f64; 1] as *const f64, __size_: 1 },
+            0,
+            std::ptr::null_mut::<Zone>(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_is_any_const_ba60d(this: *const Self) -> bool {
+        Self::is_range(this)
+            && Self::range_min::<f64>(this) == -f64::INFINITY
+            && Self::range_max::<f64>(this) == f64::INFINITY
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_min_const_00d79(this: *const Self) -> f64 {
+        match Self::sub_kind(this) {
+            float_type_sub_kind::kOnlySpecialValues => {
+                if Self::has_minus_zero(this) {
+                    return -0.0;
+                }
+                return nan_v_64;
+            }
+            float_type_sub_kind::kRange => {
+                if Self::has_minus_zero(this) {
+                    return rt::min(-0.0f64, Self::range_min::<f64>(this));
+                }
+                return Self::range_min::<f64>(this);
+            }
+            float_type_sub_kind::kSet => {
+                if Self::has_minus_zero(this) {
+                    return rt::min(-0.0f64, Self::set_element::<f64>(this, 0));
+                }
+                return Self::set_element::<f64>(this, 0);
+            }
+            _ => {}
+        }
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_max_const_08dc9(this: *const Self) -> f64 {
+        match Self::sub_kind(this) {
+            float_type_sub_kind::kOnlySpecialValues => {
+                if Self::has_minus_zero(this) {
+                    return -0.0;
+                }
+                return nan_v_64;
+            }
+            float_type_sub_kind::kRange => {
+                if Self::has_minus_zero(this) {
+                    return rt::max(-0.0f64, Self::range_max::<f64>(this));
+                }
+                return Self::range_max::<f64>(this);
+            }
+            float_type_sub_kind::kSet => {
+                if Self::has_minus_zero(this) {
+                    return rt::max(-0.0f64, Self::set_element::<f64>(this, Self::set_size(this).wrapping_sub(1)));
+                }
+                return Self::set_element::<f64>(this, Self::set_size(this).wrapping_sub(1));
+            }
+            _ => {}
+        }
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_minmax_const_c4a08(this: *const Self) -> pair<f64, f64> {
+        pair::<f64, f64>::__Cr_new_T_T_155_a811d(
+            Self::turboshaft_min_const_00d79(this),
+            Self::turboshaft_max_const_08dc9(this),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_try_get_constant_const_31d8d(this: *const Self) -> __Cr_optional_15d95<f64> {
+        if !Self::is_constant(this) {
+            return __Cr_optional_15d95::<f64>::__Cr_new_nullopt_t_d2055(nullopt);
+        }
+        __Cr_optional_15d95::<f64>::__Cr_new_T_389_124fd(Self::set_element::<f64>(this, 0))
+    }
+
+    #[inline]
+    pub unsafe fn is_constant_f64(this: *const Self, value: f64) -> bool {
+        if isnan_f64(value) {
+            return Self::is_only_nan(this);
+        }
+        if IsMinusZero(value) {
+            return Self::is_only_minus_zero(this);
+        }
+        let mut c = Self::turboshaft_try_get_constant_const_31d8d(this);
+        if c.__Cr_to_bool_const_b2e93() {
+            return *__Cr_optional_15d95::<f64>::__Cr_op_deref_67575(&raw mut c) == value;
+        }
+        false
+    }
+
+    #[inline]
+    pub unsafe fn IdentifyMinusZero_f64_ref(value: *mut f64) -> u32 {
+        if is_minus_zero_f64(*value) {
+            *value = 0.0;
+            return kMinusZero;
+        }
+        kNoSpecialValues
+    }
+
+    pub const turboshaft_KIND_275ea: Type_Kind = type_kind::kFloat64;
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FloatType_PrintTo_Lambda<const Bits: usize> {
+    pub this_: *const FloatType<Bits>,
+}
+
+impl<const Bits: usize> FloatType_PrintTo_Lambda<Bits> {
+    #[inline]
+    pub unsafe fn call(this: *const Self, stream: *mut ostream) {
+        if FloatType::<Bits>::has_nan((*this).this_) {
+            op_shl_char_traits_i8_i8_ptr(
+                op_shl_char_traits_i8_i8_ptr(stream, c"NaN".as_ptr()),
+                if FloatType::<Bits>::has_minus_zero((*this).this_) {
+                    c"|MinusZero".as_ptr()
+                } else {
+                    rt::EMPTY.as_ptr()
+                },
+            );
+        } else {
+            op_shl_char_traits_i8_i8_ptr(stream, c"MinusZero".as_ptr());
         }
     }
 }
@@ -1682,8 +2483,8 @@ impl TupleType {
         if Self::size(lhs) != Self::size(rhs) {
             return Type::Any();
         }
-        let mut p = rt::room!(Payload_OutlineSet_Type);
-        p.array = Zone::internal_AllocateArray_Type_Type_array_usize_115_02b55(zone, Self::size(lhs) as usize);
+        let mut p = rt::room!(Payload_OutlineSet<Type>);
+        p.array = Zone::AllocateArray::<Type>(zone, Self::size(lhs) as usize);
         let mut i: i32 = 0;
         while i < Self::size(lhs) {
             *p.array.offset(i as isize) = Type::LeastUpperBound(Self::element(lhs, i), Self::element(rhs, i), zone);
@@ -1752,84 +2553,21 @@ pub struct Payload_Empty {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Payload_Range_f64 {
-    pub min: f64,
-    pub max: f64,
+pub struct Payload_Range<T> {
+    pub min: T,
+    pub max: T,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Payload_Range_f32 {
-    pub min: f32,
-    pub max: f32,
+pub struct Payload_InlineSet<T> {
+    pub elements: [T; 2],
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Payload_Range_u32 {
-    pub min: u32,
-    pub max: u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Payload_Range_usize {
-    pub min: usize,
-    pub max: usize,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Payload_InlineSet_f64 {
-    pub elements: [f64; 2],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Payload_InlineSet_f32 {
-    pub elements: [f32; 2],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Payload_InlineSet_u32 {
-    pub elements: [u32; 2],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Payload_InlineSet_usize {
-    pub elements: [usize; 2],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Payload_OutlineSet_f64 {
-    pub array: *mut f64,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Payload_OutlineSet_f32 {
-    pub array: *mut f32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Payload_OutlineSet_u32 {
-    pub array: *mut u32,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Payload_OutlineSet_usize {
-    pub array: *mut usize,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Payload_OutlineSet_Type {
-    pub array: *mut Type,
+pub struct Payload_OutlineSet<T> {
+    pub array: *mut T,
 }
 
 pub unsafe fn next_smaller_f64(v: f64) -> f64 { nextafter(v, -f64::INFINITY) }
@@ -1944,16 +2682,16 @@ impl Type {
     pub unsafe fn IsAny(this: *const Self) -> bool { *(*this).kind_() == type_kind::kAny }
 
     #[inline]
-    pub unsafe fn AsWord_32(this: *const Self) -> *const Word32Type { Self::AsWord32(this) }
+    pub unsafe fn AsWord_32(this: *const Self) -> *const WordType<32> { Self::AsWord32(this) }
 
     #[inline]
-    pub unsafe fn AsWord_64(this: *const Self) -> *const Word64Type { Self::AsWord64(this) }
+    pub unsafe fn AsWord_64(this: *const Self) -> *const WordType<64> { Self::AsWord64(this) }
 
     #[inline]
-    pub unsafe fn AsFloat_32(this: *const Self) -> *const Float32Type { Self::AsFloat32(this) }
+    pub unsafe fn AsFloat_32(this: *const Self) -> *const FloatType<32> { Self::AsFloat32(this) }
 
     #[inline]
-    pub unsafe fn AsFloat_64(this: *const Self) -> *const Float64Type { Self::AsFloat64(this) }
+    pub unsafe fn AsFloat_64(this: *const Self) -> *const FloatType<64> { Self::AsFloat64(this) }
 
     #[inline]
     pub unsafe fn ToString(ret: *mut string, this: *const Self) {
@@ -1992,13 +2730,13 @@ impl Type {
     }
 
     #[inline]
-    pub unsafe fn new_Payload_InlineSet_f64(
+    pub unsafe fn new<Payload: Copy>(
         kind: Type_Kind,
         sub_kind: u8,
         set_size: u8,
         bitfield: u32,
         reserved: u8,
-        payload: *const Payload_InlineSet_f64,
+        payload: *const Payload,
     ) -> Self {
         let mut this = Self { header_: 0, payload_: rt::room!([usize; 2]) };
         *this.kind_() = kind;
@@ -2009,20 +2747,20 @@ impl Type {
         rt::memcpy_inline(
             &raw mut this.payload_[0] as *mut rt::c_void,
             payload as *const rt::c_void,
-            size_of::<Payload_InlineSet_f64>(),
+            size_of::<Payload>(),
         );
         this
     }
 
     #[inline]
-    pub unsafe fn ctor_Payload_InlineSet_f32(
+    pub unsafe fn ctor_Kind_u8_u8_u32_u8_T_282<Payload: Copy>(
         this: *mut Self,
         kind: Type_Kind,
         sub_kind: u8,
         set_size: u8,
         bitfield: u32,
         reserved: u8,
-        payload: *const Payload_InlineSet_f32,
+        payload: *const Payload,
     ) {
         *(*this).kind_() = kind;
         *(*this).sub_kind_() = sub_kind;
@@ -2031,328 +2769,15 @@ impl Type {
         *(*this).bitfield_() = bitfield;
         (*this).payload_[0] = (payload as *const usize).read_unaligned();
         rt::memset_inline(
-            (&raw mut (*this).payload_[0] as *mut u8).add(size_of::<Payload_InlineSet_f32>()) as *mut rt::c_void,
+            (&raw mut (*this).payload_[0] as *mut u8).add(size_of::<Payload>()) as *mut rt::c_void,
             0i32,
-            size_of::<[usize; 2]>() - size_of::<Payload_InlineSet_f32>(),
+            size_of::<[usize; 2]>() - size_of::<Payload>(),
         );
     }
 
     #[inline]
-    pub unsafe fn ctor_Payload_InlineSet_u32(
-        this: *mut Self,
-        kind: Type_Kind,
-        sub_kind: u8,
-        set_size: u8,
-        bitfield: u32,
-        reserved: u8,
-        payload: *const Payload_InlineSet_u32,
-    ) {
-        *(*this).kind_() = kind;
-        *(*this).sub_kind_() = sub_kind;
-        *(*this).set_size_() = set_size;
-        *(*this).reserved_() = reserved;
-        *(*this).bitfield_() = bitfield;
-        (*this).payload_[0] = (payload as *const usize).read_unaligned();
-        rt::memset_inline(
-            (&raw mut (*this).payload_[0] as *mut u8).add(size_of::<Payload_InlineSet_u32>()) as *mut rt::c_void,
-            0i32,
-            size_of::<[usize; 2]>() - size_of::<Payload_InlineSet_u32>(),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn new_Payload_InlineSet_usize(
-        kind: Type_Kind,
-        sub_kind: u8,
-        set_size: u8,
-        bitfield: u32,
-        reserved: u8,
-        payload: *const Payload_InlineSet_usize,
-    ) -> Self {
-        let mut this = Self { header_: 0, payload_: rt::room!([usize; 2]) };
-        *this.kind_() = kind;
-        *this.sub_kind_() = sub_kind;
-        *this.set_size_() = set_size;
-        *this.reserved_() = reserved;
-        *this.bitfield_() = bitfield;
-        rt::memcpy_inline(
-            &raw mut this.payload_[0] as *mut rt::c_void,
-            payload as *const rt::c_void,
-            size_of::<Payload_InlineSet_usize>(),
-        );
-        this
-    }
-
-    #[inline]
-    pub unsafe fn ctor_Payload_OutlineSet_f64(
-        this: *mut Self,
-        kind: Type_Kind,
-        sub_kind: u8,
-        set_size: u8,
-        bitfield: u32,
-        reserved: u8,
-        payload: *const Payload_OutlineSet_f64,
-    ) {
-        *(*this).kind_() = kind;
-        *(*this).sub_kind_() = sub_kind;
-        *(*this).set_size_() = set_size;
-        *(*this).reserved_() = reserved;
-        *(*this).bitfield_() = bitfield;
-        (*this).payload_[0] = (payload as *const usize).read_unaligned();
-        rt::memset_inline(
-            (&raw mut (*this).payload_[0] as *mut u8).add(size_of::<Payload_OutlineSet_f64>()) as *mut rt::c_void,
-            0i32,
-            size_of::<[usize; 2]>() - size_of::<Payload_OutlineSet_f64>(),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn ctor_Payload_OutlineSet_f32(
-        this: *mut Self,
-        kind: Type_Kind,
-        sub_kind: u8,
-        set_size: u8,
-        bitfield: u32,
-        reserved: u8,
-        payload: *const Payload_OutlineSet_f32,
-    ) {
-        *(*this).kind_() = kind;
-        *(*this).sub_kind_() = sub_kind;
-        *(*this).set_size_() = set_size;
-        *(*this).reserved_() = reserved;
-        *(*this).bitfield_() = bitfield;
-        (*this).payload_[0] = (payload as *const usize).read_unaligned();
-        rt::memset_inline(
-            (&raw mut (*this).payload_[0] as *mut u8).add(size_of::<Payload_OutlineSet_f32>()) as *mut rt::c_void,
-            0i32,
-            size_of::<[usize; 2]>() - size_of::<Payload_OutlineSet_f32>(),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn ctor_Payload_OutlineSet_u32(
-        this: *mut Self,
-        kind: Type_Kind,
-        sub_kind: u8,
-        set_size: u8,
-        bitfield: u32,
-        reserved: u8,
-        payload: *const Payload_OutlineSet_u32,
-    ) {
-        *(*this).kind_() = kind;
-        *(*this).sub_kind_() = sub_kind;
-        *(*this).set_size_() = set_size;
-        *(*this).reserved_() = reserved;
-        *(*this).bitfield_() = bitfield;
-        (*this).payload_[0] = (payload as *const usize).read_unaligned();
-        rt::memset_inline(
-            (&raw mut (*this).payload_[0] as *mut u8).add(size_of::<Payload_OutlineSet_u32>()) as *mut rt::c_void,
-            0i32,
-            size_of::<[usize; 2]>() - size_of::<Payload_OutlineSet_u32>(),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn ctor_Payload_OutlineSet_usize(
-        this: *mut Self,
-        kind: Type_Kind,
-        sub_kind: u8,
-        set_size: u8,
-        bitfield: u32,
-        reserved: u8,
-        payload: *const Payload_OutlineSet_usize,
-    ) {
-        *(*this).kind_() = kind;
-        *(*this).sub_kind_() = sub_kind;
-        *(*this).set_size_() = set_size;
-        *(*this).reserved_() = reserved;
-        *(*this).bitfield_() = bitfield;
-        (*this).payload_[0] = (payload as *const usize).read_unaligned();
-        rt::memset_inline(
-            (&raw mut (*this).payload_[0] as *mut u8).add(size_of::<Payload_OutlineSet_usize>()) as *mut rt::c_void,
-            0i32,
-            size_of::<[usize; 2]>() - size_of::<Payload_OutlineSet_usize>(),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn ctor_Payload_OutlineSet_Type(
-        this: *mut Self,
-        kind: Type_Kind,
-        sub_kind: u8,
-        set_size: u8,
-        bitfield: u32,
-        reserved: u8,
-        payload: *const Payload_OutlineSet_Type,
-    ) {
-        *(*this).kind_() = kind;
-        *(*this).sub_kind_() = sub_kind;
-        *(*this).set_size_() = set_size;
-        *(*this).reserved_() = reserved;
-        *(*this).bitfield_() = bitfield;
-        (*this).payload_[0] = (payload as *const usize).read_unaligned();
-        rt::memset_inline(
-            (&raw mut (*this).payload_[0] as *mut u8).add(size_of::<Payload_OutlineSet_Type>()) as *mut rt::c_void,
-            0i32,
-            size_of::<[usize; 2]>() - size_of::<Payload_OutlineSet_Type>(),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn new_Payload_Range_f64(
-        kind: Type_Kind,
-        sub_kind: u8,
-        set_size: u8,
-        bitfield: u32,
-        reserved: u8,
-        payload: *const Payload_Range_f64,
-    ) -> Self {
-        let mut this = Self { header_: 0, payload_: rt::room!([usize; 2]) };
-        *this.kind_() = kind;
-        *this.sub_kind_() = sub_kind;
-        *this.set_size_() = set_size;
-        *this.reserved_() = reserved;
-        *this.bitfield_() = bitfield;
-        rt::memcpy_inline(
-            &raw mut this.payload_[0] as *mut rt::c_void,
-            payload as *const rt::c_void,
-            size_of::<Payload_Range_f64>(),
-        );
-        this
-    }
-
-    #[inline]
-    pub unsafe fn ctor_Payload_Range_f32(
-        this: *mut Self,
-        kind: Type_Kind,
-        sub_kind: u8,
-        set_size: u8,
-        bitfield: u32,
-        reserved: u8,
-        payload: *const Payload_Range_f32,
-    ) {
-        *(*this).kind_() = kind;
-        *(*this).sub_kind_() = sub_kind;
-        *(*this).set_size_() = set_size;
-        *(*this).reserved_() = reserved;
-        *(*this).bitfield_() = bitfield;
-        (*this).payload_[0] = (payload as *const usize).read_unaligned();
-        rt::memset_inline(
-            (&raw mut (*this).payload_[0] as *mut u8).add(size_of::<Payload_Range_f32>()) as *mut rt::c_void,
-            0i32,
-            size_of::<[usize; 2]>() - size_of::<Payload_Range_f32>(),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn ctor_Payload_Range_u32(
-        this: *mut Self,
-        kind: Type_Kind,
-        sub_kind: u8,
-        set_size: u8,
-        bitfield: u32,
-        reserved: u8,
-        payload: *const Payload_Range_u32,
-    ) {
-        *(*this).kind_() = kind;
-        *(*this).sub_kind_() = sub_kind;
-        *(*this).set_size_() = set_size;
-        *(*this).reserved_() = reserved;
-        *(*this).bitfield_() = bitfield;
-        (*this).payload_[0] = (payload as *const usize).read_unaligned();
-        rt::memset_inline(
-            (&raw mut (*this).payload_[0] as *mut u8).add(size_of::<Payload_Range_u32>()) as *mut rt::c_void,
-            0i32,
-            size_of::<[usize; 2]>() - size_of::<Payload_Range_u32>(),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn new_Payload_Range_usize(
-        kind: Type_Kind,
-        sub_kind: u8,
-        set_size: u8,
-        bitfield: u32,
-        reserved: u8,
-        payload: *const Payload_Range_usize,
-    ) -> Self {
-        let mut this = Self { header_: 0, payload_: rt::room!([usize; 2]) };
-        *this.kind_() = kind;
-        *this.sub_kind_() = sub_kind;
-        *this.set_size_() = set_size;
-        *this.reserved_() = reserved;
-        *this.bitfield_() = bitfield;
-        rt::memcpy_inline(
-            &raw mut this.payload_[0] as *mut rt::c_void,
-            payload as *const rt::c_void,
-            size_of::<Payload_Range_usize>(),
-        );
-        this
-    }
-
-    #[inline]
-    pub unsafe fn get_payload_Payload_InlineSet_f64(this: *const Self) -> *const Payload_InlineSet_f64 {
-        &raw const (*this).payload_[0] as *const Payload_InlineSet_f64
-    }
-
-    #[inline]
-    pub unsafe fn get_payload_Payload_InlineSet_f32(this: *const Self) -> *const Payload_InlineSet_f32 {
-        &raw const (*this).payload_[0] as *const Payload_InlineSet_f32
-    }
-
-    #[inline]
-    pub unsafe fn get_payload_Payload_InlineSet_u32(this: *const Self) -> *const Payload_InlineSet_u32 {
-        &raw const (*this).payload_[0] as *const Payload_InlineSet_u32
-    }
-
-    #[inline]
-    pub unsafe fn get_payload_Payload_InlineSet_usize(this: *const Self) -> *const Payload_InlineSet_usize {
-        &raw const (*this).payload_[0] as *const Payload_InlineSet_usize
-    }
-
-    #[inline]
-    pub unsafe fn get_payload_Payload_OutlineSet_f64(this: *const Self) -> *const Payload_OutlineSet_f64 {
-        &raw const (*this).payload_[0] as *const Payload_OutlineSet_f64
-    }
-
-    #[inline]
-    pub unsafe fn get_payload_Payload_OutlineSet_f32(this: *const Self) -> *const Payload_OutlineSet_f32 {
-        &raw const (*this).payload_[0] as *const Payload_OutlineSet_f32
-    }
-
-    #[inline]
-    pub unsafe fn get_payload_Payload_OutlineSet_u32(this: *const Self) -> *const Payload_OutlineSet_u32 {
-        &raw const (*this).payload_[0] as *const Payload_OutlineSet_u32
-    }
-
-    #[inline]
-    pub unsafe fn get_payload_Payload_OutlineSet_usize(this: *const Self) -> *const Payload_OutlineSet_usize {
-        &raw const (*this).payload_[0] as *const Payload_OutlineSet_usize
-    }
-
-    #[inline]
-    pub unsafe fn get_payload_Payload_OutlineSet_Type(this: *const Self) -> *const Payload_OutlineSet_Type {
-        &raw const (*this).payload_[0] as *const Payload_OutlineSet_Type
-    }
-
-    #[inline]
-    pub unsafe fn get_payload_Payload_Range_f64(this: *const Self) -> *const Payload_Range_f64 {
-        &raw const (*this).payload_[0] as *const Payload_Range_f64
-    }
-
-    #[inline]
-    pub unsafe fn get_payload_Payload_Range_f32(this: *const Self) -> *const Payload_Range_f32 {
-        &raw const (*this).payload_[0] as *const Payload_Range_f32
-    }
-
-    #[inline]
-    pub unsafe fn get_payload_Payload_Range_u32(this: *const Self) -> *const Payload_Range_u32 {
-        &raw const (*this).payload_[0] as *const Payload_Range_u32
-    }
-
-    #[inline]
-    pub unsafe fn get_payload_Payload_Range_usize(this: *const Self) -> *const Payload_Range_usize {
-        &raw const (*this).payload_[0] as *const Payload_Range_usize
+    pub unsafe fn get_payload<Payload: Copy>(this: *const Self) -> *const Payload {
+        &raw const (*this).payload_[0] as *const Payload
     }
 
     #[inline]
@@ -2363,1523 +2788,291 @@ impl Type {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Word32Type {
+pub struct WordType<const Bits: usize> {
     pub base: Type,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Word64Type {
-    pub base: Type,
-}
+pub const turboshaft_kMaxInlineSetSize_02b89: i32 = 2;
 
-impl Word32Type {
-    pub const kMaxInlineSetSize: i32 = 2;
-}
-
-impl Word64Type {
-    pub const kMaxInlineSetSize: i32 = 2;
-}
-
-pub type Word32Type_SubKind = u8;
-pub mod word32_type_sub_kind {
+pub type WordType_SubKind = u8;
+pub mod word_type_sub_kind {
     pub const kRange: u8 = 0;
     pub const kSet: u8 = 1;
 }
 
-pub type Word64Type_SubKind = u8;
-pub mod word64_type_sub_kind {
-    pub const kRange: u8 = 0;
-    pub const kSet: u8 = 1;
-}
+pub const turboshaft_kMaxSetSize_e2510: i32 = 8;
 
-impl Word32Type {
-    pub const kMaxSetSize: i32 = 8;
-}
-
-impl Word64Type {
-    pub const kMaxSetSize: i32 = 8;
-}
-
-impl Word32Type {
-    // Constructors
+impl WordType<32> {
     #[inline]
-    pub unsafe fn Any() -> Self { Self::Range(0, u32::MAX, std::ptr::null_mut::<Zone>()) }
-}
-
-impl Word64Type {
-    #[inline]
-    pub unsafe fn Any() -> Self { Self::Range(0, usize::MAX, std::ptr::null_mut::<Zone>()) }
-}
-
-impl Word32Type {
-    #[inline]
-    pub unsafe fn Range(from: u32, to: u32, zone: *mut Zone) -> Self {
-        // Normalize ranges smaller than {kMaxSetSize} to sets.
-        if to >= from {
-            // (to - from + 1) <= kMaxSetSize
-            if to.wrapping_sub(from) <= (Self::kMaxSetSize - 1) as u32 {
-                // Normalizing non-wrapping ranges to a Set.
-                rt::local!(elements, SmallVector_u32_8);
-                SmallVector_u32_8::ctor(elements);
-                let _elements = rt::guard(elements);
-                for i in from..to {
-                    SmallVector_u32_8::push_back(elements, i);
-                }
-                SmallVector_u32_8::push_back(elements, to);
-                return Self::Set_8(elements, zone);
-            }
-        } else {
-            // (max - from + 1) + (to + 1) <= kMaxSetSize
-            if u32::MAX.wrapping_sub(from).wrapping_add(to) <= (Self::kMaxSetSize - 2) as u32 {
-                // Normalizing wrapping ranges to a Set.
-                rt::local!(elements, SmallVector_u32_8);
-                SmallVector_u32_8::ctor(elements);
-                let _elements_2 = rt::guard(elements);
-                for i in from..u32::MAX {
-                    SmallVector_u32_8::push_back(elements, i);
-                }
-                SmallVector_u32_8::push_back(elements, u32::MAX);
-                for i in 0..to {
-                    SmallVector_u32_8::push_back(elements, i);
-                }
-                SmallVector_u32_8::push_back(elements, to);
-                sort_SmallVector_u32_8(elements);
-                return Self::Set_8(elements, zone);
-            }
-        }
-        {
-            let mut t_2 = rt::room!(Payload_Range_u32);
-            {
-                rt::local!(v_1, Self);
-                t_2 = Payload_Range_u32 { min: from, max: to };
-                Self::ctor_Payload_Range_u32(v_1, word32_type_sub_kind::kRange, 0, &raw const t_2);
-                *v_1
-            }
-        }
+    pub unsafe fn turboshaft_Set_T_Zone_ptr_375_bf3e7<const N: usize, const M: usize>(
+        elements: *const base_SmallVector_fb147<u32, N, M>,
+        zone: *mut Zone,
+    ) -> Self {
+        WordType::<32>::Set_Vector_const_u32(base_VectorOf_T_256_63da7::<u32, N, M>(elements), zone)
     }
 }
 
-impl Word64Type {
+impl WordType<64> {
     #[inline]
-    pub unsafe fn Range(from: usize, to: usize, zone: *mut Zone) -> Self {
-        // Normalize ranges smaller than {kMaxSetSize} to sets.
-        if to >= from {
-            // (to - from + 1) <= kMaxSetSize
-            if to.wrapping_sub(from) <= (Self::kMaxSetSize - 1) as usize {
-                // Normalizing non-wrapping ranges to a Set.
-                rt::local!(elements, SmallVector_usize_8);
-                SmallVector_usize_8::ctor(elements);
-                let _elements = rt::guard(elements);
-                for i in from..to {
-                    SmallVector_usize_8::push_back(elements, i);
-                }
-                SmallVector_usize_8::push_back(elements, to);
-                return Self::Set_8(elements, zone);
-            }
-        } else {
-            // (max - from + 1) + (to + 1) <= kMaxSetSize
-            if usize::MAX.wrapping_sub(from).wrapping_add(to) <= (Self::kMaxSetSize - 2) as usize {
-                // Normalizing wrapping ranges to a Set.
-                rt::local!(elements, SmallVector_usize_8);
-                SmallVector_usize_8::ctor(elements);
-                let _elements_2 = rt::guard(elements);
-                for i in from..usize::MAX {
-                    SmallVector_usize_8::push_back(elements, i);
-                }
-                SmallVector_usize_8::push_back(elements, usize::MAX);
-                for i in 0..to {
-                    SmallVector_usize_8::push_back(elements, i);
-                }
-                SmallVector_usize_8::push_back(elements, to);
-                sort_SmallVector_usize_8(elements);
-                return Self::Set_8(elements, zone);
-            }
-        }
-        Self::new_Payload_Range_usize(word64_type_sub_kind::kRange, 0, &Payload_Range_usize { min: from, max: to })
+    pub unsafe fn turboshaft_Set_T_Zone_ptr_375_f9aa7<const N: usize, const M: usize>(
+        elements: *const base_SmallVector_fb147<usize, N, M>,
+        zone: *mut Zone,
+    ) -> Self {
+        WordType::<64>::Set_Vector_const_usize(base_VectorOf_T_256_63da7::<usize, N, M>(elements), zone)
+    }
+
+    #[inline]
+    pub unsafe fn new<Payload: Copy>(sub_kind: WordType_SubKind, set_size: u8, payload: *const Payload) -> Self {
+        Self { base: Type::new::<Payload>(WordType::<64>::turboshaft_KIND_99ce3, sub_kind, set_size, 0, 0, payload) }
     }
 }
 
-impl Word32Type {
-    #[inline]
-    pub unsafe fn Set_16(elements: *const SmallVector_u32_16, zone: *mut Zone) -> Self {
-        Self::Set_Vector_const_u32(
-            base_VectorOf_SmallVector_u32_16_ref_SmallVector_u32_16_ref_256_1768d(elements),
-            zone,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn Set_8(elements: *const SmallVector_u32_8, zone: *mut Zone) -> Self {
-        Self::Set_Vector_const_u32(VectorOf_SmallVector_u32_8_ref(elements), zone)
-    }
-}
-
-impl Word64Type {
-    #[inline]
-    pub unsafe fn Set_16(elements: *const SmallVector_usize_16, zone: *mut Zone) -> Self {
-        Self::Set_Vector_const_usize(
-            base_VectorOf_SmallVector_usize_16_ref_SmallVector_usize_16_ref_256_29bdd(elements),
-            zone,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn Set_8(elements: *const SmallVector_usize_8, zone: *mut Zone) -> Self {
-        Self::Set_Vector_const_usize(VectorOf_SmallVector_usize_8_ref(elements), zone)
-    }
-}
-
-impl Word32Type {
-    #[inline]
-    pub unsafe fn Set(elements: *const vector_u32, zone: *mut Zone) -> Self {
-        Self::Set_Vector_const_u32(VectorOf_vector_u32_ref(elements), zone)
-    }
-}
-
-impl Word64Type {
-    #[inline]
-    pub unsafe fn Set(elements: *const vector_usize, zone: *mut Zone) -> Self {
-        Self::Set_Vector_const_usize(VectorOf_vector_usize_ref(elements), zone)
-    }
-}
-
-impl Word32Type {
-    #[inline]
-    pub unsafe fn Set_initializer_list_u32_ref(elements: initializer_list_u32, zone: *mut Zone) -> Self {
-        Self::Set_Vector_const_u32(VectorOf_u32(elements), zone)
-    }
-}
-
-impl Word64Type {
-    #[inline]
-    pub unsafe fn Set_initializer_list_usize_ref(elements: initializer_list_usize, zone: *mut Zone) -> Self {
-        Self::Set_Vector_const_usize(VectorOf_usize(elements), zone)
-    }
-}
-
-impl Word32Type {
-    #[inline]
-    pub unsafe fn Set_Vector_const_u32(elements: Vector_const_u32, zone: *mut Zone) -> Self {
-        if elements.size() <= Self::kMaxInlineSetSize as usize {
-            // Use inline storage.
-            let mut p = rt::room!(Payload_InlineSet_u32);
-            p.elements[0] = *elements.op_index(0);
-            if elements.size() > 1 {
-                p.elements[1] = *elements.op_index(1);
-            }
-            {
-                rt::local!(v_1, Self);
-                Self::ctor_Payload_InlineSet_u32(v_1, word32_type_sub_kind::kSet, elements.size() as u8, &raw const p);
-                *v_1
-            }
-        } else {
-            let mut p = rt::room!(Payload_OutlineSet_u32);
-            p.array = Zone::AllocateArray_u32_u32_array(zone, elements.size());
-            for i in 0..elements.size() {
-                *p.array.add(i) = *elements.op_index(i);
-            }
-            {
-                rt::local!(v_2, Self);
-                Self::ctor_Payload_OutlineSet_u32(v_2, word32_type_sub_kind::kSet, elements.size() as u8, &raw const p);
-                *v_2
-            }
-        }
-    }
-}
-
-impl Word64Type {
-    #[inline]
-    pub unsafe fn Set_Vector_const_usize(elements: Vector_const_usize, zone: *mut Zone) -> Self {
-        if elements.size() <= Self::kMaxInlineSetSize as usize {
-            // Use inline storage.
-            let mut p = rt::room!(Payload_InlineSet_usize);
-            p.elements[0] = *elements.op_index(0);
-            if elements.size() > 1 {
-                p.elements[1] = *elements.op_index(1);
-            }
-            Self::new_Payload_InlineSet_usize(word64_type_sub_kind::kSet, elements.size() as u8, &raw const p)
-        } else {
-            let mut p = rt::room!(Payload_OutlineSet_usize);
-            p.array = Zone::AllocateArray_usize_usize_array(zone, elements.size());
-            for i in 0..elements.size() {
-                *p.array.add(i) = *elements.op_index(i);
-            }
-            {
-                rt::local!(v_1, Self);
-                Self::ctor_Payload_OutlineSet_usize(
-                    v_1,
-                    word64_type_sub_kind::kSet,
-                    elements.size() as u8,
-                    &raw const p,
-                );
-                *v_1
-            }
-        }
-    }
-}
-
-impl Word32Type {
-    #[inline]
-    pub unsafe fn Constant(constant: u32) -> Self {
-        Self::Set_initializer_list_u32_ref(
-            initializer_list_u32 { __begin_: &[constant] as *const [u32; 1] as *const u32, __size_: 1 },
-            std::ptr::null_mut::<Zone>(),
-        )
-    }
-}
-
-impl Word64Type {
-    #[inline]
-    pub unsafe fn Constant(constant: usize) -> Self {
-        Self::Set_initializer_list_usize_ref(
-            initializer_list_usize { __begin_: &[constant] as *const [usize; 1] as *const usize, __size_: 1 },
-            std::ptr::null_mut::<Zone>(),
-        )
-    }
-}
-
-impl Word32Type {
+impl<const Bits: usize> WordType<Bits> {
     // Checks
     #[inline]
-    pub unsafe fn is_range(this: *const Self) -> bool { Self::sub_kind(this) == word32_type_sub_kind::kRange }
-}
+    pub unsafe fn is_range(this: *const Self) -> bool { Self::sub_kind(this) == word_type_sub_kind::kRange }
 
-impl Word64Type {
     #[inline]
-    pub unsafe fn is_range(this: *const Self) -> bool { Self::sub_kind(this) == word64_type_sub_kind::kRange }
-}
+    pub unsafe fn is_set(this: *const Self) -> bool { Self::sub_kind(this) == word_type_sub_kind::kSet }
 
-impl Word32Type {
-    #[inline]
-    pub unsafe fn is_set(this: *const Self) -> bool { Self::sub_kind(this) == word32_type_sub_kind::kSet }
-}
-
-impl Word64Type {
-    #[inline]
-    pub unsafe fn is_set(this: *const Self) -> bool { Self::sub_kind(this) == word64_type_sub_kind::kSet }
-}
-
-impl Word32Type {
-    #[inline]
-    pub unsafe fn is_any(this: *const Self) -> bool {
-        Self::is_range(this) && Self::range_to(this).wrapping_add(1) == Self::range_from(this)
-    }
-}
-
-impl Word64Type {
-    #[inline]
-    pub unsafe fn is_any(this: *const Self) -> bool {
-        Self::is_range(this) && Self::range_to(this).wrapping_add(1) == Self::range_from(this)
-    }
-}
-
-impl Word32Type {
     #[inline]
     pub unsafe fn is_constant(this: *const Self) -> bool { *(*this).base.set_size_() == 1 }
-}
 
-impl Word64Type {
-    #[inline]
-    pub unsafe fn is_constant(this: *const Self) -> bool { *(*this).base.set_size_() == 1 }
-}
-
-impl Word32Type {
-    #[inline]
-    pub unsafe fn is_wrapping(this: *const Self) -> bool {
-        Self::is_range(this) && Self::range_from(this) > Self::range_to(this)
-    }
-}
-
-impl Word64Type {
-    #[inline]
-    pub unsafe fn is_wrapping(this: *const Self) -> bool {
-        Self::is_range(this) && Self::range_from(this) > Self::range_to(this)
-    }
-}
-
-impl Word32Type {
     // Accessors
     #[inline]
-    pub unsafe fn range_from(this: *const Self) -> u32 {
-        (*Type::get_payload_Payload_Range_u32(this as *const Type)).min
+    pub unsafe fn range_from<T: Copy>(this: *const Self) -> T {
+        (*Type::get_payload::<Payload_Range<T>>(this as *const Type)).min
     }
-}
 
-impl Word64Type {
     #[inline]
-    pub unsafe fn range_from(this: *const Self) -> usize {
-        (*Type::get_payload_Payload_Range_usize(this as *const Type)).min
+    pub unsafe fn range_to<T: Copy>(this: *const Self) -> T {
+        (*Type::get_payload::<Payload_Range<T>>(this as *const Type)).max
     }
-}
 
-impl Word32Type {
     #[inline]
-    pub unsafe fn range_to(this: *const Self) -> u32 { (*Type::get_payload_Payload_Range_u32(this as *const Type)).max }
-}
-
-impl Word64Type {
-    #[inline]
-    pub unsafe fn range_to(this: *const Self) -> usize {
-        (*Type::get_payload_Payload_Range_usize(this as *const Type)).max
+    pub unsafe fn range<T: Copy>(this: *const Self) -> pair<T, T> {
+        pair::<T, T>::__Cr_new_T_T_155_a811d(Self::range_from::<T>(this), Self::range_to::<T>(this))
     }
-}
 
-impl Word32Type {
-    #[inline]
-    pub unsafe fn range(this: *const Self) -> pair_u32_u32 {
-        pair_u32_u32::new_u32_u32_0(Self::range_from(this), Self::range_to(this))
-    }
-}
-
-impl Word64Type {
-    #[inline]
-    pub unsafe fn range(this: *const Self) -> pair_usize_usize {
-        pair_usize_usize::__Cr_new_usize_usize_0_usize_ref_usize_ref_155_3a6e2(
-            Self::range_from(this),
-            Self::range_to(this),
-        )
-    }
-}
-
-impl Word32Type {
     #[inline]
     pub unsafe fn set_size(this: *const Self) -> i32 { *(*this).base.set_size_() as i32 }
-}
 
-impl Word64Type {
     #[inline]
-    pub unsafe fn set_size(this: *const Self) -> i32 { *(*this).base.set_size_() as i32 }
-}
-
-impl Word32Type {
-    #[inline]
-    pub unsafe fn set_element(this: *const Self, index: i32) -> u32 {
-        *Self::set_elements(this).op_index(index as usize)
+    pub unsafe fn set_element<T: Copy>(this: *const Self, index: i32) -> T {
+        *Self::set_elements::<T>(this).op_index(index as usize)
     }
-}
 
-impl Word64Type {
     #[inline]
-    pub unsafe fn set_element(this: *const Self, index: i32) -> usize {
-        *Self::set_elements(this).op_index(index as usize)
-    }
-}
-
-impl Word32Type {
-    #[inline]
-    pub unsafe fn set_elements(this: *const Self) -> Vector_const_u32 {
-        if Self::set_size(this) <= Self::kMaxInlineSetSize {
-            Vector_const_u32::new(
-                &raw const (*Type::get_payload_Payload_InlineSet_u32(this as *const Type)).elements as *const u32,
+    pub unsafe fn set_elements<T: Copy>(this: *const Self) -> base_Vector_d161b<T> {
+        if Self::set_size(this) <= turboshaft_kMaxInlineSetSize_02b89 {
+            base_Vector_d161b::<T>::new_T_usize(
+                &raw const (*Type::get_payload::<Payload_InlineSet<T>>(this as *const Type)).elements as *const T,
                 Self::set_size(this) as usize,
             )
         } else {
-            Vector_const_u32::new(
-                (*Type::get_payload_Payload_OutlineSet_u32(this as *const Type)).array,
+            base_Vector_d161b::<T>::new_T_usize(
+                (*Type::get_payload::<Payload_OutlineSet<T>>(this as *const Type)).array,
                 Self::set_size(this) as usize,
             )
         }
     }
-}
 
-impl Word64Type {
     #[inline]
-    pub unsafe fn set_elements(this: *const Self) -> Vector_const_usize {
-        if Self::set_size(this) <= Self::kMaxInlineSetSize {
-            Vector_const_usize::new(
-                &raw const (*Type::get_payload_Payload_InlineSet_usize(this as *const Type)).elements as *const usize,
-                Self::set_size(this) as usize,
-            )
-        } else {
-            Vector_const_usize::new(
-                (*Type::get_payload_Payload_OutlineSet_usize(this as *const Type)).array,
-                Self::set_size(this) as usize,
-            )
-        }
-    }
-}
+    pub unsafe fn sub_kind(this: *const Self) -> WordType_SubKind { *(*this).base.sub_kind_() }
 
-impl Word32Type {
     #[inline]
-    pub unsafe fn try_get_constant(this: *const Self) -> optional_u32 {
-        if !Self::is_constant(this) {
-            return optional_u32::new_nullopt_t(nullopt);
-        }
-        optional_u32::new_u32_0(Self::set_element(this, 0))
-    }
-}
-
-impl Word64Type {
-    #[inline]
-    pub unsafe fn try_get_constant(this: *const Self) -> optional_usize {
-        if !Self::is_constant(this) {
-            return optional_usize::__Cr_new_nullopt_t_5a8fc(nullopt);
-        }
-        optional_usize::__Cr_new_usize_0_usize_ref_389_5c79b(Self::set_element(this, 0))
-    }
-}
-
-impl Word32Type {
-    #[inline]
-    pub unsafe fn is_constant_u32(this: *const Self, value: u32) -> bool {
-        let mut c = Self::try_get_constant(this);
-        if c.to_bool() {
-            return *optional_u32::__Cr_op_deref_7b1ba(&raw mut c) == value;
-        }
-        false
-    }
-}
-
-impl Word64Type {
-    #[inline]
-    pub unsafe fn is_constant_usize(this: *const Self, value: usize) -> bool {
-        let mut c = Self::try_get_constant(this);
-        if c.__Cr_to_bool_const_8ddb6() {
-            return *optional_usize::__Cr_op_deref_ab5e7(&raw mut c) == value;
-        }
-        false
-    }
-}
-
-impl Word32Type {
-    #[inline]
-    pub unsafe fn unsigned_min(this: *const Self) -> u32 {
-        match Self::sub_kind(this) {
-            word32_type_sub_kind::kRange => return if Self::is_wrapping(this) { 0 } else { Self::range_from(this) },
-            word32_type_sub_kind::kSet => return Self::set_element(this, 0),
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-}
-
-impl Word64Type {
-    #[inline]
-    pub unsafe fn unsigned_min(this: *const Self) -> usize {
-        match Self::sub_kind(this) {
-            word64_type_sub_kind::kRange => return if Self::is_wrapping(this) { 0 } else { Self::range_from(this) },
-            word64_type_sub_kind::kSet => return Self::set_element(this, 0),
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-}
-
-impl Word32Type {
-    #[inline]
-    pub unsafe fn unsigned_max(this: *const Self) -> u32 {
-        match Self::sub_kind(this) {
-            word32_type_sub_kind::kRange => {
-                return if Self::is_wrapping(this) { u32::MAX } else { Self::range_to(this) };
-            }
-            word32_type_sub_kind::kSet => return Self::set_element(this, Self::set_size(this).wrapping_sub(1)),
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-}
-
-impl Word64Type {
-    #[inline]
-    pub unsafe fn unsigned_max(this: *const Self) -> usize {
-        match Self::sub_kind(this) {
-            word64_type_sub_kind::kRange => {
-                return if Self::is_wrapping(this) { usize::MAX } else { Self::range_to(this) };
-            }
-            word64_type_sub_kind::kSet => return Self::set_element(this, Self::set_size(this).wrapping_sub(1)),
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-}
-
-impl Word32Type {
-    pub const KIND: Type_Kind = type_kind::kWord32;
-}
-
-impl Word64Type {
-    pub const KIND: Type_Kind = type_kind::kWord64;
-}
-
-impl Word32Type {
-    #[inline]
-    pub unsafe fn sub_kind(this: *const Self) -> Word32Type_SubKind { *(*this).base.sub_kind_() }
-}
-
-impl Word64Type {
-    #[inline]
-    pub unsafe fn sub_kind(this: *const Self) -> Word64Type_SubKind { *(*this).base.sub_kind_() }
-}
-
-impl Word32Type {
-    #[inline]
-    pub unsafe fn ctor_Payload_InlineSet_u32(
+    pub unsafe fn ctor<Payload: Copy, const N: u8>(
         this: *mut Self,
-        sub_kind: Word32Type_SubKind,
+        sub_kind: WordType_SubKind,
         set_size: u8,
-        payload: *const Payload_InlineSet_u32,
+        payload: *const Payload,
     ) {
-        Type::ctor_Payload_InlineSet_u32(this as *mut Type, Self::KIND, sub_kind, set_size, 0, 0, payload);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_Payload_OutlineSet_u32(
-        this: *mut Self,
-        sub_kind: Word32Type_SubKind,
-        set_size: u8,
-        payload: *const Payload_OutlineSet_u32,
-    ) {
-        Type::ctor_Payload_OutlineSet_u32(this as *mut Type, Self::KIND, sub_kind, set_size, 0, 0, payload);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_Payload_Range_u32(
-        this: *mut Self,
-        sub_kind: Word32Type_SubKind,
-        set_size: u8,
-        payload: *const Payload_Range_u32,
-    ) {
-        Type::ctor_Payload_Range_u32(this as *mut Type, Self::KIND, sub_kind, set_size, 0, 0, payload);
-    }
-}
-
-impl Word64Type {
-    #[inline]
-    pub unsafe fn new_Payload_InlineSet_usize(
-        sub_kind: Word64Type_SubKind,
-        set_size: u8,
-        payload: *const Payload_InlineSet_usize,
-    ) -> Self {
-        Self { base: Type::new_Payload_InlineSet_usize(Self::KIND, sub_kind, set_size, 0, 0, payload) }
-    }
-
-    #[inline]
-    pub unsafe fn ctor_Payload_OutlineSet_usize(
-        this: *mut Self,
-        sub_kind: Word64Type_SubKind,
-        set_size: u8,
-        payload: *const Payload_OutlineSet_usize,
-    ) {
-        Type::ctor_Payload_OutlineSet_usize(this as *mut Type, Self::KIND, sub_kind, set_size, 0, 0, payload);
-    }
-
-    #[inline]
-    pub unsafe fn new_Payload_Range_usize(
-        sub_kind: Word64Type_SubKind,
-        set_size: u8,
-        payload: *const Payload_Range_usize,
-    ) -> Self {
-        Self { base: Type::new_Payload_Range_usize(Self::KIND, sub_kind, set_size, 0, 0, payload) }
+        Type::ctor_Kind_u8_u8_u32_u8_T_282::<Payload>(this as *mut Type, N, sub_kind, set_size, 0, 0, payload);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Float32Type {
+pub struct FloatType<const Bits: usize> {
     pub base: Type,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Float64Type {
-    pub base: Type,
-}
+pub const turboshaft_kMaxInlineSetSize_db271: i32 = 2;
 
-impl Float32Type {
-    pub const kMaxInlineSetSize: i32 = 2;
-}
-
-impl Float64Type {
-    pub const kMaxInlineSetSize: i32 = 2;
-}
-
-pub type Float32Type_SubKind = u8;
-pub mod float32_type_sub_kind {
+pub type FloatType_SubKind = u8;
+pub mod float_type_sub_kind {
     pub const kRange: u8 = 0;
     pub const kSet: u8 = 1;
     pub const kOnlySpecialValues: u8 = 2;
 }
 
-pub type Float64Type_SubKind = u8;
-pub mod float64_type_sub_kind {
-    pub const kRange: u8 = 0;
-    pub const kSet: u8 = 1;
-    pub const kOnlySpecialValues: u8 = 2;
-}
+pub const turboshaft_kMaxSetSize_a5b73: i32 = 8;
 
-impl Float32Type {
-    pub const kMaxSetSize: i32 = 8;
-}
+pub type FloatType_Special = u32;
+pub const kNoSpecialValues: FloatType_Special = 0;
+pub const kNaN: FloatType_Special = 1;
+pub const kMinusZero: FloatType_Special = 2;
 
-impl Float64Type {
-    pub const kMaxSetSize: i32 = 8;
-}
-
-pub type Float32Type_Special = u32;
-impl Float32Type {
-    pub const kNoSpecialValues: Float32Type_Special = 0;
-    pub const kNaN: Float32Type_Special = 1;
-    pub const kMinusZero: Float32Type_Special = 2;
-}
-
-pub type Float64Type_Special = u32;
-impl Float64Type {
-    pub const kNoSpecialValues: Float64Type_Special = 0;
-    pub const kNaN: Float64Type_Special = 1;
-    pub const kMinusZero: Float64Type_Special = 2;
-}
-
-impl Float32Type {
+impl<const Bits: usize> FloatType<Bits> {
     // Constructors
     #[inline]
-    pub unsafe fn OnlySpecialValues(special_values: u32) -> Self {
+    pub unsafe fn OnlySpecialValues<const N: u8>(special_values: u32) -> Self {
         let mut t_2 = rt::room!(Payload_Empty);
         {
             rt::local!(v_1, Self);
             t_2 = Payload_Empty { dummy: 0 };
-            Self::ctor_Payload_Empty(v_1, float32_type_sub_kind::kOnlySpecialValues, 0, special_values, &raw const t_2);
-            *v_1
-        }
-    }
-}
-
-impl Float64Type {
-    #[inline]
-    pub unsafe fn OnlySpecialValues(special_values: u32) -> Self {
-        let mut t_2 = rt::room!(Payload_Empty);
-        {
-            rt::local!(v_1, Self);
-            t_2 = Payload_Empty { dummy: 0 };
-            Self::ctor_Payload_Empty(v_1, float64_type_sub_kind::kOnlySpecialValues, 0, special_values, &raw const t_2);
-            *v_1
-        }
-    }
-}
-
-impl Float32Type {
-    #[inline]
-    pub unsafe fn NaN() -> Self {
-        let mut t_2 = rt::room!(Payload_Empty);
-        {
-            rt::local!(v_1, Self);
-            t_2 = Payload_Empty { dummy: 0 };
-            Self::ctor_Payload_Empty(v_1, float32_type_sub_kind::kOnlySpecialValues, 0, Self::kNaN, &raw const t_2);
-            *v_1
-        }
-    }
-}
-
-impl Float64Type {
-    #[inline]
-    pub unsafe fn NaN() -> Self {
-        let mut t_2 = rt::room!(Payload_Empty);
-        {
-            rt::local!(v_1, Self);
-            t_2 = Payload_Empty { dummy: 0 };
-            Self::ctor_Payload_Empty(v_1, float64_type_sub_kind::kOnlySpecialValues, 0, Self::kNaN, &raw const t_2);
-            *v_1
-        }
-    }
-}
-
-impl Float32Type {
-    #[inline]
-    pub unsafe fn MinusZero() -> Self {
-        let mut t_2 = rt::room!(Payload_Empty);
-        {
-            rt::local!(v_1, Self);
-            t_2 = Payload_Empty { dummy: 0 };
-            Self::ctor_Payload_Empty(
+            Self::ctor_Payload_Empty_ref::<N>(
                 v_1,
-                float32_type_sub_kind::kOnlySpecialValues,
+                float_type_sub_kind::kOnlySpecialValues,
                 0,
-                Self::kMinusZero,
+                special_values,
                 &raw const t_2,
             );
             *v_1
         }
     }
-}
 
-impl Float64Type {
     #[inline]
-    pub unsafe fn MinusZero() -> Self {
+    pub unsafe fn NaN<const N: u8>() -> Self {
         let mut t_2 = rt::room!(Payload_Empty);
         {
             rt::local!(v_1, Self);
             t_2 = Payload_Empty { dummy: 0 };
-            Self::ctor_Payload_Empty(
+            Self::ctor_Payload_Empty_ref::<N>(v_1, float_type_sub_kind::kOnlySpecialValues, 0, kNaN, &raw const t_2);
+            *v_1
+        }
+    }
+
+    #[inline]
+    pub unsafe fn MinusZero<const N: u8>() -> Self {
+        let mut t_2 = rt::room!(Payload_Empty);
+        {
+            rt::local!(v_1, Self);
+            t_2 = Payload_Empty { dummy: 0 };
+            Self::ctor_Payload_Empty_ref::<N>(
                 v_1,
-                float64_type_sub_kind::kOnlySpecialValues,
+                float_type_sub_kind::kOnlySpecialValues,
                 0,
-                Self::kMinusZero,
+                kMinusZero,
                 &raw const t_2,
             );
             *v_1
         }
     }
-}
 
-impl Float32Type {
-    #[inline]
-    pub unsafe fn Any(special_values: u32) -> Self {
-        Self::Range_u32(-f32::INFINITY, f32::INFINITY, special_values, std::ptr::null_mut::<Zone>())
-    }
-}
-
-impl Float64Type {
-    #[inline]
-    pub unsafe fn Any(special_values: u32) -> Self {
-        Self::Range_u32(-f64::INFINITY, f64::INFINITY, special_values, std::ptr::null_mut::<Zone>())
-    }
-}
-
-impl Float32Type {
-    #[inline]
-    pub unsafe fn Range(min: f32, max: f32, zone: *mut Zone) -> Self {
-        Self::Range_u32(min, max, Self::kNoSpecialValues, zone)
-    }
-}
-
-impl Float64Type {
-    #[inline]
-    pub unsafe fn Range(min: f64, max: f64, zone: *mut Zone) -> Self {
-        Self::Range_u32(min, max, Self::kNoSpecialValues, zone)
-    }
-}
-
-impl Float32Type {
-    #[inline]
-    pub unsafe fn Range_u32(mut min: f32, mut max: f32, mut special_values: u32, zone: *mut Zone) -> Self {
-        special_values |= Self::IdentifyMinusZero(&raw mut min);
-        special_values |= Self::IdentifyMinusZero(&raw mut max);
-        if min == max {
-            return Self::Set_initializer_list_f32_ref(
-                initializer_list_f32 { __begin_: &[min] as *const [f32; 1] as *const f32, __size_: 1 },
-                special_values,
-                zone,
-            );
-        }
-        {
-            let mut t_2 = rt::room!(Payload_Range_f32);
-            {
-                rt::local!(v_1, Self);
-                Self::ctor_Payload_Range_f32(v_1, float32_type_sub_kind::kRange, 0, special_values, {
-                    t_2 = Payload_Range_f32 { min, max };
-                    &raw const t_2
-                });
-                *v_1
-            }
-        }
-    }
-}
-
-impl Float64Type {
-    #[inline]
-    pub unsafe fn Range_u32(mut min: f64, mut max: f64, mut special_values: u32, zone: *mut Zone) -> Self {
-        special_values |= Self::IdentifyMinusZero(&raw mut min);
-        special_values |= Self::IdentifyMinusZero(&raw mut max);
-        if min == max {
-            return Self::Set_initializer_list_f64_ref(
-                initializer_list_f64 { __begin_: &[min] as *const [f64; 1] as *const f64, __size_: 1 },
-                special_values,
-                zone,
-            );
-        }
-        Self::new_Payload_Range_f64(float64_type_sub_kind::kRange, 0, special_values, &Payload_Range_f64 { min, max })
-    }
-}
-
-impl Float32Type {
-    #[inline]
-    pub unsafe fn Set_16(elements: *const SmallVector_f32_16, special_values: u32, zone: *mut Zone) -> Self {
-        Self::Set_Vector_const_f32(VectorOf_SmallVector_f32_16_ref(elements), special_values, zone)
-    }
-}
-
-impl Float64Type {
-    #[inline]
-    pub unsafe fn Set_16(elements: *const SmallVector_f64_16, special_values: u32, zone: *mut Zone) -> Self {
-        Self::Set_Vector_const_f64(VectorOf_SmallVector_f64_16_ref(elements), special_values, zone)
-    }
-}
-
-impl Float32Type {
-    #[inline]
-    pub unsafe fn Set_initializer_list_f32_ref(
-        elements: initializer_list_f32,
-        special_values: u32,
-        zone: *mut Zone,
-    ) -> Self {
-        Self::Set_Vector_const_f32(VectorOf_f32(elements), special_values, zone)
-    }
-}
-
-impl Float64Type {
-    #[inline]
-    pub unsafe fn Set_initializer_list_f64_ref(
-        elements: initializer_list_f64,
-        special_values: u32,
-        zone: *mut Zone,
-    ) -> Self {
-        Self::Set_Vector_const_f64(VectorOf_f64(elements), special_values, zone)
-    }
-}
-
-impl Float32Type {
-    #[inline]
-    pub unsafe fn Set(elements: *const vector_f32, zone: *mut Zone) -> Self {
-        Self::Set_u32(elements, Self::kNoSpecialValues, zone)
-    }
-}
-
-impl Float64Type {
-    #[inline]
-    pub unsafe fn Set(elements: *const vector_f64, zone: *mut Zone) -> Self {
-        Self::Set_u32(elements, Self::kNoSpecialValues, zone)
-    }
-}
-
-impl Float32Type {
-    #[inline]
-    pub unsafe fn Set_u32(elements: *const vector_f32, special_values: u32, zone: *mut Zone) -> Self {
-        Self::Set_Vector_const_f32(VectorOf_vector_f32_ref(elements), special_values, zone)
-    }
-}
-
-impl Float64Type {
-    #[inline]
-    pub unsafe fn Set_u32(elements: *const vector_f64, special_values: u32, zone: *mut Zone) -> Self {
-        Self::Set_Vector_const_f64(VectorOf_vector_f64_ref(elements), special_values, zone)
-    }
-}
-
-impl Float32Type {
-    #[inline]
-    pub unsafe fn Set_Vector_const_f32(elements: Vector_const_f32, mut special_values: u32, zone: *mut Zone) -> Self {
-        if elements.size() <= Self::kMaxInlineSetSize as usize {
-            // Use inline storage.
-            let mut p = rt::room!(Payload_InlineSet_f32);
-            p.elements[0] = *elements.op_index(0);
-            special_values |= Self::IdentifyMinusZero(&raw mut p.elements[0]);
-            if elements.size() > 1 {
-                p.elements[1] = *elements.op_index(1);
-                special_values |= Self::IdentifyMinusZero(&raw mut p.elements[1]);
-            }
-            {
-                rt::local!(v_1, Self);
-                Self::ctor_Payload_InlineSet_f32(
-                    v_1,
-                    float32_type_sub_kind::kSet,
-                    elements.size() as u8,
-                    special_values,
-                    &raw const p,
-                );
-                *v_1
-            }
-        } else {
-            // Allocate storage in the zone.
-            let mut p = rt::room!(Payload_OutlineSet_f32);
-            p.array = Zone::AllocateArray_f32_f32_array(zone, elements.size());
-            for i in 0..elements.size() {
-                *p.array.add(i) = *elements.op_index(i);
-                special_values |= Self::IdentifyMinusZero(p.array.add(i));
-            }
-            {
-                rt::local!(v_2, Self);
-                Self::ctor_Payload_OutlineSet_f32(
-                    v_2,
-                    float32_type_sub_kind::kSet,
-                    elements.size() as u8,
-                    special_values,
-                    &raw const p,
-                );
-                *v_2
-            }
-        }
-    }
-}
-
-impl Float64Type {
-    #[inline]
-    pub unsafe fn Set_Vector_const_f64(elements: Vector_const_f64, mut special_values: u32, zone: *mut Zone) -> Self {
-        if elements.size() <= Self::kMaxInlineSetSize as usize {
-            // Use inline storage.
-            let mut p = rt::room!(Payload_InlineSet_f64);
-            p.elements[0] = *elements.op_index(0);
-            special_values |= Self::IdentifyMinusZero(&raw mut p.elements[0]);
-            if elements.size() > 1 {
-                p.elements[1] = *elements.op_index(1);
-                special_values |= Self::IdentifyMinusZero(&raw mut p.elements[1]);
-            }
-            Self::new_Payload_InlineSet_f64(
-                float64_type_sub_kind::kSet,
-                elements.size() as u8,
-                special_values,
-                &raw const p,
-            )
-        } else {
-            // Allocate storage in the zone.
-            let mut p = rt::room!(Payload_OutlineSet_f64);
-            p.array = Zone::AllocateArray_f64_f64_array(zone, elements.size());
-            for i in 0..elements.size() {
-                *p.array.add(i) = *elements.op_index(i);
-                special_values |= Self::IdentifyMinusZero(p.array.add(i));
-            }
-            {
-                rt::local!(v_1, Self);
-                Self::ctor_Payload_OutlineSet_f64(
-                    v_1,
-                    float64_type_sub_kind::kSet,
-                    elements.size() as u8,
-                    special_values,
-                    &raw const p,
-                );
-                *v_1
-            }
-        }
-    }
-}
-
-impl Float32Type {
-    #[inline]
-    pub unsafe fn Constant(constant: f32) -> Self {
-        Self::Set_initializer_list_f32_ref(
-            initializer_list_f32 { __begin_: &[constant] as *const [f32; 1] as *const f32, __size_: 1 },
-            0,
-            std::ptr::null_mut::<Zone>(),
-        )
-    }
-}
-
-impl Float64Type {
-    #[inline]
-    pub unsafe fn Constant(constant: f64) -> Self {
-        Self::Set_initializer_list_f64_ref(
-            initializer_list_f64 { __begin_: &[constant] as *const [f64; 1] as *const f64, __size_: 1 },
-            0,
-            std::ptr::null_mut::<Zone>(),
-        )
-    }
-}
-
-impl Float32Type {
     // Checks
     #[inline]
     pub unsafe fn is_only_special_values(this: *const Self) -> bool {
-        Self::sub_kind(this) == float32_type_sub_kind::kOnlySpecialValues
+        Self::sub_kind(this) == float_type_sub_kind::kOnlySpecialValues
     }
-}
 
-impl Float64Type {
-    #[inline]
-    pub unsafe fn is_only_special_values(this: *const Self) -> bool {
-        Self::sub_kind(this) == float64_type_sub_kind::kOnlySpecialValues
-    }
-}
-
-impl Float32Type {
     #[inline]
     pub unsafe fn is_only_nan(this: *const Self) -> bool {
-        Self::is_only_special_values(this) && Self::special_values(this) == Self::kNaN
+        Self::is_only_special_values(this) && Self::special_values(this) == kNaN
     }
-}
 
-impl Float64Type {
-    #[inline]
-    pub unsafe fn is_only_nan(this: *const Self) -> bool {
-        Self::is_only_special_values(this) && Self::special_values(this) == Self::kNaN
-    }
-}
-
-impl Float32Type {
     #[inline]
     pub unsafe fn is_only_minus_zero(this: *const Self) -> bool {
-        Self::is_only_special_values(this) && Self::special_values(this) == Self::kMinusZero
+        Self::is_only_special_values(this) && Self::special_values(this) == kMinusZero
     }
-}
 
-impl Float64Type {
     #[inline]
-    pub unsafe fn is_only_minus_zero(this: *const Self) -> bool {
-        Self::is_only_special_values(this) && Self::special_values(this) == Self::kMinusZero
-    }
-}
+    pub unsafe fn is_range(this: *const Self) -> bool { Self::sub_kind(this) == float_type_sub_kind::kRange }
 
-impl Float32Type {
     #[inline]
-    pub unsafe fn is_range(this: *const Self) -> bool { Self::sub_kind(this) == float32_type_sub_kind::kRange }
-}
+    pub unsafe fn is_set(this: *const Self) -> bool { Self::sub_kind(this) == float_type_sub_kind::kSet }
 
-impl Float64Type {
-    #[inline]
-    pub unsafe fn is_range(this: *const Self) -> bool { Self::sub_kind(this) == float64_type_sub_kind::kRange }
-}
-
-impl Float32Type {
-    #[inline]
-    pub unsafe fn is_set(this: *const Self) -> bool { Self::sub_kind(this) == float32_type_sub_kind::kSet }
-}
-
-impl Float64Type {
-    #[inline]
-    pub unsafe fn is_set(this: *const Self) -> bool { Self::sub_kind(this) == float64_type_sub_kind::kSet }
-}
-
-impl Float32Type {
-    #[inline]
-    pub unsafe fn is_any(this: *const Self) -> bool {
-        Self::is_range(this) && Self::range_min(this) == -f32::INFINITY && Self::range_max(this) == f32::INFINITY
-    }
-}
-
-impl Float64Type {
-    #[inline]
-    pub unsafe fn is_any(this: *const Self) -> bool {
-        Self::is_range(this) && Self::range_min(this) == -f64::INFINITY && Self::range_max(this) == f64::INFINITY
-    }
-}
-
-impl Float32Type {
     #[inline]
     pub unsafe fn is_constant(this: *const Self) -> bool {
         *(*this).base.set_size_() == 1 && !Self::has_special_values(this)
     }
-}
 
-impl Float64Type {
-    #[inline]
-    pub unsafe fn is_constant(this: *const Self) -> bool {
-        *(*this).base.set_size_() == 1 && !Self::has_special_values(this)
-    }
-}
-
-impl Float32Type {
     #[inline]
     pub unsafe fn special_values(this: *const Self) -> u32 { *(*this).base.bitfield_() }
-}
 
-impl Float64Type {
-    #[inline]
-    pub unsafe fn special_values(this: *const Self) -> u32 { *(*this).base.bitfield_() }
-}
-
-impl Float32Type {
     #[inline]
     pub unsafe fn has_special_values(this: *const Self) -> bool { Self::special_values(this) != 0 }
-}
 
-impl Float64Type {
     #[inline]
-    pub unsafe fn has_special_values(this: *const Self) -> bool { Self::special_values(this) != 0 }
-}
+    pub unsafe fn has_nan(this: *const Self) -> bool { (Self::special_values(this) & kNaN) != 0 }
 
-impl Float32Type {
     #[inline]
-    pub unsafe fn has_nan(this: *const Self) -> bool { (Self::special_values(this) & Self::kNaN) != 0 }
-}
+    pub unsafe fn has_minus_zero(this: *const Self) -> bool { (Self::special_values(this) & kMinusZero) != 0 }
 
-impl Float64Type {
-    #[inline]
-    pub unsafe fn has_nan(this: *const Self) -> bool { (Self::special_values(this) & Self::kNaN) != 0 }
-}
-
-impl Float32Type {
-    #[inline]
-    pub unsafe fn has_minus_zero(this: *const Self) -> bool { (Self::special_values(this) & Self::kMinusZero) != 0 }
-}
-
-impl Float64Type {
-    #[inline]
-    pub unsafe fn has_minus_zero(this: *const Self) -> bool { (Self::special_values(this) & Self::kMinusZero) != 0 }
-}
-
-impl Float32Type {
     // Accessors
     #[inline]
-    pub unsafe fn range_min(this: *const Self) -> f32 {
-        (*Type::get_payload_Payload_Range_f32(this as *const Type)).min
+    pub unsafe fn range_min<T: Copy>(this: *const Self) -> T {
+        (*Type::get_payload::<Payload_Range<T>>(this as *const Type)).min
     }
-}
 
-impl Float64Type {
     #[inline]
-    pub unsafe fn range_min(this: *const Self) -> f64 {
-        (*Type::get_payload_Payload_Range_f64(this as *const Type)).min
+    pub unsafe fn range_max<T: Copy>(this: *const Self) -> T {
+        (*Type::get_payload::<Payload_Range<T>>(this as *const Type)).max
     }
-}
 
-impl Float32Type {
     #[inline]
-    pub unsafe fn range_max(this: *const Self) -> f32 {
-        (*Type::get_payload_Payload_Range_f32(this as *const Type)).max
+    pub unsafe fn range<T: Copy>(this: *const Self) -> pair<T, T> {
+        pair::<T, T>::__Cr_new_T_T_155_a811d(Self::range_min::<T>(this), Self::range_max::<T>(this))
     }
-}
 
-impl Float64Type {
-    #[inline]
-    pub unsafe fn range_max(this: *const Self) -> f64 {
-        (*Type::get_payload_Payload_Range_f64(this as *const Type)).max
-    }
-}
-
-impl Float32Type {
-    #[inline]
-    pub unsafe fn range(this: *const Self) -> pair_f32_f32 {
-        pair_f32_f32::new_f32_f32_0(Self::range_min(this), Self::range_max(this))
-    }
-}
-
-impl Float64Type {
-    #[inline]
-    pub unsafe fn range(this: *const Self) -> pair_f64_f64 {
-        pair_f64_f64::new_f64_f64_0(Self::range_min(this), Self::range_max(this))
-    }
-}
-
-impl Float32Type {
     #[inline]
     pub unsafe fn set_size(this: *const Self) -> i32 { *(*this).base.set_size_() as i32 }
-}
 
-impl Float64Type {
     #[inline]
-    pub unsafe fn set_size(this: *const Self) -> i32 { *(*this).base.set_size_() as i32 }
-}
-
-impl Float32Type {
-    #[inline]
-    pub unsafe fn set_element(this: *const Self, index: i32) -> f32 {
-        *Self::set_elements(this).op_index(index as usize)
+    pub unsafe fn set_element<T: Copy>(this: *const Self, index: i32) -> T {
+        *Self::set_elements::<T>(this).op_index(index as usize)
     }
-}
 
-impl Float64Type {
     #[inline]
-    pub unsafe fn set_element(this: *const Self, index: i32) -> f64 {
-        *Self::set_elements(this).op_index(index as usize)
-    }
-}
-
-impl Float32Type {
-    #[inline]
-    pub unsafe fn set_elements(this: *const Self) -> Vector_const_f32 {
-        if Self::set_size(this) <= Self::kMaxInlineSetSize {
-            Vector_const_f32::new(
-                &raw const (*Type::get_payload_Payload_InlineSet_f32(this as *const Type)).elements as *const f32,
+    pub unsafe fn set_elements<T: Copy>(this: *const Self) -> base_Vector_d161b<T> {
+        if Self::set_size(this) <= turboshaft_kMaxInlineSetSize_db271 {
+            base_Vector_d161b::<T>::new_T_usize(
+                &raw const (*Type::get_payload::<Payload_InlineSet<T>>(this as *const Type)).elements as *const T,
                 Self::set_size(this) as usize,
             )
         } else {
-            Vector_const_f32::new(
-                (*Type::get_payload_Payload_OutlineSet_f32(this as *const Type)).array,
+            base_Vector_d161b::<T>::new_T_usize(
+                (*Type::get_payload::<Payload_OutlineSet<T>>(this as *const Type)).array,
                 Self::set_size(this) as usize,
             )
         }
     }
-}
 
-impl Float64Type {
-    #[inline]
-    pub unsafe fn set_elements(this: *const Self) -> Vector_const_f64 {
-        if Self::set_size(this) <= Self::kMaxInlineSetSize {
-            Vector_const_f64::new(
-                &raw const (*Type::get_payload_Payload_InlineSet_f64(this as *const Type)).elements as *const f64,
-                Self::set_size(this) as usize,
-            )
-        } else {
-            Vector_const_f64::new(
-                (*Type::get_payload_Payload_OutlineSet_f64(this as *const Type)).array,
-                Self::set_size(this) as usize,
-            )
-        }
-    }
-}
-
-impl Float32Type {
-    #[inline]
-    pub unsafe fn min(this: *const Self) -> f32 {
-        match Self::sub_kind(this) {
-            float32_type_sub_kind::kOnlySpecialValues => {
-                if Self::has_minus_zero(this) {
-                    return -0.0f64 as f32;
-                }
-                return nan_v_32;
-            }
-            float32_type_sub_kind::kRange => {
-                if Self::has_minus_zero(this) {
-                    return rt::min(-0.0f64 as f32, Self::range_min(this));
-                }
-                return Self::range_min(this);
-            }
-            float32_type_sub_kind::kSet => {
-                if Self::has_minus_zero(this) {
-                    return rt::min(-0.0f64 as f32, Self::set_element(this, 0));
-                }
-                return Self::set_element(this, 0);
-            }
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-}
-
-impl Float64Type {
-    #[inline]
-    pub unsafe fn min(this: *const Self) -> f64 {
-        match Self::sub_kind(this) {
-            float64_type_sub_kind::kOnlySpecialValues => {
-                if Self::has_minus_zero(this) {
-                    return -0.0;
-                }
-                return nan_v_64;
-            }
-            float64_type_sub_kind::kRange => {
-                if Self::has_minus_zero(this) {
-                    return rt::min(-0.0f64, Self::range_min(this));
-                }
-                return Self::range_min(this);
-            }
-            float64_type_sub_kind::kSet => {
-                if Self::has_minus_zero(this) {
-                    return rt::min(-0.0f64, Self::set_element(this, 0));
-                }
-                return Self::set_element(this, 0);
-            }
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-}
-
-impl Float32Type {
-    #[inline]
-    pub unsafe fn max(this: *const Self) -> f32 {
-        match Self::sub_kind(this) {
-            float32_type_sub_kind::kOnlySpecialValues => {
-                if Self::has_minus_zero(this) {
-                    return -0.0f64 as f32;
-                }
-                return nan_v_32;
-            }
-            float32_type_sub_kind::kRange => {
-                if Self::has_minus_zero(this) {
-                    return rt::max(-0.0f64 as f32, Self::range_max(this));
-                }
-                return Self::range_max(this);
-            }
-            float32_type_sub_kind::kSet => {
-                if Self::has_minus_zero(this) {
-                    return rt::max(-0.0f64 as f32, Self::set_element(this, Self::set_size(this).wrapping_sub(1)));
-                }
-                return Self::set_element(this, Self::set_size(this).wrapping_sub(1));
-            }
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-}
-
-impl Float64Type {
-    #[inline]
-    pub unsafe fn max(this: *const Self) -> f64 {
-        match Self::sub_kind(this) {
-            float64_type_sub_kind::kOnlySpecialValues => {
-                if Self::has_minus_zero(this) {
-                    return -0.0;
-                }
-                return nan_v_64;
-            }
-            float64_type_sub_kind::kRange => {
-                if Self::has_minus_zero(this) {
-                    return rt::max(-0.0f64, Self::range_max(this));
-                }
-                return Self::range_max(this);
-            }
-            float64_type_sub_kind::kSet => {
-                if Self::has_minus_zero(this) {
-                    return rt::max(-0.0f64, Self::set_element(this, Self::set_size(this).wrapping_sub(1)));
-                }
-                return Self::set_element(this, Self::set_size(this).wrapping_sub(1));
-            }
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-}
-
-impl Float32Type {
-    #[inline]
-    pub unsafe fn minmax(this: *const Self) -> pair_f32_f32 {
-        pair_f32_f32::new_f32_f32_0(Self::min(this), Self::max(this))
-    }
-}
-
-impl Float64Type {
-    #[inline]
-    pub unsafe fn minmax(this: *const Self) -> pair_f64_f64 {
-        pair_f64_f64::new_f64_f64_0(Self::min(this), Self::max(this))
-    }
-}
-
-impl Float32Type {
-    #[inline]
-    pub unsafe fn try_get_constant(this: *const Self) -> optional_f32 {
-        if !Self::is_constant(this) {
-            return optional_f32::new_nullopt_t(nullopt);
-        }
-        optional_f32::new_f32_0(Self::set_element(this, 0))
-    }
-}
-
-impl Float64Type {
-    #[inline]
-    pub unsafe fn try_get_constant(this: *const Self) -> optional_f64 {
-        if !Self::is_constant(this) {
-            return optional_f64::new_nullopt_t(nullopt);
-        }
-        optional_f64::new_f64_0(Self::set_element(this, 0))
-    }
-}
-
-impl Float32Type {
-    #[inline]
-    pub unsafe fn is_constant_f32(this: *const Self, value: f32) -> bool {
-        if isnan(value) {
-            return Self::is_only_nan(this);
-        }
-        if IsMinusZero(value as f64) {
-            return Self::is_only_minus_zero(this);
-        }
-        let mut c = Self::try_get_constant(this);
-        if c.to_bool() {
-            return *optional_f32::op_deref(&raw mut c) == value;
-        }
-        false
-    }
-}
-
-impl Float64Type {
-    #[inline]
-    pub unsafe fn is_constant_f64(this: *const Self, value: f64) -> bool {
-        if isnan_f64(value) {
-            return Self::is_only_nan(this);
-        }
-        if IsMinusZero(value) {
-            return Self::is_only_minus_zero(this);
-        }
-        let mut c = Self::try_get_constant(this);
-        if c.to_bool() {
-            return *optional_f64::__Cr_op_deref_d173e(&raw mut c) == value;
-        }
-        false
-    }
-}
-
-impl Float32Type {
     // Returns the minimium value of a range or set, ignoring any special values
     // (in contrast to min() above).
     #[inline]
-    pub unsafe fn range_or_set_min(this: *const Self) -> f32 {
+    pub unsafe fn range_or_set_min<T: Copy>(this: *const Self) -> T {
         match Self::sub_kind(this) {
-            float32_type_sub_kind::kOnlySpecialValues => {
+            float_type_sub_kind::kOnlySpecialValues => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
-            float32_type_sub_kind::kRange => return Self::range_min(this),
-            float32_type_sub_kind::kSet => return Self::set_element(this, 0),
+            float_type_sub_kind::kRange => return Self::range_min::<T>(this),
+            float_type_sub_kind::kSet => return Self::set_element::<T>(this, 0),
             _ => {}
         }
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
-}
 
-impl Float64Type {
-    #[inline]
-    pub unsafe fn range_or_set_min(this: *const Self) -> f64 {
-        match Self::sub_kind(this) {
-            float64_type_sub_kind::kOnlySpecialValues => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-            float64_type_sub_kind::kRange => return Self::range_min(this),
-            float64_type_sub_kind::kSet => return Self::set_element(this, 0),
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
-}
-
-impl Float32Type {
     // Returns the maximum value of a range or set, ignoring any special values
     // (in contrast to max() above).
     #[inline]
-    pub unsafe fn range_or_set_max(this: *const Self) -> f32 {
+    pub unsafe fn range_or_set_max<T: Copy>(this: *const Self) -> T {
         match Self::sub_kind(this) {
-            float32_type_sub_kind::kOnlySpecialValues => {
+            float_type_sub_kind::kOnlySpecialValues => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
-            float32_type_sub_kind::kRange => return Self::range_max(this),
-            float32_type_sub_kind::kSet => return Self::set_element(this, Self::set_size(this).wrapping_sub(1)),
+            float_type_sub_kind::kRange => return Self::range_max::<T>(this),
+            float_type_sub_kind::kSet => return Self::set_element::<T>(this, Self::set_size(this).wrapping_sub(1)),
             _ => {}
         }
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
-}
 
-impl Float64Type {
     #[inline]
-    pub unsafe fn range_or_set_max(this: *const Self) -> f64 {
-        match Self::sub_kind(this) {
-            float64_type_sub_kind::kOnlySpecialValues => {
-                rt::fatal!(V8_Fatal, c"unreachable code");
-            }
-            float64_type_sub_kind::kRange => return Self::range_max(this),
-            float64_type_sub_kind::kSet => return Self::set_element(this, Self::set_size(this).wrapping_sub(1)),
-            _ => {}
-        }
-        rt::fatal!(V8_Fatal, c"unreachable code")
+    pub unsafe fn range_or_set_minmax<T: Copy>(this: *const Self) -> pair<T, T> {
+        pair::<T, T>::__Cr_new_T_T_155_a811d(Self::range_or_set_min::<T>(this), Self::range_or_set_max::<T>(this))
     }
-}
 
-impl Float32Type {
-    #[inline]
-    pub unsafe fn range_or_set_minmax(this: *const Self) -> pair_f32_f32 {
-        pair_f32_f32::new_f32_f32_0(Self::range_or_set_min(this), Self::range_or_set_max(this))
-    }
-}
-
-impl Float64Type {
-    #[inline]
-    pub unsafe fn range_or_set_minmax(this: *const Self) -> pair_f64_f64 {
-        pair_f64_f64::new_f64_f64_0(Self::range_or_set_min(this), Self::range_or_set_max(this))
-    }
-}
-
-impl Float32Type {
-    // This helper turns a -0 into a 0 in {value} and returns the
-    // Special::kMinusZero flag in that case. Otherwise the {value} is unchanged
-    // and Special::kNoSpecialValues is returned.
-    #[inline]
-    pub unsafe fn IdentifyMinusZero(value: *mut f32) -> u32 {
-        if is_minus_zero_f32(*value) {
-            *value = 0.0;
-            return Self::kMinusZero;
-        }
-        Self::kNoSpecialValues
-    }
-}
-
-impl Float64Type {
-    #[inline]
-    pub unsafe fn IdentifyMinusZero(value: *mut f64) -> u32 {
-        if is_minus_zero_f64(*value) {
-            *value = 0.0;
-            return Self::kMinusZero;
-        }
-        Self::kNoSpecialValues
-    }
-}
-
-impl Float32Type {
     #[inline]
     pub unsafe fn ReplacedSpecialValues(t: *const Self, special_values: u32) -> Type {
         if special_values == 0 && Self::is_only_special_values(t) {
@@ -3889,141 +3082,59 @@ impl Float32Type {
         *result.base.bitfield_() = special_values;
         result.base
     }
+
+    #[inline]
+    pub unsafe fn sub_kind(this: *const Self) -> FloatType_SubKind { *(*this).base.sub_kind_() }
+
+    #[inline]
+    pub unsafe fn ctor_Payload_Empty_ref<const N: u8>(
+        this: *mut Self,
+        sub_kind: FloatType_SubKind,
+        set_size: u8,
+        special_values: u32,
+        payload: *const Payload_Empty,
+    ) {
+        Type::ctor_Payload_Empty(this as *mut Type, N, sub_kind, set_size, special_values, 0, payload);
+    }
+
+    #[inline]
+    pub unsafe fn ctor<Payload: Copy, const N: u8>(
+        this: *mut Self,
+        sub_kind: FloatType_SubKind,
+        set_size: u8,
+        special_values: u32,
+        payload: *const Payload,
+    ) {
+        Type::ctor_Kind_u8_u8_u32_u8_T_282::<Payload>(
+            this as *mut Type,
+            N,
+            sub_kind,
+            set_size,
+            special_values,
+            0,
+            payload,
+        );
+    }
 }
 
-impl Float64Type {
+impl FloatType<64> {
     #[inline]
-    pub unsafe fn ReplacedSpecialValues(t: *const Self, special_values: u32) -> Type {
-        if special_values == 0 && Self::is_only_special_values(t) {
-            return Type::None_();
+    pub unsafe fn new<Payload: Copy>(
+        sub_kind: FloatType_SubKind,
+        set_size: u8,
+        special_values: u32,
+        payload: *const Payload,
+    ) -> Self {
+        Self {
+            base: Type::new::<Payload>(
+                FloatType::<64>::turboshaft_KIND_275ea,
+                sub_kind,
+                set_size,
+                special_values,
+                0,
+                payload,
+            ),
         }
-        let mut result = *t;
-        *result.base.bitfield_() = special_values;
-        result.base
-    }
-}
-
-impl Float32Type {
-    pub const KIND: Type_Kind = type_kind::kFloat32;
-}
-
-impl Float64Type {
-    pub const KIND: Type_Kind = type_kind::kFloat64;
-}
-
-impl Float32Type {
-    #[inline]
-    pub unsafe fn sub_kind(this: *const Self) -> Float32Type_SubKind { *(*this).base.sub_kind_() }
-}
-
-impl Float64Type {
-    #[inline]
-    pub unsafe fn sub_kind(this: *const Self) -> Float64Type_SubKind { *(*this).base.sub_kind_() }
-}
-
-impl Float32Type {
-    #[inline]
-    pub unsafe fn ctor_Payload_Empty(
-        this: *mut Self,
-        sub_kind: Float32Type_SubKind,
-        set_size: u8,
-        special_values: u32,
-        payload: *const Payload_Empty,
-    ) {
-        Type::ctor_Payload_Empty(this as *mut Type, Self::KIND, sub_kind, set_size, special_values, 0, payload);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_Payload_InlineSet_f32(
-        this: *mut Self,
-        sub_kind: Float32Type_SubKind,
-        set_size: u8,
-        special_values: u32,
-        payload: *const Payload_InlineSet_f32,
-    ) {
-        Type::ctor_Payload_InlineSet_f32(this as *mut Type, Self::KIND, sub_kind, set_size, special_values, 0, payload);
-    }
-
-    #[inline]
-    pub unsafe fn ctor_Payload_OutlineSet_f32(
-        this: *mut Self,
-        sub_kind: Float32Type_SubKind,
-        set_size: u8,
-        special_values: u32,
-        payload: *const Payload_OutlineSet_f32,
-    ) {
-        Type::ctor_Payload_OutlineSet_f32(
-            this as *mut Type,
-            Self::KIND,
-            sub_kind,
-            set_size,
-            special_values,
-            0,
-            payload,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn ctor_Payload_Range_f32(
-        this: *mut Self,
-        sub_kind: Float32Type_SubKind,
-        set_size: u8,
-        special_values: u32,
-        payload: *const Payload_Range_f32,
-    ) {
-        Type::ctor_Payload_Range_f32(this as *mut Type, Self::KIND, sub_kind, set_size, special_values, 0, payload);
-    }
-}
-
-impl Float64Type {
-    #[inline]
-    pub unsafe fn ctor_Payload_Empty(
-        this: *mut Self,
-        sub_kind: Float64Type_SubKind,
-        set_size: u8,
-        special_values: u32,
-        payload: *const Payload_Empty,
-    ) {
-        Type::ctor_Payload_Empty(this as *mut Type, Self::KIND, sub_kind, set_size, special_values, 0, payload);
-    }
-
-    #[inline]
-    pub unsafe fn new_Payload_InlineSet_f64(
-        sub_kind: Float64Type_SubKind,
-        set_size: u8,
-        special_values: u32,
-        payload: *const Payload_InlineSet_f64,
-    ) -> Self {
-        Self { base: Type::new_Payload_InlineSet_f64(Self::KIND, sub_kind, set_size, special_values, 0, payload) }
-    }
-
-    #[inline]
-    pub unsafe fn ctor_Payload_OutlineSet_f64(
-        this: *mut Self,
-        sub_kind: Float64Type_SubKind,
-        set_size: u8,
-        special_values: u32,
-        payload: *const Payload_OutlineSet_f64,
-    ) {
-        Type::ctor_Payload_OutlineSet_f64(
-            this as *mut Type,
-            Self::KIND,
-            sub_kind,
-            set_size,
-            special_values,
-            0,
-            payload,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn new_Payload_Range_f64(
-        sub_kind: Float64Type_SubKind,
-        set_size: u8,
-        special_values: u32,
-        payload: *const Payload_Range_f64,
-    ) -> Self {
-        Self { base: Type::new_Payload_Range_f64(Self::KIND, sub_kind, set_size, special_values, 0, payload) }
     }
 }
 
@@ -4037,8 +3148,8 @@ impl TupleType {
     // Constructors
     #[inline]
     pub unsafe fn Tuple_Type_ref(element0: *const Type, element1: *const Type, zone: *mut Zone) -> Self {
-        let mut p = rt::room!(Payload_OutlineSet_Type);
-        p.array = Zone::internal_AllocateArray_Type_Type_array_usize_115_02b55(zone, 2);
+        let mut p = rt::room!(Payload_OutlineSet<Type>);
+        p.array = Zone::AllocateArray::<Type>(zone, 2);
         *p.array.add(0) = *element0;
         *p.array.add(1) = *element1;
         {
@@ -4049,9 +3160,9 @@ impl TupleType {
     }
 
     #[inline]
-    pub unsafe fn Tuple(elements: Vector_Type, zone: *mut Zone) -> Self {
-        let mut p = rt::room!(Payload_OutlineSet_Type);
-        p.array = Zone::internal_AllocateArray_Type_Type_array_usize_115_02b55(zone, elements.size());
+    pub unsafe fn Tuple(elements: base_Vector_02473<Type>, zone: *mut Zone) -> Self {
+        let mut p = rt::room!(Payload_OutlineSet<Type>);
+        p.array = Zone::AllocateArray::<Type>(zone, elements.size());
         for i in 0..elements.size() {
             *p.array.add(i) = *elements.op_index(i);
         }
@@ -4068,29 +3179,37 @@ impl TupleType {
 
     #[inline]
     pub unsafe fn element(this: *const Self, index: i32) -> *const Type {
-        (*Type::get_payload_Payload_OutlineSet_Type(this as *const Type)).array.offset(index as isize)
+        (*Type::get_payload::<Payload_OutlineSet<Type>>(this as *const Type)).array.offset(index as isize)
     }
 
     pub const KIND: Type_Kind = type_kind::kTuple;
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, tuple_size: u8, payload: *const Payload_OutlineSet_Type) {
-        Type::ctor_Payload_OutlineSet_Type(this as *mut Type, Self::KIND, 0, tuple_size, 0, 0, payload);
+    pub unsafe fn ctor(this: *mut Self, tuple_size: u8, payload: *const Payload_OutlineSet<Type>) {
+        Type::ctor_Kind_u8_u8_u32_u8_T_282::<Payload_OutlineSet<Type>>(
+            this as *mut Type,
+            Self::KIND,
+            0,
+            tuple_size,
+            0,
+            0,
+            payload,
+        );
     }
 }
 
 impl Type {
     #[inline]
-    pub unsafe fn AsWord32(this: *const Self) -> *const Word32Type { this as *const Word32Type }
+    pub unsafe fn AsWord32(this: *const Self) -> *const WordType<32> { this as *const WordType<32> }
 
     #[inline]
-    pub unsafe fn AsWord64(this: *const Self) -> *const Word64Type { this as *const Word64Type }
+    pub unsafe fn AsWord64(this: *const Self) -> *const WordType<64> { this as *const WordType<64> }
 
     #[inline]
-    pub unsafe fn AsFloat32(this: *const Self) -> *const Float32Type { this as *const Float32Type }
+    pub unsafe fn AsFloat32(this: *const Self) -> *const FloatType<32> { this as *const FloatType<32> }
 
     #[inline]
-    pub unsafe fn AsFloat64(this: *const Self) -> *const Float64Type { this as *const Float64Type }
+    pub unsafe fn AsFloat64(this: *const Self) -> *const FloatType<64> { this as *const FloatType<64> }
 
     #[inline]
     pub unsafe fn AsTuple(this: *const Self) -> *const TupleType { this as *const TupleType }

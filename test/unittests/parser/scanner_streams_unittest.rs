@@ -7,11 +7,11 @@
 use crate::imports::strncpy;
 use crate::include::v8_context::{Context, Context_Scope, ExtensionConfiguration};
 use crate::include::v8_isolate::Isolate;
-use crate::include::v8_local_handle::{HandleScope, Local_String_, MaybeLocal_ObjectTemplate, MaybeLocal_Value};
+use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
 use crate::include::v8_microtask_queue::MicrotaskQueue;
-use crate::include::v8_persistent_handle::{Global_String_, PersistentBase_String_};
+use crate::include::v8_persistent_handle::{Global, PersistentBase};
 use crate::include::v8_primitive::{
-    String_, String__ExternalOneByteStringResource, String__ExternalStringResource, String__ExternalStringResourceBase,
+    String__ExternalOneByteStringResource, String__ExternalStringResource, String__ExternalStringResourceBase,
     String__ExternalStringResourceBase_SharedMemoryUsageRecorder,
 };
 use crate::include::v8_script::{
@@ -23,61 +23,50 @@ use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::include::v8_template::ObjectTemplate;
+use crate::include::v8_value::Value;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_3a57_a3a57, __Cr_unique_ptr_8fc3_58fc3, __Cr_unique_ptr_91eb_491eb, __Cr_unique_ptr_fcd9_4fcd9,
+    __Cr_unique_ptr_fe15_efe15, make_unique_T_712, unique_ptr_1727, unique_ptr_1939, unique_ptr_2a18, unique_ptr_3645,
+    unique_ptr_4bc9, unique_ptr_5231, unique_ptr_5f4e, unique_ptr_69c6, unique_ptr_9811, unique_ptr_99e9,
+    unique_ptr_9b02, unique_ptr_9b96, unique_ptr_DeathTest, unique_ptr_Utf16CharacterStream, unique_ptr_a5f7,
+    unique_ptr_a957, unique_ptr_b3d1, unique_ptr_b56f, unique_ptr_e3ed, unique_ptr_fc29, unique_ptr_fccf,
+    unique_ptr_u16_array, unique_ptr_u8_array,
+};
 use crate::lib::__string::char_traits::{char_traits_i8, char_traits_u16};
+use crate::lib::__vector::vector::{
+    __Cr_vector_Chunk_1a623, __Cr_vector_Chunk_9d677, vector_JsType, vector_u16, vector_vector_u16, vector_vector_u8,
+};
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::string::string;
 use crate::src::api::api::Utils;
 use crate::src::base::logging::{
-    CmpEQImpl_i32_i32, CmpEQImpl_usize_usize, CmpGTImpl_i32_i32, CmpNEImpl_usize_usize, V8_Fatal,
+    CmpEQImpl_i8_i32_424, CmpEQImpl_i8_u32_443, CmpEQImpl_u16, CmpEQImpl_u32, CmpEQImpl_usize_usize, CmpGTImpl_i32_i32,
+    CmpNEImpl_usize_usize, V8_Fatal, base_CmpEQImpl_T_T_424_52daf, base_CmpEQImpl_T_T_424_88ed3,
+    base_CmpEQImpl_i32_T_443_64a3b,
 };
-use crate::src::base::vector::{OneByteVector_usize, Vector_const_u16};
+use crate::src::base::vector::{OneByteVector_usize, base_Vector_d161b};
 use crate::src::common::globals::allocation_type;
-use crate::src::copies::base::logging::{CmpEQImpl_i32_u32, CmpEQImpl_u32_u32, CmpEQImpl_usize_i32, CmpEQImpl_usize_u32};
-use crate::src::copies::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_u16_array_96984, unique_ptr_Utf16CharacterStream, unique_ptr_u8_array,
-};
-use crate::src::copies::lib::__vector::vector::{
-    __Cr_vector_Chunk_9d677, __Cr_vector_u16_afb8d, vector_u8, vector_vector_u16, vector_vector_u8,
-};
-use crate::src::copies::lib::initializer_list::initializer_list_vector_u8;
-use crate::src::flags::flags::{FlagValue_bool, FlagValues, v8_flags};
-use crate::src::handles::handles::Handle_String_;
+use crate::src::copies::base::logging::{CmpEQImpl_usize_i32, CmpEQImpl_usize_u32};
+use crate::src::flags::flags::{FlagValue, FlagValues, v8_flags};
+use crate::src::handles::handles::Handle;
 use crate::src::heap::base_page::BasePage;
 use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::heap::DisableConservativeStackScanningScopeForTesting;
 use crate::src::heap::mutable_page::MutablePage;
+use crate::src::objects::casting::internal_Cast_T_SourceLocation_520_d4b93;
 use crate::src::objects::heap_object::{HeapObject, IsExternalString_Tagged_HeapObject};
-use crate::src::objects::string::ExternalString;
+use crate::src::objects::string::{ExternalString, String_};
 use crate::src::parsing::scanner::{Scanner, Utf16CharacterStream, Utf16CharacterStream_vtable};
 use crate::src::parsing::scanner_character_streams::ScannerStream;
 use crate::src::strings::unicode::{IsLineTerminator, Utf16};
 use crate::src::utils::memcopy::MemMove;
-use crate::test_::shared::copies::lib::initializer_list::{initializer_list_u16, initializer_list_vector_u16};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_17bc_712_317bc, __Cr_make_unique_2ed8_712_82ed8, __Cr_make_unique_5c2c_712_15c2c,
-    __Cr_make_unique_91a7_712_e91a7, __Cr_make_unique_de05_712_4de05, __Cr_unique_ptr_3a57_a3a57,
-    __Cr_unique_ptr_8fc3_58fc3, __Cr_unique_ptr_91eb_491eb, __Cr_unique_ptr_fcd9_4fcd9, __Cr_unique_ptr_fe15_efe15,
-    make_unique_0a88, make_unique_246c, make_unique_2b95, make_unique_4b12, make_unique_4ce3, make_unique_4ff8,
-    make_unique_5721, make_unique_58cd, make_unique_5d0b, make_unique_61fd, make_unique_6639, make_unique_6773,
-    make_unique_7020, make_unique_987c, make_unique_a510, make_unique_a7f7, make_unique_e54e, make_unique_f61d,
-    make_unique_fe6b, unique_ptr_1727, unique_ptr_1939, unique_ptr_2a18, unique_ptr_3645, unique_ptr_4bc9,
-    unique_ptr_5231, unique_ptr_5f4e, unique_ptr_69c6, unique_ptr_9811, unique_ptr_99e9, unique_ptr_9b02,
-    unique_ptr_9b96, unique_ptr_DeathTest, unique_ptr_a5f7, unique_ptr_a957, unique_ptr_b3d1, unique_ptr_b56f,
-    unique_ptr_e3ed, unique_ptr_fc29, unique_ptr_fccf,
-};
-use crate::test_::unittests::copies::lib::__vector::vector::__Cr_vector_Chunk_1a623;
-use crate::test_::unittests::copies::src::base::logging::{
-    CmpEQImpl_u32_u16, base_CmpEQImpl_i8_i32_i8_i32_424_41626, base_CmpEQImpl_i8_u32_i8_u32_443_3a034,
-    base_CmpEQImpl_u16_u32_u16_u32_424_6e150, base_CmpEQImpl_u16_u32_u16_u32_424_8c442,
-    base_CmpEQImpl_u32_i8_u32_i8_455_b004a,
-};
-use crate::test_::unittests::copies::src::objects::casting::Cast_ExternalString_String__Handle;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    internal_GetTypeId_TestWithIsolate_417_8eb79, internal_SuiteApiResolver_TestWithIsolate_cab0e,
-};
+use crate::test_::unittests::copies::src::base::logging::CmpEQImpl_u32_u16;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::internal_GetTypeId_TestWithIsolate_417_8eb79;
 use crate::test_::unittests::heap::heap_utils::ManualGCScope;
-use crate::test_::unittests::test_utils::v8_TestWithIsolate;
+use crate::test_::unittests::test_utils::{WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -88,7 +77,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     DeathTest, DeathTest_ReturnSentinel, DeathTest_vtable, MakeDeathTestMatcher,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{AlwaysTrue, MakeAndRegisterTestInfo};
 use crate::third_party::googletest::src::googletest::src::gtest_death_test::{
@@ -139,9 +128,9 @@ impl ChunkSource {
         (*this).chunks_ = __Cr_vector_Chunk_1a623::new();
         (*this).current_ = 0;
         loop {
-            __Cr_vector_Chunk_1a623::push_back(
+            __Cr_vector_Chunk_1a623::__Cr_push_back_T_780bf(
                 &raw mut (*this).chunks_,
-                &mut ChunkSource_Chunk {
+                ChunkSource_Chunk {
                     ptr: *chunks as *const u8,
                     len: (size_of::<u16>() / size_of::<u8>()).wrapping_mul(char_traits_u16::length(*chunks)),
                 },
@@ -160,9 +149,9 @@ impl ChunkSource {
         (*this).chunks_ = __Cr_vector_Chunk_1a623::new();
         (*this).current_ = 0;
         loop {
-            __Cr_vector_Chunk_1a623::push_back(
+            __Cr_vector_Chunk_1a623::__Cr_push_back_T_780bf(
                 &raw mut (*this).chunks_,
-                &mut ChunkSource_Chunk {
+                ChunkSource_Chunk {
                     ptr: *chunks as *const u8,
                     len: (size_of::<i8>() / size_of::<u8>())
                         .wrapping_mul(char_traits_i8::__Cr_length_i8_ptr_e0c70(*chunks)),
@@ -182,9 +171,9 @@ impl ChunkSource {
         (*this).chunks_ = __Cr_vector_Chunk_1a623::new();
         (*this).current_ = 0;
         loop {
-            __Cr_vector_Chunk_1a623::push_back(
+            __Cr_vector_Chunk_1a623::__Cr_push_back_T_780bf(
                 &raw mut (*this).chunks_,
-                &mut ChunkSource_Chunk { ptr: chunks as *const u8, len: rt::strlen(chunks) },
+                ChunkSource_Chunk { ptr: chunks as *const u8, len: rt::strlen(chunks) },
             );
             chunks = chunks.add(rt::strlen(chunks).wrapping_add(1));
             if (*__Cr_vector_Chunk_1a623::back(&raw mut (*this).chunks_)).len <= 0 {
@@ -205,16 +194,16 @@ impl ChunkSource {
         let mut chunk_size: usize = if extra_chunky { char_size } else { len };
         let mut i: usize = 0;
         while i < len {
-            __Cr_vector_Chunk_1a623::push_back(
+            __Cr_vector_Chunk_1a623::__Cr_push_back_T_780bf(
                 &raw mut (*this).chunks_,
-                &mut ChunkSource_Chunk { ptr: data.add(i), len: chunk_size.min(len.wrapping_sub(i)) },
+                ChunkSource_Chunk { ptr: data.add(i), len: chunk_size.min(len.wrapping_sub(i)) },
             );
             i = i.wrapping_add(chunk_size);
             chunk_size = chunk_size.wrapping_add(char_size);
         }
-        __Cr_vector_Chunk_1a623::push_back(
+        __Cr_vector_Chunk_1a623::__Cr_push_back_T_780bf(
             &raw mut (*this).chunks_,
-            &mut ChunkSource_Chunk { ptr: std::ptr::null::<u8>(), len: 0 },
+            ChunkSource_Chunk { ptr: std::ptr::null::<u8>(), len: 0 },
         );
     }
 
@@ -225,21 +214,21 @@ impl ChunkSource {
         (*this).chunks_ = __Cr_vector_Chunk_1a623::new();
         (*this).current_ = 0;
         for c in rt::each(vector_vector_u8::begin_const(chunks).__i_, vector_vector_u8::end_const(chunks).__i_) {
-            __Cr_vector_Chunk_1a623::push_back(
+            __Cr_vector_Chunk_1a623::__Cr_push_back_T_780bf(
                 &raw mut (*this).chunks_,
-                &mut ChunkSource_Chunk { ptr: vector_u8::data_const(c), len: vector_u8::size(c) },
+                ChunkSource_Chunk { ptr: vector_JsType::data_const(c), len: vector_JsType::size(c) },
             );
         }
-        __Cr_vector_Chunk_1a623::push_back(
+        __Cr_vector_Chunk_1a623::__Cr_push_back_T_780bf(
             &raw mut (*this).chunks_,
-            &mut ChunkSource_Chunk { ptr: std::ptr::null::<u8>(), len: 0 },
+            ChunkSource_Chunk { ptr: std::ptr::null::<u8>(), len: 0 },
         );
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.base.vptr = &raw const ChunkSource_VTABLE.0.0.slots as *const rt::Table;
-        __Cr_vector_Chunk_1a623::dtor(&raw mut (*this).chunks_);
+        __Cr_vector_Chunk_1a623::__Cr_dtor_6810b(&raw mut (*this).chunks_);
         ScriptCompiler_ExternalSourceStream::dtor(this as *mut ScriptCompiler_ExternalSourceStream);
     }
 
@@ -247,7 +236,7 @@ impl ChunkSource {
     pub unsafe fn GetMoreData(this: *mut Self, src: *mut *const u8) -> usize {
         let v_1 = (*this).current_;
         (*this).current_ = v_1.wrapping_add(1);
-        let next: *mut ChunkSource_Chunk = __Cr_vector_Chunk_1a623::op_index(&raw mut (*this).chunks_, v_1);
+        let next = __Cr_vector_Chunk_1a623::op_index(&raw mut (*this).chunks_, v_1);
         let chunk = rt::operator_new(rt::array_size::<u8>((*next).len, 0)) as *mut u8;
         if (*next).len > 0 {
             MemMove(chunk as *mut rt::c_void, (*next).ptr as *const rt::c_void, (*next).len);
@@ -305,12 +294,12 @@ impl FlexibleChunkSource {
         *(this as *mut ScriptCompiler_FlexibleExternalSourceStream) =
             ScriptCompiler_FlexibleExternalSourceStream::new();
         (*this).base.base.vptr = &raw const FlexibleChunkSource_VTABLE.0.0.slots as *const rt::Table;
-        (*this).chunks_ = __Cr_vector_Chunk_9d677::new_vector_Chunk_ref(chunks);
+        (*this).chunks_ = __Cr_vector_Chunk_9d677::__Cr_new_T_8c437(chunks);
         (*this).current_ = 0;
         if __Cr_vector_Chunk_9d677::empty(&raw const (*this).chunks_)
             || (*__Cr_vector_Chunk_9d677::back(&raw mut (*this).chunks_)).length_in_characters > 0
         {
-            __Cr_vector_Chunk_9d677::push_back(
+            __Cr_vector_Chunk_9d677::__Cr_push_back_T_6da8b(
                 &raw mut (*this).chunks_,
                 &mut ScriptCompiler_FlexibleExternalSourceStream_Chunk::new(
                     std::ptr::null::<u8>(),
@@ -331,7 +320,7 @@ impl FlexibleChunkSource {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.base.vptr = &raw const FlexibleChunkSource_VTABLE.0.0.slots as *const rt::Table;
-        __Cr_vector_Chunk_9d677::dtor(&raw mut (*this).chunks_);
+        __Cr_vector_Chunk_9d677::__Cr_dtor_6810b(&raw mut (*this).chunks_);
         ScriptCompiler_FlexibleExternalSourceStream::dtor(this as *mut ScriptCompiler_FlexibleExternalSourceStream);
     }
 
@@ -356,7 +345,7 @@ impl LockChecker {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        let _cmp = CmpEQImpl_i32_i32(0, (*this).lock_depth_);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(0, (*this).lock_depth_);
         rt::check!(_cmp, V8_Fatal, c"0 == lock_depth_");
     }
 
@@ -597,13 +586,12 @@ pub static unicode_ucs2: rt::Const<[u16; 11]> =
 pub unsafe fn NewExternalTwoByteStringFromResource(
     isolate: *mut crate::src::execution::isolate::Isolate,
     resource: *mut TestExternalResource,
-) -> Handle_String_ {
+) -> Handle<String_> {
     let factory = crate::src::execution::isolate::Isolate::factory(isolate);
     // String creation accesses the resource.
     TestExternalResource::Lock(resource);
-    let uc16_string: Handle_String_ =
-        Factory::NewExternalStringFromTwoByte(factory, resource as *mut String__ExternalStringResource)
-            .ToHandleChecked();
+    let uc16_string = Factory::NewExternalStringFromTwoByte(factory, resource as *mut String__ExternalStringResource)
+        .ToHandleChecked();
     TestExternalResource::Unlock(resource);
     uc16_string
 }
@@ -611,7 +599,7 @@ pub unsafe fn NewExternalTwoByteStringFromResource(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScannerStreamsTest_Utf8StreamAsciiOnly_Test {
-    pub base: v8_TestWithIsolate,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
 }
 
 #[repr(C)]
@@ -646,7 +634,9 @@ pub static ScannerStreamsTest_Utf8StreamAsciiOnly_Test_VTABLE: rt::Const<(
 impl ScannerStreamsTest_Utf8StreamAsciiOnly_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const ScannerStreamsTest_Utf8StreamAsciiOnly_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -656,7 +646,7 @@ impl ScannerStreamsTest_Utf8StreamAsciiOnly_Test {
         rt::local!(chunk_source, ChunkSource);
         ChunkSource::ctor_i8(chunk_source, &raw mut chunks as *mut *const i8);
         let _chunk_source = rt::guard(chunk_source);
-        let mut stream = unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
+        let mut stream = unique_ptr_Utf16CharacterStream::new_165(ScannerStream::For_ExternalSourceStreamBase_ptr(
             &raw mut (*chunk_source).base.base,
             ScriptCompiler_StreamedSource::UTF8,
         ));
@@ -680,53 +670,33 @@ pub unsafe fn start_ScannerStreamsTest_Utf8StreamAsciiOnly_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_99e9);
-        string::ctor_0(t_1.p(), c"ScannerStreamsTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"Utf8StreamAsciiOnly".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    192,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_8eb79(),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
-                c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                192,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
-                c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                192,
-            ),
-            unique_ptr_99e9::release({
-                *t_4.p() = make_unique_fe6b();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"ScannerStreamsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"Utf8StreamAsciiOnly".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 192);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), 192), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), 192), unique_ptr_99e9::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<ScannerStreamsTest_Utf8StreamAsciiOnly_Test>>(TestFactoryImpl::<ScannerStreamsTest_Utf8StreamAsciiOnly_Test>::internal_new_695ac());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl ScannerStreamsTest_Utf8StreamAsciiOnly_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScannerStreamsTest_Utf8StreamMaxNonSurrogateCharCode_Test {
-    pub base: v8_TestWithIsolate,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
 }
 
 #[repr(C)]
@@ -763,7 +733,9 @@ pub static ScannerStreamsTest_Utf8StreamMaxNonSurrogateCharCode_Test_VTABLE: rt:
 impl ScannerStreamsTest_Utf8StreamMaxNonSurrogateCharCode_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const ScannerStreamsTest_Utf8StreamMaxNonSurrogateCharCode_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -773,19 +745,21 @@ impl ScannerStreamsTest_Utf8StreamMaxNonSurrogateCharCode_Test {
         rt::local!(chunk_source, ChunkSource);
         ChunkSource::ctor_i8(chunk_source, &raw mut chunks as *mut *const i8);
         let _chunk_source = rt::guard(chunk_source);
-        let mut stream = unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
+        let mut stream = unique_ptr_Utf16CharacterStream::new_165(ScannerStream::For_ExternalSourceStreamBase_ptr(
             &raw mut (*chunk_source).base.base,
             ScriptCompiler_StreamedSource::UTF8,
         ));
         let _stream = rt::guard(&raw mut stream);
         // Read the correct character.
         let max = Utf16::kMaxNonSurrogateCharCode as u16;
-        let _cmp = base_CmpEQImpl_u16_u32_u16_u32_424_8c442(max, Utf16CharacterStream::Advance(stream.op_arrow()));
+        let _cmp = CmpEQImpl_u16(max, Utf16CharacterStream::Advance(stream.op_arrow()));
         rt::check!(_cmp, V8_Fatal, c"max == static_cast<uint32_t>(stream->Advance())");
-        let _cmp = base_CmpEQImpl_u16_u32_u16_u32_424_8c442(max, Utf16CharacterStream::Advance(stream.op_arrow()));
+        let _cmp = CmpEQImpl_u16(max, Utf16CharacterStream::Advance(stream.op_arrow()));
         rt::check!(_cmp, V8_Fatal, c"max == static_cast<uint32_t>(stream->Advance())");
-        let _cmp =
-            CmpEQImpl_u32_u32(Utf16CharacterStream::kEndOfInput, Utf16CharacterStream::Advance(stream.op_arrow()));
+        let _cmp = base_CmpEQImpl_T_T_424_88ed3(
+            Utf16CharacterStream::kEndOfInput,
+            Utf16CharacterStream::Advance(stream.op_arrow()),
+        );
         rt::check!(_cmp, V8_Fatal, c"i::Utf16CharacterStream::kEndOfInput == stream->Advance()");
     }
 }
@@ -799,53 +773,33 @@ pub unsafe fn start_ScannerStreamsTest_Utf8StreamMaxNonSurrogateCharCode_Test_te
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_8fc3_58fc3);
-        string::ctor_0(t_1.p(), c"ScannerStreamsTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"Utf8StreamMaxNonSurrogateCharCode".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    206,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_8eb79(),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
-                c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                206,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
-                c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                206,
-            ),
-            __Cr_unique_ptr_8fc3_58fc3::release({
-                *t_4.p() = __Cr_make_unique_de05_712_4de05();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"ScannerStreamsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"Utf8StreamMaxNonSurrogateCharCode".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 206);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), 206), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), 206), __Cr_unique_ptr_8fc3_58fc3::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<ScannerStreamsTest_Utf8StreamMaxNonSurrogateCharCode_Test>>(TestFactoryImpl::<ScannerStreamsTest_Utf8StreamMaxNonSurrogateCharCode_Test>::internal_new_f52d8());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl ScannerStreamsTest_Utf8StreamMaxNonSurrogateCharCode_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScannerStreamsTest_Utf8StreamBOM_Test {
-    pub base: v8_TestWithIsolate,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
 }
 
 #[repr(C)]
@@ -880,20 +834,22 @@ pub static ScannerStreamsTest_Utf8StreamBOM_Test_VTABLE: rt::Const<(
 impl ScannerStreamsTest_Utf8StreamBOM_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const ScannerStreamsTest_Utf8StreamBOM_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         // Construct test string w/ UTF-8 BOM (byte order mark)
-        let mut data: [i8; 19] = [-17, -69, -65, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+        let mut data: [i8; 3 + size_of::<[i8; 16]>()] = [-17, -69, -65, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
         strncpy((&raw mut data as *mut i8).add(3), unicode_utf8.p() as *const i8, size_of::<[i8; 16]>());
         let mut chunks: [*const i8; 2] = [&raw mut data as *const i8, b"\0\0".as_ptr() as *const i8];
         rt::local!(chunk_source, ChunkSource);
         ChunkSource::ctor_i8(chunk_source, &raw mut chunks as *mut *const i8);
         let _chunk_source = rt::guard(chunk_source);
-        let mut stream = unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
+        let mut stream = unique_ptr_Utf16CharacterStream::new_165(ScannerStream::For_ExternalSourceStreamBase_ptr(
             &raw mut (*chunk_source).base.base,
             ScriptCompiler_StreamedSource::UTF8,
         ));
@@ -901,36 +857,29 @@ impl ScannerStreamsTest_Utf8StreamBOM_Test {
         // Read the data without tripping over the BOM.
         let mut i: usize = 0;
         while *(unicode_ucs2.p() as *const u16).add(i) != 0 {
-            let _cmp = base_CmpEQImpl_u16_u32_u16_u32_424_8c442(
+            let _cmp = CmpEQImpl_u16(
                 *(unicode_ucs2.p() as *const u16).add(i),
                 Utf16CharacterStream::Advance(stream.op_arrow()),
             );
             rt::check!(_cmp, V8_Fatal, c"unicode_ucs2[i] == stream->Advance()");
             i = i.wrapping_add(1);
         }
-        let _cmp =
-            CmpEQImpl_u32_u32(Utf16CharacterStream::kEndOfInput, Utf16CharacterStream::Advance(stream.op_arrow()));
+        let _cmp = base_CmpEQImpl_T_T_424_88ed3(
+            Utf16CharacterStream::kEndOfInput,
+            Utf16CharacterStream::Advance(stream.op_arrow()),
+        );
         rt::check!(_cmp, V8_Fatal, c"v8::internal::Utf16CharacterStream::kEndOfInput == stream->Advance()");
         // Make sure seek works.
         Utf16CharacterStream::Seek(stream.op_arrow(), 0);
-        let _cmp = base_CmpEQImpl_u16_u32_u16_u32_424_8c442(
-            (*unicode_ucs2.p())[0],
-            Utf16CharacterStream::Advance(stream.op_arrow()),
-        );
+        let _cmp = CmpEQImpl_u16((*unicode_ucs2.p())[0], Utf16CharacterStream::Advance(stream.op_arrow()));
         rt::check!(_cmp, V8_Fatal, c"unicode_ucs2[0] == stream->Advance()");
         Utf16CharacterStream::Seek(stream.op_arrow(), 5);
-        let _cmp = base_CmpEQImpl_u16_u32_u16_u32_424_8c442(
-            (*unicode_ucs2.p())[5],
-            Utf16CharacterStream::Advance(stream.op_arrow()),
-        );
+        let _cmp = CmpEQImpl_u16((*unicode_ucs2.p())[5], Utf16CharacterStream::Advance(stream.op_arrow()));
         rt::check!(_cmp, V8_Fatal, c"unicode_ucs2[5] == stream->Advance()");
         // Try again, but make sure we have to seek 'backwards'.
         while Utf16CharacterStream::kEndOfInput != Utf16CharacterStream::Advance(stream.op_arrow()) {}
         Utf16CharacterStream::Seek(stream.op_arrow(), 5);
-        let _cmp = base_CmpEQImpl_u16_u32_u16_u32_424_8c442(
-            (*unicode_ucs2.p())[5],
-            Utf16CharacterStream::Advance(stream.op_arrow()),
-        );
+        let _cmp = CmpEQImpl_u16((*unicode_ucs2.p())[5], Utf16CharacterStream::Advance(stream.op_arrow()));
         rt::check!(_cmp, V8_Fatal, c"unicode_ucs2[5] == stream->Advance()");
     }
 }
@@ -943,53 +892,33 @@ pub unsafe fn start_ScannerStreamsTest_Utf8StreamBOM_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9811);
-        string::ctor_0(t_1.p(), c"ScannerStreamsTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"Utf8StreamBOM".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    220,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_8eb79(),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
-                c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                220,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
-                c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                220,
-            ),
-            unique_ptr_9811::release({
-                *t_4.p() = make_unique_a7f7();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"ScannerStreamsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"Utf8StreamBOM".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 220);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), 220), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), 220), unique_ptr_9811::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<ScannerStreamsTest_Utf8StreamBOM_Test>>(TestFactoryImpl::<ScannerStreamsTest_Utf8StreamBOM_Test>::internal_new_e312b());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl ScannerStreamsTest_Utf8StreamBOM_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScannerStreamsTest_Utf8SplitBOM_Test {
-    pub base: v8_TestWithIsolate,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
 }
 
 #[repr(C)]
@@ -1024,7 +953,9 @@ pub static ScannerStreamsTest_Utf8SplitBOM_Test_VTABLE: rt::Const<(
 impl ScannerStreamsTest_Utf8SplitBOM_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const ScannerStreamsTest_Utf8SplitBOM_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1032,7 +963,7 @@ impl ScannerStreamsTest_Utf8SplitBOM_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Construct chunks with a BOM split into two chunks.
         let mut partial_bom: [i8; 3] = [-17, -69, 0];
-        let mut data: [i8; 17] = [-65, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+        let mut data: [i8; 1 + size_of::<[i8; 16]>()] = [-65, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
         strncpy((&raw mut data as *mut i8).add(1), unicode_utf8.p() as *const i8, size_of::<[i8; 16]>());
         {
             let mut chunks: [*const i8; 3] =
@@ -1040,16 +971,15 @@ impl ScannerStreamsTest_Utf8SplitBOM_Test {
             rt::local!(chunk_source, ChunkSource);
             ChunkSource::ctor_i8(chunk_source, &raw mut chunks as *mut *const i8);
             let _chunk_source = rt::guard(chunk_source);
-            let mut stream =
-                unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
-                    &raw mut (*chunk_source).base.base,
-                    ScriptCompiler_StreamedSource::UTF8,
-                ));
+            let mut stream = unique_ptr_Utf16CharacterStream::new_165(ScannerStream::For_ExternalSourceStreamBase_ptr(
+                &raw mut (*chunk_source).base.base,
+                ScriptCompiler_StreamedSource::UTF8,
+            ));
             let _stream = rt::guard(&raw mut stream);
             // Read the data without tripping over the BOM.
             let mut i: usize = 0;
             while *(unicode_ucs2.p() as *const u16).add(i) != 0 {
-                let _cmp = base_CmpEQImpl_u16_u32_u16_u32_424_8c442(
+                let _cmp = CmpEQImpl_u16(
                     *(unicode_ucs2.p() as *const u16).add(i),
                     Utf16CharacterStream::Advance(stream.op_arrow()),
                 );
@@ -1070,16 +1000,15 @@ impl ScannerStreamsTest_Utf8SplitBOM_Test {
             rt::local!(chunk_source, ChunkSource);
             ChunkSource::ctor_i8(chunk_source, &raw mut chunks as *mut *const i8);
             let _chunk_source_2 = rt::guard(chunk_source);
-            let mut stream =
-                unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
-                    &raw mut (*chunk_source).base.base,
-                    ScriptCompiler_StreamedSource::UTF8,
-                ));
+            let mut stream = unique_ptr_Utf16CharacterStream::new_165(ScannerStream::For_ExternalSourceStreamBase_ptr(
+                &raw mut (*chunk_source).base.base,
+                ScriptCompiler_StreamedSource::UTF8,
+            ));
             let _stream_2 = rt::guard(&raw mut stream);
             // Read the data without tripping over the BOM.
             let mut i: usize = 0;
             while *(unicode_ucs2.p() as *const u16).add(i) != 0 {
-                let _cmp = base_CmpEQImpl_u16_u32_u16_u32_424_8c442(
+                let _cmp = CmpEQImpl_u16(
                     *(unicode_ucs2.p() as *const u16).add(i),
                     Utf16CharacterStream::Advance(stream.op_arrow()),
                 );
@@ -1098,53 +1027,33 @@ pub unsafe fn start_ScannerStreamsTest_Utf8SplitBOM_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1939);
-        string::ctor_0(t_1.p(), c"ScannerStreamsTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"Utf8SplitBOM".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    252,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_8eb79(),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
-                c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                252,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
-                c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                252,
-            ),
-            unique_ptr_1939::release({
-                *t_4.p() = make_unique_61fd();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"ScannerStreamsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"Utf8SplitBOM".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 252);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), 252), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), 252), unique_ptr_1939::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<ScannerStreamsTest_Utf8SplitBOM_Test>>(TestFactoryImpl::<ScannerStreamsTest_Utf8SplitBOM_Test>::internal_new_00747());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl ScannerStreamsTest_Utf8SplitBOM_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScannerStreamsTest_Utf8SplitMultiBOM_Test {
-    pub base: v8_TestWithIsolate,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
 }
 
 #[repr(C)]
@@ -1179,7 +1088,9 @@ pub static ScannerStreamsTest_Utf8SplitMultiBOM_Test_VTABLE: rt::Const<(
 impl ScannerStreamsTest_Utf8SplitMultiBOM_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const ScannerStreamsTest_Utf8SplitMultiBOM_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1191,15 +1102,17 @@ impl ScannerStreamsTest_Utf8SplitMultiBOM_Test {
         rt::local!(chunk_source, ChunkSource);
         ChunkSource::ctor_i8(chunk_source, &raw mut chunks as *mut *const i8);
         let _chunk_source = rt::guard(chunk_source);
-        let mut stream = unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
+        let mut stream = unique_ptr_Utf16CharacterStream::new_165(ScannerStream::For_ExternalSourceStreamBase_ptr(
             &raw mut (*chunk_source).base.base,
             ScriptCompiler_StreamedSource::UTF8,
         ));
         let _stream = rt::guard(&raw mut stream);
-        let _cmp = CmpEQImpl_i32_u32(0xFEFF, Utf16CharacterStream::Advance(stream.op_arrow()));
+        let _cmp = base_CmpEQImpl_i32_T_443_64a3b(0xFEFF, Utf16CharacterStream::Advance(stream.op_arrow()));
         rt::check!(_cmp, V8_Fatal, c"0xFEFF == stream->Advance()");
-        let _cmp =
-            CmpEQImpl_u32_u32(Utf16CharacterStream::kEndOfInput, Utf16CharacterStream::Advance(stream.op_arrow()));
+        let _cmp = base_CmpEQImpl_T_T_424_88ed3(
+            Utf16CharacterStream::kEndOfInput,
+            Utf16CharacterStream::Advance(stream.op_arrow()),
+        );
         rt::check!(_cmp, V8_Fatal, c"i::Utf16CharacterStream::kEndOfInput == stream->Advance()");
     }
 }
@@ -1212,53 +1125,33 @@ pub unsafe fn start_ScannerStreamsTest_Utf8SplitMultiBOM_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a5f7);
-        string::ctor_0(t_1.p(), c"ScannerStreamsTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"Utf8SplitMultiBOM".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    288,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_8eb79(),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
-                c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                288,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
-                c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                288,
-            ),
-            unique_ptr_a5f7::release({
-                *t_4.p() = make_unique_5721();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"ScannerStreamsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"Utf8SplitMultiBOM".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 288);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), 288), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), 288), unique_ptr_a5f7::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<ScannerStreamsTest_Utf8SplitMultiBOM_Test>>(TestFactoryImpl::<ScannerStreamsTest_Utf8SplitMultiBOM_Test>::internal_new_0e689());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl ScannerStreamsTest_Utf8SplitMultiBOM_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScannerStreamsTest_Utf8AdvanceUntil_Test {
-    pub base: v8_TestWithIsolate,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
 }
 
 #[repr(C)]
@@ -1293,7 +1186,9 @@ pub static ScannerStreamsTest_Utf8AdvanceUntil_Test_VTABLE: rt::Const<(
 impl ScannerStreamsTest_Utf8AdvanceUntil_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const ScannerStreamsTest_Utf8AdvanceUntil_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1310,17 +1205,16 @@ impl ScannerStreamsTest_Utf8AdvanceUntil_Test {
             rt::local!(chunk_source, ChunkSource);
             ChunkSource::ctor_i8(chunk_source, &raw mut chunks as *mut *const i8);
             let _chunk_source = rt::guard(chunk_source);
-            let mut stream =
-                unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
-                    &raw mut (*chunk_source).base.base,
-                    ScriptCompiler_StreamedSource::UTF8,
-                ));
+            let mut stream = unique_ptr_Utf16CharacterStream::new_165(ScannerStream::For_ExternalSourceStreamBase_ptr(
+                &raw mut (*chunk_source).base.base,
+                ScriptCompiler_StreamedSource::UTF8,
+            ));
             let _stream = rt::guard(&raw mut stream);
             let res = Utf16CharacterStream::internal_AdvanceUntil_Lambda_Lambda_77_6e591(
                 stream.op_arrow(),
                 ScannerStreamsTest_Utf8AdvanceUntil_Test_TestBody_Lambda { _empty: 0 },
             ) as i32;
-            let _cmp = base_CmpEQImpl_i8_i32_i8_i32_424_41626(line_term, res);
+            let _cmp = CmpEQImpl_i8_i32_424(line_term, res);
             rt::check!(_cmp, V8_Fatal, c"line_term == res");
         }
     }
@@ -1334,47 +1228,27 @@ pub unsafe fn start_ScannerStreamsTest_Utf8AdvanceUntil_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9b96);
-        string::ctor_0(t_1.p(), c"ScannerStreamsTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"Utf8AdvanceUntil".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    301,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_8eb79(),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
-                c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                301,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
-                c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                301,
-            ),
-            unique_ptr_9b96::release({
-                *t_4.p() = __Cr_make_unique_5c2c_712_15c2c();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"ScannerStreamsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"Utf8AdvanceUntil".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 301);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), 301), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), 301), unique_ptr_9b96::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<ScannerStreamsTest_Utf8AdvanceUntil_Test>>(TestFactoryImpl::<ScannerStreamsTest_Utf8AdvanceUntil_Test>::internal_new_76418());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl ScannerStreamsTest_Utf8AdvanceUntil_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
+    }
 }
 
 #[repr(C)]
@@ -1391,7 +1265,7 @@ impl ScannerStreamsTest_Utf8AdvanceUntil_Test_TestBody_Lambda {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScannerStreamsTest_AdvanceMatchAdvanceUntil_Test {
-    pub base: v8_TestWithIsolate,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
 }
 
 #[repr(C)]
@@ -1427,7 +1301,9 @@ pub static ScannerStreamsTest_AdvanceMatchAdvanceUntil_Test_VTABLE: rt::Const<(
 impl ScannerStreamsTest_AdvanceMatchAdvanceUntil_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const ScannerStreamsTest_AdvanceMatchAdvanceUntil_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1440,7 +1316,7 @@ impl ScannerStreamsTest_AdvanceMatchAdvanceUntil_Test {
             ChunkSource::ctor_i8(chunk_source_a, &raw mut chunks as *mut *const i8);
             let _chunk_source_a = rt::guard(chunk_source_a);
             let mut stream_advance =
-                unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
+                unique_ptr_Utf16CharacterStream::new_165(ScannerStream::For_ExternalSourceStreamBase_ptr(
                     &raw mut (*chunk_source_a).base.base,
                     ScriptCompiler_StreamedSource::UTF8,
                 ));
@@ -1449,7 +1325,7 @@ impl ScannerStreamsTest_AdvanceMatchAdvanceUntil_Test {
             ChunkSource::ctor_i8(chunk_source_au, &raw mut chunks as *mut *const i8);
             let _chunk_source_au = rt::guard(chunk_source_au);
             let mut stream_advance_until =
-                unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
+                unique_ptr_Utf16CharacterStream::new_165(ScannerStream::For_ExternalSourceStreamBase_ptr(
                     &raw mut (*chunk_source_au).base.base,
                     ScriptCompiler_StreamedSource::UTF8,
                 ));
@@ -1462,13 +1338,13 @@ impl ScannerStreamsTest_AdvanceMatchAdvanceUntil_Test {
             while !IsLineTerminator(a_c0_ as u32) {
                 a_c0_ = Utf16CharacterStream::Advance(stream_advance.op_arrow()) as i32;
             }
-            let _cmp = CmpEQImpl_i32_i32(a_c0_, au_c0_);
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(a_c0_, au_c0_);
             rt::check!(_cmp, V8_Fatal, c"a_c0_ == au_c0_");
             // Check if both set the cursor to the correct position by advancing both
             // streams by one character.
             a_c0_ = Utf16CharacterStream::Advance(stream_advance.op_arrow()) as i32;
             au_c0_ = Utf16CharacterStream::Advance(stream_advance_until.op_arrow()) as i32;
-            let _cmp = CmpEQImpl_i32_i32(a_c0_, au_c0_);
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(a_c0_, au_c0_);
             rt::check!(_cmp, V8_Fatal, c"a_c0_ == au_c0_");
         }
     }
@@ -1482,47 +1358,27 @@ pub unsafe fn start_ScannerStreamsTest_AdvanceMatchAdvanceUntil_Test_test_info_(
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fccf);
-        string::ctor_0(t_1.p(), c"ScannerStreamsTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"AdvanceMatchAdvanceUntil".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    324,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_8eb79(),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
-                c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                324,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
-                c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                324,
-            ),
-            unique_ptr_fccf::release({
-                *t_4.p() = __Cr_make_unique_2ed8_712_82ed8();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"ScannerStreamsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"AdvanceMatchAdvanceUntil".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 324);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), 324), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), 324), unique_ptr_fccf::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<ScannerStreamsTest_AdvanceMatchAdvanceUntil_Test>>(TestFactoryImpl::<ScannerStreamsTest_AdvanceMatchAdvanceUntil_Test>::internal_new_9be94());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl ScannerStreamsTest_AdvanceMatchAdvanceUntil_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
+    }
 }
 
 #[repr(C)]
@@ -1539,7 +1395,7 @@ impl ScannerStreamsTest_AdvanceMatchAdvanceUntil_Test_TestBody_Lambda {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScannerStreamsTest_Utf8AdvanceUntilOverChunkBoundaries_Test {
-    pub base: v8_TestWithIsolate,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
 }
 
 #[repr(C)]
@@ -1576,7 +1432,9 @@ pub static ScannerStreamsTest_Utf8AdvanceUntilOverChunkBoundaries_Test_VTABLE: r
 impl ScannerStreamsTest_Utf8AdvanceUntilOverChunkBoundaries_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const ScannerStreamsTest_Utf8AdvanceUntilOverChunkBoundaries_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1585,7 +1443,7 @@ impl ScannerStreamsTest_Utf8AdvanceUntilOverChunkBoundaries_Test {
         // Split the test string at each byte and pass it to the stream. This way,
         // we'll have a split at each possible boundary.
         let len: usize = 15;
-        rt::local!(buffer, [i8; 20]);
+        rt::local!(buffer, [i8; size_of::<[i8; 16]>() + 4]);
         for i in 1..len {
             // Copy source string into buffer, splitting it at i.
             // Then add three chunks, 0..i-1, i..strlen-1, empty.
@@ -1607,17 +1465,16 @@ impl ScannerStreamsTest_Utf8AdvanceUntilOverChunkBoundaries_Test {
             rt::local!(chunk_source, ChunkSource);
             ChunkSource::ctor_i8(chunk_source, &raw mut chunks as *mut *const i8);
             let _chunk_source = rt::guard(chunk_source);
-            let mut stream =
-                unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
-                    &raw mut (*chunk_source).base.base,
-                    ScriptCompiler_StreamedSource::UTF8,
-                ));
+            let mut stream = unique_ptr_Utf16CharacterStream::new_165(ScannerStream::For_ExternalSourceStreamBase_ptr(
+                &raw mut (*chunk_source).base.base,
+                ScriptCompiler_StreamedSource::UTF8,
+            ));
             let _stream = rt::guard(&raw mut stream);
             let res = Utf16CharacterStream::internal_AdvanceUntil_Lambda_Lambda_77_b6c83(
                 stream.op_arrow(),
                 ScannerStreamsTest_Utf8AdvanceUntilOverChunkBoundaries_Test_TestBody_Lambda { _empty: 0 },
             ) as i32;
-            let _cmp = base_CmpEQImpl_i8_i32_i8_i32_424_41626(*(buffer as *mut i8).add(len.wrapping_add(1)), res);
+            let _cmp = CmpEQImpl_i8_i32_424(*(buffer as *mut i8).add(len.wrapping_add(1)), res);
             rt::check!(_cmp, V8_Fatal, c"buffer[len + 1] == res");
         }
     }
@@ -1632,47 +1489,27 @@ pub unsafe fn start_ScannerStreamsTest_Utf8AdvanceUntilOverChunkBoundaries_Test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1727);
-        string::ctor_0(t_1.p(), c"ScannerStreamsTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"Utf8AdvanceUntilOverChunkBoundaries".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    361,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_8eb79(),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
-                c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                361,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
-                c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                361,
-            ),
-            unique_ptr_1727::release({
-                *t_4.p() = make_unique_2b95();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"ScannerStreamsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"Utf8AdvanceUntilOverChunkBoundaries".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 361);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), 361), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), 361), unique_ptr_1727::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<ScannerStreamsTest_Utf8AdvanceUntilOverChunkBoundaries_Test>>(TestFactoryImpl::<ScannerStreamsTest_Utf8AdvanceUntilOverChunkBoundaries_Test>::internal_new_a3235());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl ScannerStreamsTest_Utf8AdvanceUntilOverChunkBoundaries_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
+    }
 }
 
 #[repr(C)]
@@ -1689,7 +1526,7 @@ impl ScannerStreamsTest_Utf8AdvanceUntilOverChunkBoundaries_Test_TestBody_Lambda
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScannerStreamsTest_Utf8ChunkBoundaries_Test {
-    pub base: v8_TestWithIsolate,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
 }
 
 #[repr(C)]
@@ -1724,7 +1561,9 @@ pub static ScannerStreamsTest_Utf8ChunkBoundaries_Test_VTABLE: rt::Const<(
 impl ScannerStreamsTest_Utf8ChunkBoundaries_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const ScannerStreamsTest_Utf8ChunkBoundaries_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1733,7 +1572,7 @@ impl ScannerStreamsTest_Utf8ChunkBoundaries_Test {
         // Split the test string at each byte and pass it to the stream. This way,
         // we'll have a split at each possible boundary.
         let len: usize = 15;
-        rt::local!(buffer, [i8; 19]);
+        rt::local!(buffer, [i8; size_of::<[i8; 16]>() + 3]);
         for i in 1..len {
             // Copy source string into buffer, splitting it at i.
             // Then add three chunks, 0..i-1, i..strlen-1, empty.
@@ -1754,23 +1593,24 @@ impl ScannerStreamsTest_Utf8ChunkBoundaries_Test {
             rt::local!(chunk_source, ChunkSource);
             ChunkSource::ctor_i8(chunk_source, &raw mut chunks as *mut *const i8);
             let _chunk_source = rt::guard(chunk_source);
-            let mut stream =
-                unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
-                    &raw mut (*chunk_source).base.base,
-                    ScriptCompiler_StreamedSource::UTF8,
-                ));
+            let mut stream = unique_ptr_Utf16CharacterStream::new_165(ScannerStream::For_ExternalSourceStreamBase_ptr(
+                &raw mut (*chunk_source).base.base,
+                ScriptCompiler_StreamedSource::UTF8,
+            ));
             let _stream = rt::guard(&raw mut stream);
             let mut j: usize = 0;
             while *(unicode_ucs2.p() as *const u16).add(j) != 0 {
-                let _cmp = base_CmpEQImpl_u16_u32_u16_u32_424_8c442(
+                let _cmp = CmpEQImpl_u16(
                     *(unicode_ucs2.p() as *const u16).add(j),
                     Utf16CharacterStream::Advance(stream.op_arrow()),
                 );
                 rt::check!(_cmp, V8_Fatal, c"unicode_ucs2[j] == stream->Advance()");
                 j = j.wrapping_add(1);
             }
-            let _cmp =
-                CmpEQImpl_u32_u32(Utf16CharacterStream::kEndOfInput, Utf16CharacterStream::Advance(stream.op_arrow()));
+            let _cmp = base_CmpEQImpl_T_T_424_88ed3(
+                Utf16CharacterStream::kEndOfInput,
+                Utf16CharacterStream::Advance(stream.op_arrow()),
+            );
             rt::check!(_cmp, V8_Fatal, c"v8::internal::Utf16CharacterStream::kEndOfInput == stream->Advance()");
         }
     }
@@ -1784,53 +1624,33 @@ pub unsafe fn start_ScannerStreamsTest_Utf8ChunkBoundaries_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e3ed);
-        string::ctor_0(t_1.p(), c"ScannerStreamsTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"Utf8ChunkBoundaries".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    390,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_8eb79(),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
-                c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                390,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
-                c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                390,
-            ),
-            unique_ptr_e3ed::release({
-                *t_4.p() = __Cr_make_unique_17bc_712_317bc();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"ScannerStreamsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"Utf8ChunkBoundaries".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 390);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), 390), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), 390), unique_ptr_e3ed::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<ScannerStreamsTest_Utf8ChunkBoundaries_Test>>(TestFactoryImpl::<ScannerStreamsTest_Utf8ChunkBoundaries_Test>::internal_new_72851());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl ScannerStreamsTest_Utf8ChunkBoundaries_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScannerStreamsTest_Utf8SingleByteChunks_Test {
-    pub base: v8_TestWithIsolate,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
 }
 
 #[repr(C)]
@@ -1865,7 +1685,9 @@ pub static ScannerStreamsTest_Utf8SingleByteChunks_Test_VTABLE: rt::Const<(
 impl ScannerStreamsTest_Utf8SingleByteChunks_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const ScannerStreamsTest_Utf8SingleByteChunks_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1873,7 +1695,7 @@ impl ScannerStreamsTest_Utf8SingleByteChunks_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Have each byte as a single-byte chunk.
         let len: usize = 15;
-        rt::local!(buffer, [i8; 20]);
+        rt::local!(buffer, [i8; size_of::<[i8; 16]>() + 4]);
         for i in 1..len.wrapping_sub(1) {
             // Copy source string into buffer, make a single-byte chunk at i.
             rt::memcpy(buffer as *mut rt::c_void, unicode_utf8.p() as *const rt::c_void, i);
@@ -1896,23 +1718,24 @@ impl ScannerStreamsTest_Utf8SingleByteChunks_Test {
             rt::local!(chunk_source, ChunkSource);
             ChunkSource::ctor_i8(chunk_source, &raw mut chunks as *mut *const i8);
             let _chunk_source = rt::guard(chunk_source);
-            let mut stream =
-                unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
-                    &raw mut (*chunk_source).base.base,
-                    ScriptCompiler_StreamedSource::UTF8,
-                ));
+            let mut stream = unique_ptr_Utf16CharacterStream::new_165(ScannerStream::For_ExternalSourceStreamBase_ptr(
+                &raw mut (*chunk_source).base.base,
+                ScriptCompiler_StreamedSource::UTF8,
+            ));
             let _stream = rt::guard(&raw mut stream);
             let mut j: usize = 0;
             while *(unicode_ucs2.p() as *const u16).add(j) != 0 {
-                let _cmp = base_CmpEQImpl_u16_u32_u16_u32_424_8c442(
+                let _cmp = CmpEQImpl_u16(
                     *(unicode_ucs2.p() as *const u16).add(j),
                     Utf16CharacterStream::Advance(stream.op_arrow()),
                 );
                 rt::check!(_cmp, V8_Fatal, c"unicode_ucs2[j] == stream->Advance()");
                 j = j.wrapping_add(1);
             }
-            let _cmp =
-                CmpEQImpl_u32_u32(Utf16CharacterStream::kEndOfInput, Utf16CharacterStream::Advance(stream.op_arrow()));
+            let _cmp = base_CmpEQImpl_T_T_424_88ed3(
+                Utf16CharacterStream::kEndOfInput,
+                Utf16CharacterStream::Advance(stream.op_arrow()),
+            );
             rt::check!(_cmp, V8_Fatal, c"v8::internal::Utf16CharacterStream::kEndOfInput == stream->Advance()");
         }
     }
@@ -1926,47 +1749,27 @@ pub unsafe fn start_ScannerStreamsTest_Utf8SingleByteChunks_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b3d1);
-        string::ctor_0(t_1.p(), c"ScannerStreamsTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"Utf8SingleByteChunks".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    420,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_8eb79(),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
-                c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                420,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
-                c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                420,
-            ),
-            unique_ptr_b3d1::release({
-                *t_4.p() = make_unique_58cd();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"ScannerStreamsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"Utf8SingleByteChunks".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 420);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), 420), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), 420), unique_ptr_b3d1::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<ScannerStreamsTest_Utf8SingleByteChunks_Test>>(TestFactoryImpl::<ScannerStreamsTest_Utf8SingleByteChunks_Test>::internal_new_128cd());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl ScannerStreamsTest_Utf8SingleByteChunks_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
+    }
 }
 
 pub unsafe fn TestCharacterStream(
@@ -1977,63 +1780,69 @@ pub unsafe fn TestCharacterStream(
     end: u32,
 ) {
     // Read streams one char at a time
-    let mut i: u32 = start;
+    let mut i = start;
     while i < end {
-        let _cmp = CmpEQImpl_i32_i32(i as i32, Utf16CharacterStream::pos(stream) as i32);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(i as i32, Utf16CharacterStream::pos(stream) as i32);
         rt::check!(_cmp, V8_Fatal, c"static_cast<int>(i) == static_cast<int>(stream->pos())");
-        let _cmp =
-            CmpEQImpl_i32_i32(*reference.offset(i as isize) as i32, Utf16CharacterStream::Advance(stream) as i32);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            *reference.offset(i as isize) as i32,
+            Utf16CharacterStream::Advance(stream) as i32,
+        );
         rt::check!(_cmp, V8_Fatal, c"static_cast<int>(reference[i]) == static_cast<int>(stream->Advance())");
         i = i.wrapping_add(1);
     }
-    let _cmp = CmpEQImpl_i32_i32(end as i32, Utf16CharacterStream::pos(stream) as i32);
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(end as i32, Utf16CharacterStream::pos(stream) as i32);
     rt::check!(_cmp, V8_Fatal, c"static_cast<int>(end) == static_cast<int>(stream->pos())");
-    let _cmp =
-        CmpEQImpl_i32_i32(Utf16CharacterStream::kEndOfInput as i32, Utf16CharacterStream::Advance(stream) as i32);
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        Utf16CharacterStream::kEndOfInput as i32,
+        Utf16CharacterStream::Advance(stream) as i32,
+    );
     rt::check!(
         _cmp,
         V8_Fatal,
         c"static_cast<int>(i::Utf16CharacterStream::kEndOfInput) == static_cast<int>(stream->Advance())"
     );
-    let _cmp = CmpEQImpl_i32_i32(end.wrapping_add(1) as i32, Utf16CharacterStream::pos(stream) as i32);
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(end.wrapping_add(1) as i32, Utf16CharacterStream::pos(stream) as i32);
     rt::check!(_cmp, V8_Fatal, c"static_cast<int>(end + 1) == static_cast<int>(stream->pos())");
     Utf16CharacterStream::Back(stream);
     // Pushback, re-read, pushback again.
     while i > end / 4 {
         let c0 = *reference.offset(i.wrapping_sub(1) as isize) as i32;
-        let _cmp = CmpEQImpl_i32_i32(i as i32, Utf16CharacterStream::pos(stream) as i32);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(i as i32, Utf16CharacterStream::pos(stream) as i32);
         rt::check!(_cmp, V8_Fatal, c"static_cast<int>(i) == static_cast<int>(stream->pos())");
         Utf16CharacterStream::Back(stream);
         i = i.wrapping_sub(1);
-        let _cmp = CmpEQImpl_i32_i32(i as i32, Utf16CharacterStream::pos(stream) as i32);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(i as i32, Utf16CharacterStream::pos(stream) as i32);
         rt::check!(_cmp, V8_Fatal, c"static_cast<int>(i) == static_cast<int>(stream->pos())");
         let c1 = Utf16CharacterStream::Advance(stream) as i32;
         i = i.wrapping_add(1);
-        let _cmp = CmpEQImpl_i32_i32(i as i32, Utf16CharacterStream::pos(stream) as i32);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(i as i32, Utf16CharacterStream::pos(stream) as i32);
         rt::check!(_cmp, V8_Fatal, c"static_cast<int>(i) == static_cast<int>(stream->pos())");
-        let _cmp = CmpEQImpl_i32_i32(c0, c1);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(c0, c1);
         rt::check!(_cmp, V8_Fatal, c"c0 == c1");
         Utf16CharacterStream::Back(stream);
         i = i.wrapping_sub(1);
-        let _cmp = CmpEQImpl_i32_i32(i as i32, Utf16CharacterStream::pos(stream) as i32);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(i as i32, Utf16CharacterStream::pos(stream) as i32);
         rt::check!(_cmp, V8_Fatal, c"static_cast<int>(i) == static_cast<int>(stream->pos())");
     }
     // Seek + read streams one char at a time.
-    let halfway: u32 = end / 2;
+    let halfway = end / 2;
     Utf16CharacterStream::Seek(
         stream,
         Utf16CharacterStream::pos(stream).wrapping_add(halfway as usize).wrapping_sub(i as usize),
     );
     i = halfway;
     while i < end {
-        let _cmp = CmpEQImpl_i32_i32(i as i32, Utf16CharacterStream::pos(stream) as i32);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(i as i32, Utf16CharacterStream::pos(stream) as i32);
         rt::check!(_cmp, V8_Fatal, c"static_cast<int>(i) == static_cast<int>(stream->pos())");
-        let _cmp =
-            CmpEQImpl_i32_i32(*reference.offset(i as isize) as i32, Utf16CharacterStream::Advance(stream) as i32);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            *reference.offset(i as isize) as i32,
+            Utf16CharacterStream::Advance(stream) as i32,
+        );
         rt::check!(_cmp, V8_Fatal, c"static_cast<int>(reference[i]) == static_cast<int>(stream->Advance())");
         i = i.wrapping_add(1);
     }
-    let _cmp = CmpEQImpl_i32_i32(i as i32, Utf16CharacterStream::pos(stream) as i32);
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(i as i32, Utf16CharacterStream::pos(stream) as i32);
     rt::check!(_cmp, V8_Fatal, c"static_cast<int>(i) == static_cast<int>(stream->pos())");
     rt::check!(
         Scanner::IsInvalid(Utf16CharacterStream::Advance(stream)),
@@ -2043,8 +1852,10 @@ pub unsafe fn TestCharacterStream(
     // Seek back, then seek beyond end of stream.
     Utf16CharacterStream::Seek(stream, start as usize);
     if start < length {
-        let _cmp =
-            CmpEQImpl_i32_i32(Utf16CharacterStream::Advance(stream) as i32, *reference.offset(start as isize) as i32);
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            Utf16CharacterStream::Advance(stream) as i32,
+            *reference.offset(start as isize) as i32,
+        );
         rt::check!(_cmp, V8_Fatal, c"static_cast<int>(stream->Advance()) == static_cast<int>(reference[start])");
     } else {
         rt::check!(
@@ -2087,20 +1898,18 @@ pub unsafe fn TestCharacterStreams(one_byte_source: *const i8, length: u32, star
     let isolate = Isolate::GetCurrent() as *mut crate::src::execution::isolate::Isolate;
     let factory = crate::src::execution::isolate::Isolate::factory(isolate);
     // 2-byte external string
-    let mut uc16_buffer = __Cr_unique_ptr_u16_array_96984::new_u16_ptr_7b33(rt::operator_new(rt::array_size::<u16>(
-        length as usize,
-        0,
-    )) as *mut u16);
+    let mut uc16_buffer =
+        unique_ptr_u16_array::new_445(rt::operator_new(rt::array_size::<u16>(length as usize, 0)) as *mut u16);
     let _uc16_buffer = rt::guard(&raw mut uc16_buffer);
-    let two_byte_vector = Vector_const_u16::new_u16_ptr(uc16_buffer.get(), length as i32 as usize);
+    let two_byte_vector = base_Vector_d161b::<u16>::new_T_usize(uc16_buffer.get(), length as i32 as usize);
     {
         for i in 0..length {
-            *uc16_buffer.op_index(i as usize) = *one_byte_source.offset(i as isize) as u16;
+            *uc16_buffer.__Cr_op_index_usize_const_49957(i as usize) = *one_byte_source.offset(i as isize) as u16;
         }
         let mut resource = TestExternalResource::new(uc16_buffer.get(), length as i32);
         let _resource = rt::guard(&raw mut resource);
         let uc16_string = NewExternalTwoByteStringFromResource(isolate, &raw mut resource);
-        let mut uc16_stream = unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_i32(
+        let mut uc16_stream = unique_ptr_Utf16CharacterStream::new_165(ScannerStream::For_i32(
             isolate,
             uc16_string,
             start as i32,
@@ -2109,17 +1918,22 @@ pub unsafe fn TestCharacterStreams(one_byte_source: *const i8, length: u32, star
         let _uc16_stream = rt::guard(&raw mut uc16_stream);
         TestCharacterStream(one_byte_source, uc16_stream.get(), length, start, end);
         // This avoids the GC from trying to free a stack allocated resource.
-        if IsExternalString_Tagged_HeapObject(uc16_string.op_deref().base) {
+        if IsExternalString_Tagged_HeapObject(uc16_string.internal_op_deref_const_a21ff().base) {
             ExternalString::ReleaseResourceForTesting(
-                Cast_ExternalString_String__Handle(uc16_string, SourceLocation::CurrentIfDebug()).op_arrow().op_arrow(),
+                internal_Cast_T_SourceLocation_520_d4b93::<String_, ExternalString>(
+                    uc16_string,
+                    SourceLocation::CurrentIfDebug(),
+                )
+                .internal_op_arrow_const_e867b()
+                .op_arrow(),
                 isolate,
             );
         }
     }
     // 1-byte external string
     let one_byte_vector = OneByteVector_usize(one_byte_source, length as i32 as usize);
-    let one_byte_string: Handle_String_ = FactoryBase_Factory::NewStringFromOneByte(
-        factory as *mut FactoryBase_Factory,
+    let one_byte_string = FactoryBase::<Factory>::internal_NewStringFromOneByte_Vector_const_u8_AllocationType_8cc15(
+        factory as *mut FactoryBase<Factory>,
         one_byte_vector,
         allocation_type::kYoung,
     )
@@ -2127,12 +1941,12 @@ pub unsafe fn TestCharacterStreams(one_byte_source: *const i8, length: u32, star
     {
         let mut one_byte_resource = TestExternalOneByteResource::new(one_byte_source, length as usize);
         let _one_byte_resource = rt::guard(&raw mut one_byte_resource);
-        let ext_one_byte_string: Handle_String_ = Factory::NewExternalStringFromOneByte(
+        let ext_one_byte_string = Factory::NewExternalStringFromOneByte(
             factory,
             &raw mut one_byte_resource as *mut String__ExternalOneByteStringResource,
         )
         .ToHandleChecked();
-        let mut one_byte_stream = unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_i32(
+        let mut one_byte_stream = unique_ptr_Utf16CharacterStream::new_165(ScannerStream::For_i32(
             isolate,
             ext_one_byte_string,
             start as i32,
@@ -2141,18 +1955,21 @@ pub unsafe fn TestCharacterStreams(one_byte_source: *const i8, length: u32, star
         let _one_byte_stream = rt::guard(&raw mut one_byte_stream);
         TestCharacterStream(one_byte_source, one_byte_stream.get(), length, start, end);
         // This avoids the GC from trying to free a stack allocated resource.
-        if IsExternalString_Tagged_HeapObject(ext_one_byte_string.op_deref().base) {
+        if IsExternalString_Tagged_HeapObject(ext_one_byte_string.internal_op_deref_const_a21ff().base) {
             ExternalString::ReleaseResourceForTesting(
-                Cast_ExternalString_String__Handle(ext_one_byte_string, SourceLocation::CurrentIfDebug())
-                    .op_arrow()
-                    .op_arrow(),
+                internal_Cast_T_SourceLocation_520_d4b93::<String_, ExternalString>(
+                    ext_one_byte_string,
+                    SourceLocation::CurrentIfDebug(),
+                )
+                .internal_op_arrow_const_e867b()
+                .op_arrow(),
                 isolate,
             );
         }
     }
     // 1-byte generic i::String
     {
-        let mut string_stream = unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_i32(
+        let mut string_stream = unique_ptr_Utf16CharacterStream::new_165(ScannerStream::For_i32(
             isolate,
             one_byte_string,
             start as i32,
@@ -2163,9 +1980,9 @@ pub unsafe fn TestCharacterStreams(one_byte_source: *const i8, length: u32, star
     }
     // 2-byte generic i::String
     {
-        let two_byte_string: Handle_String_ =
+        let two_byte_string =
             Factory::NewStringFromTwoByte(factory, two_byte_vector, allocation_type::kYoung).ToHandleChecked();
-        let mut two_byte_string_stream = unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_i32(
+        let mut two_byte_string_stream = unique_ptr_Utf16CharacterStream::new_165(ScannerStream::For_i32(
             isolate,
             two_byte_string,
             start as i32,
@@ -2181,13 +1998,13 @@ pub unsafe fn TestCharacterStreams(one_byte_source: *const i8, length: u32, star
     }
     // 1-byte streaming stream, single + many chunks.
     {
-        let data: *const u8 = one_byte_vector.begin();
-        let data_end: *const u8 = one_byte_vector.end();
+        let data = one_byte_vector.begin();
+        let data_end = one_byte_vector.end();
         rt::local!(single_chunk, ChunkSource);
         ChunkSource::ctor_u8_ptr(single_chunk, data, 1, rt::ptr_diff(data_end, data) as usize, false);
         let _single_chunk = rt::guard(single_chunk);
         let mut one_byte_streaming_stream =
-            unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
+            unique_ptr_Utf16CharacterStream::new_165(ScannerStream::For_ExternalSourceStreamBase_ptr(
                 &raw mut (*single_chunk).base.base,
                 ScriptCompiler_StreamedSource::ONE_BYTE,
             ));
@@ -2196,7 +2013,7 @@ pub unsafe fn TestCharacterStreams(one_byte_source: *const i8, length: u32, star
         rt::local!(many_chunks, ChunkSource);
         ChunkSource::ctor_u8_ptr(many_chunks, data, 1, rt::ptr_diff(data_end, data) as usize, true);
         let _many_chunks = rt::guard(many_chunks);
-        unique_ptr_Utf16CharacterStream::reset(
+        unique_ptr_Utf16CharacterStream::reset_Utf16CharacterStream_ptr(
             &raw mut one_byte_streaming_stream,
             ScannerStream::For_ExternalSourceStreamBase_ptr(
                 &raw mut (*many_chunks).base.base,
@@ -2207,13 +2024,13 @@ pub unsafe fn TestCharacterStreams(one_byte_source: *const i8, length: u32, star
     }
     // UTF-8 streaming stream, single + many chunks.
     {
-        let data: *const u8 = one_byte_vector.begin();
-        let data_end: *const u8 = one_byte_vector.end();
+        let data = one_byte_vector.begin();
+        let data_end = one_byte_vector.end();
         rt::local!(chunks, ChunkSource);
         ChunkSource::ctor_u8_ptr(chunks, data, 1, rt::ptr_diff(data_end, data) as usize, false);
         let _chunks = rt::guard(chunks);
         let mut utf8_streaming_stream =
-            unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
+            unique_ptr_Utf16CharacterStream::new_165(ScannerStream::For_ExternalSourceStreamBase_ptr(
                 &raw mut (*chunks).base.base,
                 ScriptCompiler_StreamedSource::UTF8,
             ));
@@ -2222,7 +2039,7 @@ pub unsafe fn TestCharacterStreams(one_byte_source: *const i8, length: u32, star
         rt::local!(many_chunks, ChunkSource);
         ChunkSource::ctor_u8_ptr(many_chunks, data, 1, rt::ptr_diff(data_end, data) as usize, true);
         let _many_chunks_2 = rt::guard(many_chunks);
-        unique_ptr_Utf16CharacterStream::reset(
+        unique_ptr_Utf16CharacterStream::reset_Utf16CharacterStream_ptr(
             &raw mut utf8_streaming_stream,
             ScannerStream::For_ExternalSourceStreamBase_ptr(
                 &raw mut (*many_chunks).base.base,
@@ -2239,7 +2056,7 @@ pub unsafe fn TestCharacterStreams(one_byte_source: *const i8, length: u32, star
         ChunkSource::ctor_u8_ptr(chunks, data, 2, rt::ptr_diff(data_end, data) as usize, false);
         let _chunks_2 = rt::guard(chunks);
         let mut two_byte_streaming_stream =
-            unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
+            unique_ptr_Utf16CharacterStream::new_165(ScannerStream::For_ExternalSourceStreamBase_ptr(
                 &raw mut (*chunks).base.base,
                 ScriptCompiler_StreamedSource::TWO_BYTE,
             ));
@@ -2248,7 +2065,7 @@ pub unsafe fn TestCharacterStreams(one_byte_source: *const i8, length: u32, star
         rt::local!(many_chunks, ChunkSource);
         ChunkSource::ctor_u8_ptr(many_chunks, data, 2, rt::ptr_diff(data_end, data) as usize, true);
         let _many_chunks_3 = rt::guard(many_chunks);
-        unique_ptr_Utf16CharacterStream::reset(
+        unique_ptr_Utf16CharacterStream::reset_Utf16CharacterStream_ptr(
             &raw mut two_byte_streaming_stream,
             ScannerStream::For_ExternalSourceStreamBase_ptr(
                 &raw mut (*many_chunks).base.base,
@@ -2259,11 +2076,11 @@ pub unsafe fn TestCharacterStreams(one_byte_source: *const i8, length: u32, star
     }
     // Flexible UTF-16 streaming stream: pure 1-byte chunks
     {
-        let data: *const u8 = one_byte_vector.begin();
-        let data_end: *const u8 = one_byte_vector.end();
+        let data = one_byte_vector.begin();
+        let data_end = one_byte_vector.end();
         let mut chunks = __Cr_vector_Chunk_9d677::new();
         let _chunks_3 = rt::guard(&raw mut chunks);
-        __Cr_vector_Chunk_9d677::push_back(
+        __Cr_vector_Chunk_9d677::__Cr_push_back_T_6da8b(
             &raw mut chunks,
             &mut ScriptCompiler_FlexibleExternalSourceStream_Chunk::new(
                 data,
@@ -2275,11 +2092,11 @@ pub unsafe fn TestCharacterStreams(one_byte_source: *const i8, length: u32, star
         rt::local!(single_chunk, FlexibleChunkSource);
         {
             rt::temp!(t_2, __Cr_vector_Chunk_9d677);
-            __Cr_vector_Chunk_9d677::ctor(t_2.p(), &raw const chunks);
+            __Cr_vector_Chunk_9d677::__Cr_ctor_T_44dc3::<28>(t_2.p(), &raw const chunks);
             FlexibleChunkSource::ctor(single_chunk, t_2.live());
         }
         let _single_chunk_2 = rt::guard(single_chunk);
-        let mut stream = unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
+        let mut stream = unique_ptr_Utf16CharacterStream::new_165(ScannerStream::For_ExternalSourceStreamBase_ptr(
             &raw mut (*single_chunk).base.base,
             ScriptCompiler_StreamedSource::FLEXIBLE_UTF16,
         ));
@@ -2290,8 +2107,8 @@ pub unsafe fn TestCharacterStreams(one_byte_source: *const i8, length: u32, star
         let mut chunk_size: usize = 1;
         let mut i: usize = 0;
         while i < length as usize {
-            let len: usize = chunk_size.min((length as usize).wrapping_sub(i));
-            __Cr_vector_Chunk_9d677::push_back(
+            let len = chunk_size.min((length as usize).wrapping_sub(i));
+            __Cr_vector_Chunk_9d677::__Cr_push_back_T_6da8b(
                 &raw mut many_chunks_vec,
                 &mut ScriptCompiler_FlexibleExternalSourceStream_Chunk::new(
                     data.add(i),
@@ -2306,11 +2123,11 @@ pub unsafe fn TestCharacterStreams(one_byte_source: *const i8, length: u32, star
         rt::local!(many_chunks, FlexibleChunkSource);
         {
             rt::temp!(t_3, __Cr_vector_Chunk_9d677);
-            __Cr_vector_Chunk_9d677::ctor(t_3.p(), &raw const many_chunks_vec);
+            __Cr_vector_Chunk_9d677::__Cr_ctor_T_44dc3::<28>(t_3.p(), &raw const many_chunks_vec);
             FlexibleChunkSource::ctor(many_chunks, t_3.live());
         }
         let _many_chunks_4 = rt::guard(many_chunks);
-        unique_ptr_Utf16CharacterStream::reset(
+        unique_ptr_Utf16CharacterStream::reset_Utf16CharacterStream_ptr(
             &raw mut stream,
             ScannerStream::For_ExternalSourceStreamBase_ptr(
                 &raw mut (*many_chunks).base.base,
@@ -2323,7 +2140,7 @@ pub unsafe fn TestCharacterStreams(one_byte_source: *const i8, length: u32, star
     {
         let mut chunks = __Cr_vector_Chunk_9d677::new();
         let _chunks_4 = rt::guard(&raw mut chunks);
-        __Cr_vector_Chunk_9d677::push_back(
+        __Cr_vector_Chunk_9d677::__Cr_push_back_T_6da8b(
             &raw mut chunks,
             &mut ScriptCompiler_FlexibleExternalSourceStream_Chunk::new(
                 two_byte_vector.begin() as *const u8,
@@ -2335,11 +2152,11 @@ pub unsafe fn TestCharacterStreams(one_byte_source: *const i8, length: u32, star
         rt::local!(single_chunk, FlexibleChunkSource);
         {
             rt::temp!(t_4, __Cr_vector_Chunk_9d677);
-            __Cr_vector_Chunk_9d677::ctor(t_4.p(), &raw const chunks);
+            __Cr_vector_Chunk_9d677::__Cr_ctor_T_44dc3::<28>(t_4.p(), &raw const chunks);
             FlexibleChunkSource::ctor(single_chunk, t_4.live());
         }
         let _single_chunk_3 = rt::guard(single_chunk);
-        let mut stream = unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
+        let mut stream = unique_ptr_Utf16CharacterStream::new_165(ScannerStream::For_ExternalSourceStreamBase_ptr(
             &raw mut (*single_chunk).base.base,
             ScriptCompiler_StreamedSource::FLEXIBLE_UTF16,
         ));
@@ -2352,7 +2169,7 @@ pub unsafe fn TestCharacterStreams(one_byte_source: *const i8, length: u32, star
         let _chunks_5 = rt::guard(&raw mut chunks);
         let mut i: usize = 0;
         while i < length as usize {
-            let chunk_len: usize = (length as usize).wrapping_sub(i).min(2);
+            let chunk_len = (length as usize).wrapping_sub(i).min(2);
             let encoding: ScriptCompiler_FlexibleExternalSourceStream_ChunkEncoding = if i % 4 == 0 {
                 script_compiler_flexible_external_source_stream_chunk_encoding::kOneByte
             } else {
@@ -2364,7 +2181,7 @@ pub unsafe fn TestCharacterStreams(one_byte_source: *const i8, length: u32, star
                 } else {
                     two_byte_vector.begin().add(i) as *const u8
                 };
-            __Cr_vector_Chunk_9d677::push_back(
+            __Cr_vector_Chunk_9d677::__Cr_push_back_T_6da8b(
                 &raw mut chunks,
                 &mut ScriptCompiler_FlexibleExternalSourceStream_Chunk::new(chunk_data, i, chunk_len, encoding),
             );
@@ -2373,11 +2190,11 @@ pub unsafe fn TestCharacterStreams(one_byte_source: *const i8, length: u32, star
         rt::local!(mixed_chunks, FlexibleChunkSource);
         {
             rt::temp!(t_5, __Cr_vector_Chunk_9d677);
-            __Cr_vector_Chunk_9d677::ctor(t_5.p(), &raw const chunks);
+            __Cr_vector_Chunk_9d677::__Cr_ctor_T_44dc3::<28>(t_5.p(), &raw const chunks);
             FlexibleChunkSource::ctor(mixed_chunks, t_5.live());
         }
         let _mixed_chunks = rt::guard(mixed_chunks);
-        let mut stream = unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
+        let mut stream = unique_ptr_Utf16CharacterStream::new_165(ScannerStream::For_ExternalSourceStreamBase_ptr(
             &raw mut (*mixed_chunks).base.base,
             ScriptCompiler_StreamedSource::FLEXIBLE_UTF16,
         ));
@@ -2389,7 +2206,7 @@ pub unsafe fn TestCharacterStreams(one_byte_source: *const i8, length: u32, star
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScannerStreamsTest_CharacterStreams_Test {
-    pub base: v8_TestWithIsolate,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
 }
 
 #[repr(C)]
@@ -2424,18 +2241,25 @@ pub static ScannerStreamsTest_CharacterStreams_Test_VTABLE: rt::Const<(
 impl ScannerStreamsTest_CharacterStreams_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const ScannerStreamsTest_CharacterStreams_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _handles = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
+        let _handles =
+            rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )));
         let context = Context::New(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -2469,53 +2293,33 @@ pub unsafe fn start_ScannerStreamsTest_CharacterStreams_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b56f);
-        string::ctor_0(t_1.p(), c"ScannerStreamsTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"CharacterStreams".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    728,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_8eb79(),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
-                c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                728,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
-                c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                728,
-            ),
-            unique_ptr_b56f::release({
-                *t_4.p() = make_unique_f61d();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"ScannerStreamsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"CharacterStreams".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 728);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), 728), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), 728), unique_ptr_b56f::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<ScannerStreamsTest_CharacterStreams_Test>>(TestFactoryImpl::<ScannerStreamsTest_CharacterStreams_Test>::internal_new_241e0());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl ScannerStreamsTest_CharacterStreams_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScannerStreamsTest_Regress651333_Test {
-    pub base: v8_TestWithIsolate,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
 }
 
 #[repr(C)]
@@ -2550,7 +2354,9 @@ pub static ScannerStreamsTest_Regress651333_Test_VTABLE: rt::Const<(
 impl ScannerStreamsTest_Regress651333_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const ScannerStreamsTest_Regress651333_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2574,19 +2380,19 @@ impl ScannerStreamsTest_Regress651333_Test {
                 );
                 let _chunks = rt::guard(chunks);
                 let mut stream =
-                    unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
+                    unique_ptr_Utf16CharacterStream::new_165(ScannerStream::For_ExternalSourceStreamBase_ptr(
                         &raw mut (*chunks).base.base,
                         ScriptCompiler_StreamedSource::UTF8,
                     ));
                 let _stream = rt::guard(&raw mut stream);
                 for i in 0..len {
-                    let _cmp = base_CmpEQImpl_u16_u32_u16_u32_424_8c442(
+                    let _cmp = CmpEQImpl_u16(
                         *(ScannerStreamsTest_Regress651333_Test_TestBody_unicode.p() as *const u16).add(i),
                         Utf16CharacterStream::Advance(stream.op_arrow()),
                     );
                     rt::check!(_cmp, V8_Fatal, c"unicode[i] == stream->Advance()");
                 }
-                let _cmp = CmpEQImpl_u32_u32(
+                let _cmp = base_CmpEQImpl_T_T_424_88ed3(
                     Utf16CharacterStream::kEndOfInput,
                     Utf16CharacterStream::Advance(stream.op_arrow()),
                 );
@@ -2605,47 +2411,27 @@ pub unsafe fn start_ScannerStreamsTest_Regress651333_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5231);
-        string::ctor_0(t_1.p(), c"ScannerStreamsTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"Regress651333".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    749,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_8eb79(),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
-                c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                749,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
-                c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                749,
-            ),
-            unique_ptr_5231::release({
-                *t_4.p() = make_unique_4b12();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"ScannerStreamsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"Regress651333".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 749);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), 749), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), 749), unique_ptr_5231::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<ScannerStreamsTest_Regress651333_Test>>(TestFactoryImpl::<ScannerStreamsTest_Regress651333_Test>::internal_new_3d170());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl ScannerStreamsTest_Regress651333_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
+    }
 }
 
 pub static ScannerStreamsTest_Regress651333_Test_TestBody_bytes: rt::Const<[u8; 5]> =
@@ -2661,36 +2447,39 @@ pub unsafe fn TestChunkStreamAgainstReference(cases: *mut *const i8, unicode_exp
             rt::local!(chunk_source, ChunkSource);
             ChunkSource::ctor(chunk_source, *cases.add(c));
             let _chunk_source = rt::guard(chunk_source);
-            let mut stream =
-                unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
-                    &raw mut (*chunk_source).base.base,
-                    ScriptCompiler_StreamedSource::UTF8,
-                ));
+            let mut stream = unique_ptr_Utf16CharacterStream::new_165(ScannerStream::For_ExternalSourceStreamBase_ptr(
+                &raw mut (*chunk_source).base.base,
+                ScriptCompiler_StreamedSource::UTF8,
+            ));
             let _stream = rt::guard(&raw mut stream);
             let mut i: usize = 0;
-            while i < __Cr_vector_u16_afb8d::size(vector_vector_u16::op_index_const(unicode_expected, c)) {
-                let _cmp = base_CmpEQImpl_u16_u32_u16_u32_424_8c442(
-                    *__Cr_vector_u16_afb8d::op_index_const(vector_vector_u16::op_index_const(unicode_expected, c), i),
+            while i < vector_u16::size(vector_vector_u16::op_index_const(unicode_expected, c)) {
+                let _cmp = CmpEQImpl_u16(
+                    *vector_u16::op_index_const(vector_vector_u16::op_index_const(unicode_expected, c), i),
                     Utf16CharacterStream::Advance(stream.op_arrow()),
                 );
                 rt::check!(_cmp, V8_Fatal, c"unicode_expected[c][i] == stream->Advance()");
                 i = i.wrapping_add(1);
             }
-            let _cmp =
-                CmpEQImpl_u32_u32(Utf16CharacterStream::kEndOfInput, Utf16CharacterStream::Advance(stream.op_arrow()));
+            let _cmp = base_CmpEQImpl_T_T_424_88ed3(
+                Utf16CharacterStream::kEndOfInput,
+                Utf16CharacterStream::Advance(stream.op_arrow()),
+            );
             rt::check!(_cmp, V8_Fatal, c"i::Utf16CharacterStream::kEndOfInput == stream->Advance()");
             Utf16CharacterStream::Seek(stream.op_arrow(), 0);
             let mut i: usize = 0;
-            while i < __Cr_vector_u16_afb8d::size(vector_vector_u16::op_index_const(unicode_expected, c)) {
-                let _cmp = base_CmpEQImpl_u16_u32_u16_u32_424_8c442(
-                    *__Cr_vector_u16_afb8d::op_index_const(vector_vector_u16::op_index_const(unicode_expected, c), i),
+            while i < vector_u16::size(vector_vector_u16::op_index_const(unicode_expected, c)) {
+                let _cmp = CmpEQImpl_u16(
+                    *vector_u16::op_index_const(vector_vector_u16::op_index_const(unicode_expected, c), i),
                     Utf16CharacterStream::Advance(stream.op_arrow()),
                 );
                 rt::check!(_cmp, V8_Fatal, c"unicode_expected[c][i] == stream->Advance()");
                 i = i.wrapping_add(1);
             }
-            let _cmp =
-                CmpEQImpl_u32_u32(Utf16CharacterStream::kEndOfInput, Utf16CharacterStream::Advance(stream.op_arrow()));
+            let _cmp = base_CmpEQImpl_T_T_424_88ed3(
+                Utf16CharacterStream::kEndOfInput,
+                Utf16CharacterStream::Advance(stream.op_arrow()),
+            );
             rt::check!(_cmp, V8_Fatal, c"i::Utf16CharacterStream::kEndOfInput == stream->Advance()");
         }
         c = c.wrapping_add(1);
@@ -2700,7 +2489,7 @@ pub unsafe fn TestChunkStreamAgainstReference(cases: *mut *const i8, unicode_exp
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScannerStreamsTest_Regress6377_Test {
-    pub base: v8_TestWithIsolate,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
 }
 
 #[repr(C)]
@@ -2735,7 +2524,9 @@ pub static ScannerStreamsTest_Regress6377_Test_VTABLE: rt::Const<(
 impl ScannerStreamsTest_Regress6377_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const ScannerStreamsTest_Regress6377_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2752,16 +2543,16 @@ impl ScannerStreamsTest_Regress6377_Test {
             let mut t_4 = rt::room!([u16; 2]);
             let mut t_5 = rt::room!([u16; 2]);
             let mut t_6 = rt::room!([u16; 4]);
-            rt::temp!(t_1, [__Cr_vector_u16_afb8d; 4]);
-            let a_2 = t_1.p() as *mut __Cr_vector_u16_afb8d;
+            rt::temp!(t_1, [vector_u16; 4]);
+            let a_2 = t_1.p() as *mut vector_u16;
             let t_3: [u16; 3] = [0xD800, 0xDC00, 97];
-            __Cr_vector_u16_afb8d::ctor_initializer_list_u16(
+            vector_u16::__Cr_ctor_T_494ed(
                 a_2,
-                initializer_list_u16 { __begin_: &raw const t_3 as *const u16, __size_: 3 },
+                initializer_list::<u16> { __begin_: &raw const t_3 as *const u16, __size_: 3 },
             );
-            __Cr_vector_u16_afb8d::ctor_initializer_list_u16(
+            vector_u16::__Cr_ctor_T_494ed(
                 a_2.add(1),
-                initializer_list_u16 {
+                initializer_list::<u16> {
                     __begin_: {
                         t_4 = [0xFFF, 97];
                         &raw const t_4
@@ -2769,9 +2560,9 @@ impl ScannerStreamsTest_Regress6377_Test {
                     __size_: 2,
                 },
             );
-            __Cr_vector_u16_afb8d::ctor_initializer_list_u16(
+            vector_u16::__Cr_ctor_T_494ed(
                 a_2.add(2),
-                initializer_list_u16 {
+                initializer_list::<u16> {
                     __begin_: {
                         t_5 = [0xFF, 97];
                         &raw const t_5
@@ -2779,9 +2570,9 @@ impl ScannerStreamsTest_Regress6377_Test {
                     __size_: 2,
                 },
             );
-            __Cr_vector_u16_afb8d::ctor_initializer_list_u16(
+            vector_u16::__Cr_ctor_T_494ed(
                 a_2.add(3),
-                initializer_list_u16 {
+                initializer_list::<u16> {
                     __begin_: {
                         t_6 = [0xD800, 0xDC00, 97, 0xFF];
                         &raw const t_6
@@ -2789,9 +2580,9 @@ impl ScannerStreamsTest_Regress6377_Test {
                     __size_: 4,
                 },
             );
-            vector_vector_u16::ctor_initializer_list_vector_u16(
+            vector_vector_u16::__Cr_ctor_T_721cd(
                 unicode_expected,
-                initializer_list_vector_u16 { __begin_: t_1.live() as *const __Cr_vector_u16_afb8d, __size_: 4 },
+                initializer_list::<vector_u16> { __begin_: t_1.live() as *const vector_u16, __size_: 4 },
             );
         }
         let _unicode_expected = rt::guard(unicode_expected);
@@ -2809,53 +2600,33 @@ pub unsafe fn start_ScannerStreamsTest_Regress6377_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2a18);
-        string::ctor_0(t_1.p(), c"ScannerStreamsTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"Regress6377".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    790,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_8eb79(),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
-                c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                790,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
-                c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                790,
-            ),
-            unique_ptr_2a18::release({
-                *t_4.p() = make_unique_e54e();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"ScannerStreamsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"Regress6377".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 790);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), 790), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), 790), unique_ptr_2a18::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<ScannerStreamsTest_Regress6377_Test>>(TestFactoryImpl::<ScannerStreamsTest_Regress6377_Test>::internal_new_08cf6());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl ScannerStreamsTest_Regress6377_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScannerStreamsTest_Regress6836_Test {
-    pub base: v8_TestWithIsolate,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
 }
 
 #[repr(C)]
@@ -2890,7 +2661,9 @@ pub static ScannerStreamsTest_Regress6836_Test_VTABLE: rt::Const<(
 impl ScannerStreamsTest_Regress6836_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const ScannerStreamsTest_Regress6836_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2905,16 +2678,16 @@ impl ScannerStreamsTest_Regress6836_Test {
         {
             let mut t_4 = rt::room!([u16; 2]);
             let mut t_5 = rt::room!([u16; 2]);
-            rt::temp!(t_1, [__Cr_vector_u16_afb8d; 3]);
-            let a_2 = t_1.p() as *mut __Cr_vector_u16_afb8d;
+            rt::temp!(t_1, [vector_u16; 3]);
+            let a_2 = t_1.p() as *mut vector_u16;
             let t_3: [u16; 3] = [0x58, 0xFFFD, 0x59];
-            __Cr_vector_u16_afb8d::ctor_initializer_list_u16(
+            vector_u16::__Cr_ctor_T_494ed(
                 a_2,
-                initializer_list_u16 { __begin_: &raw const t_3 as *const u16, __size_: 3 },
+                initializer_list::<u16> { __begin_: &raw const t_3 as *const u16, __size_: 3 },
             );
-            __Cr_vector_u16_afb8d::ctor_initializer_list_u16(
+            vector_u16::__Cr_ctor_T_494ed(
                 a_2.add(1),
-                initializer_list_u16 {
+                initializer_list::<u16> {
                     __begin_: {
                         t_4 = [0x58, 0xFFFD];
                         &raw const t_4
@@ -2922,9 +2695,9 @@ impl ScannerStreamsTest_Regress6836_Test {
                     __size_: 2,
                 },
             );
-            __Cr_vector_u16_afb8d::ctor_initializer_list_u16(
+            vector_u16::__Cr_ctor_T_494ed(
                 a_2.add(2),
-                initializer_list_u16 {
+                initializer_list::<u16> {
                     __begin_: {
                         t_5 = [0x58, 0xFFFD];
                         &raw const t_5
@@ -2932,9 +2705,9 @@ impl ScannerStreamsTest_Regress6836_Test {
                     __size_: 2,
                 },
             );
-            vector_vector_u16::ctor_initializer_list_vector_u16(
+            vector_vector_u16::__Cr_ctor_T_721cd(
                 unicode_expected,
-                initializer_list_vector_u16 { __begin_: t_1.live() as *const __Cr_vector_u16_afb8d, __size_: 3 },
+                initializer_list::<vector_u16> { __begin_: t_1.live() as *const vector_u16, __size_: 3 },
             );
         }
         let _unicode_expected = rt::guard(unicode_expected);
@@ -2952,53 +2725,33 @@ pub unsafe fn start_ScannerStreamsTest_Regress6836_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_fe15_efe15);
-        string::ctor_0(t_1.p(), c"ScannerStreamsTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"Regress6836".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    819,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_8eb79(),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
-                c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                819,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
-                c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                819,
-            ),
-            __Cr_unique_ptr_fe15_efe15::release({
-                *t_4.p() = make_unique_987c();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"ScannerStreamsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"Regress6836".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 819);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), 819), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), 819), __Cr_unique_ptr_fe15_efe15::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<ScannerStreamsTest_Regress6836_Test>>(TestFactoryImpl::<ScannerStreamsTest_Regress6836_Test>::internal_new_e1b90());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl ScannerStreamsTest_Regress6836_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScannerStreamsTest_TestOverlongAndInvalidSequences_Test {
-    pub base: v8_TestWithIsolate,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
 }
 
 #[repr(C)]
@@ -3035,7 +2788,9 @@ pub static ScannerStreamsTest_TestOverlongAndInvalidSequences_Test_VTABLE: rt::C
 impl ScannerStreamsTest_TestOverlongAndInvalidSequences_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const ScannerStreamsTest_TestOverlongAndInvalidSequences_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3056,16 +2811,16 @@ impl ScannerStreamsTest_TestOverlongAndInvalidSequences_Test {
             let mut t_6 = rt::room!([u16; 6]);
             let mut t_7 = rt::room!([u16; 5]);
             let mut t_8 = rt::room!([u16; 6]);
-            rt::temp!(t_1, [__Cr_vector_u16_afb8d; 6]);
-            let a_2 = t_1.p() as *mut __Cr_vector_u16_afb8d;
+            rt::temp!(t_1, [vector_u16; 6]);
+            let a_2 = t_1.p() as *mut vector_u16;
             let t_3: [u16; 4] = [0x58, 0xFFFD, 0xFFFD, 0x59];
-            __Cr_vector_u16_afb8d::ctor_initializer_list_u16(
+            vector_u16::__Cr_ctor_T_494ed(
                 a_2,
-                initializer_list_u16 { __begin_: &raw const t_3 as *const u16, __size_: 4 },
+                initializer_list::<u16> { __begin_: &raw const t_3 as *const u16, __size_: 4 },
             );
-            __Cr_vector_u16_afb8d::ctor_initializer_list_u16(
+            vector_u16::__Cr_ctor_T_494ed(
                 a_2.add(1),
-                initializer_list_u16 {
+                initializer_list::<u16> {
                     __begin_: {
                         t_4 = [0x58, 0xFFFD, 0xFFFD, 0x59];
                         &raw const t_4
@@ -3073,9 +2828,9 @@ impl ScannerStreamsTest_TestOverlongAndInvalidSequences_Test {
                     __size_: 4,
                 },
             );
-            __Cr_vector_u16_afb8d::ctor_initializer_list_u16(
+            vector_u16::__Cr_ctor_T_494ed(
                 a_2.add(2),
-                initializer_list_u16 {
+                initializer_list::<u16> {
                     __begin_: {
                         t_5 = [0x58, 0xFFFD, 0xFFFD, 0xFFFD, 0x59];
                         &raw const t_5
@@ -3083,9 +2838,9 @@ impl ScannerStreamsTest_TestOverlongAndInvalidSequences_Test {
                     __size_: 5,
                 },
             );
-            __Cr_vector_u16_afb8d::ctor_initializer_list_u16(
+            vector_u16::__Cr_ctor_T_494ed(
                 a_2.add(3),
-                initializer_list_u16 {
+                initializer_list::<u16> {
                     __begin_: {
                         t_6 = [0x58, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0x59];
                         &raw const t_6
@@ -3093,9 +2848,9 @@ impl ScannerStreamsTest_TestOverlongAndInvalidSequences_Test {
                     __size_: 6,
                 },
             );
-            __Cr_vector_u16_afb8d::ctor_initializer_list_u16(
+            vector_u16::__Cr_ctor_T_494ed(
                 a_2.add(4),
-                initializer_list_u16 {
+                initializer_list::<u16> {
                     __begin_: {
                         t_7 = [0x58, 0xFFFD, 0xFFFD, 0xFFFD, 0x59];
                         &raw const t_7
@@ -3103,9 +2858,9 @@ impl ScannerStreamsTest_TestOverlongAndInvalidSequences_Test {
                     __size_: 5,
                 },
             );
-            __Cr_vector_u16_afb8d::ctor_initializer_list_u16(
+            vector_u16::__Cr_ctor_T_494ed(
                 a_2.add(5),
-                initializer_list_u16 {
+                initializer_list::<u16> {
                     __begin_: {
                         t_8 = [0x58, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0x59];
                         &raw const t_8
@@ -3113,9 +2868,9 @@ impl ScannerStreamsTest_TestOverlongAndInvalidSequences_Test {
                     __size_: 6,
                 },
             );
-            vector_vector_u16::ctor_initializer_list_vector_u16(
+            vector_vector_u16::__Cr_ctor_T_721cd(
                 unicode_expected,
-                initializer_list_vector_u16 { __begin_: t_1.live() as *const __Cr_vector_u16_afb8d, __size_: 6 },
+                initializer_list::<vector_u16> { __begin_: t_1.live() as *const vector_u16, __size_: 6 },
             );
         }
         let _unicode_expected = rt::guard(unicode_expected);
@@ -3134,53 +2889,33 @@ pub unsafe fn start_ScannerStreamsTest_TestOverlongAndInvalidSequences_Test_test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3645);
-        string::ctor_0(t_1.p(), c"ScannerStreamsTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"TestOverlongAndInvalidSequences".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    839,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_8eb79(),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
-                c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                839,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
-                c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                839,
-            ),
-            unique_ptr_3645::release({
-                *t_4.p() = make_unique_6639();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"ScannerStreamsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"TestOverlongAndInvalidSequences".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 839);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), 839), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), 839), unique_ptr_3645::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<ScannerStreamsTest_TestOverlongAndInvalidSequences_Test>>(TestFactoryImpl::<ScannerStreamsTest_TestOverlongAndInvalidSequences_Test>::internal_new_3a0c7());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl ScannerStreamsTest_TestOverlongAndInvalidSequences_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScannerStreamsTest_RelocatingCharacterStream_Test {
-    pub base: v8_TestWithIsolate,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
 }
 
 #[repr(C)]
@@ -3216,7 +2951,9 @@ pub static ScannerStreamsTest_RelocatingCharacterStream_Test_VTABLE: rt::Const<(
 impl ScannerStreamsTest_RelocatingCharacterStream_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const ScannerStreamsTest_RelocatingCharacterStream_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3226,107 +2963,134 @@ impl ScannerStreamsTest_RelocatingCharacterStream_Test {
         if FlagValues::single_generation.to_bool() {
             return;
         }
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).manual_evacuation_candidates_selection, true);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).manual_evacuation_candidates_selection, true);
         rt::local!(manual_gc_scope, ManualGCScope);
-        ManualGCScope::ctor(manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        ManualGCScope::ctor(
+            manual_gc_scope,
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+        );
         let _manual_gc_scope = rt::guard(manual_gc_scope);
         let string: *const i8 = c"abcd".as_ptr();
         let length = rt::strlen(string) as i32;
-        let mut two_byte_string_global = Global_String_::new();
+        let mut two_byte_string_global = Global::<crate::include::v8_primitive::String_>::new();
         let _two_byte_string_global = rt::guard(&raw mut two_byte_string_global);
         let raw_string_address: usize = {
-            let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
+            let _scope =
+                rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                )));
             let mut uc16_buffer =
-                __Cr_unique_ptr_u16_array_96984::new_u16_ptr_7b33(rt::operator_new(rt::array_size::<u16>(
-                    length as usize,
-                    0,
-                )) as *mut u16);
+                unique_ptr_u16_array::new_445(rt::operator_new(rt::array_size::<u16>(length as usize, 0)) as *mut u16);
             let _uc16_buffer = rt::guard(&raw mut uc16_buffer);
             for i in 0..length {
-                *uc16_buffer.op_index(i as usize) = *string.offset(i as isize) as u16;
+                *uc16_buffer.__Cr_op_index_usize_const_49957(i as usize) = *string.offset(i as isize) as u16;
             }
-            let two_byte_vector = Vector_const_u16::new_u16_ptr(uc16_buffer.get(), length as usize);
-            let two_byte_string: Handle_String_ = Factory::NewStringFromTwoByte(
-                crate::src::execution::isolate::Isolate::factory(v8_TestWithIsolate::i_isolate(
-                    this as *const v8_TestWithIsolate,
+            let two_byte_vector = base_Vector_d161b::<u16>::new_T_usize(uc16_buffer.get(), length as usize);
+            let two_byte_string = Factory::NewStringFromTwoByte(
+                crate::src::execution::isolate::Isolate::factory(WithIsolateScopeMixin::<
+                    WithIsolateMixin_TestWithPlatform,
+                >::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
                 )),
                 two_byte_vector,
                 allocation_type::kYoung,
             )
             .ToHandleChecked();
-            let mut two_byte_string_stream = unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_i32(
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            let mut two_byte_string_stream = unique_ptr_Utf16CharacterStream::new_165(ScannerStream::For_i32(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
                 two_byte_string,
                 0,
                 length,
             ));
             let _two_byte_string_stream = rt::guard(&raw mut two_byte_string_stream);
-            let _cmp = base_CmpEQImpl_i8_u32_i8_u32_443_3a034(
-                b'a' as i8,
-                Utf16CharacterStream::Advance(two_byte_string_stream.op_arrow()),
-            );
+            let _cmp =
+                CmpEQImpl_i8_u32_443(b'a' as i8, Utf16CharacterStream::Advance(two_byte_string_stream.op_arrow()));
             rt::check!(_cmp, V8_Fatal, c"'a' == two_byte_string_stream->Advance()");
-            let _cmp = base_CmpEQImpl_i8_u32_i8_u32_443_3a034(
-                b'b' as i8,
-                Utf16CharacterStream::Advance(two_byte_string_stream.op_arrow()),
-            );
+            let _cmp =
+                CmpEQImpl_i8_u32_443(b'b' as i8, Utf16CharacterStream::Advance(two_byte_string_stream.op_arrow()));
             rt::check!(_cmp, V8_Fatal, c"'b' == two_byte_string_stream->Advance()");
             let _cmp = CmpEQImpl_usize_usize(2, Utf16CharacterStream::pos(two_byte_string_stream.op_arrow()));
             rt::check!(_cmp, V8_Fatal, c"size_t{2} == two_byte_string_stream->pos()");
-            PersistentBase_String_::Reset_String_(
+            PersistentBase::<crate::include::v8_primitive::String_>::v8_Reset_Isolate_ptr_T_465_379b9(
                 &raw mut two_byte_string_global.base,
-                v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
                 &Utils::ToLocal_Handle_String_(two_byte_string),
             );
-            HeapObject::address(&raw const (*two_byte_string.op_arrow().op_arrow()).base.base.base)
+            HeapObject::address(two_byte_string.internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
         };
         // We need to invoke GC without stack, otherwise no compaction is performed.
         rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
             no_stack_scanning,
-            crate::src::execution::isolate::Isolate::heap(v8_TestWithIsolate::i_isolate(
-                this as *const v8_TestWithIsolate,
-            )),
+            crate::src::execution::isolate::Isolate::heap(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
+            ),
         );
         let _no_stack_scanning = rt::guard(no_stack_scanning);
         // 1st GC moves `two_byte_string` to old space and 2nd GC evacuates it within
         // old space.
-        v8_TestWithIsolate::InvokeMajorGC(
-            this as *mut v8_TestWithIsolate,
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
         );
         {
-            let _scope_2 = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
+            let _scope_2 =
+                rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                )));
             let two_byte_string = Utils::OpenHandle_String__ptr(
-                Local_String_::op_deref(&PersistentBase_String_::Get(
+                Local::<crate::include::v8_primitive::String_>::op_deref(&PersistentBase::<
+                    crate::include::v8_primitive::String_,
+                >::Get(
                     &raw const two_byte_string_global.base,
-                    v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    ),
                 )),
                 false,
             );
             BasePage::set_forced_evacuation_candidate_for_testing(
                 MutablePage::FromHeapObject(
-                    v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                    two_byte_string.op_deref().base,
+                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    ),
+                    two_byte_string.internal_op_deref_const_a21ff().base,
                 ) as *mut BasePage,
                 true,
             );
         }
-        v8_TestWithIsolate::InvokeMajorGC(
-            this as *mut v8_TestWithIsolate,
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
         );
         {
-            let _scope_3 = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
+            let _scope_3 =
+                rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                )));
             let two_byte_string = Utils::OpenHandle_String__ptr(
-                Local_String_::op_deref(&PersistentBase_String_::Get(
+                Local::<crate::include::v8_primitive::String_>::op_deref(&PersistentBase::<
+                    crate::include::v8_primitive::String_,
+                >::Get(
                     &raw const two_byte_string_global.base,
-                    v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    ),
                 )),
                 false,
             );
-            let mut two_byte_string_stream = unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_i32(
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            let mut two_byte_string_stream = unique_ptr_Utf16CharacterStream::new_165(ScannerStream::For_i32(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
                 two_byte_string,
                 2,
                 length,
@@ -3334,15 +3098,11 @@ impl ScannerStreamsTest_RelocatingCharacterStream_Test {
             let _two_byte_string_stream_2 = rt::guard(&raw mut two_byte_string_stream);
             let _cmp = CmpNEImpl_usize_usize(raw_string_address, two_byte_string.base.address());
             rt::check!(_cmp, V8_Fatal, c"raw_string_address != two_byte_string.address()");
-            let _cmp = base_CmpEQImpl_i8_u32_i8_u32_443_3a034(
-                b'c' as i8,
-                Utf16CharacterStream::Advance(two_byte_string_stream.op_arrow()),
-            );
+            let _cmp =
+                CmpEQImpl_i8_u32_443(b'c' as i8, Utf16CharacterStream::Advance(two_byte_string_stream.op_arrow()));
             rt::check!(_cmp, V8_Fatal, c"'c' == two_byte_string_stream->Advance()");
-            let _cmp = base_CmpEQImpl_i8_u32_i8_u32_443_3a034(
-                b'd' as i8,
-                Utf16CharacterStream::Advance(two_byte_string_stream.op_arrow()),
-            );
+            let _cmp =
+                CmpEQImpl_i8_u32_443(b'd' as i8, Utf16CharacterStream::Advance(two_byte_string_stream.op_arrow()));
             rt::check!(_cmp, V8_Fatal, c"'d' == two_byte_string_stream->Advance()");
         }
     }
@@ -3356,53 +3116,33 @@ pub unsafe fn start_ScannerStreamsTest_RelocatingCharacterStream_Test_test_info_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a957);
-        string::ctor_0(t_1.p(), c"ScannerStreamsTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"RelocatingCharacterStream".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    866,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_8eb79(),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
-                c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                866,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
-                c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                866,
-            ),
-            unique_ptr_a957::release({
-                *t_4.p() = make_unique_5d0b();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"ScannerStreamsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"RelocatingCharacterStream".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 866);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), 866), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), 866), unique_ptr_a957::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<ScannerStreamsTest_RelocatingCharacterStream_Test>>(TestFactoryImpl::<ScannerStreamsTest_RelocatingCharacterStream_Test>::internal_new_296fa());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl ScannerStreamsTest_RelocatingCharacterStream_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScannerStreamsTest_RelocatingUnbufferedCharacterStream_Test {
-    pub base: v8_TestWithIsolate,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
 }
 
 #[repr(C)]
@@ -3439,7 +3179,9 @@ pub static ScannerStreamsTest_RelocatingUnbufferedCharacterStream_Test_VTABLE: r
 impl ScannerStreamsTest_RelocatingUnbufferedCharacterStream_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const ScannerStreamsTest_RelocatingUnbufferedCharacterStream_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3449,36 +3191,45 @@ impl ScannerStreamsTest_RelocatingUnbufferedCharacterStream_Test {
         if FlagValues::single_generation.to_bool() {
             return;
         }
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).manual_evacuation_candidates_selection, true);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).manual_evacuation_candidates_selection, true);
         rt::local!(manual_gc_scope, ManualGCScope);
-        ManualGCScope::ctor(manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        ManualGCScope::ctor(
+            manual_gc_scope,
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+        );
         let _manual_gc_scope = rt::guard(manual_gc_scope);
         let string: *const u16 = (const { &rt::utf16::<5>("abc☃") }).as_ptr();
         let length = char_traits_u16::length(string) as i32;
-        let mut two_byte_string_global = Global_String_::new();
+        let mut two_byte_string_global = Global::<crate::include::v8_primitive::String_>::new();
         let _two_byte_string_global = rt::guard(&raw mut two_byte_string_global);
         let raw_string_address: usize = {
-            let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
+            let _scope =
+                rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                )));
             let mut uc16_buffer =
-                __Cr_unique_ptr_u16_array_96984::new_u16_ptr_7b33(rt::operator_new(rt::array_size::<u16>(
-                    length as usize,
-                    0,
-                )) as *mut u16);
+                unique_ptr_u16_array::new_445(rt::operator_new(rt::array_size::<u16>(length as usize, 0)) as *mut u16);
             let _uc16_buffer = rt::guard(&raw mut uc16_buffer);
             for i in 0..length {
-                *uc16_buffer.op_index(i as usize) = *string.offset(i as isize);
+                *uc16_buffer.__Cr_op_index_usize_const_49957(i as usize) = *string.offset(i as isize);
             }
-            let two_byte_vector = Vector_const_u16::new_u16_ptr(uc16_buffer.get(), length as usize);
-            let two_byte_string: Handle_String_ = Factory::NewStringFromTwoByte(
-                crate::src::execution::isolate::Isolate::factory(v8_TestWithIsolate::i_isolate(
-                    this as *const v8_TestWithIsolate,
+            let two_byte_vector = base_Vector_d161b::<u16>::new_T_usize(uc16_buffer.get(), length as usize);
+            let two_byte_string = Factory::NewStringFromTwoByte(
+                crate::src::execution::isolate::Isolate::factory(WithIsolateScopeMixin::<
+                    WithIsolateMixin_TestWithPlatform,
+                >::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
                 )),
                 two_byte_vector,
                 allocation_type::kYoung,
             )
             .ToHandleChecked();
-            let mut two_byte_string_stream = unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_i32(
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            let mut two_byte_string_stream = unique_ptr_Utf16CharacterStream::new_165(ScannerStream::For_i32(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
                 two_byte_string,
                 0,
                 length,
@@ -3486,67 +3237,87 @@ impl ScannerStreamsTest_RelocatingUnbufferedCharacterStream_Test {
             let _two_byte_string_stream = rt::guard(&raw mut two_byte_string_stream);
             // Seek to offset 2 so that the buffer_pos_ is not zero initially.
             Utf16CharacterStream::Seek(two_byte_string_stream.op_arrow(), 2);
-            let _cmp = base_CmpEQImpl_i8_u32_i8_u32_443_3a034(
-                b'c' as i8,
-                Utf16CharacterStream::Advance(two_byte_string_stream.op_arrow()),
-            );
+            let _cmp =
+                CmpEQImpl_i8_u32_443(b'c' as i8, Utf16CharacterStream::Advance(two_byte_string_stream.op_arrow()));
             rt::check!(_cmp, V8_Fatal, c"'c' == two_byte_string_stream->Advance()");
             let _cmp = CmpEQImpl_usize_usize(3, Utf16CharacterStream::pos(two_byte_string_stream.op_arrow()));
             rt::check!(_cmp, V8_Fatal, c"size_t{3} == two_byte_string_stream->pos()");
-            PersistentBase_String_::Reset_String_(
+            PersistentBase::<crate::include::v8_primitive::String_>::v8_Reset_Isolate_ptr_T_465_379b9(
                 &raw mut two_byte_string_global.base,
-                v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
                 &Utils::ToLocal_Handle_String_(two_byte_string),
             );
-            HeapObject::address(&raw const (*two_byte_string.op_arrow().op_arrow()).base.base.base)
+            HeapObject::address(two_byte_string.internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
         };
         // We need to invoke GC without stack, otherwise no compaction is performed.
         rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
             no_stack_scanning,
-            crate::src::execution::isolate::Isolate::heap(v8_TestWithIsolate::i_isolate(
-                this as *const v8_TestWithIsolate,
-            )),
+            crate::src::execution::isolate::Isolate::heap(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
+            ),
         );
         let _no_stack_scanning = rt::guard(no_stack_scanning);
         // 1st GC moves `two_byte_string` to old space and 2nd GC evacuates it within
         // old space.
-        v8_TestWithIsolate::InvokeMajorGC(
-            this as *mut v8_TestWithIsolate,
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
         );
         {
-            let _scope_2 = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
+            let _scope_2 =
+                rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                )));
             let two_byte_string = Utils::OpenHandle_String__ptr(
-                Local_String_::op_deref(&PersistentBase_String_::Get(
+                Local::<crate::include::v8_primitive::String_>::op_deref(&PersistentBase::<
+                    crate::include::v8_primitive::String_,
+                >::Get(
                     &raw const two_byte_string_global.base,
-                    v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    ),
                 )),
                 false,
             );
             BasePage::set_forced_evacuation_candidate_for_testing(
                 MutablePage::FromHeapObject(
-                    v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-                    two_byte_string.op_deref().base,
+                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    ),
+                    two_byte_string.internal_op_deref_const_a21ff().base,
                 ) as *mut BasePage,
                 true,
             );
         }
-        v8_TestWithIsolate::InvokeMajorGC(
-            this as *mut v8_TestWithIsolate,
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
         );
         {
-            let _scope_3 = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
+            let _scope_3 =
+                rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                )));
             let two_byte_string = Utils::OpenHandle_String__ptr(
-                Local_String_::op_deref(&PersistentBase_String_::Get(
+                Local::<crate::include::v8_primitive::String_>::op_deref(&PersistentBase::<
+                    crate::include::v8_primitive::String_,
+                >::Get(
                     &raw const two_byte_string_global.base,
-                    v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    ),
                 )),
                 false,
             );
-            let mut two_byte_string_stream = unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_i32(
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            let mut two_byte_string_stream = unique_ptr_Utf16CharacterStream::new_165(ScannerStream::For_i32(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
                 two_byte_string,
                 3,
                 length,
@@ -3554,10 +3325,7 @@ impl ScannerStreamsTest_RelocatingUnbufferedCharacterStream_Test {
             let _two_byte_string_stream_2 = rt::guard(&raw mut two_byte_string_stream);
             let _cmp = CmpNEImpl_usize_usize(raw_string_address, two_byte_string.base.address());
             rt::check!(_cmp, V8_Fatal, c"raw_string_address != two_byte_string.address()");
-            let _cmp = base_CmpEQImpl_u16_u32_u16_u32_424_6e150(
-                9731,
-                Utf16CharacterStream::Advance(two_byte_string_stream.op_arrow()),
-            );
+            let _cmp = CmpEQImpl_u16(9731, Utf16CharacterStream::Advance(two_byte_string_stream.op_arrow()));
             rt::check!(_cmp, V8_Fatal, c"u'\\u2603' == two_byte_string_stream->Advance()");
             let _cmp = CmpEQImpl_usize_usize(4, Utf16CharacterStream::pos(two_byte_string_stream.op_arrow()));
             rt::check!(_cmp, V8_Fatal, c"size_t{4} == two_byte_string_stream->pos()");
@@ -3574,53 +3342,33 @@ pub unsafe fn start_ScannerStreamsTest_RelocatingUnbufferedCharacterStream_Test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fc29);
-        string::ctor_0(t_1.p(), c"ScannerStreamsTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"RelocatingUnbufferedCharacterStream".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    926,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_8eb79(),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
-                c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                926,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
-                c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                926,
-            ),
-            unique_ptr_fc29::release({
-                *t_4.p() = make_unique_7020();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"ScannerStreamsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"RelocatingUnbufferedCharacterStream".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 926);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), 926), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), 926), unique_ptr_fc29::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<ScannerStreamsTest_RelocatingUnbufferedCharacterStream_Test>>(TestFactoryImpl::<ScannerStreamsTest_RelocatingUnbufferedCharacterStream_Test>::internal_new_38b10());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl ScannerStreamsTest_RelocatingUnbufferedCharacterStream_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScannerStreamsTest_CloneCharacterStreams_Test {
-    pub base: v8_TestWithIsolate,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
 }
 
 #[repr(C)]
@@ -3655,18 +3403,25 @@ pub static ScannerStreamsTest_CloneCharacterStreams_Test_VTABLE: rt::Const<(
 impl ScannerStreamsTest_CloneCharacterStreams_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const ScannerStreamsTest_CloneCharacterStreams_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _handles = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
+        let _handles =
+            rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )));
         let context = Context::New(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -3675,75 +3430,91 @@ impl ScannerStreamsTest_CloneCharacterStreams_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        let factory = crate::src::execution::isolate::Isolate::factory(v8_TestWithIsolate::i_isolate(
-            this as *const v8_TestWithIsolate,
+        let factory = crate::src::execution::isolate::Isolate::factory(WithIsolateScopeMixin::<
+            WithIsolateMixin_TestWithPlatform,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
         ));
         let one_byte_source: *const i8 = c"abcdefghi".as_ptr();
         let length = rt::strlen(one_byte_source) as u32;
         // 2-byte external string
-        let mut uc16_buffer = __Cr_unique_ptr_u16_array_96984::new_u16_ptr_7b33(
-            rt::operator_new(rt::array_size::<u16>(length as usize, 0)) as *mut u16,
-        );
+        let mut uc16_buffer =
+            unique_ptr_u16_array::new_445(rt::operator_new(rt::array_size::<u16>(length as usize, 0)) as *mut u16);
         let _uc16_buffer = rt::guard(&raw mut uc16_buffer);
-        let two_byte_vector = Vector_const_u16::new_u16_ptr(uc16_buffer.get(), length as i32 as usize);
+        let two_byte_vector = base_Vector_d161b::<u16>::new_T_usize(uc16_buffer.get(), length as i32 as usize);
         {
             for i in 0..length {
-                *uc16_buffer.op_index(i as usize) = *one_byte_source.offset(i as isize) as u16;
+                *uc16_buffer.__Cr_op_index_usize_const_49957(i as usize) = *one_byte_source.offset(i as isize) as u16;
             }
             let mut resource = TestExternalResource::new(uc16_buffer.get(), length as i32);
             let _resource = rt::guard(&raw mut resource);
             let uc16_string = NewExternalTwoByteStringFromResource(
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
                 &raw mut resource,
             );
-            let mut uc16_stream = unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_i32(
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            let mut uc16_stream = unique_ptr_Utf16CharacterStream::new_165(ScannerStream::For_i32(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
                 uc16_string,
                 0,
                 length as i32,
             ));
             let _uc16_stream = rt::guard(&raw mut uc16_stream);
             rt::check!(LockChecker::IsLocked(&raw const resource.base_LockChecker), V8_Fatal, c"resource.IsLocked()");
-            let _cmp = CmpEQImpl_i32_i32(1, LockChecker::LockDepth(&raw const resource.base_LockChecker));
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(1, LockChecker::LockDepth(&raw const resource.base_LockChecker));
             rt::check!(_cmp, V8_Fatal, c"1 == resource.LockDepth()");
             let this_2 = uc16_stream.op_arrow() as *const Utf16CharacterStream;
             let mut cloned: unique_ptr_Utf16CharacterStream =
                 ((**(this_2 as *const *const Utf16CharacterStream_vtable)).Clone_)(this_2);
             let _cloned = rt::guard(&raw mut cloned);
-            let _cmp = CmpEQImpl_i32_i32(2, LockChecker::LockDepth(&raw const resource.base_LockChecker));
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(2, LockChecker::LockDepth(&raw const resource.base_LockChecker));
             rt::check!(_cmp, V8_Fatal, c"2 == resource.LockDepth()");
-            unique_ptr_Utf16CharacterStream::op_assign(&raw mut uc16_stream, &raw mut cloned);
-            let _cmp = CmpEQImpl_i32_i32(1, LockChecker::LockDepth(&raw const resource.base_LockChecker));
+            unique_ptr_Utf16CharacterStream::op_assign_unique_ptr_Utf16CharacterStream_ref(
+                &raw mut uc16_stream,
+                &raw mut cloned,
+            );
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(1, LockChecker::LockDepth(&raw const resource.base_LockChecker));
             rt::check!(_cmp, V8_Fatal, c"1 == resource.LockDepth()");
             TestCloneCharacterStream(one_byte_source, uc16_stream.get(), length);
             // This avoids the GC from trying to free a stack allocated resource.
-            if IsExternalString_Tagged_HeapObject(uc16_string.op_deref().base) {
+            if IsExternalString_Tagged_HeapObject(uc16_string.internal_op_deref_const_a21ff().base) {
                 ExternalString::ReleaseResourceForTesting(
-                    Cast_ExternalString_String__Handle(uc16_string, SourceLocation::CurrentIfDebug())
-                        .op_arrow()
-                        .op_arrow(),
-                    v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+                    internal_Cast_T_SourceLocation_520_d4b93::<String_, ExternalString>(
+                        uc16_string,
+                        SourceLocation::CurrentIfDebug(),
+                    )
+                    .internal_op_arrow_const_e867b()
+                    .op_arrow(),
+                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    ),
                 );
             }
         }
         // 1-byte external string
         let one_byte_vector = OneByteVector_usize(one_byte_source, length as i32 as usize);
-        let one_byte_string: Handle_String_ = FactoryBase_Factory::NewStringFromOneByte(
-            factory as *mut FactoryBase_Factory,
-            one_byte_vector,
-            allocation_type::kYoung,
-        )
-        .ToHandleChecked();
+        let one_byte_string =
+            FactoryBase::<Factory>::internal_NewStringFromOneByte_Vector_const_u8_AllocationType_8cc15(
+                factory as *mut FactoryBase<Factory>,
+                one_byte_vector,
+                allocation_type::kYoung,
+            )
+            .ToHandleChecked();
         {
             let mut one_byte_resource = TestExternalOneByteResource::new(one_byte_source, length as usize);
             let _one_byte_resource = rt::guard(&raw mut one_byte_resource);
-            let ext_one_byte_string: Handle_String_ = Factory::NewExternalStringFromOneByte(
+            let ext_one_byte_string = Factory::NewExternalStringFromOneByte(
                 factory,
                 &raw mut one_byte_resource as *mut String__ExternalOneByteStringResource,
             )
             .ToHandleChecked();
-            let mut one_byte_stream = unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_i32(
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            let mut one_byte_stream = unique_ptr_Utf16CharacterStream::new_165(ScannerStream::For_i32(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
                 ext_one_byte_string,
                 0,
                 length as i32,
@@ -3751,19 +3522,26 @@ impl ScannerStreamsTest_CloneCharacterStreams_Test {
             let _one_byte_stream = rt::guard(&raw mut one_byte_stream);
             TestCloneCharacterStream(one_byte_source, one_byte_stream.get(), length);
             // This avoids the GC from trying to free a stack allocated resource.
-            if IsExternalString_Tagged_HeapObject(ext_one_byte_string.op_deref().base) {
+            if IsExternalString_Tagged_HeapObject(ext_one_byte_string.internal_op_deref_const_a21ff().base) {
                 ExternalString::ReleaseResourceForTesting(
-                    Cast_ExternalString_String__Handle(ext_one_byte_string, SourceLocation::CurrentIfDebug())
-                        .op_arrow()
-                        .op_arrow(),
-                    v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+                    internal_Cast_T_SourceLocation_520_d4b93::<String_, ExternalString>(
+                        ext_one_byte_string,
+                        SourceLocation::CurrentIfDebug(),
+                    )
+                    .internal_op_arrow_const_e867b()
+                    .op_arrow(),
+                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    ),
                 );
             }
         }
         // Relocatable streams are't clonable.
         {
-            let mut string_stream = unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_i32(
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            let mut string_stream = unique_ptr_Utf16CharacterStream::new_165(ScannerStream::For_i32(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
                 one_byte_string,
                 0,
                 length as i32,
@@ -3775,10 +3553,12 @@ impl ScannerStreamsTest_CloneCharacterStreams_Test {
                 V8_Fatal,
                 c"!string_stream->can_be_cloned()"
             );
-            let two_byte_string: Handle_String_ =
+            let two_byte_string =
                 Factory::NewStringFromTwoByte(factory, two_byte_vector, allocation_type::kYoung).ToHandleChecked();
-            let mut two_byte_string_stream = unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_i32(
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            let mut two_byte_string_stream = unique_ptr_Utf16CharacterStream::new_165(ScannerStream::For_i32(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
                 two_byte_string,
                 0,
                 length as i32,
@@ -3798,7 +3578,7 @@ impl ScannerStreamsTest_CloneCharacterStreams_Test {
             ChunkSource::ctor_i8(chunk_source, &raw mut chunks as *mut *const i8);
             let _chunk_source = rt::guard(chunk_source);
             let mut one_byte_streaming_stream =
-                unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
+                unique_ptr_Utf16CharacterStream::new_165(ScannerStream::For_ExternalSourceStreamBase_ptr(
                     &raw mut (*chunk_source).base.base,
                     ScriptCompiler_StreamedSource::ONE_BYTE,
                 ));
@@ -3811,7 +3591,7 @@ impl ScannerStreamsTest_CloneCharacterStreams_Test {
             ChunkSource::ctor_i8(chunk_source, &raw mut chunks as *mut *const i8);
             let _chunk_source_2 = rt::guard(chunk_source);
             let mut utf8_streaming_stream =
-                unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
+                unique_ptr_Utf16CharacterStream::new_165(ScannerStream::For_ExternalSourceStreamBase_ptr(
                     &raw mut (*chunk_source).base.base,
                     ScriptCompiler_StreamedSource::UTF8,
                 ));
@@ -3834,7 +3614,7 @@ impl ScannerStreamsTest_CloneCharacterStreams_Test {
             ChunkSource::ctor_u16(chunk_source, &raw mut chunks as *mut *const u16);
             let _chunk_source_3 = rt::guard(chunk_source);
             let mut two_byte_streaming_stream =
-                unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
+                unique_ptr_Utf16CharacterStream::new_165(ScannerStream::For_ExternalSourceStreamBase_ptr(
                     &raw mut (*chunk_source).base.base,
                     ScriptCompiler_StreamedSource::TWO_BYTE,
                 ));
@@ -3858,47 +3638,27 @@ pub unsafe fn start_ScannerStreamsTest_CloneCharacterStreams_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4bc9);
-        string::ctor_0(t_1.p(), c"ScannerStreamsTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"CloneCharacterStreams".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    992,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_8eb79(),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
-                c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                992,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
-                c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                992,
-            ),
-            unique_ptr_4bc9::release({
-                *t_4.p() = make_unique_4ff8();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"ScannerStreamsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"CloneCharacterStreams".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 992);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), 992), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), 992), unique_ptr_4bc9::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<ScannerStreamsTest_CloneCharacterStreams_Test>>(TestFactoryImpl::<ScannerStreamsTest_CloneCharacterStreams_Test>::internal_new_e9755());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl ScannerStreamsTest_CloneCharacterStreams_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
+    }
 }
 
 #[repr(C)]
@@ -3948,7 +3708,7 @@ impl OverlongMockSource {
         if (*this).returned_ {
             return 0;
         }
-        let size: usize = String_::kMaxLength as usize + 100;
+        let size = crate::include::v8_primitive::String_::kMaxLength as usize + 100;
         let buffer = rt::operator_new(rt::array_size::<u8>(size, 0)) as *mut u8;
         rt::memset(buffer as *mut rt::c_void, b'a' as i32, size);
         *buffer.add(size.wrapping_sub(2)) = 0xC4;
@@ -3962,7 +3722,7 @@ impl OverlongMockSource {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScannerStreamsTest_StreamSizeExceedsMaxBounds_Test {
-    pub base: v8_TestWithIsolate,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
 }
 
 #[repr(C)]
@@ -3998,7 +3758,9 @@ pub static ScannerStreamsTest_StreamSizeExceedsMaxBounds_Test_VTABLE: rt::Const<
 impl ScannerStreamsTest_StreamSizeExceedsMaxBounds_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const ScannerStreamsTest_StreamSizeExceedsMaxBounds_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -4020,7 +3782,7 @@ impl ScannerStreamsTest_StreamSizeExceedsMaxBounds_Test {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(unique_ptr_DeathTest::new_default_delete_DeathTest_0(gtest_dt));
+                    let _gtest_dt_ptr = rt::scoped(unique_ptr_DeathTest::new_165(gtest_dt));
                     match ((**(gtest_dt as *const *const DeathTest_vtable)).AssumeRole)(gtest_dt) {
                         DeathTest::OVERSEE_TEST => {
                             if !DeathTestImpl::Passed(
@@ -4035,7 +3797,7 @@ impl ScannerStreamsTest_StreamSizeExceedsMaxBounds_Test {
                             let _gtest_sentinel = rt::scoped(DeathTest_ReturnSentinel::new(gtest_dt));
                             if AlwaysTrue() {
                                 {
-                                    let mut stream = unique_ptr_Utf16CharacterStream::new_9969(
+                                    let mut stream = unique_ptr_Utf16CharacterStream::new_165(
                                         ScannerStream::For_ExternalSourceStreamBase_ptr(
                                             &raw mut source.base.base,
                                             ScriptCompiler_StreamedSource::UTF8,
@@ -4081,53 +3843,33 @@ pub unsafe fn start_ScannerStreamsTest_StreamSizeExceedsMaxBounds_Test_test_info
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_3a57_a3a57);
-        string::ctor_0(t_1.p(), c"ScannerStreamsTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"StreamSizeExceedsMaxBounds".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    1115,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_8eb79(),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
-                c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                1115,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
-                c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                1115,
-            ),
-            __Cr_unique_ptr_3a57_a3a57::release({
-                *t_4.p() = make_unique_a510();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"ScannerStreamsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"StreamSizeExceedsMaxBounds".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 1115);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), 1115), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), 1115), __Cr_unique_ptr_3a57_a3a57::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<ScannerStreamsTest_StreamSizeExceedsMaxBounds_Test>>(TestFactoryImpl::<ScannerStreamsTest_StreamSizeExceedsMaxBounds_Test>::internal_new_4fa28());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl ScannerStreamsTest_StreamSizeExceedsMaxBounds_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScannerStreamsTest_Regress523440299_Test {
-    pub base: v8_TestWithIsolate,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
 }
 
 #[repr(C)]
@@ -4162,68 +3904,70 @@ pub static ScannerStreamsTest_Regress523440299_Test_VTABLE: rt::Const<(
 impl ScannerStreamsTest_Regress523440299_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const ScannerStreamsTest_Regress523440299_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kChunkSize: usize = 4096;
-        let mut c0 = vector_u8::new();
+        let mut c0 = vector_JsType::new();
         let _c0 = rt::guard(&raw mut c0);
-        vector_u8::reserve(&raw mut c0, kChunkSize);
-        vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut c0, &mut b'/');
-        vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut c0, &mut b'*');
+        vector_JsType::__Cr_reserve_usize_4df19(&raw mut c0, kChunkSize);
+        vector_JsType::__Cr_push_back_T_780bf(&raw mut c0, b'/');
+        vector_JsType::__Cr_push_back_T_780bf(&raw mut c0, b'*');
         for _ in 0..kChunkSize.wrapping_sub(3) {
-            vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut c0, &mut b'a');
+            vector_JsType::__Cr_push_back_T_780bf(&raw mut c0, b'a');
         }
-        vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut c0, &mut 0xE0);
-        let _cmp = CmpEQImpl_usize_usize(vector_u8::size(&raw const c0), kChunkSize);
+        vector_JsType::__Cr_push_back_T_780bf(&raw mut c0, 0xE0);
+        let _cmp = CmpEQImpl_usize_usize(vector_JsType::size(&raw const c0), kChunkSize);
         rt::check!(_cmp, V8_Fatal, c"c0.size() == kChunkSize");
-        let mut c1 = vector_u8::new();
+        let mut c1 = vector_JsType::new();
         let _c1 = rt::guard(&raw mut c1);
-        vector_u8::reserve(&raw mut c1, kChunkSize);
+        vector_JsType::__Cr_reserve_usize_4df19(&raw mut c1, kChunkSize);
         rt::local!(head, string);
-        string::ctor_0(head, c"*/\nfunction f(arguments){\"use strict\";".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(head, c"*/\nfunction f(arguments){\"use strict\";".as_ptr(), rt::zeroed!(allocator<i8>));
         let _head = rt::guard(head);
-        for c in rt::values(string::begin(head).__i_, string::end(head).__i_) {
-            vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut c1, &mut (c as u8));
+        for c in rt::values(string::__Cr_begin_97e26(head).__i_, string::end(head).__i_) {
+            vector_JsType::__Cr_push_back_T_780bf(&raw mut c1, c as u8);
         }
         let M: usize = 50;
-        while vector_u8::size(&raw const c1) < M {
-            vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut c1, &mut b' ');
+        while vector_JsType::size(&raw const c1) < M {
+            vector_JsType::__Cr_push_back_T_780bf(&raw mut c1, b' ');
         }
-        vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut c1, &mut 0xC2);
-        vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut c1, &mut 0xA0);
-        while vector_u8::size(&raw const c1) < kChunkSize {
-            vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut c1, &mut b' ');
+        vector_JsType::__Cr_push_back_T_780bf(&raw mut c1, 0xC2);
+        vector_JsType::__Cr_push_back_T_780bf(&raw mut c1, 0xA0);
+        while vector_JsType::size(&raw const c1) < kChunkSize {
+            vector_JsType::__Cr_push_back_T_780bf(&raw mut c1, b' ');
         }
-        let _cmp = CmpEQImpl_usize_usize(vector_u8::size(&raw const c1), kChunkSize);
+        let _cmp = CmpEQImpl_usize_usize(vector_JsType::size(&raw const c1), kChunkSize);
         rt::check!(_cmp, V8_Fatal, c"c1.size() == kChunkSize");
-        let mut c2 = vector_u8::new();
+        let mut c2 = vector_JsType::new();
         let _c2 = rt::guard(&raw mut c2);
         for _ in 0..200usize {
-            vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut c2, &mut b' ');
+            vector_JsType::__Cr_push_back_T_780bf(&raw mut c2, b' ');
         }
-        vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut c2, &mut b'}');
-        vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut c2, &mut b'\n');
+        vector_JsType::__Cr_push_back_T_780bf(&raw mut c2, b'}');
+        vector_JsType::__Cr_push_back_T_780bf(&raw mut c2, b'\n');
         rt::local!(chunks, vector_vector_u8);
         {
-            rt::temp!(t_1, [vector_u8; 3]);
-            let a_2 = t_1.p() as *mut vector_u8;
-            vector_u8::ctor_vector_u8_ref(a_2, &raw const c0);
-            vector_u8::ctor_vector_u8_ref(a_2.add(1), &raw const c1);
-            vector_u8::ctor_vector_u8_ref(a_2.add(2), &raw const c2);
-            vector_vector_u8::ctor_initializer_list_vector_u8(
+            rt::temp!(t_1, [vector_JsType; 3]);
+            let a_2 = t_1.p() as *mut vector_JsType;
+            vector_JsType::__Cr_ctor_T_b7b0f(a_2, &raw const c0);
+            vector_JsType::__Cr_ctor_T_b7b0f(a_2.add(1), &raw const c1);
+            vector_JsType::__Cr_ctor_T_b7b0f(a_2.add(2), &raw const c2);
+            vector_vector_u8::__Cr_ctor_T_721cd(
                 chunks,
-                initializer_list_vector_u8 { __begin_: t_1.live() as *const vector_u8, __size_: 3 },
+                initializer_list::<vector_JsType> { __begin_: t_1.live() as *const vector_JsType, __size_: 3 },
             );
         }
         let _chunks = rt::guard(chunks);
         rt::local!(chunk_source, ChunkSource);
         ChunkSource::ctor_vector_vector_u8_ref(chunk_source, chunks);
         let _chunk_source = rt::guard(chunk_source);
-        let mut stream = unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
+        let mut stream = unique_ptr_Utf16CharacterStream::new_165(ScannerStream::For_ExternalSourceStreamBase_ptr(
             &raw mut (*chunk_source).base.base,
             ScriptCompiler_StreamedSource::UTF8,
         ));
@@ -4242,7 +3986,7 @@ impl ScannerStreamsTest_Regress523440299_Test {
         // parser desync. With the fix, it correctly realizes chunk 1 did not start in
         // kAccept, and falls back to the exact SkipToPosition logic.
         Utf16CharacterStream::Seek(stream.op_arrow(), 4109);
-        let _cmp = base_CmpEQImpl_u32_i8_u32_i8_455_b004a(Utf16CharacterStream::Advance(stream.op_arrow()), b'(' as i8);
+        let _cmp = CmpEQImpl_u32(Utf16CharacterStream::Advance(stream.op_arrow()), b'(' as i8);
         rt::check!(_cmp, V8_Fatal, c"stream->Advance() == '('");
     }
 }
@@ -4255,53 +3999,33 @@ pub unsafe fn start_ScannerStreamsTest_Regress523440299_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9b02);
-        string::ctor_0(t_1.p(), c"ScannerStreamsTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"Regress523440299".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    1127,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_8eb79(),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
-                c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                1127,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
-                c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                1127,
-            ),
-            unique_ptr_9b02::release({
-                *t_4.p() = make_unique_0a88();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"ScannerStreamsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"Regress523440299".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 1127);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), 1127), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), 1127), unique_ptr_9b02::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<ScannerStreamsTest_Regress523440299_Test>>(TestFactoryImpl::<ScannerStreamsTest_Regress523440299_Test>::internal_new_d2dab());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl ScannerStreamsTest_Regress523440299_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScannerStreamsTest_FlexibleStreamLocalBufferOverflow_Test {
-    pub base: v8_TestWithIsolate,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
 }
 
 #[repr(C)]
@@ -4338,21 +4062,23 @@ pub static ScannerStreamsTest_FlexibleStreamLocalBufferOverflow_Test_VTABLE: rt:
 impl ScannerStreamsTest_FlexibleStreamLocalBufferOverflow_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const ScannerStreamsTest_FlexibleStreamLocalBufferOverflow_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kLargeSize: usize = 1025;
-        let mut large_data = unique_ptr_u8_array::new_u8_ptr_1296(rt::operator_new(size_of::<[u8; 1025]>()) as *mut u8);
+        let mut large_data = unique_ptr_u8_array::new_445(rt::operator_new(size_of::<[u8; 1025]>()) as *mut u8);
         let _large_data = rt::guard(&raw mut large_data);
         for i in 0..kLargeSize {
-            *large_data.op_index(i) = ((i % 26) as u8).wrapping_add(b'a');
+            *large_data.__Cr_op_index_usize_const_49957(i) = ((i % 26) as u8).wrapping_add(b'a');
         }
         let mut chunks = __Cr_vector_Chunk_9d677::new();
         let _chunks = rt::guard(&raw mut chunks);
-        __Cr_vector_Chunk_9d677::push_back(
+        __Cr_vector_Chunk_9d677::__Cr_push_back_T_6da8b(
             &raw mut chunks,
             &mut ScriptCompiler_FlexibleExternalSourceStream_Chunk::new(
                 large_data.get(),
@@ -4364,11 +4090,11 @@ impl ScannerStreamsTest_FlexibleStreamLocalBufferOverflow_Test {
         rt::local!(source, FlexibleChunkSource);
         {
             rt::temp!(t_2, __Cr_vector_Chunk_9d677);
-            __Cr_vector_Chunk_9d677::ctor(t_2.p(), &raw const chunks);
+            __Cr_vector_Chunk_9d677::__Cr_ctor_T_44dc3::<28>(t_2.p(), &raw const chunks);
             FlexibleChunkSource::ctor(source, t_2.live());
         }
         let _source = rt::guard(source);
-        let mut stream = unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
+        let mut stream = unique_ptr_Utf16CharacterStream::new_165(ScannerStream::For_ExternalSourceStreamBase_ptr(
             &raw mut (*source).base.base,
             ScriptCompiler_StreamedSource::FLEXIBLE_UTF16,
         ));
@@ -4382,8 +4108,10 @@ impl ScannerStreamsTest_FlexibleStreamLocalBufferOverflow_Test {
             );
             rt::check!(_cmp, V8_Fatal, c"stream->Advance() == static_cast<uint16_t>((i % 26) + 'a')");
         }
-        let _cmp =
-            CmpEQImpl_u32_u32(Utf16CharacterStream::Advance(stream.op_arrow()), Utf16CharacterStream::kEndOfInput);
+        let _cmp = base_CmpEQImpl_T_T_424_88ed3(
+            Utf16CharacterStream::Advance(stream.op_arrow()),
+            Utf16CharacterStream::kEndOfInput,
+        );
         rt::check!(_cmp, V8_Fatal, c"stream->Advance() == i::Utf16CharacterStream::kEndOfInput");
     }
 }
@@ -4397,53 +4125,33 @@ pub unsafe fn start_ScannerStreamsTest_FlexibleStreamLocalBufferOverflow_Test_te
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_91eb_491eb);
-        string::ctor_0(t_1.p(), c"ScannerStreamsTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"FlexibleStreamLocalBufferOverflow".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    1183,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_8eb79(),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
-                c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                1183,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
-                c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                1183,
-            ),
-            __Cr_unique_ptr_91eb_491eb::release({
-                *t_4.p() = __Cr_make_unique_91a7_712_e91a7();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"ScannerStreamsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"FlexibleStreamLocalBufferOverflow".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 1183);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), 1183), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), 1183), __Cr_unique_ptr_91eb_491eb::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<ScannerStreamsTest_FlexibleStreamLocalBufferOverflow_Test>>(TestFactoryImpl::<ScannerStreamsTest_FlexibleStreamLocalBufferOverflow_Test>::internal_new_4787c());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl ScannerStreamsTest_FlexibleStreamLocalBufferOverflow_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScannerStreamsTest_FlexibleStreamCloneAndSeek_Test {
-    pub base: v8_TestWithIsolate,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
 }
 
 #[repr(C)]
@@ -4479,7 +4187,9 @@ pub static ScannerStreamsTest_FlexibleStreamCloneAndSeek_Test_VTABLE: rt::Const<
 impl ScannerStreamsTest_FlexibleStreamCloneAndSeek_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const ScannerStreamsTest_FlexibleStreamCloneAndSeek_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -4487,7 +4197,7 @@ impl ScannerStreamsTest_FlexibleStreamCloneAndSeek_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut chunks = __Cr_vector_Chunk_9d677::new();
         let _chunks = rt::guard(&raw mut chunks);
-        __Cr_vector_Chunk_9d677::push_back(
+        __Cr_vector_Chunk_9d677::__Cr_push_back_T_6da8b(
             &raw mut chunks,
             &mut ScriptCompiler_FlexibleExternalSourceStream_Chunk::new(
                 ScannerStreamsTest_FlexibleStreamCloneAndSeek_Test_TestBody_c1.p() as *const u8,
@@ -4496,7 +4206,7 @@ impl ScannerStreamsTest_FlexibleStreamCloneAndSeek_Test {
                 script_compiler_flexible_external_source_stream_chunk_encoding::kOneByte,
             ),
         );
-        __Cr_vector_Chunk_9d677::push_back(
+        __Cr_vector_Chunk_9d677::__Cr_push_back_T_6da8b(
             &raw mut chunks,
             &mut ScriptCompiler_FlexibleExternalSourceStream_Chunk::new(
                 ScannerStreamsTest_FlexibleStreamCloneAndSeek_Test_TestBody_c2.p() as *const u8,
@@ -4505,7 +4215,7 @@ impl ScannerStreamsTest_FlexibleStreamCloneAndSeek_Test {
                 script_compiler_flexible_external_source_stream_chunk_encoding::kTwoByte,
             ),
         );
-        __Cr_vector_Chunk_9d677::push_back(
+        __Cr_vector_Chunk_9d677::__Cr_push_back_T_6da8b(
             &raw mut chunks,
             &mut ScriptCompiler_FlexibleExternalSourceStream_Chunk::new(
                 ScannerStreamsTest_FlexibleStreamCloneAndSeek_Test_TestBody_c3.p() as *const u8,
@@ -4517,18 +4227,18 @@ impl ScannerStreamsTest_FlexibleStreamCloneAndSeek_Test {
         rt::local!(source, FlexibleChunkSource);
         {
             rt::temp!(t_1, __Cr_vector_Chunk_9d677);
-            __Cr_vector_Chunk_9d677::ctor(t_1.p(), &raw const chunks);
+            __Cr_vector_Chunk_9d677::__Cr_ctor_T_44dc3::<28>(t_1.p(), &raw const chunks);
             FlexibleChunkSource::ctor(source, t_1.live());
         }
         let _source = rt::guard(source);
-        let mut stream = unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
+        let mut stream = unique_ptr_Utf16CharacterStream::new_165(ScannerStream::For_ExternalSourceStreamBase_ptr(
             &raw mut (*source).base.base,
             ScriptCompiler_StreamedSource::FLEXIBLE_UTF16,
         ));
         let _stream = rt::guard(&raw mut stream);
-        let _cmp = base_CmpEQImpl_u32_i8_u32_i8_455_b004a(Utf16CharacterStream::Advance(stream.op_arrow()), b'a' as i8);
+        let _cmp = CmpEQImpl_u32(Utf16CharacterStream::Advance(stream.op_arrow()), b'a' as i8);
         rt::check!(_cmp, V8_Fatal, c"stream->Advance() == 'a'");
-        let _cmp = base_CmpEQImpl_u32_i8_u32_i8_455_b004a(Utf16CharacterStream::Advance(stream.op_arrow()), b'b' as i8);
+        let _cmp = CmpEQImpl_u32(Utf16CharacterStream::Advance(stream.op_arrow()), b'b' as i8);
         rt::check!(_cmp, V8_Fatal, c"stream->Advance() == 'b'");
         let this_2 = stream.op_arrow() as *const Utf16CharacterStream;
         let mut clone: unique_ptr_Utf16CharacterStream =
@@ -4536,24 +4246,26 @@ impl ScannerStreamsTest_FlexibleStreamCloneAndSeek_Test {
         let _clone = rt::guard(&raw mut clone);
         let _cmp = CmpEQImpl_usize_i32(Utf16CharacterStream::pos(clone.op_arrow()), 2);
         rt::check!(_cmp, V8_Fatal, c"clone->pos() == 2");
-        let _cmp = base_CmpEQImpl_u32_i8_u32_i8_455_b004a(Utf16CharacterStream::Advance(clone.op_arrow()), b'c' as i8);
+        let _cmp = CmpEQImpl_u32(Utf16CharacterStream::Advance(clone.op_arrow()), b'c' as i8);
         rt::check!(_cmp, V8_Fatal, c"clone->Advance() == 'c'");
-        let _cmp = base_CmpEQImpl_u32_i8_u32_i8_455_b004a(Utf16CharacterStream::Advance(stream.op_arrow()), b'c' as i8);
+        let _cmp = CmpEQImpl_u32(Utf16CharacterStream::Advance(stream.op_arrow()), b'c' as i8);
         rt::check!(_cmp, V8_Fatal, c"stream->Advance() == 'c'");
-        let _cmp = base_CmpEQImpl_u32_i8_u32_i8_455_b004a(Utf16CharacterStream::Advance(stream.op_arrow()), b'd' as i8);
+        let _cmp = CmpEQImpl_u32(Utf16CharacterStream::Advance(stream.op_arrow()), b'd' as i8);
         rt::check!(_cmp, V8_Fatal, c"stream->Advance() == 'd'");
-        let _cmp = base_CmpEQImpl_u32_i8_u32_i8_455_b004a(Utf16CharacterStream::Advance(stream.op_arrow()), b'e' as i8);
+        let _cmp = CmpEQImpl_u32(Utf16CharacterStream::Advance(stream.op_arrow()), b'e' as i8);
         rt::check!(_cmp, V8_Fatal, c"stream->Advance() == 'e'");
-        let _cmp = base_CmpEQImpl_u32_i8_u32_i8_455_b004a(Utf16CharacterStream::Advance(stream.op_arrow()), b'f' as i8);
+        let _cmp = CmpEQImpl_u32(Utf16CharacterStream::Advance(stream.op_arrow()), b'f' as i8);
         rt::check!(_cmp, V8_Fatal, c"stream->Advance() == 'f'");
-        let _cmp = base_CmpEQImpl_u32_i8_u32_i8_455_b004a(Utf16CharacterStream::Advance(stream.op_arrow()), b'g' as i8);
+        let _cmp = CmpEQImpl_u32(Utf16CharacterStream::Advance(stream.op_arrow()), b'g' as i8);
         rt::check!(_cmp, V8_Fatal, c"stream->Advance() == 'g'");
-        let _cmp = base_CmpEQImpl_u32_i8_u32_i8_455_b004a(Utf16CharacterStream::Advance(stream.op_arrow()), b'h' as i8);
+        let _cmp = CmpEQImpl_u32(Utf16CharacterStream::Advance(stream.op_arrow()), b'h' as i8);
         rt::check!(_cmp, V8_Fatal, c"stream->Advance() == 'h'");
-        let _cmp = base_CmpEQImpl_u32_i8_u32_i8_455_b004a(Utf16CharacterStream::Advance(stream.op_arrow()), b'i' as i8);
+        let _cmp = CmpEQImpl_u32(Utf16CharacterStream::Advance(stream.op_arrow()), b'i' as i8);
         rt::check!(_cmp, V8_Fatal, c"stream->Advance() == 'i'");
-        let _cmp =
-            CmpEQImpl_u32_u32(Utf16CharacterStream::Advance(stream.op_arrow()), Utf16CharacterStream::kEndOfInput);
+        let _cmp = base_CmpEQImpl_T_T_424_88ed3(
+            Utf16CharacterStream::Advance(stream.op_arrow()),
+            Utf16CharacterStream::kEndOfInput,
+        );
         rt::check!(_cmp, V8_Fatal, c"stream->Advance() == i::Utf16CharacterStream::kEndOfInput");
         let this_3 = stream.op_arrow() as *const Utf16CharacterStream;
         let mut clone2: unique_ptr_Utf16CharacterStream =
@@ -4562,35 +4274,37 @@ impl ScannerStreamsTest_FlexibleStreamCloneAndSeek_Test {
         Utf16CharacterStream::Seek(clone2.op_arrow(), 0);
         let _cmp = CmpEQImpl_usize_i32(Utf16CharacterStream::pos(clone2.op_arrow()), 0);
         rt::check!(_cmp, V8_Fatal, c"clone2->pos() == 0");
-        let _cmp = base_CmpEQImpl_u32_i8_u32_i8_455_b004a(Utf16CharacterStream::Advance(clone2.op_arrow()), b'a' as i8);
+        let _cmp = CmpEQImpl_u32(Utf16CharacterStream::Advance(clone2.op_arrow()), b'a' as i8);
         rt::check!(_cmp, V8_Fatal, c"clone2->Advance() == 'a'");
         Utf16CharacterStream::Seek(clone2.op_arrow(), 4);
         let _cmp = CmpEQImpl_usize_i32(Utf16CharacterStream::pos(clone2.op_arrow()), 4);
         rt::check!(_cmp, V8_Fatal, c"clone2->pos() == 4");
-        let _cmp = base_CmpEQImpl_u32_i8_u32_i8_455_b004a(Utf16CharacterStream::Advance(clone2.op_arrow()), b'e' as i8);
+        let _cmp = CmpEQImpl_u32(Utf16CharacterStream::Advance(clone2.op_arrow()), b'e' as i8);
         rt::check!(_cmp, V8_Fatal, c"clone2->Advance() == 'e'");
         Utf16CharacterStream::Seek(clone2.op_arrow(), 1);
         let _cmp = CmpEQImpl_usize_i32(Utf16CharacterStream::pos(clone2.op_arrow()), 1);
         rt::check!(_cmp, V8_Fatal, c"clone2->pos() == 1");
-        let _cmp = base_CmpEQImpl_u32_i8_u32_i8_455_b004a(Utf16CharacterStream::Advance(clone2.op_arrow()), b'b' as i8);
+        let _cmp = CmpEQImpl_u32(Utf16CharacterStream::Advance(clone2.op_arrow()), b'b' as i8);
         rt::check!(_cmp, V8_Fatal, c"clone2->Advance() == 'b'");
         Utf16CharacterStream::Seek(clone2.op_arrow(), 3);
-        let _cmp = base_CmpEQImpl_u32_i8_u32_i8_455_b004a(Utf16CharacterStream::Advance(clone2.op_arrow()), b'd' as i8);
+        let _cmp = CmpEQImpl_u32(Utf16CharacterStream::Advance(clone2.op_arrow()), b'd' as i8);
         rt::check!(_cmp, V8_Fatal, c"clone2->Advance() == 'd'");
         Utf16CharacterStream::Back(clone2.op_arrow());
         let _cmp = CmpEQImpl_usize_i32(Utf16CharacterStream::pos(clone2.op_arrow()), 3);
         rt::check!(_cmp, V8_Fatal, c"clone2->pos() == 3");
-        let _cmp = base_CmpEQImpl_u32_i8_u32_i8_455_b004a(Utf16CharacterStream::Advance(clone2.op_arrow()), b'd' as i8);
+        let _cmp = CmpEQImpl_u32(Utf16CharacterStream::Advance(clone2.op_arrow()), b'd' as i8);
         rt::check!(_cmp, V8_Fatal, c"clone2->Advance() == 'd'");
         Utf16CharacterStream::Back(clone2.op_arrow());
         Utf16CharacterStream::Back(clone2.op_arrow());
         let _cmp = CmpEQImpl_usize_i32(Utf16CharacterStream::pos(clone2.op_arrow()), 2);
         rt::check!(_cmp, V8_Fatal, c"clone2->pos() == 2");
-        let _cmp = base_CmpEQImpl_u32_i8_u32_i8_455_b004a(Utf16CharacterStream::Advance(clone2.op_arrow()), b'c' as i8);
+        let _cmp = CmpEQImpl_u32(Utf16CharacterStream::Advance(clone2.op_arrow()), b'c' as i8);
         rt::check!(_cmp, V8_Fatal, c"clone2->Advance() == 'c'");
         Utf16CharacterStream::Seek(clone2.op_arrow(), 9);
-        let _cmp =
-            CmpEQImpl_u32_u32(Utf16CharacterStream::Advance(clone2.op_arrow()), Utf16CharacterStream::kEndOfInput);
+        let _cmp = base_CmpEQImpl_T_T_424_88ed3(
+            Utf16CharacterStream::Advance(clone2.op_arrow()),
+            Utf16CharacterStream::kEndOfInput,
+        );
         rt::check!(_cmp, V8_Fatal, c"clone2->Advance() == i::Utf16CharacterStream::kEndOfInput");
         let _cmp = CmpEQImpl_usize_i32(Utf16CharacterStream::pos(stream.op_arrow()), 10);
         rt::check!(_cmp, V8_Fatal, c"stream->pos() == 10");
@@ -4605,47 +4319,27 @@ pub unsafe fn start_ScannerStreamsTest_FlexibleStreamCloneAndSeek_Test_test_info
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5f4e);
-        string::ctor_0(t_1.p(), c"ScannerStreamsTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"FlexibleStreamCloneAndSeek".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    1206,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_8eb79(),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
-                c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                1206,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
-                c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                1206,
-            ),
-            unique_ptr_5f4e::release({
-                *t_4.p() = make_unique_246c();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"ScannerStreamsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"FlexibleStreamCloneAndSeek".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 1206);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), 1206), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), 1206), unique_ptr_5f4e::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<ScannerStreamsTest_FlexibleStreamCloneAndSeek_Test>>(TestFactoryImpl::<ScannerStreamsTest_FlexibleStreamCloneAndSeek_Test>::internal_new_ca495());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl ScannerStreamsTest_FlexibleStreamCloneAndSeek_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
+    }
 }
 
 pub static ScannerStreamsTest_FlexibleStreamCloneAndSeek_Test_TestBody_c1: rt::Const<[u8; 3]> =
@@ -4660,7 +4354,7 @@ pub static ScannerStreamsTest_FlexibleStreamCloneAndSeek_Test_TestBody_c3: rt::C
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScannerStreamsTest_FlexibleStreamEmptyChunkTerminates_Test {
-    pub base: v8_TestWithIsolate,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
 }
 
 #[repr(C)]
@@ -4697,7 +4391,9 @@ pub static ScannerStreamsTest_FlexibleStreamEmptyChunkTerminates_Test_VTABLE: rt
 impl ScannerStreamsTest_FlexibleStreamEmptyChunkTerminates_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const ScannerStreamsTest_FlexibleStreamEmptyChunkTerminates_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -4705,7 +4401,7 @@ impl ScannerStreamsTest_FlexibleStreamEmptyChunkTerminates_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut chunks = __Cr_vector_Chunk_9d677::new();
         let _chunks = rt::guard(&raw mut chunks);
-        __Cr_vector_Chunk_9d677::push_back(
+        __Cr_vector_Chunk_9d677::__Cr_push_back_T_6da8b(
             &raw mut chunks,
             &mut ScriptCompiler_FlexibleExternalSourceStream_Chunk::new(
                 ScannerStreamsTest_FlexibleStreamEmptyChunkTerminates_Test_TestBody_c1.p() as *const u8,
@@ -4714,7 +4410,7 @@ impl ScannerStreamsTest_FlexibleStreamEmptyChunkTerminates_Test {
                 script_compiler_flexible_external_source_stream_chunk_encoding::kOneByte,
             ),
         );
-        __Cr_vector_Chunk_9d677::push_back(
+        __Cr_vector_Chunk_9d677::__Cr_push_back_T_6da8b(
             &raw mut chunks,
             &mut ScriptCompiler_FlexibleExternalSourceStream_Chunk::new(
                 std::ptr::null::<u8>(),
@@ -4723,7 +4419,7 @@ impl ScannerStreamsTest_FlexibleStreamEmptyChunkTerminates_Test {
                 script_compiler_flexible_external_source_stream_chunk_encoding::kTwoByte,
             ),
         );
-        __Cr_vector_Chunk_9d677::push_back(
+        __Cr_vector_Chunk_9d677::__Cr_push_back_T_6da8b(
             &raw mut chunks,
             &mut ScriptCompiler_FlexibleExternalSourceStream_Chunk::new(
                 ScannerStreamsTest_FlexibleStreamEmptyChunkTerminates_Test_TestBody_c3.p() as *const u8,
@@ -4735,23 +4431,25 @@ impl ScannerStreamsTest_FlexibleStreamEmptyChunkTerminates_Test {
         rt::local!(source, FlexibleChunkSource);
         {
             rt::temp!(t_1, __Cr_vector_Chunk_9d677);
-            __Cr_vector_Chunk_9d677::ctor(t_1.p(), &raw const chunks);
+            __Cr_vector_Chunk_9d677::__Cr_ctor_T_44dc3::<28>(t_1.p(), &raw const chunks);
             FlexibleChunkSource::ctor(source, t_1.live());
         }
         let _source = rt::guard(source);
-        let mut stream = unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
+        let mut stream = unique_ptr_Utf16CharacterStream::new_165(ScannerStream::For_ExternalSourceStreamBase_ptr(
             &raw mut (*source).base.base,
             ScriptCompiler_StreamedSource::FLEXIBLE_UTF16,
         ));
         let _stream = rt::guard(&raw mut stream);
-        let _cmp = base_CmpEQImpl_u32_i8_u32_i8_455_b004a(Utf16CharacterStream::Advance(stream.op_arrow()), b'a' as i8);
+        let _cmp = CmpEQImpl_u32(Utf16CharacterStream::Advance(stream.op_arrow()), b'a' as i8);
         rt::check!(_cmp, V8_Fatal, c"stream->Advance() == 'a'");
-        let _cmp = base_CmpEQImpl_u32_i8_u32_i8_455_b004a(Utf16CharacterStream::Advance(stream.op_arrow()), b'b' as i8);
+        let _cmp = CmpEQImpl_u32(Utf16CharacterStream::Advance(stream.op_arrow()), b'b' as i8);
         rt::check!(_cmp, V8_Fatal, c"stream->Advance() == 'b'");
-        let _cmp = base_CmpEQImpl_u32_i8_u32_i8_455_b004a(Utf16CharacterStream::Advance(stream.op_arrow()), b'c' as i8);
+        let _cmp = CmpEQImpl_u32(Utf16CharacterStream::Advance(stream.op_arrow()), b'c' as i8);
         rt::check!(_cmp, V8_Fatal, c"stream->Advance() == 'c'");
-        let _cmp =
-            CmpEQImpl_u32_u32(Utf16CharacterStream::Advance(stream.op_arrow()), Utf16CharacterStream::kEndOfInput);
+        let _cmp = base_CmpEQImpl_T_T_424_88ed3(
+            Utf16CharacterStream::Advance(stream.op_arrow()),
+            Utf16CharacterStream::kEndOfInput,
+        );
         rt::check!(_cmp, V8_Fatal, c"stream->Advance() == i::Utf16CharacterStream::kEndOfInput");
     }
 }
@@ -4765,47 +4463,27 @@ pub unsafe fn start_ScannerStreamsTest_FlexibleStreamEmptyChunkTerminates_Test_t
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_69c6);
-        string::ctor_0(t_1.p(), c"ScannerStreamsTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"FlexibleStreamEmptyChunkTerminates".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    1273,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_8eb79(),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
-                c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                1273,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
-                c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                1273,
-            ),
-            unique_ptr_69c6::release({
-                *t_4.p() = make_unique_6773();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"ScannerStreamsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"FlexibleStreamEmptyChunkTerminates".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 1273);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), 1273), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), 1273), unique_ptr_69c6::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<ScannerStreamsTest_FlexibleStreamEmptyChunkTerminates_Test>>(TestFactoryImpl::<ScannerStreamsTest_FlexibleStreamEmptyChunkTerminates_Test>::internal_new_0e8b0());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl ScannerStreamsTest_FlexibleStreamEmptyChunkTerminates_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
+    }
 }
 
 pub static ScannerStreamsTest_FlexibleStreamEmptyChunkTerminates_Test_TestBody_c1: rt::Const<[u8; 3]> =
@@ -4817,7 +4495,7 @@ pub static ScannerStreamsTest_FlexibleStreamEmptyChunkTerminates_Test_TestBody_c
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScannerStreamsTest_FlexibleStreamPastEnd_Test {
-    pub base: v8_TestWithIsolate,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
 }
 
 #[repr(C)]
@@ -4852,7 +4530,9 @@ pub static ScannerStreamsTest_FlexibleStreamPastEnd_Test_VTABLE: rt::Const<(
 impl ScannerStreamsTest_FlexibleStreamPastEnd_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const ScannerStreamsTest_FlexibleStreamPastEnd_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -4860,7 +4540,7 @@ impl ScannerStreamsTest_FlexibleStreamPastEnd_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut chunks = __Cr_vector_Chunk_9d677::new();
         let _chunks = rt::guard(&raw mut chunks);
-        __Cr_vector_Chunk_9d677::push_back(
+        __Cr_vector_Chunk_9d677::__Cr_push_back_T_6da8b(
             &raw mut chunks,
             &mut ScriptCompiler_FlexibleExternalSourceStream_Chunk::new(
                 ScannerStreamsTest_FlexibleStreamPastEnd_Test_TestBody_c1.p() as *const u8,
@@ -4872,26 +4552,30 @@ impl ScannerStreamsTest_FlexibleStreamPastEnd_Test {
         rt::local!(source, FlexibleChunkSource);
         {
             rt::temp!(t_1, __Cr_vector_Chunk_9d677);
-            __Cr_vector_Chunk_9d677::ctor(t_1.p(), &raw const chunks);
+            __Cr_vector_Chunk_9d677::__Cr_ctor_T_44dc3::<28>(t_1.p(), &raw const chunks);
             FlexibleChunkSource::ctor(source, t_1.live());
         }
         let _source = rt::guard(source);
-        let mut stream = unique_ptr_Utf16CharacterStream::new_9969(ScannerStream::For_ExternalSourceStreamBase_ptr(
+        let mut stream = unique_ptr_Utf16CharacterStream::new_165(ScannerStream::For_ExternalSourceStreamBase_ptr(
             &raw mut (*source).base.base,
             ScriptCompiler_StreamedSource::FLEXIBLE_UTF16,
         ));
         let _stream = rt::guard(&raw mut stream);
-        let _cmp = base_CmpEQImpl_u32_i8_u32_i8_455_b004a(Utf16CharacterStream::Advance(stream.op_arrow()), b'a' as i8);
+        let _cmp = CmpEQImpl_u32(Utf16CharacterStream::Advance(stream.op_arrow()), b'a' as i8);
         rt::check!(_cmp, V8_Fatal, c"stream->Advance() == 'a'");
-        let _cmp = base_CmpEQImpl_u32_i8_u32_i8_455_b004a(Utf16CharacterStream::Advance(stream.op_arrow()), b'b' as i8);
+        let _cmp = CmpEQImpl_u32(Utf16CharacterStream::Advance(stream.op_arrow()), b'b' as i8);
         rt::check!(_cmp, V8_Fatal, c"stream->Advance() == 'b'");
-        let _cmp = base_CmpEQImpl_u32_i8_u32_i8_455_b004a(Utf16CharacterStream::Advance(stream.op_arrow()), b'c' as i8);
+        let _cmp = CmpEQImpl_u32(Utf16CharacterStream::Advance(stream.op_arrow()), b'c' as i8);
         rt::check!(_cmp, V8_Fatal, c"stream->Advance() == 'c'");
-        let _cmp =
-            CmpEQImpl_u32_u32(Utf16CharacterStream::Advance(stream.op_arrow()), Utf16CharacterStream::kEndOfInput);
+        let _cmp = base_CmpEQImpl_T_T_424_88ed3(
+            Utf16CharacterStream::Advance(stream.op_arrow()),
+            Utf16CharacterStream::kEndOfInput,
+        );
         rt::check!(_cmp, V8_Fatal, c"stream->Advance() == i::Utf16CharacterStream::kEndOfInput");
-        let _cmp =
-            CmpEQImpl_u32_u32(Utf16CharacterStream::Advance(stream.op_arrow()), Utf16CharacterStream::kEndOfInput);
+        let _cmp = base_CmpEQImpl_T_T_424_88ed3(
+            Utf16CharacterStream::Advance(stream.op_arrow()),
+            Utf16CharacterStream::kEndOfInput,
+        );
         rt::check!(_cmp, V8_Fatal, c"stream->Advance() == i::Utf16CharacterStream::kEndOfInput");
         let _cmp = CmpEQImpl_usize_u32(Utf16CharacterStream::pos(stream.op_arrow()), 5);
         rt::check!(_cmp, V8_Fatal, c"stream->pos() == 5u");
@@ -4899,8 +4583,10 @@ impl ScannerStreamsTest_FlexibleStreamPastEnd_Test {
         Utf16CharacterStream::Seek(stream.op_arrow(), 10);
         let _cmp = CmpEQImpl_usize_u32(Utf16CharacterStream::pos(stream.op_arrow()), 10);
         rt::check!(_cmp, V8_Fatal, c"stream->pos() == 10u");
-        let _cmp =
-            CmpEQImpl_u32_u32(Utf16CharacterStream::Advance(stream.op_arrow()), Utf16CharacterStream::kEndOfInput);
+        let _cmp = base_CmpEQImpl_T_T_424_88ed3(
+            Utf16CharacterStream::Advance(stream.op_arrow()),
+            Utf16CharacterStream::kEndOfInput,
+        );
         rt::check!(_cmp, V8_Fatal, c"stream->Advance() == i::Utf16CharacterStream::kEndOfInput");
         let _cmp = CmpEQImpl_usize_u32(Utf16CharacterStream::pos(stream.op_arrow()), 11);
         rt::check!(_cmp, V8_Fatal, c"stream->pos() == 11u");
@@ -4915,47 +4601,27 @@ pub unsafe fn start_ScannerStreamsTest_FlexibleStreamPastEnd_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_fcd9_4fcd9);
-        string::ctor_0(t_1.p(), c"ScannerStreamsTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"FlexibleStreamPastEnd".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    1298,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_8eb79(),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
-                c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                1298,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
-                c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(),
-                1298,
-            ),
-            __Cr_unique_ptr_fcd9_4fcd9::release({
-                *t_4.p() = make_unique_4ce3();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"ScannerStreamsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"FlexibleStreamPastEnd".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 1298);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), 1298), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/parser/scanner-streams-unittest.cc".as_ptr(), 1298), __Cr_unique_ptr_fcd9_4fcd9::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<ScannerStreamsTest_FlexibleStreamPastEnd_Test>>(TestFactoryImpl::<ScannerStreamsTest_FlexibleStreamPastEnd_Test>::internal_new_84795());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl ScannerStreamsTest_FlexibleStreamPastEnd_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
+    }
 }
 
 pub static ScannerStreamsTest_FlexibleStreamPastEnd_Test_TestBody_c1: rt::Const<[u8; 3]> =

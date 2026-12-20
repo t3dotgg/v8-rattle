@@ -4,12 +4,13 @@
 //
 // From src/compiler/common-operator-reducer.cc, src/compiler/common-operator-reducer.h
 
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::common::assert_scope::DisallowHeapAccessIf;
 use crate::src::compiler::common_operator::{
     BranchHintOf, BranchParametersOf, BranchSemantics, CommonOperatorBuilder, DeoptimizeParameters,
-    DeoptimizeParametersOf, IfValueParameters, IfValueParametersOf, NegateBranchHint, ValueInputCountOfReturn,
-    branch_semantics,
+    DeoptimizeParametersOf, IfValueParametersOf, NegateBranchHint, ValueInputCountOfReturn, branch_semantics,
 };
 use crate::src::compiler::graph_reducer::{AdvancedReducer, AdvancedReducer_Editor, Decision, Reducer, Reduction, decision};
 use crate::src::compiler::heap_refs::ObjectRef;
@@ -17,16 +18,14 @@ use crate::src::compiler::js_heap_broker::JSHeapBroker;
 use crate::src::compiler::machine_operator::MachineOperatorBuilder;
 use crate::src::compiler::node::{Node, Node_Uses_const_iterator};
 use crate::src::compiler::node_matchers::{
-    Float32BinopMatcher, Float32Matcher, Float64BinopMatcher, Float64Matcher, HeapObjectMatcher, Int32BinopMatcher,
-    Int32Matcher, SkipValueIdentities, ValueMatcher_i32_27,
+    BinopMatcher, Float32BinopMatcher, Float64Matcher, FloatMatcher, HeapObjectMatcher, Int32BinopMatcher, IntMatcher,
+    SkipValueIdentities, ValueMatcher,
 };
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::IrOpcode;
 use crate::src::compiler::operator::Operator;
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::turbofan_types::Type;
-use crate::src::copies::lib::__optional::optional::optional_bool;
-use crate::src::copies::lib::__utility::swap::__Cr_swap_Node_ptr_Node_ptr_ref_Node_ptr_ref_41_c0a40;
 use crate::src::zone::zone::Zone;
 
 impl CommonOperatorReducer {
@@ -77,8 +76,8 @@ impl CommonOperatorReducer {
         let unwrapped = SkipValueIdentities(cond);
         match Node::opcode(unwrapped) {
             IrOpcode::kInt32Constant => {
-                let m = Int32Matcher::new(unwrapped);
-                if *ValueMatcher_i32_27::ResolvedValue(&raw const m.base) != 0 {
+                let m = IntMatcher::<i32, 27>::compiler_new_Node_ptr_ebc54(unwrapped);
+                if *ValueMatcher::<i32, 27>::compiler_ResolvedValue_const_d18cd(&raw const m.base) != 0 {
                     decision::kTrue
                 } else {
                     decision::kFalse
@@ -93,10 +92,10 @@ impl CommonOperatorReducer {
                     &HeapObjectMatcher::Ref(&raw const m, (*this).broker_).base,
                     Self::broker(this),
                 );
-                if !maybe_result.base.base.base.base.base.has_value() {
+                if !maybe_result.base.base.base.base.base.__Cr_has_value_const_bef97() {
                     return decision::kUnknown;
                 }
-                if *optional_bool::__Cr_op_deref_978b4(&raw mut maybe_result) {
+                if *__Cr_optional_15d95::<bool>::__Cr_op_deref_67575(&raw mut maybe_result) {
                     decision::kTrue
                 } else {
                     decision::kFalse
@@ -120,10 +119,10 @@ impl CommonOperatorReducer {
                 && Self::DecideCondition(this, Node::InputAt(cond, 2), branch_semantics) == decision::kTrue)
         {
             let range_1 = Node::uses(node);
-            let mut begin_1: Node_Uses_const_iterator = range_1.begin();
-            let end_1: Node_Uses_const_iterator = range_1.end();
+            let mut begin_1 = range_1.begin();
+            let end_1 = range_1.end();
             while begin_1.op_ne(end_1) {
-                let use_: *mut Node = begin_1.op_deref();
+                let use_ = begin_1.op_deref();
                 match Node::opcode(use_) {
                     IrOpcode::kIfTrue => {
                         NodeProperties::ChangeOp(use_, CommonOperatorBuilder::IfFalse(Self::common(this)));
@@ -158,10 +157,10 @@ impl CommonOperatorReducer {
         }
         let control = Node::InputAt(node, 1);
         let range_2 = Node::uses(node);
-        let mut begin_2: Node_Uses_const_iterator = range_2.begin();
-        let end_2: Node_Uses_const_iterator = range_2.end();
+        let mut begin_2 = range_2.begin();
+        let end_2 = range_2.end();
         while begin_2.op_ne(end_2) {
-            let use_: *mut Node = begin_2.op_deref();
+            let use_ = begin_2.op_deref();
             match Node::opcode(use_) {
                 IrOpcode::kIfTrue => {
                     AdvancedReducer::Replace_Node_ptr_Node_ptr(
@@ -187,7 +186,7 @@ impl CommonOperatorReducer {
     }
 
     pub unsafe fn ReduceDeoptimizeConditional(this: *mut Self, node: *mut Node) -> Reduction {
-        let condition_is_true: bool = Node::opcode(node) == IrOpcode::kDeoptimizeUnless;
+        let condition_is_true = Node::opcode(node) == IrOpcode::kDeoptimizeUnless;
         let p = *DeoptimizeParametersOf(Node::op(node));
         let condition = NodeProperties::GetValueInput(node, 0);
         let frame_state = NodeProperties::GetValueInput(node, 1);
@@ -257,10 +256,10 @@ impl CommonOperatorReducer {
         //
         if Node::InputCount(node) == 2 {
             let range_1 = Node::uses(node);
-            let mut begin_1: Node_Uses_const_iterator = range_1.begin();
-            let end_1: Node_Uses_const_iterator = range_1.end();
+            let mut begin_1 = range_1.begin();
+            let end_1 = range_1.end();
             while begin_1.op_ne(end_1) {
-                let use_: *mut Node = begin_1.op_deref();
+                let use_ = begin_1.op_deref();
                 if IrOpcode::IsPhiOpcode(Node::opcode(use_)) {
                     return Reducer::NoChange();
                 }
@@ -269,7 +268,7 @@ impl CommonOperatorReducer {
             let mut if_true = Node::InputAt(node, 0);
             let mut if_false = Node::InputAt(node, 1);
             if Node::opcode(if_true) != IrOpcode::kIfTrue {
-                __Cr_swap_Node_ptr_Node_ptr_ref_Node_ptr_ref_41_c0a40(&raw mut if_true, &raw mut if_false);
+                __Cr_swap_T_T_41_4e003::<*mut Node>(&raw mut if_true, &raw mut if_false);
             }
             if Node::opcode(if_true) == IrOpcode::kIfTrue
                 && Node::opcode(if_false) == IrOpcode::kIfFalse
@@ -290,11 +289,11 @@ impl CommonOperatorReducer {
 
     pub unsafe fn ReduceEffectPhi(this: *mut Self, node: *mut Node) -> Reduction {
         let inputs = Node::inputs(node);
-        let effect_input_count: i32 = inputs.count().wrapping_sub(1);
-        let merge: *mut Node = inputs.op_index(effect_input_count);
-        let effect: *mut Node = inputs.op_index(0);
+        let effect_input_count = inputs.count().wrapping_sub(1);
+        let merge = inputs.op_index(effect_input_count);
+        let effect = inputs.op_index(0);
         for i in 1..effect_input_count {
-            let input: *mut Node = inputs.op_index(i);
+            let input = inputs.op_index(i);
             if input == node {
                 continue;
             }
@@ -309,8 +308,8 @@ impl CommonOperatorReducer {
 
     pub unsafe fn ReducePhi(this: *mut Self, node: *mut Node) -> Reduction {
         let inputs = Node::inputs(node);
-        let value_input_count: i32 = inputs.count().wrapping_sub(1);
-        let merge: *mut Node = inputs.op_index(value_input_count);
+        let value_input_count = inputs.count().wrapping_sub(1);
+        let merge = inputs.op_index(value_input_count);
         if value_input_count == 2 {
             // The following optimization tries to match `0 < v ? v : 0 - v`, which
             // corresponds in Turbofan to something like:
@@ -327,14 +326,14 @@ impl CommonOperatorReducer {
             // TODO(dmercadier): it seems that these optimizations never kick in. While
             // keeping them doesn't cost too much, we could consider removing them to
             // simplify the code and not maintain unused pieces of code.
-            let mut vtrue: *mut Node = inputs.op_index(0);
-            let mut vfalse: *mut Node = inputs.op_index(1);
+            let mut vtrue = inputs.op_index(0);
+            let mut vfalse = inputs.op_index(1);
             let merge_inputs = Node::inputs(merge);
-            let mut if_true: *mut Node = merge_inputs.op_index(0);
-            let mut if_false: *mut Node = merge_inputs.op_index(1);
+            let mut if_true = merge_inputs.op_index(0);
+            let mut if_false = merge_inputs.op_index(1);
             if Node::opcode(if_true) != IrOpcode::kIfTrue {
-                __Cr_swap_Node_ptr_Node_ptr_ref_Node_ptr_ref_41_c0a40(&raw mut if_true, &raw mut if_false);
-                __Cr_swap_Node_ptr_Node_ptr_ref_Node_ptr_ref_41_c0a40(&raw mut vtrue, &raw mut vfalse);
+                __Cr_swap_T_T_41_4e003::<*mut Node>(&raw mut if_true, &raw mut if_false);
+                __Cr_swap_T_T_41_4e003::<*mut Node>(&raw mut vtrue, &raw mut vfalse);
             }
             if Node::opcode(if_true) == IrOpcode::kIfTrue
                 && Node::opcode(if_false) == IrOpcode::kIfFalse
@@ -348,14 +347,14 @@ impl CommonOperatorReducer {
                 let cond = Node::InputAt(branch, 0);
                 if Node::opcode(cond) == IrOpcode::kFloat32LessThan {
                     rt::local!(mcond, Float32BinopMatcher);
-                    Float32BinopMatcher::ctor(mcond, cond);
-                    if Float32Matcher::Is(Float32BinopMatcher::left(mcond), &(0.0f64 as f32))
+                    Float32BinopMatcher::compiler_ctor_Node_ptr_b6581(mcond, cond);
+                    if FloatMatcher::<f32, 30>::Is(Float32BinopMatcher::left(mcond), &(0.0f64 as f32))
                         && (*Float32BinopMatcher::right(mcond)).base.base.Equals(vtrue)
                         && Node::opcode(vfalse) == IrOpcode::kFloat32Sub
                     {
                         rt::local!(mvfalse, Float32BinopMatcher);
-                        Float32BinopMatcher::ctor(mvfalse, vfalse);
-                        if Float32Matcher::IsZero(Float32BinopMatcher::left(mvfalse))
+                        Float32BinopMatcher::compiler_ctor_Node_ptr_b6581(mvfalse, vfalse);
+                        if FloatMatcher::<f32, 30>::IsZero(Float32BinopMatcher::left(mvfalse))
                             && (*Float32BinopMatcher::right(mvfalse)).base.base.Equals(vtrue)
                         {
                             // We might now be able to further reduce the {merge} node.
@@ -369,16 +368,16 @@ impl CommonOperatorReducer {
                         }
                     }
                 } else if Node::opcode(cond) == IrOpcode::kFloat64LessThan {
-                    rt::local!(mcond, Float64BinopMatcher);
-                    Float64BinopMatcher::ctor(mcond, cond);
-                    if Float64Matcher::Is(Float64BinopMatcher::left(mcond), &0.0)
-                        && (*Float64BinopMatcher::right(mcond)).base.base.Equals(vtrue)
+                    rt::local!(mcond, BinopMatcher<Float64Matcher, 18>);
+                    BinopMatcher::<Float64Matcher, 18>::compiler_ctor_Node_ptr_074c4(mcond, cond);
+                    if Float64Matcher::Is(BinopMatcher::<Float64Matcher, 18>::left(mcond), &0.0)
+                        && (*BinopMatcher::<Float64Matcher, 18>::right(mcond)).base.base.Equals(vtrue)
                         && Node::opcode(vfalse) == IrOpcode::kFloat64Sub
                     {
-                        rt::local!(mvfalse, Float64BinopMatcher);
-                        Float64BinopMatcher::ctor(mvfalse, vfalse);
-                        if Float64Matcher::IsZero(Float64BinopMatcher::left(mvfalse))
-                            && (*Float64BinopMatcher::right(mvfalse)).base.base.Equals(vtrue)
+                        rt::local!(mvfalse, BinopMatcher<Float64Matcher, 18>);
+                        BinopMatcher::<Float64Matcher, 18>::compiler_ctor_Node_ptr_074c4(mvfalse, vfalse);
+                        if Float64Matcher::IsZero(BinopMatcher::<Float64Matcher, 18>::left(mvfalse))
+                            && (*BinopMatcher::<Float64Matcher, 18>::right(mvfalse)).base.base.Equals(vtrue)
                         {
                             // We might now be able to further reduce the {merge} node.
                             AdvancedReducer::Revisit(this as *mut AdvancedReducer, merge);
@@ -392,14 +391,14 @@ impl CommonOperatorReducer {
                     }
                 } else if Node::opcode(cond) == IrOpcode::kInt32LessThan {
                     rt::local!(mcond, Int32BinopMatcher);
-                    Int32BinopMatcher::ctor(mcond, cond);
-                    if Int32Matcher::Is(Int32BinopMatcher::left(mcond), &0)
+                    Int32BinopMatcher::compiler_ctor_Node_ptr_49410(mcond, cond);
+                    if IntMatcher::<i32, 27>::Is(Int32BinopMatcher::left(mcond), &0)
                         && (*Int32BinopMatcher::right(mcond)).base.base.Equals(vtrue)
                         && Node::opcode(vfalse) == IrOpcode::kInt32Sub
                     {
                         rt::local!(mvfalse, Int32BinopMatcher);
-                        Int32BinopMatcher::ctor(mvfalse, vfalse);
-                        if Int32Matcher::Is(Int32BinopMatcher::left(mvfalse), &0)
+                        Int32BinopMatcher::compiler_ctor_Node_ptr_49410(mvfalse, vfalse);
+                        if IntMatcher::<i32, 27>::Is(Int32BinopMatcher::left(mvfalse), &0)
                             && (*Int32BinopMatcher::right(mvfalse)).base.base.Equals(vtrue)
                         {
                             // We might now be able to further reduce the {merge} node.
@@ -467,9 +466,9 @@ impl CommonOperatorReducer {
                 }
             }
         }
-        let value: *mut Node = inputs.op_index(0);
+        let value = inputs.op_index(0);
         for i in 1..value_input_count {
-            let input: *mut Node = inputs.op_index(i);
+            let input = inputs.op_index(i);
             if input == node {
                 continue;
             }
@@ -582,14 +581,14 @@ impl CommonOperatorReducer {
         match Node::opcode(cond) {
             IrOpcode::kFloat32LessThan => {
                 rt::local!(mcond, Float32BinopMatcher);
-                Float32BinopMatcher::ctor(mcond, cond);
-                if Float32Matcher::Is(Float32BinopMatcher::left(mcond), &(0.0f64 as f32))
+                Float32BinopMatcher::compiler_ctor_Node_ptr_b6581(mcond, cond);
+                if FloatMatcher::<f32, 30>::Is(Float32BinopMatcher::left(mcond), &(0.0f64 as f32))
                     && (*Float32BinopMatcher::right(mcond)).base.base.Equals(vtrue)
                     && Node::opcode(vfalse) == IrOpcode::kFloat32Sub
                 {
                     rt::local!(mvfalse, Float32BinopMatcher);
-                    Float32BinopMatcher::ctor(mvfalse, vfalse);
-                    if Float32Matcher::IsZero(Float32BinopMatcher::left(mvfalse))
+                    Float32BinopMatcher::compiler_ctor_Node_ptr_b6581(mvfalse, vfalse);
+                    if FloatMatcher::<f32, 30>::IsZero(Float32BinopMatcher::left(mvfalse))
                         && (*Float32BinopMatcher::right(mvfalse)).base.base.Equals(vtrue)
                     {
                         return Self::Change(
@@ -602,16 +601,16 @@ impl CommonOperatorReducer {
                 }
             }
             IrOpcode::kFloat64LessThan => {
-                rt::local!(mcond, Float64BinopMatcher);
-                Float64BinopMatcher::ctor(mcond, cond);
-                if Float64Matcher::Is(Float64BinopMatcher::left(mcond), &0.0)
-                    && (*Float64BinopMatcher::right(mcond)).base.base.Equals(vtrue)
+                rt::local!(mcond, BinopMatcher<Float64Matcher, 18>);
+                BinopMatcher::<Float64Matcher, 18>::compiler_ctor_Node_ptr_074c4(mcond, cond);
+                if Float64Matcher::Is(BinopMatcher::<Float64Matcher, 18>::left(mcond), &0.0)
+                    && (*BinopMatcher::<Float64Matcher, 18>::right(mcond)).base.base.Equals(vtrue)
                     && Node::opcode(vfalse) == IrOpcode::kFloat64Sub
                 {
-                    rt::local!(mvfalse, Float64BinopMatcher);
-                    Float64BinopMatcher::ctor(mvfalse, vfalse);
-                    if Float64Matcher::IsZero(Float64BinopMatcher::left(mvfalse))
-                        && (*Float64BinopMatcher::right(mvfalse)).base.base.Equals(vtrue)
+                    rt::local!(mvfalse, BinopMatcher<Float64Matcher, 18>);
+                    BinopMatcher::<Float64Matcher, 18>::compiler_ctor_Node_ptr_074c4(mvfalse, vfalse);
+                    if Float64Matcher::IsZero(BinopMatcher::<Float64Matcher, 18>::left(mvfalse))
+                        && (*BinopMatcher::<Float64Matcher, 18>::right(mvfalse)).base.base.Equals(vtrue)
                     {
                         return Self::Change(
                             this,
@@ -634,17 +633,18 @@ impl CommonOperatorReducer {
         // no case matches, then use the IfDefault. We don't bother marking
         // non-matching cases as dead code (same for an unused IfDefault), because the
         // Switch itself will be marked as dead code.
-        let mswitched = Int32Matcher::new(switched_value);
-        if mswitched.base.HasResolvedValue() {
-            let mut matched: bool = false;
+        let mswitched = IntMatcher::<i32, 27>::compiler_new_Node_ptr_ebc54(switched_value);
+        if mswitched.base.compiler_HasResolvedValue_const_a8ed3() {
+            let mut matched = false;
             let projection_count = Operator::ControlOutputCount(Node::op(node)) as usize;
-            let projections =
-                Zone::internal_AllocateArray_Node_ptr_Node_ptr_array_usize_115_42a0f((*this).zone_, projection_count);
+            let projections = Zone::AllocateArray::<*mut Node>((*this).zone_, projection_count);
             NodeProperties::CollectControlProjections(node, projections, projection_count);
             for i in 0..projection_count.wrapping_sub(1) {
                 let if_value = *projections.add(i);
-                let p: *const IfValueParameters = IfValueParametersOf(Node::op(if_value));
-                if (*p).value() == *ValueMatcher_i32_27::ResolvedValue(&raw const mswitched.base) {
+                let p = IfValueParametersOf(Node::op(if_value));
+                if (*p).value()
+                    == *ValueMatcher::<i32, 27>::compiler_ResolvedValue_const_d18cd(&raw const mswitched.base)
+                {
                     matched = true;
                     AdvancedReducer::Replace_Node_ptr_Node_ptr(this as *mut AdvancedReducer, if_value, control);
                     break;
@@ -671,7 +671,7 @@ impl CommonOperatorReducer {
     }
 
     pub unsafe fn ReduceTrapConditional(this: *mut Self, trap: *mut Node) -> Reduction {
-        let trapping_condition: bool = Node::opcode(trap) == IrOpcode::kTrapIf;
+        let trapping_condition = Node::opcode(trap) == IrOpcode::kTrapIf;
         let cond = Node::InputAt(trap, 0);
         let decision = Self::DecideCondition(this, cond, (*this).default_branch_semantics_);
         if decision == decision::kUnknown {
@@ -786,7 +786,7 @@ impl CommonOperatorReducer {
 
     #[inline]
     pub unsafe fn BranchSemanticsOf(this: *mut Self, branch: *const Node) -> BranchSemantics {
-        let bs: BranchSemantics = (*BranchParametersOf(Node::op(branch))).semantics();
+        let bs = (*BranchParametersOf(Node::op(branch))).semantics();
         if bs != branch_semantics::kUnspecified {
             return bs;
         }

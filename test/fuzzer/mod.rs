@@ -1,8 +1,17 @@
+#[cfg(feature = "fuzzers")]
+pub mod copies;
+#[cfg(feature = "fuzzers")]
 pub mod fuzzer;
 pub mod fuzzer_support;
+#[cfg(feature = "fuzzers")]
 pub mod inspector_fuzzer;
+#[cfg(feature = "fuzzers")]
 pub mod json;
+#[cfg(feature = "fuzzers")]
 pub mod multi_return;
+#[cfg(feature = "fuzzers")]
 pub mod parser;
+#[cfg(feature = "fuzzers")]
 pub mod regexp;
+#[cfg(feature = "fuzzers")]
 pub mod wasm;

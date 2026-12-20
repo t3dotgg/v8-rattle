@@ -5,31 +5,55 @@
 // From src/compiler/pipeline.cc, src/compiler/pipeline.h
 
 use crate::builtin_definitions::builtin;
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::imports::cout;
 use crate::include::v8_internal::{IntToSmi, Is64, KB};
 use crate::include::v8_platform::TracingController_vtable;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__memory::shared_ptr::{op_eq_OsrHelper, shared_ptr_OsrHelper};
-use crate::lib::__memory::unique_ptr::unique_ptr_i8_array;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::lib::__functional::function::{
+    __Cr_function_703b7, __Cr_function_8eaa9, __Cr_function_fn_101aa, __Cr_function_fn_a4d7b, __policy_storage,
+};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::shared_ptr::{__Cr_op_eq_T_mutrtcvoid_1005_5d793, shared_ptr};
+use crate::lib::__memory::unique_ptr::{
+    unique_ptr_AssemblerBuffer, unique_ptr_CodeAssemblerCompilationJob, unique_ptr_JumpOptimizationInfo,
+    unique_ptr_TurbofanCompilationJob, unique_ptr_TurbofanPipelineStatistics, unique_ptr_TurboshaftCompilationJob,
+    unique_ptr_i8_array,
+};
+use crate::lib::__optional::optional::{
+    __Cr___optional_destruct_base_85709, __Cr_optional_15d95, __Cr_optional_695cf,
+    __optional_move_base_NodeOriginTable_0, __optional_move_base_PipelineData_0, __optional_move_base_PipelineState_0,
+    __optional_move_base_TFDataAndPipeline_0, __optional_move_base_Zone_0,
+};
+use crate::lib::__ostream::basic_ostream::{
+    endl_i8_char_traits_i8, op_shl_StdoutStream_const_void_ptr_0, op_shl_StdoutStream_i32_0,
+    op_shl_StdoutStream_i8_ptr_0, op_shl_StdoutStream_isize_0, op_shl_StdoutStream_usize_0, op_shl_i8_array_ref,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__utility::in_place::in_place;
+use crate::lib::__vector::vector::{vector_BigO, vector_InlinedFunctionHolder};
+use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::fstream::ofstream;
 use crate::lib::ios::{dec, hex, ios_base};
-use crate::lib::span::span_i8;
+use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::sstream::{ostringstream, stringstream};
+use crate::lib::stack::stack_Node_ptr_ZoneDeque_Node_ptr;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
+use crate::lib::unordered_map::unordered_map_u32_u32;
 use crate::src::base::atomicops::{Acquire_Load_isize, Relaxed_Load_i8, Release_Store_isize};
-use crate::src::base::enum_set::EnumSet_WasmDetectedFeature_usize;
-use crate::src::base::logging::{CmpEQImpl_i32_usize, V8_Fatal};
+use crate::src::base::contextual::ContextualVariable_Scope;
+use crate::src::base::enum_set::EnumSet;
+use crate::src::base::flags::Flags;
+use crate::src::base::iterator::iterator_range;
+use crate::src::base::logging::{CmpEQImpl_i32_usize, V8_Fatal, base_CmpEQImpl_T_T_424_870b5};
 use crate::src::base::macros::Use;
-use crate::src::base::platform::mutex::MutexGuard;
+use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::base::platform::time::{TimeDelta, TimeTicks};
 use crate::src::base::strings::SNPrintF;
 use crate::src::base::synchronization_point_support::SynchronizationPointSupport;
-use crate::src::base::unique_array::UniqueArray_u8;
-use crate::src::base::vector::{VectorOf_bee2, Vector_const_Handle_Map, Vector_const_u8};
+use crate::src::base::unique_array::UniqueArray;
+use crate::src::base::vector::{base_VectorOf_T_256_de741, base_Vector_d161b};
 use crate::src::builtins::builtins::{Builtin, Builtins};
 use crate::src::builtins::profile_data_reader::ProfileDataFromFile;
 use crate::src::codegen::assembler::{AssemblerBase, AssemblerOptions, JumpOptimizationInfo};
@@ -41,19 +65,18 @@ use crate::src::codegen::compiler::{
 };
 use crate::src::codegen::cpu_features::{AVX, AVX2, CpuFeatures};
 use crate::src::codegen::interface_descriptors::{
-    CallDescriptors_Key, CallInterfaceDescriptor, InterpreterDispatchDescriptor,
-    StaticCallInterfaceDescriptor_InterpreterDispatchDescriptor,
+    CallDescriptors_Key, CallInterfaceDescriptor, InterpreterDispatchDescriptor, StaticCallInterfaceDescriptor,
 };
 use crate::src::codegen::machine_type::MachineType;
 use crate::src::codegen::optimized_compilation_info::{
     OptimizedCompilationInfo, OptimizedCompilationInfo_InlinedFunctionHolder,
 };
 use crate::src::codegen::safepoint_table_base::SafepointTableBuilderBase;
-use crate::src::codegen::signature::Signature_CanonicalValueType;
+use crate::src::codegen::signature::Signature;
 use crate::src::codegen::source_position::{SourcePosition, WasmInliningPosition};
 use crate::src::codegen::tick_counter::TickCounter;
 use crate::src::codegen::x64::assembler_x64::Assembler;
-use crate::src::common::assert_scope::DisallowGarbageCollection;
+use crate::src::common::assert_scope::internal_PerThreadAssertScopeEmpty_a2f5d;
 use crate::src::common::globals::{is_sloppy, kMaxInt, kNoSourcePosition, stub_call_mode};
 use crate::src::common::high_allocation_throughput_scope::HighAllocationThroughputScope;
 use crate::src::compiler::add_type_assertions_reducer::AddTypeAssertions;
@@ -107,6 +130,7 @@ use crate::src::compiler::node::{Node, Node_Inputs_const_iterator};
 use crate::src::compiler::node_observer::{ObserveNodeInfo, ObserveNodeManager};
 use crate::src::compiler::node_origin_table::{NodeOriginTable, NodeOriginTable_PhaseScope, NodeOriginTable_Scope};
 use crate::src::compiler::operator::Operator;
+use crate::src::compiler::osr::OsrHelper;
 use crate::src::compiler::phase::BlockStartsAsJSON;
 use crate::src::compiler::pipeline_data::TFPipelineData;
 use crate::src::compiler::pipeline_statistics::{PhaseScope, TurbofanPipelineStatistics};
@@ -124,7 +148,7 @@ use crate::src::compiler::turbofan_graph_visualizer::{
 };
 use crate::src::compiler::turbofan_typer::Typer;
 use crate::src::compiler::turboshaft::fast_hash::fast_hash_combine_usize;
-use crate::src::compiler::turboshaft::graph::{Graph, Graph_OperationIterator_const_Operation_const_Graph, graph_origin};
+use crate::src::compiler::turboshaft::graph::{Graph, Graph_OperationIterator, graph_origin};
 use crate::src::compiler::turboshaft::operations::{
     AbortCSADcheckOp, AllocateOp, AnyConvertExternOp, ArgumentsLengthOp, ArrayAtomicRMWOp, ArrayGetOp, ArrayLengthOp,
     ArraySetOp, AssertNotNullOp, AssumeMapOp, AtomicRMWOp, AtomicWord32PairOp, BigIntBinopOp, BigIntComparisonOp,
@@ -140,60 +164,10 @@ use crate::src::compiler::turboshaft::operations::{
     LoadFieldByIndexOp, LoadMessageOp, LoadOp, LoadRootRegisterOp, LoadStackArgumentOp, LoadStackPointerOp,
     LoadTrustedPointerOp, LoadTypedElementOp, MajorGCForCompilerTestingOp, MakeTupleOp, MaybeGrowFastElementsOp,
     MemoryBarrierOp, MemoryCopyOp, MemoryFillOp, NewArgumentsElementsOp, NewArrayOp, NewConsStringOp, NullOp,
-    ObjectIsNumericValueOp, ObjectIsOp, Operation, OperationT_83b8, OperationT_8435, OperationT_AbortCSADcheckOp,
-    OperationT_AllocateOp, OperationT_AnyConvertExternOp, OperationT_ArgumentsLengthOp, OperationT_ArrayAtomicRMWOp,
-    OperationT_ArrayGetOp, OperationT_ArrayLengthOp, OperationT_ArraySetOp, OperationT_AssertNotNullOp,
-    OperationT_AssumeMapOp, OperationT_AtomicRMWOp, OperationT_AtomicWord32PairOp, OperationT_BigIntBinopOp,
-    OperationT_BigIntComparisonOp, OperationT_BigIntUnaryOp, OperationT_BitcastWord32PairToFloat64Op,
-    OperationT_CatchBlockBeginOp, OperationT_ChangeOp, OperationT_ChangeOrDeoptOp,
-    OperationT_CheckEqualsInternalizedStringOp, OperationT_CheckHomomorphicOp, OperationT_CheckMaglevTypeOp,
-    OperationT_CheckMapsOp, OperationT_CheckTurboshaftTypeOfOp, OperationT_CheckedClosureOp, OperationT_CommentOp,
-    OperationT_CompareMapsOp, OperationT_ComparisonOp, OperationT_ConvertJSPrimitiveToObjectOp,
-    OperationT_ConvertJSPrimitiveToUntaggedOp, OperationT_ConvertOp, OperationT_ConvertUntaggedToJSPrimitiveOp,
-    OperationT_ConvertWordToSmiOrDeoptOp, OperationT_DeadOp, OperationT_DebugBreakOp, OperationT_DebugPrintOp,
-    OperationT_DeoptimizeOp, OperationT_DidntThrowOp, OperationT_DoubleArrayMinMaxOp,
-    OperationT_EnsureWritableFastElementsOp, OperationT_ExternConvertAnyOp, OperationT_FastApiCallOp,
-    OperationT_FindOrderedHashEntryOp, OperationT_Float64SameValueOp, OperationT_FloatBinopOp, OperationT_FloatIsOp,
-    OperationT_FloatUnaryOp, OperationT_FrameConstantOp, OperationT_GenericBinopOp, OperationT_GenericUnopOp,
-    OperationT_GlobalGetOp, OperationT_GlobalSetOp, OperationT_IsNullOp, OperationT_IsRootConstantOp,
-    OperationT_JSStackCheckOp, OperationT_LoadDataViewElementOp, OperationT_LoadDictionaryFieldOp,
-    OperationT_LoadExternalPointerOp, OperationT_LoadFieldByIndexOp, OperationT_LoadMessageOp, OperationT_LoadOp,
-    OperationT_LoadRootRegisterOp, OperationT_LoadStackArgumentOp, OperationT_LoadStackPointerOp,
-    OperationT_LoadTrustedPointerOp, OperationT_LoadTypedElementOp, OperationT_MajorGCForCompilerTestingOp,
-    OperationT_MakeTupleOp, OperationT_MaybeGrowFastElementsOp, OperationT_MemoryBarrierOp, OperationT_MemoryCopyOp,
-    OperationT_MemoryFillOp, OperationT_NewArgumentsElementsOp, OperationT_NewArrayOp, OperationT_NewConsStringOp,
-    OperationT_NullOp, OperationT_ObjectIsNumericValueOp, OperationT_ObjectIsOp, OperationT_OsrValueOp,
-    OperationT_OverflowCheckedBinopOp, OperationT_OverflowCheckedUnaryOp, OperationT_ParameterOp, OperationT_PauseOp,
-    OperationT_PendingLoopPhiOp, OperationT_PhiOp, OperationT_PrepareForLoopOp, OperationT_ProcessWasmArgumentOp,
-    OperationT_ProjectionOp, OperationT_RetainOp, OperationT_ReturnOp, OperationT_RootConstantOp,
-    OperationT_RttCanonOp, OperationT_RuntimeAbortOp, OperationT_SameValueOp, OperationT_SelectOp,
-    OperationT_SetStackPointerOp, OperationT_ShiftOp, OperationT_Simd128BinopOp, OperationT_Simd128ConstantOp,
-    OperationT_Simd128ExtractLaneOp, OperationT_Simd128LaneMemoryOp, OperationT_Simd128LoadPairDeinterleaveOp,
-    OperationT_Simd128LoadTransformOp, OperationT_Simd128MoveLaneOp, OperationT_Simd128ReduceOp,
-    OperationT_Simd128ReplaceLaneOp, OperationT_Simd128ShiftOp, OperationT_Simd128ShuffleOp, OperationT_Simd128SplatOp,
-    OperationT_Simd128TernaryOp, OperationT_Simd128TestOp, OperationT_Simd128UnaryOp, OperationT_Simd256BinopOp,
-    OperationT_Simd256ConstantOp, OperationT_Simd256Extract128LaneOp, OperationT_Simd256LoadTransformOp,
-    OperationT_Simd256ShiftOp, OperationT_Simd256ShufdOp, OperationT_Simd256ShufpsOp, OperationT_Simd256SplatOp,
-    OperationT_Simd256TernaryOp, OperationT_Simd256UnaryOp, OperationT_Simd256UnpackOp, OperationT_SimdPack128To256Op,
-    OperationT_StackPointerGreaterThanOp, OperationT_StackSlotOp, OperationT_StaticAssertOp,
-    OperationT_StoreDataViewElementOp, OperationT_StoreMessageOp, OperationT_StoreOp, OperationT_StoreTypedElementOp,
-    OperationT_StringAsWtf16Op, OperationT_StringAtOp, OperationT_StringComparisonOp, OperationT_StringConcatOp,
-    OperationT_StringFromCodePointAtOp, OperationT_StringIndexOfOp, OperationT_StringLengthOp,
-    OperationT_StringLocaleCompareIntlOp, OperationT_StringOrOddballStrictEqualOp,
-    OperationT_StringPrepareForGetCodeUnitOp, OperationT_StringSliceOp, OperationT_StringSubstringOp,
-    OperationT_StringToCaseIntlOp, OperationT_StructAtomicRMWOp, OperationT_StructGetOp, OperationT_StructSetOp,
-    OperationT_TaggedBitcastOp, OperationT_TailCallOp, OperationT_ToNumberOrNumericOp,
-    OperationT_TransitionAndStoreArrayElementOp, OperationT_TransitionElementsKindOp, OperationT_TrapIfOp,
-    OperationT_TruncateJSPrimitiveToUntaggedOp, OperationT_TryChangeOp, OperationT_TypedArrayLengthOp,
-    OperationT_UnreachableOp, OperationT_WasmAllocateArrayOp, OperationT_WasmAllocateStructOp,
-    OperationT_WasmFXArgBufferOp, OperationT_WasmIncCoverageCounterOp, OperationT_WasmRefFuncOp,
-    OperationT_WasmStackCheckOp, OperationT_WasmTrapOp, OperationT_WasmTypeAnnotationOp, OperationT_WasmTypeCastOp,
-    OperationT_WasmTypeCheckOp, OperationT_WeakCollectionGetOp, OperationT_Word32PairBinopOp, OperationT_Word64Add3Op,
-    OperationT_Word64AddSub128BinopOp, OperationT_Word64MulWideOp, OperationT_WordBinopDeoptOnOverflowOp,
-    OperationT_WordBinopOp, OperationT_WordUnaryOp, OperationT_b460, OperationT_ce60, OperationT_f9dd, OsrValueOp,
-    OverflowCheckedBinopOp, OverflowCheckedUnaryOp, ParameterOp, PauseOp, PendingLoopPhiOp, PhiOp, PrepareForLoopOp,
-    ProcessWasmArgumentOp, ProjectionOp, RetainOp, ReturnOp, RootConstantOp, RttCanonOp, RuntimeAbortOp, SameValueOp,
-    SelectOp, SetContinuationPreservedEmbedderDataOp, SetStackPointerOp, ShiftOp, Simd128BinopOp, Simd128ConstantOp,
+    ObjectIsNumericValueOp, ObjectIsOp, OperationT, OsrValueOp, OverflowCheckedBinopOp, OverflowCheckedUnaryOp,
+    ParameterOp, PauseOp, PendingLoopPhiOp, PhiOp, PrepareForLoopOp, ProcessWasmArgumentOp, ProjectionOp, RetainOp,
+    ReturnOp, RootConstantOp, RttCanonOp, RuntimeAbortOp, SameValueOp, SelectOp,
+    SetContinuationPreservedEmbedderDataOp, SetStackPointerOp, ShiftOp, Simd128BinopOp, Simd128ConstantOp,
     Simd128ExtractLaneOp, Simd128LaneMemoryOp, Simd128LoadPairDeinterleaveOp, Simd128LoadTransformOp,
     Simd128MoveLaneOp, Simd128ReduceOp, Simd128ReplaceLaneOp, Simd128ShiftOp, Simd128ShuffleOp, Simd128SplatOp,
     Simd128TernaryOp, Simd128TestOp, Simd128UnaryOp, Simd256BinopOp, Simd256ConstantOp, Simd256Extract128LaneOp,
@@ -218,11 +192,10 @@ use crate::src::compiler::turboshaft::phase::{
 use crate::src::compiler::turboshaft::pipelines::{
     BuiltinPipeline, Pipeline_ClearComponentsOnFailureScope, kNoLinkage, kTempZoneName,
 };
+use crate::src::compiler::turboshaft::tracing::Tracing;
 use crate::src::compiler::turboshaft::wasm_turboshaft_compiler::TurboshaftCompilationJob;
 use crate::src::compiler::turboshaft::wasm_wrappers::BuildWasmWrapper;
-use crate::src::compiler::turboshaft::zone_with_name::{
-    ZoneWithName_builtin_compilation_zone, ZoneWithName_graph_zone, ZoneWithName_temp_zone,
-};
+use crate::src::compiler::turboshaft::zone_with_name::ZoneWithName;
 use crate::src::compiler::type_narrowing_reducer::TypeNarrowingReducer;
 use crate::src::compiler::typed_optimization::TypedOptimization;
 use crate::src::compiler::value_numbering_reducer::ValueNumberingReducer;
@@ -238,65 +211,29 @@ use crate::src::compiler::wasm_gc_operator_reducer::WasmGCOperatorReducer;
 use crate::src::compiler::wasm_load_elimination::WasmLoadElimination;
 use crate::src::compiler::wasm_typer::WasmTyper;
 use crate::src::compiler::zone_stats::{ZoneStats, ZoneStats_Scope};
-use crate::src::copies::base::contextual::ContextualVariable_Tracing_Tracing_Scope;
-use crate::src::copies::base::flags::{
-    BytecodeGraphBuilderFlags, Flags_Property_u8, base_Flags_Flag_u32_50ada, base_Flags_Flag_u32_5cdde,
-    base_Flags_Flag_u32_6ef9c, base_Flags_Flag_u32_e813d,
-};
 use crate::src::copies::base::hashing::{hash_combine_usize_u32, hash_combine_usize_u32_Value_i32};
-use crate::src::copies::base::iterator::iterator_range_b68d;
-use crate::src::copies::base::logging::CmpEQImpl_CodeGenResult_CodeGenResult;
-use crate::src::copies::lib::__functional::function::{
-    __Cr_function_fn_101aa, __Cr_function_fn_915f7, __Cr_function_fn_a4d7b, __Cr_function_fn_c1780,
-};
 use crate::src::copies::lib::__memory::unique_ptr::{
-    make_unique_0a6f, make_unique_16fa, make_unique_1c52, make_unique_39d0, make_unique_77d7, make_unique_9fc2,
-    make_unique_ba0c, make_unique_f293, unique_ptr_AssemblerBuffer, unique_ptr_CodeAssemblerCompilationJob,
-    unique_ptr_JumpOptimizationInfo, unique_ptr_TurbofanCompilationJob, unique_ptr_TurbofanPipelineStatistics,
-    unique_ptr_TurboshaftCompilationJob,
+    make_unique_0a6f, make_unique_16fa, make_unique_1c52, make_unique_77d7, make_unique_9fc2,
+    make_unique_PipelineCompilationJob_0, make_unique_ba0c, make_unique_f293,
 };
-use crate::src::copies::lib::__optional::optional::{
-    __optional_destruct_base_PipelineState_0, __optional_destruct_base_Zone_0, optional_BytecodeHandlerData,
-    optional_DisallowSandboxAccess, optional_ModuleWireBytes, optional_NodeOriginTable, optional_PipelineData,
-    optional_PipelineState, optional_TFDataAndPipeline, optional_Zone,
-};
-use crate::src::copies::lib::__ostream::basic_ostream::{
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_2eb80,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_44d40,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_68a7a,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_87c52,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b56d1,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c80f4,
-    __Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_cf692, endl_i8_char_traits_i8,
-    op_shl_StdoutStream_const_void_ptr_0, op_shl_StdoutStream_i32_0, op_shl_StdoutStream_i8_ptr_0,
-    op_shl_StdoutStream_isize_0, op_shl_StdoutStream_usize_0,
-};
-use crate::src::copies::lib::__vector::vector::{vector_InlinedFunctionHolder, vector_u32};
-use crate::src::copies::lib::array::array_i8_256;
-use crate::src::copies::lib::stack::stack_Node_ptr_ZoneDeque_Node_ptr;
-use crate::src::copies::lib::unordered_map::unordered_map_u32_u32;
 use crate::src::diagnostics::basic_block_profiler::BuiltinsCallGraph;
 use crate::src::diagnostics::code_tracer::{CodeTracer, CodeTracer_StreamScope};
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::flags::flags::{FlagValues, v8_flags};
-use crate::src::handles::handles::{
-    DirectHandle_AbstractCode, DirectHandle_Code, DirectHandle_JSReceiver, DirectHandle_Map,
-    DirectHandle_NativeContext, DirectHandle_Object, DirectHandle_Script, DirectHandle_SharedFunctionInfo, HandleScope,
-    Handle_Code, Handle_JSFunction, Handle_Script, Handle_SharedFunctionInfo,
-    direct_handle_Script_Tagged_Script_Isolate_ptr_140,
-};
-use crate::src::handles::maybe_handles::{MaybeHandle_Code, MaybeHandle_JSFunction};
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, internal_direct_handle_T_Isolate_ptr_140_6c2a3};
+use crate::src::handles::maybe_handles::MaybeHandle;
 use crate::src::heap::heap::Heap;
 use crate::src::init::v8::{V8, V8_kNoOOMDetails};
 use crate::src::interpreter::interpreter::BytecodeHandlerData;
 use crate::src::logging::code_events::{Logger, log_event_listener_code_tag};
 use crate::src::logging::counters::{Counters, DelayedCounterUpdates, Histogram};
 use crate::src::logging::runtime_call_stats::RuntimeCallStats;
+use crate::src::objects::abstract_code::AbstractCode;
 use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::casting::{
-    Cast_AbstractCode_Code_Handle, Cast_Script_HeapObject_Tagged, Cast_String__Object_Tagged, Cast_String__c240,
+    internal_Cast_T_SourceLocation_520_31341, internal_Cast_T_SourceLocation_520_d4b93,
+    internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15, internal_Cast_Tagged_Object_SourceLocation_520_19179,
 };
 use crate::src::objects::code::Code;
 use crate::src::objects::code_kind::{CodeKind, code_kind};
@@ -305,12 +242,16 @@ use crate::src::objects::fixed_primitive_array::PrimitiveArrayBase_TrustedByteAr
 use crate::src::objects::function_kind::IsClassConstructor;
 use crate::src::objects::heap_object::{HeapObject, IsString};
 use crate::src::objects::js_function::JSFunction;
+use crate::src::objects::js_objects::JSReceiver;
 use crate::src::objects::map::Map;
+use crate::src::objects::objects::Object;
+use crate::src::objects::oddball::Undefined;
 use crate::src::objects::oddball_predicates::IsUndefined_Tagged_HeapObject;
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::string::{String_, SubStringRange, SubStringRange_iterator};
 use crate::src::objects::tagged::{Tagged_Object, Tagged_Smi};
+use crate::src::objects::union::internal_Union_e13b5;
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::tracing::trace_event::{
     TraceEventHelper, kEnabledForEventCallback_CategoryGroupEnabledFlags,
@@ -327,19 +268,16 @@ use crate::src::wasm::compilation_environment::{CompilationEnv, WireBytesStorage
 use crate::src::wasm::function_compiler::WasmCompilationResult;
 use crate::src::wasm::module_instantiate::WrapperCompilationInfo;
 use crate::src::wasm::turboshaft_graph_interface::BuildTSGraph;
-use crate::src::wasm::value_type::CanonicalSig;
+use crate::src::wasm::value_type::{CanonicalSig, CanonicalValueType};
 use crate::src::wasm::wasm_code_coverage::{WasmFunctionCoverageData, WasmModuleCoverageData};
 use crate::src::wasm::wasm_code_manager::NativeModule;
 use crate::src::wasm::wasm_disassembler::DisassembleFunction_Vector_const_u8;
 use crate::src::wasm::wasm_engine::{GetWasmEngine, WasmEngine};
-use crate::src::wasm::wasm_features::WasmDetectedFeatures;
-use crate::src::wasm::wasm_module::{TypeFeedbackStorage, WasmModule};
+use crate::src::wasm::wasm_features::{WasmDetectedFeature, WasmDetectedFeatures};
+use crate::src::wasm::wasm_module::{ModuleWireBytes, TypeFeedbackStorage, WasmModule};
 use crate::src::wasm::wasm_tier::execution_tier;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{
-    ZoneStack_Node_ptr, ZoneVector_InstructionBlock_ptr, ZoneVector_WasmInliningPosition, ZoneVector_pair_i32_i32,
-    ZoneVector_u32, ZoneVector_u8, internal_ZoneVector_Node_ptr_45226,
-};
+use crate::src::zone::zone_containers::{ZoneStack, ZoneVector, ZoneVector_pair_i32_i32};
 
 pub static kPipelineCompilationJobZoneName: rt::Const<[i8; 30]> =
     rt::Const::new(rt::chars(b"pipeline-compilation-job-zone"));
@@ -560,29 +498,37 @@ pub unsafe fn PrintFunctionSource(
     info: *mut OptimizedCompilationInfo,
     isolate: *mut Isolate,
     source_id: i32,
-    shared: DirectHandle_SharedFunctionInfo,
+    shared: DirectHandle<SharedFunctionInfo>,
 ) {
-    if !IsUndefined_Tagged_HeapObject(SharedFunctionInfo::script(shared.op_arrow().op_arrow().op_arrow())) {
-        let script = DirectHandle_Script::new_Tagged_Script_Isolate_ptr(
-            Cast_Script_HeapObject_Tagged(
-                SharedFunctionInfo::script(shared.op_arrow().op_arrow().op_arrow()),
+    if !IsUndefined_Tagged_HeapObject(SharedFunctionInfo::script(
+        shared.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+    )) {
+        let script = DirectHandle::<Script>::internal_new_T_Isolate_ptr_439a9(
+            internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Script>(
+                SharedFunctionInfo::script(shared.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 SourceLocation::CurrentIfDebug(),
             ),
             isolate,
         );
-        if !IsUndefined_Tagged_HeapObject(Script::source(script.op_arrow().op_arrow().op_arrow()).base) {
+        if !IsUndefined_Tagged_HeapObject(
+            Script::source(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base,
+        ) {
             rt::local!(tracing_scope, CodeTracer_StreamScope);
             CodeTracer_StreamScope::ctor(tracing_scope, Isolate::GetCodeTracer(isolate));
             let _tracing_scope = rt::guard(tracing_scope);
-            let source_name = Script::name(script.op_arrow().op_arrow().op_arrow());
-            let os: *mut ostream = CodeTracer_StreamScope::stream(tracing_scope);
+            let source_name = Script::name(script.op_arrow().internal_op_arrow_const_e867b().op_arrow());
+            let os = CodeTracer_StreamScope::stream(tracing_scope);
             op_shl_char_traits_i8_i8_ptr(os, c"--- FUNCTION SOURCE (".as_ptr());
             if IsString(source_name) {
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(
                         os,
                         rt::scoped(String_::ToCString(
-                            Cast_String__Object_Tagged(source_name, SourceLocation::CurrentIfDebug()).op_arrow(),
+                            internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
+                                source_name,
+                                SourceLocation::CurrentIfDebug(),
+                            )
+                            .op_arrow(),
                             std::ptr::null_mut::<usize>(),
                         ))
                         .0
@@ -594,7 +540,11 @@ pub unsafe fn PrintFunctionSource(
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_char_traits_i8_i8_ptr(
                     os,
-                    rt::scoped(SharedFunctionInfo::DebugNameCStr(shared.op_arrow().op_arrow().op_arrow())).0.get(),
+                    rt::scoped(SharedFunctionInfo::DebugNameCStr(
+                        shared.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                    ))
+                    .0
+                    .get(),
                 ),
                 c") id{".as_ptr(),
             );
@@ -609,15 +559,19 @@ pub unsafe fn PrintFunctionSource(
                 c"} start{".as_ptr(),
             );
             op_shl_char_traits_i8_i8_ptr(
-                ostream::op_shl_i32(os, SharedFunctionInfo::StartPosition(shared.op_arrow().op_arrow().op_arrow())),
+                ostream::op_shl_i32(
+                    os,
+                    SharedFunctionInfo::StartPosition(shared.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
+                ),
                 c"} ---\n".as_ptr(),
             );
-            let no_gc = DisallowGarbageCollection::new();
-            let start = SharedFunctionInfo::StartPosition(shared.op_arrow().op_arrow().op_arrow());
-            let len: i32 = SharedFunctionInfo::EndPosition(shared.op_arrow().op_arrow().op_arrow()).wrapping_sub(start);
+            let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
+            let start = SharedFunctionInfo::StartPosition(shared.op_arrow().internal_op_arrow_const_e867b().op_arrow());
+            let len = SharedFunctionInfo::EndPosition(shared.op_arrow().internal_op_arrow_const_e867b().op_arrow())
+                .wrapping_sub(start);
             let mut source = SubStringRange::new(
-                Cast_String__c240(
-                    Script::source(script.op_arrow().op_arrow().op_arrow()),
+                internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<String_, Undefined>, String_>(
+                    Script::source(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                     SourceLocation::CurrentIfDebug(),
                 ),
                 &raw const no_gc,
@@ -652,7 +606,7 @@ pub unsafe fn PrintInlinedFunctionInfo(
     rt::local!(tracing_scope, CodeTracer_StreamScope);
     CodeTracer_StreamScope::ctor(tracing_scope, Isolate::GetCodeTracer(isolate));
     let _tracing_scope = rt::guard(tracing_scope);
-    let os: *mut ostream = CodeTracer_StreamScope::stream(tracing_scope);
+    let os = CodeTracer_StreamScope::stream(tracing_scope);
     op_shl_char_traits_i8_i8_ptr(
         ostream::op_shl_i32(
             op_shl_char_traits_i8_i8_ptr(
@@ -663,7 +617,7 @@ pub unsafe fn PrintInlinedFunctionInfo(
                                 op_shl_char_traits_i8_i8_ptr(
                                     op_shl_char_traits_i8_i8_ptr(os, c"INLINE (".as_ptr()),
                                     rt::scoped(SharedFunctionInfo::DebugNameCStr(
-                                        (*h).shared_info.op_arrow().op_arrow(),
+                                        (*h).shared_info.internal_op_arrow_const_e867b().op_arrow(),
                                     ))
                                     .0
                                     .get(),
@@ -713,9 +667,9 @@ pub unsafe fn PrintParticipatingSource(info: *mut OptimizedCompilationInfo, isol
         info,
         isolate,
         -1,
-        DirectHandle_SharedFunctionInfo::new_SharedFunctionInfo(OptimizedCompilationInfo::shared_info(info)),
+        DirectHandle::<SharedFunctionInfo>::internal_new_T_674_f08ef(OptimizedCompilationInfo::shared_info(info)),
     );
-    let inlined: *const vector_InlinedFunctionHolder = OptimizedCompilationInfo::inlined_functions(info);
+    let inlined = OptimizedCompilationInfo::inlined_functions(info) as *const vector_InlinedFunctionHolder;
     let mut id: u32 = 0;
     while (id as usize) < vector_InlinedFunctionHolder::size(inlined) {
         let source_id = SourceIdAssigner::GetIdFor(
@@ -726,7 +680,7 @@ pub unsafe fn PrintParticipatingSource(info: *mut OptimizedCompilationInfo, isol
             info,
             isolate,
             source_id,
-            DirectHandle_SharedFunctionInfo::new_SharedFunctionInfo(
+            DirectHandle::<SharedFunctionInfo>::internal_new_T_674_f08ef(
                 (*vector_InlinedFunctionHolder::op_index_const(inlined, id as usize)).shared_info,
             ),
         );
@@ -755,29 +709,30 @@ pub unsafe fn TraceScheduleAndVerify(
 
 pub unsafe fn AddReducer(data: *mut TFPipelineData, graph_reducer: *mut GraphReducer, mut reducer: *mut Reducer) {
     if OptimizedCompilationInfo::source_positions(TFPipelineData::info(data)) {
-        let wrapper = Zone::New_c807(
+        let wrapper = Zone::internal_New_T_102_41a51::<SourcePositionWrapper>(
             TFPipelineData::graph_zone(data),
-            &raw mut reducer,
-            &mut TFPipelineData::source_positions(data),
+            SourcePositionWrapper::new(reducer, TFPipelineData::source_positions(data)),
         );
         reducer = wrapper as *mut Reducer;
     }
     if OptimizedCompilationInfo::trace_turbo_json(TFPipelineData::info(data)) {
-        let wrapper =
-            Zone::New_531a(TFPipelineData::graph_zone(data), &raw mut reducer, &mut TFPipelineData::node_origins(data));
+        let wrapper = Zone::internal_New_T_102_41a51::<NodeOriginsWrapper>(
+            TFPipelineData::graph_zone(data),
+            NodeOriginsWrapper::new(reducer, TFPipelineData::node_origins(data)),
+        );
         reducer = wrapper as *mut Reducer;
     }
     GraphReducer::AddReducer(graph_reducer, reducer);
 }
 
 pub unsafe fn CreatePipelineStatistics(
-    script: DirectHandle_Script,
+    script: DirectHandle<Script>,
     info: *mut OptimizedCompilationInfo,
     isolate: *mut Isolate,
     zone_stats: *mut ZoneStats,
 ) -> *mut TurbofanPipelineStatistics {
     let mut pipeline_statistics: *mut TurbofanPipelineStatistics = std::ptr::null_mut::<TurbofanPipelineStatistics>();
-    let mut trace_event_unique_category_group_enabled413: *const u8 =
+    let mut trace_event_unique_category_group_enabled413 =
         Acquire_Load_isize(CreatePipelineStatistics_trace_event_unique_atomic413.p()) as usize as *const u8;
     if trace_event_unique_category_group_enabled413.is_null() {
         let this_1 = TraceEventHelper::GetTracingController();
@@ -790,7 +745,7 @@ pub unsafe fn CreatePipelineStatistics(
             trace_event_unique_category_group_enabled413 as usize as isize,
         );
     }
-    let tracing_enabled: bool = (Relaxed_Load_i8(trace_event_unique_category_group_enabled413 as *const i8) as i32
+    let tracing_enabled = (Relaxed_Load_i8(trace_event_unique_category_group_enabled413 as *const i8) as i32
         & (kEnabledForRecording_CategoryGroupEnabledFlags as i32
             | kEnabledForEventCallback_CategoryGroupEnabledFlags as i32))
         != 0;
@@ -811,7 +766,7 @@ pub unsafe fn CreatePipelineStatistics(
             OptimizedCompilationInfo::GetDebugName(info),
             script,
             isolate,
-            DirectHandle_SharedFunctionInfo::new_SharedFunctionInfo(OptimizedCompilationInfo::shared_info(info)),
+            DirectHandle::<SharedFunctionInfo>::internal_new_T_674_f08ef(OptimizedCompilationInfo::shared_info(info)),
             false,
         );
         op_shl_char_traits_i8_i8_ptr(json_of as *mut ostream, c",\n\"phases\":[".as_ptr());
@@ -828,7 +783,7 @@ pub unsafe fn CreatePipelineStatistics_WasmCompilationData_ref(
     zone_stats: *mut ZoneStats,
 ) -> *mut TurbofanPipelineStatistics {
     let mut pipeline_statistics: *mut TurbofanPipelineStatistics = std::ptr::null_mut::<TurbofanPipelineStatistics>();
-    let mut trace_event_unique_category_group_enabled438: *const u8 =
+    let mut trace_event_unique_category_group_enabled438 =
         Acquire_Load_isize(CreatePipelineStatistics_trace_event_unique_atomic438.p()) as usize as *const u8;
     if trace_event_unique_category_group_enabled438.is_null() {
         let this_1 = TraceEventHelper::GetTracingController();
@@ -841,7 +796,7 @@ pub unsafe fn CreatePipelineStatistics_WasmCompilationData_ref(
             trace_event_unique_category_group_enabled438 as usize as isize,
         );
     }
-    let tracing_enabled: bool = (Relaxed_Load_i8(trace_event_unique_category_group_enabled438 as *const i8) as i32
+    let tracing_enabled = (Relaxed_Load_i8(trace_event_unique_category_group_enabled438 as *const i8) as i32
         & (kEnabledForRecording_CategoryGroupEnabledFlags as i32
             | kEnabledForEventCallback_CategoryGroupEnabledFlags as i32))
         != 0;
@@ -872,19 +827,20 @@ pub unsafe fn CreatePipelineStatistics_WasmCompilationData_ref(
         rt::local!(disassembly, ostringstream);
         ostringstream::ctor(disassembly);
         let _disassembly = rt::guard(disassembly);
-        let mut source_positions = vector_u32::new();
+        let mut source_positions = vector_BigO::new();
         let _source_positions = rt::guard(&raw mut source_positions);
-        let function_bytes = Vector_const_u8::new_u8_ptr(
+        let function_bytes = base_Vector_d161b::<u8>::new_T_usize(
             (*(*compilation_data).func_body).start,
             WasmCompilationData::body_size(compilation_data),
         );
-        let mut module_bytes = Vector_const_u8::new_u8_ptr(std::ptr::null::<u8>(), 0);
-        let mut maybe_wire_bytes: optional_ModuleWireBytes =
+        let mut module_bytes = base_Vector_d161b::<u8>::new_T_usize(std::ptr::null::<u8>(), 0);
+        let mut maybe_wire_bytes: __Cr_optional_15d95<ModuleWireBytes> =
             ((**((*compilation_data).wire_bytes_storage as *const *const WireBytesStorage_vtable)).GetModuleBytes)(
                 (*compilation_data).wire_bytes_storage,
             );
-        if optional_ModuleWireBytes::to_bool(&raw const maybe_wire_bytes) {
-            module_bytes = (*optional_ModuleWireBytes::op_arrow(&raw mut maybe_wire_bytes)).module_bytes();
+        if __Cr_optional_15d95::<ModuleWireBytes>::__Cr_to_bool_const_7821f(&raw const maybe_wire_bytes) {
+            module_bytes = (*__Cr_optional_15d95::<ModuleWireBytes>::__Cr_op_arrow_35013(&raw mut maybe_wire_bytes))
+                .module_bytes();
         }
         DisassembleFunction_Vector_const_u8(
             wasm_module,
@@ -899,15 +855,15 @@ pub unsafe fn CreatePipelineStatistics_WasmCompilationData_ref(
             let mut range_1 = rt::room!(string);
             ostringstream::str__const(&raw mut range_1, disassembly);
             let ___range4 = rt::guard(&raw mut range_1);
-            for c in rt::each(string::begin(&raw mut range_1).__i_, string::end(&raw mut range_1).__i_) {
+            for c in rt::each(string::__Cr_begin_97e26(&raw mut range_1).__i_, string::end(&raw mut range_1).__i_) {
                 op_shl_AsEscapedUC16ForJSON_ref(json_of as *mut ostream, &AsEscapedUC16ForJSON::new(*c as u16));
             }
         }
         op_shl_char_traits_i8_i8_ptr(json_of as *mut ostream, c"\",\n\"sourceLineToBytecodePosition\" : [".as_ptr());
-        let mut insert_comma: bool = false;
+        let mut insert_comma = false;
         for val in rt::values(
-            vector_u32::begin(&raw mut source_positions).__i_,
-            vector_u32::end(&raw mut source_positions).__i_,
+            vector_BigO::begin(&raw mut source_positions).__i_,
+            vector_BigO::end(&raw mut source_positions).__i_,
         ) {
             if insert_comma {
                 op_shl_char_traits_i8_i8_ptr(json_of as *mut ostream, c", ".as_ptr());
@@ -926,13 +882,13 @@ pub unsafe fn GenerateCodeFromTurboshaftGraph(
     linkage: *mut Linkage,
     turboshaft_pipeline: *mut crate::src::compiler::turboshaft::pipelines::Pipeline,
     turbofan_pipeline: *mut PipelineImpl,
-    mut osr_helper: shared_ptr_OsrHelper,
+    mut osr_helper: shared_ptr<OsrHelper, *mut OsrHelper>,
 ) -> bool {
     let _osr_helper = rt::guard(&raw mut osr_helper);
     let turboshaft_data = crate::src::compiler::turboshaft::pipelines::Pipeline::data(turboshaft_pipeline);
     PipelineData::InitializeCodegenComponent(
         turboshaft_data,
-        shared_ptr_OsrHelper::__Cr_new_shared_ptr_OsrHelper_ref_0a9f4(osr_helper),
+        shared_ptr::<OsrHelper, *mut OsrHelper>::__Cr_new_T_d58d3(osr_helper),
         std::ptr::null_mut::<JumpOptimizationInfo>(),
     );
     let mut clear_on_failure = Pipeline_ClearComponentsOnFailureScope::new(turboshaft_data);
@@ -966,10 +922,10 @@ pub unsafe fn GenerateCodeFromTurboshaftGraph(
 #[derive(Clone, Copy)]
 pub struct PipelineCompilationJob {
     pub base: TurbofanCompilationJob,
-    pub zone_: optional_Zone,
+    pub zone_: __Cr_optional_695cf<Zone, __optional_move_base_Zone_0>,
     pub zone_stats_: ZoneStats,
     pub compilation_info_: OptimizedCompilationInfo,
-    pub state_: optional_PipelineState,
+    pub state_: __Cr_optional_695cf<PipelineCompilationJob_PipelineState, __optional_move_base_PipelineState_0>,
 }
 
 #[repr(C)]
@@ -1016,21 +972,21 @@ impl PipelineCompilationJob_PipelineState {
     pub unsafe fn dtor(this: *mut Self) {
         PipelineData::dtor(&raw mut (*this).turboshaft_data);
         TFPipelineData::dtor(&raw mut (*this).data);
-        unique_ptr_TurbofanPipelineStatistics::dtor(&raw mut (*this).pipeline_statistics);
+        unique_ptr_TurbofanPipelineStatistics::__Cr_dtor_cffd1(&raw mut (*this).pipeline_statistics);
     }
 
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
         isolate: *mut Isolate,
-        shared_info: Handle_SharedFunctionInfo,
+        shared_info: Handle<SharedFunctionInfo>,
         compilation_info: *mut OptimizedCompilationInfo,
         zone_stats: *mut ZoneStats,
     ) {
-        (*this).pipeline_statistics = unique_ptr_TurbofanPipelineStatistics::new_6bd6(CreatePipelineStatistics(
-            direct_handle_Script_Tagged_Script_Isolate_ptr_140(
-                Cast_Script_HeapObject_Tagged(
-                    SharedFunctionInfo::script(shared_info.op_arrow().op_arrow()),
+        (*this).pipeline_statistics = unique_ptr_TurbofanPipelineStatistics::new_165(CreatePipelineStatistics(
+            internal_direct_handle_T_Isolate_ptr_140_6c2a3::<Script>(
+                internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Script>(
+                    SharedFunctionInfo::script(shared_info.internal_op_arrow_const_e867b().op_arrow()),
                     SourceLocation::CurrentIfDebug(),
                 ),
                 isolate,
@@ -1065,8 +1021,8 @@ impl PipelineCompilationJob {
     pub unsafe fn ctor(
         this: *mut Self,
         isolate: *mut Isolate,
-        shared_info: Handle_SharedFunctionInfo,
-        function: Handle_JSFunction,
+        shared_info: Handle<SharedFunctionInfo>,
+        function: Handle<JSFunction>,
         osr_offset: BytecodeOffset,
         code_kind: CodeKind,
     ) {
@@ -1078,7 +1034,7 @@ impl PipelineCompilationJob {
             compilation_job_state::kReadyToPrepare,
         );
         *(this as *mut *const rt::Table) = &raw const PipelineCompilationJob_VTABLE.0.0.slots as *const rt::Table;
-        optional_Zone::ctor_in_place_t_35f0(
+        __Cr_optional_695cf::<Zone, __optional_move_base_Zone_0>::ctor_in_place_t::<30>(
             &raw mut (*this).zone_,
             in_place,
             Isolate::allocator(isolate),
@@ -1087,28 +1043,21 @@ impl PipelineCompilationJob {
         ZoneStats::ctor(&raw mut (*this).zone_stats_, Isolate::allocator(isolate));
         OptimizedCompilationInfo::internal_ctor_Zone_ptr_Isolate_ptr_Handle_SharedFunctionInfo__74ac4(
             &raw mut (*this).compilation_info_,
-            optional_Zone::op_deref(&raw mut (*this).zone_),
+            __Cr_optional_695cf::<Zone, __optional_move_base_Zone_0>::__Cr_op_deref_3969b(&raw mut (*this).zone_),
             isolate,
             shared_info,
             function,
             code_kind,
             osr_offset,
         );
-        optional_PipelineState::ctor_in_place_t_f7b2(
-            &raw mut (*this).state_,
-            in_place,
-            isolate,
-            shared_info,
-            TurbofanCompilationJob::compilation_info(this as *const TurbofanCompilationJob),
-            &raw mut (*this).zone_stats_,
-        );
+        __Cr_optional_695cf::<PipelineCompilationJob_PipelineState, __optional_move_base_PipelineState_0>::ctor_in_place_t_f7b2(&raw mut (*this).state_, in_place, isolate, shared_info, TurbofanCompilationJob::compilation_info(this as *const TurbofanCompilationJob), &raw mut (*this).zone_stats_);
     }
 
     pub unsafe fn dtor(this: *mut Self) {
-        optional_PipelineState::dtor(&raw mut (*this).state_);
+        __Cr_optional_695cf::<PipelineCompilationJob_PipelineState, __optional_move_base_PipelineState_0>::__Cr_dtor_8e4dc(&raw mut (*this).state_);
         OptimizedCompilationInfo::dtor(&raw mut (*this).compilation_info_);
         ZoneStats::dtor(&raw mut (*this).zone_stats_);
-        optional_Zone::dtor(&raw mut (*this).zone_);
+        __Cr_optional_695cf::<Zone, __optional_move_base_Zone_0>::__Cr_dtor_7b62e(&raw mut (*this).zone_);
         TurbofanCompilationJob::dtor(this as *mut TurbofanCompilationJob);
     }
 }
@@ -1143,7 +1092,10 @@ pub unsafe fn TraceSchedule(
         let mut schedule_string = rt::room!(string);
         stringstream::str__const(&raw mut schedule_string, schedule_stream);
         let _schedule_string = rt::guard(&raw mut schedule_string);
-        for c in rt::each(string::begin(&raw mut schedule_string).__i_, string::end(&raw mut schedule_string).__i_) {
+        for c in rt::each(
+            string::__Cr_begin_97e26(&raw mut schedule_string).__i_,
+            string::end(&raw mut schedule_string).__i_,
+        ) {
             op_shl_AsEscapedUC16ForJSON_ref(json_of as *mut ostream, &AsEscapedUC16ForJSON::new(*c as u16));
         }
         op_shl_char_traits_i8_i8_ptr(json_of as *mut ostream, c"\"},\n".as_ptr());
@@ -1169,7 +1121,7 @@ pub unsafe fn TraceSchedule(
 }
 
 // Print the code after compiling it.
-pub unsafe fn PrintCode(isolate: *mut Isolate, code: DirectHandle_Code, info: *mut OptimizedCompilationInfo) {
+pub unsafe fn PrintCode(isolate: *mut Isolate, code: DirectHandle<Code>, info: *mut OptimizedCompilationInfo) {
     if (*v8_flags.p()).print_opt_source.to_bool() && OptimizedCompilationInfo::IsOptimizing(info) {
         PrintParticipatingSource(info, isolate);
     }
@@ -1188,10 +1140,10 @@ pub unsafe fn PrintCode(isolate: *mut Isolate, code: DirectHandle_Code, info: *m
 // part of a CheckMaps, this check will always fail afterwards and deoptimize.
 // This in turn relies on a runtime invariant that map migrations always target
 // newly allocated maps.
-pub unsafe fn CheckNoDeprecatedMaps(maps: Vector_const_Handle_Map) -> bool {
+pub unsafe fn CheckNoDeprecatedMaps(maps: base_Vector_d161b<Handle<Map>>) -> bool {
     for at_1 in rt::each(maps.begin(), maps.end()) {
-        let map = DirectHandle_Map::new_Map(*at_1);
-        if Map::is_deprecated(map.op_arrow().op_arrow().op_arrow()) {
+        let map = DirectHandle::<Map>::internal_new_T_674_f08ef(*at_1);
+        if Map::is_deprecated(map.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
             return false;
         }
     }
@@ -1259,10 +1211,15 @@ impl PipelineCompilationJob {
     pub unsafe fn PrepareJobImpl(this: *mut Self, isolate: *mut Isolate) -> CompilationJob_Status {
         // Ensure that the RuntimeCallStats table of main thread is available for
         // phases happening during PrepareJob.
-        let _scope = rt::scoped(PipelineJobScope::new_TFPipelineData_ptr(
-            &raw mut (*optional_PipelineState::op_arrow(&raw mut (*this).state_)).data,
-            Counters::runtime_call_stats(Isolate::counters(isolate)),
-        ));
+        let _scope =
+            rt::scoped(PipelineJobScope::new_TFPipelineData_ptr(
+                &raw mut (*__Cr_optional_695cf::<
+                    PipelineCompilationJob_PipelineState,
+                    __optional_move_base_PipelineState_0,
+                >::__Cr_op_arrow_f3827(&raw mut (*this).state_))
+                .data,
+                Counters::runtime_call_stats(Isolate::counters(isolate)),
+            ));
         {
             rt::temp!(t_2, unique_ptr_i8_array);
             rt::temp!(t_1, string);
@@ -1278,7 +1235,7 @@ impl PipelineCompilationJob {
                             t_2.live()
                         })
                         .get(),
-                        rt::zeroed!(allocator_i8),
+                        rt::zeroed!(allocator<i8>),
                     );
                     t_1.live()
                 },
@@ -1288,7 +1245,7 @@ impl PipelineCompilationJob {
             OptimizedCompilationInfo::bytecode_array(TurbofanCompilationJob::compilation_info(
                 this as *const TurbofanCompilationJob,
             ))
-            .op_arrow()
+            .internal_op_arrow_const_e867b()
             .op_arrow(),
         ) > (*v8_flags.p()).max_optimized_bytecode_size.to_i32()
         {
@@ -1326,23 +1283,21 @@ impl PipelineCompilationJob {
             OptimizedCompilationInfo::shared_info(TurbofanCompilationJob::compilation_info(
                 this as *const TurbofanCompilationJob,
             ))
-            .op_arrow()
+            .internal_op_arrow_const_e867b()
             .op_arrow(),
         ) && HeapObject::map(
-            &raw const (*JSFunction::raw_feedback_cell(
+            JSFunction::raw_feedback_cell(
                 OptimizedCompilationInfo::closure(TurbofanCompilationJob::compilation_info(
                     this as *const TurbofanCompilationJob,
                 ))
-                .op_arrow()
+                .internal_op_arrow_const_e867b()
                 .op_arrow(),
             )
-            .op_arrow())
-            .base
-            .base,
+            .op_arrow() as *const HeapObject,
         )
         .base
         .base
-        .op_eq_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).one_closure_cell_map().base.base.base)
+        .op_eq::<1>(ReadOnlyRoots::new_Isolate_ptr(isolate).one_closure_cell_map().base.base.base)
             && !OptimizedCompilationInfo::is_osr(TurbofanCompilationJob::compilation_info(
                 this as *const TurbofanCompilationJob,
             ))
@@ -1351,7 +1306,11 @@ impl PipelineCompilationJob {
                 this as *const TurbofanCompilationJob,
             ));
             TFPipelineData::ChooseSpecializationContext(
-                &raw mut (*optional_PipelineState::op_arrow(&raw mut (*this).state_)).data,
+                &raw mut (*__Cr_optional_695cf::<
+                    PipelineCompilationJob_PipelineState,
+                    __optional_move_base_PipelineState_0,
+                >::__Cr_op_arrow_f3827(&raw mut (*this).state_))
+                .data,
             );
         } else if (*v8_flags.p()).always_specialize_for_script_context.to_bool()
             && !OptimizedCompilationInfo::is_osr(TurbofanCompilationJob::compilation_info(
@@ -1359,7 +1318,11 @@ impl PipelineCompilationJob {
             ))
         {
             TFPipelineData::ChooseSpecializationContext(
-                &raw mut (*optional_PipelineState::op_arrow(&raw mut (*this).state_)).data,
+                &raw mut (*__Cr_optional_695cf::<
+                    PipelineCompilationJob_PipelineState,
+                    __optional_move_base_PipelineState_0,
+                >::__Cr_op_arrow_f3827(&raw mut (*this).state_))
+                .data,
             );
         }
         if OptimizedCompilationInfo::source_positions(TurbofanCompilationJob::compilation_info(
@@ -1367,45 +1330,28 @@ impl PipelineCompilationJob {
         )) {
             SharedFunctionInfo::EnsureSourcePositionsAvailable(
                 isolate,
-                DirectHandle_SharedFunctionInfo::new_SharedFunctionInfo(OptimizedCompilationInfo::shared_info(
+                DirectHandle::<SharedFunctionInfo>::internal_new_T_674_f08ef(OptimizedCompilationInfo::shared_info(
                     TurbofanCompilationJob::compilation_info(this as *const TurbofanCompilationJob),
                 )),
             );
         }
-        TFPipelineData::set_start_source_position(
-            &raw mut (*optional_PipelineState::op_arrow(&raw mut (*this).state_)).data,
-            SharedFunctionInfo::StartPosition(
-                OptimizedCompilationInfo::shared_info(TurbofanCompilationJob::compilation_info(
-                    this as *const TurbofanCompilationJob,
-                ))
-                .op_arrow()
-                .op_arrow(),
-            ),
-        );
-        (*optional_PipelineState::op_arrow(&raw mut (*this).state_)).linkage = Zone::New_Linkage_CallDescriptor_ptr(
-            OptimizedCompilationInfo::zone(TurbofanCompilationJob::compilation_info(
-                this as *const TurbofanCompilationJob,
-            )),
-            &mut Linkage::ComputeIncoming(
-                OptimizedCompilationInfo::zone(TurbofanCompilationJob::compilation_info(
-                    this as *const TurbofanCompilationJob,
-                )),
-                TurbofanCompilationJob::compilation_info(this as *const TurbofanCompilationJob),
-            ),
-        );
+        TFPipelineData::set_start_source_position(&raw mut (*__Cr_optional_695cf::<PipelineCompilationJob_PipelineState, __optional_move_base_PipelineState_0>::__Cr_op_arrow_f3827(&raw mut (*this).state_)).data, SharedFunctionInfo::StartPosition(OptimizedCompilationInfo::shared_info(TurbofanCompilationJob::compilation_info(this as *const TurbofanCompilationJob)).internal_op_arrow_const_e867b().op_arrow()));
+        (*__Cr_optional_695cf::<PipelineCompilationJob_PipelineState, __optional_move_base_PipelineState_0>::__Cr_op_arrow_f3827(&raw mut (*this).state_)).linkage = Zone::internal_New_T_102_41a51::<Linkage>(OptimizedCompilationInfo::zone(TurbofanCompilationJob::compilation_info(this as *const TurbofanCompilationJob)), Linkage::new(Linkage::ComputeIncoming(OptimizedCompilationInfo::zone(TurbofanCompilationJob::compilation_info(this as *const TurbofanCompilationJob)), TurbofanCompilationJob::compilation_info(this as *const TurbofanCompilationJob))));
         if OptimizedCompilationInfo::is_osr(TurbofanCompilationJob::compilation_info(
             this as *const TurbofanCompilationJob,
         )) {
             TFPipelineData::InitializeOsrHelper(
-                &raw mut (*optional_PipelineState::op_arrow(&raw mut (*this).state_)).data,
+                &raw mut (*__Cr_optional_695cf::<
+                    PipelineCompilationJob_PipelineState,
+                    __optional_move_base_PipelineState_0,
+                >::__Cr_op_arrow_f3827(&raw mut (*this).state_))
+                .data,
             );
         }
         // InitializeHeapBroker() and CreateGraph() may already use
         // IsPendingAllocation.
         Heap::PublishMainThreadPendingAllocations(Isolate::heap(isolate));
-        if !PipelineImpl::InitializeHeapBroker(
-            &raw mut (*optional_PipelineState::op_arrow(&raw mut (*this).state_)).pipeline,
-        ) {
+        if !PipelineImpl::InitializeHeapBroker(&raw mut (*__Cr_optional_695cf::<PipelineCompilationJob_PipelineState, __optional_move_base_PipelineState_0>::__Cr_op_arrow_f3827(&raw mut (*this).state_)).pipeline) {
             return CompilationJob::FAILED;
         }
         // Serialization may have allocated.
@@ -1431,7 +1377,11 @@ impl PipelineCompilationJob {
                 let _unparked_scope = rt::guard(unparked_scope);
                 JSHeapBroker::DetachCanonicalHandles_OptimizedCompilationInfo(
                     TFPipelineData::broker(
-                        &raw const (*optional_PipelineState::op_arrow(&raw mut (*this).state_)).data,
+                        &raw const (*__Cr_optional_695cf::<
+                            PipelineCompilationJob_PipelineState,
+                            __optional_move_base_PipelineState_0,
+                        >::__Cr_op_arrow_f3827(&raw mut (*this).state_))
+                        .data,
                     ),
                     TurbofanCompilationJob::compilation_info(this as *const TurbofanCompilationJob),
                 );
@@ -1455,30 +1405,34 @@ impl PipelineCompilationJob_ExecuteJobImpl_Lambda {
     pub unsafe fn call(this: *const Self) -> CompilationJob_Status {
         // Ensure that the RuntimeCallStats table is only available during execution
         // and not during finalization as that might be on a different thread.
-        let _scope = rt::scoped(PipelineJobScope::new_TFPipelineData_ptr(
-            &raw mut (*optional_PipelineState::op_arrow(&raw mut (*(*this).this_).state_)).data,
-            (*this).stats,
-        ));
+        let _scope =
+            rt::scoped(PipelineJobScope::new_TFPipelineData_ptr(
+                &raw mut (*__Cr_optional_695cf::<
+                    PipelineCompilationJob_PipelineState,
+                    __optional_move_base_PipelineState_0,
+                >::__Cr_op_arrow_f3827(&raw mut (*(*this).this_).state_))
+                .data,
+                (*this).stats,
+            ));
         let _local_isolate_scope = rt::scoped(LocalIsolateScope::new(
             TFPipelineData::broker(
-                &raw const (*optional_PipelineState::op_arrow(&raw mut (*(*this).this_).state_)).data,
+                &raw const (*__Cr_optional_695cf::<
+                    PipelineCompilationJob_PipelineState,
+                    __optional_move_base_PipelineState_0,
+                >::__Cr_op_arrow_f3827(&raw mut (*(*this).this_).state_))
+                .data,
             ),
-            TFPipelineData::info(&raw const (*optional_PipelineState::op_arrow(&raw mut (*(*this).this_).state_)).data),
+            TFPipelineData::info(
+                &raw const (*__Cr_optional_695cf::<
+                    PipelineCompilationJob_PipelineState,
+                    __optional_move_base_PipelineState_0,
+                >::__Cr_op_arrow_f3827(&raw mut (*(*this).this_).state_))
+                .data,
+            ),
             (*this).local_isolate,
         ));
-        PipelineData::InitializeBrokerAndDependencies(
-            &raw mut (*optional_PipelineState::op_arrow(&raw mut (*(*this).this_).state_)).turboshaft_data,
-            TFPipelineData::broker_ptr(
-                &raw mut (*optional_PipelineState::op_arrow(&raw mut (*(*this).this_).state_)).data,
-            ),
-            TFPipelineData::dependencies(
-                &raw const (*optional_PipelineState::op_arrow(&raw mut (*(*this).this_).state_)).data,
-            ),
-        );
-        let mut turboshaft_pipeline = crate::src::compiler::turboshaft::pipelines::Pipeline::new_Linkage_ptr(
-            &raw mut (*optional_PipelineState::op_arrow(&raw mut (*(*this).this_).state_)).turboshaft_data,
-            (*optional_PipelineState::op_arrow(&raw mut (*(*this).this_).state_)).linkage,
-        );
+        PipelineData::InitializeBrokerAndDependencies(&raw mut (*__Cr_optional_695cf::<PipelineCompilationJob_PipelineState, __optional_move_base_PipelineState_0>::__Cr_op_arrow_f3827(&raw mut (*(*this).this_).state_)).turboshaft_data, TFPipelineData::broker_ptr(&raw mut (*__Cr_optional_695cf::<PipelineCompilationJob_PipelineState, __optional_move_base_PipelineState_0>::__Cr_op_arrow_f3827(&raw mut (*(*this).this_).state_)).data), TFPipelineData::dependencies(&raw const (*__Cr_optional_695cf::<PipelineCompilationJob_PipelineState, __optional_move_base_PipelineState_0>::__Cr_op_arrow_f3827(&raw mut (*(*this).this_).state_)).data));
+        let mut turboshaft_pipeline = crate::src::compiler::turboshaft::pipelines::Pipeline::new_Linkage_ptr(&raw mut (*__Cr_optional_695cf::<PipelineCompilationJob_PipelineState, __optional_move_base_PipelineState_0>::__Cr_op_arrow_f3827(&raw mut (*(*this).this_).state_)).turboshaft_data, (*__Cr_optional_695cf::<PipelineCompilationJob_PipelineState, __optional_move_base_PipelineState_0>::__Cr_op_arrow_f3827(&raw mut (*(*this).this_).state_)).linkage);
         let _turboshaft_pipeline = rt::guard(&raw mut turboshaft_pipeline);
         if OptimizedCompilationInfo::was_cancelled(&raw const (*(*this).this_).compilation_info_) {
             return TurbofanCompilationJob::AbortOptimization(
@@ -1487,58 +1441,27 @@ impl PipelineCompilationJob_ExecuteJobImpl_Lambda {
             );
         }
         if (*v8_flags.p()).turbolev.to_bool() {
-            if !crate::src::compiler::turboshaft::pipelines::Pipeline::CreateGraphWithMaglev(
-                &raw mut turboshaft_pipeline,
-                (*optional_PipelineState::op_arrow(&raw mut (*(*this).this_).state_)).linkage,
-            ) {
-                return TurbofanCompilationJob::AbortOptimization(
-                    (*this).this_ as *mut TurbofanCompilationJob,
-                    bailout_reason::kTurbofanGraphBuildingFailed,
-                );
+            if !crate::src::compiler::turboshaft::pipelines::Pipeline::CreateGraphWithMaglev(&raw mut turboshaft_pipeline, (*__Cr_optional_695cf::<PipelineCompilationJob_PipelineState, __optional_move_base_PipelineState_0>::__Cr_op_arrow_f3827(&raw mut (*(*this).this_).state_)).linkage) {
+                return TurbofanCompilationJob::AbortOptimization((*this).this_ as *mut TurbofanCompilationJob, bailout_reason::kTurbofanGraphBuildingFailed);
             }
         } else {
-            if !PipelineImpl::CreateGraph(
-                &raw mut (*optional_PipelineState::op_arrow(&raw mut (*(*this).this_).state_)).pipeline,
-                (*optional_PipelineState::op_arrow(&raw mut (*(*this).this_).state_)).linkage,
-            ) {
-                return TurbofanCompilationJob::AbortOptimization(
-                    (*this).this_ as *mut TurbofanCompilationJob,
-                    bailout_reason::kTurbofanGraphBuildingFailed,
-                );
+            if !PipelineImpl::CreateGraph(&raw mut (*__Cr_optional_695cf::<PipelineCompilationJob_PipelineState, __optional_move_base_PipelineState_0>::__Cr_op_arrow_f3827(&raw mut (*(*this).this_).state_)).pipeline, (*__Cr_optional_695cf::<PipelineCompilationJob_PipelineState, __optional_move_base_PipelineState_0>::__Cr_op_arrow_f3827(&raw mut (*(*this).this_).state_)).linkage) {
+                return TurbofanCompilationJob::AbortOptimization((*this).this_ as *mut TurbofanCompilationJob, bailout_reason::kTurbofanGraphBuildingFailed);
             }
             // We selectively Unpark inside OptimizeTurbofanGraph.
-            if !PipelineImpl::OptimizeTurbofanGraph(
-                &raw mut (*optional_PipelineState::op_arrow(&raw mut (*(*this).this_).state_)).pipeline,
-                (*optional_PipelineState::op_arrow(&raw mut (*(*this).this_).state_)).linkage,
-            ) {
+            if !PipelineImpl::OptimizeTurbofanGraph(&raw mut (*__Cr_optional_695cf::<PipelineCompilationJob_PipelineState, __optional_move_base_PipelineState_0>::__Cr_op_arrow_f3827(&raw mut (*(*this).this_).state_)).pipeline, (*__Cr_optional_695cf::<PipelineCompilationJob_PipelineState, __optional_move_base_PipelineState_0>::__Cr_op_arrow_f3827(&raw mut (*(*this).this_).state_)).linkage) {
                 return CompilationJob::FAILED;
             }
             // We convert the turbofan graph to turboshaft.
-            if !crate::src::compiler::turboshaft::pipelines::Pipeline::CreateGraphFromTurbofan(
-                &raw mut turboshaft_pipeline,
-                &raw mut (*optional_PipelineState::op_arrow(&raw mut (*(*this).this_).state_)).data,
-                (*optional_PipelineState::op_arrow(&raw mut (*(*this).this_).state_)).linkage,
-            ) {
-                TFPipelineData::EndPhaseKind(
-                    &raw mut (*optional_PipelineState::op_arrow(&raw mut (*(*this).this_).state_)).data,
-                );
+            if !crate::src::compiler::turboshaft::pipelines::Pipeline::CreateGraphFromTurbofan(&raw mut turboshaft_pipeline, &raw mut (*__Cr_optional_695cf::<PipelineCompilationJob_PipelineState, __optional_move_base_PipelineState_0>::__Cr_op_arrow_f3827(&raw mut (*(*this).this_).state_)).data, (*__Cr_optional_695cf::<PipelineCompilationJob_PipelineState, __optional_move_base_PipelineState_0>::__Cr_op_arrow_f3827(&raw mut (*(*this).this_).state_)).linkage) {
+                TFPipelineData::EndPhaseKind(&raw mut (*__Cr_optional_695cf::<PipelineCompilationJob_PipelineState, __optional_move_base_PipelineState_0>::__Cr_op_arrow_f3827(&raw mut (*(*this).this_).state_)).data);
                 return CompilationJob::FAILED;
             }
         }
-        if !crate::src::compiler::turboshaft::pipelines::Pipeline::OptimizeTurboshaftGraph(
-            &raw mut turboshaft_pipeline,
-            (*optional_PipelineState::op_arrow(&raw mut (*(*this).this_).state_)).linkage,
-        ) {
+        if !crate::src::compiler::turboshaft::pipelines::Pipeline::OptimizeTurboshaftGraph(&raw mut turboshaft_pipeline, (*__Cr_optional_695cf::<PipelineCompilationJob_PipelineState, __optional_move_base_PipelineState_0>::__Cr_op_arrow_f3827(&raw mut (*(*this).this_).state_)).linkage) {
             return CompilationJob::FAILED;
         }
-        let success = GenerateCodeFromTurboshaftGraph(
-            (*optional_PipelineState::op_arrow(&raw mut (*(*this).this_).state_)).linkage,
-            &raw mut turboshaft_pipeline,
-            &raw mut (*optional_PipelineState::op_arrow(&raw mut (*(*this).this_).state_)).pipeline,
-            TFPipelineData::osr_helper_ptr(
-                &raw const (*optional_PipelineState::op_arrow(&raw mut (*(*this).this_).state_)).data,
-            ),
-        );
+        let success = GenerateCodeFromTurboshaftGraph((*__Cr_optional_695cf::<PipelineCompilationJob_PipelineState, __optional_move_base_PipelineState_0>::__Cr_op_arrow_f3827(&raw mut (*(*this).this_).state_)).linkage, &raw mut turboshaft_pipeline, &raw mut (*__Cr_optional_695cf::<PipelineCompilationJob_PipelineState, __optional_move_base_PipelineState_0>::__Cr_op_arrow_f3827(&raw mut (*(*this).this_).state_)).pipeline, TFPipelineData::osr_helper_ptr(&raw const (*__Cr_optional_695cf::<PipelineCompilationJob_PipelineState, __optional_move_base_PipelineState_0>::__Cr_op_arrow_f3827(&raw mut (*(*this).this_).state_)).data));
         if success { CompilationJob::SUCCEEDED } else { CompilationJob::FAILED }
     }
 }
@@ -1549,27 +1472,41 @@ impl PipelineCompilationJob {
         // main thread drains them, and FinalizeJobImpl is never called on them.
         // Destroy all execution pipeline state (including JSHeapBroker and
         // TurbofanPipelineStatistics, which reference zone_) before resetting zone_.
-        __optional_destruct_base_PipelineState_0::reset(&raw mut (*this).state_.base.base.base.base.base.base);
+        __Cr___optional_destruct_base_85709::<PipelineCompilationJob_PipelineState>::__Cr_reset_3d09a(
+            &raw mut (*this).state_.base.base.base.base.base.base,
+        );
         OptimizedCompilationInfo::reset_zone(&raw mut (*this).compilation_info_);
-        __optional_destruct_base_Zone_0::reset(&raw mut (*this).zone_.base.base.base.base.base.base);
+        __Cr___optional_destruct_base_85709::<Zone>::__Cr_reset_5c9d2(
+            &raw mut (*this).zone_.base.base.base.base.base.base,
+        );
     }
 
     pub unsafe fn FinalizeJobImpl(this: *mut Self, isolate: *mut Isolate) -> CompilationJob_Status {
         // Ensure that the RuntimeCallStats table of main thread is available for
         // phases happening during PrepareJob.
-        let _scope = rt::scoped(PipelineJobScope::new_TFPipelineData_ptr(
-            &raw mut (*optional_PipelineState::op_arrow(&raw mut (*this).state_)).data,
-            Counters::runtime_call_stats(Isolate::counters(isolate)),
-        ));
-        let mut code = Handle_Code::new();
-        let mut turboshaft_pipeline = crate::src::compiler::turboshaft::pipelines::Pipeline::new(
-            &raw mut (*optional_PipelineState::op_arrow(&raw mut (*this).state_)).turboshaft_data,
-            kNoLinkage,
-        );
+        let _scope =
+            rt::scoped(PipelineJobScope::new_TFPipelineData_ptr(
+                &raw mut (*__Cr_optional_695cf::<
+                    PipelineCompilationJob_PipelineState,
+                    __optional_move_base_PipelineState_0,
+                >::__Cr_op_arrow_f3827(&raw mut (*this).state_))
+                .data,
+                Counters::runtime_call_stats(Isolate::counters(isolate)),
+            ));
+        let mut code = Handle::<Code>::new();
+        let mut turboshaft_pipeline =
+            crate::src::compiler::turboshaft::pipelines::Pipeline::new(
+                &raw mut (*__Cr_optional_695cf::<
+                    PipelineCompilationJob_PipelineState,
+                    __optional_move_base_PipelineState_0,
+                >::__Cr_op_arrow_f3827(&raw mut (*this).state_))
+                .turboshaft_data,
+                kNoLinkage,
+            );
         let _turboshaft_pipeline = rt::guard(&raw mut turboshaft_pipeline);
         let maybe_code =
             crate::src::compiler::turboshaft::pipelines::Pipeline::FinalizeCode(&raw mut turboshaft_pipeline, true);
-        if !maybe_code.ToHandle_Code(&raw mut code) {
+        if !maybe_code.internal_ToHandle_T_const_64_1503d(&raw mut code) {
             if OptimizedCompilationInfo::bailout_reason(TurbofanCompilationJob::compilation_info(
                 this as *const TurbofanCompilationJob,
             )) == bailout_reason::kNoReason
@@ -1581,20 +1518,24 @@ impl PipelineCompilationJob {
             }
             return CompilationJob::FAILED;
         }
-        let context: DirectHandle_NativeContext = DirectHandle_NativeContext::new_Tagged_NativeContext(
+        let context = DirectHandle::<NativeContext>::internal_new_T_Isolate_ptr_439a9(
             OptimizedCompilationInfo::native_context(TurbofanCompilationJob::compilation_info(
                 this as *const TurbofanCompilationJob,
             )),
             isolate,
         );
-        if NativeContext::IsDetached(context.op_arrow().op_arrow().op_arrow()) {
+        if NativeContext::IsDetached(context.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
             return TurbofanCompilationJob::AbortOptimization(
                 this as *mut TurbofanCompilationJob,
                 bailout_reason::kDetachedNativeContext,
             );
         }
         let code_generator = PipelineData::code_generator(
-            &raw const (*optional_PipelineState::op_arrow(&raw mut (*this).state_)).turboshaft_data,
+            &raw const (*__Cr_optional_695cf::<
+                PipelineCompilationJob_PipelineState,
+                __optional_move_base_PipelineState_0,
+            >::__Cr_op_arrow_f3827(&raw mut (*this).state_))
+            .turboshaft_data,
         );
         let maps = CodeGenerator::retained_maps(code_generator);
         if !CheckNoDeprecatedMaps(maps) {
@@ -1620,7 +1561,7 @@ impl PipelineCompilationJob {
             this as *mut OptimizedCompilationJob,
             isolate,
             context,
-            DirectHandle_Code::new_Code(code),
+            DirectHandle::<Code>::internal_new_T_674_f08ef(code),
             maps,
         );
         CompilationJob::SUCCEEDED
@@ -1949,21 +1890,25 @@ impl GraphBuilderPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFBytecodeGraphBuilder".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurbofanBytecodeGraphBuilder".as_ptr(), __size_: 28 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurbofanBytecodeGraphBuilder".as_ptr(),
+            __size_: 28,
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
     pub unsafe fn Run(this: *mut Self, data: *mut TFPipelineData, temp_zone: *mut Zone, linkage: *mut Linkage) {
-        let mut flags = BytecodeGraphBuilderFlags::new();
+        let mut flags = Flags::<u8, u8>::base_new_c7c33();
         if OptimizedCompilationInfo::analyze_environment_liveness(TFPipelineData::info(data)) {
-            BytecodeGraphBuilderFlags::op_or_assign(
+            Flags::<u8, u8>::base_op_or_assign_T_c7051(
                 &raw mut flags,
                 bytecode_graph_builder_flag::kAnalyzeEnvironmentLiveness,
             );
         }
         if OptimizedCompilationInfo::bailout_on_uninitialized(TFPipelineData::info(data)) {
-            BytecodeGraphBuilderFlags::op_or_assign(
+            Flags::<u8, u8>::base_op_or_assign_T_c7051(
                 &raw mut flags,
                 bytecode_graph_builder_flag::kBailoutOnUninitialized,
             );
@@ -1977,7 +1922,9 @@ impl GraphBuilderPhase {
         let feedback_cell_ref = MakeRef_FeedbackCell_Tagged_FeedbackCell(
             broker,
             JSFunction::raw_feedback_cell(
-                OptimizedCompilationInfo::closure(TFPipelineData::info(data)).op_arrow().op_arrow(),
+                OptimizedCompilationInfo::closure(TFPipelineData::info(data))
+                    .internal_op_arrow_const_e867b()
+                    .op_arrow(),
             ),
         );
         let bytecode =
@@ -2003,11 +1950,6 @@ impl GraphBuilderPhase {
                 OptimizedCompilationInfo::node_observer(TFPipelineData::info(data)),
             ),
         );
-        let mut no_sandbox_access = optional_DisallowSandboxAccess::new();
-        optional_DisallowSandboxAccess::__Cr_emplace_i8_array_ref_0_i8_array_ref_467_946bd(
-            &raw mut no_sandbox_access,
-            c"No sandbox access during SBXCHECK".as_ptr() as *const [i8; 34],
-        );
         let _cmp = CmpEQImpl_i32_usize(
             StartNode::new(TFGraph::start(MachineGraph::graph(TFPipelineData::jsgraph(data) as *const MachineGraph)))
                 .FormalParameterCount(),
@@ -2028,8 +1970,12 @@ impl InliningPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFInlining".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurbofanInlining".as_ptr(), __size_: 16 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurbofanInlining".as_ptr(),
+            __size_: 16,
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -2067,9 +2013,9 @@ impl InliningPhase {
             temp_zone,
             branch_semantics::kJS,
         );
-        let mut call_reducer_flags = base_Flags_Flag_u32_6ef9c::new_Flag(JSCallReducer::kNoFlags);
+        let mut call_reducer_flags = Flags::<u32, u32>::base_new_T_a7beb(JSCallReducer::kNoFlags);
         if OptimizedCompilationInfo::bailout_on_uninitialized(TFPipelineData::info(data)) {
-            base_Flags_Flag_u32_6ef9c::op_or_assign(
+            Flags::<u32, u32>::base_op_or_assign_T_1775b(
                 &raw mut call_reducer_flags,
                 JSCallReducer::kBailoutOnUninitialized,
             );
@@ -2077,7 +2023,10 @@ impl InliningPhase {
         if OptimizedCompilationInfo::inline_js_wasm_calls(TFPipelineData::info(data))
             && OptimizedCompilationInfo::inlining(TFPipelineData::info(data))
         {
-            base_Flags_Flag_u32_6ef9c::op_or_assign(&raw mut call_reducer_flags, JSCallReducer::kInlineJSToWasmCalls);
+            Flags::<u32, u32>::base_op_or_assign_T_1775b(
+                &raw mut call_reducer_flags,
+                JSCallReducer::kInlineJSToWasmCalls,
+            );
         }
         rt::local!(call_reducer, JSCallReducer);
         JSCallReducer::ctor(
@@ -2095,14 +2044,16 @@ impl InliningPhase {
             TFPipelineData::broker(data),
             TFPipelineData::specialization_context(data),
             if OptimizedCompilationInfo::function_context_specializing(TFPipelineData::info(data)) {
-                MaybeHandle_JSFunction::new_JSFunction(OptimizedCompilationInfo::closure(TFPipelineData::info(data)))
+                MaybeHandle::<JSFunction>::new_T_39::<JSFunction>(OptimizedCompilationInfo::closure(
+                    TFPipelineData::info(data),
+                ))
             } else {
-                MaybeHandle_JSFunction::new()
+                MaybeHandle::<JSFunction>::new()
             },
         );
-        let mut flags = base_Flags_Flag_u32_50ada::new_Flag(JSNativeContextSpecialization::kNoFlags);
+        let mut flags = Flags::<u32, u32>::base_new_T_a7beb(JSNativeContextSpecialization::kNoFlags);
         if OptimizedCompilationInfo::bailout_on_uninitialized(TFPipelineData::info(data)) {
-            base_Flags_Flag_u32_50ada::op_or_assign(
+            Flags::<u32, u32>::base_op_or_assign_T_1775b(
                 &raw mut flags,
                 JSNativeContextSpecialization::kBailoutOnUninitialized,
             );
@@ -2187,8 +2138,12 @@ impl JSWasmInliningPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFJSWasmInlining".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurbofanJSWasmInlining".as_ptr(), __size_: 22 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurbofanJSWasmInlining".as_ptr(),
+            __size_: 22,
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -2262,8 +2217,12 @@ impl JSWasmLoweringPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFJSWasmLowering".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurbofanJSWasmLowering".as_ptr(), __size_: 22 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurbofanJSWasmLowering".as_ptr(),
+            __size_: 22,
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -2281,7 +2240,7 @@ impl JSWasmLoweringPhase {
         );
         let _graph_reducer = rt::guard(graph_reducer);
         // The Wasm trap handler is not supported in JavaScript.
-        let disable_trap_handler: bool = true;
+        let disable_trap_handler = true;
         rt::local!(lowering, WasmGCLowering);
         WasmGCLowering::ctor(
             lowering,
@@ -2308,8 +2267,12 @@ impl EarlyGraphTrimmingPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFEarlyGraphTrimming".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurbofanEarlyGraphTrimming".as_ptr(), __size_: 26 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurbofanEarlyGraphTrimming".as_ptr(),
+            __size_: 26,
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -2317,15 +2280,15 @@ impl EarlyGraphTrimmingPhase {
         rt::local!(trimmer, GraphTrimmer);
         GraphTrimmer::ctor(trimmer, temp_zone, TFPipelineData::graph(data));
         let _trimmer = rt::guard(trimmer);
-        let mut roots = internal_ZoneVector_Node_ptr_45226::new(temp_zone);
+        let mut roots = ZoneVector::<*mut Node>::new(temp_zone);
         JSGraph::GetCachedNodes(TFPipelineData::jsgraph(data), &raw mut roots);
         rt::local!(scope, UnparkedScopeIfNeeded);
         UnparkedScopeIfNeeded::ctor(scope, TFPipelineData::broker(data), FlagValues::trace_turbo_trimming.to_bool());
         let _scope = rt::guard(scope);
         GraphTrimmer::TrimGraph_Node_ptr_ptr(
             trimmer,
-            internal_ZoneVector_Node_ptr_45226::begin(&raw mut roots),
-            internal_ZoneVector_Node_ptr_45226::end(&raw mut roots),
+            ZoneVector::<*mut Node>::begin(&raw mut roots),
+            ZoneVector::<*mut Node>::end(&raw mut roots),
         );
     }
 }
@@ -2341,20 +2304,24 @@ impl TyperPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFTyper".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurbofanTyper".as_ptr(), __size_: 13 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurbofanTyper".as_ptr(),
+            __size_: 13,
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
     pub unsafe fn Run(this: *mut Self, data: *mut TFPipelineData, temp_zone: *mut Zone, typer: *mut Typer) {
-        let mut roots = internal_ZoneVector_Node_ptr_45226::new(temp_zone);
+        let mut roots = ZoneVector::<*mut Node>::new(temp_zone);
         JSGraph::GetCachedNodes(TFPipelineData::jsgraph(data), &raw mut roots);
         // Make sure we always type True and False. Needed for escape analysis.
-        internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_4fc4d(
+        ZoneVector::<*mut Node>::internal_push_back_T_ed28d(
             &raw mut roots,
             &mut JSGraph::TrueConstant(TFPipelineData::jsgraph(data)).to_Node_ptr(),
         );
-        internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_4fc4d(
+        ZoneVector::<*mut Node>::internal_push_back_T_ed28d(
             &raw mut roots,
             &mut JSGraph::FalseConstant(TFPipelineData::jsgraph(data)).to_Node_ptr(),
         );
@@ -2388,8 +2355,12 @@ impl HeapBrokerInitializationPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFHeapBrokerInitialization".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurbofanHeapBrokerInitialization".as_ptr(), __size_: 32 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurbofanHeapBrokerInitialization".as_ptr(),
+            __size_: 32,
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -2413,8 +2384,12 @@ impl TypedLoweringPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFTypedLowering".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurbofanTypedLowering".as_ptr(), __size_: 21 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurbofanTypedLowering".as_ptr(),
+            __size_: 21,
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -2519,8 +2494,12 @@ impl EscapeAnalysisPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFEscapeAnalysis".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurbofanEscapeAnalysis".as_ptr(), __size_: 22 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurbofanEscapeAnalysis".as_ptr(),
+            __size_: 22,
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -2578,8 +2557,12 @@ impl TypeAssertionsPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFTypeAssertions".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurbofanTypeAssertions".as_ptr(), __size_: 22 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurbofanTypeAssertions".as_ptr(),
+            __size_: 22,
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -2587,7 +2570,7 @@ impl TypeAssertionsPhase {
         let schedule = Scheduler::ComputeSchedule(
             temp_zone,
             TFPipelineData::graph(data),
-            base_Flags_Flag_u32_5cdde::new_Flag(Scheduler::kTempSchedule),
+            Flags::<u32, u32>::base_new_T_a7beb(Scheduler::kTempSchedule),
             OptimizedCompilationInfo::tick_counter(TFPipelineData::info(data)),
             TFPipelineData::profile_data(data),
         );
@@ -2606,8 +2589,12 @@ impl SimplifiedLoweringPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFSimplifiedLowering".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurbofanSimplifiedLowering".as_ptr(), __size_: 26 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurbofanSimplifiedLowering".as_ptr(),
+            __size_: 26,
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -2644,8 +2631,12 @@ impl LoopPeelingPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFLoopPeeling".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurbofanLoopPeeling".as_ptr(), __size_: 19 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurbofanLoopPeeling".as_ptr(),
+            __size_: 19,
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -2653,7 +2644,7 @@ impl LoopPeelingPhase {
         rt::local!(trimmer, GraphTrimmer);
         GraphTrimmer::ctor(trimmer, temp_zone, TFPipelineData::graph(data));
         let _trimmer = rt::guard(trimmer);
-        let mut roots = internal_ZoneVector_Node_ptr_45226::new(temp_zone);
+        let mut roots = ZoneVector::<*mut Node>::new(temp_zone);
         JSGraph::GetCachedNodes(TFPipelineData::jsgraph(data), &raw mut roots);
         {
             rt::local!(scope, UnparkedScopeIfNeeded);
@@ -2665,8 +2656,8 @@ impl LoopPeelingPhase {
             let _scope = rt::guard(scope);
             GraphTrimmer::TrimGraph_Node_ptr_ptr(
                 trimmer,
-                internal_ZoneVector_Node_ptr_45226::begin(&raw mut roots),
-                internal_ZoneVector_Node_ptr_45226::end(&raw mut roots),
+                ZoneVector::<*mut Node>::begin(&raw mut roots),
+                ZoneVector::<*mut Node>::end(&raw mut roots),
             );
         }
         let loop_tree = LoopFinder::BuildLoopTree(
@@ -2701,8 +2692,12 @@ impl LoopExitEliminationPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFLoopExitElimination".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurbofanLoopExitElimination".as_ptr(), __size_: 27 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurbofanLoopExitElimination".as_ptr(),
+            __size_: 27,
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -2722,8 +2717,12 @@ impl GenericLoweringPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFGenericLowering".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurbofanGenericLowering".as_ptr(), __size_: 23 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurbofanGenericLowering".as_ptr(),
+            __size_: 23,
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -2767,8 +2766,12 @@ impl EarlyOptimizationPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFEarlyOptimization".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurbofanEarlyOptimization".as_ptr(), __size_: 25 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurbofanEarlyOptimization".as_ptr(),
+            __size_: 25,
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -2852,8 +2855,12 @@ impl LoadEliminationPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFLoadElimination".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurbofanLoadElimination".as_ptr(), __size_: 23 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurbofanLoadElimination".as_ptr(),
+            __size_: 23,
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -2971,8 +2978,12 @@ impl WasmTypingPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFWasmTyping".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurbofanWasmTyping".as_ptr(), __size_: 18 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurbofanWasmTyping".as_ptr(),
+            __size_: 18,
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -3011,8 +3022,12 @@ impl WasmGCOptimizationPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFWasmGCOptimization".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurbofanWasmGCOptimization".as_ptr(), __size_: 26 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurbofanWasmGCOptimization".as_ptr(),
+            __size_: 26,
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -3078,8 +3093,12 @@ impl WasmOptimizationPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFWasmOptimization".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurbofanWasmOptimization".as_ptr(), __size_: 24 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurbofanWasmOptimization".as_ptr(),
+            __size_: 24,
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -3226,8 +3245,12 @@ impl ComputeSchedulePhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFScheduling".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurbofanScheduling".as_ptr(), __size_: 18 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurbofanScheduling".as_ptr(),
+            __size_: 18,
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -3235,7 +3258,7 @@ impl ComputeSchedulePhase {
         let schedule = Scheduler::ComputeSchedule(
             temp_zone,
             TFPipelineData::graph(data),
-            base_Flags_Flag_u32_5cdde::new_Flag(if OptimizedCompilationInfo::splitting(TFPipelineData::info(data)) {
+            Flags::<u32, u32>::base_new_T_a7beb(if OptimizedCompilationInfo::splitting(TFPipelineData::info(data)) {
                 Scheduler::kSplitNodes
             } else {
                 Scheduler::kNoFlags
@@ -3258,8 +3281,12 @@ impl PrintGraphPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFPrintGraph".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurbofanPrintGraph".as_ptr(), __size_: 18 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurbofanPrintGraph".as_ptr(),
+            __size_: 18,
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -3297,7 +3324,7 @@ impl PrintGraphPhase {
                 schedule = Scheduler::ComputeSchedule(
                     temp_zone,
                     TFPipelineData::graph(data),
-                    base_Flags_Flag_u32_5cdde::new_Flag(Scheduler::kNoFlags),
+                    Flags::<u32, u32>::base_new_T_a7beb(Scheduler::kNoFlags),
                     OptimizedCompilationInfo::tick_counter(info),
                     TFPipelineData::profile_data(data),
                 );
@@ -3362,8 +3389,12 @@ impl VerifyGraphPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFVerifyGraph".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurbofanVerifyGraph".as_ptr(), __size_: 19 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurbofanVerifyGraph".as_ptr(),
+            __size_: 19,
+            _of: std::marker::PhantomData,
+        }
     }
 
     #[inline]
@@ -3442,12 +3473,12 @@ pub static WasmTurboshaftWrapperCompilationJob_VTABLE: rt::Const<(
 impl WasmTurboshaftWrapperCompilationJob {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        unique_ptr_TurbofanPipelineStatistics::dtor(&raw mut (*this).pipeline_statistics_);
+        unique_ptr_TurbofanPipelineStatistics::__Cr_dtor_cffd1(&raw mut (*this).pipeline_statistics_);
         TFPipelineData::dtor(&raw mut (*this).data_);
         PipelineData::dtor(&raw mut (*this).turboshaft_data_);
         ZoneStats::dtor(&raw mut (*this).zone_stats_);
         OptimizedCompilationInfo::dtor(&raw mut (*this).info_);
-        unique_ptr_i8_array::dtor(&raw mut (*this).debug_name_);
+        unique_ptr_i8_array::__Cr_dtor_1d923(&raw mut (*this).debug_name_);
         Zone::dtor(&raw mut (*this).zone_);
         TurboshaftCompilationJob::dtor(this as *mut TurboshaftCompilationJob);
     }
@@ -3473,10 +3504,10 @@ impl WasmTurboshaftWrapperCompilationJob {
             WasmEngine::allocator(GetWasmEngine()),
             c"WasmTurboshaftWrapperCompilationJob".as_ptr(),
         );
-        (*this).debug_name_ = unique_ptr_i8_array::new(&raw mut debug_name);
+        (*this).debug_name_ = unique_ptr_i8_array::__Cr_new_T_79e49(&raw mut debug_name);
         OptimizedCompilationInfo::ctor(
             &raw mut (*this).info_,
-            string_view::__Cr_new_i8_ptr_1bb49((*this).debug_name_.get()),
+            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49((*this).debug_name_.get()),
             &raw mut (*this).zone_,
             wrapper_info.code_kind,
             builtin::NoBuiltinId,
@@ -3515,7 +3546,7 @@ impl WasmTurboshaftWrapperCompilationJob {
             std::ptr::null::<ProfileDataFromFile>(),
         );
         (*this).pipeline_ = PipelineImpl::new(&raw mut (*this).data_);
-        (*this).pipeline_statistics_ = unique_ptr_TurbofanPipelineStatistics::new_34a8();
+        (*this).pipeline_statistics_ = unique_ptr_TurbofanPipelineStatistics::new_157();
     }
 
     #[inline]
@@ -3527,7 +3558,7 @@ impl WasmTurboshaftWrapperCompilationJob {
         if code_kind == code_kind::WASM_TO_JS_FUNCTION {
             let call_descriptor = GetWasmCallDescriptor_CanonicalValueType(
                 zone,
-                sig as *const Signature_CanonicalValueType,
+                sig as *const Signature<CanonicalValueType>,
                 kWasmImportWrapper,
                 false,
             );
@@ -3537,19 +3568,19 @@ impl WasmTurboshaftWrapperCompilationJob {
             return Linkage::GetJSCallDescriptor(
                 zone,
                 false,
-                (Signature_CanonicalValueType::parameter_count(sig as *const Signature_CanonicalValueType) as i32)
+                (Signature::<CanonicalValueType>::parameter_count(sig as *const Signature<CanonicalValueType>) as i32)
                     .wrapping_add(1),
-                base_Flags_Flag_u32_e813d::new_Flag(CallDescriptor::kNoFlags),
-                Flags_Property_u8::new_Property(Operator::kNoProperties),
+                Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+                Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
             );
         }
         if code_kind == code_kind::C_WASM_ENTRY {
-            let flags = base_Flags_Flag_u32_e813d::new_Flag(CallDescriptor::kInitializeRootRegister);
+            let flags = Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kInitializeRootRegister);
             return Linkage::GetSimplifiedCDescriptor(
                 zone,
                 CWasmEntrySignature(),
                 flags,
-                Flags_Property_u8::new_Property(Operator::kNoThrow),
+                Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow),
             );
         }
         rt::fatal!(V8_Fatal, c"unreachable code")
@@ -3566,7 +3597,7 @@ impl Pipeline {
         options: *const AssemblerOptions,
     ) -> unique_ptr_TurboshaftCompilationJob {
         let _debug_name = rt::guard(&raw mut debug_name);
-        unique_ptr_TurboshaftCompilationJob::new_95d1(
+        unique_ptr_TurboshaftCompilationJob::__Cr_new_T_192_5224d::<WasmTurboshaftWrapperCompilationJob>(
             &mut rt::scoped(make_unique_f293(isolate, sig, wrapper_info, &raw mut debug_name, options)).0,
         )
     }
@@ -3660,14 +3691,14 @@ pub unsafe fn FinalizeWrapperCompilation(
     isolate: *mut Isolate,
     method_name: *const i8,
 ) -> CompilationJob_Status {
-    let mut code = Handle_Code::new();
+    let mut code = Handle::<Code>::new();
     let mut pipeline = crate::src::compiler::turboshaft::pipelines::Pipeline::new(turboshaft_data, kNoLinkage);
     let _pipeline = rt::guard(&raw mut pipeline);
     if !crate::src::compiler::turboshaft::pipelines::Pipeline::FinalizeCode(
         &raw mut pipeline,
         !call_descriptor.is_null(),
     )
-    .ToHandle_Code(&raw mut code)
+    .internal_ToHandle_T_const_64_1503d(&raw mut code)
     {
         V8::FatalProcessOutOfMemory(isolate, method_name, V8_kNoOOMDetails.p());
     }
@@ -3676,20 +3707,22 @@ pub unsafe fn FinalizeWrapperCompilation(
         Logger::CodeCreateEvent(
             Isolate::logger(isolate),
             log_event_listener_code_tag::kStub,
-            DirectHandle_AbstractCode::new_AbstractCode(Cast_AbstractCode_Code_Handle(
-                code,
-                SourceLocation::CurrentIfDebug(),
+            DirectHandle::<AbstractCode>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
+                Code,
+                AbstractCode,
+            >(
+                code, SourceLocation::CurrentIfDebug()
             )),
             rt::scoped(OptimizedCompilationInfo::GetDebugName(info)).0.get(),
         );
     }
-    if Code::kind(code.op_arrow().op_arrow()) == code_kind::WASM_TO_JS_FUNCTION {
+    if Code::kind(code.internal_op_arrow_const_e867b().op_arrow()) == code_kind::WASM_TO_JS_FUNCTION {
         Code::set_wasm_js_tagged_parameter_count(
-            code.op_arrow().op_arrow(),
+            code.internal_op_arrow_const_e867b().op_arrow(),
             (CallDescriptor::GetTaggedParameterSlots(call_descriptor) & 0xffff) as u16,
         );
         Code::set_wasm_js_first_tagged_parameter(
-            code.op_arrow().op_arrow(),
+            code.internal_op_arrow_const_e867b().op_arrow(),
             (CallDescriptor::GetTaggedParameterSlots(call_descriptor) >> 16) as u16,
         );
     }
@@ -3707,7 +3740,7 @@ impl WasmTurboshaftWrapperCompilationJob {
         local_isolate: *mut LocalIsolate,
     ) -> CompilationJob_Status {
         if (*v8_flags.p()).turbo_stats.to_bool() || (*v8_flags.p()).turbo_stats_nvp.to_bool() {
-            unique_ptr_TurbofanPipelineStatistics::op_assign(
+            unique_ptr_TurbofanPipelineStatistics::op_assign_unique_ptr_TurbofanPipelineStatistics_ref(
                 &raw mut (*this).pipeline_statistics_,
                 &mut rt::scoped(make_unique_0a6f(
                     &raw mut (*this).info_,
@@ -3735,7 +3768,7 @@ impl WasmTurboshaftWrapperCompilationJob {
             PipelineData::graph(&raw const (*this).turboshaft_data_),
             (*this).sig_,
             (*this).wrapper_info_,
-            DirectHandle_JSReceiver::new(),
+            DirectHandle::<JSReceiver>::new(),
         );
         let mut code_tracer: *mut CodeTracer = std::ptr::null_mut::<CodeTracer>();
         if OptimizedCompilationInfo::trace_turbo_graph(&raw const (*this).info_) {
@@ -3789,7 +3822,7 @@ impl WasmTurboshaftWrapperCompilationJob {
             &raw mut linkage,
             &raw mut turboshaft_pipeline,
             &raw mut (*this).pipeline_,
-            shared_ptr_OsrHelper::new(),
+            shared_ptr::<OsrHelper, *mut OsrHelper>::__Cr_new_2f63b(),
         );
         if success { CompilationJob::SUCCEEDED } else { CompilationJob::FAILED }
     }
@@ -3811,11 +3844,11 @@ impl PipelineImpl {
             || OptimizedCompilationInfo::trace_turbo_graph(Self::info(this))
         {
             let unused_tmp_array_for_use_macro: [Use; 1] =
-                [Use::new_bool(&mut Self::Run_PrintGraphPhase_i8_ptr_ref(this, &raw mut phase))];
+                [Use::new::<bool>(&mut Self::Run_PrintGraphPhase_i8_ptr_ref(this, &raw mut phase))];
         }
         if (*v8_flags.p()).turbo_verify.to_bool() {
             let unused_tmp_array_for_use_macro: [Use; 1] =
-                [Use::new_bool(&mut Self::Run_VerifyGraphPhase_bool_ref(this, &raw mut untyped))];
+                [Use::new::<bool>(&mut Self::Run_VerifyGraphPhase_bool_ref(this, &raw mut untyped))];
         }
     }
 
@@ -3854,7 +3887,9 @@ impl PipelineImpl {
         if OptimizedCompilationInfo::has_bytecode_array(TFPipelineData::info(data)) {
             if PrimitiveArrayBase_TrustedByteArray_4388::DataSize(
                 BytecodeArray::SourcePositionTable(
-                    OptimizedCompilationInfo::bytecode_array(TFPipelineData::info(data)).op_arrow().op_arrow(),
+                    OptimizedCompilationInfo::bytecode_array(TFPipelineData::info(data))
+                        .internal_op_arrow_const_e867b()
+                        .op_arrow(),
                 )
                 .op_arrow() as *const PrimitiveArrayBase_TrustedByteArray_4388,
             ) == 0
@@ -3981,9 +4016,9 @@ impl PipelineImpl {
             Self::RunPrintAndVerify(this, JSWasmLoweringPhase::phase_name(), true);
             if (*v8_flags.p()).turbo_optimize_inlined_js_wasm_wrappers.to_bool() && FlagValues::wasm_opt.to_bool() {
                 let mut detected =
-                    WasmDetectedFeatures::new_EnumSet_WasmDetectedFeature_usize(EnumSet_WasmDetectedFeature_usize {
-                        bits_: 2097152,
-                    });
+                    WasmDetectedFeatures::new_EnumSet_WasmDetectedFeature_usize(
+                        EnumSet::<WasmDetectedFeature, usize> { bits_: 2097152, _of: std::marker::PhantomData },
+                    );
                 if !Self::Run_ca7b(this, &mut MachineOperatorReducer::kSilenceSignallingNan, &raw mut detected) {
                     return false;
                 }
@@ -4014,12 +4049,13 @@ impl PipelineImpl {
 pub unsafe fn HashGraphForPGO(mut graph: *const Graph) -> i32 {
     let mut hash: usize = 0;
     let range_1 = Graph::AllOperations_const(graph);
-    let mut begin_1 = iterator_range_b68d::begin(&raw const range_1);
-    let end_1 = iterator_range_b68d::end(&raw const range_1);
+    let mut begin_1 =
+        iterator_range::<Graph_OperationIterator<*const Graph>>::base_begin_const_1eae7(&raw const range_1);
+    let end_1 = iterator_range::<Graph_OperationIterator<*const Graph>>::base_end_const_5cd47(&raw const range_1);
     while begin_1.op_ne(end_1) {
-        let op: *const Operation = Graph_OperationIterator_const_Operation_const_Graph::op_deref(&raw mut begin_1);
+        let op = Graph_OperationIterator::<*const Graph>::turboshaft_op_deref_5e513(&raw mut begin_1);
         VisitOperation_Lambda(op, &mut HashGraphForPGO_Lambda { hash: &raw mut hash, graph: &raw mut graph });
-        Graph_OperationIterator_const_Operation_const_Graph::op_inc(&raw mut begin_1);
+        Graph_OperationIterator::<*const Graph>::turboshaft_op_inc_fade3(&raw mut begin_1);
     }
     Tagged_Smi::new_usize(IntToSmi(hash as i32)).value()
 }
@@ -4034,8 +4070,8 @@ pub struct HashGraphForPGO_Lambda {
 impl HashGraphForPGO_Lambda {
     #[inline]
     pub unsafe fn call_AbortCSADcheckOp(this: *const Self, derived: *const AbortCSADcheckOp) {
-        let op_hash = OperationT_AbortCSADcheckOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<AbortCSADcheckOp>::turboshaft_hash_value_HashingStrategy_const_86be3(
+            derived as *const OperationT<AbortCSADcheckOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4044,16 +4080,18 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_AllocateOp(this: *const Self, derived: *const AllocateOp) {
-        let op_hash =
-            OperationT_AllocateOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
+        let op_hash = OperationT::<AllocateOp>::turboshaft_hash_value_HashingStrategy_const_5b325(
+            derived as *const OperationT<AllocateOp>,
+            hashing_strategy::kMakeSnapshotStable,
+        );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
     #[inline]
     pub unsafe fn call_AnyConvertExternOp(this: *const Self, derived: *const AnyConvertExternOp) {
-        let op_hash = OperationT_AnyConvertExternOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<AnyConvertExternOp>::turboshaft_hash_value_HashingStrategy_const_dbe6e(
+            derived as *const OperationT<AnyConvertExternOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4062,8 +4100,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_ArgumentsLengthOp(this: *const Self, derived: *const ArgumentsLengthOp) {
-        let op_hash = OperationT_ArgumentsLengthOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<ArgumentsLengthOp>::turboshaft_hash_value_HashingStrategy_const_ee034(
+            derived as *const OperationT<ArgumentsLengthOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4072,8 +4110,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_ArrayAtomicRMWOp(this: *const Self, derived: *const ArrayAtomicRMWOp) {
-        let op_hash = OperationT_ArrayAtomicRMWOp::hash_value(
-            derived as *const OperationT_ArrayAtomicRMWOp,
+        let op_hash = OperationT::<ArrayAtomicRMWOp>::turboshaft_hash_value_HashingStrategy_const_e0b67(
+            derived as *const OperationT<ArrayAtomicRMWOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4082,16 +4120,18 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_ArrayGetOp(this: *const Self, derived: *const ArrayGetOp) {
-        let op_hash =
-            OperationT_ArrayGetOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
+        let op_hash = OperationT::<ArrayGetOp>::turboshaft_hash_value_HashingStrategy_const_a79df(
+            derived as *const OperationT<ArrayGetOp>,
+            hashing_strategy::kMakeSnapshotStable,
+        );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
     #[inline]
     pub unsafe fn call_ArrayLengthOp(this: *const Self, derived: *const ArrayLengthOp) {
-        let op_hash = OperationT_ArrayLengthOp::hash_value(
-            derived as *const OperationT_ArrayLengthOp,
+        let op_hash = OperationT::<ArrayLengthOp>::turboshaft_hash_value_HashingStrategy_const_395f5(
+            derived as *const OperationT<ArrayLengthOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4100,16 +4140,18 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_ArraySetOp(this: *const Self, derived: *const ArraySetOp) {
-        let op_hash =
-            OperationT_ArraySetOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
+        let op_hash = OperationT::<ArraySetOp>::turboshaft_hash_value_HashingStrategy_const_79b03(
+            derived as *const OperationT<ArraySetOp>,
+            hashing_strategy::kMakeSnapshotStable,
+        );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
     #[inline]
     pub unsafe fn call_AssertNotNullOp(this: *const Self, derived: *const AssertNotNullOp) {
-        let op_hash = OperationT_AssertNotNullOp::hash_value(
-            derived as *const OperationT_AssertNotNullOp,
+        let op_hash = OperationT::<AssertNotNullOp>::turboshaft_hash_value_HashingStrategy_const_d7395(
+            derived as *const OperationT<AssertNotNullOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4118,16 +4160,18 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_AssumeMapOp(this: *const Self, derived: *const AssumeMapOp) {
-        let op_hash =
-            OperationT_AssumeMapOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
+        let op_hash = OperationT::<AssumeMapOp>::turboshaft_hash_value_HashingStrategy_const_b1036(
+            derived as *const OperationT<AssumeMapOp>,
+            hashing_strategy::kMakeSnapshotStable,
+        );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
     #[inline]
     pub unsafe fn call_AtomicRMWOp(this: *const Self, derived: *const AtomicRMWOp) {
-        let op_hash = OperationT_AtomicRMWOp::hash_value(
-            derived as *const OperationT_AtomicRMWOp,
+        let op_hash = OperationT::<AtomicRMWOp>::turboshaft_hash_value_HashingStrategy_const_0ff0d(
+            derived as *const OperationT<AtomicRMWOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4136,8 +4180,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_AtomicWord32PairOp(this: *const Self, derived: *const AtomicWord32PairOp) {
-        let op_hash = OperationT_AtomicWord32PairOp::hash_value(
-            derived as *const OperationT_AtomicWord32PairOp,
+        let op_hash = OperationT::<AtomicWord32PairOp>::turboshaft_hash_value_HashingStrategy_const_8d981(
+            derived as *const OperationT<AtomicWord32PairOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4146,8 +4190,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_BigIntBinopOp(this: *const Self, derived: *const BigIntBinopOp) {
-        let op_hash = OperationT_BigIntBinopOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<BigIntBinopOp>::turboshaft_hash_value_HashingStrategy_const_b1f27(
+            derived as *const OperationT<BigIntBinopOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4156,8 +4200,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_BigIntComparisonOp(this: *const Self, derived: *const BigIntComparisonOp) {
-        let op_hash = OperationT_BigIntComparisonOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<BigIntComparisonOp>::turboshaft_hash_value_HashingStrategy_const_832c6(
+            derived as *const OperationT<BigIntComparisonOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4166,8 +4210,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_BigIntUnaryOp(this: *const Self, derived: *const BigIntUnaryOp) {
-        let op_hash = OperationT_BigIntUnaryOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<BigIntUnaryOp>::turboshaft_hash_value_HashingStrategy_const_b46ee(
+            derived as *const OperationT<BigIntUnaryOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4176,8 +4220,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_BitcastWord32PairToFloat64Op(this: *const Self, derived: *const BitcastWord32PairToFloat64Op) {
-        let op_hash = OperationT_BitcastWord32PairToFloat64Op::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<BitcastWord32PairToFloat64Op>::turboshaft_hash_value_HashingStrategy_const_ee424(
+            derived as *const OperationT<BitcastWord32PairToFloat64Op>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4200,8 +4244,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_CatchBlockBeginOp(this: *const Self, derived: *const CatchBlockBeginOp) {
-        let op_hash = OperationT_CatchBlockBeginOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<CatchBlockBeginOp>::turboshaft_hash_value_HashingStrategy_const_66f94(
+            derived as *const OperationT<CatchBlockBeginOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4210,16 +4254,18 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_ChangeOp(this: *const Self, derived: *const ChangeOp) {
-        let op_hash =
-            OperationT_ChangeOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
+        let op_hash = OperationT::<ChangeOp>::turboshaft_hash_value_HashingStrategy_const_73347(
+            derived as *const OperationT<ChangeOp>,
+            hashing_strategy::kMakeSnapshotStable,
+        );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
     #[inline]
     pub unsafe fn call_ChangeOrDeoptOp(this: *const Self, derived: *const ChangeOrDeoptOp) {
-        let op_hash = OperationT_ChangeOrDeoptOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<ChangeOrDeoptOp>::turboshaft_hash_value_HashingStrategy_const_98190(
+            derived as *const OperationT<ChangeOrDeoptOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4231,8 +4277,8 @@ impl HashGraphForPGO_Lambda {
         this: *const Self,
         derived: *const CheckEqualsInternalizedStringOp,
     ) {
-        let op_hash = OperationT_CheckEqualsInternalizedStringOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<CheckEqualsInternalizedStringOp>::turboshaft_hash_value_HashingStrategy_const_a60c8(
+            derived as *const OperationT<CheckEqualsInternalizedStringOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4248,8 +4294,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_CheckHomomorphicOp(this: *const Self, derived: *const CheckHomomorphicOp) {
-        let op_hash = OperationT_CheckHomomorphicOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<CheckHomomorphicOp>::turboshaft_hash_value_HashingStrategy_const_50d84(
+            derived as *const OperationT<CheckHomomorphicOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4258,8 +4304,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_CheckMaglevTypeOp(this: *const Self, derived: *const CheckMaglevTypeOp) {
-        let op_hash = OperationT_CheckMaglevTypeOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<CheckMaglevTypeOp>::turboshaft_hash_value_HashingStrategy_const_957f3(
+            derived as *const OperationT<CheckMaglevTypeOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4268,8 +4314,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_CheckMapsOp(this: *const Self, derived: *const CheckMapsOp) {
-        let op_hash = OperationT_CheckMapsOp::hash_value(
-            derived as *const OperationT_CheckMapsOp,
+        let op_hash = OperationT::<CheckMapsOp>::turboshaft_hash_value_HashingStrategy_const_74459(
+            derived as *const OperationT<CheckMapsOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4278,8 +4324,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_CheckTurboshaftTypeOfOp(this: *const Self, derived: *const CheckTurboshaftTypeOfOp) {
-        let op_hash = OperationT_CheckTurboshaftTypeOfOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<CheckTurboshaftTypeOfOp>::turboshaft_hash_value_HashingStrategy_const_6ab28(
+            derived as *const OperationT<CheckTurboshaftTypeOfOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4288,8 +4334,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_CheckedClosureOp(this: *const Self, derived: *const CheckedClosureOp) {
-        let op_hash = OperationT_CheckedClosureOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<CheckedClosureOp>::turboshaft_hash_value_HashingStrategy_const_57021(
+            derived as *const OperationT<CheckedClosureOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4298,16 +4344,18 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_CommentOp(this: *const Self, derived: *const CommentOp) {
-        let op_hash =
-            OperationT_CommentOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
+        let op_hash = OperationT::<CommentOp>::turboshaft_hash_value_HashingStrategy_const_2e78a(
+            derived as *const OperationT<CommentOp>,
+            hashing_strategy::kMakeSnapshotStable,
+        );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
     #[inline]
     pub unsafe fn call_CompareMapsOp(this: *const Self, derived: *const CompareMapsOp) {
-        let op_hash = OperationT_CompareMapsOp::hash_value(
-            derived as *const OperationT_CompareMapsOp,
+        let op_hash = OperationT::<CompareMapsOp>::turboshaft_hash_value_HashingStrategy_const_1467e(
+            derived as *const OperationT<CompareMapsOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4316,8 +4364,10 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_ComparisonOp(this: *const Self, derived: *const ComparisonOp) {
-        let op_hash =
-            OperationT_ComparisonOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
+        let op_hash = OperationT::<ComparisonOp>::turboshaft_hash_value_HashingStrategy_const_8cc50(
+            derived as *const OperationT<ComparisonOp>,
+            hashing_strategy::kMakeSnapshotStable,
+        );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
@@ -4331,8 +4381,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_ConvertJSPrimitiveToObjectOp(this: *const Self, derived: *const ConvertJSPrimitiveToObjectOp) {
-        let op_hash = OperationT_ConvertJSPrimitiveToObjectOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<ConvertJSPrimitiveToObjectOp>::turboshaft_hash_value_HashingStrategy_const_0e483(
+            derived as *const OperationT<ConvertJSPrimitiveToObjectOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4344,8 +4394,8 @@ impl HashGraphForPGO_Lambda {
         this: *const Self,
         derived: *const ConvertJSPrimitiveToUntaggedOp,
     ) {
-        let op_hash = OperationT_ConvertJSPrimitiveToUntaggedOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<ConvertJSPrimitiveToUntaggedOp>::turboshaft_hash_value_HashingStrategy_const_d336a(
+            derived as *const OperationT<ConvertJSPrimitiveToUntaggedOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4355,15 +4405,20 @@ impl HashGraphForPGO_Lambda {
     #[inline]
     pub unsafe fn call_38b1(this: *const Self, derived: *const ConvertJSPrimitiveToUntaggedOrDeoptOp) {
         let op_hash =
-            OperationT_83b8::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
+            OperationT::<ConvertJSPrimitiveToUntaggedOrDeoptOp>::turboshaft_hash_value_HashingStrategy_const_a5c59(
+                derived as *const OperationT<ConvertJSPrimitiveToUntaggedOrDeoptOp>,
+                hashing_strategy::kMakeSnapshotStable,
+            );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
     #[inline]
     pub unsafe fn call_ConvertOp(this: *const Self, derived: *const ConvertOp) {
-        let op_hash =
-            OperationT_ConvertOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
+        let op_hash = OperationT::<ConvertOp>::turboshaft_hash_value_HashingStrategy_const_59bc9(
+            derived as *const OperationT<ConvertOp>,
+            hashing_strategy::kMakeSnapshotStable,
+        );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
@@ -4373,8 +4428,8 @@ impl HashGraphForPGO_Lambda {
         this: *const Self,
         derived: *const ConvertUntaggedToJSPrimitiveOp,
     ) {
-        let op_hash = OperationT_ConvertUntaggedToJSPrimitiveOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<ConvertUntaggedToJSPrimitiveOp>::turboshaft_hash_value_HashingStrategy_const_22913(
+            derived as *const OperationT<ConvertUntaggedToJSPrimitiveOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4383,8 +4438,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_ConvertWordToSmiOrDeoptOp(this: *const Self, derived: *const ConvertWordToSmiOrDeoptOp) {
-        let op_hash = OperationT_ConvertWordToSmiOrDeoptOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<ConvertWordToSmiOrDeoptOp>::turboshaft_hash_value_HashingStrategy_const_f23a3(
+            derived as *const OperationT<ConvertWordToSmiOrDeoptOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4393,24 +4448,28 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_DeadOp(this: *const Self, derived: *const DeadOp) {
-        let op_hash =
-            OperationT_DeadOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
+        let op_hash = OperationT::<DeadOp>::turboshaft_hash_value_HashingStrategy_const_28606(
+            derived as *const OperationT<DeadOp>,
+            hashing_strategy::kMakeSnapshotStable,
+        );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
     #[inline]
     pub unsafe fn call_DebugBreakOp(this: *const Self, derived: *const DebugBreakOp) {
-        let op_hash =
-            OperationT_DebugBreakOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
+        let op_hash = OperationT::<DebugBreakOp>::turboshaft_hash_value_HashingStrategy_const_3f8fe(
+            derived as *const OperationT<DebugBreakOp>,
+            hashing_strategy::kMakeSnapshotStable,
+        );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
     #[inline]
     pub unsafe fn call_DebugPrintOp(this: *const Self, derived: *const DebugPrintOp) {
-        let op_hash = OperationT_DebugPrintOp::hash_value(
-            derived as *const OperationT_DebugPrintOp,
+        let op_hash = OperationT::<DebugPrintOp>::turboshaft_hash_value_HashingStrategy_const_48a51(
+            derived as *const OperationT<DebugPrintOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4426,24 +4485,28 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_DeoptimizeOp(this: *const Self, derived: *const DeoptimizeOp) {
-        let op_hash =
-            OperationT_DeoptimizeOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
+        let op_hash = OperationT::<DeoptimizeOp>::turboshaft_hash_value_HashingStrategy_const_702f4(
+            derived as *const OperationT<DeoptimizeOp>,
+            hashing_strategy::kMakeSnapshotStable,
+        );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
     #[inline]
     pub unsafe fn call_DidntThrowOp(this: *const Self, derived: *const DidntThrowOp) {
-        let op_hash =
-            OperationT_DidntThrowOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
+        let op_hash = OperationT::<DidntThrowOp>::turboshaft_hash_value_HashingStrategy_const_99b9c(
+            derived as *const OperationT<DidntThrowOp>,
+            hashing_strategy::kMakeSnapshotStable,
+        );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
     #[inline]
     pub unsafe fn call_DoubleArrayMinMaxOp(this: *const Self, derived: *const DoubleArrayMinMaxOp) {
-        let op_hash = OperationT_DoubleArrayMinMaxOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<DoubleArrayMinMaxOp>::turboshaft_hash_value_HashingStrategy_const_cb42e(
+            derived as *const OperationT<DoubleArrayMinMaxOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4452,8 +4515,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_EnsureWritableFastElementsOp(this: *const Self, derived: *const EnsureWritableFastElementsOp) {
-        let op_hash = OperationT_EnsureWritableFastElementsOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<EnsureWritableFastElementsOp>::turboshaft_hash_value_HashingStrategy_const_3fbf2(
+            derived as *const OperationT<EnsureWritableFastElementsOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4462,8 +4525,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_ExternConvertAnyOp(this: *const Self, derived: *const ExternConvertAnyOp) {
-        let op_hash = OperationT_ExternConvertAnyOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<ExternConvertAnyOp>::turboshaft_hash_value_HashingStrategy_const_5dbaf(
+            derived as *const OperationT<ExternConvertAnyOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4472,8 +4535,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_FastApiCallOp(this: *const Self, derived: *const FastApiCallOp) {
-        let op_hash = OperationT_FastApiCallOp::hash_value(
-            derived as *const OperationT_FastApiCallOp,
+        let op_hash = OperationT::<FastApiCallOp>::turboshaft_hash_value_HashingStrategy_const_3c4d8(
+            derived as *const OperationT<FastApiCallOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4482,8 +4545,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_FindOrderedHashEntryOp(this: *const Self, derived: *const FindOrderedHashEntryOp) {
-        let op_hash = OperationT_FindOrderedHashEntryOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<FindOrderedHashEntryOp>::turboshaft_hash_value_HashingStrategy_const_76520(
+            derived as *const OperationT<FindOrderedHashEntryOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4492,8 +4555,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_Float64SameValueOp(this: *const Self, derived: *const Float64SameValueOp) {
-        let op_hash = OperationT_Float64SameValueOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<Float64SameValueOp>::turboshaft_hash_value_HashingStrategy_const_76165(
+            derived as *const OperationT<Float64SameValueOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4502,32 +4565,38 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_FloatBinopOp(this: *const Self, derived: *const FloatBinopOp) {
-        let op_hash =
-            OperationT_FloatBinopOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
+        let op_hash = OperationT::<FloatBinopOp>::turboshaft_hash_value_HashingStrategy_const_b43de(
+            derived as *const OperationT<FloatBinopOp>,
+            hashing_strategy::kMakeSnapshotStable,
+        );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
     #[inline]
     pub unsafe fn call_FloatIsOp(this: *const Self, derived: *const FloatIsOp) {
-        let op_hash =
-            OperationT_FloatIsOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
+        let op_hash = OperationT::<FloatIsOp>::turboshaft_hash_value_HashingStrategy_const_abd4b(
+            derived as *const OperationT<FloatIsOp>,
+            hashing_strategy::kMakeSnapshotStable,
+        );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
     #[inline]
     pub unsafe fn call_FloatUnaryOp(this: *const Self, derived: *const FloatUnaryOp) {
-        let op_hash =
-            OperationT_FloatUnaryOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
+        let op_hash = OperationT::<FloatUnaryOp>::turboshaft_hash_value_HashingStrategy_const_540fd(
+            derived as *const OperationT<FloatUnaryOp>,
+            hashing_strategy::kMakeSnapshotStable,
+        );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
     #[inline]
     pub unsafe fn call_FrameConstantOp(this: *const Self, derived: *const FrameConstantOp) {
-        let op_hash = OperationT_FrameConstantOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<FrameConstantOp>::turboshaft_hash_value_HashingStrategy_const_61629(
+            derived as *const OperationT<FrameConstantOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4543,8 +4612,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_GenericBinopOp(this: *const Self, derived: *const GenericBinopOp) {
-        let op_hash = OperationT_GenericBinopOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<GenericBinopOp>::turboshaft_hash_value_HashingStrategy_const_43901(
+            derived as *const OperationT<GenericBinopOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4553,8 +4622,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_GenericUnopOp(this: *const Self, derived: *const GenericUnopOp) {
-        let op_hash = OperationT_GenericUnopOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<GenericUnopOp>::turboshaft_hash_value_HashingStrategy_const_f18dd(
+            derived as *const OperationT<GenericUnopOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4564,23 +4633,30 @@ impl HashGraphForPGO_Lambda {
     #[inline]
     pub unsafe fn call_d345(this: *const Self, derived: *const GetContinuationPreservedEmbedderDataOp) {
         let op_hash =
-            OperationT_b460::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
+            OperationT::<GetContinuationPreservedEmbedderDataOp>::turboshaft_hash_value_HashingStrategy_const_85be2(
+                derived as *const OperationT<GetContinuationPreservedEmbedderDataOp>,
+                hashing_strategy::kMakeSnapshotStable,
+            );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
     #[inline]
     pub unsafe fn call_GlobalGetOp(this: *const Self, derived: *const GlobalGetOp) {
-        let op_hash =
-            OperationT_GlobalGetOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
+        let op_hash = OperationT::<GlobalGetOp>::turboshaft_hash_value_HashingStrategy_const_25255(
+            derived as *const OperationT<GlobalGetOp>,
+            hashing_strategy::kMakeSnapshotStable,
+        );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
     #[inline]
     pub unsafe fn call_GlobalSetOp(this: *const Self, derived: *const GlobalSetOp) {
-        let op_hash =
-            OperationT_GlobalSetOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
+        let op_hash = OperationT::<GlobalSetOp>::turboshaft_hash_value_HashingStrategy_const_34b8d(
+            derived as *const OperationT<GlobalSetOp>,
+            hashing_strategy::kMakeSnapshotStable,
+        );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
@@ -4594,16 +4670,18 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_IsNullOp(this: *const Self, derived: *const IsNullOp) {
-        let op_hash =
-            OperationT_IsNullOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
+        let op_hash = OperationT::<IsNullOp>::turboshaft_hash_value_HashingStrategy_const_c042b(
+            derived as *const OperationT<IsNullOp>,
+            hashing_strategy::kMakeSnapshotStable,
+        );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
     #[inline]
     pub unsafe fn call_IsRootConstantOp(this: *const Self, derived: *const IsRootConstantOp) {
-        let op_hash = OperationT_IsRootConstantOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<IsRootConstantOp>::turboshaft_hash_value_HashingStrategy_const_e11d8(
+            derived as *const OperationT<IsRootConstantOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4612,8 +4690,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_JSStackCheckOp(this: *const Self, derived: *const JSStackCheckOp) {
-        let op_hash = OperationT_JSStackCheckOp::hash_value(
-            derived as *const OperationT_JSStackCheckOp,
+        let op_hash = OperationT::<JSStackCheckOp>::turboshaft_hash_value_HashingStrategy_const_0c7b1(
+            derived as *const OperationT<JSStackCheckOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4622,8 +4700,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_LoadDataViewElementOp(this: *const Self, derived: *const LoadDataViewElementOp) {
-        let op_hash = OperationT_LoadDataViewElementOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<LoadDataViewElementOp>::turboshaft_hash_value_HashingStrategy_const_2eacd(
+            derived as *const OperationT<LoadDataViewElementOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4632,8 +4710,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_LoadDictionaryFieldOp(this: *const Self, derived: *const LoadDictionaryFieldOp) {
-        let op_hash = OperationT_LoadDictionaryFieldOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<LoadDictionaryFieldOp>::turboshaft_hash_value_HashingStrategy_const_5dff5(
+            derived as *const OperationT<LoadDictionaryFieldOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4642,8 +4720,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_LoadExternalPointerOp(this: *const Self, derived: *const LoadExternalPointerOp) {
-        let op_hash = OperationT_LoadExternalPointerOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<LoadExternalPointerOp>::turboshaft_hash_value_HashingStrategy_const_551f4(
+            derived as *const OperationT<LoadExternalPointerOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4652,8 +4730,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_LoadFieldByIndexOp(this: *const Self, derived: *const LoadFieldByIndexOp) {
-        let op_hash = OperationT_LoadFieldByIndexOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<LoadFieldByIndexOp>::turboshaft_hash_value_HashingStrategy_const_b81aa(
+            derived as *const OperationT<LoadFieldByIndexOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4662,8 +4740,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_LoadMessageOp(this: *const Self, derived: *const LoadMessageOp) {
-        let op_hash = OperationT_LoadMessageOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<LoadMessageOp>::turboshaft_hash_value_HashingStrategy_const_45b72(
+            derived as *const OperationT<LoadMessageOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4672,16 +4750,18 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_LoadOp(this: *const Self, derived: *const LoadOp) {
-        let op_hash =
-            OperationT_LoadOp::hash_value(derived as *const OperationT_LoadOp, hashing_strategy::kMakeSnapshotStable);
+        let op_hash = OperationT::<LoadOp>::turboshaft_hash_value_HashingStrategy_const_eee61(
+            derived as *const OperationT<LoadOp>,
+            hashing_strategy::kMakeSnapshotStable,
+        );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
     #[inline]
     pub unsafe fn call_LoadRootRegisterOp(this: *const Self, derived: *const LoadRootRegisterOp) {
-        let op_hash = OperationT_LoadRootRegisterOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<LoadRootRegisterOp>::turboshaft_hash_value_HashingStrategy_const_1f117(
+            derived as *const OperationT<LoadRootRegisterOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4690,8 +4770,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_LoadStackArgumentOp(this: *const Self, derived: *const LoadStackArgumentOp) {
-        let op_hash = OperationT_LoadStackArgumentOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<LoadStackArgumentOp>::turboshaft_hash_value_HashingStrategy_const_acb3a(
+            derived as *const OperationT<LoadStackArgumentOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4700,8 +4780,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_LoadStackPointerOp(this: *const Self, derived: *const LoadStackPointerOp) {
-        let op_hash = OperationT_LoadStackPointerOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<LoadStackPointerOp>::turboshaft_hash_value_HashingStrategy_const_6df90(
+            derived as *const OperationT<LoadStackPointerOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4710,8 +4790,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_LoadTrustedPointerOp(this: *const Self, derived: *const LoadTrustedPointerOp) {
-        let op_hash = OperationT_LoadTrustedPointerOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<LoadTrustedPointerOp>::turboshaft_hash_value_HashingStrategy_const_383ae(
+            derived as *const OperationT<LoadTrustedPointerOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4720,8 +4800,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_LoadTypedElementOp(this: *const Self, derived: *const LoadTypedElementOp) {
-        let op_hash = OperationT_LoadTypedElementOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<LoadTypedElementOp>::turboshaft_hash_value_HashingStrategy_const_43435(
+            derived as *const OperationT<LoadTypedElementOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4730,8 +4810,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_MajorGCForCompilerTestingOp(this: *const Self, derived: *const MajorGCForCompilerTestingOp) {
-        let op_hash = OperationT_MajorGCForCompilerTestingOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<MajorGCForCompilerTestingOp>::turboshaft_hash_value_HashingStrategy_const_e38b4(
+            derived as *const OperationT<MajorGCForCompilerTestingOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4740,8 +4820,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_MakeTupleOp(this: *const Self, derived: *const MakeTupleOp) {
-        let op_hash = OperationT_MakeTupleOp::hash_value(
-            derived as *const OperationT_MakeTupleOp,
+        let op_hash = OperationT::<MakeTupleOp>::turboshaft_hash_value_HashingStrategy_const_b410b(
+            derived as *const OperationT<MakeTupleOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4750,8 +4830,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_MaybeGrowFastElementsOp(this: *const Self, derived: *const MaybeGrowFastElementsOp) {
-        let op_hash = OperationT_MaybeGrowFastElementsOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<MaybeGrowFastElementsOp>::turboshaft_hash_value_HashingStrategy_const_ba1b3(
+            derived as *const OperationT<MaybeGrowFastElementsOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4760,8 +4840,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_MemoryBarrierOp(this: *const Self, derived: *const MemoryBarrierOp) {
-        let op_hash = OperationT_MemoryBarrierOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<MemoryBarrierOp>::turboshaft_hash_value_HashingStrategy_const_55321(
+            derived as *const OperationT<MemoryBarrierOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4770,24 +4850,28 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_MemoryCopyOp(this: *const Self, derived: *const MemoryCopyOp) {
-        let op_hash =
-            OperationT_MemoryCopyOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
+        let op_hash = OperationT::<MemoryCopyOp>::turboshaft_hash_value_HashingStrategy_const_009b2(
+            derived as *const OperationT<MemoryCopyOp>,
+            hashing_strategy::kMakeSnapshotStable,
+        );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
     #[inline]
     pub unsafe fn call_MemoryFillOp(this: *const Self, derived: *const MemoryFillOp) {
-        let op_hash =
-            OperationT_MemoryFillOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
+        let op_hash = OperationT::<MemoryFillOp>::turboshaft_hash_value_HashingStrategy_const_46c09(
+            derived as *const OperationT<MemoryFillOp>,
+            hashing_strategy::kMakeSnapshotStable,
+        );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
     #[inline]
     pub unsafe fn call_NewArgumentsElementsOp(this: *const Self, derived: *const NewArgumentsElementsOp) {
-        let op_hash = OperationT_NewArgumentsElementsOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<NewArgumentsElementsOp>::turboshaft_hash_value_HashingStrategy_const_e8520(
+            derived as *const OperationT<NewArgumentsElementsOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4796,16 +4880,18 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_NewArrayOp(this: *const Self, derived: *const NewArrayOp) {
-        let op_hash =
-            OperationT_NewArrayOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
+        let op_hash = OperationT::<NewArrayOp>::turboshaft_hash_value_HashingStrategy_const_cc169(
+            derived as *const OperationT<NewArrayOp>,
+            hashing_strategy::kMakeSnapshotStable,
+        );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
     #[inline]
     pub unsafe fn call_NewConsStringOp(this: *const Self, derived: *const NewConsStringOp) {
-        let op_hash = OperationT_NewConsStringOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<NewConsStringOp>::turboshaft_hash_value_HashingStrategy_const_1cfa0(
+            derived as *const OperationT<NewConsStringOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4814,16 +4900,18 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_NullOp(this: *const Self, derived: *const NullOp) {
-        let op_hash =
-            OperationT_NullOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
+        let op_hash = OperationT::<NullOp>::turboshaft_hash_value_HashingStrategy_const_be626(
+            derived as *const OperationT<NullOp>,
+            hashing_strategy::kMakeSnapshotStable,
+        );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
     #[inline]
     pub unsafe fn call_ObjectIsNumericValueOp(this: *const Self, derived: *const ObjectIsNumericValueOp) {
-        let op_hash = OperationT_ObjectIsNumericValueOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<ObjectIsNumericValueOp>::turboshaft_hash_value_HashingStrategy_const_31c56(
+            derived as *const OperationT<ObjectIsNumericValueOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4832,24 +4920,28 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_ObjectIsOp(this: *const Self, derived: *const ObjectIsOp) {
-        let op_hash =
-            OperationT_ObjectIsOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
+        let op_hash = OperationT::<ObjectIsOp>::turboshaft_hash_value_HashingStrategy_const_51488(
+            derived as *const OperationT<ObjectIsOp>,
+            hashing_strategy::kMakeSnapshotStable,
+        );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
     #[inline]
     pub unsafe fn call_OsrValueOp(this: *const Self, derived: *const OsrValueOp) {
-        let op_hash =
-            OperationT_OsrValueOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
+        let op_hash = OperationT::<OsrValueOp>::turboshaft_hash_value_HashingStrategy_const_ce2df(
+            derived as *const OperationT<OsrValueOp>,
+            hashing_strategy::kMakeSnapshotStable,
+        );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
     #[inline]
     pub unsafe fn call_OverflowCheckedBinopOp(this: *const Self, derived: *const OverflowCheckedBinopOp) {
-        let op_hash = OperationT_OverflowCheckedBinopOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<OverflowCheckedBinopOp>::turboshaft_hash_value_HashingStrategy_const_a3c80(
+            derived as *const OperationT<OverflowCheckedBinopOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4858,8 +4950,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_OverflowCheckedUnaryOp(this: *const Self, derived: *const OverflowCheckedUnaryOp) {
-        let op_hash = OperationT_OverflowCheckedUnaryOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<OverflowCheckedUnaryOp>::turboshaft_hash_value_HashingStrategy_const_5b271(
+            derived as *const OperationT<OverflowCheckedUnaryOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4868,24 +4960,28 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_ParameterOp(this: *const Self, derived: *const ParameterOp) {
-        let op_hash =
-            OperationT_ParameterOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
+        let op_hash = OperationT::<ParameterOp>::turboshaft_hash_value_HashingStrategy_const_0b805(
+            derived as *const OperationT<ParameterOp>,
+            hashing_strategy::kMakeSnapshotStable,
+        );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
     #[inline]
     pub unsafe fn call_PauseOp(this: *const Self, derived: *const PauseOp) {
-        let op_hash =
-            OperationT_PauseOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
+        let op_hash = OperationT::<PauseOp>::turboshaft_hash_value_HashingStrategy_const_40c1a(
+            derived as *const OperationT<PauseOp>,
+            hashing_strategy::kMakeSnapshotStable,
+        );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
     #[inline]
     pub unsafe fn call_PendingLoopPhiOp(this: *const Self, derived: *const PendingLoopPhiOp) {
-        let op_hash = OperationT_PendingLoopPhiOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<PendingLoopPhiOp>::turboshaft_hash_value_HashingStrategy_const_eafc9(
+            derived as *const OperationT<PendingLoopPhiOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4894,16 +4990,18 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_PhiOp(this: *const Self, derived: *const PhiOp) {
-        let op_hash =
-            OperationT_PhiOp::hash_value(derived as *const OperationT_PhiOp, hashing_strategy::kMakeSnapshotStable);
+        let op_hash = OperationT::<PhiOp>::turboshaft_hash_value_HashingStrategy_const_83044(
+            derived as *const OperationT<PhiOp>,
+            hashing_strategy::kMakeSnapshotStable,
+        );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
     #[inline]
     pub unsafe fn call_PrepareForLoopOp(this: *const Self, derived: *const PrepareForLoopOp) {
-        let op_hash = OperationT_PrepareForLoopOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<PrepareForLoopOp>::turboshaft_hash_value_HashingStrategy_const_e3ce1(
+            derived as *const OperationT<PrepareForLoopOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4912,8 +5010,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_ProcessWasmArgumentOp(this: *const Self, derived: *const ProcessWasmArgumentOp) {
-        let op_hash = OperationT_ProcessWasmArgumentOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<ProcessWasmArgumentOp>::turboshaft_hash_value_HashingStrategy_const_cf4fe(
+            derived as *const OperationT<ProcessWasmArgumentOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4922,24 +5020,28 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_ProjectionOp(this: *const Self, derived: *const ProjectionOp) {
-        let op_hash =
-            OperationT_ProjectionOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
+        let op_hash = OperationT::<ProjectionOp>::turboshaft_hash_value_HashingStrategy_const_e827b(
+            derived as *const OperationT<ProjectionOp>,
+            hashing_strategy::kMakeSnapshotStable,
+        );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
     #[inline]
     pub unsafe fn call_RetainOp(this: *const Self, derived: *const RetainOp) {
-        let op_hash =
-            OperationT_RetainOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
+        let op_hash = OperationT::<RetainOp>::turboshaft_hash_value_HashingStrategy_const_19104(
+            derived as *const OperationT<RetainOp>,
+            hashing_strategy::kMakeSnapshotStable,
+        );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
     #[inline]
     pub unsafe fn call_ReturnOp(this: *const Self, derived: *const ReturnOp) {
-        let op_hash = OperationT_ReturnOp::hash_value(
-            derived as *const OperationT_ReturnOp,
+        let op_hash = OperationT::<ReturnOp>::turboshaft_hash_value_HashingStrategy_const_f88da(
+            derived as *const OperationT<ReturnOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4948,8 +5050,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_RootConstantOp(this: *const Self, derived: *const RootConstantOp) {
-        let op_hash = OperationT_RootConstantOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<RootConstantOp>::turboshaft_hash_value_HashingStrategy_const_ef625(
+            derived as *const OperationT<RootConstantOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4958,16 +5060,18 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_RttCanonOp(this: *const Self, derived: *const RttCanonOp) {
-        let op_hash =
-            OperationT_RttCanonOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
+        let op_hash = OperationT::<RttCanonOp>::turboshaft_hash_value_HashingStrategy_const_49f42(
+            derived as *const OperationT<RttCanonOp>,
+            hashing_strategy::kMakeSnapshotStable,
+        );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
     #[inline]
     pub unsafe fn call_RuntimeAbortOp(this: *const Self, derived: *const RuntimeAbortOp) {
-        let op_hash = OperationT_RuntimeAbortOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<RuntimeAbortOp>::turboshaft_hash_value_HashingStrategy_const_33bdd(
+            derived as *const OperationT<RuntimeAbortOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -4976,16 +5080,20 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_SameValueOp(this: *const Self, derived: *const SameValueOp) {
-        let op_hash =
-            OperationT_SameValueOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
+        let op_hash = OperationT::<SameValueOp>::turboshaft_hash_value_HashingStrategy_const_40e05(
+            derived as *const OperationT<SameValueOp>,
+            hashing_strategy::kMakeSnapshotStable,
+        );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
     #[inline]
     pub unsafe fn call_SelectOp(this: *const Self, derived: *const SelectOp) {
-        let op_hash =
-            OperationT_SelectOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
+        let op_hash = OperationT::<SelectOp>::turboshaft_hash_value_HashingStrategy_const_cf53f(
+            derived as *const OperationT<SelectOp>,
+            hashing_strategy::kMakeSnapshotStable,
+        );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
@@ -4993,15 +5101,18 @@ impl HashGraphForPGO_Lambda {
     #[inline]
     pub unsafe fn call_30a2(this: *const Self, derived: *const SetContinuationPreservedEmbedderDataOp) {
         let op_hash =
-            OperationT_ce60::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
+            OperationT::<SetContinuationPreservedEmbedderDataOp>::turboshaft_hash_value_HashingStrategy_const_d5f14(
+                derived as *const OperationT<SetContinuationPreservedEmbedderDataOp>,
+                hashing_strategy::kMakeSnapshotStable,
+            );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
     #[inline]
     pub unsafe fn call_SetStackPointerOp(this: *const Self, derived: *const SetStackPointerOp) {
-        let op_hash = OperationT_SetStackPointerOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<SetStackPointerOp>::turboshaft_hash_value_HashingStrategy_const_9081c(
+            derived as *const OperationT<SetStackPointerOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5010,16 +5121,18 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_ShiftOp(this: *const Self, derived: *const ShiftOp) {
-        let op_hash =
-            OperationT_ShiftOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
+        let op_hash = OperationT::<ShiftOp>::turboshaft_hash_value_HashingStrategy_const_e7bdd(
+            derived as *const OperationT<ShiftOp>,
+            hashing_strategy::kMakeSnapshotStable,
+        );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
     #[inline]
     pub unsafe fn call_Simd128BinopOp(this: *const Self, derived: *const Simd128BinopOp) {
-        let op_hash = OperationT_Simd128BinopOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<Simd128BinopOp>::turboshaft_hash_value_HashingStrategy_const_12cd5(
+            derived as *const OperationT<Simd128BinopOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5028,8 +5141,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_Simd128ConstantOp(this: *const Self, derived: *const Simd128ConstantOp) {
-        let op_hash = OperationT_Simd128ConstantOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<Simd128ConstantOp>::turboshaft_hash_value_HashingStrategy_const_88770(
+            derived as *const OperationT<Simd128ConstantOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5038,8 +5151,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_Simd128ExtractLaneOp(this: *const Self, derived: *const Simd128ExtractLaneOp) {
-        let op_hash = OperationT_Simd128ExtractLaneOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<Simd128ExtractLaneOp>::turboshaft_hash_value_HashingStrategy_const_92016(
+            derived as *const OperationT<Simd128ExtractLaneOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5048,8 +5161,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_Simd128LaneMemoryOp(this: *const Self, derived: *const Simd128LaneMemoryOp) {
-        let op_hash = OperationT_Simd128LaneMemoryOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<Simd128LaneMemoryOp>::turboshaft_hash_value_HashingStrategy_const_5ec86(
+            derived as *const OperationT<Simd128LaneMemoryOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5058,8 +5171,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_Simd128LoadPairDeinterleaveOp(this: *const Self, derived: *const Simd128LoadPairDeinterleaveOp) {
-        let op_hash = OperationT_Simd128LoadPairDeinterleaveOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<Simd128LoadPairDeinterleaveOp>::turboshaft_hash_value_HashingStrategy_const_c7c7c(
+            derived as *const OperationT<Simd128LoadPairDeinterleaveOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5068,8 +5181,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_Simd128LoadTransformOp(this: *const Self, derived: *const Simd128LoadTransformOp) {
-        let op_hash = OperationT_Simd128LoadTransformOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<Simd128LoadTransformOp>::turboshaft_hash_value_HashingStrategy_const_62b19(
+            derived as *const OperationT<Simd128LoadTransformOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5078,8 +5191,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_Simd128MoveLaneOp(this: *const Self, derived: *const Simd128MoveLaneOp) {
-        let op_hash = OperationT_Simd128MoveLaneOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<Simd128MoveLaneOp>::turboshaft_hash_value_HashingStrategy_const_dcfb3(
+            derived as *const OperationT<Simd128MoveLaneOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5088,8 +5201,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_Simd128ReduceOp(this: *const Self, derived: *const Simd128ReduceOp) {
-        let op_hash = OperationT_Simd128ReduceOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<Simd128ReduceOp>::turboshaft_hash_value_HashingStrategy_const_ea8f8(
+            derived as *const OperationT<Simd128ReduceOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5098,8 +5211,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_Simd128ReplaceLaneOp(this: *const Self, derived: *const Simd128ReplaceLaneOp) {
-        let op_hash = OperationT_Simd128ReplaceLaneOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<Simd128ReplaceLaneOp>::turboshaft_hash_value_HashingStrategy_const_e6d9b(
+            derived as *const OperationT<Simd128ReplaceLaneOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5108,8 +5221,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_Simd128ShiftOp(this: *const Self, derived: *const Simd128ShiftOp) {
-        let op_hash = OperationT_Simd128ShiftOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<Simd128ShiftOp>::turboshaft_hash_value_HashingStrategy_const_d9a18(
+            derived as *const OperationT<Simd128ShiftOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5118,8 +5231,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_Simd128ShuffleOp(this: *const Self, derived: *const Simd128ShuffleOp) {
-        let op_hash = OperationT_Simd128ShuffleOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<Simd128ShuffleOp>::turboshaft_hash_value_HashingStrategy_const_03f6b(
+            derived as *const OperationT<Simd128ShuffleOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5128,8 +5241,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_Simd128SplatOp(this: *const Self, derived: *const Simd128SplatOp) {
-        let op_hash = OperationT_Simd128SplatOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<Simd128SplatOp>::turboshaft_hash_value_HashingStrategy_const_1d3a4(
+            derived as *const OperationT<Simd128SplatOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5138,8 +5251,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_Simd128TernaryOp(this: *const Self, derived: *const Simd128TernaryOp) {
-        let op_hash = OperationT_Simd128TernaryOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<Simd128TernaryOp>::turboshaft_hash_value_HashingStrategy_const_5fbfb(
+            derived as *const OperationT<Simd128TernaryOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5148,8 +5261,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_Simd128TestOp(this: *const Self, derived: *const Simd128TestOp) {
-        let op_hash = OperationT_Simd128TestOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<Simd128TestOp>::turboshaft_hash_value_HashingStrategy_const_f8e94(
+            derived as *const OperationT<Simd128TestOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5158,8 +5271,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_Simd128UnaryOp(this: *const Self, derived: *const Simd128UnaryOp) {
-        let op_hash = OperationT_Simd128UnaryOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<Simd128UnaryOp>::turboshaft_hash_value_HashingStrategy_const_bbbf4(
+            derived as *const OperationT<Simd128UnaryOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5168,8 +5281,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_Simd256BinopOp(this: *const Self, derived: *const Simd256BinopOp) {
-        let op_hash = OperationT_Simd256BinopOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<Simd256BinopOp>::turboshaft_hash_value_HashingStrategy_const_ceda6(
+            derived as *const OperationT<Simd256BinopOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5178,8 +5291,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_Simd256ConstantOp(this: *const Self, derived: *const Simd256ConstantOp) {
-        let op_hash = OperationT_Simd256ConstantOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<Simd256ConstantOp>::turboshaft_hash_value_HashingStrategy_const_a9dfa(
+            derived as *const OperationT<Simd256ConstantOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5188,8 +5301,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_Simd256Extract128LaneOp(this: *const Self, derived: *const Simd256Extract128LaneOp) {
-        let op_hash = OperationT_Simd256Extract128LaneOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<Simd256Extract128LaneOp>::turboshaft_hash_value_HashingStrategy_const_37d14(
+            derived as *const OperationT<Simd256Extract128LaneOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5198,8 +5311,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_Simd256LoadTransformOp(this: *const Self, derived: *const Simd256LoadTransformOp) {
-        let op_hash = OperationT_Simd256LoadTransformOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<Simd256LoadTransformOp>::turboshaft_hash_value_HashingStrategy_const_01d70(
+            derived as *const OperationT<Simd256LoadTransformOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5208,8 +5321,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_Simd256ShiftOp(this: *const Self, derived: *const Simd256ShiftOp) {
-        let op_hash = OperationT_Simd256ShiftOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<Simd256ShiftOp>::turboshaft_hash_value_HashingStrategy_const_da2b8(
+            derived as *const OperationT<Simd256ShiftOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5218,8 +5331,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_Simd256ShufdOp(this: *const Self, derived: *const Simd256ShufdOp) {
-        let op_hash = OperationT_Simd256ShufdOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<Simd256ShufdOp>::turboshaft_hash_value_HashingStrategy_const_a0be2(
+            derived as *const OperationT<Simd256ShufdOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5228,8 +5341,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_Simd256ShufpsOp(this: *const Self, derived: *const Simd256ShufpsOp) {
-        let op_hash = OperationT_Simd256ShufpsOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<Simd256ShufpsOp>::turboshaft_hash_value_HashingStrategy_const_ad468(
+            derived as *const OperationT<Simd256ShufpsOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5238,8 +5351,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_Simd256SplatOp(this: *const Self, derived: *const Simd256SplatOp) {
-        let op_hash = OperationT_Simd256SplatOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<Simd256SplatOp>::turboshaft_hash_value_HashingStrategy_const_6f7a1(
+            derived as *const OperationT<Simd256SplatOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5248,8 +5361,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_Simd256TernaryOp(this: *const Self, derived: *const Simd256TernaryOp) {
-        let op_hash = OperationT_Simd256TernaryOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<Simd256TernaryOp>::turboshaft_hash_value_HashingStrategy_const_9c86f(
+            derived as *const OperationT<Simd256TernaryOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5258,8 +5371,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_Simd256UnaryOp(this: *const Self, derived: *const Simd256UnaryOp) {
-        let op_hash = OperationT_Simd256UnaryOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<Simd256UnaryOp>::turboshaft_hash_value_HashingStrategy_const_06816(
+            derived as *const OperationT<Simd256UnaryOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5268,8 +5381,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_Simd256UnpackOp(this: *const Self, derived: *const Simd256UnpackOp) {
-        let op_hash = OperationT_Simd256UnpackOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<Simd256UnpackOp>::turboshaft_hash_value_HashingStrategy_const_c00b0(
+            derived as *const OperationT<Simd256UnpackOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5278,8 +5391,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_SimdPack128To256Op(this: *const Self, derived: *const SimdPack128To256Op) {
-        let op_hash = OperationT_SimdPack128To256Op::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<SimdPack128To256Op>::turboshaft_hash_value_HashingStrategy_const_859b1(
+            derived as *const OperationT<SimdPack128To256Op>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5288,8 +5401,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_StackPointerGreaterThanOp(this: *const Self, derived: *const StackPointerGreaterThanOp) {
-        let op_hash = OperationT_StackPointerGreaterThanOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<StackPointerGreaterThanOp>::turboshaft_hash_value_HashingStrategy_const_1860c(
+            derived as *const OperationT<StackPointerGreaterThanOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5298,16 +5411,18 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_StackSlotOp(this: *const Self, derived: *const StackSlotOp) {
-        let op_hash =
-            OperationT_StackSlotOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
+        let op_hash = OperationT::<StackSlotOp>::turboshaft_hash_value_HashingStrategy_const_71be4(
+            derived as *const OperationT<StackSlotOp>,
+            hashing_strategy::kMakeSnapshotStable,
+        );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
     #[inline]
     pub unsafe fn call_StaticAssertOp(this: *const Self, derived: *const StaticAssertOp) {
-        let op_hash = OperationT_StaticAssertOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<StaticAssertOp>::turboshaft_hash_value_HashingStrategy_const_7dc02(
+            derived as *const OperationT<StaticAssertOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5316,8 +5431,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_StoreDataViewElementOp(this: *const Self, derived: *const StoreDataViewElementOp) {
-        let op_hash = OperationT_StoreDataViewElementOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<StoreDataViewElementOp>::turboshaft_hash_value_HashingStrategy_const_19f7f(
+            derived as *const OperationT<StoreDataViewElementOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5326,8 +5441,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_StoreMessageOp(this: *const Self, derived: *const StoreMessageOp) {
-        let op_hash = OperationT_StoreMessageOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<StoreMessageOp>::turboshaft_hash_value_HashingStrategy_const_f46ea(
+            derived as *const OperationT<StoreMessageOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5336,16 +5451,18 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_StoreOp(this: *const Self, derived: *const StoreOp) {
-        let op_hash =
-            OperationT_StoreOp::hash_value(derived as *const OperationT_StoreOp, hashing_strategy::kMakeSnapshotStable);
+        let op_hash = OperationT::<StoreOp>::turboshaft_hash_value_HashingStrategy_const_367da(
+            derived as *const OperationT<StoreOp>,
+            hashing_strategy::kMakeSnapshotStable,
+        );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
     #[inline]
     pub unsafe fn call_StoreTypedElementOp(this: *const Self, derived: *const StoreTypedElementOp) {
-        let op_hash = OperationT_StoreTypedElementOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<StoreTypedElementOp>::turboshaft_hash_value_HashingStrategy_const_868ee(
+            derived as *const OperationT<StoreTypedElementOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5354,8 +5471,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_StringAsWtf16Op(this: *const Self, derived: *const StringAsWtf16Op) {
-        let op_hash = OperationT_StringAsWtf16Op::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<StringAsWtf16Op>::turboshaft_hash_value_HashingStrategy_const_775bd(
+            derived as *const OperationT<StringAsWtf16Op>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5364,16 +5481,18 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_StringAtOp(this: *const Self, derived: *const StringAtOp) {
-        let op_hash =
-            OperationT_StringAtOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
+        let op_hash = OperationT::<StringAtOp>::turboshaft_hash_value_HashingStrategy_const_1511e(
+            derived as *const OperationT<StringAtOp>,
+            hashing_strategy::kMakeSnapshotStable,
+        );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
     #[inline]
     pub unsafe fn call_StringComparisonOp(this: *const Self, derived: *const StringComparisonOp) {
-        let op_hash = OperationT_StringComparisonOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<StringComparisonOp>::turboshaft_hash_value_HashingStrategy_const_ffa78(
+            derived as *const OperationT<StringComparisonOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5382,8 +5501,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_StringConcatOp(this: *const Self, derived: *const StringConcatOp) {
-        let op_hash = OperationT_StringConcatOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<StringConcatOp>::turboshaft_hash_value_HashingStrategy_const_ec00b(
+            derived as *const OperationT<StringConcatOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5392,8 +5511,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_StringFromCodePointAtOp(this: *const Self, derived: *const StringFromCodePointAtOp) {
-        let op_hash = OperationT_StringFromCodePointAtOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<StringFromCodePointAtOp>::turboshaft_hash_value_HashingStrategy_const_6bcb7(
+            derived as *const OperationT<StringFromCodePointAtOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5402,8 +5521,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_StringIndexOfOp(this: *const Self, derived: *const StringIndexOfOp) {
-        let op_hash = OperationT_StringIndexOfOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<StringIndexOfOp>::turboshaft_hash_value_HashingStrategy_const_57cf4(
+            derived as *const OperationT<StringIndexOfOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5412,8 +5531,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_StringLengthOp(this: *const Self, derived: *const StringLengthOp) {
-        let op_hash = OperationT_StringLengthOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<StringLengthOp>::turboshaft_hash_value_HashingStrategy_const_69f21(
+            derived as *const OperationT<StringLengthOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5422,8 +5541,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_StringLocaleCompareIntlOp(this: *const Self, derived: *const StringLocaleCompareIntlOp) {
-        let op_hash = OperationT_StringLocaleCompareIntlOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<StringLocaleCompareIntlOp>::turboshaft_hash_value_HashingStrategy_const_f82d8(
+            derived as *const OperationT<StringLocaleCompareIntlOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5432,8 +5551,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_StringOrOddballStrictEqualOp(this: *const Self, derived: *const StringOrOddballStrictEqualOp) {
-        let op_hash = OperationT_StringOrOddballStrictEqualOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<StringOrOddballStrictEqualOp>::turboshaft_hash_value_HashingStrategy_const_46846(
+            derived as *const OperationT<StringOrOddballStrictEqualOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5442,8 +5561,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_StringPrepareForGetCodeUnitOp(this: *const Self, derived: *const StringPrepareForGetCodeUnitOp) {
-        let op_hash = OperationT_StringPrepareForGetCodeUnitOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<StringPrepareForGetCodeUnitOp>::turboshaft_hash_value_HashingStrategy_const_5890a(
+            derived as *const OperationT<StringPrepareForGetCodeUnitOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5452,8 +5571,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_StringSliceOp(this: *const Self, derived: *const StringSliceOp) {
-        let op_hash = OperationT_StringSliceOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<StringSliceOp>::turboshaft_hash_value_HashingStrategy_const_86ef0(
+            derived as *const OperationT<StringSliceOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5462,8 +5581,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_StringSubstringOp(this: *const Self, derived: *const StringSubstringOp) {
-        let op_hash = OperationT_StringSubstringOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<StringSubstringOp>::turboshaft_hash_value_HashingStrategy_const_91775(
+            derived as *const OperationT<StringSubstringOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5472,8 +5591,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_StringToCaseIntlOp(this: *const Self, derived: *const StringToCaseIntlOp) {
-        let op_hash = OperationT_StringToCaseIntlOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<StringToCaseIntlOp>::turboshaft_hash_value_HashingStrategy_const_8a2d4(
+            derived as *const OperationT<StringToCaseIntlOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5482,8 +5601,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_StructAtomicRMWOp(this: *const Self, derived: *const StructAtomicRMWOp) {
-        let op_hash = OperationT_StructAtomicRMWOp::hash_value(
-            derived as *const OperationT_StructAtomicRMWOp,
+        let op_hash = OperationT::<StructAtomicRMWOp>::turboshaft_hash_value_HashingStrategy_const_64a74(
+            derived as *const OperationT<StructAtomicRMWOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5492,8 +5611,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_StructGetOp(this: *const Self, derived: *const StructGetOp) {
-        let op_hash = OperationT_StructGetOp::hash_value(
-            derived as *const OperationT_StructGetOp,
+        let op_hash = OperationT::<StructGetOp>::turboshaft_hash_value_HashingStrategy_const_165e0(
+            derived as *const OperationT<StructGetOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5502,8 +5621,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_StructSetOp(this: *const Self, derived: *const StructSetOp) {
-        let op_hash = OperationT_StructSetOp::hash_value(
-            derived as *const OperationT_StructSetOp,
+        let op_hash = OperationT::<StructSetOp>::turboshaft_hash_value_HashingStrategy_const_5d529(
+            derived as *const OperationT<StructSetOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5519,8 +5638,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_TaggedBitcastOp(this: *const Self, derived: *const TaggedBitcastOp) {
-        let op_hash = OperationT_TaggedBitcastOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<TaggedBitcastOp>::turboshaft_hash_value_HashingStrategy_const_c97e0(
+            derived as *const OperationT<TaggedBitcastOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5529,8 +5648,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_TailCallOp(this: *const Self, derived: *const TailCallOp) {
-        let op_hash = OperationT_TailCallOp::hash_value(
-            derived as *const OperationT_TailCallOp,
+        let op_hash = OperationT::<TailCallOp>::turboshaft_hash_value_HashingStrategy_const_4dca9(
+            derived as *const OperationT<TailCallOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5539,8 +5658,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_ToNumberOrNumericOp(this: *const Self, derived: *const ToNumberOrNumericOp) {
-        let op_hash = OperationT_ToNumberOrNumericOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<ToNumberOrNumericOp>::turboshaft_hash_value_HashingStrategy_const_0d6f1(
+            derived as *const OperationT<ToNumberOrNumericOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5552,8 +5671,8 @@ impl HashGraphForPGO_Lambda {
         this: *const Self,
         derived: *const TransitionAndStoreArrayElementOp,
     ) {
-        let op_hash = OperationT_TransitionAndStoreArrayElementOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<TransitionAndStoreArrayElementOp>::turboshaft_hash_value_HashingStrategy_const_78569(
+            derived as *const OperationT<TransitionAndStoreArrayElementOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5562,8 +5681,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_TransitionElementsKindOp(this: *const Self, derived: *const TransitionElementsKindOp) {
-        let op_hash = OperationT_TransitionElementsKindOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<TransitionElementsKindOp>::turboshaft_hash_value_HashingStrategy_const_5e2ea(
+            derived as *const OperationT<TransitionElementsKindOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5573,15 +5692,18 @@ impl HashGraphForPGO_Lambda {
     #[inline]
     pub unsafe fn call_ea97(this: *const Self, derived: *const TransitionElementsKindOrCheckMapOp) {
         let op_hash =
-            OperationT_f9dd::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
+            OperationT::<TransitionElementsKindOrCheckMapOp>::turboshaft_hash_value_HashingStrategy_const_5d407(
+                derived as *const OperationT<TransitionElementsKindOrCheckMapOp>,
+                hashing_strategy::kMakeSnapshotStable,
+            );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
     #[inline]
     pub unsafe fn call_TrapIfOp(this: *const Self, derived: *const TrapIfOp) {
-        let op_hash = OperationT_TrapIfOp::hash_value(
-            derived as *const OperationT_TrapIfOp,
+        let op_hash = OperationT::<TrapIfOp>::turboshaft_hash_value_HashingStrategy_const_4474d(
+            derived as *const OperationT<TrapIfOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5593,8 +5715,8 @@ impl HashGraphForPGO_Lambda {
         this: *const Self,
         derived: *const TruncateJSPrimitiveToUntaggedOp,
     ) {
-        let op_hash = OperationT_TruncateJSPrimitiveToUntaggedOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<TruncateJSPrimitiveToUntaggedOp>::turboshaft_hash_value_HashingStrategy_const_d6158(
+            derived as *const OperationT<TruncateJSPrimitiveToUntaggedOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5604,23 +5726,28 @@ impl HashGraphForPGO_Lambda {
     #[inline]
     pub unsafe fn call_d0ab(this: *const Self, derived: *const TruncateJSPrimitiveToWord32OrDeoptOp) {
         let op_hash =
-            OperationT_8435::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
+            OperationT::<TruncateJSPrimitiveToWord32OrDeoptOp>::turboshaft_hash_value_HashingStrategy_const_c671a(
+                derived as *const OperationT<TruncateJSPrimitiveToWord32OrDeoptOp>,
+                hashing_strategy::kMakeSnapshotStable,
+            );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
     #[inline]
     pub unsafe fn call_TryChangeOp(this: *const Self, derived: *const TryChangeOp) {
-        let op_hash =
-            OperationT_TryChangeOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
+        let op_hash = OperationT::<TryChangeOp>::turboshaft_hash_value_HashingStrategy_const_d91f0(
+            derived as *const OperationT<TryChangeOp>,
+            hashing_strategy::kMakeSnapshotStable,
+        );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
     #[inline]
     pub unsafe fn call_TypedArrayLengthOp(this: *const Self, derived: *const TypedArrayLengthOp) {
-        let op_hash = OperationT_TypedArrayLengthOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<TypedArrayLengthOp>::turboshaft_hash_value_HashingStrategy_const_d9541(
+            derived as *const OperationT<TypedArrayLengthOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5629,8 +5756,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_UnreachableOp(this: *const Self, derived: *const UnreachableOp) {
-        let op_hash = OperationT_UnreachableOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<UnreachableOp>::turboshaft_hash_value_HashingStrategy_const_2d43e(
+            derived as *const OperationT<UnreachableOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5639,8 +5766,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_WasmAllocateArrayOp(this: *const Self, derived: *const WasmAllocateArrayOp) {
-        let op_hash = OperationT_WasmAllocateArrayOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<WasmAllocateArrayOp>::turboshaft_hash_value_HashingStrategy_const_2eca9(
+            derived as *const OperationT<WasmAllocateArrayOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5649,8 +5776,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_WasmAllocateStructOp(this: *const Self, derived: *const WasmAllocateStructOp) {
-        let op_hash = OperationT_WasmAllocateStructOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<WasmAllocateStructOp>::turboshaft_hash_value_HashingStrategy_const_d4939(
+            derived as *const OperationT<WasmAllocateStructOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5659,8 +5786,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_WasmFXArgBufferOp(this: *const Self, derived: *const WasmFXArgBufferOp) {
-        let op_hash = OperationT_WasmFXArgBufferOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<WasmFXArgBufferOp>::turboshaft_hash_value_HashingStrategy_const_b3187(
+            derived as *const OperationT<WasmFXArgBufferOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5669,8 +5796,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_WasmIncCoverageCounterOp(this: *const Self, derived: *const WasmIncCoverageCounterOp) {
-        let op_hash = OperationT_WasmIncCoverageCounterOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<WasmIncCoverageCounterOp>::turboshaft_hash_value_HashingStrategy_const_d298a(
+            derived as *const OperationT<WasmIncCoverageCounterOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5679,8 +5806,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_WasmRefFuncOp(this: *const Self, derived: *const WasmRefFuncOp) {
-        let op_hash = OperationT_WasmRefFuncOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<WasmRefFuncOp>::turboshaft_hash_value_HashingStrategy_const_f7f82(
+            derived as *const OperationT<WasmRefFuncOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5689,8 +5816,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_WasmStackCheckOp(this: *const Self, derived: *const WasmStackCheckOp) {
-        let op_hash = OperationT_WasmStackCheckOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<WasmStackCheckOp>::turboshaft_hash_value_HashingStrategy_const_e4418(
+            derived as *const OperationT<WasmStackCheckOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5699,8 +5826,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_WasmTrapOp(this: *const Self, derived: *const WasmTrapOp) {
-        let op_hash = OperationT_WasmTrapOp::hash_value(
-            derived as *const OperationT_WasmTrapOp,
+        let op_hash = OperationT::<WasmTrapOp>::turboshaft_hash_value_HashingStrategy_const_94999(
+            derived as *const OperationT<WasmTrapOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5709,8 +5836,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_WasmTypeAnnotationOp(this: *const Self, derived: *const WasmTypeAnnotationOp) {
-        let op_hash = OperationT_WasmTypeAnnotationOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<WasmTypeAnnotationOp>::turboshaft_hash_value_HashingStrategy_const_e3320(
+            derived as *const OperationT<WasmTypeAnnotationOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5719,8 +5846,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_WasmTypeCastOp(this: *const Self, derived: *const WasmTypeCastOp) {
-        let op_hash = OperationT_WasmTypeCastOp::hash_value(
-            derived as *const OperationT_WasmTypeCastOp,
+        let op_hash = OperationT::<WasmTypeCastOp>::turboshaft_hash_value_HashingStrategy_const_022a7(
+            derived as *const OperationT<WasmTypeCastOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5729,8 +5856,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_WasmTypeCheckOp(this: *const Self, derived: *const WasmTypeCheckOp) {
-        let op_hash = OperationT_WasmTypeCheckOp::hash_value(
-            derived as *const OperationT_WasmTypeCheckOp,
+        let op_hash = OperationT::<WasmTypeCheckOp>::turboshaft_hash_value_HashingStrategy_const_3b97f(
+            derived as *const OperationT<WasmTypeCheckOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5739,8 +5866,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_WeakCollectionGetOp(this: *const Self, derived: *const WeakCollectionGetOp) {
-        let op_hash = OperationT_WeakCollectionGetOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<WeakCollectionGetOp>::turboshaft_hash_value_HashingStrategy_const_f2a22(
+            derived as *const OperationT<WeakCollectionGetOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5749,8 +5876,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_Word32PairBinopOp(this: *const Self, derived: *const Word32PairBinopOp) {
-        let op_hash = OperationT_Word32PairBinopOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<Word32PairBinopOp>::turboshaft_hash_value_HashingStrategy_const_17415(
+            derived as *const OperationT<Word32PairBinopOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5759,16 +5886,18 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_Word64Add3Op(this: *const Self, derived: *const Word64Add3Op) {
-        let op_hash =
-            OperationT_Word64Add3Op::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
+        let op_hash = OperationT::<Word64Add3Op>::turboshaft_hash_value_HashingStrategy_const_f6e8d(
+            derived as *const OperationT<Word64Add3Op>,
+            hashing_strategy::kMakeSnapshotStable,
+        );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
     #[inline]
     pub unsafe fn call_Word64AddSub128BinopOp(this: *const Self, derived: *const Word64AddSub128BinopOp) {
-        let op_hash = OperationT_Word64AddSub128BinopOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<Word64AddSub128BinopOp>::turboshaft_hash_value_HashingStrategy_const_d6b00(
+            derived as *const OperationT<Word64AddSub128BinopOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5777,8 +5906,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_Word64MulWideOp(this: *const Self, derived: *const Word64MulWideOp) {
-        let op_hash = OperationT_Word64MulWideOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<Word64MulWideOp>::turboshaft_hash_value_HashingStrategy_const_08cb0(
+            derived as *const OperationT<Word64MulWideOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5787,8 +5916,8 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_WordBinopDeoptOnOverflowOp(this: *const Self, derived: *const WordBinopDeoptOnOverflowOp) {
-        let op_hash = OperationT_WordBinopDeoptOnOverflowOp::hash_value(
-            &raw const (*derived).base.base,
+        let op_hash = OperationT::<WordBinopDeoptOnOverflowOp>::turboshaft_hash_value_HashingStrategy_const_12240(
+            derived as *const OperationT<WordBinopDeoptOnOverflowOp>,
             hashing_strategy::kMakeSnapshotStable,
         );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
@@ -5797,16 +5926,20 @@ impl HashGraphForPGO_Lambda {
 
     #[inline]
     pub unsafe fn call_WordBinopOp(this: *const Self, derived: *const WordBinopOp) {
-        let op_hash =
-            OperationT_WordBinopOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
+        let op_hash = OperationT::<WordBinopOp>::turboshaft_hash_value_HashingStrategy_const_a8622(
+            derived as *const OperationT<WordBinopOp>,
+            hashing_strategy::kMakeSnapshotStable,
+        );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
 
     #[inline]
     pub unsafe fn call_WordUnaryOp(this: *const Self, derived: *const WordUnaryOp) {
-        let op_hash =
-            OperationT_WordUnaryOp::hash_value(&raw const (*derived).base.base, hashing_strategy::kMakeSnapshotStable);
+        let op_hash = OperationT::<WordUnaryOp>::turboshaft_hash_value_HashingStrategy_const_87caa(
+            derived as *const OperationT<WordUnaryOp>,
+            hashing_strategy::kMakeSnapshotStable,
+        );
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, op_hash);
         // Use for tracing while developing:
     }
@@ -5827,52 +5960,52 @@ pub unsafe fn HashGraphForPGO_TFGraph_ptr(graph: *const TFGraph) -> i32 {
     let kUnvisited: u8 = 0;
     let kOnStack: u8 = 1;
     let kVisited: u8 = 2;
-    let mut state = ZoneVector_u8::new_usize_u8_Zone_ptr(TFGraph::NodeCount(graph), kUnvisited, local_zone);
+    let mut state = ZoneVector::<u8>::new_usize_T_Zone_ptr(TFGraph::NodeCount(graph), kUnvisited, local_zone);
     let mut traversal_numbers =
-        ZoneVector_u32::new_usize_u32_Zone_ptr(TFGraph::NodeCount(graph), kUnassigned, local_zone);
-    let mut stack = ZoneStack_Node_ptr::new(local_zone);
+        ZoneVector::<u32>::new_usize_T_Zone_ptr(TFGraph::NodeCount(graph), kUnassigned, local_zone);
+    let mut stack = ZoneStack::<*mut Node>::new(local_zone);
     let _stack = rt::guard(&raw mut stack);
     let mut visited_count: u32 = 0;
     let mut hash: usize = 0;
-    stack_Node_ptr_ZoneDeque_Node_ptr::__Cr_push_Node_ptr_ref_27656(&raw mut stack.base, &mut TFGraph::end(graph));
-    *ZoneVector_u8::op_index(&raw mut state, Node::id(TFGraph::end(graph)) as usize) = kOnStack;
-    *ZoneVector_u32::op_index(&raw mut traversal_numbers, Node::id(TFGraph::end(graph)) as usize) = visited_count;
+    stack_Node_ptr_ZoneDeque_Node_ptr::__Cr_push_T_fe67f::<64>(&raw mut stack.base, &mut TFGraph::end(graph));
+    *ZoneVector::<u8>::op_index(&raw mut state, Node::id(TFGraph::end(graph)) as usize) = kOnStack;
+    *ZoneVector::<u32>::op_index(&raw mut traversal_numbers, Node::id(TFGraph::end(graph)) as usize) = visited_count;
     visited_count = visited_count.wrapping_add(1);
-    while !stack_Node_ptr_ZoneDeque_Node_ptr::empty(&raw const stack.base) {
-        let n = *stack_Node_ptr_ZoneDeque_Node_ptr::top(&raw mut stack.base);
-        let mut pop: bool = true;
+    while !stack_Node_ptr_ZoneDeque_Node_ptr::__Cr_empty_const_c3bf3(&raw const stack.base) {
+        let n = *stack_Node_ptr_ZoneDeque_Node_ptr::__Cr_top_ce181::<64>(&raw mut stack.base);
+        let mut pop = true;
         let range_1 = Node::inputs(n);
-        let mut begin_1: Node_Inputs_const_iterator = range_1.begin();
-        let end_1: Node_Inputs_const_iterator = range_1.end();
+        let mut begin_1 = range_1.begin();
+        let end_1 = range_1.end();
         while begin_1.op_ne(end_1) {
-            let i: *mut Node = begin_1.op_deref();
-            if *ZoneVector_u8::op_index(&raw mut state, Node::id(i) as usize) == kUnvisited {
-                *ZoneVector_u8::op_index(&raw mut state, Node::id(i) as usize) = kOnStack;
-                *ZoneVector_u32::op_index(&raw mut traversal_numbers, Node::id(i) as usize) = visited_count;
+            let i = begin_1.op_deref();
+            if *ZoneVector::<u8>::op_index(&raw mut state, Node::id(i) as usize) == kUnvisited {
+                *ZoneVector::<u8>::op_index(&raw mut state, Node::id(i) as usize) = kOnStack;
+                *ZoneVector::<u32>::op_index(&raw mut traversal_numbers, Node::id(i) as usize) = visited_count;
                 visited_count = visited_count.wrapping_add(1);
-                stack_Node_ptr_ZoneDeque_Node_ptr::__Cr_push_Node_ptr_ref_366ee(&raw mut stack.base, &raw const i);
+                stack_Node_ptr_ZoneDeque_Node_ptr::__Cr_push_T_a5aa7::<64>(&raw mut stack.base, &raw const i);
                 pop = false;
                 break;
             }
             Node_Inputs_const_iterator::op_inc(&raw mut begin_1);
         }
         if pop {
-            *ZoneVector_u8::op_index(&raw mut state, Node::id(n) as usize) = kVisited;
-            stack_Node_ptr_ZoneDeque_Node_ptr::pop(&raw mut stack.base);
+            *ZoneVector::<u8>::op_index(&raw mut state, Node::id(n) as usize) = kVisited;
+            stack_Node_ptr_ZoneDeque_Node_ptr::__Cr_pop_ab3a7::<64>(&raw mut stack.base);
             hash = hash_combine_usize_u32_Value_i32(
                 hash,
-                ZoneVector_u32::op_index(&raw mut traversal_numbers, Node::id(n) as usize),
+                ZoneVector::<u32>::op_index(&raw mut traversal_numbers, Node::id(n) as usize),
                 &Node::opcode(n),
                 &Node::InputCount(n),
             );
             let range_2 = Node::inputs(n);
-            let mut begin_2: Node_Inputs_const_iterator = range_2.begin();
-            let end_2: Node_Inputs_const_iterator = range_2.end();
+            let mut begin_2 = range_2.begin();
+            let end_2 = range_2.end();
             while begin_2.op_ne(end_2) {
-                let i: *mut Node = begin_2.op_deref();
+                let i = begin_2.op_deref();
                 hash = hash_combine_usize_u32(
                     hash,
-                    ZoneVector_u32::op_index(&raw mut traversal_numbers, Node::id(i) as usize),
+                    ZoneVector::<u32>::op_index(&raw mut traversal_numbers, Node::id(i) as usize),
                 );
                 Node_Inputs_const_iterator::op_inc(&raw mut begin_2);
             }
@@ -5971,12 +6104,12 @@ pub unsafe fn ValidateProfileData(
         if (*v8_flags.p()).abort_on_bad_builtin_profile_data.to_bool()
             || (*v8_flags.p()).warn_about_builtin_profile_data.to_bool()
         {
-            rt::local!(msg, array_i8_256);
-            SNPrintF(span_i8::new_i8_256(msg), c"Rejected profile data for %s due to function change. Please use tools/builtins-pgo/generate.py to refresh it, you can also try adding `'checkout_pgo_profiles': True` to your .gclient file and run `gclient sync` to download the latest PGO profiles.".as_ptr(), rt::va!(debug_name));
+            rt::local!(msg, __Cr_array_b7f31<i8, 256>);
+            SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<256>(msg), c"Rejected profile data for %s due to function change. Please use tools/builtins-pgo/generate.py to refresh it, you can also try adding `'checkout_pgo_profiles': True` to your .gclient file and run `gclient sync` to download the latest PGO profiles.".as_ptr(), rt::va!(debug_name));
             if (*v8_flags.p()).abort_on_bad_builtin_profile_data.to_bool() {
-                V8_Fatal(c"%s".as_ptr(), rt::va!(array_i8_256::data(msg)));
+                V8_Fatal(c"%s".as_ptr(), rt::va!(__Cr_array_b7f31::<i8, 256>::data(msg)));
             } else {
-                PrintF(c"%s\n".as_ptr(), rt::va!(array_i8_256::data(msg)));
+                PrintF(c"%s\n".as_ptr(), rt::va!(__Cr_array_b7f31::<i8, 256>::data(msg)));
             }
         }
         return std::ptr::null::<ProfileDataFromFile>();
@@ -6007,7 +6140,9 @@ impl CodeAssemblerCompilationJob_TFDataAndPipeline {
             CodeAssemblerCompilationJob::jsgraph(job),
             std::ptr::null_mut::<Schedule>(),
             RawMachineAssembler::source_positions(CodeAssemblerCompilationJob::raw_assembler(job)),
-            optional_NodeOriginTable::value(&raw mut (*job).node_origins_),
+            __Cr_optional_695cf::<NodeOriginTable, __optional_move_base_NodeOriginTable_0>::__Cr_value_cbd4b(
+                &raw mut (*job).node_origins_,
+            ),
             (*job).jump_opt_.get(),
             &raw const (*job).assembler_options_,
             (*job).profile_data_,
@@ -6022,10 +6157,10 @@ impl CodeAssemblerCompilationJob {
         this: *mut Self,
         isolate: *mut Isolate,
         builtin: Builtin,
-        generator: *mut __Cr_function_fn_915f7,
+        generator: *mut __Cr_function_703b7<*const __policy_storage, *mut CodeAssemblerState>,
         installer: *mut __Cr_function_fn_101aa,
         assembler_options: *const AssemblerOptions,
-        get_call_descriptor: *mut __Cr_function_fn_c1780,
+        get_call_descriptor: *mut __Cr_function_8eaa9<*mut Zone, *mut CallDescriptor>,
         code_kind: CodeKind,
         name: *const i8,
         profile_data: *const ProfileDataFromFile,
@@ -6039,8 +6174,11 @@ impl CodeAssemblerCompilationJob {
             compilation_job_state::kReadyToPrepare,
         );
         *(this as *mut *const rt::Table) = &raw const CodeAssemblerCompilationJob_VTABLE.0.0.slots as *const rt::Table;
-        (*this).generator_ = __Cr_function_fn_915f7::new(generator);
-        (*this).installer_ = __Cr_function_fn_101aa::new(installer);
+        (*this).generator_ =
+            __Cr_function_703b7::<*const __policy_storage, *mut CodeAssemblerState>::__Cr_new_function_fn_ref_8ca9c(
+                generator,
+            );
+        (*this).installer_ = __Cr_function_fn_101aa::__Cr_new_function_fn_ref_bbfc4(installer);
         (*this).profile_data_ = profile_data;
         (*this).initial_graph_hash_ = 0;
         Zone::ctor(&raw mut (*this).zone_, Isolate::allocator(isolate), c"CodeAssemblerCompilationJob".as_ptr());
@@ -6049,7 +6187,10 @@ impl CodeAssemblerCompilationJob {
             &raw mut (*this).code_assembler_state_,
             isolate,
             &raw mut (*this).zone_,
-            __Cr_function_fn_c1780::call(get_call_descriptor, &raw mut (*this).zone_),
+            __Cr_function_8eaa9::<*mut Zone, *mut CallDescriptor>::__Cr_call_T_const_a7ced(
+                get_call_descriptor,
+                &raw mut (*this).zone_,
+            ),
             code_kind,
             name,
             builtin,
@@ -6057,13 +6198,14 @@ impl CodeAssemblerCompilationJob {
         (*this).assembler_options_ = *assembler_options;
         OptimizedCompilationInfo::ctor(
             &raw mut (*this).compilation_info_,
-            string_view::__Cr_new_i8_ptr_1bb49(name),
+            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(name),
             &raw mut (*this).zone_,
             code_kind,
             builtin::NoBuiltinId,
         );
-        (*this).node_origins_ = optional_NodeOriginTable::new();
-        (*this).jump_opt_ = unique_ptr_JumpOptimizationInfo::new_ce8c(if Self::ShouldOptimizeJumps(isolate) {
+        (*this).node_origins_ =
+            __Cr_optional_695cf::<NodeOriginTable, __optional_move_base_NodeOriginTable_0>::__Cr_new_5e35f();
+        (*this).jump_opt_ = unique_ptr_JumpOptimizationInfo::new_165(if Self::ShouldOptimizeJumps(isolate) {
             let p_1 = rt::operator_new(size_of::<JumpOptimizationInfo>()) as *mut JumpOptimizationInfo;
             *p_1 = rt::zeroed!(JumpOptimizationInfo);
             JumpOptimizationInfo::ctor(p_1);
@@ -6071,7 +6213,7 @@ impl CodeAssemblerCompilationJob {
         } else {
             std::ptr::null_mut::<JumpOptimizationInfo>()
         });
-        (*this).pipeline_statistics_ = unique_ptr_TurbofanPipelineStatistics::new_34a8();
+        (*this).pipeline_statistics_ = unique_ptr_TurbofanPipelineStatistics::new_157();
         (*this).finalize_order_ = finalize_order;
         if FlagValues::torque_dwarf.to_bool() {
             OptimizedCompilationInfo::set_source_positions(&raw mut (*this).compilation_info_);
@@ -6092,7 +6234,7 @@ impl CodeAssemblerCompilationJob {
             // Work around that the PersistentHandlesScope inside CompilationHandleScope
             // requires there to be at least one handle.
             let _handle_scope = rt::scoped(HandleScope::new(isolate));
-            DirectHandle_Object::new_Tagged_Object_Isolate_ptr(
+            DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
                 Tagged_Object::new_TaggedImpl_1_usize(
                     ReadOnlyRoots::new(Isolate::heap(isolate)).empty_string().base.base.base,
                 ),
@@ -6101,9 +6243,12 @@ impl CodeAssemblerCompilationJob {
             rt::local!(compilation_scope, CompilationHandleScope);
             CompilationHandleScope::ctor(compilation_scope, isolate, &raw mut (*this).compilation_info_);
             let _compilation_scope = rt::guard(compilation_scope);
-            __Cr_function_fn_915f7::call(&raw const (*this).generator_, &raw mut (*this).code_assembler_state_);
+            __Cr_function_703b7::<*const __policy_storage, *mut CodeAssemblerState>::__Cr_call_T_const_fdabb(
+                &raw const (*this).generator_,
+                &raw mut (*this).code_assembler_state_,
+            );
         }
-        optional_NodeOriginTable::emplace_TFGraph_ptr_0(
+        __Cr_optional_695cf::<NodeOriginTable, __optional_move_base_NodeOriginTable_0>::emplace_TFGraph_ptr_0(
             &raw mut (*this).node_origins_,
             &mut RawMachineAssembler::ExportForOptimization(Self::raw_assembler(this)),
         );
@@ -6111,7 +6256,7 @@ impl CodeAssemblerCompilationJob {
             this as *mut CodeAssemblerTurboshaftCompilationJob,
             isolate,
         );
-        let data: *mut TFPipelineData = (*pipeline).data();
+        let data = (*pipeline).data();
         let _pipeline_scope = rt::scoped(PipelineJobScope::new_TFPipelineData_ptr(
             data,
             Counters::runtime_call_stats(Isolate::counters(isolate)),
@@ -6124,7 +6269,10 @@ impl CodeAssemblerCompilationJob {
                 Isolate::GetTurboStatistics(isolate),
                 &raw mut (*this).zone_stats_,
             );
-            unique_ptr_TurbofanPipelineStatistics::reset(&raw mut (*this).pipeline_statistics_, p_1);
+            unique_ptr_TurbofanPipelineStatistics::reset_TurbofanPipelineStatistics_ptr(
+                &raw mut (*this).pipeline_statistics_,
+                p_1,
+            );
         }
         let debug_name = (*this).code_assembler_state_.name_;
         if OptimizedCompilationInfo::trace_turbo_json(&raw const (*this).compilation_info_)
@@ -6158,9 +6306,9 @@ impl CodeAssemblerCompilationJob {
                     json_of as *mut ostream,
                     -1,
                     OptimizedCompilationInfo::GetDebugName(&raw const (*this).compilation_info_),
-                    DirectHandle_Script::new(),
+                    DirectHandle::<Script>::new(),
                     isolate,
-                    DirectHandle_SharedFunctionInfo::new(),
+                    DirectHandle::<SharedFunctionInfo>::new(),
                     false,
                 );
                 op_shl_char_traits_i8_i8_ptr(json_of as *mut ostream, c",\n\"phases\":[".as_ptr());
@@ -6190,15 +6338,15 @@ impl CodeAssemblerCompilationJob {
     pub unsafe fn FinalizeJobImpl(this: *mut Self, isolate: *mut Isolate) -> CompilationJob_Status {
         let mut scope = HandleScope::new(isolate);
         let _scope = rt::guard(&raw mut scope);
-        let code: Handle_Code = CodeAssemblerTurboshaftCompilationJob::FinalizeCode(
+        let code: Handle<Code> = CodeAssemblerTurboshaftCompilationJob::FinalizeCode(
             this as *mut CodeAssemblerTurboshaftCompilationJob,
             isolate,
         );
         (*this).code_assembler_state_.code_generated_ = true;
-        __Cr_function_fn_101aa::call(
+        __Cr_function_fn_101aa::__Cr_call_T_T_const_a418d(
             &raw const (*this).installer_,
             OptimizedCompilationInfo::builtin(&raw const (*this).compilation_info_),
-            HandleScope::CloseAndEscape_Code_Handle(&raw mut scope, code),
+            HandleScope::internal_CloseAndEscape_T_254_d0f9d::<Code>(&raw mut scope, code),
         );
         CompilationJob::SUCCEEDED
     }
@@ -6212,11 +6360,11 @@ pub struct TurboshaftAssemblerBuiltinCompilationJob {
     pub base: TurbofanCompilationJob,
     pub generator_: __Cr_function_fn_a4d7b,
     pub installer_: __Cr_function_fn_101aa,
-    pub call_descriptor_builder_: __Cr_function_fn_c1780,
+    pub call_descriptor_builder_: __Cr_function_8eaa9<*mut Zone, *mut CallDescriptor>,
     pub bytecode_handler_data_: BytecodeHandlerData,
     pub name_: *const i8,
     pub zone_stats_: ZoneStats,
-    pub zone_: ZoneWithName_builtin_compilation_zone,
+    pub zone_: ZoneWithName,
     pub compilation_info_: OptimizedCompilationInfo,
     pub data_: PipelineData,
     pub assembler_options_: AssemblerOptions,
@@ -6266,15 +6414,17 @@ pub static TurboshaftAssemblerBuiltinCompilationJob_VTABLE: rt::Const<(
 impl TurboshaftAssemblerBuiltinCompilationJob {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        unique_ptr_TurbofanPipelineStatistics::dtor(&raw mut (*this).pipeline_statistics_);
-        unique_ptr_JumpOptimizationInfo::dtor(&raw mut (*this).jump_opt_);
+        unique_ptr_TurbofanPipelineStatistics::__Cr_dtor_cffd1(&raw mut (*this).pipeline_statistics_);
+        unique_ptr_JumpOptimizationInfo::__Cr_dtor_1222d(&raw mut (*this).jump_opt_);
         PipelineData::dtor(&raw mut (*this).data_);
         OptimizedCompilationInfo::dtor(&raw mut (*this).compilation_info_);
-        ZoneWithName_builtin_compilation_zone::dtor(&raw mut (*this).zone_);
+        ZoneWithName::dtor(&raw mut (*this).zone_);
         ZoneStats::dtor(&raw mut (*this).zone_stats_);
-        __Cr_function_fn_c1780::dtor(&raw mut (*this).call_descriptor_builder_);
-        __Cr_function_fn_101aa::dtor(&raw mut (*this).installer_);
-        __Cr_function_fn_a4d7b::dtor(&raw mut (*this).generator_);
+        __Cr_function_8eaa9::<*mut Zone, *mut CallDescriptor>::__Cr_dtor_a0b5a(
+            &raw mut (*this).call_descriptor_builder_,
+        );
+        __Cr_function_fn_101aa::__Cr_dtor_49a6a(&raw mut (*this).installer_);
+        __Cr_function_fn_a4d7b::__Cr_dtor_78010(&raw mut (*this).generator_);
         TurbofanCompilationJob::dtor(this as *mut TurbofanCompilationJob);
     }
 
@@ -6288,7 +6438,7 @@ impl TurboshaftAssemblerBuiltinCompilationJob {
         generator: *mut __Cr_function_fn_a4d7b,
         installer: *mut __Cr_function_fn_101aa,
         assembler_options: *const AssemblerOptions,
-        call_descriptor_builder: *mut __Cr_function_fn_c1780,
+        call_descriptor_builder: *mut __Cr_function_8eaa9<*mut Zone, *mut CallDescriptor>,
         code_kind: CodeKind,
         name: *const i8,
         bytecode_handler_data: BytecodeHandlerData,
@@ -6305,21 +6455,21 @@ impl TurboshaftAssemblerBuiltinCompilationJob {
         );
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftAssemblerBuiltinCompilationJob_VTABLE.0.0.slots as *const rt::Table;
-        (*this).generator_ = __Cr_function_fn_a4d7b::new(generator);
-        (*this).installer_ = __Cr_function_fn_101aa::new(installer);
-        (*this).call_descriptor_builder_ = __Cr_function_fn_c1780::new(call_descriptor_builder);
+        (*this).generator_ = __Cr_function_fn_a4d7b::__Cr_new_function_fn_ref_98821(generator);
+        (*this).installer_ = __Cr_function_fn_101aa::__Cr_new_function_fn_ref_bbfc4(installer);
+        (*this).call_descriptor_builder_ =
+            __Cr_function_8eaa9::<*mut Zone, *mut CallDescriptor>::__Cr_new_function_fn_ref_ed6b6(
+                call_descriptor_builder,
+            );
         (*this).bytecode_handler_data_ = bytecode_handler_data;
         (*this).name_ = name;
         ZoneStats::ctor(&raw mut (*this).zone_stats_, Isolate::allocator(isolate));
-        (*this).zone_ = ZoneWithName_builtin_compilation_zone::new(
-            &raw mut (*this).zone_stats_,
-            kBuiltinCompilationZoneName.p() as *const i8,
-            false,
-        );
+        (*this).zone_ =
+            ZoneWithName::new(&raw mut (*this).zone_stats_, kBuiltinCompilationZoneName.p() as *const i8, false);
         OptimizedCompilationInfo::ctor(
             &raw mut (*this).compilation_info_,
-            string_view::__Cr_new_i8_ptr_1bb49(name),
-            ZoneWithName_builtin_compilation_zone::to_Zone_ptr(&raw mut (*this).zone_),
+            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(name),
+            ZoneWithName::to_Zone_ptr(&raw mut (*this).zone_),
             code_kind,
             builtin::NoBuiltinId,
         );
@@ -6335,7 +6485,7 @@ impl TurboshaftAssemblerBuiltinCompilationJob {
         (*this).assembler_options_ = AssemblerOptions::new();
         (*this).profile_data_ = std::ptr::null::<ProfileDataFromFile>();
         (*this).initial_graph_hash_ = 0;
-        (*this).jump_opt_ = unique_ptr_JumpOptimizationInfo::new_ce8c(if Self::ShouldOptimizeJumps(this, isolate) {
+        (*this).jump_opt_ = unique_ptr_JumpOptimizationInfo::new_165(if Self::ShouldOptimizeJumps(this, isolate) {
             let p_1 = rt::operator_new(size_of::<JumpOptimizationInfo>()) as *mut JumpOptimizationInfo;
             *p_1 = rt::zeroed!(JumpOptimizationInfo);
             JumpOptimizationInfo::ctor(p_1);
@@ -6343,22 +6493,22 @@ impl TurboshaftAssemblerBuiltinCompilationJob {
         } else {
             std::ptr::null_mut::<JumpOptimizationInfo>()
         });
-        (*this).pipeline_statistics_ = unique_ptr_TurbofanPipelineStatistics::new_34a8();
+        (*this).pipeline_statistics_ = unique_ptr_TurbofanPipelineStatistics::new_157();
         (*this).finalize_order_ = finalize_order;
         OptimizedCompilationInfo::set_builtin(&raw mut (*this).compilation_info_, builtin);
     }
 
     pub unsafe fn PrepareJobImpl(this: *mut Self, isolate: *mut Isolate) -> CompilationJob_Status {
-        let call_descriptor = __Cr_function_fn_c1780::call(
+        let call_descriptor = __Cr_function_8eaa9::<*mut Zone, *mut CallDescriptor>::__Cr_call_T_const_a7ced(
             &raw const (*this).call_descriptor_builder_,
-            ZoneWithName_builtin_compilation_zone::to_Zone_ptr(&raw mut (*this).zone_),
+            ZoneWithName::to_Zone_ptr(&raw mut (*this).zone_),
         );
         let linkage = Linkage::new(call_descriptor);
         {
             // Work around that the PersistentHandlesScope inside CompilationHandleScope
             // requires there to be at least one handle.
             let _handle_scope = rt::scoped(HandleScope::new(isolate));
-            DirectHandle_Object::new_Tagged_Object_Isolate_ptr(
+            DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
                 Tagged_Object::new_TaggedImpl_1_usize(
                     ReadOnlyRoots::new(Isolate::heap(isolate)).empty_string().base.base.base,
                 ),
@@ -6370,22 +6520,21 @@ impl TurboshaftAssemblerBuiltinCompilationJob {
             PipelineData::InitializeBuiltinComponent(
                 &raw mut (*this).data_,
                 call_descriptor,
-                optional_BytecodeHandlerData::new_BytecodeHandlerData_0((*this).bytecode_handler_data_),
+                __Cr_optional_15d95::<BytecodeHandlerData>::__Cr_new_T_389_124fd((*this).bytecode_handler_data_),
             );
             PipelineData::InitializeGraphComponent(
                 &raw mut (*this).data_,
                 std::ptr::null_mut::<SourcePositionTable>(),
                 graph_origin::kPureTurboshaft,
             );
-            let mut temp_zone =
-                ZoneWithName_temp_zone::new(&raw mut (*this).zone_stats_, kTempZoneName.p() as *const i8, false);
+            let mut temp_zone = ZoneWithName::new(&raw mut (*this).zone_stats_, kTempZoneName.p() as *const i8, false);
             let _temp_zone = rt::guard(&raw mut temp_zone);
             __Cr_function_fn_a4d7b::call(
                 &raw const (*this).generator_,
                 &raw mut (*this).data_,
                 isolate,
                 PipelineData::graph(&raw const (*this).data_),
-                ZoneWithName_temp_zone::to_Zone_ptr(&raw mut temp_zone),
+                ZoneWithName::to_Zone_ptr(&raw mut temp_zone),
             );
         }
         let _pipeline_scope = rt::scoped(PipelineJobScope::new(
@@ -6400,7 +6549,10 @@ impl TurboshaftAssemblerBuiltinCompilationJob {
                 Isolate::GetTurboStatistics(isolate),
                 &raw mut (*this).zone_stats_,
             );
-            unique_ptr_TurbofanPipelineStatistics::reset(&raw mut (*this).pipeline_statistics_, p_1);
+            unique_ptr_TurbofanPipelineStatistics::reset_TurbofanPipelineStatistics_ptr(
+                &raw mut (*this).pipeline_statistics_,
+                p_1,
+            );
         }
         let mut turboshaft_pipeline = BuiltinPipeline::new(&raw mut (*this).data_, &raw const linkage);
         let _turboshaft_pipeline = rt::guard(&raw mut turboshaft_pipeline);
@@ -6435,20 +6587,20 @@ impl TurboshaftAssemblerBuiltinCompilationJob {
                     json_of as *mut ostream,
                     -1,
                     OptimizedCompilationInfo::GetDebugName(&raw const (*this).compilation_info_),
-                    DirectHandle_Script::new(),
+                    DirectHandle::<Script>::new(),
                     isolate,
-                    DirectHandle_SharedFunctionInfo::new(),
+                    DirectHandle::<SharedFunctionInfo>::new(),
                     false,
                 );
                 op_shl_char_traits_i8_i8_ptr(json_of as *mut ostream, c",\n\"phases\":[".as_ptr());
             }
             rt::local!(name_buffer, string);
-            string::ctor_0(name_buffer, c"TSA: ".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(name_buffer, c"TSA: ".as_ptr(), rt::zeroed!(allocator<i8>));
             let _name_buffer = rt::guard(name_buffer);
             string::op_add_assign_i8_ptr(name_buffer, (*this).name_);
             crate::src::compiler::turboshaft::pipelines::Pipeline::PrintGraph(
                 &raw mut turboshaft_pipeline.base,
-                string::c_str(name_buffer),
+                string::__Cr_c_str_const_e0295(name_buffer),
             );
         }
         // Validate pgo profile.
@@ -6477,7 +6629,7 @@ impl TurboshaftAssemblerBuiltinCompilationJob {
             crate::src::compiler::turboshaft::pipelines::Pipeline::GenerateCode_Linkage_ptr(
                 &raw mut pipeline.base,
                 &raw mut linkage,
-                shared_ptr_OsrHelper::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+                shared_ptr::<OsrHelper, *mut OsrHelper>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>()),
                 (*this).jump_opt_.get(),
                 (*this).profile_data_,
                 (*this).initial_graph_hash_
@@ -6492,10 +6644,10 @@ impl TurboshaftAssemblerBuiltinCompilationJob {
         let mut scope = HandleScope::new(isolate);
         let _scope = rt::guard(&raw mut scope);
         let code = Self::FinalizeCode(this, isolate);
-        __Cr_function_fn_101aa::call(
+        __Cr_function_fn_101aa::__Cr_call_T_T_const_a418d(
             &raw const (*this).installer_,
             OptimizedCompilationInfo::builtin(&raw const (*this).compilation_info_),
-            HandleScope::CloseAndEscape_Code_Handle(&raw mut scope, code),
+            HandleScope::internal_CloseAndEscape_T_254_d0f9d::<Code>(&raw mut scope, code),
         );
         CompilationJob::SUCCEEDED
     }
@@ -6508,7 +6660,7 @@ impl TurboshaftAssemblerBuiltinCompilationJob {
             && (*v8_flags.p()).dump_builtins_hashes_to_file.to_i8_ptr().is_null()
     }
 
-    pub unsafe fn FinalizeCode(this: *mut Self, isolate: *mut Isolate) -> Handle_Code {
+    pub unsafe fn FinalizeCode(this: *mut Self, isolate: *mut Isolate) -> Handle<Code> {
         let _scope = rt::scoped(PipelineJobScope::new(
             &raw mut (*this).data_,
             Counters::runtime_call_stats(Isolate::counters(isolate)),
@@ -6516,8 +6668,8 @@ impl TurboshaftAssemblerBuiltinCompilationJob {
         let mut turboshaft_pipeline =
             crate::src::compiler::turboshaft::pipelines::Pipeline::new(&raw mut (*this).data_, kNoLinkage);
         let _turboshaft_pipeline = rt::guard(&raw mut turboshaft_pipeline);
-        rt::local!(tracing_scope, ContextualVariable_Tracing_Tracing_Scope);
-        ContextualVariable_Tracing_Tracing_Scope::ctor_OptimizedCompilationInfo_ptr(
+        rt::local!(tracing_scope, ContextualVariable_Scope<Tracing, Tracing>);
+        ContextualVariable_Scope::<Tracing, Tracing>::ctor_OptimizedCompilationInfo_ptr(
             tracing_scope,
             &raw mut (*this).compilation_info_,
         );
@@ -6532,8 +6684,9 @@ impl TurboshaftAssemblerBuiltinCompilationJob {
 pub struct CodeAssemblerTurboshaftCompilationJob {
     pub base: CodeAssemblerCompilationJob,
     // Initialized after CSA generates the graph in PrepareJobImpl.
-    pub pipeline_: optional_TFDataAndPipeline,
-    pub turboshaft_data_: optional_PipelineData,
+    pub pipeline_:
+        __Cr_optional_695cf<CodeAssemblerCompilationJob_TFDataAndPipeline, __optional_move_base_TFDataAndPipeline_0>,
+    pub turboshaft_data_: __Cr_optional_695cf<PipelineData, __optional_move_base_PipelineData_0>,
 }
 
 #[repr(C)]
@@ -6550,7 +6703,7 @@ pub struct CodeAssemblerTurboshaftCompilationJob_vtable {
     pub FinalizeJobImpl: unsafe fn(*mut CodeAssemblerTurboshaftCompilationJob, *mut Isolate) -> CompilationJob_Status,
     pub FinalizeOrder: unsafe fn(*const CodeAssemblerTurboshaftCompilationJob) -> i32,
     pub EmplacePipeline: unsafe fn(*mut CodeAssemblerTurboshaftCompilationJob, *mut Isolate) -> *mut PipelineImpl,
-    pub FinalizeCode: unsafe fn(*mut CodeAssemblerTurboshaftCompilationJob, *mut Isolate) -> Handle_Code,
+    pub FinalizeCode: unsafe fn(*mut CodeAssemblerTurboshaftCompilationJob, *mut Isolate) -> Handle<Code>,
 }
 
 pub static CodeAssemblerTurboshaftCompilationJob_VTABLE: rt::Const<(
@@ -6585,10 +6738,10 @@ impl CodeAssemblerTurboshaftCompilationJob {
         this: *mut Self,
         p1: *mut Isolate,
         p2: Builtin,
-        p3: *mut __Cr_function_fn_915f7,
+        p3: *mut __Cr_function_703b7<*const __policy_storage, *mut CodeAssemblerState>,
         p4: *mut __Cr_function_fn_101aa,
         p5: *const AssemblerOptions,
-        p6: *mut __Cr_function_fn_c1780,
+        p6: *mut __Cr_function_8eaa9<*mut Zone, *mut CallDescriptor>,
         p7: CodeKind,
         p8: *const i8,
         p9: *const ProfileDataFromFile,
@@ -6609,34 +6762,54 @@ impl CodeAssemblerTurboshaftCompilationJob {
         );
         *(this as *mut *const rt::Table) =
             &raw const CodeAssemblerTurboshaftCompilationJob_VTABLE.0.0.slots as *const rt::Table;
-        optional_TFDataAndPipeline::ctor(&raw mut (*this).pipeline_);
-        optional_PipelineData::ctor(&raw mut (*this).turboshaft_data_);
+        __Cr_optional_695cf::<CodeAssemblerCompilationJob_TFDataAndPipeline, __optional_move_base_TFDataAndPipeline_0>::ctor(&raw mut (*this).pipeline_);
+        __Cr_optional_695cf::<PipelineData, __optional_move_base_PipelineData_0>::ctor(
+            &raw mut (*this).turboshaft_data_,
+        );
     }
 
     pub unsafe fn dtor(this: *mut Self) {
-        optional_PipelineData::dtor(&raw mut (*this).turboshaft_data_);
-        optional_TFDataAndPipeline::dtor(&raw mut (*this).pipeline_);
+        __Cr_optional_695cf::<PipelineData, __optional_move_base_PipelineData_0>::__Cr_dtor_ff6c3(
+            &raw mut (*this).turboshaft_data_,
+        );
+        __Cr_optional_695cf::<CodeAssemblerCompilationJob_TFDataAndPipeline, __optional_move_base_TFDataAndPipeline_0>::__Cr_dtor_e6a1d(&raw mut (*this).pipeline_);
         CodeAssemblerCompilationJob::dtor(this as *mut CodeAssemblerCompilationJob);
     }
 
     pub unsafe fn EmplacePipeline(this: *mut Self, mut isolate: *mut Isolate) -> *mut PipelineImpl {
-        optional_TFDataAndPipeline::emplace_6150(&raw mut (*this).pipeline_, &mut { this });
-        optional_PipelineData::emplace_ZoneStats_ptr_4c2c(
+        __Cr_optional_695cf::<CodeAssemblerCompilationJob_TFDataAndPipeline, __optional_move_base_TFDataAndPipeline_0>::emplace_6150(&raw mut (*this).pipeline_, &mut { this });
+        __Cr_optional_695cf::<PipelineData, __optional_move_base_PipelineData_0>::emplace_ZoneStats_ptr_4c2c(
             &raw mut (*this).turboshaft_data_,
             &mut TFPipelineData::zone_stats(
-                &raw const (*optional_TFDataAndPipeline::op_arrow(&raw mut (*this).pipeline_)).data,
+                &raw const (*__Cr_optional_695cf::<
+                    CodeAssemblerCompilationJob_TFDataAndPipeline,
+                    __optional_move_base_TFDataAndPipeline_0,
+                >::__Cr_op_arrow_f3827(&raw mut (*this).pipeline_))
+                .data,
             ),
             &mut turboshaft_pipeline_kind::kCSA,
             &raw mut isolate,
             &mut TFPipelineData::info(
-                &raw const (*optional_TFDataAndPipeline::op_arrow(&raw mut (*this).pipeline_)).data,
+                &raw const (*__Cr_optional_695cf::<
+                    CodeAssemblerCompilationJob_TFDataAndPipeline,
+                    __optional_move_base_TFDataAndPipeline_0,
+                >::__Cr_op_arrow_f3827(&raw mut (*this).pipeline_))
+                .data,
             ),
             &raw mut (*this).base.assembler_options_,
             &mut TFPipelineData::start_source_position(
-                &raw const (*optional_TFDataAndPipeline::op_arrow(&raw mut (*this).pipeline_)).data,
+                &raw const (*__Cr_optional_695cf::<
+                    CodeAssemblerCompilationJob_TFDataAndPipeline,
+                    __optional_move_base_TFDataAndPipeline_0,
+                >::__Cr_op_arrow_f3827(&raw mut (*this).pipeline_))
+                .data,
             ),
         );
-        &raw mut (*optional_TFDataAndPipeline::op_arrow(&raw mut (*this).pipeline_)).pipeline
+        &raw mut (*__Cr_optional_695cf::<
+            CodeAssemblerCompilationJob_TFDataAndPipeline,
+            __optional_move_base_TFDataAndPipeline_0,
+        >::__Cr_op_arrow_f3827(&raw mut (*this).pipeline_))
+        .pipeline
     }
 
     pub unsafe fn ExecuteJobImpl(
@@ -6645,7 +6818,11 @@ impl CodeAssemblerTurboshaftCompilationJob {
         local_isolate: *mut LocalIsolate,
     ) -> CompilationJob_Status {
         if !PipelineImpl::ComputeScheduledGraph(
-            &raw mut (*optional_TFDataAndPipeline::op_arrow(&raw mut (*this).pipeline_)).pipeline,
+            &raw mut (*__Cr_optional_695cf::<
+                CodeAssemblerCompilationJob_TFDataAndPipeline,
+                __optional_move_base_TFDataAndPipeline_0,
+            >::__Cr_op_arrow_f3827(&raw mut (*this).pipeline_))
+            .pipeline,
         ) {
             return CompilationJob::FAILED;
         }
@@ -6653,13 +6830,21 @@ impl CodeAssemblerTurboshaftCompilationJob {
             this as *mut CodeAssemblerCompilationJob,
         ));
         let mut linkage = Linkage::new(call_descriptor);
-        let mut turboshaft_pipeline =
-            BuiltinPipeline::new(optional_PipelineData::value(&raw mut (*this).turboshaft_data_), &raw const linkage);
+        let mut turboshaft_pipeline = BuiltinPipeline::new(
+            __Cr_optional_695cf::<PipelineData, __optional_move_base_PipelineData_0>::__Cr_value_cbd4b(
+                &raw mut (*this).turboshaft_data_,
+            ),
+            &raw const linkage,
+        );
         let _turboshaft_pipeline = rt::guard(&raw mut turboshaft_pipeline);
         rt::check!(
             crate::src::compiler::turboshaft::pipelines::Pipeline::CreateGraphFromTurbofan(
                 &raw mut turboshaft_pipeline.base,
-                &raw mut (*optional_TFDataAndPipeline::op_arrow(&raw mut (*this).pipeline_)).data,
+                &raw mut (*__Cr_optional_695cf::<
+                    CodeAssemblerCompilationJob_TFDataAndPipeline,
+                    __optional_move_base_TFDataAndPipeline_0,
+                >::__Cr_op_arrow_f3827(&raw mut (*this).pipeline_))
+                .data,
                 &raw mut linkage
             ),
             V8_Fatal,
@@ -6667,9 +6852,13 @@ impl CodeAssemblerTurboshaftCompilationJob {
         );
         BuiltinPipeline::OptimizeBuiltin(&raw mut turboshaft_pipeline);
         rt::check!(
-            op_eq_OsrHelper(
+            __Cr_op_eq_T_mutrtcvoid_1005_5d793::<OsrHelper>(
                 rt::scoped(TFPipelineData::osr_helper_ptr(
-                    &raw const (*optional_TFDataAndPipeline::op_arrow(&raw mut (*this).pipeline_)).data
+                    &raw const (*__Cr_optional_695cf::<
+                        CodeAssemblerCompilationJob_TFDataAndPipeline,
+                        __optional_move_base_TFDataAndPipeline_0,
+                    >::__Cr_op_arrow_f3827(&raw mut (*this).pipeline_))
+                    .data
                 ))
                 .0,
                 std::ptr::null_mut::<rt::c_void>()
@@ -6677,24 +6866,36 @@ impl CodeAssemblerTurboshaftCompilationJob {
             V8_Fatal,
             c"(pipeline_->data.osr_helper_ptr()) == nullptr"
         );
-        rt::check!(crate::src::compiler::turboshaft::pipelines::Pipeline::GenerateCode_Linkage_ptr(&raw mut turboshaft_pipeline.base, &raw mut linkage, TFPipelineData::osr_helper_ptr(&raw const (*optional_TFDataAndPipeline::op_arrow(&raw mut (*this).pipeline_)).data), (*this).base.jump_opt_.get(), (*this).base.profile_data_, (*this).base.initial_graph_hash_), V8_Fatal, c"turboshaft_pipeline.GenerateCode( &linkage, pipeline_->data.osr_helper_ptr(), jump_opt_.get(), profile_data_, initial_graph_hash_)");
+        rt::check!(crate::src::compiler::turboshaft::pipelines::Pipeline::GenerateCode_Linkage_ptr(&raw mut turboshaft_pipeline.base, &raw mut linkage, TFPipelineData::osr_helper_ptr(&raw const (*__Cr_optional_695cf::<CodeAssemblerCompilationJob_TFDataAndPipeline, __optional_move_base_TFDataAndPipeline_0>::__Cr_op_arrow_f3827(&raw mut (*this).pipeline_)).data), (*this).base.jump_opt_.get(), (*this).base.profile_data_, (*this).base.initial_graph_hash_), V8_Fatal, c"turboshaft_pipeline.GenerateCode( &linkage, pipeline_->data.osr_helper_ptr(), jump_opt_.get(), profile_data_, initial_graph_hash_)");
         CompilationJob::SUCCEEDED
     }
 
-    pub unsafe fn FinalizeCode(this: *mut Self, isolate: *mut Isolate) -> Handle_Code {
+    pub unsafe fn FinalizeCode(this: *mut Self, isolate: *mut Isolate) -> Handle<Code> {
         let _scope = rt::scoped(PipelineJobScope::new_TFPipelineData_ptr(
-            &raw mut (*optional_TFDataAndPipeline::op_arrow(&raw mut (*this).pipeline_)).data,
+            &raw mut (*__Cr_optional_695cf::<
+                CodeAssemblerCompilationJob_TFDataAndPipeline,
+                __optional_move_base_TFDataAndPipeline_0,
+            >::__Cr_op_arrow_f3827(&raw mut (*this).pipeline_))
+            .data,
             Counters::runtime_call_stats(Isolate::counters(isolate)),
         ));
         let mut turboshaft_pipeline = crate::src::compiler::turboshaft::pipelines::Pipeline::new(
-            optional_PipelineData::value(&raw mut (*this).turboshaft_data_),
+            __Cr_optional_695cf::<PipelineData, __optional_move_base_PipelineData_0>::__Cr_value_cbd4b(
+                &raw mut (*this).turboshaft_data_,
+            ),
             kNoLinkage,
         );
         let _turboshaft_pipeline = rt::guard(&raw mut turboshaft_pipeline);
-        rt::local!(tracing_scope, ContextualVariable_Tracing_Tracing_Scope);
-        ContextualVariable_Tracing_Tracing_Scope::ctor_OptimizedCompilationInfo_ptr(
+        rt::local!(tracing_scope, ContextualVariable_Scope<Tracing, Tracing>);
+        ContextualVariable_Scope::<Tracing, Tracing>::ctor_OptimizedCompilationInfo_ptr(
             tracing_scope,
-            TFPipelineData::info(&raw const (*optional_TFDataAndPipeline::op_arrow(&raw mut (*this).pipeline_)).data),
+            TFPipelineData::info(
+                &raw const (*__Cr_optional_695cf::<
+                    CodeAssemblerCompilationJob_TFDataAndPipeline,
+                    __optional_move_base_TFDataAndPipeline_0,
+                >::__Cr_op_arrow_f3827(&raw mut (*this).pipeline_))
+                .data,
+            ),
         );
         let _tracing_scope = rt::guard(tracing_scope);
         crate::src::compiler::turboshaft::pipelines::Pipeline::FinalizeCode(&raw mut turboshaft_pipeline, true)
@@ -6707,7 +6908,7 @@ impl Pipeline {
     pub unsafe fn NewCSLinkageCodeStubBuiltinCompilationJob(
         isolate: *mut Isolate,
         builtin: Builtin,
-        generator: *mut __Cr_function_fn_915f7,
+        generator: *mut __Cr_function_703b7<*const __policy_storage, *mut CodeAssemblerState>,
         installer: *mut __Cr_function_fn_101aa,
         assembler_options: *const AssemblerOptions,
         interface_descriptor: CallDescriptors_Key,
@@ -6717,7 +6918,7 @@ impl Pipeline {
     ) -> unique_ptr_TurbofanCompilationJob {
         let mut get_call_descriptor =
             Pipeline_NewCSLinkageCodeStubBuiltinCompilationJob_Lambda { interface_descriptor };
-        unique_ptr_TurbofanCompilationJob::new_5657(
+        unique_ptr_TurbofanCompilationJob::__Cr_new_T_192_5224d::<CodeAssemblerTurboshaftCompilationJob>(
             &mut rt::scoped(make_unique_77d7(
                 isolate,
                 builtin,
@@ -6749,8 +6950,8 @@ impl Pipeline_NewCSLinkageCodeStubBuiltinCompilationJob_Lambda {
             zone,
             &raw const descriptor,
             descriptor.GetStackParameterCount(),
-            base_Flags_Flag_u32_e813d::new_Flag(CallDescriptor::kNoFlags),
-            Flags_Property_u8::new_Property(Operator::kNoProperties),
+            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
             stub_call_mode::kCallCodeObject,
         )
     }
@@ -6761,7 +6962,7 @@ impl Pipeline {
     pub unsafe fn NewJSLinkageCodeStubBuiltinCompilationJob(
         isolate: *mut Isolate,
         builtin: Builtin,
-        generator: *mut __Cr_function_fn_915f7,
+        generator: *mut __Cr_function_703b7<*const __policy_storage, *mut CodeAssemblerState>,
         installer: *mut __Cr_function_fn_101aa,
         assembler_options: *const AssemblerOptions,
         argc: i32,
@@ -6770,7 +6971,7 @@ impl Pipeline {
         mut finalize_order: i32,
     ) -> unique_ptr_TurbofanCompilationJob {
         let mut get_call_descriptor = Pipeline_NewJSLinkageCodeStubBuiltinCompilationJob_Lambda { argc };
-        unique_ptr_TurbofanCompilationJob::new_5657(
+        unique_ptr_TurbofanCompilationJob::__Cr_new_T_192_5224d::<CodeAssemblerTurboshaftCompilationJob>(
             &mut rt::scoped(make_unique_ba0c(
                 isolate,
                 builtin,
@@ -6801,8 +7002,8 @@ impl Pipeline_NewJSLinkageCodeStubBuiltinCompilationJob_Lambda {
             zone,
             false,
             (*this).argc,
-            base_Flags_Flag_u32_e813d::new_Flag(CallDescriptor::kNoFlags),
-            Flags_Property_u8::new_Property(Operator::kNoProperties),
+            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
         )
     }
 }
@@ -6812,7 +7013,7 @@ impl Pipeline {
     pub unsafe fn NewBytecodeHandlerCompilationJob(
         isolate: *mut Isolate,
         builtin: Builtin,
-        generator: *mut __Cr_function_fn_915f7,
+        generator: *mut __Cr_function_703b7<*const __policy_storage, *mut CodeAssemblerState>,
         installer: *mut __Cr_function_fn_101aa,
         assembler_options: *const AssemblerOptions,
         mut name: *const i8,
@@ -6820,7 +7021,7 @@ impl Pipeline {
         mut finalize_order: i32,
     ) -> unique_ptr_TurbofanCompilationJob {
         let mut get_call_descriptor = Pipeline_NewBytecodeHandlerCompilationJob_Lambda { _empty: 0 };
-        unique_ptr_TurbofanCompilationJob::new_5657(
+        unique_ptr_TurbofanCompilationJob::__Cr_new_T_192_5224d::<CodeAssemblerTurboshaftCompilationJob>(
             &mut rt::scoped(make_unique_9fc2(
                 isolate,
                 builtin,
@@ -6851,9 +7052,9 @@ impl Pipeline_NewBytecodeHandlerCompilationJob_Lambda {
         Linkage::GetStubCallDescriptor(
             zone,
             &raw const descriptor.base.base,
-            StaticCallInterfaceDescriptor_InterpreterDispatchDescriptor::GetStackParameterCount(),
-            base_Flags_Flag_u32_e813d::new_Flag(CallDescriptor::kNoFlags),
-            Flags_Property_u8::new_Property(Operator::kNoProperties),
+            StaticCallInterfaceDescriptor::<InterpreterDispatchDescriptor>::internal_GetStackParameterCount_7f5a3(),
+            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
             stub_call_mode::kCallCodeObject,
         )
     }
@@ -6873,7 +7074,7 @@ impl Pipeline {
         mut finalize_order: i32,
     ) -> unique_ptr_TurbofanCompilationJob {
         let mut get_call_descriptor = Pipeline_NewBytecodeHandlerCompilationJobTSA_Lambda { _empty: 0 };
-        unique_ptr_TurbofanCompilationJob::new_1e88(
+        unique_ptr_TurbofanCompilationJob::__Cr_new_T_192_5224d::<TurboshaftAssemblerBuiltinCompilationJob>(
             &mut rt::scoped(make_unique_16fa(
                 isolate,
                 builtin,
@@ -6905,9 +7106,9 @@ impl Pipeline_NewBytecodeHandlerCompilationJobTSA_Lambda {
         Linkage::GetStubCallDescriptor(
             zone,
             &raw const descriptor.base.base,
-            StaticCallInterfaceDescriptor_InterpreterDispatchDescriptor::GetStackParameterCount(),
-            base_Flags_Flag_u32_e813d::new_Flag(CallDescriptor::kNoFlags),
-            Flags_Property_u8::new_Property(Operator::kNoProperties),
+            StaticCallInterfaceDescriptor::<InterpreterDispatchDescriptor>::internal_GetStackParameterCount_7f5a3(),
+            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
             stub_call_mode::kCallCodeObject,
         )
     }
@@ -6918,14 +7119,14 @@ impl CodeAssemblerCompilationJob {
     pub unsafe fn NewJobForTesting(
         isolate: *mut Isolate,
         builtin: Builtin,
-        generator: *mut __Cr_function_fn_915f7,
+        generator: *mut __Cr_function_703b7<*const __policy_storage, *mut CodeAssemblerState>,
         installer: *mut __Cr_function_fn_101aa,
-        get_call_descriptor: *mut __Cr_function_fn_c1780,
+        get_call_descriptor: *mut __Cr_function_8eaa9<*mut Zone, *mut CallDescriptor>,
         mut code_kind: CodeKind,
         mut name: *const i8,
     ) -> unique_ptr_CodeAssemblerCompilationJob {
         let mut assembler_options = AssemblerOptions::Default_(isolate);
-        unique_ptr_CodeAssemblerCompilationJob::new_68b6(
+        unique_ptr_CodeAssemblerCompilationJob::__Cr_new_T_192_5224d::<CodeAssemblerTurboshaftCompilationJob>(
             &mut rt::scoped(make_unique_1c52(
                 isolate,
                 builtin,
@@ -6950,14 +7151,14 @@ impl Pipeline {
         builtin: Builtin,
         debug_name: *const i8,
         mut profile_data: *const ProfileDataFromFile,
-    ) -> MaybeHandle_Code {
+    ) -> MaybeHandle<Code> {
         let isolate = PipelineData::isolate(turboshaft_data);
         let mut linkage = Linkage::new(call_descriptor);
         // Initialize JumpOptimizationInfo if required.
         rt::local!(jump_opt, JumpOptimizationInfo);
         JumpOptimizationInfo::ctor(jump_opt);
         let _jump_opt = rt::guard(jump_opt);
-        let should_optimize_jumps: bool = Isolate::serializer_enabled(isolate)
+        let should_optimize_jumps = Isolate::serializer_enabled(isolate)
             && (*v8_flags.p()).turbo_rewrite_far_jumps.to_bool()
             && !(*v8_flags.p()).turbo_profiling.to_bool()
             && (*v8_flags.p()).dump_builtins_hashes_to_file.to_i8_ptr().is_null();
@@ -6968,8 +7169,8 @@ impl Pipeline {
             Counters::runtime_call_stats(Isolate::counters(isolate)),
         ));
         let _pipeline_statistics =
-            rt::scoped(unique_ptr_TurbofanPipelineStatistics::new_6bd6(CreatePipelineStatistics(
-                DirectHandle_Script::new_Script(Handle_Script::null()),
+            rt::scoped(unique_ptr_TurbofanPipelineStatistics::new_165(CreatePipelineStatistics(
+                DirectHandle::<Script>::internal_new_T_674_f08ef(Handle::<Script>::null()),
                 PipelineData::info(turboshaft_data),
                 isolate,
                 PipelineData::zone_stats(turboshaft_data),
@@ -6979,12 +7180,12 @@ impl Pipeline {
         let info = PipelineData::info(turboshaft_data);
         if OptimizedCompilationInfo::trace_turbo_graph(info) || OptimizedCompilationInfo::trace_turbo_json(info) {
             rt::local!(name_buffer, string);
-            string::ctor_0(name_buffer, c"TSA: ".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(name_buffer, c"TSA: ".as_ptr(), rt::zeroed!(allocator<i8>));
             let _name_buffer = rt::guard(name_buffer);
             string::op_add_assign_i8_ptr(name_buffer, debug_name);
             crate::src::compiler::turboshaft::pipelines::Pipeline::PrintGraph(
                 &raw mut turboshaft_pipeline.base,
-                string::c_str(name_buffer),
+                string::__Cr_c_str_const_e0295(name_buffer),
             );
         }
         // Validate pgo profile.
@@ -6996,7 +7197,7 @@ impl Pipeline {
             crate::src::compiler::turboshaft::pipelines::Pipeline::GenerateCode_Linkage_ptr(
                 &raw mut turboshaft_pipeline.base,
                 &raw mut linkage,
-                shared_ptr_OsrHelper::new(),
+                shared_ptr::<OsrHelper, *mut OsrHelper>::__Cr_new_2f63b(),
                 jump_optimization_info,
                 profile_data,
                 initial_graph_hash
@@ -7011,7 +7212,7 @@ impl Pipeline {
         turboshaft_data: *mut PipelineData,
         call_descriptor: *mut CallDescriptor,
         debug_name: *const i8,
-    ) -> MaybeHandle_Code {
+    ) -> MaybeHandle<Code> {
         let isolate = PipelineData::isolate(turboshaft_data);
         let mut linkage = Linkage::new(call_descriptor);
         let _scope = rt::scoped(PipelineJobScope::new(
@@ -7019,8 +7220,8 @@ impl Pipeline {
             Counters::runtime_call_stats(Isolate::counters(isolate)),
         ));
         let _pipeline_statistics =
-            rt::scoped(unique_ptr_TurbofanPipelineStatistics::new_6bd6(CreatePipelineStatistics(
-                DirectHandle_Script::new_Script(Handle_Script::null()),
+            rt::scoped(unique_ptr_TurbofanPipelineStatistics::new_165(CreatePipelineStatistics(
+                DirectHandle::<Script>::internal_new_T_674_f08ef(Handle::<Script>::null()),
                 PipelineData::info(turboshaft_data),
                 isolate,
                 PipelineData::zone_stats(turboshaft_data),
@@ -7030,12 +7231,12 @@ impl Pipeline {
         let info = PipelineData::info(turboshaft_data);
         if OptimizedCompilationInfo::trace_turbo_graph(info) || OptimizedCompilationInfo::trace_turbo_json(info) {
             rt::local!(name_buffer, string);
-            string::ctor_0(name_buffer, c"Testing: ".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(name_buffer, c"Testing: ".as_ptr(), rt::zeroed!(allocator<i8>));
             let _name_buffer = rt::guard(name_buffer);
             string::op_add_assign_i8_ptr(name_buffer, debug_name);
             crate::src::compiler::turboshaft::pipelines::Pipeline::PrintGraph(
                 &raw mut turboshaft_pipeline.base,
-                string::c_str(name_buffer),
+                string::__Cr_c_str_const_e0295(name_buffer),
             );
         }
         BuiltinPipeline::OptimizeBuiltin(&raw mut turboshaft_pipeline);
@@ -7043,7 +7244,7 @@ impl Pipeline {
             crate::src::compiler::turboshaft::pipelines::Pipeline::GenerateCode_Linkage_ptr(
                 &raw mut turboshaft_pipeline.base,
                 &raw mut linkage,
-                shared_ptr_OsrHelper::new(),
+                shared_ptr::<OsrHelper, *mut OsrHelper>::__Cr_new_2f63b(),
                 std::ptr::null_mut::<JumpOptimizationInfo>(),
                 std::ptr::null::<ProfileDataFromFile>(),
                 0
@@ -7070,19 +7271,19 @@ pub unsafe fn WrapperCompilationResult(
         CodeGenerator::safepoint_table_builder(code_generator) as *mut SafepointTableBuilderBase,
         CodeGenerator::handler_table_offset(code_generator) as i32,
     );
-    unique_ptr_AssemblerBuffer::op_assign(
+    unique_ptr_AssemblerBuffer::op_assign_unique_ptr_AssemblerBuffer_ref(
         &raw mut (*ret).instr_buffer,
         &mut rt::scoped(AssemblerBase::ReleaseBuffer(CodeGenerator::masm(code_generator) as *mut AssemblerBase)).0,
     );
     {
-        rt::temp!(t_1, UniqueArray_u8);
+        rt::temp!(t_1, UniqueArray<u8, *mut u8>);
         CodeGenerator::GetSourcePositionTable(t_1.p(), code_generator);
-        UniqueArray_u8::op_assign_u8(&raw mut (*ret).source_positions, t_1.live());
+        UniqueArray::<u8, *mut u8>::base_op_assign_T_85_a9415(&raw mut (*ret).source_positions, t_1.live());
     }
     {
-        rt::temp!(t_2, UniqueArray_u8);
+        rt::temp!(t_2, UniqueArray<u8, *mut u8>);
         CodeGenerator::GetTrappingInstructionsData(t_2.p(), code_generator);
-        UniqueArray_u8::op_assign_u8(&raw mut (*ret).trapping_instructions_data, t_2.live());
+        UniqueArray::<u8, *mut u8>::base_op_assign_T_85_a9415(&raw mut (*ret).trapping_instructions_data, t_2.live());
     }
     (*ret).frame_slot_count = Frame::GetTotalFrameSlotCount(CodeGenerator::frame(code_generator)) as u32;
     (*ret).tagged_parameter_slots = CallDescriptor::GetTaggedParameterSlots(call_descriptor);
@@ -7092,7 +7293,7 @@ pub unsafe fn WrapperCompilationResult(
     } else if kind == code_kind::WASM_STACK_ENTRY {
         (*ret).kind = WasmCompilationResult::kStackEntryWrapper;
     }
-    _result.forget();
+    core::mem::forget(_result);
 }
 
 pub unsafe fn TraceFinishWrapperCompilation(
@@ -7149,7 +7350,7 @@ impl Pipeline {
         wrapper_info: WrapperCompilationInfo,
         debug_name: *const i8,
         options: *const AssemblerOptions,
-        callable: DirectHandle_JSReceiver,
+        callable: DirectHandle<JSReceiver>,
     ) {
         let wasm_engine = GetWasmEngine();
         rt::local!(zone, Zone);
@@ -7163,7 +7364,7 @@ impl Pipeline {
         };
         let mut call_descriptor = GetWasmCallDescriptor_CanonicalValueType(
             zone,
-            sig as *const Signature_CanonicalValueType,
+            sig as *const Signature<CanonicalValueType>,
             call_kind,
             false,
         );
@@ -7174,7 +7375,7 @@ impl Pipeline {
         rt::local!(info, OptimizedCompilationInfo);
         OptimizedCompilationInfo::ctor(
             info,
-            string_view::__Cr_new_i8_ptr_1bb49(debug_name),
+            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(debug_name),
             zone,
             wrapper_info.code_kind,
             builtin::NoBuiltinId,
@@ -7200,7 +7401,7 @@ impl Pipeline {
             std::ptr::null::<ProfileDataFromFile>(),
         );
         let _data = rt::guard(data);
-        let mut pipeline_statistics = unique_ptr_TurbofanPipelineStatistics::new_34a8();
+        let mut pipeline_statistics = unique_ptr_TurbofanPipelineStatistics::new_157();
         let _pipeline_statistics = rt::guard(&raw mut pipeline_statistics);
         if (*v8_flags.p()).turbo_stats.to_bool() || (*v8_flags.p()).turbo_stats_nvp.to_bool() {
             let p_1 = Malloced::op_new(size_of::<TurbofanPipelineStatistics>()) as *mut TurbofanPipelineStatistics;
@@ -7210,7 +7411,10 @@ impl Pipeline {
                 WasmEngine::GetOrCreateTurboStatistics(wasm_engine),
                 zone_stats,
             );
-            unique_ptr_TurbofanPipelineStatistics::reset(&raw mut pipeline_statistics, p_1);
+            unique_ptr_TurbofanPipelineStatistics::reset_TurbofanPipelineStatistics_ptr(
+                &raw mut pipeline_statistics,
+                p_1,
+            );
             TurbofanPipelineStatistics::BeginPhaseKind(pipeline_statistics.op_arrow(), c"V8.WasmStubCodegen".as_ptr());
         }
         TraceWrapperCompilation_i8_ptr(c"Turboshaft".as_ptr(), info, data);
@@ -7300,20 +7504,27 @@ impl Pipeline {
             );
             let _result = rt::guard(ret);
             TraceFinishWrapperCompilation(info, code_tracer, ret, PipelineData::code_generator(turboshaft_data));
-            _result.forget();
+            core::mem::forget(_result);
         }
     }
 }
 
-pub unsafe fn SerializeInliningPositions(ret: *mut UniqueArray_u8, positions: *const ZoneVector_WasmInliningPosition) {
+pub unsafe fn SerializeInliningPositions(
+    ret: *mut UniqueArray<u8, *mut u8>,
+    positions: *const ZoneVector<WasmInliningPosition>,
+) {
     let entry_size: usize = size_of::<i32>() + size_of::<bool>() + size_of::<SourcePosition>();
-    UniqueArray_u8::New(ret, ZoneVector_WasmInliningPosition::size(positions).wrapping_mul(entry_size));
+    UniqueArray::<u8, *mut u8>::base_New_usize_ecb4d(
+        ret,
+        ZoneVector::<WasmInliningPosition>::size(positions).wrapping_mul(entry_size),
+    );
     let _result = rt::guard(ret);
-    let mut iter = UniqueArray_u8::begin(ret);
-    for at_1 in
-        rt::each(ZoneVector_WasmInliningPosition::begin(positions), ZoneVector_WasmInliningPosition::end(positions))
-    {
-        let parts: *const WasmInliningPosition = at_1;
+    let mut iter = UniqueArray::<u8, *mut u8>::begin(ret);
+    for at_1 in rt::each(
+        ZoneVector::<WasmInliningPosition>::begin_const(positions),
+        ZoneVector::<WasmInliningPosition>::end_const(positions),
+    ) {
+        let parts = at_1;
         let index_size: usize = size_of::<i32>();
         rt::memcpy(iter as *mut rt::c_void, &raw const (*parts).inlinee_func_index as *const rt::c_void, index_size);
         iter = iter.add(index_size);
@@ -7324,7 +7535,7 @@ pub unsafe fn SerializeInliningPositions(ret: *mut UniqueArray_u8, positions: *c
         rt::memcpy(iter as *mut rt::c_void, &raw const (*parts).caller_pos as *const rt::c_void, pos_size);
         iter = iter.add(pos_size);
     }
-    _result.forget();
+    core::mem::forget(_result);
 }
 
 impl Pipeline {
@@ -7370,27 +7581,27 @@ impl Pipeline {
         }
         // TODO(nicohartmann): We should not allocate TurboFan graph(s) here but
         // instead use only Turboshaft.
-        let mcgraph = Zone::New_MachineGraph_f3f1(
+        let mcgraph = Zone::New_MachineGraph(
             graph_zone,
-            &mut Zone::New_TFGraph_Zone_ptr(graph_zone, &mut { graph_zone }),
-            &mut Zone::New_CommonOperatorBuilder_Zone_ptr(graph_zone, &mut { graph_zone }),
-            &mut Zone::New_bced(
+            Zone::New_TFGraph(graph_zone, graph_zone),
+            Zone::New_CommonOperatorBuilder(graph_zone, graph_zone),
+            Zone::New_MachineOperatorBuilder(
                 graph_zone,
-                &mut { graph_zone },
-                &mut MachineType::PointerRepresentation(),
-                &mut InstructionSelector::SupportedMachineOperatorFlags(),
-                &mut InstructionSelector::AlignmentRequirements(),
+                graph_zone,
+                MachineType::PointerRepresentation(),
+                InstructionSelector::SupportedMachineOperatorFlags(),
+                InstructionSelector::AlignmentRequirements(),
             ),
         );
         if OptimizedCompilationInfo::trace_turbo_json(info) {
             (*compilation_data).node_origins =
-                Zone::New_NodeOriginTable_TFGraph_ptr(graph_zone, &mut MachineGraph::graph(mcgraph));
+                Zone::New_NodeOriginTable_TFGraph_ptr(graph_zone, MachineGraph::graph(mcgraph));
         }
         (*compilation_data).source_positions =
-            Zone::New_SourcePositionTable_TFGraph_ptr(MachineGraph::zone(mcgraph), &mut MachineGraph::graph(mcgraph));
+            Zone::New_SourcePositionTable(MachineGraph::zone(mcgraph), MachineGraph::graph(mcgraph));
         let mut call_descriptor =
             GetWasmCallDescriptor_ValueType(graph_zone, (*(*compilation_data).func_body).sig, kWasmFunction, false);
-        let mut pipeline_statistics = unique_ptr_TurbofanPipelineStatistics::new_6bd6(
+        let mut pipeline_statistics = unique_ptr_TurbofanPipelineStatistics::new_165(
             CreatePipelineStatistics_WasmCompilationData_ref(compilation_data, module, info, zone_stats),
         );
         let _pipeline_statistics = rt::guard(&raw mut pipeline_statistics);
@@ -7439,7 +7650,7 @@ impl Pipeline {
         rt::local!(inlining_positions_zone, Zone);
         Zone::ctor(inlining_positions_zone, WasmEngine::allocator(wasm_engine), c"GenerateWasmCode".as_ptr());
         let _inlining_positions_zone = rt::guard(inlining_positions_zone);
-        let mut inlining_positions = ZoneVector_WasmInliningPosition::new(inlining_positions_zone);
+        let mut inlining_positions = ZoneVector::<WasmInliningPosition>::new(inlining_positions_zone);
         let mut function_coverage_data: *mut WasmFunctionCoverageData =
             std::ptr::null_mut::<WasmFunctionCoverageData>();
         if (*v8_flags.p()).wasm_code_coverage.to_bool() {
@@ -7457,7 +7668,7 @@ impl Pipeline {
                     rt::ptr_diff((*(*compilation_data).func_body).end, (*(*compilation_data).func_body).start) as usize;
                 let mut basic_block_calculator = BasicBlockCalculator::new(
                     graph_zone,
-                    Vector_const_u8::new_u8_ptr((*(*compilation_data).func_body).start, func_body_size),
+                    base_Vector_d161b::<u8>::new_T_usize((*(*compilation_data).func_body).start, func_body_size),
                 );
                 BasicBlockCalculator::ComputeBasicBlocks(&raw mut basic_block_calculator);
                 function_coverage_data = WasmModuleCoverageData::InstallCoverageData(
@@ -7517,7 +7728,7 @@ impl Pipeline {
             crate::src::compiler::turboshaft::pipelines::Pipeline::new_Linkage_ptr(turboshaft_data, &raw const linkage);
         let _turboshaft_pipeline = rt::guard(&raw mut turboshaft_pipeline);
         if (*v8_flags.p()).wasm_revectorize.to_bool() {
-            let cpu_feature_support: bool = CpuFeatures::IsSupported(AVX) && CpuFeatures::IsSupported(AVX2);
+            let cpu_feature_support = CpuFeatures::IsSupported(AVX) && CpuFeatures::IsSupported(AVX2);
             if cpu_feature_support && (*detected).has_simd() {
                 if (*v8_flags.p()).trace_wasm_revectorize.to_bool() {
                     ostream::__Cr_op_shl_fn_54236(
@@ -7565,7 +7776,7 @@ impl Pipeline {
                 c"turboshaft_pipeline.Run<turboshaft::RandomReschedulingPhase>()"
             );
         }
-        let uses_wasm_gc_features: bool = (*detected).has_gc()
+        let uses_wasm_gc_features = (*detected).has_gc()
             || (*detected).has_typed_funcref()
             || (*detected).has_stringref()
             || (*detected).has_imported_strings()
@@ -7649,8 +7860,7 @@ impl Pipeline {
             c"GenerateCodeFromTurboshaftGraph(&linkage, turboshaft_pipeline, &pipeline, data.osr_helper_ptr())"
         );
         let code_generator = PipelineData::code_generator(turboshaft_data);
-        let _cmp =
-            CmpEQImpl_CodeGenResult_CodeGenResult(CodeGenerator::result(code_generator), CodeGenerator::kSuccess);
+        let _cmp = base_CmpEQImpl_T_T_424_870b5(CodeGenerator::result(code_generator), CodeGenerator::kSuccess);
         rt::check!(_cmp, V8_Fatal, c"code_generator->result() == CodeGenerator::kSuccess");
         WasmCompilationResult::ctor(ret);
         let _result = rt::guard(ret);
@@ -7661,37 +7871,40 @@ impl Pipeline {
             CodeGenerator::safepoint_table_builder(code_generator) as *mut SafepointTableBuilderBase,
             CodeGenerator::handler_table_offset(code_generator) as i32,
         );
-        unique_ptr_AssemblerBuffer::op_assign(
+        unique_ptr_AssemblerBuffer::op_assign_unique_ptr_AssemblerBuffer_ref(
             &raw mut (*ret).instr_buffer,
             &mut rt::scoped(AssemblerBase::ReleaseBuffer(CodeGenerator::masm(code_generator) as *mut AssemblerBase)).0,
         );
         (*ret).frame_slot_count = Frame::GetTotalFrameSlotCount(CodeGenerator::frame(code_generator)) as u32;
         (*ret).tagged_parameter_slots = CallDescriptor::GetTaggedParameterSlots(call_descriptor);
         {
-            rt::temp!(t_1, UniqueArray_u8);
+            rt::temp!(t_1, UniqueArray<u8, *mut u8>);
             CodeGenerator::GetSourcePositionTable(t_1.p(), code_generator);
-            UniqueArray_u8::op_assign_u8(&raw mut (*ret).source_positions, t_1.live());
+            UniqueArray::<u8, *mut u8>::base_op_assign_T_85_a9415(&raw mut (*ret).source_positions, t_1.live());
         }
         {
-            rt::temp!(t_2, UniqueArray_u8);
+            rt::temp!(t_2, UniqueArray<u8, *mut u8>);
             SerializeInliningPositions(t_2.p(), &raw const inlining_positions);
-            UniqueArray_u8::op_assign_u8(&raw mut (*ret).inlining_positions, t_2.live());
+            UniqueArray::<u8, *mut u8>::base_op_assign_T_85_a9415(&raw mut (*ret).inlining_positions, t_2.live());
         }
         {
-            rt::temp!(t_3, UniqueArray_u8);
+            rt::temp!(t_3, UniqueArray<u8, *mut u8>);
             CodeGenerator::GetTrappingInstructionsData(t_3.p(), code_generator);
-            UniqueArray_u8::op_assign_u8(&raw mut (*ret).trapping_instructions_data, t_3.live());
+            UniqueArray::<u8, *mut u8>::base_op_assign_T_85_a9415(
+                &raw mut (*ret).trapping_instructions_data,
+                t_3.live(),
+            );
         }
         {
-            rt::temp!(t_4, UniqueArray_u8);
+            rt::temp!(t_4, UniqueArray<u8, *mut u8>);
             CodeGenerator::GenerateWasmDeoptimizationData(t_4.p(), code_generator);
-            UniqueArray_u8::op_assign_u8(&raw mut (*ret).deopt_data, t_4.live());
+            UniqueArray::<u8, *mut u8>::base_op_assign_T_85_a9415(&raw mut (*ret).deopt_data, t_4.live());
         }
         (*ret).result_tier = execution_tier::kTurbofan;
         {
-            rt::temp!(t_5, UniqueArray_u8);
+            rt::temp!(t_5, UniqueArray<u8, *mut u8>);
             CodeGenerator::GenerateWasmEffectHandlers(t_5.p(), code_generator);
-            UniqueArray_u8::op_assign_u8(&raw mut (*ret).effect_handlers, t_5.live());
+            UniqueArray::<u8, *mut u8>::base_op_assign_T_85_a9415(&raw mut (*ret).effect_handlers, t_5.live());
         }
         if OptimizedCompilationInfo::trace_turbo_json(TFPipelineData::info(data)) {
             rt::local!(json_of, TurboJsonFile);
@@ -7712,7 +7925,7 @@ impl Pipeline {
                 json_of as *mut ostream,
                 module,
                 (*compilation_data).wire_bytes_storage,
-                VectorOf_bee2(&raw mut inlining_positions),
+                base_VectorOf_T_256_de741::<WasmInliningPosition>(&raw mut inlining_positions),
             );
             op_shl_char_traits_i8_i8_ptr(json_of as *mut ostream, c"}".as_ptr());
             op_shl_char_traits_i8_i8_ptr(json_of as *mut ostream, c"\n}".as_ptr());
@@ -7741,16 +7954,70 @@ impl Pipeline {
             );
         }
         if (*v8_flags.p()).trace_wasm_compilation_times.to_bool() {
-            let time: TimeDelta = TimeTicks::Now().base.op_sub_TimeTicks(start_time);
+            let time = TimeTicks::Now().base.op_sub_TimeTicks(start_time);
             let codesize = CodeDesc::body_size(&raw const (*ret).code_desc);
             {
                 rt::temp!(t_6, StdoutStream);
                 rt::temp!(t_7, unique_ptr_i8_array);
                 StdoutStream::ctor(t_6.p());
-                ostream::__Cr_op_shl_fn_54236(op_shl_StdoutStream_i8_ptr_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_87c52(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_44d40(op_shl_StdoutStream_usize_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_cf692(op_shl_StdoutStream_usize_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_b56d1(op_shl_StdoutStream_usize_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_68a7a(op_shl_StdoutStream_isize_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_2eb80(op_shl_StdoutStream_i32_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_03e51(op_shl_StdoutStream_const_void_ptr_0(__Cr_op_shl_StdoutStream_i8_array_0_StdoutStream_ref_i8_array_ref_570_c80f4(t_6.live(), c"Compiled function ".as_ptr() as *const [i8; 19]), module as *const rt::c_void), c"#".as_ptr() as *const [i8; 2]), (*compilation_data).func_index), c" using TurboFan, took ".as_ptr() as *const [i8; 23]), TimeDelta::InMicroseconds(&raw const time)), c" μs and ".as_ptr() as *const [i8; 10]), ZoneStats::GetMaxAllocatedBytes(zone_stats)), c" / ".as_ptr() as *const [i8; 4]), ZoneStats::GetTotalAllocatedBytes(zone_stats)), c" max/total bytes; bodysize ".as_ptr() as *const [i8; 28]), WasmCompilationData::body_size(compilation_data)), c" codesize ".as_ptr() as *const [i8; 11]), codesize), c" name ".as_ptr() as *const [i8; 7]), (*{
-                    *t_7.p() = OptimizedCompilationInfo::GetDebugName(TFPipelineData::info(data));
-                    t_7.live()
-                }).get()) as *mut ostream, Some(endl_i8_char_traits_i8));
+                ostream::__Cr_op_shl_fn_54236(
+                    op_shl_StdoutStream_i8_ptr_0(
+                        op_shl_i8_array_ref::<StdoutStream, 7>(
+                            op_shl_StdoutStream_i32_0(
+                                op_shl_i8_array_ref::<StdoutStream, 11>(
+                                    op_shl_StdoutStream_usize_0(
+                                        op_shl_i8_array_ref::<StdoutStream, 28>(
+                                            op_shl_StdoutStream_usize_0(
+                                                op_shl_i8_array_ref::<StdoutStream, 4>(
+                                                    op_shl_StdoutStream_usize_0(
+                                                        op_shl_i8_array_ref::<StdoutStream, 10>(
+                                                            op_shl_StdoutStream_isize_0(
+                                                                op_shl_i8_array_ref::<StdoutStream, 23>(
+                                                                    op_shl_StdoutStream_i32_0(
+                                                                        op_shl_i8_array_ref::<StdoutStream, 2>(
+                                                                            op_shl_StdoutStream_const_void_ptr_0(
+                                                                                op_shl_i8_array_ref::<StdoutStream, 19>(
+                                                                                    t_6.live(),
+                                                                                    c"Compiled function ".as_ptr()
+                                                                                        as *const [i8; 19],
+                                                                                ),
+                                                                                module as *const rt::c_void,
+                                                                            ),
+                                                                            c"#".as_ptr() as *const [i8; 2],
+                                                                        ),
+                                                                        (*compilation_data).func_index,
+                                                                    ),
+                                                                    c" using TurboFan, took ".as_ptr()
+                                                                        as *const [i8; 23],
+                                                                ),
+                                                                TimeDelta::InMicroseconds(&raw const time),
+                                                            ),
+                                                            c" μs and ".as_ptr() as *const [i8; 10],
+                                                        ),
+                                                        ZoneStats::GetMaxAllocatedBytes(zone_stats),
+                                                    ),
+                                                    c" / ".as_ptr() as *const [i8; 4],
+                                                ),
+                                                ZoneStats::GetTotalAllocatedBytes(zone_stats),
+                                            ),
+                                            c" max/total bytes; bodysize ".as_ptr() as *const [i8; 28],
+                                        ),
+                                        WasmCompilationData::body_size(compilation_data),
+                                    ),
+                                    c" codesize ".as_ptr() as *const [i8; 11],
+                                ),
+                                codesize,
+                            ),
+                            c" name ".as_ptr() as *const [i8; 7],
+                        ),
+                        (*{
+                            *t_7.p() = OptimizedCompilationInfo::GetDebugName(TFPipelineData::info(data));
+                            t_7.live()
+                        })
+                        .get(),
+                    ) as *mut ostream,
+                    Some(endl_i8_char_traits_i8),
+                );
             }
         }
         if WasmCompilationData::body_size(compilation_data) >= (100 * KB) as usize {
@@ -7768,11 +8035,11 @@ impl Pipeline {
         // any deopt data. This indicates a baseline of how many functions can
         // potentially deopt, so that the statistics of having x functions that
         // deopted at least once becomes more meaningful.
-        if !UniqueArray_u8::empty(&raw const (*ret).deopt_data) {
+        if !UniqueArray::<u8, *mut u8>::empty(&raw const (*ret).deopt_data) {
             let is_first_tierup: bool = {
-                let feedback: *const TypeFeedbackStorage = &raw const (*(module as *mut WasmModule)).type_feedback;
+                let feedback = &raw const (*(module as *mut WasmModule)).type_feedback;
                 let _mutex_guard =
-                    rt::scoped(MutexGuard::new(&raw mut (*(feedback as *mut TypeFeedbackStorage)).mutex));
+                    rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(feedback as *mut TypeFeedbackStorage)).mutex));
                 !unordered_map_u32_u32::contains(
                     &raw const (*feedback).deopt_count_for_function,
                     &((*compilation_data).func_index as u32),
@@ -7786,19 +8053,19 @@ impl Pipeline {
                 );
             }
         }
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     // static
     pub unsafe fn GenerateCodeForTesting(
         info: *mut OptimizedCompilationInfo,
         isolate: *mut Isolate,
-    ) -> MaybeHandle_Code {
+    ) -> MaybeHandle<Code> {
         rt::local!(zone_stats, ZoneStats);
         ZoneStats::ctor(zone_stats, Isolate::allocator(isolate));
         let _zone_stats = rt::guard(zone_stats);
-        let mut pipeline_statistics = unique_ptr_TurbofanPipelineStatistics::new_6bd6(CreatePipelineStatistics(
-            DirectHandle_Script::new_Script(Handle_Script::null()),
+        let mut pipeline_statistics = unique_ptr_TurbofanPipelineStatistics::new_165(CreatePipelineStatistics(
+            DirectHandle::<Script>::internal_new_T_674_f08ef(Handle::<Script>::null()),
             info,
             isolate,
             zone_stats,
@@ -7834,7 +8101,7 @@ impl Pipeline {
             let _compilation_scope = rt::guard(compilation_scope);
             OptimizedCompilationInfo::ReopenAndCanonicalizeHandlesInNewScope(info, isolate);
             if !PipelineImpl::InitializeHeapBroker(&raw mut pipeline) {
-                return MaybeHandle_Code::new();
+                return MaybeHandle::<Code>::new();
             }
         }
         {
@@ -7853,15 +8120,15 @@ impl Pipeline {
                     &raw mut turboshaft_pipeline,
                     &raw mut linkage,
                 ) {
-                    return MaybeHandle_Code::new();
+                    return MaybeHandle::<Code>::new();
                 }
             } else {
                 if !PipelineImpl::CreateGraph(&raw mut pipeline, &raw mut linkage) {
-                    return MaybeHandle_Code::new();
+                    return MaybeHandle::<Code>::new();
                 }
                 // We selectively Unpark inside OptimizeTurbofanGraph.
                 if !PipelineImpl::OptimizeTurbofanGraph(&raw mut pipeline, &raw mut linkage) {
-                    return MaybeHandle_Code::new();
+                    return MaybeHandle::<Code>::new();
                 }
                 // We convert the turbofan graph to turboshaft.
                 if !crate::src::compiler::turboshaft::pipelines::Pipeline::CreateGraphFromTurbofan(
@@ -7870,14 +8137,14 @@ impl Pipeline {
                     &raw mut linkage,
                 ) {
                     TFPipelineData::EndPhaseKind(data);
-                    return MaybeHandle_Code::new();
+                    return MaybeHandle::<Code>::new();
                 }
             }
             if !crate::src::compiler::turboshaft::pipelines::Pipeline::OptimizeTurboshaftGraph(
                 &raw mut turboshaft_pipeline,
                 &raw mut linkage,
             ) {
-                return MaybeHandle_Code::new();
+                return MaybeHandle::<Code>::new();
             }
             let success = GenerateCodeFromTurboshaftGraph(
                 &raw mut linkage,
@@ -7886,19 +8153,19 @@ impl Pipeline {
                 TFPipelineData::osr_helper_ptr(data),
             );
             if !success {
-                return MaybeHandle_Code::new();
+                return MaybeHandle::<Code>::new();
             }
-            let mut code = Handle_Code::new();
+            let mut code = Handle::<Code>::new();
             if crate::src::compiler::turboshaft::pipelines::Pipeline::FinalizeCode(&raw mut turboshaft_pipeline, true)
-                .ToHandle_Code(&raw mut code)
+                .internal_ToHandle_T_const_64_1503d(&raw mut code)
                 && crate::src::compiler::turboshaft::pipelines::Pipeline::CommitDependencies(
                     &raw mut turboshaft_pipeline,
                     code,
                 )
             {
-                return MaybeHandle_Code::new_Code(code);
+                return MaybeHandle::<Code>::new_T_39::<Code>(code);
             }
-            MaybeHandle_Code::new()
+            MaybeHandle::<Code>::new()
         }
     }
 }
@@ -7907,18 +8174,17 @@ pub unsafe fn local_GenerateCodeForTestingHelper_Lambda_OptimizedCompilationInfo
     info: *mut OptimizedCompilationInfo,
     isolate: *mut Isolate,
     call_descriptor: *mut CallDescriptor,
-    mut graph: *mut TFGraph,
+    graph: *mut TFGraph,
     options: *const AssemblerOptions,
     schedule: *mut Schedule,
     finalize: *mut Pipeline_GenerateCodeForTesting_Lambda,
-) -> MaybeHandle_Code {
+) -> MaybeHandle<Code> {
     // Construct a pipeline for scheduling and code generation.
     let mut linkage = Linkage::new(call_descriptor);
     rt::local!(zone_stats, ZoneStats);
     ZoneStats::ctor(zone_stats, Isolate::allocator(isolate));
     let _zone_stats = rt::guard(zone_stats);
-    let node_positions =
-        Zone::New_NodeOriginTable_TFGraph_ptr_ref(OptimizedCompilationInfo::zone(info), &raw mut graph);
+    let node_positions = Zone::New_NodeOriginTable_TFGraph_ptr(OptimizedCompilationInfo::zone(info), graph);
     rt::local!(data, TFPipelineData);
     TFPipelineData::ctor_OptimizedCompilationInfo_ptr(
         data,
@@ -7945,12 +8211,12 @@ pub unsafe fn local_GenerateCodeForTestingHelper_Lambda_OptimizedCompilationInfo
         data,
         Counters::runtime_call_stats(Isolate::counters(isolate)),
     ));
-    let mut pipeline_statistics = unique_ptr_TurbofanPipelineStatistics::new_34a8();
+    let mut pipeline_statistics = unique_ptr_TurbofanPipelineStatistics::new_157();
     let _pipeline_statistics = rt::guard(&raw mut pipeline_statistics);
     if (*v8_flags.p()).turbo_stats.to_bool() || (*v8_flags.p()).turbo_stats_nvp.to_bool() {
         let p_1 = Malloced::op_new(size_of::<TurbofanPipelineStatistics>()) as *mut TurbofanPipelineStatistics;
         TurbofanPipelineStatistics::ctor(p_1, info, Isolate::GetTurboStatistics(isolate), zone_stats);
-        unique_ptr_TurbofanPipelineStatistics::reset(&raw mut pipeline_statistics, p_1);
+        unique_ptr_TurbofanPipelineStatistics::reset_TurbofanPipelineStatistics_ptr(&raw mut pipeline_statistics, p_1);
         TurbofanPipelineStatistics::BeginPhaseKind(pipeline_statistics.op_arrow(), c"V8.TFTestCodegen".as_ptr());
     }
     let mut pipeline = PipelineImpl::new(data);
@@ -7985,14 +8251,14 @@ pub unsafe fn local_GenerateCodeForTestingHelper_Lambda_OptimizedCompilationInfo
         data,
         &raw mut linkage,
     ) {
-        return MaybeHandle_Code::new();
+        return MaybeHandle::<Code>::new();
     }
     // We need to run simplification to normalize some patterns for instruction
     // selection (e.g. loads and stores).
     if !crate::src::compiler::turboshaft::pipelines::Pipeline::RunSimplificationAndNormalizationPhase(
         &raw mut turboshaft_pipeline,
     ) {
-        return MaybeHandle_Code::new();
+        return MaybeHandle::<Code>::new();
     }
     if !GenerateCodeFromTurboshaftGraph(
         &raw mut linkage,
@@ -8000,7 +8266,7 @@ pub unsafe fn local_GenerateCodeForTestingHelper_Lambda_OptimizedCompilationInfo
         std::ptr::null_mut::<PipelineImpl>(),
         TFPipelineData::osr_helper_ptr(data),
     ) {
-        return MaybeHandle_Code::new();
+        return MaybeHandle::<Code>::new();
     }
     Pipeline_GenerateCodeForTesting_Lambda::call(finalize, &raw mut turboshaft_pipeline, turboshaft_data)
 }
@@ -8010,7 +8276,7 @@ pub unsafe fn local_GenerateCodeForTestingHelper_Lambda_OptimizedCompilationInfo
     info: *mut OptimizedCompilationInfo,
     isolate: *mut Isolate,
     call_descriptor: *mut CallDescriptor,
-    mut graph: *mut TFGraph,
+    graph: *mut TFGraph,
     options: *const AssemblerOptions,
     schedule: *mut Schedule,
     finalize: *mut Pipeline_GenerateWasmCodeForTesting_Lambda,
@@ -8020,8 +8286,7 @@ pub unsafe fn local_GenerateCodeForTestingHelper_Lambda_OptimizedCompilationInfo
     rt::local!(zone_stats, ZoneStats);
     ZoneStats::ctor(zone_stats, Isolate::allocator(isolate));
     let _zone_stats = rt::guard(zone_stats);
-    let node_positions =
-        Zone::New_NodeOriginTable_TFGraph_ptr_ref(OptimizedCompilationInfo::zone(info), &raw mut graph);
+    let node_positions = Zone::New_NodeOriginTable_TFGraph_ptr(OptimizedCompilationInfo::zone(info), graph);
     rt::local!(data, TFPipelineData);
     TFPipelineData::ctor_OptimizedCompilationInfo_ptr(
         data,
@@ -8048,12 +8313,12 @@ pub unsafe fn local_GenerateCodeForTestingHelper_Lambda_OptimizedCompilationInfo
         data,
         Counters::runtime_call_stats(Isolate::counters(isolate)),
     ));
-    let mut pipeline_statistics = unique_ptr_TurbofanPipelineStatistics::new_34a8();
+    let mut pipeline_statistics = unique_ptr_TurbofanPipelineStatistics::new_157();
     let _pipeline_statistics = rt::guard(&raw mut pipeline_statistics);
     if (*v8_flags.p()).turbo_stats.to_bool() || (*v8_flags.p()).turbo_stats_nvp.to_bool() {
         let p_1 = Malloced::op_new(size_of::<TurbofanPipelineStatistics>()) as *mut TurbofanPipelineStatistics;
         TurbofanPipelineStatistics::ctor(p_1, info, Isolate::GetTurboStatistics(isolate), zone_stats);
-        unique_ptr_TurbofanPipelineStatistics::reset(&raw mut pipeline_statistics, p_1);
+        unique_ptr_TurbofanPipelineStatistics::reset_TurbofanPipelineStatistics_ptr(&raw mut pipeline_statistics, p_1);
         TurbofanPipelineStatistics::BeginPhaseKind(pipeline_statistics.op_arrow(), c"V8.TFTestCodegen".as_ptr());
     }
     let mut pipeline = PipelineImpl::new(data);
@@ -8120,7 +8385,7 @@ impl Pipeline {
         graph: *mut TFGraph,
         options: *const AssemblerOptions,
         schedule: *mut Schedule,
-    ) -> MaybeHandle_Code {
+    ) -> MaybeHandle<Code> {
         local_GenerateCodeForTestingHelper_Lambda_OptimizedCompilationInfo_ptr_Isolate_ptr_CallDe_25939(
             info,
             isolate,
@@ -8145,7 +8410,7 @@ impl Pipeline_GenerateCodeForTesting_Lambda {
         this: *const Self,
         turboshaft_pipeline: *mut crate::src::compiler::turboshaft::pipelines::Pipeline,
         p2: *mut PipelineData,
-    ) -> MaybeHandle_Code {
+    ) -> MaybeHandle<Code> {
         crate::src::compiler::turboshaft::pipelines::Pipeline::FinalizeCode(turboshaft_pipeline, true)
     }
 }
@@ -8199,34 +8464,37 @@ impl Pipeline_GenerateWasmCodeForTesting_Lambda {
             CodeGenerator::safepoint_table_builder(code_generator) as *mut SafepointTableBuilderBase,
             CodeGenerator::handler_table_offset(code_generator) as i32,
         );
-        unique_ptr_AssemblerBuffer::op_assign(
+        unique_ptr_AssemblerBuffer::op_assign_unique_ptr_AssemblerBuffer_ref(
             &raw mut (*ret).instr_buffer,
             &mut rt::scoped(AssemblerBase::ReleaseBuffer(CodeGenerator::masm(code_generator) as *mut AssemblerBase)).0,
         );
         (*ret).frame_slot_count = Frame::GetTotalFrameSlotCount(CodeGenerator::frame(code_generator)) as u32;
         (*ret).tagged_parameter_slots = CallDescriptor::GetTaggedParameterSlots((*this).call_descriptor);
         {
-            rt::temp!(t_1, UniqueArray_u8);
+            rt::temp!(t_1, UniqueArray<u8, *mut u8>);
             CodeGenerator::GetSourcePositionTable(t_1.p(), code_generator);
-            UniqueArray_u8::op_assign_u8(&raw mut (*ret).source_positions, t_1.live());
+            UniqueArray::<u8, *mut u8>::base_op_assign_T_85_a9415(&raw mut (*ret).source_positions, t_1.live());
         }
         {
-            rt::temp!(t_2, UniqueArray_u8);
+            rt::temp!(t_2, UniqueArray<u8, *mut u8>);
             CodeGenerator::GetTrappingInstructionsData(t_2.p(), code_generator);
-            UniqueArray_u8::op_assign_u8(&raw mut (*ret).trapping_instructions_data, t_2.live());
+            UniqueArray::<u8, *mut u8>::base_op_assign_T_85_a9415(
+                &raw mut (*ret).trapping_instructions_data,
+                t_2.live(),
+            );
         }
         {
-            rt::temp!(t_3, UniqueArray_u8);
+            rt::temp!(t_3, UniqueArray<u8, *mut u8>);
             CodeGenerator::GenerateWasmDeoptimizationData(t_3.p(), code_generator);
-            UniqueArray_u8::op_assign_u8(&raw mut (*ret).deopt_data, t_3.live());
+            UniqueArray::<u8, *mut u8>::base_op_assign_T_85_a9415(&raw mut (*ret).deopt_data, t_3.live());
         }
         (*ret).result_tier = execution_tier::kTurbofan;
         {
-            rt::temp!(t_4, UniqueArray_u8);
+            rt::temp!(t_4, UniqueArray<u8, *mut u8>);
             CodeGenerator::GenerateWasmEffectHandlers(t_4.p(), code_generator);
-            UniqueArray_u8::op_assign_u8(&raw mut (*ret).effect_handlers, t_4.live());
+            UniqueArray::<u8, *mut u8>::base_op_assign_T_85_a9415(&raw mut (*ret).effect_handlers, t_4.live());
         }
-        _result.forget();
+        core::mem::forget(_result);
     }
 }
 
@@ -8235,11 +8503,11 @@ impl Pipeline {
     pub unsafe fn GenerateTurboshaftCodeForTesting(
         call_descriptor: *mut CallDescriptor,
         data: *mut PipelineData,
-    ) -> MaybeHandle_Code {
+    ) -> MaybeHandle<Code> {
         let isolate = PipelineData::isolate(data);
         let info = PipelineData::info(data);
         let _scope = rt::scoped(PipelineJobScope::new(data, Counters::runtime_call_stats(Isolate::counters(isolate))));
-        let mut pipeline_statistics = unique_ptr_TurbofanPipelineStatistics::new_34a8();
+        let mut pipeline_statistics = unique_ptr_TurbofanPipelineStatistics::new_157();
         let _pipeline_statistics = rt::guard(&raw mut pipeline_statistics);
         if (*v8_flags.p()).turbo_stats.to_bool() || (*v8_flags.p()).turbo_stats_nvp.to_bool() {
             let p_1 = Malloced::op_new(size_of::<TurbofanPipelineStatistics>()) as *mut TurbofanPipelineStatistics;
@@ -8249,7 +8517,10 @@ impl Pipeline {
                 Isolate::GetTurboStatistics(isolate),
                 PipelineData::zone_stats(data),
             );
-            unique_ptr_TurbofanPipelineStatistics::reset(&raw mut pipeline_statistics, p_1);
+            unique_ptr_TurbofanPipelineStatistics::reset_TurbofanPipelineStatistics_ptr(
+                &raw mut pipeline_statistics,
+                p_1,
+            );
             TurbofanPipelineStatistics::BeginPhaseKind(pipeline_statistics.op_arrow(), c"V8.TFTestCodegen".as_ptr());
         }
         let linkage = Linkage::new(call_descriptor);
@@ -8281,40 +8552,40 @@ impl Pipeline {
                     PipelineData::graph(data),
                     c"V8.TSMachineCode".as_ptr(),
                     PipelineData::node_origins(data),
-                    ZoneWithName_graph_zone::to_Zone_ptr(PipelineData::graph_zone(data)),
+                    ZoneWithName::to_Zone_ptr(PipelineData::graph_zone(data)),
                 );
             }
         }
         TickCounter::TickAndMaybeEnterSafepoint(OptimizedCompilationInfo::tick_counter(info));
         PipelineData::InitializeCodegenComponent(
             data,
-            shared_ptr_OsrHelper::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            shared_ptr::<OsrHelper, *mut OsrHelper>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<JumpOptimizationInfo>(),
         );
-        let mut code = Handle_Code::new();
+        let mut code = Handle::<Code>::new();
         if crate::src::compiler::turboshaft::pipelines::Pipeline::GenerateCode(&raw mut pipeline, call_descriptor)
-            .ToHandle_Code(&raw mut code)
+            .internal_ToHandle_T_const_64_1503d(&raw mut code)
             && crate::src::compiler::turboshaft::pipelines::Pipeline::CommitDependencies(&raw mut pipeline, code)
         {
-            return MaybeHandle_Code::new_Code(code);
+            return MaybeHandle::<Code>::new_T_39::<Code>(code);
         }
-        MaybeHandle_Code::new()
+        MaybeHandle::<Code>::new()
     }
 
     // static
     pub unsafe fn NewCompilationJob(
         isolate: *mut Isolate,
-        function: Handle_JSFunction,
+        function: Handle<JSFunction>,
         code_kind: CodeKind,
         has_script: bool,
         osr_offset: BytecodeOffset,
     ) -> unique_ptr_TurbofanCompilationJob {
-        let shared = Handle_SharedFunctionInfo::new_Tagged_SharedFunctionInfo_Isolate_ptr(
-            JSFunction::shared(function.op_arrow().op_arrow()),
+        let shared = Handle::<SharedFunctionInfo>::internal_new_T_Isolate_ptr_8d6f3(
+            JSFunction::shared(function.internal_op_arrow_const_e867b().op_arrow()),
             isolate,
         );
-        unique_ptr_TurbofanCompilationJob::new_281a(
-            &mut rt::scoped(make_unique_39d0(isolate, shared, function, osr_offset, code_kind)).0,
+        unique_ptr_TurbofanCompilationJob::__Cr_new_T_192_5224d::<PipelineCompilationJob>(
+            &mut rt::scoped(make_unique_PipelineCompilationJob_0(isolate, shared, function, osr_offset, code_kind)).0,
         )
     }
 }
@@ -8345,7 +8616,7 @@ impl PipelineImpl {
 pub unsafe fn op_shl(out: *mut ostream, s: *const InstructionRangesAsJSON) -> *mut ostream {
     let max = InstructionSequence::LastInstructionIndex((*s).sequence);
     op_shl_char_traits_i8_i8_ptr(out, c", \"nodeIdToInstructionRange\": {".as_ptr());
-    let mut need_comma: bool = false;
+    let mut need_comma = false;
     let mut i: usize = 0;
     while i < ZoneVector_pair_i32_i32::size((*s).instr_origins) {
         'next: {
@@ -8353,8 +8624,8 @@ pub unsafe fn op_shl(out: *mut ostream, s: *const InstructionRangesAsJSON) -> *m
             if offset.first == -1 {
                 break 'next;
             }
-            let first: i32 = max.wrapping_sub(offset.first).wrapping_add(1);
-            let second: i32 = max.wrapping_sub(offset.second).wrapping_add(1);
+            let first = max.wrapping_sub(offset.first).wrapping_add(1);
+            let second = max.wrapping_sub(offset.second).wrapping_add(1);
             if need_comma {
                 op_shl_char_traits_i8_i8_ptr(out, c", ".as_ptr());
             }
@@ -8381,10 +8652,10 @@ pub unsafe fn op_shl(out: *mut ostream, s: *const InstructionRangesAsJSON) -> *m
     op_shl_char_traits_i8_i8_ptr(out, c"}".as_ptr());
     op_shl_char_traits_i8_i8_ptr(out, c", \"blockIdToInstructionRange\": {".as_ptr());
     need_comma = false;
-    let range_1: *const ZoneVector_InstructionBlock_ptr = InstructionSequence::instruction_blocks((*s).sequence);
+    let range_1 = InstructionSequence::instruction_blocks((*s).sequence);
     for block in rt::values(
-        ZoneVector_InstructionBlock_ptr::begin_const(range_1),
-        ZoneVector_InstructionBlock_ptr::end_const(range_1),
+        ZoneVector::<*mut InstructionBlock>::begin_const(range_1),
+        ZoneVector::<*mut InstructionBlock>::end_const(range_1),
     ) {
         if need_comma {
             op_shl_char_traits_i8_i8_ptr(out, c", ".as_ptr());

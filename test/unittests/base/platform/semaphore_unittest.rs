@@ -4,17 +4,15 @@
 //
 // From test/unittests/base/platform/semaphore-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_5a85, unique_ptr_6c15, unique_ptr_a92e};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::platform::platform::{Thread, Thread_Options};
 use crate::src::base::platform::semaphore::Semaphore;
 use crate::src::base::platform::time::TimeDelta;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_2b48_712_8df746dabfa52b48, make_unique_2766, make_unique_74a3, unique_ptr_5a85, unique_ptr_6c15,
-    unique_ptr_a92e,
-};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -24,7 +22,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     GetBoolAssertionFailureMessage, GetTestTypeId, MakeAndRegisterTestInfo,
@@ -260,9 +258,10 @@ impl WaitAndSignalThread {
                         AssertHelper::ctor_string_view(
                             t_3.p(),
                             TestPartResult::kFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/base/platform/semaphore-unittest.cc".as_ptr(),
                                 __size_: 56,
+                                _of: std::marker::PhantomData,
                             },
                             78,
                             string::to_string_view({
@@ -328,8 +327,8 @@ impl Semaphore_ProducerConsumer_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(buffer, [i8; 987]);
-        rt::memset_inline(buffer as *mut rt::c_void, 0i32, size_of::<[i8; 987]>());
+        rt::local!(buffer, [i8; kBufferSize]);
+        rt::memset_inline(buffer as *mut rt::c_void, 0i32, size_of::<[i8; kBufferSize]>());
         rt::local!(free_space, Semaphore);
         Semaphore::ctor(free_space, kBufferSize as i32);
         let _free_space = rt::guard(free_space);
@@ -357,7 +356,7 @@ pub unsafe fn start_Semaphore_ProducerConsumer_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5a85);
-        string::ctor_0(t_1.p(), c"Semaphore".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Semaphore".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ProducerConsumer".as_ptr(),
@@ -370,7 +369,7 @@ pub unsafe fn start_Semaphore_ProducerConsumer_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/semaphore-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -379,16 +378,19 @@ pub unsafe fn start_Semaphore_ProducerConsumer_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/platform/semaphore-unittest.cc".as_ptr(),
                 90,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/platform/semaphore-unittest.cc".as_ptr(),
                 90,
             ),
             unique_ptr_5a85::release({
-                *t_4.p() = make_unique_74a3();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Semaphore_ProducerConsumer_Test>>(TestFactoryImpl::<
+                    Semaphore_ProducerConsumer_Test,
+                >::internal_new_1320d(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -477,9 +479,10 @@ impl Semaphore_WaitAndSignal_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/platform/semaphore-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         120,
                         string::to_string_view({
@@ -508,7 +511,7 @@ pub unsafe fn start_Semaphore_WaitAndSignal_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6c15);
-        string::ctor_0(t_1.p(), c"Semaphore".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Semaphore".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WaitAndSignal".as_ptr(),
@@ -521,7 +524,7 @@ pub unsafe fn start_Semaphore_WaitAndSignal_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/semaphore-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -530,16 +533,19 @@ pub unsafe fn start_Semaphore_WaitAndSignal_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/platform/semaphore-unittest.cc".as_ptr(),
                 104,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/platform/semaphore-unittest.cc".as_ptr(),
                 104,
             ),
             unique_ptr_6c15::release({
-                *t_4.p() = make_unique_2766();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Semaphore_WaitAndSignal_Test>>(TestFactoryImpl::<
+                    Semaphore_WaitAndSignal_Test,
+                >::internal_new_0f2be(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -615,9 +621,10 @@ impl Semaphore_WaitFor_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/platform/semaphore-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         128,
                         string::to_string_view({
@@ -655,9 +662,10 @@ impl Semaphore_WaitFor_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/platform/semaphore-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         129,
                         string::to_string_view({
@@ -695,9 +703,10 @@ impl Semaphore_WaitFor_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/platform/semaphore-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         130,
                         string::to_string_view({
@@ -737,9 +746,10 @@ impl Semaphore_WaitFor_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/platform/semaphore-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         134,
                         string::to_string_view({
@@ -778,9 +788,10 @@ impl Semaphore_WaitFor_Test {
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/platform/semaphore-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         136,
                         string::to_string_view({
@@ -819,9 +830,10 @@ impl Semaphore_WaitFor_Test {
                     AssertHelper::ctor_string_view(
                         t_23.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/base/platform/semaphore-unittest.cc".as_ptr(),
                             __size_: 56,
+                            _of: std::marker::PhantomData,
                         },
                         138,
                         string::to_string_view({
@@ -851,7 +863,7 @@ pub unsafe fn start_Semaphore_WaitFor_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a92e);
-        string::ctor_0(t_1.p(), c"Semaphore".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"Semaphore".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WaitFor".as_ptr(),
@@ -864,7 +876,7 @@ pub unsafe fn start_Semaphore_WaitFor_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/semaphore-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -873,16 +885,19 @@ pub unsafe fn start_Semaphore_WaitFor_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/base/platform/semaphore-unittest.cc".as_ptr(),
                 124,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/platform/semaphore-unittest.cc".as_ptr(),
                 124,
             ),
             unique_ptr_a92e::release({
-                *t_4.p() = __Cr_make_unique_2b48_712_8df746dabfa52b48();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<Semaphore_WaitFor_Test>>(TestFactoryImpl::<
+                    Semaphore_WaitFor_Test,
+                >::internal_new_f498d(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

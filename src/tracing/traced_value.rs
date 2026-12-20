@@ -5,11 +5,11 @@
 // From src/tracing/traced-value.cc, src/tracing/traced-value.h
 
 use crate::include::v8_platform::ConvertableToTraceFormat;
+use crate::lib::__memory::unique_ptr::unique_ptr_TracedValue;
+use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::string::string;
 use crate::src::base::platform::platform::OS;
-use crate::src::base::vector::Vector_i8;
-use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_TracedValue;
-use crate::src::copies::lib::array::array_i8_100;
+use crate::src::base::vector::base_Vector_02473;
 use crate::src::numbers::conversions::DoubleToStringView;
 use crate::third_party::libc__::src::src::string::{to_string_i32, to_string_usize};
 
@@ -64,7 +64,7 @@ impl TracedValue {
     pub unsafe fn Create() -> unique_ptr_TracedValue {
         let p_1 = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::ctor(p_1);
-        unique_ptr_TracedValue::new_default_delete_TracedValue_0(p_1)
+        unique_ptr_TracedValue::new_165(p_1)
     }
 
     pub unsafe fn ctor(this: *mut Self) {
@@ -76,7 +76,7 @@ impl TracedValue {
 
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const TracedValue_VTABLE.0.0.slots as *const rt::Table;
-        string::dtor(&raw mut (*this).data_);
+        string::__Cr_dtor_8796b(&raw mut (*this).data_);
         ConvertableToTraceFormat::dtor(this as *mut ConvertableToTraceFormat);
     }
 
@@ -100,10 +100,10 @@ impl TracedValue {
 
     pub unsafe fn SetDouble(this: *mut Self, name: *const i8, value: f64) {
         Self::WriteName(this, name);
-        rt::local!(buffer, array_i8_100);
+        rt::local!(buffer, __Cr_array_b7f31<i8, 100>);
         string::op_add_assign_string_view_0(
             &raw mut (*this).data_,
-            DoubleToStringView(value, Vector_i8::new_i8_100(buffer)),
+            DoubleToStringView(value, base_Vector_02473::<i8>::new_T_64::<100>(buffer)),
         );
     }
 
@@ -149,10 +149,10 @@ impl TracedValue {
 
     pub unsafe fn AppendDouble(this: *mut Self, value: f64) {
         Self::WriteComma(this);
-        rt::local!(buffer, array_i8_100);
+        rt::local!(buffer, __Cr_array_b7f31<i8, 100>);
         string::op_add_assign_string_view_0(
             &raw mut (*this).data_,
-            DoubleToStringView(value, Vector_i8::new_i8_100(buffer)),
+            DoubleToStringView(value, base_Vector_02473::<i8>::new_T_64::<100>(buffer)),
         );
     }
 
@@ -242,11 +242,11 @@ pub static TracedValue_VTABLE: rt::Const<(rt::VTable<TracedValue_vtable>,)> = rt
 impl TracedValue {
     #[inline]
     pub unsafe fn SetString_string_ref(this: *mut Self, name: *const i8, value: *const string) {
-        Self::SetString(this, name, string::c_str(value));
+        Self::SetString(this, name, string::__Cr_c_str_const_e0295(value));
     }
 
     #[inline]
     pub unsafe fn AppendString_string_ref(this: *mut Self, value: *const string) {
-        Self::AppendString(this, string::c_str(value));
+        Self::AppendString(this, string::__Cr_c_str_const_e0295(value));
     }
 }

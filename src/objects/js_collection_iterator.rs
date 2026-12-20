@@ -6,26 +6,25 @@
 // From src/objects/js-collection-iterator-inl.h, src/objects/js-collection-iterator.h
 
 use crate::src::objects::js_objects::JSObject;
-use crate::src::objects::objects::{UPDATE_WRITE_BARRIER, WriteBarrierMode};
-use crate::src::objects::smi::Smi;
+use crate::src::objects::objects::WriteBarrierMode;
 use crate::src::objects::tagged::Tagged_Object;
 use crate::src::objects::tagged_field::TaggedMember_Object;
 
 impl JSCollectionIterator {
     #[inline]
-    pub unsafe fn table(this: *const Self) -> Tagged_Object { (*this).table_.load() }
+    pub unsafe fn table(this: *const Self) -> Tagged_Object { (*this).table_.internal_load_const_8fdac() }
 
     #[inline]
     pub unsafe fn set_table(this: *mut Self, value: Tagged_Object, mode: WriteBarrierMode) {
-        TaggedMember_Object::store(&raw mut (*this).table_, &raw mut (*this).base.base.base, value, mode);
+        TaggedMember_Object::store_Tagged_Object(&raw mut (*this).table_, &raw mut (*this).base.base.base, value, mode);
     }
 
     #[inline]
-    pub unsafe fn index(this: *const Self) -> Tagged_Object { (*this).index_.load() }
+    pub unsafe fn index(this: *const Self) -> Tagged_Object { (*this).index_.internal_load_const_8fdac() }
 
     #[inline]
     pub unsafe fn set_index(this: *mut Self, value: Tagged_Object, mode: WriteBarrierMode) {
-        TaggedMember_Object::store(&raw mut (*this).index_, &raw mut (*this).base.base.base, value, mode);
+        TaggedMember_Object::store_Tagged_Object(&raw mut (*this).index_, &raw mut (*this).base.base.base, value, mode);
     }
 }
 
@@ -55,45 +54,7 @@ impl JSCollectionIterator {
 // there is a newer table that it needs to transition to.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct OrderedHashTableIterator_JSMapIterator_OrderedHashMap {
+pub struct OrderedHashTableIterator<Derived, TableType> {
     pub base: JSCollectionIterator,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct OrderedHashTableIterator_JSSetIterator_OrderedHashSet {
-    pub base: JSCollectionIterator,
-}
-
-impl OrderedHashTableIterator_JSMapIterator_OrderedHashMap {
-    // Move the index forward one.
-    #[inline]
-    pub unsafe fn MoveNext(this: *mut Self) {
-        JSCollectionIterator::set_index(
-            this as *mut JSCollectionIterator,
-            Tagged_Object::new_TaggedImpl_1_usize(
-                Smi::FromInt(
-                    Smi::ToInt(JSCollectionIterator::index(this as *const JSCollectionIterator)).wrapping_add(1),
-                )
-                .base,
-            ),
-            UPDATE_WRITE_BARRIER,
-        );
-    }
-}
-
-impl OrderedHashTableIterator_JSSetIterator_OrderedHashSet {
-    #[inline]
-    pub unsafe fn MoveNext(this: *mut Self) {
-        JSCollectionIterator::set_index(
-            this as *mut JSCollectionIterator,
-            Tagged_Object::new_TaggedImpl_1_usize(
-                Smi::FromInt(
-                    Smi::ToInt(JSCollectionIterator::index(this as *const JSCollectionIterator)).wrapping_add(1),
-                )
-                .base,
-            ),
-            UPDATE_WRITE_BARRIER,
-        );
-    }
+    pub _of: std::marker::PhantomData<(Derived, TableType)>,
 }

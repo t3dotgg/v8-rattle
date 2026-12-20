@@ -61,11 +61,9 @@
 //
 // From third_party/abseil-cpp/absl/time/time.h
 
-use crate::lib::ratio::nano;
+use crate::lib::ratio::ratio;
 #[cfg(feature = "unittests")]
 use crate::imports::{op_add_assign, op_sub_assign};
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::copies::lib::ratio::ratio_60;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::time::time::Seconds_isize_0;
 
@@ -153,7 +151,7 @@ impl Duration_HiRep {
 
     #[inline]
     pub unsafe fn Get(self) -> isize {
-        let unsigned_value: usize = ((self.hi_ as usize) << 32) | self.lo_ as usize;
+        let unsigned_value = ((self.hi_ as usize) << 32) | self.lo_ as usize;
         // `static_cast<int64_t>(unsigned_value)` is implementation-defined
         // before c++20. On all supported platforms the behaviour is that mandated
         // by c++20, i.e. "If the destination type is signed, [...] the result is
@@ -218,7 +216,9 @@ pub unsafe fn ZeroDuration() -> Duration {
 //   absl::Duration a = absl::Seconds(60);
 //   absl::Duration b = absl::Minutes(1);  // b == a
 #[inline]
-pub unsafe fn Nanoseconds_usize_0(n: usize) -> Duration { FromInt64_1000000000(n as isize, nano { _empty: 0 }) }
+pub unsafe fn Nanoseconds_usize_0(n: usize) -> Duration {
+    FromInt64_1000000000(n as isize, ratio::<1, 1000000000> { _empty: 0 })
+}
 
 // Time
 //
@@ -362,7 +362,7 @@ pub unsafe fn NegateAndSubtractOne(n: isize) -> isize {
 pub unsafe fn FromUnixDuration(d: Duration) -> Time { Time::new(d) }
 
 #[inline]
-pub unsafe fn FromInt64_1000000000(v: isize, p2: nano) -> Duration {
+pub unsafe fn FromInt64_1000000000(v: isize, p2: ratio<1, 1000000000>) -> Duration {
     // Subsecond ratios cannot overflow.
     MakeNormalizedDuration(
         v / 1000000000,
@@ -373,7 +373,7 @@ pub unsafe fn FromInt64_1000000000(v: isize, p2: nano) -> Duration {
 
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn FromInt64(v: isize, p2: ratio_60) -> Duration {
+pub unsafe fn FromInt64(v: isize, p2: ratio<60, 1>) -> Duration {
     if v <= isize::MAX / 60 && v >= isize::MIN / 60 {
         MakeDuration(v.wrapping_mul(60), 0)
     } else if v > 0 {

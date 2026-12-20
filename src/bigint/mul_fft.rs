@@ -4,6 +4,7 @@
 //
 // From src/bigint/mul-fft.cc
 
+use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_5c72d, make_unique_for_overwrite, unique_ptr_usize_ptr_array};
 use crate::src::bigint::bigint::{
     BitLength, Digits, Platform_Deleter, Platform_vtable, Processor, RWDigits, RWDigits_WritableDigitReference,
     digit_add2, digit_add3, digit_sub, digit_sub2, kDigitBits, kFftInnerThreshold, kLog2DigitBits,
@@ -11,9 +12,6 @@ use crate::src::bigint::bigint::{
 use crate::src::bigint::bigint_internal::{ProcessorImpl, ScratchDigits};
 use crate::src::bigint::util::{CountTrailingZeros, RoundUp};
 use crate::src::bigint::vector_arithmetic::AddAndReturnOverflow;
-use crate::src::copies::lib::__memory::unique_ptr::{
-    make_unique_for_overwrite_usize_ptr_array_0, unique_ptr_usize_array_Deleter, unique_ptr_usize_ptr_array,
-};
 
 // Helper function for {ModFn} below.
 pub unsafe fn ModFn_Helper(x: *mut usize, len: u32, high: isize) {
@@ -41,7 +39,7 @@ pub unsafe fn ModFn_Helper(x: *mut usize, len: u32, high: isize) {
 // {x} := {x} mod F_n, assuming that {x} is "slightly" larger than F_n (e.g.
 // after addition of two numbers that were mod-F_n-normalized before).
 pub unsafe fn ModFn(x: *mut usize, len: u32) {
-    let K: u32 = len.wrapping_sub(1);
+    let K = len.wrapping_sub(1);
     let mut high = *x.offset(K as isize) as isize;
     if high == 0 {
         return;
@@ -63,7 +61,7 @@ pub unsafe fn ModFn(x: *mut usize, len: u32) {
 // before).
 // {len} is length of {dest}; {src} is twice as long.
 pub unsafe fn ModFnDoubleWidth(dest: *mut usize, src: *const usize, len: u32) {
-    let K: u32 = len.wrapping_sub(1);
+    let K = len.wrapping_sub(1);
     let mut borrow: usize = 0;
     for i in 0..K {
         *dest.offset(i as isize) =
@@ -109,36 +107,36 @@ pub unsafe fn ShiftModFn_Large(result: *mut usize, input: *const usize, mut digi
         }
     } else {
         let mut add_carry: usize = 1;
-        let mut input_carry: usize = (*input.offset(K.wrapping_sub(digit_shift).wrapping_sub(1) as isize))
+        let mut input_carry = (*input.offset(K.wrapping_sub(digit_shift).wrapping_sub(1) as isize))
             .wrapping_shr(kDigitBits.wrapping_sub(bits_shift) as u32);
         for i in 0..digit_shift {
             let mut d = *input.offset(i.wrapping_add(K).wrapping_sub(digit_shift) as isize);
-            let summand: usize = d.wrapping_shl(bits_shift as u32) | input_carry;
+            let summand = d.wrapping_shl(bits_shift as u32) | input_carry;
             *result.offset(i as isize) = digit_add2(summand, add_carry, &raw mut add_carry);
             input_carry = d.wrapping_shr(kDigitBits.wrapping_sub(bits_shift) as u32);
         }
         // result[digit_shift] = (add_carry + iK_part) - i0_part
         let mut d = *input.offset(K as isize);
-        let iK_part: usize = d.wrapping_shl(bits_shift as u32) | input_carry;
-        let mut iK_carry: usize = d.wrapping_shr(kDigitBits.wrapping_sub(bits_shift) as u32);
+        let iK_part = d.wrapping_shl(bits_shift as u32) | input_carry;
+        let mut iK_carry = d.wrapping_shr(kDigitBits.wrapping_sub(bits_shift) as u32);
         let sum = digit_add2(add_carry, iK_part, &raw mut add_carry);
         // {iK_carry} is less than a full digit, so we can merge {add_carry}
         // into it without overflow.
         iK_carry = iK_carry.wrapping_add(add_carry);
         d = *input.add(0);
-        let i0_part: usize = d.wrapping_shl(bits_shift as u32);
+        let i0_part = d.wrapping_shl(bits_shift as u32);
         *result.offset(digit_shift as isize) = digit_sub(sum, i0_part, &raw mut borrow);
         input_carry = d.wrapping_shr(kDigitBits.wrapping_sub(bits_shift) as u32);
         if digit_shift.wrapping_add(1) < K {
             d = *input.add(1);
-            let subtrahend: usize = d.wrapping_shl(bits_shift as u32) | input_carry;
+            let subtrahend = d.wrapping_shl(bits_shift as u32) | input_carry;
             *result.offset(digit_shift.wrapping_add(1) as isize) =
                 digit_sub2(iK_carry, subtrahend, borrow, &raw mut borrow);
             input_carry = d.wrapping_shr(kDigitBits.wrapping_sub(bits_shift) as u32);
         }
         for i in digit_shift.wrapping_add(2)..K {
             let mut d = *input.offset(i.wrapping_sub(digit_shift) as isize);
-            let subtrahend: usize = d.wrapping_shl(bits_shift as u32) | input_carry;
+            let subtrahend = d.wrapping_shl(bits_shift as u32) | input_carry;
             *result.offset(i as isize) = digit_sub2(0, subtrahend, borrow, &raw mut borrow);
             input_carry = d.wrapping_shr(kDigitBits.wrapping_sub(bits_shift) as u32);
         }
@@ -175,7 +173,7 @@ pub unsafe fn ShiftModFn(result: *mut usize, input: *const usize, power_of_two: 
     //            -                  [ iK ] .... [ iX ]
     // where "X" is the index "K - digit_shift".
     let mut digit_shift = (power_of_two / kDigitBits) as u32;
-    let bits_shift: i32 = power_of_two % kDigitBits;
+    let bits_shift = power_of_two % kDigitBits;
     // By an analogous construction to the "digit_shift >= K" case,
     // it turns out that:
     //    x * 2^{2K+m} == x * 2^m   mod 2^K + 1.
@@ -192,7 +190,7 @@ pub unsafe fn ShiftModFn(result: *mut usize, input: *const usize, power_of_two: 
         // [iX-1] to result indices digit_shift+1 to K-1.
         let mut i: u32 = 1;
         // Read input digits unless we know they are zero.
-        let mut cap: u32 = K.wrapping_sub(digit_shift).min(zero_above);
+        let mut cap = K.wrapping_sub(digit_shift).min(zero_above);
         while i < cap {
             *result.offset(i.wrapping_add(digit_shift) as isize) = *input.offset(i as isize);
             i = i.wrapping_add(1);
@@ -226,7 +224,7 @@ pub unsafe fn ShiftModFn(result: *mut usize, input: *const usize, power_of_two: 
         let mut carry: usize = 0;
         let mut i: u32 = 0;
         // Read input digits unless we know they are zero.
-        let mut cap: u32 = K.wrapping_sub(digit_shift).min(zero_above);
+        let mut cap = K.wrapping_sub(digit_shift).min(zero_above);
         while i < cap {
             let d = *input.offset(i as isize);
             *result.offset(i.wrapping_add(digit_shift) as isize) = d.wrapping_shl(bits_shift as u32) | carry;
@@ -270,7 +268,7 @@ pub unsafe fn ShiftModFn(result: *mut usize, input: *const usize, power_of_two: 
         );
     }
     *result.offset(K as isize) = 0;
-    let mut i: u32 = digit_shift.wrapping_add(1);
+    let mut i = digit_shift.wrapping_add(1);
     while i <= K && borrow > 0 {
         *result.offset(i as isize) = digit_sub(*result.offset(i as isize), borrow, &raw mut borrow);
         i = i.wrapping_add(1);
@@ -312,12 +310,12 @@ impl Parameters {
 pub unsafe fn ComputeParameters(mut N: u32, m: i32, params: *mut Parameters) {
     N = N.wrapping_mul(kDigitBits as u32);
     let n = 1i32.wrapping_shl(m as u32) as u32;
-    let nhalf: u32 = n >> 1;
-    let mut s: u32 = N.wrapping_add(n).wrapping_sub(1).wrapping_shr(m as u32);
+    let nhalf = n >> 1;
+    let mut s = N.wrapping_add(n).wrapping_sub(1).wrapping_shr(m as u32);
     s = RoundUp(s as i32, kDigitBits) as u32;
-    let mut K: u32 = (m as u32).wrapping_add(2u32.wrapping_mul(s)).wrapping_add(1);
+    let mut K = (m as u32).wrapping_add(2u32.wrapping_mul(s)).wrapping_add(1);
     K = RoundUp(K as i32, nhalf as i32) as u32;
-    let mut r: u32 = K.wrapping_shr(m.wrapping_sub(1) as u32);
+    let mut r = K.wrapping_shr(m.wrapping_sub(1) as u32);
     // We want recursive calls to make progress, so force K to be a multiple
     // of 8 if it's above the recursion threshold. Otherwise, K must be a
     // multiple of kDigitBits.
@@ -339,13 +337,13 @@ pub unsafe fn ComputeParameters(mut N: u32, m: i32, params: *mut Parameters) {
 pub unsafe fn ComputeParameters_Inner(mut N: u32, params: *mut Parameters) {
     let max_m = CountTrailingZeros(N);
     let N_bits = BitLength(N as i32);
-    let mut m: i32 = N_bits.wrapping_sub(4);
+    let mut m = N_bits.wrapping_sub(4);
     m = max_m.min(m);
     N = N.wrapping_mul(kDigitBits as u32);
     let n = 1i32.wrapping_shl(m as u32) as u32;
     // We can't round up s in the inner layer, because N = n*s is fixed.
-    let s: u32 = N.wrapping_shr(m as u32);
-    let mut K: u32 = (m as u32).wrapping_add(2u32.wrapping_mul(s)).wrapping_add(1);
+    let s = N.wrapping_shr(m as u32);
+    let mut K = (m as u32).wrapping_add(2u32.wrapping_mul(s)).wrapping_add(1);
     K = RoundUp(K as i32, n as i32) as u32;
     K = RoundUp(K as i32, kDigitBits) as u32;
     (*params).r = K.wrapping_shr(m as u32) as i32;
@@ -384,7 +382,7 @@ pub unsafe fn ShouldDecrementM(
     // The specific threshold values have been chosen by running many
     // benchmarks on inputs of many sizes, and manually selecting thresholds
     // that seemed to produce good results.
-    let factor: f64 = (*after_next).K as f64 / (*current).K as f64;
+    let factor = (*after_next).K as f64 / (*current).K as f64;
     if ((*current).s == 6 && factor < 3.85)
         || ((*current).s == 7 && factor < 3.73)
         || ((*current).s == 8 && factor < 3.55)
@@ -408,7 +406,7 @@ pub unsafe fn ShouldDecrementM(
 // Returns the chosen m.
 pub unsafe fn GetParameters(N: u32, params: *mut Parameters) -> i32 {
     let N_bits = BitLength(N as i32);
-    let mut max_m: i32 = N_bits.wrapping_sub(3);
+    let mut max_m = N_bits.wrapping_sub(3);
     max_m = kLog2DigitBits.max(max_m);
     let mut m = max_m;
     let mut current = Parameters::new();
@@ -437,9 +435,9 @@ pub struct FFTContainer {
     pub K_: u32,
     pub length_: u32,
     pub processor_: *mut ProcessorImpl,
-    pub storage_: unique_ptr_usize_array_Deleter,
+    pub storage_: __Cr_unique_ptr_5c72d<Platform_Deleter, usize>,
     pub part_: unique_ptr_usize_ptr_array,
-    pub temp_: unique_ptr_usize_array_Deleter,
+    pub temp_: __Cr_unique_ptr_5c72d<Platform_Deleter, usize>,
 }
 
 impl rt::Destroy for FFTContainer {
@@ -450,9 +448,9 @@ impl rt::Destroy for FFTContainer {
 impl FFTContainer {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        unique_ptr_usize_array_Deleter::dtor(&raw mut (*this).temp_);
-        unique_ptr_usize_ptr_array::dtor(&raw mut (*this).part_);
-        unique_ptr_usize_array_Deleter::dtor(&raw mut (*this).storage_);
+        __Cr_unique_ptr_5c72d::<Platform_Deleter, usize>::__Cr_dtor_b0c75(&raw mut (*this).temp_);
+        unique_ptr_usize_ptr_array::__Cr_dtor_1d923(&raw mut (*this).part_);
+        __Cr_unique_ptr_5c72d::<Platform_Deleter, usize>::__Cr_dtor_b0c75(&raw mut (*this).storage_);
     }
 
     // {n} is the number of chunks, whose length is {K}+1.
@@ -464,35 +462,35 @@ impl FFTContainer {
         (*this).length_ = K.wrapping_add(1);
         (*this).processor_ = processor;
         let this_1 = Processor::platform((*this).processor_ as *mut Processor);
-        (*this).storage_ = unique_ptr_usize_array_Deleter::new_usize_ptr_Deleter_0_0(
+        (*this).storage_ = __Cr_unique_ptr_5c72d::<Platform_Deleter, usize>::new_Deleter_ref(
             ((**(this_1 as *const *const Platform_vtable)).Allocate)(
                 this_1,
                 (*this).length_.wrapping_mul((*this).n_) as usize,
             ),
             Platform_Deleter::new(Processor::platform((*this).processor_ as *mut Processor)),
         );
-        (*this).part_ = make_unique_for_overwrite_usize_ptr_array_0(n as usize);
+        (*this).part_ = make_unique_for_overwrite::<*mut usize>(n as usize);
         let this_2 = Processor::platform((*this).processor_ as *mut Processor);
-        (*this).temp_ = unique_ptr_usize_array_Deleter::new_usize_ptr_Deleter_0_0(
+        (*this).temp_ = __Cr_unique_ptr_5c72d::<Platform_Deleter, usize>::new_Deleter_ref(
             ((**(this_2 as *const *const Platform_vtable)).Allocate)(this_2, (*this).length_.wrapping_mul(2) as usize),
             Platform_Deleter::new(Processor::platform((*this).processor_ as *mut Processor)),
         );
-        let mut ptr: *mut usize = (*this).storage_.get();
+        let mut ptr = (*this).storage_.__Cr_get_const_d80cf();
         let mut i: u32 = 0;
         while i < n {
-            *(*this).part_.op_index(i as usize) = ptr;
+            *(*this).part_.__Cr_op_index_usize_const_49957(i as usize) = ptr;
             i = i.wrapping_add(1);
             ptr = ptr.offset((*this).length_ as isize);
         }
     }
 
     #[inline]
-    pub unsafe fn temp(this: *mut Self) -> *mut usize { (*this).temp_.get() }
+    pub unsafe fn temp(this: *mut Self) -> *mut usize { (*this).temp_.__Cr_get_const_d80cf() }
 }
 
 #[inline]
 pub unsafe fn CopyAndZeroExtend(dst: *mut usize, src: *const usize, digits_to_copy: i32, total_bytes: usize) {
-    let bytes_to_copy: usize = (digits_to_copy as usize).wrapping_mul(size_of::<usize>());
+    let bytes_to_copy = (digits_to_copy as usize).wrapping_mul(size_of::<usize>());
     rt::memcpy(dst as *mut rt::c_void, src as *const rt::c_void, bytes_to_copy);
     rt::memset(dst.offset(digits_to_copy as isize) as *mut rt::c_void, 0i32, total_bytes.wrapping_sub(bytes_to_copy));
 }
@@ -502,8 +500,8 @@ impl FFTContainer {
     // while doing so; then performs the forward FFT.
     pub unsafe fn Start_Default(this: *mut Self, mut X: Digits, mut chunk_size: u32, theta: i32, omega: i32) {
         let mut len = Digits::len(&raw mut X);
-        let mut pointer: *const usize = X.digits();
-        let part_length_in_bytes: usize = ((*this).length_ as usize).wrapping_mul(size_of::<usize>());
+        let mut pointer = X.digits();
+        let part_length_in_bytes = ((*this).length_ as usize).wrapping_mul(size_of::<usize>());
         let mut current_theta: i32 = 0;
         let mut i: u32 = 0;
         while i < (*this).n_ && len > 0 {
@@ -521,7 +519,7 @@ impl FFTContainer {
                 // We pass theta as a shift amount; it really means 2^theta.
                 CopyAndZeroExtend(Self::temp(this), pointer, chunk_size as i32, part_length_in_bytes);
                 ShiftModFn(
-                    *(*this).part_.op_index(i as usize),
+                    *(*this).part_.__Cr_op_index_usize_const_49957(i as usize),
                     Self::temp(this),
                     current_theta,
                     (*this).K_,
@@ -529,7 +527,7 @@ impl FFTContainer {
                 );
             } else {
                 CopyAndZeroExtend(
-                    *(*this).part_.op_index(i as usize),
+                    *(*this).part_.__Cr_op_index_usize_const_49957(i as usize),
                     pointer,
                     chunk_size as i32,
                     part_length_in_bytes,
@@ -541,7 +539,11 @@ impl FFTContainer {
             current_theta = current_theta.wrapping_add(theta);
         }
         while i < (*this).n_ {
-            rt::memset(*(*this).part_.op_index(i as usize) as *mut rt::c_void, 0i32, part_length_in_bytes);
+            rt::memset(
+                *(*this).part_.__Cr_op_index_usize_const_49957(i as usize) as *mut rt::c_void,
+                0i32,
+                part_length_in_bytes,
+            );
             i = i.wrapping_add(1);
         }
         Self::FFT_ReturnShuffledThreadsafe(this, 0, (*this).n_, omega, Self::temp(this));
@@ -555,23 +557,38 @@ impl FFTContainer {
             Self::Start_Default(this, X, chunk_size, theta, omega);
             return;
         }
-        let mut pointer: *const usize = X.digits();
-        let part_length_in_bytes: usize = ((*this).length_ as usize).wrapping_mul(size_of::<usize>());
-        let nhalf: u32 = (*this).n_ / 2;
+        let mut pointer = X.digits();
+        let part_length_in_bytes = ((*this).length_ as usize).wrapping_mul(size_of::<usize>());
+        let nhalf = (*this).n_ / 2;
         // Unrolled first iteration.
         chunk_size = chunk_size.min(len);
-        CopyAndZeroExtend(*(*this).part_.op_index(0), pointer, chunk_size as i32, part_length_in_bytes);
-        CopyAndZeroExtend(*(*this).part_.op_index(nhalf as usize), pointer, chunk_size as i32, part_length_in_bytes);
+        CopyAndZeroExtend(
+            *(*this).part_.__Cr_op_index_usize_const_49957(0),
+            pointer,
+            chunk_size as i32,
+            part_length_in_bytes,
+        );
+        CopyAndZeroExtend(
+            *(*this).part_.__Cr_op_index_usize_const_49957(nhalf as usize),
+            pointer,
+            chunk_size as i32,
+            part_length_in_bytes,
+        );
         pointer = pointer.offset(chunk_size as isize);
         len = len.wrapping_sub(chunk_size);
         let mut i: u32 = 1;
         while i < nhalf && len > 0 {
             chunk_size = chunk_size.min(len);
-            CopyAndZeroExtend(*(*this).part_.op_index(i as usize), pointer, chunk_size as i32, part_length_in_bytes);
-            let w = (omega as u32).wrapping_mul(i) as i32;
+            CopyAndZeroExtend(
+                *(*this).part_.__Cr_op_index_usize_const_49957(i as usize),
+                pointer,
+                chunk_size as i32,
+                part_length_in_bytes,
+            );
+            let w = omega.wrapping_mul(i as i32);
             ShiftModFn(
-                *(*this).part_.op_index(i.wrapping_add(nhalf) as usize),
-                *(*this).part_.op_index(i as usize),
+                *(*this).part_.__Cr_op_index_usize_const_49957(i.wrapping_add(nhalf) as usize),
+                *(*this).part_.__Cr_op_index_usize_const_49957(i as usize),
                 w,
                 (*this).K_,
                 chunk_size,
@@ -581,9 +598,13 @@ impl FFTContainer {
             i = i.wrapping_add(1);
         }
         while i < nhalf {
-            rt::memset(*(*this).part_.op_index(i as usize) as *mut rt::c_void, 0i32, part_length_in_bytes);
             rt::memset(
-                *(*this).part_.op_index(i.wrapping_add(nhalf) as usize) as *mut rt::c_void,
+                *(*this).part_.__Cr_op_index_usize_const_49957(i as usize) as *mut rt::c_void,
+                0i32,
+                part_length_in_bytes,
+            );
+            rt::memset(
+                *(*this).part_.__Cr_op_index_usize_const_49957(i.wrapping_add(nhalf) as usize) as *mut rt::c_void,
                 0i32,
                 part_length_in_bytes,
             );
@@ -597,25 +618,25 @@ impl FFTContainer {
     // leaves the result in "bit reversed" order, which is precisely what we
     // need as input for the "DIT" aka "decimation in time" backwards transform.
     pub unsafe fn FFT_ReturnShuffledThreadsafe(this: *mut Self, start: u32, len: u32, omega: i32, temp: *mut usize) {
-        let half: u32 = len / 2;
+        let half = len / 2;
         SumDiff(
-            *(*this).part_.op_index(start as usize),
-            *(*this).part_.op_index(start.wrapping_add(half) as usize),
-            *(*this).part_.op_index(start as usize),
-            *(*this).part_.op_index(start.wrapping_add(half) as usize),
+            *(*this).part_.__Cr_op_index_usize_const_49957(start as usize),
+            *(*this).part_.__Cr_op_index_usize_const_49957(start.wrapping_add(half) as usize),
+            *(*this).part_.__Cr_op_index_usize_const_49957(start as usize),
+            *(*this).part_.__Cr_op_index_usize_const_49957(start.wrapping_add(half) as usize),
             (*this).length_,
         );
         for k in 1..half {
             SumDiff(
-                *(*this).part_.op_index(start.wrapping_add(k) as usize),
+                *(*this).part_.__Cr_op_index_usize_const_49957(start.wrapping_add(k) as usize),
                 temp,
-                *(*this).part_.op_index(start.wrapping_add(k) as usize),
-                *(*this).part_.op_index(start.wrapping_add(half).wrapping_add(k) as usize),
+                *(*this).part_.__Cr_op_index_usize_const_49957(start.wrapping_add(k) as usize),
+                *(*this).part_.__Cr_op_index_usize_const_49957(start.wrapping_add(half).wrapping_add(k) as usize),
                 (*this).length_,
             );
-            let w = (omega as u32).wrapping_mul(k) as i32;
+            let w = omega.wrapping_mul(k as i32);
             ShiftModFn(
-                *(*this).part_.op_index(start.wrapping_add(half).wrapping_add(k) as usize),
+                *(*this).part_.__Cr_op_index_usize_const_49957(start.wrapping_add(half).wrapping_add(k) as usize),
                 temp,
                 w,
                 (*this).K_,
@@ -641,7 +662,7 @@ impl FFTContainer {
     }
 
     pub unsafe fn BackwardFFT_Threadsafe(this: *mut Self, start: u32, len: u32, omega: i32, temp: *mut usize) {
-        let half: u32 = len / 2;
+        let half = len / 2;
         // Don't recurse for half == 2, as PointwiseMultiply already performed
         // the first level of the backwards FFT.
         if half > 2 {
@@ -649,25 +670,25 @@ impl FFTContainer {
             Self::BackwardFFT_Threadsafe(this, start.wrapping_add(half), half, 2i32.wrapping_mul(omega), temp);
         }
         SumDiff(
-            *(*this).part_.op_index(start as usize),
-            *(*this).part_.op_index(start.wrapping_add(half) as usize),
-            *(*this).part_.op_index(start as usize),
-            *(*this).part_.op_index(start.wrapping_add(half) as usize),
+            *(*this).part_.__Cr_op_index_usize_const_49957(start as usize),
+            *(*this).part_.__Cr_op_index_usize_const_49957(start.wrapping_add(half) as usize),
+            *(*this).part_.__Cr_op_index_usize_const_49957(start as usize),
+            *(*this).part_.__Cr_op_index_usize_const_49957(start.wrapping_add(half) as usize),
             (*this).length_,
         );
         for k in 1..half {
             let w = (omega as u32).wrapping_mul(len.wrapping_sub(k)) as i32;
             ShiftModFn(
                 temp,
-                *(*this).part_.op_index(start.wrapping_add(half).wrapping_add(k) as usize),
+                *(*this).part_.__Cr_op_index_usize_const_49957(start.wrapping_add(half).wrapping_add(k) as usize),
                 w,
                 (*this).K_,
                 0x7FFFFFFF,
             );
             SumDiff(
-                *(*this).part_.op_index(start.wrapping_add(k) as usize),
-                *(*this).part_.op_index(start.wrapping_add(half).wrapping_add(k) as usize),
-                *(*this).part_.op_index(start.wrapping_add(k) as usize),
+                *(*this).part_.__Cr_op_index_usize_const_49957(start.wrapping_add(k) as usize),
+                *(*this).part_.__Cr_op_index_usize_const_49957(start.wrapping_add(half).wrapping_add(k) as usize),
+                *(*this).part_.__Cr_op_index_usize_const_49957(start.wrapping_add(k) as usize),
                 temp,
                 (*this).length_,
             );
@@ -678,10 +699,10 @@ impl FFTContainer {
     pub unsafe fn NormalizeAndRecombine(this: *mut Self, omega: i32, m: i32, mut Z: RWDigits, chunk_size: u32) {
         RWDigits::Clear(&raw mut Z);
         let mut z_index: u32 = 0;
-        let shift = (*this).n_.wrapping_mul(omega as u32).wrapping_sub(m as u32) as i32;
+        let shift = ((*this).n_ as i32).wrapping_mul(omega).wrapping_sub(m);
         let mut i: u32 = 0;
         while i < (*this).n_ {
-            let part = *(*this).part_.op_index(i as usize);
+            let part = *(*this).part_.__Cr_op_index_usize_const_49957(i as usize);
             ShiftModFn(Self::temp(this), part, shift, (*this).K_, 0x7FFFFFFF);
             let mut carry: usize = 0;
             let mut zi = z_index;
@@ -689,7 +710,7 @@ impl FFTContainer {
             while j < (*this).length_ && zi < Digits::len(&raw mut Z.base) {
                 let a_1 = digit_add3(
                     RWDigits_WritableDigitReference::to_usize(&mut RWDigits::op_index(&raw mut Z, zi)),
-                    *(*this).temp_.op_index(j as usize),
+                    *(*this).temp_.__Cr_op_index_usize_const_5084d(j as usize),
                     carry,
                     &raw mut carry,
                 );
@@ -731,13 +752,13 @@ impl FFTContainer {
         let mut z_index: u32 = 0;
         let mut k: u32 = 0;
         while k < (*this).n_ {
-            let mut shift = (theta.wrapping_neg() as u32).wrapping_mul(k).wrapping_sub(m as u32) as i32;
+            let mut shift = theta.wrapping_neg().wrapping_mul(k as i32).wrapping_sub(m);
             if shift < 0 {
                 shift = (shift as u32).wrapping_add(2u32.wrapping_mul((*this).n_).wrapping_mul(theta as u32)) as i32;
             }
-            let input = *(*this).part_.op_index(k as usize);
+            let input = *(*this).part_.__Cr_op_index_usize_const_49957(k as usize);
             ShiftModFn(Self::temp(this), input, shift, (*this).K_, 0x7FFFFFFF);
-            let remaining_z: u32 = Digits::len(&raw mut Z.base).wrapping_sub(z_index);
+            let remaining_z = Digits::len(&raw mut Z.base).wrapping_sub(z_index);
             if ShouldBeNegative(Self::temp(this), (*this).length_, k.wrapping_add(1) as usize, s as i32) {
                 // Subtract F_n from input before adding to result. We use the following
                 // transformation (knowing that X < F_n):
@@ -745,7 +766,7 @@ impl FFTContainer {
                 let mut borrow_z: usize = 0;
                 let mut borrow_Fn: usize = 0;
                 // i == 0:
-                let d = digit_sub(1, *(*this).temp_.op_index(0), &raw mut borrow_Fn);
+                let d = digit_sub(1, *(*this).temp_.__Cr_op_index_usize_const_5084d(0), &raw mut borrow_Fn);
                 let a_1 = digit_sub(
                     RWDigits_WritableDigitReference::to_usize(&mut RWDigits::op_index(&raw mut Z, z_index)),
                     d,
@@ -754,7 +775,12 @@ impl FFTContainer {
                 RWDigits_WritableDigitReference::op_assign(&mut RWDigits::op_index(&raw mut Z, z_index), a_1);
                 let mut i: u32 = 1;
                 while i < (*this).K_ && i < remaining_z {
-                    let d = digit_sub2(0, *(*this).temp_.op_index(i as usize), borrow_Fn, &raw mut borrow_Fn);
+                    let d = digit_sub2(
+                        0,
+                        *(*this).temp_.__Cr_op_index_usize_const_5084d(i as usize),
+                        borrow_Fn,
+                        &raw mut borrow_Fn,
+                    );
                     let a_2 = digit_sub2(
                         RWDigits_WritableDigitReference::to_usize(&mut RWDigits::op_index(
                             &raw mut Z,
@@ -771,7 +797,12 @@ impl FFTContainer {
                     i = i.wrapping_add(1);
                 }
                 while i < (*this).length_ && i < remaining_z {
-                    let d = digit_sub2(1, *(*this).temp_.op_index(i as usize), borrow_Fn, &raw mut borrow_Fn);
+                    let d = digit_sub2(
+                        1,
+                        *(*this).temp_.__Cr_op_index_usize_const_5084d(i as usize),
+                        borrow_Fn,
+                        &raw mut borrow_Fn,
+                    );
                     let a_3 = digit_sub2(
                         RWDigits_WritableDigitReference::to_usize(&mut RWDigits::op_index(
                             &raw mut Z,
@@ -811,7 +842,7 @@ impl FFTContainer {
                             &raw mut Z,
                             z_index.wrapping_add(i),
                         )),
-                        *(*this).temp_.op_index(i as usize),
+                        *(*this).temp_.__Cr_op_index_usize_const_5084d(i as usize),
                         carry,
                         &raw mut carry,
                     );
@@ -868,7 +899,7 @@ pub unsafe fn MultiplyFFT_Inner(
     if ProcessorImpl::should_terminate(processor) {
         return;
     }
-    let c: *mut FFTContainer = a;
+    let c = a;
     FFTContainer::BackwardFFT(c, 0, (*params).n, omega);
     FFTContainer::CounterWeightAndRecombine(c, theta, (*params).m, Z, (*params).s);
 }
@@ -884,15 +915,21 @@ impl FFTContainer {
     ) {
         // The (K_ & 3) != 0 condition makes sure that the inner FFT gets
         // to split the work into at least 4 chunks.
-        let use_fft: bool = (*this).length_ >= kFftInnerThreshold && ((*this).K_ & 3) == 0;
+        let use_fft = (*this).length_ >= kFftInnerThreshold && ((*this).K_ & 3) == 0;
         let mut params = Parameters::new();
         if use_fft {
             ComputeParameters_Inner((*this).K_, &raw mut params);
         }
         let mut result = RWDigits::new(temp, 2u32.wrapping_mul((*this).length_));
         for i in start..end {
-            let A = Digits::bigint_new_usize_ptr_u32_1fe30(*(*this).part_.op_index(i as usize), (*this).length_);
-            let B = Digits::bigint_new_usize_ptr_u32_1fe30(*(*other).part_.op_index(i as usize), (*this).length_);
+            let A = Digits::bigint_new_usize_ptr_u32_1fe30(
+                *(*this).part_.__Cr_op_index_usize_const_49957(i as usize),
+                (*this).length_,
+            );
+            let B = Digits::bigint_new_usize_ptr_u32_1fe30(
+                *(*other).part_.__Cr_op_index_usize_const_49957(i as usize),
+                (*this).length_,
+            );
             if use_fft {
                 MultiplyFFT_Inner(result, A, B, &raw const params, (*this).processor_);
             } else {
@@ -901,15 +938,19 @@ impl FFTContainer {
             if ProcessorImpl::should_terminate((*this).processor_) {
                 return;
             }
-            ModFnDoubleWidth(*(*this).part_.op_index(i as usize), RWDigits::digits(&raw mut result), (*this).length_);
+            ModFnDoubleWidth(
+                *(*this).part_.__Cr_op_index_usize_const_49957(i as usize),
+                RWDigits::digits(&raw mut result),
+                (*this).length_,
+            );
             // To improve cache friendliness, we perform the first level of the
             // backwards FFT here.
             if (i & 1) == 1 {
                 SumDiff(
-                    *(*this).part_.op_index(i.wrapping_sub(1) as usize),
-                    *(*this).part_.op_index(i as usize),
-                    *(*this).part_.op_index(i.wrapping_sub(1) as usize),
-                    *(*this).part_.op_index(i as usize),
+                    *(*this).part_.__Cr_op_index_usize_const_49957(i.wrapping_sub(1) as usize),
+                    *(*this).part_.__Cr_op_index_usize_const_49957(i as usize),
+                    *(*this).part_.__Cr_op_index_usize_const_49957(i.wrapping_sub(1) as usize),
+                    *(*this).part_.__Cr_op_index_usize_const_49957(i as usize),
                     (*this).length_,
                 );
             }

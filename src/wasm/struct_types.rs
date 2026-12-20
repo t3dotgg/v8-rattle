@@ -4,17 +4,17 @@
 //
 // From src/wasm/struct-types.h
 
+use crate::opaque::SharedFlagTag;
+use crate::src::base::iterator::iterator_range;
 use crate::src::base::logging::{FatalNoSecurityImpact, kUnimplementedCodeMessage};
-use crate::src::base::strong_alias::SharedFlag;
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::common::globals::{kDoubleSize, kTaggedSize};
-use crate::src::copies::base::iterator::{
-    iterator_range_const_CanonicalValueType_ptr, iterator_range_const_ValueType_ptr, iterator_range_const_bool_ptr,
-};
 use crate::src::copies::base::macros::RoundUp_u32;
 use crate::src::flags::flags::v8_flags;
 use crate::src::wasm::value_type::{
     CanonicalTypeIndex, CanonicalValueType, ModuleTypeIndex, ValueType, ValueTypeBase, generic_kind,
 };
+use crate::src::wasm::wasm_module::WasmModuleSignatureStorage;
 use crate::src::zone::zone::Zone;
 
 #[repr(C)]
@@ -22,7 +22,7 @@ use crate::src::zone::zone::Zone;
 pub struct StructTypeBase {
     pub field_count_: u16,
     pub is_descriptor_: bool,
-    pub is_shared_: SharedFlag,
+    pub is_shared_: StrongAlias<SharedFlagTag, bool>,
     pub field_offsets_: *mut u32,
     pub reps_: *const ValueTypeBase,
     pub mutabilities_: *const bool,
@@ -36,7 +36,7 @@ impl StructTypeBase {
         reps: *const ValueTypeBase,
         mutabilities: *const bool,
         is_descriptor: bool,
-        is_shared: SharedFlag,
+        is_shared: StrongAlias<SharedFlagTag, bool>,
     ) -> Self {
         Self {
             field_count_: field_count as u16,
@@ -52,7 +52,7 @@ impl StructTypeBase {
     pub unsafe fn is_descriptor(this: *const Self) -> bool { (*this).is_descriptor_ }
 
     #[inline]
-    pub unsafe fn is_shared(this: *const Self) -> SharedFlag { (*this).is_shared_ }
+    pub unsafe fn is_shared(this: *const Self) -> StrongAlias<SharedFlagTag, bool> { (*this).is_shared_ }
 
     #[inline]
     pub unsafe fn field_count(this: *const Self) -> u32 { (*this).field_count_ as u32 }
@@ -64,8 +64,8 @@ impl StructTypeBase {
     pub unsafe fn mutability(this: *const Self, index: u32) -> bool { *(*this).mutabilities_.offset(index as isize) }
 
     #[inline]
-    pub unsafe fn mutabilities(this: *const Self) -> iterator_range_const_bool_ptr {
-        iterator_range_const_bool_ptr::new(
+    pub unsafe fn mutabilities(this: *const Self) -> iterator_range<*const bool> {
+        iterator_range::<*const bool>::new_T(
             (*this).mutabilities_,
             (*this).mutabilities_.offset((*this).field_count_ as isize),
         )
@@ -97,11 +97,19 @@ impl StructTypeBase {
     }
 
     #[inline]
-    pub unsafe fn Align(this: *mut Self, offset: u32, alignment: u32, is_shared: SharedFlag) -> u32 {
+    pub unsafe fn Align(
+        this: *mut Self,
+        offset: u32,
+        alignment: u32,
+        is_shared: StrongAlias<SharedFlagTag, bool>,
+    ) -> u32 {
         RoundUp_u32(
             offset,
-            alignment.min(if *SharedFlag::to_bool_ref(&raw const is_shared) { kDoubleSize } else { kTaggedSize } as u32)
-                as isize,
+            alignment.min(if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const is_shared) {
+                kDoubleSize
+            } else {
+                kTaggedSize
+            } as u32) as isize,
         )
     }
 
@@ -110,7 +118,7 @@ impl StructTypeBase {
         if Self::field_count(this) == 0 {
             return;
         }
-        if Self::is_descriptor(this) && *SharedFlag::to_bool_ref(&Self::is_shared(this)) {
+        if Self::is_descriptor(this) && *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&Self::is_shared(this)) {
             FatalNoSecurityImpact(*kUnimplementedCodeMessage.p(), rt::va!());
         }
         let mut offset: u32 = 0;
@@ -132,11 +140,11 @@ impl StructTypeBase {
                 let field_size = Self::field(this, i).value_kind_size() as u32;
                 if field_size <= gap_size {
                     let aligned_gap = Self::Align(this, gap_position, field_size, Self::is_shared(this));
-                    let gap_before: u32 = aligned_gap.wrapping_sub(gap_position);
-                    let aligned_gap_size: u32 = gap_size.wrapping_sub(gap_before);
+                    let gap_before = aligned_gap.wrapping_sub(gap_position);
+                    let aligned_gap_size = gap_size.wrapping_sub(gap_before);
                     if field_size <= aligned_gap_size {
                         *(*this).field_offsets_.offset(i.wrapping_sub(1) as isize) = aligned_gap;
-                        let gap_after: u32 = aligned_gap_size.wrapping_sub(field_size);
+                        let gap_after = aligned_gap_size.wrapping_sub(field_size);
                         if gap_before > gap_after {
                             // Keep old {gap_position}.
                             gap_size = gap_before;
@@ -149,7 +157,7 @@ impl StructTypeBase {
                 }
                 let old_offset = offset;
                 offset = Self::Align(this, offset, field_size, Self::is_shared(this));
-                let gap: u32 = offset.wrapping_sub(old_offset);
+                let gap = offset.wrapping_sub(old_offset);
                 if gap > gap_size {
                     gap_size = gap;
                     gap_position = old_offset;
@@ -177,45 +185,37 @@ impl StructTypeBase {
 // For incrementally building StructTypes.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StructTypeBase_BuilderImpl_6254 {
-    pub storage_: *mut Zone,
+pub struct StructTypeBase_BuilderImpl<Subclass, ValueTypeSubclass, SignatureStorageOrZone> {
+    pub storage_: *mut SignatureStorageOrZone,
     pub field_count_: u32,
     pub is_descriptor_: bool,
-    pub is_shared_: SharedFlag,
+    pub is_shared_: StrongAlias<SharedFlagTag, bool>,
     pub cursor_: u32,
     pub field_offsets_: *mut u32,
-    pub buffer_: *mut CanonicalValueType,
+    pub buffer_: *mut ValueTypeSubclass,
     pub mutabilities_: *mut bool,
+    pub _of: std::marker::PhantomData<Subclass>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StructTypeBase_BuilderImpl_StructType_ValueType_Zone {
-    pub storage_: *mut Zone,
-    pub field_count_: u32,
-    pub is_descriptor_: bool,
-    pub is_shared_: SharedFlag,
-    pub cursor_: u32,
-    pub field_offsets_: *mut u32,
-    pub buffer_: *mut ValueType,
-    pub mutabilities_: *mut bool,
-}
+pub type StructTypeBase_BuilderImpl_6254 = StructTypeBase_BuilderImpl<CanonicalStructType, CanonicalValueType, Zone>;
 
-pub type StructTypeBase_BuilderImpl_6254_ComputeOffsets = bool;
-impl StructTypeBase_BuilderImpl_6254 {
-    pub const kComputeOffsets: StructTypeBase_BuilderImpl_6254_ComputeOffsets = true;
-    pub const kUseProvidedOffsets: StructTypeBase_BuilderImpl_6254_ComputeOffsets = false;
-}
+pub type StructTypeBase_BuilderImpl_StructType_ValueType_Zone = StructTypeBase_BuilderImpl<StructType, ValueType, Zone>;
 
-pub type StructTypeBase_BuilderImpl_StructType_ValueType_Zone_ComputeOffsets = bool;
-impl StructTypeBase_BuilderImpl_StructType_ValueType_Zone {
-    pub const kComputeOffsets: StructTypeBase_BuilderImpl_StructType_ValueType_Zone_ComputeOffsets = true;
-    pub const kUseProvidedOffsets: StructTypeBase_BuilderImpl_StructType_ValueType_Zone_ComputeOffsets = false;
-}
+pub type StructTypeBase_BuilderImpl_StructType_95ee =
+    StructTypeBase_BuilderImpl<StructType, ValueType, WasmModuleSignatureStorage>;
 
-impl StructTypeBase_BuilderImpl_6254 {
+pub type StructTypeBase_BuilderImpl_ComputeOffsets = bool;
+pub const kComputeOffsets: StructTypeBase_BuilderImpl_ComputeOffsets = true;
+pub const kUseProvidedOffsets: StructTypeBase_BuilderImpl_ComputeOffsets = false;
+
+impl<Subclass: Copy, ValueTypeSubclass: Copy> StructTypeBase_BuilderImpl<Subclass, ValueTypeSubclass, Zone> {
     #[inline]
-    pub unsafe fn new(storage: *mut Zone, field_count: u32, is_descriptor: bool, is_shared: SharedFlag) -> Self {
+    pub unsafe fn new(
+        storage: *mut Zone,
+        field_count: u32,
+        is_descriptor: bool,
+        is_shared: StrongAlias<SharedFlagTag, bool>,
+    ) -> Self {
         let mut this = Self {
             storage_: storage,
             field_count_: field_count,
@@ -223,67 +223,16 @@ impl StructTypeBase_BuilderImpl_6254 {
             is_shared_: is_shared,
             cursor_: 0,
             field_offsets_: std::ptr::null_mut::<u32>(),
-            buffer_: std::ptr::null_mut::<CanonicalValueType>(),
+            buffer_: std::ptr::null_mut::<ValueTypeSubclass>(),
             mutabilities_: std::ptr::null_mut::<bool>(),
+            _of: std::marker::PhantomData,
         };
-        this.field_offsets_ = Zone::AllocateArray_u32_u32_array(storage, this.field_count_ as usize);
-        this.buffer_ = Zone::AllocateArray_ce2b(storage, field_count as i32 as usize);
-        this.mutabilities_ = Zone::AllocateArray_bool_bool_array(storage, field_count as i32 as usize);
+        this.field_offsets_ = Zone::AllocateArray::<u32>(storage, this.field_count_ as usize);
+        this.buffer_ = Zone::AllocateArray::<ValueTypeSubclass>(storage, field_count as i32 as usize);
+        this.mutabilities_ = Zone::AllocateArray::<bool>(storage, field_count as i32 as usize);
         this
     }
-}
 
-impl StructTypeBase_BuilderImpl_StructType_ValueType_Zone {
-    #[inline]
-    pub unsafe fn new(storage: *mut Zone, field_count: u32, is_descriptor: bool, is_shared: SharedFlag) -> Self {
-        let mut this = Self {
-            storage_: storage,
-            field_count_: field_count,
-            is_descriptor_: is_descriptor,
-            is_shared_: is_shared,
-            cursor_: 0,
-            field_offsets_: std::ptr::null_mut::<u32>(),
-            buffer_: std::ptr::null_mut::<ValueType>(),
-            mutabilities_: std::ptr::null_mut::<bool>(),
-        };
-        this.field_offsets_ = Zone::AllocateArray_u32_u32_array(storage, this.field_count_ as usize);
-        this.buffer_ = Zone::AllocateArray_ValueType_ValueType_array(storage, field_count as i32 as usize);
-        this.mutabilities_ = Zone::AllocateArray_bool_bool_array(storage, field_count as i32 as usize);
-        this
-    }
-}
-
-impl StructTypeBase_BuilderImpl_6254 {
-    #[inline]
-    pub unsafe fn AddField(this: *mut Self, type_: CanonicalValueType, mutability: bool, offset: u32) {
-        if (*this).cursor_ > 0 {
-            *(*this).field_offsets_.offset((*this).cursor_.wrapping_sub(1) as isize) = offset;
-        }
-        *(*this).mutabilities_.offset((*this).cursor_ as isize) = mutability;
-        *(*this).buffer_.offset({
-            let v_1 = (*this).cursor_;
-            (*this).cursor_ = v_1.wrapping_add(1);
-            v_1
-        } as isize) = type_;
-    }
-}
-
-impl StructTypeBase_BuilderImpl_StructType_ValueType_Zone {
-    #[inline]
-    pub unsafe fn AddField(this: *mut Self, type_: ValueType, mutability: bool, offset: u32) {
-        if (*this).cursor_ > 0 {
-            *(*this).field_offsets_.offset((*this).cursor_.wrapping_sub(1) as isize) = offset;
-        }
-        *(*this).mutabilities_.offset((*this).cursor_ as isize) = mutability;
-        *(*this).buffer_.offset({
-            let v_1 = (*this).cursor_;
-            (*this).cursor_ = v_1.wrapping_add(1);
-            v_1
-        } as isize) = type_;
-    }
-}
-
-impl StructTypeBase_BuilderImpl_6254 {
     #[inline]
     pub unsafe fn set_total_fields_size(this: *mut Self, size: u32) {
         if (*this).field_count_ == 0 {
@@ -291,22 +240,43 @@ impl StructTypeBase_BuilderImpl_6254 {
         }
         *(*this).field_offsets_.offset((*this).field_count_.wrapping_sub(1) as isize) = size;
     }
+}
 
+impl<Subclass: Copy, ValueTypeSubclass: Copy, SignatureStorageOrZone: Copy>
+    StructTypeBase_BuilderImpl<Subclass, ValueTypeSubclass, SignatureStorageOrZone>
+{
     #[inline]
-    pub unsafe fn Build(
+    pub unsafe fn AddField(this: *mut Self, type_: ValueTypeSubclass, mutability: bool, offset: u32) {
+        if (*this).cursor_ > 0 {
+            *(*this).field_offsets_.offset((*this).cursor_.wrapping_sub(1) as isize) = offset;
+        }
+        *(*this).mutabilities_.offset((*this).cursor_ as isize) = mutability;
+        *(*this).buffer_.offset({
+            let v_1 = (*this).cursor_;
+            (*this).cursor_ = v_1.wrapping_add(1);
+            v_1
+        } as isize) = type_;
+    }
+}
+
+impl StructTypeBase_BuilderImpl_6254 {
+    #[inline]
+    pub unsafe fn wasm_Build_ComputeOffsets_d63cf(
         this: *mut Self,
-        compute_offsets: StructTypeBase_BuilderImpl_6254_ComputeOffsets,
+        compute_offsets: StructTypeBase_BuilderImpl_ComputeOffsets,
     ) -> *mut CanonicalStructType {
-        let result = Zone::New_da3c(
+        let result = Zone::internal_New_T_102_41a51::<CanonicalStructType>(
             (*this).storage_,
-            &raw const (*this).field_count_,
-            &raw mut (*this).field_offsets_,
-            &raw const (*this).buffer_,
-            &raw const (*this).mutabilities_,
-            &raw const (*this).is_descriptor_,
-            &raw const (*this).is_shared_,
+            CanonicalStructType::new(
+                (*this).field_count_,
+                (*this).field_offsets_,
+                (*this).buffer_,
+                (*this).mutabilities_,
+                (*this).is_descriptor_,
+                (*this).is_shared_,
+            ),
         );
-        if compute_offsets == Self::kComputeOffsets {
+        if compute_offsets == kComputeOffsets {
             StructTypeBase::InitializeOffsets(result as *mut StructTypeBase);
         }
         result
@@ -315,20 +285,22 @@ impl StructTypeBase_BuilderImpl_6254 {
 
 impl StructTypeBase_BuilderImpl_StructType_ValueType_Zone {
     #[inline]
-    pub unsafe fn Build(
+    pub unsafe fn wasm_Build_ComputeOffsets_0acf5(
         this: *mut Self,
-        compute_offsets: StructTypeBase_BuilderImpl_StructType_ValueType_Zone_ComputeOffsets,
+        compute_offsets: StructTypeBase_BuilderImpl_ComputeOffsets,
     ) -> *mut StructType {
-        let result = Zone::New_StructType_90dc(
+        let result = Zone::internal_New_T_102_41a51::<StructType>(
             (*this).storage_,
-            &raw const (*this).field_count_,
-            &raw mut (*this).field_offsets_,
-            &raw const (*this).buffer_,
-            &raw const (*this).mutabilities_,
-            &raw const (*this).is_descriptor_,
-            &raw const (*this).is_shared_,
+            StructType::new(
+                (*this).field_count_,
+                (*this).field_offsets_,
+                (*this).buffer_,
+                (*this).mutabilities_,
+                (*this).is_descriptor_,
+                (*this).is_shared_,
+            ),
         );
-        if compute_offsets == Self::kComputeOffsets {
+        if compute_offsets == kComputeOffsets {
             StructTypeBase::InitializeOffsets(result as *mut StructTypeBase);
         }
         result
@@ -350,7 +322,7 @@ impl StructType {
         reps: *const ValueType,
         mutabilities: *const bool,
         is_descriptor: bool,
-        is_shared: SharedFlag,
+        is_shared: StrongAlias<SharedFlagTag, bool>,
     ) -> Self {
         Self {
             base: StructTypeBase::new(
@@ -370,9 +342,9 @@ impl StructType {
     }
 
     #[inline]
-    pub unsafe fn fields(this: *const Self) -> iterator_range_const_ValueType_ptr {
+    pub unsafe fn fields(this: *const Self) -> iterator_range<*const ValueType> {
         let cast_reps = (*this).base.reps_ as *const ValueType;
-        iterator_range_const_ValueType_ptr::new(cast_reps, cast_reps.offset((*this).base.field_count_ as isize))
+        iterator_range::<*const ValueType>::new_T(cast_reps, cast_reps.offset((*this).base.field_count_ as isize))
     }
 }
 
@@ -391,7 +363,7 @@ impl CanonicalStructType {
         reps: *const CanonicalValueType,
         mutabilities: *const bool,
         is_descriptor: bool,
-        is_shared: SharedFlag,
+        is_shared: StrongAlias<SharedFlagTag, bool>,
     ) -> Self {
         Self {
             base: StructTypeBase::new(
@@ -411,9 +383,9 @@ impl CanonicalStructType {
     }
 
     #[inline]
-    pub unsafe fn fields(this: *const Self) -> iterator_range_const_CanonicalValueType_ptr {
+    pub unsafe fn fields(this: *const Self) -> iterator_range<*const CanonicalValueType> {
         let cast_reps = (*this).base.reps_ as *const CanonicalValueType;
-        iterator_range_const_CanonicalValueType_ptr::new(
+        iterator_range::<*const CanonicalValueType>::new_T(
             cast_reps,
             cast_reps.offset((*this).base.field_count_ as isize),
         )
@@ -424,12 +396,12 @@ impl CanonicalStructType {
 #[derive(Clone, Copy)]
 pub struct ArrayTypeBase {
     pub mutability_: bool,
-    pub is_shared_: SharedFlag,
+    pub is_shared_: StrongAlias<SharedFlagTag, bool>,
 }
 
 impl ArrayTypeBase {
     #[inline]
-    pub unsafe fn new(mutability: bool, is_shared: SharedFlag) -> Self {
+    pub unsafe fn new(mutability: bool, is_shared: StrongAlias<SharedFlagTag, bool>) -> Self {
         Self { mutability_: mutability, is_shared_: is_shared }
     }
 
@@ -437,7 +409,7 @@ impl ArrayTypeBase {
     pub unsafe fn mutability(self) -> bool { self.mutability_ }
 
     #[inline]
-    pub unsafe fn is_shared(self) -> SharedFlag { self.is_shared_ }
+    pub unsafe fn is_shared(self) -> StrongAlias<SharedFlagTag, bool> { self.is_shared_ }
 }
 
 #[repr(C)]
@@ -449,7 +421,7 @@ pub struct ArrayType {
 
 impl ArrayType {
     #[inline]
-    pub unsafe fn new(rep: ValueType, mutability: bool, is_shared: SharedFlag) -> Self {
+    pub unsafe fn new(rep: ValueType, mutability: bool, is_shared: StrongAlias<SharedFlagTag, bool>) -> Self {
         Self { base: ArrayTypeBase::new(mutability, is_shared), rep_: rep }
     }
 
@@ -470,7 +442,7 @@ pub struct CanonicalArrayType {
 
 impl CanonicalArrayType {
     #[inline]
-    pub unsafe fn new(rep: CanonicalValueType, mutability: bool, is_shared: SharedFlag) -> Self {
+    pub unsafe fn new(rep: CanonicalValueType, mutability: bool, is_shared: StrongAlias<SharedFlagTag, bool>) -> Self {
         Self { base: ArrayTypeBase::new(mutability, is_shared), rep_: rep }
     }
 

@@ -11,21 +11,15 @@
 
 use crate::lib::__algorithm::comp::__equal_to;
 use crate::lib::__functional::identity::__identity;
-use crate::lib::__iterator::wrap_iter::{__wrap_iter_usize_ptr, op_eq};
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter};
+use crate::lib::__type_traits::invoke::{
+    __invoke___equal_to_ref_i32_ref_i32_ref_88, __invoke___equal_to_ref_usize_ref_usize_ref_88, __invoke___identity_ref,
+};
 use crate::src::compiler::turboshaft::if_else_cascade_to_switch_reducer::IfElseCascadeToSwitchReducer_84c6_ReduceInputGraphBranch_Lambda_256;
 use crate::src::compiler::turboshaft::operations::SwitchOp_Case;
-use crate::src::copies::lib::__iterator::wrap_iter::{
-    __wrap_iter_f32_ptr, __wrap_iter_f64_ptr, __wrap_iter_i32_ptr, __wrap_iter_u32_ptr, op_eq___wrap_iter_f32_ptr_ref,
-    op_eq___wrap_iter_f64_ptr_ref, op_eq___wrap_iter_i32_ptr_ref, op_eq___wrap_iter_u32_ptr_ref,
-};
 use crate::src::copies::lib::__type_traits::invoke::{
-    __Cr___invoke_Lambda_ref_Case_ref_Case_ref_Lambda_ref_Case_ref_Case_ref_88_27327,
-    __Cr___invoke___identity_ref_i32_ref___identity_ref_i32_ref_88_ec429,
-    __Cr___invoke___identity_ref_u32_ref___identity_ref_u32_ref_88_5c1ac,
-    __Cr___invoke___identity_ref_usize_ref___identity_ref_usize_ref_88_6c0b9, __invoke___equal_to_ref_2736,
-    __invoke___equal_to_ref_f32_ref_f32_ref, __invoke___equal_to_ref_f64_ref_f64_ref,
-    __invoke___equal_to_ref_i32_ref_i32_ref, __invoke___equal_to_ref_u32_ref_u32_ref, __invoke___identity_ref_Case_ref,
-    __invoke___identity_ref_f32_ref, __invoke___identity_ref_f64_ref,
+    __invoke_Lambda_ref_Case_ref_Case_ref, __invoke___equal_to_ref_f32_ref_f32_ref,
+    __invoke___equal_to_ref_f64_ref_f64_ref, __invoke___equal_to_ref_u32_ref_u32_ref,
 };
 
 #[inline]
@@ -46,8 +40,8 @@ pub unsafe fn __adjacent_find_f64_ptr_f64_ptr_af4c(
     {
         if __invoke___equal_to_ref_f64_ref_f64_ref(
             __pred,
-            *__invoke___identity_ref_f64_ref(__proj, __first),
-            *__invoke___identity_ref_f64_ref(__proj, i),
+            *__invoke___identity_ref::<*mut f64>(__proj, __first),
+            *__invoke___identity_ref::<*mut f64>(__proj, i),
         ) {
             return __first;
         }
@@ -74,8 +68,8 @@ pub unsafe fn __adjacent_find_f32_ptr_f32_ptr_75e4(
     {
         if __invoke___equal_to_ref_f32_ref_f32_ref(
             __pred,
-            *__invoke___identity_ref_f32_ref(__proj, __first),
-            *__invoke___identity_ref_f32_ref(__proj, i),
+            *__invoke___identity_ref::<*mut f32>(__proj, __first),
+            *__invoke___identity_ref::<*mut f32>(__proj, i),
         ) {
             return __first;
         }
@@ -86,23 +80,23 @@ pub unsafe fn __adjacent_find_f32_ptr_f32_ptr_75e4(
 
 #[inline]
 pub unsafe fn __adjacent_find_dc6c(
-    mut __first: __wrap_iter_f64_ptr,
-    __last: __wrap_iter_f64_ptr,
+    mut __first: __wrap_iter<*mut f64>,
+    __last: __wrap_iter<*mut f64>,
     __pred: __equal_to,
     __proj: __identity,
-) -> __wrap_iter_f64_ptr {
-    if op_eq___wrap_iter_f64_ptr_ref(__first, __last) {
+) -> __wrap_iter<*mut f64> {
+    if __Cr_op_eq_T_T_bc68b::<f64>(__first, __last) {
         return __first;
     }
     let mut i = __first;
     while !{
-        let p_1 = __wrap_iter_f64_ptr::op_inc(&raw mut i) as *const __wrap_iter_f64_ptr;
-        op_eq___wrap_iter_f64_ptr_ref(*p_1, __last)
+        let p_1 = __wrap_iter::<*mut f64>::__Cr_op_inc_0be8d(&raw mut i) as *const __wrap_iter<*mut f64>;
+        __Cr_op_eq_T_T_bc68b::<f64>(*p_1, __last)
     } {
         if __invoke___equal_to_ref_f64_ref_f64_ref(
             __pred,
-            *__invoke___identity_ref_f64_ref(__proj, __first.op_deref()),
-            *__invoke___identity_ref_f64_ref(__proj, i.op_deref()),
+            *__invoke___identity_ref::<*mut f64>(__proj, __first.op_deref()),
+            *__invoke___identity_ref::<*mut f64>(__proj, i.op_deref()),
         ) {
             return __first;
         }
@@ -113,23 +107,23 @@ pub unsafe fn __adjacent_find_dc6c(
 
 #[inline]
 pub unsafe fn __adjacent_find_1e5e(
-    mut __first: __wrap_iter_f32_ptr,
-    __last: __wrap_iter_f32_ptr,
+    mut __first: __wrap_iter<*mut f32>,
+    __last: __wrap_iter<*mut f32>,
     __pred: __equal_to,
     __proj: __identity,
-) -> __wrap_iter_f32_ptr {
-    if op_eq___wrap_iter_f32_ptr_ref(__first, __last) {
+) -> __wrap_iter<*mut f32> {
+    if __Cr_op_eq_T_T_bc68b::<f32>(__first, __last) {
         return __first;
     }
     let mut i = __first;
     while !{
-        let p_1 = __wrap_iter_f32_ptr::op_inc(&raw mut i) as *const __wrap_iter_f32_ptr;
-        op_eq___wrap_iter_f32_ptr_ref(*p_1, __last)
+        let p_1 = __wrap_iter::<*mut f32>::__Cr_op_inc_0be8d(&raw mut i) as *const __wrap_iter<*mut f32>;
+        __Cr_op_eq_T_T_bc68b::<f32>(*p_1, __last)
     } {
         if __invoke___equal_to_ref_f32_ref_f32_ref(
             __pred,
-            *__invoke___identity_ref_f32_ref(__proj, __first.op_deref()),
-            *__invoke___identity_ref_f32_ref(__proj, i.op_deref()),
+            *__invoke___identity_ref::<*mut f32>(__proj, __first.op_deref()),
+            *__invoke___identity_ref::<*mut f32>(__proj, i.op_deref()),
         ) {
             return __first;
         }
@@ -140,23 +134,23 @@ pub unsafe fn __adjacent_find_1e5e(
 
 #[inline]
 pub unsafe fn __adjacent_find_6d2b(
-    mut __first: __wrap_iter_i32_ptr,
-    __last: __wrap_iter_i32_ptr,
+    mut __first: __wrap_iter<*mut i32>,
+    __last: __wrap_iter<*mut i32>,
     __pred: __equal_to,
     __proj: __identity,
-) -> __wrap_iter_i32_ptr {
-    if op_eq___wrap_iter_i32_ptr_ref(__first, __last) {
+) -> __wrap_iter<*mut i32> {
+    if __Cr_op_eq_T_T_bc68b::<i32>(__first, __last) {
         return __first;
     }
     let mut i = __first;
     while !{
-        let p_1 = __wrap_iter_i32_ptr::op_inc(&raw mut i) as *const __wrap_iter_i32_ptr;
-        op_eq___wrap_iter_i32_ptr_ref(*p_1, __last)
+        let p_1 = __wrap_iter::<*mut i32>::__Cr_op_inc_0be8d(&raw mut i) as *const __wrap_iter<*mut i32>;
+        __Cr_op_eq_T_T_bc68b::<i32>(*p_1, __last)
     } {
-        if __invoke___equal_to_ref_i32_ref_i32_ref(
+        if __invoke___equal_to_ref_i32_ref_i32_ref_88(
             __pred,
-            *__Cr___invoke___identity_ref_i32_ref___identity_ref_i32_ref_88_ec429(__proj, __first.op_deref()),
-            *__Cr___invoke___identity_ref_i32_ref___identity_ref_i32_ref_88_ec429(__proj, i.op_deref()),
+            *__invoke___identity_ref::<*mut i32>(__proj, __first.op_deref()),
+            *__invoke___identity_ref::<*mut i32>(__proj, i.op_deref()),
         ) {
             return __first;
         }
@@ -167,23 +161,23 @@ pub unsafe fn __adjacent_find_6d2b(
 
 #[inline]
 pub unsafe fn __adjacent_find_f7c0(
-    mut __first: __wrap_iter_u32_ptr,
-    __last: __wrap_iter_u32_ptr,
+    mut __first: __wrap_iter<*mut u32>,
+    __last: __wrap_iter<*mut u32>,
     __pred: __equal_to,
     __proj: __identity,
-) -> __wrap_iter_u32_ptr {
-    if op_eq___wrap_iter_u32_ptr_ref(__first, __last) {
+) -> __wrap_iter<*mut u32> {
+    if __Cr_op_eq_T_T_bc68b::<u32>(__first, __last) {
         return __first;
     }
     let mut i = __first;
     while !{
-        let p_1 = __wrap_iter_u32_ptr::op_inc(&raw mut i) as *const __wrap_iter_u32_ptr;
-        op_eq___wrap_iter_u32_ptr_ref(*p_1, __last)
+        let p_1 = __wrap_iter::<*mut u32>::__Cr_op_inc_0be8d(&raw mut i) as *const __wrap_iter<*mut u32>;
+        __Cr_op_eq_T_T_bc68b::<u32>(*p_1, __last)
     } {
         if __invoke___equal_to_ref_u32_ref_u32_ref(
             __pred,
-            *__Cr___invoke___identity_ref_u32_ref___identity_ref_u32_ref_88_5c1ac(__proj, __first.op_deref()),
-            *__Cr___invoke___identity_ref_u32_ref___identity_ref_u32_ref_88_5c1ac(__proj, i.op_deref()),
+            *__invoke___identity_ref::<*mut u32>(__proj, __first.op_deref()),
+            *__invoke___identity_ref::<*mut u32>(__proj, i.op_deref()),
         ) {
             return __first;
         }
@@ -194,29 +188,23 @@ pub unsafe fn __adjacent_find_f7c0(
 
 #[inline]
 pub unsafe fn __adjacent_find_b1ab(
-    mut __first: __wrap_iter_usize_ptr,
-    __last: __wrap_iter_usize_ptr,
+    mut __first: __wrap_iter<*mut usize>,
+    __last: __wrap_iter<*mut usize>,
     __pred: __equal_to,
     __proj: __identity,
-) -> __wrap_iter_usize_ptr {
-    if op_eq(__first, __last) {
+) -> __wrap_iter<*mut usize> {
+    if __Cr_op_eq_T_T_bc68b::<usize>(__first, __last) {
         return __first;
     }
     let mut i = __first;
     while !{
-        let p_1 = __wrap_iter_usize_ptr::__Cr_op_inc_53a73(&raw mut i) as *const __wrap_iter_usize_ptr;
-        op_eq(*p_1, __last)
+        let p_1 = __wrap_iter::<*mut usize>::__Cr_op_inc_0be8d(&raw mut i) as *const __wrap_iter<*mut usize>;
+        __Cr_op_eq_T_T_bc68b::<usize>(*p_1, __last)
     } {
-        if __invoke___equal_to_ref_2736(
+        if __invoke___equal_to_ref_usize_ref_usize_ref_88(
             __pred,
-            *__Cr___invoke___identity_ref_usize_ref___identity_ref_usize_ref_88_6c0b9(
-                __proj,
-                __first.__Cr_op_deref_const_74620(),
-            ),
-            *__Cr___invoke___identity_ref_usize_ref___identity_ref_usize_ref_88_6c0b9(
-                __proj,
-                i.__Cr_op_deref_const_74620(),
-            ),
+            *__invoke___identity_ref::<*mut usize>(__proj, __first.op_deref()),
+            *__invoke___identity_ref::<*mut usize>(__proj, i.op_deref()),
         ) {
             return __first;
         }
@@ -243,8 +231,8 @@ pub unsafe fn __adjacent_find_u32_ptr_u32_ptr_1775(
     {
         if __invoke___equal_to_ref_u32_ref_u32_ref(
             __pred,
-            *__Cr___invoke___identity_ref_u32_ref___identity_ref_u32_ref_88_5c1ac(__proj, __first),
-            *__Cr___invoke___identity_ref_u32_ref___identity_ref_u32_ref_88_5c1ac(__proj, i),
+            *__invoke___identity_ref::<*mut u32>(__proj, __first),
+            *__invoke___identity_ref::<*mut u32>(__proj, i),
         ) {
             return __first;
         }
@@ -269,10 +257,10 @@ pub unsafe fn __adjacent_find_usize_ptr_eee4(
         i
     } != __last
     {
-        if __invoke___equal_to_ref_2736(
+        if __invoke___equal_to_ref_usize_ref_usize_ref_88(
             __pred,
-            *__Cr___invoke___identity_ref_usize_ref___identity_ref_usize_ref_88_6c0b9(__proj, __first),
-            *__Cr___invoke___identity_ref_usize_ref___identity_ref_usize_ref_88_6c0b9(__proj, i),
+            *__invoke___identity_ref::<*mut usize>(__proj, __first),
+            *__invoke___identity_ref::<*mut usize>(__proj, i),
         ) {
             return __first;
         }
@@ -297,10 +285,10 @@ pub unsafe fn __adjacent_find_Case_ptr_715e(
         i
     } != __last
     {
-        if __Cr___invoke_Lambda_ref_Case_ref_Case_ref_Lambda_ref_Case_ref_Case_ref_88_27327(
+        if __invoke_Lambda_ref_Case_ref_Case_ref(
             __pred,
-            *__invoke___identity_ref_Case_ref(__proj, __first),
-            *__invoke___identity_ref_Case_ref(__proj, i),
+            *__invoke___identity_ref::<*mut SwitchOp_Case>(__proj, __first),
+            *__invoke___identity_ref::<*mut SwitchOp_Case>(__proj, i),
         ) {
             return __first;
         }

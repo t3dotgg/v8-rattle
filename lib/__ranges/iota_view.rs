@@ -86,17 +86,7 @@ pub struct __fn {
 
 impl __fn {
     #[inline]
-    pub unsafe fn call_i32_ref_i32_ref(self, __start: i32, __bound_sentinel: i32) -> iota_view_i32_i32 {
-        iota_view_i32_i32::new(__start, __bound_sentinel)
-    }
-
-    #[inline]
-    pub unsafe fn call_i32_i32_ref(self, __start: i32, __bound_sentinel: i32) -> iota_view_i32_i32 {
-        iota_view_i32_i32::new(__start, __bound_sentinel)
-    }
-
-    #[inline]
-    pub unsafe fn call_i32_i32(self, __start: i32, __bound_sentinel: i32) -> iota_view_i32_i32 {
+    pub unsafe fn call(self, __start: i32, __bound_sentinel: i32) -> iota_view_i32_i32 {
         iota_view_i32_i32::new(__start, __bound_sentinel)
     }
 }

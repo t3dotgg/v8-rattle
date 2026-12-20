@@ -8,7 +8,7 @@ use crate::include::v8_internal::kNullCppHeapPointerHandle;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::common::globals::kEmbedderDataSlotSize;
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::DirectHandle_EmbedderDataArray;
+use crate::src::handles::handles::DirectHandle;
 use crate::src::heap::factory::Factory;
 use crate::src::objects::embedder_data_slot::EmbedderDataSlot;
 use crate::src::objects::heap_object::HeapObject;
@@ -20,11 +20,11 @@ use crate::src::sandbox::isolate::IsolateForPointerCompression;
 
 impl EmbedderDataArray {
     #[inline]
-    pub unsafe fn length(this: *const Self) -> i32 { (*this).length_.load().value() }
+    pub unsafe fn length(this: *const Self) -> i32 { (*this).length_.internal_load_const_f32e3().value() }
 
     #[inline]
     pub unsafe fn set_length(this: *mut Self, value: i32) {
-        TaggedMember_Smi::store(
+        TaggedMember_Smi::store_Tagged_Smi(
             &raw mut (*this).length_,
             this as *mut HeapObject,
             Smi::FromInt(value),
@@ -34,25 +34,21 @@ impl EmbedderDataArray {
 }
 
 pub unsafe fn LoadCppHeapPointerHandle(slot: EmbedderDataSlot) -> u32 {
-    let loc: usize = slot.base.address().wrapping_add(EmbedderDataSlot::kCppHeapPointerOffset as usize);
+    let loc = slot.base.address().wrapping_add(EmbedderDataSlot::kCppHeapPointerOffset as usize);
     CppHeapPointerSlot::new(loc).Relaxed_LoadHandle()
 }
 
 impl EmbedderDataArray {
     // static
-    pub unsafe fn EnsureCapacity(
-        isolate: *mut Isolate,
-        array: DirectHandle_EmbedderDataArray,
-        index: i32,
-    ) -> DirectHandle_EmbedderDataArray {
-        if index < Self::length(array.op_arrow().op_arrow().op_arrow()) {
+    pub unsafe fn EnsureCapacity(isolate: *mut Isolate, array: DirectHandle<Self>, index: i32) -> DirectHandle<Self> {
+        if index < Self::length(array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
             return array;
         }
         let new_array = Factory::NewEmbedderDataArray(Isolate::factory(isolate), index.wrapping_add(1));
         let mut i: i32 = 0;
-        while i < Self::length(array.op_arrow().op_arrow().op_arrow()) {
-            let src = EmbedderDataSlot::new_Tagged_EmbedderDataArray(array.op_deref(), i);
-            let mut dest = EmbedderDataSlot::new_Tagged_EmbedderDataArray(new_array.op_deref(), i);
+        while i < Self::length(array.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
+            let src = EmbedderDataSlot::new_Tagged_EmbedderDataArray(array.internal_op_deref_const_6bcd5(), i);
+            let mut dest = EmbedderDataSlot::new_Tagged_EmbedderDataArray(new_array.internal_op_deref_const_6bcd5(), i);
             let src_handle = LoadCppHeapPointerHandle(src);
             if src_handle != kNullCppHeapPointerHandle {
                 rt::check!(

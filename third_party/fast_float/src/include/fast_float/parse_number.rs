@@ -4,7 +4,7 @@ use crate::lib::__system_error::errc::errc_;
 use crate::third_party::fast_float::src::include::fast_float::ascii_number::{
     parse_number_string_impl_0_0_i8, parse_number_string_impl_0_0_u16, parse_number_string_impl_1_0_i8,
     parse_number_string_impl_1_0_u16, parse_number_string_javascript_i8, parse_number_string_javascript_u16,
-    parsed_number_string, parsed_number_string_t_u16,
+    parsed_number_string_t,
 };
 use crate::third_party::fast_float::src::include::fast_float::decimal_to_binary::{
     compute_error_binary_format_f64, compute_float_binary_format_f64,
@@ -12,9 +12,8 @@ use crate::third_party::fast_float::src::include::fast_float::decimal_to_binary:
 use crate::third_party::fast_float::src::include::fast_float::digit_comparison::{digit_comp_f64_i8, digit_comp_f64_u16};
 use crate::third_party::fast_float::src::include::fast_float::float_common::{
     basic_javascript_fmt, basic_json_fmt, binary_format_f64, chars_format, chars_format_, cpp20_and_in_constexpr,
-    fastfloat_strncasecmp_i8, fastfloat_strncasecmp_u16, from_chars_result, from_chars_result_t_u16, is_space_i8,
-    is_space_u16, op_and, parse_options, parse_options_t_u16, str_const_inf_i8, str_const_inf_u16, str_const_nan_i8,
-    str_const_nan_u16, to_float_f64,
+    fastfloat_strncasecmp_i8, fastfloat_strncasecmp_u16, from_chars_result_t, is_space_i8, is_space_u16, op_and,
+    parse_options_t, str_const_inf_i8, str_const_inf_u16, str_const_nan_i8, str_const_nan_u16, to_float_f64,
 };
 
 // *
@@ -27,12 +26,12 @@ pub unsafe fn parse_infnan_f64_u16(
     last: *const u16,
     value: *mut f64,
     fmt: chars_format,
-) -> from_chars_result_t_u16 {
-    let mut answer = from_chars_result_t_u16 { ptr: std::ptr::null::<u16>(), ec: 0 };
+) -> from_chars_result_t<u16> {
+    let mut answer = from_chars_result_t::<u16> { ptr: std::ptr::null::<u16>(), ec: 0 };
     answer.ptr = first;
     answer.ec = 0;
     // assume first < last, so dereference without checks;
-    let minusSign: bool = *first == b'-' as u16;
+    let minusSign = *first == b'-' as u16;
     // C++17 20.19.3.(7.1) explicitly forbids '+' sign here
     if *first == b'-' as u16 || (op_and(fmt, chars_format_::allow_leading_plus) != 0 && *first == b'+' as u16) {
         first = first.add(1);
@@ -45,7 +44,7 @@ pub unsafe fn parse_infnan_f64_u16(
             // Check for possible nan(n-char-seq-opt), C++17 20.19.3.7,
             // C11 7.20.1.3.3. At least MSVC produces nan(ind) and nan(snan).
             if first != last && *first == b'(' as u16 {
-                let mut ptr: *const u16 = first.add(1);
+                let mut ptr = first.add(1);
                 while ptr != last {
                     if *ptr == b')' as u16 {
                         answer.ptr = ptr.add(1);
@@ -83,12 +82,12 @@ pub unsafe fn parse_infnan_f64_i8(
     last: *const i8,
     value: *mut f64,
     fmt: chars_format,
-) -> from_chars_result {
-    let mut answer = from_chars_result { ptr: std::ptr::null::<i8>(), ec: 0 };
+) -> from_chars_result_t<i8> {
+    let mut answer = from_chars_result_t::<i8> { ptr: std::ptr::null::<i8>(), ec: 0 };
     answer.ptr = first;
     answer.ec = 0;
     // assume first < last, so dereference without checks;
-    let minusSign: bool = *first as u8 == b'-';
+    let minusSign = *first as u8 == b'-';
     // C++17 20.19.3.(7.1) explicitly forbids '+' sign here
     if *first as u8 == b'-' || (op_and(fmt, chars_format_::allow_leading_plus) != 0 && *first as u8 == b'+') {
         first = first.add(1);
@@ -101,7 +100,7 @@ pub unsafe fn parse_infnan_f64_i8(
             // Check for possible nan(n-char-seq-opt), C++17 20.19.3.7,
             // C11 7.20.1.3.3. At least MSVC produces nan(ind) and nan(snan).
             if first != last && *first as u8 == b'(' {
-                let mut ptr: *const i8 = first.add(1);
+                let mut ptr = first.add(1);
                 while ptr != last {
                     if *ptr as u8 == b')' {
                         answer.ptr = ptr.add(1);
@@ -241,10 +240,10 @@ pub unsafe fn clinger_fast_path_impl_f64(mantissa: usize, exponent: isize, is_ne
 // parsing options or other parsing custom function implemented by user.
 #[inline(always)]
 pub unsafe fn from_chars_advanced_f64_u16(
-    pns: *mut parsed_number_string_t_u16,
+    pns: *mut parsed_number_string_t<u16>,
     value: *mut f64,
-) -> from_chars_result_t_u16 {
-    let mut answer = rt::room!(from_chars_result_t_u16);
+) -> from_chars_result_t<u16> {
+    let mut answer = rt::room!(from_chars_result_t<u16>);
     answer.ec = 0;
     answer.ptr = (*pns).lastmatch;
     if !(*pns).too_many_digits && clinger_fast_path_impl_f64((*pns).mantissa, (*pns).exponent, (*pns).negative, value) {
@@ -272,8 +271,11 @@ pub unsafe fn from_chars_advanced_f64_u16(
 }
 
 #[inline(always)]
-pub unsafe fn from_chars_advanced_f64_i8(pns: *mut parsed_number_string, value: *mut f64) -> from_chars_result {
-    let mut answer = rt::room!(from_chars_result);
+pub unsafe fn from_chars_advanced_f64_i8(
+    pns: *mut parsed_number_string_t<i8>,
+    value: *mut f64,
+) -> from_chars_result_t<i8> {
+    let mut answer = rt::room!(from_chars_result_t<i8>);
     answer.ec = 0;
     answer.ptr = (*pns).lastmatch;
     if !(*pns).too_many_digits && clinger_fast_path_impl_f64((*pns).mantissa, (*pns).exponent, (*pns).negative, value) {
@@ -312,10 +314,10 @@ pub unsafe fn parse_number_slow_path_f64_u16(
     first: *const u16,
     last: *const u16,
     value: *mut f64,
-    options: parse_options_t_u16,
+    options: parse_options_t<u16>,
     bjf: bool,
-) -> from_chars_result_t_u16 {
-    let mut pns: parsed_number_string_t_u16 = if bjf {
+) -> from_chars_result_t<u16> {
+    let mut pns: parsed_number_string_t<u16> = if bjf {
         parse_number_string_impl_1_0_u16(first, last, options, true)
     } else {
         parse_number_string_impl_0_0_u16(first, last, options, true)
@@ -328,10 +330,10 @@ pub unsafe fn parse_number_slow_path_f64_i8(
     first: *const i8,
     last: *const i8,
     value: *mut f64,
-    options: parse_options,
+    options: parse_options_t<i8>,
     bjf: bool,
-) -> from_chars_result {
-    let mut pns: parsed_number_string = if bjf {
+) -> from_chars_result_t<i8> {
+    let mut pns: parsed_number_string_t<i8> = if bjf {
         parse_number_string_impl_1_0_i8(first, last, options, true)
     } else {
         parse_number_string_impl_0_0_i8(first, last, options, true)
@@ -348,15 +350,15 @@ pub unsafe fn from_chars_float_javascript_f64_u16(
     mut first: *const u16,
     last: *const u16,
     value: *mut f64,
-    options: parse_options_t_u16,
-) -> from_chars_result_t_u16 {
+    options: parse_options_t<u16>,
+) -> from_chars_result_t<u16> {
     let fmt = options.format;
     if op_and(fmt, chars_format_::skip_white_space) != 0 {
         while first != last && is_space_u16(*first) {
             first = first.add(1);
         }
     }
-    let mut answer = rt::room!(from_chars_result_t_u16);
+    let mut answer = rt::room!(from_chars_result_t<u16>);
     answer.ec = errc_::invalid_argument;
     answer.ptr = first;
     if first == last {
@@ -377,15 +379,15 @@ pub unsafe fn from_chars_float_javascript_f64_i8(
     mut first: *const i8,
     last: *const i8,
     value: *mut f64,
-    options: parse_options,
-) -> from_chars_result {
+    options: parse_options_t<i8>,
+) -> from_chars_result_t<i8> {
     let fmt = options.format;
     if op_and(fmt, chars_format_::skip_white_space) != 0 {
         while first != last && is_space_i8(*first) {
             first = first.add(1);
         }
     }
-    let mut answer = rt::room!(from_chars_result);
+    let mut answer = rt::room!(from_chars_result_t<i8>);
     answer.ec = errc_::invalid_argument;
     answer.ptr = first;
     if first == last {
@@ -406,13 +408,13 @@ pub unsafe fn from_chars_float_advanced_f64_u16(
     mut first: *const u16,
     last: *const u16,
     value: *mut f64,
-    options: parse_options_t_u16,
-) -> from_chars_result_t_u16 {
+    options: parse_options_t<u16>,
+) -> from_chars_result_t<u16> {
     let fmt = options.format;
     if op_and(fmt, basic_javascript_fmt) != 0 {
         return from_chars_float_javascript_f64_u16(first, last, value, options);
     }
-    let mut answer = rt::room!(from_chars_result_t_u16);
+    let mut answer = rt::room!(from_chars_result_t<u16>);
     if op_and(fmt, chars_format_::skip_white_space) != 0 {
         while first != last && is_space_u16(*first) {
             first = first.add(1);
@@ -423,12 +425,12 @@ pub unsafe fn from_chars_float_advanced_f64_u16(
         answer.ptr = first;
         return answer;
     }
-    let bjf: bool = op_and(fmt, basic_json_fmt) != 0;
+    let bjf = op_and(fmt, basic_json_fmt) != 0;
     // Fast path: parse WITHOUT materializing the integer/fraction spans (read
     // only by the rare slow paths). Skipping their stores keeps the fat
     // parsed_number_string_t off the hot path. store_spans is a runtime argument,
     // so this reuses the single parse_number_string_impl instantiation.
-    let pns: parsed_number_string_t_u16 = if bjf {
+    let pns: parsed_number_string_t<u16> = if bjf {
         parse_number_string_impl_1_0_u16(first, last, options, false)
     } else {
         parse_number_string_impl_0_0_u16(first, last, options, false)
@@ -473,13 +475,13 @@ pub unsafe fn from_chars_float_advanced_f64_i8(
     mut first: *const i8,
     last: *const i8,
     value: *mut f64,
-    options: parse_options,
-) -> from_chars_result {
+    options: parse_options_t<i8>,
+) -> from_chars_result_t<i8> {
     let fmt = options.format;
     if op_and(fmt, basic_javascript_fmt) != 0 {
         return from_chars_float_javascript_f64_i8(first, last, value, options);
     }
-    let mut answer = rt::room!(from_chars_result);
+    let mut answer = rt::room!(from_chars_result_t<i8>);
     if op_and(fmt, chars_format_::skip_white_space) != 0 {
         while first != last && is_space_i8(*first) {
             first = first.add(1);
@@ -490,12 +492,12 @@ pub unsafe fn from_chars_float_advanced_f64_i8(
         answer.ptr = first;
         return answer;
     }
-    let bjf: bool = op_and(fmt, basic_json_fmt) != 0;
+    let bjf = op_and(fmt, basic_json_fmt) != 0;
     // Fast path: parse WITHOUT materializing the integer/fraction spans (read
     // only by the rare slow paths). Skipping their stores keeps the fat
     // parsed_number_string_t off the hot path. store_spans is a runtime argument,
     // so this reuses the single parse_number_string_impl instantiation.
-    let pns: parsed_number_string = if bjf {
+    let pns: parsed_number_string_t<i8> = if bjf {
         parse_number_string_impl_1_0_i8(first, last, options, false)
     } else {
         parse_number_string_impl_0_0_i8(first, last, options, false)
@@ -547,8 +549,8 @@ impl from_chars_advanced_caller_1 {
         first: *const u16,
         last: *const u16,
         value: *mut f64,
-        options: parse_options_t_u16,
-    ) -> from_chars_result_t_u16 {
+        options: parse_options_t<u16>,
+    ) -> from_chars_result_t<u16> {
         from_chars_float_advanced_f64_u16(first, last, value, options)
     }
 
@@ -557,8 +559,8 @@ impl from_chars_advanced_caller_1 {
         first: *const i8,
         last: *const i8,
         value: *mut f64,
-        options: parse_options,
-    ) -> from_chars_result {
+        options: parse_options_t<i8>,
+    ) -> from_chars_result_t<i8> {
         from_chars_float_advanced_f64_i8(first, last, value, options)
     }
 }
@@ -568,8 +570,8 @@ pub unsafe fn from_chars_advanced_f64_u16_u16_ptr(
     first: *const u16,
     last: *const u16,
     value: *mut f64,
-    options: parse_options_t_u16,
-) -> from_chars_result_t_u16 {
+    options: parse_options_t<u16>,
+) -> from_chars_result_t<u16> {
     from_chars_advanced_caller_1::call_f64_u16(first, last, value, options)
 }
 
@@ -578,7 +580,7 @@ pub unsafe fn from_chars_advanced_f64_i8_i8_ptr(
     first: *const i8,
     last: *const i8,
     value: *mut f64,
-    options: parse_options,
-) -> from_chars_result {
+    options: parse_options_t<i8>,
+) -> from_chars_result_t<i8> {
     from_chars_advanced_caller_1::call_f64_i8(first, last, value, options)
 }

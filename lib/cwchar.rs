@@ -23,7 +23,13 @@ pub unsafe fn __constexpr_wmemcmp(__lhs: *const i32, __rhs: *const i32, __count:
 }
 
 #[inline]
-pub unsafe fn __constexpr_wmemchr_const_i32_i32(__str: *const i32, __value: i32, __count: usize) -> *const i32 {
+pub unsafe fn __constexpr_wmemchr_i32_ptr(__str: *const i32, __value: i32, __count: usize) -> *const i32 {
     let value_buffer: i32 = (&raw const __value).read_unaligned();
     wmemchr(__str, value_buffer, __count)
+}
+
+#[inline]
+pub unsafe fn __constexpr_wmemchr<_Tp: Copy>(__str: *const _Tp, mut __value: _Tp, __count: usize) -> *const _Tp {
+    let value_buffer: i32 = (&raw mut __value as *const i32).read_unaligned();
+    wmemchr(__str as *const i32, value_buffer, __count) as *const _Tp
 }

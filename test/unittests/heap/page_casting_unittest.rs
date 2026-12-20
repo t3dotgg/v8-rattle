@@ -5,9 +5,13 @@
 // From test/unittests/heap/page-casting-unittest.cc
 
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_a88e_fa88e, make_unique_T_712, unique_ptr_7502, unique_ptr_7ae0, unique_ptr_c63f,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::src::execution::isolate::Isolate;
 use crate::src::heap::base_page::BasePage;
 use crate::src::heap::heap::Heap;
@@ -19,14 +23,11 @@ use crate::src::heap::paged_spaces::PagedSpaceBase;
 use crate::src::heap::read_only_spaces::{ReadOnlyPage, ReadOnlySpace};
 use crate::src::heap::spaces::{Space, Space_vtable};
 use crate::src::objects::casting::{
-    Is_LargePage_BasePage, Is_LargePage_BasePage_BasePage_ref_227, Is_MutablePage_BasePage,
-    Is_MutablePage_BasePage_BasePage_ref_227, Is_NormalPage_BasePage_227, SbxCast_LargePage_BasePage,
-    SbxCast_MutablePage_BasePage, SbxCast_NormalPage_BasePage, SbxCast_const_MutablePage_const_BasePage,
-    TryCast_LargePage_BasePage, TryCast_MutablePage_BasePage,
-};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_a88e_fa88e, make_unique_060d, make_unique_3861, make_unique_5679, make_unique_654d,
-    unique_ptr_7502, unique_ptr_7ae0, unique_ptr_c63f,
+    SbxCast_LargePage_BasePage, SbxCast_MutablePage_BasePage, SbxCast_NormalPage_BasePage,
+    SbxCast_const_MutablePage_const_BasePage, TryCast_LargePage_BasePage, TryCast_MutablePage_BasePage,
+    internal_Is_BasePage_ptr_237_04d71, internal_Is_BasePage_ptr_237_089b7, internal_Is_BasePage_ptr_237_4429b,
+    internal_Is_BasePage_ptr_237_4530b, internal_Is_BasePage_ref_227_3a6e3, internal_Is_BasePage_ref_227_64c2d,
+    internal_Is_BasePage_ref_227_6d2e5, internal_Is_BasePage_ref_227_b7f29,
 };
 use crate::test_::unittests::copies::src::objects::casting::{
     CheckedCast_LargePage_BasePage, CheckedCast_MutablePage_BasePage, CheckedCast_MutablePage_BasePage_BasePage_ref,
@@ -37,14 +38,9 @@ use crate::test_::unittests::copies::src::objects::casting::{
     CheckedCast_const_MutablePage_const_BasePage_BasePage_ref, CheckedCast_const_NormalPage_BasePage,
     CheckedCast_const_NormalPage_BasePage_BasePage_ref, CheckedCast_const_NormalPage_const_BasePage,
     CheckedCast_const_NormalPage_const_BasePage_BasePage_ref, CheckedCast_const_ReadOnlyPage_BasePage,
-    CheckedCast_const_ReadOnlyPage_BasePage_BasePage_ref, CheckedCast_efea, Is_NormalPage_BasePage,
-    Is_ReadOnlyPage_BasePage, Is_ReadOnlyPage_BasePage_BasePage_ref_227, Is_const_LargePage_BasePage_237,
-    Is_const_LargePage_BasePage_BasePage_ref_227, Is_const_MutablePage_BasePage_237,
-    Is_const_MutablePage_BasePage_BasePage_ref, Is_const_NormalPage_BasePage_237,
-    Is_const_NormalPage_BasePage_BasePage_ref_227, Is_const_ReadOnlyPage_BasePage_237,
-    Is_const_ReadOnlyPage_BasePage_BasePage_ref_227, SbxCast_1c84, SbxCast_ReadOnlyPage_BasePage,
-    SbxCast_ReadOnlyPage_BasePage_BasePage_ref, SbxCast_a0d8, SbxCast_const_LargePage_BasePage,
-    SbxCast_const_LargePage_const_BasePage, SbxCast_const_MutablePage_BasePage,
+    CheckedCast_const_ReadOnlyPage_BasePage_BasePage_ref, CheckedCast_efea, SbxCast_1c84,
+    SbxCast_ReadOnlyPage_BasePage, SbxCast_ReadOnlyPage_BasePage_BasePage_ref, SbxCast_a0d8,
+    SbxCast_const_LargePage_BasePage, SbxCast_const_LargePage_const_BasePage, SbxCast_const_MutablePage_BasePage,
     SbxCast_const_MutablePage_BasePage_BasePage_ref, SbxCast_const_NormalPage_BasePage,
     SbxCast_const_NormalPage_BasePage_BasePage_ref, SbxCast_const_NormalPage_const_BasePage,
     SbxCast_const_NormalPage_const_BasePage_BasePage_ref, SbxCast_const_ReadOnlyPage_BasePage,
@@ -59,10 +55,8 @@ use crate::test_::unittests::copies::src::objects::casting::{
     TryCast_const_NormalPage_const_BasePage_BasePage_ref, TryCast_const_ReadOnlyPage_BasePage,
     TryCast_const_ReadOnlyPage_BasePage_BasePage_ref,
 };
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_TestWithContext, SuiteApiResolver_TestWithContext,
-};
-use crate::test_::unittests::test_utils::{TestWithContext, v8_TestWithIsolate};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithContext;
+use crate::test_::unittests::test_utils::{WithContextMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -72,7 +66,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver_TestWithContext, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
@@ -81,7 +75,7 @@ pub unsafe fn CheckNullCasts_LargePage() {
     let const_base_page_ptr = base_page_ptr as *const BasePage;
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(Is_LargePage_BasePage(base_page_ptr)),
+            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ptr_237_4530b(base_page_ptr)),
             expected_result: false,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -95,9 +89,10 @@ pub unsafe fn CheckNullCasts_LargePage() {
                 AssertHelper::ctor_string_view(
                     t_3.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     20,
                     string::to_string_view({
@@ -117,7 +112,7 @@ pub unsafe fn CheckNullCasts_LargePage() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(Is_const_LargePage_BasePage_237(base_page_ptr)),
+            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ptr_237_4530b(base_page_ptr)),
             expected_result: false,
         };
         let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -131,9 +126,10 @@ pub unsafe fn CheckNullCasts_LargePage() {
                 AssertHelper::ctor_string_view(
                     t_7.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     21,
                     string::to_string_view({
@@ -172,9 +168,10 @@ pub unsafe fn CheckNullCasts_LargePage() {
                 AssertHelper::ctor_string_view(
                     t_11.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     24,
                     string::to_string_view({
@@ -211,9 +208,10 @@ pub unsafe fn CheckNullCasts_LargePage() {
                 AssertHelper::ctor_string_view(
                     t_15.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     25,
                     string::to_string_view({
@@ -244,7 +242,7 @@ pub unsafe fn CheckNullCasts_MutablePage() {
     let const_base_page_ptr = base_page_ptr as *const BasePage;
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(Is_MutablePage_BasePage(base_page_ptr)),
+            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ptr_237_04d71(base_page_ptr)),
             expected_result: false,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -258,9 +256,10 @@ pub unsafe fn CheckNullCasts_MutablePage() {
                 AssertHelper::ctor_string_view(
                     t_3.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     20,
                     string::to_string_view({
@@ -280,7 +279,7 @@ pub unsafe fn CheckNullCasts_MutablePage() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(Is_const_MutablePage_BasePage_237(base_page_ptr)),
+            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ptr_237_04d71(base_page_ptr)),
             expected_result: false,
         };
         let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -294,9 +293,10 @@ pub unsafe fn CheckNullCasts_MutablePage() {
                 AssertHelper::ctor_string_view(
                     t_7.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     21,
                     string::to_string_view({
@@ -335,9 +335,10 @@ pub unsafe fn CheckNullCasts_MutablePage() {
                 AssertHelper::ctor_string_view(
                     t_11.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     24,
                     string::to_string_view({
@@ -374,9 +375,10 @@ pub unsafe fn CheckNullCasts_MutablePage() {
                 AssertHelper::ctor_string_view(
                     t_15.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     25,
                     string::to_string_view({
@@ -407,7 +409,7 @@ pub unsafe fn CheckNullCasts_NormalPage() {
     let const_base_page_ptr = base_page_ptr as *const BasePage;
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(Is_NormalPage_BasePage(base_page_ptr)),
+            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ptr_237_4429b(base_page_ptr)),
             expected_result: false,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -421,9 +423,10 @@ pub unsafe fn CheckNullCasts_NormalPage() {
                 AssertHelper::ctor_string_view(
                     t_3.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     20,
                     string::to_string_view({
@@ -443,7 +446,7 @@ pub unsafe fn CheckNullCasts_NormalPage() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(Is_const_NormalPage_BasePage_237(base_page_ptr)),
+            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ptr_237_4429b(base_page_ptr)),
             expected_result: false,
         };
         let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -457,9 +460,10 @@ pub unsafe fn CheckNullCasts_NormalPage() {
                 AssertHelper::ctor_string_view(
                     t_7.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     21,
                     string::to_string_view({
@@ -498,9 +502,10 @@ pub unsafe fn CheckNullCasts_NormalPage() {
                 AssertHelper::ctor_string_view(
                     t_11.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     24,
                     string::to_string_view({
@@ -537,9 +542,10 @@ pub unsafe fn CheckNullCasts_NormalPage() {
                 AssertHelper::ctor_string_view(
                     t_15.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     25,
                     string::to_string_view({
@@ -570,7 +576,7 @@ pub unsafe fn CheckNullCasts_ReadOnlyPage() {
     let const_base_page_ptr = base_page_ptr as *const BasePage;
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(Is_ReadOnlyPage_BasePage(base_page_ptr)),
+            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ptr_237_089b7(base_page_ptr)),
             expected_result: false,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -584,9 +590,10 @@ pub unsafe fn CheckNullCasts_ReadOnlyPage() {
                 AssertHelper::ctor_string_view(
                     t_3.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     20,
                     string::to_string_view({
@@ -606,7 +613,7 @@ pub unsafe fn CheckNullCasts_ReadOnlyPage() {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(Is_const_ReadOnlyPage_BasePage_237(base_page_ptr)),
+            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ptr_237_089b7(base_page_ptr)),
             expected_result: false,
         };
         let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -620,9 +627,10 @@ pub unsafe fn CheckNullCasts_ReadOnlyPage() {
                 AssertHelper::ctor_string_view(
                     t_7.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     21,
                     string::to_string_view({
@@ -661,9 +669,10 @@ pub unsafe fn CheckNullCasts_ReadOnlyPage() {
                 AssertHelper::ctor_string_view(
                     t_11.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     24,
                     string::to_string_view({
@@ -700,9 +709,10 @@ pub unsafe fn CheckNullCasts_ReadOnlyPage() {
                 AssertHelper::ctor_string_view(
                     t_15.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     25,
                     string::to_string_view({
@@ -731,7 +741,7 @@ pub unsafe fn CheckNullCasts_ReadOnlyPage() {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PageCastingTest_NullCasts_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -765,7 +775,9 @@ pub static PageCastingTest_NullCasts_Test_VTABLE: rt::Const<(rt::VTable<PageCast
 impl PageCastingTest_NullCasts_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const PageCastingTest_NullCasts_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -786,7 +798,7 @@ pub unsafe fn start_PageCastingTest_NullCasts_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7ae0);
-        string::ctor_0(t_1.p(), c"PageCastingTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"PageCastingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NullCasts".as_ptr(),
@@ -799,7 +811,7 @@ pub unsafe fn start_PageCastingTest_NullCasts_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -808,16 +820,19 @@ pub unsafe fn start_PageCastingTest_NullCasts_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                 37,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                 37,
             ),
             unique_ptr_7ae0::release({
-                *t_4.p() = make_unique_3861();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<PageCastingTest_NullCasts_Test>>(TestFactoryImpl::<
+                    PageCastingTest_NullCasts_Test,
+                >::internal_new_02d18(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -826,16 +841,20 @@ pub unsafe fn start_PageCastingTest_NullCasts_Test_test_info_() {
 
 impl PageCastingTest_NullCasts_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 pub unsafe fn ExpectAllowedCast_MutablePage(base_page_ptr: *mut BasePage) {
     let const_base_page_ptr = base_page_ptr as *const BasePage;
-    let base_page_ref: *mut BasePage = base_page_ptr;
-    let const_base_page_ref: *const BasePage = const_base_page_ptr;
+    let base_page_ref = base_page_ptr;
+    let const_base_page_ref = const_base_page_ptr;
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(Is_MutablePage_BasePage(base_page_ptr)),
+            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ptr_237_04d71(base_page_ptr)),
             expected_result: true,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -849,9 +868,10 @@ pub unsafe fn ExpectAllowedCast_MutablePage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_3.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     51,
                     string::to_string_view({
@@ -871,7 +891,7 @@ pub unsafe fn ExpectAllowedCast_MutablePage(base_page_ptr: *mut BasePage) {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(Is_MutablePage_BasePage_BasePage_ref_227(base_page_ref)),
+            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ref_227_64c2d(base_page_ref)),
             expected_result: true,
         };
         let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -885,9 +905,10 @@ pub unsafe fn ExpectAllowedCast_MutablePage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_7.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     52,
                     string::to_string_view({
@@ -907,7 +928,7 @@ pub unsafe fn ExpectAllowedCast_MutablePage(base_page_ptr: *mut BasePage) {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(Is_const_MutablePage_BasePage_237(base_page_ptr)),
+            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ptr_237_04d71(base_page_ptr)),
             expected_result: true,
         };
         let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -921,9 +942,10 @@ pub unsafe fn ExpectAllowedCast_MutablePage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_11.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     53,
                     string::to_string_view({
@@ -943,7 +965,7 @@ pub unsafe fn ExpectAllowedCast_MutablePage(base_page_ptr: *mut BasePage) {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(Is_const_MutablePage_BasePage_BasePage_ref(base_page_ref)),
+            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ref_227_64c2d(base_page_ref)),
             expected_result: true,
         };
         let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -957,9 +979,10 @@ pub unsafe fn ExpectAllowedCast_MutablePage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_15.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     54,
                     string::to_string_view({
@@ -998,9 +1021,10 @@ pub unsafe fn ExpectAllowedCast_MutablePage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_19.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     57,
                     string::to_string_view({
@@ -1039,9 +1063,10 @@ pub unsafe fn ExpectAllowedCast_MutablePage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_23.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     58,
                     string::to_string_view({
@@ -1078,9 +1103,10 @@ pub unsafe fn ExpectAllowedCast_MutablePage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_27.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     59,
                     string::to_string_view({
@@ -1117,9 +1143,10 @@ pub unsafe fn ExpectAllowedCast_MutablePage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_31.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     60,
                     string::to_string_view({
@@ -1159,11 +1186,11 @@ pub unsafe fn ExpectAllowedCast_MutablePage(base_page_ptr: *mut BasePage) {
 
 pub unsafe fn ExpectAllowedCast_NormalPage(base_page_ptr: *mut BasePage) {
     let const_base_page_ptr = base_page_ptr as *const BasePage;
-    let base_page_ref: *mut BasePage = base_page_ptr;
-    let const_base_page_ref: *const BasePage = const_base_page_ptr;
+    let base_page_ref = base_page_ptr;
+    let const_base_page_ref = const_base_page_ptr;
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(Is_NormalPage_BasePage(base_page_ptr)),
+            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ptr_237_4429b(base_page_ptr)),
             expected_result: true,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -1177,9 +1204,10 @@ pub unsafe fn ExpectAllowedCast_NormalPage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_3.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     51,
                     string::to_string_view({
@@ -1199,7 +1227,7 @@ pub unsafe fn ExpectAllowedCast_NormalPage(base_page_ptr: *mut BasePage) {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(Is_NormalPage_BasePage_227(base_page_ref)),
+            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ref_227_3a6e3(base_page_ref)),
             expected_result: true,
         };
         let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -1213,9 +1241,10 @@ pub unsafe fn ExpectAllowedCast_NormalPage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_7.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     52,
                     string::to_string_view({
@@ -1235,7 +1264,7 @@ pub unsafe fn ExpectAllowedCast_NormalPage(base_page_ptr: *mut BasePage) {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(Is_const_NormalPage_BasePage_237(base_page_ptr)),
+            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ptr_237_4429b(base_page_ptr)),
             expected_result: true,
         };
         let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -1249,9 +1278,10 @@ pub unsafe fn ExpectAllowedCast_NormalPage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_11.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     53,
                     string::to_string_view({
@@ -1271,7 +1301,7 @@ pub unsafe fn ExpectAllowedCast_NormalPage(base_page_ptr: *mut BasePage) {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(Is_const_NormalPage_BasePage_BasePage_ref_227(base_page_ref)),
+            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ref_227_3a6e3(base_page_ref)),
             expected_result: true,
         };
         let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -1285,9 +1315,10 @@ pub unsafe fn ExpectAllowedCast_NormalPage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_15.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     54,
                     string::to_string_view({
@@ -1326,9 +1357,10 @@ pub unsafe fn ExpectAllowedCast_NormalPage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_19.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     57,
                     string::to_string_view({
@@ -1365,9 +1397,10 @@ pub unsafe fn ExpectAllowedCast_NormalPage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_23.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     58,
                     string::to_string_view({
@@ -1404,9 +1437,10 @@ pub unsafe fn ExpectAllowedCast_NormalPage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_27.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     59,
                     string::to_string_view({
@@ -1443,9 +1477,10 @@ pub unsafe fn ExpectAllowedCast_NormalPage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_31.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     60,
                     string::to_string_view({
@@ -1482,11 +1517,11 @@ pub unsafe fn ExpectAllowedCast_NormalPage(base_page_ptr: *mut BasePage) {
 
 pub unsafe fn ExpectAllowedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
     let const_base_page_ptr = base_page_ptr as *const BasePage;
-    let base_page_ref: *mut BasePage = base_page_ptr;
-    let const_base_page_ref: *const BasePage = const_base_page_ptr;
+    let base_page_ref = base_page_ptr;
+    let const_base_page_ref = const_base_page_ptr;
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(Is_ReadOnlyPage_BasePage(base_page_ptr)),
+            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ptr_237_089b7(base_page_ptr)),
             expected_result: true,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -1500,9 +1535,10 @@ pub unsafe fn ExpectAllowedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_3.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     51,
                     string::to_string_view({
@@ -1522,7 +1558,7 @@ pub unsafe fn ExpectAllowedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(Is_ReadOnlyPage_BasePage_BasePage_ref_227(base_page_ref)),
+            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ref_227_b7f29(base_page_ref)),
             expected_result: true,
         };
         let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -1536,9 +1572,10 @@ pub unsafe fn ExpectAllowedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_7.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     52,
                     string::to_string_view({
@@ -1558,7 +1595,7 @@ pub unsafe fn ExpectAllowedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(Is_const_ReadOnlyPage_BasePage_237(base_page_ptr)),
+            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ptr_237_089b7(base_page_ptr)),
             expected_result: true,
         };
         let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -1572,9 +1609,10 @@ pub unsafe fn ExpectAllowedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_11.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     53,
                     string::to_string_view({
@@ -1594,9 +1632,7 @@ pub unsafe fn ExpectAllowedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(Is_const_ReadOnlyPage_BasePage_BasePage_ref_227(
-                base_page_ref,
-            )),
+            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ref_227_b7f29(base_page_ref)),
             expected_result: true,
         };
         let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -1610,9 +1646,10 @@ pub unsafe fn ExpectAllowedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_15.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     54,
                     string::to_string_view({
@@ -1651,9 +1688,10 @@ pub unsafe fn ExpectAllowedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_19.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     57,
                     string::to_string_view({
@@ -1690,9 +1728,10 @@ pub unsafe fn ExpectAllowedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_23.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     58,
                     string::to_string_view({
@@ -1729,9 +1768,10 @@ pub unsafe fn ExpectAllowedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_27.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     59,
                     string::to_string_view({
@@ -1768,9 +1808,10 @@ pub unsafe fn ExpectAllowedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_31.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     60,
                     string::to_string_view({
@@ -1804,11 +1845,11 @@ pub unsafe fn ExpectAllowedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
 
 pub unsafe fn ExpectProhibitedCast_LargePage(base_page_ptr: *mut BasePage) {
     let const_base_page_ptr = base_page_ptr as *const BasePage;
-    let base_page_ref: *mut BasePage = base_page_ptr;
-    let const_base_page_ref: *const BasePage = const_base_page_ptr;
+    let base_page_ref = base_page_ptr;
+    let const_base_page_ref = const_base_page_ptr;
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(Is_LargePage_BasePage(base_page_ptr)),
+            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ptr_237_4530b(base_page_ptr)),
             expected_result: false,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -1822,9 +1863,10 @@ pub unsafe fn ExpectProhibitedCast_LargePage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_3.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     88,
                     string::to_string_view({
@@ -1844,7 +1886,7 @@ pub unsafe fn ExpectProhibitedCast_LargePage(base_page_ptr: *mut BasePage) {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(Is_LargePage_BasePage_BasePage_ref_227(base_page_ref)),
+            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ref_227_6d2e5(base_page_ref)),
             expected_result: false,
         };
         let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -1858,9 +1900,10 @@ pub unsafe fn ExpectProhibitedCast_LargePage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_7.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     89,
                     string::to_string_view({
@@ -1880,7 +1923,7 @@ pub unsafe fn ExpectProhibitedCast_LargePage(base_page_ptr: *mut BasePage) {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(Is_const_LargePage_BasePage_237(base_page_ptr)),
+            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ptr_237_4530b(base_page_ptr)),
             expected_result: false,
         };
         let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -1894,9 +1937,10 @@ pub unsafe fn ExpectProhibitedCast_LargePage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_11.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     90,
                     string::to_string_view({
@@ -1916,7 +1960,7 @@ pub unsafe fn ExpectProhibitedCast_LargePage(base_page_ptr: *mut BasePage) {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(Is_const_LargePage_BasePage_BasePage_ref_227(base_page_ref)),
+            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ref_227_6d2e5(base_page_ref)),
             expected_result: false,
         };
         let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -1930,9 +1974,10 @@ pub unsafe fn ExpectProhibitedCast_LargePage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_15.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     91,
                     string::to_string_view({
@@ -1971,9 +2016,10 @@ pub unsafe fn ExpectProhibitedCast_LargePage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_19.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     94,
                     string::to_string_view({
@@ -2012,9 +2058,10 @@ pub unsafe fn ExpectProhibitedCast_LargePage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_23.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     95,
                     string::to_string_view({
@@ -2051,9 +2098,10 @@ pub unsafe fn ExpectProhibitedCast_LargePage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_27.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     96,
                     string::to_string_view({
@@ -2090,9 +2138,10 @@ pub unsafe fn ExpectProhibitedCast_LargePage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_31.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     97,
                     string::to_string_view({
@@ -2129,9 +2178,10 @@ pub unsafe fn ExpectProhibitedCast_LargePage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_35.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     99,
                     string::to_string_view({
@@ -2168,9 +2218,10 @@ pub unsafe fn ExpectProhibitedCast_LargePage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_39.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     101,
                     string::to_string_view({
@@ -2192,11 +2243,11 @@ pub unsafe fn ExpectProhibitedCast_LargePage(base_page_ptr: *mut BasePage) {
 
 pub unsafe fn ExpectProhibitedCast_MutablePage(base_page_ptr: *mut BasePage) {
     let const_base_page_ptr = base_page_ptr as *const BasePage;
-    let base_page_ref: *mut BasePage = base_page_ptr;
-    let const_base_page_ref: *const BasePage = const_base_page_ptr;
+    let base_page_ref = base_page_ptr;
+    let const_base_page_ref = const_base_page_ptr;
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(Is_MutablePage_BasePage(base_page_ptr)),
+            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ptr_237_04d71(base_page_ptr)),
             expected_result: false,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -2210,9 +2261,10 @@ pub unsafe fn ExpectProhibitedCast_MutablePage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_3.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     88,
                     string::to_string_view({
@@ -2232,7 +2284,7 @@ pub unsafe fn ExpectProhibitedCast_MutablePage(base_page_ptr: *mut BasePage) {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(Is_MutablePage_BasePage_BasePage_ref_227(base_page_ref)),
+            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ref_227_64c2d(base_page_ref)),
             expected_result: false,
         };
         let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -2246,9 +2298,10 @@ pub unsafe fn ExpectProhibitedCast_MutablePage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_7.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     89,
                     string::to_string_view({
@@ -2268,7 +2321,7 @@ pub unsafe fn ExpectProhibitedCast_MutablePage(base_page_ptr: *mut BasePage) {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(Is_const_MutablePage_BasePage_237(base_page_ptr)),
+            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ptr_237_04d71(base_page_ptr)),
             expected_result: false,
         };
         let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -2282,9 +2335,10 @@ pub unsafe fn ExpectProhibitedCast_MutablePage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_11.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     90,
                     string::to_string_view({
@@ -2304,7 +2358,7 @@ pub unsafe fn ExpectProhibitedCast_MutablePage(base_page_ptr: *mut BasePage) {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(Is_const_MutablePage_BasePage_BasePage_ref(base_page_ref)),
+            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ref_227_64c2d(base_page_ref)),
             expected_result: false,
         };
         let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -2318,9 +2372,10 @@ pub unsafe fn ExpectProhibitedCast_MutablePage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_15.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     91,
                     string::to_string_view({
@@ -2359,9 +2414,10 @@ pub unsafe fn ExpectProhibitedCast_MutablePage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_19.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     94,
                     string::to_string_view({
@@ -2400,9 +2456,10 @@ pub unsafe fn ExpectProhibitedCast_MutablePage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_23.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     95,
                     string::to_string_view({
@@ -2439,9 +2496,10 @@ pub unsafe fn ExpectProhibitedCast_MutablePage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_27.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     96,
                     string::to_string_view({
@@ -2478,9 +2536,10 @@ pub unsafe fn ExpectProhibitedCast_MutablePage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_31.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     97,
                     string::to_string_view({
@@ -2517,9 +2576,10 @@ pub unsafe fn ExpectProhibitedCast_MutablePage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_35.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     99,
                     string::to_string_view({
@@ -2556,9 +2616,10 @@ pub unsafe fn ExpectProhibitedCast_MutablePage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_39.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     101,
                     string::to_string_view({
@@ -2580,11 +2641,11 @@ pub unsafe fn ExpectProhibitedCast_MutablePage(base_page_ptr: *mut BasePage) {
 
 pub unsafe fn ExpectProhibitedCast_NormalPage(base_page_ptr: *mut BasePage) {
     let const_base_page_ptr = base_page_ptr as *const BasePage;
-    let base_page_ref: *mut BasePage = base_page_ptr;
-    let const_base_page_ref: *const BasePage = const_base_page_ptr;
+    let base_page_ref = base_page_ptr;
+    let const_base_page_ref = const_base_page_ptr;
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(Is_NormalPage_BasePage(base_page_ptr)),
+            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ptr_237_4429b(base_page_ptr)),
             expected_result: false,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -2598,9 +2659,10 @@ pub unsafe fn ExpectProhibitedCast_NormalPage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_3.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     88,
                     string::to_string_view({
@@ -2620,7 +2682,7 @@ pub unsafe fn ExpectProhibitedCast_NormalPage(base_page_ptr: *mut BasePage) {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(Is_NormalPage_BasePage_227(base_page_ref)),
+            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ref_227_3a6e3(base_page_ref)),
             expected_result: false,
         };
         let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -2634,9 +2696,10 @@ pub unsafe fn ExpectProhibitedCast_NormalPage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_7.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     89,
                     string::to_string_view({
@@ -2656,7 +2719,7 @@ pub unsafe fn ExpectProhibitedCast_NormalPage(base_page_ptr: *mut BasePage) {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(Is_const_NormalPage_BasePage_237(base_page_ptr)),
+            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ptr_237_4429b(base_page_ptr)),
             expected_result: false,
         };
         let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -2670,9 +2733,10 @@ pub unsafe fn ExpectProhibitedCast_NormalPage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_11.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     90,
                     string::to_string_view({
@@ -2692,7 +2756,7 @@ pub unsafe fn ExpectProhibitedCast_NormalPage(base_page_ptr: *mut BasePage) {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(Is_const_NormalPage_BasePage_BasePage_ref_227(base_page_ref)),
+            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ref_227_3a6e3(base_page_ref)),
             expected_result: false,
         };
         let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -2706,9 +2770,10 @@ pub unsafe fn ExpectProhibitedCast_NormalPage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_15.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     91,
                     string::to_string_view({
@@ -2747,9 +2812,10 @@ pub unsafe fn ExpectProhibitedCast_NormalPage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_19.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     94,
                     string::to_string_view({
@@ -2786,9 +2852,10 @@ pub unsafe fn ExpectProhibitedCast_NormalPage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_23.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     95,
                     string::to_string_view({
@@ -2825,9 +2892,10 @@ pub unsafe fn ExpectProhibitedCast_NormalPage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_27.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     96,
                     string::to_string_view({
@@ -2864,9 +2932,10 @@ pub unsafe fn ExpectProhibitedCast_NormalPage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_31.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     97,
                     string::to_string_view({
@@ -2903,9 +2972,10 @@ pub unsafe fn ExpectProhibitedCast_NormalPage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_35.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     99,
                     string::to_string_view({
@@ -2942,9 +3012,10 @@ pub unsafe fn ExpectProhibitedCast_NormalPage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_39.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     101,
                     string::to_string_view({
@@ -2966,11 +3037,11 @@ pub unsafe fn ExpectProhibitedCast_NormalPage(base_page_ptr: *mut BasePage) {
 
 pub unsafe fn ExpectProhibitedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
     let const_base_page_ptr = base_page_ptr as *const BasePage;
-    let base_page_ref: *mut BasePage = base_page_ptr;
-    let const_base_page_ref: *const BasePage = const_base_page_ptr;
+    let base_page_ref = base_page_ptr;
+    let const_base_page_ref = const_base_page_ptr;
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(Is_ReadOnlyPage_BasePage(base_page_ptr)),
+            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ptr_237_089b7(base_page_ptr)),
             expected_result: false,
         };
         let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -2984,9 +3055,10 @@ pub unsafe fn ExpectProhibitedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_3.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     88,
                     string::to_string_view({
@@ -3006,7 +3078,7 @@ pub unsafe fn ExpectProhibitedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(Is_ReadOnlyPage_BasePage_BasePage_ref_227(base_page_ref)),
+            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ref_227_b7f29(base_page_ref)),
             expected_result: false,
         };
         let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -3020,9 +3092,10 @@ pub unsafe fn ExpectProhibitedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_7.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     89,
                     string::to_string_view({
@@ -3042,7 +3115,7 @@ pub unsafe fn ExpectProhibitedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(Is_const_ReadOnlyPage_BasePage_237(base_page_ptr)),
+            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ptr_237_089b7(base_page_ptr)),
             expected_result: false,
         };
         let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -3056,9 +3129,10 @@ pub unsafe fn ExpectProhibitedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_11.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     90,
                     string::to_string_view({
@@ -3078,9 +3152,7 @@ pub unsafe fn ExpectProhibitedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
     }
     {
         let mut gtest_are_ = AssertionResultExpectation {
-            assertion_result: AssertionResult::new_bool_0(Is_const_ReadOnlyPage_BasePage_BasePage_ref_227(
-                base_page_ref,
-            )),
+            assertion_result: AssertionResult::new_bool_0(internal_Is_BasePage_ref_227_b7f29(base_page_ref)),
             expected_result: false,
         };
         let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -3094,9 +3166,10 @@ pub unsafe fn ExpectProhibitedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_15.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     91,
                     string::to_string_view({
@@ -3135,9 +3208,10 @@ pub unsafe fn ExpectProhibitedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_19.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     94,
                     string::to_string_view({
@@ -3174,9 +3248,10 @@ pub unsafe fn ExpectProhibitedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_23.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     95,
                     string::to_string_view({
@@ -3213,9 +3288,10 @@ pub unsafe fn ExpectProhibitedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_27.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     96,
                     string::to_string_view({
@@ -3252,9 +3328,10 @@ pub unsafe fn ExpectProhibitedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_31.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     97,
                     string::to_string_view({
@@ -3291,9 +3368,10 @@ pub unsafe fn ExpectProhibitedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_35.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     99,
                     string::to_string_view({
@@ -3330,9 +3408,10 @@ pub unsafe fn ExpectProhibitedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
                 AssertHelper::ctor_string_view(
                     t_39.p(),
                     TestPartResult::kNonFatalFailure,
-                    string_view {
+                    basic_string_view::<i8, char_traits_i8> {
                         __data_: c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                         __size_: 50,
+                        _of: std::marker::PhantomData,
                     },
                     101,
                     string::to_string_view({
@@ -3355,7 +3434,7 @@ pub unsafe fn ExpectProhibitedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PageCastingTest_ReadOnlyPage_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -3390,13 +3469,17 @@ pub static PageCastingTest_ReadOnlyPage_Test_VTABLE: rt::Const<
 impl PageCastingTest_ReadOnlyPage_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const PageCastingTest_ReadOnlyPage_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let heap = Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        let heap = Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        ));
         let base_page_ptr = MemoryChunk::Metadata(MemoryChunk::FromAddress(ReadOnlySpace::FirstPageAddress(
             Heap::read_only_space(heap),
         )));
@@ -3415,7 +3498,7 @@ pub unsafe fn start_PageCastingTest_ReadOnlyPage_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a88e_fa88e);
-        string::ctor_0(t_1.p(), c"PageCastingTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"PageCastingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadOnlyPage".as_ptr(),
@@ -3428,7 +3511,7 @@ pub unsafe fn start_PageCastingTest_ReadOnlyPage_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3437,16 +3520,19 @@ pub unsafe fn start_PageCastingTest_ReadOnlyPage_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                 104,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                 104,
             ),
             __Cr_unique_ptr_a88e_fa88e::release({
-                *t_4.p() = make_unique_654d();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<PageCastingTest_ReadOnlyPage_Test>>(TestFactoryImpl::<
+                    PageCastingTest_ReadOnlyPage_Test,
+                >::internal_new_b77ca(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3455,13 +3541,17 @@ pub unsafe fn start_PageCastingTest_ReadOnlyPage_Test_test_info_() {
 
 impl PageCastingTest_ReadOnlyPage_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PageCastingTest_NewSpacePage_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -3496,13 +3586,17 @@ pub static PageCastingTest_NewSpacePage_Test_VTABLE: rt::Const<
 impl PageCastingTest_NewSpacePage_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const PageCastingTest_NewSpacePage_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let heap = Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        let heap = Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        ));
         if Heap::new_space(heap).is_null() {
             return;
         }
@@ -3523,7 +3617,7 @@ pub unsafe fn start_PageCastingTest_NewSpacePage_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7502);
-        string::ctor_0(t_1.p(), c"PageCastingTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"PageCastingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NewSpacePage".as_ptr(),
@@ -3536,7 +3630,7 @@ pub unsafe fn start_PageCastingTest_NewSpacePage_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3545,16 +3639,19 @@ pub unsafe fn start_PageCastingTest_NewSpacePage_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                 115,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                 115,
             ),
             unique_ptr_7502::release({
-                *t_4.p() = make_unique_060d();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<PageCastingTest_NewSpacePage_Test>>(TestFactoryImpl::<
+                    PageCastingTest_NewSpacePage_Test,
+                >::internal_new_ec5dd(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3563,13 +3660,17 @@ pub unsafe fn start_PageCastingTest_NewSpacePage_Test_test_info_() {
 
 impl PageCastingTest_NewSpacePage_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PageCastingTest_OldSpacePage_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -3604,13 +3705,17 @@ pub static PageCastingTest_OldSpacePage_Test_VTABLE: rt::Const<
 impl PageCastingTest_OldSpacePage_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const PageCastingTest_OldSpacePage_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let heap = Isolate::heap(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        let heap = Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        ));
         let this_1 = Heap::old_space(heap) as *mut PagedSpaceBase;
         let base_page_ptr = PagedSpaceBase::first_page(this_1) as *mut BasePage;
         ExpectProhibitedCast_ReadOnlyPage(base_page_ptr);
@@ -3628,7 +3733,7 @@ pub unsafe fn start_PageCastingTest_OldSpacePage_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c63f);
-        string::ctor_0(t_1.p(), c"PageCastingTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"PageCastingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OldSpacePage".as_ptr(),
@@ -3641,7 +3746,7 @@ pub unsafe fn start_PageCastingTest_OldSpacePage_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3650,16 +3755,19 @@ pub unsafe fn start_PageCastingTest_OldSpacePage_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                 127,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                 127,
             ),
             unique_ptr_c63f::release({
-                *t_4.p() = make_unique_5679();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<PageCastingTest_OldSpacePage_Test>>(TestFactoryImpl::<
+                    PageCastingTest_OldSpacePage_Test,
+                >::internal_new_a98fb(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3668,5 +3776,9 @@ pub unsafe fn start_PageCastingTest_OldSpacePage_Test_test_info_() {
 
 impl PageCastingTest_OldSpacePage_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }

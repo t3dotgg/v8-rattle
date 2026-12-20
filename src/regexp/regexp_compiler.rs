@@ -6,35 +6,40 @@
 
 use crate::imports::{add, getRangeCount, getRangeEnd, getRangeStart, icu_78_ctor_cbc22};
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::bitset::{__bitset_2_128, bitset_128, op_and_128};
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b};
+use crate::lib::bitset::{__Cr___bitset_eb375, bitset_128, op_and_128};
 use crate::lib::third_party::icu::source::common::unicode::uniset::UnicodeSet;
-use crate::src::base::bit_field::{BitField_ParkedGrant_3_2, BitField_TriBool_0_2, BitField_bool_2_1};
+use crate::opaque::HeapObjectSizeTag;
+use crate::src::base::bit_field::{
+    BitField_ParkedGrant_3_2, BitField_PromiseState_0_2, BitField_bool_2_1, base_kShift_185f4, base_kShift_26d4c,
+    base_kShift_e82a8,
+};
 use crate::src::base::bits::CountTrailingZeros_usize_64;
-use crate::src::base::bounds::IsInRange_i32_i32;
-use crate::src::base::logging::V8_Fatal;
+use crate::src::base::bounds::base_IsInRange_T_T_T_20_45e13;
+use crate::src::base::flags::Flags;
+use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_cba87};
 use crate::src::base::numerics::safe_conversions::saturated_cast_u8_SaturationDefaultLimits_i32;
 use crate::src::base::small_vector::{
     SmallVector_CharacterRange_8, SmallVector_Label_ptr_64, SmallVector_i32_16, SmallVector_u32_16,
+    base_kInlineSize_092cb, base_kInlineSize_d7631,
 };
-use crate::src::base::strong_alias::SafeHeapObjectSize;
-use crate::src::base::vector::VectorOf_SmallVector_Label_ptr_64_ref;
+use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::vector::base_VectorOf_T_256_5c07f;
 use crate::src::codegen::label::Label;
 use crate::src::common::globals::{allocation_type, kMinInt, kTaggedAligned};
 use crate::src::copies::base::bits::{CountLeadingZeros_u32_32, CountPopulation_u32, CountTrailingZeros_u32_32};
-use crate::src::copies::base::flags::Flags;
-use crate::src::copies::base::logging::{CmpEQImpl_Action_Action, CmpNEImpl_mutrtcvoid_Node_ptr};
-use crate::src::copies::lib::__optional::optional::optional_EmitResult;
-use crate::src::copies::lib::__utility::pair::{get_0_i32_u32, get_1_i32_u32};
+use crate::src::copies::base::logging::CmpNEImpl_mutrtcvoid_Node_ptr;
 use crate::src::execution::isolate::{Isolate, StackLimitCheck};
 use crate::src::flags::flags::v8_flags;
-use crate::src::handles::handles::{
-    DirectHandle_ByteArray, DirectHandle_HeapObject, DirectHandle_Object, DirectHandle_RegExpData, Handle_ByteArray,
-};
+use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::fixed_array_base::FixedArrayBase;
-use crate::src::objects::fixed_primitive_array::PrimitiveArrayBase_ByteArray_u8;
+use crate::src::objects::fixed_primitive_array::{ByteArray, PrimitiveArrayBase_ByteArray_u8};
+use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::js_regexp::{JSRegExp, RegExpData};
+use crate::src::objects::objects::Object;
 use crate::src::objects::string::String_;
 use crate::src::regexp::regexp::CompileData;
 use crate::src::regexp::regexp_ast::{
@@ -46,8 +51,8 @@ use crate::src::regexp::regexp_flags::{
     IsEitherUnicode, IsIgnoreCase, IsMultiline, IsSticky, ShouldOptionallyStepBackToLeadSurrogate,
 };
 use crate::src::regexp::regexp_macro_assembler::{
-    RegExpMacroAssembler, RegExpMacroAssembler_SkipUntilOneOfMasked3Args, RegExpMacroAssembler_StackCheckFlag,
-    RegExpMacroAssembler_vtable, kLeadSurrogateEnd, kLeadSurrogateStart, kTrailSurrogateEnd, kTrailSurrogateStart,
+    RegExpMacroAssembler, RegExpMacroAssembler_SkipUntilOneOfMasked3Args, RegExpMacroAssembler_vtable,
+    kLeadSurrogateEnd, kLeadSurrogateStart, kTrailSurrogateEnd, kTrailSurrogateStart,
     reg_exp_macro_assembler_stack_check_flag,
 };
 use crate::src::regexp::regexp_nodes::{
@@ -59,11 +64,8 @@ use crate::src::regexp::regexp_nodes::{
 };
 use crate::src::regexp::special_case::{CaseFolding, case_folding_mode};
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{ZoneVector_Label_ptr, ZoneVector_WorkItem};
-use crate::src::zone::zone_list::{
-    ZoneList_AlternativeGeneration_ptr, ZoneList_BoyerMoorePositionInfo_ptr, ZoneList_CharacterRange,
-    ZoneList_Guard_ptr, ZoneList_GuardedAlternative, ZoneList_TextElement, ZoneList_u16, ZoneList_u32,
-};
+use crate::src::zone::zone_containers::ZoneVector;
+use crate::src::zone::zone_list::ZoneList;
 
 impl NonAssertingLabel {
     pub unsafe fn dtor(this: *mut Self) {
@@ -103,8 +105,8 @@ impl ClassRanges {
 impl Text {
     pub unsafe fn AppendToText(this: *mut Self, text: *mut Self, zone: *mut Zone) {
         let mut i: i32 = 0;
-        while i < ZoneList_TextElement::length(Self::elements(this)) {
-            Self::AddElement(text, *ZoneList_TextElement::at(Self::elements(this), i), zone);
+        while i < ZoneList::<TextElement>::length(Self::elements(this)) {
+            Self::AddElement(text, *ZoneList::<TextElement>::at(Self::elements(this), i), zone);
             i = i.wrapping_add(1);
         }
     }
@@ -156,15 +158,15 @@ impl Compiler {
     pub unsafe fn ctor(
         this: *mut Self,
         isolate: *mut Isolate,
-        mut zone: *mut Zone,
+        zone: *mut Zone,
         capture_count: i32,
-        mut flags: Flags,
+        flags: Flags<i32, i32>,
         one_byte: bool,
     ) {
         (*this).next_register_ = JSRegExp::RegistersForCaptureCount(capture_count);
         (*this).unicode_lookaround_stack_register_ = Self::kNoRegister;
         (*this).unicode_lookaround_position_register_ = Self::kNoRegister;
-        (*this).work_list_ = std::ptr::null_mut::<ZoneVector_WorkItem>();
+        (*this).work_list_ = std::ptr::null_mut::<ZoneVector<Compiler_WorkItem>>();
         (*this).recursion_depth_ = 0;
         (*this).flags_ = flags;
         (*this).macro_assembler_ = std::ptr::null_mut::<RegExpMacroAssembler>();
@@ -179,7 +181,7 @@ impl Compiler {
         FrequencyCollator::ctor(&raw mut (*this).frequency_collator_);
         (*this).isolate_ = isolate;
         (*this).zone_ = zone;
-        (*this).accept_ = Zone::New_EndNode_Action_7066(zone, &mut EndNode::ACCEPT, &raw mut flags, &raw mut zone);
+        (*this).accept_ = Zone::New_EndNode(zone, EndNode::ACCEPT, flags, zone);
     }
 
     pub unsafe fn Assemble(
@@ -188,11 +190,11 @@ impl Compiler {
         macro_assembler: *mut RegExpMacroAssembler,
         start: *mut Node,
         capture_count: i32,
-        re_data: DirectHandle_RegExpData,
+        re_data: DirectHandle<RegExpData>,
     ) -> Compiler_CompilationResult {
         (*this).macro_assembler_ = macro_assembler;
         let ReportError = Compiler_Assemble_Lambda { this_: this };
-        let mut work_list = ZoneVector_WorkItem::new(Self::zone(this));
+        let mut work_list = ZoneVector::<Compiler_WorkItem>::new(Self::zone(this));
         (*this).work_list_ = &raw mut work_list;
         let mut fail = NonAssertingLabel::new(this);
         let _fail = rt::guard(&raw mut fail);
@@ -211,7 +213,7 @@ impl Compiler {
                 &raw mut fail as *mut Label,
             );
         }
-        let may_step_back: bool = !Self::one_byte(this) && ShouldOptionallyStepBackToLeadSurrogate(Self::flags(this));
+        let may_step_back = !Self::one_byte(this) && ShouldOptionallyStepBackToLeadSurrogate(Self::flags(this));
         let mut check_lead_surrogate = NonAssertingLabel::new(this);
         let _check_lead_surrogate = rt::guard(&raw mut check_lead_surrogate);
         let mut not_in_surrogate_pair = Label::new();
@@ -238,7 +240,7 @@ impl Compiler {
         }
         let mut new_trace = Trace::new();
         if ((**(start as *const *const Node_vtable)).Emit)(start, this, &raw mut new_trace).IsError() {
-            (*this).work_list_ = std::ptr::null_mut::<ZoneVector_WorkItem>();
+            (*this).work_list_ = std::ptr::null_mut::<ZoneVector<Compiler_WorkItem>>();
             return Compiler_Assemble_Lambda::call(&raw const ReportError);
         }
         ((**((*this).macro_assembler_ as *const *const RegExpMacroAssembler_vtable)).BindJumpTarget)(
@@ -274,29 +276,29 @@ impl Compiler {
                 &raw mut not_in_surrogate_pair,
             );
         }
-        while !ZoneVector_WorkItem::empty(&raw const work_list) {
-            let item = *ZoneVector_WorkItem::back(&raw mut work_list);
+        while !ZoneVector::<Compiler_WorkItem>::empty(&raw const work_list) {
+            let item = *ZoneVector::<Compiler_WorkItem>::back(&raw mut work_list);
             let node = item.node;
-            ZoneVector_WorkItem::pop_back(&raw mut work_list);
+            ZoneVector::<Compiler_WorkItem>::internal_pop_back_25ff7(&raw mut work_list);
             Node::set_on_work_list(node, false);
             if !(*Node::label(node)).is_bound() {
                 if ((**(node as *const *const Node_vtable)).Emit)(node, this, &raw mut new_trace).IsError() {
-                    (*this).work_list_ = std::ptr::null_mut::<ZoneVector_WorkItem>();
+                    (*this).work_list_ = std::ptr::null_mut::<ZoneVector<Compiler_WorkItem>>();
                     return Compiler_Assemble_Lambda::call(&raw const ReportError);
                 }
             }
         }
         rt::check!(!Self::IsRegExpTooBig(this), V8_Fatal, c"!IsRegExpTooBig()");
-        let code: DirectHandle_HeapObject =
+        let code: DirectHandle<HeapObject> =
             ((**((*this).macro_assembler_ as *const *const RegExpMacroAssembler_vtable)).GetCode)(
                 (*this).macro_assembler_,
                 rt::same_bytes(re_data),
                 rt::same_bytes((*this).flags_),
             );
-        (*this).work_list_ = std::ptr::null_mut::<ZoneVector_WorkItem>();
+        (*this).work_list_ = std::ptr::null_mut::<ZoneVector<Compiler_WorkItem>>();
         Self::ComputeQuickCheckFilters(this, start, re_data);
         Compiler_CompilationResult::new_DirectHandle_Object(
-            DirectHandle_Object::new_HeapObject_DirectHandle_HeapObject(code),
+            DirectHandle::<Object>::new_T_669::<HeapObject>(code),
             (*this).next_register_,
         )
     }
@@ -318,11 +320,10 @@ impl Compiler_Assemble_Lambda {
 
 impl Trace {
     pub unsafe fn mentions_reg(this: *const Self, reg: i32) -> bool {
-        let range_1: *const Self = this;
-        let mut begin_1 = Self::begin(range_1);
-        let end_1 = Self::end(range_1);
+        let mut begin_1 = Self::begin(this);
+        let end_1 = Self::end(this);
         while !begin_1.op_eq(end_1) {
-            let trace: *const Self = begin_1.op_deref();
+            let trace = begin_1.op_deref();
             if Self::has_action(trace) && ActionNode::Mentions(Self::action(trace), reg) {
                 return true;
             }
@@ -332,11 +333,10 @@ impl Trace {
     }
 
     pub unsafe fn GetStoredPosition(this: *const Self, reg: i32, cp_offset: *mut i32) -> bool {
-        let range_1: *const Self = this;
-        let mut begin_1 = Self::begin(range_1);
-        let end_1 = Self::end(range_1);
+        let mut begin_1 = Self::begin(this);
+        let end_1 = Self::end(this);
         while !begin_1.op_eq(end_1) {
-            let trace: *const Self = begin_1.op_deref();
+            let trace = begin_1.op_deref();
             if Self::has_action(trace) && ActionNode::Mentions(Self::action(trace), reg) {
                 if ActionNode::action_type((*trace).action_) == ActionNode::STORE_POSITION
                     || ActionNode::action_type((*trace).action_) == ActionNode::RESTORE_POSITION
@@ -359,12 +359,12 @@ impl Trace {
 #[derive(Clone, Copy)]
 pub struct DynamicBitSet {
     pub first_: u32,
-    pub remaining_: *mut ZoneList_u32,
+    pub remaining_: *mut ZoneList<u32>,
 }
 
 impl DynamicBitSet {
     #[inline]
-    pub unsafe fn new() -> Self { Self { first_: 0, remaining_: std::ptr::null_mut::<ZoneList_u32>() } }
+    pub unsafe fn new() -> Self { Self { first_: 0, remaining_: std::ptr::null_mut::<ZoneList<u32>>() } }
 
     #[inline]
     pub unsafe fn Get(self, value: u32) -> bool {
@@ -373,23 +373,24 @@ impl DynamicBitSet {
         } else if self.remaining_.is_null() {
             false
         } else {
-            ZoneList_u32::Contains(self.remaining_, &raw const value)
+            ZoneList::<u32>::Contains(self.remaining_, &raw const value)
         }
     }
 
     // Destructively set a value in this set.
     #[inline]
-    pub unsafe fn Set(this: *mut Self, value: u32, mut zone: *mut Zone) {
+    pub unsafe fn Set(this: *mut Self, value: u32, zone: *mut Zone) {
         if value < Self::kFirstLimit {
             (*this).first_ |= 1i32.wrapping_shl(value) as u32;
         } else {
             if (*this).remaining_.is_null() {
-                (*this).remaining_ = Zone::New_ZoneList_u32_i32_Zone_ptr_ref(zone, &mut 1, &raw mut zone);
+                (*this).remaining_ =
+                    Zone::internal_New_T_102_41a51::<ZoneList<u32>>(zone, ZoneList::<u32>::new_i32(1, zone));
             }
-            if ZoneList_u32::is_empty((*this).remaining_)
-                || !ZoneList_u32::Contains((*this).remaining_, &raw const value)
+            if ZoneList::<u32>::is_empty((*this).remaining_)
+                || !ZoneList::<u32>::Contains((*this).remaining_, &raw const value)
             {
-                ZoneList_u32::Add((*this).remaining_, value, zone);
+                ZoneList::<u32>::internal_Add_T_Zone_ptr_6ae47((*this).remaining_, value, zone);
             }
         }
     }
@@ -400,7 +401,10 @@ impl DynamicBitSet {
 impl Trace {
     pub unsafe fn add_action(this: *mut Self, new_action: *mut ActionNode) {
         (*this).action_ = new_action;
-        (*this).flags_ = BitField_bool_2_1::update((*this).flags_, true);
+        (*this).flags_ = BitField_bool_2_1::update_u32_bool::<
+            { BitField_bool_2_1::base_kMask_79836 },
+            { base_kShift_e82a8 },
+        >((*this).flags_, true);
         // A later search start can change this capture and let a backreference
         // succeed even when the loop reaches the same greedy extent.
         // For /(A+)9\1/ on "AA9A", start 0 captures "AA" and fails; start 1
@@ -415,12 +419,11 @@ impl Trace {
         affected_registers: *mut DynamicBitSet,
         zone: *mut Zone,
     ) -> i32 {
-        let mut max_register: i32 = Compiler::kNoRegister;
-        let range_1: *mut Self = this;
-        let mut begin_1 = Self::begin(range_1);
-        let end_1 = Self::end(range_1);
+        let mut max_register = Compiler::kNoRegister;
+        let mut begin_1 = Self::begin(this);
+        let end_1 = Self::end(this);
         while !begin_1.op_eq(end_1) {
-            let trace: *const Self = begin_1.op_deref();
+            let trace = begin_1.op_deref();
             let action = (*trace).action_;
             if !action.is_null() {
                 let to = ActionNode::register_to(action);
@@ -466,12 +469,11 @@ impl Trace {
     pub unsafe fn ScanDeferredActions(this: *mut Self, top: *mut Self, reg: i32, info: *mut Trace_RegisterFlushInfo) {
         // This is a little tricky because we are scanning the actions in reverse
         // historical order (newest first).
-        let range_1: *mut Self = top;
-        let mut begin_1 = Self::begin(range_1);
-        let end_1 = Self::end(range_1);
+        let mut begin_1 = Self::begin(top);
+        let end_1 = Self::end(top);
         while !begin_1.op_eq(end_1) {
             'next: {
-                let trace: *const Self = begin_1.op_deref();
+                let trace = begin_1.op_deref();
                 let action = (*trace).action_;
                 if action.is_null() {
                     break 'next;
@@ -556,8 +558,7 @@ impl Trace {
                 // Prepare for the undo-action (e.g., push if it's going to be popped).
                 if info.undo_action == Self::RESTORE {
                     pushes = pushes.wrapping_add(1);
-                    let mut stack_check: RegExpMacroAssembler_StackCheckFlag =
-                        reg_exp_macro_assembler_stack_check_flag::kNoStackLimitCheck;
+                    let mut stack_check = reg_exp_macro_assembler_stack_check_flag::kNoStackLimitCheck;
                     if pushes == RegExpMacroAssembler::stack_limit_slack_slot_count(assembler) {
                         stack_check = reg_exp_macro_assembler_stack_check_flag::kCheckStackLimit;
                         pushes = 0;
@@ -612,7 +613,7 @@ impl Trace {
         // requires the current position register to be updated so it can start the
         // next match.  TODO(erikcorry): Perhaps it should use capture register 1
         // instead.
-        let update_current_position: bool =
+        let update_current_position =
             (*this).cp_offset_ != 0 && (mode != Self::kFlushSuccess || RegExpMacroAssembler::global(assembler));
         if !Self::has_any_actions(this) && (Self::backtrack(this).is_null() || mode == Self::kFlushSuccess) {
             // Here we just have some deferred cp advances to fix and we are back to
@@ -655,7 +656,7 @@ impl Trace {
             // position.
             let loop_: *mut LoopChoiceNode = ((**(successor as *const *const Node_vtable)).AsLoopChoiceNode)(successor);
             if !loop_.is_null() && LoopChoiceNode::FixedLengthBodyIterationLength(loop_) == 1 {
-                let uniform_prefix: bool = Self::parked_grant(this) == parked_grant::kParkedUniformPrefix
+                let uniform_prefix = Self::parked_grant(this) == parked_grant::kParkedUniformPrefix
                     || Self::parked_grant(this) == parked_grant::kParkedNonEmptyUniformPrefix;
                 match LoopChoiceNode::atomic_loop_kind(loop_) {
                     atomic_loop_kind::kNone => {}
@@ -673,7 +674,7 @@ impl Trace {
                 }
             }
         }
-        let skip_position_save: bool = !drain_useless_loop.is_null();
+        let skip_position_save = !drain_useless_loop.is_null();
         if !skip_position_save && !Self::backtrack(this).is_null() && mode != Self::kFlushSuccess {
             // Here we have a concrete backtrack location.  These are set up by choice
             // nodes and so they indicate that we have a deferred save of the current
@@ -685,7 +686,7 @@ impl Trace {
         // undo qualifies: a RESTORE or CLEAR would need a pop or ClearRegisters in
         // the undo body we are dropping.  KeepRecursing gates the inline emit that
         // replaces the AddWork+GoTo fallback.
-        let mut skip_undo_frame: bool = false;
+        let mut skip_undo_frame = false;
         if !drain_useless_loop.is_null() && Node::KeepRecursing(drain_useless_loop as *mut Node, compiler) {
             skip_undo_frame = true;
             let mut reg: i32 = 0;
@@ -807,7 +808,7 @@ impl NegativeSubmatchSuccess {
         if (*this).clear_capture_count_ > 0 {
             // Clear any captures that might have been performed during the success
             // of the body of the negative look-ahead.
-            let clear_capture_end: i32 =
+            let clear_capture_end =
                 (*this).clear_capture_start_.wrapping_add((*this).clear_capture_count_).wrapping_sub(1);
             ((**(assembler as *const *const RegExpMacroAssembler_vtable)).ClearRegisters)(
                 assembler,
@@ -841,7 +842,7 @@ impl EndNode {
             ((**(assembler as *const *const RegExpMacroAssembler_vtable)).GoTo)(assembler, Trace::backtrack(trace));
             return EmitResult::Success();
         }
-        let _cmp = CmpEQImpl_Action_Action(Self::ACCEPT, (*this).action_);
+        let _cmp = base_CmpEQImpl_T_T_424_cba87(Self::ACCEPT, (*this).action_);
         rt::check!(_cmp, V8_Fatal, c"ACCEPT == action_");
         if !Trace::is_trivial(trace) {
             return Trace::Flush(trace, compiler, this as *mut Node, Trace::kFlushSuccess);
@@ -858,55 +859,31 @@ impl EndNode {
 }
 
 impl GuardedAlternative {
-    pub unsafe fn AddGuard(this: *mut Self, guard: *mut Guard, mut zone: *mut Zone) {
+    pub unsafe fn AddGuard(this: *mut Self, guard: *mut Guard, zone: *mut Zone) {
         if (*this).guards_.is_null() {
-            (*this).guards_ = Zone::New_0cff(zone, &mut 1, &raw mut zone);
+            (*this).guards_ =
+                Zone::internal_New_T_102_41a51::<ZoneList<*mut Guard>>(zone, ZoneList::<*mut Guard>::new_i32(1, zone));
         }
-        ZoneList_Guard_ptr::Add((*this).guards_, guard, zone);
+        ZoneList::<*mut Guard>::internal_Add_T_Zone_ptr_6ae47((*this).guards_, guard, zone);
     }
 }
 
 impl ActionNode {
-    pub unsafe fn SetRegisterForLoop(
-        mut reg: i32,
-        mut val: i32,
-        mut on_success: *mut Node,
-        mut flags: Flags,
-    ) -> *mut Self {
-        Zone::New_ActionNode_36b4(
-            Node::zone(on_success),
-            &mut Self::SET_REGISTER_FOR_LOOP,
-            &raw mut on_success,
-            &raw mut flags,
-            &raw mut reg,
-            &raw mut reg,
-            &raw mut val,
-        )
+    pub unsafe fn SetRegisterForLoop(reg: i32, val: i32, on_success: *mut Node, flags: Flags<i32, i32>) -> *mut Self {
+        Zone::New_ActionNode(Node::zone(on_success), Self::SET_REGISTER_FOR_LOOP, on_success, flags, reg, reg, val)
     }
 
-    pub unsafe fn IncrementRegister(mut reg: i32, mut on_success: *mut Node, mut flags: Flags) -> *mut Self {
-        Zone::New_ActionNode_e248(
-            Node::zone(on_success),
-            &mut Self::INCREMENT_REGISTER,
-            &raw mut on_success,
-            &raw mut flags,
-            &raw mut reg,
-        )
+    pub unsafe fn IncrementRegister(reg: i32, on_success: *mut Node, flags: Flags<i32, i32>) -> *mut Self {
+        Zone::New_ActionNode(Node::zone(on_success), Self::INCREMENT_REGISTER, on_success, flags, reg, -1, 0)
     }
 
     pub unsafe fn StorePosition(
-        mut reg: i32,
-        mut on_success: *mut Node,
-        mut flags: Flags,
+        reg: i32,
+        on_success: *mut Node,
+        flags: Flags<i32, i32>,
         capture: *const Capture,
     ) -> *mut Self {
-        let node = Zone::New_ActionNode_e248(
-            Node::zone(on_success),
-            &mut Self::STORE_POSITION,
-            &raw mut on_success,
-            &raw mut flags,
-            &raw mut reg,
-        );
+        let node = Zone::New_ActionNode(Node::zone(on_success), Self::STORE_POSITION, on_success, flags, reg, -1, 0);
         (*(*node).data_.u_simple()).capture = capture;
         node
     }
@@ -917,39 +894,32 @@ impl ActionNode {
             && Capture::is_backreferenced((*(*this).data_.u_simple()).capture)
     }
 
-    pub unsafe fn RestorePosition(mut reg: i32, mut on_success: *mut Node, mut flags: Flags) -> *mut Self {
-        Zone::New_ActionNode_e248(
-            Node::zone(on_success),
-            &mut Self::RESTORE_POSITION,
-            &raw mut on_success,
-            &raw mut flags,
-            &raw mut reg,
-        )
+    pub unsafe fn RestorePosition(reg: i32, on_success: *mut Node, flags: Flags<i32, i32>) -> *mut Self {
+        Zone::New_ActionNode(Node::zone(on_success), Self::RESTORE_POSITION, on_success, flags, reg, -1, 0)
     }
 
-    pub unsafe fn ClearCaptures(range: Interval, mut on_success: *mut Node, mut flags: Flags) -> *mut Self {
-        Zone::New_ActionNode_1fc4(
+    pub unsafe fn ClearCaptures(range: Interval, on_success: *mut Node, flags: Flags<i32, i32>) -> *mut Self {
+        Zone::New_ActionNode(
             Node::zone(on_success),
-            &mut Self::CLEAR_CAPTURES,
-            &raw mut on_success,
-            &raw mut flags,
-            &mut range.from(),
-            &mut range.to(),
+            Self::CLEAR_CAPTURES,
+            on_success,
+            flags,
+            range.from(),
+            range.to(),
+            0,
         )
     }
 
     pub unsafe fn BeginPositiveSubmatch(
         stack_reg: i32,
         position_reg: i32,
-        mut body: *mut Node,
+        body: *mut Node,
         success_node: *mut Self,
-        mut flags: Flags,
+        flags: Flags<i32, i32>,
     ) -> *mut Self {
-        let result = Zone::New_ActionNode_bc89(
+        let result = Zone::internal_New_T_102_41a51::<Self>(
             Node::zone(body),
-            &mut Self::BEGIN_POSITIVE_SUBMATCH,
-            &raw mut body,
-            &raw mut flags,
+            Self::new(Self::BEGIN_POSITIVE_SUBMATCH, body, flags),
         );
         (*result).data_.u_submatch.stack_pointer_register = stack_reg;
         (*result).data_.u_submatch.current_position_register = position_reg;
@@ -960,14 +930,12 @@ impl ActionNode {
     pub unsafe fn BeginNegativeSubmatch(
         stack_reg: i32,
         position_reg: i32,
-        mut on_success: *mut Node,
-        mut flags: Flags,
+        on_success: *mut Node,
+        flags: Flags<i32, i32>,
     ) -> *mut Self {
-        let result = Zone::New_ActionNode_bc89(
+        let result = Zone::internal_New_T_102_41a51::<Self>(
             Node::zone(on_success),
-            &mut Self::BEGIN_NEGATIVE_SUBMATCH,
-            &raw mut on_success,
-            &raw mut flags,
+            Self::new(Self::BEGIN_NEGATIVE_SUBMATCH, on_success, flags),
         );
         (*result).data_.u_submatch.stack_pointer_register = stack_reg;
         (*result).data_.u_submatch.current_position_register = position_reg;
@@ -979,14 +947,12 @@ impl ActionNode {
         position_reg: i32,
         clear_register_count: i32,
         clear_register_from: i32,
-        mut on_success: *mut Node,
-        mut flags: Flags,
+        on_success: *mut Node,
+        flags: Flags<i32, i32>,
     ) -> *mut Self {
-        let result = Zone::New_ActionNode_bc89(
+        let result = Zone::internal_New_T_102_41a51::<Self>(
             Node::zone(on_success),
-            &mut Self::POSITIVE_SUBMATCH_SUCCESS,
-            &raw mut on_success,
-            &raw mut flags,
+            Self::new(Self::POSITIVE_SUBMATCH_SUCCESS, on_success, flags),
         );
         (*result).data_.u_submatch.stack_pointer_register = stack_reg;
         (*result).data_.u_submatch.current_position_register = position_reg;
@@ -999,14 +965,12 @@ impl ActionNode {
         start_register: i32,
         repetition_register: i32,
         repetition_limit: i32,
-        mut on_success: *mut Node,
-        mut flags: Flags,
+        on_success: *mut Node,
+        flags: Flags<i32, i32>,
     ) -> *mut Self {
-        let result = Zone::New_ActionNode_bc89(
+        let result = Zone::internal_New_T_102_41a51::<Self>(
             Node::zone(on_success),
-            &mut Self::EMPTY_MATCH_CHECK,
-            &raw mut on_success,
-            &raw mut flags,
+            Self::new(Self::EMPTY_MATCH_CHECK, on_success, flags),
         );
         (*(*result).data_.u_empty_match_check()).start_register = start_register;
         (*(*result).data_.u_empty_match_check()).repetition_register = repetition_register;
@@ -1014,12 +978,10 @@ impl ActionNode {
         result
     }
 
-    pub unsafe fn EatsAtLeast(characters: i32, mut on_success: *mut Node, mut flags: Flags) -> *mut Self {
-        let result = Zone::New_ActionNode_bc89(
+    pub unsafe fn EatsAtLeast(characters: i32, on_success: *mut Node, flags: Flags<i32, i32>) -> *mut Self {
+        let result = Zone::internal_New_T_102_41a51::<Self>(
             Node::zone(on_success),
-            &mut Self::EATS_AT_LEAST,
-            &raw mut on_success,
-            &raw mut flags,
+            Self::new(Self::EATS_AT_LEAST, on_success, flags),
         );
         (*(*result).data_.u_eats_at_least()).characters = characters;
         result
@@ -1115,10 +1077,10 @@ pub unsafe fn ShortCutEmitCharacterPair(
     on_failure: *mut Label,
 ) -> bool {
     let char_mask = CharMask(one_byte);
-    let exor: u16 = c1 ^ c2;
+    let exor = c1 ^ c2;
     // Check whether exor has only one bit set.
     if ((exor as i32).wrapping_sub(1) & exor as i32) == 0 {
-        let mask: u16 = char_mask as u16 ^ exor;
+        let mask = char_mask as u16 ^ exor;
         ((**(macro_assembler as *const *const RegExpMacroAssembler_vtable)).CheckNotCharacterAfterAnd)(
             macro_assembler,
             c1 as u32,
@@ -1127,13 +1089,13 @@ pub unsafe fn ShortCutEmitCharacterPair(
         );
         return true;
     }
-    let diff: u16 = c2.wrapping_sub(c1);
+    let diff = c2.wrapping_sub(c1);
     if ((diff as i32).wrapping_sub(1) & diff as i32) == 0 && c1 >= diff {
         // If the characters differ by 2^n but don't differ by one bit then
         // subtract the difference from the found character, then do the or
         // trick.  We avoid the theoretical case where negative numbers are
         // involved in order to simplify code generation.
-        let mask: u16 = char_mask as u16 ^ diff;
+        let mask = char_mask as u16 ^ diff;
         ((**(macro_assembler as *const *const RegExpMacroAssembler_vtable)).CheckNotCharacterAfterMinusAnd)(
             macro_assembler,
             c1.wrapping_sub(diff),
@@ -1211,7 +1173,7 @@ pub unsafe fn EmitDoubleBoundaryTest(
 // odd_label is for ranges[i] to ranges[i + 1] where i - start_index is odd.
 pub unsafe fn EmitUseLookupTable(
     masm: *mut RegExpMacroAssembler,
-    ranges: *mut ZoneList_u32,
+    ranges: *mut ZoneList<u32>,
     start_index: u32,
     end_index: u32,
     min_char: u32,
@@ -1220,7 +1182,7 @@ pub unsafe fn EmitUseLookupTable(
     odd_label: *mut Label,
 ) {
     // Assert that everything is on one kTableSize page.
-    rt::local!(templ, [i8; 128]);
+    rt::local!(templ, [i8; EmitUseLookupTable_kSize as usize]);
     let on_bit_set: *mut Label;
     let on_bit_clear: *mut Label;
     let mut bit: i32;
@@ -1234,7 +1196,8 @@ pub unsafe fn EmitUseLookupTable(
         bit = 0;
     }
     let mut i: u32 = 0;
-    while i < (*ZoneList_u32::at(ranges, start_index as i32) & EmitUseLookupTable_kMask) && i < EmitUseLookupTable_kSize
+    while i < (*ZoneList::<u32>::at(ranges, start_index as i32) & EmitUseLookupTable_kMask)
+        && i < EmitUseLookupTable_kSize
     {
         *(templ as *mut i8).offset(i as isize) = bit as i8;
         i = i.wrapping_add(1);
@@ -1242,8 +1205,8 @@ pub unsafe fn EmitUseLookupTable(
     let mut j: u32 = 0;
     bit ^= 1;
     for i in start_index..end_index {
-        j = *ZoneList_u32::at(ranges, i as i32) & EmitUseLookupTable_kMask;
-        while j < (*ZoneList_u32::at(ranges, i.wrapping_add(1) as i32) & EmitUseLookupTable_kMask) {
+        j = *ZoneList::<u32>::at(ranges, i as i32) & EmitUseLookupTable_kMask;
+        while j < (*ZoneList::<u32>::at(ranges, i.wrapping_add(1) as i32) & EmitUseLookupTable_kMask) {
             *(templ as *mut i8).offset(j as isize) = bit as i8;
             j = j.wrapping_add(1);
         }
@@ -1254,15 +1217,15 @@ pub unsafe fn EmitUseLookupTable(
     }
     let factory = Isolate::factory(RegExpMacroAssembler::isolate(masm));
     // TODO(erikcorry): Cache these.
-    let ba = FactoryBase_Factory::NewByteArray(
-        factory as *mut FactoryBase_Factory,
+    let ba = FactoryBase::<Factory>::internal_NewByteArray_u32_AllocationType_AllocationAlignment_c0cd6(
+        factory as *mut FactoryBase<Factory>,
         EmitUseLookupTable_kSize,
         allocation_type::kOld,
         kTaggedAligned,
     );
     for i in 0..EmitUseLookupTable_kSize {
         PrimitiveArrayBase_ByteArray_u8::set(
-            ba.op_arrow().op_arrow() as *mut PrimitiveArrayBase_ByteArray_u8,
+            ba.internal_op_arrow_const_e867b().op_arrow() as *mut PrimitiveArrayBase_ByteArray_u8,
             i as i32,
             *(templ as *mut i8).offset(i as isize) as u8,
         );
@@ -1279,20 +1242,20 @@ pub const EmitUseLookupTable_kMask: u32 = RegExpMacroAssembler::kTableMask as u3
 
 pub unsafe fn CutOutRange(
     masm: *mut RegExpMacroAssembler,
-    ranges: *mut ZoneList_u32,
+    ranges: *mut ZoneList<u32>,
     start_index: u32,
     end_index: u32,
     cut_index: u32,
     even_label: *mut Label,
     odd_label: *mut Label,
 ) {
-    let odd: bool = (cut_index.wrapping_sub(start_index) & 1) == 1;
+    let odd = (cut_index.wrapping_sub(start_index) & 1) == 1;
     let in_range_label: *mut Label = if odd { odd_label } else { even_label };
     let mut dummy = Label::new();
     EmitDoubleBoundaryTest(
         masm,
-        *ZoneList_u32::at(ranges, cut_index as i32) as i32,
-        (*ZoneList_u32::at(ranges, cut_index.wrapping_add(1) as i32)).wrapping_sub(1) as i32,
+        *ZoneList::<u32>::at(ranges, cut_index as i32) as i32,
+        (*ZoneList::<u32>::at(ranges, cut_index.wrapping_add(1) as i32)).wrapping_sub(1) as i32,
         &raw mut dummy,
         in_range_label,
         &raw mut dummy,
@@ -1302,31 +1265,31 @@ pub unsafe fn CutOutRange(
     // are cutting out.  The oddity of the labels is preserved.
     let mut j = cut_index;
     while j > start_index {
-        *ZoneList_u32::at(ranges, j as i32) = *ZoneList_u32::at(ranges, j.wrapping_sub(1) as i32);
+        *ZoneList::<u32>::at(ranges, j as i32) = *ZoneList::<u32>::at(ranges, j.wrapping_sub(1) as i32);
         j = j.wrapping_sub(1);
     }
     for j in cut_index.wrapping_add(1)..end_index {
-        *ZoneList_u32::at(ranges, j as i32) = *ZoneList_u32::at(ranges, j.wrapping_add(1) as i32);
+        *ZoneList::<u32>::at(ranges, j as i32) = *ZoneList::<u32>::at(ranges, j.wrapping_add(1) as i32);
     }
 }
 
 // Unicode case.  Split the search space into kSize spaces that are handled
 // with recursion.
 pub unsafe fn SplitSearchSpace(
-    ranges: *mut ZoneList_u32,
+    ranges: *mut ZoneList<u32>,
     start_index: u32,
     end_index: u32,
     new_start_index: *mut u32,
     new_end_index: *mut u32,
     border: *mut u32,
 ) {
-    let first = *ZoneList_u32::at(ranges, start_index as i32);
-    let last: u32 = (*ZoneList_u32::at(ranges, end_index as i32)).wrapping_sub(1);
+    let first = *ZoneList::<u32>::at(ranges, start_index as i32);
+    let last = (*ZoneList::<u32>::at(ranges, end_index as i32)).wrapping_sub(1);
     *new_start_index = start_index;
-    *border =
-        (*ZoneList_u32::at(ranges, start_index as i32) & !SplitSearchSpace_kMask).wrapping_add(SplitSearchSpace_kSize);
+    *border = (*ZoneList::<u32>::at(ranges, start_index as i32) & !SplitSearchSpace_kMask)
+        .wrapping_add(SplitSearchSpace_kSize);
     while *new_start_index < end_index {
-        if *ZoneList_u32::at(ranges, *new_start_index as i32) > *border {
+        if *ZoneList::<u32>::at(ranges, *new_start_index as i32) > *border {
             break;
         }
         *new_start_index = (*new_start_index).wrapping_add(1);
@@ -1339,7 +1302,7 @@ pub unsafe fn SplitSearchSpace(
     // 128-character space can take up a lot of space in the ranges array if,
     // for example, we only want to match every second character (eg. the lower
     // case characters on some Unicode pages).
-    let binary_chop_index: u32 = end_index.wrapping_add(start_index) / 2;
+    let binary_chop_index = end_index.wrapping_add(start_index) / 2;
     // The first test ensures that we get to the code that handles the Latin1
     // range with a single not-taken branch, speeding up this important
     // character range (even non-Latin1 charset-based text has spaces and
@@ -1348,13 +1311,13 @@ pub unsafe fn SplitSearchSpace(
         && end_index.wrapping_sub(start_index) > (*new_start_index).wrapping_sub(start_index).wrapping_mul(2)
         && last.wrapping_sub(first) > SplitSearchSpace_kSize * 2
         && binary_chop_index > *new_start_index
-        && *ZoneList_u32::at(ranges, binary_chop_index as i32) >= first.wrapping_add(2 * SplitSearchSpace_kSize)
+        && *ZoneList::<u32>::at(ranges, binary_chop_index as i32) >= first.wrapping_add(2 * SplitSearchSpace_kSize)
     {
         let mut scan_forward_for_section_border = binary_chop_index;
-        let new_border: u32 =
-            (*ZoneList_u32::at(ranges, binary_chop_index as i32) | SplitSearchSpace_kMask).wrapping_add(1);
+        let new_border =
+            (*ZoneList::<u32>::at(ranges, binary_chop_index as i32) | SplitSearchSpace_kMask).wrapping_add(1);
         while scan_forward_for_section_border < end_index {
-            if *ZoneList_u32::at(ranges, scan_forward_for_section_border as i32) > new_border {
+            if *ZoneList::<u32>::at(ranges, scan_forward_for_section_border as i32) > new_border {
                 *new_start_index = scan_forward_for_section_border;
                 *border = new_border;
                 break;
@@ -1363,11 +1326,11 @@ pub unsafe fn SplitSearchSpace(
         }
     }
     *new_end_index = (*new_start_index).wrapping_sub(1);
-    if *ZoneList_u32::at(ranges, *new_end_index as i32) == *border {
+    if *ZoneList::<u32>::at(ranges, *new_end_index as i32) == *border {
         *new_end_index = (*new_end_index).wrapping_sub(1);
     }
-    if *border >= *ZoneList_u32::at(ranges, end_index as i32) {
-        *border = *ZoneList_u32::at(ranges, end_index as i32);
+    if *border >= *ZoneList::<u32>::at(ranges, end_index as i32) {
+        *border = *ZoneList::<u32>::at(ranges, end_index as i32);
         *new_start_index = end_index;
         *new_end_index = end_index.wrapping_sub(1);
     }
@@ -1385,7 +1348,7 @@ pub const SplitSearchSpace_kMask: u32 = RegExpMacroAssembler::kTableMask as u32;
 // be equal to the fall_through label.
 pub unsafe fn GenerateBranches(
     masm: *mut RegExpMacroAssembler,
-    ranges: *mut ZoneList_u32,
+    ranges: *mut ZoneList<u32>,
     start_index: u32,
     end_index: u32,
     min_char: u32,
@@ -1394,8 +1357,8 @@ pub unsafe fn GenerateBranches(
     even_label: *mut Label,
     odd_label: *mut Label,
 ) {
-    let first = *ZoneList_u32::at(ranges, start_index as i32);
-    let last: u32 = (*ZoneList_u32::at(ranges, end_index as i32)).wrapping_sub(1);
+    let first = *ZoneList::<u32>::at(ranges, start_index as i32);
+    let last = (*ZoneList::<u32>::at(ranges, end_index as i32)).wrapping_sub(1);
     // Just need to test if the character is before or on-or-after
     // a particular character.
     if start_index == end_index {
@@ -1415,8 +1378,8 @@ pub unsafe fn GenerateBranches(
         // first, then try arbitrary ranges in the second round.
         let mut cut = *GenerateBranches_kNoCutIndex.p();
         for i in start_index..end_index {
-            if *ZoneList_u32::at(ranges, i as i32)
-                == (*ZoneList_u32::at(ranges, i.wrapping_add(1) as i32)).wrapping_sub(1)
+            if *ZoneList::<u32>::at(ranges, i as i32)
+                == (*ZoneList::<u32>::at(ranges, i.wrapping_add(1) as i32)).wrapping_sub(1)
             {
                 cut = i;
                 break;
@@ -1465,7 +1428,7 @@ pub unsafe fn GenerateBranches(
     let mut border: u32 = 0;
     SplitSearchSpace(ranges, start_index, end_index, &raw mut new_start_index, &raw mut new_end_index, &raw mut border);
     let mut handle_rest = Label::new();
-    let mut above: *mut Label = &raw mut handle_rest;
+    let mut above = &raw mut handle_rest;
     if border == last.wrapping_add(1) {
         // We didn't find any section that started after the limit, so everything
         // above the border is one of the terminal labels.
@@ -1490,7 +1453,7 @@ pub unsafe fn GenerateBranches(
     );
     if handle_rest.is_linked() {
         ((**(masm as *const *const RegExpMacroAssembler_vtable)).Bind)(masm, &raw mut handle_rest);
-        let flip: bool = (new_start_index & 1) != (start_index & 1);
+        let flip = (new_start_index & 1) != (start_index & 1);
         GenerateBranches(
             masm,
             ranges,
@@ -1523,7 +1486,7 @@ pub unsafe fn EmitClassRanges(
     check_offset: bool,
     preloaded: bool,
     known: *const QuickCheckDetails_Position,
-    mut zone: *mut Zone,
+    zone: *mut Zone,
 ) {
     let ranges = ClassRanges::ranges(cr, zone);
     CharacterRange::Canonicalize(ranges);
@@ -1532,7 +1495,7 @@ pub unsafe fn EmitClassRanges(
     if one_byte {
         CharacterRange::ClampToOneByte(ranges);
     }
-    let ranges_length = ZoneList_CharacterRange::length(ranges);
+    let ranges_length = ZoneList::<CharacterRange>::length(ranges);
     if ranges_length == 0 {
         if !ClassRanges::is_negated(cr) {
             ((**(macro_assembler as *const *const RegExpMacroAssembler_vtable)).GoTo)(macro_assembler, on_failure);
@@ -1547,7 +1510,7 @@ pub unsafe fn EmitClassRanges(
         return;
     }
     let max_char = MaxCodeUnit(one_byte);
-    if ranges_length == 1 && (*ZoneList_CharacterRange::at(ranges, 0)).IsEverything(max_char) {
+    if ranges_length == 1 && (*ZoneList::<CharacterRange>::at(ranges, 0)).IsEverything(max_char) {
         if ClassRanges::is_negated(cr) {
             ((**(macro_assembler as *const *const RegExpMacroAssembler_vtable)).GoTo)(macro_assembler, on_failure);
         } else {
@@ -1601,8 +1564,8 @@ pub unsafe fn EmitClassRanges(
     // the submasks of |diff| below and only fold when every solution in the
     // span is a class member.
     'once: {
-        let lo: u32 = (*ZoneList_CharacterRange::at(ranges, 0)).from();
-        let hi: u32 = (*ZoneList_CharacterRange::at(ranges, ranges_length.wrapping_sub(1))).to();
+        let lo = (*ZoneList::<CharacterRange>::at(ranges, 0)).from();
+        let hi = (*ZoneList::<CharacterRange>::at(ranges, ranges_length.wrapping_sub(1))).to();
         if hi > 0xffff {
             break 'once;
         }
@@ -1610,8 +1573,8 @@ pub unsafe fn EmitClassRanges(
         let mut diff: u32 = 0;
         let mut member_count: i32 = 0;
         for i in 0..ranges_length {
-            let r = *ZoneList_CharacterRange::at(ranges, i);
-            let mut ch: u32 = r.from();
+            let r = *ZoneList::<CharacterRange>::at(ranges, i);
+            let mut ch = r.from();
             while ch <= r.to() {
                 member_count = member_count.wrapping_add(1);
                 if member_count > EmitClassRanges_kMaxMembers {
@@ -1628,8 +1591,8 @@ pub unsafe fn EmitClassRanges(
             break 'once;
         }
         // mask pins the non-varying bits to c.
-        let mask: u32 = CharMask(one_byte) & !diff;
-        let c: u32 = lo & mask;
+        let mask = CharMask(one_byte) & !diff;
+        let c = lo & mask;
         // (x & mask) == c is necessary for membership but not sufficient: some
         // other codepoint in [lo, hi] could satisfy it too. Walk every submask
         // of diff (sub = (sub - diff) & diff enumerates them) and fold only if
@@ -1637,7 +1600,7 @@ pub unsafe fn EmitClassRanges(
         let mut solutions: i32 = 0;
         let mut sub: u32 = 0;
         loop {
-            let x: u32 = c | sub;
+            let x = c | sub;
             if x >= lo && x <= hi {
                 solutions = solutions.wrapping_add(1);
             }
@@ -1652,7 +1615,7 @@ pub unsafe fn EmitClassRanges(
         // A passed quick check may have already established (x & M') == c' for
         // a superset mask M' of M; the mask equation then holds and only the
         // range check remains.
-        let mask_known: bool = !known.is_null() && ((*known).mask & mask) == mask && ((*known).value & mask) == c;
+        let mask_known = !known.is_null() && ((*known).mask & mask) == mask && ((*known).value & mask) == c;
         if !ClassRanges::is_negated(cr) {
             if !mask_known {
                 ((**(macro_assembler as *const *const RegExpMacroAssembler_vtable)).CheckNotCharacterAfterAnd)(
@@ -1718,22 +1681,24 @@ pub unsafe fn EmitClassRanges(
     // Generate a flat list of range boundaries for consumption by
     // GenerateBranches. See the comment on that function for how the list should
     // be structured
-    let range_boundaries =
-        Zone::New_ZoneList_u32_i32_Zone_ptr_ref(zone, &mut ranges_length.wrapping_mul(2), &raw mut zone);
-    let mut zeroth_entry_is_failure: bool = !ClassRanges::is_negated(cr);
+    let range_boundaries = Zone::internal_New_T_102_41a51::<ZoneList<u32>>(
+        zone,
+        ZoneList::<u32>::new_i32(ranges_length.wrapping_mul(2), zone),
+    );
+    let mut zeroth_entry_is_failure = !ClassRanges::is_negated(cr);
     for i in 0..ranges_length {
-        let range: *mut CharacterRange = ZoneList_CharacterRange::at(ranges, i);
+        let range = ZoneList::<CharacterRange>::at(ranges, i);
         if (*range).from() == 0 {
             zeroth_entry_is_failure = !zeroth_entry_is_failure;
         } else {
-            ZoneList_u32::Add(range_boundaries, (*range).from(), zone);
+            ZoneList::<u32>::internal_Add_T_Zone_ptr_6ae47(range_boundaries, (*range).from(), zone);
         }
         // `+ 1` to convert from inclusive to exclusive `to`.
         // [from, to] == [from, to+1[.
-        ZoneList_u32::Add(range_boundaries, (*range).to().wrapping_add(1), zone);
+        ZoneList::<u32>::internal_Add_T_Zone_ptr_6ae47(range_boundaries, (*range).to().wrapping_add(1), zone);
     }
-    let mut end_index: i32 = ZoneList_u32::length(range_boundaries).wrapping_sub(1);
-    if *ZoneList_u32::at(range_boundaries, end_index) > max_char {
+    let mut end_index = ZoneList::<u32>::length(range_boundaries).wrapping_sub(1);
+    if *ZoneList::<u32>::at(range_boundaries, end_index) > max_char {
         end_index = end_index.wrapping_sub(1);
     }
     let mut fall_through = Label::new();
@@ -1774,7 +1739,7 @@ impl TextNode {
         let unicode = IsEitherUnicode(Node::flags(this as *const Node));
         if !unicode && character <= TextNode_GetCaseIndependentLetters_kMaxAscii {
             // Fast case for common characters.
-            let upper: u16 = character & !0x20;
+            let upper = character & !0x20;
             if b'A' as u16 <= upper && upper <= b'Z' as u16 {
                 *letters.add(0) = upper as u32;
                 *letters.add(1) = (upper | 0x20) as u32;
@@ -1828,7 +1793,7 @@ impl TextNode {
         preloaded: bool,
     ) -> bool {
         let assembler = Compiler::macro_assembler(compiler);
-        let mut bound_checked: bool = false;
+        let mut bound_checked = false;
         if !preloaded {
             RegExpMacroAssembler::LoadCurrentCharacter(
                 assembler,
@@ -1865,7 +1830,7 @@ impl TextNode {
             rt::check!(one_byte, V8_Fatal, c"one_byte");
             return false;
         }
-        let mut checked: bool = false;
+        let mut checked = false;
         // We handle the length > 1 case in a later pass.
         if length == 1 {
             rt::check!(
@@ -2189,15 +2154,14 @@ pub unsafe fn SmearBitsRight(mut v: u32) -> u32 {
 
 impl QuickCheckDetails {
     pub unsafe fn Rationalize(this: *mut Self, asc: bool) -> bool {
-        let mut found_useful_op: bool = false;
+        let mut found_useful_op = false;
         let char_mask = CharMask(asc);
         (*this).mask_ = 0;
         (*this).value_ = 0;
         let mut char_shift: i32 = 0;
         let mut i: i32 = 0;
         while i < (*this).characters_ {
-            let pos: *mut QuickCheckDetails_Position =
-                (&raw mut (*this).positions_ as *mut QuickCheckDetails_Position).offset(i as isize);
+            let pos = (&raw mut (*this).positions_ as *mut QuickCheckDetails_Position).offset(i as isize);
             if ((*pos).mask & String_::kMaxOneByteCharCode as u32) != 0 {
                 found_useful_op = true;
             }
@@ -2246,14 +2210,14 @@ impl Node {
 pub unsafe fn TryBuildFirstCharacterTable(
     node: *mut Node,
     mask: u32,
-    mut compiler: *mut Compiler,
+    compiler: *mut Compiler,
     not_at_start: bool,
-) -> Handle_ByteArray {
+) -> Handle<ByteArray> {
     if Node::EatsAtLeast(node, not_at_start) < 1 {
-        return Handle_ByteArray::new();
+        return Handle::<ByteArray>::new();
     }
-    let mut zone = Node::zone(node);
-    let lookahead = Zone::New_c820(zone, &mut 1, &raw mut compiler, &raw mut zone);
+    let zone = Node::zone(node);
+    let lookahead = Zone::New_BoyerMooreLookahead(zone, 1, compiler, zone);
     BoyerMooreLookahead::set_caches_node_info(lookahead, false);
     ((**(node as *const *const Node_vtable)).FillInBMInfo)(
         node,
@@ -2265,7 +2229,7 @@ pub unsafe fn TryBuildFirstCharacterTable(
     );
     let count = BoyerMoorePositionInfo::map_count(BoyerMooreLookahead::at(lookahead, 0));
     if count == 0 {
-        return Handle_ByteArray::new();
+        return Handle::<ByteArray>::new();
     }
     // The mask already rejects everything outside 2^popcount(~mask) characters. A
     // table is only worth its load and heap object when it is strictly more
@@ -2281,15 +2245,15 @@ pub unsafe fn TryBuildFirstCharacterTable(
     let alias_factor = (char_mask.wrapping_add(1) / RegExpMacroAssembler::kTableSize as u32) as i32;
     let mask_accepts: i32 = 1i32.wrapping_shl(CountPopulation_u32(!mask & char_mask));
     if count.wrapping_mul(alias_factor) >= mask_accepts {
-        return Handle_ByteArray::new();
+        return Handle::<ByteArray>::new();
     }
     // A single-position skip table is a membership table: one byte per character,
     // nonzero iff the character can start a match.
     // TODO(jgruber): A node emitted up to kMaxCopiesCodeGenerated times repeats
     // this walk and allocates a byte-identical table each time. Memoizing the
     // table on the node would collapse both (cf. the boundary-test tables).
-    let table = FactoryBase_Factory::NewByteArray(
-        Isolate::factory(Compiler::isolate(compiler)) as *mut FactoryBase_Factory,
+    let table = FactoryBase::<Factory>::internal_NewByteArray_u32_AllocationType_AllocationAlignment_c0cd6(
+        Isolate::factory(Compiler::isolate(compiler)) as *mut FactoryBase<Factory>,
         RegExpMacroAssembler::kTableSize as u32,
         allocation_type::kOld,
         kTaggedAligned,
@@ -2298,8 +2262,8 @@ pub unsafe fn TryBuildFirstCharacterTable(
         lookahead,
         0,
         0,
-        DirectHandle_ByteArray::new_ByteArray(table),
-        DirectHandle_ByteArray::new(),
+        DirectHandle::<ByteArray>::internal_new_T_674_f08ef(table),
+        DirectHandle::<ByteArray>::new(),
     );
     table
 }
@@ -2362,7 +2326,7 @@ impl Node {
         if QuickCheckDetails::characters(details) == 1
             && !(*QuickCheckDetails::positions(details, 0)).determines_perfectly
         {
-            let not_at_start: bool = Trace::at_start(trace) == Trace::FALSE_VALUE;
+            let not_at_start = Trace::at_start(trace) == Trace::FALSE_VALUE;
             let table = TryBuildFirstCharacterTable(this, mask, compiler, not_at_start);
             if !table.base.is_null() {
                 // The table only proved that the character is in the set. It did not
@@ -2403,7 +2367,7 @@ impl Node {
                 return true;
             }
         }
-        let mut need_mask: bool = true;
+        let mut need_mask = true;
         if QuickCheckDetails::characters(details) == 1 {
             // If number of characters preloaded is 1 then we used a byte or 16 bit
             // load so the value is already masked down.
@@ -2491,8 +2455,8 @@ impl TextNode {
         let characters = QuickCheckDetails::characters(details);
         let char_mask = CharMask(Compiler::one_byte(compiler));
         let mut k: i32 = 0;
-        while k < ZoneList_TextElement::length(Self::elements(this)) {
-            let elm = *ZoneList_TextElement::at(Self::elements(this), k);
+        while k < ZoneList::<TextElement>::length(Self::elements(this)) {
+            let elm = *ZoneList::<TextElement>::at(Self::elements(this), k);
             if elm.text_type() == TextElement::ATOM {
                 let quarks = Atom::data(elm.atom());
                 let mut i: i32 = 0;
@@ -2518,9 +2482,9 @@ impl TextNode {
                             (*pos).determines_perfectly = true;
                         } else {
                             let mut common_bits = char_mask;
-                            let mut bits: u32 = chars[0];
+                            let mut bits = chars[0];
                             for j in 1..length {
-                                let differing_bits: u32 =
+                                let differing_bits =
                                     (*(&raw mut chars as *mut u32).offset(j as isize) & common_bits) ^ bits;
                                 common_bits ^= differing_bits;
                                 bits &= common_bits;
@@ -2529,7 +2493,7 @@ impl TextNode {
                             // our mask and compare instruction will determine definitely
                             // whether we have a match at this character position.  Otherwise
                             // it can only be an approximate check.
-                            let one_zero: u32 = common_bits | !char_mask;
+                            let one_zero = common_bits | !char_mask;
                             if length == 2 && (!one_zero & (!one_zero).wrapping_sub(1)) == 0 {
                                 (*pos).determines_perfectly = true;
                             }
@@ -2557,14 +2521,14 @@ impl TextNode {
                 }
             } else {
                 let pos = QuickCheckDetails::positions(details, characters_filled_in);
-                let tree: *mut ClassRanges = elm.class_ranges();
+                let tree = elm.class_ranges();
                 let ranges = ClassRanges::ranges(tree, Node::zone(this as *const Node));
                 // Canonicalize ranges to ensure they are disjoint and sorted. This is
                 // required for the correctness of the determines_perfectly check below,
                 // which computes the total character count by summing the sizes of the
                 // ranges.
                 CharacterRange::Canonicalize(ranges);
-                if ClassRanges::is_negated(tree) || ZoneList_CharacterRange::is_empty(ranges) {
+                if ClassRanges::is_negated(tree) || ZoneList::<CharacterRange>::is_empty(ranges) {
                     // A quick check uses multi-character mask and compare.  There is no
                     // useful way to incorporate a negative char class into this scheme
                     // so we just conservatively create a mask and value that will always
@@ -2576,40 +2540,40 @@ impl TextNode {
                     (*pos).value = 0;
                 } else {
                     let mut first_range: i32 = 0;
-                    while (*ZoneList_CharacterRange::at(ranges, first_range)).from() > char_mask {
+                    while (*ZoneList::<CharacterRange>::at(ranges, first_range)).from() > char_mask {
                         first_range = first_range.wrapping_add(1);
-                        if first_range == ZoneList_CharacterRange::length(ranges) {
+                        if first_range == ZoneList::<CharacterRange>::length(ranges) {
                             QuickCheckDetails::set_cannot_match_from(details, characters_filled_in);
                             (*pos).determines_perfectly = false;
                             return;
                         }
                     }
                     let mut total_characters: i32 = 0;
-                    let mut range = *ZoneList_CharacterRange::at(ranges, first_range);
-                    let first_from: u32 = range.from();
+                    let mut range = *ZoneList::<CharacterRange>::at(ranges, first_range);
+                    let first_from = range.from();
                     let first_to: u32 = if range.to() > char_mask { char_mask } else { range.to() };
                     total_characters = (total_characters as u32)
                         .wrapping_add(first_to.wrapping_sub(first_from).wrapping_add(1))
                         as i32;
-                    let differing_bits: u32 = first_from ^ first_to;
-                    let mut common_bits: u32 = !SmearBitsRight(differing_bits);
-                    let mut bits: u32 = first_from & common_bits;
-                    let mut i: i32 = first_range.wrapping_add(1);
-                    while i < ZoneList_CharacterRange::length(ranges) {
+                    let differing_bits = first_from ^ first_to;
+                    let mut common_bits = !SmearBitsRight(differing_bits);
+                    let mut bits = first_from & common_bits;
+                    let mut i = first_range.wrapping_add(1);
+                    while i < ZoneList::<CharacterRange>::length(ranges) {
                         'next: {
-                            range = *ZoneList_CharacterRange::at(ranges, i);
-                            let from: u32 = range.from();
+                            range = *ZoneList::<CharacterRange>::at(ranges, i);
+                            let from = range.from();
                             if from > char_mask {
                                 break 'next;
                             }
                             let to: u32 = if range.to() > char_mask { char_mask } else { range.to() };
                             total_characters =
                                 (total_characters as u32).wrapping_add(to.wrapping_sub(from).wrapping_add(1)) as i32;
-                            let mut new_common_bits: u32 = from ^ to;
+                            let mut new_common_bits = from ^ to;
                             new_common_bits = !SmearBitsRight(new_common_bits);
                             common_bits &= new_common_bits;
                             bits &= new_common_bits;
-                            let new_differing_bits: u32 = (from & common_bits) ^ bits;
+                            let new_differing_bits = (from & common_bits) ^ bits;
                             common_bits ^= new_differing_bits;
                             bits &= common_bits;
                         }
@@ -2667,7 +2631,7 @@ impl QuickCheckDetails {
                 *(&raw mut (*this).positions_ as *mut QuickCheckDetails_Position).offset(by.wrapping_add(i) as isize);
             i = i.wrapping_add(1);
         }
-        let mut i: i32 = (*this).characters_.wrapping_sub(by);
+        let mut i = (*this).characters_.wrapping_sub(by);
         while i < (*this).characters_ {
             QuickCheckDetails_Position::Clear(
                 (&raw mut (*this).positions_ as *mut QuickCheckDetails_Position).offset(i as isize),
@@ -2696,7 +2660,7 @@ impl QuickCheckDetails {
                 (*pos).mask &= (*other_pos).mask;
                 (*pos).value &= (*pos).mask;
                 (*other_pos).value &= (*pos).mask;
-                let differing_bits: u32 = (*pos).value ^ (*other_pos).value;
+                let differing_bits = (*pos).value ^ (*other_pos).value;
                 (*pos).mask &= !differing_bits;
                 (*pos).value &= (*pos).mask;
             }
@@ -2711,11 +2675,11 @@ pub unsafe fn RangeContainsLatin1Equivalents(range: CharacterRange) -> bool {
     range.Contains(0x039C) || range.Contains(0x03BC) || range.Contains(0x0178)
 }
 
-pub unsafe fn RangesContainLatin1Equivalents(ranges: *mut ZoneList_CharacterRange) -> bool {
+pub unsafe fn RangesContainLatin1Equivalents(ranges: *mut ZoneList<CharacterRange>) -> bool {
     let mut i: i32 = 0;
-    while i < ZoneList_CharacterRange::length(ranges) {
+    while i < ZoneList::<CharacterRange>::length(ranges) {
         // TODO(dcarney): this could be a lot more efficient.
-        if RangeContainsLatin1Equivalents(*ZoneList_CharacterRange::at(ranges, i)) {
+        if RangeContainsLatin1Equivalents(*ZoneList::<CharacterRange>::at(ranges, i)) {
             return true;
         }
         i = i.wrapping_add(1);
@@ -2726,9 +2690,9 @@ pub unsafe fn RangesContainLatin1Equivalents(ranges: *mut ZoneList_CharacterRang
 impl TextNode {
     pub unsafe fn CanMatchLatin1(this: *mut Self, compiler: *mut Compiler) -> bool {
         let flags = Node::flags(this as *const Node);
-        let element_count = ZoneList_TextElement::length(Self::elements(this));
+        let element_count = ZoneList::<TextElement>::length(Self::elements(this));
         for i in 0..element_count {
-            let elm = *ZoneList_TextElement::at(Self::elements(this), i);
+            let elm = *ZoneList::<TextElement>::at(Self::elements(this), i);
             if elm.text_type() == TextElement::ATOM {
                 let quarks = Atom::data(elm.atom());
                 let mut j: i32 = 0;
@@ -2748,7 +2712,7 @@ impl TextNode {
                     j = j.wrapping_add(1);
                 }
             } else {
-                let cr: *mut ClassRanges = elm.class_ranges();
+                let cr = elm.class_ranges();
                 let ranges = ClassRanges::ranges(cr, Node::zone(this as *const Node));
                 CharacterRange::Canonicalize(ranges);
                 // Now they are in order so we only need to look at the first.
@@ -2756,22 +2720,22 @@ impl TextNode {
                 // to be a bit careful here, because the character classes have
                 // not been case-desugared yet, but there are characters and ranges
                 // that can become Latin-1 when case is considered.
-                let range_count = ZoneList_CharacterRange::length(ranges);
+                let range_count = ZoneList::<CharacterRange>::length(ranges);
                 if ClassRanges::is_negated(cr) {
                     if range_count != 0
-                        && (*ZoneList_CharacterRange::at(ranges, 0)).from() == 0
-                        && (*ZoneList_CharacterRange::at(ranges, 0)).to() >= String_::kMaxOneByteCharCode as u32
+                        && (*ZoneList::<CharacterRange>::at(ranges, 0)).from() == 0
+                        && (*ZoneList::<CharacterRange>::at(ranges, 0)).to() >= String_::kMaxOneByteCharCode as u32
                     {
-                        let case_complications: bool =
+                        let case_complications =
                             !IsEitherUnicode(flags) && IsIgnoreCase(flags) && RangesContainLatin1Equivalents(ranges);
                         if !case_complications {
                             return false;
                         }
                     }
                 } else if range_count == 0
-                    || (*ZoneList_CharacterRange::at(ranges, 0)).from() > String_::kMaxOneByteCharCode as u32
+                    || (*ZoneList::<CharacterRange>::at(ranges, 0)).from() > String_::kMaxOneByteCharCode as u32
                 {
-                    let case_complications: bool =
+                    let case_complications =
                         !IsEitherUnicode(flags) && IsIgnoreCase(flags) && RangesContainLatin1Equivalents(ranges);
                     if !case_complications {
                         return false;
@@ -2834,9 +2798,9 @@ impl ChoiceNode {
         mut budget: i32,
     ) {
         not_at_start = not_at_start || (*this).not_at_start_;
-        let choice_count = ZoneList_GuardedAlternative::length((*this).alternatives_);
+        let choice_count = ZoneList::<GuardedAlternative>::length((*this).alternatives_);
         budget = rt::div(budget, choice_count);
-        let this_1 = (*ZoneList_GuardedAlternative::at((*this).alternatives_, 0)).node();
+        let this_1 = (*ZoneList::<GuardedAlternative>::at((*this).alternatives_, 0)).node();
         ((**(this_1 as *const *const Node_vtable)).GetQuickCheckDetails)(
             this_1,
             details,
@@ -2848,7 +2812,7 @@ impl ChoiceNode {
         for i in 1..choice_count {
             rt::local!(new_details, QuickCheckDetails);
             QuickCheckDetails::ctor(new_details, QuickCheckDetails::characters(details));
-            let node: *mut Node = (*ZoneList_GuardedAlternative::at((*this).alternatives_, i)).node();
+            let node = (*ZoneList::<GuardedAlternative>::at((*this).alternatives_, i)).node();
             ((**(node as *const *const Node_vtable)).GetQuickCheckDetails)(
                 node,
                 new_details,
@@ -2890,7 +2854,7 @@ pub unsafe fn EmitHat(compiler: *mut Compiler, on_success: *mut Node, trace: *mu
     // non-empty-width part of the pattern, and thus cannot be at or before the
     // start of the subject string. We can thus skip both at-start and
     // bounds-checks when loading the one-character lookbehind.
-    let may_be_at_or_before_subject_string_start: bool = Trace::cp_offset(&raw const new_trace) <= 0;
+    let may_be_at_or_before_subject_string_start = Trace::cp_offset(&raw const new_trace) <= 0;
     let mut ok = Label::new();
     if may_be_at_or_before_subject_string_start {
         // The start of input counts as a newline in this context, so skip to ok if
@@ -2903,7 +2867,7 @@ pub unsafe fn EmitHat(compiler: *mut Compiler, on_success: *mut Node, trace: *mu
     }
     // If we've already checked that we are not at the start of input, it's okay
     // to load the previous character without bounds checks.
-    let can_skip_bounds_check: bool = !may_be_at_or_before_subject_string_start;
+    let can_skip_bounds_check = !may_be_at_or_before_subject_string_start;
     RegExpMacroAssembler::LoadCurrentCharacter(
         assembler,
         Trace::cp_offset(&raw const new_trace).wrapping_sub(1),
@@ -2923,21 +2887,21 @@ pub unsafe fn EmitHat(compiler: *mut Compiler, on_success: *mut Node, trace: *mu
 
 impl AssertionNode {
     // Emit the code to handle \b and \B (word-boundary or non-word-boundary).
-    pub unsafe fn EmitBoundaryCheck(this: *mut Self, mut compiler: *mut Compiler, trace: *mut Trace) -> EmitResult {
+    pub unsafe fn EmitBoundaryCheck(this: *mut Self, compiler: *mut Compiler, trace: *mut Trace) -> EmitResult {
         let assembler = Compiler::macro_assembler(compiler);
         let isolate = RegExpMacroAssembler::isolate(assembler);
-        let mut next_is_word_character: Trace_TriBool = Trace::UNKNOWN;
-        let not_at_start: bool = Trace::at_start(trace) == Trace::FALSE_VALUE;
+        let mut next_is_word_character = Trace::UNKNOWN;
+        let not_at_start = Trace::at_start(trace) == Trace::FALSE_VALUE;
         let lookahead = Node::bm_info(this as *mut Node, not_at_start);
         if lookahead.is_null() {
-            let mut eats_at_least =
+            let eats_at_least =
                 kMaxLookaheadForBoyerMoore.min(Node::EatsAtLeast(this as *mut Node, not_at_start)) as i32;
             if eats_at_least >= 1 {
-                let bm = Zone::New_d197(
+                let bm = Zone::New_BoyerMooreLookahead(
                     Node::zone(this as *const Node),
-                    &raw mut eats_at_least,
-                    &raw mut compiler,
-                    &mut Node::zone(this as *const Node),
+                    eats_at_least,
+                    compiler,
+                    Node::zone(this as *const Node),
                 );
                 Self::FillInBMInfo(this, isolate, 0, Node::kRecursionBudget, bm, not_at_start);
                 if BoyerMoorePositionInfo::is_non_word(BoyerMooreLookahead::at(bm, 0)) {
@@ -2955,7 +2919,7 @@ impl AssertionNode {
                 next_is_word_character = Trace::TRUE_VALUE;
             }
         }
-        let at_boundary: bool = (*this).assertion_type_ == Self::AT_BOUNDARY;
+        let at_boundary = (*this).assertion_type_ == Self::AT_BOUNDARY;
         if next_is_word_character == Trace::UNKNOWN {
             let mut before_non_word = NonAssertingLabel::new(compiler);
             let _before_non_word = rt::guard(&raw mut before_non_word);
@@ -3052,7 +3016,7 @@ impl AssertionNode {
         // non-empty-width part of the pattern, and thus cannot be at or before the
         // start of the subject string. We can thus skip both at-start and
         // bounds-checks when loading the one-character lookbehind.
-        let may_be_at_or_before_subject_string_start: bool = Trace::cp_offset(&raw const new_trace) <= 0;
+        let may_be_at_or_before_subject_string_start = Trace::cp_offset(&raw const new_trace) <= 0;
         if may_be_at_or_before_subject_string_start {
             // The start of input counts as a non-word character, so the question is
             // decided if we are at the start.
@@ -3064,7 +3028,7 @@ impl AssertionNode {
         }
         // If we've already checked that we are not at the start of input, it's okay
         // to load the previous character without bounds checks.
-        let can_skip_bounds_check: bool = !may_be_at_or_before_subject_string_start;
+        let can_skip_bounds_check = !may_be_at_or_before_subject_string_start;
         RegExpMacroAssembler::LoadCurrentCharacter(
             assembler,
             Trace::cp_offset(&raw const new_trace).wrapping_sub(1),
@@ -3222,14 +3186,13 @@ impl TextNode {
         let one_byte = Compiler::one_byte(compiler);
         let backtrack = Trace::backtrack(trace);
         let quick_check = Trace::quick_check_performed(trace) as *const QuickCheckDetails;
-        let element_count = ZoneList_TextElement::length(Self::elements(this));
+        let element_count = ZoneList::<TextElement>::length(Self::elements(this));
         let backward_offset: i32 = if Self::read_backward(this) { Self::Length(this).wrapping_neg() } else { 0 };
         let mut i: i32 = if preloaded { 0 } else { element_count.wrapping_sub(1) };
         while i >= 0 {
             'next: {
-                let elm = *ZoneList_TextElement::at(Self::elements(this), i);
-                let cp_offset: i32 =
-                    Trace::cp_offset(trace).wrapping_add(elm.cp_offset()).wrapping_add(backward_offset);
+                let elm = *ZoneList::<TextElement>::at(Self::elements(this), i);
+                let cp_offset = Trace::cp_offset(trace).wrapping_add(elm.cp_offset()).wrapping_add(backward_offset);
                 if elm.text_type() == TextElement::ATOM {
                     let quarks = Atom::data(elm.atom());
                     let mut j: i32 = if preloaded { 0 } else { quarks.length().wrapping_sub(1) };
@@ -3242,9 +3205,9 @@ impl TextNode {
                                 break 'next2;
                             }
                             let quark = *quarks.op_index(j as usize);
-                            let needs_bounds_check: bool =
+                            let needs_bounds_check =
                                 *checked_up_to < cp_offset.wrapping_add(j) || Self::read_backward(this);
-                            let mut bounds_checked: bool = false;
+                            let mut bounds_checked = false;
                             match pass {
                                 Self::NON_LATIN1_MATCH => {
                                     if IsIgnoreCase(Node::flags(this as *const Node)) {
@@ -3324,8 +3287,8 @@ impl TextNode {
                     if DeterminedAlready(quick_check, elm.cp_offset()) {
                         break 'next;
                     }
-                    let cr: *mut ClassRanges = elm.class_ranges();
-                    let bounds_check: bool = *checked_up_to < cp_offset || Self::read_backward(this);
+                    let cr = elm.class_ranges();
+                    let bounds_check = *checked_up_to < cp_offset || Self::read_backward(this);
                     let known: *const QuickCheckDetails_Position =
                         if !quick_check.is_null() && elm.cp_offset() < QuickCheckDetails::characters(quick_check) {
                             QuickCheckDetails::positions_const(quick_check, elm.cp_offset())
@@ -3352,80 +3315,104 @@ impl TextNode {
     }
 
     pub unsafe fn Length(this: *mut Self) -> i32 {
-        let elm = *ZoneList_TextElement::last(Self::elements(this));
+        let elm = *ZoneList::<TextElement>::last(Self::elements(this));
         elm.cp_offset().wrapping_add(TextElement::length(&raw const elm))
     }
 
     pub unsafe fn CreateForCharacterRanges(
-        mut zone: *mut Zone,
-        mut ranges: *mut ZoneList_CharacterRange,
-        mut read_backward: bool,
-        mut on_success: *mut Node,
-        mut flags: Flags,
+        zone: *mut Zone,
+        ranges: *mut ZoneList<CharacterRange>,
+        read_backward: bool,
+        on_success: *mut Node,
+        flags: Flags<i32, i32>,
     ) -> *mut Self {
         // TODO(jgruber): There's no fundamental need to create this
         // ClassRanges; we could refactor to avoid the allocation.
-        Zone::New_TextNode_87bd(
+        Zone::New_TextNode(
             zone,
-            &mut Zone::New_ClassRanges_4302(zone, &raw mut zone, &raw mut ranges),
-            &raw mut read_backward,
-            &raw mut on_success,
-            &raw mut flags,
+            Zone::New_ClassRanges(zone, zone, ranges, Flags::<u32, u32>::base_new_fa6b1()),
+            read_backward,
+            on_success,
+            flags,
         )
     }
 
     pub unsafe fn CreateForSurrogatePair(
-        mut zone: *mut Zone,
+        zone: *mut Zone,
         lead: CharacterRange,
-        mut trail_ranges: *mut ZoneList_CharacterRange,
-        mut read_backward: bool,
-        mut on_success: *mut Node,
-        mut flags: Flags,
+        trail_ranges: *mut ZoneList<CharacterRange>,
+        read_backward: bool,
+        on_success: *mut Node,
+        flags: Flags<i32, i32>,
     ) -> *mut Self {
-        let mut elms = Zone::New_de5e(zone, &mut 2, &raw mut zone);
+        let elms =
+            Zone::internal_New_T_102_41a51::<ZoneList<TextElement>>(zone, ZoneList::<TextElement>::new_i32(2, zone));
         if lead.from() == lead.to() {
-            let mut lead_surrogate = ZoneList_u16::new(1, zone);
-            ZoneList_u16::Add(&raw mut lead_surrogate, lead.from() as u16, zone);
-            let atom =
-                Zone::New_Atom_Vector_const_u16(zone, &mut ZoneList_u16::ToConstVector(&raw const lead_surrogate));
-            ZoneList_TextElement::Add(elms, &TextElement::FromAtom(atom), zone);
+            let mut lead_surrogate = ZoneList::<u16>::new_i32(1, zone);
+            ZoneList::<u16>::internal_Add_T_Zone_ptr_6ae47(&raw mut lead_surrogate, lead.from() as u16, zone);
+            let atom = Zone::internal_New_T_102_41a51::<Atom>(
+                zone,
+                Atom::new(ZoneList::<u16>::ToConstVector(&raw const lead_surrogate)),
+            );
+            ZoneList::<TextElement>::internal_Add_T_Zone_ptr_a1ac3(elms, &TextElement::FromAtom(atom), zone);
         } else {
-            let mut lead_ranges = CharacterRange::List(zone, lead);
-            ZoneList_TextElement::Add(
+            let lead_ranges = CharacterRange::List(zone, lead);
+            ZoneList::<TextElement>::internal_Add_T_Zone_ptr_a1ac3(
                 elms,
-                &TextElement::FromClassRanges(Zone::New_ClassRanges_4302(zone, &raw mut zone, &raw mut lead_ranges)),
+                &TextElement::FromClassRanges(Zone::New_ClassRanges(
+                    zone,
+                    zone,
+                    lead_ranges,
+                    Flags::<u32, u32>::base_new_fa6b1(),
+                )),
                 zone,
             );
         }
-        ZoneList_TextElement::Add(
+        ZoneList::<TextElement>::internal_Add_T_Zone_ptr_a1ac3(
             elms,
-            &TextElement::FromClassRanges(Zone::New_ClassRanges_4302(zone, &raw mut zone, &raw mut trail_ranges)),
+            &TextElement::FromClassRanges(Zone::New_ClassRanges(
+                zone,
+                zone,
+                trail_ranges,
+                Flags::<u32, u32>::base_new_fa6b1(),
+            )),
             zone,
         );
-        Zone::New_TextNode_b5d3(zone, &raw mut elms, &raw mut read_backward, &raw mut on_success, &raw mut flags)
+        Zone::internal_New_T_102_41a51::<Self>(zone, Self::new(elms, read_backward, on_success, flags))
     }
 
     pub unsafe fn CreateForSurrogatePair_ZoneList_CharacterRange_ptr(
-        mut zone: *mut Zone,
-        mut lead_ranges: *mut ZoneList_CharacterRange,
+        zone: *mut Zone,
+        lead_ranges: *mut ZoneList<CharacterRange>,
         trail: CharacterRange,
-        mut read_backward: bool,
-        mut on_success: *mut Node,
-        mut flags: Flags,
+        read_backward: bool,
+        on_success: *mut Node,
+        flags: Flags<i32, i32>,
     ) -> *mut Self {
-        let mut trail_ranges = CharacterRange::List(zone, trail);
-        let mut elms = Zone::New_de5e(zone, &mut 2, &raw mut zone);
-        ZoneList_TextElement::Add(
+        let trail_ranges = CharacterRange::List(zone, trail);
+        let elms =
+            Zone::internal_New_T_102_41a51::<ZoneList<TextElement>>(zone, ZoneList::<TextElement>::new_i32(2, zone));
+        ZoneList::<TextElement>::internal_Add_T_Zone_ptr_a1ac3(
             elms,
-            &TextElement::FromClassRanges(Zone::New_ClassRanges_4302(zone, &raw mut zone, &raw mut lead_ranges)),
+            &TextElement::FromClassRanges(Zone::New_ClassRanges(
+                zone,
+                zone,
+                lead_ranges,
+                Flags::<u32, u32>::base_new_fa6b1(),
+            )),
             zone,
         );
-        ZoneList_TextElement::Add(
+        ZoneList::<TextElement>::internal_Add_T_Zone_ptr_a1ac3(
             elms,
-            &TextElement::FromClassRanges(Zone::New_ClassRanges_4302(zone, &raw mut zone, &raw mut trail_ranges)),
+            &TextElement::FromClassRanges(Zone::New_ClassRanges(
+                zone,
+                zone,
+                trail_ranges,
+                Flags::<u32, u32>::base_new_fa6b1(),
+            )),
             zone,
         );
-        Zone::New_TextNode_b5d3(zone, &raw mut elms, &raw mut read_backward, &raw mut on_success, &raw mut flags)
+        Zone::internal_New_T_102_41a51::<Self>(zone, Self::new(elms, read_backward, on_success, flags))
     }
 
     // This generates the code to match a text node.  A text node can contain
@@ -3447,7 +3434,11 @@ impl TextNode {
         } else {
             Trace::cp_offset(trace).wrapping_add(Self::Length(this))
         };
-        if !IsInRange_i32_i32(max_offset, RegExpMacroAssembler::kMinCPOffset, RegExpMacroAssembler::kMaxCPOffset) {
+        if !base_IsInRange_T_T_T_20_45e13(
+            max_offset,
+            RegExpMacroAssembler::kMinCPOffset,
+            RegExpMacroAssembler::kMaxCPOffset,
+        ) {
             Compiler::SetRegExpTooBig(compiler);
             return EmitResult::Error();
         }
@@ -3455,13 +3446,13 @@ impl TextNode {
             let mut dummy: i32 = 0;
             Self::TextEmitPass(this, compiler, Self::NON_LATIN1_MATCH, false, trace, false, &raw mut dummy);
         }
-        let mut first_elt_done: bool = false;
-        let mut bound_checked_to: i32 = Trace::cp_offset(trace).wrapping_sub(1);
+        let mut first_elt_done = false;
+        let mut bound_checked_to = Trace::cp_offset(trace).wrapping_sub(1);
         bound_checked_to = bound_checked_to.wrapping_add(Trace::bound_checked_up_to(trace));
         // If a character is preloaded into the current character register then
         // check that first to save reloading it.
         for twice in 0..2i32 {
-            let is_preloaded_pass: bool = twice == 0;
+            let is_preloaded_pass = twice == 0;
             if is_preloaded_pass && Trace::characters_preloaded(trace) != 1 {
                 continue;
             }
@@ -3558,11 +3549,11 @@ impl TextNode {
         if NeedsUnicodeCaseEquivalents(Node::flags(this as *const Node)) {
             return;
         }
-        let element_count = ZoneList_TextElement::length(Self::elements(this));
+        let element_count = ZoneList::<TextElement>::length(Self::elements(this));
         for i in 0..element_count {
-            let elm = *ZoneList_TextElement::at(Self::elements(this), i);
+            let elm = *ZoneList::<TextElement>::at(Self::elements(this), i);
             if elm.text_type() == TextElement::CLASS_RANGES {
-                let cr: *mut ClassRanges = elm.class_ranges();
+                let cr = elm.class_ranges();
                 // None of the standard character classes is different in the case
                 // independent case and it slows us down if we don't know that.
                 if ClassRanges::is_standard(cr, Node::zone(this as *const Node)) {
@@ -3580,28 +3571,28 @@ impl TextNode {
         if Self::read_backward(this) {
             return std::ptr::null_mut::<Node>();
         }
-        if ZoneList_TextElement::length(Self::elements(this)) != 1 {
+        if ZoneList::<TextElement>::length(Self::elements(this)) != 1 {
             return std::ptr::null_mut::<Node>();
         }
-        let elm = *ZoneList_TextElement::at(Self::elements(this), 0);
+        let elm = *ZoneList::<TextElement>::at(Self::elements(this), 0);
         if elm.text_type() != TextElement::CLASS_RANGES {
             return std::ptr::null_mut::<Node>();
         }
-        let node: *mut ClassRanges = elm.class_ranges();
+        let node = elm.class_ranges();
         let ranges = ClassRanges::ranges(node, Node::zone(this as *const Node));
         CharacterRange::Canonicalize(ranges);
         if ClassRanges::is_negated(node) {
-            return if ZoneList_CharacterRange::length(ranges) == 0 {
+            return if ZoneList::<CharacterRange>::length(ranges) == 0 {
                 SeqNode::on_success(this as *const SeqNode)
             } else {
                 std::ptr::null_mut::<Node>()
             };
         }
-        if ZoneList_CharacterRange::length(ranges) != 1 {
+        if ZoneList::<CharacterRange>::length(ranges) != 1 {
             return std::ptr::null_mut::<Node>();
         }
         let max_char = MaxCodeUnit(Compiler::one_byte(compiler));
-        if (*ZoneList_CharacterRange::at(ranges, 0)).IsEverything(max_char) {
+        if (*ZoneList::<CharacterRange>::at(ranges, 0)).IsEverything(max_char) {
             SeqNode::on_success(this as *const SeqNode)
         } else {
             std::ptr::null_mut::<Node>()
@@ -3616,7 +3607,7 @@ impl ChoiceNode {
     // value indicating that a fixed length loop cannot be constructed.
     pub unsafe fn FixedLengthLoopLengthForAlternative(this: *mut Self, alternative: *mut GuardedAlternative) -> i32 {
         let mut length: i32 = 0;
-        let mut node: *mut Node = (*alternative).node();
+        let mut node = (*alternative).node();
         // Later we will generate code for all these text nodes using recursion
         // so we have to limit the max number.
         let mut recursion_depth: i32 = 0;
@@ -3653,30 +3644,44 @@ pub unsafe fn AppendClassRangesMatchSet(
     cr: *mut ClassRanges,
     node_zone: *mut Zone,
     zone: *mut Zone,
-    out: *mut ZoneList_CharacterRange,
+    out: *mut ZoneList<CharacterRange>,
 ) {
     let ranges = ClassRanges::ranges(cr, node_zone);
     if !ClassRanges::is_negated(cr) {
         let mut i: i32 = 0;
-        while i < ZoneList_CharacterRange::length(ranges) {
-            ZoneList_CharacterRange::Add(out, ZoneList_CharacterRange::at(ranges, i), zone);
+        while i < ZoneList::<CharacterRange>::length(ranges) {
+            ZoneList::<CharacterRange>::internal_Add_T_Zone_ptr_a1ac3(
+                out,
+                ZoneList::<CharacterRange>::at(ranges, i),
+                zone,
+            );
             i = i.wrapping_add(1);
         }
         return;
     }
-    let mut positive = ZoneList_CharacterRange::new(ZoneList_CharacterRange::length(ranges), zone);
+    let mut positive = ZoneList::<CharacterRange>::new_i32(ZoneList::<CharacterRange>::length(ranges), zone);
     let mut i: i32 = 0;
-    while i < ZoneList_CharacterRange::length(ranges) {
-        ZoneList_CharacterRange::Add(&raw mut positive, ZoneList_CharacterRange::at(ranges, i), zone);
+    while i < ZoneList::<CharacterRange>::length(ranges) {
+        ZoneList::<CharacterRange>::internal_Add_T_Zone_ptr_a1ac3(
+            &raw mut positive,
+            ZoneList::<CharacterRange>::at(ranges, i),
+            zone,
+        );
         i = i.wrapping_add(1);
     }
     CharacterRange::Canonicalize(&raw mut positive);
-    let mut negated =
-        ZoneList_CharacterRange::new(ZoneList_CharacterRange::length(&raw const positive).wrapping_add(1), zone);
+    let mut negated = ZoneList::<CharacterRange>::new_i32(
+        ZoneList::<CharacterRange>::length(&raw const positive).wrapping_add(1),
+        zone,
+    );
     CharacterRange::Negate(&raw const positive, &raw mut negated, zone);
     let mut i: i32 = 0;
-    while i < ZoneList_CharacterRange::length(&raw const negated) {
-        ZoneList_CharacterRange::Add(out, ZoneList_CharacterRange::at(&raw const negated, i), zone);
+    while i < ZoneList::<CharacterRange>::length(&raw const negated) {
+        ZoneList::<CharacterRange>::internal_Add_T_Zone_ptr_a1ac3(
+            out,
+            ZoneList::<CharacterRange>::at(&raw const negated, i),
+            zone,
+        );
         i = i.wrapping_add(1);
     }
 }
@@ -3704,13 +3709,13 @@ pub unsafe fn AppendClassRangesMatchSet(
 pub struct FirstCharacterSetBuilder {
     pub compiler_: *mut Compiler,
     pub zone_: *mut Zone,
-    pub out_: *mut ZoneList_CharacterRange,
+    pub out_: *mut ZoneList<CharacterRange>,
     pub budget_: i32,
 }
 
 impl FirstCharacterSetBuilder {
     #[inline]
-    pub unsafe fn new(compiler: *mut Compiler, zone: *mut Zone, out: *mut ZoneList_CharacterRange) -> Self {
+    pub unsafe fn new(compiler: *mut Compiler, zone: *mut Zone, out: *mut ZoneList<CharacterRange>) -> Self {
         Self { compiler_: compiler, zone_: zone, out_: out, budget_: Self::kBudget }
     }
 
@@ -3815,8 +3820,10 @@ impl FirstCharacterSetBuilder {
         if !negative.is_null() {
             return Self::AddNode(this, NegativeLookaroundChoiceNode::continue_node(negative), depth.wrapping_add(1));
         }
-        let range_1: *mut ZoneList_GuardedAlternative = ChoiceNode::alternatives(choice);
-        for alt in rt::each(ZoneList_GuardedAlternative::begin(range_1), ZoneList_GuardedAlternative::end(range_1)) {
+        let range_1 = ChoiceNode::alternatives(choice);
+        for alt in
+            rt::each(ZoneList::<GuardedAlternative>::begin(range_1), ZoneList::<GuardedAlternative>::end(range_1))
+        {
             if !Self::AddNode(this, (*alt).node(), depth.wrapping_add(1)) {
                 return false;
             }
@@ -3831,11 +3838,11 @@ impl FirstCharacterSetBuilder {
         if TextNode::read_backward(text) {
             return false;
         }
-        if ZoneList_TextElement::is_empty(TextNode::elements(text)) {
+        if ZoneList::<TextElement>::is_empty(TextNode::elements(text)) {
             return false;
         }
         // Only the first element can supply the first character.
-        let elm: *mut TextElement = ZoneList_TextElement::at(TextNode::elements(text), 0);
+        let elm = ZoneList::<TextElement>::at(TextNode::elements(text), 0);
         if (*elm).text_type() == TextElement::CLASS_RANGES {
             // Class ranges have their case equivalents materialized during analysis
             // (TextNode::MakeCaseIndependent), so the listed ranges are complete.
@@ -3853,7 +3860,11 @@ impl FirstCharacterSetBuilder {
         }
         let c = *data.op_index(0);
         if !IsIgnoreCase(Node::flags(text as *const Node)) {
-            ZoneList_CharacterRange::Add((*this).out_, &CharacterRange::Singleton(c as u32), (*this).zone_);
+            ZoneList::<CharacterRange>::internal_Add_T_Zone_ptr_a1ac3(
+                (*this).out_,
+                &CharacterRange::Singleton(c as u32),
+                (*this).zone_,
+            );
             return true;
         }
         // Atoms keep the character as written and only get their case variants at
@@ -3867,7 +3878,7 @@ impl FirstCharacterSetBuilder {
             return false;
         }
         for i in 0..length {
-            ZoneList_CharacterRange::Add(
+            ZoneList::<CharacterRange>::internal_Add_T_Zone_ptr_a1ac3(
                 (*this).out_,
                 &CharacterRange::Singleton(*(&raw mut letters as *mut u32).offset(i as isize)),
                 (*this).zone_,
@@ -3884,7 +3895,7 @@ pub unsafe fn ComputeFirstCharacterSet(
     start: *mut Node,
     compiler: *mut Compiler,
     zone: *mut Zone,
-    out: *mut ZoneList_CharacterRange,
+    out: *mut ZoneList<CharacterRange>,
 ) -> bool {
     let mut builder = FirstCharacterSetBuilder::new(compiler, zone, out);
     if !FirstCharacterSetBuilder::Build(&raw mut builder, start) {
@@ -3902,7 +3913,7 @@ impl Compiler {
     //
     // Skip for multiline regexps as match attempts are less likely to be rejected
     // early based on the first few characters.
-    pub unsafe fn ComputeQuickCheckFilters(this: *mut Self, start: *mut Node, re_data: DirectHandle_RegExpData) {
+    pub unsafe fn ComputeQuickCheckFilters(this: *mut Self, start: *mut Node, re_data: DirectHandle<RegExpData>) {
         // Both filters describe the character at the match position, so they say
         // nothing unless the match has to start there.  Otherwise PreprocessRegExp
         // prepended the `.*?` search loop and every walk below hits it and returns
@@ -3910,15 +3921,15 @@ impl Compiler {
         if Self::has_search_prefix(this) {
             return;
         }
-        let kPossiblyAtStart: bool = false;
+        let kPossiblyAtStart = false;
         let kMinChars: i32 = 1;
         let kMaxChars: i32 = 4;
         let eats_at_least = Node::EatsAtLeast(start, kPossiblyAtStart) as i32;
         if !Self::one_byte(this) || eats_at_least < kMinChars || IsMultiline(Self::flags(this)) {
             return;
         }
-        let mut has_filter: bool = false;
-        let chars: i32 = eats_at_least.min(kMaxChars);
+        let mut has_filter = false;
+        let chars = eats_at_least.min(kMaxChars);
         rt::local!(quick_check, QuickCheckDetails);
         QuickCheckDetails::ctor(quick_check, chars);
         ((**(start as *const *const Node_vtable)).GetQuickCheckDetails)(
@@ -3933,11 +3944,11 @@ impl Compiler {
             QuickCheckDetails::Rationalize(quick_check, Self::one_byte(this));
             if QuickCheckDetails::mask(quick_check) != 0 {
                 RegExpData::set_quick_check_mask(
-                    re_data.op_arrow().op_arrow().op_arrow(),
+                    re_data.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     QuickCheckDetails::mask(quick_check),
                 );
                 RegExpData::set_quick_check_value(
-                    re_data.op_arrow().op_arrow().op_arrow(),
+                    re_data.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     QuickCheckDetails::value(quick_check),
                 );
                 has_filter = true;
@@ -3946,27 +3957,28 @@ impl Compiler {
         // Store the inverse of the collected set, since the exec path rejects on a
         // set bit.  A pattern that can start with anything inverts to all zeroes,
         // which rejects nothing and so does not count as a filter.
-        let mut first_set = ZoneList_CharacterRange::new(2, Self::zone(this));
+        let mut first_set = ZoneList::<CharacterRange>::new_i32(2, Self::zone(this));
         if ComputeFirstCharacterSet(start, this, Self::zone(this), &raw mut first_set) {
-            let mut accept: [u32; 8] = [0; 8];
+            let mut accept: [u32; RegExpData::kQuickCheckBitsetWords as usize] =
+                [0; RegExpData::kQuickCheckBitsetWords as usize];
             for range in rt::each(
-                ZoneList_CharacterRange::begin(&raw mut first_set),
-                ZoneList_CharacterRange::end(&raw mut first_set),
+                ZoneList::<CharacterRange>::begin(&raw mut first_set),
+                ZoneList::<CharacterRange>::end(&raw mut first_set),
             ) {
-                let to: u32 = (*range).to().min((RegExpData::kQuickCheckBitsetChars - 1) as u32);
-                let mut c: u32 = (*range).from();
+                let to = (*range).to().min((RegExpData::kQuickCheckBitsetChars - 1) as u32);
+                let mut c = (*range).from();
                 while c <= to {
                     let mut parts = RegExpData::QuickCheckBitsetBit(c as u8);
-                    let word: *mut i32 = get_0_i32_u32(&raw mut parts);
-                    let bit: *mut u32 = get_1_i32_u32(&raw mut parts);
+                    let word = __Cr_get_T_610_8d36b::<i32, u32>(&raw mut parts);
+                    let bit = __Cr_get_T_610_04e97::<i32, u32>(&raw mut parts);
                     *(&raw mut accept as *mut u32).offset(*word as isize) |= *bit;
                     c = c.wrapping_add(1);
                 }
             }
-            let mut rejects_anything: bool = false;
+            let mut rejects_anything = false;
             for i in 0..RegExpData::kQuickCheckBitsetWords {
                 RegExpData::set_quick_check_reject_bitset_word(
-                    re_data.op_arrow().op_arrow().op_arrow(),
+                    re_data.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     i,
                     !*(&raw mut accept as *mut u32).offset(i as isize),
                 );
@@ -3976,8 +3988,9 @@ impl Compiler {
         }
         if has_filter {
             RegExpData::set_internal_flags(
-                re_data.op_arrow().op_arrow().op_arrow(),
-                RegExpData::internal_flags(re_data.op_arrow().op_arrow().op_arrow()) | RegExpData::kHasQuickCheck,
+                re_data.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                RegExpData::internal_flags(re_data.op_arrow().internal_op_arrow_const_e867b().op_arrow())
+                    | RegExpData::kHasQuickCheck,
             );
         }
     }
@@ -3987,7 +4000,7 @@ impl Compiler {
 // |special_class|, a [from, to+1) pair table terminated by kRangeEndMarker
 // (e.g. kWordRanges).  Each range must fit inside a single table entry.
 pub unsafe fn RangesSubsetOfSpecialClass(
-    ranges: *const ZoneList_CharacterRange,
+    ranges: *const ZoneList<CharacterRange>,
     mut special_class: *const i32,
     mut length: i32,
 ) -> bool {
@@ -3996,8 +4009,8 @@ pub unsafe fn RangesSubsetOfSpecialClass(
     // |ci| walks the table entries in lockstep with |ranges| (both canonical);
     // it never rewinds because a later range starts no earlier than the current.
     let mut ci: i32 = 0;
-    for i in 0..ZoneList_CharacterRange::length(ranges) {
-        let range = *ZoneList_CharacterRange::at(ranges, i);
+    for i in 0..ZoneList::<CharacterRange>::length(ranges) {
+        let range = *ZoneList::<CharacterRange>::at(ranges, i);
         while ci < length
             && RangesSubsetOfSpecialClass_Lambda::call(&raw const bound, ci.wrapping_add(1)) <= range.from()
         {
@@ -4058,9 +4071,9 @@ impl AtomicLoopBodyAnalysis {
 pub unsafe fn AppendTextElementMatchSet(
     elm: *mut TextElement,
     node_zone: *mut Zone,
-    flags: Flags,
+    flags: Flags<i32, i32>,
     zone: *mut Zone,
-    out: *mut ZoneList_CharacterRange,
+    out: *mut ZoneList<CharacterRange>,
 ) -> bool {
     if (*elm).text_type() == TextElement::CLASS_RANGES {
         AppendClassRangesMatchSet((*elm).class_ranges(), node_zone, zone, out);
@@ -4072,7 +4085,11 @@ pub unsafe fn AppendTextElementMatchSet(
     let data = Atom::data((*elm).atom());
     let mut j: i32 = 0;
     while j < data.length() {
-        ZoneList_CharacterRange::Add(out, &CharacterRange::Singleton(*data.op_index(j as usize) as u32), zone);
+        ZoneList::<CharacterRange>::internal_Add_T_Zone_ptr_a1ac3(
+            out,
+            &CharacterRange::Singleton(*data.op_index(j as usize) as u32),
+            zone,
+        );
         j = j.wrapping_add(1);
     }
     true
@@ -4086,10 +4103,10 @@ pub unsafe fn AnalyzeAtomicLoopBody(
     alt: *mut GuardedAlternative,
     loop_: *mut Node,
     zone: *mut Zone,
-    body_set: *mut ZoneList_CharacterRange,
+    body_set: *mut ZoneList<CharacterRange>,
 ) -> AtomicLoopBodyAnalysis {
     let mut result = AtomicLoopBodyAnalysis::new();
-    let mut node: *mut Node = (*alt).node();
+    let mut node = (*alt).node();
     let mut depth: i32 = 0;
     while depth <= Compiler::kMaxRecursion {
         if node == loop_ {
@@ -4111,9 +4128,9 @@ pub unsafe fn AnalyzeAtomicLoopBody(
         } else {
             let elms = TextNode::elements(text);
             let mut i: i32 = 0;
-            while i < ZoneList_TextElement::length(elms) {
+            while i < ZoneList::<TextElement>::length(elms) {
                 if !AppendTextElementMatchSet(
-                    ZoneList_TextElement::at(elms, i),
+                    ZoneList::<TextElement>::at(elms, i),
                     Node::zone(text as *const Node),
                     Node::flags(text as *const Node),
                     zone,
@@ -4190,9 +4207,11 @@ pub unsafe fn ContinuationAlwaysSucceeds(node: *mut Node, depth: i32, budget: *m
         // lower-priority epsilon-accept alternative is still reached as a last
         // resort by the continuation's own backtracking.  Guarded alternatives
         // (e.g. a loop's GEQ-min exit guard) may be blocked, so they are skipped.
-        let range_1: *mut ZoneList_GuardedAlternative = ChoiceNode::alternatives(choice);
-        for alt in rt::each(ZoneList_GuardedAlternative::begin(range_1), ZoneList_GuardedAlternative::end(range_1)) {
-            if !(*alt).guards().is_null() && ZoneList_Guard_ptr::length((*alt).guards()) != 0 {
+        let range_1 = ChoiceNode::alternatives(choice);
+        for alt in
+            rt::each(ZoneList::<GuardedAlternative>::begin(range_1), ZoneList::<GuardedAlternative>::end(range_1))
+        {
+            if !(*alt).guards().is_null() && ZoneList::<*mut Guard>::length((*alt).guards()) != 0 {
                 continue;
             }
             if ContinuationAlwaysSucceeds((*alt).node(), depth.wrapping_add(1), budget) {
@@ -4255,16 +4274,16 @@ impl AtomicLoopContinuationAnalysis {
 pub unsafe fn AnalyzeAtomicLoopContinuation(
     alt: *mut GuardedAlternative,
     zone: *mut Zone,
-    first_set: *mut ZoneList_CharacterRange,
+    first_set: *mut ZoneList<CharacterRange>,
 ) -> AtomicLoopContinuationAnalysis {
     let mut result = AtomicLoopContinuationAnalysis::new();
-    if !(*alt).guards().is_null() && ZoneList_Guard_ptr::length((*alt).guards()) != 0 {
+    if !(*alt).guards().is_null() && ZoneList::<*mut Guard>::length((*alt).guards()) != 0 {
         return result;
     }
-    let mut node: *mut Node = (*alt).node();
+    let mut node = (*alt).node();
     // The always-succeeds fact needs a branch-descending walk (a disjunction
     // succeeds if any alternative does), unlike the single-spine facts below.
-    let mut budget: i32 = kContinuationAlwaysSucceedsBudget;
+    let mut budget = kContinuationAlwaysSucceedsBudget;
     result.always_succeeds = ContinuationAlwaysSucceeds(node, 0, &raw mut budget);
     let head: *mut AssertionNode = ((**(node as *const *const Node_vtable)).AsAssertionNode)(node);
     if !head.is_null() {
@@ -4278,10 +4297,10 @@ pub unsafe fn AnalyzeAtomicLoopContinuation(
     // reach a TextNode its first element still overapproximates
     // FIRST(continuation)). A bare ACCEPT with no leading AT_END is the stronger
     // always_succeeds case above, not this walk.
-    let mut at_end_alive: bool = !((**(node as *const *const Node_vtable)).AsAssertionNode)(node).is_null()
+    let mut at_end_alive = !((**(node as *const *const Node_vtable)).AsAssertionNode)(node).is_null()
         && AssertionNode::assertion_type(((**(node as *const *const Node_vtable)).AsAssertionNode)(node))
             == AssertionNode::AT_END;
-    let mut first_alive: bool = true;
+    let mut first_alive = true;
     let mut depth: i32 = 0;
     while depth <= Compiler::kMaxRecursion {
         'next: {
@@ -4324,7 +4343,7 @@ pub unsafe fn AnalyzeAtomicLoopContinuation(
                     // Note only the atom's first character enters FIRST (the check under
                     // analysis is the first character check), so the full-element helper
                     // does not apply to atoms here.
-                    let elm: *mut TextElement = ZoneList_TextElement::at(TextNode::elements(text), 0);
+                    let elm = ZoneList::<TextElement>::at(TextNode::elements(text), 0);
                     if (*elm).text_type() == TextElement::CLASS_RANGES {
                         AppendClassRangesMatchSet(
                             (*elm).class_ranges(),
@@ -4334,7 +4353,7 @@ pub unsafe fn AnalyzeAtomicLoopContinuation(
                         );
                         result.first_set_known = true;
                     } else if !IsIgnoreCase(Node::flags(text as *const Node)) {
-                        ZoneList_CharacterRange::Add(
+                        ZoneList::<CharacterRange>::internal_Add_T_Zone_ptr_a1ac3(
                             first_set,
                             &CharacterRange::Singleton(*Atom::data((*elm).atom()).at(0) as u32),
                             zone,
@@ -4354,18 +4373,18 @@ pub unsafe fn AnalyzeAtomicLoopContinuation(
 // chain back to |loop|, alt 1 a continuation that provably cannot benefit
 // from retreating (per kind; see AtomicLoopKind).
 pub unsafe fn ClassifyAtomicLoop(loop_: *mut LoopChoiceNode) -> AtomicLoopKind {
-    if ZoneList_GuardedAlternative::length(ChoiceNode::alternatives(loop_ as *mut ChoiceNode)) != 2 {
+    if ZoneList::<GuardedAlternative>::length(ChoiceNode::alternatives(loop_ as *mut ChoiceNode)) != 2 {
         return atomic_loop_kind::kNone;
     }
-    let body = ZoneList_GuardedAlternative::at(ChoiceNode::alternatives(loop_ as *mut ChoiceNode), 0);
-    let continuation = ZoneList_GuardedAlternative::at(ChoiceNode::alternatives(loop_ as *mut ChoiceNode), 1);
+    let body = ZoneList::<GuardedAlternative>::at(ChoiceNode::alternatives(loop_ as *mut ChoiceNode), 0);
+    let continuation = ZoneList::<GuardedAlternative>::at(ChoiceNode::alternatives(loop_ as *mut ChoiceNode), 1);
     let zone = Node::zone(loop_ as *const Node);
-    let mut body_set = ZoneList_CharacterRange::new(4, zone);
+    let mut body_set = ZoneList::<CharacterRange>::new_i32(4, zone);
     let body_info = AnalyzeAtomicLoopBody(body, loop_ as *mut Node, zone, &raw mut body_set);
     if !body_info.fixed_length_eligible {
         return atomic_loop_kind::kNone;
     }
-    let mut first_set = ZoneList_CharacterRange::new(2, zone);
+    let mut first_set = ZoneList::<CharacterRange>::new_i32(2, zone);
     let cont = AnalyzeAtomicLoopContinuation(continuation, zone, &raw mut first_set);
     // Mutually exclusive: a leading AT_END fails the always-succeeds walk (it
     // stops at the assertion), so only one of these fires.
@@ -4439,7 +4458,7 @@ pub unsafe fn ChooseFixedLengthLoopDrainMode(choice: *mut ChoiceNode, trace: *mu
     let kind = LoopChoiceNode::atomic_loop_kind(loop_);
     // Parking is unsound for a multi-code-unit body (see above); such loops fall
     // back to their widest reduced mode below.
-    let parkable: bool = kind != atomic_loop_kind::kNone && LoopChoiceNode::FixedLengthBodyIterationLength(loop_) == 1;
+    let parkable = kind != atomic_loop_kind::kNone && LoopChoiceNode::FixedLengthBodyIterationLength(loop_) == 1;
     match kind {
         atomic_loop_kind::kNone => return drain_mode::kFull,
         atomic_loop_kind::kAtEnd | atomic_loop_kind::kTotal => {
@@ -4511,7 +4530,7 @@ impl LoopChoiceNode {
             // Back edge of fixed length optimized loop node graph.
             let text_length = ChoiceNode::FixedLengthLoopLengthForAlternative(
                 this as *mut ChoiceNode,
-                ZoneList_GuardedAlternative::at((*this).base.alternatives_, 0),
+                ZoneList::<GuardedAlternative>::at((*this).base.alternatives_, 0),
             );
             ((**(macro_assembler as *const *const RegExpMacroAssembler_vtable)).AdvanceCurrentPosition)(
                 macro_assembler,
@@ -4529,7 +4548,7 @@ impl LoopChoiceNode {
 
 impl ChoiceNode {
     pub unsafe fn CalculatePreloadCharacters(this: *mut Self, compiler: *mut Compiler, eats_at_least: i32) -> i32 {
-        let mut preload_characters: i32 = eats_at_least.min(4);
+        let mut preload_characters = eats_at_least.min(4);
         if RegExpMacroAssembler::CanReadUnaligned(Compiler::macro_assembler(compiler)) {
             let one_byte = Compiler::one_byte(compiler);
             if one_byte {
@@ -4583,7 +4602,7 @@ impl AlternativeGeneration {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AlternativeGenerationList {
-    pub alt_gens_: ZoneList_AlternativeGeneration_ptr,
+    pub alt_gens_: ZoneList<*mut AlternativeGeneration>,
 }
 
 impl rt::Destroy for AlternativeGenerationList {
@@ -4593,13 +4612,14 @@ impl rt::Destroy for AlternativeGenerationList {
 
 impl AlternativeGenerationList {
     #[inline]
-    pub unsafe fn new(count: i32, mut compiler: *mut Compiler) -> Self {
-        let mut this = Self { alt_gens_: ZoneList_AlternativeGeneration_ptr::new(count, Compiler::zone(compiler)) };
+    pub unsafe fn new(count: i32, compiler: *mut Compiler) -> Self {
+        let mut this =
+            Self { alt_gens_: ZoneList::<*mut AlternativeGeneration>::new_i32(count, Compiler::zone(compiler)) };
         let zone = Compiler::zone(compiler);
         for _ in 0..count {
-            ZoneList_AlternativeGeneration_ptr::Add(
+            ZoneList::<*mut AlternativeGeneration>::internal_Add_T_Zone_ptr_6ae47(
                 &raw mut this.alt_gens_,
-                Zone::New_675b(zone, &raw mut compiler),
+                Zone::internal_New_T_102_41a51::<AlternativeGeneration>(zone, AlternativeGeneration::new(compiler)),
                 zone,
             );
         }
@@ -4609,15 +4629,18 @@ impl AlternativeGenerationList {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         let mut i: i32 = 0;
-        while i < ZoneList_AlternativeGeneration_ptr::length(&raw const (*this).alt_gens_) {
-            AlternativeGeneration::dtor(*ZoneList_AlternativeGeneration_ptr::op_index(&raw const (*this).alt_gens_, i));
+        while i < ZoneList::<*mut AlternativeGeneration>::length(&raw const (*this).alt_gens_) {
+            AlternativeGeneration::dtor(*ZoneList::<*mut AlternativeGeneration>::op_index(
+                &raw const (*this).alt_gens_,
+                i,
+            ));
             i = i.wrapping_add(1);
         }
     }
 
     #[inline]
     pub unsafe fn at(this: *mut Self, i: i32) -> *mut AlternativeGeneration {
-        *ZoneList_AlternativeGeneration_ptr::op_index(&raw const (*this).alt_gens_, i)
+        *ZoneList::<*mut AlternativeGeneration>::op_index(&raw const (*this).alt_gens_, i)
     }
 }
 
@@ -4636,7 +4659,7 @@ pub unsafe fn AddRange(
     if containment == kLatticeUnknown {
         return containment;
     }
-    let mut inside: bool = false;
+    let mut inside = false;
     let mut last: i32 = 0;
     let mut i: i32 = 0;
     while i < ranges_length {
@@ -4666,7 +4689,7 @@ pub unsafe fn BitsetFirstSetBit(bitset: bitset_128) -> i32 {
     if lsb != 0 {
         return CountTrailingZeros_usize_64(lsb) as i32;
     }
-    let masked_bitset: bitset_128 = bitset.op_shr(64);
+    let masked_bitset = bitset.op_shr(64);
     let msb = bitset_128::to_ullong(&raw const masked_bitset) as usize;
     if msb != 0 {
         return 64u32.wrapping_add(CountTrailingZeros_usize_64(msb)) as i32;
@@ -4675,7 +4698,7 @@ pub unsafe fn BitsetFirstSetBit(bitset: bitset_128) -> i32 {
 }
 
 pub static BitsetFirstSetBit_mask: rt::Const<bitset_128> =
-    rt::Const::new(bitset_128 { base: __bitset_2_128 { __first_: [usize::MAX, 0] } });
+    rt::Const::new(bitset_128 { base: __Cr___bitset_eb375::<2, 128> { __first_: [usize::MAX, 0] } });
 
 impl BoyerMoorePositionInfo {
     pub unsafe fn SetInterval(this: *mut Self, interval: *const Interval) {
@@ -4685,9 +4708,9 @@ impl BoyerMoorePositionInfo {
             bitset_128::set(&raw mut (*this).map_);
             return;
         }
-        let mut i: i32 = (*interval).from();
+        let mut i = (*interval).from();
         while i <= (*interval).to() {
-            let mod_character: i32 = i & Self::kMask;
+            let mod_character = i & Self::kMask;
             if !bitset_128::op_index(&raw mut (*this).map_, mod_character as usize).to_bool() {
                 (*this).map_count_ = (*this).map_count_.wrapping_add(1);
                 bitset_128::set_usize(&raw mut (*this).map_, mod_character as usize, true);
@@ -4709,15 +4732,22 @@ impl BoyerMoorePositionInfo {
 }
 
 impl BoyerMooreLookahead {
-    pub unsafe fn ctor(this: *mut Self, mut length: i32, compiler: *mut Compiler, mut zone: *mut Zone) {
+    pub unsafe fn ctor(this: *mut Self, length: i32, compiler: *mut Compiler, zone: *mut Zone) {
         (*this).length_ = length;
         (*this).compiler_ = compiler;
         (*this).max_char_ = MaxCodeUnit(Compiler::one_byte(compiler)) as i32;
         (*this).caches_node_info_ = true;
-        (*this).bitmaps_ = Zone::New_3445(zone, &raw mut length, &raw mut zone);
+        (*this).bitmaps_ = Zone::internal_New_T_102_41a51::<ZoneList<*mut BoyerMoorePositionInfo>>(
+            zone,
+            ZoneList::<*mut BoyerMoorePositionInfo>::new_i32(length, zone),
+        );
         let mut i: i32 = 0;
         while i < length {
-            ZoneList_BoyerMoorePositionInfo_ptr::Add((*this).bitmaps_, Zone::New_BoyerMoorePositionInfo(zone), zone);
+            ZoneList::<*mut BoyerMoorePositionInfo>::internal_Add_T_Zone_ptr_6ae47(
+                (*this).bitmaps_,
+                Zone::internal_New_T_102_41a51::<BoyerMoorePositionInfo>(zone, BoyerMoorePositionInfo::new()),
+                zone,
+            );
             i = i.wrapping_add(1);
         }
     }
@@ -4764,11 +4794,14 @@ impl BoyerMooreLookahead {
                 break;
             }
             let remembered_from = i;
-            let mut union_bitset = bitset_128::new();
+            let mut union_bitset = bitset_128::__Cr_new_00079();
             while i < (*this).length_ && Self::Count(this, i) <= max_number_of_chars {
-                bitset_128::op_or_assign(
+                bitset_128::op_or_assign_bitset_128_ref(
                     &raw mut union_bitset,
-                    &BoyerMoorePositionInfo::raw_bitset(*ZoneList_BoyerMoorePositionInfo_ptr::at((*this).bitmaps_, i)),
+                    &BoyerMoorePositionInfo::raw_bitset(*ZoneList::<*mut BoyerMoorePositionInfo>::at(
+                        (*this).bitmaps_,
+                        i,
+                    )),
                 );
                 i = i.wrapping_add(1);
             }
@@ -4795,7 +4828,7 @@ impl BoyerMooreLookahead {
             // dividing by 2 we switch off the skipping if the probability of skipping
             // is less than 50%.  This is because the multibyte mask-and-compare
             // skipping in quickcheck is more likely to do well on this case.
-            let in_quickcheck_range: bool = i.wrapping_sub(remembered_from) < 4
+            let in_quickcheck_range = i.wrapping_sub(remembered_from) < 4
                 || if Compiler::one_byte((*this).compiler_) { remembered_from <= 4 } else { remembered_from <= 2 };
             // Called 'probability' but it is only a rough estimate and can actually
             // be outside the 0-kSize range.
@@ -4805,7 +4838,7 @@ impl BoyerMooreLookahead {
                 BoyerMooreLookahead_FindBestInterval_kSize
             })
             .wrapping_sub(frequency);
-            let points: i32 = i.wrapping_sub(remembered_from).wrapping_mul(probability);
+            let points = i.wrapping_sub(remembered_from).wrapping_mul(probability);
             if points > biggest_points {
                 *from = remembered_from;
                 *to = i.wrapping_sub(1);
@@ -4842,36 +4875,38 @@ impl BoyerMooreLookahead {
         this: *mut Self,
         min_lookahead: i32,
         max_lookahead: i32,
-        boolean_skip_table: DirectHandle_ByteArray,
-        nibble_table: DirectHandle_ByteArray,
+        boolean_skip_table: DirectHandle<ByteArray>,
+        nibble_table: DirectHandle<ByteArray>,
     ) -> i32 {
         let kSkipArrayEntry: i32 = 0;
         let kDontSkipArrayEntry: i32 = 1;
         rt::memset(
-            PrimitiveArrayBase_ByteArray_u8::begin(
-                boolean_skip_table.op_arrow().op_arrow().op_arrow() as *mut PrimitiveArrayBase_ByteArray_u8
+            PrimitiveArrayBase_ByteArray_u8::internal_begin_d7ccd(
+                boolean_skip_table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                    as *mut PrimitiveArrayBase_ByteArray_u8,
             ) as *mut rt::c_void,
             kSkipArrayEntry,
-            *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(
-                &raw const (*boolean_skip_table.op_arrow().op_arrow().op_arrow()).base.base,
+            *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
+                boolean_skip_table.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
             )) as usize,
         );
-        let fill_nibble_table: bool = !nibble_table.is_null();
+        let fill_nibble_table = !nibble_table.is_null();
         if fill_nibble_table {
             rt::memset(
-                PrimitiveArrayBase_ByteArray_u8::begin(
-                    nibble_table.op_arrow().op_arrow().op_arrow() as *mut PrimitiveArrayBase_ByteArray_u8
+                PrimitiveArrayBase_ByteArray_u8::internal_begin_d7ccd(
+                    nibble_table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                        as *mut PrimitiveArrayBase_ByteArray_u8,
                 ) as *mut rt::c_void,
                 0i32,
-                *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(
-                    &raw const (*nibble_table.op_arrow().op_arrow().op_arrow()).base.base,
+                *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
+                    nibble_table.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
                 )) as usize,
             );
         }
         let mut i = max_lookahead;
         while i >= min_lookahead {
             let mut bitset =
-                BoyerMoorePositionInfo::raw_bitset(*ZoneList_BoyerMoorePositionInfo_ptr::at((*this).bitmaps_, i));
+                BoyerMoorePositionInfo::raw_bitset(*ZoneList::<*mut BoyerMoorePositionInfo>::at((*this).bitmaps_, i));
             // Iterate only over set bits.
             let mut j: i32 = 0;
             while {
@@ -4880,20 +4915,23 @@ impl BoyerMooreLookahead {
             } != -1
             {
                 PrimitiveArrayBase_ByteArray_u8::set(
-                    boolean_skip_table.op_arrow().op_arrow().op_arrow() as *mut PrimitiveArrayBase_ByteArray_u8,
+                    boolean_skip_table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                        as *mut PrimitiveArrayBase_ByteArray_u8,
                     j,
                     kDontSkipArrayEntry as u8,
                 );
                 if fill_nibble_table {
-                    let lo_nibble: i32 = j & 0x0f;
-                    let hi_nibble: i32 = (j >> 4) & 7;
-                    let mut row = PrimitiveArrayBase_ByteArray_u8::get(
-                        nibble_table.op_arrow().op_arrow().op_arrow() as *const PrimitiveArrayBase_ByteArray_u8,
+                    let lo_nibble = j & 0x0f;
+                    let hi_nibble = (j >> 4) & 7;
+                    let mut row = PrimitiveArrayBase_ByteArray_u8::internal_get_i32_const_ed5bf(
+                        nibble_table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                            as *const PrimitiveArrayBase_ByteArray_u8,
                         lo_nibble,
                     ) as i32;
                     row |= 1i32.wrapping_shl(hi_nibble as u32);
                     PrimitiveArrayBase_ByteArray_u8::set(
-                        nibble_table.op_arrow().op_arrow().op_arrow() as *mut PrimitiveArrayBase_ByteArray_u8,
+                        nibble_table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                            as *mut PrimitiveArrayBase_ByteArray_u8,
                         lo_nibble,
                         row as u8,
                     );
@@ -4902,13 +4940,13 @@ impl BoyerMooreLookahead {
             }
             i = i.wrapping_sub(1);
         }
-        let skip: i32 = max_lookahead.wrapping_add(1).wrapping_sub(min_lookahead);
+        let skip = max_lookahead.wrapping_add(1).wrapping_sub(min_lookahead);
         skip
     }
 
     // See comment above on the implementation of GetSkipTable.
     pub unsafe fn EmitSkipInstructions(this: *mut Self, masm: *mut RegExpMacroAssembler) -> bool {
-        let kSize: i32 = RegExpMacroAssembler::kTableSize;
+        let kSize = RegExpMacroAssembler::kTableSize;
         let mut min_lookahead: i32 = 0;
         let mut max_lookahead: i32 = 0;
         if !Self::FindWorthwhileInterval(this, &raw mut min_lookahead, &raw mut max_lookahead) {
@@ -4916,13 +4954,13 @@ impl BoyerMooreLookahead {
         }
         // Check if we only have a single non-empty position info, and that info
         // contains only one or two characters.
-        let mut found_single_position: bool = false;
+        let mut found_single_position = false;
         let kNoChar: u32 = 0xffffffff;
         let mut char_one = kNoChar;
         let mut char_two = kNoChar;
         let mut i = min_lookahead;
         while i <= max_lookahead {
-            let map = *ZoneList_BoyerMoorePositionInfo_ptr::at((*this).bitmaps_, i);
+            let map = *ZoneList::<*mut BoyerMoorePositionInfo>::at((*this).bitmaps_, i);
             if BoyerMoorePositionInfo::map_count(map) == 0 {
                 // No character can match at this position, but another alternative or
                 // search position may still match.
@@ -4958,7 +4996,7 @@ impl BoyerMooreLookahead {
         }
         // TODO(pthier): Remove condition once all architectures that support SIMD for
         // SkipUntilBitInTable also support SkipUntilCharAnd (RISCV missing).
-        let use_char_and_simd: bool =
+        let use_char_and_simd =
             ((**(masm as *const *const RegExpMacroAssembler_vtable)).SkipUntilCharAndUseSimd)(masm, 1)
                 || !((**(masm as *const *const RegExpMacroAssembler_vtable)).SkipUntilBitInTableUseSimd)(masm, 1);
         if found_single_position && use_char_and_simd {
@@ -4979,18 +5017,19 @@ impl BoyerMooreLookahead {
             return true;
         }
         let factory = Isolate::factory(RegExpMacroAssembler::isolate(masm));
-        let boolean_skip_table = FactoryBase_Factory::NewByteArray(
-            factory as *mut FactoryBase_Factory,
-            kSize as u32,
-            allocation_type::kOld,
-            kTaggedAligned,
-        );
-        let mut nibble_table = Handle_ByteArray::new();
-        let skip_distance: i32 = max_lookahead.wrapping_add(1).wrapping_sub(min_lookahead);
+        let boolean_skip_table =
+            FactoryBase::<Factory>::internal_NewByteArray_u32_AllocationType_AllocationAlignment_c0cd6(
+                factory as *mut FactoryBase<Factory>,
+                kSize as u32,
+                allocation_type::kOld,
+                kTaggedAligned,
+            );
+        let mut nibble_table = Handle::<ByteArray>::new();
+        let skip_distance = max_lookahead.wrapping_add(1).wrapping_sub(min_lookahead);
         if ((**(masm as *const *const RegExpMacroAssembler_vtable)).SkipUntilBitInTableUseSimd)(masm, skip_distance) {
             // The current implementation is tailored specifically for 128-bit tables.
-            nibble_table = FactoryBase_Factory::NewByteArray(
-                factory as *mut FactoryBase_Factory,
+            nibble_table = FactoryBase::<Factory>::internal_NewByteArray_u32_AllocationType_AllocationAlignment_c0cd6(
+                factory as *mut FactoryBase<Factory>,
                 (kSize / crate::src::common::globals::kBitsPerByte) as u32,
                 allocation_type::kOld,
                 kTaggedAligned,
@@ -5000,8 +5039,8 @@ impl BoyerMooreLookahead {
             this,
             min_lookahead,
             max_lookahead,
-            DirectHandle_ByteArray::new_ByteArray(boolean_skip_table),
-            DirectHandle_ByteArray::new_ByteArray(nibble_table),
+            DirectHandle::<ByteArray>::internal_new_T_674_f08ef(boolean_skip_table),
+            DirectHandle::<ByteArray>::internal_new_T_674_f08ef(nibble_table),
         );
         let mut cont = Label::new();
         ((**(masm as *const *const RegExpMacroAssembler_vtable)).SkipUntilBitInTable)(
@@ -5023,10 +5062,10 @@ impl BoyerMooreLookahead {
         masm: *mut RegExpMacroAssembler,
         offset: *mut i32,
         advance_by: *mut i32,
-        table: *mut Handle_ByteArray,
-        nibble_table: *mut Handle_ByteArray,
+        table: *mut Handle<ByteArray>,
+        nibble_table: *mut Handle<ByteArray>,
     ) -> bool {
-        let kSize: i32 = RegExpMacroAssembler::kTableSize;
+        let kSize = RegExpMacroAssembler::kTableSize;
         let kBitsPerByte: i32 = 8;
         let mut min_lookahead: i32 = 0;
         let mut max_lookahead: i32 = 0;
@@ -5034,28 +5073,29 @@ impl BoyerMooreLookahead {
             return false;
         }
         let factory = Isolate::factory(RegExpMacroAssembler::isolate(masm));
-        let boolean_skip_table = FactoryBase_Factory::NewByteArray(
-            factory as *mut FactoryBase_Factory,
-            kSize as u32,
-            allocation_type::kOld,
-            kTaggedAligned,
-        );
+        let boolean_skip_table =
+            FactoryBase::<Factory>::internal_NewByteArray_u32_AllocationType_AllocationAlignment_c0cd6(
+                factory as *mut FactoryBase<Factory>,
+                kSize as u32,
+                allocation_type::kOld,
+                kTaggedAligned,
+            );
         // Always build the SIMD nibble table: the SkipUntilOneOfMasked3 lowering that
         // consumes this table embeds it unconditionally, so (unlike the standalone
         // SkipUntilBitInTable path) we cannot gate it on SkipUntilBitInTableUseSimd.
-        let nibbles = FactoryBase_Factory::NewByteArray(
-            factory as *mut FactoryBase_Factory,
+        let nibbles = FactoryBase::<Factory>::internal_NewByteArray_u32_AllocationType_AllocationAlignment_c0cd6(
+            factory as *mut FactoryBase<Factory>,
             (kSize / kBitsPerByte) as u32,
             allocation_type::kOld,
             kTaggedAligned,
         );
-        let skip_distance: i32 = max_lookahead.wrapping_add(1).wrapping_sub(min_lookahead);
+        let skip_distance = max_lookahead.wrapping_add(1).wrapping_sub(min_lookahead);
         Self::GetSkipTable(
             this,
             min_lookahead,
             max_lookahead,
-            DirectHandle_ByteArray::new_ByteArray(boolean_skip_table),
-            DirectHandle_ByteArray::new_ByteArray(nibbles),
+            DirectHandle::<ByteArray>::internal_new_T_674_f08ef(boolean_skip_table),
+            DirectHandle::<ByteArray>::internal_new_T_674_f08ef(nibbles),
         );
         *offset = max_lookahead;
         *advance_by = skip_distance;
@@ -5124,9 +5164,9 @@ impl ChoiceNode {
     }
 
     pub unsafe fn Emit(this: *mut Self, compiler: *mut Compiler, mut trace: *mut Trace) -> EmitResult {
-        let choice_count = ZoneList_GuardedAlternative::length((*this).alternatives_);
-        if choice_count == 1 && (*ZoneList_GuardedAlternative::at((*this).alternatives_, 0)).guards().is_null() {
-            let this_1 = (*ZoneList_GuardedAlternative::at((*this).alternatives_, 0)).node();
+        let choice_count = ZoneList::<GuardedAlternative>::length((*this).alternatives_);
+        if choice_count == 1 && (*ZoneList::<GuardedAlternative>::at((*this).alternatives_, 0)).guards().is_null() {
+            let this_1 = (*ZoneList::<GuardedAlternative>::at((*this).alternatives_, 0)).node();
             return ((**(this_1 as *const *const Node_vtable)).Emit)(this_1, compiler, trace);
         }
         Self::AssertGuardsMentionRegisters(this, trace);
@@ -5150,8 +5190,10 @@ impl ChoiceNode {
         rt::local!(special_loop_state, SpecialLoopState);
         SpecialLoopState::ctor(special_loop_state, compiler, Self::not_at_start(this), this);
         let _special_loop_state = rt::guard(special_loop_state);
-        let text_length =
-            Self::FixedLengthLoopLengthForAlternative(this, ZoneList_GuardedAlternative::at((*this).alternatives_, 0));
+        let text_length = Self::FixedLengthLoopLengthForAlternative(
+            this,
+            ZoneList::<GuardedAlternative>::at((*this).alternatives_, 0),
+        );
         let mut alt_gens = AlternativeGenerationList::new(choice_count, compiler);
         let _alt_gens = rt::guard(&raw mut alt_gens);
         // Grant the search-loop body its parked-position grant (see
@@ -5185,7 +5227,7 @@ impl ChoiceNode {
                 return EmitResult::Error();
             }
         } else {
-            let mut bm_scan_emitted: bool = false;
+            let mut bm_scan_emitted = false;
             preload.eats_at_least_ = Self::EmitOptimizedUnanchoredSearch(
                 this,
                 compiler,
@@ -5209,8 +5251,8 @@ impl ChoiceNode {
                 let body = Self::MatchLazyStarLoopBody(this, compiler, &raw mut wrapper);
                 if !body.is_null() {
                     let mut result = Self::EmitSkipUntilOneOfMaskedSearch(this, compiler, trace, body, wrapper);
-                    if result.to_bool() {
-                        let r = *optional_EmitResult::op_deref(&raw mut result);
+                    if result.__Cr_to_bool_const_b2e93() {
+                        let r = *__Cr_optional_15d95::<EmitResult>::__Cr_op_deref_67575(&raw mut result);
                         if r.IsError() {
                             return r;
                         }
@@ -5250,7 +5292,7 @@ impl ChoiceNode {
                 this,
                 compiler,
                 &raw mut new_trace,
-                *ZoneList_GuardedAlternative::at((*this).alternatives_, i),
+                *ZoneList::<GuardedAlternative>::at((*this).alternatives_, i),
                 alt_gen,
                 preload.preload_characters_,
                 next_expects_preload,
@@ -5293,7 +5335,7 @@ impl ChoiceNode {
         // emit the per-iteration body.
         let mut result = EmitResult::Success();
         if !Self::MaybeEmitFixedLengthConsumeScan(this, compiler, &raw mut after_body_match_attempt, text_length) {
-            let this_1 = (*ZoneList_GuardedAlternative::at((*this).alternatives_, 0)).node();
+            let this_1 = (*ZoneList::<GuardedAlternative>::at((*this).alternatives_, 0)).node();
             result =
                 ((**(this_1 as *const *const Node_vtable)).Emit)(this_1, compiler, &raw mut fixed_length_match_trace);
         }
@@ -5390,11 +5432,11 @@ impl LoopChoiceNode {
     // user-written loop of that exact shape (e.g. /[\s\S]*?foo/) matches too, which
     // is harmless -- its loop-exit backtrack has the same rescan-forward behavior.
     pub unsafe fn IsImplicitSearchLoop(this: *mut Self, compiler: *mut Compiler) -> bool {
-        if ZoneList_GuardedAlternative::length((*this).base.alternatives_) != 2 {
+        if ZoneList::<GuardedAlternative>::length((*this).base.alternatives_) != 2 {
             return false;
         }
-        let alt1 = *ZoneList_GuardedAlternative::at((*this).base.alternatives_, 1);
-        if !alt1.guards().is_null() && ZoneList_Guard_ptr::length(alt1.guards()) != 0 {
+        let alt1 = *ZoneList::<GuardedAlternative>::at((*this).base.alternatives_, 1);
+        if !alt1.guards().is_null() && ZoneList::<*mut Guard>::length(alt1.guards()) != 0 {
             return false;
         }
         let this_1 = alt1.node();
@@ -5414,7 +5456,7 @@ impl LoopChoiceNode {
 pub struct UniformTextSource {
     pub class_ranges: *mut ClassRanges,
     pub atom_char: u16,
-    pub flags: Flags,
+    pub flags: Flags<i32, i32>,
     pub is_atom: bool,
     pub is_empty: bool,
 }
@@ -5425,7 +5467,7 @@ impl UniformTextSource {
         Self {
             class_ranges: std::ptr::null_mut::<ClassRanges>(),
             atom_char: 0,
-            flags: Flags::new(),
+            flags: Flags::<i32, i32>::base_new_c6769(),
             is_atom: false,
             is_empty: true,
         }
@@ -5448,10 +5490,10 @@ impl UniformTextSource {
         }
         let elms = TextNode::elements(text);
         let mut i: i32 = 0;
-        while i < ZoneList_TextElement::length(elms) {
-            let elm: *mut TextElement = ZoneList_TextElement::at(elms, i);
+        while i < ZoneList::<TextElement>::length(elms) {
+            let elm = ZoneList::<TextElement>::at(elms, i);
             if (*elm).text_type() == TextElement::CLASS_RANGES {
-                let cr: *mut ClassRanges = (*elm).class_ranges();
+                let cr = (*elm).class_ranges();
                 if !(*this).is_empty && ((*this).is_atom || (*this).class_ranges != cr) {
                     return false;
                 }
@@ -5512,15 +5554,15 @@ pub struct FloatingAlternatives {
 
 impl FloatingAlternatives {
     #[inline]
-    pub unsafe fn new(alternatives: *mut ZoneList_GuardedAlternative, has_parked_grant: bool) -> Self {
+    pub unsafe fn new(alternatives: *mut ZoneList<GuardedAlternative>, has_parked_grant: bool) -> Self {
         let mut this = Self { count: 0, last: -1 };
         if !has_parked_grant {
             return this;
         }
         let mut i: i32 = 0;
-        while i < ZoneList_GuardedAlternative::length(alternatives) {
+        while i < ZoneList::<GuardedAlternative>::length(alternatives) {
             'next: {
-                if AlternativeMatchesOnlyAtStart((*ZoneList_GuardedAlternative::at(alternatives, i)).node()) {
+                if AlternativeMatchesOnlyAtStart((*ZoneList::<GuardedAlternative>::at(alternatives, i)).node()) {
                     break 'next;
                 }
                 this.count = this.count.wrapping_add(1);
@@ -5554,7 +5596,7 @@ impl LoopChoiceNode {
         // retargets the backtrack; back references, submatches, and flushes restart
         // from a trivial trace).
         let mut source = UniformTextSource::new();
-        let mut node: *mut Node = (*ZoneList_GuardedAlternative::at((*this).base.alternatives_, 0)).node();
+        let mut node = (*ZoneList::<GuardedAlternative>::at((*this).base.alternatives_, 0)).node();
         let mut depth: i32 = 0;
         while depth <= Compiler::kMaxRecursion {
             'next: {
@@ -5588,8 +5630,8 @@ impl LoopChoiceNode {
                     return parked_grant::kParked;
                 }
                 // The loop body must draw from the same source as the prefix.
-                let mut body: *mut Node =
-                    (*ZoneList_GuardedAlternative::at(ChoiceNode::alternatives(loop_ as *mut ChoiceNode), 0)).node();
+                let mut body =
+                    (*ZoneList::<GuardedAlternative>::at(ChoiceNode::alternatives(loop_ as *mut ChoiceNode), 0)).node();
                 let mut i: i32 = 0;
                 while i <= Compiler::kMaxRecursion {
                     if body == loop_ as *mut Node {
@@ -5613,13 +5655,13 @@ impl LoopChoiceNode {
 impl ChoiceNode {
     pub unsafe fn EmitOptimizedUnanchoredSearch(
         this: *mut Self,
-        mut compiler: *mut Compiler,
+        compiler: *mut Compiler,
         trace: *mut Trace,
         search_loop_state: *mut SpecialLoopState,
         bm_scan_emitted: *mut bool,
     ) -> i32 {
         *bm_scan_emitted = false;
-        let mut eats_at_least: i32 = PreloadState::kEatsAtLeastNotYetInitialized;
+        let mut eats_at_least = PreloadState::kEatsAtLeastNotYetInitialized;
         let loop_choice: *mut LoopChoiceNode =
             ((**(this as *const *const Node_vtable)).AsLoopChoiceNode)(this as *mut Node);
         if loop_choice.is_null() || !LoopChoiceNode::IsImplicitSearchLoop(loop_choice, compiler) {
@@ -5641,13 +5683,13 @@ impl ChoiceNode {
         if bm.is_null() && (*v8_flags.p()).regexp_quick_check.to_bool() {
             eats_at_least = kMaxLookaheadForBoyerMoore.min(Node::EatsAtLeast(this as *mut Node, false)) as i32;
             if eats_at_least >= 1 {
-                bm = Zone::New_d197(
+                bm = Zone::New_BoyerMooreLookahead(
                     Node::zone(this as *const Node),
-                    &raw mut eats_at_least,
-                    &raw mut compiler,
-                    &mut Node::zone(this as *const Node),
+                    eats_at_least,
+                    compiler,
+                    Node::zone(this as *const Node),
                 );
-                let alt0 = *ZoneList_GuardedAlternative::at((*this).alternatives_, 0);
+                let alt0 = *ZoneList::<GuardedAlternative>::at((*this).alternatives_, 0);
                 let this_1 = alt0.node();
                 ((**(this_1 as *const *const Node_vtable)).FillInBMInfo)(
                     this_1,
@@ -5750,7 +5792,7 @@ impl ChoiceNode {
         ) {
             return std::ptr::null_mut::<Node>();
         }
-        FindBodyNodeUnderOneWrapper((*ZoneList_GuardedAlternative::at((*this).alternatives_, 0)).node(), wrapper_out)
+        FindBodyNodeUnderOneWrapper((*ZoneList::<GuardedAlternative>::at((*this).alternatives_, 0)).node(), wrapper_out)
     }
 
     pub unsafe fn EmitSkipUntilOneOfMaskedSearch(
@@ -5759,7 +5801,7 @@ impl ChoiceNode {
         trace: *mut Trace,
         body: *mut Node,
         mut wrapper: *mut ActionNode,
-    ) -> optional_EmitResult {
+    ) -> __Cr_optional_15d95<EmitResult> {
         // Matches the implicit unanchored-search sub-graph whose body is a plain
         // 2-alternative Choice of TextNodes, and emits a SkipUntilOneOfMasked scan
         // that dispatches straight to the two alternative bodies (see the block
@@ -5773,59 +5815,58 @@ impl ChoiceNode {
         //    `- alt 1: TextNode  (omnivorous advance; re-enters the loop)
         // clang-format on
         if !(*v8_flags.p()).regexp_quick_check.to_bool() {
-            return optional_EmitResult::new(nullopt);
+            return __Cr_optional_15d95::<EmitResult>::__Cr_new_nullopt_t_7c9c5(nullopt);
         }
         // The op lowerings only handle 1-byte (LATIN1) input.
         // TODO(jgruber): Support 2-byte.
         if !Compiler::one_byte(compiler) {
-            return optional_EmitResult::new(nullopt);
+            return __Cr_optional_15d95::<EmitResult>::__Cr_new_nullopt_t_7c9c5(nullopt);
         }
         if !RegExpMacroAssembler::CanReadUnaligned(Compiler::macro_assembler(compiler)) {
-            return optional_EmitResult::new(nullopt);
+            return __Cr_optional_15d95::<EmitResult>::__Cr_new_nullopt_t_7c9c5(nullopt);
         }
         let mut inner: *mut Self = ((**(body as *const *const Node_vtable)).AsChoiceNode)(body);
         if inner.is_null() {
-            return optional_EmitResult::new(nullopt);
+            return __Cr_optional_15d95::<EmitResult>::__Cr_new_nullopt_t_7c9c5(nullopt);
         }
-        if ZoneList_GuardedAlternative::length(Self::alternatives(inner))
+        if ZoneList::<GuardedAlternative>::length(Self::alternatives(inner))
             != ChoiceNode_EmitSkipUntilOneOfMaskedSearch_kNumAlternatives
         {
-            return optional_EmitResult::new(nullopt);
+            return __Cr_optional_15d95::<EmitResult>::__Cr_new_nullopt_t_7c9c5(nullopt);
         }
         // Must be a plain ChoiceNode-style alternation. LoopChoiceNode's two alts
         // are (body, continue), not parallel patterns; NegativeLookaroundChoice's
         // alts encode lookaround semantics. Neither matches the SkipUntilOneOfMasked
         // dispatch model.
         if !((**(inner as *const *const Node_vtable)).AsLoopChoiceNode)(inner as *mut Node).is_null() {
-            return optional_EmitResult::new(nullopt);
+            return __Cr_optional_15d95::<EmitResult>::__Cr_new_nullopt_t_7c9c5(nullopt);
         }
         if !((**(inner as *const *const Node_vtable)).AsNegativeLookaroundChoiceNode)(inner as *mut Node).is_null() {
-            return optional_EmitResult::new(nullopt);
+            return __Cr_optional_15d95::<EmitResult>::__Cr_new_nullopt_t_7c9c5(nullopt);
         }
         // Both alternatives must be direct TextNodes; this keeps QuickCheck local
         // and matches the peephole's target shape.
         for i in 0..ChoiceNode_EmitSkipUntilOneOfMaskedSearch_kNumAlternatives {
-            let guards: *const ZoneList_Guard_ptr =
-                (*ZoneList_GuardedAlternative::at(Self::alternatives(inner), i)).guards();
-            if !guards.is_null() && ZoneList_Guard_ptr::length(guards) != 0 {
-                return optional_EmitResult::new(nullopt);
+            let guards = (*ZoneList::<GuardedAlternative>::at(Self::alternatives(inner), i)).guards();
+            if !guards.is_null() && ZoneList::<*mut Guard>::length(guards) != 0 {
+                return __Cr_optional_15d95::<EmitResult>::__Cr_new_nullopt_t_7c9c5(nullopt);
             }
-            let this_1 = (*ZoneList_GuardedAlternative::at(Self::alternatives(inner), i)).node();
+            let this_1 = (*ZoneList::<GuardedAlternative>::at(Self::alternatives(inner), i)).node();
             let alt_text: *mut TextNode = ((**(this_1 as *const *const Node_vtable)).AsTextNode)(this_1);
             if alt_text.is_null() {
-                return optional_EmitResult::new(nullopt);
+                return __Cr_optional_15d95::<EmitResult>::__Cr_new_nullopt_t_7c9c5(nullopt);
             }
         }
         // The masked op loads a 4-char window at each candidate.
-        let kPossiblyAtStart: bool = false;
+        let kPossiblyAtStart = false;
         // eats_at_least is cached by the analysis pass, so this cheap bail (each
         // alternative must supply the kSkipChars-wide load) can run before the QC
         // work below.
         let eats_at_least = Node::EatsAtLeast(inner as *mut Node, kPossiblyAtStart) as i32;
         if eats_at_least < ChoiceNode_EmitSkipUntilOneOfMaskedSearch_kSkipChars {
-            return optional_EmitResult::new(nullopt);
+            return __Cr_optional_15d95::<EmitResult>::__Cr_new_nullopt_t_7c9c5(nullopt);
         }
-        let max_offset: i32 = eats_at_least.wrapping_sub(1);
+        let max_offset = eats_at_least.wrapping_sub(1);
         // Per-alt and union QuickCheck details across the first kSkipChars
         // characters. Budget=1 is enough since both alts are TextNodes; QC fills
         // positions locally without recursing into Choices.
@@ -5836,7 +5877,7 @@ impl ChoiceNode {
         QuickCheckDetails::ctor(alt0_qc, ChoiceNode_EmitSkipUntilOneOfMaskedSearch_kSkipChars);
         rt::local!(alt1_qc, QuickCheckDetails);
         QuickCheckDetails::ctor(alt1_qc, ChoiceNode_EmitSkipUntilOneOfMaskedSearch_kSkipChars);
-        let this_2 = (*ZoneList_GuardedAlternative::at(Self::alternatives(inner), 0)).node();
+        let this_2 = (*ZoneList::<GuardedAlternative>::at(Self::alternatives(inner), 0)).node();
         ((**(this_2 as *const *const Node_vtable)).GetQuickCheckDetails)(
             this_2,
             alt0_qc,
@@ -5846,9 +5887,9 @@ impl ChoiceNode {
             ChoiceNode_EmitSkipUntilOneOfMaskedSearch_kQCBudget,
         );
         if QuickCheckDetails::cannot_match(alt0_qc) {
-            return optional_EmitResult::new(nullopt);
+            return __Cr_optional_15d95::<EmitResult>::__Cr_new_nullopt_t_7c9c5(nullopt);
         }
-        let this_3 = (*ZoneList_GuardedAlternative::at(Self::alternatives(inner), 1)).node();
+        let this_3 = (*ZoneList::<GuardedAlternative>::at(Self::alternatives(inner), 1)).node();
         ((**(this_3 as *const *const Node_vtable)).GetQuickCheckDetails)(
             this_3,
             alt1_qc,
@@ -5858,7 +5899,7 @@ impl ChoiceNode {
             ChoiceNode_EmitSkipUntilOneOfMaskedSearch_kQCBudget,
         );
         if QuickCheckDetails::cannot_match(alt1_qc) {
-            return optional_EmitResult::new(nullopt);
+            return __Cr_optional_15d95::<EmitResult>::__Cr_new_nullopt_t_7c9c5(nullopt);
         }
         // The union is the per-alt details merged. Merge mutates both its receiver
         // and its argument, so merge into copies to keep alt0_qc/alt1_qc intact for
@@ -5871,19 +5912,19 @@ impl ChoiceNode {
             ChoiceNode_EmitSkipUntilOneOfMaskedSearch_kQCWindowStart,
         );
         if !QuickCheckDetails::Rationalize(alt0_qc, Compiler::one_byte(compiler)) {
-            return optional_EmitResult::new(nullopt);
+            return __Cr_optional_15d95::<EmitResult>::__Cr_new_nullopt_t_7c9c5(nullopt);
         }
         if !QuickCheckDetails::Rationalize(alt1_qc, Compiler::one_byte(compiler)) {
-            return optional_EmitResult::new(nullopt);
+            return __Cr_optional_15d95::<EmitResult>::__Cr_new_nullopt_t_7c9c5(nullopt);
         }
         if !QuickCheckDetails::Rationalize(&raw mut union_qc, Compiler::one_byte(compiler)) {
-            return optional_EmitResult::new(nullopt);
+            return __Cr_optional_15d95::<EmitResult>::__Cr_new_nullopt_t_7c9c5(nullopt);
         }
         if QuickCheckDetails::mask(alt0_qc) == 0
             || QuickCheckDetails::mask(alt1_qc) == 0
             || QuickCheckDetails::mask(&raw const union_qc) == 0
         {
-            return optional_EmitResult::new(nullopt);
+            return __Cr_optional_15d95::<EmitResult>::__Cr_new_nullopt_t_7c9c5(nullopt);
         }
         let mut masm = Compiler::macro_assembler(compiler);
         // The scan reads the candidate at offset 0 and steps forward one char.
@@ -5953,7 +5994,7 @@ impl ChoiceNode {
             &raw mut advance as *mut Label,
         );
         if r.IsError() {
-            return optional_EmitResult::new_EmitResult_0(r);
+            return __Cr_optional_15d95::<EmitResult>::__Cr_new_T_389_124fd(r);
         }
         let r = ChoiceNode_EmitSkipUntilOneOfMaskedSearch_Lambda::call(
             &raw const emit_alt,
@@ -5963,13 +6004,13 @@ impl ChoiceNode {
             &raw mut retry_alt1 as *mut Label,
         );
         if r.IsError() {
-            return optional_EmitResult::new_EmitResult_0(r);
+            return __Cr_optional_15d95::<EmitResult>::__Cr_new_T_389_124fd(r);
         }
         // SkipUntilOneOfMasked exhausted the input. Trace is trivial, so backtrack
         // pops the stack and lands on the bottom-of-stack PushBacktrack(fail).
         ((**(masm as *const *const RegExpMacroAssembler_vtable)).Bind)(masm, &raw mut fail as *mut Label);
         ((**(masm as *const *const RegExpMacroAssembler_vtable)).Backtrack)(masm);
-        optional_EmitResult::new_EmitResult_0(EmitResult::Success())
+        __Cr_optional_15d95::<EmitResult>::__Cr_new_T_389_124fd(EmitResult::Success())
     }
 }
 
@@ -6016,7 +6057,7 @@ impl ChoiceNode_EmitSkipUntilOneOfMaskedSearch_Lambda {
         Trace::set_backtrack(&raw mut base_trace, backtrack);
         EmitBodyMaybeWrapped(
             *(*this).compiler,
-            (*ZoneList_GuardedAlternative::at(ChoiceNode::alternatives(*(*this).inner), alt_index)).node(),
+            (*ZoneList::<GuardedAlternative>::at(ChoiceNode::alternatives(*(*this).inner), alt_index)).node(),
             &raw const base_trace,
             *(*this).wrapper,
         )
@@ -6034,8 +6075,8 @@ pub unsafe fn BuildBitTableForClassPrefix(
     want_nibble_table: bool,
     factory: *mut Factory,
     zone: *mut Zone,
-    table_out: *mut Handle_ByteArray,
-    nibble_table_out: *mut Handle_ByteArray,
+    table_out: *mut Handle<ByteArray>,
+    nibble_table_out: *mut Handle<ByteArray>,
 ) -> bool {
     // TODO(jgruber): Negated classes (e.g. `[^"]*"`) are common leading classes
     // and could be supported by marking the complement set. Mind the mod-128
@@ -6051,56 +6092,56 @@ pub unsafe fn BuildBitTableForClassPrefix(
     if one_byte {
         CharacterRange::ClampToOneByte(ranges);
     }
-    if ZoneList_CharacterRange::is_empty(ranges) {
+    if ZoneList::<CharacterRange>::is_empty(ranges) {
         return false;
     }
     // In 1-byte mode the subject character is at most 0xff, so we only consider
     // that far. Ranges are canonicalized (ascending), so if the smallest `from`
     // is already past kMaxChar nothing would be set: bail without allocating.
-    if (*ZoneList_CharacterRange::at(ranges, 0)).from() > BuildBitTableForClassPrefix_kMaxChar {
+    if (*ZoneList::<CharacterRange>::at(ranges, 0)).from() > BuildBitTableForClassPrefix_kMaxChar {
         return false;
     }
     // The class is suitable; allocate the table(s) now.
     // TODO(jgruber): Dedupe with GetSkipTable.
-    let table = FactoryBase_Factory::NewByteArray(
-        factory as *mut FactoryBase_Factory,
+    let table = FactoryBase::<Factory>::internal_NewByteArray_u32_AllocationType_AllocationAlignment_c0cd6(
+        factory as *mut FactoryBase<Factory>,
         BuildBitTableForClassPrefix_kSize as u32,
         allocation_type::kOld,
         kTaggedAligned,
     );
-    let mut nibble_table = Handle_ByteArray::new();
+    let mut nibble_table = Handle::<ByteArray>::new();
     if want_nibble_table {
-        nibble_table = FactoryBase_Factory::NewByteArray(
-            factory as *mut FactoryBase_Factory,
-            (BuildBitTableForClassPrefix_kSize / BuildBitTableForClassPrefix_kBitsPerByte) as u32,
+        nibble_table = FactoryBase::<Factory>::internal_NewByteArray_u32_AllocationType_AllocationAlignment_c0cd6(
+            factory as *mut FactoryBase<Factory>,
+            (RegExpMacroAssembler::kTableSize / 8) as u32,
             allocation_type::kOld,
             kTaggedAligned,
         );
     }
     rt::memset(
-        PrimitiveArrayBase_ByteArray_u8::begin(table.op_arrow().op_arrow() as *mut PrimitiveArrayBase_ByteArray_u8)
-            as *mut rt::c_void,
+        PrimitiveArrayBase_ByteArray_u8::internal_begin_d7ccd(
+            table.internal_op_arrow_const_e867b().op_arrow() as *mut PrimitiveArrayBase_ByteArray_u8
+        ) as *mut rt::c_void,
         0i32,
-        *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(
-            &raw const (*table.op_arrow().op_arrow()).base.base,
+        *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
+            table.internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
         )) as usize,
     );
-    let fill_nibble: bool = !nibble_table.base.is_null();
+    let fill_nibble = !nibble_table.base.is_null();
     if fill_nibble {
         rt::memset(
-            PrimitiveArrayBase_ByteArray_u8::begin(
-                nibble_table.op_arrow().op_arrow() as *mut PrimitiveArrayBase_ByteArray_u8
+            PrimitiveArrayBase_ByteArray_u8::internal_begin_d7ccd(
+                nibble_table.internal_op_arrow_const_e867b().op_arrow() as *mut PrimitiveArrayBase_ByteArray_u8,
             ) as *mut rt::c_void,
             0i32,
-            *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(
-                &raw const (*nibble_table.op_arrow().op_arrow()).base.base,
+            *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
+                nibble_table.internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
             )) as usize,
         );
     }
-    let range_1: *mut ZoneList_CharacterRange = ranges;
-    for r in rt::each(ZoneList_CharacterRange::begin(range_1), ZoneList_CharacterRange::end(range_1)) {
-        let lo: u32 = (*r).from();
-        let hi: u32 = (*r).to().min(BuildBitTableForClassPrefix_kMaxChar);
+    for r in rt::each(ZoneList::<CharacterRange>::begin(ranges), ZoneList::<CharacterRange>::end(ranges)) {
+        let lo = (*r).from();
+        let hi = (*r).to().min(BuildBitTableForClassPrefix_kMaxChar);
         // lo > hi means lo > kMaxChar; ranges are canonicalized ascending, so every
         // later range starts even higher. Nothing more can be set.
         if lo > hi {
@@ -6108,22 +6149,22 @@ pub unsafe fn BuildBitTableForClassPrefix(
         }
         let mut c = lo;
         while c <= hi {
-            let idx = (c & BuildBitTableForClassPrefix_kMask as u32) as i32;
+            let idx = c as i32 & BuildBitTableForClassPrefix_kMask;
             PrimitiveArrayBase_ByteArray_u8::set(
-                table.op_arrow().op_arrow() as *mut PrimitiveArrayBase_ByteArray_u8,
+                table.internal_op_arrow_const_e867b().op_arrow() as *mut PrimitiveArrayBase_ByteArray_u8,
                 idx,
                 1,
             );
             if fill_nibble {
-                let lo_nibble: i32 = idx & 0x0f;
-                let hi_nibble: i32 = (idx >> 4) & 7;
-                let mut row = PrimitiveArrayBase_ByteArray_u8::get(
-                    nibble_table.op_arrow().op_arrow() as *const PrimitiveArrayBase_ByteArray_u8,
+                let lo_nibble = idx & 0x0f;
+                let hi_nibble = (idx >> 4) & 7;
+                let mut row = PrimitiveArrayBase_ByteArray_u8::internal_get_i32_const_ed5bf(
+                    nibble_table.internal_op_arrow_const_e867b().op_arrow() as *const PrimitiveArrayBase_ByteArray_u8,
                     lo_nibble,
                 ) as i32;
                 row |= 1i32.wrapping_shl(hi_nibble as u32);
                 PrimitiveArrayBase_ByteArray_u8::set(
-                    nibble_table.op_arrow().op_arrow() as *mut PrimitiveArrayBase_ByteArray_u8,
+                    nibble_table.internal_op_arrow_const_e867b().op_arrow() as *mut PrimitiveArrayBase_ByteArray_u8,
                     lo_nibble,
                     row as u8,
                 );
@@ -6147,22 +6188,19 @@ pub const BuildBitTableForClassPrefix_kMask: i32 = RegExpMacroAssembler::kTableM
 
 pub const BuildBitTableForClassPrefix_kSize: i32 = RegExpMacroAssembler::kTableSize;
 
-pub const BuildBitTableForClassPrefix_kBitsPerByte: i32 = 8;
-
 // Collects up to two code units <= max_char from the canonical (ascending)
 // range list `ranges` into `chars`, in order. Returns the number collected (0,
 // 1, or 2), or kCharSetTooLarge if a third such unit exists, in which case no
 // single SkipUntil* op covers the set.
 pub const kCharSetTooLarge: i32 = -1;
 
-pub unsafe fn CollectSmallCharSet(ranges: *const ZoneList_CharacterRange, max_char: u32, chars: *mut u32) -> i32 {
+pub unsafe fn CollectSmallCharSet(ranges: *const ZoneList<CharacterRange>, max_char: u32, chars: *mut u32) -> i32 {
     let mut count: i32 = 0;
-    let range_1: *const ZoneList_CharacterRange = ranges;
-    for r in rt::each(ZoneList_CharacterRange::begin_const(range_1), ZoneList_CharacterRange::end_const(range_1)) {
+    for r in rt::each(ZoneList::<CharacterRange>::begin_const(ranges), ZoneList::<CharacterRange>::end_const(ranges)) {
         if (*r).from() > max_char {
             break;
         }
-        let mut c: u32 = (*r).from();
+        let mut c = (*r).from();
         while c <= (*r).to().min(max_char) {
             if count == 2 {
                 return kCharSetTooLarge;
@@ -6205,9 +6243,9 @@ pub unsafe fn EmitSkipUntilSmallCharSet(
         );
         return;
     }
-    let exor: u32 = *chars.add(0) ^ *chars.add(1);
+    let exor = *chars.add(0) ^ *chars.add(1);
     if (exor & exor.wrapping_sub(1)) == 0 {
-        let mask: u32 = CharMask(one_byte) ^ exor;
+        let mask = CharMask(one_byte) ^ exor;
         ((**(masm as *const *const RegExpMacroAssembler_vtable)).SkipUntilCharAnd)(
             masm,
             cp_offset,
@@ -6276,18 +6314,21 @@ impl ChoiceNode {
         // width-aware LoadCurrentCharacter, and the SIMD lowerings compare
         // char_size()-wide lanes.
         let body_text: *mut TextNode = ((**(body as *const *const Node_vtable)).AsTextNode)(body);
-        let class_led: bool = !body_text.is_null()
+        let class_led = !body_text.is_null()
             && !TextNode::read_backward(body_text)
-            && !ZoneList_TextElement::is_empty(TextNode::elements(body_text))
-            && (*ZoneList_TextElement::at(TextNode::elements(body_text), 0)).text_type() == TextElement::CLASS_RANGES;
+            && !ZoneList::<TextElement>::is_empty(TextNode::elements(body_text))
+            && (*ZoneList::<TextElement>::at(TextNode::elements(body_text), 0)).text_type()
+                == TextElement::CLASS_RANGES;
         if class_led {
-            let cr: *mut ClassRanges = (*ZoneList_TextElement::at(TextNode::elements(body_text), 0)).class_ranges();
+            let cr = (*ZoneList::<TextElement>::at(TextNode::elements(body_text), 0)).class_ranges();
             if !ClassRanges::is_negated(cr) {
                 // Work on a copy; Canonicalize mutates, and the ranges are shared with
                 // the AST.
-                let ranges =
-                    Zone::New_d63c(Node::zone(this as *const Node), &mut 2, &mut Node::zone(this as *const Node));
-                ZoneList_CharacterRange::AddAll_ZoneList_CharacterRange_ref(
+                let ranges = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(
+                    Node::zone(this as *const Node),
+                    ZoneList::<CharacterRange>::new_i32(2, Node::zone(this as *const Node)),
+                );
+                ZoneList::<CharacterRange>::AddAll_ZoneList_CharacterRange_ref(
                     ranges,
                     ClassRanges::ranges(cr, Node::zone(this as *const Node)),
                     Node::zone(this as *const Node),
@@ -6320,7 +6361,7 @@ impl ChoiceNode {
         // skip would wrongly jump over them; require EatsAtLeast >= 1. Within that,
         // the check never skips a real match; false positives are filtered by the
         // body re-check at `cont`.
-        let kPossiblyAtStart: bool = false;
+        let kPossiblyAtStart = false;
         if Node::EatsAtLeast(body, kPossiblyAtStart) >= 1 {
             rt::local!(qc, QuickCheckDetails);
             QuickCheckDetails::ctor(qc, 1);
@@ -6334,8 +6375,8 @@ impl ChoiceNode {
             );
             if !QuickCheckDetails::cannot_match(qc) && QuickCheckDetails::Rationalize(qc, one_byte) {
                 let char_mask = CharMask(one_byte);
-                let mask: u32 = QuickCheckDetails::mask(qc) & char_mask;
-                let value: u32 = QuickCheckDetails::value(qc) & char_mask;
+                let mask = QuickCheckDetails::mask(qc) & char_mask;
+                let value = QuickCheckDetails::value(qc) & char_mask;
                 if mask != 0 {
                     if mask == char_mask {
                         ((**(masm as *const *const RegExpMacroAssembler_vtable)).SkipUntilChar)(
@@ -6371,9 +6412,9 @@ impl ChoiceNode {
         if !one_byte || !class_led {
             return;
         }
-        let cr: *mut ClassRanges = (*ZoneList_TextElement::at(TextNode::elements(body_text), 0)).class_ranges();
-        let mut table = Handle_ByteArray::new();
-        let mut nibble_table = Handle_ByteArray::new();
+        let cr = (*ZoneList::<TextElement>::at(TextNode::elements(body_text), 0)).class_ranges();
+        let mut table = Handle::<ByteArray>::new();
+        let mut nibble_table = Handle::<ByteArray>::new();
         if !BuildBitTableForClassPrefix(
             cr,
             one_byte,
@@ -6418,7 +6459,7 @@ impl ChoiceNode {
         // alternation (e.g. /<script|<style|<link/ -> '<' then (script|style|link)).
         // The window covers the prefix and the three alternatives' heads.
         let body = FindBodyNodeUnderOneWrapper(
-            (*ZoneList_GuardedAlternative::at((*this).alternatives_, 0)).node(),
+            (*ZoneList::<GuardedAlternative>::at((*this).alternatives_, 0)).node(),
             std::ptr::null_mut::<*mut ActionNode>(),
         );
         let prefix: *mut TextNode = if !body.is_null() {
@@ -6438,18 +6479,17 @@ impl ChoiceNode {
         {
             return false;
         }
-        if ZoneList_GuardedAlternative::length(Self::alternatives(choice))
+        if ZoneList::<GuardedAlternative>::length(Self::alternatives(choice))
             != ChoiceNode_EmitOneOfMasked3Search_kNumAlternatives
         {
             return false;
         }
         for i in 0..ChoiceNode_EmitOneOfMasked3Search_kNumAlternatives {
-            let guards: *const ZoneList_Guard_ptr =
-                (*ZoneList_GuardedAlternative::at(Self::alternatives(choice), i)).guards();
-            if !guards.is_null() && ZoneList_Guard_ptr::length(guards) != 0 {
+            let guards = (*ZoneList::<GuardedAlternative>::at(Self::alternatives(choice), i)).guards();
+            if !guards.is_null() && ZoneList::<*mut Guard>::length(guards) != 0 {
                 return false;
             }
-            let this_2 = (*ZoneList_GuardedAlternative::at(Self::alternatives(choice), i)).node();
+            let this_2 = (*ZoneList::<GuardedAlternative>::at(Self::alternatives(choice), i)).node();
             let alt: *mut TextNode = ((**(this_2 as *const *const Node_vtable)).AsTextNode)(this_2);
             if alt.is_null() || TextNode::read_backward(alt) {
                 return false;
@@ -6464,8 +6504,8 @@ impl ChoiceNode {
         // bc0: the leading scan over BM's most discriminating lookahead position.
         let mut scan_offset: i32 = 0;
         let mut advance_by: i32 = 0;
-        let mut table = Handle_ByteArray::new();
-        let mut nibble_table = Handle_ByteArray::new();
+        let mut table = Handle::<ByteArray>::new();
+        let mut nibble_table = Handle::<ByteArray>::new();
         if !BoyerMooreLookahead::BuildSkipTable(
             bm,
             Compiler::macro_assembler(compiler),
@@ -6481,7 +6521,7 @@ impl ChoiceNode {
         // makes these a prefilter only -- EmitChoices does the real, priority-correct
         // match at a surviving candidate -- so loose over-approximations stay
         // correct.
-        let kPossiblyAtStart: bool = false;
+        let kPossiblyAtStart = false;
         rt::local!(combined, QuickCheckDetails);
         QuickCheckDetails::ctor(combined, ChoiceNode_EmitOneOfMasked3Search_kSkipChars);
         TextNode::GetQuickCheckDetails(
@@ -6509,7 +6549,7 @@ impl ChoiceNode {
             ChoiceNode_EmitOneOfMasked3Search_kSkipChars,
         );
         for i in 0..ChoiceNode_EmitOneOfMasked3Search_kNumAlternatives {
-            let this_3 = (*ZoneList_GuardedAlternative::at(Self::alternatives(choice), i)).node();
+            let this_3 = (*ZoneList::<GuardedAlternative>::at(Self::alternatives(choice), i)).node();
             ((**(this_3 as *const *const Node_vtable)).GetQuickCheckDetails)(
                 this_3,
                 (alt_qc as *mut QuickCheckDetails).offset(i as isize),
@@ -6530,7 +6570,7 @@ impl ChoiceNode {
         }
         let masm = Compiler::macro_assembler(compiler);
         let mut cont = Label::new();
-        let bounds: i32 = BoyerMooreLookahead::length(bm).wrapping_sub(1);
+        let bounds = BoyerMooreLookahead::length(bm).wrapping_sub(1);
         let mut args = RegExpMacroAssembler_SkipUntilOneOfMasked3Args::new();
         args.bc0_cp_offset = scan_offset;
         args.bc0_advance_by = advance_by;
@@ -6603,8 +6643,8 @@ impl ChoiceNode {
         }
         // The body is alternative 0 (alternative 1 is the continuation). Counted
         // quantifiers carry guards that need per-iteration bookkeeping.
-        let body_alt = *ZoneList_GuardedAlternative::at((*this).alternatives_, 0);
-        if !body_alt.guards().is_null() && ZoneList_Guard_ptr::length(body_alt.guards()) != 0 {
+        let body_alt = *ZoneList::<GuardedAlternative>::at((*this).alternatives_, 0);
+        if !body_alt.guards().is_null() && ZoneList::<*mut Guard>::length(body_alt.guards()) != 0 {
             return false;
         }
         // Body must be a single character class, so "matches the body" is "in the
@@ -6614,10 +6654,10 @@ impl ChoiceNode {
         if body.is_null() || TextNode::read_backward(body) {
             return false;
         }
-        if ZoneList_TextElement::length(TextNode::elements(body)) != 1 {
+        if ZoneList::<TextElement>::length(TextNode::elements(body)) != 1 {
             return false;
         }
-        let el = *ZoneList_TextElement::at(TextNode::elements(body), 0);
+        let el = *ZoneList::<TextElement>::at(TextNode::elements(body), 0);
         if el.text_type() != TextElement::CLASS_RANGES {
             return false;
         }
@@ -6627,7 +6667,7 @@ impl ChoiceNode {
         if text_length != 1 {
             return false;
         }
-        let cr: *mut ClassRanges = el.class_ranges();
+        let cr = el.class_ranges();
         // The loop ends on the first char the body does not match, so the exit set is
         // the complement of [B]'s match set. A class stores positive ranges plus a
         // negate flag, so the complement is:
@@ -6635,16 +6675,21 @@ impl ChoiceNode {
         //   [^c...] (negated):  body matches the rest    -> exit = ranges
         // Work on a copy; Canonicalize/Negate mutate, and the ranges are shared with
         // the AST.
-        let mut exit_set =
-            Zone::New_d63c(Node::zone(this as *const Node), &mut 2, &mut Node::zone(this as *const Node));
-        ZoneList_CharacterRange::AddAll_ZoneList_CharacterRange_ref(
+        let mut exit_set = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(
+            Node::zone(this as *const Node),
+            ZoneList::<CharacterRange>::new_i32(2, Node::zone(this as *const Node)),
+        );
+        ZoneList::<CharacterRange>::AddAll_ZoneList_CharacterRange_ref(
             exit_set,
             ClassRanges::ranges(cr, Node::zone(this as *const Node)),
             Node::zone(this as *const Node),
         );
         CharacterRange::Canonicalize(exit_set);
         if !ClassRanges::is_negated(cr) {
-            let negated = Zone::New_d63c(Node::zone(this as *const Node), &mut 2, &mut Node::zone(this as *const Node));
+            let negated = Zone::internal_New_T_102_41a51::<ZoneList<CharacterRange>>(
+                Node::zone(this as *const Node),
+                ZoneList::<CharacterRange>::new_i32(2, Node::zone(this as *const Node)),
+            );
             CharacterRange::Negate(exit_set, negated, Node::zone(this as *const Node));
             exit_set = negated;
         }
@@ -6706,31 +6751,31 @@ impl ChoiceNode {
         alt_gens: *mut AlternativeGenerationList,
         trace: *mut Trace,
         preload: *mut PreloadState,
-    ) -> optional_EmitResult {
+    ) -> __Cr_optional_15d95<EmitResult> {
         if !(*v8_flags.p()).regexp_masked_dispatch.to_bool() {
-            return optional_EmitResult::new(nullopt);
+            return __Cr_optional_15d95::<EmitResult>::__Cr_new_nullopt_t_7c9c5(nullopt);
         }
         if !((**(this as *const *const Node_vtable)).AsLoopChoiceNode)(this as *mut Node).is_null() {
-            return optional_EmitResult::new(nullopt);
+            return __Cr_optional_15d95::<EmitResult>::__Cr_new_nullopt_t_7c9c5(nullopt);
         }
-        let choice_count = ZoneList_GuardedAlternative::length((*this).alternatives_);
+        let choice_count = ZoneList::<GuardedAlternative>::length((*this).alternatives_);
         if choice_count < ChoiceNode_TryEmitMaskedValueDispatch_kMinAlternatives {
-            return optional_EmitResult::new(nullopt);
+            return __Cr_optional_15d95::<EmitResult>::__Cr_new_nullopt_t_7c9c5(nullopt);
         }
         let assembler = Compiler::macro_assembler(compiler);
         let preload_characters = (*preload).preload_characters_;
         if preload_characters == 0 {
-            return optional_EmitResult::new(nullopt);
+            return __Cr_optional_15d95::<EmitResult>::__Cr_new_nullopt_t_7c9c5(nullopt);
         }
         if preload_characters != 1 && !RegExpMacroAssembler::CanReadUnaligned(assembler) {
-            return optional_EmitResult::new(nullopt);
+            return __Cr_optional_15d95::<EmitResult>::__Cr_new_nullopt_t_7c9c5(nullopt);
         }
-        let not_at_start: bool = Trace::at_start(trace) == Trace::FALSE_VALUE;
+        let not_at_start = Trace::at_start(trace) == Trace::FALSE_VALUE;
         // The bounds check below covers EatsAtLeast characters, so a failing
         // check rules out every alternative (see also Node::EmitQuickCheck).
         let eats_at_least = Node::EatsAtLeast(this as *mut Node, not_at_start) as i32;
         if eats_at_least < preload_characters {
-            return optional_EmitResult::new(nullopt);
+            return __Cr_optional_15d95::<EmitResult>::__Cr_new_nullopt_t_7c9c5(nullopt);
         }
         // Compute one rationalized (mask, value) per alternative and require a
         // common mask.  The masks and values returned by Rationalize are already
@@ -6739,16 +6784,16 @@ impl ChoiceNode {
         // emitted operations would.
         let mut common_mask: u32 = 0;
         rt::local!(values, SmallVector_u32_16);
-        SmallVector_u32_16::ctor(values);
+        SmallVector_u32_16::ctor::<{ base_kInlineSize_d7631 }>(values);
         let _values = rt::guard(values);
         for i in 0..choice_count {
-            let alternative = *ZoneList_GuardedAlternative::at((*this).alternatives_, i);
-            if !alternative.guards().is_null() && ZoneList_Guard_ptr::length(alternative.guards()) != 0 {
-                return optional_EmitResult::new(nullopt);
+            let alternative = *ZoneList::<GuardedAlternative>::at((*this).alternatives_, i);
+            if !alternative.guards().is_null() && ZoneList::<*mut Guard>::length(alternative.guards()) != 0 {
+                return __Cr_optional_15d95::<EmitResult>::__Cr_new_nullopt_t_7c9c5(nullopt);
             }
             let alt_gen = AlternativeGenerationList::at(alt_gens, i);
             QuickCheckDetails::set_characters(&raw mut (*alt_gen).quick_check_details, preload_characters);
-            let details: *mut QuickCheckDetails = &raw mut (*alt_gen).quick_check_details;
+            let details = &raw mut (*alt_gen).quick_check_details;
             let this_1 = alternative.node();
             ((**(this_1 as *const *const Node_vtable)).GetQuickCheckDetails)(
                 this_1,
@@ -6759,20 +6804,20 @@ impl ChoiceNode {
                 Node::kRecursionBudget,
             );
             if QuickCheckDetails::cannot_match(details) {
-                return optional_EmitResult::new(nullopt);
+                return __Cr_optional_15d95::<EmitResult>::__Cr_new_nullopt_t_7c9c5(nullopt);
             }
             if !QuickCheckDetails::Rationalize(details, Compiler::one_byte(compiler)) {
-                return optional_EmitResult::new(nullopt);
+                return __Cr_optional_15d95::<EmitResult>::__Cr_new_nullopt_t_7c9c5(nullopt);
             }
             if i == 0 {
                 common_mask = QuickCheckDetails::mask(details);
             } else if QuickCheckDetails::mask(details) != common_mask {
-                return optional_EmitResult::new(nullopt);
+                return __Cr_optional_15d95::<EmitResult>::__Cr_new_nullopt_t_7c9c5(nullopt);
             }
             SmallVector_u32_16::push_back(values, QuickCheckDetails::value(details));
         }
         if common_mask == 0 {
-            return optional_EmitResult::new(nullopt);
+            return __Cr_optional_15d95::<EmitResult>::__Cr_new_nullopt_t_7c9c5(nullopt);
         }
         // Group alternatives by value, preserving the order of first occurrence
         // (and, within a group, alternative order).  Alternatives sharing a value
@@ -6780,11 +6825,11 @@ impl ChoiceNode {
         // value did, so skipping them is priority-safe.
         // The distinct masked values, in first-occurrence order; one group per entry.
         rt::local!(group_values, SmallVector_u32_16);
-        SmallVector_u32_16::ctor(group_values);
+        SmallVector_u32_16::ctor::<{ base_kInlineSize_d7631 }>(group_values);
         let _group_values = rt::guard(group_values);
         // Per alternative, the index into |group_values| of its value's group.
         rt::local!(group_of_alt, SmallVector_i32_16);
-        SmallVector_i32_16::ctor(group_of_alt);
+        SmallVector_i32_16::ctor::<{ base_kInlineSize_d7631 }>(group_of_alt);
         let _group_of_alt = rt::guard(group_of_alt);
         for i in 0..choice_count {
             let value = *SmallVector_u32_16::op_index(values, i as usize);
@@ -6803,7 +6848,7 @@ impl ChoiceNode {
         }
         let group_count = SmallVector_u32_16::size(group_values) as i32;
         if group_count < ChoiceNode_TryEmitMaskedValueDispatch_kMinGroups {
-            return optional_EmitResult::new(nullopt);
+            return __Cr_optional_15d95::<EmitResult>::__Cr_new_nullopt_t_7c9c5(nullopt);
         }
         let floating =
             FloatingAlternatives::new((*this).alternatives_, Trace::parked_grant(trace) != parked_grant::kNone);
@@ -6824,10 +6869,13 @@ impl ChoiceNode {
         // means no alternative can match.
         // Label is not copyable and, on some architectures, not movable, so store
         // pointers to zone-allocated labels rather than labels by value.
-        let mut group_labels = ZoneVector_Label_ptr::new(group_count as usize, Node::zone(this as *const Node));
+        let mut group_labels = ZoneVector::<*mut Label>::internal_new_usize_Zone_ptr_b8ab7(
+            group_count as usize,
+            Node::zone(this as *const Node),
+        );
         for g in 0..group_count {
-            *ZoneVector_Label_ptr::op_index(&raw mut group_labels, g as usize) =
-                Zone::New_Label(Node::zone(this as *const Node));
+            *ZoneVector::<*mut Label>::op_index(&raw mut group_labels, g as usize) =
+                Zone::internal_New_T_102_41a51::<Label>(Node::zone(this as *const Node), Label::new());
         }
         // Bits the preload can produce (mirrors Node::EmitQuickCheck's masking).
         let load_mask: u32 = if preload_characters == 1 {
@@ -6874,18 +6922,18 @@ impl ChoiceNode {
         // Zone-allocated for the error path: body emission below can bail out
         // before the table data referencing this label is emitted.
         let table_label: *mut Label = if table_bits > 0 {
-            Zone::New_Label(Node::zone(this as *const Node))
+            Zone::internal_New_T_102_41a51::<Label>(Node::zone(this as *const Node), Label::new())
         } else {
             std::ptr::null_mut::<Label>()
         };
         rt::local!(table, SmallVector_Label_ptr_64);
-        SmallVector_Label_ptr_64::ctor(table);
+        SmallVector_Label_ptr_64::ctor::<{ base_kInlineSize_092cb }>(table);
         let _table = rt::guard(table);
         let mut no_group = Label::new();
         if table_bits > 0 {
             let table_size: i32 = 1i32.wrapping_shl(table_bits as u32);
             let index_mask = table_size.wrapping_sub(1) as u32;
-            let span_mask: u32 = index_mask.wrapping_shl(table_shift as u32);
+            let span_mask = index_mask.wrapping_shl(table_shift as u32);
             // known_mask/known_value hold the bits, and their values, that a prior
             // quick check on this path already proved.
             let mut known_mask: u32 = 0;
@@ -6907,7 +6955,7 @@ impl ChoiceNode {
             // we would test: known_mask picks the proven bits, and clearing where
             // known_value disagrees with group_values[0] leaves only the redundant
             // ones, which are removed from pre_mask.
-            let mut pre_mask: u32 = common_mask & !span_mask;
+            let mut pre_mask = common_mask & !span_mask;
             pre_mask &= !(known_mask & !(known_value ^ *SmallVector_u32_16::op_index(group_values, 0)));
             if pre_mask != 0 {
                 ((**(assembler as *const *const RegExpMacroAssembler_vtable)).CheckNotCharacterAfterAnd)(
@@ -6920,14 +6968,14 @@ impl ChoiceNode {
             // Within the window, the masked bits select the group; the remaining
             // (free) bits are unconstrained, so a group occupies every index formed
             // by its masked bits OR any combination of the free bits.
-            let masked_index_bits: u32 = common_mask.wrapping_shr(table_shift as u32) & index_mask;
-            let free_bits: u32 = index_mask & !masked_index_bits;
+            let masked_index_bits = common_mask.wrapping_shr(table_shift as u32) & index_mask;
+            let free_bits = index_mask & !masked_index_bits;
             SmallVector_Label_ptr_64::resize_no_init(table, table_size as usize);
             for idx in 0..table_size {
                 *SmallVector_Label_ptr_64::op_index(table, idx as usize) = &raw mut no_group;
             }
             for g in 0..group_count {
-                let group_bits: u32 = (*SmallVector_u32_16::op_index(group_values, g as usize))
+                let group_bits = (*SmallVector_u32_16::op_index(group_values, g as usize))
                     .wrapping_shr(table_shift as u32)
                     & masked_index_bits;
                 // Enumerate the submasks of free_bits (including 0) to visit only this
@@ -6935,7 +6983,7 @@ impl ChoiceNode {
                 let mut sub = free_bits;
                 loop {
                     *SmallVector_Label_ptr_64::op_index(table, (group_bits | sub) as usize) =
-                        *ZoneVector_Label_ptr::op_index(&raw mut group_labels, g as usize);
+                        *ZoneVector::<*mut Label>::op_index(&raw mut group_labels, g as usize);
                     if sub == 0 {
                         break;
                     }
@@ -6954,20 +7002,20 @@ impl ChoiceNode {
         } else {
             // If the mask already covers every bit the load can produce, the AND is
             // a no-op and a plain character compare suffices.
-            let need_mask: bool = (common_mask & load_mask) != load_mask;
+            let need_mask = (common_mask & load_mask) != load_mask;
             for g in 0..group_count {
                 if need_mask {
                     ((**(assembler as *const *const RegExpMacroAssembler_vtable)).CheckCharacterAfterAnd)(
                         assembler,
                         *SmallVector_u32_16::op_index(group_values, g as usize),
                         common_mask,
-                        *ZoneVector_Label_ptr::op_index(&raw mut group_labels, g as usize),
+                        *ZoneVector::<*mut Label>::op_index(&raw mut group_labels, g as usize),
                     );
                 } else {
                     ((**(assembler as *const *const RegExpMacroAssembler_vtable)).CheckCharacter)(
                         assembler,
                         *SmallVector_u32_16::op_index(group_values, g as usize),
-                        *ZoneVector_Label_ptr::op_index(&raw mut group_labels, g as usize),
+                        *ZoneVector::<*mut Label>::op_index(&raw mut group_labels, g as usize),
                     );
                 }
             }
@@ -6979,10 +7027,13 @@ impl ChoiceNode {
         // last alternative of the linear chain (keeping the outer trace's
         // backtrack and any parked grant).
         let new_flush_budget: i32 = rt::div(Trace::flush_budget(trace), choice_count);
-        let mut chain_labels = ZoneVector_Label_ptr::new(choice_count as usize, Node::zone(this as *const Node));
+        let mut chain_labels = ZoneVector::<*mut Label>::internal_new_usize_Zone_ptr_b8ab7(
+            choice_count as usize,
+            Node::zone(this as *const Node),
+        );
         for i in 0..choice_count {
-            *ZoneVector_Label_ptr::op_index(&raw mut chain_labels, i as usize) =
-                Zone::New_Label(Node::zone(this as *const Node));
+            *ZoneVector::<*mut Label>::op_index(&raw mut chain_labels, i as usize) =
+                Zone::internal_New_T_102_41a51::<Label>(Node::zone(this as *const Node), Label::new());
         }
         for g in 0..group_count {
             // The table path reaches the group bodies through an indirect jump, so
@@ -6991,16 +7042,16 @@ impl ChoiceNode {
             if table_bits > 0 {
                 ((**(assembler as *const *const RegExpMacroAssembler_vtable)).BindJumpTarget)(
                     assembler,
-                    *ZoneVector_Label_ptr::op_index(&raw mut group_labels, g as usize),
+                    *ZoneVector::<*mut Label>::op_index(&raw mut group_labels, g as usize),
                 );
             } else {
                 ((**(assembler as *const *const RegExpMacroAssembler_vtable)).Bind)(
                     assembler,
-                    *ZoneVector_Label_ptr::op_index(&raw mut group_labels, g as usize),
+                    *ZoneVector::<*mut Label>::op_index(&raw mut group_labels, g as usize),
                 );
             }
             let mut last_in_group: i32 = -1;
-            let mut i: i32 = choice_count.wrapping_sub(1);
+            let mut i = choice_count.wrapping_sub(1);
             while i >= 0 {
                 if *SmallVector_i32_16::op_index(group_of_alt, i as usize) == g {
                     last_in_group = i;
@@ -7030,22 +7081,22 @@ impl ChoiceNode {
                 if i != last_in_group {
                     Trace::set_backtrack(
                         &raw mut new_trace,
-                        *ZoneVector_Label_ptr::op_index(&raw mut chain_labels, i as usize),
+                        *ZoneVector::<*mut Label>::op_index(&raw mut chain_labels, i as usize),
                     );
                 }
                 if Trace::has_any_actions(&raw const new_trace) {
                     Trace::set_flush_budget(&raw mut new_trace, new_flush_budget);
                 }
-                let this_2 = (*ZoneList_GuardedAlternative::at((*this).alternatives_, i)).node();
+                let this_2 = (*ZoneList::<GuardedAlternative>::at((*this).alternatives_, i)).node();
                 let result: EmitResult =
                     ((**(this_2 as *const *const Node_vtable)).Emit)(this_2, compiler, &raw mut new_trace);
                 if result.IsError() {
-                    return optional_EmitResult::new_EmitResult_0(result);
+                    return __Cr_optional_15d95::<EmitResult>::__Cr_new_T_389_124fd(result);
                 }
                 if i != last_in_group {
                     ((**(assembler as *const *const RegExpMacroAssembler_vtable)).Bind)(
                         assembler,
-                        *ZoneVector_Label_ptr::op_index(&raw mut chain_labels, i as usize),
+                        *ZoneVector::<*mut Label>::op_index(&raw mut chain_labels, i as usize),
                     );
                     // The intra-group retry re-reads the preloaded word, which the
                     // failed alternative may have invalidated via nested emission;
@@ -7067,11 +7118,11 @@ impl ChoiceNode {
             ((**(assembler as *const *const RegExpMacroAssembler_vtable)).EmitTableSwitchTable)(
                 assembler,
                 table_label,
-                VectorOf_SmallVector_Label_ptr_64_ref(table).to_Vector_const_Label_ptr_Label_ptr(),
+                base_VectorOf_T_256_5c07f::<*mut Label, 64, 512>(table).to_Vector_const_Label_ptr_Label_ptr(),
             );
         }
         (*preload).preload_is_current_ = false;
-        optional_EmitResult::new_EmitResult_0(EmitResult::Success())
+        __Cr_optional_15d95::<EmitResult>::__Cr_new_T_389_124fd(EmitResult::Success())
     }
 }
 
@@ -7113,15 +7164,15 @@ impl ChoiceNode {
         Self::SetUpPreLoad(this, compiler, trace, preload);
         if first_choice == 0 {
             let mut dispatched = Self::TryEmitMaskedValueDispatch(this, compiler, alt_gens, trace, preload);
-            if dispatched.to_bool() {
-                return *optional_EmitResult::op_deref(&raw mut dispatched);
+            if dispatched.__Cr_to_bool_const_b2e93() {
+                return *__Cr_optional_15d95::<EmitResult>::__Cr_op_deref_67575(&raw mut dispatched);
             }
         }
         // For now we just call all choices one after the other.  The idea ultimately
         // is to use the Dispatch table to try only the relevant ones.
-        let choice_count = ZoneList_GuardedAlternative::length((*this).alternatives_);
+        let choice_count = ZoneList::<GuardedAlternative>::length((*this).alternatives_);
         let new_flush_budget: i32 = rt::div(Trace::flush_budget(trace), choice_count);
-        let quick_check_flags: bool =
+        let quick_check_flags =
             (*v8_flags.p()).regexp_optimization.to_bool() && (*v8_flags.p()).regexp_quick_check.to_bool();
         // Landing stub for parked loop-exit backtracks from the body's inline
         // emission; see its use below and the binding after the loop.
@@ -7130,13 +7181,13 @@ impl ChoiceNode {
         let floating =
             FloatingAlternatives::new((*this).alternatives_, Trace::parked_grant(trace) != parked_grant::kNone);
         for i in first_choice..choice_count {
-            let is_last: bool = i == choice_count.wrapping_sub(1);
-            let fall_through_on_failure: bool = !is_last;
-            let alternative = *ZoneList_GuardedAlternative::at((*this).alternatives_, i);
+            let is_last = i == choice_count.wrapping_sub(1);
+            let fall_through_on_failure = !is_last;
+            let alternative = *ZoneList::<GuardedAlternative>::at((*this).alternatives_, i);
             let alt_gen = AlternativeGenerationList::at(alt_gens, i);
             QuickCheckDetails::set_characters(&raw mut (*alt_gen).quick_check_details, (*preload).preload_characters_);
-            let guards: *const ZoneList_Guard_ptr = alternative.guards();
-            let guard_count: i32 = if guards.is_null() { 0 } else { ZoneList_Guard_ptr::length(guards) };
+            let guards = alternative.guards();
+            let guard_count: i32 = if guards.is_null() { 0 } else { ZoneList::<*mut Guard>::length(guards) };
             let mut new_trace = Trace::new_Trace_ref(trace);
             if floating.HasSibling(i) {
                 Trace::reset_parked_grant(&raw mut new_trace);
@@ -7164,7 +7215,7 @@ impl ChoiceNode {
                 }
             }
             (*alt_gen).expects_preload = (*preload).preload_is_current_;
-            let mut generate_full_check_inline: bool = false;
+            let mut generate_full_check_inline = false;
             if quick_check_flags
                 && ((**(this as *const *const ChoiceNode_vtable)).try_to_emit_quick_check_for_alternative)(this, i == 0)
                 && Node::EmitQuickCheck(
@@ -7219,7 +7270,12 @@ impl ChoiceNode {
                     Trace::set_flush_budget(&raw mut new_trace, new_flush_budget);
                 }
                 for j in 0..guard_count {
-                    Self::GenerateGuard(this, macro_assembler, *ZoneList_Guard_ptr::at(guards, j), &raw mut new_trace);
+                    Self::GenerateGuard(
+                        this,
+                        macro_assembler,
+                        *ZoneList::<*mut Guard>::at(guards, j),
+                        &raw mut new_trace,
+                    );
                 }
                 let this_1 = alternative.node();
                 let r: EmitResult =
@@ -7301,8 +7357,8 @@ impl ChoiceNode {
         if (*this).not_at_start_ {
             Trace::set_at_start(&raw mut out_of_line_trace, Trace::FALSE_VALUE);
         }
-        let guards: *const ZoneList_Guard_ptr = alternative.guards();
-        let guard_count: i32 = if guards.is_null() { 0 } else { ZoneList_Guard_ptr::length(guards) };
+        let guards = alternative.guards();
+        let guard_count: i32 = if guards.is_null() { 0 } else { ZoneList::<*mut Guard>::length(guards) };
         let mut reload_current_char = NonAssertingLabel::new(compiler);
         let _reload_current_char = rt::guard(&raw mut reload_current_char);
         let mut parked_landing = NonAssertingLabel::new(compiler);
@@ -7323,7 +7379,12 @@ impl ChoiceNode {
             Trace::set_backtrack(&raw mut out_of_line_trace, &raw mut (*alt_gen).after as *mut Label);
         }
         for j in 0..guard_count {
-            Self::GenerateGuard(this, macro_assembler, *ZoneList_Guard_ptr::at(guards, j), &raw mut out_of_line_trace);
+            Self::GenerateGuard(
+                this,
+                macro_assembler,
+                *ZoneList::<*mut Guard>::at(guards, j),
+                &raw mut out_of_line_trace,
+            );
         }
         let this_1 = alternative.node();
         let r: EmitResult =
@@ -7454,7 +7515,7 @@ impl ActionNode {
                 let start_pos_reg = (*(*this).data_.u_empty_match_check()).start_register;
                 let mut stored_pos: i32 = 0;
                 let rep_reg = (*(*this).data_.u_empty_match_check()).repetition_register;
-                let has_minimum: bool = rep_reg != Compiler::kNoRegister;
+                let has_minimum = rep_reg != Compiler::kNoRegister;
                 let know_dist = Trace::GetStoredPosition(trace, start_pos_reg, &raw mut stored_pos);
                 if know_dist && !has_minimum && stored_pos == Trace::cp_offset(trace) {
                     // If we know we haven't advanced and there is no minimum we
@@ -7534,7 +7595,7 @@ impl ActionNode {
                     assembler,
                     &raw mut clear_registers_backtrack as *mut Label,
                 );
-                let clear_registers_to: i32 = clear_registers_from.wrapping_add(clear_register_count).wrapping_sub(1);
+                let clear_registers_to = clear_registers_from.wrapping_add(clear_register_count).wrapping_sub(1);
                 ((**(assembler as *const *const RegExpMacroAssembler_vtable)).ClearRegisters)(
                     assembler,
                     clear_registers_from,
@@ -7641,12 +7702,12 @@ impl BackReferenceNode {
 
 impl TextNode {
     pub unsafe fn CalculateOffsets(this: *mut Self) {
-        let element_count = ZoneList_TextElement::length(Self::elements(this));
+        let element_count = ZoneList::<TextElement>::length(Self::elements(this));
         // Set up the offsets of the elements relative to the start.  This is a fixed
         // quantity since a TextNode can only contain fixed-width things.
         let mut cp_offset: i32 = 0;
         for i in 0..element_count {
-            let elm: *mut TextElement = ZoneList_TextElement::at(Self::elements(this), i);
+            let elm = ZoneList::<TextElement>::at(Self::elements(this), i);
             TextElement::set_cp_offset(elm, cp_offset);
             cp_offset = cp_offset.wrapping_add(TextElement::length(elm));
         }
@@ -7696,7 +7757,7 @@ impl AssertionPropagator {
         // this node also, so it can pass it on.
         NodeInfo::AddFromFollowing(
             Node::info(that as *mut Node),
-            Node::info((*ZoneList_GuardedAlternative::at(ChoiceNode::alternatives(that), i)).node()),
+            Node::info((*ZoneList::<GuardedAlternative>::at(ChoiceNode::alternatives(that), i)).node()),
         );
     }
 
@@ -7797,7 +7858,7 @@ impl EatsAtLeastPropagator {
             if i == 0 { EatsAtLeastInfo::new_u8(255) } else { *Node::eats_at_least_info(that as *const Node) };
         EatsAtLeastInfo::SetMin(
             &raw mut eats_at_least,
-            Node::eats_at_least_info((*ZoneList_GuardedAlternative::at(ChoiceNode::alternatives(that), i)).node()),
+            Node::eats_at_least_info((*ZoneList::<GuardedAlternative>::at(ChoiceNode::alternatives(that), i)).node()),
         );
         Node::set_eats_at_least_info(that as *mut Node, eats_at_least);
     }
@@ -7980,11 +8041,11 @@ impl Analysis_5c6f {
     #[inline]
     pub unsafe fn VisitChoice(this: *mut Self, that: *mut ChoiceNode) {
         let mut i: i32 = 0;
-        while i < ZoneList_GuardedAlternative::length(ChoiceNode::alternatives(that)) {
+        while i < ZoneList::<GuardedAlternative>::length(ChoiceNode::alternatives(that)) {
             {
                 Self::EnsureAnalyzed(
                     this,
-                    (*ZoneList_GuardedAlternative::at(ChoiceNode::alternatives(that), i)).node(),
+                    (*ZoneList::<GuardedAlternative>::at(ChoiceNode::alternatives(that), i)).node(),
                 );
                 if Self::has_failed(this) {
                     return;
@@ -8091,11 +8152,11 @@ impl ChoiceNode {
         not_at_start: bool,
     ) {
         let alts = Self::alternatives(this);
-        budget = rt::div(budget.wrapping_sub(1), ZoneList_GuardedAlternative::length(alts));
+        budget = rt::div(budget.wrapping_sub(1), ZoneList::<GuardedAlternative>::length(alts));
         let mut i: i32 = 0;
-        while i < ZoneList_GuardedAlternative::length(alts) {
-            let alt: *mut GuardedAlternative = ZoneList_GuardedAlternative::at(alts, i);
-            if !(*alt).guards().is_null() && ZoneList_Guard_ptr::length((*alt).guards()) != 0 {
+        while i < ZoneList::<GuardedAlternative>::length(alts) {
+            let alt = ZoneList::<GuardedAlternative>::at(alts, i);
+            if !(*alt).guards().is_null() && ZoneList::<*mut Guard>::length((*alt).guards()) != 0 {
                 BoyerMooreLookahead::SetRest(bm, offset);
                 Node::SaveBMInfo(this as *mut Node, bm, not_at_start, offset);
                 return;
@@ -8126,16 +8187,16 @@ impl TextNode {
         let mut offset = initial_offset;
         let max_char = BoyerMooreLookahead::max_char(bm);
         let mut i: i32 = 0;
-        while i < ZoneList_TextElement::length(Self::elements(this)) {
+        while i < ZoneList::<TextElement>::length(Self::elements(this)) {
             if offset >= BoyerMooreLookahead::length(bm) {
                 if initial_offset == 0 {
                     Node::set_bm_info(this as *mut Node, not_at_start, bm);
                 }
                 return;
             }
-            let text = *ZoneList_TextElement::at(Self::elements(this), i);
+            let text = *ZoneList::<TextElement>::at(Self::elements(this), i);
             if text.text_type() == TextElement::ATOM {
-                let atom: *mut Atom = text.atom();
+                let atom = text.atom();
                 let mut j: i32 = 0;
                 while j < Atom::length(atom) {
                     if offset >= BoyerMooreLookahead::length(bm) {
@@ -8168,19 +8229,19 @@ impl TextNode {
                     offset = offset.wrapping_add(1);
                 }
             } else {
-                let class_ranges: *mut ClassRanges = text.class_ranges();
+                let class_ranges = text.class_ranges();
                 let ranges = ClassRanges::ranges(class_ranges, Node::zone(this as *const Node));
                 if ClassRanges::is_negated(class_ranges) {
                     BoyerMooreLookahead::SetAll(bm, offset);
                 } else {
                     let mut k: i32 = 0;
-                    while k < ZoneList_CharacterRange::length(ranges) {
+                    while k < ZoneList::<CharacterRange>::length(ranges) {
                         'next: {
-                            let range: *mut CharacterRange = ZoneList_CharacterRange::at(ranges, k);
+                            let range = ZoneList::<CharacterRange>::at(ranges, k);
                             if (*range).from() as i32 > max_char {
                                 break 'next;
                             }
-                            let to: i32 = max_char.min((*range).to() as i32);
+                            let to = max_char.min((*range).to() as i32);
                             BoyerMooreLookahead::SetInterval(
                                 bm,
                                 offset,
@@ -8231,26 +8292,26 @@ impl Compiler {
                 0,
                 Tree::kInfinity,
                 false,
-                Zone::New_ClassRanges_StandardCharacterSet(Self::zone(this), &mut standard_character_set::kEverything)
-                    as *mut Tree,
+                Zone::internal_New_T_102_41a51::<ClassRanges>(
+                    Self::zone(this),
+                    ClassRanges::new(standard_character_set::kEverything),
+                ) as *mut Tree,
                 this,
                 captured_body,
                 (*data).contains_anchor,
             );
             if (*data).contains_anchor {
-                let first_step_node = Zone::New_ChoiceNode_i32_Flags_Zone_ptr(
+                let first_step_node = Zone::internal_New_T_102_41a51::<ChoiceNode>(
                     Self::zone(this),
-                    &mut 2,
-                    &mut Self::flags(this),
-                    &mut Self::zone(this),
+                    ChoiceNode::new(2, Self::flags(this), Self::zone(this)),
                 );
                 ChoiceNode::AddAlternative(first_step_node, GuardedAlternative::new(captured_body));
                 // Use code point advancement in Unicode mode to avoid matching between
                 // surrogate halves.
                 let step = Tree::ToNode(
-                    Zone::New_ClassRanges_StandardCharacterSet(
+                    Zone::internal_New_T_102_41a51::<ClassRanges>(
                         Self::zone(this),
-                        &mut standard_character_set::kEverything,
+                        ClassRanges::new(standard_character_set::kEverything),
                     ) as *mut Tree,
                     this,
                     loop_node,
@@ -8357,7 +8418,7 @@ pub const kMaxLookaheadForBoyerMoore: u32 = 8;
 pub const kPatternTooShortForBoyerMoore: u32 = 2;
 
 #[inline]
-pub unsafe fn NeedsUnicodeCaseEquivalents(flags: Flags) -> bool {
+pub unsafe fn NeedsUnicodeCaseEquivalents(flags: Flags<i32, i32>) -> bool {
     // Both unicode (or unicode sets) and ignore_case flags are set. We need to
     // use ICU to find the closure over case equivalents.
     IsEitherUnicode(flags) && IsIgnoreCase(flags)
@@ -8371,7 +8432,7 @@ pub struct QuickCheckDetails {
     // How many characters do we have quick check information from.  This is
     // the same for all branches of a choice node.
     pub characters_: i32,
-    pub positions_: [QuickCheckDetails_Position; 4],
+    pub positions_: [QuickCheckDetails_Position; QuickCheckDetails::kMaxPositions as usize],
     // These values are the condensate of the above array after Rationalize().
     pub mask_: u32,
     pub value_: u32,
@@ -8483,6 +8544,8 @@ impl QuickCheckDetails {
 
     #[inline]
     pub unsafe fn set_value(this: *mut Self, value: u32) { (*this).value_ = value; }
+
+    pub const kMaxPositions: i32 = 4;
 }
 
 // Improve the speed that we scan for an initial point where a non-anchored
@@ -8517,9 +8580,7 @@ pub const kLatticeOut: ContainedInLattice = 2;
 pub const kLatticeUnknown: ContainedInLattice = 3;
 
 #[inline]
-pub unsafe fn Combine(a: ContainedInLattice, b: ContainedInLattice) -> ContainedInLattice {
-    (a as i32 | b as i32) as ContainedInLattice
-}
+pub unsafe fn Combine(a: ContainedInLattice, b: ContainedInLattice) -> ContainedInLattice { a | b }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -8531,7 +8592,7 @@ pub struct BoyerMoorePositionInfo {
 
 impl BoyerMoorePositionInfo {
     #[inline]
-    pub unsafe fn new() -> Self { Self { map_: bitset_128::new(), map_count_: 0, w_: kNotYet } }
+    pub unsafe fn new() -> Self { Self { map_: bitset_128::__Cr_new_00079(), map_count_: 0, w_: kNotYet } }
 
     pub const kMapSize: i32 = 128;
 
@@ -8561,7 +8622,7 @@ pub struct BoyerMooreLookahead {
     pub compiler_: *mut Compiler,
     // 0xff for Latin1, 0xffff for UTF-16.
     pub max_char_: i32,
-    pub bitmaps_: *mut ZoneList_BoyerMoorePositionInfo_ptr,
+    pub bitmaps_: *mut ZoneList<*mut BoyerMoorePositionInfo>,
     pub caches_node_info_: bool,
 }
 
@@ -8577,12 +8638,12 @@ impl BoyerMooreLookahead {
 
     #[inline]
     pub unsafe fn Count(this: *mut Self, map_number: i32) -> i32 {
-        BoyerMoorePositionInfo::map_count(*ZoneList_BoyerMoorePositionInfo_ptr::at((*this).bitmaps_, map_number))
+        BoyerMoorePositionInfo::map_count(*ZoneList::<*mut BoyerMoorePositionInfo>::at((*this).bitmaps_, map_number))
     }
 
     #[inline]
     pub unsafe fn at(this: *mut Self, i: i32) -> *mut BoyerMoorePositionInfo {
-        *ZoneList_BoyerMoorePositionInfo_ptr::at((*this).bitmaps_, i)
+        *ZoneList::<*mut BoyerMoorePositionInfo>::at((*this).bitmaps_, i)
     }
 
     #[inline]
@@ -8590,7 +8651,7 @@ impl BoyerMooreLookahead {
         if character > (*this).max_char_ {
             return;
         }
-        let info = *ZoneList_BoyerMoorePositionInfo_ptr::at((*this).bitmaps_, map_number);
+        let info = *ZoneList::<*mut BoyerMoorePositionInfo>::at((*this).bitmaps_, map_number);
         BoyerMoorePositionInfo::Set(info, character);
     }
 
@@ -8599,7 +8660,7 @@ impl BoyerMooreLookahead {
         if (*interval).from() > (*this).max_char_ {
             return;
         }
-        let info = *ZoneList_BoyerMoorePositionInfo_ptr::at((*this).bitmaps_, map_number);
+        let info = *ZoneList::<*mut BoyerMoorePositionInfo>::at((*this).bitmaps_, map_number);
         if (*interval).to() > (*this).max_char_ {
             BoyerMoorePositionInfo::SetInterval(info, &Interval::new_i32((*interval).from(), (*this).max_char_));
         } else {
@@ -8609,7 +8670,7 @@ impl BoyerMooreLookahead {
 
     #[inline]
     pub unsafe fn SetAll(this: *mut Self, map_number: i32) {
-        BoyerMoorePositionInfo::SetAll(*ZoneList_BoyerMoorePositionInfo_ptr::at((*this).bitmaps_, map_number));
+        BoyerMoorePositionInfo::SetAll(*ZoneList::<*mut BoyerMoorePositionInfo>::at((*this).bitmaps_, map_number));
     }
 
     #[inline]
@@ -8669,9 +8730,9 @@ impl Trace {
         Self {
             cp_offset_: 0,
             flush_budget_: 100,
-            flags_: BitField_TriBool_0_2::encode(Self::UNKNOWN)
-                | BitField_bool_2_1::encode(false)
-                | BitField_ParkedGrant_3_2::encode(parked_grant::kNone),
+            flags_: BitField_PromiseState_0_2::base_encode_T_ab1f7::<{ base_kShift_185f4 }>(Self::UNKNOWN)
+                | BitField_bool_2_1::base_encode_bool_2f93b::<{ base_kShift_e82a8 }>(false)
+                | BitField_ParkedGrant_3_2::base_encode_T_32665::<{ base_kShift_26d4c }>(parked_grant::kNone),
             action_: std::ptr::null_mut::<ActionNode>(),
             backtrack_: std::ptr::null_mut::<Label>(),
             special_loop_state_: std::ptr::null_mut::<SpecialLoopState>(),
@@ -8722,7 +8783,9 @@ impl Trace {
 
     // Does any trace in the chain have an action?
     #[inline]
-    pub unsafe fn has_any_actions(this: *const Self) -> bool { BitField_bool_2_1::decode((*this).flags_) }
+    pub unsafe fn has_any_actions(this: *const Self) -> bool {
+        BitField_bool_2_1::base_decode_u32_37bc9::<{ BitField_bool_2_1::base_kMask_79836 }>((*this).flags_)
+    }
 
     // Does this particular trace object have an action?
     #[inline]
@@ -8753,11 +8816,19 @@ impl Trace {
     }
 
     #[inline]
-    pub unsafe fn at_start(this: *const Self) -> Trace_TriBool { BitField_TriBool_0_2::decode((*this).flags_) }
+    pub unsafe fn at_start(this: *const Self) -> Trace_TriBool {
+        BitField_PromiseState_0_2::base_decode_u32_f0a0f::<
+            { BitField_PromiseState_0_2::base_kMask_697ef },
+            { base_kShift_185f4 },
+        >((*this).flags_)
+    }
 
     #[inline]
     pub unsafe fn set_at_start(this: *mut Self, at_start: Trace_TriBool) {
-        (*this).flags_ = BitField_TriBool_0_2::update((*this).flags_, at_start);
+        (*this).flags_ = BitField_PromiseState_0_2::base_update_u32_T_9f03b::<
+            { BitField_PromiseState_0_2::base_kMask_697ef },
+            { base_kShift_185f4 },
+        >((*this).flags_, at_start);
     }
 
     #[inline]
@@ -8776,7 +8847,12 @@ impl Trace {
     // additionally requires that no sibling can match at a skipped position
     // (see ChoiceNode::EmitChoices).
     #[inline]
-    pub unsafe fn parked_grant(this: *const Self) -> ParkedGrant { BitField_ParkedGrant_3_2::decode((*this).flags_) }
+    pub unsafe fn parked_grant(this: *const Self) -> ParkedGrant {
+        BitField_ParkedGrant_3_2::base_decode_u32_b9b77::<
+            { BitField_ParkedGrant_3_2::base_kMask_0a5a7 },
+            { base_kShift_26d4c },
+        >((*this).flags_)
+    }
 
     #[inline]
     pub unsafe fn special_loop_state(this: *const Self) -> *mut SpecialLoopState { (*this).special_loop_state_ }
@@ -8799,7 +8875,10 @@ impl Trace {
     // an alternative must do this.
     #[inline]
     pub unsafe fn reset_parked_grant(this: *mut Self) {
-        (*this).flags_ = BitField_ParkedGrant_3_2::update((*this).flags_, parked_grant::kNone);
+        (*this).flags_ = BitField_ParkedGrant_3_2::base_update_u32_T_a3d73::<
+            { BitField_ParkedGrant_3_2::base_kMask_0a5a7 },
+            { base_kShift_26d4c },
+        >((*this).flags_, parked_grant::kNone);
     }
 
     #[inline]
@@ -8812,7 +8891,10 @@ impl Trace {
 
     #[inline]
     pub unsafe fn set_parked_grant(this: *mut Self, grant: ParkedGrant) {
-        (*this).flags_ = BitField_ParkedGrant_3_2::update((*this).flags_, grant);
+        (*this).flags_ = BitField_ParkedGrant_3_2::base_update_u32_T_a3d73::<
+            { BitField_ParkedGrant_3_2::base_kMask_0a5a7 },
+            { base_kShift_26d4c },
+        >((*this).flags_, grant);
     }
 
     #[inline]
@@ -8949,7 +9031,7 @@ impl PreloadState {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FrequencyCollator {
-    pub frequencies_: [FrequencyCollator_CharacterFrequency; 128],
+    pub frequencies_: [FrequencyCollator_CharacterFrequency; RegExpMacroAssembler::kTableSize as usize],
     pub total_samples_: i32,
 }
 
@@ -8970,7 +9052,7 @@ impl FrequencyCollator {
 
     #[inline]
     pub unsafe fn CountCharacter(this: *mut Self, character: i32) {
-        let index: i32 = character & RegExpMacroAssembler::kTableMask;
+        let index = character & RegExpMacroAssembler::kTableMask;
         FrequencyCollator_CharacterFrequency::Increment(
             (&raw mut (*this).frequencies_ as *mut FrequencyCollator_CharacterFrequency).offset(index as isize),
         );
@@ -9024,9 +9106,9 @@ pub struct Compiler {
     pub next_register_: i32,
     pub unicode_lookaround_stack_register_: i32,
     pub unicode_lookaround_position_register_: i32,
-    pub work_list_: *mut ZoneVector_WorkItem,
+    pub work_list_: *mut ZoneVector<Compiler_WorkItem>,
     pub recursion_depth_: i32,
-    pub flags_: Flags,
+    pub flags_: Flags<i32, i32>,
     pub macro_assembler_: *mut RegExpMacroAssembler,
     pub one_byte_: bool,
     pub reg_exp_too_big_: bool,
@@ -9077,16 +9159,16 @@ impl Compiler {
 #[derive(Clone, Copy)]
 pub struct Compiler_CompilationResult {
     pub error: Error,
-    pub code: DirectHandle_Object,
+    pub code: DirectHandle<Object>,
     pub num_registers: i32,
 }
 
 impl Compiler_CompilationResult {
     #[inline]
-    pub unsafe fn new(err: Error) -> Self { Self { error: err, code: DirectHandle_Object::new(), num_registers: 0 } }
+    pub unsafe fn new(err: Error) -> Self { Self { error: err, code: DirectHandle::<Object>::new(), num_registers: 0 } }
 
     #[inline]
-    pub unsafe fn new_DirectHandle_Object(code: DirectHandle_Object, registers: i32) -> Self {
+    pub unsafe fn new_DirectHandle_Object(code: DirectHandle<Object>, registers: i32) -> Self {
         Self { error: error::kNone, code, num_registers: registers }
     }
 
@@ -9108,7 +9190,10 @@ impl Compiler {
     pub unsafe fn AddWork(this: *mut Self, node: *mut Node) {
         if !Node::on_work_list(node) && !(*Node::label(node)).is_bound() {
             Node::set_on_work_list(node, true);
-            ZoneVector_WorkItem::push_back((*this).work_list_, &mut Compiler_WorkItem { node });
+            ZoneVector::<Compiler_WorkItem>::internal_push_back_T_ed28d(
+                (*this).work_list_,
+                &mut Compiler_WorkItem { node },
+            );
         }
     }
 
@@ -9134,10 +9219,10 @@ impl Compiler {
     }
 
     #[inline]
-    pub unsafe fn flags(this: *const Self) -> Flags { (*this).flags_ }
+    pub unsafe fn flags(this: *const Self) -> Flags<i32, i32> { (*this).flags_ }
 
     #[inline]
-    pub unsafe fn set_flags(this: *mut Self, flags: Flags) { (*this).flags_ = flags; }
+    pub unsafe fn set_flags(this: *mut Self, flags: Flags<i32, i32>) { (*this).flags_ = flags; }
 
     #[inline]
     pub unsafe fn SetRegExpTooBig(this: *mut Self) { (*this).reg_exp_too_big_ = true; }
@@ -9221,10 +9306,10 @@ impl rt::Destroy for UnicodeRangeSplitter {
 impl UnicodeRangeSplitter {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        SmallVector_CharacterRange_8::dtor(&raw mut (*this).non_bmp_);
-        SmallVector_CharacterRange_8::dtor(&raw mut (*this).trail_surrogates_);
-        SmallVector_CharacterRange_8::dtor(&raw mut (*this).lead_surrogates_);
-        SmallVector_CharacterRange_8::dtor(&raw mut (*this).bmp_);
+        SmallVector_CharacterRange_8::base_dtor_3888b(&raw mut (*this).non_bmp_);
+        SmallVector_CharacterRange_8::base_dtor_3888b(&raw mut (*this).trail_surrogates_);
+        SmallVector_CharacterRange_8::base_dtor_3888b(&raw mut (*this).lead_surrogates_);
+        SmallVector_CharacterRange_8::base_dtor_3888b(&raw mut (*this).bmp_);
     }
 
     #[inline]

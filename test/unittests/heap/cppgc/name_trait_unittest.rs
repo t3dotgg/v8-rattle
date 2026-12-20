@@ -4,29 +4,26 @@
 //
 // From test/unittests/heap/cppgc/name-trait-unittest.cc
 
-use crate::include::cppgc::internal::name_trait::{NameTraitBase, heap_object_name_for_unnamed_object};
+use crate::include::cppgc::garbage_collected::GarbageCollected;
+use crate::include::cppgc::internal::name_trait::{NameTrait, NameTraitBase, heap_object_name_for_unnamed_object};
 use crate::include::cppgc::name_provider::{NameProvider, NameProvider_kHiddenName, NameProvider_kNoNameDeducible};
 use crate::include::cppgc::visitor::Visitor;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    make_unique_T_712, unique_ptr_30ff, unique_ptr_45ca, unique_ptr_6b1b, unique_ptr_706a, unique_ptr_710e,
+    unique_ptr_84e6,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::src::heap::cppgc_internal::heap::Heap;
 use crate::src::heap::cppgc_internal::heap_base::{ClassNameAsHeapObjectNameScope, HeapBase};
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::test_::unittests::copies::include::cppgc::allocation::{
     MakeGarbageCollected_ClassWithName_i8_array_ref, MakeGarbageCollected_NoName, MakeGarbageCollected_OtherNoName,
 };
-use crate::test_::unittests::copies::include::cppgc::garbage_collected::GarbageCollected_ClassWithName;
-use crate::test_::unittests::copies::include::cppgc::internal::name_trait::{
-    NameTrait_ClassWithName, NameTrait_NoName, NameTrait_OtherNoName,
-};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    make_unique_0257, make_unique_12b5, make_unique_2758, make_unique_60c4, make_unique_6752, make_unique_6fed,
-    unique_ptr_30ff, unique_ptr_45ca, unique_ptr_6b1b, unique_ptr_706a, unique_ptr_710e, unique_ptr_84e6,
-};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_HeapObjectHeaderNameTest, GetTypeId_NameTraitTest, SuiteApiResolver_HeapObjectHeaderNameTest,
-    SuiteApiResolver_NameTraitTest,
+    GetTypeId_HeapObjectHeaderNameTest, GetTypeId_NameTraitTest,
 };
 use crate::test_::unittests::heap::cppgc::tests::TestWithHeap;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
@@ -38,7 +35,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     CmpHelperSTREQ, GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo,
@@ -118,7 +115,7 @@ pub static ClassWithName_VTABLE: rt::Const<(rt::VTable<ClassWithName_vtable>,)> 
         destroy: ClassWithName::dtor,
         delete: |p0| unsafe {
             ClassWithName::dtor(p0);
-            GarbageCollected_ClassWithName::op_delete(p0 as *mut rt::c_void);
+            GarbageCollected::<ClassWithName>::op_delete(p0 as *mut rt::c_void);
         },
         GetHumanReadableName: ClassWithName::GetHumanReadableName,
     },
@@ -240,7 +237,7 @@ pub unsafe fn start_NameTraitTest_InternalNamesHiddenInOfficialBuild_Test_test_i
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_706a);
-        string::ctor_0(t_1.p(), c"NameTraitTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"NameTraitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InternalNamesHiddenInOfficialBuild".as_ptr(),
@@ -253,7 +250,7 @@ pub unsafe fn start_NameTraitTest_InternalNamesHiddenInOfficialBuild_Test_test_i
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/name-trait-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -262,16 +259,18 @@ pub unsafe fn start_NameTraitTest_InternalNamesHiddenInOfficialBuild_Test_test_i
                 t_2.live()
             },
             GetTypeId_NameTraitTest(),
-            SuiteApiResolver_NameTraitTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<NameTraitTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
                 c"../../test/unittests/heap/cppgc/name-trait-unittest.cc".as_ptr(),
                 41,
             ),
-            SuiteApiResolver_NameTraitTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<NameTraitTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
                 c"../../test/unittests/heap/cppgc/name-trait-unittest.cc".as_ptr(),
                 41,
             ),
             unique_ptr_706a::release({
-                *t_4.p() = make_unique_0257();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<NameTraitTest_InternalNamesHiddenInOfficialBuild_Test>>(
+                    TestFactoryImpl::<NameTraitTest_InternalNamesHiddenInOfficialBuild_Test>::internal_new_a8b52(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -328,7 +327,7 @@ impl NameTraitTest_DefaultName_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperSTREQ(&raw mut gtest_ar, c"NameProvider::SupportsCppClassNamesAsObjectNames() ? \"cppgc::internal::(anonymous namespace)::NoName\" : \"InternalNode\"".as_ptr(), c"NameTrait<NoName>::GetName( nullptr, HeapObjectNameForUnnamedObject::kUseClassNameIfSupported) .value".as_ptr(), if NameProvider::SupportsCppClassNamesAsObjectNames() { c"cppgc::internal::(anonymous namespace)::NoName".as_ptr() } else { c"InternalNode".as_ptr() }, NameTrait_NoName::GetName(std::ptr::null::<rt::c_void>(), heap_object_name_for_unnamed_object::kUseClassNameIfSupported).value);
+            CmpHelperSTREQ(&raw mut gtest_ar, c"NameProvider::SupportsCppClassNamesAsObjectNames() ? \"cppgc::internal::(anonymous namespace)::NoName\" : \"InternalNode\"".as_ptr(), c"NameTrait<NoName>::GetName( nullptr, HeapObjectNameForUnnamedObject::kUseClassNameIfSupported) .value".as_ptr(), if NameProvider::SupportsCppClassNamesAsObjectNames() { c"cppgc::internal::(anonymous namespace)::NoName".as_ptr() } else { c"InternalNode".as_ptr() }, NameTrait::<NoName>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_66028(std::ptr::null::<rt::c_void>(), heap_object_name_for_unnamed_object::kUseClassNameIfSupported).value);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -349,7 +348,7 @@ impl NameTraitTest_DefaultName_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperSTREQ(&raw mut gtest_ar, c"NameProvider::SupportsCppClassNamesAsObjectNames() ? \"cppgc::internal::(anonymous namespace)::OtherNoName\" : \"InternalNode\"".as_ptr(), c"NameTrait<OtherNoName>::GetName( nullptr, HeapObjectNameForUnnamedObject::kUseClassNameIfSupported) .value".as_ptr(), if NameProvider::SupportsCppClassNamesAsObjectNames() { c"cppgc::internal::(anonymous namespace)::OtherNoName".as_ptr() } else { c"InternalNode".as_ptr() }, NameTrait_OtherNoName::GetName(std::ptr::null::<rt::c_void>(), heap_object_name_for_unnamed_object::kUseClassNameIfSupported).value);
+            CmpHelperSTREQ(&raw mut gtest_ar, c"NameProvider::SupportsCppClassNamesAsObjectNames() ? \"cppgc::internal::(anonymous namespace)::OtherNoName\" : \"InternalNode\"".as_ptr(), c"NameTrait<OtherNoName>::GetName( nullptr, HeapObjectNameForUnnamedObject::kUseClassNameIfSupported) .value".as_ptr(), if NameProvider::SupportsCppClassNamesAsObjectNames() { c"cppgc::internal::(anonymous namespace)::OtherNoName".as_ptr() } else { c"InternalNode".as_ptr() }, NameTrait::<OtherNoName>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_04dbd(std::ptr::null::<rt::c_void>(), heap_object_name_for_unnamed_object::kUseClassNameIfSupported).value);
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -375,7 +374,7 @@ impl NameTraitTest_DefaultName_Test {
                 c"\"InternalNode\"".as_ptr(),
                 c"NameTrait<NoName>::GetName( nullptr, HeapObjectNameForUnnamedObject::kUseHiddenName) .value".as_ptr(),
                 c"InternalNode".as_ptr(),
-                NameTrait_NoName::GetName(
+                NameTrait::<NoName>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_66028(
                     std::ptr::null::<rt::c_void>(),
                     heap_object_name_for_unnamed_object::kUseHiddenName,
                 )
@@ -407,7 +406,7 @@ impl NameTraitTest_DefaultName_Test {
                 c"NameTrait<OtherNoName>::GetName( nullptr, HeapObjectNameForUnnamedObject::kUseHiddenName) .value"
                     .as_ptr(),
                 c"InternalNode".as_ptr(),
-                NameTrait_OtherNoName::GetName(
+                NameTrait::<OtherNoName>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_04dbd(
                     std::ptr::null::<rt::c_void>(),
                     heap_object_name_for_unnamed_object::kUseHiddenName,
                 )
@@ -442,7 +441,7 @@ pub unsafe fn start_NameTraitTest_DefaultName_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_45ca);
-        string::ctor_0(t_1.p(), c"NameTraitTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"NameTraitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DefaultName".as_ptr(),
@@ -455,7 +454,7 @@ pub unsafe fn start_NameTraitTest_DefaultName_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/name-trait-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -464,16 +463,19 @@ pub unsafe fn start_NameTraitTest_DefaultName_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_NameTraitTest(),
-            SuiteApiResolver_NameTraitTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<NameTraitTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
                 c"../../test/unittests/heap/cppgc/name-trait-unittest.cc".as_ptr(),
                 58,
             ),
-            SuiteApiResolver_NameTraitTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<NameTraitTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
                 c"../../test/unittests/heap/cppgc/name-trait-unittest.cc".as_ptr(),
                 58,
             ),
             unique_ptr_45ca::release({
-                *t_4.p() = make_unique_60c4();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<NameTraitTest_DefaultName_Test>>(TestFactoryImpl::<
+                    NameTraitTest_DefaultName_Test,
+                >::internal_new_c34f5(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -534,7 +536,7 @@ impl NameTraitTest_CustomName_Test {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperSTREQ(&raw mut gtest_ar, c"\"CustomName\"".as_ptr(), c"NameTrait<ClassWithName>::GetName( with_name, HeapObjectNameForUnnamedObject::kUseClassNameIfSupported) .value".as_ptr(), c"CustomName".as_ptr(), NameTrait_ClassWithName::GetName(with_name as *const rt::c_void, heap_object_name_for_unnamed_object::kUseClassNameIfSupported).value);
+            CmpHelperSTREQ(&raw mut gtest_ar, c"\"CustomName\"".as_ptr(), c"NameTrait<ClassWithName>::GetName( with_name, HeapObjectNameForUnnamedObject::kUseClassNameIfSupported) .value".as_ptr(), c"CustomName".as_ptr(), NameTrait::<ClassWithName>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_cb615(with_name as *const rt::c_void, heap_object_name_for_unnamed_object::kUseClassNameIfSupported).value);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -561,7 +563,7 @@ impl NameTraitTest_CustomName_Test {
                 c"NameTrait<ClassWithName>::GetName( with_name, HeapObjectNameForUnnamedObject::kUseHiddenName) .value"
                     .as_ptr(),
                 c"CustomName".as_ptr(),
-                NameTrait_ClassWithName::GetName(
+                NameTrait::<ClassWithName>::internal_GetName_void_ptr_HeapObjectNameForUnnamedObject_cb615(
                     with_name as *const rt::c_void,
                     heap_object_name_for_unnamed_object::kUseHiddenName,
                 )
@@ -596,7 +598,7 @@ pub unsafe fn start_NameTraitTest_CustomName_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6b1b);
-        string::ctor_0(t_1.p(), c"NameTraitTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"NameTraitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CustomName".as_ptr(),
@@ -609,7 +611,7 @@ pub unsafe fn start_NameTraitTest_CustomName_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/name-trait-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -618,16 +620,19 @@ pub unsafe fn start_NameTraitTest_CustomName_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_NameTraitTest(),
-            SuiteApiResolver_NameTraitTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<NameTraitTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
                 c"../../test/unittests/heap/cppgc/name-trait-unittest.cc".as_ptr(),
                 85,
             ),
-            SuiteApiResolver_NameTraitTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<NameTraitTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
                 c"../../test/unittests/heap/cppgc/name-trait-unittest.cc".as_ptr(),
                 85,
             ),
             unique_ptr_6b1b::release({
-                *t_4.p() = make_unique_12b5();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<NameTraitTest_CustomName_Test>>(TestFactoryImpl::<
+                    NameTraitTest_CustomName_Test,
+                >::internal_new_51fe9(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -727,9 +732,10 @@ impl NameTraitTest_NoTypeAvailable_Test {
                     AssertHelper::ctor_string_view(
                         t_6.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/name-trait-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         112,
                         string::to_string_view({
@@ -758,7 +764,7 @@ pub unsafe fn start_NameTraitTest_NoTypeAvailable_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_84e6);
-        string::ctor_0(t_1.p(), c"NameTraitTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"NameTraitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoTypeAvailable".as_ptr(),
@@ -771,7 +777,7 @@ pub unsafe fn start_NameTraitTest_NoTypeAvailable_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/name-trait-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -780,16 +786,19 @@ pub unsafe fn start_NameTraitTest_NoTypeAvailable_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_NameTraitTest(),
-            SuiteApiResolver_NameTraitTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<NameTraitTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
                 c"../../test/unittests/heap/cppgc/name-trait-unittest.cc".as_ptr(),
                 109,
             ),
-            SuiteApiResolver_NameTraitTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<NameTraitTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
                 c"../../test/unittests/heap/cppgc/name-trait-unittest.cc".as_ptr(),
                 109,
             ),
             unique_ptr_84e6::release({
-                *t_4.p() = make_unique_6752();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<NameTraitTest_NoTypeAvailable_Test>>(TestFactoryImpl::<
+                    NameTraitTest_NoTypeAvailable_Test,
+                >::internal_new_157b0(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -892,9 +901,10 @@ impl NameTraitTest_ParsingPrettyFunction_Test {
                     AssertHelper::ctor_string_view(
                         t_6.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/name-trait-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         121,
                         string::to_string_view({
@@ -923,47 +933,50 @@ impl NameTraitTest_ParsingPrettyFunction_Test {
 pub static NameTraitTest_ParsingPrettyFunction_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_NameTraitTest_ParsingPrettyFunction_Test_test_info_() {
-    *NameTraitTest_ParsingPrettyFunction_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_30ff);
-        string::ctor_0(t_1.p(), c"NameTraitTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"ParsingPrettyFunction".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/name-trait-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *NameTraitTest_ParsingPrettyFunction_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_30ff);
+            string::ctor_0(t_1.p(), c"NameTraitTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"ParsingPrettyFunction".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/heap/cppgc/name-trait-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        115,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_NameTraitTest(),
+                SuiteApiResolver::<NameTraitTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
+                    c"../../test/unittests/heap/cppgc/name-trait-unittest.cc".as_ptr(),
                     115,
-                );
-                t_2.live()
-            },
-            GetTypeId_NameTraitTest(),
-            SuiteApiResolver_NameTraitTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/heap/cppgc/name-trait-unittest.cc".as_ptr(),
-                115,
-            ),
-            SuiteApiResolver_NameTraitTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/heap/cppgc/name-trait-unittest.cc".as_ptr(),
-                115,
-            ),
-            unique_ptr_30ff::release({
-                *t_4.p() = make_unique_2758();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<NameTraitTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
+                    c"../../test/unittests/heap/cppgc/name-trait-unittest.cc".as_ptr(),
+                    115,
+                ),
+                unique_ptr_30ff::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<NameTraitTest_ParsingPrettyFunction_Test>>(
+                        TestFactoryImpl::<NameTraitTest_ParsingPrettyFunction_Test>::internal_new_f0e5c(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl NameTraitTest_ParsingPrettyFunction_Test {
@@ -1108,9 +1121,10 @@ impl HeapObjectHeaderNameTest_LookupNameThroughGCInfo_Test {
                     AssertHelper::ctor_string_view(
                         t_6.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/name-trait-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         133,
                         string::to_string_view({
@@ -1180,9 +1194,10 @@ impl HeapObjectHeaderNameTest_LookupNameThroughGCInfo_Test {
                         AssertHelper::ctor_string_view(
                             t_13.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/heap/cppgc/name-trait-unittest.cc".as_ptr(),
                                 __size_: 54,
+                                _of: std::marker::PhantomData,
                             },
                             140,
                             string::to_string_view({
@@ -1244,9 +1259,10 @@ impl HeapObjectHeaderNameTest_LookupNameThroughGCInfo_Test {
                         AssertHelper::ctor_string_view(
                             t_20.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/heap/cppgc/name-trait-unittest.cc".as_ptr(),
                                 __size_: 54,
+                                _of: std::marker::PhantomData,
                             },
                             143,
                             string::to_string_view({
@@ -1314,9 +1330,10 @@ impl HeapObjectHeaderNameTest_LookupNameThroughGCInfo_Test {
                         AssertHelper::ctor_string_view(
                             t_27.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/heap/cppgc/name-trait-unittest.cc".as_ptr(),
                                 __size_: 54,
+                                _of: std::marker::PhantomData,
                             },
                             153,
                             string::to_string_view({
@@ -1378,9 +1395,10 @@ impl HeapObjectHeaderNameTest_LookupNameThroughGCInfo_Test {
                         AssertHelper::ctor_string_view(
                             t_34.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/heap/cppgc/name-trait-unittest.cc".as_ptr(),
                                 __size_: 54,
+                                _of: std::marker::PhantomData,
                             },
                             156,
                             string::to_string_view({
@@ -1449,9 +1467,10 @@ impl HeapObjectHeaderNameTest_LookupNameThroughGCInfo_Test {
                     AssertHelper::ctor_string_view(
                         t_41.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/name-trait-unittest.cc".as_ptr(),
                             __size_: 54,
+                            _of: std::marker::PhantomData,
                         },
                         164,
                         string::to_string_view({
@@ -1481,7 +1500,7 @@ pub unsafe fn start_HeapObjectHeaderNameTest_LookupNameThroughGCInfo_Test_test_i
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_710e);
-        string::ctor_0(t_1.p(), c"HeapObjectHeaderNameTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"HeapObjectHeaderNameTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LookupNameThroughGCInfo".as_ptr(),
@@ -1494,7 +1513,7 @@ pub unsafe fn start_HeapObjectHeaderNameTest_LookupNameThroughGCInfo_Test_test_i
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/name-trait-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1503,16 +1522,18 @@ pub unsafe fn start_HeapObjectHeaderNameTest_LookupNameThroughGCInfo_Test_test_i
                 t_2.live()
             },
             GetTypeId_HeapObjectHeaderNameTest(),
-            SuiteApiResolver_HeapObjectHeaderNameTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<HeapObjectHeaderNameTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_7e335(
                 c"../../test/unittests/heap/cppgc/name-trait-unittest.cc".as_ptr(),
                 129,
             ),
-            SuiteApiResolver_HeapObjectHeaderNameTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<HeapObjectHeaderNameTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_6e967(
                 c"../../test/unittests/heap/cppgc/name-trait-unittest.cc".as_ptr(),
                 129,
             ),
             unique_ptr_710e::release({
-                *t_4.p() = make_unique_6fed();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapObjectHeaderNameTest_LookupNameThroughGCInfo_Test>>(
+                    TestFactoryImpl::<HeapObjectHeaderNameTest_LookupNameThroughGCInfo_Test>::internal_new_5ea57(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

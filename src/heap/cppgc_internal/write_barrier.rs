@@ -13,8 +13,8 @@ use crate::include::cppgc::internal::member_storage::CompressedPointer;
 use crate::include::cppgc::internal::write_barrier::{WriteBarrier, WriteBarrier_Params, write_barrier_type};
 use crate::include::cppgc::sentinel_pointer::kSentinelPointer;
 use crate::include::cppgc::visitor::Visitor;
-use crate::src::base::platform::mutex::{Mutex, MutexGuard};
-use crate::src::copies::base::lazy_instance::LeakyObject_YoungGenerationEnabler;
+use crate::src::base::lazy_instance::LeakyObject;
+use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::src::heap::cppgc_internal::heap_page::BasePage;
@@ -38,10 +38,9 @@ impl WriteBarrier {
     #[inline(never)]
     pub unsafe fn DijkstraMarkingBarrierSlow(value: *const rt::c_void) {
         let page = BasePage::internal_FromPayload_void_ptr_aee38(value);
-        let heap: *const HeapBase = BasePage::heap(page);
-        let header: *mut HeapObjectHeader =
-            BasePage::ObjectHeaderFromInnerAddress_0_342(page, value) as *mut HeapObjectHeader;
-        MarkerBase::WriteBarrierForObject_0(HeapBase::marker(heap), header);
+        let heap = BasePage::heap(page) as *const HeapBase;
+        let header = BasePage::ObjectHeaderFromInnerAddress_342::<0>(page, value) as *mut HeapObjectHeader;
+        MarkerBase::WriteBarrierForObject::<0>(HeapBase::marker(heap), header);
     }
 
     // static
@@ -53,7 +52,7 @@ impl WriteBarrier {
         mut number_of_elements: usize,
         trace_callback: Option<unsafe fn(*mut Visitor, *const rt::c_void)>,
     ) {
-        let heap_base: *mut HeapBase = HeapBase::internal_From_HeapHandle_ref_39c7f(heap_handle);
+        let heap_base = HeapBase::internal_From_HeapHandle_ref_39c7f(heap_handle);
         rt::local!(disallow_gc_scope, DisallowGarbageCollectionScope);
         DisallowGarbageCollectionScope::ctor(disallow_gc_scope, &raw mut (*heap_base).base_HeapHandle);
         let _disallow_gc_scope = rt::guard(disallow_gc_scope);
@@ -82,10 +81,9 @@ impl WriteBarrier {
     #[inline(never)]
     pub unsafe fn SteeleMarkingBarrierSlow(value: *const rt::c_void) {
         let page = BasePage::internal_FromPayload_void_ptr_aee38(value);
-        let heap: *const HeapBase = BasePage::heap(page);
-        let header: *mut HeapObjectHeader =
-            BasePage::ObjectHeaderFromInnerAddress_0_342(page, value) as *mut HeapObjectHeader;
-        MarkerBase::WriteBarrierForObject_1(HeapBase::marker(heap), header);
+        let heap = BasePage::heap(page) as *const HeapBase;
+        let header = BasePage::ObjectHeaderFromInnerAddress_342::<0>(page, value) as *mut HeapObjectHeader;
+        MarkerBase::WriteBarrierForObject::<1>(HeapBase::marker(heap), header);
     }
 
     // static
@@ -100,7 +98,7 @@ impl WriteBarrier {
         // A write during atomic pause (e.g. pre-finalizer) may trigger the slow path
         // of the barrier. This is a result of the order of bailouts where not marking
         // results in applying the generational barrier.
-        let heap: *mut HeapBase = HeapBase::internal_From_HeapHandle_ref_39c7f(heap_handle);
+        let heap = HeapBase::internal_From_HeapHandle_ref_39c7f(heap_handle);
         if HeapBase::in_atomic_pause(heap) {
             return;
         }
@@ -123,7 +121,7 @@ impl WriteBarrier {
         // A write during atomic pause (e.g. pre-finalizer) may trigger the slow path
         // of the barrier. This is a result of the order of bailouts where not marking
         // results in applying the generational barrier.
-        let heap: *mut HeapBase = HeapBase::internal_From_HeapHandle_ref_39c7f(heap_handle);
+        let heap = HeapBase::internal_From_HeapHandle_ref_39c7f(heap_handle);
         if HeapBase::in_atomic_pause(heap) {
             return;
         }
@@ -141,8 +139,8 @@ impl WriteBarrier {
         inner_pointer: *const rt::c_void,
         heap_handle: *mut HeapHandle,
     ) {
-        let heap: *mut HeapBase = HeapBase::internal_From_HeapHandle_ref_39c7f(heap_handle);
-        let object_header: *const HeapObjectHeader = BasePage::ObjectHeaderFromInnerAddress_1_342(
+        let heap = HeapBase::internal_From_HeapHandle_ref_39c7f(heap_handle);
+        let object_header = BasePage::ObjectHeaderFromInnerAddress_342::<1>(
             BasePage::internal_FromInnerAddress_HeapBase_ptr_void_ptr_16d2f(heap, inner_pointer),
             inner_pointer,
         );
@@ -155,22 +153,22 @@ impl YoungGenerationEnabler {
     // static
     pub unsafe fn Instance() -> *mut Self {
         if YoungGenerationEnabler_Instance_instance_guard.begin() {
-            LeakyObject_YoungGenerationEnabler::ctor(YoungGenerationEnabler_Instance_instance.p());
+            LeakyObject::<Self, 16>::base_ctor_233_ccc0c(YoungGenerationEnabler_Instance_instance.p());
             YoungGenerationEnabler_Instance_instance_guard.end();
         }
-        LeakyObject_YoungGenerationEnabler::get(YoungGenerationEnabler_Instance_instance.p())
+        LeakyObject::<Self, 16>::base_get_79fc9(YoungGenerationEnabler_Instance_instance.p())
     }
 }
 
-pub static YoungGenerationEnabler_Instance_instance: rt::Global<LeakyObject_YoungGenerationEnabler> =
+pub static YoungGenerationEnabler_Instance_instance: rt::Global<LeakyObject<YoungGenerationEnabler, 16>> =
     rt::Global::zeroed();
 
 pub static YoungGenerationEnabler_Instance_instance_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 impl YoungGenerationEnabler {
     pub unsafe fn Enable() {
-        let instance: *mut Self = Self::Instance();
-        let _unused_ = rt::scoped(MutexGuard::new(&raw mut (*instance).mutex_));
+        let instance = Self::Instance();
+        let _unused_ = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*instance).mutex_));
         (*instance).is_enabled_ = (*instance).is_enabled_.wrapping_add(1);
         if (*instance).is_enabled_ == 1 {
             // Enter the flag so that the check in the write barrier will always trigger
@@ -180,8 +178,8 @@ impl YoungGenerationEnabler {
     }
 
     pub unsafe fn Disable() {
-        let instance: *mut Self = Self::Instance();
-        let _unused_ = rt::scoped(MutexGuard::new(&raw mut (*instance).mutex_));
+        let instance = Self::Instance();
+        let _unused_ = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*instance).mutex_));
         (*instance).is_enabled_ = (*instance).is_enabled_.wrapping_sub(1);
         if (*instance).is_enabled_ == 0 {
             WriteBarrier_FlagUpdater::Exit();
@@ -189,8 +187,8 @@ impl YoungGenerationEnabler {
     }
 
     pub unsafe fn IsEnabled() -> bool {
-        let instance: *mut Self = Self::Instance();
-        let _unused_ = rt::scoped(MutexGuard::new(&raw mut (*instance).mutex_));
+        let instance = Self::Instance();
+        let _unused_ = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*instance).mutex_));
         (*instance).is_enabled_ != 0
     }
 }
@@ -220,7 +218,7 @@ impl WriteBarrier {
 
     #[inline(never)]
     pub unsafe fn CombinedWriteBarrierSlow_1(slot: *const rt::c_void) {
-        let value: *const rt::c_void = *(slot as *const *const rt::c_void);
+        let value = *(slot as *const *const rt::c_void);
         let mut params = WriteBarrier_Params::new();
         let type_ = Self::GetWriteBarrierType_void_ptr(slot, value, &raw mut params);
         match type_ {

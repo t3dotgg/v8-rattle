@@ -4,74 +4,72 @@
 //
 // From test/cctest/test-api-stack-traces.cc
 
+use crate::include::v8_container::Array;
 use crate::include::v8_context::{Context, Context_Scope, ExtensionConfiguration};
-use crate::include::v8_debug::{StackFrame, StackTrace, StackTrace_ScriptIdAndContext};
+use crate::include::v8_data::Data;
+use crate::include::v8_debug::{StackFrame, StackTrace, StackTrace_ScriptData, StackTrace_ScriptIdAndContext};
 use crate::include::v8_exception::{Exception, TryCatch};
 use crate::include::v8_fast_api_calls::CFunction;
 use crate::include::v8_function::Function;
-use crate::include::v8_function_callback::{FunctionCallbackInfo_Value, ReturnValue_Value};
+use crate::include::v8_function_callback::{FunctionCallbackInfo, ReturnValue};
 use crate::include::v8_isolate::{Isolate, Isolate_CreateParams};
-use crate::include::v8_local_handle::{
-    HandleScope, Local_Array, Local_Context, Local_Data, Local_Function, Local_FunctionTemplate, Local_Message,
-    Local_Number, Local_Object, Local_ObjectTemplate, Local_Signature, Local_StackFrame, Local_StackTrace,
-    Local_String_, Local_UnboundScript, Local_Value, MaybeLocal_Function, MaybeLocal_UnboundScript, MaybeLocal_Value,
-    v8_Local_Script_c65f6,
-};
-use crate::include::v8_maybe::{Maybe_bool, Maybe_i32};
+use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
+use crate::include::v8_maybe::Maybe;
 use crate::include::v8_message::{Message, ScriptOrigin};
 use crate::include::v8_object::{None_, Object, side_effect_type};
-use crate::include::v8_persistent_handle::{Global_Context, Global_Function};
+use crate::include::v8_persistent_handle::Global;
 use crate::include::v8_primitive::{Integer, Number, String_, String__Utf8Value, new_string_type};
 use crate::include::v8_script::{
     Script, ScriptCompiler, ScriptCompiler_CachedData, ScriptCompiler_ConsumeCodeCacheTask, ScriptCompiler_Source,
     UnboundScript,
 };
-use crate::include::v8_template::{FunctionTemplate, ObjectTemplate, Template, constructor_behavior};
+use crate::include::v8_template::{FunctionTemplate, ObjectTemplate, Signature, Template, constructor_behavior};
 use crate::include::v8_value::Value;
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::initializer_list::initializer_list_const_i8_ptr;
-use crate::lib::span::span_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__vector::vector::{
+    vector_DynamicScriptCompiledEvent, vector_PersistentScriptData, vector_ScriptData, vector_ScriptIdAndContext,
+};
+use crate::lib::array::__Cr_array_b7f31;
+use crate::lib::initializer_list::initializer_list;
+use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753, string, strstr_i8_ptr_i8_ptr_f5909};
 use crate::src::api::api::ValidateCallbackInfo_Value;
 use crate::src::base::logging::{
-    CmpEQImpl_bool_bool, CmpEQImpl_i32_i32, CmpEQImpl_usize_usize, CmpLEImpl_i32_i32, V8_Fatal,
+    CmpEQImpl_bool_bool, CmpEQImpl_usize_usize, CmpLEImpl_i32_i32, V8_Fatal, base_CmpEQImpl_T_T_424_52daf,
+    base_CmpEQImpl_T_T_424_83201, base_CmpEQImpl_T_T_424_8b9dd,
 };
 use crate::src::base::strings::SNPrintF;
-use crate::src::builtins::copies::lib::array::array_i8_1024;
 use crate::src::copies::base::logging::{CmpEQImpl_usize_i32, CmpNEImpl_i32_i32};
-use crate::src::copies::lib::span::{span_ScriptData, span_ScriptIdAndContext};
-use crate::src::flags::flags::{FlagValue_i32, v8_flags};
+use crate::src::flags::flags::{FlagValue, v8_flags};
 use crate::test_::cctest::cctest::{
     ApiTestFuzzer, CcTest, CompileRun, CompileRunWithOrigin, CompileRunWithOrigin_i32, CompileWithOrigin,
     CompileWithOrigin_Local_String__i8_ptr_bool, LocalContext, RegisterThreadedTest, v8_str,
 };
-use crate::test_::cctest::copies::lib::__vector::vector::{
-    vector_DynamicScriptCompiledEvent, vector_PersistentScriptData, vector_ScriptData, vector_ScriptIdAndContext,
-};
-use crate::test_::cctest::copies::lib::initializer_list::initializer_list_ScriptIdAndContext;
-use crate::test_::cctest::copies::src::base::logging::{CmpEQImpl_1ccd, CmpEQImpl_8971};
-use crate::test_::shared::copies::src::base::logging::CmpEQImpl_12b8;
 
-pub unsafe fn PrepareStackTrace42(context: Local_Context, error: Local_Value, trace: Local_Array) -> MaybeLocal_Value {
-    MaybeLocal_Value::new_Number(Number::New_i32(CcTest::isolate(), 42))
+pub unsafe fn PrepareStackTrace42(
+    context: Local<Context>,
+    error: Local<Value>,
+    trace: Local<Array>,
+) -> MaybeLocal<Value> {
+    MaybeLocal::<Value>::v8_new_T_741_5ce1d::<Number>(Number::New_i32(CcTest::isolate(), 42))
 }
 
-pub unsafe fn PrepareStackTrace42_plain(p0: usize, p1: usize, p2: usize) -> MaybeLocal_Value {
+pub unsafe fn PrepareStackTrace42_plain(p0: usize, p1: usize, p2: usize) -> MaybeLocal<Value> {
     PrepareStackTrace42(rt::same_bytes(p0), rt::same_bytes(p1), rt::same_bytes(p2))
 }
 
 pub unsafe fn PrepareStackTraceThrow(
-    context: Local_Context,
-    error: Local_Value,
-    trace: Local_Array,
-) -> MaybeLocal_Value {
+    context: Local<Context>,
+    error: Local<Value>,
+    trace: Local<Array>,
+) -> MaybeLocal<Value> {
     let isolate = CcTest::isolate();
     let message = v8_str(c"42".as_ptr());
-    Isolate::ThrowException(isolate, Exception::Error(message, Local_Value::new()));
-    MaybeLocal_Value::new()
+    Isolate::ThrowException(isolate, Exception::Error(message, Local::<Value>::new()));
+    MaybeLocal::<Value>::new()
 }
 
-pub unsafe fn PrepareStackTraceThrow_plain(p0: usize, p1: usize, p2: usize) -> MaybeLocal_Value {
+pub unsafe fn PrepareStackTraceThrow_plain(p0: usize, p1: usize, p2: usize) -> MaybeLocal<Value> {
     PrepareStackTraceThrow(rt::same_bytes(p0), rt::same_bytes(p1), rt::same_bytes(p2))
 }
 
@@ -80,18 +78,18 @@ pub unsafe fn TestIsolatePrepareStackTrace() {
     LocalContext::ctor(
         context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _context = rt::guard(context);
     let isolate = LocalContext::isolate(context);
     let _scope = rt::scoped(HandleScope::new(isolate));
     Isolate::SetPrepareStackTraceCallback(isolate, Some(PrepareStackTrace42_plain));
     let v = CompileRun(c"new Error().stack".as_ptr());
-    rt::check!(Value::IsNumber(Local_Value::op_arrow(&raw const v)), V8_Fatal, c"v->IsNumber()");
-    let _cmp = CmpEQImpl_i32_i32(
-        Maybe_i32::FromJust(&mut Value::Int32Value(
-            Local_Number::op_arrow(&v.As_Number()) as *const Value,
+    rt::check!(Value::IsNumber(Local::<Value>::op_arrow(&raw const v)), V8_Fatal, c"v->IsNumber()");
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+            Local::<Number>::op_arrow(&v.v8_As_const_432_fa655::<Number>()) as *const Value,
             LocalContext::local(context),
         )),
         42,
@@ -122,7 +120,7 @@ pub unsafe fn start_register_test_IsolatePrepareStackTrace() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_IsolatePrepareStackTrace.p());
+    rt::at_exit!(register_test_IsolatePrepareStackTrace.p());
 }
 
 pub unsafe fn TestIsolatePrepareStackTraceThrow() {
@@ -130,20 +128,20 @@ pub unsafe fn TestIsolatePrepareStackTraceThrow() {
     LocalContext::ctor(
         context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _context = rt::guard(context);
     let isolate = LocalContext::isolate(context);
     let _scope = rt::scoped(HandleScope::new(isolate));
     Isolate::SetPrepareStackTraceCallback(isolate, Some(PrepareStackTraceThrow_plain));
     let v = CompileRun(c"try { new Error().stack } catch (e) { e }".as_ptr());
-    rt::check!(Value::IsNativeError(Local_Value::op_arrow(&raw const v)), V8_Fatal, c"v->IsNativeError()");
-    let message = Message::Get(Local_Message::op_arrow(&Exception::CreateMessage(isolate, v)));
+    rt::check!(Value::IsNativeError(Local::<Value>::op_arrow(&raw const v)), V8_Fatal, c"v->IsNativeError()");
+    let message = Message::Get(Local::<Message>::op_arrow(&Exception::CreateMessage(isolate, v)));
     rt::check!(
         Value::StrictEquals(
-            Local_String_::op_arrow(&raw const message) as *const Value,
-            Local_Value::new_String_(v8_str(c"Uncaught Error: 42".as_ptr()))
+            Local::<String_>::op_arrow(&raw const message) as *const Value,
+            Local::<Value>::new_T_373::<String_>(v8_str(c"Uncaught Error: 42".as_ptr()))
         ),
         V8_Fatal,
         c"message->StrictEquals(v8_str(\"Uncaught Error: 42\"))"
@@ -173,32 +171,41 @@ pub unsafe fn start_register_test_IsolatePrepareStackTraceThrow() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_IsolatePrepareStackTraceThrow.p());
+    rt::at_exit!(register_test_IsolatePrepareStackTraceThrow.p());
 }
 
-pub unsafe fn ThrowV8Exception(info: *const FunctionCallbackInfo_Value) {
+pub unsafe fn ThrowV8Exception(info: *const FunctionCallbackInfo<Value>) {
     rt::check!(ValidateCallbackInfo_Value(info), V8_Fatal, c"i::ValidateCallbackInfo(info)");
     ApiTestFuzzer::Fuzz();
     let foo = v8_str(c"foo".as_ptr());
     let message = v8_str(c"message".as_ptr());
-    let error = Exception::Error(foo, Local_Value::new());
-    rt::check!(Value::IsObject(Local_Value::op_arrow(&raw const error)), V8_Fatal, c"error->IsObject()");
-    let context = Isolate::GetCurrentContext(FunctionCallbackInfo_Value::GetIsolate(info));
+    let error = Exception::Error(foo, Local::<Value>::new());
+    rt::check!(Value::IsObject(Local::<Value>::op_arrow(&raw const error)), V8_Fatal, c"error->IsObject()");
+    let context = Isolate::GetCurrentContext(FunctionCallbackInfo::<Value>::GetIsolate::<
+        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+    >(info));
     rt::check!(
-        Maybe_bool::FromJust(&mut Value::Equals(
-            Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-                Local_Object::op_arrow(&error.As_Object()),
+        Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
+            Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
+                Local::<Object>::op_arrow(&error.v8_As_const_432_fa655::<Object>()),
                 context,
-                Local_Value::new_String_(message)
+                Local::<Value>::new_T_373::<String_>(message)
             ))),
             context,
-            Local_Value::new_String_(foo)
+            Local::<Value>::new_T_373::<String_>(foo)
         )),
         V8_Fatal,
         c"error.As<v8::Object>() ->Get(context, message) .ToLocalChecked() ->Equals(context, foo) .FromJust()"
     );
-    Isolate::ThrowException(FunctionCallbackInfo_Value::GetIsolate(info), error);
-    ReturnValue_Value::SetUndefined(&mut FunctionCallbackInfo_Value::GetReturnValue(info));
+    Isolate::ThrowException(
+        FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info),
+        error,
+    );
+    ReturnValue::<Value>::SetUndefined(&mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+    >(info));
 }
 
 pub unsafe fn TestExceptionCreateMessage() {
@@ -206,8 +213,8 @@ pub unsafe fn TestExceptionCreateMessage() {
     LocalContext::ctor(
         context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _context = rt::guard(context);
     let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(context)));
@@ -217,8 +224,8 @@ pub unsafe fn TestExceptionCreateMessage() {
     let fun = FunctionTemplate::New(
         LocalContext::isolate(context),
         Some(ThrowV8Exception),
-        Local_Data::new(),
-        Local_Signature::new(),
+        Local::<Data>::new(),
+        Local::<Signature>::new(),
         0,
         constructor_behavior::kAllow,
         side_effect_type::kHasSideEffect,
@@ -228,40 +235,46 @@ pub unsafe fn TestExceptionCreateMessage() {
         0,
     );
     let global = Context::Global(LocalContext::op_arrow(context));
-    rt::check!(Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(Local_Object::op_arrow(&raw const global), LocalContext::local(context), Local_Value::new_String_(v8_str(c"throwV8Exception".as_ptr())), Local_Value::new_Function(MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(Local_FunctionTemplate::op_arrow(&raw const fun), LocalContext::local(context)))))), V8_Fatal, c"global ->Set(context.local(), v8_str(\"throwV8Exception\"), fun->GetFunction(context.local()).ToLocalChecked()) .FromJust()");
+    rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(Local::<Object>::op_arrow(&raw const global), LocalContext::local(context), Local::<Value>::new_T_373::<String_>(v8_str(c"throwV8Exception".as_ptr())), Local::<Value>::new_T_373::<Function>(MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(Local::<FunctionTemplate>::op_arrow(&raw const fun), LocalContext::local(context)))))), V8_Fatal, c"global ->Set(context.local(), v8_str(\"throwV8Exception\"), fun->GetFunction(context.local()).ToLocalChecked()) .FromJust()");
     rt::local!(try_catch, TryCatch);
     TryCatch::ctor(try_catch, LocalContext::isolate(context));
     let _try_catch = rt::guard(try_catch);
     CompileRun(c"function f1() {\n  throwV8Exception();\n};\nf1();".as_ptr());
     rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
     let mut error = TryCatch::Exception(try_catch);
-    rt::check!(Value::IsObject(Local_Value::op_arrow(&raw const error)), V8_Fatal, c"error->IsObject()");
-    rt::check!(Maybe_bool::FromJust(&mut Value::Equals(Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local_Object::op_arrow(&error.As_Object()), LocalContext::local(context), Local_Value::new_String_(message_str)))), LocalContext::local(context), Local_Value::new_String_(foo_str))), V8_Fatal, c"error.As<v8::Object>() ->Get(context.local(), message_str) .ToLocalChecked() ->Equals(context.local(), foo_str) .FromJust()");
+    rt::check!(Value::IsObject(Local::<Value>::op_arrow(&raw const error)), V8_Fatal, c"error->IsObject()");
+    rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local::<Object>::op_arrow(&error.v8_As_const_432_fa655::<Object>()), LocalContext::local(context), Local::<Value>::new_T_373::<String_>(message_str)))), LocalContext::local(context), Local::<Value>::new_T_373::<String_>(foo_str))), V8_Fatal, c"error.As<v8::Object>() ->Get(context.local(), message_str) .ToLocalChecked() ->Equals(context.local(), foo_str) .FromJust()");
     let mut message = Exception::CreateMessage(LocalContext::isolate(context), error);
     rt::check!(!message.base.base.IsEmpty(), V8_Fatal, c"!message.IsEmpty()");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         2,
-        Maybe_i32::FromJust(&mut Message::GetLineNumber(
-            Local_Message::op_arrow(&raw const message),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Message::GetLineNumber(
+            Local::<Message>::op_arrow(&raw const message),
             LocalContext::local(context),
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"2 == message->GetLineNumber(context.local()).FromJust()");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         2,
-        Maybe_i32::FromJust(&mut Message::GetStartColumn_Local_Context(
-            Local_Message::op_arrow(&raw const message),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Message::GetStartColumn_Local_Context(
+            Local::<Message>::op_arrow(&raw const message),
             LocalContext::local(context),
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"2 == message->GetStartColumn(context.local()).FromJust()");
-    let mut stackTrace = Message::GetStackTrace(Local_Message::op_arrow(&raw const message));
+    let mut stackTrace = Message::GetStackTrace(Local::<Message>::op_arrow(&raw const message));
     rt::check!(!stackTrace.base.base.IsEmpty(), V8_Fatal, c"!stackTrace.IsEmpty()");
-    let _cmp = CmpEQImpl_i32_i32(2, StackTrace::GetFrameCount(Local_StackTrace::op_arrow(&raw const stackTrace)));
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        2,
+        StackTrace::GetFrameCount(Local::<StackTrace>::op_arrow(&raw const stackTrace)),
+    );
     rt::check!(_cmp, V8_Fatal, c"2 == stackTrace->GetFrameCount()");
     stackTrace = Exception::GetStackTrace(error);
     rt::check!(!stackTrace.base.base.IsEmpty(), V8_Fatal, c"!stackTrace.IsEmpty()");
-    let _cmp = CmpEQImpl_i32_i32(2, StackTrace::GetFrameCount(Local_StackTrace::op_arrow(&raw const stackTrace)));
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        2,
+        StackTrace::GetFrameCount(Local::<StackTrace>::op_arrow(&raw const stackTrace)),
+    );
     rt::check!(_cmp, V8_Fatal, c"2 == stackTrace->GetFrameCount()");
     Isolate::SetCaptureStackTraceForUncaughtExceptions(
         LocalContext::isolate(context),
@@ -275,28 +288,28 @@ pub unsafe fn TestExceptionCreateMessage() {
     CompileRun(c"function f2() {\n  return throwV8Exception();\n};\nf2();".as_ptr());
     rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
     error = TryCatch::Exception(try_catch);
-    rt::check!(Value::IsObject(Local_Value::op_arrow(&raw const error)), V8_Fatal, c"error->IsObject()");
-    rt::check!(Maybe_bool::FromJust(&mut Value::Equals(Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local_Object::op_arrow(&error.As_Object()), LocalContext::local(context), Local_Value::new_String_(message_str)))), LocalContext::local(context), Local_Value::new_String_(foo_str))), V8_Fatal, c"error.As<v8::Object>() ->Get(context.local(), message_str) .ToLocalChecked() ->Equals(context.local(), foo_str) .FromJust()");
+    rt::check!(Value::IsObject(Local::<Value>::op_arrow(&raw const error)), V8_Fatal, c"error->IsObject()");
+    rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local::<Object>::op_arrow(&error.v8_As_const_432_fa655::<Object>()), LocalContext::local(context), Local::<Value>::new_T_373::<String_>(message_str)))), LocalContext::local(context), Local::<Value>::new_T_373::<String_>(foo_str))), V8_Fatal, c"error.As<v8::Object>() ->Get(context.local(), message_str) .ToLocalChecked() ->Equals(context.local(), foo_str) .FromJust()");
     message = Exception::CreateMessage(LocalContext::isolate(context), error);
     rt::check!(!message.base.base.IsEmpty(), V8_Fatal, c"!message.IsEmpty()");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         2,
-        Maybe_i32::FromJust(&mut Message::GetLineNumber(
-            Local_Message::op_arrow(&raw const message),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Message::GetLineNumber(
+            Local::<Message>::op_arrow(&raw const message),
             LocalContext::local(context),
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"2 == message->GetLineNumber(context.local()).FromJust()");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         9,
-        Maybe_i32::FromJust(&mut Message::GetStartColumn_Local_Context(
-            Local_Message::op_arrow(&raw const message),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Message::GetStartColumn_Local_Context(
+            Local::<Message>::op_arrow(&raw const message),
             LocalContext::local(context),
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"9 == message->GetStartColumn(context.local()).FromJust()");
     // Should be empty stack trace.
-    stackTrace = Message::GetStackTrace(Local_Message::op_arrow(&raw const message));
+    stackTrace = Message::GetStackTrace(Local::<Message>::op_arrow(&raw const message));
     rt::check!(stackTrace.base.base.IsEmpty(), V8_Fatal, c"stackTrace.IsEmpty()");
     rt::check!(
         Exception::GetStackTrace(error).base.base.IsEmpty(),
@@ -328,7 +341,7 @@ pub unsafe fn start_register_test_ExceptionCreateMessage() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_ExceptionCreateMessage.p());
+    rt::at_exit!(register_test_ExceptionCreateMessage.p());
 }
 
 pub unsafe fn TestStackTrace() {
@@ -336,8 +349,8 @@ pub unsafe fn TestStackTrace() {
     LocalContext::ctor(
         context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _context = rt::guard(context);
     let isolate = LocalContext::isolate(context);
@@ -352,16 +365,16 @@ pub unsafe fn TestStackTrace() {
         let mut t_1 = rt::room!(ScriptOrigin);
         ScriptOrigin::ctor(
             &raw mut t_1,
-            Local_Value::new_String_(origin),
+            Local::<Value>::new_T_373::<String_>(origin),
             0,
             0,
             false,
             -1,
-            Local_Value::new(),
+            Local::<Value>::new(),
             false,
             false,
             false,
-            Local_Data::new(),
+            Local::<Data>::new(),
         );
         ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
             src,
@@ -371,13 +384,13 @@ pub unsafe fn TestStackTrace() {
         )
     };
     let _script_source = rt::guard(&raw mut script_source);
-    rt::check!(Script::Run(v8_Local_Script_c65f6::op_arrow(&UnboundScript::BindToCurrentContext(Local_UnboundScript::op_arrow(&MaybeLocal_UnboundScript::ToLocalChecked(&mut ScriptCompiler::CompileUnboundScript(LocalContext::isolate(context), &raw mut script_source, ScriptCompiler::kNoCompileOptions, ScriptCompiler::kNoCacheNoReason))))), LocalContext::local(context)).IsEmpty(), V8_Fatal, c"v8::ScriptCompiler::CompileUnboundScript(context.isolate(), &script_source) .ToLocalChecked() ->BindToCurrentContext() ->Run(context.local()) .IsEmpty()");
+    rt::check!(Script::Run(Local::<Script>::op_arrow(&UnboundScript::BindToCurrentContext(Local::<UnboundScript>::op_arrow(&MaybeLocal::<UnboundScript>::ToLocalChecked(&mut ScriptCompiler::CompileUnboundScript(LocalContext::isolate(context), &raw mut script_source, ScriptCompiler::kNoCompileOptions, ScriptCompiler::kNoCacheNoReason))))), LocalContext::local(context)).IsEmpty(), V8_Fatal, c"v8::ScriptCompiler::CompileUnboundScript(context.isolate(), &script_source) .ToLocalChecked() ->BindToCurrentContext() ->Run(context.local()) .IsEmpty()");
     rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
     rt::local!(stack, String__Utf8Value);
     String__Utf8Value::ctor(
         stack,
         LocalContext::isolate(context),
-        MaybeLocal_Value::ToLocalChecked(&mut TryCatch::StackTrace(try_catch, LocalContext::local(context))),
+        MaybeLocal::<Value>::ToLocalChecked(&mut TryCatch::StackTrace(try_catch, LocalContext::local(context))),
     );
     let _stack = rt::guard(stack);
     rt::check!(
@@ -400,7 +413,7 @@ pub unsafe fn start_register_test_StackTrace() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_StackTrace.p());
+    rt::at_exit!(register_test_StackTrace.p());
 }
 
 // Checks that a StackFrame has certain expected values.
@@ -414,35 +427,43 @@ pub unsafe fn checkStackFrame(
     expected_source_position: i32,
     is_eval: bool,
     is_constructor: bool,
-    frame: Local_StackFrame,
+    frame: Local<StackFrame>,
 ) {
     let _scope = rt::scoped(HandleScope::new(CcTest::isolate()));
     rt::local!(func_name, String__Utf8Value);
     String__Utf8Value::ctor(
         func_name,
         CcTest::isolate(),
-        Local_Value::new_String_(StackFrame::GetFunctionName(Local_StackFrame::op_arrow(&raw const frame))),
+        Local::<Value>::new_T_373::<String_>(StackFrame::GetFunctionName(Local::<StackFrame>::op_arrow(
+            &raw const frame,
+        ))),
     );
     let _func_name = rt::guard(func_name);
     rt::local!(script_name, String__Utf8Value);
     String__Utf8Value::ctor(
         script_name,
         CcTest::isolate(),
-        Local_Value::new_String_(StackFrame::GetScriptName(Local_StackFrame::op_arrow(&raw const frame))),
+        Local::<Value>::new_T_373::<String_>(StackFrame::GetScriptName(Local::<StackFrame>::op_arrow(
+            &raw const frame,
+        ))),
     );
     let _script_name = rt::guard(script_name);
     rt::local!(script_source, String__Utf8Value);
     String__Utf8Value::ctor(
         script_source,
         CcTest::isolate(),
-        Local_Value::new_String_(StackFrame::GetScriptSource(Local_StackFrame::op_arrow(&raw const frame))),
+        Local::<Value>::new_T_373::<String_>(StackFrame::GetScriptSource(Local::<StackFrame>::op_arrow(
+            &raw const frame,
+        ))),
     );
     let _script_source = rt::guard(script_source);
     rt::local!(script_source_mapping_url, String__Utf8Value);
     String__Utf8Value::ctor(
         script_source_mapping_url,
         CcTest::isolate(),
-        Local_Value::new_String_(StackFrame::GetScriptSourceMappingURL(Local_StackFrame::op_arrow(&raw const frame))),
+        Local::<Value>::new_T_373::<String_>(StackFrame::GetScriptSourceMappingURL(Local::<StackFrame>::op_arrow(
+            &raw const frame,
+        ))),
     );
     let _script_source_mapping_url = rt::guard(script_source_mapping_url);
     if String__Utf8Value::op_deref(script_name).is_null() {
@@ -481,32 +502,35 @@ pub unsafe fn checkStackFrame(
             c"(strstr(*script_source_mapping_url, expected_script_source_mapping_url)) != nullptr"
         );
     }
-    if !StackFrame::GetFunctionName(Local_StackFrame::op_arrow(&raw const frame)).base.base.IsEmpty() {
+    if !StackFrame::GetFunctionName(Local::<StackFrame>::op_arrow(&raw const frame)).base.base.IsEmpty() {
         rt::check!(
             !strstr_i8_ptr_i8_ptr_f5909(String__Utf8Value::op_deref(func_name), expected_func_name).is_null(),
             V8_Fatal,
             c"(strstr(*func_name, expected_func_name)) != nullptr"
         );
     }
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         expected_line_number,
-        StackFrame::GetLineNumber(Local_StackFrame::op_arrow(&raw const frame)),
+        StackFrame::GetLineNumber(Local::<StackFrame>::op_arrow(&raw const frame)),
     );
     rt::check!(_cmp, V8_Fatal, c"expected_line_number == frame->GetLineNumber()");
-    let _cmp = CmpEQImpl_i32_i32(expected_column, StackFrame::GetColumn(Local_StackFrame::op_arrow(&raw const frame)));
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        expected_column,
+        StackFrame::GetColumn(Local::<StackFrame>::op_arrow(&raw const frame)),
+    );
     rt::check!(_cmp, V8_Fatal, c"expected_column == frame->GetColumn()");
-    let _cmp = CmpEQImpl_bool_bool(is_eval, StackFrame::IsEval(Local_StackFrame::op_arrow(&raw const frame)));
+    let _cmp = CmpEQImpl_bool_bool(is_eval, StackFrame::IsEval(Local::<StackFrame>::op_arrow(&raw const frame)));
     rt::check!(_cmp, V8_Fatal, c"is_eval == frame->IsEval()");
     let _cmp =
-        CmpEQImpl_bool_bool(is_constructor, StackFrame::IsConstructor(Local_StackFrame::op_arrow(&raw const frame)));
+        CmpEQImpl_bool_bool(is_constructor, StackFrame::IsConstructor(Local::<StackFrame>::op_arrow(&raw const frame)));
     rt::check!(_cmp, V8_Fatal, c"is_constructor == frame->IsConstructor()");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         expected_source_position,
-        StackFrame::GetSourcePosition(Local_StackFrame::op_arrow(&raw const frame)),
+        StackFrame::GetSourcePosition(Local::<StackFrame>::op_arrow(&raw const frame)),
     );
     rt::check!(_cmp, V8_Fatal, c"expected_source_position == frame->GetSourcePosition()");
     rt::check!(
-        StackFrame::IsUserJavaScript(Local_StackFrame::op_arrow(&raw const frame)),
+        StackFrame::IsUserJavaScript(Local::<StackFrame>::op_arrow(&raw const frame)),
         V8_Fatal,
         c"frame->IsUserJavaScript()"
     );
@@ -538,27 +562,44 @@ pub static function_name_source_anon4: rt::Const<[i8; 57]> =
 pub static function_name_source_anon5: rt::Const<[i8; 57]> =
     rt::Const::new(rt::chars(b"(function anonymous(\n) {\nAnalyzeStackInNativeCode(5);\n})"));
 
-pub unsafe fn AnalyzeStackInNativeCode(info: *const FunctionCallbackInfo_Value) {
+pub unsafe fn AnalyzeStackInNativeCode(info: *const FunctionCallbackInfo<Value>) {
     rt::check!(ValidateCallbackInfo_Value(info), V8_Fatal, c"i::ValidateCallbackInfo(info)");
-    let _scope = rt::scoped(HandleScope::new(FunctionCallbackInfo_Value::GetIsolate(info)));
+    let _scope = rt::scoped(HandleScope::new(FunctionCallbackInfo::<Value>::GetIsolate::<
+        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+    >(info)));
     let origin: *const i8 = c"capture-stack-trace-test".as_ptr();
     let kOverviewTest: i32 = 1;
     let kDetailedTest: i32 = 2;
     let kFunctionName: i32 = 3;
     let kFunctionNameAndDisplayName: i32 = 4;
     let kFunctionNameIsNotString: i32 = 5;
-    let _cmp = CmpEQImpl_i32_i32(FunctionCallbackInfo_Value::Length(info), 1);
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(FunctionCallbackInfo::<Value>::Length(info), 1);
     rt::check!(_cmp, V8_Fatal, c"info.Length() == 1");
-    let context = Isolate::GetCurrentContext(FunctionCallbackInfo_Value::GetIsolate(info));
-    let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
-    let testGroup = Maybe_i32::FromJust(&mut Value::Int32Value(
-        Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)),
+    let context = Isolate::GetCurrentContext(FunctionCallbackInfo::<Value>::GetIsolate::<
+        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+    >(info));
+    let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
+        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+    >(info);
+    let testGroup = Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+        Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info, 0)),
         context,
     ));
     if testGroup == kOverviewTest {
-        let stackTrace =
-            StackTrace::CurrentStackTrace(FunctionCallbackInfo_Value::GetIsolate(info), 10, StackTrace::kOverview);
-        let _cmp = CmpEQImpl_i32_i32(4, StackTrace::GetFrameCount(Local_StackTrace::op_arrow(&raw const stackTrace)));
+        let stackTrace = StackTrace::CurrentStackTrace(
+            FunctionCallbackInfo::<Value>::GetIsolate::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info),
+            10,
+            StackTrace::kOverview,
+        );
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            4,
+            StackTrace::GetFrameCount(Local::<StackTrace>::op_arrow(&raw const stackTrace)),
+        );
         rt::check!(_cmp, V8_Fatal, c"4 == stackTrace->GetFrameCount()");
         checkStackFrame(
             origin,
@@ -571,8 +612,10 @@ pub unsafe fn AnalyzeStackInNativeCode(info: *const FunctionCallbackInfo_Value) 
             false,
             false,
             StackTrace::GetFrame(
-                Local_StackTrace::op_arrow(&raw const stackTrace),
-                FunctionCallbackInfo_Value::GetIsolate(info),
+                Local::<StackTrace>::op_arrow(&raw const stackTrace),
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 0,
             ),
         );
@@ -586,7 +629,7 @@ pub unsafe fn AnalyzeStackInNativeCode(info: *const FunctionCallbackInfo_Value) 
             77,
             false,
             true,
-            StackTrace::GetFrame(Local_StackTrace::op_arrow(&raw const stackTrace), isolate, 1),
+            StackTrace::GetFrame(Local::<StackTrace>::op_arrow(&raw const stackTrace), isolate, 1),
         );
         // This is the source string inside the eval which has the call to foo.
         checkStackFrame(
@@ -599,7 +642,7 @@ pub unsafe fn AnalyzeStackInNativeCode(info: *const FunctionCallbackInfo_Value) 
             0,
             true,
             false,
-            StackTrace::GetFrame(Local_StackTrace::op_arrow(&raw const stackTrace), isolate, 2),
+            StackTrace::GetFrame(Local::<StackTrace>::op_arrow(&raw const stackTrace), isolate, 2),
         );
         // The last frame is an anonymous function which has the initial eval call.
         checkStackFrame(
@@ -612,12 +655,20 @@ pub unsafe fn AnalyzeStackInNativeCode(info: *const FunctionCallbackInfo_Value) 
             143,
             false,
             false,
-            StackTrace::GetFrame(Local_StackTrace::op_arrow(&raw const stackTrace), isolate, 3),
+            StackTrace::GetFrame(Local::<StackTrace>::op_arrow(&raw const stackTrace), isolate, 3),
         );
     } else if testGroup == kDetailedTest {
-        let stackTrace =
-            StackTrace::CurrentStackTrace(FunctionCallbackInfo_Value::GetIsolate(info), 10, StackTrace::kDetailed);
-        let _cmp = CmpEQImpl_i32_i32(4, StackTrace::GetFrameCount(Local_StackTrace::op_arrow(&raw const stackTrace)));
+        let stackTrace = StackTrace::CurrentStackTrace(
+            FunctionCallbackInfo::<Value>::GetIsolate::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info),
+            10,
+            StackTrace::kDetailed,
+        );
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            4,
+            StackTrace::GetFrameCount(Local::<StackTrace>::op_arrow(&raw const stackTrace)),
+        );
         rt::check!(_cmp, V8_Fatal, c"4 == stackTrace->GetFrameCount()");
         checkStackFrame(
             origin,
@@ -629,7 +680,7 @@ pub unsafe fn AnalyzeStackInNativeCode(info: *const FunctionCallbackInfo_Value) 
             16,
             false,
             false,
-            StackTrace::GetFrame(Local_StackTrace::op_arrow(&raw const stackTrace), isolate, 0),
+            StackTrace::GetFrame(Local::<StackTrace>::op_arrow(&raw const stackTrace), isolate, 0),
         );
         checkStackFrame(
             origin,
@@ -641,9 +692,9 @@ pub unsafe fn AnalyzeStackInNativeCode(info: *const FunctionCallbackInfo_Value) 
             67,
             false,
             true,
-            StackTrace::GetFrame(Local_StackTrace::op_arrow(&raw const stackTrace), isolate, 1),
+            StackTrace::GetFrame(Local::<StackTrace>::op_arrow(&raw const stackTrace), isolate, 1),
         );
-        let is_eval: bool = true;
+        let is_eval = true;
         // This is the source string inside the eval which has the call to baz.
         checkStackFrame(
             std::ptr::null::<i8>(),
@@ -655,7 +706,7 @@ pub unsafe fn AnalyzeStackInNativeCode(info: *const FunctionCallbackInfo_Value) 
             0,
             is_eval,
             false,
-            StackTrace::GetFrame(Local_StackTrace::op_arrow(&raw const stackTrace), isolate, 2),
+            StackTrace::GetFrame(Local::<StackTrace>::op_arrow(&raw const stackTrace), isolate, 2),
         );
         // The last frame is an anonymous function which has the initial eval call.
         checkStackFrame(
@@ -668,12 +719,20 @@ pub unsafe fn AnalyzeStackInNativeCode(info: *const FunctionCallbackInfo_Value) 
             76,
             false,
             false,
-            StackTrace::GetFrame(Local_StackTrace::op_arrow(&raw const stackTrace), isolate, 3),
+            StackTrace::GetFrame(Local::<StackTrace>::op_arrow(&raw const stackTrace), isolate, 3),
         );
     } else if testGroup == kFunctionName {
-        let stackTrace =
-            StackTrace::CurrentStackTrace(FunctionCallbackInfo_Value::GetIsolate(info), 5, StackTrace::kOverview);
-        let _cmp = CmpEQImpl_i32_i32(3, StackTrace::GetFrameCount(Local_StackTrace::op_arrow(&raw const stackTrace)));
+        let stackTrace = StackTrace::CurrentStackTrace(
+            FunctionCallbackInfo::<Value>::GetIsolate::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info),
+            5,
+            StackTrace::kOverview,
+        );
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            3,
+            StackTrace::GetFrameCount(Local::<StackTrace>::op_arrow(&raw const stackTrace)),
+        );
         rt::check!(_cmp, V8_Fatal, c"3 == stackTrace->GetFrameCount()");
         checkStackFrame(
             std::ptr::null::<i8>(),
@@ -685,12 +744,20 @@ pub unsafe fn AnalyzeStackInNativeCode(info: *const FunctionCallbackInfo_Value) 
             25,
             true,
             false,
-            StackTrace::GetFrame(Local_StackTrace::op_arrow(&raw const stackTrace), isolate, 0),
+            StackTrace::GetFrame(Local::<StackTrace>::op_arrow(&raw const stackTrace), isolate, 0),
         );
     } else if testGroup == kFunctionNameAndDisplayName {
-        let stackTrace =
-            StackTrace::CurrentStackTrace(FunctionCallbackInfo_Value::GetIsolate(info), 5, StackTrace::kOverview);
-        let _cmp = CmpEQImpl_i32_i32(3, StackTrace::GetFrameCount(Local_StackTrace::op_arrow(&raw const stackTrace)));
+        let stackTrace = StackTrace::CurrentStackTrace(
+            FunctionCallbackInfo::<Value>::GetIsolate::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info),
+            5,
+            StackTrace::kOverview,
+        );
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            3,
+            StackTrace::GetFrameCount(Local::<StackTrace>::op_arrow(&raw const stackTrace)),
+        );
         rt::check!(_cmp, V8_Fatal, c"3 == stackTrace->GetFrameCount()");
         checkStackFrame(
             std::ptr::null::<i8>(),
@@ -702,12 +769,20 @@ pub unsafe fn AnalyzeStackInNativeCode(info: *const FunctionCallbackInfo_Value) 
             25,
             true,
             false,
-            StackTrace::GetFrame(Local_StackTrace::op_arrow(&raw const stackTrace), isolate, 0),
+            StackTrace::GetFrame(Local::<StackTrace>::op_arrow(&raw const stackTrace), isolate, 0),
         );
     } else if testGroup == kFunctionNameIsNotString {
-        let stackTrace =
-            StackTrace::CurrentStackTrace(FunctionCallbackInfo_Value::GetIsolate(info), 5, StackTrace::kOverview);
-        let _cmp = CmpEQImpl_i32_i32(3, StackTrace::GetFrameCount(Local_StackTrace::op_arrow(&raw const stackTrace)));
+        let stackTrace = StackTrace::CurrentStackTrace(
+            FunctionCallbackInfo::<Value>::GetIsolate::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info),
+            5,
+            StackTrace::kOverview,
+        );
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            3,
+            StackTrace::GetFrameCount(Local::<StackTrace>::op_arrow(&raw const stackTrace)),
+        );
         rt::check!(_cmp, V8_Fatal, c"3 == stackTrace->GetFrameCount()");
         checkStackFrame(
             std::ptr::null::<i8>(),
@@ -719,7 +794,7 @@ pub unsafe fn AnalyzeStackInNativeCode(info: *const FunctionCallbackInfo_Value) 
             25,
             true,
             false,
-            StackTrace::GetFrame(Local_StackTrace::op_arrow(&raw const stackTrace), isolate, 0),
+            StackTrace::GetFrame(Local::<StackTrace>::op_arrow(&raw const stackTrace), isolate, 0),
         );
     }
 }
@@ -728,16 +803,16 @@ pub unsafe fn TestCaptureStackTrace() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
     let origin = v8_str(c"capture-stack-trace-test".as_ptr());
-    let templ = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
+    let templ = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
     Template::Set_Isolate_ptr(
-        Local_ObjectTemplate::op_arrow(&raw const templ) as *mut Template,
+        Local::<ObjectTemplate>::op_arrow(&raw const templ) as *mut Template,
         isolate,
         c"AnalyzeStackInNativeCode".as_ptr(),
-        Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+        Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
             isolate,
             Some(AnalyzeStackInNativeCode),
-            Local_Data::new(),
-            Local_Signature::new(),
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
             0,
             constructor_behavior::kAllow,
             side_effect_type::kHasSideEffect,
@@ -749,23 +824,23 @@ pub unsafe fn TestCaptureStackTrace() {
         None_,
     );
     rt::local!(context, LocalContext);
-    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local_Value::new());
+    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local::<Value>::new());
     let _context = rt::guard(context);
     let overview_src = v8_str(*overview_source.p());
     let mut script_source: ScriptCompiler_Source = {
         let mut t_1 = rt::room!(ScriptOrigin);
         ScriptOrigin::ctor(
             &raw mut t_1,
-            Local_Value::new_String_(origin),
+            Local::<Value>::new_T_373::<String_>(origin),
             0,
             0,
             false,
             -1,
-            Local_Value::new(),
+            Local::<Value>::new(),
             false,
             false,
             false,
-            Local_Data::new(),
+            Local::<Data>::new(),
         );
         ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
             overview_src,
@@ -775,9 +850,9 @@ pub unsafe fn TestCaptureStackTrace() {
         )
     };
     let _script_source = rt::guard(&raw mut script_source);
-    let overview_result = MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
-        v8_Local_Script_c65f6::op_arrow(&UnboundScript::BindToCurrentContext(Local_UnboundScript::op_arrow(
-            &MaybeLocal_UnboundScript::ToLocalChecked(&mut ScriptCompiler::CompileUnboundScript(
+    let overview_result = MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+        Local::<Script>::op_arrow(&UnboundScript::BindToCurrentContext(Local::<UnboundScript>::op_arrow(
+            &MaybeLocal::<UnboundScript>::ToLocalChecked(&mut ScriptCompiler::CompileUnboundScript(
                 isolate,
                 &raw mut script_source,
                 ScriptCompiler::kNoCompileOptions,
@@ -788,7 +863,7 @@ pub unsafe fn TestCaptureStackTrace() {
     ));
     rt::check!(!overview_result.base.base.IsEmpty(), V8_Fatal, c"!overview_result.IsEmpty()");
     rt::check!(
-        Value::IsObject(Local_Value::op_arrow(&raw const overview_result)),
+        Value::IsObject(Local::<Value>::op_arrow(&raw const overview_result)),
         V8_Fatal,
         c"overview_result->IsObject()"
     );
@@ -797,16 +872,16 @@ pub unsafe fn TestCaptureStackTrace() {
     rt::local!(detailed_origin, ScriptOrigin);
     ScriptOrigin::ctor(
         detailed_origin,
-        Local_Value::new_String_(origin),
+        Local::<Value>::new_T_373::<String_>(origin),
         3,
         5,
         false,
         -1,
-        Local_Value::new(),
+        Local::<Value>::new(),
         false,
         false,
         false,
-        Local_Data::new(),
+        Local::<Data>::new(),
     );
     let mut script_source2 = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
         detailed_src,
@@ -815,40 +890,43 @@ pub unsafe fn TestCaptureStackTrace() {
         std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
     );
     let _script_source2 = rt::guard(&raw mut script_source2);
-    let detailed_script = MaybeLocal_UnboundScript::ToLocalChecked(&mut ScriptCompiler::CompileUnboundScript(
+    let detailed_script = MaybeLocal::<UnboundScript>::ToLocalChecked(&mut ScriptCompiler::CompileUnboundScript(
         isolate,
         &raw mut script_source2,
         ScriptCompiler::kNoCompileOptions,
         ScriptCompiler::kNoCacheNoReason,
     ));
-    let detailed_result = MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
-        v8_Local_Script_c65f6::op_arrow(&UnboundScript::BindToCurrentContext(Local_UnboundScript::op_arrow(
+    let detailed_result = MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+        Local::<Script>::op_arrow(&UnboundScript::BindToCurrentContext(Local::<UnboundScript>::op_arrow(
             &raw const detailed_script,
         ))),
         LocalContext::local(context),
     ));
     rt::check!(!detailed_result.base.base.IsEmpty(), V8_Fatal, c"!detailed_result.IsEmpty()");
     rt::check!(
-        Value::IsObject(Local_Value::op_arrow(&raw const detailed_result)),
+        Value::IsObject(Local::<Value>::op_arrow(&raw const detailed_result)),
         V8_Fatal,
         c"detailed_result->IsObject()"
     );
-    let function_name_src =
-        String_::NewFromUtf8Literal_390(isolate, function_name_source.p(), new_string_type::kNormal);
+    let function_name_src = String_::NewFromUtf8Literal_i8_array_ref::<390, 390>(
+        isolate,
+        function_name_source.p(),
+        new_string_type::kNormal,
+    );
     let mut script_source3: ScriptCompiler_Source = {
         let mut t_2 = rt::room!(ScriptOrigin);
         ScriptOrigin::ctor(
             &raw mut t_2,
-            Local_Value::new_String_(origin),
+            Local::<Value>::new_T_373::<String_>(origin),
             0,
             0,
             false,
             -1,
-            Local_Value::new(),
+            Local::<Value>::new(),
             false,
             false,
             false,
-            Local_Data::new(),
+            Local::<Data>::new(),
         );
         ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
             function_name_src,
@@ -858,9 +936,9 @@ pub unsafe fn TestCaptureStackTrace() {
         )
     };
     let _script_source3 = rt::guard(&raw mut script_source3);
-    let function_name_result = MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
-        v8_Local_Script_c65f6::op_arrow(&UnboundScript::BindToCurrentContext(Local_UnboundScript::op_arrow(
-            &MaybeLocal_UnboundScript::ToLocalChecked(&mut ScriptCompiler::CompileUnboundScript(
+    let function_name_result = MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+        Local::<Script>::op_arrow(&UnboundScript::BindToCurrentContext(Local::<UnboundScript>::op_arrow(
+            &MaybeLocal::<UnboundScript>::ToLocalChecked(&mut ScriptCompiler::CompileUnboundScript(
                 isolate,
                 &raw mut script_source3,
                 ScriptCompiler::kNoCompileOptions,
@@ -895,7 +973,7 @@ pub unsafe fn start_register_test_CaptureStackTrace() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_CaptureStackTrace.p());
+    rt::at_exit!(register_test_CaptureStackTrace.p());
 }
 
 pub static report_count: rt::Global<i32> = rt::Global::new(0);
@@ -904,10 +982,13 @@ pub static report_count: rt::Global<i32> = rt::Global::new(0);
 pub static uncaught_exception_source: rt::Const<[i8; 60]> =
     rt::Const::new(rt::chars(b"function foo() {\n  throw 1;\n};\nfunction bar() {\n  foo();\n};"));
 
-pub unsafe fn StackTraceForUncaughtExceptionListener(message: Local_Message, p2: Local_Value) {
+pub unsafe fn StackTraceForUncaughtExceptionListener(message: Local<Message>, p2: Local<Value>) {
     *report_count.p() = (*report_count.p()).wrapping_add(1);
-    let stack_trace = Message::GetStackTrace(Local_Message::op_arrow(&raw const message));
-    let _cmp = CmpEQImpl_i32_i32(2, StackTrace::GetFrameCount(Local_StackTrace::op_arrow(&raw const stack_trace)));
+    let stack_trace = Message::GetStackTrace(Local::<Message>::op_arrow(&raw const message));
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        2,
+        StackTrace::GetFrameCount(Local::<StackTrace>::op_arrow(&raw const stack_trace)),
+    );
     rt::check!(_cmp, V8_Fatal, c"2 == stack_trace->GetFrameCount()");
     checkStackFrame(
         c"origin".as_ptr(),
@@ -919,7 +1000,7 @@ pub unsafe fn StackTraceForUncaughtExceptionListener(message: Local_Message, p2:
         19,
         false,
         false,
-        StackTrace::GetFrame(Local_StackTrace::op_arrow(&raw const stack_trace), CcTest::isolate(), 0),
+        StackTrace::GetFrame(Local::<StackTrace>::op_arrow(&raw const stack_trace), CcTest::isolate(), 0),
     );
     checkStackFrame(
         c"origin".as_ptr(),
@@ -931,7 +1012,7 @@ pub unsafe fn StackTraceForUncaughtExceptionListener(message: Local_Message, p2:
         50,
         false,
         false,
-        StackTrace::GetFrame(Local_StackTrace::op_arrow(&raw const stack_trace), CcTest::isolate(), 1),
+        StackTrace::GetFrame(Local::<StackTrace>::op_arrow(&raw const stack_trace), CcTest::isolate(), 1),
     );
 }
 
@@ -944,29 +1025,29 @@ pub unsafe fn TestCaptureStackTraceForUncaughtException() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
-    Isolate::AddMessageListener(isolate, Some(StackTraceForUncaughtExceptionListener_plain), Local_Value::new());
+    Isolate::AddMessageListener(isolate, Some(StackTraceForUncaughtExceptionListener_plain), Local::<Value>::new());
     Isolate::SetCaptureStackTraceForUncaughtExceptions(isolate, true, 10, StackTrace::kOverview);
     CompileRunWithOrigin(uncaught_exception_source.p() as *const i8, c"origin".as_ptr());
     let global = Context::Global(LocalContext::op_arrow(env));
-    let trouble = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-        Local_Object::op_arrow(&raw const global),
+    let trouble = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
+        Local::<Object>::op_arrow(&raw const global),
         LocalContext::local(env),
-        Local_Value::new_String_(v8_str(c"bar".as_ptr())),
+        Local::<Value>::new_T_373::<String_>(v8_str(c"bar".as_ptr())),
     ));
-    rt::check!(Value::IsFunction(Local_Value::op_arrow(&raw const trouble)), V8_Fatal, c"trouble->IsFunction()");
+    rt::check!(Value::IsFunction(Local::<Value>::op_arrow(&raw const trouble)), V8_Fatal, c"trouble->IsFunction()");
     rt::check!(
         Function::Call(
-            Function::Cast(Local_Value::op_deref(&raw const trouble)),
+            Function::Cast(Local::<Value>::op_deref(&raw const trouble)),
             LocalContext::local(env),
-            Local_Value::new_Object(global),
+            Local::<Value>::new_T_373::<Object>(global),
             0,
-            std::ptr::null_mut::<Local_Value>()
+            std::ptr::null_mut::<Local<Value>>()
         )
         .IsEmpty(),
         V8_Fatal,
@@ -974,7 +1055,7 @@ pub unsafe fn TestCaptureStackTraceForUncaughtException() {
     );
     Isolate::SetCaptureStackTraceForUncaughtExceptions(isolate, false, 10, StackTrace::kOverview);
     Isolate::RemoveMessageListeners(isolate, Some(StackTraceForUncaughtExceptionListener_plain));
-    let _cmp = CmpEQImpl_i32_i32(1, *report_count.p());
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(1, *report_count.p());
     rt::check!(_cmp, V8_Fatal, c"1 == report_count");
 }
 
@@ -991,7 +1072,7 @@ pub unsafe fn start_register_test_CaptureStackTraceForUncaughtException() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_CaptureStackTraceForUncaughtException.p());
+    rt::at_exit!(register_test_CaptureStackTraceForUncaughtException.p());
 }
 
 pub unsafe fn TestCaptureStackTraceForUncaughtExceptionHugeStackTraceLimit() {
@@ -999,8 +1080,8 @@ pub unsafe fn TestCaptureStackTraceForUncaughtExceptionHugeStackTraceLimit() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
@@ -1008,14 +1089,14 @@ pub unsafe fn TestCaptureStackTraceForUncaughtExceptionHugeStackTraceLimit() {
     Isolate::SetCaptureStackTraceForUncaughtExceptions(isolate, true, 10, StackTrace::kOverview);
     CompileRun(c"function foo() { return new Error().stack; }\nfunction bar() { return foo(); }\nfunction stackWithLimit(limit) {\n  Error.stackTraceLimit = limit;\n  return bar();\n}\n".as_ptr());
     let expected = CompileRun(c"stackWithLimit(10)".as_ptr());
-    rt::check!(Value::IsString(Local_Value::op_arrow(&raw const expected)), V8_Fatal, c"expected->IsString()");
+    rt::check!(Value::IsString(Local::<Value>::op_arrow(&raw const expected)), V8_Fatal, c"expected->IsString()");
     // For these limits, limit * CallSiteInfo::Fields::kCount overflows.
     {
         let mut t_1 = rt::room!([*const i8; 3]);
         *(&raw mut t_1 as *mut *const i8) = c"858993460".as_ptr();
         *(&raw mut t_1 as *mut *const i8).add(1) = c"858993461".as_ptr();
         *(&raw mut t_1 as *mut *const i8).add(2) = c"Infinity".as_ptr();
-        let range_1 = initializer_list_const_i8_ptr { __begin_: &raw mut t_1 as *const *const i8, __size_: 3 };
+        let range_1 = initializer_list::<*const i8> { __begin_: &raw mut t_1 as *const *const i8, __size_: 3 };
         for limit in rt::values(range_1.begin(), range_1.end()) {
             let mut source = rt::room!(string);
             {
@@ -1024,7 +1105,7 @@ pub unsafe fn TestCaptureStackTraceForUncaughtExceptionHugeStackTraceLimit() {
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     t_2.p(),
                     {
-                        string::ctor_0(t_3.p(), c"stackWithLimit(".as_ptr(), rt::zeroed!(allocator_i8));
+                        string::ctor_0(t_3.p(), c"stackWithLimit(".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     },
                     limit,
@@ -1037,14 +1118,17 @@ pub unsafe fn TestCaptureStackTraceForUncaughtExceptionHugeStackTraceLimit() {
             }
             let _source = rt::guard(&raw mut source);
             rt::check!(
-                Value::StrictEquals(Local_Value::op_arrow(&CompileRun(string::c_str(&raw const source))), expected),
+                Value::StrictEquals(
+                    Local::<Value>::op_arrow(&CompileRun(string::__Cr_c_str_const_e0295(&raw const source))),
+                    expected
+                ),
                 V8_Fatal,
                 c"CompileRun(source.c_str())->StrictEquals(expected)"
             );
         }
     }
     rt::check!(
-        Value::IsTrue(Local_Value::op_arrow(&CompileRun(c"stackWithLimit(1).split('\\n').length === 2".as_ptr()))),
+        Value::IsTrue(Local::<Value>::op_arrow(&CompileRun(c"stackWithLimit(1).split('\\n').length === 2".as_ptr()))),
         V8_Fatal,
         c"CompileRun(\"stackWithLimit(1).split('\\\\n').length === 2\")->IsTrue()"
     );
@@ -1065,19 +1149,22 @@ pub unsafe fn start_register_test_CaptureStackTraceForUncaughtExceptionHugeStack
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_CaptureStackTraceForUncaughtExceptionHugeStackTraceLimit.p());
+    rt::at_exit!(register_test_CaptureStackTraceForUncaughtExceptionHugeStackTraceLimit.p());
 }
 
 // Test uncaught exception in a setter
 pub static uncaught_setter_exception_source: rt::Const<[i8; 272]> = rt::Const::new(rt::chars(b"var setters = ['column', 'lineNumber', 'scriptName',\n    'scriptNameOrSourceURL', 'functionName', 'isEval',\n    'isConstructor'];\nfor (let i = 0; i < setters.length; i++) {\n  let prop = setters[i];\n  Object.prototype.__defineSetter__(prop, function() { throw prop; });\n}\n"));
 
-pub unsafe fn StackTraceForUncaughtExceptionAndSettersListener(message: Local_Message, value: Local_Value) {
-    rt::check!(Value::IsObject(Local_Value::op_arrow(&raw const value)), V8_Fatal, c"value->IsObject()");
+pub unsafe fn StackTraceForUncaughtExceptionAndSettersListener(message: Local<Message>, value: Local<Value>) {
+    rt::check!(Value::IsObject(Local::<Value>::op_arrow(&raw const value)), V8_Fatal, c"value->IsObject()");
     let isolate = CcTest::isolate();
     let context = Isolate::GetCurrentContext(isolate);
     *report_count.p() = (*report_count.p()).wrapping_add(1);
-    let stack_trace = Message::GetStackTrace(Local_Message::op_arrow(&raw const message));
-    let _cmp = CmpEQImpl_i32_i32(1, StackTrace::GetFrameCount(Local_StackTrace::op_arrow(&raw const stack_trace)));
+    let stack_trace = Message::GetStackTrace(Local::<Message>::op_arrow(&raw const message));
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        1,
+        StackTrace::GetFrameCount(Local::<StackTrace>::op_arrow(&raw const stack_trace)),
+    );
     rt::check!(_cmp, V8_Fatal, c"1 == stack_trace->GetFrameCount()");
     checkStackFrame(
         std::ptr::null::<i8>(),
@@ -1089,11 +1176,11 @@ pub unsafe fn StackTraceForUncaughtExceptionAndSettersListener(message: Local_Me
         0,
         false,
         false,
-        StackTrace::GetFrame(Local_StackTrace::op_arrow(&raw const stack_trace), isolate, 0),
+        StackTrace::GetFrame(Local::<StackTrace>::op_arrow(&raw const stack_trace), isolate, 0),
     );
-    let stack_frame = StackTrace::GetFrame(Local_StackTrace::op_arrow(&raw const stack_trace), isolate, 0);
-    let object = Local_Object::Cast_Value(value);
-    rt::check!(Object::Set_Local_Context_Local_Value_Local_Value(Local_Object::op_arrow(&raw const object), context, Local_Value::new_String_(String_::NewFromUtf8Literal_11(isolate, c"lineNumber".as_ptr() as *const [i8; 11], new_string_type::kNormal)), Local_Value::new_Integer(Integer::New(isolate, StackFrame::GetLineNumber(Local_StackFrame::op_arrow(&raw const stack_frame))))).IsNothing(), V8_Fatal, c"object ->Set(context, v8::String::NewFromUtf8Literal(isolate, \"lineNumber\"), v8::Integer::New(isolate, stack_frame->GetLineNumber())) .IsNothing()");
+    let stack_frame = StackTrace::GetFrame(Local::<StackTrace>::op_arrow(&raw const stack_trace), isolate, 0);
+    let object = Local::<Object>::v8_Cast_T_416_d5435::<Value>(value);
+    rt::check!(Object::Set_Local_Context_Local_Value_Local_Value(Local::<Object>::op_arrow(&raw const object), context, Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<11, 11>(isolate, c"lineNumber".as_ptr() as *const [i8; 11], new_string_type::kNormal)), Local::<Value>::new_T_373::<Integer>(Integer::New(isolate, StackFrame::GetLineNumber(Local::<StackFrame>::op_arrow(&raw const stack_frame))))).v8_IsNothing_const_179c1(), V8_Fatal, c"object ->Set(context, v8::String::NewFromUtf8Literal(isolate, \"lineNumber\"), v8::Integer::New(isolate, stack_frame->GetLineNumber())) .IsNothing()");
 }
 
 pub unsafe fn StackTraceForUncaughtExceptionAndSettersListener_plain(p0: usize, p1: usize) {
@@ -1106,8 +1193,8 @@ pub unsafe fn TestCaptureStackTraceForUncaughtExceptionAndSetters() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
@@ -1116,15 +1203,15 @@ pub unsafe fn TestCaptureStackTraceForUncaughtExceptionAndSetters() {
     Isolate::AddMessageListener(
         isolate,
         Some(StackTraceForUncaughtExceptionAndSettersListener_plain),
-        Local_Value::new_Object(object),
+        Local::<Value>::new_T_373::<Object>(object),
     );
     Isolate::SetCaptureStackTraceForUncaughtExceptions(isolate, true, 1024, StackTrace::kDetailed);
     CompileRun(uncaught_setter_exception_source.p() as *const i8);
     CompileRun(c"throw 'exception';".as_ptr());
     Isolate::SetCaptureStackTraceForUncaughtExceptions(isolate, false, 10, StackTrace::kOverview);
     Isolate::RemoveMessageListeners(isolate, Some(StackTraceForUncaughtExceptionAndSettersListener_plain));
-    rt::check!(Value::IsUndefined(Local_Value::op_arrow(&MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local_Object::op_arrow(&raw const object), Isolate::GetCurrentContext(isolate), Local_Value::new_String_(String_::NewFromUtf8Literal_11(isolate, c"lineNumber".as_ptr() as *const [i8; 11], new_string_type::kNormal)))))), V8_Fatal, c"object ->Get(isolate->GetCurrentContext(), v8::String::NewFromUtf8Literal(isolate, \"lineNumber\")) .ToLocalChecked() ->IsUndefined()");
-    let _cmp = CmpEQImpl_i32_i32(*report_count.p(), 1);
+    rt::check!(Value::IsUndefined(Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(Local::<Object>::op_arrow(&raw const object), Isolate::GetCurrentContext(isolate), Local::<Value>::new_T_373::<String_>(String_::NewFromUtf8Literal_i8_array_ref::<11, 11>(isolate, c"lineNumber".as_ptr() as *const [i8; 11], new_string_type::kNormal)))))), V8_Fatal, c"object ->Get(isolate->GetCurrentContext(), v8::String::NewFromUtf8Literal(isolate, \"lineNumber\")) .ToLocalChecked() ->IsUndefined()");
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(*report_count.p(), 1);
     rt::check!(_cmp, V8_Fatal, c"report_count == 1");
 }
 
@@ -1141,17 +1228,20 @@ pub unsafe fn start_register_test_CaptureStackTraceForUncaughtExceptionAndSetter
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_CaptureStackTraceForUncaughtExceptionAndSetters.p());
+    rt::at_exit!(register_test_CaptureStackTraceForUncaughtExceptionAndSetters.p());
 }
 
 pub static functions_with_function_name: rt::Const<[i8; 435]> = rt::Const::new(rt::chars(b"function gen(name, counter) {\n  var f = function foo() {\n    if (counter === 0)\n      throw 1;\n    gen(name, counter - 1)();\n  };\n  if (counter == 3) {\n    Object.defineProperty(f, 'name', {get: function(){ throw 239; }});\n  } else {\n    Object.defineProperty(f, 'name', {writable:true});\n    if (counter == 2)\n      f.name = 42;\n    else\n      f.name = name + ':' + counter;\n  }\n  return f;\n};//# sourceMappingURL=local/functional.sc"));
 
 pub static functions_with_function_name_caller: rt::Const<[i8; 17]> = rt::Const::new(rt::chars(b"gen('foo', 3)();"));
 
-pub unsafe fn StackTraceFunctionNameListener(message: Local_Message, p2: Local_Value) {
-    let stack_trace = Message::GetStackTrace(Local_Message::op_arrow(&raw const message));
+pub unsafe fn StackTraceFunctionNameListener(message: Local<Message>, p2: Local<Value>) {
+    let stack_trace = Message::GetStackTrace(Local::<Message>::op_arrow(&raw const message));
     let isolate = CcTest::isolate();
-    let _cmp = CmpEQImpl_i32_i32(5, StackTrace::GetFrameCount(Local_StackTrace::op_arrow(&raw const stack_trace)));
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        5,
+        StackTrace::GetFrameCount(Local::<StackTrace>::op_arrow(&raw const stack_trace)),
+    );
     rt::check!(_cmp, V8_Fatal, c"5 == stack_trace->GetFrameCount()");
     checkStackFrame(
         c"origin".as_ptr(),
@@ -1163,7 +1253,7 @@ pub unsafe fn StackTraceFunctionNameListener(message: Local_Message, p2: Local_V
         86,
         false,
         false,
-        StackTrace::GetFrame(Local_StackTrace::op_arrow(&raw const stack_trace), isolate, 0),
+        StackTrace::GetFrame(Local::<StackTrace>::op_arrow(&raw const stack_trace), isolate, 0),
     );
     checkStackFrame(
         c"origin".as_ptr(),
@@ -1175,7 +1265,7 @@ pub unsafe fn StackTraceFunctionNameListener(message: Local_Message, p2: Local_V
         121,
         false,
         false,
-        StackTrace::GetFrame(Local_StackTrace::op_arrow(&raw const stack_trace), isolate, 1),
+        StackTrace::GetFrame(Local::<StackTrace>::op_arrow(&raw const stack_trace), isolate, 1),
     );
     checkStackFrame(
         c"origin".as_ptr(),
@@ -1187,7 +1277,7 @@ pub unsafe fn StackTraceFunctionNameListener(message: Local_Message, p2: Local_V
         121,
         false,
         false,
-        StackTrace::GetFrame(Local_StackTrace::op_arrow(&raw const stack_trace), isolate, 2),
+        StackTrace::GetFrame(Local::<StackTrace>::op_arrow(&raw const stack_trace), isolate, 2),
     );
     checkStackFrame(
         c"origin".as_ptr(),
@@ -1199,7 +1289,7 @@ pub unsafe fn StackTraceFunctionNameListener(message: Local_Message, p2: Local_V
         121,
         false,
         false,
-        StackTrace::GetFrame(Local_StackTrace::op_arrow(&raw const stack_trace), isolate, 3),
+        StackTrace::GetFrame(Local::<StackTrace>::op_arrow(&raw const stack_trace), isolate, 3),
     );
     checkStackFrame(
         c"origin".as_ptr(),
@@ -1211,7 +1301,7 @@ pub unsafe fn StackTraceFunctionNameListener(message: Local_Message, p2: Local_V
         13,
         false,
         false,
-        StackTrace::GetFrame(Local_StackTrace::op_arrow(&raw const stack_trace), isolate, 4),
+        StackTrace::GetFrame(Local::<StackTrace>::op_arrow(&raw const stack_trace), isolate, 4),
     );
 }
 
@@ -1224,14 +1314,14 @@ pub unsafe fn TestGetStackTraceContainsFunctionsWithFunctionName() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
     CompileRunWithOrigin(functions_with_function_name.p() as *const i8, c"origin".as_ptr());
-    Isolate::AddMessageListener(isolate, Some(StackTraceFunctionNameListener_plain), Local_Value::new());
+    Isolate::AddMessageListener(isolate, Some(StackTraceFunctionNameListener_plain), Local::<Value>::new());
     Isolate::SetCaptureStackTraceForUncaughtExceptions(isolate, true, 10, StackTrace::kOverview);
     CompileRunWithOrigin(functions_with_function_name_caller.p() as *const i8, c"origin".as_ptr());
     Isolate::SetCaptureStackTraceForUncaughtExceptions(isolate, false, 10, StackTrace::kOverview);
@@ -1251,22 +1341,22 @@ pub unsafe fn start_register_test_GetStackTraceContainsFunctionsWithFunctionName
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_GetStackTraceContainsFunctionsWithFunctionName.p());
+    rt::at_exit!(register_test_GetStackTraceContainsFunctionsWithFunctionName.p());
 }
 
-pub unsafe fn RethrowStackTraceHandler(message: Local_Message, data: Local_Value) {
+pub unsafe fn RethrowStackTraceHandler(message: Local<Message>, data: Local<Value>) {
     // Use the frame where JavaScript is called from.
-    let stack_trace = Message::GetStackTrace(Local_Message::op_arrow(&raw const message));
+    let stack_trace = Message::GetStackTrace(Local::<Message>::op_arrow(&raw const message));
     rt::check!(!stack_trace.base.base.IsEmpty(), V8_Fatal, c"!stack_trace.IsEmpty()");
-    let frame_count = StackTrace::GetFrameCount(Local_StackTrace::op_arrow(&raw const stack_trace));
-    let _cmp = CmpEQImpl_i32_i32(3, frame_count);
+    let frame_count = StackTrace::GetFrameCount(Local::<StackTrace>::op_arrow(&raw const stack_trace));
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(3, frame_count);
     rt::check!(_cmp, V8_Fatal, c"3 == frame_count");
     let mut line_number: [i32; 3] = [1, 2, 5];
     for i in 0..frame_count {
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             *(&raw mut line_number as *mut i32).offset(i as isize),
-            StackFrame::GetLineNumber(Local_StackFrame::op_arrow(&StackTrace::GetFrame(
-                Local_StackTrace::op_arrow(&raw const stack_trace),
+            StackFrame::GetLineNumber(Local::<StackFrame>::op_arrow(&StackTrace::GetFrame(
+                Local::<StackTrace>::op_arrow(&raw const stack_trace),
                 CcTest::isolate(),
                 i as u32,
             ))),
@@ -1284,8 +1374,8 @@ pub unsafe fn TestRethrowStackTrace() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
@@ -1295,7 +1385,7 @@ pub unsafe fn TestRethrowStackTrace() {
     // - the stack trace is not overwritten when e1 is rethrown by t().
     // - the stack trace of e2 does not overwrite that of e1.
     let source: *const i8 = c"function g() { error; }          \nfunction f() { g(); }            \nfunction t(e) { throw e; }       \ntry {                            \n  f();                           \n} catch (e1) {                   \n  try {                          \n    error;                       \n  } catch (e2) {                 \n    t(e1);                       \n  }                              \n}                                \n".as_ptr();
-    Isolate::AddMessageListener(isolate, Some(RethrowStackTraceHandler_plain), Local_Value::new());
+    Isolate::AddMessageListener(isolate, Some(RethrowStackTraceHandler_plain), Local::<Value>::new());
     Isolate::SetCaptureStackTraceForUncaughtExceptions(isolate, true, 10, StackTrace::kOverview);
     CompileRun(source);
     Isolate::SetCaptureStackTraceForUncaughtExceptions(isolate, false, 10, StackTrace::kOverview);
@@ -1315,21 +1405,21 @@ pub unsafe fn start_register_test_RethrowStackTrace() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_RethrowStackTrace.p());
+    rt::at_exit!(register_test_RethrowStackTrace.p());
 }
 
-pub unsafe fn RethrowPrimitiveStackTraceHandler(message: Local_Message, data: Local_Value) {
-    let stack_trace = Message::GetStackTrace(Local_Message::op_arrow(&raw const message));
+pub unsafe fn RethrowPrimitiveStackTraceHandler(message: Local<Message>, data: Local<Value>) {
+    let stack_trace = Message::GetStackTrace(Local::<Message>::op_arrow(&raw const message));
     rt::check!(!stack_trace.base.base.IsEmpty(), V8_Fatal, c"!stack_trace.IsEmpty()");
-    let frame_count = StackTrace::GetFrameCount(Local_StackTrace::op_arrow(&raw const stack_trace));
-    let _cmp = CmpEQImpl_i32_i32(2, frame_count);
+    let frame_count = StackTrace::GetFrameCount(Local::<StackTrace>::op_arrow(&raw const stack_trace));
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(2, frame_count);
     rt::check!(_cmp, V8_Fatal, c"2 == frame_count");
     let mut line_number: [i32; 2] = [3, 7];
     for i in 0..frame_count {
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             *(&raw mut line_number as *mut i32).offset(i as isize),
-            StackFrame::GetLineNumber(Local_StackFrame::op_arrow(&StackTrace::GetFrame(
-                Local_StackTrace::op_arrow(&raw const stack_trace),
+            StackFrame::GetLineNumber(Local::<StackFrame>::op_arrow(&StackTrace::GetFrame(
+                Local::<StackTrace>::op_arrow(&raw const stack_trace),
                 CcTest::isolate(),
                 i as u32,
             ))),
@@ -1347,8 +1437,8 @@ pub unsafe fn TestRethrowPrimitiveStackTrace() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
@@ -1356,7 +1446,7 @@ pub unsafe fn TestRethrowPrimitiveStackTrace() {
     // We do not capture stack trace for non Error objects on creation time.
     // Instead, we capture the stack trace on last throw.
     let source: *const i8 = c"function g() { throw 404; }      \nfunction f() { g(); }            \nfunction t(e) { throw e; }       \ntry {                            \n  f();                           \n} catch (e1) {                   \n  t(e1)                          \n}                                \n".as_ptr();
-    Isolate::AddMessageListener(isolate, Some(RethrowPrimitiveStackTraceHandler_plain), Local_Value::new());
+    Isolate::AddMessageListener(isolate, Some(RethrowPrimitiveStackTraceHandler_plain), Local::<Value>::new());
     Isolate::SetCaptureStackTraceForUncaughtExceptions(isolate, true, 10, StackTrace::kOverview);
     CompileRun(source);
     Isolate::SetCaptureStackTraceForUncaughtExceptions(isolate, false, 10, StackTrace::kOverview);
@@ -1376,19 +1466,22 @@ pub unsafe fn start_register_test_RethrowPrimitiveStackTrace() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_RethrowPrimitiveStackTrace.p());
+    rt::at_exit!(register_test_RethrowPrimitiveStackTrace.p());
 }
 
-pub unsafe fn RethrowExistingStackTraceHandler(message: Local_Message, data: Local_Value) {
+pub unsafe fn RethrowExistingStackTraceHandler(message: Local<Message>, data: Local<Value>) {
     // Use the frame where JavaScript is called from.
-    let stack_trace = Message::GetStackTrace(Local_Message::op_arrow(&raw const message));
+    let stack_trace = Message::GetStackTrace(Local::<Message>::op_arrow(&raw const message));
     rt::check!(!stack_trace.base.base.IsEmpty(), V8_Fatal, c"!stack_trace.IsEmpty()");
-    let _cmp = CmpEQImpl_i32_i32(1, StackTrace::GetFrameCount(Local_StackTrace::op_arrow(&raw const stack_trace)));
-    rt::check!(_cmp, V8_Fatal, c"1 == stack_trace->GetFrameCount()");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         1,
-        StackFrame::GetLineNumber(Local_StackFrame::op_arrow(&StackTrace::GetFrame(
-            Local_StackTrace::op_arrow(&raw const stack_trace),
+        StackTrace::GetFrameCount(Local::<StackTrace>::op_arrow(&raw const stack_trace)),
+    );
+    rt::check!(_cmp, V8_Fatal, c"1 == stack_trace->GetFrameCount()");
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        1,
+        StackFrame::GetLineNumber(Local::<StackFrame>::op_arrow(&StackTrace::GetFrame(
+            Local::<StackTrace>::op_arrow(&raw const stack_trace),
             CcTest::isolate(),
             0,
         ))),
@@ -1405,14 +1498,14 @@ pub unsafe fn TestRethrowExistingStackTrace() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let source: *const i8 = c"var e = new Error();           \nthrow e;                       \n".as_ptr();
-    Isolate::AddMessageListener(isolate, Some(RethrowExistingStackTraceHandler_plain), Local_Value::new());
+    Isolate::AddMessageListener(isolate, Some(RethrowExistingStackTraceHandler_plain), Local::<Value>::new());
     Isolate::SetCaptureStackTraceForUncaughtExceptions(isolate, true, 10, StackTrace::kOverview);
     CompileRun(source);
     Isolate::SetCaptureStackTraceForUncaughtExceptions(isolate, false, 10, StackTrace::kOverview);
@@ -1432,19 +1525,22 @@ pub unsafe fn start_register_test_RethrowExistingStackTrace() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_RethrowExistingStackTrace.p());
+    rt::at_exit!(register_test_RethrowExistingStackTrace.p());
 }
 
-pub unsafe fn RethrowBogusErrorStackTraceHandler(message: Local_Message, data: Local_Value) {
+pub unsafe fn RethrowBogusErrorStackTraceHandler(message: Local<Message>, data: Local<Value>) {
     // Use the frame where JavaScript is called from.
-    let stack_trace = Message::GetStackTrace(Local_Message::op_arrow(&raw const message));
+    let stack_trace = Message::GetStackTrace(Local::<Message>::op_arrow(&raw const message));
     rt::check!(!stack_trace.base.base.IsEmpty(), V8_Fatal, c"!stack_trace.IsEmpty()");
-    let _cmp = CmpEQImpl_i32_i32(1, StackTrace::GetFrameCount(Local_StackTrace::op_arrow(&raw const stack_trace)));
-    rt::check!(_cmp, V8_Fatal, c"1 == stack_trace->GetFrameCount()");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         1,
-        StackFrame::GetLineNumber(Local_StackFrame::op_arrow(&StackTrace::GetFrame(
-            Local_StackTrace::op_arrow(&raw const stack_trace),
+        StackTrace::GetFrameCount(Local::<StackTrace>::op_arrow(&raw const stack_trace)),
+    );
+    rt::check!(_cmp, V8_Fatal, c"1 == stack_trace->GetFrameCount()");
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        1,
+        StackFrame::GetLineNumber(Local::<StackFrame>::op_arrow(&StackTrace::GetFrame(
+            Local::<StackTrace>::op_arrow(&raw const stack_trace),
             CcTest::isolate(),
             0,
         ))),
@@ -1461,14 +1557,14 @@ pub unsafe fn TestRethrowBogusErrorStackTrace() {
     LocalContext::ctor(
         env,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let source: *const i8 = c"var e = {__proto__: new Error()} \nthrow e.__proto__;               \n".as_ptr();
-    Isolate::AddMessageListener(isolate, Some(RethrowBogusErrorStackTraceHandler_plain), Local_Value::new());
+    Isolate::AddMessageListener(isolate, Some(RethrowBogusErrorStackTraceHandler_plain), Local::<Value>::new());
     Isolate::SetCaptureStackTraceForUncaughtExceptions(isolate, true, 10, StackTrace::kOverview);
     CompileRun(source);
     Isolate::SetCaptureStackTraceForUncaughtExceptions(isolate, false, 10, StackTrace::kOverview);
@@ -1488,29 +1584,43 @@ pub unsafe fn start_register_test_RethrowBogusErrorStackTrace() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_RethrowBogusErrorStackTrace.p());
+    rt::at_exit!(register_test_RethrowBogusErrorStackTrace.p());
 }
 
-pub unsafe fn AnalyzeStackOfEvalWithSourceURL(info: *const FunctionCallbackInfo_Value) {
+pub unsafe fn AnalyzeStackOfEvalWithSourceURL(info: *const FunctionCallbackInfo<Value>) {
     rt::check!(ValidateCallbackInfo_Value(info), V8_Fatal, c"i::ValidateCallbackInfo(info)");
-    let _scope = rt::scoped(HandleScope::new(FunctionCallbackInfo_Value::GetIsolate(info)));
-    let stackTrace =
-        StackTrace::CurrentStackTrace(FunctionCallbackInfo_Value::GetIsolate(info), 10, StackTrace::kDetailed);
-    let _cmp = CmpEQImpl_i32_i32(5, StackTrace::GetFrameCount(Local_StackTrace::op_arrow(&raw const stackTrace)));
+    let _scope = rt::scoped(HandleScope::new(FunctionCallbackInfo::<Value>::GetIsolate::<
+        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+    >(info)));
+    let stackTrace = StackTrace::CurrentStackTrace(
+        FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info),
+        10,
+        StackTrace::kDetailed,
+    );
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        5,
+        StackTrace::GetFrameCount(Local::<StackTrace>::op_arrow(&raw const stackTrace)),
+    );
     rt::check!(_cmp, V8_Fatal, c"5 == stackTrace->GetFrameCount()");
     let url = v8_str(c"eval_url".as_ptr());
     for i in 0..3i32 {
-        let name = StackFrame::GetScriptNameOrSourceURL(Local_StackFrame::op_arrow(&StackTrace::GetFrame(
-            Local_StackTrace::op_arrow(&raw const stackTrace),
-            FunctionCallbackInfo_Value::GetIsolate(info),
+        let name = StackFrame::GetScriptNameOrSourceURL(Local::<StackFrame>::op_arrow(&StackTrace::GetFrame(
+            Local::<StackTrace>::op_arrow(&raw const stackTrace),
+            FunctionCallbackInfo::<Value>::GetIsolate::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info),
             i as u32,
         )));
         rt::check!(!name.base.base.IsEmpty(), V8_Fatal, c"!name.IsEmpty()");
         rt::check!(
-            Maybe_bool::FromJust(&mut Value::Equals(
-                Local_String_::op_arrow(&raw const url) as *const Value,
-                Isolate::GetCurrentContext(FunctionCallbackInfo_Value::GetIsolate(info)),
-                Local_Value::new_String_(name)
+            Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
+                Local::<String_>::op_arrow(&raw const url) as *const Value,
+                Isolate::GetCurrentContext(FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info)),
+                Local::<Value>::new_T_373::<String_>(name)
             )),
             V8_Fatal,
             c"url->Equals(info.GetIsolate()->GetCurrentContext(), name).FromJust()"
@@ -1521,16 +1631,16 @@ pub unsafe fn AnalyzeStackOfEvalWithSourceURL(info: *const FunctionCallbackInfo_
 pub unsafe fn TestSourceURLInStackTrace() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let templ = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
+    let templ = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
     Template::Set_Isolate_ptr(
-        Local_ObjectTemplate::op_arrow(&raw const templ) as *mut Template,
+        Local::<ObjectTemplate>::op_arrow(&raw const templ) as *mut Template,
         isolate,
         c"AnalyzeStackOfEvalWithSourceURL".as_ptr(),
-        Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+        Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
             isolate,
             Some(AnalyzeStackOfEvalWithSourceURL),
-            Local_Data::new(),
-            Local_Signature::new(),
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
             0,
             constructor_behavior::kAllow,
             side_effect_type::kHasSideEffect,
@@ -1542,19 +1652,27 @@ pub unsafe fn TestSourceURLInStackTrace() {
         None_,
     );
     rt::local!(context, LocalContext);
-    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local_Value::new());
+    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local::<Value>::new());
     let _context = rt::guard(context);
     let source: *const i8 = c"function outer() {\nfunction bar() {\n  AnalyzeStackOfEvalWithSourceURL();\n}\nfunction foo() {\n\n  bar();\n}\nfoo();\n}\neval('(' + outer +')()%s');".as_ptr();
-    rt::local!(code, array_i8_1024);
-    SNPrintF(span_i8::new_i8_1024(code), source, rt::va!(c"//# sourceURL=eval_url".as_ptr()));
+    rt::local!(code, __Cr_array_b7f31<i8, 1024>);
+    SNPrintF(
+        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(code),
+        source,
+        rt::va!(c"//# sourceURL=eval_url".as_ptr()),
+    );
     rt::check!(
-        Value::IsUndefined(Local_Value::op_arrow(&CompileRun(array_i8_1024::data(code)))),
+        Value::IsUndefined(Local::<Value>::op_arrow(&CompileRun(__Cr_array_b7f31::<i8, 1024>::data(code)))),
         V8_Fatal,
         c"CompileRun(code.data())->IsUndefined()"
     );
-    SNPrintF(span_i8::new_i8_1024(code), source, rt::va!(c"//@ sourceURL=eval_url".as_ptr()));
+    SNPrintF(
+        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(code),
+        source,
+        rt::va!(c"//@ sourceURL=eval_url".as_ptr()),
+    );
     rt::check!(
-        Value::IsUndefined(Local_Value::op_arrow(&CompileRun(array_i8_1024::data(code)))),
+        Value::IsUndefined(Local::<Value>::op_arrow(&CompileRun(__Cr_array_b7f31::<i8, 1024>::data(code)))),
         V8_Fatal,
         c"CompileRun(code.data())->IsUndefined()"
     );
@@ -1573,23 +1691,35 @@ pub unsafe fn start_register_test_SourceURLInStackTrace() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_SourceURLInStackTrace.p());
+    rt::at_exit!(register_test_SourceURLInStackTrace.p());
 }
 
 pub static scriptIdInStack: rt::Global<[i32; 2]> = rt::Global::zeroed();
 
-pub unsafe fn AnalyzeScriptIdInStack(info: *const FunctionCallbackInfo_Value) {
+pub unsafe fn AnalyzeScriptIdInStack(info: *const FunctionCallbackInfo<Value>) {
     rt::check!(ValidateCallbackInfo_Value(info), V8_Fatal, c"i::ValidateCallbackInfo(info)");
-    let _scope = rt::scoped(HandleScope::new(FunctionCallbackInfo_Value::GetIsolate(info)));
-    let stackTrace =
-        StackTrace::CurrentStackTrace(FunctionCallbackInfo_Value::GetIsolate(info), 10, StackTrace::kScriptId);
-    let _cmp = CmpEQImpl_i32_i32(2, StackTrace::GetFrameCount(Local_StackTrace::op_arrow(&raw const stackTrace)));
+    let _scope = rt::scoped(HandleScope::new(FunctionCallbackInfo::<Value>::GetIsolate::<
+        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+    >(info)));
+    let stackTrace = StackTrace::CurrentStackTrace(
+        FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info),
+        10,
+        StackTrace::kScriptId,
+    );
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        2,
+        StackTrace::GetFrameCount(Local::<StackTrace>::op_arrow(&raw const stackTrace)),
+    );
     rt::check!(_cmp, V8_Fatal, c"2 == stackTrace->GetFrameCount()");
     for i in 0..2i32 {
         *(scriptIdInStack.p() as *mut i32).offset(i as isize) =
-            StackFrame::GetScriptId(Local_StackFrame::op_arrow(&StackTrace::GetFrame(
-                Local_StackTrace::op_arrow(&raw const stackTrace),
-                FunctionCallbackInfo_Value::GetIsolate(info),
+            StackFrame::GetScriptId(Local::<StackFrame>::op_arrow(&StackTrace::GetFrame(
+                Local::<StackTrace>::op_arrow(&raw const stackTrace),
+                FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info),
                 i as u32,
             )));
     }
@@ -1598,16 +1728,16 @@ pub unsafe fn AnalyzeScriptIdInStack(info: *const FunctionCallbackInfo_Value) {
 pub unsafe fn TestScriptIdInStackTrace() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let templ = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
+    let templ = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
     Template::Set_Isolate_ptr(
-        Local_ObjectTemplate::op_arrow(&raw const templ) as *mut Template,
+        Local::<ObjectTemplate>::op_arrow(&raw const templ) as *mut Template,
         isolate,
         c"AnalyzeScriptIdInStack".as_ptr(),
-        Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+        Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
             isolate,
             Some(AnalyzeScriptIdInStack),
-            Local_Data::new(),
-            Local_Signature::new(),
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
             0,
             constructor_behavior::kAllow,
             side_effect_type::kHasSideEffect,
@@ -1619,20 +1749,20 @@ pub unsafe fn TestScriptIdInStackTrace() {
         None_,
     );
     rt::local!(context, LocalContext);
-    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local_Value::new());
+    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local::<Value>::new());
     let _context = rt::guard(context);
     let scriptSource = v8_str(c"function foo() {\n  AnalyzeScriptIdInStack();}\nfoo();\n".as_ptr());
     let script = CompileWithOrigin_Local_String__i8_ptr_bool(scriptSource, c"test".as_ptr(), false);
-    MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
-        v8_Local_Script_c65f6::op_arrow(&raw const script),
+    MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+        Local::<Script>::op_arrow(&raw const script),
         LocalContext::local(context),
     ));
     for i in 0..2i32 {
         let _cmp = CmpNEImpl_i32_i32(*(scriptIdInStack.p() as *mut i32).offset(i as isize), Message::kNoScriptIdInfo);
         rt::check!(_cmp, V8_Fatal, c"scriptIdInStack[i] != v8::Message::kNoScriptIdInfo");
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             *(scriptIdInStack.p() as *mut i32).offset(i as isize),
-            Script::ScriptId(v8_Local_Script_c65f6::op_arrow(&raw const script)),
+            Script::ScriptId(Local::<Script>::op_arrow(&raw const script)),
         );
         rt::check!(_cmp, V8_Fatal, c"scriptIdInStack[i] == script->ScriptId()");
     }
@@ -1651,30 +1781,34 @@ pub unsafe fn start_register_test_ScriptIdInStackTrace() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_ScriptIdInStackTrace.p());
+    rt::at_exit!(register_test_ScriptIdInStackTrace.p());
 }
 
 pub static currentScriptId: rt::Global<i32> = rt::Global::new(-1);
 
-pub unsafe fn AnalyzeCurrentScriptIdInStack(info: *const FunctionCallbackInfo_Value) {
+pub unsafe fn AnalyzeCurrentScriptIdInStack(info: *const FunctionCallbackInfo<Value>) {
     rt::check!(ValidateCallbackInfo_Value(info), V8_Fatal, c"i::ValidateCallbackInfo(info)");
-    let _scope = rt::scoped(HandleScope::new(FunctionCallbackInfo_Value::GetIsolate(info)));
-    *currentScriptId.p() = StackTrace::CurrentScriptId(FunctionCallbackInfo_Value::GetIsolate(info));
+    let _scope = rt::scoped(HandleScope::new(FunctionCallbackInfo::<Value>::GetIsolate::<
+        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+    >(info)));
+    *currentScriptId.p() = StackTrace::CurrentScriptId(FunctionCallbackInfo::<Value>::GetIsolate::<
+        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+    >(info));
 }
 
 pub unsafe fn TestCurrentScriptId_Id() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let templ = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
+    let templ = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
     Template::Set_Isolate_ptr(
-        Local_ObjectTemplate::op_arrow(&raw const templ) as *mut Template,
+        Local::<ObjectTemplate>::op_arrow(&raw const templ) as *mut Template,
         isolate,
         c"AnalyzeCurrentScriptIdInStack".as_ptr(),
-        Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+        Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
             CcTest::isolate(),
             Some(AnalyzeCurrentScriptIdInStack),
-            Local_Data::new(),
-            Local_Signature::new(),
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
             0,
             constructor_behavior::kAllow,
             side_effect_type::kHasSideEffect,
@@ -1686,19 +1820,21 @@ pub unsafe fn TestCurrentScriptId_Id() {
         None_,
     );
     rt::local!(context, LocalContext);
-    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local_Value::new());
+    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local::<Value>::new());
     let _context = rt::guard(context);
     let source: *const i8 =
         c"\n    function foo() {\n      AnalyzeCurrentScriptIdInStack();\n    }\n    foo();\n  ".as_ptr();
     let script = CompileWithOrigin(source, c"test".as_ptr(), false);
-    MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
-        v8_Local_Script_c65f6::op_arrow(&raw const script),
+    MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+        Local::<Script>::op_arrow(&raw const script),
         LocalContext::local(context),
     ));
-    let _cmp =
-        CmpEQImpl_i32_i32(*currentScriptId.p(), Script::ScriptId(v8_Local_Script_c65f6::op_arrow(&raw const script)));
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        *currentScriptId.p(),
+        Script::ScriptId(Local::<Script>::op_arrow(&raw const script)),
+    );
     rt::check!(_cmp, V8_Fatal, c"currentScriptId == script->ScriptId()");
-    let _cmp = CmpEQImpl_i32_i32(Message::kNoScriptIdInfo, StackTrace::CurrentScriptId(CcTest::isolate()));
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(Message::kNoScriptIdInfo, StackTrace::CurrentScriptId(CcTest::isolate()));
     rt::check!(_cmp, V8_Fatal, c"v8::Message::kNoScriptIdInfo == v8::StackTrace::CurrentScriptId(CcTest::isolate())");
 }
 
@@ -1715,46 +1851,47 @@ pub unsafe fn start_register_test_CurrentScriptId_Id() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_CurrentScriptId_Id.p());
+    rt::at_exit!(register_test_CurrentScriptId_Id.p());
 }
 
 pub static expectedFrames: rt::Global<vector_ScriptIdAndContext> = rt::Global::zeroed();
 
-pub unsafe fn start_expectedFrames() { rt::at_exit(expectedFrames.p()); }
+pub unsafe fn start_expectedFrames() {
+    rt::at_exit!(expectedFrames.p());
+}
 
-pub unsafe fn CaptureStackIdsAndContexts(info: *const FunctionCallbackInfo_Value) {
-    let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
+pub unsafe fn CaptureStackIdsAndContexts(info: *const FunctionCallbackInfo<Value>) {
+    let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
+        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+    >(info);
     let context = Isolate::GetCurrentContext(isolate);
     let mut frame_limit: i32 = 10;
     // Was a frame limit specified in script?
-    if FunctionCallbackInfo_Value::Length(info) == 1 {
-        frame_limit = Maybe_i32::FromJust(&mut Value::Int32Value(
-            Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)),
+    if FunctionCallbackInfo::<Value>::Length(info) == 1 {
+        frame_limit = Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+            Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 0)),
             context,
         ));
     }
     let _cmp = CmpLEImpl_i32_i32(frame_limit, 10);
     rt::check!(_cmp, V8_Fatal, c"frame_limit <= 10");
     rt::local!(results, vector_ScriptIdAndContext);
-    vector_ScriptIdAndContext::ctor(results, 10);
+    vector_ScriptIdAndContext::__Cr_ctor_usize_f7b32(results, 10);
     let _results = rt::guard(results);
-    let result_span = StackTrace::CurrentScriptIdsAndContexts(
-        isolate,
-        span_ScriptIdAndContext::new_ScriptIdAndContext_ptr(
-            vector_ScriptIdAndContext::data(results),
-            frame_limit as usize,
-        ),
-    );
+    let result_span = StackTrace::CurrentScriptIdsAndContexts(isolate, __Cr_span_af3c9::<StackTrace_ScriptIdAndContext, *mut StackTrace_ScriptIdAndContext>::__Cr_new_T_usize_439_06eeb(vector_ScriptIdAndContext::data(results), frame_limit as usize));
     let _cmp = CmpEQImpl_usize_usize(result_span.size(), vector_ScriptIdAndContext::size(expectedFrames.p()));
     rt::check!(_cmp, V8_Fatal, c"result_span.size() == expectedFrames.size()");
     for i in 0..result_span.size() {
-        let _cmp = CmpEQImpl_i32_i32(
-            (*result_span.op_index(i)).id,
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
+            (*result_span.__Cr_op_index_usize_const_83f89(i)).id,
             (*vector_ScriptIdAndContext::op_index(expectedFrames.p(), i)).id,
         );
         rt::check!(_cmp, V8_Fatal, c"result_span[i].id == expectedFrames[i].id");
-        let _cmp = CmpEQImpl_12b8(
-            &raw const (*result_span.op_index(i)).context,
+        let _cmp = base_CmpEQImpl_T_T_424_8b9dd::<Context, Context>(
+            &raw const (*result_span.__Cr_op_index_usize_const_83f89(i)).context,
             &raw const (*vector_ScriptIdAndContext::op_index(expectedFrames.p(), i)).context,
         );
         rt::check!(_cmp, V8_Fatal, c"result_span[i].context == expectedFrames[i].context");
@@ -1764,16 +1901,16 @@ pub unsafe fn CaptureStackIdsAndContexts(info: *const FunctionCallbackInfo_Value
 pub unsafe fn TestCurrentScriptIdsAndContexts_FollowsEval() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let templ = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
+    let templ = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
     Template::Set_Isolate_ptr(
-        Local_ObjectTemplate::op_arrow(&raw const templ) as *mut Template,
+        Local::<ObjectTemplate>::op_arrow(&raw const templ) as *mut Template,
         isolate,
         c"CaptureStack".as_ptr(),
-        Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+        Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
             isolate,
             Some(CaptureStackIdsAndContexts),
-            Local_Data::new(),
-            Local_Signature::new(),
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
             0,
             constructor_behavior::kAllow,
             side_effect_type::kHasSideEffect,
@@ -1785,27 +1922,28 @@ pub unsafe fn TestCurrentScriptIdsAndContexts_FollowsEval() {
         None_,
     );
     rt::local!(context, LocalContext);
-    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local_Value::new());
+    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local::<Value>::new());
     let _context = rt::guard(context);
     let source: *const i8 = c"function test() { eval('CaptureStack()'); } test();".as_ptr();
     let script = CompileWithOrigin(source, c"origin_script".as_ptr(), false);
     // 0: The eval function which calls CaptureStack
     // 1: The test() function
     // 2: The top-level function
-    let expected_id = UnboundScript::ScriptId(Local_UnboundScript::op_arrow(&Script::GetUnboundScript(
-        v8_Local_Script_c65f6::op_arrow(&raw const script),
-    )));
+    let expected_id =
+        UnboundScript::ScriptId(Local::<UnboundScript>::op_arrow(&Script::GetUnboundScript(
+            Local::<Script>::op_arrow(&raw const script),
+        )));
     {
         let mut t_2 = rt::room!(StackTrace_ScriptIdAndContext);
         rt::temp!(t_1, vector_ScriptIdAndContext);
-        vector_ScriptIdAndContext::ctor_ScriptIdAndContext_ref(t_1.p(), 3, {
+        vector_ScriptIdAndContext::__Cr_ctor_usize_T_653eb(t_1.p(), 3, {
             t_2 = StackTrace_ScriptIdAndContext { id: expected_id, context: LocalContext::local(context) };
             &raw const t_2
         });
-        vector_ScriptIdAndContext::op_assign(expectedFrames.p(), t_1.live());
+        vector_ScriptIdAndContext::__Cr_op_assign_T_3184f(expectedFrames.p(), t_1.live());
     }
-    MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
-        v8_Local_Script_c65f6::op_arrow(&raw const script),
+    MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+        Local::<Script>::op_arrow(&raw const script),
         LocalContext::local(context),
     ));
 }
@@ -1823,22 +1961,22 @@ pub unsafe fn start_register_test_CurrentScriptIdsAndContexts_FollowsEval() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_CurrentScriptIdsAndContexts_FollowsEval.p());
+    rt::at_exit!(register_test_CurrentScriptIdsAndContexts_FollowsEval.p());
 }
 
 pub unsafe fn TestCurrentScriptIdsAndContexts_FollowsNewFunction() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let templ = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
+    let templ = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
     Template::Set_Isolate_ptr(
-        Local_ObjectTemplate::op_arrow(&raw const templ) as *mut Template,
+        Local::<ObjectTemplate>::op_arrow(&raw const templ) as *mut Template,
         isolate,
         c"CaptureStack".as_ptr(),
-        Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+        Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
             isolate,
             Some(CaptureStackIdsAndContexts),
-            Local_Data::new(),
-            Local_Signature::new(),
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
             0,
             constructor_behavior::kAllow,
             side_effect_type::kHasSideEffect,
@@ -1850,7 +1988,7 @@ pub unsafe fn TestCurrentScriptIdsAndContexts_FollowsNewFunction() {
         None_,
     );
     rt::local!(context, LocalContext);
-    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local_Value::new());
+    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local::<Value>::new());
     let _context = rt::guard(context);
     let source: *const i8 =
         c"function test() {  var dynamicFn = new Function('CaptureStack()');  dynamicFn();} test();".as_ptr();
@@ -1858,20 +1996,21 @@ pub unsafe fn TestCurrentScriptIdsAndContexts_FollowsNewFunction() {
     // 0: The dynamic function which calls CaptureStack
     // 1: The test() function
     // 2: The top-level function
-    let expected_id = UnboundScript::ScriptId(Local_UnboundScript::op_arrow(&Script::GetUnboundScript(
-        v8_Local_Script_c65f6::op_arrow(&raw const script),
-    )));
+    let expected_id =
+        UnboundScript::ScriptId(Local::<UnboundScript>::op_arrow(&Script::GetUnboundScript(
+            Local::<Script>::op_arrow(&raw const script),
+        )));
     {
         let mut t_2 = rt::room!(StackTrace_ScriptIdAndContext);
         rt::temp!(t_1, vector_ScriptIdAndContext);
-        vector_ScriptIdAndContext::ctor_ScriptIdAndContext_ref(t_1.p(), 3, {
+        vector_ScriptIdAndContext::__Cr_ctor_usize_T_653eb(t_1.p(), 3, {
             t_2 = StackTrace_ScriptIdAndContext { id: expected_id, context: LocalContext::local(context) };
             &raw const t_2
         });
-        vector_ScriptIdAndContext::op_assign(expectedFrames.p(), t_1.live());
+        vector_ScriptIdAndContext::__Cr_op_assign_T_3184f(expectedFrames.p(), t_1.live());
     }
-    MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
-        v8_Local_Script_c65f6::op_arrow(&raw const script),
+    MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+        Local::<Script>::op_arrow(&raw const script),
         LocalContext::local(context),
     ));
 }
@@ -1889,22 +2028,22 @@ pub unsafe fn start_register_test_CurrentScriptIdsAndContexts_FollowsNewFunction
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_CurrentScriptIdsAndContexts_FollowsNewFunction.p());
+    rt::at_exit!(register_test_CurrentScriptIdsAndContexts_FollowsNewFunction.p());
 }
 
 pub unsafe fn TestCurrentScriptIdsAndContexts_FollowsNestedEval() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let templ = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
+    let templ = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
     Template::Set_Isolate_ptr(
-        Local_ObjectTemplate::op_arrow(&raw const templ) as *mut Template,
+        Local::<ObjectTemplate>::op_arrow(&raw const templ) as *mut Template,
         isolate,
         c"CaptureStack".as_ptr(),
-        Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+        Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
             isolate,
             Some(CaptureStackIdsAndContexts),
-            Local_Data::new(),
-            Local_Signature::new(),
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
             0,
             constructor_behavior::kAllow,
             side_effect_type::kHasSideEffect,
@@ -1916,7 +2055,7 @@ pub unsafe fn TestCurrentScriptIdsAndContexts_FollowsNestedEval() {
         None_,
     );
     rt::local!(context, LocalContext);
-    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local_Value::new());
+    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local::<Value>::new());
     let _context = rt::guard(context);
     let source: *const i8 =
         c"\n    function test() {\n      eval(\"eval(\\\"CaptureStack();\\\")\");\n    }\n    test();\n  ".as_ptr();
@@ -1927,20 +2066,21 @@ pub unsafe fn TestCurrentScriptIdsAndContexts_FollowsNestedEval() {
     // 1: Inner eval
     // 2: Test function
     // 3: Top-level function
-    let expected_id = UnboundScript::ScriptId(Local_UnboundScript::op_arrow(&Script::GetUnboundScript(
-        v8_Local_Script_c65f6::op_arrow(&raw const script),
-    )));
+    let expected_id =
+        UnboundScript::ScriptId(Local::<UnboundScript>::op_arrow(&Script::GetUnboundScript(
+            Local::<Script>::op_arrow(&raw const script),
+        )));
     {
         let mut t_2 = rt::room!(StackTrace_ScriptIdAndContext);
         rt::temp!(t_1, vector_ScriptIdAndContext);
-        vector_ScriptIdAndContext::ctor_ScriptIdAndContext_ref(t_1.p(), 4, {
+        vector_ScriptIdAndContext::__Cr_ctor_usize_T_653eb(t_1.p(), 4, {
             t_2 = StackTrace_ScriptIdAndContext { id: expected_id, context: LocalContext::local(context) };
             &raw const t_2
         });
-        vector_ScriptIdAndContext::op_assign(expectedFrames.p(), t_1.live());
+        vector_ScriptIdAndContext::__Cr_op_assign_T_3184f(expectedFrames.p(), t_1.live());
     }
-    MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
-        v8_Local_Script_c65f6::op_arrow(&raw const script),
+    MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+        Local::<Script>::op_arrow(&raw const script),
         LocalContext::local(context),
     ));
 }
@@ -1958,22 +2098,22 @@ pub unsafe fn start_register_test_CurrentScriptIdsAndContexts_FollowsNestedEval(
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_CurrentScriptIdsAndContexts_FollowsNestedEval.p());
+    rt::at_exit!(register_test_CurrentScriptIdsAndContexts_FollowsNestedEval.p());
 }
 
 pub unsafe fn TestCurrentScriptIdsAndContexts_CrossContextScripting() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let templ = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
+    let templ = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
     Template::Set_Isolate_ptr(
-        Local_ObjectTemplate::op_arrow(&raw const templ) as *mut Template,
+        Local::<ObjectTemplate>::op_arrow(&raw const templ) as *mut Template,
         isolate,
         c"CaptureStack".as_ptr(),
-        Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+        Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
             isolate,
             Some(CaptureStackIdsAndContexts),
-            Local_Data::new(),
-            Local_Signature::new(),
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
             0,
             constructor_behavior::kAllow,
             side_effect_type::kHasSideEffect,
@@ -1985,18 +2125,18 @@ pub unsafe fn TestCurrentScriptIdsAndContexts_CrossContextScripting() {
         None_,
     );
     rt::local!(context_a, LocalContext);
-    LocalContext::ctor(context_a, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local_Value::new());
+    LocalContext::ctor(context_a, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local::<Value>::new());
     let _context_a = rt::guard(context_a);
     rt::local!(context_b, LocalContext);
-    LocalContext::ctor(context_b, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local_Value::new());
+    LocalContext::ctor(context_b, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local::<Value>::new());
     let _context_b = rt::guard(context_b);
     // Give the contexts a shared security token.
     let shared_token = v8_str(c"https://example.com".as_ptr());
-    Context::SetSecurityToken(LocalContext::op_arrow(context_a), Local_Value::new_String_(shared_token));
-    Context::SetSecurityToken(LocalContext::op_arrow(context_b), Local_Value::new_String_(shared_token));
+    Context::SetSecurityToken(LocalContext::op_arrow(context_a), Local::<Value>::new_T_373::<String_>(shared_token));
+    Context::SetSecurityToken(LocalContext::op_arrow(context_b), Local::<Value>::new_T_373::<String_>(shared_token));
     // Define a method in the first context, that will later be called from the
     // second.
-    let actor_function: Local_Function;
+    let actor_function: Local<Function>;
     let script_a_id: i32;
     {
         rt::local!(context_scope, Context_Scope);
@@ -2004,19 +2144,20 @@ pub unsafe fn TestCurrentScriptIdsAndContexts_CrossContextScripting() {
         let _context_scope = rt::guard(context_scope);
         let source_a: *const i8 = c"function publicMethod() { CaptureStack(); }".as_ptr();
         let script_a = CompileWithOrigin(source_a, c"script_a".as_ptr(), false);
-        MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
-            v8_Local_Script_c65f6::op_arrow(&raw const script_a),
+        MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+            Local::<Script>::op_arrow(&raw const script_a),
             LocalContext::local(context_a),
         ));
-        script_a_id = UnboundScript::ScriptId(Local_UnboundScript::op_arrow(&Script::GetUnboundScript(
-            v8_Local_Script_c65f6::op_arrow(&raw const script_a),
-        )));
-        actor_function = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context_a))),
+        script_a_id =
+            UnboundScript::ScriptId(Local::<UnboundScript>::op_arrow(&Script::GetUnboundScript(
+                Local::<Script>::op_arrow(&raw const script_a),
+            )));
+        actor_function = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
+            Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(context_a))),
             LocalContext::local(context_a),
-            Local_Value::new_String_(v8_str(c"publicMethod".as_ptr())),
+            Local::<Value>::new_T_373::<String_>(v8_str(c"publicMethod".as_ptr())),
         ))
-        .As_Function();
+        .v8_As_const_432_fa655::<Function>();
     }
     // The second context's script, which calls into the first.
     let script_b_id: i32;
@@ -2025,11 +2166,11 @@ pub unsafe fn TestCurrentScriptIdsAndContexts_CrossContextScripting() {
         Context_Scope::ctor(context_scope, LocalContext::local(context_b));
         let _context_scope_2 = rt::guard(context_scope);
         // Inject actor into B
-        Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context_b))),
+        Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
+            Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(context_b))),
             LocalContext::local(context_b),
-            Local_Value::new_String_(v8_str(c"publicMethod".as_ptr())),
-            Local_Value::new_Function(actor_function),
+            Local::<Value>::new_T_373::<String_>(v8_str(c"publicMethod".as_ptr())),
+            Local::<Value>::new_T_373::<Function>(actor_function),
         ));
         // Wrap the call in a function to ensure a visible stack frame in Context B
         let source_b: *const i8 = c"function foo() { publicMethod.call(globalThis); } foo();".as_ptr();
@@ -2037,12 +2178,13 @@ pub unsafe fn TestCurrentScriptIdsAndContexts_CrossContextScripting() {
         // frame 0: context a: publicMethod()
         // frame 1: context b: foo()
         // frame 2: context b: top-level
-        script_b_id = UnboundScript::ScriptId(Local_UnboundScript::op_arrow(&Script::GetUnboundScript(
-            v8_Local_Script_c65f6::op_arrow(&raw const script_b),
-        )));
-        vector_ScriptIdAndContext::op_assign_initializer_list_ScriptIdAndContext(
+        script_b_id =
+            UnboundScript::ScriptId(Local::<UnboundScript>::op_arrow(&Script::GetUnboundScript(
+                Local::<Script>::op_arrow(&raw const script_b),
+            )));
+        vector_ScriptIdAndContext::__Cr_op_assign_T_fb119(
             expectedFrames.p(),
-            initializer_list_ScriptIdAndContext {
+            initializer_list::<StackTrace_ScriptIdAndContext> {
                 __begin_: &[
                     StackTrace_ScriptIdAndContext { id: script_a_id, context: LocalContext::local(context_a) },
                     StackTrace_ScriptIdAndContext { id: script_b_id, context: LocalContext::local(context_b) },
@@ -2052,8 +2194,8 @@ pub unsafe fn TestCurrentScriptIdsAndContexts_CrossContextScripting() {
                 __size_: 3,
             },
         );
-        MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
-            v8_Local_Script_c65f6::op_arrow(&raw const script_b),
+        MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+            Local::<Script>::op_arrow(&raw const script_b),
             LocalContext::local(context_b),
         ));
     }
@@ -2072,22 +2214,22 @@ pub unsafe fn start_register_test_CurrentScriptIdsAndContexts_CrossContextScript
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_CurrentScriptIdsAndContexts_CrossContextScripting.p());
+    rt::at_exit!(register_test_CurrentScriptIdsAndContexts_CrossContextScripting.p());
 }
 
 pub unsafe fn TestCurrentScriptIdsAndContexts_FrameLimit() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let templ = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
+    let templ = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
     Template::Set_Isolate_ptr(
-        Local_ObjectTemplate::op_arrow(&raw const templ) as *mut Template,
+        Local::<ObjectTemplate>::op_arrow(&raw const templ) as *mut Template,
         isolate,
         c"CaptureStack".as_ptr(),
-        Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+        Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
             isolate,
             Some(CaptureStackIdsAndContexts),
-            Local_Data::new(),
-            Local_Signature::new(),
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
             0,
             constructor_behavior::kAllow,
             side_effect_type::kHasSideEffect,
@@ -2099,26 +2241,27 @@ pub unsafe fn TestCurrentScriptIdsAndContexts_FrameLimit() {
         None_,
     );
     rt::local!(context, LocalContext);
-    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local_Value::new());
+    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local::<Value>::new());
     let _context = rt::guard(context);
     let source: *const i8 = c"\n    function a() { b(); }\n    function b() { c(); }\n    function c() { d(); }\n    function d() { CaptureStack(3); }  // frame limit 3 set here.\n    a();\n  ".as_ptr();
     let script = CompileWithOrigin(source, c"limit_test".as_ptr(), false);
     // Even though the stack is ~5 frames deep (d, c, b, a, global),
     // we specifically requested a limit of 3.
-    let expected_id = UnboundScript::ScriptId(Local_UnboundScript::op_arrow(&Script::GetUnboundScript(
-        v8_Local_Script_c65f6::op_arrow(&raw const script),
-    )));
+    let expected_id =
+        UnboundScript::ScriptId(Local::<UnboundScript>::op_arrow(&Script::GetUnboundScript(
+            Local::<Script>::op_arrow(&raw const script),
+        )));
     {
         let mut t_2 = rt::room!(StackTrace_ScriptIdAndContext);
         rt::temp!(t_1, vector_ScriptIdAndContext);
-        vector_ScriptIdAndContext::ctor_ScriptIdAndContext_ref(t_1.p(), 3, {
+        vector_ScriptIdAndContext::__Cr_ctor_usize_T_653eb(t_1.p(), 3, {
             t_2 = StackTrace_ScriptIdAndContext { id: expected_id, context: LocalContext::local(context) };
             &raw const t_2
         });
-        vector_ScriptIdAndContext::op_assign(expectedFrames.p(), t_1.live());
+        vector_ScriptIdAndContext::__Cr_op_assign_T_3184f(expectedFrames.p(), t_1.live());
     }
-    MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
-        v8_Local_Script_c65f6::op_arrow(&raw const script),
+    MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+        Local::<Script>::op_arrow(&raw const script),
         LocalContext::local(context),
     ));
 }
@@ -2136,22 +2279,22 @@ pub unsafe fn start_register_test_CurrentScriptIdsAndContexts_FrameLimit() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_CurrentScriptIdsAndContexts_FrameLimit.p());
+    rt::at_exit!(register_test_CurrentScriptIdsAndContexts_FrameLimit.p());
 }
 
 pub unsafe fn TestCurrentScriptIdsAndContexts_ZeroLimit() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let templ = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
+    let templ = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
     Template::Set_Isolate_ptr(
-        Local_ObjectTemplate::op_arrow(&raw const templ) as *mut Template,
+        Local::<ObjectTemplate>::op_arrow(&raw const templ) as *mut Template,
         isolate,
         c"CaptureStack".as_ptr(),
-        Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+        Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
             isolate,
             Some(CaptureStackIdsAndContexts),
-            Local_Data::new(),
-            Local_Signature::new(),
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
             0,
             constructor_behavior::kAllow,
             side_effect_type::kHasSideEffect,
@@ -2163,11 +2306,11 @@ pub unsafe fn TestCurrentScriptIdsAndContexts_ZeroLimit() {
         None_,
     );
     rt::local!(context, LocalContext);
-    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local_Value::new());
+    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local::<Value>::new());
     let _context = rt::guard(context);
-    vector_ScriptIdAndContext::op_assign_initializer_list_ScriptIdAndContext(
+    vector_ScriptIdAndContext::__Cr_op_assign_T_fb119(
         expectedFrames.p(),
-        initializer_list_ScriptIdAndContext::new(),
+        initializer_list::<StackTrace_ScriptIdAndContext>::new(),
     );
     // This should not crash and should return a span of size 0
     CompileRun(c"CaptureStack(0);".as_ptr());
@@ -2186,22 +2329,22 @@ pub unsafe fn start_register_test_CurrentScriptIdsAndContexts_ZeroLimit() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_CurrentScriptIdsAndContexts_ZeroLimit.p());
+    rt::at_exit!(register_test_CurrentScriptIdsAndContexts_ZeroLimit.p());
 }
 
 pub unsafe fn TestCurrentScriptIdsAndContexts_SkipsBuiltins() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let templ = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
+    let templ = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
     Template::Set_Isolate_ptr(
-        Local_ObjectTemplate::op_arrow(&raw const templ) as *mut Template,
+        Local::<ObjectTemplate>::op_arrow(&raw const templ) as *mut Template,
         isolate,
         c"CaptureStack".as_ptr(),
-        Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+        Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
             isolate,
             Some(CaptureStackIdsAndContexts),
-            Local_Data::new(),
-            Local_Signature::new(),
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
             0,
             constructor_behavior::kAllow,
             side_effect_type::kHasSideEffect,
@@ -2213,27 +2356,28 @@ pub unsafe fn TestCurrentScriptIdsAndContexts_SkipsBuiltins() {
         None_,
     );
     rt::local!(context, LocalContext);
-    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local_Value::new());
+    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local::<Value>::new());
     let _context = rt::guard(context);
     let source: *const i8 = c"function userFunc() { CaptureStack(); } [1].forEach(userFunc);".as_ptr();
     let script = CompileWithOrigin(source, c"builtin_test".as_ptr(), false);
     // The full stack should look like:
     // [userFunc (JS), forEach (Builtin), top-level (JS)]
     // However, we should skip over the forEach builtin.
-    let expected_id = UnboundScript::ScriptId(Local_UnboundScript::op_arrow(&Script::GetUnboundScript(
-        v8_Local_Script_c65f6::op_arrow(&raw const script),
-    )));
+    let expected_id =
+        UnboundScript::ScriptId(Local::<UnboundScript>::op_arrow(&Script::GetUnboundScript(
+            Local::<Script>::op_arrow(&raw const script),
+        )));
     {
         let mut t_2 = rt::room!(StackTrace_ScriptIdAndContext);
         rt::temp!(t_1, vector_ScriptIdAndContext);
-        vector_ScriptIdAndContext::ctor_ScriptIdAndContext_ref(t_1.p(), 2, {
+        vector_ScriptIdAndContext::__Cr_ctor_usize_T_653eb(t_1.p(), 2, {
             t_2 = StackTrace_ScriptIdAndContext { id: expected_id, context: LocalContext::local(context) };
             &raw const t_2
         });
-        vector_ScriptIdAndContext::op_assign(expectedFrames.p(), t_1.live());
+        vector_ScriptIdAndContext::__Cr_op_assign_T_3184f(expectedFrames.p(), t_1.live());
     }
-    MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
-        v8_Local_Script_c65f6::op_arrow(&raw const script),
+    MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+        Local::<Script>::op_arrow(&raw const script),
         LocalContext::local(context),
     ));
 }
@@ -2251,22 +2395,22 @@ pub unsafe fn start_register_test_CurrentScriptIdsAndContexts_SkipsBuiltins() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_CurrentScriptIdsAndContexts_SkipsBuiltins.p());
+    rt::at_exit!(register_test_CurrentScriptIdsAndContexts_SkipsBuiltins.p());
 }
 
 pub unsafe fn TestCurrentScriptIdsAndContexts_BoundFunction() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let templ = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
+    let templ = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
     Template::Set_Isolate_ptr(
-        Local_ObjectTemplate::op_arrow(&raw const templ) as *mut Template,
+        Local::<ObjectTemplate>::op_arrow(&raw const templ) as *mut Template,
         isolate,
         c"CaptureStack".as_ptr(),
-        Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+        Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
             isolate,
             Some(CaptureStackIdsAndContexts),
-            Local_Data::new(),
-            Local_Signature::new(),
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
             0,
             constructor_behavior::kAllow,
             side_effect_type::kHasSideEffect,
@@ -2278,25 +2422,26 @@ pub unsafe fn TestCurrentScriptIdsAndContexts_BoundFunction() {
         None_,
     );
     rt::local!(context, LocalContext);
-    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local_Value::new());
+    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local::<Value>::new());
     let _context = rt::guard(context);
     let source: *const i8 = c"\n    function target() { CaptureStack(); }\n    const bound = target.bind(null);\n    function caller() { bound(); }\n    caller();\n  ".as_ptr();
     let script = CompileWithOrigin(source, c"bound_test".as_ptr(), false);
     // Should see: target, caller, global script.
-    let expected_id = UnboundScript::ScriptId(Local_UnboundScript::op_arrow(&Script::GetUnboundScript(
-        v8_Local_Script_c65f6::op_arrow(&raw const script),
-    )));
+    let expected_id =
+        UnboundScript::ScriptId(Local::<UnboundScript>::op_arrow(&Script::GetUnboundScript(
+            Local::<Script>::op_arrow(&raw const script),
+        )));
     {
         let mut t_2 = rt::room!(StackTrace_ScriptIdAndContext);
         rt::temp!(t_1, vector_ScriptIdAndContext);
-        vector_ScriptIdAndContext::ctor_ScriptIdAndContext_ref(t_1.p(), 3, {
+        vector_ScriptIdAndContext::__Cr_ctor_usize_T_653eb(t_1.p(), 3, {
             t_2 = StackTrace_ScriptIdAndContext { id: expected_id, context: LocalContext::local(context) };
             &raw const t_2
         });
-        vector_ScriptIdAndContext::op_assign(expectedFrames.p(), t_1.live());
+        vector_ScriptIdAndContext::__Cr_op_assign_T_3184f(expectedFrames.p(), t_1.live());
     }
-    MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
-        v8_Local_Script_c65f6::op_arrow(&raw const script),
+    MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+        Local::<Script>::op_arrow(&raw const script),
         LocalContext::local(context),
     ));
 }
@@ -2314,15 +2459,15 @@ pub unsafe fn start_register_test_CurrentScriptIdsAndContexts_BoundFunction() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_CurrentScriptIdsAndContexts_BoundFunction.p());
+    rt::at_exit!(register_test_CurrentScriptIdsAndContexts_BoundFunction.p());
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PersistentScriptData {
     pub id: i32,
-    pub function: Global_Function,
-    pub context: Global_Context,
+    pub function: Global<Function>,
+    pub context: Global<Context>,
 }
 
 impl rt::Destroy for PersistentScriptData {
@@ -2334,20 +2479,22 @@ impl PersistentScriptData {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
         (*this).id = (*p1).id;
-        Global_Function::ctor(&raw mut (*this).function, &raw mut (*p1).function);
-        Global_Context::ctor(&raw mut (*this).context, &raw mut (*p1).context);
+        Global::<Function>::ctor(&raw mut (*this).function, &raw mut (*p1).function);
+        Global::<Context>::ctor(&raw mut (*this).context, &raw mut (*p1).context);
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Global_Context::dtor(&raw mut (*this).context);
-        Global_Function::dtor(&raw mut (*this).function);
+        Global::<Context>::dtor(&raw mut (*this).context);
+        Global::<Function>::dtor(&raw mut (*this).function);
     }
 }
 
 pub static capturedFramesScriptData: rt::Global<vector_PersistentScriptData> = rt::Global::zeroed();
 
-pub unsafe fn start_capturedFramesScriptData() { rt::at_exit(capturedFramesScriptData.p()); }
+pub unsafe fn start_capturedFramesScriptData() {
+    rt::at_exit!(capturedFramesScriptData.p());
+}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2362,37 +2509,51 @@ impl rt::Destroy for CapturedFramesScope {
 
 impl CapturedFramesScope {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { vector_PersistentScriptData::clear(capturedFramesScriptData.p()); }
+    pub unsafe fn dtor(this: *mut Self) { vector_PersistentScriptData::__Cr_clear_49324(capturedFramesScriptData.p()); }
 }
 
-pub unsafe fn CaptureScriptData(info: *const FunctionCallbackInfo_Value) {
-    let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
+pub unsafe fn CaptureScriptData(info: *const FunctionCallbackInfo<Value>) {
+    let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
+        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+    >(info);
     let context = Isolate::GetCurrentContext(isolate);
     let mut frame_limit: i32 = 10;
     // Was a frame limit specified in script?
-    if FunctionCallbackInfo_Value::Length(info) == 1 {
-        frame_limit = Maybe_i32::FromJust(&mut Value::Int32Value(
-            Local_Value::op_arrow(&FunctionCallbackInfo_Value::op_index(info, 0)),
+    if FunctionCallbackInfo::<Value>::Length(info) == 1 {
+        frame_limit = Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+            Local::<Value>::op_arrow(&FunctionCallbackInfo::<Value>::op_index::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info, 0)),
             context,
         ));
     }
     let _cmp = CmpLEImpl_i32_i32(frame_limit, 10);
     rt::check!(_cmp, V8_Fatal, c"frame_limit <= 10");
     rt::local!(results, vector_ScriptData);
-    vector_ScriptData::ctor(results, 10);
+    vector_ScriptData::__Cr_ctor_usize_e1788(results, 10);
     let _results = rt::guard(results);
     let result_span = StackTrace::CurrentScriptData(
         isolate,
-        span_ScriptData::new_ScriptData_ptr(vector_ScriptData::data(results), frame_limit as usize),
+        __Cr_span_af3c9::<StackTrace_ScriptData, *mut StackTrace_ScriptData>::__Cr_new_T_usize_439_06eeb(
+            vector_ScriptData::data(results),
+            frame_limit as usize,
+        ),
     );
-    vector_PersistentScriptData::clear(capturedFramesScriptData.p());
+    vector_PersistentScriptData::__Cr_clear_49324(capturedFramesScriptData.p());
     for i in 0..result_span.size() {
-        vector_PersistentScriptData::push_back(
+        vector_PersistentScriptData::push_back_PersistentScriptData_ref(
             capturedFramesScriptData.p(),
             &mut rt::scoped(PersistentScriptData {
-                id: (*result_span.op_index(i)).id,
-                function: Global_Function::new_Function(isolate, (*result_span.op_index(i)).function),
-                context: Global_Context::new_Context(isolate, (*result_span.op_index(i)).context),
+                id: (*result_span.__Cr_op_index_usize_const_83f89(i)).id,
+                function: Global::<Function>::new_Isolate_ptr_T_367(
+                    isolate,
+                    (*result_span.__Cr_op_index_usize_const_83f89(i)).function,
+                ),
+                context: Global::<Context>::new_Isolate_ptr_T_367(
+                    isolate,
+                    (*result_span.__Cr_op_index_usize_const_83f89(i)).context,
+                ),
             })
             .0,
         );
@@ -2404,16 +2565,16 @@ pub unsafe fn TestCurrentScriptData_FollowsEval() {
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let mut scope = rt::room!(CapturedFramesScope);
     let _scope = rt::guard(&raw mut scope);
-    let templ = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
+    let templ = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
     Template::Set_Isolate_ptr(
-        Local_ObjectTemplate::op_arrow(&raw const templ) as *mut Template,
+        Local::<ObjectTemplate>::op_arrow(&raw const templ) as *mut Template,
         isolate,
         c"CaptureStack".as_ptr(),
-        Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+        Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
             isolate,
             Some(CaptureScriptData),
-            Local_Data::new(),
-            Local_Signature::new(),
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
             0,
             constructor_behavior::kAllow,
             side_effect_type::kHasSideEffect,
@@ -2425,7 +2586,7 @@ pub unsafe fn TestCurrentScriptData_FollowsEval() {
         None_,
     );
     rt::local!(context, LocalContext);
-    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local_Value::new());
+    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local::<Value>::new());
     let _context = rt::guard(context);
     let source: *const i8 = c"function test() { eval('CaptureStack()'); } function main() { test(); } main();".as_ptr();
     let script = CompileWithOrigin(source, c"origin_script".as_ptr(), false);
@@ -2433,35 +2594,36 @@ pub unsafe fn TestCurrentScriptData_FollowsEval() {
     // 1: The test() function
     // 2: The main() function
     // 3: The top-level function
-    let expected_id = UnboundScript::ScriptId(Local_UnboundScript::op_arrow(&Script::GetUnboundScript(
-        v8_Local_Script_c65f6::op_arrow(&raw const script),
-    )));
-    MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
-        v8_Local_Script_c65f6::op_arrow(&raw const script),
+    let expected_id =
+        UnboundScript::ScriptId(Local::<UnboundScript>::op_arrow(&Script::GetUnboundScript(
+            Local::<Script>::op_arrow(&raw const script),
+        )));
+    MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+        Local::<Script>::op_arrow(&raw const script),
         LocalContext::local(context),
     ));
-    let test_func: Local_Function = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+    let test_func = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
+        Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
         LocalContext::local(context),
-        Local_Value::new_String_(v8_str(c"test".as_ptr())),
+        Local::<Value>::new_T_373::<String_>(v8_str(c"test".as_ptr())),
     ))
-    .As_Function();
-    let main_func: Local_Function = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+    .v8_As_const_432_fa655::<Function>();
+    let main_func = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
+        Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
         LocalContext::local(context),
-        Local_Value::new_String_(v8_str(c"main".as_ptr())),
+        Local::<Value>::new_T_373::<String_>(v8_str(c"main".as_ptr())),
     ))
-    .As_Function();
+    .v8_As_const_432_fa655::<Function>();
     let _cmp = CmpEQImpl_usize_i32(vector_PersistentScriptData::size(capturedFramesScriptData.p()), 4);
     rt::check!(_cmp, V8_Fatal, c"capturedFramesScriptData.size() == 4");
     let mut i: usize = 0;
     while i < vector_PersistentScriptData::size(capturedFramesScriptData.p()) {
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), i)).id,
             expected_id,
         );
         rt::check!(_cmp, V8_Fatal, c"capturedFramesScriptData[i].id == expected_id");
-        let _cmp = CmpEQImpl_8971(
+        let _cmp = base_CmpEQImpl_T_T_424_83201::<Context>(
             &raw const (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), i)).context,
             &LocalContext::local(context),
         );
@@ -2473,12 +2635,12 @@ pub unsafe fn TestCurrentScriptData_FollowsEval() {
         );
         i = i.wrapping_add(1);
     }
-    let _cmp = CmpEQImpl_1ccd(
+    let _cmp = base_CmpEQImpl_T_T_424_83201::<Function>(
         &raw const (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), 1)).function,
         &raw const test_func,
     );
     rt::check!(_cmp, V8_Fatal, c"capturedFramesScriptData[1].function == test_func");
-    let _cmp = CmpEQImpl_1ccd(
+    let _cmp = base_CmpEQImpl_T_T_424_83201::<Function>(
         &raw const (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), 2)).function,
         &raw const main_func,
     );
@@ -2498,7 +2660,7 @@ pub unsafe fn start_register_test_CurrentScriptData_FollowsEval() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_CurrentScriptData_FollowsEval.p());
+    rt::at_exit!(register_test_CurrentScriptData_FollowsEval.p());
 }
 
 pub unsafe fn TestCurrentScriptData_FollowsNewFunction() {
@@ -2506,16 +2668,16 @@ pub unsafe fn TestCurrentScriptData_FollowsNewFunction() {
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let mut scope = rt::room!(CapturedFramesScope);
     let _scope = rt::guard(&raw mut scope);
-    let templ = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
+    let templ = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
     Template::Set_Isolate_ptr(
-        Local_ObjectTemplate::op_arrow(&raw const templ) as *mut Template,
+        Local::<ObjectTemplate>::op_arrow(&raw const templ) as *mut Template,
         isolate,
         c"CaptureStack".as_ptr(),
-        Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+        Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
             isolate,
             Some(CaptureScriptData),
-            Local_Data::new(),
-            Local_Signature::new(),
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
             0,
             constructor_behavior::kAllow,
             side_effect_type::kHasSideEffect,
@@ -2527,7 +2689,7 @@ pub unsafe fn TestCurrentScriptData_FollowsNewFunction() {
         None_,
     );
     rt::local!(context, LocalContext);
-    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local_Value::new());
+    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local::<Value>::new());
     let _context = rt::guard(context);
     let source: *const i8 = c"function test() {  var dynamicFn = new Function('CaptureStack()');  dynamicFn();} function main() { test(); } main();".as_ptr();
     let script = CompileWithOrigin(source, c"origin_script_new_fn".as_ptr(), false);
@@ -2535,35 +2697,36 @@ pub unsafe fn TestCurrentScriptData_FollowsNewFunction() {
     // 1: The test() function
     // 2: The main() function
     // 3: The top-level function
-    let expected_id = UnboundScript::ScriptId(Local_UnboundScript::op_arrow(&Script::GetUnboundScript(
-        v8_Local_Script_c65f6::op_arrow(&raw const script),
-    )));
-    MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
-        v8_Local_Script_c65f6::op_arrow(&raw const script),
+    let expected_id =
+        UnboundScript::ScriptId(Local::<UnboundScript>::op_arrow(&Script::GetUnboundScript(
+            Local::<Script>::op_arrow(&raw const script),
+        )));
+    MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+        Local::<Script>::op_arrow(&raw const script),
         LocalContext::local(context),
     ));
-    let test_func: Local_Function = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+    let test_func = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
+        Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
         LocalContext::local(context),
-        Local_Value::new_String_(v8_str(c"test".as_ptr())),
+        Local::<Value>::new_T_373::<String_>(v8_str(c"test".as_ptr())),
     ))
-    .As_Function();
-    let main_func: Local_Function = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+    .v8_As_const_432_fa655::<Function>();
+    let main_func = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
+        Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
         LocalContext::local(context),
-        Local_Value::new_String_(v8_str(c"main".as_ptr())),
+        Local::<Value>::new_T_373::<String_>(v8_str(c"main".as_ptr())),
     ))
-    .As_Function();
+    .v8_As_const_432_fa655::<Function>();
     let _cmp = CmpEQImpl_usize_i32(vector_PersistentScriptData::size(capturedFramesScriptData.p()), 4);
     rt::check!(_cmp, V8_Fatal, c"capturedFramesScriptData.size() == 4");
     let mut i: usize = 0;
     while i < vector_PersistentScriptData::size(capturedFramesScriptData.p()) {
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), i)).id,
             expected_id,
         );
         rt::check!(_cmp, V8_Fatal, c"capturedFramesScriptData[i].id == expected_id");
-        let _cmp = CmpEQImpl_8971(
+        let _cmp = base_CmpEQImpl_T_T_424_83201::<Context>(
             &raw const (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), i)).context,
             &LocalContext::local(context),
         );
@@ -2575,12 +2738,12 @@ pub unsafe fn TestCurrentScriptData_FollowsNewFunction() {
         );
         i = i.wrapping_add(1);
     }
-    let _cmp = CmpEQImpl_1ccd(
+    let _cmp = base_CmpEQImpl_T_T_424_83201::<Function>(
         &raw const (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), 1)).function,
         &raw const test_func,
     );
     rt::check!(_cmp, V8_Fatal, c"capturedFramesScriptData[1].function == test_func");
-    let _cmp = CmpEQImpl_1ccd(
+    let _cmp = base_CmpEQImpl_T_T_424_83201::<Function>(
         &raw const (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), 2)).function,
         &raw const main_func,
     );
@@ -2600,7 +2763,7 @@ pub unsafe fn start_register_test_CurrentScriptData_FollowsNewFunction() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_CurrentScriptData_FollowsNewFunction.p());
+    rt::at_exit!(register_test_CurrentScriptData_FollowsNewFunction.p());
 }
 
 pub unsafe fn TestCurrentScriptData_FollowsNestedEval() {
@@ -2608,16 +2771,16 @@ pub unsafe fn TestCurrentScriptData_FollowsNestedEval() {
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let mut scope = rt::room!(CapturedFramesScope);
     let _scope = rt::guard(&raw mut scope);
-    let templ = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
+    let templ = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
     Template::Set_Isolate_ptr(
-        Local_ObjectTemplate::op_arrow(&raw const templ) as *mut Template,
+        Local::<ObjectTemplate>::op_arrow(&raw const templ) as *mut Template,
         isolate,
         c"CaptureStack".as_ptr(),
-        Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+        Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
             isolate,
             Some(CaptureScriptData),
-            Local_Data::new(),
-            Local_Signature::new(),
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
             0,
             constructor_behavior::kAllow,
             side_effect_type::kHasSideEffect,
@@ -2629,7 +2792,7 @@ pub unsafe fn TestCurrentScriptData_FollowsNestedEval() {
         None_,
     );
     rt::local!(context, LocalContext);
-    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local_Value::new());
+    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local::<Value>::new());
     let _context = rt::guard(context);
     let source: *const i8 = c"\n    function test() {\n      eval(\"eval(\\\"CaptureStack();\\\")\");\n    }\n    function main() { test(); }\n    main();\n  ".as_ptr();
     let script = CompileWithOrigin(source, c"origin_script".as_ptr(), false);
@@ -2640,35 +2803,36 @@ pub unsafe fn TestCurrentScriptData_FollowsNestedEval() {
     // 2: Test function
     // 3: Main function
     // 4: Top-level function
-    let expected_id = UnboundScript::ScriptId(Local_UnboundScript::op_arrow(&Script::GetUnboundScript(
-        v8_Local_Script_c65f6::op_arrow(&raw const script),
-    )));
-    MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
-        v8_Local_Script_c65f6::op_arrow(&raw const script),
+    let expected_id =
+        UnboundScript::ScriptId(Local::<UnboundScript>::op_arrow(&Script::GetUnboundScript(
+            Local::<Script>::op_arrow(&raw const script),
+        )));
+    MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+        Local::<Script>::op_arrow(&raw const script),
         LocalContext::local(context),
     ));
-    let test_func: Local_Function = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+    let test_func = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
+        Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
         LocalContext::local(context),
-        Local_Value::new_String_(v8_str(c"test".as_ptr())),
+        Local::<Value>::new_T_373::<String_>(v8_str(c"test".as_ptr())),
     ))
-    .As_Function();
-    let main_func: Local_Function = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+    .v8_As_const_432_fa655::<Function>();
+    let main_func = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
+        Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
         LocalContext::local(context),
-        Local_Value::new_String_(v8_str(c"main".as_ptr())),
+        Local::<Value>::new_T_373::<String_>(v8_str(c"main".as_ptr())),
     ))
-    .As_Function();
+    .v8_As_const_432_fa655::<Function>();
     let _cmp = CmpEQImpl_usize_i32(vector_PersistentScriptData::size(capturedFramesScriptData.p()), 5);
     rt::check!(_cmp, V8_Fatal, c"capturedFramesScriptData.size() == 5");
     let mut i: usize = 0;
     while i < vector_PersistentScriptData::size(capturedFramesScriptData.p()) {
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), i)).id,
             expected_id,
         );
         rt::check!(_cmp, V8_Fatal, c"capturedFramesScriptData[i].id == expected_id");
-        let _cmp = CmpEQImpl_8971(
+        let _cmp = base_CmpEQImpl_T_T_424_83201::<Context>(
             &raw const (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), i)).context,
             &LocalContext::local(context),
         );
@@ -2680,12 +2844,12 @@ pub unsafe fn TestCurrentScriptData_FollowsNestedEval() {
         );
         i = i.wrapping_add(1);
     }
-    let _cmp = CmpEQImpl_1ccd(
+    let _cmp = base_CmpEQImpl_T_T_424_83201::<Function>(
         &raw const (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), 2)).function,
         &raw const test_func,
     );
     rt::check!(_cmp, V8_Fatal, c"capturedFramesScriptData[2].function == test_func");
-    let _cmp = CmpEQImpl_1ccd(
+    let _cmp = base_CmpEQImpl_T_T_424_83201::<Function>(
         &raw const (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), 3)).function,
         &raw const main_func,
     );
@@ -2705,7 +2869,7 @@ pub unsafe fn start_register_test_CurrentScriptData_FollowsNestedEval() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_CurrentScriptData_FollowsNestedEval.p());
+    rt::at_exit!(register_test_CurrentScriptData_FollowsNestedEval.p());
 }
 
 pub unsafe fn TestCurrentScriptData_CrossContextScripting() {
@@ -2713,16 +2877,16 @@ pub unsafe fn TestCurrentScriptData_CrossContextScripting() {
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let mut scope = rt::room!(CapturedFramesScope);
     let _scope = rt::guard(&raw mut scope);
-    let templ = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
+    let templ = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
     Template::Set_Isolate_ptr(
-        Local_ObjectTemplate::op_arrow(&raw const templ) as *mut Template,
+        Local::<ObjectTemplate>::op_arrow(&raw const templ) as *mut Template,
         isolate,
         c"CaptureStack".as_ptr(),
-        Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+        Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
             isolate,
             Some(CaptureScriptData),
-            Local_Data::new(),
-            Local_Signature::new(),
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
             0,
             constructor_behavior::kAllow,
             side_effect_type::kHasSideEffect,
@@ -2734,18 +2898,18 @@ pub unsafe fn TestCurrentScriptData_CrossContextScripting() {
         None_,
     );
     rt::local!(context_a, LocalContext);
-    LocalContext::ctor(context_a, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local_Value::new());
+    LocalContext::ctor(context_a, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local::<Value>::new());
     let _context_a = rt::guard(context_a);
     rt::local!(context_b, LocalContext);
-    LocalContext::ctor(context_b, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local_Value::new());
+    LocalContext::ctor(context_b, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local::<Value>::new());
     let _context_b = rt::guard(context_b);
     // Give the contexts a shared security token.
     let shared_token = v8_str(c"https://example.com".as_ptr());
-    Context::SetSecurityToken(LocalContext::op_arrow(context_a), Local_Value::new_String_(shared_token));
-    Context::SetSecurityToken(LocalContext::op_arrow(context_b), Local_Value::new_String_(shared_token));
+    Context::SetSecurityToken(LocalContext::op_arrow(context_a), Local::<Value>::new_T_373::<String_>(shared_token));
+    Context::SetSecurityToken(LocalContext::op_arrow(context_b), Local::<Value>::new_T_373::<String_>(shared_token));
     // Define a method in the first context, that will later be called from the
     // second.
-    let actor_function: Local_Function;
+    let actor_function: Local<Function>;
     let script_a_id: i32;
     {
         rt::local!(context_scope, Context_Scope);
@@ -2753,19 +2917,20 @@ pub unsafe fn TestCurrentScriptData_CrossContextScripting() {
         let _context_scope = rt::guard(context_scope);
         let source_a: *const i8 = c"function publicMethod() { CaptureStack(); }".as_ptr();
         let script_a = CompileWithOrigin(source_a, c"script_a".as_ptr(), false);
-        MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
-            v8_Local_Script_c65f6::op_arrow(&raw const script_a),
+        MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+            Local::<Script>::op_arrow(&raw const script_a),
             LocalContext::local(context_a),
         ));
-        script_a_id = UnboundScript::ScriptId(Local_UnboundScript::op_arrow(&Script::GetUnboundScript(
-            v8_Local_Script_c65f6::op_arrow(&raw const script_a),
-        )));
-        actor_function = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context_a))),
+        script_a_id =
+            UnboundScript::ScriptId(Local::<UnboundScript>::op_arrow(&Script::GetUnboundScript(
+                Local::<Script>::op_arrow(&raw const script_a),
+            )));
+        actor_function = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
+            Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(context_a))),
             LocalContext::local(context_a),
-            Local_Value::new_String_(v8_str(c"publicMethod".as_ptr())),
+            Local::<Value>::new_T_373::<String_>(v8_str(c"publicMethod".as_ptr())),
         ))
-        .As_Function();
+        .v8_As_const_432_fa655::<Function>();
     }
     // The second context's script, which calls into the first.
     let script_b_id: i32;
@@ -2774,11 +2939,11 @@ pub unsafe fn TestCurrentScriptData_CrossContextScripting() {
         Context_Scope::ctor(context_scope, LocalContext::local(context_b));
         let _context_scope_2 = rt::guard(context_scope);
         // Inject actor into B
-        Maybe_bool::FromJust(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context_b))),
+        Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
+            Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(context_b))),
             LocalContext::local(context_b),
-            Local_Value::new_String_(v8_str(c"publicMethod".as_ptr())),
-            Local_Value::new_Function(actor_function),
+            Local::<Value>::new_T_373::<String_>(v8_str(c"publicMethod".as_ptr())),
+            Local::<Value>::new_T_373::<Function>(actor_function),
         ));
         // Wrap the call in a function to ensure a visible stack frame in Context B
         let source_b: *const i8 = c"function foo() { publicMethod.call(globalThis); } foo();".as_ptr();
@@ -2786,52 +2951,53 @@ pub unsafe fn TestCurrentScriptData_CrossContextScripting() {
         // frame 0: context a: publicMethod()
         // frame 1: context b: foo()
         // frame 2: context b: top-level
-        script_b_id = UnboundScript::ScriptId(Local_UnboundScript::op_arrow(&Script::GetUnboundScript(
-            v8_Local_Script_c65f6::op_arrow(&raw const script_b),
-        )));
-        MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
-            v8_Local_Script_c65f6::op_arrow(&raw const script_b),
+        script_b_id =
+            UnboundScript::ScriptId(Local::<UnboundScript>::op_arrow(&Script::GetUnboundScript(
+                Local::<Script>::op_arrow(&raw const script_b),
+            )));
+        MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+            Local::<Script>::op_arrow(&raw const script_b),
             LocalContext::local(context_b),
         ));
-        let foo_func: Local_Function = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-            Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context_b))),
+        let foo_func = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
+            Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(context_b))),
             LocalContext::local(context_b),
-            Local_Value::new_String_(v8_str(c"foo".as_ptr())),
+            Local::<Value>::new_T_373::<String_>(v8_str(c"foo".as_ptr())),
         ))
-        .As_Function();
+        .v8_As_const_432_fa655::<Function>();
         let _cmp = CmpEQImpl_usize_i32(vector_PersistentScriptData::size(capturedFramesScriptData.p()), 3);
         rt::check!(_cmp, V8_Fatal, c"capturedFramesScriptData.size() == 3");
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), 0)).id,
             script_a_id,
         );
         rt::check!(_cmp, V8_Fatal, c"capturedFramesScriptData[0].id == script_a_id");
-        let _cmp = CmpEQImpl_1ccd(
+        let _cmp = base_CmpEQImpl_T_T_424_83201::<Function>(
             &raw const (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), 0)).function,
             &raw const actor_function,
         );
         rt::check!(_cmp, V8_Fatal, c"capturedFramesScriptData[0].function == actor_function");
-        let _cmp = CmpEQImpl_8971(
+        let _cmp = base_CmpEQImpl_T_T_424_83201::<Context>(
             &raw const (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), 0)).context,
             &LocalContext::local(context_a),
         );
         rt::check!(_cmp, V8_Fatal, c"capturedFramesScriptData[0].context == context_a.local()");
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), 1)).id,
             script_b_id,
         );
         rt::check!(_cmp, V8_Fatal, c"capturedFramesScriptData[1].id == script_b_id");
-        let _cmp = CmpEQImpl_1ccd(
+        let _cmp = base_CmpEQImpl_T_T_424_83201::<Function>(
             &raw const (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), 1)).function,
             &raw const foo_func,
         );
         rt::check!(_cmp, V8_Fatal, c"capturedFramesScriptData[1].function == foo_func");
-        let _cmp = CmpEQImpl_8971(
+        let _cmp = base_CmpEQImpl_T_T_424_83201::<Context>(
             &raw const (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), 1)).context,
             &LocalContext::local(context_b),
         );
         rt::check!(_cmp, V8_Fatal, c"capturedFramesScriptData[1].context == context_b.local()");
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), 2)).id,
             script_b_id,
         );
@@ -2841,7 +3007,7 @@ pub unsafe fn TestCurrentScriptData_CrossContextScripting() {
             V8_Fatal,
             c"!capturedFramesScriptData[2].function.IsEmpty()"
         );
-        let _cmp = CmpEQImpl_8971(
+        let _cmp = base_CmpEQImpl_T_T_424_83201::<Context>(
             &raw const (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), 2)).context,
             &LocalContext::local(context_b),
         );
@@ -2862,7 +3028,7 @@ pub unsafe fn start_register_test_CurrentScriptData_CrossContextScripting() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_CurrentScriptData_CrossContextScripting.p());
+    rt::at_exit!(register_test_CurrentScriptData_CrossContextScripting.p());
 }
 
 pub unsafe fn TestCurrentScriptData_FrameLimit() {
@@ -2870,16 +3036,16 @@ pub unsafe fn TestCurrentScriptData_FrameLimit() {
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let mut scope = rt::room!(CapturedFramesScope);
     let _scope = rt::guard(&raw mut scope);
-    let templ = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
+    let templ = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
     Template::Set_Isolate_ptr(
-        Local_ObjectTemplate::op_arrow(&raw const templ) as *mut Template,
+        Local::<ObjectTemplate>::op_arrow(&raw const templ) as *mut Template,
         isolate,
         c"CaptureStack".as_ptr(),
-        Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+        Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
             isolate,
             Some(CaptureScriptData),
-            Local_Data::new(),
-            Local_Signature::new(),
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
             0,
             constructor_behavior::kAllow,
             side_effect_type::kHasSideEffect,
@@ -2891,47 +3057,48 @@ pub unsafe fn TestCurrentScriptData_FrameLimit() {
         None_,
     );
     rt::local!(context, LocalContext);
-    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local_Value::new());
+    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local::<Value>::new());
     let _context = rt::guard(context);
     let source: *const i8 = c"\n    function a() { b(); }\n    function b() { c(); }\n    function c() { d(); }\n    function d() { CaptureStack(3); }  // frame limit 3 set here.\n    a();\n  ".as_ptr();
     let script = CompileWithOrigin(source, c"limit_test".as_ptr(), false);
     // Even though the stack is ~5 frames deep (d, c, b, a, global),
     // we specifically requested a limit of 3.
-    let expected_id = UnboundScript::ScriptId(Local_UnboundScript::op_arrow(&Script::GetUnboundScript(
-        v8_Local_Script_c65f6::op_arrow(&raw const script),
-    )));
-    MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
-        v8_Local_Script_c65f6::op_arrow(&raw const script),
+    let expected_id =
+        UnboundScript::ScriptId(Local::<UnboundScript>::op_arrow(&Script::GetUnboundScript(
+            Local::<Script>::op_arrow(&raw const script),
+        )));
+    MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+        Local::<Script>::op_arrow(&raw const script),
         LocalContext::local(context),
     ));
-    let b_func: Local_Function = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+    let b_func = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
+        Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
         LocalContext::local(context),
-        Local_Value::new_String_(v8_str(c"b".as_ptr())),
+        Local::<Value>::new_T_373::<String_>(v8_str(c"b".as_ptr())),
     ))
-    .As_Function();
-    let c_func: Local_Function = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+    .v8_As_const_432_fa655::<Function>();
+    let c_func = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
+        Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
         LocalContext::local(context),
-        Local_Value::new_String_(v8_str(c"c".as_ptr())),
+        Local::<Value>::new_T_373::<String_>(v8_str(c"c".as_ptr())),
     ))
-    .As_Function();
-    let d_func: Local_Function = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+    .v8_As_const_432_fa655::<Function>();
+    let d_func = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
+        Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
         LocalContext::local(context),
-        Local_Value::new_String_(v8_str(c"d".as_ptr())),
+        Local::<Value>::new_T_373::<String_>(v8_str(c"d".as_ptr())),
     ))
-    .As_Function();
+    .v8_As_const_432_fa655::<Function>();
     let _cmp = CmpEQImpl_usize_i32(vector_PersistentScriptData::size(capturedFramesScriptData.p()), 3);
     rt::check!(_cmp, V8_Fatal, c"capturedFramesScriptData.size() == 3");
     let mut i: usize = 0;
     while i < vector_PersistentScriptData::size(capturedFramesScriptData.p()) {
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), i)).id,
             expected_id,
         );
         rt::check!(_cmp, V8_Fatal, c"capturedFramesScriptData[i].id == expected_id");
-        let _cmp = CmpEQImpl_8971(
+        let _cmp = base_CmpEQImpl_T_T_424_83201::<Context>(
             &raw const (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), i)).context,
             &LocalContext::local(context),
         );
@@ -2943,17 +3110,17 @@ pub unsafe fn TestCurrentScriptData_FrameLimit() {
         );
         i = i.wrapping_add(1);
     }
-    let _cmp = CmpEQImpl_1ccd(
+    let _cmp = base_CmpEQImpl_T_T_424_83201::<Function>(
         &raw const (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), 0)).function,
         &raw const d_func,
     );
     rt::check!(_cmp, V8_Fatal, c"capturedFramesScriptData[0].function == d_func");
-    let _cmp = CmpEQImpl_1ccd(
+    let _cmp = base_CmpEQImpl_T_T_424_83201::<Function>(
         &raw const (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), 1)).function,
         &raw const c_func,
     );
     rt::check!(_cmp, V8_Fatal, c"capturedFramesScriptData[1].function == c_func");
-    let _cmp = CmpEQImpl_1ccd(
+    let _cmp = base_CmpEQImpl_T_T_424_83201::<Function>(
         &raw const (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), 2)).function,
         &raw const b_func,
     );
@@ -2973,7 +3140,7 @@ pub unsafe fn start_register_test_CurrentScriptData_FrameLimit() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_CurrentScriptData_FrameLimit.p());
+    rt::at_exit!(register_test_CurrentScriptData_FrameLimit.p());
 }
 
 pub unsafe fn TestCurrentScriptData_ZeroLimit() {
@@ -2981,16 +3148,16 @@ pub unsafe fn TestCurrentScriptData_ZeroLimit() {
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let mut scope = rt::room!(CapturedFramesScope);
     let _scope = rt::guard(&raw mut scope);
-    let templ = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
+    let templ = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
     Template::Set_Isolate_ptr(
-        Local_ObjectTemplate::op_arrow(&raw const templ) as *mut Template,
+        Local::<ObjectTemplate>::op_arrow(&raw const templ) as *mut Template,
         isolate,
         c"CaptureStack".as_ptr(),
-        Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+        Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
             isolate,
             Some(CaptureScriptData),
-            Local_Data::new(),
-            Local_Signature::new(),
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
             0,
             constructor_behavior::kAllow,
             side_effect_type::kHasSideEffect,
@@ -3002,7 +3169,7 @@ pub unsafe fn TestCurrentScriptData_ZeroLimit() {
         None_,
     );
     rt::local!(context, LocalContext);
-    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local_Value::new());
+    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local::<Value>::new());
     let _context = rt::guard(context);
     // This should not crash and should return a span of size 0
     CompileRun(c"CaptureStack(0);".as_ptr());
@@ -3023,7 +3190,7 @@ pub unsafe fn start_register_test_CurrentScriptData_ZeroLimit() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_CurrentScriptData_ZeroLimit.p());
+    rt::at_exit!(register_test_CurrentScriptData_ZeroLimit.p());
 }
 
 pub unsafe fn TestCurrentScriptData_SkipsBuiltins() {
@@ -3031,16 +3198,16 @@ pub unsafe fn TestCurrentScriptData_SkipsBuiltins() {
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let mut scope = rt::room!(CapturedFramesScope);
     let _scope = rt::guard(&raw mut scope);
-    let templ = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
+    let templ = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
     Template::Set_Isolate_ptr(
-        Local_ObjectTemplate::op_arrow(&raw const templ) as *mut Template,
+        Local::<ObjectTemplate>::op_arrow(&raw const templ) as *mut Template,
         isolate,
         c"CaptureStack".as_ptr(),
-        Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+        Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
             isolate,
             Some(CaptureScriptData),
-            Local_Data::new(),
-            Local_Signature::new(),
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
             0,
             constructor_behavior::kAllow,
             side_effect_type::kHasSideEffect,
@@ -3052,7 +3219,7 @@ pub unsafe fn TestCurrentScriptData_SkipsBuiltins() {
         None_,
     );
     rt::local!(context, LocalContext);
-    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local_Value::new());
+    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local::<Value>::new());
     let _context = rt::guard(context);
     let source: *const i8 =
         c"function userFunc() { CaptureStack(); } function main() { [1].forEach(userFunc); } main();".as_ptr();
@@ -3060,35 +3227,36 @@ pub unsafe fn TestCurrentScriptData_SkipsBuiltins() {
     // The full stack should look like:
     // [userFunc (JS), forEach (Builtin), main (JS), top-level (JS)]
     // However, we should skip over the forEach builtin.
-    let expected_id = UnboundScript::ScriptId(Local_UnboundScript::op_arrow(&Script::GetUnboundScript(
-        v8_Local_Script_c65f6::op_arrow(&raw const script),
-    )));
-    MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
-        v8_Local_Script_c65f6::op_arrow(&raw const script),
+    let expected_id =
+        UnboundScript::ScriptId(Local::<UnboundScript>::op_arrow(&Script::GetUnboundScript(
+            Local::<Script>::op_arrow(&raw const script),
+        )));
+    MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+        Local::<Script>::op_arrow(&raw const script),
         LocalContext::local(context),
     ));
-    let user_func: Local_Function = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+    let user_func = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
+        Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
         LocalContext::local(context),
-        Local_Value::new_String_(v8_str(c"userFunc".as_ptr())),
+        Local::<Value>::new_T_373::<String_>(v8_str(c"userFunc".as_ptr())),
     ))
-    .As_Function();
-    let main_func: Local_Function = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+    .v8_As_const_432_fa655::<Function>();
+    let main_func = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
+        Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
         LocalContext::local(context),
-        Local_Value::new_String_(v8_str(c"main".as_ptr())),
+        Local::<Value>::new_T_373::<String_>(v8_str(c"main".as_ptr())),
     ))
-    .As_Function();
+    .v8_As_const_432_fa655::<Function>();
     let _cmp = CmpEQImpl_usize_i32(vector_PersistentScriptData::size(capturedFramesScriptData.p()), 3);
     rt::check!(_cmp, V8_Fatal, c"capturedFramesScriptData.size() == 3");
     let mut i: usize = 0;
     while i < vector_PersistentScriptData::size(capturedFramesScriptData.p()) {
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), i)).id,
             expected_id,
         );
         rt::check!(_cmp, V8_Fatal, c"capturedFramesScriptData[i].id == expected_id");
-        let _cmp = CmpEQImpl_8971(
+        let _cmp = base_CmpEQImpl_T_T_424_83201::<Context>(
             &raw const (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), i)).context,
             &LocalContext::local(context),
         );
@@ -3100,12 +3268,12 @@ pub unsafe fn TestCurrentScriptData_SkipsBuiltins() {
         );
         i = i.wrapping_add(1);
     }
-    let _cmp = CmpEQImpl_1ccd(
+    let _cmp = base_CmpEQImpl_T_T_424_83201::<Function>(
         &raw const (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), 0)).function,
         &raw const user_func,
     );
     rt::check!(_cmp, V8_Fatal, c"capturedFramesScriptData[0].function == user_func");
-    let _cmp = CmpEQImpl_1ccd(
+    let _cmp = base_CmpEQImpl_T_T_424_83201::<Function>(
         &raw const (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), 1)).function,
         &raw const main_func,
     );
@@ -3125,7 +3293,7 @@ pub unsafe fn start_register_test_CurrentScriptData_SkipsBuiltins() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_CurrentScriptData_SkipsBuiltins.p());
+    rt::at_exit!(register_test_CurrentScriptData_SkipsBuiltins.p());
 }
 
 pub unsafe fn TestCurrentScriptData_BoundFunction() {
@@ -3133,16 +3301,16 @@ pub unsafe fn TestCurrentScriptData_BoundFunction() {
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let mut scope = rt::room!(CapturedFramesScope);
     let _scope = rt::guard(&raw mut scope);
-    let templ = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
+    let templ = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
     Template::Set_Isolate_ptr(
-        Local_ObjectTemplate::op_arrow(&raw const templ) as *mut Template,
+        Local::<ObjectTemplate>::op_arrow(&raw const templ) as *mut Template,
         isolate,
         c"CaptureStack".as_ptr(),
-        Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+        Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
             isolate,
             Some(CaptureScriptData),
-            Local_Data::new(),
-            Local_Signature::new(),
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
             0,
             constructor_behavior::kAllow,
             side_effect_type::kHasSideEffect,
@@ -3154,46 +3322,47 @@ pub unsafe fn TestCurrentScriptData_BoundFunction() {
         None_,
     );
     rt::local!(context, LocalContext);
-    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local_Value::new());
+    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local::<Value>::new());
     let _context = rt::guard(context);
     let source: *const i8 = c"\n    function target() { CaptureStack(); }\n    const bound = target.bind(null);\n    function caller() { bound(); }\n    function main() { caller(); }\n    main();\n  ".as_ptr();
     let script = CompileWithOrigin(source, c"bound_test".as_ptr(), false);
     // Should see: target, caller, main, global script.
-    let expected_id = UnboundScript::ScriptId(Local_UnboundScript::op_arrow(&Script::GetUnboundScript(
-        v8_Local_Script_c65f6::op_arrow(&raw const script),
-    )));
-    MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
-        v8_Local_Script_c65f6::op_arrow(&raw const script),
+    let expected_id =
+        UnboundScript::ScriptId(Local::<UnboundScript>::op_arrow(&Script::GetUnboundScript(
+            Local::<Script>::op_arrow(&raw const script),
+        )));
+    MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+        Local::<Script>::op_arrow(&raw const script),
         LocalContext::local(context),
     ));
-    let target_func: Local_Function = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+    let target_func = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
+        Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
         LocalContext::local(context),
-        Local_Value::new_String_(v8_str(c"target".as_ptr())),
+        Local::<Value>::new_T_373::<String_>(v8_str(c"target".as_ptr())),
     ))
-    .As_Function();
-    let caller_func: Local_Function = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+    .v8_As_const_432_fa655::<Function>();
+    let caller_func = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
+        Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
         LocalContext::local(context),
-        Local_Value::new_String_(v8_str(c"caller".as_ptr())),
+        Local::<Value>::new_T_373::<String_>(v8_str(c"caller".as_ptr())),
     ))
-    .As_Function();
-    let main_func: Local_Function = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+    .v8_As_const_432_fa655::<Function>();
+    let main_func = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
+        Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
         LocalContext::local(context),
-        Local_Value::new_String_(v8_str(c"main".as_ptr())),
+        Local::<Value>::new_T_373::<String_>(v8_str(c"main".as_ptr())),
     ))
-    .As_Function();
+    .v8_As_const_432_fa655::<Function>();
     let _cmp = CmpEQImpl_usize_i32(vector_PersistentScriptData::size(capturedFramesScriptData.p()), 4);
     rt::check!(_cmp, V8_Fatal, c"capturedFramesScriptData.size() == 4");
     let mut i: usize = 0;
     while i < vector_PersistentScriptData::size(capturedFramesScriptData.p()) {
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), i)).id,
             expected_id,
         );
         rt::check!(_cmp, V8_Fatal, c"capturedFramesScriptData[i].id == expected_id");
-        let _cmp = CmpEQImpl_8971(
+        let _cmp = base_CmpEQImpl_T_T_424_83201::<Context>(
             &raw const (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), i)).context,
             &LocalContext::local(context),
         );
@@ -3205,17 +3374,17 @@ pub unsafe fn TestCurrentScriptData_BoundFunction() {
         );
         i = i.wrapping_add(1);
     }
-    let _cmp = CmpEQImpl_1ccd(
+    let _cmp = base_CmpEQImpl_T_T_424_83201::<Function>(
         &raw const (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), 0)).function,
         &raw const target_func,
     );
     rt::check!(_cmp, V8_Fatal, c"capturedFramesScriptData[0].function == target_func");
-    let _cmp = CmpEQImpl_1ccd(
+    let _cmp = base_CmpEQImpl_T_T_424_83201::<Function>(
         &raw const (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), 1)).function,
         &raw const caller_func,
     );
     rt::check!(_cmp, V8_Fatal, c"capturedFramesScriptData[1].function == caller_func");
-    let _cmp = CmpEQImpl_1ccd(
+    let _cmp = base_CmpEQImpl_T_T_424_83201::<Function>(
         &raw const (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), 2)).function,
         &raw const main_func,
     );
@@ -3235,7 +3404,7 @@ pub unsafe fn start_register_test_CurrentScriptData_BoundFunction() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_CurrentScriptData_BoundFunction.p());
+    rt::at_exit!(register_test_CurrentScriptData_BoundFunction.p());
 }
 
 pub unsafe fn TestCurrentScriptData_RegExp() {
@@ -3243,16 +3412,16 @@ pub unsafe fn TestCurrentScriptData_RegExp() {
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let mut scope = rt::room!(CapturedFramesScope);
     let _scope = rt::guard(&raw mut scope);
-    let templ = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
+    let templ = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
     Template::Set_Isolate_ptr(
-        Local_ObjectTemplate::op_arrow(&raw const templ) as *mut Template,
+        Local::<ObjectTemplate>::op_arrow(&raw const templ) as *mut Template,
         isolate,
         c"CaptureStack".as_ptr(),
-        Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+        Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
             isolate,
             Some(CaptureScriptData),
-            Local_Data::new(),
-            Local_Signature::new(),
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
             0,
             constructor_behavior::kAllow,
             side_effect_type::kHasSideEffect,
@@ -3264,39 +3433,40 @@ pub unsafe fn TestCurrentScriptData_RegExp() {
         None_,
     );
     rt::local!(context, LocalContext);
-    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local_Value::new());
+    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local::<Value>::new());
     let _context = rt::guard(context);
     let source: *const i8 = c"function replacer() { CaptureStack(); return 'A'; } function main() { 'abc'.replace(/a/, replacer); } main();".as_ptr();
     let script = CompileWithOrigin(source, c"regexp_test".as_ptr(), false);
-    let expected_id = UnboundScript::ScriptId(Local_UnboundScript::op_arrow(&Script::GetUnboundScript(
-        v8_Local_Script_c65f6::op_arrow(&raw const script),
-    )));
-    MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
-        v8_Local_Script_c65f6::op_arrow(&raw const script),
+    let expected_id =
+        UnboundScript::ScriptId(Local::<UnboundScript>::op_arrow(&Script::GetUnboundScript(
+            Local::<Script>::op_arrow(&raw const script),
+        )));
+    MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+        Local::<Script>::op_arrow(&raw const script),
         LocalContext::local(context),
     ));
-    let replacer_func: Local_Function = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+    let replacer_func = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
+        Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
         LocalContext::local(context),
-        Local_Value::new_String_(v8_str(c"replacer".as_ptr())),
+        Local::<Value>::new_T_373::<String_>(v8_str(c"replacer".as_ptr())),
     ))
-    .As_Function();
-    let main_func: Local_Function = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+    .v8_As_const_432_fa655::<Function>();
+    let main_func = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
+        Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
         LocalContext::local(context),
-        Local_Value::new_String_(v8_str(c"main".as_ptr())),
+        Local::<Value>::new_T_373::<String_>(v8_str(c"main".as_ptr())),
     ))
-    .As_Function();
+    .v8_As_const_432_fa655::<Function>();
     let _cmp = CmpEQImpl_usize_i32(vector_PersistentScriptData::size(capturedFramesScriptData.p()), 3);
     rt::check!(_cmp, V8_Fatal, c"capturedFramesScriptData.size() == 3");
     let mut i: usize = 0;
     while i < vector_PersistentScriptData::size(capturedFramesScriptData.p()) {
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), i)).id,
             expected_id,
         );
         rt::check!(_cmp, V8_Fatal, c"capturedFramesScriptData[i].id == expected_id");
-        let _cmp = CmpEQImpl_8971(
+        let _cmp = base_CmpEQImpl_T_T_424_83201::<Context>(
             &raw const (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), i)).context,
             &LocalContext::local(context),
         );
@@ -3308,12 +3478,12 @@ pub unsafe fn TestCurrentScriptData_RegExp() {
         );
         i = i.wrapping_add(1);
     }
-    let _cmp = CmpEQImpl_1ccd(
+    let _cmp = base_CmpEQImpl_T_T_424_83201::<Function>(
         &raw const (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), 0)).function,
         &raw const replacer_func,
     );
     rt::check!(_cmp, V8_Fatal, c"capturedFramesScriptData[0].function == replacer_func");
-    let _cmp = CmpEQImpl_1ccd(
+    let _cmp = base_CmpEQImpl_T_T_424_83201::<Function>(
         &raw const (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), 1)).function,
         &raw const main_func,
     );
@@ -3333,7 +3503,7 @@ pub unsafe fn start_register_test_CurrentScriptData_RegExp() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_CurrentScriptData_RegExp.p());
+    rt::at_exit!(register_test_CurrentScriptData_RegExp.p());
 }
 
 pub unsafe fn TestCurrentScriptData_Wasm() {
@@ -3345,16 +3515,16 @@ pub unsafe fn TestCurrentScriptData_Wasm() {
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let mut scope = rt::room!(CapturedFramesScope);
     let _scope = rt::guard(&raw mut scope);
-    let templ = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
+    let templ = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
     Template::Set_Isolate_ptr(
-        Local_ObjectTemplate::op_arrow(&raw const templ) as *mut Template,
+        Local::<ObjectTemplate>::op_arrow(&raw const templ) as *mut Template,
         isolate,
         c"CaptureStack".as_ptr(),
-        Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+        Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
             isolate,
             Some(CaptureScriptData),
-            Local_Data::new(),
-            Local_Signature::new(),
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
             0,
             constructor_behavior::kAllow,
             side_effect_type::kHasSideEffect,
@@ -3366,41 +3536,42 @@ pub unsafe fn TestCurrentScriptData_Wasm() {
         None_,
     );
     rt::local!(context, LocalContext);
-    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local_Value::new());
+    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local::<Value>::new());
     let _context = rt::guard(context);
     // Wasm module that calls back to JS.
     // (module (import "m" "f" (func $f)) (func (export "g") (call $f)))
     let source: *const i8 = c"\n    function userFunc() { CaptureStack(); }\n    const bytes = new Uint8Array([\n      0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00,\n      0x01, 0x04, 0x01, 0x60, 0x00, 0x00,\n      0x02, 0x07, 0x01, 0x01, 0x6d, 0x01, 0x66, 0x00, 0x00,\n      0x03, 0x02, 0x01, 0x00,\n      0x07, 0x05, 0x01, 0x01, 0x67, 0x00, 0x01,\n      0x0a, 0x06, 0x01, 0x04, 0x00, 0x10, 0x00, 0x0b\n    ]);\n    const module = new WebAssembly.Module(bytes);\n    const instance = new WebAssembly.Instance(module, {m: {f: userFunc}});\n    function main() { instance.exports.g(); }\n    main();\n  ".as_ptr();
     let script = CompileWithOrigin(source, c"wasm_test".as_ptr(), false);
-    let expected_id = UnboundScript::ScriptId(Local_UnboundScript::op_arrow(&Script::GetUnboundScript(
-        v8_Local_Script_c65f6::op_arrow(&raw const script),
-    )));
-    MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
-        v8_Local_Script_c65f6::op_arrow(&raw const script),
+    let expected_id =
+        UnboundScript::ScriptId(Local::<UnboundScript>::op_arrow(&Script::GetUnboundScript(
+            Local::<Script>::op_arrow(&raw const script),
+        )));
+    MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+        Local::<Script>::op_arrow(&raw const script),
         LocalContext::local(context),
     ));
-    let user_func: Local_Function = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+    let user_func = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
+        Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
         LocalContext::local(context),
-        Local_Value::new_String_(v8_str(c"userFunc".as_ptr())),
+        Local::<Value>::new_T_373::<String_>(v8_str(c"userFunc".as_ptr())),
     ))
-    .As_Function();
-    let main_func: Local_Function = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+    .v8_As_const_432_fa655::<Function>();
+    let main_func = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
+        Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
         LocalContext::local(context),
-        Local_Value::new_String_(v8_str(c"main".as_ptr())),
+        Local::<Value>::new_T_373::<String_>(v8_str(c"main".as_ptr())),
     ))
-    .As_Function();
+    .v8_As_const_432_fa655::<Function>();
     let _cmp = CmpEQImpl_usize_i32(vector_PersistentScriptData::size(capturedFramesScriptData.p()), 3);
     rt::check!(_cmp, V8_Fatal, c"capturedFramesScriptData.size() == 3");
     let mut i: usize = 0;
     while i < vector_PersistentScriptData::size(capturedFramesScriptData.p()) {
-        let _cmp = CmpEQImpl_i32_i32(
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(
             (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), i)).id,
             expected_id,
         );
         rt::check!(_cmp, V8_Fatal, c"capturedFramesScriptData[i].id == expected_id");
-        let _cmp = CmpEQImpl_8971(
+        let _cmp = base_CmpEQImpl_T_T_424_83201::<Context>(
             &raw const (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), i)).context,
             &LocalContext::local(context),
         );
@@ -3412,12 +3583,12 @@ pub unsafe fn TestCurrentScriptData_Wasm() {
         );
         i = i.wrapping_add(1);
     }
-    let _cmp = CmpEQImpl_1ccd(
+    let _cmp = base_CmpEQImpl_T_T_424_83201::<Function>(
         &raw const (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), 0)).function,
         &raw const user_func,
     );
     rt::check!(_cmp, V8_Fatal, c"capturedFramesScriptData[0].function == user_func");
-    let _cmp = CmpEQImpl_1ccd(
+    let _cmp = base_CmpEQImpl_T_T_424_83201::<Function>(
         &raw const (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), 1)).function,
         &raw const main_func,
     );
@@ -3437,13 +3608,13 @@ pub unsafe fn start_register_test_CurrentScriptData_Wasm() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_CurrentScriptData_Wasm.p());
+    rt::at_exit!(register_test_CurrentScriptData_Wasm.p());
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DynamicScriptCompiledEvent {
-    pub context: Global_Context,
+    pub context: Global<Context>,
     pub script_id: i32,
 }
 
@@ -3455,23 +3626,25 @@ impl rt::Destroy for DynamicScriptCompiledEvent {
 impl DynamicScriptCompiledEvent {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
-        Global_Context::ctor(&raw mut (*this).context, &raw mut (*p1).context);
+        Global::<Context>::ctor(&raw mut (*this).context, &raw mut (*p1).context);
         (*this).script_id = (*p1).script_id;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Global_Context::dtor(&raw mut (*this).context); }
+    pub unsafe fn dtor(this: *mut Self) { Global::<Context>::dtor(&raw mut (*this).context); }
 }
 
 pub static dynamicScriptCompiledEvents: rt::Global<vector_DynamicScriptCompiledEvent> = rt::Global::zeroed();
 
-pub unsafe fn start_dynamicScriptCompiledEvents() { rt::at_exit(dynamicScriptCompiledEvents.p()); }
+pub unsafe fn start_dynamicScriptCompiledEvents() {
+    rt::at_exit!(dynamicScriptCompiledEvents.p());
+}
 
-pub unsafe fn RecordDynamicScriptCompiled(context: Local_Context, script_id: i32) {
-    vector_DynamicScriptCompiledEvent::push_back(
+pub unsafe fn RecordDynamicScriptCompiled(context: Local<Context>, script_id: i32) {
+    vector_DynamicScriptCompiledEvent::push_back_DynamicScriptCompiledEvent_ref(
         dynamicScriptCompiledEvents.p(),
         &mut rt::scoped(DynamicScriptCompiledEvent {
-            context: Global_Context::new_Context(CcTest::isolate(), context),
+            context: Global::<Context>::new_Isolate_ptr_T_367(CcTest::isolate(), context),
             script_id,
         })
         .0,
@@ -3497,7 +3670,7 @@ impl DynamicScriptCallbackScope {
     #[inline]
     pub unsafe fn new(isolate: *mut Isolate) -> Self {
         let this = Self { isolate_: isolate };
-        vector_DynamicScriptCompiledEvent::clear(dynamicScriptCompiledEvents.p());
+        vector_DynamicScriptCompiledEvent::__Cr_clear_69f29(dynamicScriptCompiledEvents.p());
         Isolate::SetDynamicScriptCompiledFromEmbedderCallback(this.isolate_, Some(RecordDynamicScriptCompiled_plain));
         this
     }
@@ -3505,7 +3678,7 @@ impl DynamicScriptCallbackScope {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         Isolate::SetDynamicScriptCompiledFromEmbedderCallback((*this).isolate_, None);
-        vector_DynamicScriptCompiledEvent::clear(dynamicScriptCompiledEvents.p());
+        vector_DynamicScriptCompiledEvent::__Cr_clear_69f29(dynamicScriptCompiledEvents.p());
     }
 }
 
@@ -3515,16 +3688,16 @@ pub unsafe fn TestCurrentScriptData_DynamicScriptCompiledFromEmbedder_Eval() {
     let mut captured_frames_scope = rt::room!(CapturedFramesScope);
     let _captured_frames_scope = rt::guard(&raw mut captured_frames_scope);
     let _callback_scope = rt::scoped(DynamicScriptCallbackScope::new(isolate));
-    let templ = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
+    let templ = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
     Template::Set_Isolate_ptr(
-        Local_ObjectTemplate::op_arrow(&raw const templ) as *mut Template,
+        Local::<ObjectTemplate>::op_arrow(&raw const templ) as *mut Template,
         isolate,
         c"CaptureStack".as_ptr(),
-        Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+        Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
             isolate,
             Some(CaptureScriptData),
-            Local_Data::new(),
-            Local_Signature::new(),
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
             0,
             constructor_behavior::kAllow,
             side_effect_type::kHasSideEffect,
@@ -3536,25 +3709,25 @@ pub unsafe fn TestCurrentScriptData_DynamicScriptCompiledFromEmbedder_Eval() {
         None_,
     );
     rt::local!(context, LocalContext);
-    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local_Value::new());
+    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local::<Value>::new());
     let _context = rt::guard(context);
-    let eval_fn: Local_Function = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+    let eval_fn = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
+        Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
         LocalContext::local(context),
-        Local_Value::new_String_(v8_str(c"eval".as_ptr())),
+        Local::<Value>::new_T_373::<String_>(v8_str(c"eval".as_ptr())),
     ))
-    .As_Function();
-    let mut arg = Local_Value::new_String_(v8_str(c"CaptureStack()".as_ptr()));
-    MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
-        Local_Function::op_arrow(&raw const eval_fn),
+    .v8_As_const_432_fa655::<Function>();
+    let mut arg = Local::<Value>::new_T_373::<String_>(v8_str(c"CaptureStack()".as_ptr()));
+    MaybeLocal::<Value>::ToLocalChecked(&mut Function::Call(
+        Local::<Function>::op_arrow(&raw const eval_fn),
         LocalContext::local(context),
-        Local_Value::new_Object(Context::Global(LocalContext::op_arrow(context))),
+        Local::<Value>::new_T_373::<Object>(Context::Global(LocalContext::op_arrow(context))),
         1,
         &raw mut arg,
     ));
     let _cmp = CmpEQImpl_usize_i32(vector_DynamicScriptCompiledEvent::size(dynamicScriptCompiledEvents.p()), 1);
     rt::check!(_cmp, V8_Fatal, c"dynamicScriptCompiledEvents.size() == 1");
-    let _cmp = CmpEQImpl_8971(
+    let _cmp = base_CmpEQImpl_T_T_424_83201::<Context>(
         &raw const (*vector_DynamicScriptCompiledEvent::op_index(dynamicScriptCompiledEvents.p(), 0)).context,
         &LocalContext::local(context),
     );
@@ -3564,10 +3737,12 @@ pub unsafe fn TestCurrentScriptData_DynamicScriptCompiledFromEmbedder_Eval() {
     rt::check!(_cmp, V8_Fatal, c"script_id != v8::UnboundScript::kNoScriptId");
     let _cmp = CmpEQImpl_usize_i32(vector_PersistentScriptData::size(capturedFramesScriptData.p()), 1);
     rt::check!(_cmp, V8_Fatal, c"capturedFramesScriptData.size() == 1");
-    let _cmp =
-        CmpEQImpl_i32_i32((*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), 0)).id, script_id);
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), 0)).id,
+        script_id,
+    );
     rt::check!(_cmp, V8_Fatal, c"capturedFramesScriptData[0].id == script_id");
-    let _cmp = CmpEQImpl_8971(
+    let _cmp = base_CmpEQImpl_T_T_424_83201::<Context>(
         &raw const (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), 0)).context,
         &LocalContext::local(context),
     );
@@ -3579,7 +3754,7 @@ pub unsafe fn TestCurrentScriptData_DynamicScriptCompiledFromEmbedder_Eval() {
     );
     // When eval is called from a normal JS script with a JS caller on the stack,
     // DynamicScriptCompiledFromEmbedderCallback should not be called.
-    vector_DynamicScriptCompiledEvent::clear(dynamicScriptCompiledEvents.p());
+    vector_DynamicScriptCompiledEvent::__Cr_clear_69f29(dynamicScriptCompiledEvents.p());
     CompileRun(c"(0, eval)('CaptureStack()');".as_ptr());
     rt::check!(
         vector_DynamicScriptCompiledEvent::empty(dynamicScriptCompiledEvents.p()),
@@ -3588,10 +3763,10 @@ pub unsafe fn TestCurrentScriptData_DynamicScriptCompiledFromEmbedder_Eval() {
     );
     // A subsequent embedder call with the same source string must not hit the
     // compilation cache and must trigger the callback with a fresh script ID.
-    MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
-        Local_Function::op_arrow(&raw const eval_fn),
+    MaybeLocal::<Value>::ToLocalChecked(&mut Function::Call(
+        Local::<Function>::op_arrow(&raw const eval_fn),
         LocalContext::local(context),
-        Local_Value::new_Object(Context::Global(LocalContext::op_arrow(context))),
+        Local::<Value>::new_T_373::<Object>(Context::Global(LocalContext::op_arrow(context))),
         1,
         &raw mut arg,
     ));
@@ -3602,7 +3777,7 @@ pub unsafe fn TestCurrentScriptData_DynamicScriptCompiledFromEmbedder_Eval() {
         script_id,
     );
     rt::check!(_cmp, V8_Fatal, c"dynamicScriptCompiledEvents[0].script_id != script_id");
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), 0)).id,
         (*vector_DynamicScriptCompiledEvent::op_index(dynamicScriptCompiledEvents.p(), 0)).script_id,
     );
@@ -3623,7 +3798,7 @@ pub unsafe fn start_register_test_CurrentScriptData_DynamicScriptCompiledFromEmb
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_CurrentScriptData_DynamicScriptCompiledFromEmbedder_Eval.p());
+    rt::at_exit!(register_test_CurrentScriptData_DynamicScriptCompiledFromEmbedder_Eval.p());
 }
 
 pub unsafe fn TestCurrentScriptData_DynamicScriptCompiledFromEmbedder_FunctionConstructor() {
@@ -3632,16 +3807,16 @@ pub unsafe fn TestCurrentScriptData_DynamicScriptCompiledFromEmbedder_FunctionCo
     let mut captured_frames_scope = rt::room!(CapturedFramesScope);
     let _captured_frames_scope = rt::guard(&raw mut captured_frames_scope);
     let _callback_scope = rt::scoped(DynamicScriptCallbackScope::new(isolate));
-    let templ = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
+    let templ = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
     Template::Set_Isolate_ptr(
-        Local_ObjectTemplate::op_arrow(&raw const templ) as *mut Template,
+        Local::<ObjectTemplate>::op_arrow(&raw const templ) as *mut Template,
         isolate,
         c"CaptureStack".as_ptr(),
-        Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+        Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
             isolate,
             Some(CaptureScriptData),
-            Local_Data::new(),
-            Local_Signature::new(),
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
             0,
             constructor_behavior::kAllow,
             side_effect_type::kHasSideEffect,
@@ -3653,25 +3828,25 @@ pub unsafe fn TestCurrentScriptData_DynamicScriptCompiledFromEmbedder_FunctionCo
         None_,
     );
     rt::local!(context, LocalContext);
-    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local_Value::new());
+    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local::<Value>::new());
     let _context = rt::guard(context);
-    let func_ctor: Local_Function = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-        Local_Object::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
+    let func_ctor = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
+        Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(context))),
         LocalContext::local(context),
-        Local_Value::new_String_(v8_str(c"Function".as_ptr())),
+        Local::<Value>::new_T_373::<String_>(v8_str(c"Function".as_ptr())),
     ))
-    .As_Function();
-    let mut arg = Local_Value::new_String_(v8_str(c"CaptureStack()".as_ptr()));
-    let created_fn: Local_Function = MaybeLocal_Value::ToLocalChecked(&mut Object::CallAsConstructor(
-        Local_Function::op_arrow(&raw const func_ctor) as *mut Object,
+    .v8_As_const_432_fa655::<Function>();
+    let mut arg = Local::<Value>::new_T_373::<String_>(v8_str(c"CaptureStack()".as_ptr()));
+    let created_fn = MaybeLocal::<Value>::ToLocalChecked(&mut Object::CallAsConstructor(
+        Local::<Function>::op_arrow(&raw const func_ctor) as *mut Object,
         LocalContext::local(context),
         1,
         &raw mut arg,
     ))
-    .As_Function();
+    .v8_As_const_432_fa655::<Function>();
     let _cmp = CmpEQImpl_usize_i32(vector_DynamicScriptCompiledEvent::size(dynamicScriptCompiledEvents.p()), 1);
     rt::check!(_cmp, V8_Fatal, c"dynamicScriptCompiledEvents.size() == 1");
-    let _cmp = CmpEQImpl_8971(
+    let _cmp = base_CmpEQImpl_T_T_424_83201::<Context>(
         &raw const (*vector_DynamicScriptCompiledEvent::op_index(dynamicScriptCompiledEvents.p(), 0)).context,
         &LocalContext::local(context),
     );
@@ -3679,26 +3854,28 @@ pub unsafe fn TestCurrentScriptData_DynamicScriptCompiledFromEmbedder_FunctionCo
     let script_id = (*vector_DynamicScriptCompiledEvent::op_index(dynamicScriptCompiledEvents.p(), 0)).script_id;
     let _cmp = CmpNEImpl_i32_i32(script_id, UnboundScript::kNoScriptId);
     rt::check!(_cmp, V8_Fatal, c"script_id != v8::UnboundScript::kNoScriptId");
-    MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
-        Local_Function::op_arrow(&raw const created_fn),
+    MaybeLocal::<Value>::ToLocalChecked(&mut Function::Call(
+        Local::<Function>::op_arrow(&raw const created_fn),
         LocalContext::local(context),
-        Local_Value::new_Object(Context::Global(LocalContext::op_arrow(context))),
+        Local::<Value>::new_T_373::<Object>(Context::Global(LocalContext::op_arrow(context))),
         0,
-        std::ptr::null_mut::<Local_Value>(),
+        std::ptr::null_mut::<Local<Value>>(),
     ));
     let _cmp = CmpEQImpl_usize_i32(vector_DynamicScriptCompiledEvent::size(dynamicScriptCompiledEvents.p()), 1);
     rt::check!(_cmp, V8_Fatal, c"dynamicScriptCompiledEvents.size() == 1");
     let _cmp = CmpEQImpl_usize_i32(vector_PersistentScriptData::size(capturedFramesScriptData.p()), 1);
     rt::check!(_cmp, V8_Fatal, c"capturedFramesScriptData.size() == 1");
-    let _cmp =
-        CmpEQImpl_i32_i32((*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), 0)).id, script_id);
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), 0)).id,
+        script_id,
+    );
     rt::check!(_cmp, V8_Fatal, c"capturedFramesScriptData[0].id == script_id");
-    let _cmp = CmpEQImpl_1ccd(
+    let _cmp = base_CmpEQImpl_T_T_424_83201::<Function>(
         &raw const (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), 0)).function,
         &raw const created_fn,
     );
     rt::check!(_cmp, V8_Fatal, c"capturedFramesScriptData[0].function == created_fn");
-    let _cmp = CmpEQImpl_8971(
+    let _cmp = base_CmpEQImpl_T_T_424_83201::<Context>(
         &raw const (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), 0)).context,
         &LocalContext::local(context),
     );
@@ -3706,7 +3883,7 @@ pub unsafe fn TestCurrentScriptData_DynamicScriptCompiledFromEmbedder_FunctionCo
     // When Function constructor is called from a normal JS script with a JS
     // caller on the stack, DynamicScriptCompiledFromEmbedderCallback should not
     // be called.
-    vector_DynamicScriptCompiledEvent::clear(dynamicScriptCompiledEvents.p());
+    vector_DynamicScriptCompiledEvent::__Cr_clear_69f29(dynamicScriptCompiledEvents.p());
     CompileRun(c"new Function('CaptureStack()')();".as_ptr());
     rt::check!(
         vector_DynamicScriptCompiledEvent::empty(dynamicScriptCompiledEvents.p()),
@@ -3715,13 +3892,13 @@ pub unsafe fn TestCurrentScriptData_DynamicScriptCompiledFromEmbedder_FunctionCo
     );
     // A subsequent embedder call with the same source string must not hit the
     // compilation cache and must trigger the callback with a fresh script ID.
-    let created_fn2: Local_Function = MaybeLocal_Value::ToLocalChecked(&mut Object::CallAsConstructor(
-        Local_Function::op_arrow(&raw const func_ctor) as *mut Object,
+    let created_fn2 = MaybeLocal::<Value>::ToLocalChecked(&mut Object::CallAsConstructor(
+        Local::<Function>::op_arrow(&raw const func_ctor) as *mut Object,
         LocalContext::local(context),
         1,
         &raw mut arg,
     ))
-    .As_Function();
+    .v8_As_const_432_fa655::<Function>();
     let _cmp = CmpEQImpl_usize_i32(vector_DynamicScriptCompiledEvent::size(dynamicScriptCompiledEvents.p()), 1);
     rt::check!(_cmp, V8_Fatal, c"dynamicScriptCompiledEvents.size() == 1");
     let _cmp = CmpNEImpl_i32_i32(
@@ -3729,14 +3906,14 @@ pub unsafe fn TestCurrentScriptData_DynamicScriptCompiledFromEmbedder_FunctionCo
         script_id,
     );
     rt::check!(_cmp, V8_Fatal, c"dynamicScriptCompiledEvents[0].script_id != script_id");
-    MaybeLocal_Value::ToLocalChecked(&mut Function::Call(
-        Local_Function::op_arrow(&raw const created_fn2),
+    MaybeLocal::<Value>::ToLocalChecked(&mut Function::Call(
+        Local::<Function>::op_arrow(&raw const created_fn2),
         LocalContext::local(context),
-        Local_Value::new_Object(Context::Global(LocalContext::op_arrow(context))),
+        Local::<Value>::new_T_373::<Object>(Context::Global(LocalContext::op_arrow(context))),
         0,
-        std::ptr::null_mut::<Local_Value>(),
+        std::ptr::null_mut::<Local<Value>>(),
     ));
-    let _cmp = CmpEQImpl_i32_i32(
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
         (*vector_PersistentScriptData::op_index(capturedFramesScriptData.p(), 0)).id,
         (*vector_DynamicScriptCompiledEvent::op_index(dynamicScriptCompiledEvents.p(), 0)).script_id,
     );
@@ -3757,29 +3934,43 @@ pub unsafe fn start_register_test_CurrentScriptData_DynamicScriptCompiledFromEmb
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_CurrentScriptData_DynamicScriptCompiledFromEmbedder_FunctionConstructor.p());
+    rt::at_exit!(register_test_CurrentScriptData_DynamicScriptCompiledFromEmbedder_FunctionConstructor.p());
 }
 
-pub unsafe fn AnalyzeStackOfInlineScriptWithSourceURL(info: *const FunctionCallbackInfo_Value) {
+pub unsafe fn AnalyzeStackOfInlineScriptWithSourceURL(info: *const FunctionCallbackInfo<Value>) {
     rt::check!(ValidateCallbackInfo_Value(info), V8_Fatal, c"i::ValidateCallbackInfo(info)");
-    let _scope = rt::scoped(HandleScope::new(FunctionCallbackInfo_Value::GetIsolate(info)));
-    let stackTrace =
-        StackTrace::CurrentStackTrace(FunctionCallbackInfo_Value::GetIsolate(info), 10, StackTrace::kDetailed);
-    let _cmp = CmpEQImpl_i32_i32(4, StackTrace::GetFrameCount(Local_StackTrace::op_arrow(&raw const stackTrace)));
+    let _scope = rt::scoped(HandleScope::new(FunctionCallbackInfo::<Value>::GetIsolate::<
+        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+    >(info)));
+    let stackTrace = StackTrace::CurrentStackTrace(
+        FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info),
+        10,
+        StackTrace::kDetailed,
+    );
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        4,
+        StackTrace::GetFrameCount(Local::<StackTrace>::op_arrow(&raw const stackTrace)),
+    );
     rt::check!(_cmp, V8_Fatal, c"4 == stackTrace->GetFrameCount()");
     let url = v8_str(c"source_url".as_ptr());
     for i in 0..3i32 {
-        let name = StackFrame::GetScriptNameOrSourceURL(Local_StackFrame::op_arrow(&StackTrace::GetFrame(
-            Local_StackTrace::op_arrow(&raw const stackTrace),
-            FunctionCallbackInfo_Value::GetIsolate(info),
+        let name = StackFrame::GetScriptNameOrSourceURL(Local::<StackFrame>::op_arrow(&StackTrace::GetFrame(
+            Local::<StackTrace>::op_arrow(&raw const stackTrace),
+            FunctionCallbackInfo::<Value>::GetIsolate::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info),
             i as u32,
         )));
         rt::check!(!name.base.base.IsEmpty(), V8_Fatal, c"!name.IsEmpty()");
         rt::check!(
-            Maybe_bool::FromJust(&mut Value::Equals(
-                Local_String_::op_arrow(&raw const url) as *const Value,
-                Isolate::GetCurrentContext(FunctionCallbackInfo_Value::GetIsolate(info)),
-                Local_Value::new_String_(name)
+            Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
+                Local::<String_>::op_arrow(&raw const url) as *const Value,
+                Isolate::GetCurrentContext(FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info)),
+                Local::<Value>::new_T_373::<String_>(name)
             )),
             V8_Fatal,
             c"url->Equals(info.GetIsolate()->GetCurrentContext(), name).FromJust()"
@@ -3790,16 +3981,16 @@ pub unsafe fn AnalyzeStackOfInlineScriptWithSourceURL(info: *const FunctionCallb
 pub unsafe fn TestInlineScriptWithSourceURLInStackTrace() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let templ = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
+    let templ = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
     Template::Set_Isolate_ptr(
-        Local_ObjectTemplate::op_arrow(&raw const templ) as *mut Template,
+        Local::<ObjectTemplate>::op_arrow(&raw const templ) as *mut Template,
         isolate,
         c"AnalyzeStackOfInlineScriptWithSourceURL".as_ptr(),
-        Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+        Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
             CcTest::isolate(),
             Some(AnalyzeStackOfInlineScriptWithSourceURL),
-            Local_Data::new(),
-            Local_Signature::new(),
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
             0,
             constructor_behavior::kAllow,
             side_effect_type::kHasSideEffect,
@@ -3811,14 +4002,18 @@ pub unsafe fn TestInlineScriptWithSourceURLInStackTrace() {
         None_,
     );
     rt::local!(context, LocalContext);
-    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local_Value::new());
+    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local::<Value>::new());
     let _context = rt::guard(context);
     let source: *const i8 = c"function outer() {\nfunction bar() {\n  AnalyzeStackOfInlineScriptWithSourceURL();\n}\nfunction foo() {\n\n  bar();\n}\nfoo();\n}\nouter()\n%s".as_ptr();
-    rt::local!(code, array_i8_1024);
-    SNPrintF(span_i8::new_i8_1024(code), source, rt::va!(c"//# sourceURL=source_url".as_ptr()));
+    rt::local!(code, __Cr_array_b7f31<i8, 1024>);
+    SNPrintF(
+        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(code),
+        source,
+        rt::va!(c"//# sourceURL=source_url".as_ptr()),
+    );
     rt::check!(
-        Value::IsUndefined(Local_Value::op_arrow(&CompileRunWithOrigin_i32(
-            array_i8_1024::data(code),
+        Value::IsUndefined(Local::<Value>::op_arrow(&CompileRunWithOrigin_i32(
+            __Cr_array_b7f31::<i8, 1024>::data(code),
             c"url".as_ptr(),
             0,
             1
@@ -3826,10 +4021,14 @@ pub unsafe fn TestInlineScriptWithSourceURLInStackTrace() {
         V8_Fatal,
         c"CompileRunWithOrigin(code.data(), \"url\", 0, 1)->IsUndefined()"
     );
-    SNPrintF(span_i8::new_i8_1024(code), source, rt::va!(c"//@ sourceURL=source_url".as_ptr()));
+    SNPrintF(
+        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(code),
+        source,
+        rt::va!(c"//@ sourceURL=source_url".as_ptr()),
+    );
     rt::check!(
-        Value::IsUndefined(Local_Value::op_arrow(&CompileRunWithOrigin_i32(
-            array_i8_1024::data(code),
+        Value::IsUndefined(Local::<Value>::op_arrow(&CompileRunWithOrigin_i32(
+            __Cr_array_b7f31::<i8, 1024>::data(code),
             c"url".as_ptr(),
             0,
             1
@@ -3852,29 +4051,43 @@ pub unsafe fn start_register_test_InlineScriptWithSourceURLInStackTrace() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_InlineScriptWithSourceURLInStackTrace.p());
+    rt::at_exit!(register_test_InlineScriptWithSourceURLInStackTrace.p());
 }
 
-pub unsafe fn AnalyzeStackOfDynamicScriptWithSourceURL(info: *const FunctionCallbackInfo_Value) {
+pub unsafe fn AnalyzeStackOfDynamicScriptWithSourceURL(info: *const FunctionCallbackInfo<Value>) {
     rt::check!(ValidateCallbackInfo_Value(info), V8_Fatal, c"i::ValidateCallbackInfo(info)");
-    let _scope = rt::scoped(HandleScope::new(FunctionCallbackInfo_Value::GetIsolate(info)));
-    let stackTrace =
-        StackTrace::CurrentStackTrace(FunctionCallbackInfo_Value::GetIsolate(info), 10, StackTrace::kDetailed);
-    let _cmp = CmpEQImpl_i32_i32(4, StackTrace::GetFrameCount(Local_StackTrace::op_arrow(&raw const stackTrace)));
+    let _scope = rt::scoped(HandleScope::new(FunctionCallbackInfo::<Value>::GetIsolate::<
+        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+    >(info)));
+    let stackTrace = StackTrace::CurrentStackTrace(
+        FunctionCallbackInfo::<Value>::GetIsolate::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info),
+        10,
+        StackTrace::kDetailed,
+    );
+    let _cmp = base_CmpEQImpl_T_T_424_52daf(
+        4,
+        StackTrace::GetFrameCount(Local::<StackTrace>::op_arrow(&raw const stackTrace)),
+    );
     rt::check!(_cmp, V8_Fatal, c"4 == stackTrace->GetFrameCount()");
     let url = v8_str(c"source_url".as_ptr());
     for i in 0..3i32 {
-        let name = StackFrame::GetScriptNameOrSourceURL(Local_StackFrame::op_arrow(&StackTrace::GetFrame(
-            Local_StackTrace::op_arrow(&raw const stackTrace),
-            FunctionCallbackInfo_Value::GetIsolate(info),
+        let name = StackFrame::GetScriptNameOrSourceURL(Local::<StackFrame>::op_arrow(&StackTrace::GetFrame(
+            Local::<StackTrace>::op_arrow(&raw const stackTrace),
+            FunctionCallbackInfo::<Value>::GetIsolate::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info),
             i as u32,
         )));
         rt::check!(!name.base.base.IsEmpty(), V8_Fatal, c"!name.IsEmpty()");
         rt::check!(
-            Maybe_bool::FromJust(&mut Value::Equals(
-                Local_String_::op_arrow(&raw const url) as *const Value,
-                Isolate::GetCurrentContext(FunctionCallbackInfo_Value::GetIsolate(info)),
-                Local_Value::new_String_(name)
+            Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
+                Local::<String_>::op_arrow(&raw const url) as *const Value,
+                Isolate::GetCurrentContext(FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info)),
+                Local::<Value>::new_T_373::<String_>(name)
             )),
             V8_Fatal,
             c"url->Equals(info.GetIsolate()->GetCurrentContext(), name).FromJust()"
@@ -3885,16 +4098,16 @@ pub unsafe fn AnalyzeStackOfDynamicScriptWithSourceURL(info: *const FunctionCall
 pub unsafe fn TestDynamicWithSourceURLInStackTrace() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let templ = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
+    let templ = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
     Template::Set_Isolate_ptr(
-        Local_ObjectTemplate::op_arrow(&raw const templ) as *mut Template,
+        Local::<ObjectTemplate>::op_arrow(&raw const templ) as *mut Template,
         isolate,
         c"AnalyzeStackOfDynamicScriptWithSourceURL".as_ptr(),
-        Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+        Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
             CcTest::isolate(),
             Some(AnalyzeStackOfDynamicScriptWithSourceURL),
-            Local_Data::new(),
-            Local_Signature::new(),
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
             0,
             constructor_behavior::kAllow,
             side_effect_type::kHasSideEffect,
@@ -3906,14 +4119,18 @@ pub unsafe fn TestDynamicWithSourceURLInStackTrace() {
         None_,
     );
     rt::local!(context, LocalContext);
-    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local_Value::new());
+    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local::<Value>::new());
     let _context = rt::guard(context);
     let source: *const i8 = c"function outer() {\nfunction bar() {\n  AnalyzeStackOfDynamicScriptWithSourceURL();\n}\nfunction foo() {\n\n  bar();\n}\nfoo();\n}\nouter()\n%s".as_ptr();
-    rt::local!(code, array_i8_1024);
-    SNPrintF(span_i8::new_i8_1024(code), source, rt::va!(c"//# sourceURL=source_url".as_ptr()));
+    rt::local!(code, __Cr_array_b7f31<i8, 1024>);
+    SNPrintF(
+        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(code),
+        source,
+        rt::va!(c"//# sourceURL=source_url".as_ptr()),
+    );
     rt::check!(
-        Value::IsUndefined(Local_Value::op_arrow(&CompileRunWithOrigin_i32(
-            array_i8_1024::data(code),
+        Value::IsUndefined(Local::<Value>::op_arrow(&CompileRunWithOrigin_i32(
+            __Cr_array_b7f31::<i8, 1024>::data(code),
             c"url".as_ptr(),
             0,
             0
@@ -3921,10 +4138,14 @@ pub unsafe fn TestDynamicWithSourceURLInStackTrace() {
         V8_Fatal,
         c"CompileRunWithOrigin(code.data(), \"url\", 0, 0)->IsUndefined()"
     );
-    SNPrintF(span_i8::new_i8_1024(code), source, rt::va!(c"//@ sourceURL=source_url".as_ptr()));
+    SNPrintF(
+        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(code),
+        source,
+        rt::va!(c"//@ sourceURL=source_url".as_ptr()),
+    );
     rt::check!(
-        Value::IsUndefined(Local_Value::op_arrow(&CompileRunWithOrigin_i32(
-            array_i8_1024::data(code),
+        Value::IsUndefined(Local::<Value>::op_arrow(&CompileRunWithOrigin_i32(
+            __Cr_array_b7f31::<i8, 1024>::data(code),
             c"url".as_ptr(),
             0,
             0
@@ -3947,7 +4168,7 @@ pub unsafe fn start_register_test_DynamicWithSourceURLInStackTrace() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_DynamicWithSourceURLInStackTrace.p());
+    rt::at_exit!(register_test_DynamicWithSourceURLInStackTrace.p());
 }
 
 pub unsafe fn TestDynamicWithSourceURLInStackTraceString() {
@@ -3955,25 +4176,29 @@ pub unsafe fn TestDynamicWithSourceURLInStackTraceString() {
     LocalContext::ctor(
         context,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        Local_ObjectTemplate::new(),
-        Local_Value::new(),
+        Local::<ObjectTemplate>::new(),
+        Local::<Value>::new(),
     );
     let _context = rt::guard(context);
     let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(context)));
     let source: *const i8 =
         c"function outer() {\n  function foo() {\n    FAIL.FAIL;\n  }\n  foo();\n}\nouter()\n%s".as_ptr();
-    rt::local!(code, array_i8_1024);
-    SNPrintF(span_i8::new_i8_1024(code), source, rt::va!(c"//# sourceURL=source_url".as_ptr()));
+    rt::local!(code, __Cr_array_b7f31<i8, 1024>);
+    SNPrintF(
+        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(code),
+        source,
+        rt::va!(c"//# sourceURL=source_url".as_ptr()),
+    );
     rt::local!(try_catch, TryCatch);
     TryCatch::ctor(try_catch, LocalContext::isolate(context));
     let _try_catch = rt::guard(try_catch);
-    CompileRunWithOrigin_i32(array_i8_1024::data(code), rt::EMPTY.as_ptr(), 0, 0);
+    CompileRunWithOrigin_i32(__Cr_array_b7f31::<i8, 1024>::data(code), rt::EMPTY.as_ptr(), 0, 0);
     rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
     rt::local!(stack, String__Utf8Value);
     String__Utf8Value::ctor(
         stack,
         LocalContext::isolate(context),
-        MaybeLocal_Value::ToLocalChecked(&mut TryCatch::StackTrace(try_catch, LocalContext::local(context))),
+        MaybeLocal::<Value>::ToLocalChecked(&mut TryCatch::StackTrace(try_catch, LocalContext::local(context))),
     );
     let _stack = rt::guard(stack);
     rt::check!(
@@ -3996,12 +4221,12 @@ pub unsafe fn start_register_test_DynamicWithSourceURLInStackTraceString() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_DynamicWithSourceURLInStackTraceString.p());
+    rt::at_exit!(register_test_DynamicWithSourceURLInStackTraceString.p());
 }
 
 pub unsafe fn TestCaptureStackTraceForStackOverflow() {
     // We must set v8_flags.stack_size before initializing the isolate.
-    FlagValue_i32::Set(&raw mut (*v8_flags.p()).stack_size, 150);
+    FlagValue::<i32>::Set_i32(&raw mut (*v8_flags.p()).stack_size, 150);
     rt::local!(create_params, Isolate_CreateParams);
     Isolate_CreateParams::ctor(create_params);
     let _create_params = rt::guard(create_params);
@@ -4014,8 +4239,8 @@ pub unsafe fn TestCaptureStackTraceForStackOverflow() {
             current,
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            Local_ObjectTemplate::new(),
-            Local_Value::new(),
+            Local::<ObjectTemplate>::new(),
+            Local::<Value>::new(),
         );
         let _current = rt::guard(current);
         let _scope = rt::scoped(HandleScope::new(isolate));
@@ -4043,16 +4268,20 @@ pub unsafe fn start_register_test_CaptureStackTraceForStackOverflow() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_CaptureStackTraceForStackOverflow.p());
+    rt::at_exit!(register_test_CaptureStackTraceForStackOverflow.p());
 }
 
-pub unsafe fn AnalyzeScriptNameInStack(info: *const FunctionCallbackInfo_Value) {
+pub unsafe fn AnalyzeScriptNameInStack(info: *const FunctionCallbackInfo<Value>) {
     rt::check!(ValidateCallbackInfo_Value(info), V8_Fatal, c"i::ValidateCallbackInfo(info)");
-    let _scope = rt::scoped(HandleScope::new(FunctionCallbackInfo_Value::GetIsolate(info)));
-    let name = StackTrace::CurrentScriptNameOrSourceURL(FunctionCallbackInfo_Value::GetIsolate(info));
+    let _scope = rt::scoped(HandleScope::new(FunctionCallbackInfo::<Value>::GetIsolate::<
+        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+    >(info)));
+    let name = StackTrace::CurrentScriptNameOrSourceURL(FunctionCallbackInfo::<Value>::GetIsolate::<
+        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+    >(info));
     rt::check!(!name.base.base.IsEmpty(), V8_Fatal, c"!name.IsEmpty()");
     rt::check!(
-        String_::StringEquals(Local_String_::op_arrow(&raw const name), v8_str(c"test.js".as_ptr())),
+        String_::StringEquals(Local::<String_>::op_arrow(&raw const name), v8_str(c"test.js".as_ptr())),
         V8_Fatal,
         c"name->StringEquals(v8_str(\"test.js\"))"
     );
@@ -4061,16 +4290,16 @@ pub unsafe fn AnalyzeScriptNameInStack(info: *const FunctionCallbackInfo_Value) 
 pub unsafe fn TestCurrentScriptNameOrSourceURL_Name() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let templ = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
+    let templ = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
     Template::Set_Isolate_ptr(
-        Local_ObjectTemplate::op_arrow(&raw const templ) as *mut Template,
+        Local::<ObjectTemplate>::op_arrow(&raw const templ) as *mut Template,
         isolate,
         c"AnalyzeScriptNameInStack".as_ptr(),
-        Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+        Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
             CcTest::isolate(),
             Some(AnalyzeScriptNameInStack),
-            Local_Data::new(),
-            Local_Signature::new(),
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
             0,
             constructor_behavior::kAllow,
             side_effect_type::kHasSideEffect,
@@ -4082,12 +4311,12 @@ pub unsafe fn TestCurrentScriptNameOrSourceURL_Name() {
         None_,
     );
     rt::local!(context, LocalContext);
-    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local_Value::new());
+    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local::<Value>::new());
     let _context = rt::guard(context);
     let source: *const i8 =
         c"\n    function foo() {\n      AnalyzeScriptNameInStack();\n    }\n    foo();\n  ".as_ptr();
     rt::check!(
-        Value::IsUndefined(Local_Value::op_arrow(&CompileRunWithOrigin(source, c"test.js".as_ptr()))),
+        Value::IsUndefined(Local::<Value>::op_arrow(&CompileRunWithOrigin(source, c"test.js".as_ptr()))),
         V8_Fatal,
         c"CompileRunWithOrigin(source, \"test.js\")->IsUndefined()"
     );
@@ -4106,16 +4335,20 @@ pub unsafe fn start_register_test_CurrentScriptNameOrSourceURL_Name() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_CurrentScriptNameOrSourceURL_Name.p());
+    rt::at_exit!(register_test_CurrentScriptNameOrSourceURL_Name.p());
 }
 
-pub unsafe fn AnalyzeScriptURLInStack(info: *const FunctionCallbackInfo_Value) {
+pub unsafe fn AnalyzeScriptURLInStack(info: *const FunctionCallbackInfo<Value>) {
     rt::check!(ValidateCallbackInfo_Value(info), V8_Fatal, c"i::ValidateCallbackInfo(info)");
-    let _scope = rt::scoped(HandleScope::new(FunctionCallbackInfo_Value::GetIsolate(info)));
-    let name = StackTrace::CurrentScriptNameOrSourceURL(FunctionCallbackInfo_Value::GetIsolate(info));
+    let _scope = rt::scoped(HandleScope::new(FunctionCallbackInfo::<Value>::GetIsolate::<
+        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+    >(info)));
+    let name = StackTrace::CurrentScriptNameOrSourceURL(FunctionCallbackInfo::<Value>::GetIsolate::<
+        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+    >(info));
     rt::check!(!name.base.base.IsEmpty(), V8_Fatal, c"!name.IsEmpty()");
     rt::check!(
-        String_::StringEquals(Local_String_::op_arrow(&raw const name), v8_str(c"foo.js".as_ptr())),
+        String_::StringEquals(Local::<String_>::op_arrow(&raw const name), v8_str(c"foo.js".as_ptr())),
         V8_Fatal,
         c"name->StringEquals(v8_str(\"foo.js\"))"
     );
@@ -4124,16 +4357,16 @@ pub unsafe fn AnalyzeScriptURLInStack(info: *const FunctionCallbackInfo_Value) {
 pub unsafe fn TestCurrentScriptNameOrSourceURL_SourceURL() {
     let isolate = CcTest::isolate();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let templ = ObjectTemplate::New(isolate, Local_FunctionTemplate::new());
+    let templ = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
     Template::Set_Isolate_ptr(
-        Local_ObjectTemplate::op_arrow(&raw const templ) as *mut Template,
+        Local::<ObjectTemplate>::op_arrow(&raw const templ) as *mut Template,
         isolate,
         c"AnalyzeScriptURLInStack".as_ptr(),
-        Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+        Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
             CcTest::isolate(),
             Some(AnalyzeScriptURLInStack),
-            Local_Data::new(),
-            Local_Signature::new(),
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
             0,
             constructor_behavior::kAllow,
             side_effect_type::kHasSideEffect,
@@ -4145,13 +4378,13 @@ pub unsafe fn TestCurrentScriptNameOrSourceURL_SourceURL() {
         None_,
     );
     rt::local!(context, LocalContext);
-    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local_Value::new());
+    LocalContext::ctor(context, std::ptr::null_mut::<ExtensionConfiguration>(), templ, Local::<Value>::new());
     let _context = rt::guard(context);
     let source: *const i8 =
         c"\n    function foo() {\n      AnalyzeScriptURLInStack();\n    }\n    foo();\n    //# sourceURL=foo.js\n  "
             .as_ptr();
     rt::check!(
-        Value::IsUndefined(Local_Value::op_arrow(&CompileRunWithOrigin(source, rt::EMPTY.as_ptr()))),
+        Value::IsUndefined(Local::<Value>::op_arrow(&CompileRunWithOrigin(source, rt::EMPTY.as_ptr()))),
         V8_Fatal,
         c"CompileRunWithOrigin(source, \"\")->IsUndefined()"
     );
@@ -4170,5 +4403,5 @@ pub unsafe fn start_register_test_CurrentScriptNameOrSourceURL_SourceURL() {
         std::ptr::null::<i8>(),
         None,
     );
-    rt::at_exit(register_test_CurrentScriptNameOrSourceURL_SourceURL.p());
+    rt::at_exit!(register_test_CurrentScriptNameOrSourceURL_SourceURL.p());
 }

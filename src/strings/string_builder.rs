@@ -7,44 +7,54 @@
 
 use crate::include::v8_maybe::kNullMaybe;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::string_view::string_view;
-use crate::src::base::bit_field::{BitField_i32_0_11, BitField_i32_11_19};
-use crate::src::base::strong_alias::SafeHeapObjectSize;
-use crate::src::base::vector::ArrayVector_i8_11;
-use crate::src::common::assert_scope::DisallowGarbageCollection;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::string_view::basic_string_view;
+use crate::opaque::HeapObjectSizeTag;
+use crate::src::base::bit_field::{BitField_i32_0_11, BitField_i32_11_19, base_kShift_185f4, base_kShift_59609};
+use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::vector::base_ArrayVector_T_243_ac2ff;
+use crate::src::common::assert_scope::internal_PerThreadAssertScopeEmpty_a2f5d;
 use crate::src::common::globals::{AllocationHint, ShouldThrow, allocation_type, kMaxInt, kThrowOnError};
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::messages::MessageLocation;
-use crate::src::handles::handles::{
-    DirectHandle_FixedArray, DirectHandle_Object, DirectHandle_SeqOneByteString, DirectHandle_SeqTwoByteString,
-    DirectHandle_String_, indirect_handle_SeqString, indirect_handle_String__Isolate_ptr,
-};
-use crate::src::handles::maybe_handles::MaybeDirectHandle_String_;
+use crate::src::handles::handles::{DirectHandle, indirect_handle_Isolate_ptr};
+use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::heap::Heap;
 use crate::src::numbers::conversions::IntToStringView;
 use crate::src::objects::casting::{
-    Cast_SeqOneByteString_20ca, Cast_SeqOneByteString_String__Tagged, Cast_SeqString_String__DirectHandle,
-    Cast_SeqTwoByteString_String__Tagged, Cast_SeqTwoByteString_c239, Cast_String__6423, Cast_String__Object_Tagged,
-    Cast_String__c411,
+    internal_Cast_T_SourceLocation_520_cef79, internal_Cast_T_SourceLocation_520_d1ea1,
+    internal_Cast_Tagged_Object_SourceLocation_520_19179,
 };
-use crate::src::objects::fixed_array::TaggedArrayBase_FixedArray_Object;
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object, kDefaultMode};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::heap_object::IsString;
 use crate::src::objects::object_predicates::IsSmi_Tagged_Object;
+use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::{SeqOneByteString, SeqString, SeqTwoByteString, String_, String__Encoding};
-use crate::src::objects::tagged::{Tagged_FixedArray, Tagged_Object, Tagged_Smi, Tagged_String_};
+use crate::src::objects::string::{
+    InternalizedString, SeqOneByteString, SeqString, SeqTwoByteString, String_, String__Encoding,
+};
+use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, Tagged_Smi, internal_Tagged_c3d49};
 use crate::src::roots::roots::ReadOnlyRoots;
 
 impl ReplacementStringBuilder {
     // static
     #[inline]
     pub unsafe fn AddSubjectSlice_FixedArrayBuilder_ptr(builder: *mut FixedArrayBuilder, from: i32, to: i32) {
-        let length: i32 = to.wrapping_sub(from);
-        if BitField_i32_0_11::is_valid(length) && BitField_i32_11_19::is_valid(from) {
-            let encoded_slice = (BitField_i32_0_11::encode(length) | BitField_i32_11_19::encode(from)) as i32;
+        let length = to.wrapping_sub(from);
+        if BitField_i32_0_11::base_is_valid_i32_66427::<{ BitField_i32_0_11::base_kMax_4ef19 }>(length)
+            && BitField_i32_11_19::base_is_valid_i32_66427::<{ BitField_i32_11_19::base_kMax_f5b39 }>(from)
+        {
+            let encoded_slice = (BitField_i32_0_11::base_encode_i32_4bdc3::<
+                { BitField_i32_0_11::base_kMax_4ef19 },
+                { base_kShift_185f4 },
+            >(length)
+                | BitField_i32_11_19::base_encode_i32_4bdc3::<
+                    { BitField_i32_11_19::base_kMax_f5b39 },
+                    { base_kShift_59609 },
+                >(from)) as i32;
             FixedArrayBuilder::Add(builder, Smi::FromInt(encoded_slice));
         } else {
             // Otherwise encode as two smis.
@@ -63,11 +73,11 @@ impl ReplacementStringBuilder {
 
 impl IncrementalStringBuilder {
     #[inline(always)]
-    pub unsafe fn Append_i8_u8(this: *mut Self, c: i8) {
-        if size_of::<u8>() == 1 {
+    pub unsafe fn Append<DestChar: Copy>(this: *mut Self, c: i8) {
+        if size_of::<DestChar>() == 1 {
             SeqOneByteString::SeqOneByteStringSet(
-                Cast_SeqOneByteString_String__Tagged(
-                    (*this).current_part_.op_deref(),
+                internal_Cast_T_SourceLocation_520_d1ea1::<String_, SeqOneByteString>(
+                    (*this).current_part_.internal_op_deref_const_6bcd5(),
                     SourceLocation::CurrentIfDebug(),
                 )
                 .op_arrow(),
@@ -80,8 +90,8 @@ impl IncrementalStringBuilder {
             );
         } else {
             SeqTwoByteString::SeqTwoByteStringSet(
-                Cast_SeqTwoByteString_String__Tagged(
-                    (*this).current_part_.op_deref(),
+                internal_Cast_T_SourceLocation_520_d1ea1::<String_, SeqTwoByteString>(
+                    (*this).current_part_.internal_op_deref_const_6bcd5(),
                     SourceLocation::CurrentIfDebug(),
                 )
                 .op_arrow(),
@@ -99,11 +109,11 @@ impl IncrementalStringBuilder {
     }
 
     #[inline(always)]
-    pub unsafe fn Append_i8_u16(this: *mut Self, c: i8) {
-        if size_of::<u16>() == 1 {
+    pub unsafe fn Append_u8<DestChar: Copy>(this: *mut Self, c: u8) {
+        if size_of::<DestChar>() == 1 {
             SeqOneByteString::SeqOneByteStringSet(
-                Cast_SeqOneByteString_String__Tagged(
-                    (*this).current_part_.op_deref(),
+                internal_Cast_T_SourceLocation_520_d1ea1::<String_, SeqOneByteString>(
+                    (*this).current_part_.internal_op_deref_const_6bcd5(),
                     SourceLocation::CurrentIfDebug(),
                 )
                 .op_arrow(),
@@ -116,8 +126,8 @@ impl IncrementalStringBuilder {
             );
         } else {
             SeqTwoByteString::SeqTwoByteStringSet(
-                Cast_SeqTwoByteString_String__Tagged(
-                    (*this).current_part_.op_deref(),
+                internal_Cast_T_SourceLocation_520_d1ea1::<String_, SeqTwoByteString>(
+                    (*this).current_part_.internal_op_deref_const_6bcd5(),
                     SourceLocation::CurrentIfDebug(),
                 )
                 .op_arrow(),
@@ -135,47 +145,40 @@ impl IncrementalStringBuilder {
     }
 
     #[inline(always)]
-    pub unsafe fn Append_const_u8_const_u8(this: *mut Self, c: u8) {
-        if size_of::<u8>() == 1 {
-            SeqOneByteString::SeqOneByteStringSet(
-                Cast_SeqOneByteString_String__Tagged(
-                    (*this).current_part_.op_deref(),
+    pub unsafe fn AppendCStringLiteral<const N: usize, const N_2: i32>(this: *mut Self, literal: *const [i8; N]) {
+        // Note that the literal contains the zero char.
+        let length: i32 = N_2 - 1;
+        if length == 1 {
+            Self::AppendCharacter(this, (*literal)[0] as u8);
+            return;
+        }
+        if (*this).encoding_ == String_::ONE_BYTE_ENCODING && Self::CurrentPartCanFit(this, N_2) {
+            let chars = literal as *const u8;
+            SeqOneByteString::SeqOneByteStringSetChars(
+                internal_Cast_T_SourceLocation_520_d1ea1::<String_, SeqOneByteString>(
+                    (*this).current_part_.internal_op_deref_const_6bcd5(),
                     SourceLocation::CurrentIfDebug(),
                 )
                 .op_arrow(),
-                {
-                    let v_1 = (*this).current_index_;
-                    (*this).current_index_ = v_1.wrapping_add(1);
-                    v_1
-                } as u32,
-                c as u16,
+                (*this).current_index_ as u32,
+                chars,
+                length as u32,
             );
-        } else {
-            SeqTwoByteString::SeqTwoByteStringSet(
-                Cast_SeqTwoByteString_String__Tagged(
-                    (*this).current_part_.op_deref(),
-                    SourceLocation::CurrentIfDebug(),
-                )
-                .op_arrow(),
-                {
-                    let v_2 = (*this).current_index_;
-                    (*this).current_index_ = v_2.wrapping_add(1);
-                    v_2
-                } as u32,
-                c as u16,
-            );
+            (*this).current_index_ = (*this).current_index_.wrapping_add(length);
+            if (*this).current_index_ == (*this).part_length_ {
+                Self::Extend(this);
+            }
+            return;
         }
-        if (*this).current_index_ == (*this).part_length_ {
-            Self::Extend(this);
-        }
+        Self::AppendCString_i8(this, literal as *const i8);
     }
 
     #[inline(always)]
     pub unsafe fn Append_const_u16_const_u16(this: *mut Self, c: u16) {
         if size_of::<u16>() == 1 {
             SeqOneByteString::SeqOneByteStringSet(
-                Cast_SeqOneByteString_String__Tagged(
-                    (*this).current_part_.op_deref(),
+                internal_Cast_T_SourceLocation_520_d1ea1::<String_, SeqOneByteString>(
+                    (*this).current_part_.internal_op_deref_const_6bcd5(),
                     SourceLocation::CurrentIfDebug(),
                 )
                 .op_arrow(),
@@ -188,8 +191,8 @@ impl IncrementalStringBuilder {
             );
         } else {
             SeqTwoByteString::SeqTwoByteStringSet(
-                Cast_SeqTwoByteString_String__Tagged(
-                    (*this).current_part_.op_deref(),
+                internal_Cast_T_SourceLocation_520_d1ea1::<String_, SeqTwoByteString>(
+                    (*this).current_part_.internal_op_deref_const_6bcd5(),
                     SourceLocation::CurrentIfDebug(),
                 )
                 .op_arrow(),
@@ -199,78 +202,6 @@ impl IncrementalStringBuilder {
                     v_2
                 } as u32,
                 c,
-            );
-        }
-        if (*this).current_index_ == (*this).part_length_ {
-            Self::Extend(this);
-        }
-    }
-
-    #[inline(always)]
-    pub unsafe fn Append_u8_u8(this: *mut Self, c: u8) {
-        if size_of::<u8>() == 1 {
-            SeqOneByteString::SeqOneByteStringSet(
-                Cast_SeqOneByteString_String__Tagged(
-                    (*this).current_part_.op_deref(),
-                    SourceLocation::CurrentIfDebug(),
-                )
-                .op_arrow(),
-                {
-                    let v_1 = (*this).current_index_;
-                    (*this).current_index_ = v_1.wrapping_add(1);
-                    v_1
-                } as u32,
-                c as u16,
-            );
-        } else {
-            SeqTwoByteString::SeqTwoByteStringSet(
-                Cast_SeqTwoByteString_String__Tagged(
-                    (*this).current_part_.op_deref(),
-                    SourceLocation::CurrentIfDebug(),
-                )
-                .op_arrow(),
-                {
-                    let v_2 = (*this).current_index_;
-                    (*this).current_index_ = v_2.wrapping_add(1);
-                    v_2
-                } as u32,
-                c as u16,
-            );
-        }
-        if (*this).current_index_ == (*this).part_length_ {
-            Self::Extend(this);
-        }
-    }
-
-    #[inline(always)]
-    pub unsafe fn Append_u8_u16(this: *mut Self, c: u8) {
-        if size_of::<u16>() == 1 {
-            SeqOneByteString::SeqOneByteStringSet(
-                Cast_SeqOneByteString_String__Tagged(
-                    (*this).current_part_.op_deref(),
-                    SourceLocation::CurrentIfDebug(),
-                )
-                .op_arrow(),
-                {
-                    let v_1 = (*this).current_index_;
-                    (*this).current_index_ = v_1.wrapping_add(1);
-                    v_1
-                } as u32,
-                c as u16,
-            );
-        } else {
-            SeqTwoByteString::SeqTwoByteStringSet(
-                Cast_SeqTwoByteString_String__Tagged(
-                    (*this).current_part_.op_deref(),
-                    SourceLocation::CurrentIfDebug(),
-                )
-                .op_arrow(),
-                {
-                    let v_2 = (*this).current_index_;
-                    (*this).current_index_ = v_2.wrapping_add(1);
-                    v_2
-                } as u32,
-                c as u16,
             );
         }
         if (*this).current_index_ == (*this).part_length_ {
@@ -281,561 +212,39 @@ impl IncrementalStringBuilder {
     #[inline(always)]
     pub unsafe fn AppendCharacter(this: *mut Self, c: u8) {
         if (*this).encoding_ == String_::ONE_BYTE_ENCODING {
-            Self::Append_u8_u8(this, c);
+            Self::Append_u8::<u8>(this, c);
         } else {
-            Self::Append_u8_u16(this, c);
+            Self::Append_u8::<u16>(this, c);
         }
-    }
-
-    #[inline(always)]
-    pub unsafe fn AppendCStringLiteral_10(this: *mut Self, literal: *const [i8; 10]) {
-        // Note that the literal contains the zero char.
-        let length: i32 = 10 - 1;
-        if length == 1 {
-            Self::AppendCharacter(this, (*literal)[0] as u8);
-            return;
-        }
-        if (*this).encoding_ == String_::ONE_BYTE_ENCODING && Self::CurrentPartCanFit(this, 10) {
-            let chars = literal as *const u8;
-            SeqOneByteString::SeqOneByteStringSetChars(
-                Cast_SeqOneByteString_String__Tagged(
-                    (*this).current_part_.op_deref(),
-                    SourceLocation::CurrentIfDebug(),
-                )
-                .op_arrow(),
-                (*this).current_index_ as u32,
-                chars,
-                length as u32,
-            );
-            (*this).current_index_ = (*this).current_index_.wrapping_add(length);
-            if (*this).current_index_ == (*this).part_length_ {
-                Self::Extend(this);
-            }
-            return;
-        }
-        Self::AppendCString_i8(this, literal as *const i8);
-    }
-
-    #[inline(always)]
-    pub unsafe fn AppendCStringLiteral_11(this: *mut Self, literal: *const [i8; 11]) {
-        // Note that the literal contains the zero char.
-        let length: i32 = 11 - 1;
-        if length == 1 {
-            Self::AppendCharacter(this, (*literal)[0] as u8);
-            return;
-        }
-        if (*this).encoding_ == String_::ONE_BYTE_ENCODING && Self::CurrentPartCanFit(this, 11) {
-            let chars = literal as *const u8;
-            SeqOneByteString::SeqOneByteStringSetChars(
-                Cast_SeqOneByteString_String__Tagged(
-                    (*this).current_part_.op_deref(),
-                    SourceLocation::CurrentIfDebug(),
-                )
-                .op_arrow(),
-                (*this).current_index_ as u32,
-                chars,
-                length as u32,
-            );
-            (*this).current_index_ = (*this).current_index_.wrapping_add(length);
-            if (*this).current_index_ == (*this).part_length_ {
-                Self::Extend(this);
-            }
-            return;
-        }
-        Self::AppendCString_i8(this, literal as *const i8);
-    }
-
-    #[inline(always)]
-    pub unsafe fn AppendCStringLiteral_12(this: *mut Self, literal: *const [i8; 12]) {
-        // Note that the literal contains the zero char.
-        let length: i32 = 12 - 1;
-        if length == 1 {
-            Self::AppendCharacter(this, (*literal)[0] as u8);
-            return;
-        }
-        if (*this).encoding_ == String_::ONE_BYTE_ENCODING && Self::CurrentPartCanFit(this, 12) {
-            let chars = literal as *const u8;
-            SeqOneByteString::SeqOneByteStringSetChars(
-                Cast_SeqOneByteString_String__Tagged(
-                    (*this).current_part_.op_deref(),
-                    SourceLocation::CurrentIfDebug(),
-                )
-                .op_arrow(),
-                (*this).current_index_ as u32,
-                chars,
-                length as u32,
-            );
-            (*this).current_index_ = (*this).current_index_.wrapping_add(length);
-            if (*this).current_index_ == (*this).part_length_ {
-                Self::Extend(this);
-            }
-            return;
-        }
-        Self::AppendCString_i8(this, literal as *const i8);
-    }
-
-    #[inline(always)]
-    pub unsafe fn AppendCStringLiteral_15(this: *mut Self, literal: *const [i8; 15]) {
-        // Note that the literal contains the zero char.
-        let length: i32 = 15 - 1;
-        if length == 1 {
-            Self::AppendCharacter(this, (*literal)[0] as u8);
-            return;
-        }
-        if (*this).encoding_ == String_::ONE_BYTE_ENCODING && Self::CurrentPartCanFit(this, 15) {
-            let chars = literal as *const u8;
-            SeqOneByteString::SeqOneByteStringSetChars(
-                Cast_SeqOneByteString_String__Tagged(
-                    (*this).current_part_.op_deref(),
-                    SourceLocation::CurrentIfDebug(),
-                )
-                .op_arrow(),
-                (*this).current_index_ as u32,
-                chars,
-                length as u32,
-            );
-            (*this).current_index_ = (*this).current_index_.wrapping_add(length);
-            if (*this).current_index_ == (*this).part_length_ {
-                Self::Extend(this);
-            }
-            return;
-        }
-        Self::AppendCString_i8(this, literal as *const i8);
-    }
-
-    #[inline(always)]
-    pub unsafe fn AppendCStringLiteral_16(this: *mut Self, literal: *const [i8; 16]) {
-        // Note that the literal contains the zero char.
-        let length: i32 = 16 - 1;
-        if length == 1 {
-            Self::AppendCharacter(this, (*literal)[0] as u8);
-            return;
-        }
-        if (*this).encoding_ == String_::ONE_BYTE_ENCODING && Self::CurrentPartCanFit(this, 16) {
-            let chars = literal as *const u8;
-            SeqOneByteString::SeqOneByteStringSetChars(
-                Cast_SeqOneByteString_String__Tagged(
-                    (*this).current_part_.op_deref(),
-                    SourceLocation::CurrentIfDebug(),
-                )
-                .op_arrow(),
-                (*this).current_index_ as u32,
-                chars,
-                length as u32,
-            );
-            (*this).current_index_ = (*this).current_index_.wrapping_add(length);
-            if (*this).current_index_ == (*this).part_length_ {
-                Self::Extend(this);
-            }
-            return;
-        }
-        Self::AppendCString_i8(this, literal as *const i8);
-    }
-
-    #[inline(always)]
-    pub unsafe fn AppendCStringLiteral_19(this: *mut Self, literal: *const [i8; 19]) {
-        // Note that the literal contains the zero char.
-        let length: i32 = 19 - 1;
-        if length == 1 {
-            Self::AppendCharacter(this, (*literal)[0] as u8);
-            return;
-        }
-        if (*this).encoding_ == String_::ONE_BYTE_ENCODING && Self::CurrentPartCanFit(this, 19) {
-            let chars = literal as *const u8;
-            SeqOneByteString::SeqOneByteStringSetChars(
-                Cast_SeqOneByteString_String__Tagged(
-                    (*this).current_part_.op_deref(),
-                    SourceLocation::CurrentIfDebug(),
-                )
-                .op_arrow(),
-                (*this).current_index_ as u32,
-                chars,
-                length as u32,
-            );
-            (*this).current_index_ = (*this).current_index_.wrapping_add(length);
-            if (*this).current_index_ == (*this).part_length_ {
-                Self::Extend(this);
-            }
-            return;
-        }
-        Self::AppendCString_i8(this, literal as *const i8);
-    }
-
-    #[inline(always)]
-    pub unsafe fn AppendCStringLiteral_21(this: *mut Self, literal: *const [i8; 21]) {
-        // Note that the literal contains the zero char.
-        let length: i32 = 21 - 1;
-        if length == 1 {
-            Self::AppendCharacter(this, (*literal)[0] as u8);
-            return;
-        }
-        if (*this).encoding_ == String_::ONE_BYTE_ENCODING && Self::CurrentPartCanFit(this, 21) {
-            let chars = literal as *const u8;
-            SeqOneByteString::SeqOneByteStringSetChars(
-                Cast_SeqOneByteString_String__Tagged(
-                    (*this).current_part_.op_deref(),
-                    SourceLocation::CurrentIfDebug(),
-                )
-                .op_arrow(),
-                (*this).current_index_ as u32,
-                chars,
-                length as u32,
-            );
-            (*this).current_index_ = (*this).current_index_.wrapping_add(length);
-            if (*this).current_index_ == (*this).part_length_ {
-                Self::Extend(this);
-            }
-            return;
-        }
-        Self::AppendCString_i8(this, literal as *const i8);
-    }
-
-    #[inline(always)]
-    pub unsafe fn AppendCStringLiteral_22(this: *mut Self, literal: *const [i8; 22]) {
-        // Note that the literal contains the zero char.
-        let length: i32 = 22 - 1;
-        if length == 1 {
-            Self::AppendCharacter(this, (*literal)[0] as u8);
-            return;
-        }
-        if (*this).encoding_ == String_::ONE_BYTE_ENCODING && Self::CurrentPartCanFit(this, 22) {
-            let chars = literal as *const u8;
-            SeqOneByteString::SeqOneByteStringSetChars(
-                Cast_SeqOneByteString_String__Tagged(
-                    (*this).current_part_.op_deref(),
-                    SourceLocation::CurrentIfDebug(),
-                )
-                .op_arrow(),
-                (*this).current_index_ as u32,
-                chars,
-                length as u32,
-            );
-            (*this).current_index_ = (*this).current_index_.wrapping_add(length);
-            if (*this).current_index_ == (*this).part_length_ {
-                Self::Extend(this);
-            }
-            return;
-        }
-        Self::AppendCString_i8(this, literal as *const i8);
-    }
-
-    #[inline(always)]
-    pub unsafe fn AppendCStringLiteral_29(this: *mut Self, literal: *const [i8; 29]) {
-        // Note that the literal contains the zero char.
-        let length: i32 = 29 - 1;
-        if length == 1 {
-            Self::AppendCharacter(this, (*literal)[0] as u8);
-            return;
-        }
-        if (*this).encoding_ == String_::ONE_BYTE_ENCODING && Self::CurrentPartCanFit(this, 29) {
-            let chars = literal as *const u8;
-            SeqOneByteString::SeqOneByteStringSetChars(
-                Cast_SeqOneByteString_String__Tagged(
-                    (*this).current_part_.op_deref(),
-                    SourceLocation::CurrentIfDebug(),
-                )
-                .op_arrow(),
-                (*this).current_index_ as u32,
-                chars,
-                length as u32,
-            );
-            (*this).current_index_ = (*this).current_index_.wrapping_add(length);
-            if (*this).current_index_ == (*this).part_length_ {
-                Self::Extend(this);
-            }
-            return;
-        }
-        Self::AppendCString_i8(this, literal as *const i8);
-    }
-
-    #[inline(always)]
-    pub unsafe fn AppendCStringLiteral_2(this: *mut Self, literal: *const [i8; 2]) {
-        // Note that the literal contains the zero char.
-        let length: i32 = 2 - 1;
-        if length == 1 {
-            Self::AppendCharacter(this, (*literal)[0] as u8);
-            return;
-        }
-        if (*this).encoding_ == String_::ONE_BYTE_ENCODING && Self::CurrentPartCanFit(this, 2) {
-            let chars = literal as *const u8;
-            SeqOneByteString::SeqOneByteStringSetChars(
-                Cast_SeqOneByteString_String__Tagged(
-                    (*this).current_part_.op_deref(),
-                    SourceLocation::CurrentIfDebug(),
-                )
-                .op_arrow(),
-                (*this).current_index_ as u32,
-                chars,
-                length as u32,
-            );
-            (*this).current_index_ = (*this).current_index_.wrapping_add(length);
-            if (*this).current_index_ == (*this).part_length_ {
-                Self::Extend(this);
-            }
-            return;
-        }
-        Self::AppendCString_i8(this, literal as *const i8);
-    }
-
-    #[inline(always)]
-    pub unsafe fn AppendCStringLiteral_37(this: *mut Self, literal: *const [i8; 37]) {
-        // Note that the literal contains the zero char.
-        let length: i32 = 37 - 1;
-        if length == 1 {
-            Self::AppendCharacter(this, (*literal)[0] as u8);
-            return;
-        }
-        if (*this).encoding_ == String_::ONE_BYTE_ENCODING && Self::CurrentPartCanFit(this, 37) {
-            let chars = literal as *const u8;
-            SeqOneByteString::SeqOneByteStringSetChars(
-                Cast_SeqOneByteString_String__Tagged(
-                    (*this).current_part_.op_deref(),
-                    SourceLocation::CurrentIfDebug(),
-                )
-                .op_arrow(),
-                (*this).current_index_ as u32,
-                chars,
-                length as u32,
-            );
-            (*this).current_index_ = (*this).current_index_.wrapping_add(length);
-            if (*this).current_index_ == (*this).part_length_ {
-                Self::Extend(this);
-            }
-            return;
-        }
-        Self::AppendCString_i8(this, literal as *const i8);
-    }
-
-    #[inline(always)]
-    pub unsafe fn AppendCStringLiteral_3(this: *mut Self, literal: *const [i8; 3]) {
-        // Note that the literal contains the zero char.
-        let length: i32 = 3 - 1;
-        if length == 1 {
-            Self::AppendCharacter(this, (*literal)[0] as u8);
-            return;
-        }
-        if (*this).encoding_ == String_::ONE_BYTE_ENCODING && Self::CurrentPartCanFit(this, 3) {
-            let chars = literal as *const u8;
-            SeqOneByteString::SeqOneByteStringSetChars(
-                Cast_SeqOneByteString_String__Tagged(
-                    (*this).current_part_.op_deref(),
-                    SourceLocation::CurrentIfDebug(),
-                )
-                .op_arrow(),
-                (*this).current_index_ as u32,
-                chars,
-                length as u32,
-            );
-            (*this).current_index_ = (*this).current_index_.wrapping_add(length);
-            if (*this).current_index_ == (*this).part_length_ {
-                Self::Extend(this);
-            }
-            return;
-        }
-        Self::AppendCString_i8(this, literal as *const i8);
-    }
-
-    #[inline(always)]
-    pub unsafe fn AppendCStringLiteral_4(this: *mut Self, literal: *const [i8; 4]) {
-        // Note that the literal contains the zero char.
-        let length: i32 = 4 - 1;
-        if length == 1 {
-            Self::AppendCharacter(this, (*literal)[0] as u8);
-            return;
-        }
-        if (*this).encoding_ == String_::ONE_BYTE_ENCODING && Self::CurrentPartCanFit(this, 4) {
-            let chars = literal as *const u8;
-            SeqOneByteString::SeqOneByteStringSetChars(
-                Cast_SeqOneByteString_String__Tagged(
-                    (*this).current_part_.op_deref(),
-                    SourceLocation::CurrentIfDebug(),
-                )
-                .op_arrow(),
-                (*this).current_index_ as u32,
-                chars,
-                length as u32,
-            );
-            (*this).current_index_ = (*this).current_index_.wrapping_add(length);
-            if (*this).current_index_ == (*this).part_length_ {
-                Self::Extend(this);
-            }
-            return;
-        }
-        Self::AppendCString_i8(this, literal as *const i8);
-    }
-
-    #[inline(always)]
-    pub unsafe fn AppendCStringLiteral_5(this: *mut Self, literal: *const [i8; 5]) {
-        // Note that the literal contains the zero char.
-        let length: i32 = 5 - 1;
-        if length == 1 {
-            Self::AppendCharacter(this, (*literal)[0] as u8);
-            return;
-        }
-        if (*this).encoding_ == String_::ONE_BYTE_ENCODING && Self::CurrentPartCanFit(this, 5) {
-            let chars = literal as *const u8;
-            SeqOneByteString::SeqOneByteStringSetChars(
-                Cast_SeqOneByteString_String__Tagged(
-                    (*this).current_part_.op_deref(),
-                    SourceLocation::CurrentIfDebug(),
-                )
-                .op_arrow(),
-                (*this).current_index_ as u32,
-                chars,
-                length as u32,
-            );
-            (*this).current_index_ = (*this).current_index_.wrapping_add(length);
-            if (*this).current_index_ == (*this).part_length_ {
-                Self::Extend(this);
-            }
-            return;
-        }
-        Self::AppendCString_i8(this, literal as *const i8);
-    }
-
-    #[inline(always)]
-    pub unsafe fn AppendCStringLiteral_6(this: *mut Self, literal: *const [i8; 6]) {
-        // Note that the literal contains the zero char.
-        let length: i32 = 6 - 1;
-        if length == 1 {
-            Self::AppendCharacter(this, (*literal)[0] as u8);
-            return;
-        }
-        if (*this).encoding_ == String_::ONE_BYTE_ENCODING && Self::CurrentPartCanFit(this, 6) {
-            let chars = literal as *const u8;
-            SeqOneByteString::SeqOneByteStringSetChars(
-                Cast_SeqOneByteString_String__Tagged(
-                    (*this).current_part_.op_deref(),
-                    SourceLocation::CurrentIfDebug(),
-                )
-                .op_arrow(),
-                (*this).current_index_ as u32,
-                chars,
-                length as u32,
-            );
-            (*this).current_index_ = (*this).current_index_.wrapping_add(length);
-            if (*this).current_index_ == (*this).part_length_ {
-                Self::Extend(this);
-            }
-            return;
-        }
-        Self::AppendCString_i8(this, literal as *const i8);
-    }
-
-    #[inline(always)]
-    pub unsafe fn AppendCStringLiteral_7(this: *mut Self, literal: *const [i8; 7]) {
-        // Note that the literal contains the zero char.
-        let length: i32 = 7 - 1;
-        if length == 1 {
-            Self::AppendCharacter(this, (*literal)[0] as u8);
-            return;
-        }
-        if (*this).encoding_ == String_::ONE_BYTE_ENCODING && Self::CurrentPartCanFit(this, 7) {
-            let chars = literal as *const u8;
-            SeqOneByteString::SeqOneByteStringSetChars(
-                Cast_SeqOneByteString_String__Tagged(
-                    (*this).current_part_.op_deref(),
-                    SourceLocation::CurrentIfDebug(),
-                )
-                .op_arrow(),
-                (*this).current_index_ as u32,
-                chars,
-                length as u32,
-            );
-            (*this).current_index_ = (*this).current_index_.wrapping_add(length);
-            if (*this).current_index_ == (*this).part_length_ {
-                Self::Extend(this);
-            }
-            return;
-        }
-        Self::AppendCString_i8(this, literal as *const i8);
-    }
-
-    #[inline(always)]
-    pub unsafe fn AppendCStringLiteral_8(this: *mut Self, literal: *const [i8; 8]) {
-        // Note that the literal contains the zero char.
-        let length: i32 = 8 - 1;
-        if length == 1 {
-            Self::AppendCharacter(this, (*literal)[0] as u8);
-            return;
-        }
-        if (*this).encoding_ == String_::ONE_BYTE_ENCODING && Self::CurrentPartCanFit(this, 8) {
-            let chars = literal as *const u8;
-            SeqOneByteString::SeqOneByteStringSetChars(
-                Cast_SeqOneByteString_String__Tagged(
-                    (*this).current_part_.op_deref(),
-                    SourceLocation::CurrentIfDebug(),
-                )
-                .op_arrow(),
-                (*this).current_index_ as u32,
-                chars,
-                length as u32,
-            );
-            (*this).current_index_ = (*this).current_index_.wrapping_add(length);
-            if (*this).current_index_ == (*this).part_length_ {
-                Self::Extend(this);
-            }
-            return;
-        }
-        Self::AppendCString_i8(this, literal as *const i8);
-    }
-
-    #[inline(always)]
-    pub unsafe fn AppendCStringLiteral_9(this: *mut Self, literal: *const [i8; 9]) {
-        // Note that the literal contains the zero char.
-        let length: i32 = 9 - 1;
-        if length == 1 {
-            Self::AppendCharacter(this, (*literal)[0] as u8);
-            return;
-        }
-        if (*this).encoding_ == String_::ONE_BYTE_ENCODING && Self::CurrentPartCanFit(this, 9) {
-            let chars = literal as *const u8;
-            SeqOneByteString::SeqOneByteStringSetChars(
-                Cast_SeqOneByteString_String__Tagged(
-                    (*this).current_part_.op_deref(),
-                    SourceLocation::CurrentIfDebug(),
-                )
-                .op_arrow(),
-                (*this).current_index_ as u32,
-                chars,
-                length as u32,
-            );
-            (*this).current_index_ = (*this).current_index_.wrapping_add(length);
-            if (*this).current_index_ == (*this).part_length_ {
-                Self::Extend(this);
-            }
-            return;
-        }
-        Self::AppendCString_i8(this, literal as *const i8);
     }
 
     #[inline(always)]
     pub unsafe fn AppendCString_i8(this: *mut Self, mut s: *const i8) {
         if (*this).encoding_ == String_::ONE_BYTE_ENCODING {
             while *s != 0 {
-                Self::Append_i8_u8(this, *s);
+                Self::Append::<u8>(this, *s);
                 s = s.add(1);
             }
         } else {
             while *s != 0 {
-                Self::Append_i8_u16(this, *s);
+                Self::Append::<u16>(this, *s);
                 s = s.add(1);
             }
         }
     }
 
     #[inline(always)]
-    pub unsafe fn AppendString(this: *mut Self, str_: string_view) {
+    pub unsafe fn AppendString(this: *mut Self, str_: basic_string_view<i8, char_traits_i8>) {
         let length = str_.length() as u32;
         if (*this).encoding_ == String_::ONE_BYTE_ENCODING && Self::CurrentPartCanFit(this, length as i32) {
             SeqOneByteString::SeqOneByteStringSetChars(
-                Cast_SeqOneByteString_String__Tagged(
-                    (*this).current_part_.op_deref(),
+                internal_Cast_T_SourceLocation_520_d1ea1::<String_, SeqOneByteString>(
+                    (*this).current_part_.internal_op_deref_const_6bcd5(),
                     SourceLocation::CurrentIfDebug(),
                 )
                 .op_arrow(),
                 (*this).current_index_ as u32,
-                str_.__Cr_data_const_6cc5d() as *const u8,
+                str_.data() as *const u8,
                 length,
             );
             (*this).current_index_ = (*this).current_index_.wrapping_add(str_.length() as i32);
@@ -844,15 +253,15 @@ impl IncrementalStringBuilder {
             }
         } else {
             for i in 0..str_.length() {
-                Self::AppendCharacter(this, *str_.__Cr_op_index_usize_const_fff00(i) as u8);
+                Self::AppendCharacter(this, *str_.op_index(i) as u8);
             }
         }
     }
 
     #[inline(always)]
     pub unsafe fn AppendInt(this: *mut Self, i: i32) {
-        rt::local!(buffer, [i8; 11]);
-        let str_ = IntToStringView(i, ArrayVector_i8_11(buffer));
+        rt::local!(buffer, [i8; Self::kIntToStringViewBufferSize as usize]);
+        let str_ = IntToStringView(i, base_ArrayVector_T_243_ac2ff::<i8, 11>(buffer));
         Self::AppendString(this, str_);
     }
 
@@ -871,10 +280,13 @@ impl IncrementalStringBuilder {
     pub unsafe fn ShrinkCurrentPart(this: *mut Self) {
         Self::set_current_part(
             this,
-            DirectHandle_String_::new_String_(SeqString::Truncate(
+            DirectHandle::<String_>::internal_new_T_674_f08ef(SeqString::Truncate(
                 (*this).isolate_,
-                indirect_handle_SeqString(
-                    Cast_SeqString_String__DirectHandle(Self::current_part(this), SourceLocation::CurrentIfDebug()),
+                indirect_handle_Isolate_ptr::<SeqString>(
+                    internal_Cast_T_SourceLocation_520_cef79::<String_, SeqString>(
+                        Self::current_part(this),
+                        SourceLocation::CurrentIfDebug(),
+                    ),
                     (*this).isolate_,
                 ),
                 (*this).current_index_ as u32,
@@ -884,15 +296,15 @@ impl IncrementalStringBuilder {
 }
 
 pub unsafe fn StringBuilderConcatHelper_u8(
-    special: Tagged_String_,
+    special: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
     sink: *mut u8,
-    fixed_array: Tagged_FixedArray,
+    fixed_array: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
     array_length: u32,
 ) {
     let mut position: i32 = 0;
     let mut i: u32 = 0;
     while i < array_length {
-        let element = TaggedArrayBase_FixedArray_Object::get(
+        let element = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
             fixed_array.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
             i,
         );
@@ -903,12 +315,18 @@ pub unsafe fn StringBuilderConcatHelper_u8(
             let len: i32;
             if encoded_slice > 0 {
                 // Position and length encoded in one smi.
-                pos = BitField_i32_11_19::decode(encoded_slice as u32);
-                len = BitField_i32_0_11::decode(encoded_slice as u32);
+                pos = BitField_i32_11_19::base_decode_u32_94e85::<
+                    { BitField_i32_11_19::base_kMask_cd29d },
+                    { base_kShift_59609 },
+                >(encoded_slice as u32);
+                len = BitField_i32_0_11::base_decode_u32_94e85::<
+                    { BitField_i32_0_11::base_kMask_3b058 },
+                    { base_kShift_185f4 },
+                >(encoded_slice as u32);
             } else {
                 // Position and length encoded in two smis.
                 i = i.wrapping_add(1);
-                let obj = TaggedArrayBase_FixedArray_Object::get(
+                let obj = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
                     fixed_array.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
                     i,
                 );
@@ -918,7 +336,10 @@ pub unsafe fn StringBuilderConcatHelper_u8(
             String_::WriteToFlat_u8(special, sink.offset(position as isize), pos as u32, len as u32);
             position = position.wrapping_add(len);
         } else {
-            let string = Cast_String__Object_Tagged(element, SourceLocation::CurrentIfDebug());
+            let string = internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
+                element,
+                SourceLocation::CurrentIfDebug(),
+            );
             let element_length = String_::length(string.op_arrow()) as i32;
             String_::WriteToFlat_u8(string, sink.offset(position as isize), 0, element_length as u32);
             position = position.wrapping_add(element_length);
@@ -928,15 +349,15 @@ pub unsafe fn StringBuilderConcatHelper_u8(
 }
 
 pub unsafe fn StringBuilderConcatHelper_u16(
-    special: Tagged_String_,
+    special: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
     sink: *mut u16,
-    fixed_array: Tagged_FixedArray,
+    fixed_array: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
     array_length: u32,
 ) {
     let mut position: i32 = 0;
     let mut i: u32 = 0;
     while i < array_length {
-        let element = TaggedArrayBase_FixedArray_Object::get(
+        let element = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
             fixed_array.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
             i,
         );
@@ -947,12 +368,18 @@ pub unsafe fn StringBuilderConcatHelper_u16(
             let len: i32;
             if encoded_slice > 0 {
                 // Position and length encoded in one smi.
-                pos = BitField_i32_11_19::decode(encoded_slice as u32);
-                len = BitField_i32_0_11::decode(encoded_slice as u32);
+                pos = BitField_i32_11_19::base_decode_u32_94e85::<
+                    { BitField_i32_11_19::base_kMask_cd29d },
+                    { base_kShift_59609 },
+                >(encoded_slice as u32);
+                len = BitField_i32_0_11::base_decode_u32_94e85::<
+                    { BitField_i32_0_11::base_kMask_3b058 },
+                    { base_kShift_185f4 },
+                >(encoded_slice as u32);
             } else {
                 // Position and length encoded in two smis.
                 i = i.wrapping_add(1);
-                let obj = TaggedArrayBase_FixedArray_Object::get(
+                let obj = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
                     fixed_array.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
                     i,
                 );
@@ -962,7 +389,10 @@ pub unsafe fn StringBuilderConcatHelper_u16(
             String_::WriteToFlat_u16(special, sink.offset(position as isize), pos as u32, len as u32);
             position = position.wrapping_add(len);
         } else {
-            let string = Cast_String__Object_Tagged(element, SourceLocation::CurrentIfDebug());
+            let string = internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
+                element,
+                SourceLocation::CurrentIfDebug(),
+            );
             let element_length = String_::length(string.op_arrow()) as i32;
             String_::WriteToFlat_u16(string, sink.offset(position as isize), 0, element_length as u32);
             position = position.wrapping_add(element_length);
@@ -973,14 +403,14 @@ pub unsafe fn StringBuilderConcatHelper_u16(
 
 pub unsafe fn StringBuilderConcatLength(
     special_length: i32,
-    fixed_array: Tagged_FixedArray,
+    fixed_array: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
     array_length: i32,
     one_byte: *mut bool,
 ) -> i32 {
     let mut position: i32 = 0;
     let mut i: i32 = 0;
     while i < array_length {
-        let elt = TaggedArrayBase_FixedArray_Object::get(
+        let elt = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
             fixed_array.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
             i as u32,
         );
@@ -992,8 +422,14 @@ pub unsafe fn StringBuilderConcatLength(
             let len: i32;
             if smi_value > 0 {
                 // Position and length encoded in one smi.
-                pos = BitField_i32_11_19::decode(smi_value as u32);
-                len = BitField_i32_0_11::decode(smi_value as u32);
+                pos = BitField_i32_11_19::base_decode_u32_94e85::<
+                    { BitField_i32_11_19::base_kMask_cd29d },
+                    { base_kShift_59609 },
+                >(smi_value as u32);
+                len = BitField_i32_0_11::base_decode_u32_94e85::<
+                    { BitField_i32_0_11::base_kMask_3b058 },
+                    { base_kShift_185f4 },
+                >(smi_value as u32);
             } else {
                 // Position and length encoded in two smis.
                 len = smi_value.wrapping_neg();
@@ -1002,7 +438,7 @@ pub unsafe fn StringBuilderConcatLength(
                 if i >= array_length {
                     return -1;
                 }
-                let next_smi = TaggedArrayBase_FixedArray_Object::get(
+                let next_smi = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
                     fixed_array.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
                     i as u32,
                 );
@@ -1019,7 +455,8 @@ pub unsafe fn StringBuilderConcatLength(
             }
             increment = len as u32;
         } else if IsString(elt) {
-            let element = Cast_String__Object_Tagged(elt, SourceLocation::CurrentIfDebug());
+            let element =
+                internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(elt, SourceLocation::CurrentIfDebug());
             let element_length = String_::length(element.op_arrow()) as i32;
             increment = element_length as u32;
             if *one_byte && !String_::IsOneByteRepresentation(element.op_arrow()) {
@@ -1031,7 +468,7 @@ pub unsafe fn StringBuilderConcatLength(
         if increment > String_::kMaxLength.wrapping_sub(position as u32) {
             return kMaxInt;
         }
-        position = (position as u32).wrapping_add(increment) as i32;
+        position = position.wrapping_add(increment as i32);
         i = i.wrapping_add(1);
     }
     position
@@ -1039,25 +476,29 @@ pub unsafe fn StringBuilderConcatLength(
 
 impl FixedArrayBuilder {
     pub unsafe fn ctor_u32(this: *mut Self, isolate: *mut Isolate, initial_capacity: u32) {
-        (*this).array_ = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::NewFixedArrayWithHoles(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
-            initial_capacity,
-            allocation_type::kYoung,
-        ));
+        (*this).array_ = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
+            FactoryBase::<Factory>::internal_NewFixedArrayWithHoles_u32_AllocationType_83282(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                initial_capacity,
+                allocation_type::kYoung,
+            ),
+        );
         (*this).length_ = 0;
         (*this).has_non_smi_elements_ = false;
     }
 
-    pub unsafe fn ctor_DirectHandle_FixedArray(this: *mut Self, backing_store: DirectHandle_FixedArray) {
+    pub unsafe fn ctor_DirectHandle_FixedArray(this: *mut Self, backing_store: DirectHandle<FixedArray>) {
         (*this).array_ = backing_store;
         (*this).length_ = 0;
         (*this).has_non_smi_elements_ = false;
     }
 
     pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate) {
-        (*this).array_ = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::empty_fixed_array(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
-        ));
+        (*this).array_ = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
+            FactoryBase::<Factory>::internal_empty_fixed_array_fccb0(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>
+            ),
+        );
         (*this).length_ = 0;
         (*this).has_non_smi_elements_ = false;
     }
@@ -1070,26 +511,28 @@ impl FixedArrayBuilder {
     }
 
     pub unsafe fn HasCapacity(this: *mut Self, elements: u32) -> bool {
-        let length = *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(
-            &raw const (*(*this).array_.op_arrow().op_arrow().op_arrow()).base.base,
+        let length = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
+            (*this).array_.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
         ));
-        let required_length: u32 = (*this).length_.wrapping_add(elements);
+        let required_length = (*this).length_.wrapping_add(elements);
         length >= required_length
     }
 
     pub unsafe fn EnsureCapacity(this: *mut Self, isolate: *mut Isolate, elements: u32) {
-        let length = *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(
-            &raw const (*(*this).array_.op_arrow().op_arrow().op_arrow()).base.base,
+        let length = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
+            (*this).array_.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
         ));
-        let required_length: u32 = (*this).length_.wrapping_add(elements);
+        let required_length = (*this).length_.wrapping_add(elements);
         if length < required_length {
             if length == 0 {
                 let kInitialCapacityForLazy: u32 = 16;
-                (*this).array_ = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::NewFixedArrayWithHoles(
-                    Isolate::factory(isolate) as *mut FactoryBase_Factory,
-                    kInitialCapacityForLazy.max(elements),
-                    allocation_type::kYoung,
-                ));
+                (*this).array_ = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
+                    FactoryBase::<Factory>::internal_NewFixedArrayWithHoles_u32_AllocationType_83282(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                        kInitialCapacityForLazy.max(elements),
+                        allocation_type::kYoung,
+                    ),
+                );
                 return;
             }
             let mut new_length = length;
@@ -1099,130 +542,142 @@ impl FixedArrayBuilder {
                     break;
                 }
             }
-            let extended_array = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::NewFixedArrayWithHoles(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory,
-                new_length,
-                allocation_type::kYoung,
-            ));
-            TaggedArrayBase_FixedArray_Object::CopyElements(
+            let extended_array = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
+                FactoryBase::<Factory>::internal_NewFixedArrayWithHoles_u32_AllocationType_83282(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                    new_length,
+                    allocation_type::kYoung,
+                ),
+            );
+            TaggedArrayBase_FixedArray_Object::CopyElements_Tagged_FixedArray(
                 isolate,
-                extended_array.op_deref(),
+                extended_array.internal_op_deref_const_6bcd5(),
                 0,
-                (*this).array_.op_deref(),
+                (*this).array_.internal_op_deref_const_6bcd5(),
                 0,
                 (*this).length_,
-                TaggedArrayBase_FixedArray_Object::kDefaultMode,
+                kDefaultMode,
             );
             (*this).array_ = extended_array;
         }
     }
 
     pub unsafe fn Add_Tagged_Object(this: *mut Self, value: Tagged_Object) {
-        TaggedArrayBase_FixedArray_Object::set(
-            (*this).array_.op_arrow().op_arrow().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            (*this).array_.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                as *mut TaggedArrayBase_FixedArray_Object,
             (*this).length_,
             value,
-            TaggedArrayBase_FixedArray_Object::kDefaultMode,
+            kDefaultMode,
         );
         (*this).length_ = (*this).length_.wrapping_add(1);
         (*this).has_non_smi_elements_ = true;
     }
 
     pub unsafe fn Add(this: *mut Self, value: Tagged_Smi) {
-        TaggedArrayBase_FixedArray_Object::set_Object_enable_if_0(
-            (*this).array_.op_arrow().op_arrow().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+            (*this).array_.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                as *mut TaggedArrayBase_FixedArray_Object,
             (*this).length_,
             value,
         );
         (*this).length_ = (*this).length_.wrapping_add(1);
     }
 
-    pub unsafe fn capacity(this: *mut Self) -> SafeHeapObjectSize {
-        FixedArrayBase::ulength(&raw const (*(*this).array_.op_arrow().op_arrow().op_arrow()).base.base)
+    pub unsafe fn capacity(this: *mut Self) -> StrongAlias<HeapObjectSizeTag, u32> {
+        FixedArrayBase::ulength(
+            (*this).array_.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase
+        )
     }
 }
 
 impl ReplacementStringBuilder {
-    pub unsafe fn ctor(this: *mut Self, heap: *mut Heap, subject: DirectHandle_String_, estimated_part_count: u32) {
+    pub unsafe fn ctor(this: *mut Self, heap: *mut Heap, subject: DirectHandle<String_>, estimated_part_count: u32) {
         (*this).heap_ = heap;
         FixedArrayBuilder::ctor_u32(&raw mut (*this).array_builder_, Isolate::FromHeap(heap), estimated_part_count);
         (*this).subject_ = subject;
         (*this).character_count_ = 0;
-        (*this).is_one_byte_ = String_::IsOneByteRepresentation(subject.op_arrow().op_arrow().op_arrow());
+        (*this).is_one_byte_ =
+            String_::IsOneByteRepresentation(subject.op_arrow().internal_op_arrow_const_e867b().op_arrow());
     }
 
     pub unsafe fn EnsureCapacity(this: *mut Self, elements: u32) {
         FixedArrayBuilder::EnsureCapacity(&raw mut (*this).array_builder_, Isolate::FromHeap((*this).heap_), elements);
     }
 
-    pub unsafe fn AddString(this: *mut Self, string: DirectHandle_String_) {
-        let length = String_::length(string.op_arrow().op_arrow().op_arrow());
-        Self::AddElement(this, DirectHandle_Object::new_String__DirectHandle_String_(string));
-        if !String_::IsOneByteRepresentation(string.op_arrow().op_arrow().op_arrow()) {
+    pub unsafe fn AddString(this: *mut Self, string: DirectHandle<String_>) {
+        let length = String_::length(string.op_arrow().internal_op_arrow_const_e867b().op_arrow());
+        Self::AddElement(this, DirectHandle::<Object>::new_T_669::<String_>(string));
+        if !String_::IsOneByteRepresentation(string.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
             (*this).is_one_byte_ = false;
         }
         Self::IncrementCharacterCount(this, length);
     }
 
-    pub unsafe fn ToString(this: *mut Self) -> MaybeDirectHandle_String_ {
+    pub unsafe fn ToString(this: *mut Self) -> MaybeDirectHandle<String_> {
         let isolate = Isolate::FromHeap((*this).heap_);
-        let array_builder_len =
-            *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBuilder::length(&raw mut (*this).array_builder_));
+        let array_builder_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(
+            &mut FixedArrayBuilder::length(&raw mut (*this).array_builder_),
+        );
         if array_builder_len == 0 {
-            return MaybeDirectHandle_String_::new_InternalizedString(FactoryBase_Factory::empty_string(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory,
-            ));
+            return MaybeDirectHandle::<String_>::new_T_263::<InternalizedString>(
+                FactoryBase::<Factory>::internal_empty_string_2ea47(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                ),
+            );
         }
-        let joined_string: DirectHandle_String_ = if (*this).is_one_byte_ {
-            let mut seq = DirectHandle_SeqOneByteString::new();
-            if !FactoryBase_Factory::NewRawOneByteString(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory,
+        let joined_string: DirectHandle<String_> = if (*this).is_one_byte_ {
+            let mut seq = DirectHandle::<SeqOneByteString>::new();
+            if !FactoryBase::<Factory>::internal_NewRawOneByteString_u32_AllocationType_AllocationHint_1e98a(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 (*this).character_count_,
                 allocation_type::kYoung,
                 AllocationHint::new(),
             )
-            .To_SeqOneByteString_DirectHandle_SeqOneByteString_ptr(&raw mut seq)
+            .internal_To_T_const_85_50569(&raw mut seq)
             {
-                return MaybeDirectHandle_String_::new_NullMaybeType(kNullMaybe);
+                return MaybeDirectHandle::<String_>::new_NullMaybeType(kNullMaybe);
             }
-            let no_gc = DisallowGarbageCollection::new();
-            let char_buffer = SeqOneByteString::GetChars(seq.op_arrow().op_arrow().op_arrow(), no_gc);
+            let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
+            let char_buffer =
+                SeqOneByteString::GetChars(seq.op_arrow().internal_op_arrow_const_e867b().op_arrow(), no_gc);
             StringBuilderConcatHelper_u8(
-                (*this).subject_.op_deref(),
+                (*this).subject_.internal_op_deref_const_6bcd5(),
                 char_buffer,
-                FixedArrayBuilder::array(&raw mut (*this).array_builder_).op_deref(),
+                FixedArrayBuilder::array(&raw mut (*this).array_builder_).internal_op_deref_const_6bcd5(),
                 array_builder_len,
             );
-            Cast_String__c411(seq, SourceLocation::CurrentIfDebug())
+            internal_Cast_T_SourceLocation_520_cef79::<SeqOneByteString, String_>(seq, SourceLocation::CurrentIfDebug())
         } else {
             // Two-byte.
-            let mut seq = DirectHandle_SeqTwoByteString::new();
-            if !FactoryBase_Factory::NewRawTwoByteString(
-                Isolate::factory(isolate) as *mut FactoryBase_Factory,
+            let mut seq = DirectHandle::<SeqTwoByteString>::new();
+            if !FactoryBase::<Factory>::internal_NewRawTwoByteString_u32_AllocationType_AllocationHint_2cbcf(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 (*this).character_count_,
                 allocation_type::kYoung,
                 AllocationHint::new(),
             )
-            .To_SeqTwoByteString_DirectHandle_SeqTwoByteString_ptr(&raw mut seq)
+            .internal_To_T_const_85_50569(&raw mut seq)
             {
-                return MaybeDirectHandle_String_::new_NullMaybeType(kNullMaybe);
+                return MaybeDirectHandle::<String_>::new_NullMaybeType(kNullMaybe);
             }
-            let no_gc = DisallowGarbageCollection::new();
-            let char_buffer = SeqTwoByteString::GetChars(seq.op_arrow().op_arrow().op_arrow(), no_gc);
+            let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
+            let char_buffer =
+                SeqTwoByteString::GetChars(seq.op_arrow().internal_op_arrow_const_e867b().op_arrow(), no_gc);
             StringBuilderConcatHelper_u16(
-                (*this).subject_.op_deref(),
+                (*this).subject_.internal_op_deref_const_6bcd5(),
                 char_buffer,
-                FixedArrayBuilder::array(&raw mut (*this).array_builder_).op_deref(),
+                FixedArrayBuilder::array(&raw mut (*this).array_builder_).internal_op_deref_const_6bcd5(),
                 array_builder_len,
             );
-            Cast_String__6423(seq, SourceLocation::CurrentIfDebug())
+            internal_Cast_T_SourceLocation_520_cef79::<SeqTwoByteString, String_>(seq, SourceLocation::CurrentIfDebug())
         };
-        MaybeDirectHandle_String_::new_String__DirectHandle_String_(joined_string)
+        MaybeDirectHandle::<String_>::new_T_259::<String_>(joined_string)
     }
 
-    pub unsafe fn AddElement(this: *mut Self, element: DirectHandle_Object) {
+    pub unsafe fn AddElement(this: *mut Self, element: DirectHandle<Object>) {
         Self::EnsureCapacity(this, 1);
-        FixedArrayBuilder::Add_Tagged_Object(&raw mut (*this).array_builder_, element.op_deref());
+        FixedArrayBuilder::Add_Tagged_Object(&raw mut (*this).array_builder_, element.internal_op_deref_const_1a7e3());
     }
 }
 
@@ -1233,16 +688,18 @@ impl IncrementalStringBuilder {
         (*this).overflowed_ = false;
         (*this).part_length_ = Self::kInitialPartLength;
         (*this).current_index_ = 0;
-        (*this).accumulator_ = DirectHandle_String_::new();
-        (*this).current_part_ = DirectHandle_String_::new();
+        (*this).accumulator_ = DirectHandle::<String_>::new();
+        (*this).current_part_ = DirectHandle::<String_>::new();
         // Create an accumulator handle starting with the empty string.
-        (*this).accumulator_ = DirectHandle_String_::New(
-            Tagged_String_::new_ReadOnly_InternalizedString(ReadOnlyRoots::new_Isolate_ptr(isolate).empty_string()),
+        (*this).accumulator_ = DirectHandle::<String_>::New(
+            internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
+                ReadOnlyRoots::new_Isolate_ptr(isolate).empty_string(),
+            ),
             isolate,
         );
-        (*this).current_part_ = DirectHandle_String_::new_SeqOneByteString(
-            FactoryBase_Factory::NewRawOneByteString(
-                Self::factory(this) as *mut FactoryBase_Factory,
+        (*this).current_part_ = DirectHandle::<String_>::internal_new_T_674_84c5b::<SeqOneByteString>(
+            FactoryBase::<Factory>::internal_NewRawOneByteString_u32_AllocationType_AllocationHint_1e98a(
+                Self::factory(this) as *mut FactoryBase<Factory>,
                 (*this).part_length_ as u32,
                 allocation_type::kYoung,
                 AllocationHint::new(),
@@ -1252,33 +709,25 @@ impl IncrementalStringBuilder {
     }
 
     pub unsafe fn Length(this: *const Self) -> i32 {
-        String_::length((*this).accumulator_.op_arrow().op_arrow().op_arrow())
-            .wrapping_add((*this).current_index_ as u32) as i32
+        (String_::length((*this).accumulator_.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as i32)
+            .wrapping_add((*this).current_index_)
     }
 
     pub unsafe fn HasValidCurrentIndex(this: *const Self) -> bool { (*this).current_index_ < (*this).part_length_ }
 
-    pub unsafe fn Accumulate(this: *mut Self, new_part: DirectHandle_String_) {
-        let new_accumulator: DirectHandle_String_;
-        if String_::length(Self::accumulator(this).op_arrow().op_arrow().op_arrow())
-            .wrapping_add(String_::length(new_part.op_arrow().op_arrow().op_arrow()))
+    pub unsafe fn Accumulate(this: *mut Self, new_part: DirectHandle<String_>) {
+        let new_accumulator: DirectHandle<String_>;
+        if String_::length(Self::accumulator(this).op_arrow().internal_op_arrow_const_e867b().op_arrow())
+            .wrapping_add(String_::length(new_part.op_arrow().internal_op_arrow_const_e867b().op_arrow()))
             > String_::kMaxLength
         {
             // Set the flag and carry on. Delay throwing the exception till the end.
-            new_accumulator = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::empty_string(
-                Self::factory(this) as *mut FactoryBase_Factory,
-            ));
+            new_accumulator = DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(
+                FactoryBase::<Factory>::internal_empty_string_2ea47(Self::factory(this) as *mut FactoryBase<Factory>),
+            );
             (*this).overflowed_ = true;
         } else {
-            new_accumulator = DirectHandle_String_::new_String_(
-                FactoryBase_Factory::NewConsString_Handle(
-                    Self::factory(this) as *mut FactoryBase_Factory,
-                    indirect_handle_String__Isolate_ptr(Self::accumulator(this), (*this).isolate_),
-                    indirect_handle_String__Isolate_ptr(new_part, (*this).isolate_),
-                    allocation_type::kYoung,
-                )
-                .ToHandleChecked(),
-            );
+            new_accumulator = DirectHandle::<String_>::internal_new_T_674_f08ef(FactoryBase::<Factory>::internal_NewConsString_Handle_Handle_String__Handle_String__AllocationType_81_5233d(Self::factory(this) as *mut FactoryBase<Factory>, indirect_handle_Isolate_ptr::<String_>(Self::accumulator(this), (*this).isolate_), indirect_handle_Isolate_ptr::<String_>(new_part, (*this).isolate_), allocation_type::kYoung).ToHandleChecked());
         }
         Self::set_accumulator(this, new_accumulator);
     }
@@ -1288,10 +737,10 @@ impl IncrementalStringBuilder {
         if (*this).part_length_ <= Self::kMaxPartLength / Self::kPartLengthGrowthFactor {
             (*this).part_length_ = (*this).part_length_.wrapping_mul(Self::kPartLengthGrowthFactor);
         }
-        let new_part: DirectHandle_String_ = if (*this).encoding_ == String_::ONE_BYTE_ENCODING {
-            DirectHandle_String_::new_SeqOneByteString(
-                FactoryBase_Factory::NewRawOneByteString(
-                    Self::factory(this) as *mut FactoryBase_Factory,
+        let new_part: DirectHandle<String_> = if (*this).encoding_ == String_::ONE_BYTE_ENCODING {
+            DirectHandle::<String_>::internal_new_T_674_84c5b::<SeqOneByteString>(
+                FactoryBase::<Factory>::internal_NewRawOneByteString_u32_AllocationType_AllocationHint_1e98a(
+                    Self::factory(this) as *mut FactoryBase<Factory>,
                     (*this).part_length_ as u32,
                     allocation_type::kYoung,
                     AllocationHint::new(),
@@ -1299,9 +748,9 @@ impl IncrementalStringBuilder {
                 .ToHandleChecked(),
             )
         } else {
-            DirectHandle_String_::new_SeqTwoByteString(
-                FactoryBase_Factory::NewRawTwoByteString(
-                    Self::factory(this) as *mut FactoryBase_Factory,
+            DirectHandle::<String_>::internal_new_T_674_84c5b::<SeqTwoByteString>(
+                FactoryBase::<Factory>::internal_NewRawTwoByteString_u32_AllocationType_AllocationHint_2cbcf(
+                    Self::factory(this) as *mut FactoryBase<Factory>,
                     (*this).part_length_ as u32,
                     allocation_type::kYoung,
                     AllocationHint::new(),
@@ -1314,7 +763,7 @@ impl IncrementalStringBuilder {
         (*this).current_index_ = 0;
     }
 
-    pub unsafe fn Finish(this: *mut Self, should_throw: ShouldThrow) -> MaybeDirectHandle_String_ {
+    pub unsafe fn Finish(this: *mut Self, should_throw: ShouldThrow) -> MaybeDirectHandle<String_> {
         Self::ShrinkCurrentPart(this);
         Self::Accumulate(this, Self::current_part(this));
         if (*this).overflowed_ {
@@ -1322,75 +771,84 @@ impl IncrementalStringBuilder {
                 let isolate__ = (*this).isolate_;
                 Isolate::Throw(
                     isolate__,
-                    Factory::NewInvalidStringLengthError(Isolate::factory(isolate__)).op_deref(),
+                    Factory::NewInvalidStringLengthError(Isolate::factory(isolate__)).internal_op_deref_const_1a7e3(),
                     std::ptr::null_mut::<MessageLocation>(),
                     false,
                 );
-                return MaybeDirectHandle_String_::new_NullMaybeType(kNullMaybe);
+                return MaybeDirectHandle::<String_>::new_NullMaybeType(kNullMaybe);
             }
-            return MaybeDirectHandle_String_::new();
+            return MaybeDirectHandle::<String_>::new();
         }
         if Isolate::serializer_enabled(Self::isolate(this)) {
-            return MaybeDirectHandle_String_::new_String_(Factory::InternalizeString_String_(
+            return MaybeDirectHandle::<String_>::new_T_263::<String_>(Factory::InternalizeString_String_(
                 Self::factory(this),
-                indirect_handle_String__Isolate_ptr(Self::accumulator(this), (*this).isolate_),
+                indirect_handle_Isolate_ptr::<String_>(Self::accumulator(this), (*this).isolate_),
             ));
         }
-        MaybeDirectHandle_String_::new_String__DirectHandle_String_(Self::accumulator(this))
+        MaybeDirectHandle::<String_>::new_T_259::<String_>(Self::accumulator(this))
     }
 
     // Short strings can be copied directly to {current_part_}.
     // Requires the IncrementalStringBuilder to either have two byte encoding or
     // the incoming string to have one byte representation "underneath" (The
     // one byte check requires the string to be flat).
-    pub unsafe fn CanAppendByCopy(this: *mut Self, string: DirectHandle_String_) -> bool {
-        let representation_ok: bool = (*this).encoding_ == String_::TWO_BYTE_ENCODING
-            || (String_::IsFlat(string.op_arrow().op_arrow().op_arrow())
-                && String_::IsOneByteRepresentationUnderneath(string.op_deref()));
+    pub unsafe fn CanAppendByCopy(this: *mut Self, string: DirectHandle<String_>) -> bool {
+        let representation_ok = (*this).encoding_ == String_::TWO_BYTE_ENCODING
+            || (String_::IsFlat(string.op_arrow().internal_op_arrow_const_e867b().op_arrow())
+                && String_::IsOneByteRepresentationUnderneath(string.internal_op_deref_const_6bcd5()));
         representation_ok
-            && Self::CurrentPartCanFit(this, String_::length(string.op_arrow().op_arrow().op_arrow()) as i32)
+            && Self::CurrentPartCanFit(
+                this,
+                String_::length(string.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as i32,
+            )
     }
 
-    pub unsafe fn AppendStringByCopy(this: *mut Self, string: DirectHandle_String_) {
-        let no_gc = DisallowGarbageCollection::new();
+    pub unsafe fn AppendStringByCopy(this: *mut Self, string: DirectHandle<String_>) {
+        let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
         if (*this).encoding_ == String_::ONE_BYTE_ENCODING {
             String_::WriteToFlat_u8(
-                string.op_deref(),
+                string.internal_op_deref_const_6bcd5(),
                 SeqOneByteString::GetChars(
-                    Cast_SeqOneByteString_20ca(Self::current_part(this), SourceLocation::CurrentIfDebug())
-                        .op_arrow()
-                        .op_arrow()
-                        .op_arrow(),
+                    internal_Cast_T_SourceLocation_520_cef79::<String_, SeqOneByteString>(
+                        Self::current_part(this),
+                        SourceLocation::CurrentIfDebug(),
+                    )
+                    .op_arrow()
+                    .internal_op_arrow_const_e867b()
+                    .op_arrow(),
                     no_gc,
                 )
                 .offset((*this).current_index_ as isize),
                 0,
-                String_::length(string.op_arrow().op_arrow().op_arrow()),
+                String_::length(string.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             );
         } else {
             String_::WriteToFlat_u16(
-                string.op_deref(),
+                string.internal_op_deref_const_6bcd5(),
                 SeqTwoByteString::GetChars(
-                    Cast_SeqTwoByteString_c239(Self::current_part(this), SourceLocation::CurrentIfDebug())
-                        .op_arrow()
-                        .op_arrow()
-                        .op_arrow(),
+                    internal_Cast_T_SourceLocation_520_cef79::<String_, SeqTwoByteString>(
+                        Self::current_part(this),
+                        SourceLocation::CurrentIfDebug(),
+                    )
+                    .op_arrow()
+                    .internal_op_arrow_const_e867b()
+                    .op_arrow(),
                     no_gc,
                 )
                 .offset((*this).current_index_ as isize),
                 0,
-                String_::length(string.op_arrow().op_arrow().op_arrow()),
+                String_::length(string.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
             );
         }
-        (*this).current_index_ = ((*this).current_index_ as u32)
-            .wrapping_add(String_::length(string.op_arrow().op_arrow().op_arrow()))
-            as i32;
+        (*this).current_index_ = (*this)
+            .current_index_
+            .wrapping_add(String_::length(string.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as i32);
         if (*this).current_index_ == (*this).part_length_ {
             Self::Extend(this);
         }
     }
 
-    pub unsafe fn AppendString_DirectHandle_String_(this: *mut Self, string: DirectHandle_String_) {
+    pub unsafe fn AppendString_DirectHandle_String_(this: *mut Self, string: DirectHandle<String_>) {
         if Self::CanAppendByCopy(this, string) {
             Self::AppendStringByCopy(this, string);
             return;
@@ -1401,39 +859,39 @@ impl IncrementalStringBuilder {
         Self::Accumulate(this, string);
     }
 
-    pub unsafe fn AppendStringCapped(this: *mut Self, mut string: DirectHandle_String_, max_length: u32) {
-        if String_::length(string.op_arrow().op_arrow().op_arrow()) <= max_length {
+    pub unsafe fn AppendStringCapped(this: *mut Self, mut string: DirectHandle<String_>, max_length: u32) {
+        if String_::length(string.op_arrow().internal_op_arrow_const_e867b().op_arrow()) <= max_length {
             Self::AppendString_DirectHandle_String_(this, string);
             return;
         }
-        string = DirectHandle_String_::new_String_(Factory::NewProperSubString(
+        string = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::NewProperSubString(
             Isolate::factory((*this).isolate_),
             string,
             0,
             max_length,
         ));
         Self::AppendString_DirectHandle_String_(this, string);
-        Self::AppendCStringLiteral_6(this, c"<...>".as_ptr() as *const [i8; 6]);
+        Self::AppendCStringLiteral::<6, 6>(this, c"<...>".as_ptr() as *const [i8; 6]);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FixedArrayBuilder {
-    pub array_: DirectHandle_FixedArray,
+    pub array_: DirectHandle<FixedArray>,
     pub length_: u32,
     pub has_non_smi_elements_: bool,
 }
 
 impl FixedArrayBuilder {
     #[inline]
-    pub unsafe fn array(this: *mut Self) -> DirectHandle_FixedArray { (*this).array_ }
+    pub unsafe fn array(this: *mut Self) -> DirectHandle<FixedArray> { (*this).array_ }
 
     // The functions return an alias instead of uint32_t to force appropriate
     // conversions at the callsites.
     #[inline]
-    pub unsafe fn length(this: *mut Self) -> SafeHeapObjectSize {
-        SafeHeapObjectSize::base_new_u32_ref_40648((*this).length_)
+    pub unsafe fn length(this: *mut Self) -> StrongAlias<HeapObjectSizeTag, u32> {
+        StrongAlias::<HeapObjectSizeTag, u32>::base_new_T_feac3((*this).length_)
     }
 }
 
@@ -1442,7 +900,7 @@ impl FixedArrayBuilder {
 pub struct ReplacementStringBuilder {
     pub heap_: *mut Heap,
     pub array_builder_: FixedArrayBuilder,
-    pub subject_: DirectHandle_String_,
+    pub subject_: DirectHandle<String_>,
     pub character_count_: u32,
     pub is_one_byte_: bool,
 }
@@ -1466,8 +924,8 @@ pub struct IncrementalStringBuilder {
     pub overflowed_: bool,
     pub part_length_: i32,
     pub current_index_: i32,
-    pub accumulator_: DirectHandle_String_,
-    pub current_part_: DirectHandle_String_,
+    pub accumulator_: DirectHandle<String_>,
+    pub current_part_: DirectHandle<String_>,
 }
 
 impl IncrementalStringBuilder {
@@ -1483,19 +941,19 @@ impl IncrementalStringBuilder {
     pub unsafe fn isolate(this: *mut Self) -> *mut Isolate { (*this).isolate_ }
 
     #[inline(always)]
-    pub unsafe fn accumulator(this: *mut Self) -> DirectHandle_String_ { (*this).accumulator_ }
+    pub unsafe fn accumulator(this: *mut Self) -> DirectHandle<String_> { (*this).accumulator_ }
 
     #[inline(always)]
-    pub unsafe fn set_accumulator(this: *mut Self, string: DirectHandle_String_) {
-        DirectHandle_String_::SetValue(&raw mut (*this).accumulator_, string.op_deref());
+    pub unsafe fn set_accumulator(this: *mut Self, string: DirectHandle<String_>) {
+        DirectHandle::<String_>::SetValue(&raw mut (*this).accumulator_, string.internal_op_deref_const_6bcd5());
     }
 
     #[inline(always)]
-    pub unsafe fn current_part(this: *mut Self) -> DirectHandle_String_ { (*this).current_part_ }
+    pub unsafe fn current_part(this: *mut Self) -> DirectHandle<String_> { (*this).current_part_ }
 
     #[inline(always)]
-    pub unsafe fn set_current_part(this: *mut Self, string: DirectHandle_String_) {
-        DirectHandle_String_::SetValue(&raw mut (*this).current_part_, string.op_deref());
+    pub unsafe fn set_current_part(this: *mut Self, string: DirectHandle<String_>) {
+        DirectHandle::<String_>::SetValue(&raw mut (*this).current_part_, string.internal_op_deref_const_6bcd5());
     }
 
     pub const kInitialPartLength: i32 = 32;
@@ -1503,4 +961,7 @@ impl IncrementalStringBuilder {
     pub const kMaxPartLength: i32 = 16 * 1024;
 
     pub const kPartLengthGrowthFactor: i32 = 2;
+
+    // sizeof(string) includes \0.
+    pub const kIntToStringViewBufferSize: i32 = (size_of::<[i8; 12]>() - 1) as i32;
 }

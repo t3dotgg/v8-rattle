@@ -1,9 +1,6 @@
-pub mod __iterator;
 pub mod __memory;
-pub mod __new;
 pub mod __optional;
 pub mod __tree;
-pub mod __type_traits;
 pub mod __utility;
 pub mod __vector;
 pub mod list;

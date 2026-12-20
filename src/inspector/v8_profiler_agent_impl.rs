@@ -4,56 +4,43 @@
 //
 // From src/inspector/v8-profiler-agent-impl.cc, src/inspector/v8-profiler-agent-impl.h
 
-use crate::gen_::src::inspector::protocol::Debugger::{
-    Location, Location_LocationBuilder_0, Location_LocationBuilder_2, Location_LocationBuilder_6,
-};
+use crate::gen_::src::inspector::protocol::Debugger::{Location, Location_LocationBuilder};
 use crate::gen_::src::inspector::protocol::Profiler::{
-    Backend, CoverageRange, CoverageRange_CoverageRangeBuilder_0, CoverageRange_CoverageRangeBuilder_14,
-    CoverageRange_CoverageRangeBuilder_2, CoverageRange_CoverageRangeBuilder_6, Frontend, FunctionCoverage,
-    FunctionCoverage_FunctionCoverageBuilder_0, FunctionCoverage_FunctionCoverageBuilder_14,
-    FunctionCoverage_FunctionCoverageBuilder_2, FunctionCoverage_FunctionCoverageBuilder_6, PositionTickInfo,
-    PositionTickInfo_PositionTickInfoBuilder_0, PositionTickInfo_PositionTickInfoBuilder_2,
-    PositionTickInfo_PositionTickInfoBuilder_6, Profile, ProfileNode, ProfileNode_ProfileNodeBuilder_0,
-    ProfileNode_ProfileNodeBuilder_4, ProfileNode_ProfileNodeBuilder_6, Profile_ProfileBuilder_0,
-    Profile_ProfileBuilder_14, Profile_ProfileBuilder_2, Profile_ProfileBuilder_6, ScriptCoverage,
-    ScriptCoverage_ScriptCoverageBuilder_0, ScriptCoverage_ScriptCoverageBuilder_14,
-    ScriptCoverage_ScriptCoverageBuilder_2, ScriptCoverage_ScriptCoverageBuilder_6,
+    Backend, CoverageRange, CoverageRange_CoverageRangeBuilder, Frontend, FunctionCoverage,
+    FunctionCoverage_FunctionCoverageBuilder, PositionTickInfo, PositionTickInfo_PositionTickInfoBuilder, Profile,
+    ProfileNode, ProfileNode_ProfileNodeBuilder, Profile_ProfileBuilder, ScriptCoverage,
+    ScriptCoverage_ScriptCoverageBuilder,
 };
 use crate::gen_::src::inspector::protocol::Protocol::DictionaryValue;
-use crate::gen_::src::inspector::protocol::Runtime::{
-    CallFrame, CallFrame_CallFrameBuilder_0, CallFrame_CallFrameBuilder_14, CallFrame_CallFrameBuilder_2,
-    CallFrame_CallFrameBuilder_30, CallFrame_CallFrameBuilder_6, CallFrame_CallFrameBuilder_62,
-};
+use crate::gen_::src::inspector::protocol::Runtime::{CallFrame, CallFrame_CallFrameBuilder};
 use crate::imports::strcmp;
+use crate::include::v8_context::Context;
 use crate::include::v8_inspector::{StringBuffer, StringBuffer_vtable, V8InspectorClient_vtable};
 use crate::include::v8_isolate::Isolate;
-use crate::include::v8_local_handle::{
-    HandleScope, Local_String_, MaybeLocal_Context, MaybeLocal_String_, v8_Local_Script_dacc5,
-};
+use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
 use crate::include::v8_primitive::String_;
 use crate::include::v8_profiler::{
     CpuProfile, CpuProfileNode, CpuProfiler, CpuProfilingOptions, cpu_profile_source, kDebugNaming, kLazyLogging,
     kLeafNodeLineNumbers,
 };
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::string::string;
-use crate::src::base::atomicops::Relaxed_AtomicIncrement_i32;
-use crate::src::base::platform::time::{TimeDelta, TimeTicks};
-use crate::src::copies::lib::__iterator::wrap_iter::__wrap_iter_const_ProfileDescriptor_ptr;
-use crate::src::copies::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_CallFrame_2b440, make_unique_06bc, make_unique_0dfa, make_unique_64bf, make_unique_712d,
-    make_unique_vector_i32_0, make_unique_vector_unique_ptr_ProfileNode_0, unique_ptr_61b4, unique_ptr_CoverageRange,
+use crate::lib::__iterator::wrap_iter::__wrap_iter;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_CallFrame_2b440, make_unique_T_712, unique_ptr_61b4, unique_ptr_CoverageRange,
     unique_ptr_DiscardedSamplesDelegate, unique_ptr_FunctionCoverage, unique_ptr_Location, unique_ptr_Profile,
     unique_ptr_ProfileNode, unique_ptr_ScriptCoverage, unique_ptr_StringBuffer, unique_ptr_d8fe, unique_ptr_vector_i32,
     unique_ptr_vector_unique_ptr_CoverageRange, unique_ptr_vector_unique_ptr_ProfileNode,
     unique_ptr_vector_unique_ptr_ScriptCoverage,
 };
-use crate::src::copies::lib::__optional::optional::{optional_String16, optional_bool};
-use crate::src::copies::lib::__vector::vector::{
+use crate::lib::__optional::optional::{__Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_String16_0};
+use crate::lib::__vector::vector::{
     vector_LineTick, vector_ProfileDescriptor, vector_i32, vector_unique_ptr_CoverageRange,
     vector_unique_ptr_FunctionCoverage, vector_unique_ptr_PositionTickInfo, vector_unique_ptr_ProfileNode,
     vector_unique_ptr_ScriptCoverage,
 };
+use crate::lib::string::string;
+use crate::src::base::atomicops::Relaxed_AtomicIncrement_i32;
+use crate::src::base::platform::time::{TimeDelta, TimeTicks};
 use crate::src::debug::debug_interface::{Coverage, Coverage_BlockData, Coverage_FunctionData, Coverage_ScriptData, Script};
 use crate::src::debug::interface_types::{CoverageMode, coverage_mode};
 use crate::src::inspector::string_16::String16;
@@ -79,7 +66,7 @@ pub static preciseCoverageDetailed: rt::Const<[i8; 24]> = rt::Const::new(rt::cha
 pub static preciseCoverageAllowTriggeredUpdates: rt::Const<[i8; 37]> =
     rt::Const::new(rt::chars(b"preciseCoverageAllowTriggeredUpdates"));
 
-pub unsafe fn resourceNameToUrl(ret: *mut String16, inspector: *mut V8InspectorImpl, v8Name: Local_String_) {
+pub unsafe fn resourceNameToUrl(ret: *mut String16, inspector: *mut V8InspectorImpl, v8Name: Local<String_>) {
     rt::local!(name, String16);
     toProtocolString(name, V8InspectorImpl::isolate(inspector), v8Name);
     let _name = rt::guard(name);
@@ -102,18 +89,18 @@ pub unsafe fn resourceNameToUrl(ret: *mut String16, inspector: *mut V8InspectorI
 pub unsafe fn buildInspectorObjectForPositionTicks(node: *const CpuProfileNode) -> unique_ptr_61b4 {
     let lineCount = CpuProfileNode::GetHitLineCount(node);
     if lineCount == 0 {
-        return unique_ptr_61b4::new_2989(std::ptr::null_mut::<rt::c_void>());
+        return unique_ptr_61b4::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
     }
-    let mut array = make_unique_0dfa();
+    let mut array = make_unique_T_712::<vector_unique_ptr_PositionTickInfo>(vector_unique_ptr_PositionTickInfo::new());
     let _array = rt::guard(&raw mut array);
     rt::local!(entries, vector_LineTick);
-    vector_LineTick::ctor(entries, lineCount as usize);
+    vector_LineTick::__Cr_ctor_usize_7e17f(entries, lineCount as usize);
     let _entries = rt::guard(entries);
     if CpuProfileNode::GetLineTicks(node, vector_LineTick::op_index(entries, 0), lineCount) {
         for i in 0..lineCount {
-            let mut line = PositionTickInfo_PositionTickInfoBuilder_6::build(
-                PositionTickInfo_PositionTickInfoBuilder_2::setTicks(
-                    PositionTickInfo_PositionTickInfoBuilder_0::setLine(
+            let mut line = PositionTickInfo_PositionTickInfoBuilder::<6>::build(
+                PositionTickInfo_PositionTickInfoBuilder::<2>::setTicks(
+                    PositionTickInfo_PositionTickInfoBuilder::<0>::setLine(
                         &mut rt::scoped(PositionTickInfo::create()).0,
                         (*vector_LineTick::op_index(entries, i as usize)).line,
                     ),
@@ -121,13 +108,10 @@ pub unsafe fn buildInspectorObjectForPositionTicks(node: *const CpuProfileNode) 
                 ),
             );
             let _line = rt::guard(&raw mut line);
-            vector_unique_ptr_PositionTickInfo::emplace_back_unique_ptr_PositionTickInfo(
-                array.op_arrow(),
-                &raw mut line,
-            );
+            vector_unique_ptr_PositionTickInfo::__Cr_emplace_back_T_1088_e9251(array.op_arrow(), &raw mut line);
         }
     }
-    _array.forget();
+    core::mem::forget(_array);
     array
 }
 
@@ -138,16 +122,16 @@ pub unsafe fn buildInspectorObjectFor(
     let isolate = V8InspectorImpl::isolate(inspector);
     let _handleScope = rt::scoped(HandleScope::new(isolate));
     let mut callFrame: __Cr_unique_ptr_CallFrame_2b440 = {
-        rt::temp!(t_4, CallFrame_CallFrameBuilder_0);
+        rt::temp!(t_4, CallFrame_CallFrameBuilder<0>);
         rt::temp!(t_1, String16);
         rt::temp!(t_2, String16);
         rt::temp!(t_3, String16);
         *t_4.p() = CallFrame::create();
-        CallFrame_CallFrameBuilder_62::build(CallFrame_CallFrameBuilder_30::setColumnNumber(
-            CallFrame_CallFrameBuilder_14::setLineNumber(
-                CallFrame_CallFrameBuilder_6::setUrl(
-                    CallFrame_CallFrameBuilder_2::setScriptId(
-                        CallFrame_CallFrameBuilder_0::setFunctionName(t_4.live(), {
+        CallFrame_CallFrameBuilder::<62>::build(CallFrame_CallFrameBuilder::<30>::setColumnNumber(
+            CallFrame_CallFrameBuilder::<14>::setLineNumber(
+                CallFrame_CallFrameBuilder::<6>::setUrl(
+                    CallFrame_CallFrameBuilder::<2>::setScriptId(
+                        CallFrame_CallFrameBuilder::<0>::setFunctionName(t_4.live(), {
                             toProtocolString(t_1.p(), isolate, CpuProfileNode::GetFunctionName(node));
                             t_1.live()
                         }),
@@ -167,9 +151,9 @@ pub unsafe fn buildInspectorObjectFor(
         ))
     };
     let _callFrame = rt::guard(&raw mut callFrame);
-    let mut result = ProfileNode_ProfileNodeBuilder_6::build(ProfileNode_ProfileNodeBuilder_4::setId(
-        ProfileNode_ProfileNodeBuilder_4::setHitCount(
-            ProfileNode_ProfileNodeBuilder_0::setCallFrame(
+    let mut result = ProfileNode_ProfileNodeBuilder::<6>::build(ProfileNode_ProfileNodeBuilder::<4>::setId(
+        ProfileNode_ProfileNodeBuilder::<4>::setHitCount(
+            ProfileNode_ProfileNodeBuilder::<0>::setCallFrame(
                 &mut rt::scoped(ProfileNode::create()).0,
                 __Cr_unique_ptr_CallFrame_2b440::new(&raw mut callFrame),
             ),
@@ -180,12 +164,12 @@ pub unsafe fn buildInspectorObjectFor(
     let _result = rt::guard(&raw mut result);
     let childrenCount = CpuProfileNode::GetChildrenCount(node);
     if childrenCount != 0 {
-        let mut children = make_unique_vector_i32_0();
+        let mut children = make_unique_T_712::<vector_i32>(vector_i32::new());
         let _children = rt::guard(&raw mut children);
         for i in 0..childrenCount {
-            vector_i32::emplace_back_u32(
+            vector_i32::emplace_back_u32_ref_1088(
                 children.op_arrow(),
-                &mut CpuProfileNode::GetNodeId(CpuProfileNode::GetChild(node, i)),
+                CpuProfileNode::GetNodeId(CpuProfileNode::GetChild(node, i)),
             );
         }
         ProfileNode::setChildren(result.op_arrow(), unique_ptr_vector_i32::new(&raw mut children));
@@ -193,10 +177,10 @@ pub unsafe fn buildInspectorObjectFor(
     let deoptReason = CpuProfileNode::GetBailoutReason(node);
     if !deoptReason.is_null() && *deoptReason.add(0) != 0 && strcmp(deoptReason, c"no reason".as_ptr()) != 0 {
         {
-            rt::temp!(t_5, String16);
+            rt::temp!(t_6, String16);
             ProfileNode::setDeoptReason(result.op_arrow(), {
-                String16::ctor_i8_ptr(t_5.p(), deoptReason);
-                t_5.live()
+                String16::ctor_i8_ptr(t_6.p(), deoptReason);
+                t_6.live()
             });
         }
     }
@@ -205,35 +189,35 @@ pub unsafe fn buildInspectorObjectFor(
     if positionTicks.to_bool() {
         ProfileNode::setPositionTicks(result.op_arrow(), unique_ptr_61b4::new(&raw mut positionTicks));
     }
-    _result.forget();
+    core::mem::forget(_result);
     result
 }
 
 pub unsafe fn buildInspectorObjectForSamples(v8profile: *mut CpuProfile) -> unique_ptr_vector_i32 {
-    let mut array = make_unique_vector_i32_0();
+    let mut array = make_unique_T_712::<vector_i32>(vector_i32::new());
     let _array = rt::guard(&raw mut array);
     let count = CpuProfile::GetSamplesCount(v8profile);
     for i in 0..count {
-        vector_i32::emplace_back_u32(
+        vector_i32::emplace_back_u32_ref_1088(
             array.op_arrow(),
-            &mut CpuProfileNode::GetNodeId(CpuProfile::GetSample(v8profile, i)),
+            CpuProfileNode::GetNodeId(CpuProfile::GetSample(v8profile, i)),
         );
     }
-    _array.forget();
+    core::mem::forget(_array);
     array
 }
 
 pub unsafe fn buildInspectorObjectForTimestamps(v8profile: *mut CpuProfile) -> unique_ptr_vector_i32 {
-    let mut array = make_unique_vector_i32_0();
+    let mut array = make_unique_T_712::<vector_i32>(vector_i32::new());
     let _array = rt::guard(&raw mut array);
     let count = CpuProfile::GetSamplesCount(v8profile);
     let mut lastTime = CpuProfile::GetStartTime(v8profile) as usize;
     for i in 0..count {
         let ts = CpuProfile::GetSampleTimestamp(v8profile, i) as usize;
-        vector_i32::emplace_back_i32(array.op_arrow(), &mut (ts.wrapping_sub(lastTime) as i32));
+        vector_i32::__Cr_emplace_back_T_1088_2584d(array.op_arrow(), ts.wrapping_sub(lastTime) as i32);
         lastTime = ts;
     }
-    _array.forget();
+    core::mem::forget(_array);
     array
 }
 
@@ -242,7 +226,7 @@ pub unsafe fn flattenNodesTree(
     node: *const CpuProfileNode,
     list: *mut vector_unique_ptr_ProfileNode,
 ) {
-    vector_unique_ptr_ProfileNode::emplace_back_unique_ptr_ProfileNode(
+    vector_unique_ptr_ProfileNode::__Cr_emplace_back_T_1088_e9251(
         list,
         &mut rt::scoped(buildInspectorObjectFor(inspector, node)).0,
     );
@@ -253,14 +237,14 @@ pub unsafe fn flattenNodesTree(
 }
 
 pub unsafe fn createCPUProfile(inspector: *mut V8InspectorImpl, v8profile: *mut CpuProfile) -> unique_ptr_Profile {
-    let mut nodes = make_unique_vector_unique_ptr_ProfileNode_0();
+    let mut nodes = make_unique_T_712::<vector_unique_ptr_ProfileNode>(vector_unique_ptr_ProfileNode::new());
     let _nodes = rt::guard(&raw mut nodes);
     flattenNodesTree(inspector, CpuProfile::GetTopDownRoot(v8profile), nodes.get());
-    Profile_ProfileBuilder_14::build(Profile_ProfileBuilder_14::setTimeDeltas(
-        Profile_ProfileBuilder_14::setSamples(
-            Profile_ProfileBuilder_6::setEndTime(
-                Profile_ProfileBuilder_2::setStartTime(
-                    Profile_ProfileBuilder_0::setNodes(
+    Profile_ProfileBuilder::<14>::build(Profile_ProfileBuilder::<14>::setTimeDeltas(
+        Profile_ProfileBuilder::<14>::setSamples(
+            Profile_ProfileBuilder::<6>::setEndTime(
+                Profile_ProfileBuilder::<2>::setStartTime(
+                    Profile_ProfileBuilder::<0>::setNodes(
                         &mut rt::scoped(Profile::create()).0,
                         unique_ptr_vector_unique_ptr_ProfileNode::new(&raw mut nodes),
                     ),
@@ -281,15 +265,15 @@ pub unsafe fn currentDebugLocation(inspector: *mut V8InspectorImpl) -> unique_pt
         let this_1 = stackTrace.op_arrow() as *const V8StackTraceImpl;
         V8StackTraceImpl::isEmpty(this_1)
     } {
-        return unique_ptr_Location::new_default_delete_Location_0_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+        return unique_ptr_Location::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
     }
     {
-        rt::temp!(t_6, Location_LocationBuilder_0);
+        rt::temp!(t_6, Location_LocationBuilder<0>);
         rt::temp!(t_2, String16);
         *t_6.p() = Location::create();
-        Location_LocationBuilder_6::build(Location_LocationBuilder_6::setColumnNumber(
-            Location_LocationBuilder_2::setLineNumber(
-                Location_LocationBuilder_0::setScriptId(t_6.live(), {
+        Location_LocationBuilder::<6>::build(Location_LocationBuilder::<6>::setColumnNumber(
+            Location_LocationBuilder::<2>::setLineNumber(
+                Location_LocationBuilder::<0>::setScriptId(t_6.live(), {
                     String16::fromInteger(t_2.p(), {
                         let this_3 = stackTrace.op_arrow() as *const V8StackTraceImpl;
                         V8StackTraceImpl::topScriptId(this_3)
@@ -379,7 +363,7 @@ impl V8ProfilerAgentImpl {
             CpuProfiler::Dispose((*this).m_profiler);
         }
         String16::dtor(&raw mut (*this).m_frontendInitiatedProfileId);
-        vector_ProfileDescriptor::dtor(&raw mut (*this).m_startedProfiles);
+        vector_ProfileDescriptor::__Cr_dtor_14735(&raw mut (*this).m_startedProfiles);
         Backend::dtor(this as *mut Backend);
     }
 
@@ -398,17 +382,17 @@ impl V8ProfilerAgentImpl {
         {
             rt::temp!(t_1, V8ProfilerAgentImpl_ProfileDescriptor);
             V8ProfilerAgentImpl_ProfileDescriptor::ctor_String16_ref(t_1.p(), id, title);
-            vector_ProfileDescriptor::push_back(&raw mut (*this).m_startedProfiles, t_1.live());
+            vector_ProfileDescriptor::push_back_ProfileDescriptor_ref(&raw mut (*this).m_startedProfiles, t_1.live());
         }
         Self::startProfiling(this, id);
         {
-            rt::temp!(t_2, optional_String16);
+            rt::temp!(t_2, __Cr_optional_695cf<String16, __optional_move_base_String16_0>);
             Frontend::consoleProfileStarted(
                 &raw mut (*this).m_frontend,
                 id,
                 currentDebugLocation(V8InspectorSessionImpl::inspector((*this).m_session)),
                 {
-                    optional_String16::__Cr_ctor_String16_ref_0_String16_ref_389_4c403(t_2.p(), title);
+                    __Cr_optional_695cf::<String16, __optional_move_base_String16_0>::__Cr_ctor_String16_ref_0_String16_ref_389_4c403(t_2.p(), title);
                     t_2.live()
                 },
             );
@@ -438,7 +422,7 @@ impl V8ProfilerAgentImpl {
                 resolvedTitle,
                 &raw const (*vector_ProfileDescriptor::back(&raw mut (*this).m_startedProfiles)).m_title,
             );
-            vector_ProfileDescriptor::pop_back(&raw mut (*this).m_startedProfiles);
+            vector_ProfileDescriptor::__Cr_pop_back_fc5ae(&raw mut (*this).m_startedProfiles);
         } else {
             let mut i: usize = 0;
             while i < vector_ProfileDescriptor::size(&raw const (*this).m_startedProfiles) {
@@ -451,10 +435,11 @@ impl V8ProfilerAgentImpl {
                         id,
                         &raw const (*vector_ProfileDescriptor::op_index(&raw mut (*this).m_startedProfiles, i)).m_id,
                     );
-                    vector_ProfileDescriptor::erase(
+                    vector_ProfileDescriptor::erase___wrap_iter_const_ProfileDescriptor_ptr(
                         &raw mut (*this).m_startedProfiles,
-                        __wrap_iter_const_ProfileDescriptor_ptr::new_ProfileDescriptor_ptr_0(
-                            vector_ProfileDescriptor::begin(&raw mut (*this).m_startedProfiles).op_add(i as isize),
+                        __wrap_iter::<*const V8ProfilerAgentImpl_ProfileDescriptor>::new_T_56(
+                            vector_ProfileDescriptor::begin(&raw mut (*this).m_startedProfiles)
+                                .__Cr_op_add_isize_const_972f5(i as isize),
                         ),
                     );
                     break;
@@ -476,14 +461,14 @@ impl V8ProfilerAgentImpl {
             return;
         }
         {
-            rt::temp!(t_1, optional_String16);
+            rt::temp!(t_1, __Cr_optional_695cf<String16, __optional_move_base_String16_0>);
             Frontend::consoleProfileFinished(
                 &raw mut (*this).m_frontend,
                 id,
                 unique_ptr_Location::new(&raw mut location),
                 unique_ptr_Profile::new(&raw mut profile),
                 {
-                    optional_String16::__Cr_ctor_String16_ref_0_String16_ref_389_92b0b(t_1.p(), resolvedTitle);
+                    __Cr_optional_695cf::<String16, __optional_move_base_String16_0>::__Cr_ctor_String16_ref_0_String16_ref_389_92b0b(t_1.p(), resolvedTitle);
                     t_1.live()
                 },
             );
@@ -524,7 +509,7 @@ impl V8ProfilerAgentImpl {
                 .0 as *mut unique_ptr_Profile;
                 i = i.wrapping_sub(1);
             }
-            vector_ProfileDescriptor::clear(&raw mut (*this).m_startedProfiles);
+            vector_ProfileDescriptor::__Cr_clear_f4842(&raw mut (*this).m_startedProfiles);
             {
                 rt::temp!(t_1, DispatchResponse);
                 Self::stop(t_1.p(), this, std::ptr::null_mut::<unique_ptr_Profile>());
@@ -558,7 +543,7 @@ impl V8ProfilerAgentImpl {
                 string::ctor_0(
                     t_1.p(),
                     c"Cannot change sampling interval when profiling.".as_ptr(),
-                    rt::zeroed!(allocator_i8),
+                    rt::zeroed!(allocator<i8>),
                 );
                 DispatchResponse::ServerError(ret, t_1.live());
             }
@@ -567,7 +552,7 @@ impl V8ProfilerAgentImpl {
         if interval <= 0 {
             {
                 rt::temp!(t_2, string);
-                string::ctor_0(t_2.p(), c"Invalid sampling interval".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_2.p(), c"Invalid sampling interval".as_ptr(), rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_2.live());
             }
             return;
@@ -666,9 +651,9 @@ impl V8ProfilerAgentImpl {
                     Self::startPreciseCoverage(
                         t_8.p(),
                         this,
-                        optional_bool::__Cr_new_bool_ref_0_bool_ref_389_2c49b(callCount),
-                        optional_bool::__Cr_new_bool_ref_0_bool_ref_389_2c49b(detailed),
-                        optional_bool::__Cr_new_bool_ref_0_bool_ref_389_2c49b(updatesAllowed),
+                        __Cr_optional_15d95::<bool>::__Cr_new_T_389_124fd(callCount),
+                        __Cr_optional_15d95::<bool>::__Cr_new_T_389_124fd(detailed),
+                        __Cr_optional_15d95::<bool>::__Cr_new_T_389_124fd(updatesAllowed),
                         &raw mut timestamp,
                     );
                     t_8.live();
@@ -685,7 +670,7 @@ impl V8ProfilerAgentImpl {
         if !(*this).m_enabled {
             {
                 rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), c"Profiler is not enabled".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_1.p(), c"Profiler is not enabled".as_ptr(), rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_1.live());
             }
             return;
@@ -718,7 +703,7 @@ impl V8ProfilerAgentImpl {
         if !(*this).m_recordingCPUProfile {
             {
                 rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), c"No recording profiles found".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_1.p(), c"No recording profiles found".as_ptr(), rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_1.live());
             }
             return;
@@ -728,11 +713,11 @@ impl V8ProfilerAgentImpl {
             Self::stopProfiling(this, &raw const (*this).m_frontendInitiatedProfileId, !profile.is_null());
         let _cpuProfile = rt::guard(&raw mut cpuProfile);
         if !profile.is_null() {
-            unique_ptr_Profile::op_assign(profile, &raw mut cpuProfile);
+            unique_ptr_Profile::op_assign_unique_ptr_Profile_ref(profile, &raw mut cpuProfile);
             if !(*profile).to_bool() {
                 {
                     rt::temp!(t_2, string);
-                    string::ctor_0(t_2.p(), c"Profile is not found".as_ptr(), rt::zeroed!(allocator_i8));
+                    string::ctor_0(t_2.p(), c"Profile is not found".as_ptr(), rt::zeroed!(allocator<i8>));
                     DispatchResponse::ServerError(ret, t_2.live());
                 }
                 return;
@@ -763,24 +748,24 @@ impl V8ProfilerAgentImpl {
     pub unsafe fn startPreciseCoverage(
         ret: *mut DispatchResponse,
         this: *mut Self,
-        callCount: optional_bool,
-        detailed: optional_bool,
-        allowTriggeredUpdates: optional_bool,
+        callCount: __Cr_optional_15d95<bool>,
+        detailed: __Cr_optional_15d95<bool>,
+        allowTriggeredUpdates: __Cr_optional_15d95<bool>,
         out_timestamp: *mut f64,
     ) {
         if !(*this).m_enabled {
             {
                 rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), c"Profiler is not enabled".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_1.p(), c"Profiler is not enabled".as_ptr(), rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_1.live());
             }
             return;
         }
         *out_timestamp = TimeDelta::InSecondsF(&TimeTicks::Now().base.since_origin());
-        let callCountValue = optional_bool::value_or_bool_const(&raw const callCount, &mut false);
-        let detailedValue = optional_bool::value_or_bool_const(&raw const detailed, &mut false);
+        let callCountValue = __Cr_optional_15d95::<bool>::value_or_const(&raw const callCount, &mut false);
+        let detailedValue = __Cr_optional_15d95::<bool>::value_or_const(&raw const detailed, &mut false);
         let allowTriggeredUpdatesValue =
-            optional_bool::value_or_bool_const(&raw const allowTriggeredUpdates, &mut false);
+            __Cr_optional_15d95::<bool>::value_or_const(&raw const allowTriggeredUpdates, &mut false);
         {
             rt::temp!(t_2, String16);
             DictionaryValue::setBoolean(
@@ -844,7 +829,7 @@ impl V8ProfilerAgentImpl {
         if !(*this).m_enabled {
             {
                 rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), c"Profiler is not enabled".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_1.p(), c"Profiler is not enabled".as_ptr(), rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_1.live());
             }
             return;
@@ -888,9 +873,9 @@ impl V8ProfilerAgentImpl {
 }
 
 pub unsafe fn createCoverageRange(start: i32, end: i32, count: i32) -> unique_ptr_CoverageRange {
-    CoverageRange_CoverageRangeBuilder_14::build(CoverageRange_CoverageRangeBuilder_6::setCount(
-        CoverageRange_CoverageRangeBuilder_2::setEndOffset(
-            CoverageRange_CoverageRangeBuilder_0::setStartOffset(&mut rt::scoped(CoverageRange::create()).0, start),
+    CoverageRange_CoverageRangeBuilder::<14>::build(CoverageRange_CoverageRangeBuilder::<6>::setCount(
+        CoverageRange_CoverageRangeBuilder::<2>::setEndOffset(
+            CoverageRange_CoverageRangeBuilder::<0>::setStartOffset(&mut rt::scoped(CoverageRange::create()).0, start),
             end,
         ),
         count,
@@ -903,7 +888,7 @@ pub unsafe fn coverageToProtocol(
     coverage: *const Coverage,
     out_result: *mut unique_ptr_vector_unique_ptr_ScriptCoverage,
 ) {
-    let mut result = make_unique_06bc();
+    let mut result = make_unique_T_712::<vector_unique_ptr_ScriptCoverage>(vector_unique_ptr_ScriptCoverage::new());
     let _result = rt::guard(&raw mut result);
     let isolate = V8InspectorImpl::isolate(inspector);
     let mut i: usize = 0;
@@ -912,17 +897,19 @@ pub unsafe fn coverageToProtocol(
             let mut script_data = Coverage::GetScriptData(coverage, i);
             let _script_data = rt::guard(&raw mut script_data);
             let script = Coverage_ScriptData::GetScript(&raw const script_data);
-            let mut functions = make_unique_64bf();
+            let mut functions =
+                make_unique_T_712::<vector_unique_ptr_FunctionCoverage>(vector_unique_ptr_FunctionCoverage::new());
             let _functions = rt::guard(&raw mut functions);
             let mut j: usize = 0;
             while j < Coverage_ScriptData::FunctionCount(&raw const script_data) {
                 {
                     let mut function_data = Coverage_ScriptData::GetFunctionData(&raw const script_data, j);
                     let _function_data = rt::guard(&raw mut function_data);
-                    let mut ranges = make_unique_712d();
+                    let mut ranges =
+                        make_unique_T_712::<vector_unique_ptr_CoverageRange>(vector_unique_ptr_CoverageRange::new());
                     let _ranges = rt::guard(&raw mut ranges);
                     // Add function range.
-                    vector_unique_ptr_CoverageRange::emplace_back_unique_ptr_CoverageRange(
+                    vector_unique_ptr_CoverageRange::__Cr_emplace_back_T_1088_e9251(
                         ranges.op_arrow(),
                         &mut rt::scoped(createCoverageRange(
                             Coverage_FunctionData::StartOffset(&raw const function_data),
@@ -937,7 +924,7 @@ pub unsafe fn coverageToProtocol(
                         {
                             let mut block_data = Coverage_FunctionData::GetBlockData(&raw const function_data, k);
                             let _block_data = rt::guard(&raw mut block_data);
-                            vector_unique_ptr_CoverageRange::emplace_back_unique_ptr_CoverageRange(
+                            vector_unique_ptr_CoverageRange::__Cr_emplace_back_T_1088_e9251(
                                 ranges.op_arrow(),
                                 &mut rt::scoped(createCoverageRange(
                                     Coverage_BlockData::StartOffset(&raw const block_data),
@@ -950,33 +937,30 @@ pub unsafe fn coverageToProtocol(
                         k = k.wrapping_add(1);
                     }
                     {
-                        rt::temp!(t_2, FunctionCoverage_FunctionCoverageBuilder_0);
+                        rt::temp!(t_2, FunctionCoverage_FunctionCoverageBuilder<0>);
                         rt::temp!(t_1, String16);
                         rt::temp!(t_3, unique_ptr_FunctionCoverage);
-                        vector_unique_ptr_FunctionCoverage::emplace_back_unique_ptr_FunctionCoverage(
-                            functions.op_arrow(),
-                            {
-                                *t_2.p() = FunctionCoverage::create();
-                                *t_3.p() = FunctionCoverage_FunctionCoverageBuilder_14::build(
-                                    FunctionCoverage_FunctionCoverageBuilder_6::setIsBlockCoverage(
-                                        FunctionCoverage_FunctionCoverageBuilder_2::setRanges(
-                                            FunctionCoverage_FunctionCoverageBuilder_0::setFunctionName(t_2.live(), {
-                                                toProtocolString(
-                                                    t_1.p(),
-                                                    isolate,
-                                                    Coverage_FunctionData::Name(&raw const function_data)
-                                                        .FromMaybe_String_(Local_String_::new()),
-                                                );
-                                                t_1.live()
-                                            }),
-                                            unique_ptr_vector_unique_ptr_CoverageRange::new(&raw mut ranges),
-                                        ),
-                                        Coverage_FunctionData::HasBlockCoverage(&raw const function_data),
+                        vector_unique_ptr_FunctionCoverage::__Cr_emplace_back_T_1088_e9251(functions.op_arrow(), {
+                            *t_2.p() = FunctionCoverage::create();
+                            *t_3.p() = FunctionCoverage_FunctionCoverageBuilder::<14>::build(
+                                FunctionCoverage_FunctionCoverageBuilder::<6>::setIsBlockCoverage(
+                                    FunctionCoverage_FunctionCoverageBuilder::<2>::setRanges(
+                                        FunctionCoverage_FunctionCoverageBuilder::<0>::setFunctionName(t_2.live(), {
+                                            toProtocolString(
+                                                t_1.p(),
+                                                isolate,
+                                                Coverage_FunctionData::Name(&raw const function_data)
+                                                    .FromMaybe(Local::<String_>::new()),
+                                            );
+                                            t_1.live()
+                                        }),
+                                        unique_ptr_vector_unique_ptr_CoverageRange::new(&raw mut ranges),
                                     ),
-                                );
-                                t_3.live()
-                            },
-                        );
+                                    Coverage_FunctionData::HasBlockCoverage(&raw const function_data),
+                                ),
+                            );
+                            t_3.live()
+                        });
                     }
                 }
                 j = j.wrapping_add(1);
@@ -984,21 +968,21 @@ pub unsafe fn coverageToProtocol(
             rt::local!(url, String16);
             String16::ctor(url);
             let _url = rt::guard(url);
-            let mut name = Local_String_::new();
-            if MaybeLocal_String_::ToLocal_String_(
-                &Script::SourceURL(v8_Local_Script_dacc5::op_arrow(&raw const script)),
+            let mut name = Local::<String_>::new();
+            if MaybeLocal::<String_>::v8_ToLocal_T_const_756_2b9e9(
+                &Script::SourceURL(Local::<Script>::op_arrow(&raw const script)),
                 &raw mut name,
-            ) && String_::Length(Local_String_::op_arrow(&raw const name)) != 0
+            ) && String_::Length(Local::<String_>::op_arrow(&raw const name)) != 0
             {
                 {
                     rt::temp!(t_4, String16);
                     toProtocolString(t_4.p(), isolate, name);
                     String16::v8_inspector_op_assign_String16_ref_3cee2(url, t_4.live());
                 }
-            } else if MaybeLocal_String_::ToLocal_String_(
-                &Script::Name(v8_Local_Script_dacc5::op_arrow(&raw const script)),
+            } else if MaybeLocal::<String_>::v8_ToLocal_T_const_756_2b9e9(
+                &Script::Name(Local::<Script>::op_arrow(&raw const script)),
                 &raw mut name,
-            ) && String_::Length(Local_String_::op_arrow(&raw const name)) != 0
+            ) && String_::Length(Local::<String_>::op_arrow(&raw const name)) != 0
             {
                 {
                     rt::temp!(t_5, String16);
@@ -1007,18 +991,18 @@ pub unsafe fn coverageToProtocol(
                 }
             }
             {
-                rt::temp!(t_7, ScriptCoverage_ScriptCoverageBuilder_0);
+                rt::temp!(t_7, ScriptCoverage_ScriptCoverageBuilder<0>);
                 rt::temp!(t_6, String16);
                 rt::temp!(t_8, unique_ptr_ScriptCoverage);
-                vector_unique_ptr_ScriptCoverage::emplace_back_unique_ptr_ScriptCoverage(result.op_arrow(), {
+                vector_unique_ptr_ScriptCoverage::__Cr_emplace_back_T_1088_e9251(result.op_arrow(), {
                     *t_7.p() = ScriptCoverage::create();
-                    *t_8.p() = ScriptCoverage_ScriptCoverageBuilder_14::build(
-                        ScriptCoverage_ScriptCoverageBuilder_6::setFunctions(
-                            ScriptCoverage_ScriptCoverageBuilder_2::setUrl(
-                                ScriptCoverage_ScriptCoverageBuilder_0::setScriptId(t_7.live(), {
+                    *t_8.p() = ScriptCoverage_ScriptCoverageBuilder::<14>::build(
+                        ScriptCoverage_ScriptCoverageBuilder::<6>::setFunctions(
+                            ScriptCoverage_ScriptCoverageBuilder::<2>::setUrl(
+                                ScriptCoverage_ScriptCoverageBuilder::<0>::setScriptId(t_7.live(), {
                                     String16::fromInteger(
                                         t_6.p(),
-                                        Script::Id(v8_Local_Script_dacc5::op_arrow(&raw const script)),
+                                        Script::Id(Local::<Script>::op_arrow(&raw const script)),
                                     );
                                     t_6.live()
                                 }),
@@ -1033,7 +1017,10 @@ pub unsafe fn coverageToProtocol(
         }
         i = i.wrapping_add(1);
     }
-    unique_ptr_vector_unique_ptr_ScriptCoverage::op_assign(out_result, &raw mut result);
+    unique_ptr_vector_unique_ptr_ScriptCoverage::op_assign_unique_ptr_vector_unique_ptr_ScriptCoverage_ref(
+        out_result,
+        &raw mut result,
+    );
     DispatchResponse::Success(ret);
 }
 
@@ -1057,7 +1044,7 @@ impl V8ProfilerAgentImpl {
         } {
             {
                 rt::temp!(t_2, string);
-                string::ctor_0(t_2.p(), c"Precise coverage has not been started.".as_ptr(), rt::zeroed!(allocator_i8));
+                string::ctor_0(t_2.p(), c"Precise coverage has not been started.".as_ptr(), rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_2.live());
             }
             return;
@@ -1099,7 +1086,7 @@ impl V8ProfilerAgentImpl {
         let _handle_scope = rt::scoped(HandleScope::new((*this).m_isolate));
         let mut coverage = Coverage::CollectPrecise((*this).m_isolate);
         let _coverage = rt::guard(&raw mut coverage);
-        let mut out_result = unique_ptr_vector_unique_ptr_ScriptCoverage::new_96a8();
+        let mut out_result = unique_ptr_vector_unique_ptr_ScriptCoverage::new_157();
         let _out_result = rt::guard(&raw mut out_result);
         {
             rt::temp!(t_3, DispatchResponse);
@@ -1161,7 +1148,7 @@ impl V8ProfilerAgentImpl {
             kLeafNodeLineNumbers,
             CpuProfilingOptions::kNoSampleLimit,
             0,
-            MaybeLocal_Context::new(),
+            MaybeLocal::<Context>::new(),
             cpu_profile_source::kInspector,
         );
         let _options = rt::guard(options);
@@ -1174,7 +1161,7 @@ impl V8ProfilerAgentImpl {
                     CpuProfilingOptions::ctor(t_2.p(), options);
                     t_2.live()
                 },
-                unique_ptr_DiscardedSamplesDelegate::new_a231(std::ptr::null_mut::<rt::c_void>()),
+                unique_ptr_DiscardedSamplesDelegate::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
             );
         }
     }
@@ -1182,11 +1169,11 @@ impl V8ProfilerAgentImpl {
     pub unsafe fn stopProfiling(this: *mut Self, title: *const String16, serialize: bool) -> unique_ptr_Profile {
         let _handleScope = rt::scoped(HandleScope::new((*this).m_isolate));
         let profile = CpuProfiler::StopProfiling((*this).m_profiler, toV8String((*this).m_isolate, title));
-        let mut result = unique_ptr_Profile::new_default_delete_Profile_0();
+        let mut result = unique_ptr_Profile::new_157();
         let _result = rt::guard(&raw mut result);
         if !profile.is_null() {
             if serialize {
-                unique_ptr_Profile::op_assign(
+                unique_ptr_Profile::op_assign_unique_ptr_Profile_ref(
                     &raw mut result,
                     &mut rt::scoped(createCPUProfile(V8InspectorSessionImpl::inspector((*this).m_session), profile)).0,
                 );
@@ -1198,7 +1185,7 @@ impl V8ProfilerAgentImpl {
             CpuProfiler::Dispose((*this).m_profiler);
             (*this).m_profiler = std::ptr::null_mut::<CpuProfiler>();
         }
-        _result.forget();
+        core::mem::forget(_result);
         result
     }
 }

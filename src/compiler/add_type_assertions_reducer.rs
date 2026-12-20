@@ -4,6 +4,7 @@
 //
 // From src/compiler/add-type-assertions-reducer.cc
 
+use crate::lib::__vector::vector::__Cr_vector_Node_ptr_6063a;
 use crate::src::compiler::js_graph::JSGraph;
 use crate::src::compiler::machine_graph::MachineGraph;
 use crate::src::compiler::node::Node;
@@ -14,9 +15,8 @@ use crate::src::compiler::schedule::{BasicBlock, Schedule};
 use crate::src::compiler::simplified_operator::SimplifiedOperatorBuilder;
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::turbofan_types::Type;
-use crate::src::copies::lib::__vector::vector::__Cr_vector_Node_ptr_6063a;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::internal_ZoneVector_BasicBlock_ptr_6b328;
+use crate::src::zone::zone_containers::ZoneVector;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -30,11 +30,10 @@ pub struct AddTypeAssertionsImpl {
 
 impl AddTypeAssertionsImpl {
     pub unsafe fn Run(this: *mut Self) {
-        let range_1: *mut internal_ZoneVector_BasicBlock_ptr_6b328 = Schedule::rpo_order((*this).schedule);
-        for block in rt::values(
-            internal_ZoneVector_BasicBlock_ptr_6b328::begin(range_1),
-            internal_ZoneVector_BasicBlock_ptr_6b328::end(range_1),
-        ) {
+        let range_1 = Schedule::rpo_order((*this).schedule);
+        for block in
+            rt::values(ZoneVector::<*mut BasicBlock>::begin(range_1), ZoneVector::<*mut BasicBlock>::end(range_1))
+        {
             Self::ProcessBlock(this, block);
         }
     }
@@ -46,9 +45,8 @@ impl AddTypeAssertionsImpl {
         // right now, this doesn't quite seem worth the effort.
         let mut pending = __Cr_vector_Node_ptr_6063a::new();
         let _pending = rt::guard(&raw mut pending);
-        let mut inside_of_region: bool = false;
-        let range_1: *mut BasicBlock = block;
-        for node in rt::values(BasicBlock::begin(range_1), BasicBlock::end(range_1)) {
+        let mut inside_of_region = false;
+        for node in rt::values(BasicBlock::begin(block), BasicBlock::end(block)) {
             if Node::opcode(node) == IrOpcode::kBeginRegion {
                 inside_of_region = true;
             } else if inside_of_region {
@@ -64,7 +62,7 @@ impl AddTypeAssertionsImpl {
                 ) {
                     Self::InsertAssertion(this, pending_node, node);
                 }
-                __Cr_vector_Node_ptr_6063a::clear(&raw mut pending);
+                __Cr_vector_Node_ptr_6063a::__Cr_clear_b473f(&raw mut pending);
             }
             if Node::opcode(node) == IrOpcode::kAssertType
                 || Node::opcode(node) == IrOpcode::kAllocate
@@ -78,7 +76,7 @@ impl AddTypeAssertionsImpl {
             }
             let type_ = NodeProperties::GetType(node);
             if Type::CanBeAsserted(&raw const type_) {
-                __Cr_vector_Node_ptr_6063a::__Cr_push_back_Node_ptr_ref_92d29(&raw mut pending, &raw const node);
+                __Cr_vector_Node_ptr_6063a::__Cr_push_back_T_7444b(&raw mut pending, node);
             }
         }
     }

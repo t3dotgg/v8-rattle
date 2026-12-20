@@ -6,22 +6,19 @@
 
 use crate::include::v8_callbacks::AccessType;
 use crate::include::v8_context::{Context, Context_Scope, ExtensionConfiguration};
+use crate::include::v8_data::Data;
 use crate::include::v8_exception::TryCatch;
 use crate::include::v8_external::External;
 use crate::include::v8_fast_api_calls::CFunction;
 use crate::include::v8_function::Function;
-use crate::include::v8_function_callback::{FunctionCallbackInfo_Value, PropertyCallbackInfo_Value, ReturnValue_Value};
+use crate::include::v8_function_callback::{FunctionCallbackInfo, PropertyCallbackInfo, ReturnValue};
 use crate::include::v8_isolate::{Isolate, Isolate_DisallowJavascriptExecutionScope};
-use crate::include::v8_local_handle::{
-    Local_Context, Local_Data, Local_External, Local_Function, Local_FunctionTemplate, Local_Name, Local_Object,
-    Local_ObjectTemplate, Local_Signature, Local_Value, MaybeLocal_Context, MaybeLocal_Function, MaybeLocal_Object,
-    MaybeLocal_ObjectTemplate, MaybeLocal_Value, v8_Local_Script_c65f6, v8_MaybeLocal_Script_d6e5f,
-};
-use crate::include::v8_maybe::{Maybe_bool, Maybe_i32};
+use crate::include::v8_local_handle::{Local, MaybeLocal};
+use crate::include::v8_maybe::Maybe;
 use crate::include::v8_message::ScriptOrigin;
 use crate::include::v8_microtask_queue::MicrotaskQueue;
 use crate::include::v8_object::{DontEnum, None_, Object, PropertyDescriptor, side_effect_type};
-use crate::include::v8_primitive::{Null, String_, Symbol, new_string_type};
+use crate::include::v8_primitive::{Name, Null, Primitive, String_, Symbol, new_string_type};
 use crate::include::v8_script::Script;
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
@@ -31,27 +28,24 @@ use crate::include::v8_template::{
     ObjectTemplate, Signature, Template, constructor_behavior, intercepted, property_handler_flags,
 };
 use crate::include::v8_value::Value;
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::src::flags::flags::{FlagValue_bool, v8_flags};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_14c8_712_d14c8, __Cr_make_unique_309c_712_6309c, __Cr_make_unique_3549_712_f3549,
-    __Cr_make_unique_5d04_712_45d04, __Cr_make_unique_8930_712_88930, __Cr_make_unique_c7e7_712_9c7e7,
-    __Cr_make_unique_f76b_712_cf76b, __Cr_unique_ptr_00c9_800c9, __Cr_unique_ptr_b75f_db75f,
-    __Cr_unique_ptr_e316_8e316, make_unique_28cf, make_unique_37a8, make_unique_5329, make_unique_5cbe,
-    make_unique_6a8c, make_unique_7b04, make_unique_8415, make_unique_cf55, make_unique_d311, make_unique_effb,
-    make_unique_f9e4, unique_ptr_10a4, unique_ptr_16b1, unique_ptr_17a2, unique_ptr_2529, unique_ptr_2862,
-    unique_ptr_30c3, unique_ptr_4417, unique_ptr_592b, unique_ptr_763d, unique_ptr_82a9, unique_ptr_82ad,
-    unique_ptr_87ee, unique_ptr_a2a3, unique_ptr_b3b8, unique_ptr_ea5a,
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_00c9_800c9, __Cr_unique_ptr_30c3_d30c3, __Cr_unique_ptr_b75f_db75f, __Cr_unique_ptr_e316_8e316,
+    make_unique_T_712, unique_ptr_10a4, unique_ptr_16b1, unique_ptr_17a2, unique_ptr_2529, unique_ptr_2862,
+    unique_ptr_4417, unique_ptr_592b, unique_ptr_763d, unique_ptr_82a9, unique_ptr_82ad, unique_ptr_87ee,
+    unique_ptr_a2a3, unique_ptr_b3b8, unique_ptr_ea5a,
 };
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::string::string;
+use crate::lib::string_view::basic_string_view;
+use crate::src::flags::flags::{FlagValue, v8_flags};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::CmpHelperLT_i32_i32;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_TestWithContext, GetTypeId_TryGetWithNoSideEffectsTest, SuiteApiResolver_TestWithContext,
-    SuiteApiResolver_TryGetWithNoSideEffectsTest, internal_GetTypeId_TestWithIsolate_417_8eb79,
-    internal_SuiteApiResolver_TestWithIsolate_cab0e,
+    GetTypeId_TestWithContext, GetTypeId_TryGetWithNoSideEffectsTest, internal_GetTypeId_TestWithIsolate_417_8eb79,
 };
-use crate::test_::unittests::test_utils::{TestWithContext, v8_TestWithIsolate};
+use crate::test_::unittests::test_utils::{
+    WithContextMixin, WithDefaultPlatformMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
+};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -61,20 +55,20 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, SuiteApiResolver_TestWithContext, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
-pub unsafe fn accessor_name_getter_callback_plain(p0: usize, p1: *const PropertyCallbackInfo_Value) {
+pub unsafe fn accessor_name_getter_callback_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
     accessor_name_getter_callback(rt::same_bytes(p0), p1)
 }
 
-pub unsafe fn accessor_name_getter_callback(p1: Local_Name, p2: *const PropertyCallbackInfo_Value) {}
+pub unsafe fn accessor_name_getter_callback(p1: Local<Name>, p2: *const PropertyCallbackInfo<Value>) {}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ObjectTest_SetAccessorWhenUnconfigurablePropAlreadyDefined_Test {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -111,7 +105,9 @@ pub static ObjectTest_SetAccessorWhenUnconfigurablePropAlreadyDefined_Test_VTABL
 impl ObjectTest_SetAccessorWhenUnconfigurablePropAlreadyDefined_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const ObjectTest_SetAccessorWhenUnconfigurablePropAlreadyDefined_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -119,12 +115,22 @@ impl ObjectTest_SetAccessorWhenUnconfigurablePropAlreadyDefined_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(try_catch, TryCatch);
-        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        TryCatch::ctor(
+            try_catch,
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+        );
         let _try_catch = rt::guard(try_catch);
-        let global =
-            Context::Global(Local_Context::op_arrow(&TestWithContext::context(this as *const TestWithContext)));
-        let property_name = String_::NewFromUtf8Literal_4(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+        let global = Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<
+            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        >::context::<WithDefaultPlatformMixin<Test>>(
+            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        )));
+        let property_name = String_::NewFromUtf8Literal_i8_array_ref::<4, 4>(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             c"foo".as_ptr() as *const [i8; 4],
             new_string_type::kNormal,
         );
@@ -132,26 +138,30 @@ impl ObjectTest_SetAccessorWhenUnconfigurablePropAlreadyDefined_Test {
         PropertyDescriptor::ctor(prop_desc);
         let _prop_desc = rt::guard(prop_desc);
         PropertyDescriptor::set_configurable(prop_desc, false);
-        Maybe_bool::ToChecked(&Object::DefineProperty(
-            Local_Object::op_arrow(&raw const global),
-            TestWithContext::context(this as *const TestWithContext),
-            Local_Name::new_String_(property_name),
+        Maybe::<bool>::v8_ToChecked_const_dd023(&Object::DefineProperty(
+            Local::<Object>::op_arrow(&raw const global),
+            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            Local::<Name>::new_T_373::<String_>(property_name),
             prop_desc,
         ));
         let result = Object::SetNativeDataProperty(
-            Local_Object::op_arrow(&raw const global),
-            TestWithContext::context(this as *const TestWithContext),
-            Local_Name::new_String_(property_name),
+            Local::<Object>::op_arrow(&raw const global),
+            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            Local::<Name>::new_T_373::<String_>(property_name),
             Some(accessor_name_getter_callback_plain),
             None,
-            Local_Data::new(),
+            Local::<Data>::new(),
             None_,
             side_effect_type::kHasSideEffect,
             side_effect_type::kHasSideEffect,
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(result.IsJust()),
+                assertion_result: AssertionResult::new_bool_0(result.v8_IsJust_const_90e4f()),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -165,9 +175,10 @@ impl ObjectTest_SetAccessorWhenUnconfigurablePropAlreadyDefined_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                             __size_: 46,
+                            _of: std::marker::PhantomData,
                         },
                         36,
                         string::to_string_view({
@@ -188,7 +199,9 @@ impl ObjectTest_SetAccessorWhenUnconfigurablePropAlreadyDefined_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Maybe_bool::FromJust_const(&raw const result)),
+                assertion_result: AssertionResult::new_bool_0(Maybe::<bool>::v8_FromJust_const_fc48b(
+                    &raw const result,
+                )),
                 expected_result: false,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -202,9 +215,10 @@ impl ObjectTest_SetAccessorWhenUnconfigurablePropAlreadyDefined_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                             __size_: 46,
+                            _of: std::marker::PhantomData,
                         },
                         37,
                         string::to_string_view({
@@ -239,9 +253,10 @@ impl ObjectTest_SetAccessorWhenUnconfigurablePropAlreadyDefined_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                             __size_: 46,
+                            _of: std::marker::PhantomData,
                         },
                         38,
                         string::to_string_view({
@@ -272,7 +287,7 @@ pub unsafe fn start_ObjectTest_SetAccessorWhenUnconfigurablePropAlreadyDefined_T
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_10a4);
-        string::ctor_0(t_1.p(), c"ObjectTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ObjectTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SetAccessorWhenUnconfigurablePropAlreadyDefined".as_ptr(),
@@ -285,7 +300,7 @@ pub unsafe fn start_ObjectTest_SetAccessorWhenUnconfigurablePropAlreadyDefined_T
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -294,16 +309,20 @@ pub unsafe fn start_ObjectTest_SetAccessorWhenUnconfigurablePropAlreadyDefined_T
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                 24,
             ),
-            SuiteApiResolver_TestWithContext::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                 24,
             ),
             unique_ptr_10a4::release({
-                *t_4.p() = __Cr_make_unique_c7e7_712_9c7e7();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<ObjectTest_SetAccessorWhenUnconfigurablePropAlreadyDefined_Test>,
+                >(TestFactoryImpl::<
+                    ObjectTest_SetAccessorWhenUnconfigurablePropAlreadyDefined_Test,
+                >::internal_new_b4b2a());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -312,7 +331,11 @@ pub unsafe fn start_ObjectTest_SetAccessorWhenUnconfigurablePropAlreadyDefined_T
 
 impl ObjectTest_SetAccessorWhenUnconfigurablePropAlreadyDefined_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }
 
 // This tag value has been picked arbitrarily between 0 and
@@ -322,7 +345,7 @@ pub const kContextTag: u16 = 25;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LapContextTest_CurrentContextInLazyAccessorOnPrototype_Test {
-    pub base: v8_TestWithIsolate,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
 }
 
 #[repr(C)]
@@ -359,7 +382,9 @@ pub static LapContextTest_CurrentContextInLazyAccessorOnPrototype_Test_VTABLE: r
 impl LapContextTest_CurrentContextInLazyAccessorOnPrototype_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const LapContextTest_CurrentContextInLazyAccessorOnPrototype_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -369,30 +394,36 @@ impl LapContextTest_CurrentContextInLazyAccessorOnPrototype_Test {
         // object is created in |prototype_context|, and the property is accessed
         // from |caller_context|.
         let receiver_context = Context::New(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
         let mut prototype_context = Context::New(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
         let caller_context = Context::New(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -400,10 +431,12 @@ impl LapContextTest_CurrentContextInLazyAccessorOnPrototype_Test {
         );
         *LapContextTest_CurrentContextInLazyAccessorOnPrototype_Test_TestBody_call_count.p() = 0;
         let function_template = FunctionTemplate::New(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             None,
-            Local_Data::new(),
-            Local_Signature::new(),
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
             0,
             constructor_behavior::kAllow,
             side_effect_type::kHasSideEffect,
@@ -412,20 +445,30 @@ impl LapContextTest_CurrentContextInLazyAccessorOnPrototype_Test {
             0,
             0,
         );
-        let signature =
-            Signature::New(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate), function_template);
-        let property_key = String_::NewFromUtf8Literal_9(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+        let signature = Signature::New(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+            function_template,
+        );
+        let property_key = String_::NewFromUtf8Literal_i8_array_ref::<9, 9>(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             c"property".as_ptr() as *const [i8; 9],
             new_string_type::kNormal,
         );
         let get_or_set = FunctionTemplate::New(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             LapContextTest_CurrentContextInLazyAccessorOnPrototype_Test_TestBody_Lambda::to_fn(
                 &LapContextTest_CurrentContextInLazyAccessorOnPrototype_Test_TestBody_Lambda { _empty: 0 },
             ),
-            Local_Data::new_External(External::New(
-                v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            Local::<Data>::new_T_373::<External>(External::New(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
                 &raw mut prototype_context as *mut rt::c_void,
                 kContextTag,
             )),
@@ -439,54 +482,58 @@ impl LapContextTest_CurrentContextInLazyAccessorOnPrototype_Test {
             0,
         );
         Template::SetAccessorProperty(
-            Local_ObjectTemplate::op_arrow(&FunctionTemplate::PrototypeTemplate(Local_FunctionTemplate::op_arrow(
-                &raw const function_template,
-            ))) as *mut Template,
-            Local_Name::new_String_(property_key),
+            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::PrototypeTemplate(
+                Local::<FunctionTemplate>::op_arrow(&raw const function_template),
+            )) as *mut Template,
+            Local::<Name>::new_T_373::<String_>(property_key),
             get_or_set,
             get_or_set,
             None_,
         );
         // |object| is created in |receiver_context|, and |prototype| is created
         // in |prototype_context|.  And then, object.__proto__ = prototype.
-        let interface_for_receiver = MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
-            Local_FunctionTemplate::op_arrow(&raw const function_template),
+        let interface_for_receiver = MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
+            Local::<FunctionTemplate>::op_arrow(&raw const function_template),
             receiver_context,
         ));
-        let interface_for_prototype = MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
-            Local_FunctionTemplate::op_arrow(&raw const function_template),
+        let interface_for_prototype = MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
+            Local::<FunctionTemplate>::op_arrow(&raw const function_template),
             prototype_context,
         ));
-        let prototype_key = String_::NewFromUtf8Literal_10(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+        let prototype_key = String_::NewFromUtf8Literal_i8_array_ref::<10, 10>(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             c"prototype".as_ptr() as *const [i8; 10],
             new_string_type::kNormal,
         );
-        let prototype: Local_Object = MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-            Local_Function::op_arrow(&raw const interface_for_prototype) as *mut Object,
+        let prototype = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
+            Local::<Function>::op_arrow(&raw const interface_for_prototype) as *mut Object,
             caller_context,
-            Local_Value::new_String_(prototype_key),
+            Local::<Value>::new_T_373::<String_>(prototype_key),
         ))
-        .As_Object();
-        let object = MaybeLocal_Object::ToLocalChecked(&mut Function::NewInstance(
-            Local_Function::op_arrow(&raw const interface_for_receiver),
+        .v8_As_const_432_fa655::<Object>();
+        let object = MaybeLocal::<Object>::ToLocalChecked(&mut Function::NewInstance(
+            Local::<Function>::op_arrow(&raw const interface_for_receiver),
             receiver_context,
         ));
-        Maybe_bool::ToChecked(&Object::SetPrototype(
-            Local_Object::op_arrow(&raw const object),
+        Maybe::<bool>::v8_ToChecked_const_dd023(&Object::SetPrototype(
+            Local::<Object>::op_arrow(&raw const object),
             caller_context,
-            Local_Value::new_Object(prototype),
+            Local::<Value>::new_T_373::<Object>(prototype),
         ));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_Local_Context_Local_Context(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_17f67::<Context, Context>(
                 &raw mut gtest_ar,
                 c"receiver_context".as_ptr(),
                 c"object->GetCreationContext(isolate()).ToLocalChecked()".as_ptr(),
                 &raw const receiver_context,
-                &MaybeLocal_Context::ToLocalChecked(&mut Object::GetCreationContext_Isolate_ptr(
-                    Local_Object::op_arrow(&raw const object),
-                    v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+                &MaybeLocal::<Context>::ToLocalChecked(&mut Object::GetCreationContext_Isolate_ptr(
+                    Local::<Object>::op_arrow(&raw const object),
+                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    ),
                 )),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -509,14 +556,16 @@ impl LapContextTest_CurrentContextInLazyAccessorOnPrototype_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_Local_Context_Local_Context(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_17f67::<Context, Context>(
                 &raw mut gtest_ar,
                 c"prototype_context".as_ptr(),
                 c"prototype->GetCreationContext(isolate()).ToLocalChecked()".as_ptr(),
                 &raw const prototype_context,
-                &MaybeLocal_Context::ToLocalChecked(&mut Object::GetCreationContext_Isolate_ptr(
-                    Local_Object::op_arrow(&raw const prototype),
-                    v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+                &MaybeLocal::<Context>::ToLocalChecked(&mut Object::GetCreationContext_Isolate_ptr(
+                    Local::<Object>::op_arrow(&raw const prototype),
+                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    ),
                 )),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -564,10 +613,10 @@ impl LapContextTest_CurrentContextInLazyAccessorOnPrototype_Test {
                 }
             }
         }
-        MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-            Local_Object::op_arrow(&raw const object),
+        MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
+            Local::<Object>::op_arrow(&raw const object),
             caller_context,
-            Local_Value::new_String_(property_key),
+            Local::<Value>::new_T_373::<String_>(property_key),
         ));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -596,11 +645,15 @@ impl LapContextTest_CurrentContextInLazyAccessorOnPrototype_Test {
                 }
             }
         }
-        Maybe_bool::ToChecked(&Object::Set_Local_Context_Local_Value_Local_Value(
-            Local_Object::op_arrow(&raw const object),
+        Maybe::<bool>::v8_ToChecked_const_dd023(&Object::Set_Local_Context_Local_Value_Local_Value(
+            Local::<Object>::op_arrow(&raw const object),
             caller_context,
-            Local_Value::new_String_(property_key),
-            Local_Value::new_Primitive(Null(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate))),
+            Local::<Value>::new_T_373::<String_>(property_key),
+            Local::<Value>::new_T_373::<Primitive>(Null(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
+            )),
         ));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -630,26 +683,30 @@ impl LapContextTest_CurrentContextInLazyAccessorOnPrototype_Test {
             }
         }
         // Test with a compiled version.
-        let object_key = String_::NewFromUtf8Literal_7(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+        let object_key = String_::NewFromUtf8Literal_i8_array_ref::<7, 7>(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             c"object".as_ptr() as *const [i8; 7],
             new_string_type::kNormal,
         );
-        Maybe_bool::ToChecked(&Object::Set_Local_Context_Local_Value_Local_Value(
-            Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&raw const caller_context))),
+        Maybe::<bool>::v8_ToChecked_const_dd023(&Object::Set_Local_Context_Local_Value_Local_Value(
+            Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&raw const caller_context))),
             caller_context,
-            Local_Value::new_String_(object_key),
-            Local_Value::new_Object(object),
+            Local::<Value>::new_T_373::<String_>(object_key),
+            Local::<Value>::new_T_373::<Object>(object),
         ));
         rt::local!(scope, Context_Scope);
         Context_Scope::ctor(scope, caller_context);
         let _scope = rt::guard(scope);
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
-            v8_Local_Script_c65f6::op_arrow(&v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
+        MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+            Local::<Script>::op_arrow(&MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
                 caller_context,
-                String_::NewFromUtf8Literal_138(
-                    v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+                String_::NewFromUtf8Literal_i8_array_ref::<138, 138>(
+                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    ),
                     LapContextTest_CurrentContextInLazyAccessorOnPrototype_Test_TestBody_script.p(),
                     new_string_type::kNormal,
                 ),
@@ -696,47 +753,27 @@ pub unsafe fn start_LapContextTest_CurrentContextInLazyAccessorOnPrototype_Test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_763d);
-        string::ctor_0(t_1.p(), c"LapContextTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"CurrentContextInLazyAccessorOnPrototype".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    46,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_8eb79(),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
-                c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
-                46,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
-                c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
-                46,
-            ),
-            unique_ptr_763d::release({
-                *t_4.p() = make_unique_28cf();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"LapContextTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"CurrentContextInLazyAccessorOnPrototype".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 46);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(), 46), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(), 46), unique_ptr_763d::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<LapContextTest_CurrentContextInLazyAccessorOnPrototype_Test>>(TestFactoryImpl::<LapContextTest_CurrentContextInLazyAccessorOnPrototype_Test>::internal_new_85207());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl LapContextTest_CurrentContextInLazyAccessorOnPrototype_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
+    }
 }
 
 pub static LapContextTest_CurrentContextInLazyAccessorOnPrototype_Test_TestBody_call_count: rt::Global<i32> =
@@ -750,29 +787,37 @@ pub struct LapContextTest_CurrentContextInLazyAccessorOnPrototype_Test_TestBody_
 
 impl LapContextTest_CurrentContextInLazyAccessorOnPrototype_Test_TestBody_Lambda {
     #[inline]
-    pub unsafe fn __invoke(info: *const FunctionCallbackInfo_Value) { Self::call(std::ptr::null::<Self>(), info); }
+    pub unsafe fn __invoke(info: *const FunctionCallbackInfo<Value>) { Self::call(std::ptr::null::<Self>(), info); }
 
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*const FunctionCallbackInfo_Value)> {
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*const FunctionCallbackInfo<Value>)> {
         Some(Self::__invoke)
     }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, info: *const FunctionCallbackInfo_Value) {
+    pub unsafe fn call(this: *const Self, info: *const FunctionCallbackInfo<Value>) {
         *LapContextTest_CurrentContextInLazyAccessorOnPrototype_Test_TestBody_call_count.p() =
             (*LapContextTest_CurrentContextInLazyAccessorOnPrototype_Test_TestBody_call_count.p()).wrapping_add(1);
         let prototype_context = *(External::Value(
-            Local_External::op_arrow(&FunctionCallbackInfo_Value::DataV2(info).As_External()),
+            Local::<External>::op_arrow(
+                &FunctionCallbackInfo::<Value>::DataV2::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kTargetIndex },
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info)
+                .v8_As_const_432_fa655::<External>(),
+            ),
             kContextTag,
-        ) as *mut Local_Context);
+        ) as *mut Local<Context>);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_Local_Context_Local_Context(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_17f67::<Context, Context>(
                 &raw mut gtest_ar,
                 c"prototype_context".as_ptr(),
                 c"info.GetIsolate()->GetCurrentContext()".as_ptr(),
                 &raw const prototype_context,
-                &Isolate::GetCurrentContext(FunctionCallbackInfo_Value::GetIsolate(info)),
+                &Isolate::GetCurrentContext(FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -800,7 +845,7 @@ pub static LapContextTest_CurrentContextInLazyAccessorOnPrototype_Test_TestBody_
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LapContextTest_CurrentContextInLazyAccessorOnPlatformObject_Test {
-    pub base: v8_TestWithIsolate,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
 }
 
 #[repr(C)]
@@ -837,7 +882,9 @@ pub static LapContextTest_CurrentContextInLazyAccessorOnPlatformObject_Test_VTAB
 impl LapContextTest_CurrentContextInLazyAccessorOnPlatformObject_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const LapContextTest_CurrentContextInLazyAccessorOnPlatformObject_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -845,20 +892,24 @@ impl LapContextTest_CurrentContextInLazyAccessorOnPlatformObject_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut receiver_context = Context::New(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
         let caller_context = Context::New(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -866,10 +917,12 @@ impl LapContextTest_CurrentContextInLazyAccessorOnPlatformObject_Test {
         );
         *LapContextTest_CurrentContextInLazyAccessorOnPlatformObject_Test_TestBody_call_count.p() = 0;
         let function_template = FunctionTemplate::New(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             None,
-            Local_Data::new(),
-            Local_Signature::new(),
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
             0,
             constructor_behavior::kAllow,
             side_effect_type::kHasSideEffect,
@@ -878,20 +931,30 @@ impl LapContextTest_CurrentContextInLazyAccessorOnPlatformObject_Test {
             0,
             0,
         );
-        let signature =
-            Signature::New(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate), function_template);
-        let property_key = String_::NewFromUtf8Literal_9(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+        let signature = Signature::New(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+            function_template,
+        );
+        let property_key = String_::NewFromUtf8Literal_i8_array_ref::<9, 9>(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             c"property".as_ptr() as *const [i8; 9],
             new_string_type::kNormal,
         );
         let get_or_set = FunctionTemplate::New(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             LapContextTest_CurrentContextInLazyAccessorOnPlatformObject_Test_TestBody_Lambda::to_fn(
                 &LapContextTest_CurrentContextInLazyAccessorOnPlatformObject_Test_TestBody_Lambda { _empty: 0 },
             ),
-            Local_Data::new_External(External::New(
-                v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            Local::<Data>::new_T_373::<External>(External::New(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
                 &raw mut receiver_context as *mut rt::c_void,
                 kContextTag,
             )),
@@ -905,20 +968,20 @@ impl LapContextTest_CurrentContextInLazyAccessorOnPlatformObject_Test {
             0,
         );
         Template::SetAccessorProperty(
-            Local_ObjectTemplate::op_arrow(&FunctionTemplate::InstanceTemplate(Local_FunctionTemplate::op_arrow(
+            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(Local::<FunctionTemplate>::op_arrow(
                 &raw const function_template,
             ))) as *mut Template,
-            Local_Name::new_String_(property_key),
+            Local::<Name>::new_T_373::<String_>(property_key),
             get_or_set,
             get_or_set,
             None_,
         );
-        let interface = MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
-            Local_FunctionTemplate::op_arrow(&raw const function_template),
+        let interface = MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
+            Local::<FunctionTemplate>::op_arrow(&raw const function_template),
             receiver_context,
         ));
-        let object = MaybeLocal_Object::ToLocalChecked(&mut Function::NewInstance(
-            Local_Function::op_arrow(&raw const interface),
+        let object = MaybeLocal::<Object>::ToLocalChecked(&mut Function::NewInstance(
+            Local::<Function>::op_arrow(&raw const interface),
             receiver_context,
         ));
         {
@@ -948,10 +1011,10 @@ impl LapContextTest_CurrentContextInLazyAccessorOnPlatformObject_Test {
                 }
             }
         }
-        MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-            Local_Object::op_arrow(&raw const object),
+        MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
+            Local::<Object>::op_arrow(&raw const object),
             caller_context,
-            Local_Value::new_String_(property_key),
+            Local::<Value>::new_T_373::<String_>(property_key),
         ));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -980,11 +1043,15 @@ impl LapContextTest_CurrentContextInLazyAccessorOnPlatformObject_Test {
                 }
             }
         }
-        Maybe_bool::ToChecked(&Object::Set_Local_Context_Local_Value_Local_Value(
-            Local_Object::op_arrow(&raw const object),
+        Maybe::<bool>::v8_ToChecked_const_dd023(&Object::Set_Local_Context_Local_Value_Local_Value(
+            Local::<Object>::op_arrow(&raw const object),
             caller_context,
-            Local_Value::new_String_(property_key),
-            Local_Value::new_Primitive(Null(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate))),
+            Local::<Value>::new_T_373::<String_>(property_key),
+            Local::<Value>::new_T_373::<Primitive>(Null(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
+            )),
         ));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1014,26 +1081,30 @@ impl LapContextTest_CurrentContextInLazyAccessorOnPlatformObject_Test {
             }
         }
         // Test with a compiled version.
-        let object_key = String_::NewFromUtf8Literal_7(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+        let object_key = String_::NewFromUtf8Literal_i8_array_ref::<7, 7>(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             c"object".as_ptr() as *const [i8; 7],
             new_string_type::kNormal,
         );
-        Maybe_bool::ToChecked(&Object::Set_Local_Context_Local_Value_Local_Value(
-            Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&raw const caller_context))),
+        Maybe::<bool>::v8_ToChecked_const_dd023(&Object::Set_Local_Context_Local_Value_Local_Value(
+            Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&raw const caller_context))),
             caller_context,
-            Local_Value::new_String_(object_key),
-            Local_Value::new_Object(object),
+            Local::<Value>::new_T_373::<String_>(object_key),
+            Local::<Value>::new_T_373::<Object>(object),
         ));
         rt::local!(scope, Context_Scope);
         Context_Scope::ctor(scope, caller_context);
         let _scope = rt::guard(scope);
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
-            v8_Local_Script_c65f6::op_arrow(&v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
+        MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+            Local::<Script>::op_arrow(&MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
                 caller_context,
-                String_::NewFromUtf8Literal_137(
-                    v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+                String_::NewFromUtf8Literal_i8_array_ref::<137, 137>(
+                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    ),
                     LapContextTest_CurrentContextInLazyAccessorOnPlatformObject_Test_TestBody_script.p(),
                     new_string_type::kNormal,
                 ),
@@ -1080,47 +1151,27 @@ pub unsafe fn start_LapContextTest_CurrentContextInLazyAccessorOnPlatformObject_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_e316_8e316);
-        string::ctor_0(t_1.p(), c"LapContextTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"CurrentContextInLazyAccessorOnPlatformObject".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    117,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_8eb79(),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
-                c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
-                117,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
-                c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
-                117,
-            ),
-            __Cr_unique_ptr_e316_8e316::release({
-                *t_4.p() = make_unique_7b04();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"LapContextTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"CurrentContextInLazyAccessorOnPlatformObject".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 117);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(), 117), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(), 117), __Cr_unique_ptr_e316_8e316::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<LapContextTest_CurrentContextInLazyAccessorOnPlatformObject_Test>>(TestFactoryImpl::<LapContextTest_CurrentContextInLazyAccessorOnPlatformObject_Test>::internal_new_89cf8());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl LapContextTest_CurrentContextInLazyAccessorOnPlatformObject_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
+    }
 }
 
 pub static LapContextTest_CurrentContextInLazyAccessorOnPlatformObject_Test_TestBody_call_count: rt::Global<i32> =
@@ -1134,29 +1185,37 @@ pub struct LapContextTest_CurrentContextInLazyAccessorOnPlatformObject_Test_Test
 
 impl LapContextTest_CurrentContextInLazyAccessorOnPlatformObject_Test_TestBody_Lambda {
     #[inline]
-    pub unsafe fn __invoke(info: *const FunctionCallbackInfo_Value) { Self::call(std::ptr::null::<Self>(), info); }
+    pub unsafe fn __invoke(info: *const FunctionCallbackInfo<Value>) { Self::call(std::ptr::null::<Self>(), info); }
 
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*const FunctionCallbackInfo_Value)> {
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*const FunctionCallbackInfo<Value>)> {
         Some(Self::__invoke)
     }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, info: *const FunctionCallbackInfo_Value) {
+    pub unsafe fn call(this: *const Self, info: *const FunctionCallbackInfo<Value>) {
         *LapContextTest_CurrentContextInLazyAccessorOnPlatformObject_Test_TestBody_call_count.p() =
             (*LapContextTest_CurrentContextInLazyAccessorOnPlatformObject_Test_TestBody_call_count.p()).wrapping_add(1);
         let receiver_context = *(External::Value(
-            Local_External::op_arrow(&FunctionCallbackInfo_Value::DataV2(info).As_External()),
+            Local::<External>::op_arrow(
+                &FunctionCallbackInfo::<Value>::DataV2::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kTargetIndex },
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info)
+                .v8_As_const_432_fa655::<External>(),
+            ),
             kContextTag,
-        ) as *mut Local_Context);
+        ) as *mut Local<Context>);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_Local_Context_Local_Context(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_17f67::<Context, Context>(
                 &raw mut gtest_ar,
                 c"receiver_context".as_ptr(),
                 c"info.GetIsolate()->GetCurrentContext()".as_ptr(),
                 &raw const receiver_context,
-                &Isolate::GetCurrentContext(FunctionCallbackInfo_Value::GetIsolate(info)),
+                &Isolate::GetCurrentContext(FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1184,7 +1243,7 @@ pub static LapContextTest_CurrentContextInLazyAccessorOnPlatformObject_Test_Test
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LapContextTest_CurrentContextInLazyAccessorOnInterface_Test {
-    pub base: v8_TestWithIsolate,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
 }
 
 #[repr(C)]
@@ -1221,27 +1280,33 @@ pub static LapContextTest_CurrentContextInLazyAccessorOnInterface_Test_VTABLE: r
 impl LapContextTest_CurrentContextInLazyAccessorOnInterface_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const LapContextTest_CurrentContextInLazyAccessorOnInterface_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut interface_context = Context::New(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
         let caller_context = Context::New(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -1249,10 +1314,12 @@ impl LapContextTest_CurrentContextInLazyAccessorOnInterface_Test {
         );
         *LapContextTest_CurrentContextInLazyAccessorOnInterface_Test_TestBody_call_count.p() = 0;
         let function_template = FunctionTemplate::New(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             None,
-            Local_Data::new(),
-            Local_Signature::new(),
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
             0,
             constructor_behavior::kAllow,
             side_effect_type::kHasSideEffect,
@@ -1261,22 +1328,28 @@ impl LapContextTest_CurrentContextInLazyAccessorOnInterface_Test {
             0,
             0,
         );
-        let property_key = String_::NewFromUtf8Literal_9(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+        let property_key = String_::NewFromUtf8Literal_i8_array_ref::<9, 9>(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             c"property".as_ptr() as *const [i8; 9],
             new_string_type::kNormal,
         );
         let get_or_set = FunctionTemplate::New(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             LapContextTest_CurrentContextInLazyAccessorOnInterface_Test_TestBody_Lambda::to_fn(
                 &LapContextTest_CurrentContextInLazyAccessorOnInterface_Test_TestBody_Lambda { _empty: 0 },
             ),
-            Local_Data::new_External(External::New(
-                v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            Local::<Data>::new_T_373::<External>(External::New(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
                 &raw mut interface_context as *mut rt::c_void,
                 kContextTag,
             )),
-            Local_Signature::new(),
+            Local::<Signature>::new(),
             0,
             constructor_behavior::kAllow,
             side_effect_type::kHasSideEffect,
@@ -1286,14 +1359,14 @@ impl LapContextTest_CurrentContextInLazyAccessorOnInterface_Test {
             0,
         );
         Template::SetAccessorProperty(
-            Local_FunctionTemplate::op_arrow(&raw const function_template) as *mut Template,
-            Local_Name::new_String_(property_key),
+            Local::<FunctionTemplate>::op_arrow(&raw const function_template) as *mut Template,
+            Local::<Name>::new_T_373::<String_>(property_key),
             get_or_set,
             get_or_set,
             None_,
         );
-        let interface = MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
-            Local_FunctionTemplate::op_arrow(&raw const function_template),
+        let interface = MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
+            Local::<FunctionTemplate>::op_arrow(&raw const function_template),
             interface_context,
         ));
         {
@@ -1323,10 +1396,10 @@ impl LapContextTest_CurrentContextInLazyAccessorOnInterface_Test {
                 }
             }
         }
-        MaybeLocal_Value::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-            Local_Function::op_arrow(&raw const interface) as *mut Object,
+        MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
+            Local::<Function>::op_arrow(&raw const interface) as *mut Object,
             caller_context,
-            Local_Value::new_String_(property_key),
+            Local::<Value>::new_T_373::<String_>(property_key),
         ));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1355,11 +1428,15 @@ impl LapContextTest_CurrentContextInLazyAccessorOnInterface_Test {
                 }
             }
         }
-        Maybe_bool::ToChecked(&Object::Set_Local_Context_Local_Value_Local_Value(
-            Local_Function::op_arrow(&raw const interface) as *mut Object,
+        Maybe::<bool>::v8_ToChecked_const_dd023(&Object::Set_Local_Context_Local_Value_Local_Value(
+            Local::<Function>::op_arrow(&raw const interface) as *mut Object,
             caller_context,
-            Local_Value::new_String_(property_key),
-            Local_Value::new_Primitive(Null(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate))),
+            Local::<Value>::new_T_373::<String_>(property_key),
+            Local::<Value>::new_T_373::<Primitive>(Null(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
+            )),
         ));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1389,26 +1466,30 @@ impl LapContextTest_CurrentContextInLazyAccessorOnInterface_Test {
             }
         }
         // Test with a compiled version.
-        let interface_key = String_::NewFromUtf8Literal_10(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+        let interface_key = String_::NewFromUtf8Literal_i8_array_ref::<10, 10>(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             c"Interface".as_ptr() as *const [i8; 10],
             new_string_type::kNormal,
         );
-        Maybe_bool::ToChecked(&Object::Set_Local_Context_Local_Value_Local_Value(
-            Local_Object::op_arrow(&Context::Global(Local_Context::op_arrow(&raw const caller_context))),
+        Maybe::<bool>::v8_ToChecked_const_dd023(&Object::Set_Local_Context_Local_Value_Local_Value(
+            Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&raw const caller_context))),
             caller_context,
-            Local_Value::new_String_(interface_key),
-            Local_Value::new_Function(interface),
+            Local::<Value>::new_T_373::<String_>(interface_key),
+            Local::<Value>::new_T_373::<Function>(interface),
         ));
         rt::local!(scope, Context_Scope);
         Context_Scope::ctor(scope, caller_context);
         let _scope = rt::guard(scope);
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
-            v8_Local_Script_c65f6::op_arrow(&v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
+        MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+            Local::<Script>::op_arrow(&MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
                 caller_context,
-                String_::NewFromUtf8Literal_143(
-                    v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+                String_::NewFromUtf8Literal_i8_array_ref::<143, 143>(
+                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    ),
                     LapContextTest_CurrentContextInLazyAccessorOnInterface_Test_TestBody_script.p(),
                     new_string_type::kNormal,
                 ),
@@ -1455,47 +1536,27 @@ pub unsafe fn start_LapContextTest_CurrentContextInLazyAccessorOnInterface_Test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a2a3);
-        string::ctor_0(t_1.p(), c"LapContextTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"CurrentContextInLazyAccessorOnInterface".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    169,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_8eb79(),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
-                c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
-                169,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
-                c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
-                169,
-            ),
-            unique_ptr_a2a3::release({
-                *t_4.p() = __Cr_make_unique_14c8_712_d14c8();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"LapContextTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"CurrentContextInLazyAccessorOnInterface".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 169);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(), 169), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(), 169), unique_ptr_a2a3::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<LapContextTest_CurrentContextInLazyAccessorOnInterface_Test>>(TestFactoryImpl::<LapContextTest_CurrentContextInLazyAccessorOnInterface_Test>::internal_new_8c453());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl LapContextTest_CurrentContextInLazyAccessorOnInterface_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
+    }
 }
 
 pub static LapContextTest_CurrentContextInLazyAccessorOnInterface_Test_TestBody_call_count: rt::Global<i32> =
@@ -1509,29 +1570,37 @@ pub struct LapContextTest_CurrentContextInLazyAccessorOnInterface_Test_TestBody_
 
 impl LapContextTest_CurrentContextInLazyAccessorOnInterface_Test_TestBody_Lambda {
     #[inline]
-    pub unsafe fn __invoke(info: *const FunctionCallbackInfo_Value) { Self::call(std::ptr::null::<Self>(), info); }
+    pub unsafe fn __invoke(info: *const FunctionCallbackInfo<Value>) { Self::call(std::ptr::null::<Self>(), info); }
 
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*const FunctionCallbackInfo_Value)> {
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*const FunctionCallbackInfo<Value>)> {
         Some(Self::__invoke)
     }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, info: *const FunctionCallbackInfo_Value) {
+    pub unsafe fn call(this: *const Self, info: *const FunctionCallbackInfo<Value>) {
         *LapContextTest_CurrentContextInLazyAccessorOnInterface_Test_TestBody_call_count.p() =
             (*LapContextTest_CurrentContextInLazyAccessorOnInterface_Test_TestBody_call_count.p()).wrapping_add(1);
         let interface_context = *(External::Value(
-            Local_External::op_arrow(&FunctionCallbackInfo_Value::DataV2(info).As_External()),
+            Local::<External>::op_arrow(
+                &FunctionCallbackInfo::<Value>::DataV2::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kTargetIndex },
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info)
+                .v8_As_const_432_fa655::<External>(),
+            ),
             kContextTag,
-        ) as *mut Local_Context);
+        ) as *mut Local<Context>);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_Local_Context_Local_Context(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_17f67::<Context, Context>(
                 &raw mut gtest_ar,
                 c"interface_context".as_ptr(),
                 c"info.GetIsolate()->GetCurrentContext()".as_ptr(),
                 &raw const interface_context,
-                &Isolate::GetCurrentContext(FunctionCallbackInfo_Value::GetIsolate(info)),
+                &Isolate::GetCurrentContext(FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1559,7 +1628,7 @@ pub static LapContextTest_CurrentContextInLazyAccessorOnInterface_Test_TestBody_
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TryGetWithNoSideEffectsTest {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -1593,32 +1662,45 @@ pub static TryGetWithNoSideEffectsTest_VTABLE: rt::Const<(rt::VTable<TryGetWithN
 impl TryGetWithNoSideEffectsTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) = &raw const TryGetWithNoSideEffectsTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 
     // Calls TryGetWithNoSideEffects(), which must neither run script nor throw.
     #[inline]
     pub unsafe fn TryGet_Local_Name(
         this: *mut Self,
-        object: Local_Object,
-        key: Local_Name,
-        context: Local_Context,
-    ) -> MaybeLocal_Value {
+        object: Local<Object>,
+        key: Local<Name>,
+        context: Local<Context>,
+    ) -> MaybeLocal<Value> {
         rt::local!(try_catch, TryCatch);
-        TryCatch::ctor(try_catch, v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        TryCatch::ctor(
+            try_catch,
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+        );
         let _try_catch = rt::guard(try_catch);
         rt::local!(no_script, Isolate_DisallowJavascriptExecutionScope);
         Isolate_DisallowJavascriptExecutionScope::ctor(
             no_script,
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             Isolate_DisallowJavascriptExecutionScope::THROW_ON_FAILURE,
         );
         let _no_script = rt::guard(no_script);
-        let result = Object::TryGetWithNoSideEffects(Local_Object::op_arrow(&raw const object), context, key);
+        let result = Object::TryGetWithNoSideEffects(Local::<Object>::op_arrow(&raw const object), context, key);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(try_catch)),
@@ -1635,9 +1717,10 @@ impl TryGetWithNoSideEffectsTest {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                             __size_: 46,
+                            _of: std::marker::PhantomData,
                         },
                         230,
                         string::to_string_view({
@@ -1659,23 +1742,28 @@ impl TryGetWithNoSideEffectsTest {
     }
 
     #[inline]
-    pub unsafe fn TryGet(this: *mut Self, object: Local_Object, key: *const i8) -> MaybeLocal_Value {
+    pub unsafe fn TryGet(this: *mut Self, object: Local<Object>, key: *const i8) -> MaybeLocal<Value> {
         Self::TryGet_Local_Name(
             this,
             object,
-            Local_Name::new_String_(v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, key)),
-            TestWithContext::context(this as *const TestWithContext),
+            Local::<Name>::new_T_373::<String_>(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
+                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                key,
+            )),
+            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
         )
     }
 
     // Expects TryGetWithNoSideEffects() to return the value of the JavaScript
     // expression `expected`.
     #[inline]
-    pub unsafe fn ExpectValue(this: *mut Self, object: Local_Object, key: *const i8, expected: *const i8) {
-        let mut value = Local_Value::new();
+    pub unsafe fn ExpectValue(this: *mut Self, object: Local<Object>, key: *const i8, expected: *const i8) {
+        let mut value = Local::<Value>::new();
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(MaybeLocal_Value::ToLocal_Value(
+                assertion_result: AssertionResult::new_bool_0(MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
                     &Self::TryGet(this, object, key),
                     &raw mut value,
                 )),
@@ -1692,9 +1780,10 @@ impl TryGetWithNoSideEffectsTest {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                             __size_: 46,
+                            _of: std::marker::PhantomData,
                         },
                         243,
                         string::to_string_view({
@@ -1716,8 +1805,11 @@ impl TryGetWithNoSideEffectsTest {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Value::StrictEquals(
-                    Local_Value::op_arrow(&raw const value),
-                    v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, expected),
+                    Local::<Value>::op_arrow(&raw const value),
+                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
+                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        expected,
+                    ),
                 )),
                 expected_result: true,
             };
@@ -1732,9 +1824,10 @@ impl TryGetWithNoSideEffectsTest {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                             __size_: 46,
+                            _of: std::marker::PhantomData,
                         },
                         244,
                         string::to_string_view({
@@ -1755,7 +1848,7 @@ impl TryGetWithNoSideEffectsTest {
     }
 
     #[inline]
-    pub unsafe fn ExpectEmpty(this: *mut Self, object: Local_Object, key: *const i8) {
+    pub unsafe fn ExpectEmpty(this: *mut Self, object: Local<Object>, key: *const i8) {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Self::TryGet(this, object, key).IsEmpty()),
@@ -1772,9 +1865,10 @@ impl TryGetWithNoSideEffectsTest {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                             __size_: 46,
+                            _of: std::marker::PhantomData,
                         },
                         248,
                         string::to_string_view({
@@ -1795,15 +1889,24 @@ impl TryGetWithNoSideEffectsTest {
     }
 
     #[inline]
-    pub unsafe fn RunJSObject(this: *mut Self, source: *const i8) -> Local_Object {
-        v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, source).As_Object()
+    pub unsafe fn RunJSObject(this: *mut Self, source: *const i8) -> Local<Object> {
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            source,
+        )
+        .v8_As_const_432_fa655::<Object>()
     }
 
     #[inline]
     pub unsafe fn RunJSInt32(this: *mut Self, source: *const i8) -> i32 {
-        Maybe_i32::FromJust(&mut Value::Int32Value(
-            Local_Value::op_arrow(&v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, source)),
-            TestWithContext::context(this as *const TestWithContext),
+        Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+            Local::<Value>::op_arrow(&WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
+                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                source,
+            )),
+            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
         ))
     }
 }
@@ -1889,18 +1992,27 @@ impl TryGetWithNoSideEffectsTest_DataProperties_Test {
             c"toString".as_ptr(),
             c"Object.prototype.toString".as_ptr(),
         );
-        let mut value = Local_Value::new();
+        let mut value = Local::<Value>::new();
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(MaybeLocal_Value::ToLocal_Value(
+                assertion_result: AssertionResult::new_bool_0(MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
                     &TryGetWithNoSideEffectsTest::TryGet_Local_Name(
                         this as *mut TryGetWithNoSideEffectsTest,
                         object,
-                        Local_Name::new_Symbol(Symbol::For(
-                            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-                            v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, c"symbol".as_ptr()),
+                        Local::<Name>::new_T_373::<Symbol>(Symbol::For(
+                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                            ),
+                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
+                                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                                c"symbol".as_ptr(),
+                            ),
                         )),
-                        TestWithContext::context(this as *const TestWithContext),
+                        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
+                            WithDefaultPlatformMixin<Test>,
+                        >(
+                            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                        ),
                     ),
                     &raw mut value,
                 )),
@@ -1917,9 +2029,10 @@ impl TryGetWithNoSideEffectsTest_DataProperties_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                             __size_: 46,
+                            _of: std::marker::PhantomData,
                         },
                         282,
                         string::to_string_view({
@@ -1935,11 +2048,13 @@ impl TryGetWithNoSideEffectsTest_DataProperties_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Value::StrictEquals(
-                    Local_Value::op_arrow(&raw const value),
-                    Local_Value::new_String_(v8_TestWithIsolate::NewString(
-                        this as *mut v8_TestWithIsolate,
-                        c"symbol".as_ptr(),
-                    )),
+                    Local::<Value>::op_arrow(&raw const value),
+                    Local::<Value>::new_T_373::<String_>(
+                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
+                            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                            c"symbol".as_ptr(),
+                        ),
+                    ),
                 )),
                 expected_result: true,
             };
@@ -1954,9 +2069,10 @@ impl TryGetWithNoSideEffectsTest_DataProperties_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                             __size_: 46,
+                            _of: std::marker::PhantomData,
                         },
                         283,
                         string::to_string_view({
@@ -2016,7 +2132,7 @@ pub unsafe fn start_TryGetWithNoSideEffectsTest_DataProperties_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_b75f_db75f);
-        string::ctor_0(t_1.p(), c"TryGetWithNoSideEffectsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TryGetWithNoSideEffectsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DataProperties".as_ptr(),
@@ -2029,7 +2145,7 @@ pub unsafe fn start_TryGetWithNoSideEffectsTest_DataProperties_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2038,16 +2154,18 @@ pub unsafe fn start_TryGetWithNoSideEffectsTest_DataProperties_Test_test_info_()
                 t_2.live()
             },
             GetTypeId_TryGetWithNoSideEffectsTest(),
-            SuiteApiResolver_TryGetWithNoSideEffectsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TryGetWithNoSideEffectsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                 260,
             ),
-            SuiteApiResolver_TryGetWithNoSideEffectsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TryGetWithNoSideEffectsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                 260,
             ),
             __Cr_unique_ptr_b75f_db75f::release({
-                *t_4.p() = make_unique_effb();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TryGetWithNoSideEffectsTest_DataProperties_Test>>(
+                    TestFactoryImpl::<TryGetWithNoSideEffectsTest_DataProperties_Test>::internal_new_57606(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2096,12 +2214,15 @@ pub static TryGetWithNoSideEffectsTest_GlobalObject_Test_VTABLE: rt::Const<(
 
 impl TryGetWithNoSideEffectsTest_GlobalObject_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        v8_TestWithIsolate::RunJS(
-            this as *mut v8_TestWithIsolate,
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             c"var global_var = 'var'; globalThis.global_property = 'property';".as_ptr(),
         );
-        let global =
-            Context::Global(Local_Context::op_arrow(&TestWithContext::context(this as *const TestWithContext)));
+        let global = Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<
+            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        >::context::<WithDefaultPlatformMixin<Test>>(
+            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        )));
         TryGetWithNoSideEffectsTest::ExpectValue(
             this as *mut TryGetWithNoSideEffectsTest,
             global,
@@ -2139,7 +2260,7 @@ pub unsafe fn start_TryGetWithNoSideEffectsTest_GlobalObject_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_16b1);
-        string::ctor_0(t_1.p(), c"TryGetWithNoSideEffectsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TryGetWithNoSideEffectsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GlobalObject".as_ptr(),
@@ -2152,7 +2273,7 @@ pub unsafe fn start_TryGetWithNoSideEffectsTest_GlobalObject_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2161,16 +2282,18 @@ pub unsafe fn start_TryGetWithNoSideEffectsTest_GlobalObject_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TryGetWithNoSideEffectsTest(),
-            SuiteApiResolver_TryGetWithNoSideEffectsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TryGetWithNoSideEffectsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                 291,
             ),
-            SuiteApiResolver_TryGetWithNoSideEffectsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TryGetWithNoSideEffectsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                 291,
             ),
             unique_ptr_16b1::release({
-                *t_4.p() = make_unique_37a8();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TryGetWithNoSideEffectsTest_GlobalObject_Test>>(
+                    TestFactoryImpl::<TryGetWithNoSideEffectsTest_GlobalObject_Test>::internal_new_df9de(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2265,8 +2388,8 @@ pub unsafe fn start_TryGetWithNoSideEffectsTest_MissingProperties_Test_test_info
         rt::temp!(t_1, string);
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_30c3);
-        string::ctor_0(t_1.p(), c"TryGetWithNoSideEffectsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        rt::temp!(t_4, __Cr_unique_ptr_30c3_d30c3);
+        string::ctor_0(t_1.p(), c"TryGetWithNoSideEffectsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MissingProperties".as_ptr(),
@@ -2279,7 +2402,7 @@ pub unsafe fn start_TryGetWithNoSideEffectsTest_MissingProperties_Test_test_info
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2288,16 +2411,18 @@ pub unsafe fn start_TryGetWithNoSideEffectsTest_MissingProperties_Test_test_info
                 t_2.live()
             },
             GetTypeId_TryGetWithNoSideEffectsTest(),
-            SuiteApiResolver_TryGetWithNoSideEffectsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TryGetWithNoSideEffectsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                 300,
             ),
-            SuiteApiResolver_TryGetWithNoSideEffectsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TryGetWithNoSideEffectsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                 300,
             ),
-            unique_ptr_30c3::release({
-                *t_4.p() = make_unique_f9e4();
+            __Cr_unique_ptr_30c3_d30c3::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TryGetWithNoSideEffectsTest_MissingProperties_Test>>(
+                    TestFactoryImpl::<TryGetWithNoSideEffectsTest_MissingProperties_Test>::internal_new_fbf52(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2427,7 +2552,7 @@ pub unsafe fn start_TryGetWithNoSideEffectsTest_AccessorsAreNotCalled_Test_test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_592b);
-        string::ctor_0(t_1.p(), c"TryGetWithNoSideEffectsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TryGetWithNoSideEffectsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AccessorsAreNotCalled".as_ptr(),
@@ -2440,7 +2565,7 @@ pub unsafe fn start_TryGetWithNoSideEffectsTest_AccessorsAreNotCalled_Test_test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2449,16 +2574,18 @@ pub unsafe fn start_TryGetWithNoSideEffectsTest_AccessorsAreNotCalled_Test_test_
                 t_2.live()
             },
             GetTypeId_TryGetWithNoSideEffectsTest(),
-            SuiteApiResolver_TryGetWithNoSideEffectsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TryGetWithNoSideEffectsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                 311,
             ),
-            SuiteApiResolver_TryGetWithNoSideEffectsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TryGetWithNoSideEffectsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                 311,
             ),
             unique_ptr_592b::release({
-                *t_4.p() = __Cr_make_unique_f76b_712_cf76b();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TryGetWithNoSideEffectsTest_AccessorsAreNotCalled_Test>>(
+                    TestFactoryImpl::<TryGetWithNoSideEffectsTest_AccessorsAreNotCalled_Test>::internal_new_4871c(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2511,12 +2638,14 @@ impl TryGetWithNoSideEffectsTest_NativeGettersAreNotCalled_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         *TryGetWithNoSideEffectsTest_NativeGettersAreNotCalled_Test_TestBody_calls.p() = 0;
         let getter = FunctionTemplate::New(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             TryGetWithNoSideEffectsTest_NativeGettersAreNotCalled_Test_TestBody_Lambda::to_fn(
                 &TryGetWithNoSideEffectsTest_NativeGettersAreNotCalled_Test_TestBody_Lambda { _empty: 0 },
             ),
-            Local_Data::new_Value(Local_Value::new()),
-            Local_Signature::new(),
+            Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
+            Local::<Signature>::new(),
             0,
             constructor_behavior::kThrow,
             side_effect_type::kHasNoSideEffect,
@@ -2526,24 +2655,33 @@ impl TryGetWithNoSideEffectsTest_NativeGettersAreNotCalled_Test {
             0,
         );
         let object_template = ObjectTemplate::New(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-            Local_FunctionTemplate::new(),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+            Local::<FunctionTemplate>::new(),
         );
         Template::SetAccessorProperty(
-            Local_ObjectTemplate::op_arrow(&raw const object_template) as *mut Template,
-            Local_Name::new_String_(v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, c"getter".as_ptr())),
+            Local::<ObjectTemplate>::op_arrow(&raw const object_template) as *mut Template,
+            Local::<Name>::new_T_373::<String_>(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
+                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                c"getter".as_ptr(),
+            )),
             getter,
-            Local_FunctionTemplate::new(),
+            Local::<FunctionTemplate>::new(),
             None_,
         );
-        let object = MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
-            Local_ObjectTemplate::op_arrow(&raw const object_template),
-            TestWithContext::context(this as *const TestWithContext),
+        let object = MaybeLocal::<Object>::ToLocalChecked(&mut ObjectTemplate::NewInstance(
+            Local::<ObjectTemplate>::op_arrow(&raw const object_template),
+            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
         ));
-        TestWithContext::SetGlobalProperty(
-            this as *mut TestWithContext,
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::SetGlobalProperty::<
+            WithDefaultPlatformMixin<Test>,
+        >(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
             c"object".as_ptr(),
-            Local_Value::new_Object(object),
+            Local::<Value>::new_T_373::<Object>(object),
         );
         TryGetWithNoSideEffectsTest::ExpectEmpty(this as *mut TryGetWithNoSideEffectsTest, object, c"getter".as_ptr());
         let array = TryGetWithNoSideEffectsTest::RunJSObject(this as *mut TryGetWithNoSideEffectsTest, c"\n      var array = [1, 2, 3];\n      Object.defineProperty(array, 'getter',\n                            Object.getOwnPropertyDescriptor(object, 'getter'));\n      Object.defineProperty(array, 'pop', {get: Array.prototype.pop});\n      array;\n  ".as_ptr());
@@ -2586,12 +2724,18 @@ impl TryGetWithNoSideEffectsTest_NativeGettersAreNotCalled_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
                     Object::Get_Local_Context_Local_Value(
-                        Local_Object::op_arrow(&raw const object),
-                        TestWithContext::context(this as *const TestWithContext),
-                        Local_Value::new_String_(v8_TestWithIsolate::NewString(
-                            this as *mut v8_TestWithIsolate,
-                            c"getter".as_ptr(),
-                        )),
+                        Local::<Object>::op_arrow(&raw const object),
+                        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
+                            WithDefaultPlatformMixin<Test>,
+                        >(
+                            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                        ),
+                        Local::<Value>::new_T_373::<String_>(
+                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
+                                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                                c"getter".as_ptr(),
+                            ),
+                        ),
                     )
                     .IsEmpty(),
                 ),
@@ -2608,9 +2752,10 @@ impl TryGetWithNoSideEffectsTest_NativeGettersAreNotCalled_Test {
                     AssertHelper::ctor_string_view(
                         t_6.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                             __size_: 46,
+                            _of: std::marker::PhantomData,
                         },
                         369,
                         string::to_string_view({
@@ -2674,7 +2819,7 @@ pub unsafe fn start_TryGetWithNoSideEffectsTest_NativeGettersAreNotCalled_Test_t
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4417);
-        string::ctor_0(t_1.p(), c"TryGetWithNoSideEffectsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TryGetWithNoSideEffectsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NativeGettersAreNotCalled".as_ptr(),
@@ -2687,7 +2832,7 @@ pub unsafe fn start_TryGetWithNoSideEffectsTest_NativeGettersAreNotCalled_Test_t
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2696,16 +2841,20 @@ pub unsafe fn start_TryGetWithNoSideEffectsTest_NativeGettersAreNotCalled_Test_t
                 t_2.live()
             },
             GetTypeId_TryGetWithNoSideEffectsTest(),
-            SuiteApiResolver_TryGetWithNoSideEffectsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TryGetWithNoSideEffectsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                 338,
             ),
-            SuiteApiResolver_TryGetWithNoSideEffectsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TryGetWithNoSideEffectsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                 338,
             ),
             unique_ptr_4417::release({
-                *t_4.p() = __Cr_make_unique_8930_712_88930();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TryGetWithNoSideEffectsTest_NativeGettersAreNotCalled_Test>,
+                >(TestFactoryImpl::<
+                    TryGetWithNoSideEffectsTest_NativeGettersAreNotCalled_Test,
+                >::internal_new_1cae7());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2728,18 +2877,23 @@ pub struct TryGetWithNoSideEffectsTest_NativeGettersAreNotCalled_Test_TestBody_L
 
 impl TryGetWithNoSideEffectsTest_NativeGettersAreNotCalled_Test_TestBody_Lambda {
     #[inline]
-    pub unsafe fn __invoke(info: *const FunctionCallbackInfo_Value) { Self::call(std::ptr::null::<Self>(), info); }
+    pub unsafe fn __invoke(info: *const FunctionCallbackInfo<Value>) { Self::call(std::ptr::null::<Self>(), info); }
 
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*const FunctionCallbackInfo_Value)> {
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*const FunctionCallbackInfo<Value>)> {
         Some(Self::__invoke)
     }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, info: *const FunctionCallbackInfo_Value) {
+    pub unsafe fn call(this: *const Self, info: *const FunctionCallbackInfo<Value>) {
         *TryGetWithNoSideEffectsTest_NativeGettersAreNotCalled_Test_TestBody_calls.p() =
             (*TryGetWithNoSideEffectsTest_NativeGettersAreNotCalled_Test_TestBody_calls.p()).wrapping_add(1);
-        ReturnValue_Value::Set_i32(&mut FunctionCallbackInfo_Value::GetReturnValue(info), 42);
+        ReturnValue::<Value>::Set_i32(
+            &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+                { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+            >(info),
+            42,
+        );
     }
 }
 
@@ -2839,7 +2993,7 @@ pub unsafe fn start_TryGetWithNoSideEffectsTest_BuiltinNativeDataProperties_Test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ea5a);
-        string::ctor_0(t_1.p(), c"TryGetWithNoSideEffectsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TryGetWithNoSideEffectsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BuiltinNativeDataProperties".as_ptr(),
@@ -2852,7 +3006,7 @@ pub unsafe fn start_TryGetWithNoSideEffectsTest_BuiltinNativeDataProperties_Test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2861,16 +3015,20 @@ pub unsafe fn start_TryGetWithNoSideEffectsTest_BuiltinNativeDataProperties_Test
                 t_2.live()
             },
             GetTypeId_TryGetWithNoSideEffectsTest(),
-            SuiteApiResolver_TryGetWithNoSideEffectsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TryGetWithNoSideEffectsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                 375,
             ),
-            SuiteApiResolver_TryGetWithNoSideEffectsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TryGetWithNoSideEffectsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                 375,
             ),
             unique_ptr_ea5a::release({
-                *t_4.p() = make_unique_cf55();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TryGetWithNoSideEffectsTest_BuiltinNativeDataProperties_Test>,
+                >(TestFactoryImpl::<
+                    TryGetWithNoSideEffectsTest_BuiltinNativeDataProperties_Test,
+                >::internal_new_bc0bb());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2925,20 +3083,28 @@ impl TryGetWithNoSideEffectsTest_EmbedderNativeDataProperties_Test {
         let getter = TryGetWithNoSideEffectsTest_EmbedderNativeDataProperties_Test_TestBody_Lambda::to_fn(
             &TryGetWithNoSideEffectsTest_EmbedderNativeDataProperties_Test_TestBody_Lambda { _empty: 0 },
         );
-        let object = Object::New(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let object = Object::New(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        ));
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Maybe_bool::FromJust(
+                assertion_result: AssertionResult::new_bool_0(Maybe::<bool>::v8_FromJust_d919d(
                     &mut Object::SetNativeDataProperty(
-                        Local_Object::op_arrow(&raw const object),
-                        TestWithContext::context(this as *const TestWithContext),
-                        Local_Name::new_String_(v8_TestWithIsolate::NewString(
-                            this as *mut v8_TestWithIsolate,
-                            c"native".as_ptr(),
-                        )),
+                        Local::<Object>::op_arrow(&raw const object),
+                        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
+                            WithDefaultPlatformMixin<Test>,
+                        >(
+                            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                        ),
+                        Local::<Name>::new_T_373::<String_>(
+                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
+                                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                                c"native".as_ptr(),
+                            ),
+                        ),
                         getter,
                         None,
-                        Local_Data::new(),
+                        Local::<Data>::new(),
                         None_,
                         side_effect_type::kHasSideEffect,
                         side_effect_type::kHasSideEffect,
@@ -2957,9 +3123,10 @@ impl TryGetWithNoSideEffectsTest_EmbedderNativeDataProperties_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                             __size_: 46,
+                            _of: std::marker::PhantomData,
                         },
                         395,
                         string::to_string_view({
@@ -2981,19 +3148,27 @@ impl TryGetWithNoSideEffectsTest_EmbedderNativeDataProperties_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Maybe_bool::FromJust(&mut Object::SetLazyDataProperty(
-                    Local_Object::op_arrow(&raw const object),
-                    TestWithContext::context(this as *const TestWithContext),
-                    Local_Name::new_String_(v8_TestWithIsolate::NewString(
-                        this as *mut v8_TestWithIsolate,
-                        c"lazy".as_ptr(),
-                    )),
-                    getter,
-                    Local_Data::new(),
-                    None_,
-                    side_effect_type::kHasSideEffect,
-                    side_effect_type::kHasSideEffect,
-                ))),
+                assertion_result: AssertionResult::new_bool_0(Maybe::<bool>::v8_FromJust_d919d(
+                    &mut Object::SetLazyDataProperty(
+                        Local::<Object>::op_arrow(&raw const object),
+                        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
+                            WithDefaultPlatformMixin<Test>,
+                        >(
+                            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                        ),
+                        Local::<Name>::new_T_373::<String_>(
+                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
+                                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                                c"lazy".as_ptr(),
+                            ),
+                        ),
+                        getter,
+                        Local::<Data>::new(),
+                        None_,
+                        side_effect_type::kHasSideEffect,
+                        side_effect_type::kHasSideEffect,
+                    ),
+                )),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -3007,9 +3182,10 @@ impl TryGetWithNoSideEffectsTest_EmbedderNativeDataProperties_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                             __size_: 46,
+                            _of: std::marker::PhantomData,
                         },
                         397,
                         string::to_string_view({
@@ -3031,17 +3207,23 @@ impl TryGetWithNoSideEffectsTest_EmbedderNativeDataProperties_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Maybe_bool::FromJust(
+                assertion_result: AssertionResult::new_bool_0(Maybe::<bool>::v8_FromJust_d919d(
                     &mut Object::SetNativeDataProperty(
-                        Local_Object::op_arrow(&raw const object),
-                        TestWithContext::context(this as *const TestWithContext),
-                        Local_Name::new_String_(v8_TestWithIsolate::NewString(
-                            this as *mut v8_TestWithIsolate,
-                            c"side_effect_free_native".as_ptr(),
-                        )),
+                        Local::<Object>::op_arrow(&raw const object),
+                        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
+                            WithDefaultPlatformMixin<Test>,
+                        >(
+                            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                        ),
+                        Local::<Name>::new_T_373::<String_>(
+                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
+                                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                                c"side_effect_free_native".as_ptr(),
+                            ),
+                        ),
                         getter,
                         None,
-                        Local_Data::new_Value(Local_Value::new()),
+                        Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
                         None_,
                         side_effect_type::kHasNoSideEffect,
                         side_effect_type::kHasSideEffect,
@@ -3060,9 +3242,10 @@ impl TryGetWithNoSideEffectsTest_EmbedderNativeDataProperties_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                             __size_: 46,
+                            _of: std::marker::PhantomData,
                         },
                         403,
                         string::to_string_view({
@@ -3077,19 +3260,27 @@ impl TryGetWithNoSideEffectsTest_EmbedderNativeDataProperties_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Maybe_bool::FromJust(&mut Object::SetLazyDataProperty(
-                    Local_Object::op_arrow(&raw const object),
-                    TestWithContext::context(this as *const TestWithContext),
-                    Local_Name::new_String_(v8_TestWithIsolate::NewString(
-                        this as *mut v8_TestWithIsolate,
-                        c"side_effect_free_lazy".as_ptr(),
-                    )),
-                    getter,
-                    Local_Data::new_Value(Local_Value::new()),
-                    None_,
-                    side_effect_type::kHasNoSideEffect,
-                    side_effect_type::kHasSideEffect,
-                ))),
+                assertion_result: AssertionResult::new_bool_0(Maybe::<bool>::v8_FromJust_d919d(
+                    &mut Object::SetLazyDataProperty(
+                        Local::<Object>::op_arrow(&raw const object),
+                        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
+                            WithDefaultPlatformMixin<Test>,
+                        >(
+                            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                        ),
+                        Local::<Name>::new_T_373::<String_>(
+                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
+                                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                                c"side_effect_free_lazy".as_ptr(),
+                            ),
+                        ),
+                        getter,
+                        Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
+                        None_,
+                        side_effect_type::kHasNoSideEffect,
+                        side_effect_type::kHasSideEffect,
+                    ),
+                )),
                 expected_result: true,
             };
             let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -3103,9 +3294,10 @@ impl TryGetWithNoSideEffectsTest_EmbedderNativeDataProperties_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                             __size_: 46,
+                            _of: std::marker::PhantomData,
                         },
                         408,
                         string::to_string_view({
@@ -3118,10 +3310,12 @@ impl TryGetWithNoSideEffectsTest_EmbedderNativeDataProperties_Test {
                 return;
             }
         }
-        TestWithContext::SetGlobalProperty(
-            this as *mut TestWithContext,
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::SetGlobalProperty::<
+            WithDefaultPlatformMixin<Test>,
+        >(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
             c"object".as_ptr(),
-            Local_Value::new_Object(object),
+            Local::<Value>::new_T_373::<Object>(object),
         );
         // Getters that may have side effects are not called.
         TryGetWithNoSideEffectsTest::ExpectEmpty(this as *mut TryGetWithNoSideEffectsTest, object, c"native".as_ptr());
@@ -3309,7 +3503,7 @@ pub unsafe fn start_TryGetWithNoSideEffectsTest_EmbedderNativeDataProperties_Tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_17a2);
-        string::ctor_0(t_1.p(), c"TryGetWithNoSideEffectsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TryGetWithNoSideEffectsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EmbedderNativeDataProperties".as_ptr(),
@@ -3322,7 +3516,7 @@ pub unsafe fn start_TryGetWithNoSideEffectsTest_EmbedderNativeDataProperties_Tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3331,16 +3525,20 @@ pub unsafe fn start_TryGetWithNoSideEffectsTest_EmbedderNativeDataProperties_Tes
                 t_2.live()
             },
             GetTypeId_TryGetWithNoSideEffectsTest(),
-            SuiteApiResolver_TryGetWithNoSideEffectsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TryGetWithNoSideEffectsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                 384,
             ),
-            SuiteApiResolver_TryGetWithNoSideEffectsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TryGetWithNoSideEffectsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                 384,
             ),
             unique_ptr_17a2::release({
-                *t_4.p() = make_unique_6a8c();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TryGetWithNoSideEffectsTest_EmbedderNativeDataProperties_Test>,
+                >(TestFactoryImpl::<
+                    TryGetWithNoSideEffectsTest_EmbedderNativeDataProperties_Test,
+                >::internal_new_e27e2());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3363,24 +3561,29 @@ pub struct TryGetWithNoSideEffectsTest_EmbedderNativeDataProperties_Test_TestBod
 
 impl TryGetWithNoSideEffectsTest_EmbedderNativeDataProperties_Test_TestBody_Lambda {
     #[inline]
-    pub unsafe fn __invoke(p1: Local_Name, info: *const PropertyCallbackInfo_Value) {
+    pub unsafe fn __invoke(p1: Local<Name>, info: *const PropertyCallbackInfo<Value>) {
         Self::call(std::ptr::null::<Self>(), p1, info);
     }
 
-    pub unsafe fn __invoke_plain(p0: usize, p1: *const PropertyCallbackInfo_Value) {
+    pub unsafe fn __invoke_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
         Self::__invoke(rt::same_bytes(p0), p1)
     }
 
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(usize, *const PropertyCallbackInfo_Value)> {
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(usize, *const PropertyCallbackInfo<Value>)> {
         Some(Self::__invoke_plain)
     }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: Local_Name, info: *const PropertyCallbackInfo_Value) {
+    pub unsafe fn call(this: *const Self, p1: Local<Name>, info: *const PropertyCallbackInfo<Value>) {
         *TryGetWithNoSideEffectsTest_EmbedderNativeDataProperties_Test_TestBody_calls.p() =
             (*TryGetWithNoSideEffectsTest_EmbedderNativeDataProperties_Test_TestBody_calls.p()).wrapping_add(1);
-        ReturnValue_Value::Set_i32(&mut PropertyCallbackInfo_Value::GetReturnValue(info), 42);
+        ReturnValue::<Value>::Set_i32(
+            &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
+                { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
+            >(info),
+            42,
+        );
     }
 }
 
@@ -3426,20 +3629,28 @@ impl TryGetWithNoSideEffectsTest_ThrowingNativeDataProperty_Test {
         let getter = TryGetWithNoSideEffectsTest_ThrowingNativeDataProperty_Test_TestBody_Lambda::to_fn(
             &TryGetWithNoSideEffectsTest_ThrowingNativeDataProperty_Test_TestBody_Lambda { _empty: 0 },
         );
-        let object = Object::New(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate));
+        let object = Object::New(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        ));
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Maybe_bool::FromJust(
+                assertion_result: AssertionResult::new_bool_0(Maybe::<bool>::v8_FromJust_d919d(
                     &mut Object::SetNativeDataProperty(
-                        Local_Object::op_arrow(&raw const object),
-                        TestWithContext::context(this as *const TestWithContext),
-                        Local_Name::new_String_(v8_TestWithIsolate::NewString(
-                            this as *mut v8_TestWithIsolate,
-                            c"throws".as_ptr(),
-                        )),
+                        Local::<Object>::op_arrow(&raw const object),
+                        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
+                            WithDefaultPlatformMixin<Test>,
+                        >(
+                            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                        ),
+                        Local::<Name>::new_T_373::<String_>(
+                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
+                                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                                c"throws".as_ptr(),
+                            ),
+                        ),
                         getter,
                         None,
-                        Local_Data::new_Value(Local_Value::new()),
+                        Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
                         None_,
                         side_effect_type::kHasNoSideEffect,
                         side_effect_type::kHasSideEffect,
@@ -3458,9 +3669,10 @@ impl TryGetWithNoSideEffectsTest_ThrowingNativeDataProperty_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                             __size_: 46,
+                            _of: std::marker::PhantomData,
                         },
                         438,
                         string::to_string_view({
@@ -3494,7 +3706,7 @@ pub unsafe fn start_TryGetWithNoSideEffectsTest_ThrowingNativeDataProperty_Test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_87ee);
-        string::ctor_0(t_1.p(), c"TryGetWithNoSideEffectsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TryGetWithNoSideEffectsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ThrowingNativeDataProperty".as_ptr(),
@@ -3507,7 +3719,7 @@ pub unsafe fn start_TryGetWithNoSideEffectsTest_ThrowingNativeDataProperty_Test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3516,16 +3728,20 @@ pub unsafe fn start_TryGetWithNoSideEffectsTest_ThrowingNativeDataProperty_Test_
                 t_2.live()
             },
             GetTypeId_TryGetWithNoSideEffectsTest(),
-            SuiteApiResolver_TryGetWithNoSideEffectsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TryGetWithNoSideEffectsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                 428,
             ),
-            SuiteApiResolver_TryGetWithNoSideEffectsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TryGetWithNoSideEffectsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                 428,
             ),
             unique_ptr_87ee::release({
-                *t_4.p() = __Cr_make_unique_3549_712_f3549();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TryGetWithNoSideEffectsTest_ThrowingNativeDataProperty_Test>,
+                >(TestFactoryImpl::<
+                    TryGetWithNoSideEffectsTest_ThrowingNativeDataProperty_Test,
+                >::internal_new_e757b());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3545,22 +3761,27 @@ pub struct TryGetWithNoSideEffectsTest_ThrowingNativeDataProperty_Test_TestBody_
 
 impl TryGetWithNoSideEffectsTest_ThrowingNativeDataProperty_Test_TestBody_Lambda {
     #[inline]
-    pub unsafe fn __invoke(p1: Local_Name, info: *const PropertyCallbackInfo_Value) {
+    pub unsafe fn __invoke(p1: Local<Name>, info: *const PropertyCallbackInfo<Value>) {
         Self::call(std::ptr::null::<Self>(), p1, info);
     }
 
-    pub unsafe fn __invoke_plain(p0: usize, p1: *const PropertyCallbackInfo_Value) {
+    pub unsafe fn __invoke_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
         Self::__invoke(rt::same_bytes(p0), p1)
     }
 
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(usize, *const PropertyCallbackInfo_Value)> {
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(usize, *const PropertyCallbackInfo<Value>)> {
         Some(Self::__invoke_plain)
     }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: Local_Name, info: *const PropertyCallbackInfo_Value) {
-        Isolate::ThrowError_6(PropertyCallbackInfo_Value::GetIsolate(info), c"error".as_ptr() as *const [i8; 6]);
+    pub unsafe fn call(this: *const Self, p1: Local<Name>, info: *const PropertyCallbackInfo<Value>) {
+        Isolate::ThrowError_i8_array_ref::<6, 6>(
+            PropertyCallbackInfo::<Value>::GetIsolate::<
+                { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
+            >(info),
+            c"error".as_ptr() as *const [i8; 6],
+        );
     }
 }
 
@@ -3607,23 +3828,34 @@ impl TryGetWithNoSideEffectsTest_InterfaceObjectOnGlobalObject_Test {
         let getter = TryGetWithNoSideEffectsTest_InterfaceObjectOnGlobalObject_Test_TestBody_Lambda::to_fn(
             &TryGetWithNoSideEffectsTest_InterfaceObjectOnGlobalObject_Test_TestBody_Lambda { _empty: 0 },
         );
-        let global =
-            Context::Global(Local_Context::op_arrow(&TestWithContext::context(this as *const TestWithContext)));
+        let global = Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<
+            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        >::context::<WithDefaultPlatformMixin<Test>>(
+            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        )));
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Maybe_bool::FromJust(&mut Object::SetLazyDataProperty(
-                    Local_Object::op_arrow(&raw const global),
-                    TestWithContext::context(this as *const TestWithContext),
-                    Local_Name::new_String_(v8_TestWithIsolate::NewString(
-                        this as *mut v8_TestWithIsolate,
-                        c"Interface".as_ptr(),
-                    )),
-                    getter,
-                    Local_Data::new_Value(Local_Value::new()),
-                    DontEnum,
-                    side_effect_type::kHasNoSideEffect,
-                    side_effect_type::kHasSideEffect,
-                ))),
+                assertion_result: AssertionResult::new_bool_0(Maybe::<bool>::v8_FromJust_d919d(
+                    &mut Object::SetLazyDataProperty(
+                        Local::<Object>::op_arrow(&raw const global),
+                        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
+                            WithDefaultPlatformMixin<Test>,
+                        >(
+                            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                        ),
+                        Local::<Name>::new_T_373::<String_>(
+                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
+                                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                                c"Interface".as_ptr(),
+                            ),
+                        ),
+                        getter,
+                        Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
+                        DontEnum,
+                        side_effect_type::kHasNoSideEffect,
+                        side_effect_type::kHasSideEffect,
+                    ),
+                )),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -3637,9 +3869,10 @@ impl TryGetWithNoSideEffectsTest_InterfaceObjectOnGlobalObject_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                             __size_: 46,
+                            _of: std::marker::PhantomData,
                         },
                         466,
                         string::to_string_view({
@@ -3652,10 +3885,10 @@ impl TryGetWithNoSideEffectsTest_InterfaceObjectOnGlobalObject_Test {
                 return;
             }
         }
-        let mut interface = Local_Value::new();
+        let mut interface = Local::<Value>::new();
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(MaybeLocal_Value::ToLocal_Value(
+                assertion_result: AssertionResult::new_bool_0(MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
                     &TryGetWithNoSideEffectsTest::TryGet(
                         this as *mut TryGetWithNoSideEffectsTest,
                         global,
@@ -3676,9 +3909,10 @@ impl TryGetWithNoSideEffectsTest_InterfaceObjectOnGlobalObject_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                             __size_: 46,
+                            _of: std::marker::PhantomData,
                         },
                         469,
                         string::to_string_view({
@@ -3699,7 +3933,7 @@ impl TryGetWithNoSideEffectsTest_InterfaceObjectOnGlobalObject_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Value::IsFunction(Local_Value::op_arrow(
+                assertion_result: AssertionResult::new_bool_0(Value::IsFunction(Local::<Value>::op_arrow(
                     &raw const interface,
                 ))),
                 expected_result: true,
@@ -3715,9 +3949,10 @@ impl TryGetWithNoSideEffectsTest_InterfaceObjectOnGlobalObject_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                             __size_: 46,
+                            _of: std::marker::PhantomData,
                         },
                         470,
                         string::to_string_view({
@@ -3736,13 +3971,13 @@ impl TryGetWithNoSideEffectsTest_InterfaceObjectOnGlobalObject_Test {
                 return;
             }
         }
-        let mut prototype = Local_Value::new();
+        let mut prototype = Local::<Value>::new();
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(MaybeLocal_Value::ToLocal_Value(
+                assertion_result: AssertionResult::new_bool_0(MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
                     &TryGetWithNoSideEffectsTest::TryGet(
                         this as *mut TryGetWithNoSideEffectsTest,
-                        interface.As_Object(),
+                        interface.v8_As_const_432_fa655::<Object>(),
                         c"prototype".as_ptr(),
                     ),
                     &raw mut prototype,
@@ -3760,9 +3995,10 @@ impl TryGetWithNoSideEffectsTest_InterfaceObjectOnGlobalObject_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                             __size_: 46,
+                            _of: std::marker::PhantomData,
                         },
                         472,
                         string::to_string_view({
@@ -3783,7 +4019,7 @@ impl TryGetWithNoSideEffectsTest_InterfaceObjectOnGlobalObject_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Value::IsObject(Local_Value::op_arrow(
+                assertion_result: AssertionResult::new_bool_0(Value::IsObject(Local::<Value>::op_arrow(
                     &raw const prototype,
                 ))),
                 expected_result: true,
@@ -3799,9 +4035,10 @@ impl TryGetWithNoSideEffectsTest_InterfaceObjectOnGlobalObject_Test {
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                             __size_: 46,
+                            _of: std::marker::PhantomData,
                         },
                         473,
                         string::to_string_view({
@@ -3820,13 +4057,13 @@ impl TryGetWithNoSideEffectsTest_InterfaceObjectOnGlobalObject_Test {
                 return;
             }
         }
-        let mut method = Local_Value::new();
+        let mut method = Local::<Value>::new();
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(MaybeLocal_Value::ToLocal_Value(
+                assertion_result: AssertionResult::new_bool_0(MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
                     &TryGetWithNoSideEffectsTest::TryGet(
                         this as *mut TryGetWithNoSideEffectsTest,
-                        prototype.As_Object(),
+                        prototype.v8_As_const_432_fa655::<Object>(),
                         c"method".as_ptr(),
                     ),
                     &raw mut method,
@@ -3844,9 +4081,10 @@ impl TryGetWithNoSideEffectsTest_InterfaceObjectOnGlobalObject_Test {
                     AssertHelper::ctor_string_view(
                         t_23.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                             __size_: 46,
+                            _of: std::marker::PhantomData,
                         },
                         475,
                         string::to_string_view({
@@ -3868,8 +4106,11 @@ impl TryGetWithNoSideEffectsTest_InterfaceObjectOnGlobalObject_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Value::StrictEquals(
-                    Local_Value::op_arrow(&raw const method),
-                    v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, c"Interface.prototype.method".as_ptr()),
+                    Local::<Value>::op_arrow(&raw const method),
+                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
+                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        c"Interface.prototype.method".as_ptr(),
+                    ),
                 )),
                 expected_result: true,
             };
@@ -3884,9 +4125,10 @@ impl TryGetWithNoSideEffectsTest_InterfaceObjectOnGlobalObject_Test {
                     AssertHelper::ctor_string_view(
                         t_27.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                             __size_: 46,
+                            _of: std::marker::PhantomData,
                         },
                         476,
                         string::to_string_view({
@@ -3951,7 +4193,7 @@ pub unsafe fn start_TryGetWithNoSideEffectsTest_InterfaceObjectOnGlobalObject_Te
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_82a9);
-        string::ctor_0(t_1.p(), c"TryGetWithNoSideEffectsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TryGetWithNoSideEffectsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterfaceObjectOnGlobalObject".as_ptr(),
@@ -3964,7 +4206,7 @@ pub unsafe fn start_TryGetWithNoSideEffectsTest_InterfaceObjectOnGlobalObject_Te
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3973,16 +4215,20 @@ pub unsafe fn start_TryGetWithNoSideEffectsTest_InterfaceObjectOnGlobalObject_Te
                 t_2.live()
             },
             GetTypeId_TryGetWithNoSideEffectsTest(),
-            SuiteApiResolver_TryGetWithNoSideEffectsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TryGetWithNoSideEffectsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                 445,
             ),
-            SuiteApiResolver_TryGetWithNoSideEffectsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TryGetWithNoSideEffectsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                 445,
             ),
             unique_ptr_82a9::release({
-                *t_4.p() = __Cr_make_unique_5d04_712_45d04();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TryGetWithNoSideEffectsTest_InterfaceObjectOnGlobalObject_Test>,
+                >(TestFactoryImpl::<
+                    TryGetWithNoSideEffectsTest_InterfaceObjectOnGlobalObject_Test,
+                >::internal_new_d8e55());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4005,29 +4251,31 @@ pub struct TryGetWithNoSideEffectsTest_InterfaceObjectOnGlobalObject_Test_TestBo
 
 impl TryGetWithNoSideEffectsTest_InterfaceObjectOnGlobalObject_Test_TestBody_Lambda {
     #[inline]
-    pub unsafe fn __invoke(p1: Local_Name, info: *const PropertyCallbackInfo_Value) {
+    pub unsafe fn __invoke(p1: Local<Name>, info: *const PropertyCallbackInfo<Value>) {
         Self::call(std::ptr::null::<Self>(), p1, info);
     }
 
-    pub unsafe fn __invoke_plain(p0: usize, p1: *const PropertyCallbackInfo_Value) {
+    pub unsafe fn __invoke_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
         Self::__invoke(rt::same_bytes(p0), p1)
     }
 
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(usize, *const PropertyCallbackInfo_Value)> {
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(usize, *const PropertyCallbackInfo<Value>)> {
         Some(Self::__invoke_plain)
     }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: Local_Name, info: *const PropertyCallbackInfo_Value) {
+    pub unsafe fn call(this: *const Self, p1: Local<Name>, info: *const PropertyCallbackInfo<Value>) {
         *TryGetWithNoSideEffectsTest_InterfaceObjectOnGlobalObject_Test_TestBody_calls.p() =
             (*TryGetWithNoSideEffectsTest_InterfaceObjectOnGlobalObject_Test_TestBody_calls.p()).wrapping_add(1);
-        let isolate = PropertyCallbackInfo_Value::GetIsolate(info);
+        let isolate = PropertyCallbackInfo::<Value>::GetIsolate::<
+            { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kIsolateIndex },
+        >(info);
         let interface_template = FunctionTemplate::New(
             isolate,
             None,
-            Local_Data::new(),
-            Local_Signature::new(),
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
             0,
             constructor_behavior::kAllow,
             side_effect_type::kHasSideEffect,
@@ -4036,18 +4284,18 @@ impl TryGetWithNoSideEffectsTest_InterfaceObjectOnGlobalObject_Test_TestBody_Lam
             0,
             0,
         );
-        FunctionTemplate::ReadOnlyPrototype(Local_FunctionTemplate::op_arrow(&raw const interface_template));
+        FunctionTemplate::ReadOnlyPrototype(Local::<FunctionTemplate>::op_arrow(&raw const interface_template));
         Template::Set_Isolate_ptr(
-            Local_ObjectTemplate::op_arrow(&FunctionTemplate::PrototypeTemplate(Local_FunctionTemplate::op_arrow(
-                &raw const interface_template,
-            ))) as *mut Template,
+            Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::PrototypeTemplate(
+                Local::<FunctionTemplate>::op_arrow(&raw const interface_template),
+            )) as *mut Template,
             isolate,
             c"method".as_ptr(),
-            Local_Data::new_FunctionTemplate(FunctionTemplate::New(
+            Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
                 isolate,
                 None,
-                Local_Data::new(),
-                Local_Signature::new(),
+                Local::<Data>::new(),
+                Local::<Signature>::new(),
                 0,
                 constructor_behavior::kAllow,
                 side_effect_type::kHasSideEffect,
@@ -4058,10 +4306,12 @@ impl TryGetWithNoSideEffectsTest_InterfaceObjectOnGlobalObject_Test_TestBody_Lam
             )),
             None_,
         );
-        ReturnValue_Value::Set_Function(
-            &mut PropertyCallbackInfo_Value::GetReturnValue(info),
-            MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
-                Local_FunctionTemplate::op_arrow(&raw const interface_template),
+        ReturnValue::<Value>::Set_T::<Function>(
+            &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
+                { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
+            >(info),
+            MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
+                Local::<FunctionTemplate>::op_arrow(&raw const interface_template),
                 Isolate::GetCurrentContext(isolate),
             )),
         );
@@ -4108,11 +4358,13 @@ pub static TryGetWithNoSideEffectsTest_InterceptorsAreNotCalled_Test_VTABLE: rt:
 impl TryGetWithNoSideEffectsTest_InterceptorsAreNotCalled_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let object_template = ObjectTemplate::New(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-            Local_FunctionTemplate::new(),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+            Local::<FunctionTemplate>::new(),
         );
         ObjectTemplate::SetHandler(
-            Local_ObjectTemplate::op_arrow(&raw const object_template),
+            Local::<ObjectTemplate>::op_arrow(&raw const object_template),
             &NamedPropertyHandlerConfiguration::new(
                 TryGetWithNoSideEffectsTest_InterceptorsAreNotCalled_Test_TestBody_Lambda_484::to_fn(
                     &TryGetWithNoSideEffectsTest_InterceptorsAreNotCalled_Test_TestBody_Lambda_484 { _empty: 0 },
@@ -4121,12 +4373,12 @@ impl TryGetWithNoSideEffectsTest_InterceptorsAreNotCalled_Test {
                 None,
                 None,
                 None,
-                Local_Data::new(),
+                Local::<Data>::new(),
                 property_handler_flags::kNone,
             ),
         );
         ObjectTemplate::SetHandler_IndexedPropertyHandlerConfiguration_ref(
-            Local_ObjectTemplate::op_arrow(&raw const object_template),
+            Local::<ObjectTemplate>::op_arrow(&raw const object_template),
             &IndexedPropertyHandlerConfiguration::new(
                 TryGetWithNoSideEffectsTest_InterceptorsAreNotCalled_Test_TestBody_Lambda_490::to_fn(
                     &TryGetWithNoSideEffectsTest_InterceptorsAreNotCalled_Test_TestBody_Lambda_490 { _empty: 0 },
@@ -4135,25 +4387,34 @@ impl TryGetWithNoSideEffectsTest_InterceptorsAreNotCalled_Test {
                 None,
                 None,
                 None,
-                Local_Data::new(),
+                Local::<Data>::new(),
                 property_handler_flags::kNone,
             ),
         );
         Template::Set_Isolate_ptr(
-            Local_ObjectTemplate::op_arrow(&raw const object_template) as *mut Template,
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            Local::<ObjectTemplate>::op_arrow(&raw const object_template) as *mut Template,
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             c"own".as_ptr(),
-            Local_Data::new_String_(v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, c"own".as_ptr())),
+            Local::<Data>::new_T_373::<String_>(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
+                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                c"own".as_ptr(),
+            )),
             None_,
         );
-        let object = MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
-            Local_ObjectTemplate::op_arrow(&raw const object_template),
-            TestWithContext::context(this as *const TestWithContext),
+        let object = MaybeLocal::<Object>::ToLocalChecked(&mut ObjectTemplate::NewInstance(
+            Local::<ObjectTemplate>::op_arrow(&raw const object_template),
+            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
         ));
-        TestWithContext::SetGlobalProperty(
-            this as *mut TestWithContext,
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::SetGlobalProperty::<
+            WithDefaultPlatformMixin<Test>,
+        >(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
             c"object".as_ptr(),
-            Local_Value::new_Object(object),
+            Local::<Value>::new_T_373::<Object>(object),
         );
         let derived = TryGetWithNoSideEffectsTest::RunJSObject(this as *mut TryGetWithNoSideEffectsTest, c"\n      var derived = Object.create(object);\n      Object.defineProperty(derived, 'own', {value: 'derived'});\n      derived;\n  ".as_ptr());
         *TryGetWithNoSideEffectsTest_InterceptorsAreNotCalled_Test_TestBody_calls.p() = 0;
@@ -4219,7 +4480,7 @@ pub unsafe fn start_TryGetWithNoSideEffectsTest_InterceptorsAreNotCalled_Test_te
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_00c9_800c9);
-        string::ctor_0(t_1.p(), c"TryGetWithNoSideEffectsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TryGetWithNoSideEffectsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InterceptorsAreNotCalled".as_ptr(),
@@ -4232,7 +4493,7 @@ pub unsafe fn start_TryGetWithNoSideEffectsTest_InterceptorsAreNotCalled_Test_te
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4241,16 +4502,20 @@ pub unsafe fn start_TryGetWithNoSideEffectsTest_InterceptorsAreNotCalled_Test_te
                 t_2.live()
             },
             GetTypeId_TryGetWithNoSideEffectsTest(),
-            SuiteApiResolver_TryGetWithNoSideEffectsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TryGetWithNoSideEffectsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                 480,
             ),
-            SuiteApiResolver_TryGetWithNoSideEffectsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TryGetWithNoSideEffectsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                 480,
             ),
             __Cr_unique_ptr_00c9_800c9::release({
-                *t_4.p() = make_unique_8415();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TryGetWithNoSideEffectsTest_InterceptorsAreNotCalled_Test>,
+                >(TestFactoryImpl::<
+                    TryGetWithNoSideEffectsTest_InterceptorsAreNotCalled_Test,
+                >::internal_new_a43a7());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4273,26 +4538,31 @@ pub struct TryGetWithNoSideEffectsTest_InterceptorsAreNotCalled_Test_TestBody_La
 
 impl TryGetWithNoSideEffectsTest_InterceptorsAreNotCalled_Test_TestBody_Lambda_484 {
     #[inline]
-    pub unsafe fn __invoke(p1: Local_Name, info: *const PropertyCallbackInfo_Value) -> Intercepted {
+    pub unsafe fn __invoke(p1: Local<Name>, info: *const PropertyCallbackInfo<Value>) -> Intercepted {
         Self::call(std::ptr::null::<Self>(), p1, info)
     }
 
-    pub unsafe fn __invoke_plain(p0: usize, p1: *const PropertyCallbackInfo_Value) -> Intercepted {
+    pub unsafe fn __invoke_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> Intercepted {
         Self::__invoke(rt::same_bytes(p0), p1)
     }
 
     #[inline]
     pub unsafe fn to_fn(
         this: *const Self,
-    ) -> Option<unsafe fn(usize, *const PropertyCallbackInfo_Value) -> Intercepted> {
+    ) -> Option<unsafe fn(usize, *const PropertyCallbackInfo<Value>) -> Intercepted> {
         Some(Self::__invoke_plain)
     }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: Local_Name, info: *const PropertyCallbackInfo_Value) -> Intercepted {
+    pub unsafe fn call(this: *const Self, p1: Local<Name>, info: *const PropertyCallbackInfo<Value>) -> Intercepted {
         *TryGetWithNoSideEffectsTest_InterceptorsAreNotCalled_Test_TestBody_calls.p() =
             (*TryGetWithNoSideEffectsTest_InterceptorsAreNotCalled_Test_TestBody_calls.p()).wrapping_add(1);
-        ReturnValue_Value::Set_i32(&mut PropertyCallbackInfo_Value::GetReturnValue(info), 42);
+        ReturnValue::<Value>::Set_i32(
+            &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
+                { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
+            >(info),
+            42,
+        );
         intercepted::kYes
     }
 }
@@ -4305,20 +4575,27 @@ pub struct TryGetWithNoSideEffectsTest_InterceptorsAreNotCalled_Test_TestBody_La
 
 impl TryGetWithNoSideEffectsTest_InterceptorsAreNotCalled_Test_TestBody_Lambda_490 {
     #[inline]
-    pub unsafe fn __invoke(p1: u32, info: *const PropertyCallbackInfo_Value) -> Intercepted {
+    pub unsafe fn __invoke(p1: u32, info: *const PropertyCallbackInfo<Value>) -> Intercepted {
         Self::call(std::ptr::null::<Self>(), p1, info)
     }
 
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(u32, *const PropertyCallbackInfo_Value) -> Intercepted> {
+    pub unsafe fn to_fn(
+        this: *const Self,
+    ) -> Option<unsafe fn(u32, *const PropertyCallbackInfo<Value>) -> Intercepted> {
         Some(Self::__invoke)
     }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: u32, info: *const PropertyCallbackInfo_Value) -> Intercepted {
+    pub unsafe fn call(this: *const Self, p1: u32, info: *const PropertyCallbackInfo<Value>) -> Intercepted {
         *TryGetWithNoSideEffectsTest_InterceptorsAreNotCalled_Test_TestBody_calls.p() =
             (*TryGetWithNoSideEffectsTest_InterceptorsAreNotCalled_Test_TestBody_calls.p()).wrapping_add(1);
-        ReturnValue_Value::Set_i32(&mut PropertyCallbackInfo_Value::GetReturnValue(info), 42);
+        ReturnValue::<Value>::Set_i32(
+            &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
+                { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
+            >(info),
+            42,
+        );
         intercepted::kYes
     }
 }
@@ -4363,11 +4640,13 @@ pub static TryGetWithNoSideEffectsTest_NonMaskingInterceptorsAreNotCalled_Test_V
 impl TryGetWithNoSideEffectsTest_NonMaskingInterceptorsAreNotCalled_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let object_template = ObjectTemplate::New(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-            Local_FunctionTemplate::new(),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+            Local::<FunctionTemplate>::new(),
         );
         ObjectTemplate::SetHandler(
-            Local_ObjectTemplate::op_arrow(&raw const object_template),
+            Local::<ObjectTemplate>::op_arrow(&raw const object_template),
             &NamedPropertyHandlerConfiguration::new(
                 TryGetWithNoSideEffectsTest_NonMaskingInterceptorsAreNotCalled_Test_TestBody_Lambda::to_fn(
                     &TryGetWithNoSideEffectsTest_NonMaskingInterceptorsAreNotCalled_Test_TestBody_Lambda { _empty: 0 },
@@ -4376,20 +4655,27 @@ impl TryGetWithNoSideEffectsTest_NonMaskingInterceptorsAreNotCalled_Test {
                 None,
                 None,
                 None,
-                Local_Data::new_Value(Local_Value::new()),
+                Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
                 property_handler_flags::kNonMasking,
             ),
         );
         Template::Set_Isolate_ptr(
-            Local_ObjectTemplate::op_arrow(&raw const object_template) as *mut Template,
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            Local::<ObjectTemplate>::op_arrow(&raw const object_template) as *mut Template,
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             c"own".as_ptr(),
-            Local_Data::new_String_(v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, c"own".as_ptr())),
+            Local::<Data>::new_T_373::<String_>(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
+                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                c"own".as_ptr(),
+            )),
             None_,
         );
-        let object = MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
-            Local_ObjectTemplate::op_arrow(&raw const object_template),
-            TestWithContext::context(this as *const TestWithContext),
+        let object = MaybeLocal::<Object>::ToLocalChecked(&mut ObjectTemplate::NewInstance(
+            Local::<ObjectTemplate>::op_arrow(&raw const object_template),
+            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
         ));
         *TryGetWithNoSideEffectsTest_NonMaskingInterceptorsAreNotCalled_Test_TestBody_calls.p() = 0;
         // Non-masking interceptors are only consulted for properties that are not
@@ -4454,7 +4740,7 @@ pub unsafe fn start_TryGetWithNoSideEffectsTest_NonMaskingInterceptorsAreNotCall
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2529);
-        string::ctor_0(t_1.p(), c"TryGetWithNoSideEffectsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TryGetWithNoSideEffectsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NonMaskingInterceptorsAreNotCalled".as_ptr(),
@@ -4467,7 +4753,7 @@ pub unsafe fn start_TryGetWithNoSideEffectsTest_NonMaskingInterceptorsAreNotCall
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4476,16 +4762,20 @@ pub unsafe fn start_TryGetWithNoSideEffectsTest_NonMaskingInterceptorsAreNotCall
                 t_2.live()
             },
             GetTypeId_TryGetWithNoSideEffectsTest(),
-            SuiteApiResolver_TryGetWithNoSideEffectsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TryGetWithNoSideEffectsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                 516,
             ),
-            SuiteApiResolver_TryGetWithNoSideEffectsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TryGetWithNoSideEffectsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                 516,
             ),
             unique_ptr_2529::release({
-                *t_4.p() = __Cr_make_unique_309c_712_6309c();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<TryGetWithNoSideEffectsTest_NonMaskingInterceptorsAreNotCalled_Test>,
+                >(TestFactoryImpl::<
+                    TryGetWithNoSideEffectsTest_NonMaskingInterceptorsAreNotCalled_Test,
+                >::internal_new_45713());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4508,26 +4798,31 @@ pub struct TryGetWithNoSideEffectsTest_NonMaskingInterceptorsAreNotCalled_Test_T
 
 impl TryGetWithNoSideEffectsTest_NonMaskingInterceptorsAreNotCalled_Test_TestBody_Lambda {
     #[inline]
-    pub unsafe fn __invoke(p1: Local_Name, info: *const PropertyCallbackInfo_Value) -> Intercepted {
+    pub unsafe fn __invoke(p1: Local<Name>, info: *const PropertyCallbackInfo<Value>) -> Intercepted {
         Self::call(std::ptr::null::<Self>(), p1, info)
     }
 
-    pub unsafe fn __invoke_plain(p0: usize, p1: *const PropertyCallbackInfo_Value) -> Intercepted {
+    pub unsafe fn __invoke_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) -> Intercepted {
         Self::__invoke(rt::same_bytes(p0), p1)
     }
 
     #[inline]
     pub unsafe fn to_fn(
         this: *const Self,
-    ) -> Option<unsafe fn(usize, *const PropertyCallbackInfo_Value) -> Intercepted> {
+    ) -> Option<unsafe fn(usize, *const PropertyCallbackInfo<Value>) -> Intercepted> {
         Some(Self::__invoke_plain)
     }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: Local_Name, info: *const PropertyCallbackInfo_Value) -> Intercepted {
+    pub unsafe fn call(this: *const Self, p1: Local<Name>, info: *const PropertyCallbackInfo<Value>) -> Intercepted {
         *TryGetWithNoSideEffectsTest_NonMaskingInterceptorsAreNotCalled_Test_TestBody_calls.p() =
             (*TryGetWithNoSideEffectsTest_NonMaskingInterceptorsAreNotCalled_Test_TestBody_calls.p()).wrapping_add(1);
-        ReturnValue_Value::Set_i32(&mut PropertyCallbackInfo_Value::GetReturnValue(info), 42);
+        ReturnValue::<Value>::Set_i32(
+            &mut PropertyCallbackInfo::<Value>::GetReturnValue::<
+                { PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kReturnValueIndex },
+            >(info),
+            42,
+        );
         intercepted::kYes
     }
 }
@@ -4643,7 +4938,7 @@ pub unsafe fn start_TryGetWithNoSideEffectsTest_ProxiesAreNotCalled_Test_test_in
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_82ad);
-        string::ctor_0(t_1.p(), c"TryGetWithNoSideEffectsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TryGetWithNoSideEffectsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ProxiesAreNotCalled".as_ptr(),
@@ -4656,7 +4951,7 @@ pub unsafe fn start_TryGetWithNoSideEffectsTest_ProxiesAreNotCalled_Test_test_in
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4665,16 +4960,18 @@ pub unsafe fn start_TryGetWithNoSideEffectsTest_ProxiesAreNotCalled_Test_test_in
                 t_2.live()
             },
             GetTypeId_TryGetWithNoSideEffectsTest(),
-            SuiteApiResolver_TryGetWithNoSideEffectsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TryGetWithNoSideEffectsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                 540,
             ),
-            SuiteApiResolver_TryGetWithNoSideEffectsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TryGetWithNoSideEffectsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                 540,
             ),
             unique_ptr_82ad::release({
-                *t_4.p() = make_unique_5cbe();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TryGetWithNoSideEffectsTest_ProxiesAreNotCalled_Test>>(
+                    TestFactoryImpl::<TryGetWithNoSideEffectsTest_ProxiesAreNotCalled_Test>::internal_new_1ba44(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4724,33 +5021,44 @@ pub static TryGetWithNoSideEffectsTest_AccessChecks_Test_VTABLE: rt::Const<(
 impl TryGetWithNoSideEffectsTest_AccessChecks_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         Isolate::SetFailedAccessCheckCallbackFunction(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             TryGetWithNoSideEffectsTest_AccessChecks_Test_TestBody_Lambda_578::to_fn(
                 &TryGetWithNoSideEffectsTest_AccessChecks_Test_TestBody_Lambda_578 { _empty: 0 },
             ),
         );
         let object_template = ObjectTemplate::New(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
-            Local_FunctionTemplate::new(),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+            Local::<FunctionTemplate>::new(),
         );
         ObjectTemplate::SetAccessCheckCallback(
-            Local_ObjectTemplate::op_arrow(&raw const object_template),
+            Local::<ObjectTemplate>::op_arrow(&raw const object_template),
             TryGetWithNoSideEffectsTest_AccessChecks_Test_TestBody_Lambda_581::to_fn(
                 &TryGetWithNoSideEffectsTest_AccessChecks_Test_TestBody_Lambda_581 { _empty: 0 },
             ),
-            Local_Value::new(),
+            Local::<Value>::new(),
         );
         Template::Set_Isolate_ptr(
-            Local_ObjectTemplate::op_arrow(&raw const object_template) as *mut Template,
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            Local::<ObjectTemplate>::op_arrow(&raw const object_template) as *mut Template,
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             c"data".as_ptr(),
-            Local_Data::new_String_(v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, c"data".as_ptr())),
+            Local::<Data>::new_T_373::<String_>(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
+                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                c"data".as_ptr(),
+            )),
             None_,
         );
         *TryGetWithNoSideEffectsTest_AccessChecks_Test_TestBody_allow_access.p() = true;
-        let object = MaybeLocal_Object::ToLocalChecked(&mut ObjectTemplate::NewInstance(
-            Local_ObjectTemplate::op_arrow(&raw const object_template),
-            TestWithContext::context(this as *const TestWithContext),
+        let object = MaybeLocal::<Object>::ToLocalChecked(&mut ObjectTemplate::NewInstance(
+            Local::<ObjectTemplate>::op_arrow(&raw const object_template),
+            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
         ));
         *TryGetWithNoSideEffectsTest_AccessChecks_Test_TestBody_failed_access_checks.p() = 0;
         *TryGetWithNoSideEffectsTest_AccessChecks_Test_TestBody_access_checks.p() = 0;
@@ -4862,7 +5170,7 @@ pub unsafe fn start_TryGetWithNoSideEffectsTest_AccessChecks_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b3b8);
-        string::ctor_0(t_1.p(), c"TryGetWithNoSideEffectsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TryGetWithNoSideEffectsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AccessChecks".as_ptr(),
@@ -4875,7 +5183,7 @@ pub unsafe fn start_TryGetWithNoSideEffectsTest_AccessChecks_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4884,16 +5192,18 @@ pub unsafe fn start_TryGetWithNoSideEffectsTest_AccessChecks_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TryGetWithNoSideEffectsTest(),
-            SuiteApiResolver_TryGetWithNoSideEffectsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TryGetWithNoSideEffectsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                 573,
             ),
-            SuiteApiResolver_TryGetWithNoSideEffectsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TryGetWithNoSideEffectsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                 573,
             ),
             unique_ptr_b3b8::release({
-                *t_4.p() = make_unique_5329();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TryGetWithNoSideEffectsTest_AccessChecks_Test>>(
+                    TestFactoryImpl::<TryGetWithNoSideEffectsTest_AccessChecks_Test>::internal_new_9a7e0(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4920,7 +5230,7 @@ pub struct TryGetWithNoSideEffectsTest_AccessChecks_Test_TestBody_Lambda_578 {
 
 impl TryGetWithNoSideEffectsTest_AccessChecks_Test_TestBody_Lambda_578 {
     #[inline]
-    pub unsafe fn __invoke(p1: Local_Object, p2: AccessType, p3: Local_Value) {
+    pub unsafe fn __invoke(p1: Local<Object>, p2: AccessType, p3: Local<Value>) {
         Self::call(std::ptr::null::<Self>(), p1, p2, p3);
     }
 
@@ -4932,7 +5242,7 @@ impl TryGetWithNoSideEffectsTest_AccessChecks_Test_TestBody_Lambda_578 {
     pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(usize, AccessType, usize)> { Some(Self::__invoke_plain) }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: Local_Object, p2: AccessType, p3: Local_Value) {
+    pub unsafe fn call(this: *const Self, p1: Local<Object>, p2: AccessType, p3: Local<Value>) {
         *TryGetWithNoSideEffectsTest_AccessChecks_Test_TestBody_failed_access_checks.p() =
             (*TryGetWithNoSideEffectsTest_AccessChecks_Test_TestBody_failed_access_checks.p()).wrapping_add(1);
     }
@@ -4946,7 +5256,7 @@ pub struct TryGetWithNoSideEffectsTest_AccessChecks_Test_TestBody_Lambda_581 {
 
 impl TryGetWithNoSideEffectsTest_AccessChecks_Test_TestBody_Lambda_581 {
     #[inline]
-    pub unsafe fn __invoke(p1: Local_Context, p2: Local_Object, p3: Local_Value) -> bool {
+    pub unsafe fn __invoke(p1: Local<Context>, p2: Local<Object>, p3: Local<Value>) -> bool {
         Self::call(std::ptr::null::<Self>(), p1, p2, p3)
     }
 
@@ -4960,7 +5270,7 @@ impl TryGetWithNoSideEffectsTest_AccessChecks_Test_TestBody_Lambda_581 {
     }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: Local_Context, p2: Local_Object, p3: Local_Value) -> bool {
+    pub unsafe fn call(this: *const Self, p1: Local<Context>, p2: Local<Object>, p3: Local<Value>) -> bool {
         *TryGetWithNoSideEffectsTest_AccessChecks_Test_TestBody_access_checks.p() =
             (*TryGetWithNoSideEffectsTest_AccessChecks_Test_TestBody_access_checks.p()).wrapping_add(1);
         *TryGetWithNoSideEffectsTest_AccessChecks_Test_TestBody_allow_access.p()
@@ -5005,16 +5315,27 @@ pub static TryGetWithNoSideEffectsTest_CrossContextAccess_Test_VTABLE: rt::Const
 
 impl TryGetWithNoSideEffectsTest_CrossContextAccess_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        v8_TestWithIsolate::RunJS(this as *mut v8_TestWithIsolate, c"var data = 'data';".as_ptr());
-        let global =
-            Context::Global(Local_Context::op_arrow(&TestWithContext::context(this as *const TestWithContext)));
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            c"var data = 'data';".as_ptr(),
+        );
+        let global = Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<
+            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        >::context::<WithDefaultPlatformMixin<Test>>(
+            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        )));
         let key =
-            Local_Name::new_String_(v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, c"data".as_ptr()));
+            Local::<Name>::new_T_373::<String_>(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
+                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                c"data".as_ptr(),
+            ));
         let other_context = Context::New(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -5044,9 +5365,10 @@ impl TryGetWithNoSideEffectsTest_CrossContextAccess_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                             __size_: 46,
+                            _of: std::marker::PhantomData,
                         },
                         607,
                         string::to_string_view({
@@ -5064,17 +5386,27 @@ impl TryGetWithNoSideEffectsTest_CrossContextAccess_Test {
                 }
             }
         }
-        let token =
-            Local_Value::new_String_(v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, c"token".as_ptr()));
+        let token = Local::<Value>::new_T_373::<String_>(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
+                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                c"token".as_ptr(),
+            ),
+        );
         Context::SetSecurityToken(
-            Local_Context::op_arrow(&TestWithContext::context(this as *const TestWithContext)),
+            Local::<Context>::op_arrow(
+                &WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
+                    WithDefaultPlatformMixin<Test>,
+                >(
+                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                ),
+            ),
             token,
         );
-        Context::SetSecurityToken(Local_Context::op_arrow(&raw const other_context), token);
-        let mut value = Local_Value::new();
+        Context::SetSecurityToken(Local::<Context>::op_arrow(&raw const other_context), token);
+        let mut value = Local::<Value>::new();
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(MaybeLocal_Value::ToLocal_Value(
+                assertion_result: AssertionResult::new_bool_0(MaybeLocal::<Value>::v8_ToLocal_T_const_756_2b9e9(
                     &TryGetWithNoSideEffectsTest::TryGet_Local_Name(
                         this as *mut TryGetWithNoSideEffectsTest,
                         global,
@@ -5096,9 +5428,10 @@ impl TryGetWithNoSideEffectsTest_CrossContextAccess_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                             __size_: 46,
+                            _of: std::marker::PhantomData,
                         },
                         613,
                         string::to_string_view({
@@ -5120,11 +5453,13 @@ impl TryGetWithNoSideEffectsTest_CrossContextAccess_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Value::StrictEquals(
-                    Local_Value::op_arrow(&raw const value),
-                    Local_Value::new_String_(v8_TestWithIsolate::NewString(
-                        this as *mut v8_TestWithIsolate,
-                        c"data".as_ptr(),
-                    )),
+                    Local::<Value>::op_arrow(&raw const value),
+                    Local::<Value>::new_T_373::<String_>(
+                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
+                            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                            c"data".as_ptr(),
+                        ),
+                    ),
                 )),
                 expected_result: true,
             };
@@ -5139,9 +5474,10 @@ impl TryGetWithNoSideEffectsTest_CrossContextAccess_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                             __size_: 46,
+                            _of: std::marker::PhantomData,
                         },
                         614,
                         string::to_string_view({
@@ -5177,7 +5513,7 @@ pub unsafe fn start_TryGetWithNoSideEffectsTest_CrossContextAccess_Test_test_inf
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2862);
-        string::ctor_0(t_1.p(), c"TryGetWithNoSideEffectsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TryGetWithNoSideEffectsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CrossContextAccess".as_ptr(),
@@ -5190,7 +5526,7 @@ pub unsafe fn start_TryGetWithNoSideEffectsTest_CrossContextAccess_Test_test_inf
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -5199,16 +5535,18 @@ pub unsafe fn start_TryGetWithNoSideEffectsTest_CrossContextAccess_Test_test_inf
                 t_2.live()
             },
             GetTypeId_TryGetWithNoSideEffectsTest(),
-            SuiteApiResolver_TryGetWithNoSideEffectsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<TryGetWithNoSideEffectsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                 602,
             ),
-            SuiteApiResolver_TryGetWithNoSideEffectsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<TryGetWithNoSideEffectsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/v8-object-unittest.cc".as_ptr(),
                 602,
             ),
             unique_ptr_2862::release({
-                *t_4.p() = make_unique_d311();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TryGetWithNoSideEffectsTest_CrossContextAccess_Test>>(
+                    TestFactoryImpl::<TryGetWithNoSideEffectsTest_CrossContextAccess_Test>::internal_new_1b9c3(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

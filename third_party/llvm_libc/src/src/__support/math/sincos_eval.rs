@@ -8,13 +8,13 @@
 //
 // From third_party/llvm-libc/src/src/__support/math/sincos_eval.h
 
-use crate::third_party::llvm_libc::src::src::__support::CPP::array::array_usize_2;
+use crate::third_party::llvm_libc::src::src::__support::CPP::array::array;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::FPBits_f64;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::PolyEval::polyeval_DyadicFloat_128_a87a;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::double_double::exact_add_1_f64;
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::dyadic_float::{DyadicFloat_128, quick_mul_128};
+use crate::third_party::llvm_libc::src::src::__support::FPUtil::dyadic_float::{DyadicFloat, quick_mul_128};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::multiply_add;
-use crate::third_party::llvm_libc::src::src::__support::big_int::BigInt_128_0;
+use crate::third_party::llvm_libc::src::src::__support::big_int::BigInt;
 use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair_f64;
 use crate::third_party::llvm_libc::src::src::__support::sign::Sign;
 
@@ -30,12 +30,12 @@ pub unsafe fn sincos_eval(u: NumberPair_f64, sin_u: *mut NumberPair_f64, cos_u: 
     //   y - y^3/3! + y^5/5! - y^7/7! = ...
     // ~ u_hi + u_hi^3 * (-1/6 + u_hi^2 * (1/120 - u_hi^2 * 1/5040)) +
     //        + u_lo (1 + u_hi^2 * (-1/2 + u_hi^2 / 24))
-    let u_hi_sq: f64 = u.hi * u.hi;
+    let u_hi_sq = u.hi * u.hi;
     // p1 ~ 1/120 + u_hi^2 / 5040.
     let p1 = multiply_add(u_hi_sq, -0.0001984126984126984, 0.008333333333333333);
     // q1 ~ -1/2 + u_hi^2 / 24.
     let q1 = multiply_add(u_hi_sq, 0.041666666666666664, -0.5);
-    let u_hi_3: f64 = u_hi_sq * u.hi;
+    let u_hi_3 = u_hi_sq * u.hi;
     // p2 ~ -1/6 + u_hi^2 (1/120 - u_hi^2 * 1/5040)
     let p2 = multiply_add(u_hi_sq, p1, -0.16666666666666666);
     // q2 ~ 1 + u_hi^2 (-1/2 + u_hi^2 / 24)
@@ -63,8 +63,8 @@ pub unsafe fn sincos_eval(u: NumberPair_f64, sin_u: *mut NumberPair_f64, cos_u: 
     let r1 = multiply_add(u_hi_sq, 2.48015873015873e-05, -0.001388888888888889);
     // s1 ~ -1 + u_hi^2 / 6
     let s1 = multiply_add(u_hi_sq, 0.16666666666666666, -1.0);
-    let u_hi_4: f64 = u_hi_sq * u_hi_sq;
-    let u_hi_u_lo: f64 = u.hi * u.lo;
+    let u_hi_4 = u_hi_sq * u_hi_sq;
+    let u_hi_u_lo = u.hi * u.lo;
     // r2 ~ 1/24 + u_hi^2 (-1/720 + u_hi^2 / 40320)
     let r2 = multiply_add(u_hi_sq, r1, 0.041666666666666664);
     // s2 ~ v_lo + u_hi * u_lo * (-1 + u_hi^2 / 6)
@@ -81,9 +81,9 @@ pub unsafe fn sincos_eval(u: NumberPair_f64, sin_u: *mut NumberPair_f64, cos_u: 
 
 #[inline]
 pub unsafe fn sincos_eval_DyadicFloat_128_ref(
-    u: *const DyadicFloat_128,
-    sin_u: *mut DyadicFloat_128,
-    cos_u: *mut DyadicFloat_128,
+    u: *const DyadicFloat<128, 2>,
+    sin_u: *mut DyadicFloat<128, 2>,
+    cos_u: *mut DyadicFloat<128, 2>,
 ) {
     let u_sq = quick_mul_128(u, u);
     // sin(u) ~ x - x^3/3! + x^5/5! - x^7/7! + x^9/9! - x^11/11! + x^13/13!
@@ -114,79 +114,79 @@ pub unsafe fn sincos_eval_DyadicFloat_128_ref(
 }
 
 // sin(u) ~ x - x^3/3! + x^5/5! - x^7/7! + x^9/9! - x^11/11! + x^13/13!
-pub static sincos_eval_SIN_COEFFS: rt::Const<[DyadicFloat_128; 7]> = rt::Const::new([
-    DyadicFloat_128 {
+pub static sincos_eval_SIN_COEFFS: rt::Const<[DyadicFloat<128, 2>; 7]> = rt::Const::new([
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -127,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [0, 9223372036854775808] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [0, 9223372036854775808] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -130,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [12297829382473034411, 12297829382473034410] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [12297829382473034411, 12297829382473034410] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -134,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [9838263505978427529, 9838263505978427528] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [9838263505978427529, 9838263505978427528] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -140,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [58561092297490640, 14991639628157603853] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [58561092297490640, 14991639628157603853] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -146,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [6200968995500953330, 13325901891695647869] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [6200968995500953330, 13325901891695647869] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -153,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [4197114891794091792, 15506504019427662975] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [4197114891794091792, 15506504019427662975] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -160,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [2024806264520058526, 12723285349273979877] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [2024806264520058526, 12723285349273979877] } },
     },
 ]);
 
 // cos(u) ~ 1 - x^2/2 + x^4/4! - x^6/6! + x^8/8! - x^10/10! + x^12/12!
-pub static sincos_eval_COS_COEFFS: rt::Const<[DyadicFloat_128; 7]> = rt::Const::new([
-    DyadicFloat_128 {
+pub static sincos_eval_COS_COEFFS: rt::Const<[DyadicFloat<128, 2>; 7]> = rt::Const::new([
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -127,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [0, 9223372036854775808] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [0, 9223372036854775808] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -128,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [0, 9223372036854775808] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [0, 9223372036854775808] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -132,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [12297829382473034411, 12297829382473034410] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [12297829382473034411, 12297829382473034410] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -137,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [6968769983401386166, 13117684674637903371] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [6968769983401386166, 13117684674637903371] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -143,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [58561092297490640, 14991639628157603853] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [58561092297490640, 14991639628157603853] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -149,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [8650124011142672987, 10660721513356518295] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [8650124011142672987, 10660721513356518295] } },
     },
-    DyadicFloat_128 {
+    DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -156,
-        mantissa: BigInt_128_0 { val: array_usize_2 { Data: [2798076594529394528, 10337669346285108650] } },
+        mantissa: BigInt::<128, 2> { val: array::<2> { Data: [2798076594529394528, 10337669346285108650] } },
     },
 ]);

@@ -7,37 +7,7 @@
 use crate::experimental::redline::base::json::JsonObject;
 use crate::experimental::redline::base::json_parser::JsonValue;
 use crate::experimental::redline::commands::selftest_selection::FakeComponent;
-use crate::experimental::redline::copies::lib::__functional::function::{
-    __Cr_function_fn_46bab, __Cr_function_fn_76416, __Cr_function_fn_8027d, __Cr_function_fn_fcf10,
-};
-use crate::experimental::redline::copies::lib::__iterator::wrap_iter::{
-    __wrap_iter_const_pair_string_JsonValue_ptr, op_eq___wrap_iter_const_pair_string_JsonValue_ptr_ref,
-};
-use crate::experimental::redline::copies::lib::__memory::unique_ptr::{
-    op_eq_Selector_Mutator_7c4b, op_eq_ceca, op_eq_e648, unique_ptr_Selector_Generator, unique_ptr_Selector_Mutator,
-    unique_ptr_Selector_const_Program,
-};
-use crate::experimental::redline::copies::lib::__utility::pair::{
-    __Cr_get_0_const_string_Entry_pair_const_string_Entry_ref_604_6adb5,
-    __Cr_get_0_const_string_Entry_pair_const_string_Entry_ref_604_77c53,
-    __Cr_get_0_const_string_Entry_pair_const_string_Entry_ref_604_a3e08,
-    __Cr_get_1_const_string_Entry_pair_const_string_Entry_ref_604_574b2,
-    __Cr_get_1_const_string_Entry_pair_const_string_Entry_ref_604_9b946,
-    __Cr_get_1_const_string_Entry_pair_const_string_Entry_ref_604_f30b9, __Cr_pair_const_string_Entry_2a43b,
-    __Cr_pair_const_string_Entry_90ce0, __Cr_pair_const_string_Entry_cdd78, get_0_string_JsonValue,
-    get_1_string_JsonValue, pair_string_JsonValue,
-};
-use crate::experimental::redline::copies::lib::__vector::vector::{
-    vector_FakeComponent_ptr, vector_Generator_ptr, vector_Mutator_ptr, vector_ParamSpec, vector_const_Program_ptr,
-    vector_pair_string_JsonValue,
-};
-use crate::experimental::redline::copies::lib::map::{
-    __Cr_map_string_Entry_6911d, __Cr_map_string_Entry_97a73, __Cr_map_string_Entry_a6503, __map_const_iterator_5da5,
-    __map_const_iterator_6339, __map_const_iterator_bdb0, op_eq___map_const_iterator_5da5_ref,
-    op_eq___map_const_iterator_6339_ref, op_eq___map_const_iterator_bdb0_ref, op_ne___map_const_iterator_5da5_ref,
-    op_ne___map_const_iterator_6339_ref, op_ne___map_const_iterator_bdb0_ref,
-};
-use crate::experimental::redline::core_::adaptive_selector::AdaptiveSelector_FakeComponent;
+use crate::experimental::redline::core_::adaptive_selector::AdaptiveSelector;
 use crate::experimental::redline::core_::program::Program;
 use crate::experimental::redline::core_::random::Random;
 use crate::experimental::redline::corpus::corpus::RegisterBuiltinSelectors_const_Program;
@@ -45,8 +15,20 @@ use crate::experimental::redline::generators::generator::Generator;
 use crate::experimental::redline::generators::generators::RegisterBuiltinSelectors_Generator;
 use crate::experimental::redline::mutators::mutator::Mutator;
 use crate::experimental::redline::mutators::mutators::RegisterBuiltinSelectors_Mutator;
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__vector::vector::vector_string;
+use crate::lib::__functional::function::__Cr_function_8eaa9;
+use crate::lib::__functional::operations::__Cr_less_755af;
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __wrap_iter_const_pair_string_JsonValue_ptr};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{__Cr_default_delete_b7b17, __Cr_unique_ptr_3dab3, __Cr_unique_ptr_b539b, op_eq};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_const_iterator, __tree_node_destructor};
+use crate::lib::__utility::pair::{__Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, pair};
+use crate::lib::__vector::vector::{
+    __Cr_vector_a38e9, __Cr_vector_pair_string_JsonValue_da383, vector_BigO, vector_FakeComponent_ptr,
+    vector_Generator_ptr, vector_Mutator_ptr, vector_ParamSpec, vector_const_Program_ptr, vector_pair_string_f64,
+    vector_string,
+};
+use crate::lib::map::{__Cr_map_a2b55, __Cr_op_eq_T_T_70eaf, __Cr_op_ne_T_T_02a41, __map_const_iterator};
 use crate::lib::string::{
     op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_3740,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690,
@@ -54,8 +36,8 @@ use crate::lib::string::{
     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, string,
 };
-use crate::lib::string_view::{op_eq_i8_char_traits_i8_1, string_view};
-use crate::src::copies::lib::__vector::vector::{vector_pair_string_f64, vector_u32};
+use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
+use crate::opaque::__value_type;
 
 pub unsafe fn TypeName(type_: ParamSpec_Type) -> *const i8 {
     match type_ {
@@ -80,7 +62,7 @@ pub unsafe fn HasType(value: *const JsonValue, type_: ParamSpec_Type) -> bool {
 }
 
 pub unsafe fn ValidateParams(
-    strategy: string_view,
+    strategy: basic_string_view<i8, char_traits_i8>,
     params: *const JsonValue,
     specs: *const vector_ParamSpec,
     error: *mut string,
@@ -93,7 +75,7 @@ pub unsafe fn ValidateParams(
         rt::temp!(t_2, string);
         rt::temp!(t_1, string);
         op_add_i8_char_traits_i8_allocator_i8_3740(t_1.p(), c"selection strategy '".as_ptr(), {
-            string::ctor_string_view_0(t_2.p(), strategy, rt::zeroed!(allocator_i8));
+            string::ctor_string_view_0(t_2.p(), strategy, rt::zeroed!(allocator<i8>));
             t_2.live()
         });
         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(&raw mut prefix, t_1.live(), c"': ".as_ptr());
@@ -111,35 +93,32 @@ pub unsafe fn ValidateParams(
         }
         return false;
     }
-    let range_1: *const vector_pair_string_JsonValue = JsonValue::as_object(params);
-    let mut begin_1 = vector_pair_string_JsonValue::begin(range_1);
-    let end_1 = vector_pair_string_JsonValue::end_const(range_1);
-    while !op_eq___wrap_iter_const_pair_string_JsonValue_ptr_ref(begin_1, end_1) {
-        let parts: *const pair_string_JsonValue = begin_1.op_deref();
-        let key: *const string = get_0_string_JsonValue(parts);
-        let value: *const JsonValue = get_1_string_JsonValue(parts);
+    let range_1 = JsonValue::as_object(params);
+    let mut begin_1 = __Cr_vector_pair_string_JsonValue_da383::begin_const(range_1);
+    let end_1 = __Cr_vector_pair_string_JsonValue_da383::end_const(range_1);
+    while !__Cr_op_eq_T_T_1f82b::<pair<string, JsonValue>>(begin_1, end_1) {
+        let parts = begin_1.op_deref();
+        let key = __Cr_get_T_604_b0417::<string, JsonValue>(parts);
+        let value = __Cr_get_T_604_94f2d::<string, JsonValue>(parts);
         let mut spec_: *const ParamSpec = std::ptr::null::<ParamSpec>();
-        for s in rt::each(vector_ParamSpec::begin(specs).__i_, vector_ParamSpec::end(specs).__i_) {
+        for s in rt::each(vector_ParamSpec::begin_const(specs).__i_, vector_ParamSpec::end_const(specs).__i_) {
             if op_eq_i8_char_traits_i8_1((*s).name, string::to_string_view(key)) {
                 spec_ = s;
                 break;
             }
         }
         if spec_.is_null() {
-            let mut known = vector_string::__Cr_new_5aa64();
+            let mut known = vector_string::new();
             let _known = rt::guard(&raw mut known);
-            vector_string::__Cr_reserve_usize_5c159(&raw mut known, vector_ParamSpec::size(specs));
-            for s in rt::each(vector_ParamSpec::begin(specs).__i_, vector_ParamSpec::end(specs).__i_) {
-                vector_string::__Cr_emplace_back_string_view_ref_string_view_ref_1084_df5ce(
-                    &raw mut known,
-                    &raw const (*s).name,
-                );
+            vector_string::__Cr_reserve_usize_4df19(&raw mut known, vector_ParamSpec::size(specs));
+            for s in rt::each(vector_ParamSpec::begin_const(specs).__i_, vector_ParamSpec::end_const(specs).__i_) {
+                vector_string::emplace_back_string_view_ref_string_view_ref_1088(&raw mut known, &raw const (*s).name);
             }
             string::__Cr_op_assign_string_ref_d0e05(error, &raw const prefix);
             string::op_add_assign_i8_ptr(error, c"unknown parameter '".as_ptr());
             string::op_add_assign_string_ref(error, key);
             string::op_add_assign(error, 39);
-            if vector_string::__Cr_empty_const_18faa(&raw const known) {
+            if vector_string::empty(&raw const known) {
                 string::op_add_assign_i8_ptr(error, c" (it takes no parameters)".as_ptr());
             } else {
                 string::op_add_assign_i8_ptr(error, c" (known: ".as_ptr());
@@ -160,7 +139,7 @@ pub unsafe fn ValidateParams(
             string::op_add_assign_i8_ptr(error, TypeName((*spec_).type_));
             return false;
         }
-        __wrap_iter_const_pair_string_JsonValue_ptr::op_inc(&raw mut begin_1);
+        __wrap_iter_const_pair_string_JsonValue_ptr::__Cr_op_inc_9f5ff(&raw mut begin_1);
     }
     true
 }
@@ -170,22 +149,38 @@ pub unsafe fn ReadWeightOverrides(
     out: *mut vector_pair_string_f64,
     error: *mut string,
 ) -> bool {
-    vector_pair_string_f64::clear(out);
-    if JsonValue::is_null(params) || !JsonValue::Has(params, string_view { __data_: c"weights".as_ptr(), __size_: 7 }) {
+    vector_pair_string_f64::__Cr_clear_198a7(out);
+    if JsonValue::is_null(params)
+        || !JsonValue::Has(
+            params,
+            basic_string_view::<i8, char_traits_i8> {
+                __data_: c"weights".as_ptr(),
+                __size_: 7,
+                _of: std::marker::PhantomData,
+            },
+        )
+    {
         return true;
     }
-    let weights: *const JsonValue = JsonValue::Get(params, string_view { __data_: c"weights".as_ptr(), __size_: 7 });
+    let weights = JsonValue::Get(
+        params,
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"weights".as_ptr(),
+            __size_: 7,
+            _of: std::marker::PhantomData,
+        },
+    );
     if !JsonValue::is_object(weights) {
         string::op_assign_i8_ptr(error, c"\"weights\" must be an object of {\"Name\": number}".as_ptr());
         return false;
     }
-    let range_1: *const vector_pair_string_JsonValue = JsonValue::as_object(weights);
-    let mut begin_1 = vector_pair_string_JsonValue::begin(range_1);
-    let end_1 = vector_pair_string_JsonValue::end_const(range_1);
-    while !op_eq___wrap_iter_const_pair_string_JsonValue_ptr_ref(begin_1, end_1) {
-        let parts: *const pair_string_JsonValue = begin_1.op_deref();
-        let name: *const string = get_0_string_JsonValue(parts);
-        let value: *const JsonValue = get_1_string_JsonValue(parts);
+    let range_1 = JsonValue::as_object(weights);
+    let mut begin_1 = __Cr_vector_pair_string_JsonValue_da383::begin_const(range_1);
+    let end_1 = __Cr_vector_pair_string_JsonValue_da383::end_const(range_1);
+    while !__Cr_op_eq_T_T_1f82b::<pair<string, JsonValue>>(begin_1, end_1) {
+        let parts = begin_1.op_deref();
+        let name = __Cr_get_T_604_b0417::<string, JsonValue>(parts);
+        let value = __Cr_get_T_604_94f2d::<string, JsonValue>(parts);
         if !JsonValue::is_number(value) || JsonValue::as_number(value) < 0.0 {
             {
                 rt::temp!(t_2, string);
@@ -203,7 +198,7 @@ pub unsafe fn ReadWeightOverrides(
             return false;
         }
         vector_pair_string_f64::emplace_back_string_ref_f64(out, name, &mut JsonValue::as_number(value));
-        __wrap_iter_const_pair_string_JsonValue_ptr::op_inc(&raw mut begin_1);
+        __wrap_iter_const_pair_string_JsonValue_ptr::__Cr_op_inc_9f5ff(&raw mut begin_1);
     }
     true
 }
@@ -211,15 +206,13 @@ pub unsafe fn ReadWeightOverrides(
 pub unsafe fn JoinNames(ret: *mut string, names: *const vector_string) {
     string::ctor(ret);
     let _out = rt::guard(ret);
-    for n in
-        rt::each(vector_string::__Cr_begin_const_912fb(names).__i_, vector_string::__Cr_end_const_a4519(names).__i_)
-    {
-        if !string::empty(ret) {
+    for n in rt::each(vector_string::begin_const(names).__i_, vector_string::end_const(names).__i_) {
+        if !string::__Cr_empty_const_672c8(ret) {
             string::op_add_assign_i8_ptr(ret, c", ".as_ptr());
         }
         string::op_add_assign_string_ref(ret, n);
     }
-    _out.forget();
+    core::mem::forget(_out);
 }
 
 // What happened with the last pick, reported back to the strategy.
@@ -288,7 +281,7 @@ impl SelectionConfig {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         JsonValue::dtor(&raw mut (*this).params);
-        string::dtor(&raw mut (*this).strategy);
+        string::__Cr_dtor_8796b(&raw mut (*this).strategy);
     }
 }
 
@@ -297,10 +290,10 @@ impl SelectionConfig {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParamSpec {
-    pub name: string_view,
+    pub name: basic_string_view<i8, char_traits_i8>,
     pub type_: ParamSpec_Type,
-    pub default_value: string_view,
-    pub doc: string_view,
+    pub default_value: basic_string_view<i8, char_traits_i8>,
+    pub doc: basic_string_view<i8, char_traits_i8>,
 }
 
 pub type ParamSpec_Type = i32;
@@ -321,639 +314,480 @@ pub mod param_spec_type {
 // selectors are called with the corpus lock held.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Selector_const_Program_vtable {
-    pub destroy: unsafe fn(*mut Selector_const_Program),
-    pub delete: unsafe fn(*mut Selector_const_Program),
-    pub name: unsafe fn(*const Selector_const_Program) -> string_view,
-    pub Initialize: unsafe fn(*mut Selector_const_Program, *const vector_const_Program_ptr, *mut string) -> bool,
-    pub OnAdded: unsafe fn(*mut Selector_const_Program, *const vector_const_Program_ptr, usize),
+pub struct Selector_vtable<T, U> {
+    pub destroy: unsafe fn(*mut Selector<T>),
+    pub delete: unsafe fn(*mut Selector<T>),
+    pub name: unsafe fn(*const Selector<T>) -> basic_string_view<i8, char_traits_i8>,
+    pub Initialize: unsafe fn(*mut Selector<T>, *const __Cr_vector_a38e9<U, allocator<U>>, *mut string) -> bool,
+    pub OnAdded: unsafe fn(*mut Selector<T>, *const __Cr_vector_a38e9<U, allocator<U>>, usize),
     pub Pick: unsafe fn(
-        *mut Selector_const_Program,
-        *const vector_const_Program_ptr,
+        *mut Selector<T>,
+        *const __Cr_vector_a38e9<U, allocator<U>>,
         *mut Random,
-        *const __Cr_function_fn_8027d,
+        *const __Cr_function_8eaa9<*const T, bool>,
     ) -> usize,
     pub PickRelated: unsafe fn(
-        *mut Selector_const_Program,
-        *const vector_const_Program_ptr,
+        *mut Selector<T>,
+        *const __Cr_vector_a38e9<U, allocator<U>>,
         usize,
         *mut Random,
-        *const __Cr_function_fn_8027d,
+        *const __Cr_function_8eaa9<*const T, bool>,
     ) -> usize,
-    pub OnOutcome: unsafe fn(*mut Selector_const_Program, *const Program, *const SelectionOutcome),
-    pub WantsHitEdges: unsafe fn(*const Selector_const_Program) -> bool,
-    pub AttachSeedStrategy: unsafe fn(*mut Selector_const_Program, *mut Selector_const_Program),
-    pub OnCrashEdges: unsafe fn(*mut Selector_const_Program, *const vector_u32),
-    pub WeightOf: unsafe fn(*const Selector_const_Program, *const Program) -> f64,
-    pub SetWeight: unsafe fn(*mut Selector_const_Program, string_view, f64) -> bool,
-    pub Params: unsafe fn(*mut JsonObject, *const Selector_const_Program),
+    pub OnOutcome: unsafe fn(*mut Selector<T>, U, *const SelectionOutcome),
+    pub WantsHitEdges: unsafe fn(*const Selector<T>) -> bool,
+    pub AttachSeedStrategy: unsafe fn(*mut Selector<T>, *mut Selector<T>),
+    pub OnCrashEdges: unsafe fn(*mut Selector<T>, *const vector_BigO),
+    pub WeightOf: unsafe fn(*const Selector<T>, *const T) -> f64,
+    pub SetWeight: unsafe fn(*mut Selector<T>, basic_string_view<i8, char_traits_i8>, f64) -> bool,
+    pub Params: unsafe fn(*mut JsonObject, *const Selector<T>),
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Selector_const_Program {
+pub struct Selector<T> {
     pub vptr: *const rt::Table,
+    pub _of: std::marker::PhantomData<T>,
 }
 
-pub static Selector_const_Program_VTABLE: rt::Const<(rt::VTable<Selector_const_Program_vtable>,)> =
+pub static Selector_const_Program_VTABLE: rt::Const<(rt::VTable<Selector_vtable<Program, *const Program>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: Selector_const_Program_vtable {
-            destroy: Selector_const_Program::dtor,
+        slots: Selector_vtable::<Program, *const Program> {
+            destroy: Selector::<Program>::redline_dtor_11644,
             delete: |p0| unsafe {
-                Selector_const_Program::dtor(p0);
+                Selector::<Program>::redline_dtor_11644(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             name: |p0| rt::pure_virtual(),
-            Initialize: Selector_const_Program::Initialize,
-            OnAdded: Selector_const_Program::OnAdded,
+            Initialize: Selector::<Program>::Initialize_vector_const_Program_ptr_ref,
+            OnAdded: Selector::<Program>::OnAdded_vector_const_Program_ptr_ref,
             Pick: |p0, p1, p2, p3| rt::pure_virtual(),
-            PickRelated: Selector_const_Program::PickRelated,
-            OnOutcome: Selector_const_Program::OnOutcome,
-            WantsHitEdges: Selector_const_Program::WantsHitEdges,
-            AttachSeedStrategy: Selector_const_Program::AttachSeedStrategy,
-            OnCrashEdges: Selector_const_Program::OnCrashEdges,
-            WeightOf: Selector_const_Program::WeightOf,
-            SetWeight: Selector_const_Program::SetWeight,
+            PickRelated: Selector::<Program>::PickRelated_vector_const_Program_ptr_ref,
+            OnOutcome: Selector::<Program>::OnOutcome_Program_ref,
+            WantsHitEdges: Selector::<Program>::redline_WantsHitEdges_const_d26d6,
+            AttachSeedStrategy: Selector::<Program>::AttachSeedStrategy_Selector_const_Program_ptr,
+            OnCrashEdges: Selector::<Program>::redline_OnCrashEdges_vector_u32_ref_e358b,
+            WeightOf: Selector::<Program>::WeightOf_Program_ref,
+            SetWeight: Selector::<Program>::redline_SetWeight_string_view_f64_9022e,
             Params: |p0, p1| rt::pure_virtual(),
         },
     },));
 
-impl Selector_const_Program {
+impl Selector<Program> {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { vptr: &raw const Selector_const_Program_VTABLE.0.0.slots as *const rt::Table }
+    pub unsafe fn redline_new_2a1af() -> Self {
+        Self {
+            vptr: &raw const Selector_const_Program_VTABLE.0.0.slots as *const rt::Table,
+            _of: std::marker::PhantomData,
+        }
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Selector_FakeComponent_vtable {
-    pub destroy: unsafe fn(*mut Selector_FakeComponent),
-    pub delete: unsafe fn(*mut Selector_FakeComponent),
-    pub name: unsafe fn(*const Selector_FakeComponent) -> string_view,
-    pub Initialize: unsafe fn(*mut Selector_FakeComponent, *const vector_FakeComponent_ptr, *mut string) -> bool,
-    pub OnAdded: unsafe fn(*mut Selector_FakeComponent, *const vector_FakeComponent_ptr, usize),
-    pub Pick: unsafe fn(
-        *mut Selector_FakeComponent,
-        *const vector_FakeComponent_ptr,
-        *mut Random,
-        *const __Cr_function_fn_76416,
-    ) -> usize,
-    pub PickRelated: unsafe fn(
-        *mut Selector_FakeComponent,
-        *const vector_FakeComponent_ptr,
-        usize,
-        *mut Random,
-        *const __Cr_function_fn_76416,
-    ) -> usize,
-    pub OnOutcome: unsafe fn(*mut Selector_FakeComponent, *mut FakeComponent, *const SelectionOutcome),
-    pub WantsHitEdges: unsafe fn(*const Selector_FakeComponent) -> bool,
-    pub AttachSeedStrategy: unsafe fn(*mut Selector_FakeComponent, *mut Selector_FakeComponent),
-    pub OnCrashEdges: unsafe fn(*mut Selector_FakeComponent, *const vector_u32),
-    pub WeightOf: unsafe fn(*const Selector_FakeComponent, *const FakeComponent) -> f64,
-    pub SetWeight: unsafe fn(*mut Selector_FakeComponent, string_view, f64) -> bool,
-    pub Params: unsafe fn(*mut JsonObject, *const Selector_FakeComponent),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Selector_FakeComponent {
-    pub vptr: *const rt::Table,
-}
-
-pub static Selector_FakeComponent_VTABLE: rt::Const<(rt::VTable<Selector_FakeComponent_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: Selector_FakeComponent_vtable {
-            destroy: Selector_FakeComponent::dtor,
-            delete: |p0| unsafe {
-                Selector_FakeComponent::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            name: |p0| rt::pure_virtual(),
-            Initialize: Selector_FakeComponent::Initialize,
-            OnAdded: Selector_FakeComponent::OnAdded,
-            Pick: |p0, p1, p2, p3| rt::pure_virtual(),
-            PickRelated: Selector_FakeComponent::PickRelated,
-            OnOutcome: Selector_FakeComponent::OnOutcome,
-            WantsHitEdges: Selector_FakeComponent::WantsHitEdges,
-            AttachSeedStrategy: Selector_FakeComponent::AttachSeedStrategy,
-            OnCrashEdges: Selector_FakeComponent::OnCrashEdges,
-            WeightOf: Selector_FakeComponent::WeightOf,
-            SetWeight: Selector_FakeComponent::SetWeight,
-            Params: |p0, p1| rt::pure_virtual(),
-        },
-    },));
-
-impl Selector_FakeComponent {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { vptr: &raw const Selector_FakeComponent_VTABLE.0.0.slots as *const rt::Table }
-    }
-}
+    pub unsafe fn redline_dtor_11644(this: *mut Self) {}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Selector_Generator_vtable {
-    pub destroy: unsafe fn(*mut Selector_Generator),
-    pub delete: unsafe fn(*mut Selector_Generator),
-    pub name: unsafe fn(*const Selector_Generator) -> string_view,
-    pub Initialize: unsafe fn(*mut Selector_Generator, *const vector_Generator_ptr, *mut string) -> bool,
-    pub OnAdded: unsafe fn(*mut Selector_Generator, *const vector_Generator_ptr, usize),
-    pub Pick: unsafe fn(
-        *mut Selector_Generator,
-        *const vector_Generator_ptr,
-        *mut Random,
-        *const __Cr_function_fn_fcf10,
-    ) -> usize,
-    pub PickRelated: unsafe fn(
-        *mut Selector_Generator,
-        *const vector_Generator_ptr,
-        usize,
-        *mut Random,
-        *const __Cr_function_fn_fcf10,
-    ) -> usize,
-    pub OnOutcome: unsafe fn(*mut Selector_Generator, *mut Generator, *const SelectionOutcome),
-    pub WantsHitEdges: unsafe fn(*const Selector_Generator) -> bool,
-    pub AttachSeedStrategy: unsafe fn(*mut Selector_Generator, *mut Selector_Generator),
-    pub OnCrashEdges: unsafe fn(*mut Selector_Generator, *const vector_u32),
-    pub WeightOf: unsafe fn(*const Selector_Generator, *const Generator) -> f64,
-    pub SetWeight: unsafe fn(*mut Selector_Generator, string_view, f64) -> bool,
-    pub Params: unsafe fn(*mut JsonObject, *const Selector_Generator),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Selector_Generator {
-    pub vptr: *const rt::Table,
-}
-
-pub static Selector_Generator_VTABLE: rt::Const<(rt::VTable<Selector_Generator_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: Selector_Generator_vtable {
-            destroy: Selector_Generator::dtor,
-            delete: |p0| unsafe {
-                Selector_Generator::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            name: |p0| rt::pure_virtual(),
-            Initialize: Selector_Generator::Initialize,
-            OnAdded: Selector_Generator::OnAdded,
-            Pick: |p0, p1, p2, p3| rt::pure_virtual(),
-            PickRelated: Selector_Generator::PickRelated,
-            OnOutcome: Selector_Generator::OnOutcome,
-            WantsHitEdges: Selector_Generator::WantsHitEdges,
-            AttachSeedStrategy: Selector_Generator::AttachSeedStrategy,
-            OnCrashEdges: Selector_Generator::OnCrashEdges,
-            WeightOf: Selector_Generator::WeightOf,
-            SetWeight: Selector_Generator::SetWeight,
-            Params: |p0, p1| rt::pure_virtual(),
-        },
-    },));
-
-impl Selector_Generator {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const Selector_Generator_VTABLE.0.0.slots as *const rt::Table } }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Selector_Mutator_vtable {
-    pub destroy: unsafe fn(*mut Selector_Mutator),
-    pub delete: unsafe fn(*mut Selector_Mutator),
-    pub name: unsafe fn(*const Selector_Mutator) -> string_view,
-    pub Initialize: unsafe fn(*mut Selector_Mutator, *const vector_Mutator_ptr, *mut string) -> bool,
-    pub OnAdded: unsafe fn(*mut Selector_Mutator, *const vector_Mutator_ptr, usize),
-    pub Pick: unsafe fn(
-        *mut Selector_Mutator,
-        *const vector_Mutator_ptr,
-        *mut Random,
-        *const __Cr_function_fn_46bab,
-    ) -> usize,
-    pub PickRelated: unsafe fn(
-        *mut Selector_Mutator,
-        *const vector_Mutator_ptr,
-        usize,
-        *mut Random,
-        *const __Cr_function_fn_46bab,
-    ) -> usize,
-    pub OnOutcome: unsafe fn(*mut Selector_Mutator, *mut Mutator, *const SelectionOutcome),
-    pub WantsHitEdges: unsafe fn(*const Selector_Mutator) -> bool,
-    pub AttachSeedStrategy: unsafe fn(*mut Selector_Mutator, *mut Selector_Mutator),
-    pub OnCrashEdges: unsafe fn(*mut Selector_Mutator, *const vector_u32),
-    pub WeightOf: unsafe fn(*const Selector_Mutator, *const Mutator) -> f64,
-    pub SetWeight: unsafe fn(*mut Selector_Mutator, string_view, f64) -> bool,
-    pub Params: unsafe fn(*mut JsonObject, *const Selector_Mutator),
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Selector_Mutator {
-    pub vptr: *const rt::Table,
-}
-
-pub static Selector_Mutator_VTABLE: rt::Const<(rt::VTable<Selector_Mutator_vtable>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: Selector_Mutator_vtable {
-        destroy: Selector_Mutator::dtor,
-        delete: |p0| unsafe {
-            Selector_Mutator::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        name: |p0| rt::pure_virtual(),
-        Initialize: Selector_Mutator::Initialize,
-        OnAdded: Selector_Mutator::OnAdded,
-        Pick: |p0, p1, p2, p3| rt::pure_virtual(),
-        PickRelated: Selector_Mutator::PickRelated,
-        OnOutcome: Selector_Mutator::OnOutcome,
-        WantsHitEdges: Selector_Mutator::WantsHitEdges,
-        AttachSeedStrategy: Selector_Mutator::AttachSeedStrategy,
-        OnCrashEdges: Selector_Mutator::OnCrashEdges,
-        WeightOf: Selector_Mutator::WeightOf,
-        SetWeight: Selector_Mutator::SetWeight,
-        Params: |p0, p1| rt::pure_virtual(),
-    },
-},));
-
-impl Selector_Mutator {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const Selector_Mutator_VTABLE.0.0.slots as *const rt::Table } }
-}
-
-impl Selector_const_Program {
-    pub const kNoChoice: usize = usize::MAX;
-}
-
-impl Selector_FakeComponent {
-    pub const kNoChoice: usize = usize::MAX;
-}
-
-impl Selector_Generator {
-    pub const kNoChoice: usize = usize::MAX;
-}
-
-impl Selector_Mutator {
-    pub const kNoChoice: usize = usize::MAX;
-}
-
-impl Selector_const_Program {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {}
-}
-
-impl Selector_FakeComponent {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {}
-}
-
-impl Selector_Generator {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {}
-}
-
-impl Selector_Mutator {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {}
-}
-
-impl Selector_const_Program {
     // Called once before the first pick with the candidates known at that
     // time (the corpus may still be empty); strategies validate the
     // parameters that refer to candidates here (e.g. weight names).
     #[inline]
-    pub unsafe fn Initialize(this: *mut Self, candidates: *const vector_const_Program_ptr, error: *mut string) -> bool {
+    pub unsafe fn Initialize_vector_const_Program_ptr_ref(
+        this: *mut Self,
+        candidates: *const vector_const_Program_ptr,
+        error: *mut string,
+    ) -> bool {
         true
     }
-}
 
-impl Selector_FakeComponent {
-    #[inline]
-    pub unsafe fn Initialize(this: *mut Self, candidates: *const vector_FakeComponent_ptr, error: *mut string) -> bool {
-        true
-    }
-}
-
-impl Selector_Generator {
-    #[inline]
-    pub unsafe fn Initialize(this: *mut Self, candidates: *const vector_Generator_ptr, error: *mut string) -> bool {
-        true
-    }
-}
-
-impl Selector_Mutator {
-    #[inline]
-    pub unsafe fn Initialize(this: *mut Self, candidates: *const vector_Mutator_ptr, error: *mut string) -> bool {
-        true
-    }
-}
-
-impl Selector_const_Program {
     // A candidate was appended (corpus growth).
     #[inline]
-    pub unsafe fn OnAdded(this: *mut Self, candidates: *const vector_const_Program_ptr, index: usize) {}
-}
+    pub unsafe fn OnAdded_vector_const_Program_ptr_ref(
+        this: *mut Self,
+        candidates: *const vector_const_Program_ptr,
+        index: usize,
+    ) {
+    }
 
-impl Selector_FakeComponent {
-    #[inline]
-    pub unsafe fn OnAdded(this: *mut Self, candidates: *const vector_FakeComponent_ptr, index: usize) {}
-}
-
-impl Selector_Generator {
-    #[inline]
-    pub unsafe fn OnAdded(this: *mut Self, candidates: *const vector_Generator_ptr, index: usize) {}
-}
-
-impl Selector_Mutator {
-    #[inline]
-    pub unsafe fn OnAdded(this: *mut Self, candidates: *const vector_Mutator_ptr, index: usize) {}
-}
-
-impl Selector_const_Program {
     // Picks a candidate to go with `anchor` (the splice partner); an anchor
     // past the end means "exclude nothing". The default picks like Pick()
     // but never `anchor`.
     #[inline]
-    pub unsafe fn PickRelated(
+    pub unsafe fn PickRelated_vector_const_Program_ptr_ref(
         this: *mut Self,
         candidates: *const vector_const_Program_ptr,
         mut anchor: usize,
         rng: *mut Random,
-        eligible: *const __Cr_function_fn_8027d,
+        eligible: *const __Cr_function_8eaa9<*const Program, bool>,
     ) -> usize {
-        rt::temp!(t_1, __Cr_function_fn_8027d);
-        ((**(this as *const *const Selector_const_Program_vtable)).Pick)(this, candidates, rng, {
-            __Cr_function_fn_8027d::__Cr_ctor_Lambda_void_Lambda_647_10501(
+        rt::temp!(t_1, __Cr_function_8eaa9<*const Program, bool>);
+        ((**(this as *const *const Selector_vtable<Program, *const Program>)).Pick)(this, candidates, rng, {
+            __Cr_function_8eaa9::<*const Program, bool>::__Cr_ctor_Lambda_void_Lambda_647_10501(
                 t_1.p(),
-                Selector_const_Program_PickRelated_Lambda { anchor: &raw mut anchor, candidates, eligible },
+                Selector_PickRelated_Lambda::<Program, *const Program> {
+                    anchor: &raw mut anchor,
+                    candidates,
+                    eligible,
+                },
             );
             t_1.live()
         })
     }
+
+    // Feedback for the strategy; the default strategies ignore it.
+    #[inline]
+    pub unsafe fn OnOutcome_Program_ref(this: *mut Self, picked: *const Program, outcome: *const SelectionOutcome) {}
+
+    // Corpus strategies only: true if the strategy needs every edge a new
+    // program reaches deterministically (Program::hit_edges), which costs one
+    // extra execution per corpus addition.
+    #[inline]
+    pub unsafe fn redline_WantsHitEdges_const_d26d6(this: *const Self) -> bool { false }
+
+    // Corpus strategies only: called on the partner strategy with the seed
+    // strategy, so that the two can share state (e.g. seed ages).
+    #[inline]
+    pub unsafe fn AttachSeedStrategy_Selector_const_Program_ptr(this: *mut Self, seeds: *mut Self) {}
+
+    // Corpus strategies only: the edges of a crash that reproduces. Treating
+    // them as already covered steers seeds away from the same crash.
+    #[inline]
+    pub unsafe fn redline_OnCrashEdges_vector_u32_ref_e358b(this: *mut Self, edges: *const vector_BigO) {}
+
+    // Static weights, for strategies that have them (the stats tables and
+    // the --mutator-weights/--generator-weights shorthands use these).
+    #[inline]
+    pub unsafe fn WeightOf_Program_ref(this: *const Self, candidate: *const Program) -> f64 { 1.0 }
+
+    #[inline]
+    pub unsafe fn redline_SetWeight_string_view_f64_9022e(
+        this: *mut Self,
+        candidate_name: basic_string_view<i8, char_traits_i8>,
+        weight: f64,
+    ) -> bool {
+        false
+    }
 }
 
-impl Selector_FakeComponent {
+pub static Selector_FakeComponent_VTABLE: rt::Const<(rt::VTable<Selector_vtable<FakeComponent, *mut FakeComponent>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: Selector_vtable::<FakeComponent, *mut FakeComponent> {
+            destroy: Selector::<FakeComponent>::redline_dtor_627c3,
+            delete: |p0| unsafe {
+                Selector::<FakeComponent>::redline_dtor_627c3(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            name: |p0| rt::pure_virtual(),
+            Initialize: Selector::<FakeComponent>::Initialize_vector_FakeComponent_ptr_ref,
+            OnAdded: Selector::<FakeComponent>::OnAdded_vector_FakeComponent_ptr_ref,
+            Pick: |p0, p1, p2, p3| rt::pure_virtual(),
+            PickRelated: Selector::<FakeComponent>::PickRelated_vector_FakeComponent_ptr_ref,
+            OnOutcome: Selector::<FakeComponent>::OnOutcome_FakeComponent_ref,
+            WantsHitEdges: Selector::<FakeComponent>::redline_WantsHitEdges_const_e26d2,
+            AttachSeedStrategy: Selector::<FakeComponent>::AttachSeedStrategy_Selector_FakeComponent_ptr,
+            OnCrashEdges: Selector::<FakeComponent>::redline_OnCrashEdges_vector_u32_ref_b12d4,
+            WeightOf: Selector::<FakeComponent>::WeightOf_FakeComponent_ref,
+            SetWeight: Selector::<FakeComponent>::redline_SetWeight_string_view_f64_8d0cf,
+            Params: |p0, p1| rt::pure_virtual(),
+        },
+    },));
+
+impl Selector<FakeComponent> {
     #[inline]
-    pub unsafe fn PickRelated(
+    pub unsafe fn redline_new_d3a0a() -> Self {
+        Self {
+            vptr: &raw const Selector_FakeComponent_VTABLE.0.0.slots as *const rt::Table,
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn redline_dtor_627c3(this: *mut Self) {}
+
+    #[inline]
+    pub unsafe fn Initialize_vector_FakeComponent_ptr_ref(
+        this: *mut Self,
+        candidates: *const vector_FakeComponent_ptr,
+        error: *mut string,
+    ) -> bool {
+        true
+    }
+
+    #[inline]
+    pub unsafe fn OnAdded_vector_FakeComponent_ptr_ref(
+        this: *mut Self,
+        candidates: *const vector_FakeComponent_ptr,
+        index: usize,
+    ) {
+    }
+
+    #[inline]
+    pub unsafe fn PickRelated_vector_FakeComponent_ptr_ref(
         this: *mut Self,
         candidates: *const vector_FakeComponent_ptr,
         mut anchor: usize,
         rng: *mut Random,
-        eligible: *const __Cr_function_fn_76416,
+        eligible: *const __Cr_function_8eaa9<*const FakeComponent, bool>,
     ) -> usize {
-        rt::temp!(t_1, __Cr_function_fn_76416);
-        AdaptiveSelector_FakeComponent::Pick(this as *mut AdaptiveSelector_FakeComponent, candidates, rng, {
-            __Cr_function_fn_76416::__Cr_ctor_Lambda_void_Lambda_647_d503e(
-                t_1.p(),
-                Selector_FakeComponent_PickRelated_Lambda { anchor: &raw mut anchor, candidates, eligible },
-            );
-            t_1.live()
-        })
+        rt::temp!(t_1, __Cr_function_8eaa9<*const FakeComponent, bool>);
+        AdaptiveSelector::<FakeComponent>::Pick_vector_FakeComponent_ptr_ref(
+            this as *mut AdaptiveSelector<FakeComponent>,
+            candidates,
+            rng,
+            {
+                __Cr_function_8eaa9::<*const FakeComponent, bool>::__Cr_ctor_Lambda_void_Lambda_647_d503e(
+                    t_1.p(),
+                    Selector_PickRelated_Lambda::<FakeComponent, *mut FakeComponent> {
+                        anchor: &raw mut anchor,
+                        candidates,
+                        eligible,
+                    },
+                );
+                t_1.live()
+            },
+        )
+    }
+
+    #[inline]
+    pub unsafe fn OnOutcome_FakeComponent_ref(
+        this: *mut Self,
+        picked: *mut FakeComponent,
+        outcome: *const SelectionOutcome,
+    ) {
+    }
+
+    #[inline]
+    pub unsafe fn redline_WantsHitEdges_const_e26d2(this: *const Self) -> bool { false }
+
+    #[inline]
+    pub unsafe fn AttachSeedStrategy_Selector_FakeComponent_ptr(this: *mut Self, seeds: *mut Self) {}
+
+    #[inline]
+    pub unsafe fn redline_OnCrashEdges_vector_u32_ref_b12d4(this: *mut Self, edges: *const vector_BigO) {}
+
+    #[inline]
+    pub unsafe fn WeightOf_FakeComponent_ref(this: *const Self, candidate: *const FakeComponent) -> f64 { 1.0 }
+
+    #[inline]
+    pub unsafe fn redline_SetWeight_string_view_f64_8d0cf(
+        this: *mut Self,
+        candidate_name: basic_string_view<i8, char_traits_i8>,
+        weight: f64,
+    ) -> bool {
+        false
     }
 }
 
-impl Selector_Generator {
+pub static Selector_Generator_VTABLE: rt::Const<(rt::VTable<Selector_vtable<Generator, *mut Generator>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: Selector_vtable::<Generator, *mut Generator> {
+            destroy: Selector::<Generator>::redline_dtor_c5176,
+            delete: |p0| unsafe {
+                Selector::<Generator>::redline_dtor_c5176(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            name: |p0| rt::pure_virtual(),
+            Initialize: Selector::<Generator>::Initialize_vector_Generator_ptr_ref,
+            OnAdded: Selector::<Generator>::OnAdded_vector_Generator_ptr_ref,
+            Pick: |p0, p1, p2, p3| rt::pure_virtual(),
+            PickRelated: Selector::<Generator>::PickRelated_vector_Generator_ptr_ref,
+            OnOutcome: Selector::<Generator>::OnOutcome_Generator_ref,
+            WantsHitEdges: Selector::<Generator>::redline_WantsHitEdges_const_3cb7e,
+            AttachSeedStrategy: Selector::<Generator>::AttachSeedStrategy_Selector_Generator_ptr,
+            OnCrashEdges: Selector::<Generator>::redline_OnCrashEdges_vector_u32_ref_273a4,
+            WeightOf: Selector::<Generator>::WeightOf_Generator_ref,
+            SetWeight: Selector::<Generator>::redline_SetWeight_string_view_f64_60d47,
+            Params: |p0, p1| rt::pure_virtual(),
+        },
+    },));
+
+impl Selector<Generator> {
     #[inline]
-    pub unsafe fn PickRelated(
+    pub unsafe fn redline_new_facb4() -> Self {
+        Self { vptr: &raw const Selector_Generator_VTABLE.0.0.slots as *const rt::Table, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn redline_dtor_c5176(this: *mut Self) {}
+
+    #[inline]
+    pub unsafe fn Initialize_vector_Generator_ptr_ref(
+        this: *mut Self,
+        candidates: *const vector_Generator_ptr,
+        error: *mut string,
+    ) -> bool {
+        true
+    }
+
+    #[inline]
+    pub unsafe fn OnAdded_vector_Generator_ptr_ref(
+        this: *mut Self,
+        candidates: *const vector_Generator_ptr,
+        index: usize,
+    ) {
+    }
+
+    #[inline]
+    pub unsafe fn PickRelated_vector_Generator_ptr_ref(
         this: *mut Self,
         candidates: *const vector_Generator_ptr,
         mut anchor: usize,
         rng: *mut Random,
-        eligible: *const __Cr_function_fn_fcf10,
+        eligible: *const __Cr_function_8eaa9<*const Generator, bool>,
     ) -> usize {
-        rt::temp!(t_1, __Cr_function_fn_fcf10);
-        ((**(this as *const *const Selector_Generator_vtable)).Pick)(this, candidates, rng, {
-            __Cr_function_fn_fcf10::__Cr_ctor_Lambda_void_Lambda_647_d69d4(
+        rt::temp!(t_1, __Cr_function_8eaa9<*const Generator, bool>);
+        ((**(this as *const *const Selector_vtable<Generator, *mut Generator>)).Pick)(this, candidates, rng, {
+            __Cr_function_8eaa9::<*const Generator, bool>::__Cr_ctor_Lambda_void_Lambda_647_d69d4(
                 t_1.p(),
-                Selector_Generator_PickRelated_Lambda { anchor: &raw mut anchor, candidates, eligible },
+                Selector_PickRelated_Lambda::<Generator, *mut Generator> {
+                    anchor: &raw mut anchor,
+                    candidates,
+                    eligible,
+                },
             );
             t_1.live()
         })
     }
+
+    #[inline]
+    pub unsafe fn OnOutcome_Generator_ref(this: *mut Self, picked: *mut Generator, outcome: *const SelectionOutcome) {}
+
+    #[inline]
+    pub unsafe fn redline_WantsHitEdges_const_3cb7e(this: *const Self) -> bool { false }
+
+    #[inline]
+    pub unsafe fn AttachSeedStrategy_Selector_Generator_ptr(this: *mut Self, seeds: *mut Self) {}
+
+    #[inline]
+    pub unsafe fn redline_OnCrashEdges_vector_u32_ref_273a4(this: *mut Self, edges: *const vector_BigO) {}
+
+    #[inline]
+    pub unsafe fn WeightOf_Generator_ref(this: *const Self, candidate: *const Generator) -> f64 { 1.0 }
+
+    #[inline]
+    pub unsafe fn redline_SetWeight_string_view_f64_60d47(
+        this: *mut Self,
+        candidate_name: basic_string_view<i8, char_traits_i8>,
+        weight: f64,
+    ) -> bool {
+        false
+    }
 }
 
-impl Selector_Mutator {
+pub static Selector_Mutator_VTABLE: rt::Const<(rt::VTable<Selector_vtable<Mutator, *mut Mutator>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: Selector_vtable::<Mutator, *mut Mutator> {
+            destroy: Selector::<Mutator>::redline_dtor_f0fc3,
+            delete: |p0| unsafe {
+                Selector::<Mutator>::redline_dtor_f0fc3(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            name: |p0| rt::pure_virtual(),
+            Initialize: Selector::<Mutator>::Initialize,
+            OnAdded: Selector::<Mutator>::OnAdded,
+            Pick: |p0, p1, p2, p3| rt::pure_virtual(),
+            PickRelated: Selector::<Mutator>::PickRelated,
+            OnOutcome: Selector::<Mutator>::OnOutcome,
+            WantsHitEdges: Selector::<Mutator>::redline_WantsHitEdges_const_e91c5,
+            AttachSeedStrategy: Selector::<Mutator>::AttachSeedStrategy,
+            OnCrashEdges: Selector::<Mutator>::redline_OnCrashEdges_vector_u32_ref_038bd,
+            WeightOf: Selector::<Mutator>::WeightOf,
+            SetWeight: Selector::<Mutator>::redline_SetWeight_string_view_f64_7ccef,
+            Params: |p0, p1| rt::pure_virtual(),
+        },
+    },));
+
+impl Selector<Mutator> {
+    #[inline]
+    pub unsafe fn redline_new_b504b() -> Self {
+        Self { vptr: &raw const Selector_Mutator_VTABLE.0.0.slots as *const rt::Table, _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn redline_dtor_f0fc3(this: *mut Self) {}
+
+    #[inline]
+    pub unsafe fn Initialize(this: *mut Self, candidates: *const vector_Mutator_ptr, error: *mut string) -> bool {
+        true
+    }
+
+    #[inline]
+    pub unsafe fn OnAdded(this: *mut Self, candidates: *const vector_Mutator_ptr, index: usize) {}
+
     #[inline]
     pub unsafe fn PickRelated(
         this: *mut Self,
         candidates: *const vector_Mutator_ptr,
         mut anchor: usize,
         rng: *mut Random,
-        eligible: *const __Cr_function_fn_46bab,
+        eligible: *const __Cr_function_8eaa9<*const Mutator, bool>,
     ) -> usize {
-        rt::temp!(t_1, __Cr_function_fn_46bab);
-        ((**(this as *const *const Selector_Mutator_vtable)).Pick)(this, candidates, rng, {
-            __Cr_function_fn_46bab::__Cr_ctor_Lambda_void_Lambda_647_2f857(
+        rt::temp!(t_1, __Cr_function_8eaa9<*const Mutator, bool>);
+        ((**(this as *const *const Selector_vtable<Mutator, *mut Mutator>)).Pick)(this, candidates, rng, {
+            __Cr_function_8eaa9::<*const Mutator, bool>::__Cr_ctor_Lambda_void_Lambda_647_2f857(
                 t_1.p(),
-                Selector_Mutator_PickRelated_Lambda { anchor: &raw mut anchor, candidates, eligible },
+                Selector_PickRelated_Lambda::<Mutator, *mut Mutator> { anchor: &raw mut anchor, candidates, eligible },
             );
             t_1.live()
         })
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Selector_Mutator_PickRelated_Lambda {
-    pub anchor: *mut usize,
-    pub candidates: *const vector_Mutator_ptr,
-    pub eligible: *const __Cr_function_fn_46bab,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Selector_Generator_PickRelated_Lambda {
-    pub anchor: *mut usize,
-    pub candidates: *const vector_Generator_ptr,
-    pub eligible: *const __Cr_function_fn_fcf10,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Selector_FakeComponent_PickRelated_Lambda {
-    pub anchor: *mut usize,
-    pub candidates: *const vector_FakeComponent_ptr,
-    pub eligible: *const __Cr_function_fn_76416,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Selector_const_Program_PickRelated_Lambda {
-    pub anchor: *mut usize,
-    pub candidates: *const vector_const_Program_ptr,
-    pub eligible: *const __Cr_function_fn_8027d,
-}
-
-impl Selector_const_Program_PickRelated_Lambda {
-    #[inline]
-    pub unsafe fn call(this: *const Self, c: *const Program) -> bool {
-        (*(*this).anchor >= vector_const_Program_ptr::size((*this).candidates)
-            || c != *vector_const_Program_ptr::op_index((*this).candidates, *(*this).anchor))
-            && __Cr_function_fn_8027d::call((*this).eligible, c)
-    }
-}
-
-impl Selector_FakeComponent_PickRelated_Lambda {
-    #[inline]
-    pub unsafe fn call(this: *const Self, c: *const FakeComponent) -> bool {
-        (*(*this).anchor >= vector_FakeComponent_ptr::size((*this).candidates)
-            || c != *vector_FakeComponent_ptr::op_index_const((*this).candidates, *(*this).anchor)
-                as *const FakeComponent)
-            && __Cr_function_fn_76416::call((*this).eligible, c)
-    }
-}
-
-impl Selector_Generator_PickRelated_Lambda {
-    #[inline]
-    pub unsafe fn call(this: *const Self, c: *const Generator) -> bool {
-        (*(*this).anchor >= vector_Generator_ptr::size((*this).candidates)
-            || c != *vector_Generator_ptr::op_index_const((*this).candidates, *(*this).anchor) as *const Generator)
-            && __Cr_function_fn_fcf10::call((*this).eligible, c)
-    }
-}
-
-impl Selector_Mutator_PickRelated_Lambda {
-    #[inline]
-    pub unsafe fn call(this: *const Self, c: *const Mutator) -> bool {
-        (*(*this).anchor >= vector_Mutator_ptr::size((*this).candidates)
-            || c != *vector_Mutator_ptr::op_index_const((*this).candidates, *(*this).anchor) as *const Mutator)
-            && __Cr_function_fn_46bab::call((*this).eligible, c)
-    }
-}
-
-impl Selector_const_Program {
-    // Feedback for the strategy; the default strategies ignore it.
-    #[inline]
-    pub unsafe fn OnOutcome(this: *mut Self, picked: *const Program, outcome: *const SelectionOutcome) {}
-}
-
-impl Selector_FakeComponent {
-    #[inline]
-    pub unsafe fn OnOutcome(this: *mut Self, picked: *mut FakeComponent, outcome: *const SelectionOutcome) {}
-}
-
-impl Selector_Generator {
-    #[inline]
-    pub unsafe fn OnOutcome(this: *mut Self, picked: *mut Generator, outcome: *const SelectionOutcome) {}
-}
-
-impl Selector_Mutator {
     #[inline]
     pub unsafe fn OnOutcome(this: *mut Self, picked: *mut Mutator, outcome: *const SelectionOutcome) {}
-}
 
-impl Selector_const_Program {
-    // Corpus strategies only: true if the strategy needs every edge a new
-    // program reaches deterministically (Program::hit_edges), which costs one
-    // extra execution per corpus addition.
     #[inline]
-    pub unsafe fn WantsHitEdges(this: *const Self) -> bool { false }
-}
+    pub unsafe fn redline_WantsHitEdges_const_e91c5(this: *const Self) -> bool { false }
 
-impl Selector_FakeComponent {
-    #[inline]
-    pub unsafe fn WantsHitEdges(this: *const Self) -> bool { false }
-}
-
-impl Selector_Generator {
-    #[inline]
-    pub unsafe fn WantsHitEdges(this: *const Self) -> bool { false }
-}
-
-impl Selector_Mutator {
-    #[inline]
-    pub unsafe fn WantsHitEdges(this: *const Self) -> bool { false }
-}
-
-impl Selector_const_Program {
-    // Corpus strategies only: called on the partner strategy with the seed
-    // strategy, so that the two can share state (e.g. seed ages).
     #[inline]
     pub unsafe fn AttachSeedStrategy(this: *mut Self, seeds: *mut Self) {}
-}
 
-impl Selector_FakeComponent {
     #[inline]
-    pub unsafe fn AttachSeedStrategy(this: *mut Self, seeds: *mut Self) {}
-}
+    pub unsafe fn redline_OnCrashEdges_vector_u32_ref_038bd(this: *mut Self, edges: *const vector_BigO) {}
 
-impl Selector_Generator {
-    #[inline]
-    pub unsafe fn AttachSeedStrategy(this: *mut Self, seeds: *mut Self) {}
-}
-
-impl Selector_Mutator {
-    #[inline]
-    pub unsafe fn AttachSeedStrategy(this: *mut Self, seeds: *mut Self) {}
-}
-
-impl Selector_const_Program {
-    // Corpus strategies only: the edges of a crash that reproduces. Treating
-    // them as already covered steers seeds away from the same crash.
-    #[inline]
-    pub unsafe fn OnCrashEdges(this: *mut Self, edges: *const vector_u32) {}
-}
-
-impl Selector_FakeComponent {
-    #[inline]
-    pub unsafe fn OnCrashEdges(this: *mut Self, edges: *const vector_u32) {}
-}
-
-impl Selector_Generator {
-    #[inline]
-    pub unsafe fn OnCrashEdges(this: *mut Self, edges: *const vector_u32) {}
-}
-
-impl Selector_Mutator {
-    #[inline]
-    pub unsafe fn OnCrashEdges(this: *mut Self, edges: *const vector_u32) {}
-}
-
-impl Selector_const_Program {
-    // Static weights, for strategies that have them (the stats tables and
-    // the --mutator-weights/--generator-weights shorthands use these).
-    #[inline]
-    pub unsafe fn WeightOf(this: *const Self, candidate: *const Program) -> f64 { 1.0 }
-}
-
-impl Selector_FakeComponent {
-    #[inline]
-    pub unsafe fn WeightOf(this: *const Self, candidate: *const FakeComponent) -> f64 { 1.0 }
-}
-
-impl Selector_Generator {
-    #[inline]
-    pub unsafe fn WeightOf(this: *const Self, candidate: *const Generator) -> f64 { 1.0 }
-}
-
-impl Selector_Mutator {
     #[inline]
     pub unsafe fn WeightOf(this: *const Self, candidate: *const Mutator) -> f64 { 1.0 }
+
+    #[inline]
+    pub unsafe fn redline_SetWeight_string_view_f64_7ccef(
+        this: *mut Self,
+        candidate_name: basic_string_view<i8, char_traits_i8>,
+        weight: f64,
+    ) -> bool {
+        false
+    }
 }
 
-impl Selector_const_Program {
-    #[inline]
-    pub unsafe fn SetWeight(this: *mut Self, candidate_name: string_view, weight: f64) -> bool { false }
+pub const kNoChoice: usize = usize::MAX;
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct Selector_PickRelated_Lambda<T, U> {
+    pub anchor: *mut usize,
+    pub candidates: *const __Cr_vector_a38e9<U, allocator<U>>,
+    pub eligible: *const __Cr_function_8eaa9<*const T, bool>,
 }
 
-impl Selector_FakeComponent {
+impl Selector_PickRelated_Lambda<Program, *const Program> {
     #[inline]
-    pub unsafe fn SetWeight(this: *mut Self, candidate_name: string_view, weight: f64) -> bool { false }
+    pub unsafe fn call_Program_ref(this: *const Self, c: *const Program) -> bool {
+        (*(*this).anchor >= vector_const_Program_ptr::size((*this).candidates)
+            || c != *vector_const_Program_ptr::op_index_const((*this).candidates, *(*this).anchor))
+            && __Cr_function_8eaa9::<*const Program, bool>::__Cr_call_T_const_a7ced((*this).eligible, c)
+    }
 }
 
-impl Selector_Generator {
+impl<T: Copy> Selector_PickRelated_Lambda<T, *mut T> {
     #[inline]
-    pub unsafe fn SetWeight(this: *mut Self, candidate_name: string_view, weight: f64) -> bool { false }
-}
-
-impl Selector_Mutator {
-    #[inline]
-    pub unsafe fn SetWeight(this: *mut Self, candidate_name: string_view, weight: f64) -> bool { false }
+    pub unsafe fn call(this: *const Self, c: *const T) -> bool {
+        (*(*this).anchor >= __Cr_vector_a38e9::<*mut T, allocator<*mut T>>::size((*this).candidates)
+            || c != *__Cr_vector_a38e9::<*mut T, allocator<*mut T>>::op_index_const((*this).candidates, *(*this).anchor)
+                as *const T)
+            && __Cr_function_8eaa9::<*const T, bool>::__Cr_call_T_const_a7ced((*this).eligible, c)
+    }
 }
 
 // Name -> factory. One registry per candidate type; the built-in strategies
@@ -961,245 +795,544 @@ impl Selector_Mutator {
 // strategies: corpus.cc, mutators.cc, generators.cc).
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SelectorRegistry_const_Program {
-    pub entries_: __Cr_map_string_Entry_a6503,
+pub struct SelectorRegistry<T> {
+    pub entries_: __Cr_map_a2b55<
+        string,
+        SelectorRegistry_Entry<T>,
+        __Cr_less_755af<string>,
+        allocator<pair<string, SelectorRegistry_Entry<T>>>,
+    >,
     pub default_: string,
+    pub _of: std::marker::PhantomData<T>,
 }
 
-impl SelectorRegistry_const_Program {
+impl<T: Copy> SelectorRegistry<T> {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        __Cr_map_string_Entry_a6503::ctor(&raw mut (*this).entries_);
+        __Cr_map_a2b55::<
+            string,
+            SelectorRegistry_Entry<T>,
+            __Cr_less_755af<string>,
+            allocator<pair<string, SelectorRegistry_Entry<T>>>,
+        >::ctor(&raw mut (*this).entries_);
         string::ctor(&raw mut (*this).default_);
     }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SelectorRegistry_Generator {
-    pub entries_: __Cr_map_string_Entry_97a73,
-    pub default_: string,
-}
-
-impl SelectorRegistry_Generator {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        __Cr_map_string_Entry_97a73::ctor(&raw mut (*this).entries_);
-        string::ctor(&raw mut (*this).default_);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SelectorRegistry_Mutator {
-    pub entries_: __Cr_map_string_Entry_6911d,
-    pub default_: string,
-}
-
-impl SelectorRegistry_Mutator {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        __Cr_map_string_Entry_6911d::ctor(&raw mut (*this).entries_);
-        string::ctor(&raw mut (*this).default_);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SelectorRegistry_const_Program_Entry {
-    pub name: string,
-    pub doc: string,
-    pub params: vector_ParamSpec,
-    pub factory: Option<unsafe fn(*const JsonValue, *mut string) -> unique_ptr_Selector_const_Program>,
-}
-
-impl rt::Destroy for SelectorRegistry_const_Program_Entry {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut SelectorRegistry_const_Program_Entry) {
-        SelectorRegistry_const_Program_Entry::dtor(this)
-    }
-}
-
-impl SelectorRegistry_const_Program_Entry {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).name, &raw mut (*p1).name);
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).doc, &raw mut (*p1).doc);
-        (*this).params = vector_ParamSpec::new_vector_ParamSpec_ref(&raw mut (*p1).params);
-        (*this).factory = (*p1).factory;
-    }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        vector_ParamSpec::dtor(&raw mut (*this).params);
-        string::dtor(&raw mut (*this).doc);
-        string::dtor(&raw mut (*this).name);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SelectorRegistry_Generator_Entry {
-    pub name: string,
-    pub doc: string,
-    pub params: vector_ParamSpec,
-    pub factory: Option<unsafe fn(*const JsonValue, *mut string) -> unique_ptr_Selector_Generator>,
-}
-
-impl rt::Destroy for SelectorRegistry_Generator_Entry {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut SelectorRegistry_Generator_Entry) { SelectorRegistry_Generator_Entry::dtor(this) }
-}
-
-impl SelectorRegistry_Generator_Entry {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).name, &raw mut (*p1).name);
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).doc, &raw mut (*p1).doc);
-        (*this).params = vector_ParamSpec::new_vector_ParamSpec_ref(&raw mut (*p1).params);
-        (*this).factory = (*p1).factory;
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        vector_ParamSpec::dtor(&raw mut (*this).params);
-        string::dtor(&raw mut (*this).doc);
-        string::dtor(&raw mut (*this).name);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SelectorRegistry_Mutator_Entry {
-    pub name: string,
-    pub doc: string,
-    pub params: vector_ParamSpec,
-    pub factory: Option<unsafe fn(*const JsonValue, *mut string) -> unique_ptr_Selector_Mutator>,
-}
-
-impl rt::Destroy for SelectorRegistry_Mutator_Entry {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut SelectorRegistry_Mutator_Entry) { SelectorRegistry_Mutator_Entry::dtor(this) }
-}
-
-impl SelectorRegistry_Mutator_Entry {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).name, &raw mut (*p1).name);
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).doc, &raw mut (*p1).doc);
-        (*this).params = vector_ParamSpec::new_vector_ParamSpec_ref(&raw mut (*p1).params);
-        (*this).factory = (*p1).factory;
+    pub unsafe fn Register(this: *mut Self, entry: *mut SelectorRegistry_Entry<T>)
+    where
+        __Cr_unique_ptr_b539b<
+            __Cr___tree_node_c55ed<
+                __value_type<string, SelectorRegistry_Entry<T>>,
+                pair<string, SelectorRegistry_Entry<T>>,
+            >,
+            __tree_node_destructor<
+                allocator<
+                    __Cr___tree_node_c55ed<
+                        __value_type<string, SelectorRegistry_Entry<T>>,
+                        pair<string, SelectorRegistry_Entry<T>>,
+                    >,
+                >,
+            >,
+            __Cr___tree_node_c55ed<
+                __value_type<string, SelectorRegistry_Entry<T>>,
+                pair<string, SelectorRegistry_Entry<T>>,
+            >,
+        >: rt::Destroy,
+    {
+        __Cr_map_a2b55::<
+            string,
+            SelectorRegistry_Entry<T>,
+            __Cr_less_755af<string>,
+            allocator<pair<string, SelectorRegistry_Entry<T>>>,
+        >::emplace_string_ref_Entry_ref_1185(&raw mut (*this).entries_, &raw mut (*entry).name, entry);
     }
 
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        vector_ParamSpec::dtor(&raw mut (*this).params);
-        string::dtor(&raw mut (*this).doc);
-        string::dtor(&raw mut (*this).name);
-    }
-}
-
-impl SelectorRegistry_const_Program {
-    #[inline]
-    pub unsafe fn Register(this: *mut Self, entry: *mut SelectorRegistry_const_Program_Entry) {
-        __Cr_map_string_Entry_a6503::emplace_string_ref_Entry(&raw mut (*this).entries_, &raw mut (*entry).name, entry);
-    }
-}
-
-impl SelectorRegistry_Generator {
-    #[inline]
-    pub unsafe fn Register(this: *mut Self, entry: *mut SelectorRegistry_Generator_Entry) {
-        __Cr_map_string_Entry_97a73::emplace_string_ref_Entry(&raw mut (*this).entries_, &raw mut (*entry).name, entry);
-    }
-}
-
-impl SelectorRegistry_Mutator {
-    #[inline]
-    pub unsafe fn Register(this: *mut Self, entry: *mut SelectorRegistry_Mutator_Entry) {
-        __Cr_map_string_Entry_6911d::emplace_string_ref_Entry(&raw mut (*this).entries_, &raw mut (*entry).name, entry);
-    }
-}
-
-impl SelectorRegistry_const_Program {
     // The strategy used when the configuration names none.
     #[inline]
-    pub unsafe fn SetDefault(this: *mut Self, name: string_view) {
+    pub unsafe fn SetDefault(this: *mut Self, name: basic_string_view<i8, char_traits_i8>) {
         {
             rt::temp!(t_1, string);
-            string::ctor_string_view_0(t_1.p(), name, rt::zeroed!(allocator_i8));
+            string::ctor_string_view_0(t_1.p(), name, rt::zeroed!(allocator<i8>));
             string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).default_, t_1.live());
         }
     }
-}
 
-impl SelectorRegistry_Generator {
     #[inline]
-    pub unsafe fn SetDefault(this: *mut Self, name: string_view) {
-        {
-            rt::temp!(t_1, string);
-            string::ctor_string_view_0(t_1.p(), name, rt::zeroed!(allocator_i8));
-            string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).default_, t_1.live());
+    pub unsafe fn default_name(this: *const Self) -> *const string { &raw const (*this).default_ }
+
+    pub unsafe fn Create(
+        this: *const Self,
+        config: *const SelectionConfig,
+        error: *mut string,
+    ) -> __Cr_unique_ptr_3dab3<Selector<T>, __Cr_default_delete_b7b17<Selector<T>>>
+    where
+        __Cr_unique_ptr_3dab3<Selector<T>, __Cr_default_delete_b7b17<Selector<T>>>: rt::Destroy,
+    {
+        let name: *const string = if string::__Cr_empty_const_672c8(&raw const (*config).strategy) {
+            &raw const (*this).default_
+        } else {
+            &raw const (*config).strategy
+        };
+        let found = __Cr_map_a2b55::<
+            string,
+            SelectorRegistry_Entry<T>,
+            __Cr_less_755af<string>,
+            allocator<pair<string, SelectorRegistry_Entry<T>>>,
+        >::__Cr_find_string_ref_const_053df(&raw const (*this).entries_, name);
+        if __Cr_op_eq_T_T_70eaf::<
+            string,
+            SelectorRegistry_Entry<T>,
+            __Cr___tree_node_c55ed<
+                __value_type<string, SelectorRegistry_Entry<T>>,
+                pair<string, SelectorRegistry_Entry<T>>,
+            >,
+        >(
+            found,
+            __Cr_map_a2b55::<
+                string,
+                SelectorRegistry_Entry<T>,
+                __Cr_less_755af<string>,
+                allocator<pair<string, SelectorRegistry_Entry<T>>>,
+            >::end_const::<
+                __Cr___tree_node_c55ed<
+                    __value_type<string, SelectorRegistry_Entry<T>>,
+                    pair<string, SelectorRegistry_Entry<T>>,
+                >,
+            >(&raw const (*this).entries_),
+        ) {
+            {
+                rt::temp!(t_4, string);
+                rt::temp!(t_3, string);
+                rt::temp!(t_6, vector_string);
+                rt::temp!(t_5, string);
+                rt::temp!(t_2, string);
+                rt::temp!(t_1, string);
+                op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
+                    t_1.p(),
+                    {
+                        op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
+                            t_2.p(),
+                            {
+                                op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
+                                    t_3.p(),
+                                    {
+                                        op_add_i8_char_traits_i8_allocator_i8(
+                                            t_4.p(),
+                                            c"unknown selection strategy '".as_ptr(),
+                                            name,
+                                        );
+                                        t_4.live()
+                                    },
+                                    c"' (known: ".as_ptr(),
+                                );
+                                t_3.live()
+                            },
+                            {
+                                JoinNames(t_5.p(), {
+                                    Self::Names(t_6.p(), this);
+                                    t_6.live()
+                                });
+                                t_5.live()
+                            },
+                        );
+                        t_2.live()
+                    },
+                    c")".as_ptr(),
+                );
+                string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
+            }
+            return __Cr_unique_ptr_3dab3::<Selector<T>, __Cr_default_delete_b7b17<Selector<T>>>::new_mutrtcvoid(
+                std::ptr::null_mut::<rt::c_void>(),
+            );
         }
+        if !ValidateParams(
+            string::to_string_view(name),
+            &raw const (*config).params,
+            &raw const (*__map_const_iterator::<
+                __tree_const_iterator<
+                    __value_type<string, SelectorRegistry_Entry<T>>,
+                    *mut __Cr___tree_node_c55ed<
+                        __value_type<string, SelectorRegistry_Entry<T>>,
+                        pair<string, SelectorRegistry_Entry<T>>,
+                    >,
+                >,
+            >::__Cr_op_arrow_const_d574b(&raw const found))
+            .second
+            .params,
+            error,
+        ) {
+            return __Cr_unique_ptr_3dab3::<Selector<T>, __Cr_default_delete_b7b17<Selector<T>>>::new_mutrtcvoid(
+                std::ptr::null_mut::<rt::c_void>(),
+            );
+        }
+        let mut selector: __Cr_unique_ptr_3dab3<Selector<T>, __Cr_default_delete_b7b17<Selector<T>>> =
+            rt::known(
+                (*__map_const_iterator::<
+                    __tree_const_iterator<
+                        __value_type<string, SelectorRegistry_Entry<T>>,
+                        *mut __Cr___tree_node_c55ed<
+                            __value_type<string, SelectorRegistry_Entry<T>>,
+                            pair<string, SelectorRegistry_Entry<T>>,
+                        >,
+                    >,
+                >::__Cr_op_arrow_const_d574b(&raw const found))
+                .second
+                .factory,
+            )(&raw const (*config).params, error);
+        let _selector = rt::guard(&raw mut selector);
+        if op_eq::<Selector<T>, __Cr_default_delete_b7b17<Selector<T>>>(selector, std::ptr::null_mut::<rt::c_void>())
+            && !string::__Cr_empty_const_672c8(error)
+        {
+            {
+                rt::temp!(t_9, string);
+                rt::temp!(t_8, string);
+                rt::temp!(t_7, string);
+                op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
+                    t_7.p(),
+                    {
+                        op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
+                            t_8.p(),
+                            {
+                                op_add_i8_char_traits_i8_allocator_i8(t_9.p(), c"selection strategy '".as_ptr(), name);
+                                t_9.live()
+                            },
+                            c"': ".as_ptr(),
+                        );
+                        t_8.live()
+                    },
+                    error,
+                );
+                string::__Cr_op_assign_string_ref_7549b(error, t_7.live());
+            }
+        }
+        core::mem::forget(_selector);
+        selector
+    }
+
+    pub unsafe fn Names(ret: *mut vector_string, this: *const Self) {
+        *ret = vector_string::new();
+        let _names = rt::guard(ret);
+        vector_string::__Cr_reserve_usize_4df19(
+            ret,
+            __Cr_map_a2b55::<
+                string,
+                SelectorRegistry_Entry<T>,
+                __Cr_less_755af<string>,
+                allocator<pair<string, SelectorRegistry_Entry<T>>>,
+            >::size(&raw const (*this).entries_),
+        );
+        let mut begin_1 = __Cr_map_a2b55::<
+            string,
+            SelectorRegistry_Entry<T>,
+            __Cr_less_755af<string>,
+            allocator<pair<string, SelectorRegistry_Entry<T>>>,
+        >::begin_const::<
+            __Cr___tree_node_c55ed<
+                __value_type<string, SelectorRegistry_Entry<T>>,
+                pair<string, SelectorRegistry_Entry<T>>,
+            >,
+        >(&raw const (*this).entries_);
+        let end_1 = __Cr_map_a2b55::<
+            string,
+            SelectorRegistry_Entry<T>,
+            __Cr_less_755af<string>,
+            allocator<pair<string, SelectorRegistry_Entry<T>>>,
+        >::end_const::<
+            __Cr___tree_node_c55ed<
+                __value_type<string, SelectorRegistry_Entry<T>>,
+                pair<string, SelectorRegistry_Entry<T>>,
+            >,
+        >(&raw const (*this).entries_);
+        while __Cr_op_ne_T_T_02a41::<
+            string,
+            SelectorRegistry_Entry<T>,
+            __Cr___tree_node_c55ed<
+                __value_type<string, SelectorRegistry_Entry<T>>,
+                pair<string, SelectorRegistry_Entry<T>>,
+            >,
+        >(begin_1, end_1)
+        {
+            let parts = __map_const_iterator::<
+                __tree_const_iterator<
+                    __value_type<string, SelectorRegistry_Entry<T>>,
+                    *mut __Cr___tree_node_c55ed<
+                        __value_type<string, SelectorRegistry_Entry<T>>,
+                        pair<string, SelectorRegistry_Entry<T>>,
+                    >,
+                >,
+            >::__Cr_op_deref_const_ff0ab(&raw const begin_1);
+            let name = __Cr_get_T_604_b0417::<string, SelectorRegistry_Entry<T>>(parts);
+            vector_string::__Cr_push_back_string_ref_ccded(ret, name);
+            __map_const_iterator::<
+                __tree_const_iterator<
+                    __value_type<string, SelectorRegistry_Entry<T>>,
+                    *mut __Cr___tree_node_c55ed<
+                        __value_type<string, SelectorRegistry_Entry<T>>,
+                        pair<string, SelectorRegistry_Entry<T>>,
+                    >,
+                >,
+            >::op_inc(&raw mut begin_1);
+        }
+        core::mem::forget(_names);
+    }
+
+    pub unsafe fn Help(ret: *mut string, this: *const Self, point_name: basic_string_view<i8, char_traits_i8>) {
+        {
+            rt::temp!(t_4, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, string);
+            rt::temp!(t_1, string);
+            op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
+                t_1.p(),
+                {
+                    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
+                        t_2.p(),
+                        {
+                            op_add_i8_char_traits_i8_allocator_i8_3740(t_3.p(), c"  ".as_ptr(), {
+                                string::ctor_string_view_0(t_4.p(), point_name, rt::zeroed!(allocator<i8>));
+                                t_4.live()
+                            });
+                            t_3.live()
+                        },
+                        c" (default: ".as_ptr(),
+                    );
+                    t_2.live()
+                },
+                &raw const (*this).default_,
+            );
+            op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(ret, t_1.live(), c")\n".as_ptr());
+        }
+        let _out = rt::guard(ret);
+        let mut begin_1 = __Cr_map_a2b55::<
+            string,
+            SelectorRegistry_Entry<T>,
+            __Cr_less_755af<string>,
+            allocator<pair<string, SelectorRegistry_Entry<T>>>,
+        >::begin_const::<
+            __Cr___tree_node_c55ed<
+                __value_type<string, SelectorRegistry_Entry<T>>,
+                pair<string, SelectorRegistry_Entry<T>>,
+            >,
+        >(&raw const (*this).entries_);
+        let end_1 = __Cr_map_a2b55::<
+            string,
+            SelectorRegistry_Entry<T>,
+            __Cr_less_755af<string>,
+            allocator<pair<string, SelectorRegistry_Entry<T>>>,
+        >::end_const::<
+            __Cr___tree_node_c55ed<
+                __value_type<string, SelectorRegistry_Entry<T>>,
+                pair<string, SelectorRegistry_Entry<T>>,
+            >,
+        >(&raw const (*this).entries_);
+        while __Cr_op_ne_T_T_02a41::<
+            string,
+            SelectorRegistry_Entry<T>,
+            __Cr___tree_node_c55ed<
+                __value_type<string, SelectorRegistry_Entry<T>>,
+                pair<string, SelectorRegistry_Entry<T>>,
+            >,
+        >(begin_1, end_1)
+        {
+            let parts = __map_const_iterator::<
+                __tree_const_iterator<
+                    __value_type<string, SelectorRegistry_Entry<T>>,
+                    *mut __Cr___tree_node_c55ed<
+                        __value_type<string, SelectorRegistry_Entry<T>>,
+                        pair<string, SelectorRegistry_Entry<T>>,
+                    >,
+                >,
+            >::__Cr_op_deref_const_ff0ab(&raw const begin_1);
+            let name = __Cr_get_T_604_b0417::<string, SelectorRegistry_Entry<T>>(parts);
+            let entry = __Cr_get_T_604_94f2d::<string, SelectorRegistry_Entry<T>>(parts);
+            {
+                rt::temp!(t_8, string);
+                rt::temp!(t_7, string);
+                rt::temp!(t_6, string);
+                rt::temp!(t_5, string);
+                op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
+                    t_5.p(),
+                    {
+                        op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
+                            t_6.p(),
+                            {
+                                op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
+                                    t_7.p(),
+                                    {
+                                        op_add_i8_char_traits_i8_allocator_i8(t_8.p(), c"    ".as_ptr(), name);
+                                        t_8.live()
+                                    },
+                                    c": ".as_ptr(),
+                                );
+                                t_7.live()
+                            },
+                            &raw const (*entry).doc,
+                        );
+                        t_6.live()
+                    },
+                    c"\n".as_ptr(),
+                );
+                string::op_add_assign_string_ref(ret, t_5.live());
+            }
+            for p in rt::each(
+                vector_ParamSpec::begin_const(&raw const (*entry).params).__i_,
+                vector_ParamSpec::end_const(&raw const (*entry).params).__i_,
+            ) {
+                {
+                    rt::temp!(t_15, string);
+                    rt::temp!(t_14, string);
+                    rt::temp!(t_13, string);
+                    rt::temp!(t_16, string);
+                    rt::temp!(t_12, string);
+                    rt::temp!(t_11, string);
+                    rt::temp!(t_17, string);
+                    rt::temp!(t_10, string);
+                    rt::temp!(t_9, string);
+                    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
+                        t_9.p(),
+                        {
+                            op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
+                                t_10.p(),
+                                {
+                                    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
+                                        t_11.p(),
+                                        {
+                                            op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
+                                                t_12.p(),
+                                                {
+                                                    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
+                                                        t_13.p(),
+                                                        {
+                                                            op_add_i8_char_traits_i8_allocator_i8_3740(
+                                                                t_14.p(),
+                                                                c"      ".as_ptr(),
+                                                                {
+                                                                    string::ctor_string_view_0(
+                                                                        t_15.p(),
+                                                                        (*p).name,
+                                                                        rt::zeroed!(allocator<i8>),
+                                                                    );
+                                                                    t_15.live()
+                                                                },
+                                                            );
+                                                            t_14.live()
+                                                        },
+                                                        c" = ".as_ptr(),
+                                                    );
+                                                    t_13.live()
+                                                },
+                                                {
+                                                    string::ctor_string_view_0(
+                                                        t_16.p(),
+                                                        (*p).default_value,
+                                                        rt::zeroed!(allocator<i8>),
+                                                    );
+                                                    t_16.live()
+                                                },
+                                            );
+                                            t_12.live()
+                                        },
+                                        c"  ".as_ptr(),
+                                    );
+                                    t_11.live()
+                                },
+                                {
+                                    string::ctor_string_view_0(t_17.p(), (*p).doc, rt::zeroed!(allocator<i8>));
+                                    t_17.live()
+                                },
+                            );
+                            t_10.live()
+                        },
+                        c"\n".as_ptr(),
+                    );
+                    string::op_add_assign_string_ref(ret, t_9.live());
+                }
+            }
+            __map_const_iterator::<
+                __tree_const_iterator<
+                    __value_type<string, SelectorRegistry_Entry<T>>,
+                    *mut __Cr___tree_node_c55ed<
+                        __value_type<string, SelectorRegistry_Entry<T>>,
+                        pair<string, SelectorRegistry_Entry<T>>,
+                    >,
+                >,
+            >::op_inc(&raw mut begin_1);
+        }
+        core::mem::forget(_out);
     }
 }
 
-impl SelectorRegistry_Mutator {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct SelectorRegistry_Entry<T> {
+    pub name: string,
+    pub doc: string,
+    pub params: vector_ParamSpec,
+    pub factory: Option<
+        unsafe fn(
+            *const JsonValue,
+            *mut string,
+        ) -> __Cr_unique_ptr_3dab3<Selector<T>, __Cr_default_delete_b7b17<Selector<T>>>,
+    >,
+    pub _of: std::marker::PhantomData<T>,
+}
+
+impl<T: Copy> rt::Destroy for SelectorRegistry_Entry<T> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut SelectorRegistry_Entry<T>) { SelectorRegistry_Entry::<T>::dtor(this) }
+}
+
+impl<T: Copy> SelectorRegistry_Entry<T> {
     #[inline]
-    pub unsafe fn SetDefault(this: *mut Self, name: string_view) {
-        {
-            rt::temp!(t_1, string);
-            string::ctor_string_view_0(t_1.p(), name, rt::zeroed!(allocator_i8));
-            string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).default_, t_1.live());
-        }
+    pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
+        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).name, &raw mut (*p1).name);
+        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).doc, &raw mut (*p1).doc);
+        (*this).params = vector_ParamSpec::__Cr_new_T_8c437(&raw mut (*p1).params);
+        (*this).factory = (*p1).factory;
+    }
+
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) {
+        vector_ParamSpec::__Cr_dtor_6810b(&raw mut (*this).params);
+        string::__Cr_dtor_8796b(&raw mut (*this).doc);
+        string::__Cr_dtor_8796b(&raw mut (*this).name);
     }
 }
 
-impl SelectorRegistry_const_Program {
-    #[inline]
-    pub unsafe fn default_name(this: *const Self) -> *const string { &raw const (*this).default_ }
-}
-
-impl SelectorRegistry_Generator {
-    #[inline]
-    pub unsafe fn default_name(this: *const Self) -> *const string { &raw const (*this).default_ }
-}
-
-impl SelectorRegistry_Mutator {
-    #[inline]
-    pub unsafe fn default_name(this: *const Self) -> *const string { &raw const (*this).default_ }
-}
-
-impl SelectorRegistry_const_Program {
-    pub unsafe fn Instance() -> *mut Self {
+impl SelectorRegistry<Program> {
+    pub unsafe fn redline_Instance_c61e6() -> *mut Self {
         if SelectorRegistry_const_Program_Instance_registry_guard.begin() {
             *SelectorRegistry_const_Program_Instance_registry.p() =
-                SelectorRegistry_const_Program_Instance_Lambda::call(&SelectorRegistry_const_Program_Instance_Lambda {
-                    _empty: 0,
-                });
+                SelectorRegistry_Instance_Lambda::<Program>::redline_call_const_317c2(
+                    &SelectorRegistry_Instance_Lambda::<Program> { _empty: 0, _of: std::marker::PhantomData },
+                );
             SelectorRegistry_const_Program_Instance_registry_guard.end();
         }
         *SelectorRegistry_const_Program_Instance_registry.p()
     }
 }
 
-impl SelectorRegistry_Generator {
-    pub unsafe fn Instance() -> *mut Self {
+impl SelectorRegistry<Generator> {
+    pub unsafe fn redline_Instance_e18e8() -> *mut Self {
         if SelectorRegistry_Generator_Instance_registry_guard.begin() {
             *SelectorRegistry_Generator_Instance_registry.p() =
-                SelectorRegistry_Generator_Instance_Lambda::call(&SelectorRegistry_Generator_Instance_Lambda {
-                    _empty: 0,
-                });
+                SelectorRegistry_Instance_Lambda::<Generator>::redline_call_const_9ae60(
+                    &SelectorRegistry_Instance_Lambda::<Generator> { _empty: 0, _of: std::marker::PhantomData },
+                );
             SelectorRegistry_Generator_Instance_registry_guard.end();
         }
         *SelectorRegistry_Generator_Instance_registry.p()
     }
 }
 
-impl SelectorRegistry_Mutator {
-    pub unsafe fn Instance() -> *mut Self {
+impl SelectorRegistry<Mutator> {
+    pub unsafe fn redline_Instance_e0fbf() -> *mut Self {
         if SelectorRegistry_Mutator_Instance_registry_guard.begin() {
             *SelectorRegistry_Mutator_Instance_registry.p() =
-                SelectorRegistry_Mutator_Instance_Lambda::call(&SelectorRegistry_Mutator_Instance_Lambda { _empty: 0 });
+                SelectorRegistry_Instance_Lambda::<Mutator>::redline_call_const_053b8(
+                    &SelectorRegistry_Instance_Lambda::<Mutator> { _empty: 0, _of: std::marker::PhantomData },
+                );
             SelectorRegistry_Mutator_Instance_registry_guard.end();
         }
         *SelectorRegistry_Mutator_Instance_registry.p()
@@ -1208,839 +1341,55 @@ impl SelectorRegistry_Mutator {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SelectorRegistry_const_Program_Instance_Lambda {
+pub struct SelectorRegistry_Instance_Lambda<T> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<T>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SelectorRegistry_Generator_Instance_Lambda {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SelectorRegistry_Mutator_Instance_Lambda {
-    pub _empty: u8,
-}
-
-impl SelectorRegistry_const_Program_Instance_Lambda {
+impl SelectorRegistry_Instance_Lambda<Program> {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> *mut SelectorRegistry_const_Program {
-        let r: *mut SelectorRegistry_const_Program =
-            rt::operator_new(size_of::<SelectorRegistry_const_Program>()) as *mut SelectorRegistry_const_Program;
-        *r = rt::zeroed!(SelectorRegistry_const_Program);
-        SelectorRegistry_const_Program::ctor(r);
+    pub unsafe fn redline_call_const_317c2(this: *const Self) -> *mut SelectorRegistry<Program> {
+        let r = rt::operator_new(size_of::<SelectorRegistry<Program>>()) as *mut SelectorRegistry<Program>;
+        *r = rt::zeroed!(SelectorRegistry<Program>);
+        SelectorRegistry::<Program>::ctor(r);
         RegisterBuiltinSelectors_const_Program(r);
         r
     }
 }
 
-impl SelectorRegistry_Generator_Instance_Lambda {
+impl SelectorRegistry_Instance_Lambda<Generator> {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> *mut SelectorRegistry_Generator {
-        let r: *mut SelectorRegistry_Generator =
-            rt::operator_new(size_of::<SelectorRegistry_Generator>()) as *mut SelectorRegistry_Generator;
-        *r = rt::zeroed!(SelectorRegistry_Generator);
-        SelectorRegistry_Generator::ctor(r);
+    pub unsafe fn redline_call_const_9ae60(this: *const Self) -> *mut SelectorRegistry<Generator> {
+        let r = rt::operator_new(size_of::<SelectorRegistry<Generator>>()) as *mut SelectorRegistry<Generator>;
+        *r = rt::zeroed!(SelectorRegistry<Generator>);
+        SelectorRegistry::<Generator>::ctor(r);
         RegisterBuiltinSelectors_Generator(r);
         r
     }
 }
 
-impl SelectorRegistry_Mutator_Instance_Lambda {
+impl SelectorRegistry_Instance_Lambda<Mutator> {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> *mut SelectorRegistry_Mutator {
-        let r: *mut SelectorRegistry_Mutator =
-            rt::operator_new(size_of::<SelectorRegistry_Mutator>()) as *mut SelectorRegistry_Mutator;
-        *r = rt::zeroed!(SelectorRegistry_Mutator);
-        SelectorRegistry_Mutator::ctor(r);
+    pub unsafe fn redline_call_const_053b8(this: *const Self) -> *mut SelectorRegistry<Mutator> {
+        let r = rt::operator_new(size_of::<SelectorRegistry<Mutator>>()) as *mut SelectorRegistry<Mutator>;
+        *r = rt::zeroed!(SelectorRegistry<Mutator>);
+        SelectorRegistry::<Mutator>::ctor(r);
         RegisterBuiltinSelectors_Mutator(r);
         r
     }
 }
 
-pub static SelectorRegistry_const_Program_Instance_registry: rt::Global<*mut SelectorRegistry_const_Program> =
+pub static SelectorRegistry_const_Program_Instance_registry: rt::Global<*mut SelectorRegistry<Program>> =
     rt::Global::zeroed();
 
-pub static SelectorRegistry_Generator_Instance_registry: rt::Global<*mut SelectorRegistry_Generator> =
+pub static SelectorRegistry_Generator_Instance_registry: rt::Global<*mut SelectorRegistry<Generator>> =
     rt::Global::zeroed();
 
-pub static SelectorRegistry_Mutator_Instance_registry: rt::Global<*mut SelectorRegistry_Mutator> = rt::Global::zeroed();
+pub static SelectorRegistry_Mutator_Instance_registry: rt::Global<*mut SelectorRegistry<Mutator>> =
+    rt::Global::zeroed();
 
 pub static SelectorRegistry_Mutator_Instance_registry_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 pub static SelectorRegistry_Generator_Instance_registry_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 pub static SelectorRegistry_const_Program_Instance_registry_guard: rt::StaticGuard = rt::StaticGuard::new();
-
-impl SelectorRegistry_const_Program {
-    pub unsafe fn Create(
-        this: *const Self,
-        config: *const SelectionConfig,
-        error: *mut string,
-    ) -> unique_ptr_Selector_const_Program {
-        let name: *const string = if string::empty(&raw const (*config).strategy) {
-            &raw const (*this).default_
-        } else {
-            &raw const (*config).strategy
-        };
-        let found = __Cr_map_string_Entry_a6503::find(&raw const (*this).entries_, name);
-        if op_eq___map_const_iterator_6339_ref(found, __Cr_map_string_Entry_a6503::end(&raw const (*this).entries_)) {
-            {
-                rt::temp!(t_4, string);
-                rt::temp!(t_3, string);
-                rt::temp!(t_6, vector_string);
-                rt::temp!(t_5, string);
-                rt::temp!(t_2, string);
-                rt::temp!(t_1, string);
-                op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-                    t_1.p(),
-                    {
-                        op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
-                            t_2.p(),
-                            {
-                                op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-                                    t_3.p(),
-                                    {
-                                        op_add_i8_char_traits_i8_allocator_i8(
-                                            t_4.p(),
-                                            c"unknown selection strategy '".as_ptr(),
-                                            name,
-                                        );
-                                        t_4.live()
-                                    },
-                                    c"' (known: ".as_ptr(),
-                                );
-                                t_3.live()
-                            },
-                            {
-                                JoinNames(t_5.p(), {
-                                    Self::Names(t_6.p(), this);
-                                    t_6.live()
-                                });
-                                t_5.live()
-                            },
-                        );
-                        t_2.live()
-                    },
-                    c")".as_ptr(),
-                );
-                string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
-            }
-            return unique_ptr_Selector_const_Program::new_8d6c(std::ptr::null_mut::<rt::c_void>());
-        }
-        if !ValidateParams(
-            string::to_string_view(name),
-            &raw const (*config).params,
-            &raw const (*__map_const_iterator_6339::op_arrow(&raw const found)).second.params,
-            error,
-        ) {
-            return unique_ptr_Selector_const_Program::new_8d6c(std::ptr::null_mut::<rt::c_void>());
-        }
-        let mut selector: unique_ptr_Selector_const_Program = rt::known(
-            (*__map_const_iterator_6339::op_arrow(&raw const found)).second.factory,
-        )(&raw const (*config).params, error);
-        let _selector = rt::guard(&raw mut selector);
-        if op_eq_e648(selector, std::ptr::null_mut::<rt::c_void>()) && !string::empty(error) {
-            {
-                rt::temp!(t_9, string);
-                rt::temp!(t_8, string);
-                rt::temp!(t_7, string);
-                op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
-                    t_7.p(),
-                    {
-                        op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-                            t_8.p(),
-                            {
-                                op_add_i8_char_traits_i8_allocator_i8(t_9.p(), c"selection strategy '".as_ptr(), name);
-                                t_9.live()
-                            },
-                            c"': ".as_ptr(),
-                        );
-                        t_8.live()
-                    },
-                    error,
-                );
-                string::__Cr_op_assign_string_ref_7549b(error, t_7.live());
-            }
-        }
-        _selector.forget();
-        selector
-    }
-}
-
-impl SelectorRegistry_Generator {
-    pub unsafe fn Create(
-        this: *const Self,
-        config: *const SelectionConfig,
-        error: *mut string,
-    ) -> unique_ptr_Selector_Generator {
-        let name: *const string = if string::empty(&raw const (*config).strategy) {
-            &raw const (*this).default_
-        } else {
-            &raw const (*config).strategy
-        };
-        let found = __Cr_map_string_Entry_97a73::find(&raw const (*this).entries_, name);
-        if op_eq___map_const_iterator_bdb0_ref(found, __Cr_map_string_Entry_97a73::end(&raw const (*this).entries_)) {
-            {
-                rt::temp!(t_4, string);
-                rt::temp!(t_3, string);
-                rt::temp!(t_6, vector_string);
-                rt::temp!(t_5, string);
-                rt::temp!(t_2, string);
-                rt::temp!(t_1, string);
-                op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-                    t_1.p(),
-                    {
-                        op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
-                            t_2.p(),
-                            {
-                                op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-                                    t_3.p(),
-                                    {
-                                        op_add_i8_char_traits_i8_allocator_i8(
-                                            t_4.p(),
-                                            c"unknown selection strategy '".as_ptr(),
-                                            name,
-                                        );
-                                        t_4.live()
-                                    },
-                                    c"' (known: ".as_ptr(),
-                                );
-                                t_3.live()
-                            },
-                            {
-                                JoinNames(t_5.p(), {
-                                    Self::Names(t_6.p(), this);
-                                    t_6.live()
-                                });
-                                t_5.live()
-                            },
-                        );
-                        t_2.live()
-                    },
-                    c")".as_ptr(),
-                );
-                string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
-            }
-            return unique_ptr_Selector_Generator::new_f085(std::ptr::null_mut::<rt::c_void>());
-        }
-        if !ValidateParams(
-            string::to_string_view(name),
-            &raw const (*config).params,
-            &raw const (*__map_const_iterator_bdb0::op_arrow(&raw const found)).second.params,
-            error,
-        ) {
-            return unique_ptr_Selector_Generator::new_f085(std::ptr::null_mut::<rt::c_void>());
-        }
-        let mut selector: unique_ptr_Selector_Generator = rt::known(
-            (*__map_const_iterator_bdb0::op_arrow(&raw const found)).second.factory,
-        )(&raw const (*config).params, error);
-        let _selector = rt::guard(&raw mut selector);
-        if op_eq_ceca(selector, std::ptr::null_mut::<rt::c_void>()) && !string::empty(error) {
-            {
-                rt::temp!(t_9, string);
-                rt::temp!(t_8, string);
-                rt::temp!(t_7, string);
-                op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
-                    t_7.p(),
-                    {
-                        op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-                            t_8.p(),
-                            {
-                                op_add_i8_char_traits_i8_allocator_i8(t_9.p(), c"selection strategy '".as_ptr(), name);
-                                t_9.live()
-                            },
-                            c"': ".as_ptr(),
-                        );
-                        t_8.live()
-                    },
-                    error,
-                );
-                string::__Cr_op_assign_string_ref_7549b(error, t_7.live());
-            }
-        }
-        _selector.forget();
-        selector
-    }
-}
-
-impl SelectorRegistry_Mutator {
-    pub unsafe fn Create(
-        this: *const Self,
-        config: *const SelectionConfig,
-        error: *mut string,
-    ) -> unique_ptr_Selector_Mutator {
-        let name: *const string = if string::empty(&raw const (*config).strategy) {
-            &raw const (*this).default_
-        } else {
-            &raw const (*config).strategy
-        };
-        let found = __Cr_map_string_Entry_6911d::find(&raw const (*this).entries_, name);
-        if op_eq___map_const_iterator_5da5_ref(found, __Cr_map_string_Entry_6911d::end(&raw const (*this).entries_)) {
-            {
-                rt::temp!(t_4, string);
-                rt::temp!(t_3, string);
-                rt::temp!(t_6, vector_string);
-                rt::temp!(t_5, string);
-                rt::temp!(t_2, string);
-                rt::temp!(t_1, string);
-                op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-                    t_1.p(),
-                    {
-                        op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
-                            t_2.p(),
-                            {
-                                op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-                                    t_3.p(),
-                                    {
-                                        op_add_i8_char_traits_i8_allocator_i8(
-                                            t_4.p(),
-                                            c"unknown selection strategy '".as_ptr(),
-                                            name,
-                                        );
-                                        t_4.live()
-                                    },
-                                    c"' (known: ".as_ptr(),
-                                );
-                                t_3.live()
-                            },
-                            {
-                                JoinNames(t_5.p(), {
-                                    Self::Names(t_6.p(), this);
-                                    t_6.live()
-                                });
-                                t_5.live()
-                            },
-                        );
-                        t_2.live()
-                    },
-                    c")".as_ptr(),
-                );
-                string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
-            }
-            return unique_ptr_Selector_Mutator::new_f0f6(std::ptr::null_mut::<rt::c_void>());
-        }
-        if !ValidateParams(
-            string::to_string_view(name),
-            &raw const (*config).params,
-            &raw const (*__map_const_iterator_5da5::op_arrow(&raw const found)).second.params,
-            error,
-        ) {
-            return unique_ptr_Selector_Mutator::new_f0f6(std::ptr::null_mut::<rt::c_void>());
-        }
-        let mut selector: unique_ptr_Selector_Mutator = rt::known(
-            (*__map_const_iterator_5da5::op_arrow(&raw const found)).second.factory,
-        )(&raw const (*config).params, error);
-        let _selector = rt::guard(&raw mut selector);
-        if op_eq_Selector_Mutator_7c4b(selector, std::ptr::null_mut::<rt::c_void>()) && !string::empty(error) {
-            {
-                rt::temp!(t_9, string);
-                rt::temp!(t_8, string);
-                rt::temp!(t_7, string);
-                op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
-                    t_7.p(),
-                    {
-                        op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-                            t_8.p(),
-                            {
-                                op_add_i8_char_traits_i8_allocator_i8(t_9.p(), c"selection strategy '".as_ptr(), name);
-                                t_9.live()
-                            },
-                            c"': ".as_ptr(),
-                        );
-                        t_8.live()
-                    },
-                    error,
-                );
-                string::__Cr_op_assign_string_ref_7549b(error, t_7.live());
-            }
-        }
-        _selector.forget();
-        selector
-    }
-}
-
-impl SelectorRegistry_const_Program {
-    pub unsafe fn Names(ret: *mut vector_string, this: *const Self) {
-        *ret = vector_string::__Cr_new_5aa64();
-        let _names = rt::guard(ret);
-        vector_string::__Cr_reserve_usize_5c159(ret, __Cr_map_string_Entry_a6503::size(&raw const (*this).entries_));
-        let mut begin_1 = __Cr_map_string_Entry_a6503::begin(&raw const (*this).entries_);
-        let end_1 = __Cr_map_string_Entry_a6503::end(&raw const (*this).entries_);
-        while op_ne___map_const_iterator_6339_ref(begin_1, end_1) {
-            let parts: *const __Cr_pair_const_string_Entry_2a43b =
-                __map_const_iterator_6339::op_deref(&raw const begin_1);
-            let name: *const string = __Cr_get_0_const_string_Entry_pair_const_string_Entry_ref_604_6adb5(parts);
-            vector_string::__Cr_push_back_string_ref_ccded(ret, name);
-            __map_const_iterator_6339::op_inc(&raw mut begin_1);
-        }
-        _names.forget();
-    }
-}
-
-impl SelectorRegistry_Generator {
-    pub unsafe fn Names(ret: *mut vector_string, this: *const Self) {
-        *ret = vector_string::__Cr_new_5aa64();
-        let _names = rt::guard(ret);
-        vector_string::__Cr_reserve_usize_5c159(ret, __Cr_map_string_Entry_97a73::size(&raw const (*this).entries_));
-        let mut begin_1 = __Cr_map_string_Entry_97a73::begin(&raw const (*this).entries_);
-        let end_1 = __Cr_map_string_Entry_97a73::end(&raw const (*this).entries_);
-        while op_ne___map_const_iterator_bdb0_ref(begin_1, end_1) {
-            let parts: *const __Cr_pair_const_string_Entry_cdd78 =
-                __map_const_iterator_bdb0::op_deref(&raw const begin_1);
-            let name: *const string = __Cr_get_0_const_string_Entry_pair_const_string_Entry_ref_604_77c53(parts);
-            vector_string::__Cr_push_back_string_ref_ccded(ret, name);
-            __map_const_iterator_bdb0::op_inc(&raw mut begin_1);
-        }
-        _names.forget();
-    }
-}
-
-impl SelectorRegistry_Mutator {
-    pub unsafe fn Names(ret: *mut vector_string, this: *const Self) {
-        *ret = vector_string::__Cr_new_5aa64();
-        let _names = rt::guard(ret);
-        vector_string::__Cr_reserve_usize_5c159(ret, __Cr_map_string_Entry_6911d::size(&raw const (*this).entries_));
-        let mut begin_1 = __Cr_map_string_Entry_6911d::begin(&raw const (*this).entries_);
-        let end_1 = __Cr_map_string_Entry_6911d::end(&raw const (*this).entries_);
-        while op_ne___map_const_iterator_5da5_ref(begin_1, end_1) {
-            let parts: *const __Cr_pair_const_string_Entry_90ce0 =
-                __map_const_iterator_5da5::op_deref(&raw const begin_1);
-            let name: *const string = __Cr_get_0_const_string_Entry_pair_const_string_Entry_ref_604_a3e08(parts);
-            vector_string::__Cr_push_back_string_ref_ccded(ret, name);
-            __map_const_iterator_5da5::op_inc(&raw mut begin_1);
-        }
-        _names.forget();
-    }
-}
-
-impl SelectorRegistry_const_Program {
-    pub unsafe fn Help(ret: *mut string, this: *const Self, point_name: string_view) {
-        {
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
-                t_1.p(),
-                {
-                    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-                        t_2.p(),
-                        {
-                            op_add_i8_char_traits_i8_allocator_i8_3740(t_3.p(), c"  ".as_ptr(), {
-                                string::ctor_string_view_0(t_4.p(), point_name, rt::zeroed!(allocator_i8));
-                                t_4.live()
-                            });
-                            t_3.live()
-                        },
-                        c" (default: ".as_ptr(),
-                    );
-                    t_2.live()
-                },
-                &raw const (*this).default_,
-            );
-            op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(ret, t_1.live(), c")\n".as_ptr());
-        }
-        let _out = rt::guard(ret);
-        let mut begin_1 = __Cr_map_string_Entry_a6503::begin(&raw const (*this).entries_);
-        let end_1 = __Cr_map_string_Entry_a6503::end(&raw const (*this).entries_);
-        while op_ne___map_const_iterator_6339_ref(begin_1, end_1) {
-            let parts: *const __Cr_pair_const_string_Entry_2a43b =
-                __map_const_iterator_6339::op_deref(&raw const begin_1);
-            let name: *const string = __Cr_get_0_const_string_Entry_pair_const_string_Entry_ref_604_6adb5(parts);
-            let entry: *const SelectorRegistry_const_Program_Entry =
-                __Cr_get_1_const_string_Entry_pair_const_string_Entry_ref_604_574b2(parts);
-            {
-                rt::temp!(t_8, string);
-                rt::temp!(t_7, string);
-                rt::temp!(t_6, string);
-                rt::temp!(t_5, string);
-                op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-                    t_5.p(),
-                    {
-                        op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
-                            t_6.p(),
-                            {
-                                op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-                                    t_7.p(),
-                                    {
-                                        op_add_i8_char_traits_i8_allocator_i8(t_8.p(), c"    ".as_ptr(), name);
-                                        t_8.live()
-                                    },
-                                    c": ".as_ptr(),
-                                );
-                                t_7.live()
-                            },
-                            &raw const (*entry).doc,
-                        );
-                        t_6.live()
-                    },
-                    c"\n".as_ptr(),
-                );
-                string::op_add_assign_string_ref(ret, t_5.live());
-            }
-            let range_2: *const vector_ParamSpec = &raw const (*entry).params;
-            for p in rt::each(vector_ParamSpec::begin(range_2).__i_, vector_ParamSpec::end(range_2).__i_) {
-                {
-                    rt::temp!(t_15, string);
-                    rt::temp!(t_14, string);
-                    rt::temp!(t_13, string);
-                    rt::temp!(t_16, string);
-                    rt::temp!(t_12, string);
-                    rt::temp!(t_11, string);
-                    rt::temp!(t_17, string);
-                    rt::temp!(t_10, string);
-                    rt::temp!(t_9, string);
-                    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-                        t_9.p(),
-                        {
-                            op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
-                                t_10.p(),
-                                {
-                                    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-                                        t_11.p(),
-                                        {
-                                            op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
-                                                t_12.p(),
-                                                {
-                                                    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-                                                        t_13.p(),
-                                                        {
-                                                            op_add_i8_char_traits_i8_allocator_i8_3740(
-                                                                t_14.p(),
-                                                                c"      ".as_ptr(),
-                                                                {
-                                                                    string::ctor_string_view_0(
-                                                                        t_15.p(),
-                                                                        (*p).name,
-                                                                        rt::zeroed!(allocator_i8),
-                                                                    );
-                                                                    t_15.live()
-                                                                },
-                                                            );
-                                                            t_14.live()
-                                                        },
-                                                        c" = ".as_ptr(),
-                                                    );
-                                                    t_13.live()
-                                                },
-                                                {
-                                                    string::ctor_string_view_0(
-                                                        t_16.p(),
-                                                        (*p).default_value,
-                                                        rt::zeroed!(allocator_i8),
-                                                    );
-                                                    t_16.live()
-                                                },
-                                            );
-                                            t_12.live()
-                                        },
-                                        c"  ".as_ptr(),
-                                    );
-                                    t_11.live()
-                                },
-                                {
-                                    string::ctor_string_view_0(t_17.p(), (*p).doc, rt::zeroed!(allocator_i8));
-                                    t_17.live()
-                                },
-                            );
-                            t_10.live()
-                        },
-                        c"\n".as_ptr(),
-                    );
-                    string::op_add_assign_string_ref(ret, t_9.live());
-                }
-            }
-            __map_const_iterator_6339::op_inc(&raw mut begin_1);
-        }
-        _out.forget();
-    }
-}
-
-impl SelectorRegistry_Generator {
-    pub unsafe fn Help(ret: *mut string, this: *const Self, point_name: string_view) {
-        {
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
-                t_1.p(),
-                {
-                    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-                        t_2.p(),
-                        {
-                            op_add_i8_char_traits_i8_allocator_i8_3740(t_3.p(), c"  ".as_ptr(), {
-                                string::ctor_string_view_0(t_4.p(), point_name, rt::zeroed!(allocator_i8));
-                                t_4.live()
-                            });
-                            t_3.live()
-                        },
-                        c" (default: ".as_ptr(),
-                    );
-                    t_2.live()
-                },
-                &raw const (*this).default_,
-            );
-            op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(ret, t_1.live(), c")\n".as_ptr());
-        }
-        let _out = rt::guard(ret);
-        let mut begin_1 = __Cr_map_string_Entry_97a73::begin(&raw const (*this).entries_);
-        let end_1 = __Cr_map_string_Entry_97a73::end(&raw const (*this).entries_);
-        while op_ne___map_const_iterator_bdb0_ref(begin_1, end_1) {
-            let parts: *const __Cr_pair_const_string_Entry_cdd78 =
-                __map_const_iterator_bdb0::op_deref(&raw const begin_1);
-            let name: *const string = __Cr_get_0_const_string_Entry_pair_const_string_Entry_ref_604_77c53(parts);
-            let entry: *const SelectorRegistry_Generator_Entry =
-                __Cr_get_1_const_string_Entry_pair_const_string_Entry_ref_604_f30b9(parts);
-            {
-                rt::temp!(t_8, string);
-                rt::temp!(t_7, string);
-                rt::temp!(t_6, string);
-                rt::temp!(t_5, string);
-                op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-                    t_5.p(),
-                    {
-                        op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
-                            t_6.p(),
-                            {
-                                op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-                                    t_7.p(),
-                                    {
-                                        op_add_i8_char_traits_i8_allocator_i8(t_8.p(), c"    ".as_ptr(), name);
-                                        t_8.live()
-                                    },
-                                    c": ".as_ptr(),
-                                );
-                                t_7.live()
-                            },
-                            &raw const (*entry).doc,
-                        );
-                        t_6.live()
-                    },
-                    c"\n".as_ptr(),
-                );
-                string::op_add_assign_string_ref(ret, t_5.live());
-            }
-            let range_2: *const vector_ParamSpec = &raw const (*entry).params;
-            for p in rt::each(vector_ParamSpec::begin(range_2).__i_, vector_ParamSpec::end(range_2).__i_) {
-                {
-                    rt::temp!(t_15, string);
-                    rt::temp!(t_14, string);
-                    rt::temp!(t_13, string);
-                    rt::temp!(t_16, string);
-                    rt::temp!(t_12, string);
-                    rt::temp!(t_11, string);
-                    rt::temp!(t_17, string);
-                    rt::temp!(t_10, string);
-                    rt::temp!(t_9, string);
-                    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-                        t_9.p(),
-                        {
-                            op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
-                                t_10.p(),
-                                {
-                                    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-                                        t_11.p(),
-                                        {
-                                            op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
-                                                t_12.p(),
-                                                {
-                                                    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-                                                        t_13.p(),
-                                                        {
-                                                            op_add_i8_char_traits_i8_allocator_i8_3740(
-                                                                t_14.p(),
-                                                                c"      ".as_ptr(),
-                                                                {
-                                                                    string::ctor_string_view_0(
-                                                                        t_15.p(),
-                                                                        (*p).name,
-                                                                        rt::zeroed!(allocator_i8),
-                                                                    );
-                                                                    t_15.live()
-                                                                },
-                                                            );
-                                                            t_14.live()
-                                                        },
-                                                        c" = ".as_ptr(),
-                                                    );
-                                                    t_13.live()
-                                                },
-                                                {
-                                                    string::ctor_string_view_0(
-                                                        t_16.p(),
-                                                        (*p).default_value,
-                                                        rt::zeroed!(allocator_i8),
-                                                    );
-                                                    t_16.live()
-                                                },
-                                            );
-                                            t_12.live()
-                                        },
-                                        c"  ".as_ptr(),
-                                    );
-                                    t_11.live()
-                                },
-                                {
-                                    string::ctor_string_view_0(t_17.p(), (*p).doc, rt::zeroed!(allocator_i8));
-                                    t_17.live()
-                                },
-                            );
-                            t_10.live()
-                        },
-                        c"\n".as_ptr(),
-                    );
-                    string::op_add_assign_string_ref(ret, t_9.live());
-                }
-            }
-            __map_const_iterator_bdb0::op_inc(&raw mut begin_1);
-        }
-        _out.forget();
-    }
-}
-
-impl SelectorRegistry_Mutator {
-    pub unsafe fn Help(ret: *mut string, this: *const Self, point_name: string_view) {
-        {
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
-                t_1.p(),
-                {
-                    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-                        t_2.p(),
-                        {
-                            op_add_i8_char_traits_i8_allocator_i8_3740(t_3.p(), c"  ".as_ptr(), {
-                                string::ctor_string_view_0(t_4.p(), point_name, rt::zeroed!(allocator_i8));
-                                t_4.live()
-                            });
-                            t_3.live()
-                        },
-                        c" (default: ".as_ptr(),
-                    );
-                    t_2.live()
-                },
-                &raw const (*this).default_,
-            );
-            op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(ret, t_1.live(), c")\n".as_ptr());
-        }
-        let _out = rt::guard(ret);
-        let mut begin_1 = __Cr_map_string_Entry_6911d::begin(&raw const (*this).entries_);
-        let end_1 = __Cr_map_string_Entry_6911d::end(&raw const (*this).entries_);
-        while op_ne___map_const_iterator_5da5_ref(begin_1, end_1) {
-            let parts: *const __Cr_pair_const_string_Entry_90ce0 =
-                __map_const_iterator_5da5::op_deref(&raw const begin_1);
-            let name: *const string = __Cr_get_0_const_string_Entry_pair_const_string_Entry_ref_604_a3e08(parts);
-            let entry: *const SelectorRegistry_Mutator_Entry =
-                __Cr_get_1_const_string_Entry_pair_const_string_Entry_ref_604_9b946(parts);
-            {
-                rt::temp!(t_8, string);
-                rt::temp!(t_7, string);
-                rt::temp!(t_6, string);
-                rt::temp!(t_5, string);
-                op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-                    t_5.p(),
-                    {
-                        op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
-                            t_6.p(),
-                            {
-                                op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-                                    t_7.p(),
-                                    {
-                                        op_add_i8_char_traits_i8_allocator_i8(t_8.p(), c"    ".as_ptr(), name);
-                                        t_8.live()
-                                    },
-                                    c": ".as_ptr(),
-                                );
-                                t_7.live()
-                            },
-                            &raw const (*entry).doc,
-                        );
-                        t_6.live()
-                    },
-                    c"\n".as_ptr(),
-                );
-                string::op_add_assign_string_ref(ret, t_5.live());
-            }
-            let range_2: *const vector_ParamSpec = &raw const (*entry).params;
-            for p in rt::each(vector_ParamSpec::begin(range_2).__i_, vector_ParamSpec::end(range_2).__i_) {
-                {
-                    rt::temp!(t_15, string);
-                    rt::temp!(t_14, string);
-                    rt::temp!(t_13, string);
-                    rt::temp!(t_16, string);
-                    rt::temp!(t_12, string);
-                    rt::temp!(t_11, string);
-                    rt::temp!(t_17, string);
-                    rt::temp!(t_10, string);
-                    rt::temp!(t_9, string);
-                    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-                        t_9.p(),
-                        {
-                            op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
-                                t_10.p(),
-                                {
-                                    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-                                        t_11.p(),
-                                        {
-                                            op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
-                                                t_12.p(),
-                                                {
-                                                    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
-                                                        t_13.p(),
-                                                        {
-                                                            op_add_i8_char_traits_i8_allocator_i8_3740(
-                                                                t_14.p(),
-                                                                c"      ".as_ptr(),
-                                                                {
-                                                                    string::ctor_string_view_0(
-                                                                        t_15.p(),
-                                                                        (*p).name,
-                                                                        rt::zeroed!(allocator_i8),
-                                                                    );
-                                                                    t_15.live()
-                                                                },
-                                                            );
-                                                            t_14.live()
-                                                        },
-                                                        c" = ".as_ptr(),
-                                                    );
-                                                    t_13.live()
-                                                },
-                                                {
-                                                    string::ctor_string_view_0(
-                                                        t_16.p(),
-                                                        (*p).default_value,
-                                                        rt::zeroed!(allocator_i8),
-                                                    );
-                                                    t_16.live()
-                                                },
-                                            );
-                                            t_12.live()
-                                        },
-                                        c"  ".as_ptr(),
-                                    );
-                                    t_11.live()
-                                },
-                                {
-                                    string::ctor_string_view_0(t_17.p(), (*p).doc, rt::zeroed!(allocator_i8));
-                                    t_17.live()
-                                },
-                            );
-                            t_10.live()
-                        },
-                        c"\n".as_ptr(),
-                    );
-                    string::op_add_assign_string_ref(ret, t_9.live());
-                }
-            }
-            __map_const_iterator_5da5::op_inc(&raw mut begin_1);
-        }
-        _out.forget();
-    }
-}

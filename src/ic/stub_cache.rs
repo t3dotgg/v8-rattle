@@ -6,13 +6,14 @@
 
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__algorithm::ranges_fill::fill;
-use crate::src::base::bit_field::BitField_u32_2_30;
+use crate::src::base::bit_field::base_kShift_e82a8;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::execution::isolate::Isolate;
 use crate::src::logging::counters::{Counters, StatsCounter};
-use crate::src::objects::casting::{Cast_Map_Object_Tagged, Cast_Name_Object_Tagged};
+use crate::src::objects::casting::internal_Cast_Tagged_Object_SourceLocation_520_19179;
+use crate::src::objects::map::Map;
 use crate::src::objects::name::Name;
-use crate::src::objects::tagged::{Tagged_Map, Tagged_MaybeObject, Tagged_Name, Tagged_Object};
+use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_MaybeObject, Tagged_Object, internal_Tagged_c3d49};
 use crate::src::objects::tagged_value::{StrongTaggedValue, TaggedValue};
 
 impl StubCache {
@@ -29,7 +30,10 @@ impl StubCache {
     // Hash algorithm for the primary table. This algorithm is replicated in
     // the AccessorAssembler.  Returns an index into the table that
     // is scaled by 1 << kCacheIndexShift.
-    pub unsafe fn PrimaryOffset(name: Tagged_Name, map: Tagged_Map) -> i32 {
+    pub unsafe fn PrimaryOffset(
+        name: internal_Tagged_c3d49<Name, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    ) -> i32 {
         // Compute the hash of the name (use entire hash field).
         let field = Name::RawHash(name.op_arrow());
         // Using only the low bits in 64-bit mode is unlikely to increase the
@@ -38,40 +42,56 @@ impl StubCache {
         let map_low32bits =
             (map.base.base.ptr() ^ map.base.base.ptr().wrapping_shr(Self::kPrimaryTableBits as u32)) as u32;
         // Base the offset on a simple combination of name and map.
-        let key: u32 = map_low32bits.wrapping_add(field);
-        (key & ((Self::kPrimaryTableSize - 1) << Self::kCacheIndexShift) as u32) as i32
+        let key = map_low32bits.wrapping_add(field);
+        key as i32 & ((Self::kPrimaryTableSize - 1) << Self::kCacheIndexShift)
     }
 
     // Hash algorithm for the secondary table.  This algorithm is replicated in
     // assembler. This hash should be sufficiently different from the primary one
     // in order to avoid collisions for minified code with short names.
     // Returns an index into the table that is scaled by 1 << kCacheIndexShift.
-    pub unsafe fn SecondaryOffset(name: Tagged_Name, old_map: Tagged_Map) -> i32 {
+    pub unsafe fn SecondaryOffset(
+        name: internal_Tagged_c3d49<Name, Tagged_HeapObject>,
+        old_map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    ) -> i32 {
         let name_low32bits = name.base.base.ptr() as u32;
         let map_low32bits = old_map.base.base.ptr() as u32;
-        let mut key: u32 = map_low32bits.wrapping_add(name_low32bits);
+        let mut key = map_low32bits.wrapping_add(name_low32bits);
         key = key.wrapping_add(key.wrapping_shr(Self::kSecondaryTableBits as u32));
-        (key & ((Self::kSecondaryTableSize - 1) << Self::kCacheIndexShift) as u32) as i32
+        key as i32 & ((Self::kSecondaryTableSize - 1) << Self::kCacheIndexShift)
     }
 
-    pub unsafe fn PrimaryOffsetForTesting(name: Tagged_Name, map: Tagged_Map) -> i32 { Self::PrimaryOffset(name, map) }
+    pub unsafe fn PrimaryOffsetForTesting(
+        name: internal_Tagged_c3d49<Name, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    ) -> i32 {
+        Self::PrimaryOffset(name, map)
+    }
 
-    pub unsafe fn SecondaryOffsetForTesting(name: Tagged_Name, map: Tagged_Map) -> i32 {
+    pub unsafe fn SecondaryOffsetForTesting(
+        name: internal_Tagged_c3d49<Name, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    ) -> i32 {
         Self::SecondaryOffset(name, map)
     }
 
-    pub unsafe fn Set(this: *mut Self, name: Tagged_Name, map: Tagged_Map, handler: Tagged_MaybeObject) {
+    pub unsafe fn Set(
+        this: *mut Self,
+        name: internal_Tagged_c3d49<Name, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        handler: Tagged_MaybeObject,
+    ) {
         // Compute the primary entry.
         let primary_offset = Self::PrimaryOffset(name, map);
         let primary = Self::entry(&raw mut (*this).primary_ as *mut StubCache_Entry, primary_offset);
         // If the primary entry has useful data in it, we retire it to the
         // secondary cache before overwriting it.
-        if !(*primary).map.base.IsSmi() {
-            let old_map = Cast_Map_Object_Tagged(
+        if !(*primary).map.base.internal_IsSmi_const_59ac9() {
+            let old_map = internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
                 StrongTaggedValue::ToObject(Self::isolate(this), (*primary).map),
                 SourceLocation::CurrentIfDebug(),
             );
-            let old_name = Cast_Name_Object_Tagged(
+            let old_name = internal_Cast_Tagged_Object_SourceLocation_520_19179::<Name>(
                 StrongTaggedValue::ToObject(Self::isolate(this), (*primary).key),
                 SourceLocation::CurrentIfDebug(),
             );
@@ -86,7 +106,11 @@ impl StubCache {
         StatsCounter::Increment(Counters::megamorphic_stub_cache_updates(Isolate::counters(Self::isolate(this))), 1);
     }
 
-    pub unsafe fn Get(this: *mut Self, name: Tagged_Name, map: Tagged_Map) -> Tagged_MaybeObject {
+    pub unsafe fn Get(
+        this: *mut Self,
+        name: internal_Tagged_c3d49<Name, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    ) -> Tagged_MaybeObject {
         let primary_offset = Self::PrimaryOffset(name, map);
         let primary = Self::entry(&raw mut (*this).primary_ as *mut StubCache_Entry, primary_offset);
         if (*primary).key.base.op_eq_1_usize(name.base.base) && (*primary).map.base.op_eq_1_usize(map.base.base) {
@@ -97,11 +121,11 @@ impl StubCache {
         if (*secondary).key.base.op_eq_1_usize(name.base.base) && (*secondary).map.base.op_eq_1_usize(map.base.base) {
             return TaggedValue::ToMaybeObject(Self::isolate(this), (*secondary).value);
         }
-        Tagged_MaybeObject::new()
+        Tagged_MaybeObject::internal_new_50c0a()
     }
 
     pub unsafe fn Clear(this: *mut Self) {
-        fill.ranges_call_Entry_Entry_array_ref_Entry_array_ref_Entry_ref_const_45_6ae96(
+        fill.call::<4096>(
             &raw mut (*this).primary_,
             &StubCache_Entry {
                 key: StrongTaggedValue::new(),
@@ -109,7 +133,7 @@ impl StubCache {
                 map: StrongTaggedValue::new(),
             },
         );
-        fill.ranges_call_Entry_Entry_array_ref_Entry_array_ref_Entry_ref_const_45_cb7c6(
+        fill.call::<1024>(
             &raw mut (*this).secondary_,
             &StubCache_Entry {
                 key: StrongTaggedValue::new(),
@@ -137,8 +161,8 @@ impl SCTableReference {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StubCache {
-    pub primary_: [StubCache_Entry; 4096],
-    pub secondary_: [StubCache_Entry; 1024],
+    pub primary_: [StubCache_Entry; StubCache::kPrimaryTableSize as usize],
+    pub secondary_: [StubCache_Entry; StubCache::kSecondaryTableSize as usize],
     pub isolate_: *mut Isolate,
 }
 
@@ -203,7 +227,7 @@ impl StubCache {
     // Note that kCacheIndexShift must not get too large, because
     // sizeof(Entry) needs to be a multiple of 1 << kCacheIndexShift (see
     // the static_assert below, in {entry(...)}).
-    pub const kCacheIndexShift: i32 = BitField_u32_2_30::kShift;
+    pub const kCacheIndexShift: i32 = base_kShift_e82a8;
 
     pub const kPrimaryTableBits: i32 = 12;
 

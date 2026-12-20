@@ -5,9 +5,9 @@
 //
 // From src/strings/string-hasher-inl.h, src/strings/string-hasher.cc, src/strings/string-hasher.h
 
-use crate::src::base::bit_field::{BitField_u32_26_6, BitField_u32_2_24, BitField_u32_2_30};
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::src::base::bit_field::{BitField_u32_2_24, BitField_u32_2_30, base_kShift_39a91, base_kShift_e82a8};
 use crate::src::common::globals::kMaxSafeIntegerUint64;
-use crate::src::copies::lib::__optional::optional::optional_bool;
 use crate::src::copies::third_party::rapidhash_v8::rapidhash::{
     rapidhash_ConvertTo8BitHashReader, rapidhash_PlainHashReader,
 };
@@ -15,21 +15,19 @@ use crate::src::numbers::hash_seed::HashSeed;
 use crate::src::objects::name::{Name, name_hash_field_type};
 use crate::src::objects::string::String_;
 use crate::third_party::highway::src::hwy::ops::generic_ops::Eq_Vec128_u16_8;
-use crate::third_party::highway::src::hwy::ops::shared::Simd_u16_8_0;
-use crate::third_party::highway::src::hwy::ops::x86_128::{
-    AllTrue_Simd_u16_8_0, And_u16_8, LoadU_Simd_u16_8_0, Set_Simd_u16_8_0, Zero_Simd_u16_8_0,
-};
+use crate::third_party::highway::src::hwy::ops::shared::Simd;
+use crate::third_party::highway::src::hwy::ops::x86_128::{AllTrue_Simd_u16_8_0, And, LoadU, Set_Simd_u16_8_0, Zero};
 
 pub unsafe fn ConvertRawHashToUsableHash_u32(raw_hash: u32) -> u32 {
     // Limit to the supported bits.
-    let hash = (raw_hash & BitField_u32_2_30::kMax) as i32;
+    let hash = (raw_hash & BitField_u32_2_30::base_kMax_dfe65) as i32;
     // Ensure that the hash is kZeroHash, if the computed value is 0.
     (if hash == 0 { StringHasher::kZeroHash } else { hash }) as u32
 }
 
 pub unsafe fn ConvertRawHashToUsableHash_usize(raw_hash: usize) -> u32 {
     // Limit to the supported bits.
-    let hash = (raw_hash & BitField_u32_2_30::kMax as usize) as i32;
+    let hash = (raw_hash & BitField_u32_2_30::base_kMax_dfe65 as usize) as i32;
     // Ensure that the hash is kZeroHash, if the computed value is 0.
     (if hash == 0 { StringHasher::kZeroHash } else { hash }) as u32
 }
@@ -137,14 +135,16 @@ impl StringHasher {
 
     #[inline(always)]
     pub unsafe fn MakeArrayIndexHash(mut value: u32, length: u32) -> u32 {
-        value = value.wrapping_shl(BitField_u32_2_24::kShift as u32);
-        value |= length.wrapping_shl(BitField_u32_26_6::kShift as u32);
+        value = value.wrapping_shl(base_kShift_e82a8 as u32);
+        value |= length.wrapping_shl(base_kShift_39a91 as u32);
         value
     }
 
     #[inline(always)]
     pub unsafe fn DecodeArrayIndexFromHashField(raw_hash_field: u32) -> u32 {
-        BitField_u32_2_24::decode(raw_hash_field)
+        BitField_u32_2_24::base_decode_u32_f0a0f::<{ BitField_u32_2_24::base_kMask_54376 }, { base_kShift_e82a8 }>(
+            raw_hash_field,
+        )
     }
 
     #[inline(always)]
@@ -185,7 +185,7 @@ pub unsafe fn TryParseArrayIndex_u8(chars: *const u8, length: u32, i: *mut u32, 
     // TODO(leszeks): Use SIMD for this loop.
     while *i < length {
         let c = *chars.offset(*i as isize);
-        let val = (c as i32).wrapping_sub(b'0' as i32) as u32;
+        let val = (c as u32).wrapping_sub(b'0' as u32);
         if val > 9 {
             return kNonIndex;
         }
@@ -226,7 +226,7 @@ pub unsafe fn TryParseArrayIndex_u16(
     // TODO(leszeks): Use SIMD for this loop.
     while *i < length {
         let c = *chars.offset(*i as isize);
-        let val = (c as i32).wrapping_sub(b'0' as i32) as u32;
+        let val = (c as u32).wrapping_sub(b'0' as u32);
         if val > 9 {
             return kNonIndex;
         }
@@ -247,7 +247,7 @@ pub unsafe fn TryParseIntegerIndex_u8(chars: *const u8, length: u32, mut i: u32,
         // We should never be anywhere near overflowing, so we can just do
         // one range check at the end.
         let c = *chars.offset(i as isize);
-        let val = (c as i32).wrapping_sub(b'0' as i32) as u32;
+        let val = (c as u32).wrapping_sub(b'0' as u32);
         if val > 9 {
             return kNonIndex;
         }
@@ -271,7 +271,7 @@ pub unsafe fn TryParseIntegerIndex_u16(
         // We should never be anywhere near overflowing, so we can just do
         // one range check at the end.
         let c = *chars.offset(i as isize);
-        let val = (c as i32).wrapping_sub(b'0' as i32) as u32;
+        let val = (c as u32).wrapping_sub(b'0' as u32);
         if val > 9 {
             return kNonIndex;
         }
@@ -290,7 +290,7 @@ impl StringHasher {
         chars_raw: *const i8,
         length: u32,
         seed: HashSeed,
-        out_one_byte_content: *mut optional_bool,
+        out_one_byte_content: *mut __Cr_optional_15d95<bool>,
     ) -> u32 {
         let chars = chars_raw as *const u8;
         if length >= 1 {
@@ -301,7 +301,7 @@ impl StringHasher {
                 match TryParseArrayIndex_u8(chars, length, &raw mut i, &raw mut index) {
                     kSuccess => {
                         if !out_one_byte_content.is_null() {
-                            *out_one_byte_content = optional_bool::new_bool_0(true);
+                            *out_one_byte_content = __Cr_optional_15d95::<bool>::__Cr_new_T_389_124fd(true);
                         }
                         return Self::MakeArrayIndexHash_HashSeed(index as u32, length, seed);
                     }
@@ -321,7 +321,7 @@ impl StringHasher {
                                         seed.seed(),
                                         seed.secret(),
                                         if !out_one_byte_content.is_null() {
-                                            optional_bool::emplace_0(out_one_byte_content)
+                                            __Cr_optional_15d95::<bool>::__Cr_emplace_0_467_799e1(out_one_byte_content)
                                         } else {
                                             std::ptr::null_mut::<bool>()
                                         },
@@ -332,8 +332,7 @@ impl StringHasher {
                                     // The hash accidentally looks like a cached index. Fix that by
                                     // setting a bit that looks like a longer-than-cacheable string
                                     // length.
-                                    hash |=
-                                        ((Name::kMaxCachedArrayIndexLength + 1) << BitField_u32_26_6::kShift) as u32;
+                                    hash |= ((Name::kMaxCachedArrayIndexLength + 1) << base_kShift_39a91) as u32;
                                 }
                                 return hash;
                             }
@@ -356,7 +355,7 @@ impl StringHasher {
                 seed.seed(),
                 seed.secret(),
                 if !out_one_byte_content.is_null() {
-                    optional_bool::emplace_0(out_one_byte_content)
+                    __Cr_optional_15d95::<bool>::__Cr_emplace_0_467_799e1(out_one_byte_content)
                 } else {
                     std::ptr::null_mut::<bool>()
                 },
@@ -370,7 +369,7 @@ impl StringHasher {
         chars_raw: *const u8,
         length: u32,
         seed: HashSeed,
-        out_one_byte_content: *mut optional_bool,
+        out_one_byte_content: *mut __Cr_optional_15d95<bool>,
     ) -> u32 {
         let chars = chars_raw;
         if length >= 1 {
@@ -381,7 +380,7 @@ impl StringHasher {
                 match TryParseArrayIndex_u8(chars, length, &raw mut i, &raw mut index) {
                     kSuccess => {
                         if !out_one_byte_content.is_null() {
-                            *out_one_byte_content = optional_bool::new_bool_0(true);
+                            *out_one_byte_content = __Cr_optional_15d95::<bool>::__Cr_new_T_389_124fd(true);
                         }
                         return Self::MakeArrayIndexHash_HashSeed(index as u32, length, seed);
                     }
@@ -401,7 +400,7 @@ impl StringHasher {
                                         seed.seed(),
                                         seed.secret(),
                                         if !out_one_byte_content.is_null() {
-                                            optional_bool::emplace_0(out_one_byte_content)
+                                            __Cr_optional_15d95::<bool>::__Cr_emplace_0_467_799e1(out_one_byte_content)
                                         } else {
                                             std::ptr::null_mut::<bool>()
                                         },
@@ -412,8 +411,7 @@ impl StringHasher {
                                     // The hash accidentally looks like a cached index. Fix that by
                                     // setting a bit that looks like a longer-than-cacheable string
                                     // length.
-                                    hash |=
-                                        ((Name::kMaxCachedArrayIndexLength + 1) << BitField_u32_26_6::kShift) as u32;
+                                    hash |= ((Name::kMaxCachedArrayIndexLength + 1) << base_kShift_39a91) as u32;
                                 }
                                 return hash;
                             }
@@ -436,7 +434,7 @@ impl StringHasher {
                 seed.seed(),
                 seed.secret(),
                 if !out_one_byte_content.is_null() {
-                    optional_bool::emplace_0(out_one_byte_content)
+                    __Cr_optional_15d95::<bool>::__Cr_emplace_0_467_799e1(out_one_byte_content)
                 } else {
                     std::ptr::null_mut::<bool>()
                 },
@@ -450,7 +448,7 @@ impl StringHasher {
         chars_raw: *const u16,
         length: u32,
         seed: HashSeed,
-        out_one_byte_content: *mut optional_bool,
+        out_one_byte_content: *mut __Cr_optional_15d95<bool>,
     ) -> u32 {
         let chars = chars_raw;
         if length >= 1 {
@@ -461,7 +459,7 @@ impl StringHasher {
                 match TryParseArrayIndex_u16(chars, length, &raw mut i, &raw mut index) {
                     kSuccess => {
                         if !out_one_byte_content.is_null() {
-                            *out_one_byte_content = optional_bool::new_bool_0(true);
+                            *out_one_byte_content = __Cr_optional_15d95::<bool>::__Cr_new_T_389_124fd(true);
                         }
                         return Self::MakeArrayIndexHash_HashSeed(index as u32, length, seed);
                     }
@@ -481,7 +479,7 @@ impl StringHasher {
                                         seed.seed(),
                                         seed.secret(),
                                         if !out_one_byte_content.is_null() {
-                                            optional_bool::emplace_0(out_one_byte_content)
+                                            __Cr_optional_15d95::<bool>::__Cr_emplace_0_467_799e1(out_one_byte_content)
                                         } else {
                                             std::ptr::null_mut::<bool>()
                                         },
@@ -492,8 +490,7 @@ impl StringHasher {
                                     // The hash accidentally looks like a cached index. Fix that by
                                     // setting a bit that looks like a longer-than-cacheable string
                                     // length.
-                                    hash |=
-                                        ((Name::kMaxCachedArrayIndexLength + 1) << BitField_u32_26_6::kShift) as u32;
+                                    hash |= ((Name::kMaxCachedArrayIndexLength + 1) << base_kShift_39a91) as u32;
                                 }
                                 return hash;
                             }
@@ -516,7 +513,7 @@ impl StringHasher {
                 seed.seed(),
                 seed.secret(),
                 if !out_one_byte_content.is_null() {
-                    optional_bool::emplace_0(out_one_byte_content)
+                    __Cr_optional_15d95::<bool>::__Cr_emplace_0_467_799e1(out_one_byte_content)
                 } else {
                     std::ptr::null_mut::<bool>()
                 },
@@ -534,6 +531,8 @@ pub struct ConvertTo8BitHashReader {
 
 impl ConvertTo8BitHashReader {
     pub const kCompressionFactor: u32 = 2;
+
+    pub const kExpansionFactor: u32 = 1;
 
     #[inline(always)]
     pub unsafe fn Read64(ptr: *const u8) -> usize {
@@ -561,14 +560,14 @@ pub unsafe fn HashConvertingTo8Bit(chars: *const u16, length: u32, seed: usize, 
 }
 
 pub unsafe fn IsOnly8BitSIMD(mut chars: *const u16, len: u32) -> bool {
-    let tag = rt::room!(Simd_u16_8_0);
+    let tag = rt::room!(Simd<u16, 8>);
     let stride: usize = 8;
     let high_byte_mask = Set_Simd_u16_8_0(tag, 0xFF00);
-    let zero = Zero_Simd_u16_8_0(tag);
-    let end: *const u16 = chars.offset(len as isize);
+    let zero = Zero::<u16, 8>(tag);
+    let end = chars.offset(len as isize);
     while chars.add(stride) <= end {
-        let data = LoadU_Simd_u16_8_0(tag, chars);
-        let high_bytes = And_u16_8(data, high_byte_mask);
+        let data = LoadU::<u16, 8>(tag, chars);
+        let high_bytes = And::<u16, 8>(data, high_byte_mask);
         let cmp = Eq_Vec128_u16_8(high_bytes, zero);
         if !AllTrue_Simd_u16_8_0(tag, cmp) {
             return false;

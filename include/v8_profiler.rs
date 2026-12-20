@@ -5,11 +5,15 @@
 // From include/v8-profiler.h
 
 use crate::include::cppgc::common::{EmbedderStackState, embedder_stack_state};
-use crate::include::v8_local_handle::{Local_Data, Local_String_, Local_Value};
+use crate::include::v8_context::Context;
+use crate::include::v8_data::Data;
+use crate::include::v8_local_handle::Local;
 use crate::include::v8_message::Message;
-use crate::include::v8_persistent_handle::Global_Context;
-use crate::src::copies::lib::__vector::vector::{
-    __Cr_vector_Node_ptr_71f02, vector_Allocation, vector_CpuProfileDeoptFrame, vector_Sample,
+use crate::include::v8_persistent_handle::Global;
+use crate::include::v8_primitive::String_;
+use crate::include::v8_value::Value;
+use crate::lib::__vector::vector::{
+    __Cr_vector_Allocation_53012, __Cr_vector_Node_ptr_71f02, vector_CpuProfileDeoptFrame, vector_Sample,
 };
 use crate::src::profiler::heap_snapshot_generator::EmbedderGraphImpl;
 
@@ -53,7 +57,7 @@ impl CpuProfileDeoptInfo {
     pub unsafe fn new_CpuProfileDeoptInfo_ref(p1: *mut Self) -> Self {
         Self {
             deopt_reason: (*p1).deopt_reason,
-            stack: vector_CpuProfileDeoptFrame::new_vector_CpuProfileDeoptFrame_ref(&raw mut (*p1).stack),
+            stack: vector_CpuProfileDeoptFrame::__Cr_new_T_8c437(&raw mut (*p1).stack),
         }
     }
 
@@ -61,11 +65,11 @@ impl CpuProfileDeoptInfo {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
         (*this).deopt_reason = (*p1).deopt_reason;
-        vector_CpuProfileDeoptFrame::ctor(&raw mut (*this).stack, &raw const (*p1).stack);
+        vector_CpuProfileDeoptFrame::__Cr_ctor_T_b7b0f(&raw mut (*this).stack, &raw const (*p1).stack);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { vector_CpuProfileDeoptFrame::dtor(&raw mut (*this).stack); }
+    pub unsafe fn dtor(this: *mut Self) { vector_CpuProfileDeoptFrame::__Cr_dtor_6810b(&raw mut (*this).stack); }
 }
 
 // *
@@ -277,7 +281,7 @@ pub struct CpuProfilingOptions {
     pub mode_: CpuProfilingMode,
     pub max_samples_: u32,
     pub sampling_interval_us_: i32,
-    pub filter_context_: Global_Context,
+    pub filter_context_: Global<Context>,
     pub profile_source_: CpuProfileSource,
 }
 
@@ -288,7 +292,7 @@ impl rt::Destroy for CpuProfilingOptions {
 
 impl CpuProfilingOptions {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Global_Context::dtor(&raw mut (*this).filter_context_); }
+    pub unsafe fn dtor(this: *mut Self) { Global::<Context>::dtor(&raw mut (*this).filter_context_); }
 
     // Indicates that the sample buffer size should not be explicitly limited.
     pub const kNoSampleLimit: u32 = 2147483647 * 2 + 1;
@@ -298,7 +302,7 @@ impl CpuProfilingOptions {
         (*this).mode_ = (*p1).mode_;
         (*this).max_samples_ = (*p1).max_samples_;
         (*this).sampling_interval_us_ = (*p1).sampling_interval_us_;
-        Global_Context::ctor(&raw mut (*this).filter_context_, &raw mut (*p1).filter_context_);
+        Global::<Context>::ctor(&raw mut (*this).filter_context_, &raw mut (*p1).filter_context_);
         (*this).profile_source_ = (*p1).profile_source_;
     }
 
@@ -488,11 +492,11 @@ pub struct AllocationProfile_Node {
     // *
     // Name of the function. May be empty for anonymous functions or if the
     // script corresponding to this function has been unloaded.
-    pub name: Local_String_,
+    pub name: Local<String_>,
     // *
     // Name of the script containing the function. May be empty if the script
     // name is not available, or if the script has been unloaded.
-    pub script_name: Local_String_,
+    pub script_name: Local<String_>,
     // *
     // id of the script where the function is located. May be equal to
     // v8::UnboundScript::kNoScriptId in cases where the script doesn't exist.
@@ -518,7 +522,7 @@ pub struct AllocationProfile_Node {
     pub children: __Cr_vector_Node_ptr_71f02,
     // *
     // List of self allocations done by this node in the call-graph.
-    pub allocations: vector_Allocation,
+    pub allocations: __Cr_vector_Allocation_53012,
 }
 
 impl rt::Destroy for AllocationProfile_Node {
@@ -537,15 +541,15 @@ impl AllocationProfile_Node {
             line_number: (*p1).line_number,
             column_number: (*p1).column_number,
             node_id: (*p1).node_id,
-            children: __Cr_vector_Node_ptr_71f02::new_vector_Node_ptr_ref(&raw mut (*p1).children),
-            allocations: vector_Allocation::new_vector_Allocation_ref(&raw mut (*p1).allocations),
+            children: __Cr_vector_Node_ptr_71f02::__Cr_new_T_8c437(&raw mut (*p1).children),
+            allocations: __Cr_vector_Allocation_53012::__Cr_new_T_8c437(&raw mut (*p1).allocations),
         }
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        vector_Allocation::dtor(&raw mut (*this).allocations);
-        __Cr_vector_Node_ptr_71f02::dtor(&raw mut (*this).children);
+        __Cr_vector_Allocation_53012::__Cr_dtor_6810b(&raw mut (*this).allocations);
+        __Cr_vector_Node_ptr_71f02::__Cr_dtor_6810b(&raw mut (*this).children);
     }
 }
 
@@ -607,8 +611,8 @@ impl AllocationProfile {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EmbedderGraph_vtable {
-    pub V8Node: unsafe fn(*mut EmbedderGraph, *const Local_Value) -> *mut EmbedderGraph_Node,
-    pub V8Node_2: unsafe fn(*mut EmbedderGraph, *const Local_Data) -> *mut EmbedderGraph_Node,
+    pub V8Node: unsafe fn(*mut EmbedderGraph, *const Local<Value>) -> *mut EmbedderGraph_Node,
+    pub V8Node_2: unsafe fn(*mut EmbedderGraph, *const Local<Data>) -> *mut EmbedderGraph_Node,
     pub AddNode: unsafe fn(*mut EmbedderGraph, usize) -> *mut EmbedderGraph_Node,
     pub AddEdge: unsafe fn(*mut EmbedderGraph, *mut EmbedderGraph_Node, *mut EmbedderGraph_Node, *const i8),
     pub AddWeakEdge: unsafe fn(*mut EmbedderGraph, *mut EmbedderGraph_Node, *mut EmbedderGraph_Node, *const i8),

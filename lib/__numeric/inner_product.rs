@@ -9,19 +9,19 @@
 //
 // From third_party/libc++/src/include/__numeric/inner_product.h
 
-use crate::src::copies::lib::__iterator::wrap_iter::{__wrap_iter_const_f64_ptr, op_eq___wrap_iter_const_f64_ptr_ref};
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __wrap_iter};
 
 #[inline]
 pub unsafe fn inner_product_22e3(
-    mut __first1: __wrap_iter_const_f64_ptr,
-    __last1: __wrap_iter_const_f64_ptr,
-    mut __first2: __wrap_iter_const_f64_ptr,
+    mut __first1: __wrap_iter<*const f64>,
+    __last1: __wrap_iter<*const f64>,
+    mut __first2: __wrap_iter<*const f64>,
     mut __init: f64,
 ) -> f64 {
-    while !op_eq___wrap_iter_const_f64_ptr_ref(__first1, __last1) {
+    while !__Cr_op_eq_T_T_1f82b::<f64>(__first1, __last1) {
         __init = __init + *__first1.op_deref() * *__first2.op_deref();
-        __wrap_iter_const_f64_ptr::op_inc(&raw mut __first1);
-        __wrap_iter_const_f64_ptr::op_inc(&raw mut __first2);
+        __wrap_iter::<*const f64>::__Cr_op_inc_9f5ff(&raw mut __first1);
+        __wrap_iter::<*const f64>::__Cr_op_inc_9f5ff(&raw mut __first2);
     }
     __init
 }

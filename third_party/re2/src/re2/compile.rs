@@ -5,19 +5,21 @@
 // From third_party/re2/src/re2/compile.cc
 
 use crate::imports::ctor_i8_ptr_i32_LogSeverity;
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::base::log_severity::kLogDebugFatal;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::LogMessage;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::voidify::Voidify;
-use crate::test_::unittests::copies::third_party::abseil_cpp::absl::container::flat_hash_map::flat_hash_map_usize_i32_dfb1;
-use crate::test_::unittests::copies::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map_FlatHashMapPolicy_usize_i32;
-use crate::test_::unittests::copies::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    container_internal_op_ne_const_iterator_ref_const_iterator_ref_7fc7f,
-    container_internal_op_ne_iterator_ref_iterator_ref_70aff, raw_hash_set_FlatHashMapPolicy_usize_i32,
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{FlatHashMapPolicy, flat_hash_map_usize_i32_dfb1};
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map_FlatHashMapPolicy_usize_i32;
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
+    container_internal_op_ne_const_iterator_ref_const_iterator_ref_2711f,
+    container_internal_op_ne_iterator_ref_iterator_ref_2bc3d, raw_hash_set_FlatHashMapPolicy_usize_i32,
     raw_hash_set_FlatHashMapPolicy_usize_i32_const_iterator,
 };
-use crate::third_party::re2::src::re2::pod_array::{PODArray_Inst, PODArray_Regexp_ptr};
+use crate::third_party::re2::src::re2::pod_array::PODArray;
 use crate::third_party::re2::src::re2::prog::{
     EmptyOp, Prog, Prog_Inst, kEmptyBeginLine, kEmptyBeginText, kEmptyEndLine, kEmptyEndText, kEmptyNonWordBoundary,
     kEmptyWordBoundary, kInstAlt, kInstByteRange, kInstNop,
@@ -30,7 +32,7 @@ use crate::third_party::re2::src::re2::regexp::{
     kRegexpPlus, kRegexpQuest, kRegexpRepeat, kRegexpStar, kRegexpWordBoundary, op_and,
 };
 use crate::third_party::re2::src::re2::sparse_set::SparseSet;
-use crate::third_party::re2::src::re2::walker::Regexp_Walker_Frag;
+use crate::third_party::re2::src::re2::walker::Regexp_Walker;
 use crate::third_party::re2::src::util::rune::runetochar;
 use crate::third_party::re2::src::util::utf::{Runemax, Runeself, UTFmax};
 
@@ -62,7 +64,7 @@ impl PatchList {
     #[inline]
     pub unsafe fn Patch(inst0: *mut Prog_Inst, mut l: Self, p: u32) {
         while l.head != 0 {
-            let ip: *mut Prog_Inst = inst0.offset((l.head >> 1) as isize);
+            let ip = inst0.offset((l.head >> 1) as isize);
             if (l.head & 1) != 0 {
                 l.head = Prog_Inst::out1(ip) as u32;
                 (*ip).out1_ = p;
@@ -82,7 +84,7 @@ impl PatchList {
         if l2.head == 0 {
             return l1;
         }
-        let ip: *mut Prog_Inst = inst0.offset((l1.tail >> 1) as isize);
+        let ip = inst0.offset((l1.tail >> 1) as isize);
         if (l1.tail & 1) != 0 {
             (*ip).out1_ = l2.head;
         } else {
@@ -135,12 +137,12 @@ pub const kEncodingLatin1: Encoding = 2;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Compiler {
-    pub base: Regexp_Walker_Frag,
+    pub base: Regexp_Walker<Frag>,
     pub prog_: *mut Prog,
     pub failed_: bool,
     pub encoding_: Encoding,
     pub reversed_: bool,
-    pub inst_: PODArray_Inst,
+    pub inst_: PODArray<Prog_Inst>,
     pub ninst_: i32,
     pub max_ninst_: i32,
     pub max_mem_: isize,
@@ -183,10 +185,10 @@ pub static Compiler_VTABLE: rt::Const<(rt::VTable<Compiler_vtable>,)> = rt::Cons
 
 impl Compiler {
     pub unsafe fn ctor(this: *mut Self) {
-        Regexp_Walker_Frag::ctor(this as *mut Regexp_Walker_Frag);
+        Regexp_Walker::<Frag>::re2_ctor_240c1(this as *mut Regexp_Walker<Frag>);
         (*this).base.vptr = &raw const Compiler_VTABLE.0.0.slots as *const rt::Table;
-        (*this).inst_ = PODArray_Inst::new();
-        (*this).rune_cache_ = flat_hash_map_usize_i32_dfb1::new();
+        (*this).inst_ = PODArray::<Prog_Inst>::new();
+        (*this).rune_cache_ = flat_hash_map_usize_i32_dfb1::absl_new_62f29();
         (*this).rune_range_ = Frag::new();
         let p_1 = rt::operator_new(size_of::<Prog>()) as *mut Prog;
         Prog::ctor(p_1);
@@ -208,9 +210,9 @@ impl Compiler {
             Prog::dtor((*this).prog_);
             rt::operator_delete((*this).prog_ as *mut rt::c_void);
         }
-        flat_hash_map_usize_i32_dfb1::dtor(&raw mut (*this).rune_cache_);
-        PODArray_Inst::dtor(&raw mut (*this).inst_);
-        Regexp_Walker_Frag::dtor(this as *mut Regexp_Walker_Frag);
+        flat_hash_map_usize_i32_dfb1::absl_dtor_7a24f(&raw mut (*this).rune_cache_);
+        PODArray::<Prog_Inst>::dtor(&raw mut (*this).inst_);
+        Regexp_Walker::<Frag>::re2_dtor_304ca(this as *mut Regexp_Walker<Frag>);
     }
 
     pub unsafe fn AllocInst(this: *mut Self, n: i32) -> i32 {
@@ -218,15 +220,15 @@ impl Compiler {
             (*this).failed_ = true;
             return -1;
         }
-        if (*this).ninst_.wrapping_add(n) > PODArray_Inst::size(&raw const (*this).inst_) {
-            let mut cap = PODArray_Inst::size(&raw const (*this).inst_);
+        if (*this).ninst_.wrapping_add(n) > PODArray::<Prog_Inst>::size(&raw const (*this).inst_) {
+            let mut cap = PODArray::<Prog_Inst>::size(&raw const (*this).inst_);
             if cap == 0 {
                 cap = 8;
             }
             while (*this).ninst_.wrapping_add(n) > cap {
                 cap = cap.wrapping_mul(2);
             }
-            let mut inst = PODArray_Inst::new_i32(cap);
+            let mut inst = PODArray::<Prog_Inst>::new_i32(cap);
             let _inst = rt::guard(&raw mut inst);
             if !(*this).inst_.data().is_null() {
                 rt::memmove(
@@ -240,7 +242,7 @@ impl Compiler {
                 0i32,
                 (cap.wrapping_sub((*this).ninst_) as usize).wrapping_mul(size_of::<Prog_Inst>()),
             );
-            PODArray_Inst::op_assign(&raw mut (*this).inst_, &raw mut inst);
+            PODArray::<Prog_Inst>::op_assign(&raw mut (*this).inst_, &raw mut inst);
         }
         let id = (*this).ninst_;
         (*this).ninst_ = (*this).ninst_.wrapping_add(n);
@@ -261,7 +263,7 @@ impl Compiler {
             return Self::NoMatch(this);
         }
         // Elide no-op.
-        let begin: *mut Prog_Inst = (*this).inst_.op_index(a.begin as i32);
+        let begin = (*this).inst_.op_index(a.begin as i32);
         if Prog_Inst::opcode(begin) == kInstNop && a.end.head == a.begin << 1 && Prog_Inst::out(begin) == 0 {
             // in case refs to a somewhere
             PatchList::Patch((*this).inst_.data(), a.end, b.begin);
@@ -421,7 +423,9 @@ pub unsafe fn MaxRune(len: i32) -> i32 {
 
 impl Compiler {
     pub unsafe fn BeginRange(this: *mut Self) {
-        raw_hash_set_FlatHashMapPolicy_usize_i32::clear(&raw mut (*this).rune_cache_.base.base);
+        raw_hash_set_FlatHashMapPolicy_usize_i32::container_internal_clear_b8cdc(
+            &raw mut (*this).rune_cache_.base.base,
+        );
         (*this).rune_range_.begin = 0;
         (*this).rune_range_.end = kNullPatchList;
     }
@@ -445,15 +449,20 @@ impl Compiler {
     pub unsafe fn CachedRuneByteSuffix(this: *mut Self, lo: u8, hi: u8, foldcase: bool, next: i32) -> i32 {
         let key = MakeRuneCacheKey(lo, hi, foldcase, next);
         let it = raw_hash_set_FlatHashMapPolicy_usize_i32_const_iterator::new(
-            raw_hash_set_FlatHashMapPolicy_usize_i32::find_usize(
+            raw_hash_set_FlatHashMapPolicy_usize_i32::find_usize_ref(
                 &raw mut (*this).rune_cache_.base.base,
                 &raw const key,
             ),
         );
-        if container_internal_op_ne_const_iterator_ref_const_iterator_ref_7fc7f(
+        if container_internal_op_ne_const_iterator_ref_const_iterator_ref_2711f::<
+            FlatHashMapPolicy<usize, i32>,
+            map_slot_type<usize, i32>,
+        >(
             &raw const it,
             &raw_hash_set_FlatHashMapPolicy_usize_i32_const_iterator::new(
-                raw_hash_set_FlatHashMapPolicy_usize_i32::end(&raw mut (*this).rune_cache_.base.base),
+                raw_hash_set_FlatHashMapPolicy_usize_i32::end::<map_slot_type<usize, i32>>(
+                    &raw mut (*this).rune_cache_.base.base,
+                ),
             ),
         ) {
             return (*raw_hash_set_FlatHashMapPolicy_usize_i32_const_iterator::op_arrow(&raw const it)).second;
@@ -469,15 +478,20 @@ impl Compiler {
     pub unsafe fn IsCachedRuneByteSuffix(this: *mut Self, id: i32) -> bool {
         let lo = *(*(*this).inst_.op_index(id)).lo_();
         let hi = *(*(*this).inst_.op_index(id)).hi_();
-        let foldcase: bool = Prog_Inst::foldcase((*this).inst_.op_index(id)) != 0;
+        let foldcase = Prog_Inst::foldcase((*this).inst_.op_index(id)) != 0;
         let next = Prog_Inst::out((*this).inst_.op_index(id));
         let key = MakeRuneCacheKey(lo, hi, foldcase, next);
-        container_internal_op_ne_iterator_ref_iterator_ref_70aff(
-            &raw_hash_set_FlatHashMapPolicy_usize_i32::find_usize(
+        container_internal_op_ne_iterator_ref_iterator_ref_2bc3d::<
+            FlatHashMapPolicy<usize, i32>,
+            map_slot_type<usize, i32>,
+        >(
+            &raw_hash_set_FlatHashMapPolicy_usize_i32::find_usize_ref(
                 &raw mut (*this).rune_cache_.base.base,
                 &raw const key,
             ),
-            &raw_hash_set_FlatHashMapPolicy_usize_i32::end(&raw mut (*this).rune_cache_.base.base),
+            &raw_hash_set_FlatHashMapPolicy_usize_i32::end::<map_slot_type<usize, i32>>(
+                &raw mut (*this).rune_cache_.base.base,
+            ),
         )
     }
 
@@ -600,7 +614,7 @@ impl Compiler {
                 619,
                 kLogDebugFatal,
             );
-            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_20(
+            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<20>(
                 LogMessage::InternalStream(t_1.live()),
                 c"should never happen".as_ptr() as *const [i8; 20],
             ));
@@ -696,20 +710,20 @@ impl Compiler {
             let m = 1i32.wrapping_shl(6i32.wrapping_mul(i) as u32).wrapping_sub(1) as u32;
             if (lo as u32 & !m) != (hi as u32 & !m) {
                 if (lo as u32 & m) != 0 {
-                    Self::AddRuneRangeUTF8(this, lo, (lo as u32 | m) as i32, foldcase);
-                    Self::AddRuneRangeUTF8(this, (lo as u32 | m).wrapping_add(1) as i32, hi, foldcase);
+                    Self::AddRuneRangeUTF8(this, lo, lo | m as i32, foldcase);
+                    Self::AddRuneRangeUTF8(this, (lo | m as i32).wrapping_add(1), hi, foldcase);
                     return;
                 }
                 if (hi as u32 & m) != m {
-                    Self::AddRuneRangeUTF8(this, lo, (hi as u32 & !m).wrapping_sub(1) as i32, foldcase);
-                    Self::AddRuneRangeUTF8(this, (hi as u32 & !m) as i32, hi, foldcase);
+                    Self::AddRuneRangeUTF8(this, lo, (hi & !(m as i32)).wrapping_sub(1), foldcase);
+                    Self::AddRuneRangeUTF8(this, hi & !(m as i32), hi, foldcase);
                     return;
                 }
             }
         }
         // Finally.  Generate byte matching equivalent for lo-hi.
-        let mut ulo = rt::room!([u8; 4]);
-        let mut uhi = rt::room!([u8; 4]);
+        let mut ulo = rt::room!([u8; UTFmax as usize]);
+        let mut uhi = rt::room!([u8; UTFmax as usize]);
         let n = runetochar(&raw mut ulo as *mut i8, &raw const lo);
         runetochar(&raw mut uhi as *mut i8, &raw const hi);
         // The logic below encodes this thinking:
@@ -763,7 +777,7 @@ impl Compiler {
                 }
             }
         } else {
-            let mut i: i32 = n.wrapping_sub(1);
+            let mut i = n.wrapping_sub(1);
             while i >= 0 {
                 // In forward UTF-8 mode: don't cache the leading byte; cache the last
                 // continuation byte; cache anything else iff it's a byte range (XX-YY).
@@ -805,7 +819,7 @@ impl Compiler {
                 797,
                 kLogDebugFatal,
             );
-            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_23(
+            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<23>(
                 LogMessage::InternalStream(t_1.live()),
                 c"Compiler::Copy called!".as_ptr() as *const [i8; 23],
             ));
@@ -836,7 +850,7 @@ impl Compiler {
                 if r < Runeself as i32 {
                     return Self::ByteRange(this, r, r, foldcase);
                 }
-                let mut buf = rt::room!([u8; 4]);
+                let mut buf = rt::room!([u8; UTFmax as usize]);
                 let n = runetochar(&raw mut buf as *mut i8, &raw const r);
                 let mut f = Self::ByteRange(this, buf[0] as i32, buf[0] as i32, false);
                 for i in 1..n {
@@ -955,7 +969,7 @@ impl Compiler {
                             924,
                             kLogDebugFatal,
                         );
-                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_24(
+                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<24>(
                             LogMessage::InternalStream(t_1.live()),
                             c"No ranges in char class".as_ptr() as *const [i8; 24],
                         ));
@@ -1028,8 +1042,8 @@ impl Compiler {
                 982,
                 kLogDebugFatal,
             );
-            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_RegexpOp(
-                LogMessage::op_shl_27(
+            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_T(
+                LogMessage::op_shl_i8_array_ref::<27>(
                     LogMessage::InternalStream(t_2.live()),
                     c"Missing case in Compiler: ".as_ptr() as *const [i8; 27],
                 ),
@@ -1058,7 +1072,7 @@ pub unsafe fn IsAnchorStart(pre: *mut *mut Regexp, depth: i32) -> bool {
             if Regexp::nsub(re) > 0 {
                 sub = Regexp::Incref(*Regexp::sub(re).add(0));
                 if IsAnchorStart(&raw mut sub, depth.wrapping_add(1)) {
-                    let mut subcopy = PODArray_Regexp_ptr::new_i32(Regexp::nsub(re));
+                    let mut subcopy = PODArray::<*mut Regexp>::new_i32(Regexp::nsub(re));
                     let _subcopy = rt::guard(&raw mut subcopy);
                     *subcopy.op_index(0) = sub;
                     let mut i: i32 = 1;
@@ -1110,7 +1124,7 @@ pub unsafe fn IsAnchorEnd(pre: *mut *mut Regexp, depth: i32) -> bool {
             if Regexp::nsub(re) > 0 {
                 sub = Regexp::Incref(*Regexp::sub(re).offset(Regexp::nsub(re).wrapping_sub(1) as isize));
                 if IsAnchorEnd(&raw mut sub, depth.wrapping_add(1)) {
-                    let mut subcopy = PODArray_Regexp_ptr::new_i32(Regexp::nsub(re));
+                    let mut subcopy = PODArray::<*mut Regexp>::new_i32(Regexp::nsub(re));
                     let _subcopy = rt::guard(&raw mut subcopy);
                     *subcopy.op_index(Regexp::nsub(re).wrapping_sub(1)) = sub;
                     let mut i: i32 = 0;
@@ -1199,8 +1213,8 @@ impl Compiler {
         let is_anchor_start = IsAnchorStart(&raw mut sre, 0);
         let is_anchor_end = IsAnchorEnd(&raw mut sre, 0);
         // Generate fragment for entire regexp.
-        let mut all = Regexp_Walker_Frag::WalkExponential(
-            c as *mut Regexp_Walker_Frag,
+        let mut all = Regexp_Walker::<Frag>::WalkExponential_Frag(
+            c as *mut Regexp_Walker<Frag>,
             sre,
             Frag::new(),
             2i32.wrapping_mul((*c).max_ninst_),
@@ -1241,7 +1255,7 @@ impl Compiler {
             (*this).ninst_ = 1;
         }
         // Hand off the array to Prog.
-        PODArray_Inst::op_assign(&raw mut (*(*this).prog_).inst_, &raw mut (*this).inst_);
+        PODArray::<Prog_Inst>::op_assign(&raw mut (*(*this).prog_).inst_, &raw mut (*this).inst_);
         (*(*this).prog_).size_ = (*this).ninst_;
         Prog::Optimize((*this).prog_);
         Prog::Flatten((*this).prog_);
@@ -1259,12 +1273,10 @@ impl Compiler {
         if (*this).max_mem_ <= 0 {
             Prog::set_dfa_mem((*this).prog_, (1i32 << 20) as isize);
         } else {
-            let mut m = ((*this).max_mem_ as usize).wrapping_sub(size_of::<Prog>()) as isize;
-            m = (m as usize).wrapping_sub(((*(*this).prog_).size_ as usize).wrapping_mul(size_of::<Prog_Inst>()))
-                as isize;
+            let mut m = (*this).max_mem_.wrapping_sub(size_of::<Prog>() as isize);
+            m = m.wrapping_sub(((*(*this).prog_).size_ as isize).wrapping_mul(size_of::<Prog_Inst>() as isize));
             if Prog::CanBitState((*this).prog_) {
-                m = (m as usize).wrapping_sub(((*(*this).prog_).size_ as usize).wrapping_mul(size_of::<u16>()))
-                    as isize;
+                m = m.wrapping_sub(((*(*this).prog_).size_ as isize).wrapping_mul(size_of::<u16>() as isize));
             }
             if m < 0 {
                 m = 0;
@@ -1301,8 +1313,8 @@ impl Compiler {
         if sre.is_null() {
             return std::ptr::null_mut::<Prog>();
         }
-        let mut all = Regexp_Walker_Frag::WalkExponential(
-            c as *mut Regexp_Walker_Frag,
+        let mut all = Regexp_Walker::<Frag>::WalkExponential_Frag(
+            c as *mut Regexp_Walker<Frag>,
             sre,
             Frag::new(),
             2i32.wrapping_mul((*c).max_ninst_),
@@ -1326,15 +1338,19 @@ impl Compiler {
         }
         // Make sure DFA has enough memory to operate,
         // since we're not going to fall back to the NFA.
-        let mut dfa_failed: bool = false;
-        let sp = string_view { __data_: c"hello, world".as_ptr(), __size_: 12 };
+        let mut dfa_failed = false;
+        let sp = basic_string_view::<i8, char_traits_i8> {
+            __data_: c"hello, world".as_ptr(),
+            __size_: 12,
+            _of: std::marker::PhantomData,
+        };
         Prog::SearchDFA(
             prog,
             sp,
             sp,
             Prog::kAnchored,
             Prog::kManyMatch,
-            std::ptr::null_mut::<string_view>(),
+            std::ptr::null_mut::<basic_string_view<i8, char_traits_i8>>(),
             &raw mut dfa_failed,
             std::ptr::null_mut::<SparseSet>(),
         );

@@ -8,80 +8,49 @@
 //
 // From third_party/libc++/src/include/__utility/swap.h
 
-use crate::lib::string::string___rep;
-use crate::src::base::platform::platform::OS_SharedLibraryAddress;
-use crate::src::base::platform::platform_linux::MemoryRegion;
-use crate::third_party::abseil_cpp::absl::container::inlined_vector::Payloads;
+use crate::lib::__functional::operations::{__Cr_equal_to_7c429, __Cr_less_755af};
+#[cfg(feature = "v8")]
+use crate::src::compiler::node_matchers::IntMatcher;
+#[cfg(feature = "v8")]
+use crate::src::zone::zone_containers::ZoneVector;
 
 #[inline]
-pub unsafe fn swap_const_Payloads_ptr(__x: *mut *const Payloads, __y: *mut *const Payloads) {
+pub unsafe fn __Cr_swap_T_T_41_4e003<_Tp: Copy>(__x: *mut _Tp, __y: *mut _Tp) {
     let t = *__x;
     *__x = *__y;
     *__y = t;
 }
 
 #[inline]
-pub unsafe fn swap_const_void_ptr(__x: *mut *const rt::c_void, __y: *mut *const rt::c_void) {
+pub unsafe fn __Cr_swap_T_T_41_18827<_Tp: Copy>(__x: *mut _Tp, __y: *mut _Tp) {}
+
+#[inline]
+pub unsafe fn __Cr_swap_T_T_41_b1c91<T: Copy>(__x: *mut __Cr_equal_to_7c429<T>, __y: *mut __Cr_equal_to_7c429<T>) {
     let t = *__x;
-    *__x = *__y;
-    *__y = t;
+    __Cr_equal_to_7c429::<T>::__Cr_op_assign_T_7a8e3(__x, *__y);
+    __Cr_equal_to_7c429::<T>::__Cr_op_assign_T_7a8e3(__y, t);
 }
 
 #[inline]
-pub unsafe fn __Cr_swap_i32_i32_ref_i32_ref_41_69029(__x: *mut i32, __y: *mut i32) {
+pub unsafe fn __Cr_swap_T_T_41_33367<T: Copy>(__x: *mut __Cr_less_755af<T>, __y: *mut __Cr_less_755af<T>) {
     let t = *__x;
-    *__x = *__y;
-    *__y = t;
+    __Cr_less_755af::<T>::__Cr_op_assign_T_73195(__x, *__y);
+    __Cr_less_755af::<T>::__Cr_op_assign_T_73195(__y, t);
 }
 
+#[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn __Cr_swap_i32_i32_ref_i32_ref_41_ae0a1(__x: *mut i32, __y: *mut i32) {
-    let t = *__x;
-    *__x = *__y;
-    *__y = t;
+pub unsafe fn __Cr_swap_T_T_41_242e7<T: Copy>(__x: *mut ZoneVector<T>, __y: *mut ZoneVector<T>) {
+    rt::local!(t, ZoneVector<T>);
+    ZoneVector::<T>::internal_ctor_T_526a1(t, __x);
+    ZoneVector::<T>::internal_op_assign_T_d2e55(__x, __y);
+    ZoneVector::<T>::internal_op_assign_T_d2e55(__y, t);
 }
 
+#[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn swap___rep(__x: *mut string___rep, __y: *mut string___rep) {
-    let t = *__x;
-    *__x = *__y;
-    *__y = t;
-}
-
-#[inline]
-pub unsafe fn swap_u32(__x: *mut u32, __y: *mut u32) {
-    let t = *__x;
-    *__x = *__y;
-    *__y = t;
-}
-
-#[inline]
-pub unsafe fn swap_usize_ptr(__x: *mut *mut usize, __y: *mut *mut usize) {
-    let t = *__x;
-    *__x = *__y;
-    *__y = t;
-}
-
-#[inline]
-pub unsafe fn swap_usize(__x: *mut usize, __y: *mut usize) {
-    let t = *__x;
-    *__x = *__y;
-    *__y = t;
-}
-
-#[inline]
-pub unsafe fn swap_MemoryRegion_ptr(__x: *mut *mut MemoryRegion, __y: *mut *mut MemoryRegion) {
-    let t = *__x;
-    *__x = *__y;
-    *__y = t;
-}
-
-#[inline]
-pub unsafe fn swap_SharedLibraryAddress_ptr(
-    __x: *mut *mut OS_SharedLibraryAddress,
-    __y: *mut *mut OS_SharedLibraryAddress,
-) {
-    let t = *__x;
-    *__x = *__y;
-    *__y = t;
+pub unsafe fn __Cr_swap_T_T_41_32cc5<T: Copy, const N: u32>(__x: *mut IntMatcher<T, N>, __y: *mut IntMatcher<T, N>) {
+    let mut t = *__x;
+    IntMatcher::<T, N>::op_assign(__x, __y);
+    IntMatcher::<T, N>::op_assign(__y, &raw mut t);
 }

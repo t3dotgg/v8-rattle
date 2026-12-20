@@ -7,8 +7,9 @@
 use crate::include::cppgc::garbage_collected::GarbageCollectedMixin;
 use crate::include::cppgc::visitor::Visitor;
 use crate::include::v8_isolate::Isolate;
-use crate::include::v8_local_handle::{Local_String_, Local_Value};
-use crate::include::v8_primitive::Undefined;
+use crate::include::v8_local_handle::Local;
+use crate::include::v8_primitive::{Primitive, String_, Undefined};
+use crate::include::v8_value::Value;
 
 // *
 // Defines location inside script.
@@ -86,12 +87,12 @@ impl ConsoleCallArguments {
     pub unsafe fn Length(this: *const Self) -> i32 { (*this).length_ }
 
     #[inline(always)]
-    pub unsafe fn op_index(this: *const Self, i: i32) -> Local_Value {
+    pub unsafe fn op_index(this: *const Self, i: i32) -> Local<Value> {
         // values_ points to the first argument.
         if i < 0 || (*this).length_ <= i {
-            return Local_Value::new_Primitive(Undefined(Self::GetIsolate(this)));
+            return Local::<Value>::new_T_373::<Primitive>(Undefined(Self::GetIsolate(this)));
         }
-        Local_Value::FromSlot((*this).values_.offset(i as isize))
+        Local::<Value>::FromSlot((*this).values_.offset(i as isize))
     }
 
     #[inline(always)]
@@ -102,21 +103,21 @@ impl ConsoleCallArguments {
 #[derive(Clone, Copy)]
 pub struct ConsoleContext {
     pub id_: i32,
-    pub name_: Local_String_,
+    pub name_: Local<String_>,
 }
 
 impl ConsoleContext {
     #[inline]
-    pub unsafe fn new_i32(id: i32, name: Local_String_) -> Self { Self { id_: id, name_: name } }
+    pub unsafe fn new_i32(id: i32, name: Local<String_>) -> Self { Self { id_: id, name_: name } }
 
     #[inline]
-    pub unsafe fn new() -> Self { Self { id_: 0, name_: Local_String_::new() } }
+    pub unsafe fn new() -> Self { Self { id_: 0, name_: Local::<String_>::new() } }
 
     #[inline]
     pub unsafe fn id(self) -> i32 { self.id_ }
 
     #[inline]
-    pub unsafe fn name(self) -> Local_String_ { self.name_ }
+    pub unsafe fn name(self) -> Local<String_> { self.name_ }
 }
 
 #[repr(C)]

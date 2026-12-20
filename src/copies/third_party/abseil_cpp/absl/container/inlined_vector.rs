@@ -35,29 +35,13 @@
 // From third_party/abseil-cpp/absl/container/inlined_vector.h
 
 use crate::imports::ThrowStdLengthError;
-use crate::lib::__iterator::distance::distance_const_FormatArgImpl_ptr;
+use crate::lib::__iterator::distance::__Cr_distance_T_T_73_8171f;
+use crate::lib::__memory::allocator::allocator;
 use crate::lib::third_party::abseil_cpp::absl::strings::internal::str_format::arg::FormatArgImpl;
-use crate::src::copies::lib::__memory::allocator::allocator_FormatArgImpl;
-use crate::src::copies::lib::__memory::allocator_traits::allocator_traits_allocator_FormatArgImpl;
-use crate::src::copies::third_party::abseil_cpp::absl::container::internal::inlined_vector::{
+use crate::third_party::abseil_cpp::absl::container::inlined_vector::InlinedVector_FormatArgImpl_4;
+use crate::third_party::abseil_cpp::absl::container::internal::inlined_vector::{
     IteratorValueAdapter_7d5f, Storage_FormatArgImpl_4_d87f,
 };
-
-// -----------------------------------------------------------------------------
-// InlinedVector
-// -----------------------------------------------------------------------------
-//
-// An `absl::InlinedVector` is designed to be a drop-in replacement for
-// `std::vector` for use cases where the vector's size is sufficiently small
-// that it can be inlined. If the inlined vector does grow beyond its estimated
-// capacity, it will trigger an initial allocation on the heap, and will behave
-// as a `std::vector`. The API of the `absl::InlinedVector` within this file is
-// designed to cover the same API footprint as covered by `std::vector`.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InlinedVector_FormatArgImpl_4 {
-    pub storage_: Storage_FormatArgImpl_4_d87f,
-}
 
 impl InlinedVector_FormatArgImpl_4 {
     // Creates an inlined vector with elements constructed from the provided
@@ -71,10 +55,10 @@ impl InlinedVector_FormatArgImpl_4 {
         this: *mut Self,
         first: *const FormatArgImpl,
         last: *const FormatArgImpl,
-        allocator: allocator_FormatArgImpl,
+        allocator: allocator<FormatArgImpl>,
     ) {
-        (*this).storage_ = Storage_FormatArgImpl_4_d87f::new(allocator);
-        let s = distance_const_FormatArgImpl_ptr(first, last) as usize;
+        (*this).storage_ = Storage_FormatArgImpl_4_d87f::new_T(allocator);
+        let s = __Cr_distance_T_T_73_8171f::<FormatArgImpl>(first, last) as usize;
         if s > Self::max_size(this) {
             ThrowStdLengthError(c"InlinedVector::InlinedVector failed length check".as_ptr());
         }
@@ -86,20 +70,7 @@ impl InlinedVector_FormatArgImpl_4 {
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Storage_FormatArgImpl_4_d87f::dtor(&raw mut (*this).storage_); }
-
-    // `InlinedVector::max_size()`
-    //
-    // Returns the maximum number of elements the inlined vector can hold.
-    #[inline]
-    pub unsafe fn max_size(this: *const Self) -> usize {
-        // One bit of the size storage is used to indicate whether the inlined
-        // vector contains allocated memory. As a result, the maximum size that the
-        // inlined vector can express is the minimum of the limit of how many
-        // objects we can allocate and std::numeric_limits<size_type>::max() / 2.
-        allocator_traits_allocator_FormatArgImpl::max_size_allocator_FormatArgImpl_0(
-            *Storage_FormatArgImpl_4_d87f::GetAllocator_const(&raw const (*this).storage_),
-        )
-        .min(usize::MAX / 2)
+    pub unsafe fn absl_dtor_9d215(this: *mut Self) {
+        Storage_FormatArgImpl_4_d87f::inlined_vector_internal_dtor_7d47e(&raw mut (*this).storage_);
     }
 }

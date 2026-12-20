@@ -4,18 +4,25 @@
 //
 // From src/objects/js-shadow-realm-inl.h, src/objects/js-shadow-realm.h
 
+use crate::src::objects::contexts::NativeContext;
 use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::objects::WriteBarrierMode;
-use crate::src::objects::tagged::Tagged_NativeContext;
+use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
 use crate::src::objects::tagged_field::TaggedMember_NativeContext;
 
 impl JSShadowRealm {
     #[inline]
-    pub unsafe fn native_context(this: *const Self) -> Tagged_NativeContext { (*this).native_context_.load() }
+    pub unsafe fn native_context(this: *const Self) -> internal_Tagged_c3d49<NativeContext, Tagged_HeapObject> {
+        (*this).native_context_.internal_load_const_2c95f()
+    }
 
     #[inline]
-    pub unsafe fn set_native_context(this: *mut Self, value: Tagged_NativeContext, mode: WriteBarrierMode) {
-        TaggedMember_NativeContext::store(
+    pub unsafe fn set_native_context(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<NativeContext, Tagged_HeapObject>,
+        mode: WriteBarrierMode,
+    ) {
+        TaggedMember_NativeContext::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).native_context_,
             &raw mut (*this).base.base.base,
             value,

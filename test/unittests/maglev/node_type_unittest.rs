@@ -6,40 +6,36 @@
 
 use crate::include::v8_internal::kNullAddress;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__hash_table::{__Cr_op_ne_T_T_abc4b, __hash_const_iterator___hash_node_u32_void_ptr_ptr};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_9032_99032, make_unique_T_712, unique_ptr_05f7, unique_ptr_07b6, unique_ptr_29dc, unique_ptr_7948,
+    unique_ptr_9408, unique_ptr_c9eb, unique_ptr_da73,
+};
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::string::string;
-use crate::src::base::logging::{CmpEQImpl_bool_bool, V8_Fatal};
+use crate::lib::unordered_set::unordered_set_u32;
+use crate::src::base::logging::{CmpEQImpl_bool_bool, V8_Fatal, base_CmpEQImpl_T_T_424_d44c1};
 use crate::src::common::globals::PtrComprCageBase;
 use crate::src::compiler::heap_refs::HeapObjectRef;
 use crate::src::compiler::js_heap_broker::{MakeRef_HeapObject_Tagged_HeapObject, MakeRef_Map_Tagged_Map};
-use crate::src::copies::lib::initializer_list::initializer_list_NodeType;
 use crate::src::execution::isolate::Isolate;
 use crate::src::maglev::maglev_node_type::{
     EmptyNodeType, IntersectType, IsEmptyNodeType, IsInstanceOfNodeType, NodeType, NodeTypeIs,
     NodeTypeIsNeverStandalone, StaticTypeForConstant, StaticTypeForMap, UnionType, node_type, node_type_is_variant,
 };
-use crate::src::objects::casting::{Cast_HeapObject_Object_Tagged, Cast_Map_Object_Tagged};
+use crate::src::objects::casting::{Cast_HeapObject_Object_Tagged, internal_Cast_Tagged_Object_SourceLocation_520_19179};
 use crate::src::objects::heap_object::IsMap;
-use crate::src::objects::tagged::Tagged_Object;
-use crate::src::roots::roots::{RootIndex, RootsTable, op_inc, root_index};
-use crate::test_::unittests::copies::lib::__hash_table::{__hash_const_iterator_6dce, op_ne___hash_const_iterator_6dce_ref};
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_db08_712_9db08, __Cr_unique_ptr_9032_99032, make_unique_4a67, make_unique_6cd1, make_unique_7321,
-    make_unique_757b, make_unique_844a, make_unique_8d52, make_unique_b265, unique_ptr_05f7, unique_ptr_07b6,
-    unique_ptr_29dc, unique_ptr_7948, unique_ptr_9408, unique_ptr_c9eb, unique_ptr_da73,
-};
-use crate::test_::unittests::copies::lib::unordered_set::unordered_set_NodeType;
-use crate::test_::unittests::copies::src::base::logging::CmpEQImpl_NodeType_NodeType;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_MaglevTest, SuiteApiResolver_MaglevTest,
-};
+use crate::src::objects::map::Map;
+use crate::src::roots::roots::{RootsTable, op_inc, root_index};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_MaglevTest;
 use crate::test_::unittests::maglev::maglev_test::MaglevTest;
-use crate::test_::unittests::test_utils::TestWithNativeContext;
+use crate::test_::unittests::test_utils::{TestWithNativeContext, WithDefaultPlatformMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -84,8 +80,8 @@ pub static kAllNodeTypes_value: rt::Const<[NodeType; 38]> = rt::Const::new([
     node_type::kAnyHeapObject,
 ]);
 
-pub static kAllNodeTypes: rt::Global<initializer_list_NodeType> =
-    rt::Global::new(initializer_list_NodeType { __begin_: kAllNodeTypes_value.p() as *const NodeType, __size_: 38 });
+pub static kAllNodeTypes: rt::Global<initializer_list<u32>> =
+    rt::Global::new(initializer_list::<u32> { __begin_: kAllNodeTypes_value.p() as *const NodeType, __size_: 38 });
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -141,7 +137,7 @@ impl MaglevTest_NodeTypeSmokeTests_Test {
             V8_Fatal,
             c"!NodeTypeIs(NodeType::kNumberOrOddball, NodeType::kNumberOrBoolean)"
         );
-        let _cmp = CmpEQImpl_NodeType_NodeType(
+        let _cmp = base_CmpEQImpl_T_T_424_d44c1(
             IntersectType(node_type::kNumberOrBoolean, node_type::kNumberOrOddball),
             node_type::kNumberOrBoolean,
         );
@@ -150,7 +146,7 @@ impl MaglevTest_NodeTypeSmokeTests_Test {
             V8_Fatal,
             c"IntersectType(NodeType::kNumberOrBoolean, NodeType::kNumberOrOddball) == NodeType::kNumberOrBoolean"
         );
-        let _cmp = CmpEQImpl_NodeType_NodeType(
+        let _cmp = base_CmpEQImpl_T_T_424_d44c1(
             UnionType(node_type::kNumberOrBoolean, node_type::kNumberOrOddball),
             node_type::kNumberOrOddball,
         );
@@ -175,7 +171,7 @@ pub unsafe fn start_MaglevTest_NodeTypeSmokeTests_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_da73);
-        string::ctor_0(t_1.p(), c"MaglevTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MaglevTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NodeTypeSmokeTests".as_ptr(),
@@ -188,7 +184,7 @@ pub unsafe fn start_MaglevTest_NodeTypeSmokeTests_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -197,16 +193,19 @@ pub unsafe fn start_MaglevTest_NodeTypeSmokeTests_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_MaglevTest(),
-            SuiteApiResolver_MaglevTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MaglevTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
                 20,
             ),
-            SuiteApiResolver_MaglevTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MaglevTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
                 20,
             ),
             unique_ptr_da73::release({
-                *t_4.p() = make_unique_757b();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MaglevTest_NodeTypeSmokeTests_Test>>(TestFactoryImpl::<
+                    MaglevTest_NodeTypeSmokeTests_Test,
+                >::internal_new_5e2de(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -283,7 +282,7 @@ pub unsafe fn start_MaglevTest_EmptyTypeIsAnything_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_07b6);
-        string::ctor_0(t_1.p(), c"MaglevTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MaglevTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EmptyTypeIsAnything".as_ptr(),
@@ -296,7 +295,7 @@ pub unsafe fn start_MaglevTest_EmptyTypeIsAnything_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -305,16 +304,20 @@ pub unsafe fn start_MaglevTest_EmptyTypeIsAnything_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_MaglevTest(),
-            SuiteApiResolver_MaglevTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MaglevTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
                 34,
             ),
-            SuiteApiResolver_MaglevTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MaglevTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
                 34,
             ),
             unique_ptr_07b6::release({
-                *t_4.p() = make_unique_6cd1();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<MaglevTest_EmptyTypeIsAnything_Test>>(TestFactoryImpl::<
+                        MaglevTest_EmptyTypeIsAnything_Test,
+                    >::internal_new_59423(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -328,12 +331,12 @@ impl MaglevTest_EmptyTypeIsAnything_Test {
 
 // Allow-list of types we have consciously omitted from the combined types since
 // they are not needed often.
-pub static kMissingEntries: rt::Global<unordered_set_NodeType> = rt::Global::zeroed();
+pub static kMissingEntries: rt::Global<unordered_set_u32> = rt::Global::zeroed();
 
 pub unsafe fn start_kMissingEntries() {
-    unordered_set_NodeType::ctor(
+    unordered_set_u32::ctor_initializer_list_NodeType(
         kMissingEntries.p(),
-        initializer_list_NodeType {
+        initializer_list::<u32> {
             __begin_: &[
                 IntersectType(node_type::kNumberOrOddball, node_type::kAnyHeapObject),
                 IntersectType(node_type::kNumberOrBoolean, node_type::kAnyHeapObject),
@@ -341,7 +344,7 @@ pub unsafe fn start_kMissingEntries() {
             __size_: 2,
         },
     );
-    rt::at_exit(kMissingEntries.p());
+    rt::at_exit!(kMissingEntries.p());
 }
 
 #[repr(C)]
@@ -388,9 +391,9 @@ impl MaglevTest_NodeTypeMissingEntriesExist_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut begin_1 = unordered_set_NodeType::begin(kMissingEntries.p());
-        let end_1 = unordered_set_NodeType::end(kMissingEntries.p());
-        while op_ne___hash_const_iterator_6dce_ref(begin_1, end_1) {
+        let mut begin_1 = unordered_set_u32::__Cr_begin_aca29(kMissingEntries.p());
+        let end_1 = unordered_set_u32::__Cr_end_58833(kMissingEntries.p());
+        while __Cr_op_ne_T_T_abc4b::<NodeType, NodeType>(begin_1, end_1) {
             'next: {
                 let missing = *begin_1.op_deref();
                 if NodeTypeIsNeverStandalone(missing) {
@@ -398,7 +401,7 @@ impl MaglevTest_NodeTypeMissingEntriesExist_Test {
                 }
                 rt::check!(!IsEmptyNodeType(missing), V8_Fatal, c"!IsEmptyNodeType(missing)");
             }
-            __hash_const_iterator_6dce::op_inc(&raw mut begin_1);
+            __hash_const_iterator___hash_node_u32_void_ptr_ptr::op_inc(&raw mut begin_1);
         }
     }
 }
@@ -411,7 +414,7 @@ pub unsafe fn start_MaglevTest_NodeTypeMissingEntriesExist_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_9032_99032);
-        string::ctor_0(t_1.p(), c"MaglevTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MaglevTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NodeTypeMissingEntriesExist".as_ptr(),
@@ -424,7 +427,7 @@ pub unsafe fn start_MaglevTest_NodeTypeMissingEntriesExist_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -433,16 +436,18 @@ pub unsafe fn start_MaglevTest_NodeTypeMissingEntriesExist_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_MaglevTest(),
-            SuiteApiResolver_MaglevTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MaglevTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
                 51,
             ),
-            SuiteApiResolver_MaglevTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MaglevTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
                 51,
             ),
             __Cr_unique_ptr_9032_99032::release({
-                *t_4.p() = make_unique_8d52();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MaglevTest_NodeTypeMissingEntriesExist_Test>>(
+                    TestFactoryImpl::<MaglevTest_NodeTypeMissingEntriesExist_Test>::internal_new_470cb(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -500,18 +505,22 @@ impl MaglevTest_ConstantNodeTypeApproximationIsConsistent_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut idx: RootIndex = root_index::kFirstRoot;
+        let mut idx = root_index::kFirstRoot;
         while idx <= root_index::kLastRoot {
             'next: {
                 if idx == root_index::kWasmNull {
                     break 'next;
                 }
-                let obj: Tagged_Object = RootsTable::slot(
-                    Isolate::roots_table(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
+                let obj = RootsTable::slot(
+                    Isolate::roots_table(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                        this as *const TestWithNativeContext,
+                    )),
                     idx,
                 )
                 .load_PtrComprCageBase(PtrComprCageBase::new_Isolate_ptr(
-                    TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+                    TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                        this as *const TestWithNativeContext,
+                    ),
                 ));
                 if obj.base.ptr() == kNullAddress || !obj.base.IsHeapObject() {
                     break 'next;
@@ -550,7 +559,7 @@ pub unsafe fn start_MaglevTest_ConstantNodeTypeApproximationIsConsistent_Test_te
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_29dc);
-        string::ctor_0(t_1.p(), c"MaglevTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MaglevTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConstantNodeTypeApproximationIsConsistent".as_ptr(),
@@ -563,7 +572,7 @@ pub unsafe fn start_MaglevTest_ConstantNodeTypeApproximationIsConsistent_Test_te
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -572,16 +581,20 @@ pub unsafe fn start_MaglevTest_ConstantNodeTypeApproximationIsConsistent_Test_te
                 t_2.live()
             },
             GetTypeId_MaglevTest(),
-            SuiteApiResolver_MaglevTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MaglevTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
                 66,
             ),
-            SuiteApiResolver_MaglevTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MaglevTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
                 66,
             ),
             unique_ptr_29dc::release({
-                *t_4.p() = make_unique_844a();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<MaglevTest_ConstantNodeTypeApproximationIsConsistent_Test>,
+                >(TestFactoryImpl::<
+                    MaglevTest_ConstantNodeTypeApproximationIsConsistent_Test,
+                >::internal_new_4db4c());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -638,23 +651,28 @@ impl MaglevTest_NodeTypeApproximationIsConsistent_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut idx: RootIndex = root_index::kFirstRoot;
+        let mut idx = root_index::kFirstRoot;
         while idx <= root_index::kLastRoot {
             'next: {
                 if idx == root_index::kWasmNull {
                     break 'next;
                 }
-                let obj: Tagged_Object = RootsTable::slot(
-                    Isolate::roots_table(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
+                let obj = RootsTable::slot(
+                    Isolate::roots_table(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                        this as *const TestWithNativeContext,
+                    )),
                     idx,
                 )
                 .load_PtrComprCageBase(PtrComprCageBase::new_Isolate_ptr(
-                    TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+                    TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                        this as *const TestWithNativeContext,
+                    ),
                 ));
                 if obj.base.ptr() == kNullAddress || !IsMap(obj) {
                     break 'next;
                 }
-                let map = Cast_Map_Object_Tagged(obj, SourceLocation::CurrentIfDebug());
+                let map =
+                    internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(obj, SourceLocation::CurrentIfDebug());
                 let map_ref = MakeRef_Map_Tagged_Map(MaglevTest::broker(this as *mut MaglevTest), map);
                 for a in rt::values((*kAllNodeTypes.p()).begin(), (*kAllNodeTypes.p()).end()) {
                     if NodeTypeIsNeverStandalone(a) {
@@ -683,7 +701,7 @@ pub unsafe fn start_MaglevTest_NodeTypeApproximationIsConsistent_Test_test_info_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_05f7);
-        string::ctor_0(t_1.p(), c"MaglevTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MaglevTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NodeTypeApproximationIsConsistent".as_ptr(),
@@ -696,7 +714,7 @@ pub unsafe fn start_MaglevTest_NodeTypeApproximationIsConsistent_Test_test_info_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -705,16 +723,18 @@ pub unsafe fn start_MaglevTest_NodeTypeApproximationIsConsistent_Test_test_info_
                 t_2.live()
             },
             GetTypeId_MaglevTest(),
-            SuiteApiResolver_MaglevTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MaglevTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
                 85,
             ),
-            SuiteApiResolver_MaglevTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MaglevTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
                 85,
             ),
             unique_ptr_05f7::release({
-                *t_4.p() = make_unique_4a67();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MaglevTest_NodeTypeApproximationIsConsistent_Test>>(
+                    TestFactoryImpl::<MaglevTest_NodeTypeApproximationIsConsistent_Test>::internal_new_85789(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -770,23 +790,28 @@ impl MaglevTest_NodeTypeIntersectIsConsistent_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut idx: RootIndex = root_index::kFirstRoot;
+        let mut idx = root_index::kFirstRoot;
         while idx <= root_index::kLastRoot {
             'next: {
                 if idx == root_index::kWasmNull {
                     break 'next;
                 }
-                let obj: Tagged_Object = RootsTable::slot(
-                    Isolate::roots_table(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
+                let obj = RootsTable::slot(
+                    Isolate::roots_table(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                        this as *const TestWithNativeContext,
+                    )),
                     idx,
                 )
                 .load_PtrComprCageBase(PtrComprCageBase::new_Isolate_ptr(
-                    TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+                    TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                        this as *const TestWithNativeContext,
+                    ),
                 ));
                 if obj.base.ptr() == kNullAddress || !IsMap(obj) {
                     break 'next;
                 }
-                let map = Cast_Map_Object_Tagged(obj, SourceLocation::CurrentIfDebug());
+                let map =
+                    internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(obj, SourceLocation::CurrentIfDebug());
                 let map_ref = MakeRef_Map_Tagged_Map(MaglevTest::broker(this as *mut MaglevTest), map);
                 for a in rt::values((*kAllNodeTypes.p()).begin(), (*kAllNodeTypes.p()).end()) {
                     if NodeTypeIsNeverStandalone(a) {
@@ -819,7 +844,7 @@ pub unsafe fn start_MaglevTest_NodeTypeIntersectIsConsistent_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c9eb);
-        string::ctor_0(t_1.p(), c"MaglevTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MaglevTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NodeTypeIntersectIsConsistent".as_ptr(),
@@ -832,7 +857,7 @@ pub unsafe fn start_MaglevTest_NodeTypeIntersectIsConsistent_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -841,16 +866,18 @@ pub unsafe fn start_MaglevTest_NodeTypeIntersectIsConsistent_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_MaglevTest(),
-            SuiteApiResolver_MaglevTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MaglevTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
                 104,
             ),
-            SuiteApiResolver_MaglevTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MaglevTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
                 104,
             ),
             unique_ptr_c9eb::release({
-                *t_4.p() = make_unique_b265();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MaglevTest_NodeTypeIntersectIsConsistent_Test>>(
+                    TestFactoryImpl::<MaglevTest_NodeTypeIntersectIsConsistent_Test>::internal_new_c1297(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -906,23 +933,28 @@ impl MaglevTest_NodeTypeUnionIsConsistent_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut idx: RootIndex = root_index::kFirstRoot;
+        let mut idx = root_index::kFirstRoot;
         while idx <= root_index::kLastRoot {
             'next: {
                 if idx == root_index::kWasmNull {
                     break 'next;
                 }
-                let obj: Tagged_Object = RootsTable::slot(
-                    Isolate::roots_table(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
+                let obj = RootsTable::slot(
+                    Isolate::roots_table(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                        this as *const TestWithNativeContext,
+                    )),
                     idx,
                 )
                 .load_PtrComprCageBase(PtrComprCageBase::new_Isolate_ptr(
-                    TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+                    TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                        this as *const TestWithNativeContext,
+                    ),
                 ));
                 if obj.base.ptr() == kNullAddress || !IsMap(obj) {
                     break 'next;
                 }
-                let map = Cast_Map_Object_Tagged(obj, SourceLocation::CurrentIfDebug());
+                let map =
+                    internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(obj, SourceLocation::CurrentIfDebug());
                 let map_ref = MakeRef_Map_Tagged_Map(MaglevTest::broker(this as *mut MaglevTest), map);
                 for a in rt::values((*kAllNodeTypes.p()).begin(), (*kAllNodeTypes.p()).end()) {
                     if NodeTypeIsNeverStandalone(a) {
@@ -962,47 +994,50 @@ impl MaglevTest_NodeTypeUnionIsConsistent_Test {
 pub static MaglevTest_NodeTypeUnionIsConsistent_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_MaglevTest_NodeTypeUnionIsConsistent_Test_test_info_() {
-    *MaglevTest_NodeTypeUnionIsConsistent_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_9408);
-        string::ctor_0(t_1.p(), c"MaglevTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"NodeTypeUnionIsConsistent".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *MaglevTest_NodeTypeUnionIsConsistent_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_9408);
+            string::ctor_0(t_1.p(), c"MaglevTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"NodeTypeUnionIsConsistent".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        130,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_MaglevTest(),
+                SuiteApiResolver::<MaglevTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
                     130,
-                );
-                t_2.live()
-            },
-            GetTypeId_MaglevTest(),
-            SuiteApiResolver_MaglevTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
-                130,
-            ),
-            SuiteApiResolver_MaglevTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
-                130,
-            ),
-            unique_ptr_9408::release({
-                *t_4.p() = make_unique_7321();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<MaglevTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
+                    130,
+                ),
+                unique_ptr_9408::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<MaglevTest_NodeTypeUnionIsConsistent_Test>>(
+                        TestFactoryImpl::<MaglevTest_NodeTypeUnionIsConsistent_Test>::internal_new_6a305(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl MaglevTest_NodeTypeUnionIsConsistent_Test {
@@ -1084,7 +1119,7 @@ pub unsafe fn start_MaglevTest_CombinationsOfCombinedNodeTypesAreAllowed_Test_te
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7948);
-        string::ctor_0(t_1.p(), c"MaglevTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MaglevTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CombinationsOfCombinedNodeTypesAreAllowed".as_ptr(),
@@ -1097,7 +1132,7 @@ pub unsafe fn start_MaglevTest_CombinationsOfCombinedNodeTypesAreAllowed_Test_te
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1106,16 +1141,20 @@ pub unsafe fn start_MaglevTest_CombinationsOfCombinedNodeTypesAreAllowed_Test_te
                 t_2.live()
             },
             GetTypeId_MaglevTest(),
-            SuiteApiResolver_MaglevTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MaglevTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
                 156,
             ),
-            SuiteApiResolver_MaglevTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MaglevTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
                 156,
             ),
             unique_ptr_7948::release({
-                *t_4.p() = __Cr_make_unique_db08_712_9db08();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<MaglevTest_CombinationsOfCombinedNodeTypesAreAllowed_Test>,
+                >(TestFactoryImpl::<
+                    MaglevTest_CombinationsOfCombinedNodeTypesAreAllowed_Test,
+                >::internal_new_3f485());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

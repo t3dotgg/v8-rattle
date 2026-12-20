@@ -28,78 +28,68 @@
 // From test/unittests/heap/global-handles-unittest.cc
 
 use crate::include::v8_context::{Context, Context_Scope, ExtensionConfiguration};
+use crate::include::v8_data::Data;
 use crate::include::v8_embedder_heap::EmbedderRootsHandler;
 use crate::include::v8_fast_api_calls::CFunction;
 use crate::include::v8_function::Function;
-use crate::include::v8_function_callback::{FunctionCallbackInfo_Value, ReturnValue_Value};
+use crate::include::v8_function_callback::{FunctionCallbackInfo, ReturnValue};
 use crate::include::v8_isolate::Isolate;
-use crate::include::v8_local_handle::{
-    HandleScope, Local_Context, Local_Data, Local_Function, Local_FunctionTemplate, Local_Object, Local_ObjectTemplate,
-    Local_Signature, Local_Value, MaybeLocal_Function, MaybeLocal_Object, MaybeLocal_ObjectTemplate, MaybeLocal_Value,
-};
-use crate::include::v8_maybe::{Maybe_bool, Maybe_i32};
+use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
+use crate::include::v8_maybe::Maybe;
 use crate::include::v8_microtask_queue::MicrotaskQueue;
 use crate::include::v8_object::{None_, Object, side_effect_type};
-use crate::include::v8_persistent_handle::{Global_Object, PersistentBase_Object};
+use crate::include::v8_persistent_handle::{Eternal, Global, Persistent, PersistentBase};
 use crate::include::v8_primitive::{Integer, Number};
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
-use crate::include::v8_template::{FunctionTemplate, Template, constructor_behavior};
-use crate::include::v8_traced_handle::{
-    BasicTracedReference_Object, TracedReferenceBase, TracedReference_Object, TracedReference_Value, op_eq,
-};
+use crate::include::v8_template::{FunctionTemplate, ObjectTemplate, Signature, Template, constructor_behavior};
+use crate::include::v8_traced_handle::{BasicTracedReference, TracedReference, TracedReferenceBase, op_eq};
 use crate::include::v8_value::Value;
-use crate::include::v8_weak_callback_info::{WeakCallbackInfo_void, weak_callback_type};
+use crate::include::v8_weak_callback_info::{WeakCallbackInfo, weak_callback_type};
 use crate::lib::__functional::function::__Cr_function_fn_d0930;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_6d95_a6d95, __Cr_unique_ptr_75fb_b75fb, __Cr_unique_ptr_ca79_aca79, __Cr_unique_ptr_d7e9_9d7e9,
+    __Cr_unique_ptr_eb08_eeb08, make_unique_T_712, unique_ptr_06a7, unique_ptr_15d1, unique_ptr_2da6, unique_ptr_3438,
+    unique_ptr_38a7, unique_ptr_3964, unique_ptr_3e92, unique_ptr_5ab4, unique_ptr_5f88, unique_ptr_6d20,
+    unique_ptr_70ab, unique_ptr_758e, unique_ptr_8ef4, unique_ptr_a258, unique_ptr_b42b, unique_ptr_ba6c,
+    unique_ptr_dab6,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::vector_TracedReferenceWrapper_ptr;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::src::api::api::Utils;
 use crate::src::base::logging::{
-    CmpEQImpl_i32_i32, CmpEQImpl_i32_usize, CmpEQImpl_usize_usize, CmpGEImpl_usize_usize, CmpGTImpl_usize_usize,
-    V8_Fatal,
+    CmpEQImpl_i32_usize, CmpEQImpl_usize_usize, CmpGEImpl_usize_usize, CmpGTImpl_usize_usize, V8_Fatal,
+    base_CmpEQImpl_T_T_424_52daf,
 };
 use crate::src::common::globals::allocation_type;
 use crate::src::copies::base::logging::{CmpEQImpl_usize_i32, CmpGTImpl_usize_i32};
 use crate::src::flags::flags::FlagValues;
 use crate::src::handles::global_handles::{EternalHandles, GlobalHandles};
-use crate::src::handles::handles::{
-    DirectHandle_JSWeakCollection, DirectHandle_Object, DirectHandle_Smi, Handle_JSWeakMap, Handle_Object,
-};
+use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::handles::traced_handles::TracedHandles;
 use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::heap::DisableConservativeStackScanningScopeForTesting;
+use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::{IsHeapNumber, IsString};
-use crate::src::objects::js_collection::JSWeakCollection;
+use crate::src::objects::js_collection::{JSWeakCollection, JSWeakMap};
+use crate::src::objects::js_objects::JSReceiver;
 use crate::src::objects::smi::Smi;
+use crate::src::objects::string::String_;
 use crate::src::objects::tagged::Tagged_Object;
-use crate::test_::shared::copies::include::v8_persistent_handle::Persistent_Object;
-use crate::test_::unittests::copies::include::v8_persistent_handle::{
-    Eternal_Object, Eternal_Value, Global_Number, PersistentBase_Number,
-};
-use crate::test_::unittests::copies::include::v8_weak_callback_info::WeakCallbackInfo_FlagAndHandles;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_6d95_a6d95, __Cr_unique_ptr_75fb_b75fb, __Cr_unique_ptr_ca79_aca79, __Cr_unique_ptr_d7e9_9d7e9,
-    __Cr_unique_ptr_eb08_eeb08, make_unique_06b6, make_unique_0748, make_unique_0af7, make_unique_1bf0,
-    make_unique_3d04, make_unique_559e, make_unique_595a, make_unique_5d76, make_unique_6469, make_unique_6896,
-    make_unique_6a3b, make_unique_6b68, make_unique_75f3, make_unique_7b36, make_unique_9846, make_unique_9d7d,
-    make_unique_9e0f, make_unique_TracedReferenceWrapper_0, make_unique_acc9, make_unique_b51d, make_unique_b8f7,
-    make_unique_baf6, make_unique_c9ca, unique_ptr_06a7, unique_ptr_15d1, unique_ptr_2da6, unique_ptr_3438,
-    unique_ptr_38a7, unique_ptr_3964, unique_ptr_3e92, unique_ptr_5ab4, unique_ptr_5f88, unique_ptr_6d20,
-    unique_ptr_70ab, unique_ptr_758e, unique_ptr_8ef4, unique_ptr_a258, unique_ptr_b42b, unique_ptr_ba6c,
-    unique_ptr_dab6,
-};
-use crate::test_::unittests::copies::lib::__vector::vector::vector_TracedReferenceWrapper_ptr;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_GlobalHandlesTest, SuiteApiResolver_GlobalHandlesTest,
-};
+use crate::src::objects::union::internal_Union_e13b5;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_GlobalHandlesTest;
 use crate::test_::unittests::heap::heap_utils::{
     InYoungGeneration_Global_Object, InvokeMajorGC, InvokeMemoryReducingMajorGCs, InvokeMinorGC,
     IsNewObjectInCorrectGeneration_Global_Object, IsNewObjectInCorrectGeneration_TracedReference_Object, ManualGCScope,
 };
-use crate::test_::unittests::test_utils::{TestWithContext, WithIsolateMixin_TestWithPlatform, v8_TestWithIsolate};
+use crate::test_::unittests::test_utils::{
+    WithContextMixin, WithDefaultPlatformMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
+};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -109,19 +99,19 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TracedReferenceWrapper {
-    pub handle: TracedReference_Object,
+    pub handle: TracedReference<Object>,
 }
 
 impl TracedReferenceWrapper {
     #[inline]
-    pub unsafe fn new() -> Self { Self { handle: TracedReference_Object::new() } }
+    pub unsafe fn new() -> Self { Self { handle: TracedReference::<Object>::new() } }
 }
 
 #[repr(C)]
@@ -136,8 +126,8 @@ pub struct NonRootingEmbedderRootsHandler {
 pub struct NonRootingEmbedderRootsHandler_vtable {
     pub destroy: unsafe fn(*mut NonRootingEmbedderRootsHandler),
     pub delete: unsafe fn(*mut NonRootingEmbedderRootsHandler),
-    pub ResetRoot: unsafe fn(*mut NonRootingEmbedderRootsHandler, *const TracedReference_Value),
-    pub TryResetRoot: unsafe fn(*mut NonRootingEmbedderRootsHandler, *const TracedReference_Value) -> bool,
+    pub ResetRoot: unsafe fn(*mut NonRootingEmbedderRootsHandler, *const TracedReference<Value>),
+    pub TryResetRoot: unsafe fn(*mut NonRootingEmbedderRootsHandler, *const TracedReference<Value>) -> bool,
 }
 
 impl rt::Destroy for NonRootingEmbedderRootsHandler {
@@ -163,7 +153,7 @@ pub static NonRootingEmbedderRootsHandler_VTABLE: rt::Const<(rt::VTable<NonRooti
 impl NonRootingEmbedderRootsHandler {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        vector_TracedReferenceWrapper_ptr::dtor(&raw mut (*this).wrappers_);
+        vector_TracedReferenceWrapper_ptr::__Cr_dtor_6810b(&raw mut (*this).wrappers_);
         EmbedderRootsHandler::dtor(this as *mut EmbedderRootsHandler);
     }
 
@@ -175,7 +165,7 @@ impl NonRootingEmbedderRootsHandler {
     }
 
     #[inline]
-    pub unsafe fn ResetRoot(this: *mut Self, handle: *const TracedReference_Value) {
+    pub unsafe fn ResetRoot(this: *mut Self, handle: *const TracedReference<Value>) {
         for wrapper in rt::values(
             vector_TracedReferenceWrapper_ptr::begin(&raw mut (*this).wrappers_).__i_,
             vector_TracedReferenceWrapper_ptr::end(&raw mut (*this).wrappers_).__i_,
@@ -188,21 +178,28 @@ impl NonRootingEmbedderRootsHandler {
 
     #[inline]
     pub unsafe fn Register(this: *mut Self, wrapper: *mut TracedReferenceWrapper) {
-        vector_TracedReferenceWrapper_ptr::push_back(&raw mut (*this).wrappers_, &raw const wrapper);
+        vector_TracedReferenceWrapper_ptr::__Cr_push_back_T_7444b(&raw mut (*this).wrappers_, wrapper);
     }
 }
 
-pub unsafe fn SimpleCallback(info: *const FunctionCallbackInfo_Value) {
-    let isolate = FunctionCallbackInfo_Value::GetIsolate(info);
-    ReturnValue_Value::Set_Number(&mut FunctionCallbackInfo_Value::GetReturnValue(info), Number::New_i32(isolate, 0));
+pub unsafe fn SimpleCallback(info: *const FunctionCallbackInfo<Value>) {
+    let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
+        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+    >(info);
+    ReturnValue::<Value>::Set_T::<Number>(
+        &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
+            { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
+        >(info),
+        Number::New_i32(isolate, 0),
+    );
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FlagAndHandles {
     pub flag: bool,
-    pub handle: Global_Object,
-    pub local: Local_Object,
+    pub handle: Global<Object>,
+    pub local: Local<Object>,
 }
 
 impl rt::Destroy for FlagAndHandles {
@@ -212,26 +209,32 @@ impl rt::Destroy for FlagAndHandles {
 
 impl FlagAndHandles {
     #[inline]
-    pub unsafe fn new() -> Self { Self { flag: false, handle: Global_Object::new(), local: Local_Object::new() } }
+    pub unsafe fn new() -> Self { Self { flag: false, handle: Global::<Object>::new(), local: Local::<Object>::new() } }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Global_Object::dtor(&raw mut (*this).handle); }
+    pub unsafe fn dtor(this: *mut Self) { Global::<Object>::dtor(&raw mut (*this).handle); }
 }
 
-pub unsafe fn ResetHandleAndSetFlag(data: *const WeakCallbackInfo_FlagAndHandles) {
-    PersistentBase_Object::Reset(&raw mut (*WeakCallbackInfo_FlagAndHandles::GetParameter(data)).handle.base);
-    (*WeakCallbackInfo_FlagAndHandles::GetParameter(data)).flag = true;
+pub unsafe fn ResetHandleAndSetFlag(data: *const WeakCallbackInfo<FlagAndHandles, FlagAndHandles>) {
+    PersistentBase::<Object>::Reset(
+        &raw mut (*WeakCallbackInfo::<FlagAndHandles, FlagAndHandles>::GetParameter(data)).handle.base,
+    );
+    (*WeakCallbackInfo::<FlagAndHandles, FlagAndHandles>::GetParameter(data)).flag = true;
 }
 
 pub unsafe fn ConstructJSObject_FlagAndHandles(
     isolate: *mut Isolate,
-    context: Local_Context,
+    context: Local<Context>,
     flag_and_persistent: *mut FlagAndHandles,
 ) {
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let object = Object::New(isolate);
     rt::check!(!object.base.base.IsEmpty(), V8_Fatal, c"!object.IsEmpty()");
-    PersistentBase_Object::Reset_Object(&raw mut (*flag_and_persistent).handle.base, isolate, &raw const object);
+    PersistentBase::<Object>::v8_Reset_Isolate_ptr_T_465_379b9(
+        &raw mut (*flag_and_persistent).handle.base,
+        isolate,
+        &raw const object,
+    );
     rt::check!(!(*flag_and_persistent).handle.base.base.IsEmpty(), V8_Fatal, c"!flag_and_persistent->handle.IsEmpty()");
 }
 
@@ -241,13 +244,17 @@ pub unsafe fn ConstructJSObject_FlagAndHandles_plain(p0: *mut Isolate, p1: usize
 
 pub unsafe fn ConstructJSObject_TracedReferenceWrapper(
     isolate: *mut Isolate,
-    context: Local_Context,
+    context: Local<Context>,
     flag_and_persistent: *mut TracedReferenceWrapper,
 ) {
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let object = Object::New(isolate);
     rt::check!(!object.base.base.IsEmpty(), V8_Fatal, c"!object.IsEmpty()");
-    TracedReference_Object::Reset_Object(&raw mut (*flag_and_persistent).handle, isolate, &raw const object);
+    TracedReference::<Object>::v8_Reset_Isolate_ptr_T_358_bf12d(
+        &raw mut (*flag_and_persistent).handle,
+        isolate,
+        &raw const object,
+    );
     rt::check!(
         !(*flag_and_persistent).handle.base.base.base.IsEmpty(),
         V8_Fatal,
@@ -263,37 +270,40 @@ pub unsafe fn ConstructJSObject_TracedReferenceWrapper_plain(
     ConstructJSObject_TracedReferenceWrapper(p0, rt::same_bytes(p1), p2)
 }
 
-pub unsafe fn ConstructJSObject(isolate: *mut Isolate, global: *mut Global_Object) {
+pub unsafe fn ConstructJSObject(isolate: *mut Isolate, global: *mut Global<Object>) {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let object = Object::New(isolate);
     rt::check!(!object.base.base.IsEmpty(), V8_Fatal, c"!object.IsEmpty()");
-    Global_Object::op_assign_Object(global, &mut rt::scoped(Global_Object::new_Object(isolate, object)).0);
+    Global::<Object>::op_assign(global, &mut rt::scoped(Global::<Object>::new_Isolate_ptr_T_367(isolate, object)).0);
     rt::check!(!(*global).base.base.IsEmpty(), V8_Fatal, c"!global->IsEmpty()");
 }
 
-pub unsafe fn ConstructJSObject_TracedReference_Object_ptr(isolate: *mut Isolate, handle: *mut TracedReference_Object) {
+pub unsafe fn ConstructJSObject_TracedReference_Object_ptr(
+    isolate: *mut Isolate,
+    handle: *mut TracedReference<Object>,
+) {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let object = Object::New(isolate);
     rt::check!(!object.base.base.IsEmpty(), V8_Fatal, c"!object.IsEmpty()");
     {
-        rt::local!(t_1, TracedReference_Object);
-        TracedReference_Object::ctor_Object(t_1, isolate, object);
-        TracedReference_Object::v8_op_assign_TracedReference_Object_ref_21268(handle, t_1);
+        rt::local!(t_1, TracedReference<Object>);
+        TracedReference::<Object>::ctor_Isolate_ptr(t_1, isolate, object);
+        TracedReference::<Object>::v8_op_assign_T_fe425(handle, t_1);
     }
     rt::check!(!(*handle).base.base.base.IsEmpty(), V8_Fatal, c"!handle->IsEmpty()");
 }
 
 pub unsafe fn ConstructJSApiObject_FlagAndHandles(
     isolate: *mut Isolate,
-    context: Local_Context,
+    context: Local<Context>,
     flag_and_persistent: *mut FlagAndHandles,
 ) {
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let fun = FunctionTemplate::New(
         isolate,
         Some(SimpleCallback),
-        Local_Data::new(),
-        Local_Signature::new(),
+        Local::<Data>::new(),
+        Local::<Signature>::new(),
         0,
         constructor_behavior::kAllow,
         side_effect_type::kHasSideEffect,
@@ -302,15 +312,19 @@ pub unsafe fn ConstructJSApiObject_FlagAndHandles(
         0,
         0,
     );
-    let object = MaybeLocal_Object::ToLocalChecked(&mut Function::NewInstance(
-        Local_Function::op_arrow(&MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
-            Local_FunctionTemplate::op_arrow(&raw const fun),
+    let object = MaybeLocal::<Object>::ToLocalChecked(&mut Function::NewInstance(
+        Local::<Function>::op_arrow(&MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
+            Local::<FunctionTemplate>::op_arrow(&raw const fun),
             context,
         ))),
         context,
     ));
     rt::check!(!object.base.base.IsEmpty(), V8_Fatal, c"!object.IsEmpty()");
-    PersistentBase_Object::Reset_Object(&raw mut (*flag_and_persistent).handle.base, isolate, &raw const object);
+    PersistentBase::<Object>::v8_Reset_Isolate_ptr_T_465_379b9(
+        &raw mut (*flag_and_persistent).handle.base,
+        isolate,
+        &raw const object,
+    );
     rt::check!(!(*flag_and_persistent).handle.base.base.IsEmpty(), V8_Fatal, c"!flag_and_persistent->handle.IsEmpty()");
 }
 
@@ -320,15 +334,15 @@ pub unsafe fn ConstructJSApiObject_FlagAndHandles_plain(p0: *mut Isolate, p1: us
 
 pub unsafe fn ConstructJSApiObject_TracedReferenceWrapper(
     isolate: *mut Isolate,
-    context: Local_Context,
+    context: Local<Context>,
     flag_and_persistent: *mut TracedReferenceWrapper,
 ) {
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let fun = FunctionTemplate::New(
         isolate,
         Some(SimpleCallback),
-        Local_Data::new(),
-        Local_Signature::new(),
+        Local::<Data>::new(),
+        Local::<Signature>::new(),
         0,
         constructor_behavior::kAllow,
         side_effect_type::kHasSideEffect,
@@ -337,15 +351,19 @@ pub unsafe fn ConstructJSApiObject_TracedReferenceWrapper(
         0,
         0,
     );
-    let object = MaybeLocal_Object::ToLocalChecked(&mut Function::NewInstance(
-        Local_Function::op_arrow(&MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
-            Local_FunctionTemplate::op_arrow(&raw const fun),
+    let object = MaybeLocal::<Object>::ToLocalChecked(&mut Function::NewInstance(
+        Local::<Function>::op_arrow(&MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
+            Local::<FunctionTemplate>::op_arrow(&raw const fun),
             context,
         ))),
         context,
     ));
     rt::check!(!object.base.base.IsEmpty(), V8_Fatal, c"!object.IsEmpty()");
-    TracedReference_Object::Reset_Object(&raw mut (*flag_and_persistent).handle, isolate, &raw const object);
+    TracedReference::<Object>::v8_Reset_Isolate_ptr_T_358_bf12d(
+        &raw mut (*flag_and_persistent).handle,
+        isolate,
+        &raw const object,
+    );
     rt::check!(
         !(*flag_and_persistent).handle.base.base.base.IsEmpty(),
         V8_Fatal,
@@ -381,8 +399,8 @@ pub unsafe fn local_WeakHandleTest_fn_Lambda_Lambda_Isolate_ptr_fn_Lambda_Lambda
     let context = Context::New(
         isolate,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        MaybeLocal_ObjectTemplate::new(),
-        MaybeLocal_Value::new(),
+        MaybeLocal::<ObjectTemplate>::new(),
+        MaybeLocal::<Value>::new(),
         DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         std::ptr::null_mut::<MicrotaskQueue>(),
         DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -399,7 +417,7 @@ pub unsafe fn local_WeakHandleTest_fn_Lambda_Lambda_Isolate_ptr_fn_Lambda_Lambda
         V8_Fatal,
         c"IsNewObjectInCorrectGeneration(isolate, fp.handle)"
     );
-    PersistentBase_Object::SetWeak_FlagAndHandles(
+    PersistentBase::<Object>::SetWeak_T::<FlagAndHandles>(
         &raw mut fp.handle.base,
         &raw mut fp,
         Some(ResetHandleAndSetFlag),
@@ -435,8 +453,8 @@ pub unsafe fn local_WeakHandleTest_fn_Lambda_Lambda_Isolate_ptr_fn_Lambda_Lambda
     let context = Context::New(
         isolate,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        MaybeLocal_ObjectTemplate::new(),
-        MaybeLocal_Value::new(),
+        MaybeLocal::<ObjectTemplate>::new(),
+        MaybeLocal::<Value>::new(),
         DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         std::ptr::null_mut::<MicrotaskQueue>(),
         DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -453,7 +471,7 @@ pub unsafe fn local_WeakHandleTest_fn_Lambda_Lambda_Isolate_ptr_fn_Lambda_Lambda
         V8_Fatal,
         c"IsNewObjectInCorrectGeneration(isolate, fp.handle)"
     );
-    PersistentBase_Object::SetWeak_FlagAndHandles(
+    PersistentBase::<Object>::SetWeak_T::<FlagAndHandles>(
         &raw mut fp.handle.base,
         &raw mut fp,
         Some(ResetHandleAndSetFlag),
@@ -489,8 +507,8 @@ pub unsafe fn local_WeakHandleTest_fn_Lambda_Lambda_Isolate_ptr_fn_Lambda_Lambda
     let context = Context::New(
         isolate,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        MaybeLocal_ObjectTemplate::new(),
-        MaybeLocal_Value::new(),
+        MaybeLocal::<ObjectTemplate>::new(),
+        MaybeLocal::<Value>::new(),
         DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         std::ptr::null_mut::<MicrotaskQueue>(),
         DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -507,7 +525,7 @@ pub unsafe fn local_WeakHandleTest_fn_Lambda_Lambda_Isolate_ptr_fn_Lambda_Lambda
         V8_Fatal,
         c"IsNewObjectInCorrectGeneration(isolate, fp.handle)"
     );
-    PersistentBase_Object::SetWeak_FlagAndHandles(
+    PersistentBase::<Object>::SetWeak_T::<FlagAndHandles>(
         &raw mut fp.handle.base,
         &raw mut fp,
         Some(ResetHandleAndSetFlag),
@@ -547,8 +565,8 @@ pub unsafe fn local_WeakHandleTest_fn_Lambda_Lambda_Isolate_ptr_fn_Lambda_Lambda
     let context = Context::New(
         isolate,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        MaybeLocal_ObjectTemplate::new(),
-        MaybeLocal_Value::new(),
+        MaybeLocal::<ObjectTemplate>::new(),
+        MaybeLocal::<Value>::new(),
         DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         std::ptr::null_mut::<MicrotaskQueue>(),
         DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -565,7 +583,7 @@ pub unsafe fn local_WeakHandleTest_fn_Lambda_Lambda_Isolate_ptr_fn_Lambda_Lambda
         V8_Fatal,
         c"IsNewObjectInCorrectGeneration(isolate, fp.handle)"
     );
-    PersistentBase_Object::SetWeak_FlagAndHandles(
+    PersistentBase::<Object>::SetWeak_T::<FlagAndHandles>(
         &raw mut fp.handle.base,
         &raw mut fp,
         Some(ResetHandleAndSetFlag),
@@ -601,8 +619,8 @@ pub unsafe fn local_WeakHandleTest_fn_Lambda_Lambda_Isolate_ptr_fn_Lambda_Lambda
     let context = Context::New(
         isolate,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        MaybeLocal_ObjectTemplate::new(),
-        MaybeLocal_Value::new(),
+        MaybeLocal::<ObjectTemplate>::new(),
+        MaybeLocal::<Value>::new(),
         DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         std::ptr::null_mut::<MicrotaskQueue>(),
         DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -619,7 +637,7 @@ pub unsafe fn local_WeakHandleTest_fn_Lambda_Lambda_Isolate_ptr_fn_Lambda_Lambda
         V8_Fatal,
         c"IsNewObjectInCorrectGeneration(isolate, fp.handle)"
     );
-    PersistentBase_Object::SetWeak_FlagAndHandles(
+    PersistentBase::<Object>::SetWeak_T::<FlagAndHandles>(
         &raw mut fp.handle.base,
         &raw mut fp,
         Some(ResetHandleAndSetFlag),
@@ -659,8 +677,8 @@ pub unsafe fn local_WeakHandleTest_fn_Lambda_Lambda_Isolate_ptr_fn_Lambda_Lambda
     let context = Context::New(
         isolate,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        MaybeLocal_ObjectTemplate::new(),
-        MaybeLocal_Value::new(),
+        MaybeLocal::<ObjectTemplate>::new(),
+        MaybeLocal::<Value>::new(),
         DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         std::ptr::null_mut::<MicrotaskQueue>(),
         DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -677,7 +695,7 @@ pub unsafe fn local_WeakHandleTest_fn_Lambda_Lambda_Isolate_ptr_fn_Lambda_Lambda
         V8_Fatal,
         c"IsNewObjectInCorrectGeneration(isolate, fp.handle)"
     );
-    PersistentBase_Object::SetWeak_FlagAndHandles(
+    PersistentBase::<Object>::SetWeak_T::<FlagAndHandles>(
         &raw mut fp.handle.base,
         &raw mut fp,
         Some(ResetHandleAndSetFlag),
@@ -713,8 +731,8 @@ pub unsafe fn local_WeakHandleTest_fn_Lambda_Lambda_Isolate_ptr_fn_Lambda_Lambda
     let context = Context::New(
         isolate,
         std::ptr::null_mut::<ExtensionConfiguration>(),
-        MaybeLocal_ObjectTemplate::new(),
-        MaybeLocal_Value::new(),
+        MaybeLocal::<ObjectTemplate>::new(),
+        MaybeLocal::<Value>::new(),
         DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         std::ptr::null_mut::<MicrotaskQueue>(),
         DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -731,7 +749,7 @@ pub unsafe fn local_WeakHandleTest_fn_Lambda_Lambda_Isolate_ptr_fn_Lambda_Lambda
         V8_Fatal,
         c"IsNewObjectInCorrectGeneration(isolate, fp.handle)"
     );
-    PersistentBase_Object::SetWeak_FlagAndHandles(
+    PersistentBase::<Object>::SetWeak_T::<FlagAndHandles>(
         &raw mut fp.handle.base,
         &raw mut fp,
         Some(ResetHandleAndSetFlag),
@@ -757,12 +775,12 @@ pub unsafe fn local_WeakHandleTest_fn_Lambda_Lambda_Isolate_ptr_fn_Lambda_Lambda
     );
 }
 
-pub unsafe fn EmptyWeakCallback(data: *const WeakCallbackInfo_void) {}
+pub unsafe fn EmptyWeakCallback(data: *const WeakCallbackInfo<(), rt::c_void>) {}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GlobalHandlesTest {
-    pub base: TestWithContext,
+    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -796,12 +814,18 @@ pub static GlobalHandlesTest_VTABLE: rt::Const<(rt::VTable<GlobalHandlesTest_vta
 impl GlobalHandlesTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContext::ctor(this as *mut TestWithContext);
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) = &raw const GlobalHandlesTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithContext::dtor(this as *mut TestWithContext); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
+            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 
     #[inline]
     pub unsafe fn local_TracedReferenceTestWithScavenge_fn_Lambda_fn_Lambda_SurvivalMode_161_77d72(
@@ -814,17 +838,19 @@ impl GlobalHandlesTest {
         rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
             no_stack_scanning,
-            crate::src::execution::isolate::Isolate::heap(v8_TestWithIsolate::i_isolate(
-                this as *const v8_TestWithIsolate,
-            )),
+            crate::src::execution::isolate::Isolate::heap(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
+            ),
         );
         let _no_stack_scanning = rt::guard(no_stack_scanning);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -839,7 +865,7 @@ impl GlobalHandlesTest {
             WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
             &raw mut roots_handler as *mut EmbedderRootsHandler,
         );
-        let mut fp = make_unique_TracedReferenceWrapper_0();
+        let mut fp = make_unique_T_712::<TracedReferenceWrapper>(TracedReferenceWrapper::new());
         let _fp = rt::guard(&raw mut fp);
         NonRootingEmbedderRootsHandler::Register(&raw mut roots_handler, fp.get());
         rt::known(construct_function)(isolate, rt::same_bytes(context), fp.get());
@@ -848,8 +874,8 @@ impl GlobalHandlesTest {
             V8_Fatal,
             c"IsNewObjectInCorrectGeneration(isolate, fp->handle)"
         );
-        v8_TestWithIsolate::InvokeMinorGC(
-            this as *mut v8_TestWithIsolate,
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMinorGC(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
         );
         rt::check!(
@@ -879,17 +905,19 @@ impl GlobalHandlesTest {
         rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
             no_stack_scanning,
-            crate::src::execution::isolate::Isolate::heap(v8_TestWithIsolate::i_isolate(
-                this as *const v8_TestWithIsolate,
-            )),
+            crate::src::execution::isolate::Isolate::heap(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
+            ),
         );
         let _no_stack_scanning = rt::guard(no_stack_scanning);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -904,7 +932,7 @@ impl GlobalHandlesTest {
             WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
             &raw mut roots_handler as *mut EmbedderRootsHandler,
         );
-        let mut fp = make_unique_TracedReferenceWrapper_0();
+        let mut fp = make_unique_T_712::<TracedReferenceWrapper>(TracedReferenceWrapper::new());
         let _fp = rt::guard(&raw mut fp);
         NonRootingEmbedderRootsHandler::Register(&raw mut roots_handler, fp.get());
         rt::known(construct_function)(isolate, rt::same_bytes(context), fp.get());
@@ -917,8 +945,8 @@ impl GlobalHandlesTest {
             &raw const modifier_function,
             fp.get(),
         );
-        v8_TestWithIsolate::InvokeMinorGC(
-            this as *mut v8_TestWithIsolate,
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMinorGC(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
         );
         rt::check!(
@@ -982,15 +1010,17 @@ impl GlobalHandlesTest_EternalHandles_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         let v8_isolate = isolate as *mut Isolate;
         let eternal_handles = crate::src::execution::isolate::Isolate::eternal_handles(isolate);
         // Create a number of handles that will not be on a block boundary
         let kArrayLength: i32 = 2048 - 1;
         rt::local!(indices, [i32; 2047]);
-        let mut eternals: [Eternal_Value; 2047] = {
-            rt::local!(v_1, [Eternal_Value; 2047]);
-            rt::construct_array(v_1 as *mut Eternal_Value, 2047usize, |e_2| *e_2 = Eternal_Value::new());
+        let mut eternals: [Eternal<Value>; 2047] = {
+            rt::local!(v_1, [Eternal<Value>; 2047]);
+            rt::construct_array(v_1 as *mut Eternal<Value>, 2047usize, |e_2| *e_2 = Eternal::<Value>::new());
             *v_1
         };
         let _cmp = CmpEQImpl_i32_usize(0, EternalHandles::handles_count(eternal_handles));
@@ -999,32 +1029,36 @@ impl GlobalHandlesTest_EternalHandles_Test {
             *(indices as *mut i32).offset(i as isize) = -1;
             let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
             let object = Object::New(v8_isolate);
-            Maybe_bool::FromJust(&mut Object::Set(
-                Local_Object::op_arrow(&raw const object),
+            Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set(
+                Local::<Object>::op_arrow(&raw const object),
                 Isolate::GetCurrentContext(v8_isolate),
                 i as u32,
-                Local_Value::new_Integer(Integer::New(v8_isolate, i)),
+                Local::<Value>::new_T_373::<Integer>(Integer::New(v8_isolate, i)),
             ));
             // Create with internal api
             EternalHandles::Create(
                 eternal_handles,
                 isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Utils::OpenDirectHandle_Object_ptr(Local_Object::op_deref(&raw const object), false)
-                        .op_deref()
+                    Utils::OpenDirectHandle_Object_ptr(Local::<Object>::op_deref(&raw const object), false)
+                        .internal_op_deref_const_6bcd5()
                         .base
                         .base,
                 ),
                 (indices as *mut i32).offset(i as isize),
             );
             rt::check!(
-                (*(&raw mut eternals as *mut Eternal_Value).offset(i as isize)).base.IsEmpty(),
+                (*(&raw mut eternals as *mut Eternal<Value>).offset(i as isize)).base.IsEmpty(),
                 V8_Fatal,
                 c"eternals[i].IsEmpty()"
             );
-            Eternal_Value::Set_Object((&raw mut eternals as *mut Eternal_Value).offset(i as isize), v8_isolate, object);
+            Eternal::<Value>::Set::<Object>(
+                (&raw mut eternals as *mut Eternal<Value>).offset(i as isize),
+                v8_isolate,
+                object,
+            );
             rt::check!(
-                !(*(&raw mut eternals as *mut Eternal_Value).offset(i as isize)).base.IsEmpty(),
+                !(*(&raw mut eternals as *mut Eternal<Value>).offset(i as isize)).base.IsEmpty(),
                 V8_Fatal,
                 c"!eternals[i].IsEmpty()"
             );
@@ -1043,7 +1077,7 @@ impl GlobalHandlesTest_EternalHandles_Test {
         for i in 0..kArrayLength {
             for j in 0..2i32 {
                 let _scope_2 = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
-                let local: Local_Value = if j == 0 {
+                let local: Local<Value> = if j == 0 {
                     // Test internal api
                     Utils::ToLocal_Handle_Object(EternalHandles::Get(
                         eternal_handles,
@@ -1051,19 +1085,19 @@ impl GlobalHandlesTest_EternalHandles_Test {
                     ))
                 } else {
                     // Test external api
-                    Eternal_Value::Get((&raw mut eternals as *mut Eternal_Value).offset(i as isize), v8_isolate)
+                    Eternal::<Value>::Get((&raw mut eternals as *mut Eternal<Value>).offset(i as isize), v8_isolate)
                 };
-                let object = Local_Object::Cast_Value(local);
-                let value = MaybeLocal_Value::ToLocalChecked(&mut Object::Get(
-                    Local_Object::op_arrow(&raw const object),
+                let object = Local::<Object>::v8_Cast_T_416_d5435::<Value>(local);
+                let value = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get(
+                    Local::<Object>::op_arrow(&raw const object),
                     Isolate::GetCurrentContext(v8_isolate),
                     i as u32,
                 ));
-                rt::check!(Value::IsInt32(Local_Value::op_arrow(&raw const value)), V8_Fatal, c"value->IsInt32()");
-                let _cmp = CmpEQImpl_i32_i32(
+                rt::check!(Value::IsInt32(Local::<Value>::op_arrow(&raw const value)), V8_Fatal, c"value->IsInt32()");
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(
                     i,
-                    Maybe_i32::FromJust(&mut Value::Int32Value(
-                        Local_Value::op_arrow(&raw const value),
+                    Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
+                        Local::<Value>::op_arrow(&raw const value),
                         Isolate::GetCurrentContext(v8_isolate),
                     )),
                 );
@@ -1076,11 +1110,11 @@ impl GlobalHandlesTest_EternalHandles_Test {
         {
             let _scope_3 = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
             let object = Object::New(v8_isolate);
-            rt::local!(eternal, Eternal_Object);
-            Eternal_Object::ctor_Object(eternal, v8_isolate, object);
+            rt::local!(eternal, Eternal<Object>);
+            Eternal::<Object>::ctor(eternal, v8_isolate, object);
             rt::check!(!(*eternal).base.IsEmpty(), V8_Fatal, c"!eternal.IsEmpty()");
             rt::check!(
-                Local_Object::op_eq_Object(&raw const object, &Eternal_Object::Get(eternal, v8_isolate)),
+                Local::<Object>::op_eq::<Object>(&raw const object, &Eternal::<Object>::Get(eternal, v8_isolate)),
                 V8_Fatal,
                 c"object == eternal.Get(v8_isolate)"
             );
@@ -1101,7 +1135,7 @@ pub unsafe fn start_GlobalHandlesTest_EternalHandles_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3e92);
-        string::ctor_0(t_1.p(), c"GlobalHandlesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"GlobalHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EternalHandles".as_ptr(),
@@ -1114,7 +1148,7 @@ pub unsafe fn start_GlobalHandlesTest_EternalHandles_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1123,16 +1157,20 @@ pub unsafe fn start_GlobalHandlesTest_EternalHandles_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_GlobalHandlesTest(),
-            SuiteApiResolver_GlobalHandlesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<GlobalHandlesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
                 191,
             ),
-            SuiteApiResolver_GlobalHandlesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<GlobalHandlesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
                 191,
             ),
             unique_ptr_3e92::release({
-                *t_4.p() = make_unique_9e0f();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<GlobalHandlesTest_EternalHandles_Test>>(TestFactoryImpl::<
+                        GlobalHandlesTest_EternalHandles_Test,
+                    >::internal_new_293ce(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1188,37 +1226,43 @@ impl GlobalHandlesTest_StrongGlobalHandles_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         let factory = crate::src::execution::isolate::Isolate::factory(isolate);
         let global_handles = crate::src::execution::isolate::Isolate::global_handles(isolate);
-        let h1: Handle_Object;
-        let h2: Handle_Object;
-        let h3: Handle_Object;
-        let h4: Handle_Object;
+        let h1: Handle<crate::src::objects::objects::Object>;
+        let h2: Handle<crate::src::objects::objects::Object>;
+        let h3: Handle<crate::src::objects::objects::Object>;
+        let h4: Handle<crate::src::objects::objects::Object>;
         {
             let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
-            let i = DirectHandle_Object::new_String_(Factory::NewStringFromStaticChars_5(
-                factory,
-                c"fisk".as_ptr() as *const [i8; 5],
-                allocation_type::kYoung,
-            ));
-            let u = DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
-                factory as *mut FactoryBase_Factory,
+            let i = DirectHandle::<crate::src::objects::objects::Object>::internal_new_T_674_84c5b::<String_>(
+                Factory::NewStringFromStaticChars::<5>(
+                    factory,
+                    c"fisk".as_ptr() as *const [i8; 5],
+                    allocation_type::kYoung,
+                ),
+            );
+            let u = DirectHandle::<crate::src::objects::objects::Object>::internal_new_T_674_84c5b::<
+                internal_Union_e13b5<Smi, HeapNumber>,
+            >(FactoryBase::<Factory>::NewNumber::<0>(
+                factory as *mut FactoryBase<Factory>,
                 1.12344,
             ));
-            h1 = GlobalHandles::Create_Tagged_Object(global_handles, i.op_deref());
-            h2 = GlobalHandles::Create_Tagged_Object(global_handles, u.op_deref());
-            h3 = GlobalHandles::Create_Tagged_Object(global_handles, i.op_deref());
-            h4 = GlobalHandles::Create_Tagged_Object(global_handles, u.op_deref());
+            h1 = GlobalHandles::Create_Tagged_Object(global_handles, i.internal_op_deref_const_1a7e3());
+            h2 = GlobalHandles::Create_Tagged_Object(global_handles, u.internal_op_deref_const_1a7e3());
+            h3 = GlobalHandles::Create_Tagged_Object(global_handles, i.internal_op_deref_const_1a7e3());
+            h4 = GlobalHandles::Create_Tagged_Object(global_handles, u.internal_op_deref_const_1a7e3());
         }
         // After GC, objects should survive.
-        v8_TestWithIsolate::InvokeMinorGC(
-            this as *mut v8_TestWithIsolate,
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMinorGC(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsString(h1.op_deref())),
+                assertion_result: AssertionResult::new_bool_0(IsString(h1.internal_op_deref_const_2e33d())),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
@@ -1232,9 +1276,10 @@ impl GlobalHandlesTest_StrongGlobalHandles_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
                             __size_: 52,
+                            _of: std::marker::PhantomData,
                         },
                         286,
                         string::to_string_view({
@@ -1254,7 +1299,7 @@ impl GlobalHandlesTest_StrongGlobalHandles_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsHeapNumber(h2.op_deref())),
+                assertion_result: AssertionResult::new_bool_0(IsHeapNumber(h2.internal_op_deref_const_2e33d())),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
@@ -1268,9 +1313,10 @@ impl GlobalHandlesTest_StrongGlobalHandles_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
                             __size_: 52,
+                            _of: std::marker::PhantomData,
                         },
                         287,
                         string::to_string_view({
@@ -1290,7 +1336,7 @@ impl GlobalHandlesTest_StrongGlobalHandles_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsString(h3.op_deref())),
+                assertion_result: AssertionResult::new_bool_0(IsString(h3.internal_op_deref_const_2e33d())),
                 expected_result: true,
             };
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
@@ -1304,9 +1350,10 @@ impl GlobalHandlesTest_StrongGlobalHandles_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
                             __size_: 52,
+                            _of: std::marker::PhantomData,
                         },
                         288,
                         string::to_string_view({
@@ -1326,7 +1373,7 @@ impl GlobalHandlesTest_StrongGlobalHandles_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(IsHeapNumber(h4.op_deref())),
+                assertion_result: AssertionResult::new_bool_0(IsHeapNumber(h4.internal_op_deref_const_2e33d())),
                 expected_result: true,
             };
             let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
@@ -1340,9 +1387,10 @@ impl GlobalHandlesTest_StrongGlobalHandles_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
                             __size_: 52,
+                            _of: std::marker::PhantomData,
                         },
                         289,
                         string::to_string_view({
@@ -1366,8 +1414,8 @@ impl GlobalHandlesTest_StrongGlobalHandles_Test {
                 &raw mut gtest_ar,
                 c"*h3".as_ptr(),
                 c"*h1".as_ptr(),
-                &h3.op_deref(),
-                &h1.op_deref(),
+                &h3.internal_op_deref_const_2e33d(),
+                &h1.internal_op_deref_const_2e33d(),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1395,8 +1443,8 @@ impl GlobalHandlesTest_StrongGlobalHandles_Test {
                 &raw mut gtest_ar,
                 c"*h4".as_ptr(),
                 c"*h2".as_ptr(),
-                &h4.op_deref(),
-                &h2.op_deref(),
+                &h4.internal_op_deref_const_2e33d(),
+                &h2.internal_op_deref_const_2e33d(),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1429,7 +1477,7 @@ pub unsafe fn start_GlobalHandlesTest_StrongGlobalHandles_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_d7e9_9d7e9);
-        string::ctor_0(t_1.p(), c"GlobalHandlesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"GlobalHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StrongGlobalHandles".as_ptr(),
@@ -1442,7 +1490,7 @@ pub unsafe fn start_GlobalHandlesTest_StrongGlobalHandles_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1451,16 +1499,18 @@ pub unsafe fn start_GlobalHandlesTest_StrongGlobalHandles_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_GlobalHandlesTest(),
-            SuiteApiResolver_GlobalHandlesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<GlobalHandlesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
                 261,
             ),
-            SuiteApiResolver_GlobalHandlesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<GlobalHandlesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
                 261,
             ),
             __Cr_unique_ptr_d7e9_9d7e9::release({
-                *t_4.p() = make_unique_b51d();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<GlobalHandlesTest_StrongGlobalHandles_Test>>(
+                    TestFactoryImpl::<GlobalHandlesTest_StrongGlobalHandles_Test>::internal_new_ba8c0(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1520,32 +1570,32 @@ impl GlobalHandlesTest_PersistentBaseGetLocal_Test {
         let _scope = rt::scoped(HandleScope::new(isolate));
         let o = Object::New(isolate);
         rt::check!(!o.base.base.IsEmpty(), V8_Fatal, c"!o.IsEmpty()");
-        let mut p = Persistent_Object::new_Object(isolate, o);
+        let mut p = Persistent::<Object>::new_Isolate_ptr(isolate, o);
         let _p = rt::guard(&raw mut p);
         rt::check!(
-            Local_Object::op_eq_Object(&raw const o, &PersistentBase_Object::Get(&raw const p.base, isolate)),
+            Local::<Object>::op_eq::<Object>(&raw const o, &PersistentBase::<Object>::Get(&raw const p.base, isolate)),
             V8_Fatal,
             c"o == p.Get(isolate)"
         );
         rt::check!(
-            Local_Object::op_eq_Object(
-                &Local_Object::New_PersistentBase_Object_ref(isolate, &raw const p.base),
-                &PersistentBase_Object::Get(&raw const p.base, isolate)
+            Local::<Object>::op_eq::<Object>(
+                &Local::<Object>::v8_New_Isolate_ptr_T_4951b(isolate, &raw const p.base),
+                &PersistentBase::<Object>::Get(&raw const p.base, isolate)
             ),
             V8_Fatal,
             c"v8::Local<v8::Object>::New(isolate, p) == p.Get(isolate)"
         );
-        let mut g = Global_Object::new_Object(isolate, o);
+        let mut g = Global::<Object>::new_Isolate_ptr_T_367(isolate, o);
         let _g = rt::guard(&raw mut g);
         rt::check!(
-            Local_Object::op_eq_Object(&raw const o, &PersistentBase_Object::Get(&raw const g.base, isolate)),
+            Local::<Object>::op_eq::<Object>(&raw const o, &PersistentBase::<Object>::Get(&raw const g.base, isolate)),
             V8_Fatal,
             c"o == g.Get(isolate)"
         );
         rt::check!(
-            Local_Object::op_eq_Object(
-                &Local_Object::New_PersistentBase_Object_ref(isolate, &raw const g.base),
-                &PersistentBase_Object::Get(&raw const g.base, isolate)
+            Local::<Object>::op_eq::<Object>(
+                &Local::<Object>::v8_New_Isolate_ptr_T_4951b(isolate, &raw const g.base),
+                &PersistentBase::<Object>::Get(&raw const g.base, isolate)
             ),
             V8_Fatal,
             c"v8::Local<v8::Object>::New(isolate, g) == g.Get(isolate)"
@@ -1561,7 +1611,7 @@ pub unsafe fn start_GlobalHandlesTest_PersistentBaseGetLocal_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_75fb_b75fb);
-        string::ctor_0(t_1.p(), c"GlobalHandlesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"GlobalHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PersistentBaseGetLocal".as_ptr(),
@@ -1574,7 +1624,7 @@ pub unsafe fn start_GlobalHandlesTest_PersistentBaseGetLocal_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1583,16 +1633,18 @@ pub unsafe fn start_GlobalHandlesTest_PersistentBaseGetLocal_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_GlobalHandlesTest(),
-            SuiteApiResolver_GlobalHandlesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<GlobalHandlesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
                 300,
             ),
-            SuiteApiResolver_GlobalHandlesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<GlobalHandlesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
                 300,
             ),
             __Cr_unique_ptr_75fb_b75fb::release({
-                *t_4.p() = make_unique_9d7d();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<GlobalHandlesTest_PersistentBaseGetLocal_Test>>(
+                    TestFactoryImpl::<GlobalHandlesTest_PersistentBaseGetLocal_Test>::internal_new_5f3ae(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1651,10 +1703,10 @@ impl GlobalHandlesTest_WeakPersistentSmi_Test {
         let isolate = WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let n = Number::New_i32(isolate, 0);
-        let mut g = Global_Number::new_Number(isolate, n);
+        let mut g = Global::<Number>::new_Isolate_ptr_T_367(isolate, n);
         let _g = rt::guard(&raw mut g);
         // Should not crash.
-        PersistentBase_Number::SetWeak_void(
+        PersistentBase::<Number>::SetWeak_void_ptr(
             &raw mut g.base,
             std::ptr::null_mut::<rt::c_void>(),
             Some(EmptyWeakCallback),
@@ -1666,47 +1718,50 @@ impl GlobalHandlesTest_WeakPersistentSmi_Test {
 pub static GlobalHandlesTest_WeakPersistentSmi_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_GlobalHandlesTest_WeakPersistentSmi_Test_test_info_() {
-    *GlobalHandlesTest_WeakPersistentSmi_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_38a7);
-        string::ctor_0(t_1.p(), c"GlobalHandlesTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"WeakPersistentSmi".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *GlobalHandlesTest_WeakPersistentSmi_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_38a7);
+            string::ctor_0(t_1.p(), c"GlobalHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"WeakPersistentSmi".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        315,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_GlobalHandlesTest(),
+                SuiteApiResolver::<GlobalHandlesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
                     315,
-                );
-                t_2.live()
-            },
-            GetTypeId_GlobalHandlesTest(),
-            SuiteApiResolver_GlobalHandlesTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
-                315,
-            ),
-            SuiteApiResolver_GlobalHandlesTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
-                315,
-            ),
-            unique_ptr_38a7::release({
-                *t_4.p() = make_unique_baf6();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<GlobalHandlesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
+                    315,
+                ),
+                unique_ptr_38a7::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<GlobalHandlesTest_WeakPersistentSmi_Test>>(
+                        TestFactoryImpl::<GlobalHandlesTest_WeakPersistentSmi_Test>::internal_new_b2b0d(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl GlobalHandlesTest_WeakPersistentSmi_Test {
@@ -1764,25 +1819,37 @@ impl GlobalHandlesTest_PhantomHandlesWithoutCallbacks_Test {
         rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
             no_stack_scanning,
-            crate::src::execution::isolate::Isolate::heap(v8_TestWithIsolate::i_isolate(
-                this as *const v8_TestWithIsolate,
-            )),
+            crate::src::execution::isolate::Isolate::heap(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
+            ),
         );
         let _no_stack_scanning = rt::guard(no_stack_scanning);
-        let mut g1 = Global_Object::new();
+        let mut g1 = Global::<Object>::new();
         let _g1 = rt::guard(&raw mut g1);
-        let mut g2 = Global_Object::new();
+        let mut g2 = Global::<Object>::new();
         let _g2 = rt::guard(&raw mut g2);
         {
             let _scope = rt::scoped(HandleScope::new(isolate));
-            PersistentBase_Object::Reset_Object(&raw mut g1.base, isolate, &Object::New(isolate));
-            PersistentBase_Object::SetWeak(&raw mut g1.base);
-            PersistentBase_Object::Reset_Object(&raw mut g2.base, isolate, &Object::New(isolate));
-            PersistentBase_Object::SetWeak(&raw mut g2.base);
+            PersistentBase::<Object>::v8_Reset_Isolate_ptr_T_465_379b9(
+                &raw mut g1.base,
+                isolate,
+                &Object::New(isolate),
+            );
+            PersistentBase::<Object>::SetWeak(&raw mut g1.base);
+            PersistentBase::<Object>::v8_Reset_Isolate_ptr_T_465_379b9(
+                &raw mut g2.base,
+                isolate,
+                &Object::New(isolate),
+            );
+            PersistentBase::<Object>::SetWeak(&raw mut g2.base);
         }
         rt::check!(!g1.base.base.IsEmpty(), V8_Fatal, c"!g1.IsEmpty()");
         rt::check!(!g2.base.base.IsEmpty(), V8_Fatal, c"!g2.IsEmpty()");
-        InvokeMemoryReducingMajorGCs(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        InvokeMemoryReducingMajorGCs(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        ));
         rt::check!(g1.base.base.IsEmpty(), V8_Fatal, c"g1.IsEmpty()");
         rt::check!(g2.base.base.IsEmpty(), V8_Fatal, c"g2.IsEmpty()");
     }
@@ -1797,7 +1864,7 @@ pub unsafe fn start_GlobalHandlesTest_PhantomHandlesWithoutCallbacks_Test_test_i
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5ab4);
-        string::ctor_0(t_1.p(), c"GlobalHandlesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"GlobalHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PhantomHandlesWithoutCallbacks".as_ptr(),
@@ -1810,7 +1877,7 @@ pub unsafe fn start_GlobalHandlesTest_PhantomHandlesWithoutCallbacks_Test_test_i
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1819,16 +1886,18 @@ pub unsafe fn start_GlobalHandlesTest_PhantomHandlesWithoutCallbacks_Test_test_i
                 t_2.live()
             },
             GetTypeId_GlobalHandlesTest(),
-            SuiteApiResolver_GlobalHandlesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<GlobalHandlesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
                 327,
             ),
-            SuiteApiResolver_GlobalHandlesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<GlobalHandlesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
                 327,
             ),
             unique_ptr_5ab4::release({
-                *t_4.p() = make_unique_7b36();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<GlobalHandlesTest_PhantomHandlesWithoutCallbacks_Test>>(
+                    TestFactoryImpl::<GlobalHandlesTest_PhantomHandlesWithoutCallbacks_Test>::internal_new_d670f(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1894,9 +1963,11 @@ impl GlobalHandlesTest_WeakHandleToUnmodifiedJSObjectDiesOnScavenge_Test {
         rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
             no_stack_scanning,
-            crate::src::execution::isolate::Isolate::heap(v8_TestWithIsolate::i_isolate(
-                this as *const v8_TestWithIsolate,
-            )),
+            crate::src::execution::isolate::Isolate::heap(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
+            ),
         );
         let _no_stack_scanning = rt::guard(no_stack_scanning);
         local_WeakHandleTest_fn_Lambda_Lambda_Isolate_ptr_fn_Lambda_Lambda_SurvivalMode_136_9242c(
@@ -1922,7 +1993,7 @@ pub unsafe fn start_GlobalHandlesTest_WeakHandleToUnmodifiedJSObjectDiesOnScaven
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3964);
-        string::ctor_0(t_1.p(), c"GlobalHandlesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"GlobalHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WeakHandleToUnmodifiedJSObjectDiesOnScavenge".as_ptr(),
@@ -1935,7 +2006,7 @@ pub unsafe fn start_GlobalHandlesTest_WeakHandleToUnmodifiedJSObjectDiesOnScaven
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1944,16 +2015,20 @@ pub unsafe fn start_GlobalHandlesTest_WeakHandleToUnmodifiedJSObjectDiesOnScaven
                 t_2.live()
             },
             GetTypeId_GlobalHandlesTest(),
-            SuiteApiResolver_GlobalHandlesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<GlobalHandlesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
                 347,
             ),
-            SuiteApiResolver_GlobalHandlesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<GlobalHandlesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
                 347,
             ),
             unique_ptr_3964::release({
-                *t_4.p() = make_unique_595a();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<GlobalHandlesTest_WeakHandleToUnmodifiedJSObjectDiesOnScavenge_Test>,
+                >(TestFactoryImpl::<
+                    GlobalHandlesTest_WeakHandleToUnmodifiedJSObjectDiesOnScavenge_Test,
+                >::internal_new_8942b());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1980,8 +2055,8 @@ pub struct internal_GlobalHandlesTest_WeakHandleToUnmodifiedJSObjectDiesOnScaven
 impl internal_GlobalHandlesTest_WeakHandleToUnmodifiedJSObjectDiesOnScavenge_Test_TestBody_Lambda_356_a8c0e {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        v8_TestWithIsolate::InvokeMinorGC(
-            (*this).this_ as *mut v8_TestWithIsolate,
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMinorGC(
+            (*this).this_ as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
         );
     }
@@ -2038,7 +2113,12 @@ impl GlobalHandlesTest_TracedReferenceToUnmodifiedJSObjectSurvivesScavenge_Test 
             return;
         }
         rt::local!(manual_gc, ManualGCScope);
-        ManualGCScope::ctor(manual_gc, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        ManualGCScope::ctor(
+            manual_gc,
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+        );
         let _manual_gc = rt::guard(manual_gc);
         GlobalHandlesTest::local_TracedReferenceTestWithScavenge_fn_Lambda_fn_Lambda_SurvivalMode_161_77d72(
             this as *mut GlobalHandlesTest,
@@ -2059,7 +2139,7 @@ pub unsafe fn start_GlobalHandlesTest_TracedReferenceToUnmodifiedJSObjectSurvive
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2da6);
-        string::ctor_0(t_1.p(), c"GlobalHandlesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"GlobalHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TracedReferenceToUnmodifiedJSObjectSurvivesScavenge".as_ptr(),
@@ -2072,7 +2152,7 @@ pub unsafe fn start_GlobalHandlesTest_TracedReferenceToUnmodifiedJSObjectSurvive
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2081,16 +2161,20 @@ pub unsafe fn start_GlobalHandlesTest_TracedReferenceToUnmodifiedJSObjectSurvive
                 t_2.live()
             },
             GetTypeId_GlobalHandlesTest(),
-            SuiteApiResolver_GlobalHandlesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<GlobalHandlesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
                 360,
             ),
-            SuiteApiResolver_GlobalHandlesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<GlobalHandlesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
                 360,
             ),
             unique_ptr_2da6::release({
-                *t_4.p() = make_unique_75f3();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<GlobalHandlesTest_TracedReferenceToUnmodifiedJSObjectSurvivesScavenge_Test>,
+                >(TestFactoryImpl::<
+                    GlobalHandlesTest_TracedReferenceToUnmodifiedJSObjectSurvivesScavenge_Test,
+                >::internal_new_bb82b());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2159,9 +2243,11 @@ impl GlobalHandlesTest_WeakHandleToUnmodifiedJSObjectDiesOnMarkCompact_Test {
         rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
             no_stack_scanning,
-            crate::src::execution::isolate::Isolate::heap(v8_TestWithIsolate::i_isolate(
-                this as *const v8_TestWithIsolate,
-            )),
+            crate::src::execution::isolate::Isolate::heap(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
+            ),
         );
         let _no_stack_scanning = rt::guard(no_stack_scanning);
         local_WeakHandleTest_fn_Lambda_Lambda_Isolate_ptr_fn_Lambda_Lambda_SurvivalMode_136_28369(
@@ -2187,7 +2273,7 @@ pub unsafe fn start_GlobalHandlesTest_WeakHandleToUnmodifiedJSObjectDiesOnMarkCo
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_758e);
-        string::ctor_0(t_1.p(), c"GlobalHandlesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"GlobalHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WeakHandleToUnmodifiedJSObjectDiesOnMarkCompact".as_ptr(),
@@ -2200,7 +2286,7 @@ pub unsafe fn start_GlobalHandlesTest_WeakHandleToUnmodifiedJSObjectDiesOnMarkCo
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2209,16 +2295,20 @@ pub unsafe fn start_GlobalHandlesTest_WeakHandleToUnmodifiedJSObjectDiesOnMarkCo
                 t_2.live()
             },
             GetTypeId_GlobalHandlesTest(),
-            SuiteApiResolver_GlobalHandlesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<GlobalHandlesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
                 369,
             ),
-            SuiteApiResolver_GlobalHandlesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<GlobalHandlesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
                 369,
             ),
             unique_ptr_758e::release({
-                *t_4.p() = make_unique_6b68();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<GlobalHandlesTest_WeakHandleToUnmodifiedJSObjectDiesOnMarkCompact_Test>,
+                >(TestFactoryImpl::<
+                    GlobalHandlesTest_WeakHandleToUnmodifiedJSObjectDiesOnMarkCompact_Test,
+                >::internal_new_54cd2());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2245,8 +2335,8 @@ pub struct internal_GlobalHandlesTest_WeakHandleToUnmodifiedJSObjectDiesOnMarkCo
 impl internal_GlobalHandlesTest_WeakHandleToUnmodifiedJSObjectDiesOnMarkCompact_Test_TestBody_Lambda_376_7c5dd {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        v8_TestWithIsolate::InvokeMajorGC(
-            (*this).this_ as *mut v8_TestWithIsolate,
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
+            (*this).this_ as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
         );
     }
@@ -2325,7 +2415,7 @@ pub unsafe fn start_GlobalHandlesTest_WeakHandleToUnmodifiedJSObjectSurvivesMark
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_eb08_eeb08);
-        string::ctor_0(t_1.p(), c"GlobalHandlesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"GlobalHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WeakHandleToUnmodifiedJSObjectSurvivesMarkCompactWhenInHandle".as_ptr(),
@@ -2338,7 +2428,7 @@ pub unsafe fn start_GlobalHandlesTest_WeakHandleToUnmodifiedJSObjectSurvivesMark
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2347,16 +2437,22 @@ pub unsafe fn start_GlobalHandlesTest_WeakHandleToUnmodifiedJSObjectSurvivesMark
                 t_2.live()
             },
             GetTypeId_GlobalHandlesTest(),
-            SuiteApiResolver_GlobalHandlesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<GlobalHandlesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
                 381,
             ),
-            SuiteApiResolver_GlobalHandlesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<GlobalHandlesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
                 381,
             ),
             __Cr_unique_ptr_eb08_eeb08::release({
-                *t_4.p() = make_unique_0af7();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<
+                        GlobalHandlesTest_WeakHandleToUnmodifiedJSObjectSurvivesMarkCompactWhenInHandle_Test,
+                    >,
+                >(TestFactoryImpl::<
+                    GlobalHandlesTest_WeakHandleToUnmodifiedJSObjectSurvivesMarkCompactWhenInHandle_Test,
+                >::internal_new_ff2ee());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2377,7 +2473,7 @@ pub struct GlobalHandlesTest_WeakHandleToUnmodifiedJSObjectSurvivesMarkCompactWh
 impl GlobalHandlesTest_WeakHandleToUnmodifiedJSObjectSurvivesMarkCompactWhenInHandle_Test_TestBody_Lambda_384 {
     #[inline]
     pub unsafe fn call(this: *const Self, fp: *mut FlagAndHandles) {
-        (*fp).local = Local_Object::New_PersistentBase_Object_ref(
+        (*fp).local = Local::<Object>::v8_New_Isolate_ptr_T_4951b(
             WithIsolateMixin_TestWithPlatform::v8_isolate((*this).this_ as *const WithIsolateMixin_TestWithPlatform),
             &raw const (*fp).handle.base,
         );
@@ -2393,8 +2489,8 @@ pub struct GlobalHandlesTest_WeakHandleToUnmodifiedJSObjectSurvivesMarkCompactWh
 impl GlobalHandlesTest_WeakHandleToUnmodifiedJSObjectSurvivesMarkCompactWhenInHandle_Test_TestBody_Lambda_387 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        v8_TestWithIsolate::InvokeMajorGC(
-            (*this).this_ as *mut v8_TestWithIsolate,
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
+            (*this).this_ as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
         );
     }
@@ -2454,9 +2550,11 @@ impl GlobalHandlesTest_WeakHandleToUnmodifiedJSApiObjectDiesOnScavenge_Test {
         rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
             no_stack_scanning,
-            crate::src::execution::isolate::Isolate::heap(v8_TestWithIsolate::i_isolate(
-                this as *const v8_TestWithIsolate,
-            )),
+            crate::src::execution::isolate::Isolate::heap(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
+            ),
         );
         let _no_stack_scanning = rt::guard(no_stack_scanning);
         local_WeakHandleTest_fn_Lambda_Lambda_Isolate_ptr_fn_Lambda_Lambda_SurvivalMode_136_8809a(
@@ -2482,7 +2580,7 @@ pub unsafe fn start_GlobalHandlesTest_WeakHandleToUnmodifiedJSApiObjectDiesOnSca
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3438);
-        string::ctor_0(t_1.p(), c"GlobalHandlesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"GlobalHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WeakHandleToUnmodifiedJSApiObjectDiesOnScavenge".as_ptr(),
@@ -2495,7 +2593,7 @@ pub unsafe fn start_GlobalHandlesTest_WeakHandleToUnmodifiedJSApiObjectDiesOnSca
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2504,16 +2602,20 @@ pub unsafe fn start_GlobalHandlesTest_WeakHandleToUnmodifiedJSApiObjectDiesOnSca
                 t_2.live()
             },
             GetTypeId_GlobalHandlesTest(),
-            SuiteApiResolver_GlobalHandlesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<GlobalHandlesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
                 390,
             ),
-            SuiteApiResolver_GlobalHandlesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<GlobalHandlesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
                 390,
             ),
             unique_ptr_3438::release({
-                *t_4.p() = make_unique_5d76();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<GlobalHandlesTest_WeakHandleToUnmodifiedJSApiObjectDiesOnScavenge_Test>,
+                >(TestFactoryImpl::<
+                    GlobalHandlesTest_WeakHandleToUnmodifiedJSApiObjectDiesOnScavenge_Test,
+                >::internal_new_f3e2f());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2540,8 +2642,8 @@ pub struct internal_GlobalHandlesTest_WeakHandleToUnmodifiedJSApiObjectDiesOnSca
 impl internal_GlobalHandlesTest_WeakHandleToUnmodifiedJSApiObjectDiesOnScavenge_Test_TestBody_Lambda_399_e4dc7 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        v8_TestWithIsolate::InvokeMinorGC(
-            (*this).this_ as *mut v8_TestWithIsolate,
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMinorGC(
+            (*this).this_ as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
         );
     }
@@ -2600,9 +2702,16 @@ impl GlobalHandlesTest_TracedReferenceToJSApiObjectWithIdentityHashSurvivesScave
             return;
         }
         rt::local!(manual_gc, ManualGCScope);
-        ManualGCScope::ctor(manual_gc, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        ManualGCScope::ctor(
+            manual_gc,
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+        );
         let _manual_gc = rt::guard(manual_gc);
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
         let mut weakmap = Factory::NewJSWeakMap(crate::src::execution::isolate::Isolate::factory(isolate));
         GlobalHandlesTest::local_TracedReferenceTestWithScavenge_fn_Lambda_fn_Lambda_SurvivalMode_161_61565(
@@ -2628,7 +2737,7 @@ pub unsafe fn start_GlobalHandlesTest_TracedReferenceToJSApiObjectWithIdentityHa
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_ca79_aca79);
-        string::ctor_0(t_1.p(), c"GlobalHandlesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"GlobalHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TracedReferenceToJSApiObjectWithIdentityHashSurvivesScavenge".as_ptr(),
@@ -2641,7 +2750,7 @@ pub unsafe fn start_GlobalHandlesTest_TracedReferenceToJSApiObjectWithIdentityHa
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2650,16 +2759,22 @@ pub unsafe fn start_GlobalHandlesTest_TracedReferenceToJSApiObjectWithIdentityHa
                 t_2.live()
             },
             GetTypeId_GlobalHandlesTest(),
-            SuiteApiResolver_GlobalHandlesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<GlobalHandlesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
                 404,
             ),
-            SuiteApiResolver_GlobalHandlesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<GlobalHandlesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
                 404,
             ),
             __Cr_unique_ptr_ca79_aca79::release({
-                *t_4.p() = make_unique_06b6();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<
+                        GlobalHandlesTest_TracedReferenceToJSApiObjectWithIdentityHashSurvivesScavenge_Test,
+                    >,
+                >(TestFactoryImpl::<
+                    GlobalHandlesTest_TracedReferenceToJSApiObjectWithIdentityHashSurvivesScavenge_Test,
+                >::internal_new_91b3c());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2675,7 +2790,7 @@ impl GlobalHandlesTest_TracedReferenceToJSApiObjectWithIdentityHashSurvivesScave
 #[derive(Clone, Copy)]
 pub struct GlobalHandlesTest_TracedReferenceToJSApiObjectWithIdentityHashSurvivesScavenge_Test_TestBody_Lambda {
     pub this_: *mut GlobalHandlesTest_TracedReferenceToJSApiObjectWithIdentityHashSurvivesScavenge_Test,
-    pub weakmap: *mut Handle_JSWeakMap,
+    pub weakmap: *mut Handle<JSWeakMap>,
     pub isolate: *mut crate::src::execution::isolate::Isolate,
 }
 
@@ -2686,7 +2801,7 @@ impl GlobalHandlesTest_TracedReferenceToJSApiObjectWithIdentityHashSurvivesScave
             (*this).this_ as *const WithIsolateMixin_TestWithPlatform,
         )));
         let key = Utils::OpenDirectHandle_Object_ptr(
-            Local_Object::op_deref(&BasicTracedReference_Object::Get(
+            Local::<Object>::op_deref(&BasicTracedReference::<Object>::Get(
                 &raw const (*fp).handle.base,
                 WithIsolateMixin_TestWithPlatform::v8_isolate(
                     (*this).this_ as *const WithIsolateMixin_TestWithPlatform,
@@ -2694,16 +2809,16 @@ impl GlobalHandlesTest_TracedReferenceToJSApiObjectWithIdentityHashSurvivesScave
             )),
             false,
         );
-        let smi = DirectHandle_Smi::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(23), (*this).isolate);
-        let hash: i32 = crate::src::objects::objects::Object::GetOrCreateHash(
-            Tagged_Object::new_TaggedImpl_1_usize(key.op_deref().base.base),
+        let smi = DirectHandle::<Smi>::new_Tagged_Smi_Isolate_ptr(Smi::FromInt(23), (*this).isolate);
+        let hash = crate::src::objects::objects::Object::GetOrCreateHash(
+            Tagged_Object::new_TaggedImpl_1_usize(key.internal_op_deref_const_6bcd5().base.base),
             (*this).isolate,
         )
         .value();
         JSWeakCollection::Set(
-            DirectHandle_JSWeakCollection::new_JSWeakMap(*(*this).weakmap),
-            DirectHandle_Object::new_JSReceiver_DirectHandle_JSReceiver(key),
-            DirectHandle_Object::new_Smi_DirectHandle_Smi(smi),
+            DirectHandle::<JSWeakCollection>::internal_new_T_674_84c5b::<JSWeakMap>(*(*this).weakmap),
+            DirectHandle::<crate::src::objects::objects::Object>::new_T_669::<JSReceiver>(key),
+            DirectHandle::<crate::src::objects::objects::Object>::new_T_669::<Smi>(smi),
             hash,
         );
     }
@@ -2785,7 +2900,7 @@ pub unsafe fn start_GlobalHandlesTest_WeakHandleToUnmodifiedJSApiObjectSurvivesS
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_15d1);
-        string::ctor_0(t_1.p(), c"GlobalHandlesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"GlobalHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WeakHandleToUnmodifiedJSApiObjectSurvivesScavengeWhenInHandle".as_ptr(),
@@ -2798,7 +2913,7 @@ pub unsafe fn start_GlobalHandlesTest_WeakHandleToUnmodifiedJSApiObjectSurvivesS
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2807,16 +2922,22 @@ pub unsafe fn start_GlobalHandlesTest_WeakHandleToUnmodifiedJSApiObjectSurvivesS
                 t_2.live()
             },
             GetTypeId_GlobalHandlesTest(),
-            SuiteApiResolver_GlobalHandlesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<GlobalHandlesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
                 426,
             ),
-            SuiteApiResolver_GlobalHandlesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<GlobalHandlesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
                 426,
             ),
             unique_ptr_15d1::release({
-                *t_4.p() = make_unique_6a3b();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<
+                        GlobalHandlesTest_WeakHandleToUnmodifiedJSApiObjectSurvivesScavengeWhenInHandle_Test,
+                    >,
+                >(TestFactoryImpl::<
+                    GlobalHandlesTest_WeakHandleToUnmodifiedJSApiObjectSurvivesScavengeWhenInHandle_Test,
+                >::internal_new_3ad92());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2837,7 +2958,7 @@ pub struct GlobalHandlesTest_WeakHandleToUnmodifiedJSApiObjectSurvivesScavengeWh
 impl GlobalHandlesTest_WeakHandleToUnmodifiedJSApiObjectSurvivesScavengeWhenInHandle_Test_TestBody_Lambda_431 {
     #[inline]
     pub unsafe fn call(this: *const Self, fp: *mut FlagAndHandles) {
-        (*fp).local = Local_Object::New_PersistentBase_Object_ref(
+        (*fp).local = Local::<Object>::v8_New_Isolate_ptr_T_4951b(
             WithIsolateMixin_TestWithPlatform::v8_isolate((*this).this_ as *const WithIsolateMixin_TestWithPlatform),
             &raw const (*fp).handle.base,
         );
@@ -2853,8 +2974,8 @@ pub struct GlobalHandlesTest_WeakHandleToUnmodifiedJSApiObjectSurvivesScavengeWh
 impl GlobalHandlesTest_WeakHandleToUnmodifiedJSApiObjectSurvivesScavengeWhenInHandle_Test_TestBody_Lambda_434 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        v8_TestWithIsolate::InvokeMinorGC(
-            (*this).this_ as *mut v8_TestWithIsolate,
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMinorGC(
+            (*this).this_ as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
         );
     }
@@ -2911,9 +3032,11 @@ impl GlobalHandlesTest_WeakHandleToUnmodifiedJSApiObjectDiesOnMarkCompact_Test {
         rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
             no_stack_scanning,
-            crate::src::execution::isolate::Isolate::heap(v8_TestWithIsolate::i_isolate(
-                this as *const v8_TestWithIsolate,
-            )),
+            crate::src::execution::isolate::Isolate::heap(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
+            ),
         );
         let _no_stack_scanning = rt::guard(no_stack_scanning);
         local_WeakHandleTest_fn_Lambda_Lambda_Isolate_ptr_fn_Lambda_Lambda_SurvivalMode_136_26e86(WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform), Some(ConstructJSApiObject_FlagAndHandles_plain), internal_GlobalHandlesTest_WeakHandleToUnmodifiedJSApiObjectDiesOnMarkCompact_Test_TestBody_Lambda_444_2b84e { _empty: 0 }, internal_GlobalHandlesTest_WeakHandleToUnmodifiedJSApiObjectDiesOnMarkCompact_Test_TestBody_Lambda_444_bc926 { this_: this }, survival_mode::kDies);
@@ -2930,7 +3053,7 @@ pub unsafe fn start_GlobalHandlesTest_WeakHandleToUnmodifiedJSApiObjectDiesOnMar
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_06a7);
-        string::ctor_0(t_1.p(), c"GlobalHandlesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"GlobalHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WeakHandleToUnmodifiedJSApiObjectDiesOnMarkCompact".as_ptr(),
@@ -2943,7 +3066,7 @@ pub unsafe fn start_GlobalHandlesTest_WeakHandleToUnmodifiedJSApiObjectDiesOnMar
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2952,16 +3075,20 @@ pub unsafe fn start_GlobalHandlesTest_WeakHandleToUnmodifiedJSApiObjectDiesOnMar
                 t_2.live()
             },
             GetTypeId_GlobalHandlesTest(),
-            SuiteApiResolver_GlobalHandlesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<GlobalHandlesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
                 437,
             ),
-            SuiteApiResolver_GlobalHandlesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<GlobalHandlesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
                 437,
             ),
             unique_ptr_06a7::release({
-                *t_4.p() = make_unique_acc9();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<GlobalHandlesTest_WeakHandleToUnmodifiedJSApiObjectDiesOnMarkCompact_Test>,
+                >(TestFactoryImpl::<
+                    GlobalHandlesTest_WeakHandleToUnmodifiedJSApiObjectDiesOnMarkCompact_Test,
+                >::internal_new_6177c());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2990,8 +3117,8 @@ pub struct internal_GlobalHandlesTest_WeakHandleToUnmodifiedJSApiObjectDiesOnMar
 impl internal_GlobalHandlesTest_WeakHandleToUnmodifiedJSApiObjectDiesOnMarkCompact_Test_TestBody_Lambda_444_bc926 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        v8_TestWithIsolate::InvokeMajorGC(
-            (*this).this_ as *mut v8_TestWithIsolate,
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
+            (*this).this_ as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
         );
     }
@@ -3063,7 +3190,7 @@ pub unsafe fn start_GlobalHandlesTest_WeakHandleToUnmodifiedJSApiObjectSurvivesM
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_70ab);
-        string::ctor_0(t_1.p(), c"GlobalHandlesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"GlobalHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WeakHandleToUnmodifiedJSApiObjectSurvivesMarkCompactWhenInHandle".as_ptr(),
@@ -3076,7 +3203,7 @@ pub unsafe fn start_GlobalHandlesTest_WeakHandleToUnmodifiedJSApiObjectSurvivesM
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3085,16 +3212,22 @@ pub unsafe fn start_GlobalHandlesTest_WeakHandleToUnmodifiedJSApiObjectSurvivesM
                 t_2.live()
             },
             GetTypeId_GlobalHandlesTest(),
-            SuiteApiResolver_GlobalHandlesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<GlobalHandlesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
                 449,
             ),
-            SuiteApiResolver_GlobalHandlesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<GlobalHandlesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
                 449,
             ),
             unique_ptr_70ab::release({
-                *t_4.p() = make_unique_3d04();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<
+                        GlobalHandlesTest_WeakHandleToUnmodifiedJSApiObjectSurvivesMarkCompactWhenInHandle_Test,
+                    >,
+                >(TestFactoryImpl::<
+                    GlobalHandlesTest_WeakHandleToUnmodifiedJSApiObjectSurvivesMarkCompactWhenInHandle_Test,
+                >::internal_new_3335b());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3115,7 +3248,7 @@ pub struct GlobalHandlesTest_WeakHandleToUnmodifiedJSApiObjectSurvivesMarkCompac
 impl GlobalHandlesTest_WeakHandleToUnmodifiedJSApiObjectSurvivesMarkCompactWhenInHandle_Test_TestBody_Lambda_452 {
     #[inline]
     pub unsafe fn call(this: *const Self, fp: *mut FlagAndHandles) {
-        (*fp).local = Local_Object::New_PersistentBase_Object_ref(
+        (*fp).local = Local::<Object>::v8_New_Isolate_ptr_T_4951b(
             WithIsolateMixin_TestWithPlatform::v8_isolate((*this).this_ as *const WithIsolateMixin_TestWithPlatform),
             &raw const (*fp).handle.base,
         );
@@ -3131,8 +3264,8 @@ pub struct GlobalHandlesTest_WeakHandleToUnmodifiedJSApiObjectSurvivesMarkCompac
 impl GlobalHandlesTest_WeakHandleToUnmodifiedJSApiObjectSurvivesMarkCompactWhenInHandle_Test_TestBody_Lambda_455 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        v8_TestWithIsolate::InvokeMajorGC(
-            (*this).this_ as *mut v8_TestWithIsolate,
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
+            (*this).this_ as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
         );
     }
@@ -3191,15 +3324,15 @@ impl GlobalHandlesTest_TracedReferenceToJSApiObjectWithModifiedMapSurvivesScaven
             return;
         }
         let isolate = WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform);
-        let mut handle = TracedReference_Object::new();
+        let mut handle = TracedReference::<Object>::new();
         {
             let _scope = rt::scoped(HandleScope::new(isolate));
             // Create an API object which does not have the same map as constructor.
             let function_template = FunctionTemplate::New(
                 isolate,
                 None,
-                Local_Data::new(),
-                Local_Signature::new(),
+                Local::<Data>::new(),
+                Local::<Signature>::new(),
                 0,
                 constructor_behavior::kAllow,
                 side_effect_type::kHasSideEffect,
@@ -3209,26 +3342,34 @@ impl GlobalHandlesTest_TracedReferenceToJSApiObjectWithModifiedMapSurvivesScaven
                 0,
             );
             let instance_t =
-                FunctionTemplate::InstanceTemplate(Local_FunctionTemplate::op_arrow(&raw const function_template));
+                FunctionTemplate::InstanceTemplate(Local::<FunctionTemplate>::op_arrow(&raw const function_template));
             Template::Set_Isolate_ptr(
-                Local_ObjectTemplate::op_arrow(&raw const instance_t) as *mut Template,
+                Local::<ObjectTemplate>::op_arrow(&raw const instance_t) as *mut Template,
                 isolate,
                 c"a".as_ptr(),
-                Local_Data::new_Number(Number::New_i32(isolate, 10)),
+                Local::<Data>::new_T_373::<Number>(Number::New_i32(isolate, 10)),
                 None_,
             );
-            let function = MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
-                Local_FunctionTemplate::op_arrow(&raw const function_template),
-                TestWithContext::v8_context(this as *const TestWithContext),
+            let function = MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
+                Local::<FunctionTemplate>::op_arrow(&raw const function_template),
+                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
+                    WithDefaultPlatformMixin<Test>,
+                >(
+                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                ),
             ));
-            let i = MaybeLocal_Object::ToLocalChecked(&mut Function::NewInstance(
-                Local_Function::op_arrow(&raw const function),
-                TestWithContext::v8_context(this as *const TestWithContext),
+            let i = MaybeLocal::<Object>::ToLocalChecked(&mut Function::NewInstance(
+                Local::<Function>::op_arrow(&raw const function),
+                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
+                    WithDefaultPlatformMixin<Test>,
+                >(
+                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                ),
             ));
-            TracedReference_Object::Reset_Object(&raw mut handle, isolate, &raw const i);
+            TracedReference::<Object>::v8_Reset_Isolate_ptr_T_358_bf12d(&raw mut handle, isolate, &raw const i);
         }
-        v8_TestWithIsolate::InvokeMinorGC(
-            this as *mut v8_TestWithIsolate,
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMinorGC(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
         );
         rt::check!(!handle.base.base.base.IsEmpty(), V8_Fatal, c"!handle.IsEmpty()");
@@ -3245,7 +3386,7 @@ pub unsafe fn start_GlobalHandlesTest_TracedReferenceToJSApiObjectWithModifiedMa
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5f88);
-        string::ctor_0(t_1.p(), c"GlobalHandlesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"GlobalHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TracedReferenceToJSApiObjectWithModifiedMapSurvivesScavenge".as_ptr(),
@@ -3258,7 +3399,7 @@ pub unsafe fn start_GlobalHandlesTest_TracedReferenceToJSApiObjectWithModifiedMa
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3267,16 +3408,20 @@ pub unsafe fn start_GlobalHandlesTest_TracedReferenceToJSApiObjectWithModifiedMa
                 t_2.live()
             },
             GetTypeId_GlobalHandlesTest(),
-            SuiteApiResolver_GlobalHandlesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<GlobalHandlesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
                 459,
             ),
-            SuiteApiResolver_GlobalHandlesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<GlobalHandlesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
                 459,
             ),
             unique_ptr_5f88::release({
-                *t_4.p() = make_unique_1bf0();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<GlobalHandlesTest_TracedReferenceToJSApiObjectWithModifiedMapSurvivesScavenge_Test>,
+                >(TestFactoryImpl::<
+                    GlobalHandlesTest_TracedReferenceToJSApiObjectWithModifiedMapSurvivesScavenge_Test,
+                >::internal_new_cf23a());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3339,15 +3484,15 @@ impl GlobalHandlesTest_TracedReferenceTOJsApiObjectWithElementsSurvivesScavenge_
             return;
         }
         let isolate = WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform);
-        let mut handle = TracedReference_Object::new();
+        let mut handle = TracedReference::<Object>::new();
         {
             let _scope = rt::scoped(HandleScope::new(isolate));
             // Create an API object which has elements.
             let function_template = FunctionTemplate::New(
                 isolate,
                 None,
-                Local_Data::new(),
-                Local_Signature::new(),
+                Local::<Data>::new(),
+                Local::<Signature>::new(),
                 0,
                 constructor_behavior::kAllow,
                 side_effect_type::kHasSideEffect,
@@ -3357,33 +3502,41 @@ impl GlobalHandlesTest_TracedReferenceTOJsApiObjectWithElementsSurvivesScavenge_
                 0,
             );
             let instance_t =
-                FunctionTemplate::InstanceTemplate(Local_FunctionTemplate::op_arrow(&raw const function_template));
+                FunctionTemplate::InstanceTemplate(Local::<FunctionTemplate>::op_arrow(&raw const function_template));
             Template::Set_Isolate_ptr(
-                Local_ObjectTemplate::op_arrow(&raw const instance_t) as *mut Template,
+                Local::<ObjectTemplate>::op_arrow(&raw const instance_t) as *mut Template,
                 isolate,
                 c"1".as_ptr(),
-                Local_Data::new_Number(Number::New_i32(isolate, 10)),
+                Local::<Data>::new_T_373::<Number>(Number::New_i32(isolate, 10)),
                 None_,
             );
             Template::Set_Isolate_ptr(
-                Local_ObjectTemplate::op_arrow(&raw const instance_t) as *mut Template,
+                Local::<ObjectTemplate>::op_arrow(&raw const instance_t) as *mut Template,
                 isolate,
                 c"2".as_ptr(),
-                Local_Data::new_Number(Number::New_i32(isolate, 10)),
+                Local::<Data>::new_T_373::<Number>(Number::New_i32(isolate, 10)),
                 None_,
             );
-            let function = MaybeLocal_Function::ToLocalChecked(&mut FunctionTemplate::GetFunction(
-                Local_FunctionTemplate::op_arrow(&raw const function_template),
-                TestWithContext::v8_context(this as *const TestWithContext),
+            let function = MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
+                Local::<FunctionTemplate>::op_arrow(&raw const function_template),
+                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
+                    WithDefaultPlatformMixin<Test>,
+                >(
+                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                ),
             ));
-            let i = MaybeLocal_Object::ToLocalChecked(&mut Function::NewInstance(
-                Local_Function::op_arrow(&raw const function),
-                TestWithContext::v8_context(this as *const TestWithContext),
+            let i = MaybeLocal::<Object>::ToLocalChecked(&mut Function::NewInstance(
+                Local::<Function>::op_arrow(&raw const function),
+                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
+                    WithDefaultPlatformMixin<Test>,
+                >(
+                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                ),
             ));
-            TracedReference_Object::Reset_Object(&raw mut handle, isolate, &raw const i);
+            TracedReference::<Object>::v8_Reset_Isolate_ptr_T_358_bf12d(&raw mut handle, isolate, &raw const i);
         }
-        v8_TestWithIsolate::InvokeMinorGC(
-            this as *mut v8_TestWithIsolate,
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMinorGC(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
         );
         rt::check!(!handle.base.base.base.IsEmpty(), V8_Fatal, c"!handle.IsEmpty()");
@@ -3400,7 +3553,7 @@ pub unsafe fn start_GlobalHandlesTest_TracedReferenceTOJsApiObjectWithElementsSu
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a258);
-        string::ctor_0(t_1.p(), c"GlobalHandlesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"GlobalHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TracedReferenceTOJsApiObjectWithElementsSurvivesScavenge".as_ptr(),
@@ -3413,7 +3566,7 @@ pub unsafe fn start_GlobalHandlesTest_TracedReferenceTOJsApiObjectWithElementsSu
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3422,16 +3575,20 @@ pub unsafe fn start_GlobalHandlesTest_TracedReferenceTOJsApiObjectWithElementsSu
                 t_2.live()
             },
             GetTypeId_GlobalHandlesTest(),
-            SuiteApiResolver_GlobalHandlesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<GlobalHandlesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
                 481,
             ),
-            SuiteApiResolver_GlobalHandlesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<GlobalHandlesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
                 481,
             ),
             unique_ptr_a258::release({
-                *t_4.p() = make_unique_0748();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<GlobalHandlesTest_TracedReferenceTOJsApiObjectWithElementsSurvivesScavenge_Test>,
+                >(TestFactoryImpl::<
+                    GlobalHandlesTest_TracedReferenceTOJsApiObjectWithElementsSurvivesScavenge_Test,
+                >::internal_new_eaa01());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3443,24 +3600,30 @@ impl GlobalHandlesTest_TracedReferenceTOJsApiObjectWithElementsSurvivesScavenge_
     pub unsafe fn dtor(this: *mut Self) { GlobalHandlesTest::dtor(this as *mut GlobalHandlesTest); }
 }
 
-pub unsafe fn ForceMinorGC2(data: *const WeakCallbackInfo_FlagAndHandles) {
-    (*WeakCallbackInfo_FlagAndHandles::GetParameter(data)).flag = true;
-    InvokeMinorGC(WeakCallbackInfo_FlagAndHandles::GetIsolate(data) as *mut crate::src::execution::isolate::Isolate);
+pub unsafe fn ForceMinorGC2(data: *const WeakCallbackInfo<FlagAndHandles, FlagAndHandles>) {
+    (*WeakCallbackInfo::<FlagAndHandles, FlagAndHandles>::GetParameter(data)).flag = true;
+    InvokeMinorGC(WeakCallbackInfo::<FlagAndHandles, FlagAndHandles>::GetIsolate(data)
+        as *mut crate::src::execution::isolate::Isolate);
 }
 
-pub unsafe fn ForceMinorGC1(data: *const WeakCallbackInfo_FlagAndHandles) {
-    PersistentBase_Object::Reset(&raw mut (*WeakCallbackInfo_FlagAndHandles::GetParameter(data)).handle.base);
-    WeakCallbackInfo_FlagAndHandles::SetSecondPassCallback(data, Some(ForceMinorGC2));
+pub unsafe fn ForceMinorGC1(data: *const WeakCallbackInfo<FlagAndHandles, FlagAndHandles>) {
+    PersistentBase::<Object>::Reset(
+        &raw mut (*WeakCallbackInfo::<FlagAndHandles, FlagAndHandles>::GetParameter(data)).handle.base,
+    );
+    WeakCallbackInfo::<FlagAndHandles, FlagAndHandles>::SetSecondPassCallback(data, Some(ForceMinorGC2));
 }
 
-pub unsafe fn ForceMajorGC2(data: *const WeakCallbackInfo_FlagAndHandles) {
-    (*WeakCallbackInfo_FlagAndHandles::GetParameter(data)).flag = true;
-    InvokeMajorGC(WeakCallbackInfo_FlagAndHandles::GetIsolate(data) as *mut crate::src::execution::isolate::Isolate);
+pub unsafe fn ForceMajorGC2(data: *const WeakCallbackInfo<FlagAndHandles, FlagAndHandles>) {
+    (*WeakCallbackInfo::<FlagAndHandles, FlagAndHandles>::GetParameter(data)).flag = true;
+    InvokeMajorGC(WeakCallbackInfo::<FlagAndHandles, FlagAndHandles>::GetIsolate(data)
+        as *mut crate::src::execution::isolate::Isolate);
 }
 
-pub unsafe fn ForceMajorGC1(data: *const WeakCallbackInfo_FlagAndHandles) {
-    PersistentBase_Object::Reset(&raw mut (*WeakCallbackInfo_FlagAndHandles::GetParameter(data)).handle.base);
-    WeakCallbackInfo_FlagAndHandles::SetSecondPassCallback(data, Some(ForceMajorGC2));
+pub unsafe fn ForceMajorGC1(data: *const WeakCallbackInfo<FlagAndHandles, FlagAndHandles>) {
+    PersistentBase::<Object>::Reset(
+        &raw mut (*WeakCallbackInfo::<FlagAndHandles, FlagAndHandles>::GetParameter(data)).handle.base,
+    );
+    WeakCallbackInfo::<FlagAndHandles, FlagAndHandles>::SetSecondPassCallback(data, Some(ForceMajorGC2));
 }
 
 #[repr(C)]
@@ -3509,22 +3672,29 @@ impl GlobalHandlesTest_GCFromWeakCallbacks_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let isolate = WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform);
         rt::local!(manual_gc_scope, ManualGCScope);
-        ManualGCScope::ctor(manual_gc_scope, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        ManualGCScope::ctor(
+            manual_gc_scope,
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+        );
         let _manual_gc_scope = rt::guard(manual_gc_scope);
         rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
             no_stack_scanning,
-            crate::src::execution::isolate::Isolate::heap(v8_TestWithIsolate::i_isolate(
-                this as *const v8_TestWithIsolate,
-            )),
+            crate::src::execution::isolate::Isolate::heap(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
+            ),
         );
         let _no_stack_scanning = rt::guard(no_stack_scanning);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -3544,25 +3714,30 @@ impl GlobalHandlesTest_GCFromWeakCallbacks_Test {
                 c"!v8_flags.single_generation implies !InYoungGeneration(isolate, fp.handle)"
             );
             fp.flag = false;
-            PersistentBase_Object::SetWeak_FlagAndHandles(
+            PersistentBase::<Object>::SetWeak_T::<FlagAndHandles>(
                 &raw mut fp.handle.base,
                 &raw mut fp,
                 Some(ForceMajorGC1),
                 weak_callback_type::kParameter,
             );
-            v8_TestWithIsolate::InvokeMajorGC(
-                this as *mut v8_TestWithIsolate,
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
+                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
                 std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
             );
-            v8_TestWithIsolate::EmptyMessageQueues(this as *mut v8_TestWithIsolate);
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::EmptyMessageQueues(
+                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            );
             rt::check!(fp.flag, V8_Fatal, c"fp.flag");
             return;
         }
-        let mut gc_forcing_callback: [Option<unsafe fn(*const WeakCallbackInfo_FlagAndHandles)>; 2] = [
-            Some(ForceMinorGC1 as unsafe fn(*const WeakCallbackInfo_FlagAndHandles)),
-            Some(ForceMajorGC1 as unsafe fn(*const WeakCallbackInfo_FlagAndHandles)),
+        let mut gc_forcing_callback: [Option<unsafe fn(*const WeakCallbackInfo<FlagAndHandles, FlagAndHandles>)>;
+            GlobalHandlesTest_GCFromWeakCallbacks_Test_TestBody_kNumberOfGCTypes as usize] = [
+            Some(ForceMinorGC1 as unsafe fn(*const WeakCallbackInfo<FlagAndHandles, FlagAndHandles>)),
+            Some(ForceMajorGC1 as unsafe fn(*const WeakCallbackInfo<FlagAndHandles, FlagAndHandles>)),
         ];
-        let mut invoke_gc = rt::room!([__Cr_function_fn_d0930; 2]);
+        let mut invoke_gc = rt::room!(
+            [__Cr_function_fn_d0930; GlobalHandlesTest_GCFromWeakCallbacks_Test_TestBody_kNumberOfGCTypes as usize]
+        );
         __Cr_function_fn_d0930::__Cr_ctor_Lambda_void_Lambda_647_f7d66(
             &raw mut invoke_gc as *mut __Cr_function_fn_d0930,
             GlobalHandlesTest_GCFromWeakCallbacks_Test_TestBody_Lambda_556 { this_: this },
@@ -3583,17 +3758,20 @@ impl GlobalHandlesTest_GCFromWeakCallbacks_Test {
                     c"InYoungGeneration(isolate, fp.handle)"
                 );
                 fp.flag = false;
-                PersistentBase_Object::SetWeak_FlagAndHandles(
+                PersistentBase::<Object>::SetWeak_T::<FlagAndHandles>(
                     &raw mut fp.handle.base,
                     &raw mut fp,
-                    *(&raw mut gc_forcing_callback as *mut Option<unsafe fn(*const WeakCallbackInfo_FlagAndHandles)>)
+                    *(&raw mut gc_forcing_callback
+                        as *mut Option<unsafe fn(*const WeakCallbackInfo<FlagAndHandles, FlagAndHandles>)>)
                         .offset(inner_gc as isize),
                     weak_callback_type::kParameter,
                 );
                 __Cr_function_fn_d0930::call(
                     (&raw mut invoke_gc as *mut __Cr_function_fn_d0930).offset(outer_gc as isize),
                 );
-                v8_TestWithIsolate::EmptyMessageQueues(this as *mut v8_TestWithIsolate);
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::EmptyMessageQueues(
+                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                );
                 rt::check!(fp.flag, V8_Fatal, c"fp.flag");
             }
         }
@@ -3608,7 +3786,7 @@ pub unsafe fn start_GlobalHandlesTest_GCFromWeakCallbacks_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6d20);
-        string::ctor_0(t_1.p(), c"GlobalHandlesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"GlobalHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GCFromWeakCallbacks".as_ptr(),
@@ -3621,7 +3799,7 @@ pub unsafe fn start_GlobalHandlesTest_GCFromWeakCallbacks_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3630,16 +3808,18 @@ pub unsafe fn start_GlobalHandlesTest_GCFromWeakCallbacks_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_GlobalHandlesTest(),
-            SuiteApiResolver_GlobalHandlesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<GlobalHandlesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
                 528,
             ),
-            SuiteApiResolver_GlobalHandlesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<GlobalHandlesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
                 528,
             ),
             unique_ptr_6d20::release({
-                *t_4.p() = make_unique_c9ca();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<GlobalHandlesTest_GCFromWeakCallbacks_Test>>(
+                    TestFactoryImpl::<GlobalHandlesTest_GCFromWeakCallbacks_Test>::internal_new_e3f42(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3662,8 +3842,8 @@ pub struct GlobalHandlesTest_GCFromWeakCallbacks_Test_TestBody_Lambda_556 {
 impl GlobalHandlesTest_GCFromWeakCallbacks_Test_TestBody_Lambda_556 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        v8_TestWithIsolate::InvokeMinorGC(
-            (*this).this_ as *mut v8_TestWithIsolate,
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMinorGC(
+            (*this).this_ as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
         );
     }
@@ -3678,20 +3858,22 @@ pub struct GlobalHandlesTest_GCFromWeakCallbacks_Test_TestBody_Lambda_557 {
 impl GlobalHandlesTest_GCFromWeakCallbacks_Test_TestBody_Lambda_557 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        v8_TestWithIsolate::InvokeMajorGC(
-            (*this).this_ as *mut v8_TestWithIsolate,
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
+            (*this).this_ as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
         );
     }
 }
 
-pub unsafe fn SecondPassCallback(data: *const WeakCallbackInfo_FlagAndHandles) {
-    (*WeakCallbackInfo_FlagAndHandles::GetParameter(data)).flag = true;
+pub unsafe fn SecondPassCallback(data: *const WeakCallbackInfo<FlagAndHandles, FlagAndHandles>) {
+    (*WeakCallbackInfo::<FlagAndHandles, FlagAndHandles>::GetParameter(data)).flag = true;
 }
 
-pub unsafe fn FirstPassCallback(data: *const WeakCallbackInfo_FlagAndHandles) {
-    PersistentBase_Object::Reset(&raw mut (*WeakCallbackInfo_FlagAndHandles::GetParameter(data)).handle.base);
-    WeakCallbackInfo_FlagAndHandles::SetSecondPassCallback(data, Some(SecondPassCallback));
+pub unsafe fn FirstPassCallback(data: *const WeakCallbackInfo<FlagAndHandles, FlagAndHandles>) {
+    PersistentBase::<Object>::Reset(
+        &raw mut (*WeakCallbackInfo::<FlagAndHandles, FlagAndHandles>::GetParameter(data)).handle.base,
+    );
+    WeakCallbackInfo::<FlagAndHandles, FlagAndHandles>::SetSecondPassCallback(data, Some(SecondPassCallback));
 }
 
 #[repr(C)]
@@ -3743,17 +3925,19 @@ impl GlobalHandlesTest_SecondPassPhantomCallbacks_Test {
         rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
             no_stack_scanning,
-            crate::src::execution::isolate::Isolate::heap(v8_TestWithIsolate::i_isolate(
-                this as *const v8_TestWithIsolate,
-            )),
+            crate::src::execution::isolate::Isolate::heap(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
+            ),
         );
         let _no_stack_scanning = rt::guard(no_stack_scanning);
         let _scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::New(
             isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -3766,19 +3950,19 @@ impl GlobalHandlesTest_SecondPassPhantomCallbacks_Test {
         let _fp = rt::guard(&raw mut fp);
         ConstructJSApiObject_FlagAndHandles(isolate, context, &raw mut fp);
         fp.flag = false;
-        PersistentBase_Object::SetWeak_FlagAndHandles(
+        PersistentBase::<Object>::SetWeak_T::<FlagAndHandles>(
             &raw mut fp.handle.base,
             &raw mut fp,
             Some(FirstPassCallback),
             weak_callback_type::kParameter,
         );
         rt::check!(!fp.flag, V8_Fatal, c"!fp.flag");
-        v8_TestWithIsolate::InvokeMajorGC(
-            this as *mut v8_TestWithIsolate,
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
         );
-        v8_TestWithIsolate::InvokeMajorGC(
-            this as *mut v8_TestWithIsolate,
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
         );
         rt::check!(fp.flag, V8_Fatal, c"fp.flag");
@@ -3793,7 +3977,7 @@ pub unsafe fn start_GlobalHandlesTest_SecondPassPhantomCallbacks_Test_test_info_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b42b);
-        string::ctor_0(t_1.p(), c"GlobalHandlesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"GlobalHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SecondPassPhantomCallbacks".as_ptr(),
@@ -3806,7 +3990,7 @@ pub unsafe fn start_GlobalHandlesTest_SecondPassPhantomCallbacks_Test_test_info_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3815,16 +3999,18 @@ pub unsafe fn start_GlobalHandlesTest_SecondPassPhantomCallbacks_Test_test_info_
                 t_2.live()
             },
             GetTypeId_GlobalHandlesTest(),
-            SuiteApiResolver_GlobalHandlesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<GlobalHandlesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
                 587,
             ),
-            SuiteApiResolver_GlobalHandlesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<GlobalHandlesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
                 587,
             ),
             unique_ptr_b42b::release({
-                *t_4.p() = make_unique_6469();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<GlobalHandlesTest_SecondPassPhantomCallbacks_Test>>(
+                    TestFactoryImpl::<GlobalHandlesTest_SecondPassPhantomCallbacks_Test>::internal_new_bdd09(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3882,22 +4068,22 @@ impl GlobalHandlesTest_MoveStrongGlobal_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let isolate = WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform);
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let global: *mut Global_Object =
-            rt::new_at(rt::operator_new(size_of::<Global_Object>()) as *mut Global_Object, Global_Object::new());
+        let global =
+            rt::new_at(rt::operator_new(size_of::<Global<Object>>()) as *mut Global<Object>, Global::<Object>::new());
         ConstructJSObject(isolate, global);
-        v8_TestWithIsolate::InvokeMajorGC(
-            this as *mut v8_TestWithIsolate,
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
         );
-        rt::local!(global2, Global_Object);
-        Global_Object::ctor(global2, global);
+        rt::local!(global2, Global<Object>);
+        Global::<Object>::ctor(global2, global);
         let _global2 = rt::guard(global2);
         if !global.is_null() {
-            Global_Object::dtor(global);
+            Global::<Object>::dtor(global);
             rt::operator_delete(global as *mut rt::c_void);
         }
-        v8_TestWithIsolate::InvokeMajorGC(
-            this as *mut v8_TestWithIsolate,
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
         );
     }
@@ -3906,47 +4092,50 @@ impl GlobalHandlesTest_MoveStrongGlobal_Test {
 pub static GlobalHandlesTest_MoveStrongGlobal_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_GlobalHandlesTest_MoveStrongGlobal_Test_test_info_() {
-    *GlobalHandlesTest_MoveStrongGlobal_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_dab6);
-        string::ctor_0(t_1.p(), c"GlobalHandlesTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"MoveStrongGlobal".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *GlobalHandlesTest_MoveStrongGlobal_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_dab6);
+            string::ctor_0(t_1.p(), c"GlobalHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"MoveStrongGlobal".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        604,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_GlobalHandlesTest(),
+                SuiteApiResolver::<GlobalHandlesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
                     604,
-                );
-                t_2.live()
-            },
-            GetTypeId_GlobalHandlesTest(),
-            SuiteApiResolver_GlobalHandlesTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
-                604,
-            ),
-            SuiteApiResolver_GlobalHandlesTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
-                604,
-            ),
-            unique_ptr_dab6::release({
-                *t_4.p() = make_unique_6896();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<GlobalHandlesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
+                    604,
+                ),
+                unique_ptr_dab6::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<GlobalHandlesTest_MoveStrongGlobal_Test>>(
+                        TestFactoryImpl::<GlobalHandlesTest_MoveStrongGlobal_Test>::internal_new_174a6(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl GlobalHandlesTest_MoveStrongGlobal_Test {
@@ -4000,23 +4189,23 @@ impl GlobalHandlesTest_MoveWeakGlobal_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let isolate = WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform);
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let global: *mut Global_Object =
-            rt::new_at(rt::operator_new(size_of::<Global_Object>()) as *mut Global_Object, Global_Object::new());
+        let global =
+            rt::new_at(rt::operator_new(size_of::<Global<Object>>()) as *mut Global<Object>, Global::<Object>::new());
         ConstructJSObject(isolate, global);
-        v8_TestWithIsolate::InvokeMajorGC(
-            this as *mut v8_TestWithIsolate,
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
         );
-        PersistentBase_Object::SetWeak(global as *mut PersistentBase_Object);
-        rt::local!(global2, Global_Object);
-        Global_Object::ctor(global2, global);
+        PersistentBase::<Object>::SetWeak(global as *mut PersistentBase<Object>);
+        rt::local!(global2, Global<Object>);
+        Global::<Object>::ctor(global2, global);
         let _global2 = rt::guard(global2);
         if !global.is_null() {
-            Global_Object::dtor(global);
+            Global::<Object>::dtor(global);
             rt::operator_delete(global as *mut rt::c_void);
         }
-        v8_TestWithIsolate::InvokeMajorGC(
-            this as *mut v8_TestWithIsolate,
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
         );
     }
@@ -4030,7 +4219,7 @@ pub unsafe fn start_GlobalHandlesTest_MoveWeakGlobal_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8ef4);
-        string::ctor_0(t_1.p(), c"GlobalHandlesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"GlobalHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MoveWeakGlobal".as_ptr(),
@@ -4043,7 +4232,7 @@ pub unsafe fn start_GlobalHandlesTest_MoveWeakGlobal_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4052,16 +4241,20 @@ pub unsafe fn start_GlobalHandlesTest_MoveWeakGlobal_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_GlobalHandlesTest(),
-            SuiteApiResolver_GlobalHandlesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<GlobalHandlesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
                 616,
             ),
-            SuiteApiResolver_GlobalHandlesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<GlobalHandlesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
                 616,
             ),
             unique_ptr_8ef4::release({
-                *t_4.p() = make_unique_9846();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<GlobalHandlesTest_MoveWeakGlobal_Test>>(TestFactoryImpl::<
+                        GlobalHandlesTest_MoveWeakGlobal_Test,
+                    >::internal_new_5d70e(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4121,58 +4314,76 @@ impl GlobalHandlesTest_TotalSizeRegularNode_Test {
         let _scope = rt::scoped(HandleScope::new(isolate));
         // This is not necessarily zero, if the implementation of tests uses global
         // handles.
-        let initial_total = GlobalHandles::TotalSize(crate::src::execution::isolate::Isolate::global_handles(
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-        ));
-        let initial_used = GlobalHandles::UsedSize(crate::src::execution::isolate::Isolate::global_handles(
-            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-        ));
-        let global: *mut Global_Object =
-            rt::new_at(rt::operator_new(size_of::<Global_Object>()) as *mut Global_Object, Global_Object::new());
+        let initial_total =
+            GlobalHandles::TotalSize(crate::src::execution::isolate::Isolate::global_handles(WithIsolateScopeMixin::<
+                WithIsolateMixin_TestWithPlatform,
+            >::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )));
+        let initial_used =
+            GlobalHandles::UsedSize(crate::src::execution::isolate::Isolate::global_handles(WithIsolateScopeMixin::<
+                WithIsolateMixin_TestWithPlatform,
+            >::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            )));
+        let global =
+            rt::new_at(rt::operator_new(size_of::<Global<Object>>()) as *mut Global<Object>, Global::<Object>::new());
         let _cmp = CmpEQImpl_usize_usize(
-            GlobalHandles::TotalSize(crate::src::execution::isolate::Isolate::global_handles(
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            )),
+            GlobalHandles::TotalSize(crate::src::execution::isolate::Isolate::global_handles(WithIsolateScopeMixin::<
+                WithIsolateMixin_TestWithPlatform,
+            >::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ))),
             initial_total,
         );
         rt::check!(_cmp, V8_Fatal, c"i_isolate()->global_handles()->TotalSize() == initial_total");
         let _cmp = CmpEQImpl_usize_usize(
-            GlobalHandles::UsedSize(crate::src::execution::isolate::Isolate::global_handles(
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            )),
+            GlobalHandles::UsedSize(crate::src::execution::isolate::Isolate::global_handles(WithIsolateScopeMixin::<
+                WithIsolateMixin_TestWithPlatform,
+            >::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ))),
             initial_used,
         );
         rt::check!(_cmp, V8_Fatal, c"i_isolate()->global_handles()->UsedSize() == initial_used");
         ConstructJSObject(isolate, global);
         let _cmp = CmpGEImpl_usize_usize(
-            GlobalHandles::TotalSize(crate::src::execution::isolate::Isolate::global_handles(
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            )),
+            GlobalHandles::TotalSize(crate::src::execution::isolate::Isolate::global_handles(WithIsolateScopeMixin::<
+                WithIsolateMixin_TestWithPlatform,
+            >::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ))),
             initial_total,
         );
         rt::check!(_cmp, V8_Fatal, c"i_isolate()->global_handles()->TotalSize() >= initial_total");
         let _cmp = CmpGTImpl_usize_usize(
-            GlobalHandles::UsedSize(crate::src::execution::isolate::Isolate::global_handles(
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            )),
+            GlobalHandles::UsedSize(crate::src::execution::isolate::Isolate::global_handles(WithIsolateScopeMixin::<
+                WithIsolateMixin_TestWithPlatform,
+            >::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ))),
             initial_used,
         );
         rt::check!(_cmp, V8_Fatal, c"i_isolate()->global_handles()->UsedSize() > initial_used");
         if !global.is_null() {
-            Global_Object::dtor(global);
+            Global::<Object>::dtor(global);
             rt::operator_delete(global as *mut rt::c_void);
         }
         let _cmp = CmpGEImpl_usize_usize(
-            GlobalHandles::TotalSize(crate::src::execution::isolate::Isolate::global_handles(
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            )),
+            GlobalHandles::TotalSize(crate::src::execution::isolate::Isolate::global_handles(WithIsolateScopeMixin::<
+                WithIsolateMixin_TestWithPlatform,
+            >::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ))),
             initial_total,
         );
         rt::check!(_cmp, V8_Fatal, c"i_isolate()->global_handles()->TotalSize() >= initial_total");
         let _cmp = CmpEQImpl_usize_usize(
-            GlobalHandles::UsedSize(crate::src::execution::isolate::Isolate::global_handles(
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
-            )),
+            GlobalHandles::UsedSize(crate::src::execution::isolate::Isolate::global_handles(WithIsolateScopeMixin::<
+                WithIsolateMixin_TestWithPlatform,
+            >::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ))),
             initial_used,
         );
         rt::check!(_cmp, V8_Fatal, c"i_isolate()->global_handles()->UsedSize() == initial_used");
@@ -4187,7 +4398,7 @@ pub unsafe fn start_GlobalHandlesTest_TotalSizeRegularNode_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_6d95_a6d95);
-        string::ctor_0(t_1.p(), c"GlobalHandlesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"GlobalHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TotalSizeRegularNode".as_ptr(),
@@ -4200,7 +4411,7 @@ pub unsafe fn start_GlobalHandlesTest_TotalSizeRegularNode_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4209,16 +4420,18 @@ pub unsafe fn start_GlobalHandlesTest_TotalSizeRegularNode_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_GlobalHandlesTest(),
-            SuiteApiResolver_GlobalHandlesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<GlobalHandlesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
                 629,
             ),
-            SuiteApiResolver_GlobalHandlesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<GlobalHandlesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
                 629,
             ),
             __Cr_unique_ptr_6d95_a6d95::release({
-                *t_4.p() = make_unique_b8f7();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<GlobalHandlesTest_TotalSizeRegularNode_Test>>(
+                    TestFactoryImpl::<GlobalHandlesTest_TotalSizeRegularNode_Test>::internal_new_574d5(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4277,30 +4490,41 @@ impl GlobalHandlesTest_TotalSizeTracedNode_Test {
         rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
             no_stack_scanning,
-            crate::src::execution::isolate::Isolate::heap(v8_TestWithIsolate::i_isolate(
-                this as *const v8_TestWithIsolate,
-            )),
+            crate::src::execution::isolate::Isolate::heap(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
+            ),
         );
         let _no_stack_scanning = rt::guard(no_stack_scanning);
         rt::local!(manual_gc, ManualGCScope);
-        ManualGCScope::ctor(manual_gc, v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        ManualGCScope::ctor(
+            manual_gc,
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
+        );
         let _manual_gc = rt::guard(manual_gc);
         let isolate = WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform);
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let handle: *mut TracedReference_Object = rt::new_at(
-            rt::operator_new(size_of::<TracedReference_Object>()) as *mut TracedReference_Object,
-            TracedReference_Object::new(),
+        let handle = rt::new_at(
+            rt::operator_new(size_of::<TracedReference<Object>>()) as *mut TracedReference<Object>,
+            TracedReference::<Object>::new(),
         );
         let _cmp = CmpEQImpl_usize_i32(
             TracedHandles::total_size_bytes(crate::src::execution::isolate::Isolate::traced_handles(
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
             )),
             0,
         );
         rt::check!(_cmp, V8_Fatal, c"i_isolate()->traced_handles()->total_size_bytes() == 0");
         let _cmp = CmpEQImpl_usize_i32(
             TracedHandles::used_size_bytes(crate::src::execution::isolate::Isolate::traced_handles(
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
             )),
             0,
         );
@@ -4308,14 +4532,18 @@ impl GlobalHandlesTest_TotalSizeTracedNode_Test {
         ConstructJSObject_TracedReference_Object_ptr(isolate, handle);
         let _cmp = CmpGTImpl_usize_i32(
             TracedHandles::total_size_bytes(crate::src::execution::isolate::Isolate::traced_handles(
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
             )),
             0,
         );
         rt::check!(_cmp, V8_Fatal, c"i_isolate()->traced_handles()->total_size_bytes() > 0");
         let _cmp = CmpGTImpl_usize_i32(
             TracedHandles::used_size_bytes(crate::src::execution::isolate::Isolate::traced_handles(
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
             )),
             0,
         );
@@ -4323,20 +4551,24 @@ impl GlobalHandlesTest_TotalSizeTracedNode_Test {
         if !handle.is_null() {
             rt::operator_delete(handle as *mut rt::c_void);
         }
-        v8_TestWithIsolate::InvokeMajorGC(
-            this as *mut v8_TestWithIsolate,
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
             std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
         );
         let _cmp = CmpGTImpl_usize_i32(
             TracedHandles::total_size_bytes(crate::src::execution::isolate::Isolate::traced_handles(
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
             )),
             0,
         );
         rt::check!(_cmp, V8_Fatal, c"i_isolate()->traced_handles()->total_size_bytes() > 0");
         let _cmp = CmpEQImpl_usize_i32(
             TracedHandles::used_size_bytes(crate::src::execution::isolate::Isolate::traced_handles(
-                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                ),
             )),
             0,
         );
@@ -4352,7 +4584,7 @@ pub unsafe fn start_GlobalHandlesTest_TotalSizeTracedNode_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ba6c);
-        string::ctor_0(t_1.p(), c"GlobalHandlesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"GlobalHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TotalSizeTracedNode".as_ptr(),
@@ -4365,7 +4597,7 @@ pub unsafe fn start_GlobalHandlesTest_TotalSizeTracedNode_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4374,16 +4606,18 @@ pub unsafe fn start_GlobalHandlesTest_TotalSizeTracedNode_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_GlobalHandlesTest(),
-            SuiteApiResolver_GlobalHandlesTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<GlobalHandlesTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
                 649,
             ),
-            SuiteApiResolver_GlobalHandlesTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<GlobalHandlesTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/global-handles-unittest.cc".as_ptr(),
                 649,
             ),
             unique_ptr_ba6c::release({
-                *t_4.p() = make_unique_559e();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<GlobalHandlesTest_TotalSizeTracedNode_Test>>(
+                    TestFactoryImpl::<GlobalHandlesTest_TotalSizeTracedNode_Test>::internal_new_bfeb9(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

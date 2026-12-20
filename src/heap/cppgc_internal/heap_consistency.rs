@@ -11,19 +11,19 @@ use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 impl DisallowGarbageCollectionScope {
     // static
     pub unsafe fn IsGarbageCollectionAllowed(heap_handle: *mut HeapHandle) -> bool {
-        let heap_base: *mut HeapBase = HeapBase::internal_From_HeapHandle_ref_39c7f(heap_handle);
+        let heap_base = HeapBase::internal_From_HeapHandle_ref_39c7f(heap_handle);
         !HeapBase::IsGCForbidden(heap_base)
     }
 
     // static
     pub unsafe fn Enter(heap_handle: *mut HeapHandle) {
-        let heap_base: *mut HeapBase = HeapBase::internal_From_HeapHandle_ref_39c7f(heap_handle);
+        let heap_base = HeapBase::internal_From_HeapHandle_ref_39c7f(heap_handle);
         HeapBase::EnterDisallowGCScope(heap_base);
     }
 
     // static
     pub unsafe fn Leave(heap_handle: *mut HeapHandle) {
-        let heap_base: *mut HeapBase = HeapBase::internal_From_HeapHandle_ref_39c7f(heap_handle);
+        let heap_base = HeapBase::internal_From_HeapHandle_ref_39c7f(heap_handle);
         HeapBase::LeaveDisallowGCScope(heap_base);
     }
 
@@ -38,13 +38,13 @@ impl DisallowGarbageCollectionScope {
 impl NoGarbageCollectionScope {
     // static
     pub unsafe fn Enter(heap_handle: *mut HeapHandle) {
-        let heap_base: *mut HeapBase = HeapBase::internal_From_HeapHandle_ref_39c7f(heap_handle);
+        let heap_base = HeapBase::internal_From_HeapHandle_ref_39c7f(heap_handle);
         HeapBase::EnterNoGCScope(heap_base);
     }
 
     // static
     pub unsafe fn Leave(heap_handle: *mut HeapHandle) {
-        let heap_base: *mut HeapBase = HeapBase::internal_From_HeapHandle_ref_39c7f(heap_handle);
+        let heap_base = HeapBase::internal_From_HeapHandle_ref_39c7f(heap_handle);
         HeapBase::LeaveNoGCScope(heap_base);
     }
 

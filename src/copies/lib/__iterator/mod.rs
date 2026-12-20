@@ -1,9 +1,10 @@
 pub mod access;
+pub mod advance;
 pub mod back_insert_iterator;
-pub mod iter_move;
-pub mod move_iterator;
+pub mod distance;
+pub mod erase_if_container;
+pub mod next;
 pub mod ostreambuf_iterator;
-pub mod prev;
 pub mod reverse_access;
 pub mod reverse_iterator;
 pub mod size;

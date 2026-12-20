@@ -7,22 +7,16 @@
 
 use crate::src::base::atomicops::SeqCst_MemoryFence;
 use crate::src::base::build_config::kPageSizeBits;
-use crate::src::base::logging::V8_Fatal;
+use crate::src::base::flags::Flags;
+use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_5d25d, base_CmpEQImpl_T_T_424_ff5e1};
 use crate::src::common::globals::kContiguousReadOnlySpaceMask;
-use crate::src::common::ptr_compr::{TrustedSpaceCompressionScheme, V8HeapCompressionScheme};
-use crate::src::copies::base::flags::{
-    Flags_Flag_usize, op_and_Flags_Flag_usize_ref_Flag, op_and_Flags_Flag_usize_ref_Flags_Flag_usize_ref,
-    op_or_Flags_Flag_usize_ref_Flag,
-};
-use crate::src::copies::base::logging::{CmpEQImpl_BasePage_ptr_BasePage_ptr, CmpEQImpl_MemoryChunk_ptr_MemoryChunk_ptr};
+use crate::src::common::ptr_compr::{MainCage, TrustedCage, V8HeapCompressionSchemeImpl};
+use crate::src::copies::base::flags::{op_and, op_and_Flags_Flag_usize_ref};
 use crate::src::execution::isolate::Isolate;
 use crate::src::heap::base_page::BasePage;
 use crate::src::heap::memory_chunk_constants::MemoryChunkConstants;
 use crate::src::init::isolate_group::{IsolateGroup, IsolateGroup_BasePageTableEntry};
-use crate::src::objects::tagged::{
-    Tagged_EphemeronHashTable, Tagged_FreeSpace, Tagged_HeapObject, Tagged_InstructionStream, Tagged_String_,
-    Tagged_TrustedObject,
-};
+use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
 use crate::src::utils::allocation::VirtualMemoryCage;
 use rt::offset_of;
 
@@ -32,8 +26,8 @@ impl MemoryChunk {
         let metadata_pointer_table = IsolateGroup::metadata_pointer_table(IsolateGroup::current());
         let metadata_entry = *metadata_pointer_table
             .add((*this).metadata_index_ as usize & MemoryChunkConstants::kMetadataPointerTableSizeMask);
-        let metadata: *mut BasePage = metadata_entry.metadata();
-        let _cmp = CmpEQImpl_MemoryChunk_ptr_MemoryChunk_ptr(BasePage::Chunk(metadata), this);
+        let metadata = metadata_entry.metadata();
+        let _cmp = base_CmpEQImpl_T_T_424_5d25d::<Self>(BasePage::Chunk(metadata), this);
         rt::check!(_cmp, V8_Fatal, c"metadata->Chunk() == this");
         metadata
     }
@@ -43,8 +37,8 @@ impl MemoryChunk {
         let metadata_entry = *metadata_pointer_table
             .add((*this).metadata_index_ as usize & MemoryChunkConstants::kMetadataPointerTableSizeMask);
         metadata_entry.CheckIfMetadataAccessibleFromIsolate(isolate);
-        let metadata: *mut BasePage = metadata_entry.metadata();
-        let _cmp = CmpEQImpl_MemoryChunk_ptr_MemoryChunk_ptr(BasePage::Chunk(metadata), this);
+        let metadata = metadata_entry.metadata();
+        let _cmp = base_CmpEQImpl_T_T_424_5d25d::<Self>(BasePage::Chunk(metadata), this);
         rt::check!(_cmp, V8_Fatal, c"metadata->Chunk() == this");
         metadata
     }
@@ -79,11 +73,11 @@ impl MemoryChunk {
     pub unsafe fn InReadOnlySpace(this: *const Self) -> bool {
         // This is needed because TSAN does not process the memory fence
         // emitted after page initialization.
-        let ro_via_address: bool = (this as usize & kContiguousReadOnlySpaceMask) == 0;
+        let ro_via_address = (this as usize & kContiguousReadOnlySpaceMask) == 0;
         ro_via_address
     }
 
-    pub unsafe fn ctor(this: *mut Self, flags: Flags_Flag_usize, metadata: *mut BasePage) {
+    pub unsafe fn ctor(this: *mut Self, flags: Flags<MemoryChunk_Flag, usize>, metadata: *mut BasePage) {
         (*this).untrusted_main_thread_flags_ = flags;
         let metadata_index = Self::MetadataTableIndex(Self::address(this));
         let metadata_pointer_table = Self::MetadataTableAddress();
@@ -99,12 +93,11 @@ impl MemoryChunk {
     pub unsafe fn ClearMetadataPointer(metadata: *mut BasePage) {
         let metadata_index = Self::MetadataTableIndex(BasePage::ChunkAddress(metadata));
         let metadata_pointer_table = Self::MetadataTableAddress();
-        let chunk_metadata: *mut IsolateGroup_BasePageTableEntry =
-            metadata_pointer_table.offset(metadata_index as isize);
+        let chunk_metadata = metadata_pointer_table.offset(metadata_index as isize);
         if (*chunk_metadata).metadata().is_null() {
             return;
         }
-        let _cmp = CmpEQImpl_BasePage_ptr_BasePage_ptr((*chunk_metadata).metadata(), metadata);
+        let _cmp = base_CmpEQImpl_T_T_424_ff5e1::<BasePage>((*chunk_metadata).metadata(), metadata);
         rt::check!(_cmp, V8_Fatal, c"chunk_metadata.metadata() == metadata");
         IsolateGroup_BasePageTableEntry::SetMetadata(
             metadata_pointer_table.offset(metadata_index as isize),
@@ -115,24 +108,25 @@ impl MemoryChunk {
 
     // static
     pub unsafe fn MetadataTableIndex(chunk_address: usize) -> u32 {
-        let index: u32 =
-            if V8HeapCompressionScheme::GetPtrComprCageBaseAddress(chunk_address) == V8HeapCompressionScheme::base() {
-                let offset = V8HeapCompressionScheme::CompressAny(chunk_address);
-                (MemoryChunkConstants::kMainCageMetadataOffset as u32)
-                    .wrapping_add(offset.wrapping_shr(kPageSizeBits as u32))
-            } else if VirtualMemoryCage::region(IsolateGroup::GetTrustedPtrComprCage(IsolateGroup::current()))
-                .contains(chunk_address)
-            {
-                let offset = TrustedSpaceCompressionScheme::CompressAny(chunk_address);
-                (MemoryChunkConstants::kTrustedSpaceMetadataOffset as u32)
-                    .wrapping_add(offset.wrapping_shr(kPageSizeBits as u32))
-            } else {
-                let code_range = IsolateGroup::GetCodeRange(IsolateGroup::current());
-                let offset =
-                    chunk_address.wrapping_sub(VirtualMemoryCage::base(code_range as *const VirtualMemoryCage)) as u32;
-                (MemoryChunkConstants::kCodeRangeMetadataOffset as u32)
-                    .wrapping_add(offset.wrapping_shr(kPageSizeBits as u32))
-            };
+        let index: u32 = if V8HeapCompressionSchemeImpl::<MainCage>::GetPtrComprCageBaseAddress(chunk_address)
+            == V8HeapCompressionSchemeImpl::<MainCage>::internal_base_690a9()
+        {
+            let offset = V8HeapCompressionSchemeImpl::<MainCage>::CompressAny(chunk_address);
+            (MemoryChunkConstants::kMainCageMetadataOffset as u32)
+                .wrapping_add(offset.wrapping_shr(kPageSizeBits as u32))
+        } else if VirtualMemoryCage::region(IsolateGroup::GetTrustedPtrComprCage(IsolateGroup::current()))
+            .contains(chunk_address)
+        {
+            let offset = V8HeapCompressionSchemeImpl::<TrustedCage>::CompressAny(chunk_address);
+            (MemoryChunkConstants::kTrustedSpaceMetadataOffset as u32)
+                .wrapping_add(offset.wrapping_shr(kPageSizeBits as u32))
+        } else {
+            let code_range = IsolateGroup::GetCodeRange(IsolateGroup::current());
+            let offset =
+                chunk_address.wrapping_sub(VirtualMemoryCage::base(code_range as *const VirtualMemoryCage)) as u32;
+            (MemoryChunkConstants::kCodeRangeMetadataOffset as u32)
+                .wrapping_add(offset.wrapping_shr(kPageSizeBits as u32))
+        };
         index
     }
 
@@ -159,7 +153,7 @@ pub struct MemoryChunk {
     // For the purpose of the V8 sandbox these flags can generally not be trusted.
     // Only when the chunk is known to live in trusted space the flags are assumed
     // to be safe from modification.
-    pub untrusted_main_thread_flags_: Flags_Flag_usize,
+    pub untrusted_main_thread_flags_: Flags<MemoryChunk_Flag, usize>,
     pub metadata_index_: u32,
 }
 
@@ -184,27 +178,39 @@ impl MemoryChunk {
     pub const EVACUATION_CANDIDATE: MemoryChunk_Flag = 1 << 8;
     pub const NEW_SPACE_BELOW_AGE_MARK: MemoryChunk_Flag = 1 << 9;
 
-    pub const kAllFlagsMask: Flags_Flag_usize = Flags_Flag_usize { mask_: usize::MAX };
+    pub const kAllFlagsMask: Flags<MemoryChunk_Flag, usize> =
+        Flags::<MemoryChunk_Flag, usize> { mask_: usize::MAX, _of: std::marker::PhantomData };
 
-    pub const kPointersToHereAreInterestingMask: Flags_Flag_usize =
-        Flags_Flag_usize { mask_: Self::POINTERS_TO_HERE_ARE_INTERESTING };
+    pub const kPointersToHereAreInterestingMask: Flags<MemoryChunk_Flag, usize> = Flags::<MemoryChunk_Flag, usize> {
+        mask_: Self::POINTERS_TO_HERE_ARE_INTERESTING,
+        _of: std::marker::PhantomData,
+    };
 
-    pub const kPointersFromHereAreInterestingMask: Flags_Flag_usize =
-        Flags_Flag_usize { mask_: Self::POINTERS_FROM_HERE_ARE_INTERESTING };
+    pub const kPointersFromHereAreInterestingMask: Flags<MemoryChunk_Flag, usize> = Flags::<MemoryChunk_Flag, usize> {
+        mask_: Self::POINTERS_FROM_HERE_ARE_INTERESTING,
+        _of: std::marker::PhantomData,
+    };
 
-    pub const kEvacuationCandidateMask: Flags_Flag_usize = Flags_Flag_usize { mask_: Self::EVACUATION_CANDIDATE };
+    pub const kEvacuationCandidateMask: Flags<MemoryChunk_Flag, usize> =
+        Flags::<MemoryChunk_Flag, usize> { mask_: Self::EVACUATION_CANDIDATE, _of: std::marker::PhantomData };
 
-    pub const kIsInYoungGenerationMask: Flags_Flag_usize = Flags_Flag_usize { mask_: 24 };
+    pub const kIsInYoungGenerationMask: Flags<MemoryChunk_Flag, usize> =
+        Flags::<MemoryChunk_Flag, usize> { mask_: 24, _of: std::marker::PhantomData };
 
-    pub const kIsLargePageMask: Flags_Flag_usize = Flags_Flag_usize { mask_: Self::LARGE_PAGE };
+    pub const kIsLargePageMask: Flags<MemoryChunk_Flag, usize> =
+        Flags::<MemoryChunk_Flag, usize> { mask_: Self::LARGE_PAGE, _of: std::marker::PhantomData };
 
-    pub const kInSharedHeap: Flags_Flag_usize = Flags_Flag_usize { mask_: Self::IN_WRITABLE_SHARED_SPACE };
+    pub const kInSharedHeap: Flags<MemoryChunk_Flag, usize> =
+        Flags::<MemoryChunk_Flag, usize> { mask_: Self::IN_WRITABLE_SHARED_SPACE, _of: std::marker::PhantomData };
 
-    pub const kIncrementalMarking: Flags_Flag_usize = Flags_Flag_usize { mask_: Self::INCREMENTAL_MARKING };
+    pub const kIncrementalMarking: Flags<MemoryChunk_Flag, usize> =
+        Flags::<MemoryChunk_Flag, usize> { mask_: Self::INCREMENTAL_MARKING, _of: std::marker::PhantomData };
 
-    pub const kSkipEvacuationSlotsRecordingMask: Flags_Flag_usize = Flags_Flag_usize { mask_: 280 };
+    pub const kSkipEvacuationSlotsRecordingMask: Flags<MemoryChunk_Flag, usize> =
+        Flags::<MemoryChunk_Flag, usize> { mask_: 280, _of: std::marker::PhantomData };
 
-    pub const kIsBlackAllocatedOrWriteableSharedMask: Flags_Flag_usize = Flags_Flag_usize { mask_: 65 };
+    pub const kIsBlackAllocatedOrWriteableSharedMask: Flags<MemoryChunk_Flag, usize> =
+        Flags::<MemoryChunk_Flag, usize> { mask_: 65, _of: std::marker::PhantomData };
 
     #[inline]
     pub unsafe fn BaseAddress(a: usize) -> usize {
@@ -236,33 +242,15 @@ impl MemoryChunk {
     pub unsafe fn FromAddress(addr: usize) -> *mut Self { Self::BaseAddress(addr) as *mut Self }
 
     #[inline(always)]
-    pub unsafe fn FromHeapObject_EphemeronHashTable(object: Tagged_EphemeronHashTable) -> *mut Self {
-        Self::FromAddress(object.base.base.ptr())
-    }
-
-    #[inline(always)]
-    pub unsafe fn FromHeapObject_FreeSpace(object: Tagged_FreeSpace) -> *mut Self {
+    pub unsafe fn FromHeapObject<HeapObject: Copy>(
+        object: internal_Tagged_c3d49<HeapObject, Tagged_HeapObject>,
+    ) -> *mut Self {
         Self::FromAddress(object.base.base.ptr())
     }
 
     #[inline(always)]
     pub unsafe fn FromHeapObject_HeapObject(object: Tagged_HeapObject) -> *mut Self {
         Self::FromAddress(object.base.ptr())
-    }
-
-    #[inline(always)]
-    pub unsafe fn FromHeapObject_InstructionStream(object: Tagged_InstructionStream) -> *mut Self {
-        Self::FromAddress(object.base.base.ptr())
-    }
-
-    #[inline(always)]
-    pub unsafe fn FromHeapObject_String_(object: Tagged_String_) -> *mut Self {
-        Self::FromAddress(object.base.base.ptr())
-    }
-
-    #[inline(always)]
-    pub unsafe fn FromHeapObject_TrustedObject(object: Tagged_TrustedObject) -> *mut Self {
-        Self::FromAddress(object.base.base.ptr())
     }
 
     #[inline(always)]
@@ -281,9 +269,7 @@ impl MemoryChunk {
 
     #[inline(always)]
     pub unsafe fn IsBlackAllocatedOrWritableShared(self) -> bool {
-        op_and_Flags_Flag_usize_ref_Flags_Flag_usize_ref(self.GetFlags(), Self::kIsBlackAllocatedOrWriteableSharedMask)
-            .to_usize()
-            != 0
+        op_and_Flags_Flag_usize_ref(self.GetFlags(), Self::kIsBlackAllocatedOrWriteableSharedMask).to_usize() != 0
     }
 
     #[inline(always)]
@@ -291,21 +277,19 @@ impl MemoryChunk {
 
     #[inline(always)]
     pub unsafe fn InYoungGeneration(self) -> bool {
-        let kYoungGenerationMask: usize = Self::FROM_PAGE | Self::TO_PAGE;
+        let kYoungGenerationMask = Self::FROM_PAGE | Self::TO_PAGE;
         (self.GetFlags().to_usize() & kYoungGenerationMask) != 0
     }
 
     #[inline(always)]
     pub unsafe fn IsYoungOrSharedChunk(self) -> bool {
-        let kYoungOrSharedChunkMask: usize = Self::FROM_PAGE | Self::TO_PAGE | Self::IN_WRITABLE_SHARED_SPACE;
+        let kYoungOrSharedChunkMask = Self::FROM_PAGE | Self::TO_PAGE | Self::IN_WRITABLE_SHARED_SPACE;
         (self.GetFlags().to_usize() & kYoungOrSharedChunkMask) != 0
     }
 
     #[inline]
     pub unsafe fn ShouldSkipEvacuationSlotRecording(self) -> bool {
-        op_and_Flags_Flag_usize_ref_Flags_Flag_usize_ref(self.GetFlags(), Self::kSkipEvacuationSlotsRecordingMask)
-            .to_usize()
-            != 0
+        op_and_Flags_Flag_usize_ref(self.GetFlags(), Self::kSkipEvacuationSlotsRecordingMask).to_usize() != 0
     }
 
     #[inline]
@@ -367,21 +351,23 @@ impl MemoryChunk {
     }
 
     #[inline(always)]
-    pub unsafe fn GetFlags(self) -> Flags_Flag_usize { self.untrusted_main_thread_flags_ }
+    pub unsafe fn GetFlags(self) -> Flags<MemoryChunk_Flag, usize> { self.untrusted_main_thread_flags_ }
 
     #[inline(always)]
     pub unsafe fn IsFlagSet(this: *const Self, flag: MemoryChunk_Flag) -> bool {
-        op_and_Flags_Flag_usize_ref_Flag((*this).untrusted_main_thread_flags_, flag).to_usize() != 0
+        op_and((*this).untrusted_main_thread_flags_, flag).to_usize() != 0
     }
 }
 
 #[inline]
-pub unsafe fn op_or(lhs: MemoryChunk_Flag, rhs: MemoryChunk_Flag) -> Flags_Flag_usize {
-    op_or_Flags_Flag_usize_ref_Flag(Flags_Flag_usize::new_Flag(lhs), rhs)
+pub unsafe fn op_or(lhs: MemoryChunk_Flag, rhs: MemoryChunk_Flag) -> Flags<MemoryChunk_Flag, usize> {
+    crate::src::copies::base::flags::op_or(Flags::<MemoryChunk_Flag, usize>::base_new_T_a7beb(lhs), rhs)
 }
 
 #[inline]
-pub unsafe fn op_not(val: MemoryChunk_Flag) -> Flags_Flag_usize { Flags_Flag_usize::new_Flag(val).op_not() }
+pub unsafe fn op_not(val: MemoryChunk_Flag) -> Flags<MemoryChunk_Flag, usize> {
+    Flags::<MemoryChunk_Flag, usize>::base_new_T_a7beb(val).base_op_not_const_9e93c()
+}
 
 // Define special hash function for chunk pointers, to be used with std data
 // structures, e.g.

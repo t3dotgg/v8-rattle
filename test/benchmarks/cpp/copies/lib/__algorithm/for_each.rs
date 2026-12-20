@@ -10,55 +10,47 @@
 // From third_party/libc++/src/include/__algorithm/for_each.h
 
 use crate::lib::__functional::identity::__identity;
-use crate::src::copies::lib::__iterator::wrap_iter::{
-    __wrap_iter_i32_ptr, __wrap_iter_isize_ptr, op_eq___wrap_iter_i32_ptr_ref,
-};
-use crate::src::copies::lib::__type_traits::invoke::__Cr___invoke___identity_ref_i32_ref___identity_ref_i32_ref_88_ec429;
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter};
+use crate::lib::__type_traits::invoke::__invoke___identity_ref;
 use crate::test_::benchmarks::cpp::copies::lib::__type_traits::invoke::{
-    __invoke_Lambda_ref_i32_ref, __invoke_Lambda_ref_isize_ref, __invoke___identity_ref_isize_ref,
+    __invoke_Lambda_ref_i32_ref, __invoke_Lambda_ref_isize_ref,
 };
-use crate::test_::common::copies::lib::__iterator::wrap_iter::op_eq;
-use crate::third_party::google_benchmark_chrome::src::src::benchmark_register::{
-    AddNegatedPowers_i32_Lambda, AddNegatedPowers_isize_Lambda,
-};
+use crate::third_party::google_benchmark_chrome::src::src::benchmark_register::AddNegatedPowers_Lambda;
 
 #[inline]
 pub unsafe fn __for_each_ce43(
-    mut __first: __wrap_iter_i32_ptr,
-    __last: __wrap_iter_i32_ptr,
-    __func: *mut AddNegatedPowers_i32_Lambda,
+    mut __first: __wrap_iter<*mut i32>,
+    __last: __wrap_iter<*mut i32>,
+    __func: *mut AddNegatedPowers_Lambda<i32>,
     __proj: *mut __identity,
-) -> __wrap_iter_i32_ptr {
-    while !op_eq___wrap_iter_i32_ptr_ref(__first, __last) {
-        __invoke_Lambda_ref_i32_ref(
-            __func,
-            __Cr___invoke___identity_ref_i32_ref___identity_ref_i32_ref_88_ec429(*__proj, __first.op_deref()),
-        );
-        __wrap_iter_i32_ptr::op_inc(&raw mut __first);
+) -> __wrap_iter<*mut i32> {
+    while !__Cr_op_eq_T_T_bc68b::<i32>(__first, __last) {
+        __invoke_Lambda_ref_i32_ref(__func, __invoke___identity_ref::<*mut i32>(*__proj, __first.op_deref()));
+        __wrap_iter::<*mut i32>::__Cr_op_inc_0be8d(&raw mut __first);
     }
     __first
 }
 
 #[inline]
 pub unsafe fn __for_each_b3e5(
-    mut __first: __wrap_iter_isize_ptr,
-    __last: __wrap_iter_isize_ptr,
-    __func: *mut AddNegatedPowers_isize_Lambda,
+    mut __first: __wrap_iter<*mut isize>,
+    __last: __wrap_iter<*mut isize>,
+    __func: *mut AddNegatedPowers_Lambda<isize>,
     __proj: *mut __identity,
-) -> __wrap_iter_isize_ptr {
-    while !op_eq(__first, __last) {
-        __invoke_Lambda_ref_isize_ref(__func, __invoke___identity_ref_isize_ref(*__proj, __first.op_deref()));
-        __wrap_iter_isize_ptr::op_inc(&raw mut __first);
+) -> __wrap_iter<*mut isize> {
+    while !__Cr_op_eq_T_T_bc68b::<isize>(__first, __last) {
+        __invoke_Lambda_ref_isize_ref(__func, __invoke___identity_ref::<*mut isize>(*__proj, __first.op_deref()));
+        __wrap_iter::<*mut isize>::__Cr_op_inc_0be8d(&raw mut __first);
     }
     __first
 }
 
 #[inline]
 pub unsafe fn for_each___wrap_iter_i32_ptr_Lambda(
-    __first: __wrap_iter_i32_ptr,
-    __last: __wrap_iter_i32_ptr,
-    mut __f: AddNegatedPowers_i32_Lambda,
-) -> AddNegatedPowers_i32_Lambda {
+    __first: __wrap_iter<*mut i32>,
+    __last: __wrap_iter<*mut i32>,
+    mut __f: AddNegatedPowers_Lambda<i32>,
+) -> AddNegatedPowers_Lambda<i32> {
     let mut proj = rt::room!(__identity);
     __for_each_ce43(__first, __last, &raw mut __f, &raw mut proj);
     __f
@@ -66,10 +58,10 @@ pub unsafe fn for_each___wrap_iter_i32_ptr_Lambda(
 
 #[inline]
 pub unsafe fn for_each___wrap_iter_isize_ptr_Lambda(
-    __first: __wrap_iter_isize_ptr,
-    __last: __wrap_iter_isize_ptr,
-    mut __f: AddNegatedPowers_isize_Lambda,
-) -> AddNegatedPowers_isize_Lambda {
+    __first: __wrap_iter<*mut isize>,
+    __last: __wrap_iter<*mut isize>,
+    mut __f: AddNegatedPowers_Lambda<isize>,
+) -> AddNegatedPowers_Lambda<isize> {
     let mut proj = rt::room!(__identity);
     __for_each_b3e5(__first, __last, &raw mut __f, &raw mut proj);
     __f

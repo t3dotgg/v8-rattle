@@ -6,10 +6,7 @@
 
 use crate::include::v8_container::Array;
 use crate::include::v8_context::{Context, Context_Scope, ExtensionConfiguration};
-use crate::include::v8_local_handle::{
-    Local_Context, Local_Value, MaybeLocal_ObjectTemplate, MaybeLocal_Value, v8_Local_Script_c65f6,
-    v8_MaybeLocal_Script_d6e5f,
-};
+use crate::include::v8_local_handle::{Local, MaybeLocal};
 use crate::include::v8_message::ScriptOrigin;
 use crate::include::v8_microtask_queue::MicrotaskQueue;
 use crate::include::v8_primitive::{Number, String_};
@@ -17,16 +14,15 @@ use crate::include::v8_script::Script;
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::include::v8_template::ObjectTemplate;
+use crate::include::v8_value::Value;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_0bd8, unique_ptr_eda8};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    make_unique_4179, make_unique_80ce, unique_ptr_0bd8, unique_ptr_eda8,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    internal_GetTypeId_TestWithIsolate_417_8eb79, internal_SuiteApiResolver_TestWithIsolate_cab0e,
-};
-use crate::test_::unittests::test_utils::v8_TestWithIsolate;
+use crate::lib::string_view::basic_string_view;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::internal_GetTypeId_TestWithIsolate_417_8eb79;
+use crate::test_::unittests::test_utils::{WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -36,14 +32,14 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ContextTest_HasTemplateLiteralObjectBasic_Test {
-    pub base: v8_TestWithIsolate,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
 }
 
 #[repr(C)]
@@ -79,17 +75,21 @@ pub static ContextTest_HasTemplateLiteralObjectBasic_Test_VTABLE: rt::Const<(
 impl ContextTest_HasTemplateLiteralObjectBasic_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const ContextTest_HasTemplateLiteralObjectBasic_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         let context = Context::New(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
@@ -101,9 +101,11 @@ impl ContextTest_HasTemplateLiteralObjectBasic_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Context::HasTemplateLiteralObject(
-                    Local_Context::op_arrow(&raw const context),
-                    Local_Value::new_Number(Number::New_i32(
-                        v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+                    Local::<Context>::op_arrow(&raw const context),
+                    Local::<Value>::new_T_373::<Number>(Number::New_i32(
+                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        ),
                         1,
                     )),
                 )),
@@ -120,7 +122,11 @@ impl ContextTest_HasTemplateLiteralObjectBasic_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kFatalFailure,
-                        string_view { __data_: c"../../test/unittests/api/context-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/api/context-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         20,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -141,9 +147,11 @@ impl ContextTest_HasTemplateLiteralObjectBasic_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Context::HasTemplateLiteralObject(
-                    Local_Context::op_arrow(&raw const context),
-                    Local_Value::new_String_(String_::Empty(v8_TestWithIsolate::isolate(
-                        this as *const v8_TestWithIsolate,
+                    Local::<Context>::op_arrow(&raw const context),
+                    Local::<Value>::new_T_373::<String_>(String_::Empty(WithIsolateScopeMixin::<
+                        WithIsolateMixin_TestWithPlatform,
+                    >::isolate(
+                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
                     ))),
                 )),
                 expected_result: false,
@@ -159,7 +167,11 @@ impl ContextTest_HasTemplateLiteralObjectBasic_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kFatalFailure,
-                        string_view { __data_: c"../../test/unittests/api/context-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/api/context-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         21,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -180,9 +192,11 @@ impl ContextTest_HasTemplateLiteralObjectBasic_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Context::HasTemplateLiteralObject(
-                    Local_Context::op_arrow(&raw const context),
-                    Local_Value::new_Array(Array::New(
-                        v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+                    Local::<Context>::op_arrow(&raw const context),
+                    Local::<Value>::new_T_373::<Array>(Array::New(
+                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        ),
                         10,
                     )),
                 )),
@@ -199,7 +213,11 @@ impl ContextTest_HasTemplateLiteralObjectBasic_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kFatalFailure,
-                        string_view { __data_: c"../../test/unittests/api/context-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/api/context-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         23,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -228,53 +246,33 @@ pub unsafe fn start_ContextTest_HasTemplateLiteralObjectBasic_Test_test_info_() 
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0bd8);
-        string::ctor_0(t_1.p(), c"ContextTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"HasTemplateLiteralObjectBasic".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/api/context-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    16,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_8eb79(),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
-                c"../../test/unittests/api/context-unittest.cc".as_ptr(),
-                16,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
-                c"../../test/unittests/api/context-unittest.cc".as_ptr(),
-                16,
-            ),
-            unique_ptr_0bd8::release({
-                *t_4.p() = make_unique_4179();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"ContextTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"HasTemplateLiteralObjectBasic".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/api/context-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 16);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/api/context-unittest.cc".as_ptr(), 16), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/api/context-unittest.cc".as_ptr(), 16), unique_ptr_0bd8::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<ContextTest_HasTemplateLiteralObjectBasic_Test>>(TestFactoryImpl::<ContextTest_HasTemplateLiteralObjectBasic_Test>::internal_new_dcd38());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl ContextTest_HasTemplateLiteralObjectBasic_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ContextTest_HasTemplateLiteralObject_Test {
-    pub base: v8_TestWithIsolate,
+    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
 }
 
 #[repr(C)]
@@ -309,7 +307,9 @@ pub static ContextTest_HasTemplateLiteralObject_Test_VTABLE: rt::Const<(
 impl ContextTest_HasTemplateLiteralObject_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const ContextTest_HasTemplateLiteralObject_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -320,73 +320,83 @@ impl ContextTest_HasTemplateLiteralObject_Test {
         let otherObject1Source: *const i8 = c"\n    Object.freeze(\n      Object.defineProperty(['one_', '_three'], 'raw', {\n        value: ['asdf'],\n        writable: false,\n        enumerable: false,\n        configurable: false,\n      })\n    );\n  ".as_ptr();
         let otherObject2Source: *const i8 = c"\n    Object.freeze(\n      Object.defineProperty(['one_', '_three'], 'raw', {\n        get() { return ['asdf']; },\n        enumerable: false,\n        configurable: false,\n      })\n    );\n  ".as_ptr();
         let context1 = Context::New(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let templateLiteral1: Local_Value;
-        let templateLiteral1_2: Local_Value;
-        let otherObject1_ctx1: Local_Value;
-        let otherObject2_ctx1: Local_Value;
+        let templateLiteral1: Local<Value>;
+        let templateLiteral1_2: Local<Value>;
+        let otherObject1_ctx1: Local<Value>;
+        let otherObject2_ctx1: Local<Value>;
         {
             rt::local!(scope, Context_Scope);
             Context_Scope::ctor(scope, context1);
             let _scope = rt::guard(scope);
-            let script = v8_MaybeLocal_Script_d6e5f::ToLocalChecked(&mut Script::Compile(
+            let script = MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
                 context1,
-                v8_TestWithIsolate::NewString(this as *mut v8_TestWithIsolate, source),
+                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
+                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    source,
+                ),
                 std::ptr::null_mut::<ScriptOrigin>(),
             ));
-            templateLiteral1 = MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
-                v8_Local_Script_c65f6::op_arrow(&raw const script),
+            templateLiteral1 = MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+                Local::<Script>::op_arrow(&raw const script),
                 context1,
             ));
-            templateLiteral1_2 = MaybeLocal_Value::ToLocalChecked(&mut Script::Run(
-                v8_Local_Script_c65f6::op_arrow(&raw const script),
+            templateLiteral1_2 = MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
+                Local::<Script>::op_arrow(&raw const script),
                 context1,
             ));
-            otherObject1_ctx1 = v8_TestWithIsolate::RunJS_Local_Context_i8_ptr(
-                this as *mut v8_TestWithIsolate,
+            otherObject1_ctx1 = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS_Local_Context_i8_ptr(
+                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
                 context1,
                 otherObject1Source,
             );
-            otherObject2_ctx1 = v8_TestWithIsolate::RunJS_Local_Context_i8_ptr(
-                this as *mut v8_TestWithIsolate,
+            otherObject2_ctx1 = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS_Local_Context_i8_ptr(
+                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
                 context1,
                 otherObject2Source,
             );
         }
         let context2 = Context::New(
-            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal_ObjectTemplate::new(),
-            MaybeLocal_Value::new(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
             DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<MicrotaskQueue>(),
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        let templateLiteral2: Local_Value;
-        let otherObject1_ctx2: Local_Value;
-        let otherObject2_ctx2: Local_Value;
+        let templateLiteral2: Local<Value>;
+        let otherObject1_ctx2: Local<Value>;
+        let otherObject2_ctx2: Local<Value>;
         {
             rt::local!(scope, Context_Scope);
             Context_Scope::ctor(scope, context2);
             let _scope_2 = rt::guard(scope);
-            templateLiteral2 =
-                v8_TestWithIsolate::RunJS_Local_Context_i8_ptr(this as *mut v8_TestWithIsolate, context2, source);
-            otherObject1_ctx2 = v8_TestWithIsolate::RunJS_Local_Context_i8_ptr(
-                this as *mut v8_TestWithIsolate,
+            templateLiteral2 = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS_Local_Context_i8_ptr(
+                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                context2,
+                source,
+            );
+            otherObject1_ctx2 = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS_Local_Context_i8_ptr(
+                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
                 context2,
                 otherObject1Source,
             );
-            otherObject2_ctx2 = v8_TestWithIsolate::RunJS_Local_Context_i8_ptr(
-                this as *mut v8_TestWithIsolate,
+            otherObject2_ctx2 = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS_Local_Context_i8_ptr(
+                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
                 context1,
                 otherObject2Source,
             );
@@ -394,7 +404,7 @@ impl ContextTest_HasTemplateLiteralObject_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Context::HasTemplateLiteralObject(
-                    Local_Context::op_arrow(&raw const context1),
+                    Local::<Context>::op_arrow(&raw const context1),
                     templateLiteral1,
                 )),
                 expected_result: true,
@@ -410,7 +420,11 @@ impl ContextTest_HasTemplateLiteralObject_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kFatalFailure,
-                        string_view { __data_: c"../../test/unittests/api/context-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/api/context-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         79,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -431,7 +445,7 @@ impl ContextTest_HasTemplateLiteralObject_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Context::HasTemplateLiteralObject(
-                    Local_Context::op_arrow(&raw const context1),
+                    Local::<Context>::op_arrow(&raw const context1),
                     templateLiteral1_2,
                 )),
                 expected_result: true,
@@ -447,7 +461,11 @@ impl ContextTest_HasTemplateLiteralObject_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kFatalFailure,
-                        string_view { __data_: c"../../test/unittests/api/context-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/api/context-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         80,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -468,7 +486,7 @@ impl ContextTest_HasTemplateLiteralObject_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Context::HasTemplateLiteralObject(
-                    Local_Context::op_arrow(&raw const context1),
+                    Local::<Context>::op_arrow(&raw const context1),
                     templateLiteral2,
                 )),
                 expected_result: false,
@@ -484,7 +502,11 @@ impl ContextTest_HasTemplateLiteralObject_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kFatalFailure,
-                        string_view { __data_: c"../../test/unittests/api/context-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/api/context-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         81,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -505,7 +527,7 @@ impl ContextTest_HasTemplateLiteralObject_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Context::HasTemplateLiteralObject(
-                    Local_Context::op_arrow(&raw const context2),
+                    Local::<Context>::op_arrow(&raw const context2),
                     templateLiteral1,
                 )),
                 expected_result: false,
@@ -521,7 +543,11 @@ impl ContextTest_HasTemplateLiteralObject_Test {
                     AssertHelper::ctor_string_view(
                         t_15.p(),
                         TestPartResult::kFatalFailure,
-                        string_view { __data_: c"../../test/unittests/api/context-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/api/context-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         83,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -542,7 +568,7 @@ impl ContextTest_HasTemplateLiteralObject_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Context::HasTemplateLiteralObject(
-                    Local_Context::op_arrow(&raw const context2),
+                    Local::<Context>::op_arrow(&raw const context2),
                     templateLiteral1_2,
                 )),
                 expected_result: false,
@@ -558,7 +584,11 @@ impl ContextTest_HasTemplateLiteralObject_Test {
                     AssertHelper::ctor_string_view(
                         t_19.p(),
                         TestPartResult::kFatalFailure,
-                        string_view { __data_: c"../../test/unittests/api/context-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/api/context-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         84,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -579,7 +609,7 @@ impl ContextTest_HasTemplateLiteralObject_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Context::HasTemplateLiteralObject(
-                    Local_Context::op_arrow(&raw const context2),
+                    Local::<Context>::op_arrow(&raw const context2),
                     templateLiteral2,
                 )),
                 expected_result: true,
@@ -595,7 +625,11 @@ impl ContextTest_HasTemplateLiteralObject_Test {
                     AssertHelper::ctor_string_view(
                         t_23.p(),
                         TestPartResult::kFatalFailure,
-                        string_view { __data_: c"../../test/unittests/api/context-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/api/context-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         85,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -616,7 +650,7 @@ impl ContextTest_HasTemplateLiteralObject_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Context::HasTemplateLiteralObject(
-                    Local_Context::op_arrow(&raw const context1),
+                    Local::<Context>::op_arrow(&raw const context1),
                     otherObject1_ctx1,
                 )),
                 expected_result: false,
@@ -632,7 +666,11 @@ impl ContextTest_HasTemplateLiteralObject_Test {
                     AssertHelper::ctor_string_view(
                         t_27.p(),
                         TestPartResult::kFatalFailure,
-                        string_view { __data_: c"../../test/unittests/api/context-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/api/context-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         88,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -653,7 +691,7 @@ impl ContextTest_HasTemplateLiteralObject_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Context::HasTemplateLiteralObject(
-                    Local_Context::op_arrow(&raw const context1),
+                    Local::<Context>::op_arrow(&raw const context1),
                     otherObject2_ctx1,
                 )),
                 expected_result: false,
@@ -669,7 +707,11 @@ impl ContextTest_HasTemplateLiteralObject_Test {
                     AssertHelper::ctor_string_view(
                         t_31.p(),
                         TestPartResult::kFatalFailure,
-                        string_view { __data_: c"../../test/unittests/api/context-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/api/context-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         89,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -690,7 +732,7 @@ impl ContextTest_HasTemplateLiteralObject_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Context::HasTemplateLiteralObject(
-                    Local_Context::op_arrow(&raw const context1),
+                    Local::<Context>::op_arrow(&raw const context1),
                     otherObject1_ctx2,
                 )),
                 expected_result: false,
@@ -706,7 +748,11 @@ impl ContextTest_HasTemplateLiteralObject_Test {
                     AssertHelper::ctor_string_view(
                         t_35.p(),
                         TestPartResult::kFatalFailure,
-                        string_view { __data_: c"../../test/unittests/api/context-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/api/context-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         90,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -727,7 +773,7 @@ impl ContextTest_HasTemplateLiteralObject_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Context::HasTemplateLiteralObject(
-                    Local_Context::op_arrow(&raw const context1),
+                    Local::<Context>::op_arrow(&raw const context1),
                     otherObject1_ctx1,
                 )),
                 expected_result: false,
@@ -743,7 +789,11 @@ impl ContextTest_HasTemplateLiteralObject_Test {
                     AssertHelper::ctor_string_view(
                         t_39.p(),
                         TestPartResult::kFatalFailure,
-                        string_view { __data_: c"../../test/unittests/api/context-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/api/context-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         91,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -764,7 +814,7 @@ impl ContextTest_HasTemplateLiteralObject_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Context::HasTemplateLiteralObject(
-                    Local_Context::op_arrow(&raw const context2),
+                    Local::<Context>::op_arrow(&raw const context2),
                     otherObject2_ctx1,
                 )),
                 expected_result: false,
@@ -780,7 +830,11 @@ impl ContextTest_HasTemplateLiteralObject_Test {
                     AssertHelper::ctor_string_view(
                         t_43.p(),
                         TestPartResult::kFatalFailure,
-                        string_view { __data_: c"../../test/unittests/api/context-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/api/context-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         92,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -801,7 +855,7 @@ impl ContextTest_HasTemplateLiteralObject_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Context::HasTemplateLiteralObject(
-                    Local_Context::op_arrow(&raw const context2),
+                    Local::<Context>::op_arrow(&raw const context2),
                     otherObject1_ctx2,
                 )),
                 expected_result: false,
@@ -817,7 +871,11 @@ impl ContextTest_HasTemplateLiteralObject_Test {
                     AssertHelper::ctor_string_view(
                         t_47.p(),
                         TestPartResult::kFatalFailure,
-                        string_view { __data_: c"../../test/unittests/api/context-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/api/context-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         93,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -838,7 +896,7 @@ impl ContextTest_HasTemplateLiteralObject_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Context::HasTemplateLiteralObject(
-                    Local_Context::op_arrow(&raw const context2),
+                    Local::<Context>::op_arrow(&raw const context2),
                     otherObject2_ctx2,
                 )),
                 expected_result: false,
@@ -854,7 +912,11 @@ impl ContextTest_HasTemplateLiteralObject_Test {
                     AssertHelper::ctor_string_view(
                         t_51.p(),
                         TestPartResult::kFatalFailure,
-                        string_view { __data_: c"../../test/unittests/api/context-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/api/context-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         94,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -875,7 +937,7 @@ impl ContextTest_HasTemplateLiteralObject_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Context::HasTemplateLiteralObject(
-                    Local_Context::op_arrow(&raw const context2),
+                    Local::<Context>::op_arrow(&raw const context2),
                     otherObject2_ctx2,
                 )),
                 expected_result: false,
@@ -891,7 +953,11 @@ impl ContextTest_HasTemplateLiteralObject_Test {
                     AssertHelper::ctor_string_view(
                         t_55.p(),
                         TestPartResult::kFatalFailure,
-                        string_view { __data_: c"../../test/unittests/api/context-unittest.cc".as_ptr(), __size_: 44 },
+                        basic_string_view::<i8, char_traits_i8> {
+                            __data_: c"../../test/unittests/api/context-unittest.cc".as_ptr(),
+                            __size_: 44,
+                            _of: std::marker::PhantomData,
+                        },
                         95,
                         string::to_string_view({
                             GetBoolAssertionFailureMessage(
@@ -920,45 +986,25 @@ pub unsafe fn start_ContextTest_HasTemplateLiteralObject_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_eda8);
-        string::ctor_0(t_1.p(), c"ContextTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"HasTemplateLiteralObject".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/api/context-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    26,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_8eb79(),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
-                c"../../test/unittests/api/context-unittest.cc".as_ptr(),
-                26,
-            ),
-            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
-                c"../../test/unittests/api/context-unittest.cc".as_ptr(),
-                26,
-            ),
-            unique_ptr_eda8::release({
-                *t_4.p() = make_unique_80ce();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"ContextTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"HasTemplateLiteralObject".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/api/context-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 26);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/api/context-unittest.cc".as_ptr(), 26), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/api/context-unittest.cc".as_ptr(), 26), unique_ptr_eda8::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<ContextTest_HasTemplateLiteralObject_Test>>(TestFactoryImpl::<ContextTest_HasTemplateLiteralObject_Test>::internal_new_f1ac5());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl ContextTest_HasTemplateLiteralObject_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
+    }
 }

@@ -1,5 +1,7 @@
 #[cfg(feature = "shell")]
 pub mod bucket_lookup;
+#[cfg(feature = "shell")]
+pub mod internal_allocator_forward;
 pub mod partition_address_space;
 #[cfg(feature = "shell")]
 pub mod partition_alloc;

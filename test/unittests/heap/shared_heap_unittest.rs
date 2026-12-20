@@ -9,35 +9,52 @@ use crate::include::libplatform::libplatform::message_loop_behavior;
 use crate::include::v8_callbacks::kNoGCCallbackFlags;
 use crate::include::v8_internal::GB;
 use crate::include::v8_isolate::Isolate_Scope;
-use crate::include::v8_persistent_handle::{Global_FixedArray, PersistentBase_FixedArray};
+use crate::include::v8_persistent_handle::{Global, PersistentBase};
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_default_delete_b7b17, __Cr_unique_ptr_3dab3, __Cr_unique_ptr_6433_f6433, __Cr_unique_ptr_a019_aa019,
+    __Cr_unique_ptr_e90c_ae90c, make_unique_T_712, unique_ptr_0a4d, unique_ptr_0d3f, unique_ptr_0d4a, unique_ptr_0ebf,
+    unique_ptr_109b, unique_ptr_15a4, unique_ptr_29e9, unique_ptr_2ab6, unique_ptr_2d2c, unique_ptr_2f17,
+    unique_ptr_3034, unique_ptr_3047, unique_ptr_30fb, unique_ptr_3c41, unique_ptr_3ce9, unique_ptr_4899,
+    unique_ptr_4f26, unique_ptr_5237, unique_ptr_5b32, unique_ptr_6e48, unique_ptr_72bc, unique_ptr_7f43,
+    unique_ptr_8434, unique_ptr_88b0, unique_ptr_8a6f, unique_ptr_9ef7, unique_ptr_ConcurrentThread_StateWithHandle,
+    unique_ptr_DeathTest, unique_ptr_a42a, unique_ptr_a44f, unique_ptr_b19a, unique_ptr_b65d, unique_ptr_bc58,
+    unique_ptr_c13a, unique_ptr_c440, unique_ptr_cdea, unique_ptr_d50d, unique_ptr_d842, unique_ptr_d8df,
+    unique_ptr_e443, unique_ptr_f234,
+};
+use crate::lib::__optional::optional::{
+    __Cr___optional_destruct_base_85709, __Cr_optional_695cf, __optional_move_base_HandleScope_0,
+    __optional_move_base_IsolateWrapper_0,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::{
+    vector_1232, vector_1f53, vector_8754, vector_Handle_FixedArray, vector_c4de, vector_e6d1, vector_f8b4, vector_f940,
+};
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
+use crate::opaque::{HeapObjectSizeTag, SharedFlagTag};
 use crate::src::api::api::Utils;
-use crate::src::base::logging::V8_Fatal;
-use crate::src::base::platform::mutex::MutexGuard;
+use crate::src::base::flags::Flags;
+use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_88ed3, base_CmpEQImpl_T_T_424_cba87};
+use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::base::platform::platform::{OS, Thread, Thread_Options};
 use crate::src::base::platform::semaphore::Semaphore;
 use crate::src::base::platform::time::TimeDelta;
-use crate::src::base::strong_alias::{SafeHeapObjectSize, SharedFlag};
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::common::globals::{
     AllocationHint, AllocationSpace, NEW_SPACE, SHARED_TRUSTED_SPACE, TRUSTED_SPACE, allocation_type,
     garbage_collection_reason, garbage_collector, kMaxRegularHeapObjectSize, kTaggedSize,
 };
-use crate::src::copies::base::flags::GCFlags;
-use crate::src::copies::base::logging::{CmpEQImpl_AllocationSpace_AllocationSpace, CmpEQImpl_u32_u32};
 use crate::src::execution::isolate::{Isolate, SetCurrentIsolateScope};
 use crate::src::execution::local_isolate::LocalIsolate;
-use crate::src::flags::flags::{FlagValue_bool, FlagValue_usize, FlagValues, v8_flags};
-use crate::src::handles::handles::{
-    DirectHandle_BytecodeArray, DirectHandle_FixedArray, DirectHandle_TrustedByteArray, DirectHandle_TrustedFixedArray,
-    HandleScope, Handle_FixedArray,
-};
+use crate::src::flags::flags::{FlagValue, FlagValues, v8_flags};
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope};
 use crate::src::heap::base_page::BasePage;
 use crate::src::heap::base_space::BaseSpace;
 use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::heap::{Heap, gc_flag};
 use crate::src::heap::heap_write_barrier::WriteBarrier;
 use crate::src::heap::local_heap::{LocalHeap, SetCurrentLocalHeapScope};
@@ -47,63 +64,38 @@ use crate::src::heap::parked_scope::{ParkedScope, ParkingSemaphore, ParkingThrea
 use crate::src::init::v8::V8;
 use crate::src::libplatform::default_platform::PumpMessageLoop;
 use crate::src::objects::bytecode_array::BytecodeArray;
-use crate::src::objects::casting::Cast_FixedArray_Object_Tagged;
+use crate::src::objects::casting::internal_Cast_Tagged_Object_SourceLocation_520_19179;
 use crate::src::objects::elements_kind::TERMINAL_FAST_ELEMENTS_KIND;
-use crate::src::objects::fixed_array::TaggedArrayBase_FixedArray_Object;
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object, TrustedFixedArray, kDefaultMode};
 use crate::src::objects::fixed_array_base::{FixedArrayBase, TrustedFixedArrayBase};
+use crate::src::objects::fixed_primitive_array::TrustedByteArray;
 use crate::src::objects::heap_object::IsTrustedByteArray_Tagged_HeapObject;
 use crate::src::objects::objects::kVariableSizeSentinel;
-use crate::src::objects::tagged::{Tagged_FixedArray, Tagged_Object};
+use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::sandbox::sandboxable_thread::SandboxableThread;
 use crate::src::wasm::canonical_types::TypeCanonicalizer;
 use crate::src::wasm::value_type::{CanonicalTypeIndex, TypeIndex};
 use crate::test_::common::noop_bytecode_verifier::NoOpBytecodeVerifier;
-use crate::test_::unittests::copies::lib::__iterator::wrap_iter::{
-    __wrap_iter_Handle_FixedArray_ptr, op_eq___wrap_iter_Handle_FixedArray_ptr_ref,
-};
 use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_0d0e_712_10d0e, __Cr_make_unique_48da_712_648da, __Cr_make_unique_c1ac_712_7c1ac,
-    __Cr_make_unique_e027_712_ee027, __Cr_make_unique_f6bd_712_df6bd, __Cr_unique_ptr_6433_f6433,
-    __Cr_unique_ptr_a019_aa019, __Cr_unique_ptr_e90c_ae90c, make_unique_035f, make_unique_0977, make_unique_09c4,
-    make_unique_13ea, make_unique_1a76, make_unique_1e97, make_unique_1f0a, make_unique_2208, make_unique_25fe,
-    make_unique_2d55, make_unique_2dca, make_unique_3485, make_unique_34e7, make_unique_3a37, make_unique_3fee,
-    make_unique_48cc, make_unique_4d85, make_unique_4e9e, make_unique_4ff4, make_unique_50f5, make_unique_5b46,
-    make_unique_5e7c, make_unique_6f98, make_unique_74e7, make_unique_7798, make_unique_7cc7, make_unique_8508,
-    make_unique_856d, make_unique_95ea, make_unique_9bca, make_unique_SharedMapSpaceAllocationThread_0,
-    make_unique_SharedOldSpaceAllocationThread_0, make_unique_a5b3, make_unique_ac67, make_unique_b788,
-    make_unique_c04a, make_unique_c36f, make_unique_c750, make_unique_d135, make_unique_d1c6, make_unique_d635,
-    make_unique_d9fb, make_unique_dc11, make_unique_de1c, make_unique_e2fa, make_unique_e6f2, make_unique_ea9c,
-    unique_ptr_0a4d, unique_ptr_0d3f, unique_ptr_0d4a, unique_ptr_0ebf, unique_ptr_109b, unique_ptr_15a4,
-    unique_ptr_29e9, unique_ptr_2ab6, unique_ptr_2d2c, unique_ptr_2f17, unique_ptr_3034, unique_ptr_3047,
-    unique_ptr_30fb, unique_ptr_3c41, unique_ptr_3ce9, unique_ptr_4899, unique_ptr_4f26, unique_ptr_5237,
-    unique_ptr_5b32, unique_ptr_6e48, unique_ptr_72bc, unique_ptr_7f43, unique_ptr_8434, unique_ptr_88b0,
-    unique_ptr_8a6f, unique_ptr_9ef7, unique_ptr_ConcurrentThread_StateWithHandle, unique_ptr_DeathTest,
-    unique_ptr_a42a, unique_ptr_a44f, unique_ptr_b19a, unique_ptr_b65d, unique_ptr_bc58, unique_ptr_c13a,
-    unique_ptr_c440, unique_ptr_cdea, unique_ptr_d50d, unique_ptr_d842, unique_ptr_d8df, unique_ptr_e443,
-    unique_ptr_f234,
-};
-use crate::test_::unittests::copies::lib::__optional::optional::{
-    __optional_destruct_base_HandleScope_0, optional_HandleScope, optional_IsolateWrapper,
-};
-use crate::test_::unittests::copies::lib::__vector::vector::{
-    vector_1232, vector_1f53, vector_8754, vector_Handle_FixedArray, vector_c4de, vector_e6d1, vector_f8b4, vector_f940,
+    make_unique_1acb, make_unique_26d5, make_unique_2e35, make_unique_336d, make_unique_79e8,
+    make_unique_SharedMapSpaceAllocationThread_0, make_unique_SharedOldSpaceAllocationThread_0, make_unique_b613,
+    make_unique_b727, make_unique_ce7a, make_unique_e5df,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
     CmpHelperGE_usize_usize, CmpHelperGT_GCEpoch_GCEpoch,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
     GetTypeId_0a85, GetTypeId_8589, GetTypeId_SharedHeapNoClientsTest, GetTypeId_TestJSSharedMemoryWithIsolate,
-    GetTypeId_af5f, GetTypeId_cf03, GetTypeId_d391, GetTypeId_f95c, SuiteApiResolver_280e, SuiteApiResolver_49f8,
-    SuiteApiResolver_65dd, SuiteApiResolver_6d26, SuiteApiResolver_SharedHeapNoClientsTest,
-    SuiteApiResolver_TestJSSharedMemoryWithIsolate, SuiteApiResolver_e031, SuiteApiResolver_f313,
+    GetTypeId_af5f, GetTypeId_cf03, GetTypeId_d391, GetTypeId_f95c,
 };
 use crate::test_::unittests::heap::heap_utils::{
     InvokeMajorGC, InvokeMinorGC, ManualGCScope, WithHeapInternals_TestJSSharedMemoryWithIsolate,
 };
 use crate::test_::unittests::test_utils::{
-    IsolateWrapper, TestJSSharedMemoryWithIsolate, TestJSSharedMemoryWithNativeContext, TestJSSharedMemoryWithPlatform,
-    WithInternalIsolateMixin_38e2, WithIsolateScopeMixin_3d84, WithIsolateScopeMixin_d3d0, kNoCounters,
+    IsolateWrapper, TestJSSharedMemoryWithNativeContext, WithDefaultPlatformMixin, WithInternalIsolateMixin,
+    WithIsolateMixin_SharedHeapEmptyTestPlatform, WithIsolateMixin_TestJSSharedMemoryWithPlatform,
+    WithIsolateScopeMixin, WithJSSharedMemoryFeatureFlagsMixin_Test, kNoCounters,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -118,7 +110,9 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     DeathTest, DeathTest_ReturnSentinel, DeathTest_vtable, MakeDeathTestMatcher,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, SuiteApiResolver_280e, SuiteApiResolver_49f8, SuiteApiResolver_65dd,
+    SuiteApiResolver_6d26, SuiteApiResolver_TestJSSharedMemoryWithIsolate, SuiteApiResolver_e031, TestFactoryBase,
+    TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     AlwaysTrue, GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo,
@@ -130,9 +124,9 @@ use crate::third_party::googletest::src::googletest::src::gtest_death_test::{
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapNoClientsTest {
-    pub base: TestJSSharedMemoryWithPlatform,
+    pub base: WithDefaultPlatformMixin<WithJSSharedMemoryFeatureFlagsMixin_Test>,
     pub shared_space_isolate_: *mut Isolate,
-    pub shared_space_isolate_wrapper: optional_IsolateWrapper,
+    pub shared_space_isolate_wrapper: __Cr_optional_695cf<IsolateWrapper, __optional_move_base_IsolateWrapper_0>,
 }
 
 #[repr(C)]
@@ -166,23 +160,34 @@ pub static SharedHeapNoClientsTest_VTABLE: rt::Const<(rt::VTable<SharedHeapNoCli
 impl SharedHeapNoClientsTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestJSSharedMemoryWithPlatform::ctor(this as *mut TestJSSharedMemoryWithPlatform);
+        WithDefaultPlatformMixin::<WithJSSharedMemoryFeatureFlagsMixin_Test>::v8_ctor_49523(
+            this as *mut WithDefaultPlatformMixin<WithJSSharedMemoryFeatureFlagsMixin_Test>,
+        );
         *(this as *mut *const rt::Table) = &raw const SharedHeapNoClientsTest_VTABLE.0.0.slots as *const rt::Table;
-        (*this).shared_space_isolate_wrapper = optional_IsolateWrapper::new();
-        optional_IsolateWrapper::emplace_CountersMode_0(
+        (*this).shared_space_isolate_wrapper =
+            __Cr_optional_695cf::<IsolateWrapper, __optional_move_base_IsolateWrapper_0>::__Cr_new_5e35f();
+        __Cr_optional_695cf::<IsolateWrapper, __optional_move_base_IsolateWrapper_0>::emplace_CountersMode_0(
             &raw mut (*this).shared_space_isolate_wrapper,
             &mut kNoCounters,
         );
-        (*this).shared_space_isolate_ =
-            IsolateWrapper::i_isolate(optional_IsolateWrapper::op_arrow(&raw mut (*this).shared_space_isolate_wrapper));
+        (*this).shared_space_isolate_ = IsolateWrapper::i_isolate(__Cr_optional_695cf::<
+            IsolateWrapper,
+            __optional_move_base_IsolateWrapper_0,
+        >::__Cr_op_arrow_85e75(
+            &raw mut (*this).shared_space_isolate_wrapper
+        ));
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const SharedHeapNoClientsTest_VTABLE.0.0.slots as *const rt::Table;
         (*this).shared_space_isolate_ = std::ptr::null_mut::<Isolate>();
-        optional_IsolateWrapper::dtor(&raw mut (*this).shared_space_isolate_wrapper);
-        TestJSSharedMemoryWithPlatform::dtor(this as *mut TestJSSharedMemoryWithPlatform);
+        __Cr_optional_695cf::<IsolateWrapper, __optional_move_base_IsolateWrapper_0>::__Cr_dtor_87558(
+            &raw mut (*this).shared_space_isolate_wrapper,
+        );
+        WithDefaultPlatformMixin::<WithJSSharedMemoryFeatureFlagsMixin_Test>::v8_dtor_10a4d(
+            this as *mut WithDefaultPlatformMixin<WithJSSharedMemoryFeatureFlagsMixin_Test>,
+        );
     }
 
     #[inline]
@@ -374,8 +379,8 @@ impl SharedOldSpaceAllocationThread_Run_Lambda {
     ) {
         let _scope = rt::scoped(HandleScope::new(i_client_isolate));
         for _ in 0..kDefaultNumIterations {
-            FactoryBase_Factory::NewFixedArray(
-                Isolate::factory(i_client_isolate) as *mut FactoryBase_Factory,
+            FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
+                Isolate::factory(i_client_isolate) as *mut FactoryBase<Factory>,
                 10,
                 allocation_type::kSharedOld,
                 AllocationHint::new(),
@@ -389,7 +394,7 @@ impl SharedOldSpaceAllocationThread_Run_Lambda {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTest_ConcurrentAllocationInSharedOldSpace_Test {
-    pub base: TestJSSharedMemoryWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>,
 }
 
 #[repr(C)]
@@ -426,16 +431,18 @@ pub static SharedHeapTest_ConcurrentAllocationInSharedOldSpace_Test_VTABLE: rt::
 impl SharedHeapTest_ConcurrentAllocationInSharedOldSpace_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestJSSharedMemoryWithIsolate::ctor(this as *mut TestJSSharedMemoryWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_ctor_10ddf(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTest_ConcurrentAllocationInSharedOldSpace_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         LocalIsolate::internal_ExecuteMainThreadWhileParked_Lambda_Lambda_53_56db0(
-            Isolate::main_thread_local_isolate(WithIsolateScopeMixin_d3d0::i_isolate(
-                this as *const WithIsolateScopeMixin_d3d0,
-            )),
+            Isolate::main_thread_local_isolate(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
+                ),
+            ),
             SharedHeapTest_ConcurrentAllocationInSharedOldSpace_Test_TestBody_Lambda { _empty: 0 },
         );
     }
@@ -450,7 +457,7 @@ pub unsafe fn start_SharedHeapTest_ConcurrentAllocationInSharedOldSpace_Test_tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c440);
-        string::ctor_0(t_1.p(), c"SharedHeapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SharedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConcurrentAllocationInSharedOldSpace".as_ptr(),
@@ -463,7 +470,7 @@ pub unsafe fn start_SharedHeapTest_ConcurrentAllocationInSharedOldSpace_Test_tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -472,16 +479,18 @@ pub unsafe fn start_SharedHeapTest_ConcurrentAllocationInSharedOldSpace_Test_tes
                 t_2.live()
             },
             GetTypeId_TestJSSharedMemoryWithIsolate(),
-            SuiteApiResolver_TestJSSharedMemoryWithIsolate::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestJSSharedMemoryWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 91,
             ),
-            SuiteApiResolver_TestJSSharedMemoryWithIsolate::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestJSSharedMemoryWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 91,
             ),
             unique_ptr_c440::release({
-                *t_4.p() = __Cr_make_unique_f6bd_712_df6bd();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SharedHeapTest_ConcurrentAllocationInSharedOldSpace_Test>>(
+                    TestFactoryImpl::<SharedHeapTest_ConcurrentAllocationInSharedOldSpace_Test>::internal_new_ad051(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -491,7 +500,7 @@ pub unsafe fn start_SharedHeapTest_ConcurrentAllocationInSharedOldSpace_Test_tes
 impl SharedHeapTest_ConcurrentAllocationInSharedOldSpace_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestJSSharedMemoryWithIsolate::dtor(this as *mut TestJSSharedMemoryWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_dtor_526f5(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
     }
 }
 
@@ -511,7 +520,7 @@ impl SharedHeapTest_ConcurrentAllocationInSharedOldSpace_Test_TestBody_Lambda {
             let mut thread = make_unique_SharedOldSpaceAllocationThread_0();
             let _thread = rt::guard(&raw mut thread);
             rt::check!(Thread::Start(&raw mut (*thread.op_arrow()).base.base.base), V8_Fatal, c"thread->Start()");
-            vector_c4de::push_back(&raw mut threads, &raw mut thread);
+            vector_c4de::__Cr_push_back_T_73067(&raw mut threads, &raw mut thread);
         }
         ParkingThread::ParkedJoinAll_184c(parked, &raw const threads);
     }
@@ -557,7 +566,7 @@ pub static SharedHeapTestWithInternals_AllocationGCInSharedTrustedSpaceOnMainIso
 impl SharedHeapTestWithInternals_AllocationGCInSharedTrustedSpaceOnMainIsolate_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithHeapInternals_TestJSSharedMemoryWithIsolate::ctor(
+        WithHeapInternals_TestJSSharedMemoryWithIsolate::internal_ctor_447a8(
             this as *mut WithHeapInternals_TestJSSharedMemoryWithIsolate,
         );
         *(this as *mut *const rt::Table) =
@@ -567,16 +576,20 @@ impl SharedHeapTestWithInternals_AllocationGCInSharedTrustedSpaceOnMainIsolate_T
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::check!(
-            Isolate::is_shared_space_isolate(WithIsolateScopeMixin_d3d0::i_isolate(
-                this as *const WithIsolateScopeMixin_d3d0
-            )),
+            Isolate::is_shared_space_isolate(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>
+                )
+            ),
             V8_Fatal,
             c"i_isolate()->is_shared_space_isolate()"
         );
         rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
             manual_gc_scope,
-            WithIsolateScopeMixin_d3d0::i_isolate(this as *const WithIsolateScopeMixin_d3d0),
+            WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
+            ),
         );
         let _manual_gc_scope = rt::guard(manual_gc_scope);
         WithHeapInternals_TestJSSharedMemoryWithIsolate::SimulateFullSpace(Heap::shared_trusted_space(
@@ -591,16 +604,19 @@ impl SharedHeapTestWithInternals_AllocationGCInSharedTrustedSpaceOnMainIsolate_T
         let initial_gc_count = Heap::gc_count(WithHeapInternals_TestJSSharedMemoryWithIsolate::heap(
             this as *const WithHeapInternals_TestJSSharedMemoryWithIsolate,
         ));
-        let array = DirectHandle_TrustedByteArray::new_TrustedByteArray(FactoryBase_Factory::NewTrustedByteArray(
-            Isolate::factory(WithIsolateScopeMixin_d3d0::i_isolate(this as *const WithIsolateScopeMixin_d3d0))
-                as *mut FactoryBase_Factory,
-            16,
-            allocation_type::kSharedTrusted,
-        ));
-        let _cmp = CmpEQImpl_AllocationSpace_AllocationSpace(
-            BaseSpace::identity(BasePage::owner(MemoryChunk::Metadata(MemoryChunk::FromHeapObject_TrustedByteArray(
-                array.op_deref(),
-            )))),
+        let array = DirectHandle::<TrustedByteArray>::internal_new_T_674_f08ef(
+            FactoryBase::<Factory>::internal_NewTrustedByteArray_u32_AllocationType_a67e0(
+                Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
+                )) as *mut FactoryBase<Factory>,
+                16,
+                allocation_type::kSharedTrusted,
+            ),
+        );
+        let _cmp = base_CmpEQImpl_T_T_424_cba87(
+            BaseSpace::identity(BasePage::owner(MemoryChunk::Metadata(
+                MemoryChunk::FromHeapObject::<TrustedByteArray>(array.internal_op_deref_const_6bcd5()),
+            ))),
             SHARED_TRUSTED_SPACE,
         );
         rt::check!(
@@ -650,48 +666,24 @@ pub unsafe fn start_SharedHeapTestWithInternals_AllocationGCInSharedTrustedSpace
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5237);
-        string::ctor_0(t_1.p(), c"SharedHeapTestWithInternals".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"AllocationGCInSharedTrustedSpaceOnMainIsolate".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    108,
-                );
-                t_2.live()
-            },
-            GetTypeId_cf03(),
-            SuiteApiResolver_f313::GetSetUpCaseOrSuite(
-                c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                108,
-            ),
-            SuiteApiResolver_f313::GetTearDownCaseOrSuite(
-                c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                108,
-            ),
-            unique_ptr_5237::release({
-                *t_4.p() = make_unique_e2fa();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"SharedHeapTestWithInternals".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"AllocationGCInSharedTrustedSpaceOnMainIsolate".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 108);
+            t_2.live()
+        }, GetTypeId_cf03(), SuiteApiResolver::<WithHeapInternals_TestJSSharedMemoryWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(), 108), SuiteApiResolver::<WithHeapInternals_TestJSSharedMemoryWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(), 108), unique_ptr_5237::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<SharedHeapTestWithInternals_AllocationGCInSharedTrustedSpaceOnMainIsolate_Test>>(TestFactoryImpl::<SharedHeapTestWithInternals_AllocationGCInSharedTrustedSpaceOnMainIsolate_Test>::internal_new_5327b());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl SharedHeapTestWithInternals_AllocationGCInSharedTrustedSpaceOnMainIsolate_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithHeapInternals_TestJSSharedMemoryWithIsolate::dtor(
+        WithHeapInternals_TestJSSharedMemoryWithIsolate::internal_dtor_61e9f(
             this as *mut WithHeapInternals_TestJSSharedMemoryWithIsolate,
         );
     }
@@ -767,8 +759,8 @@ impl SharedTrustedSpaceAllocationThread_Run_Lambda {
     ) {
         let _scope = rt::scoped(HandleScope::new(i_client_isolate));
         for _ in 0..2000i32 {
-            FactoryBase_Factory::NewTrustedByteArray(
-                Isolate::factory(i_client_isolate) as *mut FactoryBase_Factory,
+            FactoryBase::<Factory>::internal_NewTrustedByteArray_u32_AllocationType_a67e0(
+                Isolate::factory(i_client_isolate) as *mut FactoryBase<Factory>,
                 10,
                 allocation_type::kSharedTrusted,
             );
@@ -781,7 +773,7 @@ impl SharedTrustedSpaceAllocationThread_Run_Lambda {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTest_ConcurrentAllocationInSharedTrustedSpace_Test {
-    pub base: TestJSSharedMemoryWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>,
 }
 
 #[repr(C)]
@@ -818,7 +810,7 @@ pub static SharedHeapTest_ConcurrentAllocationInSharedTrustedSpace_Test_VTABLE: 
 impl SharedHeapTest_ConcurrentAllocationInSharedTrustedSpace_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestJSSharedMemoryWithIsolate::ctor(this as *mut TestJSSharedMemoryWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_ctor_10ddf(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTest_ConcurrentAllocationInSharedTrustedSpace_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -826,9 +818,11 @@ impl SharedHeapTest_ConcurrentAllocationInSharedTrustedSpace_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         LocalIsolate::internal_ExecuteMainThreadWhileParked_Lambda_Lambda_53_b244c(
-            Isolate::main_thread_local_isolate(WithIsolateScopeMixin_d3d0::i_isolate(
-                this as *const WithIsolateScopeMixin_d3d0,
-            )),
+            Isolate::main_thread_local_isolate(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
+                ),
+            ),
             SharedHeapTest_ConcurrentAllocationInSharedTrustedSpace_Test_TestBody_Lambda { _empty: 0 },
         );
     }
@@ -843,7 +837,7 @@ pub unsafe fn start_SharedHeapTest_ConcurrentAllocationInSharedTrustedSpace_Test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8434);
-        string::ctor_0(t_1.p(), c"SharedHeapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SharedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConcurrentAllocationInSharedTrustedSpace".as_ptr(),
@@ -856,7 +850,7 @@ pub unsafe fn start_SharedHeapTest_ConcurrentAllocationInSharedTrustedSpace_Test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -865,16 +859,20 @@ pub unsafe fn start_SharedHeapTest_ConcurrentAllocationInSharedTrustedSpace_Test
                 t_2.live()
             },
             GetTypeId_TestJSSharedMemoryWithIsolate(),
-            SuiteApiResolver_TestJSSharedMemoryWithIsolate::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestJSSharedMemoryWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 151,
             ),
-            SuiteApiResolver_TestJSSharedMemoryWithIsolate::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestJSSharedMemoryWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 151,
             ),
             unique_ptr_8434::release({
-                *t_4.p() = make_unique_74e7();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<SharedHeapTest_ConcurrentAllocationInSharedTrustedSpace_Test>,
+                >(TestFactoryImpl::<
+                    SharedHeapTest_ConcurrentAllocationInSharedTrustedSpace_Test,
+                >::internal_new_479a5());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -884,7 +882,7 @@ pub unsafe fn start_SharedHeapTest_ConcurrentAllocationInSharedTrustedSpace_Test
 impl SharedHeapTest_ConcurrentAllocationInSharedTrustedSpace_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestJSSharedMemoryWithIsolate::dtor(this as *mut TestJSSharedMemoryWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_dtor_526f5(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
     }
 }
 
@@ -901,10 +899,10 @@ impl SharedHeapTest_ConcurrentAllocationInSharedTrustedSpace_Test_TestBody_Lambd
         let _threads = rt::guard(&raw mut threads);
         let kThreads: i32 = 4;
         for _ in 0..kThreads {
-            let mut thread = make_unique_d135();
+            let mut thread = make_unique_79e8();
             let _thread = rt::guard(&raw mut thread);
             rt::check!(Thread::Start(&raw mut (*thread.op_arrow()).base.base.base), V8_Fatal, c"thread->Start()");
-            vector_f8b4::push_back(&raw mut threads, &raw mut thread);
+            vector_f8b4::__Cr_push_back_T_73067(&raw mut threads, &raw mut thread);
         }
         ParkingThread::ParkedJoinAll_93ca(parked, &raw const threads);
     }
@@ -982,14 +980,19 @@ impl SharedLargeOldSpaceAllocationThread_Run_Lambda {
         let kNumIterations: i32 = 50;
         for _ in 0..kNumIterations {
             let _inner_scope = rt::scoped(HandleScope::new(i_client_isolate));
-            let fixed_array = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::NewFixedArray(
-                Isolate::factory(i_client_isolate) as *mut FactoryBase_Factory,
-                (kMaxRegularHeapObjectSize / kTaggedSize) as u32,
-                allocation_type::kSharedOld,
-                AllocationHint::new(),
-            ));
+            let fixed_array = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
+                FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
+                    Isolate::factory(i_client_isolate) as *mut FactoryBase<Factory>,
+                    (kMaxRegularHeapObjectSize / kTaggedSize) as u32,
+                    allocation_type::kSharedOld,
+                    AllocationHint::new(),
+                ),
+            );
             rt::check!(
-                BasePage::is_large(BasePage::FromHeapObject_Isolate_ptr(i_client_isolate, fixed_array.op_deref().base)),
+                BasePage::is_large(BasePage::FromHeapObject_Isolate_ptr(
+                    i_client_isolate,
+                    fixed_array.internal_op_deref_const_6bcd5().base
+                )),
                 V8_Fatal,
                 c"BasePage::FromHeapObject(i_client_isolate, *fixed_array) ->is_large()"
             );
@@ -1002,7 +1005,7 @@ impl SharedLargeOldSpaceAllocationThread_Run_Lambda {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTest_ConcurrentAllocationInSharedLargeOldSpace_Test {
-    pub base: TestJSSharedMemoryWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>,
 }
 
 #[repr(C)]
@@ -1039,7 +1042,7 @@ pub static SharedHeapTest_ConcurrentAllocationInSharedLargeOldSpace_Test_VTABLE:
 impl SharedHeapTest_ConcurrentAllocationInSharedLargeOldSpace_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestJSSharedMemoryWithIsolate::ctor(this as *mut TestJSSharedMemoryWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_ctor_10ddf(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTest_ConcurrentAllocationInSharedLargeOldSpace_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -1047,9 +1050,11 @@ impl SharedHeapTest_ConcurrentAllocationInSharedLargeOldSpace_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         LocalIsolate::internal_ExecuteMainThreadWhileParked_Lambda_Lambda_53_5016b(
-            Isolate::main_thread_local_isolate(WithIsolateScopeMixin_d3d0::i_isolate(
-                this as *const WithIsolateScopeMixin_d3d0,
-            )),
+            Isolate::main_thread_local_isolate(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
+                ),
+            ),
             SharedHeapTest_ConcurrentAllocationInSharedLargeOldSpace_Test_TestBody_Lambda { _empty: 0 },
         );
     }
@@ -1064,7 +1069,7 @@ pub unsafe fn start_SharedHeapTest_ConcurrentAllocationInSharedLargeOldSpace_Tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0ebf);
-        string::ctor_0(t_1.p(), c"SharedHeapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SharedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConcurrentAllocationInSharedLargeOldSpace".as_ptr(),
@@ -1077,7 +1082,7 @@ pub unsafe fn start_SharedHeapTest_ConcurrentAllocationInSharedLargeOldSpace_Tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1086,16 +1091,20 @@ pub unsafe fn start_SharedHeapTest_ConcurrentAllocationInSharedLargeOldSpace_Tes
                 t_2.live()
             },
             GetTypeId_TestJSSharedMemoryWithIsolate(),
-            SuiteApiResolver_TestJSSharedMemoryWithIsolate::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestJSSharedMemoryWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 200,
             ),
-            SuiteApiResolver_TestJSSharedMemoryWithIsolate::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestJSSharedMemoryWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 200,
             ),
             unique_ptr_0ebf::release({
-                *t_4.p() = make_unique_2208();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<SharedHeapTest_ConcurrentAllocationInSharedLargeOldSpace_Test>,
+                >(TestFactoryImpl::<
+                    SharedHeapTest_ConcurrentAllocationInSharedLargeOldSpace_Test,
+                >::internal_new_1c34d());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1105,7 +1114,7 @@ pub unsafe fn start_SharedHeapTest_ConcurrentAllocationInSharedLargeOldSpace_Tes
 impl SharedHeapTest_ConcurrentAllocationInSharedLargeOldSpace_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestJSSharedMemoryWithIsolate::dtor(this as *mut TestJSSharedMemoryWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_dtor_526f5(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
     }
 }
 
@@ -1122,10 +1131,10 @@ impl SharedHeapTest_ConcurrentAllocationInSharedLargeOldSpace_Test_TestBody_Lamb
         let _threads = rt::guard(&raw mut threads);
         let kThreads: i32 = 4;
         for _ in 0..kThreads {
-            let mut thread = make_unique_7cc7();
+            let mut thread = make_unique_336d();
             let _thread = rt::guard(&raw mut thread);
             rt::check!(Thread::Start(&raw mut (*thread.op_arrow()).base.base.base), V8_Fatal, c"thread->Start()");
-            vector_f940::push_back(&raw mut threads, &raw mut thread);
+            vector_f940::__Cr_push_back_T_73067(&raw mut threads, &raw mut thread);
         }
         ParkingThread::ParkedJoinAll_2f18(parked, &raw const threads);
     }
@@ -1203,14 +1212,18 @@ impl SharedTrustedLargeObjectSpaceAllocationThread_Run_Lambda {
         let kNumIterations: i32 = 50;
         for _ in 0..kNumIterations {
             let _inner_scope = rt::scoped(HandleScope::new(i_client_isolate));
-            let fixed_array =
-                DirectHandle_TrustedByteArray::new_TrustedByteArray(FactoryBase_Factory::NewTrustedByteArray(
-                    Isolate::factory(i_client_isolate) as *mut FactoryBase_Factory,
+            let fixed_array = DirectHandle::<TrustedByteArray>::internal_new_T_674_f08ef(
+                FactoryBase::<Factory>::internal_NewTrustedByteArray_u32_AllocationType_a67e0(
+                    Isolate::factory(i_client_isolate) as *mut FactoryBase<Factory>,
                     kMaxRegularHeapObjectSize as u32,
                     allocation_type::kSharedTrusted,
-                ));
+                ),
+            );
             rt::check!(
-                BasePage::is_large(BasePage::FromHeapObject_Isolate_ptr(i_client_isolate, fixed_array.op_deref().base)),
+                BasePage::is_large(BasePage::FromHeapObject_Isolate_ptr(
+                    i_client_isolate,
+                    fixed_array.internal_op_deref_const_6bcd5().base
+                )),
                 V8_Fatal,
                 c"BasePage::FromHeapObject(i_client_isolate, *fixed_array) ->is_large()"
             );
@@ -1223,7 +1236,7 @@ impl SharedTrustedLargeObjectSpaceAllocationThread_Run_Lambda {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTest_ConcurrentAllocationInSharedTrustedLargeObjectSpace_Test {
-    pub base: TestJSSharedMemoryWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>,
 }
 
 #[repr(C)]
@@ -1260,7 +1273,7 @@ pub static SharedHeapTest_ConcurrentAllocationInSharedTrustedLargeObjectSpace_Te
 impl SharedHeapTest_ConcurrentAllocationInSharedTrustedLargeObjectSpace_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestJSSharedMemoryWithIsolate::ctor(this as *mut TestJSSharedMemoryWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_ctor_10ddf(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTest_ConcurrentAllocationInSharedTrustedLargeObjectSpace_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -1268,9 +1281,11 @@ impl SharedHeapTest_ConcurrentAllocationInSharedTrustedLargeObjectSpace_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         LocalIsolate::internal_ExecuteMainThreadWhileParked_Lambda_Lambda_53_8fe7b(
-            Isolate::main_thread_local_isolate(WithIsolateScopeMixin_d3d0::i_isolate(
-                this as *const WithIsolateScopeMixin_d3d0,
-            )),
+            Isolate::main_thread_local_isolate(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
+                ),
+            ),
             SharedHeapTest_ConcurrentAllocationInSharedTrustedLargeObjectSpace_Test_TestBody_Lambda { _empty: 0 },
         );
     }
@@ -1285,7 +1300,7 @@ pub unsafe fn start_SharedHeapTest_ConcurrentAllocationInSharedTrustedLargeObjec
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_72bc);
-        string::ctor_0(t_1.p(), c"SharedHeapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SharedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConcurrentAllocationInSharedTrustedLargeObjectSpace".as_ptr(),
@@ -1298,7 +1313,7 @@ pub unsafe fn start_SharedHeapTest_ConcurrentAllocationInSharedTrustedLargeObjec
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1307,16 +1322,20 @@ pub unsafe fn start_SharedHeapTest_ConcurrentAllocationInSharedTrustedLargeObjec
                 t_2.live()
             },
             GetTypeId_TestJSSharedMemoryWithIsolate(),
-            SuiteApiResolver_TestJSSharedMemoryWithIsolate::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestJSSharedMemoryWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 249,
             ),
-            SuiteApiResolver_TestJSSharedMemoryWithIsolate::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestJSSharedMemoryWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 249,
             ),
             unique_ptr_72bc::release({
-                *t_4.p() = make_unique_13ea();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<SharedHeapTest_ConcurrentAllocationInSharedTrustedLargeObjectSpace_Test>,
+                >(TestFactoryImpl::<
+                    SharedHeapTest_ConcurrentAllocationInSharedTrustedLargeObjectSpace_Test,
+                >::internal_new_1378d());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1326,7 +1345,7 @@ pub unsafe fn start_SharedHeapTest_ConcurrentAllocationInSharedTrustedLargeObjec
 impl SharedHeapTest_ConcurrentAllocationInSharedTrustedLargeObjectSpace_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestJSSharedMemoryWithIsolate::dtor(this as *mut TestJSSharedMemoryWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_dtor_526f5(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
     }
 }
 
@@ -1343,10 +1362,10 @@ impl SharedHeapTest_ConcurrentAllocationInSharedTrustedLargeObjectSpace_Test_Tes
         let _threads = rt::guard(&raw mut threads);
         let kThreads: i32 = 4;
         for _ in 0..kThreads {
-            let mut thread = make_unique_dc11();
+            let mut thread = make_unique_b613();
             let _thread = rt::guard(&raw mut thread);
             rt::check!(Thread::Start(&raw mut (*thread.op_arrow()).base.base.base), V8_Fatal, c"thread->Start()");
-            vector_1232::push_back(&raw mut threads, &raw mut thread);
+            vector_1232::__Cr_push_back_T_73067(&raw mut threads, &raw mut thread);
         }
         ParkingThread::ParkedJoinAll_240d(parked, &raw const threads);
     }
@@ -1355,7 +1374,7 @@ impl SharedHeapTest_ConcurrentAllocationInSharedTrustedLargeObjectSpace_Test_Tes
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTest_TrustedToSharedTrustedPointer_Test {
-    pub base: TestJSSharedMemoryWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>,
 }
 
 #[repr(C)]
@@ -1391,30 +1410,34 @@ pub static SharedHeapTest_TrustedToSharedTrustedPointer_Test_VTABLE: rt::Const<(
 impl SharedHeapTest_TrustedToSharedTrustedPointer_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestJSSharedMemoryWithIsolate::ctor(this as *mut TestJSSharedMemoryWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_ctor_10ddf(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTest_TrustedToSharedTrustedPointer_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin_d3d0::i_isolate(this as *const WithIsolateScopeMixin_d3d0);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
+        );
         let factory = Isolate::factory(isolate);
-        let constant_pool =
-            DirectHandle_TrustedFixedArray::new_TrustedFixedArray(FactoryBase_Factory::NewTrustedFixedArray(
-                factory as *mut FactoryBase_Factory,
+        let constant_pool = DirectHandle::<TrustedFixedArray>::internal_new_T_674_f08ef(
+            FactoryBase::<Factory>::internal_NewTrustedFixedArray_u32_AllocationType_26428(
+                factory as *mut FactoryBase<Factory>,
                 0,
                 allocation_type::kTrusted,
-            ));
-        let handler_table =
-            DirectHandle_TrustedByteArray::new_TrustedByteArray(FactoryBase_Factory::NewTrustedByteArray(
-                factory as *mut FactoryBase_Factory,
+            ),
+        );
+        let handler_table = DirectHandle::<TrustedByteArray>::internal_new_T_674_f08ef(
+            FactoryBase::<Factory>::internal_NewTrustedByteArray_u32_AllocationType_a67e0(
+                factory as *mut FactoryBase<Factory>,
                 3,
                 allocation_type::kSharedTrusted,
-            ));
-        let _cmp = CmpEQImpl_AllocationSpace_AllocationSpace(
-            BaseSpace::identity(BasePage::owner(MemoryChunk::Metadata(MemoryChunk::FromHeapObject_TrustedByteArray(
-                handler_table.op_deref(),
-            )))),
+            ),
+        );
+        let _cmp = base_CmpEQImpl_T_T_424_cba87(
+            BaseSpace::identity(BasePage::owner(MemoryChunk::Metadata(
+                MemoryChunk::FromHeapObject::<TrustedByteArray>(handler_table.internal_op_deref_const_6bcd5()),
+            ))),
             SHARED_TRUSTED_SPACE,
         );
         rt::check!(
@@ -1427,28 +1450,31 @@ impl SharedHeapTest_TrustedToSharedTrustedPointer_Test {
         let kFrameSize: i32 = 32;
         let kParameterCount: u16 = 2;
         let kMaxArguments: u16 = 0;
-        let bc = FactoryBase_Factory::NewBytecodeArray(
-            factory as *mut FactoryBase_Factory,
-            kRawBytesSize,
-            SharedHeapTest_TrustedToSharedTrustedPointer_Test_TestBody_kRawBytes.p() as *const u8,
-            kFrameSize,
-            kParameterCount,
-            kMaxArguments,
-            constant_pool,
-            handler_table,
-        );
+        let bc =
+            FactoryBase::<Factory>::internal_NewBytecodeArray_i32_u8_ptr_i32_u16_u16_DirectHandle_TrustedFixe_d8286(
+                factory as *mut FactoryBase<Factory>,
+                kRawBytesSize,
+                SharedHeapTest_TrustedToSharedTrustedPointer_Test_TestBody_kRawBytes.p() as *const u8,
+                kFrameSize,
+                kParameterCount,
+                kMaxArguments,
+                constant_pool,
+                handler_table,
+            );
         // We still need to verify the bytecode, otherwise the bytecode array won't
         // be published (be sandbox-accessible), causing the GC to be surprised. We
         // use a no-op verifier here since this test uses invalid bytecode.
         NoOpBytecodeVerifier::Verify(
-            IsolateForSandbox::new_Isolate(WithIsolateScopeMixin_d3d0::i_isolate(
-                this as *const WithIsolateScopeMixin_d3d0,
-            )),
+            IsolateForSandbox::new_Isolate(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
+                ),
+            ),
             bc,
         );
-        let _cmp = CmpEQImpl_AllocationSpace_AllocationSpace(
-            BaseSpace::identity(BasePage::owner(MemoryChunk::Metadata(MemoryChunk::FromHeapObject_BytecodeArray(
-                bc.op_deref(),
+        let _cmp = base_CmpEQImpl_T_T_424_cba87(
+            BaseSpace::identity(BasePage::owner(MemoryChunk::Metadata(MemoryChunk::FromHeapObject::<BytecodeArray>(
+                bc.internal_op_deref_const_a21ff(),
             )))),
             TRUSTED_SPACE,
         );
@@ -1457,7 +1483,10 @@ impl SharedHeapTest_TrustedToSharedTrustedPointer_Test {
             V8_Fatal,
             c"MemoryChunk::FromHeapObject(*bc)->Metadata()->owner()->identity() == TRUSTED_SPACE"
         );
-        WithIsolateScopeMixin_d3d0::InvokeMajorGC(this as *mut WithIsolateScopeMixin_d3d0, isolate);
+        WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::InvokeMajorGC(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
+            isolate,
+        );
     }
 }
 
@@ -1469,7 +1498,7 @@ pub unsafe fn start_SharedHeapTest_TrustedToSharedTrustedPointer_Test_test_info_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_e90c_ae90c);
-        string::ctor_0(t_1.p(), c"SharedHeapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SharedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TrustedToSharedTrustedPointer".as_ptr(),
@@ -1482,7 +1511,7 @@ pub unsafe fn start_SharedHeapTest_TrustedToSharedTrustedPointer_Test_test_info_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1491,16 +1520,18 @@ pub unsafe fn start_SharedHeapTest_TrustedToSharedTrustedPointer_Test_test_info_
                 t_2.live()
             },
             GetTypeId_TestJSSharedMemoryWithIsolate(),
-            SuiteApiResolver_TestJSSharedMemoryWithIsolate::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestJSSharedMemoryWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 268,
             ),
-            SuiteApiResolver_TestJSSharedMemoryWithIsolate::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestJSSharedMemoryWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 268,
             ),
             __Cr_unique_ptr_e90c_ae90c::release({
-                *t_4.p() = make_unique_c04a();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SharedHeapTest_TrustedToSharedTrustedPointer_Test>>(
+                    TestFactoryImpl::<SharedHeapTest_TrustedToSharedTrustedPointer_Test>::internal_new_9c75c(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1510,7 +1541,7 @@ pub unsafe fn start_SharedHeapTest_TrustedToSharedTrustedPointer_Test_test_info_
 impl SharedHeapTest_TrustedToSharedTrustedPointer_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestJSSharedMemoryWithIsolate::dtor(this as *mut TestJSSharedMemoryWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_dtor_526f5(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
     }
 }
 
@@ -1592,25 +1623,29 @@ impl TrustedToSharedTrustedPointerOnClient_Run_Lambda {
     ) {
         let factory = Isolate::factory(i_client_isolate);
         let _scope = rt::scoped(HandleScope::new(i_client_isolate));
-        let keep_alive_bc: DirectHandle_BytecodeArray = {
+        let keep_alive_bc: DirectHandle<BytecodeArray> = {
             let mut nested_scope = HandleScope::new(i_client_isolate);
             let _nested_scope = rt::guard(&raw mut nested_scope);
-            let constant_pool =
-                DirectHandle_TrustedFixedArray::new_TrustedFixedArray(FactoryBase_Factory::NewTrustedFixedArray(
-                    factory as *mut FactoryBase_Factory,
+            let constant_pool = DirectHandle::<TrustedFixedArray>::internal_new_T_674_f08ef(
+                FactoryBase::<Factory>::internal_NewTrustedFixedArray_u32_AllocationType_26428(
+                    factory as *mut FactoryBase<Factory>,
                     0,
                     allocation_type::kTrusted,
-                ));
-            let handler_table =
-                DirectHandle_TrustedByteArray::new_TrustedByteArray(FactoryBase_Factory::NewTrustedByteArray(
-                    factory as *mut FactoryBase_Factory,
+                ),
+            );
+            let handler_table = DirectHandle::<TrustedByteArray>::internal_new_T_674_f08ef(
+                FactoryBase::<Factory>::internal_NewTrustedByteArray_u32_AllocationType_a67e0(
+                    factory as *mut FactoryBase<Factory>,
                     3,
                     allocation_type::kSharedTrusted,
-                ));
-            let _cmp = CmpEQImpl_AllocationSpace_AllocationSpace(
-                BaseSpace::identity(BasePage::owner(MemoryChunk::Metadata(
-                    MemoryChunk::FromHeapObject_TrustedByteArray(handler_table.op_deref()),
-                ))),
+                ),
+            );
+            let _cmp = base_CmpEQImpl_T_T_424_cba87(
+                BaseSpace::identity(BasePage::owner(MemoryChunk::Metadata(MemoryChunk::FromHeapObject::<
+                    TrustedByteArray,
+                >(
+                    handler_table.internal_op_deref_const_6bcd5(),
+                )))),
                 SHARED_TRUSTED_SPACE,
             );
             rt::check!(_cmp, V8_Fatal, c"MemoryChunk::FromHeapObject(*handler_table) ->Metadata() ->owner() ->identity() == SHARED_TRUSTED_SPACE");
@@ -1619,35 +1654,36 @@ impl TrustedToSharedTrustedPointerOnClient_Run_Lambda {
             let kFrameSize: i32 = 32;
             let kParameterCount: u16 = 2;
             let kMaxArguments: u16 = 0;
-            let bc = FactoryBase_Factory::NewBytecodeArray(
-                factory as *mut FactoryBase_Factory,
-                kRawBytesSize,
-                TrustedToSharedTrustedPointerOnClient_Run_Lambda_call_kRawBytes.p() as *const u8,
-                kFrameSize,
-                kParameterCount,
-                kMaxArguments,
-                constant_pool,
-                handler_table,
-            );
-            DirectHandle_BytecodeArray::new_BytecodeArray(HandleScope::CloseAndEscape_BytecodeArray_Handle(
-                &raw mut nested_scope,
-                bc,
-            ))
+            let bc =
+                FactoryBase::<Factory>::internal_NewBytecodeArray_i32_u8_ptr_i32_u16_u16_DirectHandle_TrustedFixe_d8286(
+                    factory as *mut FactoryBase<Factory>,
+                    kRawBytesSize,
+                    TrustedToSharedTrustedPointerOnClient_Run_Lambda_call_kRawBytes.p() as *const u8,
+                    kFrameSize,
+                    kParameterCount,
+                    kMaxArguments,
+                    constant_pool,
+                    handler_table,
+                );
+            DirectHandle::<BytecodeArray>::internal_new_T_674_f08ef(HandleScope::internal_CloseAndEscape_T_254_d0f9d::<
+                BytecodeArray,
+            >(&raw mut nested_scope, bc))
         };
         Semaphore::Signal((*(*this).this_).sema_ready_ as *mut Semaphore);
         ParkingSemaphore::ParkedWait_LocalIsolate_ptr(
             (*(*this).this_).sema_done_,
             Isolate::main_thread_local_isolate(i_client_isolate),
         );
-        let handler_table = BytecodeArray::handler_table(keep_alive_bc.op_arrow().op_arrow().op_arrow());
+        let handler_table =
+            BytecodeArray::handler_table(keep_alive_bc.op_arrow().internal_op_arrow_const_e867b().op_arrow());
         rt::check!(
             IsTrustedByteArray_Tagged_HeapObject(handler_table.base),
             V8_Fatal,
             c"IsTrustedByteArray(handler_table)"
         );
-        let _cmp = CmpEQImpl_u32_u32(
-            *SafeHeapObjectSize::base_value_a903e(&mut TrustedFixedArrayBase::length(
-                &raw const (*handler_table.op_arrow()).base.base,
+        let _cmp = base_CmpEQImpl_T_T_424_88ed3(
+            *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut TrustedFixedArrayBase::length(
+                handler_table.op_arrow() as *const TrustedFixedArrayBase,
             )),
             3,
         );
@@ -1663,7 +1699,7 @@ pub static TrustedToSharedTrustedPointerOnClient_Run_Lambda_call_kRawBytes: rt::
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTest_TrustedToSharedTrustedPointerOnClient_Test {
-    pub base: TestJSSharedMemoryWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>,
 }
 
 #[repr(C)]
@@ -1700,7 +1736,7 @@ pub static SharedHeapTest_TrustedToSharedTrustedPointerOnClient_Test_VTABLE: rt:
 impl SharedHeapTest_TrustedToSharedTrustedPointerOnClient_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestJSSharedMemoryWithIsolate::ctor(this as *mut TestJSSharedMemoryWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_ctor_10ddf(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTest_TrustedToSharedTrustedPointerOnClient_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1716,20 +1752,24 @@ impl SharedHeapTest_TrustedToSharedTrustedPointerOnClient_Test {
         ParkingSemaphore::ctor(sema_done, 0);
         let _sema_done = rt::guard(sema_done);
         for _ in 0..kThreads {
-            let mut thread = make_unique_95ea(sema_ready, sema_done);
+            let mut thread = make_unique_1acb(sema_ready, sema_done);
             let _thread = rt::guard(&raw mut thread);
             rt::check!(Thread::Start(&raw mut (*thread.op_arrow()).base.base.base), V8_Fatal, c"thread->Start()");
-            vector_1f53::push_back(&raw mut threads, &raw mut thread);
+            vector_1f53::__Cr_push_back_T_73067(&raw mut threads, &raw mut thread);
         }
-        let local_isolate = Isolate::main_thread_local_isolate(WithIsolateScopeMixin_d3d0::i_isolate(
-            this as *const WithIsolateScopeMixin_d3d0,
+        let local_isolate = Isolate::main_thread_local_isolate(WithIsolateScopeMixin::<
+            WithIsolateMixin_TestJSSharedMemoryWithPlatform,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
         ));
         for _ in 0..kThreads {
             ParkingSemaphore::ParkedWait_LocalIsolate_ptr(sema_ready, local_isolate);
         }
-        WithIsolateScopeMixin_d3d0::InvokeMajorGC(
-            this as *mut WithIsolateScopeMixin_d3d0,
-            WithIsolateScopeMixin_d3d0::i_isolate(this as *const WithIsolateScopeMixin_d3d0),
+        WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::InvokeMajorGC(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
+            WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
+            ),
         );
         for _ in 0..kThreads {
             Semaphore::Signal(sema_done as *mut Semaphore);
@@ -1747,7 +1787,7 @@ pub unsafe fn start_SharedHeapTest_TrustedToSharedTrustedPointerOnClient_Test_te
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3c41);
-        string::ctor_0(t_1.p(), c"SharedHeapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SharedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TrustedToSharedTrustedPointerOnClient".as_ptr(),
@@ -1760,7 +1800,7 @@ pub unsafe fn start_SharedHeapTest_TrustedToSharedTrustedPointerOnClient_Test_te
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1769,16 +1809,20 @@ pub unsafe fn start_SharedHeapTest_TrustedToSharedTrustedPointerOnClient_Test_te
                 t_2.live()
             },
             GetTypeId_TestJSSharedMemoryWithIsolate(),
-            SuiteApiResolver_TestJSSharedMemoryWithIsolate::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestJSSharedMemoryWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 364,
             ),
-            SuiteApiResolver_TestJSSharedMemoryWithIsolate::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestJSSharedMemoryWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 364,
             ),
             unique_ptr_3c41::release({
-                *t_4.p() = make_unique_ea9c();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<SharedHeapTest_TrustedToSharedTrustedPointerOnClient_Test>,
+                >(TestFactoryImpl::<
+                    SharedHeapTest_TrustedToSharedTrustedPointerOnClient_Test,
+                >::internal_new_fcdcf());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1788,7 +1832,7 @@ pub unsafe fn start_SharedHeapTest_TrustedToSharedTrustedPointerOnClient_Test_te
 impl SharedHeapTest_TrustedToSharedTrustedPointerOnClient_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestJSSharedMemoryWithIsolate::dtor(this as *mut TestJSSharedMemoryWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_dtor_526f5(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
     }
 }
 
@@ -1878,7 +1922,7 @@ impl SharedMapSpaceAllocationThread_Run_Lambda {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTest_ConcurrentAllocationInSharedMapSpace_Test {
-    pub base: TestJSSharedMemoryWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>,
 }
 
 #[repr(C)]
@@ -1915,16 +1959,18 @@ pub static SharedHeapTest_ConcurrentAllocationInSharedMapSpace_Test_VTABLE: rt::
 impl SharedHeapTest_ConcurrentAllocationInSharedMapSpace_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestJSSharedMemoryWithIsolate::ctor(this as *mut TestJSSharedMemoryWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_ctor_10ddf(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTest_ConcurrentAllocationInSharedMapSpace_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         LocalIsolate::internal_ExecuteMainThreadWhileParked_Lambda_Lambda_53_b183a(
-            Isolate::main_thread_local_isolate(WithIsolateScopeMixin_d3d0::i_isolate(
-                this as *const WithIsolateScopeMixin_d3d0,
-            )),
+            Isolate::main_thread_local_isolate(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
+                ),
+            ),
             SharedHeapTest_ConcurrentAllocationInSharedMapSpace_Test_TestBody_Lambda { _empty: 0 },
         );
     }
@@ -1939,7 +1985,7 @@ pub unsafe fn start_SharedHeapTest_ConcurrentAllocationInSharedMapSpace_Test_tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_30fb);
-        string::ctor_0(t_1.p(), c"SharedHeapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SharedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConcurrentAllocationInSharedMapSpace".as_ptr(),
@@ -1952,7 +1998,7 @@ pub unsafe fn start_SharedHeapTest_ConcurrentAllocationInSharedMapSpace_Test_tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1961,16 +2007,18 @@ pub unsafe fn start_SharedHeapTest_ConcurrentAllocationInSharedMapSpace_Test_tes
                 t_2.live()
             },
             GetTypeId_TestJSSharedMemoryWithIsolate(),
-            SuiteApiResolver_TestJSSharedMemoryWithIsolate::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestJSSharedMemoryWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 419,
             ),
-            SuiteApiResolver_TestJSSharedMemoryWithIsolate::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestJSSharedMemoryWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 419,
             ),
             unique_ptr_30fb::release({
-                *t_4.p() = make_unique_2dca();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SharedHeapTest_ConcurrentAllocationInSharedMapSpace_Test>>(
+                    TestFactoryImpl::<SharedHeapTest_ConcurrentAllocationInSharedMapSpace_Test>::internal_new_b1397(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1980,7 +2028,7 @@ pub unsafe fn start_SharedHeapTest_ConcurrentAllocationInSharedMapSpace_Test_tes
 impl SharedHeapTest_ConcurrentAllocationInSharedMapSpace_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestJSSharedMemoryWithIsolate::dtor(this as *mut TestJSSharedMemoryWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_dtor_526f5(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
     }
 }
 
@@ -2000,7 +2048,7 @@ impl SharedHeapTest_ConcurrentAllocationInSharedMapSpace_Test_TestBody_Lambda {
             let mut thread = make_unique_SharedMapSpaceAllocationThread_0();
             let _thread = rt::guard(&raw mut thread);
             rt::check!(Thread::Start(&raw mut (*thread.op_arrow()).base.base.base), V8_Fatal, c"thread->Start()");
-            vector_e6d1::push_back(&raw mut threads, &raw mut thread);
+            vector_e6d1::__Cr_push_back_T_73067(&raw mut threads, &raw mut thread);
         }
         ParkingThread::ParkedJoinAll_0a68(parked, &raw const threads);
     }
@@ -2072,7 +2120,7 @@ pub unsafe fn start_SharedHeapNoClientsTest_SharedCollectionWithoutClients_Test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2ab6);
-        string::ctor_0(t_1.p(), c"SharedHeapNoClientsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SharedHeapNoClientsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SharedCollectionWithoutClients".as_ptr(),
@@ -2085,7 +2133,7 @@ pub unsafe fn start_SharedHeapNoClientsTest_SharedCollectionWithoutClients_Test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2094,16 +2142,20 @@ pub unsafe fn start_SharedHeapNoClientsTest_SharedCollectionWithoutClients_Test_
                 t_2.live()
             },
             GetTypeId_SharedHeapNoClientsTest(),
-            SuiteApiResolver_SharedHeapNoClientsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<SharedHeapNoClientsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 435,
             ),
-            SuiteApiResolver_SharedHeapNoClientsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<SharedHeapNoClientsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 435,
             ),
             unique_ptr_2ab6::release({
-                *t_4.p() = make_unique_4d85();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<SharedHeapNoClientsTest_SharedCollectionWithoutClients_Test>,
+                >(TestFactoryImpl::<
+                    SharedHeapNoClientsTest_SharedCollectionWithoutClients_Test,
+                >::internal_new_45a7d());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2137,40 +2189,43 @@ impl AllocateInSharedHeap_Lambda {
         let _arrays_in_handles = rt::guard(&raw mut arrays_in_handles);
         let kKeptAliveInHandle: i32 = 1000;
         let kKeptAliveInHeap: i32 = 100;
-        let arrays_in_heap = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::NewFixedArray(
-            Isolate::factory(i_client_isolate) as *mut FactoryBase_Factory,
-            kKeptAliveInHeap as u32,
-            allocation_type::kYoung,
-            AllocationHint::new(),
-        ));
+        let arrays_in_heap = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
+            FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
+                Isolate::factory(i_client_isolate) as *mut FactoryBase<Factory>,
+                kKeptAliveInHeap as u32,
+                allocation_type::kYoung,
+                AllocationHint::new(),
+            ),
+        );
         for i in 0..kDefaultNumIterations.wrapping_mul((*this).iterations) {
             let mut scope = HandleScope::new(i_client_isolate);
             let _scope = rt::guard(&raw mut scope);
-            let array = FactoryBase_Factory::NewFixedArray(
-                Isolate::factory(i_client_isolate) as *mut FactoryBase_Factory,
+            let array = FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
+                Isolate::factory(i_client_isolate) as *mut FactoryBase<Factory>,
                 100,
                 allocation_type::kSharedOld,
                 AllocationHint::new(),
             );
             if i < kKeptAliveInHandle {
                 // Keep some of those arrays alive across GCs through handles.
-                vector_Handle_FixedArray::__Cr_push_back_Handle_FixedArray_ref_718ee(
+                vector_Handle_FixedArray::__Cr_push_back_T_780bf(
                     &raw mut arrays_in_handles,
-                    &mut HandleScope::CloseAndEscape_FixedArray_Handle(&raw mut scope, array),
+                    HandleScope::internal_CloseAndEscape_T_254_d0f9d::<FixedArray>(&raw mut scope, array),
                 );
             }
             if i < kKeptAliveInHeap {
                 // Keep some of those arrays alive across GCs through client heap
                 // references.
-                TaggedArrayBase_FixedArray_Object::set(
-                    arrays_in_heap.op_arrow().op_arrow().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                    arrays_in_heap.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                        as *mut TaggedArrayBase_FixedArray_Object,
                     i as u32,
-                    Tagged_Object::new_TaggedImpl_1_usize(array.op_deref().base.base),
-                    TaggedArrayBase_FixedArray_Object::kDefaultMode,
+                    Tagged_Object::new_TaggedImpl_1_usize(array.internal_op_deref_const_a21ff().base.base),
+                    kDefaultMode,
                 );
             }
-            FactoryBase_Factory::NewFixedArray(
-                Isolate::factory(i_client_isolate) as *mut FactoryBase_Factory,
+            FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
+                Isolate::factory(i_client_isolate) as *mut FactoryBase<Factory>,
                 100,
                 allocation_type::kYoung,
                 AllocationHint::new(),
@@ -2178,28 +2233,29 @@ impl AllocateInSharedHeap_Lambda {
         }
         let mut begin_1 = vector_Handle_FixedArray::begin(&raw mut arrays_in_handles);
         let end_1 = vector_Handle_FixedArray::end(&raw mut arrays_in_handles);
-        while !op_eq___wrap_iter_Handle_FixedArray_ptr_ref(begin_1, end_1) {
-            let array = DirectHandle_FixedArray::new_FixedArray(*begin_1.op_deref());
-            let _cmp = CmpEQImpl_u32_u32(
-                *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::length(
-                    &raw const (*array.op_arrow().op_arrow().op_arrow()).base.base,
+        while !__Cr_op_eq_T_T_bc68b::<Handle<FixedArray>>(begin_1, end_1) {
+            let array = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(*begin_1.op_deref());
+            let _cmp = base_CmpEQImpl_T_T_424_88ed3(
+                *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::length(
+                    array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
                 )),
                 100,
             );
             rt::check!(_cmp, V8_Fatal, c"array->length().value() == 100u");
-            __wrap_iter_Handle_FixedArray_ptr::op_inc(&raw mut begin_1);
+            __wrap_iter::<*mut Handle<FixedArray>>::__Cr_op_inc_0be8d(&raw mut begin_1);
         }
         for i in 0..kKeptAliveInHeap {
-            let array = Cast_FixedArray_Object_Tagged(
-                TaggedArrayBase_FixedArray_Object::get(
-                    arrays_in_heap.op_arrow().op_arrow().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            let array = internal_Cast_Tagged_Object_SourceLocation_520_19179::<FixedArray>(
+                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    arrays_in_heap.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                        as *const TaggedArrayBase_FixedArray_Object,
                     i as u32,
                 ),
                 SourceLocation::CurrentIfDebug(),
             );
-            let _cmp = CmpEQImpl_u32_u32(
-                *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::length(
-                    &raw const (*array.op_arrow()).base.base,
+            let _cmp = base_CmpEQImpl_T_T_424_88ed3(
+                *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::length(
+                    array.op_arrow() as *const FixedArrayBase
                 )),
                 100,
             );
@@ -2211,7 +2267,7 @@ impl AllocateInSharedHeap_Lambda {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTest_SharedCollectionWithOneClient_Test {
-    pub base: TestJSSharedMemoryWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>,
 }
 
 #[repr(C)]
@@ -2247,17 +2303,19 @@ pub static SharedHeapTest_SharedCollectionWithOneClient_Test_VTABLE: rt::Const<(
 impl SharedHeapTest_SharedCollectionWithOneClient_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestJSSharedMemoryWithIsolate::ctor(this as *mut TestJSSharedMemoryWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_ctor_10ddf(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTest_SharedCollectionWithOneClient_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        FlagValue_usize::Set(&raw mut (*v8_flags.p()).max_old_space_size, 8);
+        FlagValue::<usize>::Set_usize(&raw mut (*v8_flags.p()).max_old_space_size, 8);
         LocalIsolate::internal_ExecuteMainThreadWhileParked_Lambda_Lambda_53_78234(
-            Isolate::main_thread_local_isolate(WithIsolateScopeMixin_d3d0::i_isolate(
-                this as *const WithIsolateScopeMixin_d3d0,
-            )),
+            Isolate::main_thread_local_isolate(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
+                ),
+            ),
             SharedHeapTest_SharedCollectionWithOneClient_Test_TestBody_Lambda { _empty: 0 },
         );
     }
@@ -2271,7 +2329,7 @@ pub unsafe fn start_SharedHeapTest_SharedCollectionWithOneClient_Test_test_info_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0a4d);
-        string::ctor_0(t_1.p(), c"SharedHeapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SharedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SharedCollectionWithOneClient".as_ptr(),
@@ -2284,7 +2342,7 @@ pub unsafe fn start_SharedHeapTest_SharedCollectionWithOneClient_Test_test_info_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2293,16 +2351,18 @@ pub unsafe fn start_SharedHeapTest_SharedCollectionWithOneClient_Test_test_info_
                 t_2.live()
             },
             GetTypeId_TestJSSharedMemoryWithIsolate(),
-            SuiteApiResolver_TestJSSharedMemoryWithIsolate::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestJSSharedMemoryWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 482,
             ),
-            SuiteApiResolver_TestJSSharedMemoryWithIsolate::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestJSSharedMemoryWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 482,
             ),
             unique_ptr_0a4d::release({
-                *t_4.p() = __Cr_make_unique_c1ac_712_7c1ac();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SharedHeapTest_SharedCollectionWithOneClient_Test>>(
+                    TestFactoryImpl::<SharedHeapTest_SharedCollectionWithOneClient_Test>::internal_new_f185e(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2312,7 +2372,7 @@ pub unsafe fn start_SharedHeapTest_SharedCollectionWithOneClient_Test_test_info_
 impl SharedHeapTest_SharedCollectionWithOneClient_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestJSSharedMemoryWithIsolate::dtor(this as *mut TestJSSharedMemoryWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_dtor_526f5(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
     }
 }
 
@@ -2380,7 +2440,7 @@ impl SharedFixedArrayAllocationThread {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTest_SharedCollectionWithMultipleClients_Test {
-    pub base: TestJSSharedMemoryWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>,
 }
 
 #[repr(C)]
@@ -2417,17 +2477,19 @@ pub static SharedHeapTest_SharedCollectionWithMultipleClients_Test_VTABLE: rt::C
 impl SharedHeapTest_SharedCollectionWithMultipleClients_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestJSSharedMemoryWithIsolate::ctor(this as *mut TestJSSharedMemoryWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_ctor_10ddf(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTest_SharedCollectionWithMultipleClients_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        FlagValue_usize::Set(&raw mut (*v8_flags.p()).max_old_space_size, 8);
+        FlagValue::<usize>::Set_usize(&raw mut (*v8_flags.p()).max_old_space_size, 8);
         LocalIsolate::internal_ExecuteMainThreadWhileParked_Lambda_Lambda_53_69526(
-            Isolate::main_thread_local_isolate(WithIsolateScopeMixin_d3d0::i_isolate(
-                this as *const WithIsolateScopeMixin_d3d0,
-            )),
+            Isolate::main_thread_local_isolate(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
+                ),
+            ),
             SharedHeapTest_SharedCollectionWithMultipleClients_Test_TestBody_Lambda { _empty: 0 },
         );
     }
@@ -2442,7 +2504,7 @@ pub unsafe fn start_SharedHeapTest_SharedCollectionWithMultipleClients_Test_test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c13a);
-        string::ctor_0(t_1.p(), c"SharedHeapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SharedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SharedCollectionWithMultipleClients".as_ptr(),
@@ -2455,7 +2517,7 @@ pub unsafe fn start_SharedHeapTest_SharedCollectionWithMultipleClients_Test_test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2464,16 +2526,18 @@ pub unsafe fn start_SharedHeapTest_SharedCollectionWithMultipleClients_Test_test
                 t_2.live()
             },
             GetTypeId_TestJSSharedMemoryWithIsolate(),
-            SuiteApiResolver_TestJSSharedMemoryWithIsolate::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestJSSharedMemoryWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 499,
             ),
-            SuiteApiResolver_TestJSSharedMemoryWithIsolate::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestJSSharedMemoryWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 499,
             ),
             unique_ptr_c13a::release({
-                *t_4.p() = make_unique_c36f();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SharedHeapTest_SharedCollectionWithMultipleClients_Test>>(
+                    TestFactoryImpl::<SharedHeapTest_SharedCollectionWithMultipleClients_Test>::internal_new_0c015(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2483,7 +2547,7 @@ pub unsafe fn start_SharedHeapTest_SharedCollectionWithMultipleClients_Test_test
 impl SharedHeapTest_SharedCollectionWithMultipleClients_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestJSSharedMemoryWithIsolate::dtor(this as *mut TestJSSharedMemoryWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_dtor_526f5(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
     }
 }
 
@@ -2500,10 +2564,10 @@ impl SharedHeapTest_SharedCollectionWithMultipleClients_Test_TestBody_Lambda {
         let _threads = rt::guard(&raw mut threads);
         let kThreads: i32 = 4;
         for _ in 0..kThreads {
-            let mut thread = make_unique_5b46();
+            let mut thread = make_unique_ce7a();
             let _thread = rt::guard(&raw mut thread);
             rt::check!(Thread::Start(&raw mut (*thread.op_arrow()).base.base.base), V8_Fatal, c"thread->Start()");
-            vector_8754::push_back(&raw mut threads, &raw mut thread);
+            vector_8754::__Cr_push_back_T_73067(&raw mut threads, &raw mut thread);
         }
         ParkingThread::ParkedJoinAll_752e(parked, &raw const threads);
     }
@@ -2511,100 +2575,51 @@ impl SharedHeapTest_SharedCollectionWithMultipleClients_Test_TestBody_Lambda {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ConcurrentThread_StateWithHandle {
+pub struct ConcurrentThread<State> {
     pub base: ParkingThread,
     pub i_client_isolate_: *mut Isolate,
-    pub state_: *mut StateWithHandle,
+    pub state_: *mut State,
     pub sema_ready_: *mut Semaphore,
     pub sema_execute_start_: *mut Semaphore,
     pub sema_execute_complete_: *mut Semaphore,
-    pub setup_callback_: Option<unsafe fn(*mut ConcurrentThread_StateWithHandle)>,
-    pub execute_callback_: Option<unsafe fn(*mut ConcurrentThread_StateWithHandle)>,
-    pub complete_callback_: Option<unsafe fn(*mut ConcurrentThread_StateWithHandle)>,
+    pub setup_callback_: Option<unsafe fn(*mut ConcurrentThread<State>)>,
+    pub execute_callback_: Option<unsafe fn(*mut ConcurrentThread<State>)>,
+    pub complete_callback_: Option<unsafe fn(*mut ConcurrentThread<State>)>,
     pub wait_while_parked_: bool,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ConcurrentThread_StateWithHandle_vtable {
-    pub destroy: unsafe fn(*mut ConcurrentThread_StateWithHandle),
-    pub delete: unsafe fn(*mut ConcurrentThread_StateWithHandle),
-    pub Run: unsafe fn(*mut ConcurrentThread_StateWithHandle),
-    pub NotifyStartedAndDispatch: unsafe fn(*mut ConcurrentThread_StateWithHandle),
-    pub Dispatch: unsafe fn(*mut ConcurrentThread_StateWithHandle),
+pub struct ConcurrentThread_vtable<State> {
+    pub destroy: unsafe fn(*mut ConcurrentThread<State>),
+    pub delete: unsafe fn(*mut ConcurrentThread<State>),
+    pub Run: unsafe fn(*mut ConcurrentThread<State>),
+    pub NotifyStartedAndDispatch: unsafe fn(*mut ConcurrentThread<State>),
+    pub Dispatch: unsafe fn(*mut ConcurrentThread<State>),
 }
 
-pub static ConcurrentThread_StateWithHandle_VTABLE: rt::Const<(rt::VTable<ConcurrentThread_StateWithHandle_vtable>,)> =
+pub static ConcurrentThread_StateWithHandle_VTABLE: rt::Const<(rt::VTable<ConcurrentThread_vtable<StateWithHandle>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: ConcurrentThread_StateWithHandle_vtable {
-            destroy: ConcurrentThread_StateWithHandle::dtor,
+        slots: ConcurrentThread_vtable::<StateWithHandle> {
+            destroy: ConcurrentThread::<StateWithHandle>::local_dtor_fbd06,
             delete: |p0| unsafe {
-                ConcurrentThread_StateWithHandle::dtor(p0);
+                ConcurrentThread::<StateWithHandle>::local_dtor_fbd06(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            Run: ConcurrentThread_StateWithHandle::Run,
+            Run: ConcurrentThread::<StateWithHandle>::local_Run_ed573,
             NotifyStartedAndDispatch: |p0| unsafe { Thread::NotifyStartedAndDispatch(p0 as *mut Thread) },
             Dispatch: |p0| unsafe { SandboxableThread::Dispatch(p0 as *mut SandboxableThread) },
         },
     },));
 
-impl ConcurrentThread_StateWithHandle {
+impl ConcurrentThread<StateWithHandle> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { ParkingThread::dtor(this as *mut ParkingThread); }
-}
+    pub unsafe fn local_dtor_fbd06(this: *mut Self) { ParkingThread::dtor(this as *mut ParkingThread); }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ConcurrentThread_StateWithRawPointer {
-    pub base: ParkingThread,
-    pub i_client_isolate_: *mut Isolate,
-    pub state_: *mut StateWithRawPointer,
-    pub sema_ready_: *mut Semaphore,
-    pub sema_execute_start_: *mut Semaphore,
-    pub sema_execute_complete_: *mut Semaphore,
-    pub setup_callback_: Option<unsafe fn(*mut ConcurrentThread_StateWithRawPointer)>,
-    pub execute_callback_: Option<unsafe fn(*mut ConcurrentThread_StateWithRawPointer)>,
-    pub complete_callback_: Option<unsafe fn(*mut ConcurrentThread_StateWithRawPointer)>,
-    pub wait_while_parked_: bool,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ConcurrentThread_StateWithRawPointer_vtable {
-    pub destroy: unsafe fn(*mut ConcurrentThread_StateWithRawPointer),
-    pub delete: unsafe fn(*mut ConcurrentThread_StateWithRawPointer),
-    pub Run: unsafe fn(*mut ConcurrentThread_StateWithRawPointer),
-    pub NotifyStartedAndDispatch: unsafe fn(*mut ConcurrentThread_StateWithRawPointer),
-    pub Dispatch: unsafe fn(*mut ConcurrentThread_StateWithRawPointer),
-}
-
-pub static ConcurrentThread_StateWithRawPointer_VTABLE: rt::Const<(
-    rt::VTable<ConcurrentThread_StateWithRawPointer_vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: ConcurrentThread_StateWithRawPointer_vtable {
-        destroy: ConcurrentThread_StateWithRawPointer::dtor,
-        delete: |p0| unsafe {
-            ConcurrentThread_StateWithRawPointer::dtor(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        Run: ConcurrentThread_StateWithRawPointer::Run,
-        NotifyStartedAndDispatch: |p0| unsafe { Thread::NotifyStartedAndDispatch(p0 as *mut Thread) },
-        Dispatch: |p0| unsafe { SandboxableThread::Dispatch(p0 as *mut SandboxableThread) },
-    },
-},));
-
-impl ConcurrentThread_StateWithRawPointer {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { ParkingThread::dtor(this as *mut ParkingThread); }
-}
-
-impl ConcurrentThread_StateWithHandle {
-    #[inline]
-    pub unsafe fn ctor(
+    pub unsafe fn local_ctor_bool_Semaphore_ptr_Semaphore_ptr_Semaphore_ptr_b7ac6(
         this: *mut Self,
         wait_while_parked: bool,
         sema_ready: *mut Semaphore,
@@ -2627,11 +2642,82 @@ impl ConcurrentThread_StateWithHandle {
         (*this).complete_callback_ = None;
         (*this).wait_while_parked_ = wait_while_parked;
     }
+
+    #[inline]
+    pub unsafe fn local_Run_ed573(this: *mut Self) {
+        rt::local!(isolate_wrapper, IsolateWrapper);
+        IsolateWrapper::ctor(isolate_wrapper, kNoCounters, true);
+        let _isolate_wrapper = rt::guard(isolate_wrapper);
+        (*this).i_client_isolate_ = IsolateWrapper::i_isolate(isolate_wrapper);
+        let _isolate_scope = rt::scoped(Isolate_Scope::new(IsolateWrapper::isolate(isolate_wrapper)));
+        // Allocate the state on the stack, so that handles, direct handles or raw
+        // pointers are stack-allocated.
+        let mut state = StateWithHandle::new();
+        let _state = rt::guard(&raw mut state);
+        (*this).state_ = &raw mut state;
+        if (*this).setup_callback_.is_some() {
+            rt::known((*this).setup_callback_)(this);
+        }
+        if !(*this).sema_ready_.is_null() {
+            Semaphore::Signal((*this).sema_ready_);
+        }
+        if !(*this).sema_execute_start_.is_null() {
+            if (*this).wait_while_parked_ {
+                // Park and wait.
+                LocalIsolate::internal_ExecuteMainThreadWhileParked_Lambda_Lambda_53_e3a66(
+                    Isolate::main_thread_local_isolate((*this).i_client_isolate_),
+                    ConcurrentThread_Run_Lambda::<StateWithHandle> { this_: this },
+                );
+            } else {
+                // Do not park, but enter a safepoint every now and then.
+                let timeout = TimeDelta::FromMilliseconds(100);
+                loop {
+                    LocalHeap::Safepoint(LocalIsolate::heap(Isolate::main_thread_local_isolate(
+                        (*this).i_client_isolate_,
+                    )));
+                    if Semaphore::WaitFor((*this).sema_execute_start_, &raw const timeout) {
+                        break;
+                    }
+                }
+            }
+        }
+        if (*this).execute_callback_.is_some() {
+            rt::known((*this).execute_callback_)(this);
+        }
+        if !(*this).sema_execute_complete_.is_null() {
+            Semaphore::Signal((*this).sema_execute_complete_);
+        }
+        if (*this).complete_callback_.is_some() {
+            rt::known((*this).complete_callback_)(this);
+        }
+        (*this).i_client_isolate_ = std::ptr::null_mut::<Isolate>();
+        (*this).state_ = std::ptr::null_mut::<StateWithHandle>();
+    }
 }
 
-impl ConcurrentThread_StateWithRawPointer {
+pub static ConcurrentThread_StateWithRawPointer_VTABLE: rt::Const<(
+    rt::VTable<ConcurrentThread_vtable<StateWithRawPointer>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: ConcurrentThread_vtable::<StateWithRawPointer> {
+        destroy: ConcurrentThread::<StateWithRawPointer>::local_dtor_81e17,
+        delete: |p0| unsafe {
+            ConcurrentThread::<StateWithRawPointer>::local_dtor_81e17(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        Run: ConcurrentThread::<StateWithRawPointer>::local_Run_79d20,
+        NotifyStartedAndDispatch: |p0| unsafe { Thread::NotifyStartedAndDispatch(p0 as *mut Thread) },
+        Dispatch: |p0| unsafe { SandboxableThread::Dispatch(p0 as *mut SandboxableThread) },
+    },
+},));
+
+impl ConcurrentThread<StateWithRawPointer> {
     #[inline]
-    pub unsafe fn ctor(
+    pub unsafe fn local_dtor_81e17(this: *mut Self) { ParkingThread::dtor(this as *mut ParkingThread); }
+
+    #[inline]
+    pub unsafe fn local_ctor_bool_Semaphore_ptr_Semaphore_ptr_Semaphore_ptr_141d5(
         this: *mut Self,
         wait_while_parked: bool,
         sema_ready: *mut Semaphore,
@@ -2654,64 +2740,9 @@ impl ConcurrentThread_StateWithRawPointer {
         (*this).complete_callback_ = None;
         (*this).wait_while_parked_ = wait_while_parked;
     }
-}
 
-impl ConcurrentThread_StateWithHandle {
     #[inline]
-    pub unsafe fn Run(this: *mut Self) {
-        rt::local!(isolate_wrapper, IsolateWrapper);
-        IsolateWrapper::ctor(isolate_wrapper, kNoCounters, true);
-        let _isolate_wrapper = rt::guard(isolate_wrapper);
-        (*this).i_client_isolate_ = IsolateWrapper::i_isolate(isolate_wrapper);
-        let _isolate_scope = rt::scoped(Isolate_Scope::new(IsolateWrapper::isolate(isolate_wrapper)));
-        // Allocate the state on the stack, so that handles, direct handles or raw
-        // pointers are stack-allocated.
-        let mut state = StateWithHandle::new();
-        let _state = rt::guard(&raw mut state);
-        (*this).state_ = &raw mut state;
-        if (*this).setup_callback_.is_some() {
-            rt::known((*this).setup_callback_)(this);
-        }
-        if !(*this).sema_ready_.is_null() {
-            Semaphore::Signal((*this).sema_ready_);
-        }
-        if !(*this).sema_execute_start_.is_null() {
-            if (*this).wait_while_parked_ {
-                // Park and wait.
-                LocalIsolate::internal_ExecuteMainThreadWhileParked_Lambda_Lambda_53_e3a66(
-                    Isolate::main_thread_local_isolate((*this).i_client_isolate_),
-                    ConcurrentThread_StateWithHandle_Run_Lambda { this_: this },
-                );
-            } else {
-                // Do not park, but enter a safepoint every now and then.
-                let timeout = TimeDelta::FromMilliseconds(100);
-                loop {
-                    LocalHeap::Safepoint(LocalIsolate::heap(Isolate::main_thread_local_isolate(
-                        (*this).i_client_isolate_,
-                    )));
-                    if Semaphore::WaitFor((*this).sema_execute_start_, &raw const timeout) {
-                        break;
-                    }
-                }
-            }
-        }
-        if (*this).execute_callback_.is_some() {
-            rt::known((*this).execute_callback_)(this);
-        }
-        if !(*this).sema_execute_complete_.is_null() {
-            Semaphore::Signal((*this).sema_execute_complete_);
-        }
-        if (*this).complete_callback_.is_some() {
-            rt::known((*this).complete_callback_)(this);
-        }
-        (*this).i_client_isolate_ = std::ptr::null_mut::<Isolate>();
-        (*this).state_ = std::ptr::null_mut::<StateWithHandle>();
-    }
-}
-
-impl ConcurrentThread_StateWithRawPointer {
-    #[inline]
-    pub unsafe fn Run(this: *mut Self) {
+    pub unsafe fn local_Run_79d20(this: *mut Self) {
         rt::local!(isolate_wrapper, IsolateWrapper);
         IsolateWrapper::ctor(isolate_wrapper, kNoCounters, true);
         let _isolate_wrapper = rt::guard(isolate_wrapper);
@@ -2733,7 +2764,7 @@ impl ConcurrentThread_StateWithRawPointer {
                 // Park and wait.
                 LocalIsolate::internal_ExecuteMainThreadWhileParked_Lambda_Lambda_53_05077(
                     Isolate::main_thread_local_isolate((*this).i_client_isolate_),
-                    ConcurrentThread_StateWithRawPointer_Run_Lambda { this_: this },
+                    ConcurrentThread_Run_Lambda::<StateWithRawPointer> { this_: this },
                 );
             } else {
                 // Do not park, but enter a safepoint every now and then.
@@ -2764,82 +2795,32 @@ impl ConcurrentThread_StateWithRawPointer {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ConcurrentThread_StateWithRawPointer_Run_Lambda {
-    pub this_: *mut ConcurrentThread_StateWithRawPointer,
+pub struct ConcurrentThread_Run_Lambda<State> {
+    pub this_: *mut ConcurrentThread<State>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ConcurrentThread_StateWithHandle_Run_Lambda {
-    pub this_: *mut ConcurrentThread_StateWithHandle,
-}
-
-impl ConcurrentThread_StateWithHandle_Run_Lambda {
+impl<State: Copy> ConcurrentThread_Run_Lambda<State> {
     #[inline]
     pub unsafe fn call(this: *const Self) { Semaphore::Wait((*(*this).this_).sema_execute_start_); }
 }
 
-impl ConcurrentThread_StateWithRawPointer_Run_Lambda {
-    #[inline]
-    pub unsafe fn call(this: *const Self) { Semaphore::Wait((*(*this).this_).sema_execute_start_); }
-}
-
-impl ConcurrentThread_StateWithHandle {
+impl<State: Copy> ConcurrentThread<State> {
     #[inline]
     pub unsafe fn i_client_isolate(this: *const Self) -> *mut Isolate { (*this).i_client_isolate_ }
-}
 
-impl ConcurrentThread_StateWithRawPointer {
     #[inline]
-    pub unsafe fn i_client_isolate(this: *const Self) -> *mut Isolate { (*this).i_client_isolate_ }
-}
+    pub unsafe fn state(this: *mut Self) -> *mut State { (*this).state_ }
 
-impl ConcurrentThread_StateWithHandle {
-    #[inline]
-    pub unsafe fn state(this: *mut Self) -> *mut StateWithHandle { (*this).state_ }
-}
-
-impl ConcurrentThread_StateWithRawPointer {
-    #[inline]
-    pub unsafe fn state(this: *mut Self) -> *mut StateWithRawPointer { (*this).state_ }
-}
-
-impl ConcurrentThread_StateWithHandle {
     #[inline]
     pub unsafe fn with_setup(this: *mut Self, callback: Option<unsafe fn(*mut Self)>) {
         (*this).setup_callback_ = callback;
     }
-}
 
-impl ConcurrentThread_StateWithRawPointer {
-    #[inline]
-    pub unsafe fn with_setup(this: *mut Self, callback: Option<unsafe fn(*mut Self)>) {
-        (*this).setup_callback_ = callback;
-    }
-}
-
-impl ConcurrentThread_StateWithHandle {
     #[inline]
     pub unsafe fn with_execute(this: *mut Self, callback: Option<unsafe fn(*mut Self)>) {
         (*this).execute_callback_ = callback;
     }
-}
 
-impl ConcurrentThread_StateWithRawPointer {
-    #[inline]
-    pub unsafe fn with_execute(this: *mut Self, callback: Option<unsafe fn(*mut Self)>) {
-        (*this).execute_callback_ = callback;
-    }
-}
-
-impl ConcurrentThread_StateWithHandle {
-    #[inline]
-    pub unsafe fn with_complete(this: *mut Self, callback: Option<unsafe fn(*mut Self)>) {
-        (*this).complete_callback_ = callback;
-    }
-}
-
-impl ConcurrentThread_StateWithRawPointer {
     #[inline]
     pub unsafe fn with_complete(this: *mut Self, callback: Option<unsafe fn(*mut Self)>) {
         (*this).complete_callback_ = callback;
@@ -2848,39 +2829,39 @@ impl ConcurrentThread_StateWithRawPointer {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SharedHeapTestStateWithHandleUnparked {
+pub struct SharedHeapTestBase<State, const wait_while_parked: bool> {
     pub base: TestJSSharedMemoryWithNativeContext,
-    pub state_: *mut StateWithHandle,
-    pub thread_: unique_ptr_ConcurrentThread_StateWithHandle,
+    pub state_: *mut State,
+    pub thread_: __Cr_unique_ptr_3dab3<ConcurrentThread<State>, __Cr_default_delete_b7b17<ConcurrentThread<State>>>,
     pub sema_ready_: Semaphore,
     pub sema_execute_start_: Semaphore,
     pub sema_execute_complete_: Semaphore,
-    pub setup_callback_: Option<unsafe fn(*mut SharedHeapTestStateWithHandleUnparked)>,
-    pub execute_callback_: Option<unsafe fn(*mut SharedHeapTestStateWithHandleUnparked)>,
-    pub complete_callback_: Option<unsafe fn(*mut SharedHeapTestStateWithHandleUnparked)>,
-    pub teardown_callback_: Option<unsafe fn(*mut SharedHeapTestStateWithHandleUnparked)>,
+    pub setup_callback_: Option<unsafe fn(*mut SharedHeapTestBase<State, wait_while_parked>)>,
+    pub execute_callback_: Option<unsafe fn(*mut SharedHeapTestBase<State, wait_while_parked>)>,
+    pub complete_callback_: Option<unsafe fn(*mut SharedHeapTestBase<State, wait_while_parked>)>,
+    pub teardown_callback_: Option<unsafe fn(*mut SharedHeapTestBase<State, wait_while_parked>)>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SharedHeapTestStateWithHandleUnparked_vtable {
-    pub destroy: unsafe fn(*mut SharedHeapTestStateWithHandleUnparked),
-    pub delete: unsafe fn(*mut SharedHeapTestStateWithHandleUnparked),
-    pub SetUp: unsafe fn(*mut SharedHeapTestStateWithHandleUnparked),
-    pub TearDown: unsafe fn(*mut SharedHeapTestStateWithHandleUnparked),
-    pub TestBody: unsafe fn(*mut SharedHeapTestStateWithHandleUnparked),
-    pub Setup: unsafe fn(*mut SharedHeapTestStateWithHandleUnparked) -> *mut Test_Setup_should_be_spelled_SetUp,
+pub struct SharedHeapTestBase_vtable<State, const wait_while_parked: bool> {
+    pub destroy: unsafe fn(*mut SharedHeapTestBase<State, wait_while_parked>),
+    pub delete: unsafe fn(*mut SharedHeapTestBase<State, wait_while_parked>),
+    pub SetUp: unsafe fn(*mut SharedHeapTestBase<State, wait_while_parked>),
+    pub TearDown: unsafe fn(*mut SharedHeapTestBase<State, wait_while_parked>),
+    pub TestBody: unsafe fn(*mut SharedHeapTestBase<State, wait_while_parked>),
+    pub Setup: unsafe fn(*mut SharedHeapTestBase<State, wait_while_parked>) -> *mut Test_Setup_should_be_spelled_SetUp,
 }
 
 pub static SharedHeapTestStateWithHandleUnparked_VTABLE: rt::Const<(
-    rt::VTable<SharedHeapTestStateWithHandleUnparked_vtable>,
+    rt::VTable<SharedHeapTestBase_vtable<StateWithHandle, false>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: SharedHeapTestStateWithHandleUnparked_vtable {
-        destroy: SharedHeapTestStateWithHandleUnparked::dtor,
+    slots: SharedHeapTestBase_vtable::<StateWithHandle, false> {
+        destroy: SharedHeapTestBase::<StateWithHandle, false>::local_dtor_07d95,
         delete: |p0| unsafe {
-            SharedHeapTestStateWithHandleUnparked::dtor(p0);
+            SharedHeapTestBase::<StateWithHandle, false>::local_dtor_07d95(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
@@ -2890,54 +2871,49 @@ pub static SharedHeapTestStateWithHandleUnparked_VTABLE: rt::Const<(
     },
 },));
 
-impl SharedHeapTestStateWithHandleUnparked {
+impl SharedHeapTestBase<StateWithHandle, false> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
+    pub unsafe fn local_dtor_07d95(this: *mut Self) {
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTestStateWithHandleUnparked_VTABLE.0.0.slots as *const rt::Table;
         Semaphore::dtor(&raw mut (*this).sema_execute_complete_);
         Semaphore::dtor(&raw mut (*this).sema_execute_start_);
         Semaphore::dtor(&raw mut (*this).sema_ready_);
-        unique_ptr_ConcurrentThread_StateWithHandle::dtor(&raw mut (*this).thread_);
-        TestJSSharedMemoryWithNativeContext::dtor(this as *mut TestJSSharedMemoryWithNativeContext);
+        unique_ptr_ConcurrentThread_StateWithHandle::__Cr_dtor_798ef(&raw mut (*this).thread_);
+        TestJSSharedMemoryWithNativeContext::internal_dtor_4ca7a(this as *mut TestJSSharedMemoryWithNativeContext);
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SharedHeapTestStateWithHandleParked {
-    pub base: TestJSSharedMemoryWithNativeContext,
-    pub state_: *mut StateWithHandle,
-    pub thread_: unique_ptr_ConcurrentThread_StateWithHandle,
-    pub sema_ready_: Semaphore,
-    pub sema_execute_start_: Semaphore,
-    pub sema_execute_complete_: Semaphore,
-    pub setup_callback_: Option<unsafe fn(*mut SharedHeapTestStateWithHandleParked)>,
-    pub execute_callback_: Option<unsafe fn(*mut SharedHeapTestStateWithHandleParked)>,
-    pub complete_callback_: Option<unsafe fn(*mut SharedHeapTestStateWithHandleParked)>,
-    pub teardown_callback_: Option<unsafe fn(*mut SharedHeapTestStateWithHandleParked)>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SharedHeapTestStateWithHandleParked_vtable {
-    pub destroy: unsafe fn(*mut SharedHeapTestStateWithHandleParked),
-    pub delete: unsafe fn(*mut SharedHeapTestStateWithHandleParked),
-    pub SetUp: unsafe fn(*mut SharedHeapTestStateWithHandleParked),
-    pub TearDown: unsafe fn(*mut SharedHeapTestStateWithHandleParked),
-    pub TestBody: unsafe fn(*mut SharedHeapTestStateWithHandleParked),
-    pub Setup: unsafe fn(*mut SharedHeapTestStateWithHandleParked) -> *mut Test_Setup_should_be_spelled_SetUp,
+    #[inline]
+    pub unsafe fn local_ctor_d353d(this: *mut Self) {
+        TestJSSharedMemoryWithNativeContext::internal_ctor_0fb5c(this as *mut TestJSSharedMemoryWithNativeContext);
+        *(this as *mut *const rt::Table) =
+            &raw const SharedHeapTestStateWithHandleUnparked_VTABLE.0.0.slots as *const rt::Table;
+        (*this).state_ = std::ptr::null_mut::<StateWithHandle>();
+        (*this).thread_ = make_unique_e5df(
+            false,
+            &raw mut (*this).sema_ready_,
+            &raw mut (*this).sema_execute_start_,
+            &raw mut (*this).sema_execute_complete_,
+        );
+        Semaphore::ctor(&raw mut (*this).sema_ready_, 0);
+        Semaphore::ctor(&raw mut (*this).sema_execute_start_, 0);
+        Semaphore::ctor(&raw mut (*this).sema_execute_complete_, 0);
+        (*this).setup_callback_ = None;
+        (*this).execute_callback_ = None;
+        (*this).complete_callback_ = None;
+        (*this).teardown_callback_ = None;
+    }
 }
 
 pub static SharedHeapTestStateWithHandleParked_VTABLE: rt::Const<(
-    rt::VTable<SharedHeapTestStateWithHandleParked_vtable>,
+    rt::VTable<SharedHeapTestBase_vtable<StateWithHandle, true>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: SharedHeapTestStateWithHandleParked_vtable {
-        destroy: SharedHeapTestStateWithHandleParked::dtor,
+    slots: SharedHeapTestBase_vtable::<StateWithHandle, true> {
+        destroy: SharedHeapTestBase::<StateWithHandle, true>::local_dtor_2aa92,
         delete: |p0| unsafe {
-            SharedHeapTestStateWithHandleParked::dtor(p0);
+            SharedHeapTestBase::<StateWithHandle, true>::local_dtor_2aa92(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
@@ -2947,54 +2923,49 @@ pub static SharedHeapTestStateWithHandleParked_VTABLE: rt::Const<(
     },
 },));
 
-impl SharedHeapTestStateWithHandleParked {
+impl SharedHeapTestBase<StateWithHandle, true> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
+    pub unsafe fn local_dtor_2aa92(this: *mut Self) {
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTestStateWithHandleParked_VTABLE.0.0.slots as *const rt::Table;
         Semaphore::dtor(&raw mut (*this).sema_execute_complete_);
         Semaphore::dtor(&raw mut (*this).sema_execute_start_);
         Semaphore::dtor(&raw mut (*this).sema_ready_);
-        unique_ptr_ConcurrentThread_StateWithHandle::dtor(&raw mut (*this).thread_);
-        TestJSSharedMemoryWithNativeContext::dtor(this as *mut TestJSSharedMemoryWithNativeContext);
+        unique_ptr_ConcurrentThread_StateWithHandle::__Cr_dtor_798ef(&raw mut (*this).thread_);
+        TestJSSharedMemoryWithNativeContext::internal_dtor_4ca7a(this as *mut TestJSSharedMemoryWithNativeContext);
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SharedHeapTestStateWithRawPointerUnparked {
-    pub base: TestJSSharedMemoryWithNativeContext,
-    pub state_: *mut StateWithRawPointer,
-    pub thread_: unique_ptr_3047,
-    pub sema_ready_: Semaphore,
-    pub sema_execute_start_: Semaphore,
-    pub sema_execute_complete_: Semaphore,
-    pub setup_callback_: Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerUnparked)>,
-    pub execute_callback_: Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerUnparked)>,
-    pub complete_callback_: Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerUnparked)>,
-    pub teardown_callback_: Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerUnparked)>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SharedHeapTestStateWithRawPointerUnparked_vtable {
-    pub destroy: unsafe fn(*mut SharedHeapTestStateWithRawPointerUnparked),
-    pub delete: unsafe fn(*mut SharedHeapTestStateWithRawPointerUnparked),
-    pub SetUp: unsafe fn(*mut SharedHeapTestStateWithRawPointerUnparked),
-    pub TearDown: unsafe fn(*mut SharedHeapTestStateWithRawPointerUnparked),
-    pub TestBody: unsafe fn(*mut SharedHeapTestStateWithRawPointerUnparked),
-    pub Setup: unsafe fn(*mut SharedHeapTestStateWithRawPointerUnparked) -> *mut Test_Setup_should_be_spelled_SetUp,
+    #[inline]
+    pub unsafe fn local_ctor_0f9e6(this: *mut Self) {
+        TestJSSharedMemoryWithNativeContext::internal_ctor_0fb5c(this as *mut TestJSSharedMemoryWithNativeContext);
+        *(this as *mut *const rt::Table) =
+            &raw const SharedHeapTestStateWithHandleParked_VTABLE.0.0.slots as *const rt::Table;
+        (*this).state_ = std::ptr::null_mut::<StateWithHandle>();
+        (*this).thread_ = make_unique_e5df(
+            true,
+            &raw mut (*this).sema_ready_,
+            &raw mut (*this).sema_execute_start_,
+            &raw mut (*this).sema_execute_complete_,
+        );
+        Semaphore::ctor(&raw mut (*this).sema_ready_, 0);
+        Semaphore::ctor(&raw mut (*this).sema_execute_start_, 0);
+        Semaphore::ctor(&raw mut (*this).sema_execute_complete_, 0);
+        (*this).setup_callback_ = None;
+        (*this).execute_callback_ = None;
+        (*this).complete_callback_ = None;
+        (*this).teardown_callback_ = None;
+    }
 }
 
 pub static SharedHeapTestStateWithRawPointerUnparked_VTABLE: rt::Const<(
-    rt::VTable<SharedHeapTestStateWithRawPointerUnparked_vtable>,
+    rt::VTable<SharedHeapTestBase_vtable<StateWithRawPointer, false>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: SharedHeapTestStateWithRawPointerUnparked_vtable {
-        destroy: SharedHeapTestStateWithRawPointerUnparked::dtor,
+    slots: SharedHeapTestBase_vtable::<StateWithRawPointer, false> {
+        destroy: SharedHeapTestBase::<StateWithRawPointer, false>::local_dtor_b0654,
         delete: |p0| unsafe {
-            SharedHeapTestStateWithRawPointerUnparked::dtor(p0);
+            SharedHeapTestBase::<StateWithRawPointer, false>::local_dtor_b0654(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
@@ -3004,54 +2975,49 @@ pub static SharedHeapTestStateWithRawPointerUnparked_VTABLE: rt::Const<(
     },
 },));
 
-impl SharedHeapTestStateWithRawPointerUnparked {
+impl SharedHeapTestBase<StateWithRawPointer, false> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
+    pub unsafe fn local_dtor_b0654(this: *mut Self) {
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTestStateWithRawPointerUnparked_VTABLE.0.0.slots as *const rt::Table;
         Semaphore::dtor(&raw mut (*this).sema_execute_complete_);
         Semaphore::dtor(&raw mut (*this).sema_execute_start_);
         Semaphore::dtor(&raw mut (*this).sema_ready_);
-        unique_ptr_3047::dtor(&raw mut (*this).thread_);
-        TestJSSharedMemoryWithNativeContext::dtor(this as *mut TestJSSharedMemoryWithNativeContext);
+        unique_ptr_3047::__Cr_dtor_798ef(&raw mut (*this).thread_);
+        TestJSSharedMemoryWithNativeContext::internal_dtor_4ca7a(this as *mut TestJSSharedMemoryWithNativeContext);
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SharedHeapTestStateWithRawPointerParked {
-    pub base: TestJSSharedMemoryWithNativeContext,
-    pub state_: *mut StateWithRawPointer,
-    pub thread_: unique_ptr_3047,
-    pub sema_ready_: Semaphore,
-    pub sema_execute_start_: Semaphore,
-    pub sema_execute_complete_: Semaphore,
-    pub setup_callback_: Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerParked)>,
-    pub execute_callback_: Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerParked)>,
-    pub complete_callback_: Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerParked)>,
-    pub teardown_callback_: Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerParked)>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SharedHeapTestStateWithRawPointerParked_vtable {
-    pub destroy: unsafe fn(*mut SharedHeapTestStateWithRawPointerParked),
-    pub delete: unsafe fn(*mut SharedHeapTestStateWithRawPointerParked),
-    pub SetUp: unsafe fn(*mut SharedHeapTestStateWithRawPointerParked),
-    pub TearDown: unsafe fn(*mut SharedHeapTestStateWithRawPointerParked),
-    pub TestBody: unsafe fn(*mut SharedHeapTestStateWithRawPointerParked),
-    pub Setup: unsafe fn(*mut SharedHeapTestStateWithRawPointerParked) -> *mut Test_Setup_should_be_spelled_SetUp,
+    #[inline]
+    pub unsafe fn local_ctor_be650(this: *mut Self) {
+        TestJSSharedMemoryWithNativeContext::internal_ctor_0fb5c(this as *mut TestJSSharedMemoryWithNativeContext);
+        *(this as *mut *const rt::Table) =
+            &raw const SharedHeapTestStateWithRawPointerUnparked_VTABLE.0.0.slots as *const rt::Table;
+        (*this).state_ = std::ptr::null_mut::<StateWithRawPointer>();
+        (*this).thread_ = make_unique_2e35(
+            false,
+            &raw mut (*this).sema_ready_,
+            &raw mut (*this).sema_execute_start_,
+            &raw mut (*this).sema_execute_complete_,
+        );
+        Semaphore::ctor(&raw mut (*this).sema_ready_, 0);
+        Semaphore::ctor(&raw mut (*this).sema_execute_start_, 0);
+        Semaphore::ctor(&raw mut (*this).sema_execute_complete_, 0);
+        (*this).setup_callback_ = None;
+        (*this).execute_callback_ = None;
+        (*this).complete_callback_ = None;
+        (*this).teardown_callback_ = None;
+    }
 }
 
 pub static SharedHeapTestStateWithRawPointerParked_VTABLE: rt::Const<(
-    rt::VTable<SharedHeapTestStateWithRawPointerParked_vtable>,
+    rt::VTable<SharedHeapTestBase_vtable<StateWithRawPointer, true>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: SharedHeapTestStateWithRawPointerParked_vtable {
-        destroy: SharedHeapTestStateWithRawPointerParked::dtor,
+    slots: SharedHeapTestBase_vtable::<StateWithRawPointer, true> {
+        destroy: SharedHeapTestBase::<StateWithRawPointer, true>::local_dtor_217e2,
         delete: |p0| unsafe {
-            SharedHeapTestStateWithRawPointerParked::dtor(p0);
+            SharedHeapTestBase::<StateWithRawPointer, true>::local_dtor_217e2(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
@@ -3061,96 +3027,25 @@ pub static SharedHeapTestStateWithRawPointerParked_VTABLE: rt::Const<(
     },
 },));
 
-impl SharedHeapTestStateWithRawPointerParked {
+impl SharedHeapTestBase<StateWithRawPointer, true> {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
+    pub unsafe fn local_dtor_217e2(this: *mut Self) {
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTestStateWithRawPointerParked_VTABLE.0.0.slots as *const rt::Table;
         Semaphore::dtor(&raw mut (*this).sema_execute_complete_);
         Semaphore::dtor(&raw mut (*this).sema_execute_start_);
         Semaphore::dtor(&raw mut (*this).sema_ready_);
-        unique_ptr_3047::dtor(&raw mut (*this).thread_);
-        TestJSSharedMemoryWithNativeContext::dtor(this as *mut TestJSSharedMemoryWithNativeContext);
+        unique_ptr_3047::__Cr_dtor_798ef(&raw mut (*this).thread_);
+        TestJSSharedMemoryWithNativeContext::internal_dtor_4ca7a(this as *mut TestJSSharedMemoryWithNativeContext);
     }
-}
 
-impl SharedHeapTestStateWithHandleUnparked {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        TestJSSharedMemoryWithNativeContext::ctor(this as *mut TestJSSharedMemoryWithNativeContext);
-        *(this as *mut *const rt::Table) =
-            &raw const SharedHeapTestStateWithHandleUnparked_VTABLE.0.0.slots as *const rt::Table;
-        (*this).state_ = std::ptr::null_mut::<StateWithHandle>();
-        (*this).thread_ = make_unique_c750(
-            false,
-            &raw mut (*this).sema_ready_,
-            &raw mut (*this).sema_execute_start_,
-            &raw mut (*this).sema_execute_complete_,
-        );
-        Semaphore::ctor(&raw mut (*this).sema_ready_, 0);
-        Semaphore::ctor(&raw mut (*this).sema_execute_start_, 0);
-        Semaphore::ctor(&raw mut (*this).sema_execute_complete_, 0);
-        (*this).setup_callback_ = None;
-        (*this).execute_callback_ = None;
-        (*this).complete_callback_ = None;
-        (*this).teardown_callback_ = None;
-    }
-}
-
-impl SharedHeapTestStateWithHandleParked {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        TestJSSharedMemoryWithNativeContext::ctor(this as *mut TestJSSharedMemoryWithNativeContext);
-        *(this as *mut *const rt::Table) =
-            &raw const SharedHeapTestStateWithHandleParked_VTABLE.0.0.slots as *const rt::Table;
-        (*this).state_ = std::ptr::null_mut::<StateWithHandle>();
-        (*this).thread_ = make_unique_c750(
-            true,
-            &raw mut (*this).sema_ready_,
-            &raw mut (*this).sema_execute_start_,
-            &raw mut (*this).sema_execute_complete_,
-        );
-        Semaphore::ctor(&raw mut (*this).sema_ready_, 0);
-        Semaphore::ctor(&raw mut (*this).sema_execute_start_, 0);
-        Semaphore::ctor(&raw mut (*this).sema_execute_complete_, 0);
-        (*this).setup_callback_ = None;
-        (*this).execute_callback_ = None;
-        (*this).complete_callback_ = None;
-        (*this).teardown_callback_ = None;
-    }
-}
-
-impl SharedHeapTestStateWithRawPointerUnparked {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        TestJSSharedMemoryWithNativeContext::ctor(this as *mut TestJSSharedMemoryWithNativeContext);
-        *(this as *mut *const rt::Table) =
-            &raw const SharedHeapTestStateWithRawPointerUnparked_VTABLE.0.0.slots as *const rt::Table;
-        (*this).state_ = std::ptr::null_mut::<StateWithRawPointer>();
-        (*this).thread_ = make_unique_b788(
-            false,
-            &raw mut (*this).sema_ready_,
-            &raw mut (*this).sema_execute_start_,
-            &raw mut (*this).sema_execute_complete_,
-        );
-        Semaphore::ctor(&raw mut (*this).sema_ready_, 0);
-        Semaphore::ctor(&raw mut (*this).sema_execute_start_, 0);
-        Semaphore::ctor(&raw mut (*this).sema_execute_complete_, 0);
-        (*this).setup_callback_ = None;
-        (*this).execute_callback_ = None;
-        (*this).complete_callback_ = None;
-        (*this).teardown_callback_ = None;
-    }
-}
-
-impl SharedHeapTestStateWithRawPointerParked {
-    #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        TestJSSharedMemoryWithNativeContext::ctor(this as *mut TestJSSharedMemoryWithNativeContext);
+    pub unsafe fn local_ctor_c7e1b(this: *mut Self) {
+        TestJSSharedMemoryWithNativeContext::internal_ctor_0fb5c(this as *mut TestJSSharedMemoryWithNativeContext);
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTestStateWithRawPointerParked_VTABLE.0.0.slots as *const rt::Table;
         (*this).state_ = std::ptr::null_mut::<StateWithRawPointer>();
-        (*this).thread_ = make_unique_b788(
+        (*this).thread_ = make_unique_2e35(
             true,
             &raw mut (*this).sema_ready_,
             &raw mut (*this).sema_execute_start_,
@@ -3166,9 +3061,9 @@ impl SharedHeapTestStateWithRawPointerParked {
     }
 }
 
-impl SharedHeapTestStateWithHandleUnparked {
+impl<const wait_while_parked: bool> SharedHeapTestBase<StateWithHandle, wait_while_parked> {
     #[inline]
-    pub unsafe fn Interact(this: *mut Self) {
+    pub unsafe fn local_Interact_c6365(this: *mut Self) {
         // Allocate the state on the stack, so that handles, direct handles or raw
         // pointers are stack-allocated.
         let mut state = StateWithHandle::new();
@@ -3189,9 +3084,11 @@ impl SharedHeapTestStateWithHandleUnparked {
         }
         ParkingThread::ParkedJoin_LocalIsolate_ptr(
             Self::thread(this) as *mut ParkingThread,
-            Isolate::main_thread_local_isolate(WithIsolateScopeMixin_d3d0::i_isolate(
-                this as *const WithIsolateScopeMixin_d3d0,
-            )),
+            Isolate::main_thread_local_isolate(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
+                ),
+            ),
         );
         if (*this).teardown_callback_.is_some() {
             rt::known((*this).teardown_callback_)(this);
@@ -3200,43 +3097,9 @@ impl SharedHeapTestStateWithHandleUnparked {
     }
 }
 
-impl SharedHeapTestStateWithHandleParked {
+impl<const wait_while_parked: bool> SharedHeapTestBase<StateWithRawPointer, wait_while_parked> {
     #[inline]
-    pub unsafe fn Interact(this: *mut Self) {
-        // Allocate the state on the stack, so that handles, direct handles or raw
-        // pointers are stack-allocated.
-        let mut state = StateWithHandle::new();
-        let _state = rt::guard(&raw mut state);
-        (*this).state_ = &raw mut state;
-        if (*this).setup_callback_.is_some() {
-            rt::known((*this).setup_callback_)(this);
-        }
-        rt::check!(Thread::Start(Self::thread(this) as *mut Thread), V8_Fatal, c"thread()->Start()");
-        Semaphore::Wait(&raw mut (*this).sema_ready_);
-        if (*this).execute_callback_.is_some() {
-            rt::known((*this).execute_callback_)(this);
-        }
-        Semaphore::Signal(&raw mut (*this).sema_execute_start_);
-        Semaphore::Wait(&raw mut (*this).sema_execute_complete_);
-        if (*this).complete_callback_.is_some() {
-            rt::known((*this).complete_callback_)(this);
-        }
-        ParkingThread::ParkedJoin_LocalIsolate_ptr(
-            Self::thread(this) as *mut ParkingThread,
-            Isolate::main_thread_local_isolate(WithIsolateScopeMixin_d3d0::i_isolate(
-                this as *const WithIsolateScopeMixin_d3d0,
-            )),
-        );
-        if (*this).teardown_callback_.is_some() {
-            rt::known((*this).teardown_callback_)(this);
-        }
-        (*this).state_ = std::ptr::null_mut::<StateWithHandle>();
-    }
-}
-
-impl SharedHeapTestStateWithRawPointerUnparked {
-    #[inline]
-    pub unsafe fn Interact(this: *mut Self) {
+    pub unsafe fn local_Interact_5d8a5(this: *mut Self) {
         // Allocate the state on the stack, so that handles, direct handles or raw
         // pointers are stack-allocated.
         let mut state = StateWithRawPointer::new();
@@ -3257,9 +3120,11 @@ impl SharedHeapTestStateWithRawPointerUnparked {
         }
         ParkingThread::ParkedJoin_LocalIsolate_ptr(
             Self::thread(this) as *mut ParkingThread,
-            Isolate::main_thread_local_isolate(WithIsolateScopeMixin_d3d0::i_isolate(
-                this as *const WithIsolateScopeMixin_d3d0,
-            )),
+            Isolate::main_thread_local_isolate(
+                WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
+                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
+                ),
+            ),
         );
         if (*this).teardown_callback_.is_some() {
             rt::known((*this).teardown_callback_)(this);
@@ -3268,186 +3133,28 @@ impl SharedHeapTestStateWithRawPointerUnparked {
     }
 }
 
-impl SharedHeapTestStateWithRawPointerParked {
+impl<State: Copy, const wait_while_parked: bool> SharedHeapTestBase<State, wait_while_parked> {
     #[inline]
-    pub unsafe fn Interact(this: *mut Self) {
-        // Allocate the state on the stack, so that handles, direct handles or raw
-        // pointers are stack-allocated.
-        let mut state = StateWithRawPointer::new();
-        let _state = rt::guard(&raw mut state);
-        (*this).state_ = &raw mut state;
-        if (*this).setup_callback_.is_some() {
-            rt::known((*this).setup_callback_)(this);
-        }
-        rt::check!(Thread::Start(Self::thread(this) as *mut Thread), V8_Fatal, c"thread()->Start()");
-        Semaphore::Wait(&raw mut (*this).sema_ready_);
-        if (*this).execute_callback_.is_some() {
-            rt::known((*this).execute_callback_)(this);
-        }
-        Semaphore::Signal(&raw mut (*this).sema_execute_start_);
-        Semaphore::Wait(&raw mut (*this).sema_execute_complete_);
-        if (*this).complete_callback_.is_some() {
-            rt::known((*this).complete_callback_)(this);
-        }
-        ParkingThread::ParkedJoin_LocalIsolate_ptr(
-            Self::thread(this) as *mut ParkingThread,
-            Isolate::main_thread_local_isolate(WithIsolateScopeMixin_d3d0::i_isolate(
-                this as *const WithIsolateScopeMixin_d3d0,
-            )),
-        );
-        if (*this).teardown_callback_.is_some() {
-            rt::known((*this).teardown_callback_)(this);
-        }
-        (*this).state_ = std::ptr::null_mut::<StateWithRawPointer>();
-    }
-}
+    pub unsafe fn thread(this: *const Self) -> *mut ConcurrentThread<State> { (*this).thread_.get() }
 
-impl SharedHeapTestStateWithHandleUnparked {
     #[inline]
-    pub unsafe fn thread(this: *const Self) -> *mut ConcurrentThread_StateWithHandle { (*this).thread_.get() }
-}
+    pub unsafe fn state(this: *mut Self) -> *mut State { (*this).state_ }
 
-impl SharedHeapTestStateWithHandleParked {
-    #[inline]
-    pub unsafe fn thread(this: *const Self) -> *mut ConcurrentThread_StateWithHandle { (*this).thread_.get() }
-}
-
-impl SharedHeapTestStateWithRawPointerUnparked {
-    #[inline]
-    pub unsafe fn thread(this: *const Self) -> *mut ConcurrentThread_StateWithRawPointer { (*this).thread_.get() }
-}
-
-impl SharedHeapTestStateWithRawPointerParked {
-    #[inline]
-    pub unsafe fn thread(this: *const Self) -> *mut ConcurrentThread_StateWithRawPointer { (*this).thread_.get() }
-}
-
-impl SharedHeapTestStateWithHandleUnparked {
-    #[inline]
-    pub unsafe fn state(this: *mut Self) -> *mut StateWithHandle { (*this).state_ }
-}
-
-impl SharedHeapTestStateWithHandleParked {
-    #[inline]
-    pub unsafe fn state(this: *mut Self) -> *mut StateWithHandle { (*this).state_ }
-}
-
-impl SharedHeapTestStateWithRawPointerUnparked {
-    #[inline]
-    pub unsafe fn state(this: *mut Self) -> *mut StateWithRawPointer { (*this).state_ }
-}
-
-impl SharedHeapTestStateWithRawPointerParked {
-    #[inline]
-    pub unsafe fn state(this: *mut Self) -> *mut StateWithRawPointer { (*this).state_ }
-}
-
-impl SharedHeapTestStateWithHandleUnparked {
     #[inline]
     pub unsafe fn with_setup(this: *mut Self, callback: Option<unsafe fn(*mut Self)>) {
         (*this).setup_callback_ = callback;
     }
-}
 
-impl SharedHeapTestStateWithHandleParked {
-    #[inline]
-    pub unsafe fn with_setup(this: *mut Self, callback: Option<unsafe fn(*mut Self)>) {
-        (*this).setup_callback_ = callback;
-    }
-}
-
-impl SharedHeapTestStateWithRawPointerUnparked {
-    #[inline]
-    pub unsafe fn with_setup(this: *mut Self, callback: Option<unsafe fn(*mut Self)>) {
-        (*this).setup_callback_ = callback;
-    }
-}
-
-impl SharedHeapTestStateWithRawPointerParked {
-    #[inline]
-    pub unsafe fn with_setup(this: *mut Self, callback: Option<unsafe fn(*mut Self)>) {
-        (*this).setup_callback_ = callback;
-    }
-}
-
-impl SharedHeapTestStateWithHandleUnparked {
     #[inline]
     pub unsafe fn with_execute(this: *mut Self, callback: Option<unsafe fn(*mut Self)>) {
         (*this).execute_callback_ = callback;
     }
-}
 
-impl SharedHeapTestStateWithHandleParked {
-    #[inline]
-    pub unsafe fn with_execute(this: *mut Self, callback: Option<unsafe fn(*mut Self)>) {
-        (*this).execute_callback_ = callback;
-    }
-}
-
-impl SharedHeapTestStateWithRawPointerUnparked {
-    #[inline]
-    pub unsafe fn with_execute(this: *mut Self, callback: Option<unsafe fn(*mut Self)>) {
-        (*this).execute_callback_ = callback;
-    }
-}
-
-impl SharedHeapTestStateWithRawPointerParked {
-    #[inline]
-    pub unsafe fn with_execute(this: *mut Self, callback: Option<unsafe fn(*mut Self)>) {
-        (*this).execute_callback_ = callback;
-    }
-}
-
-impl SharedHeapTestStateWithHandleUnparked {
     #[inline]
     pub unsafe fn with_complete(this: *mut Self, callback: Option<unsafe fn(*mut Self)>) {
         (*this).complete_callback_ = callback;
     }
-}
 
-impl SharedHeapTestStateWithHandleParked {
-    #[inline]
-    pub unsafe fn with_complete(this: *mut Self, callback: Option<unsafe fn(*mut Self)>) {
-        (*this).complete_callback_ = callback;
-    }
-}
-
-impl SharedHeapTestStateWithRawPointerUnparked {
-    #[inline]
-    pub unsafe fn with_complete(this: *mut Self, callback: Option<unsafe fn(*mut Self)>) {
-        (*this).complete_callback_ = callback;
-    }
-}
-
-impl SharedHeapTestStateWithRawPointerParked {
-    #[inline]
-    pub unsafe fn with_complete(this: *mut Self, callback: Option<unsafe fn(*mut Self)>) {
-        (*this).complete_callback_ = callback;
-    }
-}
-
-impl SharedHeapTestStateWithHandleUnparked {
-    #[inline]
-    pub unsafe fn with_teardown(this: *mut Self, callback: Option<unsafe fn(*mut Self)>) {
-        (*this).teardown_callback_ = callback;
-    }
-}
-
-impl SharedHeapTestStateWithHandleParked {
-    #[inline]
-    pub unsafe fn with_teardown(this: *mut Self, callback: Option<unsafe fn(*mut Self)>) {
-        (*this).teardown_callback_ = callback;
-    }
-}
-
-impl SharedHeapTestStateWithRawPointerUnparked {
-    #[inline]
-    pub unsafe fn with_teardown(this: *mut Self, callback: Option<unsafe fn(*mut Self)>) {
-        (*this).teardown_callback_ = callback;
-    }
-}
-
-impl SharedHeapTestStateWithRawPointerParked {
     #[inline]
     pub unsafe fn with_teardown(this: *mut Self, callback: Option<unsafe fn(*mut Self)>) {
         (*this).teardown_callback_ = callback;
@@ -3457,9 +3164,9 @@ impl SharedHeapTestStateWithRawPointerParked {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StateWithHandle {
-    pub scope: optional_HandleScope,
-    pub handle: Handle_FixedArray,
-    pub weak: Global_FixedArray,
+    pub scope: __Cr_optional_695cf<HandleScope, __optional_move_base_HandleScope_0>,
+    pub handle: Handle<FixedArray>,
+    pub weak: Global<crate::include::v8_data::FixedArray>,
 }
 
 impl rt::Destroy for StateWithHandle {
@@ -3470,242 +3177,40 @@ impl rt::Destroy for StateWithHandle {
 impl StateWithHandle {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { scope: optional_HandleScope::new(), handle: Handle_FixedArray::new(), weak: Global_FixedArray::new() }
+        Self {
+            scope: __Cr_optional_695cf::<HandleScope, __optional_move_base_HandleScope_0>::__Cr_new_5e35f(),
+            handle: Handle::<FixedArray>::new(),
+            weak: Global::<crate::include::v8_data::FixedArray>::new(),
+        }
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Global_FixedArray::dtor(&raw mut (*this).weak);
-        optional_HandleScope::dtor(&raw mut (*this).scope);
+        Global::<crate::include::v8_data::FixedArray>::dtor(&raw mut (*this).weak);
+        __Cr_optional_695cf::<HandleScope, __optional_move_base_HandleScope_0>::__Cr_dtor_bd3fb(&raw mut (*this).scope);
     }
 }
 
-pub unsafe fn AllocateWithHandle_1_1_10(mut isolate: *mut Isolate, state: *mut StateWithHandle) {
+pub unsafe fn AllocateWithHandle<const N: u32, const allocation: u8>(
+    mut isolate: *mut Isolate,
+    state: *mut StateWithHandle,
+) {
     // Install a handle scope.
-    optional_HandleScope::emplace_Isolate_ptr_ref_0(&raw mut (*state).scope, &raw mut isolate);
+    __Cr_optional_695cf::<HandleScope, __optional_move_base_HandleScope_0>::__Cr_emplace_Isolate_ptr_ref_0_Isolate_ptr_ref_467_c93bd(&raw mut (*state).scope, &raw mut isolate);
     // Allocate a fixed array, keep a handle and a weak reference.
-    (*state).handle = FactoryBase_Factory::NewFixedArray(
-        Isolate::factory(isolate) as *mut FactoryBase_Factory,
-        10,
-        1,
+    (*state).handle = FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        N,
+        allocation,
         AllocationHint::new(),
     );
     let l = Utils::FixedArrayToLocal_Handle_FixedArray((*state).handle);
-    PersistentBase_FixedArray::Reset_FixedArray(
+    PersistentBase::<crate::include::v8_data::FixedArray>::v8_Reset_Isolate_ptr_T_465_379b9(
         &raw mut (*state).weak.base,
         isolate as *mut crate::include::v8_isolate::Isolate,
         &raw const l,
     );
-    PersistentBase_FixedArray::SetWeak(&raw mut (*state).weak.base);
-}
-
-pub unsafe fn AllocateWithHandle_1_1_20(mut isolate: *mut Isolate, state: *mut StateWithHandle) {
-    // Install a handle scope.
-    optional_HandleScope::emplace_Isolate_ptr_ref_0(&raw mut (*state).scope, &raw mut isolate);
-    // Allocate a fixed array, keep a handle and a weak reference.
-    (*state).handle = FactoryBase_Factory::NewFixedArray(
-        Isolate::factory(isolate) as *mut FactoryBase_Factory,
-        20,
-        1,
-        AllocationHint::new(),
-    );
-    let l = Utils::FixedArrayToLocal_Handle_FixedArray((*state).handle);
-    PersistentBase_FixedArray::Reset_FixedArray(
-        &raw mut (*state).weak.base,
-        isolate as *mut crate::include::v8_isolate::Isolate,
-        &raw const l,
-    );
-    PersistentBase_FixedArray::SetWeak(&raw mut (*state).weak.base);
-}
-
-pub unsafe fn AllocateWithHandle_1_2_10(mut isolate: *mut Isolate, state: *mut StateWithHandle) {
-    // Install a handle scope.
-    optional_HandleScope::emplace_Isolate_ptr_ref_0(&raw mut (*state).scope, &raw mut isolate);
-    // Allocate a fixed array, keep a handle and a weak reference.
-    (*state).handle = FactoryBase_Factory::NewFixedArray(
-        Isolate::factory(isolate) as *mut FactoryBase_Factory,
-        10,
-        1,
-        AllocationHint::new(),
-    );
-    let l = Utils::FixedArrayToLocal_Handle_FixedArray((*state).handle);
-    PersistentBase_FixedArray::Reset_FixedArray(
-        &raw mut (*state).weak.base,
-        isolate as *mut crate::include::v8_isolate::Isolate,
-        &raw const l,
-    );
-    PersistentBase_FixedArray::SetWeak(&raw mut (*state).weak.base);
-}
-
-pub unsafe fn AllocateWithHandle_1_2_20(mut isolate: *mut Isolate, state: *mut StateWithHandle) {
-    // Install a handle scope.
-    optional_HandleScope::emplace_Isolate_ptr_ref_0(&raw mut (*state).scope, &raw mut isolate);
-    // Allocate a fixed array, keep a handle and a weak reference.
-    (*state).handle = FactoryBase_Factory::NewFixedArray(
-        Isolate::factory(isolate) as *mut FactoryBase_Factory,
-        20,
-        1,
-        AllocationHint::new(),
-    );
-    let l = Utils::FixedArrayToLocal_Handle_FixedArray((*state).handle);
-    PersistentBase_FixedArray::Reset_FixedArray(
-        &raw mut (*state).weak.base,
-        isolate as *mut crate::include::v8_isolate::Isolate,
-        &raw const l,
-    );
-    PersistentBase_FixedArray::SetWeak(&raw mut (*state).weak.base);
-}
-
-pub unsafe fn AllocateWithHandle_5_1_10(mut isolate: *mut Isolate, state: *mut StateWithHandle) {
-    // Install a handle scope.
-    optional_HandleScope::emplace_Isolate_ptr_ref_0(&raw mut (*state).scope, &raw mut isolate);
-    // Allocate a fixed array, keep a handle and a weak reference.
-    (*state).handle = FactoryBase_Factory::NewFixedArray(
-        Isolate::factory(isolate) as *mut FactoryBase_Factory,
-        10,
-        5,
-        AllocationHint::new(),
-    );
-    let l = Utils::FixedArrayToLocal_Handle_FixedArray((*state).handle);
-    PersistentBase_FixedArray::Reset_FixedArray(
-        &raw mut (*state).weak.base,
-        isolate as *mut crate::include::v8_isolate::Isolate,
-        &raw const l,
-    );
-    PersistentBase_FixedArray::SetWeak(&raw mut (*state).weak.base);
-}
-
-pub unsafe fn AllocateWithHandle_5_1_20(mut isolate: *mut Isolate, state: *mut StateWithHandle) {
-    // Install a handle scope.
-    optional_HandleScope::emplace_Isolate_ptr_ref_0(&raw mut (*state).scope, &raw mut isolate);
-    // Allocate a fixed array, keep a handle and a weak reference.
-    (*state).handle = FactoryBase_Factory::NewFixedArray(
-        Isolate::factory(isolate) as *mut FactoryBase_Factory,
-        20,
-        5,
-        AllocationHint::new(),
-    );
-    let l = Utils::FixedArrayToLocal_Handle_FixedArray((*state).handle);
-    PersistentBase_FixedArray::Reset_FixedArray(
-        &raw mut (*state).weak.base,
-        isolate as *mut crate::include::v8_isolate::Isolate,
-        &raw const l,
-    );
-    PersistentBase_FixedArray::SetWeak(&raw mut (*state).weak.base);
-}
-
-pub unsafe fn AllocateWithHandle_5_2_10(mut isolate: *mut Isolate, state: *mut StateWithHandle) {
-    // Install a handle scope.
-    optional_HandleScope::emplace_Isolate_ptr_ref_0(&raw mut (*state).scope, &raw mut isolate);
-    // Allocate a fixed array, keep a handle and a weak reference.
-    (*state).handle = FactoryBase_Factory::NewFixedArray(
-        Isolate::factory(isolate) as *mut FactoryBase_Factory,
-        10,
-        5,
-        AllocationHint::new(),
-    );
-    let l = Utils::FixedArrayToLocal_Handle_FixedArray((*state).handle);
-    PersistentBase_FixedArray::Reset_FixedArray(
-        &raw mut (*state).weak.base,
-        isolate as *mut crate::include::v8_isolate::Isolate,
-        &raw const l,
-    );
-    PersistentBase_FixedArray::SetWeak(&raw mut (*state).weak.base);
-}
-
-pub unsafe fn AllocateWithHandle_5_2_20(mut isolate: *mut Isolate, state: *mut StateWithHandle) {
-    // Install a handle scope.
-    optional_HandleScope::emplace_Isolate_ptr_ref_0(&raw mut (*state).scope, &raw mut isolate);
-    // Allocate a fixed array, keep a handle and a weak reference.
-    (*state).handle = FactoryBase_Factory::NewFixedArray(
-        Isolate::factory(isolate) as *mut FactoryBase_Factory,
-        20,
-        5,
-        AllocationHint::new(),
-    );
-    let l = Utils::FixedArrayToLocal_Handle_FixedArray((*state).handle);
-    PersistentBase_FixedArray::Reset_FixedArray(
-        &raw mut (*state).weak.base,
-        isolate as *mut crate::include::v8_isolate::Isolate,
-        &raw const l,
-    );
-    PersistentBase_FixedArray::SetWeak(&raw mut (*state).weak.base);
-}
-
-pub unsafe fn AllocateWithHandle_0_1_10(mut isolate: *mut Isolate, state: *mut StateWithHandle) {
-    // Install a handle scope.
-    optional_HandleScope::emplace_Isolate_ptr_ref_0(&raw mut (*state).scope, &raw mut isolate);
-    // Allocate a fixed array, keep a handle and a weak reference.
-    (*state).handle = FactoryBase_Factory::NewFixedArray(
-        Isolate::factory(isolate) as *mut FactoryBase_Factory,
-        10,
-        0,
-        AllocationHint::new(),
-    );
-    let l = Utils::FixedArrayToLocal_Handle_FixedArray((*state).handle);
-    PersistentBase_FixedArray::Reset_FixedArray(
-        &raw mut (*state).weak.base,
-        isolate as *mut crate::include::v8_isolate::Isolate,
-        &raw const l,
-    );
-    PersistentBase_FixedArray::SetWeak(&raw mut (*state).weak.base);
-}
-
-pub unsafe fn AllocateWithHandle_0_1_20(mut isolate: *mut Isolate, state: *mut StateWithHandle) {
-    // Install a handle scope.
-    optional_HandleScope::emplace_Isolate_ptr_ref_0(&raw mut (*state).scope, &raw mut isolate);
-    // Allocate a fixed array, keep a handle and a weak reference.
-    (*state).handle = FactoryBase_Factory::NewFixedArray(
-        Isolate::factory(isolate) as *mut FactoryBase_Factory,
-        20,
-        0,
-        AllocationHint::new(),
-    );
-    let l = Utils::FixedArrayToLocal_Handle_FixedArray((*state).handle);
-    PersistentBase_FixedArray::Reset_FixedArray(
-        &raw mut (*state).weak.base,
-        isolate as *mut crate::include::v8_isolate::Isolate,
-        &raw const l,
-    );
-    PersistentBase_FixedArray::SetWeak(&raw mut (*state).weak.base);
-}
-
-pub unsafe fn AllocateWithHandle_0_2_10(mut isolate: *mut Isolate, state: *mut StateWithHandle) {
-    // Install a handle scope.
-    optional_HandleScope::emplace_Isolate_ptr_ref_0(&raw mut (*state).scope, &raw mut isolate);
-    // Allocate a fixed array, keep a handle and a weak reference.
-    (*state).handle = FactoryBase_Factory::NewFixedArray(
-        Isolate::factory(isolate) as *mut FactoryBase_Factory,
-        10,
-        0,
-        AllocationHint::new(),
-    );
-    let l = Utils::FixedArrayToLocal_Handle_FixedArray((*state).handle);
-    PersistentBase_FixedArray::Reset_FixedArray(
-        &raw mut (*state).weak.base,
-        isolate as *mut crate::include::v8_isolate::Isolate,
-        &raw const l,
-    );
-    PersistentBase_FixedArray::SetWeak(&raw mut (*state).weak.base);
-}
-
-pub unsafe fn AllocateWithHandle_0_2_20(mut isolate: *mut Isolate, state: *mut StateWithHandle) {
-    // Install a handle scope.
-    optional_HandleScope::emplace_Isolate_ptr_ref_0(&raw mut (*state).scope, &raw mut isolate);
-    // Allocate a fixed array, keep a handle and a weak reference.
-    (*state).handle = FactoryBase_Factory::NewFixedArray(
-        Isolate::factory(isolate) as *mut FactoryBase_Factory,
-        20,
-        0,
-        AllocationHint::new(),
-    );
-    let l = Utils::FixedArrayToLocal_Handle_FixedArray((*state).handle);
-    PersistentBase_FixedArray::Reset_FixedArray(
-        &raw mut (*state).weak.base,
-        isolate as *mut crate::include::v8_isolate::Isolate,
-        &raw const l,
-    );
-    PersistentBase_FixedArray::SetWeak(&raw mut (*state).weak.base);
+    PersistentBase::<crate::include::v8_data::FixedArray>::SetWeak(&raw mut (*state).weak.base);
 }
 
 pub unsafe fn InvokeGC(space: AllocationSpace, isolate: *mut Isolate) {
@@ -3716,1957 +3221,1815 @@ pub unsafe fn InvokeGC(space: AllocationSpace, isolate: *mut Isolate) {
     }
 }
 
-pub unsafe fn ToEachTheirOwnWithHandle_71bc(test: *mut SharedHeapTestStateWithHandleUnparked) {
-    let thread = SharedHeapTestStateWithHandleUnparked::thread(test);
+pub unsafe fn ToEachTheirOwnWithHandle_71bc(test: *mut SharedHeapTestBase<StateWithHandle, false>) {
+    let thread = SharedHeapTestBase::<StateWithHandle, false>::thread(test);
     // Install all the callbacks.
-    SharedHeapTestStateWithHandleUnparked::with_setup(
+    SharedHeapTestBase::<StateWithHandle, false>::with_setup(
         test,
-        ToEachTheirOwnWithHandle_71bc_Lambda_753::to_fn(&ToEachTheirOwnWithHandle_71bc_Lambda_753 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_71bc_Lambda_753::local_to_fn_const_dcbf3(&ToEachTheirOwnWithHandle_71bc_Lambda_753 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    ConcurrentThread_StateWithHandle::with_setup(
+    ConcurrentThread::<StateWithHandle>::with_setup(
         thread,
-        ToEachTheirOwnWithHandle_71bc_Lambda_757::to_fn(&ToEachTheirOwnWithHandle_71bc_Lambda_757 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_71bc_Lambda_757::local_to_fn_const_5fe75(&ToEachTheirOwnWithHandle_71bc_Lambda_757 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    SharedHeapTestStateWithHandleUnparked::with_execute(
+    SharedHeapTestBase::<StateWithHandle, false>::with_execute(
         test,
-        ToEachTheirOwnWithHandle_71bc_Lambda_763::to_fn(&ToEachTheirOwnWithHandle_71bc_Lambda_763 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_71bc_Lambda_763::local_to_fn_const_8d5d1(&ToEachTheirOwnWithHandle_71bc_Lambda_763 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    ConcurrentThread_StateWithHandle::with_execute(
+    ConcurrentThread::<StateWithHandle>::with_execute(
         thread,
-        ToEachTheirOwnWithHandle_71bc_Lambda_766::to_fn(&ToEachTheirOwnWithHandle_71bc_Lambda_766 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_71bc_Lambda_766::local_to_fn_const_445fa(&ToEachTheirOwnWithHandle_71bc_Lambda_766 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    SharedHeapTestStateWithHandleUnparked::with_complete(
+    SharedHeapTestBase::<StateWithHandle, false>::with_complete(
         test,
-        ToEachTheirOwnWithHandle_71bc_Lambda_768::to_fn(&ToEachTheirOwnWithHandle_71bc_Lambda_768 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_71bc_Lambda_768::local_to_fn_const_1aa56(&ToEachTheirOwnWithHandle_71bc_Lambda_768 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    ConcurrentThread_StateWithHandle::with_complete(
+    ConcurrentThread::<StateWithHandle>::with_complete(
         thread,
-        ToEachTheirOwnWithHandle_71bc_Lambda_773::to_fn(&ToEachTheirOwnWithHandle_71bc_Lambda_773 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_71bc_Lambda_773::local_to_fn_const_538aa(&ToEachTheirOwnWithHandle_71bc_Lambda_773 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    SharedHeapTestStateWithHandleUnparked::with_teardown(
+    SharedHeapTestBase::<StateWithHandle, false>::with_teardown(
         test,
-        ToEachTheirOwnWithHandle_71bc_Lambda_780::to_fn(&ToEachTheirOwnWithHandle_71bc_Lambda_780 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_71bc_Lambda_780::local_to_fn_const_774d2(&ToEachTheirOwnWithHandle_71bc_Lambda_780 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
     // Perform the test.
-    SharedHeapTestStateWithHandleUnparked::Interact(test);
+    SharedHeapTestBase::<StateWithHandle, false>::local_Interact_c6365(test);
 }
 
-pub unsafe fn ToEachTheirOwnWithHandle_96be(test: *mut SharedHeapTestStateWithHandleUnparked) {
-    let thread = SharedHeapTestStateWithHandleUnparked::thread(test);
+pub unsafe fn ToEachTheirOwnWithHandle_96be(test: *mut SharedHeapTestBase<StateWithHandle, false>) {
+    let thread = SharedHeapTestBase::<StateWithHandle, false>::thread(test);
     // Install all the callbacks.
-    SharedHeapTestStateWithHandleUnparked::with_setup(
+    SharedHeapTestBase::<StateWithHandle, false>::with_setup(
         test,
-        ToEachTheirOwnWithHandle_96be_Lambda_753::to_fn(&ToEachTheirOwnWithHandle_96be_Lambda_753 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_96be_Lambda_753::local_to_fn_const_8184e(&ToEachTheirOwnWithHandle_96be_Lambda_753 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    ConcurrentThread_StateWithHandle::with_setup(
+    ConcurrentThread::<StateWithHandle>::with_setup(
         thread,
-        ToEachTheirOwnWithHandle_96be_Lambda_757::to_fn(&ToEachTheirOwnWithHandle_96be_Lambda_757 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_96be_Lambda_757::local_to_fn_const_ba8a5(&ToEachTheirOwnWithHandle_96be_Lambda_757 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    SharedHeapTestStateWithHandleUnparked::with_execute(
+    SharedHeapTestBase::<StateWithHandle, false>::with_execute(
         test,
-        ToEachTheirOwnWithHandle_96be_Lambda_763::to_fn(&ToEachTheirOwnWithHandle_96be_Lambda_763 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_96be_Lambda_763::local_to_fn_const_924f2(&ToEachTheirOwnWithHandle_96be_Lambda_763 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    ConcurrentThread_StateWithHandle::with_execute(
+    ConcurrentThread::<StateWithHandle>::with_execute(
         thread,
-        ToEachTheirOwnWithHandle_96be_Lambda_766::to_fn(&ToEachTheirOwnWithHandle_96be_Lambda_766 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_96be_Lambda_766::local_to_fn_const_e8382(&ToEachTheirOwnWithHandle_96be_Lambda_766 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    SharedHeapTestStateWithHandleUnparked::with_complete(
+    SharedHeapTestBase::<StateWithHandle, false>::with_complete(
         test,
-        ToEachTheirOwnWithHandle_96be_Lambda_768::to_fn(&ToEachTheirOwnWithHandle_96be_Lambda_768 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_96be_Lambda_768::local_to_fn_const_3c299(&ToEachTheirOwnWithHandle_96be_Lambda_768 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    ConcurrentThread_StateWithHandle::with_complete(
+    ConcurrentThread::<StateWithHandle>::with_complete(
         thread,
-        ToEachTheirOwnWithHandle_96be_Lambda_773::to_fn(&ToEachTheirOwnWithHandle_96be_Lambda_773 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_96be_Lambda_773::local_to_fn_const_91e41(&ToEachTheirOwnWithHandle_96be_Lambda_773 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    SharedHeapTestStateWithHandleUnparked::with_teardown(
+    SharedHeapTestBase::<StateWithHandle, false>::with_teardown(
         test,
-        ToEachTheirOwnWithHandle_96be_Lambda_780::to_fn(&ToEachTheirOwnWithHandle_96be_Lambda_780 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_96be_Lambda_780::local_to_fn_const_04b6b(&ToEachTheirOwnWithHandle_96be_Lambda_780 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
     // Perform the test.
-    SharedHeapTestStateWithHandleUnparked::Interact(test);
+    SharedHeapTestBase::<StateWithHandle, false>::local_Interact_c6365(test);
 }
 
-pub unsafe fn ToEachTheirOwnWithHandle_22b2(test: *mut SharedHeapTestStateWithHandleUnparked) {
-    let thread = SharedHeapTestStateWithHandleUnparked::thread(test);
+pub unsafe fn ToEachTheirOwnWithHandle_22b2(test: *mut SharedHeapTestBase<StateWithHandle, false>) {
+    let thread = SharedHeapTestBase::<StateWithHandle, false>::thread(test);
     // Install all the callbacks.
-    SharedHeapTestStateWithHandleUnparked::with_setup(
+    SharedHeapTestBase::<StateWithHandle, false>::with_setup(
         test,
-        ToEachTheirOwnWithHandle_22b2_Lambda_753::to_fn(&ToEachTheirOwnWithHandle_22b2_Lambda_753 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_22b2_Lambda_753::local_to_fn_const_4a98c(&ToEachTheirOwnWithHandle_22b2_Lambda_753 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    ConcurrentThread_StateWithHandle::with_setup(
+    ConcurrentThread::<StateWithHandle>::with_setup(
         thread,
-        ToEachTheirOwnWithHandle_22b2_Lambda_757::to_fn(&ToEachTheirOwnWithHandle_22b2_Lambda_757 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_22b2_Lambda_757::local_to_fn_const_cee2f(&ToEachTheirOwnWithHandle_22b2_Lambda_757 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    SharedHeapTestStateWithHandleUnparked::with_execute(
+    SharedHeapTestBase::<StateWithHandle, false>::with_execute(
         test,
-        ToEachTheirOwnWithHandle_22b2_Lambda_763::to_fn(&ToEachTheirOwnWithHandle_22b2_Lambda_763 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_22b2_Lambda_763::local_to_fn_const_8b305(&ToEachTheirOwnWithHandle_22b2_Lambda_763 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    ConcurrentThread_StateWithHandle::with_execute(
+    ConcurrentThread::<StateWithHandle>::with_execute(
         thread,
-        ToEachTheirOwnWithHandle_22b2_Lambda_766::to_fn(&ToEachTheirOwnWithHandle_22b2_Lambda_766 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_22b2_Lambda_766::local_to_fn_const_05c6c(&ToEachTheirOwnWithHandle_22b2_Lambda_766 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    SharedHeapTestStateWithHandleUnparked::with_complete(
+    SharedHeapTestBase::<StateWithHandle, false>::with_complete(
         test,
-        ToEachTheirOwnWithHandle_22b2_Lambda_768::to_fn(&ToEachTheirOwnWithHandle_22b2_Lambda_768 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_22b2_Lambda_768::local_to_fn_const_cfda8(&ToEachTheirOwnWithHandle_22b2_Lambda_768 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    ConcurrentThread_StateWithHandle::with_complete(
+    ConcurrentThread::<StateWithHandle>::with_complete(
         thread,
-        ToEachTheirOwnWithHandle_22b2_Lambda_773::to_fn(&ToEachTheirOwnWithHandle_22b2_Lambda_773 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_22b2_Lambda_773::local_to_fn_const_b2b0d(&ToEachTheirOwnWithHandle_22b2_Lambda_773 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    SharedHeapTestStateWithHandleUnparked::with_teardown(
+    SharedHeapTestBase::<StateWithHandle, false>::with_teardown(
         test,
-        ToEachTheirOwnWithHandle_22b2_Lambda_780::to_fn(&ToEachTheirOwnWithHandle_22b2_Lambda_780 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_22b2_Lambda_780::local_to_fn_const_b7d76(&ToEachTheirOwnWithHandle_22b2_Lambda_780 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
     // Perform the test.
-    SharedHeapTestStateWithHandleUnparked::Interact(test);
+    SharedHeapTestBase::<StateWithHandle, false>::local_Interact_c6365(test);
 }
 
-pub unsafe fn ToEachTheirOwnWithHandle_eb4c(test: *mut SharedHeapTestStateWithHandleUnparked) {
-    let thread = SharedHeapTestStateWithHandleUnparked::thread(test);
+pub unsafe fn ToEachTheirOwnWithHandle_eb4c(test: *mut SharedHeapTestBase<StateWithHandle, false>) {
+    let thread = SharedHeapTestBase::<StateWithHandle, false>::thread(test);
     // Install all the callbacks.
-    SharedHeapTestStateWithHandleUnparked::with_setup(
+    SharedHeapTestBase::<StateWithHandle, false>::with_setup(
         test,
-        ToEachTheirOwnWithHandle_eb4c_Lambda_753::to_fn(&ToEachTheirOwnWithHandle_eb4c_Lambda_753 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_eb4c_Lambda_753::local_to_fn_const_f24b4(&ToEachTheirOwnWithHandle_eb4c_Lambda_753 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    ConcurrentThread_StateWithHandle::with_setup(
+    ConcurrentThread::<StateWithHandle>::with_setup(
         thread,
-        ToEachTheirOwnWithHandle_eb4c_Lambda_757::to_fn(&ToEachTheirOwnWithHandle_eb4c_Lambda_757 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_eb4c_Lambda_757::local_to_fn_const_67ffa(&ToEachTheirOwnWithHandle_eb4c_Lambda_757 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    SharedHeapTestStateWithHandleUnparked::with_execute(
+    SharedHeapTestBase::<StateWithHandle, false>::with_execute(
         test,
-        ToEachTheirOwnWithHandle_eb4c_Lambda_763::to_fn(&ToEachTheirOwnWithHandle_eb4c_Lambda_763 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_eb4c_Lambda_763::local_to_fn_const_11977(&ToEachTheirOwnWithHandle_eb4c_Lambda_763 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    ConcurrentThread_StateWithHandle::with_execute(
+    ConcurrentThread::<StateWithHandle>::with_execute(
         thread,
-        ToEachTheirOwnWithHandle_eb4c_Lambda_766::to_fn(&ToEachTheirOwnWithHandle_eb4c_Lambda_766 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_eb4c_Lambda_766::local_to_fn_const_b6e29(&ToEachTheirOwnWithHandle_eb4c_Lambda_766 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    SharedHeapTestStateWithHandleUnparked::with_complete(
+    SharedHeapTestBase::<StateWithHandle, false>::with_complete(
         test,
-        ToEachTheirOwnWithHandle_eb4c_Lambda_768::to_fn(&ToEachTheirOwnWithHandle_eb4c_Lambda_768 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_eb4c_Lambda_768::local_to_fn_const_58352(&ToEachTheirOwnWithHandle_eb4c_Lambda_768 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    ConcurrentThread_StateWithHandle::with_complete(
+    ConcurrentThread::<StateWithHandle>::with_complete(
         thread,
-        ToEachTheirOwnWithHandle_eb4c_Lambda_773::to_fn(&ToEachTheirOwnWithHandle_eb4c_Lambda_773 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_eb4c_Lambda_773::local_to_fn_const_ae1f5(&ToEachTheirOwnWithHandle_eb4c_Lambda_773 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    SharedHeapTestStateWithHandleUnparked::with_teardown(
+    SharedHeapTestBase::<StateWithHandle, false>::with_teardown(
         test,
-        ToEachTheirOwnWithHandle_eb4c_Lambda_780::to_fn(&ToEachTheirOwnWithHandle_eb4c_Lambda_780 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_eb4c_Lambda_780::local_to_fn_const_da6e8(&ToEachTheirOwnWithHandle_eb4c_Lambda_780 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
     // Perform the test.
-    SharedHeapTestStateWithHandleUnparked::Interact(test);
+    SharedHeapTestBase::<StateWithHandle, false>::local_Interact_c6365(test);
 }
 
-pub unsafe fn ToEachTheirOwnWithHandle_d1ce(test: *mut SharedHeapTestStateWithHandleUnparked) {
-    let thread = SharedHeapTestStateWithHandleUnparked::thread(test);
+pub unsafe fn ToEachTheirOwnWithHandle_d1ce(test: *mut SharedHeapTestBase<StateWithHandle, false>) {
+    let thread = SharedHeapTestBase::<StateWithHandle, false>::thread(test);
     // Install all the callbacks.
-    SharedHeapTestStateWithHandleUnparked::with_setup(
+    SharedHeapTestBase::<StateWithHandle, false>::with_setup(
         test,
-        ToEachTheirOwnWithHandle_d1ce_Lambda_753::to_fn(&ToEachTheirOwnWithHandle_d1ce_Lambda_753 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_d1ce_Lambda_753::local_to_fn_const_e78b8(&ToEachTheirOwnWithHandle_d1ce_Lambda_753 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    ConcurrentThread_StateWithHandle::with_setup(
+    ConcurrentThread::<StateWithHandle>::with_setup(
         thread,
-        ToEachTheirOwnWithHandle_d1ce_Lambda_757::to_fn(&ToEachTheirOwnWithHandle_d1ce_Lambda_757 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_d1ce_Lambda_757::local_to_fn_const_13848(&ToEachTheirOwnWithHandle_d1ce_Lambda_757 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    SharedHeapTestStateWithHandleUnparked::with_execute(
+    SharedHeapTestBase::<StateWithHandle, false>::with_execute(
         test,
-        ToEachTheirOwnWithHandle_d1ce_Lambda_763::to_fn(&ToEachTheirOwnWithHandle_d1ce_Lambda_763 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_d1ce_Lambda_763::local_to_fn_const_bc254(&ToEachTheirOwnWithHandle_d1ce_Lambda_763 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    ConcurrentThread_StateWithHandle::with_execute(
+    ConcurrentThread::<StateWithHandle>::with_execute(
         thread,
-        ToEachTheirOwnWithHandle_d1ce_Lambda_766::to_fn(&ToEachTheirOwnWithHandle_d1ce_Lambda_766 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_d1ce_Lambda_766::local_to_fn_const_1a018(&ToEachTheirOwnWithHandle_d1ce_Lambda_766 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    SharedHeapTestStateWithHandleUnparked::with_complete(
+    SharedHeapTestBase::<StateWithHandle, false>::with_complete(
         test,
-        ToEachTheirOwnWithHandle_d1ce_Lambda_768::to_fn(&ToEachTheirOwnWithHandle_d1ce_Lambda_768 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_d1ce_Lambda_768::local_to_fn_const_8a5c7(&ToEachTheirOwnWithHandle_d1ce_Lambda_768 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    ConcurrentThread_StateWithHandle::with_complete(
+    ConcurrentThread::<StateWithHandle>::with_complete(
         thread,
-        ToEachTheirOwnWithHandle_d1ce_Lambda_773::to_fn(&ToEachTheirOwnWithHandle_d1ce_Lambda_773 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_d1ce_Lambda_773::local_to_fn_const_4576e(&ToEachTheirOwnWithHandle_d1ce_Lambda_773 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    SharedHeapTestStateWithHandleUnparked::with_teardown(
+    SharedHeapTestBase::<StateWithHandle, false>::with_teardown(
         test,
-        ToEachTheirOwnWithHandle_d1ce_Lambda_780::to_fn(&ToEachTheirOwnWithHandle_d1ce_Lambda_780 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_d1ce_Lambda_780::local_to_fn_const_5b683(&ToEachTheirOwnWithHandle_d1ce_Lambda_780 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
     // Perform the test.
-    SharedHeapTestStateWithHandleUnparked::Interact(test);
+    SharedHeapTestBase::<StateWithHandle, false>::local_Interact_c6365(test);
 }
 
-pub unsafe fn ToEachTheirOwnWithHandle_e770(test: *mut SharedHeapTestStateWithHandleUnparked) {
-    let thread = SharedHeapTestStateWithHandleUnparked::thread(test);
+pub unsafe fn ToEachTheirOwnWithHandle_e770(test: *mut SharedHeapTestBase<StateWithHandle, false>) {
+    let thread = SharedHeapTestBase::<StateWithHandle, false>::thread(test);
     // Install all the callbacks.
-    SharedHeapTestStateWithHandleUnparked::with_setup(
+    SharedHeapTestBase::<StateWithHandle, false>::with_setup(
         test,
-        ToEachTheirOwnWithHandle_e770_Lambda_753::to_fn(&ToEachTheirOwnWithHandle_e770_Lambda_753 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_e770_Lambda_753::local_to_fn_const_366ea(&ToEachTheirOwnWithHandle_e770_Lambda_753 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    ConcurrentThread_StateWithHandle::with_setup(
+    ConcurrentThread::<StateWithHandle>::with_setup(
         thread,
-        ToEachTheirOwnWithHandle_e770_Lambda_757::to_fn(&ToEachTheirOwnWithHandle_e770_Lambda_757 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_e770_Lambda_757::local_to_fn_const_fc243(&ToEachTheirOwnWithHandle_e770_Lambda_757 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    SharedHeapTestStateWithHandleUnparked::with_execute(
+    SharedHeapTestBase::<StateWithHandle, false>::with_execute(
         test,
-        ToEachTheirOwnWithHandle_e770_Lambda_763::to_fn(&ToEachTheirOwnWithHandle_e770_Lambda_763 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_e770_Lambda_763::local_to_fn_const_175fa(&ToEachTheirOwnWithHandle_e770_Lambda_763 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    ConcurrentThread_StateWithHandle::with_execute(
+    ConcurrentThread::<StateWithHandle>::with_execute(
         thread,
-        ToEachTheirOwnWithHandle_e770_Lambda_766::to_fn(&ToEachTheirOwnWithHandle_e770_Lambda_766 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_e770_Lambda_766::local_to_fn_const_19e49(&ToEachTheirOwnWithHandle_e770_Lambda_766 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    SharedHeapTestStateWithHandleUnparked::with_complete(
+    SharedHeapTestBase::<StateWithHandle, false>::with_complete(
         test,
-        ToEachTheirOwnWithHandle_e770_Lambda_768::to_fn(&ToEachTheirOwnWithHandle_e770_Lambda_768 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_e770_Lambda_768::local_to_fn_const_74ea7(&ToEachTheirOwnWithHandle_e770_Lambda_768 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    ConcurrentThread_StateWithHandle::with_complete(
+    ConcurrentThread::<StateWithHandle>::with_complete(
         thread,
-        ToEachTheirOwnWithHandle_e770_Lambda_773::to_fn(&ToEachTheirOwnWithHandle_e770_Lambda_773 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_e770_Lambda_773::local_to_fn_const_b1d6a(&ToEachTheirOwnWithHandle_e770_Lambda_773 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    SharedHeapTestStateWithHandleUnparked::with_teardown(
+    SharedHeapTestBase::<StateWithHandle, false>::with_teardown(
         test,
-        ToEachTheirOwnWithHandle_e770_Lambda_780::to_fn(&ToEachTheirOwnWithHandle_e770_Lambda_780 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_e770_Lambda_780::local_to_fn_const_3272f(&ToEachTheirOwnWithHandle_e770_Lambda_780 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
     // Perform the test.
-    SharedHeapTestStateWithHandleUnparked::Interact(test);
+    SharedHeapTestBase::<StateWithHandle, false>::local_Interact_c6365(test);
 }
 
-pub unsafe fn ToEachTheirOwnWithHandle_ed4b(test: *mut SharedHeapTestStateWithHandleParked) {
-    let thread = SharedHeapTestStateWithHandleParked::thread(test);
+pub unsafe fn ToEachTheirOwnWithHandle_ed4b(test: *mut SharedHeapTestBase<StateWithHandle, true>) {
+    let thread = SharedHeapTestBase::<StateWithHandle, true>::thread(test);
     // Install all the callbacks.
-    SharedHeapTestStateWithHandleParked::with_setup(
+    SharedHeapTestBase::<StateWithHandle, true>::with_setup(
         test,
-        ToEachTheirOwnWithHandle_ed4b_Lambda_753::to_fn(&ToEachTheirOwnWithHandle_ed4b_Lambda_753 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_ed4b_Lambda_753::local_to_fn_const_21380(&ToEachTheirOwnWithHandle_ed4b_Lambda_753 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    ConcurrentThread_StateWithHandle::with_setup(
+    ConcurrentThread::<StateWithHandle>::with_setup(
         thread,
-        ToEachTheirOwnWithHandle_ed4b_Lambda_757::to_fn(&ToEachTheirOwnWithHandle_ed4b_Lambda_757 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_ed4b_Lambda_757::local_to_fn_const_3731d(&ToEachTheirOwnWithHandle_ed4b_Lambda_757 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    SharedHeapTestStateWithHandleParked::with_execute(
+    SharedHeapTestBase::<StateWithHandle, true>::with_execute(
         test,
-        ToEachTheirOwnWithHandle_ed4b_Lambda_763::to_fn(&ToEachTheirOwnWithHandle_ed4b_Lambda_763 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_ed4b_Lambda_763::local_to_fn_const_433e0(&ToEachTheirOwnWithHandle_ed4b_Lambda_763 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    ConcurrentThread_StateWithHandle::with_execute(
+    ConcurrentThread::<StateWithHandle>::with_execute(
         thread,
-        ToEachTheirOwnWithHandle_ed4b_Lambda_766::to_fn(&ToEachTheirOwnWithHandle_ed4b_Lambda_766 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_ed4b_Lambda_766::local_to_fn_const_ac6f1(&ToEachTheirOwnWithHandle_ed4b_Lambda_766 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    SharedHeapTestStateWithHandleParked::with_complete(
+    SharedHeapTestBase::<StateWithHandle, true>::with_complete(
         test,
-        ToEachTheirOwnWithHandle_ed4b_Lambda_768::to_fn(&ToEachTheirOwnWithHandle_ed4b_Lambda_768 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_ed4b_Lambda_768::local_to_fn_const_c051a(&ToEachTheirOwnWithHandle_ed4b_Lambda_768 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    ConcurrentThread_StateWithHandle::with_complete(
+    ConcurrentThread::<StateWithHandle>::with_complete(
         thread,
-        ToEachTheirOwnWithHandle_ed4b_Lambda_773::to_fn(&ToEachTheirOwnWithHandle_ed4b_Lambda_773 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_ed4b_Lambda_773::local_to_fn_const_a5a6d(&ToEachTheirOwnWithHandle_ed4b_Lambda_773 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    SharedHeapTestStateWithHandleParked::with_teardown(
+    SharedHeapTestBase::<StateWithHandle, true>::with_teardown(
         test,
-        ToEachTheirOwnWithHandle_ed4b_Lambda_780::to_fn(&ToEachTheirOwnWithHandle_ed4b_Lambda_780 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_ed4b_Lambda_780::local_to_fn_const_0371a(&ToEachTheirOwnWithHandle_ed4b_Lambda_780 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
     // Perform the test.
-    SharedHeapTestStateWithHandleParked::Interact(test);
+    SharedHeapTestBase::<StateWithHandle, true>::local_Interact_c6365(test);
 }
 
-pub unsafe fn ToEachTheirOwnWithHandle_db25(test: *mut SharedHeapTestStateWithHandleParked) {
-    let thread = SharedHeapTestStateWithHandleParked::thread(test);
+pub unsafe fn ToEachTheirOwnWithHandle_db25(test: *mut SharedHeapTestBase<StateWithHandle, true>) {
+    let thread = SharedHeapTestBase::<StateWithHandle, true>::thread(test);
     // Install all the callbacks.
-    SharedHeapTestStateWithHandleParked::with_setup(
+    SharedHeapTestBase::<StateWithHandle, true>::with_setup(
         test,
-        ToEachTheirOwnWithHandle_db25_Lambda_753::to_fn(&ToEachTheirOwnWithHandle_db25_Lambda_753 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_db25_Lambda_753::local_to_fn_const_8dde7(&ToEachTheirOwnWithHandle_db25_Lambda_753 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    ConcurrentThread_StateWithHandle::with_setup(
+    ConcurrentThread::<StateWithHandle>::with_setup(
         thread,
-        ToEachTheirOwnWithHandle_db25_Lambda_757::to_fn(&ToEachTheirOwnWithHandle_db25_Lambda_757 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_db25_Lambda_757::local_to_fn_const_a1bfa(&ToEachTheirOwnWithHandle_db25_Lambda_757 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    SharedHeapTestStateWithHandleParked::with_execute(
+    SharedHeapTestBase::<StateWithHandle, true>::with_execute(
         test,
-        ToEachTheirOwnWithHandle_db25_Lambda_763::to_fn(&ToEachTheirOwnWithHandle_db25_Lambda_763 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_db25_Lambda_763::local_to_fn_const_f59c2(&ToEachTheirOwnWithHandle_db25_Lambda_763 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    ConcurrentThread_StateWithHandle::with_execute(
+    ConcurrentThread::<StateWithHandle>::with_execute(
         thread,
-        ToEachTheirOwnWithHandle_db25_Lambda_766::to_fn(&ToEachTheirOwnWithHandle_db25_Lambda_766 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_db25_Lambda_766::local_to_fn_const_f379a(&ToEachTheirOwnWithHandle_db25_Lambda_766 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    SharedHeapTestStateWithHandleParked::with_complete(
+    SharedHeapTestBase::<StateWithHandle, true>::with_complete(
         test,
-        ToEachTheirOwnWithHandle_db25_Lambda_768::to_fn(&ToEachTheirOwnWithHandle_db25_Lambda_768 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_db25_Lambda_768::local_to_fn_const_fb09a(&ToEachTheirOwnWithHandle_db25_Lambda_768 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    ConcurrentThread_StateWithHandle::with_complete(
+    ConcurrentThread::<StateWithHandle>::with_complete(
         thread,
-        ToEachTheirOwnWithHandle_db25_Lambda_773::to_fn(&ToEachTheirOwnWithHandle_db25_Lambda_773 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_db25_Lambda_773::local_to_fn_const_5f9ea(&ToEachTheirOwnWithHandle_db25_Lambda_773 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    SharedHeapTestStateWithHandleParked::with_teardown(
+    SharedHeapTestBase::<StateWithHandle, true>::with_teardown(
         test,
-        ToEachTheirOwnWithHandle_db25_Lambda_780::to_fn(&ToEachTheirOwnWithHandle_db25_Lambda_780 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_db25_Lambda_780::local_to_fn_const_a41ca(&ToEachTheirOwnWithHandle_db25_Lambda_780 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
     // Perform the test.
-    SharedHeapTestStateWithHandleParked::Interact(test);
+    SharedHeapTestBase::<StateWithHandle, true>::local_Interact_c6365(test);
 }
 
-pub unsafe fn ToEachTheirOwnWithHandle_35b3(test: *mut SharedHeapTestStateWithHandleParked) {
-    let thread = SharedHeapTestStateWithHandleParked::thread(test);
+pub unsafe fn ToEachTheirOwnWithHandle_35b3(test: *mut SharedHeapTestBase<StateWithHandle, true>) {
+    let thread = SharedHeapTestBase::<StateWithHandle, true>::thread(test);
     // Install all the callbacks.
-    SharedHeapTestStateWithHandleParked::with_setup(
+    SharedHeapTestBase::<StateWithHandle, true>::with_setup(
         test,
-        ToEachTheirOwnWithHandle_35b3_Lambda_753::to_fn(&ToEachTheirOwnWithHandle_35b3_Lambda_753 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_35b3_Lambda_753::local_to_fn_const_7c213(&ToEachTheirOwnWithHandle_35b3_Lambda_753 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    ConcurrentThread_StateWithHandle::with_setup(
+    ConcurrentThread::<StateWithHandle>::with_setup(
         thread,
-        ToEachTheirOwnWithHandle_35b3_Lambda_757::to_fn(&ToEachTheirOwnWithHandle_35b3_Lambda_757 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_35b3_Lambda_757::local_to_fn_const_f0b89(&ToEachTheirOwnWithHandle_35b3_Lambda_757 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    SharedHeapTestStateWithHandleParked::with_execute(
+    SharedHeapTestBase::<StateWithHandle, true>::with_execute(
         test,
-        ToEachTheirOwnWithHandle_35b3_Lambda_763::to_fn(&ToEachTheirOwnWithHandle_35b3_Lambda_763 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_35b3_Lambda_763::local_to_fn_const_750eb(&ToEachTheirOwnWithHandle_35b3_Lambda_763 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    ConcurrentThread_StateWithHandle::with_execute(
+    ConcurrentThread::<StateWithHandle>::with_execute(
         thread,
-        ToEachTheirOwnWithHandle_35b3_Lambda_766::to_fn(&ToEachTheirOwnWithHandle_35b3_Lambda_766 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_35b3_Lambda_766::local_to_fn_const_06696(&ToEachTheirOwnWithHandle_35b3_Lambda_766 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    SharedHeapTestStateWithHandleParked::with_complete(
+    SharedHeapTestBase::<StateWithHandle, true>::with_complete(
         test,
-        ToEachTheirOwnWithHandle_35b3_Lambda_768::to_fn(&ToEachTheirOwnWithHandle_35b3_Lambda_768 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_35b3_Lambda_768::local_to_fn_const_70754(&ToEachTheirOwnWithHandle_35b3_Lambda_768 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    ConcurrentThread_StateWithHandle::with_complete(
+    ConcurrentThread::<StateWithHandle>::with_complete(
         thread,
-        ToEachTheirOwnWithHandle_35b3_Lambda_773::to_fn(&ToEachTheirOwnWithHandle_35b3_Lambda_773 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_35b3_Lambda_773::local_to_fn_const_000b6(&ToEachTheirOwnWithHandle_35b3_Lambda_773 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    SharedHeapTestStateWithHandleParked::with_teardown(
+    SharedHeapTestBase::<StateWithHandle, true>::with_teardown(
         test,
-        ToEachTheirOwnWithHandle_35b3_Lambda_780::to_fn(&ToEachTheirOwnWithHandle_35b3_Lambda_780 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_35b3_Lambda_780::local_to_fn_const_7d218(&ToEachTheirOwnWithHandle_35b3_Lambda_780 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
     // Perform the test.
-    SharedHeapTestStateWithHandleParked::Interact(test);
+    SharedHeapTestBase::<StateWithHandle, true>::local_Interact_c6365(test);
 }
 
-pub unsafe fn ToEachTheirOwnWithHandle_ff69(test: *mut SharedHeapTestStateWithHandleParked) {
-    let thread = SharedHeapTestStateWithHandleParked::thread(test);
+pub unsafe fn ToEachTheirOwnWithHandle_ff69(test: *mut SharedHeapTestBase<StateWithHandle, true>) {
+    let thread = SharedHeapTestBase::<StateWithHandle, true>::thread(test);
     // Install all the callbacks.
-    SharedHeapTestStateWithHandleParked::with_setup(
+    SharedHeapTestBase::<StateWithHandle, true>::with_setup(
         test,
-        ToEachTheirOwnWithHandle_ff69_Lambda_753::to_fn(&ToEachTheirOwnWithHandle_ff69_Lambda_753 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_ff69_Lambda_753::local_to_fn_const_2c436(&ToEachTheirOwnWithHandle_ff69_Lambda_753 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    ConcurrentThread_StateWithHandle::with_setup(
+    ConcurrentThread::<StateWithHandle>::with_setup(
         thread,
-        ToEachTheirOwnWithHandle_ff69_Lambda_757::to_fn(&ToEachTheirOwnWithHandle_ff69_Lambda_757 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_ff69_Lambda_757::local_to_fn_const_bf728(&ToEachTheirOwnWithHandle_ff69_Lambda_757 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    SharedHeapTestStateWithHandleParked::with_execute(
+    SharedHeapTestBase::<StateWithHandle, true>::with_execute(
         test,
-        ToEachTheirOwnWithHandle_ff69_Lambda_763::to_fn(&ToEachTheirOwnWithHandle_ff69_Lambda_763 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_ff69_Lambda_763::local_to_fn_const_c13f8(&ToEachTheirOwnWithHandle_ff69_Lambda_763 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    ConcurrentThread_StateWithHandle::with_execute(
+    ConcurrentThread::<StateWithHandle>::with_execute(
         thread,
-        ToEachTheirOwnWithHandle_ff69_Lambda_766::to_fn(&ToEachTheirOwnWithHandle_ff69_Lambda_766 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_ff69_Lambda_766::local_to_fn_const_8059b(&ToEachTheirOwnWithHandle_ff69_Lambda_766 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    SharedHeapTestStateWithHandleParked::with_complete(
+    SharedHeapTestBase::<StateWithHandle, true>::with_complete(
         test,
-        ToEachTheirOwnWithHandle_ff69_Lambda_768::to_fn(&ToEachTheirOwnWithHandle_ff69_Lambda_768 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_ff69_Lambda_768::local_to_fn_const_e16c1(&ToEachTheirOwnWithHandle_ff69_Lambda_768 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    ConcurrentThread_StateWithHandle::with_complete(
+    ConcurrentThread::<StateWithHandle>::with_complete(
         thread,
-        ToEachTheirOwnWithHandle_ff69_Lambda_773::to_fn(&ToEachTheirOwnWithHandle_ff69_Lambda_773 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_ff69_Lambda_773::local_to_fn_const_32994(&ToEachTheirOwnWithHandle_ff69_Lambda_773 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    SharedHeapTestStateWithHandleParked::with_teardown(
+    SharedHeapTestBase::<StateWithHandle, true>::with_teardown(
         test,
-        ToEachTheirOwnWithHandle_ff69_Lambda_780::to_fn(&ToEachTheirOwnWithHandle_ff69_Lambda_780 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_ff69_Lambda_780::local_to_fn_const_d6539(&ToEachTheirOwnWithHandle_ff69_Lambda_780 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
     // Perform the test.
-    SharedHeapTestStateWithHandleParked::Interact(test);
+    SharedHeapTestBase::<StateWithHandle, true>::local_Interact_c6365(test);
 }
 
-pub unsafe fn ToEachTheirOwnWithHandle_44c1(test: *mut SharedHeapTestStateWithHandleParked) {
-    let thread = SharedHeapTestStateWithHandleParked::thread(test);
+pub unsafe fn ToEachTheirOwnWithHandle_44c1(test: *mut SharedHeapTestBase<StateWithHandle, true>) {
+    let thread = SharedHeapTestBase::<StateWithHandle, true>::thread(test);
     // Install all the callbacks.
-    SharedHeapTestStateWithHandleParked::with_setup(
+    SharedHeapTestBase::<StateWithHandle, true>::with_setup(
         test,
-        ToEachTheirOwnWithHandle_44c1_Lambda_753::to_fn(&ToEachTheirOwnWithHandle_44c1_Lambda_753 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_44c1_Lambda_753::local_to_fn_const_0af25(&ToEachTheirOwnWithHandle_44c1_Lambda_753 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    ConcurrentThread_StateWithHandle::with_setup(
+    ConcurrentThread::<StateWithHandle>::with_setup(
         thread,
-        ToEachTheirOwnWithHandle_44c1_Lambda_757::to_fn(&ToEachTheirOwnWithHandle_44c1_Lambda_757 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_44c1_Lambda_757::local_to_fn_const_32ccd(&ToEachTheirOwnWithHandle_44c1_Lambda_757 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    SharedHeapTestStateWithHandleParked::with_execute(
+    SharedHeapTestBase::<StateWithHandle, true>::with_execute(
         test,
-        ToEachTheirOwnWithHandle_44c1_Lambda_763::to_fn(&ToEachTheirOwnWithHandle_44c1_Lambda_763 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_44c1_Lambda_763::local_to_fn_const_6741e(&ToEachTheirOwnWithHandle_44c1_Lambda_763 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    ConcurrentThread_StateWithHandle::with_execute(
+    ConcurrentThread::<StateWithHandle>::with_execute(
         thread,
-        ToEachTheirOwnWithHandle_44c1_Lambda_766::to_fn(&ToEachTheirOwnWithHandle_44c1_Lambda_766 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_44c1_Lambda_766::local_to_fn_const_72097(&ToEachTheirOwnWithHandle_44c1_Lambda_766 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    SharedHeapTestStateWithHandleParked::with_complete(
+    SharedHeapTestBase::<StateWithHandle, true>::with_complete(
         test,
-        ToEachTheirOwnWithHandle_44c1_Lambda_768::to_fn(&ToEachTheirOwnWithHandle_44c1_Lambda_768 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_44c1_Lambda_768::local_to_fn_const_95abd(&ToEachTheirOwnWithHandle_44c1_Lambda_768 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    ConcurrentThread_StateWithHandle::with_complete(
+    ConcurrentThread::<StateWithHandle>::with_complete(
         thread,
-        ToEachTheirOwnWithHandle_44c1_Lambda_773::to_fn(&ToEachTheirOwnWithHandle_44c1_Lambda_773 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_44c1_Lambda_773::local_to_fn_const_a287c(&ToEachTheirOwnWithHandle_44c1_Lambda_773 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    SharedHeapTestStateWithHandleParked::with_teardown(
+    SharedHeapTestBase::<StateWithHandle, true>::with_teardown(
         test,
-        ToEachTheirOwnWithHandle_44c1_Lambda_780::to_fn(&ToEachTheirOwnWithHandle_44c1_Lambda_780 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_44c1_Lambda_780::local_to_fn_const_22013(&ToEachTheirOwnWithHandle_44c1_Lambda_780 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
     // Perform the test.
-    SharedHeapTestStateWithHandleParked::Interact(test);
+    SharedHeapTestBase::<StateWithHandle, true>::local_Interact_c6365(test);
 }
 
-pub unsafe fn ToEachTheirOwnWithHandle_b614(test: *mut SharedHeapTestStateWithHandleParked) {
-    let thread = SharedHeapTestStateWithHandleParked::thread(test);
+pub unsafe fn ToEachTheirOwnWithHandle_b614(test: *mut SharedHeapTestBase<StateWithHandle, true>) {
+    let thread = SharedHeapTestBase::<StateWithHandle, true>::thread(test);
     // Install all the callbacks.
-    SharedHeapTestStateWithHandleParked::with_setup(
+    SharedHeapTestBase::<StateWithHandle, true>::with_setup(
         test,
-        ToEachTheirOwnWithHandle_b614_Lambda_753::to_fn(&ToEachTheirOwnWithHandle_b614_Lambda_753 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_b614_Lambda_753::local_to_fn_const_ef6ee(&ToEachTheirOwnWithHandle_b614_Lambda_753 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    ConcurrentThread_StateWithHandle::with_setup(
+    ConcurrentThread::<StateWithHandle>::with_setup(
         thread,
-        ToEachTheirOwnWithHandle_b614_Lambda_757::to_fn(&ToEachTheirOwnWithHandle_b614_Lambda_757 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_b614_Lambda_757::local_to_fn_const_495c6(&ToEachTheirOwnWithHandle_b614_Lambda_757 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    SharedHeapTestStateWithHandleParked::with_execute(
+    SharedHeapTestBase::<StateWithHandle, true>::with_execute(
         test,
-        ToEachTheirOwnWithHandle_b614_Lambda_763::to_fn(&ToEachTheirOwnWithHandle_b614_Lambda_763 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_b614_Lambda_763::local_to_fn_const_f0940(&ToEachTheirOwnWithHandle_b614_Lambda_763 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    ConcurrentThread_StateWithHandle::with_execute(
+    ConcurrentThread::<StateWithHandle>::with_execute(
         thread,
-        ToEachTheirOwnWithHandle_b614_Lambda_766::to_fn(&ToEachTheirOwnWithHandle_b614_Lambda_766 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_b614_Lambda_766::local_to_fn_const_288f8(&ToEachTheirOwnWithHandle_b614_Lambda_766 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    SharedHeapTestStateWithHandleParked::with_complete(
+    SharedHeapTestBase::<StateWithHandle, true>::with_complete(
         test,
-        ToEachTheirOwnWithHandle_b614_Lambda_768::to_fn(&ToEachTheirOwnWithHandle_b614_Lambda_768 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_b614_Lambda_768::local_to_fn_const_c00c4(&ToEachTheirOwnWithHandle_b614_Lambda_768 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    ConcurrentThread_StateWithHandle::with_complete(
+    ConcurrentThread::<StateWithHandle>::with_complete(
         thread,
-        ToEachTheirOwnWithHandle_b614_Lambda_773::to_fn(&ToEachTheirOwnWithHandle_b614_Lambda_773 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_b614_Lambda_773::local_to_fn_const_4db6c(&ToEachTheirOwnWithHandle_b614_Lambda_773 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
-    SharedHeapTestStateWithHandleParked::with_teardown(
+    SharedHeapTestBase::<StateWithHandle, true>::with_teardown(
         test,
-        ToEachTheirOwnWithHandle_b614_Lambda_780::to_fn(&ToEachTheirOwnWithHandle_b614_Lambda_780 { _empty: 0 }),
+        ToEachTheirOwnWithHandle_b614_Lambda_780::local_to_fn_const_6e0a1(&ToEachTheirOwnWithHandle_b614_Lambda_780 {
+            _empty: 0,
+            _of: std::marker::PhantomData,
+        }),
     );
     // Perform the test.
-    SharedHeapTestStateWithHandleParked::Interact(test);
+    SharedHeapTestBase::<StateWithHandle, true>::local_Interact_c6365(test);
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_db25_Lambda_753 {
+pub struct ToEachTheirOwnWithHandle_Lambda_753<TestType, const allocation: u8, const space: u32> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<TestType>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_44c1_Lambda_753 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_db25_Lambda_753 =
+    ToEachTheirOwnWithHandle_Lambda_753<SharedHeapTestBase<StateWithHandle, true>, 1, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_71bc_Lambda_753 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_44c1_Lambda_753 =
+    ToEachTheirOwnWithHandle_Lambda_753<SharedHeapTestBase<StateWithHandle, true>, 0, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_35b3_Lambda_753 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_71bc_Lambda_753 =
+    ToEachTheirOwnWithHandle_Lambda_753<SharedHeapTestBase<StateWithHandle, false>, 1, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_d1ce_Lambda_753 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_35b3_Lambda_753 =
+    ToEachTheirOwnWithHandle_Lambda_753<SharedHeapTestBase<StateWithHandle, true>, 5, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_22b2_Lambda_753 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_d1ce_Lambda_753 =
+    ToEachTheirOwnWithHandle_Lambda_753<SharedHeapTestBase<StateWithHandle, false>, 0, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_ed4b_Lambda_753 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_22b2_Lambda_753 =
+    ToEachTheirOwnWithHandle_Lambda_753<SharedHeapTestBase<StateWithHandle, false>, 5, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_e770_Lambda_753 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_ed4b_Lambda_753 =
+    ToEachTheirOwnWithHandle_Lambda_753<SharedHeapTestBase<StateWithHandle, true>, 1, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_96be_Lambda_753 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_e770_Lambda_753 =
+    ToEachTheirOwnWithHandle_Lambda_753<SharedHeapTestBase<StateWithHandle, false>, 0, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_eb4c_Lambda_753 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_96be_Lambda_753 =
+    ToEachTheirOwnWithHandle_Lambda_753<SharedHeapTestBase<StateWithHandle, false>, 1, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_b614_Lambda_753 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_eb4c_Lambda_753 =
+    ToEachTheirOwnWithHandle_Lambda_753<SharedHeapTestBase<StateWithHandle, false>, 5, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_ff69_Lambda_753 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_b614_Lambda_753 =
+    ToEachTheirOwnWithHandle_Lambda_753<SharedHeapTestBase<StateWithHandle, true>, 0, 2>;
+
+pub type ToEachTheirOwnWithHandle_ff69_Lambda_753 =
+    ToEachTheirOwnWithHandle_Lambda_753<SharedHeapTestBase<StateWithHandle, true>, 5, 2>;
 
 impl ToEachTheirOwnWithHandle_eb4c_Lambda_753 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithHandleUnparked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithHandleUnparked_ptr_a2f89(
+        test: *mut SharedHeapTestBase<StateWithHandle, false>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_f24b4(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithHandle, false>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithHandleUnparked_ptr_a2f89)
     }
 }
 
 impl ToEachTheirOwnWithHandle_d1ce_Lambda_753 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithHandleUnparked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithHandleUnparked_ptr_0d7fa(
+        test: *mut SharedHeapTestBase<StateWithHandle, false>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_e78b8(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithHandle, false>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithHandleUnparked_ptr_0d7fa)
     }
 }
 
 impl ToEachTheirOwnWithHandle_71bc_Lambda_753 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithHandleUnparked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithHandleUnparked_ptr_c0403(
+        test: *mut SharedHeapTestBase<StateWithHandle, false>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_dcbf3(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithHandle, false>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithHandleUnparked_ptr_c0403)
     }
 }
 
 impl ToEachTheirOwnWithHandle_96be_Lambda_753 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithHandleUnparked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithHandleUnparked_ptr_86a5a(
+        test: *mut SharedHeapTestBase<StateWithHandle, false>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_8184e(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithHandle, false>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithHandleUnparked_ptr_86a5a)
     }
 }
 
 impl ToEachTheirOwnWithHandle_e770_Lambda_753 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithHandleUnparked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithHandleUnparked_ptr_262e4(
+        test: *mut SharedHeapTestBase<StateWithHandle, false>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
     }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_366ea(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithHandle, false>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithHandleUnparked_ptr_262e4)
+    }
 }
 
 impl ToEachTheirOwnWithHandle_22b2_Lambda_753 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithHandleUnparked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithHandleUnparked_ptr_19071(
+        test: *mut SharedHeapTestBase<StateWithHandle, false>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
     }
-}
 
-impl ToEachTheirOwnWithHandle_71bc_Lambda_753 {
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithHandleUnparked)> {
-        Some(Self::__invoke)
+    pub unsafe fn local_to_fn_const_4a98c(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithHandle, false>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithHandleUnparked_ptr_19071)
     }
 }
 
-impl ToEachTheirOwnWithHandle_d1ce_Lambda_753 {
+impl<const N: bool, const allocation: u8, const space: u32>
+    ToEachTheirOwnWithHandle_Lambda_753<SharedHeapTestBase<StateWithHandle, N>, allocation, space>
+{
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithHandleUnparked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_22b2_Lambda_753 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithHandleUnparked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_e770_Lambda_753 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithHandleUnparked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_96be_Lambda_753 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithHandleUnparked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_eb4c_Lambda_753 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithHandleUnparked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_71bc_Lambda_753 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithHandleUnparked) {
-        AllocateWithHandle_1_1_10(
-            WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0),
-            SharedHeapTestStateWithHandleUnparked::state(test),
-        );
-    }
-}
-
-impl ToEachTheirOwnWithHandle_d1ce_Lambda_753 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithHandleUnparked) {
-        AllocateWithHandle_0_1_10(
-            WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0),
-            SharedHeapTestStateWithHandleUnparked::state(test),
-        );
-    }
-}
-
-impl ToEachTheirOwnWithHandle_22b2_Lambda_753 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithHandleUnparked) {
-        AllocateWithHandle_5_1_10(
-            WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0),
-            SharedHeapTestStateWithHandleUnparked::state(test),
-        );
-    }
-}
-
-impl ToEachTheirOwnWithHandle_e770_Lambda_753 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithHandleUnparked) {
-        AllocateWithHandle_0_2_10(
-            WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0),
-            SharedHeapTestStateWithHandleUnparked::state(test),
-        );
-    }
-}
-
-impl ToEachTheirOwnWithHandle_96be_Lambda_753 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithHandleUnparked) {
-        AllocateWithHandle_1_2_10(
-            WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0),
-            SharedHeapTestStateWithHandleUnparked::state(test),
-        );
-    }
-}
-
-impl ToEachTheirOwnWithHandle_eb4c_Lambda_753 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithHandleUnparked) {
-        AllocateWithHandle_5_2_10(
-            WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0),
-            SharedHeapTestStateWithHandleUnparked::state(test),
+    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestBase<StateWithHandle, N>) {
+        AllocateWithHandle::<10, allocation>(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
+                test as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
+            ),
+            SharedHeapTestBase::<StateWithHandle, N>::state(test),
         );
     }
 }
 
 impl ToEachTheirOwnWithHandle_ff69_Lambda_753 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithHandleParked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithHandleParked_ptr_f0b70(
+        test: *mut SharedHeapTestBase<StateWithHandle, true>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_2c436(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithHandle, true>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithHandleParked_ptr_f0b70)
     }
 }
 
 impl ToEachTheirOwnWithHandle_44c1_Lambda_753 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithHandleParked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithHandleParked_ptr_90ead(
+        test: *mut SharedHeapTestBase<StateWithHandle, true>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_0af25(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithHandle, true>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithHandleParked_ptr_90ead)
     }
 }
 
 impl ToEachTheirOwnWithHandle_35b3_Lambda_753 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithHandleParked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithHandleParked_ptr_539e2(
+        test: *mut SharedHeapTestBase<StateWithHandle, true>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_7c213(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithHandle, true>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithHandleParked_ptr_539e2)
     }
 }
 
 impl ToEachTheirOwnWithHandle_ed4b_Lambda_753 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithHandleParked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithHandleParked_ptr_9df81(
+        test: *mut SharedHeapTestBase<StateWithHandle, true>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_21380(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithHandle, true>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithHandleParked_ptr_9df81)
     }
 }
 
 impl ToEachTheirOwnWithHandle_db25_Lambda_753 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithHandleParked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithHandleParked_ptr_f1745(
+        test: *mut SharedHeapTestBase<StateWithHandle, true>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
     }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_8dde7(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithHandle, true>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithHandleParked_ptr_f1745)
+    }
 }
 
 impl ToEachTheirOwnWithHandle_b614_Lambda_753 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithHandleParked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithHandleParked_ptr_5681d(
+        test: *mut SharedHeapTestBase<StateWithHandle, true>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
     }
-}
 
-impl ToEachTheirOwnWithHandle_db25_Lambda_753 {
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithHandleParked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_44c1_Lambda_753 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithHandleParked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_35b3_Lambda_753 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithHandleParked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_ed4b_Lambda_753 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithHandleParked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_b614_Lambda_753 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithHandleParked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_ff69_Lambda_753 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithHandleParked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_db25_Lambda_753 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithHandleParked) {
-        AllocateWithHandle_1_2_10(
-            WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0),
-            SharedHeapTestStateWithHandleParked::state(test),
-        );
-    }
-}
-
-impl ToEachTheirOwnWithHandle_44c1_Lambda_753 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithHandleParked) {
-        AllocateWithHandle_0_1_10(
-            WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0),
-            SharedHeapTestStateWithHandleParked::state(test),
-        );
-    }
-}
-
-impl ToEachTheirOwnWithHandle_35b3_Lambda_753 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithHandleParked) {
-        AllocateWithHandle_5_1_10(
-            WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0),
-            SharedHeapTestStateWithHandleParked::state(test),
-        );
-    }
-}
-
-impl ToEachTheirOwnWithHandle_ed4b_Lambda_753 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithHandleParked) {
-        AllocateWithHandle_1_1_10(
-            WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0),
-            SharedHeapTestStateWithHandleParked::state(test),
-        );
-    }
-}
-
-impl ToEachTheirOwnWithHandle_b614_Lambda_753 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithHandleParked) {
-        AllocateWithHandle_0_2_10(
-            WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0),
-            SharedHeapTestStateWithHandleParked::state(test),
-        );
-    }
-}
-
-impl ToEachTheirOwnWithHandle_ff69_Lambda_753 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithHandleParked) {
-        AllocateWithHandle_5_2_10(
-            WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0),
-            SharedHeapTestStateWithHandleParked::state(test),
-        );
+    pub unsafe fn local_to_fn_const_ef6ee(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithHandle, true>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithHandleParked_ptr_5681d)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_22b2_Lambda_757 {
+pub struct ToEachTheirOwnWithHandle_Lambda_757<TestType, const allocation: u8, const space: u32> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<TestType>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_eb4c_Lambda_757 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_22b2_Lambda_757 =
+    ToEachTheirOwnWithHandle_Lambda_757<SharedHeapTestBase<StateWithHandle, false>, 5, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_ed4b_Lambda_757 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_eb4c_Lambda_757 =
+    ToEachTheirOwnWithHandle_Lambda_757<SharedHeapTestBase<StateWithHandle, false>, 5, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_db25_Lambda_757 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_ed4b_Lambda_757 =
+    ToEachTheirOwnWithHandle_Lambda_757<SharedHeapTestBase<StateWithHandle, true>, 1, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_71bc_Lambda_757 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_db25_Lambda_757 =
+    ToEachTheirOwnWithHandle_Lambda_757<SharedHeapTestBase<StateWithHandle, true>, 1, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_35b3_Lambda_757 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_71bc_Lambda_757 =
+    ToEachTheirOwnWithHandle_Lambda_757<SharedHeapTestBase<StateWithHandle, false>, 1, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_96be_Lambda_757 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_35b3_Lambda_757 =
+    ToEachTheirOwnWithHandle_Lambda_757<SharedHeapTestBase<StateWithHandle, true>, 5, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_ff69_Lambda_757 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_96be_Lambda_757 =
+    ToEachTheirOwnWithHandle_Lambda_757<SharedHeapTestBase<StateWithHandle, false>, 1, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_d1ce_Lambda_757 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_ff69_Lambda_757 =
+    ToEachTheirOwnWithHandle_Lambda_757<SharedHeapTestBase<StateWithHandle, true>, 5, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_b614_Lambda_757 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_d1ce_Lambda_757 =
+    ToEachTheirOwnWithHandle_Lambda_757<SharedHeapTestBase<StateWithHandle, false>, 0, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_44c1_Lambda_757 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_b614_Lambda_757 =
+    ToEachTheirOwnWithHandle_Lambda_757<SharedHeapTestBase<StateWithHandle, true>, 0, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_e770_Lambda_757 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_44c1_Lambda_757 =
+    ToEachTheirOwnWithHandle_Lambda_757<SharedHeapTestBase<StateWithHandle, true>, 0, 1>;
+
+pub type ToEachTheirOwnWithHandle_e770_Lambda_757 =
+    ToEachTheirOwnWithHandle_Lambda_757<SharedHeapTestBase<StateWithHandle, false>, 0, 2>;
 
 impl ToEachTheirOwnWithHandle_22b2_Lambda_757 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithHandle) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithHandle_ptr_7b10f(
+        thread: *mut ConcurrentThread<StateWithHandle>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_cee2f(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithHandle>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithHandle_ptr_7b10f)
     }
 }
 
 impl ToEachTheirOwnWithHandle_71bc_Lambda_757 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithHandle) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithHandle_ptr_09e7c(
+        thread: *mut ConcurrentThread<StateWithHandle>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_5fe75(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithHandle>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithHandle_ptr_09e7c)
     }
 }
 
 impl ToEachTheirOwnWithHandle_eb4c_Lambda_757 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithHandle) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithHandle_ptr_0dd9c(
+        thread: *mut ConcurrentThread<StateWithHandle>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_67ffa(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithHandle>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithHandle_ptr_0dd9c)
     }
 }
 
 impl ToEachTheirOwnWithHandle_d1ce_Lambda_757 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithHandle) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithHandle_ptr_33dc2(
+        thread: *mut ConcurrentThread<StateWithHandle>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_13848(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithHandle>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithHandle_ptr_33dc2)
     }
 }
 
 impl ToEachTheirOwnWithHandle_96be_Lambda_757 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithHandle) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithHandle_ptr_1d522(
+        thread: *mut ConcurrentThread<StateWithHandle>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
     }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_ba8a5(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithHandle>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithHandle_ptr_1d522)
+    }
 }
 
 impl ToEachTheirOwnWithHandle_e770_Lambda_757 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithHandle) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithHandle_ptr_79890(
+        thread: *mut ConcurrentThread<StateWithHandle>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
     }
-}
 
-impl ToEachTheirOwnWithHandle_22b2_Lambda_757 {
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithHandle)> {
-        Some(Self::__invoke)
+    pub unsafe fn local_to_fn_const_fc243(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithHandle>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithHandle_ptr_79890)
     }
 }
 
-impl ToEachTheirOwnWithHandle_eb4c_Lambda_757 {
+impl<const N: bool, const allocation: u8, const space: u32>
+    ToEachTheirOwnWithHandle_Lambda_757<SharedHeapTestBase<StateWithHandle, N>, allocation, space>
+{
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithHandle)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_71bc_Lambda_757 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithHandle)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_96be_Lambda_757 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithHandle)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_d1ce_Lambda_757 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithHandle)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_e770_Lambda_757 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithHandle)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_22b2_Lambda_757 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithHandle) {
-        AllocateWithHandle_5_1_20(
-            ConcurrentThread_StateWithHandle::i_client_isolate(thread),
-            ConcurrentThread_StateWithHandle::state(thread),
-        );
-    }
-}
-
-impl ToEachTheirOwnWithHandle_eb4c_Lambda_757 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithHandle) {
-        AllocateWithHandle_5_2_20(
-            ConcurrentThread_StateWithHandle::i_client_isolate(thread),
-            ConcurrentThread_StateWithHandle::state(thread),
-        );
-    }
-}
-
-impl ToEachTheirOwnWithHandle_71bc_Lambda_757 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithHandle) {
-        AllocateWithHandle_1_1_20(
-            ConcurrentThread_StateWithHandle::i_client_isolate(thread),
-            ConcurrentThread_StateWithHandle::state(thread),
-        );
-    }
-}
-
-impl ToEachTheirOwnWithHandle_96be_Lambda_757 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithHandle) {
-        AllocateWithHandle_1_2_20(
-            ConcurrentThread_StateWithHandle::i_client_isolate(thread),
-            ConcurrentThread_StateWithHandle::state(thread),
-        );
-    }
-}
-
-impl ToEachTheirOwnWithHandle_d1ce_Lambda_757 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithHandle) {
-        AllocateWithHandle_0_1_20(
-            ConcurrentThread_StateWithHandle::i_client_isolate(thread),
-            ConcurrentThread_StateWithHandle::state(thread),
-        );
-    }
-}
-
-impl ToEachTheirOwnWithHandle_e770_Lambda_757 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithHandle) {
-        AllocateWithHandle_0_2_20(
-            ConcurrentThread_StateWithHandle::i_client_isolate(thread),
-            ConcurrentThread_StateWithHandle::state(thread),
+    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread<StateWithHandle>) {
+        AllocateWithHandle::<20, allocation>(
+            ConcurrentThread::<StateWithHandle>::i_client_isolate(thread),
+            ConcurrentThread::<StateWithHandle>::state(thread),
         );
     }
 }
 
 impl ToEachTheirOwnWithHandle_44c1_Lambda_757 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithHandle) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithHandle_ptr_2b018(
+        thread: *mut ConcurrentThread<StateWithHandle>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_32ccd(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithHandle>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithHandle_ptr_2b018)
     }
 }
 
 impl ToEachTheirOwnWithHandle_ed4b_Lambda_757 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithHandle) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithHandle_ptr_b40e7(
+        thread: *mut ConcurrentThread<StateWithHandle>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_3731d(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithHandle>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithHandle_ptr_b40e7)
     }
 }
 
 impl ToEachTheirOwnWithHandle_b614_Lambda_757 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithHandle) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithHandle_ptr_b2df3(
+        thread: *mut ConcurrentThread<StateWithHandle>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_495c6(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithHandle>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithHandle_ptr_b2df3)
     }
 }
 
 impl ToEachTheirOwnWithHandle_db25_Lambda_757 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithHandle) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithHandle_ptr_6af23(
+        thread: *mut ConcurrentThread<StateWithHandle>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_a1bfa(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithHandle>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithHandle_ptr_6af23)
     }
 }
 
 impl ToEachTheirOwnWithHandle_ff69_Lambda_757 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithHandle) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithHandle_ptr_9e8c2(
+        thread: *mut ConcurrentThread<StateWithHandle>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_bf728(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithHandle>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithHandle_ptr_9e8c2)
     }
 }
 
 impl ToEachTheirOwnWithHandle_35b3_Lambda_757 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithHandle) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithHandle_ptr_d45fb(
+        thread: *mut ConcurrentThread<StateWithHandle>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
     }
-}
 
-impl ToEachTheirOwnWithHandle_ed4b_Lambda_757 {
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithHandle)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_db25_Lambda_757 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithHandle)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_35b3_Lambda_757 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithHandle)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_ff69_Lambda_757 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithHandle)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_b614_Lambda_757 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithHandle)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_44c1_Lambda_757 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithHandle)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_ed4b_Lambda_757 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithHandle) {
-        AllocateWithHandle_1_1_20(
-            ConcurrentThread_StateWithHandle::i_client_isolate(thread),
-            ConcurrentThread_StateWithHandle::state(thread),
-        );
-    }
-}
-
-impl ToEachTheirOwnWithHandle_db25_Lambda_757 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithHandle) {
-        AllocateWithHandle_1_2_20(
-            ConcurrentThread_StateWithHandle::i_client_isolate(thread),
-            ConcurrentThread_StateWithHandle::state(thread),
-        );
-    }
-}
-
-impl ToEachTheirOwnWithHandle_35b3_Lambda_757 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithHandle) {
-        AllocateWithHandle_5_1_20(
-            ConcurrentThread_StateWithHandle::i_client_isolate(thread),
-            ConcurrentThread_StateWithHandle::state(thread),
-        );
-    }
-}
-
-impl ToEachTheirOwnWithHandle_ff69_Lambda_757 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithHandle) {
-        AllocateWithHandle_5_2_20(
-            ConcurrentThread_StateWithHandle::i_client_isolate(thread),
-            ConcurrentThread_StateWithHandle::state(thread),
-        );
-    }
-}
-
-impl ToEachTheirOwnWithHandle_b614_Lambda_757 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithHandle) {
-        AllocateWithHandle_0_2_20(
-            ConcurrentThread_StateWithHandle::i_client_isolate(thread),
-            ConcurrentThread_StateWithHandle::state(thread),
-        );
-    }
-}
-
-impl ToEachTheirOwnWithHandle_44c1_Lambda_757 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithHandle) {
-        AllocateWithHandle_0_1_20(
-            ConcurrentThread_StateWithHandle::i_client_isolate(thread),
-            ConcurrentThread_StateWithHandle::state(thread),
-        );
+    pub unsafe fn local_to_fn_const_f0b89(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithHandle>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithHandle_ptr_d45fb)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_ed4b_Lambda_763 {
+pub struct ToEachTheirOwnWithHandle_Lambda_763<TestType, const allocation: u8, const space: u32> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<TestType>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_35b3_Lambda_763 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_ed4b_Lambda_763 =
+    ToEachTheirOwnWithHandle_Lambda_763<SharedHeapTestBase<StateWithHandle, true>, 1, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_96be_Lambda_763 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_35b3_Lambda_763 =
+    ToEachTheirOwnWithHandle_Lambda_763<SharedHeapTestBase<StateWithHandle, true>, 5, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_eb4c_Lambda_763 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_96be_Lambda_763 =
+    ToEachTheirOwnWithHandle_Lambda_763<SharedHeapTestBase<StateWithHandle, false>, 1, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_d1ce_Lambda_763 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_eb4c_Lambda_763 =
+    ToEachTheirOwnWithHandle_Lambda_763<SharedHeapTestBase<StateWithHandle, false>, 5, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_ff69_Lambda_763 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_d1ce_Lambda_763 =
+    ToEachTheirOwnWithHandle_Lambda_763<SharedHeapTestBase<StateWithHandle, false>, 0, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_b614_Lambda_763 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_ff69_Lambda_763 =
+    ToEachTheirOwnWithHandle_Lambda_763<SharedHeapTestBase<StateWithHandle, true>, 5, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_71bc_Lambda_763 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_b614_Lambda_763 =
+    ToEachTheirOwnWithHandle_Lambda_763<SharedHeapTestBase<StateWithHandle, true>, 0, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_db25_Lambda_763 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_71bc_Lambda_763 =
+    ToEachTheirOwnWithHandle_Lambda_763<SharedHeapTestBase<StateWithHandle, false>, 1, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_44c1_Lambda_763 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_db25_Lambda_763 =
+    ToEachTheirOwnWithHandle_Lambda_763<SharedHeapTestBase<StateWithHandle, true>, 1, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_e770_Lambda_763 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_44c1_Lambda_763 =
+    ToEachTheirOwnWithHandle_Lambda_763<SharedHeapTestBase<StateWithHandle, true>, 0, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_22b2_Lambda_763 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_e770_Lambda_763 =
+    ToEachTheirOwnWithHandle_Lambda_763<SharedHeapTestBase<StateWithHandle, false>, 0, 2>;
+
+pub type ToEachTheirOwnWithHandle_22b2_Lambda_763 =
+    ToEachTheirOwnWithHandle_Lambda_763<SharedHeapTestBase<StateWithHandle, false>, 5, 1>;
 
 impl ToEachTheirOwnWithHandle_e770_Lambda_763 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithHandleUnparked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithHandleUnparked_ptr_b863a(
+        test: *mut SharedHeapTestBase<StateWithHandle, false>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_175fa(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithHandle, false>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithHandleUnparked_ptr_b863a)
     }
 }
 
 impl ToEachTheirOwnWithHandle_d1ce_Lambda_763 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithHandleUnparked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithHandleUnparked_ptr_0c8d1(
+        test: *mut SharedHeapTestBase<StateWithHandle, false>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_bc254(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithHandle, false>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithHandleUnparked_ptr_0c8d1)
     }
 }
 
 impl ToEachTheirOwnWithHandle_eb4c_Lambda_763 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithHandleUnparked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithHandleUnparked_ptr_c7bf5(
+        test: *mut SharedHeapTestBase<StateWithHandle, false>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_11977(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithHandle, false>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithHandleUnparked_ptr_c7bf5)
     }
 }
 
 impl ToEachTheirOwnWithHandle_22b2_Lambda_763 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithHandleUnparked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithHandleUnparked_ptr_68112(
+        test: *mut SharedHeapTestBase<StateWithHandle, false>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_8b305(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithHandle, false>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithHandleUnparked_ptr_68112)
     }
 }
 
 impl ToEachTheirOwnWithHandle_96be_Lambda_763 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithHandleUnparked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithHandleUnparked_ptr_b1cf2(
+        test: *mut SharedHeapTestBase<StateWithHandle, false>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_924f2(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithHandle, false>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithHandleUnparked_ptr_b1cf2)
     }
 }
 
 impl ToEachTheirOwnWithHandle_71bc_Lambda_763 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithHandleUnparked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithHandleUnparked_ptr_30e7a(
+        test: *mut SharedHeapTestBase<StateWithHandle, false>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
     }
-}
 
-impl ToEachTheirOwnWithHandle_96be_Lambda_763 {
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithHandleUnparked)> {
-        Some(Self::__invoke)
+    pub unsafe fn local_to_fn_const_8d5d1(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithHandle, false>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithHandleUnparked_ptr_30e7a)
     }
 }
 
-impl ToEachTheirOwnWithHandle_eb4c_Lambda_763 {
+impl<const N: bool, const allocation: u8, const space: u32>
+    ToEachTheirOwnWithHandle_Lambda_763<SharedHeapTestBase<StateWithHandle, N>, allocation, space>
+{
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithHandleUnparked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_d1ce_Lambda_763 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithHandleUnparked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_71bc_Lambda_763 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithHandleUnparked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_e770_Lambda_763 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithHandleUnparked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_22b2_Lambda_763 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithHandleUnparked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_96be_Lambda_763 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithHandleUnparked) {
-        InvokeGC(2, WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0));
-    }
-}
-
-impl ToEachTheirOwnWithHandle_eb4c_Lambda_763 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithHandleUnparked) {
-        InvokeGC(2, WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0));
-    }
-}
-
-impl ToEachTheirOwnWithHandle_d1ce_Lambda_763 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithHandleUnparked) {
-        InvokeGC(1, WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0));
-    }
-}
-
-impl ToEachTheirOwnWithHandle_71bc_Lambda_763 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithHandleUnparked) {
-        InvokeGC(1, WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0));
-    }
-}
-
-impl ToEachTheirOwnWithHandle_e770_Lambda_763 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithHandleUnparked) {
-        InvokeGC(2, WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0));
-    }
-}
-
-impl ToEachTheirOwnWithHandle_22b2_Lambda_763 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithHandleUnparked) {
-        InvokeGC(1, WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0));
+    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestBase<StateWithHandle, N>) {
+        InvokeGC(
+            space,
+            WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
+                test as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
+            ),
+        );
     }
 }
 
 impl ToEachTheirOwnWithHandle_b614_Lambda_763 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithHandleParked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithHandleParked_ptr_672bf(
+        test: *mut SharedHeapTestBase<StateWithHandle, true>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_f0940(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithHandle, true>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithHandleParked_ptr_672bf)
     }
 }
 
 impl ToEachTheirOwnWithHandle_db25_Lambda_763 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithHandleParked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithHandleParked_ptr_29c34(
+        test: *mut SharedHeapTestBase<StateWithHandle, true>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_f59c2(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithHandle, true>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithHandleParked_ptr_29c34)
     }
 }
 
 impl ToEachTheirOwnWithHandle_ff69_Lambda_763 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithHandleParked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithHandleParked_ptr_0c600(
+        test: *mut SharedHeapTestBase<StateWithHandle, true>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_c13f8(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithHandle, true>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithHandleParked_ptr_0c600)
     }
 }
 
 impl ToEachTheirOwnWithHandle_35b3_Lambda_763 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithHandleParked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithHandleParked_ptr_26218(
+        test: *mut SharedHeapTestBase<StateWithHandle, true>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_750eb(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithHandle, true>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithHandleParked_ptr_26218)
     }
 }
 
 impl ToEachTheirOwnWithHandle_ed4b_Lambda_763 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithHandleParked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithHandleParked_ptr_f4c9a(
+        test: *mut SharedHeapTestBase<StateWithHandle, true>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_433e0(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithHandle, true>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithHandleParked_ptr_f4c9a)
     }
 }
 
 impl ToEachTheirOwnWithHandle_44c1_Lambda_763 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithHandleParked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithHandleParked_ptr_e97ee(
+        test: *mut SharedHeapTestBase<StateWithHandle, true>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
     }
-}
 
-impl ToEachTheirOwnWithHandle_ed4b_Lambda_763 {
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithHandleParked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_35b3_Lambda_763 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithHandleParked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_ff69_Lambda_763 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithHandleParked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_b614_Lambda_763 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithHandleParked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_db25_Lambda_763 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithHandleParked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_44c1_Lambda_763 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithHandleParked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_ed4b_Lambda_763 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithHandleParked) {
-        InvokeGC(1, WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0));
-    }
-}
-
-impl ToEachTheirOwnWithHandle_35b3_Lambda_763 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithHandleParked) {
-        InvokeGC(1, WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0));
-    }
-}
-
-impl ToEachTheirOwnWithHandle_ff69_Lambda_763 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithHandleParked) {
-        InvokeGC(2, WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0));
-    }
-}
-
-impl ToEachTheirOwnWithHandle_b614_Lambda_763 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithHandleParked) {
-        InvokeGC(2, WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0));
-    }
-}
-
-impl ToEachTheirOwnWithHandle_db25_Lambda_763 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithHandleParked) {
-        InvokeGC(2, WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0));
-    }
-}
-
-impl ToEachTheirOwnWithHandle_44c1_Lambda_763 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithHandleParked) {
-        InvokeGC(1, WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0));
+    pub unsafe fn local_to_fn_const_6741e(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithHandle, true>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithHandleParked_ptr_e97ee)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_eb4c_Lambda_766 {
+pub struct ToEachTheirOwnWithHandle_Lambda_766<TestType, const allocation: u8, const space: u32> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<TestType>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_ed4b_Lambda_766 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_eb4c_Lambda_766 =
+    ToEachTheirOwnWithHandle_Lambda_766<SharedHeapTestBase<StateWithHandle, false>, 5, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_71bc_Lambda_766 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_ed4b_Lambda_766 =
+    ToEachTheirOwnWithHandle_Lambda_766<SharedHeapTestBase<StateWithHandle, true>, 1, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_e770_Lambda_766 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_71bc_Lambda_766 =
+    ToEachTheirOwnWithHandle_Lambda_766<SharedHeapTestBase<StateWithHandle, false>, 1, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_d1ce_Lambda_766 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_e770_Lambda_766 =
+    ToEachTheirOwnWithHandle_Lambda_766<SharedHeapTestBase<StateWithHandle, false>, 0, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_35b3_Lambda_766 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_d1ce_Lambda_766 =
+    ToEachTheirOwnWithHandle_Lambda_766<SharedHeapTestBase<StateWithHandle, false>, 0, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_96be_Lambda_766 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_35b3_Lambda_766 =
+    ToEachTheirOwnWithHandle_Lambda_766<SharedHeapTestBase<StateWithHandle, true>, 5, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_22b2_Lambda_766 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_96be_Lambda_766 =
+    ToEachTheirOwnWithHandle_Lambda_766<SharedHeapTestBase<StateWithHandle, false>, 1, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_ff69_Lambda_766 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_22b2_Lambda_766 =
+    ToEachTheirOwnWithHandle_Lambda_766<SharedHeapTestBase<StateWithHandle, false>, 5, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_44c1_Lambda_766 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_ff69_Lambda_766 =
+    ToEachTheirOwnWithHandle_Lambda_766<SharedHeapTestBase<StateWithHandle, true>, 5, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_db25_Lambda_766 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_44c1_Lambda_766 =
+    ToEachTheirOwnWithHandle_Lambda_766<SharedHeapTestBase<StateWithHandle, true>, 0, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_b614_Lambda_766 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_db25_Lambda_766 =
+    ToEachTheirOwnWithHandle_Lambda_766<SharedHeapTestBase<StateWithHandle, true>, 1, 2>;
+
+pub type ToEachTheirOwnWithHandle_b614_Lambda_766 =
+    ToEachTheirOwnWithHandle_Lambda_766<SharedHeapTestBase<StateWithHandle, true>, 0, 2>;
 
 impl ToEachTheirOwnWithHandle_d1ce_Lambda_766 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithHandle) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithHandle_ptr_19dac(
+        thread: *mut ConcurrentThread<StateWithHandle>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_1a018(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithHandle>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithHandle_ptr_19dac)
     }
 }
 
 impl ToEachTheirOwnWithHandle_eb4c_Lambda_766 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithHandle) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithHandle_ptr_f27a7(
+        thread: *mut ConcurrentThread<StateWithHandle>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_b6e29(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithHandle>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithHandle_ptr_f27a7)
     }
 }
 
 impl ToEachTheirOwnWithHandle_22b2_Lambda_766 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithHandle) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithHandle_ptr_ba04d(
+        thread: *mut ConcurrentThread<StateWithHandle>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_05c6c(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithHandle>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithHandle_ptr_ba04d)
     }
 }
 
 impl ToEachTheirOwnWithHandle_e770_Lambda_766 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithHandle) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithHandle_ptr_6a331(
+        thread: *mut ConcurrentThread<StateWithHandle>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_19e49(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithHandle>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithHandle_ptr_6a331)
     }
 }
 
 impl ToEachTheirOwnWithHandle_96be_Lambda_766 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithHandle) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithHandle_ptr_6a0f7(
+        thread: *mut ConcurrentThread<StateWithHandle>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_e8382(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithHandle>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithHandle_ptr_6a0f7)
     }
 }
 
 impl ToEachTheirOwnWithHandle_71bc_Lambda_766 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithHandle) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithHandle_ptr_899dc(
+        thread: *mut ConcurrentThread<StateWithHandle>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
     }
-}
 
-impl ToEachTheirOwnWithHandle_eb4c_Lambda_766 {
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithHandle)> {
-        Some(Self::__invoke)
+    pub unsafe fn local_to_fn_const_445fa(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithHandle>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithHandle_ptr_899dc)
     }
 }
 
-impl ToEachTheirOwnWithHandle_71bc_Lambda_766 {
+impl<const N: bool, const allocation: u8, const space: u32>
+    ToEachTheirOwnWithHandle_Lambda_766<SharedHeapTestBase<StateWithHandle, N>, allocation, space>
+{
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithHandle)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_e770_Lambda_766 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithHandle)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_d1ce_Lambda_766 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithHandle)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_96be_Lambda_766 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithHandle)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_22b2_Lambda_766 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithHandle)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_eb4c_Lambda_766 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithHandle) {
-        InvokeGC(2, ConcurrentThread_StateWithHandle::i_client_isolate(thread));
-    }
-}
-
-impl ToEachTheirOwnWithHandle_71bc_Lambda_766 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithHandle) {
-        InvokeGC(1, ConcurrentThread_StateWithHandle::i_client_isolate(thread));
-    }
-}
-
-impl ToEachTheirOwnWithHandle_e770_Lambda_766 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithHandle) {
-        InvokeGC(2, ConcurrentThread_StateWithHandle::i_client_isolate(thread));
-    }
-}
-
-impl ToEachTheirOwnWithHandle_d1ce_Lambda_766 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithHandle) {
-        InvokeGC(1, ConcurrentThread_StateWithHandle::i_client_isolate(thread));
-    }
-}
-
-impl ToEachTheirOwnWithHandle_96be_Lambda_766 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithHandle) {
-        InvokeGC(2, ConcurrentThread_StateWithHandle::i_client_isolate(thread));
-    }
-}
-
-impl ToEachTheirOwnWithHandle_22b2_Lambda_766 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithHandle) {
-        InvokeGC(1, ConcurrentThread_StateWithHandle::i_client_isolate(thread));
+    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread<StateWithHandle>) {
+        InvokeGC(space, ConcurrentThread::<StateWithHandle>::i_client_isolate(thread));
     }
 }
 
 impl ToEachTheirOwnWithHandle_ed4b_Lambda_766 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithHandle) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithHandle_ptr_4622c(
+        thread: *mut ConcurrentThread<StateWithHandle>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_ac6f1(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithHandle>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithHandle_ptr_4622c)
     }
 }
 
 impl ToEachTheirOwnWithHandle_35b3_Lambda_766 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithHandle) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithHandle_ptr_44f20(
+        thread: *mut ConcurrentThread<StateWithHandle>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_06696(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithHandle>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithHandle_ptr_44f20)
     }
 }
 
 impl ToEachTheirOwnWithHandle_db25_Lambda_766 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithHandle) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithHandle_ptr_0aa0d(
+        thread: *mut ConcurrentThread<StateWithHandle>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_f379a(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithHandle>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithHandle_ptr_0aa0d)
     }
 }
 
 impl ToEachTheirOwnWithHandle_44c1_Lambda_766 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithHandle) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithHandle_ptr_aab1c(
+        thread: *mut ConcurrentThread<StateWithHandle>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_72097(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithHandle>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithHandle_ptr_aab1c)
     }
 }
 
 impl ToEachTheirOwnWithHandle_b614_Lambda_766 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithHandle) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithHandle_ptr_a6d7e(
+        thread: *mut ConcurrentThread<StateWithHandle>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
     }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_288f8(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithHandle>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithHandle_ptr_a6d7e)
+    }
 }
 
 impl ToEachTheirOwnWithHandle_ff69_Lambda_766 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithHandle) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithHandle_ptr_67b55(
+        thread: *mut ConcurrentThread<StateWithHandle>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
     }
-}
 
-impl ToEachTheirOwnWithHandle_ed4b_Lambda_766 {
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithHandle)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_35b3_Lambda_766 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithHandle)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_ff69_Lambda_766 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithHandle)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_44c1_Lambda_766 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithHandle)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_db25_Lambda_766 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithHandle)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_b614_Lambda_766 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithHandle)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_ed4b_Lambda_766 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithHandle) {
-        InvokeGC(1, ConcurrentThread_StateWithHandle::i_client_isolate(thread));
-    }
-}
-
-impl ToEachTheirOwnWithHandle_35b3_Lambda_766 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithHandle) {
-        InvokeGC(1, ConcurrentThread_StateWithHandle::i_client_isolate(thread));
-    }
-}
-
-impl ToEachTheirOwnWithHandle_ff69_Lambda_766 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithHandle) {
-        InvokeGC(2, ConcurrentThread_StateWithHandle::i_client_isolate(thread));
-    }
-}
-
-impl ToEachTheirOwnWithHandle_44c1_Lambda_766 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithHandle) {
-        InvokeGC(1, ConcurrentThread_StateWithHandle::i_client_isolate(thread));
-    }
-}
-
-impl ToEachTheirOwnWithHandle_db25_Lambda_766 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithHandle) {
-        InvokeGC(2, ConcurrentThread_StateWithHandle::i_client_isolate(thread));
-    }
-}
-
-impl ToEachTheirOwnWithHandle_b614_Lambda_766 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithHandle) {
-        InvokeGC(2, ConcurrentThread_StateWithHandle::i_client_isolate(thread));
+    pub unsafe fn local_to_fn_const_8059b(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithHandle>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithHandle_ptr_67b55)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_35b3_Lambda_768 {
+pub struct ToEachTheirOwnWithHandle_Lambda_768<TestType, const allocation: u8, const space: u32> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<TestType>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_22b2_Lambda_768 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_35b3_Lambda_768 =
+    ToEachTheirOwnWithHandle_Lambda_768<SharedHeapTestBase<StateWithHandle, true>, 5, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_d1ce_Lambda_768 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_22b2_Lambda_768 =
+    ToEachTheirOwnWithHandle_Lambda_768<SharedHeapTestBase<StateWithHandle, false>, 5, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_71bc_Lambda_768 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_d1ce_Lambda_768 =
+    ToEachTheirOwnWithHandle_Lambda_768<SharedHeapTestBase<StateWithHandle, false>, 0, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_96be_Lambda_768 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_71bc_Lambda_768 =
+    ToEachTheirOwnWithHandle_Lambda_768<SharedHeapTestBase<StateWithHandle, false>, 1, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_e770_Lambda_768 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_96be_Lambda_768 =
+    ToEachTheirOwnWithHandle_Lambda_768<SharedHeapTestBase<StateWithHandle, false>, 1, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_ed4b_Lambda_768 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_e770_Lambda_768 =
+    ToEachTheirOwnWithHandle_Lambda_768<SharedHeapTestBase<StateWithHandle, false>, 0, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_db25_Lambda_768 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_ed4b_Lambda_768 =
+    ToEachTheirOwnWithHandle_Lambda_768<SharedHeapTestBase<StateWithHandle, true>, 1, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_b614_Lambda_768 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_db25_Lambda_768 =
+    ToEachTheirOwnWithHandle_Lambda_768<SharedHeapTestBase<StateWithHandle, true>, 1, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_eb4c_Lambda_768 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_b614_Lambda_768 =
+    ToEachTheirOwnWithHandle_Lambda_768<SharedHeapTestBase<StateWithHandle, true>, 0, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_44c1_Lambda_768 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_eb4c_Lambda_768 =
+    ToEachTheirOwnWithHandle_Lambda_768<SharedHeapTestBase<StateWithHandle, false>, 5, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_ff69_Lambda_768 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_44c1_Lambda_768 =
+    ToEachTheirOwnWithHandle_Lambda_768<SharedHeapTestBase<StateWithHandle, true>, 0, 1>;
+
+pub type ToEachTheirOwnWithHandle_ff69_Lambda_768 =
+    ToEachTheirOwnWithHandle_Lambda_768<SharedHeapTestBase<StateWithHandle, true>, 5, 2>;
 
 impl ToEachTheirOwnWithHandle_96be_Lambda_768 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithHandleUnparked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithHandleUnparked_ptr_8e609(
+        test: *mut SharedHeapTestBase<StateWithHandle, false>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_3c299(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithHandle, false>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithHandleUnparked_ptr_8e609)
     }
 }
 
 impl ToEachTheirOwnWithHandle_d1ce_Lambda_768 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithHandleUnparked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithHandleUnparked_ptr_46ea4(
+        test: *mut SharedHeapTestBase<StateWithHandle, false>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_8a5c7(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithHandle, false>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithHandleUnparked_ptr_46ea4)
     }
 }
 
 impl ToEachTheirOwnWithHandle_71bc_Lambda_768 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithHandleUnparked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithHandleUnparked_ptr_755e9(
+        test: *mut SharedHeapTestBase<StateWithHandle, false>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_1aa56(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithHandle, false>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithHandleUnparked_ptr_755e9)
     }
 }
 
 impl ToEachTheirOwnWithHandle_eb4c_Lambda_768 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithHandleUnparked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithHandleUnparked_ptr_463cb(
+        test: *mut SharedHeapTestBase<StateWithHandle, false>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_58352(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithHandle, false>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithHandleUnparked_ptr_463cb)
     }
 }
 
 impl ToEachTheirOwnWithHandle_22b2_Lambda_768 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithHandleUnparked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithHandleUnparked_ptr_1c0e8(
+        test: *mut SharedHeapTestBase<StateWithHandle, false>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
     }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_cfda8(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithHandle, false>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithHandleUnparked_ptr_1c0e8)
+    }
 }
 
 impl ToEachTheirOwnWithHandle_e770_Lambda_768 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithHandleUnparked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithHandleUnparked_ptr_7b8c0(
+        test: *mut SharedHeapTestBase<StateWithHandle, false>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
     }
-}
 
-impl ToEachTheirOwnWithHandle_22b2_Lambda_768 {
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithHandleUnparked)> {
-        Some(Self::__invoke)
+    pub unsafe fn local_to_fn_const_74ea7(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithHandle, false>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithHandleUnparked_ptr_7b8c0)
     }
 }
 
-impl ToEachTheirOwnWithHandle_d1ce_Lambda_768 {
+impl<const N: bool, const allocation: u8, const space: u32>
+    ToEachTheirOwnWithHandle_Lambda_768<SharedHeapTestBase<StateWithHandle, N>, allocation, space>
+{
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithHandleUnparked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_71bc_Lambda_768 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithHandleUnparked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_96be_Lambda_768 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithHandleUnparked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_e770_Lambda_768 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithHandleUnparked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_eb4c_Lambda_768 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithHandleUnparked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_22b2_Lambda_768 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithHandleUnparked) {
+    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestBase<StateWithHandle, N>) {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
-                    (*SharedHeapTestStateWithHandleUnparked::state(test)).weak.base.base.IsEmpty(),
+                    (*SharedHeapTestBase::<StateWithHandle, N>::state(test)).weak.base.base.IsEmpty(),
                 ),
                 expected_result: false,
             };
@@ -5681,229 +5044,10 @@ impl ToEachTheirOwnWithHandle_22b2_Lambda_768 {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                             __size_: 49,
-                        },
-                        770,
-                        string::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test->state()->weak.IsEmpty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-    }
-}
-
-impl ToEachTheirOwnWithHandle_d1ce_Lambda_768 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithHandleUnparked) {
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    (*SharedHeapTestStateWithHandleUnparked::state(test)).weak.base.base.IsEmpty(),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        string_view {
-                            __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            __size_: 49,
-                        },
-                        770,
-                        string::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test->state()->weak.IsEmpty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-    }
-}
-
-impl ToEachTheirOwnWithHandle_71bc_Lambda_768 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithHandleUnparked) {
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    (*SharedHeapTestStateWithHandleUnparked::state(test)).weak.base.base.IsEmpty(),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        string_view {
-                            __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            __size_: 49,
-                        },
-                        770,
-                        string::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test->state()->weak.IsEmpty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-    }
-}
-
-impl ToEachTheirOwnWithHandle_96be_Lambda_768 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithHandleUnparked) {
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    (*SharedHeapTestStateWithHandleUnparked::state(test)).weak.base.base.IsEmpty(),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        string_view {
-                            __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            __size_: 49,
-                        },
-                        770,
-                        string::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test->state()->weak.IsEmpty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-    }
-}
-
-impl ToEachTheirOwnWithHandle_e770_Lambda_768 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithHandleUnparked) {
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    (*SharedHeapTestStateWithHandleUnparked::state(test)).weak.base.base.IsEmpty(),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        string_view {
-                            __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            __size_: 49,
-                        },
-                        770,
-                        string::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test->state()->weak.IsEmpty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-    }
-}
-
-impl ToEachTheirOwnWithHandle_eb4c_Lambda_768 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithHandleUnparked) {
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    (*SharedHeapTestStateWithHandleUnparked::state(test)).weak.base.base.IsEmpty(),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        string_view {
-                            __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         770,
                         string::to_string_view({
@@ -5926,515 +5070,248 @@ impl ToEachTheirOwnWithHandle_eb4c_Lambda_768 {
 
 impl ToEachTheirOwnWithHandle_db25_Lambda_768 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithHandleParked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithHandleParked_ptr_6afbc(
+        test: *mut SharedHeapTestBase<StateWithHandle, true>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_fb09a(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithHandle, true>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithHandleParked_ptr_6afbc)
     }
 }
 
 impl ToEachTheirOwnWithHandle_ff69_Lambda_768 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithHandleParked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithHandleParked_ptr_d2c8b(
+        test: *mut SharedHeapTestBase<StateWithHandle, true>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_e16c1(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithHandle, true>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithHandleParked_ptr_d2c8b)
     }
 }
 
 impl ToEachTheirOwnWithHandle_b614_Lambda_768 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithHandleParked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithHandleParked_ptr_06dca(
+        test: *mut SharedHeapTestBase<StateWithHandle, true>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_c00c4(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithHandle, true>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithHandleParked_ptr_06dca)
     }
 }
 
 impl ToEachTheirOwnWithHandle_44c1_Lambda_768 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithHandleParked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithHandleParked_ptr_1f51b(
+        test: *mut SharedHeapTestBase<StateWithHandle, true>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_95abd(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithHandle, true>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithHandleParked_ptr_1f51b)
     }
 }
 
 impl ToEachTheirOwnWithHandle_35b3_Lambda_768 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithHandleParked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithHandleParked_ptr_586ab(
+        test: *mut SharedHeapTestBase<StateWithHandle, true>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_70754(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithHandle, true>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithHandleParked_ptr_586ab)
     }
 }
 
 impl ToEachTheirOwnWithHandle_ed4b_Lambda_768 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithHandleParked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithHandleParked_ptr_daa9a(
+        test: *mut SharedHeapTestBase<StateWithHandle, true>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
     }
-}
 
-impl ToEachTheirOwnWithHandle_35b3_Lambda_768 {
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithHandleParked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_ed4b_Lambda_768 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithHandleParked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_db25_Lambda_768 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithHandleParked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_b614_Lambda_768 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithHandleParked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_44c1_Lambda_768 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithHandleParked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_ff69_Lambda_768 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithHandleParked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_35b3_Lambda_768 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithHandleParked) {
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    (*SharedHeapTestStateWithHandleParked::state(test)).weak.base.base.IsEmpty(),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        string_view {
-                            __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            __size_: 49,
-                        },
-                        770,
-                        string::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test->state()->weak.IsEmpty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-    }
-}
-
-impl ToEachTheirOwnWithHandle_ed4b_Lambda_768 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithHandleParked) {
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    (*SharedHeapTestStateWithHandleParked::state(test)).weak.base.base.IsEmpty(),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        string_view {
-                            __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            __size_: 49,
-                        },
-                        770,
-                        string::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test->state()->weak.IsEmpty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-    }
-}
-
-impl ToEachTheirOwnWithHandle_db25_Lambda_768 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithHandleParked) {
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    (*SharedHeapTestStateWithHandleParked::state(test)).weak.base.base.IsEmpty(),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        string_view {
-                            __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            __size_: 49,
-                        },
-                        770,
-                        string::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test->state()->weak.IsEmpty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-    }
-}
-
-impl ToEachTheirOwnWithHandle_b614_Lambda_768 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithHandleParked) {
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    (*SharedHeapTestStateWithHandleParked::state(test)).weak.base.base.IsEmpty(),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        string_view {
-                            __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            __size_: 49,
-                        },
-                        770,
-                        string::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test->state()->weak.IsEmpty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-    }
-}
-
-impl ToEachTheirOwnWithHandle_44c1_Lambda_768 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithHandleParked) {
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    (*SharedHeapTestStateWithHandleParked::state(test)).weak.base.base.IsEmpty(),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        string_view {
-                            __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            __size_: 49,
-                        },
-                        770,
-                        string::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test->state()->weak.IsEmpty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-    }
-}
-
-impl ToEachTheirOwnWithHandle_ff69_Lambda_768 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithHandleParked) {
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    (*SharedHeapTestStateWithHandleParked::state(test)).weak.base.base.IsEmpty(),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        string_view {
-                            __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            __size_: 49,
-                        },
-                        770,
-                        string::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test->state()->weak.IsEmpty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
+    pub unsafe fn local_to_fn_const_c051a(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithHandle, true>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithHandleParked_ptr_daa9a)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_44c1_Lambda_773 {
+pub struct ToEachTheirOwnWithHandle_Lambda_773<TestType, const allocation: u8, const space: u32> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<TestType>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_d1ce_Lambda_773 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_44c1_Lambda_773 =
+    ToEachTheirOwnWithHandle_Lambda_773<SharedHeapTestBase<StateWithHandle, true>, 0, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_ed4b_Lambda_773 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_d1ce_Lambda_773 =
+    ToEachTheirOwnWithHandle_Lambda_773<SharedHeapTestBase<StateWithHandle, false>, 0, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_35b3_Lambda_773 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_ed4b_Lambda_773 =
+    ToEachTheirOwnWithHandle_Lambda_773<SharedHeapTestBase<StateWithHandle, true>, 1, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_96be_Lambda_773 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_35b3_Lambda_773 =
+    ToEachTheirOwnWithHandle_Lambda_773<SharedHeapTestBase<StateWithHandle, true>, 5, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_db25_Lambda_773 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_96be_Lambda_773 =
+    ToEachTheirOwnWithHandle_Lambda_773<SharedHeapTestBase<StateWithHandle, false>, 1, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_b614_Lambda_773 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_db25_Lambda_773 =
+    ToEachTheirOwnWithHandle_Lambda_773<SharedHeapTestBase<StateWithHandle, true>, 1, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_e770_Lambda_773 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_b614_Lambda_773 =
+    ToEachTheirOwnWithHandle_Lambda_773<SharedHeapTestBase<StateWithHandle, true>, 0, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_22b2_Lambda_773 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_e770_Lambda_773 =
+    ToEachTheirOwnWithHandle_Lambda_773<SharedHeapTestBase<StateWithHandle, false>, 0, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_eb4c_Lambda_773 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_22b2_Lambda_773 =
+    ToEachTheirOwnWithHandle_Lambda_773<SharedHeapTestBase<StateWithHandle, false>, 5, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_71bc_Lambda_773 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_eb4c_Lambda_773 =
+    ToEachTheirOwnWithHandle_Lambda_773<SharedHeapTestBase<StateWithHandle, false>, 5, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_ff69_Lambda_773 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_71bc_Lambda_773 =
+    ToEachTheirOwnWithHandle_Lambda_773<SharedHeapTestBase<StateWithHandle, false>, 1, 1>;
+
+pub type ToEachTheirOwnWithHandle_ff69_Lambda_773 =
+    ToEachTheirOwnWithHandle_Lambda_773<SharedHeapTestBase<StateWithHandle, true>, 5, 2>;
 
 impl ToEachTheirOwnWithHandle_22b2_Lambda_773 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithHandle) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithHandle_ptr_ce914(
+        thread: *mut ConcurrentThread<StateWithHandle>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_b2b0d(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithHandle>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithHandle_ptr_ce914)
     }
 }
 
 impl ToEachTheirOwnWithHandle_71bc_Lambda_773 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithHandle) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithHandle_ptr_926b8(
+        thread: *mut ConcurrentThread<StateWithHandle>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_538aa(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithHandle>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithHandle_ptr_926b8)
     }
 }
 
 impl ToEachTheirOwnWithHandle_e770_Lambda_773 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithHandle) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithHandle_ptr_f2d21(
+        thread: *mut ConcurrentThread<StateWithHandle>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_b1d6a(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithHandle>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithHandle_ptr_f2d21)
     }
 }
 
 impl ToEachTheirOwnWithHandle_eb4c_Lambda_773 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithHandle) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithHandle_ptr_083ab(
+        thread: *mut ConcurrentThread<StateWithHandle>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_ae1f5(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithHandle>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithHandle_ptr_083ab)
     }
 }
 
 impl ToEachTheirOwnWithHandle_d1ce_Lambda_773 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithHandle) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithHandle_ptr_b232a(
+        thread: *mut ConcurrentThread<StateWithHandle>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_4576e(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithHandle>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithHandle_ptr_b232a)
     }
 }
 
 impl ToEachTheirOwnWithHandle_96be_Lambda_773 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithHandle) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithHandle_ptr_074e4(
+        thread: *mut ConcurrentThread<StateWithHandle>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
     }
-}
 
-impl ToEachTheirOwnWithHandle_d1ce_Lambda_773 {
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithHandle)> {
-        Some(Self::__invoke)
+    pub unsafe fn local_to_fn_const_91e41(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithHandle>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithHandle_ptr_074e4)
     }
 }
 
-impl ToEachTheirOwnWithHandle_96be_Lambda_773 {
+impl<const N: bool, const allocation: u8, const space: u32>
+    ToEachTheirOwnWithHandle_Lambda_773<SharedHeapTestBase<StateWithHandle, N>, allocation, space>
+{
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithHandle)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_e770_Lambda_773 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithHandle)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_22b2_Lambda_773 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithHandle)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_eb4c_Lambda_773 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithHandle)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_71bc_Lambda_773 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithHandle)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_d1ce_Lambda_773 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithHandle) {
+    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread<StateWithHandle>) {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
-                    (*ConcurrentThread_StateWithHandle::state(thread)).weak.base.base.IsEmpty(),
+                    (*ConcurrentThread::<StateWithHandle>::state(thread)).weak.base.base.IsEmpty(),
                 ),
                 expected_result: false,
             };
@@ -6449,9 +5326,10 @@ impl ToEachTheirOwnWithHandle_d1ce_Lambda_773 {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         775,
                         string::to_string_view({
@@ -6469,989 +5347,365 @@ impl ToEachTheirOwnWithHandle_d1ce_Lambda_773 {
                 }
             }
         }
-        __optional_destruct_base_HandleScope_0::reset(
-            &raw mut (*ConcurrentThread_StateWithHandle::state(thread)).scope.base.base.base.base.base.base,
+        __Cr___optional_destruct_base_85709::<HandleScope>::__Cr_reset_39bc5(
+            &raw mut (*ConcurrentThread::<StateWithHandle>::state(thread)).scope.base.base.base.base.base.base,
         );
-        InvokeGC(1, ConcurrentThread_StateWithHandle::i_client_isolate(thread));
-    }
-}
-
-impl ToEachTheirOwnWithHandle_96be_Lambda_773 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithHandle) {
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    (*ConcurrentThread_StateWithHandle::state(thread)).weak.base.base.IsEmpty(),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        string_view {
-                            __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            __size_: 49,
-                        },
-                        775,
-                        string::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"thread->state()->weak.IsEmpty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-        __optional_destruct_base_HandleScope_0::reset(
-            &raw mut (*ConcurrentThread_StateWithHandle::state(thread)).scope.base.base.base.base.base.base,
-        );
-        InvokeGC(2, ConcurrentThread_StateWithHandle::i_client_isolate(thread));
-    }
-}
-
-impl ToEachTheirOwnWithHandle_e770_Lambda_773 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithHandle) {
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    (*ConcurrentThread_StateWithHandle::state(thread)).weak.base.base.IsEmpty(),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        string_view {
-                            __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            __size_: 49,
-                        },
-                        775,
-                        string::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"thread->state()->weak.IsEmpty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-        __optional_destruct_base_HandleScope_0::reset(
-            &raw mut (*ConcurrentThread_StateWithHandle::state(thread)).scope.base.base.base.base.base.base,
-        );
-        InvokeGC(2, ConcurrentThread_StateWithHandle::i_client_isolate(thread));
-    }
-}
-
-impl ToEachTheirOwnWithHandle_22b2_Lambda_773 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithHandle) {
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    (*ConcurrentThread_StateWithHandle::state(thread)).weak.base.base.IsEmpty(),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        string_view {
-                            __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            __size_: 49,
-                        },
-                        775,
-                        string::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"thread->state()->weak.IsEmpty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-        __optional_destruct_base_HandleScope_0::reset(
-            &raw mut (*ConcurrentThread_StateWithHandle::state(thread)).scope.base.base.base.base.base.base,
-        );
-        InvokeGC(1, ConcurrentThread_StateWithHandle::i_client_isolate(thread));
-    }
-}
-
-impl ToEachTheirOwnWithHandle_eb4c_Lambda_773 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithHandle) {
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    (*ConcurrentThread_StateWithHandle::state(thread)).weak.base.base.IsEmpty(),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        string_view {
-                            __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            __size_: 49,
-                        },
-                        775,
-                        string::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"thread->state()->weak.IsEmpty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-        __optional_destruct_base_HandleScope_0::reset(
-            &raw mut (*ConcurrentThread_StateWithHandle::state(thread)).scope.base.base.base.base.base.base,
-        );
-        InvokeGC(2, ConcurrentThread_StateWithHandle::i_client_isolate(thread));
-    }
-}
-
-impl ToEachTheirOwnWithHandle_71bc_Lambda_773 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithHandle) {
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    (*ConcurrentThread_StateWithHandle::state(thread)).weak.base.base.IsEmpty(),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        string_view {
-                            __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            __size_: 49,
-                        },
-                        775,
-                        string::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"thread->state()->weak.IsEmpty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-        __optional_destruct_base_HandleScope_0::reset(
-            &raw mut (*ConcurrentThread_StateWithHandle::state(thread)).scope.base.base.base.base.base.base,
-        );
-        InvokeGC(1, ConcurrentThread_StateWithHandle::i_client_isolate(thread));
+        InvokeGC(space, ConcurrentThread::<StateWithHandle>::i_client_isolate(thread));
     }
 }
 
 impl ToEachTheirOwnWithHandle_35b3_Lambda_773 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithHandle) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithHandle_ptr_ee601(
+        thread: *mut ConcurrentThread<StateWithHandle>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_000b6(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithHandle>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithHandle_ptr_ee601)
     }
 }
 
 impl ToEachTheirOwnWithHandle_44c1_Lambda_773 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithHandle) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithHandle_ptr_8b4f7(
+        thread: *mut ConcurrentThread<StateWithHandle>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_a287c(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithHandle>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithHandle_ptr_8b4f7)
     }
 }
 
 impl ToEachTheirOwnWithHandle_ed4b_Lambda_773 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithHandle) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithHandle_ptr_e884c(
+        thread: *mut ConcurrentThread<StateWithHandle>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_a5a6d(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithHandle>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithHandle_ptr_e884c)
     }
 }
 
 impl ToEachTheirOwnWithHandle_db25_Lambda_773 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithHandle) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithHandle_ptr_bfe8a(
+        thread: *mut ConcurrentThread<StateWithHandle>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_5f9ea(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithHandle>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithHandle_ptr_bfe8a)
     }
 }
 
 impl ToEachTheirOwnWithHandle_b614_Lambda_773 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithHandle) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithHandle_ptr_9c309(
+        thread: *mut ConcurrentThread<StateWithHandle>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
     }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_4db6c(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithHandle>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithHandle_ptr_9c309)
+    }
 }
 
 impl ToEachTheirOwnWithHandle_ff69_Lambda_773 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithHandle) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithHandle_ptr_6350e(
+        thread: *mut ConcurrentThread<StateWithHandle>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
     }
-}
 
-impl ToEachTheirOwnWithHandle_44c1_Lambda_773 {
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithHandle)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_ed4b_Lambda_773 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithHandle)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_35b3_Lambda_773 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithHandle)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_db25_Lambda_773 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithHandle)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_b614_Lambda_773 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithHandle)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_ff69_Lambda_773 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithHandle)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_44c1_Lambda_773 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithHandle) {
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    (*ConcurrentThread_StateWithHandle::state(thread)).weak.base.base.IsEmpty(),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        string_view {
-                            __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            __size_: 49,
-                        },
-                        775,
-                        string::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"thread->state()->weak.IsEmpty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-        __optional_destruct_base_HandleScope_0::reset(
-            &raw mut (*ConcurrentThread_StateWithHandle::state(thread)).scope.base.base.base.base.base.base,
-        );
-        InvokeGC(1, ConcurrentThread_StateWithHandle::i_client_isolate(thread));
-    }
-}
-
-impl ToEachTheirOwnWithHandle_ed4b_Lambda_773 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithHandle) {
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    (*ConcurrentThread_StateWithHandle::state(thread)).weak.base.base.IsEmpty(),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        string_view {
-                            __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            __size_: 49,
-                        },
-                        775,
-                        string::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"thread->state()->weak.IsEmpty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-        __optional_destruct_base_HandleScope_0::reset(
-            &raw mut (*ConcurrentThread_StateWithHandle::state(thread)).scope.base.base.base.base.base.base,
-        );
-        InvokeGC(1, ConcurrentThread_StateWithHandle::i_client_isolate(thread));
-    }
-}
-
-impl ToEachTheirOwnWithHandle_35b3_Lambda_773 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithHandle) {
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    (*ConcurrentThread_StateWithHandle::state(thread)).weak.base.base.IsEmpty(),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        string_view {
-                            __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            __size_: 49,
-                        },
-                        775,
-                        string::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"thread->state()->weak.IsEmpty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-        __optional_destruct_base_HandleScope_0::reset(
-            &raw mut (*ConcurrentThread_StateWithHandle::state(thread)).scope.base.base.base.base.base.base,
-        );
-        InvokeGC(1, ConcurrentThread_StateWithHandle::i_client_isolate(thread));
-    }
-}
-
-impl ToEachTheirOwnWithHandle_db25_Lambda_773 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithHandle) {
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    (*ConcurrentThread_StateWithHandle::state(thread)).weak.base.base.IsEmpty(),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        string_view {
-                            __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            __size_: 49,
-                        },
-                        775,
-                        string::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"thread->state()->weak.IsEmpty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-        __optional_destruct_base_HandleScope_0::reset(
-            &raw mut (*ConcurrentThread_StateWithHandle::state(thread)).scope.base.base.base.base.base.base,
-        );
-        InvokeGC(2, ConcurrentThread_StateWithHandle::i_client_isolate(thread));
-    }
-}
-
-impl ToEachTheirOwnWithHandle_b614_Lambda_773 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithHandle) {
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    (*ConcurrentThread_StateWithHandle::state(thread)).weak.base.base.IsEmpty(),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        string_view {
-                            __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            __size_: 49,
-                        },
-                        775,
-                        string::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"thread->state()->weak.IsEmpty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-        __optional_destruct_base_HandleScope_0::reset(
-            &raw mut (*ConcurrentThread_StateWithHandle::state(thread)).scope.base.base.base.base.base.base,
-        );
-        InvokeGC(2, ConcurrentThread_StateWithHandle::i_client_isolate(thread));
-    }
-}
-
-impl ToEachTheirOwnWithHandle_ff69_Lambda_773 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithHandle) {
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    (*ConcurrentThread_StateWithHandle::state(thread)).weak.base.base.IsEmpty(),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        string_view {
-                            __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            __size_: 49,
-                        },
-                        775,
-                        string::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"thread->state()->weak.IsEmpty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-        __optional_destruct_base_HandleScope_0::reset(
-            &raw mut (*ConcurrentThread_StateWithHandle::state(thread)).scope.base.base.base.base.base.base,
-        );
-        InvokeGC(2, ConcurrentThread_StateWithHandle::i_client_isolate(thread));
+    pub unsafe fn local_to_fn_const_32994(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithHandle>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithHandle_ptr_6350e)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_eb4c_Lambda_780 {
+pub struct ToEachTheirOwnWithHandle_Lambda_780<TestType, const allocation: u8, const space: u32> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<TestType>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_22b2_Lambda_780 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_eb4c_Lambda_780 =
+    ToEachTheirOwnWithHandle_Lambda_780<SharedHeapTestBase<StateWithHandle, false>, 5, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_35b3_Lambda_780 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_22b2_Lambda_780 =
+    ToEachTheirOwnWithHandle_Lambda_780<SharedHeapTestBase<StateWithHandle, false>, 5, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_d1ce_Lambda_780 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_35b3_Lambda_780 =
+    ToEachTheirOwnWithHandle_Lambda_780<SharedHeapTestBase<StateWithHandle, true>, 5, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_ff69_Lambda_780 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_d1ce_Lambda_780 =
+    ToEachTheirOwnWithHandle_Lambda_780<SharedHeapTestBase<StateWithHandle, false>, 0, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_ed4b_Lambda_780 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_ff69_Lambda_780 =
+    ToEachTheirOwnWithHandle_Lambda_780<SharedHeapTestBase<StateWithHandle, true>, 5, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_96be_Lambda_780 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_ed4b_Lambda_780 =
+    ToEachTheirOwnWithHandle_Lambda_780<SharedHeapTestBase<StateWithHandle, true>, 1, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_b614_Lambda_780 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_96be_Lambda_780 =
+    ToEachTheirOwnWithHandle_Lambda_780<SharedHeapTestBase<StateWithHandle, false>, 1, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_44c1_Lambda_780 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_b614_Lambda_780 =
+    ToEachTheirOwnWithHandle_Lambda_780<SharedHeapTestBase<StateWithHandle, true>, 0, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_e770_Lambda_780 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_44c1_Lambda_780 =
+    ToEachTheirOwnWithHandle_Lambda_780<SharedHeapTestBase<StateWithHandle, true>, 0, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_db25_Lambda_780 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_e770_Lambda_780 =
+    ToEachTheirOwnWithHandle_Lambda_780<SharedHeapTestBase<StateWithHandle, false>, 0, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithHandle_71bc_Lambda_780 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithHandle_db25_Lambda_780 =
+    ToEachTheirOwnWithHandle_Lambda_780<SharedHeapTestBase<StateWithHandle, true>, 1, 2>;
+
+pub type ToEachTheirOwnWithHandle_71bc_Lambda_780 =
+    ToEachTheirOwnWithHandle_Lambda_780<SharedHeapTestBase<StateWithHandle, false>, 1, 1>;
 
 impl ToEachTheirOwnWithHandle_22b2_Lambda_780 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithHandleUnparked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithHandleUnparked_ptr_da3eb(
+        test: *mut SharedHeapTestBase<StateWithHandle, false>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_b7d76(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithHandle, false>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithHandleUnparked_ptr_da3eb)
     }
 }
 
 impl ToEachTheirOwnWithHandle_96be_Lambda_780 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithHandleUnparked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithHandleUnparked_ptr_1fda4(
+        test: *mut SharedHeapTestBase<StateWithHandle, false>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_04b6b(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithHandle, false>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithHandleUnparked_ptr_1fda4)
     }
 }
 
 impl ToEachTheirOwnWithHandle_eb4c_Lambda_780 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithHandleUnparked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithHandleUnparked_ptr_2d6a5(
+        test: *mut SharedHeapTestBase<StateWithHandle, false>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_da6e8(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithHandle, false>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithHandleUnparked_ptr_2d6a5)
     }
 }
 
 impl ToEachTheirOwnWithHandle_71bc_Lambda_780 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithHandleUnparked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithHandleUnparked_ptr_fa835(
+        test: *mut SharedHeapTestBase<StateWithHandle, false>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_774d2(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithHandle, false>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithHandleUnparked_ptr_fa835)
     }
 }
 
 impl ToEachTheirOwnWithHandle_e770_Lambda_780 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithHandleUnparked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithHandleUnparked_ptr_2e351(
+        test: *mut SharedHeapTestBase<StateWithHandle, false>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_3272f(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithHandle, false>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithHandleUnparked_ptr_2e351)
     }
 }
 
 impl ToEachTheirOwnWithHandle_d1ce_Lambda_780 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithHandleUnparked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithHandleUnparked_ptr_f08d3(
+        test: *mut SharedHeapTestBase<StateWithHandle, false>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
     }
-}
 
-impl ToEachTheirOwnWithHandle_eb4c_Lambda_780 {
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithHandleUnparked)> {
-        Some(Self::__invoke)
+    pub unsafe fn local_to_fn_const_5b683(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithHandle, false>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithHandleUnparked_ptr_f08d3)
     }
 }
 
-impl ToEachTheirOwnWithHandle_22b2_Lambda_780 {
+impl<const N: bool, const allocation: u8, const space: u32>
+    ToEachTheirOwnWithHandle_Lambda_780<SharedHeapTestBase<StateWithHandle, N>, allocation, space>
+{
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithHandleUnparked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_d1ce_Lambda_780 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithHandleUnparked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_96be_Lambda_780 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithHandleUnparked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_e770_Lambda_780 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithHandleUnparked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_71bc_Lambda_780 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithHandleUnparked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_eb4c_Lambda_780 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithHandleUnparked) {
-        __optional_destruct_base_HandleScope_0::reset(
-            &raw mut (*SharedHeapTestStateWithHandleUnparked::state(test)).scope.base.base.base.base.base.base,
+    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestBase<StateWithHandle, N>) {
+        __Cr___optional_destruct_base_85709::<HandleScope>::__Cr_reset_39bc5(
+            &raw mut (*SharedHeapTestBase::<StateWithHandle, N>::state(test)).scope.base.base.base.base.base.base,
         );
-        InvokeGC(2, WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0));
-    }
-}
-
-impl ToEachTheirOwnWithHandle_22b2_Lambda_780 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithHandleUnparked) {
-        __optional_destruct_base_HandleScope_0::reset(
-            &raw mut (*SharedHeapTestStateWithHandleUnparked::state(test)).scope.base.base.base.base.base.base,
+        InvokeGC(
+            space,
+            WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
+                test as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
+            ),
         );
-        InvokeGC(1, WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0));
-    }
-}
-
-impl ToEachTheirOwnWithHandle_d1ce_Lambda_780 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithHandleUnparked) {
-        __optional_destruct_base_HandleScope_0::reset(
-            &raw mut (*SharedHeapTestStateWithHandleUnparked::state(test)).scope.base.base.base.base.base.base,
-        );
-        InvokeGC(1, WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0));
-    }
-}
-
-impl ToEachTheirOwnWithHandle_96be_Lambda_780 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithHandleUnparked) {
-        __optional_destruct_base_HandleScope_0::reset(
-            &raw mut (*SharedHeapTestStateWithHandleUnparked::state(test)).scope.base.base.base.base.base.base,
-        );
-        InvokeGC(2, WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0));
-    }
-}
-
-impl ToEachTheirOwnWithHandle_e770_Lambda_780 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithHandleUnparked) {
-        __optional_destruct_base_HandleScope_0::reset(
-            &raw mut (*SharedHeapTestStateWithHandleUnparked::state(test)).scope.base.base.base.base.base.base,
-        );
-        InvokeGC(2, WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0));
-    }
-}
-
-impl ToEachTheirOwnWithHandle_71bc_Lambda_780 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithHandleUnparked) {
-        __optional_destruct_base_HandleScope_0::reset(
-            &raw mut (*SharedHeapTestStateWithHandleUnparked::state(test)).scope.base.base.base.base.base.base,
-        );
-        InvokeGC(1, WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0));
     }
 }
 
 impl ToEachTheirOwnWithHandle_44c1_Lambda_780 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithHandleParked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithHandleParked_ptr_39206(
+        test: *mut SharedHeapTestBase<StateWithHandle, true>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_22013(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithHandle, true>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithHandleParked_ptr_39206)
     }
 }
 
 impl ToEachTheirOwnWithHandle_b614_Lambda_780 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithHandleParked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithHandleParked_ptr_5fc4f(
+        test: *mut SharedHeapTestBase<StateWithHandle, true>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_6e0a1(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithHandle, true>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithHandleParked_ptr_5fc4f)
     }
 }
 
 impl ToEachTheirOwnWithHandle_ed4b_Lambda_780 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithHandleParked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithHandleParked_ptr_bc201(
+        test: *mut SharedHeapTestBase<StateWithHandle, true>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_0371a(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithHandle, true>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithHandleParked_ptr_bc201)
     }
 }
 
 impl ToEachTheirOwnWithHandle_35b3_Lambda_780 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithHandleParked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithHandleParked_ptr_c93b0(
+        test: *mut SharedHeapTestBase<StateWithHandle, true>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_7d218(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithHandle, true>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithHandleParked_ptr_c93b0)
     }
 }
 
 impl ToEachTheirOwnWithHandle_ff69_Lambda_780 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithHandleParked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithHandleParked_ptr_c408c(
+        test: *mut SharedHeapTestBase<StateWithHandle, true>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
     }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_d6539(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithHandle, true>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithHandleParked_ptr_c408c)
+    }
 }
 
 impl ToEachTheirOwnWithHandle_db25_Lambda_780 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithHandleParked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithHandleParked_ptr_cfe86(
+        test: *mut SharedHeapTestBase<StateWithHandle, true>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
     }
-}
 
-impl ToEachTheirOwnWithHandle_35b3_Lambda_780 {
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithHandleParked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_ff69_Lambda_780 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithHandleParked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_ed4b_Lambda_780 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithHandleParked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_b614_Lambda_780 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithHandleParked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_44c1_Lambda_780 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithHandleParked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_db25_Lambda_780 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithHandleParked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithHandle_35b3_Lambda_780 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithHandleParked) {
-        __optional_destruct_base_HandleScope_0::reset(
-            &raw mut (*SharedHeapTestStateWithHandleParked::state(test)).scope.base.base.base.base.base.base,
-        );
-        InvokeGC(1, WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0));
-    }
-}
-
-impl ToEachTheirOwnWithHandle_ff69_Lambda_780 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithHandleParked) {
-        __optional_destruct_base_HandleScope_0::reset(
-            &raw mut (*SharedHeapTestStateWithHandleParked::state(test)).scope.base.base.base.base.base.base,
-        );
-        InvokeGC(2, WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0));
-    }
-}
-
-impl ToEachTheirOwnWithHandle_ed4b_Lambda_780 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithHandleParked) {
-        __optional_destruct_base_HandleScope_0::reset(
-            &raw mut (*SharedHeapTestStateWithHandleParked::state(test)).scope.base.base.base.base.base.base,
-        );
-        InvokeGC(1, WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0));
-    }
-}
-
-impl ToEachTheirOwnWithHandle_b614_Lambda_780 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithHandleParked) {
-        __optional_destruct_base_HandleScope_0::reset(
-            &raw mut (*SharedHeapTestStateWithHandleParked::state(test)).scope.base.base.base.base.base.base,
-        );
-        InvokeGC(2, WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0));
-    }
-}
-
-impl ToEachTheirOwnWithHandle_44c1_Lambda_780 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithHandleParked) {
-        __optional_destruct_base_HandleScope_0::reset(
-            &raw mut (*SharedHeapTestStateWithHandleParked::state(test)).scope.base.base.base.base.base.base,
-        );
-        InvokeGC(1, WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0));
-    }
-}
-
-impl ToEachTheirOwnWithHandle_db25_Lambda_780 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithHandleParked) {
-        __optional_destruct_base_HandleScope_0::reset(
-            &raw mut (*SharedHeapTestStateWithHandleParked::state(test)).scope.base.base.base.base.base.base,
-        );
-        InvokeGC(2, WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0));
+    pub unsafe fn local_to_fn_const_a41ca(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithHandle, true>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithHandleParked_ptr_cfe86)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTestStateWithHandleParked_ToEachTheirOwnOldOld_Test {
-    pub base: SharedHeapTestStateWithHandleParked,
+    pub base: SharedHeapTestBase<StateWithHandle, true>,
 }
 
 #[repr(C)]
@@ -7488,14 +5742,16 @@ pub static SharedHeapTestStateWithHandleParked_ToEachTheirOwnOldOld_Test_VTABLE:
 impl SharedHeapTestStateWithHandleParked_ToEachTheirOwnOldOld_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        SharedHeapTestStateWithHandleParked::ctor(this as *mut SharedHeapTestStateWithHandleParked);
+        SharedHeapTestBase::<StateWithHandle, true>::local_ctor_0f9e6(
+            this as *mut SharedHeapTestBase<StateWithHandle, true>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTestStateWithHandleParked_ToEachTheirOwnOldOld_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        ToEachTheirOwnWithHandle_db25(this as *mut SharedHeapTestStateWithHandleParked);
+        ToEachTheirOwnWithHandle_db25(this as *mut SharedHeapTestBase<StateWithHandle, true>);
     }
 }
 
@@ -7508,7 +5764,7 @@ pub unsafe fn start_SharedHeapTestStateWithHandleParked_ToEachTheirOwnOldOld_Tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d842);
-        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithHandleParked".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithHandleParked".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToEachTheirOwnOldOld".as_ptr(),
@@ -7521,7 +5777,7 @@ pub unsafe fn start_SharedHeapTestStateWithHandleParked_ToEachTheirOwnOldOld_Tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7530,16 +5786,20 @@ pub unsafe fn start_SharedHeapTestStateWithHandleParked_ToEachTheirOwnOldOld_Tes
                 t_2.live()
             },
             GetTypeId_f95c(),
-            SuiteApiResolver_280e::GetSetUpCaseOrSuite(
+            SuiteApiResolver_280e::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 792,
             ),
-            SuiteApiResolver_280e::GetTearDownCaseOrSuite(
+            SuiteApiResolver_280e::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 792,
             ),
             unique_ptr_d842::release({
-                *t_4.p() = make_unique_035f();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<SharedHeapTestStateWithHandleParked_ToEachTheirOwnOldOld_Test>,
+                >(TestFactoryImpl::<
+                    SharedHeapTestStateWithHandleParked_ToEachTheirOwnOldOld_Test,
+                >::internal_new_e4c08());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7549,14 +5809,16 @@ pub unsafe fn start_SharedHeapTestStateWithHandleParked_ToEachTheirOwnOldOld_Tes
 impl SharedHeapTestStateWithHandleParked_ToEachTheirOwnOldOld_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        SharedHeapTestStateWithHandleParked::dtor(this as *mut SharedHeapTestStateWithHandleParked);
+        SharedHeapTestBase::<StateWithHandle, true>::local_dtor_2aa92(
+            this as *mut SharedHeapTestBase<StateWithHandle, true>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTestStateWithHandleParked_ToEachTheirOwnOldYoung_Test {
-    pub base: SharedHeapTestStateWithHandleParked,
+    pub base: SharedHeapTestBase<StateWithHandle, true>,
 }
 
 #[repr(C)]
@@ -7593,14 +5855,16 @@ pub static SharedHeapTestStateWithHandleParked_ToEachTheirOwnOldYoung_Test_VTABL
 impl SharedHeapTestStateWithHandleParked_ToEachTheirOwnOldYoung_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        SharedHeapTestStateWithHandleParked::ctor(this as *mut SharedHeapTestStateWithHandleParked);
+        SharedHeapTestBase::<StateWithHandle, true>::local_ctor_0f9e6(
+            this as *mut SharedHeapTestBase<StateWithHandle, true>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTestStateWithHandleParked_ToEachTheirOwnOldYoung_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        ToEachTheirOwnWithHandle_ed4b(this as *mut SharedHeapTestStateWithHandleParked);
+        ToEachTheirOwnWithHandle_ed4b(this as *mut SharedHeapTestBase<StateWithHandle, true>);
     }
 }
 
@@ -7613,7 +5877,7 @@ pub unsafe fn start_SharedHeapTestStateWithHandleParked_ToEachTheirOwnOldYoung_T
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4f26);
-        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithHandleParked".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithHandleParked".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToEachTheirOwnOldYoung".as_ptr(),
@@ -7626,7 +5890,7 @@ pub unsafe fn start_SharedHeapTestStateWithHandleParked_ToEachTheirOwnOldYoung_T
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7635,16 +5899,20 @@ pub unsafe fn start_SharedHeapTestStateWithHandleParked_ToEachTheirOwnOldYoung_T
                 t_2.live()
             },
             GetTypeId_f95c(),
-            SuiteApiResolver_280e::GetSetUpCaseOrSuite(
+            SuiteApiResolver_280e::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 792,
             ),
-            SuiteApiResolver_280e::GetTearDownCaseOrSuite(
+            SuiteApiResolver_280e::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 792,
             ),
             unique_ptr_4f26::release({
-                *t_4.p() = make_unique_4ff4();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<SharedHeapTestStateWithHandleParked_ToEachTheirOwnOldYoung_Test>,
+                >(TestFactoryImpl::<
+                    SharedHeapTestStateWithHandleParked_ToEachTheirOwnOldYoung_Test,
+                >::internal_new_83f37());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7654,14 +5922,16 @@ pub unsafe fn start_SharedHeapTestStateWithHandleParked_ToEachTheirOwnOldYoung_T
 impl SharedHeapTestStateWithHandleParked_ToEachTheirOwnOldYoung_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        SharedHeapTestStateWithHandleParked::dtor(this as *mut SharedHeapTestStateWithHandleParked);
+        SharedHeapTestBase::<StateWithHandle, true>::local_dtor_2aa92(
+            this as *mut SharedHeapTestBase<StateWithHandle, true>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTestStateWithHandleParked_ToEachTheirOwnSharedOld_Test {
-    pub base: SharedHeapTestStateWithHandleParked,
+    pub base: SharedHeapTestBase<StateWithHandle, true>,
 }
 
 #[repr(C)]
@@ -7698,14 +5968,16 @@ pub static SharedHeapTestStateWithHandleParked_ToEachTheirOwnSharedOld_Test_VTAB
 impl SharedHeapTestStateWithHandleParked_ToEachTheirOwnSharedOld_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        SharedHeapTestStateWithHandleParked::ctor(this as *mut SharedHeapTestStateWithHandleParked);
+        SharedHeapTestBase::<StateWithHandle, true>::local_ctor_0f9e6(
+            this as *mut SharedHeapTestBase<StateWithHandle, true>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTestStateWithHandleParked_ToEachTheirOwnSharedOld_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        ToEachTheirOwnWithHandle_ff69(this as *mut SharedHeapTestStateWithHandleParked);
+        ToEachTheirOwnWithHandle_ff69(this as *mut SharedHeapTestBase<StateWithHandle, true>);
     }
 }
 
@@ -7718,7 +5990,7 @@ pub unsafe fn start_SharedHeapTestStateWithHandleParked_ToEachTheirOwnSharedOld_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e443);
-        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithHandleParked".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithHandleParked".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToEachTheirOwnSharedOld".as_ptr(),
@@ -7731,7 +6003,7 @@ pub unsafe fn start_SharedHeapTestStateWithHandleParked_ToEachTheirOwnSharedOld_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7740,16 +6012,20 @@ pub unsafe fn start_SharedHeapTestStateWithHandleParked_ToEachTheirOwnSharedOld_
                 t_2.live()
             },
             GetTypeId_f95c(),
-            SuiteApiResolver_280e::GetSetUpCaseOrSuite(
+            SuiteApiResolver_280e::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 792,
             ),
-            SuiteApiResolver_280e::GetTearDownCaseOrSuite(
+            SuiteApiResolver_280e::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 792,
             ),
             unique_ptr_e443::release({
-                *t_4.p() = make_unique_25fe();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<SharedHeapTestStateWithHandleParked_ToEachTheirOwnSharedOld_Test>,
+                >(TestFactoryImpl::<
+                    SharedHeapTestStateWithHandleParked_ToEachTheirOwnSharedOld_Test,
+                >::internal_new_d668d());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7759,14 +6035,16 @@ pub unsafe fn start_SharedHeapTestStateWithHandleParked_ToEachTheirOwnSharedOld_
 impl SharedHeapTestStateWithHandleParked_ToEachTheirOwnSharedOld_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        SharedHeapTestStateWithHandleParked::dtor(this as *mut SharedHeapTestStateWithHandleParked);
+        SharedHeapTestBase::<StateWithHandle, true>::local_dtor_2aa92(
+            this as *mut SharedHeapTestBase<StateWithHandle, true>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTestStateWithHandleParked_ToEachTheirOwnSharedYoung_Test {
-    pub base: SharedHeapTestStateWithHandleParked,
+    pub base: SharedHeapTestBase<StateWithHandle, true>,
 }
 
 #[repr(C)]
@@ -7803,14 +6081,16 @@ pub static SharedHeapTestStateWithHandleParked_ToEachTheirOwnSharedYoung_Test_VT
 impl SharedHeapTestStateWithHandleParked_ToEachTheirOwnSharedYoung_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        SharedHeapTestStateWithHandleParked::ctor(this as *mut SharedHeapTestStateWithHandleParked);
+        SharedHeapTestBase::<StateWithHandle, true>::local_ctor_0f9e6(
+            this as *mut SharedHeapTestBase<StateWithHandle, true>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTestStateWithHandleParked_ToEachTheirOwnSharedYoung_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        ToEachTheirOwnWithHandle_35b3(this as *mut SharedHeapTestStateWithHandleParked);
+        ToEachTheirOwnWithHandle_35b3(this as *mut SharedHeapTestBase<StateWithHandle, true>);
     }
 }
 
@@ -7823,7 +6103,7 @@ pub unsafe fn start_SharedHeapTestStateWithHandleParked_ToEachTheirOwnSharedYoun
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4899);
-        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithHandleParked".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithHandleParked".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToEachTheirOwnSharedYoung".as_ptr(),
@@ -7836,7 +6116,7 @@ pub unsafe fn start_SharedHeapTestStateWithHandleParked_ToEachTheirOwnSharedYoun
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7845,16 +6125,20 @@ pub unsafe fn start_SharedHeapTestStateWithHandleParked_ToEachTheirOwnSharedYoun
                 t_2.live()
             },
             GetTypeId_f95c(),
-            SuiteApiResolver_280e::GetSetUpCaseOrSuite(
+            SuiteApiResolver_280e::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 792,
             ),
-            SuiteApiResolver_280e::GetTearDownCaseOrSuite(
+            SuiteApiResolver_280e::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 792,
             ),
             unique_ptr_4899::release({
-                *t_4.p() = make_unique_e6f2();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<SharedHeapTestStateWithHandleParked_ToEachTheirOwnSharedYoung_Test>,
+                >(TestFactoryImpl::<
+                    SharedHeapTestStateWithHandleParked_ToEachTheirOwnSharedYoung_Test,
+                >::internal_new_9010a());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7864,14 +6148,16 @@ pub unsafe fn start_SharedHeapTestStateWithHandleParked_ToEachTheirOwnSharedYoun
 impl SharedHeapTestStateWithHandleParked_ToEachTheirOwnSharedYoung_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        SharedHeapTestStateWithHandleParked::dtor(this as *mut SharedHeapTestStateWithHandleParked);
+        SharedHeapTestBase::<StateWithHandle, true>::local_dtor_2aa92(
+            this as *mut SharedHeapTestBase<StateWithHandle, true>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTestStateWithHandleParked_ToEachTheirOwnYoungOld_Test {
-    pub base: SharedHeapTestStateWithHandleParked,
+    pub base: SharedHeapTestBase<StateWithHandle, true>,
 }
 
 #[repr(C)]
@@ -7908,14 +6194,16 @@ pub static SharedHeapTestStateWithHandleParked_ToEachTheirOwnYoungOld_Test_VTABL
 impl SharedHeapTestStateWithHandleParked_ToEachTheirOwnYoungOld_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        SharedHeapTestStateWithHandleParked::ctor(this as *mut SharedHeapTestStateWithHandleParked);
+        SharedHeapTestBase::<StateWithHandle, true>::local_ctor_0f9e6(
+            this as *mut SharedHeapTestBase<StateWithHandle, true>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTestStateWithHandleParked_ToEachTheirOwnYoungOld_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        ToEachTheirOwnWithHandle_b614(this as *mut SharedHeapTestStateWithHandleParked);
+        ToEachTheirOwnWithHandle_b614(this as *mut SharedHeapTestBase<StateWithHandle, true>);
     }
 }
 
@@ -7928,7 +6216,7 @@ pub unsafe fn start_SharedHeapTestStateWithHandleParked_ToEachTheirOwnYoungOld_T
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cdea);
-        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithHandleParked".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithHandleParked".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToEachTheirOwnYoungOld".as_ptr(),
@@ -7941,7 +6229,7 @@ pub unsafe fn start_SharedHeapTestStateWithHandleParked_ToEachTheirOwnYoungOld_T
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -7950,16 +6238,20 @@ pub unsafe fn start_SharedHeapTestStateWithHandleParked_ToEachTheirOwnYoungOld_T
                 t_2.live()
             },
             GetTypeId_f95c(),
-            SuiteApiResolver_280e::GetSetUpCaseOrSuite(
+            SuiteApiResolver_280e::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 792,
             ),
-            SuiteApiResolver_280e::GetTearDownCaseOrSuite(
+            SuiteApiResolver_280e::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 792,
             ),
             unique_ptr_cdea::release({
-                *t_4.p() = __Cr_make_unique_0d0e_712_10d0e();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<SharedHeapTestStateWithHandleParked_ToEachTheirOwnYoungOld_Test>,
+                >(TestFactoryImpl::<
+                    SharedHeapTestStateWithHandleParked_ToEachTheirOwnYoungOld_Test,
+                >::internal_new_44536());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -7969,14 +6261,16 @@ pub unsafe fn start_SharedHeapTestStateWithHandleParked_ToEachTheirOwnYoungOld_T
 impl SharedHeapTestStateWithHandleParked_ToEachTheirOwnYoungOld_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        SharedHeapTestStateWithHandleParked::dtor(this as *mut SharedHeapTestStateWithHandleParked);
+        SharedHeapTestBase::<StateWithHandle, true>::local_dtor_2aa92(
+            this as *mut SharedHeapTestBase<StateWithHandle, true>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTestStateWithHandleParked_ToEachTheirOwnYoungYoung_Test {
-    pub base: SharedHeapTestStateWithHandleParked,
+    pub base: SharedHeapTestBase<StateWithHandle, true>,
 }
 
 #[repr(C)]
@@ -8013,14 +6307,16 @@ pub static SharedHeapTestStateWithHandleParked_ToEachTheirOwnYoungYoung_Test_VTA
 impl SharedHeapTestStateWithHandleParked_ToEachTheirOwnYoungYoung_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        SharedHeapTestStateWithHandleParked::ctor(this as *mut SharedHeapTestStateWithHandleParked);
+        SharedHeapTestBase::<StateWithHandle, true>::local_ctor_0f9e6(
+            this as *mut SharedHeapTestBase<StateWithHandle, true>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTestStateWithHandleParked_ToEachTheirOwnYoungYoung_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        ToEachTheirOwnWithHandle_44c1(this as *mut SharedHeapTestStateWithHandleParked);
+        ToEachTheirOwnWithHandle_44c1(this as *mut SharedHeapTestBase<StateWithHandle, true>);
     }
 }
 
@@ -8033,7 +6329,7 @@ pub unsafe fn start_SharedHeapTestStateWithHandleParked_ToEachTheirOwnYoungYoung
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7f43);
-        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithHandleParked".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithHandleParked".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToEachTheirOwnYoungYoung".as_ptr(),
@@ -8046,7 +6342,7 @@ pub unsafe fn start_SharedHeapTestStateWithHandleParked_ToEachTheirOwnYoungYoung
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -8055,16 +6351,20 @@ pub unsafe fn start_SharedHeapTestStateWithHandleParked_ToEachTheirOwnYoungYoung
                 t_2.live()
             },
             GetTypeId_f95c(),
-            SuiteApiResolver_280e::GetSetUpCaseOrSuite(
+            SuiteApiResolver_280e::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 792,
             ),
-            SuiteApiResolver_280e::GetTearDownCaseOrSuite(
+            SuiteApiResolver_280e::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 792,
             ),
             unique_ptr_7f43::release({
-                *t_4.p() = make_unique_9bca();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<SharedHeapTestStateWithHandleParked_ToEachTheirOwnYoungYoung_Test>,
+                >(TestFactoryImpl::<
+                    SharedHeapTestStateWithHandleParked_ToEachTheirOwnYoungYoung_Test,
+                >::internal_new_6762c());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -8074,14 +6374,16 @@ pub unsafe fn start_SharedHeapTestStateWithHandleParked_ToEachTheirOwnYoungYoung
 impl SharedHeapTestStateWithHandleParked_ToEachTheirOwnYoungYoung_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        SharedHeapTestStateWithHandleParked::dtor(this as *mut SharedHeapTestStateWithHandleParked);
+        SharedHeapTestBase::<StateWithHandle, true>::local_dtor_2aa92(
+            this as *mut SharedHeapTestBase<StateWithHandle, true>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnOldOld_Test {
-    pub base: SharedHeapTestStateWithHandleUnparked,
+    pub base: SharedHeapTestBase<StateWithHandle, false>,
 }
 
 #[repr(C)]
@@ -8118,14 +6420,16 @@ pub static SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnOldOld_Test_VTABL
 impl SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnOldOld_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        SharedHeapTestStateWithHandleUnparked::ctor(this as *mut SharedHeapTestStateWithHandleUnparked);
+        SharedHeapTestBase::<StateWithHandle, false>::local_ctor_d353d(
+            this as *mut SharedHeapTestBase<StateWithHandle, false>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnOldOld_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        ToEachTheirOwnWithHandle_96be(this as *mut SharedHeapTestStateWithHandleUnparked);
+        ToEachTheirOwnWithHandle_96be(this as *mut SharedHeapTestBase<StateWithHandle, false>);
     }
 }
 
@@ -8138,7 +6442,7 @@ pub unsafe fn start_SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnOldOld_T
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8a6f);
-        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithHandleUnparked".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithHandleUnparked".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToEachTheirOwnOldOld".as_ptr(),
@@ -8151,7 +6455,7 @@ pub unsafe fn start_SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnOldOld_T
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -8160,16 +6464,20 @@ pub unsafe fn start_SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnOldOld_T
                 t_2.live()
             },
             GetTypeId_8589(),
-            SuiteApiResolver_6d26::GetSetUpCaseOrSuite(
+            SuiteApiResolver_6d26::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 794,
             ),
-            SuiteApiResolver_6d26::GetTearDownCaseOrSuite(
+            SuiteApiResolver_6d26::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 794,
             ),
             unique_ptr_8a6f::release({
-                *t_4.p() = make_unique_de1c();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnOldOld_Test>,
+                >(TestFactoryImpl::<
+                    SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnOldOld_Test,
+                >::internal_new_35988());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -8179,14 +6487,16 @@ pub unsafe fn start_SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnOldOld_T
 impl SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnOldOld_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        SharedHeapTestStateWithHandleUnparked::dtor(this as *mut SharedHeapTestStateWithHandleUnparked);
+        SharedHeapTestBase::<StateWithHandle, false>::local_dtor_07d95(
+            this as *mut SharedHeapTestBase<StateWithHandle, false>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnOldYoung_Test {
-    pub base: SharedHeapTestStateWithHandleUnparked,
+    pub base: SharedHeapTestBase<StateWithHandle, false>,
 }
 
 #[repr(C)]
@@ -8223,14 +6533,16 @@ pub static SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnOldYoung_Test_VTA
 impl SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnOldYoung_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        SharedHeapTestStateWithHandleUnparked::ctor(this as *mut SharedHeapTestStateWithHandleUnparked);
+        SharedHeapTestBase::<StateWithHandle, false>::local_ctor_d353d(
+            this as *mut SharedHeapTestBase<StateWithHandle, false>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnOldYoung_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        ToEachTheirOwnWithHandle_71bc(this as *mut SharedHeapTestStateWithHandleUnparked);
+        ToEachTheirOwnWithHandle_71bc(this as *mut SharedHeapTestBase<StateWithHandle, false>);
     }
 }
 
@@ -8243,7 +6555,7 @@ pub unsafe fn start_SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnOldYoung
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d8df);
-        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithHandleUnparked".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithHandleUnparked".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToEachTheirOwnOldYoung".as_ptr(),
@@ -8256,7 +6568,7 @@ pub unsafe fn start_SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnOldYoung
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -8265,16 +6577,20 @@ pub unsafe fn start_SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnOldYoung
                 t_2.live()
             },
             GetTypeId_8589(),
-            SuiteApiResolver_6d26::GetSetUpCaseOrSuite(
+            SuiteApiResolver_6d26::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 794,
             ),
-            SuiteApiResolver_6d26::GetTearDownCaseOrSuite(
+            SuiteApiResolver_6d26::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 794,
             ),
             unique_ptr_d8df::release({
-                *t_4.p() = make_unique_0977();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnOldYoung_Test>,
+                >(TestFactoryImpl::<
+                    SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnOldYoung_Test,
+                >::internal_new_bf4b6());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -8284,14 +6600,16 @@ pub unsafe fn start_SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnOldYoung
 impl SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnOldYoung_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        SharedHeapTestStateWithHandleUnparked::dtor(this as *mut SharedHeapTestStateWithHandleUnparked);
+        SharedHeapTestBase::<StateWithHandle, false>::local_dtor_07d95(
+            this as *mut SharedHeapTestBase<StateWithHandle, false>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnSharedOld_Test {
-    pub base: SharedHeapTestStateWithHandleUnparked,
+    pub base: SharedHeapTestBase<StateWithHandle, false>,
 }
 
 #[repr(C)]
@@ -8328,14 +6646,16 @@ pub static SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnSharedOld_Test_VT
 impl SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnSharedOld_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        SharedHeapTestStateWithHandleUnparked::ctor(this as *mut SharedHeapTestStateWithHandleUnparked);
+        SharedHeapTestBase::<StateWithHandle, false>::local_ctor_d353d(
+            this as *mut SharedHeapTestBase<StateWithHandle, false>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnSharedOld_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        ToEachTheirOwnWithHandle_eb4c(this as *mut SharedHeapTestStateWithHandleUnparked);
+        ToEachTheirOwnWithHandle_eb4c(this as *mut SharedHeapTestBase<StateWithHandle, false>);
     }
 }
 
@@ -8348,7 +6668,7 @@ pub unsafe fn start_SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnSharedOl
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9ef7);
-        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithHandleUnparked".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithHandleUnparked".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToEachTheirOwnSharedOld".as_ptr(),
@@ -8361,7 +6681,7 @@ pub unsafe fn start_SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnSharedOl
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -8370,16 +6690,20 @@ pub unsafe fn start_SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnSharedOl
                 t_2.live()
             },
             GetTypeId_8589(),
-            SuiteApiResolver_6d26::GetSetUpCaseOrSuite(
+            SuiteApiResolver_6d26::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 794,
             ),
-            SuiteApiResolver_6d26::GetTearDownCaseOrSuite(
+            SuiteApiResolver_6d26::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 794,
             ),
             unique_ptr_9ef7::release({
-                *t_4.p() = make_unique_50f5();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnSharedOld_Test>,
+                >(TestFactoryImpl::<
+                    SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnSharedOld_Test,
+                >::internal_new_f41807864e8e7ec4());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -8389,14 +6713,16 @@ pub unsafe fn start_SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnSharedOl
 impl SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnSharedOld_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        SharedHeapTestStateWithHandleUnparked::dtor(this as *mut SharedHeapTestStateWithHandleUnparked);
+        SharedHeapTestBase::<StateWithHandle, false>::local_dtor_07d95(
+            this as *mut SharedHeapTestBase<StateWithHandle, false>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnSharedYoung_Test {
-    pub base: SharedHeapTestStateWithHandleUnparked,
+    pub base: SharedHeapTestBase<StateWithHandle, false>,
 }
 
 #[repr(C)]
@@ -8433,14 +6759,16 @@ pub static SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnSharedYoung_Test_
 impl SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnSharedYoung_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        SharedHeapTestStateWithHandleUnparked::ctor(this as *mut SharedHeapTestStateWithHandleUnparked);
+        SharedHeapTestBase::<StateWithHandle, false>::local_ctor_d353d(
+            this as *mut SharedHeapTestBase<StateWithHandle, false>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnSharedYoung_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        ToEachTheirOwnWithHandle_22b2(this as *mut SharedHeapTestStateWithHandleUnparked);
+        ToEachTheirOwnWithHandle_22b2(this as *mut SharedHeapTestBase<StateWithHandle, false>);
     }
 }
 
@@ -8453,7 +6781,7 @@ pub unsafe fn start_SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnSharedYo
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a019_aa019);
-        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithHandleUnparked".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithHandleUnparked".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToEachTheirOwnSharedYoung".as_ptr(),
@@ -8466,7 +6794,7 @@ pub unsafe fn start_SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnSharedYo
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -8475,16 +6803,20 @@ pub unsafe fn start_SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnSharedYo
                 t_2.live()
             },
             GetTypeId_8589(),
-            SuiteApiResolver_6d26::GetSetUpCaseOrSuite(
+            SuiteApiResolver_6d26::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 794,
             ),
-            SuiteApiResolver_6d26::GetTearDownCaseOrSuite(
+            SuiteApiResolver_6d26::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 794,
             ),
             __Cr_unique_ptr_a019_aa019::release({
-                *t_4.p() = make_unique_8508();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnSharedYoung_Test>,
+                >(TestFactoryImpl::<
+                    SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnSharedYoung_Test,
+                >::internal_new_1e780());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -8494,14 +6826,16 @@ pub unsafe fn start_SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnSharedYo
 impl SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnSharedYoung_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        SharedHeapTestStateWithHandleUnparked::dtor(this as *mut SharedHeapTestStateWithHandleUnparked);
+        SharedHeapTestBase::<StateWithHandle, false>::local_dtor_07d95(
+            this as *mut SharedHeapTestBase<StateWithHandle, false>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnYoungOld_Test {
-    pub base: SharedHeapTestStateWithHandleUnparked,
+    pub base: SharedHeapTestBase<StateWithHandle, false>,
 }
 
 #[repr(C)]
@@ -8538,14 +6872,16 @@ pub static SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnYoungOld_Test_VTA
 impl SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnYoungOld_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        SharedHeapTestStateWithHandleUnparked::ctor(this as *mut SharedHeapTestStateWithHandleUnparked);
+        SharedHeapTestBase::<StateWithHandle, false>::local_ctor_d353d(
+            this as *mut SharedHeapTestBase<StateWithHandle, false>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnYoungOld_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        ToEachTheirOwnWithHandle_e770(this as *mut SharedHeapTestStateWithHandleUnparked);
+        ToEachTheirOwnWithHandle_e770(this as *mut SharedHeapTestBase<StateWithHandle, false>);
     }
 }
 
@@ -8558,7 +6894,7 @@ pub unsafe fn start_SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnYoungOld
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_88b0);
-        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithHandleUnparked".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithHandleUnparked".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToEachTheirOwnYoungOld".as_ptr(),
@@ -8571,7 +6907,7 @@ pub unsafe fn start_SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnYoungOld
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -8580,16 +6916,20 @@ pub unsafe fn start_SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnYoungOld
                 t_2.live()
             },
             GetTypeId_8589(),
-            SuiteApiResolver_6d26::GetSetUpCaseOrSuite(
+            SuiteApiResolver_6d26::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 794,
             ),
-            SuiteApiResolver_6d26::GetTearDownCaseOrSuite(
+            SuiteApiResolver_6d26::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 794,
             ),
             unique_ptr_88b0::release({
-                *t_4.p() = make_unique_1a76();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnYoungOld_Test>,
+                >(TestFactoryImpl::<
+                    SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnYoungOld_Test,
+                >::internal_new_b55e0());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -8599,14 +6939,16 @@ pub unsafe fn start_SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnYoungOld
 impl SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnYoungOld_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        SharedHeapTestStateWithHandleUnparked::dtor(this as *mut SharedHeapTestStateWithHandleUnparked);
+        SharedHeapTestBase::<StateWithHandle, false>::local_dtor_07d95(
+            this as *mut SharedHeapTestBase<StateWithHandle, false>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnYoungYoung_Test {
-    pub base: SharedHeapTestStateWithHandleUnparked,
+    pub base: SharedHeapTestBase<StateWithHandle, false>,
 }
 
 #[repr(C)]
@@ -8643,14 +6985,16 @@ pub static SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnYoungYoung_Test_V
 impl SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnYoungYoung_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        SharedHeapTestStateWithHandleUnparked::ctor(this as *mut SharedHeapTestStateWithHandleUnparked);
+        SharedHeapTestBase::<StateWithHandle, false>::local_ctor_d353d(
+            this as *mut SharedHeapTestBase<StateWithHandle, false>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnYoungYoung_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        ToEachTheirOwnWithHandle_d1ce(this as *mut SharedHeapTestStateWithHandleUnparked);
+        ToEachTheirOwnWithHandle_d1ce(this as *mut SharedHeapTestBase<StateWithHandle, false>);
     }
 }
 
@@ -8663,7 +7007,7 @@ pub unsafe fn start_SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnYoungYou
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f234);
-        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithHandleUnparked".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithHandleUnparked".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToEachTheirOwnYoungYoung".as_ptr(),
@@ -8676,7 +7020,7 @@ pub unsafe fn start_SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnYoungYou
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -8685,16 +7029,20 @@ pub unsafe fn start_SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnYoungYou
                 t_2.live()
             },
             GetTypeId_8589(),
-            SuiteApiResolver_6d26::GetSetUpCaseOrSuite(
+            SuiteApiResolver_6d26::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 794,
             ),
-            SuiteApiResolver_6d26::GetTearDownCaseOrSuite(
+            SuiteApiResolver_6d26::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 794,
             ),
             unique_ptr_f234::release({
-                *t_4.p() = make_unique_7798();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnYoungYoung_Test>,
+                >(TestFactoryImpl::<
+                    SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnYoungYoung_Test,
+                >::internal_new_13b48());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -8704,7 +7052,9 @@ pub unsafe fn start_SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnYoungYou
 impl SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnYoungYoung_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        SharedHeapTestStateWithHandleUnparked::dtor(this as *mut SharedHeapTestStateWithHandleUnparked);
+        SharedHeapTestBase::<StateWithHandle, false>::local_dtor_07d95(
+            this as *mut SharedHeapTestBase<StateWithHandle, false>,
+        );
     }
 }
 
@@ -8712,7 +7062,7 @@ impl SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnYoungYoung_Test {
 #[derive(Clone, Copy)]
 pub struct StateWithRawPointer {
     pub ptr: usize,
-    pub weak: Global_FixedArray,
+    pub weak: Global<crate::include::v8_data::FixedArray>,
 }
 
 impl rt::Destroy for StateWithRawPointer {
@@ -8722,2391 +7072,1797 @@ impl rt::Destroy for StateWithRawPointer {
 
 impl StateWithRawPointer {
     #[inline]
-    pub unsafe fn new() -> Self { Self { ptr: 0, weak: Global_FixedArray::new() } }
+    pub unsafe fn new() -> Self { Self { ptr: 0, weak: Global::<crate::include::v8_data::FixedArray>::new() } }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Global_FixedArray::dtor(&raw mut (*this).weak); }
+    pub unsafe fn dtor(this: *mut Self) { Global::<crate::include::v8_data::FixedArray>::dtor(&raw mut (*this).weak); }
 }
 
-pub unsafe fn AllocateWithRawPointer_1_1_10(isolate: *mut Isolate, state: *mut StateWithRawPointer) {
+pub unsafe fn AllocateWithRawPointer<const N: u32, const allocation: u8>(
+    isolate: *mut Isolate,
+    state: *mut StateWithRawPointer,
+) {
     // Allocate a fixed array, keep a raw pointer and a weak reference.
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let h = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::NewFixedArray(
-        Isolate::factory(isolate) as *mut FactoryBase_Factory,
-        10,
-        1,
-        AllocationHint::new(),
-    ));
-    (*state).ptr = h.op_deref().base.base.ptr();
+    let h = DirectHandle::<FixedArray>::internal_new_T_674_f08ef(
+        FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            N,
+            allocation,
+            AllocationHint::new(),
+        ),
+    );
+    (*state).ptr = h.internal_op_deref_const_6bcd5().base.base.ptr();
     let l = Utils::FixedArrayToLocal(h);
-    PersistentBase_FixedArray::Reset_FixedArray(
+    PersistentBase::<crate::include::v8_data::FixedArray>::v8_Reset_Isolate_ptr_T_465_379b9(
         &raw mut (*state).weak.base,
         isolate as *mut crate::include::v8_isolate::Isolate,
         &raw const l,
     );
-    PersistentBase_FixedArray::SetWeak(&raw mut (*state).weak.base);
+    PersistentBase::<crate::include::v8_data::FixedArray>::SetWeak(&raw mut (*state).weak.base);
 }
 
-pub unsafe fn AllocateWithRawPointer_1_1_20(isolate: *mut Isolate, state: *mut StateWithRawPointer) {
-    // Allocate a fixed array, keep a raw pointer and a weak reference.
-    let _scope = rt::scoped(HandleScope::new(isolate));
-    let h = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::NewFixedArray(
-        Isolate::factory(isolate) as *mut FactoryBase_Factory,
-        20,
-        1,
-        AllocationHint::new(),
-    ));
-    (*state).ptr = h.op_deref().base.base.ptr();
-    let l = Utils::FixedArrayToLocal(h);
-    PersistentBase_FixedArray::Reset_FixedArray(
-        &raw mut (*state).weak.base,
-        isolate as *mut crate::include::v8_isolate::Isolate,
-        &raw const l,
-    );
-    PersistentBase_FixedArray::SetWeak(&raw mut (*state).weak.base);
-}
-
-pub unsafe fn AllocateWithRawPointer_1_2_10(isolate: *mut Isolate, state: *mut StateWithRawPointer) {
-    // Allocate a fixed array, keep a raw pointer and a weak reference.
-    let _scope = rt::scoped(HandleScope::new(isolate));
-    let h = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::NewFixedArray(
-        Isolate::factory(isolate) as *mut FactoryBase_Factory,
-        10,
-        1,
-        AllocationHint::new(),
-    ));
-    (*state).ptr = h.op_deref().base.base.ptr();
-    let l = Utils::FixedArrayToLocal(h);
-    PersistentBase_FixedArray::Reset_FixedArray(
-        &raw mut (*state).weak.base,
-        isolate as *mut crate::include::v8_isolate::Isolate,
-        &raw const l,
-    );
-    PersistentBase_FixedArray::SetWeak(&raw mut (*state).weak.base);
-}
-
-pub unsafe fn AllocateWithRawPointer_1_2_20(isolate: *mut Isolate, state: *mut StateWithRawPointer) {
-    // Allocate a fixed array, keep a raw pointer and a weak reference.
-    let _scope = rt::scoped(HandleScope::new(isolate));
-    let h = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::NewFixedArray(
-        Isolate::factory(isolate) as *mut FactoryBase_Factory,
-        20,
-        1,
-        AllocationHint::new(),
-    ));
-    (*state).ptr = h.op_deref().base.base.ptr();
-    let l = Utils::FixedArrayToLocal(h);
-    PersistentBase_FixedArray::Reset_FixedArray(
-        &raw mut (*state).weak.base,
-        isolate as *mut crate::include::v8_isolate::Isolate,
-        &raw const l,
-    );
-    PersistentBase_FixedArray::SetWeak(&raw mut (*state).weak.base);
-}
-
-pub unsafe fn AllocateWithRawPointer_5_1_10(isolate: *mut Isolate, state: *mut StateWithRawPointer) {
-    // Allocate a fixed array, keep a raw pointer and a weak reference.
-    let _scope = rt::scoped(HandleScope::new(isolate));
-    let h = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::NewFixedArray(
-        Isolate::factory(isolate) as *mut FactoryBase_Factory,
-        10,
-        5,
-        AllocationHint::new(),
-    ));
-    (*state).ptr = h.op_deref().base.base.ptr();
-    let l = Utils::FixedArrayToLocal(h);
-    PersistentBase_FixedArray::Reset_FixedArray(
-        &raw mut (*state).weak.base,
-        isolate as *mut crate::include::v8_isolate::Isolate,
-        &raw const l,
-    );
-    PersistentBase_FixedArray::SetWeak(&raw mut (*state).weak.base);
-}
-
-pub unsafe fn AllocateWithRawPointer_5_1_20(isolate: *mut Isolate, state: *mut StateWithRawPointer) {
-    // Allocate a fixed array, keep a raw pointer and a weak reference.
-    let _scope = rt::scoped(HandleScope::new(isolate));
-    let h = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::NewFixedArray(
-        Isolate::factory(isolate) as *mut FactoryBase_Factory,
-        20,
-        5,
-        AllocationHint::new(),
-    ));
-    (*state).ptr = h.op_deref().base.base.ptr();
-    let l = Utils::FixedArrayToLocal(h);
-    PersistentBase_FixedArray::Reset_FixedArray(
-        &raw mut (*state).weak.base,
-        isolate as *mut crate::include::v8_isolate::Isolate,
-        &raw const l,
-    );
-    PersistentBase_FixedArray::SetWeak(&raw mut (*state).weak.base);
-}
-
-pub unsafe fn AllocateWithRawPointer_5_2_10(isolate: *mut Isolate, state: *mut StateWithRawPointer) {
-    // Allocate a fixed array, keep a raw pointer and a weak reference.
-    let _scope = rt::scoped(HandleScope::new(isolate));
-    let h = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::NewFixedArray(
-        Isolate::factory(isolate) as *mut FactoryBase_Factory,
-        10,
-        5,
-        AllocationHint::new(),
-    ));
-    (*state).ptr = h.op_deref().base.base.ptr();
-    let l = Utils::FixedArrayToLocal(h);
-    PersistentBase_FixedArray::Reset_FixedArray(
-        &raw mut (*state).weak.base,
-        isolate as *mut crate::include::v8_isolate::Isolate,
-        &raw const l,
-    );
-    PersistentBase_FixedArray::SetWeak(&raw mut (*state).weak.base);
-}
-
-pub unsafe fn AllocateWithRawPointer_5_2_20(isolate: *mut Isolate, state: *mut StateWithRawPointer) {
-    // Allocate a fixed array, keep a raw pointer and a weak reference.
-    let _scope = rt::scoped(HandleScope::new(isolate));
-    let h = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::NewFixedArray(
-        Isolate::factory(isolate) as *mut FactoryBase_Factory,
-        20,
-        5,
-        AllocationHint::new(),
-    ));
-    (*state).ptr = h.op_deref().base.base.ptr();
-    let l = Utils::FixedArrayToLocal(h);
-    PersistentBase_FixedArray::Reset_FixedArray(
-        &raw mut (*state).weak.base,
-        isolate as *mut crate::include::v8_isolate::Isolate,
-        &raw const l,
-    );
-    PersistentBase_FixedArray::SetWeak(&raw mut (*state).weak.base);
-}
-
-pub unsafe fn AllocateWithRawPointer_0_1_10(isolate: *mut Isolate, state: *mut StateWithRawPointer) {
-    // Allocate a fixed array, keep a raw pointer and a weak reference.
-    let _scope = rt::scoped(HandleScope::new(isolate));
-    let h = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::NewFixedArray(
-        Isolate::factory(isolate) as *mut FactoryBase_Factory,
-        10,
-        0,
-        AllocationHint::new(),
-    ));
-    (*state).ptr = h.op_deref().base.base.ptr();
-    let l = Utils::FixedArrayToLocal(h);
-    PersistentBase_FixedArray::Reset_FixedArray(
-        &raw mut (*state).weak.base,
-        isolate as *mut crate::include::v8_isolate::Isolate,
-        &raw const l,
-    );
-    PersistentBase_FixedArray::SetWeak(&raw mut (*state).weak.base);
-}
-
-pub unsafe fn AllocateWithRawPointer_0_1_20(isolate: *mut Isolate, state: *mut StateWithRawPointer) {
-    // Allocate a fixed array, keep a raw pointer and a weak reference.
-    let _scope = rt::scoped(HandleScope::new(isolate));
-    let h = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::NewFixedArray(
-        Isolate::factory(isolate) as *mut FactoryBase_Factory,
-        20,
-        0,
-        AllocationHint::new(),
-    ));
-    (*state).ptr = h.op_deref().base.base.ptr();
-    let l = Utils::FixedArrayToLocal(h);
-    PersistentBase_FixedArray::Reset_FixedArray(
-        &raw mut (*state).weak.base,
-        isolate as *mut crate::include::v8_isolate::Isolate,
-        &raw const l,
-    );
-    PersistentBase_FixedArray::SetWeak(&raw mut (*state).weak.base);
-}
-
-pub unsafe fn AllocateWithRawPointer_0_2_10(isolate: *mut Isolate, state: *mut StateWithRawPointer) {
-    // Allocate a fixed array, keep a raw pointer and a weak reference.
-    let _scope = rt::scoped(HandleScope::new(isolate));
-    let h = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::NewFixedArray(
-        Isolate::factory(isolate) as *mut FactoryBase_Factory,
-        10,
-        0,
-        AllocationHint::new(),
-    ));
-    (*state).ptr = h.op_deref().base.base.ptr();
-    let l = Utils::FixedArrayToLocal(h);
-    PersistentBase_FixedArray::Reset_FixedArray(
-        &raw mut (*state).weak.base,
-        isolate as *mut crate::include::v8_isolate::Isolate,
-        &raw const l,
-    );
-    PersistentBase_FixedArray::SetWeak(&raw mut (*state).weak.base);
-}
-
-pub unsafe fn AllocateWithRawPointer_0_2_20(isolate: *mut Isolate, state: *mut StateWithRawPointer) {
-    // Allocate a fixed array, keep a raw pointer and a weak reference.
-    let _scope = rt::scoped(HandleScope::new(isolate));
-    let h = DirectHandle_FixedArray::new_FixedArray(FactoryBase_Factory::NewFixedArray(
-        Isolate::factory(isolate) as *mut FactoryBase_Factory,
-        20,
-        0,
-        AllocationHint::new(),
-    ));
-    (*state).ptr = h.op_deref().base.base.ptr();
-    let l = Utils::FixedArrayToLocal(h);
-    PersistentBase_FixedArray::Reset_FixedArray(
-        &raw mut (*state).weak.base,
-        isolate as *mut crate::include::v8_isolate::Isolate,
-        &raw const l,
-    );
-    PersistentBase_FixedArray::SetWeak(&raw mut (*state).weak.base);
-}
-
-pub unsafe fn ToEachTheirOwnWithRawPointer_0279(test: *mut SharedHeapTestStateWithRawPointerUnparked) {
+pub unsafe fn ToEachTheirOwnWithRawPointer_0279(test: *mut SharedHeapTestBase<StateWithRawPointer, false>) {
     if !(*v8_flags.p()).conservative_stack_scanning.to_bool() {
         return;
     }
-    let thread = SharedHeapTestStateWithRawPointerUnparked::thread(test);
+    let thread = SharedHeapTestBase::<StateWithRawPointer, false>::thread(test);
     // Install all the callbacks.
-    SharedHeapTestStateWithRawPointerUnparked::with_setup(
+    SharedHeapTestBase::<StateWithRawPointer, false>::with_setup(
         test,
-        ToEachTheirOwnWithRawPointer_0279_Lambda_831::to_fn(&ToEachTheirOwnWithRawPointer_0279_Lambda_831 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_0279_Lambda_831::local_to_fn_const_be7b3(
+            &ToEachTheirOwnWithRawPointer_0279_Lambda_831 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    ConcurrentThread_StateWithRawPointer::with_setup(
+    ConcurrentThread::<StateWithRawPointer>::with_setup(
         thread,
-        ToEachTheirOwnWithRawPointer_0279_Lambda_836::to_fn(&ToEachTheirOwnWithRawPointer_0279_Lambda_836 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_0279_Lambda_836::local_to_fn_const_670fd(
+            &ToEachTheirOwnWithRawPointer_0279_Lambda_836 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    SharedHeapTestStateWithRawPointerUnparked::with_execute(
+    SharedHeapTestBase::<StateWithRawPointer, false>::with_execute(
         test,
-        ToEachTheirOwnWithRawPointer_0279_Lambda_842::to_fn(&ToEachTheirOwnWithRawPointer_0279_Lambda_842 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_0279_Lambda_842::local_to_fn_const_f64bc(
+            &ToEachTheirOwnWithRawPointer_0279_Lambda_842 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    ConcurrentThread_StateWithRawPointer::with_execute(
+    ConcurrentThread::<StateWithRawPointer>::with_execute(
         thread,
-        ToEachTheirOwnWithRawPointer_0279_Lambda_845::to_fn(&ToEachTheirOwnWithRawPointer_0279_Lambda_845 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_0279_Lambda_845::local_to_fn_const_f71b0(
+            &ToEachTheirOwnWithRawPointer_0279_Lambda_845 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    SharedHeapTestStateWithRawPointerUnparked::with_complete(
+    SharedHeapTestBase::<StateWithRawPointer, false>::with_complete(
         test,
-        ToEachTheirOwnWithRawPointer_0279_Lambda_847::to_fn(&ToEachTheirOwnWithRawPointer_0279_Lambda_847 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_0279_Lambda_847::local_to_fn_const_60bc2(
+            &ToEachTheirOwnWithRawPointer_0279_Lambda_847 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    ConcurrentThread_StateWithRawPointer::with_complete(
+    ConcurrentThread::<StateWithRawPointer>::with_complete(
         thread,
-        ToEachTheirOwnWithRawPointer_0279_Lambda_853::to_fn(&ToEachTheirOwnWithRawPointer_0279_Lambda_853 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_0279_Lambda_853::local_to_fn_const_60e70(
+            &ToEachTheirOwnWithRawPointer_0279_Lambda_853 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    SharedHeapTestStateWithRawPointerUnparked::with_teardown(
+    SharedHeapTestBase::<StateWithRawPointer, false>::with_teardown(
         test,
-        ToEachTheirOwnWithRawPointer_0279_Lambda_861::to_fn(&ToEachTheirOwnWithRawPointer_0279_Lambda_861 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_0279_Lambda_861::local_to_fn_const_0a9f4(
+            &ToEachTheirOwnWithRawPointer_0279_Lambda_861 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
     // Perform the test.
-    SharedHeapTestStateWithRawPointerUnparked::Interact(test);
+    SharedHeapTestBase::<StateWithRawPointer, false>::local_Interact_5d8a5(test);
 }
 
-pub unsafe fn ToEachTheirOwnWithRawPointer_b2ed(test: *mut SharedHeapTestStateWithRawPointerUnparked) {
+pub unsafe fn ToEachTheirOwnWithRawPointer_b2ed(test: *mut SharedHeapTestBase<StateWithRawPointer, false>) {
     if !(*v8_flags.p()).conservative_stack_scanning.to_bool() {
         return;
     }
-    let thread = SharedHeapTestStateWithRawPointerUnparked::thread(test);
+    let thread = SharedHeapTestBase::<StateWithRawPointer, false>::thread(test);
     // Install all the callbacks.
-    SharedHeapTestStateWithRawPointerUnparked::with_setup(
+    SharedHeapTestBase::<StateWithRawPointer, false>::with_setup(
         test,
-        ToEachTheirOwnWithRawPointer_b2ed_Lambda_831::to_fn(&ToEachTheirOwnWithRawPointer_b2ed_Lambda_831 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_b2ed_Lambda_831::local_to_fn_const_a7792(
+            &ToEachTheirOwnWithRawPointer_b2ed_Lambda_831 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    ConcurrentThread_StateWithRawPointer::with_setup(
+    ConcurrentThread::<StateWithRawPointer>::with_setup(
         thread,
-        ToEachTheirOwnWithRawPointer_b2ed_Lambda_836::to_fn(&ToEachTheirOwnWithRawPointer_b2ed_Lambda_836 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_b2ed_Lambda_836::local_to_fn_const_52b8f(
+            &ToEachTheirOwnWithRawPointer_b2ed_Lambda_836 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    SharedHeapTestStateWithRawPointerUnparked::with_execute(
+    SharedHeapTestBase::<StateWithRawPointer, false>::with_execute(
         test,
-        ToEachTheirOwnWithRawPointer_b2ed_Lambda_842::to_fn(&ToEachTheirOwnWithRawPointer_b2ed_Lambda_842 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_b2ed_Lambda_842::local_to_fn_const_f78be(
+            &ToEachTheirOwnWithRawPointer_b2ed_Lambda_842 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    ConcurrentThread_StateWithRawPointer::with_execute(
+    ConcurrentThread::<StateWithRawPointer>::with_execute(
         thread,
-        ToEachTheirOwnWithRawPointer_b2ed_Lambda_845::to_fn(&ToEachTheirOwnWithRawPointer_b2ed_Lambda_845 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_b2ed_Lambda_845::local_to_fn_const_e83f5(
+            &ToEachTheirOwnWithRawPointer_b2ed_Lambda_845 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    SharedHeapTestStateWithRawPointerUnparked::with_complete(
+    SharedHeapTestBase::<StateWithRawPointer, false>::with_complete(
         test,
-        ToEachTheirOwnWithRawPointer_b2ed_Lambda_847::to_fn(&ToEachTheirOwnWithRawPointer_b2ed_Lambda_847 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_b2ed_Lambda_847::local_to_fn_const_1a24f(
+            &ToEachTheirOwnWithRawPointer_b2ed_Lambda_847 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    ConcurrentThread_StateWithRawPointer::with_complete(
+    ConcurrentThread::<StateWithRawPointer>::with_complete(
         thread,
-        ToEachTheirOwnWithRawPointer_b2ed_Lambda_853::to_fn(&ToEachTheirOwnWithRawPointer_b2ed_Lambda_853 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_b2ed_Lambda_853::local_to_fn_const_a9863(
+            &ToEachTheirOwnWithRawPointer_b2ed_Lambda_853 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    SharedHeapTestStateWithRawPointerUnparked::with_teardown(
+    SharedHeapTestBase::<StateWithRawPointer, false>::with_teardown(
         test,
-        ToEachTheirOwnWithRawPointer_b2ed_Lambda_861::to_fn(&ToEachTheirOwnWithRawPointer_b2ed_Lambda_861 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_b2ed_Lambda_861::local_to_fn_const_dd607(
+            &ToEachTheirOwnWithRawPointer_b2ed_Lambda_861 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
     // Perform the test.
-    SharedHeapTestStateWithRawPointerUnparked::Interact(test);
+    SharedHeapTestBase::<StateWithRawPointer, false>::local_Interact_5d8a5(test);
 }
 
-pub unsafe fn ToEachTheirOwnWithRawPointer_7745(test: *mut SharedHeapTestStateWithRawPointerUnparked) {
+pub unsafe fn ToEachTheirOwnWithRawPointer_7745(test: *mut SharedHeapTestBase<StateWithRawPointer, false>) {
     if !(*v8_flags.p()).conservative_stack_scanning.to_bool() {
         return;
     }
-    let thread = SharedHeapTestStateWithRawPointerUnparked::thread(test);
+    let thread = SharedHeapTestBase::<StateWithRawPointer, false>::thread(test);
     // Install all the callbacks.
-    SharedHeapTestStateWithRawPointerUnparked::with_setup(
+    SharedHeapTestBase::<StateWithRawPointer, false>::with_setup(
         test,
-        ToEachTheirOwnWithRawPointer_7745_Lambda_831::to_fn(&ToEachTheirOwnWithRawPointer_7745_Lambda_831 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_7745_Lambda_831::local_to_fn_const_563a1(
+            &ToEachTheirOwnWithRawPointer_7745_Lambda_831 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    ConcurrentThread_StateWithRawPointer::with_setup(
+    ConcurrentThread::<StateWithRawPointer>::with_setup(
         thread,
-        ToEachTheirOwnWithRawPointer_7745_Lambda_836::to_fn(&ToEachTheirOwnWithRawPointer_7745_Lambda_836 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_7745_Lambda_836::local_to_fn_const_66459(
+            &ToEachTheirOwnWithRawPointer_7745_Lambda_836 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    SharedHeapTestStateWithRawPointerUnparked::with_execute(
+    SharedHeapTestBase::<StateWithRawPointer, false>::with_execute(
         test,
-        ToEachTheirOwnWithRawPointer_7745_Lambda_842::to_fn(&ToEachTheirOwnWithRawPointer_7745_Lambda_842 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_7745_Lambda_842::local_to_fn_const_a1d30(
+            &ToEachTheirOwnWithRawPointer_7745_Lambda_842 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    ConcurrentThread_StateWithRawPointer::with_execute(
+    ConcurrentThread::<StateWithRawPointer>::with_execute(
         thread,
-        ToEachTheirOwnWithRawPointer_7745_Lambda_845::to_fn(&ToEachTheirOwnWithRawPointer_7745_Lambda_845 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_7745_Lambda_845::local_to_fn_const_32233(
+            &ToEachTheirOwnWithRawPointer_7745_Lambda_845 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    SharedHeapTestStateWithRawPointerUnparked::with_complete(
+    SharedHeapTestBase::<StateWithRawPointer, false>::with_complete(
         test,
-        ToEachTheirOwnWithRawPointer_7745_Lambda_847::to_fn(&ToEachTheirOwnWithRawPointer_7745_Lambda_847 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_7745_Lambda_847::local_to_fn_const_9605a(
+            &ToEachTheirOwnWithRawPointer_7745_Lambda_847 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    ConcurrentThread_StateWithRawPointer::with_complete(
+    ConcurrentThread::<StateWithRawPointer>::with_complete(
         thread,
-        ToEachTheirOwnWithRawPointer_7745_Lambda_853::to_fn(&ToEachTheirOwnWithRawPointer_7745_Lambda_853 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_7745_Lambda_853::local_to_fn_const_8b2b7(
+            &ToEachTheirOwnWithRawPointer_7745_Lambda_853 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    SharedHeapTestStateWithRawPointerUnparked::with_teardown(
+    SharedHeapTestBase::<StateWithRawPointer, false>::with_teardown(
         test,
-        ToEachTheirOwnWithRawPointer_7745_Lambda_861::to_fn(&ToEachTheirOwnWithRawPointer_7745_Lambda_861 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_7745_Lambda_861::local_to_fn_const_b70eb(
+            &ToEachTheirOwnWithRawPointer_7745_Lambda_861 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
     // Perform the test.
-    SharedHeapTestStateWithRawPointerUnparked::Interact(test);
+    SharedHeapTestBase::<StateWithRawPointer, false>::local_Interact_5d8a5(test);
 }
 
-pub unsafe fn ToEachTheirOwnWithRawPointer_6187(test: *mut SharedHeapTestStateWithRawPointerUnparked) {
+pub unsafe fn ToEachTheirOwnWithRawPointer_6187(test: *mut SharedHeapTestBase<StateWithRawPointer, false>) {
     if !(*v8_flags.p()).conservative_stack_scanning.to_bool() {
         return;
     }
-    let thread = SharedHeapTestStateWithRawPointerUnparked::thread(test);
+    let thread = SharedHeapTestBase::<StateWithRawPointer, false>::thread(test);
     // Install all the callbacks.
-    SharedHeapTestStateWithRawPointerUnparked::with_setup(
+    SharedHeapTestBase::<StateWithRawPointer, false>::with_setup(
         test,
-        ToEachTheirOwnWithRawPointer_6187_Lambda_831::to_fn(&ToEachTheirOwnWithRawPointer_6187_Lambda_831 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_6187_Lambda_831::local_to_fn_const_d1a65(
+            &ToEachTheirOwnWithRawPointer_6187_Lambda_831 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    ConcurrentThread_StateWithRawPointer::with_setup(
+    ConcurrentThread::<StateWithRawPointer>::with_setup(
         thread,
-        ToEachTheirOwnWithRawPointer_6187_Lambda_836::to_fn(&ToEachTheirOwnWithRawPointer_6187_Lambda_836 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_6187_Lambda_836::local_to_fn_const_36871(
+            &ToEachTheirOwnWithRawPointer_6187_Lambda_836 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    SharedHeapTestStateWithRawPointerUnparked::with_execute(
+    SharedHeapTestBase::<StateWithRawPointer, false>::with_execute(
         test,
-        ToEachTheirOwnWithRawPointer_6187_Lambda_842::to_fn(&ToEachTheirOwnWithRawPointer_6187_Lambda_842 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_6187_Lambda_842::local_to_fn_const_03970(
+            &ToEachTheirOwnWithRawPointer_6187_Lambda_842 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    ConcurrentThread_StateWithRawPointer::with_execute(
+    ConcurrentThread::<StateWithRawPointer>::with_execute(
         thread,
-        ToEachTheirOwnWithRawPointer_6187_Lambda_845::to_fn(&ToEachTheirOwnWithRawPointer_6187_Lambda_845 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_6187_Lambda_845::local_to_fn_const_993bc(
+            &ToEachTheirOwnWithRawPointer_6187_Lambda_845 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    SharedHeapTestStateWithRawPointerUnparked::with_complete(
+    SharedHeapTestBase::<StateWithRawPointer, false>::with_complete(
         test,
-        ToEachTheirOwnWithRawPointer_6187_Lambda_847::to_fn(&ToEachTheirOwnWithRawPointer_6187_Lambda_847 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_6187_Lambda_847::local_to_fn_const_eb44a(
+            &ToEachTheirOwnWithRawPointer_6187_Lambda_847 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    ConcurrentThread_StateWithRawPointer::with_complete(
+    ConcurrentThread::<StateWithRawPointer>::with_complete(
         thread,
-        ToEachTheirOwnWithRawPointer_6187_Lambda_853::to_fn(&ToEachTheirOwnWithRawPointer_6187_Lambda_853 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_6187_Lambda_853::local_to_fn_const_a6ab1(
+            &ToEachTheirOwnWithRawPointer_6187_Lambda_853 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    SharedHeapTestStateWithRawPointerUnparked::with_teardown(
+    SharedHeapTestBase::<StateWithRawPointer, false>::with_teardown(
         test,
-        ToEachTheirOwnWithRawPointer_6187_Lambda_861::to_fn(&ToEachTheirOwnWithRawPointer_6187_Lambda_861 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_6187_Lambda_861::local_to_fn_const_173d4(
+            &ToEachTheirOwnWithRawPointer_6187_Lambda_861 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
     // Perform the test.
-    SharedHeapTestStateWithRawPointerUnparked::Interact(test);
+    SharedHeapTestBase::<StateWithRawPointer, false>::local_Interact_5d8a5(test);
 }
 
-pub unsafe fn ToEachTheirOwnWithRawPointer_e081(test: *mut SharedHeapTestStateWithRawPointerUnparked) {
+pub unsafe fn ToEachTheirOwnWithRawPointer_e081(test: *mut SharedHeapTestBase<StateWithRawPointer, false>) {
     if !(*v8_flags.p()).conservative_stack_scanning.to_bool() {
         return;
     }
-    let thread = SharedHeapTestStateWithRawPointerUnparked::thread(test);
+    let thread = SharedHeapTestBase::<StateWithRawPointer, false>::thread(test);
     // Install all the callbacks.
-    SharedHeapTestStateWithRawPointerUnparked::with_setup(
+    SharedHeapTestBase::<StateWithRawPointer, false>::with_setup(
         test,
-        ToEachTheirOwnWithRawPointer_e081_Lambda_831::to_fn(&ToEachTheirOwnWithRawPointer_e081_Lambda_831 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_e081_Lambda_831::local_to_fn_const_5a95a(
+            &ToEachTheirOwnWithRawPointer_e081_Lambda_831 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    ConcurrentThread_StateWithRawPointer::with_setup(
+    ConcurrentThread::<StateWithRawPointer>::with_setup(
         thread,
-        ToEachTheirOwnWithRawPointer_e081_Lambda_836::to_fn(&ToEachTheirOwnWithRawPointer_e081_Lambda_836 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_e081_Lambda_836::local_to_fn_const_1dcc9(
+            &ToEachTheirOwnWithRawPointer_e081_Lambda_836 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    SharedHeapTestStateWithRawPointerUnparked::with_execute(
+    SharedHeapTestBase::<StateWithRawPointer, false>::with_execute(
         test,
-        ToEachTheirOwnWithRawPointer_e081_Lambda_842::to_fn(&ToEachTheirOwnWithRawPointer_e081_Lambda_842 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_e081_Lambda_842::local_to_fn_const_6146b(
+            &ToEachTheirOwnWithRawPointer_e081_Lambda_842 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    ConcurrentThread_StateWithRawPointer::with_execute(
+    ConcurrentThread::<StateWithRawPointer>::with_execute(
         thread,
-        ToEachTheirOwnWithRawPointer_e081_Lambda_845::to_fn(&ToEachTheirOwnWithRawPointer_e081_Lambda_845 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_e081_Lambda_845::local_to_fn_const_f9bfe(
+            &ToEachTheirOwnWithRawPointer_e081_Lambda_845 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    SharedHeapTestStateWithRawPointerUnparked::with_complete(
+    SharedHeapTestBase::<StateWithRawPointer, false>::with_complete(
         test,
-        ToEachTheirOwnWithRawPointer_e081_Lambda_847::to_fn(&ToEachTheirOwnWithRawPointer_e081_Lambda_847 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_e081_Lambda_847::local_to_fn_const_e7d76(
+            &ToEachTheirOwnWithRawPointer_e081_Lambda_847 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    ConcurrentThread_StateWithRawPointer::with_complete(
+    ConcurrentThread::<StateWithRawPointer>::with_complete(
         thread,
-        ToEachTheirOwnWithRawPointer_e081_Lambda_853::to_fn(&ToEachTheirOwnWithRawPointer_e081_Lambda_853 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_e081_Lambda_853::local_to_fn_const_b1e67(
+            &ToEachTheirOwnWithRawPointer_e081_Lambda_853 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    SharedHeapTestStateWithRawPointerUnparked::with_teardown(
+    SharedHeapTestBase::<StateWithRawPointer, false>::with_teardown(
         test,
-        ToEachTheirOwnWithRawPointer_e081_Lambda_861::to_fn(&ToEachTheirOwnWithRawPointer_e081_Lambda_861 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_e081_Lambda_861::local_to_fn_const_d8537(
+            &ToEachTheirOwnWithRawPointer_e081_Lambda_861 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
     // Perform the test.
-    SharedHeapTestStateWithRawPointerUnparked::Interact(test);
+    SharedHeapTestBase::<StateWithRawPointer, false>::local_Interact_5d8a5(test);
 }
 
-pub unsafe fn ToEachTheirOwnWithRawPointer_1df1(test: *mut SharedHeapTestStateWithRawPointerUnparked) {
+pub unsafe fn ToEachTheirOwnWithRawPointer_1df1(test: *mut SharedHeapTestBase<StateWithRawPointer, false>) {
     if !(*v8_flags.p()).conservative_stack_scanning.to_bool() {
         return;
     }
-    let thread = SharedHeapTestStateWithRawPointerUnparked::thread(test);
+    let thread = SharedHeapTestBase::<StateWithRawPointer, false>::thread(test);
     // Install all the callbacks.
-    SharedHeapTestStateWithRawPointerUnparked::with_setup(
+    SharedHeapTestBase::<StateWithRawPointer, false>::with_setup(
         test,
-        ToEachTheirOwnWithRawPointer_1df1_Lambda_831::to_fn(&ToEachTheirOwnWithRawPointer_1df1_Lambda_831 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_1df1_Lambda_831::local_to_fn_const_b43e3(
+            &ToEachTheirOwnWithRawPointer_1df1_Lambda_831 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    ConcurrentThread_StateWithRawPointer::with_setup(
+    ConcurrentThread::<StateWithRawPointer>::with_setup(
         thread,
-        ToEachTheirOwnWithRawPointer_1df1_Lambda_836::to_fn(&ToEachTheirOwnWithRawPointer_1df1_Lambda_836 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_1df1_Lambda_836::local_to_fn_const_ba4f0(
+            &ToEachTheirOwnWithRawPointer_1df1_Lambda_836 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    SharedHeapTestStateWithRawPointerUnparked::with_execute(
+    SharedHeapTestBase::<StateWithRawPointer, false>::with_execute(
         test,
-        ToEachTheirOwnWithRawPointer_1df1_Lambda_842::to_fn(&ToEachTheirOwnWithRawPointer_1df1_Lambda_842 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_1df1_Lambda_842::local_to_fn_const_6a422(
+            &ToEachTheirOwnWithRawPointer_1df1_Lambda_842 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    ConcurrentThread_StateWithRawPointer::with_execute(
+    ConcurrentThread::<StateWithRawPointer>::with_execute(
         thread,
-        ToEachTheirOwnWithRawPointer_1df1_Lambda_845::to_fn(&ToEachTheirOwnWithRawPointer_1df1_Lambda_845 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_1df1_Lambda_845::local_to_fn_const_9fa31(
+            &ToEachTheirOwnWithRawPointer_1df1_Lambda_845 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    SharedHeapTestStateWithRawPointerUnparked::with_complete(
+    SharedHeapTestBase::<StateWithRawPointer, false>::with_complete(
         test,
-        ToEachTheirOwnWithRawPointer_1df1_Lambda_847::to_fn(&ToEachTheirOwnWithRawPointer_1df1_Lambda_847 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_1df1_Lambda_847::local_to_fn_const_4c2c8(
+            &ToEachTheirOwnWithRawPointer_1df1_Lambda_847 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    ConcurrentThread_StateWithRawPointer::with_complete(
+    ConcurrentThread::<StateWithRawPointer>::with_complete(
         thread,
-        ToEachTheirOwnWithRawPointer_1df1_Lambda_853::to_fn(&ToEachTheirOwnWithRawPointer_1df1_Lambda_853 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_1df1_Lambda_853::local_to_fn_const_5658a(
+            &ToEachTheirOwnWithRawPointer_1df1_Lambda_853 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    SharedHeapTestStateWithRawPointerUnparked::with_teardown(
+    SharedHeapTestBase::<StateWithRawPointer, false>::with_teardown(
         test,
-        ToEachTheirOwnWithRawPointer_1df1_Lambda_861::to_fn(&ToEachTheirOwnWithRawPointer_1df1_Lambda_861 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_1df1_Lambda_861::local_to_fn_const_73c9a(
+            &ToEachTheirOwnWithRawPointer_1df1_Lambda_861 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
     // Perform the test.
-    SharedHeapTestStateWithRawPointerUnparked::Interact(test);
+    SharedHeapTestBase::<StateWithRawPointer, false>::local_Interact_5d8a5(test);
 }
 
-pub unsafe fn ToEachTheirOwnWithRawPointer_9e55(test: *mut SharedHeapTestStateWithRawPointerParked) {
+pub unsafe fn ToEachTheirOwnWithRawPointer_9e55(test: *mut SharedHeapTestBase<StateWithRawPointer, true>) {
     if !(*v8_flags.p()).conservative_stack_scanning.to_bool() {
         return;
     }
-    let thread = SharedHeapTestStateWithRawPointerParked::thread(test);
+    let thread = SharedHeapTestBase::<StateWithRawPointer, true>::thread(test);
     // Install all the callbacks.
-    SharedHeapTestStateWithRawPointerParked::with_setup(
+    SharedHeapTestBase::<StateWithRawPointer, true>::with_setup(
         test,
-        ToEachTheirOwnWithRawPointer_9e55_Lambda_831::to_fn(&ToEachTheirOwnWithRawPointer_9e55_Lambda_831 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_9e55_Lambda_831::local_to_fn_const_9f30a(
+            &ToEachTheirOwnWithRawPointer_9e55_Lambda_831 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    ConcurrentThread_StateWithRawPointer::with_setup(
+    ConcurrentThread::<StateWithRawPointer>::with_setup(
         thread,
-        ToEachTheirOwnWithRawPointer_9e55_Lambda_836::to_fn(&ToEachTheirOwnWithRawPointer_9e55_Lambda_836 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_9e55_Lambda_836::local_to_fn_const_bcd27(
+            &ToEachTheirOwnWithRawPointer_9e55_Lambda_836 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    SharedHeapTestStateWithRawPointerParked::with_execute(
+    SharedHeapTestBase::<StateWithRawPointer, true>::with_execute(
         test,
-        ToEachTheirOwnWithRawPointer_9e55_Lambda_842::to_fn(&ToEachTheirOwnWithRawPointer_9e55_Lambda_842 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_9e55_Lambda_842::local_to_fn_const_fdf58(
+            &ToEachTheirOwnWithRawPointer_9e55_Lambda_842 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    ConcurrentThread_StateWithRawPointer::with_execute(
+    ConcurrentThread::<StateWithRawPointer>::with_execute(
         thread,
-        ToEachTheirOwnWithRawPointer_9e55_Lambda_845::to_fn(&ToEachTheirOwnWithRawPointer_9e55_Lambda_845 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_9e55_Lambda_845::local_to_fn_const_f9c2d(
+            &ToEachTheirOwnWithRawPointer_9e55_Lambda_845 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    SharedHeapTestStateWithRawPointerParked::with_complete(
+    SharedHeapTestBase::<StateWithRawPointer, true>::with_complete(
         test,
-        ToEachTheirOwnWithRawPointer_9e55_Lambda_847::to_fn(&ToEachTheirOwnWithRawPointer_9e55_Lambda_847 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_9e55_Lambda_847::local_to_fn_const_f789a(
+            &ToEachTheirOwnWithRawPointer_9e55_Lambda_847 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    ConcurrentThread_StateWithRawPointer::with_complete(
+    ConcurrentThread::<StateWithRawPointer>::with_complete(
         thread,
-        ToEachTheirOwnWithRawPointer_9e55_Lambda_853::to_fn(&ToEachTheirOwnWithRawPointer_9e55_Lambda_853 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_9e55_Lambda_853::local_to_fn_const_77306(
+            &ToEachTheirOwnWithRawPointer_9e55_Lambda_853 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    SharedHeapTestStateWithRawPointerParked::with_teardown(
+    SharedHeapTestBase::<StateWithRawPointer, true>::with_teardown(
         test,
-        ToEachTheirOwnWithRawPointer_9e55_Lambda_861::to_fn(&ToEachTheirOwnWithRawPointer_9e55_Lambda_861 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_9e55_Lambda_861::local_to_fn_const_bbf23(
+            &ToEachTheirOwnWithRawPointer_9e55_Lambda_861 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
     // Perform the test.
-    SharedHeapTestStateWithRawPointerParked::Interact(test);
+    SharedHeapTestBase::<StateWithRawPointer, true>::local_Interact_5d8a5(test);
 }
 
-pub unsafe fn ToEachTheirOwnWithRawPointer_2ba7(test: *mut SharedHeapTestStateWithRawPointerParked) {
+pub unsafe fn ToEachTheirOwnWithRawPointer_2ba7(test: *mut SharedHeapTestBase<StateWithRawPointer, true>) {
     if !(*v8_flags.p()).conservative_stack_scanning.to_bool() {
         return;
     }
-    let thread = SharedHeapTestStateWithRawPointerParked::thread(test);
+    let thread = SharedHeapTestBase::<StateWithRawPointer, true>::thread(test);
     // Install all the callbacks.
-    SharedHeapTestStateWithRawPointerParked::with_setup(
+    SharedHeapTestBase::<StateWithRawPointer, true>::with_setup(
         test,
-        ToEachTheirOwnWithRawPointer_2ba7_Lambda_831::to_fn(&ToEachTheirOwnWithRawPointer_2ba7_Lambda_831 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_2ba7_Lambda_831::local_to_fn_const_d7e02(
+            &ToEachTheirOwnWithRawPointer_2ba7_Lambda_831 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    ConcurrentThread_StateWithRawPointer::with_setup(
+    ConcurrentThread::<StateWithRawPointer>::with_setup(
         thread,
-        ToEachTheirOwnWithRawPointer_2ba7_Lambda_836::to_fn(&ToEachTheirOwnWithRawPointer_2ba7_Lambda_836 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_2ba7_Lambda_836::local_to_fn_const_22ad7(
+            &ToEachTheirOwnWithRawPointer_2ba7_Lambda_836 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    SharedHeapTestStateWithRawPointerParked::with_execute(
+    SharedHeapTestBase::<StateWithRawPointer, true>::with_execute(
         test,
-        ToEachTheirOwnWithRawPointer_2ba7_Lambda_842::to_fn(&ToEachTheirOwnWithRawPointer_2ba7_Lambda_842 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_2ba7_Lambda_842::local_to_fn_const_1701b(
+            &ToEachTheirOwnWithRawPointer_2ba7_Lambda_842 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    ConcurrentThread_StateWithRawPointer::with_execute(
+    ConcurrentThread::<StateWithRawPointer>::with_execute(
         thread,
-        ToEachTheirOwnWithRawPointer_2ba7_Lambda_845::to_fn(&ToEachTheirOwnWithRawPointer_2ba7_Lambda_845 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_2ba7_Lambda_845::local_to_fn_const_3b7ed(
+            &ToEachTheirOwnWithRawPointer_2ba7_Lambda_845 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    SharedHeapTestStateWithRawPointerParked::with_complete(
+    SharedHeapTestBase::<StateWithRawPointer, true>::with_complete(
         test,
-        ToEachTheirOwnWithRawPointer_2ba7_Lambda_847::to_fn(&ToEachTheirOwnWithRawPointer_2ba7_Lambda_847 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_2ba7_Lambda_847::local_to_fn_const_519e1(
+            &ToEachTheirOwnWithRawPointer_2ba7_Lambda_847 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    ConcurrentThread_StateWithRawPointer::with_complete(
+    ConcurrentThread::<StateWithRawPointer>::with_complete(
         thread,
-        ToEachTheirOwnWithRawPointer_2ba7_Lambda_853::to_fn(&ToEachTheirOwnWithRawPointer_2ba7_Lambda_853 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_2ba7_Lambda_853::local_to_fn_const_4049b(
+            &ToEachTheirOwnWithRawPointer_2ba7_Lambda_853 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    SharedHeapTestStateWithRawPointerParked::with_teardown(
+    SharedHeapTestBase::<StateWithRawPointer, true>::with_teardown(
         test,
-        ToEachTheirOwnWithRawPointer_2ba7_Lambda_861::to_fn(&ToEachTheirOwnWithRawPointer_2ba7_Lambda_861 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_2ba7_Lambda_861::local_to_fn_const_ef6f3(
+            &ToEachTheirOwnWithRawPointer_2ba7_Lambda_861 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
     // Perform the test.
-    SharedHeapTestStateWithRawPointerParked::Interact(test);
+    SharedHeapTestBase::<StateWithRawPointer, true>::local_Interact_5d8a5(test);
 }
 
-pub unsafe fn ToEachTheirOwnWithRawPointer_ddb3(test: *mut SharedHeapTestStateWithRawPointerParked) {
+pub unsafe fn ToEachTheirOwnWithRawPointer_ddb3(test: *mut SharedHeapTestBase<StateWithRawPointer, true>) {
     if !(*v8_flags.p()).conservative_stack_scanning.to_bool() {
         return;
     }
-    let thread = SharedHeapTestStateWithRawPointerParked::thread(test);
+    let thread = SharedHeapTestBase::<StateWithRawPointer, true>::thread(test);
     // Install all the callbacks.
-    SharedHeapTestStateWithRawPointerParked::with_setup(
+    SharedHeapTestBase::<StateWithRawPointer, true>::with_setup(
         test,
-        ToEachTheirOwnWithRawPointer_ddb3_Lambda_831::to_fn(&ToEachTheirOwnWithRawPointer_ddb3_Lambda_831 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_ddb3_Lambda_831::local_to_fn_const_b6203(
+            &ToEachTheirOwnWithRawPointer_ddb3_Lambda_831 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    ConcurrentThread_StateWithRawPointer::with_setup(
+    ConcurrentThread::<StateWithRawPointer>::with_setup(
         thread,
-        ToEachTheirOwnWithRawPointer_ddb3_Lambda_836::to_fn(&ToEachTheirOwnWithRawPointer_ddb3_Lambda_836 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_ddb3_Lambda_836::local_to_fn_const_05e3e(
+            &ToEachTheirOwnWithRawPointer_ddb3_Lambda_836 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    SharedHeapTestStateWithRawPointerParked::with_execute(
+    SharedHeapTestBase::<StateWithRawPointer, true>::with_execute(
         test,
-        ToEachTheirOwnWithRawPointer_ddb3_Lambda_842::to_fn(&ToEachTheirOwnWithRawPointer_ddb3_Lambda_842 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_ddb3_Lambda_842::local_to_fn_const_c5434(
+            &ToEachTheirOwnWithRawPointer_ddb3_Lambda_842 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    ConcurrentThread_StateWithRawPointer::with_execute(
+    ConcurrentThread::<StateWithRawPointer>::with_execute(
         thread,
-        ToEachTheirOwnWithRawPointer_ddb3_Lambda_845::to_fn(&ToEachTheirOwnWithRawPointer_ddb3_Lambda_845 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_ddb3_Lambda_845::local_to_fn_const_fe670(
+            &ToEachTheirOwnWithRawPointer_ddb3_Lambda_845 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    SharedHeapTestStateWithRawPointerParked::with_complete(
+    SharedHeapTestBase::<StateWithRawPointer, true>::with_complete(
         test,
-        ToEachTheirOwnWithRawPointer_ddb3_Lambda_847::to_fn(&ToEachTheirOwnWithRawPointer_ddb3_Lambda_847 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_ddb3_Lambda_847::local_to_fn_const_32e85(
+            &ToEachTheirOwnWithRawPointer_ddb3_Lambda_847 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    ConcurrentThread_StateWithRawPointer::with_complete(
+    ConcurrentThread::<StateWithRawPointer>::with_complete(
         thread,
-        ToEachTheirOwnWithRawPointer_ddb3_Lambda_853::to_fn(&ToEachTheirOwnWithRawPointer_ddb3_Lambda_853 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_ddb3_Lambda_853::local_to_fn_const_71b04(
+            &ToEachTheirOwnWithRawPointer_ddb3_Lambda_853 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    SharedHeapTestStateWithRawPointerParked::with_teardown(
+    SharedHeapTestBase::<StateWithRawPointer, true>::with_teardown(
         test,
-        ToEachTheirOwnWithRawPointer_ddb3_Lambda_861::to_fn(&ToEachTheirOwnWithRawPointer_ddb3_Lambda_861 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_ddb3_Lambda_861::local_to_fn_const_b4f24(
+            &ToEachTheirOwnWithRawPointer_ddb3_Lambda_861 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
     // Perform the test.
-    SharedHeapTestStateWithRawPointerParked::Interact(test);
+    SharedHeapTestBase::<StateWithRawPointer, true>::local_Interact_5d8a5(test);
 }
 
-pub unsafe fn ToEachTheirOwnWithRawPointer_4528(test: *mut SharedHeapTestStateWithRawPointerParked) {
+pub unsafe fn ToEachTheirOwnWithRawPointer_4528(test: *mut SharedHeapTestBase<StateWithRawPointer, true>) {
     if !(*v8_flags.p()).conservative_stack_scanning.to_bool() {
         return;
     }
-    let thread = SharedHeapTestStateWithRawPointerParked::thread(test);
+    let thread = SharedHeapTestBase::<StateWithRawPointer, true>::thread(test);
     // Install all the callbacks.
-    SharedHeapTestStateWithRawPointerParked::with_setup(
+    SharedHeapTestBase::<StateWithRawPointer, true>::with_setup(
         test,
-        ToEachTheirOwnWithRawPointer_4528_Lambda_831::to_fn(&ToEachTheirOwnWithRawPointer_4528_Lambda_831 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_4528_Lambda_831::local_to_fn_const_fcae6(
+            &ToEachTheirOwnWithRawPointer_4528_Lambda_831 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    ConcurrentThread_StateWithRawPointer::with_setup(
+    ConcurrentThread::<StateWithRawPointer>::with_setup(
         thread,
-        ToEachTheirOwnWithRawPointer_4528_Lambda_836::to_fn(&ToEachTheirOwnWithRawPointer_4528_Lambda_836 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_4528_Lambda_836::local_to_fn_const_dbca7(
+            &ToEachTheirOwnWithRawPointer_4528_Lambda_836 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    SharedHeapTestStateWithRawPointerParked::with_execute(
+    SharedHeapTestBase::<StateWithRawPointer, true>::with_execute(
         test,
-        ToEachTheirOwnWithRawPointer_4528_Lambda_842::to_fn(&ToEachTheirOwnWithRawPointer_4528_Lambda_842 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_4528_Lambda_842::local_to_fn_const_38d13(
+            &ToEachTheirOwnWithRawPointer_4528_Lambda_842 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    ConcurrentThread_StateWithRawPointer::with_execute(
+    ConcurrentThread::<StateWithRawPointer>::with_execute(
         thread,
-        ToEachTheirOwnWithRawPointer_4528_Lambda_845::to_fn(&ToEachTheirOwnWithRawPointer_4528_Lambda_845 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_4528_Lambda_845::local_to_fn_const_7ec3f(
+            &ToEachTheirOwnWithRawPointer_4528_Lambda_845 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    SharedHeapTestStateWithRawPointerParked::with_complete(
+    SharedHeapTestBase::<StateWithRawPointer, true>::with_complete(
         test,
-        ToEachTheirOwnWithRawPointer_4528_Lambda_847::to_fn(&ToEachTheirOwnWithRawPointer_4528_Lambda_847 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_4528_Lambda_847::local_to_fn_const_502a7(
+            &ToEachTheirOwnWithRawPointer_4528_Lambda_847 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    ConcurrentThread_StateWithRawPointer::with_complete(
+    ConcurrentThread::<StateWithRawPointer>::with_complete(
         thread,
-        ToEachTheirOwnWithRawPointer_4528_Lambda_853::to_fn(&ToEachTheirOwnWithRawPointer_4528_Lambda_853 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_4528_Lambda_853::local_to_fn_const_efdb0(
+            &ToEachTheirOwnWithRawPointer_4528_Lambda_853 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    SharedHeapTestStateWithRawPointerParked::with_teardown(
+    SharedHeapTestBase::<StateWithRawPointer, true>::with_teardown(
         test,
-        ToEachTheirOwnWithRawPointer_4528_Lambda_861::to_fn(&ToEachTheirOwnWithRawPointer_4528_Lambda_861 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_4528_Lambda_861::local_to_fn_const_a0259(
+            &ToEachTheirOwnWithRawPointer_4528_Lambda_861 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
     // Perform the test.
-    SharedHeapTestStateWithRawPointerParked::Interact(test);
+    SharedHeapTestBase::<StateWithRawPointer, true>::local_Interact_5d8a5(test);
 }
 
-pub unsafe fn ToEachTheirOwnWithRawPointer_8a0d(test: *mut SharedHeapTestStateWithRawPointerParked) {
+pub unsafe fn ToEachTheirOwnWithRawPointer_8a0d(test: *mut SharedHeapTestBase<StateWithRawPointer, true>) {
     if !(*v8_flags.p()).conservative_stack_scanning.to_bool() {
         return;
     }
-    let thread = SharedHeapTestStateWithRawPointerParked::thread(test);
+    let thread = SharedHeapTestBase::<StateWithRawPointer, true>::thread(test);
     // Install all the callbacks.
-    SharedHeapTestStateWithRawPointerParked::with_setup(
+    SharedHeapTestBase::<StateWithRawPointer, true>::with_setup(
         test,
-        ToEachTheirOwnWithRawPointer_8a0d_Lambda_831::to_fn(&ToEachTheirOwnWithRawPointer_8a0d_Lambda_831 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_8a0d_Lambda_831::local_to_fn_const_3d0ea(
+            &ToEachTheirOwnWithRawPointer_8a0d_Lambda_831 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    ConcurrentThread_StateWithRawPointer::with_setup(
+    ConcurrentThread::<StateWithRawPointer>::with_setup(
         thread,
-        ToEachTheirOwnWithRawPointer_8a0d_Lambda_836::to_fn(&ToEachTheirOwnWithRawPointer_8a0d_Lambda_836 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_8a0d_Lambda_836::local_to_fn_const_b061a(
+            &ToEachTheirOwnWithRawPointer_8a0d_Lambda_836 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    SharedHeapTestStateWithRawPointerParked::with_execute(
+    SharedHeapTestBase::<StateWithRawPointer, true>::with_execute(
         test,
-        ToEachTheirOwnWithRawPointer_8a0d_Lambda_842::to_fn(&ToEachTheirOwnWithRawPointer_8a0d_Lambda_842 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_8a0d_Lambda_842::local_to_fn_const_bf7d9(
+            &ToEachTheirOwnWithRawPointer_8a0d_Lambda_842 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    ConcurrentThread_StateWithRawPointer::with_execute(
+    ConcurrentThread::<StateWithRawPointer>::with_execute(
         thread,
-        ToEachTheirOwnWithRawPointer_8a0d_Lambda_845::to_fn(&ToEachTheirOwnWithRawPointer_8a0d_Lambda_845 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_8a0d_Lambda_845::local_to_fn_const_ce3d1(
+            &ToEachTheirOwnWithRawPointer_8a0d_Lambda_845 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    SharedHeapTestStateWithRawPointerParked::with_complete(
+    SharedHeapTestBase::<StateWithRawPointer, true>::with_complete(
         test,
-        ToEachTheirOwnWithRawPointer_8a0d_Lambda_847::to_fn(&ToEachTheirOwnWithRawPointer_8a0d_Lambda_847 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_8a0d_Lambda_847::local_to_fn_const_90340(
+            &ToEachTheirOwnWithRawPointer_8a0d_Lambda_847 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    ConcurrentThread_StateWithRawPointer::with_complete(
+    ConcurrentThread::<StateWithRawPointer>::with_complete(
         thread,
-        ToEachTheirOwnWithRawPointer_8a0d_Lambda_853::to_fn(&ToEachTheirOwnWithRawPointer_8a0d_Lambda_853 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_8a0d_Lambda_853::local_to_fn_const_91683(
+            &ToEachTheirOwnWithRawPointer_8a0d_Lambda_853 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    SharedHeapTestStateWithRawPointerParked::with_teardown(
+    SharedHeapTestBase::<StateWithRawPointer, true>::with_teardown(
         test,
-        ToEachTheirOwnWithRawPointer_8a0d_Lambda_861::to_fn(&ToEachTheirOwnWithRawPointer_8a0d_Lambda_861 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_8a0d_Lambda_861::local_to_fn_const_f2663(
+            &ToEachTheirOwnWithRawPointer_8a0d_Lambda_861 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
     // Perform the test.
-    SharedHeapTestStateWithRawPointerParked::Interact(test);
+    SharedHeapTestBase::<StateWithRawPointer, true>::local_Interact_5d8a5(test);
 }
 
-pub unsafe fn ToEachTheirOwnWithRawPointer_1487(test: *mut SharedHeapTestStateWithRawPointerParked) {
+pub unsafe fn ToEachTheirOwnWithRawPointer_1487(test: *mut SharedHeapTestBase<StateWithRawPointer, true>) {
     if !(*v8_flags.p()).conservative_stack_scanning.to_bool() {
         return;
     }
-    let thread = SharedHeapTestStateWithRawPointerParked::thread(test);
+    let thread = SharedHeapTestBase::<StateWithRawPointer, true>::thread(test);
     // Install all the callbacks.
-    SharedHeapTestStateWithRawPointerParked::with_setup(
+    SharedHeapTestBase::<StateWithRawPointer, true>::with_setup(
         test,
-        ToEachTheirOwnWithRawPointer_1487_Lambda_831::to_fn(&ToEachTheirOwnWithRawPointer_1487_Lambda_831 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_1487_Lambda_831::local_to_fn_const_cfa8c(
+            &ToEachTheirOwnWithRawPointer_1487_Lambda_831 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    ConcurrentThread_StateWithRawPointer::with_setup(
+    ConcurrentThread::<StateWithRawPointer>::with_setup(
         thread,
-        ToEachTheirOwnWithRawPointer_1487_Lambda_836::to_fn(&ToEachTheirOwnWithRawPointer_1487_Lambda_836 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_1487_Lambda_836::local_to_fn_const_15f46(
+            &ToEachTheirOwnWithRawPointer_1487_Lambda_836 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    SharedHeapTestStateWithRawPointerParked::with_execute(
+    SharedHeapTestBase::<StateWithRawPointer, true>::with_execute(
         test,
-        ToEachTheirOwnWithRawPointer_1487_Lambda_842::to_fn(&ToEachTheirOwnWithRawPointer_1487_Lambda_842 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_1487_Lambda_842::local_to_fn_const_ef282(
+            &ToEachTheirOwnWithRawPointer_1487_Lambda_842 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    ConcurrentThread_StateWithRawPointer::with_execute(
+    ConcurrentThread::<StateWithRawPointer>::with_execute(
         thread,
-        ToEachTheirOwnWithRawPointer_1487_Lambda_845::to_fn(&ToEachTheirOwnWithRawPointer_1487_Lambda_845 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_1487_Lambda_845::local_to_fn_const_5a513(
+            &ToEachTheirOwnWithRawPointer_1487_Lambda_845 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    SharedHeapTestStateWithRawPointerParked::with_complete(
+    SharedHeapTestBase::<StateWithRawPointer, true>::with_complete(
         test,
-        ToEachTheirOwnWithRawPointer_1487_Lambda_847::to_fn(&ToEachTheirOwnWithRawPointer_1487_Lambda_847 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_1487_Lambda_847::local_to_fn_const_7591b(
+            &ToEachTheirOwnWithRawPointer_1487_Lambda_847 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    ConcurrentThread_StateWithRawPointer::with_complete(
+    ConcurrentThread::<StateWithRawPointer>::with_complete(
         thread,
-        ToEachTheirOwnWithRawPointer_1487_Lambda_853::to_fn(&ToEachTheirOwnWithRawPointer_1487_Lambda_853 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_1487_Lambda_853::local_to_fn_const_f687e(
+            &ToEachTheirOwnWithRawPointer_1487_Lambda_853 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
-    SharedHeapTestStateWithRawPointerParked::with_teardown(
+    SharedHeapTestBase::<StateWithRawPointer, true>::with_teardown(
         test,
-        ToEachTheirOwnWithRawPointer_1487_Lambda_861::to_fn(&ToEachTheirOwnWithRawPointer_1487_Lambda_861 {
-            _empty: 0,
-        }),
+        ToEachTheirOwnWithRawPointer_1487_Lambda_861::local_to_fn_const_2933c(
+            &ToEachTheirOwnWithRawPointer_1487_Lambda_861 { _empty: 0, _of: std::marker::PhantomData },
+        ),
     );
     // Perform the test.
-    SharedHeapTestStateWithRawPointerParked::Interact(test);
+    SharedHeapTestBase::<StateWithRawPointer, true>::local_Interact_5d8a5(test);
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_8a0d_Lambda_831 {
+pub struct ToEachTheirOwnWithRawPointer_Lambda_831<TestType, const allocation: u8, const space: u32> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<TestType>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_6187_Lambda_831 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_8a0d_Lambda_831 =
+    ToEachTheirOwnWithRawPointer_Lambda_831<SharedHeapTestBase<StateWithRawPointer, true>, 0, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_0279_Lambda_831 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_6187_Lambda_831 =
+    ToEachTheirOwnWithRawPointer_Lambda_831<SharedHeapTestBase<StateWithRawPointer, false>, 5, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_ddb3_Lambda_831 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_0279_Lambda_831 =
+    ToEachTheirOwnWithRawPointer_Lambda_831<SharedHeapTestBase<StateWithRawPointer, false>, 1, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_e081_Lambda_831 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_ddb3_Lambda_831 =
+    ToEachTheirOwnWithRawPointer_Lambda_831<SharedHeapTestBase<StateWithRawPointer, true>, 5, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_b2ed_Lambda_831 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_e081_Lambda_831 =
+    ToEachTheirOwnWithRawPointer_Lambda_831<SharedHeapTestBase<StateWithRawPointer, false>, 0, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_4528_Lambda_831 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_b2ed_Lambda_831 =
+    ToEachTheirOwnWithRawPointer_Lambda_831<SharedHeapTestBase<StateWithRawPointer, false>, 1, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_1df1_Lambda_831 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_4528_Lambda_831 =
+    ToEachTheirOwnWithRawPointer_Lambda_831<SharedHeapTestBase<StateWithRawPointer, true>, 5, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_1487_Lambda_831 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_1df1_Lambda_831 =
+    ToEachTheirOwnWithRawPointer_Lambda_831<SharedHeapTestBase<StateWithRawPointer, false>, 0, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_7745_Lambda_831 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_1487_Lambda_831 =
+    ToEachTheirOwnWithRawPointer_Lambda_831<SharedHeapTestBase<StateWithRawPointer, true>, 0, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_2ba7_Lambda_831 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_7745_Lambda_831 =
+    ToEachTheirOwnWithRawPointer_Lambda_831<SharedHeapTestBase<StateWithRawPointer, false>, 5, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_9e55_Lambda_831 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_2ba7_Lambda_831 =
+    ToEachTheirOwnWithRawPointer_Lambda_831<SharedHeapTestBase<StateWithRawPointer, true>, 1, 2>;
+
+pub type ToEachTheirOwnWithRawPointer_9e55_Lambda_831 =
+    ToEachTheirOwnWithRawPointer_Lambda_831<SharedHeapTestBase<StateWithRawPointer, true>, 1, 1>;
 
 impl ToEachTheirOwnWithRawPointer_b2ed_Lambda_831 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithRawPointerUnparked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithRawPointerUnparked_ptr_4212c(
+        test: *mut SharedHeapTestBase<StateWithRawPointer, false>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_a7792(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithRawPointer, false>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithRawPointerUnparked_ptr_4212c)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_1df1_Lambda_831 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithRawPointerUnparked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithRawPointerUnparked_ptr_77aec(
+        test: *mut SharedHeapTestBase<StateWithRawPointer, false>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_b43e3(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithRawPointer, false>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithRawPointerUnparked_ptr_77aec)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_0279_Lambda_831 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithRawPointerUnparked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithRawPointerUnparked_ptr_609da(
+        test: *mut SharedHeapTestBase<StateWithRawPointer, false>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_be7b3(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithRawPointer, false>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithRawPointerUnparked_ptr_609da)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_e081_Lambda_831 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithRawPointerUnparked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithRawPointerUnparked_ptr_34260(
+        test: *mut SharedHeapTestBase<StateWithRawPointer, false>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_5a95a(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithRawPointer, false>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithRawPointerUnparked_ptr_34260)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_6187_Lambda_831 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithRawPointerUnparked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithRawPointerUnparked_ptr_7a5a7(
+        test: *mut SharedHeapTestBase<StateWithRawPointer, false>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
     }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_d1a65(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithRawPointer, false>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithRawPointerUnparked_ptr_7a5a7)
+    }
 }
 
 impl ToEachTheirOwnWithRawPointer_7745_Lambda_831 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithRawPointerUnparked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithRawPointerUnparked_ptr_019e9(
+        test: *mut SharedHeapTestBase<StateWithRawPointer, false>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
     }
-}
 
-impl ToEachTheirOwnWithRawPointer_6187_Lambda_831 {
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerUnparked)> {
-        Some(Self::__invoke)
+    pub unsafe fn local_to_fn_const_563a1(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithRawPointer, false>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithRawPointerUnparked_ptr_019e9)
     }
 }
 
-impl ToEachTheirOwnWithRawPointer_0279_Lambda_831 {
+impl<const N: bool, const allocation: u8, const space: u32>
+    ToEachTheirOwnWithRawPointer_Lambda_831<SharedHeapTestBase<StateWithRawPointer, N>, allocation, space>
+{
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerUnparked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_e081_Lambda_831 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerUnparked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_b2ed_Lambda_831 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerUnparked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_1df1_Lambda_831 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerUnparked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_7745_Lambda_831 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerUnparked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_6187_Lambda_831 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithRawPointerUnparked) {
-        AllocateWithRawPointer_5_2_10(
-            WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0),
-            SharedHeapTestStateWithRawPointerUnparked::state(test),
-        );
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_0279_Lambda_831 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithRawPointerUnparked) {
-        AllocateWithRawPointer_1_1_10(
-            WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0),
-            SharedHeapTestStateWithRawPointerUnparked::state(test),
-        );
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_e081_Lambda_831 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithRawPointerUnparked) {
-        AllocateWithRawPointer_0_1_10(
-            WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0),
-            SharedHeapTestStateWithRawPointerUnparked::state(test),
-        );
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_b2ed_Lambda_831 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithRawPointerUnparked) {
-        AllocateWithRawPointer_1_2_10(
-            WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0),
-            SharedHeapTestStateWithRawPointerUnparked::state(test),
-        );
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_1df1_Lambda_831 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithRawPointerUnparked) {
-        AllocateWithRawPointer_0_2_10(
-            WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0),
-            SharedHeapTestStateWithRawPointerUnparked::state(test),
-        );
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_7745_Lambda_831 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithRawPointerUnparked) {
-        AllocateWithRawPointer_5_1_10(
-            WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0),
-            SharedHeapTestStateWithRawPointerUnparked::state(test),
+    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestBase<StateWithRawPointer, N>) {
+        AllocateWithRawPointer::<10, allocation>(
+            WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
+                test as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
+            ),
+            SharedHeapTestBase::<StateWithRawPointer, N>::state(test),
         );
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_ddb3_Lambda_831 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithRawPointerParked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithRawPointerParked_ptr_fb90d(
+        test: *mut SharedHeapTestBase<StateWithRawPointer, true>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_b6203(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithRawPointer, true>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithRawPointerParked_ptr_fb90d)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_9e55_Lambda_831 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithRawPointerParked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithRawPointerParked_ptr_39f38(
+        test: *mut SharedHeapTestBase<StateWithRawPointer, true>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_9f30a(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithRawPointer, true>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithRawPointerParked_ptr_39f38)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_2ba7_Lambda_831 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithRawPointerParked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithRawPointerParked_ptr_73c30(
+        test: *mut SharedHeapTestBase<StateWithRawPointer, true>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_d7e02(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithRawPointer, true>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithRawPointerParked_ptr_73c30)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_8a0d_Lambda_831 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithRawPointerParked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithRawPointerParked_ptr_221fd(
+        test: *mut SharedHeapTestBase<StateWithRawPointer, true>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_3d0ea(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithRawPointer, true>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithRawPointerParked_ptr_221fd)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_4528_Lambda_831 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithRawPointerParked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithRawPointerParked_ptr_fd9e8(
+        test: *mut SharedHeapTestBase<StateWithRawPointer, true>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
     }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_fcae6(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithRawPointer, true>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithRawPointerParked_ptr_fd9e8)
+    }
 }
 
 impl ToEachTheirOwnWithRawPointer_1487_Lambda_831 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithRawPointerParked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithRawPointerParked_ptr_51edc(
+        test: *mut SharedHeapTestBase<StateWithRawPointer, true>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
     }
-}
 
-impl ToEachTheirOwnWithRawPointer_8a0d_Lambda_831 {
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerParked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_ddb3_Lambda_831 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerParked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_4528_Lambda_831 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerParked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_1487_Lambda_831 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerParked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_2ba7_Lambda_831 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerParked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_9e55_Lambda_831 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerParked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_8a0d_Lambda_831 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithRawPointerParked) {
-        AllocateWithRawPointer_0_1_10(
-            WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0),
-            SharedHeapTestStateWithRawPointerParked::state(test),
-        );
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_ddb3_Lambda_831 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithRawPointerParked) {
-        AllocateWithRawPointer_5_1_10(
-            WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0),
-            SharedHeapTestStateWithRawPointerParked::state(test),
-        );
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_4528_Lambda_831 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithRawPointerParked) {
-        AllocateWithRawPointer_5_2_10(
-            WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0),
-            SharedHeapTestStateWithRawPointerParked::state(test),
-        );
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_1487_Lambda_831 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithRawPointerParked) {
-        AllocateWithRawPointer_0_2_10(
-            WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0),
-            SharedHeapTestStateWithRawPointerParked::state(test),
-        );
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_2ba7_Lambda_831 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithRawPointerParked) {
-        AllocateWithRawPointer_1_2_10(
-            WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0),
-            SharedHeapTestStateWithRawPointerParked::state(test),
-        );
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_9e55_Lambda_831 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithRawPointerParked) {
-        AllocateWithRawPointer_1_1_10(
-            WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0),
-            SharedHeapTestStateWithRawPointerParked::state(test),
-        );
+    pub unsafe fn local_to_fn_const_cfa8c(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithRawPointer, true>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithRawPointerParked_ptr_51edc)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_8a0d_Lambda_836 {
+pub struct ToEachTheirOwnWithRawPointer_Lambda_836<TestType, const allocation: u8, const space: u32> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<TestType>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_6187_Lambda_836 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_8a0d_Lambda_836 =
+    ToEachTheirOwnWithRawPointer_Lambda_836<SharedHeapTestBase<StateWithRawPointer, true>, 0, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_1df1_Lambda_836 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_6187_Lambda_836 =
+    ToEachTheirOwnWithRawPointer_Lambda_836<SharedHeapTestBase<StateWithRawPointer, false>, 5, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_ddb3_Lambda_836 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_1df1_Lambda_836 =
+    ToEachTheirOwnWithRawPointer_Lambda_836<SharedHeapTestBase<StateWithRawPointer, false>, 0, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_b2ed_Lambda_836 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_ddb3_Lambda_836 =
+    ToEachTheirOwnWithRawPointer_Lambda_836<SharedHeapTestBase<StateWithRawPointer, true>, 5, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_4528_Lambda_836 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_b2ed_Lambda_836 =
+    ToEachTheirOwnWithRawPointer_Lambda_836<SharedHeapTestBase<StateWithRawPointer, false>, 1, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_0279_Lambda_836 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_4528_Lambda_836 =
+    ToEachTheirOwnWithRawPointer_Lambda_836<SharedHeapTestBase<StateWithRawPointer, true>, 5, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_e081_Lambda_836 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_0279_Lambda_836 =
+    ToEachTheirOwnWithRawPointer_Lambda_836<SharedHeapTestBase<StateWithRawPointer, false>, 1, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_9e55_Lambda_836 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_e081_Lambda_836 =
+    ToEachTheirOwnWithRawPointer_Lambda_836<SharedHeapTestBase<StateWithRawPointer, false>, 0, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_2ba7_Lambda_836 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_9e55_Lambda_836 =
+    ToEachTheirOwnWithRawPointer_Lambda_836<SharedHeapTestBase<StateWithRawPointer, true>, 1, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_7745_Lambda_836 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_2ba7_Lambda_836 =
+    ToEachTheirOwnWithRawPointer_Lambda_836<SharedHeapTestBase<StateWithRawPointer, true>, 1, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_1487_Lambda_836 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_7745_Lambda_836 =
+    ToEachTheirOwnWithRawPointer_Lambda_836<SharedHeapTestBase<StateWithRawPointer, false>, 5, 1>;
+
+pub type ToEachTheirOwnWithRawPointer_1487_Lambda_836 =
+    ToEachTheirOwnWithRawPointer_Lambda_836<SharedHeapTestBase<StateWithRawPointer, true>, 0, 2>;
 
 impl ToEachTheirOwnWithRawPointer_0279_Lambda_836 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithRawPointer) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithRawPointer_ptr_2b4d1(
+        thread: *mut ConcurrentThread<StateWithRawPointer>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_670fd(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithRawPointer>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithRawPointer_ptr_2b4d1)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_1df1_Lambda_836 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithRawPointer) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithRawPointer_ptr_04263(
+        thread: *mut ConcurrentThread<StateWithRawPointer>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_ba4f0(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithRawPointer>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithRawPointer_ptr_04263)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_7745_Lambda_836 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithRawPointer) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithRawPointer_ptr_9062e(
+        thread: *mut ConcurrentThread<StateWithRawPointer>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_66459(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithRawPointer>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithRawPointer_ptr_9062e)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_e081_Lambda_836 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithRawPointer) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithRawPointer_ptr_1d6f4(
+        thread: *mut ConcurrentThread<StateWithRawPointer>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_1dcc9(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithRawPointer>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithRawPointer_ptr_1d6f4)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_6187_Lambda_836 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithRawPointer) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithRawPointer_ptr_dca6c(
+        thread: *mut ConcurrentThread<StateWithRawPointer>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
     }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_36871(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithRawPointer>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithRawPointer_ptr_dca6c)
+    }
 }
 
 impl ToEachTheirOwnWithRawPointer_b2ed_Lambda_836 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithRawPointer) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithRawPointer_ptr_e3fb7(
+        thread: *mut ConcurrentThread<StateWithRawPointer>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
     }
-}
 
-impl ToEachTheirOwnWithRawPointer_6187_Lambda_836 {
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithRawPointer)> {
-        Some(Self::__invoke)
+    pub unsafe fn local_to_fn_const_52b8f(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithRawPointer>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithRawPointer_ptr_e3fb7)
     }
 }
 
-impl ToEachTheirOwnWithRawPointer_1df1_Lambda_836 {
+impl<const N: bool, const allocation: u8, const space: u32>
+    ToEachTheirOwnWithRawPointer_Lambda_836<SharedHeapTestBase<StateWithRawPointer, N>, allocation, space>
+{
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithRawPointer)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_b2ed_Lambda_836 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithRawPointer)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_0279_Lambda_836 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithRawPointer)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_e081_Lambda_836 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithRawPointer)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_7745_Lambda_836 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithRawPointer)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_6187_Lambda_836 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithRawPointer) {
-        AllocateWithRawPointer_5_2_20(
-            ConcurrentThread_StateWithRawPointer::i_client_isolate(thread),
-            ConcurrentThread_StateWithRawPointer::state(thread),
-        );
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_1df1_Lambda_836 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithRawPointer) {
-        AllocateWithRawPointer_0_2_20(
-            ConcurrentThread_StateWithRawPointer::i_client_isolate(thread),
-            ConcurrentThread_StateWithRawPointer::state(thread),
-        );
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_b2ed_Lambda_836 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithRawPointer) {
-        AllocateWithRawPointer_1_2_20(
-            ConcurrentThread_StateWithRawPointer::i_client_isolate(thread),
-            ConcurrentThread_StateWithRawPointer::state(thread),
-        );
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_0279_Lambda_836 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithRawPointer) {
-        AllocateWithRawPointer_1_1_20(
-            ConcurrentThread_StateWithRawPointer::i_client_isolate(thread),
-            ConcurrentThread_StateWithRawPointer::state(thread),
-        );
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_e081_Lambda_836 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithRawPointer) {
-        AllocateWithRawPointer_0_1_20(
-            ConcurrentThread_StateWithRawPointer::i_client_isolate(thread),
-            ConcurrentThread_StateWithRawPointer::state(thread),
-        );
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_7745_Lambda_836 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithRawPointer) {
-        AllocateWithRawPointer_5_1_20(
-            ConcurrentThread_StateWithRawPointer::i_client_isolate(thread),
-            ConcurrentThread_StateWithRawPointer::state(thread),
+    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread<StateWithRawPointer>) {
+        AllocateWithRawPointer::<20, allocation>(
+            ConcurrentThread::<StateWithRawPointer>::i_client_isolate(thread),
+            ConcurrentThread::<StateWithRawPointer>::state(thread),
         );
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_9e55_Lambda_836 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithRawPointer) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithRawPointer_ptr_5e8f3(
+        thread: *mut ConcurrentThread<StateWithRawPointer>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_bcd27(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithRawPointer>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithRawPointer_ptr_5e8f3)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_1487_Lambda_836 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithRawPointer) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithRawPointer_ptr_1ae40(
+        thread: *mut ConcurrentThread<StateWithRawPointer>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_15f46(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithRawPointer>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithRawPointer_ptr_1ae40)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_2ba7_Lambda_836 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithRawPointer) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithRawPointer_ptr_0466b(
+        thread: *mut ConcurrentThread<StateWithRawPointer>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_22ad7(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithRawPointer>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithRawPointer_ptr_0466b)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_ddb3_Lambda_836 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithRawPointer) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithRawPointer_ptr_c8be9(
+        thread: *mut ConcurrentThread<StateWithRawPointer>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_05e3e(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithRawPointer>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithRawPointer_ptr_c8be9)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_4528_Lambda_836 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithRawPointer) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithRawPointer_ptr_6ab78(
+        thread: *mut ConcurrentThread<StateWithRawPointer>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_dbca7(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithRawPointer>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithRawPointer_ptr_6ab78)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_8a0d_Lambda_836 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithRawPointer) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithRawPointer_ptr_76869(
+        thread: *mut ConcurrentThread<StateWithRawPointer>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
     }
 
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithRawPointer)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_ddb3_Lambda_836 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithRawPointer)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_4528_Lambda_836 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithRawPointer)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_9e55_Lambda_836 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithRawPointer)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_2ba7_Lambda_836 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithRawPointer)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_1487_Lambda_836 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithRawPointer)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_8a0d_Lambda_836 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithRawPointer) {
-        AllocateWithRawPointer_0_1_20(
-            ConcurrentThread_StateWithRawPointer::i_client_isolate(thread),
-            ConcurrentThread_StateWithRawPointer::state(thread),
-        );
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_ddb3_Lambda_836 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithRawPointer) {
-        AllocateWithRawPointer_5_1_20(
-            ConcurrentThread_StateWithRawPointer::i_client_isolate(thread),
-            ConcurrentThread_StateWithRawPointer::state(thread),
-        );
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_4528_Lambda_836 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithRawPointer) {
-        AllocateWithRawPointer_5_2_20(
-            ConcurrentThread_StateWithRawPointer::i_client_isolate(thread),
-            ConcurrentThread_StateWithRawPointer::state(thread),
-        );
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_9e55_Lambda_836 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithRawPointer) {
-        AllocateWithRawPointer_1_1_20(
-            ConcurrentThread_StateWithRawPointer::i_client_isolate(thread),
-            ConcurrentThread_StateWithRawPointer::state(thread),
-        );
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_2ba7_Lambda_836 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithRawPointer) {
-        AllocateWithRawPointer_1_2_20(
-            ConcurrentThread_StateWithRawPointer::i_client_isolate(thread),
-            ConcurrentThread_StateWithRawPointer::state(thread),
-        );
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_1487_Lambda_836 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithRawPointer) {
-        AllocateWithRawPointer_0_2_20(
-            ConcurrentThread_StateWithRawPointer::i_client_isolate(thread),
-            ConcurrentThread_StateWithRawPointer::state(thread),
-        );
+    pub unsafe fn local_to_fn_const_b061a(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithRawPointer>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithRawPointer_ptr_76869)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_8a0d_Lambda_842 {
+pub struct ToEachTheirOwnWithRawPointer_Lambda_842<TestType, const allocation: u8, const space: u32> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<TestType>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_2ba7_Lambda_842 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_8a0d_Lambda_842 =
+    ToEachTheirOwnWithRawPointer_Lambda_842<SharedHeapTestBase<StateWithRawPointer, true>, 0, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_0279_Lambda_842 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_2ba7_Lambda_842 =
+    ToEachTheirOwnWithRawPointer_Lambda_842<SharedHeapTestBase<StateWithRawPointer, true>, 1, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_1487_Lambda_842 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_0279_Lambda_842 =
+    ToEachTheirOwnWithRawPointer_Lambda_842<SharedHeapTestBase<StateWithRawPointer, false>, 1, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_4528_Lambda_842 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_1487_Lambda_842 =
+    ToEachTheirOwnWithRawPointer_Lambda_842<SharedHeapTestBase<StateWithRawPointer, true>, 0, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_b2ed_Lambda_842 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_4528_Lambda_842 =
+    ToEachTheirOwnWithRawPointer_Lambda_842<SharedHeapTestBase<StateWithRawPointer, true>, 5, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_e081_Lambda_842 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_b2ed_Lambda_842 =
+    ToEachTheirOwnWithRawPointer_Lambda_842<SharedHeapTestBase<StateWithRawPointer, false>, 1, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_1df1_Lambda_842 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_e081_Lambda_842 =
+    ToEachTheirOwnWithRawPointer_Lambda_842<SharedHeapTestBase<StateWithRawPointer, false>, 0, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_9e55_Lambda_842 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_1df1_Lambda_842 =
+    ToEachTheirOwnWithRawPointer_Lambda_842<SharedHeapTestBase<StateWithRawPointer, false>, 0, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_ddb3_Lambda_842 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_9e55_Lambda_842 =
+    ToEachTheirOwnWithRawPointer_Lambda_842<SharedHeapTestBase<StateWithRawPointer, true>, 1, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_7745_Lambda_842 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_ddb3_Lambda_842 =
+    ToEachTheirOwnWithRawPointer_Lambda_842<SharedHeapTestBase<StateWithRawPointer, true>, 5, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_6187_Lambda_842 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_7745_Lambda_842 =
+    ToEachTheirOwnWithRawPointer_Lambda_842<SharedHeapTestBase<StateWithRawPointer, false>, 5, 1>;
+
+pub type ToEachTheirOwnWithRawPointer_6187_Lambda_842 =
+    ToEachTheirOwnWithRawPointer_Lambda_842<SharedHeapTestBase<StateWithRawPointer, false>, 5, 2>;
 
 impl ToEachTheirOwnWithRawPointer_b2ed_Lambda_842 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithRawPointerUnparked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithRawPointerUnparked_ptr_9310d(
+        test: *mut SharedHeapTestBase<StateWithRawPointer, false>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_f78be(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithRawPointer, false>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithRawPointerUnparked_ptr_9310d)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_e081_Lambda_842 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithRawPointerUnparked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithRawPointerUnparked_ptr_6fd77(
+        test: *mut SharedHeapTestBase<StateWithRawPointer, false>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_6146b(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithRawPointer, false>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithRawPointerUnparked_ptr_6fd77)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_7745_Lambda_842 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithRawPointerUnparked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithRawPointerUnparked_ptr_98778(
+        test: *mut SharedHeapTestBase<StateWithRawPointer, false>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_a1d30(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithRawPointer, false>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithRawPointerUnparked_ptr_98778)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_1df1_Lambda_842 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithRawPointerUnparked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithRawPointerUnparked_ptr_b2bcd(
+        test: *mut SharedHeapTestBase<StateWithRawPointer, false>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_6a422(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithRawPointer, false>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithRawPointerUnparked_ptr_b2bcd)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_6187_Lambda_842 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithRawPointerUnparked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithRawPointerUnparked_ptr_96dbc(
+        test: *mut SharedHeapTestBase<StateWithRawPointer, false>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_03970(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithRawPointer, false>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithRawPointerUnparked_ptr_96dbc)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_0279_Lambda_842 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithRawPointerUnparked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithRawPointerUnparked_ptr_084f1(
+        test: *mut SharedHeapTestBase<StateWithRawPointer, false>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
     }
 
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerUnparked)> {
-        Some(Self::__invoke)
+    pub unsafe fn local_to_fn_const_f64bc(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithRawPointer, false>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithRawPointerUnparked_ptr_084f1)
     }
 }
 
-impl ToEachTheirOwnWithRawPointer_b2ed_Lambda_842 {
+impl<const N: bool, const allocation: u8, const space: u32>
+    ToEachTheirOwnWithRawPointer_Lambda_842<SharedHeapTestBase<StateWithRawPointer, N>, allocation, space>
+{
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerUnparked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_e081_Lambda_842 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerUnparked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_1df1_Lambda_842 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerUnparked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_7745_Lambda_842 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerUnparked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_6187_Lambda_842 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerUnparked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_0279_Lambda_842 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithRawPointerUnparked) {
-        InvokeGC(1, WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0));
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_b2ed_Lambda_842 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithRawPointerUnparked) {
-        InvokeGC(2, WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0));
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_e081_Lambda_842 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithRawPointerUnparked) {
-        InvokeGC(1, WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0));
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_1df1_Lambda_842 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithRawPointerUnparked) {
-        InvokeGC(2, WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0));
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_7745_Lambda_842 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithRawPointerUnparked) {
-        InvokeGC(1, WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0));
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_6187_Lambda_842 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithRawPointerUnparked) {
-        InvokeGC(2, WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0));
+    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestBase<StateWithRawPointer, N>) {
+        InvokeGC(
+            space,
+            WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
+                test as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
+            ),
+        );
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_8a0d_Lambda_842 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithRawPointerParked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithRawPointerParked_ptr_b0ef1(
+        test: *mut SharedHeapTestBase<StateWithRawPointer, true>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_bf7d9(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithRawPointer, true>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithRawPointerParked_ptr_b0ef1)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_ddb3_Lambda_842 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithRawPointerParked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithRawPointerParked_ptr_bf832(
+        test: *mut SharedHeapTestBase<StateWithRawPointer, true>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_c5434(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithRawPointer, true>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithRawPointerParked_ptr_bf832)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_9e55_Lambda_842 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithRawPointerParked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithRawPointerParked_ptr_e5ed9(
+        test: *mut SharedHeapTestBase<StateWithRawPointer, true>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_fdf58(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithRawPointer, true>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithRawPointerParked_ptr_e5ed9)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_4528_Lambda_842 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithRawPointerParked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithRawPointerParked_ptr_2b661(
+        test: *mut SharedHeapTestBase<StateWithRawPointer, true>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_38d13(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithRawPointer, true>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithRawPointerParked_ptr_2b661)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_2ba7_Lambda_842 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithRawPointerParked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithRawPointerParked_ptr_311d3(
+        test: *mut SharedHeapTestBase<StateWithRawPointer, true>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_1701b(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithRawPointer, true>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithRawPointerParked_ptr_311d3)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_1487_Lambda_842 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithRawPointerParked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithRawPointerParked_ptr_b5846(
+        test: *mut SharedHeapTestBase<StateWithRawPointer, true>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
     }
-}
 
-impl ToEachTheirOwnWithRawPointer_8a0d_Lambda_842 {
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerParked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_2ba7_Lambda_842 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerParked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_1487_Lambda_842 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerParked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_4528_Lambda_842 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerParked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_9e55_Lambda_842 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerParked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_ddb3_Lambda_842 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerParked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_8a0d_Lambda_842 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithRawPointerParked) {
-        InvokeGC(1, WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0));
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_2ba7_Lambda_842 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithRawPointerParked) {
-        InvokeGC(2, WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0));
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_1487_Lambda_842 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithRawPointerParked) {
-        InvokeGC(2, WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0));
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_4528_Lambda_842 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithRawPointerParked) {
-        InvokeGC(2, WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0));
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_9e55_Lambda_842 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithRawPointerParked) {
-        InvokeGC(1, WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0));
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_ddb3_Lambda_842 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithRawPointerParked) {
-        InvokeGC(1, WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0));
+    pub unsafe fn local_to_fn_const_ef282(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithRawPointer, true>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithRawPointerParked_ptr_b5846)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_e081_Lambda_845 {
+pub struct ToEachTheirOwnWithRawPointer_Lambda_845<TestType, const allocation: u8, const space: u32> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<TestType>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_9e55_Lambda_845 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_e081_Lambda_845 =
+    ToEachTheirOwnWithRawPointer_Lambda_845<SharedHeapTestBase<StateWithRawPointer, false>, 0, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_b2ed_Lambda_845 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_9e55_Lambda_845 =
+    ToEachTheirOwnWithRawPointer_Lambda_845<SharedHeapTestBase<StateWithRawPointer, true>, 1, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_6187_Lambda_845 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_b2ed_Lambda_845 =
+    ToEachTheirOwnWithRawPointer_Lambda_845<SharedHeapTestBase<StateWithRawPointer, false>, 1, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_ddb3_Lambda_845 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_6187_Lambda_845 =
+    ToEachTheirOwnWithRawPointer_Lambda_845<SharedHeapTestBase<StateWithRawPointer, false>, 5, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_1487_Lambda_845 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_ddb3_Lambda_845 =
+    ToEachTheirOwnWithRawPointer_Lambda_845<SharedHeapTestBase<StateWithRawPointer, true>, 5, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_7745_Lambda_845 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_1487_Lambda_845 =
+    ToEachTheirOwnWithRawPointer_Lambda_845<SharedHeapTestBase<StateWithRawPointer, true>, 0, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_1df1_Lambda_845 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_7745_Lambda_845 =
+    ToEachTheirOwnWithRawPointer_Lambda_845<SharedHeapTestBase<StateWithRawPointer, false>, 5, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_8a0d_Lambda_845 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_1df1_Lambda_845 =
+    ToEachTheirOwnWithRawPointer_Lambda_845<SharedHeapTestBase<StateWithRawPointer, false>, 0, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_4528_Lambda_845 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_8a0d_Lambda_845 =
+    ToEachTheirOwnWithRawPointer_Lambda_845<SharedHeapTestBase<StateWithRawPointer, true>, 0, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_2ba7_Lambda_845 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_4528_Lambda_845 =
+    ToEachTheirOwnWithRawPointer_Lambda_845<SharedHeapTestBase<StateWithRawPointer, true>, 5, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_0279_Lambda_845 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_2ba7_Lambda_845 =
+    ToEachTheirOwnWithRawPointer_Lambda_845<SharedHeapTestBase<StateWithRawPointer, true>, 1, 2>;
+
+pub type ToEachTheirOwnWithRawPointer_0279_Lambda_845 =
+    ToEachTheirOwnWithRawPointer_Lambda_845<SharedHeapTestBase<StateWithRawPointer, false>, 1, 1>;
 
 impl ToEachTheirOwnWithRawPointer_6187_Lambda_845 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithRawPointer) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithRawPointer_ptr_efc1f(
+        thread: *mut ConcurrentThread<StateWithRawPointer>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_993bc(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithRawPointer>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithRawPointer_ptr_efc1f)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_e081_Lambda_845 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithRawPointer) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithRawPointer_ptr_96cbf(
+        thread: *mut ConcurrentThread<StateWithRawPointer>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_f9bfe(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithRawPointer>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithRawPointer_ptr_96cbf)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_1df1_Lambda_845 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithRawPointer) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithRawPointer_ptr_bde5d(
+        thread: *mut ConcurrentThread<StateWithRawPointer>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_9fa31(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithRawPointer>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithRawPointer_ptr_bde5d)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_0279_Lambda_845 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithRawPointer) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithRawPointer_ptr_6b86f(
+        thread: *mut ConcurrentThread<StateWithRawPointer>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_f71b0(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithRawPointer>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithRawPointer_ptr_6b86f)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_7745_Lambda_845 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithRawPointer) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithRawPointer_ptr_75281(
+        thread: *mut ConcurrentThread<StateWithRawPointer>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_32233(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithRawPointer>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithRawPointer_ptr_75281)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_b2ed_Lambda_845 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithRawPointer) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithRawPointer_ptr_1b28b(
+        thread: *mut ConcurrentThread<StateWithRawPointer>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
     }
-}
 
-impl ToEachTheirOwnWithRawPointer_e081_Lambda_845 {
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithRawPointer)> {
-        Some(Self::__invoke)
+    pub unsafe fn local_to_fn_const_e83f5(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithRawPointer>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithRawPointer_ptr_1b28b)
     }
 }
 
-impl ToEachTheirOwnWithRawPointer_b2ed_Lambda_845 {
+impl<const N: bool, const allocation: u8, const space: u32>
+    ToEachTheirOwnWithRawPointer_Lambda_845<SharedHeapTestBase<StateWithRawPointer, N>, allocation, space>
+{
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithRawPointer)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_6187_Lambda_845 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithRawPointer)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_7745_Lambda_845 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithRawPointer)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_1df1_Lambda_845 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithRawPointer)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_0279_Lambda_845 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithRawPointer)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_e081_Lambda_845 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithRawPointer) {
-        InvokeGC(1, ConcurrentThread_StateWithRawPointer::i_client_isolate(thread));
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_b2ed_Lambda_845 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithRawPointer) {
-        InvokeGC(2, ConcurrentThread_StateWithRawPointer::i_client_isolate(thread));
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_6187_Lambda_845 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithRawPointer) {
-        InvokeGC(2, ConcurrentThread_StateWithRawPointer::i_client_isolate(thread));
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_7745_Lambda_845 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithRawPointer) {
-        InvokeGC(1, ConcurrentThread_StateWithRawPointer::i_client_isolate(thread));
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_1df1_Lambda_845 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithRawPointer) {
-        InvokeGC(2, ConcurrentThread_StateWithRawPointer::i_client_isolate(thread));
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_0279_Lambda_845 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithRawPointer) {
-        InvokeGC(1, ConcurrentThread_StateWithRawPointer::i_client_isolate(thread));
+    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread<StateWithRawPointer>) {
+        InvokeGC(space, ConcurrentThread::<StateWithRawPointer>::i_client_isolate(thread));
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_8a0d_Lambda_845 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithRawPointer) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithRawPointer_ptr_2ccd2(
+        thread: *mut ConcurrentThread<StateWithRawPointer>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_ce3d1(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithRawPointer>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithRawPointer_ptr_2ccd2)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_ddb3_Lambda_845 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithRawPointer) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithRawPointer_ptr_87364(
+        thread: *mut ConcurrentThread<StateWithRawPointer>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_fe670(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithRawPointer>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithRawPointer_ptr_87364)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_4528_Lambda_845 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithRawPointer) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithRawPointer_ptr_340cb(
+        thread: *mut ConcurrentThread<StateWithRawPointer>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_7ec3f(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithRawPointer>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithRawPointer_ptr_340cb)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_2ba7_Lambda_845 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithRawPointer) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithRawPointer_ptr_719ab(
+        thread: *mut ConcurrentThread<StateWithRawPointer>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_3b7ed(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithRawPointer>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithRawPointer_ptr_719ab)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_9e55_Lambda_845 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithRawPointer) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithRawPointer_ptr_239de(
+        thread: *mut ConcurrentThread<StateWithRawPointer>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
     }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_f9c2d(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithRawPointer>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithRawPointer_ptr_239de)
+    }
 }
 
 impl ToEachTheirOwnWithRawPointer_1487_Lambda_845 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithRawPointer) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithRawPointer_ptr_85633(
+        thread: *mut ConcurrentThread<StateWithRawPointer>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
     }
-}
 
-impl ToEachTheirOwnWithRawPointer_9e55_Lambda_845 {
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithRawPointer)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_ddb3_Lambda_845 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithRawPointer)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_1487_Lambda_845 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithRawPointer)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_8a0d_Lambda_845 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithRawPointer)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_4528_Lambda_845 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithRawPointer)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_2ba7_Lambda_845 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithRawPointer)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_9e55_Lambda_845 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithRawPointer) {
-        InvokeGC(1, ConcurrentThread_StateWithRawPointer::i_client_isolate(thread));
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_ddb3_Lambda_845 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithRawPointer) {
-        InvokeGC(1, ConcurrentThread_StateWithRawPointer::i_client_isolate(thread));
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_1487_Lambda_845 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithRawPointer) {
-        InvokeGC(2, ConcurrentThread_StateWithRawPointer::i_client_isolate(thread));
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_8a0d_Lambda_845 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithRawPointer) {
-        InvokeGC(1, ConcurrentThread_StateWithRawPointer::i_client_isolate(thread));
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_4528_Lambda_845 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithRawPointer) {
-        InvokeGC(2, ConcurrentThread_StateWithRawPointer::i_client_isolate(thread));
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_2ba7_Lambda_845 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithRawPointer) {
-        InvokeGC(2, ConcurrentThread_StateWithRawPointer::i_client_isolate(thread));
+    pub unsafe fn local_to_fn_const_5a513(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithRawPointer>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithRawPointer_ptr_85633)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_2ba7_Lambda_847 {
+pub struct ToEachTheirOwnWithRawPointer_Lambda_847<TestType, const allocation: u8, const space: u32> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<TestType>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_1487_Lambda_847 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_2ba7_Lambda_847 =
+    ToEachTheirOwnWithRawPointer_Lambda_847<SharedHeapTestBase<StateWithRawPointer, true>, 1, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_ddb3_Lambda_847 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_1487_Lambda_847 =
+    ToEachTheirOwnWithRawPointer_Lambda_847<SharedHeapTestBase<StateWithRawPointer, true>, 0, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_9e55_Lambda_847 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_ddb3_Lambda_847 =
+    ToEachTheirOwnWithRawPointer_Lambda_847<SharedHeapTestBase<StateWithRawPointer, true>, 5, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_4528_Lambda_847 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_9e55_Lambda_847 =
+    ToEachTheirOwnWithRawPointer_Lambda_847<SharedHeapTestBase<StateWithRawPointer, true>, 1, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_e081_Lambda_847 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_4528_Lambda_847 =
+    ToEachTheirOwnWithRawPointer_Lambda_847<SharedHeapTestBase<StateWithRawPointer, true>, 5, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_1df1_Lambda_847 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_e081_Lambda_847 =
+    ToEachTheirOwnWithRawPointer_Lambda_847<SharedHeapTestBase<StateWithRawPointer, false>, 0, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_8a0d_Lambda_847 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_1df1_Lambda_847 =
+    ToEachTheirOwnWithRawPointer_Lambda_847<SharedHeapTestBase<StateWithRawPointer, false>, 0, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_0279_Lambda_847 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_8a0d_Lambda_847 =
+    ToEachTheirOwnWithRawPointer_Lambda_847<SharedHeapTestBase<StateWithRawPointer, true>, 0, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_6187_Lambda_847 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_0279_Lambda_847 =
+    ToEachTheirOwnWithRawPointer_Lambda_847<SharedHeapTestBase<StateWithRawPointer, false>, 1, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_b2ed_Lambda_847 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_6187_Lambda_847 =
+    ToEachTheirOwnWithRawPointer_Lambda_847<SharedHeapTestBase<StateWithRawPointer, false>, 5, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_7745_Lambda_847 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_b2ed_Lambda_847 =
+    ToEachTheirOwnWithRawPointer_Lambda_847<SharedHeapTestBase<StateWithRawPointer, false>, 1, 2>;
+
+pub type ToEachTheirOwnWithRawPointer_7745_Lambda_847 =
+    ToEachTheirOwnWithRawPointer_Lambda_847<SharedHeapTestBase<StateWithRawPointer, false>, 5, 1>;
 
 impl ToEachTheirOwnWithRawPointer_0279_Lambda_847 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithRawPointerUnparked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithRawPointerUnparked_ptr_0b1b9(
+        test: *mut SharedHeapTestBase<StateWithRawPointer, false>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_60bc2(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithRawPointer, false>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithRawPointerUnparked_ptr_0b1b9)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_1df1_Lambda_847 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithRawPointerUnparked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithRawPointerUnparked_ptr_94d7a(
+        test: *mut SharedHeapTestBase<StateWithRawPointer, false>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_4c2c8(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithRawPointer, false>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithRawPointerUnparked_ptr_94d7a)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_6187_Lambda_847 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithRawPointerUnparked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithRawPointerUnparked_ptr_4b2b9(
+        test: *mut SharedHeapTestBase<StateWithRawPointer, false>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_eb44a(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithRawPointer, false>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithRawPointerUnparked_ptr_4b2b9)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_e081_Lambda_847 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithRawPointerUnparked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithRawPointerUnparked_ptr_68549(
+        test: *mut SharedHeapTestBase<StateWithRawPointer, false>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_e7d76(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithRawPointer, false>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithRawPointerUnparked_ptr_68549)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_b2ed_Lambda_847 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithRawPointerUnparked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithRawPointerUnparked_ptr_f00c5(
+        test: *mut SharedHeapTestBase<StateWithRawPointer, false>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
     }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_1a24f(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithRawPointer, false>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithRawPointerUnparked_ptr_f00c5)
+    }
 }
 
 impl ToEachTheirOwnWithRawPointer_7745_Lambda_847 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithRawPointerUnparked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithRawPointerUnparked_ptr_74db4(
+        test: *mut SharedHeapTestBase<StateWithRawPointer, false>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
     }
-}
 
-impl ToEachTheirOwnWithRawPointer_e081_Lambda_847 {
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerUnparked)> {
-        Some(Self::__invoke)
+    pub unsafe fn local_to_fn_const_9605a(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithRawPointer, false>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithRawPointerUnparked_ptr_74db4)
     }
 }
 
-impl ToEachTheirOwnWithRawPointer_1df1_Lambda_847 {
+impl<const N: bool, const allocation: u8, const space: u32>
+    ToEachTheirOwnWithRawPointer_Lambda_847<SharedHeapTestBase<StateWithRawPointer, N>, allocation, space>
+{
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerUnparked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_0279_Lambda_847 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerUnparked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_6187_Lambda_847 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerUnparked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_b2ed_Lambda_847 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerUnparked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_7745_Lambda_847 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerUnparked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_e081_Lambda_847 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithRawPointerUnparked) {
+    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestBase<StateWithRawPointer, N>) {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
-                    (*SharedHeapTestStateWithRawPointerUnparked::state(test)).weak.base.base.IsEmpty(),
+                    (*SharedHeapTestBase::<StateWithRawPointer, N>::state(test)).weak.base.base.IsEmpty(),
                 ),
                 expected_result: false,
             };
@@ -11121,229 +8877,10 @@ impl ToEachTheirOwnWithRawPointer_e081_Lambda_847 {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                             __size_: 49,
-                        },
-                        850,
-                        string::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test->state()->weak.IsEmpty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_1df1_Lambda_847 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithRawPointerUnparked) {
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    (*SharedHeapTestStateWithRawPointerUnparked::state(test)).weak.base.base.IsEmpty(),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        string_view {
-                            __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            __size_: 49,
-                        },
-                        850,
-                        string::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test->state()->weak.IsEmpty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_0279_Lambda_847 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithRawPointerUnparked) {
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    (*SharedHeapTestStateWithRawPointerUnparked::state(test)).weak.base.base.IsEmpty(),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        string_view {
-                            __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            __size_: 49,
-                        },
-                        850,
-                        string::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test->state()->weak.IsEmpty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_6187_Lambda_847 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithRawPointerUnparked) {
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    (*SharedHeapTestStateWithRawPointerUnparked::state(test)).weak.base.base.IsEmpty(),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        string_view {
-                            __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            __size_: 49,
-                        },
-                        850,
-                        string::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test->state()->weak.IsEmpty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_b2ed_Lambda_847 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithRawPointerUnparked) {
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    (*SharedHeapTestStateWithRawPointerUnparked::state(test)).weak.base.base.IsEmpty(),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        string_view {
-                            __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            __size_: 49,
-                        },
-                        850,
-                        string::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test->state()->weak.IsEmpty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_7745_Lambda_847 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithRawPointerUnparked) {
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    (*SharedHeapTestStateWithRawPointerUnparked::state(test)).weak.base.base.IsEmpty(),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        string_view {
-                            __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         850,
                         string::to_string_view({
@@ -11366,513 +8903,248 @@ impl ToEachTheirOwnWithRawPointer_7745_Lambda_847 {
 
 impl ToEachTheirOwnWithRawPointer_1487_Lambda_847 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithRawPointerParked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithRawPointerParked_ptr_2942a(
+        test: *mut SharedHeapTestBase<StateWithRawPointer, true>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_7591b(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithRawPointer, true>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithRawPointerParked_ptr_2942a)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_9e55_Lambda_847 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithRawPointerParked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithRawPointerParked_ptr_84d23(
+        test: *mut SharedHeapTestBase<StateWithRawPointer, true>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_f789a(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithRawPointer, true>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithRawPointerParked_ptr_84d23)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_8a0d_Lambda_847 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithRawPointerParked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithRawPointerParked_ptr_645aa(
+        test: *mut SharedHeapTestBase<StateWithRawPointer, true>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_90340(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithRawPointer, true>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithRawPointerParked_ptr_645aa)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_ddb3_Lambda_847 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithRawPointerParked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithRawPointerParked_ptr_64175(
+        test: *mut SharedHeapTestBase<StateWithRawPointer, true>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_32e85(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithRawPointer, true>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithRawPointerParked_ptr_64175)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_4528_Lambda_847 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithRawPointerParked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithRawPointerParked_ptr_3b7de(
+        test: *mut SharedHeapTestBase<StateWithRawPointer, true>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_502a7(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithRawPointer, true>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithRawPointerParked_ptr_3b7de)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_2ba7_Lambda_847 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithRawPointerParked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithRawPointerParked_ptr_fe094(
+        test: *mut SharedHeapTestBase<StateWithRawPointer, true>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
     }
 
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerParked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_1487_Lambda_847 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerParked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_ddb3_Lambda_847 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerParked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_9e55_Lambda_847 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerParked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_4528_Lambda_847 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerParked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_8a0d_Lambda_847 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerParked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_2ba7_Lambda_847 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithRawPointerParked) {
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    (*SharedHeapTestStateWithRawPointerParked::state(test)).weak.base.base.IsEmpty(),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        string_view {
-                            __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            __size_: 49,
-                        },
-                        850,
-                        string::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test->state()->weak.IsEmpty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_1487_Lambda_847 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithRawPointerParked) {
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    (*SharedHeapTestStateWithRawPointerParked::state(test)).weak.base.base.IsEmpty(),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        string_view {
-                            __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            __size_: 49,
-                        },
-                        850,
-                        string::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test->state()->weak.IsEmpty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_ddb3_Lambda_847 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithRawPointerParked) {
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    (*SharedHeapTestStateWithRawPointerParked::state(test)).weak.base.base.IsEmpty(),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        string_view {
-                            __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            __size_: 49,
-                        },
-                        850,
-                        string::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test->state()->weak.IsEmpty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_9e55_Lambda_847 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithRawPointerParked) {
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    (*SharedHeapTestStateWithRawPointerParked::state(test)).weak.base.base.IsEmpty(),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        string_view {
-                            __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            __size_: 49,
-                        },
-                        850,
-                        string::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test->state()->weak.IsEmpty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_4528_Lambda_847 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithRawPointerParked) {
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    (*SharedHeapTestStateWithRawPointerParked::state(test)).weak.base.base.IsEmpty(),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        string_view {
-                            __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            __size_: 49,
-                        },
-                        850,
-                        string::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test->state()->weak.IsEmpty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_8a0d_Lambda_847 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithRawPointerParked) {
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    (*SharedHeapTestStateWithRawPointerParked::state(test)).weak.base.base.IsEmpty(),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        string_view {
-                            __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            __size_: 49,
-                        },
-                        850,
-                        string::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test->state()->weak.IsEmpty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
+    pub unsafe fn local_to_fn_const_519e1(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithRawPointer, true>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithRawPointerParked_ptr_fe094)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_8a0d_Lambda_853 {
+pub struct ToEachTheirOwnWithRawPointer_Lambda_853<TestType, const allocation: u8, const space: u32> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<TestType>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_2ba7_Lambda_853 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_8a0d_Lambda_853 =
+    ToEachTheirOwnWithRawPointer_Lambda_853<SharedHeapTestBase<StateWithRawPointer, true>, 0, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_1487_Lambda_853 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_2ba7_Lambda_853 =
+    ToEachTheirOwnWithRawPointer_Lambda_853<SharedHeapTestBase<StateWithRawPointer, true>, 1, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_1df1_Lambda_853 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_1487_Lambda_853 =
+    ToEachTheirOwnWithRawPointer_Lambda_853<SharedHeapTestBase<StateWithRawPointer, true>, 0, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_4528_Lambda_853 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_1df1_Lambda_853 =
+    ToEachTheirOwnWithRawPointer_Lambda_853<SharedHeapTestBase<StateWithRawPointer, false>, 0, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_e081_Lambda_853 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_4528_Lambda_853 =
+    ToEachTheirOwnWithRawPointer_Lambda_853<SharedHeapTestBase<StateWithRawPointer, true>, 5, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_6187_Lambda_853 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_e081_Lambda_853 =
+    ToEachTheirOwnWithRawPointer_Lambda_853<SharedHeapTestBase<StateWithRawPointer, false>, 0, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_7745_Lambda_853 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_6187_Lambda_853 =
+    ToEachTheirOwnWithRawPointer_Lambda_853<SharedHeapTestBase<StateWithRawPointer, false>, 5, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_b2ed_Lambda_853 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_7745_Lambda_853 =
+    ToEachTheirOwnWithRawPointer_Lambda_853<SharedHeapTestBase<StateWithRawPointer, false>, 5, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_ddb3_Lambda_853 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_b2ed_Lambda_853 =
+    ToEachTheirOwnWithRawPointer_Lambda_853<SharedHeapTestBase<StateWithRawPointer, false>, 1, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_9e55_Lambda_853 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_ddb3_Lambda_853 =
+    ToEachTheirOwnWithRawPointer_Lambda_853<SharedHeapTestBase<StateWithRawPointer, true>, 5, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_0279_Lambda_853 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_9e55_Lambda_853 =
+    ToEachTheirOwnWithRawPointer_Lambda_853<SharedHeapTestBase<StateWithRawPointer, true>, 1, 1>;
+
+pub type ToEachTheirOwnWithRawPointer_0279_Lambda_853 =
+    ToEachTheirOwnWithRawPointer_Lambda_853<SharedHeapTestBase<StateWithRawPointer, false>, 1, 1>;
 
 impl ToEachTheirOwnWithRawPointer_7745_Lambda_853 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithRawPointer) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithRawPointer_ptr_0a5d0(
+        thread: *mut ConcurrentThread<StateWithRawPointer>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_8b2b7(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithRawPointer>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithRawPointer_ptr_0a5d0)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_0279_Lambda_853 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithRawPointer) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithRawPointer_ptr_d0905(
+        thread: *mut ConcurrentThread<StateWithRawPointer>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_60e70(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithRawPointer>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithRawPointer_ptr_d0905)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_e081_Lambda_853 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithRawPointer) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithRawPointer_ptr_eae1b(
+        thread: *mut ConcurrentThread<StateWithRawPointer>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_b1e67(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithRawPointer>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithRawPointer_ptr_eae1b)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_6187_Lambda_853 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithRawPointer) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithRawPointer_ptr_e18e6(
+        thread: *mut ConcurrentThread<StateWithRawPointer>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_a6ab1(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithRawPointer>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithRawPointer_ptr_e18e6)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_1df1_Lambda_853 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithRawPointer) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithRawPointer_ptr_baec9(
+        thread: *mut ConcurrentThread<StateWithRawPointer>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_5658a(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithRawPointer>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithRawPointer_ptr_baec9)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_b2ed_Lambda_853 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithRawPointer) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithRawPointer_ptr_48458(
+        thread: *mut ConcurrentThread<StateWithRawPointer>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
     }
-}
 
-impl ToEachTheirOwnWithRawPointer_1df1_Lambda_853 {
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithRawPointer)> {
-        Some(Self::__invoke)
+    pub unsafe fn local_to_fn_const_a9863(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithRawPointer>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithRawPointer_ptr_48458)
     }
 }
 
-impl ToEachTheirOwnWithRawPointer_e081_Lambda_853 {
+impl<const N: bool, const allocation: u8, const space: u32>
+    ToEachTheirOwnWithRawPointer_Lambda_853<SharedHeapTestBase<StateWithRawPointer, N>, allocation, space>
+{
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithRawPointer)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_6187_Lambda_853 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithRawPointer)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_7745_Lambda_853 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithRawPointer)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_b2ed_Lambda_853 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithRawPointer)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_0279_Lambda_853 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithRawPointer)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_1df1_Lambda_853 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithRawPointer) {
+    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread<StateWithRawPointer>) {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
-                    (*ConcurrentThread_StateWithRawPointer::state(thread)).weak.base.base.IsEmpty(),
+                    (*ConcurrentThread::<StateWithRawPointer>::state(thread)).weak.base.base.IsEmpty(),
                 ),
                 expected_result: false,
             };
@@ -11887,9 +9159,10 @@ impl ToEachTheirOwnWithRawPointer_1df1_Lambda_853 {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         856,
                         string::to_string_view({
@@ -11907,917 +9180,359 @@ impl ToEachTheirOwnWithRawPointer_1df1_Lambda_853 {
                 }
             }
         }
-        InvokeGC(2, ConcurrentThread_StateWithRawPointer::i_client_isolate(thread));
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_e081_Lambda_853 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithRawPointer) {
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    (*ConcurrentThread_StateWithRawPointer::state(thread)).weak.base.base.IsEmpty(),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        string_view {
-                            __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            __size_: 49,
-                        },
-                        856,
-                        string::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"thread->state()->weak.IsEmpty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-        InvokeGC(1, ConcurrentThread_StateWithRawPointer::i_client_isolate(thread));
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_6187_Lambda_853 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithRawPointer) {
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    (*ConcurrentThread_StateWithRawPointer::state(thread)).weak.base.base.IsEmpty(),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        string_view {
-                            __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            __size_: 49,
-                        },
-                        856,
-                        string::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"thread->state()->weak.IsEmpty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-        InvokeGC(2, ConcurrentThread_StateWithRawPointer::i_client_isolate(thread));
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_7745_Lambda_853 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithRawPointer) {
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    (*ConcurrentThread_StateWithRawPointer::state(thread)).weak.base.base.IsEmpty(),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        string_view {
-                            __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            __size_: 49,
-                        },
-                        856,
-                        string::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"thread->state()->weak.IsEmpty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-        InvokeGC(1, ConcurrentThread_StateWithRawPointer::i_client_isolate(thread));
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_b2ed_Lambda_853 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithRawPointer) {
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    (*ConcurrentThread_StateWithRawPointer::state(thread)).weak.base.base.IsEmpty(),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        string_view {
-                            __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            __size_: 49,
-                        },
-                        856,
-                        string::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"thread->state()->weak.IsEmpty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-        InvokeGC(2, ConcurrentThread_StateWithRawPointer::i_client_isolate(thread));
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_0279_Lambda_853 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithRawPointer) {
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    (*ConcurrentThread_StateWithRawPointer::state(thread)).weak.base.base.IsEmpty(),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        string_view {
-                            __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            __size_: 49,
-                        },
-                        856,
-                        string::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"thread->state()->weak.IsEmpty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-        InvokeGC(1, ConcurrentThread_StateWithRawPointer::i_client_isolate(thread));
+        InvokeGC(space, ConcurrentThread::<StateWithRawPointer>::i_client_isolate(thread));
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_ddb3_Lambda_853 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithRawPointer) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithRawPointer_ptr_f9f4c(
+        thread: *mut ConcurrentThread<StateWithRawPointer>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_71b04(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithRawPointer>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithRawPointer_ptr_f9f4c)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_4528_Lambda_853 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithRawPointer) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithRawPointer_ptr_84974(
+        thread: *mut ConcurrentThread<StateWithRawPointer>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_efdb0(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithRawPointer>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithRawPointer_ptr_84974)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_1487_Lambda_853 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithRawPointer) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithRawPointer_ptr_03e4b(
+        thread: *mut ConcurrentThread<StateWithRawPointer>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_f687e(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithRawPointer>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithRawPointer_ptr_03e4b)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_8a0d_Lambda_853 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithRawPointer) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithRawPointer_ptr_21fba(
+        thread: *mut ConcurrentThread<StateWithRawPointer>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_91683(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithRawPointer>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithRawPointer_ptr_21fba)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_2ba7_Lambda_853 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithRawPointer) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithRawPointer_ptr_87540(
+        thread: *mut ConcurrentThread<StateWithRawPointer>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
     }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_4049b(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithRawPointer>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithRawPointer_ptr_87540)
+    }
 }
 
 impl ToEachTheirOwnWithRawPointer_9e55_Lambda_853 {
     #[inline]
-    pub unsafe fn __invoke(thread: *mut ConcurrentThread_StateWithRawPointer) {
+    pub unsafe fn local___invoke_ConcurrentThread_StateWithRawPointer_ptr_142d5(
+        thread: *mut ConcurrentThread<StateWithRawPointer>,
+    ) {
         Self::call(std::ptr::null::<Self>(), thread);
     }
-}
 
-impl ToEachTheirOwnWithRawPointer_8a0d_Lambda_853 {
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithRawPointer)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_2ba7_Lambda_853 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithRawPointer)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_1487_Lambda_853 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithRawPointer)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_4528_Lambda_853 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithRawPointer)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_ddb3_Lambda_853 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithRawPointer)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_9e55_Lambda_853 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut ConcurrentThread_StateWithRawPointer)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_8a0d_Lambda_853 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithRawPointer) {
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    (*ConcurrentThread_StateWithRawPointer::state(thread)).weak.base.base.IsEmpty(),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        string_view {
-                            __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            __size_: 49,
-                        },
-                        856,
-                        string::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"thread->state()->weak.IsEmpty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-        InvokeGC(1, ConcurrentThread_StateWithRawPointer::i_client_isolate(thread));
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_2ba7_Lambda_853 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithRawPointer) {
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    (*ConcurrentThread_StateWithRawPointer::state(thread)).weak.base.base.IsEmpty(),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        string_view {
-                            __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            __size_: 49,
-                        },
-                        856,
-                        string::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"thread->state()->weak.IsEmpty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-        InvokeGC(2, ConcurrentThread_StateWithRawPointer::i_client_isolate(thread));
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_1487_Lambda_853 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithRawPointer) {
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    (*ConcurrentThread_StateWithRawPointer::state(thread)).weak.base.base.IsEmpty(),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        string_view {
-                            __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            __size_: 49,
-                        },
-                        856,
-                        string::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"thread->state()->weak.IsEmpty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-        InvokeGC(2, ConcurrentThread_StateWithRawPointer::i_client_isolate(thread));
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_4528_Lambda_853 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithRawPointer) {
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    (*ConcurrentThread_StateWithRawPointer::state(thread)).weak.base.base.IsEmpty(),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        string_view {
-                            __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            __size_: 49,
-                        },
-                        856,
-                        string::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"thread->state()->weak.IsEmpty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-        InvokeGC(2, ConcurrentThread_StateWithRawPointer::i_client_isolate(thread));
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_ddb3_Lambda_853 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithRawPointer) {
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    (*ConcurrentThread_StateWithRawPointer::state(thread)).weak.base.base.IsEmpty(),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        string_view {
-                            __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            __size_: 49,
-                        },
-                        856,
-                        string::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"thread->state()->weak.IsEmpty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-        InvokeGC(1, ConcurrentThread_StateWithRawPointer::i_client_isolate(thread));
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_9e55_Lambda_853 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, thread: *mut ConcurrentThread_StateWithRawPointer) {
-        {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    (*ConcurrentThread_StateWithRawPointer::state(thread)).weak.base.base.IsEmpty(),
-                ),
-                expected_result: false,
-            };
-            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::ctor(t_1.p());
-                    let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(
-                        t_3.p(),
-                        TestPartResult::kNonFatalFailure,
-                        string_view {
-                            __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            __size_: 49,
-                        },
-                        856,
-                        string::to_string_view({
-                            GetBoolAssertionFailureMessage(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"thread->state()->weak.IsEmpty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::op_assign(t_3.live(), a_2);
-                }
-            }
-        }
-        InvokeGC(1, ConcurrentThread_StateWithRawPointer::i_client_isolate(thread));
+    pub unsafe fn local_to_fn_const_77306(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut ConcurrentThread<StateWithRawPointer>)> {
+        Some(Self::local___invoke_ConcurrentThread_StateWithRawPointer_ptr_142d5)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_6187_Lambda_861 {
+pub struct ToEachTheirOwnWithRawPointer_Lambda_861<TestType, const allocation: u8, const space: u32> {
     pub _empty: u8,
+    pub _of: std::marker::PhantomData<TestType>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_e081_Lambda_861 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_6187_Lambda_861 =
+    ToEachTheirOwnWithRawPointer_Lambda_861<SharedHeapTestBase<StateWithRawPointer, false>, 5, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_1df1_Lambda_861 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_e081_Lambda_861 =
+    ToEachTheirOwnWithRawPointer_Lambda_861<SharedHeapTestBase<StateWithRawPointer, false>, 0, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_b2ed_Lambda_861 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_1df1_Lambda_861 =
+    ToEachTheirOwnWithRawPointer_Lambda_861<SharedHeapTestBase<StateWithRawPointer, false>, 0, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_0279_Lambda_861 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_b2ed_Lambda_861 =
+    ToEachTheirOwnWithRawPointer_Lambda_861<SharedHeapTestBase<StateWithRawPointer, false>, 1, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_ddb3_Lambda_861 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_0279_Lambda_861 =
+    ToEachTheirOwnWithRawPointer_Lambda_861<SharedHeapTestBase<StateWithRawPointer, false>, 1, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_9e55_Lambda_861 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_ddb3_Lambda_861 =
+    ToEachTheirOwnWithRawPointer_Lambda_861<SharedHeapTestBase<StateWithRawPointer, true>, 5, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_1487_Lambda_861 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_9e55_Lambda_861 =
+    ToEachTheirOwnWithRawPointer_Lambda_861<SharedHeapTestBase<StateWithRawPointer, true>, 1, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_2ba7_Lambda_861 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_1487_Lambda_861 =
+    ToEachTheirOwnWithRawPointer_Lambda_861<SharedHeapTestBase<StateWithRawPointer, true>, 0, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_7745_Lambda_861 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_2ba7_Lambda_861 =
+    ToEachTheirOwnWithRawPointer_Lambda_861<SharedHeapTestBase<StateWithRawPointer, true>, 1, 2>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_4528_Lambda_861 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_7745_Lambda_861 =
+    ToEachTheirOwnWithRawPointer_Lambda_861<SharedHeapTestBase<StateWithRawPointer, false>, 5, 1>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ToEachTheirOwnWithRawPointer_8a0d_Lambda_861 {
-    pub _empty: u8,
-}
+pub type ToEachTheirOwnWithRawPointer_4528_Lambda_861 =
+    ToEachTheirOwnWithRawPointer_Lambda_861<SharedHeapTestBase<StateWithRawPointer, true>, 5, 2>;
+
+pub type ToEachTheirOwnWithRawPointer_8a0d_Lambda_861 =
+    ToEachTheirOwnWithRawPointer_Lambda_861<SharedHeapTestBase<StateWithRawPointer, true>, 0, 1>;
 
 impl ToEachTheirOwnWithRawPointer_0279_Lambda_861 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithRawPointerUnparked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithRawPointerUnparked_ptr_82e06(
+        test: *mut SharedHeapTestBase<StateWithRawPointer, false>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_0a9f4(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithRawPointer, false>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithRawPointerUnparked_ptr_82e06)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_1df1_Lambda_861 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithRawPointerUnparked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithRawPointerUnparked_ptr_a554e(
+        test: *mut SharedHeapTestBase<StateWithRawPointer, false>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_73c9a(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithRawPointer, false>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithRawPointerUnparked_ptr_a554e)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_b2ed_Lambda_861 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithRawPointerUnparked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithRawPointerUnparked_ptr_a134d(
+        test: *mut SharedHeapTestBase<StateWithRawPointer, false>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_dd607(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithRawPointer, false>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithRawPointerUnparked_ptr_a134d)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_6187_Lambda_861 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithRawPointerUnparked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithRawPointerUnparked_ptr_4c884(
+        test: *mut SharedHeapTestBase<StateWithRawPointer, false>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_173d4(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithRawPointer, false>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithRawPointerUnparked_ptr_4c884)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_7745_Lambda_861 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithRawPointerUnparked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithRawPointerUnparked_ptr_a2701(
+        test: *mut SharedHeapTestBase<StateWithRawPointer, false>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_b70eb(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithRawPointer, false>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithRawPointerUnparked_ptr_a2701)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_e081_Lambda_861 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithRawPointerUnparked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithRawPointerUnparked_ptr_aa05c(
+        test: *mut SharedHeapTestBase<StateWithRawPointer, false>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
     }
-}
 
-impl ToEachTheirOwnWithRawPointer_6187_Lambda_861 {
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerUnparked)> {
-        Some(Self::__invoke)
+    pub unsafe fn local_to_fn_const_d8537(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithRawPointer, false>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithRawPointerUnparked_ptr_aa05c)
     }
 }
 
-impl ToEachTheirOwnWithRawPointer_e081_Lambda_861 {
+impl<const N: bool, const allocation: u8, const space: u32>
+    ToEachTheirOwnWithRawPointer_Lambda_861<SharedHeapTestBase<StateWithRawPointer, N>, allocation, space>
+{
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerUnparked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_1df1_Lambda_861 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerUnparked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_b2ed_Lambda_861 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerUnparked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_0279_Lambda_861 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerUnparked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_7745_Lambda_861 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerUnparked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_6187_Lambda_861 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithRawPointerUnparked) {
-        InvokeGC(2, WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0));
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_e081_Lambda_861 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithRawPointerUnparked) {
-        InvokeGC(1, WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0));
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_1df1_Lambda_861 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithRawPointerUnparked) {
-        InvokeGC(2, WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0));
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_b2ed_Lambda_861 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithRawPointerUnparked) {
-        InvokeGC(2, WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0));
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_0279_Lambda_861 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithRawPointerUnparked) {
-        InvokeGC(1, WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0));
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_7745_Lambda_861 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithRawPointerUnparked) {
-        InvokeGC(1, WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0));
+    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestBase<StateWithRawPointer, N>) {
+        InvokeGC(
+            space,
+            WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
+                test as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
+            ),
+        );
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_9e55_Lambda_861 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithRawPointerParked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithRawPointerParked_ptr_bd541(
+        test: *mut SharedHeapTestBase<StateWithRawPointer, true>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_bbf23(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithRawPointer, true>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithRawPointerParked_ptr_bd541)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_ddb3_Lambda_861 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithRawPointerParked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithRawPointerParked_ptr_917ce(
+        test: *mut SharedHeapTestBase<StateWithRawPointer, true>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_b4f24(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithRawPointer, true>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithRawPointerParked_ptr_917ce)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_1487_Lambda_861 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithRawPointerParked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithRawPointerParked_ptr_4926f(
+        test: *mut SharedHeapTestBase<StateWithRawPointer, true>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_2933c(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithRawPointer, true>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithRawPointerParked_ptr_4926f)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_8a0d_Lambda_861 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithRawPointerParked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithRawPointerParked_ptr_612a9(
+        test: *mut SharedHeapTestBase<StateWithRawPointer, true>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
+    }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_f2663(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithRawPointer, true>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithRawPointerParked_ptr_612a9)
     }
 }
 
 impl ToEachTheirOwnWithRawPointer_4528_Lambda_861 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithRawPointerParked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithRawPointerParked_ptr_107cf(
+        test: *mut SharedHeapTestBase<StateWithRawPointer, true>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
     }
+
+    #[inline]
+    pub unsafe fn local_to_fn_const_a0259(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithRawPointer, true>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithRawPointerParked_ptr_107cf)
+    }
 }
 
 impl ToEachTheirOwnWithRawPointer_2ba7_Lambda_861 {
     #[inline]
-    pub unsafe fn __invoke(test: *mut SharedHeapTestStateWithRawPointerParked) {
+    pub unsafe fn local___invoke_SharedHeapTestStateWithRawPointerParked_ptr_d1685(
+        test: *mut SharedHeapTestBase<StateWithRawPointer, true>,
+    ) {
         Self::call(std::ptr::null::<Self>(), test);
     }
-}
 
-impl ToEachTheirOwnWithRawPointer_ddb3_Lambda_861 {
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerParked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_9e55_Lambda_861 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerParked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_1487_Lambda_861 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerParked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_2ba7_Lambda_861 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerParked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_4528_Lambda_861 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerParked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_8a0d_Lambda_861 {
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut SharedHeapTestStateWithRawPointerParked)> {
-        Some(Self::__invoke)
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_ddb3_Lambda_861 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithRawPointerParked) {
-        InvokeGC(1, WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0));
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_9e55_Lambda_861 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithRawPointerParked) {
-        InvokeGC(1, WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0));
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_1487_Lambda_861 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithRawPointerParked) {
-        InvokeGC(2, WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0));
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_2ba7_Lambda_861 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithRawPointerParked) {
-        InvokeGC(2, WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0));
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_4528_Lambda_861 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithRawPointerParked) {
-        InvokeGC(2, WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0));
-    }
-}
-
-impl ToEachTheirOwnWithRawPointer_8a0d_Lambda_861 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestStateWithRawPointerParked) {
-        InvokeGC(1, WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0));
+    pub unsafe fn local_to_fn_const_ef6f3(
+        this: *const Self,
+    ) -> Option<unsafe fn(*mut SharedHeapTestBase<StateWithRawPointer, true>)> {
+        Some(Self::local___invoke_SharedHeapTestStateWithRawPointerParked_ptr_d1685)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnOldOld_Test {
-    pub base: SharedHeapTestStateWithRawPointerParked,
+    pub base: SharedHeapTestBase<StateWithRawPointer, true>,
 }
 
 #[repr(C)]
@@ -12854,14 +9569,16 @@ pub static SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnOldOld_Test_VTA
 impl SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnOldOld_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        SharedHeapTestStateWithRawPointerParked::ctor(this as *mut SharedHeapTestStateWithRawPointerParked);
+        SharedHeapTestBase::<StateWithRawPointer, true>::local_ctor_c7e1b(
+            this as *mut SharedHeapTestBase<StateWithRawPointer, true>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnOldOld_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        ToEachTheirOwnWithRawPointer_2ba7(this as *mut SharedHeapTestStateWithRawPointerParked);
+        ToEachTheirOwnWithRawPointer_2ba7(this as *mut SharedHeapTestBase<StateWithRawPointer, true>);
     }
 }
 
@@ -12874,7 +9591,7 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnOldOld
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a42a);
-        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithRawPointerParked".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithRawPointerParked".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToEachTheirOwnOldOld".as_ptr(),
@@ -12887,7 +9604,7 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnOldOld
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -12896,16 +9613,20 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnOldOld
                 t_2.live()
             },
             GetTypeId_0a85(),
-            SuiteApiResolver_49f8::GetSetUpCaseOrSuite(
+            SuiteApiResolver_49f8::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 870,
             ),
-            SuiteApiResolver_49f8::GetTearDownCaseOrSuite(
+            SuiteApiResolver_49f8::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 870,
             ),
             unique_ptr_a42a::release({
-                *t_4.p() = make_unique_d1c6();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnOldOld_Test>,
+                >(TestFactoryImpl::<
+                    SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnOldOld_Test,
+                >::internal_new_1967f());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -12915,14 +9636,16 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnOldOld
 impl SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnOldOld_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        SharedHeapTestStateWithRawPointerParked::dtor(this as *mut SharedHeapTestStateWithRawPointerParked);
+        SharedHeapTestBase::<StateWithRawPointer, true>::local_dtor_217e2(
+            this as *mut SharedHeapTestBase<StateWithRawPointer, true>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnOldYoung_Test {
-    pub base: SharedHeapTestStateWithRawPointerParked,
+    pub base: SharedHeapTestBase<StateWithRawPointer, true>,
 }
 
 #[repr(C)]
@@ -12959,14 +9682,16 @@ pub static SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnOldYoung_Test_V
 impl SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnOldYoung_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        SharedHeapTestStateWithRawPointerParked::ctor(this as *mut SharedHeapTestStateWithRawPointerParked);
+        SharedHeapTestBase::<StateWithRawPointer, true>::local_ctor_c7e1b(
+            this as *mut SharedHeapTestBase<StateWithRawPointer, true>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnOldYoung_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        ToEachTheirOwnWithRawPointer_9e55(this as *mut SharedHeapTestStateWithRawPointerParked);
+        ToEachTheirOwnWithRawPointer_9e55(this as *mut SharedHeapTestBase<StateWithRawPointer, true>);
     }
 }
 
@@ -12979,7 +9704,7 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnOldYou
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3ce9);
-        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithRawPointerParked".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithRawPointerParked".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToEachTheirOwnOldYoung".as_ptr(),
@@ -12992,7 +9717,7 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnOldYou
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -13001,16 +9726,20 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnOldYou
                 t_2.live()
             },
             GetTypeId_0a85(),
-            SuiteApiResolver_49f8::GetSetUpCaseOrSuite(
+            SuiteApiResolver_49f8::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 870,
             ),
-            SuiteApiResolver_49f8::GetTearDownCaseOrSuite(
+            SuiteApiResolver_49f8::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 870,
             ),
             unique_ptr_3ce9::release({
-                *t_4.p() = make_unique_09c4();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnOldYoung_Test>,
+                >(TestFactoryImpl::<
+                    SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnOldYoung_Test,
+                >::internal_new_eaee6());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -13020,14 +9749,16 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnOldYou
 impl SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnOldYoung_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        SharedHeapTestStateWithRawPointerParked::dtor(this as *mut SharedHeapTestStateWithRawPointerParked);
+        SharedHeapTestBase::<StateWithRawPointer, true>::local_dtor_217e2(
+            this as *mut SharedHeapTestBase<StateWithRawPointer, true>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnSharedOld_Test {
-    pub base: SharedHeapTestStateWithRawPointerParked,
+    pub base: SharedHeapTestBase<StateWithRawPointer, true>,
 }
 
 #[repr(C)]
@@ -13064,14 +9795,16 @@ pub static SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnSharedOld_Test_
 impl SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnSharedOld_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        SharedHeapTestStateWithRawPointerParked::ctor(this as *mut SharedHeapTestStateWithRawPointerParked);
+        SharedHeapTestBase::<StateWithRawPointer, true>::local_ctor_c7e1b(
+            this as *mut SharedHeapTestBase<StateWithRawPointer, true>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnSharedOld_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        ToEachTheirOwnWithRawPointer_4528(this as *mut SharedHeapTestStateWithRawPointerParked);
+        ToEachTheirOwnWithRawPointer_4528(this as *mut SharedHeapTestBase<StateWithRawPointer, true>);
     }
 }
 
@@ -13084,7 +9817,7 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnShared
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3034);
-        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithRawPointerParked".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithRawPointerParked".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToEachTheirOwnSharedOld".as_ptr(),
@@ -13097,7 +9830,7 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnShared
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -13106,16 +9839,20 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnShared
                 t_2.live()
             },
             GetTypeId_0a85(),
-            SuiteApiResolver_49f8::GetSetUpCaseOrSuite(
+            SuiteApiResolver_49f8::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 870,
             ),
-            SuiteApiResolver_49f8::GetTearDownCaseOrSuite(
+            SuiteApiResolver_49f8::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 870,
             ),
             unique_ptr_3034::release({
-                *t_4.p() = make_unique_3fee();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnSharedOld_Test>,
+                >(TestFactoryImpl::<
+                    SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnSharedOld_Test,
+                >::internal_new_ddfcf());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -13125,14 +9862,16 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnShared
 impl SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnSharedOld_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        SharedHeapTestStateWithRawPointerParked::dtor(this as *mut SharedHeapTestStateWithRawPointerParked);
+        SharedHeapTestBase::<StateWithRawPointer, true>::local_dtor_217e2(
+            this as *mut SharedHeapTestBase<StateWithRawPointer, true>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnSharedYoung_Test {
-    pub base: SharedHeapTestStateWithRawPointerParked,
+    pub base: SharedHeapTestBase<StateWithRawPointer, true>,
 }
 
 #[repr(C)]
@@ -13169,14 +9908,16 @@ pub static SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnSharedYoung_Tes
 impl SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnSharedYoung_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        SharedHeapTestStateWithRawPointerParked::ctor(this as *mut SharedHeapTestStateWithRawPointerParked);
+        SharedHeapTestBase::<StateWithRawPointer, true>::local_ctor_c7e1b(
+            this as *mut SharedHeapTestBase<StateWithRawPointer, true>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnSharedYoung_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        ToEachTheirOwnWithRawPointer_ddb3(this as *mut SharedHeapTestStateWithRawPointerParked);
+        ToEachTheirOwnWithRawPointer_ddb3(this as *mut SharedHeapTestBase<StateWithRawPointer, true>);
     }
 }
 
@@ -13189,7 +9930,7 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnShared
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_15a4);
-        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithRawPointerParked".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithRawPointerParked".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToEachTheirOwnSharedYoung".as_ptr(),
@@ -13202,7 +9943,7 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnShared
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -13211,16 +9952,20 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnShared
                 t_2.live()
             },
             GetTypeId_0a85(),
-            SuiteApiResolver_49f8::GetSetUpCaseOrSuite(
+            SuiteApiResolver_49f8::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 870,
             ),
-            SuiteApiResolver_49f8::GetTearDownCaseOrSuite(
+            SuiteApiResolver_49f8::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 870,
             ),
             unique_ptr_15a4::release({
-                *t_4.p() = __Cr_make_unique_48da_712_648da();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnSharedYoung_Test>,
+                >(TestFactoryImpl::<
+                    SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnSharedYoung_Test,
+                >::internal_new_e9643());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -13230,14 +9975,16 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnShared
 impl SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnSharedYoung_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        SharedHeapTestStateWithRawPointerParked::dtor(this as *mut SharedHeapTestStateWithRawPointerParked);
+        SharedHeapTestBase::<StateWithRawPointer, true>::local_dtor_217e2(
+            this as *mut SharedHeapTestBase<StateWithRawPointer, true>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnYoungOld_Test {
-    pub base: SharedHeapTestStateWithRawPointerParked,
+    pub base: SharedHeapTestBase<StateWithRawPointer, true>,
 }
 
 #[repr(C)]
@@ -13274,14 +10021,16 @@ pub static SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnYoungOld_Test_V
 impl SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnYoungOld_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        SharedHeapTestStateWithRawPointerParked::ctor(this as *mut SharedHeapTestStateWithRawPointerParked);
+        SharedHeapTestBase::<StateWithRawPointer, true>::local_ctor_c7e1b(
+            this as *mut SharedHeapTestBase<StateWithRawPointer, true>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnYoungOld_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        ToEachTheirOwnWithRawPointer_1487(this as *mut SharedHeapTestStateWithRawPointerParked);
+        ToEachTheirOwnWithRawPointer_1487(this as *mut SharedHeapTestBase<StateWithRawPointer, true>);
     }
 }
 
@@ -13294,7 +10043,7 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnYoungO
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0d4a);
-        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithRawPointerParked".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithRawPointerParked".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToEachTheirOwnYoungOld".as_ptr(),
@@ -13307,7 +10056,7 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnYoungO
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -13316,16 +10065,20 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnYoungO
                 t_2.live()
             },
             GetTypeId_0a85(),
-            SuiteApiResolver_49f8::GetSetUpCaseOrSuite(
+            SuiteApiResolver_49f8::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 870,
             ),
-            SuiteApiResolver_49f8::GetTearDownCaseOrSuite(
+            SuiteApiResolver_49f8::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 870,
             ),
             unique_ptr_0d4a::release({
-                *t_4.p() = make_unique_5e7c();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnYoungOld_Test>,
+                >(TestFactoryImpl::<
+                    SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnYoungOld_Test,
+                >::internal_new_55c74());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -13335,14 +10088,16 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnYoungO
 impl SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnYoungOld_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        SharedHeapTestStateWithRawPointerParked::dtor(this as *mut SharedHeapTestStateWithRawPointerParked);
+        SharedHeapTestBase::<StateWithRawPointer, true>::local_dtor_217e2(
+            this as *mut SharedHeapTestBase<StateWithRawPointer, true>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnYoungYoung_Test {
-    pub base: SharedHeapTestStateWithRawPointerParked,
+    pub base: SharedHeapTestBase<StateWithRawPointer, true>,
 }
 
 #[repr(C)]
@@ -13379,14 +10134,16 @@ pub static SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnYoungYoung_Test
 impl SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnYoungYoung_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        SharedHeapTestStateWithRawPointerParked::ctor(this as *mut SharedHeapTestStateWithRawPointerParked);
+        SharedHeapTestBase::<StateWithRawPointer, true>::local_ctor_c7e1b(
+            this as *mut SharedHeapTestBase<StateWithRawPointer, true>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnYoungYoung_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        ToEachTheirOwnWithRawPointer_8a0d(this as *mut SharedHeapTestStateWithRawPointerParked);
+        ToEachTheirOwnWithRawPointer_8a0d(this as *mut SharedHeapTestBase<StateWithRawPointer, true>);
     }
 }
 
@@ -13399,7 +10156,7 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnYoungY
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b19a);
-        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithRawPointerParked".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithRawPointerParked".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToEachTheirOwnYoungYoung".as_ptr(),
@@ -13412,7 +10169,7 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnYoungY
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -13421,16 +10178,20 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnYoungY
                 t_2.live()
             },
             GetTypeId_0a85(),
-            SuiteApiResolver_49f8::GetSetUpCaseOrSuite(
+            SuiteApiResolver_49f8::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 870,
             ),
-            SuiteApiResolver_49f8::GetTearDownCaseOrSuite(
+            SuiteApiResolver_49f8::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 870,
             ),
             unique_ptr_b19a::release({
-                *t_4.p() = __Cr_make_unique_e027_712_ee027();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnYoungYoung_Test>,
+                >(TestFactoryImpl::<
+                    SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnYoungYoung_Test,
+                >::internal_new_6538c());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -13440,14 +10201,16 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnYoungY
 impl SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnYoungYoung_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        SharedHeapTestStateWithRawPointerParked::dtor(this as *mut SharedHeapTestStateWithRawPointerParked);
+        SharedHeapTestBase::<StateWithRawPointer, true>::local_dtor_217e2(
+            this as *mut SharedHeapTestBase<StateWithRawPointer, true>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnOldOld_Test {
-    pub base: SharedHeapTestStateWithRawPointerUnparked,
+    pub base: SharedHeapTestBase<StateWithRawPointer, false>,
 }
 
 #[repr(C)]
@@ -13484,14 +10247,16 @@ pub static SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnOldOld_Test_V
 impl SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnOldOld_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        SharedHeapTestStateWithRawPointerUnparked::ctor(this as *mut SharedHeapTestStateWithRawPointerUnparked);
+        SharedHeapTestBase::<StateWithRawPointer, false>::local_ctor_be650(
+            this as *mut SharedHeapTestBase<StateWithRawPointer, false>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnOldOld_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        ToEachTheirOwnWithRawPointer_b2ed(this as *mut SharedHeapTestStateWithRawPointerUnparked);
+        ToEachTheirOwnWithRawPointer_b2ed(this as *mut SharedHeapTestBase<StateWithRawPointer, false>);
     }
 }
 
@@ -13504,7 +10269,7 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnOldO
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0d3f);
-        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithRawPointerUnparked".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithRawPointerUnparked".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToEachTheirOwnOldOld".as_ptr(),
@@ -13517,7 +10282,7 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnOldO
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -13526,16 +10291,20 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnOldO
                 t_2.live()
             },
             GetTypeId_d391(),
-            SuiteApiResolver_e031::GetSetUpCaseOrSuite(
+            SuiteApiResolver_e031::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 872,
             ),
-            SuiteApiResolver_e031::GetTearDownCaseOrSuite(
+            SuiteApiResolver_e031::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 872,
             ),
             unique_ptr_0d3f::release({
-                *t_4.p() = make_unique_ac67();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnOldOld_Test>,
+                >(TestFactoryImpl::<
+                    SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnOldOld_Test,
+                >::internal_new_53a09());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -13545,14 +10314,16 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnOldO
 impl SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnOldOld_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        SharedHeapTestStateWithRawPointerUnparked::dtor(this as *mut SharedHeapTestStateWithRawPointerUnparked);
+        SharedHeapTestBase::<StateWithRawPointer, false>::local_dtor_b0654(
+            this as *mut SharedHeapTestBase<StateWithRawPointer, false>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnOldYoung_Test {
-    pub base: SharedHeapTestStateWithRawPointerUnparked,
+    pub base: SharedHeapTestBase<StateWithRawPointer, false>,
 }
 
 #[repr(C)]
@@ -13589,14 +10360,16 @@ pub static SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnOldYoung_Test
 impl SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnOldYoung_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        SharedHeapTestStateWithRawPointerUnparked::ctor(this as *mut SharedHeapTestStateWithRawPointerUnparked);
+        SharedHeapTestBase::<StateWithRawPointer, false>::local_ctor_be650(
+            this as *mut SharedHeapTestBase<StateWithRawPointer, false>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnOldYoung_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        ToEachTheirOwnWithRawPointer_0279(this as *mut SharedHeapTestStateWithRawPointerUnparked);
+        ToEachTheirOwnWithRawPointer_0279(this as *mut SharedHeapTestBase<StateWithRawPointer, false>);
     }
 }
 
@@ -13609,7 +10382,7 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnOldY
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5b32);
-        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithRawPointerUnparked".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithRawPointerUnparked".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToEachTheirOwnOldYoung".as_ptr(),
@@ -13622,7 +10395,7 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnOldY
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -13631,16 +10404,20 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnOldY
                 t_2.live()
             },
             GetTypeId_d391(),
-            SuiteApiResolver_e031::GetSetUpCaseOrSuite(
+            SuiteApiResolver_e031::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 872,
             ),
-            SuiteApiResolver_e031::GetTearDownCaseOrSuite(
+            SuiteApiResolver_e031::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 872,
             ),
             unique_ptr_5b32::release({
-                *t_4.p() = make_unique_1e97();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnOldYoung_Test>,
+                >(TestFactoryImpl::<
+                    SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnOldYoung_Test,
+                >::internal_new_236f6());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -13650,14 +10427,16 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnOldY
 impl SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnOldYoung_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        SharedHeapTestStateWithRawPointerUnparked::dtor(this as *mut SharedHeapTestStateWithRawPointerUnparked);
+        SharedHeapTestBase::<StateWithRawPointer, false>::local_dtor_b0654(
+            this as *mut SharedHeapTestBase<StateWithRawPointer, false>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnSharedOld_Test {
-    pub base: SharedHeapTestStateWithRawPointerUnparked,
+    pub base: SharedHeapTestBase<StateWithRawPointer, false>,
 }
 
 #[repr(C)]
@@ -13694,14 +10473,16 @@ pub static SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnSharedOld_Tes
 impl SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnSharedOld_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        SharedHeapTestStateWithRawPointerUnparked::ctor(this as *mut SharedHeapTestStateWithRawPointerUnparked);
+        SharedHeapTestBase::<StateWithRawPointer, false>::local_ctor_be650(
+            this as *mut SharedHeapTestBase<StateWithRawPointer, false>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnSharedOld_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        ToEachTheirOwnWithRawPointer_6187(this as *mut SharedHeapTestStateWithRawPointerUnparked);
+        ToEachTheirOwnWithRawPointer_6187(this as *mut SharedHeapTestBase<StateWithRawPointer, false>);
     }
 }
 
@@ -13714,7 +10495,7 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnShar
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6e48);
-        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithRawPointerUnparked".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithRawPointerUnparked".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToEachTheirOwnSharedOld".as_ptr(),
@@ -13727,7 +10508,7 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnShar
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -13736,16 +10517,20 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnShar
                 t_2.live()
             },
             GetTypeId_d391(),
-            SuiteApiResolver_e031::GetSetUpCaseOrSuite(
+            SuiteApiResolver_e031::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 872,
             ),
-            SuiteApiResolver_e031::GetTearDownCaseOrSuite(
+            SuiteApiResolver_e031::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 872,
             ),
             unique_ptr_6e48::release({
-                *t_4.p() = make_unique_a5b3();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnSharedOld_Test>,
+                >(TestFactoryImpl::<
+                    SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnSharedOld_Test,
+                >::internal_new_51897());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -13755,14 +10540,16 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnShar
 impl SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnSharedOld_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        SharedHeapTestStateWithRawPointerUnparked::dtor(this as *mut SharedHeapTestStateWithRawPointerUnparked);
+        SharedHeapTestBase::<StateWithRawPointer, false>::local_dtor_b0654(
+            this as *mut SharedHeapTestBase<StateWithRawPointer, false>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnSharedYoung_Test {
-    pub base: SharedHeapTestStateWithRawPointerUnparked,
+    pub base: SharedHeapTestBase<StateWithRawPointer, false>,
 }
 
 #[repr(C)]
@@ -13799,14 +10586,16 @@ pub static SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnSharedYoung_T
 impl SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnSharedYoung_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        SharedHeapTestStateWithRawPointerUnparked::ctor(this as *mut SharedHeapTestStateWithRawPointerUnparked);
+        SharedHeapTestBase::<StateWithRawPointer, false>::local_ctor_be650(
+            this as *mut SharedHeapTestBase<StateWithRawPointer, false>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnSharedYoung_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        ToEachTheirOwnWithRawPointer_7745(this as *mut SharedHeapTestStateWithRawPointerUnparked);
+        ToEachTheirOwnWithRawPointer_7745(this as *mut SharedHeapTestBase<StateWithRawPointer, false>);
     }
 }
 
@@ -13820,7 +10609,7 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnShar
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2d2c);
-        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithRawPointerUnparked".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithRawPointerUnparked".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToEachTheirOwnSharedYoung".as_ptr(),
@@ -13833,7 +10622,7 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnShar
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -13842,16 +10631,20 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnShar
                 t_2.live()
             },
             GetTypeId_d391(),
-            SuiteApiResolver_e031::GetSetUpCaseOrSuite(
+            SuiteApiResolver_e031::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 872,
             ),
-            SuiteApiResolver_e031::GetTearDownCaseOrSuite(
+            SuiteApiResolver_e031::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 872,
             ),
             unique_ptr_2d2c::release({
-                *t_4.p() = make_unique_2d55();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnSharedYoung_Test>,
+                >(TestFactoryImpl::<
+                    SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnSharedYoung_Test,
+                >::internal_new_0a1ff());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -13861,14 +10654,16 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnShar
 impl SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnSharedYoung_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        SharedHeapTestStateWithRawPointerUnparked::dtor(this as *mut SharedHeapTestStateWithRawPointerUnparked);
+        SharedHeapTestBase::<StateWithRawPointer, false>::local_dtor_b0654(
+            this as *mut SharedHeapTestBase<StateWithRawPointer, false>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnYoungOld_Test {
-    pub base: SharedHeapTestStateWithRawPointerUnparked,
+    pub base: SharedHeapTestBase<StateWithRawPointer, false>,
 }
 
 #[repr(C)]
@@ -13905,14 +10700,16 @@ pub static SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnYoungOld_Test
 impl SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnYoungOld_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        SharedHeapTestStateWithRawPointerUnparked::ctor(this as *mut SharedHeapTestStateWithRawPointerUnparked);
+        SharedHeapTestBase::<StateWithRawPointer, false>::local_ctor_be650(
+            this as *mut SharedHeapTestBase<StateWithRawPointer, false>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnYoungOld_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        ToEachTheirOwnWithRawPointer_1df1(this as *mut SharedHeapTestStateWithRawPointerUnparked);
+        ToEachTheirOwnWithRawPointer_1df1(this as *mut SharedHeapTestBase<StateWithRawPointer, false>);
     }
 }
 
@@ -13925,7 +10722,7 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnYoun
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_6433_f6433);
-        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithRawPointerUnparked".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithRawPointerUnparked".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToEachTheirOwnYoungOld".as_ptr(),
@@ -13938,7 +10735,7 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnYoun
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -13947,16 +10744,20 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnYoun
                 t_2.live()
             },
             GetTypeId_d391(),
-            SuiteApiResolver_e031::GetSetUpCaseOrSuite(
+            SuiteApiResolver_e031::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 872,
             ),
-            SuiteApiResolver_e031::GetTearDownCaseOrSuite(
+            SuiteApiResolver_e031::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 872,
             ),
             __Cr_unique_ptr_6433_f6433::release({
-                *t_4.p() = make_unique_34e7();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnYoungOld_Test>,
+                >(TestFactoryImpl::<
+                    SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnYoungOld_Test,
+                >::internal_new_842db());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -13966,14 +10767,16 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnYoun
 impl SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnYoungOld_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        SharedHeapTestStateWithRawPointerUnparked::dtor(this as *mut SharedHeapTestStateWithRawPointerUnparked);
+        SharedHeapTestBase::<StateWithRawPointer, false>::local_dtor_b0654(
+            this as *mut SharedHeapTestBase<StateWithRawPointer, false>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnYoungYoung_Test {
-    pub base: SharedHeapTestStateWithRawPointerUnparked,
+    pub base: SharedHeapTestBase<StateWithRawPointer, false>,
 }
 
 #[repr(C)]
@@ -14010,14 +10813,16 @@ pub static SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnYoungYoung_Te
 impl SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnYoungYoung_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        SharedHeapTestStateWithRawPointerUnparked::ctor(this as *mut SharedHeapTestStateWithRawPointerUnparked);
+        SharedHeapTestBase::<StateWithRawPointer, false>::local_ctor_be650(
+            this as *mut SharedHeapTestBase<StateWithRawPointer, false>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnYoungYoung_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        ToEachTheirOwnWithRawPointer_e081(this as *mut SharedHeapTestStateWithRawPointerUnparked);
+        ToEachTheirOwnWithRawPointer_e081(this as *mut SharedHeapTestBase<StateWithRawPointer, false>);
     }
 }
 
@@ -14030,7 +10835,7 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnYoun
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bc58);
-        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithRawPointerUnparked".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithRawPointerUnparked".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToEachTheirOwnYoungYoung".as_ptr(),
@@ -14043,7 +10848,7 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnYoun
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -14052,16 +10857,20 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnYoun
                 t_2.live()
             },
             GetTypeId_d391(),
-            SuiteApiResolver_e031::GetSetUpCaseOrSuite(
+            SuiteApiResolver_e031::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 872,
             ),
-            SuiteApiResolver_e031::GetTearDownCaseOrSuite(
+            SuiteApiResolver_e031::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 872,
             ),
             unique_ptr_bc58::release({
-                *t_4.p() = make_unique_4e9e();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnYoungYoung_Test>,
+                >(TestFactoryImpl::<
+                    SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnYoungYoung_Test,
+                >::internal_new_148da());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -14071,7 +10880,9 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnYoun
 impl SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnYoungYoung_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        SharedHeapTestStateWithRawPointerUnparked::dtor(this as *mut SharedHeapTestStateWithRawPointerUnparked);
+        SharedHeapTestBase::<StateWithRawPointer, false>::local_dtor_b0654(
+            this as *mut SharedHeapTestBase<StateWithRawPointer, false>,
+        );
     }
 }
 
@@ -14162,7 +10973,7 @@ impl UpdateExternalMemoryWorkerThread {
                     }
                 }
             }
-            Heap::UpdateExternalMemory(shared_heap, -UpdateExternalMemoryWorkerThread_Run_kAllocatedSize);
+            Heap::UpdateExternalMemory(shared_heap, -(GB as isize));
         }
         Semaphore::Signal((*this).sema_done_ as *mut Semaphore);
     }
@@ -14173,7 +10984,7 @@ pub const UpdateExternalMemoryWorkerThread_Run_kAllocatedSize: isize = GB as isi
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTest_UpdateExternalMemoryWorkerIsolate_Test {
-    pub base: TestJSSharedMemoryWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>,
 }
 
 #[repr(C)]
@@ -14210,7 +11021,7 @@ pub static SharedHeapTest_UpdateExternalMemoryWorkerIsolate_Test_VTABLE: rt::Con
 impl SharedHeapTest_UpdateExternalMemoryWorkerIsolate_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestJSSharedMemoryWithIsolate::ctor(this as *mut TestJSSharedMemoryWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_ctor_10ddf(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTest_UpdateExternalMemoryWorkerIsolate_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -14219,11 +11030,13 @@ impl SharedHeapTest_UpdateExternalMemoryWorkerIsolate_Test {
         rt::local!(sema_done, ParkingSemaphore);
         ParkingSemaphore::ctor(sema_done, 0);
         let _sema_done = rt::guard(sema_done);
-        let mut thread = make_unique_d635(sema_done);
+        let mut thread = make_unique_26d5(sema_done);
         let _thread = rt::guard(&raw mut thread);
         rt::check!(Thread::Start(&raw mut (*thread.op_arrow()).base.base.base), V8_Fatal, c"thread->Start()");
-        let local_isolate = Isolate::main_thread_local_isolate(WithIsolateScopeMixin_d3d0::i_isolate(
-            this as *const WithIsolateScopeMixin_d3d0,
+        let local_isolate = Isolate::main_thread_local_isolate(WithIsolateScopeMixin::<
+            WithIsolateMixin_TestJSSharedMemoryWithPlatform,
+        >::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
         ));
         ParkingSemaphore::ParkedWait_LocalIsolate_ptr(sema_done, local_isolate);
         ParkingThread::ParkedJoin_LocalIsolate_ptr(thread.op_arrow() as *mut ParkingThread, local_isolate);
@@ -14239,7 +11052,7 @@ pub unsafe fn start_SharedHeapTest_UpdateExternalMemoryWorkerIsolate_Test_test_i
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_109b);
-        string::ctor_0(t_1.p(), c"SharedHeapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SharedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UpdateExternalMemoryWorkerIsolate".as_ptr(),
@@ -14252,7 +11065,7 @@ pub unsafe fn start_SharedHeapTest_UpdateExternalMemoryWorkerIsolate_Test_test_i
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -14261,16 +11074,18 @@ pub unsafe fn start_SharedHeapTest_UpdateExternalMemoryWorkerIsolate_Test_test_i
                 t_2.live()
             },
             GetTypeId_TestJSSharedMemoryWithIsolate(),
-            SuiteApiResolver_TestJSSharedMemoryWithIsolate::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestJSSharedMemoryWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 908,
             ),
-            SuiteApiResolver_TestJSSharedMemoryWithIsolate::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestJSSharedMemoryWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 908,
             ),
             unique_ptr_109b::release({
-                *t_4.p() = make_unique_6f98();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SharedHeapTest_UpdateExternalMemoryWorkerIsolate_Test>>(
+                    TestFactoryImpl::<SharedHeapTest_UpdateExternalMemoryWorkerIsolate_Test>::internal_new_18a71(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -14280,14 +11095,14 @@ pub unsafe fn start_SharedHeapTest_UpdateExternalMemoryWorkerIsolate_Test_test_i
 impl SharedHeapTest_UpdateExternalMemoryWorkerIsolate_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestJSSharedMemoryWithIsolate::dtor(this as *mut TestJSSharedMemoryWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_dtor_526f5(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTest_WriteBarrierForRange_SharedHeapMarking_Test {
-    pub base: TestJSSharedMemoryWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>,
 }
 
 #[repr(C)]
@@ -14324,25 +11139,27 @@ pub static SharedHeapTest_WriteBarrierForRange_SharedHeapMarking_Test_VTABLE: rt
 impl SharedHeapTest_WriteBarrierForRange_SharedHeapMarking_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestJSSharedMemoryWithIsolate::ctor(this as *mut TestJSSharedMemoryWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_ctor_10ddf(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTest_WriteBarrierForRange_SharedHeapMarking_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin_d3d0::i_isolate(this as *const WithIsolateScopeMixin_d3d0);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
+        );
         rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(manual_gc_scope, isolate);
         let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let source = FactoryBase_Factory::NewFixedArray(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
+        let source = FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             10,
             allocation_type::kSharedOld,
             AllocationHint::new(),
         );
-        let value = FactoryBase_Factory::NewFixedArray(
-            Isolate::factory(isolate) as *mut FactoryBase_Factory,
+        let value = FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             10,
             allocation_type::kSharedOld,
             AllocationHint::new(),
@@ -14350,7 +11167,7 @@ impl SharedHeapTest_WriteBarrierForRange_SharedHeapMarking_Test {
         // Start incremental marking (shared GC) on the main isolate.
         Heap::StartIncrementalMarking(
             Isolate::heap(isolate),
-            GCFlags::new_GCFlag(gc_flag::kNoFlags),
+            Flags::<u8, u8>::base_new_T_a7beb(gc_flag::kNoFlags),
             garbage_collection_reason::kTesting,
             kNoGCCallbackFlags,
             garbage_collector::MARK_COMPACTOR,
@@ -14359,11 +11176,14 @@ impl SharedHeapTest_WriteBarrierForRange_SharedHeapMarking_Test {
         // Setup client isolate and run the write barrier.
         local_SetupClientIsolateAndRunCallback_Lambda_Lambda_57_18552(
             SharedHeapTest_WriteBarrierForRange_SharedHeapMarking_Test_TestBody_Lambda {
-                raw_source: source.op_deref(),
-                raw_value: value.op_deref(),
+                raw_source: source.internal_op_deref_const_a21ff(),
+                raw_value: value.internal_op_deref_const_a21ff(),
             },
         );
-        WithIsolateScopeMixin_d3d0::InvokeMajorGC(this as *mut WithIsolateScopeMixin_d3d0, isolate);
+        WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::InvokeMajorGC(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
+            isolate,
+        );
     }
 }
 
@@ -14376,7 +11196,7 @@ pub unsafe fn start_SharedHeapTest_WriteBarrierForRange_SharedHeapMarking_Test_t
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b65d);
-        string::ctor_0(t_1.p(), c"SharedHeapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SharedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WriteBarrierForRange_SharedHeapMarking".as_ptr(),
@@ -14389,7 +11209,7 @@ pub unsafe fn start_SharedHeapTest_WriteBarrierForRange_SharedHeapMarking_Test_t
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -14398,16 +11218,20 @@ pub unsafe fn start_SharedHeapTest_WriteBarrierForRange_SharedHeapMarking_Test_t
                 t_2.live()
             },
             GetTypeId_TestJSSharedMemoryWithIsolate(),
-            SuiteApiResolver_TestJSSharedMemoryWithIsolate::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestJSSharedMemoryWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 919,
             ),
-            SuiteApiResolver_TestJSSharedMemoryWithIsolate::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestJSSharedMemoryWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 919,
             ),
             unique_ptr_b65d::release({
-                *t_4.p() = make_unique_856d();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<SharedHeapTest_WriteBarrierForRange_SharedHeapMarking_Test>,
+                >(TestFactoryImpl::<
+                    SharedHeapTest_WriteBarrierForRange_SharedHeapMarking_Test,
+                >::internal_new_eb2be());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -14417,15 +11241,15 @@ pub unsafe fn start_SharedHeapTest_WriteBarrierForRange_SharedHeapMarking_Test_t
 impl SharedHeapTest_WriteBarrierForRange_SharedHeapMarking_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestJSSharedMemoryWithIsolate::dtor(this as *mut TestJSSharedMemoryWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_dtor_526f5(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTest_WriteBarrierForRange_SharedHeapMarking_Test_TestBody_Lambda {
-    pub raw_source: Tagged_FixedArray,
-    pub raw_value: Tagged_FixedArray,
+    pub raw_source: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+    pub raw_value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
 }
 
 impl SharedHeapTest_WriteBarrierForRange_SharedHeapMarking_Test_TestBody_Lambda {
@@ -14437,7 +11261,7 @@ impl SharedHeapTest_WriteBarrierForRange_SharedHeapMarking_Test_TestBody_Lambda 
     ) {
         let _scope = rt::scoped(HandleScope::new(i_client_isolate));
         // Perform a raw store. The write barrier will be triggered manually.
-        let slot = TaggedArrayBase_FixedArray_Object::RawFieldOfElementAt(
+        let slot = TaggedArrayBase_FixedArray_Object::internal_RawFieldOfElementAt_u32_const_0861e(
             (*this).raw_source.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
             0,
         );
@@ -14445,7 +11269,9 @@ impl SharedHeapTest_WriteBarrierForRange_SharedHeapMarking_Test_TestBody_Lambda 
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
-                    (*Heap::marking_state(Isolate::heap(i_client_isolate))).base.IsUnmarked((*this).raw_value.base),
+                    (*Heap::marking_state(Isolate::heap(i_client_isolate)))
+                        .base
+                        .internal_IsUnmarked_Tagged_HeapObject_const_18954((*this).raw_value.base),
                 ),
                 expected_result: true,
             };
@@ -14460,9 +11286,10 @@ impl SharedHeapTest_WriteBarrierForRange_SharedHeapMarking_Test_TestBody_Lambda 
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         945,
                         string::to_string_view({
@@ -14483,7 +11310,9 @@ impl SharedHeapTest_WriteBarrierForRange_SharedHeapMarking_Test_TestBody_Lambda 
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
-                    (*Heap::marking_state(Isolate::heap(i_client_isolate))).base.IsUnmarked((*this).raw_source.base),
+                    (*Heap::marking_state(Isolate::heap(i_client_isolate)))
+                        .base
+                        .internal_IsUnmarked_Tagged_HeapObject_const_18954((*this).raw_source.base),
                 ),
                 expected_result: true,
             };
@@ -14498,9 +11327,10 @@ impl SharedHeapTest_WriteBarrierForRange_SharedHeapMarking_Test_TestBody_Lambda 
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         947,
                         string::to_string_view({
@@ -14523,12 +11353,14 @@ impl SharedHeapTest_WriteBarrierForRange_SharedHeapMarking_Test_TestBody_Lambda 
             Isolate::heap(i_client_isolate),
             (*this).raw_source.base,
             slot,
-            slot.base.op_add(1),
+            slot.base.internal_op_add_u32_const_c2153(1),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
-                    (*Heap::marking_state(Isolate::heap(i_client_isolate))).base.IsMarked((*this).raw_value.base),
+                    (*Heap::marking_state(Isolate::heap(i_client_isolate)))
+                        .base
+                        .internal_IsMarked_Tagged_HeapObject_const_70ed4((*this).raw_value.base),
                 ),
                 expected_result: true,
             };
@@ -14543,9 +11375,10 @@ impl SharedHeapTest_WriteBarrierForRange_SharedHeapMarking_Test_TestBody_Lambda 
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         954,
                         string::to_string_view({
@@ -14652,7 +11485,7 @@ impl PrepareSharedCanonicalTypeThread_Run_Lambda {
         TypeCanonicalizer::PrepareForCanonicalTypeId(
             i_client_isolate,
             CanonicalTypeIndex { base: TypeIndex { index: kBlockingTypeIndex } },
-            SharedFlag::base_new_bool_ref_758fd(true),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true),
         );
         Semaphore::Signal((*(*this).this_).sema_done_);
     }
@@ -14721,7 +11554,7 @@ impl DeadlockWatchdogThread {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTest_SharedCanonicalTypesMutexIsSafepointAware_Test {
-    pub base: TestJSSharedMemoryWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>,
 }
 
 #[repr(C)]
@@ -14758,14 +11591,16 @@ pub static SharedHeapTest_SharedCanonicalTypesMutexIsSafepointAware_Test_VTABLE:
 impl SharedHeapTest_SharedCanonicalTypesMutexIsSafepointAware_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestJSSharedMemoryWithIsolate::ctor(this as *mut TestJSSharedMemoryWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_ctor_10ddf(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTest_SharedCanonicalTypesMutexIsSafepointAware_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin_d3d0::i_isolate(this as *const WithIsolateScopeMixin_d3d0);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
+        );
         rt::check!(Isolate::is_shared_space_isolate(isolate), V8_Fatal, c"isolate->is_shared_space_isolate()");
         let local_isolate = Isolate::main_thread_local_isolate(isolate);
         // Grow the shared rtts array once, so that the background thread's request
@@ -14773,7 +11608,7 @@ impl SharedHeapTest_SharedCanonicalTypesMutexIsSafepointAware_Test {
         TypeCanonicalizer::PrepareForCanonicalTypeId(
             isolate,
             CanonicalTypeIndex { base: TypeIndex { index: kPreparedTypeIndex } },
-            SharedFlag::base_new_bool_ref_758fd(true),
+            StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true),
         );
         rt::local!(sema_mutex_held, Semaphore);
         Semaphore::ctor(sema_mutex_held, 0);
@@ -14781,7 +11616,7 @@ impl SharedHeapTest_SharedCanonicalTypesMutexIsSafepointAware_Test {
         rt::local!(sema_done, Semaphore);
         Semaphore::ctor(sema_done, 0);
         let _sema_done = rt::guard(sema_done);
-        let mut blocker = make_unique_3a37(sema_mutex_held, sema_done);
+        let mut blocker = make_unique_b727(sema_mutex_held, sema_done);
         let _blocker = rt::guard(&raw mut blocker);
         rt::check!(Thread::Start(&raw mut (*blocker.op_arrow()).base.base.base), V8_Fatal, c"blocker->Start()");
         rt::local!(watchdog, DeadlockWatchdogThread);
@@ -14789,7 +11624,7 @@ impl SharedHeapTest_SharedCanonicalTypesMutexIsSafepointAware_Test {
         let _watchdog = rt::guard(watchdog);
         rt::check!(Thread::Start(watchdog as *mut Thread), V8_Fatal, c"watchdog.Start()");
         {
-            let _lock = rt::scoped(MutexGuard::new(Isolate::wasm_shared_canonical_types_mutex(isolate)));
+            let _lock = rt::scoped(LockGuard::<Mutex>::new(Isolate::wasm_shared_canonical_types_mutex(isolate)));
             Semaphore::Signal(sema_mutex_held);
             // There is no way to observe that the other thread is blocked inside
             // base::Mutex::Lock, so give it a moment to get there. Losing this race
@@ -14816,7 +11651,7 @@ pub unsafe fn start_SharedHeapTest_SharedCanonicalTypesMutexIsSafepointAware_Tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2f17);
-        string::ctor_0(t_1.p(), c"SharedHeapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SharedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SharedCanonicalTypesMutexIsSafepointAware".as_ptr(),
@@ -14829,7 +11664,7 @@ pub unsafe fn start_SharedHeapTest_SharedCanonicalTypesMutexIsSafepointAware_Tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -14838,16 +11673,20 @@ pub unsafe fn start_SharedHeapTest_SharedCanonicalTypesMutexIsSafepointAware_Tes
                 t_2.live()
             },
             GetTypeId_TestJSSharedMemoryWithIsolate(),
-            SuiteApiResolver_TestJSSharedMemoryWithIsolate::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestJSSharedMemoryWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 1024,
             ),
-            SuiteApiResolver_TestJSSharedMemoryWithIsolate::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestJSSharedMemoryWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 1024,
             ),
             unique_ptr_2f17::release({
-                *t_4.p() = make_unique_48cc();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<SharedHeapTest_SharedCanonicalTypesMutexIsSafepointAware_Test>,
+                >(TestFactoryImpl::<
+                    SharedHeapTest_SharedCanonicalTypesMutexIsSafepointAware_Test,
+                >::internal_new_a5f0e());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -14857,7 +11696,7 @@ pub unsafe fn start_SharedHeapTest_SharedCanonicalTypesMutexIsSafepointAware_Tes
 impl SharedHeapTest_SharedCanonicalTypesMutexIsSafepointAware_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestJSSharedMemoryWithIsolate::dtor(this as *mut TestJSSharedMemoryWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_dtor_526f5(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
     }
 }
 
@@ -14904,14 +11743,14 @@ impl WithEmptySharedHeapFlagsMixin_Test {
     pub unsafe fn ctor(this: *mut Self) {
         Test::ctor(this as *mut Test);
         (*this).base.vptr = &raw const WithEmptySharedHeapFlagsMixin_Test_VTABLE.0.0.slots as *const rt::Table;
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).empty_shared_heap, true);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).empty_shared_heap, true);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapEmptyTest_FlagImplications_Test {
-    pub base: WithInternalIsolateMixin_38e2,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_SharedHeapEmptyTestPlatform>>,
 }
 
 #[repr(C)]
@@ -14946,7 +11785,7 @@ pub static SharedHeapEmptyTest_FlagImplications_Test_VTABLE: rt::Const<(
 impl SharedHeapEmptyTest_FlagImplications_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin_38e2::ctor(this as *mut WithInternalIsolateMixin_38e2);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_SharedHeapEmptyTestPlatform>>::internal_ctor_b6621(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_SharedHeapEmptyTestPlatform>>);
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapEmptyTest_FlagImplications_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -14968,9 +11807,10 @@ impl SharedHeapEmptyTest_FlagImplications_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         1074,
                         string::to_string_view({
@@ -15004,9 +11844,10 @@ impl SharedHeapEmptyTest_FlagImplications_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         1075,
                         string::to_string_view({
@@ -15040,9 +11881,10 @@ impl SharedHeapEmptyTest_FlagImplications_Test {
                     AssertHelper::ctor_string_view(
                         t_11.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                             __size_: 49,
+                            _of: std::marker::PhantomData,
                         },
                         1076,
                         string::to_string_view({
@@ -15066,60 +11908,63 @@ impl SharedHeapEmptyTest_FlagImplications_Test {
 pub static SharedHeapEmptyTest_FlagImplications_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_SharedHeapEmptyTest_FlagImplications_Test_test_info_() {
-    *SharedHeapEmptyTest_FlagImplications_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_29e9);
-        string::ctor_0(t_1.p(), c"SharedHeapEmptyTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"FlagImplications".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *SharedHeapEmptyTest_FlagImplications_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_29e9);
+            string::ctor_0(t_1.p(), c"SharedHeapEmptyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"FlagImplications".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        1073,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_af5f(),
+                SuiteApiResolver_65dd::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                     1073,
-                );
-                t_2.live()
-            },
-            GetTypeId_af5f(),
-            SuiteApiResolver_65dd::GetSetUpCaseOrSuite(
-                c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                1073,
-            ),
-            SuiteApiResolver_65dd::GetTearDownCaseOrSuite(
-                c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                1073,
-            ),
-            unique_ptr_29e9::release({
-                *t_4.p() = make_unique_1f0a();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver_65dd::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
+                    1073,
+                ),
+                unique_ptr_29e9::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<SharedHeapEmptyTest_FlagImplications_Test>>(
+                        TestFactoryImpl::<SharedHeapEmptyTest_FlagImplications_Test>::internal_new_f60a5(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl SharedHeapEmptyTest_FlagImplications_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin_38e2::dtor(this as *mut WithInternalIsolateMixin_38e2);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_SharedHeapEmptyTestPlatform>>::internal_dtor_57407(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_SharedHeapEmptyTestPlatform>>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapEmptyTest_EmptySharedHeapPasses_Test {
-    pub base: WithInternalIsolateMixin_38e2,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_SharedHeapEmptyTestPlatform>>,
 }
 
 #[repr(C)]
@@ -15155,29 +12000,33 @@ pub static SharedHeapEmptyTest_EmptySharedHeapPasses_Test_VTABLE: rt::Const<(
 impl SharedHeapEmptyTest_EmptySharedHeapPasses_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin_38e2::ctor(this as *mut WithInternalIsolateMixin_38e2);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_SharedHeapEmptyTestPlatform>>::internal_ctor_b6621(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_SharedHeapEmptyTestPlatform>>);
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapEmptyTest_EmptySharedHeapPasses_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        FactoryBase_Factory::NewFixedArray(
-            Isolate::factory(WithIsolateScopeMixin_3d84::i_isolate(this as *const WithIsolateScopeMixin_3d84))
-                as *mut FactoryBase_Factory,
+        FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
+            Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_SharedHeapEmptyTestPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_SharedHeapEmptyTestPlatform>,
+            )) as *mut FactoryBase<Factory>,
             10,
             allocation_type::kYoung,
             AllocationHint::new(),
         );
-        FactoryBase_Factory::NewFixedArray(
-            Isolate::factory(WithIsolateScopeMixin_3d84::i_isolate(this as *const WithIsolateScopeMixin_3d84))
-                as *mut FactoryBase_Factory,
+        FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
+            Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_SharedHeapEmptyTestPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_SharedHeapEmptyTestPlatform>,
+            )) as *mut FactoryBase<Factory>,
             10,
             allocation_type::kOld,
             AllocationHint::new(),
         );
-        WithIsolateScopeMixin_3d84::InvokeMajorGC(
-            this as *mut WithIsolateScopeMixin_3d84,
-            WithIsolateScopeMixin_3d84::i_isolate(this as *const WithIsolateScopeMixin_3d84),
+        WithIsolateScopeMixin::<WithIsolateMixin_SharedHeapEmptyTestPlatform>::InvokeMajorGC(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin_SharedHeapEmptyTestPlatform>,
+            WithIsolateScopeMixin::<WithIsolateMixin_SharedHeapEmptyTestPlatform>::i_isolate(
+                this as *const WithIsolateScopeMixin<WithIsolateMixin_SharedHeapEmptyTestPlatform>,
+            ),
         );
     }
 }
@@ -15190,7 +12039,7 @@ pub unsafe fn start_SharedHeapEmptyTest_EmptySharedHeapPasses_Test_test_info_() 
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a44f);
-        string::ctor_0(t_1.p(), c"SharedHeapEmptyTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SharedHeapEmptyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EmptySharedHeapPasses".as_ptr(),
@@ -15203,7 +12052,7 @@ pub unsafe fn start_SharedHeapEmptyTest_EmptySharedHeapPasses_Test_test_info_() 
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -15212,16 +12061,18 @@ pub unsafe fn start_SharedHeapEmptyTest_EmptySharedHeapPasses_Test_test_info_() 
                 t_2.live()
             },
             GetTypeId_af5f(),
-            SuiteApiResolver_65dd::GetSetUpCaseOrSuite(
+            SuiteApiResolver_65dd::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 1079,
             ),
-            SuiteApiResolver_65dd::GetTearDownCaseOrSuite(
+            SuiteApiResolver_65dd::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 1079,
             ),
             unique_ptr_a44f::release({
-                *t_4.p() = make_unique_3485();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SharedHeapEmptyTest_EmptySharedHeapPasses_Test>>(
+                    TestFactoryImpl::<SharedHeapEmptyTest_EmptySharedHeapPasses_Test>::internal_new_2843c(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -15231,14 +12082,14 @@ pub unsafe fn start_SharedHeapEmptyTest_EmptySharedHeapPasses_Test_test_info_() 
 impl SharedHeapEmptyTest_EmptySharedHeapPasses_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin_38e2::dtor(this as *mut WithInternalIsolateMixin_38e2);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_SharedHeapEmptyTestPlatform>>::internal_dtor_57407(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_SharedHeapEmptyTestPlatform>>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapEmptyTest_EmptySharedHeapCrashes_Test {
-    pub base: WithInternalIsolateMixin_38e2,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_SharedHeapEmptyTestPlatform>>,
 }
 
 #[repr(C)]
@@ -15274,7 +12125,7 @@ pub static SharedHeapEmptyTest_EmptySharedHeapCrashes_Test_VTABLE: rt::Const<(
 impl SharedHeapEmptyTest_EmptySharedHeapCrashes_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin_38e2::ctor(this as *mut WithInternalIsolateMixin_38e2);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_SharedHeapEmptyTestPlatform>>::internal_ctor_b6621(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_SharedHeapEmptyTestPlatform>>);
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapEmptyTest_EmptySharedHeapCrashes_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -15295,7 +12146,7 @@ impl SharedHeapEmptyTest_EmptySharedHeapCrashes_Test {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(unique_ptr_DeathTest::new_default_delete_DeathTest_0(gtest_dt));
+                    let _gtest_dt_ptr = rt::scoped(unique_ptr_DeathTest::new_165(gtest_dt));
                     match ((**(gtest_dt as *const *const DeathTest_vtable)).AssumeRole)(gtest_dt) {
                         DeathTest::OVERSEE_TEST => {
                             if !DeathTestImpl::Passed(
@@ -15309,17 +12160,25 @@ impl SharedHeapEmptyTest_EmptySharedHeapCrashes_Test {
                         DeathTest::EXECUTE_TEST => {
                             let _gtest_sentinel = rt::scoped(DeathTest_ReturnSentinel::new(gtest_dt));
                             if AlwaysTrue() {
-                                FactoryBase_Factory::NewFixedArray(
-                                    Isolate::factory(WithIsolateScopeMixin_3d84::i_isolate(
-                                        this as *const WithIsolateScopeMixin_3d84,
-                                    )) as *mut FactoryBase_Factory,
+                                FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
+                                    Isolate::factory(WithIsolateScopeMixin::<
+                                        WithIsolateMixin_SharedHeapEmptyTestPlatform,
+                                    >::i_isolate(
+                                        this as *const WithIsolateScopeMixin<
+                                            WithIsolateMixin_SharedHeapEmptyTestPlatform,
+                                        >,
+                                    )) as *mut FactoryBase<Factory>,
                                     10,
                                     allocation_type::kSharedOld,
                                     AllocationHint::new(),
                                 );
-                                WithIsolateScopeMixin_3d84::InvokeMajorGC(
-                                    this as *mut WithIsolateScopeMixin_3d84,
-                                    WithIsolateScopeMixin_3d84::i_isolate(this as *const WithIsolateScopeMixin_3d84),
+                                WithIsolateScopeMixin::<WithIsolateMixin_SharedHeapEmptyTestPlatform>::InvokeMajorGC(
+                                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_SharedHeapEmptyTestPlatform>,
+                                    WithIsolateScopeMixin::<WithIsolateMixin_SharedHeapEmptyTestPlatform>::i_isolate(
+                                        this as *const WithIsolateScopeMixin<
+                                            WithIsolateMixin_SharedHeapEmptyTestPlatform,
+                                        >,
+                                    ),
                                 );
                             }
                             DeathTestImpl::Abort(gtest_dt as *mut DeathTestImpl, DeathTest::TEST_DID_NOT_DIE);
@@ -15357,7 +12216,7 @@ pub unsafe fn start_SharedHeapEmptyTest_EmptySharedHeapCrashes_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d50d);
-        string::ctor_0(t_1.p(), c"SharedHeapEmptyTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"SharedHeapEmptyTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EmptySharedHeapCrashes".as_ptr(),
@@ -15370,7 +12229,7 @@ pub unsafe fn start_SharedHeapEmptyTest_EmptySharedHeapCrashes_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -15379,16 +12238,18 @@ pub unsafe fn start_SharedHeapEmptyTest_EmptySharedHeapCrashes_Test_test_info_()
                 t_2.live()
             },
             GetTypeId_af5f(),
-            SuiteApiResolver_65dd::GetSetUpCaseOrSuite(
+            SuiteApiResolver_65dd::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 1085,
             ),
-            SuiteApiResolver_65dd::GetTearDownCaseOrSuite(
+            SuiteApiResolver_65dd::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                 1085,
             ),
             unique_ptr_d50d::release({
-                *t_4.p() = make_unique_d9fb();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SharedHeapEmptyTest_EmptySharedHeapCrashes_Test>>(
+                    TestFactoryImpl::<SharedHeapEmptyTest_EmptySharedHeapCrashes_Test>::internal_new_42296(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -15398,6 +12259,6 @@ pub unsafe fn start_SharedHeapEmptyTest_EmptySharedHeapCrashes_Test_test_info_()
 impl SharedHeapEmptyTest_EmptySharedHeapCrashes_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin_38e2::dtor(this as *mut WithInternalIsolateMixin_38e2);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_SharedHeapEmptyTestPlatform>>::internal_dtor_57407(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_SharedHeapEmptyTestPlatform>>);
     }
 }

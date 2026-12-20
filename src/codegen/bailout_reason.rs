@@ -4,20 +4,14 @@
 //
 // From src/codegen/bailout-reason.cc, src/codegen/bailout-reason.h
 
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::copies::base::logging::CmpLTImpl_BailoutReason_BailoutReason;
-use crate::src::copies::lib::__optional::optional::optional_DisallowSandboxAccess;
 
 pub unsafe fn GetBailoutReason(reason: BailoutReason) -> *const i8 {
     // Currently, the BailoutReason is read from the SharedFunctionInfo object
     // inside the sandbox and must therefore be considered untrusted. As such, it
     // needs to be validated here.
-    let mut no_sandbox_access = optional_DisallowSandboxAccess::new();
-    optional_DisallowSandboxAccess::__Cr_emplace_i8_array_ref_0_i8_array_ref_467_946bd(
-        &raw mut no_sandbox_access,
-        c"No sandbox access during SBXCHECK".as_ptr() as *const [i8; 34],
-    );
     let _cmp = CmpLTImpl_BailoutReason_BailoutReason(reason, bailout_reason::kLastErrorMessage);
     rt::check!(_cmp, V8_Fatal, c"reason < BailoutReason::kLastErrorMessage");
     *(GetBailoutReason_error_messages_.p() as *mut *const i8).offset(reason as isize)

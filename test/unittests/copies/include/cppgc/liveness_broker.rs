@@ -5,32 +5,14 @@
 // From include/cppgc/liveness-broker.h
 
 use crate::include::cppgc::liveness_broker::LivenessBroker;
-use crate::include::cppgc::sentinel_pointer::kSentinelPointer;
-use crate::test_::unittests::copies::include::cppgc::member::{
+use crate::include::cppgc::member::{
     BasicMember_EphemeronKey_9bf4, BasicMember_GCed_06c3, BasicMember_GCed_673e, BasicMember_KeyWithCallback_cbc6,
     BasicMember_Mixin_e394, BasicMember_SimpleObject_aa68,
 };
-use crate::test_::unittests::copies::include::cppgc::trace_trait::{
-    TraceTraitBase_BaseMixin, TraceTraitBase_Cloner_WeakCrossThreadPersistent, TraceTraitBase_Cloner_WeakPersistent,
-    TraceTraitBase_DestructionCounter, TraceTraitBase_EphemeronKey, TraceTraitBase_ExpectAtomicPause,
-    TraceTraitBase_GCedBase, TraceTraitBase_GCedMixin, TraceTraitBase_GCedWithInConstructionCallback,
-    TraceTraitBase_GCedWithMembers, TraceTraitBase_GCedWithMixins, TraceTraitBase_InheritingMixin,
-    TraceTraitBase_KeyWithCallback, TraceTraitBase_MixinWithInConstructionCallback,
-    TraceTraitBase_MutatingPrefinalizer, TraceTraitBase_Parent, TraceTraitBase_ResettingPreFinalizer,
-    TraceTraitBase_SimpleObject, TraceTraitBase_SuperClass, TraceTraitBase_TraceCounter,
-    internal_TraceTraitBase_Child_1a82d, internal_TraceTraitBase_DerivedGCed_999cf,
-    internal_TraceTraitBase_DerivedGCed_ab124, internal_TraceTraitBase_GCed_1_e7452,
-    internal_TraceTraitBase_GCed_49bdb, internal_TraceTraitBase_GCed_702b3, internal_TraceTraitBase_GCed_7dc0e,
-    internal_TraceTraitBase_GCed_8a879, internal_TraceTraitBase_GCed_944e3, internal_TraceTraitBase_GCed_9554e,
-    internal_TraceTraitBase_GCed_99582, internal_TraceTraitBase_GCed_a780a, internal_TraceTraitBase_GCed_ad03b,
-    internal_TraceTraitBase_GCed_c362d, internal_TraceTraitBase_GCed_d5067, internal_TraceTraitBase_GCed_ec9ce,
-    internal_TraceTraitBase_GCed_ef84c, internal_TraceTraitBase_Mixin_393b7, internal_TraceTraitBase_Mixin_b8396,
-    internal_TraceTraitBase_Mixin_cca97, internal_TraceTraitBase_Wrappable_d334f,
-};
-use crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::{GCed, KeyWithCallback, Mixin};
-use crate::test_::unittests::heap::cppgc::heap_unittest::{
-    Cloner_WeakCrossThreadPersistent, Cloner_WeakPersistent, ExpectAtomicPause,
-};
+use crate::include::cppgc::sentinel_pointer::kSentinelPointer;
+use crate::include::cppgc::trace_trait::TraceTraitBase;
+use crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::{KeyWithCallback, Mixin};
+use crate::test_::unittests::heap::cppgc::heap_unittest::{Cloner, ExpectAtomicPause};
 use crate::test_::unittests::heap::cppgc::marker_unittest::SimpleObject;
 use crate::test_::unittests::heap::cppgc::marking_visitor_unittest::{
     GCedWithInConstructionCallback, MixinWithInConstructionCallback,
@@ -40,7 +22,7 @@ use crate::test_::unittests::heap::cppgc::persistent_family_unittest::{Child, De
 use crate::test_::unittests::heap::cppgc::prefinalizer_unittest::{
     BaseMixin, GCedBase, GCedWithMixins, InheritingMixin, MutatingPrefinalizer,
 };
-use crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed_1;
+use crate::test_::unittests::heap::cppgc::sweeper_unittest::GCed;
 use crate::test_::unittests::heap::cppgc::visitor_unittest::GCedMixin;
 use crate::test_::unittests::heap::cppgc::workloads_unittest::SuperClass;
 use crate::test_::unittests::heap::cppgc_js::traced_reference_unittest::ResettingPreFinalizer;
@@ -59,7 +41,8 @@ impl LivenessBroker {
             || object == kSentinelPointer.to_BaseMixin_ptr_const_BaseMixin()
             || Self::IsHeapObjectAliveImpl(
                 this,
-                TraceTraitBase_BaseMixin::GetTraceDescriptor(object as *const rt::c_void).base_object_payload,
+                TraceTraitBase::<BaseMixin>::internal_GetTraceDescriptor_void_ptr_7fd75(object as *const rt::c_void)
+                    .base_object_payload,
             )
     }
 
@@ -74,16 +57,13 @@ impl LivenessBroker {
             || object == kSentinelPointer.to_Child_ptr_const_Child()
             || Self::IsHeapObjectAliveImpl(
                 this,
-                internal_TraceTraitBase_Child_1a82d::GetTraceDescriptor(object as *const rt::c_void)
+                TraceTraitBase::<Child>::internal_GetTraceDescriptor_void_ptr_37230(object as *const rt::c_void)
                     .base_object_payload,
             )
     }
 
     #[inline]
-    pub unsafe fn IsHeapObjectAlive_Cloner_WeakPersistent(
-        this: *const Self,
-        object: *const Cloner_WeakPersistent,
-    ) -> bool {
+    pub unsafe fn IsHeapObjectAlive_Cloner_WeakPersistent(this: *const Self, object: *const Cloner) -> bool {
         // - nullptr objects are considered alive to allow weakness to be used from
         // stack while running into a conservative GC. Treating nullptr as dead
         // would mean that e.g. custom collections could not be strongified on
@@ -93,16 +73,13 @@ impl LivenessBroker {
             || object == kSentinelPointer.to_Cloner_WeakPersistent_ptr_const_Cloner_WeakPersistent()
             || Self::IsHeapObjectAliveImpl(
                 this,
-                TraceTraitBase_Cloner_WeakPersistent::GetTraceDescriptor(object as *const rt::c_void)
+                TraceTraitBase::<Cloner>::internal_GetTraceDescriptor_void_ptr_f810f(object as *const rt::c_void)
                     .base_object_payload,
             )
     }
 
     #[inline]
-    pub unsafe fn IsHeapObjectAlive_Cloner_WeakCrossThreadPersistent(
-        this: *const Self,
-        object: *const Cloner_WeakCrossThreadPersistent,
-    ) -> bool {
+    pub unsafe fn IsHeapObjectAlive_Cloner_WeakCrossThreadPersistent(this: *const Self, object: *const Cloner) -> bool {
         // - nullptr objects are considered alive to allow weakness to be used from
         // stack while running into a conservative GC. Treating nullptr as dead
         // would mean that e.g. custom collections could not be strongified on
@@ -112,7 +89,7 @@ impl LivenessBroker {
             || object == kSentinelPointer.to_Cloner_WeakCrossThreadPersistent_ptr_3a61()
             || Self::IsHeapObjectAliveImpl(
                 this,
-                TraceTraitBase_Cloner_WeakCrossThreadPersistent::GetTraceDescriptor(object as *const rt::c_void)
+                TraceTraitBase::<Cloner>::internal_GetTraceDescriptor_void_ptr_4e23d(object as *const rt::c_void)
                     .base_object_payload,
             )
     }
@@ -128,10 +105,10 @@ impl LivenessBroker {
         // stack.
         // - Sentinel pointers are also preserved in weakness and not cleared.
         object.is_null()
-            || object == kSentinelPointer.internal_to_DerivedGCed_ptr_const_DerivedGCed_const_25_226dc()
+            || object == kSentinelPointer.to_DerivedGCed_ptr::<DerivedGCed>()
             || Self::IsHeapObjectAliveImpl(
                 this,
-                internal_TraceTraitBase_DerivedGCed_999cf::GetTraceDescriptor(object as *const rt::c_void)
+                TraceTraitBase::<DerivedGCed>::internal_GetTraceDescriptor_void_ptr_68426(object as *const rt::c_void)
                     .base_object_payload,
             )
     }
@@ -146,13 +123,7 @@ impl LivenessBroker {
         // would mean that e.g. custom collections could not be strongified on
         // stack.
         // - Sentinel pointers are also preserved in weakness and not cleared.
-        object.is_null()
-            || object == kSentinelPointer.internal_to_DerivedGCed_ptr_const_DerivedGCed_const_25_62f72()
-            || Self::IsHeapObjectAliveImpl(
-                this,
-                internal_TraceTraitBase_DerivedGCed_ab124::GetTraceDescriptor(object as *const rt::c_void)
-                    .base_object_payload,
-            )
+        object.is_null() || object == kSentinelPointer.to_DerivedGCed_ptr::<crate::test_::unittests::heap::cppgc::persistent_family_unittest::DerivedGCed>() || Self::IsHeapObjectAliveImpl(this, TraceTraitBase::<crate::test_::unittests::heap::cppgc::persistent_family_unittest::DerivedGCed>::internal_GetTraceDescriptor_void_ptr_13cbc(object as *const rt::c_void).base_object_payload)
     }
 
     #[inline]
@@ -166,7 +137,10 @@ impl LivenessBroker {
             || object == kSentinelPointer.to_DestructionCounter_ptr_const_DestructionCounter()
             || Self::IsHeapObjectAliveImpl(
                 this,
-                TraceTraitBase_DestructionCounter::GetTraceDescriptor(object as *const rt::c_void).base_object_payload,
+                TraceTraitBase::<DestructionCounter>::internal_GetTraceDescriptor_void_ptr_bed44(
+                    object as *const rt::c_void,
+                )
+                .base_object_payload,
             )
     }
 
@@ -181,12 +155,15 @@ impl LivenessBroker {
             || object == kSentinelPointer.to_ExpectAtomicPause_ptr_const_ExpectAtomicPause()
             || Self::IsHeapObjectAliveImpl(
                 this,
-                TraceTraitBase_ExpectAtomicPause::GetTraceDescriptor(object as *const rt::c_void).base_object_payload,
+                TraceTraitBase::<ExpectAtomicPause>::internal_GetTraceDescriptor_void_ptr_39137(
+                    object as *const rt::c_void,
+                )
+                .base_object_payload,
             )
     }
 
     #[inline]
-    pub unsafe fn IsHeapObjectAlive_GCed_1(this: *const Self, object: *const GCed_1) -> bool {
+    pub unsafe fn IsHeapObjectAlive_GCed_1(this: *const Self, object: *const GCed<1>) -> bool {
         // - nullptr objects are considered alive to allow weakness to be used from
         // stack while running into a conservative GC. Treating nullptr as dead
         // would mean that e.g. custom collections could not be strongified on
@@ -196,24 +173,22 @@ impl LivenessBroker {
             || object == kSentinelPointer.to_GCed_1_ptr_const_GCed_1()
             || Self::IsHeapObjectAliveImpl(
                 this,
-                internal_TraceTraitBase_GCed_1_e7452::GetTraceDescriptor(object as *const rt::c_void)
+                TraceTraitBase::<GCed<1>>::internal_GetTraceDescriptor_void_ptr_6dbf5(object as *const rt::c_void)
                     .base_object_payload,
             )
     }
 
     #[inline]
-    pub unsafe fn cppgc_IsHeapObjectAlive_GCed_GCed_ptr_const_47_17f8a(this: *const Self, object: *const GCed) -> bool {
+    pub unsafe fn cppgc_IsHeapObjectAlive_GCed_GCed_ptr_const_47_17f8a(
+        this: *const Self,
+        object: *const crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::GCed,
+    ) -> bool {
         // - nullptr objects are considered alive to allow weakness to be used from
         // stack while running into a conservative GC. Treating nullptr as dead
         // would mean that e.g. custom collections could not be strongified on
         // stack.
         // - Sentinel pointers are also preserved in weakness and not cleared.
-        object.is_null()
-            || object == kSentinelPointer.internal_to_GCed_ptr_const_GCed_const_25_3931e()
-            || Self::IsHeapObjectAliveImpl(
-                this,
-                internal_TraceTraitBase_GCed_99582::GetTraceDescriptor(object as *const rt::c_void).base_object_payload,
-            )
+        object.is_null() || object == kSentinelPointer.internal_to_GCed_ptr_const_25_395f1::<crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::GCed>() || Self::IsHeapObjectAliveImpl(this, TraceTraitBase::<crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::GCed>::internal_GetTraceDescriptor_void_ptr_f0fc8(object as *const rt::c_void).base_object_payload)
     }
 
     #[inline]
@@ -226,12 +201,7 @@ impl LivenessBroker {
         // would mean that e.g. custom collections could not be strongified on
         // stack.
         // - Sentinel pointers are also preserved in weakness and not cleared.
-        object.is_null()
-            || object == kSentinelPointer.internal_to_GCed_ptr_const_GCed_const_25_e4b44()
-            || Self::IsHeapObjectAliveImpl(
-                this,
-                internal_TraceTraitBase_GCed_a780a::GetTraceDescriptor(object as *const rt::c_void).base_object_payload,
-            )
+        object.is_null() || object == kSentinelPointer.internal_to_GCed_ptr_const_25_395f1::<crate::test_::unittests::heap::cppgc::visitor_unittest::GCed>() || Self::IsHeapObjectAliveImpl(this, TraceTraitBase::<crate::test_::unittests::heap::cppgc::visitor_unittest::GCed>::internal_GetTraceDescriptor_void_ptr_b2bd3(object as *const rt::c_void).base_object_payload)
     }
 
     #[inline]
@@ -244,12 +214,7 @@ impl LivenessBroker {
         // would mean that e.g. custom collections could not be strongified on
         // stack.
         // - Sentinel pointers are also preserved in weakness and not cleared.
-        object.is_null()
-            || object == kSentinelPointer.internal_to_GCed_ptr_const_GCed_const_25_e498f()
-            || Self::IsHeapObjectAliveImpl(
-                this,
-                internal_TraceTraitBase_GCed_944e3::GetTraceDescriptor(object as *const rt::c_void).base_object_payload,
-            )
+        object.is_null() || object == kSentinelPointer.internal_to_GCed_ptr_const_25_395f1::<crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed>() || Self::IsHeapObjectAliveImpl(this, TraceTraitBase::<crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed>::internal_GetTraceDescriptor_void_ptr_a88d0(object as *const rt::c_void).base_object_payload)
     }
 
     #[inline]
@@ -262,12 +227,7 @@ impl LivenessBroker {
         // would mean that e.g. custom collections could not be strongified on
         // stack.
         // - Sentinel pointers are also preserved in weakness and not cleared.
-        object.is_null()
-            || object == kSentinelPointer.internal_to_GCed_ptr_const_GCed_const_25_cc044()
-            || Self::IsHeapObjectAliveImpl(
-                this,
-                internal_TraceTraitBase_GCed_7dc0e::GetTraceDescriptor(object as *const rt::c_void).base_object_payload,
-            )
+        object.is_null() || object == kSentinelPointer.internal_to_GCed_ptr_const_25_395f1::<crate::test_::unittests::heap::cppgc::prefinalizer_unittest::GCed>() || Self::IsHeapObjectAliveImpl(this, TraceTraitBase::<crate::test_::unittests::heap::cppgc::prefinalizer_unittest::GCed>::internal_GetTraceDescriptor_void_ptr_cfb52(object as *const rt::c_void).base_object_payload)
     }
 
     #[inline]
@@ -280,12 +240,7 @@ impl LivenessBroker {
         // would mean that e.g. custom collections could not be strongified on
         // stack.
         // - Sentinel pointers are also preserved in weakness and not cleared.
-        object.is_null()
-            || object == kSentinelPointer.internal_to_GCed_ptr_const_GCed_const_25_d62dc()
-            || Self::IsHeapObjectAliveImpl(
-                this,
-                internal_TraceTraitBase_GCed_702b3::GetTraceDescriptor(object as *const rt::c_void).base_object_payload,
-            )
+        object.is_null() || object == kSentinelPointer.internal_to_GCed_ptr_const_25_395f1::<crate::test_::unittests::heap::cppgc::marker_unittest::GCed>() || Self::IsHeapObjectAliveImpl(this, TraceTraitBase::<crate::test_::unittests::heap::cppgc::marker_unittest::GCed>::internal_GetTraceDescriptor_void_ptr_c3254(object as *const rt::c_void).base_object_payload)
     }
 
     #[inline]
@@ -298,12 +253,7 @@ impl LivenessBroker {
         // would mean that e.g. custom collections could not be strongified on
         // stack.
         // - Sentinel pointers are also preserved in weakness and not cleared.
-        object.is_null()
-            || object == kSentinelPointer.internal_to_GCed_ptr_const_GCed_const_25_3dbb7()
-            || Self::IsHeapObjectAliveImpl(
-                this,
-                internal_TraceTraitBase_GCed_ad03b::GetTraceDescriptor(object as *const rt::c_void).base_object_payload,
-            )
+        object.is_null() || object == kSentinelPointer.internal_to_GCed_ptr_const_25_395f1::<crate::test_::unittests::heap::cppgc::marking_verifier_unittest::GCed>() || Self::IsHeapObjectAliveImpl(this, TraceTraitBase::<crate::test_::unittests::heap::cppgc::marking_verifier_unittest::GCed>::internal_GetTraceDescriptor_void_ptr_283f4(object as *const rt::c_void).base_object_payload)
     }
 
     #[inline]
@@ -316,12 +266,7 @@ impl LivenessBroker {
         // would mean that e.g. custom collections could not be strongified on
         // stack.
         // - Sentinel pointers are also preserved in weakness and not cleared.
-        object.is_null()
-            || object == kSentinelPointer.internal_to_GCed_ptr_const_GCed_const_25_1ca15()
-            || Self::IsHeapObjectAliveImpl(
-                this,
-                internal_TraceTraitBase_GCed_8a879::GetTraceDescriptor(object as *const rt::c_void).base_object_payload,
-            )
+        object.is_null() || object == kSentinelPointer.internal_to_GCed_ptr_const_25_395f1::<crate::test_::unittests::heap::cppgc::member_unittest::GCed>() || Self::IsHeapObjectAliveImpl(this, TraceTraitBase::<crate::test_::unittests::heap::cppgc::member_unittest::GCed>::internal_GetTraceDescriptor_void_ptr_fe1b8(object as *const rt::c_void).base_object_payload)
     }
 
     #[inline]
@@ -334,12 +279,7 @@ impl LivenessBroker {
         // would mean that e.g. custom collections could not be strongified on
         // stack.
         // - Sentinel pointers are also preserved in weakness and not cleared.
-        object.is_null()
-            || object == kSentinelPointer.internal_to_GCed_ptr_const_GCed_const_25_96699()
-            || Self::IsHeapObjectAliveImpl(
-                this,
-                internal_TraceTraitBase_GCed_d5067::GetTraceDescriptor(object as *const rt::c_void).base_object_payload,
-            )
+        object.is_null() || object == kSentinelPointer.internal_to_GCed_ptr_const_25_395f1::<crate::test_::unittests::heap::cppgc::cross_thread_persistent_unittest::GCed>() || Self::IsHeapObjectAliveImpl(this, TraceTraitBase::<crate::test_::unittests::heap::cppgc::cross_thread_persistent_unittest::GCed>::internal_GetTraceDescriptor_void_ptr_d05fb(object as *const rt::c_void).base_object_payload)
     }
 
     #[inline]
@@ -352,12 +292,7 @@ impl LivenessBroker {
         // would mean that e.g. custom collections could not be strongified on
         // stack.
         // - Sentinel pointers are also preserved in weakness and not cleared.
-        object.is_null()
-            || object == kSentinelPointer.internal_to_GCed_ptr_const_GCed_const_25_bb759()
-            || Self::IsHeapObjectAliveImpl(
-                this,
-                internal_TraceTraitBase_GCed_49bdb::GetTraceDescriptor(object as *const rt::c_void).base_object_payload,
-            )
+        object.is_null() || object == kSentinelPointer.internal_to_GCed_ptr_const_25_395f1::<crate::test_::unittests::heap::cppgc::liveness_broker_unittest::GCed>() || Self::IsHeapObjectAliveImpl(this, TraceTraitBase::<crate::test_::unittests::heap::cppgc::liveness_broker_unittest::GCed>::internal_GetTraceDescriptor_void_ptr_1817a(object as *const rt::c_void).base_object_payload)
     }
 
     #[inline]
@@ -370,12 +305,7 @@ impl LivenessBroker {
         // would mean that e.g. custom collections could not be strongified on
         // stack.
         // - Sentinel pointers are also preserved in weakness and not cleared.
-        object.is_null()
-            || object == kSentinelPointer.internal_to_GCed_ptr_const_GCed_const_25_9bbe2()
-            || Self::IsHeapObjectAliveImpl(
-                this,
-                internal_TraceTraitBase_GCed_ec9ce::GetTraceDescriptor(object as *const rt::c_void).base_object_payload,
-            )
+        object.is_null() || object == kSentinelPointer.internal_to_GCed_ptr_const_25_395f1::<crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed>() || Self::IsHeapObjectAliveImpl(this, TraceTraitBase::<crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::GCed>::internal_GetTraceDescriptor_void_ptr_e00e2(object as *const rt::c_void).base_object_payload)
     }
 
     #[inline]
@@ -388,12 +318,7 @@ impl LivenessBroker {
         // would mean that e.g. custom collections could not be strongified on
         // stack.
         // - Sentinel pointers are also preserved in weakness and not cleared.
-        object.is_null()
-            || object == kSentinelPointer.internal_to_GCed_ptr_const_GCed_const_25_e94cb()
-            || Self::IsHeapObjectAliveImpl(
-                this,
-                internal_TraceTraitBase_GCed_c362d::GetTraceDescriptor(object as *const rt::c_void).base_object_payload,
-            )
+        object.is_null() || object == kSentinelPointer.internal_to_GCed_ptr_const_25_395f1::<crate::test_::unittests::heap::cppgc::marking_visitor_unittest::GCed>() || Self::IsHeapObjectAliveImpl(this, TraceTraitBase::<crate::test_::unittests::heap::cppgc::marking_visitor_unittest::GCed>::internal_GetTraceDescriptor_void_ptr_ed278(object as *const rt::c_void).base_object_payload)
     }
 
     #[inline]
@@ -406,12 +331,7 @@ impl LivenessBroker {
         // would mean that e.g. custom collections could not be strongified on
         // stack.
         // - Sentinel pointers are also preserved in weakness and not cleared.
-        object.is_null()
-            || object == kSentinelPointer.internal_to_GCed_ptr_const_GCed_const_25_9a35d()
-            || Self::IsHeapObjectAliveImpl(
-                this,
-                internal_TraceTraitBase_GCed_9554e::GetTraceDescriptor(object as *const rt::c_void).base_object_payload,
-            )
+        object.is_null() || object == kSentinelPointer.internal_to_GCed_ptr_const_25_395f1::<crate::test_::unittests::heap::cppgc::testing_unittest::GCed>() || Self::IsHeapObjectAliveImpl(this, TraceTraitBase::<crate::test_::unittests::heap::cppgc::testing_unittest::GCed>::internal_GetTraceDescriptor_void_ptr_0d9bd(object as *const rt::c_void).base_object_payload)
     }
 
     #[inline]
@@ -425,7 +345,8 @@ impl LivenessBroker {
             || object == kSentinelPointer.to_GCedMixin_ptr_const_GCedMixin()
             || Self::IsHeapObjectAliveImpl(
                 this,
-                TraceTraitBase_GCedMixin::GetTraceDescriptor(object as *const rt::c_void).base_object_payload,
+                TraceTraitBase::<GCedMixin>::internal_GetTraceDescriptor_void_ptr_7fd75(object as *const rt::c_void)
+                    .base_object_payload,
             )
     }
 
@@ -443,8 +364,10 @@ impl LivenessBroker {
             || object == kSentinelPointer.to_GCedWithInConstructionCallback_ptr_24d8()
             || Self::IsHeapObjectAliveImpl(
                 this,
-                TraceTraitBase_GCedWithInConstructionCallback::GetTraceDescriptor(object as *const rt::c_void)
-                    .base_object_payload,
+                TraceTraitBase::<GCedWithInConstructionCallback>::internal_GetTraceDescriptor_void_ptr_27dea(
+                    object as *const rt::c_void,
+                )
+                .base_object_payload,
             )
     }
 
@@ -459,7 +382,10 @@ impl LivenessBroker {
             || object == kSentinelPointer.to_GCedWithMembers_ptr_const_GCedWithMembers()
             || Self::IsHeapObjectAliveImpl(
                 this,
-                TraceTraitBase_GCedWithMembers::GetTraceDescriptor(object as *const rt::c_void).base_object_payload,
+                TraceTraitBase::<GCedWithMembers>::internal_GetTraceDescriptor_void_ptr_20a10(
+                    object as *const rt::c_void,
+                )
+                .base_object_payload,
             )
     }
 
@@ -474,7 +400,10 @@ impl LivenessBroker {
             || object == kSentinelPointer.to_GCedWithMixins_ptr_const_GCedWithMixins()
             || Self::IsHeapObjectAliveImpl(
                 this,
-                TraceTraitBase_GCedWithMixins::GetTraceDescriptor(object as *const rt::c_void).base_object_payload,
+                TraceTraitBase::<GCedWithMixins>::internal_GetTraceDescriptor_void_ptr_98421(
+                    object as *const rt::c_void,
+                )
+                .base_object_payload,
             )
     }
 
@@ -489,7 +418,10 @@ impl LivenessBroker {
             || object == kSentinelPointer.to_InheritingMixin_ptr_const_InheritingMixin()
             || Self::IsHeapObjectAliveImpl(
                 this,
-                TraceTraitBase_InheritingMixin::GetTraceDescriptor(object as *const rt::c_void).base_object_payload,
+                TraceTraitBase::<InheritingMixin>::internal_GetTraceDescriptor_void_ptr_7fd75(
+                    object as *const rt::c_void,
+                )
+                .base_object_payload,
             )
     }
 
@@ -504,64 +436,10 @@ impl LivenessBroker {
             || object == kSentinelPointer.to_KeyWithCallback_ptr_const_KeyWithCallback()
             || Self::IsHeapObjectAliveImpl(
                 this,
-                TraceTraitBase_KeyWithCallback::GetTraceDescriptor(object as *const rt::c_void).base_object_payload,
-            )
-    }
-
-    #[inline]
-    pub unsafe fn cppgc_IsHeapObjectAlive_Mixin_Mixin_ptr_const_47_457b8(
-        this: *const Self,
-        object: *const Mixin,
-    ) -> bool {
-        // - nullptr objects are considered alive to allow weakness to be used from
-        // stack while running into a conservative GC. Treating nullptr as dead
-        // would mean that e.g. custom collections could not be strongified on
-        // stack.
-        // - Sentinel pointers are also preserved in weakness and not cleared.
-        object.is_null()
-            || object == kSentinelPointer.internal_to_Mixin_ptr_const_Mixin_const_25_4d125()
-            || Self::IsHeapObjectAliveImpl(
-                this,
-                internal_TraceTraitBase_Mixin_cca97::GetTraceDescriptor(object as *const rt::c_void)
-                    .base_object_payload,
-            )
-    }
-
-    #[inline]
-    pub unsafe fn cppgc_IsHeapObjectAlive_Mixin_Mixin_ptr_const_47_1e42e(
-        this: *const Self,
-        object: *const crate::test_::unittests::heap::cppgc::marking_visitor_unittest::Mixin,
-    ) -> bool {
-        // - nullptr objects are considered alive to allow weakness to be used from
-        // stack while running into a conservative GC. Treating nullptr as dead
-        // would mean that e.g. custom collections could not be strongified on
-        // stack.
-        // - Sentinel pointers are also preserved in weakness and not cleared.
-        object.is_null()
-            || object == kSentinelPointer.internal_to_Mixin_ptr_const_Mixin_const_25_b8e38()
-            || Self::IsHeapObjectAliveImpl(
-                this,
-                internal_TraceTraitBase_Mixin_393b7::GetTraceDescriptor(object as *const rt::c_void)
-                    .base_object_payload,
-            )
-    }
-
-    #[inline]
-    pub unsafe fn cppgc_IsHeapObjectAlive_Mixin_Mixin_ptr_const_47_5ca22(
-        this: *const Self,
-        object: *const crate::test_::unittests::heap::cppgc::prefinalizer_unittest::Mixin,
-    ) -> bool {
-        // - nullptr objects are considered alive to allow weakness to be used from
-        // stack while running into a conservative GC. Treating nullptr as dead
-        // would mean that e.g. custom collections could not be strongified on
-        // stack.
-        // - Sentinel pointers are also preserved in weakness and not cleared.
-        object.is_null()
-            || object == kSentinelPointer.internal_to_Mixin_ptr_const_Mixin_const_25_8cb53()
-            || Self::IsHeapObjectAliveImpl(
-                this,
-                internal_TraceTraitBase_Mixin_b8396::GetTraceDescriptor(object as *const rt::c_void)
-                    .base_object_payload,
+                TraceTraitBase::<KeyWithCallback>::internal_GetTraceDescriptor_void_ptr_c5c70(
+                    object as *const rt::c_void,
+                )
+                .base_object_payload,
             )
     }
 
@@ -579,8 +457,10 @@ impl LivenessBroker {
             || object == kSentinelPointer.to_MixinWithInConstructionCallback_ptr_b95b()
             || Self::IsHeapObjectAliveImpl(
                 this,
-                TraceTraitBase_MixinWithInConstructionCallback::GetTraceDescriptor(object as *const rt::c_void)
-                    .base_object_payload,
+                TraceTraitBase::<MixinWithInConstructionCallback>::internal_GetTraceDescriptor_void_ptr_7fd75(
+                    object as *const rt::c_void,
+                )
+                .base_object_payload,
             )
     }
 
@@ -598,8 +478,10 @@ impl LivenessBroker {
             || object == kSentinelPointer.to_MutatingPrefinalizer_ptr_const_MutatingPrefinalizer()
             || Self::IsHeapObjectAliveImpl(
                 this,
-                TraceTraitBase_MutatingPrefinalizer::GetTraceDescriptor(object as *const rt::c_void)
-                    .base_object_payload,
+                TraceTraitBase::<MutatingPrefinalizer>::internal_GetTraceDescriptor_void_ptr_6310d(
+                    object as *const rt::c_void,
+                )
+                .base_object_payload,
             )
     }
 
@@ -614,7 +496,8 @@ impl LivenessBroker {
             || object == kSentinelPointer.to_Parent_ptr_const_Parent()
             || Self::IsHeapObjectAliveImpl(
                 this,
-                TraceTraitBase_Parent::GetTraceDescriptor(object as *const rt::c_void).base_object_payload,
+                TraceTraitBase::<Parent>::internal_GetTraceDescriptor_void_ptr_0af6c(object as *const rt::c_void)
+                    .base_object_payload,
             )
     }
 
@@ -629,7 +512,8 @@ impl LivenessBroker {
             || object == kSentinelPointer.to_SimpleObject_ptr_const_SimpleObject()
             || Self::IsHeapObjectAliveImpl(
                 this,
-                TraceTraitBase_SimpleObject::GetTraceDescriptor(object as *const rt::c_void).base_object_payload,
+                TraceTraitBase::<SimpleObject>::internal_GetTraceDescriptor_void_ptr_530f9(object as *const rt::c_void)
+                    .base_object_payload,
             )
     }
 
@@ -644,7 +528,8 @@ impl LivenessBroker {
             || object == kSentinelPointer.to_SuperClass_ptr_const_SuperClass()
             || Self::IsHeapObjectAliveImpl(
                 this,
-                TraceTraitBase_SuperClass::GetTraceDescriptor(object as *const rt::c_void).base_object_payload,
+                TraceTraitBase::<SuperClass>::internal_GetTraceDescriptor_void_ptr_05178(object as *const rt::c_void)
+                    .base_object_payload,
             )
     }
 
@@ -659,7 +544,8 @@ impl LivenessBroker {
             || object == kSentinelPointer.to_TraceCounter_ptr_const_TraceCounter()
             || Self::IsHeapObjectAliveImpl(
                 this,
-                TraceTraitBase_TraceCounter::GetTraceDescriptor(object as *const rt::c_void).base_object_payload,
+                TraceTraitBase::<TraceCounter>::internal_GetTraceDescriptor_void_ptr_de4af(object as *const rt::c_void)
+                    .base_object_payload,
             )
     }
 
@@ -674,7 +560,8 @@ impl LivenessBroker {
             || object == kSentinelPointer.to_GCedBase_ptr_const_GCedBase()
             || Self::IsHeapObjectAliveImpl(
                 this,
-                TraceTraitBase_GCedBase::GetTraceDescriptor(object as *const rt::c_void).base_object_payload,
+                TraceTraitBase::<GCedBase>::internal_GetTraceDescriptor_void_ptr_03247(object as *const rt::c_void)
+                    .base_object_payload,
             )
     }
 
@@ -688,12 +575,7 @@ impl LivenessBroker {
         // would mean that e.g. custom collections could not be strongified on
         // stack.
         // - Sentinel pointers are also preserved in weakness and not cleared.
-        object.is_null()
-            || object == kSentinelPointer.internal_to_GCed_ptr_const_GCed_const_25_24579()
-            || Self::IsHeapObjectAliveImpl(
-                this,
-                internal_TraceTraitBase_GCed_ef84c::GetTraceDescriptor(object as *const rt::c_void).base_object_payload,
-            )
+        object.is_null() || object == kSentinelPointer.internal_to_GCed_ptr_const_25_395f1::<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::GCed>() || Self::IsHeapObjectAliveImpl(this, TraceTraitBase::<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::GCed>::internal_GetTraceDescriptor_void_ptr_cd638(object as *const rt::c_void).base_object_payload)
     }
 
     #[inline]
@@ -710,8 +592,10 @@ impl LivenessBroker {
             || object == kSentinelPointer.to_ResettingPreFinalizer_ptr_const_ResettingPreFinalizer()
             || Self::IsHeapObjectAliveImpl(
                 this,
-                TraceTraitBase_ResettingPreFinalizer::GetTraceDescriptor(object as *const rt::c_void)
-                    .base_object_payload,
+                TraceTraitBase::<ResettingPreFinalizer>::internal_GetTraceDescriptor_void_ptr_350e1(
+                    object as *const rt::c_void,
+                )
+                .base_object_payload,
             )
     }
 
@@ -726,7 +610,7 @@ impl LivenessBroker {
             || object == kSentinelPointer.to_Wrappable_ptr_const_Wrappable()
             || Self::IsHeapObjectAliveImpl(
                 this,
-                internal_TraceTraitBase_Wrappable_d334f::GetTraceDescriptor(object as *const rt::c_void)
+                TraceTraitBase::<Wrappable>::internal_GetTraceDescriptor_void_ptr_46491(object as *const rt::c_void)
                     .base_object_payload,
             )
     }
@@ -742,7 +626,8 @@ impl LivenessBroker {
             || object == kSentinelPointer.to_EphemeronKey_ptr_const_EphemeronKey()
             || Self::IsHeapObjectAliveImpl(
                 this,
-                TraceTraitBase_EphemeronKey::GetTraceDescriptor(object as *const rt::c_void).base_object_payload,
+                TraceTraitBase::<EphemeronKey>::internal_GetTraceDescriptor_void_ptr_2508d(object as *const rt::c_void)
+                    .base_object_payload,
             )
     }
 
@@ -751,7 +636,10 @@ impl LivenessBroker {
         this: *const Self,
         weak_member: *const BasicMember_GCed_673e,
     ) -> bool {
-        Self::cppgc_IsHeapObjectAlive_GCed_GCed_ptr_const_47_17f8a(this, BasicMember_GCed_673e::Get(weak_member))
+        Self::cppgc_IsHeapObjectAlive_GCed_GCed_ptr_const_47_17f8a(
+            this,
+            BasicMember_GCed_673e::internal_Get_const_8bca7(weak_member),
+        )
     }
 
     #[inline]
@@ -759,7 +647,10 @@ impl LivenessBroker {
         this: *const Self,
         weak_member: *const BasicMember_GCed_06c3,
     ) -> bool {
-        Self::cppgc_IsHeapObjectAlive_GCed_GCed_ptr_const_47_3250b(this, BasicMember_GCed_06c3::Get(weak_member))
+        Self::cppgc_IsHeapObjectAlive_GCed_GCed_ptr_const_47_3250b(
+            this,
+            BasicMember_GCed_06c3::internal_Get_const_8bca7(weak_member),
+        )
     }
 
     #[inline]
@@ -767,15 +658,15 @@ impl LivenessBroker {
         this: *const Self,
         weak_member: *const BasicMember_KeyWithCallback_cbc6,
     ) -> bool {
-        Self::IsHeapObjectAlive_KeyWithCallback(this, BasicMember_KeyWithCallback_cbc6::Get(weak_member))
+        Self::IsHeapObjectAlive_KeyWithCallback(
+            this,
+            BasicMember_KeyWithCallback_cbc6::internal_Get_const_8bca7(weak_member),
+        )
     }
 
     #[inline]
-    pub unsafe fn IsHeapObjectAlive_Mixin_BasicMember_Mixin_e394_ref(
-        this: *const Self,
-        weak_member: *const BasicMember_Mixin_e394,
-    ) -> bool {
-        Self::cppgc_IsHeapObjectAlive_Mixin_Mixin_ptr_const_47_457b8(this, BasicMember_Mixin_e394::Get(weak_member))
+    pub unsafe fn IsHeapObjectAlive_Mixin(this: *const Self, weak_member: *const BasicMember_Mixin_e394) -> bool {
+        Self::IsHeapObjectAlive::<Mixin>(this, BasicMember_Mixin_e394::internal_Get_const_8bca7(weak_member))
     }
 
     #[inline]
@@ -783,7 +674,7 @@ impl LivenessBroker {
         this: *const Self,
         weak_member: *const BasicMember_SimpleObject_aa68,
     ) -> bool {
-        Self::IsHeapObjectAlive_SimpleObject(this, BasicMember_SimpleObject_aa68::Get(weak_member))
+        Self::IsHeapObjectAlive_SimpleObject(this, BasicMember_SimpleObject_aa68::internal_Get_const_8bca7(weak_member))
     }
 
     #[inline]
@@ -791,6 +682,6 @@ impl LivenessBroker {
         this: *const Self,
         weak_member: *const BasicMember_EphemeronKey_9bf4,
     ) -> bool {
-        Self::IsHeapObjectAlive_EphemeronKey(this, BasicMember_EphemeronKey_9bf4::Get(weak_member))
+        Self::IsHeapObjectAlive_EphemeronKey(this, BasicMember_EphemeronKey_9bf4::internal_Get_const_8bca7(weak_member))
     }
 }

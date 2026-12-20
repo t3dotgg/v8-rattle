@@ -4,9 +4,9 @@
 //
 // From src/objects/elements-kind.cc, src/objects/elements-kind.h
 
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::include::v8_internal::kHeapObjectTag;
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
-use crate::src::base::bounds::IsInRange_ElementsKind_ElementsKind;
+use crate::src::base::bounds::base_IsInRange_T_T_T_20_971a3;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::common::globals::kTaggedSizeLog2;
 use crate::src::objects::fixed_array::FixedArray;
@@ -110,7 +110,7 @@ pub unsafe fn ElementsKindToString(kind: ElementsKind) -> *const i8 {
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
-pub static kFastElementsKindSequence: rt::Const<[ElementsKind; 6]> = rt::Const::new([
+pub static kFastElementsKindSequence: rt::Const<[ElementsKind; kFastElementsKindCount as usize]> = rt::Const::new([
     PACKED_SMI_ELEMENTS,
     HOLEY_SMI_ELEMENTS,
     PACKED_DOUBLE_ELEMENTS,
@@ -356,26 +356,22 @@ pub unsafe fn IsSlowArgumentsElementsKind(kind: ElementsKind) -> bool { kind == 
 
 #[inline]
 pub unsafe fn IsSloppyArgumentsElementsKind(kind: ElementsKind) -> bool {
-    IsInRange_ElementsKind_ElementsKind(kind, FAST_SLOPPY_ARGUMENTS_ELEMENTS, SLOW_SLOPPY_ARGUMENTS_ELEMENTS)
+    base_IsInRange_T_T_T_20_971a3(kind, FAST_SLOPPY_ARGUMENTS_ELEMENTS, SLOW_SLOPPY_ARGUMENTS_ELEMENTS)
 }
 
 #[inline]
 pub unsafe fn IsStringWrapperElementsKind(kind: ElementsKind) -> bool {
-    IsInRange_ElementsKind_ElementsKind(kind, FAST_STRING_WRAPPER_ELEMENTS, SLOW_STRING_WRAPPER_ELEMENTS)
+    base_IsInRange_T_T_T_20_971a3(kind, FAST_STRING_WRAPPER_ELEMENTS, SLOW_STRING_WRAPPER_ELEMENTS)
 }
 
 #[inline]
 pub unsafe fn IsTypedArrayElementsKind(kind: ElementsKind) -> bool {
-    IsInRange_ElementsKind_ElementsKind(
-        kind,
-        FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND,
-        LAST_FIXED_TYPED_ARRAY_ELEMENTS_KIND,
-    )
+    base_IsInRange_T_T_T_20_971a3(kind, FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND, LAST_FIXED_TYPED_ARRAY_ELEMENTS_KIND)
 }
 
 #[inline]
 pub unsafe fn IsRabGsabTypedArrayElementsKind(kind: ElementsKind) -> bool {
-    IsInRange_ElementsKind_ElementsKind(
+    base_IsInRange_T_T_T_20_971a3(
         kind,
         FIRST_RAB_GSAB_FIXED_TYPED_ARRAY_ELEMENTS_KIND,
         LAST_RAB_GSAB_FIXED_TYPED_ARRAY_ELEMENTS_KIND,
@@ -384,7 +380,7 @@ pub unsafe fn IsRabGsabTypedArrayElementsKind(kind: ElementsKind) -> bool {
 
 #[inline]
 pub unsafe fn IsTypedArrayOrRabGsabTypedArrayElementsKind(kind: ElementsKind) -> bool {
-    IsInRange_ElementsKind_ElementsKind(
+    base_IsInRange_T_T_T_20_971a3(
         kind,
         FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND,
         LAST_RAB_GSAB_FIXED_TYPED_ARRAY_ELEMENTS_KIND,
@@ -447,17 +443,13 @@ pub unsafe fn IsTransitionElementsKind(kind: ElementsKind) -> bool {
 
 #[inline]
 pub unsafe fn IsDoubleElementsKind(kind: ElementsKind) -> bool {
-    IsInRange_ElementsKind_ElementsKind(kind, PACKED_DOUBLE_ELEMENTS, HOLEY_DOUBLE_ELEMENTS)
+    base_IsInRange_T_T_T_20_971a3(kind, PACKED_DOUBLE_ELEMENTS, HOLEY_DOUBLE_ELEMENTS)
 }
 
 // This predicate is used for disabling respective functionality in builtins.
 #[inline]
 pub unsafe fn IsAnyNonextensibleElementsKindUnchecked(kind: ElementsKind) -> bool {
-    IsInRange_ElementsKind_ElementsKind(
-        kind,
-        FIRST_ANY_NONEXTENSIBLE_ELEMENTS_KIND,
-        LAST_ANY_NONEXTENSIBLE_ELEMENTS_KIND,
-    )
+    base_IsInRange_T_T_T_20_971a3(kind, FIRST_ANY_NONEXTENSIBLE_ELEMENTS_KIND, LAST_ANY_NONEXTENSIBLE_ELEMENTS_KIND)
 }
 
 #[inline]
@@ -467,33 +459,33 @@ pub unsafe fn IsAnyNonextensibleElementsKind(kind: ElementsKind) -> bool {
 
 #[inline]
 pub unsafe fn IsNonextensibleElementsKind(kind: ElementsKind) -> bool {
-    IsInRange_ElementsKind_ElementsKind(kind, PACKED_NONEXTENSIBLE_ELEMENTS, HOLEY_NONEXTENSIBLE_ELEMENTS)
+    base_IsInRange_T_T_T_20_971a3(kind, PACKED_NONEXTENSIBLE_ELEMENTS, HOLEY_NONEXTENSIBLE_ELEMENTS)
 }
 
 #[inline]
 pub unsafe fn IsSealedElementsKind(kind: ElementsKind) -> bool {
-    IsInRange_ElementsKind_ElementsKind(kind, PACKED_SEALED_ELEMENTS, HOLEY_SEALED_ELEMENTS)
+    base_IsInRange_T_T_T_20_971a3(kind, PACKED_SEALED_ELEMENTS, HOLEY_SEALED_ELEMENTS)
 }
 
 #[inline]
 pub unsafe fn IsFrozenElementsKind(kind: ElementsKind) -> bool {
-    IsInRange_ElementsKind_ElementsKind(kind, PACKED_FROZEN_ELEMENTS, HOLEY_FROZEN_ELEMENTS)
+    base_IsInRange_T_T_T_20_971a3(kind, PACKED_FROZEN_ELEMENTS, HOLEY_FROZEN_ELEMENTS)
 }
 
 #[inline]
 pub unsafe fn IsFastOrNonextensibleOrSealedElementsKind(kind: ElementsKind) -> bool {
-    let result: bool = kind <= HOLEY_SEALED_ELEMENTS;
+    let result = kind <= HOLEY_SEALED_ELEMENTS;
     result
 }
 
 #[inline]
 pub unsafe fn IsSmiOrObjectElementsKind(kind: ElementsKind) -> bool {
-    IsInRange_ElementsKind_ElementsKind(kind, PACKED_SMI_ELEMENTS, HOLEY_ELEMENTS)
+    base_IsInRange_T_T_T_20_971a3(kind, PACKED_SMI_ELEMENTS, HOLEY_ELEMENTS)
 }
 
 #[inline]
 pub unsafe fn IsSmiElementsKind(kind: ElementsKind) -> bool {
-    IsInRange_ElementsKind_ElementsKind(kind, PACKED_SMI_ELEMENTS, HOLEY_SMI_ELEMENTS)
+    base_IsInRange_T_T_T_20_971a3(kind, PACKED_SMI_ELEMENTS, HOLEY_SMI_ELEMENTS)
 }
 
 #[inline]
@@ -503,7 +495,7 @@ pub unsafe fn IsFastNumberElementsKind(kind: ElementsKind) -> bool {
 
 #[inline]
 pub unsafe fn IsObjectElementsKind(kind: ElementsKind) -> bool {
-    IsInRange_ElementsKind_ElementsKind(kind, PACKED_ELEMENTS, HOLEY_ELEMENTS)
+    base_IsInRange_T_T_T_20_971a3(kind, PACKED_ELEMENTS, HOLEY_ELEMENTS)
 }
 
 #[inline]

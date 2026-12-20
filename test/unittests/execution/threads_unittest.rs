@@ -27,26 +27,25 @@
 //
 // From test/unittests/execution/threads-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_ThreadIdValidationThread, unique_ptr_c777};
+use crate::lib::__vector::vector::vector_ThreadId;
 use crate::lib::string::string;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::platform::platform::{Thread, Thread_Options};
 use crate::src::base::platform::semaphore::Semaphore;
 use crate::src::base::thread_id::ThreadId;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    make_unique_2dee, make_unique_5459, unique_ptr_ThreadIdValidationThread, unique_ptr_c777,
-};
-use crate::test_::unittests::copies::lib::__vector::vector::vector_ThreadId;
+use crate::test_::unittests::copies::lib::__memory::unique_ptr::make_unique_ThreadIdValidationThread_0;
 use crate::test_::unittests::copies::src::base::logging::CmpNEImpl_ThreadId_ref_ThreadId_ref;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    internal_GetTypeId_TestWithIsolate_417_06a64, internal_SuiteApiResolver_TestWithIsolate_ac8b2,
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::internal_GetTypeId_TestWithIsolate_417_06a64;
+use crate::test_::unittests::test_utils::{
+    WithInternalIsolateMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
 };
-use crate::test_::unittests::test_utils::internal_TestWithIsolate;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver_TestWithIsolate, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -126,7 +125,7 @@ impl ThreadIdValidationThread {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ThreadsTest_ThreadIdValidation_Test {
-    pub base: internal_TestWithIsolate,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
 }
 
 #[repr(C)]
@@ -164,20 +163,20 @@ impl ThreadsTest_ThreadIdValidation_Test {
         let mut threads: [unique_ptr_ThreadIdValidationThread; 100] = {
             rt::local!(v_1, [unique_ptr_ThreadIdValidationThread; 100]);
             rt::construct_array(v_1 as *mut unique_ptr_ThreadIdValidationThread, 100usize, |e_2| {
-                *e_2 = unique_ptr_ThreadIdValidationThread::new_e8bf()
+                *e_2 = unique_ptr_ThreadIdValidationThread::new_157()
             });
             *v_1
         };
         let _threads = rt::guard(&raw mut threads);
         rt::local!(refs, vector_ThreadId);
-        vector_ThreadId::ctor(refs, kNThreads as usize, &ThreadId::Invalid());
+        vector_ThreadId::__Cr_ctor_usize_T_653eb(refs, kNThreads as usize, &ThreadId::Invalid());
         let _refs = rt::guard(refs);
         rt::local!(semaphore, Semaphore);
         Semaphore::ctor(semaphore, 0);
         let _semaphore = rt::guard(semaphore);
-        let mut i: i32 = kNThreads.wrapping_sub(1);
+        let mut i: i32 = 100 - 1;
         while i >= 0 {
-            let prev: *mut ThreadIdValidationThread = if i == kNThreads.wrapping_sub(1) {
+            let prev: *mut ThreadIdValidationThread = if i == 100 - 1 {
                 std::ptr::null_mut::<ThreadIdValidationThread>()
             } else {
                 (*(&raw mut threads as *mut unique_ptr_ThreadIdValidationThread).offset(i.wrapping_add(1) as isize))
@@ -185,9 +184,9 @@ impl ThreadsTest_ThreadIdValidation_Test {
             };
             {
                 rt::temp!(t_4, unique_ptr_ThreadIdValidationThread);
-                *t_4.p() = make_unique_5459(prev, refs, i, semaphore);
+                *t_4.p() = make_unique_ThreadIdValidationThread_0(prev as *mut Thread, refs, i as u32, semaphore);
                 let a_3 = t_4.live();
-                unique_ptr_ThreadIdValidationThread::op_assign(
+                unique_ptr_ThreadIdValidationThread::op_assign_unique_ptr_ThreadIdValidationThread_ref(
                     (&raw mut threads as *mut unique_ptr_ThreadIdValidationThread).offset(i as isize),
                     a_3,
                 );
@@ -202,7 +201,9 @@ impl ThreadsTest_ThreadIdValidation_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const ThreadsTest_ThreadIdValidation_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -216,7 +217,7 @@ pub unsafe fn start_ThreadsTest_ThreadIdValidation_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c777);
-        string::ctor_0(t_1.p(), c"ThreadsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"ThreadsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ThreadIdValidation".as_ptr(),
@@ -229,7 +230,7 @@ pub unsafe fn start_ThreadsTest_ThreadIdValidation_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/execution/threads-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -238,16 +239,20 @@ pub unsafe fn start_ThreadsTest_ThreadIdValidation_Test_test_info_() {
                 t_2.live()
             },
             internal_GetTypeId_TestWithIsolate_417_06a64(),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetSetUpCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/execution/threads-unittest.cc".as_ptr(),
                 71,
             ),
-            internal_SuiteApiResolver_TestWithIsolate_ac8b2::GetTearDownCaseOrSuite(
+            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/execution/threads-unittest.cc".as_ptr(),
                 71,
             ),
             unique_ptr_c777::release({
-                *t_4.p() = make_unique_2dee();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<ThreadsTest_ThreadIdValidation_Test>>(TestFactoryImpl::<
+                        ThreadsTest_ThreadIdValidation_Test,
+                    >::internal_new_cad00(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -256,5 +261,9 @@ pub unsafe fn start_ThreadsTest_ThreadIdValidation_Test_test_info_() {
 
 impl ThreadsTest_ThreadIdValidation_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
+    }
 }

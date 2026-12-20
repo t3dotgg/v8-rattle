@@ -4,15 +4,14 @@
 //
 // From test/unittests/torque/torque-utils-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_0932, unique_ptr_a2dc};
 use crate::lib::__optional::nullopt_t::nullopt_;
-use crate::lib::__optional::optional::optional_string;
+use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_string_0};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::src::torque::utils::FileUriDecode;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    make_unique_46d8, make_unique_78da, unique_ptr_0932, unique_ptr_a2dc,
-};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -20,7 +19,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetTestTypeId, MakeAndRegisterTestInfo};
 
@@ -64,13 +63,20 @@ impl TorqueUtils_FileUriDecodeIllegal_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_1, optional_string);
+                rt::temp!(t_1, __Cr_optional_695cf<string, __optional_move_base_string_0>);
                 EqHelper::Compare_optional_string_nullopt_t(
                     &raw mut gtest_ar,
                     c"FileUriDecode(\"http://wrong.scheme\")".as_ptr(),
                     c"std::nullopt".as_ptr(),
                     {
-                        FileUriDecode(t_1.p(), string_view { __data_: c"http://wrong.scheme".as_ptr(), __size_: 19 });
+                        FileUriDecode(
+                            t_1.p(),
+                            basic_string_view::<i8, char_traits_i8> {
+                                __data_: c"http://wrong.scheme".as_ptr(),
+                                __size_: 19,
+                                _of: std::marker::PhantomData,
+                            },
+                        );
                         t_1.live()
                     },
                     nullopt_.p(),
@@ -97,13 +103,20 @@ impl TorqueUtils_FileUriDecodeIllegal_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_5, optional_string);
+                rt::temp!(t_5, __Cr_optional_695cf<string, __optional_move_base_string_0>);
                 EqHelper::Compare_optional_string_nullopt_t(
                     &raw mut gtest_ar,
                     c"FileUriDecode(\"file://wrong-escape%\")".as_ptr(),
                     c"std::nullopt".as_ptr(),
                     {
-                        FileUriDecode(t_5.p(), string_view { __data_: c"file://wrong-escape%".as_ptr(), __size_: 20 });
+                        FileUriDecode(
+                            t_5.p(),
+                            basic_string_view::<i8, char_traits_i8> {
+                                __data_: c"file://wrong-escape%".as_ptr(),
+                                __size_: 20,
+                                _of: std::marker::PhantomData,
+                            },
+                        );
                         t_5.live()
                     },
                     nullopt_.p(),
@@ -130,7 +143,7 @@ impl TorqueUtils_FileUriDecodeIllegal_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_9, optional_string);
+                rt::temp!(t_9, __Cr_optional_695cf<string, __optional_move_base_string_0>);
                 EqHelper::Compare_optional_string_nullopt_t(
                     &raw mut gtest_ar,
                     c"FileUriDecode(\"file://another-wrong-escape%a\")".as_ptr(),
@@ -138,7 +151,11 @@ impl TorqueUtils_FileUriDecodeIllegal_Test {
                     {
                         FileUriDecode(
                             t_9.p(),
-                            string_view { __data_: c"file://another-wrong-escape%a".as_ptr(), __size_: 29 },
+                            basic_string_view::<i8, char_traits_i8> {
+                                __data_: c"file://another-wrong-escape%a".as_ptr(),
+                                __size_: 29,
+                                _of: std::marker::PhantomData,
+                            },
                         );
                         t_9.live()
                     },
@@ -166,7 +183,7 @@ impl TorqueUtils_FileUriDecodeIllegal_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_13, optional_string);
+                rt::temp!(t_13, __Cr_optional_695cf<string, __optional_move_base_string_0>);
                 EqHelper::Compare_optional_string_nullopt_t(
                     &raw mut gtest_ar,
                     c"FileUriDecode(\"file://no-hex-escape%0g\")".as_ptr(),
@@ -174,7 +191,11 @@ impl TorqueUtils_FileUriDecodeIllegal_Test {
                     {
                         FileUriDecode(
                             t_13.p(),
-                            string_view { __data_: c"file://no-hex-escape%0g".as_ptr(), __size_: 23 },
+                            basic_string_view::<i8, char_traits_i8> {
+                                __data_: c"file://no-hex-escape%0g".as_ptr(),
+                                __size_: 23,
+                                _of: std::marker::PhantomData,
+                            },
                         );
                         t_13.live()
                     },
@@ -216,7 +237,7 @@ pub unsafe fn start_TorqueUtils_FileUriDecodeIllegal_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a2dc);
-        string::ctor_0(t_1.p(), c"TorqueUtils".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueUtils".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FileUriDecodeIllegal".as_ptr(),
@@ -229,7 +250,7 @@ pub unsafe fn start_TorqueUtils_FileUriDecodeIllegal_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-utils-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -238,16 +259,20 @@ pub unsafe fn start_TorqueUtils_FileUriDecodeIllegal_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-utils-unittest.cc".as_ptr(),
                 14,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-utils-unittest.cc".as_ptr(),
                 14,
             ),
             unique_ptr_a2dc::release({
-                *t_4.p() = make_unique_46d8();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<TorqueUtils_FileUriDecodeIllegal_Test>>(TestFactoryImpl::<
+                        TorqueUtils_FileUriDecodeIllegal_Test,
+                    >::internal_new_aa611(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -298,15 +323,19 @@ impl TorqueUtils_FileUriDecode_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_1, optional_string);
-                EqHelper::internal_Compare_string_i8_array_i8_ptr_i8_ptr_string_ref_i8_array_ref_1415_df44a(
+                rt::temp!(t_1, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+                EqHelper::Compare_string_ref::<18>(
                     &raw mut gtest_ar,
                     c"FileUriDecode(\"file:///some/src/file.tq\").value()".as_ptr(),
                     c"\"/some/src/file.tq\"".as_ptr(),
-                    optional_string::__Cr_value_0e6c9({
+                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_value_afa9d({
                         FileUriDecode(
                             t_1.p(),
-                            string_view { __data_: c"file:///some/src/file.tq".as_ptr(), __size_: 24 },
+                            basic_string_view::<i8, char_traits_i8> {
+                                __data_: c"file:///some/src/file.tq".as_ptr(),
+                                __size_: 24,
+                                _of: std::marker::PhantomData,
+                            },
                         );
                         t_1.live()
                     }),
@@ -348,7 +377,7 @@ pub unsafe fn start_TorqueUtils_FileUriDecode_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0932);
-        string::ctor_0(t_1.p(), c"TorqueUtils".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"TorqueUtils".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FileUriDecode".as_ptr(),
@@ -361,7 +390,7 @@ pub unsafe fn start_TorqueUtils_FileUriDecode_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-utils-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -370,16 +399,19 @@ pub unsafe fn start_TorqueUtils_FileUriDecode_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/torque/torque-utils-unittest.cc".as_ptr(),
                 21,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/torque/torque-utils-unittest.cc".as_ptr(),
                 21,
             ),
             unique_ptr_0932::release({
-                *t_4.p() = make_unique_78da();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TorqueUtils_FileUriDecode_Test>>(TestFactoryImpl::<
+                    TorqueUtils_FileUriDecode_Test,
+                >::internal_new_654ce(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

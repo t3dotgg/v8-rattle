@@ -7,22 +7,26 @@
 
 use crate::include::cppgc::default_platform::DefaultPlatform;
 use crate::include::cppgc::heap::{Heap, Heap_HeapOptions};
-use crate::lib::__memory::shared_ptr::shared_ptr_Platform;
-use crate::src::copies::lib::__memory::unique_ptr::__Cr_unique_ptr_Heap_f7447;
+use crate::include::cppgc::platform::Platform;
+use crate::lib::__memory::shared_ptr::shared_ptr;
+use crate::lib::__memory::unique_ptr::__Cr_unique_ptr_Heap_f7447;
 use crate::src::heap::cppgc_internal::platform::{InitializeProcess, ShutdownProcess};
-use crate::test_::shared::copies::lib::__memory::shared_ptr::{make_shared_TestPlatform_0, shared_ptr_TestPlatform};
+use crate::test_::shared::copies::lib::__memory::shared_ptr::make_shared_TestPlatform_0;
+use crate::test_::unittests::heap::cppgc::test_platform::TestPlatform;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::benchmark_api::Fixture;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::state::State;
 
 // static
-pub static BenchmarkWithHeap_platform_: rt::Global<shared_ptr_TestPlatform> = rt::Global::zeroed();
+pub static BenchmarkWithHeap_platform_: rt::Global<shared_ptr<TestPlatform, *mut TestPlatform>> = rt::Global::zeroed();
 
-pub unsafe fn start_BenchmarkWithHeap_platform_() { rt::at_exit(BenchmarkWithHeap_platform_.p()); }
+pub unsafe fn start_BenchmarkWithHeap_platform_() {
+    rt::at_exit!(BenchmarkWithHeap_platform_.p());
+}
 
 impl BenchmarkWithHeap {
     // static
     pub unsafe fn InitializeProcess() {
-        shared_ptr_TestPlatform::op_assign(
+        shared_ptr::<TestPlatform, *mut TestPlatform>::__Cr_op_assign_T_9eac1(
             BenchmarkWithHeap_platform_.p(),
             &mut rt::scoped(make_shared_TestPlatform_0()).0,
         );
@@ -33,7 +37,7 @@ impl BenchmarkWithHeap {
     // static
     pub unsafe fn ShutdownProcess() {
         ShutdownProcess();
-        shared_ptr_TestPlatform::reset(BenchmarkWithHeap_platform_.p());
+        shared_ptr::<TestPlatform, *mut TestPlatform>::reset(BenchmarkWithHeap_platform_.p());
     }
 }
 
@@ -81,41 +85,41 @@ impl BenchmarkWithHeap {
     pub unsafe fn ctor(this: *mut Self) {
         Fixture::ctor(this as *mut Fixture);
         (*this).base.base.vptr = &raw const BenchmarkWithHeap_VTABLE.0.0.slots as *const rt::Table;
-        (*this).heap_ = __Cr_unique_ptr_Heap_f7447::new_default_delete_Heap_0();
+        (*this).heap_ = __Cr_unique_ptr_Heap_f7447::new_157();
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.base.vptr = &raw const BenchmarkWithHeap_VTABLE.0.0.slots as *const rt::Table;
-        __Cr_unique_ptr_Heap_f7447::dtor(&raw mut (*this).heap_);
+        __Cr_unique_ptr_Heap_f7447::__Cr_dtor_76a6f(&raw mut (*this).heap_);
         Fixture::dtor(this as *mut Fixture);
     }
 
     #[inline]
     pub unsafe fn SetUp(this: *mut Self, state: *mut State) {
         {
-            rt::temp!(t_2, shared_ptr_TestPlatform);
+            rt::temp!(t_2, shared_ptr<TestPlatform, *mut TestPlatform>);
             rt::temp!(t_1, Heap_HeapOptions);
             rt::temp!(t_3, __Cr_unique_ptr_Heap_f7447);
             *t_2.p() = Self::GetPlatform();
-            *t_3.p() = Heap::Create(shared_ptr_Platform::new_TestPlatform_0_418(t_2.live()), {
+            *t_3.p() = Heap::Create(shared_ptr::<Platform, *mut Platform>::new_TestPlatform_0_418(t_2.live()), {
                 Heap_HeapOptions::Default_(t_1.p());
                 t_1.live()
             });
-            __Cr_unique_ptr_Heap_f7447::op_assign(&raw mut (*this).heap_, t_3.live());
+            __Cr_unique_ptr_Heap_f7447::op_assign_unique_ptr_Heap_ref(&raw mut (*this).heap_, t_3.live());
         }
     }
 
     #[inline]
     pub unsafe fn TearDown(this: *mut Self, state: *mut State) {
-        __Cr_unique_ptr_Heap_f7447::reset(&raw mut (*this).heap_, std::ptr::null_mut::<Heap>());
+        __Cr_unique_ptr_Heap_f7447::__Cr_reset_Heap_ptr_b79c7(&raw mut (*this).heap_, std::ptr::null_mut::<Heap>());
     }
 
     #[inline]
     pub unsafe fn heap(this: *const Self) -> *mut Heap { (*this).heap_.get() }
 
     #[inline]
-    pub unsafe fn GetPlatform() -> shared_ptr_TestPlatform {
-        shared_ptr_TestPlatform::__Cr_new_shared_ptr_TestPlatform_ref_46218(*BenchmarkWithHeap_platform_.p())
+    pub unsafe fn GetPlatform() -> shared_ptr<TestPlatform, *mut TestPlatform> {
+        shared_ptr::<TestPlatform, *mut TestPlatform>::__Cr_new_T_d58d3(*BenchmarkWithHeap_platform_.p())
     }
 }

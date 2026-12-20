@@ -4,14 +4,15 @@
 //
 // From src/compiler/turboshaft/csa-early-machine-optimization-phase.cc, src/compiler/turboshaft/csa-early-machine-optimization-phase.h
 
-use crate::lib::string_view::string_view;
-use crate::src::compiler::turboshaft::copying_phase::CopyingPhase_a6b7;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::string_view::basic_string_view;
+use crate::src::compiler::turboshaft::copying_phase::turboshaft_CopyingPhase_7743b;
 use crate::src::compiler::turboshaft::phase::PipelineData;
 use crate::src::zone::zone::Zone;
 
 impl CsaEarlyMachineOptimizationPhase {
     pub unsafe fn Run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        CopyingPhase_a6b7::Run(data, temp_zone);
+        turboshaft_CopyingPhase_7743b::turboshaft_Run_PipelineData_ptr_Zone_ptr_38a13(data, temp_zone);
     }
 }
 
@@ -26,7 +27,11 @@ impl CsaEarlyMachineOptimizationPhase {
     pub unsafe fn phase_name() -> *const i8 { c"V8.TFTurboshaftCsaEarlyMachineOptimization".as_ptr() }
 
     #[inline]
-    pub unsafe fn synchronization_point_name() -> string_view {
-        string_view { __data_: c"TurboshaftCsaEarlyMachineOptimization".as_ptr(), __size_: 37 }
+    pub unsafe fn synchronization_point_name() -> basic_string_view<i8, char_traits_i8> {
+        basic_string_view::<i8, char_traits_i8> {
+            __data_: c"TurboshaftCsaEarlyMachineOptimization".as_ptr(),
+            __size_: 37,
+            _of: std::marker::PhantomData,
+        }
     }
 }

@@ -4,34 +4,12 @@
 //
 // From include/cppgc/internal/name-trait.h
 
-// Provides constexpr c-string storage for a name of fixed |Size| characters.
-// Automatically appends terminating 0 byte.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_25 {
-    pub name: [i8; 26],
-}
+use crate::include::cppgc::internal::name_trait::NameBuffer;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_28 {
-    pub name: [i8; 29],
-}
+// NameBuffer is an indirection that is needed to make sure that only a
+// substring of __PRETTY_FUNCTION__ gets materialized in the binary.
+pub static internal_GetTypename_buffer_48_7590a: rt::Const<NameBuffer<53, 54>> =
+    rt::Const::new(NameBuffer::<53, 54> { name: rt::chars(b"cppgc::internal::(anonymous namespace)::GCedWithMixin") });
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_31 {
-    pub name: [i8; 32],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_46 {
-    pub name: [i8; 47],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct NameBuffer_53 {
-    pub name: [i8; 54],
-}
+pub static internal_GetTypename_buffer_48_340ae: rt::Const<NameBuffer<46, 47>> =
+    rt::Const::new(NameBuffer::<46, 47> { name: rt::chars(b"cppgc::internal::(anonymous namespace)::Holder") });

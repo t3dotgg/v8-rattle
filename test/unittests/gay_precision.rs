@@ -28,7 +28,7 @@
 //
 // From test/unittests/gay-precision.cc, test/unittests/gay-precision.h
 
-use crate::test_::unittests::copies::src::base::vector::Vector_const_PrecomputedPrecision;
+use crate::src::base::vector::base_Vector_d161b;
 
 pub static kPrecisionTestNumbers: rt::Const<[PrecomputedPrecision; 100000]> = rt::Const::new([
     PrecomputedPrecision {
@@ -597628,9 +597628,9 @@ pub static kPrecisionTestNumbers: rt::Const<[PrecomputedPrecision; 100000]> = rt
     },
 ]);
 
-pub unsafe fn PrecomputedPrecisionRepresentations() -> Vector_const_PrecomputedPrecision {
+pub unsafe fn PrecomputedPrecisionRepresentations() -> base_Vector_d161b<PrecomputedPrecision> {
     let number_elements = (size_of::<[PrecomputedPrecision; 100000]>() / size_of::<PrecomputedPrecision>()) as i32;
-    Vector_const_PrecomputedPrecision::new(
+    base_Vector_d161b::<PrecomputedPrecision>::new_T_usize(
         kPrecisionTestNumbers.p() as *const PrecomputedPrecision,
         number_elements as usize,
     )

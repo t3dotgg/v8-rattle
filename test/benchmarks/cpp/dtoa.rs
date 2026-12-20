@@ -4,12 +4,10 @@
 //
 // From test/benchmarks/cpp/dtoa.cc
 
-use crate::lib::span::span_i8;
-use crate::src::base::numbers::fast_dtoa::{FAST_DTOA_PRECISION, FAST_DTOA_SHORTEST, FastDtoa};
-use crate::test_::benchmarks::cpp::copies::lib::__memory::unique_ptr::{
-    make_unique_2282, make_unique_c428, unique_ptr_Benchmark,
-};
-use crate::third_party::google_benchmark_chrome::src::include::benchmark::benchmark_api::Benchmark;
+use crate::lib::__memory::unique_ptr::{make_unique_i8_array_ref_fn_ref_712, unique_ptr_Benchmark};
+use crate::lib::span::__Cr_span_af3c9;
+use crate::src::base::numbers::fast_dtoa::{FAST_DTOA_PRECISION, FAST_DTOA_SHORTEST, FastDtoa, kFastDtoaMaximalLength};
+use crate::third_party::google_benchmark_chrome::src::include::benchmark::benchmark_api::{Benchmark, FunctionBenchmark};
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::state::{State, State_StateIterator};
 use crate::third_party::google_benchmark_chrome::src::src::benchmark_register::RegisterBenchmarkInternal;
 
@@ -4116,7 +4114,7 @@ pub static kTestDoubles: rt::Const<[f64; 4096]> = rt::Const::new([
 ]);
 
 pub unsafe fn BM_DtoaShortest(state: *mut State) {
-    rt::local!(output, [i8; 27]);
+    rt::local!(output, [i8; (kFastDtoaMaximalLength + 10) as usize]);
     let mut length: i32 = 0;
     let mut decimal_point: i32 = 0;
     let mut idx: u32 = 0;
@@ -4127,7 +4125,7 @@ pub unsafe fn BM_DtoaShortest(state: *mut State) {
             *(kTestDoubles.p() as *const f64).offset((idx % 4096) as isize),
             FAST_DTOA_SHORTEST,
             0,
-            span_i8::new_27(output),
+            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_452_e3f5f::<27>(output),
             &raw mut length,
             &raw mut decimal_point,
         );
@@ -4137,7 +4135,7 @@ pub unsafe fn BM_DtoaShortest(state: *mut State) {
 }
 
 pub unsafe fn BM_DtoaSixDigits(state: *mut State) {
-    rt::local!(output, [i8; 27]);
+    rt::local!(output, [i8; (kFastDtoaMaximalLength + 10) as usize]);
     let mut length: i32 = 0;
     let mut decimal_point: i32 = 0;
     let mut idx: u32 = 0;
@@ -4148,7 +4146,7 @@ pub unsafe fn BM_DtoaSixDigits(state: *mut State) {
             *(kTestDoubles.p() as *const f64).offset((idx % 4096) as isize),
             FAST_DTOA_PRECISION,
             6,
-            span_i8::new_27(output),
+            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_452_e3f5f::<27>(output),
             &raw mut length,
             &raw mut decimal_point,
         );
@@ -4161,8 +4159,8 @@ pub static benchmark_uniq_2_benchmark_: rt::Late<*const Benchmark> = rt::Late::z
 
 pub unsafe fn start_benchmark_uniq_2_benchmark_() {
     *benchmark_uniq_2_benchmark_.start() = {
-        RegisterBenchmarkInternal(unique_ptr_Benchmark::new_b470(
-            &mut rt::scoped(make_unique_2282(
+        RegisterBenchmarkInternal(unique_ptr_Benchmark::__Cr_new_T_192_5224d::<FunctionBenchmark>(
+            &mut rt::scoped(make_unique_i8_array_ref_fn_ref_712::<16>(
                 c"BM_DtoaShortest".as_ptr() as *const [i8; 16],
                 &mut Some(BM_DtoaShortest as unsafe fn(*mut State)),
             ))
@@ -4175,8 +4173,8 @@ pub static benchmark_uniq_3_benchmark_: rt::Late<*const Benchmark> = rt::Late::z
 
 pub unsafe fn start_benchmark_uniq_3_benchmark_() {
     *benchmark_uniq_3_benchmark_.start() = {
-        RegisterBenchmarkInternal(unique_ptr_Benchmark::new_b470(
-            &mut rt::scoped(make_unique_c428(
+        RegisterBenchmarkInternal(unique_ptr_Benchmark::__Cr_new_T_192_5224d::<FunctionBenchmark>(
+            &mut rt::scoped(make_unique_i8_array_ref_fn_ref_712::<17>(
                 c"BM_DtoaSixDigits".as_ptr() as *const [i8; 17],
                 &mut Some(BM_DtoaSixDigits as unsafe fn(*mut State)),
             ))

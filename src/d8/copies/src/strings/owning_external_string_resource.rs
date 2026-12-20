@@ -6,18 +6,20 @@
 
 use crate::include::v8_primitive::String__ExternalOneByteStringResource;
 use crate::lib::__memory::unique_ptr::unique_ptr_i8_array;
-use crate::lib::string_view::string_view;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::string_view::basic_string_view;
 use crate::src::strings::owning_external_string_resource::{
     OwningExternalOneByteStringResource, OwningExternalOneByteStringResource_VTABLE,
 };
 
 impl OwningExternalOneByteStringResource {
     #[inline]
-    pub unsafe fn new(source: string_view) -> Self {
+    pub unsafe fn new(source: basic_string_view<i8, char_traits_i8>) -> Self {
         let mut this = Self {
             base: String__ExternalOneByteStringResource::new(),
-            length_: source.__Cr_size_const_ed89c(),
+            length_: source.size(),
             storage_: rt::room!(unique_ptr_i8_array),
+            _of: std::marker::PhantomData,
         };
         this.base.base.vptr = &raw const OwningExternalOneByteStringResource_VTABLE.0.0.slots as *const rt::Table;
         this.storage_ = Self::CreateUninitializedStorage(this.length_);

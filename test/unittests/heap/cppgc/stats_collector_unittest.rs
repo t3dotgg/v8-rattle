@@ -6,40 +6,36 @@
 
 use crate::include::cppgc::heap::{heap_marking_type, heap_sweeping_type};
 use crate::include::cppgc::platform::Platform;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_934e_a934e, __Cr_unique_ptr_e0ab_ee0ab, make_unique_T_712, unique_ptr_1171, unique_ptr_18c5,
+    unique_ptr_194b, unique_ptr_396d, unique_ptr_7bf6, unique_ptr_8018, unique_ptr_84cf, unique_ptr_9b08,
+    unique_ptr_b569, unique_ptr_c6c2, unique_ptr_d3d8, unique_ptr_eb73, unique_ptr_ee30, unique_ptr_f104,
+    unique_ptr_f14e,
+};
 use crate::lib::string::string;
+use crate::lib::tuple::tuple_Matcher_usize;
 use crate::src::heap::cppgc_internal::heap_config::{collection_type, marking_config_is_forced_gc};
 use crate::src::heap::cppgc_internal::stats_collector::{
     StatsCollector, StatsCollector_AllocationObserver, StatsCollector_kAllocationThresholdBytes_,
 };
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_5aec_712_45aec, __Cr_unique_ptr_934e_a934e, __Cr_unique_ptr_e0ab_ee0ab, make_unique_1a42,
-    make_unique_2f64, make_unique_44b8, make_unique_482c, make_unique_60fa, make_unique_675f, make_unique_7166,
-    make_unique_973a, make_unique_9b54, make_unique_ab53, make_unique_abd0, make_unique_bac1, make_unique_c53f,
-    make_unique_c6c4, make_unique_e260, make_unique_e877, unique_ptr_1171, unique_ptr_18c5, unique_ptr_194b,
-    unique_ptr_396d, unique_ptr_7bf6, unique_ptr_8018, unique_ptr_84cf, unique_ptr_9b08, unique_ptr_b569,
-    unique_ptr_c6c2, unique_ptr_d3d8, unique_ptr_eb73, unique_ptr_ee30, unique_ptr_f104, unique_ptr_f14e,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::{
-    internal_FunctionMocker_fn_9a531, internal_MockSpec_fn_079f7,
-};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
     CmpHelperGE_usize_usize, CmpHelperLT_usize_usize,
 };
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest_matchers::Matcher_usize;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_StatsCollectorTest, SuiteApiResolver_StatsCollectorTest,
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_StatsCollectorTest;
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::{
+    FunctionMocker, MockSpec, UntypedFunctionMockerBase,
 };
-use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::UntypedFunctionMockerBase;
 use crate::third_party::googletest::src::googlemock::include::gmock::internal::gmock_internal_utils::WithoutMatchers;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::Matcher;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -206,7 +202,7 @@ pub unsafe fn start_StatsCollectorTest_NoMarkedBytes_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c6c2);
-        string::ctor_0(t_1.p(), c"StatsCollectorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StatsCollectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoMarkedBytes".as_ptr(),
@@ -219,7 +215,7 @@ pub unsafe fn start_StatsCollectorTest_NoMarkedBytes_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/stats-collector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -228,16 +224,20 @@ pub unsafe fn start_StatsCollectorTest_NoMarkedBytes_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_StatsCollectorTest(),
-            SuiteApiResolver_StatsCollectorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<StatsCollectorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/cppgc/stats-collector-unittest.cc".as_ptr(),
                 40,
             ),
-            SuiteApiResolver_StatsCollectorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<StatsCollectorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/cppgc/stats-collector-unittest.cc".as_ptr(),
                 40,
             ),
             unique_ptr_c6c2::release({
-                *t_4.p() = make_unique_ab53();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<StatsCollectorTest_NoMarkedBytes_Test>>(TestFactoryImpl::<
+                        StatsCollectorTest_NoMarkedBytes_Test,
+                    >::internal_new_2fdac(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -341,7 +341,7 @@ pub unsafe fn start_StatsCollectorTest_EventPrevGCMarkedObjectSize_Test_test_inf
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7bf6);
-        string::ctor_0(t_1.p(), c"StatsCollectorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StatsCollectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EventPrevGCMarkedObjectSize".as_ptr(),
@@ -354,7 +354,7 @@ pub unsafe fn start_StatsCollectorTest_EventPrevGCMarkedObjectSize_Test_test_inf
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/stats-collector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -363,16 +363,18 @@ pub unsafe fn start_StatsCollectorTest_EventPrevGCMarkedObjectSize_Test_test_inf
                 t_2.live()
             },
             GetTypeId_StatsCollectorTest(),
-            SuiteApiResolver_StatsCollectorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<StatsCollectorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/cppgc/stats-collector-unittest.cc".as_ptr(),
                 50,
             ),
-            SuiteApiResolver_StatsCollectorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<StatsCollectorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/cppgc/stats-collector-unittest.cc".as_ptr(),
                 50,
             ),
             unique_ptr_7bf6::release({
-                *t_4.p() = make_unique_bac1();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StatsCollectorTest_EventPrevGCMarkedObjectSize_Test>>(
+                    TestFactoryImpl::<StatsCollectorTest_EventPrevGCMarkedObjectSize_Test>::internal_new_3eaae(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -499,7 +501,7 @@ pub unsafe fn start_StatsCollectorTest_AllocationNoReportBelowAllocationThreshol
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d3d8);
-        string::ctor_0(t_1.p(), c"StatsCollectorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StatsCollectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllocationNoReportBelowAllocationThresholdBytes".as_ptr(),
@@ -512,7 +514,7 @@ pub unsafe fn start_StatsCollectorTest_AllocationNoReportBelowAllocationThreshol
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/stats-collector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -521,16 +523,20 @@ pub unsafe fn start_StatsCollectorTest_AllocationNoReportBelowAllocationThreshol
                 t_2.live()
             },
             GetTypeId_StatsCollectorTest(),
-            SuiteApiResolver_StatsCollectorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<StatsCollectorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/cppgc/stats-collector-unittest.cc".as_ptr(),
                 60,
             ),
-            SuiteApiResolver_StatsCollectorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<StatsCollectorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/cppgc/stats-collector-unittest.cc".as_ptr(),
                 60,
             ),
             unique_ptr_d3d8::release({
-                *t_4.p() = make_unique_973a();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StatsCollectorTest_AllocationNoReportBelowAllocationThresholdBytes_Test>,
+                >(TestFactoryImpl::<
+                    StatsCollectorTest_AllocationNoReportBelowAllocationThresholdBytes_Test,
+                >::internal_new_a59a6());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -589,7 +595,7 @@ impl StatsCollectorTest_AlllocationReportAboveAllocationThresholdBytes_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let kObjectSize: usize = StatsCollector::kAllocationThresholdBytes;
+        let kObjectSize = StatsCollector::kAllocationThresholdBytes;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             CmpHelperGE_usize_usize(
@@ -657,7 +663,7 @@ pub unsafe fn start_StatsCollectorTest_AlllocationReportAboveAllocationThreshold
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f14e);
-        string::ctor_0(t_1.p(), c"StatsCollectorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StatsCollectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AlllocationReportAboveAllocationThresholdBytes".as_ptr(),
@@ -670,7 +676,7 @@ pub unsafe fn start_StatsCollectorTest_AlllocationReportAboveAllocationThreshold
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/stats-collector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -679,16 +685,20 @@ pub unsafe fn start_StatsCollectorTest_AlllocationReportAboveAllocationThreshold
                 t_2.live()
             },
             GetTypeId_StatsCollectorTest(),
-            SuiteApiResolver_StatsCollectorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<StatsCollectorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/cppgc/stats-collector-unittest.cc".as_ptr(),
                 67,
             ),
-            SuiteApiResolver_StatsCollectorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<StatsCollectorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/cppgc/stats-collector-unittest.cc".as_ptr(),
                 67,
             ),
             unique_ptr_f14e::release({
-                *t_4.p() = make_unique_2f64();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StatsCollectorTest_AlllocationReportAboveAllocationThresholdBytes_Test>,
+                >(TestFactoryImpl::<
+                    StatsCollectorTest_AlllocationReportAboveAllocationThresholdBytes_Test,
+                >::internal_new_ddee9());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -845,7 +855,7 @@ pub unsafe fn start_StatsCollectorTest_InitialAllocatedObjectSize_Test_test_info
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_934e_a934e);
-        string::ctor_0(t_1.p(), c"StatsCollectorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StatsCollectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InitialAllocatedObjectSize".as_ptr(),
@@ -858,7 +868,7 @@ pub unsafe fn start_StatsCollectorTest_InitialAllocatedObjectSize_Test_test_info
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/stats-collector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -867,16 +877,18 @@ pub unsafe fn start_StatsCollectorTest_InitialAllocatedObjectSize_Test_test_info
                 t_2.live()
             },
             GetTypeId_StatsCollectorTest(),
-            SuiteApiResolver_StatsCollectorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<StatsCollectorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/cppgc/stats-collector-unittest.cc".as_ptr(),
                 74,
             ),
-            SuiteApiResolver_StatsCollectorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<StatsCollectorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/cppgc/stats-collector-unittest.cc".as_ptr(),
                 74,
             ),
             __Cr_unique_ptr_934e_a934e::release({
-                *t_4.p() = make_unique_e260();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StatsCollectorTest_InitialAllocatedObjectSize_Test>>(
+                    TestFactoryImpl::<StatsCollectorTest_InitialAllocatedObjectSize_Test>::internal_new_35a18(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1033,7 +1045,7 @@ pub unsafe fn start_StatsCollectorTest_AllocatedObjectSize_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1171);
-        string::ctor_0(t_1.p(), c"StatsCollectorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StatsCollectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllocatedObjectSize".as_ptr(),
@@ -1046,7 +1058,7 @@ pub unsafe fn start_StatsCollectorTest_AllocatedObjectSize_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/stats-collector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1055,16 +1067,18 @@ pub unsafe fn start_StatsCollectorTest_AllocatedObjectSize_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_StatsCollectorTest(),
-            SuiteApiResolver_StatsCollectorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<StatsCollectorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/cppgc/stats-collector-unittest.cc".as_ptr(),
                 85,
             ),
-            SuiteApiResolver_StatsCollectorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<StatsCollectorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/cppgc/stats-collector-unittest.cc".as_ptr(),
                 85,
             ),
             unique_ptr_1171::release({
-                *t_4.p() = __Cr_make_unique_5aec_712_45aec();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StatsCollectorTest_AllocatedObjectSize_Test>>(
+                    TestFactoryImpl::<StatsCollectorTest_AllocatedObjectSize_Test>::internal_new_7a418(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1224,7 +1238,7 @@ pub unsafe fn start_StatsCollectorTest_AllocatedObjectSizeNoMarkedBytes_Test_tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_eb73);
-        string::ctor_0(t_1.p(), c"StatsCollectorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StatsCollectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllocatedObjectSizeNoMarkedBytes".as_ptr(),
@@ -1237,7 +1251,7 @@ pub unsafe fn start_StatsCollectorTest_AllocatedObjectSizeNoMarkedBytes_Test_tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/stats-collector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1246,16 +1260,18 @@ pub unsafe fn start_StatsCollectorTest_AllocatedObjectSizeNoMarkedBytes_Test_tes
                 t_2.live()
             },
             GetTypeId_StatsCollectorTest(),
-            SuiteApiResolver_StatsCollectorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<StatsCollectorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/cppgc/stats-collector-unittest.cc".as_ptr(),
                 97,
             ),
-            SuiteApiResolver_StatsCollectorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<StatsCollectorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/cppgc/stats-collector-unittest.cc".as_ptr(),
                 97,
             ),
             unique_ptr_eb73::release({
-                *t_4.p() = make_unique_c6c4();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StatsCollectorTest_AllocatedObjectSizeNoMarkedBytes_Test>>(
+                    TestFactoryImpl::<StatsCollectorTest_AllocatedObjectSizeNoMarkedBytes_Test>::internal_new_e4491(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1417,7 +1433,7 @@ pub unsafe fn start_StatsCollectorTest_AllocatedObjectSizeAllocateAfterMarking_T
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_18c5);
-        string::ctor_0(t_1.p(), c"StatsCollectorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StatsCollectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllocatedObjectSizeAllocateAfterMarking".as_ptr(),
@@ -1430,7 +1446,7 @@ pub unsafe fn start_StatsCollectorTest_AllocatedObjectSizeAllocateAfterMarking_T
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/stats-collector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1439,16 +1455,20 @@ pub unsafe fn start_StatsCollectorTest_AllocatedObjectSizeAllocateAfterMarking_T
                 t_2.live()
             },
             GetTypeId_StatsCollectorTest(),
-            SuiteApiResolver_StatsCollectorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<StatsCollectorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/cppgc/stats-collector-unittest.cc".as_ptr(),
                 109,
             ),
-            SuiteApiResolver_StatsCollectorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<StatsCollectorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/cppgc/stats-collector-unittest.cc".as_ptr(),
                 109,
             ),
             unique_ptr_18c5::release({
-                *t_4.p() = make_unique_c53f();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StatsCollectorTest_AllocatedObjectSizeAllocateAfterMarking_Test>,
+                >(TestFactoryImpl::<
+                    StatsCollectorTest_AllocatedObjectSizeAllocateAfterMarking_Test,
+                >::internal_new_2e009());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1474,11 +1494,11 @@ pub struct MockAllocationObserver_vtable {
 #[derive(Clone, Copy)]
 pub struct MockAllocationObserver {
     pub base: StatsCollector_AllocationObserver,
-    pub gmock01_AllocatedObjectSizeIncreased_124: internal_FunctionMocker_fn_9a531,
-    pub gmock01_AllocatedObjectSizeDecreased_125: internal_FunctionMocker_fn_9a531,
-    pub gmock01_ResetAllocatedObjectSize_126: internal_FunctionMocker_fn_9a531,
-    pub gmock01_AllocatedSizeIncreased_127: internal_FunctionMocker_fn_9a531,
-    pub gmock01_AllocatedSizeDecreased_128: internal_FunctionMocker_fn_9a531,
+    pub gmock01_AllocatedObjectSizeIncreased_124: FunctionMocker,
+    pub gmock01_AllocatedObjectSizeDecreased_125: FunctionMocker,
+    pub gmock01_ResetAllocatedObjectSize_126: FunctionMocker,
+    pub gmock01_AllocatedSizeIncreased_127: FunctionMocker,
+    pub gmock01_AllocatedSizeDecreased_128: FunctionMocker,
 }
 
 impl rt::Destroy for MockAllocationObserver {
@@ -1504,21 +1524,21 @@ impl MockAllocationObserver {
     pub unsafe fn ctor(this: *mut Self) {
         *(this as *mut StatsCollector_AllocationObserver) = StatsCollector_AllocationObserver::new();
         (*this).base.vptr = &raw const MockAllocationObserver_VTABLE.0.0.slots as *const rt::Table;
-        internal_FunctionMocker_fn_9a531::ctor(&raw mut (*this).gmock01_AllocatedObjectSizeIncreased_124);
-        internal_FunctionMocker_fn_9a531::ctor(&raw mut (*this).gmock01_AllocatedObjectSizeDecreased_125);
-        internal_FunctionMocker_fn_9a531::ctor(&raw mut (*this).gmock01_ResetAllocatedObjectSize_126);
-        internal_FunctionMocker_fn_9a531::ctor(&raw mut (*this).gmock01_AllocatedSizeIncreased_127);
-        internal_FunctionMocker_fn_9a531::ctor(&raw mut (*this).gmock01_AllocatedSizeDecreased_128);
+        FunctionMocker::internal_ctor_4c322(&raw mut (*this).gmock01_AllocatedObjectSizeIncreased_124);
+        FunctionMocker::internal_ctor_4c322(&raw mut (*this).gmock01_AllocatedObjectSizeDecreased_125);
+        FunctionMocker::internal_ctor_4c322(&raw mut (*this).gmock01_ResetAllocatedObjectSize_126);
+        FunctionMocker::internal_ctor_4c322(&raw mut (*this).gmock01_AllocatedSizeIncreased_127);
+        FunctionMocker::internal_ctor_4c322(&raw mut (*this).gmock01_AllocatedSizeDecreased_128);
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const MockAllocationObserver_VTABLE.0.0.slots as *const rt::Table;
-        internal_FunctionMocker_fn_9a531::dtor(&raw mut (*this).gmock01_AllocatedSizeDecreased_128);
-        internal_FunctionMocker_fn_9a531::dtor(&raw mut (*this).gmock01_AllocatedSizeIncreased_127);
-        internal_FunctionMocker_fn_9a531::dtor(&raw mut (*this).gmock01_ResetAllocatedObjectSize_126);
-        internal_FunctionMocker_fn_9a531::dtor(&raw mut (*this).gmock01_AllocatedObjectSizeDecreased_125);
-        internal_FunctionMocker_fn_9a531::dtor(&raw mut (*this).gmock01_AllocatedObjectSizeIncreased_124);
+        FunctionMocker::internal_dtor_afe30(&raw mut (*this).gmock01_AllocatedSizeDecreased_128);
+        FunctionMocker::internal_dtor_afe30(&raw mut (*this).gmock01_AllocatedSizeIncreased_127);
+        FunctionMocker::internal_dtor_afe30(&raw mut (*this).gmock01_ResetAllocatedObjectSize_126);
+        FunctionMocker::internal_dtor_afe30(&raw mut (*this).gmock01_AllocatedObjectSizeDecreased_125);
+        FunctionMocker::internal_dtor_afe30(&raw mut (*this).gmock01_AllocatedObjectSizeIncreased_124);
     }
 
     #[inline]
@@ -1528,23 +1548,23 @@ impl MockAllocationObserver {
             this as *const rt::c_void,
             c"AllocatedObjectSizeIncreased".as_ptr(),
         );
-        internal_FunctionMocker_fn_9a531::Invoke(&raw mut (*this).gmock01_AllocatedObjectSizeIncreased_124, gmock_a0);
+        FunctionMocker::Invoke_usize(&raw mut (*this).gmock01_AllocatedObjectSizeIncreased_124, gmock_a0);
     }
 
     #[inline]
     pub unsafe fn gmock_AllocatedObjectSizeIncreased(
-        ret: *mut internal_MockSpec_fn_079f7,
+        ret: *mut MockSpec<tuple_Matcher_usize>,
         this: *mut Self,
-        gmock_a0: *const Matcher_usize,
+        gmock_a0: *const Matcher<usize, usize>,
     ) {
         UntypedFunctionMockerBase::RegisterOwner(
             &raw mut (*this).gmock01_AllocatedObjectSizeIncreased_124.base,
             this as *const rt::c_void,
         );
-        internal_FunctionMocker_fn_9a531::With(
+        FunctionMocker::With_Matcher_usize(
             ret,
             &raw mut (*this).gmock01_AllocatedObjectSizeIncreased_124,
-            &mut rt::scoped(Matcher_usize::testing_new_Matcher_usize_ref_a379f(gmock_a0)).0,
+            &mut rt::scoped(Matcher::<usize, usize>::testing_new_Matcher_usize_ref_a379f(gmock_a0)).0,
         );
     }
 
@@ -1555,23 +1575,23 @@ impl MockAllocationObserver {
             this as *const rt::c_void,
             c"AllocatedObjectSizeDecreased".as_ptr(),
         );
-        internal_FunctionMocker_fn_9a531::Invoke(&raw mut (*this).gmock01_AllocatedObjectSizeDecreased_125, gmock_a0);
+        FunctionMocker::Invoke_usize(&raw mut (*this).gmock01_AllocatedObjectSizeDecreased_125, gmock_a0);
     }
 
     #[inline]
     pub unsafe fn gmock_AllocatedObjectSizeDecreased(
-        ret: *mut internal_MockSpec_fn_079f7,
+        ret: *mut MockSpec<tuple_Matcher_usize>,
         this: *mut Self,
-        gmock_a0: *const Matcher_usize,
+        gmock_a0: *const Matcher<usize, usize>,
     ) {
         UntypedFunctionMockerBase::RegisterOwner(
             &raw mut (*this).gmock01_AllocatedObjectSizeDecreased_125.base,
             this as *const rt::c_void,
         );
-        internal_FunctionMocker_fn_9a531::With(
+        FunctionMocker::With_Matcher_usize(
             ret,
             &raw mut (*this).gmock01_AllocatedObjectSizeDecreased_125,
-            &mut rt::scoped(Matcher_usize::testing_new_Matcher_usize_ref_a379f(gmock_a0)).0,
+            &mut rt::scoped(Matcher::<usize, usize>::testing_new_Matcher_usize_ref_a379f(gmock_a0)).0,
         );
     }
 
@@ -1582,23 +1602,23 @@ impl MockAllocationObserver {
             this as *const rt::c_void,
             c"ResetAllocatedObjectSize".as_ptr(),
         );
-        internal_FunctionMocker_fn_9a531::Invoke(&raw mut (*this).gmock01_ResetAllocatedObjectSize_126, gmock_a0);
+        FunctionMocker::Invoke_usize(&raw mut (*this).gmock01_ResetAllocatedObjectSize_126, gmock_a0);
     }
 
     #[inline]
     pub unsafe fn gmock_ResetAllocatedObjectSize(
-        ret: *mut internal_MockSpec_fn_079f7,
+        ret: *mut MockSpec<tuple_Matcher_usize>,
         this: *mut Self,
-        gmock_a0: *const Matcher_usize,
+        gmock_a0: *const Matcher<usize, usize>,
     ) {
         UntypedFunctionMockerBase::RegisterOwner(
             &raw mut (*this).gmock01_ResetAllocatedObjectSize_126.base,
             this as *const rt::c_void,
         );
-        internal_FunctionMocker_fn_9a531::With(
+        FunctionMocker::With_Matcher_usize(
             ret,
             &raw mut (*this).gmock01_ResetAllocatedObjectSize_126,
-            &mut rt::scoped(Matcher_usize::testing_new_Matcher_usize_ref_a379f(gmock_a0)).0,
+            &mut rt::scoped(Matcher::<usize, usize>::testing_new_Matcher_usize_ref_a379f(gmock_a0)).0,
         );
     }
 
@@ -1609,23 +1629,23 @@ impl MockAllocationObserver {
             this as *const rt::c_void,
             c"AllocatedSizeIncreased".as_ptr(),
         );
-        internal_FunctionMocker_fn_9a531::Invoke(&raw mut (*this).gmock01_AllocatedSizeIncreased_127, gmock_a0);
+        FunctionMocker::Invoke_usize(&raw mut (*this).gmock01_AllocatedSizeIncreased_127, gmock_a0);
     }
 
     #[inline]
     pub unsafe fn gmock_AllocatedSizeIncreased(
-        ret: *mut internal_MockSpec_fn_079f7,
+        ret: *mut MockSpec<tuple_Matcher_usize>,
         this: *mut Self,
-        gmock_a0: *const Matcher_usize,
+        gmock_a0: *const Matcher<usize, usize>,
     ) {
         UntypedFunctionMockerBase::RegisterOwner(
             &raw mut (*this).gmock01_AllocatedSizeIncreased_127.base,
             this as *const rt::c_void,
         );
-        internal_FunctionMocker_fn_9a531::With(
+        FunctionMocker::With_Matcher_usize(
             ret,
             &raw mut (*this).gmock01_AllocatedSizeIncreased_127,
-            &mut rt::scoped(Matcher_usize::testing_new_Matcher_usize_ref_a379f(gmock_a0)).0,
+            &mut rt::scoped(Matcher::<usize, usize>::testing_new_Matcher_usize_ref_a379f(gmock_a0)).0,
         );
     }
 
@@ -1636,23 +1656,23 @@ impl MockAllocationObserver {
             this as *const rt::c_void,
             c"AllocatedSizeDecreased".as_ptr(),
         );
-        internal_FunctionMocker_fn_9a531::Invoke(&raw mut (*this).gmock01_AllocatedSizeDecreased_128, gmock_a0);
+        FunctionMocker::Invoke_usize(&raw mut (*this).gmock01_AllocatedSizeDecreased_128, gmock_a0);
     }
 
     #[inline]
     pub unsafe fn gmock_AllocatedSizeDecreased(
-        ret: *mut internal_MockSpec_fn_079f7,
+        ret: *mut MockSpec<tuple_Matcher_usize>,
         this: *mut Self,
-        gmock_a0: *const Matcher_usize,
+        gmock_a0: *const Matcher<usize, usize>,
     ) {
         UntypedFunctionMockerBase::RegisterOwner(
             &raw mut (*this).gmock01_AllocatedSizeDecreased_128.base,
             this as *const rt::c_void,
         );
-        internal_FunctionMocker_fn_9a531::With(
+        FunctionMocker::With_Matcher_usize(
             ret,
             &raw mut (*this).gmock01_AllocatedSizeDecreased_128,
-            &mut rt::scoped(Matcher_usize::testing_new_Matcher_usize_ref_a379f(gmock_a0)).0,
+            &mut rt::scoped(Matcher::<usize, usize>::testing_new_Matcher_usize_ref_a379f(gmock_a0)).0,
         );
     }
 }
@@ -1724,7 +1744,7 @@ pub unsafe fn start_StatsCollectorTest_RegisterUnregisterObserver_Test_test_info
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b569);
-        string::ctor_0(t_1.p(), c"StatsCollectorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StatsCollectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RegisterUnregisterObserver".as_ptr(),
@@ -1737,7 +1757,7 @@ pub unsafe fn start_StatsCollectorTest_RegisterUnregisterObserver_Test_test_info
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/stats-collector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1746,16 +1766,18 @@ pub unsafe fn start_StatsCollectorTest_RegisterUnregisterObserver_Test_test_info
                 t_2.live()
             },
             GetTypeId_StatsCollectorTest(),
-            SuiteApiResolver_StatsCollectorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<StatsCollectorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/cppgc/stats-collector-unittest.cc".as_ptr(),
                 131,
             ),
-            SuiteApiResolver_StatsCollectorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<StatsCollectorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/cppgc/stats-collector-unittest.cc".as_ptr(),
                 131,
             ),
             unique_ptr_b569::release({
-                *t_4.p() = make_unique_44b8();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StatsCollectorTest_RegisterUnregisterObserver_Test>>(
+                    TestFactoryImpl::<StatsCollectorTest_RegisterUnregisterObserver_Test>::internal_new_7f88f(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1822,14 +1844,14 @@ impl StatsCollectorTest_ObserveAllocatedObjectSizeIncreaseAndDecrease_Test {
             observer as *mut StatsCollector_AllocationObserver,
         );
         {
-            rt::temp!(t_2, Matcher_usize);
-            rt::temp!(t_1, internal_MockSpec_fn_079f7);
+            rt::temp!(t_2, Matcher<usize, usize>);
+            rt::temp!(t_1, MockSpec<tuple_Matcher_usize>);
             MockAllocationObserver::gmock_AllocatedObjectSizeIncreased(t_1.p(), observer, {
-                Matcher_usize::ctor(t_2.p(), kMinReportedSize);
+                Matcher::<usize, usize>::ctor_usize(t_2.p(), kMinReportedSize);
                 t_2.live()
             });
-            internal_MockSpec_fn_079f7::InternalExpectedAt(
-                internal_MockSpec_fn_079f7::call(
+            MockSpec::<tuple_Matcher_usize>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_971bc(
+                MockSpec::<tuple_Matcher_usize>::call(
                     t_1.live(),
                     WithoutMatchers::Get(),
                     std::ptr::null_mut::<rt::c_void>(),
@@ -1842,14 +1864,14 @@ impl StatsCollectorTest_ObserveAllocatedObjectSizeIncreaseAndDecrease_Test {
         }
         StatsCollectorTest::FakeAllocate(this as *mut StatsCollectorTest, kMinReportedSize);
         {
-            rt::temp!(t_5, Matcher_usize);
-            rt::temp!(t_4, internal_MockSpec_fn_079f7);
+            rt::temp!(t_5, Matcher<usize, usize>);
+            rt::temp!(t_4, MockSpec<tuple_Matcher_usize>);
             MockAllocationObserver::gmock_AllocatedObjectSizeDecreased(t_4.p(), observer, {
-                Matcher_usize::ctor(t_5.p(), kMinReportedSize);
+                Matcher::<usize, usize>::ctor_usize(t_5.p(), kMinReportedSize);
                 t_5.live()
             });
-            internal_MockSpec_fn_079f7::InternalExpectedAt(
-                internal_MockSpec_fn_079f7::call(
+            MockSpec::<tuple_Matcher_usize>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_971bc(
+                MockSpec::<tuple_Matcher_usize>::call(
                     t_4.live(),
                     WithoutMatchers::Get(),
                     std::ptr::null_mut::<rt::c_void>(),
@@ -1877,7 +1899,7 @@ pub unsafe fn start_StatsCollectorTest_ObserveAllocatedObjectSizeIncreaseAndDecr
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ee30);
-        string::ctor_0(t_1.p(), c"StatsCollectorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StatsCollectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ObserveAllocatedObjectSizeIncreaseAndDecrease".as_ptr(),
@@ -1890,7 +1912,7 @@ pub unsafe fn start_StatsCollectorTest_ObserveAllocatedObjectSizeIncreaseAndDecr
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/stats-collector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1899,16 +1921,20 @@ pub unsafe fn start_StatsCollectorTest_ObserveAllocatedObjectSizeIncreaseAndDecr
                 t_2.live()
             },
             GetTypeId_StatsCollectorTest(),
-            SuiteApiResolver_StatsCollectorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<StatsCollectorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/cppgc/stats-collector-unittest.cc".as_ptr(),
                 137,
             ),
-            SuiteApiResolver_StatsCollectorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<StatsCollectorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/cppgc/stats-collector-unittest.cc".as_ptr(),
                 137,
             ),
             unique_ptr_ee30::release({
-                *t_4.p() = make_unique_675f();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StatsCollectorTest_ObserveAllocatedObjectSizeIncreaseAndDecrease_Test>,
+                >(TestFactoryImpl::<
+                    StatsCollectorTest_ObserveAllocatedObjectSizeIncreaseAndDecrease_Test,
+                >::internal_new_dd459());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1985,14 +2011,14 @@ impl StatsCollectorTest_ObserveResetAllocatedObjectSize_Test {
             observer as *mut StatsCollector_AllocationObserver,
         );
         {
-            rt::temp!(t_2, Matcher_usize);
-            rt::temp!(t_1, internal_MockSpec_fn_079f7);
+            rt::temp!(t_2, Matcher<usize, usize>);
+            rt::temp!(t_1, MockSpec<tuple_Matcher_usize>);
             MockAllocationObserver::gmock_AllocatedObjectSizeIncreased(t_1.p(), observer, {
-                Matcher_usize::ctor(t_2.p(), kMinReportedSize);
+                Matcher::<usize, usize>::ctor_usize(t_2.p(), kMinReportedSize);
                 t_2.live()
             });
-            internal_MockSpec_fn_079f7::InternalExpectedAt(
-                internal_MockSpec_fn_079f7::call(
+            MockSpec::<tuple_Matcher_usize>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_971bc(
+                MockSpec::<tuple_Matcher_usize>::call(
                     t_1.live(),
                     WithoutMatchers::Get(),
                     std::ptr::null_mut::<rt::c_void>(),
@@ -2005,14 +2031,14 @@ impl StatsCollectorTest_ObserveResetAllocatedObjectSize_Test {
         }
         StatsCollectorTest::FakeAllocate(this as *mut StatsCollectorTest, kMinReportedSize);
         {
-            rt::temp!(t_5, Matcher_usize);
-            rt::temp!(t_4, internal_MockSpec_fn_079f7);
+            rt::temp!(t_5, Matcher<usize, usize>);
+            rt::temp!(t_4, MockSpec<tuple_Matcher_usize>);
             MockAllocationObserver::gmock_ResetAllocatedObjectSize(t_4.p(), observer, {
-                Matcher_usize::ctor(t_5.p(), 64);
+                Matcher::<usize, usize>::ctor_usize(t_5.p(), 64);
                 t_5.live()
             });
-            internal_MockSpec_fn_079f7::InternalExpectedAt(
-                internal_MockSpec_fn_079f7::call(
+            MockSpec::<tuple_Matcher_usize>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_971bc(
+                MockSpec::<tuple_Matcher_usize>::call(
                     t_4.live(),
                     WithoutMatchers::Get(),
                     std::ptr::null_mut::<rt::c_void>(),
@@ -2040,7 +2066,7 @@ pub unsafe fn start_StatsCollectorTest_ObserveResetAllocatedObjectSize_Test_test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_194b);
-        string::ctor_0(t_1.p(), c"StatsCollectorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StatsCollectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ObserveResetAllocatedObjectSize".as_ptr(),
@@ -2053,7 +2079,7 @@ pub unsafe fn start_StatsCollectorTest_ObserveResetAllocatedObjectSize_Test_test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/stats-collector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2062,16 +2088,18 @@ pub unsafe fn start_StatsCollectorTest_ObserveResetAllocatedObjectSize_Test_test
                 t_2.live()
             },
             GetTypeId_StatsCollectorTest(),
-            SuiteApiResolver_StatsCollectorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<StatsCollectorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/cppgc/stats-collector-unittest.cc".as_ptr(),
                 159,
             ),
-            SuiteApiResolver_StatsCollectorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<StatsCollectorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/cppgc/stats-collector-unittest.cc".as_ptr(),
                 159,
             ),
             unique_ptr_194b::release({
-                *t_4.p() = make_unique_9b54();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StatsCollectorTest_ObserveResetAllocatedObjectSize_Test>>(
+                    TestFactoryImpl::<StatsCollectorTest_ObserveResetAllocatedObjectSize_Test>::internal_new_e8f6f(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2138,17 +2166,17 @@ impl StatsCollectorTest_ObserveAllocatedMemoryIncreaseAndDecrease_Test {
             observer as *mut StatsCollector_AllocationObserver,
         );
         {
-            rt::temp!(t_2, Matcher_usize);
-            rt::temp!(t_1, internal_MockSpec_fn_079f7);
+            rt::temp!(t_2, Matcher<usize, usize>);
+            rt::temp!(t_1, MockSpec<tuple_Matcher_usize>);
             MockAllocationObserver::gmock_AllocatedSizeIncreased(t_1.p(), observer, {
-                Matcher_usize::ctor(
+                Matcher::<usize, usize>::ctor_usize(
                     t_2.p(),
                     StatsCollectorTest_ObserveAllocatedMemoryIncreaseAndDecrease_Test_TestBody_kAllocatedMemorySize,
                 );
                 t_2.live()
             });
-            internal_MockSpec_fn_079f7::InternalExpectedAt(
-                internal_MockSpec_fn_079f7::call(
+            MockSpec::<tuple_Matcher_usize>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_971bc(
+                MockSpec::<tuple_Matcher_usize>::call(
                     t_1.live(),
                     WithoutMatchers::Get(),
                     std::ptr::null_mut::<rt::c_void>(),
@@ -2164,17 +2192,17 @@ impl StatsCollectorTest_ObserveAllocatedMemoryIncreaseAndDecrease_Test {
             StatsCollectorTest_ObserveAllocatedMemoryIncreaseAndDecrease_Test_TestBody_kAllocatedMemorySize as isize,
         );
         {
-            rt::temp!(t_5, Matcher_usize);
-            rt::temp!(t_4, internal_MockSpec_fn_079f7);
+            rt::temp!(t_5, Matcher<usize, usize>);
+            rt::temp!(t_4, MockSpec<tuple_Matcher_usize>);
             MockAllocationObserver::gmock_AllocatedSizeDecreased(t_4.p(), observer, {
-                Matcher_usize::ctor(
+                Matcher::<usize, usize>::ctor_usize(
                     t_5.p(),
                     StatsCollectorTest_ObserveAllocatedMemoryIncreaseAndDecrease_Test_TestBody_kFreedMemorySize,
                 );
                 t_5.live()
             });
-            internal_MockSpec_fn_079f7::InternalExpectedAt(
-                internal_MockSpec_fn_079f7::call(
+            MockSpec::<tuple_Matcher_usize>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_971bc(
+                MockSpec::<tuple_Matcher_usize>::call(
                     t_4.live(),
                     WithoutMatchers::Get(),
                     std::ptr::null_mut::<rt::c_void>(),
@@ -2205,7 +2233,7 @@ pub unsafe fn start_StatsCollectorTest_ObserveAllocatedMemoryIncreaseAndDecrease
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_84cf);
-        string::ctor_0(t_1.p(), c"StatsCollectorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StatsCollectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ObserveAllocatedMemoryIncreaseAndDecrease".as_ptr(),
@@ -2218,7 +2246,7 @@ pub unsafe fn start_StatsCollectorTest_ObserveAllocatedMemoryIncreaseAndDecrease
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/stats-collector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2227,16 +2255,20 @@ pub unsafe fn start_StatsCollectorTest_ObserveAllocatedMemoryIncreaseAndDecrease
                 t_2.live()
             },
             GetTypeId_StatsCollectorTest(),
-            SuiteApiResolver_StatsCollectorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<StatsCollectorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/cppgc/stats-collector-unittest.cc".as_ptr(),
                 169,
             ),
-            SuiteApiResolver_StatsCollectorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<StatsCollectorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/cppgc/stats-collector-unittest.cc".as_ptr(),
                 169,
             ),
             unique_ptr_84cf::release({
-                *t_4.p() = make_unique_e877();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StatsCollectorTest_ObserveAllocatedMemoryIncreaseAndDecrease_Test>,
+                >(TestFactoryImpl::<
+                    StatsCollectorTest_ObserveAllocatedMemoryIncreaseAndDecrease_Test,
+                >::internal_new_b868a());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2266,8 +2298,8 @@ pub struct AllocationObserverTriggeringGC_vtable {
 #[derive(Clone, Copy)]
 pub struct AllocationObserverTriggeringGC {
     pub base: StatsCollector_AllocationObserver,
-    pub gmock01_AllocatedObjectSizeDecreased_198: internal_FunctionMocker_fn_9a531,
-    pub gmock01_ResetAllocatedObjectSize_199: internal_FunctionMocker_fn_9a531,
+    pub gmock01_AllocatedObjectSizeDecreased_198: FunctionMocker,
+    pub gmock01_ResetAllocatedObjectSize_199: FunctionMocker,
     pub increase_call_count: usize,
     pub increased_size_bytes: usize,
     pub stats: *mut StatsCollector,
@@ -2305,16 +2337,16 @@ pub static AllocationObserverTriggeringGC_VTABLE: rt::Const<(rt::VTable<Allocati
 impl AllocationObserverTriggeringGC {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        internal_FunctionMocker_fn_9a531::dtor(&raw mut (*this).gmock01_ResetAllocatedObjectSize_199);
-        internal_FunctionMocker_fn_9a531::dtor(&raw mut (*this).gmock01_AllocatedObjectSizeDecreased_198);
+        FunctionMocker::internal_dtor_afe30(&raw mut (*this).gmock01_ResetAllocatedObjectSize_199);
+        FunctionMocker::internal_dtor_afe30(&raw mut (*this).gmock01_AllocatedObjectSizeDecreased_198);
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, stats: *mut StatsCollector, survival_ratio: f64) {
         *(this as *mut StatsCollector_AllocationObserver) = StatsCollector_AllocationObserver::new();
         (*this).base.vptr = &raw const AllocationObserverTriggeringGC_VTABLE.0.0.slots as *const rt::Table;
-        internal_FunctionMocker_fn_9a531::ctor(&raw mut (*this).gmock01_AllocatedObjectSizeDecreased_198);
-        internal_FunctionMocker_fn_9a531::ctor(&raw mut (*this).gmock01_ResetAllocatedObjectSize_199);
+        FunctionMocker::internal_ctor_4c322(&raw mut (*this).gmock01_AllocatedObjectSizeDecreased_198);
+        FunctionMocker::internal_ctor_4c322(&raw mut (*this).gmock01_ResetAllocatedObjectSize_199);
         (*this).increase_call_count = 0;
         (*this).increased_size_bytes = 0;
         (*this).stats = stats;
@@ -2337,7 +2369,7 @@ impl AllocationObserverTriggeringGC {
             this as *const rt::c_void,
             c"AllocatedObjectSizeDecreased".as_ptr(),
         );
-        internal_FunctionMocker_fn_9a531::Invoke(&raw mut (*this).gmock01_AllocatedObjectSizeDecreased_198, gmock_a0);
+        FunctionMocker::Invoke_usize(&raw mut (*this).gmock01_AllocatedObjectSizeDecreased_198, gmock_a0);
     }
 
     #[inline]
@@ -2347,23 +2379,23 @@ impl AllocationObserverTriggeringGC {
             this as *const rt::c_void,
             c"ResetAllocatedObjectSize".as_ptr(),
         );
-        internal_FunctionMocker_fn_9a531::Invoke(&raw mut (*this).gmock01_ResetAllocatedObjectSize_199, gmock_a0);
+        FunctionMocker::Invoke_usize(&raw mut (*this).gmock01_ResetAllocatedObjectSize_199, gmock_a0);
     }
 
     #[inline]
     pub unsafe fn gmock_ResetAllocatedObjectSize(
-        ret: *mut internal_MockSpec_fn_079f7,
+        ret: *mut MockSpec<tuple_Matcher_usize>,
         this: *mut Self,
-        gmock_a0: *const Matcher_usize,
+        gmock_a0: *const Matcher<usize, usize>,
     ) {
         UntypedFunctionMockerBase::RegisterOwner(
             &raw mut (*this).gmock01_ResetAllocatedObjectSize_199.base,
             this as *const rt::c_void,
         );
-        internal_FunctionMocker_fn_9a531::With(
+        FunctionMocker::With_Matcher_usize(
             ret,
             &raw mut (*this).gmock01_ResetAllocatedObjectSize_199,
-            &mut rt::scoped(Matcher_usize::testing_new_Matcher_usize_ref_a379f(gmock_a0)).0,
+            &mut rt::scoped(Matcher::<usize, usize>::testing_new_Matcher_usize_ref_a379f(gmock_a0)).0,
         );
     }
 }
@@ -2429,14 +2461,17 @@ impl StatsCollectorTest_ObserverTriggersGC_Test {
             mock_observer as *mut StatsCollector_AllocationObserver,
         );
         {
-            rt::temp!(t_2, Matcher_usize);
-            rt::temp!(t_1, internal_MockSpec_fn_079f7);
+            rt::temp!(t_2, Matcher<usize, usize>);
+            rt::temp!(t_1, MockSpec<tuple_Matcher_usize>);
             MockAllocationObserver::gmock_ResetAllocatedObjectSize(t_1.p(), mock_observer, {
-                Matcher_usize::ctor(t_2.p(), rt::f64_to_usize(kMinReportedSize as f64 * kSurvivalRatio));
+                Matcher::<usize, usize>::ctor_usize(
+                    t_2.p(),
+                    rt::f64_to_usize(kMinReportedSize as f64 * kSurvivalRatio),
+                );
                 t_2.live()
             });
-            internal_MockSpec_fn_079f7::InternalExpectedAt(
-                internal_MockSpec_fn_079f7::call(
+            MockSpec::<tuple_Matcher_usize>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_971bc(
+                MockSpec::<tuple_Matcher_usize>::call(
                     t_1.live(),
                     WithoutMatchers::Get(),
                     std::ptr::null_mut::<rt::c_void>(),
@@ -2448,14 +2483,17 @@ impl StatsCollectorTest_ObserverTriggersGC_Test {
             );
         }
         {
-            rt::temp!(t_5, Matcher_usize);
-            rt::temp!(t_4, internal_MockSpec_fn_079f7);
+            rt::temp!(t_5, Matcher<usize, usize>);
+            rt::temp!(t_4, MockSpec<tuple_Matcher_usize>);
             AllocationObserverTriggeringGC::gmock_ResetAllocatedObjectSize(t_4.p(), gc_observer, {
-                Matcher_usize::ctor(t_5.p(), rt::f64_to_usize(kMinReportedSize as f64 * kSurvivalRatio));
+                Matcher::<usize, usize>::ctor_usize(
+                    t_5.p(),
+                    rt::f64_to_usize(kMinReportedSize as f64 * kSurvivalRatio),
+                );
                 t_5.live()
             });
-            internal_MockSpec_fn_079f7::InternalExpectedAt(
-                internal_MockSpec_fn_079f7::call(
+            MockSpec::<tuple_Matcher_usize>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_971bc(
+                MockSpec::<tuple_Matcher_usize>::call(
                     t_4.live(),
                     WithoutMatchers::Get(),
                     std::ptr::null_mut::<rt::c_void>(),
@@ -2467,14 +2505,14 @@ impl StatsCollectorTest_ObserverTriggersGC_Test {
             );
         }
         {
-            rt::temp!(t_8, Matcher_usize);
-            rt::temp!(t_7, internal_MockSpec_fn_079f7);
+            rt::temp!(t_8, Matcher<usize, usize>);
+            rt::temp!(t_7, MockSpec<tuple_Matcher_usize>);
             MockAllocationObserver::gmock_AllocatedObjectSizeIncreased(t_7.p(), mock_observer, {
-                Matcher_usize::ctor(t_8.p(), 0);
+                Matcher::<usize, usize>::ctor_usize(t_8.p(), 0);
                 t_8.live()
             });
-            internal_MockSpec_fn_079f7::InternalExpectedAt(
-                internal_MockSpec_fn_079f7::call(
+            MockSpec::<tuple_Matcher_usize>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_971bc(
+                MockSpec::<tuple_Matcher_usize>::call(
                     t_7.live(),
                     WithoutMatchers::Get(),
                     std::ptr::null_mut::<rt::c_void>(),
@@ -2560,7 +2598,7 @@ pub unsafe fn start_StatsCollectorTest_ObserverTriggersGC_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f104);
-        string::ctor_0(t_1.p(), c"StatsCollectorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StatsCollectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ObserverTriggersGC".as_ptr(),
@@ -2573,7 +2611,7 @@ pub unsafe fn start_StatsCollectorTest_ObserverTriggersGC_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/stats-collector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2582,16 +2620,18 @@ pub unsafe fn start_StatsCollectorTest_ObserverTriggersGC_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_StatsCollectorTest(),
-            SuiteApiResolver_StatsCollectorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<StatsCollectorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/cppgc/stats-collector-unittest.cc".as_ptr(),
                 209,
             ),
-            SuiteApiResolver_StatsCollectorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<StatsCollectorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/cppgc/stats-collector-unittest.cc".as_ptr(),
                 209,
             ),
             unique_ptr_f104::release({
-                *t_4.p() = make_unique_482c();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StatsCollectorTest_ObserverTriggersGC_Test>>(
+                    TestFactoryImpl::<StatsCollectorTest_ObserverTriggersGC_Test>::internal_new_fb94c(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2741,7 +2781,7 @@ pub unsafe fn start_StatsCollectorTest_AllocatedMemorySize_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8018);
-        string::ctor_0(t_1.p(), c"StatsCollectorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StatsCollectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllocatedMemorySize".as_ptr(),
@@ -2754,7 +2794,7 @@ pub unsafe fn start_StatsCollectorTest_AllocatedMemorySize_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/stats-collector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2763,16 +2803,18 @@ pub unsafe fn start_StatsCollectorTest_AllocatedMemorySize_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_StatsCollectorTest(),
-            SuiteApiResolver_StatsCollectorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<StatsCollectorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/cppgc/stats-collector-unittest.cc".as_ptr(),
                 238,
             ),
-            SuiteApiResolver_StatsCollectorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<StatsCollectorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/cppgc/stats-collector-unittest.cc".as_ptr(),
                 238,
             ),
             unique_ptr_8018::release({
-                *t_4.p() = make_unique_7166();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StatsCollectorTest_AllocatedMemorySize_Test>>(
+                    TestFactoryImpl::<StatsCollectorTest_AllocatedMemorySize_Test>::internal_new_97ff8(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2922,7 +2964,7 @@ pub unsafe fn start_StatsCollectorTest_DiscardedMemorySize_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_396d);
-        string::ctor_0(t_1.p(), c"StatsCollectorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StatsCollectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DiscardedMemorySize".as_ptr(),
@@ -2935,7 +2977,7 @@ pub unsafe fn start_StatsCollectorTest_DiscardedMemorySize_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/stats-collector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2944,16 +2986,18 @@ pub unsafe fn start_StatsCollectorTest_DiscardedMemorySize_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_StatsCollectorTest(),
-            SuiteApiResolver_StatsCollectorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<StatsCollectorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/cppgc/stats-collector-unittest.cc".as_ptr(),
                 246,
             ),
-            SuiteApiResolver_StatsCollectorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<StatsCollectorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/cppgc/stats-collector-unittest.cc".as_ptr(),
                 246,
             ),
             unique_ptr_396d::release({
-                *t_4.p() = make_unique_abd0();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StatsCollectorTest_DiscardedMemorySize_Test>>(
+                    TestFactoryImpl::<StatsCollectorTest_DiscardedMemorySize_Test>::internal_new_a8758(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3106,7 +3150,7 @@ pub unsafe fn start_StatsCollectorTest_ResidentMemorySizeWithoutDiscarded_Test_t
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9b08);
-        string::ctor_0(t_1.p(), c"StatsCollectorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StatsCollectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ResidentMemorySizeWithoutDiscarded".as_ptr(),
@@ -3119,7 +3163,7 @@ pub unsafe fn start_StatsCollectorTest_ResidentMemorySizeWithoutDiscarded_Test_t
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/stats-collector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3128,16 +3172,20 @@ pub unsafe fn start_StatsCollectorTest_ResidentMemorySizeWithoutDiscarded_Test_t
                 t_2.live()
             },
             GetTypeId_StatsCollectorTest(),
-            SuiteApiResolver_StatsCollectorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<StatsCollectorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/cppgc/stats-collector-unittest.cc".as_ptr(),
                 254,
             ),
-            SuiteApiResolver_StatsCollectorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<StatsCollectorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/cppgc/stats-collector-unittest.cc".as_ptr(),
                 254,
             ),
             unique_ptr_9b08::release({
-                *t_4.p() = make_unique_1a42();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<StatsCollectorTest_ResidentMemorySizeWithoutDiscarded_Test>,
+                >(TestFactoryImpl::<
+                    StatsCollectorTest_ResidentMemorySizeWithoutDiscarded_Test,
+                >::internal_new_17134());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3346,7 +3394,7 @@ pub unsafe fn start_StatsCollectorTest_ResidentMemorySizeWithDiscarded_Test_test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_e0ab_ee0ab);
-        string::ctor_0(t_1.p(), c"StatsCollectorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"StatsCollectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ResidentMemorySizeWithDiscarded".as_ptr(),
@@ -3359,7 +3407,7 @@ pub unsafe fn start_StatsCollectorTest_ResidentMemorySizeWithDiscarded_Test_test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/stats-collector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3368,16 +3416,18 @@ pub unsafe fn start_StatsCollectorTest_ResidentMemorySizeWithDiscarded_Test_test
                 t_2.live()
             },
             GetTypeId_StatsCollectorTest(),
-            SuiteApiResolver_StatsCollectorTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<StatsCollectorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/cppgc/stats-collector-unittest.cc".as_ptr(),
                 262,
             ),
-            SuiteApiResolver_StatsCollectorTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<StatsCollectorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/cppgc/stats-collector-unittest.cc".as_ptr(),
                 262,
             ),
             __Cr_unique_ptr_e0ab_ee0ab::release({
-                *t_4.p() = make_unique_60fa();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<StatsCollectorTest_ResidentMemorySizeWithDiscarded_Test>>(
+                    TestFactoryImpl::<StatsCollectorTest_ResidentMemorySizeWithDiscarded_Test>::internal_new_c91e6(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

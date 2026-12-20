@@ -1,8 +1,6 @@
 pub mod allocation;
 pub mod cross_thread_persistent;
 pub mod custom_space;
-pub mod explicit_management;
-pub mod garbage_collected;
 pub mod heap_consistency;
 pub mod internal;
 pub mod liveness_broker;

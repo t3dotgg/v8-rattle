@@ -5,87 +5,77 @@
 // From test/unittests/heap/inner-pointer-resolution-unittest.cc
 
 use crate::include::v8_internal::{MB, kNullAddress, kNullAddress_};
-use crate::include::v8_persistent_handle::{Global_FixedArray, PersistentBase_FixedArray};
+use crate::include::v8_persistent_handle::{Global, Persistent, PersistentBase};
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_03e1_b03e1, __Cr_unique_ptr_47dc_947dc, __Cr_unique_ptr_78fb_478fb, __Cr_unique_ptr_87f3_987f3,
+    __Cr_unique_ptr_cd20_3cd20, make_unique_T_712, unique_ptr_01e5, unique_ptr_0759, unique_ptr_0f24, unique_ptr_1c96,
+    unique_ptr_1f49, unique_ptr_2ebd, unique_ptr_3960, unique_ptr_3ecc, unique_ptr_4c0e, unique_ptr_600f,
+    unique_ptr_6732, unique_ptr_933d, unique_ptr_a13c, unique_ptr_b001, unique_ptr_b133, unique_ptr_d150,
+    unique_ptr_d192, unique_ptr_e014, unique_ptr_ec5b, unique_ptr_f44d, unique_ptr_f91b,
+};
+use crate::lib::__optional::optional::__Cr_optional_15d95;
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__tree::{__tree_iterator_94fa, __tree_node_24d6};
+use crate::lib::__utility::pair::__Cr_get_T_610_04e97;
+use crate::lib::__vector::vector::{vector_ObjectRequest, vector_i32};
+use crate::lib::initializer_list::initializer_list;
+use crate::lib::map::{__Cr_op_ne_T_T_c0603, __map_iterator, map_i32_MutablePage_ptr};
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
+use crate::opaque::ClearFreedMemoryModeTag;
 use crate::src::api::api::Utils;
 use crate::src::base::build_config::kPageSizeBits;
 use crate::src::base::logging::{CmpEQImpl_usize_usize, V8_Fatal};
-use crate::src::base::strong_alias::ClearFreedMemoryMode;
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::common::globals::{
     AllocationHint, NEW_LO_SPACE, NEW_SPACE, NOT_EXECUTABLE, PtrComprCageBase, allocation_type,
     garbage_collection_reason, garbage_collector, kTaggedSize, kZapValue,
 };
-use crate::src::copies::lib::__optional::optional::optional_AllocationType;
-use crate::src::copies::lib::__vector::vector::vector_i32;
 use crate::src::execution::isolate::Isolate;
-use crate::src::flags::flags::{FlagValue_bool, FlagValues, v8_flags};
+use crate::src::flags::flags::{FlagValue, FlagValues, v8_flags};
 use crate::src::handles::handles::HandleScope;
 use crate::src::heap::base_page::BasePage;
-use crate::src::heap::conservative_stack_visitor::{
-    ConservativeStackVisitor, ConservativeStackVisitorBase_ConservativeStackVisitor,
-};
-use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::heap::conservative_stack_visitor::{ConservativeStackVisitor, ConservativeStackVisitorBase};
+use crate::src::heap::factory::Factory;
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::gc_tracer::{GCTracer, gc_tracer_marking_type};
 use crate::src::heap::heap::{DisableConservativeStackScanningScopeForTesting, Heap};
 use crate::src::heap::heap_allocator::HeapAllocator;
 use crate::src::heap::incremental_marking::IncrementalMarking;
-use crate::src::heap::large_spaces::LargeObjectSpace;
+use crate::src::heap::large_page::LargePage;
+use crate::src::heap::large_spaces::{LargeObjectSpace, OldLargeObjectSpace};
 use crate::src::heap::main_allocator::MainAllocator;
 use crate::src::heap::marking::MarkingBitmap;
-use crate::src::heap::marking_state::MarkingStateBase_MarkingState_0;
+use crate::src::heap::marking_state::{MarkingState, MarkingStateBase};
 use crate::src::heap::memory_allocator::{MemoryAllocator, memory_allocator_allocation_mode, memory_allocator_free_mode};
 use crate::src::heap::memory_chunk::MemoryChunk;
 use crate::src::heap::mutable_page::MutablePage;
 use crate::src::heap::normal_page::NormalPage;
 use crate::src::heap::safepoint::{SafepointScope, kGlobalSafepointForSharedSpaceIsolate};
 use crate::src::heap::spaces::Space;
-use crate::src::objects::casting::{Cast_FixedArray_HeapObject_Tagged, SbxCast_MutablePage_BasePage};
-use crate::src::objects::fixed_array::TaggedArrayBase_FixedArray_Object;
+use crate::src::objects::casting::{SbxCast_MutablePage_BasePage, internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::heap_object::HeapObject;
+use crate::src::objects::map::Map;
 use crate::src::objects::objects::SKIP_WRITE_BARRIER;
-use crate::src::objects::tagged::{Tagged_FixedArray, Tagged_Map};
+use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
 use crate::src::objects::visitors::RootVisitor;
 use crate::src::roots::roots::ReadOnlyRoots;
-use crate::test_::unittests::copies::include::v8_persistent_handle::Persistent_FixedArray;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_046b_712_5046b, __Cr_make_unique_578d_712_b578d, __Cr_make_unique_60d7_712_560d7,
-    __Cr_make_unique_8162_712_88162, __Cr_make_unique_997c_712_5997c, __Cr_make_unique_d8a7_712_0d8a7,
-    __Cr_make_unique_e1d8_712_ce1d8, __Cr_unique_ptr_03e1_b03e1, __Cr_unique_ptr_47dc_947dc,
-    __Cr_unique_ptr_78fb_478fb, __Cr_unique_ptr_87f3_987f3, __Cr_unique_ptr_cd20_3cd20, make_unique_187c,
-    make_unique_3ca3, make_unique_46d1, make_unique_49f7, make_unique_57d9, make_unique_5c49, make_unique_63c2,
-    make_unique_65f8, make_unique_665a, make_unique_688f, make_unique_772e, make_unique_97e3, make_unique_b6cc,
-    make_unique_bd5d, make_unique_c159, make_unique_ccaf, make_unique_d519, make_unique_f025, make_unique_f899,
-    unique_ptr_01e5, unique_ptr_0759, unique_ptr_0f24, unique_ptr_1c96, unique_ptr_1f49, unique_ptr_2ebd,
-    unique_ptr_3960, unique_ptr_3ecc, unique_ptr_4c0e, unique_ptr_600f, unique_ptr_6732, unique_ptr_933d,
-    unique_ptr_a13c, unique_ptr_b001, unique_ptr_b133, unique_ptr_d150, unique_ptr_d192, unique_ptr_e014,
-    unique_ptr_ec5b, unique_ptr_f44d, unique_ptr_f91b,
-};
-use crate::test_::unittests::copies::lib::__utility::pair::get_1_const_i32_MutablePage_ptr;
-use crate::test_::unittests::copies::lib::__vector::vector::vector_ObjectRequest;
-use crate::test_::unittests::copies::lib::initializer_list::initializer_list_ObjectRequest;
-use crate::test_::unittests::copies::lib::map::{
-    __map_iterator_ae25, map_i32_MutablePage_ptr, op_ne___map_iterator_ae25_ref,
-};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
-    CmpHelperLE_usize_usize, CmpHelperNE_MemoryChunk_ptr_MemoryChunk_ptr, CmpHelperNE_mutrtcvoid_6cff,
-    internal_CmpHelperNE_mutrtcvoid_LargePage_ptr_i8_ptr_i8_ptr_mutrtcvoid_ref_LargePage_ptr_ref__8af5b,
-    internal_CmpHelperNE_mutrtcvoid_NormalPage_ptr_i8_ptr_i8_ptr_mutrtcvoid_ref_NormalPage_ptr_ref_f4fea,
-};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::CmpHelperLE_usize_usize;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
     GetTypeId_InnerPointerResolutionHeapTest, GetTypeId_InnerPointerResolutionTest,
-    SuiteApiResolver_InnerPointerResolutionHeapTest, SuiteApiResolver_InnerPointerResolutionTest,
 };
-use crate::test_::unittests::heap::heap_utils::{ManualGCScope, TestWithHeapInternals};
+use crate::test_::unittests::heap::heap_utils::{ManualGCScope, TestWithHeapInternals, WithCppHeap};
 use crate::test_::unittests::test_utils::{
-    TestWithHeapInternalsAndContext, WithInternalIsolateMixin_091f, WithIsolateMixin_WithCppHeap_TestWithPlatform,
-    internal_TestWithIsolate,
+    WithContextMixin, WithDefaultPlatformMixin, WithInternalIsolateMixin, WithIsolateMixin,
+    WithIsolateMixin_TestWithPlatform, WithIsolateMixin_WithCppHeap_TestWithPlatform, WithIsolateScopeMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+    internal_CmpHelperNE_i8_ptr_i8_ptr_T_T_1477_3c793, internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_b6d79,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -93,7 +83,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, SuiteApiResolver_InnerPointerResolutionHeapTest, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
@@ -101,69 +91,59 @@ pub const FullCell: i32 = (MarkingBitmap::kBitsPerCell * kTaggedSize as u32) as 
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InnerPointerResolutionHeapTest {
-    pub base: TestWithHeapInternalsAndContext,
+pub struct WithInnerPointerResolutionMixin<TMixin> {
+    pub base: TMixin,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InnerPointerResolutionHeapTest_vtable {
-    pub destroy: unsafe fn(*mut InnerPointerResolutionHeapTest),
-    pub delete: unsafe fn(*mut InnerPointerResolutionHeapTest),
-    pub SetUp: unsafe fn(*mut InnerPointerResolutionHeapTest),
-    pub TearDown: unsafe fn(*mut InnerPointerResolutionHeapTest),
-    pub TestBody: unsafe fn(*mut InnerPointerResolutionHeapTest),
-    pub Setup: unsafe fn(*mut InnerPointerResolutionHeapTest) -> *mut Test_Setup_should_be_spelled_SetUp,
+pub struct WithInnerPointerResolutionMixin_vtable<TMixin> {
+    pub destroy: unsafe fn(*mut WithInnerPointerResolutionMixin<TMixin>),
+    pub delete: unsafe fn(*mut WithInnerPointerResolutionMixin<TMixin>),
+    pub SetUp: unsafe fn(*mut WithInnerPointerResolutionMixin<TMixin>),
+    pub TearDown: unsafe fn(*mut WithInnerPointerResolutionMixin<TMixin>),
+    pub TestBody: unsafe fn(*mut WithInnerPointerResolutionMixin<TMixin>),
+    pub Setup: unsafe fn(*mut WithInnerPointerResolutionMixin<TMixin>) -> *mut Test_Setup_should_be_spelled_SetUp,
 }
 
-pub static InnerPointerResolutionHeapTest_VTABLE: rt::Const<(rt::VTable<InnerPointerResolutionHeapTest_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: InnerPointerResolutionHeapTest_vtable {
-            destroy: InnerPointerResolutionHeapTest::dtor,
-            delete: |p0| unsafe {
-                InnerPointerResolutionHeapTest::dtor(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+pub static InnerPointerResolutionHeapTest_VTABLE: rt::Const<(
+    rt::VTable<WithInnerPointerResolutionMixin_vtable<WithContextMixin<TestWithHeapInternals>>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: WithInnerPointerResolutionMixin_vtable::<WithContextMixin<TestWithHeapInternals>> {
+        destroy: WithInnerPointerResolutionMixin::<WithContextMixin<TestWithHeapInternals>>::local_dtor_5a508,
+        delete: |p0| unsafe {
+            WithInnerPointerResolutionMixin::<WithContextMixin<TestWithHeapInternals>>::local_dtor_5a508(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
         },
-    },));
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: |p0| rt::pure_virtual(),
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
 
-impl InnerPointerResolutionHeapTest {
+impl WithInnerPointerResolutionMixin<WithContextMixin<TestWithHeapInternals>> {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        TestWithHeapInternalsAndContext::ctor(this as *mut TestWithHeapInternalsAndContext);
+    pub unsafe fn local_ctor_e41d4(this: *mut Self) {
+        WithContextMixin::<TestWithHeapInternals>::v8_ctor_33983(this as *mut WithContextMixin<TestWithHeapInternals>);
         *(this as *mut *const rt::Table) =
             &raw const InnerPointerResolutionHeapTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        TestWithHeapInternalsAndContext::dtor(this as *mut TestWithHeapInternalsAndContext);
+    pub unsafe fn local_dtor_5a508(this: *mut Self) {
+        WithContextMixin::<TestWithHeapInternals>::v8_dtor_0d950(this as *mut WithContextMixin<TestWithHeapInternals>);
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WithInnerPointerResolutionMixin_TestWithIsolate {
-    pub base: internal_TestWithIsolate,
-}
+pub type WithInnerPointerResolutionMixin_TestWithIsolate =
+    WithInnerPointerResolutionMixin<WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>>;
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WithInnerPointerResolutionMixin_TestWithIsolate_vtable {
-    pub destroy: unsafe fn(*mut WithInnerPointerResolutionMixin_TestWithIsolate),
-    pub delete: unsafe fn(*mut WithInnerPointerResolutionMixin_TestWithIsolate),
-    pub SetUp: unsafe fn(*mut WithInnerPointerResolutionMixin_TestWithIsolate),
-    pub TearDown: unsafe fn(*mut WithInnerPointerResolutionMixin_TestWithIsolate),
-    pub TestBody: unsafe fn(*mut WithInnerPointerResolutionMixin_TestWithIsolate),
-    pub Setup:
-        unsafe fn(*mut WithInnerPointerResolutionMixin_TestWithIsolate) -> *mut Test_Setup_should_be_spelled_SetUp,
-}
+pub type WithInnerPointerResolutionMixin_TestWithIsolate_vtable = WithInnerPointerResolutionMixin_vtable<
+    WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+>;
 
 pub static WithInnerPointerResolutionMixin_TestWithIsolate_VTABLE: rt::Const<(
     rt::VTable<WithInnerPointerResolutionMixin_TestWithIsolate_vtable>,
@@ -171,9 +151,9 @@ pub static WithInnerPointerResolutionMixin_TestWithIsolate_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: WithInnerPointerResolutionMixin_TestWithIsolate_vtable {
-        destroy: WithInnerPointerResolutionMixin_TestWithIsolate::dtor,
+        destroy: WithInnerPointerResolutionMixin_TestWithIsolate::local_dtor_9775b,
         delete: |p0| unsafe {
-            WithInnerPointerResolutionMixin_TestWithIsolate::dtor(p0);
+            WithInnerPointerResolutionMixin_TestWithIsolate::local_dtor_9775b(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
@@ -185,53 +165,32 @@ pub static WithInnerPointerResolutionMixin_TestWithIsolate_VTABLE: rt::Const<(
 
 impl WithInnerPointerResolutionMixin_TestWithIsolate {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) {
-        internal_TestWithIsolate::ctor(this as *mut internal_TestWithIsolate);
+    pub unsafe fn local_ctor_72cc5(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const WithInnerPointerResolutionMixin_TestWithIsolate_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { internal_TestWithIsolate::dtor(this as *mut internal_TestWithIsolate); }
-}
-
-impl InnerPointerResolutionHeapTest {
-    #[inline]
-    pub unsafe fn ResolveInnerPointer(this: *mut Self, maybe_inner_ptr: usize) -> usize {
-        // This can only resolve inner pointers in the regular cage.
-        let cage_base = PtrComprCageBase::new_Isolate_ptr(WithInternalIsolateMixin_091f::isolate(
-            this as *const WithInternalIsolateMixin_091f,
-        ));
-        ConservativeStackVisitorBase_ConservativeStackVisitor::FindBasePtr(
-            &rt::scoped(ConservativeStackVisitor::new(
-                WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
-                std::ptr::null_mut::<RootVisitor>(),
-            ))
-            .0
-            .base,
-            maybe_inner_ptr,
-            cage_base,
-        )
+    pub unsafe fn local_dtor_9775b(this: *mut Self) {
+        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        );
     }
 }
 
-impl WithInnerPointerResolutionMixin_TestWithIsolate {
+impl<TMixin: Copy> WithInnerPointerResolutionMixin<TMixin> {
     #[inline]
-    pub unsafe fn ResolveInnerPointer(this: *mut Self, maybe_inner_ptr: usize) -> usize {
+    pub unsafe fn ResolveInnerPointer<T: Copy>(this: *mut Self, maybe_inner_ptr: usize) -> usize {
         // This can only resolve inner pointers in the regular cage.
-        let cage_base = PtrComprCageBase::new_Isolate_ptr(internal_TestWithIsolate::isolate(
-            this as *const internal_TestWithIsolate,
+        let cage_base = PtrComprCageBase::new_Isolate_ptr(WithInternalIsolateMixin::<
+            WithIsolateScopeMixin<WithIsolateMixin<T, 0>>,
+        >::isolate::<T, 0>(
+            this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin<T, 0>>>,
         ));
-        ConservativeStackVisitorBase_ConservativeStackVisitor::FindBasePtr(
-            &rt::scoped(ConservativeStackVisitor::new(
-                internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate),
-                std::ptr::null_mut::<RootVisitor>(),
-            ))
-            .0
-            .base,
-            maybe_inner_ptr,
-            cage_base,
-        )
+        ConservativeStackVisitorBase::<ConservativeStackVisitor>::internal_FindBasePtr_usize_PtrComprCageBase_const_c7de1(&rt::scoped(ConservativeStackVisitor::new(WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin<T, 0>>>::isolate::<T, 0>(this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin<T, 0>>>), std::ptr::null_mut::<RootVisitor>())).0.base, maybe_inner_ptr, cage_base)
     }
 }
 
@@ -316,7 +275,7 @@ impl InnerPointerResolutionTest_ObjectRequest {
 impl InnerPointerResolutionTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInnerPointerResolutionMixin_TestWithIsolate::ctor(
+        WithInnerPointerResolutionMixin_TestWithIsolate::local_ctor_72cc5(
             this as *mut WithInnerPointerResolutionMixin_TestWithIsolate,
         );
         *(this as *mut *const rt::Table) = &raw const InnerPointerResolutionTest_VTABLE.0.0.slots as *const rt::Table;
@@ -328,24 +287,29 @@ impl InnerPointerResolutionTest {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const InnerPointerResolutionTest_VTABLE.0.0.slots as *const rt::Table;
-        let mut begin_1 = map_i32_MutablePage_ptr::begin(&raw mut (*this).pages_);
-        let end_1 = map_i32_MutablePage_ptr::end(&raw mut (*this).pages_);
-        while op_ne___map_iterator_ae25_ref(begin_1, end_1) {
-            let mut parts = *__map_iterator_ae25::op_deref(&raw const begin_1);
-            let page: *mut *mut MutablePage = get_1_const_i32_MutablePage_ptr(&raw mut parts);
+        let mut begin_1 = map_i32_MutablePage_ptr::begin::<__tree_node_24d6>(&raw mut (*this).pages_);
+        let end_1 = map_i32_MutablePage_ptr::end::<__tree_node_24d6>(&raw mut (*this).pages_);
+        while __Cr_op_ne_T_T_c0603::<i32, *mut MutablePage, __tree_node_24d6>(begin_1, end_1) {
+            let mut parts = *__map_iterator::<__tree_iterator_94fa>::__Cr_op_deref_const_c8ca7(&raw const begin_1);
+            let page = __Cr_get_T_610_04e97::<i32, *mut MutablePage>(&raw mut parts);
             MemoryAllocator::Free(Self::allocator(this), memory_allocator_free_mode::kImmediately, *page);
-            __map_iterator_ae25::op_inc(&raw mut begin_1);
+            __map_iterator::<__tree_iterator_94fa>::op_inc(&raw mut begin_1);
         }
-        vector_ObjectRequest::dtor(&raw mut (*this).objects_);
-        map_i32_MutablePage_ptr::dtor(&raw mut (*this).pages_);
-        WithInnerPointerResolutionMixin_TestWithIsolate::dtor(
+        vector_ObjectRequest::__Cr_dtor_6810b(&raw mut (*this).objects_);
+        map_i32_MutablePage_ptr::__Cr_dtor_d75ed(&raw mut (*this).pages_);
+        WithInnerPointerResolutionMixin_TestWithIsolate::local_dtor_9775b(
             this as *mut WithInnerPointerResolutionMixin_TestWithIsolate,
         );
     }
 
     #[inline]
     pub unsafe fn heap(this: *const Self) -> *mut Heap {
-        Isolate::heap(internal_TestWithIsolate::isolate(this as *const internal_TestWithIsolate))
+        Isolate::heap(WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
+            WithDefaultPlatformMixin<Test>,
+            0,
+        >(
+            this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        ))
     }
 
     #[inline]
@@ -362,7 +326,7 @@ impl InnerPointerResolutionTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_mutrtcvoid_NormalPage_ptr_i8_ptr_i8_ptr_mutrtcvoid_ref_NormalPage_ptr_ref_f4fea(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_b6d79::<NormalPage>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"page".as_ptr(),
@@ -387,9 +351,10 @@ impl InnerPointerResolutionTest {
                 }
             }
         }
-        let page_id: i32 = (*this).next_page_id_;
+        let page_id = (*this).next_page_id_;
         (*this).next_page_id_ = page_id.wrapping_add(1);
-        *map_i32_MutablePage_ptr::op_index(&raw mut (*this).pages_, &raw const page_id) = page as *mut MutablePage;
+        *map_i32_MutablePage_ptr::__Cr_op_index_i32_ref_77987(&raw mut (*this).pages_, &raw const page_id) =
+            page as *mut MutablePage;
         page_id
     }
 
@@ -398,7 +363,7 @@ impl InnerPointerResolutionTest {
         let lo_space = Heap::lo_space(Self::heap(this));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_6cff(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_b6d79::<OldLargeObjectSpace>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"lo_space".as_ptr(),
@@ -432,7 +397,7 @@ impl InnerPointerResolutionTest {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_mutrtcvoid_LargePage_ptr_i8_ptr_i8_ptr_mutrtcvoid_ref_LargePage_ptr_ref__8af5b(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_b6d79::<LargePage>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"page".as_ptr(),
@@ -457,34 +422,35 @@ impl InnerPointerResolutionTest {
                 }
             }
         }
-        let page_id: i32 = (*this).next_page_id_;
+        let page_id = (*this).next_page_id_;
         (*this).next_page_id_ = page_id.wrapping_add(1);
-        *map_i32_MutablePage_ptr::op_index(&raw mut (*this).pages_, &raw const page_id) = page as *mut MutablePage;
+        *map_i32_MutablePage_ptr::__Cr_op_index_i32_ref_77987(&raw mut (*this).pages_, &raw const page_id) =
+            page as *mut MutablePage;
         page_id
     }
 
     #[inline]
     pub unsafe fn FreePage(this: *mut Self, page_id: i32) {
-        let it = map_i32_MutablePage_ptr::find(&raw mut (*this).pages_, &raw const page_id);
+        let it = map_i32_MutablePage_ptr::__Cr_find_i32_ref_4a357(&raw mut (*this).pages_, &raw const page_id);
         MemoryAllocator::Free(
             Self::allocator(this),
             memory_allocator_free_mode::kImmediately,
-            (*__map_iterator_ae25::op_arrow(&raw const it)).second,
+            (*__map_iterator::<__tree_iterator_94fa>::__Cr_op_arrow_const_f7497(&raw const it)).second,
         );
-        map_i32_MutablePage_ptr::erase(&raw mut (*this).pages_, it);
+        map_i32_MutablePage_ptr::__Cr_erase_T_e90f1::<__tree_node_24d6>(&raw mut (*this).pages_, it);
     }
 
     #[inline]
     pub unsafe fn LookupPage(this: *mut Self, page_id: i32) -> *mut MutablePage {
-        let it = map_i32_MutablePage_ptr::find(&raw mut (*this).pages_, &raw const page_id);
-        (*__map_iterator_ae25::op_arrow(&raw const it)).second
+        let it = map_i32_MutablePage_ptr::__Cr_find_i32_ref_4a357(&raw mut (*this).pages_, &raw const page_id);
+        (*__map_iterator::<__tree_iterator_94fa>::__Cr_op_arrow_const_f7497(&raw const it)).second
     }
 
     #[inline]
     pub unsafe fn IsPageAlive(this: *mut Self, page_id: i32) -> bool {
-        op_ne___map_iterator_ae25_ref(
-            map_i32_MutablePage_ptr::find(&raw mut (*this).pages_, &raw const page_id),
-            map_i32_MutablePage_ptr::end(&raw mut (*this).pages_),
+        __Cr_op_ne_T_T_c0603::<i32, *mut MutablePage, __tree_node_24d6>(
+            map_i32_MutablePage_ptr::__Cr_find_i32_ref_4a357(&raw mut (*this).pages_, &raw const page_id),
+            map_i32_MutablePage_ptr::end::<__tree_node_24d6>(&raw mut (*this).pages_),
         )
     }
 
@@ -502,11 +468,11 @@ impl InnerPointerResolutionTest {
             if object.index_in_cell < 0 {
                 object.index_in_cell = index_in_cell;
             } else if object.padding != InnerPointerResolutionTest_ObjectRequest::CONSECUTIVE {
-                let needed_padding_size = (MarkingBitmap::kBitsPerCell
+                let needed_padding_size = ((MarkingBitmap::kBitsPerCell
                     .wrapping_add(object.index_in_cell as u32)
                     .wrapping_sub(index_in_cell as u32)
-                    % MarkingBitmap::kBitsPerCell)
-                    .wrapping_mul(kTaggedSize as u32) as i32;
+                    % MarkingBitmap::kBitsPerCell) as i32)
+                    .wrapping_mul(kTaggedSize);
                 if needed_padding_size > 0 {
                     let pad = InnerPointerResolutionTest_ObjectRequest {
                         size: needed_padding_size,
@@ -593,30 +559,36 @@ impl InnerPointerResolutionTest {
             );
             rt::check!(_cmp, V8_Fatal, c"object.address + object.size == page->area_end()");
             Self::CreateObject(this, &raw const object);
-            vector_i32::__Cr_push_back_i32_ref_d2721(ret, &raw const page_id);
+            vector_i32::__Cr_push_back_T_7444b(ret, page_id);
         }
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     #[inline]
     pub unsafe fn CreateObject(this: *mut Self, object: *const InnerPointerResolutionTest_ObjectRequest) {
-        vector_ObjectRequest::push_back(&raw mut (*this).objects_, object);
+        vector_ObjectRequest::__Cr_push_back_T_e0fab(&raw mut (*this).objects_, object);
         // "Allocate" (i.e., manually place) the object in the page, set the map
         // and the size.
         match (*object).type_ {
             InnerPointerResolutionTest_ObjectRequest::REGULAR | InnerPointerResolutionTest_ObjectRequest::LARGE => {
                 let roots = ReadOnlyRoots::new(Self::heap(this));
                 let heap_object = HeapObject::FromAddress((*object).address);
-                HeapObject::set_map_after_allocation_Isolate(
+                HeapObject::set_map_after_allocation::<Isolate>(
                     heap_object.op_arrow(),
                     Heap::isolate(Self::heap(this)),
-                    Tagged_Map::new_ReadOnly_Map(roots.unchecked_fixed_array_map()),
+                    internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+                        roots.unchecked_fixed_array_map(),
+                    ),
                     SKIP_WRITE_BARRIER,
                 );
-                let arr = Cast_FixedArray_HeapObject_Tagged(heap_object, SourceLocation::CurrentIfDebug());
+                let arr = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<FixedArray>(
+                    heap_object,
+                    SourceLocation::CurrentIfDebug(),
+                );
                 FixedArrayBase::set_length(
-                    &raw mut (*arr.op_arrow()).base.base,
-                    ((*object).size.wrapping_sub(TaggedArrayBase_FixedArray_Object::SizeFor(0)) / kTaggedSize) as u32,
+                    arr.op_arrow() as *mut FixedArrayBase,
+                    ((*object).size.wrapping_sub(TaggedArrayBase_FixedArray_Object::internal_SizeFor_i32_c090c(0))
+                        / kTaggedSize) as u32,
                 );
             }
             InnerPointerResolutionTest_ObjectRequest::FREE => {
@@ -624,8 +596,8 @@ impl InnerPointerResolutionTest {
                     Self::heap(this),
                     (*object).address,
                     (*object).size,
-                    ClearFreedMemoryMode::new(false),
-                    optional_AllocationType::new(),
+                    StrongAlias::<ClearFreedMemoryModeTag, bool>::base_new_T_68e01(false),
+                    __Cr_optional_15d95::<u8>::__Cr_new_7944d(),
                 );
             }
             _ => {}
@@ -634,8 +606,8 @@ impl InnerPointerResolutionTest {
         match (*object).marked {
             InnerPointerResolutionTest_ObjectRequest::UNMARKED => {}
             InnerPointerResolutionTest_ObjectRequest::MARKED => {
-                MarkingStateBase_MarkingState_0::TryMark(
-                    Heap::marking_state(Self::heap(this)) as *mut MarkingStateBase_MarkingState_0,
+                MarkingStateBase::<MarkingState, 0>::TryMark(
+                    Heap::marking_state(Self::heap(this)) as *mut MarkingStateBase<MarkingState, 0>,
                     HeapObject::FromAddress((*object).address),
                 );
             }
@@ -654,11 +626,12 @@ impl InnerPointerResolutionTest {
     // This must be called with a created object and an offset inside it.
     #[inline]
     pub unsafe fn RunTestInside(this: *mut Self, object: *const InnerPointerResolutionTest_ObjectRequest, offset: i32) {
-        let base_ptr = WithInnerPointerResolutionMixin_TestWithIsolate::ResolveInnerPointer(
-            this as *mut WithInnerPointerResolutionMixin_TestWithIsolate,
-            (*object).address.wrapping_add(offset as usize),
-        );
-        let should_return_null: bool = !Self::IsPageAlive(this, (*object).page_id)
+        let base_ptr =
+            WithInnerPointerResolutionMixin_TestWithIsolate::ResolveInnerPointer::<WithDefaultPlatformMixin<Test>>(
+                this as *mut WithInnerPointerResolutionMixin_TestWithIsolate,
+                (*object).address.wrapping_add(offset as usize),
+            );
+        let should_return_null = !Self::IsPageAlive(this, (*object).page_id)
             || (*object).type_ == InnerPointerResolutionTest_ObjectRequest::FREE;
         if should_return_null {
             {
@@ -722,10 +695,9 @@ impl InnerPointerResolutionTest {
     // This must be called with an address not contained in any created object.
     #[inline]
     pub unsafe fn RunTestOutside(this: *mut Self, ptr: usize) {
-        let base_ptr = WithInnerPointerResolutionMixin_TestWithIsolate::ResolveInnerPointer(
-            this as *mut WithInnerPointerResolutionMixin_TestWithIsolate,
-            ptr,
-        );
+        let base_ptr = WithInnerPointerResolutionMixin_TestWithIsolate::ResolveInnerPointer::<
+            WithDefaultPlatformMixin<Test>,
+        >(this as *mut WithInnerPointerResolutionMixin_TestWithIsolate, ptr);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_usize_usize(
@@ -766,14 +738,14 @@ impl InnerPointerResolutionTest {
             Self::RunTestInside(this, &raw const object, object.size / 2);
             Self::RunTestInside(this, &raw const object, object.size.wrapping_sub(1));
         }
-        let mut begin_2 = map_i32_MutablePage_ptr::begin(&raw mut (*this).pages_);
-        let end_2 = map_i32_MutablePage_ptr::end(&raw mut (*this).pages_);
-        while op_ne___map_iterator_ae25_ref(begin_2, end_2) {
-            let mut parts = *__map_iterator_ae25::op_deref(&raw const begin_2);
-            let page: *mut *mut MutablePage = get_1_const_i32_MutablePage_ptr(&raw mut parts);
-            let outside_ptr: usize = BasePage::area_start(*page as *const BasePage).wrapping_sub(3);
+        let mut begin_2 = map_i32_MutablePage_ptr::begin::<__tree_node_24d6>(&raw mut (*this).pages_);
+        let end_2 = map_i32_MutablePage_ptr::end::<__tree_node_24d6>(&raw mut (*this).pages_);
+        while __Cr_op_ne_T_T_c0603::<i32, *mut MutablePage, __tree_node_24d6>(begin_2, end_2) {
+            let mut parts = *__map_iterator::<__tree_iterator_94fa>::__Cr_op_deref_const_c8ca7(&raw const begin_2);
+            let page = __Cr_get_T_610_04e97::<i32, *mut MutablePage>(&raw mut parts);
+            let outside_ptr = BasePage::area_start(*page as *const BasePage).wrapping_sub(3);
             Self::RunTestOutside(this, outside_ptr);
-            __map_iterator_ae25::op_inc(&raw mut begin_2);
+            __map_iterator::<__tree_iterator_94fa>::op_inc(&raw mut begin_2);
         }
         Self::RunTestOutside(this, kNullAddress);
         Self::RunTestOutside(this, 42);
@@ -843,47 +815,50 @@ impl InnerPointerResolutionTest_EmptyPage_Test {
 pub static InnerPointerResolutionTest_EmptyPage_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_InnerPointerResolutionTest_EmptyPage_Test_test_info_() {
-    *InnerPointerResolutionTest_EmptyPage_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_ec5b);
-        string::ctor_0(t_1.p(), c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"EmptyPage".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *InnerPointerResolutionTest_EmptyPage_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_ec5b);
+            string::ctor_0(t_1.p(), c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"EmptyPage".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        291,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_InnerPointerResolutionTest(),
+                SuiteApiResolver::<InnerPointerResolutionTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                     291,
-                );
-                t_2.live()
-            },
-            GetTypeId_InnerPointerResolutionTest(),
-            SuiteApiResolver_InnerPointerResolutionTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                291,
-            ),
-            SuiteApiResolver_InnerPointerResolutionTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                291,
-            ),
-            unique_ptr_ec5b::release({
-                *t_4.p() = __Cr_make_unique_046b_712_5046b();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<InnerPointerResolutionTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
+                    291,
+                ),
+                unique_ptr_ec5b::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<InnerPointerResolutionTest_EmptyPage_Test>>(
+                        TestFactoryImpl::<InnerPointerResolutionTest_EmptyPage_Test>::internal_new_868c9(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl InnerPointerResolutionTest_EmptyPage_Test {
@@ -938,9 +913,9 @@ impl InnerPointerResolutionTest_NothingMarked_Test {
         {
             let mut t_2 = rt::room!([InnerPointerResolutionTest_ObjectRequest; 9]);
             rt::temp!(t_1, vector_ObjectRequest);
-            vector_ObjectRequest::ctor(
+            vector_ObjectRequest::__Cr_ctor_T_494ed(
                 t_1.p(),
-                initializer_list_ObjectRequest {
+                initializer_list::<InnerPointerResolutionTest_ObjectRequest> {
                     __begin_: {
                         t_2 = [
                             InnerPointerResolutionTest_ObjectRequest {
@@ -1044,7 +1019,7 @@ pub unsafe fn start_InnerPointerResolutionTest_NothingMarked_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d150);
-        string::ctor_0(t_1.p(), c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NothingMarked".as_ptr(),
@@ -1057,7 +1032,7 @@ pub unsafe fn start_InnerPointerResolutionTest_NothingMarked_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1066,16 +1041,18 @@ pub unsafe fn start_InnerPointerResolutionTest_NothingMarked_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_InnerPointerResolutionTest(),
-            SuiteApiResolver_InnerPointerResolutionTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<InnerPointerResolutionTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                 298,
             ),
-            SuiteApiResolver_InnerPointerResolutionTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<InnerPointerResolutionTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                 298,
             ),
             unique_ptr_d150::release({
-                *t_4.p() = make_unique_5c49();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<InnerPointerResolutionTest_NothingMarked_Test>>(
+                    TestFactoryImpl::<InnerPointerResolutionTest_NothingMarked_Test>::internal_new_976f0(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1134,9 +1111,9 @@ impl InnerPointerResolutionTest_AllMarked_Test {
         {
             let mut t_2 = rt::room!([InnerPointerResolutionTest_ObjectRequest; 9]);
             rt::temp!(t_1, vector_ObjectRequest);
-            vector_ObjectRequest::ctor(
+            vector_ObjectRequest::__Cr_ctor_T_494ed(
                 t_1.p(),
-                initializer_list_ObjectRequest {
+                initializer_list::<InnerPointerResolutionTest_ObjectRequest> {
                     __begin_: {
                         t_2 = [
                             InnerPointerResolutionTest_ObjectRequest {
@@ -1235,47 +1212,50 @@ impl InnerPointerResolutionTest_AllMarked_Test {
 pub static InnerPointerResolutionTest_AllMarked_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_InnerPointerResolutionTest_AllMarked_Test_test_info_() {
-    *InnerPointerResolutionTest_AllMarked_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_1c96);
-        string::ctor_0(t_1.p(), c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"AllMarked".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *InnerPointerResolutionTest_AllMarked_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_1c96);
+            string::ctor_0(t_1.p(), c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"AllMarked".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        313,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_InnerPointerResolutionTest(),
+                SuiteApiResolver::<InnerPointerResolutionTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                     313,
-                );
-                t_2.live()
-            },
-            GetTypeId_InnerPointerResolutionTest(),
-            SuiteApiResolver_InnerPointerResolutionTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                313,
-            ),
-            SuiteApiResolver_InnerPointerResolutionTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                313,
-            ),
-            unique_ptr_1c96::release({
-                *t_4.p() = make_unique_ccaf();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<InnerPointerResolutionTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
+                    313,
+                ),
+                unique_ptr_1c96::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<InnerPointerResolutionTest_AllMarked_Test>>(
+                        TestFactoryImpl::<InnerPointerResolutionTest_AllMarked_Test>::internal_new_b10fa(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl InnerPointerResolutionTest_AllMarked_Test {
@@ -1330,9 +1310,9 @@ impl InnerPointerResolutionTest_SomeMarked_Test {
         {
             let mut t_2 = rt::room!([InnerPointerResolutionTest_ObjectRequest; 9]);
             rt::temp!(t_1, vector_ObjectRequest);
-            vector_ObjectRequest::ctor(
+            vector_ObjectRequest::__Cr_ctor_T_494ed(
                 t_1.p(),
-                initializer_list_ObjectRequest {
+                initializer_list::<InnerPointerResolutionTest_ObjectRequest> {
                     __begin_: {
                         t_2 = [
                             InnerPointerResolutionTest_ObjectRequest {
@@ -1436,7 +1416,7 @@ pub unsafe fn start_InnerPointerResolutionTest_SomeMarked_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3ecc);
-        string::ctor_0(t_1.p(), c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SomeMarked".as_ptr(),
@@ -1449,7 +1429,7 @@ pub unsafe fn start_InnerPointerResolutionTest_SomeMarked_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1458,16 +1438,18 @@ pub unsafe fn start_InnerPointerResolutionTest_SomeMarked_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_InnerPointerResolutionTest(),
-            SuiteApiResolver_InnerPointerResolutionTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<InnerPointerResolutionTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                 328,
             ),
-            SuiteApiResolver_InnerPointerResolutionTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<InnerPointerResolutionTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                 328,
             ),
             unique_ptr_3ecc::release({
-                *t_4.p() = __Cr_make_unique_8162_712_88162();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<InnerPointerResolutionTest_SomeMarked_Test>>(
+                    TestFactoryImpl::<InnerPointerResolutionTest_SomeMarked_Test>::internal_new_b5f9a(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1526,9 +1508,9 @@ impl InnerPointerResolutionTest_MarkedAreas_Test {
         {
             let mut t_2 = rt::room!([InnerPointerResolutionTest_ObjectRequest; 9]);
             rt::temp!(t_1, vector_ObjectRequest);
-            vector_ObjectRequest::ctor(
+            vector_ObjectRequest::__Cr_ctor_T_494ed(
                 t_1.p(),
-                initializer_list_ObjectRequest {
+                initializer_list::<InnerPointerResolutionTest_ObjectRequest> {
                     __begin_: {
                         t_2 = [
                             InnerPointerResolutionTest_ObjectRequest {
@@ -1632,7 +1614,7 @@ pub unsafe fn start_InnerPointerResolutionTest_MarkedAreas_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4c0e);
-        string::ctor_0(t_1.p(), c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MarkedAreas".as_ptr(),
@@ -1645,7 +1627,7 @@ pub unsafe fn start_InnerPointerResolutionTest_MarkedAreas_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1654,16 +1636,18 @@ pub unsafe fn start_InnerPointerResolutionTest_MarkedAreas_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_InnerPointerResolutionTest(),
-            SuiteApiResolver_InnerPointerResolutionTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<InnerPointerResolutionTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                 343,
             ),
-            SuiteApiResolver_InnerPointerResolutionTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<InnerPointerResolutionTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                 343,
             ),
             unique_ptr_4c0e::release({
-                *t_4.p() = __Cr_make_unique_578d_712_b578d();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<InnerPointerResolutionTest_MarkedAreas_Test>>(
+                    TestFactoryImpl::<InnerPointerResolutionTest_MarkedAreas_Test>::internal_new_5afa8(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1725,9 +1709,9 @@ impl InnerPointerResolutionTest_ThreeMarkedObjectsInSameCell_Test {
         {
             let mut t_2 = rt::room!([InnerPointerResolutionTest_ObjectRequest; 6]);
             rt::temp!(t_1, vector_ObjectRequest);
-            vector_ObjectRequest::ctor(
+            vector_ObjectRequest::__Cr_ctor_T_494ed(
                 t_1.p(),
-                initializer_list_ObjectRequest {
+                initializer_list::<InnerPointerResolutionTest_ObjectRequest> {
                     __begin_: {
                         t_2 = [
                             InnerPointerResolutionTest_ObjectRequest {
@@ -1805,7 +1789,7 @@ pub unsafe fn start_InnerPointerResolutionTest_ThreeMarkedObjectsInSameCell_Test
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_78fb_478fb);
-        string::ctor_0(t_1.p(), c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ThreeMarkedObjectsInSameCell".as_ptr(),
@@ -1818,7 +1802,7 @@ pub unsafe fn start_InnerPointerResolutionTest_ThreeMarkedObjectsInSameCell_Test
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1827,16 +1811,20 @@ pub unsafe fn start_InnerPointerResolutionTest_ThreeMarkedObjectsInSameCell_Test
                 t_2.live()
             },
             GetTypeId_InnerPointerResolutionTest(),
-            SuiteApiResolver_InnerPointerResolutionTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<InnerPointerResolutionTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                 360,
             ),
-            SuiteApiResolver_InnerPointerResolutionTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<InnerPointerResolutionTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                 360,
             ),
             __Cr_unique_ptr_78fb_478fb::release({
-                *t_4.p() = make_unique_b6cc();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<InnerPointerResolutionTest_ThreeMarkedObjectsInSameCell_Test>,
+                >(TestFactoryImpl::<
+                    InnerPointerResolutionTest_ThreeMarkedObjectsInSameCell_Test,
+                >::internal_new_ca734());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1897,9 +1885,9 @@ impl InnerPointerResolutionTest_ThreeMarkedAreasInSameCell_Test {
         {
             let mut t_2 = rt::room!([InnerPointerResolutionTest_ObjectRequest; 6]);
             rt::temp!(t_1, vector_ObjectRequest);
-            vector_ObjectRequest::ctor(
+            vector_ObjectRequest::__Cr_ctor_T_494ed(
                 t_1.p(),
-                initializer_list_ObjectRequest {
+                initializer_list::<InnerPointerResolutionTest_ObjectRequest> {
                     __begin_: {
                         t_2 = [
                             InnerPointerResolutionTest_ObjectRequest {
@@ -1977,7 +1965,7 @@ pub unsafe fn start_InnerPointerResolutionTest_ThreeMarkedAreasInSameCell_Test_t
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_01e5);
-        string::ctor_0(t_1.p(), c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ThreeMarkedAreasInSameCell".as_ptr(),
@@ -1990,7 +1978,7 @@ pub unsafe fn start_InnerPointerResolutionTest_ThreeMarkedAreasInSameCell_Test_t
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1999,16 +1987,20 @@ pub unsafe fn start_InnerPointerResolutionTest_ThreeMarkedAreasInSameCell_Test_t
                 t_2.live()
             },
             GetTypeId_InnerPointerResolutionTest(),
-            SuiteApiResolver_InnerPointerResolutionTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<InnerPointerResolutionTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                 379,
             ),
-            SuiteApiResolver_InnerPointerResolutionTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<InnerPointerResolutionTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                 379,
             ),
             unique_ptr_01e5::release({
-                *t_4.p() = make_unique_46d1();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<InnerPointerResolutionTest_ThreeMarkedAreasInSameCell_Test>,
+                >(TestFactoryImpl::<
+                    InnerPointerResolutionTest_ThreeMarkedAreasInSameCell_Test,
+                >::internal_new_3937a());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2069,9 +2061,9 @@ impl InnerPointerResolutionTest_SmallMarkedAreaAtPageStart_Test {
         {
             let mut t_2 = rt::room!([InnerPointerResolutionTest_ObjectRequest; 1]);
             rt::temp!(t_1, vector_ObjectRequest);
-            vector_ObjectRequest::ctor(
+            vector_ObjectRequest::__Cr_ctor_T_494ed(
                 t_1.p(),
-                initializer_list_ObjectRequest {
+                initializer_list::<InnerPointerResolutionTest_ObjectRequest> {
                     __begin_: {
                         t_2 = [InnerPointerResolutionTest_ObjectRequest {
                             size: 16 * kTaggedSize,
@@ -2102,7 +2094,7 @@ pub unsafe fn start_InnerPointerResolutionTest_SmallMarkedAreaAtPageStart_Test_t
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0f24);
-        string::ctor_0(t_1.p(), c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SmallMarkedAreaAtPageStart".as_ptr(),
@@ -2115,7 +2107,7 @@ pub unsafe fn start_InnerPointerResolutionTest_SmallMarkedAreaAtPageStart_Test_t
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2124,16 +2116,20 @@ pub unsafe fn start_InnerPointerResolutionTest_SmallMarkedAreaAtPageStart_Test_t
                 t_2.live()
             },
             GetTypeId_InnerPointerResolutionTest(),
-            SuiteApiResolver_InnerPointerResolutionTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<InnerPointerResolutionTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                 399,
             ),
-            SuiteApiResolver_InnerPointerResolutionTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<InnerPointerResolutionTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                 399,
             ),
             unique_ptr_0f24::release({
-                *t_4.p() = make_unique_49f7();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<InnerPointerResolutionTest_SmallMarkedAreaAtPageStart_Test>,
+                >(TestFactoryImpl::<
+                    InnerPointerResolutionTest_SmallMarkedAreaAtPageStart_Test,
+                >::internal_new_1ed30());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2195,9 +2191,9 @@ impl InnerPointerResolutionTest_SmallMarkedAreaAtPageStartUntilCellBoundary_Test
         {
             let mut t_2 = rt::room!([InnerPointerResolutionTest_ObjectRequest; 2]);
             rt::temp!(t_1, vector_ObjectRequest);
-            vector_ObjectRequest::ctor(
+            vector_ObjectRequest::__Cr_ctor_T_494ed(
                 t_1.p(),
-                initializer_list_ObjectRequest {
+                initializer_list::<InnerPointerResolutionTest_ObjectRequest> {
                     __begin_: {
                         t_2 = [
                             InnerPointerResolutionTest_ObjectRequest {
@@ -2240,7 +2236,7 @@ pub unsafe fn start_InnerPointerResolutionTest_SmallMarkedAreaAtPageStartUntilCe
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_cd20_3cd20);
-        string::ctor_0(t_1.p(), c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SmallMarkedAreaAtPageStartUntilCellBoundary".as_ptr(),
@@ -2253,7 +2249,7 @@ pub unsafe fn start_InnerPointerResolutionTest_SmallMarkedAreaAtPageStartUntilCe
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2262,16 +2258,20 @@ pub unsafe fn start_InnerPointerResolutionTest_SmallMarkedAreaAtPageStartUntilCe
                 t_2.live()
             },
             GetTypeId_InnerPointerResolutionTest(),
-            SuiteApiResolver_InnerPointerResolutionTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<InnerPointerResolutionTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                 408,
             ),
-            SuiteApiResolver_InnerPointerResolutionTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<InnerPointerResolutionTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                 408,
             ),
             __Cr_unique_ptr_cd20_3cd20::release({
-                *t_4.p() = make_unique_f025();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<InnerPointerResolutionTest_SmallMarkedAreaAtPageStartUntilCellBoundary_Test>,
+                >(TestFactoryImpl::<
+                    InnerPointerResolutionTest_SmallMarkedAreaAtPageStartUntilCellBoundary_Test,
+                >::internal_new_4aa79());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2332,9 +2332,9 @@ impl InnerPointerResolutionTest_LargeMarkedAreaAtPageStart_Test {
         {
             let mut t_2 = rt::room!([InnerPointerResolutionTest_ObjectRequest; 2]);
             rt::temp!(t_1, vector_ObjectRequest);
-            vector_ObjectRequest::ctor(
+            vector_ObjectRequest::__Cr_ctor_T_494ed(
                 t_1.p(),
-                initializer_list_ObjectRequest {
+                initializer_list::<InnerPointerResolutionTest_ObjectRequest> {
                     __begin_: {
                         t_2 = [
                             InnerPointerResolutionTest_ObjectRequest {
@@ -2376,7 +2376,7 @@ pub unsafe fn start_InnerPointerResolutionTest_LargeMarkedAreaAtPageStart_Test_t
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2ebd);
-        string::ctor_0(t_1.p(), c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LargeMarkedAreaAtPageStart".as_ptr(),
@@ -2389,7 +2389,7 @@ pub unsafe fn start_InnerPointerResolutionTest_LargeMarkedAreaAtPageStart_Test_t
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2398,16 +2398,20 @@ pub unsafe fn start_InnerPointerResolutionTest_LargeMarkedAreaAtPageStart_Test_t
                 t_2.live()
             },
             GetTypeId_InnerPointerResolutionTest(),
-            SuiteApiResolver_InnerPointerResolutionTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<InnerPointerResolutionTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                 417,
             ),
-            SuiteApiResolver_InnerPointerResolutionTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<InnerPointerResolutionTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                 417,
             ),
             unique_ptr_2ebd::release({
-                *t_4.p() = make_unique_bd5d();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<InnerPointerResolutionTest_LargeMarkedAreaAtPageStart_Test>,
+                >(TestFactoryImpl::<
+                    InnerPointerResolutionTest_LargeMarkedAreaAtPageStart_Test,
+                >::internal_new_e8520());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2469,9 +2473,9 @@ impl InnerPointerResolutionTest_LargeMarkedAreaAtPageStartUntilCellBoundary_Test
         {
             let mut t_2 = rt::room!([InnerPointerResolutionTest_ObjectRequest; 2]);
             rt::temp!(t_1, vector_ObjectRequest);
-            vector_ObjectRequest::ctor(
+            vector_ObjectRequest::__Cr_ctor_T_494ed(
                 t_1.p(),
-                initializer_list_ObjectRequest {
+                initializer_list::<InnerPointerResolutionTest_ObjectRequest> {
                     __begin_: {
                         t_2 = [
                             InnerPointerResolutionTest_ObjectRequest {
@@ -2514,7 +2518,7 @@ pub unsafe fn start_InnerPointerResolutionTest_LargeMarkedAreaAtPageStartUntilCe
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b133);
-        string::ctor_0(t_1.p(), c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LargeMarkedAreaAtPageStartUntilCellBoundary".as_ptr(),
@@ -2527,7 +2531,7 @@ pub unsafe fn start_InnerPointerResolutionTest_LargeMarkedAreaAtPageStartUntilCe
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2536,16 +2540,20 @@ pub unsafe fn start_InnerPointerResolutionTest_LargeMarkedAreaAtPageStartUntilCe
                 t_2.live()
             },
             GetTypeId_InnerPointerResolutionTest(),
-            SuiteApiResolver_InnerPointerResolutionTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<InnerPointerResolutionTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                 427,
             ),
-            SuiteApiResolver_InnerPointerResolutionTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<InnerPointerResolutionTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                 427,
             ),
             unique_ptr_b133::release({
-                *t_4.p() = __Cr_make_unique_997c_712_5997c();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<InnerPointerResolutionTest_LargeMarkedAreaAtPageStartUntilCellBoundary_Test>,
+                >(TestFactoryImpl::<
+                    InnerPointerResolutionTest_LargeMarkedAreaAtPageStartUntilCellBoundary_Test,
+                >::internal_new_be902());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2607,9 +2615,9 @@ impl InnerPointerResolutionTest_SmallMarkedAreaStartingAtCellBoundary_Test {
         {
             let mut t_2 = rt::room!([InnerPointerResolutionTest_ObjectRequest; 2]);
             rt::temp!(t_1, vector_ObjectRequest);
-            vector_ObjectRequest::ctor(
+            vector_ObjectRequest::__Cr_ctor_T_494ed(
                 t_1.p(),
-                initializer_list_ObjectRequest {
+                initializer_list::<InnerPointerResolutionTest_ObjectRequest> {
                     __begin_: {
                         t_2 = [
                             InnerPointerResolutionTest_ObjectRequest {
@@ -2651,7 +2659,7 @@ pub unsafe fn start_InnerPointerResolutionTest_SmallMarkedAreaStartingAtCellBoun
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_933d);
-        string::ctor_0(t_1.p(), c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SmallMarkedAreaStartingAtCellBoundary".as_ptr(),
@@ -2664,7 +2672,7 @@ pub unsafe fn start_InnerPointerResolutionTest_SmallMarkedAreaStartingAtCellBoun
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2673,16 +2681,20 @@ pub unsafe fn start_InnerPointerResolutionTest_SmallMarkedAreaStartingAtCellBoun
                 t_2.live()
             },
             GetTypeId_InnerPointerResolutionTest(),
-            SuiteApiResolver_InnerPointerResolutionTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<InnerPointerResolutionTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                 436,
             ),
-            SuiteApiResolver_InnerPointerResolutionTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<InnerPointerResolutionTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                 436,
             ),
             unique_ptr_933d::release({
-                *t_4.p() = make_unique_772e();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<InnerPointerResolutionTest_SmallMarkedAreaStartingAtCellBoundary_Test>,
+                >(TestFactoryImpl::<
+                    InnerPointerResolutionTest_SmallMarkedAreaStartingAtCellBoundary_Test,
+                >::internal_new_5a872());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2744,9 +2756,9 @@ impl InnerPointerResolutionTest_LargeMarkedAreaStartingAtCellBoundary_Test {
         {
             let mut t_2 = rt::room!([InnerPointerResolutionTest_ObjectRequest; 2]);
             rt::temp!(t_1, vector_ObjectRequest);
-            vector_ObjectRequest::ctor(
+            vector_ObjectRequest::__Cr_ctor_T_494ed(
                 t_1.p(),
-                initializer_list_ObjectRequest {
+                initializer_list::<InnerPointerResolutionTest_ObjectRequest> {
                     __begin_: {
                         t_2 = [
                             InnerPointerResolutionTest_ObjectRequest {
@@ -2788,7 +2800,7 @@ pub unsafe fn start_InnerPointerResolutionTest_LargeMarkedAreaStartingAtCellBoun
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e014);
-        string::ctor_0(t_1.p(), c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LargeMarkedAreaStartingAtCellBoundary".as_ptr(),
@@ -2801,7 +2813,7 @@ pub unsafe fn start_InnerPointerResolutionTest_LargeMarkedAreaStartingAtCellBoun
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2810,16 +2822,20 @@ pub unsafe fn start_InnerPointerResolutionTest_LargeMarkedAreaStartingAtCellBoun
                 t_2.live()
             },
             GetTypeId_InnerPointerResolutionTest(),
-            SuiteApiResolver_InnerPointerResolutionTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<InnerPointerResolutionTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                 445,
             ),
-            SuiteApiResolver_InnerPointerResolutionTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<InnerPointerResolutionTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                 445,
             ),
             unique_ptr_e014::release({
-                *t_4.p() = __Cr_make_unique_d8a7_712_0d8a7();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<InnerPointerResolutionTest_LargeMarkedAreaStartingAtCellBoundary_Test>,
+                >(TestFactoryImpl::<
+                    InnerPointerResolutionTest_LargeMarkedAreaStartingAtCellBoundary_Test,
+                >::internal_new_fba6d());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2881,9 +2897,9 @@ impl InnerPointerResolutionTest_SmallMarkedAreaEndingAtCellBoundary_Test {
         {
             let mut t_2 = rt::room!([InnerPointerResolutionTest_ObjectRequest; 3]);
             rt::temp!(t_1, vector_ObjectRequest);
-            vector_ObjectRequest::ctor(
+            vector_ObjectRequest::__Cr_ctor_T_494ed(
                 t_1.p(),
-                initializer_list_ObjectRequest {
+                initializer_list::<InnerPointerResolutionTest_ObjectRequest> {
                     __begin_: {
                         t_2 = [
                             InnerPointerResolutionTest_ObjectRequest {
@@ -2934,7 +2950,7 @@ pub unsafe fn start_InnerPointerResolutionTest_SmallMarkedAreaEndingAtCellBounda
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1f49);
-        string::ctor_0(t_1.p(), c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SmallMarkedAreaEndingAtCellBoundary".as_ptr(),
@@ -2947,7 +2963,7 @@ pub unsafe fn start_InnerPointerResolutionTest_SmallMarkedAreaEndingAtCellBounda
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2956,16 +2972,20 @@ pub unsafe fn start_InnerPointerResolutionTest_SmallMarkedAreaEndingAtCellBounda
                 t_2.live()
             },
             GetTypeId_InnerPointerResolutionTest(),
-            SuiteApiResolver_InnerPointerResolutionTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<InnerPointerResolutionTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                 454,
             ),
-            SuiteApiResolver_InnerPointerResolutionTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<InnerPointerResolutionTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                 454,
             ),
             unique_ptr_1f49::release({
-                *t_4.p() = __Cr_make_unique_60d7_712_560d7();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<InnerPointerResolutionTest_SmallMarkedAreaEndingAtCellBoundary_Test>,
+                >(TestFactoryImpl::<
+                    InnerPointerResolutionTest_SmallMarkedAreaEndingAtCellBoundary_Test,
+                >::internal_new_56afe());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3027,9 +3047,9 @@ impl InnerPointerResolutionTest_LargeMarkedAreaEndingAtCellBoundary_Test {
         {
             let mut t_2 = rt::room!([InnerPointerResolutionTest_ObjectRequest; 3]);
             rt::temp!(t_1, vector_ObjectRequest);
-            vector_ObjectRequest::ctor(
+            vector_ObjectRequest::__Cr_ctor_T_494ed(
                 t_1.p(),
-                initializer_list_ObjectRequest {
+                initializer_list::<InnerPointerResolutionTest_ObjectRequest> {
                     __begin_: {
                         t_2 = [
                             InnerPointerResolutionTest_ObjectRequest {
@@ -3080,7 +3100,7 @@ pub unsafe fn start_InnerPointerResolutionTest_LargeMarkedAreaEndingAtCellBounda
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3960);
-        string::ctor_0(t_1.p(), c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LargeMarkedAreaEndingAtCellBoundary".as_ptr(),
@@ -3093,7 +3113,7 @@ pub unsafe fn start_InnerPointerResolutionTest_LargeMarkedAreaEndingAtCellBounda
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3102,16 +3122,20 @@ pub unsafe fn start_InnerPointerResolutionTest_LargeMarkedAreaEndingAtCellBounda
                 t_2.live()
             },
             GetTypeId_InnerPointerResolutionTest(),
-            SuiteApiResolver_InnerPointerResolutionTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<InnerPointerResolutionTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                 465,
             ),
-            SuiteApiResolver_InnerPointerResolutionTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<InnerPointerResolutionTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                 465,
             ),
             unique_ptr_3960::release({
-                *t_4.p() = make_unique_57d9();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<InnerPointerResolutionTest_LargeMarkedAreaEndingAtCellBoundary_Test>,
+                >(TestFactoryImpl::<
+                    InnerPointerResolutionTest_LargeMarkedAreaEndingAtCellBoundary_Test,
+                >::internal_new_c998b());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3173,9 +3197,9 @@ impl InnerPointerResolutionTest_TwoSmallMarkedAreasAtCellBoundaries_Test {
         {
             let mut t_2 = rt::room!([InnerPointerResolutionTest_ObjectRequest; 4]);
             rt::temp!(t_1, vector_ObjectRequest);
-            vector_ObjectRequest::ctor(
+            vector_ObjectRequest::__Cr_ctor_T_494ed(
                 t_1.p(),
-                initializer_list_ObjectRequest {
+                initializer_list::<InnerPointerResolutionTest_ObjectRequest> {
                     __begin_: {
                         t_2 = [
                             InnerPointerResolutionTest_ObjectRequest {
@@ -3235,7 +3259,7 @@ pub unsafe fn start_InnerPointerResolutionTest_TwoSmallMarkedAreasAtCellBoundari
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6732);
-        string::ctor_0(t_1.p(), c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TwoSmallMarkedAreasAtCellBoundaries".as_ptr(),
@@ -3248,7 +3272,7 @@ pub unsafe fn start_InnerPointerResolutionTest_TwoSmallMarkedAreasAtCellBoundari
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3257,16 +3281,20 @@ pub unsafe fn start_InnerPointerResolutionTest_TwoSmallMarkedAreasAtCellBoundari
                 t_2.live()
             },
             GetTypeId_InnerPointerResolutionTest(),
-            SuiteApiResolver_InnerPointerResolutionTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<InnerPointerResolutionTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                 476,
             ),
-            SuiteApiResolver_InnerPointerResolutionTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<InnerPointerResolutionTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                 476,
             ),
             unique_ptr_6732::release({
-                *t_4.p() = make_unique_f899();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<InnerPointerResolutionTest_TwoSmallMarkedAreasAtCellBoundaries_Test>,
+                >(TestFactoryImpl::<
+                    InnerPointerResolutionTest_TwoSmallMarkedAreasAtCellBoundaries_Test,
+                >::internal_new_1e267());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3326,9 +3354,9 @@ impl InnerPointerResolutionTest_MarkedAreaOfOneCell_Test {
         {
             let mut t_2 = rt::room!([InnerPointerResolutionTest_ObjectRequest; 2]);
             rt::temp!(t_1, vector_ObjectRequest);
-            vector_ObjectRequest::ctor(
+            vector_ObjectRequest::__Cr_ctor_T_494ed(
                 t_1.p(),
-                initializer_list_ObjectRequest {
+                initializer_list::<InnerPointerResolutionTest_ObjectRequest> {
                     __begin_: {
                         t_2 = [
                             InnerPointerResolutionTest_ObjectRequest {
@@ -3369,7 +3397,7 @@ pub unsafe fn start_InnerPointerResolutionTest_MarkedAreaOfOneCell_Test_test_inf
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f44d);
-        string::ctor_0(t_1.p(), c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MarkedAreaOfOneCell".as_ptr(),
@@ -3382,7 +3410,7 @@ pub unsafe fn start_InnerPointerResolutionTest_MarkedAreaOfOneCell_Test_test_inf
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3391,16 +3419,18 @@ pub unsafe fn start_InnerPointerResolutionTest_MarkedAreaOfOneCell_Test_test_inf
                 t_2.live()
             },
             GetTypeId_InnerPointerResolutionTest(),
-            SuiteApiResolver_InnerPointerResolutionTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<InnerPointerResolutionTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                 489,
             ),
-            SuiteApiResolver_InnerPointerResolutionTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<InnerPointerResolutionTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                 489,
             ),
             unique_ptr_f44d::release({
-                *t_4.p() = make_unique_665a();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<InnerPointerResolutionTest_MarkedAreaOfOneCell_Test>>(
+                    TestFactoryImpl::<InnerPointerResolutionTest_MarkedAreaOfOneCell_Test>::internal_new_59414(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3461,9 +3491,9 @@ impl InnerPointerResolutionTest_MarkedAreaOfManyCells_Test {
         {
             let mut t_2 = rt::room!([InnerPointerResolutionTest_ObjectRequest; 2]);
             rt::temp!(t_1, vector_ObjectRequest);
-            vector_ObjectRequest::ctor(
+            vector_ObjectRequest::__Cr_ctor_T_494ed(
                 t_1.p(),
-                initializer_list_ObjectRequest {
+                initializer_list::<InnerPointerResolutionTest_ObjectRequest> {
                     __begin_: {
                         t_2 = [
                             InnerPointerResolutionTest_ObjectRequest {
@@ -3505,7 +3535,7 @@ pub unsafe fn start_InnerPointerResolutionTest_MarkedAreaOfManyCells_Test_test_i
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f91b);
-        string::ctor_0(t_1.p(), c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MarkedAreaOfManyCells".as_ptr(),
@@ -3518,7 +3548,7 @@ pub unsafe fn start_InnerPointerResolutionTest_MarkedAreaOfManyCells_Test_test_i
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3527,16 +3557,18 @@ pub unsafe fn start_InnerPointerResolutionTest_MarkedAreaOfManyCells_Test_test_i
                 t_2.live()
             },
             GetTypeId_InnerPointerResolutionTest(),
-            SuiteApiResolver_InnerPointerResolutionTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<InnerPointerResolutionTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                 498,
             ),
-            SuiteApiResolver_InnerPointerResolutionTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<InnerPointerResolutionTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                 498,
             ),
             unique_ptr_f91b::release({
-                *t_4.p() = make_unique_97e3();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<InnerPointerResolutionTest_MarkedAreaOfManyCells_Test>>(
+                    TestFactoryImpl::<InnerPointerResolutionTest_MarkedAreaOfManyCells_Test>::internal_new_796be(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3595,9 +3627,9 @@ impl InnerPointerResolutionTest_TwoPages_Test {
         {
             let mut t_2 = rt::room!([InnerPointerResolutionTest_ObjectRequest; 5]);
             rt::temp!(t_1, vector_ObjectRequest);
-            vector_ObjectRequest::ctor(
+            vector_ObjectRequest::__Cr_ctor_T_494ed(
                 t_1.p(),
-                initializer_list_ObjectRequest {
+                initializer_list::<InnerPointerResolutionTest_ObjectRequest> {
                     __begin_: {
                         t_2 = [
                             InnerPointerResolutionTest_ObjectRequest {
@@ -3656,9 +3688,9 @@ impl InnerPointerResolutionTest_TwoPages_Test {
         {
             let mut t_4 = rt::room!([InnerPointerResolutionTest_ObjectRequest; 8]);
             rt::temp!(t_3, vector_ObjectRequest);
-            vector_ObjectRequest::ctor(
+            vector_ObjectRequest::__Cr_ctor_T_494ed(
                 t_3.p(),
-                initializer_list_ObjectRequest {
+                initializer_list::<InnerPointerResolutionTest_ObjectRequest> {
                     __begin_: {
                         t_4 = [
                             InnerPointerResolutionTest_ObjectRequest {
@@ -3748,47 +3780,50 @@ impl InnerPointerResolutionTest_TwoPages_Test {
 pub static InnerPointerResolutionTest_TwoPages_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_InnerPointerResolutionTest_TwoPages_Test_test_info_() {
-    *InnerPointerResolutionTest_TwoPages_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_87f3_987f3);
-        string::ctor_0(t_1.p(), c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"TwoPages".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *InnerPointerResolutionTest_TwoPages_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, __Cr_unique_ptr_87f3_987f3);
+            string::ctor_0(t_1.p(), c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"TwoPages".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        509,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_InnerPointerResolutionTest(),
+                SuiteApiResolver::<InnerPointerResolutionTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                     509,
-                );
-                t_2.live()
-            },
-            GetTypeId_InnerPointerResolutionTest(),
-            SuiteApiResolver_InnerPointerResolutionTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                509,
-            ),
-            SuiteApiResolver_InnerPointerResolutionTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                509,
-            ),
-            __Cr_unique_ptr_87f3_987f3::release({
-                *t_4.p() = make_unique_688f();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<InnerPointerResolutionTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
+                    509,
+                ),
+                __Cr_unique_ptr_87f3_987f3::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<InnerPointerResolutionTest_TwoPages_Test>>(
+                        TestFactoryImpl::<InnerPointerResolutionTest_TwoPages_Test>::internal_new_04ece(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl InnerPointerResolutionTest_TwoPages_Test {
@@ -3845,9 +3880,9 @@ impl InnerPointerResolutionTest_OneLargePage_Test {
             rt::temp!(t_2, vector_ObjectRequest);
             rt::temp!(t_1, vector_i32);
             InnerPointerResolutionTest::CreateLargeObjects(t_1.p(), this as *mut InnerPointerResolutionTest, {
-                vector_ObjectRequest::ctor(
+                vector_ObjectRequest::__Cr_ctor_T_494ed(
                     t_2.p(),
-                    initializer_list_ObjectRequest {
+                    initializer_list::<InnerPointerResolutionTest_ObjectRequest> {
                         __begin_: {
                             t_3 = [InnerPointerResolutionTest_ObjectRequest {
                                 size: 1 * MB,
@@ -3879,7 +3914,7 @@ pub unsafe fn start_InnerPointerResolutionTest_OneLargePage_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b001);
-        string::ctor_0(t_1.p(), c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OneLargePage".as_ptr(),
@@ -3892,7 +3927,7 @@ pub unsafe fn start_InnerPointerResolutionTest_OneLargePage_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -3901,16 +3936,18 @@ pub unsafe fn start_InnerPointerResolutionTest_OneLargePage_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_InnerPointerResolutionTest(),
-            SuiteApiResolver_InnerPointerResolutionTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<InnerPointerResolutionTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                 530,
             ),
-            SuiteApiResolver_InnerPointerResolutionTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<InnerPointerResolutionTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                 530,
             ),
             unique_ptr_b001::release({
-                *t_4.p() = make_unique_d519();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<InnerPointerResolutionTest_OneLargePage_Test>>(
+                    TestFactoryImpl::<InnerPointerResolutionTest_OneLargePage_Test>::internal_new_6d504(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -3972,9 +4009,9 @@ impl InnerPointerResolutionTest_SeveralLargePages_Test {
             rt::temp!(t_2, vector_ObjectRequest);
             rt::temp!(t_1, vector_i32);
             InnerPointerResolutionTest::CreateLargeObjects(t_1.p(), this as *mut InnerPointerResolutionTest, {
-                vector_ObjectRequest::ctor(
+                vector_ObjectRequest::__Cr_ctor_T_494ed(
                     t_2.p(),
-                    initializer_list_ObjectRequest {
+                    initializer_list::<InnerPointerResolutionTest_ObjectRequest> {
                         __begin_: {
                             t_3 = [
                                 InnerPointerResolutionTest_ObjectRequest {
@@ -4017,7 +4054,7 @@ pub unsafe fn start_InnerPointerResolutionTest_SeveralLargePages_Test_test_info_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_03e1_b03e1);
-        string::ctor_0(t_1.p(), c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SeveralLargePages".as_ptr(),
@@ -4030,7 +4067,7 @@ pub unsafe fn start_InnerPointerResolutionTest_SeveralLargePages_Test_test_info_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4039,16 +4076,18 @@ pub unsafe fn start_InnerPointerResolutionTest_SeveralLargePages_Test_test_info_
                 t_2.live()
             },
             GetTypeId_InnerPointerResolutionTest(),
-            SuiteApiResolver_InnerPointerResolutionTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<InnerPointerResolutionTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                 537,
             ),
-            SuiteApiResolver_InnerPointerResolutionTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<InnerPointerResolutionTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                 537,
             ),
             __Cr_unique_ptr_03e1_b03e1::release({
-                *t_4.p() = make_unique_187c();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<InnerPointerResolutionTest_SeveralLargePages_Test>>(
+                    TestFactoryImpl::<InnerPointerResolutionTest_SeveralLargePages_Test>::internal_new_48ede(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4108,9 +4147,9 @@ impl InnerPointerResolutionTest_PagesOfBothKind_Test {
         {
             let mut t_2 = rt::room!([InnerPointerResolutionTest_ObjectRequest; 5]);
             rt::temp!(t_1, vector_ObjectRequest);
-            vector_ObjectRequest::ctor(
+            vector_ObjectRequest::__Cr_ctor_T_494ed(
                 t_1.p(),
-                initializer_list_ObjectRequest {
+                initializer_list::<InnerPointerResolutionTest_ObjectRequest> {
                     __begin_: {
                         t_2 = [
                             InnerPointerResolutionTest_ObjectRequest {
@@ -4169,9 +4208,9 @@ impl InnerPointerResolutionTest_PagesOfBothKind_Test {
         {
             let mut t_4 = rt::room!([InnerPointerResolutionTest_ObjectRequest; 8]);
             rt::temp!(t_3, vector_ObjectRequest);
-            vector_ObjectRequest::ctor(
+            vector_ObjectRequest::__Cr_ctor_T_494ed(
                 t_3.p(),
-                initializer_list_ObjectRequest {
+                initializer_list::<InnerPointerResolutionTest_ObjectRequest> {
                     __begin_: {
                         t_4 = [
                             InnerPointerResolutionTest_ObjectRequest {
@@ -4259,9 +4298,9 @@ impl InnerPointerResolutionTest_PagesOfBothKind_Test {
             rt::temp!(t_6, vector_ObjectRequest);
             rt::temp!(t_5, vector_i32);
             InnerPointerResolutionTest::CreateLargeObjects(t_5.p(), this as *mut InnerPointerResolutionTest, {
-                vector_ObjectRequest::ctor(
+                vector_ObjectRequest::__Cr_ctor_T_494ed(
                     t_6.p(),
-                    initializer_list_ObjectRequest {
+                    initializer_list::<InnerPointerResolutionTest_ObjectRequest> {
                         __begin_: {
                             t_7 = [
                                 InnerPointerResolutionTest_ObjectRequest {
@@ -4304,7 +4343,7 @@ pub unsafe fn start_InnerPointerResolutionTest_PagesOfBothKind_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0759);
-        string::ctor_0(t_1.p(), c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PagesOfBothKind".as_ptr(),
@@ -4317,7 +4356,7 @@ pub unsafe fn start_InnerPointerResolutionTest_PagesOfBothKind_Test_test_info_()
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -4326,16 +4365,18 @@ pub unsafe fn start_InnerPointerResolutionTest_PagesOfBothKind_Test_test_info_()
                 t_2.live()
             },
             GetTypeId_InnerPointerResolutionTest(),
-            SuiteApiResolver_InnerPointerResolutionTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<InnerPointerResolutionTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                 545,
             ),
-            SuiteApiResolver_InnerPointerResolutionTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<InnerPointerResolutionTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                 545,
             ),
             unique_ptr_0759::release({
-                *t_4.p() = __Cr_make_unique_e1d8_712_ce1d8();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<InnerPointerResolutionTest_PagesOfBothKind_Test>>(
+                    TestFactoryImpl::<InnerPointerResolutionTest_PagesOfBothKind_Test>::internal_new_b4fb1(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -4394,9 +4435,9 @@ impl InnerPointerResolutionTest_FreePages_Test {
         let some_normal_page: i32 = {
             let mut t_2 = rt::room!([InnerPointerResolutionTest_ObjectRequest; 5]);
             rt::temp!(t_1, vector_ObjectRequest);
-            vector_ObjectRequest::ctor(
+            vector_ObjectRequest::__Cr_ctor_T_494ed(
                 t_1.p(),
-                initializer_list_ObjectRequest {
+                initializer_list::<InnerPointerResolutionTest_ObjectRequest> {
                     __begin_: {
                         t_2 = [
                             InnerPointerResolutionTest_ObjectRequest {
@@ -4455,9 +4496,9 @@ impl InnerPointerResolutionTest_FreePages_Test {
         {
             let mut t_4 = rt::room!([InnerPointerResolutionTest_ObjectRequest; 8]);
             rt::temp!(t_3, vector_ObjectRequest);
-            vector_ObjectRequest::ctor(
+            vector_ObjectRequest::__Cr_ctor_T_494ed(
                 t_3.p(),
-                initializer_list_ObjectRequest {
+                initializer_list::<InnerPointerResolutionTest_ObjectRequest> {
                     __begin_: {
                         t_4 = [
                             InnerPointerResolutionTest_ObjectRequest {
@@ -4544,9 +4585,9 @@ impl InnerPointerResolutionTest_FreePages_Test {
         {
             let mut t_6 = rt::room!([InnerPointerResolutionTest_ObjectRequest; 2]);
             rt::temp!(t_5, vector_ObjectRequest);
-            vector_ObjectRequest::ctor(
+            vector_ObjectRequest::__Cr_ctor_T_494ed(
                 t_5.p(),
-                initializer_list_ObjectRequest {
+                initializer_list::<InnerPointerResolutionTest_ObjectRequest> {
                     __begin_: {
                         t_6 = [
                             InnerPointerResolutionTest_ObjectRequest {
@@ -4594,47 +4635,50 @@ impl InnerPointerResolutionTest_FreePages_Test {
 pub static InnerPointerResolutionTest_FreePages_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_InnerPointerResolutionTest_FreePages_Test_test_info_() {
-    *InnerPointerResolutionTest_FreePages_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_47dc_947dc);
-        string::ctor_0(t_1.p(), c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"FreePages".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *InnerPointerResolutionTest_FreePages_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, __Cr_unique_ptr_47dc_947dc);
+            string::ctor_0(t_1.p(), c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"FreePages".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        570,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_InnerPointerResolutionTest(),
+                SuiteApiResolver::<InnerPointerResolutionTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                     570,
-                );
-                t_2.live()
-            },
-            GetTypeId_InnerPointerResolutionTest(),
-            SuiteApiResolver_InnerPointerResolutionTest::GetSetUpCaseOrSuite(
-                c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                570,
-            ),
-            SuiteApiResolver_InnerPointerResolutionTest::GetTearDownCaseOrSuite(
-                c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                570,
-            ),
-            __Cr_unique_ptr_47dc_947dc::release({
-                *t_4.p() = make_unique_65f8();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<InnerPointerResolutionTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
+                    570,
+                ),
+                __Cr_unique_ptr_47dc_947dc::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<InnerPointerResolutionTest_FreePages_Test>>(
+                        TestFactoryImpl::<InnerPointerResolutionTest_FreePages_Test>::internal_new_35ee4(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl InnerPointerResolutionTest_FreePages_Test {
@@ -4645,7 +4689,7 @@ impl InnerPointerResolutionTest_FreePages_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
-    pub base: InnerPointerResolutionHeapTest,
+    pub base: WithInnerPointerResolutionMixin<WithContextMixin<TestWithHeapInternals>>,
 }
 
 #[repr(C)]
@@ -4682,7 +4726,9 @@ pub static InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test_VTABLE: r
 impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        InnerPointerResolutionHeapTest::ctor(this as *mut InnerPointerResolutionHeapTest);
+        WithInnerPointerResolutionMixin::<WithContextMixin<TestWithHeapInternals>>::local_ctor_e41d4(
+            this as *mut WithInnerPointerResolutionMixin<WithContextMixin<TestWithHeapInternals>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -4693,11 +4739,18 @@ impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
         }
         // Use predictable mode to prevent shrinking new space and releasing unused
         // pages, which this test expects will remain allocated.
-        FlagValue_bool::Set(&raw mut (*v8_flags.p()).predictable, true);
+        FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).predictable, true);
         rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
             manual_gc_scope,
-            WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
+            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>::isolate::<
+                WithCppHeap<WithDefaultPlatformMixin<Test>>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<
+                    WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
+                >,
+            ),
         );
         let _manual_gc_scope = rt::guard(manual_gc_scope);
         rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
@@ -4706,11 +4759,11 @@ impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
             TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
         );
         let _no_stack_scanning = rt::guard(no_stack_scanning);
-        let mut weak1 = Persistent_FixedArray::new();
+        let mut weak1 = Persistent::<crate::include::v8_data::FixedArray>::new();
         let _weak1 = rt::guard(&raw mut weak1);
-        let mut weak2 = Persistent_FixedArray::new();
+        let mut weak2 = Persistent::<crate::include::v8_data::FixedArray>::new();
         let _weak2 = rt::guard(&raw mut weak2);
-        let mut strong = Persistent_FixedArray::new();
+        let mut strong = Persistent::<crate::include::v8_data::FixedArray>::new();
         let _strong = rt::guard(&raw mut strong);
         let allocator = Heap::memory_allocator(TestWithHeapInternals::heap(this as *const TestWithHeapInternals));
         let inner_ptr1: usize;
@@ -4721,50 +4774,42 @@ impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
         let page1: *mut MemoryChunk;
         let page2: *mut MemoryChunk;
         {
-            let _handle_scope = rt::scoped(HandleScope::new(WithInternalIsolateMixin_091f::isolate(
-                this as *const WithInternalIsolateMixin_091f,
+            let _handle_scope = rt::scoped(HandleScope::new(WithInternalIsolateMixin::<
+                WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
+            >::isolate::<WithCppHeap<WithDefaultPlatformMixin<Test>>, 0>(
+                this as *const WithInternalIsolateMixin<
+                    WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
+                >,
             )));
             // Allocate two objects, large enough that they fall in two different young
             // generation pages. Keep weak references to these objects.
-            let length: i32 = Heap::MaxRegularHeapObjectSize(
+            let length = Heap::MaxRegularHeapObjectSize(
                 TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
                 allocation_type::kYoung,
             )
-            .wrapping_sub(TaggedArrayBase_FixedArray_Object::SizeFor(0))
+            .wrapping_sub(TaggedArrayBase_FixedArray_Object::internal_SizeFor_i32_c090c(0))
                 / kTaggedSize;
-            let h1 = FactoryBase_Factory::NewFixedArray(
-                WithInternalIsolateMixin_091f::factory(this as *const WithInternalIsolateMixin_091f)
-                    as *mut FactoryBase_Factory,
-                length as u32,
-                allocation_type::kYoung,
-                AllocationHint::new(),
-            );
-            let h2 = FactoryBase_Factory::NewFixedArray(
-                WithInternalIsolateMixin_091f::factory(this as *const WithInternalIsolateMixin_091f)
-                    as *mut FactoryBase_Factory,
-                length as u32,
-                allocation_type::kYoung,
-                AllocationHint::new(),
-            );
-            PersistentBase_FixedArray::Reset_FixedArray(
+            let h1 = FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>::factory::<WithCppHeap<WithDefaultPlatformMixin<Test>>>(this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>) as *mut FactoryBase<Factory>, length as u32, allocation_type::kYoung, AllocationHint::new());
+            let h2 = FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>::factory::<WithCppHeap<WithDefaultPlatformMixin<Test>>>(this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>) as *mut FactoryBase<Factory>, length as u32, allocation_type::kYoung, AllocationHint::new());
+            PersistentBase::<crate::include::v8_data::FixedArray>::v8_Reset_Isolate_ptr_T_465_379b9(
                 &raw mut weak1.base,
                 WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
                 ),
                 &Utils::FixedArrayToLocal_Handle_FixedArray(h1),
             );
-            PersistentBase_FixedArray::Reset_FixedArray(
+            PersistentBase::<crate::include::v8_data::FixedArray>::v8_Reset_Isolate_ptr_T_465_379b9(
                 &raw mut weak2.base,
                 WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
                 ),
                 &Utils::FixedArrayToLocal_Handle_FixedArray(h2),
             );
-            PersistentBase_FixedArray::SetWeak(&raw mut weak1.base);
-            PersistentBase_FixedArray::SetWeak(&raw mut weak2.base);
-            let obj1: Tagged_FixedArray = h1.op_deref();
-            let obj2: Tagged_FixedArray = h2.op_deref();
-            page1 = MemoryChunk::FromHeapObject_FixedArray(obj1);
+            PersistentBase::<crate::include::v8_data::FixedArray>::SetWeak(&raw mut weak1.base);
+            PersistentBase::<crate::include::v8_data::FixedArray>::SetWeak(&raw mut weak2.base);
+            let obj1 = h1.internal_op_deref_const_a21ff();
+            let obj2 = h2.internal_op_deref_const_a21ff();
+            page1 = MemoryChunk::FromHeapObject::<FixedArray>(obj1);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(!BasePage::is_large(MemoryChunk::Metadata(page1))),
@@ -4781,9 +4826,10 @@ impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
                         AssertHelper::ctor_string_view(
                             t_3.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                                 __size_: 62,
+                                _of: std::marker::PhantomData,
                             },
                             636,
                             string::to_string_view({
@@ -4819,9 +4865,10 @@ impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
                         AssertHelper::ctor_string_view(
                             t_7.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                                 __size_: 62,
+                                _of: std::marker::PhantomData,
                             },
                             637,
                             string::to_string_view({
@@ -4839,7 +4886,7 @@ impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
                     }
                 }
             }
-            page2 = MemoryChunk::FromHeapObject_FixedArray(obj2);
+            page2 = MemoryChunk::FromHeapObject::<FixedArray>(obj2);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(!BasePage::is_large(MemoryChunk::Metadata(page2))),
@@ -4856,9 +4903,10 @@ impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
                         AssertHelper::ctor_string_view(
                             t_11.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                                 __size_: 62,
+                                _of: std::marker::PhantomData,
                             },
                             639,
                             string::to_string_view({
@@ -4894,9 +4942,10 @@ impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
                         AssertHelper::ctor_string_view(
                             t_15.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                                 __size_: 62,
+                                _of: std::marker::PhantomData,
                             },
                             640,
                             string::to_string_view({
@@ -4916,7 +4965,7 @@ impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                CmpHelperNE_MemoryChunk_ptr_MemoryChunk_ptr(
+                internal_CmpHelperNE_i8_ptr_i8_ptr_T_T_1477_3c793::<MemoryChunk>(
                     &raw mut gtest_ar,
                     c"page1".as_ptr(),
                     c"page2".as_ptr(),
@@ -4943,22 +4992,16 @@ impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
             }
             // Allocate one more object, small enough that it fits in either page1 or
             // page2. Keep a strong reference to this object.
-            let h3 = FactoryBase_Factory::NewFixedArray(
-                WithInternalIsolateMixin_091f::factory(this as *const WithInternalIsolateMixin_091f)
-                    as *mut FactoryBase_Factory,
-                16,
-                allocation_type::kYoung,
-                AllocationHint::new(),
-            );
-            PersistentBase_FixedArray::Reset_FixedArray(
+            let h3 = FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>::factory::<WithCppHeap<WithDefaultPlatformMixin<Test>>>(this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>) as *mut FactoryBase<Factory>, 16, allocation_type::kYoung, AllocationHint::new());
+            PersistentBase::<crate::include::v8_data::FixedArray>::v8_Reset_Isolate_ptr_T_465_379b9(
                 &raw mut strong.base,
                 WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
                 ),
                 &Utils::FixedArrayToLocal_Handle_FixedArray(h3),
             );
-            let obj3: Tagged_FixedArray = h3.op_deref();
-            let page3 = MemoryChunk::FromHeapObject_FixedArray(obj3);
+            let obj3 = h3.internal_op_deref_const_a21ff();
+            let page3 = MemoryChunk::FromHeapObject::<FixedArray>(obj3);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(page3 == page1 || page3 == page2),
@@ -4975,9 +5018,10 @@ impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
                         AssertHelper::ctor_string_view(
                             t_22.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                                 __size_: 62,
+                                _of: std::marker::PhantomData,
                             },
                             649,
                             string::to_string_view({
@@ -5006,7 +5050,7 @@ impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
                         &obj1
                             .base
                             .address()
-                            .wrapping_add(HeapObject::Size(&raw const (*obj1.op_arrow()).base.base.base) as usize),
+                            .wrapping_add(HeapObject::Size(obj1.op_arrow() as *const HeapObject) as usize),
                     );
                     let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5037,7 +5081,7 @@ impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
                         &obj2
                             .base
                             .address()
-                            .wrapping_add(HeapObject::Size(&raw const (*obj2.op_arrow()).base.base.base) as usize),
+                            .wrapping_add(HeapObject::Size(obj2.op_arrow() as *const HeapObject) as usize),
                     );
                     let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
                     if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5071,10 +5115,7 @@ impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
                     &raw mut gtest_ar,
                     c"obj1.address() + obj1->Size()".as_ptr(),
                     c"outside_ptr1".as_ptr(),
-                    &obj1
-                        .base
-                        .address()
-                        .wrapping_add(HeapObject::Size(&raw const (*obj1.op_arrow()).base.base.base) as usize),
+                    &obj1.base.address().wrapping_add(HeapObject::Size(obj1.op_arrow() as *const HeapObject) as usize),
                     &raw const outside_ptr1,
                 );
                 let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -5101,10 +5142,7 @@ impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
                     &raw mut gtest_ar,
                     c"obj2.address() + obj2->Size()".as_ptr(),
                     c"outside_ptr2".as_ptr(),
-                    &obj2
-                        .base
-                        .address()
-                        .wrapping_add(HeapObject::Size(&raw const (*obj2.op_arrow()).base.base.base) as usize),
+                    &obj2.base.address().wrapping_add(HeapObject::Size(obj2.op_arrow() as *const HeapObject) as usize),
                     &raw const outside_ptr2,
                 );
                 let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
@@ -5135,7 +5173,7 @@ impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
                         &obj3
                             .base
                             .address()
-                            .wrapping_add(HeapObject::Size(&raw const (*obj3.op_arrow()).base.base.base) as usize),
+                            .wrapping_add(HeapObject::Size(obj3.op_arrow() as *const HeapObject) as usize),
                         &raw const outside_ptr1,
                     );
                     let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
@@ -5166,7 +5204,7 @@ impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
                         &obj3
                             .base
                             .address()
-                            .wrapping_add(HeapObject::Size(&raw const (*obj3.op_arrow()).base.base.base) as usize),
+                            .wrapping_add(HeapObject::Size(obj3.op_arrow() as *const HeapObject) as usize),
                         &raw const outside_ptr2,
                     );
                     let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
@@ -5199,8 +5237,10 @@ impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
                     c"obj1.address()".as_ptr(),
                     c"ResolveInnerPointer(inner_ptr1)".as_ptr(),
                     &obj1.base.address(),
-                    &InnerPointerResolutionHeapTest::ResolveInnerPointer(
-                        this as *mut InnerPointerResolutionHeapTest,
+                    &WithInnerPointerResolutionMixin::<WithContextMixin<TestWithHeapInternals>>::ResolveInnerPointer::<
+                        WithCppHeap<WithDefaultPlatformMixin<Test>>,
+                    >(
+                        this as *mut WithInnerPointerResolutionMixin<WithContextMixin<TestWithHeapInternals>>,
                         inner_ptr1,
                     ),
                 );
@@ -5229,8 +5269,10 @@ impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
                     c"obj2.address()".as_ptr(),
                     c"ResolveInnerPointer(inner_ptr2)".as_ptr(),
                     &obj2.base.address(),
-                    &InnerPointerResolutionHeapTest::ResolveInnerPointer(
-                        this as *mut InnerPointerResolutionHeapTest,
+                    &WithInnerPointerResolutionMixin::<WithContextMixin<TestWithHeapInternals>>::ResolveInnerPointer::<
+                        WithCppHeap<WithDefaultPlatformMixin<Test>>,
+                    >(
+                        this as *mut WithInnerPointerResolutionMixin<WithContextMixin<TestWithHeapInternals>>,
                         inner_ptr2,
                     ),
                 );
@@ -5259,8 +5301,10 @@ impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
                     c"obj3.address()".as_ptr(),
                     c"ResolveInnerPointer(inner_ptr3)".as_ptr(),
                     &obj3.base.address(),
-                    &InnerPointerResolutionHeapTest::ResolveInnerPointer(
-                        this as *mut InnerPointerResolutionHeapTest,
+                    &WithInnerPointerResolutionMixin::<WithContextMixin<TestWithHeapInternals>>::ResolveInnerPointer::<
+                        WithCppHeap<WithDefaultPlatformMixin<Test>>,
+                    >(
+                        this as *mut WithInnerPointerResolutionMixin<WithContextMixin<TestWithHeapInternals>>,
                         inner_ptr3,
                     ),
                 );
@@ -5289,8 +5333,10 @@ impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
                     c"kNullAddress".as_ptr(),
                     c"ResolveInnerPointer(outside_ptr1)".as_ptr(),
                     kNullAddress_.p(),
-                    &InnerPointerResolutionHeapTest::ResolveInnerPointer(
-                        this as *mut InnerPointerResolutionHeapTest,
+                    &WithInnerPointerResolutionMixin::<WithContextMixin<TestWithHeapInternals>>::ResolveInnerPointer::<
+                        WithCppHeap<WithDefaultPlatformMixin<Test>>,
+                    >(
+                        this as *mut WithInnerPointerResolutionMixin<WithContextMixin<TestWithHeapInternals>>,
                         outside_ptr1,
                     ),
                 );
@@ -5319,8 +5365,10 @@ impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
                     c"kNullAddress".as_ptr(),
                     c"ResolveInnerPointer(outside_ptr2)".as_ptr(),
                     kNullAddress_.p(),
-                    &InnerPointerResolutionHeapTest::ResolveInnerPointer(
-                        this as *mut InnerPointerResolutionHeapTest,
+                    &WithInnerPointerResolutionMixin::<WithContextMixin<TestWithHeapInternals>>::ResolveInnerPointer::<
+                        WithCppHeap<WithDefaultPlatformMixin<Test>>,
+                    >(
+                        this as *mut WithInnerPointerResolutionMixin<WithContextMixin<TestWithHeapInternals>>,
                         outside_ptr2,
                     ),
                 );
@@ -5367,8 +5415,8 @@ impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
                 );
             }
             let marking_state = Heap::marking_state(TestWithHeapInternals::heap(this as *const TestWithHeapInternals));
-            MarkingStateBase_MarkingState_0::TryMarkAndAccountLiveBytes(
-                marking_state as *mut MarkingStateBase_MarkingState_0,
+            MarkingStateBase::<MarkingState, 0>::TryMarkAndAccountLiveBytes(
+                marking_state as *mut MarkingStateBase<MarkingState, 0>,
                 obj3.base,
             );
         }
@@ -5391,9 +5439,10 @@ impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
                     AssertHelper::ctor_string_view(
                         t_59.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                             __size_: 62,
+                            _of: std::marker::PhantomData,
                         },
                         704,
                         string::to_string_view({
@@ -5427,9 +5476,10 @@ impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
                     AssertHelper::ctor_string_view(
                         t_63.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                             __size_: 62,
+                            _of: std::marker::PhantomData,
                         },
                         705,
                         string::to_string_view({
@@ -5463,9 +5513,10 @@ impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
                     AssertHelper::ctor_string_view(
                         t_67.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                             __size_: 62,
+                            _of: std::marker::PhantomData,
                         },
                         706,
                         string::to_string_view({
@@ -5485,7 +5536,7 @@ impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_MemoryChunk_ptr_db7e(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_e4c5b::<MemoryChunk, MemoryChunk>(
                 &raw mut gtest_ar,
                 c"page1".as_ptr(),
                 c"allocator->LookupChunkContainingAddress(inner_ptr1)".as_ptr(),
@@ -5512,7 +5563,7 @@ impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_MemoryChunk_ptr_db7e(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_e4c5b::<MemoryChunk, MemoryChunk>(
                 &raw mut gtest_ar,
                 c"page2".as_ptr(),
                 c"allocator->LookupChunkContainingAddress(inner_ptr2)".as_ptr(),
@@ -5615,9 +5666,10 @@ impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
                     AssertHelper::ctor_string_view(
                         t_83.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                             __size_: 62,
+                            _of: std::marker::PhantomData,
                         },
                         714,
                         string::to_string_view({
@@ -5653,9 +5705,10 @@ impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
                     AssertHelper::ctor_string_view(
                         t_87.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                             __size_: 62,
+                            _of: std::marker::PhantomData,
                         },
                         715,
                         string::to_string_view({
@@ -5680,9 +5733,10 @@ impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
                 c"kNullAddress".as_ptr(),
                 c"ResolveInnerPointer(inner_ptr1)".as_ptr(),
                 kNullAddress_.p(),
-                &InnerPointerResolutionHeapTest::ResolveInnerPointer(
-                    this as *mut InnerPointerResolutionHeapTest,
-                    inner_ptr1,
+                &WithInnerPointerResolutionMixin::<WithContextMixin<TestWithHeapInternals>>::ResolveInnerPointer::<
+                    WithCppHeap<WithDefaultPlatformMixin<Test>>,
+                >(
+                    this as *mut WithInnerPointerResolutionMixin<WithContextMixin<TestWithHeapInternals>>, inner_ptr1
                 ),
             );
             let _gtest_ar_17 = rt::guard(&raw mut gtest_ar);
@@ -5710,9 +5764,10 @@ impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
                 c"kNullAddress".as_ptr(),
                 c"ResolveInnerPointer(inner_ptr2)".as_ptr(),
                 kNullAddress_.p(),
-                &InnerPointerResolutionHeapTest::ResolveInnerPointer(
-                    this as *mut InnerPointerResolutionHeapTest,
-                    inner_ptr2,
+                &WithInnerPointerResolutionMixin::<WithContextMixin<TestWithHeapInternals>>::ResolveInnerPointer::<
+                    WithCppHeap<WithDefaultPlatformMixin<Test>>,
+                >(
+                    this as *mut WithInnerPointerResolutionMixin<WithContextMixin<TestWithHeapInternals>>, inner_ptr2
                 ),
             );
             let _gtest_ar_18 = rt::guard(&raw mut gtest_ar);
@@ -5740,9 +5795,10 @@ impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
                 c"kNullAddress".as_ptr(),
                 c"ResolveInnerPointer(inner_ptr3)".as_ptr(),
                 kNullAddress_.p(),
-                &InnerPointerResolutionHeapTest::ResolveInnerPointer(
-                    this as *mut InnerPointerResolutionHeapTest,
-                    inner_ptr3,
+                &WithInnerPointerResolutionMixin::<WithContextMixin<TestWithHeapInternals>>::ResolveInnerPointer::<
+                    WithCppHeap<WithDefaultPlatformMixin<Test>>,
+                >(
+                    this as *mut WithInnerPointerResolutionMixin<WithContextMixin<TestWithHeapInternals>>, inner_ptr3
                 ),
             );
             let _gtest_ar_19 = rt::guard(&raw mut gtest_ar);
@@ -5770,9 +5826,10 @@ impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
                 c"kNullAddress".as_ptr(),
                 c"ResolveInnerPointer(outside_ptr1)".as_ptr(),
                 kNullAddress_.p(),
-                &InnerPointerResolutionHeapTest::ResolveInnerPointer(
-                    this as *mut InnerPointerResolutionHeapTest,
-                    outside_ptr1,
+                &WithInnerPointerResolutionMixin::<WithContextMixin<TestWithHeapInternals>>::ResolveInnerPointer::<
+                    WithCppHeap<WithDefaultPlatformMixin<Test>>,
+                >(
+                    this as *mut WithInnerPointerResolutionMixin<WithContextMixin<TestWithHeapInternals>>, outside_ptr1
                 ),
             );
             let _gtest_ar_20 = rt::guard(&raw mut gtest_ar);
@@ -5800,9 +5857,10 @@ impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
                 c"kNullAddress".as_ptr(),
                 c"ResolveInnerPointer(outside_ptr2)".as_ptr(),
                 kNullAddress_.p(),
-                &InnerPointerResolutionHeapTest::ResolveInnerPointer(
-                    this as *mut InnerPointerResolutionHeapTest,
-                    outside_ptr2,
+                &WithInnerPointerResolutionMixin::<WithContextMixin<TestWithHeapInternals>>::ResolveInnerPointer::<
+                    WithCppHeap<WithDefaultPlatformMixin<Test>>,
+                >(
+                    this as *mut WithInnerPointerResolutionMixin<WithContextMixin<TestWithHeapInternals>>, outside_ptr2
                 ),
             );
             let _gtest_ar_21 = rt::guard(&raw mut gtest_ar);
@@ -5887,7 +5945,7 @@ impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_MemoryChunk_ptr_db7e(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_e4c5b::<MemoryChunk, MemoryChunk>(
                 &raw mut gtest_ar,
                 c"page1".as_ptr(),
                 c"allocator->LookupChunkContainingAddress(inner_ptr1)".as_ptr(),
@@ -5914,7 +5972,7 @@ impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_MemoryChunk_ptr_db7e(
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_e4c5b::<MemoryChunk, MemoryChunk>(
                 &raw mut gtest_ar,
                 c"page2".as_ptr(),
                 c"allocator->LookupChunkContainingAddress(inner_ptr2)".as_ptr(),
@@ -5957,9 +6015,10 @@ impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
                     AssertHelper::ctor_string_view(
                         t_118.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                             __size_: 62,
+                            _of: std::marker::PhantomData,
                         },
                         735,
                         string::to_string_view({
@@ -5995,9 +6054,10 @@ impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
                     AssertHelper::ctor_string_view(
                         t_122.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                             __size_: 62,
+                            _of: std::marker::PhantomData,
                         },
                         736,
                         string::to_string_view({
@@ -6022,9 +6082,10 @@ impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
                 c"kNullAddress".as_ptr(),
                 c"ResolveInnerPointer(inner_ptr1)".as_ptr(),
                 kNullAddress_.p(),
-                &InnerPointerResolutionHeapTest::ResolveInnerPointer(
-                    this as *mut InnerPointerResolutionHeapTest,
-                    inner_ptr1,
+                &WithInnerPointerResolutionMixin::<WithContextMixin<TestWithHeapInternals>>::ResolveInnerPointer::<
+                    WithCppHeap<WithDefaultPlatformMixin<Test>>,
+                >(
+                    this as *mut WithInnerPointerResolutionMixin<WithContextMixin<TestWithHeapInternals>>, inner_ptr1
                 ),
             );
             let _gtest_ar_26 = rt::guard(&raw mut gtest_ar);
@@ -6052,9 +6113,10 @@ impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
                 c"kNullAddress".as_ptr(),
                 c"ResolveInnerPointer(inner_ptr2)".as_ptr(),
                 kNullAddress_.p(),
-                &InnerPointerResolutionHeapTest::ResolveInnerPointer(
-                    this as *mut InnerPointerResolutionHeapTest,
-                    inner_ptr2,
+                &WithInnerPointerResolutionMixin::<WithContextMixin<TestWithHeapInternals>>::ResolveInnerPointer::<
+                    WithCppHeap<WithDefaultPlatformMixin<Test>>,
+                >(
+                    this as *mut WithInnerPointerResolutionMixin<WithContextMixin<TestWithHeapInternals>>, inner_ptr2
                 ),
             );
             let _gtest_ar_27 = rt::guard(&raw mut gtest_ar);
@@ -6082,9 +6144,10 @@ impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
                 c"kNullAddress".as_ptr(),
                 c"ResolveInnerPointer(inner_ptr3)".as_ptr(),
                 kNullAddress_.p(),
-                &InnerPointerResolutionHeapTest::ResolveInnerPointer(
-                    this as *mut InnerPointerResolutionHeapTest,
-                    inner_ptr3,
+                &WithInnerPointerResolutionMixin::<WithContextMixin<TestWithHeapInternals>>::ResolveInnerPointer::<
+                    WithCppHeap<WithDefaultPlatformMixin<Test>>,
+                >(
+                    this as *mut WithInnerPointerResolutionMixin<WithContextMixin<TestWithHeapInternals>>, inner_ptr3
                 ),
             );
             let _gtest_ar_28 = rt::guard(&raw mut gtest_ar);
@@ -6112,9 +6175,10 @@ impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
                 c"kNullAddress".as_ptr(),
                 c"ResolveInnerPointer(outside_ptr1)".as_ptr(),
                 kNullAddress_.p(),
-                &InnerPointerResolutionHeapTest::ResolveInnerPointer(
-                    this as *mut InnerPointerResolutionHeapTest,
-                    outside_ptr1,
+                &WithInnerPointerResolutionMixin::<WithContextMixin<TestWithHeapInternals>>::ResolveInnerPointer::<
+                    WithCppHeap<WithDefaultPlatformMixin<Test>>,
+                >(
+                    this as *mut WithInnerPointerResolutionMixin<WithContextMixin<TestWithHeapInternals>>, outside_ptr1
                 ),
             );
             let _gtest_ar_29 = rt::guard(&raw mut gtest_ar);
@@ -6142,9 +6206,10 @@ impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
                 c"kNullAddress".as_ptr(),
                 c"ResolveInnerPointer(outside_ptr2)".as_ptr(),
                 kNullAddress_.p(),
-                &InnerPointerResolutionHeapTest::ResolveInnerPointer(
-                    this as *mut InnerPointerResolutionHeapTest,
-                    outside_ptr2,
+                &WithInnerPointerResolutionMixin::<WithContextMixin<TestWithHeapInternals>>::ResolveInnerPointer::<
+                    WithCppHeap<WithDefaultPlatformMixin<Test>>,
+                >(
+                    this as *mut WithInnerPointerResolutionMixin<WithContextMixin<TestWithHeapInternals>>, outside_ptr2
                 ),
             );
             let _gtest_ar_30 = rt::guard(&raw mut gtest_ar);
@@ -6177,7 +6242,7 @@ pub unsafe fn start_InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a13c);
-        string::ctor_0(t_1.p(), c"InnerPointerResolutionHeapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"InnerPointerResolutionHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UnusedRegularYoungPages".as_ptr(),
@@ -6190,7 +6255,7 @@ pub unsafe fn start_InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6199,16 +6264,20 @@ pub unsafe fn start_InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test_
                 t_2.live()
             },
             GetTypeId_InnerPointerResolutionHeapTest(),
-            SuiteApiResolver_InnerPointerResolutionHeapTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver_InnerPointerResolutionHeapTest::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                 602,
             ),
-            SuiteApiResolver_InnerPointerResolutionHeapTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver_InnerPointerResolutionHeapTest::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                 602,
             ),
             unique_ptr_a13c::release({
-                *t_4.p() = make_unique_63c2();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test>,
+                >(TestFactoryImpl::<
+                    InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test,
+                >::internal_new_69a7d());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6218,14 +6287,16 @@ pub unsafe fn start_InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test_
 impl InnerPointerResolutionHeapTest_UnusedRegularYoungPages_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        InnerPointerResolutionHeapTest::dtor(this as *mut InnerPointerResolutionHeapTest);
+        WithInnerPointerResolutionMixin::<WithContextMixin<TestWithHeapInternals>>::local_dtor_5a508(
+            this as *mut WithInnerPointerResolutionMixin<WithContextMixin<TestWithHeapInternals>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InnerPointerResolutionHeapTest_UnusedLargeYoungPage_Test {
-    pub base: InnerPointerResolutionHeapTest,
+    pub base: WithInnerPointerResolutionMixin<WithContextMixin<TestWithHeapInternals>>,
 }
 
 #[repr(C)]
@@ -6262,7 +6333,9 @@ pub static InnerPointerResolutionHeapTest_UnusedLargeYoungPage_Test_VTABLE: rt::
 impl InnerPointerResolutionHeapTest_UnusedLargeYoungPage_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        InnerPointerResolutionHeapTest::ctor(this as *mut InnerPointerResolutionHeapTest);
+        WithInnerPointerResolutionMixin::<WithContextMixin<TestWithHeapInternals>>::local_ctor_e41d4(
+            this as *mut WithInnerPointerResolutionMixin<WithContextMixin<TestWithHeapInternals>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const InnerPointerResolutionHeapTest_UnusedLargeYoungPage_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -6274,7 +6347,14 @@ impl InnerPointerResolutionHeapTest_UnusedLargeYoungPage_Test {
         rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
             manual_gc_scope,
-            WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
+            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>::isolate::<
+                WithCppHeap<WithDefaultPlatformMixin<Test>>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<
+                    WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
+                >,
+            ),
         );
         let _manual_gc_scope = rt::guard(manual_gc_scope);
         rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
@@ -6283,35 +6363,33 @@ impl InnerPointerResolutionHeapTest_UnusedLargeYoungPage_Test {
             TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
         );
         let _no_stack_scanning = rt::guard(no_stack_scanning);
-        let mut weak = Global_FixedArray::new();
+        let mut weak = Global::<crate::include::v8_data::FixedArray>::new();
         let _weak = rt::guard(&raw mut weak);
         let inner_ptr: usize;
         {
-            let _scope = rt::scoped(HandleScope::new(WithInternalIsolateMixin_091f::isolate(
-                this as *const WithInternalIsolateMixin_091f,
+            let _scope = rt::scoped(HandleScope::new(WithInternalIsolateMixin::<
+                WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
+            >::isolate::<WithCppHeap<WithDefaultPlatformMixin<Test>>, 0>(
+                this as *const WithInternalIsolateMixin<
+                    WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>,
+                >,
             )));
             // Allocate a large object in the young generation.
             let length: i32 = (1i32 << kPageSizeBits).max(2i32.wrapping_mul(Heap::MaxRegularHeapObjectSize(
                 TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
                 allocation_type::kYoung,
             ))) / kTaggedSize;
-            let h = FactoryBase_Factory::NewFixedArray(
-                WithInternalIsolateMixin_091f::factory(this as *const WithInternalIsolateMixin_091f)
-                    as *mut FactoryBase_Factory,
-                length as u32,
-                allocation_type::kYoung,
-                AllocationHint::new(),
-            );
-            PersistentBase_FixedArray::Reset_FixedArray(
+            let h = FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>::factory::<WithCppHeap<WithDefaultPlatformMixin<Test>>>(this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_WithCppHeap_TestWithPlatform>>) as *mut FactoryBase<Factory>, length as u32, allocation_type::kYoung, AllocationHint::new());
+            PersistentBase::<crate::include::v8_data::FixedArray>::v8_Reset_Isolate_ptr_T_465_379b9(
                 &raw mut weak.base,
                 WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
                 ),
                 &Utils::FixedArrayToLocal_Handle_FixedArray(h),
             );
-            PersistentBase_FixedArray::SetWeak(&raw mut weak.base);
-            let obj: Tagged_FixedArray = h.op_deref();
-            let page = MemoryChunk::FromHeapObject_FixedArray(obj);
+            PersistentBase::<crate::include::v8_data::FixedArray>::SetWeak(&raw mut weak.base);
+            let obj = h.internal_op_deref_const_a21ff();
+            let page = MemoryChunk::FromHeapObject::<FixedArray>(obj);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(BasePage::is_large(MemoryChunk::Metadata(page))),
@@ -6328,9 +6406,10 @@ impl InnerPointerResolutionHeapTest_UnusedLargeYoungPage_Test {
                         AssertHelper::ctor_string_view(
                             t_3.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                                 __size_: 62,
+                                _of: std::marker::PhantomData,
                             },
                             770,
                             string::to_string_view({
@@ -6396,9 +6475,10 @@ impl InnerPointerResolutionHeapTest_UnusedLargeYoungPage_Test {
                         AssertHelper::ctor_string_view(
                             t_10.p(),
                             TestPartResult::kNonFatalFailure,
-                            string_view {
+                            basic_string_view::<i8, char_traits_i8> {
                                 __data_: c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                                 __size_: 62,
+                                _of: std::marker::PhantomData,
                             },
                             773,
                             string::to_string_view({
@@ -6425,9 +6505,10 @@ impl InnerPointerResolutionHeapTest_UnusedLargeYoungPage_Test {
                     c"obj.address()".as_ptr(),
                     c"ResolveInnerPointer(inner_ptr)".as_ptr(),
                     &obj.base.address(),
-                    &InnerPointerResolutionHeapTest::ResolveInnerPointer(
-                        this as *mut InnerPointerResolutionHeapTest,
-                        inner_ptr,
+                    &WithInnerPointerResolutionMixin::<WithContextMixin<TestWithHeapInternals>>::ResolveInnerPointer::<
+                        WithCppHeap<WithDefaultPlatformMixin<Test>>,
+                    >(
+                        this as *mut WithInnerPointerResolutionMixin<WithContextMixin<TestWithHeapInternals>>, inner_ptr
                     ),
                 );
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -6467,9 +6548,10 @@ impl InnerPointerResolutionHeapTest_UnusedLargeYoungPage_Test {
                     AssertHelper::ctor_string_view(
                         t_17.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                             __size_: 62,
+                            _of: std::marker::PhantomData,
                         },
                         784,
                         string::to_string_view({
@@ -6494,9 +6576,10 @@ impl InnerPointerResolutionHeapTest_UnusedLargeYoungPage_Test {
                 c"kNullAddress".as_ptr(),
                 c"ResolveInnerPointer(inner_ptr)".as_ptr(),
                 kNullAddress_.p(),
-                &InnerPointerResolutionHeapTest::ResolveInnerPointer(
-                    this as *mut InnerPointerResolutionHeapTest,
-                    inner_ptr,
+                &WithInnerPointerResolutionMixin::<WithContextMixin<TestWithHeapInternals>>::ResolveInnerPointer::<
+                    WithCppHeap<WithDefaultPlatformMixin<Test>>,
+                >(
+                    this as *mut WithInnerPointerResolutionMixin<WithContextMixin<TestWithHeapInternals>>, inner_ptr
                 ),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -6529,7 +6612,7 @@ pub unsafe fn start_InnerPointerResolutionHeapTest_UnusedLargeYoungPage_Test_tes
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d192);
-        string::ctor_0(t_1.p(), c"InnerPointerResolutionHeapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"InnerPointerResolutionHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UnusedLargeYoungPage".as_ptr(),
@@ -6542,7 +6625,7 @@ pub unsafe fn start_InnerPointerResolutionHeapTest_UnusedLargeYoungPage_Test_tes
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6551,16 +6634,18 @@ pub unsafe fn start_InnerPointerResolutionHeapTest_UnusedLargeYoungPage_Test_tes
                 t_2.live()
             },
             GetTypeId_InnerPointerResolutionHeapTest(),
-            SuiteApiResolver_InnerPointerResolutionHeapTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver_InnerPointerResolutionHeapTest::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                 748,
             ),
-            SuiteApiResolver_InnerPointerResolutionHeapTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver_InnerPointerResolutionHeapTest::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                 748,
             ),
             unique_ptr_d192::release({
-                *t_4.p() = make_unique_3ca3();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<InnerPointerResolutionHeapTest_UnusedLargeYoungPage_Test>>(
+                    TestFactoryImpl::<InnerPointerResolutionHeapTest_UnusedLargeYoungPage_Test>::internal_new_b6f42(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6570,14 +6655,16 @@ pub unsafe fn start_InnerPointerResolutionHeapTest_UnusedLargeYoungPage_Test_tes
 impl InnerPointerResolutionHeapTest_UnusedLargeYoungPage_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        InnerPointerResolutionHeapTest::dtor(this as *mut InnerPointerResolutionHeapTest);
+        WithInnerPointerResolutionMixin::<WithContextMixin<TestWithHeapInternals>>::local_dtor_5a508(
+            this as *mut WithInnerPointerResolutionMixin<WithContextMixin<TestWithHeapInternals>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InnerPointerResolutionHeapTest_LargePageAfterEnd_Test {
-    pub base: InnerPointerResolutionHeapTest,
+    pub base: WithInnerPointerResolutionMixin<WithContextMixin<TestWithHeapInternals>>,
 }
 
 #[repr(C)]
@@ -6614,7 +6701,9 @@ pub static InnerPointerResolutionHeapTest_LargePageAfterEnd_Test_VTABLE: rt::Con
 impl InnerPointerResolutionHeapTest_LargePageAfterEnd_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        InnerPointerResolutionHeapTest::ctor(this as *mut InnerPointerResolutionHeapTest);
+        WithInnerPointerResolutionMixin::<WithContextMixin<TestWithHeapInternals>>::local_ctor_e41d4(
+            this as *mut WithInnerPointerResolutionMixin<WithContextMixin<TestWithHeapInternals>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const InnerPointerResolutionHeapTest_LargePageAfterEnd_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -6625,7 +6714,7 @@ impl InnerPointerResolutionHeapTest_LargePageAfterEnd_Test {
         let lo_space = Heap::lo_space(TestWithHeapInternals::heap(this as *const TestWithHeapInternals));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperNE_mutrtcvoid_6cff(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_b6d79::<OldLargeObjectSpace>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"lo_space".as_ptr(),
@@ -6660,7 +6749,7 @@ impl InnerPointerResolutionHeapTest_LargePageAfterEnd_Test {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            internal_CmpHelperNE_mutrtcvoid_LargePage_ptr_i8_ptr_i8_ptr_mutrtcvoid_ref_LargePage_ptr_ref__8af5b(
+            internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_b6d79::<LargePage>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"page".as_ptr(),
@@ -6703,9 +6792,10 @@ impl InnerPointerResolutionHeapTest_LargePageAfterEnd_Test {
                     AssertHelper::ctor_string_view(
                         t_9.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                             __size_: 62,
+                            _of: std::marker::PhantomData,
                         },
                         804,
                         string::to_string_view({
@@ -6724,7 +6814,7 @@ impl InnerPointerResolutionHeapTest_LargePageAfterEnd_Test {
             }
         }
         // Inner pointer resolution after the end of the pare area should work.
-        let inner_ptr: usize = BasePage::area_end(page as *const BasePage).wrapping_add(kTaggedSize as usize);
+        let inner_ptr = BasePage::area_end(page as *const BasePage).wrapping_add(kTaggedSize as usize);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(NormalPage::IsAlignedToPageSize(inner_ptr)),
@@ -6741,9 +6831,10 @@ impl InnerPointerResolutionHeapTest_LargePageAfterEnd_Test {
                     AssertHelper::ctor_string_view(
                         t_13.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                             __size_: 62,
+                            _of: std::marker::PhantomData,
                         },
                         808,
                         string::to_string_view({
@@ -6768,9 +6859,10 @@ impl InnerPointerResolutionHeapTest_LargePageAfterEnd_Test {
                 c"kNullAddress".as_ptr(),
                 c"ResolveInnerPointer(inner_ptr)".as_ptr(),
                 kNullAddress_.p(),
-                &InnerPointerResolutionHeapTest::ResolveInnerPointer(
-                    this as *mut InnerPointerResolutionHeapTest,
-                    inner_ptr,
+                &WithInnerPointerResolutionMixin::<WithContextMixin<TestWithHeapInternals>>::ResolveInnerPointer::<
+                    WithCppHeap<WithDefaultPlatformMixin<Test>>,
+                >(
+                    this as *mut WithInnerPointerResolutionMixin<WithContextMixin<TestWithHeapInternals>>, inner_ptr
                 ),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -6805,7 +6897,7 @@ pub unsafe fn start_InnerPointerResolutionHeapTest_LargePageAfterEnd_Test_test_i
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_600f);
-        string::ctor_0(t_1.p(), c"InnerPointerResolutionHeapTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"InnerPointerResolutionHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LargePageAfterEnd".as_ptr(),
@@ -6818,7 +6910,7 @@ pub unsafe fn start_InnerPointerResolutionHeapTest_LargePageAfterEnd_Test_test_i
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -6827,16 +6919,18 @@ pub unsafe fn start_InnerPointerResolutionHeapTest_LargePageAfterEnd_Test_test_i
                 t_2.live()
             },
             GetTypeId_InnerPointerResolutionHeapTest(),
-            SuiteApiResolver_InnerPointerResolutionHeapTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver_InnerPointerResolutionHeapTest::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                 791,
             ),
-            SuiteApiResolver_InnerPointerResolutionHeapTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver_InnerPointerResolutionHeapTest::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
                 791,
             ),
             unique_ptr_600f::release({
-                *t_4.p() = make_unique_c159();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<InnerPointerResolutionHeapTest_LargePageAfterEnd_Test>>(
+                    TestFactoryImpl::<InnerPointerResolutionHeapTest_LargePageAfterEnd_Test>::internal_new_946fc(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -6846,6 +6940,8 @@ pub unsafe fn start_InnerPointerResolutionHeapTest_LargePageAfterEnd_Test_test_i
 impl InnerPointerResolutionHeapTest_LargePageAfterEnd_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        InnerPointerResolutionHeapTest::dtor(this as *mut InnerPointerResolutionHeapTest);
+        WithInnerPointerResolutionMixin::<WithContextMixin<TestWithHeapInternals>>::local_dtor_5a508(
+            this as *mut WithInnerPointerResolutionMixin<WithContextMixin<TestWithHeapInternals>>,
+        );
     }
 }

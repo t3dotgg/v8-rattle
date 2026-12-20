@@ -29,10 +29,11 @@
 //
 // From third_party/googletest/src/googletest/include/gtest/gtest-message.h
 
+use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, op_shl_char_traits_i8_u8, ostream};
 use crate::lib::__filesystem::path::{op_shl_i8_char_traits_i8, path};
-use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, op_shl_char_traits_i8_u8, ostream};
 use crate::src::codegen::machine_type::{MachineRepresentation, op_shl_MachineRepresentation};
 use crate::src::common::globals::BranchHint;
+use crate::src::common::simd128::Simd128;
 use crate::src::compiler::common_operator::op_shl_BranchHint;
 use crate::src::compiler::feedback_source::{FeedbackSource, op_shl};
 use crate::src::compiler::globals::{CheckForMinusZeroMode, op_shl_CheckForMinusZeroMode};
@@ -42,11 +43,14 @@ use crate::src::compiler::simplified_operator::{
     CheckTaggedInputMode, NumberOperationHint, op_shl_CheckTaggedInputMode, op_shl_NumberOperationHint,
 };
 use crate::src::compiler::turbofan_types::Type;
-use crate::src::handles::handles::{Handle_HeapObject, op_shl_HeapObject};
+use crate::src::handles::handles::{Handle, op_shl_HeapObject};
 use crate::src::interpreter::bytecode_operands::{OperandScale, op_shl_OperandScale_ref};
 use crate::src::interpreter::bytecodes::Bytecode;
+use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::instance_type::InstanceType;
 use crate::src::objects::objects::op_shl_InstanceType;
+use crate::src::utils::boxed_float::Float32;
+use crate::src::utils::ostreams::PrintIteratorRange;
 use crate::src::wasm::value_type::CanonicalTypeIndex;
 use crate::src::wasm::wasm_opcodes::WasmOpcode;
 use crate::test_::unittests::compiler::machine_operator_reducer_unittest::ComparisonBinaryOperator;
@@ -54,10 +58,7 @@ use crate::test_::unittests::compiler::machine_operator_unittest::{
     OptionalOperatorEntry, PureOperator, op_shl_OptionalOperatorEntry_ref,
 };
 use crate::test_::unittests::copies::lib::__ostream::basic_ostream::op_shl_char_traits_i8;
-use crate::test_::unittests::copies::src::utils::ostreams::{
-    PrintIteratorRange_Float32_ptr, PrintIteratorRange_Simd128_ptr, PrintIteratorRange_i32_ptr, op_shl_Float32_ptr,
-    op_shl_Simd128_ptr, op_shl_i32_ptr,
-};
+use crate::test_::unittests::copies::src::utils::ostreams::{op_shl_Float32_ptr, op_shl_Simd128_ptr, op_shl_i32_ptr};
 use crate::test_::unittests::wasm::function_body_decoder_unittest::PrintOpcodes;
 use crate::test_::unittests::wasm::type_canonicalization_fuzztest::PrintRecgroupsWithSameId;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
@@ -66,305 +67,6 @@ impl Message {
     // Streams a non-pointer value to this object. If building a version of
     // GoogleTest with ABSL, this overload is only enabled if the value does not
     // have an AbslStringify definition.
-    #[inline]
-    pub unsafe fn testing_op_shl_i8_array_i8_array_ref_132_74429(this: *mut Self, val: *const [i8; 26]) -> *mut Self {
-        // Some libraries overload << for STL containers.  These
-        // overloads are defined in the global namespace instead of ::std.
-        //
-        // C++'s symbol lookup rule (i.e. Koenig lookup) says that these
-        // overloads are visible in either the std namespace or the global
-        // namespace, but not other namespaces, including the testing
-        // namespace which Google Test's Message class is in.
-        //
-        // To allow STL containers (and other types that has a << operator
-        // defined in the global namespace) to be used in Google Test
-        // assertions, testing::Message must access the custom << operator
-        // from the global namespace.  With this using declaration,
-        // overloads of << defined in the global namespace and those
-        // visible via Koenig lookup are both exposed in this function.
-        op_shl_char_traits_i8_i8_ptr(
-            ((*this).ss_.op_deref_stringstream_ptr_0() as *mut u8).add(16) as *mut ostream,
-            val as *const i8,
-        );
-        this
-    }
-
-    #[inline]
-    pub unsafe fn testing_op_shl_i8_array_i8_array_ref_132_84e4d(this: *mut Self, val: *const [i8; 34]) -> *mut Self {
-        // Some libraries overload << for STL containers.  These
-        // overloads are defined in the global namespace instead of ::std.
-        //
-        // C++'s symbol lookup rule (i.e. Koenig lookup) says that these
-        // overloads are visible in either the std namespace or the global
-        // namespace, but not other namespaces, including the testing
-        // namespace which Google Test's Message class is in.
-        //
-        // To allow STL containers (and other types that has a << operator
-        // defined in the global namespace) to be used in Google Test
-        // assertions, testing::Message must access the custom << operator
-        // from the global namespace.  With this using declaration,
-        // overloads of << defined in the global namespace and those
-        // visible via Koenig lookup are both exposed in this function.
-        op_shl_char_traits_i8_i8_ptr(
-            ((*this).ss_.op_deref_stringstream_ptr_0() as *mut u8).add(16) as *mut ostream,
-            val as *const i8,
-        );
-        this
-    }
-
-    #[inline]
-    pub unsafe fn testing_op_shl_i8_array_i8_array_ref_132_0febe(this: *mut Self, val: *const [i8; 36]) -> *mut Self {
-        // Some libraries overload << for STL containers.  These
-        // overloads are defined in the global namespace instead of ::std.
-        //
-        // C++'s symbol lookup rule (i.e. Koenig lookup) says that these
-        // overloads are visible in either the std namespace or the global
-        // namespace, but not other namespaces, including the testing
-        // namespace which Google Test's Message class is in.
-        //
-        // To allow STL containers (and other types that has a << operator
-        // defined in the global namespace) to be used in Google Test
-        // assertions, testing::Message must access the custom << operator
-        // from the global namespace.  With this using declaration,
-        // overloads of << defined in the global namespace and those
-        // visible via Koenig lookup are both exposed in this function.
-        op_shl_char_traits_i8_i8_ptr(
-            ((*this).ss_.op_deref_stringstream_ptr_0() as *mut u8).add(16) as *mut ostream,
-            val as *const i8,
-        );
-        this
-    }
-
-    #[inline]
-    pub unsafe fn testing_op_shl_i8_array_i8_array_ref_132_ce83b(this: *mut Self, val: *const [i8; 37]) -> *mut Self {
-        // Some libraries overload << for STL containers.  These
-        // overloads are defined in the global namespace instead of ::std.
-        //
-        // C++'s symbol lookup rule (i.e. Koenig lookup) says that these
-        // overloads are visible in either the std namespace or the global
-        // namespace, but not other namespaces, including the testing
-        // namespace which Google Test's Message class is in.
-        //
-        // To allow STL containers (and other types that has a << operator
-        // defined in the global namespace) to be used in Google Test
-        // assertions, testing::Message must access the custom << operator
-        // from the global namespace.  With this using declaration,
-        // overloads of << defined in the global namespace and those
-        // visible via Koenig lookup are both exposed in this function.
-        op_shl_char_traits_i8_i8_ptr(
-            ((*this).ss_.op_deref_stringstream_ptr_0() as *mut u8).add(16) as *mut ostream,
-            val as *const i8,
-        );
-        this
-    }
-
-    #[inline]
-    pub unsafe fn testing_op_shl_i8_array_i8_array_ref_132_51bd7(this: *mut Self, val: *const [i8; 42]) -> *mut Self {
-        // Some libraries overload << for STL containers.  These
-        // overloads are defined in the global namespace instead of ::std.
-        //
-        // C++'s symbol lookup rule (i.e. Koenig lookup) says that these
-        // overloads are visible in either the std namespace or the global
-        // namespace, but not other namespaces, including the testing
-        // namespace which Google Test's Message class is in.
-        //
-        // To allow STL containers (and other types that has a << operator
-        // defined in the global namespace) to be used in Google Test
-        // assertions, testing::Message must access the custom << operator
-        // from the global namespace.  With this using declaration,
-        // overloads of << defined in the global namespace and those
-        // visible via Koenig lookup are both exposed in this function.
-        op_shl_char_traits_i8_i8_ptr(
-            ((*this).ss_.op_deref_stringstream_ptr_0() as *mut u8).add(16) as *mut ostream,
-            val as *const i8,
-        );
-        this
-    }
-
-    #[inline]
-    pub unsafe fn testing_op_shl_i8_array_i8_array_ref_132_642cf(this: *mut Self, val: *const [i8; 48]) -> *mut Self {
-        // Some libraries overload << for STL containers.  These
-        // overloads are defined in the global namespace instead of ::std.
-        //
-        // C++'s symbol lookup rule (i.e. Koenig lookup) says that these
-        // overloads are visible in either the std namespace or the global
-        // namespace, but not other namespaces, including the testing
-        // namespace which Google Test's Message class is in.
-        //
-        // To allow STL containers (and other types that has a << operator
-        // defined in the global namespace) to be used in Google Test
-        // assertions, testing::Message must access the custom << operator
-        // from the global namespace.  With this using declaration,
-        // overloads of << defined in the global namespace and those
-        // visible via Koenig lookup are both exposed in this function.
-        op_shl_char_traits_i8_i8_ptr(
-            ((*this).ss_.op_deref_stringstream_ptr_0() as *mut u8).add(16) as *mut ostream,
-            val as *const i8,
-        );
-        this
-    }
-
-    #[inline]
-    pub unsafe fn testing_op_shl_i8_array_i8_array_ref_132_72168(this: *mut Self, val: *const [i8; 49]) -> *mut Self {
-        // Some libraries overload << for STL containers.  These
-        // overloads are defined in the global namespace instead of ::std.
-        //
-        // C++'s symbol lookup rule (i.e. Koenig lookup) says that these
-        // overloads are visible in either the std namespace or the global
-        // namespace, but not other namespaces, including the testing
-        // namespace which Google Test's Message class is in.
-        //
-        // To allow STL containers (and other types that has a << operator
-        // defined in the global namespace) to be used in Google Test
-        // assertions, testing::Message must access the custom << operator
-        // from the global namespace.  With this using declaration,
-        // overloads of << defined in the global namespace and those
-        // visible via Koenig lookup are both exposed in this function.
-        op_shl_char_traits_i8_i8_ptr(
-            ((*this).ss_.op_deref_stringstream_ptr_0() as *mut u8).add(16) as *mut ostream,
-            val as *const i8,
-        );
-        this
-    }
-
-    #[inline]
-    pub unsafe fn testing_op_shl_i8_array_i8_array_ref_132_32606(this: *mut Self, val: *const [i8; 52]) -> *mut Self {
-        // Some libraries overload << for STL containers.  These
-        // overloads are defined in the global namespace instead of ::std.
-        //
-        // C++'s symbol lookup rule (i.e. Koenig lookup) says that these
-        // overloads are visible in either the std namespace or the global
-        // namespace, but not other namespaces, including the testing
-        // namespace which Google Test's Message class is in.
-        //
-        // To allow STL containers (and other types that has a << operator
-        // defined in the global namespace) to be used in Google Test
-        // assertions, testing::Message must access the custom << operator
-        // from the global namespace.  With this using declaration,
-        // overloads of << defined in the global namespace and those
-        // visible via Koenig lookup are both exposed in this function.
-        op_shl_char_traits_i8_i8_ptr(
-            ((*this).ss_.op_deref_stringstream_ptr_0() as *mut u8).add(16) as *mut ostream,
-            val as *const i8,
-        );
-        this
-    }
-
-    #[inline]
-    pub unsafe fn testing_op_shl_i8_array_i8_array_ref_132_b5b70(this: *mut Self, val: *const [i8; 55]) -> *mut Self {
-        // Some libraries overload << for STL containers.  These
-        // overloads are defined in the global namespace instead of ::std.
-        //
-        // C++'s symbol lookup rule (i.e. Koenig lookup) says that these
-        // overloads are visible in either the std namespace or the global
-        // namespace, but not other namespaces, including the testing
-        // namespace which Google Test's Message class is in.
-        //
-        // To allow STL containers (and other types that has a << operator
-        // defined in the global namespace) to be used in Google Test
-        // assertions, testing::Message must access the custom << operator
-        // from the global namespace.  With this using declaration,
-        // overloads of << defined in the global namespace and those
-        // visible via Koenig lookup are both exposed in this function.
-        op_shl_char_traits_i8_i8_ptr(
-            ((*this).ss_.op_deref_stringstream_ptr_0() as *mut u8).add(16) as *mut ostream,
-            val as *const i8,
-        );
-        this
-    }
-
-    #[inline]
-    pub unsafe fn testing_op_shl_i8_array_i8_array_ref_132_c1885(this: *mut Self, val: *const [i8; 79]) -> *mut Self {
-        // Some libraries overload << for STL containers.  These
-        // overloads are defined in the global namespace instead of ::std.
-        //
-        // C++'s symbol lookup rule (i.e. Koenig lookup) says that these
-        // overloads are visible in either the std namespace or the global
-        // namespace, but not other namespaces, including the testing
-        // namespace which Google Test's Message class is in.
-        //
-        // To allow STL containers (and other types that has a << operator
-        // defined in the global namespace) to be used in Google Test
-        // assertions, testing::Message must access the custom << operator
-        // from the global namespace.  With this using declaration,
-        // overloads of << defined in the global namespace and those
-        // visible via Koenig lookup are both exposed in this function.
-        op_shl_char_traits_i8_i8_ptr(
-            ((*this).ss_.op_deref_stringstream_ptr_0() as *mut u8).add(16) as *mut ostream,
-            val as *const i8,
-        );
-        this
-    }
-
-    #[inline]
-    pub unsafe fn testing_op_shl_i8_array_i8_array_ref_132_7f3f0(this: *mut Self, val: *const [i8; 81]) -> *mut Self {
-        // Some libraries overload << for STL containers.  These
-        // overloads are defined in the global namespace instead of ::std.
-        //
-        // C++'s symbol lookup rule (i.e. Koenig lookup) says that these
-        // overloads are visible in either the std namespace or the global
-        // namespace, but not other namespaces, including the testing
-        // namespace which Google Test's Message class is in.
-        //
-        // To allow STL containers (and other types that has a << operator
-        // defined in the global namespace) to be used in Google Test
-        // assertions, testing::Message must access the custom << operator
-        // from the global namespace.  With this using declaration,
-        // overloads of << defined in the global namespace and those
-        // visible via Koenig lookup are both exposed in this function.
-        op_shl_char_traits_i8_i8_ptr(
-            ((*this).ss_.op_deref_stringstream_ptr_0() as *mut u8).add(16) as *mut ostream,
-            val as *const i8,
-        );
-        this
-    }
-
-    #[inline]
-    pub unsafe fn testing_op_shl_i8_array_i8_array_ref_132_6053c(this: *mut Self, val: *const [i8; 83]) -> *mut Self {
-        // Some libraries overload << for STL containers.  These
-        // overloads are defined in the global namespace instead of ::std.
-        //
-        // C++'s symbol lookup rule (i.e. Koenig lookup) says that these
-        // overloads are visible in either the std namespace or the global
-        // namespace, but not other namespaces, including the testing
-        // namespace which Google Test's Message class is in.
-        //
-        // To allow STL containers (and other types that has a << operator
-        // defined in the global namespace) to be used in Google Test
-        // assertions, testing::Message must access the custom << operator
-        // from the global namespace.  With this using declaration,
-        // overloads of << defined in the global namespace and those
-        // visible via Koenig lookup are both exposed in this function.
-        op_shl_char_traits_i8_i8_ptr(
-            ((*this).ss_.op_deref_stringstream_ptr_0() as *mut u8).add(16) as *mut ostream,
-            val as *const i8,
-        );
-        this
-    }
-
-    #[inline]
-    pub unsafe fn testing_op_shl_i8_array_i8_array_ref_132_4d61d(this: *mut Self, val: *const [i8; 98]) -> *mut Self {
-        // Some libraries overload << for STL containers.  These
-        // overloads are defined in the global namespace instead of ::std.
-        //
-        // C++'s symbol lookup rule (i.e. Koenig lookup) says that these
-        // overloads are visible in either the std namespace or the global
-        // namespace, but not other namespaces, including the testing
-        // namespace which Google Test's Message class is in.
-        //
-        // To allow STL containers (and other types that has a << operator
-        // defined in the global namespace) to be used in Google Test
-        // assertions, testing::Message must access the custom << operator
-        // from the global namespace.  With this using declaration,
-        // overloads of << defined in the global namespace and those
-        // visible via Koenig lookup are both exposed in this function.
-        op_shl_char_traits_i8_i8_ptr(
-            ((*this).ss_.op_deref_stringstream_ptr_0() as *mut u8).add(16) as *mut ostream,
-            val as *const i8,
-        );
-        this
-    }
-
     #[inline]
     pub unsafe fn op_shl_f32(this: *mut Self, val: f32) -> *mut Self {
         // Some libraries overload << for STL containers.  These
@@ -381,7 +83,7 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        ostream::op_shl_f32(((*this).ss_.op_deref_stringstream_ptr_0() as *mut u8).add(16) as *mut ostream, val);
+        ostream::op_shl_f32(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
         this
     }
 
@@ -401,7 +103,7 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        ostream::op_shl_i64(((*this).ss_.op_deref_stringstream_ptr_0() as *mut u8).add(16) as *mut ostream, val);
+        ostream::op_shl_i64(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
         this
     }
 
@@ -421,7 +123,7 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        ostream::op_shl_i16(((*this).ss_.op_deref_stringstream_ptr_0() as *mut u8).add(16) as *mut ostream, val);
+        ostream::op_shl_i16(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
         this
     }
 
@@ -441,7 +143,7 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        op_shl_char_traits_i8(((*this).ss_.op_deref_stringstream_ptr_0() as *mut u8).add(16) as *mut ostream, val);
+        op_shl_char_traits_i8(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
         this
     }
 
@@ -461,7 +163,7 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        op_shl_i8_char_traits_i8(((*this).ss_.op_deref_stringstream_ptr_0() as *mut u8).add(16) as *mut ostream, val);
+        op_shl_i8_char_traits_i8(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
         this
     }
 
@@ -481,7 +183,7 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        op_shl_char_traits_i8_u8(((*this).ss_.op_deref_stringstream_ptr_0() as *mut u8).add(16) as *mut ostream, val);
+        op_shl_char_traits_i8_u8(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
         this
     }
 
@@ -501,7 +203,7 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        ostream::op_shl_u32(((*this).ss_.op_deref_stringstream_ptr_0() as *mut u8).add(16) as *mut ostream, val);
+        ostream::op_shl_u32(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
         this
     }
 
@@ -521,7 +223,7 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        ostream::op_shl_u64(((*this).ss_.op_deref_stringstream_ptr_0() as *mut u8).add(16) as *mut ostream, val);
+        ostream::op_shl_u64(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
         this
     }
 
@@ -541,7 +243,7 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        ostream::op_shl_u16(((*this).ss_.op_deref_stringstream_ptr_0() as *mut u8).add(16) as *mut ostream, val);
+        ostream::op_shl_u16(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
         this
     }
 
@@ -561,12 +263,12 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        op_shl_BranchHint(((*this).ss_.op_deref_stringstream_ptr_0() as *mut u8).add(16) as *mut ostream, val);
+        op_shl_BranchHint(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
         this
     }
 
     #[inline]
-    pub unsafe fn op_shl_Handle_HeapObject(this: *mut Self, val: Handle_HeapObject) -> *mut Self {
+    pub unsafe fn op_shl_Handle_HeapObject(this: *mut Self, val: Handle<HeapObject>) -> *mut Self {
         // Some libraries overload << for STL containers.  These
         // overloads are defined in the global namespace instead of ::std.
         //
@@ -581,7 +283,7 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        op_shl_HeapObject(((*this).ss_.op_deref_stringstream_ptr_0() as *mut u8).add(16) as *mut ostream, val);
+        op_shl_HeapObject(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
         this
     }
 
@@ -601,7 +303,7 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        op_shl_InstanceType(((*this).ss_.op_deref_stringstream_ptr_0() as *mut u8).add(16) as *mut ostream, val);
+        op_shl_InstanceType(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
         this
     }
 
@@ -621,17 +323,14 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        op_shl_MachineRepresentation(
-            ((*this).ss_.op_deref_stringstream_ptr_0() as *mut u8).add(16) as *mut ostream,
-            val,
-        );
+        op_shl_MachineRepresentation(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
         this
     }
 
     #[inline]
     pub unsafe fn op_shl_PrintIteratorRange_i32_ptr(
         this: *mut Self,
-        val: *const PrintIteratorRange_i32_ptr,
+        val: *const PrintIteratorRange<*mut i32>,
     ) -> *mut Self {
         // Some libraries overload << for STL containers.  These
         // overloads are defined in the global namespace instead of ::std.
@@ -647,14 +346,14 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        op_shl_i32_ptr(((*this).ss_.op_deref_stringstream_ptr_0() as *mut u8).add(16) as *mut ostream, val);
+        op_shl_i32_ptr(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
         this
     }
 
     #[inline]
     pub unsafe fn op_shl_PrintIteratorRange_Float32_ptr(
         this: *mut Self,
-        val: *const PrintIteratorRange_Float32_ptr,
+        val: *const PrintIteratorRange<*mut Float32>,
     ) -> *mut Self {
         // Some libraries overload << for STL containers.  These
         // overloads are defined in the global namespace instead of ::std.
@@ -670,14 +369,14 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        op_shl_Float32_ptr(((*this).ss_.op_deref_stringstream_ptr_0() as *mut u8).add(16) as *mut ostream, val);
+        op_shl_Float32_ptr(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
         this
     }
 
     #[inline]
     pub unsafe fn op_shl_PrintIteratorRange_Simd128_ptr(
         this: *mut Self,
-        val: *const PrintIteratorRange_Simd128_ptr,
+        val: *const PrintIteratorRange<*mut Simd128>,
     ) -> *mut Self {
         // Some libraries overload << for STL containers.  These
         // overloads are defined in the global namespace instead of ::std.
@@ -693,7 +392,7 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        op_shl_Simd128_ptr(((*this).ss_.op_deref_stringstream_ptr_0() as *mut u8).add(16) as *mut ostream, val);
+        op_shl_Simd128_ptr(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
         this
     }
 
@@ -713,10 +412,7 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        op_shl_CheckForMinusZeroMode(
-            ((*this).ss_.op_deref_stringstream_ptr_0() as *mut u8).add(16) as *mut ostream,
-            val,
-        );
+        op_shl_CheckForMinusZeroMode(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
         this
     }
 
@@ -736,10 +432,7 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        op_shl_CheckTaggedInputMode(
-            ((*this).ss_.op_deref_stringstream_ptr_0() as *mut u8).add(16) as *mut ostream,
-            val,
-        );
+        op_shl_CheckTaggedInputMode(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
         this
     }
 
@@ -759,7 +452,7 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        op_shl(((*this).ss_.op_deref_stringstream_ptr_0() as *mut u8).add(16) as *mut ostream, val);
+        op_shl(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
         this
     }
 
@@ -779,10 +472,7 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        crate::src::compiler::opcodes::op_shl(
-            ((*this).ss_.op_deref_stringstream_ptr_0() as *mut u8).add(16) as *mut ostream,
-            val,
-        );
+        crate::src::compiler::opcodes::op_shl(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
         this
     }
 
@@ -802,7 +492,7 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        op_shl_NumberOperationHint(((*this).ss_.op_deref_stringstream_ptr_0() as *mut u8).add(16) as *mut ostream, val);
+        op_shl_NumberOperationHint(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
         this
     }
 
@@ -822,10 +512,7 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        crate::src::compiler::turbofan_types::op_shl(
-            ((*this).ss_.op_deref_stringstream_ptr_0() as *mut u8).add(16) as *mut ostream,
-            val,
-        );
+        crate::src::compiler::turbofan_types::op_shl(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
         this
     }
 
@@ -846,7 +533,7 @@ impl Message {
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
         crate::test_::unittests::compiler::machine_operator_reducer_unittest::op_shl(
-            ((*this).ss_.op_deref_stringstream_ptr_0() as *mut u8).add(16) as *mut ostream,
+            ((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream,
             val,
         );
         this
@@ -868,10 +555,7 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        op_shl_OptionalOperatorEntry_ref(
-            ((*this).ss_.op_deref_stringstream_ptr_0() as *mut u8).add(16) as *mut ostream,
-            val,
-        );
+        op_shl_OptionalOperatorEntry_ref(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
         this
     }
 
@@ -892,7 +576,7 @@ impl Message {
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
         crate::test_::unittests::compiler::machine_operator_unittest::op_shl(
-            ((*this).ss_.op_deref_stringstream_ptr_0() as *mut u8).add(16) as *mut ostream,
+            ((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream,
             val,
         );
         this
@@ -914,10 +598,7 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        crate::src::interpreter::bytecodes::op_shl(
-            ((*this).ss_.op_deref_stringstream_ptr_0() as *mut u8).add(16) as *mut ostream,
-            val,
-        );
+        crate::src::interpreter::bytecodes::op_shl(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
         this
     }
 
@@ -937,7 +618,7 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        op_shl_OperandScale_ref(((*this).ss_.op_deref_stringstream_ptr_0() as *mut u8).add(16) as *mut ostream, val);
+        op_shl_OperandScale_ref(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val);
         this
     }
 
@@ -957,10 +638,7 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        crate::src::wasm::value_type::op_shl(
-            ((*this).ss_.op_deref_stringstream_ptr_0() as *mut u8).add(16) as *mut ostream,
-            val.base,
-        );
+        crate::src::wasm::value_type::op_shl(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val.base);
         this
     }
 
@@ -981,7 +659,7 @@ impl Message {
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
         crate::test_::unittests::wasm::function_body_decoder_unittest::op_shl(
-            ((*this).ss_.op_deref_stringstream_ptr_0() as *mut u8).add(16) as *mut ostream,
+            ((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream,
             val,
         );
         this
@@ -1003,7 +681,7 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        ostream::op_shl_i32(((*this).ss_.op_deref_stringstream_ptr_0() as *mut u8).add(16) as *mut ostream, val as i32);
+        ostream::op_shl_i32(((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream, val as i32);
         this
     }
 
@@ -1024,7 +702,7 @@ impl Message {
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
         crate::test_::unittests::wasm::type_canonicalization_fuzztest::op_shl(
-            ((*this).ss_.op_deref_stringstream_ptr_0() as *mut u8).add(16) as *mut ostream,
+            ((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream,
             val,
         );
         this
@@ -1047,12 +725,12 @@ impl Message {
     pub unsafe fn op_shl_const_Operator(this: *mut Self, pointer: *const Operator) -> *mut Self {
         if pointer.is_null() {
             op_shl_char_traits_i8_i8_ptr(
-                ((*this).ss_.op_deref_stringstream_ptr_0() as *mut u8).add(16) as *mut ostream,
+                ((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream,
                 c"(null)".as_ptr(),
             );
         } else {
             ostream::op_shl_void_ptr(
-                ((*this).ss_.op_deref_stringstream_ptr_0() as *mut u8).add(16) as *mut ostream,
+                ((*this).ss_.op_deref() as *mut u8).add(16) as *mut ostream,
                 pointer as *const rt::c_void,
             );
         }

@@ -4,13 +4,11 @@
 //
 // From test/unittests/heap/index-generator-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_54c6, unique_ptr_cbb2};
 use crate::lib::__optional::nullopt_t::nullopt_;
 use crate::lib::string::string;
 use crate::src::heap::index_generator::IndexGenerator;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    make_unique_1ab4, make_unique_9424, unique_ptr_54c6, unique_ptr_cbb2,
-};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -18,7 +16,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetTestTypeId, MakeAndRegisterTestInfo};
 
@@ -105,7 +103,7 @@ pub unsafe fn start_IndexGeneratorTest_Empty_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cbb2);
-        string::ctor_0(t_1.p(), c"IndexGeneratorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"IndexGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Empty".as_ptr(),
@@ -118,7 +116,7 @@ pub unsafe fn start_IndexGeneratorTest_Empty_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/index-generator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -127,16 +125,19 @@ pub unsafe fn start_IndexGeneratorTest_Empty_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/index-generator-unittest.cc".as_ptr(),
                 14,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/index-generator-unittest.cc".as_ptr(),
                 14,
             ),
             unique_ptr_cbb2::release({
-                *t_4.p() = make_unique_1ab4();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<IndexGeneratorTest_Empty_Test>>(TestFactoryImpl::<
+                    IndexGeneratorTest_Empty_Test,
+                >::internal_new_4655a(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -528,7 +529,7 @@ pub unsafe fn start_IndexGeneratorTest_GetNext_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_54c6);
-        string::ctor_0(t_1.p(), c"IndexGeneratorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"IndexGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetNext".as_ptr(),
@@ -541,7 +542,7 @@ pub unsafe fn start_IndexGeneratorTest_GetNext_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/index-generator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -550,16 +551,19 @@ pub unsafe fn start_IndexGeneratorTest_GetNext_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/index-generator-unittest.cc".as_ptr(),
                 20,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/index-generator-unittest.cc".as_ptr(),
                 20,
             ),
             unique_ptr_54c6::release({
-                *t_4.p() = make_unique_9424();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<IndexGeneratorTest_GetNext_Test>>(TestFactoryImpl::<
+                    IndexGeneratorTest_GetNext_Test,
+                >::internal_new_4d4ca(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

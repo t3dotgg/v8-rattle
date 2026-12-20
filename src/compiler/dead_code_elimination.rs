@@ -15,7 +15,7 @@ use crate::src::compiler::operator_properties::OperatorProperties;
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::turbofan_types::Type;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::internal_ZoneVector_Node_ptr_45226;
+use crate::src::zone::zone_containers::ZoneVector;
 
 impl DeadCodeElimination {
     pub unsafe fn ctor(
@@ -46,10 +46,10 @@ pub unsafe fn NoReturn(node: *mut Node) -> bool {
 
 pub unsafe fn FindDeadInput(node: *mut Node) -> *mut Node {
     let range_1 = Node::inputs(node);
-    let mut begin_1: Node_Inputs_const_iterator = range_1.begin();
-    let end_1: Node_Inputs_const_iterator = range_1.end();
+    let mut begin_1 = range_1.begin();
+    let end_1 = range_1.end();
     while begin_1.op_ne(end_1) {
-        let input: *mut Node = begin_1.op_deref();
+        let input = begin_1.op_deref();
         if NoReturn(input) {
             return input;
         }
@@ -88,7 +88,7 @@ impl DeadCodeElimination {
         let inputs = Node::inputs(node);
         let mut live_input_count: i32 = 0;
         for i in 0..inputs.count() {
-            let input: *mut Node = inputs.op_index(i);
+            let input = inputs.op_index(i);
             // Skip dead inputs.
             if Node::opcode(input) == IrOpcode::kDead {
                 continue;
@@ -118,7 +118,7 @@ impl DeadCodeElimination {
         let mut live_input_count: i32 = 0;
         if Node::opcode(node) != IrOpcode::kLoop || Node::opcode(Node::InputAt(node, 0)) != IrOpcode::kDead {
             for i in 0..inputs.count() {
-                let input: *mut Node = inputs.op_index(i);
+                let input = inputs.op_index(i);
                 // Skip dead inputs.
                 if Node::opcode(input) == IrOpcode::kDead {
                     continue;
@@ -127,10 +127,10 @@ impl DeadCodeElimination {
                 if live_input_count != i {
                     Node::ReplaceInput(node, live_input_count, input);
                     let range_1 = Node::uses(node);
-                    let mut begin_1: Node_Uses_const_iterator = range_1.begin();
-                    let end_1: Node_Uses_const_iterator = range_1.end();
+                    let mut begin_1 = range_1.begin();
+                    let end_1 = range_1.end();
                     while begin_1.op_ne(end_1) {
-                        let use_: *mut Node = begin_1.op_deref();
+                        let use_ = begin_1.op_deref();
                         if NodeProperties::IsPhi(use_) {
                             Node::ReplaceInput(use_, live_input_count, Node::InputAt(use_, i));
                         }
@@ -143,13 +143,13 @@ impl DeadCodeElimination {
         if live_input_count == 0 {
             return AdvancedReducer::Replace(Self::dead(this));
         } else if live_input_count == 1 {
-            let mut loop_exits = internal_ZoneVector_Node_ptr_45226::new((*this).zone_);
+            let mut loop_exits = ZoneVector::<*mut Node>::new((*this).zone_);
             // Due to compaction above, the live input is at offset 0.
             let range_2 = Node::uses(node);
-            let mut begin_2: Node_Uses_const_iterator = range_2.begin();
-            let end_2: Node_Uses_const_iterator = range_2.end();
+            let mut begin_2 = range_2.begin();
+            let end_2 = range_2.end();
             while begin_2.op_ne(end_2) {
-                let use_: *mut Node = begin_2.op_deref();
+                let use_ = begin_2.op_deref();
                 if NodeProperties::IsPhi(use_) {
                     AdvancedReducer::Replace_Node_ptr_Node_ptr(
                         this as *mut AdvancedReducer,
@@ -160,18 +160,15 @@ impl DeadCodeElimination {
                     // Remember the loop exits so that we can mark their loop input dead.
                     // This has to be done after the use list iteration so that we do
                     // not mutate the use list while it is being iterated.
-                    internal_ZoneVector_Node_ptr_45226::internal_push_back_Node_ptr_ref_deb3f(
-                        &raw mut loop_exits,
-                        &raw const use_,
-                    );
+                    ZoneVector::<*mut Node>::internal_push_back_T_8c5cf(&raw mut loop_exits, &raw const use_);
                 } else if Node::opcode(use_) == IrOpcode::kTerminate {
                     AdvancedReducer::Replace_Node_ptr_Node_ptr(this as *mut AdvancedReducer, use_, Self::dead(this));
                 }
                 Node_Uses_const_iterator::op_inc(&raw mut begin_2);
             }
             for loop_exit in rt::values(
-                internal_ZoneVector_Node_ptr_45226::begin(&raw mut loop_exits),
-                internal_ZoneVector_Node_ptr_45226::end(&raw mut loop_exits),
+                ZoneVector::<*mut Node>::begin(&raw mut loop_exits),
+                ZoneVector::<*mut Node>::end(&raw mut loop_exits),
             ) {
                 Node::ReplaceInput(loop_exit, 1, Self::dead(this));
                 AdvancedReducer::Revisit(this as *mut AdvancedReducer, loop_exit);
@@ -182,10 +179,10 @@ impl DeadCodeElimination {
         if live_input_count < inputs.count() {
             // Trim input counts for all phi uses and revisit them.
             let range_4 = Node::uses(node);
-            let mut begin_4: Node_Uses_const_iterator = range_4.begin();
-            let end_4: Node_Uses_const_iterator = range_4.end();
+            let mut begin_4 = range_4.begin();
+            let end_4 = range_4.end();
             while begin_4.op_ne(end_4) {
-                let use_: *mut Node = begin_4.op_deref();
+                let use_ = begin_4.op_deref();
                 if NodeProperties::IsPhi(use_) {
                     Node::ReplaceInput(use_, live_input_count, node);
                     Self::TrimMergeOrPhi(this, use_, live_input_count);
@@ -201,10 +198,10 @@ impl DeadCodeElimination {
 
     pub unsafe fn RemoveLoopExit(this: *mut Self, node: *mut Node) -> Reduction {
         let range_1 = Node::uses(node);
-        let mut begin_1: Node_Uses_const_iterator = range_1.begin();
-        let end_1: Node_Uses_const_iterator = range_1.end();
+        let mut begin_1 = range_1.begin();
+        let end_1 = range_1.end();
         while begin_1.op_ne(end_1) {
-            let use_: *mut Node = begin_1.op_deref();
+            let use_ = begin_1.op_deref();
             if Node::opcode(use_) == IrOpcode::kLoopExitValue || Node::opcode(use_) == IrOpcode::kLoopExitEffect {
                 AdvancedReducer::Replace_Node_ptr_Node_ptr(this as *mut AdvancedReducer, use_, Node::InputAt(use_, 0));
             }
@@ -397,8 +394,7 @@ impl DeadCodeElimination {
             // control chain, they might still appear in reachable code. Remove them by
             // always choosing the first projection.
             let projection_cnt = Operator::ControlOutputCount(Node::op(node)) as usize;
-            let projections =
-                Zone::internal_AllocateArray_Node_ptr_Node_ptr_array_usize_115_42a0f((*this).zone_, projection_cnt);
+            let projections = Zone::AllocateArray::<*mut Node>((*this).zone_, projection_cnt);
             NodeProperties::CollectControlProjections(node, projections, projection_cnt);
             AdvancedReducer::Replace_Node_ptr_Node_ptr(
                 this as *mut AdvancedReducer,
@@ -423,7 +419,7 @@ impl DeadCodeElimination {
             }
             node = NodeProperties::GetValueInput(node, 0);
         }
-        let dead_value = TFGraph::NewNode_Node_ptr(
+        let dead_value = TFGraph::NewNode_Node_ptr_Operator_ptr_Node_ptr_70(
             Self::graph(this),
             CommonOperatorBuilder::DeadValue(Self::common(this), rep, 1),
             node,

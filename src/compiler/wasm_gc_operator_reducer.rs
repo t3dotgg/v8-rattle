@@ -6,17 +6,15 @@
 
 use crate::src::compiler::common_operator::{CommonOperatorBuilder, TypeGuardTypeOf, trap_id};
 use crate::src::compiler::compiler_source_position_table::SourcePositionTable;
-use crate::src::compiler::control_path_state::{
-    AdvancedReducerWithControlPathState_NodeWithType_1, ControlPathState_NodeWithType_1,
-};
+use crate::src::compiler::control_path_state::{AdvancedReducerWithControlPathState, ControlPathState};
 use crate::src::compiler::graph_assembler::GraphAssembler;
 use crate::src::compiler::graph_reducer::{AdvancedReducer, AdvancedReducer_Editor, Reducer, Reduction};
 use crate::src::compiler::machine_graph::MachineGraph;
 use crate::src::compiler::node::{Node, Node_Inputs_const_iterator};
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::IrOpcode;
-use crate::src::compiler::operator::{OpParameter_WasmFieldInfo, OpParameter_WasmTypeCheckConfig, Operator};
-use crate::src::compiler::simplified_operator::SimplifiedOperatorBuilder;
+use crate::src::compiler::operator::{OpParameter, Operator, compiler_OpEqualTo_686cf, compiler_OpHash_b52b5};
+use crate::src::compiler::simplified_operator::{SimplifiedOperatorBuilder, WasmFieldInfo};
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::turbofan_types::Type;
 use crate::src::compiler::wasm_compiler_definitions::{WasmTypeCheckConfig, kWithoutNullCheck};
@@ -35,8 +33,12 @@ impl WasmGCOperatorReducer {
         module: *const WasmModule,
         source_position_table: *mut SourcePositionTable,
     ) {
-        *(this as *mut AdvancedReducerWithControlPathState_NodeWithType_1) =
-            AdvancedReducerWithControlPathState_NodeWithType_1::new(editor, temp_zone_, MachineGraph::graph(mcgraph));
+        *(this as *mut AdvancedReducerWithControlPathState<NodeWithType, 1>) =
+            AdvancedReducerWithControlPathState::<NodeWithType, 1>::compiler_new_Editor_ptr_Zone_ptr_TFGraph_ptr_b2eb5(
+                editor,
+                temp_zone_,
+                MachineGraph::graph(mcgraph),
+            );
         *(this as *mut *const rt::Table) = &raw const WasmGCOperatorReducer_VTABLE.0.0.slots as *const rt::Table;
         (*this).mcgraph_ = mcgraph;
         WasmGraphAssembler::ctor(&raw mut (*this).gasm_, mcgraph, MachineGraph::zone(mcgraph));
@@ -61,20 +63,8 @@ impl WasmGCOperatorReducer {
             IrOpcode::kIfTrue => Self::ReduceIf(this, node, true),
             IrOpcode::kIfFalse => Self::ReduceIf(this, node, false),
             IrOpcode::kDead => Reducer::NoChange(),
-            IrOpcode::kLoop => AdvancedReducerWithControlPathState_NodeWithType_1::TakeStatesFromFirstControl(
-                this as *mut AdvancedReducerWithControlPathState_NodeWithType_1,
-                node,
-            ),
-            _ => {
-                if Operator::ControlOutputCount(Node::op(node)) > 0 {
-                    AdvancedReducerWithControlPathState_NodeWithType_1::TakeStatesFromFirstControl(
-                        this as *mut AdvancedReducerWithControlPathState_NodeWithType_1,
-                        node,
-                    )
-                } else {
-                    Reducer::NoChange()
-                }
-            }
+            IrOpcode::kLoop => AdvancedReducerWithControlPathState::<NodeWithType, 1>::compiler_TakeStatesFromFirstControl_Node_ptr_d657b(this as *mut AdvancedReducerWithControlPathState<NodeWithType, 1>, node),
+            _ => if Operator::ControlOutputCount(Node::op(node)) > 0 { AdvancedReducerWithControlPathState::<NodeWithType, 1>::compiler_TakeStatesFromFirstControl_Node_ptr_d657b(this as *mut AdvancedReducerWithControlPathState<NodeWithType, 1>, node) } else { Reducer::NoChange() }
         }
     }
 }
@@ -107,17 +97,21 @@ impl WasmGCOperatorReducer {
     pub unsafe fn UpdateNodeAndAliasesTypes(
         this: *mut Self,
         state_owner: *mut Node,
-        parent_state: ControlPathState_NodeWithType_1,
+        parent_state: ControlPathState<NodeWithType, 1>,
         node: *mut Node,
         type_: TypeInModule,
         mut in_new_block: bool,
     ) -> Reduction {
-        let mut previous_knowledge = AdvancedReducerWithControlPathState_NodeWithType_1::GetState(
-            this as *mut AdvancedReducerWithControlPathState_NodeWithType_1,
-            state_owner,
-        );
-        if !ControlPathState_NodeWithType_1::IsEmpty(&raw mut previous_knowledge) {
-            let mut current_info = ControlPathState_NodeWithType_1::LookupState(&raw const previous_knowledge, node);
+        let mut previous_knowledge =
+            AdvancedReducerWithControlPathState::<NodeWithType, 1>::compiler_GetState_Node_ptr_75219(
+                this as *mut AdvancedReducerWithControlPathState<NodeWithType, 1>,
+                state_owner,
+            );
+        if !ControlPathState::<NodeWithType, 1>::IsEmpty(&raw mut previous_knowledge) {
+            let mut current_info = ControlPathState::<NodeWithType, 1>::compiler_LookupState_Node_ptr_const_09330(
+                &raw const previous_knowledge,
+                node,
+            );
             if NodeWithType::IsSet(&raw mut current_info) && current_info.type_.op_eq(type_) {
                 return Reducer::NoChange();
             }
@@ -125,8 +119,8 @@ impl WasmGCOperatorReducer {
         let mut current = node;
         let mut current_state = parent_state;
         while !current.is_null() {
-            AdvancedReducerWithControlPathState_NodeWithType_1::UpdateStates_Node_ptr(
-                this as *mut AdvancedReducerWithControlPathState_NodeWithType_1,
+            AdvancedReducerWithControlPathState::<NodeWithType, 1>::UpdateStates_Node_ptr(
+                this as *mut AdvancedReducerWithControlPathState<NodeWithType, 1>,
                 state_owner,
                 current_state,
                 current,
@@ -134,8 +128,8 @@ impl WasmGCOperatorReducer {
                 in_new_block,
             );
             current = GetAlias(current);
-            current_state = AdvancedReducerWithControlPathState_NodeWithType_1::GetState(
-                this as *mut AdvancedReducerWithControlPathState_NodeWithType_1,
+            current_state = AdvancedReducerWithControlPathState::<NodeWithType, 1>::compiler_GetState_Node_ptr_75219(
+                this as *mut AdvancedReducerWithControlPathState<NodeWithType, 1>,
                 state_owner,
             );
             in_new_block = false;
@@ -144,11 +138,14 @@ impl WasmGCOperatorReducer {
     }
 
     pub unsafe fn ReduceStart(this: *mut Self, node: *mut Node) -> Reduction {
-        AdvancedReducerWithControlPathState_NodeWithType_1::UpdateStates(
-            this as *mut AdvancedReducerWithControlPathState_NodeWithType_1,
+        AdvancedReducerWithControlPathState::<NodeWithType, 1>::UpdateStates(
+            this as *mut AdvancedReducerWithControlPathState<NodeWithType, 1>,
             node,
-            ControlPathState_NodeWithType_1::new(AdvancedReducerWithControlPathState_NodeWithType_1::zone(
-                this as *mut AdvancedReducerWithControlPathState_NodeWithType_1,
+            ControlPathState::<NodeWithType, 1>::compiler_new_Zone_ptr_24ff7(AdvancedReducerWithControlPathState::<
+                NodeWithType,
+                1,
+            >::zone(
+                this as *mut AdvancedReducerWithControlPathState<NodeWithType, 1>,
             )),
         )
     }
@@ -162,8 +159,8 @@ impl WasmGCOperatorReducer {
         if Node::opcode(object) == IrOpcode::kDead || Node::opcode(object) == IrOpcode::kDeadValue {
             return TypeInModule::new();
         }
-        if !AdvancedReducerWithControlPathState_NodeWithType_1::IsReduced(
-            this as *mut AdvancedReducerWithControlPathState_NodeWithType_1,
+        if !AdvancedReducerWithControlPathState::<NodeWithType, 1>::IsReduced(
+            this as *mut AdvancedReducerWithControlPathState<NodeWithType, 1>,
             control,
         ) {
             return TypeInModule::new();
@@ -176,15 +173,19 @@ impl WasmGCOperatorReducer {
             return TypeInModule::new();
         }
         let type_from_node = Type::AsWasm(&raw const raw_type);
-        let state = AdvancedReducerWithControlPathState_NodeWithType_1::GetState(
-            this as *mut AdvancedReducerWithControlPathState_NodeWithType_1,
+        let state = AdvancedReducerWithControlPathState::<NodeWithType, 1>::compiler_GetState_Node_ptr_75219(
+            this as *mut AdvancedReducerWithControlPathState<NodeWithType, 1>,
             control,
         );
-        let mut type_from_state = ControlPathState_NodeWithType_1::LookupState(&raw const state, object);
+        let mut type_from_state =
+            ControlPathState::<NodeWithType, 1>::compiler_LookupState_Node_ptr_const_09330(&raw const state, object);
         // We manually resolve TypeGuard aliases in the state.
         while Node::opcode(object) == IrOpcode::kTypeGuard && !NodeWithType::IsSet(&raw mut type_from_state) {
             object = NodeProperties::GetValueInput(object, 0);
-            type_from_state = ControlPathState_NodeWithType_1::LookupState(&raw const state, object);
+            type_from_state = ControlPathState::<NodeWithType, 1>::compiler_LookupState_Node_ptr_const_09330(
+                &raw const state,
+                object,
+            );
         }
         if !NodeWithType::IsSet(&raw mut type_from_state) {
             return type_from_node;
@@ -194,8 +195,8 @@ impl WasmGCOperatorReducer {
 
     pub unsafe fn ReduceWasmStructOperation(this: *mut Self, node: *mut Node) -> Reduction {
         let control = NodeProperties::GetControlInput(node, 0);
-        if !AdvancedReducerWithControlPathState_NodeWithType_1::IsReduced(
-            this as *mut AdvancedReducerWithControlPathState_NodeWithType_1,
+        if !AdvancedReducerWithControlPathState::<NodeWithType, 1>::IsReduced(
+            this as *mut AdvancedReducerWithControlPathState<NodeWithType, 1>,
             control,
         ) {
             return Reducer::NoChange();
@@ -208,7 +209,11 @@ impl WasmGCOperatorReducer {
         if object_type.type_.base.is_non_nullable() {
             // If the object is known to be non-nullable in the context, remove the null
             // check.
-            let op_params = *OpParameter_WasmFieldInfo(Node::op(node));
+            let op_params = *OpParameter::<
+                WasmFieldInfo,
+                compiler_OpEqualTo_686cf<WasmFieldInfo>,
+                compiler_OpHash_b52b5<WasmFieldInfo>,
+            >(Node::op(node));
             let new_op: *const Operator = if Node::opcode(node) == IrOpcode::kWasmStructGet {
                 SimplifiedOperatorBuilder::WasmStructGet(
                     Self::simplified(this),
@@ -231,8 +236,8 @@ impl WasmGCOperatorReducer {
         Self::UpdateNodeAndAliasesTypes(
             this,
             node,
-            AdvancedReducerWithControlPathState_NodeWithType_1::GetState(
-                this as *mut AdvancedReducerWithControlPathState_NodeWithType_1,
+            AdvancedReducerWithControlPathState::<NodeWithType, 1>::compiler_GetState_Node_ptr_75219(
+                this as *mut AdvancedReducerWithControlPathState<NodeWithType, 1>,
                 control,
             ),
             object,
@@ -243,8 +248,8 @@ impl WasmGCOperatorReducer {
 
     pub unsafe fn ReduceWasmArrayLength(this: *mut Self, node: *mut Node) -> Reduction {
         let control = NodeProperties::GetControlInput(node, 0);
-        if !AdvancedReducerWithControlPathState_NodeWithType_1::IsReduced(
-            this as *mut AdvancedReducerWithControlPathState_NodeWithType_1,
+        if !AdvancedReducerWithControlPathState::<NodeWithType, 1>::IsReduced(
+            this as *mut AdvancedReducerWithControlPathState<NodeWithType, 1>,
             control,
         ) {
             return Reducer::NoChange();
@@ -264,8 +269,8 @@ impl WasmGCOperatorReducer {
         Self::UpdateNodeAndAliasesTypes(
             this,
             node,
-            AdvancedReducerWithControlPathState_NodeWithType_1::GetState(
-                this as *mut AdvancedReducerWithControlPathState_NodeWithType_1,
+            AdvancedReducerWithControlPathState::<NodeWithType, 1>::compiler_GetState_Node_ptr_75219(
+                this as *mut AdvancedReducerWithControlPathState<NodeWithType, 1>,
                 control,
             ),
             object,
@@ -282,14 +287,14 @@ impl WasmGCOperatorReducer {
         if Node::opcode(branch) == IrOpcode::kDead {
             return Reducer::NoChange();
         }
-        if !AdvancedReducerWithControlPathState_NodeWithType_1::IsReduced(
-            this as *mut AdvancedReducerWithControlPathState_NodeWithType_1,
+        if !AdvancedReducerWithControlPathState::<NodeWithType, 1>::IsReduced(
+            this as *mut AdvancedReducerWithControlPathState<NodeWithType, 1>,
             branch,
         ) {
             return Reducer::NoChange();
         }
-        let parent_state = AdvancedReducerWithControlPathState_NodeWithType_1::GetState(
-            this as *mut AdvancedReducerWithControlPathState_NodeWithType_1,
+        let parent_state = AdvancedReducerWithControlPathState::<NodeWithType, 1>::compiler_GetState_Node_ptr_75219(
+            this as *mut AdvancedReducerWithControlPathState<NodeWithType, 1>,
             branch,
         );
         let condition_node = NodeProperties::GetValueInput(branch, 0);
@@ -303,7 +308,12 @@ impl WasmGCOperatorReducer {
                 if object_type.type_.base.is_uninhabited() {
                     return Reducer::NoChange();
                 }
-                let to_type = (*OpParameter_WasmTypeCheckConfig(Node::op(condition_node))).to;
+                let to_type = (*OpParameter::<
+                    WasmTypeCheckConfig,
+                    compiler_OpEqualTo_686cf<WasmTypeCheckConfig>,
+                    compiler_OpHash_b52b5<WasmTypeCheckConfig>,
+                >(Node::op(condition_node)))
+                .to;
                 let new_type =
                     crate::src::wasm::wasm_subtyping::Intersection(object_type.type_, to_type, (*this).module_);
                 return Self::UpdateNodeAndAliasesTypes(this, node, parent_state, object, new_type, true);
@@ -317,14 +327,14 @@ impl WasmGCOperatorReducer {
                 }
                 // If the checked value is null, narrow the type to the corresponding
                 // null type, otherwise to a non-null reference.
-                let is_null: bool = condition == (Node::opcode(condition_node) == IrOpcode::kIsNull);
+                let is_null = condition == (Node::opcode(condition_node) == IrOpcode::kIsNull);
                 object_type.type_ = if is_null { ToNullSentinel(object_type) } else { object_type.type_.AsNonNull() };
                 return Self::UpdateNodeAndAliasesTypes(this, node, parent_state, object, object_type, true);
             }
             _ => {}
         }
-        AdvancedReducerWithControlPathState_NodeWithType_1::TakeStatesFromFirstControl(
-            this as *mut AdvancedReducerWithControlPathState_NodeWithType_1,
+        AdvancedReducerWithControlPathState::<NodeWithType, 1>::compiler_TakeStatesFromFirstControl_Node_ptr_d657b(
+            this as *mut AdvancedReducerWithControlPathState<NodeWithType, 1>,
             node,
         )
     }
@@ -333,41 +343,41 @@ impl WasmGCOperatorReducer {
         // Shortcut for the case when we do not know anything about some
         // input.
         let inputs = Node::inputs(node);
-        let mut begin_1: Node_Inputs_const_iterator = inputs.begin();
-        let end_1: Node_Inputs_const_iterator = inputs.end();
+        let mut begin_1 = inputs.begin();
+        let end_1 = inputs.end();
         while begin_1.op_ne(end_1) {
-            let input: *mut Node = begin_1.op_deref();
-            if !AdvancedReducerWithControlPathState_NodeWithType_1::IsReduced(
-                this as *mut AdvancedReducerWithControlPathState_NodeWithType_1,
+            let input = begin_1.op_deref();
+            if !AdvancedReducerWithControlPathState::<NodeWithType, 1>::IsReduced(
+                this as *mut AdvancedReducerWithControlPathState<NodeWithType, 1>,
                 input,
             ) {
                 return Reducer::NoChange();
             }
             Node_Inputs_const_iterator::op_inc(&raw mut begin_1);
         }
-        let mut input_it: Node_Inputs_const_iterator = inputs.begin();
-        let mut types = AdvancedReducerWithControlPathState_NodeWithType_1::GetState(
-            this as *mut AdvancedReducerWithControlPathState_NodeWithType_1,
+        let mut input_it = inputs.begin();
+        let mut types = AdvancedReducerWithControlPathState::<NodeWithType, 1>::compiler_GetState_Node_ptr_75219(
+            this as *mut AdvancedReducerWithControlPathState<NodeWithType, 1>,
             input_it.op_deref(),
         );
         Node_Inputs_const_iterator::op_inc(&raw mut input_it);
-        let input_end: Node_Inputs_const_iterator = inputs.end();
+        let input_end = inputs.end();
         while input_it.op_ne(input_end) {
             // Change the current type block list to a longest common prefix of this
             // state list and the other list. (The common prefix should correspond to
             // the state of the common dominator.)
             // TODO(manoskouk): Consider computing unions for some types.
-            ControlPathState_NodeWithType_1::ResetToCommonAncestor(
+            ControlPathState::<NodeWithType, 1>::ResetToCommonAncestor(
                 &raw mut types,
-                AdvancedReducerWithControlPathState_NodeWithType_1::GetState(
-                    this as *mut AdvancedReducerWithControlPathState_NodeWithType_1,
+                AdvancedReducerWithControlPathState::<NodeWithType, 1>::compiler_GetState_Node_ptr_75219(
+                    this as *mut AdvancedReducerWithControlPathState<NodeWithType, 1>,
                     input_it.op_deref(),
                 ),
             );
             Node_Inputs_const_iterator::op_inc(&raw mut input_it);
         }
-        AdvancedReducerWithControlPathState_NodeWithType_1::UpdateStates(
-            this as *mut AdvancedReducerWithControlPathState_NodeWithType_1,
+        AdvancedReducerWithControlPathState::<NodeWithType, 1>::UpdateStates(
+            this as *mut AdvancedReducerWithControlPathState<NodeWithType, 1>,
             node,
             types,
         )
@@ -395,8 +405,8 @@ impl WasmGCOperatorReducer {
         Self::UpdateNodeAndAliasesTypes(
             this,
             node,
-            AdvancedReducerWithControlPathState_NodeWithType_1::GetState(
-                this as *mut AdvancedReducerWithControlPathState_NodeWithType_1,
+            AdvancedReducerWithControlPathState::<NodeWithType, 1>::compiler_GetState_Node_ptr_75219(
+                this as *mut AdvancedReducerWithControlPathState<NodeWithType, 1>,
                 control,
             ),
             node,
@@ -475,8 +485,8 @@ impl WasmGCOperatorReducer {
             Node::Kill(node);
             return AdvancedReducer::Replace(input);
         }
-        AdvancedReducerWithControlPathState_NodeWithType_1::TakeStatesFromFirstControl(
-            this as *mut AdvancedReducerWithControlPathState_NodeWithType_1,
+        AdvancedReducerWithControlPathState::<NodeWithType, 1>::compiler_TakeStatesFromFirstControl_Node_ptr_d657b(
+            this as *mut AdvancedReducerWithControlPathState<NodeWithType, 1>,
             node,
         )
     }
@@ -498,8 +508,8 @@ impl WasmGCOperatorReducer {
         Self::UpdateNodeAndAliasesTypes(
             this,
             node,
-            AdvancedReducerWithControlPathState_NodeWithType_1::GetState(
-                this as *mut AdvancedReducerWithControlPathState_NodeWithType_1,
+            AdvancedReducerWithControlPathState::<NodeWithType, 1>::compiler_GetState_Node_ptr_75219(
+                this as *mut AdvancedReducerWithControlPathState<NodeWithType, 1>,
                 control,
             ),
             node,
@@ -521,7 +531,14 @@ impl WasmGCOperatorReducer {
             return Reducer::NoChange();
         }
         let rtt_type = Type::AsWasm(&NodeProperties::GetType(rtt));
-        let to_nullable: bool = (*OpParameter_WasmTypeCheckConfig(Node::op(node))).to.base.is_nullable();
+        let to_nullable = (*OpParameter::<
+            WasmTypeCheckConfig,
+            compiler_OpEqualTo_686cf<WasmTypeCheckConfig>,
+            compiler_OpHash_b52b5<WasmTypeCheckConfig>,
+        >(Node::op(node)))
+        .to
+        .base
+        .is_nullable();
         if IsHeapSubtypeOf(object_type.type_.heap_type(), rtt_type.type_.heap_type(), object_type.module) {
             if to_nullable {
                 // Type cast will always succeed. Turn it into a TypeGuard to not lose any
@@ -582,7 +599,11 @@ impl WasmGCOperatorReducer {
             return AdvancedReducer::Replace(null_node);
         }
         // Update the from-type in the type cast.
-        let current_config = *OpParameter_WasmTypeCheckConfig(Node::op(node));
+        let current_config = *OpParameter::<
+            WasmTypeCheckConfig,
+            compiler_OpEqualTo_686cf<WasmTypeCheckConfig>,
+            compiler_OpHash_b52b5<WasmTypeCheckConfig>,
+        >(Node::op(node));
         NodeProperties::ChangeOp(
             node,
             SimplifiedOperatorBuilder::WasmTypeCast(
@@ -602,8 +623,8 @@ impl WasmGCOperatorReducer {
         Self::UpdateNodeAndAliasesTypes(
             this,
             node,
-            AdvancedReducerWithControlPathState_NodeWithType_1::GetState(
-                this as *mut AdvancedReducerWithControlPathState_NodeWithType_1,
+            AdvancedReducerWithControlPathState::<NodeWithType, 1>::compiler_GetState_Node_ptr_75219(
+                this as *mut AdvancedReducerWithControlPathState<NodeWithType, 1>,
                 control,
             ),
             node,
@@ -616,12 +637,16 @@ impl WasmGCOperatorReducer {
         let effect = NodeProperties::GetEffectInput(node, 0);
         let control = NodeProperties::GetControlInput(node, 0);
         let object = NodeProperties::GetValueInput(node, 0);
-        let config = *OpParameter_WasmTypeCheckConfig(Node::op(node));
+        let config = *OpParameter::<
+            WasmTypeCheckConfig,
+            compiler_OpEqualTo_686cf<WasmTypeCheckConfig>,
+            compiler_OpHash_b52b5<WasmTypeCheckConfig>,
+        >(Node::op(node));
         let object_type = Self::ObjectTypeFromContext(this, object, control, false);
         if object_type.type_.base.is_uninhabited() {
             return Reducer::NoChange();
         }
-        let to_nullable: bool = config.to.base.is_nullable();
+        let to_nullable = config.to.base.is_nullable();
         if IsHeapSubtypeOf(object_type.type_.heap_type(), config.to.heap_type(), object_type.module) {
             if to_nullable || object_type.type_.base.is_non_nullable() {
                 // Type cast will always succeed. Turn it into a TypeGuard to not lose any
@@ -691,8 +716,8 @@ impl WasmGCOperatorReducer {
         Self::UpdateNodeAndAliasesTypes(
             this,
             node,
-            AdvancedReducerWithControlPathState_NodeWithType_1::GetState(
-                this as *mut AdvancedReducerWithControlPathState_NodeWithType_1,
+            AdvancedReducerWithControlPathState::<NodeWithType, 1>::compiler_GetState_Node_ptr_75219(
+                this as *mut AdvancedReducerWithControlPathState<NodeWithType, 1>,
                 control,
             ),
             node,
@@ -715,7 +740,14 @@ impl WasmGCOperatorReducer {
         }
         let rtt_type = Type::AsWasm(&NodeProperties::GetType(rtt));
         if IsHeapSubtypeOf(object_type.type_.heap_type(), rtt_type.type_.heap_type(), object_type.module) {
-            let null_succeeds: bool = (*OpParameter_WasmTypeCheckConfig(Node::op(node))).to.base.is_nullable();
+            let null_succeeds = (*OpParameter::<
+                WasmTypeCheckConfig,
+                compiler_OpEqualTo_686cf<WasmTypeCheckConfig>,
+                compiler_OpHash_b52b5<WasmTypeCheckConfig>,
+            >(Node::op(node)))
+            .to
+            .base
+            .is_nullable();
             // Type cast will fail only on null.
             GraphAssembler::InitializeEffectControl(&raw mut (*this).gasm_.base, effect, control);
             let condition = Self::SetType(
@@ -738,7 +770,14 @@ impl WasmGCOperatorReducer {
             return AdvancedReducer::Replace(condition);
         }
         if HeapTypesUnrelated(object_type.type_.heap_type(), rtt_type.type_.heap_type(), object_type.module) {
-            let null_succeeds: bool = (*OpParameter_WasmTypeCheckConfig(Node::op(node))).to.base.is_nullable();
+            let null_succeeds = (*OpParameter::<
+                WasmTypeCheckConfig,
+                compiler_OpEqualTo_686cf<WasmTypeCheckConfig>,
+                compiler_OpHash_b52b5<WasmTypeCheckConfig>,
+            >(Node::op(node)))
+            .to
+            .base
+            .is_nullable();
             let condition: *mut Node = if null_succeeds && object_type.type_.base.is_nullable() {
                 // The cast only succeeds in case of null.
                 GraphAssembler::InitializeEffectControl(&raw mut (*this).gasm_.base, effect, control);
@@ -766,7 +805,11 @@ impl WasmGCOperatorReducer {
             return AdvancedReducer::Replace(condition);
         }
         // Update the from-type in the type cast.
-        let current_config = *OpParameter_WasmTypeCheckConfig(Node::op(node));
+        let current_config = *OpParameter::<
+            WasmTypeCheckConfig,
+            compiler_OpEqualTo_686cf<WasmTypeCheckConfig>,
+            compiler_OpHash_b52b5<WasmTypeCheckConfig>,
+        >(Node::op(node));
         NodeProperties::ChangeOp(
             node,
             SimplifiedOperatorBuilder::WasmTypeCheck(
@@ -778,8 +821,8 @@ impl WasmGCOperatorReducer {
                 },
             ),
         );
-        AdvancedReducerWithControlPathState_NodeWithType_1::TakeStatesFromFirstControl(
-            this as *mut AdvancedReducerWithControlPathState_NodeWithType_1,
+        AdvancedReducerWithControlPathState::<NodeWithType, 1>::compiler_TakeStatesFromFirstControl_Node_ptr_d657b(
+            this as *mut AdvancedReducerWithControlPathState<NodeWithType, 1>,
             node,
         )
     }
@@ -788,12 +831,16 @@ impl WasmGCOperatorReducer {
         let object = NodeProperties::GetValueInput(node, 0);
         let effect = NodeProperties::GetEffectInput(node, 0);
         let control = NodeProperties::GetControlInput(node, 0);
-        let config = *OpParameter_WasmTypeCheckConfig(Node::op(node));
+        let config = *OpParameter::<
+            WasmTypeCheckConfig,
+            compiler_OpEqualTo_686cf<WasmTypeCheckConfig>,
+            compiler_OpHash_b52b5<WasmTypeCheckConfig>,
+        >(Node::op(node));
         let object_type = Self::ObjectTypeFromContext(this, object, control, false);
         if object_type.type_.base.is_uninhabited() {
             return Reducer::NoChange();
         }
-        let null_succeeds: bool = config.to.base.is_nullable();
+        let null_succeeds = config.to.base.is_nullable();
         if IsHeapSubtypeOf(object_type.type_.heap_type(), config.to.heap_type(), object_type.module) {
             // Type cast will fail only on null.
             GraphAssembler::InitializeEffectControl(&raw mut (*this).gasm_.base, effect, control);
@@ -818,7 +865,7 @@ impl WasmGCOperatorReducer {
         }
         // This can never result from user code, only from internal shortcuts,
         // e.g. when using externrefs as strings.
-        let implicit_internalize: bool = kWasmExternRef.base.op_eq(config.from.AsNullable(kNullable))
+        let implicit_internalize = kWasmExternRef.base.op_eq(config.from.AsNullable(kNullable))
             && IsHeapSubtypeOf(config.to.heap_type(), kWasmAnyRef.to_HeapType(), object_type.module);
         if !implicit_internalize
             && HeapTypesUnrelated(object_type.type_.heap_type(), config.to.heap_type(), object_type.module)
@@ -857,8 +904,8 @@ impl WasmGCOperatorReducer {
                 WasmTypeCheckConfig { from: object_type.type_, to: config.to, exactness: config.exactness },
             ),
         );
-        AdvancedReducerWithControlPathState_NodeWithType_1::TakeStatesFromFirstControl(
-            this as *mut AdvancedReducerWithControlPathState_NodeWithType_1,
+        AdvancedReducerWithControlPathState::<NodeWithType, 1>::compiler_TakeStatesFromFirstControl_Node_ptr_d657b(
+            this as *mut AdvancedReducerWithControlPathState<NodeWithType, 1>,
             node,
         )
     }
@@ -910,7 +957,7 @@ impl NodeWithType {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmGCOperatorReducer {
-    pub base: AdvancedReducerWithControlPathState_NodeWithType_1,
+    pub base: AdvancedReducerWithControlPathState<NodeWithType, 1>,
     pub mcgraph_: *mut MachineGraph,
     pub gasm_: WasmGraphAssembler,
     pub module_: *const WasmModule,
@@ -952,8 +999,8 @@ impl WasmGCOperatorReducer {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         WasmGraphAssembler::dtor(&raw mut (*this).gasm_);
-        AdvancedReducerWithControlPathState_NodeWithType_1::dtor(
-            this as *mut AdvancedReducerWithControlPathState_NodeWithType_1,
+        AdvancedReducerWithControlPathState::<NodeWithType, 1>::compiler_dtor_538ce(
+            this as *mut AdvancedReducerWithControlPathState<NodeWithType, 1>,
         );
     }
 

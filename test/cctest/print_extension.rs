@@ -27,26 +27,28 @@
 //
 // From test/cctest/print-extension.cc, test/cctest/print-extension.h
 
+use crate::include::v8_data::Data;
 use crate::include::v8_extension::Extension;
 use crate::include::v8_fast_api_calls::CFunction;
-use crate::include::v8_function_callback::FunctionCallbackInfo_Value;
+use crate::include::v8_function_callback::FunctionCallbackInfo;
 use crate::include::v8_isolate::Isolate;
-use crate::include::v8_local_handle::{HandleScope, Local_Data, Local_FunctionTemplate, Local_Signature, Local_String_};
+use crate::include::v8_local_handle::{HandleScope, Local};
 use crate::include::v8_object::side_effect_type;
-use crate::include::v8_primitive::String__Utf8Value;
-use crate::include::v8_template::{FunctionTemplate, constructor_behavior};
+use crate::include::v8_primitive::{String_, String__Utf8Value};
+use crate::include::v8_template::{FunctionTemplate, Signature, constructor_behavior};
+use crate::include::v8_value::Value;
 
 impl PrintExtension {
     pub unsafe fn GetNativeFunctionTemplate(
         this: *mut Self,
         isolate: *mut Isolate,
-        str_: Local_String_,
-    ) -> Local_FunctionTemplate {
+        str_: Local<String_>,
+    ) -> Local<FunctionTemplate> {
         FunctionTemplate::New(
             isolate,
             Some(Self::Print),
-            Local_Data::new(),
-            Local_Signature::new(),
+            Local::<Data>::new(),
+            Local::<Signature>::new(),
             0,
             constructor_behavior::kAllow,
             side_effect_type::kHasSideEffect,
@@ -57,19 +59,26 @@ impl PrintExtension {
         )
     }
 
-    pub unsafe fn Print(info: *const FunctionCallbackInfo_Value) {
+    pub unsafe fn Print(info: *const FunctionCallbackInfo<Value>) {
         let mut i: i32 = 0;
-        while i < FunctionCallbackInfo_Value::Length(info) {
+        while i < FunctionCallbackInfo::<Value>::Length(info) {
             {
                 if i != 0 {
                     rt::printf(c" ".as_ptr(), rt::va!());
                 }
-                let _scope = rt::scoped(HandleScope::new(FunctionCallbackInfo_Value::GetIsolate(info)));
+                let _scope = rt::scoped(HandleScope::new(FunctionCallbackInfo::<Value>::GetIsolate::<
+                    { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                >(info)));
                 rt::local!(str_, String__Utf8Value);
                 String__Utf8Value::ctor(
                     str_,
-                    FunctionCallbackInfo_Value::GetIsolate(info),
-                    FunctionCallbackInfo_Value::op_index(info, i),
+                    FunctionCallbackInfo::<Value>::GetIsolate::<
+                        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                    >(info),
+                    FunctionCallbackInfo::<Value>::op_index::<
+                        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex },
+                        { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
+                    >(info, i),
                 );
                 let _str = rt::guard(str_);
                 if String__Utf8Value::op_deref(str_).is_null() {
@@ -94,7 +103,7 @@ pub struct PrintExtension {
 pub struct PrintExtension_vtable {
     pub destroy: unsafe fn(*mut PrintExtension),
     pub delete: unsafe fn(*mut PrintExtension),
-    pub GetNativeFunctionTemplate: unsafe fn(*mut PrintExtension, *mut Isolate, usize) -> Local_FunctionTemplate,
+    pub GetNativeFunctionTemplate: unsafe fn(*mut PrintExtension, *mut Isolate, usize) -> Local<FunctionTemplate>,
 }
 
 pub static PrintExtension_VTABLE: rt::Const<(rt::VTable<PrintExtension_vtable>,)> = rt::Const::new((rt::VTable {

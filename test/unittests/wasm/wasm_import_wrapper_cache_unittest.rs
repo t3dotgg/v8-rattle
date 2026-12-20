@@ -4,50 +4,48 @@
 //
 // From test/unittests/wasm/wasm-import-wrapper-cache-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
-use crate::lib::__memory::shared_ptr::{make_shared_WasmModule_0, shared_ptr_NativeModule, shared_ptr_const_WasmModule};
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::shared_ptr::{__Cr_op_eq_T_mutrtcvoid_1005_5d793, shared_ptr};
+use crate::lib::__memory::unique_ptr::{
+    make_unique_T_712, unique_ptr_a0ce, unique_ptr_afe6, unique_ptr_bd98, unique_ptr_dceb,
+};
 use crate::lib::string::string;
-use crate::src::base::logging::V8_Fatal;
-use crate::src::base::unique_array::UniqueArray_const_u8;
-use crate::src::codegen::signature::FunctionSig;
-use crate::src::copies::base::logging::base_CmpEQImpl_Kind_Kind_Kind_Kind_424_84097;
+use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_cba87};
+use crate::src::base::unique_array::UniqueArray;
+use crate::src::codegen::signature::Signature;
+use crate::src::copies::lib::__memory::shared_ptr::make_shared_WasmModule_0;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::stack_guard::{StackGuard, stack_guard_interrupt_level};
 use crate::src::flags::flags::v8_flags;
 use crate::src::wasm::canonical_types::{GetTypeCanonicalizer, TypeCanonicalizer};
 use crate::src::wasm::module_compiler::CompileImportWrapperForTest;
-use crate::src::wasm::module_instantiate::{ImportCallKind, import_call_kind, kNoSuspend};
+use crate::src::wasm::module_instantiate::{import_call_kind, kNoSuspend};
+use crate::src::wasm::value_type::ValueType;
 use crate::src::wasm::wasm_code_manager::{NativeModule, WasmCode, WasmCodeRefScope};
 use crate::src::wasm::wasm_engine::{GetWasmEngine, GetWasmImportWrapperCache, WasmEngine};
 use crate::src::wasm::wasm_features::{CompileTimeImports, WasmDetectedFeatures, WasmEnabledFeatures};
 use crate::src::wasm::wasm_import_wrapper_cache::{ImportWrapperCacheKey, WasmImportWrapperCache};
+use crate::src::wasm::wasm_module::WasmModule;
 use crate::src::wasm::wasm_wrapper_cache::WasmWrapperHandle;
-use crate::test_::common::flag_utils::FlagScope_bool;
+use crate::test_::common::flag_utils::FlagScope;
 use crate::test_::common::wasm::test_signatures::TestSignatures;
-use crate::test_::unittests::copies::lib::__memory::shared_ptr::op_eq_WasmWrapperHandle;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_232c_712_a232c, make_unique_09f8, make_unique_0c40, make_unique_2d08, unique_ptr_a0ce,
-    unique_ptr_afe6, unique_ptr_bd98, unique_ptr_dceb,
-};
 use crate::test_::unittests::copies::src::base::logging::{CmpEQImpl_3d43, CmpNEImpl_f8f3};
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_29ef, SuiteApiResolver_5e54,
-};
-use crate::test_::unittests::test_utils::v8_TestWithIsolate;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_29ef;
+use crate::test_::unittests::test_utils::{WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin};
 use crate::test_::unittests::wasm::wasm_runner::WithWasmTrapHandlerMixin_TestWithIsolate;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
-pub unsafe fn NewModule(isolate: *mut Isolate) -> shared_ptr_NativeModule {
+pub unsafe fn NewModule(isolate: *mut Isolate) -> shared_ptr<NativeModule, *mut NativeModule> {
     let mut module = make_shared_WasmModule_0();
     let _module = rt::guard(&raw mut module);
     let kCodeSizeEstimate: usize = 0;
-    let mut native_module: shared_ptr_NativeModule = {
+    let mut native_module: shared_ptr<NativeModule, *mut NativeModule> = {
         rt::temp!(t_1, CompileTimeImports);
         WasmEngine::NewNativeModule(
             GetWasmEngine(),
@@ -58,13 +56,16 @@ pub unsafe fn NewModule(isolate: *mut Isolate) -> shared_ptr_NativeModule {
                 CompileTimeImports::ctor(t_1.p());
                 t_1.live()
             },
-            shared_ptr_const_WasmModule::new_WasmModule_0_418(&raw mut module),
+            shared_ptr::<WasmModule, *const WasmModule>::__Cr_new_T_418_96f2b(&raw mut module),
             kCodeSizeEstimate,
         )
     };
     let _native_module = rt::guard(&raw mut native_module);
-    NativeModule::SetWireBytes(native_module.op_arrow(), &mut rt::scoped(UniqueArray_const_u8::new()).0);
-    _native_module.forget();
+    NativeModule::SetWireBytes(
+        native_module.op_arrow(),
+        &mut rt::scoped(UniqueArray::<u8, *const u8>::base_new_b2129()).0,
+    );
+    core::mem::forget(_native_module);
     native_module
 }
 
@@ -105,22 +106,28 @@ pub static WasmImportWrapperCacheTest_CacheHit_Test_VTABLE: rt::Const<(
 
 impl WasmImportWrapperCacheTest_CacheHit_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(cleanup_immediately, FlagScope_bool);
-        FlagScope_bool::ctor(cleanup_immediately, &raw mut (*v8_flags.p()).stress_wasm_code_gc, true);
+        rt::local!(cleanup_immediately, FlagScope<bool>);
+        FlagScope::<bool>::ctor_FlagValue_bool_ptr(
+            cleanup_immediately,
+            &raw mut (*v8_flags.p()).stress_wasm_code_gc,
+            true,
+        );
         let _cleanup_immediately = rt::guard(cleanup_immediately);
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         let _module = rt::scoped(NewModule(isolate));
         let sigs = rt::room!(TestSignatures);
-        let kind: ImportCallKind = import_call_kind::kJSFunction;
+        let kind = import_call_kind::kJSFunction;
         let sig = TestSignatures::i_i();
         let type_index = TypeCanonicalizer::AddRecursiveGroup(GetTypeCanonicalizer(), sig);
-        let expected_arity = FunctionSig::parameter_count(sig) as i32;
+        let expected_arity = Signature::<ValueType>::parameter_count(sig) as i32;
         let canonical_sig = TypeCanonicalizer::LookupFunctionSignature(GetTypeCanonicalizer(), type_index);
         {
             let mut c1 = CompileImportWrapperForTest(isolate, kind, canonical_sig, expected_arity, kNoSuspend);
             let _c1 = rt::guard(&raw mut c1);
             rt::check!(WasmWrapperHandle::has_code(c1.op_arrow()), V8_Fatal, c"c1->has_code()");
-            let _cmp = base_CmpEQImpl_Kind_Kind_Kind_Kind_424_84097(
+            let _cmp = base_CmpEQImpl_T_T_424_cba87(
                 WasmCode::kWasmToJsWrapper,
                 WasmCode::kind(WasmWrapperHandle::code(c1.op_arrow())),
             );
@@ -154,7 +161,9 @@ impl WasmImportWrapperCacheTest_CacheHit_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithWasmTrapHandlerMixin_TestWithIsolate::ctor(this as *mut WithWasmTrapHandlerMixin_TestWithIsolate);
+        WithWasmTrapHandlerMixin_TestWithIsolate::wasm_ctor_d0668(
+            this as *mut WithWasmTrapHandlerMixin_TestWithIsolate,
+        );
         *(this as *mut *const rt::Table) =
             &raw const WasmImportWrapperCacheTest_CacheHit_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -168,48 +177,26 @@ pub unsafe fn start_WasmImportWrapperCacheTest_CacheHit_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_afe6);
-        string::ctor_0(t_1.p(), c"WasmImportWrapperCacheTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"CacheHit".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/wasm-import-wrapper-cache-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    35,
-                );
-                t_2.live()
-            },
-            GetTypeId_29ef(),
-            SuiteApiResolver_5e54::GetSetUpCaseOrSuite(
-                c"../../test/unittests/wasm/wasm-import-wrapper-cache-unittest.cc".as_ptr(),
-                35,
-            ),
-            SuiteApiResolver_5e54::GetTearDownCaseOrSuite(
-                c"../../test/unittests/wasm/wasm-import-wrapper-cache-unittest.cc".as_ptr(),
-                35,
-            ),
-            unique_ptr_afe6::release({
-                *t_4.p() = __Cr_make_unique_232c_712_a232c();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"WasmImportWrapperCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"CacheHit".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/wasm/wasm-import-wrapper-cache-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 35);
+            t_2.live()
+        }, GetTypeId_29ef(), SuiteApiResolver::<WithWasmTrapHandlerMixin_TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/wasm/wasm-import-wrapper-cache-unittest.cc".as_ptr(), 35), SuiteApiResolver::<WithWasmTrapHandlerMixin_TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/wasm/wasm-import-wrapper-cache-unittest.cc".as_ptr(), 35), unique_ptr_afe6::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmImportWrapperCacheTest_CacheHit_Test>>(TestFactoryImpl::<WasmImportWrapperCacheTest_CacheHit_Test>::internal_new_5e0df());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl WasmImportWrapperCacheTest_CacheHit_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithWasmTrapHandlerMixin_TestWithIsolate::dtor(this as *mut WithWasmTrapHandlerMixin_TestWithIsolate);
+        WithWasmTrapHandlerMixin_TestWithIsolate::wasm_dtor_0e9ae(
+            this as *mut WithWasmTrapHandlerMixin_TestWithIsolate,
+        );
     }
 }
 
@@ -250,25 +237,27 @@ pub static WasmImportWrapperCacheTest_CacheMissSig_Test_VTABLE: rt::Const<(
 
 impl WasmImportWrapperCacheTest_CacheMissSig_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         let _module = rt::scoped(NewModule(isolate));
         let sigs = rt::room!(TestSignatures);
         rt::local!(wasm_code_ref_scope, WasmCodeRefScope);
         WasmCodeRefScope::ctor(wasm_code_ref_scope);
         let _wasm_code_ref_scope = rt::guard(wasm_code_ref_scope);
-        let kind: ImportCallKind = import_call_kind::kJSFunction;
+        let kind = import_call_kind::kJSFunction;
         let sig1 = TestSignatures::i_i();
-        let expected_arity1 = FunctionSig::parameter_count(sig1) as i32;
+        let expected_arity1 = Signature::<ValueType>::parameter_count(sig1) as i32;
         let type_index1 = TypeCanonicalizer::AddRecursiveGroup(GetTypeCanonicalizer(), sig1);
         let canonical_sig1 = TypeCanonicalizer::LookupFunctionSignature(GetTypeCanonicalizer(), type_index1);
         let sig2 = TestSignatures::i_ii();
-        let expected_arity2 = FunctionSig::parameter_count(sig2) as i32;
+        let expected_arity2 = Signature::<ValueType>::parameter_count(sig2) as i32;
         let type_index2 = TypeCanonicalizer::AddRecursiveGroup(GetTypeCanonicalizer(), sig2);
         let canonical_sig2 = TypeCanonicalizer::LookupFunctionSignature(GetTypeCanonicalizer(), type_index2);
         let mut c1 = CompileImportWrapperForTest(isolate, kind, canonical_sig1, expected_arity1, kNoSuspend);
         let _c1 = rt::guard(&raw mut c1);
         rt::check!(WasmWrapperHandle::has_code(c1.op_arrow()), V8_Fatal, c"c1->has_code()");
-        let _cmp = base_CmpEQImpl_Kind_Kind_Kind_Kind_424_84097(
+        let _cmp = base_CmpEQImpl_T_T_424_cba87(
             WasmCode::kWasmToJsWrapper,
             WasmCode::kind(WasmWrapperHandle::code(c1.op_arrow())),
         );
@@ -288,7 +277,9 @@ impl WasmImportWrapperCacheTest_CacheMissSig_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithWasmTrapHandlerMixin_TestWithIsolate::ctor(this as *mut WithWasmTrapHandlerMixin_TestWithIsolate);
+        WithWasmTrapHandlerMixin_TestWithIsolate::wasm_ctor_d0668(
+            this as *mut WithWasmTrapHandlerMixin_TestWithIsolate,
+        );
         *(this as *mut *const rt::Table) =
             &raw const WasmImportWrapperCacheTest_CacheMissSig_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -302,48 +293,26 @@ pub unsafe fn start_WasmImportWrapperCacheTest_CacheMissSig_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bd98);
-        string::ctor_0(t_1.p(), c"WasmImportWrapperCacheTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"CacheMissSig".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/wasm-import-wrapper-cache-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    70,
-                );
-                t_2.live()
-            },
-            GetTypeId_29ef(),
-            SuiteApiResolver_5e54::GetSetUpCaseOrSuite(
-                c"../../test/unittests/wasm/wasm-import-wrapper-cache-unittest.cc".as_ptr(),
-                70,
-            ),
-            SuiteApiResolver_5e54::GetTearDownCaseOrSuite(
-                c"../../test/unittests/wasm/wasm-import-wrapper-cache-unittest.cc".as_ptr(),
-                70,
-            ),
-            unique_ptr_bd98::release({
-                *t_4.p() = make_unique_09f8();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"WasmImportWrapperCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"CacheMissSig".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/wasm/wasm-import-wrapper-cache-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 70);
+            t_2.live()
+        }, GetTypeId_29ef(), SuiteApiResolver::<WithWasmTrapHandlerMixin_TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/wasm/wasm-import-wrapper-cache-unittest.cc".as_ptr(), 70), SuiteApiResolver::<WithWasmTrapHandlerMixin_TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/wasm/wasm-import-wrapper-cache-unittest.cc".as_ptr(), 70), unique_ptr_bd98::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmImportWrapperCacheTest_CacheMissSig_Test>>(TestFactoryImpl::<WasmImportWrapperCacheTest_CacheMissSig_Test>::internal_new_21e0b());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl WasmImportWrapperCacheTest_CacheMissSig_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithWasmTrapHandlerMixin_TestWithIsolate::dtor(this as *mut WithWasmTrapHandlerMixin_TestWithIsolate);
+        WithWasmTrapHandlerMixin_TestWithIsolate::wasm_dtor_0e9ae(
+            this as *mut WithWasmTrapHandlerMixin_TestWithIsolate,
+        );
     }
 }
 
@@ -384,22 +353,24 @@ pub static WasmImportWrapperCacheTest_CacheMissKind_Test_VTABLE: rt::Const<(
 
 impl WasmImportWrapperCacheTest_CacheMissKind_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         let _module = rt::scoped(NewModule(isolate));
         let sigs = rt::room!(TestSignatures);
         rt::local!(wasm_code_ref_scope, WasmCodeRefScope);
         WasmCodeRefScope::ctor(wasm_code_ref_scope);
         let _wasm_code_ref_scope = rt::guard(wasm_code_ref_scope);
-        let kind1: ImportCallKind = import_call_kind::kJSFunction;
-        let kind2: ImportCallKind = import_call_kind::kUseCallBuiltin;
+        let kind1 = import_call_kind::kJSFunction;
+        let kind2 = import_call_kind::kUseCallBuiltin;
         let sig = TestSignatures::i_i();
-        let expected_arity = FunctionSig::parameter_count(sig) as i32;
+        let expected_arity = Signature::<ValueType>::parameter_count(sig) as i32;
         let type_index = TypeCanonicalizer::AddRecursiveGroup(GetTypeCanonicalizer(), sig);
         let canonical_sig = TypeCanonicalizer::LookupFunctionSignature(GetTypeCanonicalizer(), type_index);
         let mut c1 = CompileImportWrapperForTest(isolate, kind1, canonical_sig, expected_arity, kNoSuspend);
         let _c1 = rt::guard(&raw mut c1);
         rt::check!(WasmWrapperHandle::has_code(c1.op_arrow()), V8_Fatal, c"c1->has_code()");
-        let _cmp = base_CmpEQImpl_Kind_Kind_Kind_Kind_424_84097(
+        let _cmp = base_CmpEQImpl_T_T_424_cba87(
             WasmCode::kWasmToJsWrapper,
             WasmCode::kind(WasmWrapperHandle::code(c1.op_arrow())),
         );
@@ -419,7 +390,9 @@ impl WasmImportWrapperCacheTest_CacheMissKind_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithWasmTrapHandlerMixin_TestWithIsolate::ctor(this as *mut WithWasmTrapHandlerMixin_TestWithIsolate);
+        WithWasmTrapHandlerMixin_TestWithIsolate::wasm_ctor_d0668(
+            this as *mut WithWasmTrapHandlerMixin_TestWithIsolate,
+        );
         *(this as *mut *const rt::Table) =
             &raw const WasmImportWrapperCacheTest_CacheMissKind_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -433,48 +406,26 @@ pub unsafe fn start_WasmImportWrapperCacheTest_CacheMissKind_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dceb);
-        string::ctor_0(t_1.p(), c"WasmImportWrapperCacheTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"CacheMissKind".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/wasm-import-wrapper-cache-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    100,
-                );
-                t_2.live()
-            },
-            GetTypeId_29ef(),
-            SuiteApiResolver_5e54::GetSetUpCaseOrSuite(
-                c"../../test/unittests/wasm/wasm-import-wrapper-cache-unittest.cc".as_ptr(),
-                100,
-            ),
-            SuiteApiResolver_5e54::GetTearDownCaseOrSuite(
-                c"../../test/unittests/wasm/wasm-import-wrapper-cache-unittest.cc".as_ptr(),
-                100,
-            ),
-            unique_ptr_dceb::release({
-                *t_4.p() = make_unique_0c40();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"WasmImportWrapperCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"CacheMissKind".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/wasm/wasm-import-wrapper-cache-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 100);
+            t_2.live()
+        }, GetTypeId_29ef(), SuiteApiResolver::<WithWasmTrapHandlerMixin_TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/wasm/wasm-import-wrapper-cache-unittest.cc".as_ptr(), 100), SuiteApiResolver::<WithWasmTrapHandlerMixin_TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/wasm/wasm-import-wrapper-cache-unittest.cc".as_ptr(), 100), unique_ptr_dceb::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmImportWrapperCacheTest_CacheMissKind_Test>>(TestFactoryImpl::<WasmImportWrapperCacheTest_CacheMissKind_Test>::internal_new_24527());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl WasmImportWrapperCacheTest_CacheMissKind_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithWasmTrapHandlerMixin_TestWithIsolate::dtor(this as *mut WithWasmTrapHandlerMixin_TestWithIsolate);
+        WithWasmTrapHandlerMixin_TestWithIsolate::wasm_dtor_0e9ae(
+            this as *mut WithWasmTrapHandlerMixin_TestWithIsolate,
+        );
     }
 }
 
@@ -516,25 +467,31 @@ pub static WasmImportWrapperCacheTest_CacheHitMissSig_Test_VTABLE: rt::Const<(
 
 impl WasmImportWrapperCacheTest_CacheHitMissSig_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        );
         let _module = rt::scoped(NewModule(isolate));
         let sigs = rt::room!(TestSignatures);
         rt::local!(wasm_code_ref_scope, WasmCodeRefScope);
         WasmCodeRefScope::ctor(wasm_code_ref_scope);
         let _wasm_code_ref_scope = rt::guard(wasm_code_ref_scope);
-        let kind: ImportCallKind = import_call_kind::kJSFunction;
+        let kind = import_call_kind::kJSFunction;
         let sig1 = TestSignatures::i_i();
-        let expected_arity1 = FunctionSig::parameter_count(sig1) as i32;
+        let expected_arity1 = Signature::<ValueType>::parameter_count(sig1) as i32;
         let type_index1 = TypeCanonicalizer::AddRecursiveGroup(GetTypeCanonicalizer(), sig1);
         let canonical_sig1 = TypeCanonicalizer::LookupFunctionSignature(GetTypeCanonicalizer(), type_index1);
         let sig2 = TestSignatures::i_ii();
-        let expected_arity2 = FunctionSig::parameter_count(sig2) as i32;
+        let expected_arity2 = Signature::<ValueType>::parameter_count(sig2) as i32;
         let type_index2 = TypeCanonicalizer::AddRecursiveGroup(GetTypeCanonicalizer(), sig2);
         let canonical_sig2 = TypeCanonicalizer::LookupFunctionSignature(GetTypeCanonicalizer(), type_index2);
         let mut c1 = CompileImportWrapperForTest(isolate, kind, canonical_sig1, expected_arity1, kNoSuspend);
         let _c1 = rt::guard(&raw mut c1);
-        rt::check!(!op_eq_WasmWrapperHandle(c1, std::ptr::null_mut::<rt::c_void>()), V8_Fatal, c"(c1) != nullptr");
-        let _cmp = base_CmpEQImpl_Kind_Kind_Kind_Kind_424_84097(
+        rt::check!(
+            !__Cr_op_eq_T_mutrtcvoid_1005_5d793::<WasmWrapperHandle>(c1, std::ptr::null_mut::<rt::c_void>()),
+            V8_Fatal,
+            c"(c1) != nullptr"
+        );
+        let _cmp = base_CmpEQImpl_T_T_424_cba87(
             WasmCode::kWasmToJsWrapper,
             WasmCode::kind(WasmWrapperHandle::code(c1.op_arrow())),
         );
@@ -576,7 +533,9 @@ impl WasmImportWrapperCacheTest_CacheHitMissSig_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithWasmTrapHandlerMixin_TestWithIsolate::ctor(this as *mut WithWasmTrapHandlerMixin_TestWithIsolate);
+        WithWasmTrapHandlerMixin_TestWithIsolate::wasm_ctor_d0668(
+            this as *mut WithWasmTrapHandlerMixin_TestWithIsolate,
+        );
         *(this as *mut *const rt::Table) =
             &raw const WasmImportWrapperCacheTest_CacheHitMissSig_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -590,47 +549,25 @@ pub unsafe fn start_WasmImportWrapperCacheTest_CacheHitMissSig_Test_test_info_()
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a0ce);
-        string::ctor_0(t_1.p(), c"WasmImportWrapperCacheTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"CacheHitMissSig".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/wasm/wasm-import-wrapper-cache-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
-                    125,
-                );
-                t_2.live()
-            },
-            GetTypeId_29ef(),
-            SuiteApiResolver_5e54::GetSetUpCaseOrSuite(
-                c"../../test/unittests/wasm/wasm-import-wrapper-cache-unittest.cc".as_ptr(),
-                125,
-            ),
-            SuiteApiResolver_5e54::GetTearDownCaseOrSuite(
-                c"../../test/unittests/wasm/wasm-import-wrapper-cache-unittest.cc".as_ptr(),
-                125,
-            ),
-            unique_ptr_a0ce::release({
-                *t_4.p() = make_unique_2d08();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        string::ctor_0(t_1.p(), c"WasmImportWrapperCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"CacheHitMissSig".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                string::ctor_0(t_3.p(), c"../../test/unittests/wasm/wasm-import-wrapper-cache-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 125);
+            t_2.live()
+        }, GetTypeId_29ef(), SuiteApiResolver::<WithWasmTrapHandlerMixin_TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/wasm/wasm-import-wrapper-cache-unittest.cc".as_ptr(), 125), SuiteApiResolver::<WithWasmTrapHandlerMixin_TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/wasm/wasm-import-wrapper-cache-unittest.cc".as_ptr(), 125), unique_ptr_a0ce::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<WasmImportWrapperCacheTest_CacheHitMissSig_Test>>(TestFactoryImpl::<WasmImportWrapperCacheTest_CacheHitMissSig_Test>::internal_new_08b3f());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl WasmImportWrapperCacheTest_CacheHitMissSig_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithWasmTrapHandlerMixin_TestWithIsolate::dtor(this as *mut WithWasmTrapHandlerMixin_TestWithIsolate);
+        WithWasmTrapHandlerMixin_TestWithIsolate::wasm_dtor_0e9ae(
+            this as *mut WithWasmTrapHandlerMixin_TestWithIsolate,
+        );
     }
 }

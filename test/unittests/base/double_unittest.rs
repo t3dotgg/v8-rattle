@@ -27,23 +27,22 @@
 //
 // From test/unittests/base/double-unittest.cc
 
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_417b_e417b, __Cr_unique_ptr_8736_f8736, make_unique_T_712, unique_ptr_150c, unique_ptr_25b0,
+    unique_ptr_2de7, unique_ptr_5b6a, unique_ptr_5c4b, unique_ptr_6350, unique_ptr_e20d,
+};
 use crate::lib::string::string;
-use crate::src::base::logging::{CmpEQImpl_i32_i32, CmpEQImpl_i32_usize, CmpGTImpl_usize_usize, V8_Fatal};
+use crate::src::base::logging::{CmpEQImpl_i32_usize, CmpGTImpl_usize_usize, V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::base::numbers::diy_fp::DiyFp;
 use crate::src::base::numbers::double::Double;
 use crate::test_::common::copies::src::base::logging::CmpEQImpl_f64_f64;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_make_unique_92ae_712_e92ae, __Cr_unique_ptr_417b_e417b, __Cr_unique_ptr_8736_f8736, make_unique_3a4f,
-    make_unique_5a3d, make_unique_60b8, make_unique_7763, make_unique_8268, make_unique_9a04, make_unique_b33a,
-    make_unique_c14b, unique_ptr_150c, unique_ptr_25b0, unique_ptr_2de7, unique_ptr_5b6a, unique_ptr_5c4b,
-    unique_ptr_6350, unique_ptr_e20d,
-};
+use crate::test_::common::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_Test;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, GetTypeId_Test, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -111,7 +110,7 @@ pub unsafe fn start_DoubleTest_Uint64Conversions_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2de7);
-        string::ctor_0(t_1.p(), c"DoubleTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Uint64Conversions".as_ptr(),
@@ -124,7 +123,7 @@ pub unsafe fn start_DoubleTest_Uint64Conversions_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/double-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -133,10 +132,19 @@ pub unsafe fn start_DoubleTest_Uint64Conversions_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_Test(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/double-unittest.cc".as_ptr(), 42),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(c"../../test/unittests/base/double-unittest.cc".as_ptr(), 42),
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/double-unittest.cc".as_ptr(),
+                42,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/base/double-unittest.cc".as_ptr(),
+                42,
+            ),
             unique_ptr_2de7::release({
-                *t_4.p() = make_unique_60b8();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DoubleTest_Uint64Conversions_Test>>(TestFactoryImpl::<
+                    DoubleTest_Uint64Conversions_Test,
+                >::internal_new_7ed4a(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -191,19 +199,19 @@ impl DoubleTest_AsDiyFp_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let ordered: usize = 0x0123_4567_89AB_CDEF;
-        let mut diy_fp: DiyFp = Double::new_usize(ordered).AsDiyFp();
-        let _cmp = CmpEQImpl_i32_i32(0x12 - 0x3FF - 52, diy_fp.e());
+        let mut diy_fp = Double::new_usize(ordered).AsDiyFp();
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(0x12 - 0x3FF - 52, diy_fp.e());
         rt::check!(_cmp, V8_Fatal, c"0x12 - 0x3FF - 52 == diy_fp.e()");
         rt::check!(0x0013_4567_89AB_CDEF == diy_fp.f(), V8_Fatal, c"0x0013'4567'89AB'CDEF == diy_fp.f()");
         let min_double64: usize = 1;
         diy_fp = Double::new_usize(min_double64).AsDiyFp();
-        let _cmp = CmpEQImpl_i32_i32(-0x3FF - 52 + 1, diy_fp.e());
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(-0x3FF - 52 + 1, diy_fp.e());
         rt::check!(_cmp, V8_Fatal, c"-0x3FF - 52 + 1 == diy_fp.e()");
         let _cmp = CmpEQImpl_i32_usize(1, diy_fp.f());
         rt::check!(_cmp, V8_Fatal, c"1 == diy_fp.f()");
         let max_double64: usize = 0x7FEF_FFFF_FFFF_FFFF;
         diy_fp = Double::new_usize(max_double64).AsDiyFp();
-        let _cmp = CmpEQImpl_i32_i32(0x7FE - 0x3FF - 52, diy_fp.e());
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(0x7FE - 0x3FF - 52, diy_fp.e());
         rt::check!(_cmp, V8_Fatal, c"0x7FE - 0x3FF - 52 == diy_fp.e()");
         rt::check!(0x001F_FFFF_FFFF_FFFF == diy_fp.f(), V8_Fatal, c"0x001F'FFFF'FFFF'FFFF == diy_fp.f()");
     }
@@ -217,7 +225,7 @@ pub unsafe fn start_DoubleTest_AsDiyFp_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_8736_f8736);
-        string::ctor_0(t_1.p(), c"DoubleTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsDiyFp".as_ptr(),
@@ -230,7 +238,7 @@ pub unsafe fn start_DoubleTest_AsDiyFp_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/double-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -239,10 +247,19 @@ pub unsafe fn start_DoubleTest_AsDiyFp_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_Test(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/double-unittest.cc".as_ptr(), 54),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(c"../../test/unittests/base/double-unittest.cc".as_ptr(), 54),
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/double-unittest.cc".as_ptr(),
+                54,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/base/double-unittest.cc".as_ptr(),
+                54,
+            ),
             __Cr_unique_ptr_8736_f8736::release({
-                *t_4.p() = make_unique_b33a();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DoubleTest_AsDiyFp_Test>>(TestFactoryImpl::<
+                    DoubleTest_AsDiyFp_Test,
+                >::internal_new_08f98(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -298,8 +315,8 @@ impl DoubleTest_AsNormalizedDiyFp_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let ordered: usize = 0x0123_4567_89AB_CDEF;
-        let mut diy_fp: DiyFp = Double::new_usize(ordered).AsNormalizedDiyFp();
-        let _cmp = CmpEQImpl_i32_i32(0x12 - 0x3FF - 52 - 11, diy_fp.e());
+        let mut diy_fp = Double::new_usize(ordered).AsNormalizedDiyFp();
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(0x12 - 0x3FF - 52 - 11, diy_fp.e());
         rt::check!(_cmp, V8_Fatal, c"0x12 - 0x3FF - 52 - 11 == diy_fp.e()");
         rt::check!(
             0x0013_4567_89AB_CDEF << 11 == diy_fp.f(),
@@ -308,12 +325,12 @@ impl DoubleTest_AsNormalizedDiyFp_Test {
         );
         let min_double64: usize = 1;
         diy_fp = Double::new_usize(min_double64).AsNormalizedDiyFp();
-        let _cmp = CmpEQImpl_i32_i32(-0x3FF - 52 + 1 - 63, diy_fp.e());
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(-0x3FF - 52 + 1 - 63, diy_fp.e());
         rt::check!(_cmp, V8_Fatal, c"-0x3FF - 52 + 1 - 63 == diy_fp.e()");
         rt::check!(0x8000_0000_0000_0000 == diy_fp.f(), V8_Fatal, c"0x8000'0000'0000'0000 == diy_fp.f()");
         let max_double64: usize = 0x7FEF_FFFF_FFFF_FFFF;
         diy_fp = Double::new_usize(max_double64).AsNormalizedDiyFp();
-        let _cmp = CmpEQImpl_i32_i32(0x7FE - 0x3FF - 52 - 11, diy_fp.e());
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(0x7FE - 0x3FF - 52 - 11, diy_fp.e());
         rt::check!(_cmp, V8_Fatal, c"0x7FE - 0x3FF - 52 - 11 == diy_fp.e()");
         rt::check!(
             0x001F_FFFF_FFFF_FFFF << 11 == diy_fp.f(),
@@ -331,7 +348,7 @@ pub unsafe fn start_DoubleTest_AsNormalizedDiyFp_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_417b_e417b);
-        string::ctor_0(t_1.p(), c"DoubleTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsNormalizedDiyFp".as_ptr(),
@@ -344,7 +361,7 @@ pub unsafe fn start_DoubleTest_AsNormalizedDiyFp_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/double-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -353,10 +370,19 @@ pub unsafe fn start_DoubleTest_AsNormalizedDiyFp_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_Test(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/double-unittest.cc".as_ptr(), 73),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(c"../../test/unittests/base/double-unittest.cc".as_ptr(), 73),
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/double-unittest.cc".as_ptr(),
+                73,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/base/double-unittest.cc".as_ptr(),
+                73,
+            ),
             __Cr_unique_ptr_417b_e417b::release({
-                *t_4.p() = make_unique_9a04();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DoubleTest_AsNormalizedDiyFp_Test>>(TestFactoryImpl::<
+                    DoubleTest_AsNormalizedDiyFp_Test,
+                >::internal_new_e50f0(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -427,7 +453,7 @@ pub unsafe fn start_DoubleTest_IsDenormal_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_150c);
-        string::ctor_0(t_1.p(), c"DoubleTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IsDenormal".as_ptr(),
@@ -440,7 +466,7 @@ pub unsafe fn start_DoubleTest_IsDenormal_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/double-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -449,10 +475,20 @@ pub unsafe fn start_DoubleTest_IsDenormal_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_Test(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/double-unittest.cc".as_ptr(), 91),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(c"../../test/unittests/base/double-unittest.cc".as_ptr(), 91),
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/double-unittest.cc".as_ptr(),
+                91,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/base/double-unittest.cc".as_ptr(),
+                91,
+            ),
             unique_ptr_150c::release({
-                *t_4.p() = make_unique_7763();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<DoubleTest_IsDenormal_Test>>(TestFactoryImpl::<
+                        DoubleTest_IsDenormal_Test,
+                    >::internal_new_fcf2fbe417d9f60f(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -538,7 +574,7 @@ pub unsafe fn start_DoubleTest_IsSpecial_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e20d);
-        string::ctor_0(t_1.p(), c"DoubleTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IsSpecial".as_ptr(),
@@ -551,7 +587,7 @@ pub unsafe fn start_DoubleTest_IsSpecial_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/double-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -560,13 +596,19 @@ pub unsafe fn start_DoubleTest_IsSpecial_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_Test(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/double-unittest.cc".as_ptr(), 100),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/double-unittest.cc".as_ptr(),
+                100,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/double-unittest.cc".as_ptr(),
                 100,
             ),
             unique_ptr_e20d::release({
-                *t_4.p() = __Cr_make_unique_92ae_712_e92ae();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DoubleTest_IsSpecial_Test>>(TestFactoryImpl::<
+                    DoubleTest_IsSpecial_Test,
+                >::internal_new_d0355(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -644,7 +686,7 @@ pub unsafe fn start_DoubleTest_IsInfinite_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5b6a);
-        string::ctor_0(t_1.p(), c"DoubleTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IsInfinite".as_ptr(),
@@ -657,7 +699,7 @@ pub unsafe fn start_DoubleTest_IsInfinite_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/double-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -666,13 +708,19 @@ pub unsafe fn start_DoubleTest_IsInfinite_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_Test(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/double-unittest.cc".as_ptr(), 122),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/double-unittest.cc".as_ptr(),
+                122,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/double-unittest.cc".as_ptr(),
                 122,
             ),
             unique_ptr_5b6a::release({
-                *t_4.p() = make_unique_3a4f();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DoubleTest_IsInfinite_Test>>(TestFactoryImpl::<
+                    DoubleTest_IsInfinite_Test,
+                >::internal_new_d8cc1(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -726,18 +774,18 @@ impl DoubleTest_Sign_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _cmp = CmpEQImpl_i32_i32(1, Double::new(1.0).Sign());
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(1, Double::new(1.0).Sign());
         rt::check!(_cmp, V8_Fatal, c"1 == Double(1.0).Sign()");
-        let _cmp = CmpEQImpl_i32_i32(1, Double::new(f64::INFINITY).Sign());
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(1, Double::new(f64::INFINITY).Sign());
         rt::check!(_cmp, V8_Fatal, c"1 == Double(std::numeric_limits<double>::infinity()).Sign()");
-        let _cmp = CmpEQImpl_i32_i32(-1, Double::new(-f64::INFINITY).Sign());
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(-1, Double::new(-f64::INFINITY).Sign());
         rt::check!(_cmp, V8_Fatal, c"-1 == Double(-std::numeric_limits<double>::infinity()).Sign()");
-        let _cmp = CmpEQImpl_i32_i32(1, Double::new(0.0).Sign());
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(1, Double::new(0.0).Sign());
         rt::check!(_cmp, V8_Fatal, c"1 == Double(0.0).Sign()");
-        let _cmp = CmpEQImpl_i32_i32(-1, Double::new(-0.0).Sign());
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(-1, Double::new(-0.0).Sign());
         rt::check!(_cmp, V8_Fatal, c"-1 == Double(-0.0).Sign()");
         let min_double64: usize = 1;
-        let _cmp = CmpEQImpl_i32_i32(1, Double::new_usize(min_double64).Sign());
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(1, Double::new_usize(min_double64).Sign());
         rt::check!(_cmp, V8_Fatal, c"1 == Double(min_double64).Sign()");
     }
 }
@@ -750,7 +798,7 @@ pub unsafe fn start_DoubleTest_Sign_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5c4b);
-        string::ctor_0(t_1.p(), c"DoubleTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Sign".as_ptr(),
@@ -763,7 +811,7 @@ pub unsafe fn start_DoubleTest_Sign_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/double-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -772,13 +820,19 @@ pub unsafe fn start_DoubleTest_Sign_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_Test(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/double-unittest.cc".as_ptr(), 134),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/double-unittest.cc".as_ptr(),
+                134,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/double-unittest.cc".as_ptr(),
                 134,
             ),
             unique_ptr_5c4b::release({
-                *t_4.p() = make_unique_c14b();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DoubleTest_Sign_Test>>(TestFactoryImpl::<
+                    DoubleTest_Sign_Test,
+                >::internal_new_5e0ed(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -835,11 +889,11 @@ impl DoubleTest_NormalizedBoundaries_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut boundary_plus = DiyFp::new();
         let mut boundary_minus = DiyFp::new();
-        let mut diy_fp: DiyFp = Double::new(1.5).AsNormalizedDiyFp();
+        let mut diy_fp = Double::new(1.5).AsNormalizedDiyFp();
         Double::new(1.5).NormalizedBoundaries(&raw mut boundary_minus, &raw mut boundary_plus);
-        let _cmp = CmpEQImpl_i32_i32(diy_fp.e(), boundary_minus.e());
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(diy_fp.e(), boundary_minus.e());
         rt::check!(_cmp, V8_Fatal, c"diy_fp.e() == boundary_minus.e()");
-        let _cmp = CmpEQImpl_i32_i32(diy_fp.e(), boundary_plus.e());
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(diy_fp.e(), boundary_plus.e());
         rt::check!(_cmp, V8_Fatal, c"diy_fp.e() == boundary_plus.e()");
         rt::check!(
             diy_fp.f().wrapping_sub(boundary_minus.f()) == boundary_plus.f().wrapping_sub(diy_fp.f()),
@@ -853,9 +907,9 @@ impl DoubleTest_NormalizedBoundaries_Test {
         );
         diy_fp = Double::new(1.0).AsNormalizedDiyFp();
         Double::new(1.0).NormalizedBoundaries(&raw mut boundary_minus, &raw mut boundary_plus);
-        let _cmp = CmpEQImpl_i32_i32(diy_fp.e(), boundary_minus.e());
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(diy_fp.e(), boundary_minus.e());
         rt::check!(_cmp, V8_Fatal, c"diy_fp.e() == boundary_minus.e()");
-        let _cmp = CmpEQImpl_i32_i32(diy_fp.e(), boundary_plus.e());
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(diy_fp.e(), boundary_plus.e());
         rt::check!(_cmp, V8_Fatal, c"diy_fp.e() == boundary_plus.e()");
         let _cmp = CmpGTImpl_usize_usize(
             boundary_plus.f().wrapping_sub(diy_fp.f()),
@@ -875,9 +929,9 @@ impl DoubleTest_NormalizedBoundaries_Test {
         let min_double64: usize = 1;
         diy_fp = Double::new_usize(min_double64).AsNormalizedDiyFp();
         Double::new_usize(min_double64).NormalizedBoundaries(&raw mut boundary_minus, &raw mut boundary_plus);
-        let _cmp = CmpEQImpl_i32_i32(diy_fp.e(), boundary_minus.e());
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(diy_fp.e(), boundary_minus.e());
         rt::check!(_cmp, V8_Fatal, c"diy_fp.e() == boundary_minus.e()");
-        let _cmp = CmpEQImpl_i32_i32(diy_fp.e(), boundary_plus.e());
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(diy_fp.e(), boundary_plus.e());
         rt::check!(_cmp, V8_Fatal, c"diy_fp.e() == boundary_plus.e()");
         rt::check!(
             diy_fp.f().wrapping_sub(boundary_minus.f()) == boundary_plus.f().wrapping_sub(diy_fp.f()),
@@ -892,9 +946,9 @@ impl DoubleTest_NormalizedBoundaries_Test {
         let smallest_normal64: usize = 0x0010_0000_0000_0000;
         diy_fp = Double::new_usize(smallest_normal64).AsNormalizedDiyFp();
         Double::new_usize(smallest_normal64).NormalizedBoundaries(&raw mut boundary_minus, &raw mut boundary_plus);
-        let _cmp = CmpEQImpl_i32_i32(diy_fp.e(), boundary_minus.e());
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(diy_fp.e(), boundary_minus.e());
         rt::check!(_cmp, V8_Fatal, c"diy_fp.e() == boundary_minus.e()");
-        let _cmp = CmpEQImpl_i32_i32(diy_fp.e(), boundary_plus.e());
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(diy_fp.e(), boundary_plus.e());
         rt::check!(_cmp, V8_Fatal, c"diy_fp.e() == boundary_plus.e()");
         rt::check!(
             diy_fp.f().wrapping_sub(boundary_minus.f()) == boundary_plus.f().wrapping_sub(diy_fp.f()),
@@ -909,9 +963,9 @@ impl DoubleTest_NormalizedBoundaries_Test {
         let largest_denormal64: usize = 0x000F_FFFF_FFFF_FFFF;
         diy_fp = Double::new_usize(largest_denormal64).AsNormalizedDiyFp();
         Double::new_usize(largest_denormal64).NormalizedBoundaries(&raw mut boundary_minus, &raw mut boundary_plus);
-        let _cmp = CmpEQImpl_i32_i32(diy_fp.e(), boundary_minus.e());
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(diy_fp.e(), boundary_minus.e());
         rt::check!(_cmp, V8_Fatal, c"diy_fp.e() == boundary_minus.e()");
-        let _cmp = CmpEQImpl_i32_i32(diy_fp.e(), boundary_plus.e());
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(diy_fp.e(), boundary_plus.e());
         rt::check!(_cmp, V8_Fatal, c"diy_fp.e() == boundary_plus.e()");
         rt::check!(
             diy_fp.f().wrapping_sub(boundary_minus.f()) == boundary_plus.f().wrapping_sub(diy_fp.f()),
@@ -926,9 +980,9 @@ impl DoubleTest_NormalizedBoundaries_Test {
         let max_double64: usize = 0x7FEF_FFFF_FFFF_FFFF;
         diy_fp = Double::new_usize(max_double64).AsNormalizedDiyFp();
         Double::new_usize(max_double64).NormalizedBoundaries(&raw mut boundary_minus, &raw mut boundary_plus);
-        let _cmp = CmpEQImpl_i32_i32(diy_fp.e(), boundary_minus.e());
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(diy_fp.e(), boundary_minus.e());
         rt::check!(_cmp, V8_Fatal, c"diy_fp.e() == boundary_minus.e()");
-        let _cmp = CmpEQImpl_i32_i32(diy_fp.e(), boundary_plus.e());
+        let _cmp = base_CmpEQImpl_T_T_424_52daf(diy_fp.e(), boundary_plus.e());
         rt::check!(_cmp, V8_Fatal, c"diy_fp.e() == boundary_plus.e()");
         rt::check!(
             diy_fp.f().wrapping_sub(boundary_minus.f()) == boundary_plus.f().wrapping_sub(diy_fp.f()),
@@ -951,7 +1005,7 @@ pub unsafe fn start_DoubleTest_NormalizedBoundaries_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6350);
-        string::ctor_0(t_1.p(), c"DoubleTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NormalizedBoundaries".as_ptr(),
@@ -964,7 +1018,7 @@ pub unsafe fn start_DoubleTest_NormalizedBoundaries_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/double-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -973,13 +1027,20 @@ pub unsafe fn start_DoubleTest_NormalizedBoundaries_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_Test(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/double-unittest.cc".as_ptr(), 144),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/double-unittest.cc".as_ptr(),
+                144,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/double-unittest.cc".as_ptr(),
                 144,
             ),
             unique_ptr_6350::release({
-                *t_4.p() = make_unique_8268();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<DoubleTest_NormalizedBoundaries_Test>>(TestFactoryImpl::<
+                        DoubleTest_NormalizedBoundaries_Test,
+                    >::internal_new_65c2d(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1071,7 +1132,7 @@ pub unsafe fn start_DoubleTest_NextDouble_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_25b0);
-        string::ctor_0(t_1.p(), c"DoubleTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NextDouble".as_ptr(),
@@ -1084,7 +1145,7 @@ pub unsafe fn start_DoubleTest_NextDouble_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/double-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1093,13 +1154,19 @@ pub unsafe fn start_DoubleTest_NextDouble_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_Test(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/base/double-unittest.cc".as_ptr(), 208),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/double-unittest.cc".as_ptr(),
+                208,
+            ),
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/base/double-unittest.cc".as_ptr(),
                 208,
             ),
             unique_ptr_25b0::release({
-                *t_4.p() = make_unique_5a3d();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DoubleTest_NextDouble_Test>>(TestFactoryImpl::<
+                    DoubleTest_NextDouble_Test,
+                >::internal_new_b9826(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

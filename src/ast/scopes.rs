@@ -7,13 +7,21 @@
 use crate::include::v8_platform::Platform_vtable;
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__memory::unique_ptr::unique_ptr_i8_array;
-use crate::lib::__vector::vector::vector_usize;
+use crate::lib::__optional::optional::optional_AllowHandleDereference;
+use crate::lib::__tree::{__tree_const_iterator_ff28, __tree_node_a337};
+use crate::lib::__vector::vector::vector_ElementOfImplCorpusType;
+use crate::lib::initializer_list::initializer_list;
+use crate::lib::map::{__Cr_op_ne_T_T_02a41, __map_const_iterator, map_7e33, multimap_c7b2};
+use crate::lib::tuple::tuple_Tagged_String__ref_i32_ref;
+use crate::lib::unordered_map::{__Cr_op_eq_T_T_95895, unordered_map_i32_Handle_ScopeInfo};
+use crate::opaque::HeapObjectSizeTag;
 use crate::src::ast::ast::{
     Assignment, AstNode, AstNodeFactory, Declaration, Expression, FunctionLiteral, NestedVariableDeclaration,
-    SloppyBlockFunctionStatement, Statement, VariableDeclaration, VariableProxy, variable_proxy_binding_mode,
+    SloppyBlockFunctionStatement, Statement, VariableDeclaration, VariableProxy, VariableProxy_UnresolvedNext,
+    variable_proxy_binding_mode,
 };
 use crate::src::ast::ast_value_factory::{AstRawString, AstValueFactory};
-use crate::src::ast::modules::SourceTextModuleDescriptor;
+use crate::src::ast::modules::{SourceTextModuleDescriptor, SourceTextModuleDescriptor_Entry};
 use crate::src::ast::variables::{Variable, Variable_ForceHoleInitializationFlag, variable_hole_check_state};
 use crate::src::base::bit_field::{
     BitField_bool_0_1, BitField_bool_10_1, BitField_bool_11_1, BitField_bool_12_1, BitField_bool_13_1,
@@ -22,50 +30,54 @@ use crate::src::base::bit_field::{
     BitField_bool_23_1, BitField_bool_24_1, BitField_bool_25_1, BitField_bool_26_1, BitField_bool_27_1,
     BitField_bool_28_1, BitField_bool_29_1, BitField_bool_2_1, BitField_bool_30_1, BitField_bool_31_1,
     BitField_bool_3_1, BitField_bool_4_1, BitField_bool_5_1, BitField_bool_6_1, BitField_bool_7_1, BitField_bool_8_1,
-    BitField_bool_9_1,
+    BitField_bool_9_1, base_kShift_0b8df, base_kShift_148a0, base_kShift_185f4, base_kShift_195f7, base_kShift_1b599,
+    base_kShift_20d63, base_kShift_21828, base_kShift_26d4c, base_kShift_28f21, base_kShift_2d3a5, base_kShift_39a91,
+    base_kShift_41d33, base_kShift_445f6, base_kShift_45334, base_kShift_46c08, base_kShift_55e82, base_kShift_59609,
+    base_kShift_5b854, base_kShift_65137, base_kShift_6949d, base_kShift_a1b38, base_kShift_aba77, base_kShift_ac8b2,
+    base_kShift_af837, base_kShift_b0fcb, base_kShift_c1c55, base_kShift_c9e3a, base_kShift_caed2, base_kShift_e82a8,
+    base_kShift_ef6c2, base_kShift_f0bc7, base_kShift_f2d60,
 };
-use crate::src::base::hashmap::{PointerTemplateHashMapImpl_ZoneAllocationPolicy, TemplateHashMapImpl_void_ptr_3292};
-use crate::src::base::hashmap_entry::TemplateHashMapEntry_void_ptr_void_ptr;
-use crate::src::base::logging::{CmpEQImpl_bool_bool, CmpEQImpl_i32_i32, V8_Fatal};
+use crate::src::base::hashmap::{
+    PointerTemplateHashMapImpl, TemplateHashMapImpl_void_ptr_3292, TemplateHashMapImpl_void_ptr_3292_Impl,
+};
+use crate::src::base::hashmap_entry::TemplateHashMapEntry;
+use crate::src::base::logging::{
+    CmpEQImpl_bool_bool, V8_Fatal, base_CmpEQImpl_T_T_424_3247d, base_CmpEQImpl_T_T_424_52daf,
+    base_CmpEQImpl_T_T_424_cba87,
+};
 use crate::src::base::platform::platform::OS;
 use crate::src::base::pointer_with_payload::PointerWithPayload_RareData_bool_1;
-use crate::src::base::strong_alias::SafeHeapObjectSize;
+use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::threaded_list::{
-    ThreadedListBase_7bb2, ThreadedListBase_7bb2_Iterator_, ThreadedListBase_Declaration_EmptyBase,
-    ThreadedListBase_Declaration_EmptyBase_Iterator_, ThreadedListBase_Variable_EmptyBase,
-    ThreadedListBase_Variable_EmptyBase_Iterator_, UnresolvedList, UnresolvedList_Iterator_,
+    ThreadedListBase, ThreadedListBase_7bb2, ThreadedListBase_7bb2_Iterator_, ThreadedListBase_Declaration_EmptyBase,
+    ThreadedListBase_Declaration_EmptyBase_Iterator_, ThreadedListBase_Iterator_, ThreadedListBase_Variable_EmptyBase,
+    ThreadedListBase_Variable_EmptyBase_Iterator_,
 };
 use crate::src::common::globals::{
     BLOCK_SCOPE, CATCH_SCOPE, CLASS_SCOPE, CONTEXT, CreateArgumentsType, EVAL_SCOPE, FUNCTION_SCOPE,
     InitializationFlag, IsLexicalVariableMode, IsPrivateMethodOrAccessorVariableMode, IsStaticFlag, LOCAL, LOOKUP,
     LanguageMode, MODULE, MODULE_SCOPE, MaybeAssignedFlag, NORMAL_VARIABLE, PARAMETER, REPLMode, REPL_MODE_SCOPE,
     SCRIPT_SCOPE, SLOPPY_BLOCK_FUNCTION_VARIABLE, SLOPPY_FUNCTION_NAME_VARIABLE, ScopeType, THIS_VARIABLE,
-    VariableKind, VariableLocation, VariableMode, WITH_SCOPE, create_arguments_type, is_sloppy, is_static_flag,
-    is_strict, kAcquireLoad, kCreatedInitialized, kMaybeAssigned, kNeedsInitialization, kNoSourcePosition,
-    kNotAssigned, language_mode, lookup_hoisting_mode, repl_mode, variable_mode,
+    VariableKind, VariableMode, WITH_SCOPE, create_arguments_type, is_sloppy, is_static_flag, is_strict, kAcquireLoad,
+    kCreatedInitialized, kMaybeAssigned, kNeedsInitialization, kNoSourcePosition, kNotAssigned, language_mode,
+    lookup_hoisting_mode, repl_mode, variable_mode,
 };
 use crate::src::common::message_template::message_template;
-use crate::src::copies::base::logging::{CmpEQImpl_ScopeLookupMode_ScopeLookupMode, CmpEQImpl_ScopeType_ScopeType};
-use crate::src::copies::lib::__optional::optional::{optional_AllowHandleDereference, optional_DisallowSandboxAccess};
-use crate::src::copies::lib::__utility::pair::{pair_Tagged_String__i32, pair_const_AstRawString_ptr_Entry_ptr};
-use crate::src::copies::lib::initializer_list::initializer_list_usize;
-use crate::src::copies::lib::map::{
-    __map_const_iterator_e014, map_7e33, multimap_c7b2, op_ne___map_const_iterator_e014_ref,
-};
-use crate::src::copies::lib::tuple::{tie_Tagged_String__i32, tuple_Tagged_String__ref_i32_ref};
-use crate::src::copies::lib::unordered_map::{op_eq___hash_map_iterator_ba50_ref, unordered_map_i32_Handle_ScopeInfo};
-use crate::src::execution::isolate::{Isolate, StackTraceFailureMessage, StackTraceFailureMessage_StackTraceMode};
+use crate::src::copies::lib::tuple::tie_Tagged_String__i32;
+use crate::src::execution::isolate::{Isolate, StackTraceFailureMessage};
 use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::flags::flags::v8_flags;
 use crate::src::handles::handles::{
-    DirectHandle_Script, Handle_ScopeInfo, handle_ScopeInfo, handle_ScopeInfo_LocalIsolate_ptr,
+    DirectHandle, Handle, handle_T_LocalIsolate_ptr_77, internal_handle_T_Isolate_ptr_72_3c72b,
 };
-use crate::src::handles::maybe_handles::{MaybeDirectHandle_ScopeInfo, MaybeHandle_ScopeInfo};
-use crate::src::heap::factory_base::{FactoryBase_Factory, FactoryBase_LocalFactory};
+use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeHandle};
+use crate::src::heap::factory::Factory;
+use crate::src::heap::factory_base::FactoryBase;
+use crate::src::heap::local_factory::LocalFactory;
 use crate::src::init::v8::V8;
 use crate::src::objects::casting::{
-    Cast_ScopeInfo_Object_Tagged, Cast_Script_HeapObject_Tagged, Cast_SharedFunctionInfo_Object_Tagged,
-    Cast_String__Object_Tagged, Cast_String__c240, Is_SharedFunctionInfo_Object,
+    Is_SharedFunctionInfo_Object, internal_Cast_T_SourceLocation_520_31341,
+    internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15, internal_Cast_Tagged_Object_SourceLocation_520_19179,
 };
 use crate::src::objects::contexts::Context;
 use crate::src::objects::fixed_array::TaggedArrayBase_WeakFixedArray_MaybeObject;
@@ -75,70 +87,60 @@ use crate::src::objects::function_kind::{
     IsConciseMethod, IsDefaultConstructor, IsDerivedConstructor, function_kind,
 };
 use crate::src::objects::heap_object::{HeapObject, IsString, IsString_Tagged_HeapObject};
+use crate::src::objects::oddball::Undefined;
 use crate::src::objects::scope_info::{ScopeInfo, VariableLookupResult};
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::src::objects::string::{SharedStringAccessGuardIfNeeded, String_};
-use crate::src::objects::tagged::{
-    Tagged_Object, Tagged_ScopeInfo, Tagged_Script, Tagged_SharedFunctionInfo, Tagged_String_,
-};
+use crate::src::objects::string::{InternalizedString, SharedStringAccessGuardIfNeeded, String_};
+use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged_impl::TaggedImpl;
+use crate::src::objects::union::internal_Union_e13b5;
 use crate::src::parsing::parse_info::ParseInfo;
 use crate::src::parsing::parser::Parser;
 use crate::src::parsing::pending_compilation_error_handler::PendingCompilationErrorHandler;
 use crate::src::parsing::preparse_data::{ConsumedPreparseData_vtable, PreparseDataBuilder};
 use crate::src::parsing::token::Token;
 use crate::src::zone::zone::{Zone, ZoneAllocationPolicy};
-use crate::src::zone::zone_containers::{ZoneMap_ccce, ZoneMultimap_eec4};
-use crate::src::zone::zone_list::ZoneList_Variable_ptr;
+use crate::src::zone::zone_list::ZoneList;
 
 impl VariableMap {
     pub unsafe fn ctor(this: *mut Self, zone: *mut Zone) {
-        PointerTemplateHashMapImpl_ZoneAllocationPolicy::ctor(
-            this as *mut PointerTemplateHashMapImpl_ZoneAllocationPolicy,
+        PointerTemplateHashMapImpl::<ZoneAllocationPolicy, TemplateHashMapImpl_void_ptr_3292_Impl>::ctor(
+            this as *mut PointerTemplateHashMapImpl<ZoneAllocationPolicy, TemplateHashMapImpl_void_ptr_3292_Impl>,
             8,
             ZoneAllocationPolicy::new_Zone_ptr(zone),
         );
     }
 
     pub unsafe fn ctor_VariableMap_ref(this: *mut Self, other: *const Self, zone: *mut Zone) {
-        PointerTemplateHashMapImpl_ZoneAllocationPolicy::ctor_PointerTemplateHashMapImpl_ZoneAllocationPolicy_ref(
-            this as *mut PointerTemplateHashMapImpl_ZoneAllocationPolicy,
-            other as *const PointerTemplateHashMapImpl_ZoneAllocationPolicy,
-            ZoneAllocationPolicy::new_Zone_ptr(zone),
-        );
+        PointerTemplateHashMapImpl::<ZoneAllocationPolicy, TemplateHashMapImpl_void_ptr_3292_Impl>::ctor_PointerTemplateHashMapImpl_ZoneAllocationPolicy_ref(this as *mut PointerTemplateHashMapImpl<ZoneAllocationPolicy, TemplateHashMapImpl_void_ptr_3292_Impl>, other as *const PointerTemplateHashMapImpl<ZoneAllocationPolicy, TemplateHashMapImpl_void_ptr_3292_Impl>, ZoneAllocationPolicy::new_Zone_ptr(zone));
     }
 
     pub unsafe fn Declare(
         this: *mut Self,
         zone: *mut Zone,
-        mut scope: *mut Scope,
-        mut name: *const AstRawString,
-        mut mode: VariableMode,
-        mut kind: VariableKind,
-        mut initialization_flag: InitializationFlag,
-        mut maybe_assigned_flag: MaybeAssignedFlag,
-        mut is_static_flag: IsStaticFlag,
+        scope: *mut Scope,
+        name: *const AstRawString,
+        mode: VariableMode,
+        kind: VariableKind,
+        initialization_flag: InitializationFlag,
+        maybe_assigned_flag: MaybeAssignedFlag,
+        is_static_flag: IsStaticFlag,
         was_added: *mut bool,
     ) -> *mut Variable {
         // AstRawStrings are unambiguous, i.e., the same string is always represented
         // by the same AstRawString*.
         // FIXME(marja): fix the type of Lookup.
-        let p = TemplateHashMapImpl_void_ptr_3292::LookupOrInsert(
+        let p = TemplateHashMapImpl_void_ptr_3292::base_LookupOrInsert_void_ptr_ref_u32_57caf(
             this as *mut TemplateHashMapImpl_void_ptr_3292,
             &(name as *mut rt::c_void),
             AstRawString::Hash(name),
         );
         *was_added = (*p).value.is_null();
         if *was_added {
-            let variable = Zone::New_Variable_df91(
+            let variable = Zone::internal_New_T_102_41a51::<Variable>(
                 zone,
-                &raw mut scope,
-                &raw mut name,
-                &raw mut mode,
-                &raw mut kind,
-                &raw mut initialization_flag,
-                &raw mut maybe_assigned_flag,
-                &raw mut is_static_flag,
+                Variable::new(scope, name, mode, kind, initialization_flag, maybe_assigned_flag, is_static_flag),
             );
             (*p).value = variable as *mut rt::c_void;
         }
@@ -147,7 +149,7 @@ impl VariableMap {
 
     pub unsafe fn Remove(this: *mut Self, var: *mut Variable) {
         let name = Variable::raw_name(var);
-        TemplateHashMapImpl_void_ptr_3292::Remove_void_ptr_ref(
+        TemplateHashMapImpl_void_ptr_3292::base_Remove_void_ptr_ref_u32_7b418(
             this as *mut TemplateHashMapImpl_void_ptr_3292,
             &(name as *mut rt::c_void),
             AstRawString::Hash(name),
@@ -155,23 +157,27 @@ impl VariableMap {
     }
 
     pub unsafe fn RemoveDynamic(this: *mut Self) {
-        let mut current = TemplateHashMapImpl_void_ptr_3292::Start(this as *const TemplateHashMapImpl_void_ptr_3292);
+        let mut current =
+            TemplateHashMapImpl_void_ptr_3292::base_Start_const_fff4b(this as *const TemplateHashMapImpl_void_ptr_3292);
         while !current.is_null() {
             let var = (*current).value as *mut Variable;
             if Variable::is_dynamic(var) {
                 TemplateHashMapImpl_void_ptr_3292::Remove(this as *mut TemplateHashMapImpl_void_ptr_3292, current);
-                if TemplateHashMapEntry_void_ptr_void_ptr::exists(current) {
+                if TemplateHashMapEntry::<*mut rt::c_void, *mut rt::c_void>::base_exists_const_bc8f1(current) {
                     continue;
                 }
             }
             current =
-                TemplateHashMapImpl_void_ptr_3292::Next(this as *const TemplateHashMapImpl_void_ptr_3292, current);
+                TemplateHashMapImpl_void_ptr_3292::base_Next_TemplateHashMapEntry_void_ptr_void_ptr_ptr_cons_c9a6b(
+                    this as *const TemplateHashMapImpl_void_ptr_3292,
+                    current,
+                );
         }
     }
 
     pub unsafe fn Add(this: *mut Self, var: *mut Variable) {
         let name = Variable::raw_name(var);
-        let p = TemplateHashMapImpl_void_ptr_3292::LookupOrInsert(
+        let p = TemplateHashMapImpl_void_ptr_3292::base_LookupOrInsert_void_ptr_ref_u32_57caf(
             this as *mut TemplateHashMapImpl_void_ptr_3292,
             &(name as *mut rt::c_void),
             AstRawString::Hash(name),
@@ -180,7 +186,7 @@ impl VariableMap {
     }
 
     pub unsafe fn Lookup(this: *mut Self, name: *const AstRawString) -> *mut Variable {
-        let p = TemplateHashMapImpl_void_ptr_3292::Lookup(
+        let p = TemplateHashMapImpl_void_ptr_3292::base_Lookup_void_ptr_ref_u32_const_ad8cd(
             this as *const TemplateHashMapImpl_void_ptr_3292,
             &(name as *mut rt::c_void),
             AstRawString::Hash(name),
@@ -197,9 +203,9 @@ impl Scope {
         (*this).outer_scope_ = std::ptr::null_mut::<Self>();
         VariableMap::ctor(&raw mut (*this).variables_, zone);
         ThreadedListBase_Variable_EmptyBase::ctor(&raw mut (*this).locals_);
-        UnresolvedList::ctor(&raw mut (*this).unresolved_list_);
+        ThreadedListBase::<VariableProxy, VariableProxy_UnresolvedNext>::ctor(&raw mut (*this).unresolved_list_);
         ThreadedListBase_Declaration_EmptyBase::ctor(&raw mut (*this).decls_);
-        (*this).scope_info_ = Handle_ScopeInfo::new();
+        (*this).scope_info_ = Handle::<ScopeInfo>::new();
         (*this).scope_type_ = scope_type;
         Self::SetDefaults(this);
     }
@@ -208,9 +214,9 @@ impl Scope {
         (*this).outer_scope_ = outer_scope;
         VariableMap::ctor(&raw mut (*this).variables_, zone);
         ThreadedListBase_Variable_EmptyBase::ctor(&raw mut (*this).locals_);
-        UnresolvedList::ctor(&raw mut (*this).unresolved_list_);
+        ThreadedListBase::<VariableProxy, VariableProxy_UnresolvedNext>::ctor(&raw mut (*this).unresolved_list_);
         ThreadedListBase_Declaration_EmptyBase::ctor(&raw mut (*this).decls_);
-        (*this).scope_info_ = Handle_ScopeInfo::new();
+        (*this).scope_info_ = Handle::<ScopeInfo>::new();
         (*this).scope_type_ = scope_type;
         Self::SetDefaults(this);
         Self::set_language_mode(this, Self::language_mode(outer_scope));
@@ -270,7 +276,7 @@ impl DeclarationScope {
             if repl_mode == repl_mode::kYes { function_kind::kAsyncFunction } else { function_kind::kNormalFunction };
         (*this).num_parameters_ = 0;
         (*this).eval_position_ = kNoSourcePosition;
-        (*this).params_ = ZoneList_Variable_ptr::new(4, zone);
+        (*this).params_ = ZoneList::<*mut Variable>::new_i32(4, zone);
         ThreadedListBase_7bb2::ctor(&raw mut (*this).sloppy_block_functions_);
         (*this).rare_data_ = std::ptr::null_mut::<DeclarationScope_RareData>();
         Self::SetDefaults(this);
@@ -301,7 +307,7 @@ impl DeclarationScope {
         (*this).function_kind_ = function_kind;
         (*this).num_parameters_ = 0;
         (*this).eval_position_ = kNoSourcePosition;
-        (*this).params_ = ZoneList_Variable_ptr::new(4, zone);
+        (*this).params_ = ZoneList::<*mut Variable>::new_i32(4, zone);
         ThreadedListBase_7bb2::ctor(&raw mut (*this).sloppy_block_functions_);
         (*this).rare_data_ = std::ptr::null_mut::<DeclarationScope_RareData>();
         Self::SetDefaults(this);
@@ -324,15 +330,15 @@ impl ModuleScope {
             MODULE_SCOPE,
             function_kind::kModule,
         );
-        (*this).module_descriptor_ = Zone::New_f95d(
+        (*this).module_descriptor_ = Zone::New_SourceTextModuleDescriptor(
             AstValueFactory::single_parse_zone(avfactory),
-            &mut AstValueFactory::single_parse_zone(avfactory),
+            AstValueFactory::single_parse_zone(avfactory),
         );
         Scope::set_language_mode(this as *mut Scope, language_mode::kStrict);
         DeclarationScope::DeclareThis(this as *mut DeclarationScope, avfactory);
     }
 
-    pub unsafe fn ctor(this: *mut Self, scope_info: Handle_ScopeInfo, avfactory: *mut AstValueFactory) {
+    pub unsafe fn ctor(this: *mut Self, scope_info: Handle<ScopeInfo>, avfactory: *mut AstValueFactory) {
         DeclarationScope::ctor_ScopeType(
             this as *mut DeclarationScope,
             AstValueFactory::single_parse_zone(avfactory),
@@ -349,7 +355,7 @@ impl ClassScope {
     pub unsafe fn ctor(this: *mut Self, zone: *mut Zone, outer_scope: *mut Scope, is_anonymous: bool) {
         Scope::ctor_Scope_ptr(this as *mut Scope, zone, outer_scope, CLASS_SCOPE);
         (*this).rare_data_and_is_parsing_heritage_ =
-            PointerWithPayload_RareData_bool_1::new(std::ptr::null_mut::<ClassScope_RareData>());
+            PointerWithPayload_RareData_bool_1::base_new_T_4e3cd(std::ptr::null_mut::<ClassScope_RareData>());
         (*this).class_variable_ = std::ptr::null_mut::<Variable>();
         Scope::set_language_mode(this as *mut Scope, language_mode::kStrict);
         Self::set_is_anonymous_class(this, is_anonymous);
@@ -360,14 +366,14 @@ impl ClassScope {
         isolate: *mut Isolate,
         zone: *mut Zone,
         ast_value_factory: *mut AstValueFactory,
-        scope_info: Handle_ScopeInfo,
+        scope_info: Handle<ScopeInfo>,
     ) {
         Scope::ctor_AstValueFactory_ptr(this as *mut Scope, zone, CLASS_SCOPE, ast_value_factory, scope_info);
         (*this).rare_data_and_is_parsing_heritage_ =
-            PointerWithPayload_RareData_bool_1::new(std::ptr::null_mut::<ClassScope_RareData>());
+            PointerWithPayload_RareData_bool_1::base_new_T_4e3cd(std::ptr::null_mut::<ClassScope_RareData>());
         (*this).class_variable_ = std::ptr::null_mut::<Variable>();
         Scope::set_language_mode(this as *mut Scope, language_mode::kStrict);
-        if ScopeInfo::ClassScopeHasPrivateBrand(scope_info.op_arrow().op_arrow()) {
+        if ScopeInfo::ClassScopeHasPrivateBrand(scope_info.internal_op_arrow_const_e867b().op_arrow()) {
             let brand = Scope::LookupInScopeInfo(
                 this as *mut Scope,
                 AstValueFactory::dot_brand_string(ast_value_factory),
@@ -377,10 +383,10 @@ impl ClassScope {
         }
         // If the class variable is context-allocated and its index is
         // saved for deserialization, deserialize it.
-        if ScopeInfo::HasSavedClassVariable(scope_info.op_arrow().op_arrow()) {
-            let mut name = Tagged_String_::new();
+        if ScopeInfo::HasSavedClassVariable(scope_info.internal_op_arrow_const_e867b().op_arrow()) {
+            let mut name = internal_Tagged_c3d49::<String_, Tagged_HeapObject>::new();
             let mut index: i32 = 0;
-            let mut t_2: pair_Tagged_String__i32 = ScopeInfo::SavedClassVariable(scope_info.op_arrow().op_arrow());
+            let mut t_2 = ScopeInfo::SavedClassVariable(scope_info.internal_op_arrow_const_e867b().op_arrow());
             tuple_Tagged_String__ref_i32_ref::op_assign_Tagged_String__i32_0(
                 &mut tie_Tagged_String__i32(&raw mut name, &raw mut index),
                 &raw mut t_2,
@@ -393,13 +399,19 @@ impl ClassScope {
                     name,
                     &rt::scoped(SharedStringAccessGuardIfNeeded::new_Isolate_ptr(isolate)).0,
                 ),
-                ScopeInfo::EndPosition(scope_info.op_arrow().op_arrow()),
+                ScopeInfo::EndPosition(scope_info.internal_op_arrow_const_e867b().op_arrow()),
             );
             Variable::set_maybe_assigned(var);
             Variable::AllocateTo(var, CONTEXT, (Context::MIN_CONTEXT_SLOTS as i32).wrapping_add(index));
         }
-        Scope::set_start_position(this as *mut Scope, ScopeInfo::StartPosition(scope_info.op_arrow().op_arrow()));
-        Scope::set_end_position(this as *mut Scope, ScopeInfo::EndPosition(scope_info.op_arrow().op_arrow()));
+        Scope::set_start_position(
+            this as *mut Scope,
+            ScopeInfo::StartPosition(scope_info.internal_op_arrow_const_e867b().op_arrow()),
+        );
+        Scope::set_end_position(
+            this as *mut Scope,
+            ScopeInfo::EndPosition(scope_info.internal_op_arrow_const_e867b().op_arrow()),
+        );
     }
 
     pub unsafe fn ctor_LocalIsolate(
@@ -407,14 +419,14 @@ impl ClassScope {
         isolate: *mut LocalIsolate,
         zone: *mut Zone,
         ast_value_factory: *mut AstValueFactory,
-        scope_info: Handle_ScopeInfo,
+        scope_info: Handle<ScopeInfo>,
     ) {
         Scope::ctor_AstValueFactory_ptr(this as *mut Scope, zone, CLASS_SCOPE, ast_value_factory, scope_info);
         (*this).rare_data_and_is_parsing_heritage_ =
-            PointerWithPayload_RareData_bool_1::new(std::ptr::null_mut::<ClassScope_RareData>());
+            PointerWithPayload_RareData_bool_1::base_new_T_4e3cd(std::ptr::null_mut::<ClassScope_RareData>());
         (*this).class_variable_ = std::ptr::null_mut::<Variable>();
         Scope::set_language_mode(this as *mut Scope, language_mode::kStrict);
-        if ScopeInfo::ClassScopeHasPrivateBrand(scope_info.op_arrow().op_arrow()) {
+        if ScopeInfo::ClassScopeHasPrivateBrand(scope_info.internal_op_arrow_const_e867b().op_arrow()) {
             let brand = Scope::LookupInScopeInfo(
                 this as *mut Scope,
                 AstValueFactory::dot_brand_string(ast_value_factory),
@@ -424,10 +436,10 @@ impl ClassScope {
         }
         // If the class variable is context-allocated and its index is
         // saved for deserialization, deserialize it.
-        if ScopeInfo::HasSavedClassVariable(scope_info.op_arrow().op_arrow()) {
-            let mut name = Tagged_String_::new();
+        if ScopeInfo::HasSavedClassVariable(scope_info.internal_op_arrow_const_e867b().op_arrow()) {
+            let mut name = internal_Tagged_c3d49::<String_, Tagged_HeapObject>::new();
             let mut index: i32 = 0;
-            let mut t_2: pair_Tagged_String__i32 = ScopeInfo::SavedClassVariable(scope_info.op_arrow().op_arrow());
+            let mut t_2 = ScopeInfo::SavedClassVariable(scope_info.internal_op_arrow_const_e867b().op_arrow());
             tuple_Tagged_String__ref_i32_ref::op_assign_Tagged_String__i32_0(
                 &mut tie_Tagged_String__i32(&raw mut name, &raw mut index),
                 &raw mut t_2,
@@ -441,14 +453,20 @@ impl ClassScope {
                         SharedStringAccessGuardIfNeeded::ctor_LocalIsolate_ptr(t_3.p(), isolate);
                         t_3.live()
                     }),
-                    ScopeInfo::EndPosition(scope_info.op_arrow().op_arrow()),
+                    ScopeInfo::EndPosition(scope_info.internal_op_arrow_const_e867b().op_arrow()),
                 )
             };
             Variable::set_maybe_assigned(var);
             Variable::AllocateTo(var, CONTEXT, (Context::MIN_CONTEXT_SLOTS as i32).wrapping_add(index));
         }
-        Scope::set_start_position(this as *mut Scope, ScopeInfo::StartPosition(scope_info.op_arrow().op_arrow()));
-        Scope::set_end_position(this as *mut Scope, ScopeInfo::EndPosition(scope_info.op_arrow().op_arrow()));
+        Scope::set_start_position(
+            this as *mut Scope,
+            ScopeInfo::StartPosition(scope_info.internal_op_arrow_const_e867b().op_arrow()),
+        );
+        Scope::set_end_position(
+            this as *mut Scope,
+            ScopeInfo::EndPosition(scope_info.internal_op_arrow_const_e867b().op_arrow()),
+        );
     }
 }
 
@@ -458,37 +476,44 @@ impl Scope {
         zone: *mut Zone,
         scope_type: ScopeType,
         ast_value_factory: *mut AstValueFactory,
-        scope_info: Handle_ScopeInfo,
+        scope_info: Handle<ScopeInfo>,
     ) {
         (*this).outer_scope_ = std::ptr::null_mut::<Self>();
         VariableMap::ctor(&raw mut (*this).variables_, zone);
         ThreadedListBase_Variable_EmptyBase::ctor(&raw mut (*this).locals_);
-        UnresolvedList::ctor(&raw mut (*this).unresolved_list_);
+        ThreadedListBase::<VariableProxy, VariableProxy_UnresolvedNext>::ctor(&raw mut (*this).unresolved_list_);
         ThreadedListBase_Declaration_EmptyBase::ctor(&raw mut (*this).decls_);
         (*this).scope_info_ = scope_info;
         (*this).scope_type_ = scope_type;
         Self::SetDefaults(this);
-        Self::set_language_mode(this, ScopeInfo::language_mode(scope_info.op_arrow().op_arrow()));
+        Self::set_language_mode(this, ScopeInfo::language_mode(scope_info.internal_op_arrow_const_e867b().op_arrow()));
         Self::set_private_name_lookup_skips_outer_class(
             this,
-            ScopeInfo::PrivateNameLookupSkipsOuterClass(scope_info.op_arrow().op_arrow()),
+            ScopeInfo::PrivateNameLookupSkipsOuterClass(scope_info.internal_op_arrow_const_e867b().op_arrow()),
         );
         // We don't really need to use the preparsed scope data; this is just to
         // shorten the recursion in SetMustUsePreparseData.
         Self::set_must_use_preparsed_scope_data(this, true);
         if scope_type == BLOCK_SCOPE {
             let home_object_index = ScopeInfo::ContextSlotIndex(
-                scope_info.op_arrow().op_arrow(),
-                Tagged_String_::new_InternalizedString(
-                    AstRawString::string(AstValueFactory::dot_home_object_string(ast_value_factory)).op_deref(),
+                scope_info.internal_op_arrow_const_e867b().op_arrow(),
+                internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<InternalizedString>(
+                    AstRawString::string(AstValueFactory::dot_home_object_string(ast_value_factory))
+                        .internal_op_deref_const_a21ff(),
                 ),
             );
             if home_object_index >= 0 {
                 Self::set_is_block_scope_for_object_literal_bool(this, true);
             }
         }
-        Self::set_has_context_cells(this, ScopeInfo::HasContextCells(scope_info.op_arrow().op_arrow()));
-        Self::set_is_hoisted_in_context(this, ScopeInfo::is_hoisted_in_context(scope_info.op_arrow().op_arrow()));
+        Self::set_has_context_cells(
+            this,
+            ScopeInfo::HasContextCells(scope_info.internal_op_arrow_const_e867b().op_arrow()),
+        );
+        Self::set_is_hoisted_in_context(
+            this,
+            ScopeInfo::is_hoisted_in_context(scope_info.internal_op_arrow_const_e867b().op_arrow()),
+        );
     }
 }
 
@@ -498,25 +523,25 @@ impl DeclarationScope {
         zone: *mut Zone,
         scope_type: ScopeType,
         ast_value_factory: *mut AstValueFactory,
-        scope_info: Handle_ScopeInfo,
+        scope_info: Handle<ScopeInfo>,
     ) {
         Scope::ctor_AstValueFactory_ptr(this as *mut Scope, zone, scope_type, ast_value_factory, scope_info);
-        (*this).function_kind_ = ScopeInfo::function_kind(scope_info.op_arrow().op_arrow());
+        (*this).function_kind_ = ScopeInfo::function_kind(scope_info.internal_op_arrow_const_e867b().op_arrow());
         (*this).num_parameters_ = 0;
         (*this).eval_position_ = kNoSourcePosition;
-        (*this).params_ = ZoneList_Variable_ptr::new(0, zone);
+        (*this).params_ = ZoneList::<*mut Variable>::new_i32(0, zone);
         ThreadedListBase_7bb2::ctor(&raw mut (*this).sloppy_block_functions_);
         (*this).rare_data_ = std::ptr::null_mut::<DeclarationScope_RareData>();
         Self::SetDefaults(this);
-        if ScopeInfo::SloppyEvalCanExtendVars(scope_info.op_arrow().op_arrow()) {
+        if ScopeInfo::SloppyEvalCanExtendVars(scope_info.internal_op_arrow_const_e867b().op_arrow()) {
             Scope::set_sloppy_eval_can_extend_vars(this as *mut Scope, true);
             Scope::set_is_dynamic_scope(this as *mut Scope, true);
         }
-        if ScopeInfo::ClassScopeHasPrivateBrand(scope_info.op_arrow().op_arrow()) {
+        if ScopeInfo::ClassScopeHasPrivateBrand(scope_info.internal_op_arrow_const_e867b().op_arrow()) {
             Self::set_class_scope_has_private_brand(this, true);
         }
         if Scope::is_function_scope(this as *const Scope)
-            && !ScopeInfo::HasSimpleParameters(scope_info.op_arrow().op_arrow())
+            && !ScopeInfo::HasSimpleParameters(scope_info.internal_op_arrow_const_e867b().op_arrow())
         {
             Self::SetHasNonSimpleParameters(this);
         }
@@ -532,7 +557,7 @@ impl Scope {
         zone: *mut Zone,
         catch_variable_name: *const AstRawString,
         maybe_assigned: MaybeAssignedFlag,
-        scope_info: Handle_ScopeInfo,
+        scope_info: Handle<ScopeInfo>,
     ) {
         Self::ctor_AstValueFactory_ptr(this, zone, CATCH_SCOPE, std::ptr::null_mut::<AstValueFactory>(), scope_info);
         // Cache the catch variable, even though it's also available via the
@@ -587,30 +612,30 @@ impl Scope {
     pub unsafe fn SetDefaults(this: *mut Self) {
         (*this).inner_scope_ = std::ptr::null_mut::<Self>();
         (*this).sibling_ = std::ptr::null_mut::<Self>();
-        UnresolvedList::Clear(&raw mut (*this).unresolved_list_);
+        ThreadedListBase::<VariableProxy, VariableProxy_UnresolvedNext>::Clear(&raw mut (*this).unresolved_list_);
         (*this).start_position_ = kNoSourcePosition;
         (*this).end_position_ = kNoSourcePosition;
-        let is_dynamic_scope: bool = (*this).scope_type_ == WITH_SCOPE;
-        let has_context_cells: bool = (Self::is_script_scope(this) && (*v8_flags.p()).script_context_cells.to_bool())
+        let is_dynamic_scope = (*this).scope_type_ == WITH_SCOPE;
+        let has_context_cells = (Self::is_script_scope(this) && (*v8_flags.p()).script_context_cells.to_bool())
             || (Self::is_function_scope(this) && (*v8_flags.p()).function_context_cells.to_bool());
-        (*this).flags_ = BitField_bool_0_1::encode(false)
-            | BitField_bool_1_1::encode(false)
-            | BitField_bool_2_1::encode(false)
-            | BitField_bool_3_1::encode(false)
-            | BitField_bool_4_1::encode(false)
-            | BitField_bool_5_1::encode(is_dynamic_scope)
-            | BitField_bool_6_1::encode(false)
-            | BitField_bool_7_1::encode(false)
-            | BitField_bool_8_1::encode(false)
-            | BitField_bool_9_1::encode(false)
-            | BitField_bool_10_1::encode(false)
-            | BitField_bool_11_1::encode(false)
-            | BitField_bool_12_1::encode(false)
-            | BitField_bool_13_1::encode(false)
-            | BitField_bool_14_1::encode(false)
-            | BitField_bool_12_1::encode(false)
-            | BitField_bool_15_1::encode(has_context_cells)
-            | BitField_bool_16_1::encode(false);
+        (*this).flags_ = BitField_bool_0_1::base_encode_bool_2f93b::<{ base_kShift_185f4 }>(false)
+            | BitField_bool_1_1::base_encode_bool_2f93b::<{ base_kShift_41d33 }>(false)
+            | BitField_bool_2_1::base_encode_bool_2f93b::<{ base_kShift_e82a8 }>(false)
+            | BitField_bool_3_1::base_encode_bool_2f93b::<{ base_kShift_26d4c }>(false)
+            | BitField_bool_4_1::base_encode_bool_2f93b::<{ base_kShift_148a0 }>(false)
+            | BitField_bool_5_1::base_encode_bool_2f93b::<{ base_kShift_aba77 }>(is_dynamic_scope)
+            | BitField_bool_6_1::base_encode_bool_2f93b::<{ base_kShift_1b599 }>(false)
+            | BitField_bool_7_1::base_encode_bool_2f93b::<{ base_kShift_0b8df }>(false)
+            | BitField_bool_8_1::base_encode_bool_2f93b::<{ base_kShift_20d63 }>(false)
+            | BitField_bool_9_1::base_encode_bool_2f93b::<{ base_kShift_2d3a5 }>(false)
+            | BitField_bool_10_1::base_encode_bool_2f93b::<{ base_kShift_f0bc7 }>(false)
+            | BitField_bool_11_1::base_encode_bool_2f93b::<{ base_kShift_59609 }>(false)
+            | BitField_bool_12_1::base_encode_bool_2f93b::<{ base_kShift_46c08 }>(false)
+            | BitField_bool_13_1::base_encode_bool_2f93b::<{ base_kShift_6949d }>(false)
+            | BitField_bool_14_1::base_encode_bool_2f93b::<{ base_kShift_af837 }>(false)
+            | BitField_bool_12_1::base_encode_bool_2f93b::<{ base_kShift_46c08 }>(false)
+            | BitField_bool_15_1::base_encode_bool_2f93b::<{ base_kShift_c9e3a }>(has_context_cells)
+            | BitField_bool_16_1::base_encode_bool_2f93b::<{ base_kShift_21828 }>(false);
         (*this).num_stack_slots_ = 0;
         (*this).num_heap_slots_ = 0;
         Self::set_language_mode(this, language_mode::kSloppy);
@@ -630,19 +655,19 @@ impl DeclarationScope {
 
 impl Scope {
     pub unsafe fn is_debug_evaluate_scope(this: *const Self) -> bool {
-        BitField_bool_5_1::decode((*this).flags_)
-            && ScopeInfo::IsDebugEvaluateScope((*this).scope_info_.op_arrow().op_arrow())
+        BitField_bool_5_1::base_decode_u32_37bc9::<{ BitField_bool_5_1::base_kMask_1b288 }>((*this).flags_)
+            && ScopeInfo::IsDebugEvaluateScope((*this).scope_info_.internal_op_arrow_const_e867b().op_arrow())
     }
 
     pub unsafe fn DeserializeScopeChain_Isolate(
-        mut isolate: *mut Isolate,
-        mut zone: *mut Zone,
-        mut scope_info: Tagged_ScopeInfo,
+        isolate: *mut Isolate,
+        zone: *mut Zone,
+        mut scope_info: internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject>,
         script_scope: *mut DeclarationScope,
-        mut ast_value_factory: *mut AstValueFactory,
+        ast_value_factory: *mut AstValueFactory,
         deserialization_mode: Scope_DeserializationMode,
-        mut script: Tagged_Script,
-        mut eval_outer_info: Tagged_ScopeInfo,
+        mut script: internal_Tagged_c3d49<Script, Tagged_HeapObject>,
+        mut eval_outer_info: internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject>,
         parse_info: *mut ParseInfo,
     ) -> *mut Self {
         rt::check!(
@@ -655,9 +680,9 @@ impl Scope {
         let mut current_scope: *mut Self = std::ptr::null_mut::<Self>();
         let mut innermost_scope: *mut Self = std::ptr::null_mut::<Self>();
         let mut outer_scope: *mut Self = std::ptr::null_mut::<Self>();
-        let mut has_debug_evaluate_scope: bool = false;
+        let mut has_debug_evaluate_scope = false;
         while !scope_info.base.is_null() {
-            if scope_info.base.base.op_eq_1_usize(eval_outer_info.base.base) {
+            if scope_info.base.base.op_eq::<1>(eval_outer_info.base.base) {
                 // This block handles the reconstruction of `eval` scopes during
                 // deserialization. The `ScopeInfo` chain for `eval`'d code doesn't always
                 // contain a scope for the `eval` call itself. We need to inject a
@@ -675,12 +700,14 @@ impl Scope {
                 // nested `eval` calls.
                 //
                 // Evals that do have a scope in the chain are handled below.
-                let eval_scope = Zone::New_DeclarationScope_d195(
+                let eval_scope = Zone::New_DeclarationScope_ScopeType(
                     zone,
-                    &raw mut zone,
-                    &mut EVAL_SCOPE,
-                    &raw mut ast_value_factory,
-                    &mut FactoryBase_Factory::empty_scope_info(Isolate::factory(isolate) as *mut FactoryBase_Factory),
+                    zone,
+                    EVAL_SCOPE,
+                    ast_value_factory,
+                    FactoryBase::<Factory>::internal_empty_scope_info_362dc(
+                        Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                    ),
                 );
                 let position = Script::eval_from_position(script.op_arrow());
                 Self::set_start_position(eval_scope as *mut Self, position);
@@ -704,57 +731,40 @@ impl Scope {
                     innermost_scope = current_scope;
                 }
                 if Script::has_eval_from_shared(script.op_arrow()) {
-                    script = Cast_Script_HeapObject_Tagged(
+                    script = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Script>(
                         SharedFunctionInfo::script(Script::eval_from_shared(script.op_arrow()).op_arrow()),
                         SourceLocation::CurrentIfDebug(),
                     );
                     eval_outer_info = if Script::has_eval_from_scope_info(script.op_arrow()) {
-                        Cast_ScopeInfo_Object_Tagged(
+                        internal_Cast_Tagged_Object_SourceLocation_520_19179::<ScopeInfo>(
                             Script::eval_from_scope_info(script.op_arrow()),
                             SourceLocation::CurrentIfDebug(),
                         )
                     } else {
-                        Tagged_ScopeInfo::new()
+                        internal_Tagged_c3d49::<ScopeInfo, Tagged_HeapObject>::new()
                     };
                 } else {
-                    script = Tagged_Script::new();
-                    eval_outer_info = Tagged_ScopeInfo::new();
+                    script = internal_Tagged_c3d49::<Script, Tagged_HeapObject>::new();
+                    eval_outer_info = internal_Tagged_c3d49::<ScopeInfo, Tagged_HeapObject>::new();
                 }
                 continue;
             }
             if ScopeInfo::scope_type(scope_info.op_arrow()) == FUNCTION_SCOPE {
-                outer_scope = Zone::New_DeclarationScope_d195(
-                    zone,
-                    &raw mut zone,
-                    &mut FUNCTION_SCOPE,
-                    &raw mut ast_value_factory,
-                    &mut handle_ScopeInfo(scope_info, isolate),
-                ) as *mut Self;
+                let a_1 = internal_handle_T_Isolate_ptr_72_3c72b::<ScopeInfo>(scope_info, isolate);
+                outer_scope = Zone::New_DeclarationScope_ScopeType(zone, zone, FUNCTION_SCOPE, ast_value_factory, a_1)
+                    as *mut Self;
             } else if ScopeInfo::scope_type(scope_info.op_arrow()) == CLASS_SCOPE {
-                outer_scope = Zone::New_ClassScope_569f(
-                    zone,
-                    &raw mut isolate,
-                    &raw mut zone,
-                    &raw mut ast_value_factory,
-                    &mut handle_ScopeInfo(scope_info, isolate),
-                ) as *mut Self;
+                let a_2 = internal_handle_T_Isolate_ptr_72_3c72b::<ScopeInfo>(scope_info, isolate);
+                outer_scope =
+                    Zone::New_ClassScope_Isolate_ptr(zone, isolate, zone, ast_value_factory, a_2) as *mut Self;
             } else if ScopeInfo::scope_type(scope_info.op_arrow()) == BLOCK_SCOPE {
                 if ScopeInfo::is_declaration_scope(scope_info.op_arrow()) {
-                    outer_scope = Zone::New_DeclarationScope_d195(
-                        zone,
-                        &raw mut zone,
-                        &mut BLOCK_SCOPE,
-                        &raw mut ast_value_factory,
-                        &mut handle_ScopeInfo(scope_info, isolate),
-                    ) as *mut Self;
+                    let a_3 = internal_handle_T_Isolate_ptr_72_3c72b::<ScopeInfo>(scope_info, isolate);
+                    outer_scope = Zone::New_DeclarationScope_ScopeType(zone, zone, BLOCK_SCOPE, ast_value_factory, a_3)
+                        as *mut Self;
                 } else {
-                    outer_scope = Zone::New_Scope_81e1(
-                        zone,
-                        &raw mut zone,
-                        &mut BLOCK_SCOPE,
-                        &raw mut ast_value_factory,
-                        &mut handle_ScopeInfo(scope_info, isolate),
-                    );
+                    let a_4 = internal_handle_T_Isolate_ptr_72_3c72b::<ScopeInfo>(scope_info, isolate);
+                    outer_scope = Zone::New_Scope_ScopeType(zone, zone, BLOCK_SCOPE, ast_value_factory, a_4);
                 }
             } else if ScopeInfo::is_script_scope(scope_info.op_arrow()) {
                 // If we reach a script scope, it's the outermost scope. Install the
@@ -764,7 +774,10 @@ impl Scope {
                     DeclarationScope::SwitchScriptScopeToREPLMode(script_scope);
                 }
                 if deserialization_mode == scope_deserialization_mode::kIncludingVariables {
-                    DeclarationScope::SetScriptScopeInfo(script_scope, handle_ScopeInfo(scope_info, isolate));
+                    DeclarationScope::SetScriptScopeInfo(
+                        script_scope,
+                        internal_handle_T_Isolate_ptr_72_3c72b::<ScopeInfo>(scope_info, isolate),
+                    );
                 }
                 Self::set_has_context_cells(
                     script_scope as *mut Self,
@@ -779,81 +792,65 @@ impl Scope {
                 Self::set_end_position(script_scope as *mut Self, ScopeInfo::EndPosition(scope_info.op_arrow()));
                 break;
             } else if ScopeInfo::scope_type(scope_info.op_arrow()) == EVAL_SCOPE {
-                outer_scope = Zone::New_DeclarationScope_d195(
-                    zone,
-                    &raw mut zone,
-                    &mut EVAL_SCOPE,
-                    &raw mut ast_value_factory,
-                    &mut handle_ScopeInfo(scope_info, isolate),
-                ) as *mut Self;
+                let a_5 = internal_handle_T_Isolate_ptr_72_3c72b::<ScopeInfo>(scope_info, isolate);
+                outer_scope =
+                    Zone::New_DeclarationScope_ScopeType(zone, zone, EVAL_SCOPE, ast_value_factory, a_5) as *mut Self;
                 if !script.base.is_null() && Script::has_eval_from_shared(script.op_arrow()) {
                     DeclarationScope::set_eval_position(
                         Self::AsDeclarationScope(outer_scope),
                         Script::eval_from_position(script.op_arrow()),
                     );
-                    script = Cast_Script_HeapObject_Tagged(
+                    script = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Script>(
                         SharedFunctionInfo::script(Script::eval_from_shared(script.op_arrow()).op_arrow()),
                         SourceLocation::CurrentIfDebug(),
                     );
                     eval_outer_info = if Script::has_eval_from_scope_info(script.op_arrow()) {
-                        Cast_ScopeInfo_Object_Tagged(
+                        internal_Cast_Tagged_Object_SourceLocation_520_19179::<ScopeInfo>(
                             Script::eval_from_scope_info(script.op_arrow()),
                             SourceLocation::CurrentIfDebug(),
                         )
                     } else {
-                        Tagged_ScopeInfo::new()
+                        internal_Tagged_c3d49::<ScopeInfo, Tagged_HeapObject>::new()
                     };
                 } else {
-                    script = Tagged_Script::new();
-                    eval_outer_info = Tagged_ScopeInfo::new();
+                    script = internal_Tagged_c3d49::<Script, Tagged_HeapObject>::new();
+                    eval_outer_info = internal_Tagged_c3d49::<ScopeInfo, Tagged_HeapObject>::new();
                 }
             } else if ScopeInfo::scope_type(scope_info.op_arrow()) == WITH_SCOPE {
                 if ScopeInfo::IsDebugEvaluateScope(scope_info.op_arrow()) {
-                    outer_scope = Zone::New_DeclarationScope_d195(
-                        zone,
-                        &raw mut zone,
-                        &mut FUNCTION_SCOPE,
-                        &raw mut ast_value_factory,
-                        &mut handle_ScopeInfo(scope_info, isolate),
-                    ) as *mut Self;
+                    let a_6 = internal_handle_T_Isolate_ptr_72_3c72b::<ScopeInfo>(scope_info, isolate);
+                    outer_scope =
+                        Zone::New_DeclarationScope_ScopeType(zone, zone, FUNCTION_SCOPE, ast_value_factory, a_6)
+                            as *mut Self;
                     Self::set_is_dynamic_scope(outer_scope, true);
                     has_debug_evaluate_scope = true;
                 } else {
                     // For scope analysis, debug-evaluate is equivalent to a with scope.
-                    outer_scope = Zone::New_Scope_81e1(
-                        zone,
-                        &raw mut zone,
-                        &mut WITH_SCOPE,
-                        &raw mut ast_value_factory,
-                        &mut handle_ScopeInfo(scope_info, isolate),
-                    );
+                    let a_7 = internal_handle_T_Isolate_ptr_72_3c72b::<ScopeInfo>(scope_info, isolate);
+                    outer_scope = Zone::New_Scope_ScopeType(zone, zone, WITH_SCOPE, ast_value_factory, a_7);
                 }
             } else if ScopeInfo::scope_type(scope_info.op_arrow()) == MODULE_SCOPE {
-                outer_scope = Zone::New_ModuleScope_8c4f(
+                outer_scope = Zone::New_ModuleScope(
                     zone,
-                    &mut handle_ScopeInfo(scope_info, isolate),
-                    &raw mut ast_value_factory,
+                    internal_handle_T_Isolate_ptr_72_3c72b::<ScopeInfo>(scope_info, isolate),
+                    ast_value_factory,
                 ) as *mut Self;
                 if !parse_info.is_null() && has_debug_evaluate_scope {
                     ParseInfo::set_has_module_in_scope_chain(parse_info);
                 }
             } else {
                 let name = ScopeInfo::ContextInlinedLocalName(scope_info.op_arrow(), 0);
-                let mut maybe_assigned = ScopeInfo::ContextLocalMaybeAssignedFlag(scope_info.op_arrow(), 0);
-                outer_scope = Zone::New_Scope_b089(
-                    zone,
-                    &raw mut zone,
-                    &mut AstValueFactory::GetString(
-                        ast_value_factory,
-                        name,
-                        &rt::scoped(SharedStringAccessGuardIfNeeded::new_Isolate_ptr(isolate)).0,
-                    ),
-                    &raw mut maybe_assigned,
-                    &mut handle_ScopeInfo(scope_info, isolate),
-                );
+                let maybe_assigned = ScopeInfo::ContextLocalMaybeAssignedFlag(scope_info.op_arrow(), 0);
+                {
+                    rt::temp!(t_10, SharedStringAccessGuardIfNeeded);
+                    *t_10.p() = SharedStringAccessGuardIfNeeded::new_Isolate_ptr(isolate);
+                    let a_8 = AstValueFactory::GetString(ast_value_factory, name, t_10.live());
+                    let a_9 = internal_handle_T_Isolate_ptr_72_3c72b::<ScopeInfo>(scope_info, isolate);
+                    outer_scope = Zone::New_Scope_AstRawString_ptr(zone, zone, a_8, maybe_assigned, a_9);
+                }
             }
             if deserialization_mode == scope_deserialization_mode::kScopesOnly {
-                (*outer_scope).scope_info_ = Handle_ScopeInfo::null();
+                (*outer_scope).scope_info_ = Handle::<ScopeInfo>::null();
             }
             if !current_scope.is_null() {
                 Self::AddInnerScope(outer_scope, current_scope);
@@ -868,7 +865,7 @@ impl Scope {
             scope_info = if ScopeInfo::HasOuterScopeInfo(scope_info.op_arrow()) {
                 ScopeInfo::OuterScopeInfo(scope_info.op_arrow())
             } else {
-                Tagged_ScopeInfo::new()
+                internal_Tagged_c3d49::<ScopeInfo, Tagged_HeapObject>::new()
             };
         }
         if deserialization_mode == scope_deserialization_mode::kIncludingVariables {
@@ -882,14 +879,14 @@ impl Scope {
     }
 
     pub unsafe fn DeserializeScopeChain_LocalIsolate(
-        mut isolate: *mut LocalIsolate,
-        mut zone: *mut Zone,
-        mut scope_info: Tagged_ScopeInfo,
+        isolate: *mut LocalIsolate,
+        zone: *mut Zone,
+        mut scope_info: internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject>,
         script_scope: *mut DeclarationScope,
-        mut ast_value_factory: *mut AstValueFactory,
+        ast_value_factory: *mut AstValueFactory,
         deserialization_mode: Scope_DeserializationMode,
-        mut script: Tagged_Script,
-        mut eval_outer_info: Tagged_ScopeInfo,
+        mut script: internal_Tagged_c3d49<Script, Tagged_HeapObject>,
+        mut eval_outer_info: internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject>,
         parse_info: *mut ParseInfo,
     ) -> *mut Self {
         rt::check!(
@@ -902,9 +899,9 @@ impl Scope {
         let mut current_scope: *mut Self = std::ptr::null_mut::<Self>();
         let mut innermost_scope: *mut Self = std::ptr::null_mut::<Self>();
         let mut outer_scope: *mut Self = std::ptr::null_mut::<Self>();
-        let mut has_debug_evaluate_scope: bool = false;
+        let mut has_debug_evaluate_scope = false;
         while !scope_info.base.is_null() {
-            if scope_info.base.base.op_eq_1_usize(eval_outer_info.base.base) {
+            if scope_info.base.base.op_eq::<1>(eval_outer_info.base.base) {
                 // This block handles the reconstruction of `eval` scopes during
                 // deserialization. The `ScopeInfo` chain for `eval`'d code doesn't always
                 // contain a scope for the `eval` call itself. We need to inject a
@@ -922,13 +919,13 @@ impl Scope {
                 // nested `eval` calls.
                 //
                 // Evals that do have a scope in the chain are handled below.
-                let eval_scope = Zone::New_DeclarationScope_d195(
+                let eval_scope = Zone::New_DeclarationScope_ScopeType(
                     zone,
-                    &raw mut zone,
-                    &mut EVAL_SCOPE,
-                    &raw mut ast_value_factory,
-                    &mut FactoryBase_LocalFactory::empty_scope_info(
-                        LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory
+                    zone,
+                    EVAL_SCOPE,
+                    ast_value_factory,
+                    FactoryBase::<LocalFactory>::internal_empty_scope_info_50272(
+                        LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>
                     ),
                 );
                 let position = Script::eval_from_position(script.op_arrow());
@@ -953,57 +950,40 @@ impl Scope {
                     innermost_scope = current_scope;
                 }
                 if Script::has_eval_from_shared(script.op_arrow()) {
-                    script = Cast_Script_HeapObject_Tagged(
+                    script = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Script>(
                         SharedFunctionInfo::script(Script::eval_from_shared(script.op_arrow()).op_arrow()),
                         SourceLocation::CurrentIfDebug(),
                     );
                     eval_outer_info = if Script::has_eval_from_scope_info(script.op_arrow()) {
-                        Cast_ScopeInfo_Object_Tagged(
+                        internal_Cast_Tagged_Object_SourceLocation_520_19179::<ScopeInfo>(
                             Script::eval_from_scope_info(script.op_arrow()),
                             SourceLocation::CurrentIfDebug(),
                         )
                     } else {
-                        Tagged_ScopeInfo::new()
+                        internal_Tagged_c3d49::<ScopeInfo, Tagged_HeapObject>::new()
                     };
                 } else {
-                    script = Tagged_Script::new();
-                    eval_outer_info = Tagged_ScopeInfo::new();
+                    script = internal_Tagged_c3d49::<Script, Tagged_HeapObject>::new();
+                    eval_outer_info = internal_Tagged_c3d49::<ScopeInfo, Tagged_HeapObject>::new();
                 }
                 continue;
             }
             if ScopeInfo::scope_type(scope_info.op_arrow()) == FUNCTION_SCOPE {
-                outer_scope = Zone::New_DeclarationScope_d195(
-                    zone,
-                    &raw mut zone,
-                    &mut FUNCTION_SCOPE,
-                    &raw mut ast_value_factory,
-                    &mut handle_ScopeInfo_LocalIsolate_ptr(scope_info, isolate),
-                ) as *mut Self;
+                let a_1 = handle_T_LocalIsolate_ptr_77::<ScopeInfo>(scope_info, isolate);
+                outer_scope = Zone::New_DeclarationScope_ScopeType(zone, zone, FUNCTION_SCOPE, ast_value_factory, a_1)
+                    as *mut Self;
             } else if ScopeInfo::scope_type(scope_info.op_arrow()) == CLASS_SCOPE {
-                outer_scope = Zone::New_ClassScope_ce98(
-                    zone,
-                    &raw mut isolate,
-                    &raw mut zone,
-                    &raw mut ast_value_factory,
-                    &mut handle_ScopeInfo_LocalIsolate_ptr(scope_info, isolate),
-                ) as *mut Self;
+                let a_2 = handle_T_LocalIsolate_ptr_77::<ScopeInfo>(scope_info, isolate);
+                outer_scope =
+                    Zone::New_ClassScope_LocalIsolate_ptr(zone, isolate, zone, ast_value_factory, a_2) as *mut Self;
             } else if ScopeInfo::scope_type(scope_info.op_arrow()) == BLOCK_SCOPE {
                 if ScopeInfo::is_declaration_scope(scope_info.op_arrow()) {
-                    outer_scope = Zone::New_DeclarationScope_d195(
-                        zone,
-                        &raw mut zone,
-                        &mut BLOCK_SCOPE,
-                        &raw mut ast_value_factory,
-                        &mut handle_ScopeInfo_LocalIsolate_ptr(scope_info, isolate),
-                    ) as *mut Self;
+                    let a_3 = handle_T_LocalIsolate_ptr_77::<ScopeInfo>(scope_info, isolate);
+                    outer_scope = Zone::New_DeclarationScope_ScopeType(zone, zone, BLOCK_SCOPE, ast_value_factory, a_3)
+                        as *mut Self;
                 } else {
-                    outer_scope = Zone::New_Scope_81e1(
-                        zone,
-                        &raw mut zone,
-                        &mut BLOCK_SCOPE,
-                        &raw mut ast_value_factory,
-                        &mut handle_ScopeInfo_LocalIsolate_ptr(scope_info, isolate),
-                    );
+                    let a_4 = handle_T_LocalIsolate_ptr_77::<ScopeInfo>(scope_info, isolate);
+                    outer_scope = Zone::New_Scope_ScopeType(zone, zone, BLOCK_SCOPE, ast_value_factory, a_4);
                 }
             } else if ScopeInfo::is_script_scope(scope_info.op_arrow()) {
                 // If we reach a script scope, it's the outermost scope. Install the
@@ -1015,7 +995,7 @@ impl Scope {
                 if deserialization_mode == scope_deserialization_mode::kIncludingVariables {
                     DeclarationScope::SetScriptScopeInfo(
                         script_scope,
-                        handle_ScopeInfo_LocalIsolate_ptr(scope_info, isolate),
+                        handle_T_LocalIsolate_ptr_77::<ScopeInfo>(scope_info, isolate),
                     );
                 }
                 Self::set_has_context_cells(
@@ -1031,83 +1011,65 @@ impl Scope {
                 Self::set_end_position(script_scope as *mut Self, ScopeInfo::EndPosition(scope_info.op_arrow()));
                 break;
             } else if ScopeInfo::scope_type(scope_info.op_arrow()) == EVAL_SCOPE {
-                outer_scope = Zone::New_DeclarationScope_d195(
-                    zone,
-                    &raw mut zone,
-                    &mut EVAL_SCOPE,
-                    &raw mut ast_value_factory,
-                    &mut handle_ScopeInfo_LocalIsolate_ptr(scope_info, isolate),
-                ) as *mut Self;
+                let a_5 = handle_T_LocalIsolate_ptr_77::<ScopeInfo>(scope_info, isolate);
+                outer_scope =
+                    Zone::New_DeclarationScope_ScopeType(zone, zone, EVAL_SCOPE, ast_value_factory, a_5) as *mut Self;
                 if !script.base.is_null() && Script::has_eval_from_shared(script.op_arrow()) {
                     DeclarationScope::set_eval_position(
                         Self::AsDeclarationScope(outer_scope),
                         Script::eval_from_position(script.op_arrow()),
                     );
-                    script = Cast_Script_HeapObject_Tagged(
+                    script = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Script>(
                         SharedFunctionInfo::script(Script::eval_from_shared(script.op_arrow()).op_arrow()),
                         SourceLocation::CurrentIfDebug(),
                     );
                     eval_outer_info = if Script::has_eval_from_scope_info(script.op_arrow()) {
-                        Cast_ScopeInfo_Object_Tagged(
+                        internal_Cast_Tagged_Object_SourceLocation_520_19179::<ScopeInfo>(
                             Script::eval_from_scope_info(script.op_arrow()),
                             SourceLocation::CurrentIfDebug(),
                         )
                     } else {
-                        Tagged_ScopeInfo::new()
+                        internal_Tagged_c3d49::<ScopeInfo, Tagged_HeapObject>::new()
                     };
                 } else {
-                    script = Tagged_Script::new();
-                    eval_outer_info = Tagged_ScopeInfo::new();
+                    script = internal_Tagged_c3d49::<Script, Tagged_HeapObject>::new();
+                    eval_outer_info = internal_Tagged_c3d49::<ScopeInfo, Tagged_HeapObject>::new();
                 }
             } else if ScopeInfo::scope_type(scope_info.op_arrow()) == WITH_SCOPE {
                 if ScopeInfo::IsDebugEvaluateScope(scope_info.op_arrow()) {
-                    outer_scope = Zone::New_DeclarationScope_d195(
-                        zone,
-                        &raw mut zone,
-                        &mut FUNCTION_SCOPE,
-                        &raw mut ast_value_factory,
-                        &mut handle_ScopeInfo_LocalIsolate_ptr(scope_info, isolate),
-                    ) as *mut Self;
+                    let a_6 = handle_T_LocalIsolate_ptr_77::<ScopeInfo>(scope_info, isolate);
+                    outer_scope =
+                        Zone::New_DeclarationScope_ScopeType(zone, zone, FUNCTION_SCOPE, ast_value_factory, a_6)
+                            as *mut Self;
                     Self::set_is_dynamic_scope(outer_scope, true);
                     has_debug_evaluate_scope = true;
                 } else {
                     // For scope analysis, debug-evaluate is equivalent to a with scope.
-                    outer_scope = Zone::New_Scope_81e1(
-                        zone,
-                        &raw mut zone,
-                        &mut WITH_SCOPE,
-                        &raw mut ast_value_factory,
-                        &mut handle_ScopeInfo_LocalIsolate_ptr(scope_info, isolate),
-                    );
+                    let a_7 = handle_T_LocalIsolate_ptr_77::<ScopeInfo>(scope_info, isolate);
+                    outer_scope = Zone::New_Scope_ScopeType(zone, zone, WITH_SCOPE, ast_value_factory, a_7);
                 }
             } else if ScopeInfo::scope_type(scope_info.op_arrow()) == MODULE_SCOPE {
-                outer_scope = Zone::New_ModuleScope_8c4f(
+                outer_scope = Zone::New_ModuleScope(
                     zone,
-                    &mut handle_ScopeInfo_LocalIsolate_ptr(scope_info, isolate),
-                    &raw mut ast_value_factory,
+                    handle_T_LocalIsolate_ptr_77::<ScopeInfo>(scope_info, isolate),
+                    ast_value_factory,
                 ) as *mut Self;
                 if !parse_info.is_null() && has_debug_evaluate_scope {
                     ParseInfo::set_has_module_in_scope_chain(parse_info);
                 }
             } else {
                 let name = ScopeInfo::ContextInlinedLocalName(scope_info.op_arrow(), 0);
-                let mut maybe_assigned = ScopeInfo::ContextLocalMaybeAssignedFlag(scope_info.op_arrow(), 0);
+                let maybe_assigned = ScopeInfo::ContextLocalMaybeAssignedFlag(scope_info.op_arrow(), 0);
                 {
-                    rt::temp!(t_1, SharedStringAccessGuardIfNeeded);
-                    outer_scope = Zone::New_Scope_b089(
-                        zone,
-                        &raw mut zone,
-                        &mut AstValueFactory::GetString(ast_value_factory, name, {
-                            SharedStringAccessGuardIfNeeded::ctor_LocalIsolate_ptr(t_1.p(), isolate);
-                            t_1.live()
-                        }),
-                        &raw mut maybe_assigned,
-                        &mut handle_ScopeInfo_LocalIsolate_ptr(scope_info, isolate),
-                    );
+                    rt::temp!(t_8, SharedStringAccessGuardIfNeeded);
+                    SharedStringAccessGuardIfNeeded::ctor_LocalIsolate_ptr(t_8.p(), isolate);
+                    let a_9 = AstValueFactory::GetString(ast_value_factory, name, t_8.live());
+                    let a_10 = handle_T_LocalIsolate_ptr_77::<ScopeInfo>(scope_info, isolate);
+                    outer_scope = Zone::New_Scope_AstRawString_ptr(zone, zone, a_9, maybe_assigned, a_10);
                 }
             }
             if deserialization_mode == scope_deserialization_mode::kScopesOnly {
-                (*outer_scope).scope_info_ = Handle_ScopeInfo::null();
+                (*outer_scope).scope_info_ = Handle::<ScopeInfo>::null();
             }
             if !current_scope.is_null() {
                 Self::AddInnerScope(outer_scope, current_scope);
@@ -1122,7 +1084,7 @@ impl Scope {
             scope_info = if ScopeInfo::HasOuterScopeInfo(scope_info.op_arrow()) {
                 ScopeInfo::OuterScopeInfo(scope_info.op_arrow())
             } else {
-                Tagged_ScopeInfo::new()
+                internal_Tagged_c3d49::<ScopeInfo, Tagged_HeapObject>::new()
             };
         }
         if deserialization_mode == scope_deserialization_mode::kIncludingVariables {
@@ -1139,8 +1101,8 @@ impl Scope {
         if (*script_scope).base.scope_info_.base.is_null() {
             DeclarationScope::SetScriptScopeInfo(
                 script_scope,
-                FactoryBase_Factory::global_this_binding_scope_info(
-                    Isolate::factory(isolate) as *mut FactoryBase_Factory
+                FactoryBase::<Factory>::internal_global_this_binding_scope_info_9a825(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
                 ),
             );
         }
@@ -1150,69 +1112,40 @@ impl Scope {
         if (*script_scope).base.scope_info_.base.is_null() {
             DeclarationScope::SetScriptScopeInfo(
                 script_scope,
-                FactoryBase_LocalFactory::global_this_binding_scope_info(
-                    LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory
-                ),
+                FactoryBase::<LocalFactory>::internal_global_this_binding_scope_info_f33eb(LocalIsolate::factory(
+                    isolate,
+                )
+                    as *mut FactoryBase<LocalFactory>),
             );
         }
     }
 
     pub unsafe fn AsDeclarationScope(this: *mut Self) -> *mut DeclarationScope {
-        let mut no_sandbox_access = optional_DisallowSandboxAccess::new();
-        optional_DisallowSandboxAccess::__Cr_emplace_i8_array_ref_0_i8_array_ref_467_946bd(
-            &raw mut no_sandbox_access,
-            c"No sandbox access during SBXCHECK".as_ptr() as *const [i8; 34],
-        );
         rt::check!(Self::is_declaration_scope(this), V8_Fatal, c"is_declaration_scope()");
         this as *mut DeclarationScope
     }
 
     pub unsafe fn AsDeclarationScope_const(this: *const Self) -> *const DeclarationScope {
-        let mut no_sandbox_access = optional_DisallowSandboxAccess::new();
-        optional_DisallowSandboxAccess::__Cr_emplace_i8_array_ref_0_i8_array_ref_467_946bd(
-            &raw mut no_sandbox_access,
-            c"No sandbox access during SBXCHECK".as_ptr() as *const [i8; 34],
-        );
         rt::check!(Self::is_declaration_scope(this), V8_Fatal, c"is_declaration_scope()");
         this as *const DeclarationScope
     }
 
     pub unsafe fn AsModuleScope(this: *mut Self) -> *mut ModuleScope {
-        let mut no_sandbox_access = optional_DisallowSandboxAccess::new();
-        optional_DisallowSandboxAccess::__Cr_emplace_i8_array_ref_0_i8_array_ref_467_946bd(
-            &raw mut no_sandbox_access,
-            c"No sandbox access during SBXCHECK".as_ptr() as *const [i8; 34],
-        );
         rt::check!(Self::is_module_scope(this), V8_Fatal, c"is_module_scope()");
         this as *mut ModuleScope
     }
 
     pub unsafe fn AsModuleScope_const(this: *const Self) -> *const ModuleScope {
-        let mut no_sandbox_access = optional_DisallowSandboxAccess::new();
-        optional_DisallowSandboxAccess::__Cr_emplace_i8_array_ref_0_i8_array_ref_467_946bd(
-            &raw mut no_sandbox_access,
-            c"No sandbox access during SBXCHECK".as_ptr() as *const [i8; 34],
-        );
         rt::check!(Self::is_module_scope(this), V8_Fatal, c"is_module_scope()");
         this as *const ModuleScope
     }
 
     pub unsafe fn AsClassScope(this: *mut Self) -> *mut ClassScope {
-        let mut no_sandbox_access = optional_DisallowSandboxAccess::new();
-        optional_DisallowSandboxAccess::__Cr_emplace_i8_array_ref_0_i8_array_ref_467_946bd(
-            &raw mut no_sandbox_access,
-            c"No sandbox access during SBXCHECK".as_ptr() as *const [i8; 34],
-        );
         rt::check!(Self::is_class_scope(this), V8_Fatal, c"is_class_scope()");
         this as *mut ClassScope
     }
 
     pub unsafe fn AsClassScope_const(this: *const Self) -> *const ClassScope {
-        let mut no_sandbox_access = optional_DisallowSandboxAccess::new();
-        optional_DisallowSandboxAccess::__Cr_emplace_i8_array_ref_0_i8_array_ref_467_946bd(
-            &raw mut no_sandbox_access,
-            c"No sandbox access during SBXCHECK".as_ptr() as *const [i8; 34],
-        );
         rt::check!(Self::is_class_scope(this), V8_Fatal, c"is_class_scope()");
         this as *const ClassScope
     }
@@ -1223,7 +1156,10 @@ impl DeclarationScope {
         this: *mut Self,
         sloppy_block_function: *mut SloppyBlockFunctionStatement,
     ) {
-        ThreadedListBase_7bb2::Add(&raw mut (*this).sloppy_block_functions_, sloppy_block_function);
+        ThreadedListBase_7bb2::Add_SloppyBlockFunctionStatement_ptr(
+            &raw mut (*this).sloppy_block_functions_,
+            sloppy_block_function,
+        );
     }
 }
 
@@ -1258,7 +1194,7 @@ impl DeclarationScope {
         let outer_scope = Scope::outer_scope(decl_scope as *const Scope);
         // For each variable which is used as a function declaration in a sloppy
         // block,
-        let mut begin_1 = ThreadedListBase_7bb2::begin(&raw mut (*this).sloppy_block_functions_);
+        let mut begin_1 = ThreadedListBase_7bb2::base_begin_1acd5(&raw mut (*this).sloppy_block_functions_);
         let end_1 = ThreadedListBase_7bb2::end(&raw mut (*this).sloppy_block_functions_);
         while !begin_1.op_eq(end_1) {
             'next: {
@@ -1271,7 +1207,7 @@ impl DeclarationScope {
                 }
                 // Check if there's a conflict with a lexical declaration
                 let mut query_scope = Scope::outer_scope(SloppyBlockFunctionStatement::scope(sloppy_block_function));
-                let mut should_hoist: bool = true;
+                let mut should_hoist = true;
                 // It is not sufficient to just do a Lookup on query_scope: for
                 // example, that does not prevent hoisting of the function in
                 // `{ let e; try {} catch (e) { function e(){} } }`
@@ -1297,8 +1233,8 @@ impl DeclarationScope {
                 }
                 let var: *mut Variable;
                 if !factory.is_null() {
-                    let pos: i32 = (*sloppy_block_function).base.base.position();
-                    let mut ok: bool = true;
+                    let pos = (*sloppy_block_function).base.base.position();
+                    let mut ok = true;
                     let mut was_added = false;
                     let declaration = AstNodeFactory::NewVariableDeclaration(factory, pos);
                     // Based on the preceding checks, it doesn't matter what we pass as
@@ -1359,13 +1295,13 @@ impl DeclarationScope {
                     Variable::SetMaybeAssigned(var);
                 }
             }
-            ThreadedListBase_7bb2_Iterator_::op_inc(&raw mut begin_1);
+            ThreadedListBase_7bb2_Iterator_::base_op_inc_7ca80(&raw mut begin_1);
         }
     }
 
     pub unsafe fn Analyze(info: *mut ParseInfo) -> bool {
         let scope = FunctionLiteral::scope(ParseInfo::literal(info));
-        let mut allow_deref = optional_AllowHandleDereference::new();
+        let mut allow_deref = optional_AllowHandleDereference::__Cr_new_0c043();
         if Scope::is_eval_scope(scope as *const Scope) && is_sloppy(Scope::language_mode(scope as *const Scope)) {
             let mut factory = AstNodeFactory::new(ParseInfo::ast_value_factory(info), ParseInfo::zone(info));
             Self::HoistSloppyBlockFunctions(scope, &raw mut factory);
@@ -1374,7 +1310,7 @@ impl DeclarationScope {
         // The outer scope is never lazy.
         Self::set_should_eager_compile(scope);
         if Scope::must_use_preparsed_scope_data(scope as *const Scope) {
-            optional_AllowHandleDereference::emplace_0(&raw mut allow_deref);
+            optional_AllowHandleDereference::__Cr_emplace_0_467_7c8f6(&raw mut allow_deref);
             let this_1 = ParseInfo::consumed_preparse_data(info);
             ((**(this_1 as *const *const ConsumedPreparseData_vtable)).RestoreScopeAllocationData)(
                 this_1,
@@ -1392,14 +1328,17 @@ impl DeclarationScope {
 
     pub unsafe fn DeclareThis(this: *mut Self, ast_value_factory: *mut AstValueFactory) {
         let derived_constructor = IsDerivedConstructor((*this).function_kind_);
-        (*this).receiver_ = Zone::New_Variable_eaaf(
+        (*this).receiver_ = Zone::internal_New_T_102_41a51::<Variable>(
             Scope::zone(this as *const Scope),
-            &mut { this },
-            &mut AstValueFactory::this_string(ast_value_factory),
-            &mut if derived_constructor { variable_mode::kConst } else { variable_mode::kVar },
-            &mut THIS_VARIABLE,
-            &mut if derived_constructor { kNeedsInitialization } else { kCreatedInitialized },
-            &mut kNotAssigned,
+            Variable::new(
+                this as *mut Scope,
+                AstValueFactory::this_string(ast_value_factory),
+                if derived_constructor { variable_mode::kConst } else { variable_mode::kVar },
+                THIS_VARIABLE,
+                if derived_constructor { kNeedsInitialization } else { kCreatedInitialized },
+                kNotAssigned,
+                is_static_flag::kNotStatic,
+            ),
         );
         // Derived constructors have hole checks when calling super. Mark the 'this'
         // variable as having hole initialization forced so that TDZ elision analysis
@@ -1407,7 +1346,7 @@ impl DeclarationScope {
         if derived_constructor {
             Variable::ForceHoleInitialization((*this).receiver_, Variable::kHasHoleCheckUseInUnknownScope);
         }
-        ThreadedListBase_Variable_EmptyBase::Add(&raw mut (*this).base.locals_, (*this).receiver_);
+        ThreadedListBase_Variable_EmptyBase::Add_Variable_ptr(&raw mut (*this).base.locals_, (*this).receiver_);
     }
 
     pub unsafe fn DeclareArguments(this: *mut Self, ast_value_factory: *mut AstValueFactory) {
@@ -1422,7 +1361,7 @@ impl DeclarationScope {
         // Declare 'arguments' variable which exists in all non arrow functions.  Note
         // that it might never be accessed, in which case it won't be allocated during
         // variable allocation.
-        let mut was_added: bool = false;
+        let mut was_added = false;
         (*this).arguments_ = Scope::Declare(
             this as *mut Scope,
             Scope::zone(this as *const Scope),
@@ -1480,25 +1419,29 @@ impl DeclarationScope {
 
     pub unsafe fn DeclareFunctionVar(
         this: *mut Self,
-        mut name: *const AstRawString,
+        name: *const AstRawString,
         mut cache: *mut Scope,
     ) -> *mut Variable {
         if cache.is_null() {
             cache = this as *mut Scope;
         }
         if (*this).function_.is_null() {
-            let mut kind: VariableKind = if is_sloppy(Scope::language_mode(this as *const Scope)) {
+            let kind: VariableKind = if is_sloppy(Scope::language_mode(this as *const Scope)) {
                 SLOPPY_FUNCTION_NAME_VARIABLE
             } else {
                 NORMAL_VARIABLE
             };
-            (*this).function_ = Zone::New_Variable_a7e1(
+            (*this).function_ = Zone::internal_New_T_102_41a51::<Variable>(
                 Scope::zone(this as *const Scope),
-                &mut { this },
-                &raw mut name,
-                &mut variable_mode::kConst,
-                &raw mut kind,
-                &mut kCreatedInitialized,
+                Variable::new(
+                    this as *mut Scope,
+                    name,
+                    variable_mode::kConst,
+                    kind,
+                    kCreatedInitialized,
+                    kNotAssigned,
+                    is_static_flag::kNotStatic,
+                ),
             );
         }
         if Self::sloppy_eval_can_extend_vars(this) {
@@ -1513,7 +1456,7 @@ impl DeclarationScope {
         let v_1 = Scope::NewTemporary_MaybeAssignedFlag(this as *mut Scope, name, kNotAssigned);
         let p_2 = &raw mut (*Self::EnsureRareData(this)).generator_object;
         *p_2 = v_1;
-        let result: *mut Variable = *p_2;
+        let result = *p_2;
         Variable::set_is_used(result);
         result
     }
@@ -1521,7 +1464,7 @@ impl DeclarationScope {
 
 impl Scope {
     pub unsafe fn FinalizeBlockScope(this: *mut Self) -> *mut Self {
-        if TemplateHashMapImpl_void_ptr_3292::occupancy(&raw const (*this).variables_.base.base) > 0
+        if TemplateHashMapImpl_void_ptr_3292::base_occupancy_const_bf17b(&raw const (*this).variables_.base.base) > 0
             || (Self::is_declaration_scope(this)
                 && DeclarationScope::sloppy_eval_can_extend_vars(Self::AsDeclarationScope(this)))
         {
@@ -1551,12 +1494,14 @@ impl Scope {
             (*this).inner_scope_ = std::ptr::null_mut::<Self>();
         }
         // Move unresolved variables
-        if !UnresolvedList::is_empty(&raw const (*this).unresolved_list_) {
-            UnresolvedList::Append(
+        if !ThreadedListBase::<VariableProxy, VariableProxy_UnresolvedNext>::is_empty(
+            &raw const (*this).unresolved_list_,
+        ) {
+            ThreadedListBase::<VariableProxy, VariableProxy_UnresolvedNext>::Append(
                 &raw mut (*Self::outer_scope(this)).unresolved_list_,
                 &raw mut (*this).unresolved_list_,
             );
-            UnresolvedList::Clear(&raw mut (*this).unresolved_list_);
+            ThreadedListBase::<VariableProxy, VariableProxy_UnresolvedNext>::Clear(&raw mut (*this).unresolved_list_);
         }
         if Self::inner_scope_calls_eval(this) {
             Self::set_inner_scope_calls_eval(Self::outer_scope(this), true);
@@ -1567,7 +1512,7 @@ impl Scope {
 
 impl DeclarationScope {
     pub unsafe fn AddLocal(this: *mut Self, var: *mut Variable) {
-        ThreadedListBase_Variable_EmptyBase::Add(&raw mut (*this).base.locals_, var);
+        ThreadedListBase_Variable_EmptyBase::Add_Variable_ptr(&raw mut (*this).base.locals_, var);
     }
 }
 
@@ -1594,7 +1539,7 @@ impl Scope_Snapshot {
             // want to keep new_parent there.
             (*new_parent).base.sibling_ = (*this).top_inner_scope_;
         }
-        UnresolvedList::MoveTail(
+        ThreadedListBase::<VariableProxy, VariableProxy_UnresolvedNext>::MoveTail(
             &raw mut (*new_parent).base.unresolved_list_,
             &raw mut (*(*this).outer_scope_).unresolved_list_,
             (*this).top_unresolved_,
@@ -1608,7 +1553,7 @@ impl Scope_Snapshot {
         } {
             let local = *ThreadedListBase_Variable_EmptyBase_Iterator_::op_deref(&raw mut it);
             Variable::set_scope(local, new_parent as *mut Scope);
-            ThreadedListBase_Variable_EmptyBase_Iterator_::op_inc(&raw mut it);
+            ThreadedListBase_Variable_EmptyBase_Iterator_::base_op_inc_b3c1c(&raw mut it);
         }
         ThreadedListBase_Variable_EmptyBase::MoveTail(
             &raw mut (*new_parent).base.locals_,
@@ -1629,20 +1574,22 @@ impl Scope_Snapshot {
 
 impl Scope {
     pub unsafe fn LookupInScopeInfo(this: *mut Self, name: *const AstRawString, cache: *mut Self) -> *mut Variable {
-        let tagged_name = Tagged_String_::new_InternalizedString(AstRawString::string(name).op_deref());
-        let scope_info: Tagged_ScopeInfo = (*this).scope_info_.op_deref();
+        let tagged_name = internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<
+            InternalizedString,
+        >(AstRawString::string(name).internal_op_deref_const_a21ff());
+        let scope_info = (*this).scope_info_.internal_op_deref_const_a21ff();
         // The Scope is backed up by ScopeInfo. This means it cannot operate in a
         // heap-independent mode, and all strings must be internalized immediately. So
         // it's ok to get the Handle<String> here.
         let mut lookup_result = rt::room!(VariableLookupResult);
         lookup_result.initializer_position = kNoSourcePosition;
-        let mut location: VariableLocation = CONTEXT;
-        let mut index: i32 = ScopeInfo::ContextSlotIndex_VariableLookupResult_ptr(
+        let mut location = CONTEXT;
+        let mut index = ScopeInfo::ContextSlotIndex_VariableLookupResult_ptr(
             scope_info.op_arrow(),
             tagged_name,
             &raw mut lookup_result,
         );
-        let mut found: bool = index >= 0;
+        let mut found = index >= 0;
         if !found && Self::is_module_scope(this) {
             location = MODULE;
             index = ScopeInfo::ModuleIndex(
@@ -1666,14 +1613,14 @@ impl Scope {
         }
         if !Self::is_module_scope(this) {}
         if Self::is_class_scope(this) && ScopeInfo::HasSavedClassVariable(scope_info.op_arrow()) {
-            let mut class_name = Tagged_String_::new();
+            let mut class_name = internal_Tagged_c3d49::<String_, Tagged_HeapObject>::new();
             let mut class_index: i32 = 0;
-            let mut t_2: pair_Tagged_String__i32 = ScopeInfo::SavedClassVariable(scope_info.op_arrow());
+            let mut t_2 = ScopeInfo::SavedClassVariable(scope_info.op_arrow());
             tuple_Tagged_String__ref_i32_ref::op_assign_Tagged_String__i32_0(
                 &mut tie_Tagged_String__i32(&raw mut class_name, &raw mut class_index),
                 &raw mut t_2,
             );
-            if class_name.base.base.op_eq_1_usize(tagged_name.base.base) {
+            if class_name.base.base.op_eq::<1>(tagged_name.base.base) {
                 VariableMap::Add(&raw mut (*cache).variables_, ClassScope::class_variable(Self::AsClassScope(this)));
                 return ClassScope::class_variable(Self::AsClassScope(this));
             }
@@ -1714,7 +1661,11 @@ impl DeclarationScope {
         };
         Self::set_has_rest(this, is_rest);
         Variable::set_initializer_position(var, position);
-        ZoneList_Variable_ptr::Add(&raw mut (*this).params_, var, Scope::zone(this as *const Scope));
+        ZoneList::<*mut Variable>::internal_Add_T_Zone_ptr_6ae47(
+            &raw mut (*this).params_,
+            var,
+            Scope::zone(this as *const Scope),
+        );
         if !is_rest {
             (*this).num_parameters_ = (*this).num_parameters_.wrapping_add(1);
         }
@@ -1817,7 +1768,7 @@ impl Scope {
         // same variable if it is declared several times. This is not a
         // semantic issue, but it may be a performance issue since it may
         // lead to repeated DeclareEvalVar or DeclareEvalFunction calls.
-        ThreadedListBase_Declaration_EmptyBase::Add(&raw mut (*this).decls_, declaration);
+        ThreadedListBase_Declaration_EmptyBase::Add_Declaration_ptr(&raw mut (*this).decls_, declaration);
         Declaration::set_var(declaration, var);
         var
     }
@@ -1872,7 +1823,10 @@ impl Scope {
     }
 
     pub unsafe fn AddUnresolved(this: *mut Self, proxy: *mut VariableProxy) {
-        UnresolvedList::Add(&raw mut (*this).unresolved_list_, proxy);
+        ThreadedListBase::<VariableProxy, VariableProxy_UnresolvedNext>::Add_VariableProxy_ptr(
+            &raw mut (*this).unresolved_list_,
+            proxy,
+        );
     }
 }
 
@@ -1910,17 +1864,21 @@ impl Scope {
 
     pub unsafe fn NewTemporary_MaybeAssignedFlag(
         this: *mut Self,
-        mut name: *const AstRawString,
+        name: *const AstRawString,
         maybe_assigned: MaybeAssignedFlag,
     ) -> *mut Variable {
-        let mut scope = Self::GetClosureScope(this);
-        let var = Zone::New_Variable_4083(
+        let scope = Self::GetClosureScope(this);
+        let var = Zone::internal_New_T_102_41a51::<Variable>(
             Self::zone(this),
-            &raw mut scope,
-            &raw mut name,
-            &mut variable_mode::kTemporary,
-            &mut NORMAL_VARIABLE,
-            &mut kCreatedInitialized,
+            Variable::new(
+                scope as *mut Self,
+                name,
+                variable_mode::kTemporary,
+                NORMAL_VARIABLE,
+                kCreatedInitialized,
+                kNotAssigned,
+                is_static_flag::kNotStatic,
+            ),
         );
         DeclarationScope::AddLocal(scope, var);
         if maybe_assigned == kMaybeAssigned {
@@ -1938,7 +1896,7 @@ impl DeclarationScope {
         if Self::has_checked_syntax(this) {
             return std::ptr::null_mut::<Declaration>();
         }
-        let mut begin_1 = ThreadedListBase_Declaration_EmptyBase::begin(&raw mut (*this).base.decls_);
+        let mut begin_1 = ThreadedListBase_Declaration_EmptyBase::base_begin_1acd5(&raw mut (*this).base.decls_);
         let end_1 = ThreadedListBase_Declaration_EmptyBase::end(&raw mut (*this).base.decls_);
         while !begin_1.op_eq(end_1) {
             'next: {
@@ -1978,7 +1936,7 @@ impl DeclarationScope {
                     }
                 }
             }
-            ThreadedListBase_Declaration_EmptyBase_Iterator_::op_inc(&raw mut begin_1);
+            ThreadedListBase_Declaration_EmptyBase_Iterator_::base_op_inc_7d594(&raw mut begin_1);
         }
         if !Scope::is_eval_scope(this as *const Scope) {
             return std::ptr::null_mut::<Declaration>();
@@ -1992,7 +1950,7 @@ impl DeclarationScope {
         let end = Scope::outer_scope(
             Scope::GetNonEvalDeclarationScope(Scope::outer_scope(this as *const Scope)) as *const Scope
         );
-        let mut begin_2 = ThreadedListBase_Declaration_EmptyBase::begin(&raw mut (*this).base.decls_);
+        let mut begin_2 = ThreadedListBase_Declaration_EmptyBase::base_begin_1acd5(&raw mut (*this).base.decls_);
         let end_2 = ThreadedListBase_Declaration_EmptyBase::end(&raw mut (*this).base.decls_);
         while !begin_2.op_eq(end_2) {
             'next: {
@@ -2027,7 +1985,7 @@ impl DeclarationScope {
                     }
                 }
             }
-            ThreadedListBase_Declaration_EmptyBase_Iterator_::op_inc(&raw mut begin_2);
+            ThreadedListBase_Declaration_EmptyBase_Iterator_::base_op_inc_7d594(&raw mut begin_2);
         }
         std::ptr::null_mut::<Declaration>()
     }
@@ -2039,15 +1997,18 @@ impl Scope {
         scope: *mut Self,
         mode_limit: VariableMode,
     ) -> *const AstRawString {
-        let variables: *const VariableMap = &raw const (*scope).variables_;
-        let mut p = TemplateHashMapImpl_void_ptr_3292::Start(&raw const (*variables).base.base);
+        let variables = &raw const (*scope).variables_;
+        let mut p = TemplateHashMapImpl_void_ptr_3292::base_Start_const_fff4b(&raw const (*variables).base.base);
         while !p.is_null() {
             let name = (*p).key as *const AstRawString;
             let var = Self::LookupLocal(this, name);
             if !var.is_null() && Variable::mode(var) <= mode_limit {
                 return name;
             }
-            p = TemplateHashMapImpl_void_ptr_3292::Next(&raw const (*variables).base.base, p);
+            p = TemplateHashMapImpl_void_ptr_3292::base_Next_TemplateHashMapEntry_void_ptr_void_ptr_ptr_cons_c9a6b(
+                &raw const (*variables).base.base,
+                p,
+            );
         }
         std::ptr::null::<AstRawString>()
     }
@@ -2065,7 +2026,9 @@ impl DeclarationScope {
             Variable::AllocateTo(
                 (*this).receiver_,
                 CONTEXT,
-                ScopeInfo::ReceiverContextSlotIndex((*this).base.scope_info_.op_arrow().op_arrow()),
+                ScopeInfo::ReceiverContextSlotIndex(
+                    (*this).base.scope_info_.internal_op_arrow_const_e867b().op_arrow(),
+                ),
             );
         }
     }
@@ -2100,7 +2063,7 @@ impl DeclarationScope {
 impl Scope {
     pub unsafe fn HasReceiverToDeserialize(this: *const Self) -> bool {
         !(*this).scope_info_.base.is_null()
-            && ScopeInfo::HasAllocatedReceiver((*this).scope_info_.op_arrow().op_arrow())
+            && ScopeInfo::HasAllocatedReceiver((*this).scope_info_.internal_op_arrow_const_e867b().op_arrow())
     }
 
     pub unsafe fn HasThisReference(this: *const Self) -> bool {
@@ -2438,7 +2401,7 @@ impl Scope {
         this: *mut Self,
         max_outer_scope: *mut DeclarationScope,
         ast_node_factory: *mut AstNodeFactory,
-        new_unresolved_list: *mut UnresolvedList,
+        new_unresolved_list: *mut ThreadedListBase<VariableProxy, VariableProxy_UnresolvedNext>,
         maybe_in_arrowhead: bool,
     ) {
         Self::internal_ForEach_Lambda_Lambda_1689_e6b27(
@@ -2458,7 +2421,7 @@ impl Scope {
 pub struct Scope_AnalyzePartially_Lambda {
     pub max_outer_scope: *mut DeclarationScope,
     pub ast_node_factory: *mut AstNodeFactory,
-    pub new_unresolved_list: *mut UnresolvedList,
+    pub new_unresolved_list: *mut ThreadedListBase<VariableProxy, VariableProxy_UnresolvedNext>,
     pub maybe_in_arrowhead: bool,
 }
 
@@ -2470,13 +2433,15 @@ impl Scope_AnalyzePartially_Lambda {
         // continue resolving them from their outer scope.
         let was_lazily_parsed = WasLazilyParsed(scope);
         let lookup_scope: *mut Scope = if was_lazily_parsed { Scope::outer_scope(scope) } else { scope };
-        let mut proxy = UnresolvedList::first(&raw const (*scope).unresolved_list_);
+        let mut proxy = ThreadedListBase::<VariableProxy, VariableProxy_UnresolvedNext>::first(
+            &raw const (*scope).unresolved_list_,
+        );
         while !proxy.is_null() {
             'next: {
                 if VariableProxy::is_removed_from_unresolved(proxy) {
                     break 'next;
                 }
-                let mut access_position: i32 = (*proxy).base.base.position();
+                let mut access_position = (*proxy).base.base.position();
                 let var = Scope::Lookup_0(
                     proxy,
                     lookup_scope,
@@ -2493,7 +2458,10 @@ impl Scope_AnalyzePartially_Lambda {
                         || (*this).maybe_in_arrowhead
                     {
                         let copy = AstNodeFactory::CopyVariableProxy((*this).ast_node_factory, proxy);
-                        UnresolvedList::Add((*this).new_unresolved_list, copy);
+                        ThreadedListBase::<VariableProxy, VariableProxy_UnresolvedNext>::Add_VariableProxy_ptr(
+                            (*this).new_unresolved_list,
+                            copy,
+                        );
                     }
                 } else {
                     Variable::set_is_used(var);
@@ -2505,7 +2473,7 @@ impl Scope_AnalyzePartially_Lambda {
             proxy = VariableProxy::next_unresolved(proxy);
         }
         // Clear unresolved_list_ as it's in an inconsistent state.
-        UnresolvedList::Clear(&raw mut (*scope).unresolved_list_);
+        ThreadedListBase::<VariableProxy, VariableProxy_UnresolvedNext>::Clear(&raw mut (*scope).unresolved_list_);
         if was_lazily_parsed { Scope::kContinue } else { Scope::kDescend }
     }
 }
@@ -2513,12 +2481,12 @@ impl Scope_AnalyzePartially_Lambda {
 impl DeclarationScope {
     pub unsafe fn ResetAfterPreparsing(this: *mut Self, ast_value_factory: *mut AstValueFactory, aborted: bool) {
         // Reset all non-trivial members.
-        ZoneList_Variable_ptr::DropAndClear(&raw mut (*this).params_);
+        ZoneList::<*mut Variable>::DropAndClear(&raw mut (*this).params_);
         (*this).num_parameters_ = 0;
         ThreadedListBase_Declaration_EmptyBase::Clear(&raw mut (*this).base.decls_);
         ThreadedListBase_Variable_EmptyBase::Clear(&raw mut (*this).base.locals_);
         (*this).base.inner_scope_ = std::ptr::null_mut::<Scope>();
-        UnresolvedList::Clear(&raw mut (*this).base.unresolved_list_);
+        ThreadedListBase::<VariableProxy, VariableProxy_UnresolvedNext>::Clear(&raw mut (*this).base.unresolved_list_);
         ThreadedListBase_7bb2::Clear(&raw mut (*this).sloppy_block_functions_);
         (*this).rare_data_ = std::ptr::null_mut::<DeclarationScope_RareData>();
         Self::set_has_rest(this, false);
@@ -2600,8 +2568,8 @@ impl DeclarationScope {
         ast_node_factory: *mut AstNodeFactory,
         maybe_in_arrowhead: bool,
     ) {
-        rt::local!(new_unresolved_list, UnresolvedList);
-        UnresolvedList::ctor(new_unresolved_list);
+        rt::local!(new_unresolved_list, ThreadedListBase<VariableProxy, VariableProxy_UnresolvedNext>);
+        ThreadedListBase::<VariableProxy, VariableProxy_UnresolvedNext>::ctor(new_unresolved_list);
         // We don't need to do partial analysis for top level functions, since they
         // can only access values in the global scope, and we can't track assignments
         // for these since they're accessible across scripts.
@@ -2620,7 +2588,7 @@ impl DeclarationScope {
         // arrow function needs to know that `a` needs to be context allocated, so
         // that the call to `b()` correctly updates the `a` parameter.
         let is_top_level_function = Scope::is_script_scope((*this).base.outer_scope_);
-        let has_inner_functions: bool = !(*this).preparse_data_builder_.is_null()
+        let has_inner_functions = !(*this).preparse_data_builder_.is_null()
             && PreparseDataBuilder::HasInnerFunctions((*this).preparse_data_builder_);
         if maybe_in_arrowhead || !is_top_level_function || has_inner_functions {
             // Try to resolve unresolved variables for this Scope and migrate those
@@ -2640,7 +2608,10 @@ impl DeclarationScope {
             Scope::SavePreparseData(this as *mut Scope, parser);
         }
         Self::ResetAfterPreparsing(this, AstNodeFactory::ast_value_factory(ast_node_factory), false);
-        UnresolvedList::op_assign(&raw mut (*this).base.unresolved_list_, new_unresolved_list);
+        ThreadedListBase::<VariableProxy, VariableProxy_UnresolvedNext>::op_assign(
+            &raw mut (*this).base.unresolved_list_,
+            new_unresolved_list,
+        );
     }
 }
 
@@ -2651,13 +2622,17 @@ impl Scope {
         }
         let mut scope = this;
         while !scope.is_null() {
-            let mut p = TemplateHashMapImpl_void_ptr_3292::Start(&raw const (*scope).variables_.base.base);
+            let mut p =
+                TemplateHashMapImpl_void_ptr_3292::base_Start_const_fff4b(&raw const (*scope).variables_.base.base);
             while !p.is_null() {
                 let var = (*p).value as *mut Variable;
                 if Self::is_repl_mode_scope(Variable::scope(var)) {
                     Variable::RewriteLocationForRepl(var);
                 }
-                p = TemplateHashMapImpl_void_ptr_3292::Next(&raw const (*scope).variables_.base.base, p);
+                p = TemplateHashMapImpl_void_ptr_3292::base_Next_TemplateHashMapEntry_void_ptr_void_ptr_ptr_cons_c9a6b(
+                    &raw const (*scope).variables_.base.base,
+                    p,
+                );
             }
             scope = (*scope).outer_scope_;
         }
@@ -2706,7 +2681,7 @@ impl Scope {
         }
         loop {
             // Try to find the variable in this scope.
-            let var: *mut Variable = Self::LookupInScopeInfo(scope, VariableProxy::raw_name(proxy), cache_scope);
+            let var = Self::LookupInScopeInfo(scope, VariableProxy::raw_name(proxy), cache_scope);
             // We found a variable and we are done. (Even if there is an 'eval' in this
             // scope which introduces the same variable again, the resulting variable
             // remains the same.)
@@ -2744,7 +2719,7 @@ impl Scope {
                         force_context_allocation,
                     );
                 }
-                let _cmp = CmpEQImpl_ScopeLookupMode_ScopeLookupMode(1, Self::kDeserializedScope);
+                let _cmp = base_CmpEQImpl_T_T_424_cba87(1, Self::kDeserializedScope);
                 rt::check!(_cmp, V8_Fatal, c"mode == kDeserializedScope");
                 rt::check!(Self::is_debug_evaluate_scope(scope), V8_Fatal, c"scope->is_debug_evaluate_scope()");
                 return Self::NonLocal(cache_scope, VariableProxy::raw_name(proxy), variable_mode::kDynamic);
@@ -2790,7 +2765,7 @@ impl Scope {
         }
         loop {
             // Try to find the variable in this scope.
-            let var: *mut Variable = Self::LookupLocal(scope, VariableProxy::raw_name(proxy));
+            let var = Self::LookupLocal(scope, VariableProxy::raw_name(proxy));
             // We found a variable and we are done. (Even if there is an 'eval' in this
             // scope which introduces the same variable again, the resulting variable
             // remains the same.)
@@ -2831,7 +2806,7 @@ impl Scope {
                         force_context_allocation,
                     );
                 }
-                let _cmp = CmpEQImpl_ScopeLookupMode_ScopeLookupMode(0, Self::kDeserializedScope);
+                let _cmp = base_CmpEQImpl_T_T_424_cba87(0, Self::kDeserializedScope);
                 rt::check!(_cmp, V8_Fatal, c"mode == kDeserializedScope");
                 rt::check!(Self::is_debug_evaluate_scope(scope), V8_Fatal, c"scope->is_debug_evaluate_scope()");
                 return Self::NonLocal(cache_scope, VariableProxy::raw_name(proxy), variable_mode::kDynamic);
@@ -2962,7 +2937,7 @@ impl Scope {
     }
 
     pub unsafe fn ResolveVariable(this: *mut Self, proxy: *mut VariableProxy) {
-        let mut access_position: i32 = (*proxy).base.base.position();
+        let mut access_position = (*proxy).base.base.position();
         let var: *mut Variable = if VariableProxy::is_home_object(proxy) {
             // VariableProxies of the home object cannot be resolved like a normal
             // variable. Consider the case of a super.property usage in heritage
@@ -3139,21 +3114,35 @@ impl Scope {
             if !Self::is_script_scope(end) {
                 end = Self::outer_scope(end);
             }
-            let mut begin_1 = UnresolvedList::begin(&raw mut (*this).unresolved_list_);
-            let end_1 = UnresolvedList::end(&raw mut (*this).unresolved_list_);
+            let mut begin_1 = ThreadedListBase::<VariableProxy, VariableProxy_UnresolvedNext>::base_begin_b5bb6(
+                &raw mut (*this).unresolved_list_,
+            );
+            let end_1 =
+                ThreadedListBase::<VariableProxy, VariableProxy_UnresolvedNext>::end(&raw mut (*this).unresolved_list_);
             while !begin_1.op_eq(end_1) {
-                let proxy = *UnresolvedList_Iterator_::op_deref(&raw mut begin_1);
+                let proxy = *ThreadedListBase_Iterator_::<VariableProxy, VariableProxy_UnresolvedNext>::op_deref(
+                    &raw mut begin_1,
+                );
                 Self::ResolvePreparsedVariable(proxy, this, end);
-                UnresolvedList_Iterator_::op_inc(&raw mut begin_1);
+                ThreadedListBase_Iterator_::<VariableProxy, VariableProxy_UnresolvedNext>::base_op_inc_9b730(
+                    &raw mut begin_1,
+                );
             }
         } else {
             // Resolve unresolved variables for this scope.
-            let mut begin_2 = UnresolvedList::begin(&raw mut (*this).unresolved_list_);
-            let end_2 = UnresolvedList::end(&raw mut (*this).unresolved_list_);
+            let mut begin_2 = ThreadedListBase::<VariableProxy, VariableProxy_UnresolvedNext>::base_begin_b5bb6(
+                &raw mut (*this).unresolved_list_,
+            );
+            let end_2 =
+                ThreadedListBase::<VariableProxy, VariableProxy_UnresolvedNext>::end(&raw mut (*this).unresolved_list_);
             while !begin_2.op_eq(end_2) {
-                let proxy = *UnresolvedList_Iterator_::op_deref(&raw mut begin_2);
+                let proxy = *ThreadedListBase_Iterator_::<VariableProxy, VariableProxy_UnresolvedNext>::op_deref(
+                    &raw mut begin_2,
+                );
                 Self::ResolveVariable(this, proxy);
-                UnresolvedList_Iterator_::op_inc(&raw mut begin_2);
+                ThreadedListBase_Iterator_::<VariableProxy, VariableProxy_UnresolvedNext>::base_op_inc_9b730(
+                    &raw mut begin_2,
+                );
             }
             // Resolve unresolved variables for inner scopes.
             let mut scope = (*this).inner_scope_;
@@ -3239,7 +3228,7 @@ impl Scope {
 impl DeclarationScope {
     #[inline(always)]
     pub unsafe fn AllocateParameterLocals(this: *mut Self) {
-        let mut has_mapped_arguments: bool = false;
+        let mut has_mapped_arguments = false;
         if !(*this).arguments_.is_null() {
             Scope::MarkMaybeAssignedIfEval(this as *mut Scope, (*this).arguments_);
             if Scope::MustAllocate(this as *mut Scope, (*this).arguments_) && !Self::has_arguments_parameter(this) {
@@ -3258,9 +3247,9 @@ impl DeclarationScope {
         // If it does, and if it is not copied into the context object, it must
         // receive the highest parameter index for that parameter; thus iteration
         // order is relevant!
-        let mut i: i32 = Self::num_parameters(this).wrapping_sub(1);
+        let mut i = Self::num_parameters(this).wrapping_sub(1);
         while i >= 0 {
-            let var = *ZoneList_Variable_ptr::op_index(&raw const (*this).params_, i);
+            let var = *ZoneList::<*mut Variable>::op_index(&raw const (*this).params_, i);
             // Parameter is reachable through arguments.
             if !(*this).arguments_.is_null() {
                 Variable::set_is_used(var);
@@ -3322,31 +3311,31 @@ impl Scope {
             // In arrow functions, allocate non-temporaries first and then all the
             // temporaries to make the local variable ordering stable when reparsing to
             // collect source positions.
-            let mut begin_1 = ThreadedListBase_Variable_EmptyBase::begin(&raw mut (*this).locals_);
+            let mut begin_1 = ThreadedListBase_Variable_EmptyBase::base_begin_1acd5(&raw mut (*this).locals_);
             let end_1 = ThreadedListBase_Variable_EmptyBase::end(&raw mut (*this).locals_);
             while !begin_1.op_eq(end_1) {
                 let local = *ThreadedListBase_Variable_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
                 if Variable::mode(local) != variable_mode::kTemporary {
                     Self::AllocateNonParameterLocal(this, local);
                 }
-                ThreadedListBase_Variable_EmptyBase_Iterator_::op_inc(&raw mut begin_1);
+                ThreadedListBase_Variable_EmptyBase_Iterator_::base_op_inc_b3c1c(&raw mut begin_1);
             }
-            let mut begin_2 = ThreadedListBase_Variable_EmptyBase::begin(&raw mut (*this).locals_);
+            let mut begin_2 = ThreadedListBase_Variable_EmptyBase::base_begin_1acd5(&raw mut (*this).locals_);
             let end_2 = ThreadedListBase_Variable_EmptyBase::end(&raw mut (*this).locals_);
             while !begin_2.op_eq(end_2) {
                 let local = *ThreadedListBase_Variable_EmptyBase_Iterator_::op_deref(&raw mut begin_2);
                 if Variable::mode(local) == variable_mode::kTemporary {
                     Self::AllocateNonParameterLocal(this, local);
                 }
-                ThreadedListBase_Variable_EmptyBase_Iterator_::op_inc(&raw mut begin_2);
+                ThreadedListBase_Variable_EmptyBase_Iterator_::base_op_inc_b3c1c(&raw mut begin_2);
             }
         } else {
-            let mut begin_3 = ThreadedListBase_Variable_EmptyBase::begin(&raw mut (*this).locals_);
+            let mut begin_3 = ThreadedListBase_Variable_EmptyBase::base_begin_1acd5(&raw mut (*this).locals_);
             let end_3 = ThreadedListBase_Variable_EmptyBase::end(&raw mut (*this).locals_);
             while !begin_3.op_eq(end_3) {
                 let local = *ThreadedListBase_Variable_EmptyBase_Iterator_::op_deref(&raw mut begin_3);
                 Self::AllocateNonParameterLocal(this, local);
-                ThreadedListBase_Variable_EmptyBase_Iterator_::op_inc(&raw mut begin_3);
+                ThreadedListBase_Variable_EmptyBase_Iterator_::base_op_inc_b3c1c(&raw mut begin_3);
             }
         }
         if Self::is_declaration_scope(this) {
@@ -3400,25 +3389,27 @@ impl DeclarationScope_AllocateLocals_Lambda {
 
 impl ModuleScope {
     pub unsafe fn AllocateModuleVariables(this: *mut Self) {
-        let range_1: *const ZoneMap_ccce = SourceTextModuleDescriptor::regular_imports(Self::module(this));
+        let range_1 = SourceTextModuleDescriptor::regular_imports(Self::module(this));
         let mut begin_1 = map_7e33::begin_const(range_1 as *const map_7e33);
         let end_1 = map_7e33::end_const(range_1 as *const map_7e33);
-        while op_ne___map_const_iterator_e014_ref(begin_1, end_1) {
-            let it: *const pair_const_AstRawString_ptr_Entry_ptr =
-                __map_const_iterator_e014::op_deref(&raw const begin_1);
+        while __Cr_op_ne_T_T_02a41::<*const AstRawString, *mut SourceTextModuleDescriptor_Entry, __tree_node_a337>(
+            begin_1, end_1,
+        ) {
+            let it = __map_const_iterator::<__tree_const_iterator_ff28>::__Cr_op_deref_const_ff0ab(&raw const begin_1);
             let var = Scope::LookupLocal(this as *mut Scope, (*it).first);
             Variable::AllocateTo(var, MODULE, (*(*it).second).cell_index);
-            __map_const_iterator_e014::op_inc(&raw mut begin_1);
+            __map_const_iterator::<__tree_const_iterator_ff28>::op_inc(&raw mut begin_1);
         }
-        let range_2: *const ZoneMultimap_eec4 = SourceTextModuleDescriptor::regular_exports(Self::module(this));
-        let mut begin_2 = multimap_c7b2::begin_const(range_2 as *const multimap_c7b2);
-        let end_2 = multimap_c7b2::end_const(range_2 as *const multimap_c7b2);
-        while op_ne___map_const_iterator_e014_ref(begin_2, end_2) {
-            let it: *const pair_const_AstRawString_ptr_Entry_ptr =
-                __map_const_iterator_e014::op_deref(&raw const begin_2);
+        let range_2 = SourceTextModuleDescriptor::regular_exports(Self::module(this));
+        let mut begin_2 = multimap_c7b2::__Cr_begin_const_8918a(range_2 as *const multimap_c7b2);
+        let end_2 = multimap_c7b2::__Cr_end_const_fa16b(range_2 as *const multimap_c7b2);
+        while __Cr_op_ne_T_T_02a41::<*const AstRawString, *mut SourceTextModuleDescriptor_Entry, __tree_node_a337>(
+            begin_2, end_2,
+        ) {
+            let it = __map_const_iterator::<__tree_const_iterator_ff28>::__Cr_op_deref_const_ff0ab(&raw const begin_2);
             let var = Scope::LookupLocal(this as *mut Scope, (*it).first);
             Variable::AllocateTo(var, MODULE, (*(*it).second).cell_index);
-            __map_const_iterator_e014::op_inc(&raw mut begin_2);
+            __map_const_iterator::<__tree_const_iterator_ff28>::op_inc(&raw mut begin_2);
         }
     }
 }
@@ -3497,32 +3488,38 @@ impl Scope {
     pub unsafe fn AllocateScopeInfosRecursively_Isolate(
         this: *mut Self,
         isolate: *mut Isolate,
-        outer_scope: MaybeHandle_ScopeInfo,
+        outer_scope: MaybeHandle<ScopeInfo>,
         scope_infos_to_reuse: *mut unordered_map_i32_Handle_ScopeInfo,
     ) {
         let mut next_outer_scope = outer_scope;
-        let it = unordered_map_i32_Handle_ScopeInfo::find(scope_infos_to_reuse, &Self::UniqueIdInScript(this));
-        if !op_eq___hash_map_iterator_ba50_ref(it, unordered_map_i32_Handle_ScopeInfo::end(scope_infos_to_reuse)) {
+        let it = unordered_map_i32_Handle_ScopeInfo::__Cr_find_i32_ref_d55e1(
+            scope_infos_to_reuse,
+            &Self::UniqueIdInScript(this),
+        );
+        if !__Cr_op_eq_T_T_95895::<i32, Handle<ScopeInfo>>(
+            it,
+            unordered_map_i32_Handle_ScopeInfo::end(scope_infos_to_reuse),
+        ) {
             (*this).scope_info_ = (*it.op_arrow()).second;
-            let _cmp = CmpEQImpl_ScopeType_ScopeType(
-                ScopeInfo::scope_type((*this).scope_info_.op_arrow().op_arrow()),
+            let _cmp = base_CmpEQImpl_T_T_424_3247d(
+                ScopeInfo::scope_type((*this).scope_info_.internal_op_arrow_const_e867b().op_arrow()),
                 (*this).scope_type_,
             );
             rt::check!(_cmp, V8_Fatal, c"scope_info_->scope_type() == scope_type_");
             let _cmp = CmpEQImpl_bool_bool(
-                ScopeInfo::HasContext((*this).scope_info_.op_arrow().op_arrow()),
+                ScopeInfo::HasContext((*this).scope_info_.internal_op_arrow_const_e867b().op_arrow()),
                 Self::NeedsContext(this),
             );
             rt::check!(_cmp, V8_Fatal, c"scope_info_->HasContext() == NeedsContext()");
-            let _cmp = CmpEQImpl_i32_i32(
-                ScopeInfo::ContextLength((*this).scope_info_.op_arrow().op_arrow()),
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(
+                ScopeInfo::ContextLength((*this).scope_info_.internal_op_arrow_const_e867b().op_arrow()),
                 (*this).num_heap_slots_,
             );
             rt::check!(_cmp, V8_Fatal, c"scope_info_->ContextLength() == num_heap_slots_");
             if Self::is_function_scope(this) {
                 let function_scope = Self::AsDeclarationScope(this);
                 let _cmp = CmpEQImpl_bool_bool(
-                    ScopeInfo::HasSimpleParameters((*this).scope_info_.op_arrow().op_arrow()),
+                    ScopeInfo::HasSimpleParameters((*this).scope_info_.internal_op_arrow_const_e867b().op_arrow()),
                     DeclarationScope::has_simple_parameters(function_scope),
                 );
                 rt::check!(
@@ -3530,8 +3527,8 @@ impl Scope {
                     V8_Fatal,
                     c"scope_info_->HasSimpleParameters() == function_scope->has_simple_parameters()"
                 );
-                let _cmp = CmpEQImpl_i32_i32(
-                    ScopeInfo::ParameterCount((*this).scope_info_.op_arrow().op_arrow()),
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(
+                    ScopeInfo::ParameterCount((*this).scope_info_.internal_op_arrow_const_e867b().op_arrow()),
                     DeclarationScope::num_parameters(function_scope),
                 );
                 rt::check!(_cmp, V8_Fatal, c"scope_info_->ParameterCount() == function_scope->num_parameters()");
@@ -3541,13 +3538,13 @@ impl Scope {
                 isolate,
                 Self::zone(this),
                 this,
-                MaybeDirectHandle_ScopeInfo::new_ScopeInfo_MaybeHandle_ScopeInfo(outer_scope),
+                MaybeDirectHandle::<ScopeInfo>::internal_new_T_271_1b3f5(outer_scope),
             );
         }
         // The ScopeInfo chain mirrors the context chain, so we only link to the
         // next outer scope that needs a context.
         if Self::NeedsContext(this) {
-            next_outer_scope = MaybeHandle_ScopeInfo::new_ScopeInfo((*this).scope_info_);
+            next_outer_scope = MaybeHandle::<ScopeInfo>::new_T_39::<ScopeInfo>((*this).scope_info_);
         }
         // Allocate ScopeInfos for inner scopes.
         let mut scope = (*this).inner_scope_;
@@ -3559,9 +3556,11 @@ impl Scope {
             {
                 Self::AllocateScopeInfosRecursively_Isolate(scope, isolate, next_outer_scope, scope_infos_to_reuse);
             } else {
-                let scope_it =
-                    unordered_map_i32_Handle_ScopeInfo::find(scope_infos_to_reuse, &Self::UniqueIdInScript(scope));
-                if !op_eq___hash_map_iterator_ba50_ref(
+                let scope_it = unordered_map_i32_Handle_ScopeInfo::__Cr_find_i32_ref_d55e1(
+                    scope_infos_to_reuse,
+                    &Self::UniqueIdInScript(scope),
+                );
+                if !__Cr_op_eq_T_T_95895::<i32, Handle<ScopeInfo>>(
                     scope_it,
                     unordered_map_i32_Handle_ScopeInfo::end(scope_infos_to_reuse),
                 ) {
@@ -3575,32 +3574,38 @@ impl Scope {
     pub unsafe fn AllocateScopeInfosRecursively_LocalIsolate(
         this: *mut Self,
         isolate: *mut LocalIsolate,
-        outer_scope: MaybeHandle_ScopeInfo,
+        outer_scope: MaybeHandle<ScopeInfo>,
         scope_infos_to_reuse: *mut unordered_map_i32_Handle_ScopeInfo,
     ) {
         let mut next_outer_scope = outer_scope;
-        let it = unordered_map_i32_Handle_ScopeInfo::find(scope_infos_to_reuse, &Self::UniqueIdInScript(this));
-        if !op_eq___hash_map_iterator_ba50_ref(it, unordered_map_i32_Handle_ScopeInfo::end(scope_infos_to_reuse)) {
+        let it = unordered_map_i32_Handle_ScopeInfo::__Cr_find_i32_ref_d55e1(
+            scope_infos_to_reuse,
+            &Self::UniqueIdInScript(this),
+        );
+        if !__Cr_op_eq_T_T_95895::<i32, Handle<ScopeInfo>>(
+            it,
+            unordered_map_i32_Handle_ScopeInfo::end(scope_infos_to_reuse),
+        ) {
             (*this).scope_info_ = (*it.op_arrow()).second;
-            let _cmp = CmpEQImpl_ScopeType_ScopeType(
-                ScopeInfo::scope_type((*this).scope_info_.op_arrow().op_arrow()),
+            let _cmp = base_CmpEQImpl_T_T_424_3247d(
+                ScopeInfo::scope_type((*this).scope_info_.internal_op_arrow_const_e867b().op_arrow()),
                 (*this).scope_type_,
             );
             rt::check!(_cmp, V8_Fatal, c"scope_info_->scope_type() == scope_type_");
             let _cmp = CmpEQImpl_bool_bool(
-                ScopeInfo::HasContext((*this).scope_info_.op_arrow().op_arrow()),
+                ScopeInfo::HasContext((*this).scope_info_.internal_op_arrow_const_e867b().op_arrow()),
                 Self::NeedsContext(this),
             );
             rt::check!(_cmp, V8_Fatal, c"scope_info_->HasContext() == NeedsContext()");
-            let _cmp = CmpEQImpl_i32_i32(
-                ScopeInfo::ContextLength((*this).scope_info_.op_arrow().op_arrow()),
+            let _cmp = base_CmpEQImpl_T_T_424_52daf(
+                ScopeInfo::ContextLength((*this).scope_info_.internal_op_arrow_const_e867b().op_arrow()),
                 (*this).num_heap_slots_,
             );
             rt::check!(_cmp, V8_Fatal, c"scope_info_->ContextLength() == num_heap_slots_");
             if Self::is_function_scope(this) {
                 let function_scope = Self::AsDeclarationScope(this);
                 let _cmp = CmpEQImpl_bool_bool(
-                    ScopeInfo::HasSimpleParameters((*this).scope_info_.op_arrow().op_arrow()),
+                    ScopeInfo::HasSimpleParameters((*this).scope_info_.internal_op_arrow_const_e867b().op_arrow()),
                     DeclarationScope::has_simple_parameters(function_scope),
                 );
                 rt::check!(
@@ -3608,8 +3613,8 @@ impl Scope {
                     V8_Fatal,
                     c"scope_info_->HasSimpleParameters() == function_scope->has_simple_parameters()"
                 );
-                let _cmp = CmpEQImpl_i32_i32(
-                    ScopeInfo::ParameterCount((*this).scope_info_.op_arrow().op_arrow()),
+                let _cmp = base_CmpEQImpl_T_T_424_52daf(
+                    ScopeInfo::ParameterCount((*this).scope_info_.internal_op_arrow_const_e867b().op_arrow()),
                     DeclarationScope::num_parameters(function_scope),
                 );
                 rt::check!(_cmp, V8_Fatal, c"scope_info_->ParameterCount() == function_scope->num_parameters()");
@@ -3619,13 +3624,13 @@ impl Scope {
                 isolate,
                 Self::zone(this),
                 this,
-                MaybeDirectHandle_ScopeInfo::new_ScopeInfo_MaybeHandle_ScopeInfo(outer_scope),
+                MaybeDirectHandle::<ScopeInfo>::internal_new_T_271_1b3f5(outer_scope),
             );
         }
         // The ScopeInfo chain mirrors the context chain, so we only link to the
         // next outer scope that needs a context.
         if Self::NeedsContext(this) {
-            next_outer_scope = MaybeHandle_ScopeInfo::new_ScopeInfo((*this).scope_info_);
+            next_outer_scope = MaybeHandle::<ScopeInfo>::new_T_39::<ScopeInfo>((*this).scope_info_);
         }
         // Allocate ScopeInfos for inner scopes.
         let mut scope = (*this).inner_scope_;
@@ -3642,9 +3647,11 @@ impl Scope {
                     scope_infos_to_reuse,
                 );
             } else {
-                let scope_it =
-                    unordered_map_i32_Handle_ScopeInfo::find(scope_infos_to_reuse, &Self::UniqueIdInScript(scope));
-                if !op_eq___hash_map_iterator_ba50_ref(
+                let scope_it = unordered_map_i32_Handle_ScopeInfo::__Cr_find_i32_ref_d55e1(
+                    scope_infos_to_reuse,
+                    &Self::UniqueIdInScript(scope),
+                );
+                if !__Cr_op_eq_T_T_95895::<i32, Handle<ScopeInfo>>(
                     scope_it,
                     unordered_map_i32_Handle_ScopeInfo::end(scope_infos_to_reuse),
                 ) {
@@ -3693,7 +3700,7 @@ impl DeclarationScope_RecalcPrivateNameContextChain_Lambda {
 
 impl DeclarationScope {
     pub unsafe fn RecordNeedsPrivateNameContextChainRecalc(this: *mut Self) {
-        let mut scope: *mut Self = this;
+        let mut scope = this;
         while !scope.is_null() {
             if Self::needs_private_name_context_chain_recalc(scope) {
                 return;
@@ -3710,91 +3717,113 @@ impl DeclarationScope {
     // static
     pub unsafe fn AllocateScopeInfos_Isolate(
         parse_info: *mut ParseInfo,
-        script: DirectHandle_Script,
+        script: DirectHandle<Script>,
         isolate: *mut Isolate,
     ) {
         let scope = FunctionLiteral::scope(ParseInfo::literal(parse_info));
-        let mut outer_scope = MaybeHandle_ScopeInfo::new();
+        let mut outer_scope = MaybeHandle::<ScopeInfo>::new();
         if !(*scope).base.outer_scope_.is_null() {
             let outer = Scope::GetOuterScopeWithContext(scope as *mut Scope);
             if !outer.is_null() {
-                outer_scope = MaybeHandle_ScopeInfo::new_ScopeInfo((*outer).scope_info_);
+                outer_scope = MaybeHandle::<ScopeInfo>::new_T_39::<ScopeInfo>((*outer).scope_info_);
                 rt::check!(
-                    !ScopeInfo::IsEmpty(outer_scope.ToHandleChecked().op_arrow().op_arrow()),
+                    !ScopeInfo::IsEmpty(outer_scope.ToHandleChecked().internal_op_arrow_const_e867b().op_arrow()),
                     V8_Fatal,
                     c"!outer_scope.ToHandleChecked()->IsEmpty()"
                 );
             }
         }
-        let infos = Script::infos(script.op_arrow().op_arrow().op_arrow());
+        let infos = Script::infos(script.op_arrow().internal_op_arrow_const_e867b().op_arrow());
         let mut scope_infos_to_reuse = unordered_map_i32_Handle_ScopeInfo::new();
         let _scope_infos_to_reuse = rt::guard(&raw mut scope_infos_to_reuse);
-        if *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(&raw const (*infos.op_arrow()).base.base))
-            != 0
+        if *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
+            infos.op_arrow() as *const FixedArrayBase
+        )) != 0
         {
-            let parse_info_sfi: Tagged_SharedFunctionInfo =
-                FunctionLiteral::shared_function_info(ParseInfo::literal(parse_info)).op_deref();
-            let outer: Tagged_ScopeInfo = if SharedFunctionInfo::HasOuterScopeInfo(parse_info_sfi.op_arrow()) {
-                SharedFunctionInfo::GetOuterScopeInfo(parse_info_sfi.op_arrow())
-            } else {
-                Tagged_ScopeInfo::new()
-            };
+            let parse_info_sfi =
+                FunctionLiteral::shared_function_info(ParseInfo::literal(parse_info)).internal_op_deref_const_a21ff();
+            let outer: internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject> =
+                if SharedFunctionInfo::HasOuterScopeInfo(parse_info_sfi.op_arrow()) {
+                    SharedFunctionInfo::GetOuterScopeInfo(parse_info_sfi.op_arrow())
+                } else {
+                    internal_Tagged_c3d49::<ScopeInfo, Tagged_HeapObject>::new()
+                };
             // Look at all inner functions whether they have scope infos that we should
             // reuse. Also look at the compiled function itself, and reuse its function
             // scope info if it exists.
             let mut i = FunctionLiteral::function_literal_id(ParseInfo::literal(parse_info));
             while i <= ParseInfo::max_info_id(parse_info) {
                 'next: {
-                    let maybe_info = TaggedArrayBase_WeakFixedArray_MaybeObject::get_AcquireLoadTag(
-                        infos.op_arrow() as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
-                        i as u32,
-                        kAcquireLoad,
-                    );
-                    if maybe_info.base.IsWeak() {
+                    let maybe_info =
+                        TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_AcquireLoadTag_const_546b8(
+                            infos.op_arrow() as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                            i as u32,
+                            kAcquireLoad,
+                        );
+                    if maybe_info.base.IsWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
                         let info =
                             Tagged_Object::new_TaggedImpl_1_usize(maybe_info.base.GetHeapObjectAssumeWeak().base);
-                        let mut scope_info: Tagged_ScopeInfo = if Is_SharedFunctionInfo_Object(info) {
-                            let sfi = Cast_SharedFunctionInfo_Object_Tagged(info, SourceLocation::CurrentIfDebug());
-                            if SharedFunctionInfo::HasScopeInfo(sfi.op_arrow()) {
-                                SharedFunctionInfo::scope_info(sfi.op_arrow())
-                            } else if SharedFunctionInfo::HasOuterScopeInfo(sfi.op_arrow()) {
-                                SharedFunctionInfo::GetOuterScopeInfo(sfi.op_arrow())
+                        let mut scope_info: internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject> =
+                            if Is_SharedFunctionInfo_Object(info) {
+                                let sfi = internal_Cast_Tagged_Object_SourceLocation_520_19179::<SharedFunctionInfo>(
+                                    info,
+                                    SourceLocation::CurrentIfDebug(),
+                                );
+                                if SharedFunctionInfo::HasScopeInfo(sfi.op_arrow()) {
+                                    SharedFunctionInfo::scope_info(sfi.op_arrow())
+                                } else if SharedFunctionInfo::HasOuterScopeInfo(sfi.op_arrow()) {
+                                    SharedFunctionInfo::GetOuterScopeInfo(sfi.op_arrow())
+                                } else {
+                                    break 'next;
+                                }
                             } else {
-                                break 'next;
-                            }
-                        } else {
-                            Cast_ScopeInfo_Object_Tagged(info, SourceLocation::CurrentIfDebug())
-                        };
+                                internal_Cast_Tagged_Object_SourceLocation_520_19179::<ScopeInfo>(
+                                    info,
+                                    SourceLocation::CurrentIfDebug(),
+                                )
+                            };
                         loop {
-                            if scope_info.base.base.op_eq_1_usize(outer.base.base) {
+                            if scope_info.base.base.op_eq::<1>(outer.base.base) {
                                 break;
                             }
                             let id = ScopeInfo::UniqueIdInScript(scope_info.op_arrow());
-                            let it =
-                                unordered_map_i32_Handle_ScopeInfo::find(&raw mut scope_infos_to_reuse, &raw const id);
-                            if !op_eq___hash_map_iterator_ba50_ref(
+                            let it = unordered_map_i32_Handle_ScopeInfo::__Cr_find_i32_ref_d55e1(
+                                &raw mut scope_infos_to_reuse,
+                                &raw const id,
+                            );
+                            if !__Cr_op_eq_T_T_95895::<i32, Handle<ScopeInfo>>(
                                 it,
                                 unordered_map_i32_Handle_ScopeInfo::end(&raw mut scope_infos_to_reuse),
                             ) {
-                                if (*it.op_arrow()).second.op_deref().base.base.op_eq_1_usize(scope_info.base.base) {
+                                if (*it.op_arrow())
+                                    .second
+                                    .internal_op_deref_const_a21ff()
+                                    .base
+                                    .base
+                                    .op_eq::<1>(scope_info.base.base)
+                                {
                                     break;
                                 }
                                 // TODO(crbug.com/401059828): remove once crashes are gone.
                                 let mut last_checked_field_index: i32 = 0;
                                 let equal_scopes = ScopeInfo::Equals(
-                                    (*it.op_arrow()).second.op_arrow().op_arrow(),
+                                    (*it.op_arrow()).second.internal_op_arrow_const_e867b().op_arrow(),
                                     scope_info,
                                     &raw mut last_checked_field_index,
                                 );
-                                let mut script_name_or_url = unique_ptr_i8_array::new_default_delete_i8_array_0();
+                                let mut script_name_or_url = unique_ptr_i8_array::__Cr_new_435_2f58f();
                                 let _script_name_or_url = rt::guard(&raw mut script_name_or_url);
                                 let mut script_name_or_url_length: usize = 0;
-                                if IsString(Script::GetNameOrSourceURL(script.op_arrow().op_arrow().op_arrow())) {
-                                    unique_ptr_i8_array::op_assign_unique_ptr_i8_array_ref(
+                                if IsString(Script::GetNameOrSourceURL(
+                                    script.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                                )) {
+                                    unique_ptr_i8_array::__Cr_op_assign_T_2ad63(
                                         &raw mut script_name_or_url,
                                         &mut rt::scoped(String_::ToCString(
-                                            Cast_String__Object_Tagged(
-                                                Script::GetNameOrSourceURL(script.op_arrow().op_arrow().op_arrow()),
+                                            internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
+                                                Script::GetNameOrSourceURL(
+                                                    script.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                                                ),
                                                 SourceLocation::CurrentIfDebug(),
                                             )
                                             .op_arrow(),
@@ -3803,20 +3832,25 @@ impl DeclarationScope {
                                         .0,
                                     );
                                 }
-                                let mut script_source = unique_ptr_i8_array::new_default_delete_i8_array_0();
+                                let mut script_source = unique_ptr_i8_array::__Cr_new_435_2f58f();
                                 let _script_source = rt::guard(&raw mut script_source);
                                 let mut script_source_length: usize = 0;
-                                let mut function_source = unique_ptr_i8_array::new_default_delete_i8_array_0();
+                                let mut function_source = unique_ptr_i8_array::__Cr_new_435_2f58f();
                                 let _function_source = rt::guard(&raw mut function_source);
                                 let mut function_source_length: usize = 0;
                                 if IsString_Tagged_HeapObject(
-                                    Script::source(script.op_arrow().op_arrow().op_arrow()).base,
+                                    Script::source(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base,
                                 ) {
-                                    unique_ptr_i8_array::op_assign_unique_ptr_i8_array_ref(
+                                    unique_ptr_i8_array::__Cr_op_assign_T_2ad63(
                                         &raw mut script_source,
                                         &mut rt::scoped(String_::ToCString(
-                                            Cast_String__c240(
-                                                Script::source(script.op_arrow().op_arrow().op_arrow()),
+                                            internal_Cast_T_SourceLocation_520_31341::<
+                                                internal_Union_e13b5<String_, Undefined>,
+                                                String_,
+                                            >(
+                                                Script::source(
+                                                    script.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                                                ),
                                                 SourceLocation::CurrentIfDebug(),
                                             )
                                             .op_arrow(),
@@ -3824,11 +3858,16 @@ impl DeclarationScope {
                                         ))
                                         .0,
                                     );
-                                    unique_ptr_i8_array::op_assign_unique_ptr_i8_array_ref(
+                                    unique_ptr_i8_array::__Cr_op_assign_T_2ad63(
                                         &raw mut function_source,
                                         &mut rt::scoped(String_::ToCString_u32(
-                                            Cast_String__c240(
-                                                Script::source(script.op_arrow().op_arrow().op_arrow()),
+                                            internal_Cast_T_SourceLocation_520_31341::<
+                                                internal_Union_e13b5<String_, Undefined>,
+                                                String_,
+                                            >(
+                                                Script::source(
+                                                    script.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                                                ),
                                                 SourceLocation::CurrentIfDebug(),
                                             )
                                             .op_arrow(),
@@ -3841,14 +3880,15 @@ impl DeclarationScope {
                                         .0,
                                     );
                                 }
-                                rt::local!(data, vector_usize);
-                                vector_usize::ctor_initializer_list_usize(
+                                rt::local!(data, vector_ElementOfImplCorpusType);
+                                vector_ElementOfImplCorpusType::__Cr_ctor_T_494ed(
                                     data,
-                                    initializer_list_usize {
+                                    initializer_list::<usize> {
                                         __begin_: &[
                                             HeapObject::ptr(scope_info.op_arrow() as *const HeapObject),
                                             HeapObject::ptr(
-                                                (*it.op_arrow()).second.op_arrow().op_arrow() as *const HeapObject
+                                                (*it.op_arrow()).second.internal_op_arrow_const_e867b().op_arrow()
+                                                    as *const HeapObject,
                                             ),
                                             equal_scopes as usize,
                                             last_checked_field_index as usize,
@@ -3866,8 +3906,13 @@ impl DeclarationScope {
                                             if outer_scope.base.is_null() {
                                                 0usize
                                             } else {
-                                                HeapObject::ptr(outer_scope.ToHandleChecked().op_arrow().op_arrow()
-                                                    as *const HeapObject)
+                                                HeapObject::ptr(
+                                                    outer_scope
+                                                        .ToHandleChecked()
+                                                        .internal_op_arrow_const_e867b()
+                                                        .op_arrow()
+                                                        as *const HeapObject,
+                                                )
                                             },
                                             0xcafe0002usize,
                                             if ScopeInfo::HasOuterScopeInfo(scope_info.op_arrow()) {
@@ -3876,26 +3921,36 @@ impl DeclarationScope {
                                                 0usize
                                             },
                                             if ScopeInfo::HasOuterScopeInfo(
-                                                (*it.op_arrow()).second.op_arrow().op_arrow(),
+                                                (*it.op_arrow()).second.internal_op_arrow_const_e867b().op_arrow(),
                                             ) {
-                                                ScopeInfo::OuterScopeInfo((*it.op_arrow()).second.op_arrow().op_arrow())
-                                                    .base
-                                                    .base
-                                                    .ptr()
+                                                ScopeInfo::OuterScopeInfo(
+                                                    (*it.op_arrow()).second.internal_op_arrow_const_e867b().op_arrow(),
+                                                )
+                                                .base
+                                                .base
+                                                .ptr()
                                             } else {
                                                 0usize
                                             },
                                             0xcafe0003usize,
                                             HeapObject::ptr(
-                                                script.op_arrow().op_arrow().op_arrow() as *const HeapObject
+                                                script.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                                                    as *const HeapObject,
                                             ),
-                                            Script::GetNameOrSourceURL(script.op_arrow().op_arrow().op_arrow())
-                                                .base
-                                                .ptr(),
+                                            Script::GetNameOrSourceURL(
+                                                script.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                                            )
+                                            .base
+                                            .ptr(),
                                             SharedFunctionInfo::StartPosition(parse_info_sfi.op_arrow()) as usize,
                                             SharedFunctionInfo::EndPosition(parse_info_sfi.op_arrow()) as usize,
                                             0xcafe0004usize,
-                                            Script::source(script.op_arrow().op_arrow().op_arrow()).base.base.ptr(),
+                                            Script::source(
+                                                script.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                                            )
+                                            .base
+                                            .base
+                                            .ptr(),
                                             script_source.get() as usize,
                                             script_source_length,
                                             script_source
@@ -3924,15 +3979,14 @@ impl DeclarationScope {
                                 );
                                 let _data = rt::guard(data);
                                 let main_thread_isolate = Isolate::GetMainThreadIsolateUnsafe(isolate);
-                                let mode: StackTraceFailureMessage_StackTraceMode =
-                                    StackTraceFailureMessage::kIncludeStackTrace;
+                                let mode = StackTraceFailureMessage::kIncludeStackTrace;
                                 rt::local!(message, StackTraceFailureMessage);
                                 StackTraceFailureMessage::ctor_usize_ptr(
                                     message,
                                     main_thread_isolate,
                                     mode,
-                                    vector_usize::__Cr_op_index_usize_9ebea(data, 0),
-                                    vector_usize::__Cr_size_const_9a6d6(data),
+                                    vector_ElementOfImplCorpusType::op_index(data, 0),
+                                    vector_ElementOfImplCorpusType::size(data),
                                 );
                                 StackTraceFailureMessage::Print(message);
                                 if equal_scopes {
@@ -3949,7 +4003,7 @@ impl DeclarationScope {
                             *unordered_map_i32_Handle_ScopeInfo::__Cr_op_index_i32_ref_891ba(
                                 &raw mut scope_infos_to_reuse,
                                 &raw const id,
-                            ) = handle_ScopeInfo(scope_info, isolate);
+                            ) = internal_handle_T_Isolate_ptr_72_3c72b::<ScopeInfo>(scope_info, isolate);
                             if !ScopeInfo::HasOuterScopeInfo(scope_info.op_arrow()) {
                                 break;
                             }
@@ -3975,98 +4029,120 @@ impl DeclarationScope {
                 isolate,
                 Scope::zone(scope as *const Scope),
                 scope as *mut Scope,
-                MaybeDirectHandle_ScopeInfo::new_ScopeInfo_MaybeHandle_ScopeInfo(outer_scope),
+                MaybeDirectHandle::<ScopeInfo>::internal_new_T_271_1b3f5(outer_scope),
             );
         }
     }
 
     pub unsafe fn AllocateScopeInfos_LocalIsolate(
         parse_info: *mut ParseInfo,
-        script: DirectHandle_Script,
+        script: DirectHandle<Script>,
         isolate: *mut LocalIsolate,
     ) {
         let scope = FunctionLiteral::scope(ParseInfo::literal(parse_info));
-        let mut outer_scope = MaybeHandle_ScopeInfo::new();
+        let mut outer_scope = MaybeHandle::<ScopeInfo>::new();
         if !(*scope).base.outer_scope_.is_null() {
             let outer = Scope::GetOuterScopeWithContext(scope as *mut Scope);
             if !outer.is_null() {
-                outer_scope = MaybeHandle_ScopeInfo::new_ScopeInfo((*outer).scope_info_);
+                outer_scope = MaybeHandle::<ScopeInfo>::new_T_39::<ScopeInfo>((*outer).scope_info_);
                 rt::check!(
-                    !ScopeInfo::IsEmpty(outer_scope.ToHandleChecked().op_arrow().op_arrow()),
+                    !ScopeInfo::IsEmpty(outer_scope.ToHandleChecked().internal_op_arrow_const_e867b().op_arrow()),
                     V8_Fatal,
                     c"!outer_scope.ToHandleChecked()->IsEmpty()"
                 );
             }
         }
-        let infos = Script::infos(script.op_arrow().op_arrow().op_arrow());
+        let infos = Script::infos(script.op_arrow().internal_op_arrow_const_e867b().op_arrow());
         let mut scope_infos_to_reuse = unordered_map_i32_Handle_ScopeInfo::new();
         let _scope_infos_to_reuse = rt::guard(&raw mut scope_infos_to_reuse);
-        if *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(&raw const (*infos.op_arrow()).base.base))
-            != 0
+        if *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
+            infos.op_arrow() as *const FixedArrayBase
+        )) != 0
         {
-            let parse_info_sfi: Tagged_SharedFunctionInfo =
-                FunctionLiteral::shared_function_info(ParseInfo::literal(parse_info)).op_deref();
-            let outer: Tagged_ScopeInfo = if SharedFunctionInfo::HasOuterScopeInfo(parse_info_sfi.op_arrow()) {
-                SharedFunctionInfo::GetOuterScopeInfo(parse_info_sfi.op_arrow())
-            } else {
-                Tagged_ScopeInfo::new()
-            };
+            let parse_info_sfi =
+                FunctionLiteral::shared_function_info(ParseInfo::literal(parse_info)).internal_op_deref_const_a21ff();
+            let outer: internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject> =
+                if SharedFunctionInfo::HasOuterScopeInfo(parse_info_sfi.op_arrow()) {
+                    SharedFunctionInfo::GetOuterScopeInfo(parse_info_sfi.op_arrow())
+                } else {
+                    internal_Tagged_c3d49::<ScopeInfo, Tagged_HeapObject>::new()
+                };
             // Look at all inner functions whether they have scope infos that we should
             // reuse. Also look at the compiled function itself, and reuse its function
             // scope info if it exists.
             let mut i = FunctionLiteral::function_literal_id(ParseInfo::literal(parse_info));
             while i <= ParseInfo::max_info_id(parse_info) {
                 'next: {
-                    let maybe_info = TaggedArrayBase_WeakFixedArray_MaybeObject::get_AcquireLoadTag(
-                        infos.op_arrow() as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
-                        i as u32,
-                        kAcquireLoad,
-                    );
-                    if maybe_info.base.IsWeak() {
+                    let maybe_info =
+                        TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_AcquireLoadTag_const_546b8(
+                            infos.op_arrow() as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                            i as u32,
+                            kAcquireLoad,
+                        );
+                    if maybe_info.base.IsWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
                         let info =
                             Tagged_Object::new_TaggedImpl_1_usize(maybe_info.base.GetHeapObjectAssumeWeak().base);
-                        let mut scope_info: Tagged_ScopeInfo = if Is_SharedFunctionInfo_Object(info) {
-                            let sfi = Cast_SharedFunctionInfo_Object_Tagged(info, SourceLocation::CurrentIfDebug());
-                            if SharedFunctionInfo::HasScopeInfo(sfi.op_arrow()) {
-                                SharedFunctionInfo::scope_info(sfi.op_arrow())
-                            } else if SharedFunctionInfo::HasOuterScopeInfo(sfi.op_arrow()) {
-                                SharedFunctionInfo::GetOuterScopeInfo(sfi.op_arrow())
+                        let mut scope_info: internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject> =
+                            if Is_SharedFunctionInfo_Object(info) {
+                                let sfi = internal_Cast_Tagged_Object_SourceLocation_520_19179::<SharedFunctionInfo>(
+                                    info,
+                                    SourceLocation::CurrentIfDebug(),
+                                );
+                                if SharedFunctionInfo::HasScopeInfo(sfi.op_arrow()) {
+                                    SharedFunctionInfo::scope_info(sfi.op_arrow())
+                                } else if SharedFunctionInfo::HasOuterScopeInfo(sfi.op_arrow()) {
+                                    SharedFunctionInfo::GetOuterScopeInfo(sfi.op_arrow())
+                                } else {
+                                    break 'next;
+                                }
                             } else {
-                                break 'next;
-                            }
-                        } else {
-                            Cast_ScopeInfo_Object_Tagged(info, SourceLocation::CurrentIfDebug())
-                        };
+                                internal_Cast_Tagged_Object_SourceLocation_520_19179::<ScopeInfo>(
+                                    info,
+                                    SourceLocation::CurrentIfDebug(),
+                                )
+                            };
                         loop {
-                            if scope_info.base.base.op_eq_1_usize(outer.base.base) {
+                            if scope_info.base.base.op_eq::<1>(outer.base.base) {
                                 break;
                             }
                             let id = ScopeInfo::UniqueIdInScript(scope_info.op_arrow());
-                            let it =
-                                unordered_map_i32_Handle_ScopeInfo::find(&raw mut scope_infos_to_reuse, &raw const id);
-                            if !op_eq___hash_map_iterator_ba50_ref(
+                            let it = unordered_map_i32_Handle_ScopeInfo::__Cr_find_i32_ref_d55e1(
+                                &raw mut scope_infos_to_reuse,
+                                &raw const id,
+                            );
+                            if !__Cr_op_eq_T_T_95895::<i32, Handle<ScopeInfo>>(
                                 it,
                                 unordered_map_i32_Handle_ScopeInfo::end(&raw mut scope_infos_to_reuse),
                             ) {
-                                if (*it.op_arrow()).second.op_deref().base.base.op_eq_1_usize(scope_info.base.base) {
+                                if (*it.op_arrow())
+                                    .second
+                                    .internal_op_deref_const_a21ff()
+                                    .base
+                                    .base
+                                    .op_eq::<1>(scope_info.base.base)
+                                {
                                     break;
                                 }
                                 // TODO(crbug.com/401059828): remove once crashes are gone.
                                 let mut last_checked_field_index: i32 = 0;
                                 let equal_scopes = ScopeInfo::Equals(
-                                    (*it.op_arrow()).second.op_arrow().op_arrow(),
+                                    (*it.op_arrow()).second.internal_op_arrow_const_e867b().op_arrow(),
                                     scope_info,
                                     &raw mut last_checked_field_index,
                                 );
-                                let mut script_name_or_url = unique_ptr_i8_array::new_default_delete_i8_array_0();
+                                let mut script_name_or_url = unique_ptr_i8_array::__Cr_new_435_2f58f();
                                 let _script_name_or_url = rt::guard(&raw mut script_name_or_url);
                                 let mut script_name_or_url_length: usize = 0;
-                                if IsString(Script::GetNameOrSourceURL(script.op_arrow().op_arrow().op_arrow())) {
-                                    unique_ptr_i8_array::op_assign_unique_ptr_i8_array_ref(
+                                if IsString(Script::GetNameOrSourceURL(
+                                    script.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                                )) {
+                                    unique_ptr_i8_array::__Cr_op_assign_T_2ad63(
                                         &raw mut script_name_or_url,
                                         &mut rt::scoped(String_::ToCString(
-                                            Cast_String__Object_Tagged(
-                                                Script::GetNameOrSourceURL(script.op_arrow().op_arrow().op_arrow()),
+                                            internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
+                                                Script::GetNameOrSourceURL(
+                                                    script.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                                                ),
                                                 SourceLocation::CurrentIfDebug(),
                                             )
                                             .op_arrow(),
@@ -4075,20 +4151,25 @@ impl DeclarationScope {
                                         .0,
                                     );
                                 }
-                                let mut script_source = unique_ptr_i8_array::new_default_delete_i8_array_0();
+                                let mut script_source = unique_ptr_i8_array::__Cr_new_435_2f58f();
                                 let _script_source = rt::guard(&raw mut script_source);
                                 let mut script_source_length: usize = 0;
-                                let mut function_source = unique_ptr_i8_array::new_default_delete_i8_array_0();
+                                let mut function_source = unique_ptr_i8_array::__Cr_new_435_2f58f();
                                 let _function_source = rt::guard(&raw mut function_source);
                                 let mut function_source_length: usize = 0;
                                 if IsString_Tagged_HeapObject(
-                                    Script::source(script.op_arrow().op_arrow().op_arrow()).base,
+                                    Script::source(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()).base,
                                 ) {
-                                    unique_ptr_i8_array::op_assign_unique_ptr_i8_array_ref(
+                                    unique_ptr_i8_array::__Cr_op_assign_T_2ad63(
                                         &raw mut script_source,
                                         &mut rt::scoped(String_::ToCString(
-                                            Cast_String__c240(
-                                                Script::source(script.op_arrow().op_arrow().op_arrow()),
+                                            internal_Cast_T_SourceLocation_520_31341::<
+                                                internal_Union_e13b5<String_, Undefined>,
+                                                String_,
+                                            >(
+                                                Script::source(
+                                                    script.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                                                ),
                                                 SourceLocation::CurrentIfDebug(),
                                             )
                                             .op_arrow(),
@@ -4096,11 +4177,16 @@ impl DeclarationScope {
                                         ))
                                         .0,
                                     );
-                                    unique_ptr_i8_array::op_assign_unique_ptr_i8_array_ref(
+                                    unique_ptr_i8_array::__Cr_op_assign_T_2ad63(
                                         &raw mut function_source,
                                         &mut rt::scoped(String_::ToCString_u32(
-                                            Cast_String__c240(
-                                                Script::source(script.op_arrow().op_arrow().op_arrow()),
+                                            internal_Cast_T_SourceLocation_520_31341::<
+                                                internal_Union_e13b5<String_, Undefined>,
+                                                String_,
+                                            >(
+                                                Script::source(
+                                                    script.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                                                ),
                                                 SourceLocation::CurrentIfDebug(),
                                             )
                                             .op_arrow(),
@@ -4113,14 +4199,15 @@ impl DeclarationScope {
                                         .0,
                                     );
                                 }
-                                rt::local!(data, vector_usize);
-                                vector_usize::ctor_initializer_list_usize(
+                                rt::local!(data, vector_ElementOfImplCorpusType);
+                                vector_ElementOfImplCorpusType::__Cr_ctor_T_494ed(
                                     data,
-                                    initializer_list_usize {
+                                    initializer_list::<usize> {
                                         __begin_: &[
                                             HeapObject::ptr(scope_info.op_arrow() as *const HeapObject),
                                             HeapObject::ptr(
-                                                (*it.op_arrow()).second.op_arrow().op_arrow() as *const HeapObject
+                                                (*it.op_arrow()).second.internal_op_arrow_const_e867b().op_arrow()
+                                                    as *const HeapObject,
                                             ),
                                             equal_scopes as usize,
                                             last_checked_field_index as usize,
@@ -4138,8 +4225,13 @@ impl DeclarationScope {
                                             if outer_scope.base.is_null() {
                                                 0usize
                                             } else {
-                                                HeapObject::ptr(outer_scope.ToHandleChecked().op_arrow().op_arrow()
-                                                    as *const HeapObject)
+                                                HeapObject::ptr(
+                                                    outer_scope
+                                                        .ToHandleChecked()
+                                                        .internal_op_arrow_const_e867b()
+                                                        .op_arrow()
+                                                        as *const HeapObject,
+                                                )
                                             },
                                             0xcafe0002usize,
                                             if ScopeInfo::HasOuterScopeInfo(scope_info.op_arrow()) {
@@ -4148,26 +4240,36 @@ impl DeclarationScope {
                                                 0usize
                                             },
                                             if ScopeInfo::HasOuterScopeInfo(
-                                                (*it.op_arrow()).second.op_arrow().op_arrow(),
+                                                (*it.op_arrow()).second.internal_op_arrow_const_e867b().op_arrow(),
                                             ) {
-                                                ScopeInfo::OuterScopeInfo((*it.op_arrow()).second.op_arrow().op_arrow())
-                                                    .base
-                                                    .base
-                                                    .ptr()
+                                                ScopeInfo::OuterScopeInfo(
+                                                    (*it.op_arrow()).second.internal_op_arrow_const_e867b().op_arrow(),
+                                                )
+                                                .base
+                                                .base
+                                                .ptr()
                                             } else {
                                                 0usize
                                             },
                                             0xcafe0003usize,
                                             HeapObject::ptr(
-                                                script.op_arrow().op_arrow().op_arrow() as *const HeapObject
+                                                script.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                                                    as *const HeapObject,
                                             ),
-                                            Script::GetNameOrSourceURL(script.op_arrow().op_arrow().op_arrow())
-                                                .base
-                                                .ptr(),
+                                            Script::GetNameOrSourceURL(
+                                                script.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                                            )
+                                            .base
+                                            .ptr(),
                                             SharedFunctionInfo::StartPosition(parse_info_sfi.op_arrow()) as usize,
                                             SharedFunctionInfo::EndPosition(parse_info_sfi.op_arrow()) as usize,
                                             0xcafe0004usize,
-                                            Script::source(script.op_arrow().op_arrow().op_arrow()).base.base.ptr(),
+                                            Script::source(
+                                                script.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                                            )
+                                            .base
+                                            .base
+                                            .ptr(),
                                             script_source.get() as usize,
                                             script_source_length,
                                             script_source
@@ -4196,15 +4298,14 @@ impl DeclarationScope {
                                 );
                                 let _data = rt::guard(data);
                                 let main_thread_isolate = LocalIsolate::GetMainThreadIsolateUnsafe(isolate);
-                                let mode: StackTraceFailureMessage_StackTraceMode =
-                                    StackTraceFailureMessage::kDontIncludeStackTrace;
+                                let mode = StackTraceFailureMessage::kDontIncludeStackTrace;
                                 rt::local!(message, StackTraceFailureMessage);
                                 StackTraceFailureMessage::ctor_usize_ptr(
                                     message,
                                     main_thread_isolate,
                                     mode,
-                                    vector_usize::__Cr_op_index_usize_9ebea(data, 0),
-                                    vector_usize::__Cr_size_const_9a6d6(data),
+                                    vector_ElementOfImplCorpusType::op_index(data, 0),
+                                    vector_ElementOfImplCorpusType::size(data),
                                 );
                                 StackTraceFailureMessage::Print(message);
                                 if equal_scopes {
@@ -4221,7 +4322,7 @@ impl DeclarationScope {
                             *unordered_map_i32_Handle_ScopeInfo::__Cr_op_index_i32_ref_891ba(
                                 &raw mut scope_infos_to_reuse,
                                 &raw const id,
-                            ) = handle_ScopeInfo_LocalIsolate_ptr(scope_info, isolate);
+                            ) = handle_T_LocalIsolate_ptr_77::<ScopeInfo>(scope_info, isolate);
                             if !ScopeInfo::HasOuterScopeInfo(scope_info.op_arrow()) {
                                 break;
                             }
@@ -4247,7 +4348,7 @@ impl DeclarationScope {
                 isolate,
                 Scope::zone(scope as *const Scope),
                 scope as *mut Scope,
-                MaybeDirectHandle_ScopeInfo::new_ScopeInfo_MaybeHandle_ScopeInfo(outer_scope),
+                MaybeDirectHandle::<ScopeInfo>::internal_new_T_271_1b3f5(outer_scope),
             );
         }
     }
@@ -4263,7 +4364,7 @@ impl Scope {
         } else {
             std::ptr::null_mut::<Variable>()
         };
-        let is_function_var_in_context: bool = !function.is_null() && Variable::IsContextSlot(function);
+        let is_function_var_in_context = !function.is_null() && Variable::IsContextSlot(function);
         Self::num_heap_slots(this)
             .wrapping_sub(Self::ContextHeaderLength(this))
             .wrapping_sub(if is_function_var_in_context { 1 } else { 0 })
@@ -4299,7 +4400,7 @@ impl ClassScope {
             was_added,
         );
         if *was_added {
-            ThreadedListBase_Variable_EmptyBase::Add(&raw mut (*this).base.locals_, result);
+            ThreadedListBase_Variable_EmptyBase::Add_Variable_ptr(&raw mut (*this).base.locals_, result);
             if Variable::is_static(result) && IsPrivateMethodOrAccessorVariableMode(Variable::mode(result)) {
                 Self::set_has_static_private_methods(this, true);
             }
@@ -4321,67 +4422,112 @@ impl ClassScope {
         VariableMap::Lookup(&raw mut (*rare_data).private_name_map, name)
     }
 
-    pub unsafe fn GetUnresolvedPrivateNameTail(this: *mut Self) -> UnresolvedList_Iterator_ {
+    pub unsafe fn GetUnresolvedPrivateNameTail(
+        this: *mut Self,
+    ) -> ThreadedListBase_Iterator_<VariableProxy, VariableProxy_UnresolvedNext> {
         let rare_data = Self::GetRareData(this);
         if rare_data.is_null() {
-            return UnresolvedList_Iterator_::new();
+            return ThreadedListBase_Iterator_::<VariableProxy, VariableProxy_UnresolvedNext>::new();
         }
-        UnresolvedList::end(&raw mut (*rare_data).unresolved_private_names)
+        ThreadedListBase::<VariableProxy, VariableProxy_UnresolvedNext>::end(
+            &raw mut (*rare_data).unresolved_private_names,
+        )
     }
 
-    pub unsafe fn ResetUnresolvedPrivateNameTail(this: *mut Self, tail: UnresolvedList_Iterator_) {
+    pub unsafe fn ResetUnresolvedPrivateNameTail(
+        this: *mut Self,
+        tail: ThreadedListBase_Iterator_<VariableProxy, VariableProxy_UnresolvedNext>,
+    ) {
         let rare_data = Self::GetRareData(this);
-        if rare_data.is_null() || UnresolvedList::end(&raw mut (*rare_data).unresolved_private_names).op_eq(tail) {
+        if rare_data.is_null()
+            || ThreadedListBase::<VariableProxy, VariableProxy_UnresolvedNext>::end(
+                &raw mut (*rare_data).unresolved_private_names,
+            )
+            .op_eq(tail)
+        {
             return;
         }
-        let tail_is_empty: bool = tail.op_eq(UnresolvedList_Iterator_::new());
+        let tail_is_empty =
+            tail.op_eq(ThreadedListBase_Iterator_::<VariableProxy, VariableProxy_UnresolvedNext>::new());
         if tail_is_empty {
             // If the saved tail is empty, the list used to be empty, so clear it.
-            UnresolvedList::Clear(&raw mut (*rare_data).unresolved_private_names);
+            ThreadedListBase::<VariableProxy, VariableProxy_UnresolvedNext>::Clear(
+                &raw mut (*rare_data).unresolved_private_names,
+            );
         } else {
-            UnresolvedList::Rewind(&raw mut (*rare_data).unresolved_private_names, tail);
+            ThreadedListBase::<VariableProxy, VariableProxy_UnresolvedNext>::Rewind(
+                &raw mut (*rare_data).unresolved_private_names,
+                tail,
+            );
         }
     }
 
     pub unsafe fn MigrateUnresolvedPrivateNameTail(
         this: *mut Self,
         ast_node_factory: *mut AstNodeFactory,
-        tail: UnresolvedList_Iterator_,
+        tail: ThreadedListBase_Iterator_<VariableProxy, VariableProxy_UnresolvedNext>,
     ) {
         let rare_data = Self::GetRareData(this);
-        if rare_data.is_null() || UnresolvedList::end(&raw mut (*rare_data).unresolved_private_names).op_eq(tail) {
+        if rare_data.is_null()
+            || ThreadedListBase::<VariableProxy, VariableProxy_UnresolvedNext>::end(
+                &raw mut (*rare_data).unresolved_private_names,
+            )
+            .op_eq(tail)
+        {
             return;
         }
-        rt::local!(migrated_names, UnresolvedList);
-        UnresolvedList::ctor(migrated_names);
+        rt::local!(migrated_names, ThreadedListBase<VariableProxy, VariableProxy_UnresolvedNext>);
+        ThreadedListBase::<VariableProxy, VariableProxy_UnresolvedNext>::ctor(migrated_names);
         // If the saved tail is empty, the list used to be empty, so we should
         // migrate everything after the head.
-        let tail_is_empty: bool = tail.op_eq(UnresolvedList_Iterator_::new());
-        let mut it: UnresolvedList_Iterator_ =
-            if tail_is_empty { UnresolvedList::begin(&raw mut (*rare_data).unresolved_private_names) } else { tail };
+        let tail_is_empty =
+            tail.op_eq(ThreadedListBase_Iterator_::<VariableProxy, VariableProxy_UnresolvedNext>::new());
+        let mut it: ThreadedListBase_Iterator_<VariableProxy, VariableProxy_UnresolvedNext> = if tail_is_empty {
+            ThreadedListBase::<VariableProxy, VariableProxy_UnresolvedNext>::base_begin_b5bb6(
+                &raw mut (*rare_data).unresolved_private_names,
+            )
+        } else {
+            tail
+        };
         while !{
-            let a_1 = UnresolvedList::end(&raw mut (*rare_data).unresolved_private_names);
+            let a_1 = ThreadedListBase::<VariableProxy, VariableProxy_UnresolvedNext>::end(
+                &raw mut (*rare_data).unresolved_private_names,
+            );
             it.op_eq(a_1)
         } {
-            let proxy = *UnresolvedList_Iterator_::op_deref(&raw mut it);
+            let proxy =
+                *ThreadedListBase_Iterator_::<VariableProxy, VariableProxy_UnresolvedNext>::op_deref(&raw mut it);
             let copy = AstNodeFactory::CopyVariableProxy(ast_node_factory, proxy);
-            UnresolvedList::Add(migrated_names, copy);
-            UnresolvedList_Iterator_::op_inc(&raw mut it);
+            ThreadedListBase::<VariableProxy, VariableProxy_UnresolvedNext>::Add_VariableProxy_ptr(
+                migrated_names,
+                copy,
+            );
+            ThreadedListBase_Iterator_::<VariableProxy, VariableProxy_UnresolvedNext>::base_op_inc_9b730(&raw mut it);
         }
         // Replace with the migrated copies.
         if tail_is_empty {
-            UnresolvedList::Clear(&raw mut (*rare_data).unresolved_private_names);
+            ThreadedListBase::<VariableProxy, VariableProxy_UnresolvedNext>::Clear(
+                &raw mut (*rare_data).unresolved_private_names,
+            );
         } else {
-            UnresolvedList::Rewind(&raw mut (*rare_data).unresolved_private_names, tail);
+            ThreadedListBase::<VariableProxy, VariableProxy_UnresolvedNext>::Rewind(
+                &raw mut (*rare_data).unresolved_private_names,
+                tail,
+            );
         }
-        UnresolvedList::Append(&raw mut (*rare_data).unresolved_private_names, migrated_names);
+        ThreadedListBase::<VariableProxy, VariableProxy_UnresolvedNext>::Append(
+            &raw mut (*rare_data).unresolved_private_names,
+            migrated_names,
+        );
     }
 
     pub unsafe fn LookupPrivateNameInScopeInfo(this: *mut Self, name: *const AstRawString) -> *mut Variable {
         let mut lookup_result = rt::room!(VariableLookupResult);
         let index = ScopeInfo::ContextSlotIndex_VariableLookupResult_ptr(
-            (*this).base.scope_info_.op_arrow().op_arrow(),
-            Tagged_String_::new_InternalizedString(AstRawString::string(name).op_deref()),
+            (*this).base.scope_info_.internal_op_arrow_const_e867b().op_arrow(),
+            internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<InternalizedString>(
+                AstRawString::string(name).internal_op_deref_const_a21ff(),
+            ),
             &raw mut lookup_result,
         );
         if index < 0 {
@@ -4419,14 +4565,19 @@ impl ClassScope {
 
     pub unsafe fn ResolvePrivateNames(this: *mut Self, info: *mut ParseInfo) -> bool {
         let rare_data = Self::GetRareData(this);
-        if rare_data.is_null() || UnresolvedList::is_empty(&raw const (*rare_data).unresolved_private_names) {
+        if rare_data.is_null()
+            || ThreadedListBase::<VariableProxy, VariableProxy_UnresolvedNext>::is_empty(
+                &raw const (*rare_data).unresolved_private_names,
+            )
+        {
             return true;
         }
-        let list: *mut UnresolvedList = &raw mut (*rare_data).unresolved_private_names;
-        let mut begin_1 = UnresolvedList::begin(list);
-        let end_1 = UnresolvedList::end(list);
+        let list = &raw mut (*rare_data).unresolved_private_names;
+        let mut begin_1 = ThreadedListBase::<VariableProxy, VariableProxy_UnresolvedNext>::base_begin_b5bb6(list);
+        let end_1 = ThreadedListBase::<VariableProxy, VariableProxy_UnresolvedNext>::end(list);
         while !begin_1.op_eq(end_1) {
-            let proxy = *UnresolvedList_Iterator_::op_deref(&raw mut begin_1);
+            let proxy =
+                *ThreadedListBase_Iterator_::<VariableProxy, VariableProxy_UnresolvedNext>::op_deref(&raw mut begin_1);
             let var = Self::LookupPrivateName(this, proxy);
             if var.is_null() {
                 let loc = VariableProxy::location(proxy);
@@ -4441,38 +4592,45 @@ impl ClassScope {
             } else {
                 VariableProxy::BindTo(proxy, var, variable_proxy_binding_mode::kMarkUse);
             }
-            UnresolvedList_Iterator_::op_inc(&raw mut begin_1);
+            ThreadedListBase_Iterator_::<VariableProxy, VariableProxy_UnresolvedNext>::base_op_inc_9b730(
+                &raw mut begin_1,
+            );
         }
         // By now all unresolved private names should be resolved so
         // clear the list.
-        UnresolvedList::Clear(list);
+        ThreadedListBase::<VariableProxy, VariableProxy_UnresolvedNext>::Clear(list);
         true
     }
 
     pub unsafe fn ResolvePrivateNamesPartially(this: *mut Self) -> *mut VariableProxy {
         let rare_data = Self::GetRareData(this);
-        if rare_data.is_null() || UnresolvedList::is_empty(&raw const (*rare_data).unresolved_private_names) {
+        if rare_data.is_null()
+            || ThreadedListBase::<VariableProxy, VariableProxy_UnresolvedNext>::is_empty(
+                &raw const (*rare_data).unresolved_private_names,
+            )
+        {
             return std::ptr::null_mut::<VariableProxy>();
         }
         rt::local!(private_name_scope_iter, PrivateNameScopeIterator);
         PrivateNameScopeIterator::ctor(private_name_scope_iter, this as *mut Scope);
         PrivateNameScopeIterator::Next(private_name_scope_iter);
-        let unresolved: *mut UnresolvedList = &raw mut (*rare_data).unresolved_private_names;
-        let has_private_names: bool =
-            TemplateHashMapImpl_void_ptr_3292::capacity(&raw const (*rare_data).private_name_map.base.base) > 0;
+        let unresolved = &raw mut (*rare_data).unresolved_private_names;
+        let has_private_names = TemplateHashMapImpl_void_ptr_3292::base_capacity_const_bdf93(
+            &raw const (*rare_data).private_name_map.base.base,
+        ) > 0;
         // If the class itself does not have private names, nor does it have
         // an outer private name scope, then we are certain any private name access
         // inside cannot be resolved.
         if !has_private_names
             && PrivateNameScopeIterator::Done(private_name_scope_iter)
-            && !UnresolvedList::is_empty(unresolved)
+            && !ThreadedListBase::<VariableProxy, VariableProxy_UnresolvedNext>::is_empty(unresolved)
         {
-            return UnresolvedList::first(unresolved);
+            return ThreadedListBase::<VariableProxy, VariableProxy_UnresolvedNext>::first(unresolved);
         }
-        let mut proxy = UnresolvedList::first(unresolved);
+        let mut proxy = ThreadedListBase::<VariableProxy, VariableProxy_UnresolvedNext>::first(unresolved);
         while !proxy.is_null() {
             let next = VariableProxy::next_unresolved(proxy);
-            UnresolvedList::Remove(unresolved, proxy);
+            ThreadedListBase::<VariableProxy, VariableProxy_UnresolvedNext>::Remove(unresolved, proxy);
             let mut var: *mut Variable = std::ptr::null_mut::<Variable>();
             // If we can find private name in the current class scope, we can bind
             // them immediately because it's going to shadow any outer private names.
@@ -4586,7 +4744,7 @@ impl PrivateNameScopeIterator {
             Scope::ForceDynamicLookup((*this).start_scope_, proxy);
             return;
         }
-        UnresolvedList::Add(
+        ThreadedListBase::<VariableProxy, VariableProxy_UnresolvedNext>::Add_VariableProxy_ptr(
             &raw mut (*ClassScope::EnsureRareData(Self::GetScope(this))).unresolved_private_names,
             proxy,
         );
@@ -4604,15 +4762,15 @@ impl PrivateNameScopeIterator {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VariableMap {
-    pub base: PointerTemplateHashMapImpl_ZoneAllocationPolicy,
+    pub base: PointerTemplateHashMapImpl<ZoneAllocationPolicy, TemplateHashMapImpl_void_ptr_3292_Impl>,
 }
 
 impl VariableMap {
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, other: *mut Self) -> *mut Self {
-        PointerTemplateHashMapImpl_ZoneAllocationPolicy::op_assign(
+        PointerTemplateHashMapImpl::<ZoneAllocationPolicy, TemplateHashMapImpl_void_ptr_3292_Impl>::op_assign(
             &raw mut (*this).base,
-            other as *mut PointerTemplateHashMapImpl_ZoneAllocationPolicy,
+            other as *mut PointerTemplateHashMapImpl<ZoneAllocationPolicy, TemplateHashMapImpl_void_ptr_3292_Impl>,
         );
         this
     }
@@ -4645,11 +4803,11 @@ pub struct Scope {
     pub locals_: ThreadedListBase_Variable_EmptyBase,
     // Unresolved variables referred to from this scope. The proxies themselves
     // form a linked list of all unresolved proxies.
-    pub unresolved_list_: UnresolvedList,
+    pub unresolved_list_: ThreadedListBase<VariableProxy, VariableProxy_UnresolvedNext>,
     // Declarations.
     pub decls_: ThreadedListBase_Declaration_EmptyBase,
     // Serialized scope info support.
-    pub scope_info_: Handle_ScopeInfo,
+    pub scope_info_: Handle<ScopeInfo>,
     // Source positions.
     pub start_position_: i32,
     pub end_position_: i32,
@@ -4672,7 +4830,7 @@ pub struct Scope_Snapshot {
     pub outer_scope_: *mut Scope,
     pub declaration_scope_: *mut Scope,
     pub top_inner_scope_: *mut Scope,
-    pub top_unresolved_: UnresolvedList_Iterator_,
+    pub top_unresolved_: ThreadedListBase_Iterator_<VariableProxy, VariableProxy_UnresolvedNext>,
     pub top_local_: ThreadedListBase_Variable_EmptyBase_Iterator_,
     // While the scope is active, the scope caches the flag values for
     // outer_scope_ / declaration_scope_ they can be used to know what happened
@@ -4730,7 +4888,7 @@ impl Scope {
 
     #[inline]
     pub unsafe fn must_use_preparsed_scope_data(this: *const Self) -> bool {
-        BitField_bool_10_1::decode((*this).flags_)
+        BitField_bool_10_1::base_decode_u32_37bc9::<{ BitField_bool_10_1::base_kMask_687a2 }>((*this).flags_)
     }
 
     // Lookup a variable in this scope. Returns the variable or nullptr if not
@@ -4842,14 +5000,21 @@ impl Scope {
 
     // Scopes created for desugaring are hidden. I.e. not visible to the debugger.
     #[inline]
-    pub unsafe fn is_hidden(this: *const Self) -> bool { BitField_bool_4_1::decode((*this).flags_) }
+    pub unsafe fn is_hidden(this: *const Self) -> bool {
+        BitField_bool_4_1::base_decode_u32_37bc9::<{ BitField_bool_4_1::base_kMask_3af7d }>((*this).flags_)
+    }
 
     #[inline]
-    pub unsafe fn set_is_hidden(this: *mut Self) { (*this).flags_ = BitField_bool_4_1::update((*this).flags_, true); }
+    pub unsafe fn set_is_hidden(this: *mut Self) {
+        (*this).flags_ = BitField_bool_4_1::update_u32_bool::<
+            { BitField_bool_4_1::base_kMask_3af7d },
+            { base_kShift_148a0 },
+        >((*this).flags_, true);
+    }
 
     #[inline]
     pub unsafe fn has_forced_context_allocation_for_parameters(this: *const Self) -> bool {
-        BitField_bool_7_1::decode((*this).flags_)
+        BitField_bool_7_1::base_decode_u32_37bc9::<{ BitField_bool_7_1::base_kMask_b92b5 }>((*this).flags_)
     }
 
     // Specific scope types.
@@ -4879,7 +5044,9 @@ impl Scope {
     pub unsafe fn is_with_scope(this: *const Self) -> bool { (*this).scope_type_ == WITH_SCOPE }
 
     #[inline]
-    pub unsafe fn is_declaration_scope(this: *const Self) -> bool { BitField_bool_8_1::decode((*this).flags_) }
+    pub unsafe fn is_declaration_scope(this: *const Self) -> bool {
+        BitField_bool_8_1::base_decode_u32_37bc9::<{ BitField_bool_8_1::base_kMask_60a10 }>((*this).flags_)
+    }
 
     #[inline]
     pub unsafe fn is_closure_scope(this: *const Self) -> bool {
@@ -4896,52 +5063,75 @@ impl Scope {
 
     #[inline]
     pub unsafe fn is_block_scope_for_object_literal(this: *const Self) -> bool {
-        Self::is_block_scope(this) && BitField_bool_12_1::decode((*this).flags_)
+        Self::is_block_scope(this)
+            && BitField_bool_12_1::base_decode_u32_37bc9::<{ BitField_bool_12_1::base_kMask_30aef }>((*this).flags_)
     }
 
     #[inline]
     pub unsafe fn set_is_block_scope_for_object_literal(this: *mut Self) {
-        (*this).flags_ = BitField_bool_12_1::update((*this).flags_, true);
+        (*this).flags_ = BitField_bool_12_1::update_u32_bool::<
+            { BitField_bool_12_1::base_kMask_30aef },
+            { base_kShift_46c08 },
+        >((*this).flags_, true);
     }
 
     #[inline]
-    pub unsafe fn inner_scope_calls_eval(this: *const Self) -> bool { BitField_bool_6_1::decode((*this).flags_) }
+    pub unsafe fn inner_scope_calls_eval(this: *const Self) -> bool {
+        BitField_bool_6_1::base_decode_u32_37bc9::<{ BitField_bool_6_1::base_kMask_f0941 }>((*this).flags_)
+    }
 
     #[inline]
     pub unsafe fn private_name_lookup_skips_outer_class(this: *const Self) -> bool {
-        BitField_bool_9_1::decode((*this).flags_)
+        BitField_bool_9_1::base_decode_u32_37bc9::<{ BitField_bool_9_1::base_kMask_fa0a0 }>((*this).flags_)
     }
 
     #[inline]
-    pub unsafe fn has_using_declaration(this: *const Self) -> bool { BitField_bool_13_1::decode((*this).flags_) }
+    pub unsafe fn has_using_declaration(this: *const Self) -> bool {
+        BitField_bool_13_1::base_decode_u32_37bc9::<{ BitField_bool_13_1::base_kMask_b12a8 }>((*this).flags_)
+    }
 
     #[inline]
-    pub unsafe fn has_await_using_declaration(this: *const Self) -> bool { BitField_bool_14_1::decode((*this).flags_) }
+    pub unsafe fn has_await_using_declaration(this: *const Self) -> bool {
+        BitField_bool_14_1::base_decode_u32_37bc9::<{ BitField_bool_14_1::base_kMask_c30cd }>((*this).flags_)
+    }
 
     #[inline]
-    pub unsafe fn has_context_cells(this: *const Self) -> bool { BitField_bool_15_1::decode((*this).flags_) }
+    pub unsafe fn has_context_cells(this: *const Self) -> bool {
+        BitField_bool_15_1::base_decode_u32_37bc9::<{ BitField_bool_15_1::base_kMask_bceab }>((*this).flags_)
+    }
 
     #[inline]
     pub unsafe fn is_wrapped_function(this: *const Self) -> bool {
-        Self::is_function_scope(this) && BitField_bool_12_1::decode((*this).flags_)
+        Self::is_function_scope(this)
+            && BitField_bool_12_1::base_decode_u32_37bc9::<{ BitField_bool_12_1::base_kMask_30aef }>((*this).flags_)
     }
 
     #[inline]
     pub unsafe fn set_is_wrapped_function(this: *mut Self) {
-        (*this).flags_ = BitField_bool_12_1::update((*this).flags_, true);
+        (*this).flags_ = BitField_bool_12_1::update_u32_bool::<
+            { BitField_bool_12_1::base_kMask_30aef },
+            { base_kShift_46c08 },
+        >((*this).flags_, true);
     }
 
     #[inline]
-    pub unsafe fn is_hoisted_in_context(this: *const Self) -> bool { BitField_bool_16_1::decode((*this).flags_) }
+    pub unsafe fn is_hoisted_in_context(this: *const Self) -> bool {
+        BitField_bool_16_1::base_decode_u32_37bc9::<{ BitField_bool_16_1::base_kMask_9e95b }>((*this).flags_)
+    }
 
     #[inline]
     pub unsafe fn set_is_hoisted_in_context(this: *mut Self, value: bool) {
-        (*this).flags_ = BitField_bool_16_1::update((*this).flags_, value);
+        (*this).flags_ = BitField_bool_16_1::update_u32_bool::<
+            { BitField_bool_16_1::base_kMask_9e95b },
+            { base_kShift_21828 },
+        >((*this).flags_, value);
     }
 
     // Does this scope have the potential to execute declarations non-linearly?
     #[inline]
-    pub unsafe fn is_nonlinear(this: *const Self) -> bool { BitField_bool_3_1::decode((*this).flags_) }
+    pub unsafe fn is_nonlinear(this: *const Self) -> bool {
+        BitField_bool_3_1::base_decode_u32_37bc9::<{ BitField_bool_3_1::base_kMask_5ca20 }>((*this).flags_)
+    }
 
     // Returns if we need to force a context because the current scope is stricter
     // than the outerscope. We need this to properly track the language mode using
@@ -4974,7 +5164,11 @@ impl Scope {
     // The language mode of this scope.
     #[inline]
     pub unsafe fn language_mode(this: *const Self) -> LanguageMode {
-        if BitField_bool_0_1::decode((*this).flags_) { language_mode::kStrict } else { language_mode::kSloppy }
+        if BitField_bool_0_1::base_decode_u32_37bc9::<{ BitField_bool_0_1::base_kMask_7f9bd }>((*this).flags_) {
+            language_mode::kStrict
+        } else {
+            language_mode::kSloppy
+        }
     }
 
     // inner_scope() and sibling() together implement the inner scope list of a
@@ -5016,36 +5210,52 @@ impl Scope {
 
     // Analyze() must have been called once to create the ScopeInfo.
     #[inline]
-    pub unsafe fn scope_info(this: *const Self) -> Handle_ScopeInfo { (*this).scope_info_ }
+    pub unsafe fn scope_info(this: *const Self) -> Handle<ScopeInfo> { (*this).scope_info_ }
 
     #[inline]
     pub unsafe fn num_var(this: *const Self) -> i32 {
-        TemplateHashMapImpl_void_ptr_3292::occupancy(&raw const (*this).variables_.base.base) as i32
+        TemplateHashMapImpl_void_ptr_3292::base_occupancy_const_bf17b(&raw const (*this).variables_.base.base) as i32
     }
 
     #[inline]
-    pub unsafe fn unresolved_list(this: *mut Self) -> *mut UnresolvedList { &raw mut (*this).unresolved_list_ }
+    pub unsafe fn unresolved_list(
+        this: *mut Self,
+    ) -> *mut ThreadedListBase<VariableProxy, VariableProxy_UnresolvedNext> {
+        &raw mut (*this).unresolved_list_
+    }
 
     #[inline]
     pub unsafe fn set_is_dynamic_scope(this: *mut Self, value: bool) {
-        (*this).flags_ = BitField_bool_5_1::update((*this).flags_, value);
+        (*this).flags_ = BitField_bool_5_1::update_u32_bool::<
+            { BitField_bool_5_1::base_kMask_1b288 },
+            { base_kShift_aba77 },
+        >((*this).flags_, value);
     }
 
     #[inline]
-    pub unsafe fn is_dynamic_scope(this: *const Self) -> bool { BitField_bool_5_1::decode((*this).flags_) }
+    pub unsafe fn is_dynamic_scope(this: *const Self) -> bool {
+        BitField_bool_5_1::base_decode_u32_37bc9::<{ BitField_bool_5_1::base_kMask_1b288 }>((*this).flags_)
+    }
 
     #[inline]
-    pub unsafe fn sloppy_eval_can_extend_vars(this: *const Self) -> bool { BitField_bool_2_1::decode((*this).flags_) }
+    pub unsafe fn sloppy_eval_can_extend_vars(this: *const Self) -> bool {
+        BitField_bool_2_1::base_decode_u32_37bc9::<{ BitField_bool_2_1::base_kMask_79836 }>((*this).flags_)
+    }
 
     #[inline]
     pub unsafe fn is_repl_mode_scope(this: *const Self) -> bool { (*this).scope_type_ == REPL_MODE_SCOPE }
 
     #[inline]
-    pub unsafe fn needs_home_object(this: *const Self) -> bool { BitField_bool_11_1::decode((*this).flags_) }
+    pub unsafe fn needs_home_object(this: *const Self) -> bool {
+        BitField_bool_11_1::base_decode_u32_37bc9::<{ BitField_bool_11_1::base_kMask_6d536 }>((*this).flags_)
+    }
 
     #[inline]
     pub unsafe fn set_needs_home_object(this: *mut Self) {
-        (*this).flags_ = BitField_bool_11_1::update((*this).flags_, true);
+        (*this).flags_ = BitField_bool_11_1::update_u32_bool::<
+            { BitField_bool_11_1::base_kMask_6d536 },
+            { base_kShift_59609 },
+        >((*this).flags_, true);
     }
 
     #[inline]
@@ -5099,65 +5309,103 @@ impl Scope {
 
     #[inline]
     pub unsafe fn set_language_mode(this: *mut Self, language_mode: LanguageMode) {
-        (*this).flags_ = BitField_bool_0_1::update((*this).flags_, is_strict(language_mode));
+        (*this).flags_ = BitField_bool_0_1::update_u32_bool::<
+            { BitField_bool_0_1::base_kMask_7f9bd },
+            { base_kShift_185f4 },
+        >((*this).flags_, is_strict(language_mode));
     }
 
     #[inline]
-    pub unsafe fn calls_eval(this: *const Self) -> bool { BitField_bool_1_1::decode((*this).flags_) }
+    pub unsafe fn calls_eval(this: *const Self) -> bool {
+        BitField_bool_1_1::base_decode_u32_37bc9::<{ BitField_bool_1_1::base_kMask_abb4b }>((*this).flags_)
+    }
 
     #[inline]
     pub unsafe fn set_calls_eval(this: *mut Self, value: bool) {
-        (*this).flags_ = BitField_bool_1_1::update((*this).flags_, value);
+        (*this).flags_ = BitField_bool_1_1::update_u32_bool::<
+            { BitField_bool_1_1::base_kMask_abb4b },
+            { base_kShift_41d33 },
+        >((*this).flags_, value);
     }
 
     #[inline]
     pub unsafe fn set_sloppy_eval_can_extend_vars(this: *mut Self, value: bool) {
-        (*this).flags_ = BitField_bool_2_1::update((*this).flags_, value);
+        (*this).flags_ = BitField_bool_2_1::update_u32_bool::<
+            { BitField_bool_2_1::base_kMask_79836 },
+            { base_kShift_e82a8 },
+        >((*this).flags_, value);
     }
 
     #[inline]
     pub unsafe fn set_inner_scope_calls_eval(this: *mut Self, value: bool) {
-        (*this).flags_ = BitField_bool_6_1::update((*this).flags_, value);
+        (*this).flags_ = BitField_bool_6_1::update_u32_bool::<
+            { BitField_bool_6_1::base_kMask_f0941 },
+            { base_kShift_1b599 },
+        >((*this).flags_, value);
     }
 
     #[inline]
     pub unsafe fn set_is_declaration_scope(this: *mut Self, value: bool) {
-        (*this).flags_ = BitField_bool_8_1::update((*this).flags_, value);
+        (*this).flags_ = BitField_bool_8_1::update_u32_bool::<
+            { BitField_bool_8_1::base_kMask_60a10 },
+            { base_kShift_20d63 },
+        >((*this).flags_, value);
     }
 
     #[inline]
     pub unsafe fn set_private_name_lookup_skips_outer_class(this: *mut Self, value: bool) {
-        (*this).flags_ = BitField_bool_9_1::update((*this).flags_, value);
+        (*this).flags_ = BitField_bool_9_1::update_u32_bool::<
+            { BitField_bool_9_1::base_kMask_fa0a0 },
+            { base_kShift_2d3a5 },
+        >((*this).flags_, value);
     }
 
     #[inline]
     pub unsafe fn set_is_block_scope_for_object_literal_bool(this: *mut Self, value: bool) {
-        (*this).flags_ = BitField_bool_12_1::update((*this).flags_, value);
+        (*this).flags_ = BitField_bool_12_1::update_u32_bool::<
+            { BitField_bool_12_1::base_kMask_30aef },
+            { base_kShift_46c08 },
+        >((*this).flags_, value);
     }
 
     #[inline]
     pub unsafe fn set_has_using_declaration(this: *mut Self, value: bool) {
-        (*this).flags_ = BitField_bool_13_1::update((*this).flags_, value);
+        (*this).flags_ = BitField_bool_13_1::update_u32_bool::<
+            { BitField_bool_13_1::base_kMask_b12a8 },
+            { base_kShift_6949d },
+        >((*this).flags_, value);
     }
 
     #[inline]
     pub unsafe fn set_has_await_using_declaration(this: *mut Self, value: bool) {
-        (*this).flags_ = BitField_bool_14_1::update((*this).flags_, value);
+        (*this).flags_ = BitField_bool_14_1::update_u32_bool::<
+            { BitField_bool_14_1::base_kMask_c30cd },
+            { base_kShift_af837 },
+        >((*this).flags_, value);
     }
 
     #[inline]
     pub unsafe fn set_has_context_cells(this: *mut Self, value: bool) {
-        (*this).flags_ = BitField_bool_15_1::update((*this).flags_, value);
+        (*this).flags_ = BitField_bool_15_1::update_u32_bool::<
+            { BitField_bool_15_1::base_kMask_bceab },
+            { base_kShift_c9e3a },
+        >((*this).flags_, value);
     }
 
     #[inline]
     pub unsafe fn set_must_use_preparsed_scope_data(this: *mut Self, value: bool) {
-        (*this).flags_ = BitField_bool_10_1::update((*this).flags_, value);
+        (*this).flags_ = BitField_bool_10_1::update_u32_bool::<
+            { BitField_bool_10_1::base_kMask_687a2 },
+            { base_kShift_f0bc7 },
+        >((*this).flags_, value);
     }
 
     #[inline]
     pub unsafe fn set_scope_nonlinear(this: *mut Self, value: bool) {
-        (*this).flags_ = BitField_bool_3_1::update((*this).flags_, value);
+        (*this).flags_ = BitField_bool_3_1::update_u32_bool::<
+            { BitField_bool_3_1::base_kMask_5ca20 },
+            { base_kShift_26d4c },
+        >((*this).flags_, value);
     }
 
     #[inline]
@@ -5191,7 +5439,7 @@ impl Scope {
             Self::set_has_await_using_declaration(this, true);
         }
         if *was_added {
-            ThreadedListBase_Variable_EmptyBase::Add(&raw mut (*this).locals_, result);
+            ThreadedListBase_Variable_EmptyBase::Add_Variable_ptr(&raw mut (*this).locals_, result);
         }
         result
     }
@@ -5219,7 +5467,7 @@ pub struct DeclarationScope {
     pub num_parameters_: i32,
     pub eval_position_: i32,
     // Parameter list in source order.
-    pub params_: ZoneList_Variable_ptr,
+    pub params_: ZoneList<*mut Variable>,
     // Map of function names to lists of functions defined in sloppy blocks
     pub sloppy_block_functions_: ThreadedListBase_7bb2,
     // Convenience variable.
@@ -5247,11 +5495,16 @@ impl DeclarationScope {
     }
 
     #[inline]
-    pub unsafe fn uses_super_property(this: *const Self) -> bool { BitField_bool_21_1::decode((*this).base.flags_) }
+    pub unsafe fn uses_super_property(this: *const Self) -> bool {
+        BitField_bool_21_1::base_decode_u32_37bc9::<{ BitField_bool_21_1::base_kMask_2f521 }>((*this).base.flags_)
+    }
 
     #[inline]
     pub unsafe fn set_uses_super_property(this: *mut Self, value: bool) {
-        (*this).base.flags_ = BitField_bool_21_1::update((*this).base.flags_, value);
+        (*this).base.flags_ = BitField_bool_21_1::update_u32_bool::<
+            { BitField_bool_21_1::base_kMask_2f521 },
+            { base_kShift_f2d60 },
+        >((*this).base.flags_, value);
     }
 
     #[inline]
@@ -5281,15 +5534,20 @@ impl DeclarationScope {
 
     #[inline]
     pub unsafe fn sloppy_eval_can_extend_vars(this: *const Self) -> bool {
-        BitField_bool_2_1::decode((*this).base.flags_)
+        BitField_bool_2_1::base_decode_u32_37bc9::<{ BitField_bool_2_1::base_kMask_79836 }>((*this).base.flags_)
     }
 
     #[inline]
-    pub unsafe fn was_lazily_parsed(this: *const Self) -> bool { BitField_bool_23_1::decode((*this).base.flags_) }
+    pub unsafe fn was_lazily_parsed(this: *const Self) -> bool {
+        BitField_bool_23_1::base_decode_u32_37bc9::<{ BitField_bool_23_1::base_kMask_d28f5 }>((*this).base.flags_)
+    }
 
     #[inline]
     pub unsafe fn set_was_lazily_parsed(this: *mut Self, value: bool) {
-        (*this).base.flags_ = BitField_bool_23_1::update((*this).base.flags_, value);
+        (*this).base.flags_ = BitField_bool_23_1::update_u32_bool::<
+            { BitField_bool_23_1::base_kMask_d28f5 },
+            { base_kShift_ac8b2 },
+        >((*this).base.flags_, value);
     }
 
     #[inline]
@@ -5310,11 +5568,16 @@ impl DeclarationScope {
 
     #[inline]
     pub unsafe fn set_has_checked_syntax(this: *mut Self, value: bool) {
-        (*this).base.flags_ = BitField_bool_26_1::update((*this).base.flags_, value);
+        (*this).base.flags_ = BitField_bool_26_1::update_u32_bool::<
+            { BitField_bool_26_1::base_kMask_f0dde },
+            { base_kShift_39a91 },
+        >((*this).base.flags_, value);
     }
 
     #[inline]
-    pub unsafe fn has_checked_syntax(this: *const Self) -> bool { BitField_bool_26_1::decode((*this).base.flags_) }
+    pub unsafe fn has_checked_syntax(this: *const Self) -> bool {
+        BitField_bool_26_1::base_decode_u32_37bc9::<{ BitField_bool_26_1::base_kMask_f0dde }>((*this).base.flags_)
+    }
 
     #[inline]
     pub unsafe fn ShouldEagerCompile(this: *const Self) -> bool {
@@ -5322,39 +5585,59 @@ impl DeclarationScope {
     }
 
     #[inline]
-    pub unsafe fn force_eager_compilation(this: *const Self) -> bool { BitField_bool_18_1::decode((*this).base.flags_) }
+    pub unsafe fn force_eager_compilation(this: *const Self) -> bool {
+        BitField_bool_18_1::base_decode_u32_37bc9::<{ BitField_bool_18_1::base_kMask_2aca7 }>((*this).base.flags_)
+    }
 
     #[inline]
     pub unsafe fn set_force_eager_compilation(this: *mut Self, value: bool) {
-        (*this).base.flags_ = BitField_bool_18_1::update((*this).base.flags_, value);
+        (*this).base.flags_ = BitField_bool_18_1::update_u32_bool::<
+            { BitField_bool_18_1::base_kMask_2aca7 },
+            { base_kShift_28f21 },
+        >((*this).base.flags_, value);
     }
 
     #[inline]
-    pub unsafe fn should_eager_compile(this: *const Self) -> bool { BitField_bool_22_1::decode((*this).base.flags_) }
+    pub unsafe fn should_eager_compile(this: *const Self) -> bool {
+        BitField_bool_22_1::base_decode_u32_37bc9::<{ BitField_bool_22_1::base_kMask_ff123 }>((*this).base.flags_)
+    }
 
     #[inline]
     pub unsafe fn set_should_eager_compile_bool(this: *mut Self, value: bool) {
-        (*this).base.flags_ = BitField_bool_22_1::update((*this).base.flags_, value);
+        (*this).base.flags_ = BitField_bool_22_1::update_u32_bool::<
+            { BitField_bool_22_1::base_kMask_ff123 },
+            { base_kShift_a1b38 },
+        >((*this).base.flags_, value);
     }
 
     #[inline]
-    pub unsafe fn has_rest(this: *const Self) -> bool { BitField_bool_19_1::decode((*this).base.flags_) }
+    pub unsafe fn has_rest(this: *const Self) -> bool {
+        BitField_bool_19_1::base_decode_u32_37bc9::<{ BitField_bool_19_1::base_kMask_01560 }>((*this).base.flags_)
+    }
 
     #[inline]
     pub unsafe fn set_has_rest(this: *mut Self, value: bool) {
-        (*this).base.flags_ = BitField_bool_19_1::update((*this).base.flags_, value);
+        (*this).base.flags_ = BitField_bool_19_1::update_u32_bool::<
+            { BitField_bool_19_1::base_kMask_01560 },
+            { base_kShift_55e82 },
+        >((*this).base.flags_, value);
     }
 
     #[inline]
-    pub unsafe fn has_arguments_parameter(this: *const Self) -> bool { BitField_bool_20_1::decode((*this).base.flags_) }
+    pub unsafe fn has_arguments_parameter(this: *const Self) -> bool {
+        BitField_bool_20_1::base_decode_u32_37bc9::<{ BitField_bool_20_1::base_kMask_411ae }>((*this).base.flags_)
+    }
 
     #[inline]
     pub unsafe fn set_has_arguments_parameter(this: *mut Self, value: bool) {
-        (*this).base.flags_ = BitField_bool_20_1::update((*this).base.flags_, value);
+        (*this).base.flags_ = BitField_bool_20_1::update_u32_bool::<
+            { BitField_bool_20_1::base_kMask_411ae },
+            { base_kShift_195f7 },
+        >((*this).base.flags_, value);
     }
 
     #[inline]
-    pub unsafe fn SetScriptScopeInfo(this: *mut Self, scope_info: Handle_ScopeInfo) {
+    pub unsafe fn SetScriptScopeInfo(this: *mut Self, scope_info: Handle<ScopeInfo>) {
         (*this).base.scope_info_ = scope_info;
     }
 
@@ -5373,11 +5656,16 @@ impl DeclarationScope {
     pub unsafe fn receiver(this: *mut Self) -> *mut Variable { (*this).receiver_ }
 
     #[inline]
-    pub unsafe fn has_this_declaration(this: *const Self) -> bool { BitField_bool_28_1::decode((*this).base.flags_) }
+    pub unsafe fn has_this_declaration(this: *const Self) -> bool {
+        BitField_bool_28_1::base_decode_u32_37bc9::<{ BitField_bool_28_1::base_kMask_687a3 }>((*this).base.flags_)
+    }
 
     #[inline]
     pub unsafe fn set_has_this_declaration(this: *mut Self, value: bool) {
-        (*this).base.flags_ = BitField_bool_28_1::update((*this).base.flags_, value);
+        (*this).base.flags_ = BitField_bool_28_1::update_u32_bool::<
+            { BitField_bool_28_1::base_kMask_687a3 },
+            { base_kShift_c1c55 },
+        >((*this).base.flags_, value);
     }
 
     // The variable corresponding to the 'new.target' value.
@@ -5401,7 +5689,7 @@ impl DeclarationScope {
     // Only valid for function and module scopes.
     #[inline]
     pub unsafe fn parameter(this: *const Self, index: i32) -> *mut Variable {
-        *ZoneList_Variable_ptr::op_index(&raw const (*this).params_, index)
+        *ZoneList::<*mut Variable>::op_index(&raw const (*this).params_, index)
     }
 
     // Returns the number of formal parameters, excluding a possible rest
@@ -5422,9 +5710,9 @@ impl DeclarationScope {
     #[inline]
     pub unsafe fn rest_parameter(this: *const Self) -> *mut Variable {
         if Self::has_rest(this) {
-            *ZoneList_Variable_ptr::op_index(
+            *ZoneList::<*mut Variable>::op_index(
                 &raw const (*this).params_,
-                ZoneList_Variable_ptr::length(&raw const (*this).params_).wrapping_sub(1),
+                ZoneList::<*mut Variable>::length(&raw const (*this).params_).wrapping_sub(1),
             )
         } else {
             std::ptr::null_mut::<Variable>()
@@ -5432,11 +5720,16 @@ impl DeclarationScope {
     }
 
     #[inline]
-    pub unsafe fn has_simple_parameters(this: *const Self) -> bool { BitField_bool_17_1::decode((*this).base.flags_) }
+    pub unsafe fn has_simple_parameters(this: *const Self) -> bool {
+        BitField_bool_17_1::base_decode_u32_37bc9::<{ BitField_bool_17_1::base_kMask_11d7b }>((*this).base.flags_)
+    }
 
     #[inline]
     pub unsafe fn set_has_simple_parameters(this: *mut Self, value: bool) {
-        (*this).base.flags_ = BitField_bool_17_1::update((*this).base.flags_, value);
+        (*this).base.flags_ = BitField_bool_17_1::update_u32_bool::<
+            { BitField_bool_17_1::base_kMask_11d7b },
+            { base_kShift_45334 },
+        >((*this).base.flags_, value);
     }
 
     // TODO(caitp): manage this state in a better way. PreParser must be able to
@@ -5450,13 +5743,17 @@ impl DeclarationScope {
     #[inline]
     pub unsafe fn MakeParametersNonSimple(this: *mut Self) {
         Self::SetHasNonSimpleParameters(this);
-        let mut p = TemplateHashMapImpl_void_ptr_3292::Start(&raw const (*this).base.variables_.base.base);
+        let mut p =
+            TemplateHashMapImpl_void_ptr_3292::base_Start_const_fff4b(&raw const (*this).base.variables_.base.base);
         while !p.is_null() {
             let var = (*p).value as *mut Variable;
             if Variable::is_parameter(var) {
                 Variable::MakeParameterNonSimple(var);
             }
-            p = TemplateHashMapImpl_void_ptr_3292::Next(&raw const (*this).base.variables_.base.base, p);
+            p = TemplateHashMapImpl_void_ptr_3292::base_Next_TemplateHashMapEntry_void_ptr_void_ptr_ptr_cons_c9a6b(
+                &raw const (*this).base.variables_.base.base,
+                p,
+            );
         }
     }
 
@@ -5484,7 +5781,7 @@ impl DeclarationScope {
     // Make sure this closure and all outer closures are eagerly compiled.
     #[inline]
     pub unsafe fn ForceEagerCompilation(this: *mut Self) {
-        let mut s: *mut Self = this;
+        let mut s = this;
         while !Scope::is_script_scope(s as *const Scope) {
             Self::set_force_eager_compilation(s, true);
             s = Scope::GetClosureScope(Scope::outer_scope(s as *const Scope));
@@ -5493,16 +5790,24 @@ impl DeclarationScope {
     }
 
     #[inline]
-    pub unsafe fn is_skipped_function(this: *const Self) -> bool { BitField_bool_24_1::decode((*this).base.flags_) }
+    pub unsafe fn is_skipped_function(this: *const Self) -> bool {
+        BitField_bool_24_1::base_decode_u32_37bc9::<{ BitField_bool_24_1::base_kMask_19afd }>((*this).base.flags_)
+    }
 
     #[inline]
     pub unsafe fn set_is_skipped_function(this: *mut Self, value: bool) {
-        (*this).base.flags_ = BitField_bool_24_1::update((*this).base.flags_, value);
+        (*this).base.flags_ = BitField_bool_24_1::update_u32_bool::<
+            { BitField_bool_24_1::base_kMask_19afd },
+            { base_kShift_caed2 },
+        >((*this).base.flags_, value);
     }
 
     #[inline]
     pub unsafe fn set_has_inferred_function_name(this: *mut Self, value: bool) {
-        (*this).base.flags_ = BitField_bool_25_1::update((*this).base.flags_, value);
+        (*this).base.flags_ = BitField_bool_25_1::update_u32_bool::<
+            { BitField_bool_25_1::base_kMask_c768b },
+            { base_kShift_65137 },
+        >((*this).base.flags_, value);
     }
 
     #[inline]
@@ -5517,11 +5822,16 @@ impl DeclarationScope {
 
     #[inline]
     pub unsafe fn set_has_this_reference(this: *mut Self, value: bool) {
-        (*this).base.flags_ = BitField_bool_27_1::update((*this).base.flags_, value);
+        (*this).base.flags_ = BitField_bool_27_1::update_u32_bool::<
+            { BitField_bool_27_1::base_kMask_d522e },
+            { base_kShift_5b854 },
+        >((*this).base.flags_, value);
     }
 
     #[inline]
-    pub unsafe fn has_this_reference(this: *const Self) -> bool { BitField_bool_27_1::decode((*this).base.flags_) }
+    pub unsafe fn has_this_reference(this: *const Self) -> bool {
+        BitField_bool_27_1::base_decode_u32_37bc9::<{ BitField_bool_27_1::base_kMask_d522e }>((*this).base.flags_)
+    }
 
     #[inline]
     pub unsafe fn UsesThis(this: *mut Self) {
@@ -5531,32 +5841,41 @@ impl DeclarationScope {
 
     #[inline]
     pub unsafe fn needs_private_name_context_chain_recalc(this: *const Self) -> bool {
-        BitField_bool_29_1::decode((*this).base.flags_)
+        BitField_bool_29_1::base_decode_u32_37bc9::<{ BitField_bool_29_1::base_kMask_1d1c1 }>((*this).base.flags_)
     }
 
     #[inline]
     pub unsafe fn set_needs_private_name_context_chain_recalc(this: *mut Self, value: bool) {
-        (*this).base.flags_ = BitField_bool_29_1::update((*this).base.flags_, value);
+        (*this).base.flags_ = BitField_bool_29_1::update_u32_bool::<
+            { BitField_bool_29_1::base_kMask_1d1c1 },
+            { base_kShift_445f6 },
+        >((*this).base.flags_, value);
     }
 
     #[inline]
     pub unsafe fn set_class_scope_has_private_brand(this: *mut Self, value: bool) {
-        (*this).base.flags_ = BitField_bool_30_1::update((*this).base.flags_, value);
+        (*this).base.flags_ = BitField_bool_30_1::update_u32_bool::<
+            { BitField_bool_30_1::base_kMask_4f662 },
+            { base_kShift_ef6c2 },
+        >((*this).base.flags_, value);
     }
 
     #[inline]
     pub unsafe fn class_scope_has_private_brand(this: *const Self) -> bool {
-        BitField_bool_30_1::decode((*this).base.flags_)
+        BitField_bool_30_1::base_decode_u32_37bc9::<{ BitField_bool_30_1::base_kMask_4f662 }>((*this).base.flags_)
     }
 
     #[inline]
     pub unsafe fn class_initializer_allows_await(this: *const Self) -> bool {
-        BitField_bool_31_1::decode((*this).base.flags_)
+        BitField_bool_31_1::base_decode_u32_37bc9::<{ BitField_bool_31_1::base_kMask_689f1 }>((*this).base.flags_)
     }
 
     #[inline]
     pub unsafe fn set_class_initializer_allows_await(this: *mut Self, value: bool) {
-        (*this).base.flags_ = BitField_bool_31_1::update((*this).base.flags_, value);
+        (*this).base.flags_ = BitField_bool_31_1::update_u32_bool::<
+            { BitField_bool_31_1::base_kMask_689f1 },
+            { base_kShift_b0fcb },
+        >((*this).base.flags_, value);
     }
 }
 
@@ -5587,7 +5906,10 @@ impl DeclarationScope {
     #[inline(always)]
     pub unsafe fn EnsureRareData(this: *mut Self) -> *mut DeclarationScope_RareData {
         if (*this).rare_data_.is_null() {
-            (*this).rare_data_ = Zone::New_RareData(Scope::zone(this as *const Scope));
+            (*this).rare_data_ = Zone::internal_New_T_102_41a51::<DeclarationScope_RareData>(
+                Scope::zone(this as *const Scope),
+                DeclarationScope_RareData::new(),
+            );
         }
         (*this).rare_data_
     }
@@ -5644,7 +5966,9 @@ impl Scope_Snapshot {
             outer_scope_: scope,
             declaration_scope_: Scope::GetDeclarationScope(scope) as *mut Scope,
             top_inner_scope_: (*scope).inner_scope_,
-            top_unresolved_: UnresolvedList::end(&raw mut (*scope).unresolved_list_),
+            top_unresolved_: ThreadedListBase::<VariableProxy, VariableProxy_UnresolvedNext>::end(
+                &raw mut (*scope).unresolved_list_,
+            ),
             top_local_: ThreadedListBase_Variable_EmptyBase::end(
                 &raw mut (*Scope::GetClosureScope(scope)).base.locals_,
             ),
@@ -5723,18 +6047,23 @@ impl ClassScope {
     pub unsafe fn class_variable(this: *mut Self) -> *mut Variable { (*this).class_variable_ }
 
     #[inline(always)]
-    pub unsafe fn IsParsingHeritage(this: *mut Self) -> bool { (*this).rare_data_and_is_parsing_heritage_.GetPayload() }
+    pub unsafe fn IsParsingHeritage(this: *mut Self) -> bool {
+        (*this).rare_data_and_is_parsing_heritage_.base_GetPayload_const_90605()
+    }
 
     // Only maintained when the scope is parsed, not when the scope is
     // deserialized.
     #[inline]
     pub unsafe fn has_static_private_methods(this: *const Self) -> bool {
-        BitField_bool_17_1::decode((*this).base.flags_)
+        BitField_bool_17_1::base_decode_u32_37bc9::<{ BitField_bool_17_1::base_kMask_11d7b }>((*this).base.flags_)
     }
 
     #[inline]
     pub unsafe fn set_has_static_private_methods(this: *mut Self, value: bool) {
-        (*this).base.flags_ = BitField_bool_17_1::update((*this).base.flags_, value);
+        (*this).base.flags_ = BitField_bool_17_1::update_u32_bool::<
+            { BitField_bool_17_1::base_kMask_11d7b },
+            { base_kShift_45334 },
+        >((*this).base.flags_, value);
     }
 
     // Returns whether the index of class variable of this class scope should be
@@ -5746,32 +6075,43 @@ impl ClassScope {
     // Only maintained when the scope is parsed.
     #[inline]
     pub unsafe fn should_save_class_variable(this: *const Self) -> bool {
-        BitField_bool_20_1::decode((*this).base.flags_)
-            || BitField_bool_18_1::decode((*this).base.flags_)
+        BitField_bool_20_1::base_decode_u32_37bc9::<{ BitField_bool_20_1::base_kMask_411ae }>((*this).base.flags_)
+            || BitField_bool_18_1::base_decode_u32_37bc9::<{ BitField_bool_18_1::base_kMask_2aca7 }>(
+                (*this).base.flags_,
+            )
             || (Self::has_static_private_methods(this) && Scope::inner_scope_calls_eval(this as *const Scope))
     }
 
     // Overriden during reparsing
     #[inline]
     pub unsafe fn set_should_save_class_variable(this: *mut Self) {
-        (*this).base.flags_ = BitField_bool_20_1::update((*this).base.flags_, true);
+        (*this).base.flags_ = BitField_bool_20_1::update_u32_bool::<
+            { BitField_bool_20_1::base_kMask_411ae },
+            { base_kShift_195f7 },
+        >((*this).base.flags_, true);
     }
 
     #[inline]
     pub unsafe fn set_has_explicit_static_private_methods_access(this: *mut Self, value: bool) {
-        (*this).base.flags_ = BitField_bool_18_1::update((*this).base.flags_, value);
+        (*this).base.flags_ = BitField_bool_18_1::update_u32_bool::<
+            { BitField_bool_18_1::base_kMask_2aca7 },
+            { base_kShift_28f21 },
+        >((*this).base.flags_, value);
     }
 
     #[inline]
     pub unsafe fn set_is_anonymous_class(this: *mut Self, value: bool) {
-        (*this).base.flags_ = BitField_bool_19_1::update((*this).base.flags_, value);
+        (*this).base.flags_ = BitField_bool_19_1::update_u32_bool::<
+            { BitField_bool_19_1::base_kMask_01560 },
+            { base_kShift_55e82 },
+        >((*this).base.flags_, value);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ClassScope_RareData {
-    pub unresolved_private_names: UnresolvedList,
+    pub unresolved_private_names: ThreadedListBase<VariableProxy, VariableProxy_UnresolvedNext>,
     pub private_name_map: VariableMap,
     pub brand: *mut Variable,
 }
@@ -5779,7 +6119,9 @@ pub struct ClassScope_RareData {
 impl ClassScope_RareData {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, zone: *mut Zone) {
-        UnresolvedList::ctor(&raw mut (*this).unresolved_private_names);
+        ThreadedListBase::<VariableProxy, VariableProxy_UnresolvedNext>::ctor(
+            &raw mut (*this).unresolved_private_names,
+        );
         VariableMap::ctor(&raw mut (*this).private_name_map, zone);
         (*this).brand = std::ptr::null_mut::<Variable>();
     }
@@ -5788,7 +6130,7 @@ impl ClassScope_RareData {
 impl ClassScope {
     #[inline(always)]
     pub unsafe fn GetRareData(this: *mut Self) -> *mut ClassScope_RareData {
-        (*this).rare_data_and_is_parsing_heritage_.GetPointer()
+        (*this).rare_data_and_is_parsing_heritage_.base_GetPointer_const_a1739::<ClassScope_RareData, { PointerWithPayload_RareData_bool_1::base_kPointerMask_c2085 }>()
     }
 
     #[inline(always)]
@@ -5796,7 +6138,7 @@ impl ClassScope {
         if Self::GetRareData(this).is_null() {
             PointerWithPayload_RareData_bool_1::SetPointer(
                 &raw mut (*this).rare_data_and_is_parsing_heritage_,
-                Zone::New_RareData_Zone_ptr(Scope::zone(this as *const Scope), &mut Scope::zone(this as *const Scope)),
+                Zone::New_RareData(Scope::zone(this as *const Scope), Scope::zone(this as *const Scope)),
             );
         }
         Self::GetRareData(this)

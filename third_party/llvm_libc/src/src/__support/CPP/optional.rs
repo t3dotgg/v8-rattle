@@ -47,10 +47,7 @@ impl optional_f64_OptionalStorage_f64_0 {
     pub unsafe fn new() -> Self { Self { stored_value: 0.0, in_use: false } }
 
     #[inline]
-    pub unsafe fn new_f64_ref(p1: in_place_t, args: f64) -> Self { Self { stored_value: args, in_use: false } }
-
-    #[inline]
-    pub unsafe fn new_f64(p1: in_place_t, args: f64) -> Self { Self { stored_value: args, in_use: false } }
+    pub unsafe fn new_in_place_t(p1: in_place_t, args: f64) -> Self { Self { stored_value: args, in_use: false } }
 }
 
 impl optional_f64 {
@@ -59,14 +56,14 @@ impl optional_f64 {
 
     #[inline]
     pub unsafe fn cpp_new_f64_ref_52aad(t: f64) -> Self {
-        let mut this = Self { storage: optional_f64_OptionalStorage_f64_0::new_f64_ref(in_place, t) };
+        let mut this = Self { storage: optional_f64_OptionalStorage_f64_0::new_in_place_t(in_place, t) };
         this.storage.in_use = true;
         this
     }
 
     #[inline]
     pub unsafe fn cpp_new_f64_ref_246da(t: f64) -> Self {
-        let mut this = Self { storage: optional_f64_OptionalStorage_f64_0::new_f64(in_place, t) };
+        let mut this = Self { storage: optional_f64_OptionalStorage_f64_0::new_in_place_t(in_place, t) };
         this.storage.in_use = true;
         this
     }

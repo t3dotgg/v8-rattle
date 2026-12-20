@@ -9,7 +9,12 @@ use crate::include::v8_internal::{KB, MB};
 use crate::include::v8_platform::{
     PageAllocator, PageAllocator_AllocationHint, PageAllocator_Permission, PageAllocator_vtable,
 };
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_470f_c470f, make_unique_T_712, unique_ptr_482e, unique_ptr_5c4f, unique_ptr_7a6a, unique_ptr_cc62,
+    unique_ptr_e3ec,
+};
+use crate::lib::__vector::vector::vector_Segment_ptr;
 use crate::lib::setjmp::__jmp_buf_tag;
 use crate::lib::string::string;
 use crate::lib::x86_64_linux_gnu::bits::sigaction::sigaction;
@@ -27,32 +32,25 @@ use crate::src::utils::allocation::{
 };
 use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::src::zone::zone_segment::Segment;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_470f_c470f, make_unique_0d8f, make_unique_351c, make_unique_368c, make_unique_49e5,
-    make_unique_506c, make_unique_fd16, unique_ptr_482e, unique_ptr_5c4f, unique_ptr_7a6a, unique_ptr_cc62,
-    unique_ptr_e3ec,
-};
-use crate::test_::unittests::copies::lib::__vector::vector::vector_Segment_ptr;
 use crate::test_::unittests::copies::src::base::logging::CmpEQImpl_u8_i32;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    GetTypeId_AllocationTest, GetTypeId_MemoryAllocationPermissionsTest, SuiteApiResolver_AllocationTest,
-    SuiteApiResolver_MemoryAllocationPermissionsTest,
+    GetTypeId_AllocationTest, GetTypeId_MemoryAllocationPermissionsTest,
 };
-use crate::test_::unittests::test_utils::TestWithPlatform;
+use crate::test_::unittests::test_utils::WithDefaultPlatformMixin;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MemoryAllocationPermissionsTest {
-    pub base: TestWithPlatform,
+    pub base: WithDefaultPlatformMixin<Test>,
     pub old_action_: sigaction,
 }
 
@@ -87,19 +85,21 @@ pub static MemoryAllocationPermissionsTest_VTABLE: rt::Const<(rt::VTable<MemoryA
 impl MemoryAllocationPermissionsTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithPlatform::ctor(this as *mut TestWithPlatform);
+        WithDefaultPlatformMixin::<Test>::v8_ctor_5a2f3(this as *mut WithDefaultPlatformMixin<Test>);
         (*this).base.base.vptr = &raw const MemoryAllocationPermissionsTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithPlatform::dtor(this as *mut TestWithPlatform); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithDefaultPlatformMixin::<Test>::v8_dtor_f9578(this as *mut WithDefaultPlatformMixin<Test>);
+    }
 
     #[inline]
     pub unsafe fn SignalHandler(signal: i32, info: *mut siginfo_t, p3: *mut rt::c_void) {
         // Since we use siglongjmp to "return" from the signal handler, we need to
         // restore pkey permissions with full access here. Normally we would only
         // give the signal handler read access.
-        let kNeedsFullAccess: bool = true;
+        let kNeedsFullAccess = true;
         MemoryProtectionKey::SetDefaultPermissionsForAllKeysInSignalHandler(kNeedsFullAccess);
         siglongjmp(MemoryAllocationPermissionsTest_continuation_.p() as *mut __jmp_buf_tag, 1)
     }
@@ -140,7 +140,7 @@ impl MemoryAllocationPermissionsTest {
         rt::set_jump(MemoryAllocationPermissionsTest_continuation_.p() as *mut rt::c_void, save_sigs, || unsafe {
             match action {
                 memory_allocation_permissions_test_memory_action::kRead => {
-                    let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_i32(&mut rt::load_volatile(buffer))];
+                    let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new::<i32>(&mut rt::load_volatile(buffer))];
                 }
                 memory_allocation_permissions_test_memory_action::kWrite => {
                     rt::store_volatile(buffer, 0i32);
@@ -325,7 +325,7 @@ pub unsafe fn start_MemoryAllocationPermissionsTest_DoTest_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7a6a);
-        string::ctor_0(t_1.p(), c"MemoryAllocationPermissionsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"MemoryAllocationPermissionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DoTest".as_ptr(),
@@ -338,7 +338,7 @@ pub unsafe fn start_MemoryAllocationPermissionsTest_DoTest_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -347,16 +347,18 @@ pub unsafe fn start_MemoryAllocationPermissionsTest_DoTest_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_MemoryAllocationPermissionsTest(),
-            SuiteApiResolver_MemoryAllocationPermissionsTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<MemoryAllocationPermissionsTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(),
                 132,
             ),
-            SuiteApiResolver_MemoryAllocationPermissionsTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<MemoryAllocationPermissionsTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(),
                 132,
             ),
             unique_ptr_7a6a::release({
-                *t_4.p() = make_unique_506c();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<MemoryAllocationPermissionsTest_DoTest_Test>>(
+                    TestFactoryImpl::<MemoryAllocationPermissionsTest_DoTest_Test>::internal_new_d7f48(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -373,7 +375,7 @@ impl MemoryAllocationPermissionsTest_DoTest_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AllocationTest {
-    pub base: TestWithPlatform,
+    pub base: WithDefaultPlatformMixin<Test>,
 }
 
 #[repr(C)]
@@ -406,12 +408,14 @@ pub static AllocationTest_VTABLE: rt::Const<(rt::VTable<AllocationTest_vtable>,)
 impl AllocationTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithPlatform::ctor(this as *mut TestWithPlatform);
+        WithDefaultPlatformMixin::<Test>::v8_ctor_5a2f3(this as *mut WithDefaultPlatformMixin<Test>);
         (*this).base.base.vptr = &raw const AllocationTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { TestWithPlatform::dtor(this as *mut TestWithPlatform); }
+    pub unsafe fn dtor(this: *mut Self) {
+        WithDefaultPlatformMixin::<Test>::v8_dtor_f9578(this as *mut WithDefaultPlatformMixin<Test>);
+    }
 }
 
 #[repr(C)]
@@ -502,7 +506,7 @@ pub unsafe fn start_AllocationTest_AllocateAndFree_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_470f_c470f);
-        string::ctor_0(t_1.p(), c"AllocationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AllocationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllocateAndFree".as_ptr(),
@@ -515,7 +519,7 @@ pub unsafe fn start_AllocationTest_AllocateAndFree_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -524,16 +528,20 @@ pub unsafe fn start_AllocationTest_AllocateAndFree_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_AllocationTest(),
-            SuiteApiResolver_AllocationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<AllocationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(),
                 147,
             ),
-            SuiteApiResolver_AllocationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<AllocationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(),
                 147,
             ),
             __Cr_unique_ptr_470f_c470f::release({
-                *t_4.p() = make_unique_351c();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<AllocationTest_AllocateAndFree_Test>>(TestFactoryImpl::<
+                        AllocationTest_AllocateAndFree_Test,
+                    >::internal_new_06c5c(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -623,7 +631,7 @@ pub unsafe fn start_AllocationTest_ReserveMemory_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cc62);
-        string::ctor_0(t_1.p(), c"AllocationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AllocationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReserveMemory".as_ptr(),
@@ -636,7 +644,7 @@ pub unsafe fn start_AllocationTest_ReserveMemory_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -645,16 +653,19 @@ pub unsafe fn start_AllocationTest_ReserveMemory_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_AllocationTest(),
-            SuiteApiResolver_AllocationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<AllocationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(),
                 175,
             ),
-            SuiteApiResolver_AllocationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<AllocationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(),
                 175,
             ),
             unique_ptr_cc62::release({
-                *t_4.p() = make_unique_368c();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AllocationTest_ReserveMemory_Test>>(TestFactoryImpl::<
+                    AllocationTest_ReserveMemory_Test,
+                >::internal_new_3400b(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -733,7 +744,7 @@ impl AllocationTest_ResizeMemory_Test {
             page_freeing_mode::kMakeInaccessible,
         );
         let _bpa = rt::guard(bpa);
-        let allocate_at: usize = BoundedPageAllocator::begin(bpa).wrapping_add((8 * NormalPage::kPageSize) as usize);
+        let allocate_at = BoundedPageAllocator::begin(bpa).wrapping_add((8 * NormalPage::kPageSize) as usize);
         rt::check!(
             BoundedPageAllocator::AllocatePagesAt(
                 bpa,
@@ -794,7 +805,7 @@ pub unsafe fn start_AllocationTest_ResizeMemory_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e3ec);
-        string::ctor_0(t_1.p(), c"AllocationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AllocationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ResizeMemory".as_ptr(),
@@ -807,7 +818,7 @@ pub unsafe fn start_AllocationTest_ResizeMemory_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -816,16 +827,19 @@ pub unsafe fn start_AllocationTest_ResizeMemory_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_AllocationTest(),
-            SuiteApiResolver_AllocationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<AllocationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(),
                 197,
             ),
-            SuiteApiResolver_AllocationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<AllocationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(),
                 197,
             ),
             unique_ptr_e3ec::release({
-                *t_4.p() = make_unique_fd16();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AllocationTest_ResizeMemory_Test>>(TestFactoryImpl::<
+                    AllocationTest_ResizeMemory_Test,
+                >::internal_new_e8cee(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -985,7 +999,7 @@ pub unsafe fn start_AllocationTest_BoundedPageAllocatorInvalidSizes_Test_test_in
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5c4f);
-        string::ctor_0(t_1.p(), c"AllocationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AllocationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BoundedPageAllocatorInvalidSizes".as_ptr(),
@@ -998,7 +1012,7 @@ pub unsafe fn start_AllocationTest_BoundedPageAllocatorInvalidSizes_Test_test_in
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1007,16 +1021,18 @@ pub unsafe fn start_AllocationTest_BoundedPageAllocatorInvalidSizes_Test_test_in
                 t_2.live()
             },
             GetTypeId_AllocationTest(),
-            SuiteApiResolver_AllocationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<AllocationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(),
                 241,
             ),
-            SuiteApiResolver_AllocationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<AllocationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(),
                 241,
             ),
             unique_ptr_5c4f::release({
-                *t_4.p() = make_unique_49e5();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AllocationTest_BoundedPageAllocatorInvalidSizes_Test>>(
+                    TestFactoryImpl::<AllocationTest_BoundedPageAllocatorInvalidSizes_Test>::internal_new_66be6(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1029,7 +1045,12 @@ impl AllocationTest_BoundedPageAllocatorInvalidSizes_Test {
 }
 
 pub static AllocationTest_BoundedPageAllocatorInvalidSizes_Test_TestBody_invalid_sizes: rt::Const<[usize; 4]> =
-    rt::Const::new([0, 2883584, usize::MAX, -(NormalPage::kPageSize as isize) as usize]);
+    rt::Const::new([
+        0,
+        (10 * NormalPage::kPageSize) as usize + NormalPage::kPageSize as usize,
+        usize::MAX,
+        -(NormalPage::kPageSize as isize) as usize,
+    ]);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1088,9 +1109,9 @@ impl AllocationTest_AccountingAllocatorCurrentAndMax_Test {
         let mut expected_current: usize = 0;
         let mut expected_max: usize = 0;
         for size in rt::values_in(AllocationTest_AccountingAllocatorCurrentAndMax_Test_TestBody_kAllocationSizes.p()) {
-            vector_Segment_ptr::push_back(
+            vector_Segment_ptr::__Cr_push_back_T_780bf(
                 &raw mut segments,
-                &mut AccountingAllocator::AllocateSegment(allocator, size),
+                AccountingAllocator::AllocateSegment(allocator, size),
             );
             rt::check!(
                 !(*vector_Segment_ptr::back(&raw mut segments)).is_null(),
@@ -1134,7 +1155,7 @@ pub unsafe fn start_AllocationTest_AccountingAllocatorCurrentAndMax_Test_test_in
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_482e);
-        string::ctor_0(t_1.p(), c"AllocationTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"AllocationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AccountingAllocatorCurrentAndMax".as_ptr(),
@@ -1147,7 +1168,7 @@ pub unsafe fn start_AllocationTest_AccountingAllocatorCurrentAndMax_Test_test_in
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1156,16 +1177,18 @@ pub unsafe fn start_AllocationTest_AccountingAllocatorCurrentAndMax_Test_test_in
                 t_2.live()
             },
             GetTypeId_AllocationTest(),
-            SuiteApiResolver_AllocationTest::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<AllocationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(),
                 292,
             ),
-            SuiteApiResolver_AllocationTest::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<AllocationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/utils/allocation-unittest.cc".as_ptr(),
                 292,
             ),
             unique_ptr_482e::release({
-                *t_4.p() = make_unique_0d8f();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<AllocationTest_AccountingAllocatorCurrentAndMax_Test>>(
+                    TestFactoryImpl::<AllocationTest_AccountingAllocatorCurrentAndMax_Test>::internal_new_37638(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

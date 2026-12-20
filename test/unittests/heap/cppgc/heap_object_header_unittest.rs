@@ -4,22 +4,21 @@
 //
 // From test/unittests/heap/cppgc/heap-object-header-unittest.cc
 
-use crate::lib::__atomic::atomic_ref::atomic_ref_usize;
+use crate::lib::__atomic::atomic_ref::atomic_ref;
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::unique_ptr::{
+    make_unique_T_712, unique_ptr_0bac, unique_ptr_3b9f, unique_ptr_4448, unique_ptr_4661, unique_ptr_69da,
+    unique_ptr_6f6f, unique_ptr_74f3, unique_ptr_7fed, unique_ptr_9c4a, unique_ptr_d384,
+};
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::macros::Use;
 use crate::src::base::platform::platform::{Thread, Thread_Options};
 use crate::src::heap::cppgc_internal::globals::{kAllocationGranularity, kAllocationMask};
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
-use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
-    make_unique_00ee, make_unique_15bf, make_unique_4a1e, make_unique_61ae, make_unique_71fb, make_unique_9ed2,
-    make_unique_c317, make_unique_d7de, make_unique_e38c, make_unique_fbae, unique_ptr_0bac, unique_ptr_3b9f,
-    unique_ptr_4448, unique_ptr_4661, unique_ptr_69da, unique_ptr_6f6f, unique_ptr_74f3, unique_ptr_7fed,
-    unique_ptr_9c4a, unique_ptr_d384,
-};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -29,7 +28,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_Test, TestFactoryBase,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     GetBoolAssertionFailureMessage, GetTestTypeId, MakeAndRegisterTestInfo,
@@ -79,7 +78,7 @@ impl HeapObjectHeaderTest_Constructor_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kGCInfoIndex: u16 = 17;
-        let kSize: usize = kAllocationGranularity;
+        let kSize = kAllocationGranularity;
         rt::local!(header, HeapObjectHeader);
         HeapObjectHeader::ctor(header, kSize, kGCInfoIndex);
         {
@@ -152,9 +151,10 @@ impl HeapObjectHeaderTest_Constructor_Test {
                     AssertHelper::ctor_string_view(
                         t_9.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
                             __size_: 62,
+                            _of: std::marker::PhantomData,
                         },
                         26,
                         string::to_string_view({
@@ -188,9 +188,10 @@ impl HeapObjectHeaderTest_Constructor_Test {
                     AssertHelper::ctor_string_view(
                         t_13.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
                             __size_: 62,
+                            _of: std::marker::PhantomData,
                         },
                         27,
                         string::to_string_view({
@@ -219,7 +220,7 @@ pub unsafe fn start_HeapObjectHeaderTest_Constructor_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3b9f);
-        string::ctor_0(t_1.p(), c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Constructor".as_ptr(),
@@ -232,7 +233,7 @@ pub unsafe fn start_HeapObjectHeaderTest_Constructor_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -241,16 +242,20 @@ pub unsafe fn start_HeapObjectHeaderTest_Constructor_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
                 20,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
                 20,
             ),
             unique_ptr_3b9f::release({
-                *t_4.p() = make_unique_e38c();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<HeapObjectHeaderTest_Constructor_Test>>(TestFactoryImpl::<
+                        HeapObjectHeaderTest_Constructor_Test,
+                    >::internal_new_3e6bd(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -306,7 +311,7 @@ impl HeapObjectHeaderTest_Payload_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kGCInfoIndex: u16 = 17;
-        let kSize: usize = kAllocationGranularity;
+        let kSize = kAllocationGranularity;
         rt::local!(header, HeapObjectHeader);
         HeapObjectHeader::ctor(header, kSize, kGCInfoIndex);
         {
@@ -347,7 +352,7 @@ pub unsafe fn start_HeapObjectHeaderTest_Payload_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9c4a);
-        string::ctor_0(t_1.p(), c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Payload".as_ptr(),
@@ -360,7 +365,7 @@ pub unsafe fn start_HeapObjectHeaderTest_Payload_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -369,16 +374,19 @@ pub unsafe fn start_HeapObjectHeaderTest_Payload_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
                 30,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
                 30,
             ),
             unique_ptr_9c4a::release({
-                *t_4.p() = make_unique_4a1e();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapObjectHeaderTest_Payload_Test>>(TestFactoryImpl::<
+                    HeapObjectHeaderTest_Payload_Test,
+                >::internal_new_29744(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -434,7 +442,7 @@ impl HeapObjectHeaderTest_PayloadEnd_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kGCInfoIndex: u16 = 17;
-        let kSize: usize = kAllocationGranularity;
+        let kSize = kAllocationGranularity;
         rt::local!(header, HeapObjectHeader);
         HeapObjectHeader::ctor(header, kSize, kGCInfoIndex);
         {
@@ -475,7 +483,7 @@ pub unsafe fn start_HeapObjectHeaderTest_PayloadEnd_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6f6f);
-        string::ctor_0(t_1.p(), c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PayloadEnd".as_ptr(),
@@ -488,7 +496,7 @@ pub unsafe fn start_HeapObjectHeaderTest_PayloadEnd_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -497,16 +505,20 @@ pub unsafe fn start_HeapObjectHeaderTest_PayloadEnd_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
                 38,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
                 38,
             ),
             unique_ptr_6f6f::release({
-                *t_4.p() = make_unique_71fb();
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<HeapObjectHeaderTest_PayloadEnd_Test>>(TestFactoryImpl::<
+                        HeapObjectHeaderTest_PayloadEnd_Test,
+                    >::internal_new_be2e7(
+                    ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -562,7 +574,7 @@ impl HeapObjectHeaderTest_GetGCInfoIndex_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kGCInfoIndex: u16 = 17;
-        let kSize: usize = kAllocationGranularity;
+        let kSize = kAllocationGranularity;
         rt::local!(header, HeapObjectHeader);
         HeapObjectHeader::ctor(header, kSize, kGCInfoIndex);
         {
@@ -625,47 +637,50 @@ impl HeapObjectHeaderTest_GetGCInfoIndex_Test {
 pub static HeapObjectHeaderTest_GetGCInfoIndex_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_HeapObjectHeaderTest_GetGCInfoIndex_Test_test_info_() {
-    *HeapObjectHeaderTest_GetGCInfoIndex_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_d384);
-        string::ctor_0(t_1.p(), c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"GetGCInfoIndex".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *HeapObjectHeaderTest_GetGCInfoIndex_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_d384);
+            string::ctor_0(t_1.p(), c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"GetGCInfoIndex".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        46,
+                    );
+                    t_2.live()
+                },
+                GetTestTypeId(),
+                SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
                     46,
-                );
-                t_2.live()
-            },
-            GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
-                c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                46,
-            ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
-                c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                46,
-            ),
-            unique_ptr_d384::release({
-                *t_4.p() = make_unique_fbae();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
+                    46,
+                ),
+                unique_ptr_d384::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapObjectHeaderTest_GetGCInfoIndex_Test>>(
+                        TestFactoryImpl::<HeapObjectHeaderTest_GetGCInfoIndex_Test>::internal_new_8b2d0(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl HeapObjectHeaderTest_GetGCInfoIndex_Test {
@@ -717,7 +732,7 @@ impl HeapObjectHeaderTest_AllocatedSize_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kGCInfoIndex: u16 = 17;
-        let kSize: usize = kAllocationGranularity * 23;
+        let kSize = kAllocationGranularity * 23;
         rt::local!(header, HeapObjectHeader);
         HeapObjectHeader::ctor(header, kSize, kGCInfoIndex);
         {
@@ -780,47 +795,50 @@ impl HeapObjectHeaderTest_AllocatedSize_Test {
 pub static HeapObjectHeaderTest_AllocatedSize_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_HeapObjectHeaderTest_AllocatedSize_Test_test_info_() {
-    *HeapObjectHeaderTest_AllocatedSize_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_4448);
-        string::ctor_0(t_1.p(), c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"AllocatedSize".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *HeapObjectHeaderTest_AllocatedSize_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_4448);
+            string::ctor_0(t_1.p(), c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"AllocatedSize".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        54,
+                    );
+                    t_2.live()
+                },
+                GetTestTypeId(),
+                SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
                     54,
-                );
-                t_2.live()
-            },
-            GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
-                c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                54,
-            ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
-                c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                54,
-            ),
-            unique_ptr_4448::release({
-                *t_4.p() = make_unique_c317();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
+                    54,
+                ),
+                unique_ptr_4448::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapObjectHeaderTest_AllocatedSize_Test>>(
+                        TestFactoryImpl::<HeapObjectHeaderTest_AllocatedSize_Test>::internal_new_b1f57(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl HeapObjectHeaderTest_AllocatedSize_Test {
@@ -872,7 +890,7 @@ impl HeapObjectHeaderTest_IsLargeObject_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kGCInfoIndex: u16 = 17;
-        let kSize: usize = kAllocationGranularity * 23;
+        let kSize = kAllocationGranularity * 23;
         rt::local!(header, HeapObjectHeader);
         HeapObjectHeader::ctor(header, kSize, kGCInfoIndex);
         {
@@ -930,7 +948,7 @@ impl HeapObjectHeaderTest_IsLargeObject_Test {
             }
         }
         rt::local!(large_header, HeapObjectHeader);
-        HeapObjectHeader::ctor(large_header, 0, kGCInfoIndex.wrapping_add(1));
+        HeapObjectHeader::ctor(large_header, 0, (17i32 + 1) as u16);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_bool_bool(
@@ -991,47 +1009,50 @@ impl HeapObjectHeaderTest_IsLargeObject_Test {
 pub static HeapObjectHeaderTest_IsLargeObject_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_HeapObjectHeaderTest_IsLargeObject_Test_test_info_() {
-    *HeapObjectHeaderTest_IsLargeObject_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_7fed);
-        string::ctor_0(t_1.p(), c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator_i8));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"IsLargeObject".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
-                        );
-                        t_3.live()
-                    },
+    *HeapObjectHeaderTest_IsLargeObject_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_7fed);
+            string::ctor_0(t_1.p(), c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"IsLargeObject".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        62,
+                    );
+                    t_2.live()
+                },
+                GetTestTypeId(),
+                SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
                     62,
-                );
-                t_2.live()
-            },
-            GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
-                c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                62,
-            ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
-                c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                62,
-            ),
-            unique_ptr_7fed::release({
-                *t_4.p() = make_unique_d7de();
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
+                    62,
+                ),
+                unique_ptr_7fed::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapObjectHeaderTest_IsLargeObject_Test>>(
+                        TestFactoryImpl::<HeapObjectHeaderTest_IsLargeObject_Test>::internal_new_26b97(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl HeapObjectHeaderTest_IsLargeObject_Test {
@@ -1086,7 +1107,7 @@ impl HeapObjectHeaderTest_MarkObjectAsFullyConstructed_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kGCInfoIndex: u16 = 17;
-        let kSize: usize = kAllocationGranularity;
+        let kSize = kAllocationGranularity;
         rt::local!(header, HeapObjectHeader);
         HeapObjectHeader::ctor(header, kSize, kGCInfoIndex);
         {
@@ -1105,9 +1126,10 @@ impl HeapObjectHeaderTest_MarkObjectAsFullyConstructed_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
                             __size_: 62,
+                            _of: std::marker::PhantomData,
                         },
                         77,
                         string::to_string_view({
@@ -1142,9 +1164,10 @@ impl HeapObjectHeaderTest_MarkObjectAsFullyConstructed_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
                             __size_: 62,
+                            _of: std::marker::PhantomData,
                         },
                         79,
                         string::to_string_view({
@@ -1201,7 +1224,7 @@ pub unsafe fn start_HeapObjectHeaderTest_MarkObjectAsFullyConstructed_Test_test_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4661);
-        string::ctor_0(t_1.p(), c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MarkObjectAsFullyConstructed".as_ptr(),
@@ -1214,7 +1237,7 @@ pub unsafe fn start_HeapObjectHeaderTest_MarkObjectAsFullyConstructed_Test_test_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1223,16 +1246,18 @@ pub unsafe fn start_HeapObjectHeaderTest_MarkObjectAsFullyConstructed_Test_test_
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
                 73,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
                 73,
             ),
             unique_ptr_4661::release({
-                *t_4.p() = make_unique_00ee();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapObjectHeaderTest_MarkObjectAsFullyConstructed_Test>>(
+                    TestFactoryImpl::<HeapObjectHeaderTest_MarkObjectAsFullyConstructed_Test>::internal_new_f326e(),
+                );
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1288,7 +1313,7 @@ impl HeapObjectHeaderTest_TryMark_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kGCInfoIndex: u16 = 17;
-        let kSize: usize = kAllocationGranularity * 7;
+        let kSize = kAllocationGranularity * 7;
         rt::local!(header, HeapObjectHeader);
         HeapObjectHeader::ctor(header, kSize, kGCInfoIndex);
         {
@@ -1307,9 +1332,10 @@ impl HeapObjectHeaderTest_TryMark_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
                             __size_: 62,
+                            _of: std::marker::PhantomData,
                         },
                         89,
                         string::to_string_view({
@@ -1343,9 +1369,10 @@ impl HeapObjectHeaderTest_TryMark_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
                             __size_: 62,
+                            _of: std::marker::PhantomData,
                         },
                         90,
                         string::to_string_view({
@@ -1406,9 +1433,10 @@ impl HeapObjectHeaderTest_TryMark_Test {
                     AssertHelper::ctor_string_view(
                         t_14.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
                             __size_: 62,
+                            _of: std::marker::PhantomData,
                         },
                         94,
                         string::to_string_view({
@@ -1469,9 +1497,10 @@ impl HeapObjectHeaderTest_TryMark_Test {
                     AssertHelper::ctor_string_view(
                         t_21.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
                             __size_: 62,
+                            _of: std::marker::PhantomData,
                         },
                         98,
                         string::to_string_view({
@@ -1500,7 +1529,7 @@ pub unsafe fn start_HeapObjectHeaderTest_TryMark_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_74f3);
-        string::ctor_0(t_1.p(), c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TryMark".as_ptr(),
@@ -1513,7 +1542,7 @@ pub unsafe fn start_HeapObjectHeaderTest_TryMark_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1522,16 +1551,19 @@ pub unsafe fn start_HeapObjectHeaderTest_TryMark_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
                 85,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
                 85,
             ),
             unique_ptr_74f3::release({
-                *t_4.p() = make_unique_9ed2();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapObjectHeaderTest_TryMark_Test>>(TestFactoryImpl::<
+                    HeapObjectHeaderTest_TryMark_Test,
+                >::internal_new_6a47e(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -1586,7 +1618,7 @@ impl HeapObjectHeaderTest_Unmark_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kGCInfoIndex: u16 = 17;
-        let kSize: usize = kAllocationGranularity * 7;
+        let kSize = kAllocationGranularity * 7;
         rt::local!(header, HeapObjectHeader);
         HeapObjectHeader::ctor(header, kSize, kGCInfoIndex);
         {
@@ -1605,9 +1637,10 @@ impl HeapObjectHeaderTest_Unmark_Test {
                     AssertHelper::ctor_string_view(
                         t_3.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
                             __size_: 62,
+                            _of: std::marker::PhantomData,
                         },
                         105,
                         string::to_string_view({
@@ -1641,9 +1674,10 @@ impl HeapObjectHeaderTest_Unmark_Test {
                     AssertHelper::ctor_string_view(
                         t_7.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
                             __size_: 62,
+                            _of: std::marker::PhantomData,
                         },
                         106,
                         string::to_string_view({
@@ -1704,9 +1738,10 @@ impl HeapObjectHeaderTest_Unmark_Test {
                     AssertHelper::ctor_string_view(
                         t_14.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
                             __size_: 62,
+                            _of: std::marker::PhantomData,
                         },
                         108,
                         string::to_string_view({
@@ -1768,9 +1803,10 @@ impl HeapObjectHeaderTest_Unmark_Test {
                     AssertHelper::ctor_string_view(
                         t_21.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
                             __size_: 62,
+                            _of: std::marker::PhantomData,
                         },
                         112,
                         string::to_string_view({
@@ -1806,9 +1842,10 @@ impl HeapObjectHeaderTest_Unmark_Test {
                     AssertHelper::ctor_string_view(
                         t_25.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
                             __size_: 62,
+                            _of: std::marker::PhantomData,
                         },
                         114,
                         string::to_string_view({
@@ -1842,9 +1879,10 @@ impl HeapObjectHeaderTest_Unmark_Test {
                     AssertHelper::ctor_string_view(
                         t_29.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
                             __size_: 62,
+                            _of: std::marker::PhantomData,
                         },
                         115,
                         string::to_string_view({
@@ -1878,9 +1916,10 @@ impl HeapObjectHeaderTest_Unmark_Test {
                     AssertHelper::ctor_string_view(
                         t_33.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
                             __size_: 62,
+                            _of: std::marker::PhantomData,
                         },
                         116,
                         string::to_string_view({
@@ -1942,9 +1981,10 @@ impl HeapObjectHeaderTest_Unmark_Test {
                     AssertHelper::ctor_string_view(
                         t_40.p(),
                         TestPartResult::kNonFatalFailure,
-                        string_view {
+                        basic_string_view::<i8, char_traits_i8> {
                             __data_: c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
                             __size_: 62,
+                            _of: std::marker::PhantomData,
                         },
                         120,
                         string::to_string_view({
@@ -1973,7 +2013,7 @@ pub unsafe fn start_HeapObjectHeaderTest_Unmark_Test_test_info_() {
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0bac);
-        string::ctor_0(t_1.p(), c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Unmark".as_ptr(),
@@ -1986,7 +2026,7 @@ pub unsafe fn start_HeapObjectHeaderTest_Unmark_Test_test_info_() {
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -1995,16 +2035,19 @@ pub unsafe fn start_HeapObjectHeaderTest_Unmark_Test_test_info_() {
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
                 101,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
                 101,
             ),
             unique_ptr_0bac::release({
-                *t_4.p() = make_unique_61ae();
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapObjectHeaderTest_Unmark_Test>>(TestFactoryImpl::<
+                    HeapObjectHeaderTest_Unmark_Test,
+                >::internal_new_c6959(
+                ));
                 t_4.live()
             }) as *mut TestFactoryBase,
         )
@@ -2081,8 +2124,10 @@ impl ConcurrentGCThread {
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
         while HeapObjectHeader::IsInConstruction_1((*this).header_) {}
-        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new_usize(
-            &mut atomic_ref_usize::new(&raw mut (*(*this).payload_).value).base.load(memory_order_relaxed),
+        let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new::<usize>(
+            &mut atomic_ref::<usize>::new_usize_ref(&raw mut (*(*this).payload_).value)
+                .base
+                .__Cr_load_memory_order_const_e820c(memory_order_relaxed),
         )];
     }
 }
@@ -2138,7 +2183,7 @@ impl HeapObjectHeaderTest_ConstructionBitProtectsNonAtomicWrites_Test {
         // relies on TSAN to find data races.
         let kSize: usize = (size_of::<HeapObjectHeader>() + size_of::<Payload>() + kAllocationMask) & !kAllocationMask;
         rt::local!(data, rt::Align8<[i8; 16]>);
-        let header: *mut HeapObjectHeader = &raw mut (*data).0 as *mut HeapObjectHeader;
+        let header = &raw mut (*data).0 as *mut HeapObjectHeader;
         HeapObjectHeader::ctor(header, kSize, 1);
         rt::local!(gc_thread, ConcurrentGCThread);
         ConcurrentGCThread::ctor(gc_thread, header, HeapObjectHeader::ObjectStart(header) as *mut Payload);
@@ -2159,7 +2204,7 @@ pub unsafe fn start_HeapObjectHeaderTest_ConstructionBitProtectsNonAtomicWrites_
         rt::temp!(t_3, string);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_69da);
-        string::ctor_0(t_1.p(), c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator_i8));
+        string::ctor_0(t_1.p(), c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConstructionBitProtectsNonAtomicWrites".as_ptr(),
@@ -2172,7 +2217,7 @@ pub unsafe fn start_HeapObjectHeaderTest_ConstructionBitProtectsNonAtomicWrites_
                         string::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator_i8),
+                            rt::zeroed!(allocator<i8>),
                         );
                         t_3.live()
                     },
@@ -2181,16 +2226,20 @@ pub unsafe fn start_HeapObjectHeaderTest_ConstructionBitProtectsNonAtomicWrites_
                 t_2.live()
             },
             GetTestTypeId(),
-            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
                 150,
             ),
-            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+            SuiteApiResolver::<Test>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
                 150,
             ),
             unique_ptr_69da::release({
-                *t_4.p() = make_unique_15bf();
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<HeapObjectHeaderTest_ConstructionBitProtectsNonAtomicWrites_Test>,
+                >(TestFactoryImpl::<
+                    HeapObjectHeaderTest_ConstructionBitProtectsNonAtomicWrites_Test,
+                >::internal_new_6c334());
                 t_4.live()
             }) as *mut TestFactoryBase,
         )

@@ -8,47 +8,42 @@ use crate::imports::{
     __errno_location, ctor_i8_ptr_i32_ErrorTag, ctor_i8_ptr_i32_LogSeverity, op_shl, op_shl_string_view, strtod,
     strtof, strtol, strtoll, strtoul, strtoull,
 };
+use crate::lib::__atomic::atomic::{
+    __Cr___atomic_base_65f19, __Cr___atomic_base_fn_0_25283, __Cr___atomic_base_fn_0_a05bb, __Cr_atomic_d8969,
+};
 use crate::lib::__atomic::memory_order::{memory_order_acquire, memory_order_release};
-use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__atomic::support::{__Cr___cxx_atomic_impl_fn_df2fd, __Cr___cxx_atomic_impl_fn_df35f};
+use crate::lib::__atomic::support::c11::__Cr___cxx_atomic_base_impl_4cd1b;
+use crate::lib::__memory::allocator::{allocator, allocator_string_view};
+use crate::lib::__string::char_traits::char_traits_i8;
+use crate::lib::__vector::vector::vector_i32;
+use crate::lib::map::{map_i32_string, map_string_i32};
 use crate::lib::string::{
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753, string, swap_i8_char_traits_i8_allocator_i8,
 };
-use crate::lib::string_view::string_view;
+use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::base::call_once::once_flag;
 use crate::lib::third_party::abseil_cpp::absl::base::log_severity::kLogDebugFatal;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::LogMessage;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::voidify::Voidify;
 use crate::lib::third_party::abseil_cpp::absl::strings::ascii::{ascii_isdigit, ascii_isspace};
-use crate::src::builtins::copies::lib::map::map_string_i32;
-use crate::src::copies::lib::__memory::allocator::allocator_string_view;
-use crate::src::copies::lib::__vector::vector::vector_i32;
-use crate::test_::unittests::copies::lib::__atomic::atomic::{
-    __Cr___atomic_base_fn_0_25283, __Cr___atomic_base_fn_0_a05bb, __Cr_atomic_fn_4df85, __Cr_atomic_fn_5f1fd,
-};
-use crate::test_::unittests::copies::lib::__atomic::support::{
-    __Cr___cxx_atomic_impl_fn_df2fd, __Cr___cxx_atomic_impl_fn_df35f,
-};
-use crate::test_::unittests::copies::lib::__atomic::support::c11::{
-    __Cr___cxx_atomic_base_impl_fn_549ab, __Cr___cxx_atomic_base_impl_fn_7ba8d,
-};
-use crate::test_::unittests::copies::lib::map::map_i32_string;
+use crate::lib::third_party::abseil_cpp::absl::strings::internal::str_format::bind::str_format_internal_FormatSpecTemplate_9b98b;
 use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::base::call_once::{
     absl_call_once_Lambda_const_RE2_ptr_once_flag_ref_Lambda_ref_RE2_ptr_ref_215_14434,
     absl_call_once_Lambda_const_RE2_ptr_once_flag_ref_Lambda_ref_RE2_ptr_ref_215_2fd11,
     absl_call_once_Lambda_const_RE2_ptr_once_flag_ref_Lambda_ref_RE2_ptr_ref_215_92b45,
     absl_call_once_Lambda_once_flag_ref_Lambda_ref_215_768ee,
 };
-use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::strings::internal::str_format::bind::FormatSpecTemplate_655355_655355;
 use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::strings::str_format::StrFormat_i32_i32;
 use crate::third_party::abseil_cpp::absl::container::fixed_array::FixedArray_string_view_17;
-use crate::third_party::re2::src::re2::prog::{BeginPtr, EndPtr, Prog, Prog_Anchor, Prog_MatchKind};
+use crate::third_party::re2::src::re2::prog::{BeginPtr, EndPtr, Prog, Prog_MatchKind};
 use crate::third_party::re2::src::re2::regexp::{
     Regexp, RegexpStatus, RegexpStatusCode, Regexp_ParseFlags, kRegexpBadCharClass, kRegexpBadCharRange,
     kRegexpBadEscape, kRegexpBadNamedCapture, kRegexpBadPerlOp, kRegexpBadUTF8, kRegexpInternalError,
     kRegexpMissingBracket, kRegexpMissingParen, kRegexpRepeatArgument, kRegexpRepeatOp, kRegexpRepeatSize,
     kRegexpSuccess, kRegexpTrailingBackslash, kRegexpUnexpectedParen,
 };
-use crate::third_party::re2::src::re2::sparse_array::{SparseArray_i32, SparseArray_i32_IndexValue};
+use crate::third_party::re2::src::re2::sparse_array::{SparseArray, SparseArray_IndexValue};
 use crate::third_party::re2::src::re2::sparse_set::SparseSet;
 use crate::third_party::re2::src::util::rune::{chartorune, fullrune};
 use crate::third_party::re2::src::util::strutil::PrefixSuccessor;
@@ -60,6 +55,11 @@ pub static maximum_global_replace_count: rt::Global<i32> = rt::Global::new(-1);
 impl RE2 {
     pub unsafe fn FUZZING_ONLY_set_maximum_global_replace_count(i: i32) { *maximum_global_replace_count.p() = i; }
 }
+
+// Maximum number of args we can set
+pub const kMaxArgs: i32 = 16;
+
+pub const kVecSize: i32 = 1 + kMaxArgs;
 
 impl RE2_Options {
     pub unsafe fn ctor(this: *mut Self, opt: RE2_CannedOptions) {
@@ -102,7 +102,8 @@ impl EmptyStorage {
     }
 }
 
-pub static empty_storage: rt::Aligned<rt::Align8<()>, rt::Global<[i8; 72]>> = rt::Aligned::new(rt::Global::zeroed());
+pub static empty_storage: rt::Aligned<rt::Align8<()>, rt::Global<[i8; size_of::<EmptyStorage>()]>> =
+    rt::Aligned::new(rt::Global::zeroed());
 
 #[inline]
 pub unsafe fn empty_string() -> *mut string { &raw mut (*(empty_storage.p() as *mut EmptyStorage)).empty_string }
@@ -142,9 +143,9 @@ pub unsafe fn RegexpErrorToRE2(code: RegexpStatusCode) -> RE2_ErrorCode {
     RE2::ErrorInternal
 }
 
-pub unsafe fn trunc(ret: *mut string, pattern: string_view) {
-    if pattern.__Cr_size_const_ed89c() < 100 {
-        string::ctor_string_view_0(ret, pattern, rt::zeroed!(allocator_i8));
+pub unsafe fn trunc(ret: *mut string, pattern: basic_string_view<i8, char_traits_i8>) {
+    if pattern.size() < 100 {
+        string::ctor_string_view_0(ret, pattern, rt::zeroed!(allocator<i8>));
         return;
     }
     {
@@ -152,7 +153,7 @@ pub unsafe fn trunc(ret: *mut string, pattern: string_view) {
         string::ctor_string_view_0(
             t_1.p(),
             pattern.__Cr_substr_usize_usize_const_620df(0, 100),
-            rt::zeroed!(allocator_i8),
+            rt::zeroed!(allocator<i8>),
         );
         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(ret, t_1.live(), c"...".as_ptr());
     }
@@ -173,7 +174,7 @@ impl RE2 {
         }
         {
             rt::local!(t_1, RE2_Options);
-            Self::Init(this, string_view::__Cr_new_i8_ptr_1bb49(pattern), {
+            Self::Init(this, basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(pattern), {
                 RE2_Options::ctor(t_1, Self::DefaultOptions);
                 t_1
             });
@@ -195,7 +196,7 @@ impl RE2 {
         }
     }
 
-    pub unsafe fn ctor_string_view(this: *mut Self, pattern: string_view) {
+    pub unsafe fn ctor_string_view(this: *mut Self, pattern: basic_string_view<i8, char_traits_i8>) {
         (*this).options_ = RE2_Options::new();
         string::ctor(&raw mut (*this).prefix_);
         (*this).rprog_once_ = once_flag::new();
@@ -208,7 +209,11 @@ impl RE2 {
         }
     }
 
-    pub unsafe fn ctor_string_view_Options_ref(this: *mut Self, pattern: string_view, options: *const RE2_Options) {
+    pub unsafe fn ctor_string_view_Options_ref(
+        this: *mut Self,
+        pattern: basic_string_view<i8, char_traits_i8>,
+        options: *const RE2_Options,
+    ) {
         (*this).options_ = RE2_Options::new();
         string::ctor(&raw mut (*this).prefix_);
         (*this).rprog_once_ = once_flag::new();
@@ -231,8 +236,8 @@ impl RE2_Options {
                     {
                         rt::temp!(t_1, LogMessage);
                         ctor_i8_ptr_i32_ErrorTag(t_1.p(), c"../../third_party/re2/src/re2/re2.cc".as_ptr(), 171);
-                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_Encoding(
-                            LogMessage::op_shl_18(
+                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_T(
+                            LogMessage::op_shl_i8_array_ref::<18>(
                                 LogMessage::InternalStream(t_1.live()),
                                 c"Unknown encoding ".as_ptr() as *const [i8; 18],
                             ),
@@ -274,13 +279,13 @@ impl RE2_Options {
 }
 
 impl RE2 {
-    pub unsafe fn Init(this: *mut Self, pattern: string_view, options: *const RE2_Options) {
+    pub unsafe fn Init(this: *mut Self, pattern: basic_string_view<i8, char_traits_i8>, options: *const RE2_Options) {
         absl_call_once_Lambda_once_flag_ref_Lambda_ref_215_768ee(
             RE2_Init_empty_once.p(),
             &mut RE2_Init_Lambda { _empty: 0 },
         );
         let p_1 = rt::operator_new(size_of::<string>()) as *mut string;
-        string::ctor_string_view_0(p_1, pattern, rt::zeroed!(allocator_i8));
+        string::ctor_string_view_0(p_1, pattern, rt::zeroed!(allocator<i8>));
         (*this).pattern_ = p_1;
         RE2_Options::Copy_(&raw mut (*this).options_, options);
         (*this).entire_regexp_ = std::ptr::null_mut::<Regexp>();
@@ -312,9 +317,9 @@ impl RE2 {
                     rt::temp!(t_4, string);
                     ctor_i8_ptr_i32_ErrorTag(t_2.p(), c"../../third_party/re2/src/re2/re2.cc".as_ptr(), 242);
                     rt::zeroed!(Voidify).op_land_LogMessage_ref(op_shl(
-                        LogMessage::op_shl_4(
+                        LogMessage::op_shl_i8_array_ref::<4>(
                             op_shl(
-                                LogMessage::op_shl_16(
+                                LogMessage::op_shl_i8_array_ref::<16>(
                                     LogMessage::InternalStream(t_2.live()),
                                     c"Error parsing '".as_ptr() as *const [i8; 16],
                                 ),
@@ -337,7 +342,7 @@ impl RE2 {
             (*this).error_ = p_5;
             (*this).set_error_code_(RegexpErrorToRE2(RegexpStatus::code(&raw const status)));
             let p_6 = rt::operator_new(size_of::<string>()) as *mut string;
-            string::ctor_string_view_0(p_6, RegexpStatus::error_arg(&raw const status), rt::zeroed!(allocator_i8));
+            string::ctor_string_view_0(p_6, RegexpStatus::error_arg(&raw const status), rt::zeroed!(allocator<i8>));
             (*this).error_arg_ = p_6;
             return;
         }
@@ -363,9 +368,9 @@ impl RE2 {
                     rt::temp!(t_7, LogMessage);
                     rt::temp!(t_8, string);
                     ctor_i8_ptr_i32_ErrorTag(t_7.p(), c"../../third_party/re2/src/re2/re2.cc".as_ptr(), 267);
-                    rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_2(
+                    rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<2>(
                         op_shl(
-                            LogMessage::op_shl_18(
+                            LogMessage::op_shl_i8_array_ref::<18>(
                                 LogMessage::InternalStream(t_7.live()),
                                 c"Error compiling '".as_ptr() as *const [i8; 18],
                             ),
@@ -379,7 +384,7 @@ impl RE2 {
                 }
             }
             let p_9 = rt::operator_new(size_of::<string>()) as *mut string;
-            string::ctor_0(p_9, c"pattern too large - compile failed".as_ptr(), rt::zeroed!(allocator_i8));
+            string::ctor_0(p_9, c"pattern too large - compile failed".as_ptr(), rt::zeroed!(allocator<i8>));
             (*this).error_ = p_9;
             (*this).set_error_code_(Self::ErrorPatternTooLarge);
             return;
@@ -442,9 +447,9 @@ impl RE2_ReverseProg_Lambda {
                     rt::temp!(t_1, LogMessage);
                     rt::temp!(t_2, string);
                     ctor_i8_ptr_i32_ErrorTag(t_1.p(), c"../../third_party/re2/src/re2/re2.cc".as_ptr(), 293);
-                    rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_2(
+                    rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<2>(
                         op_shl(
-                            LogMessage::op_shl_26(
+                            LogMessage::op_shl_i8_array_ref::<26>(
                                 LogMessage::InternalStream(t_1.live()),
                                 c"Error reverse compiling '".as_ptr() as *const [i8; 26],
                             ),
@@ -465,13 +470,13 @@ impl RE2 {
     pub unsafe fn dtor(this: *mut Self) {
         if (*this).group_names_ != empty_group_names() as *const map_i32_string {
             if !((*this).group_names_ as *mut map_i32_string).is_null() {
-                map_i32_string::dtor((*this).group_names_ as *mut map_i32_string);
+                map_i32_string::__Cr_dtor_36a41((*this).group_names_ as *mut map_i32_string);
                 rt::operator_delete((*this).group_names_ as *mut rt::c_void);
             }
         }
         if (*this).named_groups_ != empty_named_groups() as *const map_string_i32 {
             if !((*this).named_groups_ as *mut map_string_i32).is_null() {
-                map_string_i32::dtor((*this).named_groups_ as *mut map_string_i32);
+                map_string_i32::__Cr_dtor_10063((*this).named_groups_ as *mut map_string_i32);
                 rt::operator_delete((*this).named_groups_ as *mut rt::c_void);
             }
         }
@@ -485,13 +490,13 @@ impl RE2 {
         }
         if (*this).error_arg_ != empty_string() as *const string {
             if !((*this).error_arg_ as *mut string).is_null() {
-                string::dtor((*this).error_arg_ as *mut string);
+                string::__Cr_dtor_8796b((*this).error_arg_ as *mut string);
                 rt::operator_delete((*this).error_arg_ as *mut rt::c_void);
             }
         }
         if (*this).error_ != empty_string() as *const string {
             if !((*this).error_ as *mut string).is_null() {
-                string::dtor((*this).error_ as *mut string);
+                string::__Cr_dtor_8796b((*this).error_ as *mut string);
                 rt::operator_delete((*this).error_ as *mut rt::c_void);
             }
         }
@@ -502,10 +507,10 @@ impl RE2 {
             Regexp::Decref((*this).entire_regexp_);
         }
         if !((*this).pattern_ as *mut string).is_null() {
-            string::dtor((*this).pattern_ as *mut string);
+            string::__Cr_dtor_8796b((*this).pattern_ as *mut string);
             rt::operator_delete((*this).pattern_ as *mut rt::c_void);
         }
-        string::dtor(&raw mut (*this).prefix_);
+        string::__Cr_dtor_8796b(&raw mut (*this).prefix_);
     }
 
     pub unsafe fn ProgramSize(this: *const Self) -> i32 {
@@ -531,18 +536,18 @@ impl RE2 {
 pub unsafe fn FindMSBSet(n: u32) -> i32 { 31 ^ rt::clz(n) }
 
 pub unsafe fn Fanout(prog: *mut Prog, histogram: *mut vector_i32) -> i32 {
-    let mut fanout = SparseArray_i32::new(Prog::size(prog));
+    let mut fanout = SparseArray::<i32>::new_i32(Prog::size(prog));
     let _fanout = rt::guard(&raw mut fanout);
     Prog::Fanout(prog, &raw mut fanout);
     let mut data: [i32; 32] = [0; 32];
     let mut size: i32 = 0;
-    let mut i = SparseArray_i32::begin(&raw mut fanout);
-    while i != SparseArray_i32::end(&raw mut fanout) {
+    let mut i = SparseArray::<i32>::begin(&raw mut fanout);
+    while i != SparseArray::<i32>::end(&raw mut fanout) {
         'next: {
-            if *SparseArray_i32_IndexValue::value(i) == 0 {
+            if *SparseArray_IndexValue::<i32>::value(i) == 0 {
                 break 'next;
             }
-            let value = *SparseArray_i32_IndexValue::value(i) as u32;
+            let value = *SparseArray_IndexValue::<i32>::value(i) as u32;
             let mut bucket = FindMSBSet(value);
             bucket = bucket.wrapping_add(if (value & value.wrapping_sub(1)) != 0 { 1 } else { 0 });
             let p_1 = (&raw mut data as *mut i32).offset(bucket as isize);
@@ -552,7 +557,7 @@ pub unsafe fn Fanout(prog: *mut Prog, histogram: *mut vector_i32) -> i32 {
         i = i.add(1);
     }
     if !histogram.is_null() {
-        vector_i32::assign_i32_ptr_0(
+        vector_i32::__Cr_assign_T_T_319_1d1c1(
             histogram,
             &raw mut data as *mut i32,
             (&raw mut data as *mut i32).offset(size as isize),
@@ -640,18 +645,33 @@ impl RE2_CapturingGroupNames_Lambda {
 }
 
 impl RE2 {
-    pub unsafe fn FullMatchN(text: string_view, re: *const Self, args: *const *const RE2_Arg, n: i32) -> bool {
+    pub unsafe fn FullMatchN(
+        text: basic_string_view<i8, char_traits_i8>,
+        re: *const Self,
+        args: *const *const RE2_Arg,
+        n: i32,
+    ) -> bool {
         Self::DoMatch(re, text, Self::ANCHOR_BOTH, std::ptr::null_mut::<usize>(), args, n)
     }
 
-    pub unsafe fn PartialMatchN(text: string_view, re: *const Self, args: *const *const RE2_Arg, n: i32) -> bool {
+    pub unsafe fn PartialMatchN(
+        text: basic_string_view<i8, char_traits_i8>,
+        re: *const Self,
+        args: *const *const RE2_Arg,
+        n: i32,
+    ) -> bool {
         Self::DoMatch(re, text, Self::UNANCHORED, std::ptr::null_mut::<usize>(), args, n)
     }
 
-    pub unsafe fn ConsumeN(input: *mut string_view, re: *const Self, args: *const *const RE2_Arg, n: i32) -> bool {
+    pub unsafe fn ConsumeN(
+        input: *mut basic_string_view<i8, char_traits_i8>,
+        re: *const Self,
+        args: *const *const RE2_Arg,
+        n: i32,
+    ) -> bool {
         let mut consumed: usize = 0;
         if Self::DoMatch(re, *input, Self::ANCHOR_START, &raw mut consumed, args, n) {
-            string_view::__Cr_remove_prefix_usize_12681(input, consumed);
+            basic_string_view::<i8, char_traits_i8>::remove_prefix(input, consumed);
             true
         } else {
             false
@@ -659,24 +679,26 @@ impl RE2 {
     }
 
     pub unsafe fn FindAndConsumeN(
-        input: *mut string_view,
+        input: *mut basic_string_view<i8, char_traits_i8>,
         re: *const Self,
         args: *const *const RE2_Arg,
         n: i32,
     ) -> bool {
         let mut consumed: usize = 0;
         if Self::DoMatch(re, *input, Self::UNANCHORED, &raw mut consumed, args, n) {
-            string_view::__Cr_remove_prefix_usize_12681(input, consumed);
+            basic_string_view::<i8, char_traits_i8>::remove_prefix(input, consumed);
             true
         } else {
             false
         }
     }
 
-    pub unsafe fn Replace(str_: *mut string, re: *const Self, rewrite: string_view) -> bool {
-        let mut vec: [string_view; 17] = {
-            rt::local!(v_1, [string_view; 17]);
-            rt::construct_array(v_1 as *mut string_view, 17usize, |e_2| *e_2 = string_view::__Cr_new_41bb1());
+    pub unsafe fn Replace(str_: *mut string, re: *const Self, rewrite: basic_string_view<i8, char_traits_i8>) -> bool {
+        let mut vec: [basic_string_view<i8, char_traits_i8>; kVecSize as usize] = {
+            rt::local!(v_1, [basic_string_view<i8, char_traits_i8>; 17]);
+            rt::construct_array(v_1 as *mut basic_string_view<i8, char_traits_i8>, 17usize, |e_2| {
+                *e_2 = basic_string_view::<i8, char_traits_i8>::new()
+            });
             *v_1
         };
         let nvec: i32 = 1i32.wrapping_add(Self::MaxSubmatch(rewrite));
@@ -690,9 +712,9 @@ impl RE2 {
             re,
             string::to_string_view(str_),
             0,
-            string::size(str_),
+            string::__Cr_size_const_a6eef(str_),
             Self::UNANCHORED,
-            &raw mut vec as *mut string_view,
+            &raw mut vec as *mut basic_string_view<i8, char_traits_i8>,
             nvec,
         ) {
             return false;
@@ -700,22 +722,28 @@ impl RE2 {
         rt::local!(s, string);
         string::ctor(s);
         let _s = rt::guard(s);
-        if !Self::Rewrite(re, s, rewrite, &raw mut vec as *const string_view, nvec) {
+        if !Self::Rewrite(re, s, rewrite, &raw mut vec as *const basic_string_view<i8, char_traits_i8>, nvec) {
             return false;
         }
         string::replace_usize_usize_string_ref(
             str_,
-            rt::ptr_diff(vec[0].__Cr_data_const_6cc5d(), string::data(str_)) as usize,
-            vec[0].__Cr_size_const_ed89c(),
+            rt::ptr_diff(vec[0].data(), string::__Cr_data_2ff9e(str_)) as usize,
+            vec[0].size(),
             s,
         );
         true
     }
 
-    pub unsafe fn GlobalReplace(str_: *mut string, re: *const Self, rewrite: string_view) -> i32 {
-        let mut vec: [string_view; 17] = {
-            rt::local!(v_1, [string_view; 17]);
-            rt::construct_array(v_1 as *mut string_view, 17usize, |e_2| *e_2 = string_view::__Cr_new_41bb1());
+    pub unsafe fn GlobalReplace(
+        str_: *mut string,
+        re: *const Self,
+        rewrite: basic_string_view<i8, char_traits_i8>,
+    ) -> i32 {
+        let mut vec: [basic_string_view<i8, char_traits_i8>; kVecSize as usize] = {
+            rt::local!(v_1, [basic_string_view<i8, char_traits_i8>; 17]);
+            rt::construct_array(v_1 as *mut basic_string_view<i8, char_traits_i8>, 17usize, |e_2| {
+                *e_2 = basic_string_view::<i8, char_traits_i8>::new()
+            });
             *v_1
         };
         let nvec: i32 = 1i32.wrapping_add(Self::MaxSubmatch(rewrite));
@@ -725,8 +753,8 @@ impl RE2 {
         if nvec > size_of::<[i8; 17]>() as i32 {
             return false as i32;
         }
-        let mut p = string::data(str_) as *const i8;
-        let ep: *const i8 = p.add(string::size(str_));
+        let mut p = string::__Cr_data_2ff9e(str_) as *const i8;
+        let ep = p.add(string::__Cr_size_const_a6eef(str_));
         let mut lastend: *const i8 = std::ptr::null::<i8>();
         rt::local!(out, string);
         string::ctor(out);
@@ -739,18 +767,18 @@ impl RE2 {
             if !Self::Match(
                 re,
                 string::to_string_view(str_),
-                rt::ptr_diff(p, string::data(str_)) as usize,
-                string::size(str_),
+                rt::ptr_diff(p, string::__Cr_data_2ff9e(str_)) as usize,
+                string::__Cr_size_const_a6eef(str_),
                 Self::UNANCHORED,
-                &raw mut vec as *mut string_view,
+                &raw mut vec as *mut basic_string_view<i8, char_traits_i8>,
                 nvec,
             ) {
                 break;
             }
-            if p < vec[0].__Cr_data_const_6cc5d() {
-                string::append_i8_ptr_usize(out, p, rt::ptr_diff(vec[0].__Cr_data_const_6cc5d(), p) as usize);
+            if p < vec[0].data() {
+                string::append_i8_ptr_usize(out, p, rt::ptr_diff(vec[0].data(), p) as usize);
             }
-            if vec[0].__Cr_data_const_6cc5d() == lastend && vec[0].__Cr_empty_const_13357() {
+            if vec[0].data() == lastend && vec[0].empty() {
                 // Disallow empty match at end of last match: skip ahead.
                 //
                 // fullrune() takes int, not ptrdiff_t. However, it just looks
@@ -782,8 +810,8 @@ impl RE2 {
                 p = p.add(1);
                 continue;
             }
-            Self::Rewrite(re, out, rewrite, &raw mut vec as *const string_view, nvec);
-            p = vec[0].__Cr_data_const_6cc5d().add(vec[0].__Cr_size_const_ed89c());
+            Self::Rewrite(re, out, rewrite, &raw mut vec as *const basic_string_view<i8, char_traits_i8>, nvec);
+            p = vec[0].data().add(vec[0].size());
             lastend = p;
             count = count.wrapping_add(1);
         }
@@ -797,10 +825,17 @@ impl RE2 {
         count
     }
 
-    pub unsafe fn Extract(text: string_view, re: *const Self, rewrite: string_view, out: *mut string) -> bool {
-        let mut vec: [string_view; 17] = {
-            rt::local!(v_1, [string_view; 17]);
-            rt::construct_array(v_1 as *mut string_view, 17usize, |e_2| *e_2 = string_view::__Cr_new_41bb1());
+    pub unsafe fn Extract(
+        text: basic_string_view<i8, char_traits_i8>,
+        re: *const Self,
+        rewrite: basic_string_view<i8, char_traits_i8>,
+        out: *mut string,
+    ) -> bool {
+        let mut vec: [basic_string_view<i8, char_traits_i8>; kVecSize as usize] = {
+            rt::local!(v_1, [basic_string_view<i8, char_traits_i8>; 17]);
+            rt::construct_array(v_1 as *mut basic_string_view<i8, char_traits_i8>, 17usize, |e_2| {
+                *e_2 = basic_string_view::<i8, char_traits_i8>::new()
+            });
             *v_1
         };
         let nvec: i32 = 1i32.wrapping_add(Self::MaxSubmatch(rewrite));
@@ -814,21 +849,21 @@ impl RE2 {
             re,
             text,
             0,
-            text.__Cr_size_const_ed89c(),
+            text.size(),
             Self::UNANCHORED,
-            &raw mut vec as *mut string_view,
+            &raw mut vec as *mut basic_string_view<i8, char_traits_i8>,
             nvec,
         ) {
             return false;
         }
         string::clear(out);
-        Self::Rewrite(re, out, rewrite, &raw mut vec as *const string_view, nvec)
+        Self::Rewrite(re, out, rewrite, &raw mut vec as *const basic_string_view<i8, char_traits_i8>, nvec)
     }
 
-    pub unsafe fn QuoteMeta(ret: *mut string, unquoted: string_view) {
+    pub unsafe fn QuoteMeta(ret: *mut string, unquoted: basic_string_view<i8, char_traits_i8>) {
         string::ctor(ret);
         let _result = rt::guard(ret);
-        string::reserve(ret, unquoted.__Cr_size_const_ed89c() << 1);
+        string::__Cr_reserve_usize_7eeac(ret, unquoted.size() << 1);
         // Escape any ascii character not in [A-Za-z_0-9].
         //
         // Note that it's legal to escape a character even if it has no
@@ -836,19 +871,16 @@ impl RE2 {
         // that.  (This also makes it identical to the perl function of the
         // same name except for the null-character special case;
         // see `perldoc -f quotemeta`.)
-        for ii in 0..unquoted.__Cr_size_const_ed89c() {
+        for ii in 0..unquoted.size() {
             // Note that using 'isalnum' here raises the benchmark time from
             // 32ns to 58ns:
-            if (*unquoted.__Cr_op_index_usize_const_fff00(ii) < b'a' as i8
-                || *unquoted.__Cr_op_index_usize_const_fff00(ii) > b'z' as i8)
-                && (*unquoted.__Cr_op_index_usize_const_fff00(ii) < b'A' as i8
-                    || *unquoted.__Cr_op_index_usize_const_fff00(ii) > b'Z' as i8)
-                && (*unquoted.__Cr_op_index_usize_const_fff00(ii) < b'0' as i8
-                    || *unquoted.__Cr_op_index_usize_const_fff00(ii) > b'9' as i8)
-                && *unquoted.__Cr_op_index_usize_const_fff00(ii) as u8 != b'_'
-                && (*unquoted.__Cr_op_index_usize_const_fff00(ii) as i32 & 128) == 0
+            if (*unquoted.op_index(ii) < b'a' as i8 || *unquoted.op_index(ii) > b'z' as i8)
+                && (*unquoted.op_index(ii) < b'A' as i8 || *unquoted.op_index(ii) > b'Z' as i8)
+                && (*unquoted.op_index(ii) < b'0' as i8 || *unquoted.op_index(ii) > b'9' as i8)
+                && *unquoted.op_index(ii) as u8 != b'_'
+                && (*unquoted.op_index(ii) as i32 & 128) == 0
             {
-                if *unquoted.__Cr_op_index_usize_const_fff00(ii) == 0 {
+                if *unquoted.op_index(ii) == 0 {
                     // Note that this special handling is not strictly required for RE2,
                     // but this quoting is required for other regexp libraries such as
                     // PCRE.
@@ -858,34 +890,34 @@ impl RE2 {
                 }
                 string::op_add_assign(ret, 92);
             }
-            string::op_add_assign(ret, *unquoted.__Cr_op_index_usize_const_fff00(ii));
+            string::op_add_assign(ret, *unquoted.op_index(ii));
         }
-        _result.forget();
+        core::mem::forget(_result);
     }
 
     pub unsafe fn PossibleMatchRange(this: *const Self, min: *mut string, max: *mut string, mut maxlen: i32) -> bool {
         if (*this).prog_.is_null() {
             return false;
         }
-        let mut n = string::size(&raw const (*this).prefix_) as i32;
+        let mut n = string::__Cr_size_const_a6eef(&raw const (*this).prefix_) as i32;
         if n > maxlen {
             n = maxlen;
         }
         // Determine initial min max from prefix_ literal.
         {
             rt::temp!(t_1, string);
-            string::substr(t_1.p(), &raw const (*this).prefix_, 0, n as usize);
+            string::__Cr_substr_usize_usize_const_bd081(t_1.p(), &raw const (*this).prefix_, 0, n as usize);
             string::__Cr_op_assign_string_ref_7549b(min, t_1.live());
         }
         {
             rt::temp!(t_2, string);
-            string::substr(t_2.p(), &raw const (*this).prefix_, 0, n as usize);
+            string::__Cr_substr_usize_usize_const_bd081(t_2.p(), &raw const (*this).prefix_, 0, n as usize);
             string::__Cr_op_assign_string_ref_7549b(max, t_2.live());
         }
         if (*this).prefix_foldcase_() {
             // prefix is ASCII lowercase; change *min to uppercase.
             for i in 0..n {
-                let c: *mut i8 = string::op_index(min, i as usize);
+                let c = string::__Cr_op_index_usize_7901d(min, i as usize);
                 if b'a' as i8 <= *c && *c <= b'z' as i8 {
                     *c = (*c).wrapping_add((b'A' as i32 - b'a' as i32) as i8);
                 }
@@ -902,7 +934,7 @@ impl RE2 {
         if maxlen > 0 && Prog::PossibleMatchRange((*this).prog_, dmin, dmax, maxlen) {
             string::append_string_ref(min, dmin);
             string::append_string_ref(max, dmax);
-        } else if !string::empty(max) {
+        } else if !string::__Cr_empty_const_672c8(max) {
             // prog_->PossibleMatchRange has failed us,
             // but we still have useful information from prefix_.
             // Round up *max to allow any possible suffix.
@@ -920,7 +952,7 @@ impl RE2 {
 // Avoid possible locale nonsense in standard strcasecmp.
 // The string a is known to be all lowercase.
 pub unsafe fn ascii_strcasecmp(mut a: *const i8, mut b: *const i8, len: usize) -> i32 {
-    let ae: *const i8 = a.add(len);
+    let ae = a.add(len);
     while a < ae {
         let x = *a as u8;
         let mut y = *b as u8;
@@ -939,11 +971,11 @@ pub unsafe fn ascii_strcasecmp(mut a: *const i8, mut b: *const i8, len: usize) -
 impl RE2 {
     pub unsafe fn Match(
         this: *const Self,
-        text: string_view,
+        text: basic_string_view<i8, char_traits_i8>,
         startpos: usize,
         endpos: usize,
         mut re_anchor: RE2_Anchor,
-        submatch: *mut string_view,
+        submatch: *mut basic_string_view<i8, char_traits_i8>,
         nsubmatch: i32,
     ) -> bool {
         if !Self::ok(this) {
@@ -952,7 +984,7 @@ impl RE2 {
                     rt::temp!(t_1, LogMessage);
                     ctor_i8_ptr_i32_ErrorTag(t_1.p(), c"../../third_party/re2/src/re2/re2.cc".as_ptr(), 666);
                     rt::zeroed!(Voidify).op_land_LogMessage_ref(op_shl(
-                        LogMessage::op_shl_14(
+                        LogMessage::op_shl_i8_array_ref::<14>(
                             LogMessage::InternalStream(t_1.live()),
                             c"Invalid RE2: ".as_ptr() as *const [i8; 14],
                         ),
@@ -962,21 +994,21 @@ impl RE2 {
             }
             return false;
         }
-        if startpos > endpos || endpos > text.__Cr_size_const_ed89c() {
+        if startpos > endpos || endpos > text.size() {
             if RE2_Options::log_errors(&raw const (*this).options_) {
                 {
                     rt::temp!(t_2, LogMessage);
                     ctor_i8_ptr_i32_ErrorTag(t_2.p(), c"../../third_party/re2/src/re2/re2.cc".as_ptr(), 672);
-                    rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_2(
+                    rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<2>(
                         LogMessage::op_shl_usize(
-                            LogMessage::op_shl_12(
-                                LogMessage::op_shl_3(
+                            LogMessage::op_shl_i8_array_ref::<12>(
+                                LogMessage::op_shl_i8_array_ref::<3>(
                                     LogMessage::op_shl_usize(
-                                        LogMessage::op_shl_9(
-                                            LogMessage::op_shl_3(
+                                        LogMessage::op_shl_i8_array_ref::<9>(
+                                            LogMessage::op_shl_i8_array_ref::<3>(
                                                 LogMessage::op_shl_usize(
-                                                    LogMessage::op_shl_11(
-                                                        LogMessage::op_shl_38(
+                                                    LogMessage::op_shl_i8_array_ref::<11>(
+                                                        LogMessage::op_shl_i8_array_ref::<38>(
                                                             LogMessage::InternalStream(t_2.live()),
                                                             c"RE2: invalid startpos, endpos pair. [".as_ptr()
                                                                 as *const [i8; 38],
@@ -995,7 +1027,7 @@ impl RE2 {
                                 ),
                                 c"text size: ".as_ptr() as *const [i8; 12],
                             ),
-                            text.__Cr_size_const_ed89c(),
+                            text.size(),
                         ),
                         c"]".as_ptr() as *const [i8; 2],
                     ));
@@ -1004,14 +1036,14 @@ impl RE2 {
             return false;
         }
         let mut subtext = text;
-        string_view::__Cr_remove_prefix_usize_12681(&raw mut subtext, startpos);
-        string_view::remove_suffix(&raw mut subtext, text.__Cr_size_const_ed89c().wrapping_sub(endpos));
+        basic_string_view::<i8, char_traits_i8>::remove_prefix(&raw mut subtext, startpos);
+        basic_string_view::<i8, char_traits_i8>::remove_suffix(&raw mut subtext, text.size().wrapping_sub(endpos));
         // Don't ask for the location if we won't use it.
         // SearchDFA can do extra optimizations in that case.
-        let mut match_ = string_view::__Cr_new_41bb1();
-        let mut matchp: *mut string_view = &raw mut match_;
+        let mut match_ = basic_string_view::<i8, char_traits_i8>::new();
+        let mut matchp = &raw mut match_;
         if nsubmatch == 0 {
-            matchp = std::ptr::null_mut::<string_view>();
+            matchp = std::ptr::null_mut::<basic_string_view<i8, char_traits_i8>>();
         }
         let mut ncap: i32 = 1i32.wrapping_add(Self::NumberOfCapturingGroups(this));
         if ncap > nsubmatch {
@@ -1021,7 +1053,7 @@ impl RE2 {
         if Prog::anchor_start((*this).prog_) && startpos != 0 {
             return false;
         }
-        if Prog::anchor_end((*this).prog_) && endpos != text.__Cr_size_const_ed89c() {
+        if Prog::anchor_end((*this).prog_) && endpos != text.size() {
             return false;
         }
         // If the regexp is anchored explicitly, update re_anchor
@@ -1033,45 +1065,45 @@ impl RE2 {
         }
         // Check for the required prefix, if any.
         let mut prefixlen: usize = 0;
-        if !string::empty(&raw const (*this).prefix_) {
+        if !string::__Cr_empty_const_672c8(&raw const (*this).prefix_) {
             if startpos != 0 {
                 return false;
             }
-            prefixlen = string::size(&raw const (*this).prefix_);
-            if prefixlen > subtext.__Cr_size_const_ed89c() {
+            prefixlen = string::__Cr_size_const_a6eef(&raw const (*this).prefix_);
+            if prefixlen > subtext.size() {
                 return false;
             }
             if (*this).prefix_foldcase_() {
                 if ascii_strcasecmp(
-                    string::op_index_const(&raw const (*this).prefix_, 0),
-                    subtext.__Cr_data_const_6cc5d(),
+                    string::__Cr_op_index_usize_const_95e27(&raw const (*this).prefix_, 0),
+                    subtext.data(),
                     prefixlen,
                 ) != 0
                 {
                     return false;
                 }
             } else if rt::memcmp(
-                string::op_index_const(&raw const (*this).prefix_, 0) as *const rt::c_void,
-                subtext.__Cr_data_const_6cc5d() as *const rt::c_void,
+                string::__Cr_op_index_usize_const_95e27(&raw const (*this).prefix_, 0) as *const rt::c_void,
+                subtext.data() as *const rt::c_void,
                 prefixlen,
             ) != 0
             {
                 return false;
             }
-            string_view::__Cr_remove_prefix_usize_12681(&raw mut subtext, prefixlen);
+            basic_string_view::<i8, char_traits_i8>::remove_prefix(&raw mut subtext, prefixlen);
             // If there is a required prefix, the anchor must be at least ANCHOR_START.
             if re_anchor != Self::ANCHOR_BOTH {
                 re_anchor = Self::ANCHOR_START;
             }
         }
-        let mut anchor: Prog_Anchor = Prog::kUnanchored;
+        let mut anchor = Prog::kUnanchored;
         let mut kind: Prog_MatchKind = if (*this).longest_match_() { Prog::kLongestMatch } else { Prog::kFirstMatch };
-        let can_one_pass: bool = (*this).is_one_pass_() && ncap <= Prog::kMaxOnePassCapture;
+        let can_one_pass = (*this).is_one_pass_() && ncap <= Prog::kMaxOnePassCapture;
         let can_bit_state = Prog::CanBitState((*this).prog_);
         let bit_state_text_max_size = Prog::bit_state_text_max_size((*this).prog_);
         *context.p() = this;
-        let mut dfa_failed: bool = false;
-        let mut skipped_test: bool = false;
+        let mut dfa_failed = false;
+        let mut skipped_test = false;
         match re_anchor {
             Self::UNANCHORED => 'switch: {
                 if Prog::anchor_end((*this).prog_) {
@@ -1104,17 +1136,17 @@ impl RE2 {
                                         763,
                                     );
                                     rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i32(
-                                        LogMessage::op_shl_15(
-                                            LogMessage::op_shl_3(
+                                        LogMessage::op_shl_i8_array_ref::<15>(
+                                            LogMessage::op_shl_i8_array_ref::<3>(
                                                 LogMessage::op_shl_i32(
-                                                    LogMessage::op_shl_12(
-                                                        LogMessage::op_shl_3(
+                                                    LogMessage::op_shl_i8_array_ref::<12>(
+                                                        LogMessage::op_shl_i8_array_ref::<3>(
                                                             LogMessage::op_shl_i32(
-                                                                LogMessage::op_shl_14(
-                                                                    LogMessage::op_shl_3(
+                                                                LogMessage::op_shl_i8_array_ref::<14>(
+                                                                    LogMessage::op_shl_i8_array_ref::<3>(
                                                                         LogMessage::op_shl_usize(
-                                                                            LogMessage::op_shl_16(
-                                                                                LogMessage::op_shl_20(
+                                                                            LogMessage::op_shl_i8_array_ref::<16>(
+                                                                                LogMessage::op_shl_i8_array_ref::<20>(
                                                                                     LogMessage::InternalStream(
                                                                                         t_4.live(),
                                                                                     ),
@@ -1124,7 +1156,9 @@ impl RE2 {
                                                                                 c"pattern length ".as_ptr()
                                                                                     as *const [i8; 16],
                                                                             ),
-                                                                            string::size((*this).pattern_),
+                                                                            string::__Cr_size_const_a6eef(
+                                                                                (*this).pattern_,
+                                                                            ),
                                                                         ),
                                                                         c", ".as_ptr() as *const [i8; 3],
                                                                     ),
@@ -1177,17 +1211,17 @@ impl RE2 {
                                     783,
                                 );
                                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i32(
-                                    LogMessage::op_shl_15(
-                                        LogMessage::op_shl_3(
+                                    LogMessage::op_shl_i8_array_ref::<15>(
+                                        LogMessage::op_shl_i8_array_ref::<3>(
                                             LogMessage::op_shl_i32(
-                                                LogMessage::op_shl_12(
-                                                    LogMessage::op_shl_3(
+                                                LogMessage::op_shl_i8_array_ref::<12>(
+                                                    LogMessage::op_shl_i8_array_ref::<3>(
                                                         LogMessage::op_shl_i32(
-                                                            LogMessage::op_shl_14(
-                                                                LogMessage::op_shl_3(
+                                                            LogMessage::op_shl_i8_array_ref::<14>(
+                                                                LogMessage::op_shl_i8_array_ref::<3>(
                                                                     LogMessage::op_shl_usize(
-                                                                        LogMessage::op_shl_16(
-                                                                            LogMessage::op_shl_20(
+                                                                        LogMessage::op_shl_i8_array_ref::<16>(
+                                                                            LogMessage::op_shl_i8_array_ref::<20>(
                                                                                 LogMessage::InternalStream(t_5.live()),
                                                                                 c"DFA out of memory: ".as_ptr()
                                                                                     as *const [i8; 20],
@@ -1195,7 +1229,7 @@ impl RE2 {
                                                                             c"pattern length ".as_ptr()
                                                                                 as *const [i8; 16],
                                                                         ),
-                                                                        string::size((*this).pattern_),
+                                                                        string::__Cr_size_const_a6eef((*this).pattern_),
                                                                     ),
                                                                     c", ".as_ptr() as *const [i8; 3],
                                                                 ),
@@ -1255,17 +1289,17 @@ impl RE2 {
                                     809,
                                 );
                                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i32(
-                                    LogMessage::op_shl_15(
-                                        LogMessage::op_shl_3(
+                                    LogMessage::op_shl_i8_array_ref::<15>(
+                                        LogMessage::op_shl_i8_array_ref::<3>(
                                             LogMessage::op_shl_i32(
-                                                LogMessage::op_shl_12(
-                                                    LogMessage::op_shl_3(
+                                                LogMessage::op_shl_i8_array_ref::<12>(
+                                                    LogMessage::op_shl_i8_array_ref::<3>(
                                                         LogMessage::op_shl_i32(
-                                                            LogMessage::op_shl_14(
-                                                                LogMessage::op_shl_3(
+                                                            LogMessage::op_shl_i8_array_ref::<14>(
+                                                                LogMessage::op_shl_i8_array_ref::<3>(
                                                                     LogMessage::op_shl_usize(
-                                                                        LogMessage::op_shl_16(
-                                                                            LogMessage::op_shl_20(
+                                                                        LogMessage::op_shl_i8_array_ref::<16>(
+                                                                            LogMessage::op_shl_i8_array_ref::<20>(
                                                                                 LogMessage::InternalStream(t_6.live()),
                                                                                 c"DFA out of memory: ".as_ptr()
                                                                                     as *const [i8; 20],
@@ -1273,7 +1307,7 @@ impl RE2 {
                                                                             c"pattern length ".as_ptr()
                                                                                 as *const [i8; 16],
                                                                         ),
-                                                                        string::size((*this).pattern_),
+                                                                        string::__Cr_size_const_a6eef((*this).pattern_),
                                                                     ),
                                                                     c", ".as_ptr() as *const [i8; 3],
                                                                 ),
@@ -1303,7 +1337,7 @@ impl RE2 {
                         {
                             rt::temp!(t_7, LogMessage);
                             ctor_i8_ptr_i32_ErrorTag(t_7.p(), c"../../third_party/re2/src/re2/re2.cc".as_ptr(), 819);
-                            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_24(
+                            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<24>(
                                 LogMessage::InternalStream(t_7.live()),
                                 c"SearchDFA inconsistency".as_ptr() as *const [i8; 24],
                             ));
@@ -1324,14 +1358,11 @@ impl RE2 {
                 // On tiny texts, OnePass outruns even the DFA, and
                 // it doesn't have the shared state and occasional mutex that
                 // the DFA does.
-                if can_one_pass
-                    && text.__Cr_size_const_ed89c() <= 4096
-                    && (ncap > 1 || text.__Cr_size_const_ed89c() <= 16)
-                {
+                if can_one_pass && text.size() <= 4096 && (ncap > 1 || text.size() <= 16) {
                     skipped_test = true;
                     break 'switch;
                 }
-                if can_bit_state && text.__Cr_size_const_ed89c() <= bit_state_text_max_size && ncap > 1 {
+                if can_bit_state && text.size() <= bit_state_text_max_size && ncap > 1 {
                     skipped_test = true;
                     break 'switch;
                 }
@@ -1355,17 +1386,17 @@ impl RE2 {
                                     852,
                                 );
                                 rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i32(
-                                    LogMessage::op_shl_15(
-                                        LogMessage::op_shl_3(
+                                    LogMessage::op_shl_i8_array_ref::<15>(
+                                        LogMessage::op_shl_i8_array_ref::<3>(
                                             LogMessage::op_shl_i32(
-                                                LogMessage::op_shl_12(
-                                                    LogMessage::op_shl_3(
+                                                LogMessage::op_shl_i8_array_ref::<12>(
+                                                    LogMessage::op_shl_i8_array_ref::<3>(
                                                         LogMessage::op_shl_i32(
-                                                            LogMessage::op_shl_14(
-                                                                LogMessage::op_shl_3(
+                                                            LogMessage::op_shl_i8_array_ref::<14>(
+                                                                LogMessage::op_shl_i8_array_ref::<3>(
                                                                     LogMessage::op_shl_usize(
-                                                                        LogMessage::op_shl_16(
-                                                                            LogMessage::op_shl_20(
+                                                                        LogMessage::op_shl_i8_array_ref::<16>(
+                                                                            LogMessage::op_shl_i8_array_ref::<20>(
                                                                                 LogMessage::InternalStream(t_8.live()),
                                                                                 c"DFA out of memory: ".as_ptr()
                                                                                     as *const [i8; 20],
@@ -1373,7 +1404,7 @@ impl RE2 {
                                                                             c"pattern length ".as_ptr()
                                                                                 as *const [i8; 16],
                                                                         ),
-                                                                        string::size((*this).pattern_),
+                                                                        string::__Cr_size_const_a6eef((*this).pattern_),
                                                                     ),
                                                                     c", ".as_ptr() as *const [i8; 3],
                                                                 ),
@@ -1411,8 +1442,8 @@ impl RE2 {
                         745,
                         kLogDebugFatal,
                     );
-                    rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_Anchor(
-                        LogMessage::op_shl_29(
+                    rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_T(
+                        LogMessage::op_shl_i8_array_ref::<29>(
                             LogMessage::InternalStream(t_3.live()),
                             c"Unexpected re_anchor value: ".as_ptr() as *const [i8; 29],
                         ),
@@ -1428,7 +1459,7 @@ impl RE2 {
                 *submatch.add(0) = match_;
             }
         } else {
-            let subtext1: string_view;
+            let subtext1: basic_string_view<i8, char_traits_i8>;
             if skipped_test {
                 // DFA ran out of memory or was skipped:
                 // need to search in entire original text.
@@ -1447,7 +1478,7 @@ impl RE2 {
                         {
                             rt::temp!(t_9, LogMessage);
                             ctor_i8_ptr_i32_ErrorTag(t_9.p(), c"../../third_party/re2/src/re2/re2.cc".as_ptr(), 888);
-                            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_28(
+                            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<28>(
                                 LogMessage::InternalStream(t_9.live()),
                                 c"SearchOnePass inconsistency".as_ptr() as *const [i8; 28],
                             ));
@@ -1455,13 +1486,13 @@ impl RE2 {
                     }
                     return false;
                 }
-            } else if can_bit_state && subtext1.__Cr_size_const_ed89c() <= bit_state_text_max_size {
+            } else if can_bit_state && subtext1.size() <= bit_state_text_max_size {
                 if !Prog::SearchBitState((*this).prog_, subtext1, text, anchor, kind, submatch, ncap) {
                     if !skipped_test && RE2_Options::log_errors(&raw const (*this).options_) {
                         {
                             rt::temp!(t_10, LogMessage);
                             ctor_i8_ptr_i32_ErrorTag(t_10.p(), c"../../third_party/re2/src/re2/re2.cc".as_ptr(), 895);
-                            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_29(
+                            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<29>(
                                 LogMessage::InternalStream(t_10.live()),
                                 c"SearchBitState inconsistency".as_ptr() as *const [i8; 29],
                             ));
@@ -1474,7 +1505,7 @@ impl RE2 {
                     {
                         rt::temp!(t_11, LogMessage);
                         ctor_i8_ptr_i32_ErrorTag(t_11.p(), c"../../third_party/re2/src/re2/re2.cc".as_ptr(), 901);
-                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_24(
+                        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<24>(
                             LogMessage::InternalStream(t_11.live()),
                             c"SearchNFA inconsistency".as_ptr() as *const [i8; 24],
                         ));
@@ -1485,14 +1516,14 @@ impl RE2 {
         }
         // Adjust overall match for required prefix that we stripped off.
         if prefixlen > 0 && nsubmatch > 0 {
-            *submatch.add(0) = string_view::new_i8_ptr_usize(
-                (*submatch.add(0)).__Cr_data_const_6cc5d().offset((prefixlen as isize).wrapping_neg()),
-                (*submatch.add(0)).__Cr_size_const_ed89c().wrapping_add(prefixlen),
+            *submatch.add(0) = basic_string_view::<i8, char_traits_i8>::new_T(
+                (*submatch.add(0)).data().offset((prefixlen as isize).wrapping_neg()),
+                (*submatch.add(0)).size().wrapping_add(prefixlen),
             );
         }
         // Zero submatches that don't exist in the regexp.
         for i in ncap..nsubmatch {
-            *submatch.offset(i as isize) = string_view::__Cr_new_41bb1();
+            *submatch.offset(i as isize) = basic_string_view::<i8, char_traits_i8>::new();
         }
         true
     }
@@ -1500,7 +1531,7 @@ impl RE2 {
     // Internal matcher - like Match() but takes Args not string_views.
     pub unsafe fn DoMatch(
         this: *const Self,
-        text: string_view,
+        text: basic_string_view<i8, char_traits_i8>,
         re_anchor: RE2_Anchor,
         consumed: *mut usize,
         args: *const *const RE2_Arg,
@@ -1512,7 +1543,7 @@ impl RE2 {
                     rt::temp!(t_1, LogMessage);
                     ctor_i8_ptr_i32_ErrorTag(t_1.p(), c"../../third_party/re2/src/re2/re2.cc".as_ptr(), 926);
                     rt::zeroed!(Voidify).op_land_LogMessage_ref(op_shl(
-                        LogMessage::op_shl_14(
+                        LogMessage::op_shl_i8_array_ref::<14>(
                             LogMessage::InternalStream(t_1.live()),
                             c"Invalid RE2: ".as_ptr() as *const [i8; 14],
                         ),
@@ -1529,10 +1560,14 @@ impl RE2 {
         // Count number of capture groups needed.
         let nvec: i32 = if n == 0 && consumed.is_null() { 0 } else { n.wrapping_add(1) };
         rt::local!(vec_storage, FixedArray_string_view_17);
-        FixedArray_string_view_17::ctor(vec_storage, nvec as usize, rt::zeroed!(allocator_string_view));
+        FixedArray_string_view_17::ctor_allocator_string_view_ref(
+            vec_storage,
+            nvec as usize,
+            rt::zeroed!(allocator_string_view),
+        );
         let _vec_storage = rt::guard(vec_storage);
         let vec = FixedArray_string_view_17::data(vec_storage);
-        if !Self::Match(this, text, 0, text.__Cr_size_const_ed89c(), re_anchor, vec, nvec) {
+        if !Self::Match(this, text, 0, text.size(), re_anchor, vec, nvec) {
             return false;
         }
         if !consumed.is_null() {
@@ -1545,7 +1580,7 @@ impl RE2 {
         // If we got here, we must have matched the whole pattern.
         for i in 0..n {
             let s = *vec.offset(i.wrapping_add(1) as isize);
-            if !(**args.offset(i as isize)).Parse(s.__Cr_data_const_6cc5d(), s.__Cr_size_const_ed89c()) {
+            if !(**args.offset(i as isize)).Parse(s.data(), s.size()) {
                 // TODO: Should we indicate what the error was?
                 return false;
             }
@@ -1555,10 +1590,14 @@ impl RE2 {
 
     // Checks that the rewrite string is well-formed with respect to this
     // regular expression.
-    pub unsafe fn CheckRewriteString(this: *const Self, rewrite: string_view, error: *mut string) -> bool {
+    pub unsafe fn CheckRewriteString(
+        this: *const Self,
+        rewrite: basic_string_view<i8, char_traits_i8>,
+        error: *mut string,
+    ) -> bool {
         let mut max_token: i32 = -1;
-        let mut s: *const i8 = rewrite.__Cr_data_const_6cc5d();
-        let end: *const i8 = s.add(rewrite.__Cr_size_const_ed89c());
+        let mut s = rewrite.data();
+        let end = s.add(rewrite.size());
         while s < end {
             'next: {
                 let mut c = *s as i32;
@@ -1581,7 +1620,7 @@ impl RE2 {
                     );
                     return false;
                 }
-                let n: i32 = c.wrapping_sub(b'0' as i32);
+                let n = c.wrapping_sub(b'0' as i32);
                 if max_token < n {
                     max_token = n;
                 }
@@ -1590,13 +1629,13 @@ impl RE2 {
         }
         if max_token > Self::NumberOfCapturingGroups(this) {
             {
-                let mut t_2 = rt::room!(FormatSpecTemplate_655355_655355);
+                let mut t_2 = rt::room!(str_format_internal_FormatSpecTemplate_9b98b<655355, 655355>);
                 let mut t_3 = rt::room!(i32);
                 rt::temp!(t_1, string);
                 StrFormat_i32_i32(
                     t_1.p(),
                     {
-                        t_2 = FormatSpecTemplate_655355_655355::new(c"Rewrite schema requests %d matches, but the regexp only has %d parenthesized subexpressions.".as_ptr());
+                        t_2 = str_format_internal_FormatSpecTemplate_9b98b::<655355, 655355>::new(c"Rewrite schema requests %d matches, but the regexp only has %d parenthesized subexpressions.".as_ptr());
                         &raw const t_2
                     },
                     &raw const max_token,
@@ -1614,16 +1653,16 @@ impl RE2 {
 
     // Returns the maximum submatch needed for the rewrite to be done by Replace().
     // E.g. if rewrite == "foo \\2,\\1", returns 2.
-    pub unsafe fn MaxSubmatch(rewrite: string_view) -> i32 {
+    pub unsafe fn MaxSubmatch(rewrite: basic_string_view<i8, char_traits_i8>) -> i32 {
         let mut max: i32 = 0;
-        let mut s: *const i8 = rewrite.__Cr_data_const_6cc5d();
-        let end: *const i8 = s.add(rewrite.__Cr_size_const_ed89c());
+        let mut s = rewrite.data();
+        let end = s.add(rewrite.size());
         while s < end {
             if *s == 92 {
                 s = s.add(1);
                 let c: i32 = if s < end { *s as i32 } else { -1 };
                 if ascii_isdigit(c as u8) {
-                    let n: i32 = c.wrapping_sub(b'0' as i32);
+                    let n = c.wrapping_sub(b'0' as i32);
                     if n > max {
                         max = n;
                     }
@@ -1639,12 +1678,12 @@ impl RE2 {
     pub unsafe fn Rewrite(
         this: *const Self,
         out: *mut string,
-        rewrite: string_view,
-        vec: *const string_view,
+        rewrite: basic_string_view<i8, char_traits_i8>,
+        vec: *const basic_string_view<i8, char_traits_i8>,
         veclen: i32,
     ) -> bool {
-        let mut s: *const i8 = rewrite.__Cr_data_const_6cc5d();
-        let end: *const i8 = s.add(rewrite.__Cr_size_const_ed89c());
+        let mut s = rewrite.data();
+        let end = s.add(rewrite.size());
         while s < end {
             'next: {
                 if *s != 92 {
@@ -1654,7 +1693,7 @@ impl RE2 {
                 s = s.add(1);
                 let c: i32 = if s < end { *s as i32 } else { -1 };
                 if ascii_isdigit(c as u8) {
-                    let n: i32 = c.wrapping_sub(b'0' as i32);
+                    let n = c.wrapping_sub(b'0' as i32);
                     if n >= veclen {
                         if RE2_Options::log_errors(&raw const (*this).options_) {
                             {
@@ -1664,11 +1703,11 @@ impl RE2 {
                                     c"../../third_party/re2/src/re2/re2.cc".as_ptr(),
                                     1046,
                                 );
-                                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_8(
+                                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i8_array_ref::<8>(
                                     LogMessage::op_shl_i32(
-                                        LogMessage::op_shl_7(
+                                        LogMessage::op_shl_i8_array_ref::<7>(
                                             LogMessage::op_shl_i32(
-                                                LogMessage::op_shl_23(
+                                                LogMessage::op_shl_i8_array_ref::<23>(
                                                     LogMessage::InternalStream(t_1.live()),
                                                     c"invalid substitution \\".as_ptr() as *const [i8; 23],
                                                 ),
@@ -1685,8 +1724,8 @@ impl RE2 {
                         return false;
                     }
                     let snip = *vec.offset(n as isize);
-                    if !snip.__Cr_empty_const_13357() {
-                        string::append_i8_ptr_usize(out, snip.__Cr_data_const_6cc5d(), snip.__Cr_size_const_ed89c());
+                    if !snip.empty() {
+                        string::append_i8_ptr_usize(out, snip.data(), snip.size());
                     }
                 } else if c == 92 {
                     string::push_back(out, 92);
@@ -1696,7 +1735,7 @@ impl RE2 {
                             rt::temp!(t_2, LogMessage);
                             ctor_i8_ptr_i32_ErrorTag(t_2.p(), c"../../third_party/re2/src/re2/re2.cc".as_ptr(), 1058);
                             rt::zeroed!(Voidify).op_land_LogMessage_ref(op_shl_string_view(
-                                LogMessage::op_shl_26(
+                                LogMessage::op_shl_i8_array_ref::<26>(
                                     LogMessage::InternalStream(t_2.live()),
                                     c"invalid rewrite pattern: ".as_ptr() as *const [i8; 26],
                                 ),
@@ -1726,11 +1765,11 @@ pub unsafe fn Parse_string(str_: *const i8, n: usize, dest: *mut string) -> bool
     true
 }
 
-pub unsafe fn Parse_string_view(str_: *const i8, n: usize, dest: *mut string_view) -> bool {
+pub unsafe fn Parse_string_view(str_: *const i8, n: usize, dest: *mut basic_string_view<i8, char_traits_i8>) -> bool {
     if dest.is_null() {
         return true;
     }
-    *dest = string_view::new_i8_ptr_usize(str_, n);
+    *dest = basic_string_view::<i8, char_traits_i8>::new_T(str_, n);
     true
 }
 
@@ -1767,6 +1806,9 @@ pub unsafe fn Parse_u8(str_: *const i8, n: usize, dest: *mut u8) -> bool {
     true
 }
 
+// Largest number spec that we are willing to parse
+pub const kMaxNumberLength: i32 = 32;
+
 // REQUIRES "buf" must have length at least nbuf.
 // Copies "str" into "buf" and null-terminates.
 // Overwrites *np with the new length.
@@ -1800,7 +1842,7 @@ pub unsafe fn TerminateNumber(
     // Leaving the leading two zeros in place means that
     // we don't change 0000x123 (invalid) into 0x123 (valid).
     // Skip over leading - before replacing.
-    let mut neg: bool = false;
+    let mut neg = false;
     if n >= 1 && *str_.add(0) as u8 == b'-' {
         neg = true;
         n = n.wrapping_sub(1);
@@ -1832,8 +1874,9 @@ pub unsafe fn Parse_f32(mut str_: *const i8, mut n: usize, dest: *mut f32) -> bo
     if n == 0 {
         return false;
     }
-    rt::local!(buf, [i8; 201]);
-    str_ = TerminateNumber(buf as *mut i8, size_of::<[i8; 201]>(), str_, &raw mut n, true);
+    rt::local!(buf, [i8; (Parse_f32_kMaxLength + 1) as usize]);
+    str_ =
+        TerminateNumber(buf as *mut i8, size_of::<[i8; (Parse_f32_kMaxLength + 1) as usize]>(), str_, &raw mut n, true);
     let mut end = std::ptr::null_mut::<i8>();
     *__errno_location() = 0;
     let r = strtof(str_, &raw mut end);
@@ -1850,12 +1893,15 @@ pub unsafe fn Parse_f32(mut str_: *const i8, mut n: usize, dest: *mut f32) -> bo
     true
 }
 
+pub const Parse_f32_kMaxLength: i32 = 200;
+
 pub unsafe fn Parse_f64(mut str_: *const i8, mut n: usize, dest: *mut f64) -> bool {
     if n == 0 {
         return false;
     }
-    rt::local!(buf, [i8; 201]);
-    str_ = TerminateNumber(buf as *mut i8, size_of::<[i8; 201]>(), str_, &raw mut n, true);
+    rt::local!(buf, [i8; (Parse_f64_kMaxLength + 1) as usize]);
+    str_ =
+        TerminateNumber(buf as *mut i8, size_of::<[i8; (Parse_f64_kMaxLength + 1) as usize]>(), str_, &raw mut n, true);
     let mut end = std::ptr::null_mut::<i8>();
     *__errno_location() = 0;
     let r = strtod(str_, &raw mut end);
@@ -1872,12 +1918,14 @@ pub unsafe fn Parse_f64(mut str_: *const i8, mut n: usize, dest: *mut f64) -> bo
     true
 }
 
+pub const Parse_f64_kMaxLength: i32 = 200;
+
 pub unsafe fn Parse_isize(mut str_: *const i8, mut n: usize, dest: *mut isize, radix: i32) -> bool {
     if n == 0 {
         return false;
     }
-    rt::local!(buf, [i8; 33]);
-    str_ = TerminateNumber(buf as *mut i8, size_of::<[i8; 33]>(), str_, &raw mut n, false);
+    rt::local!(buf, [i8; (kMaxNumberLength + 1) as usize]);
+    str_ = TerminateNumber(buf as *mut i8, size_of::<[i8; (kMaxNumberLength + 1) as usize]>(), str_, &raw mut n, false);
     let mut end = std::ptr::null_mut::<i8>();
     *__errno_location() = 0;
     let r = strtol(str_, &raw mut end, radix);
@@ -1898,8 +1946,8 @@ pub unsafe fn Parse_usize(mut str_: *const i8, mut n: usize, dest: *mut usize, r
     if n == 0 {
         return false;
     }
-    rt::local!(buf, [i8; 33]);
-    str_ = TerminateNumber(buf as *mut i8, size_of::<[i8; 33]>(), str_, &raw mut n, false);
+    rt::local!(buf, [i8; (kMaxNumberLength + 1) as usize]);
+    str_ = TerminateNumber(buf as *mut i8, size_of::<[i8; (kMaxNumberLength + 1) as usize]>(), str_, &raw mut n, false);
     if *str_.add(0) as u8 == b'-' {
         // strtoul() will silently accept negative numbers and parse
         // them.  This module is more strict and treats them as errors.
@@ -1985,8 +2033,8 @@ pub unsafe fn Parse_i64(mut str_: *const i8, mut n: usize, dest: *mut i64, radix
     if n == 0 {
         return false;
     }
-    rt::local!(buf, [i8; 33]);
-    str_ = TerminateNumber(buf as *mut i8, size_of::<[i8; 33]>(), str_, &raw mut n, false);
+    rt::local!(buf, [i8; (kMaxNumberLength + 1) as usize]);
+    str_ = TerminateNumber(buf as *mut i8, size_of::<[i8; (kMaxNumberLength + 1) as usize]>(), str_, &raw mut n, false);
     let mut end = std::ptr::null_mut::<i8>();
     *__errno_location() = 0;
     let r = strtoll(str_, &raw mut end, radix);
@@ -2007,8 +2055,8 @@ pub unsafe fn Parse_u64(mut str_: *const i8, mut n: usize, dest: *mut u64, radix
     if n == 0 {
         return false;
     }
-    rt::local!(buf, [i8; 33]);
-    str_ = TerminateNumber(buf as *mut i8, size_of::<[i8; 33]>(), str_, &raw mut n, false);
+    rt::local!(buf, [i8; (kMaxNumberLength + 1) as usize]);
+    str_ = TerminateNumber(buf as *mut i8, size_of::<[i8; (kMaxNumberLength + 1) as usize]>(), str_, &raw mut n, false);
     if *str_.add(0) as u8 == b'-' {
         // strtoull() will silently accept negative numbers and parse
         // them.  This module is more strict and treats them as errors.
@@ -2034,41 +2082,25 @@ rt::thread_local! { pub static context: *const RE2; }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct hooks_Hook_fn_35004 {
-    pub cb_: __Cr_atomic_fn_4df85,
+pub struct Hook<T> {
+    pub cb_: __Cr_atomic_d8969<Option<unsafe fn(*const T)>>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct hooks_Hook_fn_b636a {
-    pub cb_: __Cr_atomic_fn_5f1fd,
-}
-
-impl hooks_Hook_fn_35004 {
+impl<T: Copy> Hook<T> {
     #[inline]
-    pub unsafe fn Store(this: *mut Self, cb: Option<unsafe fn(*const DFASearchFailure)>) {
-        __Cr___atomic_base_fn_0_a05bb::store(&raw mut (*this).cb_.base, cb, memory_order_release);
+    pub unsafe fn Store(this: *mut Self, cb: Option<unsafe fn(*const T)>) {
+        __Cr___atomic_base_65f19::<
+            Option<unsafe fn(*const T)>,
+            __Cr___cxx_atomic_base_impl_4cd1b<Option<unsafe fn(*const T)>>,
+        >::store(&raw mut (*this).cb_.base, cb, memory_order_release);
     }
-}
 
-impl hooks_Hook_fn_b636a {
     #[inline]
-    pub unsafe fn Store(this: *mut Self, cb: Option<unsafe fn(*const DFAStateCacheReset)>) {
-        __Cr___atomic_base_fn_0_25283::store(&raw mut (*this).cb_.base, cb, memory_order_release);
-    }
-}
-
-impl hooks_Hook_fn_35004 {
-    #[inline]
-    pub unsafe fn Load(this: *const Self) -> Option<unsafe fn(*const DFASearchFailure)> {
-        __Cr___atomic_base_fn_0_a05bb::load(&raw const (*this).cb_.base, memory_order_acquire)
-    }
-}
-
-impl hooks_Hook_fn_b636a {
-    #[inline]
-    pub unsafe fn Load(this: *const Self) -> Option<unsafe fn(*const DFAStateCacheReset)> {
-        __Cr___atomic_base_fn_0_25283::load(&raw const (*this).cb_.base, memory_order_acquire)
+    pub unsafe fn Load(this: *const Self) -> Option<unsafe fn(*const T)> {
+        __Cr___atomic_base_65f19::<
+            Option<unsafe fn(*const T)>,
+            __Cr___cxx_atomic_base_impl_4cd1b<Option<unsafe fn(*const T)>>,
+        >::__Cr_load_memory_order_const_a0a8f(&raw const (*this).cb_.base, memory_order_acquire)
     }
 }
 
@@ -2079,37 +2111,46 @@ pub unsafe fn DoNothing_DFASearchFailure(p1: DFASearchFailure) {}
 pub unsafe fn DoNothing_DFAStateCacheReset(p1: *const DFAStateCacheReset) {}
 
 pub unsafe fn GetDFAStateCacheResetHook() -> Option<unsafe fn(*const DFAStateCacheReset)> {
-    hooks_Hook_fn_b636a::Load(dfa_state_cache_reset_hook.p())
+    Hook::<DFAStateCacheReset>::Load(dfa_state_cache_reset_hook.p())
 }
 
 pub unsafe fn SetDFAStateCacheResetHook(cb: Option<unsafe fn(*const DFAStateCacheReset)>) {
-    hooks_Hook_fn_b636a::Store(dfa_state_cache_reset_hook.p(), cb);
+    Hook::<DFAStateCacheReset>::Store(dfa_state_cache_reset_hook.p(), cb);
 }
 
-pub static dfa_state_cache_reset_hook: rt::Global<hooks_Hook_fn_b636a> = rt::Global::new(hooks_Hook_fn_b636a {
-    cb_: __Cr_atomic_fn_5f1fd {
-        base: __Cr___atomic_base_fn_0_25283 {
-            __a_: __Cr___cxx_atomic_impl_fn_df35f {
-                base: __Cr___cxx_atomic_base_impl_fn_7ba8d { __a_value: Some(DoNothing_DFAStateCacheReset) },
+pub static dfa_state_cache_reset_hook: rt::Global<Hook<DFAStateCacheReset>> =
+    rt::Global::new(Hook::<DFAStateCacheReset> {
+        cb_: __Cr_atomic_d8969::<Option<unsafe fn(*const DFAStateCacheReset)>> {
+            base: __Cr___atomic_base_fn_0_25283 {
+                __a_: __Cr___cxx_atomic_impl_fn_df35f {
+                    base: __Cr___cxx_atomic_base_impl_4cd1b::<Option<unsafe fn(*const DFAStateCacheReset)>> {
+                        __a_value: Some(DoNothing_DFAStateCacheReset),
+                    },
+                    _of: std::marker::PhantomData,
+                },
+                _of: std::marker::PhantomData,
             },
         },
-    },
-});
+    });
 
 pub unsafe fn GetDFASearchFailureHook() -> Option<unsafe fn(*const DFASearchFailure)> {
-    hooks_Hook_fn_35004::Load(dfa_search_failure_hook.p())
+    Hook::<DFASearchFailure>::Load(dfa_search_failure_hook.p())
 }
 
 pub unsafe fn SetDFASearchFailureHook(cb: Option<unsafe fn(*const DFASearchFailure)>) {
-    hooks_Hook_fn_35004::Store(dfa_search_failure_hook.p(), cb);
+    Hook::<DFASearchFailure>::Store(dfa_search_failure_hook.p(), cb);
 }
 
-pub static dfa_search_failure_hook: rt::Global<hooks_Hook_fn_35004> = rt::Global::new(hooks_Hook_fn_35004 {
-    cb_: __Cr_atomic_fn_4df85 {
+pub static dfa_search_failure_hook: rt::Global<Hook<DFASearchFailure>> = rt::Global::new(Hook::<DFASearchFailure> {
+    cb_: __Cr_atomic_d8969::<Option<unsafe fn(*const DFASearchFailure)>> {
         base: __Cr___atomic_base_fn_0_a05bb {
             __a_: __Cr___cxx_atomic_impl_fn_df2fd {
-                base: __Cr___cxx_atomic_base_impl_fn_549ab { __a_value: Some(DoNothing_DFASearchFailure_plain) },
+                base: __Cr___cxx_atomic_base_impl_4cd1b::<Option<unsafe fn(*const DFASearchFailure)>> {
+                    __a_value: Some(DoNothing_DFASearchFailure_plain),
+                },
+                _of: std::marker::PhantomData,
             },
+            _of: std::marker::PhantomData,
         },
     },
 });
@@ -2226,8 +2267,8 @@ impl RE2 {
 
     #[inline]
     pub unsafe fn Apply_fn_string_view(
-        f: Option<unsafe fn(string_view, *const Self, *const *const RE2_Arg, i32) -> bool>,
-        sp: string_view,
+        f: Option<unsafe fn(basic_string_view<i8, char_traits_i8>, *const Self, *const *const RE2_Arg, i32) -> bool>,
+        sp: basic_string_view<i8, char_traits_i8>,
         re: *const Self,
     ) -> bool {
         rt::known(f)(sp, re, std::ptr::null::<*const RE2_Arg>(), 0)
@@ -2245,7 +2286,7 @@ impl RE2 {
     //      number of sub-patterns, the "i"th captured sub-pattern is
     //      ignored.
     #[inline]
-    pub unsafe fn PartialMatch(text: string_view, re: *const Self) -> bool {
+    pub unsafe fn PartialMatch(text: basic_string_view<i8, char_traits_i8>, re: *const Self) -> bool {
         Self::Apply_fn_string_view(Some(Self::PartialMatchN), text, re)
     }
 }

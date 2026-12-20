@@ -4,6 +4,8 @@
 //
 // From src/compiler/backend/x64/instruction-scheduler-x64.cc
 
+use crate::lib::__utility::pair::pair;
+use crate::lib::array::__Cr_to_array_T_584_998ed;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::compiler::backend::instruction::{Instruction, InstructionOperand};
 use crate::src::compiler::backend::instruction_codes::{
@@ -99,20 +101,18 @@ use crate::src::compiler::backend::instruction_scheduler::{
     ArchInstResource, InstructionScheduler, ResourceAllocation, arch_inst_resource, kHasSideEffect, kIsLoadOperation,
     kMayNeedDeoptOrTrapCheck, kNoOpcodeFlags,
 };
-use crate::src::copies::lib::__utility::pair::pair_ArchInstResource_i8;
-use crate::src::copies::lib::array::to_array_pair_ArchInstResource_i8_6;
 
 impl InstructionScheduler {
     pub unsafe fn SchedulerSupported() -> bool { true }
 
     pub unsafe fn GetResourceTable() -> ResourceAllocation {
-        let units = to_array_pair_ArchInstResource_i8_6(&mut [
-            pair_ArchInstResource_i8::new_ArchInstResource_i32_0(arch_inst_resource::kFetch, 1),
-            pair_ArchInstResource_i8::new_ArchInstResource_i32_0(arch_inst_resource::kIntSingle, 1),
-            pair_ArchInstResource_i8::new_ArchInstResource_i32_0(arch_inst_resource::kIntMulti, 1),
-            pair_ArchInstResource_i8::new_ArchInstResource_i32_0(arch_inst_resource::kFP, 1),
-            pair_ArchInstResource_i8::new_ArchInstResource_i32_0(arch_inst_resource::kLoad, 1),
-            pair_ArchInstResource_i8::new_ArchInstResource_i32_0(arch_inst_resource::kStore, 1),
+        let units = __Cr_to_array_T_584_998ed::<pair<ArchInstResource, i8>>(&mut [
+            pair::<ArchInstResource, i8>::new_ArchInstResource_i32_0(arch_inst_resource::kFetch, 1),
+            pair::<ArchInstResource, i8>::new_ArchInstResource_i32_0(arch_inst_resource::kIntSingle, 1),
+            pair::<ArchInstResource, i8>::new_ArchInstResource_i32_0(arch_inst_resource::kIntMulti, 1),
+            pair::<ArchInstResource, i8>::new_ArchInstResource_i32_0(arch_inst_resource::kFP, 1),
+            pair::<ArchInstResource, i8>::new_ArchInstResource_i32_0(arch_inst_resource::kLoad, 1),
+            pair::<ArchInstResource, i8>::new_ArchInstResource_i32_0(arch_inst_resource::kStore, 1),
         ]);
         {
             rt::local!(v_1, ResourceAllocation);

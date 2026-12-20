@@ -10,23 +10,26 @@ use crate::src::base::logging::V8_Fatal;
 use crate::src::common::globals::{WhereToStart, kStartAtPrototype};
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::{
-    DirectHandle_JSObject, DirectHandle_JSPrototype, DirectHandle_JSProxy, DirectHandle_JSReceiver, DirectHandle_Map,
-    DirectHandle_NativeContext, Handle_JSPrototype, handle_JSPrototype, indirect_handle_JSPrototype,
-    indirect_handle_JSReceiver_Isolate_ptr,
+    DirectHandle, DirectHandle_JSPrototype, Handle_JSPrototype, indirect_handle_Isolate_ptr,
+    internal_handle_T_Isolate_ptr_72_f71df,
 };
-use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::heap::factory::Factory;
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::casting::{
-    Cast_JSObject_JSPrototype_Handle, Cast_JSObject_JSPrototype_Tagged, Cast_JSPrototype_JSPrototype_Handle,
-    Cast_JSPrototype_JSPrototype_Tagged, Cast_JSProxy_JSPrototype_Handle, Cast_JSReceiver_JSPrototype_Handle,
-    Cast_JSReceiver_JSPrototype_Tagged,
+    internal_Cast_T_SourceLocation_520_31341, internal_Cast_T_SourceLocation_520_aa431,
+    internal_Cast_T_SourceLocation_520_d4b93,
 };
+use crate::src::objects::contexts::NativeContext;
 use crate::src::objects::heap_object::{HeapObject, IsJSProxy_Tagged_HeapObject};
 use crate::src::objects::instance_type::IsJSGlobalProxyMap;
+use crate::src::objects::js_objects::{JSObject, JSReceiver};
 use crate::src::objects::js_proxy::JSProxy;
 use crate::src::objects::map::Map;
 use crate::src::objects::objects::IsAccessCheckNeeded_Tagged_HeapObject;
+use crate::src::objects::oddball::Null;
 use crate::src::objects::oddball_predicates::IsNull_Tagged_HeapObject;
-use crate::src::objects::tagged::{Tagged_JSObject, Tagged_JSPrototype, Tagged_JSReceiver, Tagged_Map};
+use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_JSPrototype, internal_Tagged_c3d49};
+use crate::src::objects::union::internal_Union_e13b5;
 use crate::src::roots::roots::ReadOnlyRoots;
 
 impl PrototypeIterator {
@@ -34,13 +37,14 @@ impl PrototypeIterator {
     pub unsafe fn ctor_DirectHandle_JSReceiver(
         this: *mut Self,
         isolate: *mut Isolate,
-        receiver: DirectHandle_JSReceiver,
+        receiver: DirectHandle<JSReceiver>,
         where_to_start: WhereToStart,
         where_to_end: PrototypeIterator_WhereToEnd,
     ) {
         (*this).isolate_ = isolate;
-        (*this).object_ = Tagged_JSPrototype::new();
-        (*this).handle_ = Handle_JSPrototype::new_JSReceiver(indirect_handle_JSReceiver_Isolate_ptr(receiver, isolate));
+        (*this).object_ = Tagged_JSPrototype::internal_new_2bde7();
+        (*this).handle_ =
+            Handle_JSPrototype::new_T_172::<JSReceiver>(indirect_handle_Isolate_ptr::<JSReceiver>(receiver, isolate));
         (*this).where_to_end_ = where_to_end;
         (*this).is_at_end_ = false;
         (*this).seen_proxies_ = 0;
@@ -54,12 +58,12 @@ impl PrototypeIterator {
     pub unsafe fn ctor(
         this: *mut Self,
         isolate: *mut Isolate,
-        receiver: Tagged_JSReceiver,
+        receiver: internal_Tagged_c3d49<JSReceiver, Tagged_HeapObject>,
         where_to_start: WhereToStart,
         where_to_end: PrototypeIterator_WhereToEnd,
     ) {
         (*this).isolate_ = isolate;
-        (*this).object_ = Tagged_JSPrototype::new_JSReceiver(receiver);
+        (*this).object_ = Tagged_JSPrototype::internal_new_T_674_418ab::<JSReceiver>(receiver);
         (*this).handle_ = Handle_JSPrototype::new();
         (*this).where_to_end_ = where_to_end;
         (*this).is_at_end_ = false;
@@ -72,7 +76,7 @@ impl PrototypeIterator {
     #[inline]
     pub unsafe fn new(
         isolate: *mut Isolate,
-        receiver_map: Tagged_Map,
+        receiver_map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
         where_to_end: PrototypeIterator_WhereToEnd,
     ) -> Self {
         let mut this = Self {
@@ -90,8 +94,11 @@ impl PrototypeIterator {
         this.seen_proxies_ = 0;
         if !this.is_at_end_ && this.where_to_end_ == Self::END_AT_NON_HIDDEN {
             let map = HeapObject::map(
-                Cast_JSReceiver_JSPrototype_Tagged(this.object_, SourceLocation::CurrentIfDebug()).op_arrow()
-                    as *const HeapObject,
+                internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<JSReceiver, Null>, JSReceiver>(
+                    this.object_,
+                    SourceLocation::CurrentIfDebug(),
+                )
+                .op_arrow() as *const HeapObject,
             );
             this.is_at_end_ = !IsJSGlobalProxyMap(map);
         }
@@ -101,30 +108,37 @@ impl PrototypeIterator {
     #[inline]
     pub unsafe fn new_DirectHandle_Map(
         isolate: *mut Isolate,
-        receiver_map: DirectHandle_Map,
+        receiver_map: DirectHandle<Map>,
         where_to_end: PrototypeIterator_WhereToEnd,
     ) -> Self {
         let mut this = Self {
             isolate_: isolate,
-            object_: Tagged_JSPrototype::new(),
+            object_: Tagged_JSPrototype::internal_new_2bde7(),
             handle_: rt::room!(Handle_JSPrototype),
             where_to_end_: 0,
             is_at_end_: false,
             seen_proxies_: 0,
         };
-        this.handle_ = Handle_JSPrototype::new_Tagged_JSPrototype(
+        this.handle_ = Handle_JSPrototype::internal_new_T_Isolate_ptr_7cd87(
             Map::prototype(
-                Map::GetPrototypeChainRootMap(receiver_map.op_arrow().op_arrow().op_arrow(), this.isolate_).op_arrow(),
+                Map::GetPrototypeChainRootMap(
+                    receiver_map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+                    this.isolate_,
+                )
+                .op_arrow(),
             ),
             this.isolate_,
         );
         this.where_to_end_ = where_to_end;
-        this.is_at_end_ = IsNull_Tagged_HeapObject(this.handle_.op_deref().base);
+        this.is_at_end_ = IsNull_Tagged_HeapObject(this.handle_.internal_op_deref_const_693fd().base);
         this.seen_proxies_ = 0;
         if !this.is_at_end_ && this.where_to_end_ == Self::END_AT_NON_HIDDEN {
             let map = HeapObject::map(
-                Cast_JSReceiver_JSPrototype_Tagged(this.handle_.op_deref(), SourceLocation::CurrentIfDebug()).op_arrow()
-                    as *const HeapObject,
+                internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<JSReceiver, Null>, JSReceiver>(
+                    this.handle_.internal_op_deref_const_693fd(),
+                    SourceLocation::CurrentIfDebug(),
+                )
+                .op_arrow() as *const HeapObject,
             );
             this.is_at_end_ = !IsJSGlobalProxyMap(map);
         }
@@ -133,13 +147,15 @@ impl PrototypeIterator {
 
     #[inline]
     pub unsafe fn HasAccess(this: *const Self) -> bool {
-        if IsAccessCheckNeeded_Tagged_HeapObject((*this).handle_.op_deref().base) {
+        if IsAccessCheckNeeded_Tagged_HeapObject((*this).handle_.internal_op_deref_const_693fd().base) {
             return Isolate::MayAccess(
                 (*this).isolate_,
-                DirectHandle_NativeContext::new_NativeContext(Isolate::native_context((*this).isolate_)),
-                DirectHandle_JSObject::new_JSObject(Cast_JSObject_JSPrototype_Handle(
-                    (*this).handle_,
-                    SourceLocation::CurrentIfDebug(),
+                DirectHandle::<NativeContext>::internal_new_T_674_f08ef(Isolate::native_context((*this).isolate_)),
+                DirectHandle::<JSObject>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
+                    internal_Union_e13b5<JSReceiver, Null>,
+                    JSObject,
+                >(
+                    (*this).handle_, SourceLocation::CurrentIfDebug()
                 )),
             );
         }
@@ -155,12 +171,13 @@ impl PrototypeIterator {
                 ReadOnlyRoots::new_Isolate_ptr((*this).isolate_).null_value(),
             );
             return;
-        } else if !(*this).handle_.base.is_null() && IsJSProxy_Tagged_HeapObject((*this).handle_.op_deref().base) {
+        } else if !(*this).handle_.base.is_null()
+            && IsJSProxy_Tagged_HeapObject((*this).handle_.internal_op_deref_const_693fd().base)
+        {
             (*this).is_at_end_ = true;
-            (*this).handle_ = Handle_JSPrototype::new_Null(FactoryBase_Factory::null_value(Isolate::factory(
-                (*this).isolate_,
-            )
-                as *mut FactoryBase_Factory));
+            (*this).handle_ = Handle_JSPrototype::new_T_172::<Null>(FactoryBase::<Factory>::internal_null_value_df4cf(
+                Isolate::factory((*this).isolate_) as *mut FactoryBase<Factory>,
+            ));
             return;
         }
         Self::AdvanceIgnoringProxies(this);
@@ -168,8 +185,11 @@ impl PrototypeIterator {
 
     #[inline]
     pub unsafe fn AdvanceIgnoringProxies(this: *mut Self) {
-        let object: Tagged_JSPrototype =
-            if (*this).handle_.base.is_null() { (*this).object_ } else { (*this).handle_.op_deref() };
+        let object: Tagged_JSPrototype = if (*this).handle_.base.is_null() {
+            (*this).object_
+        } else {
+            (*this).handle_.internal_op_deref_const_693fd()
+        };
         let map = HeapObject::map(object.base.op_arrow());
         let prototype = Map::prototype(map.op_arrow());
         (*this).is_at_end_ = IsNull_Tagged_HeapObject(prototype.base)
@@ -177,7 +197,7 @@ impl PrototypeIterator {
         if (*this).handle_.base.is_null() {
             (*this).object_ = prototype;
         } else {
-            (*this).handle_ = handle_JSPrototype(prototype, (*this).isolate_);
+            (*this).handle_ = internal_handle_T_Isolate_ptr_72_f71df::<JSReceiver, Null>(prototype, (*this).isolate_);
         }
     }
 
@@ -185,10 +205,9 @@ impl PrototypeIterator {
     pub unsafe fn AdvanceFollowingProxies(this: *mut Self) -> bool {
         if !Self::HasAccess(this) {
             // Abort the lookup if we do not have access to the current object.
-            (*this).handle_ = Handle_JSPrototype::new_Null(FactoryBase_Factory::null_value(Isolate::factory(
-                (*this).isolate_,
-            )
-                as *mut FactoryBase_Factory));
+            (*this).handle_ = Handle_JSPrototype::new_T_172::<Null>(FactoryBase::<Factory>::internal_null_value_df4cf(
+                Isolate::factory((*this).isolate_) as *mut FactoryBase<Factory>,
+            ));
             (*this).is_at_end_ = true;
             return true;
         }
@@ -197,7 +216,9 @@ impl PrototypeIterator {
 
     #[inline]
     pub unsafe fn AdvanceFollowingProxiesIgnoringAccessChecks(this: *mut Self) -> bool {
-        if (*this).handle_.base.is_null() || !IsJSProxy_Tagged_HeapObject((*this).handle_.op_deref().base) {
+        if (*this).handle_.base.is_null()
+            || !IsJSProxy_Tagged_HeapObject((*this).handle_.internal_op_deref_const_693fd().base)
+        {
             Self::AdvanceIgnoringProxies(this);
             return true;
         }
@@ -208,20 +229,25 @@ impl PrototypeIterator {
             Isolate::StackOverflow((*this).isolate_);
             return false;
         }
-        let proto = JSProxy::GetPrototype(DirectHandle_JSProxy::new_JSProxy(Cast_JSProxy_JSPrototype_Handle(
-            (*this).handle_,
-            SourceLocation::CurrentIfDebug(),
-        )));
+        let proto = JSProxy::GetPrototype(DirectHandle::<JSProxy>::internal_new_T_674_f08ef(
+            internal_Cast_T_SourceLocation_520_d4b93::<internal_Union_e13b5<JSReceiver, Null>, JSProxy>(
+                (*this).handle_,
+                SourceLocation::CurrentIfDebug(),
+            ),
+        ));
         // TODO(372390038): This can be again simplified when handle_ migrates to a
         // direct handle.
         let mut proto_direct_handle = DirectHandle_JSPrototype::new();
-        let ok: bool = proto.ToHandle_JSPrototype(&raw mut proto_direct_handle);
-        (*this).handle_ = indirect_handle_JSPrototype(proto_direct_handle, (*this).isolate_);
+        let ok = proto.internal_ToHandle_T_const_282_87837(&raw mut proto_direct_handle);
+        (*this).handle_ = indirect_handle_Isolate_ptr::<internal_Union_e13b5<JSReceiver, Null>>(
+            proto_direct_handle,
+            (*this).isolate_,
+        );
         if !ok {
             return false;
         }
         (*this).is_at_end_ = (*this).where_to_end_ == Self::END_AT_NON_HIDDEN
-            || IsNull_Tagged_HeapObject((*this).handle_.op_deref().base);
+            || IsNull_Tagged_HeapObject((*this).handle_.internal_op_deref_const_693fd().base);
         true
     }
 }
@@ -246,42 +272,27 @@ impl PrototypeIterator {
     pub const END_AT_NON_HIDDEN: PrototypeIterator_WhereToEnd = 1;
 
     #[inline]
-    pub unsafe fn GetCurrent_JSObject(this: *const Self) -> Tagged_JSObject {
-        Cast_JSObject_JSPrototype_Tagged((*this).object_, SourceLocation::CurrentIfDebug())
+    pub unsafe fn GetCurrent<T: Copy>(this: *const Self) -> internal_Tagged_c3d49<T, Tagged_HeapObject> {
+        internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<JSReceiver, Null>, T>(
+            (*this).object_,
+            SourceLocation::CurrentIfDebug(),
+        )
     }
 
     #[inline]
-    pub unsafe fn GetCurrent_JSReceiver(this: *const Self) -> Tagged_JSReceiver {
-        Cast_JSReceiver_JSPrototype_Tagged((*this).object_, SourceLocation::CurrentIfDebug())
+    pub unsafe fn GetCurrent_PrototypeIterator_ref<T: Copy>(iterator: *const Self) -> DirectHandle<T> {
+        DirectHandle::<T>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
+            internal_Union_e13b5<JSReceiver, Null>,
+            T,
+        >((*iterator).handle_, SourceLocation::CurrentIfDebug()))
     }
 
     #[inline]
     pub unsafe fn GetCurrent_JSPrototype(this: *const Self) -> Tagged_JSPrototype {
-        Cast_JSPrototype_JSPrototype_Tagged((*this).object_, SourceLocation::CurrentIfDebug())
-    }
-
-    #[inline]
-    pub unsafe fn GetCurrent_JSObject_PrototypeIterator_ref(iterator: *const Self) -> DirectHandle_JSObject {
-        DirectHandle_JSObject::new_JSObject(Cast_JSObject_JSPrototype_Handle(
-            (*iterator).handle_,
-            SourceLocation::CurrentIfDebug(),
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn GetCurrent_JSReceiver_PrototypeIterator_ref(iterator: *const Self) -> DirectHandle_JSReceiver {
-        DirectHandle_JSReceiver::new_JSReceiver(Cast_JSReceiver_JSPrototype_Handle(
-            (*iterator).handle_,
-            SourceLocation::CurrentIfDebug(),
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn GetCurrent_JSPrototype_PrototypeIterator_ref(iterator: *const Self) -> DirectHandle_JSPrototype {
-        DirectHandle_JSPrototype::new_JSPrototype(Cast_JSPrototype_JSPrototype_Handle(
-            (*iterator).handle_,
-            SourceLocation::CurrentIfDebug(),
-        ))
+        internal_Cast_T_SourceLocation_520_aa431::<
+            internal_Union_e13b5<JSReceiver, Null>,
+            internal_Union_e13b5<JSReceiver, Null>,
+        >((*this).object_, SourceLocation::CurrentIfDebug())
     }
 
     #[inline]

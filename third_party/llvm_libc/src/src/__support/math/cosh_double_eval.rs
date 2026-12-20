@@ -49,7 +49,7 @@ pub unsafe fn cosh_exceptional(x: f64) -> f64 {
 #[inline(always)]
 pub unsafe fn cosh(x: f64) -> f64 {
     let xbits = FPBits_f64::new_f64_0(x);
-    let x_abs: usize = xbits.base.abs().base.uintval();
+    let x_abs = xbits.base.abs().base.uintval();
     if x_abs <= COSH_TINY_BOUND || x_abs >= COSH_OVERFLOW_BOUND {
         return cosh_exceptional(x);
     }

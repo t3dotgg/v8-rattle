@@ -1,9 +1,3 @@
 pub mod cppgc;
 pub mod v8_fast_api_calls;
-pub mod v8_function_callback;
-pub mod v8_handle_base;
 pub mod v8_internal;
-pub mod v8_isolate;
-pub mod v8_local_handle;
-pub mod v8_persistent_handle;
-pub mod v8_primitive;
